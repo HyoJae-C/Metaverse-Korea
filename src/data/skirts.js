@@ -139,6 +139,9 @@ export const DANCER_CHIMAS = Object.fromEntries(Array.from({ length: 20 }, (_, i
 export const DRESS_SKIRTS = {
   'dress-floral-navy': sk('long', 'floral', null, 0x2f3c66, 0xf6f1e7),
   'dress-floral-yellow': sk('long', 'floral', null, 0xf2cf5b, 0xffffff),
+  // MODU Department Store's silk dresses (data/luxe-wear.js): plain satin.
+  'dress-silk-champagne': sk('long', 'solid', null, 0xe9d6b0),
+  'dress-silk-black': sk('long', 'solid', null, 0x24232a),
 };
 
 const TABLES = [SKIRTS, CHIMAS, DANCER_CHIMAS, DRESS_SKIRTS];

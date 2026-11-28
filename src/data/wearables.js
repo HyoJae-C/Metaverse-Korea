@@ -6,6 +6,7 @@ import { WEAR_DESC } from './wear-desc.js';
 import { SKIRTS, SKIRT_PRICE, skirtName } from './skirts.js';
 import { ANIMAL_LOOKS, PENDANT_CHARMS, KNOT_COLORS, KNOTS } from './appearance.js';
 import { TEAM_LIST } from './ballpark-teams.js';
+import { LUXE } from './luxe-wear.js';
 
 const ANIMAL_NAMES = {
   'cat-black': { en: 'Black cat', ko: '검은 고양이', ja: '黒猫', zh: '黑猫' },
@@ -82,6 +83,8 @@ export const WEARABLES = {
   // Floral dresses (Bomnal Dresses): the dress has its own skirt, so a skirt comes off.
   'outfit-dress-floral-navy': item('👗', 75, { model: 'dress-floral-navy', skirt: null }, { model: 'basic' }, WEAR_DESC.clothes, { en: 'Navy floral dress', ko: '네이비 꽃무늬 원피스', ja: 'ネイビーの花柄ワンピース', zh: '藏青色碎花连衣裙' }, { outfit: 'dress-floral-navy' }),
   'outfit-dress-floral-yellow': item('👗', 75, { model: 'dress-floral-yellow', skirt: null }, { model: 'basic' }, WEAR_DESC.clothes, { en: 'Yellow floral dress', ko: '옐로 꽃무늬 원피스', ja: 'イエローの花柄ワンピース', zh: '黄色碎花连衣裙' }, { outfit: 'dress-floral-yellow' }),
+  // MODU Department Store's luxury floors (data/luxe-wear.js).
+  ...Object.fromEntries(LUXE.map((l) => ['outfit-' + l.id, item(l.emoji, l.price, { model: l.id, ...(l.dress ? { skirt: null } : {}) }, { model: 'basic' }, WEAR_DESC.clothes, l.name, { outfit: l.id })])),
   // Animal onesies (Pogeun Onesies): hood with ears, a tummy and a tail.
   // Limited-time (a test for seasonal sales): gone TIMED_SECS after you buy
   // one (game/timed-wear.js), so cheaper, and never resold or gifted.

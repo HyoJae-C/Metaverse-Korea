@@ -3023,7 +3023,7 @@ function enterStore(item, walkIn = null) {
   setRiding(false);
   const metroRoom = (st) => st?.category === 'station' || st?.category === 'train';
   if (!metroRoom(item.store) && !walkIn) sfx.doorbell(); // automatic door sliding open (the subway has its own sounds)
-  const store = item.store;
+  const store = item.store.floors && !item.store.base ? roomKit().museumFloorStore(item.store, 1) : item.store; // (MODU Department Store: in on its ground floor, core/dept-store.js)
   const built = roomFor(store);
   built.dartPins?.clearAll(); // darts from an earlier visit (those people may be gone)
   if (mode === 'street') doorCam = { ...cam };
@@ -3279,10 +3279,10 @@ const memorialFloors = () => roomKit().MEMORIAL_FLOORS.map(({ floor, halls }) =>
   floor, lines: [...(floor === 2 ? [L(roomKit().DONATED.title)] : []), ...halls.map((k) => L(roomKit().MEMORIAL_HALLS[k].name))],
 }));
 
-// The museums' lifts (the art museum, the War History Museum, Seoul Forest's photo show): each floor
+// The museums' lifts (the art museum, the War History Museum, Seoul Forest's photo show, MODU Department Store): each floor
 // is its own interior; you step out by the lift.
 function goMuseumFloor(floor) {
-  if (mode !== 'store' || !(['museum', 'memorial'].includes(interior?.store.category) || interior?.store.workshop === 'photo-show') || roomKit().floorOf(interior.store) === floor) return;
+  if (mode !== 'store' || !(['museum', 'memorial'].includes(interior?.store.category) || ['photo-show', 'dept'].includes(interior?.store.workshop)) || roomKit().floorOf(interior.store) === floor) return;
   const front = interior.front;
   standUp();
   if (museumUi.open) museumUi.close();
@@ -7221,7 +7221,7 @@ function updateAction(p, tSec) {
     } else if (nearStation(p, 'academy', 1.8)) {
       next = { key: 'academy', label: '🏫 ' + L(ACADEMY_OPEN), run: () => academyUi.show() };
     } else if (interior.stations?.lift && Math.hypot(p.x - interior.stations.lift.x, p.z - interior.stations.lift.z) < 1.6) {
-      next = { key: 'lift', label: '🛗 ' + L(roomKit().MUSEUM_TEXT.lift), run: () => museumUi.showLift(roomKit().floorOf(interior.store), goMuseumFloor, interior.store.category === 'memorial' ? memorialFloors() : interior.store.workshop === 'photo-show' ? roomKit().photoFloors(getLanguage() === 'ko', interior.store) : undefined) };
+      next = { key: 'lift', label: '🛗 ' + L(roomKit().MUSEUM_TEXT.lift), run: () => museumUi.showLift(roomKit().floorOf(interior.store), goMuseumFloor, interior.store.category === 'memorial' ? memorialFloors() : interior.store.workshop === 'photo-show' ? roomKit().photoFloors(getLanguage() === 'ko', interior.store) : interior.store.workshop === 'dept' ? roomKit().deptFloors(interior.store, getLanguage()) : undefined) };
     } else if (nearStation(p, 'flower', 1.3)) {
       next = { key: 'flower', label: '💐 ' + L(roomKit().MEMORIAL_TEXT.flower), run: () => layMemorialFlower() };
     } else if (roomKit().nearestPainting(interior.stations?.panels, p.x, p.z, 2)) {

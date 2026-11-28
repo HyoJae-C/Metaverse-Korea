@@ -5,6 +5,7 @@
 export { nearestPainting, museumFloorStore, floorOf } from '../core/museum.js';
 export { MUSEUM_TEXT } from '../ui/museum-ui.js';
 export { photoFloors } from '../core/photo-show.js';
+export { deptFloors } from '../core/dept-store.js';
 export { GUIDE_LOOK, MEMORIAL_TEXT, MEMORIAL_FLOORS, HALLS as MEMORIAL_HALLS, DONATED } from '../data/war-memorial.js';
 export { HAUNT_STORE, HAUNT_SPOT } from '../core/haunted.js';
 export { LIFEGUARD_LOOK } from '../core/pool-hall.js';

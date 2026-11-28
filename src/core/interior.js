@@ -34,6 +34,7 @@ import { PALETTES, LIP_FAMILIES } from '../data/appearance.js';
 import { buildGallery, ROOM_MUSEUM } from './museum.js';
 import { buildCulture } from './culture.js';
 import { buildPhotoShow, ROOM_PHOTO } from './photo-show.js';
+import { buildDept, deptSpots, ROOM_DEPT } from './dept-store.js';
 import { buildMemorial, ROOM_MEMORIAL } from './war-memorial.js';
 import { ROOM_DOME } from './dome-outside.js';
 import { ACTIVITY_ROOMS, decorateActivityRoom } from './activity-rooms.js';
@@ -72,6 +73,7 @@ export const ROOM_SIZES = {
   train: CAR, // inside a subway car
   museum: ROOM_MUSEUM, // the painting gallery (see museum.js)
   photoshow: ROOM_PHOTO, // a photo show on several floors, Galleries A and D (see photo-show.js)
+  dept: ROOM_DEPT, // MODU Department Store: five floors of boutiques (see dept-store.js)
   pool: POOL_ROOM, // Olympic Park Pool (see pool-hall.js)
   memorial: ROOM_MEMORIAL, // the War History Museum's exhibition floor (see war-memorial.js)
   dome: ROOM_DOME, // Modu Ballpark, the baseball stadium (see dome.js)
@@ -285,7 +287,7 @@ export function buildInterior(store) {
   wall(w, 0, d / 2, Math.PI);
 
   // Exit door on the front wall (none upstairs in the museums).
-  const noExit = (store.category === 'museum' || store.category === 'memorial' || store.workshop === 'photo-show') && store.floor > 1;
+  const noExit = (store.category === 'museum' || store.category === 'memorial' || store.workshop === 'photo-show' || store.workshop === 'dept') && store.floor > 1;
   // One-sided and facing in, like the walls, so a camera behind the player
   // (outside the front wall) looks through it instead of at a dark slab.
   const door = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 2.4), new THREE.MeshLambertMaterial({ color: store.colors.sign }));
@@ -379,9 +381,11 @@ export function buildInterior(store) {
   // Back wall first, then the side walls; scaled to the room.
   const bz = -d / 2 + 1.3, sx = w / 2 - 0.8;
   const nBack = Math.max(2, Math.min(5, Math.floor((w - 2) / 3)));
-  const spots = [];
-  if (!store.craft) for (let i = 0; i < nBack; i++) spots.push([(i - (nBack - 1) / 2) * 3, bz, 0]); // (a craft studio: its bench and rack take the back, souvenirs go on the sides)
-  for (const sz of [-d * 0.1, d * 0.18]) spots.push([-sx, sz, Math.PI / 2], [sx, sz, -Math.PI / 2]);
+  const spots = store.workshop === 'dept' ? deptSpots(store, ROOM) : []; // (MODU Department Store: each product along its own brand's wall)
+  if (store.workshop !== 'dept') {
+    if (!store.craft) for (let i = 0; i < nBack; i++) spots.push([(i - (nBack - 1) / 2) * 3, bz, 0]); // (a craft studio: its bench and rack take the back, souvenirs go on the sides)
+    for (const sz of [-d * 0.1, d * 0.18]) spots.push([-sx, sz, Math.PI / 2], [sx, sz, -Math.PI / 2]);
+  }
   // Club and bar: the drinks stand on the bar counter instead (see below).
   const counterSpots = store.category === 'club'
     ? [-1.2, 0.3, 1.8, 3.3].map((z) => [w / 2 - 1.4, z, -Math.PI / 2])
@@ -685,6 +689,14 @@ export function buildInterior(store) {
     seats.push(...show.seats);
     clerk = show.clerk;
     see = show.see;
+  } else if (store.workshop === 'dept') {
+    // MODU Department Store's boutiques, lift and makeup counter (core/dept-store.js).
+    const dept = buildDept(scene, ROOM, { box, block, mat }, store);
+    stations.lift = dept.lift;
+    stations.visitors = dept.visitors;
+    seats.push(...dept.seats);
+    clerk = dept.clerk;
+    see = dept.see;
   } else if (store.category === 'culture') {
     // The forest galleries (core/culture.js).
     const room = buildCulture(scene, ROOM, { box, block, mat }, store);

@@ -1,4 +1,4 @@
-// HANEUL (하늘), a fictional department store and mall on the north shore of
+// MODU Department Store (모두백화점) and the HANEUL (하늘) mall, fictional, on the north shore of
 // Seokchon Lake (Songpa), where a big shopping complex stands by Jamsil
 // Station in real life, and Modu Tower beside the station, where the real
 // 555 m tower stands. The names and the designs are our own.

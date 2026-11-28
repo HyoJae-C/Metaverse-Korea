@@ -93,6 +93,7 @@ export function createGifts(game) {
     }, () => ok(false));
   }
   function startGift(store, product) {
+    store = store?.base || store; // (a floor of MODU Department Store: the gift names the store itself, where its products are listed)
     if (!giftFor(store, product)) return;
     gate.gate(t, (m) => shop.toast(m, 4500), () => openPicker(store, product));
   }
