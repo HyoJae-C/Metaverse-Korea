@@ -748,6 +748,14 @@ export class MapView {
     requestAnimationFrame(step);
   }
 
+  // Slide to a district, and zoom in to its streets if the map is out at
+  // the Seoul overview (a district picked there only slid the grey gu
+  // under it, so it looked like nothing happened).
+  _goDistrict(d) {
+    if (this.view.scale < SEOUL_ZOOM * this.dpr) this.view.scale = 0.35 * this.dpr;
+    this.goTo(d.x, d.z);
+  }
+
   _match(s) {
     return storeMatches(s.store, this.query, this.category, t('cat.' + s.store.category));
   }
@@ -913,7 +921,7 @@ export class MapView {
     // Districts by name (Seongsu, Gyeongbokgung, Itaewon): jump the map there.
     const dists = norm(this.query) && !this.category ? this.districts.filter((d) => [d.id, ...Object.values(d.name)].some((x) => norm(x).includes(norm(this.query)))) : [];
     for (const d of dists) {
-      row('🗺️', '#fffaf0', localName(d.name, lang), dist(d.x, d.z), () => this.goTo(d.x, d.z));
+      row('🗺️', '#fffaf0', localName(d.name, lang), dist(d.x, d.z), () => this._goDistrict(d));
     }
     // Landmarks by name (Sungnyemun, Bosingak, King Sejong): guide there.
     const sights = this.category ? [] : this.landmarkPlaces.filter((l) => landmarkMatches(l, this.query))
@@ -1029,7 +1037,7 @@ export class MapView {
       }
       if (hit.kind === 'gu') { // an open gu: zoom in on its district; the rest are coming soon
         const d = this.districts.find((q) => q.id === hit.item.district);
-        if (d) { this.view.scale = 0.35 * this.dpr; this.goTo(d.x, d.z); } else this._soon(hit.item, lang);
+        if (d) this._goDistrict(d); else this._soon(hit.item, lang);
         return;
       }
       if (hit.kind === 'station') { // an exit (or a station's exits drawn as one sign)
