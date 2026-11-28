@@ -132,6 +132,32 @@ export function makeLock(kind, color, size = 0.4) {
 // Fixed decoration: locks players hang are kept on the server and shown in
 // the message list, not added here one by one. At `at` ({x, z}), its face
 // turned by ry.
+// The decoration locks on the heart's frame: [{x, y, z, rot}] (y from the
+// heart's centre line, z out from its middle, + the front). Notes that
+// overlap used to share one plane and flickered (Yozi 2026-11-29): now fewer
+// of them (no two closer than MIN_GAP), and each one that overlaps an earlier
+// one sits a layer (STEP) further out, so no two overlapping notes share a depth.
+export const HEART_LOCK = { w: 0.17, h: 0.21, d: 0.06, n: 220, minGap: 0.09, step: 0.008, z: 0.15 };
+export function heartLockSpots(S = 0.11) {
+  const { w, h, n, minGap, step, z } = HEART_LOCK, reach = Math.hypot(w, h); // (two notes this far apart can't touch, at any turn)
+  const out = [], sides = [[], []];
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  for (let i = 0, tries = 0; out.length < n && tries < n * 20; tries++) {
+    const t = rnd() * Math.PI * 2, k = 0.76 + rnd() * 0.2, rot = (rnd() - 0.5) * 0.6;
+    const x = 16 * Math.sin(t) ** 3 * S * k, y = (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * S * k + (1 - k) * 0.9;
+    const side = sides[i % 2];
+    if (side.some((o) => Math.hypot(o.x - x, o.y - y) < minGap)) continue;
+    const layers = new Set(side.filter((o) => Math.hypot(o.x - x, o.y - y) < reach).map((o) => o.layer));
+    let layer = 0;
+    while (layers.has(layer)) layer++;
+    const p = { x, y, z: (i % 2 ? 1 : -1) * (z + layer * step), rot, layer };
+    side.push(p);
+    out.push(p);
+    i++;
+  }
+  return out;
+}
 export function loveLockHeart(scene, block, TOP, at, ry = Math.PI / 2) {
   const { x, z } = at;
   const g = new THREE.Group();
@@ -147,21 +173,17 @@ export function loveLockHeart(scene, block, TOP, at, ry = Math.PI / 2) {
   const plinth = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.45, 0.9), mat('#b9ad98'));
   plinth.position.y = 0.225;
   g.add(plinth);
-  // Locks on both faces of the frame, between its two edges.
-  const N = 320;
-  const locks = new THREE.InstancedMesh(new THREE.BoxGeometry(0.17, 0.21, 0.06), new THREE.MeshLambertMaterial({ color: '#ffffff' }), N);
+  // Locks on both faces of the frame, between its two edges (heartLockSpots).
+  const spots = heartLockSpots(S);
+  const locks = new THREE.InstancedMesh(new THREE.BoxGeometry(HEART_LOCK.w, HEART_LOCK.h, HEART_LOCK.d), new THREE.MeshLambertMaterial({ color: '#ffffff' }), spots.length);
   const cols = ['#ff5d8f', '#ffd23f', '#5dade2', '#58d68d', '#af7ac5', '#f5b041', '#ec7063', '#ffffff', '#ff8fb1'].map((c) => new THREE.Color(c));
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), one = new THREE.Vector3(1, 1, 1), axis = new THREE.Vector3(0, 0, 1);
-  let seed = 7;
-  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-  for (let i = 0; i < N; i++) {
-    const t = rnd() * Math.PI * 2, k = 0.76 + rnd() * 0.2;
-    const hx = 16 * Math.sin(t) ** 3 * S * k, hy = (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * S * k + (1 - k) * 0.9;
-    q.setFromAxisAngle(axis, (rnd() - 0.5) * 0.6);
-    m4.compose(new THREE.Vector3(hx, LIFT + hy, (i % 2 ? 1 : -1) * 0.15), q, one);
+  spots.forEach((p, i) => {
+    q.setFromAxisAngle(axis, p.rot);
+    m4.compose(new THREE.Vector3(p.x, LIFT + p.y, p.z), q, one);
     locks.setMatrixAt(i, m4);
     locks.setColorAt(i, cols[i % cols.length]);
-  }
+  });
   g.add(locks);
   // A bar in front with the four kinds of lock (heart, circle, square, star).
   const bar = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.07, 0.07), mat('#8a8f99'));
