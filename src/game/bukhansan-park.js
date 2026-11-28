@@ -34,7 +34,8 @@ export const BUKHAN_PARK = {
   fineNear: 8, // m from the way's middle: cells this near are cut fine (14 m cost 6k triangles more for nothing you could see)
   sink: 0.1, // the ground is drawn this much lower (you walk on the true height)
   hide: 900, // m from the mountain's box: past this it is not drawn
-  summitNear: 140, // m from the top: the top's own drawing loads, and shows as you climb above the gate
+  summitNear: 140, // m from the top: the top's own drawing shows as you climb above the gate
+  view: [20, 'haru'], // the land round the mountain and the far country show from this high up the valley road (m over the station), fully from this stop (Yozi 2026-11-29: "on the way up too, even far off, I'd like to see the view")
   sun: [330, 560], // m across: the sun's glow at sunrise and sunset, on the way up and at the top (its disc is a tenth of that)
   sunFar: 1000, // m from you (past the top's ring of far country)
   glow: [0.07, 0.16], // how much the mountain warms in the low sun, on the way up and at the top
@@ -94,6 +95,8 @@ export function woodColor(n, b = 0.5) {
 }
 
 // How far up (0-1) you are at height y, the gate at gateY: 0 until 4 m above the gate, 1 from 20 m above it.
+// How much of the land round and the far country you see at height y on the way up (0-1).
+export const climbView = (y, fullY) => { const k = Math.max(0, Math.min(1, (y - BUKHAN_PARK.view[0]) / (fullY - BUKHAN_PARK.view[0]))); return k * k * (3 - 2 * k); };
 export const summitOpen = (y, gateY) => { const k = Math.max(0, Math.min(1, (y - gateY - 4) / 16)); return k * k * (3 - 2 * k); };
 
 // The Taegeukgi (the flag at the top), drawn.
@@ -611,12 +614,13 @@ export function buildBukhansanPark({ scene, l, y, lowSpec = false, daylight = ()
       animals.update(p, dt);
       // Above the gate the top is drawn its own way (game/bukhansan-summit.js): the haze pulls back, the far country, the clouds, the wind.
       const near = Math.hypot(p.x - sx, p.z - sz);
-      if (!summit && !summitLoading && near < P.summitNear) {
+      const viewFull = l.pads.find((q) => q.k === P.view[1]).y, view = hiking ? climbView(p.y, viewFull) : 0;
+      if (!summit && !summitLoading && (near < P.summitNear || view > 0)) {
         summitLoading = true;
         import('./bukhansan-summit.js').then(({ createBukhanSummit }) => { summit = createBukhanSummit({ group, l, lowSpec, daylight, sfx, sun: () => weather()?.sunset }); }).catch((e) => { summitLoading = false; console.warn('bukhansan summit', e); });
       }
       const open = near < P.summitNear ? summitOpen(p.y, gate.y) : 0;
-      summit?.update(p, dt, open);
+      summit?.update(p, dt, open, view);
       // From the top, what lies under the sea of clouds is not drawn (the woods of the valleys, the trunks).
       const under = summit && open > 0.97 ? summit.seaY - 3 : -Infinity;
       if (under !== hidUnder) { hidUnder = under; for (const w of woods) w.visible = w.userData.topY > under; if (trunks) trunks.visible = under === -Infinity; }
