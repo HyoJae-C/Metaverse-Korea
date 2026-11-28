@@ -36,6 +36,9 @@ import * as THREE from 'three';
 import { paintStrip, VIEW } from './bukhansan-view.js';
 import { buildBukhanAround } from './bukhansan-around.js';
 
+// The stops on the way up with their own skyline (regions/another-seoul/bukhansan-view-{stop}.json).
+export const STOPS = ['center', 'haru', 'hut'];
+
 export const SUMMIT = {
   ring: 900, // m: how far out the far country stands (the camera sees 2000 m)
   low: -17, // degrees under level the ring goes down to (under about -12: the clouds)
@@ -52,6 +55,7 @@ export const SUMMIT = {
   hug: 38, // m: how far up the rock's sides the nearest sheets of cloud lie
   path: [150, 0.8], // the sun's path of light over the clouds: m wide, how bright
   loud: 0.07, // the wind's sound at the top
+  stopEase: 4, // m: on the way up, the far country changes to the next stop's skyline this far past halfway between them
 };
 
 // The ring's geometry: a strip of a cylinder whose rows are at even angles
@@ -87,18 +91,42 @@ export function createBukhanSummit({ group, l, lowSpec = false, daylight = () =>
   const mats = [];
   const mat = (m, a) => { m.userData.a = a; m.userData.c = m.color.clone(); mats.push(m); return m; }; // (a: how solid at the top; c: its colour by day)
 
-  // The far country (painted when its data comes).
-  let ring = null, gone = false;
-  fetch(url).then((r) => (r.ok ? r.json() : Promise.reject(new Error('view ' + r.status)))).then((data) => {
-    if (gone) return;
-    const tex = new THREE.CanvasTexture(paintStrip(data, undefined, { backdrop: true, px: lowSpec ? 5.5 : 11 }));
+  // The far country (painted when its data comes): Baegundae's skyline at the top; on the way up, the one
+  // seen from the stop nearest your height (Yozi 2026-11-29). One canvas, painted over when you pass a stop.
+  let ring = null, gone = false, tex = null, viewKey = null, wantKey = null;
+  const canvas = document.createElement('canvas'), views = new Map();
+  const reuse = (w, h) => { canvas.width = w; canvas.height = h; return canvas; }; // (setting the size clears it)
+  const stops = [...STOPS.map((k) => ({ k, y: l.pads.find((q) => q.k === k).y })), { k: 'peak', y: l.pads.find((q) => q.k === 'gate').y }];
+  const viewUrl = (k) => (k === 'peak' ? url : url.replace(/\.json$/, `-${k}.json`));
+  const paint = (k) => {
+    const data = views.get(k);
+    if (!data || data === 'loading' || gone) return;
+    paintStrip(data, reuse, { backdrop: true, px: lowSpec ? 5.5 : 11 });
+    viewKey = k;
+    if (tex) { tex.needsUpdate = true; return; }
+    tex = new THREE.CanvasTexture(canvas);
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.wrapS = THREE.RepeatWrapping;
     ring = new THREE.Mesh(ringGeometry(S.ring, eyeY), mat(new THREE.MeshBasicMaterial({ map: tex, transparent: true, fog: false, depthWrite: false, side: THREE.DoubleSide, opacity: 0 }), 1));
     ring.name = 'bukhansan-far';
     ring.renderOrder = -3;
     root.add(ring);
-  }).catch((e) => console.warn('bukhansan far', e));
+  };
+  const want = (k) => {
+    wantKey = k;
+    if (k === viewKey) return;
+    if (views.has(k)) { paint(k); return; }
+    views.set(k, 'loading');
+    fetch(viewUrl(k)).then((r) => (r.ok ? r.json() : Promise.reject(new Error('view ' + r.status)))).then((data) => { views.set(k, data); if (wantKey === k) paint(k); }).catch((e) => { views.delete(k); console.warn('bukhansan far', e); });
+  };
+  // Which stop's skyline for height y: the nearest by height, changing only a few metres past the middle (no flicker on a step).
+  const stopFor = (y, open) => {
+    if (open > 0) return 'peak';
+    let best = stops[0];
+    for (const st of stops) if (Math.abs(st.y - y) < Math.abs(best.y - y)) best = st;
+    const cur = stops.find((st) => st.k === viewKey);
+    return cur && Math.abs(cur.y - y) < Math.abs(best.y - y) + S.stopEase ? cur.k : best.k;
+  };
 
   // The land under the top, all at once when its data comes (game/bukhansan-around.js): solid, it fades in over the climb from the gate.
   let land = null;
@@ -195,6 +223,7 @@ export function createBukhanSummit({ group, l, lowSpec = false, daylight = () =>
       root.visible = far > 0.003;
       world.visible = puffs.visible = on;
       sound(open);
+      if (root.visible) want(stopFor(p.y, open));
       if (ring) { ring.position.set(p.x - root.position.x, p.y + 1.6 - eyeY, p.z - root.position.z); ring.material.opacity = far; } // (round you, at your eye)
       if (land) { const see = far < 0.99; for (const m of land.mats) { if (m.transparent !== see) { m.transparent = see; m.needsUpdate = true; } m.opacity = see ? far : 1; } } // (see-through only while it fades in)
       if (!root.visible) return;

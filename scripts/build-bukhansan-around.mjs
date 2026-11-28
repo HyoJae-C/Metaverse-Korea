@@ -19,7 +19,13 @@
 // /mnt/project-files/bukhansan/data-prep/ (around_dem.py, around_osm.py,
 // around_pack.py).
 //
-//   node scripts/build-bukhansan-around.mjs        writes regions/another-seoul/bukhansan-around.json
+// On the way up the far country is the skyline seen from the stop nearest
+// your height (Yozi 2026-11-29: from Baegundae's skyline, lower down you saw
+// the Han behind ridges that really hide it): scripts/data/
+// bukhansan-horizon-{center,haru,hut}.json, made by data-prep/view.py with the
+// stop's real place and eye.
+//
+//   node scripts/build-bukhansan-around.mjs        writes regions/another-seoul/bukhansan-around.json and bukhansan-view-{stop}.json
 //   node scripts/build-bukhansan-around.mjs --check prints the numbers only
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -33,6 +39,7 @@ const R = path.join(root, 'public', 'regions', 'another-seoul');
 const src = JSON.parse(readFileSync(path.join(root, 'scripts/data/bukhansan-around.json'), 'utf8'));
 const l = JSON.parse(readFileSync(path.join(R, 'districts', 'bukhansan.json'), 'utf8')).landmarks.find((m) => m.type === 'bukhansan');
 
+export const VIEW_STOPS = ['center', 'haru', 'hut']; // the stops on the way up with their own skyline (above the hut: Baegundae's, bukhansan-view.json)
 export const AROUND = {
   cell: 16, // m: the ground's cells (64 m real; from the top the nearest are 120 m off)
   reach: 880, // m from the top: as far as the ground goes (the painted ring stands at 900)
@@ -129,5 +136,11 @@ export const around = {
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const json = JSON.stringify(around);
   console.log(JSON.stringify({ top: T, side, cells: cells.length, coveredByMountain: dropped, buildings: { osm: osmCount, made: builds.length - osmCount }, triangles: cells.length * 2 + builds.length * 10, kb: Math.round(json.length / 1024) }));
-  if (!process.argv.includes('--check')) writeFileSync(path.join(R, 'bukhansan-around.json'), json + '\n');
+  if (!process.argv.includes('--check')) {
+    writeFileSync(path.join(R, 'bukhansan-around.json'), json + '\n');
+    for (const k of VIEW_STOPS) {
+      const hz = JSON.parse(readFileSync(path.join(root, `scripts/data/bukhansan-horizon-${k}.json`), 'utf8'));
+      writeFileSync(path.join(R, `bukhansan-view-${k}.json`), JSON.stringify({ credit: 'Skyline from AWS Terrain Tiles (SRTM); the Han River © OpenStreetMap contributors (ODbL). scripts/data/bukhansan-horizon-' + k + '.json', eye: hz.eye, n: hz.n, bands: hz.bands, ridge: hz.ridge, low: hz.low, han: hz.han, places: [] }) + '\n');
+    }
+  }
 }

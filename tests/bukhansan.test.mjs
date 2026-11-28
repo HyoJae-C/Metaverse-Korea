@@ -7,9 +7,9 @@ import { bukhanHeight, padRing } from '../src/core/bukhan-ground.js';
 import { createBukhansanWalk, SUMMIT_R, climbPace, CLIMB, TRIP } from '../src/game/bukhansan-walk.js';
 import { BUKHAN, OFFSET, EXITS } from '../scripts/build-bukhansan.mjs';
 import { summitOpen, woodColor, BUKHAN_PARK } from '../src/game/bukhansan-park.js';
-import { SUMMIT, ringGeometry } from '../src/game/bukhansan-summit.js';
+import { SUMMIT, STOPS, ringGeometry } from '../src/game/bukhansan-summit.js';
 import { VIEW } from '../src/game/bukhansan-view.js';
-import { AROUND } from '../scripts/build-bukhansan-around.mjs';
+import { AROUND, VIEW_STOPS } from '../scripts/build-bukhansan-around.mjs';
 import { skyparkHeight } from '../src/core/skypark-ground.js';
 
 // Bukhansan (북한산), the Baegundae course from Bukhansan Ui Station
@@ -294,4 +294,21 @@ test('from the top the land round the mountain is drawn out to the ring, not a w
   assert.ok(a.approx.some((q) => q.what === 'town blocks' && q.why), 'the made-up blocks are marked');
   // lighter than the mountain (about 90k): under 32k triangles (half the buildings on a slow phone), two draws
   assert.ok(a.cells.length * 2 + a.builds.length * 10 < 32000);
+});
+
+test('on the way up the far country is the skyline from the stop you are near, not the top\'s (Yozi 2026-11-29)', () => {
+  assert.deepEqual(STOPS, VIEW_STOPS);
+  const top = read('bukhansan-view.json');
+  for (const k of STOPS) {
+    const v = read(`bukhansan-view-${k}.json`), p = pad(k);
+    assert.equal(v.n, top.n); assert.deepEqual(v.bands, top.bands);
+    assert.ok(Math.abs(v.eye[2] - (p.y * 4 + l.summit.ele - l.summit.y * 4) - 1.7) < 2, `${k}: the eye at the stop's real height (${v.eye[2]} m)`);
+    const [x, z] = toGame(v.eye[0], v.eye[1]), [ox, oz] = region.districts.find((d) => d.id === 'bukhansan').offset;
+    assert.ok(Math.hypot(x - ox - p.at[0], z - oz - p.at[1]) < 3, `${k}: the eye on the stop`);
+    // lower down, the near ridges stand higher round you than from the top
+    const near = (d) => d.ridge[0].reduce((s, q) => s + q, 0) / d.n;
+    assert.ok(near(v) > near(top), `${k}: the near ridges stand higher than seen from the top`);
+  }
+  // less of the Han from the visitor center than from the top
+  assert.ok(read('bukhansan-view-center.json').han.length < top.han.length);
 });
