@@ -1,5 +1,6 @@
 // The look-out tower on Namsan (N Seoul Tower), redrawn after Yozi's photo
-// (2026-11-19): a terrace and a round foot building, a lower pylon ringed
+// (2026-11-19) and their photos of the real one (2026-11-29): the low plaza
+// building on its OSM outline, a lower pylon ringed
 // with bands that glow green at night, a slim shaft lit violet to pink, the
 // round deck in tiers with two glass bands and pink rings of light, and the
 // tall antenna in red and white bands with a red light on top. White by day;
@@ -17,21 +18,23 @@ import { glowAtNight } from './weather.js';
 // y (units above the summit) of each part: the deck's glass and the top.
 export const NAMSAN_TOWER = {
   unit: 3, // real metres per unit (× the landmark's 0.75 = a quarter)
-  foot: 9, // the terrace (2) and the foot building (7)
+  foot: 6.2, // the plaza building's roof (units over the tower's base, which is 1 m into the plaza)
   pylon: 15, // the green-lit lower pylon, to here
   head: 28.5, // the deck starts (the real 88 m is 29.3)
   glass: [30.3, 32.5], // the main glass band
   top: 38, // the deck's cap (the real 112 m is 37.3)
   tip: 79, // the antenna's top (the real 236.7 m is 78.9)
   deckR: 3.95, // the deck's radius (the real 23.5 m across / 2 / 3)
-  // The terrace (radius 13 at its foot, 12 on top, 2 high) stands 0.5 m over
-  // the plaza (the tower is set 1 m into it: core/landmarks.js); a step ring
-  // halfway up lets you walk onto it (Yozi 2026-11-19: "턱 올라갈 수 있게").
-  // game/namsan-walk.js NAMSAN_WALK.terrace is the same in metres.
-  step: { r: 13.6, h: 5 / 3 },
-  // The way in, on the foot building's east side (the deck's door, stores.json
-  // namsan-deck, is in front of it): its width and height.
-  door: { w: 3.2, h: 3.6 },
+  // The plaza building it stands on (Yozi's photos 2026-11-29: a low white box
+  // with a band of windows, lit blue at night, the slim pylon rising straight
+  // out of it), on the OSM outline round the tower (way 1214950316, scripts/
+  // data/namsan-osm.json summit.areas.towerBlock) at 1/4: game metres from the
+  // tower. Its walls and roof: `h` m over the plaza (approx: its height is not
+  // in OSM). The way in (the deck's door, stores.json namsan-deck) is on its
+  // east face, `door` [x, z] m and that face's outward angle.
+  block: [[-9.1, -0.7], [-6.8, 6.9], [7.7, 2.9], [7.6, 1.8], [8.8, 1.5], [7.9, -3.6], [5.7, -3.1], [5.2, -5.2], [5.7, -5.3], [4.8, -8.7], [3.8, -8.4], [2.8, -11.9], [1.3, -11.5], [-5.9, -9.6], [-6.9, -9.3], [-5.8, -5.7], [-5, -2.5], [-6.8, -1.9], [-6.6, -1.3]],
+  h: 3.6,
+  door: { at: [8.5, -0.2], ry: 0.175, w: 2.4, h: 2.7 },
 };
 
 let mats = null;
@@ -49,6 +52,7 @@ function towerMats() {
     violet: lam('#e6e2ea', '#9a6bff', 0.8), // the shaft, low
     pink: lam('#eee2ea', '#ff5fb6', 0.85), // the shaft, high
     glass: lam('#3f5470', '#ffb3d9', 0.45, 0.05), // the deck's windows
+    band: lam('#4a6488', '#3f8cff', 0.7, 0.04), // the plaza building's windows, lit blue at night
     ring: lam('#f4dbe8', '#ff3fa0', 1.1, 0.1), // the rings of light round the deck
     red: lam('#d0463b', '#ff2a1a', 0.35), // the antenna's red bands
   };
@@ -61,17 +65,19 @@ export function namsanTower(g, y0 = 0) {
   const put = (k, geo) => (parts[k] ||= []).push(geo);
   const cyl = (k, rt, rb, h, y, seg = 20) => put(k, new THREE.CylinderGeometry(rt, rb, h, seg).translate(0, y0 + y + h / 2, 0));
 
-  cyl('stone', 12, 13, 2, 0, 24); // the terrace on the summit
-  cyl('stone', T.step.r, T.step.r + 0.2, T.step.h, 0, 24); // a step up onto it
-  cyl('white', 7, 8, 7, 2, 24); // the foot building
-  // Its door, facing east (+x): a stone frame, glass doors with a bar down
-  // the middle, and a little canopy over them.
-  const box = (k, sx, sy, sz, x, y) => put(k, new THREE.BoxGeometry(sx, sy, sz).translate(x, y0 + y, 0));
-  const D = T.door, sx = (y) => 8 - (y - 2) / 7; // (the foot building's radius at y)
-  box('stone', 0.6, D.h + 0.5, D.w + 0.8, sx(2 + D.h / 2) + 0.05, 2 + (D.h + 0.5) / 2);
-  box('glass', 0.5, D.h, D.w, sx(2 + D.h / 2) + 0.25, 2 + D.h / 2);
-  box('stone', 0.12, D.h, 0.16, sx(2 + D.h / 2) + 0.52, 2 + D.h / 2);
-  box('white', 2, 0.35, D.w + 1.4, sx(2 + D.h) + 0.9, 2 + D.h + 0.6);
+  // The plaza building: white walls, a band of windows, a white cornice, a flat roof.
+  const K = 0.75, sunk = 1 / K, hb = T.h / K; // (units: the group is drawn at 0.75, 1 m into the plaza)
+  const outline = (grow) => new THREE.Shape(T.block.map(([x, z]) => new THREE.Vector2((x / K) * grow, (-z / K) * grow)));
+  const prism = (k, grow, y1, y2) => put(k, new THREE.ExtrudeGeometry(outline(grow), { depth: y2 - y1, bevelEnabled: false }).rotateX(-Math.PI / 2).translate(0, y0 + y1, 0));
+  prism('white', 1, 0, sunk + hb * 0.3);
+  prism('band', 1.006, sunk + hb * 0.3, sunk + hb * 0.78); // the windows
+  prism('white', 1.012, sunk + hb * 0.78, sunk + hb); // the cornice and roof
+  // The doors on its east face, under a canopy.
+  const D = T.door, [dx, dz] = D.at.map((v) => v / K);
+  const doorBox = (k, sx, sy, sz, out, y) => put(k, new THREE.BoxGeometry(sx, sy, sz).translate(out, 0, 0).rotateY(D.ry).translate(dx, y0 + y, dz));
+  doorBox('glass', 0.3, D.h / K, D.w / K, 0.1, sunk + D.h / K / 2);
+  doorBox('stone', 0.12, D.h / K, 0.16, 0.3, sunk + D.h / K / 2);
+  doorBox('white', 1.6, 0.3, D.w / K + 1, 0.8, sunk + D.h / K + 0.4);
   // The lower pylon, with three bands that glow green at night.
   cyl('white', 2.3, 2.7, T.pylon - T.foot, T.foot);
   for (const y of [10.2, 12.2, 14.2]) cyl('green', 3, 3, 0.55, y);
@@ -104,9 +110,59 @@ export function namsanTower(g, y0 = 0) {
   }
   put('red', new THREE.SphereGeometry(0.45, 8, 6).translate(0, y0 + T.tip + 0.2, 0)); // the light on top
 
+  namsanMast(put, y0);
   for (const [k, list] of Object.entries(parts)) {
     const mesh = new THREE.Mesh(mergeGeometries(list.map((q) => (q.index ? q.toNonIndexed() : q))), M[k]);
     mesh.name = `namsan-tower-${k}`;
     g.add(mesh);
   }
+}
+
+// The lattice broadcasting mast west of the tower (OSM way 238866254, a
+// square foot about 21 x 23 m; Yozi 2026-11-29: "옆에 송전탑 같은 것도"):
+// four legs narrowing upwards, cross braces on each face, bands of red and
+// white, a platform near the top and a slim pole above it. Same units as
+// the tower (3 real m). Its height is approx: OSM has no height for it, ~110
+// m from Yozi's photo (the tower's 236.7 m beside it).
+export const NAMSAN_MAST = {
+  at: [-22.8, 0.5], // units from the tower (OSM: centre 68.5 m west, 1.5 m south)
+  approx: true,
+  foot: 7, // units across at the ground (21 m)
+  neck: 1.2, // across where the lattice ends
+  lattice: 30, // units high, the lattice (90 m)
+  pole: 6.7, // the slim pole above it (to ~110 m)
+  bands: 7, // red and white bands up the lattice
+};
+
+function namsanMast(put, y0) {
+  const S = NAMSAN_MAST, [mx, mz] = S.at;
+  const v = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), q = new THREE.Quaternion();
+  const bandAt = (y) => (Math.floor((y / S.lattice) * S.bands) % 2 ? 'white' : 'red');
+  // A strut from a to b ([x, y, z] in units round the mast's foot), t thick.
+  const strut = (a, b, t) => {
+    v.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+    const len = v.length();
+    q.setFromUnitVectors(up, v.normalize());
+    const geo = new THREE.BoxGeometry(t, len, t).applyQuaternion(q).translate(mx + (a[0] + b[0]) / 2, y0 + (a[1] + b[1]) / 2, mz + (a[2] + b[2]) / 2);
+    put(bandAt((a[1] + b[1]) / 2), geo);
+  };
+  const half = (y) => (S.foot + (S.neck - S.foot) * Math.pow(y / S.lattice, 0.75)) / 2; // (curving in, wide at the foot)
+  const corner = (y, i) => { const h = half(y), sx = i === 0 || i === 3 ? -1 : 1, sz = i < 2 ? -1 : 1; return [sx * h, y, sz * h]; };
+  const N = 12; // storeys of bracing
+  const ys = Array.from({ length: N + 1 }, (_, k) => S.lattice * (1 - Math.pow(1 - k / N, 1.25))); // (closer together near the top)
+  for (let k = 0; k < N; k++) {
+    const y1 = ys[k], y2 = ys[k + 1], t = 0.22 - 0.12 * (k / N);
+    for (let i = 0; i < 4; i++) {
+      const j = (i + 1) % 4;
+      strut(corner(y1, i), corner(y2, i), t * 1.4); // the leg
+      strut(corner(y2, i), corner(y2, j), t * 0.8); // the ring
+      strut(corner(y1, i), corner(y2, j), t * 0.6); // the cross brace
+      strut(corner(y1, j), corner(y2, i), t * 0.6);
+    }
+  }
+  // A platform near the top, then the pole with a red light.
+  const top = S.lattice, ph = half(top) + 0.5;
+  put('white', new THREE.BoxGeometry(ph * 2, 0.25, ph * 2).translate(mx, y0 + top - 2.5, mz));
+  put('red', new THREE.CylinderGeometry(0.18, 0.28, S.pole, 8).translate(mx, y0 + top + S.pole / 2, mz));
+  put('red', new THREE.SphereGeometry(0.3, 8, 6).translate(mx, y0 + top + S.pole + 0.15, mz));
 }
