@@ -145,18 +145,31 @@ test('Palgakjeong stands on its real spot on the summit, the whole place at 50% 
   assert.equal(palgakStep(5, 0), 0);
 });
 
-test('the tower\'s terrace can be walked onto: a step, then the terrace, the foot building the only wall', async () => {
-  const { NAMSAN_TOWER: T } = await import('../src/core/namsan-tower.js');
-  const { NAMSAN_WALK: W, terraceStep } = await import('../src/game/namsan-walk.js');
-  const S = 0.75, sunk = 1; // (the tower is drawn at 0.75, set 1 m into the plaza: core/landmarks.js)
-  const [[rStep, yStep], [rTop, yTop]] = W.terrace;
-  assert.ok(Math.abs(2 * S - sunk - yTop) < 0.01, 'the terrace\'s top');
-  assert.ok(Math.abs(T.step.h * S - sunk - yStep) < 0.01, 'the step\'s top');
-  assert.ok(Math.abs(T.step.r * S - rStep) < 0.05, 'the step\'s edge');
-  assert.ok(rTop <= (13 - (sunk / S) / 2) * S + 0.05 && rTop >= 12 * S, 'the terrace\'s edge at the plaza');
-  let prev = 0;
-  for (let r = 12; r >= 0; r -= 0.05) { const y = terraceStep(r, 0); assert.ok(y - prev <= 0.26, `step at ${r.toFixed(2)}`); prev = y; }
-  assert.ok(W.footR >= 8 * S && W.footR < rTop - 2, 'room to walk round the foot building');
+test('the tower stands on its plaza building, on the real outline; the broadcasting mast beside it (Yozi 2026-11-29)', async () => {
+  const { NAMSAN_TOWER: T, NAMSAN_MAST: M } = await import('../src/core/namsan-tower.js');
+  const { NAMSAN_WALK: W } = await import('../src/game/namsan-walk.js');
+  const { pointInPoly } = await import('../src/core/collision.js');
+  // the building's outline is OSM's (way 1214950316) at 1/4, round the tower
+  const [la0, lo0] = osm.tower, q = (la, lo) => [(lo - lo0) * 111320 * Math.cos((la0 * Math.PI) / 180) / 4, -(la - la0) * 110574 / 4];
+  const real = osm.summit.areas.towerBlock.map((p) => q(...p));
+  for (const [x, z] of T.block) assert.ok(Math.min(...real.map(([a, b]) => Math.hypot(a - x, b - z))) < 0.3, `corner ${x}, ${z} on OSM's`);
+  assert.ok(pointInPoly(0, 0, T.block), 'the tower in it');
+  assert.ok(!pointInPoly(...W.heartSpot, T.block) && !pointInPoly(...W.palgak, T.block), 'the heart and Palgakjeong outside it');
+  // the mast where OSM has it (way 238866254, ~68 m west), at a quarter
+  const mast = osm.summit.near.commTower.map((p) => q(...p)), mx = mast.reduce((s, p) => s + p[0], 0) / mast.length, mz = mast.reduce((s, p) => s + p[1], 0) / mast.length;
+  assert.ok(Math.hypot(M.at[0] * 0.75 - mx, M.at[1] * 0.75 - mz) < 1, 'the mast on its OSM spot');
+  assert.ok(M.approx, 'its height is a guess from a photo: marked approx');
+  assert.ok(M.lattice + M.pole < 79 / 1.8, 'well under the tower (the real ~110 m against 236.7 m)');
+});
+
+test('the love-lock heart: three frames at different depths, locks on the plinth apart (no flicker)', async () => {
+  const { NAMSAN_WALK: W } = await import('../src/game/namsan-walk.js');
+  const { plinthLockSpots } = await import('../src/game/namsan-summit.js');
+  assert.equal(W.hearts.length, 3);
+  for (let i = 0; i < W.hearts.length; i++) for (let j = i + 1; j < W.hearts.length; j++) assert.ok(Math.abs(W.hearts[i][3] - W.hearts[j][3]) >= 0.08, `hearts ${i} and ${j} not at one depth`); // (frames 0.07 thick)
+  const L = plinthLockSpots(W);
+  for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) assert.ok(Math.hypot(L[i].x - L[j].x, L[i].z - L[j].z) > 0.13, 'locks on the plinth don\'t touch');
+  for (const p of L) assert.ok(Math.abs(p.x) < W.heartPlinth[0] / 2 && Math.abs(p.z) < W.heartPlinth[2] / 2, 'on the plinth');
 });
 
 test('the tower is a quarter of the real one\'s OSM heights: the deck 88–112 m, the antenna to 236.7 m', async () => {
@@ -185,7 +198,7 @@ test('the summit plaza\'s level top follows the real plaza (OSM), not a disc', a
   }
   // not much bigger than it: south of the tower the real plaza ends ~7 m out
   assert.ok(namsanFlat(hill, Math.PI / 2) <= P.min + 0.5, 'south: the tower\'s terrace only');
-  assert.ok(Math.min(...hill.flatRad) >= W.terrace[0][0] + 1.5, 'room round the terrace');
+  { const { NAMSAN_TOWER: T } = await import('../src/core/namsan-tower.js'); for (const [x, z] of T.block) assert.ok(Math.hypot(x, z) < plazaEdge(hill, Math.atan2(z, x)) - W.rail - 1.5, 'room round the plaza building'); }
   assert.ok(Math.max(...hill.flatRad) - Math.min(...hill.flatRad) > 15, 'not a disc');
   // the approximated angles (no OSM area there) are listed, with why
   assert.ok(Array.isArray(hill.plazaApprox) && hill.plazaWhy);
