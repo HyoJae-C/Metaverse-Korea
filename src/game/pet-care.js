@@ -14,6 +14,7 @@ import { L } from '../ui/pocha-ui.js';
 
 const $ = (id) => document.getElementById(id);
 const PET_KEY = 'mk.pet';
+const GROUND_SNAP = 1.5; // m: you this near the ground at your spot are walking on it (as core/players.js)
 
 export const PET_NAME_TEXT = {
   rename: { en: 'Name', ko: '이름 짓기', ja: '名前をつける', zh: '起名', es: 'Nombre', ar: 'الاسم', vi: 'Đặt tên', fr: 'Nom', pt: "Nome", th: 'ชื่อ', id: 'Beri nama' },
@@ -110,6 +111,12 @@ export function createPetCare(g) {
     pet.fences = g.fences || null; // (kept out of the bumper car rink)
     const poop = pet.update(dt, { x: p.x, z: p.z, y: p.y, ry: me.root.rotation.y }, hidden, g.mode === 'street');
     if (g.mode !== 'street') pet.root.position.y = p.y; // up on the Namsan summit too, not 34 m under it
+    else if (g.groundY && !hidden) {
+      // On a slope it stands on the ground where it is: at your height, a metre behind you uphill it sank in to its back
+      // (Yozi 2026-11-29, Bukhansan). Only while you are on that ground yourself, not up on a seat or a bridge.
+      const r = pet.root.position, there = g.groundY(p.x, p.z) || 0;
+      if (Math.abs(p.y - there) < GROUND_SNAP) { const here = g.groundY(r.x, r.z) || 0; if (Math.abs(here - there) < GROUND_SNAP * 2) r.y = here; }
+    }
     if (poop) {
       const pos = pet.root.position;
       const mesh = makePoop();
