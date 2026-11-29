@@ -20,9 +20,15 @@ export const NAMSAN_TOWER = {
   unit: 3, // real metres per unit (× the landmark's 0.75 = a quarter)
   foot: 6.2, // the plaza building's roof (units over the tower's base, which is 1 m into the plaza)
   pylon: 15, // the green-lit lower pylon, to here
-  head: 28.5, // the deck starts (the real 88 m is 29.3)
-  glass: [30.3, 32.5], // the main glass band
-  top: 38, // the deck's cap (the real 112 m is 37.3)
+  // The deck, taller than the OSM glass floors alone (Yozi 2026-11-29: "중간
+  // 두꺼운 부분 비율", a flared support under it, panelled bands): in their
+  // photos the whole head is ~16% of the tower's height (~39 m), its width
+  // ~2.5x the shaft's. From its flared underside up: rings, the main glass
+  // (the real 88-100 m floors), the upper glass (to the real 112 m), a cap.
+  head: 24.5, // the flared underside starts (73.5 m)
+  glass: [29.3, 32.8], // the main glass band (88-98 m)
+  upper: 37.8, // the top of the upper glass bands (113 m; OSM's 112 m)
+  top: 39.5, // the deck's cap ends (118.5 m)
   tip: 79, // the antenna's top (the real 236.7 m is 78.9)
   deckR: 3.95, // the deck's radius (the real 23.5 m across / 2 / 3)
   // The plaza building it stands on (Yozi's photos and words 2026-11-29: a
@@ -88,6 +94,9 @@ export function namsanTower(g, y0 = 0) {
   doorBox('glass', 0.3, D.h / K, D.w / K, 0.1, sunk + D.h / K / 2);
   doorBox('stone', 0.12, D.h / K, 0.16, 0.3, sunk + D.h / K / 2);
   doorBox('white', 1.6, 0.3, D.w / K + 1, 0.8, sunk + D.h / K + 0.4);
+  // A round base where the pylon meets the roof (Yozi's photos), then the lower pylon.
+  cyl('white', 3.4, 3.7, 0.7, T.foot, 24);
+  cyl('white', 2.9, 3.2, 0.5, T.foot + 0.7, 24);
   // The lower pylon, with three bands that glow green at night.
   cyl('white', 2.3, 2.7, T.pylon - T.foot, T.foot);
   for (const y of [10.2, 12.2, 14.2]) cyl('green', 3, 3, 0.55, y);
@@ -96,20 +105,28 @@ export function namsanTower(g, y0 = 0) {
   const mid = (T.pylon + T.head) / 2;
   cyl('violet', 1.75, 2.1, mid - T.pylon, T.pylon);
   cyl('pink', 1.55, 1.75, T.head - mid, mid);
-  // The deck in tiers.
-  let y = T.head;
-  const tier = (k, rt, rb, h) => { cyl(k, rt, rb, h, y, 28); y += h; };
-  tier('white', T.deckR - 0.2, 1.55, 1.2); // its underside
-  tier('white', T.deckR, T.deckR - 0.2, 0.6);
-  tier('glass', T.deckR + 0.05, T.deckR + 0.05, T.glass[1] - T.glass[0]); // the main glass band
-  tier('white', T.deckR - 0.1, T.deckR, 0.6);
-  tier('glass', T.deckR - 0.35, T.deckR - 0.35, 1.5); // the upper glass band
-  tier('white', T.deckR - 0.6, T.deckR - 0.35, 0.8);
-  tier('white', 1.5, T.deckR - 0.6, T.top - y); // the cap
+  // The deck: the flared support, rings and glass bands panelled by mullions, the cap.
+  const R = T.deckR, G = T.glass;
+  cyl('white', 3.4, 1.6, 2.5, T.head, 28); // the flared support under it
+  cyl('white', R, 3.4, 1.2, T.head + 2.5, 28); // the lower ring
+  cyl('white', R - 0.1, R - 0.1, G[0] - (T.head + 3.7), T.head + 3.7, 28);
+  const band = (r, y1, y2, n) => {
+    cyl('glass', r, r, y2 - y1, y1, 28);
+    for (let i = 0; i < n; i++) { // the mullions dividing it into panels
+      const a = (i / n) * Math.PI * 2;
+      put('white', new THREE.BoxGeometry(0.16, y2 - y1, 0.16).translate(Math.cos(a) * (r + 0.03), y0 + (y1 + y2) / 2, Math.sin(a) * (r + 0.03)));
+    }
+  };
+  band(R + 0.05, G[0], G[1], 32); // the main glass
+  cyl('white', R + 0.1, R + 0.1, 0.8, G[1], 28);
+  band(R - 0.25, G[1] + 0.8, G[1] + 3, 28); // the upper glass
+  cyl('white', R - 0.2, R - 0.2, 0.8, G[1] + 3, 28);
+  band(R - 0.65, G[1] + 3.8, T.upper, 24); // the top glass
+  cyl('white', 1.5, R - 0.6, T.top - T.upper, T.upper, 28); // the cap
   // Rings of light round the deck.
-  cyl('ring', T.deckR + 0.25, T.deckR + 0.25, 0.28, T.glass[0] - 0.3, 28);
-  cyl('ring', T.deckR + 0.25, T.deckR + 0.25, 0.28, T.glass[1] + 0.05, 28);
-  cyl('ring', T.deckR - 0.1, T.deckR - 0.1, 0.22, T.glass[1] + 2.25, 28);
+  cyl('ring', R + 0.25, R + 0.25, 0.28, T.head + 3.4, 28);
+  cyl('ring', R + 0.3, R + 0.3, 0.28, G[1] + 0.25, 28);
+  cyl('ring', R - 0.1, R - 0.1, 0.22, G[1] + 3.25, 28);
   // The antenna: a white foot, then red and white bands narrowing to the tip.
   cyl('white', 1.05, 1.3, 5, T.top, 12);
   cyl('white', 1.5, 1.5, 0.4, T.top + 5, 12); // a little platform

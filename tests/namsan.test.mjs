@@ -181,8 +181,9 @@ test('the tower is a quarter of the real one\'s OSM heights: the deck 88–112 m
   const { NAMSAN_TOWER: T } = await import('../src/core/namsan-tower.js');
   // (units of T.unit real metres: drawn at 0.75 game metres each, a quarter)
   const P = osm.towerParts, real = (u) => u * T.unit;
-  assert.ok(Math.abs(real(T.head) - P.deck[0]) < 4, `the deck starts ${real(T.head)} m up`);
-  assert.ok(Math.abs(real(T.top) - P.upper[1]) < 4, `the deck's top ${real(T.top)} m`);
+  assert.ok(Math.abs(real(T.glass[0]) - P.deck[0]) < 4, `the deck's glass starts ${real(T.glass[0])} m up`);
+  assert.ok(Math.abs(real(T.upper) - P.upper[1]) < 4, `the deck's glass ends ${real(T.upper)} m up`);
+  assert.ok(Math.abs((T.top - T.head) / T.tip - 0.16) < 0.03, 'the whole head ~16% of the height, as in the photos');
   assert.ok(Math.abs(real(T.tip) - P.top) < 2, `the tip ${real(T.tip)} m`);
   assert.ok(Math.abs(real(T.deckR * 2) - P.deckD) < 1.5);
 });
