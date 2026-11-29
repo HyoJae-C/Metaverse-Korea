@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { toGame } from '../src/core/seoul-grid.js';
-import { FORET_H, FORET_OUTLINE, FORET_WINGS, FORET_TOWERS, FORET_SITE, FORET_OFFICE, FORET_HALL, FORET_WALK, FORET_GATES, foretAt, foretHedges, foretBeds, inPoly, distToLine } from '../src/core/modu-foret-shape.js';
+import { FORET_H, FORET_OUTLINE, FORET_WINGS, FORET_TOWERS, FORET_SITE, FORET_OFFICE, FORET_HALL, FORET_WALK, FORET_EXIT_WALKS, FORET_GATES, foretAt, foretHedges, foretBeds, inPoly, distToLine } from '../src/core/modu-foret-shape.js';
 import { FORET_HOME_AT, OLD_HOME_SIGN } from '../scripts/build-seongsu.mjs';
 
 const read = (p) => JSON.parse(readFileSync(new URL(p, import.meta.url), 'utf8'));
@@ -73,11 +73,15 @@ test('the site follows the real one at 1/4, only its street side set back from t
 
 test('the hedge leaves the gates open, and the walk goes through two of them', () => {
   const hedges = foretHedges();
-  assert.ok(hedges.length >= 10);
+  assert.ok(hedges.length >= 8);
   for (const [a, b] of hedges) for (const g of FORET_GATES) assert.ok(distToLine(g, [a, b]) >= g[2] - 0.6, `a hedge across the gate at ${g}`);
   assert.ok(FORET_GATES.filter((g) => distToLine(g, FORET_WALK) < 0.6).length >= 2);
   for (const [a, b] of hedges) for (let k = 0; k <= 10; k++) assert.ok(distToLine([a[0] + (b[0] - a[0]) * k / 10, a[1] + (b[1] - a[1]) * k / 10], FORET_WALK) > 1.5, 'a hedge on the walk');
-  // (Seoul Forest Station's exit 1 comes up inside the wide gate.)
+  for (const w of FORET_EXIT_WALKS) for (const [a, b] of hedges) for (let k = 0; k <= 10; k++) assert.ok(distToLine([a[0] + (b[0] - a[0]) * k / 10, a[1] + (b[1] - a[1]) * k / 10], w) > 1.2, 'a hedge on the walk from the station');
+  // (Seoul Forest Station's exit 1 comes up inside the wide gate, and a walk leads on from its mouth to the home walk.)
+  assert.ok(Math.hypot(FORET_EXIT_WALKS[0][0][0] + 247.4, FORET_EXIT_WALKS[0][0][1] - 8.1) < 4, 'the walk starts at the mouth');
+  assert.ok(distToLine(FORET_EXIT_WALKS[0].at(-1), FORET_WALK) < 0.5, 'and joins the home walk');
+  for (const b of [FORET_OFFICE.p, ...FORET_TOWERS.map((t) => FORET_OUTLINE.map(([x, z]) => foretAt(t, x, z)))]) for (const c of b) assert.ok(distToLine(c, FORET_EXIT_WALKS[0]) > 1.2, 'the walk clears the walls');
   const exit = read('../public/regions/another-seoul/region.json').subway.stations.flatMap((s) => s.exits || []).find((e) => Math.hypot(e.at[0] + 247.4, e.at[1] - 12.7) < 1);
   assert.ok(exit && FORET_GATES.some((g) => Math.hypot(g[0] - exit.at[0], g[1] - exit.at[1]) < g[2]), 'the exit is in a gate');
 });

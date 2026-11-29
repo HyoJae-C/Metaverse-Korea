@@ -19,7 +19,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { apgujeongBank } from './bike-bank.mjs';
-import { FORET_H, FORET_OUTLINE, FORET_TOWERS, FORET_DOOR, FORET_SITE, FORET_OFFICE, FORET_HALL, FORET_WALK, foretAt, foretHedges } from '../src/core/modu-foret-shape.js';
+import { FORET_H, FORET_OUTLINE, FORET_TOWERS, FORET_DOOR, FORET_SITE, FORET_OFFICE, FORET_HALL, FORET_WALK, FORET_EXIT_WALKS, foretAt, foretHedges } from '../src/core/modu-foret-shape.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dir = path.join(root, 'public/regions/another-seoul');
@@ -643,6 +643,7 @@ LANDMARKS.push({ type: 'sign', ...OLD_HOME_SIGN, clear: 1.5, fs: 36,
     '你的家已搬到马路对面、首尔林站旁的双子塔 Modumodu Foret。你布置的家具也一起搬过去了。') });
 // A path from Wangsimni-ro's pavement to the door, and on to tower B and the Station Path (made up: approx).
 WALKS.push({ w: 3, approx: true, why: 'made up: the way in from Wangsimni-ro to the home door', p: [[r1(wangX(FORET_HOME_AT[1]) - 4), FORET_HOME_AT[1]], ...FORET_WALK] });
+for (const p of FORET_EXIT_WALKS) WALKS.push({ w: 2.4, approx: true, why: 'made up: from Seoul Forest Station exit 1 round the office to the home walk', p });
 for (const w of SF.ponds) BLOCKERS.push({ p: w.p });
 // The park itself (game/han-parks.js): at the bank's edge, in its own frame (not part of the forest).
 LANDMARKS.push({ type: 'hanpark', store: 'ttukseom-hangang', x: PARK_X, z: PARK_BANK, ry: +PARK_RY.toFixed(4), bounds: PARK.bounds, layout: PARK.layout });

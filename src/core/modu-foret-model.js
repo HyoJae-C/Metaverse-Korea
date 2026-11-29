@@ -8,7 +8,7 @@
 // Round them, the complex's own grounds (Yozi 2026-11-30: tidy, like an
 // apartment complex): paving on the real site's outline, a clipped hedge
 // with a row of trees inside it, lawn beds with shrubs, gate posts at the
-// ways in; the office tower east of tower B (a chequered glass face) and the
+// ways in (the street side at the office's foot is open: the station's exit comes up there); the office tower east of tower B (a chequered glass face) and the
 // low white hall south of it. Loaded when the city is built
 // (core/landmarks.js); seven draw calls in all.
 import * as THREE from 'three';
@@ -171,6 +171,7 @@ function buildGrounds(g, o, mats) {
   });
   // Gate posts: a pair of white stone posts at each way in.
   for (const q of FORET_GATES) {
+    if (q[2] > 5) continue; // (the open street side at the office's foot: no posts)
     const along = FORET_SITE.map((a, i) => [a, FORET_SITE[(i + 1) % FORET_SITE.length]]).sort((s, t) => distToLine(q, s) - distToLine(q, t))[0];
     const len = Math.hypot(along[1][0] - along[0][0], along[1][1] - along[0][1]), ux = (along[1][0] - along[0][0]) / len, uz = (along[1][1] - along[0][1]) / len;
     for (const s of [-1, 1]) {

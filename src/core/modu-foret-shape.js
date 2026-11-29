@@ -43,9 +43,16 @@ export const FORET_HALL = { h: 5, p: [[-257.6, 24], [-250.8, 24.5], [-250.3, 17]
 // door, on past tower B and out to the Station Path.
 export const FORET_WALK = [[-251, -11.5], [-257, -11.5], [-254.5, -5], [-265.3, 8.8], [-270, 33]];
 // Gaps in the hedge [x, z, half its width]: where the walk comes in and goes
-// out, and a wide one on the street at the office's foot, where Seoul Forest
-// Station's exit 1 comes up (region.json: -247.4, 12.7).
-export const FORET_GATES = [[-251, -11.5, 2.2], [-268, 22.7, 2.2], [-246.7, 11.3, 7.5]];
+// out, and the whole street side at the office's foot, where Seoul Forest
+// Station's exit 1 comes up (region.json: -247.4, 12.7, its mouth to the north).
+export const FORET_GATES = [[-251, -11.5, 2.2], [-268, 22.7, 2.2], [-247.2, 7, 12]];
+// From the station's exit 1 (made up, Yozi 2026-11-30: the exit came up
+// against the hedge with no way on): from in front of its mouth round the
+// office's corner to the walk and the home's door. (Nothing drawn south along
+// the street: the exit fills the pavement there, tests/subway.test.mjs.)
+export const FORET_EXIT_WALKS = [
+  [[-247.4, 4.9], [-247.2, 1.2], [-251, -3.6], [-254.5, -5]],
+];
 // The hedge round the grounds: the site's edge in straight pieces, the gates left open.
 export function foretHedges() {
   const out = [];
@@ -90,7 +97,7 @@ export function foretBeds() {
     const p = [x + FORET_CELL / 2, z + FORET_CELL / 2];
     if (!inPoly(p, FORET_SITE) || distToLine(p, FORET_SITE, true) < 1.7) continue;
     if (walls.some((w) => inPoly(p, w) || distToLine(p, w, true) < 2)) continue;
-    if (distToLine(p, FORET_WALK) < 2.6 || FORET_GATES.some((g) => Math.hypot(g[0] - p[0], g[1] - p[1]) < g[2] + 2.3)) continue;
+    if ([FORET_WALK, ...FORET_EXIT_WALKS].some((w) => distToLine(p, w) < 2.6) || FORET_GATES.some((g) => Math.hypot(g[0] - p[0], g[1] - p[1]) < Math.min(g[2], 4.5) + 2.3)) continue;
     out.push(p);
   }
   return out;
