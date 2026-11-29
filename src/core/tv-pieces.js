@@ -11,8 +11,12 @@
 // news on it when the TV is switched on.
 import * as THREE from 'three';
 
-// [inventory id, inches, picture width, picture height (m)]
-export const TV_SIZES = [['f-tv-55', 55, 1.22, 0.69], ['f-tv-65', 65, 1.44, 0.81], ['f-tv-85', 85, 1.88, 1.06]];
+// [inventory id, inches, picture width, picture height (m)]: real 16:9
+// screens, measured on the diagonal (home furniture is real size, not 1/4).
+// Yozi 2026-11-30: 55, 70 and 98 inches (first 55, 65, 85). The ids stay as
+// first sold, so a TV already bought keeps its receipt and becomes the new size.
+export const TV_SIZES = [['f-tv-55', 55, 1.22, 0.69], ['f-tv-65', 70, 1.55, 0.87], ['f-tv-85', 98, 2.17, 1.22]];
+const BIGGEST = TV_SIZES.at(-1)[1];
 export const TV_IDS = TV_SIZES.map(([id]) => id);
 export const TV_SWAP_FEE = 50000; // the installer's visit (₩)
 export const WALL_Y = 0.8; // a wall TV's lower edge above the floor (the people here are 1.2 m tall; a low cabinet still fits under it)
@@ -32,7 +36,7 @@ function panel(part, box, w, h, y, z) {
   part(new THREE.PlaneGeometry(w, h), dark, 0, y + h / 2 + 0.015, z + 0.023).userData.screen = true;
 }
 // The cabinet under a stand TV: [top, body, legs].
-const CABINET = { 55: ['#e9dcc4', '#f6f1e8', '#b89468'], 65: ['#7a5236', '#8c6244', '#3a2a20'], 85: ['#2a2c33', '#383b44', '#9aa0a8'] };
+const CABINET = { 55: ['#e9dcc4', '#f6f1e8', '#b89468'], 70: ['#7a5236', '#8c6244', '#3a2a20'], 98: ['#2a2c33', '#383b44', '#9aa0a8'] };
 
 // The stand ones, in core/furniture-shop.js's format:
 // [id, emoji, footprint [w, d], seat, name, build(g, part, box, glow)].
@@ -46,7 +50,7 @@ export const TVS = TV_SIZES.map(([id, n, w, h]) => [id, '📺', [w + 0.3, 0.42],
   for (const sx of [-1, 1]) box(0.03, 0.06, 0.03, sx * w * 0.3, 0.49, -0.06, '#1b1c21');
   panel(part, box, w, h, 0.5, -0.06);
   box(0.02, 0.008, 0.004, w / 2 - 0.05, 0.512, -0.037, glow('#ff5a4a')); // the standby light
-  if (n === 85) box(w * 0.55, 0.06, 0.08, 0, 0.475, 0.1, '#1b1c21'); // a soundbar
+  if (n === BIGGEST) box(w * 0.55, 0.06, 0.08, 0, 0.475, 0.1, '#1b1c21'); // a soundbar
 }]);
 
 // The wall ones, as furniture.js's own pieces ({ id, item, size, build }):
@@ -59,7 +63,7 @@ export const wallTvs = (part, box, glow) => TV_SIZES.map(([id, n, w, h]) => ({
     b(0.4, 0.3, 0.05, 0, h / 2, -WALL_D / 2 + 0.025, '#2a2c33'); // the bracket
     panel((geo, m, x, y, z) => part(g, geo, m, x, y, z), b, w, h, 0, -WALL_D / 2 + 0.07);
     b(0.02, 0.008, 0.004, w / 2 - 0.05, 0.012, -WALL_D / 2 + 0.093, glow('#ff5a4a'));
-    if (n === 85) b(w * 0.55, 0.06, 0.07, 0, -0.1, -WALL_D / 2 + 0.035, '#1b1c21'); // a soundbar under it
+    if (n === BIGGEST) b(w * 0.55, 0.06, 0.07, 0, -0.1, -WALL_D / 2 + 0.035, '#1b1c21'); // a soundbar under it
   },
 }));
 
