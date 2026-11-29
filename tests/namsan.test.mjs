@@ -149,17 +149,31 @@ test('the tower stands on its plaza building, on the real outline; the broadcast
   const { NAMSAN_TOWER: T, NAMSAN_MAST: M } = await import('../src/core/namsan-tower.js');
   const { NAMSAN_WALK: W } = await import('../src/game/namsan-walk.js');
   const { pointInPoly } = await import('../src/core/collision.js');
-  // the building's outline is OSM's (way 1214950316) at 1/4, round the tower
+  // a plain box (Yozi 2026-11-29: "네모나고"), turned like OSM's outline's long side, within that outline
   const [la0, lo0] = osm.tower, q = (la, lo) => [(lo - lo0) * 111320 * Math.cos((la0 * Math.PI) / 180) / 4, -(la - la0) * 110574 / 4];
   const real = osm.summit.areas.towerBlock.map((p) => q(...p));
-  for (const [x, z] of T.block) assert.ok(Math.min(...real.map(([a, b]) => Math.hypot(a - x, b - z))) < 0.3, `corner ${x}, ${z} on OSM's`);
+  assert.equal(T.block.length, 4, 'four corners');
+  for (let i = 0; i < 4; i++) { const a = T.block[i], b = T.block[(i + 1) % 4], c = T.block[(i + 2) % 4]; assert.ok(Math.abs((b[0] - a[0]) * (c[0] - b[0]) + (b[1] - a[1]) * (c[1] - b[1])) < 0.05, 'square corners'); }
+  const xs = real.map((p) => p[0]), zs = real.map((p) => p[1]);
+  for (const [x, z] of T.block) assert.ok(x > Math.min(...xs) && x < Math.max(...xs) && z > Math.min(...zs) && z < Math.max(...zs), `corner ${x}, ${z} within OSM's outline`);
+  assert.ok(Math.abs(Math.hypot(T.block[1][0] - T.block[0][0], T.block[1][1] - T.block[0][1]) - T.w) < 0.05 && Math.abs(Math.hypot(T.block[2][0] - T.block[1][0], T.block[2][1] - T.block[1][1]) - T.d) < 0.05, 'w x d');
+  assert.equal(T.roofRed.length, 2, 'two red squares on the roof');
   assert.ok(pointInPoly(0, 0, T.block), 'the tower in it');
   assert.ok(!pointInPoly(...W.heartSpot, T.block) && !pointInPoly(...W.palgak, T.block), 'the heart and Palgakjeong outside it');
   // the mast where OSM has it (way 238866254, ~68 m west), at a quarter
   const mast = osm.summit.near.commTower.map((p) => q(...p)), mx = mast.reduce((s, p) => s + p[0], 0) / mast.length, mz = mast.reduce((s, p) => s + p[1], 0) / mast.length;
   assert.ok(Math.hypot(M.at[0] * 0.75 - mx, M.at[1] * 0.75 - mz) < 1, 'the mast on its OSM spot');
   assert.ok(M.approx, 'its height is a guess from a photo: marked approx');
-  assert.ok(M.lattice + M.pole < 79 / 1.8, 'well under the tower (the real ~110 m against 236.7 m)');
+  assert.ok(Math.abs(M.h * 3 - 113) < 1, `113 m like the real mast (${M.h * 3} m), against the tower's 236.7 m`);
+  // its shape as measured on the photo (Yozi 2026-11-29: "비율이랑 모양이 좀 이상한듯"): legs splayed up the
+  // lowest third from OSM's 22 m foot, then slim (under a fifth of the foot), the top 41 % columns and a pole
+  const lon = osm.summit.near.commTower.map((p) => q(...p)[0] * 4);
+  assert.ok(Math.abs(M.foot * 3 - (Math.max(...lon) - Math.min(...lon))) < 2, `the foot as wide as OSM's outline (${M.foot * 3} m)`);
+  const [, mid, waist, top] = M.lattice;
+  assert.equal(M.lattice[0][1], M.foot);
+  assert.ok(waist[0] > 0.28 && waist[0] < 0.36 && waist[1] < M.foot / 5, 'slim from a third up');
+  assert.ok(mid[1] > (M.foot + waist[1]) / 2 - 0.6 && mid[1] < (M.foot + waist[1]) / 2 + 0.6, 'the legs near straight, a little curved in');
+  assert.ok(Math.abs(top[0] - 0.59) < 0.03 && M.columns[0][0] === top[0] && M.columns.at(-1)[1] === 1, 'columns and a pole from the lattice to the top');
 });
 
 test('the love-lock heart: three frames at different depths, locks on the plinth apart (no flicker)', async () => {
@@ -176,8 +190,12 @@ test('the tower is a quarter of the real one\'s OSM heights: the deck 88–112 m
   const { NAMSAN_TOWER: T } = await import('../src/core/namsan-tower.js');
   // (units of T.unit real metres: drawn at 0.75 game metres each, a quarter)
   const P = osm.towerParts, real = (u) => u * T.unit;
-  assert.ok(Math.abs(real(T.head) - P.deck[0]) < 4, `the deck starts ${real(T.head)} m up`);
-  assert.ok(Math.abs(real(T.top) - P.upper[1]) < 4, `the deck's top ${real(T.top)} m`);
+  // the head as measured on Yozi's photo (2026-11-29): 93 m to the body's top at 135.7 m (the antenna mast is the other 101 m)
+  assert.ok(Math.abs(real(T.top) - 135.7) < 1, `the body's top ${real(T.top)} m`);
+  assert.ok(Math.abs(real(T.tip - T.top) - 101) < 1.5, 'the antenna mast 101 m');
+  assert.ok(real(T.drum[0]) <= P.deck[0] + 9 && real(T.upper) >= P.upper[1], 'OSM\'s glass floors (88-112 m) inside the head');
+  assert.ok(Math.abs(real(T.drumR * 2) - 30) < 1.5, 'the main drum ~30 m across, wider than the upper drum');
+  assert.ok(T.drum[1] - T.drum[0] < T.drumR * 2, 'the drum wider than tall');
   assert.ok(Math.abs(real(T.tip) - P.top) < 2, `the tip ${real(T.tip)} m`);
   assert.ok(Math.abs(real(T.deckR * 2) - P.deckD) < 1.5);
 });

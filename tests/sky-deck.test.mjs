@@ -147,7 +147,7 @@ test('Namsan Tower\'s deck is the same room at the foot of the tower on the summ
   const [dx, dz] = [nDeck.at[0] + 1488.8, nDeck.at[1] + 182.8];
   assert.ok(!pointInPoly(dx, dz, T.block), 'outside the building, where you can stand');
   assert.ok(Math.hypot(dx - T.door.at[0], dz - T.door.at[1]) < 1.6, `the door ${d.toFixed(1)} m from the tower, right in front of the building's doors`);
-  assert.ok(nDeck.at[0] > -1488.8 && Math.abs(nDeck.at[1] + 182.8) < 0.5, 'east of the tower, where its door is');
+  assert.ok(nDeck.at[0] - -1488.8 > 3 * Math.abs(nDeck.at[1] + 182.8), 'east of the tower, where its door is');
   assert.ok(Math.abs(nDeck.y - 56) < 0.1, 'at the plaza\'s height');
   // What's out there, in its real directions from Namsan.
   const S = SITES.namsan;
