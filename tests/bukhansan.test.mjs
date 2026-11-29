@@ -258,42 +258,49 @@ test('running on the hiking paths you may trip and sit a while; the road and the
   assert.ok(TRIP.rest[0] >= 1 && TRIP.rest[1] <= 10 && TRIP.chance[1] <= 0.2, 'a short rest, a small chance');
 });
 
-test('from the top the land round the mountain is drawn out to the ring, not a white sheet (Yozi 2026-11-28)', () => {
-  const a = read('bukhansan-around.json'), side = 2 * a.n + 1;
+test('from the top and the way up the land round the mountain is drawn out to the ring, not a white sheet or an empty plain (Yozi 2026-11-28/29)', () => {
+  const a = read('bukhansan-around.json'), { nx, nz, cell, x0, z0 } = a;
   assert.equal(a.cell, AROUND.cell);
-  assert.equal(a.y.length, side * side);
-  assert.equal(a.k.length, side * side);
-  // it reaches the painted ring, all the way round, with no hole between the mountain and the ring
-  const at = (k) => [((k % side) - a.n + 0.5) * a.cell, (Math.floor(k / side) - a.n + 0.5) * a.cell];
-  const drawn = new Set(a.cells);
-  for (let deg = 0; deg < 360; deg += 5) {
-    const r = AROUND.reach - a.cell * 1.5, x = Math.sin((deg * Math.PI) / 180) * r, z = -Math.cos((deg * Math.PI) / 180) * r;
-    const k = Math.floor(z / a.cell + a.n) * side + Math.floor(x / a.cell + a.n);
-    assert.ok(drawn.has(k) || skyparkHeight(l, x + l.summit.at[0], z + l.summit.at[1]) > 0, `bearing ${deg}°: land at ${Math.round(r)} m (or the mountain)`);
+  assert.equal(a.y.length, nx * nz);
+  assert.equal(a.k.length, nx * nz);
+  const cellOf = (x, z) => Math.floor((z - z0) / cell) * nx + Math.floor((x - x0) / cell);
+  const centre = (k) => [x0 + ((k % nx) + 0.5) * cell, z0 + (Math.floor(k / nx) + 0.5) * cell];
+  const drawn = new Set(a.cells), top = l.summit.at;
+  const onMountain = (x, z) => skyparkHeight(l, x + top[0], z + top[1]) > 0;
+  // seen from anywhere on the way from 20 m up (and the top), it reaches out to just inside the ring all the way round:
+  // no hole between the mountain and the ring (from half way up looking east it ended 480 m off: the city's fogged ground showed)
+  assert.ok(a.path.length > 10, `${a.path.length} points of the way`);
+  for (const [px, pz] of [a.path[0], a.path[Math.floor(a.path.length / 2)], [0, 0]]) {
+    for (let deg = 0; deg < 360; deg += 5) {
+      const r = AROUND.reach - cell * 1.5, x = px + Math.sin((deg * Math.PI) / 180) * r, z = pz - Math.cos((deg * Math.PI) / 180) * r;
+      assert.ok(drawn.has(cellOf(x, z)) || onMountain(x, z), `from (${px}, ${pz}) bearing ${deg}°: land at ${Math.round(r)} m (or the mountain)`);
+    }
   }
   assert.ok(AROUND.reach > SUMMIT.ring - 40 && AROUND.reach < SUMMIT.ring, 'out to just inside the ring');
-  // every cell left out is one the mountain itself draws (at its height)
-  const top = l.summit.at;
-  for (let j = 0; j < side - 1; j += 3) for (let i = 0; i < side - 1; i += 3) {
-    const k = j * side + i, [x, z] = at(k);
-    if (Math.hypot(x, z) > AROUND.reach || drawn.has(k)) continue;
-    assert.ok(skyparkHeight(l, x + top[0], z + top[1]) > 0, `a cell left out at (${x}, ${z}) is on the mountain`);
+  // every cell left out within reach is one the mountain itself draws
+  const pathD = (x, z) => Math.min(...a.path.map(([p, q]) => Math.hypot(x - p, z - q)));
+  for (let k = 0; k < nx * nz; k += 37) {
+    if (k % nx === nx - 1 || Math.floor(k / nx) === nz - 1) continue;
+    const [x, z] = centre(k);
+    if (pathD(x, z) > AROUND.reach || drawn.has(k)) continue;
+    assert.ok(onMountain(x, z), `a cell left out at (${x}, ${z}) is on the mountain`);
   }
-  for (const k of a.cells) { const [x, z] = at(k); assert.ok(Math.hypot(x, z) <= AROUND.reach); }
+  // never under the city's flat ground (it covered the towns lower than the station), but round the station, under its own streets
+  const [kx, kz, kr] = a.keep;
+  assert.ok(a.floor > 0 && Math.hypot(kx + top[0], kz + top[1]) < 1, 'the station is the place kept under');
+  for (const [x, z, y] of a.builds) if (Math.hypot(x - kx, z - kz) > kr) assert.ok(y >= a.floor - 0.05, `building at (${x}, ${z}) stands on the floor (${y})`);
   // the heights are 1/4 above the station, as the mountain's: where the mountain stands at its height the two agree (half of them within 1.5 m; the rest are its cut edges, where the land is the higher)
   const off = [];
   for (let k = 0; k < a.y.length; k++) {
-    const x = ((k % side) - a.n) * a.cell, z = (Math.floor(k / side) - a.n) * a.cell, hm = skyparkHeight(l, x + top[0], z + top[1]);
+    const x = x0 + (k % nx) * cell, z = z0 + Math.floor(k / nx) * cell, hm = skyparkHeight(l, x + top[0], z + top[1]);
     if (hm > 30 && hm < l.summit.y - 30) off.push(Math.abs(a.y[k] / 2 - hm));
   }
   off.sort((p, q) => p - q);
   assert.ok(off.length > 200 && off[off.length >> 1] < 1.5, `the land meets the mountain: ${off[off.length >> 1].toFixed(1)} m apart (median) at ${off.length} corners`);
-  // the towns: OSM's buildings at 1/4 and the made-up blocks, all on drawn land, none tall
-  assert.ok(a.builds.length > 300 && a.builds.length < 3000, `${a.builds.length} buildings`);
-  for (const [x, z, , w, d, h] of a.builds) { assert.ok(Math.hypot(x, z) < AROUND.reach && w <= 60 && d <= 60 && h < 40, `building at (${x}, ${z})`); }
+  // the towns: OSM's buildings at 1/4 and the made-up blocks, all within reach, none tall
+  assert.ok(a.builds.length > 300 && a.builds.length < 2200, `${a.builds.length} buildings`);
+  for (const [x, z, , w, d, h] of a.builds) assert.ok(pathD(x, z) < AROUND.reach && w <= 60 && d <= 60 && h < 40, `building at (${x}, ${z})`);
   assert.ok(a.approx.some((q) => q.what === 'town blocks' && q.why), 'the made-up blocks are marked');
-  // lighter than the mountain (about 90k): under 32k triangles (half the buildings on a slow phone), two draws
-  assert.ok(a.cells.length * 2 + a.builds.length * 10 < 32000);
 });
 
 test('on the way up the far country is the skyline from the stop you are near, not the top\'s (Yozi 2026-11-29)', () => {

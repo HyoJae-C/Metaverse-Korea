@@ -19,9 +19,10 @@ export const AROUND_LOOK = {
   haze: '#c9d7dc', // far off the land pales towards the painted ring's colour
   hazeFrom: 260, // m from the top: the haze starts
   hazeMax: 0.5, // and at the rim this much of the colour is haze
+  hazeNear: 300, // (m: the land by the way's low end hazes as if this far)
   rimDrop: 6, // m: the outermost corners sink so the rim is not a ledge against the ring
   lowSpecBuilds: 0.5, // on a slow phone, this share of the buildings
-  coarse: 420, // m from the top: past this the ground's cells are twice as big (from up there they are under 4° across)
+  coarse: 420, // m from the way: past this the ground's cells are twice as big (from there they are under 4° across)
   season: 0.22, // share of the wood's triangles that take some of the season's colour
 };
 
@@ -37,31 +38,40 @@ const COLORS = {
 const BUILD = pal(['#f2efe8', '#e8e3d8', '#dcd6ca', '#f7f5f0', '#d2cbbd']);
 
 export function buildBukhanAround(data, { lowSpec = false } = {}) {
-  const L = AROUND_LOOK, { cell, n } = data, side = 2 * n + 1, haze = new THREE.Color(L.haze);
+  const L = AROUND_LOOK, { cell, x0, z0, nx, nz, reach } = data, side = nx, haze = new THREE.Color(L.haze);
+  // How far a corner is from the way it is seen from (data.path), and from the top.
+  const pathD = (x, z) => { let d = Infinity; for (const [a, b] of data.path) d = Math.min(d, Math.hypot(x - a, z - b)); return d; };
+  const dP = new Float32Array(nx * nz);
+  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) dP[j * nx + i] = pathD(x0 + i * cell, z0 + j * cell);
+  const hazeAt = (x, z, d) => { const t = Math.min(1, Math.max(0, (Math.min(Math.hypot(x, z), d + L.hazeNear) - L.hazeFrom) / (reach - L.hazeFrom))); return L.hazeMax * t * t * (3 - 2 * t); }; // (far from the top and from the way: from the way's low end the land by it is near)
   const group = new THREE.Group();
   group.name = 'bukhansan-around';
   const mats = [];
 
   // The ground: a triangle a colour (as the mountain's own ground), flat-lit.
-  const reach = (n - 0.5) * cell;
-  const raw = (i, j) => { const k = j * side + i, d = Math.hypot((i - n) * cell, (j - n) * cell); return data.y[k] / 2 - data.sink - (d > reach - cell ? L.rimDrop : 0); };
+  const [kx, kz, kr] = data.keep || [0, 0, 0];
+  const raw = (i, j) => {
+    const k = j * side + i, x = x0 + i * cell, z = z0 + j * cell, y = data.y[k] / 2 - data.sink;
+    const lifted = data.floor != null && Math.hypot(x - kx, z - kz) > kr ? Math.max(y, data.floor) : y; // (over the city's flat ground, where the towns lie lower than the station)
+    return lifted - (dP[k] > reach - cell * 1.5 ? L.rimDrop : 0);
+  };
   // Past `coarse` m the cells are twice as big (a quarter of the triangles): there every corner off the big grid
   // takes the height the big cell's own triangle has there, so the small cells next to the big ones meet them with no crack.
-  const far = (i, j) => Math.hypot((i - n) * cell, (j - n) * cell) > L.coarse - cell;
+  const far = (i, j) => dP[j * side + i] > L.coarse - cell;
   const hy = (i, j) => {
-    if (!far(i, j) || (i % 2 === 0 && j % 2 === 0) || i === 0 || j === 0 || i === side - 1 || j === side - 1) return raw(i, j);
+    if (!far(i, j) || (i % 2 === 0 && j % 2 === 0) || i === 0 || j === 0 || i === side - 1 || j === nz - 1) return raw(i, j);
     if (j % 2 === 0) return (raw(i - 1, j) + raw(i + 1, j)) / 2;
     if (i % 2 === 0) return (raw(i, j - 1) + raw(i, j + 1)) / 2;
     return (raw(i - 1, j - 1) + raw(i + 1, j + 1)) / 2; // (on the big cell's diagonal)
   };
   const at = (k) => {
-    const i = k % side, j = Math.floor(k / side), x = (i - n) * cell, z = (j - n) * cell;
-    return [x, hy(i, j), z, Math.hypot(x, z)];
+    const i = k % side, j = Math.floor(k / side), x = x0 + i * cell, z = z0 + j * cell;
+    return [x, hy(i, j), z, dP[k]];
   };
-  const isCell = new Uint8Array(side * side); for (const k of data.cells) isCell[k] = 1;
+  const isCell = new Uint8Array(side * nz); for (const k of data.cells) isCell[k] = 1;
   const big = [], small = [];
-  const inBig = new Uint8Array(side * side);
-  for (let j = 0; j < side - 2; j += 2) for (let i = 0; i < side - 2; i += 2) {
+  const inBig = new Uint8Array(side * nz);
+  for (let j = 0; j < nz - 2; j += 2) for (let i = 0; i < side - 2; i += 2) {
     const k = j * side + i, ks = [k, k + 1, k + side, k + side + 1];
     if (!ks.every((q) => isCell[q])) continue;
     let all = true; for (let b = 0; b <= 2 && all; b++) for (let a = 0; a <= 2; a++) if (!far(i + a, j + b)) { all = false; break; }
@@ -80,9 +90,8 @@ export function buildBukhanAround(data, { lowSpec = false } = {}) {
       if (hash(a, salt + 9) < L.season) c.lerp(woodColor(a * 7 + salt, 0.5), 0.45);
     }
     else { const list = COLORS[kind] || COLORS.t; c.copy(list[Math.floor(hash(a, salt + 3) * list.length) % list.length]); }
-    const pa = at(a), pb = at(b), pd = at(d), dist = (pa[3] + pb[3] + pd[3]) / 3;
-    const hz = L.hazeMax * Math.min(1, Math.max(0, (dist - L.hazeFrom) / (reach - L.hazeFrom)));
-    c.lerp(haze, hz * hz * (3 - 2 * hz));
+    const pa = at(a), pb = at(b), pd = at(d);
+    c.lerp(haze, hazeAt((pa[0] + pb[0] + pd[0]) / 3, (pa[2] + pb[2] + pd[2]) / 3, (pa[3] + pb[3] + pd[3]) / 3));
     for (const q of [pa, pb, pd]) { pos.set([q[0], q[1], q[2]], p); col.set([c.r, c.g, c.b], p); p += 3; }
   };
   for (const k of small) tri(k, k + side, k + side + 1, 1), tri(k, k + side + 1, k + 1, 2);
@@ -109,8 +118,7 @@ export function buildBukhanAround(data, { lowSpec = false } = {}) {
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3(), s = new THREE.Vector3();
   list.forEach(([x, z, y, w, d, h, ry], i) => {
     builds.setMatrixAt(i, m4.compose(v.set(x, y, z), q.setFromAxisAngle(up, ry), s.set(w, h, d)));
-    const dist = Math.hypot(x, z), hz = L.hazeMax * Math.min(1, Math.max(0, (dist - L.hazeFrom) / (reach - L.hazeFrom)));
-    builds.setColorAt(i, c.copy(BUILD[Math.floor(hash(i, 5) * BUILD.length) % BUILD.length]).lerp(haze, hz));
+    builds.setColorAt(i, c.copy(BUILD[Math.floor(hash(i, 5) * BUILD.length) % BUILD.length]).lerp(haze, hazeAt(x, z, pathD(x, z))));
   });
   builds.count = list.length;
   builds.instanceMatrix.needsUpdate = true;
