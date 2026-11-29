@@ -157,20 +157,28 @@ export function namsanTower(g, y0 = 0) {
 // white, a platform near the top and a slim pole above it. Same units as
 // the tower (3 real m). Its height: 113 m (the KBS mast, rebuilt 1987: Namu
 // Wiki; OSM has none, so still marked approx), against the tower's 236.7 m.
+// The KBS broadcasting mast beside the tower. Its shape was measured on Yozi's
+// night photo (2026-11-29), as shares of its own height: legs splayed like
+// the Eiffel Tower's up the lowest third (a deck halfway up them and a wider
+// one where they meet), a slim lattice to 59 %, two round antenna columns
+// with a deck under each, and a thin pole. 113 m from one source, the foot
+// 22 m square from OSM's outline (way 238866254).
 export const NAMSAN_MAST = {
   at: [-22.8, 0.5], // units from the tower (OSM: centre 68.5 m west, 1.5 m south)
   approx: true,
-  foot: 7, // units across at the ground (21 m)
-  neck: 1.2, // across where the lattice ends
-  lattice: 30, // units high, the lattice (90 m)
-  pole: 7.7, // the slim pole above it (to 113 m: 37.7 units)
-  bands: 7, // red and white bands up the lattice
+  h: 37.7, // units (113 m)
+  foot: 7.3, // units across at the ground (22 m)
+  // [share of the height, units across]: the lattice's outline
+  lattice: [[0, 7.3], [0.158, 3.9], [0.317, 1.3], [0.59, 0.94]],
+  decks: [[0.158, 4.6], [0.317, 2.5], [0.59, 1.8], [0.737, 1.3], [0.873, 0.9]], // [share, across]
+  columns: [[0.59, 0.737, 0.4], [0.737, 0.873, 0.33], [0.873, 1, 0.13]], // [from, to, radius]: the antennas and the pole
+  bands: 7, // red and white bands up the whole mast
 };
 
 function namsanMast(put, y0) {
-  const S = NAMSAN_MAST, [mx, mz] = S.at;
+  const S = NAMSAN_MAST, [mx, mz] = S.at, H = S.h;
   const v = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), q = new THREE.Quaternion();
-  const bandAt = (y) => (Math.floor((y / S.lattice) * S.bands) % 2 ? 'white' : 'red');
+  const bandAt = (y) => (Math.floor((y / H) * S.bands) % 2 ? 'white' : 'red');
   // A strut from a to b ([x, y, z] in units round the mast's foot), t thick.
   const strut = (a, b, t) => {
     v.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
@@ -179,23 +187,29 @@ function namsanMast(put, y0) {
     const geo = new THREE.BoxGeometry(t, len, t).applyQuaternion(q).translate(mx + (a[0] + b[0]) / 2, y0 + (a[1] + b[1]) / 2, mz + (a[2] + b[2]) / 2);
     put(bandAt((a[1] + b[1]) / 2), geo);
   };
-  const half = (y) => (S.foot + (S.neck - S.foot) * Math.pow(y / S.lattice, 0.75)) / 2; // (curving in, wide at the foot)
-  const corner = (y, i) => { const h = half(y), sx = i === 0 || i === 3 ? -1 : 1, sz = i < 2 ? -1 : 1; return [sx * h, y, sz * h]; };
-  const N = 12; // storeys of bracing
-  const ys = Array.from({ length: N + 1 }, (_, k) => S.lattice * (1 - Math.pow(1 - k / N, 1.25))); // (closer together near the top)
-  for (let k = 0; k < N; k++) {
-    const y1 = ys[k], y2 = ys[k + 1], t = 0.22 - 0.12 * (k / N);
-    for (let i = 0; i < 4; i++) {
-      const j = (i + 1) % 4;
-      strut(corner(y1, i), corner(y2, i), t * 1.4); // the leg
-      strut(corner(y2, i), corner(y2, j), t * 0.8); // the ring
-      strut(corner(y1, i), corner(y2, j), t * 0.6); // the cross brace
-      strut(corner(y1, j), corner(y2, i), t * 0.6);
+  const corner = (y, h, i) => { const sx = i === 0 || i === 3 ? -1 : 1, sz = i < 2 ? -1 : 1; return [sx * h, y, sz * h]; };
+  // The lattice, a stretch of the outline at a time: n storeys of legs,
+  // rings and cross braces (the splayed legs get fewer and thicker ones).
+  const L = S.lattice, storeys = [2, 3, 6];
+  for (let s = 0; s < L.length - 1; s++) {
+    const [f1, w1] = L[s], [f2, w2] = L[s + 1], n = storeys[s], t = 0.24 - 0.07 * s;
+    for (let k = 0; k < n; k++) {
+      const a = k / n, b = (k + 1) / n;
+      const y1 = (f1 + (f2 - f1) * a) * H, y2 = (f1 + (f2 - f1) * b) * H, h1 = (w1 + (w2 - w1) * a) / 2, h2 = (w1 + (w2 - w1) * b) / 2;
+      for (let i = 0; i < 4; i++) {
+        const j = (i + 1) % 4;
+        strut(corner(y1, h1, i), corner(y2, h2, i), t * 1.4); // the leg
+        strut(corner(y2, h2, i), corner(y2, h2, j), t * 0.8); // the ring
+        strut(corner(y1, h1, i), corner(y2, h2, j), t * 0.6); // the cross brace
+        strut(corner(y1, h1, j), corner(y2, h2, i), t * 0.6);
+      }
     }
   }
-  // A platform near the top, then the pole with a red light.
-  const top = S.lattice, ph = half(top) + 0.5;
-  put('white', new THREE.BoxGeometry(ph * 2, 0.25, ph * 2).translate(mx, y0 + top - 2.5, mz));
-  put('red', new THREE.CylinderGeometry(0.18, 0.28, S.pole, 8).translate(mx, y0 + top + S.pole / 2, mz));
-  put('red', new THREE.SphereGeometry(0.3, 8, 6).translate(mx, y0 + top + S.pole + 0.15, mz));
+  for (const [f, w] of S.decks) put('white', new THREE.BoxGeometry(w, 0.22, w).translate(mx, y0 + f * H, mz));
+  for (const [f1, f2, r] of S.columns) {
+    const y1 = f1 * H, y2 = f2 * H;
+    put(bandAt((y1 + y2) / 2), new THREE.CylinderGeometry(r, r, y2 - y1, 8).translate(mx, y0 + (y1 + y2) / 2, mz));
+    if (r > 0.3) for (let k = 1; k < 5; k++) put('white', new THREE.CylinderGeometry(r + 0.14, r + 0.14, 0.3, 8).translate(mx, y0 + y1 + ((y2 - y1) * k) / 5, mz)); // the antennas stacked round it
+  }
+  put('red', new THREE.SphereGeometry(0.25, 8, 6).translate(mx, y0 + H + 0.12, mz)); // the light on top
 }
