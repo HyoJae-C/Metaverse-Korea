@@ -119,15 +119,26 @@
       <button class="chip decor-btn" id="decor-btn" hidden>🛋️ <span data-i18n="home.decorate"></span></button>
       <div class="decor-bar" id="decor-bar" hidden>
         <button class="sheet-x" id="decor-close" aria-label="Close">✕</button>
-        <p class="fine" data-i18n="home.hint"></p>
-        <div class="visit-row" id="visit-row">
-          <span data-i18n="home.visit"></span>
-          <button class="chip" data-visit="all">🌏 <span data-i18n="home.visitAll"></span></button>
-          <button class="chip" data-visit="friends">👫 <span data-i18n="home.visitFriends"></span></button>
-          <button class="chip" data-visit="none">🔒 <span data-i18n="home.visitNone"></span></button>
+        <div class="decor-tabs" id="decor-tabs">
+          <button class="chip on" data-tab="pieces">🛋️ <span data-i18n="home.tabPieces"></span></button>
+          <button class="chip" data-tab="finish">🎨 <span data-i18n="home.tabFinish"></span></button>
+          <button class="chip" data-tab="home">🏠 <span data-i18n="home.tabHome"></span></button>
         </div>
-        <button class="chip grow-chip" id="grow-btn">🏗️ <span data-i18n="home.grow"></span></button>
-        <div class="decor-grid" id="decor-grid"></div>
+        <div class="decor-pane" data-pane="pieces">
+          <p class="fine" data-i18n="home.hint"></p>
+          <div class="decor-grid" id="decor-grid"></div>
+        </div>
+        <div class="decor-pane" data-pane="finish" id="decor-finish" hidden></div>
+        <div class="decor-pane" data-pane="home" hidden>
+          <div class="visit-row" id="visit-row">
+            <span data-i18n="home.visit"></span>
+            <button class="chip" data-visit="all">🌏 <span data-i18n="home.visitAll"></span></button>
+            <button class="chip" data-visit="friends">👫 <span data-i18n="home.visitFriends"></span></button>
+            <button class="chip" data-visit="none">🔒 <span data-i18n="home.visitNone"></span></button>
+          </div>
+          <button class="chip grow-chip" id="grow-btn">🏗️ <span data-i18n="home.grow"></span></button>
+          <p class="fine" data-i18n="home.rules"></p>
+        </div>
       </div>
       <div class="piece-bar" id="piece-bar" hidden>
         <strong id="piece-name"></strong>
