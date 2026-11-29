@@ -29,7 +29,7 @@ export const HELP = {
       '⚙️ Configurações → Traduzir placas das lojas mostra todas as placas no seu idioma.',
     ] },
     { icon: '🏠', title: 'Sua casa', lines: [
-      'Seu apartamento fica nos Apartamentos Forest Lane, perto da saída 2 da estação Seoul Forest.',
+      'Seu apartamento fica no Modumodu Foret, as torres gêmeas perto da estação Seoul Forest.',
       '🛋️ Decorar: coloque, gire e mova os móveis. Móveis, luminárias, papel de parede e aquários vêm das lojas da cidade.',
       '🏗️ Casa maior: aumente sua casa, passo a passo, quando tiver juntado dinheiro.',
       'Quem pode visitar: Todos, Amigos (o padrão) ou Ninguém. Até 4 pessoas ao mesmo tempo.',

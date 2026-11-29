@@ -1,5 +1,5 @@
-// One home per player (2026-11): Sunny Villa was folded into Forest Lane
-// Apartments. A villa layout moves into the apartment the first time the
+// One home per player (2026-11): Sunny Villa was folded into Modumodu
+// Foret. A villa layout moves into the apartment the first time the
 // home is opened; whichever room had more furniture wins, and the other
 // layout is kept under mk.home.backup.<id> (synced like other mk.* keys).
 export const HOME_ID = 'forest-lane-apt';

@@ -636,7 +636,7 @@ export const ZH = {
   'home.closed': '你的家现在不接待访客。',
   'home.opened': '你的家现在可以接待访客了。',
   'home.full': '房间已经满了。',
-  'home.moved': '🏠 阳光别墅的房间已并入林荫道公寓！为了即将开放的好友邀请，我们不得不调整了房间系统。你布置的家具已一起搬过去了。',
+  'home.moved': '🏠 阳光别墅的房间已并入 Modumodu Foret！为了即将开放的好友邀请，我们不得不调整了房间系统。你布置的家具已一起搬过去了。',
   "home.grow": "扩建房间",
   "finish.wall": "壁纸",
   "finish.floor": "地板",

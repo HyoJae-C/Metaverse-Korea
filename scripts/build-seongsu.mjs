@@ -19,6 +19,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { apgujeongBank } from './bike-bank.mjs';
+import { FORET_H, FORET_OUTLINE, FORET_TOWERS, FORET_DOOR, foretAt } from '../src/core/modu-foret-shape.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dir = path.join(root, 'public/regions/another-seoul');
@@ -158,8 +159,9 @@ const FOREST_W = [[-504, -6], [PARK_WEST, -27], [-614, -26], [FOREST_W_X, -14], 
 // round Ttukseom-ro's open ends and along Gosanja-ro; and the piece north of Seoulsup-gil.
 const FOREST_PARK = [[-323, 60], [-263, 79], ...forestEdge(79, 185).slice(0, -1), ...FOREST_EDGE.slice().reverse(), [-538, 58], [PARK_WEST, 47], [PARK_WEST, 37], [-504, -10], [-445, 19], [-436, 24], [-429, 24], [-380, 42], [-379, 33], [-418, 18], [-423, 12], [-412, -67], [-404, -102], [-399, -111], [-389, -107], ...FOREST_FILL_N, [-314, 53], [-322, 54]];
 const FOREST_NORTH = SF.park[1];
-// The towers by Seoul Forest Station (world metres), in the corner that is not park.
-const FOREST_TOWERS = []; // (none now: the corner is park)
+// The towers by Seoul Forest Station: the corner is park (Yozi 2026-11-10),
+// but for Modumodu Foret, the two home towers on their real spots (Yozi
+// 2026-11-29; core/modu-foret-shape.js). The park stays all round them.
 
 // Ttukseom Han River Park (game/han-parks.js; core/han-park.js builds what
 // the map can't draw) lies at its real place, east of Cheongdam Bridge, on a
@@ -620,7 +622,21 @@ for (const l of LANDMARKS) {
   if (l.trees) l.trees = l.trees.map(shift);
   if (l.p) l.p = l.p.map(shift);
 }
-for (const [x0, z0, x1, z1, h] of FOREST_TOWERS) EXTRA.push({ h, p: [[x0, z0], [x1, z0], [x1, z1], [x0, z1]] });
+for (const t of FORET_TOWERS) EXTRA.push({ h: FORET_H, custom: true, p: FORET_OUTLINE.map(([x, z]) => foretAt(t, x, z)) }); // (drawn by the landmark: core/modu-foret-model.js)
+LANDMARKS.push({ type: 'moduforet', x: FORET_TOWERS[0].x, z: FORET_TOWERS[0].z, clear: 9, towers: FORET_TOWERS, real: [37.54498, 127.04371] });
+// The home's door (homes.json "at"): 2.5 m out from tower A's east wall.
+export const FORET_HOME_AT = foretAt(FORET_TOWERS[0], FORET_DOOR[0], FORET_DOOR[1] + 2.5);
+// Where the home's door was until 2026-11-29 (the block east of Wangsimni-ro,
+// its north wall): a sign that the home moved (Yozi 2026-11-29).
+export const OLD_HOME_SIGN = { x: -219.1, z: 34.2, ry: 2.785 };
+LANDMARKS.push({ type: 'sign', ...OLD_HOME_SIGN, clear: 1.5, fs: 36,
+  title: name('🏠 집이 이사했어요', '🏠 Homes have moved', '🏠 お家は引っ越しました', '🏠 家已搬迁'),
+  text: name('우리 집은 길 건너 서울숲역 옆 쌍둥이 타워 "모두모두 포레"로 이사했어요. 꾸민 가구는 그대로 옮겨졌어요.',
+    'Your home moved to Modumodu Foret, the twin towers across the road by Seoul Forest Station. Your furniture came with you.',
+    'お家は、道の向こうのソウルの森駅そばのツインタワー「Modumodu Foret」に引っ越しました。家具もそのまま運んであります。',
+    '你的家已搬到马路对面、首尔林站旁的双子塔 Modumodu Foret。你布置的家具也一起搬过去了。') });
+// A path from Wangsimni-ro's pavement to the door, and on to tower B and the Station Path (made up: approx).
+WALKS.push({ w: 3, approx: true, why: 'made up: the way in from Wangsimni-ro to the home door', p: [[r1(wangX(FORET_HOME_AT[1]) - 4), FORET_HOME_AT[1]], FORET_HOME_AT, [-254.5, -5], foretAt(FORET_TOWERS[1], 0, 7), [-270, 33]] });
 for (const w of SF.ponds) BLOCKERS.push({ p: w.p });
 // The park itself (game/han-parks.js): at the bank's edge, in its own frame (not part of the forest).
 LANDMARKS.push({ type: 'hanpark', store: 'ttukseom-hangang', x: PARK_X, z: PARK_BANK, ry: +PARK_RY.toFixed(4), bounds: PARK.bounds, layout: PARK.layout });
@@ -845,11 +861,11 @@ roads.push(
   // Ttukseom-ro, Gosanja-ro and Gwangnaru-ro round Seoul Forest (the links to Itaewon and Wangsimni start at their west and north ends).
   ...FOREST_ROADS,
 );
-for (const w of WALKS) roads.push({ k: 'walk', w: w.w, p: w.p, ...(w.n ? { n: w.n } : {}), ...(w.clear ? { clear: w.clear } : {}) });
+for (const w of WALKS) roads.push({ k: 'walk', w: w.w, p: w.p, ...(w.n ? { n: w.n } : {}), ...(w.clear ? { clear: w.clear } : {}), ...(w.approx ? { approx: true, why: w.why } : {}) });
 
 const areas = [...AREAS];
 for (const b of B) if (b.area && b.areaPoly) areas.push({ k: b.area, ...(b.trees ? { trees: true } : {}), p: b.areaPoly });
-for (const x of EXTRA) buildings.push({ h: x.h, p: x.p });
+for (const x of EXTRA) buildings.push({ h: x.h, ...(x.custom && { custom: true }), p: x.p });
 
 // Line 2's viaduct west of Seongsu Station on its real line (OpenStreetMap,
 // /mnt/project-files/osm/line2-wangsimni.json, both tracks averaged, at 1/4):
@@ -943,7 +959,7 @@ export const PLACE_NEW = [
 export const MOVED_AWAY = new Set(['kkeung-sanghoe', 'oops-parfum', 'heart-ppyong', 'moai-scent-lab', 'punggyeong-scent',
   'mulbangul-skin', 'moonlight-beauty', 'lip-red', 'lip-pink', 'son-kalguksu', // (to Myeongdong: scripts/build-myeongdong.mjs SHOPS)
   'bitna-clinic', 'saebom-clinic', 'wide-pants', 'tteugae-knit', 'cap-yard', // (to Gangnam Station: scripts/build-gangnam.mjs GROUPS)
-  'forest-lane-apt']); // (the home: by Seoul Forest Station exit 2, set by hand in homes.json)
+  'forest-lane-apt']); // (the home: Modumodu Foret's tower A, homes.json "at" = FORET_HOME_AT)
 
 // Writes "at" into a hand-formatted JSON file without reformatting it: the
 // store's "anchor" or "at" line is replaced in place.

@@ -635,7 +635,7 @@ export const ES = {
   'home.closed': 'Tu casa está cerrada a visitas.',
   'home.opened': 'Tu casa está abierta a visitas.',
   'home.full': 'Tu casa está llena.',
-  'home.moved': '🏠 ¡Las casas de Sunny Villa se mudaron a Forest Lane Apartments! Unimos las dos casas para preparar las invitaciones de amigos, que llegan pronto. Tus muebles se mudaron contigo.',
+  'home.moved': '🏠 ¡Las casas de Sunny Villa se mudaron a Modumodu Foret! Unimos las dos casas para preparar las invitaciones de amigos, que llegan pronto. Tus muebles se mudaron contigo.',
   "home.grow": "Casa más grande",
   "finish.wall": "Papel pintado",
   "finish.floor": "Suelo",
