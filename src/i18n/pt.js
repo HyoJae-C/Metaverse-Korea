@@ -664,6 +664,7 @@ export const PT = {
   "shop.stand": "Levantar",
   "rock.on": "Balançar",
   "rock.off": "Parar de balançar",
+  "roll.hint": "Mova-se para rodar com a cadeira. Toque em “{stand}” para sair.",
   "derm.treat": "Tratamento pele de vidro · {price}",
   "derm.left": "Pele radiante · faltam {n} dias",
   "derm.again": "Sua pele ainda está radiante (faltam {n} dias). Um novo tratamento abre no último dia.",
