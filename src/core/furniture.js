@@ -370,6 +370,10 @@ export const furnitureById = (id) => FURNITURE.find((f) => f.id === id) || photo
 // Pieces that rock (Yozi 2026-11-22): r, the rockers' radius, and y, the
 // height of their centre (game/rocking.js rolls the chair on them).
 const ROCKERS = { 'f-rocking': { r: 1.2, y: 1.22 } };
+// Chairs on wheels (Yozi 2026-11-29): sat in one at home, the stick rolls it
+// along with you (game/chair-roll.js).
+const ROLLERS = new Set(['f-gaming-chair']);
+export const rolls = (id) => ROLLERS.has(id);
 // it.mesh: the piece as built (a home's piece gets it when the room is
 // laid; a shop's sample passes it), needed only by a rocking chair.
 export function furnitureSeats(it) {
@@ -389,7 +393,7 @@ export function furnitureSeats(it) {
   });
   return xs.map((lx) => {
     const [x, z] = at(lx, f.seatAt ?? 0.05);
-    return { x, z, ry: it.ry + (f.faceMirror ? Math.PI : 0), stand: at(lx, d / 2 + 0.55), ...(f.floor ? { y: 0.08, mat: true, cushion: true } : {}), ...(ROCKERS[it.id] ? { rock: { piece: it, ...ROCKERS[it.id] } } : {}) };
+    return { x, z, ry: it.ry + (f.faceMirror ? Math.PI : 0), stand: at(lx, d / 2 + 0.55), ...(f.floor ? { y: 0.08, mat: true, cushion: true } : {}), ...(ROCKERS[it.id] ? { rock: { piece: it, ...ROCKERS[it.id] } } : {}), ...(ROLLERS.has(it.id) ? { roll: { piece: it } } : {}) };
   });
 }
 

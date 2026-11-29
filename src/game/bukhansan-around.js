@@ -106,6 +106,7 @@ export function buildBukhanAround(data, { lowSpec = false } = {}) {
   mats.push(groundMat);
   const ground = new THREE.Mesh(geo, groundMat);
   ground.name = 'bukhansan-around-ground';
+  ground.raycast = () => {}; // (its copy of the corners is let go once on the graphics card: a tap's ray reading them threw, sitting on a bench at Harujae: Yozi 2026-11-29. Taps land on the mountain's own ground anyway)
   group.add(ground);
 
   // The towns: a box each, no floor.

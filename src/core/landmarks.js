@@ -130,6 +130,13 @@ const OWN_BUILD = {
     box(g, 15.5, 0.5, 33, 0, 0.25, -0.5, C.plinth);
     import('./cathedral-model.js').then(({ buildCathedral }) => buildCathedral(g));
   },
+  moduforet(g, l) {
+    // Modumodu Foret, the home towers by Seoul Forest Station
+    // (core/modu-foret-model.js, loaded when the city is built). A foot goes
+    // in now, so the far culling knows where they stand.
+    box(g, 2, 0.2, 2, 0, 0.1, 0, C.plinth);
+    import('./modu-foret-model.js').then(({ buildModuForet }) => buildModuForet(g, l));
+  },
   artscenter(g, l) {
     // Seoul Arts Center: the Opera House under its hat, the Music Hall, the
     // museums and the fountain (core/arts-center-model.js, loaded when the

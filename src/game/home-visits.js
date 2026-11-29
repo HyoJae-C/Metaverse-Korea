@@ -1,4 +1,4 @@
-// Home visits: walk into someone else's home at Forest Lane Apartments.
+// Home visits: walk into someone else's home at Modumodu Foret.
 // Loaded with import() the first time you go into a home.
 //
 // Each player picks who may visit (decor.js, mk.homeVisit): everyone,
