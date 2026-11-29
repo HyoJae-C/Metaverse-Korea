@@ -634,7 +634,7 @@ export const FR = {
   'home.closed': 'Ta maison est fermée aux visiteurs.',
   'home.opened': 'Ta maison est ouverte aux visiteurs.',
   'home.full': 'Ta maison est pleine.',
-  'home.moved': '🏠 Les logements de Sunny Villa ont déménagé à Forest Lane Apartments ! Nous avons réuni les deux maisons pour préparer les invitations d\'amis, bientôt disponibles. Tes meubles ont suivi.',
+  'home.moved': '🏠 Les logements de Sunny Villa ont déménagé à Modumodu Foret ! Nous avons réuni les deux maisons pour préparer les invitations d\'amis, bientôt disponibles. Tes meubles ont suivi.',
   "home.grow": "Agrandir la maison",
   "finish.wall": "Papier peint",
   "finish.floor": "Sol",

@@ -636,7 +636,7 @@ export const VI = {
   'home.closed': 'Nhà bạn đã đóng cửa với khách.',
   'home.opened': 'Nhà bạn đã mở cửa đón khách.',
   'home.full': 'Nhà bạn đã đầy.',
-  'home.moved': '🏠 Nhà ở Sunny Villa đã chuyển sang Forest Lane Apartments! Chúng tôi gộp hai nhà để chuẩn bị tính năng mời bạn bè sắp ra mắt. Đồ nội thất của bạn đã được chuyển theo.',
+  'home.moved': '🏠 Nhà ở Sunny Villa đã chuyển sang Modumodu Foret! Chúng tôi gộp hai nhà để chuẩn bị tính năng mời bạn bè sắp ra mắt. Đồ nội thất của bạn đã được chuyển theo.',
   "home.grow": "Mở rộng nhà",
   "finish.wall": "Giấy dán tường",
   "finish.floor": "Sàn nhà",

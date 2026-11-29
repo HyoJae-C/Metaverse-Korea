@@ -2973,7 +2973,7 @@ function enterStore(item, walkIn = null) {
     return;
   }
   // Sunny Villa's door after the homes were joined (homes.json movedTo): a
-  // notice that your home is now at Forest Lane Apartments.
+  // notice that your home is now at Modumodu Foret.
   if (item.store.movedTo) { shop.toast(t('home.moved'), 7000); return; }
   // A place closed for now (game/live-stage.js LIVE_CAFE_CLOSED): a note at the door.
   if (placeClosed(item.store)) { shop.toast('🔒 ' + t('live.closed'), 6000); return; }

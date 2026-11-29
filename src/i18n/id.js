@@ -636,7 +636,7 @@ export const ID = {
   'home.closed': 'Rumahmu tertutup untuk tamu.',
   'home.opened': 'Rumahmu terbuka untuk tamu.',
   'home.full': 'Rumahmu sudah penuh.',
-  'home.moved': '🏠 Rumah di Sunny Villa pindah ke Forest Lane Apartments! Kami menggabungkan dua rumah untuk menyiapkan undangan teman yang segera dibuka. Perabotmu ikut pindah.',
+  'home.moved': '🏠 Rumah di Sunny Villa pindah ke Modumodu Foret! Kami menggabungkan dua rumah untuk menyiapkan undangan teman yang segera dibuka. Perabotmu ikut pindah.',
   "home.grow": "Perbesar rumah",
   "finish.wall": "Wallpaper",
   "finish.floor": "Lantai",
