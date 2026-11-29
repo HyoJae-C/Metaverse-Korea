@@ -19,7 +19,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { apgujeongBank } from './bike-bank.mjs';
-import { FORET_H, FORET_OUTLINE, FORET_TOWERS, FORET_DOOR, FORET_SITE, FORET_OFFICE, FORET_HALL, FORET_WALK, FORET_EXIT_WALKS, foretAt, foretHedges } from '../src/core/modu-foret-shape.js';
+import { FORET_H, FORET_OUTLINE, FORET_TOWERS, FORET_DOOR, FORET_SITE, FORET_OFFICE, FORET_HALL, FORET_WALK, FORET_EXIT_WALKS, FORET_GATES, foretAt, foretHedges } from '../src/core/modu-foret-shape.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dir = path.join(root, 'public/regions/another-seoul');
@@ -629,7 +629,7 @@ for (const t of FORET_TOWERS) EXTRA.push({ h: FORET_H, custom: true, p: FORET_OU
 // "site" keeps the park's own trees off it (core/world.js).
 for (const b of [FORET_OFFICE, FORET_HALL]) EXTRA.push({ h: b.h, custom: true, p: b.p });
 for (const [a, b] of foretHedges()) BLOCKERS.push({ p: rotBox((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, Math.hypot(b[0] - a[0], b[1] - a[1]), 0.6, -Math.atan2(b[1] - a[1], b[0] - a[0])) });
-LANDMARKS.push({ type: 'moduforet', x: FORET_TOWERS[0].x, z: FORET_TOWERS[0].z, clear: 9, towers: FORET_TOWERS, site: FORET_SITE, real: [37.54498, 127.04371] });
+LANDMARKS.push({ type: 'moduforet', x: FORET_TOWERS[0].x, z: FORET_TOWERS[0].z, clear: 9, towers: FORET_TOWERS, site: FORET_SITE, keepClear: FORET_GATES.map(([x, z, r]) => [x, z, Math.min(r, 3) + 5]), real: [37.54498, 127.04371] });
 // The home's door (homes.json "at"): 2.5 m out from tower A's east wall.
 export const FORET_HOME_AT = foretAt(FORET_TOWERS[0], FORET_DOOR[0], FORET_DOOR[1] + 2.5);
 // Where the home's door was until 2026-11-29 (the block east of Wangsimni-ro,

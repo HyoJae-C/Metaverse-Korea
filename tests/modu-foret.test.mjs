@@ -95,3 +95,12 @@ test('the lawn beds keep off the buildings, the walk and the home\'s door', () =
     assert.ok(Math.hypot(p[0] - home.at[0], p[1] - home.at[1]) > 3);
   }
 });
+
+test('the home\'s door is the tower\'s own (no shop sign or awning), facing out of tower A', () => {
+  assert.equal(home.front, 'landmark');
+  assert.ok(Math.abs(home.face - FORET_TOWERS[0].ry) < 0.01);
+  const l = map.landmarks.find((m) => m.type === 'moduforet');
+  // (The park's big trees keep off the ways in.)
+  assert.equal(l.keepClear.length, FORET_GATES.length);
+  for (const [x, z, r] of l.keepClear) assert.ok(r >= 5 && FORET_GATES.some((g) => g[0] === x && g[1] === z));
+});
