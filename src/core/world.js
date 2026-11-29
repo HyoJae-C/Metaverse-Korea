@@ -166,6 +166,8 @@ export function buildWorld(map, scene, opts = {}) {
   if (opts.collision) {
     // Landmarks with a "clear" radius (a rose garden, benches, sculptures) keep the trees off.
     const clear = (map.landmarks || []).filter((l) => l.clear && Number.isFinite(l.x)).map((l) => [l.x, l.z, l.clear]);
+    // A landmark with its own grounds ("site": an outline, e.g. Modumodu Foret's complex) plants its own.
+    for (const l of map.landmarks || []) if (l.site) clear.push((x, z, r) => pointInPolygon(x, z, l.site) || l.site.some(([sx, sz]) => (x - sx) ** 2 + (z - sz) ** 2 < (r + 2) ** 2));
     // Namsan and the streets up to it (Yozi 2026-11-17: as few trees as can
     // be on the way to its trail): none within 40 m of the hill's foot.
     for (const l of map.landmarks || []) {

@@ -124,6 +124,13 @@ const EYE = 1.3; // about a chibi's eye height
 const yOf = (e) => R * Math.tan((e * Math.PI) / 180);
 const Y_TOP = yOf(E_TOP), Y_BOT = yOf(E_BOT);
 
+// Where bearing b and angle e (degrees) land on the painting's canvas (W
+// wide, W / 8 high), for a flat crop of it (core/home-view.js).
+export const viewPixel = (W) => ({
+  col: (b) => ((((b / 360 + 0.5) % 1) + 1) % 1) * W,
+  row: (e) => ((Y_TOP - yOf(e)) / (Y_TOP - Y_BOT)) * (W / 8),
+});
+
 // The real Han near Jamsil, roughly (metres east, north of the tower): a
 // band ~900 m wide. Made simple: this is a painting.
 const RIVER = [[9000, 3600], [5000, 2300], [2000, 1600], [0, 1350], [-2600, 1300], [-4600, 1800], [-7000, 1600], [-9000, 700], [-11500, 500], [-13500, -500], [-16000, -300], [-20000, 600]];

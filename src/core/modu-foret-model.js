@@ -3,27 +3,33 @@
 // 2026-11-29): a white grid of window bays over dark glass, a dark band part
 // of the way up each wing, the third wing shorter and blue below its band, a
 // glass lobby at the foot under a white canopy. Our own design and name; no
-// sign of the real brand. At night about a fifth of the windows are lit. Loaded when the city is built (core/landmarks.js);
-// four draw calls for both towers.
+// sign of the real brand. At night about a fifth of the windows are lit.
+//
+// Round them, the complex's own grounds (Yozi 2026-11-30: tidy, like an
+// apartment complex): paving on the real site's outline, a clipped hedge
+// with a row of trees inside it, lawn beds with shrubs, gate posts at the
+// ways in; the office tower east of tower B (a chequered glass face) and the
+// low white hall south of it. Loaded when the city is built
+// (core/landmarks.js); seven draw calls in all.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { FORET_H, FORET_WINGS } from './modu-foret-shape.js';
+import { FORET_H, FORET_WINGS, FORET_SITE, FORET_OFFICE, FORET_HALL, FORET_GATES, FORET_CELL, foretHedges, foretBeds, inPoly, distToLine } from './modu-foret-shape.js';
 import { glowAtNight, dimAtNight } from './weather.js';
 
 const BAY = 1.05, FLOOR = 1; // a window bay and a floor, at 1/4 (real: about 4.2 m and 4 m)
-const TILE = [4, 8]; // bays and floors in the texture
+const TILE = [16, 32]; // bays and floors in the texture (as big as a wing's face, so no patch of windows shows twice side by side: Yozi 2026-11-30)
 const LOBBY = 3.6;
 const GLASS = ['#2f3f5c', '#3a4d6e', '#4a5f80', '#27344d', '#33466a', '#8d9bb0'];
 
 function gridTexture() {
   const c = document.createElement('canvas');
-  c.width = 128; c.height = 256;
+  c.width = TILE[0] * 32; c.height = TILE[1] * 32;
   const g = c.getContext('2d');
-  g.fillStyle = '#f3f1ec'; g.fillRect(0, 0, 128, 256);
+  g.fillStyle = '#f3f1ec'; g.fillRect(0, 0, c.width, c.height);
   let a = 7;
   const rnd = () => ((a = (a * 1103515245 + 12345) >>> 0) / 4294967296);
   for (let i = 0; i < TILE[0]; i++) for (let k = 0; k < TILE[1]; k++) {
-    g.fillStyle = GLASS[Math.floor(rnd() * rnd() * GLASS.length)]; // (mostly the dark ones)
+    g.fillStyle = GLASS[Math.floor(rnd() * rnd() * rnd() * GLASS.length)]; // (nearly all the dark ones: a light pane here and there, no pattern)
     g.fillRect(i * 32 + 4, k * 32 + 5, 24, 23);
     g.fillStyle = '#f3f1ec'; g.fillRect(i * 32 + 15, k * 32 + 5, 2, 23); // the mullion
   }
@@ -38,7 +44,7 @@ function gridTexture() {
 // 2026-11-29: 10-30%). A bigger tile than the grid's (16 bays x 32 floors),
 // so the pattern doesn't show as a repeat.
 const GLOW = [16, 32], LIT = 0.2;
-function glowTexture() {
+function glowTexture(tile = TILE) {
   const c = document.createElement('canvas');
   c.width = GLOW[0] * 16; c.height = GLOW[1] * 16;
   const g = c.getContext('2d');
@@ -53,21 +59,154 @@ function glowTexture() {
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.repeat.set(TILE[0] / GLOW[0], TILE[1] / GLOW[1]);
+  t.repeat.set(tile[0] / GLOW[0], tile[1] / GLOW[1]);
   return t;
 }
 
 // A box whose side faces repeat the grid a whole number of bays and floors.
-function gridBox(w, h, d) {
+// (Each face starts somewhere else in the texture: off = [u, v] in bays and floors.)
+function gridBox(w, h, d, tile = TILE, off = [0, 0]) {
   const geo = new THREE.BoxGeometry(w, h, d), uv = geo.attributes.uv;
-  const v = Math.round(h / FLOOR) / TILE[1];
-  const us = [d, d, 0, 0, w, w].map((s) => Math.max(1, Math.round(s / BAY)) / TILE[0]); // faces: +x -x +y -y +z -z
-  for (let f = 0; f < 6; f++) for (let i = f * 4; i < f * 4 + 4; i++) uv.setXY(i, uv.getX(i) * us[f], uv.getY(i) * (us[f] ? v : 0));
+  const v = Math.round(h / FLOOR) / tile[1];
+  const us = [d, d, 0, 0, w, w].map((s) => Math.max(1, Math.round(s / BAY)) / tile[0]); // faces: +x -x +y -y +z -z
+  for (let f = 0; f < 6; f++) for (let i = f * 4; i < f * 4 + 4; i++) uv.setXY(i, uv.getX(i) * us[f] + (off[0] + f * 5) / tile[0], uv.getY(i) * (us[f] ? v : 0) + off[1] / tile[1]);
   return geo;
 }
 
+// The office tower's face: a white frame of squares two bays wide and two
+// floors high, dark glass and pale glass in turn like a chessboard.
+const CHECK = [8, 8];
+function checkTexture() {
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 256;
+  const g = c.getContext('2d');
+  g.fillStyle = '#eeece6'; g.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 4; i++) for (let k = 0; k < 4; k++) {
+    const dark = (i + k) % 2 === 0;
+    g.fillStyle = dark ? '#2b3a55' : '#9fb0c6';
+    g.fillRect(i * 64 + 4, k * 64 + 4, 56, 56);
+    g.fillStyle = dark ? '#35476a' : '#b4c2d4'; // the floor line and the mullion inside a square
+    g.fillRect(i * 64 + 4, k * 64 + 31, 56, 2);
+    g.fillRect(i * 64 + 31, k * 64 + 4, 2, 56);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.anisotropy = 4;
+  return t;
+}
+
+// A box on a four-cornered outline (world metres): its middle, size and turn.
+function boxOf(p, o) {
+  const cx = (p[0][0] + p[1][0] + p[2][0] + p[3][0]) / 4 - o.x, cz = (p[0][1] + p[1][1] + p[2][1] + p[3][1]) / 4 - o.z;
+  const w = Math.hypot(p[1][0] - p[0][0], p[1][1] - p[0][1]), d = Math.hypot(p[2][0] - p[1][0], p[2][1] - p[1][1]);
+  return { cx, cz, w, d, ry: -Math.atan2(p[1][1] - p[0][1], p[1][0] - p[0][0]) };
+}
+
+// Geometry with one colour all over (for the merged, vertex-coloured meshes).
+function tint(geo, hex) {
+  const c = new THREE.Color(hex), n = geo.attributes.position.count, a = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) a.set([c.r, c.g, c.b], i * 3);
+  geo.setAttribute('color', new THREE.BufferAttribute(a, 3));
+  return geo.index ? geo.toNonIndexed() : geo;
+}
+
+const GREENS = ['#5f9a58', '#6fae62', '#558c50', '#7cb86c'];
+const hash = (x, z) => { const h = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453; return h - Math.floor(h); };
+
+// The grounds, in the landmark's frame (o: its place on the map).
+function buildGrounds(g, o, mats) {
+  const flat = [], plants = [];
+  const at = (geo, x, y, z) => geo.translate(x - o.x, y, z - o.z);
+  // Paving: the whole site, just over the park's grass.
+  const shape = new THREE.Shape(FORET_SITE.map(([x, z]) => new THREE.Vector2(x - o.x, -(z - o.z))));
+  const paving = new THREE.ShapeGeometry(shape).rotateX(-Math.PI / 2).translate(0, 0.05, 0);
+  paving.deleteAttribute('uv');
+  flat.push(tint(paving, '#d0cbc2'));
+  // Lawn beds with a stone kerb, a shrub or a small tree on some.
+  const beds = foretBeds();
+  for (const [x, z] of beds) {
+    const lawn = new THREE.BoxGeometry(FORET_CELL, 0.12, FORET_CELL);
+    lawn.deleteAttribute('uv');
+    flat.push(tint(at(lawn, x, 0.06, z), '#8fc97a'));
+  }
+  const tree = (x, z, s, pine) => {
+    const trunk = new THREE.CylinderGeometry(0.07 * s, 0.1 * s, 0.9 * s, 5);
+    trunk.deleteAttribute('uv');
+    plants.push(tint(at(trunk, x, 0.45 * s, z), '#7a5a40'));
+    const crown = pine ? new THREE.ConeGeometry(0.62 * s, 1.9 * s, 7) : new THREE.IcosahedronGeometry(0.78 * s, 0);
+    crown.deleteAttribute('uv');
+    plants.push(tint(at(crown, x, (pine ? 1.6 : 1.45) * s, z), GREENS[Math.floor(hash(x, z) * GREENS.length)]));
+  };
+  const shrub = (x, z, s) => {
+    const b = new THREE.IcosahedronGeometry(0.45 * s, 0).scale(1, 0.75, 1);
+    b.deleteAttribute('uv');
+    plants.push(tint(at(b, x, 0.4 * s, z), GREENS[Math.floor(hash(z, x) * GREENS.length)]));
+  };
+  for (const [x, z] of beds) {
+    const h = hash(x, z);
+    if (h < 0.3) tree(x, z, 1.5 + h * 2, h < 0.12);
+    else if (h < 0.75) shrub(x + (h - 0.5), z + (0.5 - h), 0.8 + h * 0.6);
+  }
+  // The hedge round the edge, clipped square, and a row of trees just inside it.
+  for (const [a, b] of foretHedges()) {
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1]), box = new THREE.BoxGeometry(len, 0.75, 0.6);
+    box.deleteAttribute('uv');
+    box.rotateY(-Math.atan2(b[1] - a[1], b[0] - a[0]));
+    plants.push(tint(at(box, (a[0] + b[0]) / 2, 0.375, (a[1] + b[1]) / 2), '#4f8a4c'));
+  }
+  const walls = [FORET_OFFICE.p, FORET_HALL.p];
+  let run = 0;
+  FORET_SITE.forEach((a, i) => {
+    const b = FORET_SITE[(i + 1) % FORET_SITE.length], len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    const nx = -(b[1] - a[1]) / len, nz = (b[0] - a[0]) / len; // (to one side: checked below that it is the inside)
+    for (let d = 0; d < len; d += 0.5) {
+      if ((run += 0.5) < 4.5) continue;
+      let p = [a[0] + (b[0] - a[0]) * d / len + nx * 1.5, a[1] + (b[1] - a[1]) * d / len + nz * 1.5];
+      if (!inPoly(p, FORET_SITE)) p = [p[0] - nx * 3, p[1] - nz * 3];
+      if (!inPoly(p, FORET_SITE) || FORET_GATES.some((q) => Math.hypot(q[0] - p[0], q[1] - p[1]) < q[2] + 1.3) || walls.some((w) => inPoly(p, w) || distToLine(p, w, true) < 1.6)) continue;
+      run = 0;
+      tree(p[0], p[1], 2 + hash(p[0], p[1]) * 0.8, i % 3 === 0);
+    }
+  });
+  // Gate posts: a pair of white stone posts at each way in.
+  for (const q of FORET_GATES) {
+    const along = FORET_SITE.map((a, i) => [a, FORET_SITE[(i + 1) % FORET_SITE.length]]).sort((s, t) => distToLine(q, s) - distToLine(q, t))[0];
+    const len = Math.hypot(along[1][0] - along[0][0], along[1][1] - along[0][1]), ux = (along[1][0] - along[0][0]) / len, uz = (along[1][1] - along[0][1]) / len;
+    for (const s of [-1, 1]) {
+      const post = new THREE.BoxGeometry(0.55, 1.5, 0.55);
+      post.deleteAttribute('uv');
+      flat.push(tint(at(post, q[0] + ux * s * (q[2] - 0.1), 0.75, q[1] + uz * s * (q[2] - 0.1)), '#f3f1ec'));
+      const cap = new THREE.BoxGeometry(0.75, 0.12, 0.75);
+      cap.deleteAttribute('uv');
+      flat.push(tint(at(cap, q[0] + ux * s * (q[2] - 0.1), 1.56, q[1] + uz * s * (q[2] - 0.1)), '#22304d'));
+    }
+  }
+  for (const [list, name] of [[flat, 'foret-ground'], [plants, 'foret-plants']]) {
+    const m = new THREE.Mesh(mergeGeometries(list.map((x) => { x.deleteAttribute('normal'); x.computeVertexNormals(); return x; })), mats.tinted);
+    for (const x of list) x.dispose();
+    m.name = name;
+    g.add(m);
+  }
+}
+
+// The office tower and the hall: parts for the same merged meshes as the towers.
+function addOffice(parts, o) {
+  const put = (k, geo, b, y) => { geo.rotateY(b.ry); geo.translate(b.cx, y, b.cz); parts[k].push(geo); };
+  const b = boxOf(FORET_OFFICE.p, o), H = FORET_OFFICE.h;
+  put('check', gridBox(b.w, H - LOBBY - 1, b.d, CHECK), b, (LOBBY + H - 1) / 2);
+  put('navy', new THREE.BoxGeometry(b.w - 0.3, LOBBY, b.d - 0.3), b, LOBBY / 2); // the glass lobby
+  put('white', new THREE.BoxGeometry(b.w + 0.8, 0.28, b.d + 0.8), b, LOBBY);
+  put('white', new THREE.BoxGeometry(b.w + 0.2, 1, b.d + 0.2), b, H - 0.5); // the plain top
+  put('navy', new THREE.BoxGeometry(b.w - 1.2, 0.9, b.d - 1.2), b, H + 0.45);
+  const h = boxOf(FORET_HALL.p, o), T = FORET_HALL.h;
+  put('white', new THREE.BoxGeometry(h.w, T - 2.2, h.d), h, 2.2 + (T - 2.2) / 2); // a white box
+  put('navy', new THREE.BoxGeometry(h.w - 0.25, 2.2, h.d - 0.25), h, 1.1); // over a band of glass
+  put('white', new THREE.BoxGeometry(h.w + 0.5, 0.2, h.d + 0.5), h, T + 0.1);
+}
+
 export function buildModuForet(g, l) {
-  const parts = { grid: [], blue: [], navy: [], white: [] };
+  const parts = { grid: [], blue: [], check: [], navy: [], white: [] };
   const o = l.towers[0];
   for (const t of l.towers) {
     const M = new THREE.Matrix4().makeRotationY(t.ry).setPosition(t.x - o.x, 0, t.z - o.z);
@@ -76,8 +215,9 @@ export function buildModuForet(g, l) {
     for (const [x0, z0, x1, z1, hf, bandAt] of FORET_WINGS) {
       const w = x1 - x0, d = z1 - z0, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, top = FORET_H * hf;
       const band = Math.round(top * bandAt), low = hf < 1; // (the short wing: blue below its band)
-      put(low ? 'blue' : 'grid', gridBox(w, band - LOBBY, d), cx, (LOBBY + band) / 2, cz);
-      put('grid', gridBox(w, top - band - 2, d), cx, (band + 2 + top) / 2, cz);
+      const off = Math.round((cx * 3 + cz * 7 + t.x) % 16 + 16); // (each wing its own piece of the texture)
+      put(low ? 'blue' : 'grid', gridBox(w, band - LOBBY, d, TILE, [off, 0]), cx, (LOBBY + band) / 2, cz);
+      put('grid', gridBox(w, top - band - 2, d, TILE, [off + 3, band + 2]), cx, (band + 2 + top) / 2, cz);
       box('navy', w + 0.1, 2, d + 0.1, cx, band + 1, cz); // the dark band (two floors)
       for (const y of [band, band + 2]) box('white', w + 0.7, 0.22, d + 0.7, cx, y, cz); // its white lips
       box('navy', w - 0.3, LOBBY, d - 0.3, cx, LOBBY / 2, cz); // the glass lobby
@@ -90,11 +230,13 @@ export function buildModuForet(g, l) {
     const [, z0, x1, z1] = FORET_WINGS[0];
     box('navy', 0.4, FORET_H - LOBBY - 0.3, z1 - z0 + 0.12, x1, (FORET_H + LOBBY) / 2, (z0 + z1) / 2);
   }
+  addOffice(parts, o);
   const map = gridTexture(), emissiveMap = glowTexture();
   const lit = (m) => { glowAtNight(m, 0.85); return m; };
   const mats = {
     grid: lit(new THREE.MeshLambertMaterial({ map, emissive: 0xffffff, emissiveMap })),
     blue: lit(new THREE.MeshLambertMaterial({ map, color: '#8fa6d6', emissive: 0xffffff, emissiveMap })),
+    check: lit(new THREE.MeshLambertMaterial({ map: checkTexture(), emissive: 0xffffff, emissiveMap: glowTexture(CHECK) })),
     navy: new THREE.MeshLambertMaterial({ color: '#22304d' }),
     white: new THREE.MeshLambertMaterial({ color: '#f3f1ec' }),
   };
@@ -105,5 +247,7 @@ export function buildModuForet(g, l) {
     m.castShadow = m.receiveShadow = true;
     g.add(m);
   }
+  buildGrounds(g, o, { tinted: new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }) });
+  g.traverse((m) => { if (m.isMesh) m.castShadow = m.receiveShadow = true; });
   g.name = 'modu-foret';
 }
