@@ -297,6 +297,12 @@ test('from the top and the way up the land round the mountain is drawn out to th
   }
   off.sort((p, q) => p - q);
   assert.ok(off.length > 200 && off[off.length >> 1] < 1.5, `the land meets the mountain: ${off[off.length >> 1].toFixed(1)} m apart (median) at ${off.length} corners`);
+  // on the mountain the land is always under the mountain's own ground: by the Visitor Center it stood over the way and buried its trees (Yozi 2026-11-29, 323 m up)
+  for (const k of a.cells) for (const q of [k, k + 1, k + nx, k + nx + 1]) {
+    const x = x0 + (q % nx) * cell, z = z0 + Math.floor(q / nx) * cell, hm = skyparkHeight(l, x + top[0], z + top[1]);
+    if (hm > 0) assert.ok(a.y[q] / 2 <= hm - AROUND.cover + 0.25, `land at (${x}, ${z}) ${a.y[q] / 2} m under the mountain's ${hm.toFixed(1)} m`);
+  }
+  for (const [x, z] of a.builds) assert.ok(!onMountain(x, z), `no town building on the mountain at (${x}, ${z})`);
   // the towns: OSM's buildings at 1/4 and the made-up blocks, all within reach, none tall
   assert.ok(a.builds.length > 300 && a.builds.length < 2200, `${a.builds.length} buildings`);
   for (const [x, z, , w, d, h] of a.builds) assert.ok(pathD(x, z) < AROUND.reach && w <= 60 && d <= 60 && h < 40, `building at (${x}, ${z})`);

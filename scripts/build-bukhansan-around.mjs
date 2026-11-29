@@ -48,7 +48,7 @@ export const AROUND = {
   sink: 1.5, // m: drawn this much under its height (where it meets the mountain, the mountain is on top)
   floor: 0.2, // m: never drawn under this: the city's flat ground (y 0) covers it there, and from up the mountain it showed as an empty fogged plain (towns lower than the station; Yozi 2026-11-29)
   stationKeep: 60, // m round the station: the land keeps under the town's own ground and roads
-  cover: 1, // m: a cell the mountain is drawn over at all four corners (its height at least the land's less this) is left out
+  cover: 1, // m: on the mountain the land's corners are kept at least this far under its own ground (a cell the mountain is drawn over at all four corners is left out)
   minSize: 1.6, // m: no building narrower than this (at 1/4 a house is 2-3 m)
   filler: { chance: 0.75, near: 420, farShare: 0.3, w: [2.4, 4.5], h: [1.6, 4.2] }, // made-up blocks in a town cell with no OSM building: how likely, and past `near` m from the way only this share of that (one block); how wide, how high (m)
 };
@@ -95,12 +95,14 @@ const x0 = Math.floor((Math.min(...xs) - A.reach) / A.cell) * A.cell, z0 = Math.
 const nx = Math.ceil((Math.max(...xs) + A.reach - x0) / A.cell) + 1, nz = Math.ceil((Math.max(...zs) + A.reach - z0) / A.cell) + 1;
 const side = nx;
 const ys = new Array(nx * nz), ks = new Array(nx * nz), covered = new Uint8Array(nx * nz);
+let poked = 0;
 for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
   const x = x0 + i * A.cell, z = z0 + j * A.cell, { lat, lon } = LL(x, z), s = sample(lat, lon), k = j * nx + i;
   ys[k] = (s.e - BASE) / 4;
   ks[k] = s.k === '.' ? 't' : s.k;
   const hm = skyparkHeight(l, x + top.at[0], z + top.at[1]);
-  covered[k] = hm > 0 && hm >= ys[k] - A.cover ? 1 : 0; // (off the mountain it is 0: the land there is drawn, even under the station's height)
+  if (hm > 0 && ys[k] > hm - A.cover) { if (ys[k] - hm > 2) poked++; ys[k] = hm - A.cover; } // (under the mountain wherever it is drawn: the two heights come from different maps, and where the land's was the higher it stood over the mountain's own ground, the way and its trees, by the Visitor Center: Yozi 2026-11-29)
+  covered[k] = hm > 0 ? 1 : 0; // (off the mountain it is 0: the land there is drawn, even under the station's height)
 }
 // A cell is drawn when it is inside the reach and the mountain does not cover all four corners.
 const cells = [];
@@ -116,6 +118,7 @@ const drawn = new Uint8Array(nx * nz); for (const k of cells) drawn[k] = 1;
 
 // --- The towns: OSM's buildings, then made-up blocks in town cells with none ----------
 const town = (x, z) => { const i = Math.floor((x - x0) / A.cell), j = Math.floor((z - z0) / A.cell); return i >= 0 && j >= 0 && i < nx - 1 && j < nz - 1 && drawn[j * nx + i] ? j * nx + i : -1; };
+const onMountain = (x, z) => [[0, 0], [3, 0], [-3, 0], [0, 3], [0, -3]].some(([a, b]) => skyparkHeight(l, x + a + top.at[0], z + b + top.at[1]) > 0);
 const heightAt = (x, z) => (sample(LL(x, z).lat, LL(x, z).lon).e - BASE) / 4;
 const [stx, stz] = [-top.at[0], -top.at[1]]; // the station (the district's 0, 0) from the top
 const floorAt = (x, z, y) => (Math.hypot(x - stx, z - stz) < A.stationKeep ? y : Math.max(y, A.floor)); // (y as drawn: after the sink)
@@ -124,6 +127,7 @@ for (const [lat, lon, w, d, h, ang] of src.buildings) {
   const [x, z] = G(lat, lon);
   if (pathD(x, z) > A.reach - 8) continue;
   const c = town(x, z); if (c < 0) continue;
+  if (onMountain(x, z)) continue; // (the Visitor Center and the hut are the mountain's own)
   hasOsm.add(c);
   builds.push([r1(x), r1(z), r1(floorAt(x, z, heightAt(x, z) - A.sink)), r1(Math.max(A.minSize, w / 4)), r1(Math.max(A.minSize, d / 4)), r1(Math.max(1.2, h / 4)), Math.round(-ang * 100) / 100]);
 }
@@ -138,7 +142,7 @@ for (const k of cells) {
   for (let q = 0; q < cnt; q++) {
     const x = x0 + (i + 0.2 + hash(i + q * 7, j + 3) * 0.6) * A.cell, z = z0 + (j + 0.2 + hash(i + 5, j + q * 11) * 0.6) * A.cell;
     const w = f.w[0] + hash(i + q, j + 9) * (f.w[1] - f.w[0]), d = f.w[0] + hash(i + 2, j + q + 4) * (f.w[1] - f.w[0]), h = f.h[0] + hash(i + q + 8, j + 1) ** 2 * (f.h[1] - f.h[0]);
-    if (pathD(x, z) > A.reach - 8) continue;
+    if (pathD(x, z) > A.reach - 8 || onMountain(x, z)) continue;
     builds.push([r1(x), r1(z), r1(floorAt(x, z, heightAt(x, z) - A.sink)), r1(w), r1(d), r1(h), Math.round(hash(i + 3, j + q) * 314) / 100]);
   }
 }
@@ -155,7 +159,7 @@ export const around = {
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const json = JSON.stringify(around);
-  console.log(JSON.stringify({ top: T, side, cells: cells.length, coveredByMountain: dropped, buildings: { osm: osmCount, made: builds.length - osmCount }, triangles: cells.length * 2 + builds.length * 10, kb: Math.round(json.length / 1024) }));
+  console.log(JSON.stringify({ top: T, side, cells: cells.length, coveredByMountain: dropped, landOverMountain: poked, buildings: { osm: osmCount, made: builds.length - osmCount }, triangles: cells.length * 2 + builds.length * 10, kb: Math.round(json.length / 1024) }));
   if (!process.argv.includes('--check')) {
     writeFileSync(path.join(R, 'bukhansan-around.json'), json + '\n');
     for (const k of VIEW_STOPS) {

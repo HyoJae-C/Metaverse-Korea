@@ -44,6 +44,7 @@ export const BUKHAN_PARK = {
   trees: 1500, // by the way (lowSpec: half)
   pathTile: 3.2, // m: the earth path's pattern repeats this often (Yozi 2026-11-29: "change the texture where you climb")
   pathColor: 0xa66f48, // the hiking paths: red-brown earth, apart from the town's grey roads and the pale rock (it was a tan near the rock's colour; Yozi 2026-11-27)
+  treeLift: 1.4, // m (times its size) a tree may be lifted on a steep slope so its crown clears the ground above it
   treeNear: 13, // m from the way: single trees (it was 34; past this the wood is thickets, one shape each: game/thicket.js)
   thicket: { every: 10, from: 11, to: 26, clear: 9 }, // thickets beside the way: one every 10 m a side, 11-26 m off it, none within 9 m of the way or a stop
   treeClear: 2.4, // m from the way's edge
@@ -80,9 +81,14 @@ export function trailTexture(base = BUKHAN_PARK.pathColor, lowSpec = false) {
     const x = r() * N, y = r() * N, rr = (r() < 0.2 ? 5 + r() * 4 : 1.8 + r() * 2.2) * k, gr = 128 + Math.floor(r() * 36);
     wrap(() => { g.fillStyle = `rgb(${gr},${gr - 6},${gr - 14})`; g.beginPath(); g.ellipse(x, y, rr, rr * (0.6 + r() * 0.4), r() * 3, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,0.12)'; g.beginPath(); g.ellipse(x - rr * 0.25, y - rr * 0.25, rr * 0.45, rr * 0.3, 0, 0, 7); g.fill(); });
   }
-  for (let i = 0; i < 34; i++) { // fallen leaves
-    const x = r() * N, y = r() * N, cc = leafColor(WOOD[i % 4], leafHash(i, 41), MIX.wood), a = r() * 3;
-    wrap(() => { g.fillStyle = hex(cc); g.globalAlpha = 0.9; g.beginPath(); g.ellipse(x, y, 4.5 * k, 2.6 * k, a, 0, 7); g.fill(); });
+  const dry = new THREE.Color('#7a5a34');
+  for (let i = 0; i < 24; i++) { // fallen leaves: pointed, with a stalk and a midrib, the season's colour dulled towards dry brown (bright round dots read as confetti: Yozi 2026-11-29)
+    const x = r() * N, y = r() * N, cc = leafColor(WOOD[i % 4], leafHash(i, 41), MIX.wood).clone().lerp(dry, 0.3 + r() * 0.3), a = r() * 6.28, L = (5 + r() * 2) * k, W = L * 0.45;
+    wrap(() => {
+      g.translate(x, y); g.rotate(a); g.globalAlpha = 0.85; g.fillStyle = hex(cc);
+      g.beginPath(); g.moveTo(-L, 0); g.quadraticCurveTo(-L * 0.2, -W * 1.5, L, 0); g.quadraticCurveTo(-L * 0.2, W * 1.5, -L, 0); g.fill();
+      g.strokeStyle = hex(cc.clone().multiplyScalar(0.7)); g.lineWidth = Math.max(0.6, 0.8 * k); g.beginPath(); g.moveTo(-L * 1.35, 0); g.lineTo(L * 0.8, 0); g.stroke();
+    });
   }
   g.globalAlpha = 1;
   const tex = new THREE.CanvasTexture(c);
@@ -413,10 +419,15 @@ export function buildBukhansanPark({ scene, l, y, lowSpec = false, daylight = ()
         const gy = y(tx, tz);
         if (gy < 0.3) return;
         const sc = 0.5 + rnd() * 0.75; // (crown top 1.6-4 m: real 6-16 m / 4)
-        (rnd() < 0.3 ? pines : round).push([tx, gy - 0.1, tz, rnd() * 6, sc, sc, sc]);
+        // On a steep slope the crown (1.1 m round, its bottom 1 m up, times sc) ran into the slope above it and
+        // showed as a coloured lump half in the ground (Yozi 2026-11-29, 323 m up): lift the tree till it clears; the trunk goes on down into the ground.
+        let up = gy;
+        for (let a = 0; a < 6; a++) up = Math.max(up, y(tx + Math.cos(a * 1.047) * 1.1 * sc, tz + Math.sin(a * 1.047) * 1.1 * sc));
+        const lift = Math.min(P.treeLift * sc, Math.max(0, up - gy - 0.8 * sc));
+        (rnd() < 0.3 ? pines : round).push([tx, gy - 0.1 + lift, tz, rnd() * 6, sc, sc, sc]);
       });
     }
-    const trunk = new THREE.CylinderGeometry(0.1, 0.15, 1.6, 5, 1, true).translate(0, 0.8, 0);
+    const trunk = new THREE.CylinderGeometry(0.1, 0.17, 1.6 + P.treeLift, 5, 1, true).translate(0, (1.6 - P.treeLift) / 2, 0); // (on down into the ground, for a tree lifted on a slope)
     const crown = new THREE.IcosahedronGeometry(1.1, 0).translate(0, 2.1, 0);
     const cone = new THREE.ConeGeometry(0.95, 2.4, 6).translate(0, 2.0, 0);
     group.add(instanced(trunk, new THREE.MeshLambertMaterial({ color: 0x6b5440 }), round.concat(pines), 'bukhansan-trunks'));
@@ -434,9 +445,14 @@ export function buildBukhansanPark({ scene, l, y, lowSpec = false, daylight = ()
       const gy = y(tx, tz);
       if (gy < 0.6) continue;
       const r = 3.2 + hash(tx, tz) * 2.6, h = 1.6 + hash(tz, tx) * 1.2; // (a clump of crowns: 6-12 m across, 2-3 m up)
+      // It sits on the slope with its widest part above the ground all round: set by the middle only, on a slope the
+      // downhill half stuck out as a thin coloured shard and the uphill half sank (Yozi 2026-11-29, by the Visitor Center).
+      let lo = gy, hi = gy;
+      for (let a = 0; a < 6; a++) { const g = y(tx + Math.cos(a * 1.047) * r * 0.75, tz + Math.sin(a * 1.047) * r * 0.75); lo = Math.min(lo, g); hi = Math.max(hi, g); }
+      const cy = Math.min(lo + h * 0.9, Math.max(lo + h * 0.5, hi - h * 0.2));
       const key = Math.floor(tx / TILE) + ',' + Math.floor(tz / TILE);
       if (!tiles.has(key)) tiles.set(key, []);
-      tiles.get(key).push([tx, gy + h * 0.3, tz, hash(tx, tz) * 6, r, h, r * (0.7 + hash(tx + 1, tz) * 0.5)]);
+      tiles.get(key).push([tx, cy, tz, hash(tx, tz) * 6, r, h, r * (0.7 + hash(tx + 1, tz) * 0.5)]);
     }
     const blob = new THREE.OctahedronGeometry(1, 0).rotateY(0.6); // (8 triangles a clump: flattened and seen from far, as good as 20)
     const massMat = addSnowCover(new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true }));
@@ -449,7 +465,9 @@ export function buildBukhansanPark({ scene, l, y, lowSpec = false, daylight = ()
     for (const [x, z, r, h, turn] of spots) {
       const key = Math.floor(x / TILE) + ',' + Math.floor(z / TILE);
       if (!bushTiles.has(key)) bushTiles.set(key, []);
-      bushTiles.get(key).push([x, y(x, z) - 0.3, z, turn, r, h, r]);
+      let lo = y(x, z), hi = lo; // (as the clumps: not sunk on its uphill side)
+      for (let a = 0; a < 6; a++) { const g = y(x + Math.cos(a * 1.047) * r * 0.6, z + Math.sin(a * 1.047) * r * 0.6); lo = Math.min(lo, g); hi = Math.max(hi, g); }
+      bushTiles.get(key).push([x, Math.min(lo + h * 0.5, Math.max(y(x, z) - 0.3, hi - h * 0.5)), z, turn, r, h, r]);
     }
     const bush = thicketGeometry();
     let nb = 0;

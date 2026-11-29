@@ -3,9 +3,10 @@
 // night an owl"). Everything is made here, no sound files, nothing in the
 // first download (it comes with game/bukhansan-park.js):
 //
-//   - leaves: now and then a gust brings a few down round you, turning as
-//     they fall, then they lie a moment and fade (the season's colours:
-//     core/season.js; none when it snows);
+//   - leaves: now and then a gust brings a few down round you, rocking side
+//     to side as they float down, then they lie a moment and fade (the
+//     season's colours, dulled towards dry brown: core/season.js; none when
+//     it snows);
 //   - a dry rustle under your feet on the earth paths (more when it is
 //     autumn), over the game's own footsteps (core/motion-sound.js);
 //   - birdsong by day, a few calls a minute, here and there round you;
@@ -19,14 +20,16 @@ import * as THREE from 'three';
 import { SEASON, MIX, leafColor, leafHash } from '../core/season.js';
 
 export const AMBIENCE = {
-  leaves: 28, // at most in the air at once
-  gust: [9, 22], // s between gusts of falling leaves
-  perGust: [5, 11], // leaves a gust brings down
-  fall: [0.55, 0.95], // m/s down
+  leaves: 20, // at most in the air at once
+  gust: [10, 24], // s between gusts of falling leaves
+  perGust: [3, 7], // leaves a gust brings down
+  fall: [0.35, 0.6], // m/s down (a leaf floats: slowest when it lies level at the end of a swing)
+  swing: [0.9, 1.5], // s for a swing side to side and back
   around: 7, // m round you they come down
   from: [3.5, 6], // m over you they start
   lie: 2.5, // s a leaf lies on the ground before it fades
-  size: 0.18, // m across (a leaf at 1/4 would vanish; the trees are 1/4 too, a game-size leaf reads)
+  size: 0.2, // m long (a leaf at 1/4 would vanish; the trees are 1/4 too, a game-size leaf reads)
+  dull: 0.35, // how far the season's colour goes towards dry brown (bright flat colours tumbling read as confetti: Yozi 2026-11-29)
   rustle: { gap: [0.46, 0.31], vol: 0.03, autumn: 1.6 }, // s between steps walking / running, how loud, how much more in autumn
   birds: { every: [4, 11], vol: 0.035 }, // s between calls by day
   owl: { every: [14, 30], vol: 0.05 }, // s between calls at night
@@ -35,21 +38,41 @@ export const AMBIENCE = {
 
 const rnd = (a, b) => a + Math.random() * (b - a);
 const GREENS = ['#5d8f4a', '#6a9550', '#4f8045'].map((c) => new THREE.Color(c));
+const DRY = new THREE.Color('#7a5a34');
+
+// A leaf: pointed at both ends, wider near the stalk, a little cupped along its middle, lying in x-z (tip to +z).
+export function leafGeometry(len = AMBIENCE.size) {
+  const w = len * 0.5, pts = [[0, -0.5], [0.3, -0.36], [0.5, -0.08], [0.42, 0.18], [0.22, 0.38], [0, 0.5]];
+  const pos = [], idx = [];
+  pos.push(0, len * 0.04, 0); // (the middle, raised: the cup)
+  for (const [x, z] of pts) pos.push(x * w, 0, z * len);
+  for (let i = pts.length - 2; i >= 1; i--) pos.push(-pts[i][0] * w, 0, pts[i][1] * len);
+  const n = pos.length / 3 - 1;
+  for (let i = 1; i <= n; i++) idx.push(0, i, (i % n) + 1);
+  pos.push(0, 0, -0.5 * len, 0, 0, -0.68 * len, len * 0.02, 0, -0.5 * len); // the stalk
+  idx.push(n + 1, n + 2, n + 3);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
 
 export function createBukhanAmbience({ group, sfx = () => null, daylight = () => 1, snow = () => 0, ground = () => null }) {
   const A = AMBIENCE;
   // --- Leaves ---------------------------------------------------------------------
-  const leafGeo = new THREE.PlaneGeometry(A.size, A.size * 0.7);
+  const leafGeo = leafGeometry();
   const mat = new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.DoubleSide });
   const mesh = new THREE.InstancedMesh(leafGeo, mat, A.leaves);
   mesh.name = 'bukhansan-leaves';
   mesh.frustumCulled = false;
   mesh.count = 0;
   const color = new THREE.Color();
-  for (let i = 0; i < A.leaves; i++) mesh.setColorAt(i, color.copy(leafColor(GREENS[i % 3], leafHash(i, 77), MIX.wood, SEASON)));
+  const tint = (c) => color.copy(leafColor(GREENS[c % 3], leafHash(c, 77), MIX.wood, SEASON)).lerp(DRY, A.dull * (0.6 + leafHash(c, 5) * 0.8)).multiplyScalar(0.85 + leafHash(c, 9) * 0.2);
+  for (let i = 0; i < A.leaves; i++) mesh.setColorAt(i, tint(i));
   if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
   group.add(mesh);
-  const leaves = []; // { x, y, z, vy, spin, a, b, phase, ground, t, life }
+  const leaves = []; // { x, y, z, vy, wx, wz, w, yaw, turn, phase, tilt, ground, t, lie, c }
   let gustIn = rnd(3, 8);
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), s = new THREE.Vector3();
 
@@ -124,21 +147,27 @@ export function createBukhanAmbience({ group, sfx = () => null, daylight = () =>
         for (let k = 0; k < n && leaves.length < A.leaves; k++) {
           const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * A.around;
           const x = p.x + Math.cos(a) * r, z = p.z + Math.sin(a) * r;
-          leaves.push({ x, y: p.y + rnd(...A.from), z, vy: rnd(...A.fall), wx: wx * rnd(0.3, 0.9), wz: wz * rnd(0.3, 0.9), spin: rnd(2, 5), phase: Math.random() * 6.28, ground: ground(x, z) || p.y, t: 0, lie: 0, c: Math.floor(Math.random() * A.leaves) });
+          leaves.push({ x, y: p.y + rnd(...A.from), z, vy: rnd(...A.fall), wx: wx * rnd(0.15, 0.45), wz: wz * rnd(0.15, 0.45), w: (Math.PI * 2) / rnd(...A.swing), yaw: Math.random() * 6.28, turn: rnd(-0.5, 0.5), phase: Math.random() * 6.28, ground: ground(x, z) || p.y, t: 0, lie: 0, c: Math.floor(Math.random() * 1000) });
         }
       }
       for (let i = leaves.length - 1; i >= 0; i--) {
         const f = leaves[i];
         f.t += dt;
-        if (f.y > f.ground + 0.03) { f.y -= f.vy * dt; f.x += (f.wx + Math.sin(f.t * 2.3 + f.phase) * 0.5) * dt; f.z += (f.wz + Math.cos(f.t * 1.9 + f.phase) * 0.5) * dt; } // (a flutter side to side as it falls)
-        else { f.y = f.ground + 0.03; f.lie += dt; if (f.lie > A.lie) leaves.splice(i, 1); }
+        if (f.y > f.ground + 0.02) {
+          // (a leaf rocks down like a falling feather: it glides side to side along where it faces, tilting into each swing, slowest at the ends)
+          const sw = Math.sin(f.t * f.w + f.phase), sv = Math.cos(f.t * f.w + f.phase) * 0.55;
+          f.yaw += f.turn * dt;
+          f.y -= f.vy * (0.45 + 0.75 * Math.abs(sv / 0.55)) * dt;
+          f.x += (f.wx + Math.cos(f.yaw) * sv) * dt; f.z += (f.wz - Math.sin(f.yaw) * sv) * dt;
+          f.tilt = sw * 0.6;
+        } else { f.y = f.ground + 0.02; f.lie += dt; if (f.lie > A.lie) leaves.splice(i, 1); }
       }
       mesh.count = leaves.length;
       leaves.forEach((f, i) => {
         const flat = f.lie > 0, k = flat ? Math.max(0, 1 - (f.lie - A.lie + 0.6) / 0.6) : 1; // (shrinks away at the end of its lie)
-        q.setFromEuler(flat ? e.set(-Math.PI / 2, f.phase, 0) : e.set(f.t * f.spin + f.phase, f.t * f.spin * 0.6, Math.sin(f.t * 3 + f.phase) * 0.8));
+        q.setFromEuler(flat ? e.set(0, f.yaw, 0, 'YXZ') : e.set(0.25, f.yaw, f.tilt || 0, 'YXZ')); // (lies flat on the ground; in the air nose a little down, rolled into its swing)
         mesh.setMatrixAt(i, m4.compose(v.set(f.x, f.y, f.z), q, s.set(k, k, k)));
-        mesh.setColorAt(i, color.copy(leafColor(GREENS[f.c % 3], leafHash(f.c, 77), MIX.wood, SEASON)));
+        mesh.setColorAt(i, tint(f.c));
       });
       if (leaves.length) { mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true; }
       // the sounds
