@@ -42,7 +42,7 @@ export const BUKHAN_PARK = {
   glow: [0.07, 0.16], // how much the mountain warms in the low sun, on the way up and at the top
   lift: 0.25, // how far the haze pulls back at the top (core/weather.js lift): to about 590 m, past the peaks next door
   trees: 1500, // by the way (lowSpec: half)
-  pathTile: 2.4, // m: the earth path's pattern repeats this often (Yozi 2026-11-29: "change the texture where you climb")
+  pathTile: 3.2, // m: the earth path's pattern repeats this often (Yozi 2026-11-29: "change the texture where you climb")
   pathColor: 0xa66f48, // the hiking paths: red-brown earth, apart from the town's grey roads and the pale rock (it was a tan near the rock's colour; Yozi 2026-11-27)
   treeNear: 13, // m from the way: single trees (it was 34; past this the wood is thickets, one shape each: game/thicket.js)
   thicket: { every: 10, from: 11, to: 26, clear: 9 }, // thickets beside the way: one every 10 m a side, 11-26 m off it, none within 9 m of the way or a stop
@@ -76,8 +76,8 @@ export function trailTexture(base = BUKHAN_PARK.pathColor, lowSpec = false) {
     const x = r() * N, y = r() * N, a = r() * 3, len = (60 + r() * 50) * k;
     wrap(() => { g.strokeStyle = rootC; g.lineWidth = 3.5 * k; g.lineCap = 'round'; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.cos(a) * len * 0.5 + 10 * k, y + Math.sin(a) * len * 0.5, x + Math.cos(a) * len, y + Math.sin(a) * len); g.stroke(); });
   }
-  for (let i = 0; i < 26; i++) { // pebbles and stones (dusty, not white)
-    const x = r() * N, y = r() * N, rr = (r() < 0.15 ? 6 + r() * 6 : 1.8 + r() * 3) * k, gr = 128 + Math.floor(r() * 36);
+  for (let i = 0; i < 7; i++) { // a few pebbles and stones, dusty, here and there (26 were too many: Yozi 2026-11-29)
+    const x = r() * N, y = r() * N, rr = (r() < 0.2 ? 5 + r() * 4 : 1.8 + r() * 2.2) * k, gr = 128 + Math.floor(r() * 36);
     wrap(() => { g.fillStyle = `rgb(${gr},${gr - 6},${gr - 14})`; g.beginPath(); g.ellipse(x, y, rr, rr * (0.6 + r() * 0.4), r() * 3, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,0.12)'; g.beginPath(); g.ellipse(x - rr * 0.25, y - rr * 0.25, rr * 0.45, rr * 0.3, 0, 0, 7); g.fill(); });
   }
   for (let i = 0; i < 34; i++) { // fallen leaves
@@ -304,7 +304,14 @@ export function buildBukhansanPark({ scene, l, y, lowSpec = false, daylight = ()
     const mesh = (pos, color, name, map = null) => {
       const geo = new THREE.BufferGeometry();
       geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-      if (map) { const uv = []; for (let i = 0; i < pos.length; i += 3) uv.push(pos[i] / P.pathTile, pos[i + 2] / P.pathTile); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); } // (laid flat over the ground, the same way everywhere)
+      if (map) { // laid flat over the ground; each stretch turned and shifted at random, so the pattern does not repeat in rows (Yozi 2026-11-29)
+        const uv = [];
+        for (let i = 0; i < pos.length; i += 3) {
+          const piece = Math.floor(i / 18), a = Math.floor(hash(piece, 5) * 4) * (Math.PI / 2), ca = Math.cos(a), sa = Math.sin(a), u = pos[i] / P.pathTile, v = pos[i + 2] / P.pathTile;
+          uv.push(u * ca - v * sa + hash(piece, 9) * 7, u * sa + v * ca + hash(piece, 13) * 7);
+        }
+        geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+      }
       geo.computeVertexNormals();
       const m = new THREE.Mesh(geo, addSnowCover(new THREE.MeshLambertMaterial({ color: map ? 0xffffff : color, map, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 }), 0.8));
       m.name = name;
