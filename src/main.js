@@ -1562,6 +1562,12 @@ const rocking = lazyPanel(() => import('./game/rocking.js').then(({ createRockin
   get interior() { return mode === 'store' ? interior : null; }, get seated() { return seated; },
   get me() { return me; }, get others() { return others; }, t, resend: () => { sendTimer = 0; },
 })), { tick: () => {}, state: () => {}, stop: () => {}, peer: () => {}, action: () => null });
+// Gaming chairs on wheels: roll round your home sat in one (game/chair-roll.js).
+// Downloaded the first time you sit in one, or someone near rolls one.
+const chairRoll = lazyPanel(() => import('./game/chair-roll.js').then(({ createChairRoll }) => createChairRoll({
+  get home() { return mode === 'store' ? decorGame.decor : null; }, get interior() { return mode === 'store' ? interior : null; }, get seated() { return seated; },
+  get me() { return me; }, get moveRef() { return moveRef; }, rebuild: () => decorGame.rebuildDecor(),
+})), { can: () => false, rolling: false, tick: () => {}, state: () => {}, stop: () => {}, peer: () => {} });
 // The skin clinic's 물광 care (game/derm.js): downloaded the first time you
 // lie on one of its beds. The 7-day shine itself is core/glow.js.
 const derm = lazyPanel(() => import('./game/derm.js').then(({ createDerm }) => createDerm({
@@ -1575,6 +1581,7 @@ const remoteOpts = { isOperator: isOperatorName, coasterSeat: (ch, cs, q) => pla
   sky.remote(q, all, dt); zooVisit.peer(q); boatTaxi.peer(q);
   if ((q.target.he || q.target.hr) && !heli.loaded) heli.ready().catch(() => {}); // an operator's helicopter (game/helicopter.js)
   if (q.target.rk) rocking.ready().catch(() => {}); rocking.peer(q, dt);
+  if (q.target.wc) chairRoll.ready().catch(() => {}); chairRoll.peer(q, dt);
 }, boardGame: () => boardGames.playing,
   groundAt: (x, z) => (mode === 'street' ? bukhan.y(x, z) : 0), // (on Bukhansan's steep way they stand on the ground where you see them: core/players.js)
 };
@@ -2227,6 +2234,7 @@ const petCare = createPetCare({
   get fences() { return petFences(); },
   get clerk() { return clerk; }, get inventory() { return inventory; }, get wallet() { return wallet; },
   get shop() { return shop; }, get sfx() { return sfx; },
+  groundY: (x, z) => streetY(x, z), // (on a hill the pet stands on the ground where it is, not at your height: it sank into Bukhansan's slopes)
   clearAction: () => { action = STALE; }, refreshQuestChip, refreshItems, refreshWallet,
 });
 const { setPet, adoptPet, nearestPoop, cleanPoop, updatePet } = petCare;
@@ -6873,6 +6881,7 @@ function sitDown(seat) {
   if (seat.sauna) saunaUi.show(seat.sauna); // the kiln or ice room bench
   else if (held?.kind === 'book' && !seat.academy && !seat.lie) shop.toast(L(BOOK_SIT_TEXT)); // a book in hand reads on any seat
   if (seat.rock) rocking.ready().catch(() => {}); // a rocking chair: the Rock button
+  if (seat.roll) chairRoll.ready().then(() => { if (seated === seat && chairRoll.can()) shop.toast(t('roll.hint', { stand: t('shop.stand') })); }, () => {}); // a chair on wheels: the stick rolls it (at home)
   if (seat.derm) derm.ready().catch(() => {}); // a skin clinic bed: the 물광 button
 }
 function standUp() {
@@ -6885,6 +6894,7 @@ function standUp() {
   if (seated.tarot && tarotUi.open) tarotUi.close(); // (a friend reading with us is told)
   if (seated.bumper != null) bumper.onStandUp();
   if (seated.rock) rocking.stop();
+  if (seated.roll) chairRoll.stop(); // (the chair stays where it was rolled)
   if (seated.derm) derm.stop(); // (got up mid-care: it's paid for)
   seated = null;
   decorGame.unstick(true); // (a home: never up into a gap between other pieces, game/decor.js)
@@ -7580,7 +7590,7 @@ renderer.setAnimationLoop((now) => {
   if (!!ride !== document.body.classList.contains('on-ride')) document.body.classList.toggle('on-ride', !!ride); // (no name tags or bubbles while you ride: just the ride)
   namsanCable.update();
   if (seated?.street && (mode !== 'street' || Math.hypot(p.x - seated.x, p.z - seated.z) > 1)) seated = null; // moved off the bench (a warp, a shop)
-  if (seated && !seated.surgery && seated.duck == null && seated.bumper == null && seated.camel == null && !boardGames.seated && mag > 0.3) standUp(); // (get off a duck boat, a bumper car or a camel with its button)
+  if (seated && !seated.surgery && seated.duck == null && seated.bumper == null && seated.camel == null && !boardGames.seated && !(seated.roll && chairRoll.can()) && mag > 0.3) standUp(); // (get off a duck boat, a bumper car or a camel with its button; a chair on wheels at home rolls)
   updateDucks(dt);
   seoulDal.update(p, dt); // (carries me up and down in the gondola)
   boatTaxi.update(p, dt); // (carries me down the river on the boat)
@@ -7596,6 +7606,7 @@ renderer.setAnimationLoop((now) => {
   if (!bumper.loaded && mode === 'store' && interior?.bumper) bumper.ready().catch(() => {});
   bumper.tick(dt);
   rocking.tick(dt); // (sat in a rocking chair)
+  chairRoll.tick(dt, mx, my); // (rolling a gaming chair at home)
   derm.tick(dt); // (the skin clinic's care)
   if (!iceRink.loaded && mode === 'store' && interior?.iceRink) iceRink.ready().catch(() => {});
   iceRink.tick(dt, p, mx, my); // (on the ice it does the moving: no walking below)
@@ -7844,6 +7855,7 @@ renderer.setAnimationLoop((now) => {
     if (seated?.duck != null) { st.db = seated.duck + 1; st.dbs = seated.duckSeat || 0; } // in a duck boat
     bumper.state(st); // in a bumper car, or in line for one
     rocking.state(st); // rocking in a rocking chair
+    chairRoll.state(st); // rolling a chair on wheels
     iceRink.state(st); // on the ice: the skates, and a jump's tricks
     zooVisit.camels.state(st); // on a zoo camel: others seat us on its saddle
     seoulDal.state(st); // in Seoul Dal's gondola, or holding a waiting ticket
@@ -7867,7 +7879,7 @@ renderer.setAnimationLoop((now) => {
     if (snowman.duckSync && mode === 'street') st.sd = snowman.duckSync; // our snow ducks
     if (myWish) st.wl = encodeLantern(myWish); // our wish lantern on Cheonggyecheon, while it floats
     if (dining.meal?.mesh && interior) st.ml = mealSync(dining.meal, interior.seats, interior.store.products);
-    const changed = !lastSent || st.x !== lastSent.x || st.z !== lastSent.z || st.ry !== lastSent.ry || st.s !== lastSent.s || st.sit !== lastSent.sit || st.y !== lastSent.y || st.bk !== lastSent.bk || st.bx !== lastSent.bx || st.bz !== lastSent.bz || st.bo !== lastSent.bo || st.bv !== lastSent.bv || st.db !== lastSent.db || st.on !== lastSent.on || st.seat !== lastSent.seat || st.hd !== lastSent.hd || st.um !== lastSent.um || st.pt !== lastSent.pt || st.ml !== lastSent.ml || st.sc !== lastSent.sc || st.tq !== lastSent.tq || st.mt !== lastSent.mt || st.mf !== lastSent.mf || st.sb !== lastSent.sb || st.sh !== lastSent.sh || st.sg !== lastSent.sg || st.sd !== lastSent.sd || st.wl !== lastSent.wl || st.tk !== lastSent.tk || st.bc !== lastSent.bc || st.br !== lastSent.br || st.bh !== lastSent.bh || st.bq !== lastSent.bq || st.fb !== lastSent.fb || st.tp !== lastSent.tp || st.fl !== lastSent.fl || st.cr !== lastSent.cr || st.cs !== lastSent.cs || st.cm !== lastSent.cm || st.dl !== lastSent.dl || st.dq !== lastSent.dq || st.ik !== lastSent.ik || st.ip !== lastSent.ip || st.bg !== lastSent.bg || st.he !== lastSent.he || st.hr !== lastSent.hr;
+    const changed = !lastSent || st.x !== lastSent.x || st.z !== lastSent.z || st.ry !== lastSent.ry || st.s !== lastSent.s || st.sit !== lastSent.sit || st.y !== lastSent.y || st.bk !== lastSent.bk || st.bx !== lastSent.bx || st.bz !== lastSent.bz || st.bo !== lastSent.bo || st.bv !== lastSent.bv || st.db !== lastSent.db || st.on !== lastSent.on || st.seat !== lastSent.seat || st.hd !== lastSent.hd || st.um !== lastSent.um || st.pt !== lastSent.pt || st.ml !== lastSent.ml || st.sc !== lastSent.sc || st.tq !== lastSent.tq || st.mt !== lastSent.mt || st.mf !== lastSent.mf || st.sb !== lastSent.sb || st.sh !== lastSent.sh || st.sg !== lastSent.sg || st.sd !== lastSent.sd || st.wl !== lastSent.wl || st.tk !== lastSent.tk || st.bc !== lastSent.bc || st.br !== lastSent.br || st.bh !== lastSent.bh || st.bq !== lastSent.bq || st.fb !== lastSent.fb || st.tp !== lastSent.tp || st.fl !== lastSent.fl || st.cr !== lastSent.cr || st.wc !== lastSent.wc || st.cs !== lastSent.cs || st.cm !== lastSent.cm || st.dl !== lastSent.dl || st.dq !== lastSent.dq || st.ik !== lastSent.ik || st.ip !== lastSent.ip || st.bg !== lastSent.bg || st.he !== lastSent.he || st.hr !== lastSent.hr;
     // Flying (operators) is sent like walking, so others see us in the sky
     // (game/sky-flight.js; same send rates, no name tag or map dot).
     if (changed || idleTimer <= 0) {

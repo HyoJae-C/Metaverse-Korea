@@ -664,6 +664,7 @@ export const ID = {
   'shop.stand': 'Berdiri',
   'rock.on': 'Bergoyang',
   'rock.off': 'Berhenti bergoyang',
+  'roll.hint': 'Bergerak untuk menggelindingkan kursi. Ketuk “{stand}” untuk bangun.',
   'derm.treat': 'Perawatan glass skin · {price}',
   'derm.left': 'Kulit glowing · sisa {n} hari',
   'derm.again': 'Kulitmu masih glowing (sisa {n} hari). Perawatan baru bisa di hari terakhir.',

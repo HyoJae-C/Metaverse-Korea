@@ -664,6 +664,7 @@ export const VI = {
   'shop.stand': 'Đứng dậy',
   'rock.on': 'Đung đưa',
   'rock.off': 'Dừng đung đưa',
+  'roll.hint': 'Di chuyển để lăn ghế đi khắp phòng. Bấm “{stand}” để rời ghế.',
   'derm.treat': 'Chăm sóc da căng bóng · {price}',
   'derm.left': 'Da căng bóng · còn {n} ngày',
   'derm.again': 'Da bạn vẫn còn căng bóng (còn {n} ngày). Ngày cuối có thể làm lại.',
