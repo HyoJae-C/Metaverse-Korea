@@ -8,8 +8,12 @@
 //   - the far country stands all the way round: the real skyline (the same
 //     data as the painted view, game/bukhansan-view.js paintStrip `backdrop`)
 //     on a ring 900 m out: the ridges, the city, the Han;
-//   - a sea of clouds lies under the peaks (it also covers where the
-//     mountain's made-up outline ends);
+//   - under it all, the real land from the mountain's edge out to the ring:
+//     the ground at 1/4, its woods, fields and rock, and the towns at the
+//     mountain's feet (game/bukhansan-around.js; Yozi 2026-11-28: it was a
+//     white sheet of cloud, "a lot of empty bits up there");
+//   - thin sheets of cloud lie in the valleys under the peaks and up round
+//     the rock;
 //   - at sunrise and sunset (core/sunset-sky.js) the far country and the
 //     sea of clouds take the sun's colour, and its light lies in a path over
 //     the clouds (Yozi 2026-11-27, from a photo of the top at dawn: pink and
@@ -18,22 +22,31 @@
 //     sound, and the flag flapping hard (game/bukhansan-park.js).
 //
 // How far "up" you are is `open` (0 at the gate, 1 near the top:
-// game/bukhansan-park.js summitOpen): everything here fades in with it. Loaded by game/bukhansan-park.js when you come near
+// game/bukhansan-park.js summitOpen): everything here fades in with it.
+// The land and the far country show earlier, all the way up the mountain
+// (`view`, game/bukhansan-park.js climbView; Yozi 2026-11-29: "on the way up
+// too, I'd like to see the far view"): the land stays where it is, and the
+// ring of far country goes round you at your eye's height. Loaded by game/bukhansan-park.js when you come near
 // the gate; nothing of it is in the first download.
 //
 //   const top = createBukhanSummit({ group, l, lowSpec, daylight, sfx });
-//   top.update(p, dt, open)   p: where you are (world), open 0-1
+//   top.update(p, dt, open, view)   p: where you are (world), open and view 0-1
 //   top.dispose()
 import * as THREE from 'three';
 import { paintStrip, VIEW } from './bukhansan-view.js';
+import { buildBukhanAround } from './bukhansan-around.js';
+
+// The stops on the way up with their own skyline (regions/another-seoul/bukhansan-view-{stop}.json).
+export const STOPS = ['center', 'haru', 'hut'];
 
 export const SUMMIT = {
   ring: 900, // m: how far out the far country stands (the camera sees 2000 m)
   low: -17, // degrees under level the ring goes down to (under about -12: the clouds)
   tall: 1.35, // the far country drawn this much taller than it is (it is 4-70 km away: true to scale it is a thin line)
-  seaUnder: 90, // m under the top: the sea of clouds (under the gate and the hut too, over the valleys)
-  seaR: 470, // m: how far the sea reaches; past its rim you look over it at the far country
-  puffs: 70, // soft sheets of cloud lying on the sea and up round the rock (lowSpec: 30). (They were lumps: they looked like icebergs, Yozi 2026-11-27)
+  seaUnder: 90, // m under the top: the clouds in the valleys (under the gate and the hut too)
+  seaR: 300, // m: how far out from the rock they lie (they were a solid sheet 470 m out, hiding the land: Yozi 2026-11-28)
+  puffs: 44, // soft sheets of cloud in the valleys and up round the rock (lowSpec: 22). (They were lumps: they looked like icebergs, Yozi 2026-11-27)
+  puffA: 0.34, // how solid a sheet is (0.5 over a white sheet; over the land, thinner)
   streaks: 14, // streaks of wind round you (lowSpec: 8). (36 at half strength was too much wind, Yozi 2026-11-27)
   wisps: 5, // wisps of cloud over the rock
   wind: [0.94, 0.34], // where it blows to (x, z): from the west-north-west, as it mostly does up there
@@ -42,6 +55,7 @@ export const SUMMIT = {
   hug: 38, // m: how far up the rock's sides the nearest sheets of cloud lie
   path: [150, 0.8], // the sun's path of light over the clouds: m wide, how bright
   loud: 0.07, // the wind's sound at the top
+  stopEase: 4, // m: on the way up, the far country changes to the next stop's skyline this far past halfway between them
 };
 
 // The ring's geometry: a strip of a cylinder whose rows are at even angles
@@ -67,7 +81,7 @@ export function ringGeometry(R, eyeY, cols = 96, rows = 8) {
 
 const hash = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
 
-export function createBukhanSummit({ group, l, lowSpec = false, daylight = () => 1, sfx = () => null, sun = () => null, url = 'regions/another-seoul/bukhansan-view.json' }) {
+export function createBukhanSummit({ group, l, lowSpec = false, daylight = () => 1, sfx = () => null, sun = () => null, url = 'regions/another-seoul/bukhansan-view.json', aroundUrl = 'regions/another-seoul/bukhansan-around.json' }) {
   const S = SUMMIT, top = l.summit, eyeY = top.y + 1.6;
   const root = new THREE.Group();
   root.name = 'bukhansan-summit-sky';
@@ -77,35 +91,55 @@ export function createBukhanSummit({ group, l, lowSpec = false, daylight = () =>
   const mats = [];
   const mat = (m, a) => { m.userData.a = a; m.userData.c = m.color.clone(); mats.push(m); return m; }; // (a: how solid at the top; c: its colour by day)
 
-  // The far country (painted when its data comes).
-  let ring = null, gone = false;
-  fetch(url).then((r) => (r.ok ? r.json() : Promise.reject(new Error('view ' + r.status)))).then((data) => {
-    if (gone) return;
-    const tex = new THREE.CanvasTexture(paintStrip(data, undefined, { backdrop: true, px: lowSpec ? 5.5 : 11 }));
+  // The far country (painted when its data comes): Baegundae's skyline at the top; on the way up, the one
+  // seen from the stop nearest your height (Yozi 2026-11-29). One canvas, painted over when you pass a stop.
+  let ring = null, gone = false, tex = null, viewKey = null, wantKey = null;
+  const canvas = document.createElement('canvas'), views = new Map();
+  const reuse = (w, h) => { canvas.width = w; canvas.height = h; return canvas; }; // (setting the size clears it)
+  const stops = [...STOPS.map((k) => ({ k, y: l.pads.find((q) => q.k === k).y })), { k: 'peak', y: l.pads.find((q) => q.k === 'gate').y }];
+  const viewUrl = (k) => (k === 'peak' ? url : url.replace(/\.json$/, `-${k}.json`));
+  const paint = (k) => {
+    const data = views.get(k);
+    if (!data || data === 'loading' || gone) return;
+    paintStrip(data, reuse, { backdrop: true, px: lowSpec ? 5.5 : 11 });
+    viewKey = k;
+    if (tex) { tex.needsUpdate = true; return; }
+    tex = new THREE.CanvasTexture(canvas);
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.wrapS = THREE.RepeatWrapping;
     ring = new THREE.Mesh(ringGeometry(S.ring, eyeY), mat(new THREE.MeshBasicMaterial({ map: tex, transparent: true, fog: false, depthWrite: false, side: THREE.DoubleSide, opacity: 0 }), 1));
     ring.name = 'bukhansan-far';
     ring.renderOrder = -3;
     root.add(ring);
-  }).catch((e) => console.warn('bukhansan far', e));
+  };
+  const want = (k) => {
+    wantKey = k;
+    if (k === viewKey) return;
+    if (views.has(k)) { paint(k); return; }
+    views.set(k, 'loading');
+    fetch(viewUrl(k)).then((r) => (r.ok ? r.json() : Promise.reject(new Error('view ' + r.status)))).then((data) => { views.set(k, data); if (wantKey === k) paint(k); }).catch((e) => { views.delete(k); console.warn('bukhansan far', e); });
+  };
+  // Which stop's skyline for height y: the nearest by height, changing only a few metres past the middle (no flicker on a step).
+  const stopFor = (y, open) => {
+    if (open > 0) return 'peak';
+    let best = stops[0];
+    for (const st of stops) if (Math.abs(st.y - y) < Math.abs(best.y - y)) best = st;
+    const cur = stops.find((st) => st.k === viewKey);
+    return cur && Math.abs(cur.y - y) < Math.abs(best.y - y) + S.stopEase ? cur.k : best.k;
+  };
 
-  // The sea of clouds: a sheet, and lumps on it that drift with the wind.
+  // The land under the top, all at once when its data comes (game/bukhansan-around.js): solid, it fades in over the climb from the gate.
+  let land = null;
+  fetch(aroundUrl).then((r) => (r.ok ? r.json() : Promise.reject(new Error('around ' + r.status)))).then((data) => {
+    if (gone) return;
+    land = buildBukhanAround(data, { lowSpec });
+    for (const m of land.mats) { m.transparent = true; m.opacity = 0; }
+    root.add(land.group);
+  }).catch((e) => console.warn('bukhansan around', e));
+
+  // Thin sheets of cloud in the valleys, drifting with the wind.
   const seaY = top.y - S.seaUnder;
-  const mist = document.createElement('canvas');
-  mist.width = mist.height = 256;
-  { // solid in the middle, thinning to nothing at the rim; a little bluer between the lumps
-    const g = mist.getContext('2d'), f = g.createRadialGradient(128, 128, 0, 128, 128, 128);
-    f.addColorStop(0, 'rgba(226,235,244,1)'); f.addColorStop(0.72, 'rgba(232,240,247,1)'); f.addColorStop(0.9, 'rgba(240,246,250,0.75)'); f.addColorStop(1, 'rgba(244,248,251,0)');
-    g.fillStyle = f; g.fillRect(0, 0, 256, 256);
-  }
-  const mistTex = new THREE.CanvasTexture(mist);
-  mistTex.colorSpace = THREE.SRGBColorSpace;
-  const sheet = new THREE.Mesh(new THREE.CircleGeometry(S.seaR, 48).rotateX(-Math.PI / 2), mat(new THREE.MeshBasicMaterial({ map: mistTex, transparent: true, fog: false, depthWrite: false, opacity: 0 }), 1));
-  sheet.position.y = seaY;
-  sheet.renderOrder = -2;
-  root.add(sheet);
-  const nP = lowSpec ? 30 : S.puffs;
+  const nP = lowSpec ? Math.round(S.puffs / 2) : S.puffs;
   const soft = document.createElement('canvas');
   soft.width = soft.height = 128;
   { // thick in the middle, thinning out to nothing
@@ -113,12 +147,12 @@ export function createBukhanSummit({ group, l, lowSpec = false, daylight = () =>
     f.addColorStop(0, 'rgba(255,255,255,0.9)'); f.addColorStop(0.45, 'rgba(255,255,255,0.5)'); f.addColorStop(0.8, 'rgba(255,255,255,0.12)'); f.addColorStop(1, 'rgba(255,255,255,0)');
     g.fillStyle = f; g.fillRect(0, 0, 128, 128);
   }
-  const puffs = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 14).rotateX(-Math.PI / 2), mat(new THREE.MeshBasicMaterial({ color: 0xffffff, map: new THREE.CanvasTexture(soft), transparent: true, depthWrite: false, fog: false, opacity: 0 }), 0.5), nP);
+  const puffs = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 14).rotateX(-Math.PI / 2), mat(new THREE.MeshBasicMaterial({ color: 0xffffff, map: new THREE.CanvasTexture(soft), transparent: true, depthWrite: false, fog: false, opacity: 0 }), S.puffA), nP);
   puffs.name = 'bukhansan-cloud-sea';
   puffs.renderOrder = -1;
   puffs.frustumCulled = false;
   // (flat sheets, thin, one over another; nearer the rock they lie higher, up its sides)
-  const puffAt = Array.from({ length: nP }, (_, i) => { const a = hash(i) * Math.PI * 2, d = 45 + Math.sqrt(hash(i + 50)) * 345; return { x: Math.cos(a) * d, z: Math.sin(a) * d, r: 45 + hash(i + 9) * 75, h: 1 + hash(i + 3) * 9, v: 0.3 + hash(i + 7) * 0.5 }; });
+  const puffAt = Array.from({ length: nP }, (_, i) => { const a = hash(i) * Math.PI * 2, d = 45 + Math.sqrt(hash(i + 50)) * (S.seaR * 0.86 - 45); return { x: Math.cos(a) * d, z: Math.sin(a) * d, r: 30 + hash(i + 9) * 50, h: 1 + hash(i + 3) * 9, v: 0.3 + hash(i + 7) * 0.5 }; });
   root.add(puffs);
 
   // The low sun's path of light over the sea, towards where it stands.
@@ -181,22 +215,27 @@ export function createBukhanSummit({ group, l, lowSpec = false, daylight = () =>
     root,
     seaY,
     get ready() { return !!ring; },
-    update(p, dt, open) {
+    get land() { return land; },
+    update(p, dt, open, view = open) {
       t += dt;
       shown = open;
-      const on = open > 0.003;
-      root.visible = world.visible = on;
+      const on = open > 0.003, far = Math.max(open, view);
+      root.visible = far > 0.003;
+      world.visible = puffs.visible = on;
       sound(open);
-      if (!on) return;
+      if (root.visible) want(stopFor(p.y, open));
+      if (ring) { ring.position.set(p.x - root.position.x, p.y + 1.6 - eyeY, p.z - root.position.z); ring.material.opacity = far; } // (round you, at your eye)
+      if (land) { const see = far < 0.99; for (const m of land.mats) { if (m.transparent !== see) { m.transparent = see; m.needsUpdate = true; } m.opacity = see ? far : 1; } } // (see-through only while it fades in)
+      if (!root.visible) return;
       const day = Math.max(0.16, daylight());
       for (const m of mats) { m.opacity = m.userData.a * open; if (!m.isMeshLambertMaterial) m.color.copy(m.userData.c).multiplyScalar(day); } // (unlit things dim with the day; the lit ones do by themselves)
+      if (ring) ring.material.opacity = far;
       // the low sun colours it all
       const ss = sun(), k = ss?.mix || 0, u = ss?.dome.material.uniforms;
       path.visible = k > 0.01;
       if (k > 0.01 && u) {
         tint.copy(u.uGlow.value).lerp(white, S.warm[1]);
         if (ring) ring.material.color.lerp(tint.clone().multiply(ring.material.userData.c).multiplyScalar(day), k * S.warm[0]);
-        sheet.material.color.lerp(tint.multiplyScalar(day), k * S.warm[0]);
         puffs.material.color.lerp(tint, k * S.warm[0]);
         path.rotation.y = Math.atan2(-u.uSun.value.x, -u.uSun.value.z);
         path.material.color.copy(u.uGlow.value).lerp(white, 0.4);

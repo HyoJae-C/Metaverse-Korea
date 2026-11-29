@@ -7,8 +7,10 @@ import { bukhanHeight, padRing } from '../src/core/bukhan-ground.js';
 import { createBukhansanWalk, SUMMIT_R, climbPace, CLIMB, TRIP } from '../src/game/bukhansan-walk.js';
 import { BUKHAN, OFFSET, EXITS } from '../scripts/build-bukhansan.mjs';
 import { summitOpen, woodColor, BUKHAN_PARK } from '../src/game/bukhansan-park.js';
-import { SUMMIT, ringGeometry } from '../src/game/bukhansan-summit.js';
+import { SUMMIT, STOPS, ringGeometry } from '../src/game/bukhansan-summit.js';
 import { VIEW } from '../src/game/bukhansan-view.js';
+import { AROUND, VIEW_STOPS } from '../scripts/build-bukhansan-around.mjs';
+import { skyparkHeight } from '../src/core/skypark-ground.js';
 
 // Bukhansan (북한산), the Baegundae course from Bukhansan Ui Station
 // (scripts/build-bukhansan.mjs): at 1/4 on its real place, the mountain its
@@ -186,9 +188,6 @@ test('the top is drawn its own way only above the gate: it opens as you climb th
   const seaY = l.summit.y - SUMMIT.seaUnder;
   assert.ok(seaY < hut.y - 20 && seaY > pad('haru').y - 10, `the clouds at ${seaY.toFixed(0)} m`);
   for (const name of ['인수봉', '만경대']) assert.ok(l.peaks.find((q) => q.name === name).y > seaY + 40, `${name} stands out of the clouds`);
-  // looking down past the sea's rim you see the far country, not the ground: the ring reaches lower than the rim
-  const rim = Math.atan(SUMMIT.seaUnder / SUMMIT.seaR) * 180 / Math.PI;
-  assert.ok(rim < -SUMMIT.low * SUMMIT.tall - 3, `the sea's rim is ${rim.toFixed(1)}° down, the ring goes to ${(-SUMMIT.low * SUMMIT.tall).toFixed(1)}°`);
   assert.ok(SUMMIT.ring < 2000 && SUMMIT.seaR < SUMMIT.ring, 'inside what the camera sees');
   assert.ok(BUKHAN_PARK.lift > 0 && BUKHAN_PARK.lift <= 0.4, 'the haze pulls back past the peaks next door, not over the city');
 });
@@ -257,4 +256,59 @@ test('running on the hiking paths you may trip and sit a while; the road and the
   assert.equal(walk.pace(onPath), 0, 'down: you can\'t move');
   assert.deepEqual(said, ['bukhan.fell']);
   assert.ok(TRIP.rest[0] >= 1 && TRIP.rest[1] <= 10 && TRIP.chance[1] <= 0.2, 'a short rest, a small chance');
+});
+
+test('from the top the land round the mountain is drawn out to the ring, not a white sheet (Yozi 2026-11-28)', () => {
+  const a = read('bukhansan-around.json'), side = 2 * a.n + 1;
+  assert.equal(a.cell, AROUND.cell);
+  assert.equal(a.y.length, side * side);
+  assert.equal(a.k.length, side * side);
+  // it reaches the painted ring, all the way round, with no hole between the mountain and the ring
+  const at = (k) => [((k % side) - a.n + 0.5) * a.cell, (Math.floor(k / side) - a.n + 0.5) * a.cell];
+  const drawn = new Set(a.cells);
+  for (let deg = 0; deg < 360; deg += 5) {
+    const r = AROUND.reach - a.cell * 1.5, x = Math.sin((deg * Math.PI) / 180) * r, z = -Math.cos((deg * Math.PI) / 180) * r;
+    const k = Math.floor(z / a.cell + a.n) * side + Math.floor(x / a.cell + a.n);
+    assert.ok(drawn.has(k) || skyparkHeight(l, x + l.summit.at[0], z + l.summit.at[1]) > 0, `bearing ${deg}°: land at ${Math.round(r)} m (or the mountain)`);
+  }
+  assert.ok(AROUND.reach > SUMMIT.ring - 40 && AROUND.reach < SUMMIT.ring, 'out to just inside the ring');
+  // every cell left out is one the mountain itself draws (at its height)
+  const top = l.summit.at;
+  for (let j = 0; j < side - 1; j += 3) for (let i = 0; i < side - 1; i += 3) {
+    const k = j * side + i, [x, z] = at(k);
+    if (Math.hypot(x, z) > AROUND.reach || drawn.has(k)) continue;
+    assert.ok(skyparkHeight(l, x + top[0], z + top[1]) > 0, `a cell left out at (${x}, ${z}) is on the mountain`);
+  }
+  for (const k of a.cells) { const [x, z] = at(k); assert.ok(Math.hypot(x, z) <= AROUND.reach); }
+  // the heights are 1/4 above the station, as the mountain's: where the mountain stands at its height the two agree (half of them within 1.5 m; the rest are its cut edges, where the land is the higher)
+  const off = [];
+  for (let k = 0; k < a.y.length; k++) {
+    const x = ((k % side) - a.n) * a.cell, z = (Math.floor(k / side) - a.n) * a.cell, hm = skyparkHeight(l, x + top[0], z + top[1]);
+    if (hm > 30 && hm < l.summit.y - 30) off.push(Math.abs(a.y[k] / 2 - hm));
+  }
+  off.sort((p, q) => p - q);
+  assert.ok(off.length > 200 && off[off.length >> 1] < 1.5, `the land meets the mountain: ${off[off.length >> 1].toFixed(1)} m apart (median) at ${off.length} corners`);
+  // the towns: OSM's buildings at 1/4 and the made-up blocks, all on drawn land, none tall
+  assert.ok(a.builds.length > 300 && a.builds.length < 3000, `${a.builds.length} buildings`);
+  for (const [x, z, , w, d, h] of a.builds) { assert.ok(Math.hypot(x, z) < AROUND.reach && w <= 60 && d <= 60 && h < 40, `building at (${x}, ${z})`); }
+  assert.ok(a.approx.some((q) => q.what === 'town blocks' && q.why), 'the made-up blocks are marked');
+  // lighter than the mountain (about 90k): under 32k triangles (half the buildings on a slow phone), two draws
+  assert.ok(a.cells.length * 2 + a.builds.length * 10 < 32000);
+});
+
+test('on the way up the far country is the skyline from the stop you are near, not the top\'s (Yozi 2026-11-29)', () => {
+  assert.deepEqual(STOPS, VIEW_STOPS);
+  const top = read('bukhansan-view.json');
+  for (const k of STOPS) {
+    const v = read(`bukhansan-view-${k}.json`), p = pad(k);
+    assert.equal(v.n, top.n); assert.deepEqual(v.bands, top.bands);
+    assert.ok(Math.abs(v.eye[2] - (p.y * 4 + l.summit.ele - l.summit.y * 4) - 1.7) < 2, `${k}: the eye at the stop's real height (${v.eye[2]} m)`);
+    const [x, z] = toGame(v.eye[0], v.eye[1]), [ox, oz] = region.districts.find((d) => d.id === 'bukhansan').offset;
+    assert.ok(Math.hypot(x - ox - p.at[0], z - oz - p.at[1]) < 3, `${k}: the eye on the stop`);
+    // lower down, the near ridges stand higher round you than from the top
+    const near = (d) => d.ridge[0].reduce((s, q) => s + q, 0) / d.n;
+    assert.ok(near(v) > near(top), `${k}: the near ridges stand higher than seen from the top`);
+  }
+  // less of the Han from the visitor center than from the top
+  assert.ok(read('bukhansan-view-center.json').han.length < top.han.length);
 });
