@@ -19,7 +19,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { apgujeongBank } from './bike-bank.mjs';
-import { FORET_H, FORET_OUTLINE, FORET_TOWERS, FORET_DOOR, foretAt } from '../src/core/modu-foret-shape.js';
+import { FORET_H, FORET_OUTLINE, FORET_TOWERS, FORET_DOOR, FORET_SITE, FORET_OFFICE, FORET_HALL, FORET_WALK, foretAt, foretHedges } from '../src/core/modu-foret-shape.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dir = path.join(root, 'public/regions/another-seoul');
@@ -581,7 +581,7 @@ const DEER_PEN = [[-490, 62], [-456, 62], [-456, 86], [-490, 74]].map(oldF);
   bench(bx, bz, 0); // facing the meadow (east of the pond)
 }
 // Wildflower patches in the open spots between the gardens (core/park-art.js meadow).
-for (const [x, z, r] of [[-422, 80, 6], [-340, 136, 6.5], [-275, 5, 5], [-325, -160, 5], [-434, 97, 4.5], [-398, -36, 6], [-404, 4, 5.5], [-275, -125, 7], [-272, -40, 4.5]]) {
+for (const [x, z, r] of [[-422, 80, 6], [-340, 136, 6.5], [-325, -160, 5], [-434, 97, 4.5], [-398, -36, 6], [-404, 4, 5.5], [-275, -125, 7], [-272, -40, 4.5]]) {
   const [ox, oz] = oldF([x, z]);
   LANDMARKS.push({ type: 'meadow', x: ox, z: oz, r, clear: r + 1 });
 }
@@ -623,7 +623,13 @@ for (const l of LANDMARKS) {
   if (l.p) l.p = l.p.map(shift);
 }
 for (const t of FORET_TOWERS) EXTRA.push({ h: FORET_H, custom: true, p: FORET_OUTLINE.map(([x, z]) => foretAt(t, x, z)) }); // (drawn by the landmark: core/modu-foret-model.js)
-LANDMARKS.push({ type: 'moduforet', x: FORET_TOWERS[0].x, z: FORET_TOWERS[0].z, clear: 9, towers: FORET_TOWERS, real: [37.54498, 127.04371] });
+// The complex's grounds (Yozi 2026-11-30: tidy, like an apartment complex,
+// with the office tower): the real site at 1/4 with the office tower and the
+// low hall on their real outlines, a hedge round it (the gates left open).
+// "site" keeps the park's own trees off it (core/world.js).
+for (const b of [FORET_OFFICE, FORET_HALL]) EXTRA.push({ h: b.h, custom: true, p: b.p });
+for (const [a, b] of foretHedges()) BLOCKERS.push({ p: rotBox((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, Math.hypot(b[0] - a[0], b[1] - a[1]), 0.6, -Math.atan2(b[1] - a[1], b[0] - a[0])) });
+LANDMARKS.push({ type: 'moduforet', x: FORET_TOWERS[0].x, z: FORET_TOWERS[0].z, clear: 9, towers: FORET_TOWERS, site: FORET_SITE, real: [37.54498, 127.04371] });
 // The home's door (homes.json "at"): 2.5 m out from tower A's east wall.
 export const FORET_HOME_AT = foretAt(FORET_TOWERS[0], FORET_DOOR[0], FORET_DOOR[1] + 2.5);
 // Where the home's door was until 2026-11-29 (the block east of Wangsimni-ro,
@@ -636,7 +642,7 @@ LANDMARKS.push({ type: 'sign', ...OLD_HOME_SIGN, clear: 1.5, fs: 36,
     'お家は、道の向こうのソウルの森駅そばのツインタワー「Modumodu Foret」に引っ越しました。家具もそのまま運んであります。',
     '你的家已搬到马路对面、首尔林站旁的双子塔 Modumodu Foret。你布置的家具也一起搬过去了。') });
 // A path from Wangsimni-ro's pavement to the door, and on to tower B and the Station Path (made up: approx).
-WALKS.push({ w: 3, approx: true, why: 'made up: the way in from Wangsimni-ro to the home door', p: [[r1(wangX(FORET_HOME_AT[1]) - 4), FORET_HOME_AT[1]], FORET_HOME_AT, [-254.5, -5], foretAt(FORET_TOWERS[1], 0, 7), [-270, 33]] });
+WALKS.push({ w: 3, approx: true, why: 'made up: the way in from Wangsimni-ro to the home door', p: [[r1(wangX(FORET_HOME_AT[1]) - 4), FORET_HOME_AT[1]], ...FORET_WALK] });
 for (const w of SF.ponds) BLOCKERS.push({ p: w.p });
 // The park itself (game/han-parks.js): at the bank's edge, in its own frame (not part of the forest).
 LANDMARKS.push({ type: 'hanpark', store: 'ttukseom-hangang', x: PARK_X, z: PARK_BANK, ry: +PARK_RY.toFixed(4), bounds: PARK.bounds, layout: PARK.layout });

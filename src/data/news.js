@@ -5,6 +5,19 @@
 // language (繁體中文 is made from zh; a language left out reads the English).
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
+  { d: '2026-11-30', e: '🏙️', t: {
+    en: 'Home is now Modumodu Foret, the twin towers by Seoul Forest: a garden, and the Han from your window',
+    ko: '우리 집이 서울숲역 옆 쌍둥이 타워 모두모두 포레로: 단지 정원과 사무동, 창밖엔 한강',
+    ja: 'お家はソウルの森駅そばのツインタワー Modumodu Foret に：庭、オフィス棟、窓の外には漢江',
+    zh: '家搬到了首尔林站旁的双子塔 Modumodu Foret：小区花园、办公楼，窗外就是汉江',
+    es: 'Tu casa ahora es Modumodu Foret, las torres gemelas de Seoul Forest: jardín y el Han desde la ventana',
+    fr: 'Votre maison est Modumodu Foret, les tours jumelles de Seoul Forest : un jardin, et le Han à la fenêtre',
+    pt: 'Sua casa agora é o Modumodu Foret, as torres gêmeas da Seoul Forest: jardim, e o Han na janela',
+    vi: 'Nhà giờ là Modumodu Foret, tháp đôi cạnh ga Seoul Forest: có vườn, và sông Hàn ngoài cửa sổ',
+    id: 'Rumahmu kini Modumodu Foret, menara kembar dekat Seoul Forest: ada taman, dan Sungai Han dari jendela',
+    th: 'บ้านย้ายมาที่ Modumodu Foret ตึกแฝดข้าง Seoul Forest: มีสวน และวิวแม่น้ำฮันจากหน้าต่าง',
+    ar: 'منزلك الآن في Modumodu Foret، البرجان التوأمان قرب غابة سيول: حديقة، ونهر الهان من نافذتك',
+  } },
   { d: '2026-11-29', e: '📺', t: {
     en: 'Big TVs at Teheran TV Gallery: 55, 65 and 85 inches, on a stand or on the wall',
     ko: '강남 테헤란 TV 갤러리 오픈: 55·65·85인치, 스탠드형과 벽걸이형',
