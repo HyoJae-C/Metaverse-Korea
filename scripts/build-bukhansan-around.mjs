@@ -42,11 +42,15 @@ const l = JSON.parse(readFileSync(path.join(R, 'districts', 'bukhansan.json'), '
 export const VIEW_STOPS = ['center', 'haru', 'hut']; // the stops on the way up with their own skyline (above the hut: Baegundae's, bukhansan-view.json)
 export const AROUND = {
   cell: 16, // m: the ground's cells (64 m real; from the top the nearest are 120 m off)
-  reach: 880, // m from the top: as far as the ground goes (the painted ring stands at 900)
+  reach: 880, // m from anywhere on the way you can see it from (from 20 m up: game/bukhansan-park.js view): as far as the ground goes (the painted ring stands 900 m round you)
+  pathFrom: 20, // m over the station: the way from here up is where it is seen from
+  pathStep: 24, // m between the way's points kept for that
   sink: 1.5, // m: drawn this much under its height (where it meets the mountain, the mountain is on top)
+  floor: 0.2, // m: never drawn under this: the city's flat ground (y 0) covers it there, and from up the mountain it showed as an empty fogged plain (towns lower than the station; Yozi 2026-11-29)
+  stationKeep: 60, // m round the station: the land keeps under the town's own ground and roads
   cover: 1, // m: a cell the mountain is drawn over at all four corners (its height at least the land's less this) is left out
   minSize: 1.6, // m: no building narrower than this (at 1/4 a house is 2-3 m)
-  filler: { chance: 0.75, w: [2.4, 4.5], h: [1.6, 4.2] }, // made-up blocks in a town cell with no OSM building: how likely, how wide, how high (m)
+  filler: { chance: 0.75, near: 420, farShare: 0.3, w: [2.4, 4.5], h: [1.6, 4.2] }, // made-up blocks in a town cell with no OSM building: how likely, and past `near` m from the way only this share of that (one block); how wide, how high (m)
 };
 const A = AROUND;
 const [OX, OZ] = OFFSET;
@@ -75,10 +79,24 @@ const hash = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453;
 const r1 = (v) => Math.round(v * 10) / 10;
 
 // --- The ground ---------------------------------------------------------------
-const n = Math.ceil(A.reach / A.cell), side = 2 * n + 1;
-const ys = new Array(side * side), ks = new Array(side * side), covered = new Uint8Array(side * side);
-for (let j = 0; j < side; j++) for (let i = 0; i < side; i++) {
-  const x = (i - n) * A.cell, z = (j - n) * A.cell, { lat, lon } = LL(x, z), s = sample(lat, lon), k = j * side + i;
+// Where it is seen from: the way, from 20 m up to the top. The ring of far country goes round you 900 m out, so the land
+// reaches 880 m from every point of it (it was 880 m round the top only: lower down, looking out, between the land's
+// edge and the ring lay the city's flat ground, fogged: an empty plain. Yozi 2026-11-29).
+const way = [];
+for (const t of l.trails) for (const [x, z, y] of t.p) {
+  if (y < A.pathFrom) continue;
+  const q = [x - top.at[0], z - top.at[1]];
+  if (!way.some((o) => Math.hypot(o[0] - q[0], o[1] - q[1]) < A.pathStep)) way.push(q);
+}
+way.push([0, 0]);
+const pathD = (x, z) => { let d = Infinity; for (const [a, b] of way) d = Math.min(d, Math.hypot(x - a, z - b)); return d; };
+const xs = way.map((q) => q[0]), zs = way.map((q) => q[1]);
+const x0 = Math.floor((Math.min(...xs) - A.reach) / A.cell) * A.cell, z0 = Math.floor((Math.min(...zs) - A.reach) / A.cell) * A.cell;
+const nx = Math.ceil((Math.max(...xs) + A.reach - x0) / A.cell) + 1, nz = Math.ceil((Math.max(...zs) + A.reach - z0) / A.cell) + 1;
+const side = nx;
+const ys = new Array(nx * nz), ks = new Array(nx * nz), covered = new Uint8Array(nx * nz);
+for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+  const x = x0 + i * A.cell, z = z0 + j * A.cell, { lat, lon } = LL(x, z), s = sample(lat, lon), k = j * nx + i;
   ys[k] = (s.e - BASE) / 4;
   ks[k] = s.k === '.' ? 't' : s.k;
   const hm = skyparkHeight(l, x + top.at[0], z + top.at[1]);
@@ -87,25 +105,27 @@ for (let j = 0; j < side; j++) for (let i = 0; i < side; i++) {
 // A cell is drawn when it is inside the reach and the mountain does not cover all four corners.
 const cells = [];
 let dropped = 0;
-for (let j = 0; j < side - 1; j++) for (let i = 0; i < side - 1; i++) {
-  const cx = (i - n + 0.5) * A.cell, cz = (j - n + 0.5) * A.cell;
-  if (Math.hypot(cx, cz) > A.reach) continue;
-  const k = j * side + i;
-  if (covered[k] && covered[k + 1] && covered[k + side] && covered[k + side + 1]) { dropped++; continue; }
+for (let j = 0; j < nz - 1; j++) for (let i = 0; i < nx - 1; i++) {
+  const cx = x0 + (i + 0.5) * A.cell, cz = z0 + (j + 0.5) * A.cell;
+  if (pathD(cx, cz) > A.reach) continue;
+  const k = j * nx + i;
+  if (covered[k] && covered[k + 1] && covered[k + nx] && covered[k + nx + 1]) { dropped++; continue; }
   cells.push(k);
 }
-const drawn = new Uint8Array(side * side); for (const k of cells) drawn[k] = 1;
+const drawn = new Uint8Array(nx * nz); for (const k of cells) drawn[k] = 1;
 
 // --- The towns: OSM's buildings, then made-up blocks in town cells with none ----------
-const town = (x, z) => { const i = Math.floor(x / A.cell + n), j = Math.floor(z / A.cell + n); return i >= 0 && j >= 0 && i < side - 1 && j < side - 1 && drawn[j * side + i] ? j * side + i : -1; };
+const town = (x, z) => { const i = Math.floor((x - x0) / A.cell), j = Math.floor((z - z0) / A.cell); return i >= 0 && j >= 0 && i < nx - 1 && j < nz - 1 && drawn[j * nx + i] ? j * nx + i : -1; };
 const heightAt = (x, z) => (sample(LL(x, z).lat, LL(x, z).lon).e - BASE) / 4;
+const [stx, stz] = [-top.at[0], -top.at[1]]; // the station (the district's 0, 0) from the top
+const floorAt = (x, z, y) => (Math.hypot(x - stx, z - stz) < A.stationKeep ? y : Math.max(y, A.floor)); // (y as drawn: after the sink)
 const builds = [], hasOsm = new Set();
 for (const [lat, lon, w, d, h, ang] of src.buildings) {
   const [x, z] = G(lat, lon);
-  if (Math.hypot(x, z) > A.reach - 8) continue;
+  if (pathD(x, z) > A.reach - 8) continue;
   const c = town(x, z); if (c < 0) continue;
   hasOsm.add(c);
-  builds.push([r1(x), r1(z), r1(heightAt(x, z) - A.sink), r1(Math.max(A.minSize, w / 4)), r1(Math.max(A.minSize, d / 4)), r1(Math.max(1.2, h / 4)), Math.round(-ang * 100) / 100]);
+  builds.push([r1(x), r1(z), r1(floorAt(x, z, heightAt(x, z) - A.sink)), r1(Math.max(A.minSize, w / 4)), r1(Math.max(A.minSize, d / 4)), r1(Math.max(1.2, h / 4)), Math.round(-ang * 100) / 100]);
 }
 const osmCount = builds.length;
 for (const k of cells) {
@@ -114,19 +134,19 @@ for (const k of cells) {
   if (corners.filter((q) => ks[q] === 't').length < 3) continue;
   const i = k % side, j = Math.floor(k / side);
   if (Math.max(...corners.map((q) => ys[q])) - Math.min(...corners.map((q) => ys[q])) > 6) continue; // (not on a steep slope: towns are on the flat)
-  const f = A.filler, cnt = hash(i, j) < f.chance ? (hash(j, i) < 0.35 ? 2 : 1) : 0;
+  const f = A.filler, near = pathD(x0 + (i + 0.5) * A.cell, z0 + (j + 0.5) * A.cell) < f.near, cnt = hash(i, j) < f.chance * (near ? 1 : f.farShare) ? (near && hash(j, i) < 0.35 ? 2 : 1) : 0;
   for (let q = 0; q < cnt; q++) {
-    const x = (i - n + 0.2 + hash(i + q * 7, j + 3) * 0.6) * A.cell, z = (j - n + 0.2 + hash(i + 5, j + q * 11) * 0.6) * A.cell;
+    const x = x0 + (i + 0.2 + hash(i + q * 7, j + 3) * 0.6) * A.cell, z = z0 + (j + 0.2 + hash(i + 5, j + q * 11) * 0.6) * A.cell;
     const w = f.w[0] + hash(i + q, j + 9) * (f.w[1] - f.w[0]), d = f.w[0] + hash(i + 2, j + q + 4) * (f.w[1] - f.w[0]), h = f.h[0] + hash(i + q + 8, j + 1) ** 2 * (f.h[1] - f.h[0]);
-    if (Math.hypot(x, z) > A.reach - 8) continue;
-    builds.push([r1(x), r1(z), r1(heightAt(x, z) - A.sink), r1(w), r1(d), r1(h), Math.round(hash(i + 3, j + q) * 314) / 100]);
+    if (pathD(x, z) > A.reach - 8) continue;
+    builds.push([r1(x), r1(z), r1(floorAt(x, z, heightAt(x, z) - A.sink)), r1(w), r1(d), r1(h), Math.round(hash(i + 3, j + q) * 314) / 100]);
   }
 }
 
 export const around = {
   credit: 'Ground from AWS Terrain Tiles (SRTM); land cover and buildings © OpenStreetMap contributors (ODbL). scripts/build-bukhansan-around.mjs',
   approx: [{ what: 'town blocks', why: `OSM has few buildings round Bukhansan: a town cell (${A.cell} m) with none gets one or two made-up low blocks so the towns read as towns from the top.` }],
-  cell: A.cell, n, sink: A.sink,
+  cell: A.cell, x0, z0, nx, nz, reach: A.reach, path: way.map(([x, z]) => [r1(x), r1(z)]), sink: A.sink, floor: A.floor, keep: [r1(stx), r1(stz), A.stationKeep], // (the ground's corners: not under floor, but round keep [x, z, r])
   y: ys.map((v) => Math.round(v * 2)), // (half metres)
   k: ks.join(''), // f wood, g grass/fields/parks, t town, r bare rock, w water
   cells: cells.map((k) => k), // the cells drawn (by their north-west corner's index)
