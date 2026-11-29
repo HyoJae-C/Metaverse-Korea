@@ -62,11 +62,11 @@ try {
   const ty = (await me())[1];
   console.log('top of the trail, height', ty.toFixed(1));
   if (ty < hill.h - 1) throw new Error('not up on the summit: y ' + ty);
-  // The love locks, by the heart on the plaza's west side.
-  await mk('place', tower[0] - 17.2, tower[1]);
+  // The love locks, by the heart at the end of the wooden deck east of the tower.
+  await mk('place', tower[0] + 15.4, tower[1] - 0.4);
   await until(async () => (await label()).includes('🔒'), 15000, 'love lock button');
   console.log('heart:', await label());
-  if (shotDir) { await mk('face', Math.PI / 2 + Math.PI); await wait(3000); await page.screenshot({ path: `${shotDir}/namsan-summit-heart.png` }); }
+  if (shotDir) { await mk('face', Math.PI / 2); await wait(3000); await page.screenshot({ path: `${shotDir}/namsan-summit-heart.png` }); }
   // The cable car's upper station: ride down from here.
   const cable = itaewon.landmarks.find((l) => l.type === 'cablecar');
   const e = cable.path.at(-1), st = [cable.x + ox + e[0], cable.z + oz + e[1]];

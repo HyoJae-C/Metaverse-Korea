@@ -24,13 +24,26 @@ export const NAMSAN_WALK = {
   w: 3, // m: the trail's width (the landmark's trailW wins)
   plazaR: 26, // m round the tower: the summit plaza, where the hill has no real outline for it (l.flatRad: core/namsan-shape.js namsanFlat)
   rail: 0.6, // m inside the level top's edge: the plaza's railing
-  towerR: 10.4, // m: the tower's terrace and its step (core/namsan-tower.js: 13.8 units × its 0.75 scale), with a little room
-  footR: 6.2, // m: the tower's foot building (8 units × 0.75), the wall you bump into
-  // The terrace you step up onto (core/namsan-tower.js NAMSAN_TOWER.step):
-  // [its outer radius, its top over the plaza] m, the step then the terrace.
-  terrace: [[10.2, 0.25], [9.25, 0.5]],
-  heart: [-17.5, 0], // m from the tower: the love-lock heart, facing east into the plaza
-  heartSpot: [-14.7, 0], // where you stand to hang a lock
+  towerR: 10.4, // m: about how far the tower's plaza building reaches (core/namsan-tower.js NAMSAN_TOWER.block), for what stands round it
+  // The love-lock heart: on the look-out at the end of the wooden deck east of
+  // the tower (OSM way 1214950314, its tip ~19.5 m out at 1/4; Yozi's photo
+  // 2026-11-29), facing back along the deck at you, the view behind it.
+  heart: [18.2, -0.5],
+  heartRy: -Math.PI / 2,
+  heartSpot: [15.4, -0.4], // where you stand to hang a lock
+  // The sculpture after Yozi's photo (2026-11-29): three heart frames on a
+  // low plinth, a big red one behind, a navy one leaning left, a little green
+  // one in front. Each: [colour, size (its curve's scale: ~29x tall), x
+  // across, z out towards you, lean]. Never two at one depth (they overlap:
+  // they would flicker), and locks stand on the plinth's top, apart.
+  hearts: [['#d0323a', 0.052, 0.22, -0.16, -0.12], ['#23306a', 0.043, -0.3, 0, 0.2], ['#2fae86', 0.03, 0.02, 0.16, 0]],
+  heartPlinth: [1.5, 0.32, 0.8], // across, high, deep
+  // The love-lock key box beside it (Yozi's photo): a little stone lighthouse
+  // with a slot for the keys, and the "heart lock zone" sign post.
+  keyBox: [17.6, 1.9],
+  // The wooden deck (OSM way 1214950314), m from the tower at 1/4.
+  woodDeck: [[-1.7, 5.6], [7.7, 2.9], [7.6, 1.8], [8.8, 1.5], [14.1, 0.2], [14, 0], [19.3, -1.5], [19.7, 0.3], [13.7, 2.1], [13.6, 2.9], [3.7, 5.5], [4.1, 7], [0.8, 7.9], [0.6, 6.5], [-0.7, 6.9], [-1.4, 7.1]],
+  lockSign: [17.4, -2.9],
   near: 480, // m: the plaza's models load this close (past the fog's 420 m)
   // Namsan Palgakjeong, the octagonal pavilion north-west of the tower (OSM
   // way 1555991263, scripts/data/namsan-osm.json palgakjeong): m from the
@@ -51,14 +64,6 @@ export function palgakStep(dx, dz) {
   for (let k = 0; k < 8; k++) { const a = Math.PI / 8 + (k * Math.PI) / 4; ap = Math.max(ap, dx * Math.sin(a) + dz * Math.cos(a)); }
   let y = 0;
   for (const [r, top] of PALGAK.steps) if (ap < r * Math.cos(Math.PI / 8)) y = top;
-  return y;
-}
-
-// How high the tower's terrace is at (dx, dz) m from the tower (0 off it).
-export function terraceStep(dx, dz) {
-  const d = Math.hypot(dx, dz);
-  let y = 0;
-  for (const [r, top] of NAMSAN_WALK.terrace) if (d < r) y = top;
   return y;
 }
 
@@ -107,7 +112,7 @@ export function createNamsanWalk({ landmarks = [], collision, scene = null, road
   const heartSpot = at(W.heartSpot);
   const reach = namsanReach(l), x0 = l.x - reach, x1 = l.x + reach, z0 = l.z - reach, z1 = l.z + reach;
   const palgak = at(W.palgak);
-  const walkY = (x, z) => (x < x0 || x > x1 || z < z0 || z > z1 || !onNamsan(l, x - l.x, z - l.z) ? 0 : y(x, z) + palgakStep(x - palgak[0], z - palgak[1]) + terraceStep(x - tower[0], z - tower[1]));
+  const walkY = (x, z) => (x < x0 || x > x1 || z < z0 || z > z1 || !onNamsan(l, x - l.x, z - l.z) ? 0 : y(x, z) + palgakStep(x - palgak[0], z - palgak[1]));
   let summit = null, loading = false;
   // The wall: its box, and when it has loaded.
   const wallPts = (l.wall?.runs || []).flat().map(([x, z]) => [l.x + x, l.z + z]);
