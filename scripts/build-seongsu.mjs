@@ -626,6 +626,15 @@ for (const t of FORET_TOWERS) EXTRA.push({ h: FORET_H, custom: true, p: FORET_OU
 LANDMARKS.push({ type: 'moduforet', x: FORET_TOWERS[0].x, z: FORET_TOWERS[0].z, clear: 9, towers: FORET_TOWERS, real: [37.54498, 127.04371] });
 // The home's door (homes.json "at"): 2.5 m out from tower A's east wall.
 export const FORET_HOME_AT = foretAt(FORET_TOWERS[0], FORET_DOOR[0], FORET_DOOR[1] + 2.5);
+// Where the home's door was until 2026-11-29 (the block east of Wangsimni-ro,
+// its north wall): a sign that the home moved (Yozi 2026-11-29).
+export const OLD_HOME_SIGN = { x: -219.1, z: 34.2, ry: 2.785 };
+LANDMARKS.push({ type: 'sign', ...OLD_HOME_SIGN, clear: 1.5, fs: 36,
+  title: name('🏠 집이 이사했어요', '🏠 Homes have moved', '🏠 お家は引っ越しました', '🏠 家已搬迁'),
+  text: name('우리 집은 길 건너 서울숲역 옆 쌍둥이 타워 "모두모두 포레"로 이사했어요. 꾸민 가구는 그대로 옮겨졌어요.',
+    'Your home moved to Modumodu Foret, the twin towers across the road by Seoul Forest Station. Your furniture came with you.',
+    'お家は、道の向こうのソウルの森駅そばのツインタワー「Modumodu Foret」に引っ越しました。家具もそのまま運んであります。',
+    '你的家已搬到马路对面、首尔林站旁的双子塔 Modumodu Foret。你布置的家具也一起搬过去了。') });
 // A path from Wangsimni-ro's pavement to the door, and on to tower B and the Station Path (made up: approx).
 WALKS.push({ w: 3, approx: true, why: 'made up: the way in from Wangsimni-ro to the home door', p: [[r1(wangX(FORET_HOME_AT[1]) - 4), FORET_HOME_AT[1]], FORET_HOME_AT, [-254.5, -5], foretAt(FORET_TOWERS[1], 0, 7), [-270, 33]] });
 for (const w of SF.ponds) BLOCKERS.push({ p: w.p });

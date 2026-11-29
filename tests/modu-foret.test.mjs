@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { toGame } from '../src/core/seoul-grid.js';
 import { FORET_H, FORET_OUTLINE, FORET_WINGS, FORET_TOWERS, foretAt } from '../src/core/modu-foret-shape.js';
-import { FORET_HOME_AT } from '../scripts/build-seongsu.mjs';
+import { FORET_HOME_AT, OLD_HOME_SIGN } from '../scripts/build-seongsu.mjs';
 
 const read = (p) => JSON.parse(readFileSync(new URL(p, import.meta.url), 'utf8'));
 const osm = read('../scripts/data/modu-foret-osm.json');
@@ -39,4 +39,12 @@ test('the map has both towers as walls the landmark draws, and the home is at to
   assert.deepEqual(home.at, FORET_HOME_AT);
   assert.equal(home.name.ko, '모두모두 포레');
   assert.equal(home.name.en, 'Modumodu Foret');
+});
+
+test('a sign stands where the home\'s door used to be, saying it moved', () => {
+  const s = map.landmarks.find((l) => l.type === 'sign' && l.x === OLD_HOME_SIGN.x && l.z === OLD_HOME_SIGN.z);
+  assert.ok(s, 'the sign');
+  for (const k of ['ko', 'en', 'ja', 'zh']) assert.ok(s.title[k] && s.text[k], k);
+  assert.match(s.text.ko, /모두모두 포레/);
+  assert.ok(Math.hypot(s.x + 218.6, s.z - 32.9) < 3, 'at the old door');
 });
