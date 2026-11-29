@@ -191,7 +191,7 @@ export const GROUPS = [
   [['teheranN', 'teheranS'], ['fullpower-gaming', 'fullpower-gaming-room'], { near: 'teheran' }], // (Yozi 2026-11-25: gaming beside the appliance mart)
   [['gdW', 'gdE', 'teheranN', 'seochoN'], ['wide-pants', 'tteugae-knit', 'cap-yard'], { near: 'crossroads' }],
   [['gdE', 'gdW'], ['bitna-clinic', 'saebom-clinic', 'yunseul-derm'], { near: 'clinics' }],
-  [['hakdongN', 'hakdongS'], ['saebyeok-living', 'saebyeok-bedroom', 'kkotjam-beds', 'danjang-dressroom', 'white-mood-living', 'white-mood-interior'], { near: 'furniture' }],
+  [['hakdongN', 'hakdongS'], ['saebyeok-living', 'saebyeok-bedroom', 'kkotjam-beds', 'danjang-dressroom', 'white-mood-living', 'white-mood-interior'], { near: 'furniture' }],  [['teheranN', 'teheranS', 'gdE'], ['teheran-tv'], { near: 'teheran' }], // (Yozi 2026-11-29: big TVs; last, so it takes a lot left free and no other shop moves)
 ];
 // Why each moved shop is here (stores.json "why"). The clothes shops are
 // three of Euljiro's that belonged to no group there: its skirt shops and the
@@ -209,9 +209,10 @@ export const WHY = {
   'saebyeok-living': FURNITURE, 'saebyeok-bedroom': FURNITURE, 'kkotjam-beds': FURNITURE, 'danjang-dressroom': FURNITURE,
   'white-mood-living': WHITE_MOOD, 'white-mood-interior': WHITE_MOOD,
   'fullpower-gaming': GAMING, 'fullpower-gaming-room': GAMING,
+  'teheran-tv': 'Fictional shop by Teheran Appliance Mart at the Gangnam Station corner of Teheran-ro (Yozi 2026-11-29: three bigger TVs for the home, on a stand or on the wall; its own shop because a furniture shop sells three pieces).',
 };
 // The shops made new here, not moved from elsewhere.
-export const NEW_SHOPS = ['yunseul-derm', 'white-mood-living', 'white-mood-interior', 'fullpower-gaming', 'fullpower-gaming-room'];
+export const NEW_SHOPS = ['yunseul-derm', 'white-mood-living', 'white-mood-interior', 'fullpower-gaming', 'fullpower-gaming-room', 'teheran-tv'];
 
 // The lots each shop gets (local metres), and the screens' wall spots.
 export function placeShops(stores = readJson('stores.json').stores) {

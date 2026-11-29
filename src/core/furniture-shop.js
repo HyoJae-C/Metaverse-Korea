@@ -126,7 +126,7 @@ export const SHOP_FURNITURE = [
   ['f-crt-tv', '📺', [0.7, 0.55], false, { en: 'Old-school box TV', ko: '브라운관 TV', ja: 'ブラウン管テレビ', zh: '显像管电视' }, (g, part, box, glow) => {
     box(0.7, 0.32, 0.5, 0, 0.16, 0, '#6e4a2a'); // wooden cabinet
     box(0.62, 0.5, 0.5, 0, 0.57, -0.02, '#d8d0bc');
-    box(0.44, 0.36, 0.01, -0.06, 0.58, 0.235, glow('#7ab8c8')); // the glowing screen
+    box(0.44, 0.36, 0.01, -0.06, 0.58, 0.235, glow('#7ab8c8')).userData.screen = true; // the glowing screen (the news when it's on: game/tv.js)
     for (const y of [0.68, 0.56]) part(new THREE.CylinderGeometry(0.025, 0.025, 0.02, 10).rotateX(Math.PI / 2), '#3a3a3a', 0.23, y, 0.24); // dials
     for (const s of [-1, 1]) part(new THREE.CylinderGeometry(0.006, 0.006, 0.4, 4), '#9aa0a8', 0.08 * s, 0.98, -0.05).rotation.z = 0.5 * s; // rabbit ears
   }],
