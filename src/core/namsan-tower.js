@@ -25,16 +25,21 @@ export const NAMSAN_TOWER = {
   top: 38, // the deck's cap (the real 112 m is 37.3)
   tip: 79, // the antenna's top (the real 236.7 m is 78.9)
   deckR: 3.95, // the deck's radius (the real 23.5 m across / 2 / 3)
-  // The plaza building it stands on (Yozi's photos 2026-11-29: a low white box
-  // with a band of windows, lit blue at night, the slim pylon rising straight
-  // out of it), on the OSM outline round the tower (way 1214950316, scripts/
-  // data/namsan-osm.json summit.areas.towerBlock) at 1/4: game metres from the
-  // tower. Its walls and roof: `h` m over the plaza (approx: its height is not
-  // in OSM). The way in (the deck's door, stores.json namsan-deck) is on its
-  // east face, `door` [x, z] m and that face's outward angle.
-  block: [[-9.1, -0.7], [-6.8, 6.9], [7.7, 2.9], [7.6, 1.8], [8.8, 1.5], [7.9, -3.6], [5.7, -3.1], [5.2, -5.2], [5.7, -5.3], [4.8, -8.7], [3.8, -8.4], [2.8, -11.9], [1.3, -11.5], [-5.9, -9.6], [-6.9, -9.3], [-5.8, -5.7], [-5, -2.5], [-6.8, -1.9], [-6.6, -1.3]],
+  // The plaza building it stands on (Yozi's photos and words 2026-11-29: a
+  // plain rectangular box with rows of windows, lit blue at night, two red
+  // squares on its roof, the slim pylon rising straight out of it). Turned
+  // like the long side of OSM's outline round the tower (way 1214950316, 15.4°
+  // off east-west); its size is approx: 48 x 36 m real from the photos (OSM's
+  // outline, ~69 x 62 m, takes in the terraces round it). Game metres from
+  // the tower: `w` x `d`, turned by `ry`, corners in `block`. The way in (the
+  // deck's door, stores.json namsan-deck) is in the middle of its east face.
+  w: 12,
+  d: 9,
+  ry: 0.269,
+  block: [[-6.98, -2.75], [4.59, -5.93], [6.98, 2.75], [-4.59, 5.93]],
   h: 3.6,
-  door: { at: [8.5, -0.2], ry: 0.175, w: 2.4, h: 2.7 },
+  door: { at: [5.78, -1.59], ry: 0.269, w: 2.4, h: 2.7 },
+  roofRed: [[4.6, -3.1], [4.6, 3.1]], // the two red squares on the roof, [along, across] its sides (m)
 };
 
 let mats = null;
@@ -65,13 +70,18 @@ export function namsanTower(g, y0 = 0) {
   const put = (k, geo) => (parts[k] ||= []).push(geo);
   const cyl = (k, rt, rb, h, y, seg = 20) => put(k, new THREE.CylinderGeometry(rt, rb, h, seg).translate(0, y0 + y + h / 2, 0));
 
-  // The plaza building: white walls, a band of windows, a white cornice, a flat roof.
-  const K = 0.75, sunk = 1 / K, hb = T.h / K; // (units: the group is drawn at 0.75, 1 m into the plaza)
-  const outline = (grow) => new THREE.Shape(T.block.map(([x, z]) => new THREE.Vector2((x / K) * grow, (-z / K) * grow)));
-  const prism = (k, grow, y1, y2) => put(k, new THREE.ExtrudeGeometry(outline(grow), { depth: y2 - y1, bevelEnabled: false }).rotateX(-Math.PI / 2).translate(0, y0 + y1, 0));
-  prism('white', 1, 0, sunk + hb * 0.3);
-  prism('band', 1.006, sunk + hb * 0.3, sunk + hb * 0.78); // the windows
-  prism('white', 1.012, sunk + hb * 0.78, sunk + hb); // the cornice and roof
+  // The plaza building: a box with three rows of windows between white bands, a flat roof, two red squares on it.
+  const K = 0.75, sunk = 1 / K, hb = T.h / K, W2 = T.w / K, D2 = T.d / K; // (units: the group is drawn at 0.75, 1 m into the plaza)
+  const slab = (k, grow, y1, y2) => put(k, new THREE.BoxGeometry(W2 + grow, y2 - y1, D2 + grow).rotateY(T.ry).translate(0, y0 + y1 + (y2 - y1) / 2, 0));
+  const fl = (hb - 0.5) / 3; // (a floor)
+  slab('white', 0, 0, sunk + 0.25);
+  for (let f = 0; f < 3; f++) {
+    const yb = sunk + 0.25 + f * fl;
+    slab('band', 0.06, yb + fl * 0.25, yb + fl * 0.85); // the windows
+    slab('white', 0, yb, yb + fl);
+  }
+  slab('white', 0.12, sunk + hb - 0.25, sunk + hb); // the cornice and roof
+  for (const [u, v] of T.roofRed) put('red', new THREE.BoxGeometry(1.4 / K, 0.8 / K, 1.4 / K).translate(u / K, 0, v / K).rotateY(T.ry).translate(0, y0 + sunk + hb + 0.4 / K, 0));
   // The doors on its east face, under a canopy.
   const D = T.door, [dx, dz] = D.at.map((v) => v / K);
   const doorBox = (k, sx, sy, sz, out, y) => put(k, new THREE.BoxGeometry(sx, sy, sz).translate(out, 0, 0).rotateY(D.ry).translate(dx, y0 + y, dz));
@@ -122,15 +132,15 @@ export function namsanTower(g, y0 = 0) {
 // square foot about 21 x 23 m; Yozi 2026-11-29: "옆에 송전탑 같은 것도"):
 // four legs narrowing upwards, cross braces on each face, bands of red and
 // white, a platform near the top and a slim pole above it. Same units as
-// the tower (3 real m). Its height is approx: OSM has no height for it, ~110
-// m from Yozi's photo (the tower's 236.7 m beside it).
+// the tower (3 real m). Its height: 113 m (the KBS mast, rebuilt 1987: Namu
+// Wiki; OSM has none, so still marked approx), against the tower's 236.7 m.
 export const NAMSAN_MAST = {
   at: [-22.8, 0.5], // units from the tower (OSM: centre 68.5 m west, 1.5 m south)
   approx: true,
   foot: 7, // units across at the ground (21 m)
   neck: 1.2, // across where the lattice ends
   lattice: 30, // units high, the lattice (90 m)
-  pole: 6.7, // the slim pole above it (to ~110 m)
+  pole: 7.7, // the slim pole above it (to 113 m: 37.7 units)
   bands: 7, // red and white bands up the lattice
 };
 

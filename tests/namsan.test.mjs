@@ -149,17 +149,22 @@ test('the tower stands on its plaza building, on the real outline; the broadcast
   const { NAMSAN_TOWER: T, NAMSAN_MAST: M } = await import('../src/core/namsan-tower.js');
   const { NAMSAN_WALK: W } = await import('../src/game/namsan-walk.js');
   const { pointInPoly } = await import('../src/core/collision.js');
-  // the building's outline is OSM's (way 1214950316) at 1/4, round the tower
+  // a plain box (Yozi 2026-11-29: "네모나고"), turned like OSM's outline's long side, within that outline
   const [la0, lo0] = osm.tower, q = (la, lo) => [(lo - lo0) * 111320 * Math.cos((la0 * Math.PI) / 180) / 4, -(la - la0) * 110574 / 4];
   const real = osm.summit.areas.towerBlock.map((p) => q(...p));
-  for (const [x, z] of T.block) assert.ok(Math.min(...real.map(([a, b]) => Math.hypot(a - x, b - z))) < 0.3, `corner ${x}, ${z} on OSM's`);
+  assert.equal(T.block.length, 4, 'four corners');
+  for (let i = 0; i < 4; i++) { const a = T.block[i], b = T.block[(i + 1) % 4], c = T.block[(i + 2) % 4]; assert.ok(Math.abs((b[0] - a[0]) * (c[0] - b[0]) + (b[1] - a[1]) * (c[1] - b[1])) < 0.05, 'square corners'); }
+  const xs = real.map((p) => p[0]), zs = real.map((p) => p[1]);
+  for (const [x, z] of T.block) assert.ok(x > Math.min(...xs) && x < Math.max(...xs) && z > Math.min(...zs) && z < Math.max(...zs), `corner ${x}, ${z} within OSM's outline`);
+  assert.ok(Math.abs(Math.hypot(T.block[1][0] - T.block[0][0], T.block[1][1] - T.block[0][1]) - T.w) < 0.05 && Math.abs(Math.hypot(T.block[2][0] - T.block[1][0], T.block[2][1] - T.block[1][1]) - T.d) < 0.05, 'w x d');
+  assert.equal(T.roofRed.length, 2, 'two red squares on the roof');
   assert.ok(pointInPoly(0, 0, T.block), 'the tower in it');
   assert.ok(!pointInPoly(...W.heartSpot, T.block) && !pointInPoly(...W.palgak, T.block), 'the heart and Palgakjeong outside it');
   // the mast where OSM has it (way 238866254, ~68 m west), at a quarter
   const mast = osm.summit.near.commTower.map((p) => q(...p)), mx = mast.reduce((s, p) => s + p[0], 0) / mast.length, mz = mast.reduce((s, p) => s + p[1], 0) / mast.length;
   assert.ok(Math.hypot(M.at[0] * 0.75 - mx, M.at[1] * 0.75 - mz) < 1, 'the mast on its OSM spot');
   assert.ok(M.approx, 'its height is a guess from a photo: marked approx');
-  assert.ok(M.lattice + M.pole < 79 / 1.8, 'well under the tower (the real ~110 m against 236.7 m)');
+  assert.ok(Math.abs((M.lattice + M.pole) * 3 - 113) < 1, `113 m like the real mast (${(M.lattice + M.pole) * 3} m), against the tower's 236.7 m`);
 });
 
 test('the love-lock heart: three frames at different depths, locks on the plinth apart (no flicker)', async () => {
