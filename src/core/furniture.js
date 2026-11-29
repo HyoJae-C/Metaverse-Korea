@@ -6,9 +6,11 @@ import { matCache, addBox } from './three-kit.js';
 import { SHOP_FURNITURE as SHOP_PIECES } from './furniture-shop.js';
 import { APPLIANCE_KIND } from './appliances.js';
 import { PARTITIONS } from './partitions.js';
+import { TVS, TV_IDS, wallTvs } from './tv-pieces.js';
 import { PILLOW_TO_SPOT } from './lie-spot.js';
-// The furniture shops' pieces, with the room dividers (core/partitions.js).
-const SHOP_FURNITURE = [...SHOP_PIECES, ...PARTITIONS];
+// The furniture shops' pieces, with the room dividers (core/partitions.js)
+// and the big TVs (core/tv-pieces.js).
+const SHOP_FURNITURE = [...SHOP_PIECES, ...PARTITIONS, ...TVS];
 import { TANKS, buildTank } from './fish-tank-pieces.js';
 import { photoOfFrame } from './ride-photos.js';
 import { PLANTS, THEME_PLANTS, PLANT_IDS } from './house-plants.js';
@@ -207,11 +209,11 @@ export const FURNITURE = [
         if ((i + r) % 4 === 3) b.rotation.z = 0.25; // a book leaning over
       }
     } },
-  { id: 'tv', emoji: '📺', size: [1.2, 0.45], name: { en: 'Old TV', ko: '낡은 TV', ja: '古いテレビ', zh: '旧电视' },
+  { id: 'tv', emoji: '📺', size: [1.2, 0.45], tv: true, name: { en: 'Old TV', ko: '낡은 TV', ja: '古いテレビ', zh: '旧电视' },
     build(g) {
       box(g, 1.2, 0.45, 0.45, 0, 0.23, 0, '#ddd6c6');
       box(g, 1.1, 0.62, 0.05, 0, 0.82, -0.05, '#2b2c30');
-      box(g, 1.02, 0.54, 0.01, 0, 0.82, -0.02, '#56606e'); // a dim screen
+      box(g, 1.02, 0.54, 0.01, 0, 0.82, -0.02, '#56606e').userData.screen = true; // a dim screen (the news when it's on: game/tv.js)
       box(g, 0.5, 0.012, 0.004, 0.18, 0.95, -0.013, '#8a929e').rotation.z = -0.5; // a crack
     } },
   { id: 'lamp', emoji: '💡', size: [0.4, 0.4], name: { en: 'Old floor lamp', ko: '낡은 스탠드', ja: '古いフロアランプ', zh: '旧落地灯' },
@@ -244,7 +246,10 @@ export const FURNITURE = [
   ...LAMPS.map(([id, emoji, size, name, build]) => ({ id, emoji, item: id, size, name, build })),
   // The Euljiro furniture shops (core/furniture-shop.js): only once bought.
   ...SHOP_FURNITURE.map(([id, emoji, size, seat, name, make]) => ({ id, emoji, item: id, size, ...SEAT_KIND[seat], name, ...(APPLIANCE_KIND[id] && { appliance: APPLIANCE_KIND[id] }), // (appliance: game/appliances.js)
+    ...(id === 'f-crt-tv' && { tv: true }), ...(TV_IDS.includes(id) && { tv: true, mount: 'stand' }), // (tv: it shows the news, game/tv.js; mount: core/tv-pieces.js)
     build(g) { make(g, (geo, m, x, y, z) => part(g, geo, m, x, y, z), (...a) => box(g, ...a), glow); } })),
+  // The big TVs hung on a wall (core/tv-pieces.js): the same TV, mounted the other way.
+  ...wallTvs(part, box, glow),
   // Fish tanks from the KONEXT Aquarium shop (core/fish-tank.js): only once
   // bought; any home takes any tank that fits the room (Yozi 2026-11-18).
   ...TANKS.map((t) => ({ id: t.id, emoji: t.emoji, item: t.id, size: t.size, name: t.name, tank: true, needsHomeLevel: t.needsHomeLevel, build(g) { buildTank(g, t); } })),

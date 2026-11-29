@@ -2122,6 +2122,7 @@ const shop = new ShopUI({
   onFurniture: (product) => {
     const id = product.furniture;
     if (!inventory.canAdd(id)) return; // (most home pieces can be bought again: a second chair)
+    if (furnitureById(id)?.mount && !product.mount) return void decorGame.pickMount(product, (mount) => shop.onFurniture({ ...product, mount })); // (a big TV: on a stand or on the wall? game/tv.js)
     const coins = coinsFor(product.price), note = { name: product.name, at: (interior?.store || shop.store)?.name }; // (shop.store: a stand on the street, the greenhouse's pot plants)
     if (!wallet.spend(coins, note)) { shop.toast(fmt(L(DINE_TEXT.poor), { n: coins })); return; }
     inventory.addCopy(id);
