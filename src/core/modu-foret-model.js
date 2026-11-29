@@ -3,11 +3,12 @@
 // 2026-11-29): a white grid of window bays over dark glass, a dark band part
 // of the way up each wing, the third wing shorter and blue below its band, a
 // glass lobby at the foot under a white canopy. Our own design and name; no
-// sign of the real brand. Loaded when the city is built (core/landmarks.js);
+// sign of the real brand. At night about a fifth of the windows are lit. Loaded when the city is built (core/landmarks.js);
 // four draw calls for both towers.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { FORET_H, FORET_WINGS } from './modu-foret-shape.js';
+import { glowAtNight, dimAtNight } from './weather.js';
 
 const BAY = 1.05, FLOOR = 1; // a window bay and a floor, at 1/4 (real: about 4.2 m and 4 m)
 const TILE = [4, 8]; // bays and floors in the texture
@@ -30,6 +31,29 @@ function gridTexture() {
   t.colorSpace = THREE.SRGBColorSpace;
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.anisotropy = 4;
+  return t;
+}
+
+// Lit windows at night: about one in five, scattered (people live here; Yozi
+// 2026-11-29: 10-30%). A bigger tile than the grid's (16 bays x 32 floors),
+// so the pattern doesn't show as a repeat.
+const GLOW = [16, 32], LIT = 0.2;
+function glowTexture() {
+  const c = document.createElement('canvas');
+  c.width = GLOW[0] * 16; c.height = GLOW[1] * 16;
+  const g = c.getContext('2d');
+  g.fillStyle = '#000'; g.fillRect(0, 0, c.width, c.height);
+  let a = 29;
+  const rnd = () => ((a = (a * 1103515245 + 12345) >>> 0) / 4294967296);
+  for (let i = 0; i < GLOW[0]; i++) for (let k = 0; k < GLOW[1]; k++) {
+    if (rnd() > LIT) continue;
+    g.fillStyle = rnd() < 0.7 ? '#ffd98a' : '#fff1cc'; // warm, a few whiter (the same as the street's buildings)
+    g.fillRect(i * 16 + 2, k * 16 + 2.5, rnd() < 0.5 ? 12 : 5.5, 11.5); // (a whole bay, or one of its two panes)
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(TILE[0] / GLOW[0], TILE[1] / GLOW[1]);
   return t;
 }
 
@@ -66,13 +90,15 @@ export function buildModuForet(g, l) {
     const [, z0, x1, z1] = FORET_WINGS[0];
     box('navy', 0.4, FORET_H - LOBBY - 0.3, z1 - z0 + 0.12, x1, (FORET_H + LOBBY) / 2, (z0 + z1) / 2);
   }
-  const map = gridTexture();
+  const map = gridTexture(), emissiveMap = glowTexture();
+  const lit = (m) => { glowAtNight(m, 0.85); return m; };
   const mats = {
-    grid: new THREE.MeshLambertMaterial({ map }),
-    blue: new THREE.MeshLambertMaterial({ map, color: '#8fa6d6' }),
+    grid: lit(new THREE.MeshLambertMaterial({ map, emissive: 0xffffff, emissiveMap })),
+    blue: lit(new THREE.MeshLambertMaterial({ map, color: '#8fa6d6', emissive: 0xffffff, emissiveMap })),
     navy: new THREE.MeshLambertMaterial({ color: '#22304d' }),
     white: new THREE.MeshLambertMaterial({ color: '#f3f1ec' }),
   };
+  dimAtNight(mats.grid, 0.3); // (the white walls go dark with the street's, so the lit windows stand out)
   for (const k in parts) {
     const m = new THREE.Mesh(mergeGeometries(parts[k]), mats[k]);
     for (const p of parts[k]) p.dispose();
