@@ -6,6 +6,7 @@ import { WEARABLES } from '../data/wearables.js';
 import { LAMP_IDS, SHOP_FURNITURE_IDS, TANK_IDS, PLANT_IDS, BOARD_SET_IDS } from './furniture.js';
 import { FINISHES } from './home-finish.js';
 import { APPLIANCE_KIND } from './appliances.js';
+import { TV_IDS } from './tv-pieces.js';
 
 const PET_DESC = {
   en: 'Tap Walk to take your pet along. Pets sometimes poop: clean it up quickly or you get a fine.',
@@ -220,8 +221,9 @@ const COPIES = 'mk.itemN'; // { id: extra copies } for home pieces owned more th
 // Home pieces you can own more than one of (Yozi 2026-11-24: a second chair,
 // a second plant). Not fish tanks (their fish are kept per tank kind), not the
 // fridge, washer or microwave (one store and one wash per home: game/appliances.js),
-// and not wallpaper or floors (one of each covers the room).
-const ONE_ONLY = new Set([...TANK_IDS.map(([id]) => id), ...Object.keys(APPLIANCE_KIND)]);
+// not the big TVs (one of each size: how it's mounted is kept per size,
+// core/tv-pieces.js), and not wallpaper or floors (one of each covers the room).
+const ONE_ONLY = new Set([...TANK_IDS.map(([id]) => id), ...Object.keys(APPLIANCE_KIND), ...TV_IDS]);
 export const canHaveMany = (id) => !!(ITEMS[id]?.furniture || ITEMS[id]?.lamp) && !ONE_ONLY.has(id);
 const MAX_COPIES = 20; // of one piece (a home holds 60 pieces in all)
 
