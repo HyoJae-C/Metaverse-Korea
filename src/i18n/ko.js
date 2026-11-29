@@ -664,6 +664,7 @@ export const KO = {
   'shop.stand': '일어나기',
   'rock.on': '흔들기',
   'rock.off': '그만 흔들기',
+  'roll.hint': '움직이면 의자째 굴러다녀요. 내리려면 “{stand}”를 누르세요.',
   'derm.treat': '물광 피부 관리 · {price}',
   'derm.left': '물광 중 · {n}일 남음',
   'derm.again': '아직 물광이 남았어요 ({n}일). 마지막 날에 다시 받을 수 있어요.',

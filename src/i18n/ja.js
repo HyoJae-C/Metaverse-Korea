@@ -664,6 +664,7 @@ export const JA = {
   'shop.stand': '立つ',
   'rock.on': 'ゆらゆら揺れる',
   'rock.off': '揺れを止める',
+  'roll.hint': '動くと椅子ごと移動できます。降りるには「{stand}」をタップ。',
   'derm.treat': '水光肌ケア · {price}',
   'derm.left': '水光肌 · あと{n}日',
   'derm.again': 'まだ水光肌が続いています（あと{n}日）。最終日にまた受けられます。',

@@ -663,6 +663,7 @@ export const ES = {
   'shop.stand': 'Levantarse',
   'rock.on': 'Mecerse',
   'rock.off': 'Dejar de mecerse',
+  'roll.hint': 'Muévete para rodar con la silla. Toca «{stand}» para bajarte.',
   'derm.treat': 'Tratamiento piel de cristal · {price}',
   'derm.left': 'Piel radiante · quedan {n} días',
   'derm.again': 'Tu piel sigue radiante (quedan {n} días). Podrás repetir el último día.',
