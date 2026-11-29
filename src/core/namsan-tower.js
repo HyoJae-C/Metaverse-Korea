@@ -20,17 +20,18 @@ export const NAMSAN_TOWER = {
   unit: 3, // real metres per unit (× the landmark's 0.75 = a quarter)
   foot: 6.2, // the plaza building's roof (units over the tower's base, which is 1 m into the plaza)
   pylon: 15, // the green-lit lower pylon, to here
-  // The deck, taller than the OSM glass floors alone (Yozi 2026-11-29: "중간
-  // 두꺼운 부분 비율", a flared support under it, panelled bands): in their
-  // photos the whole head is ~16% of the tower's height (~39 m), its width
-  // ~2.5x the shaft's. From its flared underside up: rings, the main glass
-  // (the real 88-100 m floors), the upper glass (to the real 112 m), a cap.
-  head: 24.5, // the flared underside starts (73.5 m)
-  glass: [29.3, 32.8], // the main glass band (88-98 m)
-  upper: 37.8, // the top of the upper glass bands (113 m; OSM's 112 m)
-  top: 39.5, // the deck's cap ends (118.5 m)
+  // The head, measured on Yozi's photo of the real tower (2026-11-29, 0.23 m
+  // a pixel): a nearly flat underside at ~93 m, the wide main drum (~30 m
+  // across, to ~116 m), a narrower upper drum (~24 m across, OSM's 23.5 m,
+  // to ~127 m), a stepped roof to 135.7 m (the tower's body; the antenna
+  // mast is the other 101 m).
+  head: 31, // the underside starts (93 m)
+  drum: [32, 38.7], // the main drum (96-116 m)
+  upper: 42.3, // the upper drum ends (127 m)
+  top: 45.2, // the stepped roof ends, the antenna starts (135.7 m)
+  drumR: 5, // the main drum's radius (30 m across)
   tip: 79, // the antenna's top (the real 236.7 m is 78.9)
-  deckR: 3.95, // the deck's radius (the real 23.5 m across / 2 / 3)
+  deckR: 3.95, // the upper drum's radius (the real 23.5 m across / 2 / 3)
   // The plaza building it stands on (Yozi's photos and words 2026-11-29: a
   // plain rectangular box with rows of windows, lit blue at night, two red
   // squares on its roof, the slim pylon rising straight out of it). Turned
@@ -94,41 +95,46 @@ export function namsanTower(g, y0 = 0) {
   doorBox('glass', 0.3, D.h / K, D.w / K, 0.1, sunk + D.h / K / 2);
   doorBox('stone', 0.12, D.h / K, 0.16, 0.3, sunk + D.h / K / 2);
   doorBox('white', 1.6, 0.3, D.w / K + 1, 0.8, sunk + D.h / K + 0.4);
-  // A round base where the pylon meets the roof (Yozi's photos), then the lower pylon.
-  cyl('white', 3.4, 3.7, 0.7, T.foot, 24);
-  cyl('white', 2.9, 3.2, 0.5, T.foot + 0.7, 24);
-  // The lower pylon, with three bands that glow green at night.
-  cyl('white', 2.3, 2.7, T.pylon - T.foot, T.foot);
-  for (const y of [10.2, 12.2, 14.2]) cyl('green', 3, 3, 0.55, y);
-  cyl('green', 2.35, 2.35, T.pylon - T.foot - 0.4, T.foot + 0.2, 12); // (a glow between the bands too)
+  // A low round base on the roof, then the lower pylon with two wide rings (the photo: ~24 m and ~36 m up, ~20 m across), green at night.
+  cyl('white', 4.4, 4.6, 0.5, T.foot, 28);
+  cyl('white', 2.6, 3, 0.6, T.foot + 0.5, 24);
+  cyl('white', 1.9, 2.1, T.pylon - T.foot, T.foot);
+  for (const y of [8, 12]) { cyl('green', 3.25, 3.25, 0.45, y, 28); cyl('white', 2.6, 2.2, 0.5, y - 0.5, 24); }
+  cyl('green', 1.95, 2.15, T.pylon - T.foot - 0.4, T.foot + 0.2, 16); // (the pylon glows too)
   // The shaft: violet low, pink high.
   const mid = (T.pylon + T.head) / 2;
-  cyl('violet', 1.75, 2.1, mid - T.pylon, T.pylon);
-  cyl('pink', 1.55, 1.75, T.head - mid, mid);
-  // The deck: the flared support, rings and glass bands panelled by mullions, the cap.
-  const R = T.deckR, G = T.glass;
-  cyl('white', 3.4, 1.6, 2.5, T.head, 28); // the flared support under it
-  cyl('white', R, 3.4, 1.2, T.head + 2.5, 28); // the lower ring
-  cyl('white', R - 0.1, R - 0.1, G[0] - (T.head + 3.7), T.head + 3.7, 28);
+  cyl('violet', 1.8, 1.9, mid - T.pylon, T.pylon);
+  cyl('pink', 1.7, 1.8, T.head - mid, mid);
+  // The head: the underside, the main drum with its bands of windows divided
+  // into panels, the upper drum, the stepped roof.
+  const R = T.drumR, U = T.deckR, [d0, d1] = T.drum;
   const band = (r, y1, y2, n) => {
-    cyl('glass', r, r, y2 - y1, y1, 28);
+    cyl('glass', r, r, y2 - y1, y1, 32);
     for (let i = 0; i < n; i++) { // the mullions dividing it into panels
       const a = (i / n) * Math.PI * 2;
-      put('white', new THREE.BoxGeometry(0.16, y2 - y1, 0.16).translate(Math.cos(a) * (r + 0.03), y0 + (y1 + y2) / 2, Math.sin(a) * (r + 0.03)));
+      put('white', new THREE.BoxGeometry(0.16, y2 - y1, 0.16).translate(Math.cos(a) * (r + 0.02), y0 + (y1 + y2) / 2, Math.sin(a) * (r + 0.02)));
     }
   };
-  band(R + 0.05, G[0], G[1], 32); // the main glass
-  cyl('white', R + 0.1, R + 0.1, 0.8, G[1], 28);
-  band(R - 0.25, G[1] + 0.8, G[1] + 3, 28); // the upper glass
-  cyl('white', R - 0.2, R - 0.2, 0.8, G[1] + 3, 28);
-  band(R - 0.65, G[1] + 3.8, T.upper, 24); // the top glass
-  cyl('white', 1.5, R - 0.6, T.top - T.upper, T.upper, 28); // the cap
-  // Rings of light round the deck.
-  cyl('ring', R + 0.25, R + 0.25, 0.28, T.head + 3.4, 28);
-  cyl('ring', R + 0.3, R + 0.3, 0.28, G[1] + 0.25, 28);
-  cyl('ring', R - 0.1, R - 0.1, 0.22, G[1] + 3.25, 28);
+  cyl('white', R - 0.15, 1.7, d0 - T.head, T.head, 32); // the underside
+  cyl('white', R, R - 0.15, 0.7, d0, 32);
+  band(R, d0 + 0.7, d0 + 2.9, 40); // the lower windows
+  cyl('white', R + 0.08, R + 0.08, 0.6, d0 + 2.9, 32);
+  band(R, d0 + 3.5, d1 - 0.8, 40); // the upper windows
+  cyl('white', R + 0.08, R - 0.3, 0.8, d1 - 0.8, 32);
+  cyl('white', U, U, 0.5, d1, 32); // the upper drum
+  band(U, d1 + 0.5, T.upper - 0.6, 32);
+  cyl('white', U - 0.3, U + 0.05, 0.6, T.upper - 0.6, 32);
+  const rh = (T.top - T.upper) / 3; // the roof in three steps
+  cyl('white', 2.9, 3.1, rh, T.upper, 24);
+  cyl('white', 2.1, 2.3, rh, T.upper + rh, 24);
+  cyl('white', 1.3, 1.5, rh, T.upper + 2 * rh, 16);
+  // Rings of light round the head.
+  cyl('ring', R + 0.15, R + 0.15, 0.25, d0 + 0.3, 32);
+  cyl('ring', R + 0.15, R + 0.15, 0.25, d0 + 3.1, 32);
+  cyl('ring', U + 0.12, U + 0.12, 0.22, T.upper - 0.45, 32);
   // The antenna: a white foot, then red and white bands narrowing to the tip.
   cyl('white', 1.05, 1.3, 5, T.top, 12);
+  for (const dy of [1.2, 2.6, 4]) cyl('red', 1.55, 1.55, 0.3, T.top + dy, 12); // the platforms up its thick foot
   cyl('white', 1.5, 1.5, 0.4, T.top + 5, 12); // a little platform
   const n = 8, from = T.top + 5.4, len = (T.tip - from) / n;
   for (let i = 0; i < n; i++) {
