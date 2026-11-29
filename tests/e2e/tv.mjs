@@ -1,7 +1,7 @@
 // End-to-end check: big TVs (core/tv-pieces.js, game/tv.js).
 // Buy a 55-inch TV at Teheran TV Gallery, picking "on the wall"; at home it
-// hangs on a wall. Switch the 65-inch TV on: the news shows. Then pay the
-// installer ₩50,000 and the 65-inch one moves from its stand to the wall.
+// hangs on a wall. Switch the 70-inch TV on: the news shows. Then pay the
+// installer ₩50,000 and the 70-inch one moves from its stand to the wall.
 //   npm run build && npx vite preview --port 4173 &
 //   node tests/e2e/tv.mjs http://localhost:4173/ [screenshot dir]
 import { chromium } from 'playwright';
@@ -33,7 +33,7 @@ const coins = () => page.evaluate(() => __mk.coins());
 const layout = () => store('mk.home.forest-lane-apt');
 
 // The shop: three TVs; buy the 55-inch one for the wall.
-await page.evaluate(() => { __mk.coins(1000000); __mk.enter('teheran-tv'); });
+await page.evaluate(() => { __mk.coins(3000000); __mk.enter('teheran-tv'); });
 await wait(1500);
 await page.evaluate(() => { __mk.goto(0, 1.5, Math.PI); __mk.cam?.({ yaw: 0, pitch: 0.25, dist: 5.5 }); });
 await wait(800);
@@ -46,13 +46,13 @@ assert((await page.textContent('#product-name')).includes('55'), 'the 55-inch TV
 await page.click('#product-adopt');
 await page.waitForSelector('.tv-pick:not([hidden])', { timeout: 15000 });
 if (S) await page.screenshot({ path: `${S}/2-stand-or-wall.png` });
-assert(await coins() === 1000000, 'nothing paid before choosing');
+assert(await coins() === 3000000, 'nothing paid before choosing');
 await page.click('.tv-pick [data-mount="wall"]');
 await page.waitForSelector('.spend-ask:not([hidden])', { timeout: 5000 });
-assert(await coins() === 1000000, 'asked first');
+assert(await coins() === 3000000, 'asked first');
 await page.click('.spend-ask .primary');
 await wait(500);
-assert(await coins() === 700000, 'paid ₩300,000: ' + await coins());
+assert(await coins() === 2700000, 'paid ₩300,000: ' + await coins());
 assert((await store('mk.items')).includes('f-tv-55') && (await store('mk.tvMount'))['f-tv-55'] === 'wall', 'mine, for the wall');
 assert(await page.isHidden('.tv-pick'), 'the sheet closes');
 await page.click('#product-close').catch(() => {});
@@ -64,7 +64,7 @@ await page.evaluate(() => __mk.goto(-2.6, -1.5, Math.PI));
 await wait(500);
 await page.click('#decor-btn');
 assert(await page.isHidden('#decor-grid [data-id="f-tv-55"]') && await page.isVisible('#decor-grid [data-id="f-tv-55-wall"]'), 'the catalogue has the wall one only');
-assert(await page.isVisible('#decor-grid [data-id="f-tv-65"]') && await page.isHidden('#decor-grid [data-id="f-tv-65-wall"]'), 'and the 65-inch one on its stand');
+assert(await page.isVisible('#decor-grid [data-id="f-tv-65"]') && await page.isHidden('#decor-grid [data-id="f-tv-65-wall"]'), 'and the 70-inch one on its stand');
 await page.click('#decor-grid [data-id="f-tv-55-wall"]');
 await wait(400);
 await page.click('#decor-close');
@@ -72,7 +72,7 @@ const hung = (await layout()).find((i) => i.id === 'f-tv-55-wall');
 const room = await page.evaluate(() => __mk.room?.() || null);
 assert(hung && hung.y === 0.8 && [-5.37, -3.87].some((z) => Math.abs(hung.z - z) < 0.02) && hung.ry === 0, 'hung on the back wall: ' + JSON.stringify(hung) + ' ' + JSON.stringify(room));
 
-// Switch the 65-inch one on: the news.
+// Switch the 70-inch one on: the news.
 await page.evaluate(() => { __mk.goto(0, -2.3, Math.PI); __mk.cam?.({ yaw: 0, pitch: 0.2, dist: 4 }); });
 await wait(700);
 assert((await label()).includes('📺'), `by the TV: "${await label()}"`);
@@ -96,7 +96,7 @@ assert(await coins() === before - 50000, 'paid ₩50,000');
 if (S) await page.screenshot({ path: `${S}/6-installer-at-work.png` });
 await wait(3500);
 const after = await layout();
-assert(after.some((i) => i.id === 'f-tv-65-wall' && i.y === 0.8 && i.on) && !after.some((i) => i.id === 'f-tv-65'), 'the 65-inch TV is on the wall, still on');
+assert(after.some((i) => i.id === 'f-tv-65-wall' && i.y === 0.8 && i.on) && !after.some((i) => i.id === 'f-tv-65'), 'the 70-inch TV is on the wall, still on');
 assert((await store('mk.tvMount'))['f-tv-65'] === 'wall', 'and kept that way');
 if (S) await page.screenshot({ path: `${S}/7-on-the-wall.png` });
 // And back down for another visit.
