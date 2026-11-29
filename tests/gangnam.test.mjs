@@ -61,7 +61,7 @@ test('Gangnam Station (Line 2): exits 10 and 11 on the pavement near the real on
 test('the shops moved here (and the few made new): clinics, a skin clinic, clothes, the appliance mart and furniture showrooms', () => {
   const moved = GROUPS.flatMap(([, ids]) => ids).filter((id) => id !== 'info-gangnam');
   assert.deepEqual(here.map((s) => s.id).sort(), [...moved, 'info-gangnam'].sort());
-  assert.equal(moved.length, 16); // (14, the skin clinic made new, Yozi 2026-11-27, and the TV shop, Yozi 2026-11-29)
+  assert.equal(moved.length, 17); // (14, the skin clinic made new, Yozi 2026-11-27, the TV shop, Yozi 2026-11-29, and the camera shop, Yozi 2026-11-30)
   for (const id of moved.filter((m) => !NEW_SHOPS.includes(m))) assert.match(stores.find((s) => s.id === id).why, /Moved here|moved here/, id);
   assert.deepEqual(Object.keys(WHY).sort(), [...moved].sort());
   // every shop's spot: on the pavement in front of a building, off the streets
@@ -86,7 +86,7 @@ test('shops gather in three places, with quiet buildings between', () => {
   }
   // the furniture showrooms: on Hakdong-ro, the real Nonhyeon furniture street, east of Gangnam-daero
   for (const id of ['saebyeok-living', 'saebyeok-bedroom', 'kkotjam-beds', 'danjang-dressroom', 'white-mood-living', 'white-mood-interior']) assert.ok(lineDist(at(id), HAKDONG) < 12, `${id} on Hakdong-ro`);
-  assert.ok(map.buildings.length - here.length >= 40, 'most buildings have no shop'); // (40 of 57 with the TV shop, 2026-11-29)
+  assert.ok(map.buildings.length - here.length >= 39, 'most buildings have no shop'); // (39 of 57 with the TV shop, 2026-11-29, and the camera shop, 2026-11-30)
 });
 
 test('the big screens are on walls round the crossroads and up the avenue', () => {

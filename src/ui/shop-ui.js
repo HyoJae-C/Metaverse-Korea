@@ -52,7 +52,7 @@ export const goodsKind = (product) => (product?.goods ? 'gift' : FOOD_MODELS.inc
 // walk (pets), spray (perfume), cook with (ingredients), sit on (picnic
 // mat), keep dry (umbrella). A thing you could only carry around is not
 // sold: players felt they had wasted their coins.
-export const usable = (product) => !!product && !!(product.outfit || product.item || product.furniture || product.rent || product.adopt || product.umbrella || product.perfume || product.ingredient || product.letter || goodsKind(product) !== 'gift');
+export const usable = (product) => !!product && !!(product.outfit || product.item || product.furniture || product.rent || product.adopt || product.umbrella || product.perfume || product.ingredient || product.letter || product.camera || goodsKind(product) !== 'gift');
 // Clothes, shoes and accessories are bought with coins and worn on the
 // spot. A fashion shop or pop-up with nothing to wear yet is coming soon,
 // and so is any shop whose goods could only be carried around (candles,
@@ -255,6 +255,7 @@ export class ShopUI {
     const add = this.$('product-add');
     add.hidden = special || how !== 'buy';
     add.textContent = `🪙 ${coins} · ${L(HOW.buy)}`;
+    if (product.camera === 'lab') add.textContent = '🎞️ ' + t('cam.openLab'); // (the developing counter: nothing is paid until a roll is handed in)
     add.onclick = () => { if (this.onBuy?.(product, coins)) this.closeProduct(); };
     if (itemSoon(this.store, product)) { // nothing to do with it yet: not sold
       add.hidden = true;

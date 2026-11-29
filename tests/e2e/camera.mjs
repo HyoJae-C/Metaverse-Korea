@@ -1,0 +1,140 @@
+// End-to-end check: the cameras (core/camera.js, game/camera.js). Buy the
+// three cameras and film at meMODUry Camera, load the film from the bag,
+// look through each viewfinder on the street and take a photo: the instant
+// one is in the album at once, the others after the counter has developed
+// them (a day; skipped here) and they are picked up.
+//   npm run build && npx vite preview --port 4173 &
+//   node tests/e2e/camera.mjs http://localhost:4173/ [screenshot dir]
+import { chromium } from 'playwright';
+import { writeFileSync } from 'node:fs';
+import { useFakeRealtime } from './fake-realtime.mjs';
+const url = process.argv[2] || 'http://localhost:4173/';
+const S = process.argv[3] || null;
+const assert = (ok, msg) => { if (!ok) { console.error('FAIL', msg); process.exitCode = 1; } else console.log('ok', msg); };
+const browser = await chromium.launch({ executablePath: process.env.CHROME || '/opt/pw-browsers/chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const ctx = await browser.newContext({ viewport: { width: 960, height: 640 }, deviceScaleFactor: S ? 2 : 1 });
+await useFakeRealtime(ctx, 'camera');
+const page = await ctx.newPage();
+const errors = []; page.on('pageerror', (e) => errors.push(e.message));
+await page.goto(url + (url.includes('?') ? '&' : '?') + 'debug&room=e2ecam' + Math.random().toString(36).slice(2, 8));
+await page.click('#next-btn').catch(() => {});
+await page.fill('#nickname', 'Tester').catch(() => {});
+await page.click('#start-btn', { timeout: 90000 }).catch(() => {});
+await page.waitForSelector('#hud:not([hidden])', { timeout: 180000 });
+if (await page.isVisible('#welcome-panel')) await page.click('#welcome-close');
+await page.waitForFunction(() => window.__mk, null, { timeout: 60000 });
+const wait = (ms) => page.waitForTimeout(ms);
+const bag = () => page.evaluate(() => JSON.parse(localStorage.getItem('mk.bag') || '{}').items || []);
+const local = () => page.evaluate(() => JSON.parse(localStorage.getItem('mkcam.local') || '{"rolls":[],"photos":[]}'));
+const shot = async (name) => { if (S) await page.screenshot({ path: `${S}/${name}.png` }); };
+
+// The shop: five things to buy and the counter.
+await page.evaluate(() => { __mk.coins(1000000); __mk.enter('memodury-camera'); });
+await wait(2500);
+await shot('1-camera-shop');
+const buy = async (item) => {
+  await page.evaluate((it) => __mk.cameraKit.buy({ camera: it, name: { en: it } }), item);
+  await page.click('.spend-ask .primary', { timeout: 15000 });
+  await page.waitForFunction((it) => (JSON.parse(localStorage.getItem('mk.bag') || '{}').items || []).some((e) => (it.startsWith('film') ? e.kind === 'film' && 'film-' + e.f === it : e.kind === 'camera' && 'cam-' + e.c === it)), item, { timeout: 15000 });
+};
+for (const it of ['cam-disp', 'cam-insta', 'film-insta', 'cam-pro', 'film-roll']) await buy(it);
+assert(await page.evaluate(() => __mk.coins()) === 1000000 - 8000 - 100000 - 4000 - 600000 - 5000, 'paid 8,000 + 100,000 + 4,000 + 600,000 + 5,000');
+assert((await bag()).filter((e) => e.kind === 'camera').length === 3 && (await bag()).filter((e) => e.kind === 'film').length === 2, 'three cameras and two packs of film in the bag');
+await page.evaluate(() => __mk.cameraKit.buy({ camera: 'cam-pro', name: { en: 'x' } }));
+await wait(600);
+assert(!(await page.isVisible('.spend-ask')) && (await bag()).filter((e) => e.c === 'pro').length === 1, 'a second Pro is not sold');
+
+// Load the film from the bag.
+for (const f of ['insta', 'roll']) await page.evaluate((k) => __mk.cameraKit.loadFilm(JSON.parse(localStorage.getItem('mk.bag')).items.findIndex((e) => e.kind === 'film' && e.f === k)), f);
+const b = await bag();
+assert(b.find((e) => e.c === 'insta').left === 5 && b.find((e) => e.c === 'pro').left === 15 && !b.some((e) => e.kind === 'film'), 'film loaded: 5 shots and 15 shots');
+
+// Out on the street: a photo with each camera.
+await page.evaluate(() => { __mk.leave(); });
+await wait(2500);
+await page.evaluate(() => { __mk.goto(0, 6, 0); __mk.cam({ yaw: 0.6 }); });
+await wait(1500);
+const fov0 = await page.evaluate(() => __mk.cameraKit.ready().then((f) => f.state()));
+assert(fov0 === null, 'no viewfinder yet');
+const hold = (c) => page.evaluate((k) => __mk.holdCam(k), c);
+const state = () => page.evaluate(() => __mk.cameraKit.ready().then((f) => f.state()));
+const photos = {};
+for (const c of ['disp', 'insta', 'pro']) {
+  await hold(c);
+  await wait(300);
+  await page.click('#drink-btn');
+  await page.waitForSelector('.cam-vf', { timeout: 15000 });
+  await wait(700);
+  let st = await state();
+  assert(st.cam === c && Math.abs(st.fov - 62) < 0.5, `${c}: the viewfinder is up at 1x`);
+  assert(await page.evaluate(() => !__mk.meVisible()), `${c}: seen through my own eyes`);
+  if (c === 'disp') assert(!(await page.$('.cam-zoom')) && !(await page.$('.cam-looks')), 'the disposable has no zoom and no filters');
+  if (c === 'insta') { await page.mouse.move(480, 300); for (let i = 0; i < 4; i++) { await page.mouse.wheel(0, -300); await wait(150); } for (let i = 0; i < 12; i++) { await page.mouse.wheel(0, -300); await wait(40); } st = await state(); assert(st.zoom > 1.2 && st.zoom <= 2 && st.fov < 55, `the Insta zooms with the wheel, to 2x at most (${st.zoom})`); }
+  if (c === 'pro') {
+    await page.fill('.cam-zoom input', '5');
+    await page.locator('.cam-looks button').nth(5).click();
+    await wait(500);
+    st = await state();
+    assert(st.zoom === 5 && st.fov < 14 && st.look === 'sunset', 'the Pro: 5x and the sunset filter');
+    await shot('4-pro-5x-sunset');
+    await page.fill('.cam-zoom input', '2');
+    await wait(300);
+  }
+  await shot(`2-viewfinder-${c}`);
+  const n = (await local()).photos.length;
+  await page.click('.cam-shutter');
+  await page.waitForFunction((k) => { const s = JSON.parse(localStorage.getItem('mkcam.local') || '{"photos":[]}'); return s.photos.length > k && s.photos.at(-1).src; }, n, { timeout: 20000 });
+  const p = (await local()).photos.at(-1);
+  photos[c] = p.src;
+  assert(/^data:image\/jpeg;base64,/.test(p.src) && p.src.length > 3000, `${c}: a photo was taken (${Math.round(p.src.length * 0.75 / 1024)} KB)`);
+  if (S) writeFileSync(`${S}/photo-${c}.jpg`, Buffer.from(p.src.split(',')[1], 'base64'));
+  if (c === 'insta') { await page.waitForSelector('.cam-print', { timeout: 5000 }); await shot('3-instant-print'); assert(true, 'the instant photo comes out on the spot'); }
+  await page.keyboard.press('Escape');
+  await wait(400);
+  assert(!(await page.$('.cam-vf')) && Math.abs(await page.evaluate(() => __mk.fov()) - 62) < 0.01 && await page.evaluate(() => __mk.meVisible()), `${c}: put down, the view is as before`);
+}
+const held = await page.evaluate(() => __mk.held());
+assert(held.c === 'pro' && held.left === 14, 'the Pro has 14 shots left');
+assert((await bag()).find((e) => e.c === 'disp').left === 9, 'the disposable has 9');
+
+// The album: only the instant photo so far.
+await page.click('#notes-btn');
+await page.click('#album-btn'); // Notes › Album
+await page.waitForSelector('.cam-grid img', { timeout: 15000 });
+assert(await page.locator('.cam-grid img').count() === 1, 'the album shows the instant photo only');
+await shot('5-album-before');
+
+// The counter: hand both in, a day later pick them up.
+await page.evaluate(() => __mk.cameraKit.buy({ camera: 'lab' }));
+await page.waitForSelector('.cam-panel .cam-line button', { timeout: 15000 });
+await shot('6-counter');
+for (let i = 0; i < 2; i++) {
+  await page.locator('.cam-panel .cam-line button', { hasText: '2,000' }).first().click();
+  await page.click('.spend-ask .primary', { timeout: 15000 });
+  await page.waitForFunction((k) => JSON.parse(localStorage.getItem('mkcam.local')).rolls.filter((r) => r.sent).length === k, i + 1, { timeout: 15000 });
+  await wait(600);
+}
+assert(!(await bag()).some((e) => e.c === 'disp'), 'the disposable camera went over the counter');
+assert((await page.evaluate(() => __mk.held())).roll === null, 'the roll is out of the Pro');
+assert(await page.locator('.cam-panel .cam-line button').count() === 0, 'nothing to pick up yet');
+await page.evaluate(() => __mk.cameraKit.ready().then((f) => { f.lab().skipWait(); return f.showLab(); }));
+await page.waitForSelector('.cam-panel .cam-line button', { timeout: 15000 });
+await shot('7-ready');
+await page.locator('.cam-panel .cam-line button').first().click();
+await page.waitForSelector('.cam-grid img', { timeout: 15000 });
+assert(await page.locator('.cam-grid img').count() === 2, 'picked up: two photos in the album');
+await page.evaluate(() => __mk.cameraKit.buy({ camera: 'lab' }));
+await page.waitForSelector('.cam-panel .cam-line button', { timeout: 15000 });
+await page.locator('.cam-panel .cam-line button').first().click();
+await page.waitForFunction(() => document.querySelectorAll('.cam-grid img').length === 3, null, { timeout: 15000 });
+assert(true, 'and the third');
+await shot('8-album');
+await page.locator('.cam-grid button').first().click();
+await page.waitForSelector('.cam-big img');
+await shot('9-photo');
+await page.locator('.cam-big .warn').click();
+await page.locator('.cam-big .warn').click();
+await page.waitForFunction(() => document.querySelectorAll('.cam-grid img').length === 2, null, { timeout: 15000 });
+assert((await local()).photos.length === 2, 'a photo deleted from the album is gone');
+assert(errors.length === 0, 'no page errors' + (errors.length ? ': ' + errors.join(' | ') : ''));
+await browser.close();

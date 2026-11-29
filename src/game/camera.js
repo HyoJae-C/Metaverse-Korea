@@ -1,0 +1,473 @@
+// A camera's viewfinder, the camera corner's counter and the photo album
+// (Yozi 2026-11-30; core/camera.js has the cameras, core/camera-lab.js the
+// till and the looks). Loaded by game/camera-kit.js the first time a camera
+// is used or bought, so none of it is in the first download.
+//
+// The viewfinder is the first-person view (game/first-person.js) with the
+// lens's angle: the wheel or a pinch zooms, a frame in the middle shows what
+// the photo will hold. A photo is drawn once, off screen, from the same
+// place (as game/ride-photo.js does): name tags and chat bubbles are page
+// elements, not part of the 3D view, so they are never in a photo.
+//
+// game: { cloud, wallet, bag, held (getter), setHeld(h), toast(m), sfx, hud,
+//   panels (where sheets go), renderer, camera, canvas, renderScenes(),
+//   firstPerson, me, refreshWallet(), storeName() }; kit: game/camera-kit.js.
+import * as THREE from 'three';
+import { t } from '../core/i18n.js';
+import { CAMERAS, CAMERA_ITEMS, cameraEntry, unloaded } from '../core/camera.js';
+import { CAMERA_LOOK, LOOKS, LOOK_IDS, LocalCameraLab, SupabaseCameraLab, applyLook, frameFov, frameSize, newRequestId, zoomFov } from '../core/camera-lab.js';
+import { filmDate } from '../core/ride-photos.js';
+import { wonText } from './spend-ask.js';
+
+const CSS = `
+html.cam-on #hud > :not(.cam-vf, .cam-print), html.cam-on #labels, html.cam-on .credit, html.cam-on .ui-eye { visibility: hidden !important; }
+html.cam-on #hud :is(.joystick, .toast, .spend-ask) { visibility: visible !important; }
+#hud > .cam-vf { position: fixed; inset: 0; z-index: 30; pointer-events: none; font: 600 13px/1.2 system-ui, sans-serif; color: #fff; }
+.cam-frame { position: absolute; left: 50%; top: 40%; transform: translate(-50%, -50%); box-shadow: 0 0 0 200vmax rgba(8, 8, 10, 0.78); border: 1.5px solid rgba(255, 255, 255, 0.85); border-radius: 3px; }
+.cam-frame::before, .cam-frame::after { content: ''; position: absolute; left: 50%; top: 50%; background: rgba(255, 255, 255, 0.8); }
+.cam-frame::before { width: 22px; height: 1.5px; margin: -0.75px 0 0 -11px; }
+.cam-frame::after { width: 1.5px; height: 22px; margin: -11px 0 0 -0.75px; }
+.cam-frame i { position: absolute; width: 16px; height: 16px; border: 2.5px solid #ffd34d; }
+.cam-frame i:nth-child(1) { left: 8px; top: 8px; border-right: 0; border-bottom: 0; }
+.cam-frame i:nth-child(2) { right: 8px; top: 8px; border-left: 0; border-bottom: 0; }
+.cam-frame i:nth-child(3) { left: 8px; bottom: 8px; border-right: 0; border-top: 0; }
+.cam-frame i:nth-child(4) { right: 8px; bottom: 8px; border-left: 0; border-top: 0; }
+.cam-frame.flash { animation: cam-flash 0.28s ease-out; }
+@keyframes cam-flash { 0% { background: #fff; } 100% { background: transparent; } }
+.cam-info { position: absolute; left: 32px; right: 32px; top: 10px; display: flex; justify-content: space-between; text-shadow: 0 1px 2px #000; font-variant-numeric: tabular-nums; }
+.cam-brand { position: absolute; left: 0; right: 0; bottom: 8px; text-align: center; font: 700 11px/1 system-ui, sans-serif; letter-spacing: 0.08em; opacity: 0.75; text-shadow: 0 1px 2px #000; }
+.cam-brand b { color: #ffd34d; }
+.cam-bar { position: absolute; left: 0; right: 0; bottom: max(14px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.cam-bar > * { pointer-events: auto; }
+.cam-row { display: flex; align-items: center; gap: 14px; }
+.cam-btn { width: 46px; height: 46px; border-radius: 50%; border: 0; background: rgba(30, 30, 34, 0.85); color: #fff; font-size: 20px; cursor: pointer; }
+.cam-btn[aria-pressed="true"] { background: #ffd34d; }
+.cam-shutter { width: 68px; height: 68px; border-radius: 50%; border: 4px solid #fff; background: #e5484d; cursor: pointer; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5); }
+.cam-shutter:active { transform: scale(0.93); }
+.cam-shutter:disabled { background: #777; }
+.cam-zoom { display: flex; align-items: center; gap: 8px; background: rgba(30, 30, 34, 0.8); padding: 5px 12px; border-radius: 16px; }
+.cam-zoom input { width: min(46vw, 220px); }
+.cam-looks { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; max-width: 96vw; }
+.cam-looks button { border: 0; border-radius: 14px; padding: 6px 11px; background: rgba(30, 30, 34, 0.85); color: #fff; font: 600 12px/1 system-ui, sans-serif; cursor: pointer; }
+.cam-looks button.on { background: #ffd34d; color: #222; }
+.cam-print { position: fixed; left: 50%; top: 44%; transform: translate(-50%, -50%) rotate(-2deg); z-index: 41; background: #fbf8f1; padding: 10px 10px 34px; box-shadow: 0 8px 28px rgba(0, 0, 0, 0.4); border-radius: 3px; width: min(64vw, 260px); pointer-events: auto; animation: cam-out 0.6s ease-out; }
+.cam-print img { display: block; width: 100%; background: #2a2622; animation: cam-develop 3.2s ease-in; }
+.cam-print p { position: absolute; left: 0; right: 0; bottom: 9px; margin: 0; text-align: center; font: 600 12px/1.2 system-ui, sans-serif; color: #6a5a48; }
+@keyframes cam-out { from { transform: translate(-50%, 40%) rotate(4deg); opacity: 0; } }
+@keyframes cam-develop { 0% { filter: brightness(0.12) contrast(0.4); } 100% { filter: none; } }
+.cam-panel h4 { margin: 12px 0 4px; font-size: 13px; }
+.cam-panel .cam-line { display: flex; align-items: center; gap: 8px; padding: 7px 0; border-top: 1px solid rgba(0, 0, 0, 0.08); }
+.cam-panel .cam-line span { flex: 1; font-size: 13px; }
+.cam-panel .cam-line small { display: block; opacity: 0.7; }
+.cam-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; max-height: 52vh; overflow: auto; padding: 2px; }
+.cam-grid button { border: 0; padding: 4px 4px 12px; background: #fbf8f1; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25); cursor: pointer; }
+.cam-grid img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; background: #ddd; }
+.cam-big { position: fixed; inset: 0; z-index: 60; background: rgba(0, 0, 0, 0.82); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; pointer-events: auto; }
+.cam-big figure { margin: 0; background: #fbf8f1; padding: 12px 12px 14px; max-width: min(92vw, 560px); box-shadow: 0 8px 30px #000; }
+.cam-big img { display: block; max-width: 100%; max-height: 62vh; }
+.cam-big figcaption { margin-top: 8px; text-align: center; font: 600 13px/1.2 system-ui, sans-serif; color: #6a5a48; }
+.cam-big .cam-row button, .cam-big .cam-row a { border: 0; border-radius: 16px; padding: 9px 16px; font: 600 14px/1 system-ui, sans-serif; background: #fff; color: #222; cursor: pointer; text-decoration: none; }
+.cam-big .cam-row .warn { background: #e5484d; color: #fff; }
+`;
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const COOL_MS = 1200; // between two shots
+const when = (ms) => new Date(ms).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+
+export function createCamera(game, kit) {
+  const { renderer, camera, firstPerson } = game;
+  document.head.append(Object.assign(el('style'), { textContent: CSS }));
+
+  // The till: in Supabase when signed in, else in this browser.
+  let till = null;
+  const lab = () => {
+    const live = game.cloud.status === 'cloud' && game.cloud.client && game.cloud.user;
+    if (live && !(till instanceof SupabaseCameraLab)) { till = new SupabaseCameraLab(game.cloud, game.wallet); till.flush(); }
+    if (!live && !till) till = new LocalCameraLab(game.wallet);
+    return till;
+  };
+  let info = null;
+  const getInfo = async () => { const r = await lab().info(); if (!r.error) info = r; return r; };
+  const why = (e, v = {}) => t({ coins: 'cam.poor', price: 'cam.price', missing: 'cam.missing', signin: 'cam.missing', full: 'cam.full', empty: 'cam.noFilm', sent: 'cam.noFilm', wait: 'cam.wait', none: 'cam.nothing' }[e] || 'cam.network', v);
+  const note = (item) => ({ k: 'cam.item.' + item, at: game.storeName?.() });
+
+  // ---------- The viewfinder ----------
+  let vf = null; // { root, frame, bar, left, zoomText, shutter, slider, cam, zoom, look, selfie, base, w, h }
+  let want = false, busy = false, coolUntil = 0, print = null;
+  const mine = () => cameraEntry(game.held);
+  const lookOf = () => (vf.cam === 'pro' ? LOOKS[vf.look] : CAMERA_LOOK[vf.cam]);
+
+  function layout() {
+    if (!vf) return;
+    const c = CAMERAS[vf.cam];
+    const room = Math.max(120, innerHeight - vf.bar.offsetHeight - 36); // (above the buttons)
+    [vf.w, vf.h] = frameSize(innerWidth, room, c.w, c.h, 0.94);
+    vf.frame.style.width = vf.w + 'px';
+    vf.frame.style.height = vf.h + 'px';
+    vf.frame.style.top = Math.round(10 + room / 2) + 'px';
+  }
+  function refresh() {
+    if (!vf) return;
+    const e = mine();
+    if (!e || e.c !== vf.cam) { close(); return; }
+    vf.left.textContent = e.roll && e.left > 0 ? '🎞️ ' + e.left : '🎞️ 0';
+    vf.zoomText.textContent = vf.selfie ? '🤳' : vf.zoom.toFixed(1) + '×';
+    if (vf.slider) vf.slider.value = String(vf.zoom);
+    game.canvas.style.filter = lookOf().css;
+  }
+  function setZoom(z) {
+    if (!vf) return;
+    const [a, b] = CAMERAS[vf.cam].zoom;
+    vf.zoom = Math.max(a, Math.min(b, z));
+    refresh();
+  }
+  function open() {
+    const e = mine();
+    if (!e) return;
+    if (vf) { close(); return; }
+    if (!firstPerson.canHold()) { game.toast(t('cam.notHere')); return; }
+    const c = CAMERAS[e.c];
+    const root = el('div', 'cam-vf');
+    root.dataset.cam = e.c;
+    const frame = el('div', 'cam-frame');
+    frame.append(el('i'), el('i'), el('i'), el('i'));
+    const infoRow = el('div', 'cam-info'), left = el('span'), zoomText = el('span');
+    infoRow.append(left, zoomText);
+    const brand = el('div', 'cam-brand');
+    if (e.c === 'disp') brand.textContent = filmDate(Date.now());
+    else brand.append('me', el('b', null, 'MODU'), 'ry ' + (e.c === 'pro' ? 'Pro' : 'Insta'));
+    frame.append(infoRow, brand);
+    const bar = el('div', 'cam-bar');
+    vf = { root, frame, bar, left, zoomText, cam: e.c, zoom: c.zoom[0], look: 'none', selfie: false, base: camera.fov, w: 0, h: 0, slider: null };
+    if (e.c === 'pro') {
+      const looks = el('div', 'cam-looks');
+      for (const id of LOOK_IDS) {
+        const b = el('button', id === 'none' ? 'on' : '', t('cam.look.' + id));
+        b.onclick = () => { vf.look = id; for (const x of looks.children) x.classList.toggle('on', x === b); refresh(); };
+        looks.append(b);
+      }
+      bar.append(looks);
+    }
+    if (c.zoom[1] > c.zoom[0]) {
+      const z = el('label', 'cam-zoom');
+      const s = Object.assign(el('input'), { type: 'range', min: String(c.zoom[0]), max: String(c.zoom[1]), step: '0.1', value: String(c.zoom[0]) });
+      s.setAttribute('aria-label', t('cam.zoom'));
+      s.oninput = () => setZoom(Number(s.value));
+      z.append('🔍', s);
+      vf.slider = s;
+      bar.append(z);
+    }
+    const row = el('div', 'cam-row');
+    const x = el('button', 'cam-btn', '✕'); x.setAttribute('aria-label', t('order.close')); x.onclick = close;
+    const flip = el('button', 'cam-btn', '🤳'); flip.setAttribute('aria-label', t('cam.selfie')); flip.setAttribute('aria-pressed', 'false');
+    flip.onclick = () => { vf.selfie = !vf.selfie; flip.setAttribute('aria-pressed', String(vf.selfie)); if (vf.selfie) setZoom(c.zoom[0]); else refresh(); };
+    const shutter = el('button', 'cam-shutter'); shutter.setAttribute('aria-label', t('cam.shoot')); shutter.onclick = shoot;
+    const alb = el('button', 'cam-btn', '📒'); alb.setAttribute('aria-label', t('cam.album')); alb.onclick = () => { close(); showAlbum(); };
+    row.append(x, flip, shutter, alb);
+    vf.shutter = shutter;
+    bar.append(row);
+    root.append(frame, bar);
+    game.hud.append(root);
+    document.documentElement.classList.add('cam-on'); // (only the view and the camera's buttons)
+    firstPerson.hold({ scale: () => 1 / vf.zoom, zoom: (dz) => { if (!vf.selfie) setZoom(vf.zoom * (dz > 0 ? 0.9 : 1.1)); }, selfie: () => vf.selfie });
+    addEventListener('resize', layout);
+    addEventListener('keydown', onKey);
+    layout();
+    refresh();
+    if (!(e.roll && e.left > 0)) game.toast(t(e.c === 'disp' ? 'cam.usedUp' : 'cam.noFilm'));
+    getInfo();
+  }
+  function onKey(e) {
+    if (!vf || e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+    if (e.code === 'Escape') close();
+    else if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); e.stopPropagation(); shoot(); }
+  }
+  function close() {
+    if (!vf) return;
+    removeEventListener('resize', layout);
+    removeEventListener('keydown', onKey);
+    firstPerson.hold(null);
+    document.documentElement.classList.remove('cam-on');
+    game.canvas.style.filter = '';
+    if (camera.fov !== vf.base) { camera.fov = vf.base; camera.updateProjectionMatrix(); }
+    vf.root.remove();
+    vf = null;
+    want = false;
+  }
+  // Each frame: the lens's angle (and away with it when a ride starts).
+  function update() {
+    if (!vf) return;
+    if (!firstPerson.active() || !mine()) { close(); return; }
+    const fov = zoomFov(vf.base, vf.selfie ? 1 : vf.zoom);
+    if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
+  }
+
+  // Draw what the frame holds, off screen, at twice the print's size.
+  function draw() {
+    const c = CAMERAS[vf.cam], W = c.w * 2, H = c.h * 2;
+    const rt = new THREE.WebGLRenderTarget(W, H, { colorSpace: THREE.SRGBColorSpace });
+    const keep = { fov: camera.fov, aspect: camera.aspect };
+    try {
+      camera.fov = frameFov(camera.fov, vf.h / innerHeight);
+      camera.aspect = W / H;
+      camera.updateProjectionMatrix();
+      renderer.setRenderTarget(rt);
+      renderer.clear();
+      game.renderScenes();
+      const px = new Uint8Array(W * H * 4);
+      renderer.readRenderTargetPixels(rt, 0, 0, W, H, px);
+      return { px, W, H };
+    } finally {
+      renderer.setRenderTarget(null);
+      rt.dispose();
+      Object.assign(camera, keep);
+      camera.updateProjectionMatrix();
+    }
+  }
+  // The print: shrink, the camera's look, the date. A JPEG data: URL.
+  function develop({ px, W, H }, at) {
+    const c = CAMERAS[vf.cam];
+    const big = el('canvas');
+    big.width = W; big.height = H;
+    const bg = big.getContext('2d'), img = bg.createImageData(W, H);
+    for (let y = 0; y < H; y++) img.data.set(px.subarray((H - 1 - y) * W * 4, (H - y) * W * 4), y * W * 4); // (rows come bottom first)
+    bg.putImageData(img, 0, 0);
+    const out = el('canvas');
+    out.width = c.w; out.height = c.h;
+    const g = out.getContext('2d');
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(big, 0, 0, c.w, c.h);
+    const d = g.getImageData(0, 0, c.w, c.h);
+    applyLook(d.data, c.w, c.h, lookOf());
+    g.putImageData(d, 0, 0);
+    if (vf.cam === 'disp') { // the date, in a film camera's orange
+      g.font = `700 ${Math.round(c.h * 0.07)}px "Courier New", monospace`;
+      g.textAlign = 'right';
+      g.textBaseline = 'bottom';
+      g.shadowColor = 'rgba(255, 120, 30, 0.8)';
+      g.shadowBlur = 4;
+      g.fillStyle = '#ff9a3c';
+      g.fillText(filmDate(at), c.w - 10, c.h - 8);
+    }
+    return out.toDataURL('image/jpeg', 0.8);
+  }
+  function shoot() {
+    const e = mine();
+    if (!vf || busy || !e || performance.now() < coolUntil) return;
+    if (!(e.roll && e.left > 0)) { game.toast(t(e.c === 'disp' ? 'cam.usedUp' : 'cam.noFilm')); return; }
+    if (info && info.count >= info.max) { game.toast(t('cam.full', { n: info.max })); return; }
+    want = true; // (taken right after this frame is drawn)
+  }
+  // After the frame is drawn (main.js): take the picture now.
+  function afterRender() {
+    if (!want || !vf) return;
+    want = false;
+    const e = mine(), at = Date.now();
+    let src;
+    try { src = develop(draw(), at); } catch { game.toast(t('cam.network')); return; }
+    busy = true;
+    coolUntil = performance.now() + COOL_MS;
+    vf.shutter.disabled = true;
+    vf.frame.classList.remove('flash');
+    void vf.frame.offsetWidth;
+    vf.frame.classList.add('flash');
+    game.sfx?.tock?.(0.8, 1400); // the shutter
+    const id = newRequestId(), cam = e.c, look = cam === 'pro' ? vf.look : cam;
+    lab().shot({ id, roll: e.roll, look }).then(async (r) => {
+      if (r.error) {
+        game.toast(why(r.error, { n: info?.max || 100 }));
+        if (r.error === 'empty' || r.error === 'sent') setLeft(e.roll, 0);
+        return;
+      }
+      if (info) info.count = r.count;
+      setLeft(e.roll, r.left);
+      const kept = await lab().put(id, src);
+      if (cam === 'insta') showPrint(src);
+      else game.toast(t(r.left > 0 ? 'cam.snap' : cam === 'disp' ? 'cam.snapLastDisp' : 'cam.snapLast', { n: r.left }));
+      if (!kept) game.toast(t('cam.later'));
+    }).catch(() => game.toast(t('cam.network'))).finally(() => {
+      busy = false;
+      if (vf) { vf.shutter.disabled = false; refresh(); }
+    });
+  }
+  // The shots left on a roll, wherever its camera is (hand or bag).
+  function setLeft(roll, left) {
+    const h = cameraEntry(game.held);
+    if (h?.roll === roll) { game.setHeld({ ...h, left }); return; }
+    const i = game.bag.list().findIndex((x) => x.kind === 'camera' && x.roll === roll);
+    if (i >= 0) game.bag.swap(i, { ...game.bag.list()[i], left });
+  }
+  function hidePrint() { print?.remove(); print = null; }
+  function showPrint(src) {
+    hidePrint();
+    print = el('div', 'cam-print');
+    print.setAttribute('role', 'dialog');
+    const img = Object.assign(el('img'), { src, alt: t('cam.photo') });
+    print.append(img, el('p', null, t('cam.instaOut')));
+    print.onclick = hidePrint;
+    game.hud.append(print);
+    const mine = print;
+    setTimeout(() => { if (print === mine) hidePrint(); }, 7000);
+  }
+
+  // ---------- The counter ----------
+  const panel = el('div', 'sheet order-panel cam-panel');
+  panel.hidden = true;
+  game.panels.append(panel);
+  panel.addEventListener('keydown', (e) => { if (e.key !== 'Escape') e.stopPropagation(); });
+  let big = null;
+  const closePanels = () => { panel.hidden = true; big?.remove(); big = null; };
+  function head(title) {
+    const x = el('button', 'sheet-x', '✕');
+    x.setAttribute('aria-label', t('order.close'));
+    x.onclick = closePanels;
+    panel.replaceChildren(x, el('h3', null, title));
+    panel.hidden = false;
+  }
+  const line = (text, small, label, fn) => {
+    const r = el('div', 'cam-line'), s = el('span', null, text);
+    if (small) s.append(el('small', null, small));
+    r.append(s);
+    if (label) { const b = el('button', 'chip on', label); b.onclick = () => fn(b); r.append(b); }
+    return r;
+  };
+  const ownsCam = (c) => [game.held, ...game.bag.list()].some((e) => e?.kind === 'camera' && e.c === c);
+
+  // Buy a camera or film (a product with "camera": '<item>').
+  async function buy(product) {
+    const item = product.camera, it = CAMERA_ITEMS[item];
+    if (!it || busy) return;
+    if (it.cam && it.cam !== 'disp' && ownsCam(it.cam)) { game.toast(t('cam.haveOne')); return; }
+    if (game.bag.full) { game.toast(t('cam.bagFull')); return; }
+    const r = await getInfo();
+    if (r.error) { game.toast(why(r.error)); return; }
+    const price = r.prices[item];
+    if (game.wallet.coins < price) { game.toast(t('cam.poor', { n: wonText(price) })); return; }
+    game.wallet.confirm(price, note(item), async () => {
+      if (busy) return;
+      busy = true;
+      try {
+        const id = newRequestId();
+        const got = await lab().buy({ requestId: id, item, price }, note(item));
+        if (got.error) { game.toast(why(got.error, { n: wonText(got.price ?? price) })); return; }
+        const n = got.shots || r.shots[item] || it.shots;
+        const entry = it.cam === 'disp' ? { kind: 'camera', c: 'disp', roll: id, left: n } : it.cam ? { kind: 'camera', c: it.cam, roll: null, left: 0 } : { kind: 'film', f: it.film, roll: id, left: n };
+        game.bag.add(entry);
+        game.refreshWallet();
+        game.sfx?.pop?.();
+        game.toast(t(it.film ? 'cam.boughtFilm' : it.cam === 'disp' ? 'cam.boughtDisp' : 'cam.boughtCam', { name: t('cam.item.' + item) }));
+      } finally { busy = false; }
+    });
+  }
+
+  // The developing counter: hand rolls in, pick prints up.
+  async function showLab() {
+    head('🎞️ ' + t('cam.lab'));
+    panel.append(el('p', 'fine', t('cam.loading')));
+    const [r, a] = await Promise.all([getInfo(), lab().album()]);
+    if (panel.hidden) return;
+    head('🎞️ ' + t('cam.lab'));
+    if (r.error || a.error) { panel.append(el('p', 'board-empty', why(r.error || a.error))); return; }
+    panel.append(el('p', 'fine', t('cam.labHow', { h: r.hours, n: wonText(r.prices.dev) })));
+    const name = (k) => t(k === 'disp' ? 'cam.name.disp' : 'cam.film.roll');
+    const fresh = a.rolls.filter((x) => !x.sent), sent = a.rolls.filter((x) => x.sent);
+    panel.append(el('h4', null, t('cam.toDevelop')));
+    if (!fresh.length) panel.append(el('p', 'tank-empty', t('cam.nothing')));
+    for (const x of fresh) {
+      const inCam = [game.held, ...game.bag.list()].find((e) => e?.kind === 'camera' && e.roll === x.id);
+      const lost = inCam && x.kind === 'roll' && inCam.left > 0 ? t('cam.lose', { n: inCam.left }) : '';
+      panel.append(line(`${name(x.kind)} · ${t('cam.taken', { n: x.used })}`, lost, `${t('cam.develop')} ${wonText(r.prices.dev)}`, () => handIn(x, r.prices.dev)));
+    }
+    panel.append(el('h4', null, t('cam.atCounter')));
+    if (!sent.length) panel.append(el('p', 'tank-empty', t('cam.noneSent')));
+    for (const x of sent) {
+      const ready = x.readyAt <= a.now;
+      panel.append(line(`${name(x.kind)} · ${t('cam.taken', { n: x.used })}`, ready ? t('cam.ready') : t('cam.readyAt', { when: when(Date.now() + (x.readyAt - a.now)) }), ready ? '📬 ' + t('cam.pickup') : '', () => pickUp(x)));
+    }
+    const alb = el('button', 'chip', '📒 ' + t('cam.album'));
+    alb.onclick = showAlbum;
+    panel.append(alb);
+  }
+  function handIn(x, price) {
+    if (busy) return;
+    if (game.wallet.coins < price) { game.toast(t('cam.poor', { n: wonText(price) })); return; }
+    game.wallet.confirm(price, note('dev'), async () => {
+      if (busy) return;
+      busy = true;
+      try {
+        const got = await lab().develop({ requestId: newRequestId(), roll: x.id, price }, note('dev'));
+        if (got.error) { game.toast(why(got.error, { n: wonText(got.price ?? price) })); return; }
+        // The roll leaves its camera; a disposable goes over the counter whole.
+        const h = cameraEntry(game.held);
+        if (h?.roll === x.id) game.setHeld(h.c === 'disp' ? null : unloaded(h));
+        const i = game.bag.list().findIndex((e) => e.kind === 'camera' && e.roll === x.id);
+        if (i >= 0) { if (game.bag.list()[i].c === 'disp') game.bag.take(i); else game.bag.swap(i, unloaded(game.bag.list()[i])); }
+        if (vf) close();
+        kit.waitFor(got.ready);
+        game.refreshWallet();
+        game.sfx?.pop?.();
+        game.toast(t('cam.handedIn', { when: when(got.ready) }));
+      } finally { busy = false; }
+      if (!panel.hidden) showLab();
+    });
+  }
+  async function pickUp(x) {
+    const got = await lab().pickup(x.id);
+    if (got.error) { game.toast(why(got.error)); return; }
+    game.sfx?.pop?.();
+    game.toast(t('cam.picked', { n: x.used }));
+    showAlbum();
+  }
+
+  // ---------- The album ----------
+  async function showAlbum() {
+    head('📒 ' + t('cam.album'));
+    panel.append(el('p', 'fine', t('cam.loading')));
+    const a = await lab().album();
+    if (panel.hidden) return;
+    head('📒 ' + t('cam.album'));
+    if (a.error) { panel.append(el('p', 'board-empty', why(a.error))); return; }
+    const ready = a.photos.filter((p) => p.ready && p.src), waiting = a.photos.length - ready.length;
+    panel.append(el('p', 'tank-space', t('cam.count', { n: a.photos.length, max: a.max })));
+    if (waiting) panel.append(el('p', 'fine', t('cam.waiting', { n: waiting })));
+    if (!ready.length) { panel.append(el('p', 'tank-empty', t('cam.empty'))); return; }
+    const grid = el('div', 'cam-grid');
+    for (const p of ready) {
+      const b = el('button');
+      b.append(Object.assign(el('img'), { src: p.src, alt: t('cam.photo'), loading: 'lazy' }));
+      b.onclick = () => showBig(p);
+      grid.append(b);
+    }
+    panel.append(grid);
+  }
+  function showBig(p) {
+    big?.remove();
+    big = el('div', 'cam-big');
+    big.setAttribute('role', 'dialog');
+    const fig = el('figure');
+    fig.append(Object.assign(el('img'), { src: p.src, alt: t('cam.photo') }), el('figcaption', null, new Date(p.at).toLocaleDateString()));
+    const row = el('div', 'cam-row');
+    const back = el('button', null, t('order.close'));
+    back.onclick = () => { big?.remove(); big = null; };
+    const save = Object.assign(el('a', null, '⬇ ' + t('cam.save')), { href: p.src, download: `moduseoul-${new Date(p.at).toISOString().slice(0, 10)}.jpg`, target: '_blank', rel: 'noopener' });
+    const del = el('button', 'warn', '🗑 ' + t('cam.delete'));
+    let sure = false;
+    del.onclick = async () => {
+      if (!sure) { sure = true; del.textContent = t('cam.deleteSure'); return; }
+      del.disabled = true;
+      if (await lab().remove(p.id)) { if (info) info.count = Math.max(0, info.count - 1); big?.remove(); big = null; showAlbum(); }
+      else { del.disabled = false; game.toast(t('cam.network')); }
+    };
+    row.append(back, save, del);
+    big.append(fig, row);
+    big.onclick = (e) => { if (e.target === big) back.onclick(); };
+    game.hud.append(big);
+  }
+
+  return {
+    open, close, update, afterRender, refresh, buy, showLab, showAlbum, closePanels,
+    get viewing() { return !!vf; },
+    get panelOpen() { return !panel.hidden; },
+    // (tests)
+    lab, state: () => (vf ? { cam: vf.cam, zoom: vf.zoom, look: vf.look, selfie: vf.selfie, fov: camera.fov, frame: [vf.w, vf.h] } : null),
+  };
+}

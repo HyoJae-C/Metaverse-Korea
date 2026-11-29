@@ -187,6 +187,8 @@ import { HELD_KINDS, COFFEE_SIPS, giftKind, SNACKS } from './core/held.js';
 import { isStick, stickEntry } from './core/lipstick.js';
 import { createLipstick } from './game/lipstick.js';
 import { createFishBait } from './game/fish-bait.js';
+import { createCameraKit } from './game/camera-kit.js';
+import { cameraEntry, cameraHeld } from './core/camera.js';
 import { createDishUpgrade } from './game/dish-upgrade.js';
 import { baitEntry } from './core/bait.js';
 import { CloudSave } from './core/cloud-save.js';
@@ -2153,6 +2155,7 @@ const shop = new ShopUI({
     if (!onSale(product) || itemSoon(shop.store, product)) return false; // a limited edition outside its dates, or not sold yet
     if (product.ingredient) return buyIngredient(product, coins);
     if (product.letter) return wrapGifts.buyLetter(product, coins); // letter paper: sheets in the bag
+    if (product.camera) return cameraKit.buy(product); // a camera, film, or the developing counter (game/camera.js)
     const perfume = product.perfume && perfumes.has(product.id); // (perfume goes to the wardrobe, not the hand)
     if (!perfume && !handReady()) return false;
     if (!wallet.spend(coins, { name: product.name, at: interior?.store.name })) { shop.toast(fmt(L(DINE_TEXT.poor), { n: coins })); return false; }
@@ -2416,6 +2419,7 @@ let held = (() => {
     if (h?.kind === 'balloon') return restoreBalloon(h); // (Modu Land's clown; gone once its air is out)
     if (isStick(h?.kind)) return stickEntry(h);
     if (h?.kind === 'bait') return baitEntry(h);
+    if (h?.kind === 'camera') return cameraEntry(h);
     if (h?.kind === 'perfume') return perfumes.has(h.p) && h.sips > 0 ? { kind: 'perfume', p: h.p, sips: Math.min(SPRAYS, h.sips | 0), name: String(h.name || '').slice(0, 60) } : null;
     return h && HELD_KINDS.includes(h.kind) && h.sips > 0 ? { kind: h.kind, sips: Math.min(COFFEE_SIPS, h.sips | 0), name: String(h.name || '').slice(0, 40), ...(h.ramen && h.kind === 'food' ? { ramen: true } : {}), ...(h.kind === 'food' && SNACKS.includes(h.snack) ? { snack: h.snack } : {}) } : null;
   } catch { return null; }
@@ -2428,6 +2432,12 @@ const fishBait = createFishBait({
   root: $('bait-panel'), cloud, get wallet() { return wallet; }, bag, toast: (m) => shop.toast(m), refreshWallet: () => refreshWallet(),
   get me() { return me; }, get sfx() { return sfx; }, showBubble: (text) => showBubble(myLabel, $('labels'), text, 2500),
 });
+// Cameras (game/camera-kit.js): hold one and look through its viewfinder; film, the counter and the album load when used.
+const cameraKit = createCameraKit({
+  cloud, get wallet() { return wallet; }, bag, get held() { return held; }, setHeld: (h) => setHeld(h), toast: (m) => shop.toast(m), refreshWallet: () => refreshWallet(),
+  get sfx() { return sfx; }, get me() { return me; }, hud: $('hud'), panels: $('wallet-panel').parentElement, renderer, camera, canvas,
+  renderScenes: () => renderScenes(), get firstPerson() { return firstPerson; }, storeName: () => interior?.store.name,
+});
 // Making cooked dishes tastier (upgrades, game/dish-upgrade.js) in any cooking class's kitchen.
 const dishUpgrade = createDishUpgrade({
   root: $('upgrade-panel'), cloud, bag, toast: (m) => shop.toast(m), get me() { return me; }, get sfx() { return sfx; },
@@ -2439,15 +2449,15 @@ const dishUpgrade = createDishUpgrade({
 // setHeld below must not draw it (a finished errand + a held drink broke the
 // load: "openParkHere is not a function", then every message from others).
 let questChipReady = false;
-const heldKind = () => (rodOut ? baitedRod(rodKind(rodSkins.equipped), fishBait.fishing.bait?.id) : held?.kind === 'gift' ? giftKind(held) : held?.snack ? 'food:' + held.snack : isStick(held?.kind) ? held.kind + ':' + held.c : held?.kind === 'bait' ? 'bait:' + held.b : balloonKind(held) || held?.kind || null);
+const heldKind = () => (rodOut ? baitedRod(rodKind(rodSkins.equipped), fishBait.fishing.bait?.id) : held?.kind === 'gift' ? giftKind(held) : held?.snack ? 'food:' + held.snack : isStick(held?.kind) ? held.kind + ':' + held.c : held?.kind === 'bait' ? 'bait:' + held.b : cameraHeld(held) || balloonKind(held) || held?.kind || null);
 function setHeld(h) {
   held = h;
   try { if (h) localStorage.setItem(HELD_KEY, JSON.stringify(h)); else localStorage.removeItem(HELD_KEY); } catch { /* storage blocked */ }
   me.setHeld(heldKind());
   $('drink-btn').hidden = !h || h.kind === 'gift' || h.kind === 'duckmold' || h.kind === 'balloon'; // a shopping bag is just carried (the duck maker works with E)
   $('stow-btn').hidden = !h || h.kind === 'balloon'; // (a balloon won't fit in the bag)
-  $('drink-btn').querySelector('span').textContent = h?.kind === 'book' ? '📖' : h?.kind === 'food' ? '🥡' : h?.kind === 'glass' ? '🍹' : h?.kind === 'perfume' ? '🧴' : isStick(h?.kind) ? lipstick.icon(h.kind) : h?.kind === 'bait' ? '🪱' : '☕';
-  $('drink-btn').querySelector('small').textContent = h?.kind === 'food' ? L(DINE_TEXT.eat) : h?.kind === 'perfume' ? L(PERFUME_TEXT.spray) : isStick(h?.kind) ? lipstick.label() : h?.kind === 'bait' ? fishBait.label() : t(h?.kind === 'book' ? 'book.read' : 'coffee.drink');
+  $('drink-btn').querySelector('span').textContent = h?.kind === 'book' ? '📖' : h?.kind === 'food' ? '🥡' : h?.kind === 'glass' ? '🍹' : h?.kind === 'perfume' ? '🧴' : isStick(h?.kind) ? lipstick.icon(h.kind) : h?.kind === 'bait' ? '🪱' : h?.kind === 'camera' ? '📷' : '☕';
+  $('drink-btn').querySelector('small').textContent = h?.kind === 'food' ? L(DINE_TEXT.eat) : h?.kind === 'perfume' ? L(PERFUME_TEXT.spray) : isStick(h?.kind) ? lipstick.label() : h?.kind === 'bait' ? fishBait.label() : h?.kind === 'camera' ? cameraKit.label() : t(h?.kind === 'book' ? 'book.read' : 'coffee.drink');
   lastSent = null; // others see it on the next update
   refreshQuestChip();
 }
@@ -2461,6 +2471,7 @@ function drink() {
   if (held.kind === 'perfume') { sprayPerfume(); return; }
   if (isStick(held.kind)) { setHeld(lipstick.apply(held)); return; }
   if (held.kind === 'bait') { setHeld(fishBait.apply(held)); return; }
+  if (held.kind === 'camera') { cameraKit.use(); return; } // (look through it: game/camera.js)
   if (held.ramen && !seated?.parasol) { shop.toast(L(INGREDIENT_TEXT.sit)); return; } // Han River ramen: at a parasol table
   me.play('clap'); // the "use item" move: lift the cup
   sfx.pop?.();
@@ -2519,6 +2530,7 @@ function describeEntry(e) {
   if (e.kind === 'gift') return { emoji: e.icon || '🛍️', name: e.name || 'Shopping bag', desc: fmt(L(GOODS_TEXT.gift), { name: e.name || '' }), canHold: true };
   if (isStick(e.kind)) return lipstick.describe(e);
   if (e.kind === 'bait') return fishBait.describe(e);
+  if (e.kind === 'camera' || e.kind === 'film') return cameraKit.describe(e);
   if (e.kind === 'wrap' || e.kind === 'letter') return wrapGifts.describe(e); // (a wrapped gift, letter paper)
   if (e.kind === 'photo') { const p = photos.get(e.ph); return { emoji: '🎞️', name: t('photo.name'), desc: t('photo.desc', { date: p ? new Date(p.at).toLocaleDateString() : '' }), canHold: false, img: p?.src }; } // (a ride photo: game/ride-photo.js)
   if (e.kind === 'perfume') {
@@ -2565,7 +2577,7 @@ const bagUi = new BagUI({
     if (e) setHeld(e);
   },
   onDrop: (i) => bag.take(i),
-  more: (e, done, redraw) => wrapGifts?.actions(e, done, redraw) || [], // a wrapped gift: hand it over, add a letter, open it
+  more: (e, done, redraw) => (e.kind === 'camera' || e.kind === 'film' ? cameraKit.actions(e, done, redraw) : wrapGifts?.actions(e, done, redraw) || []), // a wrapped gift: hand it over, add a letter, open it
   seasoning: () => dishUpgrade.seasoning(), // 🧂 in the food tab
   // The wardrobe's perfume and lipsticks: use one right there, or hold it.
   vanity: {
@@ -3481,7 +3493,7 @@ function leaveStore(walkOut = false) {
   tarotUi.close();
   leaveTarotLine(true);
   gymSpot = null; // (you leave by the door, not off the bench)
-  for (const g of [pochaUi, jobUi, karaokeUi, runwayUi, photoUi, clawUi, battingUi, bowlingUi, climbUi, aimUi, fightUi, galleryUi, hauntUi, dartsUi, duckUi, emblemUi, infoUi, saunaUi, gymUi, bookUi, academyUi, boardUi, museumUi, loveLockUi, wishUi, templeLanterns.ui, fishBait.ui, dishUpgrade.ui, farm.ui, seedShop.ui]) if (g.open) g.close();
+  for (const g of [pochaUi, jobUi, karaokeUi, runwayUi, photoUi, clawUi, battingUi, bowlingUi, climbUi, aimUi, fightUi, galleryUi, hauntUi, dartsUi, duckUi, emblemUi, infoUi, saunaUi, gymUi, bookUi, academyUi, boardUi, museumUi, loveLockUi, wishUi, templeLanterns.ui, fishBait.ui, dishUpgrade.ui, farm.ui, seedShop.ui, cameraKit.ui]) if (g.open) g.close();
   beautyUi.close();
   listenBar.stop(); // (puts the café's music back first)
   liveStage.leave(); // (tells the room the song is over, while still in it)
@@ -7746,6 +7758,7 @@ renderer.setAnimationLoop((now) => {
     camera.lookAt(p.x, 0, p.z);
   }
 
+  cameraKit.update(); // (a viewfinder's zoom)
   firstPerson.update(p, !!seated); // (in your eyes, when on)
   seoulDal.camera(camera); // (in Seoul Dal's gondola, in the air: the view out)
   boardGames.camera(dt); // (a card game at a café table: in your eyes at your chair)
@@ -8000,6 +8013,7 @@ renderer.setAnimationLoop((now) => {
   }
   if (frameReq) { const f = frameReq; frameReq = null; f(renderer.domElement); } // (screenshot button)
   ridePhoto?.afterRender(); // (the flume's photo: drawn off screen, after this frame)
+  cameraKit.afterRender(); // (a photo taken through a viewfinder)
   updateDelivery();
   // The K-POP café's video, on the wall screen.
   placeKpopVideo(kpop.song && interior?.tv);
@@ -8274,6 +8288,7 @@ if (new URLSearchParams(location.search).has('debug')) {
     coins: (n) => (n == null ? wallet.coins : wallet.add(n - wallet.coins, undefined, { r: 'test' })),
     bagList: () => bag.list(),
     bagAdd: (e) => bag.add(e), // e2e: letter paper without a shop trip
+    cameraKit, hold: (e) => setHeld(e), holdCam: (c) => { const i = bag.items.findIndex((e) => e.kind === 'camera' && e.c === c); const e = i < 0 ? null : held ? bag.swap(i, held) : bag.take(i); if (e) setHeld(e); return !!e; }, fov: () => camera.fov, meVisible: () => me.root.visible, // e2e: cameras (game/camera.js)
     items: () => inventory.list(),
     toClerk: () => { const c = clerk.ch.root.position; me.root.position.set(c.x, 0, c.z - 1.2); },
     owns: (id) => inventory.has(id),

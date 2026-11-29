@@ -15,7 +15,7 @@ const glowMat = (c, k) => (mats[c + k] ||= new THREE.MeshLambertMaterial({ color
 // 'rod:gold' → 'rod' (any skin is still a rod).
 export const heldBase = (kind) => (typeof kind === 'string' ? kind.split(':')[0] : null);
 
-export const HELD_KINDS = ['coffee', 'rod', 'book', 'food', 'glass', 'gift', 'perfume', 'spear', 'duckmold', 'balloon', 'lipstick', 'bait', 'blush'];
+export const HELD_KINDS = ['coffee', 'rod', 'book', 'food', 'glass', 'gift', 'perfume', 'spear', 'duckmold', 'balloon', 'lipstick', 'bait', 'blush', 'camera'];
 // Bag goods that are held as themselves, not in a shopping bag: the held
 // kind is 'gift:<g>' (older clients still see 'gift', a shopping bag).
 export const GIFT_LOOKS = ['frisbee', 'mat', 'ramyeon', 'egg', 'kimchi', 'japchae', 'kimbap', 'tteok', 'bibimbap'];
@@ -283,6 +283,28 @@ export function makeHeld(kind) {
     lid.position.set(0, 0.04, -0.035);
     lid.rotation.x = -1.3;
     g.add(base, pan, lid);
+  } else if (kind === 'camera') { // core/camera.js: 'camera:disp' | 'camera:insta' | 'camera:pro'
+    const box = (w, h, d, x, y, z, c) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(c)); m.position.set(x, y, z); g.add(m); return m; };
+    const lens = (r, len, y, c) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 14).rotateX(Math.PI / 2), mat(c)); m.position.set(0, y, 0.03 + len / 2); g.add(m); };
+    if (sub === 'pro') { // a black film camera with a long lens
+      box(0.15, 0.09, 0.06, 0, 0.075, 0, '#1d1d22');
+      box(0.06, 0.03, 0.05, 0, 0.135, 0, '#2a2a31'); // the prism
+      box(0.15, 0.012, 0.062, 0, 0.115, 0, '#b9bcc4'); // a silver top plate
+      lens(0.036, 0.07, 0.07, '#111114');
+      lens(0.03, 0.006, 0.07, '#4a6a8a');
+      box(0.02, 0.012, 0.02, 0.055, 0.127, 0, '#e5484d'); // the shutter button
+    } else if (sub === 'insta') { // a chunky pastel instant camera
+      box(0.13, 0.12, 0.07, 0, 0.09, 0, '#f6d6de');
+      box(0.1, 0.012, 0.005, 0, 0.04, 0.036, '#fbf8f1'); // where the photo comes out
+      lens(0.034, 0.03, 0.1, '#fbf8f1');
+      lens(0.024, 0.034, 0.1, '#33363c');
+      box(0.025, 0.02, 0.01, 0.04, 0.135, 0.036, '#dfe9f2'); // the flash
+    } else { // a disposable: a yellow card box
+      box(0.12, 0.07, 0.04, 0, 0.065, 0, '#f2c230');
+      box(0.12, 0.022, 0.041, 0, 0.065, 0, '#2a2a31');
+      lens(0.018, 0.012, 0.065, '#1d1d22');
+      box(0.025, 0.014, 0.006, 0.035, 0.088, 0.021, '#dfe9f2');
+    }
   } else if (kind === 'bait') {
     // A bait tin ('bait:<bait id>'): a round can with a lid in the bait's colour.
     const can = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.04, 14), mat('#d8dde2'));
