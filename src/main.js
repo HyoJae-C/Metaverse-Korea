@@ -2227,6 +2227,7 @@ const petCare = createPetCare({
   get fences() { return petFences(); },
   get clerk() { return clerk; }, get inventory() { return inventory; }, get wallet() { return wallet; },
   get shop() { return shop; }, get sfx() { return sfx; },
+  groundY: (x, z) => streetY(x, z), // (on a hill the pet stands on the ground where it is, not at your height: it sank into Bukhansan's slopes)
   clearAction: () => { action = STALE; }, refreshQuestChip, refreshItems, refreshWallet,
 });
 const { setPet, adoptPet, nearestPoop, cleanPoop, updatePet } = petCare;
