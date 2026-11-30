@@ -11,13 +11,19 @@ import { WEATHER_SLOT_MS } from './weather-roll.js';
 // truck, its long side along x in its own frame, the counter facing +z (as
 // three.js turns by ry). Each is on the pavement beside a stair exit, clear
 // of buildings, the exit and shop doors (tests/bungeo-truck.test.mjs).
+// The stations are where players actually are (Yozi 2026-11-30: not
+// Myeongdong, few go there): counted from everyone's last known place on
+// the street, the busiest parts of town are Seongsu, Bukchon (Anguk), Seoul
+// Forest, Gyeongbokgung, Hongdae and Sinchon. Gangnam, Jamsil and Myeongdong
+// had almost nobody. Count again when the game has more players. (Seoul
+// Forest station is not here yet: its exits stand among the park's trees,
+// with no clear pavement for a truck.)
 export const TRUCK_SPOTS = [
   { station: 'seongsu-station', x: 8.6, z: 15.9, ry: -0.358 },
-  { station: 'hongik-univ-station', x: -2922.9, z: -311, ry: 0.755 },
-  { station: 'myeongdong-station', x: -1572.2, z: -439.9, ry: 0.107 },
-  { station: 'gangnam-station', x: -614.1, z: 1280.7, ry: 0.353 },
-  { station: 'jamsil-station', x: 956.6, z: 898.3, ry: 0.301 },
   { station: 'anguk-station', x: -1533.5, z: -902.1, ry: 4.712 },
+  { station: 'gyeongbokgung-station', x: -1867, z: -868, ry: -0.785 },
+  { station: 'hongik-univ-station', x: -2922.9, z: -311, ry: 0.755 },
+  { station: 'sinchon-station', x: -2622.3, z: -305.1, ry: 2.728 },
 ];
 
 // The truck in its own metres: the bed (the stall) from x = -2 to 1, the cab
@@ -55,7 +61,7 @@ export const truckOut = (ms, snowing) => !!snowing && truckRoll(ms) < TRUCK_CHAN
 export const BUNGEO_BITES = 3;
 export const BUNGEO_STORE = {
   id: 'bungeo-truck', category: 'market', carts: true,
-  name: { en: 'Bungeoppang Truck', ko: '붕어빵 트럭', ja: 'プンオパンのトラック', zh: '鲫鱼饼小货车' },
+  name: { en: 'Golden Bungeoppang', ko: '황금붕어빵', ja: '黄金プンオパン', zh: '黄金鲫鱼饼' },
   products: [
     { id: 'bungeo-pat', stall: 'bungeo', model: 'bungeoppang', snack: 'bungeoppang', bites: BUNGEO_BITES, noGift: true, color: '#b5553c', price: 2000, at: -1.0,
       name: { en: 'Red Bean Bungeoppang (3)', ko: '팥 붕어빵 (3개)', ja: 'あんこプンオパン（3個）', zh: '红豆鲫鱼饼（3个）' },
@@ -66,7 +72,8 @@ export const BUNGEO_STORE = {
   ],
 };
 // The board over the counter, and the seller's name.
-export const BUNGEO_SIGN = { en: 'Bungeoppang', ko: '붕어빵', ja: 'プンオパン', zh: '鲫鱼饼' };
+// (the truck's name is 황금붕어빵, "Golden Bungeoppang": Yozi 2026-11-30)
+export const BUNGEO_SIGN = { en: 'Golden Bungeoppang', ko: '황금붕어빵', ja: '黄金プンオパン', zh: '黄金鲫鱼饼' };
 export const BUNGEO_SELLER = { en: 'Bungeoppang uncle', ko: '붕어빵 아저씨', ja: 'プンオパンのおじさん', zh: '鲫鱼饼大叔' };
 
 // A bungeoppang drawn flat: the body, the tail, an eye, a few scales.

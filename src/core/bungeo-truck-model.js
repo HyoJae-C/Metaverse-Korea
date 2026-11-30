@@ -114,7 +114,7 @@ export function buildBungeoTruck() {
   backing.position.set(bedX, BOARD.y, BOARD.z - 0.02);
   group.add(backing);
   const price = BUNGEO_STORE.products[0].price.toLocaleString('en-US');
-  const setSignLang = (lang) => {
+  const drawBoard = (lang) => {
     const g = canvas.getContext('2d'), W = canvas.width, H = canvas.height;
     g.fillStyle = TARP; g.fillRect(0, 0, W, H);
     g.strokeStyle = CREAM; g.lineWidth = 5; g.strokeRect(6, 6, W - 12, H - 12);
@@ -129,6 +129,37 @@ export function buildBungeoTruck() {
     for (const s of [-1, 1]) drawFish(g, W / 2 + s * (W / 2 - 62), H / 2, 38, s);
     tex.needsUpdate = true;
   };
+  // On the tarp behind (the side the street sees) and on the truck's tail:
+  // the name in gold, big, over a big pastry.
+  const backC = document.createElement('canvas');
+  backC.width = 512; backC.height = 256;
+  const backTex = new THREE.CanvasTexture(backC);
+  backTex.colorSpace = THREE.SRGBColorSpace;
+  const backMat = new THREE.MeshBasicMaterial({ map: backTex });
+  const wallH = ROOF_Y - bedY - 0.34;
+  const back = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1.3), backMat);
+  back.position.set(bedX, bedY + 0.34 + wallH / 2, -hz + 0.01);
+  back.rotation.y = Math.PI;
+  const tail = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.75), backMat);
+  tail.position.set(x0 + 0.01, bedY + 0.34 + wallH / 2, 0);
+  tail.rotation.y = -Math.PI / 2;
+  group.add(back, tail);
+  const drawBack = (lang) => {
+    const g = backC.getContext('2d'), W = backC.width, H = backC.height;
+    g.fillStyle = TARP; g.fillRect(0, 0, W, H);
+    g.strokeStyle = CREAM; g.lineWidth = 6; g.strokeRect(8, 8, W - 16, H - 16);
+    const name = lang ? localName(BUNGEO_SIGN, lang) : BUNGEO_SIGN.ko;
+    let px = 84;
+    const font = () => `900 ${px}px "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif`;
+    g.font = font();
+    while (g.measureText(name).width > W - 60 && px > 20) { px--; g.font = font(); }
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.lineWidth = 8; g.strokeStyle = '#8a4b14'; g.strokeText(name, W / 2, 70);
+    g.fillStyle = '#ffd94a'; g.fillText(name, W / 2, 70);
+    drawFish(g, W / 2 - 14, 180, 88);
+    backTex.needsUpdate = true;
+  };
+  const setSignLang = (lang) => { drawBoard(lang); drawBack(lang); };
   setSignLang(null);
 
   // A bulb under the tarp and its warm light on the snow, for the night.
