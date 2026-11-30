@@ -13,7 +13,7 @@ export const ROLL_SPEED = 2.2; // m/s at full stick (walking indoors is 4.2)
 const TURN = 7; // how quickly the chair swings round to where it goes
 const CHAIR_R = 0.38; // the base on its wheels, from the middle
 const WALL = 0.45; // kept this far off the room's edge
-const KICK_RATE = 2.4; // foot pushes a second (both feet) at full speed
+const KICK_RATE = 1.2; // foot pushes a second (both feet) at full speed (halved from 2.4: too busy, Yozi 2026-11-30)
 
 // Pushing along with the feet (Yozi 2026-11-29): sat, each foot in turn
 // reaches forward to the floor (knee straightening) and pulls back under the

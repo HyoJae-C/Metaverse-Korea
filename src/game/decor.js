@@ -380,6 +380,12 @@ export function createDecor(game) {
   }
   $('decor-btn').onclick = () => decor && setDecorating(!decor.editing);
   $('decor-close').onclick = () => decor && setDecorating(false);
+  // Three tabs, one thing in sight at a time (Yozi 2026-11-30: everything
+  // stacked in one sheet was dizzying): furniture, walls and floor, the home.
+  for (const b of $('decor-tabs').children) b.onclick = () => {
+    for (const o of $('decor-tabs').children) o.classList.toggle('on', o === b);
+    for (const p of $('decor-bar').querySelectorAll('.decor-pane')) p.hidden = p.dataset.pane !== b.dataset.tab;
+  };
   $('decor-grid').append(...FURNITURE.map((f) => {
     const b = document.createElement('button');
     b.className = 'decor-item';
