@@ -13,6 +13,7 @@
 //   { kind: 'gift', name, icon, g?: 'kimchi', q?: 0-100 } (a shop bag, or homemade kimchi)
 //   { kind: 'bait', b: '<bait id>', sips: 1-5 (left) } (fishing bait, core/bait.js)
 //   { kind: 'photo', ph: '<photo id>' } (a ride photo, core/ride-photos.js)
+//   { kind: 'camera', c, roll, left } and { kind: 'film', f, roll, left } (core/camera.js)
 //   { kind: 'wrap', w, s, p, c, op, lt? } (a gift-wrapped box, core/wrap.js)
 //   { kind: 'letter', sips: sheets } (letter paper, core/wrap.js)
 
@@ -21,6 +22,7 @@ import { baitEntry } from './bait.js';
 import { recipeOf } from './recipe-book.js';
 import { isKimchi } from './kimchi-market.js';
 import { photoEntry } from './ride-photos.js';
+import { cameraEntry, filmEntry } from './camera.js';
 import { letterEntry, wrapEntry } from './wrap.js';
 
 export const BAG_KEY = 'mk.bag';
@@ -80,6 +82,8 @@ export function cleanEntry(e, { isBook = () => true, maxSips = 5, isPerfume = ()
   if (isStick(e.kind)) return stickEntry(e); // lipstick, blush
   if (e.kind === 'bait') return baitEntry(e);
   if (e.kind === 'photo') return photoEntry(e);
+  if (e.kind === 'camera') return cameraEntry(e);
+  if (e.kind === 'film') return filmEntry(e);
   if (e.kind === 'wrap') return wrapEntry(e);
   if (e.kind === 'letter') return letterEntry(e);
   if (e.kind === 'gift') return giftEntry(e); // a shop purchase, or homemade goods

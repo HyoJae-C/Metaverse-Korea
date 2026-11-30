@@ -570,6 +570,9 @@ try {
   errors.push(`assertion at "${step}": ${e.message.split('\n')[0]}`);
   for (const [n, page] of [['A', a], ['B', b]]) {
     const st = await page.evaluate(() => ({ room: __mk.room()?.id, near: __mk.near(), action: __mk.action(), panel: document.querySelector('#bg-panel')?.textContent?.slice(0, 300) })).catch((x) => x.message);
+    // (what the game's clock was doing: does a timer still fire, is the page in sight, whose turn the rules say it is)
+    const bg = await page.evaluate(async () => { const u = window.__bgUi, q = u?.play, g = q?.g, t0 = performance.now(); await new Promise((r) => setTimeout(r, 300)); return { timer300: Math.round(performance.now() - t0), hidden: document.hidden, open: u?.open, game: q?.game, host: q?.hostId === u?.net?.myId, turn: g?.turn, pos: g?.pos, used: g?.used, over: g?.over, thinkAt: q?.thinkAt, timer: Math.round(u?.timer ?? -1), sinceTurn: q && Math.round(performance.now() - q.turnAt), walk: !!q?.walk, dice: !!q?.dice }; }).catch((x) => x.message);
+    errors.push(`${n} game: ${JSON.stringify(bg)}`);
     errors.push(`${n} state: ${JSON.stringify(st)}`);
   }
   errors.push(...logs.slice(-40));

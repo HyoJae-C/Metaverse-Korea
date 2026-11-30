@@ -79,6 +79,15 @@ export function productModel(kind, color, product = null) {
       add(new THREE.BoxGeometry(0.3, 0.04, 0.2), 0, 0.02, 0, mat('#d9c7a6'));
       for (const ex of [-0.09, 0, 0.09]) for (const ez of [-0.05, 0.05]) add(new THREE.SphereGeometry(0.04, 10, 8).scale(1, 1.3, 1), ex, 0.07, ez);
       break;
+    case 'camera': // a camera on the shelf (core/camera.js): a body, a lens, a top plate
+      add(new THREE.BoxGeometry(0.3, 0.19, 0.12), 0, 0.095);
+      add(new THREE.CylinderGeometry(0.07, 0.07, 0.1, 16).rotateX(Math.PI / 2), 0, 0.095, 0.1, mat('#33363c'));
+      add(new THREE.BoxGeometry(0.3, 0.02, 0.125), 0, 0.2, 0, mat('#c9ccd3'));
+      break;
+    case 'film': // a box of film
+      add(new THREE.BoxGeometry(0.16, 0.2, 0.1), 0, 0.1);
+      add(new THREE.BoxGeometry(0.162, 0.05, 0.102), 0, 0.14, 0, mat('#2a2a31'));
+      break;
     case 'notebook':
       add(new THREE.BoxGeometry(0.3, 0.04, 0.4), 0, 0.02);
       add(new THREE.BoxGeometry(0.28, 0.035, 0.38), 0.01, 0.022, 0, mat('#ffffff'));

@@ -192,6 +192,7 @@ export const GROUPS = [
   [['gdW', 'gdE', 'teheranN', 'seochoN'], ['wide-pants', 'tteugae-knit', 'cap-yard'], { near: 'crossroads' }],
   [['gdE', 'gdW'], ['bitna-clinic', 'saebom-clinic', 'yunseul-derm'], { near: 'clinics' }],
   [['hakdongN', 'hakdongS'], ['saebyeok-living', 'saebyeok-bedroom', 'kkotjam-beds', 'danjang-dressroom', 'white-mood-living', 'white-mood-interior'], { near: 'furniture' }],  [['teheranN', 'teheranS', 'gdE'], ['teheran-tv'], { near: 'teheran' }], // (Yozi 2026-11-29: big TVs; last, so it takes a lot left free and no other shop moves)
+  [['teheranN', 'teheranS', 'gdE'], ['memodury-camera'], { near: 'teheran' }], // (Yozi 2026-11-30: cameras; after the TVs, so no other shop moves)
 ];
 // Why each moved shop is here (stores.json "why"). The clothes shops are
 // three of Euljiro's that belonged to no group there: its skirt shops and the
@@ -210,9 +211,10 @@ export const WHY = {
   'white-mood-living': WHITE_MOOD, 'white-mood-interior': WHITE_MOOD,
   'fullpower-gaming': GAMING, 'fullpower-gaming-room': GAMING,
   'teheran-tv': 'Fictional shop by Teheran Appliance Mart at the Gangnam Station corner of Teheran-ro (Yozi 2026-11-29: three bigger TVs for the home, on a stand or on the wall; its own shop because a furniture shop sells three pieces).',
+  'memodury-camera': 'Fictional camera shop by Teheran Appliance Mart at the Gangnam Station corner of Teheran-ro (Yozi 2026-11-30: cameras you hold and look through, three kinds, film and a developing counter; meMODUry is the game\'s own brand, memory with MODU in it).',
 };
 // The shops made new here, not moved from elsewhere.
-export const NEW_SHOPS = ['yunseul-derm', 'white-mood-living', 'white-mood-interior', 'fullpower-gaming', 'fullpower-gaming-room', 'teheran-tv'];
+export const NEW_SHOPS = ['yunseul-derm', 'white-mood-living', 'white-mood-interior', 'fullpower-gaming', 'fullpower-gaming-room', 'teheran-tv', 'memodury-camera'];
 
 // The lots each shop gets (local metres), and the screens' wall spots.
 export function placeShops(stores = readJson('stores.json').stores) {
