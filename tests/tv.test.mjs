@@ -9,7 +9,8 @@ const memory = () => { const m = new Map(); return { getItem: (k) => (m.has(k) ?
 test('three big TVs, each a stand piece and a wall piece of the same thing to own', async () => {
   const { FURNITURE, buildFurniture, furnitureById, furnitureCollider } = await import('../src/core/furniture.js');
   const { ITEMS, canHaveMany } = await import('../src/core/inventory.js');
-  assert.deepEqual(TV_SIZES.map((s) => s[1]), [55, 65, 85]);
+  assert.deepEqual(TV_SIZES.map((s) => s[1]), [55, 70, 98]);
+  for (const [, n, w, h] of TV_SIZES) assert.ok(Math.abs(Math.hypot(w, h) / 0.0254 - n) < 1 && Math.abs(w / h - 16 / 9) < 0.02, `${n} inch: a real 16:9 screen`);
   let last = 0;
   for (const [id, , w] of TV_SIZES) {
     const stand = furnitureById(id), wall = furnitureById(wallId(id));

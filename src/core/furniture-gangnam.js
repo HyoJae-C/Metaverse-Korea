@@ -43,11 +43,11 @@ const screenMat = () => new THREE.MeshBasicMaterial({ map: gameScreen() });
 export const GANGNAM_FURNITURE = [
   // --- 화이트 무드: white and light oak ---
   ['f-white-sofa', '🛋️', [2.0, 0.9], 2, { en: 'White fabric sofa', ko: '화이트 패브릭 소파', ja: '白いファブリックソファ', zh: '白色布艺沙发' }, (g, part) => {
-    part(soft(2.0, 0.22, 0.9, 0.06), WHITE, 0, 0.24, 0); // the base
-    for (const x of [-0.46, 0.46]) part(soft(0.9, 0.14, 0.72, 0.06), WHITE, x, 0.42, 0.08); // two seat cushions
-    part(soft(1.9, 0.5, 0.2, 0.08), WHITE, 0, 0.6, -0.34); // the back
-    for (const x of [-0.92, 0.92]) part(soft(0.18, 0.42, 0.88, 0.07), WHITE, x, 0.43, 0); // round arms
-    for (const x of [-0.5, 0.5]) part(soft(0.42, 0.36, 0.12, 0.08), WHITE2, x, 0.68, -0.18).rotation.x = -0.15; // back pillows
+    part(soft(2.0, 0.16, 0.9, 0.06), WHITE, 0, 0.21, 0); // the base (seat top 0.38 m: the height the sitting pose is made for, Yozi 2026-11-30)
+    for (const x of [-0.46, 0.46]) part(soft(0.9, 0.14, 0.72, 0.06), WHITE, x, 0.30, 0.08); // two seat cushions
+    part(soft(1.9, 0.5, 0.2, 0.08), WHITE, 0, 0.48, -0.34); // the back
+    for (const x of [-0.92, 0.92]) part(soft(0.18, 0.4, 0.88, 0.07), WHITE, x, 0.33, 0); // round arms
+    for (const x of [-0.5, 0.5]) part(soft(0.42, 0.36, 0.12, 0.08), WHITE2, x, 0.56, -0.18).rotation.x = -0.15; // back pillows
     for (const x of [-0.9, 0.9]) for (const z of [-0.36, 0.36]) part(new THREE.CylinderGeometry(0.025, 0.018, 0.13, 8), OAK, x, 0.065, z); // oak legs
   }],
   ['f-white-dining', '🍽️', [1.4, 1.0], false, { en: 'Round white table and chairs', ko: '화이트 원형 식탁과 의자', ja: '白い丸テーブルと椅子', zh: '白色圆桌和椅子' }, (g, part) => {
@@ -87,15 +87,15 @@ export const GANGNAM_FURNITURE = [
       const leg = box(0.05, 0.04, 0.32, Math.sin(a) * 0.16, 0.08, Math.cos(a) * 0.16, BLACK2); leg.rotation.y = a;
       part(new THREE.SphereGeometry(0.035, 8, 6), BLACK, Math.sin(a) * 0.3, 0.035, Math.cos(a) * 0.3);
     }
-    part(new THREE.CylinderGeometry(0.03, 0.035, 0.3, 10), '#8a8f96', 0, 0.25, 0); // gas lift
-    part(soft(0.52, 0.1, 0.5, 0.05), BLACK, 0, 0.45, 0.02); // seat
-    for (const x of [-0.24, 0.24]) part(soft(0.06, 0.1, 0.46, 0.03), NEON, x, 0.5, 0.02); // raised neon side bolsters
-    const back = part(soft(0.5, 0.82, 0.12, 0.1), BLACK, 0, 0.93, -0.25); back.rotation.x = -0.12; // tall racing back
-    for (const x of [-0.17, 0.17]) { const st = box(0.05, 0.7, 0.01, x, 0.92, -0.18, NEON); st.rotation.x = -0.12; } // neon stripes
-    part(soft(0.3, 0.1, 0.1, 0.05), BLACK2, 0, 1.08, -0.16).rotation.x = -0.12; // head pillow
+    part(new THREE.CylinderGeometry(0.03, 0.035, 0.17, 10), '#8a8f96', 0, 0.185, 0); // gas lift (set low: seat top 0.38 m, the height the sitting pose is made for, Yozi 2026-11-30)
+    part(soft(0.52, 0.1, 0.5, 0.05), BLACK, 0, 0.32, 0.02); // seat
+    for (const x of [-0.24, 0.24]) part(soft(0.06, 0.1, 0.46, 0.03), NEON, x, 0.37, 0.02); // raised neon side bolsters
+    const back = part(soft(0.5, 0.82, 0.12, 0.1), BLACK, 0, 0.80, -0.25); back.rotation.x = -0.12; // tall racing back
+    for (const x of [-0.17, 0.17]) { const st = box(0.05, 0.7, 0.01, x, 0.79, -0.18, NEON); st.rotation.x = -0.12; } // neon stripes
+    part(soft(0.3, 0.1, 0.1, 0.05), BLACK2, 0, 0.95, -0.16).rotation.x = -0.12; // head pillow
     for (const s of [-1, 1]) { // armrests
-      box(0.04, 0.2, 0.04, 0.3 * s, 0.56, 0, BLACK2);
-      box(0.08, 0.03, 0.28, 0.3 * s, 0.67, 0.02, BLACK);
+      box(0.04, 0.2, 0.04, 0.3 * s, 0.43, 0, BLACK2);
+      box(0.08, 0.03, 0.28, 0.3 * s, 0.54, 0.02, BLACK);
     }
   }],
   ['f-gaming-desk', '🖥️', [1.4, 0.7], false, { en: 'Gaming desk with two monitors', ko: '게이밍 책상과 모니터 2대', ja: 'モニター2台のゲーミングデスク', zh: '双屏电竞桌' }, (g, part, box, glow) => {
