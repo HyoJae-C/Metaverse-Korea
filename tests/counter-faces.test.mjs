@@ -80,3 +80,12 @@ test("Myeongdong's night carts: each seller's face over the cart", () => {
   assert.ok(b.vendors.length >= 16);
   check('night carts', b.group, b.vendors.map((v, i) => ['seller ' + i, v]));
 });
+
+test("the bungeoppang truck: the seller's face over the irons, under the board", async () => {
+  const { buildBungeoTruck } = await import('../src/core/bungeo-truck-model.js');
+  const { BUY_Z, SELLER } = await import('../src/core/bungeo-truck.js');
+  const b = buildBungeoTruck();
+  // (he stands on the truck's bed; the camera is taken from as high above him, where the tarp would hide him first)
+  const bad = hiddenFace(b.group, b.seller, { ahead: BUY_Z - SELLER.z });
+  assert.equal(bad.length, 0, `hidden in ${bad.length} views, e.g. ${JSON.stringify(bad[0])}`);
+});

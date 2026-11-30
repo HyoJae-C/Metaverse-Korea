@@ -5,6 +5,19 @@
 // language (繁體中文 is made from zh; a language left out reads the English).
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
+  { d: '2026-11-30', e: '🐟', t: {
+    en: 'When it snows, a bungeoppang truck sometimes parks by a subway station: a different one each day',
+    ko: '눈 오는 날, 가끔 지하철역 앞에 붕어빵 트럭이 나와요: 날마다 다른 역',
+    ja: '雪の日、ときどき地下鉄駅前にプンオパンのトラックが：毎日ちがう駅に',
+    zh: '下雪天，地铁站前偶尔会出现鲫鱼饼小货车：每天换一个站',
+    es: 'Cuando nieva, a veces un camión de bungeoppang aparca junto a una estación: cada día una distinta',
+    fr: 'Quand il neige, un camion de bungeoppang se gare parfois près d\'une station : une différente chaque jour',
+    pt: 'Quando neva, às vezes um caminhão de bungeoppang para perto de uma estação: uma diferente a cada dia',
+    vi: 'Khi tuyết rơi, thỉnh thoảng xe bungeoppang đỗ trước một ga tàu điện: mỗi ngày một ga',
+    id: 'Saat salju turun, kadang truk bungeoppang parkir di depan stasiun: tiap hari stasiun berbeda',
+    th: 'วันที่หิมะตก บางครั้งรถขายบุงออปังจะมาจอดหน้าสถานีรถไฟใต้ดิน: เปลี่ยนสถานีทุกวัน',
+    ar: 'عند تساقط الثلج، تقف أحيانًا شاحنة البونغوبانغ أمام محطة مترو: محطة مختلفة كل يوم',
+  } },
   { d: '2026-11-30', e: '🏙️', t: {
     en: 'Home is now Modumodu Foret, the twin towers by Seoul Forest: a garden, and the Han from your window',
     ko: '우리 집이 서울숲역 옆 쌍둥이 타워 모두모두 포레로: 단지 정원과 사무동, 창밖엔 한강',

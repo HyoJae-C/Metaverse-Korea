@@ -1331,4 +1331,5 @@ export const AR = {
   "invite.later": "لاحقًا",
   "climbWall.name": "جدار التسلق في تتوكسوم",
   "climbWall.soon": "قيد التحضير. لم يُفتح بعد.",
+  "bungeo.out": "🐟 الثلج يتساقط: شاحنة البونغوبانغ أمام محطة {station}!",
 };

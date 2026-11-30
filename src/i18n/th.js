@@ -1331,4 +1331,5 @@ export const TH = {
   "invite.later": "ไว้ทีหลัง",
   "climbWall.name": "ผาจำลองตุกซอม",
   "climbWall.soon": "กำลังเตรียมการ ยังไม่เปิด",
+  "bungeo.out": "🐟 หิมะตกแล้ว: รถขายบุงออปังมาจอดหน้าสถานี {station}!",
 };
