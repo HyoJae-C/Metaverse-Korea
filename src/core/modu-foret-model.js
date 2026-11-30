@@ -8,12 +8,12 @@
 // Round them, the complex's own grounds (Yozi 2026-11-30: tidy, like an
 // apartment complex): paving on the real site's outline, a clipped hedge
 // with a row of trees inside it, lawn beds with shrubs, gate posts at the
-// ways in; the office tower east of tower B (a chequered glass face) and the
+// ways in (the street side at the office's foot is open: the station's exit comes up there); the office tower east of tower B (a chequered glass face) and the
 // low white hall south of it. Loaded when the city is built
-// (core/landmarks.js); seven draw calls in all.
+// (core/landmarks.js); eight draw calls in all.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { FORET_H, FORET_WINGS, FORET_SITE, FORET_OFFICE, FORET_HALL, FORET_GATES, FORET_CELL, foretHedges, foretBeds, inPoly, distToLine } from './modu-foret-shape.js';
+import { FORET_H, FORET_WINGS, FORET_TOWERS, FORET_DOOR, FORET_WALK, FORET_EXIT_WALKS, FORET_SITE, FORET_OFFICE, FORET_HALL, FORET_GATES, FORET_CELL, foretHedges, foretBeds, inPoly, distToLine } from './modu-foret-shape.js';
 import { glowAtNight, dimAtNight } from './weather.js';
 
 const BAY = 1.05, FLOOR = 1; // a window bay and a floor, at 1/4 (real: about 4.2 m and 4 m)
@@ -115,8 +115,9 @@ const GREENS = ['#5f9a58', '#6fae62', '#558c50', '#7cb86c'];
 const hash = (x, z) => { const h = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453; return h - Math.floor(h); };
 
 // The grounds, in the landmark's frame (o: its place on the map).
-function buildGrounds(g, o, mats) {
+function buildGrounds(g, o, mats, doorM) {
   const flat = [], plants = [];
+  addEntrance(g, doorM, flat, plants);
   const at = (geo, x, y, z) => geo.translate(x - o.x, y, z - o.z);
   // Paving: the whole site, just over the park's grass.
   const shape = new THREE.Shape(FORET_SITE.map(([x, z]) => new THREE.Vector2(x - o.x, -(z - o.z))));
@@ -125,6 +126,7 @@ function buildGrounds(g, o, mats) {
   flat.push(tint(paving, '#d0cbc2'));
   // Lawn beds with a stone kerb, a shrub or a small tree on some.
   const beds = foretBeds();
+  const door = [FORET_TOWERS[0].x, FORET_TOWERS[0].z];
   for (const [x, z] of beds) {
     const lawn = new THREE.BoxGeometry(FORET_CELL, 0.12, FORET_CELL);
     lawn.deleteAttribute('uv');
@@ -134,9 +136,9 @@ function buildGrounds(g, o, mats) {
     const trunk = new THREE.CylinderGeometry(0.07 * s, 0.1 * s, 0.9 * s, 5);
     trunk.deleteAttribute('uv');
     plants.push(tint(at(trunk, x, 0.45 * s, z), '#7a5a40'));
-    const crown = pine ? new THREE.ConeGeometry(0.62 * s, 1.9 * s, 7) : new THREE.IcosahedronGeometry(0.78 * s, 0);
+    const crown = pine ? new THREE.ConeGeometry(0.6 * s, 1.5 * s, 7) : new THREE.IcosahedronGeometry(0.78 * s, 0);
     crown.deleteAttribute('uv');
-    plants.push(tint(at(crown, x, (pine ? 1.6 : 1.45) * s, z), GREENS[Math.floor(hash(x, z) * GREENS.length)]));
+    plants.push(tint(at(crown, x, (pine ? 1.45 : 1.45) * s, z), GREENS[Math.floor(hash(x, z) * GREENS.length)]));
   };
   const shrub = (x, z, s) => {
     const b = new THREE.IcosahedronGeometry(0.45 * s, 0).scale(1, 0.75, 1);
@@ -145,7 +147,8 @@ function buildGrounds(g, o, mats) {
   };
   for (const [x, z] of beds) {
     const h = hash(x, z);
-    if (h < 0.3) tree(x, z, 1.5 + h * 2, h < 0.12);
+    const byDoor = Math.hypot(x - door[0], z - door[1]) < 7; // (only low shrubs by the home's door)
+    if (h < 0.3 && !byDoor) tree(x, z, 1.1 + h * 1.6, h < 0.12);
     else if (h < 0.75) shrub(x + (h - 0.5), z + (0.5 - h), 0.8 + h * 0.6);
   }
   // The hedge round the edge, clipped square, and a row of trees just inside it.
@@ -155,22 +158,27 @@ function buildGrounds(g, o, mats) {
     box.rotateY(-Math.atan2(b[1] - a[1], b[0] - a[0]));
     plants.push(tint(at(box, (a[0] + b[0]) / 2, 0.375, (a[1] + b[1]) / 2), '#4f8a4c'));
   }
-  const walls = [FORET_OFFICE.p, FORET_HALL.p];
+  // (Yozi 2026-11-30: the row stood inside the hedge and tall, crowding the
+  // ways in. Now outside it, lower, well back from the gates; none on the
+  // street side, which is pavement.)
+  const walks = [FORET_WALK, ...FORET_EXIT_WALKS, [[-257, 30], [-270, 33], [-282, 30]]]; // (and the Station Path south of the grounds)
   let run = 0;
   FORET_SITE.forEach((a, i) => {
     const b = FORET_SITE[(i + 1) % FORET_SITE.length], len = Math.hypot(b[0] - a[0], b[1] - a[1]);
-    const nx = -(b[1] - a[1]) / len, nz = (b[0] - a[0]) / len; // (to one side: checked below that it is the inside)
+    const nx = -(b[1] - a[1]) / len, nz = (b[0] - a[0]) / len; // (to one side: checked below that it is the outside)
     for (let d = 0; d < len; d += 0.5) {
-      if ((run += 0.5) < 4.5) continue;
-      let p = [a[0] + (b[0] - a[0]) * d / len + nx * 1.5, a[1] + (b[1] - a[1]) * d / len + nz * 1.5];
-      if (!inPoly(p, FORET_SITE)) p = [p[0] - nx * 3, p[1] - nz * 3];
-      if (!inPoly(p, FORET_SITE) || FORET_GATES.some((q) => Math.hypot(q[0] - p[0], q[1] - p[1]) < q[2] + 1.3) || walls.some((w) => inPoly(p, w) || distToLine(p, w, true) < 1.6)) continue;
+      if ((run += 0.5) < 5) continue;
+      let p = [a[0] + (b[0] - a[0]) * d / len + nx * 1.6, a[1] + (b[1] - a[1]) * d / len + nz * 1.6];
+      if (inPoly(p, FORET_SITE)) p = [p[0] - nx * 3.2, p[1] - nz * 3.2];
+      if (inPoly(p, FORET_SITE) || distToLine(p, FORET_SITE, true) < 1.4 || p[0] > -252) continue;
+      if (FORET_GATES.some((q) => Math.hypot(q[0] - p[0], q[1] - p[1]) < q[2] + 5) || walks.some((w) => distToLine(p, w) < 3.5)) continue;
       run = 0;
-      tree(p[0], p[1], 2 + hash(p[0], p[1]) * 0.8, i % 3 === 0);
+      tree(p[0], p[1], 1.2 + hash(p[0], p[1]) * 0.5, i % 3 === 0);
     }
   });
   // Gate posts: a pair of white stone posts at each way in.
   for (const q of FORET_GATES) {
+    if (q[2] > 5) continue; // (the open street side at the office's foot: no posts)
     const along = FORET_SITE.map((a, i) => [a, FORET_SITE[(i + 1) % FORET_SITE.length]]).sort((s, t) => distToLine(q, s) - distToLine(q, t))[0];
     const len = Math.hypot(along[1][0] - along[0][0], along[1][1] - along[0][1]), ux = (along[1][0] - along[0][0]) / len, uz = (along[1][1] - along[0][1]) / len;
     for (const s of [-1, 1]) {
@@ -188,6 +196,52 @@ function buildGrounds(g, o, mats) {
     m.name = name;
     g.add(m);
   }
+}
+
+// The home's entrance in tower A (Yozi 2026-11-30: a shop's green sign and
+// striped awning did not suit it): a white stone portal with bronze-framed
+// glass doors, a dark name board over them in gold letters, a planter either
+// side. In the tower's own frame; the door's ring is the storefront's
+// (homes.json front "landmark").
+function nameBoard() {
+  const c = document.createElement('canvas');
+  c.width = 1024; c.height = 256;
+  const g = c.getContext('2d');
+  g.fillStyle = '#1c2740'; g.fillRect(0, 0, 1024, 256);
+  g.strokeStyle = '#c9a45c'; g.lineWidth = 6; g.strokeRect(14, 14, 996, 228);
+  g.fillStyle = '#e6c787'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.font = '600 92px Georgia, "Times New Roman", serif';
+  g.fillText('MODUMODU FORET', 512, 104, 920);
+  g.font = '600 50px "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif';
+  g.fillText('모 두 모 두   포 레', 512, 194);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  return t;
+}
+function addEntrance(g, M, flat, plants) {
+  const [dx, dz] = FORET_DOOR; // the middle of the door on the wall; +z is out
+  const put = (list, geo, x, y, z, col) => { geo.deleteAttribute('uv'); geo.translate(dx + x, y, dz + z); geo.applyMatrix4(M); list.push(tint(geo, col)); };
+  const box = (list, w, h, d, x, y, z, col) => put(list, new THREE.BoxGeometry(w, h, d), x, y, z, col);
+  for (const sx of [-1, 1]) box(flat, 0.5, 3.5, 0.7, sx * 2.05, 1.75, 0.35, '#f3f1ec'); // the portal's piers
+  box(flat, 4.6, 0.3, 0.9, 0, 3.42, 0.45, '#f3f1ec'); // and its lintel
+  box(flat, 3.6, 2.35, 0.08, 0, 1.175, 0.28, '#9fc3d6'); // glass
+  for (const x of [-1.8, -0.9, 0, 0.9, 1.8]) box(flat, x === 0 ? 0.1 : 0.07, 2.35, 0.12, x, 1.175, 0.3, '#8a6a3a'); // bronze frames
+  for (const y of [0.05, 2.35]) box(flat, 3.7, 0.1, 0.12, 0, y, 0.3, '#8a6a3a');
+  for (const sx of [-1, 1]) box(flat, 0.05, 0.7, 0.06, sx * 0.14, 1.15, 0.38, '#d9b56a'); // the handles
+  box(flat, 4.2, 0.06, 2.2, 0, 0.09, 1.4, '#b9b2a6'); // a darker stone mat to the door
+  for (const sx of [-1, 1]) {
+    box(flat, 0.8, 0.6, 0.8, sx * 2.9, 0.3, 0.6, '#3a4763'); // planters
+    const b = new THREE.IcosahedronGeometry(0.5, 1);
+    put(plants, b, sx * 2.9, 1.0, 0.6, '#4f8a4c');
+  }
+  const board = new THREE.Mesh(new THREE.PlaneGeometry(3.5, 0.875), new THREE.MeshLambertMaterial({ map: nameBoard(), emissive: 0xffffff }));
+  board.material.emissiveMap = board.material.map;
+  glowAtNight(board.material, 0.7, 0.15); // (lit after dark, like a real building's name)
+  board.geometry.translate(dx, 2.86, dz + 0.31);
+  board.geometry.applyMatrix4(M);
+  board.name = 'foret-name';
+  g.add(board);
 }
 
 // The office tower and the hall: parts for the same merged meshes as the towers.
@@ -247,7 +301,7 @@ export function buildModuForet(g, l) {
     m.castShadow = m.receiveShadow = true;
     g.add(m);
   }
-  buildGrounds(g, o, { tinted: new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }) });
+  buildGrounds(g, o, { tinted: new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }) }, new THREE.Matrix4().makeRotationY(o.ry));
   g.traverse((m) => { if (m.isMesh) m.castShadow = m.receiveShadow = true; });
   g.name = 'modu-foret';
 }
