@@ -630,8 +630,8 @@ for (const t of FORET_TOWERS) EXTRA.push({ h: FORET_H, custom: true, p: FORET_OU
 for (const b of [FORET_OFFICE, FORET_HALL]) EXTRA.push({ h: b.h, custom: true, p: b.p });
 for (const [a, b] of foretHedges()) BLOCKERS.push({ p: rotBox((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, Math.hypot(b[0] - a[0], b[1] - a[1]), 0.6, -Math.atan2(b[1] - a[1], b[0] - a[0])) });
 LANDMARKS.push({ type: 'moduforet', x: FORET_TOWERS[0].x, z: FORET_TOWERS[0].z, clear: 9, towers: FORET_TOWERS, site: FORET_SITE, keepClear: FORET_GATES.map(([x, z, r]) => [x, z, Math.min(r, 3) + 5]), real: [37.54498, 127.04371] });
-// The home's door (homes.json "at"): 2.5 m out from tower A's east wall.
-export const FORET_HOME_AT = foretAt(FORET_TOWERS[0], FORET_DOOR[0], FORET_DOOR[1] + 2.5);
+// The home's door (homes.json "at"): 2.9 m out from tower A's east wall (clear of the portal and its stone mat: Yozi 2026-11-30).
+export const FORET_HOME_AT = foretAt(FORET_TOWERS[0], FORET_DOOR[0], FORET_DOOR[1] + 2.9);
 // Where the home's door was until 2026-11-29 (the block east of Wangsimni-ro,
 // its north wall): a sign that the home moved (Yozi 2026-11-29).
 export const OLD_HOME_SIGN = { x: -219.1, z: 34.2, ry: 2.785 };

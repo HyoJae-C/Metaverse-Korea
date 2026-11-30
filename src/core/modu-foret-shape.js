@@ -41,7 +41,7 @@ export const FORET_OFFICE = { h: 39, p: [[-256.8, 14.7], [-250, 15.3], [-249, 1.
 export const FORET_HALL = { h: 5, p: [[-257.6, 24], [-250.8, 24.5], [-250.3, 17], [-257.1, 16.6]] };
 // The walk through the grounds (made up): in from Wangsimni-ro to the home's
 // door, on past tower B and out to the Station Path.
-export const FORET_WALK = [[-251, -11.5], [-257, -11.5], [-254.5, -5], [-265.3, 8.8], [-270, 33]];
+export const FORET_WALK = [[-251, -11.5], [-256.7, -11.7], [-254.5, -5], [-265.3, 8.8], [-270, 33]];
 // Gaps in the hedge [x, z, half its width]: where the walk comes in and goes
 // out, and the whole street side at the office's foot, where Seoul Forest
 // Station's exit 1 comes up (region.json: -247.4, 12.7, its mouth to the north).
