@@ -9,7 +9,7 @@
       "size": "medium",
       "name": { "ko": "모두모두 포레", "en": "Modumodu Foret" },
       "tagline": { "en": "Your apartment: decorate it your way", "ko": "나만의 아파트, 마음대로 꾸며 보세요" },
-      "at": [-256.7, -11.7], "front": "landmark", "face": 2.145,
+      "at": [-257.4, -11.2], "front": "landmark", "face": 2.145,
       "why": "Our own name and design, on the real spot of the two apartment towers by Seoul Forest Station (Yozi 2026-11-29): the door is in tower A's east wall (scripts/build-seongsu.mjs FORET_HOME_AT). Before: a made-up block east of exit 2, across Wangsimni-ro.",
       "colors": { "sign": "#3d6b4f", "awning": "#cfe8d5", "accent": "#f6f1e7" },
       "products": []

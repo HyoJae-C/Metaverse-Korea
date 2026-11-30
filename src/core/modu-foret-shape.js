@@ -41,7 +41,7 @@ export const FORET_OFFICE = { h: 39, p: [[-256.8, 14.7], [-250, 15.3], [-249, 1.
 export const FORET_HALL = { h: 5, p: [[-257.6, 24], [-250.8, 24.5], [-250.3, 17], [-257.1, 16.6]] };
 // The walk through the grounds (made up): in from Wangsimni-ro to the home's
 // door, on past tower B and out to the Station Path.
-export const FORET_WALK = [[-251, -11.5], [-256.7, -11.7], [-254.5, -5], [-265.3, 8.8], [-270, 33]];
+export const FORET_WALK = [[-251, -11.5], [-257.4, -11.2], [-254.5, -5], [-265.3, 8.8], [-270, 33]];
 // Gaps in the hedge [x, z, half its width]: where the walk comes in and goes
 // out, and the whole street side at the office's foot, where Seoul Forest
 // Station's exit 1 comes up (region.json: -247.4, 12.7, its mouth to the north).
@@ -89,6 +89,7 @@ export function distToLine([x, z], line, closed = false) {
 }
 // The planted beds: squares of lawn (CELL m) wherever the ground is free: off
 // the buildings, the walk, the gates and the hedge. [x, z] of each one's middle.
+const DOOR_MAT = [foretAt(FORET_TOWERS[0], FORET_DOOR[0], FORET_DOOR[1]), foretAt(FORET_TOWERS[0], FORET_DOOR[0], FORET_DOOR[1] + 3.5)]; // its middle line, out from the wall
 export const FORET_CELL = 2;
 export function foretBeds() {
   const walls = [...FORET_TOWERS.map((t) => FORET_OUTLINE.map(([x, z]) => foretAt(t, x, z))), FORET_OFFICE.p, FORET_HALL.p];
@@ -98,6 +99,7 @@ export function foretBeds() {
     if (!inPoly(p, FORET_SITE) || distToLine(p, FORET_SITE, true) < 1.7) continue;
     if (walls.some((w) => inPoly(p, w) || distToLine(p, w, true) < 2)) continue;
     if ([FORET_WALK, ...FORET_EXIT_WALKS].some((w) => distToLine(p, w) < 2.6) || FORET_GATES.some((g) => Math.hypot(g[0] - p[0], g[1] - p[1]) < Math.min(g[2], 4.5) + 2.3)) continue;
+    if (distToLine(p, DOOR_MAT) < 3.4) continue; // (the stone mat out from the home's door: 4.4 m wide)
     out.push(p);
   }
   return out;
