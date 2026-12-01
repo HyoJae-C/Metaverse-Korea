@@ -1,11 +1,12 @@
 // The bungeoppang truck (붕어빵 트럭): a little blue truck with a griddle on
 // its bed, selling fish-shaped pastries from a white paper bag. Rare on
-// purpose (Yozi 2026-11-30): it is out only while it snows, and then only
-// some of the time, in front of one subway station that changes every day.
+// purpose (Yozi 2026-11-30): it is out only some of the time, in winter or
+// in the snow (truckOut below), in front of one subway station that changes
+// every day. It drives up and parks, and drives off when its time is over.
 // Everyone sees the same truck: all of it is worked out from the clock and
 // the shared weather. No three.js here (game/bungeo-truck.js puts it on the
 // street, core/bungeo-truck-model.js draws it).
-import { WEATHER_SLOT_MS } from './weather-roll.js';
+import { WEATHER_SLOT_MS, seasonAt } from './weather-roll.js';
 
 // Where it parks, by station (region.json "subway"): the middle of the
 // truck, its long side along x in its own frame, the counter facing +z (as
@@ -21,7 +22,7 @@ import { WEATHER_SLOT_MS } from './weather-roll.js';
 export const TRUCK_SPOTS = [
   { station: 'seongsu-station', x: 8.6, z: 15.9, ry: -0.358 },
   { station: 'anguk-station', x: -1533.5, z: -902.1, ry: 4.712 },
-  { station: 'seoul-forest-station', x: -259.4, z: 43.4, ry: 4.712 },
+  { station: 'seoul-forest-station', x: -259.6, z: 51.5, ry: 1.571 }, // (in front of exit 2's mouth, to one side: not behind the exit, Yozi 2026-12-01)
   { station: 'gyeongbokgung-station', x: -1867, z: -868, ry: -0.785 },
   { station: 'hongik-univ-station', x: -2922.9, z: -311, ry: 0.755 },
   { station: 'sinchon-station', x: -2622.3, z: -305.1, ry: 2.728 },
@@ -49,17 +50,30 @@ export const truckClear = (spot) => { const [x, z] = local(spot, 0.1, 1.1); retu
 export const seoulDay = (ms) => Math.floor((ms + 9 * 3600e3) / 86400e3);
 export const truckSpot = (ms = Date.now()) => TRUCK_SPOTS[((seoulDay(ms) % TRUCK_SPOTS.length) + TRUCK_SPOTS.length) % TRUCK_SPOTS.length];
 
-// "Sometimes": for each half hour of weather (core/weather-roll.js), the
-// same roll for everyone. With TRUCK_CHANCE 0.5 the truck is out for about
-// half of the snow: 15 % of a winter's day, 5 % of any other season's.
-export const TRUCK_CHANCE = 0.5;
+// When it is out, the same for everyone: rolled for each half hour of
+// weather (core/weather-roll.js). Never in the rain. In winter (Yozi
+// 2026-12-01: it need not snow; in winter it may come more, as an event) it
+// is out whenever it snows and for a third of the other dry half hours:
+// about half of a winter's day. In the other seasons only in the snow, half
+// of the time.
+export const TRUCK_CHANCE = 0.5; // in the snow, outside winter
+export const WINTER_CHANCE = 1 / 3; // a winter half hour with no snow
 export function truckRoll(ms = Date.now()) {
   let h = (Math.floor(ms / WEATHER_SLOT_MS) ^ 0x6b756e67) >>> 0; // (its own salt: not the weather's roll)
   h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d) >>> 0;
   h = Math.imul(h ^ (h >>> 12), 0x297a2d39) >>> 0;
   return ((h ^ (h >>> 15)) >>> 0) / 4294967296;
 }
-export const truckOut = (ms, snowing) => !!snowing && truckRoll(ms) < TRUCK_CHANCE;
+// Winter: Seoul's calendar (December to February), unless an operator has
+// set another season for the weather (admin.html → Weather).
+export const truckWinter = (ms, season) => (season === 'winter' ? true : !season || season === 'auto' || season === 'default' ? seasonAt(ms) === 'winter' : false);
+// kind: the weather now ('clear', 'snow', 'rain'…); season: the operators' setting.
+export function truckOut(ms, kind, season = 'auto') {
+  if (kind === 'rain' || kind === 'storm') return false;
+  const winter = truckWinter(ms, season);
+  if (kind === 'snow') return winter || truckRoll(ms) < TRUCK_CHANCE;
+  return winter && truckRoll(ms) < WINTER_CHANCE;
+}
 
 // What it sells: a bag of three, red bean or custard. Eaten from the hand
 // (held 'food:bungeoppang', core/held.js), one fish a bite.

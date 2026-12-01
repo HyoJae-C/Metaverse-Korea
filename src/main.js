@@ -6192,11 +6192,11 @@ const nightCarts = createNightCarts({
   look: (pr, store) => ({ ...lookAct(pr), run: () => { shop.store = store; shop.openProduct(pr.product); } }),
   onVisit: (store) => { missionEvent('visit', store.id); }, // (as walking into a shop does)
 });
-// The bungeoppang truck (game/bungeo-truck.js): out by a subway station only
-// while it snows, and only some of that time; a different station each day.
+// The bungeoppang truck (game/bungeo-truck.js): drives up to a subway station
+// some of the time in winter or in the snow; a different station each day.
 const bungeoTruck = createBungeoTruck({
   scene, collision, makeNpc: (name, look) => makeNpc($('labels'), name, look), randomLook, signLang: () => (signsTranslated ? getLanguage() : null),
-  night: () => 1 - (1 - darkness()) * (1 - (weather.nightMix || 0)), snowing: () => weather.kind === 'snow', greet: (list, p) => greetAtStalls(p, list),
+  night: () => 1 - (1 - darkness()) * (1 - (weather.nightMix || 0)), weather: () => weather.kind, season: () => weather.settings?.season, greet: (list, p) => greetAtStalls(p, list),
   look: (pr, store) => ({ ...lookAct(pr), run: () => { shop.store = store; shop.openProduct(pr.product); } }),
   toast: (m) => shop.toast(m), stationName: (id) => localName(subwayStations.find((st) => st.id === id)?.name, getLanguage()),
   local: (names) => L(names), outText: (station) => t('bungeo.out', { station }),

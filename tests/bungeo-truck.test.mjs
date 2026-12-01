@@ -5,7 +5,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { TRUCK_SPOTS, TRUCK_CHANCE, TRUCK, BUY_Z, WAITING, truckSpot, truckOut, truckRoll, truckPoint, truckFootprint, truckClear, seoulDay, BUNGEO_STORE, BUNGEO_BITES } from '../src/core/bungeo-truck.js';
+import { TRUCK_SPOTS, TRUCK_CHANCE, WINTER_CHANCE, truckWinter, TRUCK, BUY_Z, WAITING, truckSpot, truckOut, truckRoll, truckPoint, truckFootprint, truckClear, seoulDay, BUNGEO_STORE, BUNGEO_BITES } from '../src/core/bungeo-truck.js';
 import { WEATHER_SLOT_MS } from '../src/core/weather-roll.js';
 import { loadRegionMap } from '../src/core/districts.js';
 import { CollisionMap } from '../src/core/collision.js';
@@ -17,17 +17,29 @@ const R = new URL('../public/regions/another-seoul/', import.meta.url);
 const read = (f) => JSON.parse(readFileSync(new URL(f, R)));
 const region = read('region.json');
 
-test('never out unless it snows, and then about half the time', () => {
-  const t0 = Date.UTC(2026, 11, 1);
-  let out = 0;
-  const N = 4000;
+test('never in the rain; in winter in all the snow and a third of the rest; else in half the snow', () => {
+  const winter = Date.UTC(2026, 11, 10), summer = Date.UTC(2026, 6, 10);
+  const N = 4000, n = { winterDry: 0, summerSnow: 0 };
   for (let i = 0; i < N; i++) {
-    const ms = t0 + i * WEATHER_SLOT_MS;
-    assert.equal(truckOut(ms, false), false);
-    if (truckOut(ms, true)) out++;
-    assert.equal(truckRoll(ms), truckRoll(ms + WEATHER_SLOT_MS - 1), 'one roll for the whole half hour');
+    const w = winter + i * WEATHER_SLOT_MS % (60 * 86400e3), s = summer + i * WEATHER_SLOT_MS % (40 * 86400e3);
+    for (const ms of [w, s]) for (const kind of ['rain', 'storm']) assert.equal(truckOut(ms, kind), false);
+    assert.equal(truckOut(w, 'snow'), true);
+    for (const kind of ['clear', 'cloudy', 'fog']) assert.equal(truckOut(s, kind), false);
+    if (truckOut(w, 'clear')) n.winterDry++;
+    if (truckOut(s, 'snow')) n.summerSnow++;
+    assert.equal(truckOut(w, 'cloudy'), truckOut(w, 'clear'), 'one roll for the half hour, whatever the dry weather');
+    assert.equal(truckRoll(w), truckRoll(w - (w % WEATHER_SLOT_MS) + WEATHER_SLOT_MS - 1), 'one roll for the whole half hour');
   }
-  assert.ok(Math.abs(out / N - TRUCK_CHANCE) < 0.04, `out in ${out} of ${N} snowy half hours`);
+  assert.ok(Math.abs(n.winterDry / N - WINTER_CHANCE) < 0.04, `out in ${n.winterDry} of ${N} dry winter half hours`);
+  assert.ok(Math.abs(n.summerSnow / N - TRUCK_CHANCE) < 0.04, `out in ${n.summerSnow} of ${N} snowy half hours outside winter`);
+  // The operators' season wins over the calendar; "auto" and "default" follow it.
+  assert.equal(truckWinter(summer, 'winter'), true);
+  assert.equal(truckWinter(winter, 'spring'), false);
+  assert.equal(truckWinter(winter, 'auto'), true);
+  assert.equal(truckWinter(winter, 'default'), true);
+  assert.equal(truckWinter(winter), true);
+  assert.equal(truckWinter(summer, 'auto'), false);
+  assert.equal(truckOut(winter, 'snow', 'spring'), truckRoll(winter) < TRUCK_CHANCE);
 });
 
 test('a different station every day, the same all day in Seoul', () => {

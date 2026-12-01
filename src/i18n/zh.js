@@ -1334,5 +1334,5 @@ export const ZH = {
   "invite.later": "以后再说",
   "climbWall.name": "纛岛人工攀岩墙",
   "climbWall.soon": "正在准备中",
-  "bungeo.out": "🐟 下雪了，鲫鱼饼小货车来到了{station}站前！",
+  "bungeo.out": "🐟 黄金鲫鱼饼小货车开到了{station}站前！",
 };
