@@ -5,7 +5,7 @@
 import { CollisionMap } from '../core/collision.js';
 import { foldHomes } from '../core/home-fold.js';
 import { PlantCare, growScale, isPlant } from '../core/plant-growth.js';
-import { FURNITURE, buildFurniture, furnitureById, furnitureCollider, furnitureSeats, isLamp, outsideRoom, pieceBlocked, isSmall, placeRiders, ridersOf, setPhotoSrc, starterLayout, topUnder } from '../core/furniture.js';
+import { FURNITURE, buildFurniture, furnitureById, furnitureCollider, furnitureSeats, isLamp, outsideRoom, pieceBlocked, isSmall, placeRiders, ridersOf, setPhotoSrc, starterLayout, topUnder, TOPS } from '../core/furniture.js';
 import { frameId, photoOfFrame } from '../core/ride-photos.js';
 import * as THREE from 'three';
 import { getLanguage, localName, onLanguageChange, t } from '../core/i18n.js';
@@ -41,7 +41,8 @@ export function createDecor(game) {
         ...(on && furnitureById(id).tv ? { on: true } : {}), // on: a TV showing the news (game/tv.js)
         ...(isPlant(id) && g > 0 && g <= 100 ? { g: g | 0 } : {}), // g: watered days that show, on someone else's plant (mine: mk.plants)
         ...(isTank(id) && Array.isArray(fish) ? { fish: cleanList(id, fish) } : {}),
-        ...(guest && furnitureById(id).appliance === 'fridge' && Array.isArray(fish) ? { food: cleanFood(fish) } : {}) })); // food: on the shelves of someone else's fridge (game/appliances.js shelf) // fish: in someone else's tank (my own come from mk.tanks)
+        ...(guest && furnitureById(id).appliance === 'fridge' && Array.isArray(fish) ? { food: cleanFood(fish) } : {}),
+        ...(guest && id in TOPS && !(y > 0) && Array.isArray(fish) ? { food: cleanFood(fish).slice(0, 4) } : {}) })); // (and what's set out on someone else's table: game/table-food.js) // food: on the shelves of someone else's fridge (game/appliances.js shelf) // fish: in someone else's tank (my own come from mk.tanks)
   }
   function loadDecor(id, room) {
     foldHomes(localStorage); // (the old Sunny Villa layout moves into the one home)
@@ -92,6 +93,7 @@ export function createDecor(game) {
     markPlaced();
     fillTanks();
     if (appl || decor.items.some((i) => furnitureById(i.id)?.appliance === 'fridge')) appliances().then((a) => { a.refill(); a.relook(); }, () => {}); // (what's in the fridge, on its shelves)
+    if (tbl || foodOut()) tableFood().then((a) => { a.refill(); a.relook(); }, () => {}); // (what's set out on the tables)
     if (tvSet || decor.items.some((i) => i.on)) tv().then((m) => m.paint(), () => {}); // (the news on the TVs that are on)
   }
   // The fish in this room's tanks (core/tank-fish.js, loaded with the first
@@ -215,6 +217,7 @@ export function createDecor(game) {
       const a = [i.id, i.x, i.z, i.ry, i.y || 0, i.off ? 1 : 0];
       if (isTank(i.id) && store.list(i.id).length) a.push(store.list(i.id)); // (visitors see the fish too)
       else if (appl && furnitureById(i.id).appliance === 'fridge' && appl.shelf().length) a.push(appl.shelf()); // (and what's in the fridge)
+      else if (tbl && i.id in TOPS && !i.y && tbl.shelf(i).length) a.push(tbl.shelf(i)); // (and the food set out on a table)
       const grown = isPlant(i.id) ? Math.min(100, plantCare().grown(i.id)) : 0;
       if (grown) a[7] = grown; // (and how far a plant has grown)
       if (i.on) { a[6] ??= 0; a[7] ??= 0; a[8] = 1; } // (and a TV that is on)
@@ -227,6 +230,7 @@ export function createDecor(game) {
     swimming = [];
     tankPanel?.close();
     appl?.close();
+    tbl?.close();
     if (homePets) { for (const p of homePets.list.slice()) homePets.remove(p); homePets = null; }
     petsOut = [];
     tvSet?.close();
@@ -610,6 +614,22 @@ export function createDecor(game) {
     const kind = furnitureById(best.id).appliance; // (opens or runs at once, like watering a plant: carry and remove are in Decorate)
     return { key: 'appl:' + best.id, now: true, label: APPL_ICON[kind] + ' ' + t(kind + '.use'), run: () => appliances().then((a) => a.use(best.id), () => {}) };
   }
+  // Food set out on a table (core/table-food.js): mine to put out and take
+  // back, a friend's to eat from (game/table-food.js, loaded the first time
+  // a table is used or a home has food out).
+  let tbl = null, tblLoading = null;
+  const tableFood = () => (tblLoading ||= import('./table-food.js').then((m) => { tbl = m.createTableFood(game, api); if (decor && !decor.guest) game.onLayout?.(); return tbl; }).catch((e) => { tblLoading = null; throw e; }));
+  const foodOut = () => { try { return decor.guest ? decor.items.some((i) => i.food?.length && i.id in TOPS) : (localStorage.getItem('mk.table') || '').length > 2; } catch { return false; } };
+  function tableAct(p) {
+    if (!decor || decor.editing || decor.carry) return null;
+    let best = null, bd = Infinity;
+    for (const it of decor.items) {
+      if (!(it.id in TOPS) || it.y || (decor.guest && !it.food?.length)) continue; // (a visitor: only a table with something on it)
+      const d = Math.hypot(p.x - it.x, p.z - it.z);
+      if (d < Math.max(...furnitureById(it.id).size) / 2 + 0.9 && d < bd) { bd = d; best = it; }
+    }
+    return best && { key: 'table:' + best.id, now: true, label: '🍽️ ' + t(decor.guest ? 'table.eatHere' : 'table.use'), run: () => tableFood().then((a) => a.open(best), () => {}) };
+  }
   // TVs (core/tv-pieces.js): walk up to one in my home to switch it on, and
   // the news comes on (game/tv.js, loaded with the first TV switched on). A
   // big TV can also change between its stand and the wall: an installer's
@@ -650,6 +670,7 @@ export function createDecor(game) {
   // Walked away from the tank (or the fridge): close its panel.
   function tankAway(p) {
     appl?.away(p);
+    tbl?.away(p);
     if (!tankPanel?.isOpen) return;
     const it = decor?.items.find((i) => i.id === tankPanel.tankId);
     if (!it || Math.hypot(p.x - it.x, p.z - it.z) > Math.max(...tankById(it.id).size) / 2 + 1.6) tankPanel.close();
@@ -667,7 +688,7 @@ export function createDecor(game) {
     return level.then((n) => ({ ...item, homeSized: true, store: { ...item.store, roomDims: homeRoom(n) } }));
   }
   $('grow-btn').onclick = () => grow().then((g) => g.open(), () => {});
-  const api = { finish, visit, labelDecor, lampAct: (p) => lampAct(p) || tvAct(p), plantAct, freeSpot, pickMount: (product, buy) => tv().then((m) => m.pickMount(product, buy), () => {}), showTrick, tvFlip, tvVisit: (a) => tv().then((m) => m.showVisit(a), () => {}), tvVisiting: () => tvSet?.visiting ?? null, showPets, petList: () => (decor && !decor.guest ? petsOut : []), pieceActs, footprint: () => (footprint ? (footprint.userData.bad ? 'red' : 'green') : null), grid: () => !!floorGrid, openHome, openGuest, showLayout, layout, closeHome, get decor() { return decor; }, nearestPiece, putDown,
+  const api = { finish, visit, labelDecor, lampAct: (p) => lampAct(p) || tvAct(p), plantAct, freeSpot, pickMount: (product, buy) => tv().then((m) => m.pickMount(product, buy), () => {}), showTrick, tvFlip, tableAct, tableEat: (a, who) => !!tbl?.eatBy(a, who), tvVisit: (a) => tv().then((m) => m.showVisit(a), () => {}), tvVisiting: () => tvSet?.visiting ?? null, showPets, petList: () => (decor && !decor.guest ? petsOut : []), pieceActs, footprint: () => (footprint ? (footprint.userData.bad ? 'red' : 'green') : null), grid: () => !!floorGrid, openHome, openGuest, showLayout, layout, closeHome, get decor() { return decor; }, nearestPiece, putDown,
     closePiece, openPiece, updateCarry, tankAct, applianceAct, tankAway, tick, sizeHome, unstick, saveDecor: () => decor && saveDecor(), rebuildDecor: () => decor && rebuildDecor(), cleanLayout };
   return api;
 }

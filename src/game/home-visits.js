@@ -37,6 +37,8 @@ export const tvVisitMsg = (at) => 'hv:tvi:' + JSON.stringify(at.slice(0, 3).map(
 // A ride photo in a frame (core/ride-photos.js): its picture, sent once to
 // the people in the room (the layout only names it).
 // A visitor at the host's TV: "switch this one" ([piece id, x, z], Yozi 2026-12-01: friends may too).
+// A visitor eats from the host's table ([piece id, x, z, which thing, its name]): the host's game takes it off (game/table-food.js).
+export const tableEatMsg = (it, i, name) => 'hv:eat:' + JSON.stringify([String(it.id), +(+it.x).toFixed(2), +(+it.z).toFixed(2), i | 0, String(name).slice(0, 40)]);
 export const tvFlipMsg = (it) => 'hv:tv:' + JSON.stringify([String(it.id), +(+it.x).toFixed(2), +(+it.z).toFixed(2)]);
 // The host's pet does a trick ([pet item id, trick]): visitors see it too (game/pet-bond.js).
 export const trickMsg = (id, trick) => 'hv:trk:' + JSON.stringify([String(id), String(trick)]);
@@ -46,6 +48,7 @@ export function parseVisitMsg(e) {
   if (e.startsWith('hv:kick:')) return { kick: e.slice(8) };
   if (e.startsWith('hv:ph:')) { const id = e.slice(6, 42), src = e.slice(43); return isPhotoId(id) && e[42] === ':' && okSrc(src) ? { ph: { id, src } } : null; }
   if (e.startsWith('hv:tv:')) { try { const a = JSON.parse(e.slice(6)); return Array.isArray(a) && a.length === 3 && typeof a[0] === 'string' && a[0].length < 40 && Number.isFinite(a[1]) && Number.isFinite(a[2]) ? { tv: a } : null; } catch { return null; } }
+  if (e.startsWith('hv:eat:')) { try { const a = JSON.parse(e.slice(7)); return Array.isArray(a) && a.length === 5 && typeof a[0] === 'string' && a[0].length < 40 && [a[1], a[2]].every(Number.isFinite) && Number.isInteger(a[3]) && a[3] >= 0 && a[3] < 4 && typeof a[4] === 'string' && a[4].length <= 40 ? { eat: a } : null; } catch { return null; } }
   if (e.startsWith('hv:trk:')) { try { const a = JSON.parse(e.slice(7)); return Array.isArray(a) && a.length === 2 && a.every((v) => typeof v === 'string' && v.length < 40) ? { trk: a } : null; } catch { return null; } }
   if (e.startsWith('hv:tvi:')) { try { const a = JSON.parse(e.slice(7)); return Array.isArray(a) && a.length === 3 && a.every(Number.isFinite) ? { tvi: a } : null; } catch { return null; } }
   if (e.startsWith('hv:pet:')) { try { const a = JSON.parse(e.slice(7)); return Array.isArray(a) ? { pets: a.slice(0, 20) } : null; } catch { return null; } }
@@ -58,6 +61,7 @@ export const homeRoom = (base, hostId) => `${base}-home-${hostId}`;
 export function createHomeVisits(game) {
   const { $, t, shop, cloud, decor } = game;
   let lastFlip = 0;
+  const lastEat = new Map(); // visitor → when they last ate from my table
   let hosting = null; // { built, token } while I'm in my own home with visits open
   let guest = null; // { host: { net, name }, timer } while I'm in someone else's home
   let beat = 0, token = 0, sheet = null;
@@ -194,6 +198,10 @@ export function createHomeVisits(game) {
     onMsg(id, e) {
       const m = parseVisitMsg(e);
       if (!m) return false;
+      if (m.eat) { // a visitor eats from my table (no more than a bite a second each)
+        if (hosting && game.others.players.has(id) && performance.now() - (lastEat.get(id) || 0) > 1000) { lastEat.set(id, performance.now()); decor.tableEat?.(m.eat, cleanName(game.others.nameOf(id)) || '?'); }
+        return true;
+      }
       if (m.tv) { // a visitor switched my TV (anyone in my home may; no more than once a second)
         if (hosting && game.others.players.has(id) && performance.now() - lastFlip > 1000) { lastFlip = performance.now(); decor.tvFlip?.(m.tv); }
         return true;
@@ -210,6 +218,7 @@ export function createHomeVisits(game) {
     },
     layoutChanged: sendLayout,
     trick(id, name) { if (hosting && game.others.players.size) game.net.sendEmote(trickMsg(id, name)); },
+    eat(it, i, name) { if (guest) game.net.sendEmote(tableEatMsg(it, i, name)); },
     tvFlip(it) { if (guest) game.net.sendEmote(tvFlipMsg(it)); },
     tvVisit(at) { if (hosting && game.others.players.size) game.net.sendEmote(tvVisitMsg(at)); },
     visitChanged,
