@@ -74,3 +74,31 @@ test('at home a pet walks to a far spot it can reach in a straight line, never t
     for (let k = 0; k <= 1; k += 0.02) assert.ok(!wall(-3 + (to[0] + 3) * k, 3 + (to[1] - 3) * k, 0), 'the way is clear');
   }
 });
+
+test('a visitor\'s copy of a pet goes where the host\'s is and does what it does', async () => {
+  const { petStatesFrom } = await import('../src/game/home-pets.js');
+  const { petStateMsg } = await import('../src/game/home-visits.js');
+  const room = { w: 8, d: 10 }, game = (has) => ({ inventory: { has }, interior: { room, collision: { blocked: () => false } } });
+  const host = homePets(game((id) => id === ids[0] || id === ids[1]), { scene: new THREE.Scene() });
+  const guest = homePets(game(() => false), { scene: new THREE.Scene() }, petsToSend(host));
+  const [a, b] = host.list;
+  a.root.position.set(2, 0, -3); a.state = 'nap'; a.t = 999; a.root.rotation.y = 1;
+  b.root.position.set(-2, 0, 1); b.state = 'walk'; b.target = [3, 4]; b.t = 999;
+  const sent = parseVisitMsg(petStateMsg(host.snapshot())).ps;
+  assert.equal(sent.length, 2);
+  guest.follow(sent);
+  const [ga, gb] = guest.list;
+  assert.deepEqual([ga.root.position.x, ga.root.position.z], [2, -3], 'the first word puts it where the host\'s is');
+  for (let i = 0; i < 200; i++) guest.update(0.05, { x: 0, z: 0 });
+  assert.equal(ga.state, 'nap', 'asleep where the host\'s sleeps, and it stays so');
+  assert.ok(Math.hypot(ga.root.position.x - 2, ga.root.position.z + 3) < 0.05);
+  assert.ok(Math.hypot(gb.root.position.x - 3, gb.root.position.z - 4) < 0.4, 'it walked to where the host\'s is walking');
+  // The host's pet goes up onto something: the copy rises with it.
+  a.root.position.y = 1.4; a.state = 'sit';
+  guest.follow(host.snapshot());
+  for (let i = 0; i < 40; i++) guest.update(0.05, { x: 0, z: 0 });
+  assert.ok(Math.abs(ga.root.position.y - 1.4) < 0.02 && ga.state === 'sit');
+  // Junk from the wire is dropped.
+  assert.deepEqual(petStatesFrom([[ids[0], 1, 2, 0, 0, 'x', 1, 2], [ids[0], 1, 2, 0, 0, 'i', 1], [ids[0], 1e9, 2, 0, 0, 'i', 1, 2], [ids[0], 1, 2, -1, 0, 'i', 1, 2], 'x', [5, 1, 2, 0, 0, 'i', 1, 2]]), []);
+  assert.equal(parseVisitMsg('hv:ps:{}'), null);
+});
