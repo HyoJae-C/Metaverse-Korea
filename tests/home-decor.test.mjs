@@ -62,11 +62,17 @@ test('the free basics are the worn ones', () => {
   }
 });
 
-test('each furniture shop sells three pieces', async () => {
+test('each furniture shop sells three pieces, and six of them a rug as well', async () => {
   const { readFileSync } = await import('node:fs');
   const stores = JSON.parse(readFileSync(new URL('../public/regions/another-seoul/stores.json', import.meta.url))).stores;
   // (Yozi 2026-11-22 picked five pieces: the dressing room sells its two.)
-  for (const s of stores.filter((st) => st.products?.some((p) => p.furniture?.startsWith('f-')))) assert.equal(s.products.length, s.id === 'danjang-dressroom' ? 2 : 3, s.id);
+  // (Yozi 2026-12-01: more rugs, round ones too: one in each of six shops, core/furniture-rugs.js.)
+  const rug = (p) => p.furniture?.startsWith('f-rug-');
+  const shops = stores.filter((st) => st.products?.some((p) => p.furniture?.startsWith('f-')));
+  for (const s of shops) { assert.equal(s.products.filter((p) => !rug(p)).length, s.id === 'danjang-dressroom' ? 2 : 3, s.id); assert.ok(s.products.filter(rug).length <= 1, s.id); }
+  assert.equal(shops.flatMap((s) => s.products).filter(rug).length, 6);
+  const { furnitureById, furnitureCollider } = await import('../src/core/furniture.js');
+  for (const p of shops.flatMap((s) => s.products).filter(rug)) { assert.ok(furnitureById(p.furniture).walkable, p.furniture); assert.equal(furnitureCollider({ id: p.furniture, x: 0, z: 0, ry: 0 }), null, p.furniture + ' never blocks'); }
 });
 
 test('long sofas and benches seat two, beds lie two, cushions sit on the floor', async () => {

@@ -10,6 +10,7 @@
 import * as THREE from 'three';
 import { APPLIANCES } from './appliances.js';
 import { GANGNAM_FURNITURE } from './furniture-gangnam.js';
+import { RUG_FURNITURE } from './furniture-rugs.js';
 
 export const SHOP_FURNITURE = [
   // --- Traditional: 전통 가구 ---
@@ -386,6 +387,8 @@ export const SHOP_FURNITURE = [
   ...APPLIANCES,
   // --- 화이트 무드 and gaming, Gangnam (core/furniture-gangnam.js) ---
   ...GANGNAM_FURNITURE,
+  // --- Rugs, one in each of six shops (core/furniture-rugs.js) ---
+  ...RUG_FURNITURE,
 ];
 
 // The big flower quilt (꽃무늬 이불): big pink and red peonies with green

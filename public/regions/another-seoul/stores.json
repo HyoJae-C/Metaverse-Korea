@@ -3007,7 +3007,8 @@
       "products": [
         {"id": "buy-f-tea-table", "model": "furniture", "furniture": "f-tea-table", "color": "#f3e5c8", "name": {"en": "Floor tea table", "ko": "좌식 찻상", "ja": "座卓の茶台", "zh": "矮茶桌"}, "price": 60000, "desc": {"en": "A low wooden tea table with a tea set, for sitting on the floor.", "ko": "바닥에 앉아 차를 마시는 낮은 나무 찻상이에요. 다기도 놓여 있어요."}},
         {"id": "buy-f-bangseok", "model": "furniture", "furniture": "f-bangseok", "color": "#f3e5c8", "name": {"en": "Floor cushions", "ko": "방석 두 개", "ja": "座布団ふたつ", "zh": "坐垫两个"}, "price": 30000, "desc": {"en": "Two silk floor cushions, red and blue, to sit on Korean-style.", "ko": "빨강·파랑 비단 방석 두 개예요. 바닥에 앉을 때 써요."}},
-        {"id": "buy-f-gyeongdae", "model": "furniture", "furniture": "f-gyeongdae", "color": "#f3e5c8", "name": {"en": "Gyeongdae dressing box", "ko": "경대", "ja": "キョンデ（鏡台）", "zh": "镜台"}, "price": 85000, "desc": {"en": "A small wooden dressing box with a mirror that folds up from the lid.", "ko": "뚜껑에서 거울이 올라오는 작은 나무 화장대예요."}}
+        {"id": "buy-f-gyeongdae", "model": "furniture", "furniture": "f-gyeongdae", "color": "#f3e5c8", "name": {"en": "Gyeongdae dressing box", "ko": "경대", "ja": "キョンデ（鏡台）", "zh": "镜台"}, "price": 85000, "desc": {"en": "A small wooden dressing box with a mirror that folds up from the lid.", "ko": "뚜껑에서 거울이 올라오는 작은 나무 화장대예요."}},
+        {"id": "buy-f-rug-hwamunseok", "model": "furniture", "furniture": "f-rug-hwamunseok", "color": "#f3e5c8", "name": {"en": "Hwamunseok flower mat", "ko": "화문석 돗자리", "ja": "花紋席（ござ）", "zh": "花纹席"}, "price": 75000, "desc": {"en": "A woven sedge mat with flower patterns, cool to sit on in summer.", "ko": "꽃무늬를 넣어 짠 왕골 돗자리예요. 여름에 앉으면 시원해요."}}
       ]
     },
     {
@@ -3023,7 +3024,8 @@
       "products": [
         {"id": "buy-f-retro-sofa", "model": "furniture", "furniture": "f-retro-sofa", "color": "#f3e5c8", "name": {"en": "Retro check sofa", "ko": "레트로 체크 소파", "ja": "レトロなチェックのソファ", "zh": "复古格纹沙发"}, "price": 150000, "desc": {"en": "An orange check sofa on wooden arms and splayed legs.", "ko": "나무 팔걸이에 다리가 벌어진 주황 체크 소파예요."}},
         {"id": "buy-f-steel-stool", "model": "furniture", "furniture": "f-steel-stool", "color": "#f3e5c8", "name": {"en": "Steel stool", "ko": "철제 원형 의자", "ja": "スチールの丸椅子", "zh": "铁艺圆凳"}, "price": 25000, "desc": {"en": "The red round stool from every old Korean eatery.", "ko": "옛날 식당마다 있던 빨간 철제 원형 의자예요."}},
-        {"id": "buy-f-crt-tv", "model": "furniture", "furniture": "f-crt-tv", "color": "#f3e5c8", "name": {"en": "Old-school box TV", "ko": "브라운관 TV", "ja": "ブラウン管テレビ", "zh": "显像管电视"}, "price": 90000, "desc": {"en": "A box TV on a wooden cabinet, rabbit ears and all.", "ko": "나무장 위에 올린 브라운관 TV예요. 안테나도 달렸어요."}}
+        {"id": "buy-f-crt-tv", "model": "furniture", "furniture": "f-crt-tv", "color": "#f3e5c8", "name": {"en": "Old-school box TV", "ko": "브라운관 TV", "ja": "ブラウン管テレビ", "zh": "显像管电视"}, "price": 90000, "desc": {"en": "A box TV on a wooden cabinet, rabbit ears and all.", "ko": "나무장 위에 올린 브라운관 TV예요. 안테나도 달렸어요."}},
+        {"id": "buy-f-rug-check", "model": "furniture", "furniture": "f-rug-check", "color": "#f3e5c8", "name": {"en": "Retro checker rug", "ko": "레트로 체커 러그", "ja": "レトロなチェッカーラグ", "zh": "复古棋盘格地毯"}, "price": 45000, "desc": {"en": "An orange and cream checkerboard rug, straight out of an old tearoom.", "ko": "옛 다방에서 온 듯한 주황·크림 체커 러그예요."}}
       ]
     },
     {
@@ -3055,7 +3057,8 @@
       "products": [
         {"id": "buy-f-modular", "model": "furniture", "furniture": "f-modular", "color": "#f3e5c8", "name": {"en": "Modular sofa", "ko": "모듈 소파", "ja": "モジュールソファ", "zh": "模块沙发"}, "price": 280000, "desc": {"en": "Three soft blocks you can sit on any way, with two cushions.", "ko": "어떻게 앉아도 편한 세 칸짜리 모듈 소파예요."}},
         {"id": "buy-f-beanbag", "model": "furniture", "furniture": "f-beanbag", "color": "#f3e5c8", "name": {"en": "Bean bag", "ko": "빈백", "ja": "ビーズクッション", "zh": "懒人沙发"}, "price": 70000, "desc": {"en": "A big yellow bean bag that hugs you back.", "ko": "몸을 폭 감싸 주는 노란 빈백이에요."}},
-        {"id": "buy-f-mirror", "model": "furniture", "furniture": "f-mirror", "color": "#f3e5c8", "name": {"en": "Round wavy mirror", "ko": "웨이브 원형 거울", "ja": "波形の丸い鏡", "zh": "波浪圆镜"}, "price": 55000, "desc": {"en": "A round standing mirror with a soft wavy frame.", "ko": "테두리가 물결치는 동그란 스탠드 거울이에요."}}
+        {"id": "buy-f-mirror", "model": "furniture", "furniture": "f-mirror", "color": "#f3e5c8", "name": {"en": "Round wavy mirror", "ko": "웨이브 원형 거울", "ja": "波形の丸い鏡", "zh": "波浪圆镜"}, "price": 55000, "desc": {"en": "A round standing mirror with a soft wavy frame.", "ko": "테두리가 물결치는 동그란 스탠드 거울이에요."}},
+        {"id": "buy-f-rug-round-ivory", "model": "furniture", "furniture": "f-rug-round-ivory", "color": "#f3e5c8", "name": {"en": "Ivory round rug", "ko": "아이보리 원형 러그", "ja": "アイボリーの丸いラグ", "zh": "象牙白圆形地毯"}, "price": 60000, "desc": {"en": "A soft round ivory rug with a mint band, 1.8 m across.", "ko": "민트 띠를 두른 포근한 아이보리 원형 러그예요. 지름 1.8 m."}}
       ]
     },
     {
@@ -3152,7 +3155,8 @@
       "products": [
         {"id": "buy-f-white-sofa", "model": "furniture", "furniture": "f-white-sofa", "color": "#f3e5c8", "name": {"en": "White fabric sofa", "ko": "화이트 패브릭 소파", "ja": "白いファブリックソファ", "zh": "白色布艺沙发"}, "price": 300000, "desc": {"en": "A deep white three-seater with round arms, soft back pillows and oak legs. Two can sit.", "ko": "둥근 팔걸이와 푹신한 등쿠션, 원목 다리의 깊은 흰 3인 소파예요. 두 명이 앉을 수 있어요."}},
         {"id": "buy-f-white-dining", "model": "furniture", "furniture": "f-white-dining", "color": "#f3e5c8", "name": {"en": "Round white table and chairs", "ko": "화이트 원형 식탁과 의자", "ja": "白い丸テーブルと椅子", "zh": "白色圆桌和椅子"}, "price": 220000, "desc": {"en": "A round white table on one oak pillar, with two white chairs. A vase and a plate come with it.", "ko": "원목 기둥 하나로 선 흰 원형 식탁과 흰 의자 두 개예요. 꽃병과 접시도 함께예요."}},
-        {"id": "buy-f-white-shelf", "model": "furniture", "furniture": "f-white-shelf", "color": "#f3e5c8", "name": {"en": "White open shelf", "ko": "화이트 오픈 선반", "ja": "白いオープンシェルフ", "zh": "白色开放式书架"}, "price": 150000, "desc": {"en": "A tall white shelf with an oak bottom, styled like a show home: books, vases, a frame and a little plant.", "ko": "바닥만 원목인 키 큰 흰 선반이에요. 책·꽃병·액자·작은 화분으로 모델하우스처럼 꾸며져 있어요."}}
+        {"id": "buy-f-white-shelf", "model": "furniture", "furniture": "f-white-shelf", "color": "#f3e5c8", "name": {"en": "White open shelf", "ko": "화이트 오픈 선반", "ja": "白いオープンシェルフ", "zh": "白色开放式书架"}, "price": 150000, "desc": {"en": "A tall white shelf with an oak bottom, styled like a show home: books, vases, a frame and a little plant.", "ko": "바닥만 원목인 키 큰 흰 선반이에요. 책·꽃병·액자·작은 화분으로 모델하우스처럼 꾸며져 있어요."}},
+        {"id": "buy-f-rug-white-flower", "model": "furniture", "furniture": "f-rug-white-flower", "color": "#f3e5c8", "name": {"en": "White flower rug", "ko": "화이트 꽃 모양 러그", "ja": "白い花形ラグ", "zh": "白色花朵地毯"}, "price": 80000, "desc": {"en": "A white rug shaped like a flower, with a yellow middle.", "ko": "가운데가 노란 꽃 모양 화이트 러그예요."}}
       ]
     },
     {
@@ -3188,7 +3192,8 @@
       "products": [
         {"id": "buy-f-gaming-chair", "model": "furniture", "furniture": "f-gaming-chair", "color": "#f3e5c8", "name": {"en": "Gaming chair", "ko": "게이밍 의자", "ja": "ゲーミングチェア", "zh": "电竞椅"}, "price": 150000, "desc": {"en": "A tall black racing chair with neon stripes and a head pillow. Sit in it.", "ko": "네온 줄무늬와 목쿠션이 달린 키 큰 블랙 레이싱 의자예요. 앉을 수 있어요."}},
         {"id": "buy-f-gaming-desk", "model": "furniture", "furniture": "f-gaming-desk", "color": "#f3e5c8", "name": {"en": "Gaming desk with two monitors", "ko": "게이밍 책상과 모니터 2대", "ja": "モニター2台のゲーミングデスク", "zh": "双屏电竞桌"}, "price": 200000, "desc": {"en": "A black desk with two monitors showing a game, a glowing keyboard, a lit PC tower and a neon strip.", "ko": "게임 화면이 켜진 모니터 2대, 빛나는 키보드, 불 켜진 본체, 네온 줄이 있는 블랙 책상이에요."}},
-        {"id": "buy-f-arcade-mini", "model": "furniture", "furniture": "f-arcade-mini", "color": "#f3e5c8", "name": {"en": "Mini arcade machine", "ko": "미니 오락기", "ja": "ミニアーケード筐体", "zh": "迷你街机"}, "price": 180000, "desc": {"en": "A black arcade cabinet with neon edges, a joystick and three buttons, its screen on.", "ko": "네온 테두리, 조이스틱과 버튼 세 개, 화면이 켜진 블랙 오락기예요."}}
+        {"id": "buy-f-arcade-mini", "model": "furniture", "furniture": "f-arcade-mini", "color": "#f3e5c8", "name": {"en": "Mini arcade machine", "ko": "미니 오락기", "ja": "ミニアーケード筐体", "zh": "迷你街机"}, "price": 180000, "desc": {"en": "A black arcade cabinet with neon edges, a joystick and three buttons, its screen on.", "ko": "네온 테두리, 조이스틱과 버튼 세 개, 화면이 켜진 블랙 오락기예요."}},
+        {"id": "buy-f-rug-neon", "model": "furniture", "furniture": "f-rug-neon", "color": "#f3e5c8", "name": {"en": "Neon line rug", "ko": "네온 라인 러그", "ja": "ネオンラインのラグ", "zh": "霓虹线条地毯"}, "price": 70000, "desc": {"en": "A black rug with neon lines, for under the gaming desk.", "ko": "게이밍 책상 밑에 깔기 좋은 검은 네온 라인 러그예요."}}
       ]
     },
     {
@@ -3266,7 +3271,8 @@
       "products": [
         {"id": "buy-f-low-table", "model": "furniture", "furniture": "f-low-table", "color": "#f3e5c8", "name": {"en": "Low coffee table", "ko": "거실 좌탁", "ja": "リビングのローテーブル", "zh": "客厅矮茶几"}, "price": 80000, "desc": {"en": "A light oak coffee table with a shelf for magazines underneath. Small things can stand on top.", "ko": "잡지 놓는 선반이 달린 밝은 원목 좌탁이에요. 위에 작은 소품을 올릴 수 있어요."}},
         {"id": "buy-f-grand-clock", "model": "furniture", "furniture": "f-grand-clock", "color": "#f3e5c8", "name": {"en": "Grandfather clock", "ko": "괘종시계", "ja": "振り子の大時計", "zh": "落地摆钟"}, "price": 150000, "desc": {"en": "A tall wooden clock with a brass pendulum that really swings.", "ko": "놋쇠 추가 진짜로 흔들리는 키 큰 나무 괘종시계예요."}},
-        {"id": "buy-f-hammock", "model": "furniture", "furniture": "f-hammock", "color": "#f3e5c8", "name": {"en": "Hammock on a stand", "ko": "해먹", "ja": "スタンド付きハンモック", "zh": "带支架的吊床"}, "price": 130000, "desc": {"en": "A striped hammock on its own wooden stand, no trees needed. Lie down in it.", "ko": "나무 없이도 거는 줄무늬 해먹이에요. 누워 볼 수 있어요."}}
+        {"id": "buy-f-hammock", "model": "furniture", "furniture": "f-hammock", "color": "#f3e5c8", "name": {"en": "Hammock on a stand", "ko": "해먹", "ja": "スタンド付きハンモック", "zh": "带支架的吊床"}, "price": 130000, "desc": {"en": "A striped hammock on its own wooden stand, no trees needed. Lie down in it.", "ko": "나무 없이도 거는 줄무늬 해먹이에요. 누워 볼 수 있어요."}},
+        {"id": "buy-f-rug-stripe", "model": "furniture", "furniture": "f-rug-stripe", "color": "#f3e5c8", "name": {"en": "Blue striped runner", "ko": "파란 줄무늬 러너", "ja": "青いストライプのランナー", "zh": "蓝色条纹长地毯"}, "price": 50000, "desc": {"en": "A long blue and white runner for a hallway or the foot of a bed.", "ko": "복도나 침대 발치에 깔기 좋은 파란 줄무늬 긴 러그예요."}}
       ]
     },
     {
