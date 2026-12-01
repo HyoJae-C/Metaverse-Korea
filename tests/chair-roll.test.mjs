@@ -75,9 +75,28 @@ test('walls and other furniture stop it; the room edge too', () => {
   assert.ok(far.chair.x <= 4 - 0.45 + 1e-9, `inside at ${far.chair.x}`);
 });
 
-test("someone else's home: it doesn't roll", () => {
+test("a friend's home I'm visiting: it rolls too", () => {
   const r = room({ guest: true });
-  assert.equal(r.roll.can(), false);
-  r.roll.tick(1 / 60, 1, 0);
-  assert.equal(r.chair.x, 0);
+  assert.equal(r.roll.can(), true);
+  for (let i = 0; i < 30; i++) r.roll.tick(1 / 60, 1, 0);
+  assert.ok(r.chair.x > 0.5);
+  r.roll.stop();
+  assert.equal(r.rebuilt(), 1); // (decor.js doesn't save a guest's layout: the host's game does)
+});
+
+test("the host's game: a visitor rolling the chair carries it, and getting up lays the room again", () => {
+  const r = room();
+  r.game.seated = null;
+  const root = new THREE.Group();
+  root.position.set(r.chair.x, 0, r.chair.z + 0.05);
+  let moves = null;
+  const q = { ch: { root, setMoves: (f) => { moves = f; } }, target: { wc: 1, sit: 1 } };
+  r.roll.peer(q, 1 / 60);
+  for (let i = 0; i < 30; i++) { root.position.x += ROLL_SPEED / 60; r.roll.peer(q, 1 / 60); }
+  assert.ok(r.chair.x > 1, `carried to ${r.chair.x}`);
+  assert.ok(moves, 'their feet push');
+  q.target = { sit: 0 };
+  r.roll.peer(q, 1 / 60);
+  assert.equal(moves, null);
+  assert.equal(r.rebuilt(), 1);
 });
