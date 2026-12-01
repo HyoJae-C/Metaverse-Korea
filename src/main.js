@@ -7133,6 +7133,8 @@ function updateAction(p, tSec) {
     const tarotNext = interior.store?.workshop === 'tarot' && !seated?.tarot ? tarotAction(p, seat) : null;
     if (beauty.surgery) {
       next = null;
+    } else if (interior.train && subway.villainAction(p)) {
+      next = subway.villainAction(p); // 🤫 ask the noisy passenger to keep it down
     } else if (interior.subway && !seated && p.x > GATE_X + 0.5 && Math.abs(p.z) > DOOR_Z - 2.6 && interior.subway.doorsOpen(p.z >= 0 ? 0 : 1) && stationStores.length > 1) {
       const t = p.z >= 0 ? 0 : 1, to = stationStores[stationIndex()].towards?.[t === 0 ? 'up' : 'down'];
       next = { key: 'metro-board:' + t, label: `🚇 ${L(METRO_TEXT.board)} · ${L(t === 0 ? METRO_TEXT.up : METRO_TEXT.down)} → ${to ? localName(to, getLanguage()) : ''}`, run: () => boardTrain(t, interior.subway.doorsOpen(t) || 0.5) };
@@ -7947,6 +7949,7 @@ renderer.setAnimationLoop((now) => {
     for (const o of interior?.audienceNpcs || []) o.ch.animate(dt, 0); // (sitting: their 'sit' activity)
     for (const o of interior?.visitorNpcs || []) o.ch.animate(dt, 0); // (DDP Hall's visitors, standing)
     for (const o of interior?.patronNpcs || []) { o.ch.animate(dt, 0); placeLabels(o, camera, w, h); }
+    subway.villain?.update(dt, camera, w, h); // (a noisy passenger on the train, game/subway-villain.js)
     interior?.massNpcs?.update(dt, camera, w, h); // (the cathedral's Mass)
     interior?.stageShow?.update(dt, camera, w, h); // (the Opera Theater's show)
     interior?.confession?.update(dt, camera, w, h); // (its confession room's priest)
@@ -8155,6 +8158,8 @@ if (new URLSearchParams(location.search).has('debug')) {
     pickStop: (k) => pickStop(k),
     board: (t) => boardTrain(t, interior?.subway?.doorsOpen(t) || 0.5), // (tests/e2e/subway-ride-mp.mjs)
     trainNpcs: () => (interior?.train ? (interior.patronNpcs || []).length : null),
+    forceVillain: (k) => { subway.forceVillain = k; }, // (undefined: back to the timetable's)
+    villain: () => { const v = subway.villain; return v && { kind: v.kind, quiet: v.quiet, x: v.npc.ch.root.position.x, z: v.npc.ch.root.position.z }; },
     leave: () => leaveStore(),
     live: () => liveStage.voice?.debug() ?? null, liveVoice: () => liveStage.voice, // the live café's voice (game/live-voice.js)
     dartSpots: () => interior?.stations?.darts?.map((s) => [s.x, s.z]) ?? null, // the throw lines (game/darts-view.js)

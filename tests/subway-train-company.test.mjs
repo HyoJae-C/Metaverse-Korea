@@ -53,3 +53,17 @@ test('the same train on every device, the next train is another car', () => {
   assert.notEqual(sub.trainRoom(1, 0, t0), sub.trainRoom(1, 1, t0));
   assert.notEqual(sub.trainRoom(1, 0, t0), sub.trainRoom(2, 0, t0));
 });
+
+test('a subway villain on about one train in 8, the same one for everyone on it', async () => {
+  const { villainFor, VILLAINS, VILLAIN_ONE_IN } = await import('../src/core/subway.js');
+  const seen = {};
+  let n = 0, with_ = 0;
+  for (let from = 0; from < 30; from++) for (let t = 0; t < 2; t++) for (let c = 5e6; c < 5e6 + 400; c++) {
+    n++;
+    const v = villainFor(from, t, c);
+    assert.equal(v, villainFor(from, t, c));
+    if (v) { with_++; seen[v] = (seen[v] || 0) + 1; }
+  }
+  assert.ok(Math.abs(with_ / n - 1 / VILLAIN_ONE_IN) < 0.01, `${with_}/${n}`);
+  for (const k of VILLAINS) assert.ok(seen[k] > with_ / VILLAINS.length * 0.8, k);
+});
