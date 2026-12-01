@@ -179,6 +179,10 @@ export function createDecor(game) {
       game.interior.pets = homePets;
     }, (e) => console.warn('home pets', e));
   }
+  // In a home I'm visiting: the host's pet does a trick ([pet item id, trick]); who(): where the host stands.
+  function showTrick([id, name], who) {
+    if (decor?.guest) homePets?.trick?.(homePets.list.find((p) => p.mine === id), name, who);
+  }
   function openHome(store, built) {
     for (const p of game.photos?.all() || []) setPhotoSrc(p.id, p.src); // (my photos in their frames)
     if (!built.decorGroup) { built.decorGroup = new THREE.Group(); built.scene.add(built.decorGroup); }
@@ -663,7 +667,7 @@ export function createDecor(game) {
     return level.then((n) => ({ ...item, homeSized: true, store: { ...item.store, roomDims: homeRoom(n) } }));
   }
   $('grow-btn').onclick = () => grow().then((g) => g.open(), () => {});
-  const api = { finish, visit, labelDecor, lampAct: (p) => lampAct(p) || tvAct(p), plantAct, freeSpot, pickMount: (product, buy) => tv().then((m) => m.pickMount(product, buy), () => {}), tvFlip, tvVisit: (a) => tv().then((m) => m.showVisit(a), () => {}), tvVisiting: () => tvSet?.visiting ?? null, showPets, petList: () => (decor && !decor.guest ? petsOut : []), pieceActs, footprint: () => (footprint ? (footprint.userData.bad ? 'red' : 'green') : null), grid: () => !!floorGrid, openHome, openGuest, showLayout, layout, closeHome, get decor() { return decor; }, nearestPiece, putDown,
+  const api = { finish, visit, labelDecor, lampAct: (p) => lampAct(p) || tvAct(p), plantAct, freeSpot, pickMount: (product, buy) => tv().then((m) => m.pickMount(product, buy), () => {}), showTrick, tvFlip, tvVisit: (a) => tv().then((m) => m.showVisit(a), () => {}), tvVisiting: () => tvSet?.visiting ?? null, showPets, petList: () => (decor && !decor.guest ? petsOut : []), pieceActs, footprint: () => (footprint ? (footprint.userData.bad ? 'red' : 'green') : null), grid: () => !!floorGrid, openHome, openGuest, showLayout, layout, closeHome, get decor() { return decor; }, nearestPiece, putDown,
     closePiece, openPiece, updateCarry, tankAct, applianceAct, tankAway, tick, sizeHome, unstick, saveDecor: () => decor && saveDecor(), rebuildDecor: () => decor && rebuildDecor(), cleanLayout };
   return api;
 }

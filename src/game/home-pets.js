@@ -10,8 +10,9 @@
 // With a dog house or a cat tower in the room (core/furniture-pets.js), a dog
 // now and then goes into its house and a cat up onto its tower (Yozi
 // 2026-12-01), rests there a while and comes back out.
-import { Pets } from '../core/pets.js';
+import { Pets, turn } from '../core/pets.js';
 import { PET_SPOTS } from '../core/furniture-pets.js';
+import { isTrick } from '../core/pet-bond.js';
 import { ITEMS } from '../core/inventory.js';
 import { customPetName, cleanPetName } from '../core/pet-names.js';
 
@@ -53,7 +54,8 @@ export function petSpots(items) {
 
 const DEN_CHANCE = 0.15; // of each new thing a pet thinks of doing ("now and then")
 const ROAM = 0.5; // of the rest: a walk across the room (then the café animal's own mix: walk, sit, nap, play)
-const HOP = 0.6; // seconds to hop in or out
+const HOP = 0.6;
+const TRICK_SECONDS = { sit: 3, paw: 3.5, spin: 2, stand: 3.2, come: 5, roll: 2.4, jump: 2.2, shoulder: 9 }; // seconds to hop in or out
 
 // The pets of a home: café animals that also use the room's dog house and cat tower.
 export class HomePets extends Pets {
@@ -107,6 +109,64 @@ export class HomePets extends Pets {
     return best;
   }
 
+  // A trick its owner asked for (core/pet-bond.js TRICKS). who(): where the
+  // owner stands now ({ x, y, z }), for the tricks that go to them. False if
+  // this animal can't (in its house, mid-trick, not its kind of trick).
+  trick(p, name, who) {
+    if (!p || p.den || p.trick || !isTrick(p.kind, name)) return false;
+    p.trick = { name, t: 0, who, len: TRICK_SECONDS[name], from: [p.root.position.x, p.root.position.z] };
+    p.state = 'idle'; p.t = 999; p.target = null;
+    return true;
+  }
+
+  _trick(p, dt) {
+    const k = p.trick, r = p.root, o = k.who?.() || null;
+    k.t += dt;
+    const u = Math.min(1, k.t / k.len), wave = Math.sin(k.t * 9);
+    const face = () => { if (o) turn(r, Math.atan2(o.x - r.position.x, o.z - r.position.z), dt * 2); };
+    const [fl, fr] = p.legs; // (the front pair)
+    let y = 0;
+    if (k.name === 'sit' || k.name === 'paw') { // down on its haunches, looking at its owner
+      face();
+      p.body.rotation.x = -0.42; p.body.position.y = -0.05; p.head.rotation.x = -0.25; p.tail.rotation.y = wave * 0.7;
+      if (k.name === 'paw') fr.rotation.x = -1.25 - Math.max(0, wave) * 0.25; // one paw held out, bobbing
+    } else if (k.name === 'spin') { // twice round on the spot, with a little hop
+      r.rotation.y += dt * (Math.PI * 4 / k.len);
+      y = Math.abs(Math.sin(k.t * 7)) * 0.1; p.tail.rotation.y = wave * 0.9;
+    } else if (k.name === 'stand') { // up on its hind legs, front paws paddling
+      face();
+      const up = Math.sin(Math.min(1, u * 4) * Math.PI / 2) * (u > 0.85 ? (1 - u) / 0.15 : 1);
+      p.body.rotation.x = -1.05 * up; p.body.position.y = 0.16 * up;
+      fl.rotation.x = -0.6 + wave * 0.4; fr.rotation.x = -0.6 - wave * 0.4;
+    } else if (k.name === 'come') { // trots over to its owner and rubs against them
+      const to = o ? [o.x + 0.45, o.z + 0.2] : k.from, d = Math.hypot(to[0] - r.position.x, to[1] - r.position.z);
+      if (d > 0.3 && u < 0.7) {
+        const step = Math.min(d, 1.6 * dt), nx = r.position.x + (to[0] - r.position.x) / d * step, nz = r.position.z + (to[1] - r.position.z) / d * step;
+        turn(r, Math.atan2(to[0] - r.position.x, to[1] - r.position.z), dt * 2);
+        if (!this.blocked(nx, nz, this.radius * 0.85)) { r.position.x = nx; r.position.z = nz; }
+        p.legs.forEach((l, i) => { l.rotation.x = (i % 2 ? 1 : -1) * Math.sin(k.t * 14) * 0.5; });
+      } else { p.body.rotation.z = wave * 0.18; p.head.rotation.x = -0.2; p.tail.rotation.y = wave * 0.5; } // the rub
+    } else if (k.name === 'roll') { // over onto its back and round, twice
+      p.body.rotation.z = u * Math.PI * 4; p.body.position.y = -0.08 + Math.abs(Math.sin(u * Math.PI * 4)) * 0.1;
+    } else if (k.name === 'jump') { // two high leaps, paws up to catch
+      face();
+      const hop = Math.abs(Math.sin(u * Math.PI * 2));
+      y = hop * 0.7; p.body.rotation.x = -0.5 * hop; fl.rotation.x = fr.rotation.x = -1.2 * hop;
+    } else if (k.name === 'shoulder') { // leaps up, rides on its owner's shoulder, hops back down
+      const at = o ? [o.x + 0.22 * Math.cos(o.ry || 0), (o.y || 0) + 0.98, o.z - 0.22 * Math.sin(o.ry || 0)] : [k.from[0], 0, k.from[1]];
+      const a = Math.min(1, k.t / 0.6), b = Math.max(0, (k.t - (k.len - 0.6)) / 0.6), m = b > 0 ? 1 - b : a; // 0 on the floor … 1 on the shoulder
+      r.position.x = k.from[0] + (at[0] - k.from[0]) * m; r.position.z = k.from[1] + (at[2] - k.from[1]) * m;
+      y = at[1] * m + Math.sin(m * Math.PI) * 0.25;
+      if (o && m === 1) r.rotation.y = o.ry || 0;
+      p.body.rotation.x = m === 1 ? -0.25 : 0; p.tail.rotation.y = wave * 0.4;
+    }
+    r.position.y = y;
+    if (u < 1) return;
+    r.position.y = 0; p.body.rotation.x = 0; p.body.rotation.z = 0;
+    if (k.name === 'shoulder') { r.position.x = k.from[0]; r.position.z = k.from[1]; }
+    p.trick = null; p.state = 'happy'; p.t = 1.2; p.face = r.rotation.y; // (pleased with itself)
+  }
+
   // For tests and pictures: every pet with a free place hops into it now. Returns how many did.
   toDens() {
     let n = 0;
@@ -146,6 +206,7 @@ export class HomePets extends Pets {
       else { p.den = null; p.state = 'idle'; p.t = 0.6; }
     }
     super.update(dt, player);
+    for (const p of this.list) if (p.trick) this._trick(p, dt); // (after the everyday pose, so the trick's pose wins)
   }
 }
 
