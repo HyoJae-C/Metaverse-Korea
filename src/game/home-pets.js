@@ -52,6 +52,7 @@ export function petSpots(items) {
 }
 
 const DEN_CHANCE = 0.15; // of each new thing a pet thinks of doing ("now and then")
+const ROAM = 0.5; // of the rest: a walk across the room (then the café animal's own mix: walk, sit, nap, play)
 const HOP = 0.6; // seconds to hop in or out
 
 // The pets of a home: café animals that also use the room's dog house and cat tower.
@@ -84,7 +85,26 @@ export class HomePets extends Pets {
       p.state = 'walk'; p.target = spot.door.slice(); p.t = 12;
       return;
     }
+    // At home a pet roams more than a café animal does (Yozi 2026-12-01: "the dog
+    // stays in almost one place"): it walks more often, and to a far spot it can
+    // reach in a straight line, so furniture in the way doesn't stop it after a step.
+    const far = Math.random() < ROAM && this._reach(p);
+    if (far) { p.state = 'walk'; p.target = far; p.t = 12; return; }
     super._pick(p, player);
+  }
+
+  // A free spot this pet can walk straight to: the farthest of a few tries (null: boxed in).
+  _reach(p) {
+    const x0 = p.root.position.x, z0 = p.root.position.z, r = this.radius * 0.85;
+    let best = null, bd = 1.5; // (nearer than this isn't worth the walk)
+    for (let i = 0; i < 10; i++) {
+      const [x, z] = this._freeSpot(), d = Math.hypot(x - x0, z - z0);
+      if (d <= bd) continue;
+      let clear = true;
+      for (let k = 0.3; k < d && clear; k += 0.3) clear = !this.blocked(x0 + (x - x0) * k / d, z0 + (z - z0) * k / d, r);
+      if (clear) { best = [x, z]; bd = d; }
+    }
+    return best;
   }
 
   // For tests and pictures: every pet with a free place hops into it now. Returns how many did.

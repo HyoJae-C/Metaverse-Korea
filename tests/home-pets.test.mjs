@@ -60,3 +60,17 @@ test('a dog house and a cat tower offer the pets places to rest, inside their ow
   assert.equal(new Set(spots.map((s) => s.key)).size, 4);
   assert.equal(spots[1].nap, true); // the bed on top is for sleeping
 });
+
+test('at home a pet walks to a far spot it can reach in a straight line, never through furniture', async () => {
+  const { HomePets } = await import('../src/game/home-pets.js');
+  const wall = (x, z, r) => Math.abs(x) > 5 - r || Math.abs(z) > 6 - r || (Math.abs(x) < 0.5 + r && z > -4 - r); // a long sofa down the middle
+  const pets = new HomePets(new THREE.Scene(), { w: 10, d: 12 }, wall, [{ kind: 'dog', name: 'a', rom: 'a', color: '#e39a4f', accent: '#fff', scale: 1 }], () => []);
+  const p = pets.list[0];
+  for (let i = 0; i < 200; i++) {
+    p.root.position.set(-3, 0, 3);
+    const to = pets._reach(p);
+    if (!to) continue;
+    assert.ok(Math.hypot(to[0] + 3, to[1] - 3) > 1.5, 'worth the walk');
+    for (let k = 0; k <= 1; k += 0.02) assert.ok(!wall(-3 + (to[0] + 3) * k, 3 + (to[1] - 3) * k, 0), 'the way is clear');
+  }
+});
