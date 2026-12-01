@@ -35,9 +35,26 @@ export function turnToward(a, b, k) {
   return a + d * Math.min(1, k);
 }
 
+// The chair's place as sent to others ("x,z,ry", to the centimetre), and read back.
+const r2 = (v) => Math.round(v * 100) / 100;
+export const spotOf = (it) => `${r2(it.x)},${r2(it.z)},${r2(it.ry)}`;
+export function parseSpot(v) {
+  if (typeof v !== 'string' || v.length > 40) return null;
+  const [x, z, ry, up] = v.split(',');
+  const n = [x, z, ry].map(Number);
+  if (!n.every(Number.isFinite) || n.some((a) => Math.abs(a) > 100)) return null;
+  return { x: n[0], z: n[1], ry: n[2], up: up === 'up' };
+}
+function setChair(it, x, z, ry) {
+  it.x = x; it.z = z; it.ry = ry;
+  it.mesh.position.x = x; it.mesh.position.z = z;
+  it.mesh.rotation.y = ry;
+}
+
 export function createChairRoll(game) {
   let col = null, moved = false, off = null; // off: me from the chair's middle, in its own frame
   const feet = { t: 0, amp: 0 }; // my kicking (kickPose)
+  let spot = null, upUntil = 0; // where I left the chair, sent for a moment after getting up (state)
   let posed = false;
   const peers = new Map(); // a player (core/players.js) -> { it, ox, oz, x, z, t, amp }
 
@@ -114,43 +131,53 @@ export function createChairRoll(game) {
     // Got up (main.js standUp, before the seat is let go): the chair stays
     // where it is now; saved, and the room's seats and walls laid again.
     stop() {
+      const it = myChair();
+      if (col && it) { spot = spotOf(it); upUntil = performance.now() + 3000; } // (others put it exactly there: state)
       col = null; off = null;
       unpose();
       if (moved) { moved = false; game.rebuild(); }
     },
-    state(st) { if (col && game.seated) st.wc = 1; },
+    // The chair's exact place for everyone else in the room (Yozi 2026-12-01:
+    // a friend in it was drawn beside it, or sitting in the air, on other
+    // screens): "x,z,ry" while rolling, then "x,z,ry,up" for a few seconds
+    // after getting up so the last place gets through.
+    state(st) {
+      const it = myChair();
+      if (col && it && game.seated) { st.wc = spotOf(it); return; }
+      if (spot && performance.now() < upUntil) st.wc = spot + ',up';
+      else spot = null;
+    },
     // Each other player, every frame: someone rolling a chair in this room
     // (the host, in their home I'm visiting) takes it along on my screen,
     // feet pushing while it moves.
     peer(q, dt) {
       let pr = peers.get(q);
-      const rolling = q.target?.wc === 1 && q.target.sit;
-      if (!rolling) { // (their saved layout comes after: game/home-visits.js)
+      const w = parseSpot(q.target?.wc);
+      const rolling = !!w && !w.up && !!q.target.sit;
+      if (!rolling) {
         if (pr) {
           if (pr.posed) q.ch.setMoves?.(null);
           peers.delete(q);
-          if (pr.went) game.rebuild(); // (left where they got up: the room's walls and seats laid again; the host's game saves it)
+          const last = w?.up ? w : pr.last; // (where they got up, as they sent it)
+          if (last && pr.it.mesh) { setChair(pr.it, last.x, last.z, last.ry); pr.went = true; }
+          if (pr.went) game.rebuild(); // (the room's walls and seats laid again; the host's game saves it)
         }
         return;
       }
       const items = game.home?.items;
       if (!items) return;
-      const r = q.ch.root.position;
       if (!pr || !items.includes(pr.it) || !pr.it.mesh) {
-        const it = items.filter((o) => o.mesh && rolls(o.id)).sort((a, b) => Math.hypot(a.x - r.x, a.z - r.z) - Math.hypot(b.x - r.x, b.z - r.z))[0];
-        if (!it || Math.hypot(it.x - r.x, it.z - r.z) > 0.6) return;
-        const [ox, oz] = frameOf(it, r.x, r.z);
-        peers.set(q, pr = { ...pr, it, ox, oz, x: r.x, z: r.z, t: pr?.t || 0, amp: pr?.amp || 0, posed: !!pr?.posed });
+        // The chair on my screen nearest where theirs is (the same chair: the room's layout comes from the host).
+        const it = items.filter((o) => o.mesh && rolls(o.id)).sort((a, b) => Math.hypot(a.x - w.x, a.z - w.z) - Math.hypot(b.x - w.x, b.z - w.z))[0];
+        if (!it || Math.hypot(it.x - w.x, it.z - w.z) > 3) return;
+        peers.set(q, pr = { ...pr, it, x: it.x, z: it.z, t: pr?.t || 0, amp: pr?.amp || 0, posed: !!pr?.posed });
       }
-      const it = pr.it, ry = q.ch.root.rotation.y, c = Math.cos(ry), s = Math.sin(ry);
-      it.ry = ry;
-      it.x = r.x - (pr.ox * c + pr.oz * s);
-      it.z = r.z - (-pr.ox * s + pr.oz * c);
-      it.mesh.position.x = it.x; it.mesh.position.z = it.z;
-      it.mesh.rotation.y = ry;
-      const pace = dt > 0 ? Math.hypot(r.x - pr.x, r.z - pr.z) / dt / ROLL_SPEED : 0;
-      if (pace > 0.1) pr.went = true;
-      pr.x = r.x; pr.z = r.z;
+      pr.last = w;
+      const it = pr.it, k = 1 - Math.exp(-dt * 10); // (eased like the person in it: core/players.js)
+      const px = it.x, pz = it.z;
+      setChair(it, it.x + (w.x - it.x) * k, it.z + (w.z - it.z) * k, turnToward(it.ry, w.ry, k));
+      const pace = dt > 0 ? Math.hypot(it.x - px, it.z - pz) / dt / ROLL_SPEED : 0;
+      if (Math.hypot(w.x - pr.x, w.z - pr.z) > 0.02) pr.went = true;
       kick(pr, pace > 0.1 ? Math.max(0.5, pace) : 0, dt);
       if (pr.amp > 0.02 && !pr.posed) { pr.posed = true; q.ch.setMoves?.(() => kickPose(pr.t, pr.amp)); }
       else if (pr.amp <= 0.02 && pr.posed) { pr.posed = false; q.ch.setMoves?.(null); }
