@@ -1331,5 +1331,5 @@ export const PT = {
   "invite.later": "Depois",
   "climbWall.name": "Muro de escalada de Ttukseom",
   "climbWall.soon": "Em preparação. Ainda não abriu.",
-  "bungeo.out": "🐟 Está nevando: o caminhão de bungeoppang está em frente à estação {station}!",
+  "bungeo.out": "🐟 O caminhão Golden Bungeoppang chegou em frente à estação {station}!",
 };

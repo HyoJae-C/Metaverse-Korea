@@ -1,4 +1,5 @@
 // Builds the 3D street scene from a region's map.json.
+import { TRUCK_SPOTS, truckClear } from './bungeo-truck.js';
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { glowAtNight, dimAtNight } from './weather.js';
@@ -168,6 +169,7 @@ export function buildWorld(map, scene, opts = {}) {
     const clear = (map.landmarks || []).filter((l) => l.clear && Number.isFinite(l.x)).map((l) => [l.x, l.z, l.clear]);
     // A landmark with its own grounds ("site": an outline, e.g. Modumodu Foret's complex) plants its own.
     for (const l of map.landmarks || []) for (const c of l.keepClear || []) clear.push(c); // (and its ways in: [x, z, r] kept open)
+    for (const spot of TRUCK_SPOTS) clear.push(truckClear(spot)); // (where the bungeoppang truck parks in the snow: core/bungeo-truck.js)
     for (const l of map.landmarks || []) if (l.site) clear.push((x, z, r) => pointInPolygon(x, z, l.site) || l.site.some(([sx, sz]) => (x - sx) ** 2 + (z - sz) ** 2 < (r + 2) ** 2));
     // Namsan and the streets up to it (Yozi 2026-11-17: as few trees as can
     // be on the way to its trail): none within 40 m of the hill's foot.

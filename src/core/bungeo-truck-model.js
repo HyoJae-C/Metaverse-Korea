@@ -196,12 +196,13 @@ export function buildBungeoTruck() {
     group.add(m);
     return m;
   });
-  const tick = (t) => {
+  // (cooking: false while it is driving, the irons cold)
+  const tick = (t, cooking = true) => {
     puffs.forEach((m, i) => {
       const u = (t * 0.45 + i / 3) % 1;
       m.position.set(m.userData.at[0] + Math.sin(t * 1.3 + i * 2) * 0.05, COUNTER_TOP + 0.1 + u * 0.75, m.userData.at[1]);
       m.scale.setScalar(0.5 + u * 1.3);
-      m.visible = u < 0.9;
+      m.visible = cooking && u < 0.9;
     });
   };
   tick(0);

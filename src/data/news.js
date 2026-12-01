@@ -5,18 +5,18 @@
 // language (繁體中文 is made from zh; a language left out reads the English).
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
-  { d: '2026-11-30', e: '🐟', t: {
-    en: 'When it snows, a bungeoppang truck sometimes parks by a subway station: a different one each day',
-    ko: '눈 오는 날, 가끔 지하철역 앞에 붕어빵 트럭이 나와요: 날마다 다른 역',
-    ja: '雪の日、ときどき地下鉄駅前にプンオパンのトラックが：毎日ちがう駅に',
-    zh: '下雪天，地铁站前偶尔会出现鲫鱼饼小货车：每天换一个站',
-    es: 'Cuando nieva, a veces un camión de bungeoppang aparca junto a una estación: cada día una distinta',
-    fr: 'Quand il neige, un camion de bungeoppang se gare parfois près d\'une station : une différente chaque jour',
-    pt: 'Quando neva, às vezes um caminhão de bungeoppang para perto de uma estação: uma diferente a cada dia',
-    vi: 'Khi tuyết rơi, thỉnh thoảng xe bungeoppang đỗ trước một ga tàu điện: mỗi ngày một ga',
-    id: 'Saat salju turun, kadang truk bungeoppang parkir di depan stasiun: tiap hari stasiun berbeda',
-    th: 'วันที่หิมะตก บางครั้งรถขายบุงออปังจะมาจอดหน้าสถานีรถไฟใต้ดิน: เปลี่ยนสถานีทุกวัน',
-    ar: 'عند تساقط الثلج، تقف أحيانًا شاحنة البونغوبانغ أمام محطة مترو: محطة مختلفة كل يوم',
+  { d: '2026-12-01', e: '🐟', t: {
+    en: "In winter the Golden Bungeoppang truck sometimes drives up to a subway station: a different one each day",
+    ko: "겨울이면 가끔 황금붕어빵 트럭이 지하철역 앞으로 와요: 날마다 다른 역",
+    ja: "冬になると、ときどき黄金プンオパンのトラックが地下鉄駅前に：毎日ちがう駅に",
+    zh: "冬天，黄金鲫鱼饼小货车偶尔会开到地铁站前：每天换一个站",
+    es: "En invierno, el camión Golden Bungeoppang a veces llega a una estación de metro: cada día una distinta",
+    fr: "En hiver, le camion Golden Bungeoppang vient parfois se garer près d'une station : une différente chaque jour",
+    pt: "No inverno, o caminhão Golden Bungeoppang às vezes para perto de uma estação: uma diferente a cada dia",
+    vi: "Mùa đông, thỉnh thoảng xe Golden Bungeoppang chạy đến trước một ga tàu điện: mỗi ngày một ga",
+    id: "Di musim dingin, truk Golden Bungeoppang kadang datang ke depan stasiun: tiap hari stasiun berbeda",
+    th: "ฤดูหนาว บางครั้งรถ Golden Bungeoppang จะมาจอดหน้าสถานีรถไฟใต้ดิน: เปลี่ยนสถานีทุกวัน",
+    ar: "في الشتاء تأتي أحيانًا شاحنة Golden Bungeoppang إلى محطة مترو: محطة مختلفة كل يوم",
   } },
   { d: '2026-11-30', e: '🏙️', t: {
     en: 'Home is now Modumodu Foret, the twin towers by Seoul Forest: a garden, and the Han from your window',
