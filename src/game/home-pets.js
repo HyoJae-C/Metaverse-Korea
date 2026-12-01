@@ -4,9 +4,10 @@
 // me is among them too: a walking pet isn't drawn indoors, so at home it
 // simply joins the others. Loaded with import() on coming home
 // (game/decor.js). Visitors see them too: the host's game says which pets
-// live here and what they're called (game/home-visits.js petsMsg); each
-// screen walks them about on its own, so they aren't in the same spot on
-// everyone's.
+// live here and what they're called (game/home-visits.js petsMsg), and once
+// a second where each one is and what it is doing (petStateMsg), so a
+// visitor sees the same dog asleep in the same place (Yozi 2026-12-01:
+// "friends should see it too"). Only the host's game decides what they do.
 // With a dog house or a cat tower in the room (core/furniture-pets.js), a dog
 // now and then goes into its house and a cat up onto its tower (Yozi
 // 2026-12-01), rests there a while and comes back out.
@@ -52,6 +53,17 @@ export function petSpots(items) {
   return out;
 }
 
+// What a pet is doing, as visitors are told: one letter each.
+const CODE = { idle: 'i', walk: 'w', sit: 's', nap: 'n', play: 'p', happy: 'h' };
+const STATE = Object.fromEntries(Object.entries(CODE).map(([k, v]) => [v, k]));
+const r2 = (v) => Math.round(v * 100) / 100;
+// A host's pet states as they arrived: [[item id, x, z, y, ry, what, target x, target z], …], real numbers only.
+export function petStatesFrom(list) {
+  return (Array.isArray(list) ? list : []).slice(0, 20).filter((r) => Array.isArray(r) && r.length === 8 && typeof r[0] === 'string' && r[0].length < 40
+    && [r[1], r[2], r[3], r[4], r[6], r[7]].every((v) => Number.isFinite(v) && Math.abs(v) < 200) && r[3] >= 0 && r[3] < 5 && STATE[r[5]]);
+}
+const SNAP = 2.5; // m: farther off than this, a visitor's copy jumps to where the host's is
+
 const DEN_CHANCE = 0.15; // of each new thing a pet thinks of doing ("now and then")
 const ROAM = 0.5; // of the rest: a walk across the room (then the café animal's own mix: walk, sit, nap, play)
 const HOP = 0.6;
@@ -64,12 +76,48 @@ export class HomePets extends Pets {
     this.items = items;
   }
 
+  // Where each pet is and what it is doing, for visitors (once a second).
+  snapshot() {
+    return this.list.filter((p) => p.mine).map((p) => {
+      const r = p.root, t = p.state === 'walk' && p.target ? p.target : [r.position.x, r.position.z];
+      return [p.mine, r2(r.position.x), r2(r.position.z), r2(r.position.y), r2(r.rotation.y), CODE[p.state] || 'i', r2(t[0]), r2(t[1])];
+    });
+  }
+  // In a home I'm visiting: the host's game says where they are (petStatesFrom).
+  // From the first of these on, the animals here only follow.
+  follow(list) {
+    this.puppet = true;
+    for (const [id, x, z, y, ry, code, tx, tz] of petStatesFrom(list)) {
+      const p = this.list.find((q) => q.mine === id);
+      if (!p) continue;
+      const r = p.root, first = !p.net;
+      p.net = { x, z, y, ry, state: STATE[code], tx, tz };
+      p.den = null;
+      if (p.trick) continue; // (a trick plays out on its own: 'hv:trk')
+      if (first || Math.hypot(x - r.position.x, z - r.position.z) > SNAP) { r.position.set(x, y, z); r.rotation.y = ry; }
+    }
+  }
+  // A visitor's copy does what the host's does: walks where it walks, rests where it rests.
+  _follow(p, dt) {
+    const n = p.net, r = p.root;
+    p.t = 999;
+    if (p.trick) return;
+    p.state = n.state; p.face = n.ry;
+    const k = Math.min(1, dt * 4);
+    r.position.y += (n.y - r.position.y) * k;
+    if (n.state === 'walk') { p.target = [n.tx, n.tz]; return; } // (core/pets.js walks it there, at the same speed)
+    p.target = null;
+    r.position.x += (n.x - r.position.x) * k; r.position.z += (n.z - r.position.z) * k;
+    if (n.state !== 'play') turn(r, n.ry, dt);
+  }
+
   _free(p) {
     const taken = new Set(this.list.map((q) => q.den?.spot.key));
     return petSpots(this.items()).filter((sp) => sp.kind === p.kind && !taken.has(sp.key) && !this.blocked(sp.door[0], sp.door[1], this.radius * 0.85));
   }
 
   _pick(p, player) {
+    if (this.puppet && p.net) { p.state = p.net.state === 'walk' ? 'idle' : p.net.state; p.t = 999; return; } // (the host's game picks)
     const den = p.den;
     if (den?.phase === 'stay') { p.state = den.pose; p.t = 999; return; } // (patted there: it settles again)
     if (den?.phase === 'go') { // at the door?
@@ -181,6 +229,7 @@ export class HomePets extends Pets {
 
   update(dt, player) {
     let live = null;
+    if (this.puppet) for (const p of this.list) if (p.net) this._follow(p, dt);
     for (const p of this.list) {
       const den = p.den;
       if (!den || den.phase === 'go') continue;

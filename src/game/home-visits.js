@@ -39,6 +39,8 @@ export const tvVisitMsg = (at) => 'hv:tvi:' + JSON.stringify(at.slice(0, 3).map(
 // A visitor at the host's TV: "switch this one" ([piece id, x, z], Yozi 2026-12-01: friends may too).
 // A visitor eats from the host's table ([piece id, x, z, which thing, its name]): the host's game takes it off (game/table-food.js).
 export const tableEatMsg = (it, i, name) => 'hv:eat:' + JSON.stringify([String(it.id), +(+it.x).toFixed(2), +(+it.z).toFixed(2), i | 0, String(name).slice(0, 40)]);
+// Where the host's pets are and what they are doing, once a second while someone is visiting (game/home-pets.js snapshot).
+export const petStateMsg = (list) => 'hv:ps:' + JSON.stringify(list);
 export const tvFlipMsg = (it) => 'hv:tv:' + JSON.stringify([String(it.id), +(+it.x).toFixed(2), +(+it.z).toFixed(2)]);
 // The host's pet does a trick ([pet item id, trick]): visitors see it too (game/pet-bond.js).
 export const trickMsg = (id, trick) => 'hv:trk:' + JSON.stringify([String(id), String(trick)]);
@@ -49,6 +51,7 @@ export function parseVisitMsg(e) {
   if (e.startsWith('hv:ph:')) { const id = e.slice(6, 42), src = e.slice(43); return isPhotoId(id) && e[42] === ':' && okSrc(src) ? { ph: { id, src } } : null; }
   if (e.startsWith('hv:tv:')) { try { const a = JSON.parse(e.slice(6)); return Array.isArray(a) && a.length === 3 && typeof a[0] === 'string' && a[0].length < 40 && Number.isFinite(a[1]) && Number.isFinite(a[2]) ? { tv: a } : null; } catch { return null; } }
   if (e.startsWith('hv:eat:')) { try { const a = JSON.parse(e.slice(7)); return Array.isArray(a) && a.length === 5 && typeof a[0] === 'string' && a[0].length < 40 && [a[1], a[2]].every(Number.isFinite) && Number.isInteger(a[3]) && a[3] >= 0 && a[3] < 4 && typeof a[4] === 'string' && a[4].length <= 40 ? { eat: a } : null; } catch { return null; } }
+  if (e.startsWith('hv:ps:')) { try { const a = JSON.parse(e.slice(6)); return Array.isArray(a) ? { ps: a.slice(0, 20) } : null; } catch { return null; } }
   if (e.startsWith('hv:trk:')) { try { const a = JSON.parse(e.slice(7)); return Array.isArray(a) && a.length === 2 && a.every((v) => typeof v === 'string' && v.length < 40) ? { trk: a } : null; } catch { return null; } }
   if (e.startsWith('hv:tvi:')) { try { const a = JSON.parse(e.slice(7)); return Array.isArray(a) && a.length === 3 && a.every(Number.isFinite) ? { tvi: a } : null; } catch { return null; } }
   if (e.startsWith('hv:pet:')) { try { const a = JSON.parse(e.slice(7)); return Array.isArray(a) ? { pets: a.slice(0, 20) } : null; } catch { return null; } }
@@ -58,13 +61,15 @@ export function parseVisitMsg(e) {
 }
 export const homeRoom = (base, hostId) => `${base}-home-${hostId}`;
 
+const PET_BEAT_MS = 1000;
+
 export function createHomeVisits(game) {
   const { $, t, shop, cloud, decor } = game;
   let lastFlip = 0;
   const lastEat = new Map(); // visitor → when they last ate from my table
   let hosting = null; // { built, token } while I'm in my own home with visits open
   let guest = null; // { host: { net, name }, timer } while I'm in someone else's home
-  let beat = 0, token = 0, sheet = null;
+  let beat = 0, petBeat = 0, token = 0, sheet = null;
 
   // --- In my own home ---
   async function openMine(built) {
@@ -77,10 +82,17 @@ export function createHomeVisits(game) {
     game.joinRoom(homeRoom(game.roomId, game.myId), built.scene);
     clearInterval(beat);
     beat = setInterval(() => cloud.call('home_open_set', { p_net: game.myId, p_visit: decor.visit() }), BEAT_MS);
+    clearInterval(petBeat);
+    petBeat = setInterval(() => { // my pets, as they are now, for whoever is visiting
+      const list = hosting && game.others.players.size ? decor.petSnapshot?.() : null;
+      if (list?.length) game.net.sendEmote(petStateMsg(list));
+    }, PET_BEAT_MS);
   }
   function closeMine() {
     clearInterval(beat);
     beat = 0;
+    clearInterval(petBeat);
+    petBeat = 0;
     if (hosting) cloud.call('home_close');
     hosting = null;
   }
@@ -211,6 +223,7 @@ export function createHomeVisits(game) {
       if (m.fin) decor.finish?.show(m.fin);
       if (m.tvi) decor.tvVisit?.(m.tvi);
       if (m.pets) decor.showPets?.(m.pets);
+      if (m.ps) decor.petStates?.(m.ps);
       if (m.trk) decor.showTrick?.(m.trk, () => { const r = game.others.players.get(id)?.root; return r ? { x: r.position.x, y: r.position.y, z: r.position.z, ry: r.rotation.y } : null; });
       if (m.ph && setPhotoSrc(m.ph.id, m.ph.src)) decor.rebuildDecor();
       if (m.kick === game.myId || m.kick === '*') { shop.toast(t('home.kicked', { name: guest.host.name })); game.leaveStore(); }

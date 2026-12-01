@@ -106,6 +106,14 @@ try {
   await h.waitForFunction(() => __mk.roomPets().length === 2, null, { timeout: 15000 });
   await g.waitForFunction(() => __mk.roomPets().map((q) => q[0]).sort().join() === 'pet-cheesecat,pet-shiba', null, { timeout: 15000 });
   if (String(await g.evaluate(() => __mk.roomSize())) !== String(hostSize)) throw new Error('the guest\'s room is not the host\'s size');
+  // (Yozi 2026-12-01: the same pet in the same place on both screens. The host's game says where they are, once a second.)
+  let apart = 99;
+  for (let i = 0; i < 12 && apart > 1.5; i++) {
+    await g.waitForTimeout(1000);
+    const [hp, gp] = await Promise.all([h.evaluate(() => __mk.roomPets()), g.evaluate(() => __mk.roomPets())]);
+    apart = Math.max(...hp.map(([id, x, z]) => { const o = gp.find((q) => q[0] === id); return o ? Math.hypot(o[1] - x, o[2] - z) : 99; }));
+  }
+  if (apart > 1.5) throw new Error('the pets are not where the host\'s are: ' + apart.toFixed(1) + ' m apart');
   if (shotDir) { await g.waitForTimeout(1500); await g.screenshot({ path: shotDir + '/visit-inside.png' }); }
 
   step = 'a guest switches the host\'s TV on: it comes on on both screens';
