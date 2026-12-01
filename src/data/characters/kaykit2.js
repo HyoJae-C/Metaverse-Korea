@@ -9,6 +9,7 @@
 // T-shirt and trouser colours); wear: atlas rules for what is left of the
 // model's head (core/model-pack.js, applyWear), e.g. no earrings.
 import { TEAM_LIST } from '../ballpark-teams.js';
+import { LUXE } from '../luxe-wear.js';
 
 const HANDS = [['Head', '3,0', 'cut']]; // no earrings
 const wear = ({ outfit, colors, rules = [] }) => ({
@@ -190,6 +191,9 @@ export default {
     ...Object.fromEntries(Object.entries(ONESIES).map(([id, { ears, outfit, colors }]) => [id,
       { url: 'models/kaykit2/rogue_hooded.glb', emoji: '🧸', ears, hood: true, wear: wear({ outfit, colors, rules: [['Head', '1,1', 'top']] }) }])),
     'windbreaker-yellow': { url: 'models/kaykit2/rogue_hooded.glb', emoji: '🧥', wear: wear(WINDBREAKER), hood: true },
+    // MODU Department Store's luxury floors (data/luxe-wear.js); a dress
+    // wears its own long skirt (data/skirts.js DRESS_SKIRTS).
+    ...Object.fromEntries(LUXE.map((l) => [l.id, { url: 'models/kaykit2/rogue.glb', emoji: l.emoji, ...(l.dress ? { skirt: l.id } : {}), wear: wear({ outfit: l.def, colors: l.colors }) }])),
     // Hanbok: all on the basic model, so the face stays the same.
     ...variants('rogue', '🪭', JEOGORI, {
       'hanbok-yellow': { top: 0xffd36e, accent: 0xc8323f },

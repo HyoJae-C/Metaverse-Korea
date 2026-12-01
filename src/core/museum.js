@@ -43,13 +43,17 @@ export const hallPaintings = (hall) => hall.paintings.map((id) => byId.get(id)).
 // A store for each floor: floor 1 is the museum itself, the others share
 // its look under their own id (so each has its own interior and visitors).
 const floorStores = new Map();
+// A store with "floors" (MODU Department Store, core/dept-store.js) keeps
+// every floor's products in its one list, each with its "floor": a floor
+// shows only its own, the street store's ground floor too.
 export function museumFloorStore(store, floor) {
   const base = store.base || store;
-  if (floor === 1) return base;
+  if (floor === 1 && !base.floors) return base;
   const key = base.id + '-' + floor;
   if (!floorStores.has(key)) {
-    const name = Object.fromEntries(Object.entries(base.name).map(([l, n]) => [l, `${n} ${floor}F`]));
-    floorStores.set(key, { ...base, id: `${base.id}-${floor}f`, name, floor, base });
+    const name = floor === 1 ? base.name : Object.fromEntries(Object.entries(base.name).map(([l, n]) => [l, `${n} ${floor}F`]));
+    const products = base.floors ? (base.products || []).filter((p) => (p.floor || 1) === floor) : base.products;
+    floorStores.set(key, floor === 1 ? { ...base, products, floor, base } : { ...base, id: `${base.id}-${floor}f`, name, products, floor, base });
   }
   return floorStores.get(key);
 }
