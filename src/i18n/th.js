@@ -701,6 +701,8 @@ export const TH = {
   'shop.stand': 'ลุกขึ้น',
   'rock.on': 'โยกเก้าอี้',
   'rock.off': 'หยุดโยก',
+  'swing.on': 'แกว่งเปล',
+  'swing.off': 'หยุดแกว่ง',
   'roll.hint': 'ขยับเพื่อไถเก้าอี้ไปรอบห้อง แตะ “{stand}” เพื่อลุก',
   'derm.treat': 'ทรีตเมนต์ผิวโกลว์ · {price}',
   'derm.left': 'ผิวโกลว์ · เหลือ {n} วัน',

@@ -3,7 +3,7 @@
 // collision, and chairs and sofas have a seat you can sit on.
 import * as THREE from 'three';
 import { matCache, addBox } from './three-kit.js';
-import { SHOP_FURNITURE as SHOP_PIECES } from './furniture-shop.js';
+import { SHOP_FURNITURE as SHOP_PIECES, HAMMOCK_HOOK } from './furniture-shop.js';
 import { APPLIANCE_KIND } from './appliances.js';
 import { PARTITIONS } from './partitions.js';
 import { TVS, TV_IDS, wallTvs } from './tv-pieces.js';
@@ -371,12 +371,16 @@ export const furnitureById = (id) => FURNITURE.find((f) => f.id === id) || photo
 // Pieces that rock (Yozi 2026-11-22): r, the rockers' radius, and y, the
 // height of their centre (game/rocking.js rolls the chair on them).
 const ROCKERS = { 'f-rocking': { r: 1.2, y: 1.22 } };
+// Pieces that swing side to side while you lie in them (Yozi 2026-12-02):
+// swing, the height they hang from. The build puts the swinging parts in
+// mesh.userData.swing (core/furniture-shop.js); game/rocking.js swings it.
+const SWINGS = { 'f-hammock': HAMMOCK_HOOK };
 // Chairs on wheels (Yozi 2026-11-29): sat in one at home, the stick rolls it
 // along with you (game/chair-roll.js).
 const ROLLERS = new Set(['f-gaming-chair']);
 export const rolls = (id) => ROLLERS.has(id);
 // it.mesh: the piece as built (a home's piece gets it when the room is
-// laid; a shop's sample passes it), needed only by a rocking chair.
+// laid; a shop's sample passes it), needed only by a rocking chair or a hammock.
 export function furnitureSeats(it) {
   const f = furnitureById(it.id);
   const n = f?.lie || f?.seat;
@@ -390,7 +394,7 @@ export function furnitureSeats(it) {
   // middle), and you get up at the foot, never on the wall side.
   if (f.lie) return xs.map((lx) => {
     const lz = f.pillow + PILLOW_TO_SPOT, [x, z] = at(lx, lz);
-    return { x, z, ry: it.ry, lie: true, bed: true, reach: 0.6 + 0.15 - lz, stand: at(lx, d / 2 + 0.55) };
+    return { x, z, ry: it.ry, lie: true, bed: true, reach: 0.6 + 0.15 - lz, stand: at(lx, d / 2 + 0.55), ...(SWINGS[it.id] ? { rock: { piece: it, swing: SWINGS[it.id] }, swing: true } : {}) };
   });
   // A table with a chair each side (Yozi 2026-12-01: its chairs couldn't be
   // sat on): each faces the table; you get up beside your chair.

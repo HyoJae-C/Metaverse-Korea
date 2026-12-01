@@ -703,6 +703,8 @@ export const ZH = {
   'shop.stand': '站起来',
   'rock.on': '摇一摇',
   'rock.off': '停止摇晃',
+  'swing.on': '荡一荡',
+  'swing.off': '停止摇荡',
   'roll.hint': '移动就能坐着椅子滑来滑去。点“{stand}”起身。',
   'derm.treat': '水光肌护理 · {price}',
   'derm.left': '水光肌中 · 还剩{n}天',

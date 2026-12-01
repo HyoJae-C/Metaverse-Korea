@@ -703,6 +703,8 @@ export const AR = {
   'shop.stand': 'قِف',
   'rock.on': 'تأرجح',
   'rock.off': 'توقف عن التأرجح',
+  'swing.on': 'أرجح الأرجوحة',
+  'swing.off': 'أوقف الأرجحة',
   'roll.hint': 'تحرّك لتتدحرج بالكرسي. اضغط «{stand}» للنهوض.',
   'derm.treat': 'علاج البشرة الزجاجية · {price}',
   'derm.left': 'بشرة متوهجة · باقٍ {n} أيام',
