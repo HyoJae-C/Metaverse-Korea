@@ -2417,6 +2417,18 @@ html[lang='ar'] .gift-cards, html[lang='ar'] .gift-panel { direction: rtl; }
 .fish-emoji.fish-stamp-sprite { width: 32px; flex: none; }
 .tank-panel h4 { margin: 4px 0 0; }
 .tank-panel p { margin: 0; }
+/* The fridge's list (game/appliances.js): small and out of the way, so the
+   open fridge and the room stay in view (Yozi 2026-12-01: "too big, I can't see
+   ahead"). On a wide screen it sits at the right edge; on a phone it is a low
+   strip at the bottom that scrolls. */
+.sheet.order-panel.fridge-panel { left: auto; right: 12px; transform: none; width: min(270px, calc(100vw - 24px)); max-height: min(46vh, 340px); padding: 10px 12px; gap: 5px; border-radius: 18px; font-size: 13px; }
+.fridge-panel h3 { font-size: 15px; }
+.fridge-panel h4 { font-size: 12px; color: #8a7a6a; margin: 2px 0 0; }
+.fridge-panel .tank-row { gap: 6px; }
+.fridge-panel .tank-row .tank-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fridge-panel .chip { padding: 4px 9px; font-size: 12px; box-shadow: 0 1px 4px rgba(74, 58, 40, 0.18); }
+.fridge-panel > .sheet-x:first-child { width: 26px; height: 26px; margin: -4px -6px -26px 0; }
+@media (max-width: 700px) { .sheet.order-panel.fridge-panel { left: 12px; right: 12px; width: auto; max-height: 30vh; } }
 .tank-row { display: flex; align-items: center; gap: 8px; }
 .tank-row .tank-name { flex: 1; min-width: 0; }
 .tank-row small { color: #8a7a6a; }
