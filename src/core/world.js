@@ -401,14 +401,14 @@ function stoneTexture() {
 // Sidewalk paving blocks (보도블럭): oblong concrete blocks in courses, half a
 // block along from the course before, each its own shade of warm grey with a
 // few reddish ones, and a darker joint. A tile that repeats every PAVING_TILE
-// metres; a block is 0.5 x 0.25 m (bigger than a real one, to read from the
-// game's camera).
+// metres; a block is 1 x 0.5 m (far bigger than a real one: at 0.5 x 0.25 m
+// the joints were too close together from the game's camera, Yozi 2026-12-01).
 export const PAVING_TILE = 4;
 let pavingTex;
 function pavingTexture() {
   if (pavingTex !== undefined) return pavingTex;
   if (typeof document === 'undefined') return (pavingTex = null);
-  const N = 256, COLS = 8, ROWS = 16, cv = document.createElement('canvas');
+  const N = 256, COLS = 4, ROWS = 8, cv = document.createElement('canvas');
   cv.width = cv.height = N;
   const g = cv.getContext('2d');
   g.fillStyle = '#b3aca1'; // the joints
@@ -420,8 +420,8 @@ function pavingTexture() {
     const t = rand(), red = rand() < 0.12, v = 206 + t * 18;
     g.fillStyle = red ? `rgb(${v + 6},${v - 12},${v - 22})` : `rgb(${v + 4},${v},${v - 8})`;
     const x = (i + (j % 2) / 2) * w;
-    g.fillRect(x + 1, j * h + 1, w - 2, h - 2);
-    if (x + w > N) g.fillRect(x - N + 1, j * h + 1, w - 2, h - 2); // (the half block that wraps round)
+    g.fillRect(x + 1.5, j * h + 1.5, w - 3, h - 3);
+    if (x + w > N) g.fillRect(x - N + 1.5, j * h + 1.5, w - 3, h - 3); // (the half block that wraps round)
   }
   pavingTex = new THREE.CanvasTexture(cv);
   pavingTex.wrapS = pavingTex.wrapT = THREE.RepeatWrapping;
