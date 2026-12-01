@@ -696,6 +696,8 @@ export const EN = {
   'ledger.updateBonus': "Update travel money",
   'ledger.bankOut': "Sent to {name}",
   'ledger.bankIn': "From {name}",
+  'ledger.saveIn': "Into savings",
+  'ledger.saveOut': "Out of savings",
   "name.rule": "⚠️ Names with swear words, hate, sexual words or anything that makes others uncomfortable may be changed automatically without warning, or removed right away.",
   "name.face": "Your name is your face online. Pick one you'd be proud to show.",
   "name.taken": "That ID is already taken. Please choose another name.",

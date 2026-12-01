@@ -697,6 +697,8 @@ export const ZH = {
   'ledger.updateBonus': "更新旅行补贴",
   'ledger.bankOut': "转账给 {name}",
   'ledger.bankIn': "来自 {name} 的转账",
+  'ledger.saveIn': "存入储蓄",
+  'ledger.saveOut': "从储蓄取出",
   "name.rule": "⚠️ 使用脏话、歧视、色情或让他人不适的词语，名字可能会在无警告的情况下被自动更改或立即删除。",
   "name.face": "名字就是你在网络上的脸。请选一个你愿意自豪展示的名字。",
   "name.taken": "此ID已被使用，请换一个名字。",

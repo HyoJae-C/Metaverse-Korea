@@ -121,3 +121,26 @@ test('the server checks the side-account rules, not just the form (077)', () => 
   // The rules are checked after the sender's wallet is locked, so two sends at once can't both fit.
   assert.ok(sql.indexOf('for update') < sql.indexOf('bank_sent_today(uid) + p_n'));
 });
+
+test('savings: asked of the server, hidden when it can\'t be asked (078)', async () => {
+  assert.equal(await cloudWith({}).savingsStatus(), null, 'SQL not run yet');
+  assert.equal(await cloudWith({ savings_status: { data: { status: 'ok', open: false, amount: 5 } } }).savingsStatus(), null, 'switched off');
+  assert.deepEqual(await cloudWith({ savings_status: { data: { status: 'ok', open: true, amount: 600000, today: 600, new: 1200, total: 3000, last: 1200, rate: 0.001, cap: 5000000 } } }).savingsStatus(),
+    { amount: 600000, today: 600, got: 1200, total: 3000, last: 1200, rate: 0.001, cap: 5000000 });
+  const c = cloudWith({ savings_move: { data: { status: 'ok', coins: 400000, ver: 5, amount: 600000 } } });
+  assert.equal((await c.savingsMove({ op: 'o1', n: -1000.2 })).status, 'ok');
+  assert.deepEqual(c.calls[0], ['savings_move', { p_op: 'o1', p_n: -1000 }]);
+  assert.equal((await cloudWith({}).savingsMove({ op: 'o2', n: 5 })).status, 'offline');
+});
+
+test('savings: 0.1% a day on up to 5,000,000, worked out by the server (078)', () => {
+  const sql = read('supabase/078_savings.sql');
+  assert.match(sql, /savings_rate numeric not null default 0\.001/);
+  assert.match(sql, /savings_cap bigint not null default 5000000/);
+  assert.match(sql, /least\(a, s\.savings_cap\) \* s\.savings_rate/, 'interest on at most the cap');
+  assert.match(sql, /at time zone 'Asia\/Seoul'/, 'a Korean day');
+  assert.match(sql, /revoke all on public\.savings from anon, authenticated/);
+  assert.match(sql, /v\.amount \+ p_n > s\.savings_cap/);
+  for (const k of ['save', 'saved', 'rate', 'putIn', 'takeOut', 'interest']) assert.ok(BANK_TEXT[k]?.ko, k);
+  for (const k of ['full', 'short', 'typeAmount']) assert.ok(BANK_TEXT.why[k]?.ko, k);
+});

@@ -2,7 +2,8 @@
 // The server moves the money (supabase/028_bank.sql) and decides who may:
 // operators only for now, so everyone else hears "coming soon". Once open,
 // 077_bank_rules.sql holds side accounts back (7 days + 35 missions,
-// 1,000,000 kept, 250,000 a day, friends only).
+// 1,000,000 kept, 250,000 a day, friends only). Savings (078_savings.sql)
+// grow 0.1% a day and are open to everyone.
 import { checkSend, parseAmount, sendCap } from '../core/bank.js';
 import { BankUI, BANK_TEXT, L, fmt, memoText, whyText } from '../ui/bank-ui.js';
 import { localName, getLanguage } from '../core/i18n.js';
@@ -19,12 +20,46 @@ export function createBank(game) {
   async function openBank() {
     const my = ++asking;
     ui.asking(bankName());
-    const st = await cloud.bankStatus();
+    const [st, sv] = await Promise.all([cloud.bankStatus(), cloud.savingsStatus?.() ?? null]);
     if (my !== asking || !ui.open || !inBank()) return;
-    if (!st.open) { ui.soon(bankName()); return; }
-    if (!st.ready) { ui.notYet(bankName(), st); return; } // 077: 7 days + 35 missions
     await game.wallet.flush?.(); // so the balance shown is the server's
     if (my !== asking || !ui.open) return;
+    // Savings offered (078): choose send or savings. Otherwise straight to sending.
+    if (!sv) { sendWindow(st); return; }
+    if (sv.got) shop.toast(fmt(L(BANK_TEXT.interest), { n: won(sv.got) })); // interest since I last asked
+    ui.menu(bankName(), { coins: game.wallet.coins, saved: sv.amount, onSend: () => sendWindow(st), onSave: () => saveWindow(sv, st) });
+  }
+
+  // Savings: put in / take out (078_savings.sql). Not a payment, so no
+  // "spend?" question: the money stays the player's.
+  function saveWindow(sv, st) {
+    ui.savings(bankName(), {
+      coins: game.wallet.coins, sv,
+      onBack: () => ui.menu(bankName(), { coins: game.wallet.coins, saved: sv.amount, onSend: () => sendWindow(st), onSave: () => saveWindow(sv, st) }),
+      onMove: async (sign, amountText) => {
+        const n = parseAmount(amountText);
+        if (!(n > 0)) return whyText('typeAmount');
+        if (sign > 0 && n > game.wallet.coins) return whyText('poor');
+        if (sign > 0 && sv.amount + n > sv.cap) return whyText('full', { cap: sv.cap });
+        if (sign < 0 && n > sv.amount) return whyText('short');
+        const r = await cloud.savingsMove({ op: newOpId(), n: sign * n });
+        if (r.status !== 'ok') return whyText(r.status, { cap: sv.cap });
+        if (sign > 0) game.wallet.charged(n, r, { k: 'ledger.saveIn' });
+        else game.wallet.credited(n, r, { k: 'ledger.saveOut' });
+        sv.amount = Math.max(0, Math.round(Number(r.amount) || 0));
+        sv.today = Math.floor(Math.min(sv.amount, sv.cap) * sv.rate);
+        refreshWallet();
+        game.sfx?.pop?.();
+        shop.toast(fmt(L(BANK_TEXT.savedOk), { n: won(sv.amount) }));
+        saveWindow(sv, st);
+        return '';
+      },
+    });
+  }
+
+  function sendWindow(st) {
+    if (!st.open) { ui.soon(bankName()); return; }
+    if (st.ready === false) { ui.notYet(bankName(), st); return; } // 077: 7 days + 35 missions
     ui.form({
       bank: bankName(), coins: game.wallet.coins, min: st.min, max: st.max,
       keep: st.keep, left: st.left, friendsOnly: st.friendsOnly, op: st.op,

@@ -691,6 +691,8 @@ export const VI = {
   'ledger.updateBonus': "Tiền hỗ trợ du lịch cập nhật",
   'ledger.bankOut': "Đã gửi cho {name}",
   'ledger.bankIn': "Từ {name}",
+  'ledger.saveIn': "Gửi tiết kiệm",
+  'ledger.saveOut': "Rút tiết kiệm",
   'name.rule': '⚠️ Tên có từ chửi thề, thù ghét, từ ngữ tình dục hoặc bất cứ điều gì khiến người khác khó chịu có thể bị tự động đổi mà không báo trước, hoặc bị xóa ngay.',
   'name.face': 'Tên là gương mặt của bạn trên mạng. Hãy chọn tên bạn tự hào khi cho người khác thấy.',
   'name.taken': 'Đã có người dùng tên đó. Hãy thử tên khác.',
