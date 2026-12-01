@@ -18,7 +18,9 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { readFileSync } from 'node:fs';
 import { apgujeongBank } from './bike-bank.mjs';
+import { toGame } from '../src/core/seoul-grid.js';
 import { FORET_H, FORET_OUTLINE, FORET_TOWERS, FORET_DOOR, FORET_SITE, FORET_OFFICE, FORET_HALL, FORET_WALK, FORET_EXIT_WALKS, FORET_GATES, foretAt, foretHedges } from '../src/core/modu-foret-shape.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -230,7 +232,7 @@ const WEST_U = E(-290), EAST_U_EDGE = E(290);
 const B = [
   // North of Achasan-ro: offices along the Line 2 viaduct, and right across
   // from Seongsu Station a 60 m screen tower (region.json "screens").
-  { x: [WEST_U, 'seongsuil'], z: [E(-200), 'achasan'], sides: { s: 'plain' }, tall: true },
+  { x: [WEST_U, 'seongsuil'], z: [E(-200), 'achasan'], sides: { s: 'plain' }, tall: true, real: true }, // (real: see "The real big buildings")
   { x: ['seongsuil', -35], z: ['north', 'achasan'], sides: { s: 'plain' }, tall: true },
   { x: [-35, 'seongsui'], z: ['north', 'achasan'], sides: { s: 'plain' }, h: 60, wide: { s: 2 } }, // (room for Seongsu Station's exits 1 and 2)
   { x: ['seongsui', 'dongil'], z: ['north', 'achasan'], sides: { s: 'plain' }, tall: true },
@@ -242,7 +244,7 @@ const B = [
   // Seongsuil-ro and Yeonmujang 17-gil, Seongsu's busiest shopping alleys
   // (round Yeonmujang-gil); west of Seongsuil-ro (on to Wangsimni-ro by
   // Ttukseom Station) and east of 17-gil are offices.
-  { x: [WEST_U, 'seongsuil'], z: ['achasan', 'lane'], sides: { n: 'plain' } },
+  { x: [WEST_U, 'seongsuil'], z: ['achasan', 'lane'], sides: { n: 'plain' }, real: true },
   { x: ['seongsuil', 'brick'], z: ['achasan', 'yeonmujang'], sides: { n: 'shop', e: 'shop', s: 'shop', w: 'plain' } },
   // Seongsu Square, by the station: shops along Achasan-ro, the square behind them, open to Yeonmujang-gil.
   // Its sidewalk on Achasan-ro is 2 m wider, for Seongsu Station's exits 3 and 4.
@@ -259,7 +261,7 @@ const B = [
   { x: ['east2', 'dongil'], z: ['yeonmujang', 'lane'], sides: { n: 'plain' } },
   { x: ['dongil', EAST_U_EDGE], z: ['yeonmujang', 'ttukseom'], sides: { w: 'plain', n: 'plain' }, tall: true },
   // The lane to Ttukseom-ro.
-  { x: [WEST_U, 'seongsuil'], z: ['lane', 'ttukseom'], sides: { n: 'plain', s: 'plain' } },
+  { x: [WEST_U, 'seongsuil'], z: ['lane', 'ttukseom'], sides: { n: 'plain', s: 'plain' }, real: true },
   { x: ['seongsuil', 'brick'], z: ['lane', 'ttukseom'], sides: { n: 'shop', s: 'shop' } },
   { x: ['brick', 'seongsui'], z: ['lane', 'ttukseom'], sides: { n: 'shop', s: 'shop' } },
   { x: ['seongsui', 'east1'], z: ['lane', 'ttukseom'], sides: { n: 'shop', s: 'shop' } },
@@ -727,6 +729,7 @@ function fillBlock(b) {
     // Shop lots keep the direction their front faces (f: [nx, nz]), so the
     // game can find the ones no shop took and hang ad posters there.
     if (kind === 'shop') bld.f = [face.nx, face.nz];
+    else if (b.real) bld.real = true;
     buildings.push(bld);
     if (kind === 'shop') lots.push({ b: bld, face });
   };
@@ -837,6 +840,108 @@ for (let i = buildings.length - 1; i >= 0; i--) {
   const li = lots.findIndex((l) => l.b === q);
   if (li >= 0) { const [l] = lots.splice(li, 1); const ei = extraLots.indexOf(l); if (ei >= 0) extraLots.splice(ei, 1); }
 }
+// ── The real big buildings, between Wangsimni-ro and Seongsuil-ro ────────
+// Across Wangsimni-ro from the home's towers (Modumodu Foret) a block used to
+// be one building as wide as the block and up to 42 m high: next to towers at
+// 1/4 of their real size it stood far too high and too big (Yozi 2026-12-01).
+// A `real` block holds instead the big buildings that really stand on it
+// (OpenStreetMap, scripts/data/seongsu-west-osm.json: 400 m² or more on the
+// ground or 8 floors or more), their own outline and height at 1/4, on their
+// own spot. The game's streets are wider than 1/4 of the real ones, so one
+// that would reach over a sidewalk is moved back into its block (`moved`,
+// metres; none more than REAL_MOVE) or left out. The small low houses
+// between them are not real: a made-up row of low buildings along the block's
+// sides (rule 9: one row along the streets, the middle left open).
+const REAL_MOVE = 12, ROW_DEPTH = 8, ROW_H = [4.5, 7.5];
+export const WEST_REAL = JSON.parse(readFileSync(new URL('./data/seongsu-west-osm.json', import.meta.url))).buildings;
+const realRand = rng(20261201);
+const inPoly = (p, [x, z]) => {
+  let c = false;
+  for (let i = 0, j = p.length - 1; i < p.length; j = i++) {
+    const [a, b] = p[i], [u, v] = p[j];
+    if ((b > z) !== (v > z) && x < ((u - a) * (z - b)) / (v - b) + a) c = !c;
+  }
+  return c;
+};
+const segsCross = (a, b, c, d) => {
+  const o = (p, q, r) => Math.sign((q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]));
+  return o(a, b, c) !== o(a, b, d) && o(c, d, a) !== o(c, d, b);
+};
+const polysTouch = (p, q) => p.some((v) => inPoly(q, v)) || q.some((v) => inPoly(p, v)) || p.some((a, i) => q.some((c, j) => segsCross(a, p[(i + 1) % p.length], c, q[(j + 1) % q.length])));
+const grow = (p, d) => { // (a polygon pushed out from its middle by about d: for a gap between buildings)
+  const cx = p.reduce((s, q) => s + q[0], 0) / p.length, cz = p.reduce((s, q) => s + q[1], 0) / p.length;
+  return p.map(([x, z]) => { const l = Math.hypot(x - cx, z - cz) || 1; return [x + ((x - cx) / l) * d, z + ((z - cz) / l) * d]; });
+};
+// Drop the points that bend an outline by less than 0.3 m (at 1/4 they do not show).
+function simpler(p) {
+  let out = p;
+  for (let again = true; again && out.length > 4;) {
+    again = false;
+    for (let i = 0; i < out.length && out.length > 4; i++) {
+      const a = out[(i + out.length - 1) % out.length], b = out[i], c = out[(i + 1) % out.length];
+      const l = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1;
+      if (Math.abs((c[0] - a[0]) * (b[1] - a[1]) - (c[1] - a[1]) * (b[0] - a[0])) / l < 0.3) { out = out.filter((_, k) => k !== i); again = true; }
+    }
+  }
+  return out;
+}
+export const westReal = []; // what was put on the map: { id, moved, h }
+{
+  const slabs = buildings.filter((q) => q.real);
+  const fresh = [];
+  for (const slab of slabs) {
+    const S0 = slab.p, ccw = S0.reduce((a, q, i) => { const r = S0[(i + 1) % S0.length]; return a + q[0] * r[1] - r[0] * q[1]; }, 0) > 0;
+    // The slab's sides as half-planes (it is convex): a*x + b*z + c >= 0 inside.
+    const sides = S0.map((P, i) => {
+      const Q = S0[(i + 1) % S0.length], l = Math.hypot(Q[0] - P[0], Q[1] - P[1]) || 1;
+      const a = (ccw ? -1 : 1) * ((Q[1] - P[1]) / l), b = (ccw ? 1 : -1) * ((Q[0] - P[0]) / l);
+      return { P, Q, l, a, b, c: -(a * P[0] + b * P[1]) };
+    });
+    const mine = [];
+    for (const r of WEST_REAL) {
+      let p = r.p.map(([la, lo]) => toGame(la, lo));
+      const mid = [p.reduce((s, q) => s + q[0], 0) / p.length, p.reduce((s, q) => s + q[1], 0) / p.length];
+      if (!inPoly(S0, mid)) continue;
+      // Back into the block, if it reaches over a side.
+      let dx = 0, dz = 0;
+      for (let k = 0; k < 8; k++) for (const s of sides) {
+        const worst = Math.min(...p.map(([x, z]) => s.a * (x + dx) + s.b * (z + dz) + s.c));
+        if (worst < 0) { dx -= s.a * worst; dz -= s.b * worst; }
+      }
+      const moved = Math.hypot(dx, dz);
+      if (moved > REAL_MOVE) continue;
+      p = simpler(p.map(([x, z]) => [x + dx, z + dz]));
+      if (p.some(([x, z]) => sides.some((s) => s.a * x + s.b * z + s.c < -0.05))) continue; // (wider than the block here)
+      const h = r1(Math.max(3.5, (r.height || (r.levels || 5) * 3.3) / 4));
+      mine.push({ id: r.id, moved: r1(moved), area: r.area, b: { h, p: p.map((q) => q.map(r1)) } });
+    }
+    // Two that ran into each other once moved: the bigger one stays.
+    mine.sort((a, b) => b.area - a.area);
+    const kept = [];
+    for (const m of mine) if (!kept.some((k) => polysTouch(grow(k.b.p, 0.8), m.b.p))) kept.push(m);
+    for (const k of kept) westReal.push({ id: k.id, moved: k.moved, h: k.b.h });
+    // The made-up row of low buildings along the sides, where no real one stands.
+    const row = [];
+    for (const s of sides) {
+      const ux = (s.Q[0] - s.P[0]) / s.l, uz = (s.Q[1] - s.P[1]) / s.l;
+      for (let t = ROW_DEPTH + GAP; t + 9 <= s.l - ROW_DEPTH - GAP;) {
+        const w = Math.min(9.5 + realRand() * 2.5, s.l - ROW_DEPTH - GAP - t), h = r1(ROW_H[0] + realRand() * (ROW_H[1] - ROW_H[0]));
+        const at = (along, deep) => [r1(s.P[0] + ux * along + s.a * deep), r1(s.P[1] + uz * along + s.b * deep)];
+        const lot = [at(t, 0), at(t + w, 0), at(t + w, ROW_DEPTH), at(t, ROW_DEPTH)];
+        t += w + GAP;
+        if (lot.some((v) => sides.some((o) => o.a * v[0] + o.b * v[1] + o.c < -0.05))) continue;
+        if (kept.some((k) => polysTouch(grow(k.b.p, 1.2), lot)) || row.some((o) => polysTouch(grow(o.p, 0.5), lot))) continue;
+        row.push({ h, p: lot });
+      }
+    }
+    const all = [...kept.map((k) => k.b), ...row];
+    // (the first takes the slab's place in the list, so the buildings before and after keep their colours)
+    const i = buildings.indexOf(slab);
+    if (all.length) { buildings[i] = all[0]; fresh.push(...all.slice(1)); } else buildings.splice(i, 1);
+  }
+  buildings.push(...fresh);
+}
+
 for (const l of lots) {
   const [x, z] = toMap([l.face.x, l.face.z]), [nx, nz] = toMap([l.face.nx, l.face.nz]);
   l.face = { x, z, nx, nz };
