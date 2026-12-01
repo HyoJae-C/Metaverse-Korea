@@ -54,6 +54,7 @@ async function join(name) {
     if (process.env.E2E_LOG) console.log(line);
     else if (m.type() === 'error' || m.type() === 'warning') logs.push(line);
   });
+  if (name.startsWith('Host')) await page.addInitScript(() => { if (!localStorage.getItem('mk.items')) localStorage.setItem('mk.items', JSON.stringify(['pet-shiba', 'pet-cheesecat'])); }); // (the host's pets are at home: game/home-pets.js)
   // Every toast the game shows (gift sent, nobody here, turned down...).
   await page.exposeFunction('__toastSeen', (t) => logs.push(`${name} toast: ${t}`));
   await page.addInitScript(() => addEventListener('DOMContentLoaded', () => {
@@ -101,6 +102,9 @@ try {
   step = 'guest sees the furniture';
   await g.waitForFunction((n) => __mk.decor() === n, pieces, { timeout: 20000 });
   if (await g.isVisible('#decor-btn')) throw new Error('a guest can decorate');
+  step = 'the host\'s two pets are at home, on both screens';
+  await h.waitForFunction(() => __mk.roomPets().length === 2, null, { timeout: 15000 });
+  await g.waitForFunction(() => __mk.roomPets().map((q) => q[0]).sort().join() === 'pet-cheesecat,pet-shiba', null, { timeout: 15000 });
   if (String(await g.evaluate(() => __mk.roomSize())) !== String(hostSize)) throw new Error('the guest\'s room is not the host\'s size');
   if (shotDir) { await g.waitForTimeout(1500); await g.screenshot({ path: shotDir + '/visit-inside.png' }); }
 

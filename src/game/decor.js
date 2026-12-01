@@ -164,7 +164,21 @@ export function createDecor(game) {
       c.hidden = of <= 1;
     }
   }
-  let homePets = null;
+  let homePets = null, petsOut = [];
+  // In a home I'm visiting: the host's pets, as their game says (game/home-visits.js).
+  function showPets(list) {
+    const d = decor;
+    if (!d?.guest) return;
+    import('./home-pets.js').then((m) => {
+      if (decor !== d || !game.interior) return;
+      const key = JSON.stringify(list);
+      if (homePets && d.petsKey === key) return; // (the same pets again: they stay where they are)
+      d.petsKey = key;
+      if (homePets) for (const p of homePets.list.slice()) homePets.remove(p);
+      homePets = m.homePets(game, d.built, list);
+      game.interior.pets = homePets;
+    }, (e) => console.warn('home pets', e));
+  }
   function openHome(store, built) {
     for (const p of game.photos?.all() || []) setPhotoSrc(p.id, p.src); // (my photos in their frames)
     if (!built.decorGroup) { built.decorGroup = new THREE.Group(); built.scene.add(built.decorGroup); }
@@ -173,7 +187,7 @@ export function createDecor(game) {
     finish.open(built, false);
     $('decor-btn').hidden = false;
     const d = decor; // my pets are at home (game/home-pets.js)
-    import('./home-pets.js').then((m) => { if (decor !== d || !game.interior || homePets) return; homePets = m.homePets(game, built); if (homePets) game.interior.pets = homePets; }, (e) => console.warn('home pets', e));
+    import('./home-pets.js').then((m) => { if (decor !== d || !game.interior || homePets) return; homePets = m.homePets(game, built); if (homePets) { game.interior.pets = homePets; petsOut = m.petsToSend(homePets); game.onLayout?.(); } }, (e) => console.warn('home pets', e));
   }
   // Someone else's home (game/home-visits.js): their furniture, sent by their
   // game, shown as it is; nothing to decorate and nothing saved here.
@@ -210,6 +224,7 @@ export function createDecor(game) {
     tankPanel?.close();
     appl?.close();
     if (homePets) { for (const p of homePets.list.slice()) homePets.remove(p); homePets = null; }
+    petsOut = [];
     tvSet?.close();
     setDecorating(false);
     finish.close();
@@ -638,7 +653,7 @@ export function createDecor(game) {
     return level.then((n) => ({ ...item, homeSized: true, store: { ...item.store, roomDims: homeRoom(n) } }));
   }
   $('grow-btn').onclick = () => grow().then((g) => g.open(), () => {});
-  const api = { finish, visit, labelDecor, lampAct: (p) => lampAct(p) || tvAct(p), plantAct, freeSpot, pickMount: (product, buy) => tv().then((m) => m.pickMount(product, buy), () => {}), tvVisit: (a) => tv().then((m) => m.showVisit(a), () => {}), tvVisiting: () => tvSet?.visiting ?? null, pieceActs, footprint: () => (footprint ? (footprint.userData.bad ? 'red' : 'green') : null), grid: () => !!floorGrid, openHome, openGuest, showLayout, layout, closeHome, get decor() { return decor; }, nearestPiece, putDown,
+  const api = { finish, visit, labelDecor, lampAct: (p) => lampAct(p) || tvAct(p), plantAct, freeSpot, pickMount: (product, buy) => tv().then((m) => m.pickMount(product, buy), () => {}), tvVisit: (a) => tv().then((m) => m.showVisit(a), () => {}), tvVisiting: () => tvSet?.visiting ?? null, showPets, petList: () => (decor && !decor.guest ? petsOut : []), pieceActs, footprint: () => (footprint ? (footprint.userData.bad ? 'red' : 'green') : null), grid: () => !!floorGrid, openHome, openGuest, showLayout, layout, closeHome, get decor() { return decor; }, nearestPiece, putDown,
     closePiece, openPiece, updateCarry, tankAct, applianceAct, tankAway, tick, sizeHome, unstick, saveDecor: () => decor && saveDecor(), rebuildDecor: () => decor && rebuildDecor(), cleanLayout };
   return api;
 }

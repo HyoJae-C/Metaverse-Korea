@@ -6,17 +6,17 @@
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
   { d: '2026-12-01', e: '🐶', t: {
-    en: "Your pets now wait for you at home, and six new rugs are in the furniture shops, two of them round",
-    ko: "반려동물이 이제 집에서 기다려요. 가구점에 새 러그 6종도 나왔어요 (원형 2종)",
-    ja: "ペットが家で待っているようになりました。家具店に新しいラグ6種（丸形2種）も登場",
-    zh: "宠物现在会在家里等你。家具店还新上了6款地毯，其中2款是圆形",
-    es: "Tus mascotas ahora te esperan en casa, y hay seis alfombras nuevas en las tiendas de muebles, dos redondas",
-    fr: "Tes animaux t'attendent maintenant à la maison, et six nouveaux tapis sont en magasin, dont deux ronds",
-    id: "Peliharaanmu kini menunggu di rumah, dan ada enam karpet baru di toko furnitur, dua di antaranya bundar",
-    th: "สัตว์เลี้ยงของคุณรออยู่ที่บ้านแล้ว และมีพรมใหม่ 6 แบบในร้านเฟอร์นิเจอร์ โดย 2 แบบเป็นทรงกลม",
-    vi: "Thú cưng giờ đợi bạn ở nhà, và có sáu tấm thảm mới ở các cửa hàng nội thất, trong đó hai tấm hình tròn",
-    pt: "Seus pets agora esperam por você em casa, e há seis tapetes novos nas lojas de móveis, dois redondos",
-    ar: "حيواناتك الأليفة تنتظرك الآن في البيت، وستة أنواع جديدة من السجاد في متاجر الأثاث، اثنان منها دائريان",
+    en: "Your pets now wait for you at home, and friends who visit can see them",
+    ko: "반려동물이 이제 집에서 기다려요. 놀러 온 친구에게도 보여요",
+    ja: "ペットが家で待っているようになりました。遊びに来た友だちにも見えます",
+    zh: "宠物现在会在家里等你，来玩的朋友也能看到",
+    es: "Tus mascotas ahora te esperan en casa, y los amigos que te visitan también las ven",
+    fr: "Tes animaux t'attendent maintenant à la maison, et les amis en visite les voient aussi",
+    id: "Peliharaanmu kini menunggu di rumah, dan teman yang berkunjung juga bisa melihatnya",
+    th: "สัตว์เลี้ยงของคุณรออยู่ที่บ้านแล้ว เพื่อนที่มาเที่ยวก็มองเห็นด้วย",
+    vi: "Thú cưng giờ đợi bạn ở nhà, và bạn bè ghé chơi cũng nhìn thấy",
+    pt: "Seus pets agora esperam por você em casa, e os amigos que visitam também os veem",
+    ar: "حيواناتك الأليفة تنتظرك الآن في البيت، ويراها الأصدقاء الزائرون أيضًا",
   } },
   { d: '2026-12-01', e: '🐟', t: {
     en: "In winter the Golden Bungeoppang truck sometimes drives up to a subway station: a different one each day",
