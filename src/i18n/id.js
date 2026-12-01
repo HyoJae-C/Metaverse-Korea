@@ -1368,4 +1368,8 @@ export const ID = {
   "trick.hello": "Beri salam",
   "trick.name": "Panggil nama",
   "parrot.hello": "Halo! Halo!",
+  "trick.greet": "Sambutan",
+  "pet.greets": "🎓 {name} kini menyambutmu saat kamu pulang!",
+  "pet.greetDog": "Selamat datang, Tuan!",
+  "pet.greetCat": "Sudah pulang, ya, manusia.",
 };

@@ -4357,6 +4357,7 @@ const decorGame = createDecor({
   onLayout: () => homeVisitsLoaded?.layoutChanged(), // (visitors see the change)
   onVisit: (v) => homeVisitsLoaded?.visitChanged(v),
   onTvVisit: (at) => homeVisitsLoaded?.tvVisit(at), // (visitors see the TV installer)
+  onHomePets: (pets) => petBond().then((b) => b.greet(pets), () => {}), // (home again: a close pet says so, game/pet-bond.js)
   onTableEat: (it, i, name) => homeVisitsLoaded?.eat(it, i, name), playEat: () => { me.play('clap'); sfx.pop?.(); }, // (a visitor eats from the host's table: game/table-food.js)
   onTvFlip: (it) => homeVisitsLoaded?.tvFlip(it), // (a visitor switches the host's TV)
   cloud, get wallet() { return wallet; }, refreshWallet: () => refreshWallet(),
@@ -8316,7 +8317,7 @@ if (new URLSearchParams(location.search).has('debug')) {
     baitSpot: () => hanPark()?.bait && [hanPark().bait.x, hanPark().bait.z],
     baitOn: () => ({ bait: fishBait.fishing.bait?.id || null, left: fishBait.fishing.left }),
     music: () => ({ on: music.on, track: music.track.id }),
-    roomPets: () => (interior?.pets?.list || []).map((q) => [q.mine || q.name, +q.root.position.x.toFixed(2), +q.root.position.z.toFixed(2), +q.root.position.y.toFixed(2), q.den?.phase || '']), petDens: () => interior?.pets?.toDens?.() ?? 0, petTrick: (i, name, says) => { const q = interior?.pets?.list?.[i]; return !!interior?.pets?.trick?.(q, name, () => ({ x: me.root.position.x, y: me.root.position.y, z: me.root.position.z, ry: me.root.rotation.y }), says); }, // the animals in this room (a pet café's, or mine at home: game/home-pets.js)
+    roomPets: () => (interior?.pets?.list || []).map((q) => [q.mine || q.name, +q.root.position.x.toFixed(2), +q.root.position.z.toFixed(2), +q.root.position.y.toFixed(2), q.den?.phase || '']), petDens: () => interior?.pets?.toDens?.() ?? 0, petWelcome: (i, text) => { const q = interior?.pets?.list?.[i]; interior?.pets?.welcome?.(q, text, me.root.position); return q?.kind; }, petTrick: (i, name, says) => { const q = interior?.pets?.list?.[i]; return !!interior?.pets?.trick?.(q, name, () => ({ x: me.root.position.x, y: me.root.position.y, z: me.root.position.z, ry: me.root.rotation.y }), says); }, // the animals in this room (a pet café's, or mine at home: game/home-pets.js)
     pet: () => { const pet = petCare.pet; return pet && { id: pet.id, x: pet.root.position.x, y: +pet.root.position.y.toFixed(2), z: pet.root.position.z, visible: pet.root.visible }; },
     petPoop: () => { const pet = petCare.pet; if (pet) pet.since = pet.poopAt; },
     poops: () => petCare.poopTimers.list.map((x) => ({ ...x, x: petCare.poops.get(x.id)?.x, z: petCare.poops.get(x.id)?.z })),

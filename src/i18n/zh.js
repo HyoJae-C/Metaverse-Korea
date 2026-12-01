@@ -1371,4 +1371,8 @@ export const ZH = {
   "trick.hello": "打招呼",
   "trick.name": "叫名字",
   "parrot.hello": "你好！你好！",
+  "trick.greet": "迎接",
+  "pet.greets": "🎓 {name}：现在你回家时会来迎接你！",
+  "pet.greetDog": "主人，您回来啦？",
+  "pet.greetCat": "铲屎官，你回来了",
 };

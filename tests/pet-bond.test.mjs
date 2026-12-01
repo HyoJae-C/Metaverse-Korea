@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { ITEMS } from '../src/core/inventory.js';
-import { BOND_STEPS, BOND_DAY_MAX, TRICKS, bondLevel, bondNext, tricksOf, bondLabel, isTrick, nameToCall, parrotSays } from '../src/core/pet-bond.js';
+import { BOND_STEPS, BOND_DAY_MAX, TRICKS, bondLevel, bondNext, tricksOf, bondLabel, isTrick, nameToCall, parrotSays, greetKey, BOND_GREET } from '../src/core/pet-bond.js';
 import { createPetBond } from '../src/game/pet-bond.js';
 import { homePets } from '../src/game/home-pets.js';
 import { trickMsg, parseVisitMsg } from '../src/game/home-visits.js';
@@ -16,21 +16,24 @@ const cat = Object.keys(ITEMS).find((id) => ITEMS[id].pet?.kind === 'cat');
 test('the first trick takes at least three days of full care, never one', () => {
   assert.ok(BOND_STEPS[0] / BOND_DAY_MAX >= 3 && BOND_STEPS[0] / BOND_DAY_MAX <= 7, 'Yozi: 3 to 7 days');
   assert.deepEqual([...BOND_STEPS].sort((a, b) => a - b), BOND_STEPS);
-  for (const k of ['dog', 'cat']) assert.equal(TRICKS[k].length, BOND_STEPS.length);
-  assert.equal(bondLevel(99), 0); assert.equal(bondLevel(100), 1); assert.equal(bondLevel(9999), 4);
-  assert.equal(bondNext(0), 100); assert.equal(bondNext(700), null);
+  assert.deepEqual(BOND_STEPS, [100, 250, 500, 750, 1000], 'Yozi 2026-12-02');
+  for (const k of ['dog', 'cat']) assert.equal(TRICKS[k].length, BOND_STEPS.length - 1, 'the last step is the welcome home');
+  assert.equal(bondLevel(99), 0); assert.equal(bondLevel(100), 1); assert.equal(bondLevel(9999), 5);
+  assert.equal(bondNext(0), 100); assert.equal(bondNext(750), 1000); assert.equal(bondNext(1000), null);
+  assert.equal(tricksOf('dog', 9999).length, 4);
+  assert.equal(greetKey('dog', 999), ''); assert.equal(greetKey('dog', BOND_GREET), 'pet.greetDog'); assert.equal(greetKey('cat', 1200), 'pet.greetCat'); assert.equal(greetKey('bird', 1200), '');
   assert.deepEqual(tricksOf('dog', 99), []);
-  assert.deepEqual(tricksOf('dog', 240), ['sit', 'paw']);
+  assert.deepEqual(tricksOf('dog', 249), ['sit']); assert.deepEqual(tricksOf('dog', 250), ['sit', 'paw']);
   assert.deepEqual(tricksOf('hamster', 999), []);
   assert.deepEqual(tricksOf('bird', 100), ['dance']);
-  assert.equal(bondLabel(37), '♥ 37/100'); assert.equal(bondLabel(712), '♥ 712');
+  assert.equal(bondLabel(37), '♥ 37/100'); assert.equal(bondLabel(712), '♥ 712/750'); assert.equal(bondLabel(1012), '♥ 1012');
   assert.ok(isTrick('cat', 'roll') && !isTrick('dog', 'roll') && !isTrick('cat', 'constructor'));
 });
 
 test('every trick has its name in every language', () => {
   for (const [lang, s] of Object.entries(STRINGS)) {
     for (const name of Object.values(TRICKS).flat()) assert.ok(s['trick.' + name], `${lang} trick.${name}`);
-    for (const k of ['pet.bondUp', 'pet.bondFull', 'pet.learned', 'parrot.hello']) assert.ok(s[k], `${lang} ${k}`);
+    for (const k of ['pet.bondUp', 'pet.bondFull', 'pet.learned', 'parrot.hello', 'pet.greets', 'pet.greetDog', 'pet.greetCat']) assert.ok(s[k], `${lang} ${k}`);
   }
 });
 
@@ -148,4 +151,16 @@ test('a parrot does its tricks on the floor and up on its perch, and stays at it
     assert.equal(p.trick, null, name + ' ends');
     assert.equal(p.root.position.y, y0);
   }
+});
+
+test('at 1000 a dog and a cat welcome their owner home, each in its own words; others stay quiet', async () => {
+  const { bond, toasts } = bondGame((fn) => (fn === 'pet_bonds' ? { data: [{ pet: dog, pts: 1000, today: 0 }, { pet: cat, pts: 998, today: 0 }, { pet: bird, pts: 2000, today: 0 }] } : { data: { pts: 1000, today: 2, added: 2 } }));
+  const said = [];
+  const pets = { list: [{ mine: dog, kind: 'dog' }, { mine: cat, kind: 'cat' }, { mine: bird, kind: 'bird' }, { kind: 'dog' }], welcome: (p, text) => said.push([p.mine, text]) };
+  await bond.greet(pets);
+  assert.deepEqual(said, [[dog, 'pet.greetDog']]);
+  await bond.add(cat, 'poop');
+  assert.match(toasts.at(-1), /^pet\.greets/);
+  said.length = 0; await bond.greet(pets);
+  assert.deepEqual(said, [[dog, 'pet.greetDog'], [cat, 'pet.greetCat']]);
 });

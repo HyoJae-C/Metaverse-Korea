@@ -3,8 +3,11 @@
 // (supabase/076_pet_bond.sql: what each thing is worth, how often it counts,
 // 20 a day for each pet); this file is what the game shows from them.
 // Yozi: "not a trick after one day: keep it for 3 to 7 days first", so the
-// first one comes after five full days, the last after five weeks.
-export const BOND_STEPS = [100, 240, 440, 700];
+// first one comes after five full days. The steps are Yozi's own (2026-12-02):
+// "100, 250, 500, 750, in total", and at 1000 a dog or a cat greets its owner
+// who comes home ("주인님 오셨습니까?" / "집사야 왔느냐").
+export const BOND_GREET = 1000;
+export const BOND_STEPS = [100, 250, 500, 750, BOND_GREET];
 export const BOND_DAY_MAX = 20;
 // The tricks of each kind of animal, in the order they are learned.
 export const TRICKS = { dog: ['sit', 'paw', 'spin', 'stand'], cat: ['come', 'roll', 'jump', 'shoulder'],
@@ -27,3 +30,5 @@ export const tricksOf = (kind, pts) => (TRICKS[kind] || []).slice(0, bondLevel(p
 export const bondLabel = (pts) => '♥ ' + (bondNext(pts) ? `${pts}/${bondNext(pts)}` : pts);
 // What a parrot says with a trick ('' for the silent ones). Only a greeting or a player's name, never typed words.
 export const parrotSays = (t, trick, name = '') => (trick === 'hello' ? t('parrot.hello') : trick === 'name' && name ? `${name}! ${name}!` : '');
+// The words a pet meets its owner with at the door (an i18n key), once it is that close; '' if it doesn't.
+export const greetKey = (kind, pts) => (pts >= BOND_GREET && (kind === 'dog' || kind === 'cat') ? (kind === 'dog' ? 'pet.greetDog' : 'pet.greetCat') : '');

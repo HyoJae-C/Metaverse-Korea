@@ -6,7 +6,7 @@
 // Loaded with import() the first time a pet is patted, walked or at home.
 // game: { cloud, shop, t, petName(id), kindOf(id), me, pets (the room's animals), sendTrick(id, trick, who), refresh(),
 //   myName(), here() ([{ id, name }] in the room with me), friends() (names) }.
-import { BOND_DAY_MAX, bondLabel, nameToCall, parrotSays, tricksOf } from '../core/pet-bond.js';
+import { BOND_DAY_MAX, bondLabel, greetKey, nameToCall, parrotSays, tricksOf } from '../core/pet-bond.js';
 
 const SOON = { pat: 600e3, walk: 290e3, poop: 60e3, frisbee: 60e3 }; // ms: the server won't count it sooner, so don't ask
 
@@ -43,6 +43,7 @@ export function createPetBond(game) {
     const name = game.petName(pet);
     shop.toast(knows.length > knew
       ? t('pet.learned', { name, trick: t('trick.' + knows[knows.length - 1]) })
+      : !greetKey(animal, before) && greetKey(animal, pts(pet)) ? t('pet.greets', { name })
       : t('pet.bondUp', { n: r.data.added, name, bond: bondLabel(pts(pet)) }));
     onChange?.();
   }
@@ -59,8 +60,17 @@ export function createPetBond(game) {
     } }));
   }
 
+  // I just came home: the pets that are close enough say so (pets: the room's animals, game/home-pets.js).
+  async function greet(pets) {
+    await load();
+    for (const p of pets?.list || []) {
+      const key = p.mine && greetKey(p.kind, pts(p.mine));
+      if (key) pets.welcome?.(p, t(key), game.me?.root.position);
+    }
+  }
+
   return {
-    load, add, pts, homeActs,
+    load, add, pts, homeActs, greet,
     label: (pet) => bondLabel(pts(pet)),
     tricks: (pet) => tricksOf(game.kindOf(pet), pts(pet)),
     set onChange(f) { onChange = f; },

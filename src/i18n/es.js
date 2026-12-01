@@ -1367,4 +1367,8 @@ export const ES = {
   "trick.hello": "Saluda",
   "trick.name": "Di un nombre",
   "parrot.hello": "¡Hola! ¡Hola!",
+  "trick.greet": "Bienvenida",
+  "pet.greets": "🎓 ¡{name} ya te da la bienvenida cuando llegas a casa!",
+  "pet.greetDog": "¡Bienvenido a casa, mi amo!",
+  "pet.greetCat": "Así que has vuelto, humano.",
 };

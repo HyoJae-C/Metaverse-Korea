@@ -159,6 +159,24 @@ export class HomePets extends Pets {
     return best;
   }
 
+  // A few words over a pet for `sec` seconds (a parrot's greeting, a dog's welcome). Text only.
+  say(p, text, sec = 3) {
+    p.says?.sprite.userData.dispose();
+    p.says = null;
+    if (!text || typeof document === 'undefined') return;
+    const sprite = speechBubble(String(text).slice(0, 40));
+    sprite.position.y = p.kind === 'bird' ? 0.6 : 0.95;
+    p.root.add(sprite);
+    p.says = { sprite, t: sec };
+  }
+  // Its owner just came home (to: where they stand): it turns to them, pleased, and says its words.
+  welcome(p, text, to) {
+    if (p.trick) return;
+    if (!p.den && to) p.face = p.root.rotation.y = Math.atan2(to.x - p.root.position.x, to.z - p.root.position.z);
+    if (!p.den) { p.state = 'happy'; p.t = 2.5; p.target = null; }
+    this.say(p, text, 4.5);
+  }
+
   // A trick its owner asked for (core/pet-bond.js TRICKS). who(): where the
   // owner stands now ({ x, y, z }), for the tricks that go to them. False if
   // this animal can't (in its house, mid-trick, not its kind of trick).
@@ -168,7 +186,7 @@ export class HomePets extends Pets {
     if (!p || p.trick || !isTrick(p.kind, name) || (p.den && !(bird && p.den.phase === 'stay'))) return false; // (a parrot does them on its perch too)
     p.trick = { name, t: 0, who, len: TRICK_SECONDS[name], from: [p.root.position.x, p.root.position.z], y0: bird ? p.root.position.y : 0 };
     p.state = 'idle'; p.t = 999; p.target = null;
-    if (bird && says && typeof document !== 'undefined') { p.trick.says = speechBubble(String(says).slice(0, 40)); p.trick.says.position.y = 0.52; p.root.add(p.trick.says); }
+    if (bird && says) this.say(p, says, p.trick.len);
     return true;
   }
 
@@ -231,7 +249,6 @@ export class HomePets extends Pets {
     r.position.y = k.y0 + y;
     if (u < 1) return;
     r.position.y = k.y0; p.body.rotation.x = 0; p.body.rotation.z = 0; p.head.rotation.z = 0;
-    k.says?.userData.dispose();
     if (k.name === 'shoulder') { r.position.x = k.from[0]; r.position.z = k.from[1]; }
     p.trick = null; p.state = 'happy'; p.t = 1.2; p.face = r.rotation.y; // (pleased with itself)
   }
@@ -276,6 +293,7 @@ export class HomePets extends Pets {
       else { p.den = null; p.state = 'idle'; p.t = 0.6; }
     }
     super.update(dt, player);
+    for (const p of this.list) if (p.says && (p.says.t -= dt) <= 0) this.say(p, '');
     for (const p of this.list) if (p.trick) this._trick(p, dt); // (after the everyday pose, so the trick's pose wins)
   }
 }

@@ -1371,4 +1371,8 @@ export const KO = {
   "trick.hello": "인사해",
   "trick.name": "이름 불러",
   "parrot.hello": "안녕! 안녕!",
+  "trick.greet": "마중 인사",
+  "pet.greets": "🎓 {name}: 이제 집에 오면 마중 인사를 해요!",
+  "pet.greetDog": "주인님 오셨습니까?",
+  "pet.greetCat": "집사야 왔느냐",
 };
