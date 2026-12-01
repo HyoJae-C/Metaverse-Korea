@@ -1,5 +1,6 @@
 // Pet café animals: low-poly cats and dogs that wander, sit, nap, play and
 // come over to say hi. Local only (each visitor sees their own animals).
+import { makeParrot } from './parrot.js';
 import * as THREE from 'three';
 import { getLanguage } from './i18n.js';
 import { matCache } from './three-kit.js';
@@ -24,6 +25,7 @@ export function makeAnimal(kind, color, accent, scale = 1, opts = {}) {
   return a;
 }
 function buildAnimal(kind, color, accent, scale, opts = {}) {
+  if (kind === 'bird') return makeParrot(scale);
   if (kind === 'raccoon') return makeRaccoon(color, accent);
   if (kind === 'hamster' || kind === 'guineapig' || kind === 'chinchilla') return makeRodent(kind, color, accent, scale);
   if (kind === 'monkey') return makeMonkey(color, accent, scale);
@@ -198,6 +200,12 @@ function makeMonkey(color, accent, scale = 1) {
 }
 
 export const BREEDS = {
+  // The bird shop by Cheonggyecheon (Dongmyo): its own three grey parrots, each on a perch.
+  parrots: [
+    { kind: 'bird', name: '초롱이', rom: 'Chorong', color: '#9a9fa8', accent: '#c9322b' },
+    { kind: 'bird', name: '망고', rom: 'Mango', color: '#9a9fa8', accent: '#c9322b', scale: 1.08 },
+    { kind: 'bird', name: '땅콩', rom: 'Ttangkong', color: '#9a9fa8', accent: '#c9322b', scale: 0.92 },
+  ],
   hamsters: [
     { kind: 'hamster', name: '햄찌', rom: 'Haemjji', color: '#f0b46a', accent: '#fff6ea', scale: 0.85 }, // golden
     { kind: 'hamster', name: '쿠키', rom: 'Cookie', color: '#c99a6b', accent: '#fff3e6', scale: 0.80 },
@@ -265,9 +273,9 @@ export class Pets {
     this.radius = 0.35 * Math.max(...breeds.map((b) => b.scale || 1));
     this.list = breeds.map((b) => {
       const a = makeAnimal(b.kind, b.color, b.accent, b.scale, b);
-      const [x, z] = this._freeSpot();
-      a.root.position.set(x, 0, z);
-      a.root.rotation.y = Math.random() * Math.PI * 2;
+      const [x, z] = b.perch ? [b.perch[0], b.perch[2]] : this._freeSpot(); // (perch: [x, y, z, ry], a bird that stays on its stand)
+      a.root.position.set(x, b.perch ? b.perch[1] : 0, z);
+      a.root.rotation.y = b.perch ? b.perch[3] : Math.random() * Math.PI * 2;
       scene.add(a.root);
       return { ...a, ...b, state: 'idle', t: Math.random() * 2, target: null, phase: Math.random() * 6 };
     });
@@ -309,6 +317,11 @@ export class Pets {
 
   _pick(p, player) {
     const r = Math.random();
+    if (p.perch) { // a bird on its stand: it looks about, dozes, bobs and flaps, and stays put
+      p.face = p.perch[3];
+      if (r < 0.45) { p.state = 'idle'; p.t = 2 + Math.random() * 3; } else if (r < 0.7) { p.state = 'sit'; p.t = 3 + Math.random() * 4; } else if (r < 0.85) { p.state = 'nap'; p.t = 5 + Math.random() * 6; } else { p.state = 'flap'; p.t = 1.5 + Math.random() * 1.5; }
+      return;
+    }
     const near = player && Math.hypot(player.x - p.root.position.x, player.z - p.root.position.z) < 6;
     const buddy = p.playful && this.list.find((q) => q !== p && q.playful);
     if (buddy && r >= 0.55 && r < 0.9) { // playful dogs run to each other and play (instead of sitting or napping)
@@ -340,21 +353,25 @@ export class Pets {
       p.phase += dt;
       const r = p.root;
       let moving = false, hop = 0, low = 0, wag = 4;
+      const bird = p.kind === 'bird';
       if (p.state === 'walk' && p.target) {
         const dx = p.target[0] - r.position.x, dz = p.target[1] - r.position.z;
         const d = Math.hypot(dx, dz);
         if (d < 0.25 || p.t <= 0) p.t = 0;
         else {
-          const sp = (p.kind === 'dog' ? 1.3 : p.kind === 'raccoon' ? 1.1 : p.kind === 'hamster' ? 0.7 : 0.9) * dt;
+          const sp = (p.kind === 'dog' ? 1.3 : p.kind === 'raccoon' ? 1.1 : p.kind === 'hamster' || bird ? 0.7 : 0.9) * dt;
           const nx = r.position.x + (dx / d) * sp, nz = r.position.z + (dz / d) * sp;
           if (this.blocked(nx, nz, this.radius * 0.85)) p.t = 0; // bumped into furniture: do something else
           else { r.position.x = nx; r.position.z = nz; moving = true; }
           turn(r, Math.atan2(dx, dz), dt);
         }
       } else if (p.state === 'sit') {
-        low = 0.06; wag = 2;
+        low = bird ? 0.015 : 0.06; wag = 2;
       } else if (p.state === 'nap') {
-        low = 0.14; wag = 0;
+        low = bird ? 0.03 : 0.14; wag = 0;
+      } else if (p.state === 'flap') { // a bird stretching its wings where it stands
+        hop = Math.abs(Math.sin(p.phase * 9)) * 0.03; wag = 10;
+        if (p.perch) turn(r, p.perch[3], dt);
       } else if (p.state === 'play') {
         hop = Math.abs(Math.sin(p.phase * 9)) * 0.12;
         r.rotation.y += dt * 3;
@@ -373,6 +390,7 @@ export class Pets {
       p.head.rotation.x = p.state === 'nap' ? 0.4 : Math.sin(p.phase * 1.3) * 0.08;
       p.tail.rotation.y = Math.sin(p.phase * wag) * 0.5;
       swingEars(p.ears, p.phase * (moving ? 7 : 5.5), moving ? 0.22 : hop ? 0.3 : 0);
+      if (p.wings) { const lift = p.state === 'flap' || p.state === 'happy' || p.state === 'play' ? 0.5 + Math.sin(p.phase * 18) * 0.45 : 0; p.wings.forEach((w, i) => { w.rotation.z += ((i ? 1 : -1) * lift - w.rotation.z) * Math.min(1, dt * 14); }); }
     }
   }
 }

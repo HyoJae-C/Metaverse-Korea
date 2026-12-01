@@ -5,6 +5,19 @@
 // language (繁體中文 is made from zh; a language left out reads the English).
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
+  { d: '2026-12-02', e: '🦜', t: {
+    en: "A parrot shop opened by Dongmyo: adopt a grey parrot that rides on your shoulder, with a perch and a cage",
+    ko: "동묘에 청계 앵무새 가게가 열렸어요. 어깨에 앉는 회색앵무를 입양하고, 횃대와 새장도 살 수 있어요",
+    ja: "東廟にオウムのお店がオープン。肩に乗るヨウムを迎えられ、止まり木と鳥かごも買えます",
+    zh: "东庙开了一家鹦鹉店：可以领养会站在肩上的灰鹦鹉，还有站架和鸟笼",
+    es: "Abrió una tienda de loros en Dongmyo: adopta un loro gris que va en tu hombro, con percha y jaula",
+    fr: "Une boutique de perroquets a ouvert à Dongmyo : adopte un gris du Gabon qui voyage sur ton épaule",
+    id: "Toko burung beo buka di Dongmyo: adopsi beo abu-abu yang bertengger di bahumu, ada tenggeran dan sangkar",
+    th: "ร้านนกแก้วเปิดใหม่ที่ทงมโย รับเลี้ยงนกแก้วสีเทาที่เกาะไหล่คุณได้ มีคอนและกรงขายด้วย",
+    vi: "Tiệm vẹt mới mở ở Dongmyo: nhận nuôi vẹt xám đậu trên vai bạn, có cả cầu đậu và lồng",
+    pt: "Abriu uma loja de papagaios em Dongmyo: adote um papagaio-cinzento que anda no seu ombro, com poleiro e gaiola",
+    ar: "افتُتح متجر ببغاوات قرب دونغميو: تبنَّ ببغاءً رماديًا يقف على كتفك، مع مجثم وقفص",
+  } },
   { d: '2026-12-01', e: '🍽️', t: {
     en: "Set drinks and food out on a table at home, and friends who visit can help themselves",
     ko: "집 식탁에 음료와 음식을 차려 두면, 놀러 온 친구가 그 자리에서 먹을 수 있어요",
@@ -147,18 +160,5 @@ export const NEWS = [
     id: 'Istana dan gerbang kota: genting, balok berlukis, pintu kisi, dan papan nama',
     th: 'พระราชวังและประตูเมือง: กระเบื้องหลังคา คานลายสี ประตูลูกกรง และป้ายชื่อ',
     ar: 'القصور وبوابات المدينة: قرميد، عوارض ملوّنة، أبواب شبكية ولوحات أسماء',
-  } },
-  { d: '2026-11-27', e: '✨', t: {
-    en: 'A skin clinic in Gangnam: one treatment and your face glows for 7 days',
-    ko: '강남 피부과 오픈: 물광 관리 한 번에 7일 동안 얼굴에서 빛이 나요',
-    ja: '江南に皮膚科オープン：1回のケアで7日間、顔がつやつや',
-    zh: '江南皮肤科开业：做一次护理，脸蛋水光7天',
-    es: 'Clínica de piel en Gangnam: un tratamiento y tu cara brilla 7 días',
-    fr: 'Une clinique de peau à Gangnam : un soin et votre visage rayonne 7 jours',
-    pt: 'Clínica de pele em Gangnam: um tratamento e seu rosto brilha por 7 dias',
-    vi: 'Phòng khám da ở Gangnam: một lần chăm sóc, mặt sáng bóng 7 ngày',
-    id: 'Klinik kulit di Gangnam: satu perawatan, wajah berkilau 7 hari',
-    th: 'คลินิกผิวที่กังนัม: ทำครั้งเดียว หน้าใสเปล่งประกาย 7 วัน',
-    ar: 'عيادة بشرة في غانغنام: جلسة واحدة ويتألق وجهك 7 أيام',
   } },
 ];

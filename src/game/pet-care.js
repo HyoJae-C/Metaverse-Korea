@@ -117,7 +117,8 @@ export function createPetCare(g) {
     if (!hidden && walked.at && Math.hypot(p.x - walked.at[0], p.z - walked.at[1]) > 0.5 * dt) walked.s += dt;
     walked.at = [p.x, p.z];
     if (walked.s >= WALK_SECONDS) { walked.s = 0; g.onPetBond?.(pet.id, 'walk'); }
-    if (g.mode !== 'street') pet.root.position.y = p.y; // up on the Namsan summit too, not 34 m under it
+    if (pet.def.kind === 'bird') { /* a parrot is on my shoulder, wherever I stand (core/companion.js) */ }
+    else if (g.mode !== 'street') pet.root.position.y = p.y; // up on the Namsan summit too, not 34 m under it
     else if (g.groundY && !hidden) {
       // On a slope it stands on the ground where it is: at your height, a metre behind you uphill it sank in to its back
       // (Yozi 2026-11-29, Bukhansan). Only while you are on that ground yourself, not up on a seat or a bridge.
