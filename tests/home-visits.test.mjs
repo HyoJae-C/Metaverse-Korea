@@ -10,6 +10,7 @@ test('a layout goes over the room and comes back the same (rounded)', () => {
   assert.ok(m.length < 120);
   const on = parseVisitMsg(layoutMsg([['lamp-moon', 1, 2, 0, 0.65, 1]])).lay; // on a table, switched off
   assert.deepEqual(on, [['lamp-moon', 1, 2, 0, 0.65, 1]]);
+  assert.deepEqual(parseVisitMsg(layoutMsg([['f-tv-55-stand', 1, 2, 0, 0, 0, 0, 0, 1]])).lay, [['f-tv-55-stand', 1, 2, 0, 0, 0, 0, 0, 1]], 'a TV that is on reaches the visitors');
 });
 
 test('kicks, junk and other emotes', () => {

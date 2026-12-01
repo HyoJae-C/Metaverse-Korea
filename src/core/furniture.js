@@ -145,8 +145,9 @@ const LAMPS = [
 ];
 export const LAMP_IDS = LAMPS.map((l) => [l[0], l[1], l[3]]);
 // The shop pieces' seat field (furniture-shop.js) as FURNITURE fields.
-// hammock: one lies down; vanity: one sits on the stool in front, facing the mirror.
-const SEAT_KIND = { true: { seat: true }, 2: { seat: 2 }, floor: { seat: 2, floor: true }, bed: { lie: 2, pillow: -0.745 }, hammock: { lie: 1, pillow: -0.62 }, vanity: { seat: true, seatAt: 0.2, faceMirror: true } };
+// hammock: one lies down; vanity: one sits on the stool in front, facing the mirror;
+// dining: a chair each side of a table, facing it (facing: the chairs' distance from the middle).
+const SEAT_KIND = { true: { seat: true }, 2: { seat: 2 }, floor: { seat: 2, floor: true }, bed: { lie: 2, pillow: -0.745 }, hammock: { lie: 1, pillow: -0.62 }, vanity: { seat: true, seatAt: 0.2, faceMirror: true }, dining: { seat: 2, facing: 0.58 } };
 export const SHOP_FURNITURE_IDS = SHOP_FURNITURE.map((f) => [f[0], f[1], f[4]]);
 export const TANK_IDS = TANKS.map((t) => [t.id, t.emoji, t.name]);
 
@@ -390,6 +391,12 @@ export function furnitureSeats(it) {
   if (f.lie) return xs.map((lx) => {
     const lz = f.pillow + PILLOW_TO_SPOT, [x, z] = at(lx, lz);
     return { x, z, ry: it.ry, lie: true, bed: true, reach: 0.6 + 0.15 - lz, stand: at(lx, d / 2 + 0.55) };
+  });
+  // A table with a chair each side (Yozi 2026-12-01: its chairs couldn't be
+  // sat on): each faces the table; you get up beside your chair.
+  if (f.facing) return [-1, 1].map((sd) => {
+    const [x, z] = at(sd * (f.facing - 0.05), 0);
+    return { x, z, ry: it.ry - sd * Math.PI / 2, stand: at(sd * f.facing, d / 2 + 0.3) };
   });
   return xs.map((lx) => {
     const [x, z] = at(lx, f.seatAt ?? 0.05);

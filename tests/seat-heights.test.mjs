@@ -27,3 +27,10 @@ test('every chair and sofa for the home has its seat top at 0.38 m', () => {
   }
   assert.ok(n >= 10);
 });
+
+test('the round white table: a chair each side to sit on, facing the table', () => {
+  const [l, r] = furnitureSeats({ id: 'f-white-dining', x: 0, z: 0, ry: 0 });
+  assert.ok(l.x < -0.4 && r.x > 0.4 && l.z === 0 && r.z === 0);
+  assert.ok(Math.abs(l.ry - Math.PI / 2) < 1e-9 && Math.abs(r.ry + Math.PI / 2) < 1e-9, 'each faces the middle');
+  for (const s of [l, r]) assert.ok(Math.abs(s.stand[1]) > 0.5, 'up beside the chair, off the piece');
+});
