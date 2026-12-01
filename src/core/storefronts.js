@@ -154,6 +154,19 @@ export class Storefronts {
         group.add(ring);
         const go = Array.isArray(store.go) ? new THREE.Vector3(store.go[0], 0, store.go[1]) : null;
         this.items.push({ store, group, ring, bare: true, door: new THREE.Vector3(ax, store.y || 0, az), ...(go && { go }) });
+        // More doors into the same place (store.doors: [{ at, face }], e.g. the
+        // home's door in each of its two towers): a ring each. `alt` keeps
+        // the place from being listed twice (the map, the places list).
+        for (const d of store.doors || []) {
+          const g2 = new THREE.Group();
+          g2.position.set(d.at[0], store.y || 0, d.at[1]);
+          g2.rotation.y = d.face || 0;
+          scene.add(g2);
+          const r2 = new THREE.Mesh(ring.geometry, ring.material);
+          r2.position.y = 0.09;
+          g2.add(r2);
+          this.items.push({ store, group: g2, ring: r2, bare: true, alt: true, door: new THREE.Vector3(d.at[0], store.y || 0, d.at[1]) });
+        }
         continue;
       }
       const f = nearestFacade(map.buildings, ax, az, isBlocked);

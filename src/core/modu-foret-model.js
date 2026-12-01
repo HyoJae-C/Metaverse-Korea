@@ -73,21 +73,21 @@ function gridBox(w, h, d, tile = TILE, off = [0, 0]) {
   return geo;
 }
 
-// The office tower's face: a white frame of squares two bays wide and two
-// floors high, dark glass and pale glass in turn like a chessboard.
+// The office tower's face, from Yozi's photo (2026-12-01): a chessboard of
+// white panels and dark blue glass with no frame between them, each square
+// one bay wide and two floors high; a few of the glass ones catch the sky.
 const CHECK = [8, 8];
 function checkTexture() {
   const c = document.createElement('canvas');
   c.width = 256; c.height = 256;
   const g = c.getContext('2d');
-  g.fillStyle = '#eeece6'; g.fillRect(0, 0, 256, 256);
-  for (let i = 0; i < 4; i++) for (let k = 0; k < 4; k++) {
-    const dark = (i + k) % 2 === 0;
-    g.fillStyle = dark ? '#2b3a55' : '#9fb0c6';
-    g.fillRect(i * 64 + 4, k * 64 + 4, 56, 56);
-    g.fillStyle = dark ? '#35476a' : '#b4c2d4'; // the floor line and the mullion inside a square
-    g.fillRect(i * 64 + 4, k * 64 + 31, 56, 2);
-    g.fillRect(i * 64 + 31, k * 64 + 4, 2, 56);
+  let a = 5;
+  const rnd = () => ((a = (a * 1103515245 + 12345) >>> 0) / 4294967296);
+  for (let i = 0; i < 8; i++) for (let k = 0; k < 4; k++) {
+    const dark = (i + k) % 2 === 0, r = rnd();
+    g.fillStyle = dark ? (r < 0.15 ? '#3f5f8c' : r < 0.5 ? '#22335a' : '#1b2947') : r < 0.3 ? '#e6e9ec' : '#f4f4f1';
+    g.fillRect(i * 32, k * 64, 32, 64);
+    if (dark) { g.fillStyle = '#2c4270'; g.fillRect(i * 32, k * 64 + 31, 32, 2); } // the floor between its two storeys
   }
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
@@ -115,9 +115,9 @@ const GREENS = ['#5f9a58', '#6fae62', '#558c50', '#7cb86c'];
 const hash = (x, z) => { const h = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453; return h - Math.floor(h); };
 
 // The grounds, in the landmark's frame (o: its place on the map).
-function buildGrounds(g, o, mats, doorM) {
+function buildGrounds(g, o, mats, doorMs) {
   const flat = [], plants = [];
-  addEntrance(g, doorM, flat, plants);
+  for (const M of doorMs) addEntrance(g, M, flat, plants); // (a door in each tower)
   const at = (geo, x, y, z) => geo.translate(x - o.x, y, z - o.z);
   // Paving: the whole site, just over the park's grass.
   const shape = new THREE.Shape(FORET_SITE.map(([x, z]) => new THREE.Vector2(x - o.x, -(z - o.z))));
@@ -126,7 +126,7 @@ function buildGrounds(g, o, mats, doorM) {
   flat.push(tint(paving, '#d0cbc2'));
   // Lawn beds with a stone kerb, a shrub or a small tree on some.
   const beds = foretBeds();
-  const door = [FORET_TOWERS[0].x, FORET_TOWERS[0].z];
+  const doors = FORET_TOWERS.map((t) => [t.x, t.z]);
   for (const [x, z] of beds) {
     const lawn = new THREE.BoxGeometry(FORET_CELL, 0.12, FORET_CELL);
     lawn.deleteAttribute('uv');
@@ -147,7 +147,7 @@ function buildGrounds(g, o, mats, doorM) {
   };
   for (const [x, z] of beds) {
     const h = hash(x, z);
-    const byDoor = Math.hypot(x - door[0], z - door[1]) < 7; // (only low shrubs by the home's door)
+    const byDoor = doors.some((d) => Math.hypot(x - d[0], z - d[1]) < 7); // (only low shrubs by the home's doors)
     if (h < 0.3 && !byDoor) tree(x, z, 1.1 + h * 1.6, h < 0.12);
     else if (h < 0.75) shrub(x + (h - 0.5), z + (0.5 - h), 0.8 + h * 0.6);
   }
@@ -248,9 +248,22 @@ function addEntrance(g, M, flat, plants) {
 function addOffice(parts, o) {
   const put = (k, geo, b, y) => { geo.rotateY(b.ry); geo.translate(b.cx, y, b.cz); parts[k].push(geo); };
   const b = boxOf(FORET_OFFICE.p, o), H = FORET_OFFICE.h;
-  put('check', gridBox(b.w, H - LOBBY - 1, b.d, CHECK), b, (LOBBY + H - 1) / 2);
-  put('navy', new THREE.BoxGeometry(b.w - 0.3, LOBBY, b.d - 0.3), b, LOBBY / 2); // the glass lobby
-  put('white', new THREE.BoxGeometry(b.w + 0.8, 0.28, b.d + 0.8), b, LOBBY);
+  // Its lower third is a glass base behind close white fins, under a dark
+  // set-back band; the chessboard starts above (the photo).
+  const POD = 11, BAND = 2.4;
+  put('check', gridBox(b.w, H - POD - BAND - 1, b.d, CHECK), b, (POD + BAND + H - 1) / 2);
+  put('navy', new THREE.BoxGeometry(b.w - 0.5, BAND, b.d - 0.5), b, POD + BAND / 2);
+  put('white', new THREE.BoxGeometry(b.w + 0.3, 0.25, b.d + 0.3), b, POD + BAND);
+  put('white', new THREE.BoxGeometry(b.w + 0.3, 0.25, b.d + 0.3), b, POD);
+  put('navy', new THREE.BoxGeometry(b.w - 0.3, POD, b.d - 0.3), b, POD / 2); // the glass
+  for (const [len, along] of [[b.w, true], [b.d, false]]) {
+    const n = Math.round(len / 0.55);
+    for (let i = 0; i <= n; i++) for (const s of [-1, 1]) {
+      const t = -len / 2 + (len * i) / n, fin = new THREE.BoxGeometry(along ? 0.16 : 0.2, POD, along ? 0.2 : 0.16);
+      fin.translate(along ? t : (s * (b.w - 0.2)) / 2, 0, along ? (s * (b.d - 0.2)) / 2 : t);
+      put('white', fin, b, POD / 2);
+    }
+  }
   put('white', new THREE.BoxGeometry(b.w + 0.2, 1, b.d + 0.2), b, H - 0.5); // the plain top
   put('navy', new THREE.BoxGeometry(b.w - 1.2, 0.9, b.d - 1.2), b, H + 0.45);
   const h = boxOf(FORET_HALL.p, o), T = FORET_HALL.h;
@@ -280,9 +293,12 @@ export function buildModuForet(g, l) {
       box('white', w + 0.3, 0.5, d + 0.3, cx, top + 0.25, cz); // the roof's rim
       box('navy', w - 0.8, 0.9, d - 0.8, cx, top + 0.6, cz); // the plant room
     }
-    // The dark slot between the two wings of the bar.
+    // Between the two wings of the bar.
     const [, z0, x1, z1] = FORET_WINGS[0];
-    box('navy', 0.4, FORET_H - LOBBY - 0.3, z1 - z0 + 0.12, x1, (FORET_H + LOBBY) / 2, (z0 + z1) / 2);
+    // (Yozi's photo, 2026-12-01: the middle of the face is a strip of glass the
+    // whole height of the tower, a dark line down each side of it.)
+    box('navy', 2.5, FORET_H - LOBBY - 0.3, z1 - z0 + 0.12, x1, (FORET_H + LOBBY) / 2, (z0 + z1) / 2);
+    put('blue', gridBox(1.7, FORET_H - LOBBY - 1, z1 - z0 + 0.2, TILE, [3, 0]), x1, (FORET_H + LOBBY) / 2, (z0 + z1) / 2);
   }
   addOffice(parts, o);
   const map = gridTexture(), emissiveMap = glowTexture();
@@ -301,7 +317,7 @@ export function buildModuForet(g, l) {
     m.castShadow = m.receiveShadow = true;
     g.add(m);
   }
-  buildGrounds(g, o, { tinted: new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }) }, new THREE.Matrix4().makeRotationY(o.ry));
+  buildGrounds(g, o, { tinted: new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }) }, l.towers.map((t) => new THREE.Matrix4().makeRotationY(t.ry).setPosition(t.x - o.x, 0, t.z - o.z)));
   g.traverse((m) => { if (m.isMesh) m.castShadow = m.receiveShadow = true; });
   g.name = 'modu-foret';
 }
