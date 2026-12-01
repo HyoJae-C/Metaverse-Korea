@@ -229,7 +229,7 @@ function addEntrance(g, M, flat, plants) {
   for (const x of [-1.8, -0.9, 0, 0.9, 1.8]) box(flat, x === 0 ? 0.1 : 0.07, 2.35, 0.12, x, 1.175, 0.3, '#8a6a3a'); // bronze frames
   for (const y of [0.05, 2.35]) box(flat, 3.7, 0.1, 0.12, 0, y, 0.3, '#8a6a3a');
   for (const sx of [-1, 1]) box(flat, 0.05, 0.7, 0.06, sx * 0.14, 1.15, 0.38, '#d9b56a'); // the handles
-  box(flat, 4.2, 0.06, 2.2, 0, 0.09, 1.4, '#b9b2a6'); // a darker stone mat to the door
+  box(flat, 4.4, 0.02, 3.2, 0, 0.056, 1.9, '#b9b2a6'); // a darker stone mat out from the door, wide enough to hold the door's glowing ring (2 m out, 0.75 m wide) and low enough not to cover it: the ring is at y 0.09 (Yozi 2026-11-30)
   for (const sx of [-1, 1]) {
     box(flat, 0.8, 0.6, 0.8, sx * 2.9, 0.3, 0.6, '#3a4763'); // planters
     const b = new THREE.IcosahedronGeometry(0.5, 1);
