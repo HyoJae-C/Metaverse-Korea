@@ -146,9 +146,8 @@ const LAMPS = [
 export const LAMP_IDS = LAMPS.map((l) => [l[0], l[1], l[3]]);
 // The shop pieces' seat field (furniture-shop.js) as FURNITURE fields.
 // hammock: one lies down; vanity: one sits on the stool in front, facing the mirror;
-// dining: a chair each side of a table, facing it (facing: the chairs' distance from the middle);
-// rug: walked over (core/furniture-rugs.js).
-const SEAT_KIND = { true: { seat: true }, 2: { seat: 2 }, floor: { seat: 2, floor: true }, bed: { lie: 2, pillow: -0.745 }, hammock: { lie: 1, pillow: -0.62 }, vanity: { seat: true, seatAt: 0.2, faceMirror: true }, dining: { seat: 2, facing: 0.58 }, rug: { walkable: true } };
+// dining: a chair each side of a table, facing it (facing: the chairs' distance from the middle).
+const SEAT_KIND = { true: { seat: true }, 2: { seat: 2 }, floor: { seat: 2, floor: true }, bed: { lie: 2, pillow: -0.745 }, hammock: { lie: 1, pillow: -0.62 }, vanity: { seat: true, seatAt: 0.2, faceMirror: true }, dining: { seat: 2, facing: 0.58 } };
 export const SHOP_FURNITURE_IDS = SHOP_FURNITURE.map((f) => [f[0], f[1], f[4]]);
 export const TANK_IDS = TANKS.map((t) => [t.id, t.emoji, t.name]);
 

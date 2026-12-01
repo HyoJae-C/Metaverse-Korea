@@ -456,7 +456,7 @@ export function buildInterior(store) {
       const front = new THREE.Vector3(0, 0, lz + fd / 2 + 0.6).applyAxisAngle(new THREE.Vector3(0, 1, 0), ry).add(new THREE.Vector3(x, 0, z));
       products.push({ product, mesh: g, pos: front });
       const [cx, cz] = Math.abs(Math.sin(ry)) > 0.5 ? [fd, fw] : [fw, fd];
-      if (!piece.walkable) block(c.x, c.z, cx, cz); // (a rug for sale is walked over)
+      block(c.x, c.z, cx, cz);
       triedSeats.push(...furnitureSeats({ id: piece.id, x: c.x, z: c.z, ry, mesh: g })); // (mesh: a rocking chair rocks)
       return;
     }
