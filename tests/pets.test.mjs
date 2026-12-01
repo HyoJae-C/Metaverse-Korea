@@ -27,7 +27,7 @@ test('pets cost real pet-shop prices, the fine stings, and poops are spaced out'
 });
 
 test('pets have adoption fees (old ones too, for owners); the monkey comes from a code', async () => {
-  for (const id of ['pet-maltese', 'pet-poodle', 'pet-shiba', 'pet-cheesecat', 'pet-bluecat', 'pet-chinchilla', 'pet-guineapig']) assert.ok(isPet(id) && ITEMS[id].price > 0, id);
+  for (const id of ['pet-maltese', 'pet-poodle', 'pet-shiba', 'pet-cheesecat', 'pet-bluecat', 'pet-blackcat', 'pet-chinchilla', 'pet-guineapig']) assert.ok(isPet(id) && ITEMS[id].price > 0, id);
   for (const id of ['pet-monkey', 'pet-golden']) assert.ok(isPet(id) && !ITEMS[id].price, id);
   assert.equal(ITEMS['pet-golden'].pet.earStyle, 'golden');
   assert.equal(await redeemCode('pets'), null);
@@ -42,10 +42,11 @@ test('dogs and cats are adopted at animal cafés, not sold on shelves', async ()
   for (const s of stores) for (const p of s.products || []) assert.ok(!String(p.model).startsWith('pet:'), `${s.id} ${p.id}`);
   const adopt = (id) => stores.find((s) => s.id === id).adopt.map((a) => a.pet);
   assert.deepEqual(adopt('mungnyang-petshop'), ['pet-maltese', 'pet-poodle']);
-  assert.deepEqual(adopt('nyang-cat-cafe'), ['pet-cheesecat', 'pet-bluecat']);
+  assert.deepEqual(adopt('nyang-cat-cafe'), ['pet-cheesecat', 'pet-bluecat', 'pet-blackcat']); // (까망이 too, Yozi 2026-12-01)
+  assert.ok(!BREEDS.cats.some((b) => b.name === ITEMS['pet-blackcat'].pet.name), 'not two of the same black cat in the café');
   for (const id of [...adopt('mungnyang-petshop'), ...adopt('nyang-cat-cafe')]) assert.ok(ITEMS[id].price > 0, id);
   assert.deepEqual(adopt('mungnyang-petshop').map((id) => ITEMS[id].pet.kind), ['dog', 'dog']);
-  assert.deepEqual(adopt('nyang-cat-cafe').map((id) => ITEMS[id].pet.kind), ['cat', 'cat']);
+  assert.deepEqual(adopt('nyang-cat-cafe').map((id) => ITEMS[id].pet.kind), ['cat', 'cat', 'cat']);
   // The old pet shop is now a retriever café: two retrievers a bit bigger than the small dogs.
   const shop = stores.find((s) => s.id === 'mungnyang-petshop');
   assert.equal(shop.category, 'cafe');
