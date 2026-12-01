@@ -16,11 +16,12 @@ import { WEATHER_SLOT_MS } from './weather-roll.js';
 // the street, the busiest parts of town are Seongsu, Bukchon (Anguk), Seoul
 // Forest, Gyeongbokgung, Hongdae and Sinchon. Gangnam, Jamsil and Myeongdong
 // had almost nobody. Count again when the game has more players. (Seoul
-// Forest station is not here yet: its exits stand among the park's trees,
-// with no clear pavement for a truck.)
+// Forest station's exits stand among the park's trees: the trees are kept
+// off the truck's place there, truckClear below, Yozi 2026-12-01.)
 export const TRUCK_SPOTS = [
   { station: 'seongsu-station', x: 8.6, z: 15.9, ry: -0.358 },
   { station: 'anguk-station', x: -1533.5, z: -902.1, ry: 4.712 },
+  { station: 'seoul-forest-station', x: -259.4, z: 43.4, ry: 4.712 },
   { station: 'gyeongbokgung-station', x: -1867, z: -868, ry: -0.785 },
   { station: 'hongik-univ-station', x: -2922.9, z: -311, ry: 0.755 },
   { station: 'sinchon-station', x: -2622.3, z: -305.1, ry: 2.728 },
@@ -39,6 +40,10 @@ const local = (s, x, z) => { const c = Math.cos(s.ry), n = Math.sin(s.ry); retur
 export const truckPoint = (spot, x, z) => { const [wx, wz] = local(spot, x, z); return { x: wx, z: wz }; };
 // What you can't walk through.
 export const truckFootprint = (spot) => [[TRUCK.x0, -TRUCK.hz], [TRUCK.x1, -TRUCK.hz], [TRUCK.x1, TRUCK.hz + 0.08], [TRUCK.x0, TRUCK.hz + 0.08]].map(([x, z]) => local(spot, x, z));
+
+// No street or park tree grows where it parks and where people stand to buy
+// (core/world.js keeps this circle [x, z, r] clear, as for a landmark).
+export const truckClear = (spot) => { const [x, z] = local(spot, 0.1, 1.1); return [x, z, 4.6]; };
 
 // The day in Seoul (the truck moves at midnight there).
 export const seoulDay = (ms) => Math.floor((ms + 9 * 3600e3) / 86400e3);

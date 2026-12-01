@@ -5,7 +5,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { TRUCK_SPOTS, TRUCK_CHANCE, TRUCK, BUY_Z, WAITING, truckSpot, truckOut, truckRoll, truckPoint, truckFootprint, seoulDay, BUNGEO_STORE, BUNGEO_BITES } from '../src/core/bungeo-truck.js';
+import { TRUCK_SPOTS, TRUCK_CHANCE, TRUCK, BUY_Z, WAITING, truckSpot, truckOut, truckRoll, truckPoint, truckFootprint, truckClear, seoulDay, BUNGEO_STORE, BUNGEO_BITES } from '../src/core/bungeo-truck.js';
 import { WEATHER_SLOT_MS } from '../src/core/weather-roll.js';
 import { loadRegionMap } from '../src/core/districts.js';
 import { CollisionMap } from '../src/core/collision.js';
@@ -63,6 +63,15 @@ test('each parking place is by its station, clear of buildings, exits and doors'
     assert.equal(truckFootprint(spot).length, 4);
   }
   for (const w of WAITING) assert.ok(w.z > TRUCK.hz + 0.5 && w.x < TRUCK.x1);
+  // No tree grows on the truck or on the people at its counter (core/world.js).
+  for (const spot of TRUCK_SPOTS) {
+    const [cx, cz, r] = truckClear(spot);
+    for (const [x, z] of [[TRUCK.x0, -TRUCK.hz], [TRUCK.x1, -TRUCK.hz], [TRUCK.x0, BUY_Z + 1], [TRUCK.x1, BUY_Z + 1]]) {
+      const q = truckPoint(spot, x, z);
+      assert.ok(Math.hypot(q.x - cx, q.z - cz) <= r, `${spot.station}: (${x}, ${z}) is outside the circle kept clear of trees`);
+    }
+  }
+  assert.ok(TRUCK_SPOTS.some((s) => s.station === 'seoul-forest-station'));
 });
 
 test('a bag of three, eaten from the hand', () => {
