@@ -47,7 +47,7 @@ export function createFrisbee(game) {
 
   function action(p) {
     const pet = game.pet, here = game.room;
-    if (busy() || !here || !pet || !pet.root.visible || game.seated || game.riding) return null;
+    if (busy() || !here || !pet || pet.def.kind === 'bird' || !pet.root.visible || game.seated || game.riding) return null;
     if (!hasFrisbee(game.bag, game.held) || !clearGrass(here, p.x, p.z, 0.2)) return null;
     return { key: 'frisbee', label: '🥏 ' + fmt(L(FRISBEE_TEXT.throw), { name: name() }), run: () => throwIt() };
   }

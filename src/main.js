@@ -3244,7 +3244,9 @@ function enterStore(item, walkIn = null) {
     built.listenerNpcs = [o];
   }
   interior.listenerNpcs = built.listenerNpcs || null;
-  if (store.pets && !built.pets) built.pets = new Pets(built.scene, built.room, (x, z, r) => built.collision.blocked(x, z, r), store.pets, 6, adoptables(store));
+  if (store.birds && !built.pets) { // the parrot shop: its birds sit on perches (game/bird-shop.js)
+    if (!built.birds) built.birds = import('./game/bird-shop.js').then((m) => { built.pets = m.birdShopPets(built, adoptables(store)); if (interior?.store === store) { interior.pets = built.pets; interior.collision = activeCollision = built.collision; } }).catch(() => { built.birds = null; });
+  } else if (store.pets && !built.pets) built.pets = new Pets(built.scene, built.room, (x, z, r) => built.collision.blocked(x, z, r), store.pets, 6, adoptables(store));
   interior.pets = built.pets || null;
   missionEvent('visit', store.id);
   deliveryArrived(store.id);
@@ -8208,6 +8210,7 @@ if (new URLSearchParams(location.search).has('debug')) {
     decor: () => decorGame.decor?.items.length ?? -1,
     tvVisit: () => decorGame.tvVisiting(), // the TV installer: 'in', 'work', 'out' or null (game/tv.js)
     carrySpot: () => ({ footprint: decorGame.footprint(), grid: decorGame.grid() }), // (carrying at home: green or red under the piece, squares on the floor)
+    walkPet: () => (petCare.pet ? [...petCare.pet.root.position.toArray(), ...me.root.position.toArray()].map((v) => +v.toFixed(2)) : null), // the pet out with me, then me: x, y, z each
     tableFood: () => (decorGame.decor?.items || []).reduce((n, i) => n + (i.mesh?.getObjectByName('table-food')?.children.filter((o) => o.geometry?.type !== 'SphereGeometry').length || 0), 0), // the things set out on the tables in this home (game/table-food.js)
     decorAt: () => decorGame.decor?.items.map((i) => [i.id, +i.x.toFixed(2), +i.z.toFixed(2), i === decorGame.decor.carry, +(i.mesh?.scale.y ?? 1).toFixed(3), !!i.on]) ?? null,
     roomSize: () => (interior?.room ? [interior.room.w, interior.room.d] : null), // (a home's size by its level)

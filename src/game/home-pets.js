@@ -54,7 +54,7 @@ export function petSpots(items) {
 }
 
 // What a pet is doing, as visitors are told: one letter each.
-const CODE = { idle: 'i', walk: 'w', sit: 's', nap: 'n', play: 'p', happy: 'h' };
+const CODE = { idle: 'i', walk: 'w', sit: 's', nap: 'n', play: 'p', happy: 'h', flap: 'f' };
 const STATE = Object.fromEntries(Object.entries(CODE).map(([k, v]) => [v, k]));
 const r2 = (v) => Math.round(v * 100) / 100;
 // A host's pet states as they arrived: [[item id, x, z, y, ry, what, target x, target z], …], real numbers only.
@@ -65,6 +65,7 @@ export function petStatesFrom(list) {
 const SNAP = 2.5; // m: farther off than this, a visitor's copy jumps to where the host's is
 
 const DEN_CHANCE = 0.15; // of each new thing a pet thinks of doing ("now and then")
+const BIRD_PERCH_CHANCE = 0.75; // a parrot is mostly on its perch or in its cage, and flies down for a walk now and then
 const ROAM = 0.5; // of the rest: a walk across the room (then the café animal's own mix: walk, sit, nap, play)
 const HOP = 0.6;
 const TRICK_SECONDS = { sit: 3, paw: 3.5, spin: 2, stand: 3.2, come: 5, roll: 2.4, jump: 2.2, shoulder: 9 }; // seconds to hop in or out
@@ -128,7 +129,7 @@ export class HomePets extends Pets {
       }
       p.den = null; // (something was in the way)
     }
-    const free = !p.den && Math.random() < DEN_CHANCE ? this._free(p) : [];
+    const free = !p.den && Math.random() < (p.kind === 'bird' ? BIRD_PERCH_CHANCE : DEN_CHANCE) ? this._free(p) : [];
     if (free.length) {
       const spot = free[Math.floor(Math.random() * free.length)];
       p.den = { spot, phase: 'go', pose: spot.nap || Math.random() < 0.6 ? 'nap' : 'sit' };
@@ -251,7 +252,7 @@ export class HomePets extends Pets {
       r.position.set(ax + (bx - ax) * k, ay + (by - ay) * k + Math.sin(k * Math.PI) * 0.18, az + (bz - az) * k);
       r.rotation.y = den.phase === 'in' ? Math.atan2(bx - ax, bz - az) : den.spot.ry;
       if (k < 1) continue;
-      if (den.phase === 'in') { den.phase = 'stay'; den.t = 0; den.stay = 10 + Math.random() * 14; p.state = den.pose; p.t = 999; }
+      if (den.phase === 'in') { den.phase = 'stay'; den.t = 0; den.stay = p.kind === 'bird' ? 40 + Math.random() * 50 : 10 + Math.random() * 14; p.state = den.pose; p.t = 999; }
       else { p.den = null; p.state = 'idle'; p.t = 0.6; }
     }
     super.update(dt, player);

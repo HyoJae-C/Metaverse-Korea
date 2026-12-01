@@ -60,6 +60,8 @@ export function keepOut(x, z, fences) {
   return [x, z];
 }
 
+const SHOULDER = [0.27, 0.64]; // m to the right of the owner's middle and up: a chibi's shoulder, clear of the big head
+
 export class Companion {
   // def: { kind, name, rom, color, accent, scale } (see ITEMS in inventory.js)
   constructor(id, def) {
@@ -88,8 +90,15 @@ export class Companion {
     if (this.playing) return false; // fetching a frisbee (game/frisbee.js moves it)
     this.root.visible = !riding;
     if (riding) { this.place(owner.x, owner.z, owner.ry, owner.y || 0); return false; }
-    this.since += dt;
     const r = this.root.position;
+    if (this.def.kind === 'bird') { // a parrot rides on its owner's shoulder (Yozi 2026-12-01)
+      const c = Math.cos(owner.ry), s = Math.sin(owner.ry);
+      r.set(owner.x + SHOULDER[0] * c, (owner.y || 0) + SHOULDER[1] + Math.abs(Math.sin(this.phase * 2)) * 0.008, owner.z - SHOULDER[0] * s);
+      turn(this.root, owner.ry + Math.sin(this.phase * 0.7) * 0.5, dt); // (it looks about)
+      this.head.rotation.x = Math.sin(this.phase * 1.3) * 0.1;
+      return false; // (and never makes a mess on the street)
+    }
+    this.since += dt;
     // Aim for a spot behind and a little to the side of the owner.
     // (owner in a bumper car: wait by the rail nearest them, not on the floor)
     const [tx, tz] = keepOut(owner.x - Math.sin(owner.ry) * 1.1 + Math.cos(owner.ry) * 0.5, owner.z - Math.cos(owner.ry) * 1.1 - Math.sin(owner.ry) * 0.5, this.fences);

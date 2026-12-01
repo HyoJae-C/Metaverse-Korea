@@ -17,8 +17,8 @@ const WHITE = '#f4f1ec', WHITE2 = '#e6e1d8', OAK = '#d8b88a', OAK2 = '#b8935f', 
 // (core/pets.js), so what it rests on is that thick.
 export const PET_SPOTS = {
   'f-dog-house': { kind: 'dog', door: [0, 0.95], spots: [{ at: [0, 0.11, 0.16], nap: true }] },
-  'f-bird-perch': { kind: 'bird', door: [0, 0.6], spots: [{ at: [0, 1.2, 0] }] },
-  'f-bird-cage': { kind: 'bird', door: [0, 0.7], spots: [{ at: [0, 1.0, 0], nap: true }] },
+  'f-bird-perch': { kind: 'bird', door: [0, 0.7], spots: [{ at: [0, 1.2, 0] }] },
+  'f-bird-cage': { kind: 'bird', door: [0, 0.8], spots: [{ at: [0, 1.0, 0], nap: true }] },
   'f-cat-tower': { kind: 'cat', door: [0, 0.75], spots: [{ at: [-0.2, 1.41, 0], nap: true }, { at: [0.2, 0.99, 0] }, { at: [-0.19, 0.07, 0] }] },
 };
 

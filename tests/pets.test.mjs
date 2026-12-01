@@ -108,3 +108,30 @@ test('a pet poops about 3 times (2–4) per 3-hour game day of walking, never in
     assert.ok(gap >= POOP_EVERY[0] - 1, `poops too close: ${gap}s`);
   }
 });
+
+test('the parrot shop: a grey parrot to adopt at real prices, a perch and a cage, birds on their stands', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { ITEMS } = await import('../src/core/inventory.js');
+  const { BREEDS, Pets, makeAnimal } = await import('../src/core/pets.js');
+  const { perchPlaces } = await import('../src/game/bird-shop.js');
+  const { PET_SPOTS } = await import('../src/core/furniture-pets.js');
+  const THREE = await import('three');
+  const shop = JSON.parse(readFileSync(new URL('../public/regions/another-seoul/stores.json', import.meta.url))).stores.find((s) => s.id === 'cheonggye-parrot-shop');
+  assert.equal(shop.district, 'dongmyo');
+  assert.deepEqual(shop.adopt.map((a) => a.pet), ['pet-greyparrot']);
+  const prices = Object.values(ITEMS).filter((i) => i.pet).map((i) => i.price ?? i.coins ?? 0);
+  assert.equal(ITEMS['pet-greyparrot'].pet.kind, 'bird');
+  assert.deepEqual(shop.products.map((p) => [p.furniture, p.price]), [['f-bird-perch', 150000], ['f-bird-cage', 350000]]);
+  assert.ok(prices.length > 3);
+  const a = makeAnimal('bird', '#999', '#c33');
+  assert.equal(a.wings.length, 2);
+  assert.equal(a.legs.length, 2);
+  // Four stands, inside the room, apart from each other; a bird on one stays there.
+  const places = perchPlaces(9, 8);
+  assert.equal(places.length, BREEDS.parrots.length + shop.adopt.length);
+  for (const [x, z] of places) assert.ok(Math.abs(x) < 4.5 - 0.3 && Math.abs(z) < 4 - 0.3);
+  const y = PET_SPOTS['f-bird-perch'].spots[0].at[1];
+  const pets = new Pets(new THREE.Scene(), { w: 9, d: 8 }, () => false, 'parrots', 0, BREEDS.parrots.map((b, i) => ({ ...b, perch: [places[i][0], y, places[i][1], places[i][2]] })));
+  for (let i = 0; i < 600; i++) pets.update(0.05, { x: 0, z: 0 });
+  pets.list.forEach((p, i) => assert.deepEqual([p.root.position.x, p.root.position.y, p.root.position.z], [places[i][0], y, places[i][1]], p.name + ' is on its perch'));
+});
