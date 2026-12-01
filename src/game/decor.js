@@ -613,7 +613,7 @@ export function createDecor(game) {
   let tvSet = null, tvLoading = null;
   const tv = () => (tvLoading ||= import('./tv.js').then((m) => (tvSet = m.createTv(game, api))).catch((e) => { tvLoading = null; throw e; }));
   function nearTv(p) {
-    if (!decor || decor.guest || decor.editing || decor.carry) return null;
+    if (!decor || decor.editing || decor.carry) return null; // (a visitor may switch the host's TV too, Yozi 2026-12-01)
     let best = null, bd = Infinity;
     for (const it of decor.items) {
       const f = furnitureById(it.id);
@@ -626,11 +626,21 @@ export function createDecor(game) {
   function tvAct(p) {
     const it = nearTv(p);
     return it && { key: 'tv:' + it.id + (it.on ? ':on' : ''), label: '📺 ' + t(it.on ? 'tv.off' : 'tv.on'),
-      run: () => { it.on = !it.on; saveDecor(); tv().then((m) => m.paint(), () => {}); game.action = STALE; } };
+      run: () => {
+        if (decor.guest) { game.onTvFlip?.(it); game.sfx?.pop?.(); return; } // (the host's game switches it and sends the room back: game/home-visits.js)
+        it.on = !it.on; saveDecor(); tv().then((m) => m.paint(), () => {}); game.action = STALE;
+      } };
+  }
+  // A visitor asked for this TV ([id, x, z]) to be switched: mine only, the one standing there.
+  function tvFlip([id, x, z]) {
+    const it = decor && !decor.guest && decor.items.find((i) => i.id === id && furnitureById(i.id)?.tv && Math.hypot(i.x - x, i.z - z) < 0.05);
+    if (!it) return false;
+    it.on = !it.on; saveDecor(); tv().then((m) => m.paint(), () => {}); game.action = STALE;
+    return true;
   }
   function tvMountActs(p) {
     const it = nearTv(p), f = it && furnitureById(it.id);
-    if (!f?.mount || tvSet?.busy) return [];
+    if (!f?.mount || tvSet?.busy || decor.guest) return []; // (only the owner calls the installer)
     return [{ key: 'tv-mount:' + it.id, label: '🔧 ' + t(f.wall ? 'tv.toStand' : 'tv.toWall', { n: '₩' + TV_SWAP_FEE.toLocaleString('en-US') }), run: () => tv().then((m) => m.swap(it), () => {}) }];
   }
   // Walked away from the tank (or the fridge): close its panel.
@@ -653,7 +663,7 @@ export function createDecor(game) {
     return level.then((n) => ({ ...item, homeSized: true, store: { ...item.store, roomDims: homeRoom(n) } }));
   }
   $('grow-btn').onclick = () => grow().then((g) => g.open(), () => {});
-  const api = { finish, visit, labelDecor, lampAct: (p) => lampAct(p) || tvAct(p), plantAct, freeSpot, pickMount: (product, buy) => tv().then((m) => m.pickMount(product, buy), () => {}), tvVisit: (a) => tv().then((m) => m.showVisit(a), () => {}), tvVisiting: () => tvSet?.visiting ?? null, showPets, petList: () => (decor && !decor.guest ? petsOut : []), pieceActs, footprint: () => (footprint ? (footprint.userData.bad ? 'red' : 'green') : null), grid: () => !!floorGrid, openHome, openGuest, showLayout, layout, closeHome, get decor() { return decor; }, nearestPiece, putDown,
+  const api = { finish, visit, labelDecor, lampAct: (p) => lampAct(p) || tvAct(p), plantAct, freeSpot, pickMount: (product, buy) => tv().then((m) => m.pickMount(product, buy), () => {}), tvFlip, tvVisit: (a) => tv().then((m) => m.showVisit(a), () => {}), tvVisiting: () => tvSet?.visiting ?? null, showPets, petList: () => (decor && !decor.guest ? petsOut : []), pieceActs, footprint: () => (footprint ? (footprint.userData.bad ? 'red' : 'green') : null), grid: () => !!floorGrid, openHome, openGuest, showLayout, layout, closeHome, get decor() { return decor; }, nearestPiece, putDown,
     closePiece, openPiece, updateCarry, tankAct, applianceAct, tankAway, tick, sizeHome, unstick, saveDecor: () => decor && saveDecor(), rebuildDecor: () => decor && rebuildDecor(), cleanLayout };
   return api;
 }

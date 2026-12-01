@@ -108,6 +108,17 @@ try {
   if (String(await g.evaluate(() => __mk.roomSize())) !== String(hostSize)) throw new Error('the guest\'s room is not the host\'s size');
   if (shotDir) { await g.waitForTimeout(1500); await g.screenshot({ path: shotDir + '/visit-inside.png' }); }
 
+  step = 'a guest switches the host\'s TV on: it comes on on both screens';
+  // (Yozi 2026-12-01: friends may switch the TV too. The guest's game asks, the host's switches it and sends the room back.)
+  const tvOn = (p) => p.evaluate(() => __mk.decorAt().find((i) => i[0] === 'tv')[5]);
+  if (await tvOn(h) || await tvOn(g)) throw new Error('the TV starts on');
+  await g.evaluate(() => { const [, x, z] = __mk.decorAt().find((i) => i[0] === 'tv'); __mk.goto(x, z + 1, Math.PI); });
+  await g.waitForFunction(() => [__mk.action(), ...(__mk.choices() || [])].some((c) => c && c.startsWith('📺')), null, { timeout: 8000 });
+  await g.evaluate(() => { const c = __mk.choices(); if (c) __mk.pick(c.findIndex((l) => l.startsWith('📺'))); else document.getElementById('action-btn').click(); });
+  await h.waitForFunction(() => __mk.decorAt().find((i) => i[0] === 'tv')[5], null, { timeout: 8000 });
+  await g.waitForFunction(() => __mk.decorAt().find((i) => i[0] === 'tv')[5], null, { timeout: 8000 });
+  if ((await g.evaluate(() => __mk.choices() || [__mk.action()])).some((c) => c && c.startsWith('🔧'))) throw new Error('a guest can call the installer');
+
   step = 'host carries a piece straight from the room (no Decorate)';
   // Standing by a piece: "Carry" and "Remove" are on the action list
   // (game/decor.js pieceActs); a guest by the same piece gets neither.
