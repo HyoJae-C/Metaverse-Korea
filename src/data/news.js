@@ -15,7 +15,7 @@ export const NEWS = [
     id: "Toko burung beo buka di Dongmyo: adopsi beo abu-abu yang bertengger di kepalamu, ada tenggeran dan sangkar",
     th: "ร้านนกแก้วเปิดใหม่ที่ทงมโย รับเลี้ยงนกแก้วสีเทาที่เกาะบนหัวคุณได้ มีคอนและกรงขายด้วย",
     vi: "Tiệm vẹt mới mở ở Dongmyo: nhận nuôi vẹt xám đậu trên đầu bạn, có cả cầu đậu và lồng",
-    pt: "Abriu uma loja de papagaios em Dongmyo: adote um papagaio-cinzento que anda na sua cabeça, com poleiro e gaiola",
+    pt: "Loja de papagaios em Dongmyo: adote um papagaio-cinzento que anda na sua cabeça, com poleiro e gaiola",
     ar: "افتُتح متجر ببغاوات قرب دونغميو: تبنَّ ببغاءً رماديًا يقف على رأسك، مع مجثم وقفص",
   } },
   { d: '2026-12-01', e: '🍽️', t: {
