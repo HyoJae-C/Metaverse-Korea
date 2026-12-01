@@ -6,6 +6,7 @@ globalThis.localStorage = { getItem: () => null, setItem: () => {}, removeItem: 
 const { checkSend, parseAmount, sendCap, MEMOS } = await import('../src/core/bank.js');
 const { BANK_TEXT, whyText } = await import('../src/ui/bank-ui.js');
 const { CloudSave } = await import('../src/core/cloud-save.js');
+const { BANK_LABEL } = await import('../src/game/bank.js');
 
 const read = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
 
@@ -83,6 +84,7 @@ test('Seoul Bank stands in Euljiro, and the teller speaks every language', () =>
     for (const [k, v] of Object.entries(o)) walk(v, `${path}.${k}`);
   };
   walk(BANK_TEXT, 'BANK_TEXT');
+  walk(BANK_LABEL, 'BANK_LABEL');
 });
 
 test('side-account rules: keep 1,000,000 and send 250,000 a day at most (077)', () => {
@@ -143,4 +145,10 @@ test('savings: 0.1% a day on up to 5,000,000, worked out by the server (078)', (
   assert.match(sql, /v\.amount \+ p_n > s\.savings_cap/);
   for (const k of ['save', 'saved', 'rate', 'putIn', 'takeOut', 'interest']) assert.ok(BANK_TEXT[k]?.ko, k);
   for (const k of ['full', 'short', 'typeAmount']) assert.ok(BANK_TEXT.why[k]?.ko, k);
+});
+
+test('the bank window loads on first use, not in the first download', () => {
+  const src = read('src/game/bank.js');
+  assert.ok(!/^import .*bank-ui/m.test(src), 'no static import of ui/bank-ui.js');
+  assert.match(src, /import\('\.\.\/ui\/bank-ui\.js'\)/);
 });
