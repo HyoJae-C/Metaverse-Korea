@@ -59,11 +59,13 @@ try {
   if (!(await g.evaluate(() => __mk.seated()))) throw new Error('moving got the guest up');
   const gc = await chairOn(g);
   if (!(gc[1] > -0.5)) throw new Error('did not roll on the guest\'s screen: ' + gc);
-  step = 'host sees it move';
-  await h.waitForFunction(() => __mk.decorAt().find((i) => i[0] === 'f-gaming-chair')[1] > -0.8, null, { timeout: 15000 });
+  step = 'host sees it where the guest has it';
+  await h.waitForFunction(([x, z]) => { const c = __mk.decorAt().find((i) => i[0] === 'f-gaming-chair'); return Math.hypot(c[1] - x, c[2] - z) < 0.05; }, [gc[1], gc[2]], { timeout: 15000 })
+    .catch(async () => { throw new Error('host has it at ' + (await chairOn(h)) + ', guest at ' + gc); });
   step = 'guest gets up: the host keeps it there';
   await g.evaluate(() => __mk.stand());
-  await h.waitForFunction(() => JSON.parse(localStorage.getItem('mk.home.forest-lane-apt')).find((i) => i.id === 'f-gaming-chair').x > -0.8, null, { timeout: 15000 });
+  await h.waitForFunction(([x, z]) => { const c = JSON.parse(localStorage.getItem('mk.home.forest-lane-apt')).find((i) => i.id === 'f-gaming-chair'); return Math.hypot(c.x - x, c.z - z) < 0.02; }, [gc[1], gc[2]], { timeout: 15000 })
+    .catch(async () => { throw new Error('host saved ' + (await h.evaluate(() => localStorage.getItem('mk.home.forest-lane-apt'))) + ', guest left it at ' + gc); });
   if (errors.length) throw new Error('page errors: ' + errors.join(' | '));
   ok = true;
   console.log('visitor chair roll: ok', JSON.stringify(await chairOn(h)));

@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { createChairRoll, kickPose, turnToward, ROLL_SPEED } from '../src/game/chair-roll.js';
+import { createChairRoll, kickPose, turnToward, ROLL_SPEED, spotOf, parseSpot } from '../src/game/chair-roll.js';
 import { furnitureSeats, furnitureCollider } from '../src/core/furniture.js';
 
 const near = (a, b, e = 1e-6) => assert.ok(Math.abs(a - b) < e, `${a} vs ${b}`);
@@ -58,10 +58,13 @@ test('the stick rolls the chair with me in it, and it turns to face the way', ()
   const dx = r.root.position.x - r.chair.x, dz = r.root.position.z - r.chair.z;
   near(Math.hypot(dx, dz), sat);
   assert.ok(r.moves(), 'kicking feet');
-  const st = {}; r.roll.state(st); assert.equal(st.wc, 1);
+  const st = {}; r.roll.state(st); assert.equal(st.wc, spotOf(r.chair));
+  assert.deepEqual(parseSpot(st.wc), { x: Math.round(r.chair.x * 100) / 100, z: Math.round(r.chair.z * 100) / 100, ry: Math.round(r.chair.ry * 100) / 100, up: false });
   r.roll.stop();
   assert.equal(r.rebuilt(), 1);
   assert.equal(r.moves(), null);
+  r.game.seated = null;
+  const up = {}; r.roll.state(up); assert.equal(up.wc, spotOf(r.chair) + ',up'); // (where it was left, for a moment)
 });
 
 test('walls and other furniture stop it; the room edge too', () => {
@@ -84,19 +87,21 @@ test("a friend's home I'm visiting: it rolls too", () => {
   assert.equal(r.rebuilt(), 1); // (decor.js doesn't save a guest's layout: the host's game does)
 });
 
-test("the host's game: a visitor rolling the chair carries it, and getting up lays the room again", () => {
+test("someone else rolling it: the chair goes exactly where they say, wherever they stand on my screen", () => {
   const r = room();
   r.game.seated = null;
   const root = new THREE.Group();
-  root.position.set(r.chair.x, 0, r.chair.z + 0.05);
+  root.position.set(r.chair.x + 0.9, 0, r.chair.z); // (still easing over from where they stood: Yozi 2026-12-01, drawn beside it)
   let moves = null;
-  const q = { ch: { root, setMoves: (f) => { moves = f; } }, target: { wc: 1, sit: 1 } };
-  r.roll.peer(q, 1 / 60);
-  for (let i = 0; i < 30; i++) { root.position.x += ROLL_SPEED / 60; r.roll.peer(q, 1 / 60); }
-  assert.ok(r.chair.x > 1, `carried to ${r.chair.x}`);
+  const q = { ch: { root, setMoves: (f) => { moves = f; } }, target: { sit: 1 } };
+  for (let i = 0; i <= 60; i++) { q.target.wc = `${(i * ROLL_SPEED / 60).toFixed(2)},0,1.57`; r.roll.peer(q, 1 / 60); }
+  assert.ok(r.chair.x > 1.5, `carried to ${r.chair.x}`);
   assert.ok(moves, 'their feet push');
-  q.target = { sit: 0 };
+  q.target = { sit: 0, wc: '2.5,0.3,1.2,up' }; // got up: the last place
   r.roll.peer(q, 1 / 60);
   assert.equal(moves, null);
+  assert.deepEqual([r.chair.x, r.chair.z, r.chair.ry], [2.5, 0.3, 1.2]);
+  assert.deepEqual([r.chair.mesh.position.x, r.chair.mesh.rotation.y], [2.5, 1.2]);
   assert.equal(r.rebuilt(), 1);
+  assert.equal(parseSpot('1,2'), null); assert.equal(parseSpot(1), null); assert.equal(parseSpot('1e9,0,0'), null);
 });
