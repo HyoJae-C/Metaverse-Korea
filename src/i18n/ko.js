@@ -1334,4 +1334,5 @@ export const KO = {
   "invite.later": "나중에",
   "climbWall.name": "뚝섬 인공암벽장",
   "climbWall.soon": "준비 중입니다",
+  "bungeo.out": "🐟 눈이 와서 붕어빵 트럭이 {station}역 앞에 나왔어요!",
 };

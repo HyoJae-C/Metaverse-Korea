@@ -1331,4 +1331,5 @@ export const VI = {
   "invite.later": "Để sau",
   "climbWall.name": "Tường leo núi Ttukseom",
   "climbWall.soon": "Đang chuẩn bị. Chưa mở cửa.",
+  "bungeo.out": "🐟 Tuyết rơi rồi: xe bán bungeoppang đang ở trước ga {station}!",
 };

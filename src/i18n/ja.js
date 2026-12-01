@@ -1334,4 +1334,5 @@ export const JA = {
   "invite.later": "あとで",
   "climbWall.name": "トゥクソム人工岩壁",
   "climbWall.soon": "準備中です",
+  "bungeo.out": "🐟 雪が降って、プンオパンのトラックが{station}駅前に出ました！",
 };

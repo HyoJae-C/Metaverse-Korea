@@ -1333,4 +1333,5 @@ export const EN = {
   "invite.later": "Later",
   "climbWall.name": "Ttukseom Climbing Wall",
   "climbWall.soon": "Getting ready. Not open yet.",
+  "bungeo.out": "🐟 It's snowing: the bungeoppang truck is out by {station} Station!",
 };

@@ -1331,4 +1331,5 @@ export const ID = {
   "invite.later": "Nanti",
   "climbWall.name": "Dinding Panjat Ttukseom",
   "climbWall.soon": "Sedang disiapkan. Belum dibuka.",
+  "bungeo.out": "🐟 Salju turun: truk bungeoppang ada di depan Stasiun {station}!",
 };
