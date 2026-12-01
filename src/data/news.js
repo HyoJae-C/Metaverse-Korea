@@ -5,6 +5,19 @@
 // language (繁體中文 is made from zh; a language left out reads the English).
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
+  { d: '2026-12-01', e: '🍽️', t: {
+    en: "Set drinks and food out on a table at home, and friends who visit can help themselves",
+    ko: "집 식탁에 음료와 음식을 차려 두면, 놀러 온 친구가 그 자리에서 먹을 수 있어요",
+    ja: "おうちのテーブルに飲み物や料理を並べると、遊びに来た友だちがその場で食べられます",
+    zh: "在家里的餐桌上摆好饮料和食物，来玩的朋友可以当场享用",
+    es: "Sirve bebidas y comida en una mesa de tu casa y los amigos que te visiten podrán comer allí",
+    fr: "Sers des boissons et des plats sur une table chez toi : les amis de passage peuvent se servir",
+    id: "Sajikan minuman dan makanan di meja rumahmu, dan teman yang berkunjung bisa menikmatinya",
+    th: "วางเครื่องดื่มและอาหารไว้บนโต๊ะที่บ้าน เพื่อนที่มาเยี่ยมก็กินได้เลย",
+    vi: "Bày đồ uống và món ăn lên bàn ở nhà, bạn bè ghé chơi có thể ăn ngay tại đó",
+    pt: "Sirva bebidas e comida numa mesa da sua casa e os amigos que visitarem podem se servir",
+    ar: "ضع المشروبات والطعام على مائدة بيتك ليتناولها الأصدقاء الزائرون في مكانهم",
+  } },
   { d: '2026-12-01', e: '🎓', t: {
     en: "Pat, walk and clean up after your pet and you grow closer. After about five days it learns its first trick",
     ko: "반려동물을 쓰다듬고 산책시키고 돌보면 친해져요. 닷새쯤 지나면 첫 묘기를 배우고 집에서 시킬 수 있어요",
@@ -147,18 +160,5 @@ export const NEWS = [
     id: 'Klinik kulit di Gangnam: satu perawatan, wajah berkilau 7 hari',
     th: 'คลินิกผิวที่กังนัม: ทำครั้งเดียว หน้าใสเปล่งประกาย 7 วัน',
     ar: 'عيادة بشرة في غانغنام: جلسة واحدة ويتألق وجهك 7 أيام',
-  } },
-  { d: '2026-11-27', e: '🚇', t: {
-    en: 'Subway: search for a station or tap it on the route map',
-    ko: '지하철: 역 이름을 검색하거나 노선도에서 눌러서 고르세요',
-    ja: '地下鉄：駅名を検索、または路線図をタップ',
-    zh: '地铁：可以搜索站名，或在线路图上点选',
-    es: 'Metro: busca una estación o tócala en el mapa de líneas',
-    fr: 'Métro : cherchez une station ou touchez-la sur le plan',
-    pt: 'Metrô: busque uma estação ou toque nela no mapa',
-    vi: 'Tàu điện ngầm: tìm tên ga hoặc chạm vào ga trên bản đồ tuyến',
-    id: 'Subway: cari stasiun atau ketuk di peta rute',
-    th: 'รถไฟใต้ดิน: ค้นหาสถานีหรือแตะบนแผนที่เส้นทาง',
-    ar: 'المترو: ابحث عن محطة أو اضغط عليها في خريطة الخطوط',
   } },
 ];

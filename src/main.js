@@ -4355,6 +4355,7 @@ const decorGame = createDecor({
   onLayout: () => homeVisitsLoaded?.layoutChanged(), // (visitors see the change)
   onVisit: (v) => homeVisitsLoaded?.visitChanged(v),
   onTvVisit: (at) => homeVisitsLoaded?.tvVisit(at), // (visitors see the TV installer)
+  onTableEat: (it, i, name) => homeVisitsLoaded?.eat(it, i, name), playEat: () => { me.play('clap'); sfx.pop?.(); }, // (a visitor eats from the host's table: game/table-food.js)
   onTvFlip: (it) => homeVisitsLoaded?.tvFlip(it), // (a visitor switches the host's TV)
   cloud, get wallet() { return wallet; }, refreshWallet: () => refreshWallet(),
   reenterHome: () => { const f = interior?.front; if (f) { leaveStore(); enterStore({ ...f, homeSized: false }); } }, // (a bigger home: game/home-grow.js)
@@ -7029,6 +7030,7 @@ function moreActions(p, door) {
   const seat = nearestSeat(p);
   if (seat) out.push(sitAct(seat));
   if (seat?.mat && !seat.cushion) out.push(matSitAct(seat));
+  const tb = decorGame.tableAct(p); if (tb) out.push(tb); // a table at home: set food out, or eat at a friend's
   const pm = picnic.action(p); if (pm) out.push(pm);
   out.push(...picnic.foodActions(p)); // food on a picnic mat
   const fb = frisbee.action(p); if (fb) out.push(fb);
@@ -7418,6 +7420,8 @@ function updateAction(p, tSec) {
       next = decorGame.tankAct(p);
     } else if (decorGame.applianceAct(p)) { // the fridge, washer or microwave at home
       next = decorGame.applianceAct(p);
+    } else if (!seat && decorGame.tableAct(p)) { // a table at home: set food out, or eat at a friend's (game/table-food.js)
+      next = decorGame.tableAct(p);
     } else if (boardGames.homeAct(p)) { // a board game set at home: ask the visitors to a game (game/board-games.js)
       next = boardGames.homeAct(p);
     } else if (decorGame.plantAct(p, false)) { // (a plant that has had its water today)
@@ -8204,6 +8208,7 @@ if (new URLSearchParams(location.search).has('debug')) {
     decor: () => decorGame.decor?.items.length ?? -1,
     tvVisit: () => decorGame.tvVisiting(), // the TV installer: 'in', 'work', 'out' or null (game/tv.js)
     carrySpot: () => ({ footprint: decorGame.footprint(), grid: decorGame.grid() }), // (carrying at home: green or red under the piece, squares on the floor)
+    tableFood: () => (decorGame.decor?.items || []).reduce((n, i) => n + (i.mesh?.getObjectByName('table-food')?.children.filter((o) => o.geometry?.type !== 'SphereGeometry').length || 0), 0), // the things set out on the tables in this home (game/table-food.js)
     decorAt: () => decorGame.decor?.items.map((i) => [i.id, +i.x.toFixed(2), +i.z.toFixed(2), i === decorGame.decor.carry, +(i.mesh?.scale.y ?? 1).toFixed(3), !!i.on]) ?? null,
     roomSize: () => (interior?.room ? [interior.room.w, interior.room.d] : null), // (a home's size by its level)
     riding: () => riding,
