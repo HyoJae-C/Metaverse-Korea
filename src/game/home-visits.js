@@ -36,11 +36,14 @@ export const petsMsg = (list) => 'hv:pet:' + JSON.stringify(list.slice(0, 20));
 export const tvVisitMsg = (at) => 'hv:tvi:' + JSON.stringify(at.slice(0, 3).map((v) => +(+v).toFixed(2)));
 // A ride photo in a frame (core/ride-photos.js): its picture, sent once to
 // the people in the room (the layout only names it).
+// A visitor at the host's TV: "switch this one" ([piece id, x, z], Yozi 2026-12-01: friends may too).
+export const tvFlipMsg = (it) => 'hv:tv:' + JSON.stringify([String(it.id), +(+it.x).toFixed(2), +(+it.z).toFixed(2)]);
 export const photoMsg = (id, src) => 'hv:ph:' + id + ':' + src;
 export function parseVisitMsg(e) {
   if (typeof e !== 'string' || !e.startsWith('hv:')) return null;
   if (e.startsWith('hv:kick:')) return { kick: e.slice(8) };
   if (e.startsWith('hv:ph:')) { const id = e.slice(6, 42), src = e.slice(43); return isPhotoId(id) && e[42] === ':' && okSrc(src) ? { ph: { id, src } } : null; }
+  if (e.startsWith('hv:tv:')) { try { const a = JSON.parse(e.slice(6)); return Array.isArray(a) && a.length === 3 && typeof a[0] === 'string' && a[0].length < 40 && Number.isFinite(a[1]) && Number.isFinite(a[2]) ? { tv: a } : null; } catch { return null; } }
   if (e.startsWith('hv:tvi:')) { try { const a = JSON.parse(e.slice(7)); return Array.isArray(a) && a.length === 3 && a.every(Number.isFinite) ? { tvi: a } : null; } catch { return null; } }
   if (e.startsWith('hv:pet:')) { try { const a = JSON.parse(e.slice(7)); return Array.isArray(a) ? { pets: a.slice(0, 20) } : null; } catch { return null; } }
   if (e.startsWith('hv:fin:')) { try { const [wall, floor, door] = JSON.parse(e.slice(7)); return { fin: { wall, floor, door } }; } catch { return null; } }
@@ -51,6 +54,7 @@ export const homeRoom = (base, hostId) => `${base}-home-${hostId}`;
 
 export function createHomeVisits(game) {
   const { $, t, shop, cloud, decor } = game;
+  let lastFlip = 0;
   let hosting = null; // { built, token } while I'm in my own home with visits open
   let guest = null; // { host: { net, name }, timer } while I'm in someone else's home
   let beat = 0, token = 0, sheet = null;
@@ -187,6 +191,10 @@ export function createHomeVisits(game) {
     onMsg(id, e) {
       const m = parseVisitMsg(e);
       if (!m) return false;
+      if (m.tv) { // a visitor switched my TV (anyone in my home may; no more than once a second)
+        if (hosting && game.others.players.has(id) && performance.now() - lastFlip > 1000) { lastFlip = performance.now(); decor.tvFlip?.(m.tv); }
+        return true;
+      }
       if (!guest || id !== guest.host.net) return true; // only the host's game speaks for the home
       if (m.lay) decor.showLayout(m.lay);
       if (m.fin) decor.finish?.show(m.fin);
@@ -197,6 +205,7 @@ export function createHomeVisits(game) {
       return true;
     },
     layoutChanged: sendLayout,
+    tvFlip(it) { if (guest) game.net.sendEmote(tvFlipMsg(it)); },
     tvVisit(at) { if (hosting && game.others.players.size) game.net.sendEmote(tvVisitMsg(at)); },
     visitChanged,
     openList,
