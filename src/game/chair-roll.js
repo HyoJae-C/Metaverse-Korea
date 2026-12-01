@@ -1,10 +1,11 @@
 // Rolling a gaming chair round your home (Yozi 2026-11-29): sat in a chair
 // on wheels (seat.roll, core/furniture.js furnitureSeats), the stick rolls
 // the chair along with you in it instead of getting up, and the chair turns
-// to face where it goes. Only in your own home: a friend's furniture is
-// their game's (game/decor.js), so there moving gets up as on any chair.
-// Getting up (the Stand button) leaves the chair where you rolled it, saved
-// like a piece you carried. Others in the room see it go with you (the "wc"
+// to face where it goes. In a home only (a shop's sample doesn't roll): your
+// own, or a friend's you're visiting (Yozi 2026-12-01). Getting up (the
+// Stand button) leaves the chair where you rolled it: saved like a piece you
+// carried in your home; in a friend's, their game saves it when it sees you
+// get up (peer below). Others in the room see it go with you (the "wc"
 // flag). Downloaded the first time you sit in one, or see someone roll one.
 import { CollisionMap } from '../core/collision.js';
 import { furnitureCollider, rolls } from '../core/furniture.js';
@@ -53,7 +54,7 @@ export function createChairRoll(game) {
   // The chair under me, when it may roll: my own home, not decorating.
   function myChair() {
     const piece = game.seated?.roll?.piece, home = game.home;
-    if (!piece || !home || home.guest || home.editing || home.carry || !home.items.includes(piece) || !piece.mesh) return null;
+    if (!piece || !home || home.editing || home.carry || !home.items.includes(piece) || !piece.mesh) return null;
     return piece;
   }
   // Me (or someone) relative to the chair: right and front in its frame.
@@ -125,7 +126,11 @@ export function createChairRoll(game) {
       let pr = peers.get(q);
       const rolling = q.target?.wc === 1 && q.target.sit;
       if (!rolling) { // (their saved layout comes after: game/home-visits.js)
-        if (pr) { if (pr.posed) q.ch.setMoves?.(null); peers.delete(q); }
+        if (pr) {
+          if (pr.posed) q.ch.setMoves?.(null);
+          peers.delete(q);
+          if (pr.went) game.rebuild(); // (left where they got up: the room's walls and seats laid again; the host's game saves it)
+        }
         return;
       }
       const items = game.home?.items;
@@ -144,6 +149,7 @@ export function createChairRoll(game) {
       it.mesh.position.x = it.x; it.mesh.position.z = it.z;
       it.mesh.rotation.y = ry;
       const pace = dt > 0 ? Math.hypot(r.x - pr.x, r.z - pr.z) / dt / ROLL_SPEED : 0;
+      if (pace > 0.1) pr.went = true;
       pr.x = r.x; pr.z = r.z;
       kick(pr, pace > 0.1 ? Math.max(0.5, pace) : 0, dt);
       if (pr.amp > 0.02 && !pr.posed) { pr.posed = true; q.ch.setMoves?.(() => kickPose(pr.t, pr.amp)); }
