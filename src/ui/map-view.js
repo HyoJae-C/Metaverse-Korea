@@ -328,8 +328,8 @@ export class MapView {
     g.beginPath();
     for (const p of this.map.closed || []) if (p[2][0] >= vx0 && p[0][0] <= vx1 && p[2][1] >= vz0 && p[0][1] <= vz1) p.forEach(([x, z], i) => { const [sx, sy] = this.toScreen(x, z); g[i ? 'lineTo' : 'moveTo'](sx, sy); });
     g.fill();
-    const AREA = { plaza: '#e3dccd', sand: '#efe2c2', stone: '#e6e1d6', water: '#a9d8f0' }; // the rest: green
-    const order = { plaza: 0, sand: 0, stone: 0, water: 2 };
+    const AREA = { paving: '#f3ecdc', plaza: '#e3dccd', sand: '#efe2c2', stone: '#e6e1d6', water: '#a9d8f0' }; // the rest: green
+    const order = { paving: -1, plaza: 0, sand: 0, stone: 0, water: 2 };
     if (this.areasSorted?.length !== this.map.areas.length) this.areasSorted = [...this.map.areas].sort((x, y) => (order[x.k] ?? 1) - (order[y.k] ?? 1));
     for (const a of this.areasSorted) {
       if (!seen(a)) continue;

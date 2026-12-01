@@ -63,6 +63,7 @@ export const COLORS = {
   plaza: 0xd9d2c4, // stone paving (Gwanghwamun Square)
   sand: 0xe6d6b2, // palace courtyards
   closed: 0xa8a297, // land not built yet, that you can't walk into (region.json "closed"; grey like "coming soon" on the map)
+  paving: 0xd6d0c6, // sidewalk paving blocks (보도블럭), drawn with pavingTexture
   stone: 0xdcd6ca, // flagstone paving (박석): Gyeongbokgung's courtyards (drawn with stoneTexture)
   roof: 0xf4efe6,
   rail: 0xb8bcc4,
@@ -83,7 +84,7 @@ const ROOF_TINTS = [
   0xa7b5c9, 0xd9c5a3, 0xd49a8a, 0xb8a089, 0x93b3bd, 0xd8b98a,
 ];
 
-const AREA_Y = [['plaza', 0.012], ['sand', 0.012], ['stone', 0.012], ['park', 0.02], ['grass', 0.022], ['water', 0.026]];
+const AREA_Y = [['paving', 0.008], ['plaza', 0.012], ['sand', 0.012], ['stone', 0.012], ['park', 0.02], ['grass', 0.022], ['water', 0.026]];
 
 // The base map's flat colours (water; and parks and woods, which arrive after
 // the start: game/base-green.js), one mesh a kind and a 1 km tile.
@@ -126,8 +127,8 @@ export function buildWorld(map, scene, opts = {}) {
     const polys = mine.filter((a) => a.d !== 'base').map((a) => a.p);
     const own = map.areas.filter((a) => a.k === kind && !a.sunk && a.holes).flatMap((a) => a.holes); // (an island in a river: holes inside an area)
     const mesh = makeFlatPolys(polys, COLORS[kind], y, own.length ? (opts.holes || []).concat(own) : opts.holes, opts.stairHoles); // (a stairwell in a park cuts the lawn too)
-    if (mesh && kind === 'stone') {
-      const map = stoneTexture();
+    if (mesh && (kind === 'stone' || kind === 'paving')) {
+      const map = kind === 'stone' ? stoneTexture() : pavingTexture();
       if (map) { mesh.material.map = map; mesh.material.color.set(0xffffff); }
     }
     if (mesh) { mesh.name = mesh.name || kind; group.add(mesh); }
@@ -395,6 +396,39 @@ function stoneTexture() {
   stoneTex.colorSpace = THREE.SRGBColorSpace;
   stoneTex.anisotropy = 4;
   return stoneTex;
+}
+
+// Sidewalk paving blocks (보도블럭): oblong concrete blocks in courses, half a
+// block along from the course before, each its own shade of warm grey with a
+// few reddish ones, and a darker joint. A tile that repeats every PAVING_TILE
+// metres; a block is 1 x 0.5 m (far bigger than a real one: at 0.5 x 0.25 m
+// the joints were too close together from the game's camera, Yozi 2026-12-01).
+export const PAVING_TILE = 4;
+let pavingTex;
+function pavingTexture() {
+  if (pavingTex !== undefined) return pavingTex;
+  if (typeof document === 'undefined') return (pavingTex = null);
+  const N = 256, COLS = 4, ROWS = 8, cv = document.createElement('canvas');
+  cv.width = cv.height = N;
+  const g = cv.getContext('2d');
+  g.fillStyle = '#b3aca1'; // the joints
+  g.fillRect(0, 0, N, N);
+  let seed = 11;
+  const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const w = N / COLS, h = N / ROWS;
+  for (let j = 0; j < ROWS; j++) for (let i = 0; i < COLS; i++) {
+    const t = rand(), red = rand() < 0.12, v = 206 + t * 18;
+    g.fillStyle = red ? `rgb(${v + 6},${v - 12},${v - 22})` : `rgb(${v + 4},${v},${v - 8})`;
+    const x = (i + (j % 2) / 2) * w;
+    g.fillRect(x + 1.5, j * h + 1.5, w - 3, h - 3);
+    if (x + w > N) g.fillRect(x - N + 1.5, j * h + 1.5, w - 3, h - 3); // (the half block that wraps round)
+  }
+  pavingTex = new THREE.CanvasTexture(cv);
+  pavingTex.wrapS = pavingTex.wrapT = THREE.RepeatWrapping;
+  pavingTex.repeat.set(1 / PAVING_TILE, 1 / PAVING_TILE);
+  pavingTex.colorSpace = THREE.SRGBColorSpace;
+  pavingTex.anisotropy = 4;
+  return pavingTex;
 }
 
 // Road polylines → flat ribbons with round joints.

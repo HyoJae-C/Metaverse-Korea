@@ -2016,7 +2016,7 @@ const sky = lazyPanel(() => import('./game/sky-flight.js').then(({ createSkyFlig
   isBlocked: (id) => safety.isBlocked(id, others.nameOf(id)),
   places: () => [
     ...zones.signs.map((i) => ({ name: localName(i.zone.name, getLanguage()) || '', x: i.x, z: i.z, icon: '📍' })),
-    ...storefronts.items.map((i) => ({ name: localName(i.store.name, getLanguage()) || '', x: i.door.x, z: i.door.z, icon: '🏬' })),
+    ...storefronts.items.filter((i) => !i.alt).map((i) => ({ name: localName(i.store.name, getLanguage()) || '', x: i.door.x, z: i.door.z, icon: '🏬' })),
   ],
 })), {
   busy: false, gone: () => {}, state: () => {}, update: () => {},
@@ -3903,7 +3903,7 @@ const mapView = lazyPanel(async () => new (await import('./ui/map-view.js')).Map
   map,
   seoul: await seoulPromise,
   zones: zones.signs,
-  stores: storefronts.items,
+  stores: storefronts.items.filter((i) => !i.alt), // (alt: a place's second door, core/storefronts.js)
   marks: subwayStations.flatMap((sub, s) => sub.exits.map((ex, i) => {
     const [x, z] = toWorld(ex, 0, -PIT.l / 2);
     const go = outsideOf(ex); // guidance ends on the pavement just outside the stairs

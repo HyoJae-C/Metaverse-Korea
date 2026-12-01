@@ -64,3 +64,15 @@ test('the buildings there do not overlap, and stand off the streets', () => {
     for (let i = 0; i + 1 < r.p.length; i++) for (const v of b.p) assert.ok(segDist(v, r.p[i], r.p[i + 1]) >= r.w / 2 + 1, `a building on ${r.n?.en || 'a street'} at ${v}`);
   }
 });
+
+test('the ground between the buildings and the sidewalks by the big roads are paving blocks, not bare ground', () => {
+  const paved = map.areas.filter((a) => a.k === 'paving');
+  assert.ok(paved.length >= 30, `${paved.length} paved blocks`);
+  const on = (x, z) => paved.some((a) => inPoly(a.p, [x, z]));
+  for (const b of here) if (mid(b.p)[0] > -236) assert.ok(on(...mid(b.p)), // (east of Wangsimni-ro: west of it is Seoul Forest)
+    `bare ground under the building at ${mid(b.p).map(Math.round)}`);
+  // Wangsimni-ro's east sidewalk across from the towers (the road's middle is at x -238, 10 m wide), and Seongsu Station's.
+  assert.ok(on(-231.5, -4) && on(-232, 12), 'the sidewalk by Wangsimni-ro');
+  assert.ok(on(20, 14), 'by Seongsu Station');
+  assert.ok(!on(-245, 0), 'not across Wangsimni-ro (the towers have their own paving)');
+});

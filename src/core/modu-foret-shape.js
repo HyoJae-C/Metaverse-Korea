@@ -89,7 +89,9 @@ export function distToLine([x, z], line, closed = false) {
 }
 // The planted beds: squares of lawn (CELL m) wherever the ground is free: off
 // the buildings, the walk, the gates and the hedge. [x, z] of each one's middle.
-const DOOR_MAT = [foretAt(FORET_TOWERS[0], FORET_DOOR[0], FORET_DOOR[1]), foretAt(FORET_TOWERS[0], FORET_DOOR[0], FORET_DOOR[1] + 3.5)]; // its middle line, out from the wall
+// Each tower has the home's door, in the same wall (Yozi 2026-12-01: in by either tower). Where its glowing ring is: 2 m out.
+export const FORET_DOORS_AT = FORET_TOWERS.map((t) => foretAt(t, FORET_DOOR[0], FORET_DOOR[1] + 2));
+const DOOR_MATS = FORET_TOWERS.map((t) => [foretAt(t, FORET_DOOR[0], FORET_DOOR[1]), foretAt(t, FORET_DOOR[0], FORET_DOOR[1] + 3.5)]); // a mat's middle line, out from the wall
 export const FORET_CELL = 2;
 export function foretBeds() {
   const walls = [...FORET_TOWERS.map((t) => FORET_OUTLINE.map(([x, z]) => foretAt(t, x, z))), FORET_OFFICE.p, FORET_HALL.p];
@@ -99,7 +101,7 @@ export function foretBeds() {
     if (!inPoly(p, FORET_SITE) || distToLine(p, FORET_SITE, true) < 1.7) continue;
     if (walls.some((w) => inPoly(p, w) || distToLine(p, w, true) < 2)) continue;
     if ([FORET_WALK, ...FORET_EXIT_WALKS].some((w) => distToLine(p, w) < 2.6) || FORET_GATES.some((g) => Math.hypot(g[0] - p[0], g[1] - p[1]) < Math.min(g[2], 4.5) + 2.3)) continue;
-    if (distToLine(p, DOOR_MAT) < 3.4) continue; // (the stone mat out from the home's door: 4.4 m wide)
+    if (DOOR_MATS.some((m) => distToLine(p, m) < 3.4)) continue; // (the stone mat out from the home's door: 4.4 m wide)
     out.push(p);
   }
   return out;

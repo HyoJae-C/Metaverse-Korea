@@ -754,6 +754,7 @@ function fillBlock(b) {
   }
   if (b.area) b.areaPoly = rect(x0, z0, x1, z1);
   b.box = [x0, z0, x1, z1];
+  b.pave = rect(L.at, T.at, R.at, Bo.at); // (out to the middle of its streets: the sidewalks' paving)
 }
 
 // ── Build ────────────────────────────────────────────────────────────────
@@ -797,7 +798,7 @@ const sqH = () => r1(14 + sqRand() * 8);
 const turn = (p) => p.map((q) => toMap(q).map(r1));
 const area2 = (p) => Math.abs(p.reduce((a, q, i) => { const r = p[(i + 1) % p.length]; return a + q[0] * r[1] - r[0] * q[1]; }, 0)) / 2;
 // The half-planes a*x + b*z + c >= 0 that a polygon must stay in.
-function limits(p) {
+function limits(p, pad = 0) { // (pad: this much nearer Wangsimni-ro, for the sidewalk's paving)
   const xs = p.map((q) => q[0]);
   const xa = Math.min(...xs), xb = Math.max(...xs), za = landZ(xa), zb = landZ(xb);
   const k = xb > xa ? (zb - za) / (xb - xa) : 0;
@@ -808,7 +809,7 @@ function limits(p) {
   let d = 0;
   for (const [x, z] of WANGSIMNI) if (z > z0 && z < z1) d = Math.max(d, x - (w0 + kw * (z - z0)));
   return [
-    [1, -kw, -(w0 - kw * z0 + d + 5 + SIDEWALK)], // east of Wangsimni-ro's east sidewalk
+    [1, -kw, -(w0 - kw * z0 + d + 5 + SIDEWALK - pad)], // east of Wangsimni-ro's east sidewalk
     [-1, 0, 258], [0, 1, 98], // x <= 258, z >= -98
     [k, -1, za - k * xa], // z <= the land's edge (between xa and xb)
   ];
@@ -976,6 +977,11 @@ roads.push(
 for (const w of WALKS) roads.push({ k: 'walk', w: w.w, p: w.p, ...(w.n ? { n: w.n } : {}), ...(w.clear ? { clear: w.clear } : {}), ...(w.approx ? { approx: true, why: w.why } : {}) });
 
 const areas = [...AREAS];
+// Paving blocks (보도블럭) under every block, out to its streets: the sidewalks
+// by the big roads and the open ground between the buildings (the yards of
+// the apartments by Wangsimni-ro) are paved, not bare ground (Yozi
+// 2026-12-01). A block's plaza, park or grass lies over it.
+for (const b of B) { const p = turn(b.pave), cut = clip(p, limits(p, SIDEWALK)); if (cut) areas.push({ k: 'paving', p: cut }); }
 for (const b of B) if (b.area && b.areaPoly) areas.push({ k: b.area, ...(b.trees ? { trees: true } : {}), p: b.areaPoly });
 for (const x of EXTRA) buildings.push({ h: x.h, ...(x.custom && { custom: true }), p: x.p });
 

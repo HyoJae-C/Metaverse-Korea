@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { toGame } from '../src/core/seoul-grid.js';
-import { FORET_H, FORET_OUTLINE, FORET_WINGS, FORET_TOWERS, FORET_SITE, FORET_OFFICE, FORET_HALL, FORET_WALK, FORET_EXIT_WALKS, FORET_GATES, foretAt, foretHedges, foretBeds, inPoly, distToLine } from '../src/core/modu-foret-shape.js';
+import { FORET_H, FORET_OUTLINE, FORET_WINGS, FORET_TOWERS, FORET_SITE, FORET_OFFICE, FORET_HALL, FORET_WALK, FORET_EXIT_WALKS, FORET_GATES, FORET_DOORS_AT, foretAt, foretHedges, foretBeds, inPoly, distToLine } from '../src/core/modu-foret-shape.js';
 import { FORET_HOME_AT, OLD_HOME_SIGN } from '../scripts/build-seongsu.mjs';
 
 const read = (p) => JSON.parse(readFileSync(new URL(p, import.meta.url), 'utf8'));
@@ -37,6 +37,14 @@ test('the map has both towers as walls the landmark draws, and the home is at to
   assert.equal(towers.length, 2);
   assert.ok(map.landmarks.some((l) => l.type === 'moduforet' && l.towers.length === 2));
   assert.deepEqual(home.at, FORET_HOME_AT);
+  // Tower B has the same door (in by either tower): on the complex's walk, clear of walls and hedges.
+  assert.deepEqual(FORET_DOORS_AT[0], FORET_HOME_AT);
+  assert.equal(home.doors.length, 1);
+  assert.deepEqual(home.doors[0].at, FORET_DOORS_AT[1]);
+  assert.equal(home.doors[0].face, FORET_TOWERS[1].ry);
+  const [bx, bz] = home.doors[0].at;
+  for (const b of [...map.buildings, ...map.blockers]) assert.ok(!inPoly([bx, bz], b.p), 'tower B\'s door in a wall or a hedge');
+  assert.ok(distToLine([bx, bz], FORET_WALK) < 1.5, 'on the walk');
   assert.equal(home.name.ko, '모두모두 포레');
   assert.equal(home.name.en, 'Modumodu Foret');
 });
