@@ -1363,4 +1363,8 @@ export const ES = {
   "trick.roll": "Rueda",
   "trick.jump": "Salta",
   "trick.shoulder": "Al hombro",
+  "trick.dance": "Baila",
+  "trick.hello": "Saluda",
+  "trick.name": "Di un nombre",
+  "parrot.hello": "¡Hola! ¡Hola!",
 };

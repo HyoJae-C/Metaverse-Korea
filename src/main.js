@@ -4367,13 +4367,14 @@ const { labelDecor, openHome, closeHome, nearestPiece, putDown, closePiece, open
 let petBondLoaded = null, petBondLoading = null;
 const petBond = () => (petBondLoading ||= import('./game/pet-bond.js').then((m) => { petBondLoaded = m.createPetBond({
   cloud, shop, t, petName, kindOf: (id) => ITEMS[id]?.pet?.kind, get me() { return me; }, get pets() { return interior?.pets; },
-  sendTrick: (id, name) => homeVisitsLoaded?.trick(id, name), refresh: () => { action = STALE; },
+  sendTrick: (id, name, who) => homeVisitsLoaded?.trick(id, name, who), refresh: () => { action = STALE; },
+  myName: () => nickname, here: () => [...others.players].map(([id, o]) => ({ id, name: o.name })).filter((o) => o.name), friends: () => (chat?.friends?.().friends || []).map((f) => f.name).filter(Boolean),
 }); petBondLoaded.load(); return petBondLoaded; }).catch((e) => { petBondLoading = null; throw e; }));
 // Visiting other players' homes, and opening mine to them. (game/home-visits.js)
 let homeVisitsLoaded = null, homeVisitsLoading = null;
 function homeVisits() {
   return (homeVisitsLoading ||= import('./game/home-visits.js').then((m) => (homeVisitsLoaded = m.createHomeVisits({
-    $, t, shop, cloud, decor: decorGame, myId, joinRoom, goSolo, enterStore, leaveStore, claimChatId, photos,
+    $, t, shop, cloud, decor: decorGame, myId, myName: () => nickname, joinRoom, goSolo, enterStore, leaveStore, claimChatId, photos,
     get roomId() { return roomId; }, get others() { return others; }, get net() { return net; },
   }))).catch((e) => { homeVisitsLoading = null; throw e; }));
 }
@@ -8315,7 +8316,7 @@ if (new URLSearchParams(location.search).has('debug')) {
     baitSpot: () => hanPark()?.bait && [hanPark().bait.x, hanPark().bait.z],
     baitOn: () => ({ bait: fishBait.fishing.bait?.id || null, left: fishBait.fishing.left }),
     music: () => ({ on: music.on, track: music.track.id }),
-    roomPets: () => (interior?.pets?.list || []).map((q) => [q.mine || q.name, +q.root.position.x.toFixed(2), +q.root.position.z.toFixed(2), +q.root.position.y.toFixed(2), q.den?.phase || '']), petDens: () => interior?.pets?.toDens?.() ?? 0, petTrick: (i, name) => { const q = interior?.pets?.list?.[i]; return !!interior?.pets?.trick?.(q, name, () => ({ x: me.root.position.x, y: me.root.position.y, z: me.root.position.z, ry: me.root.rotation.y })); }, // the animals in this room (a pet café's, or mine at home: game/home-pets.js)
+    roomPets: () => (interior?.pets?.list || []).map((q) => [q.mine || q.name, +q.root.position.x.toFixed(2), +q.root.position.z.toFixed(2), +q.root.position.y.toFixed(2), q.den?.phase || '']), petDens: () => interior?.pets?.toDens?.() ?? 0, petTrick: (i, name, says) => { const q = interior?.pets?.list?.[i]; return !!interior?.pets?.trick?.(q, name, () => ({ x: me.root.position.x, y: me.root.position.y, z: me.root.position.z, ry: me.root.rotation.y }), says); }, // the animals in this room (a pet café's, or mine at home: game/home-pets.js)
     pet: () => { const pet = petCare.pet; return pet && { id: pet.id, x: pet.root.position.x, y: +pet.root.position.y.toFixed(2), z: pet.root.position.z, visible: pet.root.visible }; },
     petPoop: () => { const pet = petCare.pet; if (pet) pet.since = pet.poopAt; },
     poops: () => petCare.poopTimers.list.map((x) => ({ ...x, x: petCare.poops.get(x.id)?.x, z: petCare.poops.get(x.id)?.z })),

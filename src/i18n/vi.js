@@ -1364,4 +1364,8 @@ export const VI = {
   "trick.roll": "Lăn",
   "trick.jump": "Nhảy",
   "trick.shoulder": "Lên vai",
+  "trick.dance": "Nhảy",
+  "trick.hello": "Chào đi",
+  "trick.name": "Gọi tên",
+  "parrot.hello": "Xin chào! Xin chào!",
 };

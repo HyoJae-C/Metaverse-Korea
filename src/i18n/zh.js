@@ -1367,4 +1367,8 @@ export const ZH = {
   "trick.roll": "打滚",
   "trick.jump": "跳",
   "trick.shoulder": "上肩膀",
+  "trick.dance": "跳舞",
+  "trick.hello": "打招呼",
+  "trick.name": "叫名字",
+  "parrot.hello": "你好！你好！",
 };

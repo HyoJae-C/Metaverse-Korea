@@ -1364,4 +1364,8 @@ export const AR = {
   "trick.roll": "تدحرج",
   "trick.jump": "اقفز",
   "trick.shoulder": "إلى كتفي",
+  "trick.dance": "ارقص",
+  "trick.hello": "قل مرحباً",
+  "trick.name": "نادِ اسماً",
+  "parrot.hello": "مرحباً! مرحباً!",
 };

@@ -1362,4 +1362,8 @@ export const PT = {
   "trick.roll": "Rola",
   "trick.jump": "Pula",
   "trick.shoulder": "No ombro",
+  "trick.dance": "Dança",
+  "trick.hello": "Diz olá",
+  "trick.name": "Chama um nome",
+  "parrot.hello": "Olá! Olá!",
 };

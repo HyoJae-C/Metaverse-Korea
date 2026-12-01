@@ -185,8 +185,9 @@ export function createDecor(game) {
   // In a home I'm visiting: where the host's pets are now (game/home-pets.js follow). Mine: what to tell visitors.
   const petStates = (list) => { if (decor?.guest) homePets?.follow?.(list); };
   const petSnapshot = () => (decor && !decor.guest && homePets?.snapshot?.()) || [];
-  function showTrick([id, name], who) {
-    if (decor?.guest) homePets?.trick?.(homePets.list.find((p) => p.mine === id), name, who);
+  // says: what a parrot says with it, already written by this game (game/home-visits.js).
+  function showTrick([id, name], says, who) {
+    if (decor?.guest) homePets?.trick?.(homePets.list.find((p) => p.mine === id), name, who, says);
   }
   function openHome(store, built) {
     for (const p of game.photos?.all() || []) setPhotoSrc(p.id, p.src); // (my photos in their frames)

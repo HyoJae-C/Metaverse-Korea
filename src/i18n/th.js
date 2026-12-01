@@ -1364,4 +1364,8 @@ export const TH = {
   "trick.roll": "กลิ้ง",
   "trick.jump": "กระโดด",
   "trick.shoulder": "ขึ้นไหล่",
+  "trick.dance": "เต้น",
+  "trick.hello": "ทักทาย",
+  "trick.name": "เรียกชื่อ",
+  "parrot.hello": "สวัสดี! สวัสดี!",
 };

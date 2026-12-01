@@ -1367,4 +1367,8 @@ export const KO = {
   "trick.roll": "뒹굴",
   "trick.jump": "점프",
   "trick.shoulder": "어깨에 올라와",
+  "trick.dance": "춤춰",
+  "trick.hello": "인사해",
+  "trick.name": "이름 불러",
+  "parrot.hello": "안녕! 안녕!",
 };
