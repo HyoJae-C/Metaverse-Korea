@@ -5,7 +5,7 @@
 // needed.
 import { localName, getLanguage, t } from '../core/i18n.js';
 import {
-  GATE_X, TRACKS as METRO_TRACKS, DOOR_Z, STOP_SECONDS, FARE, lineAhead, stopsBetween,
+  GATE_X, TRACKS as METRO_TRACKS, DOOR_Z, STOP_SECONDS, FARE, HEADWAY, lineAhead, stopsBetween,
   streetStairs, hallStairsAt, outsideOf, ENTER_AT, HALL_EXIT_AT, stationAt, createReentry, stationName as withStationSuffix,
   drawRouteMap, routeLayout, routeStationAt,
 } from '../core/subway.js';
@@ -144,10 +144,18 @@ export function createSubway(stations, game) {
     $('train-search').value = '';
     metro = { from, t, dir, leaveAt: Date.now() + left * 1000, dest: null, arriveAt: 0 };
     const front = exitFront(from, 0);
-    game.enterStore({ ...front, store: TRAIN_STORE });
+    // Everyone who boards this train (same station, same track, same stop
+    // with the doors open) rides in the same car and sees each other
+    // (Yozi 2026-12-01: "see my friend in the train"). The timetable runs on
+    // the clock, so the train's number is the same on every device. Nobody
+    // else in the hall: nobody can be on this train, so stay off the server.
+    const company = (game.others?.players?.size || 0) > 0;
+    const store = company ? { ...TRAIN_STORE, netRoom: trainRoom(from, t, Date.now()) } : TRAIN_STORE;
+    game.enterStore({ ...front, store });
     game.interior.front = front; // the map shows you at the station you left
-    game.goSolo(game.interior.scene); // a short ride: just you in the car
-    game.moveMeTo(game.interior.scene, 0, 0, dir > 0 ? Math.PI / 2 : -Math.PI / 2);
+    if (!company) game.goSolo(game.interior.scene); // just you in the car
+    // Step in somewhere along the aisle, so two riders don't stand inside each other.
+    game.moveMeTo(game.interior.scene, (Math.random() - 0.5) * 12, (Math.random() - 0.5) * 0.8, dir > 0 ? Math.PI / 2 : -Math.PI / 2);
     flashFade();
     game.sfx.pop?.();
     renderMetro();
@@ -157,6 +165,13 @@ export function createSubway(stations, game) {
   // The "where do you get off?" picker: a search box, recent stations, theme
   // tabs (and the route map to tap a station on), then the stations ahead in
   // two columns (name, and how many stops).
+  // The car's room: station, track and which train of the timetable (the
+  // doors are open mid-cycle, so a second or two of clock difference between
+  // devices still gives the same number).
+  function trainRoom(from, t, now) {
+    const cycle = Math.floor((now / 1000 + METRO_TRACKS[t].offset) / HEADWAY);
+    return `subway-train-${from}-${t}-${cycle}`;
+  }
   let metroTab = 'all', metroQuery = '';
   let mapCanvas = null; // made the first time the map tab opens
   function routeMapCanvas() {
@@ -397,6 +412,6 @@ export function createSubway(stations, game) {
   return {
     stationStores, GATE_TEXT, METRO_TEXT,
     get metro() { return metro; },
-    stationIndex, boardTrain, pickStop, metroGetOff, endMetro, passGate, gateFree, updateSubway,
+    stationIndex, boardTrain, trainRoom, pickStop, metroGetOff, endMetro, passGate, gateFree, updateSubway,
   };
 }
