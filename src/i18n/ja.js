@@ -1376,6 +1376,8 @@ export const JA = {
   "trick.hello": "あいさつ",
   "trick.name": "名前を呼んで",
   "parrot.hello": "コンニチハ！コンニチハ！",
+  "parrot.blame": "ご主人さまに言われたの。",
+  "parrot.pooped": "🦜💩 {name}さんのオウムが頭にフンを落とした！しばらくにおいます。",
   "trick.greet": "おでむかえ",
   "pet.greets": "🎓 {name}：おうちに帰ると、おでむかえしてくれるようになりました！",
   "pet.greetDog": "ご主人さま、おかえりなさいませ！",

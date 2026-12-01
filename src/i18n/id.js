@@ -1373,6 +1373,8 @@ export const ID = {
   "trick.hello": "Beri salam",
   "trick.name": "Panggil nama",
   "parrot.hello": "Halo! Halo!",
+  "parrot.blame": "Disuruh majikanku.",
+  "parrot.pooped": "🦜💩 Beo milik {name} buang kotoran di kepalamu! Kamu bau selama beberapa menit.",
   "trick.greet": "Sambutan",
   "pet.greets": "🎓 {name} kini menyambutmu saat kamu pulang!",
   "pet.greetDog": "Selamat datang, Tuan!",

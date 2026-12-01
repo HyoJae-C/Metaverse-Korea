@@ -1373,6 +1373,8 @@ export const AR = {
   "trick.hello": "قل مرحباً",
   "trick.name": "نادِ اسماً",
   "parrot.hello": "مرحباً! مرحباً!",
+  "parrot.blame": "سيدي هو من أمرني.",
+  "parrot.pooped": "🦜💩 ببغاء {name} فعلها على رأسك! ستفوح منك الرائحة لبضع دقائق.",
   "trick.greet": "الترحيب",
   "pet.greets": "🎓 {name} يرحّب بك الآن عند عودتك إلى البيت!",
   "pet.greetDog": "أهلاً بعودتك يا سيدي!",

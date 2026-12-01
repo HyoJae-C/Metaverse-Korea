@@ -1373,6 +1373,8 @@ export const FR = {
   "trick.hello": "Dis bonjour",
   "trick.name": "Dis un nom",
   "parrot.hello": "Bonjour ! Bonjour !",
+  "parrot.blame": "C'est mon maître qui m'a dit.",
+  "parrot.pooped": "🦜💩 Le perroquet de {name} t'a fait caca sur la tête ! Tu sens pendant quelques minutes.",
   "trick.greet": "Accueil",
   "pet.greets": "🎓 {name} t'accueille maintenant quand tu rentres à la maison !",
   "pet.greetDog": "Bon retour, Maître !",

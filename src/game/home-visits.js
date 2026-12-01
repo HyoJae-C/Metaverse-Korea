@@ -46,6 +46,8 @@ export const tvFlipMsg = (it) => 'hv:tv:' + JSON.stringify([String(it.id), +(+it
 // The host's pet does a trick ([pet item id, trick, who]): visitors see it too (game/pet-bond.js).
 // who: the player in the room whose name a parrot calls ('' = its owner's). Never words: each game writes the name it knows.
 export const trickMsg = (id, trick, who = '') => 'hv:trk:' + JSON.stringify([String(id), String(trick), String(who)]);
+// The host's parrot drops one on a visitor's head ([pet item id, the visitor]): core/pet-bond.js poopPlan.
+export const poopMsg = (pet, who) => 'hv:poo:' + JSON.stringify([String(pet), String(who)]);
 export const photoMsg = (id, src) => 'hv:ph:' + id + ':' + src;
 export function parseVisitMsg(e) {
   if (typeof e !== 'string' || !e.startsWith('hv:')) return null;
@@ -54,6 +56,7 @@ export function parseVisitMsg(e) {
   if (e.startsWith('hv:tv:')) { try { const a = JSON.parse(e.slice(6)); return Array.isArray(a) && a.length === 3 && typeof a[0] === 'string' && a[0].length < 40 && Number.isFinite(a[1]) && Number.isFinite(a[2]) ? { tv: a } : null; } catch { return null; } }
   if (e.startsWith('hv:eat:')) { try { const a = JSON.parse(e.slice(7)); return Array.isArray(a) && a.length === 5 && typeof a[0] === 'string' && a[0].length < 40 && [a[1], a[2]].every(Number.isFinite) && Number.isInteger(a[3]) && a[3] >= 0 && a[3] < 4 && typeof a[4] === 'string' && a[4].length <= 40 ? { eat: a } : null; } catch { return null; } }
   if (e.startsWith('hv:ps:')) { try { const a = JSON.parse(e.slice(6)); return Array.isArray(a) ? { ps: a.slice(0, 20) } : null; } catch { return null; } }
+  if (e.startsWith('hv:poo:')) { try { const a = JSON.parse(e.slice(7)); return Array.isArray(a) && a.length === 2 && a.every((v) => typeof v === 'string' && v.length < 40) ? { poo: a } : null; } catch { return null; } }
   if (e.startsWith('hv:trk:')) { try { const a = JSON.parse(e.slice(7)); return Array.isArray(a) && (a.length === 2 || a.length === 3) && a.every((v) => typeof v === 'string' && v.length < 40) ? { trk: a } : null; } catch { return null; } }
   if (e.startsWith('hv:tvi:')) { try { const a = JSON.parse(e.slice(7)); return Array.isArray(a) && a.length === 3 && a.every(Number.isFinite) ? { tvi: a } : null; } catch { return null; } }
   if (e.startsWith('hv:pet:')) { try { const a = JSON.parse(e.slice(7)); return Array.isArray(a) ? { pets: a.slice(0, 20) } : null; } catch { return null; } }
@@ -97,6 +100,8 @@ export function createHomeVisits(game) {
     petBeat = 0;
     if (hosting) cloud.call('home_close');
     hosting = null;
+    for (const tm of poopTimers.values()) clearTimeout(tm);
+    poopTimers.clear();
   }
   const people = () => game.others.players.size + 1;
   async function guestCame(id) {
@@ -106,6 +111,27 @@ export function createHomeVisits(game) {
     if (r.data === false) { game.net.sendEmote(kickMsg(id)); return; }
     sentPhotos.clear(); // (a newcomer needs the pictures too)
     sendLayout();
+    planPoop(id);
+  }
+  // My parrot's prank on this visitor, if the roll says so (only my game rolls; once for each visit).
+  const poopTimers = new Map();
+  async function planPoop(id) {
+    if (poopTimers.has(id)) return;
+    poopTimers.set(id, 0);
+    const plan = await game.parrotPrank?.();
+    if (!plan || !hosting || !game.others.players.has(id)) return;
+    poopTimers.set(id, setTimeout(() => {
+      if (!hosting || !game.others.players.has(id)) return;
+      game.net.sendEmote(poopMsg(plan[0], id));
+      showPoop([plan[0], id]);
+    }, plan[1] * 1000));
+  }
+  // Everyone in the home sees it: the parrot says its line, and the dropping lands.
+  function showPoop([pet, who]) {
+    if (!decor.petSay?.(pet, t('parrot.blame'))) return false; // (no such parrot here)
+    if (who === game.myId) game.onParrotPoop?.(guest?.host.name || '');
+    else game.others.chat(who, '💩', 3000);
+    return true;
   }
   let layoutTimer = 0;
   const sentPhotos = new Set();
@@ -206,6 +232,7 @@ export function createHomeVisits(game) {
     },
     onJoin(id) { if (hosting) guestCame(id); },
     onLeave(id) {
+      clearTimeout(poopTimers.get(id)); poopTimers.delete(id); // (they may come again: a new visit, a new roll)
       if (guest && id === guest.host.net) { shop.toast(t('home.hostLeft', { name: guest.host.name })); game.leaveStore(); }
     },
     // A room message ('hv:…'): true if it was one.
@@ -227,6 +254,9 @@ export function createHomeVisits(game) {
       if (m.pets) decor.showPets?.(m.pets);
       if (m.ps) decor.petStates?.(m.ps);
       if (m.trk) decor.showTrick?.(m.trk, parrotSays(t, m.trk[1], m.trk[2] === game.myId ? game.myName?.() : (m.trk[2] && game.others.players.get(m.trk[2])?.name) || guest.host.name), () => { const r = game.others.players.get(id)?.root; return r ? { x: r.position.x, y: r.position.y, z: r.position.z, ry: r.rotation.y } : null; });
+      if (m.poo) { // the host's parrot's prank: on me no more than once a visit
+        if (m.poo[1] !== game.myId) { if (game.others.players.has(m.poo[1])) showPoop(m.poo); } else if (!guest.pooed && showPoop(m.poo)) guest.pooed = true;
+      }
       if (m.ph && setPhotoSrc(m.ph.id, m.ph.src)) decor.rebuildDecor();
       if (m.kick === game.myId || m.kick === '*') { shop.toast(t('home.kicked', { name: guest.host.name })); game.leaveStore(); }
       return true;
@@ -236,6 +266,7 @@ export function createHomeVisits(game) {
     eat(it, i, name) { if (guest) game.net.sendEmote(tableEatMsg(it, i, name)); },
     tvFlip(it) { if (guest) game.net.sendEmote(tvFlipMsg(it)); },
     tvVisit(at) { if (hosting && game.others.players.size) game.net.sendEmote(tvVisitMsg(at)); },
+    poopNow(pet, id) { if (!hosting || !game.others.players.has(id)) return false; game.net.sendEmote(poopMsg(pet, id)); return showPoop([pet, id]); }, // (e2e: the prank without the wait or the roll)
     visitChanged,
     openList,
     get state() { return { hosting: !!hosting, guest: guest?.host.net || null }; },

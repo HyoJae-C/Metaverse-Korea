@@ -1372,6 +1372,8 @@ export const ES = {
   "trick.hello": "Saluda",
   "trick.name": "Di un nombre",
   "parrot.hello": "¡Hola! ¡Hola!",
+  "parrot.blame": "Me lo mandó mi dueño.",
+  "parrot.pooped": "🦜💩 ¡El loro de {name} te hizo caca en la cabeza! Olerás unos minutos.",
   "trick.greet": "Bienvenida",
   "pet.greets": "🎓 ¡{name} ya te da la bienvenida cuando llegas a casa!",
   "pet.greetDog": "¡Bienvenido a casa, mi amo!",
