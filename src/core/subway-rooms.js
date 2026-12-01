@@ -371,6 +371,18 @@ export function buildTrainCar(store, ROOM) {
     for (const x0 of [-3.25, 3.25]) box(0.05, 2.3, 0.05, x0, 1.15, s * 0.6, '#c9ced6'); // poles
   }
   for (const s of [-1, 1]) box(0.08, h, d, s * w / 2, h / 2, 0, '#d6dae0'); // car ends
+  // A few passengers already riding (Yozi 2026-12-01): some sitting on the
+  // benches, two standing by the poles (one with headphones on). main.js
+  // puts people on stations.patrons; their seats come off the list.
+  const patrons = [];
+  for (const k of [1, 6, 10, 15, 21]) {
+    const [st] = seats.splice(k - patrons.length, 1);
+    patrons.push({ x: st.x, z: st.z, ry: st.ry, sit: true });
+  }
+  for (const [x, z, ry, act] of [[-3.55, 0.35, -Math.PI / 2, null], [3.55, -0.35, Math.PI / 2, 'listen']]) {
+    patrons.push({ x, z, ry, act });
+    block(x - 0.25, z - 0.25, x + 0.25, z + 0.25);
+  }
   // Tunnel lights streaming past the windows while the train moves.
   const lights = [];
   for (let k = 0; k < 8; k++) for (const s of [-1, 1]) {
@@ -404,7 +416,7 @@ export function buildTrainCar(store, ROOM) {
     }
   }
   return {
-    scene, products: [], colliders, seats, clerk: null, turntable: null, stations: {}, room: ROOM,
+    scene, products: [], colliders, seats, clerk: null, turntable: null, stations: { patrons }, room: ROOM,
     exit: { x: 1e4, z: 1e4 }, animate,
     train: { setLed, setMoving: (m) => { moving = m; } },
   };

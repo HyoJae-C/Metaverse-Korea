@@ -3273,7 +3273,7 @@ function enterStore(item, walkIn = null) {
     if (!store.visitHost) openHome(store, built);
     homeVisits().then((hv) => { if (interior?.store === store) hv.entered(store, built); }, (e) => console.warn('visits', e));
   } else if (store.solo) goSolo(built.scene); // (the cathedral's confession room: you alone)
-  else joinRoom(`${roomId}-${store.id}`, built.scene);
+  else joinRoom(`${roomId}-${store.netRoom || store.id}`, built.scene); // (netRoom: one train's car, game/subway.js)
 }
 
 // The War History Museum's altar: a white chrysanthemum on it and a bow (others
@@ -3550,7 +3550,7 @@ function updateStream(p, px0, pz0) {
 const subway = createSubway(subwayStations, {
   get interior() { return interior; }, get scene() { return scene; }, get cam() { return cam; },
   get me() { return me; }, get mode() { return mode; }, get riding() { return riding; }, get seated() { return seated; },
-  get wallet() { return wallet; }, get shop() { return shop; }, get sfx() { return sfx; },
+  get wallet() { return wallet; }, get shop() { return shop; }, get sfx() { return sfx; }, get others() { return others; },
   enterStore, leaveStore, moveMeTo, findFreeSpot, goSolo, clearAction: () => { action = STALE; },
   onArrive: (k) => subwayArrived(k),
   onNoBikeStairs: noBikeStairs,
@@ -7143,6 +7143,8 @@ function updateAction(p, tSec) {
     const tarotNext = interior.store?.workshop === 'tarot' && !seated?.tarot ? tarotAction(p, seat) : null;
     if (beauty.surgery) {
       next = null;
+    } else if (interior.train && subway.villainAction(p)) {
+      next = subway.villainAction(p); // 🤫 ask the noisy passenger to keep it down
     } else if (interior.subway && !seated && p.x > GATE_X + 0.5 && Math.abs(p.z) > DOOR_Z - 2.6 && interior.subway.doorsOpen(p.z >= 0 ? 0 : 1) && stationStores.length > 1) {
       const t = p.z >= 0 ? 0 : 1, to = stationStores[stationIndex()].towards?.[t === 0 ? 'up' : 'down'];
       next = { key: 'metro-board:' + t, label: `🚇 ${L(METRO_TEXT.board)} · ${L(t === 0 ? METRO_TEXT.up : METRO_TEXT.down)} → ${to ? localName(to, getLanguage()) : ''}`, run: () => boardTrain(t, interior.subway.doorsOpen(t) || 0.5) };
@@ -7957,6 +7959,7 @@ renderer.setAnimationLoop((now) => {
     for (const o of interior?.audienceNpcs || []) o.ch.animate(dt, 0); // (sitting: their 'sit' activity)
     for (const o of interior?.visitorNpcs || []) o.ch.animate(dt, 0); // (DDP Hall's visitors, standing)
     for (const o of interior?.patronNpcs || []) { o.ch.animate(dt, 0); placeLabels(o, camera, w, h); }
+    subway.villain?.update(dt, camera, w, h); // (a noisy passenger on the train, game/subway-villain.js)
     interior?.massNpcs?.update(dt, camera, w, h); // (the cathedral's Mass)
     interior?.stageShow?.update(dt, camera, w, h); // (the Opera Theater's show)
     interior?.confession?.update(dt, camera, w, h); // (its confession room's priest)
@@ -8163,6 +8166,10 @@ if (new URLSearchParams(location.search).has('debug')) {
     metro: () => subway.metro && { ...subway.metro, now: Date.now(), station: stationIndex(), mode: interior?.train ? 'train' : interior?.subway ? 'hall' : mode },
     doorsOpen: (t) => interior?.subway?.doorsOpen(t) ?? null,
     pickStop: (k) => pickStop(k),
+    board: (t) => boardTrain(t, interior?.subway?.doorsOpen(t) || 0.5), // (tests/e2e/subway-ride-mp.mjs)
+    trainNpcs: () => (interior?.train ? (interior.patronNpcs || []).length : null),
+    forceVillain: (k) => { subway.forceVillain = k; }, // (undefined: back to the timetable's)
+    villain: () => { const v = subway.villain; return v && { kind: v.kind, quiet: v.quiet, x: v.npc.ch.root.position.x, z: v.npc.ch.root.position.z }; },
     leave: () => leaveStore(),
     live: () => liveStage.voice?.debug() ?? null, liveVoice: () => liveStage.voice, // the live café's voice (game/live-voice.js)
     dartSpots: () => interior?.stations?.darts?.map((s) => [s.x, s.z]) ?? null, // the throw lines (game/darts-view.js)

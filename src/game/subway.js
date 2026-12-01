@@ -5,9 +5,9 @@
 // needed.
 import { localName, getLanguage, t } from '../core/i18n.js';
 import {
-  GATE_X, TRACKS as METRO_TRACKS, DOOR_Z, STOP_SECONDS, FARE, lineAhead, stopsBetween,
+  GATE_X, TRACKS as METRO_TRACKS, DOOR_Z, STOP_SECONDS, FARE, HEADWAY, lineAhead, stopsBetween,
   streetStairs, hallStairsAt, outsideOf, ENTER_AT, HALL_EXIT_AT, stationAt, createReentry, stationName as withStationSuffix,
-  drawRouteMap, routeLayout, routeStationAt,
+  drawRouteMap, routeLayout, routeStationAt, villainFor,
 } from '../core/subway.js';
 import { stationMatches } from '../core/station-search.js';
 import { L, fmt } from '../ui/pocha-ui.js';
@@ -144,19 +144,51 @@ export function createSubway(stations, game) {
     $('train-search').value = '';
     metro = { from, t, dir, leaveAt: Date.now() + left * 1000, dest: null, arriveAt: 0 };
     const front = exitFront(from, 0);
-    game.enterStore({ ...front, store: TRAIN_STORE });
+    // Everyone who boards this train (same station, same track, same stop
+    // with the doors open) rides in the same car and sees each other
+    // (Yozi 2026-12-01: "see my friend in the train"). The timetable runs on
+    // the clock, so the train's number is the same on every device. Nobody
+    // else in the hall: nobody can be on this train, so stay off the server.
+    const company = (game.others?.players?.size || 0) > 0;
+    const cycle = trainCycle(t, Date.now());
+    const store = company ? { ...TRAIN_STORE, netRoom: `subway-train-${from}-${t}-${cycle}` } : TRAIN_STORE;
+    game.enterStore({ ...front, store });
     game.interior.front = front; // the map shows you at the station you left
-    game.goSolo(game.interior.scene); // a short ride: just you in the car
-    game.moveMeTo(game.interior.scene, 0, 0, dir > 0 ? Math.PI / 2 : -Math.PI / 2);
+    if (!company) game.goSolo(game.interior.scene); // just you in the car
+    // Step in somewhere along the aisle, so two riders don't stand inside each other.
+    game.moveMeTo(game.interior.scene, (Math.random() - 0.5) * 12, (Math.random() - 0.5) * 0.8, dir > 0 ? Math.PI / 2 : -Math.PI / 2);
     flashFade();
     game.sfx.pop?.();
     renderMetro();
     showProgress(Date.now());
     $('train-panel').hidden = false;
+    // Now and then a noisy passenger rides this train (game/subway-villain.js).
+    const kind = forcedVillain !== undefined ? forcedVillain : villainFor(from, t, cycle);
+    if (kind) bringVillain(kind, metro);
+  }
+  // The noisy passenger on this ride, or null.
+  let villain = null, forcedVillain; // (forcedVillain: ?debug tests pick one, or null for none)
+  function bringVillain(kind, ride) {
+    import('./subway-villain.js').then(({ createSubwayVillain }) => {
+      if (metro !== ride || !game.interior?.train) return; // off already
+      villain = createSubwayVillain({ kind, built: game.interior, me: game.me, passengers: () => game.interior?.patronNpcs || [] });
+      game.shop.toast('😬 ' + t('villain.aboard'));
+    }, (e) => console.warn('villain', e));
+  }
+  function dropVillain() { villain?.dispose(); villain = null; }
+  /** The 🤫 button when you're next to a noisy passenger. */
+  function villainAction(p) {
+    if (!villain?.near(p)) return null;
+    return { key: 'villain-shush', label: '🤫 ' + t('villain.shush'), run: () => { if (villain.shush()) { game.me.play?.('shrug'); setTimeout(() => game.shop.toast(t('villain.quiet')), 900); } } };
   }
   // The "where do you get off?" picker: a search box, recent stations, theme
   // tabs (and the route map to tap a station on), then the stations ahead in
   // two columns (name, and how many stops).
+  // The car's room: station, track and which train of the timetable (the
+  // doors are open mid-cycle, so a second or two of clock difference between
+  // devices still gives the same number).
+  const trainCycle = (t, now) => Math.floor((now / 1000 + METRO_TRACKS[t].offset) / HEADWAY);
+  const trainRoom = (from, t, now) => `subway-train-${from}-${t}-${trainCycle(t, now)}`;
   let metroTab = 'all', metroQuery = '';
   let mapCanvas = null; // made the first time the map tab opens
   function routeMapCanvas() {
@@ -303,6 +335,7 @@ export function createSubway(stations, game) {
   }
   function endMetro() {
     metro = null;
+    dropVillain();
     $('train-panel').hidden = true;
     $('train-progress').hidden = true;
   }
@@ -397,6 +430,8 @@ export function createSubway(stations, game) {
   return {
     stationStores, GATE_TEXT, METRO_TEXT,
     get metro() { return metro; },
-    stationIndex, boardTrain, pickStop, metroGetOff, endMetro, passGate, gateFree, updateSubway,
+    get villain() { return villain; }, villainAction,
+    set forceVillain(k) { forcedVillain = k; },
+    stationIndex, boardTrain, trainRoom, pickStop, metroGetOff, endMetro, passGate, gateFree, updateSubway,
   };
 }
