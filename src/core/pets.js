@@ -208,7 +208,7 @@ export const BREEDS = {
   ],
   cats: [
     { kind: 'cat', name: '나비', rom: 'Nabi', color: '#f2b36b', accent: '#fff4e6' }, // orange tabby
-    { kind: 'cat', name: '까망이', rom: 'Kkamang', color: '#3b3436', accent: '#fff4e6' },
+    // (까망이, the black cat, now waits for a family: stores.json "adopt", item pet-blackcat. Yozi 2026-12-01)
     { kind: 'cat', name: '구름', rom: 'Gureum', color: '#f4f1ec', accent: '#c9c2bb' },
     { kind: 'cat', name: '치즈', rom: 'Cheese', color: '#ffd36e', accent: '#ffffff' },
     { kind: 'cat', name: '회색이', rom: 'Hoesaek', color: '#9a9aa3', accent: '#e6e6ea' },
@@ -283,7 +283,7 @@ export class Pets {
   }
 
   // Korean name in Korean, romanized (with the Hangul) elsewhere: a tiny Korean lesson.
-  static label(p) { return getLanguage() === 'ko' ? p.name : `${p.rom} (${p.name})`; }
+  static label(p) { return getLanguage() === 'ko' || p.rom === p.name ? p.name : `${p.rom} (${p.name})`; } // (rom === name: a name its owner gave it)
 
   nearest(x, z, max = 1.6 + this.radius) {
     let best = null, bd = max;

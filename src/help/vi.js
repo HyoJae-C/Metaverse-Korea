@@ -29,7 +29,7 @@ export const HELP = {
       '⚙️ Cài đặt → Dịch biển hiệu cửa hàng sẽ hiện mọi biển hiệu bằng ngôn ngữ của bạn.',
     ] },
     { icon: '🏠', title: 'Nhà của bạn', lines: [
-      'Căn hộ của bạn ở Forest Lane Apartments, cạnh lối ra số 2 ga Seoul Forest.',
+      'Căn hộ của bạn ở Modumodu Foret, tòa tháp đôi cạnh ga Seoul Forest.',
       '🛋️ Trang trí: đặt, xoay và di chuyển đồ nội thất. Nội thất, đèn, giấy dán tường và bể cá mua ở các cửa hàng trong phố.',
       '🏗️ Mở rộng nhà: khi đủ tiền, mở rộng nhà từng bước.',
       'Ai được ghé thăm: Mọi người, Bạn bè (mặc định) hoặc Không ai. Tối đa 4 người cùng lúc.',

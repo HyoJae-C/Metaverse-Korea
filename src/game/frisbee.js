@@ -65,6 +65,7 @@ export function createFrisbee(game) {
     sim = playFetch(pet, room.scene, owner, thr, (ev) => {
       if (ev === 'caught') {
         streak++;
+        game.onPetBond?.(pet.id, 'frisbee'); // (a catch brings us closer: game/pet-bond.js)
         const line = fmt(L(pet.def.kind === 'monkey' ? FRISBEE_TEXT.caughtHands : FRISBEE_TEXT.caught), { name: name() });
         game.shop.toast(streak > 1 ? line + ' ' + fmt(L(FRISBEE_TEXT.streak), { n: streak }) : line);
         game.sfx?.pop?.();

@@ -86,10 +86,15 @@ export function dimAtNight(material, night = 0.3) {
   dimming.push([material, night]);
 }
 
+// How dark full night is: the light that's left (day: sun 2, hemi 2,
+// ambient 1.25) and the night sky. Halved from sun 0.4 / hemi 0.85 /
+// ambient 0.75 / 0x1e2b5a so neon, lit windows and the shows stand out,
+// while roads and characters still read on a phone (Yozi 2026-12-01, B).
+const NIGHT_LOOK = { sun: 0.15, hemi: 0.42, ambient: 0.42, sky: 0x0c1230 };
 const SKY = {
   day: new THREE.Color(0xbfe3ff),
   dusk: new THREE.Color(0xffc9a8),
-  night: new THREE.Color(0x1e2b5a),
+  night: new THREE.Color(NIGHT_LOOK.sky),
   grey: new THREE.Color(0xc9d0d8),
 };
 
@@ -197,9 +202,10 @@ export class WeatherSystem {
       this.scene.fog.far = far + (far * 2.6 - far) * lift;
     }
     // Bright and cheerful: strong fill light so colours stay vivid.
-    this.sun.intensity = (0.4 + 1.6 * d) * (1 - overcast * 0.5);
-    this.hemi.intensity = 0.85 + 1.15 * d;
-    this.ambient.intensity = 0.75 + 0.5 * d;
+    const NL = NIGHT_LOOK;
+    this.sun.intensity = (NL.sun + (2 - NL.sun) * d) * (1 - overcast * 0.5);
+    this.hemi.intensity = NL.hemi + (2 - NL.hemi) * d;
+    this.ambient.intensity = NL.ambient + (1.25 - NL.ambient) * d;
     const n = 1 - d, D = this.dayLight;
     this.hemi.color.copy(D.hemi).lerp(NIGHT_LIGHT.hemi, n);
     this.hemi.groundColor.copy(D.ground).lerp(NIGHT_LIGHT.ground, n);

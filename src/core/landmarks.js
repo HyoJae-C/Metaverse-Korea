@@ -88,7 +88,7 @@ function hall(g, w, d, h, y, z = 0, cols = 7) {
     const x = -w / 2 + (i * w) / (cols - 1);
     for (const sz of [-1, 1]) box(g, 0.6, h, 0.6, x, y + h / 2, z + sz * (d / 2 + 0.2), C.wood);
   }
-  box(g, w + 1, h * 0.18, d + 1, 0, y + h * 0.95, z, C.green);
+  box(g, w + 1, h * 0.18, d + 1.12, 0, y + h * 0.95, z, C.green); // (out past the posts' faces: on one plane they flicker)
   roof(g, w * 1.35, d * 1.6, h * 0.9, y + h);
 }
 
@@ -129,6 +129,13 @@ const OWN_BUILD = {
     // culling knows where it stands.
     box(g, 15.5, 0.5, 33, 0, 0.25, -0.5, C.plinth);
     import('./cathedral-model.js').then(({ buildCathedral }) => buildCathedral(g));
+  },
+  moduforet(g, l) {
+    // Modumodu Foret, the home towers by Seoul Forest Station
+    // (core/modu-foret-model.js, loaded when the city is built). A foot goes
+    // in now, so the far culling knows where they stand.
+    box(g, 2, 0.2, 2, 0, 0.1, 0, C.plinth);
+    import('./modu-foret-model.js').then(({ buildModuForet }) => buildModuForet(g, l));
   },
   artscenter(g, l) {
     // Seoul Arts Center: the Opera House under its hat, the Music Hall, the

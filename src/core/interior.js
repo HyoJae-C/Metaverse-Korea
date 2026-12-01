@@ -6,6 +6,7 @@ import { isDining } from './dining.js';
 import * as THREE from 'three';
 import { productModel, mat } from './product-model.js';
 import { buildFurniture, furnitureById, furnitureSeats } from './furniture.js';
+import { lieSpot, ON_PILLOW } from './lie-spot.js';
 import { finishSample } from './home-finish-art.js';
 import { finishById } from './home-finish.js';
 import { RING, BOARD_ORDER } from './arcade.js';
@@ -25,6 +26,7 @@ import { buildConfessionRoom, ROOM_CONFESSION } from './confession-room.js';
 import { buildDharmaHall, ROOM_DHARMA } from './dharma-hall.js';
 import { buildIceRinkHall, ROOM_RINK } from './ice-rink-hall.js';
 import { buildSkyDeck, ROOM_SKYDECK } from './sky-deck.js';
+import { createHomeView } from './home-view.js';
 import { buildAquarium, AQUA_ROOM } from './aquarium.js';
 import { SEA_ROOM, ZOO_PARK_ROOM, ZOO_PARK_EXIT } from './zoo-rooms.js';
 import { HALL } from './subway.js';
@@ -249,8 +251,9 @@ export function buildInterior(store) {
   const night = store.category === 'club' || store.category === 'bar' || !!store.cinema || store.workshop === 'runway' || store.workshop === 'pcbang' || store.workshop === 'arcade' || store.workshop === 'livecafe'; // (the runway: a dark show room; the PC방 glows with its screens; the live café: a spotlit stage)
   const cozy = store.workshop === 'tarot'; // a tarot café: dim and warm, lit by its table lamps
   scene.background = night ? new THREE.Color(store.category === 'club' ? '#0e0a18' : store.cinema ? '#0c0b10' : store.workshop === 'runway' ? '#16141c' : store.workshop === 'pcbang' ? '#0d0e17' : store.workshop === 'arcade' ? '#120e1e' : '#1a120d') : accent.clone().multiplyScalar(0.92);
-  scene.add(night ? new THREE.HemisphereLight(0xc9b8ff, 0x2a2030, store.category === 'club' ? 0.9 : 0.8) : new THREE.HemisphereLight(0xfff6e8, 0xd9c7b0, cozy ? 1.05 : 1.7));
-  scene.add(new THREE.AmbientLight(0xfff0e0, night ? 0.3 : 0.6));
+  const hemi = night ? new THREE.HemisphereLight(0xc9b8ff, 0x2a2030, store.category === 'club' ? 0.9 : 0.8) : new THREE.HemisphereLight(0xfff6e8, 0xd9c7b0, cozy ? 1.05 : 1.7);
+  const ambient = new THREE.AmbientLight(0xfff0e0, night ? 0.3 : 0.6);
+  scene.add(hemi, ambient);
   const lamp = new THREE.PointLight(0xffe2b8, night ? 6 : cozy ? 10 : 25, Math.max(18, ROOM.w * 1.2));
   lamp.position.set(0, ROOM.h - 0.4, 0);
   scene.add(lamp);
@@ -1006,14 +1009,26 @@ export function buildInterior(store) {
     // Flat and facing in, like the wall, so a camera turned round behind the
     // back wall sees through them with it (a box frame stood in the room as
     // a floating white slab, 2026-11-22).
-    for (const wx of [-w / 4, w / 4]) {
+    // Through them: the view from Modumodu Foret (core/home-view.js: the Han
+    // and Gangnam on the left, Seoul Forest and Namsan on the right), at the
+    // game's time of day, and the room's light follows it.
+    const view = createHomeView(w, d);
+    [-w / 4, w / 4].forEach((wx, i) => {
       const frame = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1.6), mat('#fffaf0'));
       frame.position.set(wx, 1.9, -d / 2 + 0.05);
       scene.add(frame);
-      const pane = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 1.4), new THREE.MeshBasicMaterial({ color: '#bfe3f5' }));
+      const pane = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 1.4), view.panes[i]);
       pane.position.set(wx, 1.9, -d / 2 + 0.1);
       scene.add(pane);
-    }
+      const bar = new THREE.Mesh(new THREE.PlaneGeometry(0.06, 1.4), mat('#fffaf0')); // the window's middle bar
+      bar.position.set(wx, 1.9, -d / 2 + 0.11);
+      scene.add(bar);
+    });
+    scene.add(...view.floor);
+    const L = { hemi, ambient, lamp };
+    view.update(Date.now(), L);
+    let since = 0;
+    animate = (dt) => { if ((since += dt) > 4) { since = 0; view.update(Date.now(), L); } }; // (the sky moves slowly: a look every few seconds)
   } else {
     if (store.workshop === 'salon' || store.workshop === 'lens' || store.workshop === 'lips') {
       // One big mirror across the back wall with a chair in front of each
@@ -1052,11 +1067,13 @@ export function buildInterior(store) {
       const bedTop = 0.55;
       for (const bx of [-w / 2 + 1.8, -w / 2 + 4.3]) {
         const bz = -d / 2 + 1.45;
-        box(0.9, bedTop, 2.1, bx, bedTop / 2, bz, '#f6f8fa');
+        // 1.75 m long (Yozi 2026-11-27: 2.1 m was too long), the head end where it was.
+        box(0.9, bedTop, 1.75, bx, bedTop / 2, bz - 0.175, '#f6f8fa');
         box(0.8, 0.1, 0.4, bx, bedTop + 0.05, bz - 0.8, '#ffffff'); // pillow
-        box(0.92, 0.04, 1.2, bx, bedTop + 0.02, bz + 0.35, store.colors.awning); // blanket
-        seats.push({ x: bx, z: bz + 0.15, ry: 0, stand: [bx + 0.95, bz + 0.3], beauty: store.workshop, lie: true });
-        block(bx, bz, 1, 2.2);
+        box(0.92, 0.04, 0.95, bx, bedTop + 0.02, bz + 0.2, store.colors.awning); // blanket
+        const [lx, lz] = lieSpot(bx, bz - 0.8); // head on the pillow (core/lie-spot.js); reach: as far as from the old spot
+        seats.push({ x: lx, z: lz, ry: 0, reach: bz + 0.15 - lz, stand: [bx + 0.95, bz + 0.3], beauty: store.workshop, lie: true });
+        block(bx, bz - 0.175, 1, 1.85);
       }
       // Operating room: x from ox0 to the right wall, z from the back wall to oz1.
       const ox0 = 0.6, oz1 = -0.4, oxm = (ox0 + w / 2) / 2, ozm = (-d / 2 + oz1) / 2;
@@ -1107,6 +1124,44 @@ export function buildInterior(store) {
       box(0.8, 0.42, 2.2, fx, 0.21, fz, store.colors.awning);
       box(0.2, 0.5, 2.2, fx - 0.35, 0.6, fz, store.colors.awning);
       for (const o of [-0.5, 0.5]) seats.push({ x: fx, z: fz + o, ry: Math.PI / 2, stand: [fx + 1, fz + o] });
+      block(fx, fz, 0.9, 2.3);
+    } else if (store.workshop === 'derm') {
+      // Skin clinic (물광, game/derm.js): treatment beds along the back wall,
+      // each under an LED care lamp on an arm over the pillow; a shelf of
+      // skincare by the right wall and a waiting sofa by the door.
+      const bedTop = 0.55, bz = -d / 2 + 1.5;
+      const lampMat = new THREE.MeshBasicMaterial({ color: '#ffd1e3' });
+      for (const bx of [-w / 2 + 1.8, -w / 2 + 4.4, -w / 2 + 7]) {
+        // 1.75 m long (Yozi 2026-11-27: 2.1 m was too long), the head end where it was.
+        const faceZ = bz - 0.8 + ON_PILLOW; // the lamp is over the face (core/lie-spot.js)
+        box(0.9, bedTop, 1.75, bx, bedTop / 2, bz - 0.175, '#fbf7f9');
+        box(0.8, 0.1, 0.4, bx, bedTop + 0.05, bz - 0.8, '#ffffff'); // pillow
+        box(0.92, 0.04, 0.95, bx, bedTop + 0.02, bz + 0.2, store.colors.awning); // towel over the legs
+        box(0.06, 1.7, 0.06, bx - 0.6, 0.85, faceZ, '#c9ced3'); // the lamp's stand
+        box(0.6, 0.05, 0.06, bx - 0.3, 1.7, faceZ, '#c9ced3'); // its arm
+        const lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.06, 20), mat('#e9eef2'));
+        lamp.position.set(bx, 1.66, faceZ);
+        scene.add(lamp);
+        const led = new THREE.Mesh(new THREE.CircleGeometry(0.22, 20).rotateX(Math.PI / 2), lampMat);
+        led.position.set(bx, 1.625, faceZ);
+        scene.add(led);
+        const [lx, lz] = lieSpot(bx, bz - 0.8); // head on the pillow, under the lamp (core/lie-spot.js)
+        seats.push({ x: lx, z: lz, ry: 0, reach: bz + 0.15 - lz, stand: [bx + 0.95, bz + 0.3], lie: true, derm: true, lamp: [bx, 1.6, faceZ] });
+        block(bx, bz - 0.175, 1, 1.85);
+      }
+      const shx = w / 2 - 0.45; // skincare on the right wall's shelf
+      box(0.4, 1.6, 2.4, shx, 0.8, -0.6, '#fffaf0');
+      ['#f7c6d9', '#cfe6f5', '#fff1c9', '#d8f0e0', '#f3d9f7', '#ffffff'].forEach((c, i) => {
+        for (const y of [0.75, 1.15]) box(0.12, 0.2, 0.12, shx - 0.05, y + 0.1, -1.5 + i * 0.36, c);
+      });
+      block(shx, -0.6, 0.5, 2.5);
+      const fx = -w / 2 + 1.2, fz = d / 2 - 3.2; // waiting sofa
+      box(0.8, 0.42, 2.2, fx, 0.21, fz, store.colors.sign);
+      box(0.2, 0.5, 2.2, fx - 0.35, 0.6, fz, store.colors.sign);
+      // A customer already done, waiting with a new shine (main.js gives the
+      // look; Yozi 2026-11-27), and the other place free for you.
+      stations.patrons = [{ x: fx, z: fz - 0.5, ry: Math.PI / 2, sit: true, glow: true }];
+      seats.push({ x: fx, z: fz + 0.5, ry: Math.PI / 2, stand: [fx + 1, fz + 0.5] });
       block(fx, fz, 0.9, 2.3);
     } else if (store.workshop === 'ddp-hall') {
       // DDP Hall: DDP's bright lobby, entered from the plaza. White curving
@@ -1439,7 +1494,7 @@ export function buildInterior(store) {
       // Sinchon's live café: a stage with a mic for players (core/live-cafe-room.js).
       barkeep = decorateLiveCafe(store, { scene, box, block, mat, stations, seats, w, d }).barkeep;
     } else if (ACTIVITY_ROOMS.has(store.workshop)) {
-      // Bowling alley, climbing gym, PC방 (core/activity-rooms.js).
+      // Bowling alley, PC방 (core/activity-rooms.js).
       animate = decorateActivityRoom(store, { scene, box, block, mat, stations, seats, w, d, h })?.animate || null;
     } else if (store.workshop === 'batting') {
       // 야구 연습장: three netted lanes, a pitching machine at the far end of

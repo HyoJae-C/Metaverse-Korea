@@ -54,6 +54,7 @@ async function join(name) {
     if (process.env.E2E_LOG) console.log(line);
     else if (m.type() === 'error' || m.type() === 'warning') logs.push(line);
   });
+  if (name.startsWith('Host')) await page.addInitScript(() => { if (!localStorage.getItem('mk.items')) localStorage.setItem('mk.items', JSON.stringify(['pet-shiba', 'pet-cheesecat'])); if (!localStorage.getItem('mk.bag')) localStorage.setItem('mk.bag', JSON.stringify({ cap: 20, items: [{ kind: 'coffee', sips: 1, name: 'Latte' }], vanity: [] })); }); // (the host's pets are at home: game/home-pets.js)
   // Every toast the game shows (gift sent, nobody here, turned down...).
   await page.exposeFunction('__toastSeen', (t) => logs.push(`${name} toast: ${t}`));
   await page.addInitScript(() => addEventListener('DOMContentLoaded', () => {
@@ -101,8 +102,50 @@ try {
   step = 'guest sees the furniture';
   await g.waitForFunction((n) => __mk.decor() === n, pieces, { timeout: 20000 });
   if (await g.isVisible('#decor-btn')) throw new Error('a guest can decorate');
+  step = 'the host\'s two pets are at home, on both screens';
+  await h.waitForFunction(() => __mk.roomPets().length === 2, null, { timeout: 15000 });
+  await g.waitForFunction(() => __mk.roomPets().map((q) => q[0]).sort().join() === 'pet-cheesecat,pet-shiba', null, { timeout: 15000 });
   if (String(await g.evaluate(() => __mk.roomSize())) !== String(hostSize)) throw new Error('the guest\'s room is not the host\'s size');
+  // (Yozi 2026-12-01: the same pet in the same place on both screens. The host's game says where they are, once a second.)
+  let apart = 99;
+  for (let i = 0; i < 12 && apart > 1.5; i++) {
+    await g.waitForTimeout(1000);
+    const [hp, gp] = await Promise.all([h.evaluate(() => __mk.roomPets()), g.evaluate(() => __mk.roomPets())]);
+    apart = Math.max(...hp.map(([id, x, z]) => { const o = gp.find((q) => q[0] === id); return o ? Math.hypot(o[1] - x, o[2] - z) : 99; }));
+  }
+  if (apart > 1.5) throw new Error('the pets are not where the host\'s are: ' + apart.toFixed(1) + ' m apart');
   if (shotDir) { await g.waitForTimeout(1500); await g.screenshot({ path: shotDir + '/visit-inside.png' }); }
+
+  step = 'a guest switches the host\'s TV on: it comes on on both screens';
+  // (Yozi 2026-12-01: friends may switch the TV too. The guest's game asks, the host's switches it and sends the room back.)
+  const tvOn = (p) => p.evaluate(() => __mk.decorAt().find((i) => i[0] === 'tv')[5]);
+  if (await tvOn(h) || await tvOn(g)) throw new Error('the TV starts on');
+  await g.evaluate(() => { const [, x, z] = __mk.decorAt().find((i) => i[0] === 'tv'); __mk.goto(x, z + 1, Math.PI); });
+  await g.waitForFunction(() => [__mk.action(), ...(__mk.choices() || [])].some((c) => c && c.startsWith('📺')), null, { timeout: 8000 });
+  await g.evaluate(() => { const c = __mk.choices(); if (c) __mk.pick(c.findIndex((l) => l.startsWith('📺'))); else document.getElementById('action-btn').click(); });
+  await h.waitForFunction(() => __mk.decorAt().find((i) => i[0] === 'tv')[5], null, { timeout: 8000 });
+  await g.waitForFunction(() => __mk.decorAt().find((i) => i[0] === 'tv')[5], null, { timeout: 8000 });
+  if ((await g.evaluate(() => __mk.choices() || [__mk.action()])).some((c) => c && c.startsWith('🔧'))) throw new Error('a guest can call the installer');
+
+  step = 'the host sets a coffee out on the table; the guest drinks it there';
+  // (Yozi 2026-12-01: food on a table for a visiting friend. It comes off the host's table and never goes into the guest's bag.)
+  const atTable = async (p) => {
+    await p.evaluate(() => { const [, x, z] = __mk.decorAt().find((i) => i[0] === 'table'); __mk.goto(x - 1.1, z, Math.PI / 2); });
+    await p.waitForFunction(() => [__mk.action(), ...(__mk.choices() || [])].some((c) => c && c.startsWith('🍽️')), null, { timeout: 8000 });
+    await p.evaluate(() => { const c = __mk.choices(); if (c) __mk.pick(c.findIndex((l) => l.startsWith('🍽️'))); else document.getElementById('action-btn').click(); });
+    await p.waitForSelector('.fridge-panel:not([hidden]) button.chip', { timeout: 8000 });
+    await p.click('.fridge-panel:not([hidden]) button.chip');
+  };
+  const guestBag = await g.evaluate(() => localStorage.getItem('mk.bag'));
+  await atTable(h);
+  await h.waitForFunction(() => __mk.tableFood() === 1, null, { timeout: 8000 });
+  await g.waitForFunction(() => __mk.tableFood() === 1, null, { timeout: 8000 });
+  await atTable(g);
+  await h.waitForFunction(() => __mk.tableFood() === 0, null, { timeout: 8000 });
+  await g.waitForFunction(() => __mk.tableFood() === 0, null, { timeout: 8000 });
+  if (await g.evaluate(() => localStorage.getItem('mk.bag')) !== guestBag) throw new Error('the guest\'s bag changed');
+  if (await h.evaluate(() => JSON.parse(localStorage.getItem('mk.table') || '[]').length + JSON.parse(localStorage.getItem('mk.bag')).items.length)) throw new Error('the coffee is still the host\'s');
+  await h.evaluate(() => { __mk.goto(0, 2, 0); }); await g.evaluate(() => { __mk.goto(0.5, 2, 0); });
 
   step = 'host carries a piece straight from the room (no Decorate)';
   // Standing by a piece: "Carry" and "Remove" are on the action list

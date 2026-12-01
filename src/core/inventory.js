@@ -6,6 +6,7 @@ import { WEARABLES } from '../data/wearables.js';
 import { LAMP_IDS, SHOP_FURNITURE_IDS, TANK_IDS, PLANT_IDS, BOARD_SET_IDS } from './furniture.js';
 import { FINISHES } from './home-finish.js';
 import { APPLIANCE_KIND } from './appliances.js';
+import { TV_IDS } from './tv-pieces.js';
 
 const PET_DESC = {
   en: 'Tap Walk to take your pet along. Pets sometimes poop: clean it up quickly or you get a fine.',
@@ -207,6 +208,7 @@ export const ITEMS = {
     'pet-shiba': [800, '🐕', { kind: 'dog', name: '콩떡', rom: 'Kongtteok', color: '#e39a4f', accent: '#fff3e3', scale: 0.95 }, { en: 'Shiba · Kongtteok', ko: '시바견 · 콩떡', ja: '柴犬 · コントク', zh: '柴犬 · 豆糕' }],
     'pet-cheesecat': [250, '🐱', { kind: 'cat', name: '레오', rom: 'Leo', color: '#ffc864', accent: '#fff4e6', scale: 0.9 }, { en: 'Cheese tabby · Leo', ko: '치즈 고양이 · 레오', ja: '茶トラ · レオ', zh: '橘猫 · 雷欧' }],
     'pet-bluecat': [500, '🐈', { kind: 'cat', name: '아톰', rom: 'Atom', color: '#8e98a6', accent: '#d9dee5', scale: 0.9 }, { en: 'Russian Blue · Atom', ko: '러시안블루 · 아톰', ja: 'ロシアンブルー · アトム', zh: '俄罗斯蓝猫 · 阿童木' }],
+    'pet-blackcat': [350, '🐈‍⬛', { kind: 'cat', name: '까망이', rom: 'Kkamang', color: '#3b3436', accent: '#fff4e6', scale: 0.9 }, { en: 'Black cat · Kkamang', ko: '검은 고양이 · 까망이', ja: '黒猫 · カマンイ', zh: '黑猫 · 小黑' }], // (the cat café's own black cat, until Yozi 2026-12-01 let it be adopted)
     'pet-chinchilla': [400, '🐭', { kind: 'chinchilla', name: '솜이', rom: 'Somi', color: '#b9b6b8', accent: '#f1eeee', scale: 0.8 }, { en: 'Chinchilla · Somi', ko: '친칠라 · 솜이', ja: 'チンチラ · ソミ', zh: '龙猫 · 棉棉' }],
     'pet-guineapig': [60, '🐹', { kind: 'guineapig', name: '꿀떡', rom: 'Kkultteok', color: '#b4733f', accent: '#fff4e6', scale: 0.8 }, { en: 'Guinea pig · Kkultteok', ko: '기니피그 · 꿀떡', ja: 'モルモット · クルトク', zh: '豚鼠 · 蜜糕' }],
     'pet-golden': [0, '🦮', { kind: 'dog', name: '누룽지', rom: 'Nurungji', color: '#e2a85a', accent: '#c98a3e', scale: 1.25, earStyle: 'golden' }, { en: 'Golden retriever · Nurungji', ko: '골든리트리버 · 누룽지', ja: 'ゴールデンレトリバー · ヌルンジ', zh: '金毛寻回犬 · 锅巴', es: 'Golden retriever · Nurungji', fr: 'Golden retriever · Nurungji', pt: "Golden retriever · Nurungji", vi: 'Golden retriever · Nurungji', id: 'Golden retriever · Nurungji', th: 'โกลเดนรีทรีฟเวอร์ · นูรุงจี', ar: 'غولدن ريتريفر · نورونغجي' }],
@@ -220,8 +222,9 @@ const COPIES = 'mk.itemN'; // { id: extra copies } for home pieces owned more th
 // Home pieces you can own more than one of (Yozi 2026-11-24: a second chair,
 // a second plant). Not fish tanks (their fish are kept per tank kind), not the
 // fridge, washer or microwave (one store and one wash per home: game/appliances.js),
-// and not wallpaper or floors (one of each covers the room).
-const ONE_ONLY = new Set([...TANK_IDS.map(([id]) => id), ...Object.keys(APPLIANCE_KIND)]);
+// not the big TVs (one of each size: how it's mounted is kept per size,
+// core/tv-pieces.js), and not wallpaper or floors (one of each covers the room).
+const ONE_ONLY = new Set([...TANK_IDS.map(([id]) => id), ...Object.keys(APPLIANCE_KIND), ...TV_IDS]);
 export const canHaveMany = (id) => !!(ITEMS[id]?.furniture || ITEMS[id]?.lamp) && !ONE_ONLY.has(id);
 const MAX_COPIES = 20; // of one piece (a home holds 60 pieces in all)
 
