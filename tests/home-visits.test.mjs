@@ -1,7 +1,7 @@
 // Home visits: the room messages between the host's game and visitors.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { homeRoom, kickMsg, layoutMsg, parseVisitMsg } from '../src/game/home-visits.js';
+import { homeRoom, kickMsg, layoutMsg, parseVisitMsg, tvVisitMsg } from '../src/game/home-visits.js';
 import { homePeople } from '../src/core/home-stages.js';
 
 test('a layout goes over the room and comes back the same (rounded)', () => {
@@ -11,6 +11,10 @@ test('a layout goes over the room and comes back the same (rounded)', () => {
   const on = parseVisitMsg(layoutMsg([['lamp-moon', 1, 2, 0, 0.65, 1]])).lay; // on a table, switched off
   assert.deepEqual(on, [['lamp-moon', 1, 2, 0, 0.65, 1]]);
   assert.deepEqual(parseVisitMsg(layoutMsg([['f-tv-55-stand', 1, 2, 0, 0, 0, 0, 0, 1]])).lay, [['f-tv-55-stand', 1, 2, 0, 0, 0, 0, 0, 1]], 'a TV that is on reaches the visitors');
+  const fr = [['f-fridge', 1, 2, 0, 0, 0, [['c', '☕', 'Latte'], ['d', '🍲', 'Stew']]]];
+  assert.deepEqual(parseVisitMsg(layoutMsg(fr)).lay, fr, "what's in the fridge reaches the visitors");
+  assert.deepEqual(parseVisitMsg(tvVisitMsg([1.234, -2, 3.14159])).tvi, [1.23, -2, 3.14], 'the TV installer walks in on the visitors\' screens too');
+  assert.equal(parseVisitMsg('hv:tvi:[1,"x",0]'), null);
 });
 
 test('kicks, junk and other emotes', () => {

@@ -30,6 +30,8 @@ export const layoutMsg = (items) => 'hv:lay:' + JSON.stringify(items.map(([id, x
 // The host's wallpaper, floor and door (game/home-finish.js): [wall, floor, door] ids or null.
 export const finishMsg = (sel) => 'hv:fin:' + JSON.stringify([sel?.wall || null, sel?.floor || null, sel?.door || null]);
 export const kickMsg = (id) => 'hv:kick:' + id;
+// The TV installer's visit (game/tv.js): where they walk to and which way they face, [x, z, ry].
+export const tvVisitMsg = (at) => 'hv:tvi:' + JSON.stringify(at.slice(0, 3).map((v) => +(+v).toFixed(2)));
 // A ride photo in a frame (core/ride-photos.js): its picture, sent once to
 // the people in the room (the layout only names it).
 export const photoMsg = (id, src) => 'hv:ph:' + id + ':' + src;
@@ -37,6 +39,7 @@ export function parseVisitMsg(e) {
   if (typeof e !== 'string' || !e.startsWith('hv:')) return null;
   if (e.startsWith('hv:kick:')) return { kick: e.slice(8) };
   if (e.startsWith('hv:ph:')) { const id = e.slice(6, 42), src = e.slice(43); return isPhotoId(id) && e[42] === ':' && okSrc(src) ? { ph: { id, src } } : null; }
+  if (e.startsWith('hv:tvi:')) { try { const a = JSON.parse(e.slice(7)); return Array.isArray(a) && a.length === 3 && a.every(Number.isFinite) ? { tvi: a } : null; } catch { return null; } }
   if (e.startsWith('hv:fin:')) { try { const [wall, floor, door] = JSON.parse(e.slice(7)); return { fin: { wall, floor, door } }; } catch { return null; } }
   if (e.startsWith('hv:lay:')) { try { const a = JSON.parse(e.slice(7)); return Array.isArray(a) ? { lay: a.slice(0, 80) } : null; } catch { return null; } }
   return null;
@@ -183,11 +186,13 @@ export function createHomeVisits(game) {
       if (!guest || id !== guest.host.net) return true; // only the host's game speaks for the home
       if (m.lay) decor.showLayout(m.lay);
       if (m.fin) decor.finish?.show(m.fin);
+      if (m.tvi) decor.tvVisit?.(m.tvi);
       if (m.ph && setPhotoSrc(m.ph.id, m.ph.src)) decor.rebuildDecor();
       if (m.kick === game.myId || m.kick === '*') { shop.toast(t('home.kicked', { name: guest.host.name })); game.leaveStore(); }
       return true;
     },
     layoutChanged: sendLayout,
+    tvVisit(at) { if (hosting && game.others.players.size) game.net.sendEmote(tvVisitMsg(at)); },
     visitChanged,
     openList,
     get state() { return { hosting: !!hosting, guest: guest?.host.net || null }; },

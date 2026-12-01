@@ -93,8 +93,11 @@ if (S) await page.screenshot({ path: `${S}/5-installer-ask.png` });
 await page.click('.spend-ask .primary');
 await wait(1200);
 assert(await coins() === before - 50000, 'paid ₩50,000');
-if (S) await page.screenshot({ path: `${S}/6-installer-at-work.png` });
-await wait(3500);
+if (S) await page.screenshot({ path: `${S}/6-installer-walks-in.png` });
+// (in at the door, over to the TV, a moment's work: game/tv.js)
+if (S) { await page.waitForFunction(() => __mk.tvVisit?.() === 'work', null, { timeout: 15000 }).catch(() => {}); await page.evaluate(() => __mk.cam?.({ yaw: 0.9, pitch: 0.25, dist: 4 })); await wait(400); await page.screenshot({ path: `${S}/6a-installer-at-work.png` }); }
+await page.waitForFunction(() => JSON.parse(localStorage.getItem('mk.home.forest-lane-apt') || '[]').some((i) => i.id === 'f-tv-65-wall'), null, { timeout: 20000 });
+if (S) await page.screenshot({ path: `${S}/6b-installer-done.png` });
 const after = await layout();
 assert(after.some((i) => i.id === 'f-tv-65-wall' && i.y === 0.8 && i.on) && !after.some((i) => i.id === 'f-tv-65'), 'the 70-inch TV is on the wall, still on');
 assert((await store('mk.tvMount'))['f-tv-65'] === 'wall', 'and kept that way');
@@ -107,7 +110,7 @@ await page.click('#action-btn');
 await page.locator('#action-menu button', { hasText: '🔧' }).first().click();
 await page.waitForSelector('.spend-ask:not([hidden])', { timeout: 5000 });
 await page.click('.spend-ask .primary');
-await wait(4500);
+await page.waitForFunction(() => JSON.parse(localStorage.getItem('mk.home.forest-lane-apt') || '[]').some((i) => i.id === 'f-tv-65'), null, { timeout: 20000 });
 assert((await layout()).some((i) => i.id === 'f-tv-65' && !i.y), 'back on its stand');
 assert(await coins() === before - 100000, 'two visits paid');
 if (S) await page.screenshot({ path: `${S}/8-back-on-stand.png` });

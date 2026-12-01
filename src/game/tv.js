@@ -8,7 +8,10 @@
 //   - Buying a big TV asks first: on a stand or on the wall.
 //   - Later an installer changes it for ₩50,000 (TV_SWAP_FEE): asked in the
 //     game's own "Spend ₩…?" panel, paid through the wallet (so the server's
-//     ledger has it), then the installer stands at the TV for a moment.
+//     ledger has it), then the installer (a blue MODU ELECTRONICS vest,
+//     모두전자) comes in at the door, walks to the TV, says they're here
+//     on a house call, works a moment and walks back out. Visitors see
+//     the same (Yozi 2026-12-01).
 import * as THREE from 'three';
 import { getLanguage, localName, t } from '../core/i18n.js';
 import { furnitureById, outsideRoom, pieceBlocked } from '../core/furniture.js';
@@ -18,6 +21,7 @@ import { createCharacter } from '../core/character.js';
 import { NEWS } from '../data/news.js';
 
 const SLIDE_S = 7, VISIT_S = 3.5; // seconds a headline stays; seconds the installer works
+const WALK = 2.4; // m/s the installer walks
 const W = 512, H = 288;
 const won = (n) => '₩' + n.toLocaleString('en-US');
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -113,6 +117,7 @@ export function createTv(game, decor) {
     if (anyOn && !was) { since = 0; askNotices(); draw(); }
   }
   function tick(dt) {
+    tickVisit(dt);
     if (!anyOn) return;
     since += dt;
     if (since < SLIDE_S) return;
@@ -156,7 +161,101 @@ export function createTv(game, decor) {
   // The installer's visit: the TV near me changes between its stand and the
   // wall. Where it will go is worked out first, so nobody pays for a TV
   // that has nowhere to go.
-  let busy = false, worker = null;
+  let busy = false, visit = null, pending = null;
+  // The blue vest over the shirt, the company's name across the back and on the chest.
+  function vest() {
+    const g = new THREE.Group();
+    const shell = new THREE.Mesh(new THREE.CylinderGeometry(0.262, 0.268, 0.22, 16, 1, true), new THREE.MeshLambertMaterial({ color: 0x1f5fd0, side: THREE.DoubleSide }));
+    shell.position.y = 0.52;
+    const c = document.createElement('canvas');
+    c.width = 256; c.height = 64;
+    const x = c.getContext('2d');
+    x.fillStyle = '#1f5fd0'; x.fillRect(0, 0, 256, 64);
+    x.fillStyle = '#ffffff'; x.font = 'bold 44px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.fillText('모두전자', 128, 34);
+    const name = new THREE.CanvasTexture(c);
+    name.colorSpace = THREE.SRGBColorSpace;
+    const m = new THREE.MeshBasicMaterial({ map: name });
+    const back = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.1), m);
+    back.position.set(0, 0.54, -0.272); back.rotation.y = Math.PI;
+    const chest = new THREE.Mesh(new THREE.PlaneGeometry(0.15, 0.0375), m);
+    chest.position.set(0.1, 0.58, 0.266); chest.rotation.y = 0.38;
+    g.add(shell, back, chest);
+    return g;
+  }
+  // What the installer says, over their head.
+  function bubble(text) {
+    const c = document.createElement('canvas');
+    c.width = 512; c.height = 112;
+    const x = c.getContext('2d');
+    x.fillStyle = '#ffffff'; x.beginPath(); x.roundRect(4, 4, 504, 104, 40); x.fill();
+    x.strokeStyle = '#1f5fd0'; x.lineWidth = 6; x.stroke();
+    x.fillStyle = '#2a2622'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    let size = 46;
+    do { size -= 2; x.font = `bold ${size}px sans-serif`; } while (x.measureText(text).width > 460 && size > 16);
+    x.fillText(text, 256, 58);
+    const tex2 = new THREE.CanvasTexture(c);
+    tex2.colorSpace = THREE.SRGBColorSpace;
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex2, depthTest: false }));
+    s.scale.set(1.5, 0.33, 1);
+    s.position.y = 1.62;
+    s.renderOrder = 9;
+    // Right by the camera (they come in at the door, behind me) it would fill the screen: it fades in from 2 m.
+    const at = new THREE.Vector3();
+    s.onBeforeRender = (r, sc, cam) => { s.material.opacity = Math.min(1, Math.max(0, (cam.position.distanceTo(s.getWorldPosition(at)) - 2) / 1.5)); };
+    s.material.transparent = true;
+    return s;
+  }
+  function endVisit() {
+    visit?.w.root.removeFromParent();
+    visit = null;
+  }
+  // The installer's visit in home d: in at the door, to at ([x, z, facing]),
+  // a moment's work (then after()), and back out. False if it couldn't start.
+  function startVisit(d, at, after = null) {
+    endVisit();
+    try {
+      const w = createCharacter({ model: 'basic', shirt: 'sky', pants: 'navy', hair: 'black', dye: 'black', hairStyle: 'short', skin: 'light' });
+      w.addProp('body', vest());
+      const room = game.interior.room, door = [0, (room.z1 ?? room.d / 2) - 0.9];
+      w.root.position.set(door[0], 0, door[1]);
+      const say = bubble(t('tv.hello'));
+      w.root.add(say);
+      d.built.scene.add(w.root);
+      visit = { w, d, door, at, say, phase: 'in', t: 0, after };
+      return true;
+    } catch { visit = null; return false; }
+  }
+  function tickVisit(dt) {
+    const v = visit;
+    if (!v) return;
+    if (decor.decor !== v.d) return endVisit();
+    const p = v.w.root.position;
+    if (v.phase === 'work') {
+      v.w.animate(dt, 0);
+      if ((v.t += dt) < VISIT_S) return;
+      v.phase = 'out'; v.say.visible = false;
+      const a = v.after; v.after = null; a?.();
+      return;
+    }
+    const goal = v.phase === 'out' ? v.door : v.at, dx = goal[0] - p.x, dz = goal[1] - p.z, dist = Math.hypot(dx, dz), step = WALK * dt;
+    if (dist > step) {
+      p.x += (dx / dist) * step; p.z += (dz / dist) * step;
+      v.w.root.rotation.y = Math.atan2(dx, dz);
+      v.w.animate(dt, 0.6);
+    } else if (v.phase === 'in') {
+      p.x = goal[0]; p.z = goal[1];
+      v.w.root.rotation.y = v.at[2];
+      v.phase = 'work'; v.t = 0;
+      v.w.wave?.();
+    } else endVisit();
+  }
+  // In a home I'm visiting: the host's installer, as their game says ([x, z, facing]).
+  function showVisit(a) {
+    const d = decor.decor, r = game.interior?.room;
+    if (!d?.guest || !r || !Array.isArray(a) || !a.slice(0, 3).every(Number.isFinite) || Math.abs(a[0]) > r.w / 2 || Math.abs(a[1]) > r.d / 2) return;
+    startVisit(d, [a[0], a[1], a[2]]);
+  }
   function swap(it) {
     const d = decor.decor;
     if (busy || !d || d.guest || d.carry || !d.items.includes(it)) return;
@@ -178,21 +277,15 @@ export function createTv(game, decor) {
       busy = true;
       game.action = game.STALE;
       shop.toast(t('tv.installer'));
-      try { // the installer, in work clothes, at the TV
-        worker = createCharacter({ model: 'basic', shirt: 'charcoal', pants: 'charcoal', hair: 'black', skin: 'light' });
-        const side = f.size[0] / 2 - 0.2; // at one end of it, facing it
-        worker.root.position.set(it.x + Math.sin(it.ry) * 0.7 + Math.cos(it.ry) * side, 0, it.z + Math.cos(it.ry) * 0.7 - Math.sin(it.ry) * side);
-        worker.root.rotation.y = it.ry + Math.PI;
-        d.built.scene.add(worker.root);
-        worker.wave?.();
-      } catch { worker = null; }
-      setTimeout(() => done(d, it, base, toWall, spot), VISIT_S * 1000);
+      // The installer comes in at the door and walks over to one end of the TV, facing it.
+      const side = f.size[0] / 2 - 0.2, at = [it.x + Math.sin(it.ry) * 0.7 + Math.cos(it.ry) * side, it.z + Math.cos(it.ry) * 0.7 - Math.sin(it.ry) * side, it.ry + Math.PI];
+      pending = () => done(d, it, base, toWall, spot);
+      game.onTvVisit?.(at); // (visitors see the installer too: game/home-visits.js)
+      if (!startVisit(d, at, () => { const p = pending; pending = null; p?.(); })) setTimeout(() => { const p = pending; pending = null; p?.(); }, VISIT_S * 1000);
     });
   }
   function done(d, it, base, toWall, spot) {
     busy = false;
-    worker?.root.removeFromParent();
-    worker = null;
     setTvMount(base, toWall ? 'wall' : 'stand'); // (paid for: it counts even if I left home meanwhile)
     if (decor.decor === d && d.items.includes(it)) {
       it.id = spot.id;
@@ -209,8 +302,8 @@ export function createTv(game, decor) {
   function close() {
     anyOn = false;
     closeSheet();
-    worker?.root.removeFromParent();
-    worker = null;
+    endVisit();
+    if (pending) { const p = pending; pending = null; setTimeout(p, 0); } // (left home mid-visit: it's paid for, the mount still changes)
   }
-  return { paint, tick, pickMount, swap, close, get busy() { return busy; }, get on() { return anyOn; }, get slide() { return slide; } };
+  return { paint, tick, pickMount, swap, showVisit, close, get visiting() { return visit?.phase || null; }, get busy() { return busy; }, get on() { return anyOn; }, get slide() { return slide; } };
 }
