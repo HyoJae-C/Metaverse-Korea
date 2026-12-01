@@ -283,7 +283,7 @@ export class Pets {
   }
 
   // Korean name in Korean, romanized (with the Hangul) elsewhere: a tiny Korean lesson.
-  static label(p) { return getLanguage() === 'ko' ? p.name : `${p.rom} (${p.name})`; }
+  static label(p) { return getLanguage() === 'ko' || p.rom === p.name ? p.name : `${p.rom} (${p.name})`; } // (rom === name: a name its owner gave it)
 
   nearest(x, z, max = 1.6 + this.radius) {
     let best = null, bd = max;

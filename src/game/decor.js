@@ -164,6 +164,7 @@ export function createDecor(game) {
       c.hidden = of <= 1;
     }
   }
+  let homePets = null;
   function openHome(store, built) {
     for (const p of game.photos?.all() || []) setPhotoSrc(p.id, p.src); // (my photos in their frames)
     if (!built.decorGroup) { built.decorGroup = new THREE.Group(); built.scene.add(built.decorGroup); }
@@ -171,6 +172,8 @@ export function createDecor(game) {
     rebuildDecor();
     finish.open(built, false);
     $('decor-btn').hidden = false;
+    const d = decor; // my pets are at home (game/home-pets.js)
+    import('./home-pets.js').then((m) => { if (decor !== d || !game.interior || homePets) return; homePets = m.homePets(game, built); if (homePets) game.interior.pets = homePets; }, (e) => console.warn('home pets', e));
   }
   // Someone else's home (game/home-visits.js): their furniture, sent by their
   // game, shown as it is; nothing to decorate and nothing saved here.
@@ -206,6 +209,7 @@ export function createDecor(game) {
     swimming = [];
     tankPanel?.close();
     appl?.close();
+    if (homePets) { for (const p of homePets.list.slice()) homePets.remove(p); homePets = null; }
     tvSet?.close();
     setDecorating(false);
     finish.close();
