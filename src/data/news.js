@@ -5,6 +5,19 @@
 // language (繁體中文 is made from zh; a language left out reads the English).
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
+  { d: '2026-12-01', e: '🎓', t: {
+    en: "Pat, walk and clean up after your pet and you grow closer. After about five days it learns its first trick",
+    ko: "반려동물을 쓰다듬고 산책시키고 돌보면 친해져요. 닷새쯤 지나면 첫 묘기를 배우고 집에서 시킬 수 있어요",
+    ja: "ペットをなでて、散歩して、お世話すると仲良くなります。5日ほどで最初の芸を覚えます",
+    zh: "抚摸、遛弯、照顾宠物，就会越来越亲近。大约五天后，它会学会第一个才艺",
+    es: "Acaricia, pasea y cuida a tu mascota para acercaros. En unos cinco días aprende su primer truco",
+    fr: "Caresse, promène et soigne ton animal pour vous rapprocher. En cinq jours environ, il apprend son premier tour",
+    id: "Elus, ajak jalan, dan rawat peliharaanmu agar makin akrab. Sekitar lima hari, ia belajar trik pertamanya",
+    th: "ลูบ พาเดินเล่น และดูแลสัตว์เลี้ยงเพื่อให้สนิทกันมากขึ้น ราวห้าวันก็จะเรียนรู้ท่าแรก",
+    vi: "Vuốt ve, dắt đi dạo và chăm sóc thú cưng để thân thiết hơn. Khoảng năm ngày, nó học được trò đầu tiên",
+    pt: "Faça carinho, passeie e cuide do seu pet para se aproximarem. Em uns cinco dias ele aprende o primeiro truque",
+    ar: "داعب حيوانك وتمشَّ معه واعتنِ به لتتقاربا. بعد نحو خمسة أيام يتعلم أول حركة له",
+  } },
   { d: '2026-12-01', e: '🐈', t: {
     en: "New at the dog and cat cafés: a dog house and a cat tower for your home. Your pets rest in them now and then",
     ko: "강아지 집(왕발 대형견 카페)과 캣타워(냥냥 고양이 카페)가 나왔어요. 집에 두면 반려동물이 가끔 들어가 쉬어요",
@@ -147,18 +160,5 @@ export const NEWS = [
     id: 'Subway: cari stasiun atau ketuk di peta rute',
     th: 'รถไฟใต้ดิน: ค้นหาสถานีหรือแตะบนแผนที่เส้นทาง',
     ar: 'المترو: ابحث عن محطة أو اضغط عليها في خريطة الخطوط',
-  } },
-  { d: '2026-11-26', e: '🤝', t: {
-    en: 'Invite a friend with your own link: they join with your name already filled in',
-    ko: '내 링크로 친구 초대: 친구가 들어오면 추천인에 내 이름이 자동으로 들어가요',
-    ja: '自分のリンクで友だちを招待：紹介者にあなたの名前が自動で入ります',
-    zh: '用自己的链接邀请朋友：推荐人会自动填上你的名字',
-    es: 'Invita a un amigo con tu enlace: entra con tu nombre ya puesto',
-    fr: 'Invitez un ami avec votre lien : votre nom est déjà rempli',
-    pt: 'Convide um amigo com seu link: ele entra com seu nome já preenchido',
-    vi: 'Mời bạn bằng liên kết riêng: tên bạn được điền sẵn',
-    id: 'Undang teman dengan tautanmu: namamu sudah terisi',
-    th: 'ชวนเพื่อนด้วยลิงก์ของคุณ: ชื่อคุณถูกกรอกไว้แล้ว',
-    ar: 'ادعُ صديقًا برابطك الخاص: يدخل واسمك مكتوب مسبقًا',
   } },
 ];

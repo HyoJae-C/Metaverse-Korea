@@ -2238,6 +2238,7 @@ const petCare = createPetCare({
   get shop() { return shop; }, get sfx() { return sfx; },
   groundY: (x, z) => streetY(x, z), // (on a hill the pet stands on the ground where it is, not at your height: it sank into Bukhansan's slopes)
   clearAction: () => { action = STALE; }, refreshQuestChip, refreshItems, refreshWallet,
+  onPetBond: (id, kind) => petBond().then((b) => b.add(id, kind), () => {}),
 });
 const { setPet, adoptPet, nearestPoop, cleanPoop, updatePet } = petCare;
 
@@ -3722,6 +3723,7 @@ const frisbee = createFrisbee({
   get me() { return me; }, get pet() { return petCare.pet; }, get room() { return picnic.room; }, get others() { return others; },
   get seated() { return seated; }, get riding() { return riding; }, get bag() { return bag; }, get held() { return held; }, get shop() { return shop; },
   get sfx() { return sfx; }, toStreet: (x, z) => peerSpot(x, z), petName, clearAction: () => { action = STALE; },
+  onPetBond: (id, kind) => petBond().then((b) => b.add(id, kind), () => {}),
   handEmpty: (empty) => me.setHeld(empty ? null : heldKind()), // the frisbee in hand is out being thrown
 });
 // Ginkgo trees: shake one for a stinky nut; step on a fallen nut and you
@@ -4358,6 +4360,12 @@ const decorGame = createDecor({
   reenterHome: () => { const f = interior?.front; if (f) { leaveStore(); enterStore({ ...f, homeSized: false }); } }, // (a bigger home: game/home-grow.js)
 });
 const { labelDecor, openHome, closeHome, nearestPiece, putDown, closePiece, openPiece, updateCarry } = decorGame;
+// Getting closer to my pets, and the tricks they learn. (game/pet-bond.js)
+let petBondLoaded = null, petBondLoading = null;
+const petBond = () => (petBondLoading ||= import('./game/pet-bond.js').then((m) => { petBondLoaded = m.createPetBond({
+  cloud, shop, t, petName, kindOf: (id) => ITEMS[id]?.pet?.kind, get me() { return me; }, get pets() { return interior?.pets; },
+  sendTrick: (id, name) => homeVisitsLoaded?.trick(id, name), refresh: () => { action = STALE; },
+}); petBondLoaded.load(); return petBondLoaded; }).catch((e) => { petBondLoading = null; throw e; }));
 // Visiting other players' homes, and opening mine to them. (game/home-visits.js)
 let homeVisitsLoaded = null, homeVisitsLoading = null;
 function homeVisits() {
@@ -7016,7 +7024,7 @@ function moreActions(p, door) {
   hi5s();
   if (interior.dome) { const sb = ballparkCams.scoreAct(); if (sb) out.push(sb); } // Modu Ballpark: 📊 Scoreboard up close
   const im = infoMissionAct(p); if (im) out.push(im);
-  for (const pet of (interior.pets?.list || []).filter((q) => Math.hypot(p.x - q.root.position.x, p.z - q.root.position.z) < 1.6 + interior.pets.radius)) { out.push(petAct(pet, p)); if (pet.adopt && !inventory.has(pet.adopt)) out.push(adoptAct(pet)); }
+  for (const pet of (interior.pets?.list || []).filter((q) => Math.hypot(p.x - q.root.position.x, p.z - q.root.position.z) < 1.6 + interior.pets.radius)) { out.push(petAct(pet, p)); if (pet.adopt && !inventory.has(pet.adopt)) out.push(adoptAct(pet)); if (myPetHere(pet)) { petBond().catch(() => {}); out.push(...(petBondLoaded?.homeActs(pet) || [])); } }
   if (interior.store?.adopt) out.push(...counterAdopts(p).filter((a) => !out.some((o) => o.key === a.key)));
   const seat = nearestSeat(p);
   if (seat) out.push(sitAct(seat));
@@ -7047,7 +7055,9 @@ const adoptAct = (pet) => ({ key: 'adopt:' + pet.adopt, label: '🏡 ' + fmt(L(A
   shop.openProduct({ id: 'adopt-' + pet.adopt, model: 'pet:' + pet.kind, color: pet.color, adopt: pet.adopt, price: 0, name: it.name,
     desc: { en: fmt(ADOPT_TEXT.desc.en, { desc: pet.desc?.en || '' }), ko: fmt(ADOPT_TEXT.desc.ko, { desc: pet.desc?.ko || pet.desc?.en || '' }), ja: fmt(ADOPT_TEXT.desc.ja, { desc: pet.desc?.en || '' }), zh: fmt(ADOPT_TEXT.desc.zh, { desc: pet.desc?.en || '' }) } });
 } });
-const petAct = (pet, p) => ({ key: 'pet:' + pet.name, label: '🐾 ' + t('pet.pat', { name: Pets.label(pet) }), run: () => { interior.pets.pet(pet, p.x, p.z); showBubble(myLabel, $('labels'), '😻'); missionEvent('pet'); } });
+const petAct = (pet, p) => ({ key: 'pet:' + pet.name + (myPetHere(pet) ? ':' + (petBondLoaded?.label(pet.mine) || '') : ''), label: '🐾 ' + t('pet.pat', { name: Pets.label(pet) }) + (myPetHere(pet) && petBondLoaded ? ' · ' + petBondLoaded.label(pet.mine) : ''), // (my own pet at home: how close we are, game/pet-bond.js)
+  run: () => { interior.pets.pet(pet, p.x, p.z); showBubble(myLabel, $('labels'), '😻'); missionEvent('pet'); if (myPetHere(pet)) petBond().then((b) => b.add(pet.mine, 'pat'), () => {}); } });
+const myPetHere = (pet) => !!pet.mine && !!decorGame.decor && !decorGame.decor.guest;
 const sitAct = (seat) => (seat.cushion // a dharma hall's cushion: sit on the floor facing the Buddhas (core/dharma-hall.js)
   ? { key: 'sit', label: '🪷 ' + t('shop.sit'), run: () => sitDown({ ...seat, lie: false }) }
   : seat.bed // a bed at home (core/furniture.js furnitureSeats)
@@ -8290,7 +8300,7 @@ if (new URLSearchParams(location.search).has('debug')) {
     baitSpot: () => hanPark()?.bait && [hanPark().bait.x, hanPark().bait.z],
     baitOn: () => ({ bait: fishBait.fishing.bait?.id || null, left: fishBait.fishing.left }),
     music: () => ({ on: music.on, track: music.track.id }),
-    roomPets: () => (interior?.pets?.list || []).map((q) => [q.mine || q.name, +q.root.position.x.toFixed(2), +q.root.position.z.toFixed(2), +q.root.position.y.toFixed(2), q.den?.phase || '']), petDens: () => interior?.pets?.toDens?.() ?? 0, // the animals in this room (a pet café's, or mine at home: game/home-pets.js)
+    roomPets: () => (interior?.pets?.list || []).map((q) => [q.mine || q.name, +q.root.position.x.toFixed(2), +q.root.position.z.toFixed(2), +q.root.position.y.toFixed(2), q.den?.phase || '']), petDens: () => interior?.pets?.toDens?.() ?? 0, petTrick: (i, name) => { const q = interior?.pets?.list?.[i]; return !!interior?.pets?.trick?.(q, name, () => ({ x: me.root.position.x, y: me.root.position.y, z: me.root.position.z, ry: me.root.rotation.y })); }, // the animals in this room (a pet café's, or mine at home: game/home-pets.js)
     pet: () => { const pet = petCare.pet; return pet && { id: pet.id, x: pet.root.position.x, y: +pet.root.position.y.toFixed(2), z: pet.root.position.z, visible: pet.root.visible }; },
     petPoop: () => { const pet = petCare.pet; if (pet) pet.since = pet.poopAt; },
     poops: () => petCare.poopTimers.list.map((x) => ({ ...x, x: petCare.poops.get(x.id)?.x, z: petCare.poops.get(x.id)?.z })),

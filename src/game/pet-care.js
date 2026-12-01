@@ -14,6 +14,7 @@ import { L } from '../ui/pocha-ui.js';
 
 const $ = (id) => document.getElementById(id);
 const PET_KEY = 'mk.pet';
+const WALK_SECONDS = 300; // a walk this long counts once (supabase/076_pet_bond.sql)
 const GROUND_SNAP = 1.5; // m: you this near the ground at your spot are walking on it (as core/players.js)
 
 export const PET_NAME_TEXT = {
@@ -42,6 +43,7 @@ export function createPetCare(g) {
   let pet = null; // Companion
   const poopTimers = new PoopTimers();
   const poops = new Map(); // id -> { id, mesh, x, z }
+  const walked = { s: 0, at: null }; // seconds walked with my pet since the last five minutes counted
 
   function setPet(id) {
     pet?.dispose();
@@ -81,6 +83,7 @@ export function createPetCare(g) {
     return best;
   }
   function cleanPoop(po) {
+    if (pet) g.onPetBond?.(pet.id, 'poop'); // (looking after it brings you closer: game/pet-bond.js)
     poopTimers.clean(po.id);
     po.mesh.removeFromParent();
     poops.delete(po.id);
@@ -110,6 +113,10 @@ export function createPetCare(g) {
     const hidden = g.riding > 0 || g.indoors || g.aboard || g.seated?.duck != null; // (out on a duck boat too: it waits on the bank, not on the water)
     pet.fences = g.fences || null; // (kept out of the bumper car rink)
     const poop = pet.update(dt, { x: p.x, z: p.z, y: p.y, ry: me.root.rotation.y }, hidden, g.mode === 'street');
+    // Five minutes walked together (moving, the pet out with me) bring us closer (game/pet-bond.js).
+    if (!hidden && walked.at && Math.hypot(p.x - walked.at[0], p.z - walked.at[1]) > 0.5 * dt) walked.s += dt;
+    walked.at = [p.x, p.z];
+    if (walked.s >= WALK_SECONDS) { walked.s = 0; g.onPetBond?.(pet.id, 'walk'); }
     if (g.mode !== 'street') pet.root.position.y = p.y; // up on the Namsan summit too, not 34 m under it
     else if (g.groundY && !hidden) {
       // On a slope it stands on the ground where it is: at your height, a metre behind you uphill it sank in to its back
