@@ -5,6 +5,19 @@
 // language (繁體中文 is made from zh; a language left out reads the English).
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
+  { d: '2026-12-01', e: '🐶', t: {
+    en: "Your pets now wait for you at home, and friends who visit can see them",
+    ko: "반려동물이 이제 집에서 기다려요. 놀러 온 친구에게도 보여요",
+    ja: "ペットが家で待っているようになりました。遊びに来た友だちにも見えます",
+    zh: "宠物现在会在家里等你，来玩的朋友也能看到",
+    es: "Tus mascotas ahora te esperan en casa, y los amigos que te visitan también las ven",
+    fr: "Tes animaux t'attendent maintenant à la maison, et les amis en visite les voient aussi",
+    id: "Peliharaanmu kini menunggu di rumah, dan teman yang berkunjung juga bisa melihatnya",
+    th: "สัตว์เลี้ยงของคุณรออยู่ที่บ้านแล้ว เพื่อนที่มาเที่ยวก็มองเห็นด้วย",
+    vi: "Thú cưng giờ đợi bạn ở nhà, và bạn bè ghé chơi cũng nhìn thấy",
+    pt: "Seus pets agora esperam por você em casa, e os amigos que visitam também os veem",
+    ar: "حيواناتك الأليفة تنتظرك الآن في البيت، ويراها الأصدقاء الزائرون أيضًا",
+  } },
   { d: '2026-12-01', e: '🐟', t: {
     en: "In winter the Golden Bungeoppang truck sometimes drives up to a subway station: a different one each day",
     ko: "겨울이면 가끔 황금붕어빵 트럭이 지하철역 앞으로 와요: 날마다 다른 역",

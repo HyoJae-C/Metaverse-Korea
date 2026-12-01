@@ -50,7 +50,7 @@ export const GANGNAM_FURNITURE = [
     for (const x of [-0.5, 0.5]) part(soft(0.42, 0.36, 0.12, 0.08), WHITE2, x, 0.56, -0.18).rotation.x = -0.15; // back pillows
     for (const x of [-0.9, 0.9]) for (const z of [-0.36, 0.36]) part(new THREE.CylinderGeometry(0.025, 0.018, 0.13, 8), OAK, x, 0.065, z); // oak legs
   }],
-  ['f-white-dining', '🍽️', [1.4, 1.0], false, { en: 'Round white table and chairs', ko: '화이트 원형 식탁과 의자', ja: '白い丸テーブルと椅子', zh: '白色圆桌和椅子' }, (g, part) => {
+  ['f-white-dining', '🍽️', [1.4, 1.0], 'dining', { en: 'Round white table and chairs', ko: '화이트 원형 식탁과 의자', ja: '白い丸テーブルと椅子', zh: '白色圆桌和椅子' }, (g, part) => {
     part(new THREE.CylinderGeometry(0.45, 0.45, 0.035, 32), WHITE, 0, 0.73, 0); // the top
     part(new THREE.CylinderGeometry(0.05, 0.07, 0.7, 12), OAK, 0, 0.36, 0); // one oak pillar
     part(new THREE.CylinderGeometry(0.24, 0.26, 0.03, 24), OAK, 0, 0.015, 0);
@@ -60,10 +60,10 @@ export const GANGNAM_FURNITURE = [
       const c = new THREE.Group(); c.position.x = 0.58 * s; c.rotation.y = -s * Math.PI / 2; g.add(c);
       const b = (w, h, d, x, y, z, col) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshLambertMaterial({ color: col })); m.position.set(x, y, z); c.add(m); return m; };
       const seat = new THREE.Mesh(soft(0.42, 0.05, 0.42, 0.04), new THREE.MeshLambertMaterial({ color: WHITE }));
-      seat.position.y = 0.46; c.add(seat);
+      seat.position.y = 0.345; c.add(seat); // (top 0.38 m: the height the sitting pose is made for)
       const back = new THREE.Mesh(soft(0.4, 0.34, 0.04, 0.12), new THREE.MeshLambertMaterial({ color: WHITE }));
-      back.position.set(0, 0.7, -0.19); back.rotation.x = -0.1; c.add(back);
-      for (const x of [-0.17, 0.17]) for (const z of [-0.17, 0.17]) b(0.03, 0.44, 0.03, x, 0.22, z, OAK);
+      back.position.set(0, 0.59, -0.19); back.rotation.x = -0.1; c.add(back);
+      for (const x of [-0.17, 0.17]) for (const z of [-0.17, 0.17]) b(0.03, 0.34, 0.03, x, 0.17, z, OAK);
     }
   }],
   ['f-white-shelf', '📚', [1.0, 0.36], false, { en: 'White open shelf', ko: '화이트 오픈 선반', ja: '白いオープンシェルフ', zh: '白色开放式书架' }, (g, part, box) => {

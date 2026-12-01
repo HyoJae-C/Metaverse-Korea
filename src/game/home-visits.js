@@ -19,16 +19,21 @@ const BEAT_MS = 60000; // the server forgets a home after 2 minutes without a be
 const HOST_WAIT_MS = 6000; // a visitor who finds nobody home goes back out
 
 // Room messages, sent as emotes: the layout from the host, or "out you go".
-export const layoutMsg = (items) => 'hv:lay:' + JSON.stringify(items.map(([id, x, z, ry, y = 0, off = 0, fish = null, grown = 0]) => {
+export const layoutMsg = (items) => 'hv:lay:' + JSON.stringify(items.map(([id, x, z, ry, y = 0, off = 0, fish = null, grown = 0, on = 0]) => {
   const a = [id, +x.toFixed(2), +z.toFixed(2), +ry.toFixed(2)];
-  if (y || off || fish || grown) a.push(+(+y).toFixed(3), off ? 1 : 0); // (only when it's on a table or a lamp is off: messages stay short)
-  if (fish || grown) a.push(fish || 0); // the fish in a tank (core/fish-tank.js)
-  if (grown) a.push(grown); // how far a pot plant has grown (core/plant-growth.js)
+  if (y || off || fish || grown || on) a.push(+(+y).toFixed(3), off ? 1 : 0); // (only when it's on a table or a lamp is off: messages stay short)
+  if (fish || grown || on) a.push(fish || 0); // the fish in a tank (core/fish-tank.js)
+  if (grown || on) a.push(grown || 0); // how far a pot plant has grown (core/plant-growth.js)
+  if (on) a.push(1); // a TV that is on (game/tv.js): this was dropped, so visitors saw every TV off (Yozi 2026-12-01)
   return a;
 }));
 // The host's wallpaper, floor and door (game/home-finish.js): [wall, floor, door] ids or null.
 export const finishMsg = (sel) => 'hv:fin:' + JSON.stringify([sel?.wall || null, sel?.floor || null, sel?.door || null]);
 export const kickMsg = (id) => 'hv:kick:' + id;
+// The host's pets at home (game/home-pets.js): [[item id, own name or 0], …].
+export const petsMsg = (list) => 'hv:pet:' + JSON.stringify(list.slice(0, 20));
+// The TV installer's visit (game/tv.js): where they walk to and which way they face, [x, z, ry].
+export const tvVisitMsg = (at) => 'hv:tvi:' + JSON.stringify(at.slice(0, 3).map((v) => +(+v).toFixed(2)));
 // A ride photo in a frame (core/ride-photos.js): its picture, sent once to
 // the people in the room (the layout only names it).
 export const photoMsg = (id, src) => 'hv:ph:' + id + ':' + src;
@@ -36,6 +41,8 @@ export function parseVisitMsg(e) {
   if (typeof e !== 'string' || !e.startsWith('hv:')) return null;
   if (e.startsWith('hv:kick:')) return { kick: e.slice(8) };
   if (e.startsWith('hv:ph:')) { const id = e.slice(6, 42), src = e.slice(43); return isPhotoId(id) && e[42] === ':' && okSrc(src) ? { ph: { id, src } } : null; }
+  if (e.startsWith('hv:tvi:')) { try { const a = JSON.parse(e.slice(7)); return Array.isArray(a) && a.length === 3 && a.every(Number.isFinite) ? { tvi: a } : null; } catch { return null; } }
+  if (e.startsWith('hv:pet:')) { try { const a = JSON.parse(e.slice(7)); return Array.isArray(a) ? { pets: a.slice(0, 20) } : null; } catch { return null; } }
   if (e.startsWith('hv:fin:')) { try { const [wall, floor, door] = JSON.parse(e.slice(7)); return { fin: { wall, floor, door } }; } catch { return null; } }
   if (e.startsWith('hv:lay:')) { try { const a = JSON.parse(e.slice(7)); return Array.isArray(a) ? { lay: a.slice(0, 80) } : null; } catch { return null; } }
   return null;
@@ -84,6 +91,7 @@ export function createHomeVisits(game) {
       if (!hosting || !items || !game.others.players.size) return;
       game.net.sendEmote(layoutMsg(items));
       game.net.sendEmote(finishMsg(decor.finish?.current()));
+      game.net.sendEmote(petsMsg(decor.petList?.() || []));
       for (const [id] of items) { // the pictures in the frames, once each
         const p = game.photos?.get(photoOfFrame(id));
         if (p && !sentPhotos.has(p.id)) { sentPhotos.add(p.id); game.net.sendEmote(photoMsg(p.id, p.src)); }
@@ -182,11 +190,14 @@ export function createHomeVisits(game) {
       if (!guest || id !== guest.host.net) return true; // only the host's game speaks for the home
       if (m.lay) decor.showLayout(m.lay);
       if (m.fin) decor.finish?.show(m.fin);
+      if (m.tvi) decor.tvVisit?.(m.tvi);
+      if (m.pets) decor.showPets?.(m.pets);
       if (m.ph && setPhotoSrc(m.ph.id, m.ph.src)) decor.rebuildDecor();
       if (m.kick === game.myId || m.kick === '*') { shop.toast(t('home.kicked', { name: guest.host.name })); game.leaveStore(); }
       return true;
     },
     layoutChanged: sendLayout,
+    tvVisit(at) { if (hosting && game.others.players.size) game.net.sendEmote(tvVisitMsg(at)); },
     visitChanged,
     openList,
     get state() { return { hosting: !!hosting, guest: guest?.host.net || null }; },
