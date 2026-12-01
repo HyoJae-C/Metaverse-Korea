@@ -42,3 +42,21 @@ test('visitors get the host\'s pets and their names, and nothing that is not a p
   assert.equal(theirs.list.length, 2);
   assert.equal(homePets(game, { scene }, []), null, 'a host with no pets: none here either');
 });
+
+test('a dog house and a cat tower offer the pets places to rest, inside their own footprint', async () => {
+  const { petSpots } = await import('../src/game/home-pets.js');
+  const { PET_SPOTS } = await import('../src/core/furniture-pets.js');
+  const { furnitureById, furnitureCollider } = await import('../src/core/furniture.js');
+  for (const [id, def] of Object.entries(PET_SPOTS)) {
+    const [w, d] = furnitureById(id).size;
+    for (const sp of def.spots) assert.ok(Math.abs(sp.at[0]) < w / 2 && Math.abs(sp.at[2]) < d / 2, id);
+    assert.ok(def.door[1] > d / 2 + 0.35, id + ': the door spot is clear of the piece');
+    assert.ok(furnitureCollider({ id, x: 0, z: 0, ry: 0 }), id + ' is solid');
+  }
+  // Turned a quarter: the piece's front (+z) points along the room's +x.
+  const spots = petSpots([{ id: 'f-dog-house', x: 2, z: -1, ry: Math.PI / 2 }, { id: 'f-cat-tower', x: -2, z: 0, ry: 0 }, { id: 'sofa', x: 0, z: 0, ry: 0 }]);
+  assert.deepEqual(spots.map((s) => s.kind), ['dog', 'cat', 'cat', 'cat']);
+  assert.ok(Math.abs(spots[0].door[0] - 2.95) < 1e-9 && Math.abs(spots[0].door[1] + 1) < 1e-9);
+  assert.equal(new Set(spots.map((s) => s.key)).size, 4);
+  assert.equal(spots[1].nap, true); // the bed on top is for sleeping
+});

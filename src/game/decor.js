@@ -175,7 +175,7 @@ export function createDecor(game) {
       if (homePets && d.petsKey === key) return; // (the same pets again: they stay where they are)
       d.petsKey = key;
       if (homePets) for (const p of homePets.list.slice()) homePets.remove(p);
-      homePets = m.homePets(game, d.built, list);
+      homePets = m.homePets(game, d.built, list, () => d.items);
       game.interior.pets = homePets;
     }, (e) => console.warn('home pets', e));
   }
@@ -187,7 +187,7 @@ export function createDecor(game) {
     finish.open(built, false);
     $('decor-btn').hidden = false;
     const d = decor; // my pets are at home (game/home-pets.js)
-    import('./home-pets.js').then((m) => { if (decor !== d || !game.interior || homePets) return; homePets = m.homePets(game, built); if (homePets) { game.interior.pets = homePets; petsOut = m.petsToSend(homePets); game.onLayout?.(); } }, (e) => console.warn('home pets', e));
+    import('./home-pets.js').then((m) => { if (decor !== d || !game.interior || homePets) return; homePets = m.homePets(game, built, null, () => d.items); if (homePets) { game.interior.pets = homePets; petsOut = m.petsToSend(homePets); game.onLayout?.(); } }, (e) => console.warn('home pets', e));
   }
   // Someone else's home (game/home-visits.js): their furniture, sent by their
   // game, shown as it is; nothing to decorate and nothing saved here.

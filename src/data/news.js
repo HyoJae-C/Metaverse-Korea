@@ -5,6 +5,19 @@
 // language (繁體中文 is made from zh; a language left out reads the English).
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
+  { d: '2026-12-01', e: '🐈', t: {
+    en: "New at the dog and cat cafés: a dog house and a cat tower for your home. Your pets rest in them now and then",
+    ko: "강아지 집(왕발 대형견 카페)과 캣타워(냥냥 고양이 카페)가 나왔어요. 집에 두면 반려동물이 가끔 들어가 쉬어요",
+    ja: "犬小屋とキャットタワーが動物カフェに登場。おうちに置くと、ペットがときどき入って休みます",
+    zh: "动物咖啡馆新上架：放在家里的狗屋和猫爬架。宠物偶尔会进去休息",
+    es: "Nuevo en los cafés de animales: caseta de perro y torre para gatos para tu casa. Tus mascotas descansan ahí",
+    fr: "Nouveau dans les cafés à animaux : une niche et un arbre à chat pour ta maison. Tes animaux s'y reposent",
+    id: "Baru di kafe hewan: rumah anjing dan menara kucing untuk rumahmu. Peliharaanmu sesekali beristirahat di sana",
+    th: "ใหม่ที่คาเฟ่สัตว์เลี้ยง: บ้านสุนัขและคอนโดแมวสำหรับบ้านคุณ สัตว์เลี้ยงจะเข้าไปพักเป็นครั้งคราว",
+    vi: "Mới ở quán cà phê thú cưng: nhà cho chó và tháp mèo cho nhà bạn. Thú cưng thỉnh thoảng vào đó nghỉ",
+    pt: "Novo nos cafés de animais: casinha de cachorro e torre para gatos para sua casa. Seus pets descansam nelas",
+    ar: "جديد في مقاهي الحيوانات: بيت للكلب وبرج للقطط لبيتك. حيواناتك تستريح فيهما من حين لآخر",
+  } },
   { d: '2026-12-01', e: '🐶', t: {
     en: "Your pets now wait for you at home, and friends who visit can see them",
     ko: "반려동물이 이제 집에서 기다려요. 놀러 온 친구에게도 보여요",
