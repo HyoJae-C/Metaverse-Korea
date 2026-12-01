@@ -165,16 +165,18 @@
       "pets": "cats",
       "size": "medium",
       "name": { "ko": "냥냥 고양이 카페", "en": "Nyang Nyang Cat Café" },
-      "tagline": { "en": "Six friendly cats live here, and two kittens are waiting for a family. Say hi, give them a pat, maybe adopt one!", "ko": "다정한 고양이 여섯 마리가 사는 곳. 가족을 기다리는 아기 고양이 두 마리도 있어요. 인사하고 쓰다듬고, 분양도 받아 보세요!" },
+      "tagline": { "en": "Five friendly cats live here, and three more are waiting for a family. Say hi, give them a pat, maybe adopt one!", "ko": "다정한 고양이 다섯 마리가 사는 곳. 가족을 기다리는 고양이 세 마리도 있어요. 인사하고 쓰다듬고, 분양도 받아 보세요!" },
       "at": [-63.7, 90.4],
       "colors": { "sign": "#c2456b", "awning": "#ffd6e2", "accent": "#fff4f7" },
       "adopt": [
         { "pet": "pet-cheesecat", "desc": {"en": "An orange kitten that follows you everywhere.", "ko": "어디든 졸졸 따라다니는 주황색 아기 고양이예요."} },
-        { "pet": "pet-bluecat", "desc": {"en": "A quiet grey cat with green eyes.", "ko": "초록 눈을 가진 조용한 회색 고양이예요."} }
+        { "pet": "pet-bluecat", "desc": {"en": "A quiet grey cat with green eyes.", "ko": "초록 눈을 가진 조용한 회색 고양이예요."} },
+        { "pet": "pet-blackcat", "desc": {"en": "A black cat with a white chest who likes the warmest spot in the room.", "ko": "방에서 가장 따뜻한 자리를 좋아하는 검은 고양이예요."} }
       ],
       "products": [{"id": "nyang-frisbee", "model": "frisbee", "color": "#9b6bff", "price": 4000, "ingredient": "frisbee", "name": {"en": "Frisbee", "ko": "원반", "ja": "フリスビー", "zh": "飞盘"}, "desc": {"en": "A soft frisbee for dogs, in red, sky blue or purple. It goes in your bag: take it to a picnic lawn (Han River park, Seoul Forest) with your pet and throw it. Dogs race off and leap for it.", "ko": "빨강, 하늘색, 보라 중 하나가 나오는 강아지용 말랑한 원반. 가방에 들어가요. 반려동물과 함께 피크닉 잔디(한강공원, 서울숲)에 가서 던지면 강아지가 달려가 점프해서 잡아요.", "ja": "赤・水色・紫のどれかが出る犬用のやわらかいフリスビー。バッグに入ります。ペットとピクニックの芝生（漢江公園、ソウルの森）で投げると、犬が走ってジャンプしてキャッチ！", "zh": "狗狗用的软飞盘，颜色随机为红、天蓝或紫色。会放进包里。带宠物去野餐草坪（汉江公园、首尔林）扔出去，狗狗会冲过去跳起来接住。"}}, 
         { "id": "cat-latte", "model": "cup", "color": "#e6c9a8", "price": 6500, "name": { "en": "Cat Paw Latte", "ko": "고양이 발바닥 라떼" }, "desc": { "en": "A latte with a paw print drawn in the foam." } },
-        { "id": "fish-bread", "model": "bread", "color": "#d99a52", "price": 3000, "name": { "en": "Bungeoppang", "ko": "붕어빵" }, "desc": { "en": "Fish-shaped pastry filled with sweet red bean." } }
+        { "id": "fish-bread", "model": "bread", "color": "#d99a52", "price": 3000, "name": { "en": "Bungeoppang", "ko": "붕어빵" }, "desc": { "en": "Fish-shaped pastry filled with sweet red bean." } },
+        { "id": "buy-f-cat-tower", "model": "furniture", "furniture": "f-cat-tower", "color": "#f3e5c8", "price": 150000, "name": { "en": "Cat tower", "ko": "캣타워", "ja": "キャットタワー", "zh": "猫爬架" }, "desc": { "en": "A white and oak cat tower for your home: a little room, a shelf and a round bed on top. Your cat climbs up for a rest now and then.", "ko": "작은 방, 선반, 맨 위 동그란 침대가 있는 화이트·원목 캣타워예요. 집에 두면 고양이가 가끔 올라가 쉬어요.", "ja": "小部屋と棚、てっぺんに丸いベッドのある白とオークのキャットタワー。おうちに置くと、猫がときどき登って休みます。", "zh": "白色配橡木的猫爬架：有小屋、搁板和顶上的圆床。放在家里，猫咪偶尔会爬上去休息。" } }
       ]
     },
     {
@@ -202,7 +204,8 @@
       "colors": { "sign": "#3f6f4f", "awning": "#cfe8c4", "accent": "#f2f9ee" },
       "products": [{"id": "big-frisbee", "model": "frisbee", "color": "#9b6bff", "price": 4000, "ingredient": "frisbee", "name": {"en": "Frisbee", "ko": "원반", "ja": "フリスビー", "zh": "飞盘"}, "desc": {"en": "A soft frisbee for dogs, in red, sky blue or purple. It goes in your bag: take it to a picnic lawn (Han River park, Seoul Forest) with your pet and throw it. Dogs race off and leap for it.", "ko": "빨강, 하늘색, 보라 중 하나가 나오는 강아지용 말랑한 원반. 가방에 들어가요. 반려동물과 함께 피크닉 잔디(한강공원, 서울숲)에 가서 던지면 강아지가 달려가 점프해서 잡아요.", "ja": "赤・水色・紫のどれかが出る犬用のやわらかいフリスビー。バッグに入ります。ペットとピクニックの芝生（漢江公園、ソウルの森）で投げると、犬が走ってジャンプしてキャッチ！", "zh": "狗狗用的软飞盘，颜色随机为红、天蓝或紫色。会放进包里。带宠物去野餐草坪（汉江公园、首尔林）扔出去，狗狗会冲过去跳起来接住。"}}, 
         { "id": "puppuccino", "model": "cup", "color": "#f3e6d0", "price": 5000, "name": { "en": "Paw Latte", "ko": "왕발 라떼" }, "desc": { "en": "Vanilla latte with a big paw print in the foam." } },
-        { "id": "dog-cookie", "model": "bread", "color": "#d9a066", "price": 3000, "name": { "en": "Bone Cookie", "ko": "뼈다귀 쿠키" }, "desc": { "en": "A bone-shaped butter cookie (for people, not dogs)." } }
+        { "id": "dog-cookie", "model": "bread", "color": "#d9a066", "price": 3000, "name": { "en": "Bone Cookie", "ko": "뼈다귀 쿠키" }, "desc": { "en": "A bone-shaped butter cookie (for people, not dogs)." } },
+        { "id": "buy-f-dog-house", "model": "furniture", "furniture": "f-dog-house", "color": "#f3e5c8", "price": 120000, "name": { "en": "Dog house", "ko": "강아지 집", "ja": "犬小屋", "zh": "狗屋" }, "desc": { "en": "A white dog house with an oak roof and a cushion inside, for your home. Your dog goes in for a nap now and then.", "ko": "원목 지붕을 얹은 흰 강아지 집이에요. 안에 쿠션이 있어요. 집에 두면 강아지가 가끔 들어가 낮잠을 자요.", "ja": "オークの屋根の白い犬小屋。中にクッション付き。おうちに置くと、犬がときどき入ってお昼寝します。", "zh": "橡木屋顶的白色狗屋，里面有垫子。放在家里，狗狗偶尔会进去午睡。" } }
       ]
     },
     {
