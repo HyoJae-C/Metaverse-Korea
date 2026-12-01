@@ -701,6 +701,8 @@ export const FR = {
   'shop.stand': 'Se lever',
   'rock.on': 'Se balancer',
   'rock.off': 'Arrêter de se balancer',
+  'swing.on': 'Balancer',
+  'swing.off': 'Arrêter de balancer',
   'roll.hint': 'Bouge pour rouler avec la chaise. Touche « {stand} » pour descendre.',
   'derm.treat': 'Soin peau de verre · {price}',
   'derm.left': 'Peau éclatante · encore {n} jours',

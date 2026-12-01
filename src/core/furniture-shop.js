@@ -11,6 +11,8 @@ import * as THREE from 'three';
 import { APPLIANCES } from './appliances.js';
 import { GANGNAM_FURNITURE } from './furniture-gangnam.js';
 import { PET_FURNITURE } from './furniture-pets.js';
+// How high the hammock's ropes meet the stand: what it swings about (core/furniture.js SWINGS).
+export const HAMMOCK_HOOK = 0.94;
 
 export const SHOP_FURNITURE = [
   // --- Traditional: 전통 가구 ---
@@ -337,6 +339,10 @@ export const SHOP_FURNITURE = [
       box(0.07, 0.95, 0.07, 0, 0.5, 1.1 * s, '#9a6638').rotation.x = -0.35 * s; // (leaning in, so it stays on its footprint)
       box(0.9, 0.06, 0.06, 0, 0.035, 1.1 * s, '#8a5a30'); // feet
     }
+    // The cloth, ropes and pillow hang from the tops of the posts and swing
+    // together (Yozi 2026-12-02, game/rocking.js): built as before, then moved
+    // into a group pivoting about the line between the two hooks.
+    const before = g.children.length;
     // The cloth sags in the middle: eight strips on a curve, stripes of cream and sea blue.
     const n = 8, len = 1.6;
     for (let i = 0; i < n; i++) {
@@ -350,6 +356,11 @@ export const SHOP_FURNITURE = [
       rope.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize());
     }
     part(new THREE.CylinderGeometry(0.18, 0.18, 0.08, 12).scale(1, 1, 0.6), '#f2c14e', 0, 0.68, -0.62); // a pillow
+    const sw = new THREE.Group();
+    sw.position.y = HAMMOCK_HOOK;
+    for (const m of g.children.slice(before)) { m.position.y -= HAMMOCK_HOOK; sw.add(m); }
+    g.add(sw);
+    g.userData.swing = sw;
   }],
   ['f-vanity', '💄', [0.9, 0.85], 'vanity', { en: 'Vanity with a stool', ko: '화장대와 의자', ja: 'スツール付きドレッサー', zh: '梳妆台和凳子' }, (g, part, box, glow) => {
     box(0.9, 0.04, 0.42, 0, 0.72, -0.21, '#f6f0e8'); // white top

@@ -703,6 +703,8 @@ export const ID = {
   'shop.stand': 'Berdiri',
   'rock.on': 'Bergoyang',
   'rock.off': 'Berhenti bergoyang',
+  'swing.on': 'Ayun',
+  'swing.off': 'Berhenti mengayun',
   'roll.hint': 'Bergerak untuk menggelindingkan kursi. Ketuk “{stand}” untuk bangun.',
   'derm.treat': 'Perawatan glass skin · {price}',
   'derm.left': 'Kulit glowing · sisa {n} hari',

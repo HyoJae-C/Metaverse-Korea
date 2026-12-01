@@ -702,6 +702,8 @@ export const EN = {
   'shop.stand': 'Stand up',
   'rock.on': 'Rock',
   'rock.off': 'Stop rocking',
+  'swing.on': 'Swing',
+  'swing.off': 'Stop swinging',
   'roll.hint': 'Move to roll the chair around. Tap {stand} to get up.',
   'derm.treat': 'Glass-skin glow treatment · {price}',
   'derm.left': 'Glowing · {n} days left',
