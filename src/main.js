@@ -3068,7 +3068,7 @@ function enterStore(item, walkIn = null) {
     built.scene.add(built.clerkNpc.ch.root);
   }
   clerk = built.clerkNpc || null;
-  if (built.investBoard) invest.showBoard(built.investBoard); // 모두증권's price board (game/invest.js)
+  if (built.investBoard) invest.showBoard(built.investBoard, built.investChart); // 모두증권's price board (game/invest.js)
   roam.to = null; roam.wait = 2; roam.hiAt = performance.now(); // (the door greeting is enough at first)
   if (built.trainer && !built.trainerNpc) {
     built.trainerNpc = makeNpc($('labels'), L(TRAINER_NAME), TRAINER_LOOK);

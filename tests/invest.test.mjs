@@ -9,7 +9,7 @@ const { INVEST_LABEL } = await import('../src/game/invest.js');
 const { CloudSave } = await import('../src/core/cloud-save.js');
 const { COMPANIES } = await import('../src/data/invest-companies.js');
 const { TOWER63, tower63Width } = await import('../src/core/yeouido-models.js');
-const { ROOM_INVEST, INVEST_LAYOUT } = await import('../src/core/invest-hall.js');
+const { ROOM_INVEST, INVEST_LAYOUT, drawChart } = await import('../src/core/invest-hall.js');
 const { inPolygon } = await import('../src/core/seoul-grid.js');
 
 const read = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
@@ -193,6 +193,28 @@ test('모두증권 is in the 63 tower: its own door, a room that loads at the do
   assert.ok(dist > 22.4 && dist < 26, `the ring is just in front of the canopy (${dist.toFixed(1)} m from the middle)`);
   assert.match(read('src/core/interior.js'), /store\.workshop === 'invest'\) return buildInvestHall/);
   assert.ok(INVEST_LAYOUT.board.w < ROOM_INVEST.w && INVEST_LAYOUT.desk.w < ROOM_INVEST.w);
+});
+
+test('the lobby\'s graph screen: on the east wall, a line of the last prices, red up and blue down', () => {
+  const G = INVEST_LAYOUT.chart;
+  assert.ok(G.w < ROOM_INVEST.d - 2 && G.y + G.h / 2 < ROOM_INVEST.h && G.y - G.h / 2 > 1.2, 'fits the wall, above head height');
+  const ctx = () => {
+    const log = { strokes: [], texts: [] };
+    const g = new Proxy({}, { get: (o, k) => (k in o ? o[k] : k === 'stroke' ? () => log.strokes.push(o.strokeStyle) : k === 'fillText' ? (t) => log.texts.push(String(t)) : () => {}), set: (o, k, v) => { o[k] = v; return true; } });
+    return { g, log };
+  };
+  const up = ctx();
+  drawChart(up.g, 1024, 544, { title: '📊 모두 종합지수', price: '1,020', pct: '2.0%', change: 0.02, points: [1000, 990, 1020], from: '12/1 15:30', to: '12/2 12:00' });
+  assert.equal(up.log.strokes.at(-1), '#ff5a5f');
+  for (const t of ['📊 모두 종합지수', '1,020', '▲ 2.0%', '1,020', '990', '12/1 15:30', '12/2 12:00']) assert.ok(up.log.texts.includes(t), t);
+  const down = ctx();
+  drawChart(down.g, 1024, 544, { title: 'x', price: '9', pct: '1.0%', change: -0.01, points: [10, 9] });
+  assert.equal(down.log.strokes.at(-1), '#4aa3ff');
+  const none = ctx();
+  drawChart(none.g, 1024, 544, { title: 'x', points: [5] });
+  assert.ok(!none.log.strokes.includes('#ff5a5f') && !none.log.strokes.includes('#4aa3ff'), 'one price is not a line yet');
+  drawChart(none.g, 1024, 544, null);
+  assert.match(read('src/main.js'), /invest\.showBoard\(built\.investBoard, built\.investChart\)/);
 });
 
 test('the 63 tower: about half the real 249 m, half its footprint too, leaning in towards the top', () => {
