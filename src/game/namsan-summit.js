@@ -8,7 +8,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { NAMSAN_WALK, PALGAK } from './namsan-walk.js';
-import { NAMSAN_MAST, NAMSAN_TOWER } from '../core/namsan-tower.js';
+import { NAMSAN_MAST, NAMSAN_TOWER, NAMSAN_SUMMIT } from '../core/namsan-tower.js';
 
 const mats = {};
 const mat = (c) => (mats[c] ||= new THREE.MeshLambertMaterial({ color: c, flatShading: true }));
@@ -36,7 +36,7 @@ export function buildNamsanSummit({ scene, collision, tower, station, trails = [
     pave.position.y = Y + dy;
     g.add(pave);
   }
-  blocks.push({ p: NAMSAN_TOWER.block.map(([x, z]) => [tx + x, tz + z]) }); // the tower's plaza building (its door: stores.json namsan-deck)
+  blocks.push({ p: NAMSAN_TOWER.block.map(([x, z]) => [tx + x * NAMSAN_SUMMIT, tz + z * NAMSAN_SUMMIT]) }); // the tower's plaza building (its door: stores.json namsan-deck)
 
   // The railing round the edge, with gaps for the trail and the station.
   const R = (a) => edge(a) - W.rail;
@@ -95,8 +95,8 @@ export function buildNamsanSummit({ scene, collision, tower, station, trails = [
     g.add(new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: '#d9d2c3', side: THREE.DoubleSide })));
   }
 
-  // The broadcasting mast's four legs (drawn with the tower: core/namsan-tower.js, at its 0.75).
-  { const M = NAMSAN_MAST, k = 0.75, h = (M.foot / 2) * k; for (const sx of [-1, 1]) for (const sz of [-1, 1]) block(M.at[0] * k + sx * h, M.at[1] * k + sz * h, 0.5, 0.5); }
+  // The broadcasting mast's four legs (drawn with the tower: core/namsan-tower.js, at its 0.75 × NAMSAN_SUMMIT).
+  { const M = NAMSAN_MAST, k = 0.75 * NAMSAN_SUMMIT, h = (M.foot / 2) * k; for (const sx of [-1, 1]) for (const sz of [-1, 1]) block(M.at[0] * k + sx * h, M.at[1] * k + sz * h, 0.5, 0.5); }
 
   // The wooden deck east of the tower (OSM way 1214950314 at 1/4), out to the look-out with the heart.
   if (W.woodDeck) {

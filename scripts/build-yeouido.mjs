@@ -290,6 +290,21 @@ const TOWER63_BOX = [[-19, -14], [19, -14], [19, 14], [-19, 14]].map(([a, b]) =>
 // and the revolving door's drum between it and the wall.
 const TOWER63_DOOR = [r1(TOWER63[0] + 23.6 * U[0]), r1(TOWER63[1] + 23.6 * U[1])];
 const TOWER63_DRUM = [[19, -1.7], [22.2, -1.7], [22.2, 1.7], [19, 1.7]].map(([a, b]) => [r1(TOWER63[0] + a * U[0] + b * V[0]), r1(TOWER63[1] + a * U[1] + b * V[1])]);
+// Trees round the 63 tower (Yozi 2026-12-02), from their Naver satellite
+// capture: clumps on the lawn between the tower and the bend of
+// Yeouidong-ro (north-east, -v: the real garden and round fountain lawn,
+// its middle left open), a clump south of the door's drop-off (the real
+// flower beds and trees by the road) and clumps on the south corner (the
+// trees round the real car park). None on the north-west end (the real
+// plaza) or in front of the door. In the tower's frame: u along it
+// (+ towards the door), v across (+ south-west); [u, v, radius] m. Each is
+// a small wood (core/world.js: trees at real/4, a ring just inside it).
+const TOWER63_CLUMPS = [[-14, -21.5, 4.5], [-2, -21, 3.5], [31, 13, 5], [8, 27, 7], [-8, 29, 6], [23, 25, 5]];
+const TOWER63_WOODS = TOWER63_CLUMPS.map(([u, v, r], i) => [...Array(7).keys()].map((k) => {
+  const a = (k / 7) * Math.PI * 2 + i, rr = r * (0.82 + 0.18 * Math.sin(k * 2.3 + i)); // (a lumpy outline, not a circle)
+  const cu = u + Math.cos(a) * rr, cv = v + Math.sin(a) * rr;
+  return [r1(TOWER63[0] + cu * U[0] + cv * V[0]), r1(TOWER63[1] + cu * U[1] + cv * V[1])];
+}));
 const ASSEMBLY = toGame(37.5319, 126.9139).map(r1); // the National Assembly's main building (world)
 const ROAD_K = { 'Yeoui-daero': 'primary', 'Gukhoe-daero': 'primary', 'Yeouidaebang-ro': 'primary', 'Uisadang-daero': 'secondary', 'Yeouidong-ro': 'secondary', 'Yeouiseo-ro': 'secondary' };
 const ROAD_N = {
@@ -358,6 +373,7 @@ function build() {
     { k: 'water', p: rect(-131.2, 9, -100.8, 30) }, // its shallow pool: walk right in (no blocker)
     { k: 'grass', p: rect(-210, 2, SQUARE[0], PATH - 3) },
     { k: 'park', trees: true, p: parkW.map(local) }, // Yeouido Park
+    ...TOWER63_WOODS.map((p) => ({ k: 'park', trees: true, p: p.map(local) })), // the 63 tower's garden clumps
     { k: 'grass', p: assemblyLawn.map(local) }, // the National Assembly's lawn
     ...saetgang.map((p) => ({ k: 'water', p: p.map(local) })),
     ...edge.map((p) => ({ k: 'water', p: p.map(local) })), // the Saetgang by the shore
@@ -476,7 +492,7 @@ export function stationExits(out = 9) {
 
 // The park's stamp stand and meeting zone K-1 (world), for data/stamps.js and zones.json.
 export const STAMP_AT = world(at(171, 5));
-export const LAWN_AT = world(at(13, 20));
+export const LAWN_AT = world(at(-80, 33)); // the lawn's back west corner: behind the people watching the fireworks over the river (Yozi 2026-12-02: in the middle it was in the way)
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
   const map = build();

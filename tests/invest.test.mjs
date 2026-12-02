@@ -3,13 +3,13 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 globalThis.localStorage = { getItem: () => null, setItem: () => {}, removeItem: () => {} };
-const { THEMES, THEME_ICON, parseTrendCommand, pctText, unitsText, holdingWorth, sellUnits, fillAt, PRICE_TIMES } = await import('../src/core/invest.js');
+const { THEMES, THEME_ICON, parseTrendCommand, pctText, unitsText, holdingWorth, sellUnits, fillAt, PRICE_TIMES, INDEX, INVERSE, tickOf, onTick, priceText, liveMove, liveQuote, marketOpen, LIVE_SWING } = await import('../src/core/invest.js');
 const { INVEST_TEXT, THEME_NAME, whyText, newsText, dayText, feeOf, feePct } = await import('../src/ui/invest-ui.js');
 const { INVEST_LABEL } = await import('../src/game/invest.js');
 const { CloudSave } = await import('../src/core/cloud-save.js');
 const { COMPANIES } = await import('../src/data/invest-companies.js');
 const { TOWER63, tower63Width } = await import('../src/core/yeouido-models.js');
-const { ROOM_INVEST, INVEST_LAYOUT } = await import('../src/core/invest-hall.js');
+const { ROOM_INVEST, INVEST_LAYOUT, drawChart } = await import('../src/core/invest-hall.js');
 const { inPolygon } = await import('../src/core/seoul-grid.js');
 
 const read = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
@@ -135,6 +135,25 @@ test('081: four prices a day move like one day of 079, orders at the next price'
   }
 });
 
+test('083: every theme starts at its own price, and the index follows the themes', () => {
+  const sql = read('supabase/083_invest_index.sql');
+  const starts = THEMES.map((id) => Number(new RegExp(`\\('${id}', (\\d+)\\)`).exec(sql)?.[1]));
+  assert.ok(starts.every((v) => v > 0), 'a start for each theme');
+  assert.equal(new Set(starts).size, THEMES.length, 'no two themes start at the same price');
+  assert.match(sql, /update public\.invest_prices set price = round\(price \* k, 4\)/, 're-based, not reset');
+  assert.match(sql, /update public\.invest_holdings set units = trunc\(units \/ k, 8\)/, 'a holding keeps its worth');
+  assert.equal(INDEX, 'all');
+  assert.ok(!THEMES.includes(INDEX), 'the index is not one of the 13 (no trend, no companies)');
+  assert.match(sql, /\('all', 0, '모두 종합지수', 'Modu Composite', [\d.]+, 1000, true\)/);
+  assert.match(sql, /order by composite, ord loop/, 'the index is made after the themes');
+  assert.match(sql, /r := case when movers > 0 then moved \/ movers else 0 end/, 'the average of their moves');
+  assert.match(sql, /where id = p_theme and not composite/, 'operators cannot set its trend');
+  assert.ok(THEME_ICON[INDEX] && THEME_NAME[INDEX]);
+  assert.equal(parseTrendCommand('흐름 all 상승')?.bad, true);
+  assert.equal(newsText(INDEX, 0.05, 2, '2026-12-02'), newsText(INDEX, 0.05, 1, '2026-12-02'), 'one line for the index, no company');
+  assert.notEqual(newsText(INDEX, 0.05, 1), newsText(INDEX, -0.05, 1));
+});
+
 test('the desk is indoors: not in the first download', () => {
   const main = read('src/main.js');
   assert.doesNotMatch(main, /import .*['"]\.\/game\/invest\.js['"]/);
@@ -176,6 +195,29 @@ test('모두증권 is in the 63 tower: its own door, a room that loads at the do
   assert.ok(INVEST_LAYOUT.board.w < ROOM_INVEST.w && INVEST_LAYOUT.desk.w < ROOM_INVEST.w);
 });
 
+test('the lobby\'s graph screen: on the east wall, a line of the last prices, red up and blue down', () => {
+  const G = INVEST_LAYOUT.chart;
+  assert.ok(G.z - G.w / 2 > INVEST_LAYOUT.lift.z + 1.6 && G.z + G.w / 2 < ROOM_INVEST.d / 2, 'clear of the lift and its sign');
+  assert.ok(G.w < ROOM_INVEST.d - 2 && G.y + G.h / 2 < ROOM_INVEST.h && G.y - G.h / 2 > 1.2, 'fits the wall, above head height');
+  const ctx = () => {
+    const log = { strokes: [], texts: [] };
+    const g = new Proxy({}, { get: (o, k) => (k in o ? o[k] : k === 'stroke' ? () => log.strokes.push(o.strokeStyle) : k === 'fillText' ? (t) => log.texts.push(String(t)) : () => {}), set: (o, k, v) => { o[k] = v; return true; } });
+    return { g, log };
+  };
+  const up = ctx();
+  drawChart(up.g, 1024, 544, { title: '📊 모두 종합지수', price: '1,020', pct: '2.0%', change: 0.02, points: [1000, 990, 1020], from: '12/1 15:30', to: '12/2 12:00' });
+  assert.equal(up.log.strokes.at(-1), '#ff5a5f');
+  for (const t of ['📊 모두 종합지수', '1,020', '▲ 2.0%', '1,020', '990', '12/1 15:30', '12/2 12:00']) assert.ok(up.log.texts.includes(t), t);
+  const down = ctx();
+  drawChart(down.g, 1024, 544, { title: 'x', price: '9', pct: '1.0%', change: -0.01, points: [10, 9] });
+  assert.equal(down.log.strokes.at(-1), '#4aa3ff');
+  const none = ctx();
+  drawChart(none.g, 1024, 544, { title: 'x', points: [5] });
+  assert.ok(!none.log.strokes.includes('#ff5a5f') && !none.log.strokes.includes('#4aa3ff'), 'one price is not a line yet');
+  drawChart(none.g, 1024, 544, null);
+  assert.match(read('src/main.js'), /invest\.showBoard\(built\.investBoard, built\.investChart\)/);
+});
+
 test('the 63 tower: about half the real 249 m, half its footprint too, leaning in towards the top', () => {
   assert.ok(Math.abs(TOWER63.h - 249 / 2) < 2);
   assert.ok(Math.abs(TOWER63.len - 68 / 2) < 0.6 && Math.abs(TOWER63.w0 - 44 / 2) < 0.6);
@@ -185,6 +227,53 @@ test('the 63 tower: about half the real 249 m, half its footprint too, leaning i
   assert.equal(tower63Width(1), TOWER63.w1);
   assert.ok(tower63Width(0.25) - tower63Width(0.5) > tower63Width(0.5) - tower63Width(0.75), 'flared at the foot, nearly straight above');
   assert.doesNotMatch(read('src/core/yeouido-models.js'), /Hanwha|한화/i, 'no real brand on the crown');
+});
+
+test('모두 인버스: the opposite of the index at every price time (085)', () => {
+  const sql = read('supabase/085_invest_inverse.sql');
+  assert.equal(INVERSE, 'inv');
+  assert.ok(!THEMES.includes(INVERSE));
+  assert.match(sql, /\('inv', 0, '모두 인버스', 'Modu Inverse', [\d.]+, 1000, true, true\)/);
+  assert.match(sql, /update public\.invest_themes set ord = -1 where id = 'all'/, 'the index is made before its inverse');
+  assert.match(sql, /if t\.inverse then[\s\S]*?r := -idx;/);
+  assert.match(sql, /if t\.composite and not t\.inverse then idx := p \/ prev - 1; end if;/);
+  assert.match(sql, /moved := 0; movers := 0; idx := 0;/, 'each price time on its own');
+  assert.ok(THEME_ICON[INVERSE] && THEME_NAME[INVERSE]);
+  for (const lang of Object.keys(THEME_NAME.all)) assert.ok(THEME_NAME.inv[lang] && INVEST_TEXT.inverseAbout[lang] && INVEST_TEXT.live[lang], lang);
+  assert.equal(parseTrendCommand('흐름 inv 상승')?.bad, true);
+  assert.equal(newsText(INVERSE, 0.05, 1), newsText(INDEX, -0.05, 1), 'the inverse rose: the market fell');
+});
+
+test('prices sit on the real market\'s price steps; the indexes keep two places', () => {
+  const sql = read('supabase/085_invest_inverse.sql');
+  for (const [p, k] of [[1999, 1], [2000, 5], [4999, 5], [5000, 10], [19999, 10], [20000, 50], [49999, 50], [50000, 100], [199999, 100], [200000, 500], [499999, 500], [500000, 1000]]) assert.equal(tickOf(p), k, String(p));
+  assert.match(sql, /when p < 2000 then 1 when p < 5000 then 5 when p < 20000 then 10 when p < 50000 then 50\s+when p < 200000 then 100 when p < 500000 then 500 else 1000/);
+  assert.match(sql, /round\(p \/ public\.invest_tick\(p\)\) \* public\.invest_tick\(p\)/);
+  assert.match(sql, /if t\.composite then p := greatest\(round\(p, 2\), 0\.01\)/);
+  assert.equal(onTick('semi', 72149), 72100);
+  assert.equal(onTick('build', 8904.6), 8900);
+  assert.equal(onTick(INDEX, 2512.3749), 2512.37);
+  assert.equal(priceText('semi', 72100), '72,100');
+  assert.equal(priceText(INDEX, 2512.3), '2,512.30');
+});
+
+test('prices on show stir a little while the market is open; never when shut', () => {
+  const open = new Date('2026-12-02T02:00:00Z'), shut = new Date('2026-12-02T07:00:00Z'), sat = new Date('2026-12-05T02:00:00Z'); // Wed 11:00, Wed 16:00, Sat 11:00 KST
+  assert.ok(marketOpen(open) && !marketOpen(shut) && !marketOpen(sat));
+  assert.ok(marketOpen(new Date('2026-12-02T00:00:00Z')) && !marketOpen(new Date('2026-12-01T23:59:00Z')), 'from 9:00');
+  let moved = 0;
+  for (let i = 0; i < 400; i++) {
+    const at = new Date(open.getTime() + i * 7000);
+    for (const id of [...THEMES, INDEX, INVERSE]) { const m = liveMove(id, at); assert.ok(Math.abs(m) <= LIVE_SWING + 1e-12); if (m) moved++; }
+    assert.ok(Math.abs(liveMove(INDEX, at) + liveMove(INVERSE, at)) < 1e-12, 'the inverse the other way');
+  }
+  assert.ok(moved > 5000);
+  assert.equal(liveMove('semi', shut), 0);
+  assert.deepEqual(liveQuote({ id: 'semi', price: 72100, change: 0.01 }, shut), { price: 72100, change: 0.01 });
+  const q = liveQuote({ id: 'semi', price: 72100, change: 0.01 }, open);
+  assert.equal(q.price % 100, 0, 'still on its step');
+  assert.ok(Math.abs(q.price / 72100 - 1) <= LIVE_SWING + 0.001);
+  assert.doesNotMatch(read('src/core/invest.js'), /Math\.random/, 'the same for everyone');
 });
 
 test('084: the home computer\'s fee, worked out by the server, shown the same in the game', () => {

@@ -9,6 +9,8 @@
 //
 //   built.investBoard.draw(rows, title)   rows: [{ name, price, change }]
 //                                         (game/invest.js, with the server's prices)
+//   built.investChart.draw(chart)         chart: { title, price, pct, change, points: [number], from, to }
+//                                         (one theme's price graph; game/invest.js shows them in turn)
 import * as THREE from 'three';
 import { Batch } from './cathedral-hall.js';
 import { COUNTER_H } from './counter-face.js'; // (the clerk's face shows over it)
@@ -20,6 +22,9 @@ export const INVEST_LAYOUT = {
   board: { w: 11, h: 2.7, y: 4.2 }, // the price board on the back wall
   sphere: { x: -5.6, z: 2.6, r: 1.15 }, // the openwork sphere
   sofas: [{ x: 5.6, z: 0.4 }, { x: 5.6, z: 3.0 }], // waiting sofas, facing the board
+  // the graph screen on the east wall (Yozi 2026-12-02), south of the lift
+  chart: { w: 6.4, h: 3.4, y: 3.3, z: 3.0 },
+  lift: { z: -2.4 }, // the lift up to the deck (stores.json sky63-deck), in the east wall
 };
 
 const SEAT_H = 0.38; // the same seat height as every chair in the game
@@ -65,6 +70,45 @@ export function drawBoard(g, w, h, rows, title) {
     g.fillStyle = c > 0.0005 ? '#ff5a5f' : c < -0.0005 ? '#4aa3ff' : '#aab2bd';
     g.fillText((c > 0.0005 ? '▲ ' : c < -0.0005 ? '▼ ' : '') + r.pct, x0 + w * 0.45, y, w * 0.11);
   });
+}
+
+// The graph screen: one theme (or the index) at a time. Its name, the price
+// and the day's change on top, the line of its last prices under them (red
+// when it ends above where it began, blue below, as on Korean boards), the
+// highest and lowest price at the side and the first and last time below.
+export function drawChart(g, w, h, c) {
+  g.fillStyle = C.screen; g.fillRect(0, 0, w, h);
+  g.textBaseline = 'middle';
+  if (!c) return;
+  const ch = Number(c.change) || 0, tone = ch > 0.0005 ? '#ff5a5f' : ch < -0.0005 ? '#4aa3ff' : '#aab2bd';
+  g.textAlign = 'left'; g.fillStyle = '#ffd24a'; g.font = `800 ${Math.round(h * 0.085)}px system-ui, sans-serif`;
+  g.fillText(c.title || '', w * 0.04, h * 0.1, w * 0.5);
+  g.textAlign = 'right'; g.fillStyle = '#f2f4f7'; g.font = `800 ${Math.round(h * 0.085)}px system-ui, sans-serif`;
+  g.fillText(c.price || '', w * 0.78, h * 0.1, w * 0.22);
+  g.fillStyle = tone; g.font = `700 ${Math.round(h * 0.07)}px system-ui, sans-serif`;
+  g.fillText((ch > 0.0005 ? '▲ ' : ch < -0.0005 ? '▼ ' : '') + (c.pct || ''), w * 0.96, h * 0.1, w * 0.17);
+  const x0 = w * 0.04, x1 = w * 0.84, y0 = h * 0.24, y1 = h * 0.86;
+  g.strokeStyle = 'rgba(255,255,255,0.09)'; g.lineWidth = 1;
+  for (let i = 0; i <= 4; i++) { const y = y0 + (y1 - y0) * i / 4; g.beginPath(); g.moveTo(x0, y); g.lineTo(x1, y); g.stroke(); }
+  const ps = (c.points || []).map(Number).filter((v) => v > 0);
+  if (ps.length < 2) return;
+  const lo = Math.min(...ps), hi = Math.max(...ps), span = hi - lo || 1;
+  const at = (i) => [x0 + (x1 - x0) * i / (ps.length - 1), y1 - (y1 - y0) * (ps[i] - lo) / span];
+  const line = ps[ps.length - 1] >= ps[0] ? '#ff5a5f' : '#4aa3ff';
+  g.beginPath();
+  ps.forEach((_, i) => { const [x, y] = at(i); if (i) g.lineTo(x, y); else g.moveTo(x, y); });
+  g.strokeStyle = line; g.lineWidth = Math.max(3, h * 0.008); g.lineJoin = 'round'; g.stroke();
+  g.lineTo(x1, y1); g.lineTo(x0, y1); g.closePath();
+  g.globalAlpha = 0.14; g.fillStyle = line; g.fill(); g.globalAlpha = 1;
+  const [ex, ey] = at(ps.length - 1);
+  g.beginPath(); g.arc(ex, ey, h * 0.014, 0, Math.PI * 2); g.fillStyle = line; g.fill(); // now
+  const num = (v) => v.toLocaleString('en-US', { minimumFractionDigits: c.places || 0, maximumFractionDigits: c.places || 0 });
+  g.fillStyle = '#aab2bd'; g.font = `600 ${Math.round(h * 0.05)}px system-ui, sans-serif`; g.textAlign = 'left';
+  g.fillText(num(hi), x1 + w * 0.015, y0, w * 0.13);
+  g.fillText(num(lo), x1 + w * 0.015, y1, w * 0.13);
+  g.fillText(c.from || '', x0, h * 0.93, w * 0.3);
+  g.textAlign = 'right';
+  g.fillText(c.to || '', x1, h * 0.93, w * 0.3);
 }
 
 export function buildInvestHall(store, ROOM, EXIT) {
@@ -122,6 +166,21 @@ export function buildInvestHall(store, ROOM, EXIT) {
   scene.add(board);
   b.box(B.w + 0.3, B.h + 0.3, 0.04, 0, B.y, -d / 2 + 0.03, C.frame);
 
+  // The graph screen on the east wall, in a dark frame (drawn by game/invest.js).
+  const G = Lo.chart;
+  const gCanvas = document.createElement('canvas');
+  gCanvas.width = 1024; gCanvas.height = Math.round(1024 * G.h / G.w);
+  const gTex = new THREE.CanvasTexture(gCanvas);
+  gTex.colorSpace = THREE.SRGBColorSpace;
+  gTex.anisotropy = 4;
+  const drawGraph = (chart) => { drawChart(gCanvas.getContext('2d'), gCanvas.width, gCanvas.height, chart); gTex.needsUpdate = true; };
+  drawGraph(null);
+  const graph = new THREE.Mesh(new THREE.PlaneGeometry(G.w, G.h), new THREE.MeshBasicMaterial({ map: gTex }));
+  graph.position.set(w / 2 - 0.06, G.y, G.z);
+  graph.rotation.y = -Math.PI / 2;
+  scene.add(graph);
+  b.box(0.04, G.h + 0.3, G.w + 0.3, w / 2 - 0.03, G.y, G.z, C.frame);
+
   // Waiting sofas facing the board, a low table between them.
   const seats = [];
   for (const s of Lo.sofas) {
@@ -136,7 +195,31 @@ export function buildInvestHall(store, ROOM, EXIT) {
     b.add(new THREE.SphereGeometry(0.55, 10, 8), C.leaf, x, 1.15, -d / 2 + 1, { sy: 1.5 });
     block(x, -d / 2 + 1, 0.8, 0.8);
   }
+  // The lift up to the 60th-floor deck (Yozi 2026-12-02): two steel doors
+  // in the east wall, a dark frame, the floor sign over them and a call
+  // button beside them. Walk up to it and the deck's button shows
+  // (stations.liftUp, main.js: the room under it, stores.json "below").
+  const LZ = Lo.lift.z, LX = w / 2 - 0.03;
+  b.box(0.06, 2.9, 2.5, LX, 1.45, LZ, C.frame);
+  for (const s of [-1, 1]) b.box(0.05, 2.6, 0.98, LX - 0.04, 1.3, LZ + s * 0.5, '#b9bdc2');
+  b.box(0.05, 2.6, 0.03, LX - 0.07, 1.3, LZ, '#6d7177'); // the gap between the doors
+  b.box(0.04, 0.24, 0.16, LX - 0.04, 1.15, LZ - 1.5, C.frame); // the call button's plate
+  b.box(0.03, 0.06, 0.06, LX - 0.07, 1.15, LZ - 1.5, '#ffd24a', { basic: true });
+  b.box(2.4, 0.02, 1.2, LX - 0.65, 0.011, LZ, '#55585c'); // the mat
   b.flush(scene);
+  const liftSign = document.createElement('canvas');
+  liftSign.width = 512; liftSign.height = 128;
+  const lg = liftSign.getContext('2d');
+  lg.fillStyle = '#17324d'; lg.fillRect(0, 0, 512, 128);
+  lg.fillStyle = '#ffd24a'; lg.textAlign = 'center'; lg.textBaseline = 'middle';
+  lg.font = '800 50px system-ui, sans-serif'; lg.fillText('▲ 60F  63 전망대', 256, 46, 490);
+  lg.fillStyle = '#ffffff'; lg.font = '600 34px system-ui, sans-serif'; lg.fillText('OBSERVATION DECK', 256, 98, 490);
+  const signTex = new THREE.CanvasTexture(liftSign);
+  signTex.colorSpace = THREE.SRGBColorSpace;
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 0.55), new THREE.MeshBasicMaterial({ map: signTex }));
+  sign.position.set(LX - 0.05, 3.25, LZ);
+  sign.rotation.y = -Math.PI / 2;
+  scene.add(sign);
   scene.traverse((o) => { if (o.isMesh) { o.matrixAutoUpdate = false; o.updateMatrix(); } });
 
   // The openwork sphere: a dark lattice ball you can see through, turning slowly.
@@ -159,8 +242,10 @@ export function buildInvestHall(store, ROOM, EXIT) {
     stations: {
       // Already here: a customer at each side place, one looking at the sphere.
       visitors,
+      liftUp: [{ x: w / 2 - 1, z: Lo.lift.z }], // in front of the lift's doors
     },
     animate,
     investBoard: { draw },
+    investChart: { draw: drawGraph },
   };
 }

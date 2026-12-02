@@ -2,8 +2,9 @@
 // The server moves the money (supabase/028_bank.sql) and decides who may:
 // operators only for now, so everyone else hears "coming soon". Once open,
 // 077_bank_rules.sql holds side accounts back (7 days + 35 missions,
-// 1,000,000 kept, 250,000 a day, friends only). Savings (078_savings.sql)
-// grow 0.1% a day and are open to everyone.
+// 1,000,000 kept, 250,000 a day, friends only). Savings are open to
+// everyone (082_bank_deposits.sql): a savings account paid every Monday on
+// the week's lowest amount, and term deposits of 2, 4, 12 or 24 weeks or a year.
 import { checkSend, parseAmount, sendCap } from '../core/bank.js';
 import { localName, getLanguage } from '../core/i18n.js';
 import { newOpId } from '../core/wallet.js';
@@ -40,7 +41,53 @@ export function createBank(game) {
     // Savings offered (078): choose send or savings. Otherwise straight to sending.
     if (!sv) { sendWindow(st); return; }
     if (sv.got) shop.toast(K.fmt(L(K.BANK_TEXT.interest), { n: won(sv.got) })); // interest since I last asked
-    ui.menu(bankName(), { coins: game.wallet.coins, saved: sv.amount, onSend: () => sendWindow(st), onSave: () => saveWindow(sv, st) });
+    menu(sv, st);
+  }
+
+  function menu(sv, st) {
+    ui.menu(bankName(), {
+      coins: game.wallet.coins, saved: sv.amount, locked: sv.deposits.reduce((a, d) => a + d.n, 0),
+      onSend: () => sendWindow(st), onSave: () => saveWindow(sv, st),
+      onDeposit: sv.rates.length ? () => depositWindow(sv, st) : null, // (082 run on the server)
+    });
+  }
+
+  // After a move inside the bank: ask again (what's locked, what it pays).
+  async function refresh(sv) {
+    const now = await cloud.savingsStatus();
+    if (now) Object.assign(sv, now, { got: 0 });
+    return sv;
+  }
+
+  // Term deposits (082_bank_deposits.sql): money moves between the savings
+  // account and a deposit, never the wallet.
+  function depositWindow(sv, st) {
+    ui.deposits(bankName(), {
+      sv,
+      onBack: () => menu(sv, st),
+      onOpen: async (weeks, amountText) => {
+        const n = parseAmount(amountText);
+        if (!(n > 0)) return K.whyText('typeAmount');
+        if (n < sv.min) return K.whyText('depMin', { min: sv.min });
+        if (n > sv.amount) return K.whyText('short');
+        const r = await cloud.depositOpen({ op: newOpId(), weeks, n });
+        if (r.status === 'amount') return K.whyText('depMin', { min: r.min ?? sv.min });
+        if (r.status !== 'ok') return K.whyText(r.status);
+        const rate = sv.rates.find(([w]) => w === weeks)?.[1] || 0;
+        game.sfx?.pop?.();
+        shop.toast(K.fmt(L(K.BANK_TEXT.depOk), { n: won(n), term: K.termText(weeks), i: won(K.depositInterest(n, rate, weeks)) }));
+        depositWindow(await refresh(sv), st);
+        return '';
+      },
+      onBreak: async (id) => {
+        const d = sv.deposits.find((x) => x.id === id);
+        const r = await cloud.depositBreak(id);
+        if (r.status !== 'ok') return K.whyText(r.status);
+        if (d) shop.toast(K.fmt(L(K.BANK_TEXT.depBack), { n: won(d.n) }));
+        depositWindow(await refresh(sv), st);
+        return '';
+      },
+    });
   }
 
   // Savings: put in / take out (078_savings.sql). Not a payment, so no
@@ -48,19 +95,19 @@ export function createBank(game) {
   function saveWindow(sv, st) {
     ui.savings(bankName(), {
       coins: game.wallet.coins, sv,
-      onBack: () => ui.menu(bankName(), { coins: game.wallet.coins, saved: sv.amount, onSend: () => sendWindow(st), onSave: () => saveWindow(sv, st) }),
+      onBack: () => menu(sv, st),
       onMove: async (sign, amountText) => {
         const n = parseAmount(amountText);
         if (!(n > 0)) return K.whyText('typeAmount');
         if (sign > 0 && n > game.wallet.coins) return K.whyText('poor');
-        if (sign > 0 && sv.amount + n > sv.cap) return K.whyText('full', { cap: sv.cap });
+        if (sign > 0 && sv.cap > 0 && sv.amount + n > sv.cap) return K.whyText('full', { cap: sv.cap }); // (cap 0: none, 082)
         if (sign < 0 && n > sv.amount) return K.whyText('short');
         const r = await cloud.savingsMove({ op: newOpId(), n: sign * n });
         if (r.status !== 'ok') return K.whyText(r.status, { cap: sv.cap });
         if (sign > 0) game.wallet.charged(n, r, { k: 'ledger.saveIn' });
         else game.wallet.credited(n, r, { k: 'ledger.saveOut' });
         sv.amount = Math.max(0, Math.round(Number(r.amount) || 0));
-        sv.today = Math.floor(Math.min(sv.amount, sv.cap) * sv.rate);
+        await refresh(sv); // (next Monday's interest: on the week's lowest amount, the server's)
         refreshWallet();
         game.sfx?.pop?.();
         shop.toast(K.fmt(L(K.BANK_TEXT.savedOk), { n: won(sv.amount) }));

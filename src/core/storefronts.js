@@ -7,6 +7,7 @@ import { localName } from './i18n.js';
 import { SIGN_SHAPES, signShape, signGeometry, signTexture } from './sign-shapes.js';
 import { hanokSignStyle, hanokSignTexture, addHanokSign } from './hanok-signs.js';
 import { storeIcon } from './store-icons.js';
+import { bankFrontParts, addAtmPlate } from './bank-front.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const SIGN_W = 6.4;
@@ -184,6 +185,7 @@ export class Storefronts {
       // board would go, so they get a hanok sign under them (core/hanok-signs.js)
       // and no awning (the eaves are the awning).
       const hanok = store.front === 'hanok';
+      const bank = store.front === 'bank'; // (core/bank-front.js: pillars and a stone canopy, no awning)
       let sign = null, signMat, shape, signTop, hanokStyle = null;
       if (hanok) {
         hanokStyle = hanokSignStyle(store);
@@ -205,15 +207,21 @@ export class Storefronts {
           sign.position.y = 3.2;
         }
         signTop = home ? 0 : sign.position.y + dim.h / 2;
+        if (bank) {
+          sign.position.y += 0.3; // (over the canopy)
+          signTop += 0.3;
+        }
 
-        const awning = new THREE.Mesh(
+        const awning = bank ? null : new THREE.Mesh(
           new THREE.BoxGeometry(5.4, 0.08, 1.6),
           new THREE.MeshLambertMaterial({ map: awningTexture(store.colors.awning) }),
         );
-        awning.position.set(0, 3.0, 0.8);
-        awning.rotation.x = 0.28;
-        if (home) { awning.scale.set(0.5, 1, 0.8); awning.position.y = 2.7; }
-        group.add(awning);
+        if (awning) {
+          awning.position.set(0, 3.0, 0.8);
+          awning.rotation.x = 0.28;
+          if (home) { awning.scale.set(0.5, 1, 0.8); awning.position.y = 2.7; }
+          group.add(awning);
+        }
       }
 
       // Shop front: glass panes either side of a door.
@@ -229,8 +237,11 @@ export class Storefronts {
         if (color) tint(g, color);
         list.push(g);
       };
-      part(solid, 5.2, 2.6, 0.12, 0, 1.3, 0.06, hanok ? '#6b4630' : '#fffaf0', home ? [0.5, 1.05, 1] : null);
-      if (!home) for (const sx of [-1.75, 1.75]) part(panes, 1.5, 1.9, 0.05, sx, 1.35, 0.14);
+      if (bank) bankFrontParts(part, solid, panes, store.colors.sign);
+      else {
+        part(solid, 5.2, 2.6, 0.12, 0, 1.3, 0.06, hanok ? '#6b4630' : '#fffaf0', home ? [0.5, 1.05, 1] : null);
+        if (!home) for (const sx of [-1.75, 1.75]) part(panes, 1.5, 1.9, 0.05, sx, 1.35, 0.14);
+      }
       const doorH = hanok ? 2.1 : 2.3;
       part(solid, 1.4, doorH, 0.06, 0, doorH / 2, 0.15, store.colors.sign);
       part(panes, 0.9, 1.4, 0.04, 0, 1.35, 0.2);
@@ -241,6 +252,7 @@ export class Storefronts {
       glass.name = 'glass';
       group.add(glass);
       for (const g of [...solid, ...panes]) g.dispose();
+      if (bank) addAtmPlate(group, store.colors.sign);
 
       // Entrance marker: a soft glowing ring on the pavement.
       const ring = new THREE.Mesh(

@@ -9,7 +9,7 @@
 // when it has me in Modu Securities). A visitor's computer: prices only.
 import { localName, getLanguage } from '../core/i18n.js';
 import { newOpId } from '../core/wallet.js';
-import { parseTrendCommand, pctText } from '../core/invest.js';
+import { parseTrendCommand, pctText, THEME_ICON, liveQuote, priceText, marketOpen } from '../core/invest.js';
 
 // The desk's name and walk-up button: shown before the window's code loads.
 export const INVEST_LABEL = {
@@ -58,13 +58,46 @@ export function createInvest(game) {
   let wall = null;
   function paintWall() {
     if (!wall || !mk || !K) return;
-    wall.draw(mk.themes.map((t) => ({ name: K.themeName(t.id), price: Number(t.price).toLocaleString('en-US', { maximumFractionDigits: 0 }), change: t.change, pct: pctText(t.change).replace(/^[+-]/, '') })),
+    wall.draw(mk.themes.map((t) => { const q = liveQuote(t); return { name: K.themeName(t.id), price: priceText(t.id, q.price), change: q.change, pct: pctText(q.change).replace(/^[+-]/, '') }; }),
       `${place()}  ·  ${K.dayText(mk.at || mk.day)}`);
   }
-  async function showBoard(board) {
+  // The graph screen beside it: the index, then each theme, a few seconds
+  // each. A theme's prices are asked for once per price time.
+  const GRAPH_S = 6;
+  let graph = null, graphAt = 0, graphTimer = 0;
+  const hists = new Map(); // theme → { at (the market's price time), points, from, to }
+  async function paintGraph() {
+    const g = graph;
+    if (!g || !mk?.themes?.length || !K) return;
+    const t = mk.themes[graphAt++ % mk.themes.length];
+    let h = hists.get(t.id);
+    if (h?.at !== (mk.at || mk.day)) {
+      const rows = await cloud.investHistory(t.id);
+      if (g !== graph) return; // (left the lobby meanwhile)
+      const list = Array.isArray(rows) ? rows : [];
+      h = { at: mk.at || mk.day, points: list.map((r) => Number(r.price)), from: K.dayText(list[0]?.at || list[0]?.day), to: K.dayText(list[list.length - 1]?.at || list[list.length - 1]?.day) };
+      hists.set(t.id, h);
+    }
+    // (the line ends at the price on show now: it stirs while the market is open)
+    const q = liveQuote(t);
+    g.draw({ title: `${THEME_ICON[t.id] || ''} ${K.themeName(t.id)}`, price: priceText(t.id, q.price), change: q.change, pct: pctText(q.change).replace(/^[+-]/, ''), points: q.price !== Number(t.price) ? [...h.points, q.price] : h.points, from: h.from, to: h.to, places: t.id === 'all' || t.id === 'inv' ? 2 : 0 });
+  }
+  async function showBoard(board, chart = null) {
     wall = board;
+    graph = chart;
+    graphAt = 0;
+    clearInterval(graphTimer);
     await kit();
     if (await load()) paintWall();
+    if (!chart || graph !== chart) return;
+    paintGraph();
+    let n = 0;
+    graphTimer = setInterval(() => {
+      if (!atDesk() || graph !== chart) { clearInterval(graphTimer); if (graph === chart) graph = null; return; }
+      if (document.hidden) return;
+      if (++n % 2 === 0) paintGraph();
+      if (marketOpen()) paintWall(); // the board's prices stir between price times
+    }, GRAPH_S * 500);
   }
 
   function openDesk() { where = 'desk'; homeId = null; return openWindow(); }
