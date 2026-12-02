@@ -911,6 +911,7 @@ const northWall = createNorthWallNear({ landmarks: map.landmarks, scene, y: nort
 // Passers-by: two strolling around each meeting zone.
 // The Namsan trail: a way up through the hill's blocker, at its height (game/namsan-walk.js).
 const hanBridges = createHanBridges({ scene, bridges: map.bridges }); // the Han's bridges, up off the water (core/han-bridges.js)
+const hanParkGround = { y: () => 0 }; // a Han River park's paving and pier (game/han-parks.js groundY, once it's made below)
 const namsanWalk = createNamsanWalk({ landmarks: map.landmarks, collision, scene, roads: map.roads, buildings: map.buildings, seats: streetSeats });
 // Haneul Park's hill and the Nanji Campground (game/nanji-walk.js): the ways up are decks, the fields and tents load near.
 const nanji = createNanjiWalk({ landmarks: map.landmarks, collision, scene, seats: streetSeats, lowSpec });
@@ -3564,7 +3565,7 @@ const subway = createSubway(subwayStations, {
   enterStore, leaveStore, moveMeTo, findFreeSpot, goSolo, clearAction: () => { action = STALE; },
   onArrive: (k) => subwayArrived(k),
   onNoBikeStairs: noBikeStairs,
-  streetY: (p, px0, pz0) => { const y = updateStream(p, px0, pz0); return y || skateY || basketball.basketY || hillY(map.landmarks, p.x, p.z) || yardY(map.landmarks, p.x, p.z) || terraceY(map.landmarks, p.x, p.z) || buskingGroundY(map.landmarks, p.x, p.z) || bukchonY(p.x, p.z) || slopeY(p.x, p.z) || namsanWalk.y(p.x, p.z) || naksanY(p.x, p.z) || northY(p.x, p.z) || nanji.y(p.x, p.z) || oksu.y(p.x, p.z) || hyeonchungwon.y(p.x, p.z) || bukhan.y(p.x, p.z) || gimpo.y(p.x, p.z) || hanBridges.y(p.x, p.z); }, // down by a stream, in the skate park, up a park hill, Myeongdong Cathedral's hill, Bongeunsa's Buddha terrace, the busking bank, Bukchon's hill, Gyeongnidan-gil, the Namsan trail, Naksan, Bugaksan/Inwangsan, Haneul Park, Dalmaji Park, the National Cemetery or a Han bridge
+  streetY: (p, px0, pz0) => { const y = updateStream(p, px0, pz0); return y || skateY || basketball.basketY || hillY(map.landmarks, p.x, p.z) || yardY(map.landmarks, p.x, p.z) || terraceY(map.landmarks, p.x, p.z) || buskingGroundY(map.landmarks, p.x, p.z) || bukchonY(p.x, p.z) || slopeY(p.x, p.z) || namsanWalk.y(p.x, p.z) || naksanY(p.x, p.z) || northY(p.x, p.z) || nanji.y(p.x, p.z) || oksu.y(p.x, p.z) || hyeonchungwon.y(p.x, p.z) || bukhan.y(p.x, p.z) || gimpo.y(p.x, p.z) || hanBridges.y(p.x, p.z) || hanParkGround.y(p.x, p.z); }, // down by a stream, in the skate park, up a park hill, Myeongdong Cathedral's hill, Bongeunsa's Buddha terrace, the busking bank, Bukchon's hill, Gyeongnidan-gil, the Namsan trail, Naksan, Bugaksan/Inwangsan, Haneul Park, Dalmaji Park, the National Cemetery or a Han bridge
 });
 const { stationStores, GATE_TEXT, METRO_TEXT, stationIndex, boardTrain, pickStop, metroGetOff, endMetro, passGate, gateFree, updateSubway } = subway;
 
@@ -3755,7 +3756,7 @@ const ginkgo = createGinkgo({
 // Snowballs and snowmen once the snow has settled (src/game/snowman.js,
 // downloaded when it starts snowing: see the idle tick below).
 // The street's ground at (x, z): the hills, yards and bridges you can stand on.
-const streetY = (x, z) => hillY(map.landmarks, x, z) || yardY(map.landmarks, x, z) || terraceY(map.landmarks, x, z) || buskingGroundY(map.landmarks, x, z) || bukchonY(x, z) || slopeY(x, z) || namsanWalk.y(x, z) || naksanY(x, z) || northY(x, z) || bukhan.y(x, z) || gimpo.y(x, z) || hanBridges.y(x, z);
+const streetY = (x, z) => hillY(map.landmarks, x, z) || yardY(map.landmarks, x, z) || terraceY(map.landmarks, x, z) || buskingGroundY(map.landmarks, x, z) || bukchonY(x, z) || slopeY(x, z) || namsanWalk.y(x, z) || naksanY(x, z) || northY(x, z) || bukhan.y(x, z) || gimpo.y(x, z) || hanBridges.y(x, z) || hanParkGround.y(x, z);
 const snowman = lazyPanel(() => import('./game/snowman.js').then(({ createSnowman }) => createSnowman({
   get mode() { return mode; }, get me() { return me; }, get others() { return others; }, get myId() { return myId; },
   get shop() { return shop; }, get scene() { return scene; },
@@ -6191,7 +6192,7 @@ function updateFireworks() {
 // machine (core/park.js), or null.
 // Han River parks laid on the street (game/han-parks.js): no door, you stay on the street.
 const hanParks = createHanParks({
-  scene, landmarks: map.landmarks, decks: map.decks, store: (id) => storeData.find((s) => s.id === id), collision,
+  scene, landmarks: map.landmarks, decks: map.decks, roads: map.roads, store: (id) => storeData.find((s) => s.id === id), collision,
   makeNpc: (name, look) => makeNpc($('labels'), name, look), clerkName: () => t('npc.clerk'), baitSeller: () => fishBait.seller(),
   get me() { return me; }, signLang: () => (signsTranslated ? getLanguage() : null),
   night: () => 1 - (1 - darkness()) * (1 - (weather.nightMix || 0)), greet: (list, p) => greetAtStalls(p, list),
@@ -6207,6 +6208,7 @@ const hanParks = createHanParks({
     look: (pr, store) => ({ ...lookAct(pr), run: () => { shop.store = store; shop.openProduct(pr.product); } }),
   },
 });
+hanParkGround.y = hanParks.groundY;
 // Night food carts on the street (game/night-carts.js): Myeongdong's, out
 // from sunset until morning.
 const nightCarts = createNightCarts({
