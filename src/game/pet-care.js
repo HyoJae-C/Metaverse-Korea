@@ -14,13 +14,15 @@ import { L } from '../ui/pocha-ui.js';
 
 const $ = (id) => document.getElementById(id);
 const PET_KEY = 'mk.pet';
+const WALK_SECONDS = 300; // a walk this long counts once (supabase/076_pet_bond.sql)
+const GROUND_SNAP = 1.5; // m: you this near the ground at your spot are walking on it (as core/players.js)
 
 export const PET_NAME_TEXT = {
-  rename: { en: 'Name', ko: '이름 짓기', ja: '名前をつける', zh: '起名', es: 'Nombre', ar: 'الاسم', vi: 'Đặt tên', hi: 'नाम रखें', fr: 'Nom', th: 'ชื่อ', id: 'Beri nama' },
-  save: { en: 'Save', ko: '저장', ja: '保存', zh: '保存', es: 'Guardar', ar: 'حفظ', vi: 'Lưu', hi: 'सेव करें', fr: 'Enregistrer', th: 'บันทึก', id: 'Simpan' },
-  placeholder: { en: 'Your pet\'s name', ko: '반려동물 이름', ja: 'ペットの名前', zh: '宠物的名字', es: 'Nombre de tu mascota', ar: 'اسم حيوانك', vi: 'Tên thú cưng', hi: 'पालतू का नाम', fr: 'Le nom de ton animal', th: 'ชื่อสัตว์เลี้ยงของคุณ', id: 'Nama hewanmu' },
-  named: { en: 'Your pet is now called {name}!', ko: '이제 이름은 {name}이에요!', ja: 'これからの名前は{name}！', zh: '它现在叫{name}啦！', es: '¡Ahora se llama {name}!', ar: 'اسمه الآن {name}!', vi: 'Giờ bé tên là {name}!', hi: 'अब इसका नाम {name} है!', fr: 'Ton animal s\'appelle maintenant {name} !', th: 'ตอนนี้สัตว์เลี้ยงของคุณชื่อ {name} แล้ว!', id: 'Sekarang namanya {name}!' },
-  hint: { en: 'Give it your own name in the bag (✏️).', ko: '가방(✏️)에서 이름을 직접 지어 줄 수 있어요.', ja: 'バッグ(✏️)で名前をつけられます。', zh: '可以在包里(✏️)给它起名字。', es: 'Ponle nombre en la bolsa (✏️).', ar: 'سمِّه من الحقيبة (✏️).', vi: 'Đặt tên cho bé trong túi (✏️).', hi: 'बैग (✏️) में इसका नाम रखें।', fr: 'Donne-lui ton propre nom dans le sac (✏️).', th: 'ตั้งชื่อเองได้ในกระเป๋า (✏️)', id: 'Beri nama di tas (✏️).' },
+  rename: { en: 'Name', ko: '이름 짓기', ja: '名前をつける', zh: '起名', es: 'Nombre', ar: 'الاسم', vi: 'Đặt tên', fr: 'Nom', pt: "Nome", th: 'ชื่อ', id: 'Beri nama' },
+  save: { en: 'Save', ko: '저장', ja: '保存', zh: '保存', es: 'Guardar', ar: 'حفظ', vi: 'Lưu', fr: 'Enregistrer', pt: "Salvar", th: 'บันทึก', id: 'Simpan' },
+  placeholder: { en: 'Your pet\'s name', ko: '반려동물 이름', ja: 'ペットの名前', zh: '宠物的名字', es: 'Nombre de tu mascota', ar: 'اسم حيوانك', vi: 'Tên thú cưng', fr: 'Le nom de ton animal', pt: "Nome do seu pet", th: 'ชื่อสัตว์เลี้ยงของคุณ', id: 'Nama hewanmu' },
+  named: { en: 'Your pet is now called {name}!', ko: '이제 이름은 {name}이에요!', ja: 'これからの名前は{name}！', zh: '它现在叫{name}啦！', es: '¡Ahora se llama {name}!', ar: 'اسمه الآن {name}!', vi: 'Giờ bé tên là {name}!', fr: 'Ton animal s\'appelle maintenant {name} !', pt: "Seu pet agora se chama {name}!", th: 'ตอนนี้สัตว์เลี้ยงของคุณชื่อ {name} แล้ว!', id: 'Sekarang namanya {name}!' },
+  hint: { en: 'Give it your own name in the bag (✏️).', ko: '가방(✏️)에서 이름을 직접 지어 줄 수 있어요.', ja: 'バッグ(✏️)で名前をつけられます。', zh: '可以在包里(✏️)给它起名字。', es: 'Ponle nombre en la bolsa (✏️).', ar: 'سمِّه من الحقيبة (✏️).', vi: 'Đặt tên cho bé trong túi (✏️).', fr: 'Donne-lui ton propre nom dans le sac (✏️).', pt: "Dê um nome você mesmo na bolsa (✏️).", th: 'ตั้งชื่อเองได้ในกระเป๋า (✏️)', id: 'Beri nama di tas (✏️).' },
 };
 
 // Korean subject particle after a name: 이 after a final consonant, else 가.
@@ -41,6 +43,7 @@ export function createPetCare(g) {
   let pet = null; // Companion
   const poopTimers = new PoopTimers();
   const poops = new Map(); // id -> { id, mesh, x, z }
+  const walked = { s: 0, at: null }; // seconds walked with my pet since the last five minutes counted
 
   function setPet(id) {
     pet?.dispose();
@@ -80,6 +83,7 @@ export function createPetCare(g) {
     return best;
   }
   function cleanPoop(po) {
+    if (pet) g.onPetBond?.(pet.id, 'poop'); // (looking after it brings you closer: game/pet-bond.js)
     poopTimers.clean(po.id);
     po.mesh.removeFromParent();
     poops.delete(po.id);
@@ -109,7 +113,18 @@ export function createPetCare(g) {
     const hidden = g.riding > 0 || g.indoors || g.aboard || g.seated?.duck != null; // (out on a duck boat too: it waits on the bank, not on the water)
     pet.fences = g.fences || null; // (kept out of the bumper car rink)
     const poop = pet.update(dt, { x: p.x, z: p.z, y: p.y, ry: me.root.rotation.y }, hidden, g.mode === 'street');
-    if (g.mode !== 'street') pet.root.position.y = p.y; // up on the Namsan summit too, not 34 m under it
+    // Five minutes walked together (moving, the pet out with me) bring us closer (game/pet-bond.js).
+    if (!hidden && walked.at && Math.hypot(p.x - walked.at[0], p.z - walked.at[1]) > 0.5 * dt) walked.s += dt;
+    walked.at = [p.x, p.z];
+    if (walked.s >= WALK_SECONDS) { walked.s = 0; g.onPetBond?.(pet.id, 'walk'); }
+    if (pet.def.kind === 'bird') { /* a parrot is on my shoulder, wherever I stand (core/companion.js) */ }
+    else if (g.mode !== 'street') pet.root.position.y = p.y; // up on the Namsan summit too, not 34 m under it
+    else if (g.groundY && !hidden) {
+      // On a slope it stands on the ground where it is: at your height, a metre behind you uphill it sank in to its back
+      // (Yozi 2026-11-29, Bukhansan). Only while you are on that ground yourself, not up on a seat or a bridge.
+      const r = pet.root.position, there = g.groundY(p.x, p.z) || 0;
+      if (Math.abs(p.y - there) < GROUND_SNAP) { const here = g.groundY(r.x, r.z) || 0; if (Math.abs(here - there) < GROUND_SNAP * 2) r.y = here; }
+    }
     if (poop) {
       const pos = pet.root.position;
       const mesh = makePoop();

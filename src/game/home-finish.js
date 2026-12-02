@@ -21,7 +21,7 @@ export function createHomeFinish(game) {
   const box = document.createElement('div');
   box.className = 'finish-rows';
   box.id = 'finish-rows';
-  $('decor-grid').before(box);
+  $('decor-finish').append(box); // its own tab of the Decorate panel (game/decor.js)
   function chip(kind, f) {
     const b = document.createElement('button');
     b.className = 'chip finish-chip';

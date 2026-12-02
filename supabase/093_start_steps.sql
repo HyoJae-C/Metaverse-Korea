@@ -1,5 +1,5 @@
--- 076: where new visitors stop on the start screen (2026-11-25).
--- Run once in the SQL Editor, after 075_real_stamps_only.sql. Safe to run again.
+-- 093: where new visitors stop on the start screen (2026-11-25, renumbered 2026-12-02).
+-- Run once in the SQL Editor, after 092_vocab.sql (or the newest file before it). Safe to run again.
 --
 -- play_visits (014) only knew "page open" and "pressed Play"; 86% of new
 -- visits stopped in between and nobody could tell where. Two columns:

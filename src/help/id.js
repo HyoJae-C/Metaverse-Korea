@@ -29,7 +29,7 @@ export const HELP = {
       '⚙️ Pengaturan → Terjemahkan papan nama toko menampilkan semua papan nama dalam bahasamu.',
     ] },
     { icon: '🏠', title: 'Rumahmu', lines: [
-      'Apartemenmu ada di Forest Lane Apartments, dekat pintu keluar 2 Stasiun Seoul Forest.',
+      'Apartemenmu ada di Modumodu Foret, menara kembar di dekat Stasiun Seoul Forest.',
       '🛋️ Hias: taruh, putar, dan pindahkan perabot. Perabot, lampu, wallpaper, dan akuarium dibeli di toko-toko kota.',
       '🏗️ Perbesar rumah: perbesar rumahmu bertahap setelah uangmu cukup.',
       'Siapa yang boleh berkunjung: Semua, Teman (bawaan), atau Tidak ada. Maksimal 4 orang sekaligus.',

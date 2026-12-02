@@ -89,3 +89,18 @@ test('a hill loaded later: its parts past the fog are hidden, the group is left 
   assert.equal(hill.visible, true);
   assert.equal(c.later.length, 0);
 });
+
+test('a group loaded later and not drawn yet is culled where it stands, not at the origin', () => {
+  // (The Namsan summit plaza, 1.5 km from the origin, loaded with import()
+  // and picked up before its first frame: its parts were measured as if at
+  // (0, 0) and stayed hidden on the summit itself. Yozi 2026-11-28)
+  const g = new THREE.Group();
+  g.position.set(1500, 0, 0);
+  const pave = new THREE.Mesh(new THREE.BoxGeometry(40, 0.1, 40)); // at the group's middle, never updated
+  g.add(pave);
+  const c = new FarCull([], () => 300, [], [() => g]);
+  c.update(0.05, { x: 1510, z: 0 }, 0);
+  assert.equal(pave.visible, true);
+  c.update(0.05, { x: 0, z: 0 }, 10);
+  assert.equal(pave.visible, false);
+});

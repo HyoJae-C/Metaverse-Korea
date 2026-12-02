@@ -249,8 +249,8 @@ test('crawlers and automated browsers stay out of the funnel', () => {
   }
 });
 
-test('076 SQL adds the step columns and keeps report_visit callable the old way', () => {
-  const sql = readFileSync(new URL('../supabase/076_start_steps.sql', import.meta.url), 'utf8');
+test('093 SQL adds the step columns and keeps report_visit callable the old way', () => {
+  const sql = readFileSync(new URL('../supabase/093_start_steps.sql', import.meta.url), 'utf8');
   assert.match(sql, /add column if not exists step smallint/);
   assert.match(sql, /add column if not exists ready_ms integer/);
   assert.match(sql, /p_step int default 0, p_ready_ms int default 0/);

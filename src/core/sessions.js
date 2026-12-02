@@ -180,7 +180,7 @@ export const STAGE = { OPEN: 1, PRESSED: 2, LOADED: 3, MINUTE: 4 };
 // How far a visit got on the start screen before Play (the gap the funnel
 // above can't see): 1 the language screen is ready (Next works), 2 pressed
 // Next, 3 the character screen is up, 4 changed the look or typed a name,
-// 5 pressed Start. Kept as the furthest one reached (supabase/076_start_steps.sql).
+// 5 pressed Start. Kept as the furthest one reached (supabase/093_start_steps.sql).
 export const STEP = { READY: 1, NEXT: 2, LOOK: 3, TOUCHED: 4, START: 5 };
 export function createVisit({ send, isNew = false, device = '', src = '', readyMs = 0, newId = newSessionId, now = () => performance.now() }) {
   const id = newId();
