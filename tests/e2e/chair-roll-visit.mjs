@@ -20,7 +20,7 @@ async function join(name, host) {
   await useFakeRealtime(ctx, name);
   const page = await ctx.newPage();
   page.on('pageerror', (e) => errors.push(`${name}: ${e.message}`));
-  if (host) await page.addInitScript((c) => { if (localStorage.getItem('mk.home.forest-lane-apt')) return; localStorage.setItem('mk.items', JSON.stringify([c.id])); localStorage.setItem('mk.home.forest-lane-apt', JSON.stringify([c])); }, CHAIR);
+  if (host) await page.addInitScript((c) => { if (localStorage.getItem('mk.home.forest-lane-apt')) return; localStorage.setItem('mk.items', JSON.stringify([c.id])); localStorage.setItem('mk.pcGiven', '1'); localStorage.setItem('mk.home.forest-lane-apt', JSON.stringify([c])); }, CHAIR);
   await page.goto(url + (url.includes('?') ? '&' : '?') + 'debug&room=' + ROOM);
   await page.click('#next-btn');
   await page.fill('#nickname', '');
