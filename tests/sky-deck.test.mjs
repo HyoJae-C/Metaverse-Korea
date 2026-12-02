@@ -178,3 +178,19 @@ test('Namsan\'s deck: walk from the lift to every bench and window; no glass flo
   const L = SITES.namsan.lift;
   assert.ok(L.up >= 5 && L.down >= 4 && L.top > L.from && L.marks.every(([, m]) => m > L.from && m <= L.top));
 });
+
+test('the 63 tower: its lobby lift goes up to its own deck', async () => {
+  const { INVEST_LAYOUT, ROOM_INVEST } = await import('../src/core/invest-hall.js');
+  const up = stores.find((s) => s.id === 'sky63-deck'), lobby = stores.find((s) => s.id === 'modu-securities');
+  assert.equal(up.below, lobby.id, 'reached from the lobby');
+  assert.equal(up.workshop, 'skydeck');
+  assert.equal(up.deck, 'sixty3');
+  assert.ok(Math.hypot(up.at[0] - lobby.at[0], up.at[1] - lobby.at[1]) < 1, 'out by the same door');
+  for (const k of ['en', 'ko', 'ja', 'zh']) assert.ok(up.name[k] && up.tagline[k], k);
+  // The lift in the east wall, its button spot clear of the sofas and the desk.
+  const L = INVEST_LAYOUT, at = { x: ROOM_INVEST.w / 2 - 1, z: L.lift.z };
+  for (const s of L.sofas) assert.ok(Math.abs(at.z - s.z) > 1.5 || Math.abs(at.x - s.x) > 2.4, 'not in a sofa');
+  assert.ok(at.z - L.desk.z > 1 || Math.abs(at.x) > L.desk.w / 2 + 1, 'not at the desk');
+  const d = buildSkyDeck(up, roomOf(up), exitOf(roomOf(up)));
+  assert.ok(d.seats.length && d.stations.visitors.length, 'a deck with benches and people');
+});
