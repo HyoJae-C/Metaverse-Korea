@@ -6,6 +6,7 @@ import { t } from '../core/i18n.js';
 import { Medals, medalIcon } from '../core/grill-game.js';
 import { JEGI_GAME, JegiRound, jegiMedal, KICK_TOP, SWEET, REACH, FLOOR } from '../core/jegi-game.js';
 import { FL, lineText, koCount } from './folk-text.js';
+import './panels.css'; // (its styles: they load with it, not with the start screen)
 
 const W = 600, H = 380, FOOT_Y = 300, M = 200; // px per metre
 const BEST_KEY = 'mk.folk.jegiBest';

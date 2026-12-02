@@ -4,6 +4,7 @@
 import { COURSES, STAGES, courseById } from '../data/academy.js';
 import { PASS_RATIO, LESSON_COINS, COURSE_COINS, shuffled } from '../core/academy.js';
 import { L, fmt } from './pocha-ui.js';
+import './panels.css'; // (its styles: they load with it, not with the start screen)
 
 const T = {
   title: { en: 'Hyojae University Korean Academy', ko: '효재대학교 어학당', ja: 'ヒョジェ大学 語学堂', zh: '孝在大学语学堂' },

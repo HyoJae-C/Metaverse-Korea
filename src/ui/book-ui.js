@@ -4,6 +4,7 @@ import { bookById, pageCount, EDITIONS, defaultEdition, pageUrl, litUrl, SHELF_S
 import { PHRASE_PAGES } from '../data/phrase-pages.js';
 import { getLanguage } from '../core/i18n.js';
 import { L, fmt } from './pocha-ui.js';
+import './panels.css'; // (its styles: they load with it, not with the start screen)
 
 const T = {
   shelf: { en: 'Korean bookshelf', ko: '한국어 책장', ja: '韓国語の本棚', zh: '韩语书架' },

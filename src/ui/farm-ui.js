@@ -3,6 +3,7 @@
 import { t } from '../core/i18n.js';
 import { won } from '../core/money.js';
 import { cropById } from '../core/farm.js';
+import './panels.css'; // (its styles: they load with it, not with the start screen)
 
 const el = (tag, cls = '', text = '') => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
 

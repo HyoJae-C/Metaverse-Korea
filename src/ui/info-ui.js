@@ -8,6 +8,7 @@ import { INFO_TEXT as T, AREA, el } from './info-labels.js';
 import { AREA_INTRO } from './area-intros.js';
 import { storeIcon } from '../core/store-icons.js';
 import { t } from '../core/i18n.js';
+import './panels.css'; // (its styles: they load with it, not with the start screen)
 
 // Game help (the game guide): how things work, anywhere.
 export const GAME_TOPICS = [

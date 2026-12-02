@@ -230,7 +230,6 @@ import { createNavWindow, createRoutePlanner } from './core/nav-window.js';
 import { LocalFriends } from './core/friends.js';
 import { SubwayEntrances, VENDING_DRINKS, ROUTE_MAP_TEXT, loopOrder, gateAt, GATE_X, DOOR_Z, FARE, blockersOf, holeOf, footprintOf, toWorld, outsideOf, PIT } from './core/subway.js';
 import { BIKE_LABELS as BIKE_TEXT, TIER_STARS } from './ui/bike-labels.js';
-import { createTarot } from './game/tarot.js';
 import { RINK_FENCE } from './core/bumper-cars.js';
 import { createArcade } from './game/arcade.js';
 import { createBoardGames, BOARD_GAMES_OPEN } from './game/board-games.js';
@@ -1784,9 +1783,9 @@ async function joinRoom(room, roomScene, area = null) {
       if (parseTarot(e)) {
         const m = parseTarot(e);
         if (m.to === myId && !safety.isBlocked(id, others.nameOf(id))) {
-          tarotUi.ready().then((ui) => { // (the panel downloads on the first message)
+          loadInterior().then(() => tarotGame().tarotUi.ready()).then((ui) => { // (the tarot code and its panel download on the first message)
             if (!ui.heard(id, others.nameOf(id) || '?', m)) return;
-            shop.toast(fmt(L(TAROT_TEXT.invited), { name: others.nameOf(id) || '?' }));
+            shop.toast(fmt(L(tarot.TAROT_TEXT.invited), { name: others.nameOf(id) || '?' }));
             action = STALE;
           }, () => {});
         }
@@ -3070,7 +3069,7 @@ function enterStore(item, walkIn = null) {
   $('guide').hidden = true;
   if (guide?.kind === 'store' && guide.id === store.id) clearGuide();
   if (built.clerk && !built.clerkNpc) {
-    built.clerkNpc = makeNpc($('labels'), store.category === 'school' ? teacherLabel() : store.workshop === 'tarot' ? '🔮 ' + L(TAROT_TEXT.reader) : store.workshop === 'kimchi' ? '👵 ' + L(KIMCHI_TEXT.teacher) : store.workshop === 'kimchi-buy' ? '👵 ' + MARKET_L('boss') : ['japchae', 'kimbap', 'tteok', 'bibimbap'].includes(store.workshop) ? '👨‍🍳 ' + L(JAPCHAE_TEXT.teacher) : store.category === 'club' ? 'DJ' : store.category === 'bar' ? L(BARTENDER) : store.workshop === 'info' ? '🎮 ' + L(INFO_TEXT.gameGuide) : store.category === 'memorial' ? 'ℹ️ ' + L(roomKit().MEMORIAL_TEXT.guide) : store.workshop === 'pool' ? '🛟 ' + L(roomKit().POOL_TEXT.lifeguard) : store.workshop === 'bank' ? bankGame.tellerLabel() : store.workshop === 'invest' ? invest.clerkLabel() : CRAFT[store.craft] ? '🛠️ ' + L(BK_TEXT.master) : t('npc.clerk'), store.category === 'memorial' ? roomKit().GUIDE_LOOK : store.workshop === 'pool' ? roomKit().LIFEGUARD_LOOK : store.workshop === 'themepark' ? { ...randomLook(), ...PARK_UNIFORM } : undefined);
+    built.clerkNpc = makeNpc($('labels'), store.category === 'school' ? teacherLabel() : store.workshop === 'tarot' ? '🔮 ' + L(tarotGame().TAROT_TEXT.reader) : store.workshop === 'kimchi' ? '👵 ' + L(KIMCHI_TEXT.teacher) : store.workshop === 'kimchi-buy' ? '👵 ' + MARKET_L('boss') : ['japchae', 'kimbap', 'tteok', 'bibimbap'].includes(store.workshop) ? '👨‍🍳 ' + L(JAPCHAE_TEXT.teacher) : store.category === 'club' ? 'DJ' : store.category === 'bar' ? L(BARTENDER) : store.workshop === 'info' ? '🎮 ' + L(INFO_TEXT.gameGuide) : store.category === 'memorial' ? 'ℹ️ ' + L(roomKit().MEMORIAL_TEXT.guide) : store.workshop === 'pool' ? '🛟 ' + L(roomKit().POOL_TEXT.lifeguard) : store.workshop === 'bank' ? bankGame.tellerLabel() : store.workshop === 'invest' ? invest.clerkLabel() : CRAFT[store.craft] ? '🛠️ ' + L(BK_TEXT.master) : t('npc.clerk'), store.category === 'memorial' ? roomKit().GUIDE_LOOK : store.workshop === 'pool' ? roomKit().LIFEGUARD_LOOK : store.workshop === 'themepark' ? { ...randomLook(), ...PARK_UNIFORM } : undefined);
     built.clerkNpc.ch.root.position.set(built.clerk.x, built.clerk.y || 0, built.clerk.z);
     // A roaming clerk starts on the shop floor, in front of the counter (all
     // the displays are on that side, so the walk never cuts through it).
@@ -3123,7 +3122,7 @@ function enterStore(item, walkIn = null) {
   // A tarot café with two tables has a second reader.
   if (built.stations?.tarotReaders?.length > 1 && !built.readerNpcs) {
     built.readerNpcs = built.stations.tarotReaders.slice(1).map((r) => {
-      const o = makeNpc($('labels'), '🔮 ' + L(TAROT_TEXT.reader));
+      const o = makeNpc($('labels'), '🔮 ' + L(tarotGame().TAROT_TEXT.reader));
       o.ch.root.position.set(r.x, 0, r.z);
       o.ch.root.rotation.y = r.ry;
       built.scene.add(o.ch.root);
@@ -3500,8 +3499,8 @@ function leaveStore(walkOut = false) {
   if (tteokUi.open) tteokUi.close();
   if (bibimbapUi.open) bibimbapUi.close();
   if (kimchiSellUi.open) kimchiSellUi.close();
-  tarotUi.close();
-  leaveTarotLine(true);
+  tarot.tarotUi.close();
+  tarot.leaveTarotLine(true);
   gymSpot = null; // (you leave by the door, not off the bench)
   for (const g of [pochaUi, jobUi, karaokeUi, runwayUi, photoUi, clawUi, battingUi, bowlingUi, climbUi, aimUi, fightUi, galleryUi, hauntUi, dartsUi, duckUi, emblemUi, infoUi, saunaUi, gymUi, bookUi, academyUi, boardUi, museumUi, loveLockUi, wishUi, templeLanterns.ui, fishBait.ui, dishUpgrade.ui, farm.ui, seedShop.ui]) if (g.open) g.close();
   beautyUi.close();
@@ -4314,7 +4313,7 @@ addEventListener('keydown', (e) => {
 onLanguageChange(() => { chooser.sig = ''; });
 // Space is also the karaoke tap and the key for a focused button, so only
 // treat it as "act" when no game or sheet is taking keys.
-const spaceBusy = () => { try { return [basketUi, ...Object.values(folkYard.uis), pochaUi, jobUi, karaokeUi, runwayUi, photoUi, clawUi, battingUi, bowlingUi, climbUi, aimUi, fightUi, galleryUi, hauntUi, dartsUi, duckUi, emblemUi, infoUi, saunaUi, gymUi, bookUi, academyUi, boardUi, loveLockUi, wishUi, templeLanterns.ui, bukchonUi, orderUi, grillUi, fishingUi, marketUi, fishBait.ui, dishUpgrade.ui, farm.ui, seedShop.ui, resaleUi, potatoMarket, ramenUi, kimchiUi, japchaeUi, kimbapUi, tteokUi, bibimbapUi, kimchiSellUi, tarotUi, counterUi, bagUi, dexUi, recipes.ui, fishBookUi, farmLogUi, stampUi, museumUi, boardGames.panel].some((g) => g?.open)
+const spaceBusy = () => { try { return [basketUi, ...Object.values(folkYard.uis), pochaUi, jobUi, karaokeUi, runwayUi, photoUi, clawUi, battingUi, bowlingUi, climbUi, aimUi, fightUi, galleryUi, hauntUi, dartsUi, duckUi, emblemUi, infoUi, saunaUi, gymUi, bookUi, academyUi, boardUi, loveLockUi, wishUi, templeLanterns.ui, bukchonUi, orderUi, grillUi, fishingUi, marketUi, fishBait.ui, dishUpgrade.ui, farm.ui, seedShop.ui, resaleUi, potatoMarket, ramenUi, kimchiUi, japchaeUi, kimbapUi, tteokUi, bibimbapUi, kimchiSellUi, tarot.tarotUi, counterUi, bagUi, dexUi, recipes.ui, fishBookUi, farmLogUi, stampUi, museumUi, boardGames.panel].some((g) => g?.open)
   || !$('map-panel').hidden || !$('settings-panel').hidden || !$('notes-panel').hidden || helpBook.open; } catch { return true; } };
 addEventListener('keydown', (e) => {
   if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target?.isContentEditable) return;
@@ -4941,15 +4940,22 @@ const arcadeGame = createArcade({
 // Board games at the board game café: the panel loads on first use. (game/board-games.js)
 const boardGames = createBoardGames({ get interior() { return interior; }, get others() { return others; }, get me() { return me; }, get net() { return net; }, myId, safety, sfx, music, get myLook() { return myLook; }, camera, canvas, get scene() { return activeScene; }, get seated() { return seated; }, sit: (s) => sitDown(s), stand: () => standUp(), seatFree: (s) => !others.seatTaken?.(...peerSpot(s.x, s.z)), get home() { return mode === 'store' ? decorGame.decor : null; }, get shop() { return shop; }, owns: (id) => inventory.has(id), priceLabel: (krw) => '🪙 ' + coinsFor(krw), get wallet() { return wallet; }, t, toast: (m) => shop.toast(m) });
 const { onDartsMsg, arcade, galleryUi, hauntUi, battingUi, dartsUi, bowlingUi, climbUi, aimUi, fightUi, ARCADE_OPEN, openArcade, freshInvite } = arcadeGame;
-// Tarot cafés: readings, two readers, the waiting line. (game/tarot.js)
-const tarot = createTarot({
+// Tarot cafés: readings, two readers, the waiting line (game/tarot.js). It
+// comes with the room builder (game/room-kit.js) and starts in the first
+// tarot café; until then this stand-in answers for it.
+const TAROT_IDLE = {
+  tarotUi: { open: false, loaded: false, close() {} }, myTicket: null, tarotTurn: null,
+  leaveTarotLine() {}, tarotAction: () => null, tarotReader: () => null, tarotTick() {}, tarotOffer: () => null,
+};
+let tarot = TAROT_IDLE;
+const tarotGame = () => (tarot === TAROT_IDLE ? (tarot = roomKit().createTarot(tarotCtx)) : tarot); // (in a room: roomKit() is there)
+const tarotCtx = {
   get seated() { return seated; }, get interior() { return interior; }, get clerk() { return clerk; },
   get me() { return me; }, get others() { return others; }, get net() { return net; },
   get nickname() { return nickname; }, get action() { return action; }, set action(v) { action = v; },
   get sendTimer() { return sendTimer; }, set sendTimer(v) { sendTimer = v; }, $, STALE, myId, myLabel,
   refreshWallet, safety, sfx, shop, sitDown, standUp, wallet,
-});
-const { tarotUi, TAROT_TEXT, leaveTarotLine, tarotAction, tarotReader, TAROT_LINES, tarotTick } = tarot;
+};
 // Bumper cars in Modu Land: six a round, a waiting line. (game/bumper.js)
 // Downloaded the first time Modu Land's rink is near (bumper.ready() in the
 // frame loop); until then it has no button and nothing to draw.
@@ -6945,7 +6951,7 @@ function standUp() {
   if (seated.sauna && saunaUi.open) saunaUi.close();
   if (seated.beauty && beautyUi.open) beautyUi.close();
   if (seated.duck != null) duckBoats.onStandUp();
-  if (seated.tarot && tarotUi.open) tarotUi.close(); // (a friend reading with us is told)
+  if (seated.tarot && tarot.tarotUi.open) tarot.tarotUi.close(); // (a friend reading with us is told)
   if (seated.bumper != null) bumper.onStandUp();
   if (seated.rock) rocking.stop();
   if (seated.roll) chairRoll.stop(); // (the chair stays where it was rolled)
@@ -7174,7 +7180,7 @@ function updateAction(p, tSec) {
   } else {
     const ex = interior.exit;
     const seat = !seated && nearestSeat(p);
-    const tarotNext = interior.store?.workshop === 'tarot' && !seated?.tarot ? tarotAction(p, seat) : null;
+    const tarotNext = interior.store?.workshop === 'tarot' && !seated?.tarot ? tarot.tarotAction(p, seat) : null;
     if (beauty.surgery) {
       next = null;
     } else if (interior.train && subway.villainAction(p)) {
@@ -7270,7 +7276,7 @@ function updateAction(p, tSec) {
     } else if (seated?.pc) { // a free PC in the PC방
       next = arcadeGame.camOn() ? null : { key: 'aim', label: '🎮 ' + L(ARCADE_OPEN.aim), run: () => openArcade('strike') }; // the team shooter (game/strike.js), aim practice in its menu
     } else if (seated?.tarot) {
-      next = { key: 'tarot', label: '🔮 ' + L(TAROT_TEXT.open), run: () => { tarotReader()?.ch.wave(); tarotUi.show(); } };
+      next = { key: 'tarot', label: '🔮 ' + L(tarot.TAROT_TEXT.open), run: () => { tarot.tarotReader()?.ch.wave(); tarot.tarotUi.show(); } };
     } else if (tarotNext) {
       next = tarotNext;
     } else if (interior.pool && !seated && poolGame.poolAction(p)) {
@@ -7432,7 +7438,7 @@ function updateAction(p, tSec) {
       next = { key: 'invest', label: invest.actionLabel(), run: () => { clerk.ch.wave(); invest.openDesk(); } };
     } else if (interior.store.workshop === 'tarot' && !seated && nearReader(p)) {
       const r = nearReader(p);
-      next = { key: 'tarot-hint', label: '💬 ' + L(TAROT_TEXT.hint), run: () => { r.ch.wave(); say(r, $('labels'), TAROT_LINES[0]); shop.toast(L(TAROT_TEXT.hint)); } };
+      next = { key: 'tarot-hint', label: '💬 ' + L(tarot.TAROT_TEXT.hint), run: () => { r.ch.wave(); say(r, $('labels'), tarot.TAROT_LINES[0]); shop.toast(L(tarot.TAROT_TEXT.hint)); } };
     } else if (interior.store.workshop === 'hat' && clerk && Math.hypot(p.x - clerk.ch.root.position.x, p.z - clerk.ch.root.position.z) < 2.6) {
       next = { key: 'hat', label: '🧢 ' + t('hat.make'), run: () => { clerk.ch.wave(); openHatWorkshop(); } };
     } else if (jobOf(interior.store) && interior.store.workshop !== 'pocha' && clerk && Math.hypot(p.x - clerk.ch.root.position.x, p.z - clerk.ch.root.position.z) < 2.6) {
@@ -7870,7 +7876,7 @@ renderer.setAnimationLoop((now) => {
   snowman.tick(dt); // snowballs and snowmen
   ballparkCams.tick(dt); // Modu Ballpark's big screen
   if (mode === 'store') interior?.see?.(p.x, p.z, camera.position.x, camera.position.z); // walk-in rooms turn see-through
-  if (mode === 'store' && interior?.store.workshop === 'tarot') tarotTick();
+  if (mode === 'store' && interior?.store.workshop === 'tarot') tarot.tarotTick();
   updateAction(p, tSec);
   mapView.tick(dt); // (draws again only when something moved: ui/map-view.js)
   minimap?.update(dt);
@@ -8241,7 +8247,7 @@ const SECTORS = { semi: [68400, 41250], ai: [135500, 52300], kpop: [58700, 17850
     stand: () => standUp(),
     rockSeat: (key = 'rock') => { const s = interior?.seats?.find((q) => q[key]); return s && [s.x, s.z]; }, // the rocking chair (or 'swing': hammock) here (game/rocking.js)
     rockTip: (key = 'rock') => { const s = interior?.seats?.find((q) => q[key]); const g = s?.rock.piece.mesh, sw = s?.rock.swing, rig = seated?.rock ? me.root.children.find((c) => c.isGroup && c.rotation.order === 'YXZ') : null; return g ? (sw ? [g.userData.swing?.rotation.z ?? null, rig ? rig.rotation.z : null] : [g.rotation.x, rig ? rig.rotation.x : null]) : null; }, // [chair or hammock, my body] (radians)
-    tarot: () => ({ seats: interior?.seats?.map((s) => [s.x, s.z, s.table ?? null, !!s.wait]), turn: tarot.tarotTurn, ticket: tarot.myTicket, readers: 1 + (interior?.readerNpcs?.length || 0), offer: tarot.tarotOffer() && { ...tarot.tarotOffer() }, state: tarotUi.loaded && tarotUi.state && { topic: tarotUi.state.topic, picked: [...tarotUi.state.picked], pair: tarotUi.state.pair && { ...tarotUi.state.pair } } }),
+    tarot: () => ({ seats: interior?.seats?.map((s) => [s.x, s.z, s.table ?? null, !!s.wait]), turn: tarot.tarotTurn, ticket: tarot.myTicket, readers: 1 + (interior?.readerNpcs?.length || 0), offer: tarot.tarotOffer() && { ...tarot.tarotOffer() }, state: tarot.tarotUi.loaded && tarot.tarotUi.state && { topic: tarot.tarotUi.state.topic, picked: [...tarot.tarotUi.state.picked], pair: tarot.tarotUi.state.pair && { ...tarot.tarotUi.state.pair } } }),
     bone: (n) => { const b = me.root.getObjectByName(n); if (!b) return null; const v = b.getWorldPosition(new THREE.Vector3()); me.root.worldToLocal(v); return [+v.x.toFixed(2), +v.y.toFixed(2), +v.z.toFixed(2)]; },
     bookShelf: (section) => bookUi.showShelf(section),
     bookStations: () => interior?.stations?.books?.map((st) => ({ ...st })) ?? null,

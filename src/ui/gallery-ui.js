@@ -8,6 +8,7 @@
 import { Gallery, GALLERY_SHOTS, GALLERY_SECONDS, GALLERY_ROWS, GALLERY_MEDALS, GALLERY_GOLD_PRIZE, TARGETS, galleryMedal, galleryMedalIcon, loadRecords, saveRecord } from '../core/arcade.js';
 import { L, fmt } from './pocha-ui.js';
 import { startGalleryFps } from './gallery-fps.js';
+import './panels.css'; // (its styles: they load with it, not with the start screen)
 
 const T = {
   title: { en: 'Balloon shooting gallery', ko: '풍선 사격', ja: '風船射的', zh: '气球射击', es: 'Tiro al globo', id: 'Tembak balon', vi: 'Bắn bóng bay', fr: 'Stand de tir aux ballons', pt: "Tiro aos balões", th: 'ซุ้มยิงลูกโป่ง', ar: 'رماية البالونات' },

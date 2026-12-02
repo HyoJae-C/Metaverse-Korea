@@ -15,4 +15,5 @@ export { CONFESSION_STORE, CONFESSION_TEXT, ConfessionPriest } from '../core/con
 export { StageShow, STAGE_TEXT } from '../core/stage-show.js';
 export { createPool } from './pool.js'; // (main.js starts it when the pool hall is first built)
 export { POOL_TEXT } from '../data/pool-text.js';
+export { createTarot } from './tarot.js'; // (main.js starts it in the first tarot café)
 export { createZooVisit } from './zoo-visit.js'; // (main.js starts it when the zoo's room is first built)

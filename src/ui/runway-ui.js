@@ -8,6 +8,7 @@ import { Medals, medalFor, medalIcon } from '../core/grill-game.js';
 import { RUNWAY_GAME, RUNWAY_TRACK, POSES, SHOW_BEATS, runwayChart, judgeTap, runwayScore, walkAt } from '../core/runway-game.js';
 import { pickPoses } from '../core/runway-poses.js';
 import { L, fmt } from './pocha-ui.js';
+import './panels.css'; // (its styles: they load with it, not with the start screen)
 
 export const RUNWAY_TEXT = {
   open: { en: 'Walk the runway', ko: '런웨이 걷기', ja: 'ランウェイを歩く', zh: '走T台' },

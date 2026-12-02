@@ -9,6 +9,7 @@
 import { t, localName } from '../core/i18n.js';
 import { WISHES, WISH_COLORS } from '../core/lanterns.js';
 import { TEMPLE_LANTERN, newRequestId, daysLeft } from '../core/temple-lanterns.js';
+import './panels.css'; // (its styles: they load with it, not with the start screen)
 
 const el = (tag, cls = '', text = '') => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
 const fmtN = (n) => Number(n).toLocaleString('en-US');
