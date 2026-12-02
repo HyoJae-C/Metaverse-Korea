@@ -1,0 +1,223 @@
+// Word study at the Hyojae University academy (단어 외우기): pick a language,
+// learn its beginner words one card at a time, and come back 1, 3 and 7 days
+// later to answer again. A word answered right all four times is memorised
+// and pays ₩5,000, once. Rules and keepers in core/vocab.js; the server
+// (supabase/092_vocab.sql) picks the questions and pays when signed in.
+// Loaded the first time someone taps the word study button in the academy's
+// course book (ui/academy-ui.js), in the same panel.
+import { t, getLanguage } from '../core/i18n.js';
+import { won } from '../core/money.js';
+import { kstDay } from '../core/country.js';
+import { DONE_STEP, FLAG, PAY, LocalVocab, SPEECH, SupabaseVocab, loadWords, meaning, newRequestId, shown, studyChoices, tally } from '../core/vocab.js';
+
+const STYLE = `
+.ws-lang { --course: #3a7bd5; }
+.ws-card { display: grid; justify-items: center; gap: 4px; padding: 18px 12px; margin: 4px 0 10px; border-radius: 16px; background: #fffaf0; border: 2px solid rgba(0, 0, 0, 0.08); }
+.ws-word { font-size: 34px; font-weight: 900; line-height: 1.2; text-align: center; }
+.ws-help { font-size: 14px; color: var(--ink-soft); }
+.ws-mean { margin-top: 6px; font-size: 18px; font-weight: 800; color: #2f6fb0; text-align: center; }
+.ws-say { padding: 4px 12px; font-size: 13px; }
+.ws-dots { letter-spacing: 3px; font-size: 13px; color: #2f8f6b; }
+.ws-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 6px; margin: 6px 0; }
+.ws-stat { padding: 8px 10px; border-radius: 10px; background: #fffaf0; border: 1px solid rgba(0, 0, 0, 0.07); font-size: 12px; }
+.ws-stat b { display: block; font-size: 18px; }
+.ws-book .ac-word.done { border-color: #2f8f6b; background: #e3f4ea; }
+`;
+
+const el = (tag, cls, text) => {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = text;
+  return e;
+};
+const when = (day) => {
+  const n = day ? Math.round((Date.parse(day) - Date.parse(kstDay())) / 864e5) : 0;
+  return n <= 1 ? t('words.tomorrow') : t('words.inDays', { n });
+};
+const dots = (step) => '●'.repeat(Math.min(step, DONE_STEP)) + '○'.repeat(Math.max(0, DONE_STEP - step));
+
+// root: the academy panel; back(): the academy's course book; toast(msg);
+// sfx(); refreshWallet().
+export function createWordStudy({ root, cloud, wallet, refreshWallet, toast, sfx, back }) {
+  if (!document.getElementById('ws-style')) {
+    const s = el('style');
+    s.id = 'ws-style';
+    s.textContent = STYLE;
+    document.head.append(s);
+  }
+  const words = {}; // lang → the list, once loaded
+  const sizes = { ko: 500, en: 500, ja: 500, zh: 500 }; // local play only; the server says its own
+  let keeper = null, busy = false;
+  const store = () => {
+    const live = cloud.status === 'cloud' && cloud.client && cloud.user;
+    if (live && !(keeper instanceof SupabaseVocab)) keeper = new SupabaseVocab(cloud, wallet);
+    if (!live && !keeper) keeper = new LocalVocab(wallet, sizes);
+    return keeper;
+  };
+  const list = async (lang) => (words[lang] ??= await loadWords(lang));
+  const langName = (lang) => t('words.lang.' + lang);
+  const errText = (e) => t('words.err.' + (['own', 'cap', 'done', 'closed', 'signin', 'nosave', 'missing', 'fast', 'none'].includes(e) ? e : 'network'));
+
+  function head(title, onBack) {
+    root.hidden = false;
+    const x = el('button', 'sheet-x', '✕');
+    x.setAttribute('aria-label', t('words.close'));
+    x.onclick = () => { root.hidden = true; };
+    const kids = [x];
+    if (onBack) {
+      const b = el('button', 'chip ac-back', t('words.back'));
+      b.onclick = onBack;
+      kids.push(b);
+    }
+    kids.push(el('h3', null, title));
+    root.replaceChildren(...kids);
+    root.scrollTop = 0;
+  }
+  function actions(...buttons) {
+    const a = el('div', 'order-actions');
+    a.append(...buttons);
+    root.append(a);
+  }
+  function button(cls, text, onclick) {
+    const b = el('button', cls, text);
+    b.onclick = onclick;
+    return b;
+  }
+  function say(lang, text) {
+    try {
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = SPEECH[lang];
+      u.rate = 0.85;
+      speechSynthesis.cancel();
+      speechSynthesis.speak(u);
+    } catch { /* no speech in this browser */ }
+  }
+  function card(lang, entry, withMeaning) {
+    const { word, help } = shown(lang, entry);
+    const c = el('div', 'ws-card');
+    c.append(el('div', 'ws-word', word));
+    if (help) c.append(el('div', 'ws-help', help));
+    if (globalThis.speechSynthesis) c.append(button('chip ws-say', '🔊 ' + t('words.listen'), () => say(lang, word)));
+    if (withMeaning) c.append(el('div', 'ws-mean', meaning(lang, entry, getLanguage())));
+    return c;
+  }
+
+  // The languages I can study, with how far I am in each.
+  async function show() {
+    head('📚 ' + t('words.title'), back);
+    root.append(el('p', 'order-hint', t('words.intro', { pay: won(PAY) })));
+    const grid = el('div', 'ac-grid');
+    root.append(grid);
+    for (const lang of studyChoices(getLanguage())) {
+      const b = el('button', 'ac-card ws-lang');
+      const small = el('small', null, '…');
+      b.append(el('span', 'ac-icon', FLAG[lang]), el('strong', null, langName(lang)), small);
+      b.onclick = () => language(lang);
+      grid.append(b);
+      store().info(lang).then((r) => {
+        if (r.error) { small.textContent = r.error === 'missing' ? errText('missing') : ''; return; }
+        const { learned } = tally(r.words, kstDay());
+        small.textContent = r.own ? t('words.err.own') : t('words.learnedOf', { d: learned, n: r.n });
+      });
+    }
+  }
+
+  // One language: my numbers, then study or the word book.
+  async function language(lang, note) {
+    head(FLAG[lang] + ' ' + langName(lang), show);
+    if (note) root.append(el('p', 'order-hint claw-note', note));
+    const [r] = await Promise.all([store().info(lang), list(lang)]);
+    if (r.error) { root.append(el('p', 'order-hint claw-note', errText(r.error))); return; }
+    const { learned, learning, due } = tally(r.words, kstDay());
+    const stats = el('div', 'ws-stats');
+    const stat = (n, label) => { const s = el('div', 'ws-stat'); s.append(el('b', null, String(n)), document.createTextNode(label)); stats.append(s); };
+    stat(`${learned} / ${r.n}`, t('words.statLearned'));
+    stat(learning, t('words.statLearning'));
+    stat(r.due ?? due, t('words.statDue'));
+    stat(`${r.today} / ${r.cap}`, t('words.statNew'));
+    stat(won(learned * r.pay), t('words.statEarned'));
+    root.append(stats, el('p', 'order-hint', t('words.how', { pay: won(r.pay) })));
+    if (r.own) { root.append(el('p', 'order-hint claw-note', t('words.err.own'))); return; }
+    actions(button('primary', '▶ ' + t('words.start'), () => study(lang)), button('chip', '📖 ' + t('words.book'), () => book(lang)));
+  }
+
+  // The next question: a new word's card first, then four meanings to pick from.
+  async function study(lang) {
+    if (busy) return;
+    busy = true;
+    const [q, ws] = await Promise.all([store().next(lang), list(lang)]).finally(() => { busy = false; });
+    if (q.error) { language(lang, (q.error === 'cap' ? '🌙 ' : '') + errText(q.error)); return; }
+    const entry = ws[q.word];
+    if (!entry) { language(lang, errText('network')); return; }
+    if (q.kind === 'new') {
+      head('✨ ' + t('words.newWord'), () => language(lang));
+      root.append(card(lang, entry, true), el('p', 'order-hint', t('words.newHint')));
+      actions(button('primary', '✏️ ' + t('words.quizMe'), () => quiz(lang, q, ws)));
+    } else quiz(lang, q, ws);
+  }
+
+  function quiz(lang, q, ws) {
+    head((q.kind === 'new' ? '✏️ ' : '🔁 ') + t(q.kind === 'new' ? 'words.check' : 'words.review'), () => language(lang));
+    root.append(card(lang, ws[q.word], false));
+    if (q.kind !== 'new') root.append(el('p', 'ac-sub ws-dots', dots(q.step) + '  ' + t('words.stepOf', { s: q.step, n: DONE_STEP })));
+    const opts = el('div', 'ac-opts');
+    const fb = el('p', 'ac-fb', '');
+    const ui = getLanguage();
+    q.choices.forEach((id) => {
+      const b = el('button', 'ac-opt', meaning(lang, ws[id], ui));
+      b.onclick = async () => {
+        for (const o of opts.children) o.disabled = true;
+        const r = await store().answer({ requestId: q.requestId ??= newRequestId(), lang, pick: id }, { k: 'ledger.vocab' });
+        if (r.error) {
+          if (r.error === 'network') for (const o of opts.children) o.disabled = false; // try the same answer again
+          fb.textContent = errText(r.error);
+          if (r.error !== 'network') actions(button('primary', t('words.next'), () => study(lang)));
+          return;
+        }
+        opts.children[q.choices.indexOf(r.word)]?.classList.add('right');
+        if (r.right) {
+          sfx?.();
+          if (r.paid) {
+            fb.textContent = '🎉 ' + t('words.memorised', { pay: won(r.paid) });
+            refreshWallet?.();
+            toast?.('📚 ' + t('words.memorised', { pay: won(r.paid) }));
+          } else if (q.kind === 'new') fb.textContent = '✅ ' + t('words.learnedNew', { when: when(r.next) });
+          else fb.textContent = '✅ ' + t('words.rightNext', { when: when(r.next) });
+        } else {
+          b.classList.add('wrong');
+          fb.textContent = t(q.kind === 'new' ? 'words.wrongNew' : 'words.wrongReset', { a: meaning(lang, ws[r.word], ui) });
+        }
+        if (r.step) fb.textContent += '  ' + dots(r.step);
+        actions(button('primary', t('words.next'), () => study(lang)), button('chip', t('words.stop'), () => language(lang)));
+      };
+      opts.append(b);
+    });
+    root.append(opts, fb);
+  }
+
+  // The word book: every word I have learned or am learning.
+  async function book(lang) {
+    head('📖 ' + t('words.book'), () => language(lang));
+    const [r, ws] = await Promise.all([store().info(lang), list(lang)]);
+    if (r.error) { root.append(el('p', 'order-hint claw-note', errText(r.error))); return; }
+    const ui = getLanguage();
+    const mine = r.words.filter((w) => ws[w.word]).sort((a, b) => b.step - a.step || a.word - b.word);
+    const { learned } = tally(r.words, kstDay());
+    root.append(el('p', 'order-hint', t('words.bookHint', { d: learned, n: r.n, left: Math.max(0, r.n - mine.length) })));
+    const grid = el('div', 'ac-words ws-book');
+    for (const w of mine) {
+      const { word, help } = shown(lang, ws[w.word]);
+      const row = el('div', 'ac-word' + (w.step >= DONE_STEP ? ' done' : ''));
+      row.append(el('b', null, (w.step >= DONE_STEP ? '✅ ' : '') + word), el('span', null, (help ? help + ' · ' : '') + meaning(lang, ws[w.word], ui)), el('span', 'ws-dots', dots(w.step)));
+      row.onclick = () => say(lang, word);
+      grid.append(row);
+    }
+    root.append(grid);
+  }
+
+  return {
+    show,
+    get open() { return !root.hidden; },
+    close() { root.hidden = true; },
+  };
+}

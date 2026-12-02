@@ -5,6 +5,19 @@
 // language (繁體中文 is made from zh; a language left out reads the English).
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
+  { d: '2026-12-02', e: '📚', t: {
+    en: "Memorise words at the Hyojae University academy: learn beginner Korean, answer again 1, 3 and 7 days later, and get ₩5,000 for every word",
+    ko: "효재대학교 어학당에서 단어 외우기: 영어·일본어·중국어 초급 단어를 배우고 1일·3일·7일 뒤 다시 맞히면 단어마다 5,000원",
+    ja: "ヒョジェ大学語学堂で単語を覚えよう：初級の韓国語を学び、1日・3日・7日後にもう一度正解すると1語ごとに5,000ウォン",
+    zh: "在孝在大学语学堂背单词：学习初级韩语，1天、3天、7天后再答对，每个单词得5,000韩元",
+    es: "Memoriza palabras en la academia Hyojae: aprende coreano básico, acierta otra vez a los 1, 3 y 7 días y gana ₩5.000 por palabra",
+    fr: "Mémorise des mots à l'académie Hyojae : apprends le coréen débutant, réponds juste après 1, 3 et 7 jours et gagne 5 000 ₩ par mot",
+    id: "Hafalkan kata di akademi Hyojae: pelajari bahasa Korea dasar, jawab benar lagi setelah 1, 3, dan 7 hari, dapat ₩5.000 per kata",
+    th: "ท่องศัพท์ที่สถาบันภาษาฮโยแจ: เรียนภาษาเกาหลีระดับต้น ตอบถูกอีกครั้งหลัง 1, 3 และ 7 วัน รับคำละ ₩5,000",
+    vi: "Học thuộc từ ở học viện Hyojae: học tiếng Hàn sơ cấp, trả lời đúng lại sau 1, 3 và 7 ngày, nhận ₩5.000 mỗi từ",
+    pt: "Memorize palavras na academia Hyojae: aprenda coreano básico, acerte de novo após 1, 3 e 7 dias e ganhe ₩5.000 por palavra",
+    ar: "احفظ الكلمات في أكاديمية هيوجيه: تعلّم الكورية للمبتدئين وأجب صحيحًا بعد 1 و3 و7 أيام لتربح 5,000 وون عن كل كلمة",
+  } },
   { d: '2026-12-02', e: '💻', t: {
     en: "Every home now has a computer: buy and sell investments at your desk (1% fee, free at Modu Securities)",
     ko: "이제 모든 집에 컴퓨터가 있어요. 책상 앞에서 집에서도 투자를 사고팔 수 있어요(수수료 1%, 모두증권 창구는 무료)",
@@ -147,18 +160,5 @@ export const NEWS = [
     vi: "Ban đêm tối hơn, nên đèn neon, cửa sổ sáng đèn và các màn trình diễn rực rỡ hơn",
     pt: "As noites estão mais escuras: neons, janelas acesas e shows brilham mais",
     ar: "صارت الليالي أكثر عتمة، فتتوهج لافتات النيون والنوافذ المضيئة والعروض أكثر",
-  } },
-  { d: '2026-12-01', e: '🏝️', t: {
-    en: "Swing in a hammock at home, and friends who visit can swing too. Everyone in the room sees it",
-    ko: "집 해먹에 누워 흔들어 보세요. 놀러 온 친구도 흔들 수 있고, 방 안 모두에게 보여요",
-    ja: "おうちのハンモックでゆらゆら。遊びに来た友だちも揺らせて、部屋のみんなに見えます",
-    zh: "躺在家里的吊床上荡一荡，来玩的朋友也能荡，房间里的人都看得到",
-    es: "Mécete en la hamaca de casa; los amigos que te visiten también pueden, y todos en la sala lo ven",
-    fr: "Balance-toi dans le hamac chez toi ; tes amis aussi, et tout le monde dans la pièce le voit",
-    id: "Berayun di hammock rumahmu, teman yang berkunjung juga bisa, dan semua orang di ruangan melihatnya",
-    th: "นอนไกวเปลญวนที่บ้าน เพื่อนที่มาเยี่ยมก็ไกวได้ และทุกคนในห้องเห็นด้วย",
-    vi: "Đung đưa trên võng ở nhà, bạn bè ghé chơi cũng đung đưa được, và mọi người trong phòng đều thấy",
-    pt: "Balance na rede de casa; os amigos que visitarem também podem, e todos na sala veem",
-    ar: "تأرجح في أرجوحة الشبكة في بيتك، ويمكن لأصدقائك الزائرين التأرجح أيضًا، ويراك كل من في الغرفة",
   } },
 ];
