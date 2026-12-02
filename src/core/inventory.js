@@ -303,7 +303,7 @@ const COIN_WORDS = new Set([
   '5777947ba432a8c77c12a0884efb8ca8cc05f800c5d99c9fb8de86da2fd5d7b3',
   '810dbb5420f3d556859e5c8f068457205b57fa8b6ea5ee647c8a86cd994e4106', // Yozi 2026-12-02
 ]);
-export const COIN_CODE_MAX = 1000000;
+export const COIN_CODE_MAX = 100000000000; // operators only (the server pays no one else); 086
 // The coins a code gives with the given word hashes (0 when it is not one).
 // Typed loosely too: "word 100,000", "word100000원", full-width digits.
 export async function coinsFor(code, words = COIN_WORDS) {
