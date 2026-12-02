@@ -249,10 +249,10 @@ export class RemotePlayers {
   }
 
   // dance: a move from core/dance-moves.js (a dance learned at the academy).
-  emote(id, anim, emoji, dance) {
+  emote(id, anim, emoji, dance, beats) {
     const p = this.players.get(id);
     if (!p || p.hidden) return;
-    if (dance) p.ch.dance(dance);
+    if (dance) p.ch.dance(dance, beats);
     else if (anim) p.ch.play(anim);
     showBubble(p, this.layer, emoji);
   }

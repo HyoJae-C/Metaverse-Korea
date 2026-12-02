@@ -1,7 +1,7 @@
 // End-to-end check: Modu Dance Academy (Hongdae). Walk up to the teacher,
 // open the class list, pay for the starter move, watch, then tap on every
-// beat of your turn: the move is learned; the emote wheel's 💃 opens it and
-// dances it.
+// beat of your turn: day 1 of 2 is learned, so the emote wheel's 💃 opens
+// it and dances its first half.
 //   npm run build && npx vite preview --port 4173 &
 //   node tests/e2e/dance-academy.mjs http://localhost:4173/ [screenshot dir]
 import { chromium } from 'playwright';

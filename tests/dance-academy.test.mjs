@@ -1,10 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { DANCE_IDS, DANCE_MOVES, dancePoseAt } from '../src/core/dance-moves.js';
+import { DANCE_IDS, DANCE_MOVES, dancePoseAt, danceDays, learnedBeats } from '../src/core/dance-moves.js';
 import { judgeTap, lessonScore, LESSON, LocalDance, DANCE_PRICE, beatState } from '../src/core/dance-lesson.js';
-import { learnedDances } from '../src/core/dance-slots.js';
-import { getEmote, danceEmote } from '../src/data/emotes.js';
+import { learnedDances, danceProgress } from '../src/core/dance-slots.js';
+import { getEmote, danceEmote, partDanceId } from '../src/data/emotes.js';
 
 const memory = () => {
   const m = new Map();
@@ -31,6 +31,24 @@ test('a dance emote goes over the network by its own id and plays its move', () 
   assert.equal(getEmote('dn-wave').dance, 'wave');
   assert.equal(danceEmote('spin').id, 'dn-spin');
   assert.equal(getEmote('wave').dance, undefined); // (the basic wave stays a wave)
+  // Part learned: the id says how many beats.
+  assert.equal(partDanceId('spin', 3), 'dn-spin.3');
+  assert.equal(partDanceId('spin', 8), 'dn-spin');
+  assert.equal(getEmote('dn-spin.3').dance, 'spin');
+  assert.equal(getEmote('dn-spin.3').beats, 3);
+  assert.equal(getEmote('dn-spin.9'), null);
+});
+
+test('days: starter 2, intermediate 3, advanced 5; each day learns more of the 8 beats', () => {
+  assert.equal(danceDays('step'), 2);
+  assert.equal(danceDays('wave'), 3);
+  assert.equal(danceDays('freeze'), 5);
+  assert.equal(learnedBeats('step', 0), 0);
+  assert.equal(learnedBeats('step', 1), 4);
+  assert.equal(learnedBeats('step', 2), 8);
+  assert.equal(learnedBeats('wave', 1), 3);
+  assert.equal(learnedBeats('freeze', 1), 2);
+  assert.equal(learnedBeats('freeze', 9), 8);
 });
 
 test('prices: starter 50,000, intermediate 100,000, advanced 200,000, as the server has them', () => {
@@ -38,7 +56,7 @@ test('prices: starter 50,000, intermediate 100,000, advanced 200,000, as the ser
   assert.equal(DANCE_PRICE.wave, 100000);
   assert.equal(DANCE_PRICE.freeze, 200000);
   const sql = readFileSync(new URL('../supabase/095_dance.sql', import.meta.url), 'utf8');
-  for (const id of DANCE_IDS) assert.match(sql, new RegExp(`\\('${id}', \\d, ${DANCE_PRICE[id]}, \\d\\)`), id);
+  for (const id of DANCE_IDS) assert.match(sql, new RegExp(`\\('${id}', \\d, ${DANCE_PRICE[id]}, \\d, ${danceDays(id)}\\)`), id);
 });
 
 test('a tap counts on the beat, within a quarter beat, only in your turn', () => {
@@ -59,19 +77,27 @@ test('tapping non-stop does not pass: each tap off the beat takes one away', () 
   assert.equal(lessonScore(2, 9), 0);
 });
 
-test('signed out: pay once, pass the lesson, then the move is learned (the wheel\'s 💃 opens it)', async () => {
+test('signed out: pay once, a lesson a day; on the wheel from day one (the wheel\'s 💃 opens it)', async () => {
   const storage = memory();
   const wallet = fakeWallet(120000);
-  const k = new LocalDance(wallet, storage);
+  let now = Date.UTC(2026, 11, 2, 3); // noon in Korea
+  const k = new LocalDance(wallet, storage, () => now);
   assert.deepEqual((await k.pass('step')).error, 'unpaid');
   assert.deepEqual(await k.buy('step', {}), { move: 'step', price: 50000 });
   assert.equal(wallet.coins, 70000);
   assert.equal((await k.buy('step', {})).error, 'owned', 'paid once');
   assert.equal((await k.buy('spin', {})).error, 'poor');
-  assert.deepEqual((await k.mine()).moves, { step: { paid: true, passed: false } });
+  assert.deepEqual((await k.mine()).moves, { step: { paid: true, days: 0, need: 2, today: false } });
   assert.deepEqual(learnedDances(storage), []);
-  await k.pass('step');
-  assert.deepEqual(learnedDances(storage), ['step']);
+  assert.deepEqual(await k.pass('step'), { move: 'step', days: 1, need: 2 });
+  assert.deepEqual(learnedDances(storage), ['step'], 'on the wheel from day one');
+  assert.equal((await k.pass('step')).error, 'today', 'one lesson a day');
+  assert.deepEqual((await k.mine()).moves.step, { paid: true, days: 1, need: 2, today: true });
+  now += 24 * 3600e3;
+  assert.deepEqual(await k.pass('step'), { move: 'step', days: 2, need: 2 });
+  assert.deepEqual(danceProgress(storage), { step: 2 });
+  now += 24 * 3600e3;
+  assert.deepEqual(await k.pass('step'), { move: 'step', days: 2, need: 2 }, 'learned stays learned');
 });
 
 test('the academy stands in Hongdae on the climbing gym\'s old lot, with the K-POP playlist', () => {

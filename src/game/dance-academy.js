@@ -1,9 +1,10 @@
 // Modu Dance Academy (모두 댄스 아카데미) in Hongdae: pay for a lesson, watch
 // the teacher dance a move for two bars, then dance it yourself, tapping on
 // each beat of the class music (the K-POP club playlist, the game's own
-// songs: core/club-music.js). Six of eight on the beat and the move is
-// yours; a missed lesson is tried again for free. A learned move is danced from
-// the emote wheel's 💃 petal (core/dance-slots.js).
+// songs: core/club-music.js). Six of eight on the beat passes the day's
+// lesson; a missed lesson is tried again for free. Paid once, a lesson a day
+// for the move's days (2, 3 or 5): from the first day it's on the emote
+// wheel's 💃 petal (core/dance-slots.js), danced as far as you've learned.
 // Rules and keepers: core/dance-lesson.js; the room: core/dance-hall.js;
 // the server: supabase/095_dance.sql.
 //
@@ -11,8 +12,9 @@
 import { t } from '../core/i18n.js';
 import { won } from '../core/money.js';
 import { newOpId } from '../core/wallet.js';
-import { DANCE_IDS, DANCE_MOVES, DANCE_EMOJI, DANCE_BPM } from '../core/dance-moves.js';
-import { DANCE_LEVEL, LESSON, LocalDance, SupabaseDance, judgeTap, beatState, lessonScore } from '../core/dance-lesson.js';
+import { DANCE_IDS, DANCE_MOVES, DANCE_EMOJI, DANCE_BPM, DANCE_BEATS, learnedBeats } from '../core/dance-moves.js';
+import { partDanceId } from '../data/emotes.js';
+import { DANCE_LEVEL, danceDays, LESSON, LocalDance, SupabaseDance, judgeTap, beatState, lessonScore } from '../core/dance-lesson.js';
 
 const STYLE = `
 .dance-panel { z-index: 7; max-height: min(78vh, 640px); overflow-y: auto; overscroll-behavior: contain; }
@@ -72,7 +74,7 @@ export function createDanceAcademy(game) {
     return keeper;
   };
   const inside = () => game.interior?.store?.workshop === 'dance';
-  const errText = (e) => t('dance.err.' + (['poor', 'owned', 'closed', 'signin', 'nosave', 'missing', 'unpaid'].includes(e) ? e : 'network'));
+  const errText = (e) => t('dance.err.' + (['poor', 'owned', 'closed', 'signin', 'nosave', 'missing', 'unpaid', 'today'].includes(e) ? e : 'network'));
 
   async function load() {
     const r = await store().mine();
@@ -93,7 +95,8 @@ export function createDanceAcademy(game) {
   }
   function close() { panel.hidden = true; }
 
-  // The class list: three levels, each move with its price or ✓.
+  const isDone = (e) => !!e && e.days >= e.need;
+  // The class list: three levels, each move with its price, its days so far, or ✓.
   async function open() {
     frame('💃 ' + t('dance.title'));
     panel.append(el('p', 'order-hint', t('dance.asking')));
@@ -104,15 +107,18 @@ export function createDanceAcademy(game) {
     panel.append(el('p', 'order-hint', t('dance.intro')));
     if (!state.open) panel.append(el('p', 'order-hint', errText('closed')));
     for (const lv of [1, 2, 3]) {
-      panel.append(el('div', 'dance-level', t('dance.level.' + lv)));
+      panel.append(el('div', 'dance-level', t('dance.levelDays', { level: t('dance.level.' + lv), n: danceDays(DANCE_IDS.find((x) => DANCE_LEVEL[x] === lv)) })));
       for (const m of DANCE_IDS.filter((x) => DANCE_LEVEL[x] === lv)) {
         const mine = state.moves[m];
-        const row = el('button', 'dance-row' + (mine?.passed ? ' done' : ''));
+        const done = isDone(mine);
+        const row = el('button', 'dance-row' + (done ? ' done' : ''));
         const mid = el('span');
         mid.append(el('b', null, moveName(m)), el('small', null, t('dance.desc.' + m)));
         row.append(el('span', 'em', DANCE_EMOJI[m]), mid,
-          el('span', 'tag', mine?.passed ? '✓ ' + t('dance.learned') : mine?.paid ? t('dance.again') : won(state.prices[m])));
-        row.onclick = () => (mine?.passed ? learned(m, open) : mine?.paid ? startLesson(m) : buy(m, row));
+          el('span', 'tag', done ? '✓ ' + t('dance.learned')
+            : mine?.paid ? t(mine.today ? 'dance.tomorrow' : 'dance.lessonDay', { d: mine.today ? mine.days : mine.days + 1, n: mine.need })
+            : won(state.prices[m])));
+        row.onclick = () => (done || mine?.today ? learned(m, open) : mine?.paid ? startLesson(m) : buy(m, row));
         panel.append(row);
       }
     }
@@ -133,7 +139,7 @@ export function createDanceAcademy(game) {
     if (r.error) { if (r.error !== 'declined') game.toast(errText(r.error)); return; }
     game.refreshWallet?.();
     game.sfx?.pop?.();
-    state.moves[m] = { paid: true, passed: false };
+    state.moves[m] = { paid: true, days: 0, need: danceDays(m), today: false };
     startLesson(m);
   }
 
@@ -223,6 +229,13 @@ export function createDanceAcademy(game) {
     L.msg.textContent = t('dance.passing');
     const r = await store().pass(L.m);
     if (lesson !== L) return;
+    if (r.error === 'today') { // (another tab or device had today's lesson already)
+      if (state?.moves[L.m]) state.moves[L.m].today = true;
+      game.toast(errText('today'));
+      stopLesson();
+      learned(L.m, open);
+      return;
+    }
     if (r.error) {
       L.msg.textContent = errText(r.error);
       const again = el('button', 'primary', t('dance.retrySave'));
@@ -230,10 +243,11 @@ export function createDanceAcademy(game) {
       L.tap.replaceWith(again);
       return;
     }
-    if (state) state.moves[L.m] = { paid: true, passed: true };
+    const days = r.days ?? danceDays(L.m), need = r.need ?? danceDays(L.m);
+    if (state) state.moves[L.m] = { paid: true, days, need, today: days < need };
     game.me.play?.('cheer');
     game.sfx?.pop?.();
-    game.toast(t('dance.pass', { move: moveName(L.m) }));
+    game.toast(days >= need ? t('dance.pass', { move: moveName(L.m) }) : t('dance.dayPass', { d: days, n: need }));
     stopLesson();
     learned(L.m, open);
   }
@@ -249,12 +263,19 @@ export function createDanceAcademy(game) {
     bar.hidden = true;
   }
 
-  // A learned move: where to find it (the 💃 petal on the wheel), and a go.
+  // A move learned a day or more: where to find it (the 💃 petal on the
+  // wheel), how far it goes, and a go.
   function learned(m, back) {
+    const e = state?.moves[m];
+    const days = e ? e.days : danceDays(m), need = e?.need || danceDays(m);
+    const beats = learnedBeats(m, days);
     frame(DANCE_EMOJI[m] + ' ' + moveName(m), back);
-    panel.append(el('p', 'order-hint', t('dance.wheelIntro')));
+    if (days < need) {
+      panel.append(el('p', 'order-hint', t('dance.partIntro', { d: days, n: need, beats, total: DANCE_BEATS })));
+      if (e?.today) panel.append(el('p', 'order-hint', t('dance.err.today')));
+    } else panel.append(el('p', 'order-hint', t('dance.wheelIntro')));
     const tryIt = el('button', 'primary', '▶ ' + t('dance.try'));
-    tryIt.onclick = () => { close(); game.me.dance(m); game.net?.sendEmote?.('dn-' + m); };
+    tryIt.onclick = () => { close(); game.me.dance(m, beats < DANCE_BEATS ? beats : 0); game.net?.sendEmote?.(partDanceId(m, beats)); };
     panel.append(tryIt);
   }
 

@@ -11,10 +11,16 @@
 --                         note 'dance:<move>'), and keeps the move as paid.
 --                         Paying twice for a move is refused ('owned'); a
 --                         retried op answers the same as the first time.
---   dance_pass(move)      the lesson was danced (in the game, on the beat):
---                         the move is learned. Only for a paid move, and
---                         free: a failed lesson is tried again at no cost.
---   dance_mine()          my moves: [{ move, passed }] and the price list.
+--   dance_pass(move)      today's lesson was danced (in the game, on the
+--                         beat): one more day of the move learned. One a
+--                         day (Korean days); the move is learned after its
+--                         level's days (dance_prices.days: starter 2,
+--                         intermediate 3, advanced 5, Yozi 2026-12-03).
+--                         Only for a paid move, and free: a failed lesson
+--                         is tried again at no cost. A move is danced on
+--                         the wheel from its first day, as far as learned.
+--   dance_mine()          my moves: [{ move, days, need, today, passed }]
+--                         and the price list.
 --
 -- Operator:
 --   Prices, or close the academy:
@@ -37,12 +43,14 @@ create table if not exists public.dance_prices (
   move text primary key check (move ~ '^[a-z]{2,16}$'),
   level smallint not null check (level between 1 and 3),
   price int not null check (price between 0 and 100000000),
-  ord smallint not null
+  ord smallint not null,
+  days smallint not null default 1 check (days between 1 and 30) -- days of lessons to learn it
 );
-insert into public.dance_prices (move, level, price, ord) values
-  ('step', 1, 50000, 1), ('pump', 1, 50000, 2), ('heart', 1, 50000, 3),
-  ('wave', 2, 100000, 4), ('star', 2, 100000, 5), ('shimmy', 2, 100000, 6),
-  ('spin', 3, 200000, 7), ('freeze', 3, 200000, 8)
+alter table public.dance_prices add column if not exists days smallint not null default 1 check (days between 1 and 30);
+insert into public.dance_prices (move, level, price, ord, days) values
+  ('step', 1, 50000, 1, 2), ('pump', 1, 50000, 2, 2), ('heart', 1, 50000, 3, 2),
+  ('wave', 2, 100000, 4, 3), ('star', 2, 100000, 5, 3), ('shimmy', 2, 100000, 6, 3),
+  ('spin', 3, 200000, 7, 5), ('freeze', 3, 200000, 8, 5)
   on conflict (move) do nothing;
 alter table public.dance_prices enable row level security;
 revoke all on public.dance_prices from anon, authenticated;
@@ -53,24 +61,29 @@ create table if not exists public.dance_moves (
   op_id uuid not null,       -- the payment (coin_ledger op_id)
   price int not null,        -- what it cost
   paid_at timestamptz not null default now(),
-  passed_at timestamptz,     -- null until the lesson is danced
+  days smallint not null default 0, -- days of lessons passed
+  last_day date,             -- the Korean day of the last lesson passed
+  passed_at timestamptz,     -- null until every day is done
   primary key (user_id, move)
 );
+alter table public.dance_moves add column if not exists days smallint not null default 0;
+alter table public.dance_moves add column if not exists last_day date;
 alter table public.dance_moves enable row level security;
 revoke all on public.dance_moves from anon, authenticated;
 
--- { status: 'ok', open, moves: [{ move, passed }], prices: [{ move, level, price }] }
+-- { status: 'ok', open, moves: [{ move, days, need, today, passed }], prices: [{ move, level, price, days }] }
 create or replace function public.dance_mine() returns jsonb
 language plpgsql stable security definer set search_path = public as $$
 declare
   uid uuid := auth.uid();
+  today date := (now() at time zone 'Asia/Seoul')::date;
 begin
   if uid is null then return jsonb_build_object('status', 'signin'); end if;
   return jsonb_build_object('status', 'ok',
     'open', (select open from public.dance_settings where id = 1),
-    'moves', coalesce((select jsonb_agg(jsonb_build_object('move', m.move, 'passed', m.passed_at is not null) order by p.ord)
+    'moves', coalesce((select jsonb_agg(jsonb_build_object('move', m.move, 'days', m.days, 'need', p.days, 'today', m.last_day = today, 'passed', m.passed_at is not null) order by p.ord)
       from public.dance_moves m join public.dance_prices p using (move) where m.user_id = uid), '[]'::jsonb),
-    'prices', coalesce((select jsonb_agg(jsonb_build_object('move', p.move, 'level', p.level, 'price', p.price) order by p.ord)
+    'prices', coalesce((select jsonb_agg(jsonb_build_object('move', p.move, 'level', p.level, 'price', p.price, 'days', p.days) order by p.ord)
       from public.dance_prices p), '[]'::jsonb));
 end $$;
 revoke all on function public.dance_mine() from public, anon;
@@ -114,16 +127,28 @@ end $$;
 revoke all on function public.dance_buy(uuid, text) from public, anon;
 grant execute on function public.dance_buy(uuid, text) to authenticated;
 
--- The lesson was danced. → { status: 'ok', move } or signin, unpaid.
+-- Today's lesson was danced. → { status: 'ok', move, days, need } or
+-- signin, unpaid, today (today's lesson of this move is done already).
 create or replace function public.dance_pass(p_move text) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare
   uid uuid := auth.uid();
+  today date := (now() at time zone 'Asia/Seoul')::date;
+  m public.dance_moves;
+  v_need int;
 begin
   if uid is null then return jsonb_build_object('status', 'signin'); end if;
-  update public.dance_moves set passed_at = coalesce(passed_at, now()) where user_id = uid and move = p_move;
+  select * into m from public.dance_moves where user_id = uid and move = p_move for update;
   if not found then return jsonb_build_object('status', 'unpaid'); end if;
-  return jsonb_build_object('status', 'ok', 'move', p_move);
+  select days into v_need from public.dance_prices where move = p_move;
+  if m.days >= v_need then
+    return jsonb_build_object('status', 'ok', 'move', p_move, 'days', v_need, 'need', v_need);
+  end if;
+  if m.last_day = today then return jsonb_build_object('status', 'today', 'days', m.days, 'need', v_need); end if;
+  update public.dance_moves set days = days + 1, last_day = today,
+    passed_at = case when days + 1 >= v_need then now() else null end
+    where user_id = uid and move = p_move returning * into m;
+  return jsonb_build_object('status', 'ok', 'move', p_move, 'days', m.days, 'need', v_need);
 end $$;
 revoke all on function public.dance_pass(text) from public, anon;
 grant execute on function public.dance_pass(text) to authenticated;

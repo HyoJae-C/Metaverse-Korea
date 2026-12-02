@@ -4,7 +4,7 @@
 // chibi built below from simple rounded shapes is never shown: its head and
 // body only measure where hats, glasses and bags go before they move onto
 // the model's bones.
-import { DANCE_MOVES, DANCE_EMOTE_S, dancePoseAt } from './dance-moves.js';
+import { DANCE_MOVES, DANCE_EMOTE_S, DANCE_BPM, dancePoseAt } from './dance-moves.js';
 import * as THREE from 'three';
 import { makeTandem, makeCar, makeLimo, makeMoto, makeHelmet, makeZooCart } from './bikes.js';
 import { attachModel } from './model-pack.js';
@@ -460,7 +460,8 @@ export function createCharacter(rawLook) {
     // A dance from the emote wheel (core/dance-moves.js), DANCE_EMOTE_S
     // long; or playMoves(fn, dur) for any timed move (the academy's lesson).
     // Only on the rigged models (the primitive chibi just shows the bubble).
-    dance(id) { if (DANCE_MOVES[id]) model?.playMoves?.((t) => dancePoseAt(id, t), DANCE_EMOTE_S); },
+    // beats: only the first beats of it (a move still being learned).
+    dance(id, beats) { if (DANCE_MOVES[id]) model?.playMoves?.((t) => dancePoseAt(id, t), beats ? Math.min(DANCE_EMOTE_S, beats * 60 / DANCE_BPM) : DANCE_EMOTE_S); },
     playMoves(fn, dur) { model?.playMoves?.(fn, dur); },
     // Body emotes: bow, laugh, angry, shrug, cheer, clap, cry.
     play(name) {

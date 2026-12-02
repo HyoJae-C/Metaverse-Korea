@@ -6,10 +6,10 @@
 // petal opens the learned dances in place of the petals (↩ goes back), so
 // the wheel stays the same size however many dances there are (Yozi
 // 2026-12-02). Not in those rooms.
-import { ownedPacks, emoteIn, ROOM_EMOTES, danceEmote } from '../data/emotes.js';
+import { ownedPacks, emoteIn, ROOM_EMOTES, danceEmote, partDanceId } from '../data/emotes.js';
 import { showBubble } from '../core/players.js';
-import { learnedDances, onDanceSlots } from '../core/dance-slots.js';
-import { DANCE_IDS } from '../core/dance-moves.js';
+import { learnedDances, danceProgress, onDanceSlots } from '../core/dance-slots.js';
+import { DANCE_IDS, learnedBeats } from '../core/dance-moves.js';
 
 export function createEmoteWheel(game) {
   const { $, missionEvent, myLabel } = game;
@@ -24,10 +24,12 @@ export function createEmoteWheel(game) {
     if (!em) return; // (hidden in this room)
     missionEvent('emote');
     if (game.onSquare()) missionEvent('squareEmote');
-    if (em.dance) game.me.dance(em.dance);
+    // A dance still being learned: only as far as it's learned (core/dance-moves.js learnedBeats).
+    const beats = em.dance ? learnedBeats(em.dance, danceProgress()[em.dance] || 0) : 0;
+    if (em.dance) game.me.dance(em.dance, beats < 8 ? beats : 0);
     else if (em.anim) game.me.play(em.anim);
     showBubble(myLabel, $('labels'), em.emoji);
-    game.net.sendEmote(em.id);
+    game.net.sendEmote(em.dance ? partDanceId(em.dance, beats) : em.id);
   }
   const petals = emoteList.map((em, i) => {
     const b = document.createElement('button');

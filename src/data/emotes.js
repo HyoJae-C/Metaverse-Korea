@@ -71,9 +71,15 @@ const BY_ID = new Map([
   ...Object.entries(ROOM_EMOTES).flatMap(([room, swaps]) => Object.values(swaps).filter(Boolean).map((e) => [e.id, { ...e, pack: 'room', room }])),
 ]);
 
+// 'dn-<move>.<beats>': a dance learned only partly, its first beats (1–7).
 export function getEmote(id) {
-  return BY_ID.get(id) || null;
+  const e = BY_ID.get(id);
+  if (e) return e;
+  const m = /^(dn-[a-z]+)\.([1-7])$/.exec(String(id));
+  const d = m && BY_ID.get(m[1]);
+  return d ? { ...d, id, beats: Number(m[2]) } : null;
 }
+export const partDanceId = (move, beats) => 'dn-' + move + (beats > 0 && beats < 8 ? '.' + beats : '');
 
 // Which packs the player owns. Free packs for now; a shop/account service
 // will supply purchased pack ids later.

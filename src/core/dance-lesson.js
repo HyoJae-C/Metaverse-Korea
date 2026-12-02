@@ -2,12 +2,14 @@
 // prices, the lesson's beat check, and who keeps what you paid for: the
 // server when signed in (supabase/095_dance.sql), this browser otherwise.
 // Loaded with the academy, not in the first download.
-import { DANCE_IDS, DANCE_MOVES } from './dance-moves.js';
-import { learnedDances, setLearnedDances } from './dance-slots.js';
+import { DANCE_IDS, DANCE_MOVES, DANCE_LEVEL, danceDays } from './dance-moves.js';
+import { danceProgress, setDanceProgress } from './dance-slots.js';
+import { kstDay } from './country.js';
 
-// level 1 입문 (starter), 2 중급, 3 고급. The server has its own copy of the
-// prices (dance_prices) and charges those.
-export const DANCE_LEVEL = { step: 1, pump: 1, heart: 1, wave: 2, star: 2, shimmy: 2, spin: 3, freeze: 3 };
+export { DANCE_LEVEL, danceDays };
+// The price of each level. The server has its own copy of the prices
+// (dance_prices) and charges those. Paid once; then a lesson a day until
+// the move's days are done (dance-moves.js LEVEL_DAYS).
 export const LEVEL_PRICE = { 1: 50000, 2: 100000, 3: 200000 };
 export const DANCE_PRICE = Object.fromEntries(DANCE_IDS.map((m) => [m, LEVEL_PRICE[DANCE_LEVEL[m]]]));
 
@@ -33,23 +35,27 @@ export const lessonScore = (hits, off) => Math.max(0, hits - off);
 // or null (still coming).
 export const beatState = (i, hits, pos, from) => (hits.has(i) ? 'hit' : pos > from + i + LESSON.WINDOW ? 'miss' : null);
 
-// Moves as { move: { paid, passed } } and the prices, from either keeper.
+// Moves as { move: { paid, days, need, today } } (today: today's lesson is
+// done) and the prices, from either keeper. pass(move) → { move, days, need }
+// or error 'today' (one lesson a day), 'unpaid'.
 const known = (m) => !!DANCE_MOVES[m];
+const entry = (m, days, today) => ({ paid: true, days, need: danceDays(m), today: !!today });
 
-// Signed out (or no server): the wallet in this browser pays, and the
-// moves are kept in mk.danceOwned (paid) and mk.dances (learned).
+// Signed out (or no server): the wallet in this browser pays; the moves
+// are kept in mk.danceOwned (paid), mk.dances (days) and mk.danceLast (the
+// Korean day of each move's last lesson).
 export class LocalDance {
-  constructor(wallet, storage = globalThis.localStorage) {
-    Object.assign(this, { wallet, storage });
+  constructor(wallet, storage = globalThis.localStorage, now = () => Date.now()) {
+    Object.assign(this, { wallet, storage, now });
     this.shared = false;
   }
-  _paid() {
-    try { const v = JSON.parse(this.storage?.getItem('mk.danceOwned') || '[]'); return Array.isArray(v) ? v.filter(known) : []; } catch { return []; }
-  }
+  _get(k, d) { try { return JSON.parse(this.storage?.getItem(k) || 'null') ?? d; } catch { return d; } }
+  _set(k, v) { try { this.storage?.setItem(k, JSON.stringify(v)); } catch { /* storage blocked */ } }
+  _paid() { const v = this._get('mk.danceOwned', []); return Array.isArray(v) ? v.filter(known) : []; }
   async mine() {
-    const passed = new Set(learnedDances(this.storage));
+    const days = danceProgress(this.storage), last = this._get('mk.danceLast', {}), today = kstDay(this.now());
     const moves = {};
-    for (const m of new Set([...this._paid(), ...passed])) moves[m] = { paid: true, passed: passed.has(m) };
+    for (const m of new Set([...this._paid(), ...Object.keys(days)])) moves[m] = entry(m, days[m] || 0, last[m] === today);
     return { open: true, moves, prices: { ...DANCE_PRICE } };
   }
   // note: the receipt line ({ k, v }). Asks first (wallet.spend's question).
@@ -59,13 +65,19 @@ export class LocalDance {
     const price = DANCE_PRICE[move];
     if (price > this.wallet.coins) return { error: 'poor' };
     if (!this.wallet.spend(price, note)) return { error: this.wallet.justDeclined ? 'declined' : 'poor' };
-    try { this.storage?.setItem('mk.danceOwned', JSON.stringify([...this._paid(), move])); } catch { /* storage blocked */ }
+    this._set('mk.danceOwned', [...this._paid(), move]);
     return { move, price };
   }
   async pass(move) {
     if (!this._paid().includes(move)) return { error: 'unpaid' };
-    setLearnedDances([...learnedDances(this.storage), move], this.storage);
-    return { move };
+    const p = danceProgress(this.storage), last = this._get('mk.danceLast', {}), today = kstDay(this.now());
+    const need = danceDays(move);
+    if ((p[move] || 0) >= need) return { move, days: need, need };
+    if (last[move] === today) return { error: 'today' };
+    p[move] = (p[move] || 0) + 1;
+    this._set('mk.danceLast', { ...last, [move]: today });
+    setDanceProgress(p, this.storage);
+    return { move, days: p[move], need };
   }
 }
 
@@ -88,11 +100,11 @@ export class SupabaseDance {
     const d = await this._call('dance_mine', {});
     if (d.error) return d;
     const moves = {};
-    for (const r of d.moves || []) if (known(r.move)) moves[r.move] = { paid: true, passed: !!r.passed };
+    for (const r of d.moves || []) if (known(r.move)) moves[r.move] = entry(r.move, Number(r.days) || 0, r.today);
     const prices = { ...DANCE_PRICE };
     for (const p of d.prices || []) if (known(p.move)) prices[p.move] = (Number(p.price) || 0) * this._sf();
     // The server's word is what this browser shows on the wheel.
-    setLearnedDances(Object.keys(moves).filter((m) => moves[m].passed), this.storage);
+    setDanceProgress(Object.fromEntries(Object.entries(moves).map(([m, e]) => [m, e.days])), this.storage);
     return { open: d.open !== false, moves, prices };
   }
   // op: a fresh id for this payment (a retry with the same op pays once).
@@ -108,7 +120,8 @@ export class SupabaseDance {
   async pass(move) {
     const d = await this._call('dance_pass', { p_move: move });
     if (d.error) return d;
-    setLearnedDances([...learnedDances(this.storage), move], this.storage);
-    return { move };
+    const days = Number(d.days) || 0;
+    setDanceProgress({ ...danceProgress(this.storage), [move]: days }, this.storage);
+    return { move, days, need: Number(d.need) || danceDays(move) };
   }
 }

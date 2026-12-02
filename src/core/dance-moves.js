@@ -70,6 +70,16 @@ export const DANCE_EMOJI = { step: '👏', pump: '✊', heart: '🫶', wave: '�
 // A dance played from the wheel lasts this long, at a steady 120 bpm.
 export const DANCE_EMOTE_S = 4;
 export const DANCE_BPM = 120;
+export const DANCE_BEATS = DANCE_EMOTE_S * DANCE_BPM / 60; // 8
+
+// Level 1 입문 (starter), 2 중급, 3 고급, and how many days of lessons each
+// takes (one lesson a day, Yozi 2026-12-03). The server has its own copy.
+export const DANCE_LEVEL = { step: 1, pump: 1, heart: 1, wave: 2, star: 2, shimmy: 2, spin: 3, freeze: 3 };
+export const LEVEL_DAYS = { 1: 2, 2: 3, 3: 5 };
+export const danceDays = (id) => LEVEL_DAYS[DANCE_LEVEL[id]] || 1;
+// A move goes on the wheel after its first day, but dances only as far as
+// it's learned: the first beats of the 8 (Yozi 2026-12-03). → 1..8
+export const learnedBeats = (id, days) => Math.max(0, Math.min(DANCE_BEATS, Math.ceil(DANCE_BEATS * Math.min(days, danceDays(id)) / danceDays(id))));
 
 // The pose of move `id` t seconds in (for the wheel's 4-second dance).
 export function dancePoseAt(id, t, bpm = DANCE_BPM) {
