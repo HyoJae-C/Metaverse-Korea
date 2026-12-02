@@ -107,8 +107,11 @@ export function createDanceAcademy(game) {
     panel.append(el('p', 'order-hint', t('dance.intro')));
     if (!state.open) panel.append(el('p', 'order-hint', errText('closed')));
     for (const lv of [1, 2, 3]) {
-      panel.append(el('div', 'dance-level', t('dance.levelDays', { level: t('dance.level.' + lv), n: danceDays(DANCE_IDS.find((x) => DANCE_LEVEL[x] === lv)) })));
-      for (const m of DANCE_IDS.filter((x) => DANCE_LEVEL[x] === lv)) {
+      // The moves taught now (the price list), and any I paid for before.
+      const list = DANCE_IDS.filter((x) => DANCE_LEVEL[x] === lv && (state.prices[x] != null || state.moves[x]));
+      if (!list.length) continue;
+      panel.append(el('div', 'dance-level', t('dance.levelDays', { level: t('dance.level.' + lv), n: danceDays(list[0]) })));
+      for (const m of list) {
         const mine = state.moves[m];
         const done = isDone(mine);
         const row = el('button', 'dance-row' + (done ? ' done' : ''));
@@ -127,6 +130,7 @@ export function createDanceAcademy(game) {
   async function buy(m, row) {
     if (busy || !state?.open) return;
     const price = state.prices[m];
+    if (price == null) return;
     const note = { k: 'ledger.dance', v: { move: moveName(m) } };
     if (price > game.wallet.coins) { game.toast(errText('poor')); return; }
     const k = store();

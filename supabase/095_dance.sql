@@ -2,10 +2,11 @@
 -- Run once, after 094 (094_vocab_levels): Supabase → SQL Editor → New query → paste → Run.
 -- Safe to run again. Needs 015_wallet.sql and 018_won.sql.
 --
--- A player pays for a lesson in one of eight dance moves (the game's own
--- steps: src/core/dance-moves.js) and learns it on the beat with the
--- teacher; a learned move can take a basic emote's place on the emote
--- wheel. The server keeps the receipt of every lesson paid:
+-- A player pays for a lesson in a dance move (the game's own steps:
+-- src/core/dance-moves.js) and learns it on the beat with the teacher; a
+-- learned move goes on the emote wheel's 💃 petal. Eight moves are made;
+-- three are taught for now, one per level (dance_prices.on_sale: step,
+-- wave, spin, Yozi 2026-12-03). The server keeps the receipt of every lesson paid:
 --   dance_buy(op, move)   pays the move's price (dance_prices) from the
 --                         wallet, with a coin_ledger line (kind 'dance',
 --                         note 'dance:<move>'), and keeps the move as paid.
@@ -23,8 +24,11 @@
 --                         and the price list.
 --
 -- Operator:
---   Prices, or close the academy:
+--   Prices, a move on or off the class list (signed-in players see this
+--   list; signed out, the game's own DANCE_OPEN in src/core/dance-lesson.js),
+--   or close the academy:
 --     update public.dance_prices set price = 70000 where move = 'step';
+--     update public.dance_prices set on_sale = true where move = 'heart';
 --     update public.dance_settings set open = false;
 --   Lessons paid today:
 --     select note, count(*), -sum(n) from public.coin_ledger
@@ -52,6 +56,10 @@ insert into public.dance_prices (move, level, price, ord, days) values
   ('wave', 2, 100000, 4, 3), ('star', 2, 100000, 5, 3), ('shimmy', 2, 100000, 6, 3),
   ('spin', 3, 200000, 7, 5), ('freeze', 3, 200000, 8, 5)
   on conflict (move) do nothing;
+-- Taught now: one move per level (set once; later runs keep what the operator set).
+alter table public.dance_prices add column if not exists on_sale boolean;
+update public.dance_prices set on_sale = move in ('step', 'wave', 'spin') where on_sale is null;
+alter table public.dance_prices alter column on_sale set default false, alter column on_sale set not null;
 alter table public.dance_prices enable row level security;
 revoke all on public.dance_prices from anon, authenticated;
 
@@ -84,13 +92,13 @@ begin
     'moves', coalesce((select jsonb_agg(jsonb_build_object('move', m.move, 'days', m.days, 'need', p.days, 'today', m.last_day = today, 'passed', m.passed_at is not null) order by p.ord)
       from public.dance_moves m join public.dance_prices p using (move) where m.user_id = uid), '[]'::jsonb),
     'prices', coalesce((select jsonb_agg(jsonb_build_object('move', p.move, 'level', p.level, 'price', p.price, 'days', p.days) order by p.ord)
-      from public.dance_prices p), '[]'::jsonb));
+      from public.dance_prices p where p.on_sale), '[]'::jsonb));
 end $$;
 revoke all on function public.dance_mine() from public, anon;
 grant execute on function public.dance_mine() to authenticated;
 
 -- Pay for a lesson. → { status: 'ok', move, price, coins, ver } or status
--- signin, bad, closed, move (no such move), owned (paid for already),
+-- signin, bad, closed, move (no such move, or not taught now), owned (paid for already),
 -- poor (not enough in the wallet), nosave (no server wallet yet).
 create or replace function public.dance_buy(p_op uuid, p_move text) returns jsonb
 language plpgsql security definer set search_path = public as $$
@@ -110,7 +118,7 @@ begin
     return jsonb_build_object('status', 'ok', 'move', m.move, 'price', m.price, 'coins', w.coins, 'ver', w.ver);
   end if;
   if not (select open from public.dance_settings where id = 1) then return jsonb_build_object('status', 'closed'); end if;
-  select * into pr from public.dance_prices where move = p_move;
+  select * into pr from public.dance_prices where move = p_move and on_sale;
   if not found then return jsonb_build_object('status', 'move'); end if;
   if exists (select 1 from public.dance_moves where user_id = uid and move = p_move) then
     return jsonb_build_object('status', 'owned');

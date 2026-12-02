@@ -6,17 +6,17 @@
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
   { d: '2026-12-02', e: '💃', t: {
-    en: "Modu Dance Academy opens in Hongdae: learn 8 K-pop moves and put them on your emote wheel",
-    ko: "홍대 모두 댄스 아카데미 오픈: K-POP 동작 8개를 배우고 감정 표현 휠에 넣어 춤춰요",
-    ja: "弘大にモドゥ ダンスアカデミー開校：K-POPの振り8つを覚えてエモートホイールで踊ろう",
-    zh: "弘大MODU舞蹈学院开业：学8个K-pop动作，放进表情轮盘里跳",
-    es: "Abre Modu Dance Academy en Hongdae: aprende 8 pasos de K-pop y ponlos en tu rueda de emotes",
-    fr: "La Modu Dance Academy ouvre à Hongdae : apprends 8 pas de K-pop pour ta roue d'émotes",
-    id: "Modu Dance Academy buka di Hongdae: pelajari 8 gerakan K-pop untuk roda emote-mu",
-    th: "โมดู แดนซ์ อะคาเดมี เปิดที่ฮงแด เรียนท่าเต้น K-pop 8 ท่า ใส่ในวงล้ออีโมต",
-    vi: "Học viện nhảy Modu mở ở Hongdae: học 8 động tác K-pop và đưa vào vòng biểu cảm",
-    pt: "Modu Dance Academy abre em Hongdae: aprenda 8 passos de K-pop para sua roda de emotes",
-    ar: "افتتاح أكاديمية مودو للرقص في هونغداي: تعلّم 8 حركات كيبوب وضعها في عجلة التعابير",
+    en: "Modu Dance Academy opens in Hongdae: learn 3 K-pop moves and put them on your emote wheel",
+    ko: "홍대 모두 댄스 아카데미 오픈: K-POP 동작 3개를 배우고 감정 표현 휠에 넣어 춤춰요",
+    ja: "弘大にモドゥ ダンスアカデミー開校：K-POPの振り3つを覚えてエモートホイールで踊ろう",
+    zh: "弘大MODU舞蹈学院开业：学3个K-pop动作，放进表情轮盘里跳",
+    es: "Abre Modu Dance Academy en Hongdae: aprende 3 pasos de K-pop y ponlos en tu rueda de emotes",
+    fr: "La Modu Dance Academy ouvre à Hongdae : apprends 3 pas de K-pop pour ta roue d'émotes",
+    id: "Modu Dance Academy buka di Hongdae: pelajari 3 gerakan K-pop untuk roda emote-mu",
+    th: "โมดู แดนซ์ อะคาเดมี เปิดที่ฮงแด เรียนท่าเต้น K-pop 3 ท่า ใส่ในวงล้ออีโมต",
+    vi: "Học viện nhảy Modu mở ở Hongdae: học 3 động tác K-pop và đưa vào vòng biểu cảm",
+    pt: "Modu Dance Academy abre em Hongdae: aprenda 3 passos de K-pop para sua roda de emotes",
+    ar: "افتتاح أكاديمية مودو للرقص في هونغداي: تعلّم 3 حركات كيبوب وضعها في عجلة التعابير",
   } },
   { d: '2026-12-02', e: '📚', t: {
     en: "Memorise words at the academy: right again after 1, 3 and 7 days = ₩5,000 a word",

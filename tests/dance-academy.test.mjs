@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { DANCE_IDS, DANCE_MOVES, dancePoseAt, danceDays, learnedBeats } from '../src/core/dance-moves.js';
-import { judgeTap, lessonScore, LESSON, LocalDance, DANCE_PRICE, beatState } from '../src/core/dance-lesson.js';
+import { judgeTap, lessonScore, LESSON, LocalDance, DANCE_PRICE, DANCE_OPEN, DANCE_LEVEL, beatState } from '../src/core/dance-lesson.js';
 import { learnedDances, danceProgress } from '../src/core/dance-slots.js';
 import { getEmote, danceEmote, partDanceId } from '../src/data/emotes.js';
 
@@ -57,6 +57,10 @@ test('prices: starter 50,000, intermediate 100,000, advanced 200,000, as the ser
   assert.equal(DANCE_PRICE.freeze, 200000);
   const sql = readFileSync(new URL('../supabase/095_dance.sql', import.meta.url), 'utf8');
   for (const id of DANCE_IDS) assert.match(sql, new RegExp(`\\('${id}', \\d, ${DANCE_PRICE[id]}, \\d, ${danceDays(id)}\\)`), id);
+  // Three taught for now, one per level; the server opens the same three.
+  assert.deepEqual(DANCE_OPEN, ['step', 'wave', 'spin']);
+  assert.deepEqual(DANCE_OPEN.map((m) => DANCE_LEVEL[m]), [1, 2, 3]);
+  assert.match(sql, /on_sale = move in \('step', 'wave', 'spin'\)/);
 });
 
 test('a tap counts on the beat, within a quarter beat, only in your turn', () => {
@@ -87,6 +91,8 @@ test('signed out: pay once, a lesson a day; on the wheel from day one (the wheel
   assert.equal(wallet.coins, 70000);
   assert.equal((await k.buy('step', {})).error, 'owned', 'paid once');
   assert.equal((await k.buy('spin', {})).error, 'poor');
+  assert.equal((await k.buy('heart', {})).error, 'move', 'not taught yet');
+  assert.deepEqual(Object.keys((await k.mine()).prices), ['step', 'wave', 'spin']);
   assert.deepEqual((await k.mine()).moves, { step: { paid: true, days: 0, need: 2, today: false } });
   assert.deepEqual(learnedDances(storage), []);
   assert.deepEqual(await k.pass('step'), { move: 'step', days: 1, need: 2 });

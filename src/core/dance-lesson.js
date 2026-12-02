@@ -12,6 +12,9 @@ export { DANCE_LEVEL, danceDays };
 // the move's days are done (dance-moves.js LEVEL_DAYS).
 export const LEVEL_PRICE = { 1: 50000, 2: 100000, 3: 200000 };
 export const DANCE_PRICE = Object.fromEntries(DANCE_IDS.map((m) => [m, LEVEL_PRICE[DANCE_LEVEL[m]]]));
+// The moves taught for now, one per level (Yozi 2026-12-03); the other
+// five are made and wait (the server's dance_prices.on_sale says the same).
+export const DANCE_OPEN = ['step', 'wave', 'spin'];
 
 // A lesson: the teacher shows the move for WATCH beats, then you dance it
 // for TURN beats, tapping on each beat. PASS taps on the beat learn it.
@@ -56,11 +59,11 @@ export class LocalDance {
     const days = danceProgress(this.storage), last = this._get('mk.danceLast', {}), today = kstDay(this.now());
     const moves = {};
     for (const m of new Set([...this._paid(), ...Object.keys(days)])) moves[m] = entry(m, days[m] || 0, last[m] === today);
-    return { open: true, moves, prices: { ...DANCE_PRICE } };
+    return { open: true, moves, prices: Object.fromEntries(DANCE_OPEN.map((m) => [m, DANCE_PRICE[m]])) };
   }
   // note: the receipt line ({ k, v }). Asks first (wallet.spend's question).
   async buy(move, note) {
-    if (!known(move)) return { error: 'move' };
+    if (!known(move) || !DANCE_OPEN.includes(move)) return { error: 'move' };
     if (this._paid().includes(move)) return { error: 'owned' };
     const price = DANCE_PRICE[move];
     if (price > this.wallet.coins) return { error: 'poor' };
@@ -101,7 +104,7 @@ export class SupabaseDance {
     if (d.error) return d;
     const moves = {};
     for (const r of d.moves || []) if (known(r.move)) moves[r.move] = entry(r.move, Number(r.days) || 0, r.today);
-    const prices = { ...DANCE_PRICE };
+    const prices = {}; // (only the moves taught now: dance_prices.on_sale)
     for (const p of d.prices || []) if (known(p.move)) prices[p.move] = (Number(p.price) || 0) * this._sf();
     // The server's word is what this browser shows on the wheel.
     setDanceProgress(Object.fromEntries(Object.entries(moves).map(([m, e]) => [m, e.days])), this.storage);
