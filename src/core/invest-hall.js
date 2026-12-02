@@ -20,6 +20,7 @@ export const INVEST_LAYOUT = {
   board: { w: 11, h: 2.7, y: 4.2 }, // the price board on the back wall
   sphere: { x: -5.6, z: 2.6, r: 1.15 }, // the openwork sphere
   sofas: [{ x: 5.6, z: 0.4 }, { x: 5.6, z: 3.0 }], // waiting sofas, facing the board
+  lift: { z: -2.4 }, // the lift up to the deck (stores.json sky63-deck), in the east wall
 };
 
 const SEAT_H = 0.38; // the same seat height as every chair in the game
@@ -136,7 +137,31 @@ export function buildInvestHall(store, ROOM, EXIT) {
     b.add(new THREE.SphereGeometry(0.55, 10, 8), C.leaf, x, 1.15, -d / 2 + 1, { sy: 1.5 });
     block(x, -d / 2 + 1, 0.8, 0.8);
   }
+  // The lift up to the 60th-floor deck (Yozi 2026-12-02): two steel doors
+  // in the east wall, a dark frame, the floor sign over them and a call
+  // button beside them. Walk up to it and the deck's button shows
+  // (stations.liftUp, main.js: the room under it, stores.json "below").
+  const LZ = Lo.lift.z, LX = w / 2 - 0.03;
+  b.box(0.06, 2.9, 2.5, LX, 1.45, LZ, C.frame);
+  for (const s of [-1, 1]) b.box(0.05, 2.6, 0.98, LX - 0.04, 1.3, LZ + s * 0.5, '#b9bdc2');
+  b.box(0.05, 2.6, 0.03, LX - 0.07, 1.3, LZ, '#6d7177'); // the gap between the doors
+  b.box(0.04, 0.24, 0.16, LX - 0.04, 1.15, LZ - 1.5, C.frame); // the call button's plate
+  b.box(0.03, 0.06, 0.06, LX - 0.07, 1.15, LZ - 1.5, '#ffd24a', { basic: true });
+  b.box(2.4, 0.02, 1.2, LX - 0.65, 0.011, LZ, '#55585c'); // the mat
   b.flush(scene);
+  const liftSign = document.createElement('canvas');
+  liftSign.width = 512; liftSign.height = 128;
+  const lg = liftSign.getContext('2d');
+  lg.fillStyle = '#17324d'; lg.fillRect(0, 0, 512, 128);
+  lg.fillStyle = '#ffd24a'; lg.textAlign = 'center'; lg.textBaseline = 'middle';
+  lg.font = '800 50px system-ui, sans-serif'; lg.fillText('▲ 60F  63 전망대', 256, 46, 490);
+  lg.fillStyle = '#ffffff'; lg.font = '600 34px system-ui, sans-serif'; lg.fillText('OBSERVATION DECK', 256, 98, 490);
+  const signTex = new THREE.CanvasTexture(liftSign);
+  signTex.colorSpace = THREE.SRGBColorSpace;
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 0.55), new THREE.MeshBasicMaterial({ map: signTex }));
+  sign.position.set(LX - 0.05, 3.25, LZ);
+  sign.rotation.y = -Math.PI / 2;
+  scene.add(sign);
   scene.traverse((o) => { if (o.isMesh) { o.matrixAutoUpdate = false; o.updateMatrix(); } });
 
   // The openwork sphere: a dark lattice ball you can see through, turning slowly.
@@ -159,6 +184,7 @@ export function buildInvestHall(store, ROOM, EXIT) {
     stations: {
       // Already here: a customer at each side place, one looking at the sphere.
       visitors,
+      liftUp: [{ x: w / 2 - 1, z: Lo.lift.z }], // in front of the lift's doors
     },
     animate,
     investBoard: { draw },
