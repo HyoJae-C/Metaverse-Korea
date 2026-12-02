@@ -6,17 +6,17 @@
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
   { d: '2026-12-02', e: '📢', t: {
-    en: "Modu Securities now shows the market's mood and rumours before each price. Rumours are often right, not always",
-    ko: "모두증권에 시장 분위기와 소문 뉴스가 생겼어요. 소문은 맞을 때가 많지만 틀릴 때도 있어요",
-    ja: "モドゥ証券に市場の雰囲気とうわさニュースが登場。うわさは当たることが多いですが、外れることも",
-    zh: "MODU证券新增市场气氛和传闻消息。传闻多数时候是对的，但也会出错",
-    es: "Modu Securities muestra el ánimo del mercado y rumores antes de cada precio. Suelen acertar, no siempre",
-    fr: "Modu Securities affiche l'humeur du marché et des rumeurs avant chaque prix. Souvent justes, pas toujours",
-    id: "Modu Securities kini menampilkan suasana pasar dan rumor sebelum tiap harga. Sering benar, tak selalu",
-    th: "โมดูซีเคียวริตีส์มีบรรยากาศตลาดและข่าวลือก่อนราคาออกแล้ว ข่าวลือมักจริง แต่ก็ผิดได้",
-    vi: "Modu Securities nay có tâm lý thị trường và tin đồn trước mỗi giá. Tin đồn thường đúng, không phải luôn luôn",
-    pt: "A Modu Securities mostra o humor do mercado e boatos antes de cada preço. Costumam acertar, nem sempre",
-    ar: "مودو للأوراق المالية تعرض مزاج السوق وشائعات قبل كل سعر. تصيب غالبًا لا دائمًا",
+    en: "Rumours now go round at Modu Securities before each price. Order early to get more of the move, right or wrong",
+    ko: "모두증권에 소문 뉴스가 생겼어요. 가격 나오기 전 일찍 주문할수록 변동을 더 받아요. 틀릴 때도 있어요",
+    ja: "モドゥ証券にうわさニュースが登場。価格が出る前、早く注文するほど値動きを多く受けます。外れることも",
+    zh: "MODU证券新增传闻消息。价格公布前越早下单，受到的涨跌越多。传闻也会出错",
+    es: "Ahora hay rumores en Modu Securities antes de cada precio. Ordena pronto para más movimiento, acierte o no",
+    fr: "Des rumeurs circulent chez Modu Securities avant chaque prix. Ordre tôt = plus de mouvement, vrai ou faux",
+    id: "Kini ada rumor di Modu Securities sebelum tiap harga. Order lebih awal, dapat lebih banyak, benar atau salah",
+    th: "โมดูซีเคียวริตีส์มีข่าวลือก่อนราคาออกแล้ว ยิ่งสั่งเร็วยิ่งได้ความเคลื่อนไหวมาก ข่าวลือก็ผิดได้",
+    vi: "Modu Securities nay có tin đồn trước mỗi giá. Đặt lệnh sớm nhận biến động nhiều hơn, dù đúng hay sai",
+    pt: "Agora há boatos na Modu Securities antes de cada preço. Ordene cedo e receba mais do movimento, certo ou não",
+    ar: "شائعات الآن في مودو للأوراق المالية قبل كل سعر. اطلب مبكرًا لتنال أكثر من الحركة، صحّت أم لا",
   } },
   { d: '2026-12-02', e: '📈', t: {
     en: "Modu Securities now trades shares of 26 companies, an index and its inverse. Pick a company in each sector",
