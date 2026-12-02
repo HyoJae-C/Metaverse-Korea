@@ -10,6 +10,7 @@ export const JA = {
   "support.title": "制作者を応援する",
   "support.sub": "一人で作っています。コーヒー1杯の応援が更新の力になります。",
   "credit.about": "紹介",
+  "credit.guide": "ソウルガイド",
   "cloud.guest": "サーバーに保存中（ゲスト）",
   "cloud.account": "アカウントに保存中",
   "cloud.local": "この端末にのみ保存中",
