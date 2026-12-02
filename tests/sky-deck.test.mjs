@@ -145,8 +145,9 @@ test('Namsan Tower\'s deck is the same room at the foot of the tower on the summ
   const { NAMSAN_TOWER: T } = await import('../src/core/namsan-tower.js');
   const { pointInPoly } = await import('../src/core/collision.js');
   const [dx, dz] = [nDeck.at[0] + 1488.8, nDeck.at[1] + 182.8];
-  assert.ok(!pointInPoly(dx, dz, T.block), 'outside the building, where you can stand');
-  assert.ok(Math.hypot(dx - T.door.at[0], dz - T.door.at[1]) < 1.6, `the door ${d.toFixed(1)} m from the tower, right in front of the building's doors`);
+  const { NAMSAN_SUMMIT: K } = await import('../src/core/namsan-tower.js'); // (the building drawn at 37.5%)
+  assert.ok(!pointInPoly(dx, dz, T.block.map(([u, v]) => [u * K, v * K])), 'outside the building, where you can stand');
+  assert.ok(Math.hypot(dx - T.door.at[0] * K, dz - T.door.at[1] * K) < 1.6, `the door ${d.toFixed(1)} m from the tower, right in front of the building's doors`);
   assert.ok(nDeck.at[0] - -1488.8 > 3 * Math.abs(nDeck.at[1] + 182.8), 'east of the tower, where its door is');
   assert.ok(Math.abs(nDeck.y - 56) < 0.1, 'at the plaza\'s height');
   // What's out there, in its real directions from Namsan.

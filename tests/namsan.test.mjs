@@ -30,7 +30,7 @@ test('the tower stands on N Seoul Tower\'s real spot, on top of a hill a quarter
   assert.equal(hill.h, 56); // 262 m above the sea, about 225 m above the city round it: / 4 (Yozi 2026-11-13)
   // The leaning hill's highest point is where the tower is.
   assert.ok(Math.abs(namsanGround(hill, hill.px, hill.pz) - hill.h) < 0.5);
-  assert.ok(namsanGround(hill, hill.px + 30, hill.pz) < hill.h && namsanGround(hill, hill.px - 30, hill.pz) < hill.h);
+  assert.ok(namsanGround(hill, hill.px + 60, hill.pz) < hill.h && namsanGround(hill, hill.px - 60, hill.pz) < hill.h); // (past the summit plaza, 37.5%)
   const [x, y, z] = namsanPoint(hill, 0, 0);
   assert.deepEqual([x, y, z], [hill.px, hill.h, hill.pz]);
   // A blocker keeps you off it.
@@ -131,7 +131,9 @@ test('Palgakjeong stands on its real spot on the summit, the whole place at 50% 
   const { NAMSAN_WALK, PALGAK, palgakStep } = await import('../src/game/namsan-walk.js');
   const top = [hill.x + ox + hill.px, hill.z + oz + hill.pz];
   const real = mid(osm.palgakjeong);
-  const at = [top[0] + NAMSAN_WALK.palgak[0], top[1] + NAMSAN_WALK.palgak[1]];
+  // (its real spot on the summit drawn at 37.5% round the tower: core/namsan-tower.js NAMSAN_SUMMIT, Yozi 2026-12-02)
+  const { NAMSAN_SUMMIT: S } = await import('../src/core/namsan-tower.js');
+  const at = [top[0] + NAMSAN_WALK.palgak[0] / S, top[1] + NAMSAN_WALK.palgak[1] / S];
   assert.ok(dist(at, real) < 1, `${dist(at, real).toFixed(2)} m from the real one (OSM way 1555991263)`);
   // 50%: the pavilion ~6 m real → ~3 m; the base ~18 m real → ~9 m.
   assert.ok(Math.abs(PALGAK.colR * 2 - 3.2) < 0.3 && Math.abs(PALGAK.steps[0][0] * 2 - 9.2) < 0.5);
@@ -200,22 +202,21 @@ test('the tower is a quarter of the real one\'s OSM heights: the deck 88–112 m
   assert.ok(Math.abs(real(T.deckR * 2) - P.deckD) < 1.5);
 });
 
-test('the tower itself is half the real one (Yozi 2026-12-02), on its quarter-size plaza building', async () => {
+test('the summit at 37.5% (Yozi 2026-12-02): the tower 89 m to the tip, its building and the mast with it', async () => {
   const THREE = await import('three');
-  const { NAMSAN_TOWER: T, namsanTower } = await import('../src/core/namsan-tower.js');
+  const { NAMSAN_SUMMIT: S, namsanTower } = await import('../src/core/namsan-tower.js');
+  assert.equal(S * 0.25, 0.375);
   const g = new THREE.Group();
   namsanTower(g);
-  g.scale.setScalar(0.75);
+  g.scale.setScalar(0.75 * S); // (core/landmarks.js)
   g.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(g);
-  // the tip at half the real 236.7 m (the base is 1 m into the plaza: core/landmarks.js)
-  assert.ok(Math.abs(box.max.y - 1 - 236.7 / 2) < 1.5, `the tip ${(box.max.y - 1).toFixed(1)} m over the plaza`);
-  assert.equal((T.body * 0.75) / T.unit, 0.5, 'a game metre per two real ones');
-  assert.ok(Math.abs(T.drumR * 2 * 0.75 * T.body - 15) < 1, 'the head ~15 m across (real ~30 m)');
-  // the pylon (6.3 m across) stands inside the plaza building, which stays a quarter (12 x 9 m)
-  const pylonR = 2.1 * T.body * 0.75;
-  assert.ok(pylonR < T.d / 2 - 1, `the pylon (r ${pylonR.toFixed(2)} m) inside the building`);
-  assert.equal(T.w, 12);
+  assert.ok(Math.abs(box.max.y - S - 236.7 * 0.375) < 1.5, `the tip ${(box.max.y - S).toFixed(1)} m over the plaza (its base S m into it)`);
+  // the cable car's upper station keeps its real spot: the plaza stops short of its door
+  const cable = itaewon.landmarks.find((l) => l.type === 'cablecar');
+  const T = [hill.x + ox + hill.px, hill.z + oz + hill.pz], door = [cable.x + ox + cable.door[0], cable.z + oz + cable.door[1]];
+  const { namsanFlat } = await import('../src/core/namsan-shape.js');
+  assert.ok(namsanFlat(hill, Math.atan2(door[1] - T[1], door[0] - T[0])) < dist(door, T) - 1, 'the plaza ends before the station');
 });
 
 // The summit plaza on its real outline (Yozi 2026-11-19: "원 모양이 아닌데"):
@@ -223,18 +224,19 @@ test('the tower itself is half the real one (Yozi 2026-12-02), on its quarter-si
 test('the summit plaza\'s level top follows the real plaza (OSM), not a disc', async () => {
   const { namsanFlat } = await import('../src/core/namsan-shape.js');
   const { NAMSAN_WALK: W, PALGAK, plazaEdge } = await import('../src/game/namsan-walk.js');
-  const P = { min: 12 }; // (scripts/build-namsan-plaza.mjs NAMSAN_PLAZA.min)
+  const { NAMSAN_SUMMIT: S } = await import('../src/core/namsan-tower.js');
+  const P = { min: 12 * S }; // (scripts/build-namsan-plaza.mjs NAMSAN_PLAZA.min: the summit at 37.5%)
   assert.equal(hill.flatRad.length, hill.rad.length, 'on the angles of the outline');
   const T = [hill.x + ox + hill.px, hill.z + oz + hill.pz];
   const edgeAt = (x, z) => namsanFlat(hill, Math.atan2(z - T[1], x - T[0]));
   // every corner of the real plaza's paved and decked areas is on the level top
   for (const w of Object.values(osm.summit.areas)) for (const p of w) {
-    const [x, z] = toGame(...p);
+    const [gx, gz] = toGame(...p), x = T[0] + (gx - T[0]) * S, z = T[1] + (gz - T[1]) * S; // (at 37.5% round the tower)
     assert.ok(Math.hypot(x - T[0], z - T[1]) <= edgeAt(x, z) - W.rail, `OSM plaza corner ${p} inside the railing`);
   }
-  // not much bigger than it: south of the tower the real plaza ends ~7 m out
+  // not much bigger than it: south of the tower the real plaza ends ~7 m out (at 1/4)
   assert.ok(namsanFlat(hill, Math.PI / 2) <= P.min + 0.5, 'south: the tower\'s terrace only');
-  { const { NAMSAN_TOWER: T } = await import('../src/core/namsan-tower.js'); for (const [x, z] of T.block) assert.ok(Math.hypot(x, z) < plazaEdge(hill, Math.atan2(z, x)) - W.rail - 1.5, 'room round the plaza building'); }
+  { const { NAMSAN_TOWER: T } = await import('../src/core/namsan-tower.js'); for (const [x, z] of T.block.map(([u, v]) => [u * S, v * S])) assert.ok(Math.hypot(x, z) < plazaEdge(hill, Math.atan2(z, x)) - W.rail - 1.5, 'room round the plaza building'); }
   assert.ok(Math.max(...hill.flatRad) - Math.min(...hill.flatRad) > 15, 'not a disc');
   // the approximated angles (no OSM area there) are listed, with why
   assert.ok(Array.isArray(hill.plazaApprox) && hill.plazaWhy);
