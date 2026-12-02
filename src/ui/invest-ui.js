@@ -4,13 +4,14 @@
 // first use, with its words and styles.
 import { localName, getLanguage } from '../core/i18n.js';
 import { won } from '../core/money.js';
-import { THEMES, THEME_ICON, pctText, unitsText, holdingWorth, sellUnits } from '../core/invest.js';
+import { THEMES, THEME_ICON, INDEX, pctText, unitsText, holdingWorth, sellUnits } from '../core/invest.js';
 import { COMPANIES } from '../data/invest-companies.js';
 
 export const L = (o) => localName(o, getLanguage());
 export const fmt = (s, v = {}) => s.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? '');
 
 export const THEME_NAME = {
+  all: { en: 'Modu Composite', ko: '모두 종합지수', ja: 'モドゥ総合指数', zh: 'MODU综合指数', es: 'Índice Modu', ar: 'مؤشر مودو المركب', vi: 'Chỉ số tổng hợp Modu', fr: 'Indice Modu', pt: 'Índice Modu', th: 'ดัชนีรวมโมดู', id: 'Indeks Gabungan Modu' }, // the index (core/invest.js INDEX)
   semi: { en: 'Chips', ko: '반도체', ja: '半導体', zh: '半导体', es: 'Chips', ar: 'أشباه الموصلات', vi: 'Bán dẫn', fr: 'Puces', pt: 'Chips', th: 'เซมิคอนดักเตอร์', id: 'Semikonduktor' },
   ai: { en: 'AI', ko: 'AI', ja: 'AI', zh: 'AI', es: 'IA', ar: 'الذكاء الاصطناعي', vi: 'AI', fr: 'IA', pt: 'IA', th: 'AI', id: 'AI' },
   kpop: { en: 'K-pop & Media', ko: 'K팝·엔터', ja: 'K-POP・エンタメ', zh: 'K-pop·娱乐', es: 'K-pop y medios', ar: 'كي بوب والترفيه', vi: 'K-pop & Giải trí', fr: 'K-pop & médias', pt: 'K-pop e mídia', th: 'เคป็อปและบันเทิง', id: 'K-pop & Hiburan' },
@@ -47,6 +48,9 @@ export const INVEST_TEXT = {
   ordered: { en: '📈 Order placed: it fills at the {day} price (Korea time).', ko: '📈 주문했어요: {day}(한국시간) 가격으로 체결돼요.', ja: '📈 注文しました：{day}（韓国時間）の価格で約定します。', zh: '📈 已下单：按{day}（韩国时间）的价格成交。', es: '📈 Orden hecha: se ejecuta al precio del {day} (hora de Corea).', ar: '📈 تم الطلب: يُنفَّذ بسعر {day} (بتوقيت كوريا).', vi: '📈 Đã đặt lệnh: khớp theo giá lúc {day} (giờ Hàn Quốc).', fr: '📈 Ordre passé : exécuté au prix du {day} (heure de Corée).', pt: '📈 Ordem feita: executa no preço de {day} (horário da Coreia).', th: '📈 ส่งคำสั่งแล้ว: จับคู่ที่ราคา {day} (เวลาเกาหลี)', id: '📈 Order dibuat: terisi pada harga {day} (waktu Korea).' },
   filledNews: { en: '📈 {n} investment orders went through. See them at a securities desk.', ko: '📈 투자 주문 {n}건이 체결됐어요. 증권 창구에서 확인해 보세요.', ja: '📈 投資注文{n}件が約定しました。証券窓口で確認してね。', zh: '📈 有{n}笔投资订单已成交，可到证券柜台查看。', es: '📈 Se ejecutaron {n} órdenes de inversión. Míralas en una mesa de valores.', ar: '📈 نُفِّذ {n} من أوامر الاستثمار. اطّلع عليها عند مكتب الأوراق المالية.', vi: '📈 {n} lệnh đầu tư đã khớp. Xem tại quầy chứng khoán.', fr: '📈 {n} ordres d\'investissement exécutés. Va voir au guichet de bourse.', pt: '📈 {n} ordens de investimento foram executadas. Veja no balcão da corretora.', th: '📈 คำสั่งลงทุน {n} รายการจับคู่แล้ว ดูได้ที่เคาน์เตอร์หลักทรัพย์', id: '📈 {n} order investasi sudah terisi. Lihat di meja sekuritas.' },
   companies: { en: 'Companies in this theme (you invest in the whole theme)', ko: '이 테마의 회사들 (투자는 테마 전체에 해요)', ja: 'このテーマの会社（投資はテーマ全体に）', zh: '该主题的公司（投资的是整个主题）', es: 'Empresas de este tema (inviertes en todo el tema)', ar: 'شركات هذا القطاع (تستثمر في القطاع كله)', vi: 'Các công ty trong chủ đề này (bạn đầu tư vào cả chủ đề)', fr: 'Entreprises de ce thème (tu investis dans tout le thème)', pt: 'Empresas deste tema (você investe no tema inteiro)', th: 'บริษัทในธีมนี้ (ลงทุนทั้งธีม)', id: 'Perusahaan di tema ini (kamu berinvestasi di seluruh tema)' },
+  indexAbout: { en: 'The whole market in one: it moves by the average of the 13 themes.', ko: '시장 전체를 한 번에: 13개 테마의 평균만큼 움직여요.', ja: '市場全体をまとめて：13テーマの平均と同じだけ動きます。', zh: '一次买下整个市场：按13个主题的平均涨跌变动。', es: 'Todo el mercado en uno: se mueve con el promedio de los 13 temas.', ar: 'السوق كله في واحد: يتحرك بمتوسط القطاعات الـ13.', vi: 'Cả thị trường trong một: biến động theo mức trung bình của 13 chủ đề.', fr: 'Tout le marché en un : il suit la moyenne des 13 thèmes.', pt: 'O mercado inteiro em um: move-se pela média dos 13 temas.', th: 'ทั้งตลาดในตัวเดียว: เคลื่อนไหวตามค่าเฉลี่ยของ 13 ธีม', id: 'Seluruh pasar dalam satu: bergerak mengikuti rata-rata 13 tema.' },
+  indexUp: { en: 'The whole market rose sharply today', ko: '오늘 시장 전체가 크게 올랐어요', ja: '今日は市場全体が大きく上がりました', zh: '今天整个市场大幅上涨', es: 'Hoy todo el mercado subió con fuerza', ar: 'ارتفع السوق كله بقوة اليوم', vi: 'Hôm nay cả thị trường tăng mạnh', fr: 'Tout le marché a fortement monté aujourd\'hui', pt: 'Hoje o mercado inteiro subiu forte', th: 'วันนี้ทั้งตลาดขึ้นแรง', id: 'Hari ini seluruh pasar naik tajam' },
+  indexDown: { en: 'The whole market fell sharply today', ko: '오늘 시장 전체가 크게 내렸어요', ja: '今日は市場全体が大きく下がりました', zh: '今天整个市场大幅下跌', es: 'Hoy todo el mercado cayó con fuerza', ar: 'انخفض السوق كله بقوة اليوم', vi: 'Hôm nay cả thị trường giảm mạnh', fr: 'Tout le marché a fortement baissé aujourd\'hui', pt: 'Hoje o mercado inteiro caiu forte', th: 'วันนี้ทั้งตลาดลงแรง', id: 'Hari ini seluruh pasar turun tajam' },
   back: { en: 'Back', ko: '뒤로', ja: '戻る', zh: '返回', es: 'Volver', ar: 'رجوع', vi: 'Quay lại', fr: 'Retour', pt: 'Voltar', th: 'กลับ', id: 'Kembali' },
   close: { en: 'Close', ko: '닫기', ja: '閉じる', zh: '关闭', es: 'Cerrar', ar: 'إغلاق', vi: 'Đóng', fr: 'Fermer', pt: 'Fechar', th: 'ปิด', id: 'Tutup' },
   soon: { en: '🚧 Trading opens soon. Prices are already moving: come and watch!', ko: '🚧 거래는 곧 열려요. 가격은 벌써 움직이고 있으니 구경해 보세요!', ja: '🚧 取引はもうすぐ始まります。価格はもう動いているので見てみてね！', zh: '🚧 交易即将开放。价格已经在变动，来看看吧！', es: '🚧 El comercio abre pronto. Los precios ya se mueven: ¡ven a verlos!', ar: '🚧 يبدأ التداول قريبًا. الأسعار تتحرك بالفعل، تعال وشاهد!', vi: '🚧 Giao dịch sắp mở. Giá đã bắt đầu biến động, hãy ghé xem!', fr: '🚧 Les échanges ouvrent bientôt. Les prix bougent déjà : viens voir !', pt: '🚧 As negociações abrem em breve. Os preços já estão mudando: venha ver!', th: '🚧 การซื้อขายจะเปิดเร็วๆ นี้ ราคาเริ่มขยับแล้ว มาดูกัน!', id: '🚧 Perdagangan segera dibuka. Harga sudah bergerak: ayo lihat!' },
@@ -75,6 +79,7 @@ export const themeName = (id) => L(THEME_NAME[id] || { en: id });
 // `day` picks which company, so everyone reads the same line that day.
 export function newsText(id, change, n, day = '') {
   if (!n) return '';
+  if (id === INDEX) return L(change >= 0 ? INVEST_TEXT.indexUp : INVEST_TEXT.indexDown); // (the index has no companies)
   const cs = COMPANIES[id] || [];
   const who = cs.length ? L(cs[(Number(String(day).slice(-2)) + n) % cs.length].name) + ' · ' : '';
   return who + fmt(L(INVEST_TEXT.news[(change >= 0 ? 'up' : 'down') + Math.min(3, Math.max(1, n))]), { t: themeName(id) });
@@ -198,7 +203,7 @@ export class InvestUI {
     if (n) body.push(el('p', 'invest-news ' + tone(t.change), '📰 ' + n));
     // The companies in this theme (data/invest-companies.js): you buy the theme, they give it faces.
     const cos = el('div', 'invest-cos');
-    cos.append(el('p', 'fine', L(INVEST_TEXT.companies)));
+    cos.append(el('p', 'fine', L(id === INDEX ? INVEST_TEXT.indexAbout : INVEST_TEXT.companies)));
     for (const co of COMPANIES[id] || []) { const row = el('p', 'invest-co'); row.append(el('b', null, L(co.name)), el('span', null, ' ' + L(co.about))); cos.append(row); }
     body.push(cos);
     if (h) {

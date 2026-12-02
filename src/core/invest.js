@@ -4,7 +4,12 @@
 // already known.
 
 export const THEMES = ['semi', 'ai', 'kpop', 'game', 'auto', 'battery', 'beauty', 'bio', 'bank', 'build', 'steel', 'energy', 'ship'];
+// 모두 종합지수: the average of the 13 themes, bought and sold like one
+// (supabase/083_invest_index.sql). Not in THEMES: it has no companies and no
+// trend of its own.
+export const INDEX = 'all';
 export const THEME_ICON = {
+  all: '📊',
   semi: '💾', ai: '🤖', kpop: '🎤', game: '🎮', auto: '🚗', battery: '🔋', beauty: '💄',
   bio: '🧬', bank: '🏦', build: '🏗️', steel: '🔩', energy: '⚡', ship: '🚢',
 };

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 globalThis.localStorage = { getItem: () => null, setItem: () => {}, removeItem: () => {} };
-const { THEMES, THEME_ICON, parseTrendCommand, pctText, unitsText, holdingWorth, sellUnits, fillAt, PRICE_TIMES } = await import('../src/core/invest.js');
+const { THEMES, THEME_ICON, parseTrendCommand, pctText, unitsText, holdingWorth, sellUnits, fillAt, PRICE_TIMES, INDEX } = await import('../src/core/invest.js');
 const { INVEST_TEXT, THEME_NAME, whyText, newsText, dayText } = await import('../src/ui/invest-ui.js');
 const { INVEST_LABEL } = await import('../src/game/invest.js');
 const { CloudSave } = await import('../src/core/cloud-save.js');
@@ -133,6 +133,25 @@ test('081: four prices a day move like one day of 079, orders at the next price'
   for (const f of ['invest_fill(timestamp)', 'invest_catch_up()']) {
     assert.ok(sql.includes(`revoke all on function public.${f} from public, anon, authenticated`), f + ' is the server\'s own');
   }
+});
+
+test('083: every theme starts at its own price, and the index follows the themes', () => {
+  const sql = read('supabase/083_invest_index.sql');
+  const starts = THEMES.map((id) => Number(new RegExp(`\\('${id}', (\\d+)\\)`).exec(sql)?.[1]));
+  assert.ok(starts.every((v) => v > 0), 'a start for each theme');
+  assert.equal(new Set(starts).size, THEMES.length, 'no two themes start at the same price');
+  assert.match(sql, /update public\.invest_prices set price = round\(price \* k, 4\)/, 're-based, not reset');
+  assert.match(sql, /update public\.invest_holdings set units = trunc\(units \/ k, 8\)/, 'a holding keeps its worth');
+  assert.equal(INDEX, 'all');
+  assert.ok(!THEMES.includes(INDEX), 'the index is not one of the 13 (no trend, no companies)');
+  assert.match(sql, /\('all', 0, '모두 종합지수', 'Modu Composite', [\d.]+, 1000, true\)/);
+  assert.match(sql, /order by composite, ord loop/, 'the index is made after the themes');
+  assert.match(sql, /r := case when movers > 0 then moved \/ movers else 0 end/, 'the average of their moves');
+  assert.match(sql, /where id = p_theme and not composite/, 'operators cannot set its trend');
+  assert.ok(THEME_ICON[INDEX] && THEME_NAME[INDEX]);
+  assert.equal(parseTrendCommand('흐름 all 상승')?.bad, true);
+  assert.equal(newsText(INDEX, 0.05, 2, '2026-12-02'), newsText(INDEX, 0.05, 1, '2026-12-02'), 'one line for the index, no company');
+  assert.notEqual(newsText(INDEX, 0.05, 1), newsText(INDEX, -0.05, 1));
 });
 
 test('the desk is indoors: not in the first download', () => {
