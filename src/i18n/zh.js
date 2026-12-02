@@ -1410,7 +1410,7 @@ export const ZH = {
   "pet.greetCat": "铲屎官，你回来了",
   "words.open": "📚 背单词 · 每个{pay}",
   "words.title": "背单词",
-  "words.intro": "背你想学的语言的初级单词。每记住一个单词，就能获得一次{pay}。",
+  "words.intro": "背你想学的语言的入门单词。每记住一个单词，就能获得一次{pay}。",
   "words.close": "关闭",
   "words.back": "◀ 返回",
   "words.lang.ko": "韩语",

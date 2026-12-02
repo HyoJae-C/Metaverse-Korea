@@ -1407,7 +1407,7 @@ export const ID = {
   "pet.greetCat": "Sudah pulang, ya, manusia.",
   "words.open": "📚 Hafalkan kata · {pay} per kata",
   "words.title": "Belajar kosakata",
-  "words.intro": "Pelajari kosakata dasar sebuah bahasa. Setiap kata yang kamu hafal dibayar {pay}, satu kali.",
+  "words.intro": "Pelajari kosakata pengantar sebuah bahasa. Setiap kata yang kamu hafal dibayar {pay}, satu kali.",
   "words.close": "Tutup",
   "words.back": "◀ Kembali",
   "words.lang.ko": "Bahasa Korea",

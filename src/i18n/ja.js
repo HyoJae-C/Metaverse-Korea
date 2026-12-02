@@ -1410,7 +1410,7 @@ export const JA = {
   "pet.greetCat": "下僕よ、帰ったか",
   "words.open": "📚 単語を覚える・1語{pay}",
   "words.title": "単語学習",
-  "words.intro": "学びたい言語の初級単語を覚えよう。1語覚えるごとに{pay}を1回もらえます。",
+  "words.intro": "学びたい言語の入門単語を覚えよう。1語覚えるごとに{pay}を1回もらえます。",
   "words.close": "閉じる",
   "words.back": "◀ 戻る",
   "words.lang.ko": "韓国語",

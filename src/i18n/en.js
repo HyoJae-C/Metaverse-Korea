@@ -1409,7 +1409,7 @@ export const EN = {
   "pet.greetCat": "So you're back, human.",
   "words.open": "📚 Memorise words · {pay} a word",
   "words.title": "Word study",
-  "words.intro": "Learn the beginner words of a language. Every word you memorise pays {pay}, once.",
+  "words.intro": "Learn the starter words of a language. Every word you memorise pays {pay}, once.",
   "words.close": "Close",
   "words.back": "◀ Back",
   "words.lang.ko": "Korean",
