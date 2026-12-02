@@ -29,7 +29,7 @@ test('coin codes: a known word plus a number gives that many coins', async () =>
   assert.equal(await coinsFor('testword0', words), 0);
   assert.equal(await coinsFor('testword', words), 0);
   assert.equal(await coinsFor('otherword1000', words), 0);
-  assert.equal(await coinsFor('testword99999999999', words), COIN_CODE_MAX);
+  assert.equal(await coinsFor('testword999999999999', words), COIN_CODE_MAX);
   assert.equal(await coinsFor('testword 100,000', words), 100000); // typed loosely
   assert.equal(await coinsFor('testword5000원', words), 5000);
   assert.equal(await coinsFor('testword１２３', words), 123); // full-width digits
