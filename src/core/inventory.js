@@ -301,6 +301,7 @@ const CODES = {
 // ignored, so a phone capitalising the first letter still works).
 const COIN_WORDS = new Set([
   '5777947ba432a8c77c12a0884efb8ca8cc05f800c5d99c9fb8de86da2fd5d7b3',
+  '810dbb5420f3d556859e5c8f068457205b57fa8b6ea5ee647c8a86cd994e4106', // Yozi 2026-12-02
 ]);
 export const COIN_CODE_MAX = 1000000;
 // The coins a code gives with the given word hashes (0 when it is not one).
