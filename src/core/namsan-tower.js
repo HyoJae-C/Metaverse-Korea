@@ -9,7 +9,12 @@
 // Heights follow the real tower's OSM parts (scripts/data/namsan-osm.json
 // towerParts: the glass deck 88–100 m up, the top 112 m, the antenna to
 // 236.7 m), in units of 3 real metres: the landmark draws it at 0.75
-// (core/landmarks.js), so it stands at a quarter of the real size.
+// (core/landmarks.js), a quarter of the real size. The tower itself (the
+// pylon up to the antenna's tip) is drawn `body` times that, half the real
+// size (Yozi 2026-12-02: like Modu Tower, 278 m at 50%): 118 m to the tip,
+// the head 15 m across. The plaza building it rises from, the broadcasting
+// mast and the summit round it stay at a quarter (core/namsan-tower.js
+// NAMSAN_TOWER.block, game/namsan-walk.js), like the hill.
 // One mesh per material (8 draw calls).
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -18,6 +23,7 @@ import { glowAtNight } from './weather.js';
 // y (units above the summit) of each part: the deck's glass and the top.
 export const NAMSAN_TOWER = {
   unit: 3, // real metres per unit (× the landmark's 0.75 = a quarter)
+  body: 2, // the tower from its pylon up: twice a quarter, half the real size (Yozi 2026-12-02); heights below are a quarter's
   foot: 6.2, // the plaza building's roof (units over the tower's base, which is 1 m into the plaza)
   pylon: 15, // the green-lit lower pylon, to here
   // The head, measured on Yozi's photo of the real tower (2026-11-29, 0.23 m
@@ -76,6 +82,12 @@ export function namsanTower(g, y0 = 0) {
   const parts = {};
   const put = (k, geo) => (parts[k] ||= []).push(geo);
   const cyl = (k, rt, rb, h, y, seg = 20) => put(k, new THREE.CylinderGeometry(rt, rb, h, seg).translate(0, y0 + y + h / 2, 0));
+  // The tower itself is drawn T.body times larger round its base (the heights
+  // stay real ones, so the pylon starts lower, at T.foot / body, to come out
+  // of the plaza building's roof).
+  const B = T.body, inBody = (k, geo) => put(k, geo.translate(0, -y0, 0).scale(B, B, B).translate(0, y0, 0));
+  const bcyl = (k, rt, rb, h, y, seg = 20) => inBody(k, new THREE.CylinderGeometry(rt, rb, h, seg).translate(0, y0 + y + h / 2, 0));
+  const bfoot = T.foot / B;
 
   // The plaza building: a box with three rows of windows between white bands, a flat roof, two red squares on it.
   const K = 0.75, sunk = 1 / K, hb = T.h / K, W2 = T.w / K, D2 = T.d / K; // (units: the group is drawn at 0.75, 1 m into the plaza)
@@ -96,52 +108,52 @@ export function namsanTower(g, y0 = 0) {
   doorBox('stone', 0.12, D.h / K, 0.16, 0.3, sunk + D.h / K / 2);
   doorBox('white', 1.6, 0.3, D.w / K + 1, 0.8, sunk + D.h / K + 0.4);
   // A low round base on the roof, then the lower pylon with two wide rings (the photo: ~24 m and ~36 m up, ~20 m across), green at night.
-  cyl('white', 4.4, 4.6, 0.5, T.foot, 28);
-  cyl('white', 2.6, 3, 0.6, T.foot + 0.5, 24);
-  cyl('white', 1.9, 2.1, T.pylon - T.foot, T.foot);
-  for (const y of [8, 12]) { cyl('green', 3.25, 3.25, 0.45, y, 28); cyl('white', 2.6, 2.2, 0.5, y - 0.5, 24); }
-  cyl('green', 1.95, 2.15, T.pylon - T.foot - 0.4, T.foot + 0.2, 16); // (the pylon glows too)
+  // (The round base stays a quarter's size, to sit on the roof; the doubled pylon, 6.3 m across, fits in it.)
+  cyl('white', 4.8, 5, 0.5, T.foot, 28);
+  bcyl('white', 1.9, 2.1, T.pylon - bfoot, bfoot);
+  for (const y of [8, 12]) { bcyl('green', 3.25, 3.25, 0.45, y, 28); bcyl('white', 2.6, 2.2, 0.5, y - 0.5, 24); }
+  bcyl('green', 1.95, 2.15, T.pylon - bfoot - 0.4, bfoot + 0.2, 16); // (the pylon glows too)
   // The shaft: violet low, pink high.
   const mid = (T.pylon + T.head) / 2;
-  cyl('violet', 1.8, 1.9, mid - T.pylon, T.pylon);
-  cyl('pink', 1.7, 1.8, T.head - mid, mid);
+  bcyl('violet', 1.8, 1.9, mid - T.pylon, T.pylon);
+  bcyl('pink', 1.7, 1.8, T.head - mid, mid);
   // The head: the underside, the main drum with its bands of windows divided
   // into panels, the upper drum, the stepped roof.
   const R = T.drumR, U = T.deckR, [d0, d1] = T.drum;
   const band = (r, y1, y2, n) => {
-    cyl('glass', r, r, y2 - y1, y1, 32);
+    bcyl('glass', r, r, y2 - y1, y1, 32);
     for (let i = 0; i < n; i++) { // the mullions dividing it into panels
       const a = (i / n) * Math.PI * 2;
-      put('white', new THREE.BoxGeometry(0.16, y2 - y1, 0.16).translate(Math.cos(a) * (r + 0.02), y0 + (y1 + y2) / 2, Math.sin(a) * (r + 0.02)));
+      inBody('white', new THREE.BoxGeometry(0.16, y2 - y1, 0.16).translate(Math.cos(a) * (r + 0.02), y0 + (y1 + y2) / 2, Math.sin(a) * (r + 0.02)));
     }
   };
-  cyl('white', R - 0.15, 1.7, d0 - T.head, T.head, 32); // the underside
-  cyl('white', R, R - 0.15, 0.7, d0, 32);
+  bcyl('white', R - 0.15, 1.7, d0 - T.head, T.head, 32); // the underside
+  bcyl('white', R, R - 0.15, 0.7, d0, 32);
   band(R, d0 + 0.7, d0 + 2.9, 40); // the lower windows
-  cyl('white', R + 0.08, R + 0.08, 0.6, d0 + 2.9, 32);
+  bcyl('white', R + 0.08, R + 0.08, 0.6, d0 + 2.9, 32);
   band(R, d0 + 3.5, d1 - 0.8, 40); // the upper windows
-  cyl('white', R + 0.08, R - 0.3, 0.8, d1 - 0.8, 32);
-  cyl('white', U, U, 0.5, d1, 32); // the upper drum
+  bcyl('white', R + 0.08, R - 0.3, 0.8, d1 - 0.8, 32);
+  bcyl('white', U, U, 0.5, d1, 32); // the upper drum
   band(U, d1 + 0.5, T.upper - 0.6, 32);
-  cyl('white', U - 0.3, U + 0.05, 0.6, T.upper - 0.6, 32);
+  bcyl('white', U - 0.3, U + 0.05, 0.6, T.upper - 0.6, 32);
   const rh = (T.top - T.upper) / 3; // the roof in three steps
-  cyl('white', 2.9, 3.1, rh, T.upper, 24);
-  cyl('white', 2.1, 2.3, rh, T.upper + rh, 24);
-  cyl('white', 1.3, 1.5, rh, T.upper + 2 * rh, 16);
+  bcyl('white', 2.9, 3.1, rh, T.upper, 24);
+  bcyl('white', 2.1, 2.3, rh, T.upper + rh, 24);
+  bcyl('white', 1.3, 1.5, rh, T.upper + 2 * rh, 16);
   // Rings of light round the head.
-  cyl('ring', R + 0.15, R + 0.15, 0.25, d0 + 0.3, 32);
-  cyl('ring', R + 0.15, R + 0.15, 0.25, d0 + 3.1, 32);
-  cyl('ring', U + 0.12, U + 0.12, 0.22, T.upper - 0.45, 32);
+  bcyl('ring', R + 0.15, R + 0.15, 0.25, d0 + 0.3, 32);
+  bcyl('ring', R + 0.15, R + 0.15, 0.25, d0 + 3.1, 32);
+  bcyl('ring', U + 0.12, U + 0.12, 0.22, T.upper - 0.45, 32);
   // The antenna: a white foot, then red and white bands narrowing to the tip.
-  cyl('white', 1.05, 1.3, 5, T.top, 12);
-  for (const dy of [1.2, 2.6, 4]) cyl('red', 1.55, 1.55, 0.3, T.top + dy, 12); // the platforms up its thick foot
-  cyl('white', 1.5, 1.5, 0.4, T.top + 5, 12); // a little platform
+  bcyl('white', 1.05, 1.3, 5, T.top, 12);
+  for (const dy of [1.2, 2.6, 4]) bcyl('red', 1.55, 1.55, 0.3, T.top + dy, 12); // the platforms up its thick foot
+  bcyl('white', 1.5, 1.5, 0.4, T.top + 5, 12); // a little platform
   const n = 8, from = T.top + 5.4, len = (T.tip - from) / n;
   for (let i = 0; i < n; i++) {
     const rb = 0.95 - i * 0.09, rt = 0.95 - (i + 1) * 0.09;
-    cyl(i % 2 ? 'white' : 'red', rt, rb, len, from + i * len, 10);
+    bcyl(i % 2 ? 'white' : 'red', rt, rb, len, from + i * len, 10);
   }
-  put('red', new THREE.SphereGeometry(0.45, 8, 6).translate(0, y0 + T.tip + 0.2, 0)); // the light on top
+  inBody('red', new THREE.SphereGeometry(0.45, 8, 6).translate(0, y0 + T.tip + 0.2, 0)); // the light on top
 
   namsanMast(put, y0);
   for (const [k, list] of Object.entries(parts)) {

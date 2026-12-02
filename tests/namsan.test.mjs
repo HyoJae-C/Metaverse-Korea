@@ -200,6 +200,24 @@ test('the tower is a quarter of the real one\'s OSM heights: the deck 88–112 m
   assert.ok(Math.abs(real(T.deckR * 2) - P.deckD) < 1.5);
 });
 
+test('the tower itself is half the real one (Yozi 2026-12-02), on its quarter-size plaza building', async () => {
+  const THREE = await import('three');
+  const { NAMSAN_TOWER: T, namsanTower } = await import('../src/core/namsan-tower.js');
+  const g = new THREE.Group();
+  namsanTower(g);
+  g.scale.setScalar(0.75);
+  g.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(g);
+  // the tip at half the real 236.7 m (the base is 1 m into the plaza: core/landmarks.js)
+  assert.ok(Math.abs(box.max.y - 1 - 236.7 / 2) < 1.5, `the tip ${(box.max.y - 1).toFixed(1)} m over the plaza`);
+  assert.equal((T.body * 0.75) / T.unit, 0.5, 'a game metre per two real ones');
+  assert.ok(Math.abs(T.drumR * 2 * 0.75 * T.body - 15) < 1, 'the head ~15 m across (real ~30 m)');
+  // the pylon (6.3 m across) stands inside the plaza building, which stays a quarter (12 x 9 m)
+  const pylonR = 2.1 * T.body * 0.75;
+  assert.ok(pylonR < T.d / 2 - 1, `the pylon (r ${pylonR.toFixed(2)} m) inside the building`);
+  assert.equal(T.w, 12);
+});
+
 // The summit plaza on its real outline (Yozi 2026-11-19: "원 모양이 아닌데"):
 // scripts/build-namsan-plaza.mjs.
 test('the summit plaza\'s level top follows the real plaza (OSM), not a disc', async () => {

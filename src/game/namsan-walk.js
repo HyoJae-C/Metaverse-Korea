@@ -52,7 +52,7 @@ export const NAMSAN_WALK = {
   palgak: [-12.6, -13.7],
   // Looking up at the tower (game/tower-look.js): within `range` m of it,
   // dragging the view up tilts up to its deck and antenna (Yozi 2026-11-19).
-  lookUp: { range: 150, gain: 8 },
+  lookUp: { range: 250, gain: 8 }, // (250 m since the tower is half the real size, 118 m: Yozi 2026-12-02)
 };
 // The pavilion's base: three steps (outer radius of each octagon, its top),
 // the columns' radius and height, the roof's eaves.
