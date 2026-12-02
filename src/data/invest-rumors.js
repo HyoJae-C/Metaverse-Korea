@@ -166,8 +166,25 @@ export const RUMORS = {
   },
 };
 
+// Bad rumours any company can have, about the people who run it (Yozi
+// 2026-12-02: "사장 갑질 논란 이런 것도 뉴스에 넣을까?"). Made up like the rest:
+// no real person or event.
+export const BOSS_RUMORS = [
+  r('{t}, 대표 갑질 논란이 돈다는 이야기', '{t}, 대표 갑질 논란에 사과… 자리에서 물러나', '{t}, 갑질 논란 해명… 오해로 밝혀져', '{t}: talk of the boss bullying staff', '{t}: the boss apologises and steps down', '{t}: the bullying claim was a misunderstanding'),
+  r('{t}, 경영진끼리 다툰다는 소문', '{t}, 경영진 다툼 끝에 대표 교체', '{t}, 경영진 다툼설 사실무근', '{t}: the bosses said to be fighting', '{t}: the chief is replaced after a boardroom fight', '{t}: no boardroom fight after all'),
+];
+
+// A number from a rumour's price time and company, the same for everyone.
+const mix = (text) => { let h = 7; for (const c of String(text)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
+
 // The rumour's three lines in a language that has them ('ko', 'en'), or null.
-export function rumorSet(sector, dir, n, lang) {
-  const set = RUMORS[sector]?.[dir > 0 ? 'up' : 'down']?.[Math.min(3, Math.max(1, Number(n) || 1)) - 1];
+// One bad rumour in four is about the bosses instead of the sector's own
+// (picked by the rumour's price time `at` and company, so it reads the same
+// before the price and after).
+export function rumorSet(sector, dir, n, lang, at = '', id = '') {
+  const k = Math.min(3, Math.max(1, Number(n) || 1)) - 1;
+  if (!RUMORS[sector]) return null;
+  const h = at ? mix(`${String(at).slice(0, 16)}|${id}`) : 1;
+  const set = dir < 0 && h % 4 === 0 ? BOSS_RUMORS[(h >>> 2) % BOSS_RUMORS.length] : RUMORS[sector][dir > 0 ? 'up' : 'down'][k];
   return set?.[lang] || null;
 }

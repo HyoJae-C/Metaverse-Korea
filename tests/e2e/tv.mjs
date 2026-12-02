@@ -84,6 +84,18 @@ assert((await layout()).find((i) => i.id === 'f-tv-65').on === true, 'the TV is 
 if (S) await page.screenshot({ path: `${S}/3-news-on.png` });
 if (S) { await page.evaluate(() => __mk.cam?.({ yaw: 0, pitch: 0.1, dist: 2.2 })); await wait(7500); await page.screenshot({ path: `${S}/4-news-close.png` }); }
 
+// The other channel: MODU ECON, 모두증권's news (the market is a stand-in here); then back to the news.
+await page.evaluate(() => { __mk.investStub?.(); __mk.cam?.({ yaw: 0, pitch: 0.2, dist: 4 }); });
+await page.click('#action-btn');
+await page.locator('#action-menu button', { hasText: 'MODU ECON' }).first().click();
+await wait(1500);
+assert((await layout()).find((i) => i.id === 'f-tv-65').on === 2, 'the TV is on channel 2 (saved with the room)');
+if (S) { await page.evaluate(() => __mk.cam?.({ yaw: 0, pitch: 0.1, dist: 2.2 })); await wait(1500); await page.screenshot({ path: `${S}/4b-econ.png` }); await wait(7200); await page.screenshot({ path: `${S}/4c-econ-next.png` }); }
+await page.click('#action-btn');
+await page.locator('#action-menu button', { hasText: 'MODU NEWS' }).first().click();
+await wait(800);
+assert((await layout()).find((i) => i.id === 'f-tv-65').on === true, 'back on channel 1');
+
 // The installer: ₩50,000, and it goes up on the wall.
 const before = await coins();
 await page.click('#action-btn');
