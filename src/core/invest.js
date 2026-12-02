@@ -152,3 +152,14 @@ export function priceText(id, price) {
 // The lobby board (core/invest-hall.js drawBoard): lines of companies on a
 // page, two companies a line. game/invest.js turns the pages.
 export const BOARD_LINES = 5;
+
+// The whole market's mood (시장 분위기), -2 … 2: how the Bank of Korea's News
+// Sentiment Index stands against its last 20 days (supabase/090_invest_mood.sql).
+// moodLevel() is the word for it: -2 dark … 0 calm … 2 bright; null when the
+// server has none (no number shown: it is a lean, not a forecast).
+export function moodLevel(mood) {
+  if (mood == null || mood === '' || !Number.isFinite(Number(mood))) return null;
+  const m = Number(mood);
+  return m <= -1.2 ? -2 : m <= -0.4 ? -1 : m < 0.4 ? 0 : m < 1.2 ? 1 : 2;
+}
+export const MOOD_ICON = { '-2': '🌧️', '-1': '🌥️', 0: '⛅', 1: '🌤️', 2: '☀️' };

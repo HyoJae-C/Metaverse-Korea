@@ -452,6 +452,7 @@ export class CloudSave {
   investMarket() { return this.investCall('invest_market'); }
   investMine() { return this.investCall('invest_mine'); }
   investHistory(theme) { return this.investCall('invest_history', { p_theme: theme }); }
+  investNews(days = 31) { return this.investCall('invest_news', { p_days: days }); }
   investOrder({ op, theme, side, n }) { return this.investCall('invest_order', { p_op: op, p_theme: theme, p_side: side, p_n: n }); }
   investCancel({ op, order }) { return this.investCall('invest_cancel', { p_op: op, p_order: order }); }
   investSetTrend({ theme, trend }) { return this.investCall('invest_set_trend', { p_theme: theme, p_trend: trend }); }
