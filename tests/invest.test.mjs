@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 
 globalThis.localStorage = { getItem: () => null, setItem: () => {}, removeItem: () => {} };
 const { THEMES, THEME_ICON, parseTrendCommand, pctText, unitsText, holdingWorth, sellUnits, fillAt, PRICE_TIMES } = await import('../src/core/invest.js');
-const { INVEST_TEXT, THEME_NAME, whyText, newsText, dayText } = await import('../src/ui/invest-ui.js');
+const { INVEST_TEXT, THEME_NAME, whyText, newsText, dayText, feeOf, feePct } = await import('../src/ui/invest-ui.js');
 const { INVEST_LABEL } = await import('../src/game/invest.js');
 const { CloudSave } = await import('../src/core/cloud-save.js');
 const { COMPANIES } = await import('../src/data/invest-companies.js');
@@ -185,4 +185,37 @@ test('the 63 tower: about half the real 249 m, half its footprint too, leaning i
   assert.equal(tower63Width(1), TOWER63.w1);
   assert.ok(tower63Width(0.25) - tower63Width(0.5) > tower63Width(0.5) - tower63Width(0.75), 'flared at the foot, nearly straight above');
   assert.doesNotMatch(read('src/core/yeouido-models.js'), /Hanwha|한화/i, 'no real brand on the crown');
+});
+
+test('084: the home computer\'s fee, worked out by the server, shown the same in the game', () => {
+  const sql = read('supabase/084_invest_home_fee.sql');
+  assert.match(sql, /invest_home_fee numeric not null default 0\.01/); // 1%, changeable without a release
+  assert.match(sql, /place = 'modu-securities'/); // free only at the desk, by the server's own spot report
+  assert.match(sql, /'invest_fee'/); // its own receipt line
+  assert.match(sql, /ceil\(p_n \* v_rate\)/);
+  const stores = JSON.parse(read('public/regions/another-seoul/stores.json')).stores;
+  assert.equal(stores.find((s) => s.id === 'modu-securities')?.workshop, 'invest');
+  // (rounded up like the server; floats don't add a won)
+  assert.equal(feeOf(100000, 0.01), 1000);
+  assert.equal(feeOf(700, 0.01), 7);
+  assert.equal(feeOf(12345, 0.01), 124);
+  assert.equal(feeOf(100000, 0), 0);
+  assert.equal(feePct(0.01), '1%');
+  assert.equal(feePct(0.005), '0.5%');
+  for (const k of ['feeHow', 'feeBuy', 'feeSell', 'feeTaken', 'look']) for (const l of LANGS) assert.ok(INVEST_TEXT[k][l], k + ' ' + l);
+  for (const l of LANGS) assert.ok(INVEST_LABEL.pc[l], 'pc ' + l);
+});
+
+test('every home has a computer: the old desk in the starter room, and a home made before gets it once', async () => {
+  const { starterLayout, COMPUTERS, furnitureById } = await import('../src/core/furniture.js');
+  assert.ok(starterLayout(9, 8).some((i) => COMPUTERS.has(i.id)));
+  for (const id of COMPUTERS) assert.ok(furnitureById(id), id);
+  assert.ok(!furnitureById('desk').item, 'the old desk is free');
+  const decor = read('src/game/decor.js');
+  assert.match(decor, /function givePc\(\)/);
+  assert.match(read('src/main.js'), /decorGame\.pcAct\(p\)/);
+  for (const l of LANGS) {
+    const s = read(`src/i18n/${l}.js`);
+    for (const k of ['ledger.investFee', 'pc.stocks', 'pc.given', 'pc.inDecor']) assert.ok(s.includes(`'${k}'`) || s.includes(`"${k}"`), l + ' ' + k);
+  }
 });

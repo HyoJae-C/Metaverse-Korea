@@ -50,6 +50,12 @@ export const INVEST_TEXT = {
   back: { en: 'Back', ko: '뒤로', ja: '戻る', zh: '返回', es: 'Volver', ar: 'رجوع', vi: 'Quay lại', fr: 'Retour', pt: 'Voltar', th: 'กลับ', id: 'Kembali' },
   close: { en: 'Close', ko: '닫기', ja: '閉じる', zh: '关闭', es: 'Cerrar', ar: 'إغلاق', vi: 'Đóng', fr: 'Fermer', pt: 'Fechar', th: 'ปิด', id: 'Tutup' },
   soon: { en: '🚧 Trading opens soon. Prices are already moving: come and watch!', ko: '🚧 거래는 곧 열려요. 가격은 벌써 움직이고 있으니 구경해 보세요!', ja: '🚧 取引はもうすぐ始まります。価格はもう動いているので見てみてね！', zh: '🚧 交易即将开放。价格已经在变动，来看看吧！', es: '🚧 El comercio abre pronto. Los precios ya se mueven: ¡ven a verlos!', ar: '🚧 يبدأ التداول قريبًا. الأسعار تتحرك بالفعل، تعال وشاهد!', vi: '🚧 Giao dịch sắp mở. Giá đã bắt đầu biến động, hãy ghé xem!', fr: '🚧 Les échanges ouvrent bientôt. Les prix bougent déjà : viens voir !', pt: '🚧 As negociações abrem em breve. Os preços já estão mudando: venha ver!', th: '🚧 การซื้อขายจะเปิดเร็วๆ นี้ ราคาเริ่มขยับแล้ว มาดูกัน!', id: '🚧 Perdagangan segera dibuka. Harga sudah bergerak: ayo lihat!' },
+  // The home computer (Yozi 2026-12-02): a fee for trading from home.
+  feeHow: { en: '💻 Orders from here pay a {p} fee. Free at Modu Securities in the 63 tower.', ko: '💻 여기서 주문하면 수수료 {p}가 붙어요. 63빌딩 모두증권 창구에서는 무료예요.', ja: '💻 ここからの注文は手数料{p}がかかります。63ビルのモドゥ証券の窓口なら無料です。', zh: '💻 在这里下单要付{p}手续费。到63大厦的MODU证券柜台免费。', es: '💻 Las órdenes desde aquí pagan una comisión del {p}. Gratis en Modu Securities, en la torre 63.', ar: '💻 الطلبات من هنا عليها رسوم {p}. مجانًا في Modu Securities ببرج 63.', vi: '💻 Đặt lệnh từ đây mất phí {p}. Miễn phí tại quầy Modu Securities ở tòa 63.', fr: '💻 Les ordres passés d\'ici paient {p} de frais. Gratuit chez Modu Securities, dans la tour 63.', pt: '💻 Ordens daqui pagam taxa de {p}. Grátis na Modu Securities, na torre 63.', th: '💻 สั่งซื้อขายจากที่นี่มีค่าธรรมเนียม {p} ฟรีที่ Modu Securities ในตึก 63', id: '💻 Order dari sini kena biaya {p}. Gratis di Modu Securities di menara 63.' },
+  feeBuy: { en: 'Fee {f} · invested {v}', ko: '수수료 {f} · 투자 금액 {v}', ja: '手数料{f}・投資額{v}', zh: '手续费{f}·投资金额{v}', es: 'Comisión {f} · se invierte {v}', ar: 'الرسوم {f} · المستثمر {v}', vi: 'Phí {f} · đầu tư {v}', fr: 'Frais {f} · investi {v}', pt: 'Taxa {f} · investido {v}', th: 'ค่าธรรมเนียม {f} · ลงทุน {v}', id: 'Biaya {f} · diinvestasikan {v}' },
+  feeSell: { en: 'Selling here: a {p} fee comes out of what it brings.', ko: '여기서 팔면 받는 돈에서 수수료 {p}를 떼요.', ja: 'ここで売ると、受け取る額から手数料{p}を差し引きます。', zh: '在这里卖出，会从所得中扣{p}手续费。', es: 'Si vendes aquí, se descuenta una comisión del {p} de lo que recibas.', ar: 'البيع من هنا: تُخصم رسوم {p} مما تحصل عليه.', vi: 'Bán ở đây: trừ phí {p} từ số tiền nhận được.', fr: 'Vendre d\'ici : {p} de frais sont retirés de ce que tu reçois.', pt: 'Vendendo daqui: uma taxa de {p} sai do que você recebe.', th: 'ขายจากที่นี่: หักค่าธรรมเนียม {p} จากเงินที่ได้', id: 'Jual dari sini: biaya {p} dipotong dari hasilnya.' },
+  feeTaken: { en: ' (fee {f})', ko: ' (수수료 {f})', ja: '（手数料{f}）', zh: '（手续费{f}）', es: ' (comisión {f})', ar: ' (الرسوم {f})', vi: ' (phí {f})', fr: ' (frais {f})', pt: ' (taxa {f})', th: ' (ค่าธรรมเนียม {f})', id: ' (biaya {f})' },
+  look: { en: '👀 A friend\'s computer: you can watch the prices. Trade on your own computer at home or at Modu Securities.', ko: '👀 친구 컴퓨터예요: 시세만 볼 수 있어요. 거래는 내 집 컴퓨터나 모두증권에서 해요.', ja: '👀 友だちのパソコンです：相場だけ見られます。取引は自分の家のパソコンかモドゥ証券で。', zh: '👀 这是朋友的电脑：只能看行情。交易请用自己家的电脑或到MODU证券。', es: '👀 El ordenador de un amigo: puedes ver los precios. Opera desde tu casa o en Modu Securities.', ar: '👀 حاسوب صديق: يمكنك مشاهدة الأسعار فقط. تداول من حاسوب منزلك أو في Modu Securities.', vi: '👀 Máy tính của bạn bè: chỉ xem giá. Giao dịch bằng máy ở nhà bạn hoặc tại Modu Securities.', fr: '👀 L\'ordinateur d\'un ami : tu peux regarder les prix. Pour investir, utilise le tien ou va chez Modu Securities.', pt: '👀 Computador de um amigo: só dá para ver os preços. Negocie no seu computador ou na Modu Securities.', th: '👀 คอมพิวเตอร์ของเพื่อน: ดูราคาได้อย่างเดียว ซื้อขายด้วยคอมที่บ้านคุณหรือที่ Modu Securities', id: '👀 Komputer teman: kamu hanya bisa melihat harga. Bertransaksi di komputer rumahmu atau di Modu Securities.' },
   news: {
     up1: { en: '{t}: big orders pour in', ko: '{t}: 대형 수주 소식', ja: '{t}：大型受注のニュース', zh: '{t}：传来大额订单', es: '{t}: llegan grandes pedidos', ar: '{t}: تدفق طلبات كبيرة', vi: '{t}: tin trúng đơn hàng lớn', fr: '{t} : grosses commandes', pt: '{t}: chegam grandes pedidos', th: '{t}: ข่าวได้ออเดอร์ใหญ่', id: '{t}: pesanan besar berdatangan' },
     up2: { en: '{t}: a new hit product', ko: '{t}: 신제품 대박 조짐', ja: '{t}：新製品がヒットの兆し', zh: '{t}：新品大卖迹象', es: '{t}: un nuevo producto triunfa', ar: '{t}: منتج جديد ناجح', vi: '{t}: sản phẩm mới gây sốt', fr: '{t} : un nouveau produit cartonne', pt: '{t}: novo produto faz sucesso', th: '{t}: สินค้าใหม่มาแรง', id: '{t}: produk baru laris' },
@@ -70,6 +76,10 @@ export const INVEST_TEXT = {
 };
 const WHY_OF = { amount: 'typeAmount', theme: 'offline', open: 'offline', bad: 'offline', signin: 'offline', none: 'offline' };
 export const whyText = (r) => L(INVEST_TEXT.why[r] || INVEST_TEXT.why[WHY_OF[r]] || INVEST_TEXT.why.offline);
+// A fee rate as a percent ('1%', '0.5%'), and the won a buy of n pays
+// (rounded up, like the server: supabase/084_invest_home_fee.sql).
+export const feePct = (r) => `${Math.round(r * 10000) / 100}%`;
+export const feeOf = (n, r) => (r > 0 && n > 0 ? Math.min(n, Math.ceil(Math.round(n * r * 1e6) / 1e6)) : 0); // (700 × 0.01 is 7.000…01 in floats)
 export const themeName = (id) => L(THEME_NAME[id] || { en: id });
 // A big day's news line: one of the theme's (made-up) companies and why.
 // `day` picks which company, so everyone reads the same line that day.
@@ -163,7 +173,7 @@ export class InvestUI {
   failed(place) { this._frame(place, el('p', 'invest-err', whyText('offline'))); }
 
   // Every theme's price. mk: cloud investMarket(); onTheme(id), onMine().
-  board(place, { mk, coins, onTheme, onMine }) {
+  board(place, { mk, coins, onTheme, onMine, fee = 0 }) {
     const rows = el('div', 'invest-rows');
     const news = [];
     for (const t of mk.themes || []) {
@@ -179,13 +189,14 @@ export class InvestUI {
     this._frame(place,
       el('p', 'invest-bal', fmt(L(INVEST_TEXT.balance), { n: won(coins) })),
       ...news.slice(0, 3), rows,
-      ...(mk.open ? [mine] : [el('p', 'order-hint', L(INVEST_TEXT.soon))]),
+      ...(mk.open ? [mine] : [el('p', 'order-hint', L(mk.look ? INVEST_TEXT.look : INVEST_TEXT.soon))]),
+      ...(mk.open && fee > 0 ? [el('p', 'fine invest-fee', fmt(L(INVEST_TEXT.feeHow), { p: feePct(fee) }))] : []),
       el('p', 'fine', fmt(L(INVEST_TEXT.how), { day: dayText(mk.next) })));
   }
 
   // One theme: chart, my holding, buy and sell, its waiting orders.
   // onBuy(amountText) and onSell(units) resolve to an error text or ''.
-  theme(place, { mk, id, hist, mine, coins, onBuy, onSell, onCancel, onBack }) {
+  theme(place, { mk, id, hist, mine, coins, onBuy, onSell, onCancel, onBack, fee = 0 }) {
     const t = (mk.themes || []).find((x) => x.id === id) || { price: 0, change: 0 };
     const h = (mine?.holdings || []).find((x) => x.theme === id);
     const err = el('p', 'invest-err');
@@ -209,7 +220,14 @@ export class InvestUI {
       const amt = el('input', 'invest-amount');
       Object.assign(amt, { type: 'text', inputMode: 'numeric', maxLength: 13, placeholder: L(INVEST_TEXT.amount) });
       const buy = el('button', 'primary invest-wide invest-buy');
-      const paint = () => { buy.textContent = fmt(L(INVEST_TEXT.buy), { n: won(Number(amt.value.replace(/[^\d]/g, '')) || 0) }); };
+      const feeLine = el('p', 'fine invest-fee');
+      const paint = () => {
+        const n = Number(amt.value.replace(/[^\d]/g, '')) || 0;
+        buy.textContent = fmt(L(INVEST_TEXT.buy), { n: won(n) });
+        // (the server's sum: the fee rounds up, out of the money put in)
+        const f = feeOf(n, fee);
+        feeLine.textContent = fee > 0 ? fmt(L(INVEST_TEXT.feeHow), { p: feePct(fee) }) + (n > 0 ? ' ' + fmt(L(INVEST_TEXT.feeBuy), { f: won(f), v: won(Math.max(0, n - f)) }) : '') : '';
+      };
       amt.oninput = paint;
       paint();
       const quick = el('div', 'invest-chips');
@@ -224,6 +242,7 @@ export class InvestUI {
       const busy = async (btn, f) => { btn.disabled = true; err.textContent = ''; const why = await f(); btn.disabled = false; if (why) err.textContent = why; };
       buy.onclick = () => busy(buy, () => onBuy(amt.value));
       body.push(amt, quick, buy);
+      if (fee > 0) body.push(feeLine);
       if (h && h.units > 0) {
         const sells = el('div', 'invest-chips');
         for (const p of [25, 50, 100]) {
@@ -232,6 +251,7 @@ export class InvestUI {
           sells.append(b);
         }
         body.push(sells);
+        if (fee > 0) body.push(el('p', 'fine invest-fee', fmt(L(INVEST_TEXT.feeSell), { p: feePct(fee) })));
       }
       body.push(err);
     } else body.push(el('p', 'order-hint', L(INVEST_TEXT.soon)));
@@ -271,8 +291,9 @@ export class InvestUI {
     const day = dayText(o.fill || o.day);
     let text;
     if (o.status === 'pending') text = o.side === 'buy' ? fmt(L(INVEST_TEXT.pendingBuy), { n: won(o.won), day }) : fmt(L(INVEST_TEXT.pendingSell), { u: unitsText(o.units), day });
-    else if (o.status === 'filled') text = o.side === 'buy' ? fmt(L(INVEST_TEXT.filledBuy), { u: unitsText(o.units), p: won(o.price) }) : fmt(L(INVEST_TEXT.filledSell), { n: won(o.won) });
+    else if (o.status === 'filled') text = o.side === 'buy' ? fmt(L(INVEST_TEXT.filledBuy), { u: unitsText(o.units), p: won(o.price) }) : fmt(L(INVEST_TEXT.filledSell), { n: won((Number(o.won) || 0) - (Number(o.fee) || 0)) });
     else text = L(INVEST_TEXT.cancelled);
+    if (o.status !== 'cancelled' && Number(o.fee) > 0) text += fmt(L(INVEST_TEXT.feeTaken), { f: won(o.fee) });
     row.append(el('span', null, name + text));
     if (o.status === 'pending' && onCancel) {
       const c = el('button', 'chip', L(INVEST_TEXT.cancel));
