@@ -5,6 +5,19 @@
 // language (繁體中文 is made from zh; a language left out reads the English).
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
+  { d: '2026-12-02', e: '🎓', t: {
+    en: "Word study has levels now: Starter, Beginner (1,000 new words); Intermediate and Advanced soon",
+    ko: "어학당 단어 외우기에 단계가 생겼어요: 입문·초급(새 단어 1,000개), 중급·고급은 곧 나와요",
+    ja: "単語学習に段階ができました：入門・初級（新しい単語1,000語）、中級・上級は近日公開",
+    zh: "背单词有了级别：入门、初级（1,000个新单词），中级和高级即将推出",
+    es: "Estudio de palabras con niveles: Iniciación, Básico (1.000 palabras nuevas); Intermedio y Avanzado, pronto",
+    fr: "L'étude des mots a des niveaux : Initiation, Débutant (1 000 nouveaux mots) ; Intermédiaire et Avancé bientôt",
+    id: "Belajar kata kini punya level: Pengantar, Pemula (1.000 kata baru); Menengah dan Mahir segera hadir",
+    th: "ท่องศัพท์มีระดับแล้ว: ขั้นแรก ระดับเริ่มต้น (คำใหม่ 1,000 คำ) ส่วนระดับกลางและสูงเร็ว ๆ นี้",
+    vi: "Học từ giờ có cấp độ: Nhập môn, Sơ cấp (1.000 từ mới); Trung cấp và Cao cấp sắp ra mắt",
+    pt: "Estudo de palavras com níveis: Inicial, Básico (1.000 palavras novas); Intermediário e Avançado em breve",
+    ar: "أصبح لحفظ الكلمات مستويات: تمهيدي ومبتدئ (1,000 كلمة جديدة)، والمتوسط والمتقدم قريبًا",
+  } },
   { d: '2026-12-02', e: '📚', t: {
     en: "Memorise words at the academy: right again after 1, 3 and 7 days = ₩5,000 a word",
     ko: "효재대학교 어학당 단어 외우기: 영어·일본어·중국어 단어를 1·3·7일 뒤 다시 맞히면 단어마다 5,000원",
@@ -147,18 +160,5 @@ export const NEWS = [
     vi: "Càng thân, vẹt xám càng học được nhảy múa, chào hỏi và cả gọi tên bạn bè của bạn",
     pt: "Quanto mais próximos, mais seu papagaio-cinzento aprende: dançar, dizer olá e chamar seus amigos",
     ar: "كلما تقاربتما، يتعلم ببغاؤك الرمادي الرقص وإلقاء التحية، بل وينادي أصدقاءك بأسمائهم",
-  } },
-  { d: '2026-12-02', e: '🦜', t: {
-    en: "A parrot shop opened by Dongmyo: adopt a grey parrot that rides on your head, with a perch and a cage",
-    ko: "동묘에 청계 앵무새 가게가 열렸어요. 머리 위에 앉는 회색앵무를 입양하고, 횃대와 새장도 살 수 있어요",
-    ja: "東廟にオウムのお店がオープン。頭に乗るヨウムを迎えられ、止まり木と鳥かごも買えます",
-    zh: "东庙开了一家鹦鹉店：可以领养会站在头顶的灰鹦鹉，还有站架和鸟笼",
-    es: "Abrió una tienda de loros en Dongmyo: adopta un loro gris que va sobre tu cabeza, con percha y jaula",
-    fr: "Une boutique de perroquets a ouvert à Dongmyo : adopte un gris du Gabon qui voyage sur ta tête",
-    id: "Toko burung beo buka di Dongmyo: adopsi beo abu-abu yang bertengger di kepalamu, ada tenggeran dan sangkar",
-    th: "ร้านนกแก้วเปิดใหม่ที่ทงมโย รับเลี้ยงนกแก้วสีเทาที่เกาะบนหัวคุณได้ มีคอนและกรงขายด้วย",
-    vi: "Tiệm vẹt mới mở ở Dongmyo: nhận nuôi vẹt xám đậu trên đầu bạn, có cả cầu đậu và lồng",
-    pt: "Loja de papagaios em Dongmyo: adote um papagaio-cinzento que anda na sua cabeça, com poleiro e gaiola",
-    ar: "افتُتح متجر ببغاوات قرب دونغميو: تبنَّ ببغاءً رماديًا يقف على رأسك، مع مجثم وقفص",
   } },
 ];
