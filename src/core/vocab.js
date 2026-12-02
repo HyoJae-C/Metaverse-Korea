@@ -17,7 +17,7 @@ import { guessCountry, kstDay } from './country.js';
 
 export const STUDY_LANGS = ['ko', 'en', 'ja', 'zh'];
 export const PAY = 5000; // won for each word memorised (vocab_settings.pay)
-export const NEW_PER_DAY = 50; // new words a day in each language (vocab_settings.new_per_day)
+export const NEW_PER_DAY = 20; // new words a day in each language (vocab_settings.new_per_day)
 export const DONE_STEP = 4;
 export const GAP = { 1: 1, 2: 2, 3: 4 }; // days after step s before the next right answer counts
 export const SPEECH = { ko: 'ko-KR', en: 'en-US', ja: 'ja-JP', zh: 'zh-CN' };

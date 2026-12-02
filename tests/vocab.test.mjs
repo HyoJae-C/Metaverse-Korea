@@ -44,7 +44,7 @@ test('levels: every language has 초급 now; books are named by language and lev
   assert.equal(meaning('ko1', ['거실', 'living room', '居間', '客厅'], 'ja'), '居間');
 });
 
-test('the 50 new words a day count every level of a language together', async () => {
+test('the new words a day count every level of a language together', async () => {
   const box = new Map();
   const storage = { getItem: (k) => box.get(k) ?? null, setItem: (k, v) => box.set(k, v) };
   const v = new LocalVocab({ add() {} }, { ko: 200, ko1: 200, en: 200 }, { storage, country: () => 'JP', now: () => Date.parse('2026-12-02T03:00:00Z') });
@@ -53,7 +53,7 @@ test('the 50 new words a day count every level of a language together', async ()
   assert.deepEqual(await v.next('ko'), { error: 'cap' });
   assert.equal((await v.info('ko1')).today, NEW_PER_DAY);
   assert.equal((await v.info('ko1')).words.length, NEW_PER_DAY / 2); // each level keeps its own words
-  assert.equal((await v.next('en')).kind, 'new'); // another language has its own 50
+  assert.equal((await v.next('en')).kind, 'new'); // another language has its own count
   const own = new LocalVocab({ add() {} }, { ko1: 10 }, { storage, country: () => 'KR' });
   assert.deepEqual(await own.next('ko1'), { error: 'own' });
 });
@@ -157,7 +157,7 @@ test('a wrong review starts the word again; a wrong new word stays new', async (
   assert.deepEqual([r.right, r.step, r.next], [false, 1, '2026-12-06']);
 });
 
-test('at most 50 new words a day; reviews still come; own language is closed', async () => {
+test('at most NEW_PER_DAY new words a day; reviews still come; own language is closed', async () => {
   const box = new Map();
   const storage = { getItem: (k) => box.get(k) ?? null, setItem: (k, v) => box.set(k, v) };
   const v = new LocalVocab({ add() {} }, { en: 200 }, { storage, country: () => 'KR', now: () => Date.parse('2026-12-02T03:00:00Z') });

@@ -14,8 +14,9 @@
 --   * vocab_langs takes the level books; 초급 (1,000 words each) opens now.
 --   * Own language (vocab_own) looks at the language, not the book: a
 --     Korean player can't study any level of Korean.
---   * New words a day (vocab_settings.new_per_day, 50) count every book of
---     a language together, so more levels don't mean more new words a day.
+--   * New words a day (vocab_settings.new_per_day) go from 50 to 20 (Yozi
+--     2026-12-02: 50 was too many; a little every day is better) and count
+--     every book of a language together, so more levels don't mean more.
 --
 -- Operator: when 중급 or 고급 words reach the game, open them like this:
 --   insert into public.vocab_langs (lang, n) values ('ko2', 1500), ('en2', 1500), ('ja2', 1500), ('zh2', 1500)
@@ -23,6 +24,7 @@
 
 alter table public.vocab_langs drop constraint if exists vocab_langs_lang_check;
 alter table public.vocab_langs add constraint vocab_langs_lang_check check (lang ~ '^(ko|en|ja|zh)[1-3]?$');
+update public.vocab_settings set new_per_day = 20 where id = 1;
 insert into public.vocab_langs (lang, n) values ('ko1', 1000), ('en1', 1000), ('ja1', 1000), ('zh1', 1000)
   on conflict (lang) do update set n = excluded.n;
 
