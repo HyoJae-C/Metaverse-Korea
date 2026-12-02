@@ -2,12 +2,14 @@
 // send it; or tap to open the wheel and tap a petal. Keys 1–9 also work.
 // In some rooms a few petals change to suit the place (data/emotes.js
 // ROOM_EMOTES; game.room(): the room's store.workshop, or null outside).
-// A dance learned at Modu Dance Academy can take a basic emote's place
-// (core/dance-slots.js), except in those rooms; with any dance learned, a
-// 💃 petal opens the slot picker (game.openDanceSlots()).
+// With a dance learned at Modu Dance Academy (core/dance-slots.js), one 💃
+// petal opens the learned dances in place of the petals (↩ goes back), so
+// the wheel stays the same size however many dances there are (Yozi
+// 2026-12-02). Not in those rooms.
 import { ownedPacks, emoteIn, ROOM_EMOTES, danceEmote } from '../data/emotes.js';
 import { showBubble } from '../core/players.js';
-import { danceSlots, learnedDances, onDanceSlots } from '../core/dance-slots.js';
+import { learnedDances, onDanceSlots } from '../core/dance-slots.js';
+import { DANCE_IDS } from '../core/dance-moves.js';
 
 export function createEmoteWheel(game) {
   const { $, missionEvent, myLabel } = game;
@@ -15,13 +17,8 @@ export function createEmoteWheel(game) {
   const emoteList = ownedPacks().flatMap((pack) => pack.emotes);
   $('keys-emote-range').textContent = `1–${Math.min(9, emoteList.length)}`;
   $('keys-emote-range').closest('li').hidden = !emoteList.length;
-  let slots = danceSlots();
-  onDanceSlots(() => { slots = danceSlots(); if (wheelOpen) openWheel(); });
-  const here = (em) => {
-    const room = game.room?.();
-    if (ROOM_EMOTES[room]) return emoteIn(room, em); // (no dancing in the cathedral, the dharma halls, the cemetery)
-    return (slots[em.id] && danceEmote(slots[em.id])) || em;
-  };
+  onDanceSlots(() => { if (wheelOpen) openWheel(); });
+  const here = (em) => (em.dance ? em : emoteIn(game.room?.(), em));
   function sendEmote(slot) {
     const em = here(slot);
     if (!em) return; // (hidden in this room)
@@ -43,14 +40,26 @@ export function createEmoteWheel(game) {
     emoteBar.appendChild(b);
     return b;
   });
-  // The 💃 petal: pick which emotes the learned dances replace.
-  const editBtn = document.createElement('button');
-  editBtn.textContent = '💃';
-  editBtn.className = 'emote-dance-edit';
-  editBtn.setAttribute('aria-label', 'dance slots');
-  editBtn.hidden = true;
-  editBtn.onclick = (e) => { e.stopPropagation(); closeWheel(); game.openDanceSlots?.(); };
-  emoteBar.appendChild(editBtn);
+  // The 💃 petal opens the dances; ↩ comes back to the emotes.
+  const petal = (text, cls, label, onclick) => {
+    const b = document.createElement('button');
+    b.textContent = text;
+    b.className = cls;
+    b.setAttribute('aria-label', label);
+    b.hidden = true;
+    b.onclick = (e) => { e.stopPropagation(); onclick(); };
+    emoteBar.appendChild(b);
+    return b;
+  };
+  let dancing = false; // showing the dances
+  const danceBtn = petal('💃', 'emote-dance-open', 'dances', () => { dancing = true; openWheel(); });
+  const backBtn = petal('↩', 'emote-dance-back', 'emotes', () => { dancing = false; openWheel(); });
+  const dancePetals = DANCE_IDS.map((m) => {
+    const em = danceEmote(m);
+    const b = petal(em.emoji, 'emote-dance', em.id, () => { sendEmote(em); closeWheel(); });
+    b.dataset.move = m;
+    return b;
+  });
   function place(b, i, total) {
     const ring = i < 3 ? 0 : i < 7 ? 1 : 2;
     const start = [0, 3, 7][ring];
@@ -62,16 +71,25 @@ export function createEmoteWheel(game) {
   }
   let wheelOpen = false, dragHot = null, dragStart = null;
   function openWheel() {
-    petals.forEach((b, i) => { const em = here(emoteList[i]); b.hidden = !em; if (em) { b.textContent = em.emoji; b.setAttribute('aria-label', em.id); } });
-    const edit = !!game.openDanceSlots && learnedDances().length > 0 && !ROOM_EMOTES[game.room?.()] && emoteList.length < 12;
-    editBtn.hidden = !edit;
-    petals.forEach((b, i) => place(b, i, emoteList.length + (edit ? 1 : 0)));
-    if (edit) place(editBtn, emoteList.length, emoteList.length + 1);
+    const mine = ROOM_EMOTES[game.room?.()] ? [] : learnedDances(); // (no dancing in the cathedral, the dharma halls, the cemetery)
+    if (!mine.length) dancing = false;
+    petals.forEach((b, i) => { const em = here(emoteList[i]); b.hidden = dancing || !em; if (em) { b.textContent = em.emoji; b.setAttribute('aria-label', em.id); } });
+    const open = !dancing && mine.length > 0 && emoteList.length < 12;
+    danceBtn.hidden = !open;
+    if (!dancing) {
+      petals.forEach((b, i) => place(b, i, emoteList.length + (open ? 1 : 0)));
+      if (open) place(danceBtn, emoteList.length, emoteList.length + 1);
+    }
+    const shown = dancePetals.filter((b) => dancing && mine.includes(b.dataset.move));
+    dancePetals.forEach((b) => { b.hidden = !shown.includes(b); });
+    shown.forEach((b, i) => place(b, i, shown.length + 1));
+    backBtn.hidden = !dancing;
+    if (dancing) place(backBtn, shown.length, shown.length + 1);
     wheelOpen = true; emoteBar.hidden = false; $('emote-wheel').classList.add('open');
   }
   function closeWheel() {
-    wheelOpen = false; emoteBar.hidden = true; $('emote-wheel').classList.remove('open');
-    petals.forEach((p) => p.classList.remove('hot'));
+    wheelOpen = false; dancing = false; emoteBar.hidden = true; $('emote-wheel').classList.remove('open');
+    [...petals, ...dancePetals].forEach((p) => p.classList.remove('hot'));
     dragHot = null;
   }
   const mainBtn = $('emote-main');
@@ -86,18 +104,18 @@ export function createEmoteWheel(game) {
     if (Math.hypot(e.clientX - dragStart.x, e.clientY - dragStart.y) > 12) dragStart.moved = true;
     dragHot = null;
     let best = 44;
-    for (const p of petals) {
+    for (const p of dancing ? dancePetals.filter((b) => !b.hidden) : petals) {
       const r = p.getBoundingClientRect();
       const d = Math.hypot(e.clientX - (r.left + r.width / 2), e.clientY - (r.top + r.height / 2));
       if (d < best) { best = d; dragHot = p; }
     }
-    petals.forEach((p) => p.classList.toggle('hot', p === dragHot));
+    [...petals, ...dancePetals].forEach((p) => p.classList.toggle('hot', p === dragHot));
   });
   const endDrag = () => {
     if (!dragStart) return;
     const { moved, wasOpen } = dragStart;
     dragStart = null;
-    if (dragHot) { sendEmote(emoteList[petals.indexOf(dragHot)]); closeWheel(); }
+    if (dragHot) { sendEmote(dragHot.dataset.move ? danceEmote(dragHot.dataset.move) : emoteList[petals.indexOf(dragHot)]); closeWheel(); }
     else if (moved || wasOpen) closeWheel(); // dragged off, or tapped again to close
     // a plain tap leaves the wheel open for tapping a petal
   };
@@ -109,5 +127,5 @@ export function createEmoteWheel(game) {
     const n = Number(e.key);
     if (n >= 1 && n <= emoteList.length) sendEmote(emoteList[n - 1]);
   });
-  return { get wheelOpen() { return wheelOpen; }, closeWheel, here: (i) => here(emoteList[i]), basics: emoteList };
+  return { get wheelOpen() { return wheelOpen; }, closeWheel };
 }

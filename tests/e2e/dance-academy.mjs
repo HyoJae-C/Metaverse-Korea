@@ -1,7 +1,7 @@
 // End-to-end check: Modu Dance Academy (Hongdae). Walk up to the teacher,
 // open the class list, pay for the starter move, watch, then tap on every
-// beat of your turn: the move is learned and goes on the emote wheel in
-// place of 😂; key 3 then dances it.
+// beat of your turn: the move is learned; the emote wheel's 💃 opens it and
+// dances it.
 //   npm run build && npx vite preview --port 4173 &
 //   node tests/e2e/dance-academy.mjs http://localhost:4173/ [screenshot dir]
 import { chromium } from 'playwright';
@@ -53,25 +53,21 @@ try {
     };
     step();
   }));
-  await page.waitForSelector('.dance-panel .dance-slots', { timeout: 10000 });
-  if (shotDir) await page.screenshot({ path: `${shotDir}/dance-slots.png` });
-  await page.click('.dance-panel .dance-slots button[aria-label="laugh"]');
-  await page.waitForSelector('.dance-panel .dance-slots button.on', { timeout: 5000 });
+  await page.waitForSelector('.dance-panel h3', { timeout: 10000 });
+  await page.waitForFunction(() => document.querySelector('.dance-panel h3')?.textContent.includes('Side Step'), null, { timeout: 10000 });
+  if (shotDir) await page.screenshot({ path: `${shotDir}/dance-learned.png` });
   await page.click('.dance-panel .sheet-x');
-  await page.keyboard.press('3');
+  // The wheel: one 💃 petal opens the learned dances, ↩ goes back.
+  await page.click('#emote-main');
+  await page.waitForSelector('#emotes .emote-dance-open:not([hidden])', { timeout: 5000 });
+  if (shotDir) await page.screenshot({ path: `${shotDir}/dance-wheel.png` });
+  await page.click('#emotes .emote-dance-open');
+  await page.waitForSelector('#emotes button[aria-label="dn-step"]:not([hidden])', { timeout: 5000 });
+  if (await page.isVisible('#emotes button[aria-label="laugh"]')) throw new Error('emotes still showing with the dances');
+  if (shotDir) await page.screenshot({ path: `${shotDir}/dance-wheel-open.png` });
+  await page.click('#emotes button[aria-label="dn-step"]');
   await page.waitForTimeout(1200);
   if (shotDir) await page.screenshot({ path: `${shotDir}/dance-emote.png` });
-  // The wheel: 👏 in 😂's place, and the 💃 petal for the slots.
-  await page.click('#emote-main');
-  await page.waitForSelector('#emotes .emote-dance-edit:not([hidden])', { timeout: 5000 });
-  const laugh = await page.textContent('#emotes button[aria-label="dn-step"]');
-  if (laugh !== '👏') throw new Error('the wheel has no dance: ' + laugh);
-  if (shotDir) await page.screenshot({ path: `${shotDir}/dance-wheel.png` });
-  await page.click('#emotes .emote-dance-edit');
-  await page.waitForSelector('.dance-panel .dance-row.done', { timeout: 5000 });
-  await page.click('.dance-panel .sheet-x');
-  const slots = await page.evaluate(() => JSON.parse(localStorage.getItem('mk.danceSlots') || '{}'));
-  if (slots.laugh !== 'step') throw new Error('slot not saved: ' + JSON.stringify(slots));
   ok = !errors.length;
 } catch (e) {
   console.error(e.message);

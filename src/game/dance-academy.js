@@ -2,8 +2,8 @@
 // the teacher dance a move for two bars, then dance it yourself, tapping on
 // each beat of the class music (the K-POP club playlist, the game's own
 // songs: core/club-music.js). Six of eight on the beat and the move is
-// yours; a missed lesson is tried again for free. A learned move can take a
-// basic emote's place on the emote wheel (core/dance-slots.js).
+// yours; a missed lesson is tried again for free. A learned move is danced from
+// the emote wheel's 💃 petal (core/dance-slots.js).
 // Rules and keepers: core/dance-lesson.js; the room: core/dance-hall.js;
 // the server: supabase/095_dance.sql.
 //
@@ -12,7 +12,6 @@ import { t } from '../core/i18n.js';
 import { won } from '../core/money.js';
 import { newOpId } from '../core/wallet.js';
 import { DANCE_IDS, DANCE_MOVES, DANCE_EMOJI, DANCE_BPM } from '../core/dance-moves.js';
-import { danceSlots, setDanceSlot, learnedDances } from '../core/dance-slots.js';
 import { DANCE_LEVEL, LESSON, LocalDance, SupabaseDance, judgeTap, beatState, lessonScore } from '../core/dance-lesson.js';
 
 const STYLE = `
@@ -38,10 +37,6 @@ const STYLE = `
 .dance-lesson .tap.beat { transform: scale(1.08); }
 .dance-lesson .tap:disabled { opacity: 0.45; }
 .dance-lesson .row { display: flex; gap: 8px; }
-.dance-slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); gap: 6px; margin: 6px 0 10px; }
-.dance-slots button { height: 52px; border-radius: 14px; font-size: 24px; background: #fff; border: 2px solid rgba(0, 0, 0, 0.08); position: relative; }
-.dance-slots button.on { border-color: #ff7ab8; background: #fff0f7; }
-.dance-slots button small { position: absolute; right: 3px; bottom: 1px; font-size: 13px; }
 `;
 
 const el = (tag, cls, text) => {
@@ -54,7 +49,7 @@ const moveName = (m) => t('dance.move.' + m);
 
 // game: { $, cloud, wallet, refreshWallet, toast, sfx, me, clerk (the
 // teacher, inside), interior, pulse() (the music's { beat, phase } or null),
-// emoteBasics (the wheel's basic emotes), stopMe() }.
+// stopMe() }.
 export function createDanceAcademy(game) {
   if (!document.getElementById('dance-css')) {
     const s = el('style');
@@ -117,15 +112,9 @@ export function createDanceAcademy(game) {
         mid.append(el('b', null, moveName(m)), el('small', null, t('dance.desc.' + m)));
         row.append(el('span', 'em', DANCE_EMOJI[m]), mid,
           el('span', 'tag', mine?.passed ? '✓ ' + t('dance.learned') : mine?.paid ? t('dance.again') : won(state.prices[m])));
-        row.onclick = () => (mine?.passed ? slotPicker(m, open) : mine?.paid ? startLesson(m) : buy(m, row));
+        row.onclick = () => (mine?.passed ? learned(m, open) : mine?.paid ? startLesson(m) : buy(m, row));
         panel.append(row);
       }
-    }
-    if (learnedDances().length) {
-      const s = el('button', 'primary', '💃 ' + t('dance.wheel'));
-      s.style.marginTop = '10px';
-      s.onclick = () => slotsHome(open);
-      panel.append(s);
     }
   }
 
@@ -246,7 +235,7 @@ export function createDanceAcademy(game) {
     game.sfx?.pop?.();
     game.toast(t('dance.pass', { move: moveName(L.m) }));
     stopLesson();
-    slotPicker(L.m, open);
+    learned(L.m, open);
   }
 
   function stopLesson() {
@@ -260,46 +249,13 @@ export function createDanceAcademy(game) {
     bar.hidden = true;
   }
 
-  // ---- The emote wheel's slots ----
-  // Where move m goes on the wheel: tap a basic emote to swap it for m (or
-  // tap the one it is on to give that emote back).
-  function slotPicker(m, back) {
+  // A learned move: where to find it (the 💃 petal on the wheel), and a go.
+  function learned(m, back) {
     frame(DANCE_EMOJI[m] + ' ' + moveName(m), back);
-    panel.append(el('p', 'order-hint', t('dance.slotIntro', { move: moveName(m) })));
-    const slots = danceSlots();
-    const grid = el('div', 'dance-slots');
-    for (const em of game.emoteBasics || []) {
-      const cur = slots[em.id];
-      const b = el('button', cur === m ? 'on' : '');
-      b.textContent = cur ? DANCE_EMOJI[cur] : em.emoji;
-      if (cur) b.append(el('small', null, em.emoji));
-      b.setAttribute('aria-label', em.id);
-      b.onclick = () => { setDanceSlot(em.id, cur === m ? null : m); game.sfx?.pop?.(); slotPicker(m, back); };
-      grid.append(b);
-    }
-    panel.append(grid);
-    const where = Object.keys(slots).find((k) => slots[k] === m);
-    const basic = (game.emoteBasics || []).find((e) => e.id === where);
-    panel.append(el('p', 'order-hint', basic ? t('dance.slotOn', { emoji: basic.emoji }) : t('dance.slotOff')));
+    panel.append(el('p', 'order-hint', t('dance.wheelIntro')));
     const tryIt = el('button', 'primary', '▶ ' + t('dance.try'));
     tryIt.onclick = () => { close(); game.me.dance(m); game.net?.sendEmote?.('dn-' + m); };
     panel.append(tryIt);
-  }
-  // Every learned move and where it is (the 💃 petal on the wheel).
-  function slotsHome(back) {
-    frame('💃 ' + t('dance.wheel'), back);
-    const mine = learnedDances();
-    if (!mine.length) { panel.append(el('p', 'order-hint', t('dance.none'))); return; }
-    panel.append(el('p', 'order-hint', t('dance.wheelIntro')));
-    const slots = danceSlots();
-    for (const m of DANCE_IDS.filter((x) => mine.includes(x))) {
-      const where = Object.keys(slots).find((k) => slots[k] === m);
-      const basic = (game.emoteBasics || []).find((e) => e.id === where);
-      const row = el('button', 'dance-row done');
-      row.append(el('span', 'em', DANCE_EMOJI[m]), el('b', null, moveName(m)), el('span', 'tag', basic ? '⇄ ' + basic.emoji : '—'));
-      row.onclick = () => slotPicker(m, () => slotsHome(back));
-      panel.append(row);
-    }
   }
 
   return {
@@ -309,7 +265,6 @@ export function createDanceAcademy(game) {
     enter() { game.clerk?.ch.activity('kpop'); load().catch(() => {}); },
     leave() { close(); stopLesson(); },
     openDesk: open,
-    openSlots: () => slotsHome(null),
     // (tests) where the music is, in beats, and the lesson's turn
     beatPos: posNow,
     get lesson() { return lesson && { turn: lesson.turn, end: lesson.end, hits: lesson.hits.size, off: lesson.off }; },

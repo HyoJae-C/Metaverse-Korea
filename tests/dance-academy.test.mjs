@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { DANCE_IDS, DANCE_MOVES, dancePoseAt } from '../src/core/dance-moves.js';
 import { judgeTap, lessonScore, LESSON, LocalDance, DANCE_PRICE, beatState } from '../src/core/dance-lesson.js';
-import { danceSlots, setDanceSlot, learnedDances, setLearnedDances } from '../src/core/dance-slots.js';
+import { learnedDances } from '../src/core/dance-slots.js';
 import { getEmote, danceEmote } from '../src/data/emotes.js';
 
 const memory = () => {
@@ -59,7 +59,7 @@ test('tapping non-stop does not pass: each tap off the beat takes one away', () 
   assert.equal(lessonScore(2, 9), 0);
 });
 
-test('signed out: pay once, pass the lesson, then the move is learned and can take a slot', async () => {
+test('signed out: pay once, pass the lesson, then the move is learned (the wheel\'s 💃 opens it)', async () => {
   const storage = memory();
   const wallet = fakeWallet(120000);
   const k = new LocalDance(wallet, storage);
@@ -72,15 +72,6 @@ test('signed out: pay once, pass the lesson, then the move is learned and can ta
   assert.deepEqual(learnedDances(storage), []);
   await k.pass('step');
   assert.deepEqual(learnedDances(storage), ['step']);
-  setDanceSlot('laugh', 'step', storage);
-  assert.deepEqual(danceSlots(storage), { laugh: 'step' });
-  setDanceSlot('cry', 'step', storage); // one slot per move
-  assert.deepEqual(danceSlots(storage), { cry: 'step' });
-  setDanceSlot('cry', null, storage);
-  assert.deepEqual(danceSlots(storage), {});
-  setDanceSlot('cry', 'step', storage);
-  setLearnedDances([], storage); // (the server says otherwise): the slot goes back
-  assert.deepEqual(danceSlots(storage), {});
 });
 
 test('the academy stands in Hongdae on the climbing gym\'s old lot, with the K-POP playlist', () => {

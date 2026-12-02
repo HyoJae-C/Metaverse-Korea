@@ -2020,7 +2020,6 @@ const emoteWheel = createEmoteWheel({
   get onSquare() { return onSquare; }, get me() { return me; }, get net() { return net; }, $, missionEvent,
   myLabel,
   room: () => (mode === 'store' ? interior?.store?.workshop || null : hyeonchungwon.inside ? 'hyeonchung' : null), // (some rooms, and the National Cemetery's grounds, swap a few emotes: data/emotes.js)
-  openDanceSlots: () => danceAcademy.openSlots(), // (the 💃 petal: where the learned dances go, game/dance-academy.js)
 });
 const { closeWheel } = emoteWheel;
 
@@ -2969,11 +2968,10 @@ const invest = lazyPanel(() => import('./game/invest.js').then(({ createInvest }
   get interior() { return interior; }, get wallet() { return wallet; }, get sfx() { return sfx; }, cloud, shop, refreshWallet,
   get home() { return mode === 'store' ? decorGame.decor : null; }, // (the home computer)
 })), { clerkLabel: () => '📈', actionLabel: () => '📈' });
-// Modu Dance Academy (game/dance-academy.js): downloaded when you walk in,
-// or tap 💃 on the emote wheel.
+// Modu Dance Academy (game/dance-academy.js): downloaded when you walk in.
 const danceAcademy = lazyPanel(() => import('./game/dance-academy.js').then(({ createDanceAcademy }) => createDanceAcademy({
   get interior() { return interior; }, get wallet() { return wallet; }, get sfx() { return sfx; }, get me() { return me; }, get clerk() { return clerk; }, get net() { return net; },
-  cloud, refreshWallet, toast: (msg) => shop.toast(msg), pulse: () => clubPulse(), get emoteBasics() { return emoteWheel.basics; },
+  cloud, refreshWallet, toast: (msg) => shop.toast(msg), pulse: () => clubPulse(),
 })));
 // What you can ride: the share bike always, plus owned vehicles.
 const RIDES = [
