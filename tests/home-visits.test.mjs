@@ -11,6 +11,7 @@ test('a layout goes over the room and comes back the same (rounded)', () => {
   const on = parseVisitMsg(layoutMsg([['lamp-moon', 1, 2, 0, 0.65, 1]])).lay; // on a table, switched off
   assert.deepEqual(on, [['lamp-moon', 1, 2, 0, 0.65, 1]]);
   assert.deepEqual(parseVisitMsg(layoutMsg([['f-tv-55-stand', 1, 2, 0, 0, 0, 0, 0, 1]])).lay, [['f-tv-55-stand', 1, 2, 0, 0, 0, 0, 0, 1]], 'a TV that is on reaches the visitors');
+  assert.deepEqual(parseVisitMsg(layoutMsg([['f-tv-55-stand', 1, 2, 0, 0, 0, 0, 0, 2]])).lay, [['f-tv-55-stand', 1, 2, 0, 0, 0, 0, 0, 2]], 'and so does its channel');
   const fr = [['f-fridge', 1, 2, 0, 0, 0, [['c', '☕', 'Latte'], ['d', '🍲', 'Stew']]]];
   assert.deepEqual(parseVisitMsg(layoutMsg(fr)).lay, fr, "what's in the fridge reaches the visitors");
   assert.deepEqual(parseVisitMsg(tvVisitMsg([1.234, -2, 3.14159])).tvi, [1.23, -2, 3.14], 'the TV installer walks in on the visitors\' screens too');
