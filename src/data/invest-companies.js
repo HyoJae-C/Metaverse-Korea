@@ -15,7 +15,7 @@ export const COMPANIES = {
     c('생각공장', 'Thought Factory', 'AI가 쓰는 데이터센터를 운영해요.', 'Runs the data centres that AI needs.', 'AIが使うデータセンターを運営する会社。', '运营AI所需的数据中心。'),
   ],
   kpop: [
-    c('바이브온엔터테인먼트', 'Vibe-On Entertainment', '아이돌 그룹을 키우고 월드 투어를 열어요.', 'Trains idol groups and runs their world tours.', 'アイドルグループを育て、ワールドツアーを開く会社。', '培养偶像团体并举办世界巡演。'),
+    c('DM엔터테인먼트', 'DM Entertainment', '아이돌 그룹을 키우고 월드 투어를 열어요.', 'Trains idol groups and runs their world tours.', 'アイドルグループを育て、ワールドツアーを開く会社。', '培养偶像团体并举办世界巡演。'),
     c('온에어뮤직', 'On-Air Music', '드라마 음악과 음원 스트리밍을 해요.', 'Drama soundtracks and music streaming.', 'ドラマ音楽と音楽配信の会社。', '制作电视剧原声并做音乐流媒体。'),
   ],
   game: [
