@@ -24,6 +24,7 @@ import { showBubble } from '../core/players.js';
 import { opIdFor } from '../core/wallet.js';
 import { skyCode } from './sky-codes.js';
 import { heliCode } from '../core/helicopter.js';
+import { tunnelCode } from '../core/tunnel.js';
 import { SHOW_NOW, startShowNow } from '../core/show-now.js';
 import { nextShow, showNoticeText, nextSunset, sunsetNoticeText } from '../core/show-notice.js';
 
@@ -253,6 +254,8 @@ export function createChat(game) {
       if (skyCode(code) && await game.sky?.command(skyCode(code))) return;
       // The operators' helicopter (game/helicopter.js): /헬기 calls it, /헬기보내기 sends it off.
       if (heliCode(code) && await game.heli?.command(heliCode(code))) return;
+      // The operators' tunnel (game/tunnel.js): "/땅굴 경복궁" digs down here and up there.
+      if (tunnelCode(code) && await game.tunnel?.command(code)) return;
       // Operators: "/흐름 반도체 상승" sets a theme's market trend (game/invest.js).
       if (/^(흐름|trend)\s/i.test(code) && await game.invest?.command(code)) return;
       // Fishing code: the next bite (fishing by hand) is that fish, once.
