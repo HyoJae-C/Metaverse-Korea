@@ -1,0 +1,147 @@
+// Theme investing (투자하기) at a securities desk (store workshop 'invest',
+// 모두증권 in the 63 tower). The server makes each weekday's 15:30 close and
+// fills orders at the next one (supabase/079_invest.sql); this asks it and
+// shows the window (ui/invest-ui.js, loaded on first use). Operators set a
+// theme's trend with "/흐름 반도체 상승" in the chat.
+import { localName, getLanguage } from '../core/i18n.js';
+import { newOpId } from '../core/wallet.js';
+import { parseTrendCommand } from '../core/invest.js';
+
+// The desk's name and walk-up button: shown before the window's code loads.
+export const INVEST_LABEL = {
+  clerk: { en: 'Securities clerk', ko: '증권 창구 직원', ja: '証券窓口係', zh: '证券柜员', es: 'Agente de valores', ar: 'موظف الأوراق المالية', vi: 'Nhân viên chứng khoán', fr: 'Conseiller boursier', pt: 'Atendente da corretora', th: 'พนักงานหลักทรัพย์', id: 'Petugas sekuritas' },
+  open: { en: 'Invest', ko: '투자하기', ja: '投資する', zh: '投资', es: 'Invertir', ar: 'استثمر', vi: 'Đầu tư', fr: 'Investir', pt: 'Investir', th: 'ลงทุน', id: 'Investasi' },
+};
+const TREND_TEXT = {
+  ok: { en: '📈 Trend set: {t} → {n}', ko: '📈 흐름 바꿈: {t} → {n}' },
+  bad: { en: '📈 /흐름 <theme> <급등|상승|보합|하락|급락>, e.g. /흐름 반도체 상승', ko: '📈 /흐름 <테마> <급등|상승|보합|하락|급락> 예: /흐름 반도체 상승' },
+  denied: { en: '📈 Operators only.', ko: '📈 운영자만 쓸 수 있어.' },
+  failed: { en: '📈 Couldn\'t reach the server.', ko: '📈 서버에 연결하지 못했어.' },
+};
+const TREND_NAME = { 2: '급등', 1: '상승', 0: '보합', '-1': '하락', '-2': '급락' };
+
+export function createInvest(game) {
+  const { cloud, shop, refreshWallet } = game;
+  let ui = null;
+  let K = null; // ui/invest-ui.js
+  const kit = () => import('../ui/invest-ui.js').then((m) => { K = m; ui ||= new m.InvestUI(); return m; });
+  const L = (o) => localName(o, getLanguage());
+  const fmt = (s, v = {}) => s.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? '');
+  const atDesk = () => game.interior?.store?.workshop === 'invest';
+  const place = () => localName(game.interior?.store?.name, getLanguage()) || '📈';
+  let asking = 0;
+  let mk = null; // the last market answer
+  let mine = null;
+
+  async function load() {
+    const [m, me] = await Promise.all([cloud.investMarket(), cloud.investMine()]);
+    if (m?.status !== 'ok') return false;
+    mk = m;
+    mine = me?.status === 'ok' ? me : { holdings: [], orders: [] };
+    await noteFills(me);
+    return true;
+  }
+
+  async function openDesk() {
+    const my = ++asking;
+    await kit();
+    if (my !== asking) return;
+    ui.asking(place());
+    await game.wallet.flush?.(); // the balance shown is the server's
+    const ok = await load();
+    if (my !== asking || !ui.open || !atDesk()) return;
+    if (!ok) { ui.failed(place()); return; }
+    board();
+  }
+
+  const board = () => ui.board(place(), { mk, coins: game.wallet.coins, onTheme: theme, onMine: myPage });
+  const myPage = () => ui.mine(place(), { mk, mine, onTheme: theme, onCancel: cancel, onBack: board });
+
+  async function theme(id) {
+    const my = ++asking;
+    const hist = await cloud.investHistory(id);
+    if (my !== asking || !ui.open) return;
+    ui.theme(place(), {
+      mk, id, mine, coins: game.wallet.coins, hist: Array.isArray(hist) ? hist : [],
+      onBack: board, onCancel: cancel,
+      onBuy: async (text) => {
+        const n = Math.floor(Number(String(text).replace(/[^\d]/g, '')) || 0);
+        if (!(n > 0)) return K.whyText('typeAmount');
+        if (n > game.wallet.coins) return K.whyText('poor');
+        // Asked like any payment (it goes to the server, not wallet.spend()).
+        if (game.wallet.askSpend && !game.wallet.askSpend(n, { k: 'ledger.investBuy' })) return ' ';
+        const r = await cloud.investOrder({ op: newOpId(), theme: id, side: 'buy', n });
+        if (r.status !== 'ok') return K.whyText(r.status);
+        game.wallet.charged(n, r, { k: 'ledger.investBuy' });
+        refreshWallet();
+        return placed(id, r);
+      },
+      onSell: async (units) => {
+        if (!(units > 0)) return K.whyText('short');
+        const r = await cloud.investOrder({ op: newOpId(), theme: id, side: 'sell', n: units });
+        if (r.status !== 'ok') return K.whyText(r.status);
+        return placed(id, r);
+      },
+    });
+  }
+
+  async function placed(id, r) {
+    game.sfx?.pop?.();
+    shop.toast(K.fmt(K.L(K.INVEST_TEXT.ordered), { day: K.dayText(r.day) }));
+    await load();
+    if (ui.open && atDesk()) theme(id);
+    return '';
+  }
+
+  async function cancel(o) {
+    const r = await cloud.investCancel({ op: newOpId(), order: o.id });
+    if (r.status !== 'ok') return K.whyText(r.status);
+    if (o.side === 'buy') { game.wallet.credited(Number(o.won) || 0, r, { k: 'ledger.investCancel' }); refreshWallet(); }
+    await load();
+    if (ui.open && atDesk()) myPage();
+    return '';
+  }
+
+  // Sells that went through since I last looked paid into the wallet on the
+  // server: show the new balance (on start, every few minutes, at a desk).
+  let lastFilled = null;
+  async function checkFills() {
+    if (!game.wallet.server || document.hidden) return;
+    noteFills(await cloud.investMine());
+  }
+  async function noteFills(me) {
+    if (me?.status !== 'ok') return;
+    const done = (me.orders || []).filter((o) => o.status === 'filled');
+    if (lastFilled) {
+      const fresh = done.filter((o) => !lastFilled.has(o.id));
+      if (fresh.length) {
+        await kit();
+        const got = fresh.filter((o) => o.side === 'sell').reduce((s, o) => s + (Number(o.won) || 0), 0);
+        if (got) { game.wallet.credited(got, me, { k: 'ledger.investSell' }); refreshWallet(); }
+        shop.toast(K.fmt(K.L(K.INVEST_TEXT.filledNews), { n: fresh.length }));
+      }
+    }
+    lastFilled = new Set(done.map((o) => o.id));
+  }
+
+  // Operators: "/흐름 반도체 상승". true when the code was this command.
+  async function command(code) {
+    const c = parseTrendCommand(code);
+    if (!c) return false;
+    if (c.bad) { shop.toast(L(TREND_TEXT.bad)); return true; }
+    const r = await cloud.investSetTrend(c);
+    if (r.status === 'ok') shop.toast(fmt(L(TREND_TEXT.ok), { t: c.theme, n: TREND_NAME[c.trend] }));
+    else shop.toast(L(TREND_TEXT[r.status] || (r.status === 'theme' || r.status === 'bad' ? TREND_TEXT.bad : TREND_TEXT.failed)));
+    return true;
+  }
+
+  // Leaving the desk closes the window.
+  setInterval(() => { if (ui?.open && !atDesk()) ui.close(); }, 1000);
+  setInterval(checkFills, 3 * 60 * 1000); // (once loaded: I've been to a desk this visit)
+
+  return {
+    openDesk, checkFills, command,
+    get investUi() { return ui || { open: false }; },
+    clerkLabel: () => '📈 ' + L(INVEST_LABEL.clerk), actionLabel: () => '📈 ' + L(INVEST_LABEL.open),
+  };
+}
