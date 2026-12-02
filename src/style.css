@@ -2491,3 +2491,14 @@ html:is(:lang(ja), :lang(zh)) :is(h1, h2, .wallet-title, .primary, .daily-sub st
 .friend-ask-text small { font-size: 12px; color: var(--ink-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .friend-ask-text small.here { color: #2f8a5c; font-weight: 700; }
 .friend-ask .chip { flex: none; width: auto; margin: 0; padding: 4px 12px; min-height: 34px; }
+
+/* A new player's first look at the buttons (game/button-tour.js): the screen
+   dims except a ring around one button, with a card beside it. */
+.tour-shade { position: fixed; inset: 0; z-index: 70; background: radial-gradient(circle at var(--cx) var(--cy), transparent var(--r), rgba(30, 20, 40, .62) calc(var(--r) + 2px)); }
+.tour-ring { position: absolute; border-radius: 50%; box-shadow: 0 0 0 3px #ffd36e, 0 0 18px 4px #ffd36e; pointer-events: none; transition: all .25s ease; }
+.tour-box { position: absolute; background: #fffaf2; color: var(--ink, #4a3b30); border-radius: 18px; padding: 14px 16px; box-shadow: 0 6px 20px rgba(0, 0, 0, .25); text-align: start; }
+.tour-box strong { display: block; font-size: 17px; margin-bottom: 6px; }
+.tour-box p { margin: 0; font-size: 14px; line-height: 1.45; }
+.tour-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 12px; }
+.tour-skip { background: none; border: 0; padding: 6px 2px; font: inherit; font-size: 12.5px; color: var(--muted, #9a8a7a); cursor: pointer; }
+.tour-row .tour-next { width: auto; margin: 0 0 0 auto; padding: 9px 20px; font-size: 14px; }
