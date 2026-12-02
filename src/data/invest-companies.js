@@ -1,8 +1,9 @@
-// The made-up companies behind each investing theme (모두증권, game/invest.js).
-// You buy the theme, not a company: these give a theme faces, and the day's
-// news names one of them. Every name is invented (Yozi 2026-12-02 chose
-// 코스모스뷰티 and 써니코스메틱); no real company's name, logo or product is
-// used. Loaded with the investing window, not in the first download.
+// The made-up companies you can buy shares in at 모두증권 (game/invest.js): two
+// to a sector, in the order of their ids ('semi1', 'semi2':
+// core/invest.js STOCKS, supabase/087_invest_stocks.sql). Every name is
+// invented (Yozi 2026-12-02 chose 코스모스뷰티, 써니코스메틱 and
+// DM엔터테인먼트); no real company's name, logo or product is used. Loaded
+// with the investing window, not in the first download.
 const c = (ko, en, aboutKo, aboutEn, aboutJa, aboutZh) => ({ name: { ko, en }, about: { ko: aboutKo, en: aboutEn, ja: aboutJa, zh: aboutZh } });
 
 export const COMPANIES = {
