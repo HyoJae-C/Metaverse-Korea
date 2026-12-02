@@ -5,6 +5,7 @@
 import { CollisionMap } from '../core/collision.js';
 import { foldHomes } from '../core/home-fold.js';
 import { PlantCare, growScale, isPlant } from '../core/plant-growth.js';
+import { nudgeStep, nudged } from '../core/piece-nudge.js';
 import { FURNITURE, buildFurniture, furnitureById, furnitureCollider, furnitureSeats, isLamp, outsideRoom, pieceBlocked, isSmall, placeRiders, ridersOf, setPhotoSrc, starterLayout, topUnder, TOPS, COMPUTERS } from '../core/furniture.js';
 import { frameId, photoOfFrame } from '../core/ride-photos.js';
 import * as THREE from 'three';
@@ -375,8 +376,11 @@ export function createDecor(game) {
     decor.picked = picked; // chosen from the catalogue: stays open while you walk
     $('piece-move-label').textContent = t(decor.carry === it ? 'home.putDown' : 'home.carry');
     $('piece-name').textContent = furnitureById(it.id).emoji + ' ' + localName(furnitureById(it.id).name, getLanguage());
+    showPad();
     $('piece-bar').hidden = false;
   }
+  // The arrows are for a piece that stands on the floor or a table: not one being carried, not one on a wall.
+  function showPad() { const it = decor?.piece; $('piece-pad').hidden = !it || it === decor.carry || !!furnitureById(it.id).wall; }
   function closePiece() {
     if (decor?.carry && !putDown()) { // blocked here: it goes back where it was
       Object.assign(decor.carry, decor.carryFrom);
@@ -398,6 +402,7 @@ export function createDecor(game) {
     $('decor-bar').hidden = !decor.editing;
     rebuildDecor();
     if (decor.piece) $('piece-move-label').textContent = t('home.carry');
+    showPad();
     return true;
   }
   function updateCarry() {
@@ -461,16 +466,50 @@ export function createDecor(game) {
   const finish = createHomeFinish(game); // wallpaper and flooring (game/home-finish.js)
   labelDecor();
   onLanguageChange(labelDecor);
-  $('piece-rotate').onclick = () => {
+  function rotatePiece(turn) {
     const it = decor?.piece;
     if (!it || furnitureById(it.id).wall) return; // (a wall TV faces out from its wall)
     const riders = it === decor.carry ? null : ridersOf(it, decor.items); // (carried: they follow in updateCarry)
-    it.ry += Math.PI / 4;
-    if (it !== decor.carry && (pieceBlocked(it, decor.items, game.me.root.position) || outsideRoom(it, game.interior.room.w, game.interior.room.d))) { it.ry -= Math.PI / 4; shop.toast(t('home.blocked')); return; }
-    if (it !== decor.carry && shutsIn(it)) { it.ry -= Math.PI / 4; shop.toast(t('home.dividerGap')); return; } // (a carried piece is checked when put down)
+    it.ry += turn;
+    if (it !== decor.carry && (pieceBlocked(it, decor.items, game.me.root.position) || outsideRoom(it, game.interior.room.w, game.interior.room.d))) { it.ry -= turn; shop.toast(t('home.blocked')); return; }
+    if (it !== decor.carry && shutsIn(it)) { it.ry -= turn; shop.toast(t('home.dividerGap')); return; } // (a carried piece is checked when put down)
     if (riders) placeRiders(it, riders);
     rebuildDecor();
-  };
+  }
+  $('piece-rotate').onclick = () => rotatePiece(Math.PI / 4);
+  $('piece-rotate-back').onclick = () => rotatePiece(-Math.PI / 4);
+  // The arrows: the chosen piece moves a quarter metre where it stands, the way
+  // the arrow points on screen (core/piece-nudge.js). What stands on it comes
+  // along. False (and it stays) where it can't go.
+  function nudgePiece(arrow) {
+    const it = decor?.piece;
+    if (!it || it === decor.carry || furnitureById(it.id).wall) return false;
+    const cam = game.camera, me = game.me.root.position;
+    const [dx, dz] = nudgeStep(me.x - cam.position.x, me.z - cam.position.z, arrow);
+    const from = { x: it.x, z: it.z, y: it.y || 0 }, riders = ridersOf(it, decor.items);
+    it.x = nudged(it.x, dx); it.z = nudged(it.z, dz);
+    settle(it);
+    const { w: rw, d: rd } = game.interior.room;
+    const [w, d] = furnitureById(it.id).size, c = Math.cos(it.ry), s = Math.sin(it.ry);
+    const ex = (Math.abs(w * c) + Math.abs(d * s)) / 2, ez = (Math.abs(w * s) + Math.abs(d * c)) / 2;
+    const inDoor = Math.abs(it.x) - ex < DOOR_HALF && it.z > rd / 2 - ez - DOOR_CLEAR && it.z > from.z; // (never further into the way in)
+    const why = inDoor || pieceBlocked(it, decor.items, me) || outsideRoom(it, rw, rd) ? 'home.blocked' : shutsIn(it) ? 'home.dividerGap' : '';
+    if (why) { Object.assign(it, from); shop.toast(t(why)); return false; }
+    placeRiders(it, riders);
+    rebuildDecor();
+    return true;
+  }
+  for (const b of $('piece-pad').children) { // a tap moves one step; held, it keeps going
+    let timer = 0;
+    const stop = () => { clearTimeout(timer); clearInterval(timer); timer = 0; };
+    b.onpointerdown = (e) => {
+      e.preventDefault();
+      stop();
+      if (!nudgePiece(b.dataset.nudge)) return;
+      timer = setTimeout(() => { timer = setInterval(() => { if (!nudgePiece(b.dataset.nudge)) stop(); }, 140); }, 380);
+    };
+    b.onpointerup = b.onpointerleave = b.onpointercancel = stop;
+  }
   $('piece-move').onclick = () => startCarry();
   // Pick up the open piece (decorating, or straight from the room: pieceActs).
   function startCarry() {
@@ -484,6 +523,7 @@ export function createDecor(game) {
     $('decor-bar').hidden = true; // see where you're walking
     rebuildDecor();
     $('piece-move-label').textContent = t('home.putDown');
+    $('piece-pad').hidden = true; // (carried: it goes where I walk)
     game.action = STALE;
   }
   $('piece-remove').onclick = () => removePiece();

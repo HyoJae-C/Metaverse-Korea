@@ -956,6 +956,8 @@ button.fr-row { all: unset; box-sizing: border-box; display: flex; align-items: 
   background: var(--panel); border-radius: 22px; box-shadow: var(--shadow); z-index: 5;
 }
 .piece-bar strong { width: 100%; text-align: center; }
+.piece-pad { display: flex; gap: 8px; width: 100%; justify-content: center; }
+.piece-pad .chip { min-width: 52px; min-height: 44px; font-size: 18px; touch-action: none; user-select: none; -webkit-user-select: none; }
 
 /* Coins and the (demo) rewarded ad */
 .coin-chip { border: 0; cursor: pointer; color: inherit; }
