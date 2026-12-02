@@ -24,21 +24,39 @@ export const SPEECH = { ko: 'ko-KR', en: 'en-US', ja: 'ja-JP', zh: 'zh-CN' };
 export const FLAG = { ko: '🇰🇷', en: '🇺🇸', ja: '🇯🇵', zh: '🇨🇳' };
 
 const OWN = { ko: ['KR'], ja: ['JP'], zh: ['CN', 'TW', 'HK', 'MO'], en: ['US', 'GB', 'CA', 'AU', 'NZ', 'IE'] };
-export const isOwnLanguage = (lang, country) => !!OWN[lang]?.includes(country);
+export const isOwnLanguage = (book, country) => !!OWN[langOf(book)]?.includes(country);
 
 // The languages someone playing in uiLang can study.
 export const studyChoices = (uiLang) => (uiLang === 'ko' ? ['en', 'ja', 'zh'] : ['ko']);
 
+// Levels (단계): 0 입문 starter, 1 초급 beginner, 2 중급 intermediate, 3 고급
+// advanced. Any level is open from the start. Each level of a language is a
+// book of its own, with its own list and its own word numbers: the starter
+// book keeps the language's name ('ko'), the others add the level ('ko1').
+// The server knows the same names (vocab_langs, supabase/094_vocab_levels.sql);
+// new words a day (NEW_PER_DAY) count all the books of a language together.
+export const LEVELS = [0, 1, 2, 3];
+export const bookOf = (lang, level = 0) => (level ? lang + level : lang);
+export const langOf = (book) => String(book).slice(0, 2);
+export const levelOf = (book) => Number(String(book).slice(2)) || 0;
 const LOADERS = {
   ko: () => import('../data/words/ko.js'),
   en: () => import('../data/words/en.js'),
   ja: () => import('../data/words/ja.js'),
   zh: () => import('../data/words/zh.js'),
+  ko1: () => import('../data/words/ko1.js'),
+  en1: () => import('../data/words/en1.js'),
+  ja1: () => import('../data/words/ja1.js'),
+  zh1: () => import('../data/words/zh1.js'),
 };
-export const loadWords = (lang) => LOADERS[lang]().then((m) => m.WORDS);
+// How many words each book has (for play in this browser; the server keeps its own).
+export const SIZES = { ko: 500, en: 500, ja: 500, zh: 500, ko1: 1000, en1: 1000, ja1: 1000, zh1: 1000 };
+export const hasBook = (book) => !!LOADERS[book];
+export const loadWords = (book) => LOADERS[book]().then((m) => m.WORDS);
 
 // What a word means, in the player's language.
-export function meaning(lang, entry, uiLang) {
+export function meaning(book, entry, uiLang) {
+  const lang = langOf(book);
   if (!entry) return '';
   if (lang !== 'ko') return entry[entry.length - 1];
   if (uiLang === 'ja') return entry[2];
@@ -47,7 +65,8 @@ export function meaning(lang, entry, uiLang) {
   return entry[1];
 }
 // The word as shown, and the help under it (a reading or a romanisation).
-export function shown(lang, entry) {
+export function shown(book, entry) {
+  const lang = langOf(book);
   if (!entry) return { word: '', help: '' };
   if (lang === 'ko') return { word: entry[0], help: romanize(entry[0]) };
   if (lang === 'ja') return { word: entry[0], help: entry[1] !== entry[0] ? entry[1] : '' };
@@ -107,7 +126,7 @@ export function pickChoices(word, n, rand = Math.random) {
   return a;
 }
 
-// Every keeper answers the same:
+// Every keeper answers the same (lang is a book: 'ko', 'ko1'…):
 //   info(lang)                       → { n, pay, cap, today, due, own, words: [{ word, step, last }] } or { error }
 //   next(lang)                       → { word, choices, kind: 'new' | 'review', step } or { error }
 //   answer({ requestId, lang, pick }, note) → { right, word, step, next, paid } or { error }
@@ -127,12 +146,17 @@ export class LocalVocab {
     return s && typeof s === 'object' ? { w: s.w || {}, q: s.q || null } : { w: {}, q: null };
   }
   _save(s) { try { this.storage?.setItem(LOCAL_KEY, JSON.stringify(s)); } catch { /* storage blocked */ } }
+  _today(s, lang, today) { // new words learned today in every book of this language
+    let n = 0;
+    for (const [book, ws] of Object.entries(s.w)) if (langOf(book) === langOf(lang)) for (const v of Object.values(ws)) if (v[1] === today) n++;
+    return n;
+  }
   _list(s, lang) { return Object.entries(s.w[lang] || {}).map(([k, v]) => ({ word: Number(k), step: v[0], first: v[1], last: v[2] })).sort((a, b) => a.word - b.word); }
   async info(lang) {
     const n = this.sizes[lang];
     if (!n) return { error: 'lang' };
     const s = this._load(), today = kstDay(this.now()), words = this._list(s, lang);
-    return { n, pay: PAY, cap: NEW_PER_DAY, own: isOwnLanguage(lang, this.country()), today: words.filter((w) => w.first === today).length, due: words.filter((w) => w.word < n && isDue(w, today)).length, words };
+    return { n, pay: PAY, cap: NEW_PER_DAY, own: isOwnLanguage(lang, this.country()), today: this._today(s, lang, today), due: words.filter((w) => w.word < n && isDue(w, today)).length, words };
   }
   async next(lang) {
     const n = this.sizes[lang];
@@ -143,7 +167,7 @@ export class LocalVocab {
     let word, kind = 'review', step = due?.step || 0;
     if (due) word = due.word;
     else {
-      if (words.filter((w) => w.first === today).length >= NEW_PER_DAY) return { error: 'cap' };
+      if (this._today(s, lang, today) >= NEW_PER_DAY) return { error: 'cap' };
       const known = new Set(words.map((w) => w.word));
       for (let i = 0; i < n; i++) if (!known.has(i)) { word = i; break; }
       if (word == null) return { error: words.some((w) => w.step < DONE_STEP) ? 'cap' : 'done' };

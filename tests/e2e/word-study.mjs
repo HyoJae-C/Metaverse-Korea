@@ -13,9 +13,8 @@ const errors = []; page.on('pageerror', (e) => errors.push(e.message));
 page.on('dialog', (d) => d.accept());
 await page.goto(url + (url.includes('?') ? '&' : '?') + 'debug&room=e2ewords' + Math.random().toString(36).slice(2, 8));
 await page.click('#next-btn');
-await page.fill('#nickname', 'Tester');
 await page.click('#start-btn', { timeout: 90000 });
-await page.waitForSelector('#hud:not([hidden])', { timeout: 60000 });
+await page.waitForSelector('#bag-btn', { timeout: 90000 });
 if (await page.isVisible('#welcome-panel')) await page.click('#welcome-close');
 const shot = async (name) => { if (S) await page.screenshot({ path: `${S}/${name}.png` }); };
 const P = '#academy-panel';
@@ -67,6 +66,29 @@ await page.waitForSelector(`${P} .ws-book`);
 const book = await page.$$eval(`${P} .ws-book .ac-word b`, (e) => e.map((x) => x.textContent));
 assert(book.join() === '안녕하세요', 'the word book holds the learned word: ' + book);
 await shot('7-book');
+
+// Levels: four tabs, any of them open from the start; 초급 has its own words.
+await page.click(`${P} .ac-back`); // back to Korean
+await page.waitForSelector(`${P} .ws-levels`);
+const tabs = await page.$$eval(`${P} .ws-levels .chip`, (e) => e.map((x) => x.textContent));
+assert(tabs.join() === 'Starter,Beginner,Intermediate,Advanced', 'four level tabs: ' + tabs);
+await page.click(`${P} .ws-levels .chip:text-is("Beginner")`);
+await page.waitForSelector(`${P} .ws-levels .chip.on:text-is("Beginner")`);
+await page.waitForSelector(`${P} .ws-stats`);
+const stat = await page.textContent(`${P} .ws-stat b`);
+assert(stat === '0 / 1000', 'beginner has its own 1,000 words: ' + stat);
+await shot('8-beginner');
+await page.click(`${P} .order-actions button.primary`); // Study
+await page.waitForSelector(`${P} .ws-card`);
+assert((await page.textContent(`${P} .ws-word`)) === '부모님', 'the first beginner word');
+assert((await page.textContent(`${P} .ws-mean`)) === 'parents', 'with its meaning');
+await shot('9-beginner-card');
+await page.click(`${P} .ac-back`);
+await page.waitForSelector(`${P} .ws-levels`);
+await page.click(`${P} .ws-levels .chip:text-is("Advanced")`);
+await page.waitForSelector(`${P} .ws-levels .chip.on:text-is("Advanced")`);
+assert(/on their way/.test(await page.textContent(P)), 'advanced: coming soon');
+await shot('10-advanced-soon');
 assert(!errors.length, 'no page errors: ' + errors.join(' | '));
 console.log(process.exitCode ? 'word study: FAILED' : 'word study: ok');
 await browser.close();
