@@ -63,6 +63,7 @@ export const INVEST_TEXT = {
   rumorFalse: { en: 'Not true: {x}', ko: '사실무근: {x}', ja: '事実無根：{x}', zh: '消息不实：{x}', es: 'Desmentido: {x}', ar: 'نُفي الخبر: {x}', vi: 'Tin không đúng: {x}', fr: 'Démenti : {x}', pt: 'Desmentido: {x}', th: 'ไม่เป็นความจริง: {x}', id: 'Tidak benar: {x}' },
   newsWall: { en: 'MARKET NEWS', ko: '증권가 뉴스', ja: 'マーケットニュース', zh: '市场快讯', es: 'NOTICIAS DEL MERCADO', ar: 'أخبار السوق', vi: 'TIN THỊ TRƯỜNG', fr: 'INFOS MARCHÉ', pt: 'NOTÍCIAS DO MERCADO', th: 'ข่าวตลาด', id: 'KABAR PASAR' },
   noNews: { en: 'No news yet.', ko: '아직 뉴스가 없어요.', ja: 'まだニュースはありません。', zh: '暂无消息。', es: 'Aún no hay noticias.', ar: 'لا أخبار بعد.', vi: 'Chưa có tin nào.', fr: 'Pas encore de nouvelles.', pt: 'Ainda não há notícias.', th: 'ยังไม่มีข่าว', id: 'Belum ada kabar.' },
+  rumorEarly: { en: 'Order early: the sooner after a rumour, the more of its move you get, right or wrong. Now about {p}%.', ko: '일찍 주문할수록 소문의 변동을 더 많이 받아요. 맞아도 틀려도요. 지금 주문하면 약 {p}%.', ja: 'うわさが出てすぐ注文するほど、その値動きを多く受けます（当たっても外れても）。今なら約{p}%。', zh: '传闻出来后越早下单，受到的涨跌越多（无论对错）。现在下单约{p}%。', es: 'Cuanto antes ordenes tras un rumor, más de su movimiento recibes, acierte o no. Ahora: cerca del {p}%.', ar: 'كلما طلبت أبكر بعد الشائعة نلت أكثر من حركتها، صحّت أم لم تصح. الآن نحو {p}%.', vi: 'Đặt lệnh càng sớm sau tin đồn, bạn càng nhận nhiều biến động của nó, dù đúng hay sai. Bây giờ khoảng {p}%.', fr: 'Plus tu passes ton ordre tôt après une rumeur, plus tu prends de son mouvement, vraie ou fausse. Maintenant : environ {p} %.', pt: 'Quanto antes você ordenar após um boato, mais do movimento dele recebe, certo ou errado. Agora: cerca de {p}%.', th: 'ยิ่งสั่งเร็วหลังมีข่าวลือ ยิ่งได้รับความเคลื่อนไหวของมันมาก ไม่ว่าจริงหรือไม่ ตอนนี้ประมาณ {p}%', id: 'Makin cepat order setelah rumor, makin besar bagian pergerakannya yang kamu dapat, benar atau salah. Sekarang sekitar {p}%.' },
   rumorHow: { en: 'Rumours go round before the next price. They are right more often than not, but not always.', ko: '소문은 다음 가격이 나오기 전에 도는 이야기예요. 맞을 때가 더 많지만 틀릴 때도 있어요.', ja: 'うわさは次の価格が出る前に流れる話です。当たることが多いですが、外れることもあります。', zh: '传闻是在下一个价格公布前流传的消息。多数时候是对的，但也会出错。', es: 'Los rumores circulan antes del próximo precio. Aciertan más veces de las que fallan, pero no siempre.', ar: 'تنتشر الشائعات قبل السعر التالي. تصيب في أغلب الأحيان لكنها ليست دائمًا صحيحة.', vi: 'Tin đồn lan ra trước giá tiếp theo. Thường đúng nhiều hơn sai, nhưng không phải lúc nào cũng đúng.', fr: 'Les rumeurs circulent avant le prochain prix. Elles sont justes plus souvent que fausses, mais pas toujours.', pt: 'Os boatos circulam antes do próximo preço. Acertam mais do que erram, mas nem sempre.', th: 'ข่าวลือแพร่ก่อนราคาถัดไปจะออก ส่วนใหญ่มักจริง แต่ก็ผิดได้', id: 'Rumor beredar sebelum harga berikutnya. Lebih sering benar daripada salah, tetapi tidak selalu.' },
   sector: { en: 'Sector: {t}', ko: '업종: {t}', ja: '業種：{t}', zh: '行业：{t}', es: 'Sector: {t}', ar: 'القطاع: {t}', vi: 'Ngành: {t}', fr: 'Secteur : {t}', pt: 'Setor: {t}', th: 'กลุ่มธุรกิจ: {t}', id: 'Sektor: {t}' },
   moved: { en: 'Themes became company shares. A theme you held was split half and half into its sector\'s two companies; what it is worth and what you paid are unchanged.', ko: '테마 투자가 회사 주식으로 바뀌었어요. 가지고 있던 테마는 그 업종의 두 회사로 반반 나뉘었고, 평가액과 산 금액은 그대로예요.', ja: 'テーマ投資が会社の株に変わりました。持っていたテーマはその業種の2社に半分ずつ分けられ、評価額と購入額はそのままです。', zh: '主题投资已改为公司股票。你持有的主题已对半分到该行业的两家公司，市值和买入金额不变。', es: 'Los temas pasaron a ser acciones de empresas. El tema que tenías se dividió a medias entre las dos empresas de su sector; su valor y lo que pagaste no cambian.', ar: 'تحوّلت القطاعات إلى أسهم شركات. قُسِّم ما كنت تملكه مناصفةً بين شركتَي القطاع، والقيمة وما دفعته لم يتغيرا.', vi: 'Đầu tư theo chủ đề đã đổi thành cổ phiếu công ty. Chủ đề bạn giữ được chia đôi cho hai công ty cùng ngành; giá trị và số tiền đã trả không đổi.', fr: 'Les thèmes sont devenus des actions d\'entreprises. Le thème que tu détenais a été partagé à parts égales entre les deux entreprises de son secteur ; sa valeur et ce que tu as payé ne changent pas.', pt: 'Os temas viraram ações de empresas. O tema que você tinha foi dividido meio a meio entre as duas empresas do setor; o valor e o que você pagou não mudam.', th: 'การลงทุนแบบธีมเปลี่ยนเป็นหุ้นบริษัทแล้ว ธีมที่คุณถืออยู่ถูกแบ่งครึ่งให้สองบริษัทในกลุ่มธุรกิจนั้น มูลค่าและเงินที่จ่ายไปยังเท่าเดิม', id: 'Tema berubah menjadi saham perusahaan. Tema yang kamu pegang dibagi rata ke dua perusahaan di sektornya; nilai dan yang kamu bayar tidak berubah.' },
@@ -117,6 +118,15 @@ const rumorSay = (r, i) => {
 const rumorOk = (r) => r && (r.dir === 1 || r.dir === -1) && sectorOf(r.theme);
 export function rumorLines(mk) {
   return (mk?.rumors || []).filter(rumorOk).map((r) => ({ dir: r.dir, text: fmt(L(INVEST_TEXT.rumor), { x: rumorSay(r, 0) }) }));
+}
+// How much of a rumour's move an order placed now still gets (0-100): all of
+// it as the rumour comes out, none at the price time (supabase 091
+// invest_rumor_edge; times are Korean wall clock). null with no rumour.
+const kst = (t) => Date.parse(String(t || '').replace(' ', 'T') + '+09:00');
+export function rumorShare(mk, now = Date.now()) {
+  const r = (mk?.rumors || []).find((x) => x?.from), end = kst(mk?.next), from = kst(r?.from);
+  if (!r || !(end > from)) return null;
+  return Math.round(Math.max(0, Math.min(1, (end - now) / (end - from))) * 100);
 }
 // How the last price's rumours came out: [{ text, dir, truth }], `dir` the
 // way the price was pushed (the other way from the rumour when it was false).
@@ -285,10 +295,11 @@ export class InvestUI {
     const mood = moodText(mk);
     const rumors = rumorLines(mk);
     const results = rumorResults(mk);
+    const share = rumorShare(mk);
     this._frame(place,
       el('p', 'invest-bal', fmt(L(INVEST_TEXT.balance), { n: won(coins) })),
       ...(mood ? [el('p', 'invest-mood', mood), el('p', 'fine invest-mood-src', fmt(L(INVEST_TEXT.moodSource), { day: dayText(mk.mood_day) }))] : []),
-      ...(rumors.length ? [...rumors.map((r) => el('p', 'invest-news invest-rumor ' + (r.dir > 0 ? 'invest-up' : 'invest-down'), '📢 ' + r.text)), el('p', 'fine invest-mood-src', L(INVEST_TEXT.rumorHow))] : []),
+      ...(rumors.length ? [...rumors.map((r) => el('p', 'invest-news invest-rumor ' + (r.dir > 0 ? 'invest-up' : 'invest-down'), '📢 ' + r.text)), el('p', 'fine invest-mood-src', L(INVEST_TEXT.rumorHow) + (share == null ? '' : ' ' + fmt(L(INVEST_TEXT.rumorEarly), { p: share })))] : []),
       ...results.map((r) => el('p', 'invest-news invest-result ' + (r.dir > 0 ? 'invest-up' : 'invest-down'), (r.truth ? '📰 ' : '❗ ') + r.text)),
       ...news.slice(0, 3), rows,
       ...(mk.open ? [mine] : [el('p', 'order-hint', L(INVEST_TEXT.soon))]),

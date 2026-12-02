@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 
 globalThis.localStorage = { getItem: () => null, setItem: () => {}, removeItem: () => {} };
 const { THEMES, THEME_ICON, parseTrendCommand, pctText, unitsText, holdingWorth, sellUnits, fillAt, PRICE_TIMES, INDEX, INVERSE, tickOf, onTick, priceText, liveMove, liveQuote, marketOpen, LIVE_SWING, STOCKS, sectorOf } = await import('../src/core/invest.js');
-const { INVEST_TEXT, THEME_NAME, whyText, newsText, dayText, themeName, company, moodText, rumorLines, rumorResults, newsFeed } = await import('../src/ui/invest-ui.js');
+const { INVEST_TEXT, THEME_NAME, whyText, newsText, dayText, themeName, company, moodText, rumorLines, rumorResults, newsFeed, rumorShare } = await import('../src/ui/invest-ui.js');
 const { INVEST_LABEL } = await import('../src/game/invest.js');
 const { CloudSave } = await import('../src/core/cloud-save.js');
 const { COMPANIES } = await import('../src/data/invest-companies.js');
@@ -410,4 +410,25 @@ test('rumours read in their sector\'s own words, and the news says after how the
   const hall = read('src/core/invest-hall.js');
   assert.match(hall, /news: \{ w: 6\.4, h: 3\.4, y: 3\.3, z: -0\.8 \}/);
   assert.match(hall, /investNews: \{ draw: drawNewsWall \}/);
+});
+
+test('a rumour is worth more the earlier you order, and there is one before every price (091)', () => {
+  const sql = read('supabase/091_invest_rumor_early.sql');
+  assert.match(sql, /update public\.wallet_settings set invest_rumor_rate = 1, invest_rumor_hit = 0\.6 where id = 1;/);
+  assert.match(sql, /greatest\(p_at - interval '90 minutes', p_made at time zone 'Asia\/Seoul'\)/, 'a rumour goes round for 90 minutes');
+  assert.match(sql, /m := public\.invest_rumor_edge\(o\.theme, p_at, o\.placed_at\);\s+if m <> 0 then p := greatest\(round\(p \/ \(1 \+ m\), 2\), 0\.01\); end if;/, 'an early order fills near the price before the news');
+  assert.match(sql, /revoke all on function public\.invest_rumor_edge\(text, timestamp, timestamptz\) from public, anon, authenticated/);
+  assert.match(sql, /random\(\) < s\.invest_rumor_more then 2 else 1/);
+  const sent = /'rumors', coalesce\(\(select jsonb_agg\(jsonb_build_object\(([\s\S]*?)order by x\.theme/.exec(sql)[1];
+  assert.doesNotMatch(sent, /truth|size/, 'whether it is so still never leaves the server');
+  assert.match(sql, /invest_fee/, 'the home fee of 084 is kept');
+  const mk = { next: '2026-12-02 12:00', rumors: [{ theme: 'semi1', dir: 1, n: 1, from: '2026-12-02 10:30:00' }] };
+  const at = (t) => Date.parse(`2026-12-02T${t}+09:00`);
+  assert.equal(rumorShare(mk, at('10:30:00')), 100);
+  assert.equal(rumorShare(mk, at('11:15:00')), 50);
+  assert.equal(rumorShare(mk, at('12:00:00')), 0);
+  assert.equal(rumorShare(mk, at('09:00:00')), 100);
+  assert.equal(rumorShare({ next: '2026-12-02 12:00', rumors: [] }), null);
+  assert.equal(rumorShare({ next: '2026-12-02 12:00', rumors: [{ theme: 'semi1', dir: 1 }] }), null, 'before 091 is run: no line');
+  for (const lang of Object.keys(THEME_NAME.all)) assert.ok(INVEST_TEXT.rumorEarly[lang].includes('{p}'), lang);
 });

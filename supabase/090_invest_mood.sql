@@ -41,9 +41,9 @@
 --     wallet_settings.invest_rumor_hit of the time (0.65). At the next price
 --     the company moves 2 to 5% the rumoured way if true, the other way if
 --     not, on top of its usual move. Orders still fill at that next price.
---     At 65% a rumour is worth about +1% on average to whoever follows it,
---     with a 35% chance of the opposite: a sign, not a sure thing. Change
---     the odds without a release:
+--     (So an order placed on a rumour fills at the price that already has
+--     the rumour's move in it: following one earns nothing by itself. 091
+--     makes an early order worth more.) Change the odds without a release:
 --       update public.wallet_settings set invest_rumor_hit = 0.6 where id = 1;
 --     (0.5 makes rumours worthless; invest_rumor_rate 0 stops them.)
 --
