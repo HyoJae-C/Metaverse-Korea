@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 
 globalThis.localStorage = { getItem: () => null, setItem: () => {}, removeItem: () => {} };
 const { THEMES, THEME_ICON, parseTrendCommand, pctText, unitsText, holdingWorth, sellUnits, fillAt, PRICE_TIMES, INDEX, INVERSE, tickOf, onTick, priceText, liveMove, liveQuote, marketOpen, LIVE_SWING, STOCKS, sectorOf } = await import('../src/core/invest.js');
-const { INVEST_TEXT, THEME_NAME, whyText, newsText, dayText, themeName, company, moodText, rumorLines } = await import('../src/ui/invest-ui.js');
+const { INVEST_TEXT, THEME_NAME, whyText, newsText, dayText, themeName, company, moodText, rumorLines, rumorResults, newsFeed } = await import('../src/ui/invest-ui.js');
 const { INVEST_LABEL } = await import('../src/game/invest.js');
 const { CloudSave } = await import('../src/core/cloud-save.js');
 const { COMPANIES } = await import('../src/data/invest-companies.js');
@@ -216,7 +216,7 @@ test('the lobby\'s graph screen: on the east wall, a line of the last prices, re
   drawChart(none.g, 1024, 544, { title: 'x', points: [5] });
   assert.ok(!none.log.strokes.includes('#ff5a5f') && !none.log.strokes.includes('#4aa3ff'), 'one price is not a line yet');
   drawChart(none.g, 1024, 544, null);
-  assert.match(read('src/main.js'), /invest\.showBoard\(built\.investBoard, built\.investChart\)/);
+  assert.match(read('src/main.js'), /invest\.showBoard\(built\.investBoard, built\.investChart, built\.investNews\)/);
 });
 
 test('the 63 tower: about half the real 249 m, half its footprint too, leaning in towards the top', () => {
@@ -378,4 +378,36 @@ test('sectors have a trend of their own for a few days, and rumours go round bef
   assert.ok(lines[1].text.includes(company('ship1').name.en));
   assert.deepEqual(rumorLines({}), []);
   for (const lang of Object.keys(THEME_NAME.all)) assert.ok(INVEST_TEXT.rumor[lang].includes('{x}') && INVEST_TEXT.rumorHow[lang], lang);
+});
+
+test('rumours read in their sector\'s own words, and the news says after how they came out (090)', async () => {
+  const { RUMORS, rumorSet } = await import('../src/data/invest-rumors.js');
+  const { THEMES } = await import('../src/core/invest.js');
+  assert.deepEqual(Object.keys(RUMORS).sort(), [...THEMES].sort(), 'every sector has its rumours');
+  for (const sec of THEMES) for (const way of ['up', 'down']) {
+    assert.equal(RUMORS[sec][way].length, 3, `${sec} ${way}`);
+    for (const r of RUMORS[sec][way]) for (const lang of ['ko', 'en']) {
+      assert.equal(r[lang].length, 3);
+      for (const line of r[lang]) assert.ok(line.includes('{t}') && line.length <= 70, line);
+    }
+  }
+  assert.equal(rumorSet('beauty', 1, 1, 'ko')[0], '{t}, 외국인 방문객 구매 1위라는 소문');
+  assert.equal(rumorSet('semi', 1, 1, 'ko')[2], '{t}, 공급 계약 무산'); // (Yozi: "계약 무산 이런 걸로 가는 거지?")
+  assert.equal(rumorSet('semi', 1, 1, 'ja'), null);
+  const sql = read('supabase/090_invest_mood.sql');
+  assert.match(sql, /'results', coalesce\(\(select jsonb_agg\(jsonb_build_object\('theme', x\.theme, 'dir', x\.dir, 'n', x\.n, 'truth', x\.truth\)[^;]*where x\.at = d\)/, 'only the price already out');
+  assert.match(sql, /'truth', case when x\.at <= d then x\.truth end/, 'the month\'s news keeps a rumour\'s truth until its price');
+  assert.match(sql, /grant execute on function public\.invest_news\(int\) to authenticated/);
+  const out = rumorResults({ results: [{ theme: 'semi1', dir: 1, n: 1, truth: false }, { theme: 'bio2', dir: -1, n: 3, truth: false }, { theme: 'kpop1', dir: 1, n: 2, truth: true }, { theme: 'x1', dir: 1, truth: true }, { theme: 'ai1', dir: 1 }] });
+  assert.deepEqual(out.map((r) => r.dir), [-1, 1, 1], 'a false rumour pushed the price the other way');
+  assert.ok(out[0].text.includes(company('semi1').name.en) && /falls through/.test(out[0].text));
+  assert.ok(/overdone/.test(out[1].text));
+  const feed = newsFeed([{ at: '2026-12-02 12:00', theme: 'ship1', dir: -1, n: 1, truth: null }, { at: '2026-12-02 10:30', theme: 'kpop1', dir: 1, n: 1, truth: true }, { at: '2026-12-02 10:30', theme: 'auto2', dir: -1, n: 1, truth: false }]);
+  assert.deepEqual(feed.map((f) => [f.kind, f.dir]), [['rumor', 0], ['true', 1], ['false', 1]]);
+  assert.deepEqual(newsFeed(null), []);
+  for (const lang of Object.keys(THEME_NAME.all)) for (const k of ['rumorTrue', 'rumorFalse']) assert.ok(INVEST_TEXT[k][lang].includes('{x}'), `${k} ${lang}`);
+  for (const lang of Object.keys(THEME_NAME.all)) assert.ok(INVEST_TEXT.newsWall[lang] && INVEST_TEXT.noNews[lang], lang);
+  const hall = read('src/core/invest-hall.js');
+  assert.match(hall, /news: \{ w: 6\.4, h: 3\.4, y: 3\.3, z: -0\.8 \}/);
+  assert.match(hall, /investNews: \{ draw: drawNewsWall \}/);
 });

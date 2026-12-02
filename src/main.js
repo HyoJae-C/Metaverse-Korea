@@ -3068,7 +3068,7 @@ function enterStore(item, walkIn = null) {
     built.scene.add(built.clerkNpc.ch.root);
   }
   clerk = built.clerkNpc || null;
-  if (built.investBoard) invest.showBoard(built.investBoard, built.investChart); // 모두증권's price board (game/invest.js)
+  if (built.investBoard) invest.showBoard(built.investBoard, built.investChart, built.investNews); // 모두증권's price board (game/invest.js)
   roam.to = null; roam.wait = 2; roam.hiAt = performance.now(); // (the door greeting is enough at first)
   if (built.trainer && !built.trainerNpc) {
     built.trainerNpc = makeNpc($('labels'), L(TRAINER_NAME), TRAINER_LOOK);
@@ -8165,7 +8165,8 @@ const SECTORS = { semi: [68400, 41250], ai: [135500, 52300], kpop: [58700, 17850
       const themes = Object.keys(START).map((id, i) => ({ id, sector: /\d$/.test(id) ? id.slice(0, -1) : null, price: START[id], change: (((i * 37) % 13) - 6) / 100, news: i === 3 ? 2 : 0 }));
       const mine = { status: 'ok', coins: wallet.coins, ver: 0, moved: true, holdings: [{ theme: 'ai1', units: 12.5, cost: 1200000 }], orders: [{ id: 'o1', theme: 'semi2', side: 'buy', won: 50000, units: 0, status: 'pending', day: '2026-12-02', fill: '2026-12-02 12:00' }] };
       Object.assign(cloud, {
-        investMarket: async () => ({ status: 'ok', open, day: '2026-12-02', at: '2026-12-02 10:30', next: '2026-12-02 12:00', mood: -0.574, mood_day: '2026-11-29', rumors: [{ theme: 'beauty2', dir: 1, n: 2 }, { theme: 'ship1', dir: -1, n: 1 }], themes }), investMine: async () => mine,
+        investMarket: async () => ({ status: 'ok', open, day: '2026-12-02', at: '2026-12-02 10:30', next: '2026-12-02 12:00', mood: -0.574, mood_day: '2026-11-29', rumors: [{ theme: 'beauty2', dir: 1, n: 1 }, { theme: 'ship1', dir: -1, n: 1 }], results: [{ theme: 'kpop1', dir: 1, n: 1, truth: true }, { theme: 'semi1', dir: 1, n: 1, truth: false }], themes }),
+        investNews: async () => ({ status: 'ok', at: '2026-12-02 10:30', items: [{ at: '2026-12-02 12:00', theme: 'beauty2', dir: 1, n: 1, truth: null }, { at: '2026-12-02 12:00', theme: 'ship1', dir: -1, n: 1, truth: null }, { at: '2026-12-02 10:30', theme: 'kpop1', dir: 1, n: 1, truth: true }, { at: '2026-12-02 10:30', theme: 'semi1', dir: 1, n: 1, truth: false }, { at: '2026-12-01 15:30', theme: 'bio1', dir: -1, n: 1, truth: false }, { at: '2026-12-01 13:30', theme: 'game2', dir: -1, n: 2, truth: true }] }), investMine: async () => mine,
         investHistory: async (id) => Array.from({ length: 30 }, (_, i) => ({ day: '', price: (START[id] || 10000) * (0.94 + Math.sin(i / 3 + (id || '').length) * 0.03 + i * 0.002), change: 0 })),
         investOrder: async () => ({ status: 'ok', coins: wallet.coins, ver: 0, day: '2026-12-02', at: '2026-12-02 12:00' }), investCancel: async () => ({ status: 'late' }),
       });

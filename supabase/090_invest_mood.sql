@@ -306,7 +306,8 @@ end $$;
 revoke all on function public.invest_catch_up() from public, anon, authenticated;
 
 -- The market (as 087), with the mood, the day of the index it came from and
--- the rumours about the next price (what they say, never whether it is so).
+-- the rumours about the next price (what they say, never whether it is so)
+-- and how the last price's rumours came out.
 create or replace function public.invest_market() returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare
@@ -326,6 +327,9 @@ begin
     'mood_day', (select to_char(mood_day, 'YYYY-MM-DD') from public.invest_state where id = 1),
     'rumors', coalesce((select jsonb_agg(jsonb_build_object('theme', x.theme, 'dir', x.dir, 'n', x.n) order by x.theme)
       from public.invest_rumors x where x.at = public.invest_next_at(now())), '[]'::jsonb),
+    -- how the rumours about the price just made came out (the price is out, so it is no secret now)
+    'results', coalesce((select jsonb_agg(jsonb_build_object('theme', x.theme, 'dir', x.dir, 'n', x.n, 'truth', x.truth) order by x.theme)
+      from public.invest_rumors x where x.at = d), '[]'::jsonb),
     'themes', coalesce((select jsonb_agg(jsonb_build_object('id', t.id, 'ko', t.ko, 'en', t.en, 'sector', t.sector,
         'price', p.price, 'change', p.change, 'news', p.news) order by t.ord)
       from public.invest_themes t
@@ -335,5 +339,26 @@ begin
 end $$;
 revoke all on function public.invest_market() from public, anon;
 grant execute on function public.invest_market() to authenticated;
+
+-- The month's news (Yozi 2026-12-02: "뉴스가 빠르게 지나가면 모르니까 … 이달의
+-- 뉴스 확인"): every rumour of the last p_days days, newest first. `truth`
+-- is how it came out once its price is out, null while it is still only said.
+-- (The words are the game's: data/invest-rumors.js by sector, dir and n.)
+create or replace function public.invest_news(p_days int default 31) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare
+  d timestamp;
+begin
+  if auth.uid() is null then return jsonb_build_object('status', 'signin'); end if;
+  d := public.invest_catch_up();
+  return jsonb_build_object('status', 'ok', 'at', to_char(d, 'YYYY-MM-DD HH24:MI'),
+    'items', coalesce((select jsonb_agg(jsonb_build_object('at', to_char(x.at, 'YYYY-MM-DD HH24:MI'), 'theme', x.theme,
+        'dir', x.dir, 'n', x.n, 'truth', case when x.at <= d then x.truth end) order by x.at desc, x.theme)
+      from (select * from public.invest_rumors r
+            where r.at >= (d - make_interval(days => greatest(1, least(92, coalesce(p_days, 31)))))
+            order by r.at desc limit 300) x), '[]'::jsonb));
+end $$;
+revoke all on function public.invest_news(int) from public, anon;
+grant execute on function public.invest_news(int) to authenticated;
 
 -- Check: see the top of this file.
