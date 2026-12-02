@@ -6,17 +6,17 @@
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
   { d: '2026-12-02', e: '📚', t: {
-    en: "Memorise words at the Hyojae University academy: learn beginner Korean, answer again 1, 3 and 7 days later, and get ₩5,000 for every word",
-    ko: "효재대학교 어학당에서 단어 외우기: 영어·일본어·중국어 초급 단어를 배우고 1일·3일·7일 뒤 다시 맞히면 단어마다 5,000원",
-    ja: "ヒョジェ大学語学堂で単語を覚えよう：初級の韓国語を学び、1日・3日・7日後にもう一度正解すると1語ごとに5,000ウォン",
-    zh: "在孝在大学语学堂背单词：学习初级韩语，1天、3天、7天后再答对，每个单词得5,000韩元",
-    es: "Memoriza palabras en la academia Hyojae: aprende coreano básico, acierta otra vez a los 1, 3 y 7 días y gana ₩5.000 por palabra",
-    fr: "Mémorise des mots à l'académie Hyojae : apprends le coréen débutant, réponds juste après 1, 3 et 7 jours et gagne 5 000 ₩ par mot",
-    id: "Hafalkan kata di akademi Hyojae: pelajari bahasa Korea dasar, jawab benar lagi setelah 1, 3, dan 7 hari, dapat ₩5.000 per kata",
-    th: "ท่องศัพท์ที่สถาบันภาษาฮโยแจ: เรียนภาษาเกาหลีระดับต้น ตอบถูกอีกครั้งหลัง 1, 3 และ 7 วัน รับคำละ ₩5,000",
-    vi: "Học thuộc từ ở học viện Hyojae: học tiếng Hàn sơ cấp, trả lời đúng lại sau 1, 3 và 7 ngày, nhận ₩5.000 mỗi từ",
-    pt: "Memorize palavras na academia Hyojae: aprenda coreano básico, acerte de novo após 1, 3 e 7 dias e ganhe ₩5.000 por palavra",
-    ar: "احفظ الكلمات في أكاديمية هيوجيه: تعلّم الكورية للمبتدئين وأجب صحيحًا بعد 1 و3 و7 أيام لتربح 5,000 وون عن كل كلمة",
+    en: "Memorise words at the academy: right again after 1, 3 and 7 days = ₩5,000 a word",
+    ko: "효재대학교 어학당 단어 외우기: 영어·일본어·중국어 단어를 1·3·7일 뒤 다시 맞히면 단어마다 5,000원",
+    ja: "語学堂で単語を覚えよう：1・3・7日後にもう一度正解で1語5,000ウォン",
+    zh: "在语学堂背单词：1、3、7天后再答对，每个单词得5,000韩元",
+    es: "Memoriza palabras en la academia: acierta a los 1, 3 y 7 días y gana ₩5.000 por palabra",
+    fr: "Mémorise des mots à l'académie : juste après 1, 3 et 7 jours = 5 000 ₩ par mot",
+    id: "Hafalkan kata di akademi: benar lagi setelah 1, 3 dan 7 hari = ₩5.000 per kata",
+    th: "ท่องศัพท์ที่สถาบันภาษา ตอบถูกอีกครั้งหลัง 1, 3, 7 วัน รับคำละ ₩5,000",
+    vi: "Học thuộc từ ở học viện: đúng lại sau 1, 3 và 7 ngày = ₩5.000 mỗi từ",
+    pt: "Memorize palavras na academia: acerte após 1, 3 e 7 dias e ganhe ₩5.000 por palavra",
+    ar: "احفظ الكلمات في الأكاديمية: أجب صحيحًا بعد 1 و3 و7 أيام واربح 5,000 وون لكل كلمة",
   } },
   { d: '2026-12-02', e: '💻', t: {
     en: "Every home now has a computer: buy and sell investments at your desk (1% fee, free at Modu Securities)",
