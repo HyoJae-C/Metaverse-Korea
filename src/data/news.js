@@ -5,6 +5,19 @@
 // language (繁體中文 is made from zh; a language left out reads the English).
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
+  { d: '2026-12-02', e: '💻', t: {
+    en: "Every home now has a computer: buy and sell investments at your desk (1% fee, free at Modu Securities)",
+    ko: "이제 모든 집에 컴퓨터가 있어요. 책상 앞에서 집에서도 투자를 사고팔 수 있어요(수수료 1%, 모두증권 창구는 무료)",
+    ja: "すべての家にパソコンが届きました。机の前で家から投資の売買ができます（手数料1%、モドゥ証券の窓口は無料）",
+    zh: "现在每个家都有电脑了：走到书桌前就能在家买卖投资（手续费1%，MODU证券柜台免费）",
+    es: "Cada casa tiene ordenador: invierte desde tu escritorio (comisión 1%, gratis en Modu Securities)",
+    fr: "Chaque maison a un ordinateur : investis depuis ton bureau (1 % de frais, gratuit chez Modu Securities)",
+    id: "Setiap rumah punya komputer: jual beli investasi dari meja (biaya 1%, gratis di Modu Securities)",
+    th: "ทุกบ้านมีคอมพิวเตอร์แล้ว ซื้อขายการลงทุนที่โต๊ะได้ (ค่าธรรมเนียม 1% ที่ Modu Securities ฟรี)",
+    vi: "Nhà nào cũng có máy tính: mua bán đầu tư tại bàn (phí 1%, miễn phí ở Modu Securities)",
+    pt: "Toda casa tem computador: invista da sua mesa (taxa de 1%, grátis na Modu Securities)",
+    ar: "في كل منزل حاسوب الآن: اشترِ وبِع الاستثمارات من مكتبك (رسوم 1%، ومجانًا في Modu Securities)",
+  } },
   { d: '2026-12-02', e: '📺', t: {
     en: "Home TVs have a second channel, MODU ECON: Modu Securities' rumours, results and sectors. Switch at the TV",
     ko: "집 TV에 2번 채널 MODU ECON이 생겼어요. 모두증권 소문과 결과, 업종 시세가 나와요. TV 앞에서 채널을 바꿔요",
@@ -147,18 +160,5 @@ export const NEWS = [
     vi: "Đung đưa trên võng ở nhà, bạn bè ghé chơi cũng đung đưa được, và mọi người trong phòng đều thấy",
     pt: "Balance na rede de casa; os amigos que visitarem também podem, e todos na sala veem",
     ar: "تأرجح في أرجوحة الشبكة في بيتك، ويمكن لأصدقائك الزائرين التأرجح أيضًا، ويراك كل من في الغرفة",
-  } },
-  { d: '2026-12-01', e: '🍽️', t: {
-    en: "Set drinks and food out on a table at home, and friends who visit can help themselves",
-    ko: "집 식탁에 음료와 음식을 차려 두면, 놀러 온 친구가 그 자리에서 먹을 수 있어요",
-    ja: "おうちのテーブルに飲み物や料理を並べると、遊びに来た友だちがその場で食べられます",
-    zh: "在家里的餐桌上摆好饮料和食物，来玩的朋友可以当场享用",
-    es: "Sirve bebidas y comida en una mesa de tu casa y los amigos que te visiten podrán comer allí",
-    fr: "Sers des boissons et des plats sur une table chez toi : les amis de passage peuvent se servir",
-    id: "Sajikan minuman dan makanan di meja rumahmu, dan teman yang berkunjung bisa menikmatinya",
-    th: "วางเครื่องดื่มและอาหารไว้บนโต๊ะที่บ้าน เพื่อนที่มาเยี่ยมก็กินได้เลย",
-    vi: "Bày đồ uống và món ăn lên bàn ở nhà, bạn bè ghé chơi có thể ăn ngay tại đó",
-    pt: "Sirva bebidas e comida numa mesa da sua casa e os amigos que visitarem podem se servir",
-    ar: "ضع المشروبات والطعام على مائدة بيتك ليتناولها الأصدقاء الزائرون في مكانهم",
   } },
 ];

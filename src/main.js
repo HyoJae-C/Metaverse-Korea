@@ -2942,6 +2942,7 @@ const bankGame = createBank({
 // the desk or an operator types "/흐름".
 const invest = lazyPanel(() => import('./game/invest.js').then(({ createInvest }) => createInvest({
   get interior() { return interior; }, get wallet() { return wallet; }, get sfx() { return sfx; }, cloud, shop, refreshWallet,
+  get home() { return mode === 'store' ? decorGame.decor : null; }, // (the home computer)
 })), { clerkLabel: () => '📈', actionLabel: () => '📈' });
 // What you can ride: the share bike always, plus owned vehicles.
 const RIDES = [
@@ -4368,6 +4369,7 @@ const decorGame = createDecor({
   onTableEat: (it, i, name) => homeVisitsLoaded?.eat(it, i, name), playEat: () => { me.play('clap'); sfx.pop?.(); }, // (a visitor eats from the host's table: game/table-food.js)
   onTvFlip: (it) => homeVisitsLoaded?.tvFlip(it), // (a visitor switches the host's TV)
   cloud, get wallet() { return wallet; }, refreshWallet: () => refreshWallet(),
+  openStocks: (guest) => invest.openPc(guest), // (the home computer)
   reenterHome: () => { const f = interior?.front; if (f) { leaveStore(); enterStore({ ...f, homeSized: false }); } }, // (a bigger home: game/home-grow.js)
 });
 const { labelDecor, openHome, closeHome, nearestPiece, putDown, closePiece, openPiece, updateCarry } = decorGame;
@@ -7433,6 +7435,8 @@ function updateAction(p, tSec) {
       next = decorGame.tankAct(p);
     } else if (decorGame.applianceAct(p)) { // the fridge, washer or microwave at home
       next = decorGame.applianceAct(p);
+    } else if (decorGame.pcAct(p)) { // a desk with a computer at home: the investing window (game/invest.js)
+      next = decorGame.pcAct(p);
     } else if (!seat && decorGame.tableAct(p)) { // a table at home: set food out, or eat at a friend's (game/table-food.js)
       next = decorGame.tableAct(p);
     } else if (boardGames.homeAct(p)) { // a board game set at home: ask the visitors to a game (game/board-games.js)

@@ -5,7 +5,7 @@
 import { CollisionMap } from '../core/collision.js';
 import { foldHomes } from '../core/home-fold.js';
 import { PlantCare, growScale, isPlant } from '../core/plant-growth.js';
-import { FURNITURE, buildFurniture, furnitureById, furnitureCollider, furnitureSeats, isLamp, outsideRoom, pieceBlocked, isSmall, placeRiders, ridersOf, setPhotoSrc, starterLayout, topUnder, TOPS } from '../core/furniture.js';
+import { FURNITURE, buildFurniture, furnitureById, furnitureCollider, furnitureSeats, isLamp, outsideRoom, pieceBlocked, isSmall, placeRiders, ridersOf, setPhotoSrc, starterLayout, topUnder, TOPS, COMPUTERS } from '../core/furniture.js';
 import { frameId, photoOfFrame } from '../core/ride-photos.js';
 import * as THREE from 'three';
 import { getLanguage, localName, onLanguageChange, t } from '../core/i18n.js';
@@ -194,6 +194,7 @@ export function createDecor(game) {
     if (!built.decorGroup) { built.decorGroup = new THREE.Group(); built.scene.add(built.decorGroup); }
     decor = { home: store.id, built, items: loadDecor(store.id, game.interior?.room), group: built.decorGroup, editing: false, piece: null, carry: null };
     rebuildDecor();
+    givePc();
     finish.open(built, false);
     $('decor-btn').hidden = false;
     const d = decor; // my pets are at home (game/home-pets.js)
@@ -618,6 +619,30 @@ export function createDecor(game) {
     const kind = furnitureById(best.id).appliance; // (opens or runs at once, like watering a plant: carry and remove are in Decorate)
     return { key: 'appl:' + best.id, now: true, label: APPL_ICON[kind] + ' ' + t(kind + '.use'), run: () => appliances().then((a) => a.use(best.id), () => {}) };
   }
+  // The home computer (Yozi 2026-12-02: everyone gets one): walk up to a
+  // desk with a computer to trade investments (game/invest.js); a visitor
+  // only sees the prices. A home made before it had none: the old desk is
+  // put in once, where it fits (or it waits in Decorate).
+  function pcAct(p) {
+    if (!decor || decor.editing || decor.carry) return null;
+    let best = null, bd = Infinity;
+    for (const it of decor.items) {
+      if (!COMPUTERS.has(it.id)) continue;
+      const d = Math.hypot(p.x - it.x, p.z - it.z);
+      if (d < Math.max(...furnitureById(it.id).size) / 2 + 0.9 && d < bd) { bd = d; best = it; }
+    }
+    return best && { key: 'pc:' + best.id, now: true, label: '📈 ' + t('pc.stocks'), run: () => game.openStocks?.(!!decor?.guest) };
+  }
+  function givePc() {
+    try { if (localStorage.getItem('mk.pcGiven')) return; localStorage.setItem('mk.pcGiven', '1'); } catch { return; }
+    if (!decor || decor.guest || decor.items.some((i) => COMPUTERS.has(i.id))) return;
+    const room = game.interior?.room;
+    const it = room && starterLayout(room.w, room.d).find((i) => i.id === 'desk');
+    if (!it || decor.items.length >= MAX_PIECES || !freeSpot(it)) { shop.toast(t('pc.inDecor')); return; }
+    decor.items.push(it);
+    rebuildDecor();
+    shop.toast(t('pc.given'));
+  }
   // Food set out on a table (core/table-food.js): mine to put out and take
   // back, a friend's to eat from (game/table-food.js, loaded the first time
   // a table is used or a home has food out).
@@ -700,7 +725,7 @@ export function createDecor(game) {
     return level.then((n) => ({ ...item, homeSized: true, store: { ...item.store, roomDims: homeRoom(n) } }));
   }
   $('grow-btn').onclick = () => grow().then((g) => g.open(), () => {});
-  const api = { finish, visit, labelDecor, lampAct: (p) => lampAct(p) || tvAct(p), plantAct, freeSpot, pickMount: (product, buy) => tv().then((m) => m.pickMount(product, buy), () => {}), showTrick, petStates, petSnapshot, tvFlip, tableAct, tableEat: (a, who) => !!tbl?.eatBy(a, who), tvVisit: (a) => tv().then((m) => m.showVisit(a), () => {}), tvVisiting: () => tvSet?.visiting ?? null, showPets, petList: () => (decor && !decor.guest ? petsOut : []), pieceActs, footprint: () => (footprint ? (footprint.userData.bad ? 'red' : 'green') : null), grid: () => !!floorGrid, openHome, openGuest, showLayout, layout, closeHome, get decor() { return decor; }, nearestPiece, putDown,
+  const api = { finish, visit, labelDecor, pcAct, lampAct: (p) => lampAct(p) || tvAct(p), plantAct, freeSpot, pickMount: (product, buy) => tv().then((m) => m.pickMount(product, buy), () => {}), showTrick, petStates, petSnapshot, tvFlip, tableAct, tableEat: (a, who) => !!tbl?.eatBy(a, who), tvVisit: (a) => tv().then((m) => m.showVisit(a), () => {}), tvVisiting: () => tvSet?.visiting ?? null, showPets, petList: () => (decor && !decor.guest ? petsOut : []), pieceActs, footprint: () => (footprint ? (footprint.userData.bad ? 'red' : 'green') : null), grid: () => !!floorGrid, openHome, openGuest, showLayout, layout, closeHome, get decor() { return decor; }, nearestPiece, putDown,
     closePiece, openPiece, updateCarry, tankAct, applianceAct, tankAway, tick, sizeHome, unstick, saveDecor: () => decor && saveDecor(), rebuildDecor: () => decor && rebuildDecor(), cleanLayout };
   return api;
 }
