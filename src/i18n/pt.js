@@ -1367,4 +1367,12 @@ export const PT = {
   "trick.roll": "Rola",
   "trick.jump": "Pula",
   "trick.shoulder": "No ombro",
+  "trick.dance": "Dança",
+  "trick.hello": "Diz olá",
+  "trick.name": "Chama um nome",
+  "parrot.hello": "Olá! Olá!",
+  "trick.greet": "Boas-vindas",
+  "pet.greets": "🎓 {name} agora recebe você quando chega em casa!",
+  "pet.greetDog": "Bem-vindo a casa, Mestre!",
+  "pet.greetCat": "Então você voltou, humano.",
 };

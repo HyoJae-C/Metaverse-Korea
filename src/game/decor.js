@@ -185,8 +185,9 @@ export function createDecor(game) {
   // In a home I'm visiting: where the host's pets are now (game/home-pets.js follow). Mine: what to tell visitors.
   const petStates = (list) => { if (decor?.guest) homePets?.follow?.(list); };
   const petSnapshot = () => (decor && !decor.guest && homePets?.snapshot?.()) || [];
-  function showTrick([id, name], who) {
-    if (decor?.guest) homePets?.trick?.(homePets.list.find((p) => p.mine === id), name, who);
+  // says: what a parrot says with it, already written by this game (game/home-visits.js).
+  function showTrick([id, name], says, who) {
+    if (decor?.guest) homePets?.trick?.(homePets.list.find((p) => p.mine === id), name, who, says);
   }
   function openHome(store, built) {
     for (const p of game.photos?.all() || []) setPhotoSrc(p.id, p.src); // (my photos in their frames)
@@ -196,7 +197,7 @@ export function createDecor(game) {
     finish.open(built, false);
     $('decor-btn').hidden = false;
     const d = decor; // my pets are at home (game/home-pets.js)
-    import('./home-pets.js').then((m) => { if (decor !== d || !game.interior || homePets) return; homePets = m.homePets(game, built, null, () => d.items); if (homePets) { game.interior.pets = homePets; petsOut = m.petsToSend(homePets); game.onLayout?.(); } }, (e) => console.warn('home pets', e));
+    import('./home-pets.js').then((m) => { if (decor !== d || !game.interior || homePets) return; homePets = m.homePets(game, built, null, () => d.items); if (homePets) { game.interior.pets = homePets; petsOut = m.petsToSend(homePets); game.onLayout?.(); game.onHomePets?.(homePets); } }, (e) => console.warn('home pets', e));
   }
   // Someone else's home (game/home-visits.js): their furniture, sent by their
   // game, shown as it is; nothing to decorate and nothing saved here.

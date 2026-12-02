@@ -1372,4 +1372,12 @@ export const JA = {
   "trick.roll": "ごろん",
   "trick.jump": "ジャンプ",
   "trick.shoulder": "肩においで",
+  "trick.dance": "ダンス",
+  "trick.hello": "あいさつ",
+  "trick.name": "名前を呼んで",
+  "parrot.hello": "コンニチハ！コンニチハ！",
+  "trick.greet": "おでむかえ",
+  "pet.greets": "🎓 {name}：おうちに帰ると、おでむかえしてくれるようになりました！",
+  "pet.greetDog": "ご主人さま、おかえりなさいませ！",
+  "pet.greetCat": "下僕よ、帰ったか",
 };

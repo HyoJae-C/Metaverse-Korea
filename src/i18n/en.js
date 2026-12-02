@@ -1371,4 +1371,12 @@ export const EN = {
   "trick.roll": "Roll over",
   "trick.jump": "Jump",
   "trick.shoulder": "Up on my shoulder",
+  "trick.dance": "Dance",
+  "trick.hello": "Say hello",
+  "trick.name": "Call a name",
+  "parrot.hello": "Hello! Hello!",
+  "trick.greet": "Welcome you home",
+  "pet.greets": "🎓 {name} is now so close it welcomes you when you come home!",
+  "pet.greetDog": "Welcome home, Master!",
+  "pet.greetCat": "So you're back, human.",
 };

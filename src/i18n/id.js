@@ -1369,4 +1369,12 @@ export const ID = {
   "trick.roll": "Guling",
   "trick.jump": "Lompat",
   "trick.shoulder": "Naik ke bahu",
+  "trick.dance": "Menari",
+  "trick.hello": "Beri salam",
+  "trick.name": "Panggil nama",
+  "parrot.hello": "Halo! Halo!",
+  "trick.greet": "Sambutan",
+  "pet.greets": "🎓 {name} kini menyambutmu saat kamu pulang!",
+  "pet.greetDog": "Selamat datang, Tuan!",
+  "pet.greetCat": "Sudah pulang, ya, manusia.",
 };
