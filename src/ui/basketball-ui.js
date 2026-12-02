@@ -12,6 +12,7 @@ import { t } from '../core/i18n.js';
 import { Medals, medalIcon } from '../core/grill-game.js';
 import { BASKET_GAME, SHOTS, SHOT_BY_ID, SHOTS_PER_ROUND, BasketRound, ShotMeter, basketMedal, NEEDLE, DOUBLE, RHYTHM, MASH } from '../core/basketball-game.js';
 import { BL } from './basketball-text.js';
+import './panels.css'; // (its styles: they load with it, not with the start screen)
 
 const W = 600, H = 300;
 const BEST_KEY = 'mk.basket.best';

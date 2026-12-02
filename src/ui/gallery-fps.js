@@ -7,6 +7,7 @@
 // whatever is under the crosshair pops.
 // Drawn on one 2D canvas: no second WebGL context.
 import { GALLERY_SECONDS, GALLERY_ROWS } from '../core/arcade.js';
+import './panels.css'; // (its styles: they load with it, not with the start screen)
 
 const W = 600, H = 360; // the wall's own canvas (gallery-ui.js draws it)
 const Y0 = GALLERY_ROWS[0].y - 0.12, Y1 = GALLERY_ROWS.at(-1).y + 0.12; // how far up and down you can aim

@@ -7,6 +7,7 @@
 import { EXERCISES, MAX_BOOST, markerAt, zoneFor, inZone } from '../core/gym.js';
 import { STUDIO_EX, YOGA_FLOW, SWAY, driftStep, nudge, inBalance, holdStep, BALANCE_ZONE, breathAt, goodRep } from '../core/studio.js';
 import { L, fmt } from './pocha-ui.js';
+import './panels.css'; // (its styles: they load with it, not with the start screen)
 
 const T = {
   mashHow: {

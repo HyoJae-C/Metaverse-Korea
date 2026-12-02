@@ -12,6 +12,7 @@ import {
   finishScore, sliceScore, totalScore, WORDS,
 } from '../core/kimbap-game.js';
 import { BT, KIMBAP_LINES } from './kimbap-text.js';
+import './panels.css'; // (its styles: they load with it, not with the start screen)
 
 const STEP_ICON = { rice: '🍚', fill: '🥕', gim: '🟩', spread: '🍙', roll: '🌀', finish: '✨', slice: '🔪' };
 // The colour each filling shows in a cut slice.

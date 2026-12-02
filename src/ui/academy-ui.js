@@ -4,6 +4,7 @@
 import { COURSES, STAGES, courseById } from '../data/academy.js';
 import { PASS_RATIO, LESSON_COINS, COURSE_COINS, shuffled } from '../core/academy.js';
 import { L, fmt } from './pocha-ui.js';
+import './panels.css'; // (its styles: they load with it, not with the start screen)
 import { t } from '../core/i18n.js';
 import { won } from '../core/money.js';
 import { PAY } from '../core/vocab.js';
