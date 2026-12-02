@@ -4,7 +4,7 @@
 // first use, with its words and styles.
 import { localName, getLanguage } from '../core/i18n.js';
 import { won } from '../core/money.js';
-import { THEMES, THEME_ICON, INDEX, INVERSE, liveQuote, priceText, pctText, unitsText, holdingWorth, sellUnits } from '../core/invest.js';
+import { THEMES, THEME_ICON, INDEX, INVERSE, STOCKS, sectorOf, liveQuote, priceText, pctText, unitsText, holdingWorth, sellUnits } from '../core/invest.js';
 import { COMPANIES } from '../data/invest-companies.js';
 
 export const L = (o) => localName(o, getLanguage());
@@ -48,8 +48,9 @@ export const INVEST_TEXT = {
   cancel: { en: 'Cancel', ko: '취소', ja: '取り消す', zh: '取消', es: 'Cancelar', ar: 'إلغاء', vi: 'Hủy', fr: 'Annuler', pt: 'Cancelar', th: 'ยกเลิก', id: 'Batalkan' },
   ordered: { en: '📈 Order placed: it fills at the {day} price (Korea time).', ko: '📈 주문했어요: {day}(한국시간) 가격으로 체결돼요.', ja: '📈 注文しました：{day}（韓国時間）の価格で約定します。', zh: '📈 已下单：按{day}（韩国时间）的价格成交。', es: '📈 Orden hecha: se ejecuta al precio del {day} (hora de Corea).', ar: '📈 تم الطلب: يُنفَّذ بسعر {day} (بتوقيت كوريا).', vi: '📈 Đã đặt lệnh: khớp theo giá lúc {day} (giờ Hàn Quốc).', fr: '📈 Ordre passé : exécuté au prix du {day} (heure de Corée).', pt: '📈 Ordem feita: executa no preço de {day} (horário da Coreia).', th: '📈 ส่งคำสั่งแล้ว: จับคู่ที่ราคา {day} (เวลาเกาหลี)', id: '📈 Order dibuat: terisi pada harga {day} (waktu Korea).' },
   filledNews: { en: '📈 {n} investment orders went through. See them at a securities desk.', ko: '📈 투자 주문 {n}건이 체결됐어요. 증권 창구에서 확인해 보세요.', ja: '📈 投資注文{n}件が約定しました。証券窓口で確認してね。', zh: '📈 有{n}笔投资订单已成交，可到证券柜台查看。', es: '📈 Se ejecutaron {n} órdenes de inversión. Míralas en una mesa de valores.', ar: '📈 نُفِّذ {n} من أوامر الاستثمار. اطّلع عليها عند مكتب الأوراق المالية.', vi: '📈 {n} lệnh đầu tư đã khớp. Xem tại quầy chứng khoán.', fr: '📈 {n} ordres d\'investissement exécutés. Va voir au guichet de bourse.', pt: '📈 {n} ordens de investimento foram executadas. Veja no balcão da corretora.', th: '📈 คำสั่งลงทุน {n} รายการจับคู่แล้ว ดูได้ที่เคาน์เตอร์หลักทรัพย์', id: '📈 {n} order investasi sudah terisi. Lihat di meja sekuritas.' },
-  companies: { en: 'Companies in this theme (you invest in the whole theme)', ko: '이 테마의 회사들 (투자는 테마 전체에 해요)', ja: 'このテーマの会社（投資はテーマ全体に）', zh: '该主题的公司（投资的是整个主题）', es: 'Empresas de este tema (inviertes en todo el tema)', ar: 'شركات هذا القطاع (تستثمر في القطاع كله)', vi: 'Các công ty trong chủ đề này (bạn đầu tư vào cả chủ đề)', fr: 'Entreprises de ce thème (tu investis dans tout le thème)', pt: 'Empresas deste tema (você investe no tema inteiro)', th: 'บริษัทในธีมนี้ (ลงทุนทั้งธีม)', id: 'Perusahaan di tema ini (kamu berinvestasi di seluruh tema)' },
-  indexAbout: { en: 'The whole market in one: it moves by the average of the 13 themes.', ko: '시장 전체를 한 번에: 13개 테마의 평균만큼 움직여요.', ja: '市場全体をまとめて：13テーマの平均と同じだけ動きます。', zh: '一次买下整个市场：按13个主题的平均涨跌变动。', es: 'Todo el mercado en uno: se mueve con el promedio de los 13 temas.', ar: 'السوق كله في واحد: يتحرك بمتوسط القطاعات الـ13.', vi: 'Cả thị trường trong một: biến động theo mức trung bình của 13 chủ đề.', fr: 'Tout le marché en un : il suit la moyenne des 13 thèmes.', pt: 'O mercado inteiro em um: move-se pela média dos 13 temas.', th: 'ทั้งตลาดในตัวเดียว: เคลื่อนไหวตามค่าเฉลี่ยของ 13 ธีม', id: 'Seluruh pasar dalam satu: bergerak mengikuti rata-rata 13 tema.' },
+  sector: { en: 'Sector: {t}', ko: '업종: {t}', ja: '業種：{t}', zh: '行业：{t}', es: 'Sector: {t}', ar: 'القطاع: {t}', vi: 'Ngành: {t}', fr: 'Secteur : {t}', pt: 'Setor: {t}', th: 'กลุ่มธุรกิจ: {t}', id: 'Sektor: {t}' },
+  moved: { en: 'Themes became company shares. A theme you held was split half and half into its sector\'s two companies; what it is worth and what you paid are unchanged.', ko: '테마 투자가 회사 주식으로 바뀌었어요. 가지고 있던 테마는 그 업종의 두 회사로 반반 나뉘었고, 평가액과 산 금액은 그대로예요.', ja: 'テーマ投資が会社の株に変わりました。持っていたテーマはその業種の2社に半分ずつ分けられ、評価額と購入額はそのままです。', zh: '主题投资已改为公司股票。你持有的主题已对半分到该行业的两家公司，市值和买入金额不变。', es: 'Los temas pasaron a ser acciones de empresas. El tema que tenías se dividió a medias entre las dos empresas de su sector; su valor y lo que pagaste no cambian.', ar: 'تحوّلت القطاعات إلى أسهم شركات. قُسِّم ما كنت تملكه مناصفةً بين شركتَي القطاع، والقيمة وما دفعته لم يتغيرا.', vi: 'Đầu tư theo chủ đề đã đổi thành cổ phiếu công ty. Chủ đề bạn giữ được chia đôi cho hai công ty cùng ngành; giá trị và số tiền đã trả không đổi.', fr: 'Les thèmes sont devenus des actions d\'entreprises. Le thème que tu détenais a été partagé à parts égales entre les deux entreprises de son secteur ; sa valeur et ce que tu as payé ne changent pas.', pt: 'Os temas viraram ações de empresas. O tema que você tinha foi dividido meio a meio entre as duas empresas do setor; o valor e o que você pagou não mudam.', th: 'การลงทุนแบบธีมเปลี่ยนเป็นหุ้นบริษัทแล้ว ธีมที่คุณถืออยู่ถูกแบ่งครึ่งให้สองบริษัทในกลุ่มธุรกิจนั้น มูลค่าและเงินที่จ่ายไปยังเท่าเดิม', id: 'Tema berubah menjadi saham perusahaan. Tema yang kamu pegang dibagi rata ke dua perusahaan di sektornya; nilai dan yang kamu bayar tidak berubah.' },
+  indexAbout: { en: 'The whole market in one: it moves by the average of the 26 companies.', ko: '시장 전체를 한 번에: 26개 회사의 평균만큼 움직여요.', ja: '市場全体をまとめて：26社の平均と同じだけ動きます。', zh: '一次买下整个市场：按26家公司的平均涨跌变动。', es: 'Todo el mercado en uno: se mueve con el promedio de las 26 empresas.', ar: 'السوق كله في واحد: يتحرك بمتوسط الشركات الـ26.', vi: 'Cả thị trường trong một: biến động theo mức trung bình của 26 công ty.', fr: 'Tout le marché en un : il suit la moyenne des 26 entreprises.', pt: 'O mercado inteiro em um: move-se pela média das 26 empresas.', th: 'ทั้งตลาดในตัวเดียว: เคลื่อนไหวตามค่าเฉลี่ยของ 26 บริษัท', id: 'Seluruh pasar dalam satu: bergerak mengikuti rata-rata 26 perusahaan.' },
   inverseAbout: { en: 'The index upside down: when the Modu Composite falls 1%, this rises 1%, and the other way round. It follows each price change, so over a long time it is not an exact mirror.', ko: '종합지수의 반대로 움직여요. 모두 종합지수가 1% 내리면 1% 오르고, 오르면 그만큼 내려요. 가격이 바뀔 때마다 반대로 따라가서, 오래 두면 정확한 거울은 아니에요.', ja: '総合指数の逆に動きます。モドゥ総合指数が1%下がると1%上がり、上がるとその分下がります。価格が変わるたびに逆に動くので、長く持つと正確な鏡にはなりません。', zh: '与综合指数反向变动：MODU综合指数跌1%，它涨1%，反之亦然。它跟随每次价格变动，所以长期并非精确镜像。', es: 'El índice al revés: si el Índice Modu cae 1%, este sube 1%, y viceversa. Sigue cada cambio de precio, así que a largo plazo no es un espejo exacto.', ar: 'عكس المؤشر: إذا هبط مؤشر مودو 1% ارتفع هذا 1% والعكس. يتبع كل تغيّر في السعر، لذا ليس مرآة دقيقة على المدى الطويل.', vi: 'Ngược với chỉ số: khi Chỉ số tổng hợp Modu giảm 1% thì tăng 1%, và ngược lại. Nó theo từng lần đổi giá nên về lâu dài không phải tấm gương chính xác.', fr: 'L\'indice à l\'envers : quand l\'Indice Modu baisse de 1 %, il monte de 1 %, et inversement. Il suit chaque changement de prix : sur la durée, ce n\'est pas un miroir exact.', pt: 'O índice ao contrário: se o Índice Modu cai 1%, este sobe 1%, e vice-versa. Segue cada mudança de preço, então a longo prazo não é um espelho exato.', th: 'เคลื่อนไหวตรงข้ามดัชนี: ดัชนีรวมโมดูลง 1% ตัวนี้ขึ้น 1% และกลับกัน มันตามทุกครั้งที่ราคาเปลี่ยน ถือนาน ๆ จึงไม่ใช่กระจกเงาเป๊ะ', id: 'Kebalikan indeks: saat Indeks Gabungan Modu turun 1%, ini naik 1%, dan sebaliknya. Ia mengikuti tiap perubahan harga, jadi dalam jangka panjang bukan cermin persis.' },
   live: { en: 'While the market is open (weekdays 9:00 to 15:30, Korea time) the prices on screen stir a little. Orders fill only at the set times\' prices.', ko: '장중(평일 9:00~15:30, 한국시간)에는 화면 가격이 조금씩 움직여 보여요. 체결은 정해진 시각의 가격으로만 돼요.', ja: '取引時間中（平日9:00〜15:30、韓国時間）は画面の価格が少しずつ動いて見えます。約定は決まった時刻の価格だけです。', zh: '开市期间（工作日9:00至15:30，韩国时间）屏幕上的价格会小幅波动。成交只按规定时刻的价格。', es: 'Con el mercado abierto (días laborables de 9:00 a 15:30, hora de Corea) los precios en pantalla se mueven un poco. Las órdenes solo se ejecutan a los precios de las horas fijadas.', ar: 'أثناء فتح السوق (أيام العمل 9:00 إلى 15:30 بتوقيت كوريا) تتحرك الأسعار على الشاشة قليلًا. تُنفَّذ الأوامر فقط بأسعار الأوقات المحددة.', vi: 'Khi thị trường mở (ngày làm việc 9:00 đến 15:30, giờ Hàn Quốc) giá trên màn hình nhúc nhích một chút. Lệnh chỉ khớp theo giá ở các giờ đã định.', fr: 'Quand le marché est ouvert (jours ouvrés de 9 h à 15 h 30, heure de Corée), les prix à l\'écran bougent un peu. Les ordres ne s\'exécutent qu\'aux prix des heures fixées.', pt: 'Com o mercado aberto (dias úteis das 9:00 às 15:30, horário da Coreia) os preços na tela mexem um pouco. As ordens só executam nos preços dos horários definidos.', th: 'ช่วงตลาดเปิด (วันทำการ 9:00–15:30 เวลาเกาหลี) ราคาบนจอจะขยับเล็กน้อย คำสั่งจับคู่ที่ราคาตามเวลาที่กำหนดเท่านั้น', id: 'Saat pasar buka (hari kerja 9:00 sampai 15:30, waktu Korea) harga di layar bergerak sedikit. Order hanya terisi pada harga di jam yang ditetapkan.' },
   indexUp: { en: 'The whole market rose sharply today', ko: '오늘 시장 전체가 크게 올랐어요', ja: '今日は市場全体が大きく上がりました', zh: '今天整个市场大幅上涨', es: 'Hoy todo el mercado subió con fuerza', ar: 'ارتفع السوق كله بقوة اليوم', vi: 'Hôm nay cả thị trường tăng mạnh', fr: 'Tout le marché a fortement monté aujourd\'hui', pt: 'Hoje o mercado inteiro subiu forte', th: 'วันนี้ทั้งตลาดขึ้นแรง', id: 'Hari ini seluruh pasar naik tajam' },
@@ -87,16 +88,22 @@ export const whyText = (r) => L(INVEST_TEXT.why[r] || INVEST_TEXT.why[WHY_OF[r]]
 // (rounded up, like the server: supabase/084_invest_home_fee.sql).
 export const feePct = (r) => `${Math.round(r * 10000) / 100}%`;
 export const feeOf = (n, r) => (r > 0 && n > 0 ? Math.min(n, Math.ceil(Math.round(n * r * 1e6) / 1e6)) : 0); // (700 × 0.01 is 7.000…01 in floats)
-export const themeName = (id) => L(THEME_NAME[id] || { en: id });
+// A company's entry in data/invest-companies.js ('semi2' → COMPANIES.semi[1]).
+export const company = (id) => { const sec = sectorOf(id); return sec ? COMPANIES[sec]?.[Number(id.slice(-1)) - 1] || null : null; };
+// What a thing to buy is called: the company's name, or the index's (a
+// sector's own name for a sector: old orders, and the sector headings).
+export const themeName = (id) => L(company(id)?.name || THEME_NAME[id] || { en: id });
 // A big day's news line: one of the theme's (made-up) companies and why.
 // `day` picks which company, so everyone reads the same line that day.
 export function newsText(id, change, n, day = '') {
   if (!n) return '';
   if (id === INDEX) return L(change >= 0 ? INVEST_TEXT.indexUp : INVEST_TEXT.indexDown); // (the index has no companies)
   if (id === INVERSE) return L(change >= 0 ? INVEST_TEXT.indexDown : INVEST_TEXT.indexUp); // (its inverse rose: the market fell)
+  const key = (change >= 0 ? 'up' : 'down') + Math.min(3, Math.max(1, n));
+  if (company(id)) return fmt(L(INVEST_TEXT.news[key]), { t: themeName(id) }); // a company: its own name
   const cs = COMPANIES[id] || [];
   const who = cs.length ? L(cs[(Number(String(day).slice(-2)) + n) % cs.length].name) + ' · ' : '';
-  return who + fmt(L(INVEST_TEXT.news[(change >= 0 ? 'up' : 'down') + Math.min(3, Math.max(1, n))]), { t: themeName(id) });
+  return who + fmt(L(INVEST_TEXT.news[key]), { t: themeName(id) });
 }
 // '2026-12-03' → '12/3'.
 // "12/3" for a day, "12/3 10:30" for one of its price times ('YYYY-MM-DD HH:MM').
@@ -119,6 +126,10 @@ const CSS = `
 .invest-err { min-height: 1.2em; margin: 8px 0 4px; color: #c0392b; font-size: 14px; }
 .invest-wide { width: 100%; margin-top: 8px; }
 .invest-back { width: 100%; margin-top: 8px; background: transparent; }
+.invest-sector { background: #f7efe4; font-weight: 700; }
+.invest-sector b { color: #7a6a5a; }
+.invest-sector-rows { margin: 0 0 2px 14px; }
+.invest-sector-rows[hidden] { display: none; }
 .invest-cos { margin: 6px 0; padding: 6px 10px; background: #fff; border-radius: 10px; }
 .invest-co { margin: 2px 0; font-size: 13px; }
 .invest-order { display: flex; justify-content: space-between; gap: 8px; align-items: center; margin: 4px 0; font-size: 13px; }
@@ -183,20 +194,43 @@ export class InvestUI {
   asking(place) { this._frame(place, el('p', 'order-hint', L(INVEST_TEXT.asking))); }
   failed(place) { this._frame(place, el('p', 'invest-err', whyText('offline'))); }
 
-  // Every theme's price. mk: cloud investMarket(); onTheme(id), onMine().
+  // Everything to buy. The two indexes on top, then the sectors, each a
+  // heading that opens to its two companies (shut until tapped; the ones
+  // opened stay open). mk: cloud investMarket(); onTheme(id), onMine().
   board(place, { mk, coins, onTheme, onMine, fee = 0 }) {
     const rows = el('div', 'invest-rows');
     const news = [];
     const live = [];
-    for (const t of mk.themes || []) {
-      const b = el('button', 'invest-row invest-theme-' + t.id);
+    this._openSectors ||= new Set();
+    const row = (t, inSector) => {
+      const b = el('button', 'invest-row invest-theme-' + t.id + (inSector ? ' invest-in' : ''));
       const price = el('b'), chg = el('span');
-      b.append(el('span', null, (THEME_ICON[t.id] || '📈') + ' ' + themeName(t.id)), price, chg);
+      b.append(el('span', null, (inSector ? '' : (THEME_ICON[t.id] || '📈') + ' ') + themeName(t.id)), price, chg);
       live.push({ t, price, chg, cls: 'invest-chg ' });
       b.onclick = () => onTheme(t.id);
-      rows.append(b);
       const n = newsText(t.id, Number(t.change), t.news, mk.day);
       if (n) news.push(el('p', 'invest-news ' + tone(t.change), '📰 ' + n));
+      return b;
+    };
+    const bySector = new Map();
+    for (const t of mk.themes || []) {
+      const sec = t.sector || sectorOf(t.id);
+      if (!sec) { rows.append(row(t, false)); continue; }
+      if (!bySector.has(sec)) bySector.set(sec, []);
+      bySector.get(sec).push(t);
+    }
+    for (const [sec, ts] of bySector) {
+      // The heading: the sector, and how its companies are doing on average.
+      const avg = ts.reduce((s, t) => s + (Number(t.change) || 0), 0) / ts.length;
+      const head = el('button', 'invest-row invest-sector invest-sector-' + sec);
+      const arrow = el('b', null, '');
+      head.append(el('span', null, (THEME_ICON[sec] || '📈') + ' ' + themeName(sec)), arrow, el('span', 'invest-chg ' + tone(avg), pctText(avg)));
+      const box = el('div', 'invest-rows invest-sector-rows');
+      box.append(...ts.map((t) => row(t, true)));
+      const show = () => { const on = this._openSectors.has(sec); box.hidden = !on; arrow.textContent = on ? '▴' : '▾'; head.setAttribute('aria-expanded', String(on)); };
+      head.onclick = () => { if (!this._openSectors.delete(sec)) this._openSectors.add(sec); show(); };
+      show();
+      rows.append(head, box);
     }
     const mine = el('button', 'primary invest-wide invest-mine', L(INVEST_TEXT.mine));
     mine.onclick = onMine;
@@ -239,10 +273,16 @@ export class InvestUI {
     this._live([{ t: { id, price: t.price, change: t.change }, price, chg, cls: '' }]);
     const n = newsText(id, Number(t.change), t.news, mk.day);
     if (n) body.push(el('p', 'invest-news ' + tone(t.change), '📰 ' + n));
-    // The companies in this theme (data/invest-companies.js): you buy the theme, they give it faces.
+    // What it is: a company's line and its sector, or what an index does.
     const cos = el('div', 'invest-cos');
-    cos.append(el('p', 'fine', L(id === INDEX ? INVEST_TEXT.indexAbout : id === INVERSE ? INVEST_TEXT.inverseAbout : INVEST_TEXT.companies)));
-    for (const co of COMPANIES[id] || []) { const row = el('p', 'invest-co'); row.append(el('b', null, L(co.name)), el('span', null, ' ' + L(co.about))); cos.append(row); }
+    const co = company(id);
+    if (co) {
+      cos.append(el('p', 'invest-co', L(co.about)), el('p', 'fine', fmt(L(INVEST_TEXT.sector), { t: (THEME_ICON[id] || '') + ' ' + themeName(sectorOf(id)) })));
+    } else if (id === INDEX || id === INVERSE) {
+      cos.append(el('p', 'fine', L(id === INDEX ? INVEST_TEXT.indexAbout : INVEST_TEXT.inverseAbout)));
+    } else { // (a sector, from before companies were listed: its two companies)
+      for (const c of COMPANIES[id] || []) { const row = el('p', 'invest-co'); row.append(el('b', null, L(c.name)), el('span', null, ' ' + L(c.about))); cos.append(row); }
+    }
     body.push(cos);
     if (h) {
       const w = holdingWorth(h, t.price);
@@ -313,6 +353,7 @@ export class InvestUI {
     const pct = cost > 0 ? (value - cost) / cost : 0;
     this._frame(place + ' · ' + L(INVEST_TEXT.mine),
       ...(hs.length ? [el('p', 'invest-bal ' + tone(pct), fmt(L(INVEST_TEXT.total), { v: won(value), pct: pctText(pct) })), rows] : [el('p', 'order-hint', L(INVEST_TEXT.none))]),
+      ...(mine?.moved ? [el('p', 'fine invest-moved', L(INVEST_TEXT.moved))] : []),
       ...(mine?.orders || []).slice(0, 12).map((o) => this._order(o, onCancel)),
       back);
   }
@@ -335,4 +376,4 @@ export class InvestUI {
     return row;
   }
 }
-export { THEMES };
+export { THEMES, STOCKS };

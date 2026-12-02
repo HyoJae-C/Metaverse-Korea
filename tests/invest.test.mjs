@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 globalThis.localStorage = { getItem: () => null, setItem: () => {}, removeItem: () => {} };
-const { THEMES, THEME_ICON, parseTrendCommand, pctText, unitsText, holdingWorth, sellUnits, fillAt, PRICE_TIMES, INDEX, INVERSE, tickOf, onTick, priceText, liveMove, liveQuote, marketOpen, LIVE_SWING } = await import('../src/core/invest.js');
-const { INVEST_TEXT, THEME_NAME, whyText, newsText, dayText, feeOf, feePct } = await import('../src/ui/invest-ui.js');
+const { THEMES, THEME_ICON, parseTrendCommand, pctText, unitsText, holdingWorth, sellUnits, fillAt, PRICE_TIMES, INDEX, INVERSE, tickOf, onTick, priceText, liveMove, liveQuote, marketOpen, LIVE_SWING, STOCKS, sectorOf } = await import('../src/core/invest.js');
+const { INVEST_TEXT, THEME_NAME, whyText, newsText, dayText, themeName, company, feeOf, feePct } = await import('../src/ui/invest-ui.js');
 const { INVEST_LABEL } = await import('../src/game/invest.js');
 const { CloudSave } = await import('../src/core/cloud-save.js');
 const { COMPANIES } = await import('../src/data/invest-companies.js');
@@ -264,7 +264,7 @@ test('prices on show stir a little while the market is open; never when shut', (
   let moved = 0;
   for (let i = 0; i < 400; i++) {
     const at = new Date(open.getTime() + i * 7000);
-    for (const id of [...THEMES, INDEX, INVERSE]) { const m = liveMove(id, at); assert.ok(Math.abs(m) <= LIVE_SWING + 1e-12); if (m) moved++; }
+    for (const id of [...STOCKS, INDEX, INVERSE]) { const m = liveMove(id, at); assert.ok(Math.abs(m) <= LIVE_SWING + 1e-12); if (m) moved++; }
     assert.ok(Math.abs(liveMove(INDEX, at) + liveMove(INVERSE, at)) < 1e-12, 'the inverse the other way');
   }
   assert.ok(moved > 5000);
@@ -274,6 +274,44 @@ test('prices on show stir a little while the market is open; never when shut', (
   assert.equal(q.price % 100, 0, 'still on its step');
   assert.ok(Math.abs(q.price / 72100 - 1) <= LIVE_SWING + 0.001);
   assert.doesNotMatch(read('src/core/invest.js'), /Math\.random/, 'the same for everyone');
+});
+
+test('companies, not themes, are what is bought: 26 of them, two to a sector (087)', () => {
+  const sql = read('supabase/087_invest_stocks.sql');
+  assert.equal(STOCKS.length, 26);
+  assert.equal(new Set(STOCKS).size, 26);
+  const starts = [];
+  for (const id of STOCKS) {
+    const sec = sectorOf(id);
+    assert.ok(THEMES.includes(sec), id);
+    const co = company(id);
+    assert.ok(co && co === COMPANIES[sec][Number(id.slice(-1)) - 1], id);
+    assert.equal(themeName(id), co.name.en, 'called by its own name');
+    assert.equal(THEME_ICON[id], THEME_ICON[sec]);
+    // The server's row: the same id, sector and Korean name, a start on its price step.
+    const m = new RegExp(`\\('${id}', '${sec}', [12], '([^']+)', '([^']+)', (\\d+), [\\d.]+\\)`).exec(sql);
+    assert.ok(m, id + ' in 087');
+    assert.equal(m[1], co.name.ko); assert.equal(m[2], co.name.en);
+    assert.equal(Number(m[3]) % tickOf(Number(m[3])), 0, id + ' starts on its step');
+    starts.push(Number(m[3]));
+    assert.equal(parseTrendCommand(`흐름 ${id} 상승`)?.bad, true, 'trends are set by sector');
+  }
+  assert.equal(new Set(starts).size, 26, 'no two companies start at the same price');
+  assert.equal(sectorOf(INDEX), null); assert.equal(sectorOf('semi'), null);
+  assert.equal(parseTrendCommand('흐름 반도체 상승')?.theme, 'semi');
+  assert.match(sql, /update public\.invest_themes set listed = false where sector is null and not composite and listed/);
+  assert.match(sql, /where t\.active and t\.listed\)/, 'the market lists companies and the indexes only');
+  assert.match(sql, /where id = p_theme and active and listed\) then/, 'a sector cannot be ordered');
+  assert.match(sql, /where id = p_theme and not composite and sector is null/, 'trends: sectors only');
+  assert.match(sql, /r := coalesce\(\(smove ->> t\.sector\)::numeric, 0\) \+ t\.own \* public\.invest_normal\(\) \/ 2;/, 'a company: its sector plus its own');
+  assert.match(sql, /if t\.sector is not null then moved := moved \+ \(p \/ prev - 1\); movers := movers \+ 1; end if;/, 'the index: the companies');
+  assert.match(sql, /order by composite, \(sector is not null\), ord loop/);
+  // Holders are changed over half and half, with a receipt line each.
+  assert.match(sql, /ua := round\(v \/ 2 \/ pa, 8\); ub := round\(v \/ 2 \/ pb, 8\);/);
+  assert.ok((sql.match(/insert into public\.invest_converted/g) || []).length >= 3, 'holding, waiting buy, waiting sell');
+  assert.match(sql, /'fee', greatest\(0, least\(0\.2/, 'keeps 084\'s home fee');
+  for (const lang of Object.keys(THEME_NAME.all)) assert.ok(INVEST_TEXT.sector[lang] && INVEST_TEXT.moved[lang], lang);
+  assert.equal(newsText('semi1', 0.1, 1, '2026-12-02').includes(company('semi1').name.en), true);
 });
 
 test('084: the home computer\'s fee, worked out by the server, shown the same in the game', () => {

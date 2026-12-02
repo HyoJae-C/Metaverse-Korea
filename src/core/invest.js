@@ -1,4 +1,6 @@
-// Theme investing (투자하기): the rules the game shows. Prices are made and
+// Investing (투자하기): the rules the game shows. What is bought is a company
+// (26 made-up ones, two to a sector), the index or its inverse; the 13 themes
+// are the companies' sectors (supabase/087_invest_stocks.sql). Prices are made and
 // orders filled by the server (supabase/079_invest.sql, 081_invest_slots.sql):
 // four prices a weekday, and an order fills at the next one, never at a price
 // already known.
@@ -16,6 +18,11 @@ export const THEME_ICON = {
   semi: '💾', ai: '🤖', kpop: '🎤', game: '🎮', auto: '🚗', battery: '🔋', beauty: '💄',
   bio: '🧬', bank: '🏦', build: '🏗️', steel: '🔩', energy: '⚡', ship: '🚢',
 };
+// The companies: a sector's two, 'semi1' and 'semi2' (names and what they do:
+// data/invest-companies.js, in the same order). Each wears its sector's icon.
+export const STOCKS = THEMES.flatMap((id) => [id + '1', id + '2']);
+export const sectorOf = (id) => (STOCKS.includes(id) ? id.slice(0, -1) : null);
+for (const id of STOCKS) THEME_ICON[id] = THEME_ICON[sectorOf(id)];
 
 // Operators' "/흐름 <theme> <trend>" (or "/trend semi up"): the market's
 // mood for a theme, -2 급락 … 2 급등.
@@ -108,8 +115,8 @@ function stir(id, at) {
 }
 export function liveMove(id, at = new Date()) {
   if (!marketOpen(at)) return 0;
-  if (id === INDEX || id === INVERSE) { // the index stirs as its themes do, its inverse the other way
-    const avg = THEMES.reduce((s, x) => s + stir(x, at), 0) / THEMES.length;
+  if (id === INDEX || id === INVERSE) { // the index stirs as its companies do, its inverse the other way
+    const avg = STOCKS.reduce((s, x) => s + stir(x, at), 0) / STOCKS.length;
     return id === INDEX ? avg : -avg;
   }
   return stir(id, at);

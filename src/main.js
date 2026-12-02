@@ -8163,9 +8163,11 @@ if (new URLSearchParams(location.search).has('debug')) {
     droneShow: () => { const sh = dronePark()?.show; return { night: +(sh?.night || 0).toFixed(3), drones: !!sh?.sky, lit: sh?.sky?.lit() || 0, sky: +(weather.nightMix || 0).toFixed(3), stamp: !!stampStands.items.find((i) => i.stamp.id === 'drone-show')?.up, pitch: +cam.pitch.toFixed(2) }; },
     openBank: () => bankGame.openBank(),
     investStub: (open = true) => { // (try 모두증권 without a server)
-const START = { all: 1012.37, inv: 988.12, semi: 72100, ai: 128500, kpop: 46450, game: 31050, auto: 98300, battery: 184900, beauty: 27450, bio: 64200, bank: 15790, build: 8910, steel: 22350, energy: 38750, ship: 54400 };
-      const themes = Object.keys(START).map((id, i) => ({ id, price: START[id], change: (((i * 37) % 13) - 6) / 100, news: i === 3 ? 2 : 0 }));
-      const mine = { status: 'ok', coins: wallet.coins, ver: 0, holdings: [{ theme: 'ai', units: 12.5, cost: 120000 }], orders: [{ id: 'o1', theme: 'semi', side: 'buy', won: 50000, units: 0, status: 'pending', day: '2026-12-02', fill: '2026-12-02 12:00' }] };
+const SECTORS = { semi: [68400, 41250], ai: [135500, 52300], kpop: [58700, 17850], game: [86400, 23150], auto: [112000, 34900], battery: [214500, 61800], beauty: [47600, 12340], bio: [93200, 28450], bank: [19580, 9870], build: [14260, 6340], steel: [36150, 11720], energy: [44800, 25300], ship: [127500, 43650] };
+      const START = { all: 1012.37, inv: 988.12 };
+      for (const [sec, ps] of Object.entries(SECTORS)) ps.forEach((p, k) => { START[sec + (k + 1)] = p; });
+      const themes = Object.keys(START).map((id, i) => ({ id, sector: /\d$/.test(id) ? id.slice(0, -1) : null, price: START[id], change: (((i * 37) % 13) - 6) / 100, news: i === 3 ? 2 : 0 }));
+      const mine = { status: 'ok', coins: wallet.coins, ver: 0, moved: true, holdings: [{ theme: 'ai1', units: 12.5, cost: 1200000 }], orders: [{ id: 'o1', theme: 'semi2', side: 'buy', won: 50000, units: 0, status: 'pending', day: '2026-12-02', fill: '2026-12-02 12:00' }] };
       Object.assign(cloud, {
         investMarket: async () => ({ status: 'ok', open, day: '2026-12-02', at: '2026-12-02 10:30', next: '2026-12-02 12:00', themes }), investMine: async () => mine,
         investHistory: async (id) => Array.from({ length: 30 }, (_, i) => ({ day: '', price: (START[id] || 10000) * (0.94 + Math.sin(i / 3 + (id || '').length) * 0.03 + i * 0.002), change: 0 })),
