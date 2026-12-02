@@ -95,3 +95,35 @@ test('the news: a headline in every language, pinned notices first, wrapped to t
   assert.deepEqual(wrapLines(measure, '가나다라마바사', 30), ['가나다', '라마바', '사']);
   assert.deepEqual(wrapLines(measure, 'short', 300), ['short']);
 });
+
+test('channel 2, MODU ECON: the market\'s news, the sectors that moved most and the indexes', async () => {
+  const { econSlides } = await import('../src/game/tv.js');
+  const K = await import('../src/ui/invest-ui.js');
+  const { STOCKS } = await import('../src/core/invest.js');
+  const themes = [{ id: 'all', price: 2544.18, change: 0.0177 }, { id: 'inv', price: 4901.1, change: -0.0198 },
+    ...STOCKS.map((id, i) => ({ id, sector: id.slice(0, -1), price: 10000 + i * 1000, change: id.startsWith('beauty') ? 0.08 : id.startsWith('bank') ? -0.05 : 0.001 * (i % 3) }))];
+  const items = [{ at: '2026-12-02 12:00', theme: 'beauty2', dir: 1, n: 1, truth: null }, { at: '2026-12-02 10:30', theme: 'semi1', dir: 1, n: 1, truth: false }];
+  const list = econSlides({ status: 'ok', themes }, items, K);
+  assert.equal(list.length, 4);
+  assert.ok(list[0].text.includes(K.themeName('beauty2')) && list[0].d === '12.02 12:00' && list[0].dir === 0);
+  assert.equal(list[1].dir, -1, 'a false good rumour pushed the price down');
+  const sectors = list[2];
+  assert.equal(sectors.board, 'sectors');
+  assert.equal(sectors.rows.length, 5);
+  assert.ok(sectors.rows[0].name.includes(K.themeName('beauty')) && sectors.rows[0].pct === '+8.0%');
+  assert.ok(sectors.rows[1].name.includes(K.themeName('bank')) && sectors.rows[1].change < 0);
+  assert.deepEqual(list[3].rows.map((r) => r.price), ['2,544.18', '4,901.10']);
+  assert.deepEqual(econSlides({ themes: [] }, items, K), []);
+  assert.deepEqual(econSlides(null, [], K), []);
+  const decor = readFileSync(new URL('../src/game/decor.js', import.meta.url), 'utf8');
+  assert.match(decor, /on: on === 2 \? 2 : true/, 'the channel is kept with the room');
+  assert.match(decor, /a\[8\] = i\.on === 2 \? 2 : 1/, 'and shown to visitors');
+  assert.match(decor, /if \(!it\?\.on \|\| decor\.guest\) return \[\];/, 'the owner\'s remote only');
+  const { LANGUAGES } = await import('../src/i18n/languages.js');
+  for (const { code } of LANGUAGES) {
+    if (code === 'zht') continue;
+    const mod = await import(`../src/i18n/${code}.js`), m = Object.values(mod).find((v) => v && typeof v === 'object' && v['tv.ticker']);
+    for (const k of ['tv.channel', 'tv.econTicker', 'tv.econOff', 'tv.econSectors', 'tv.econIndex']) assert.ok(m[k], `${code} ${k}`);
+    assert.ok(m['tv.channel'].includes('{n}') && m['tv.channel'].includes('{name}'), code);
+  }
+});

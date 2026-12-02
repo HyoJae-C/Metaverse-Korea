@@ -38,7 +38,7 @@ export function createDecor(game) {
     const seen = {};
     return list.filter((i) => furnitureById(i?.id) && [i.x, i.z, i.ry].every(Number.isFinite) && (seen[i.id] = (seen[i.id] || 0) + 1) <= limitOf(i.id, guest) && (guest || !otherMount(i.id))).slice(0, MAX_PIECES)
       .map(({ id, x, z, ry, y, off, fish, g, on }) => ({ id, x, z, ry, ...(y > 0 && y < 1.5 ? { y } : {}), ...(off ? { off: true } : {}), // y: on a table (isSmall) or a wall (a wall TV); off: a lamp switched off
-        ...(on && furnitureById(id).tv ? { on: true } : {}), // on: a TV showing the news (game/tv.js)
+        ...(on && furnitureById(id).tv ? { on: on === 2 ? 2 : true } : {}), // on: a TV showing the news (game/tv.js); 2: on channel 2
         ...(isPlant(id) && g > 0 && g <= 100 ? { g: g | 0 } : {}), // g: watered days that show, on someone else's plant (mine: mk.plants)
         ...(isTank(id) && Array.isArray(fish) ? { fish: cleanList(id, fish) } : {}),
         ...(guest && furnitureById(id).appliance === 'fridge' && Array.isArray(fish) ? { food: cleanFood(fish) } : {}),
@@ -56,7 +56,7 @@ export function createDecor(game) {
     if (decor.guest) return; // (someone else's home: their game keeps it)
     game.onLayout?.(); // (visitors see the change: game/home-visits.js)
     const r = (v) => Math.round(v * 100) / 100;
-    try { localStorage.setItem(homeKey(decor.home), JSON.stringify(decor.items.map((i) => ({ id: i.id, x: r(i.x), z: r(i.z), ry: r(i.ry), ...(i.y ? { y: i.y } : {}), ...(i.off ? { off: true } : {}), ...(i.on ? { on: true } : {}) })))); } catch { /* storage blocked */ }
+    try { localStorage.setItem(homeKey(decor.home), JSON.stringify(decor.items.map((i) => ({ id: i.id, x: r(i.x), z: r(i.z), ry: r(i.ry), ...(i.y ? { y: i.y } : {}), ...(i.off ? { off: true } : {}), ...(i.on ? { on: i.on === 2 ? 2 : true } : {}) })))); } catch { /* storage blocked */ }
   }
   // Pot plants grow with watering (core/plant-growth.js): mine by the days in
   // mk.plants, a host's by what their game sent. Never through the ceiling.
@@ -225,7 +225,7 @@ export function createDecor(game) {
       else if (tbl && i.id in TOPS && !i.y && tbl.shelf(i).length) a.push(tbl.shelf(i)); // (and the food set out on a table)
       const grown = isPlant(i.id) ? Math.min(100, plantCare().grown(i.id)) : 0;
       if (grown) a[7] = grown; // (and how far a plant has grown)
-      if (i.on) { a[6] ??= 0; a[7] ??= 0; a[8] = 1; } // (and a TV that is on)
+      if (i.on) { a[6] ??= 0; a[7] ??= 0; a[8] = i.on === 2 ? 2 : 1; } // (and a TV that is on, and its channel)
       return a;
     });
   };
@@ -512,7 +512,7 @@ export function createDecor(game) {
       if (edge < be) { be = edge; byEdge = it; }
       if (mid < bm) { bm = mid; byMid = it; }
     }
-    return [...tvMountActs(p), ...new Set([byMid, byEdge].filter(Boolean))].flatMap((it) => {
+    return [...tvChannelActs(p), ...tvMountActs(p), ...new Set([byMid, byEdge].filter(Boolean))].flatMap((it) => {
       if (it.key) return [it];
       const k = decor.items.indexOf(it), f = furnitureById(it.id), name = f.emoji + ' ' + localName(f.name, getLanguage());
       return [
@@ -690,6 +690,14 @@ export function createDecor(game) {
     if (!it) return false;
     it.on = !it.on; saveDecor(); tv().then((m) => m.paint(), () => {}); game.action = STALE;
     return true;
+  }
+  // A TV that is on: the other channel (1 MODU NEWS, 2 MODU ECON). The owner's remote only.
+  function tvChannelActs(p) {
+    const it = nearTv(p);
+    if (!it?.on || decor.guest) return [];
+    const to = it.on === 2 ? 1 : 2;
+    return [{ key: 'tv-ch:' + it.id + ':' + to, label: '📺 ' + t('tv.channel', { n: to, name: to === 2 ? 'MODU ECON' : 'MODU NEWS' }),
+      run: () => { it.on = to === 2 ? 2 : true; saveDecor(); tv().then((m) => m.paint(), () => {}); game.sfx?.pop?.(); game.action = STALE; } }];
   }
   function tvMountActs(p) {
     const it = nearTv(p), f = it && furnitureById(it.id);

@@ -433,6 +433,27 @@ test('a rumour is worth more the earlier you order, and there is one before ever
   for (const lang of Object.keys(THEME_NAME.all)) assert.ok(INVEST_TEXT.rumorEarly[lang].includes('{p}'), lang);
 });
 
+test('one bad rumour in four is about the bosses, and reads the same before the price and after', async () => {
+  const { BOSS_RUMORS, rumorSet } = await import('../src/data/invest-rumors.js');
+  for (const r of BOSS_RUMORS) for (const lang of ['ko', 'en']) for (const line of r[lang]) assert.ok(line.includes('{t}') && line.length <= 70, line);
+  let boss = 0, n = 0;
+  for (let d = 1; d <= 28; d++) for (const time of ['10:30', '12:00', '13:30', '15:30']) for (const id of ['semi1', 'bank2', 'kpop1']) {
+    const at = `2026-12-${String(d).padStart(2, '0')} ${time}`, set = rumorSet(id.slice(0, -1), -1, 2, 'ko', at, id);
+    n++;
+    if (BOSS_RUMORS.some((b) => b.ko === set)) boss++;
+    assert.equal(rumorSet(id.slice(0, -1), -1, 2, 'ko', at + ':00', id), set, 'seconds do not change it');
+    assert.ok(!BOSS_RUMORS.some((b) => b.ko === rumorSet(id.slice(0, -1), 1, 2, 'ko', at, id)), 'never a good rumour');
+  }
+  assert.ok(boss / n > 0.15 && boss / n < 0.35, `about a quarter: ${boss}/${n}`);
+  // The same words on the window (the next price), the result (the last price) and the month's news.
+  const pick = (() => { for (let d = 1; d <= 28; d++) { const at = `2026-12-${String(d).padStart(2, '0')} 12:00`; if (BOSS_RUMORS.some((b) => b.en === rumorSet('semi', -1, 1, 'en', at, 'semi1'))) return at; } })();
+  const r = { theme: 'semi1', dir: -1, n: 1 };
+  const said = rumorLines({ next: pick, rumors: [r] })[0].text;
+  const after = rumorResults({ at: pick, results: [{ ...r, truth: true }] })[0].text;
+  const feed = newsFeed([{ ...r, at: pick, truth: null }, { ...r, at: pick, truth: true }]);
+  assert.ok(feed[0].text === said && feed[1].text === after && /boss|chief/.test(said + after), said + ' / ' + after);
+});
+
 test('084: the home computer\'s fee, worked out by the server, shown the same in the game', () => {
   const sql = read('supabase/084_invest_home_fee.sql');
   assert.match(sql, /invest_home_fee numeric not null default 0\.01/); // 1%, changeable without a release
