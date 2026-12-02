@@ -9,7 +9,7 @@
 // when it has me in Modu Securities). A visitor's computer: prices only.
 import { localName, getLanguage } from '../core/i18n.js';
 import { newOpId } from '../core/wallet.js';
-import { parseTrendCommand, pctText, THEME_ICON, liveQuote, priceText, marketOpen } from '../core/invest.js';
+import { parseTrendCommand, pctText, THEME_ICON, sectorOf, liveQuote, priceText, marketOpen, BOARD_LINES } from '../core/invest.js';
 
 // The desk's name and walk-up button: shown before the window's code loads.
 export const INVEST_LABEL = {
@@ -55,11 +55,18 @@ export function createInvest(game) {
   }
 
   // The big board on the wall (core/invest-hall.js): the server's prices.
-  let wall = null;
+  // The two indexes stay on top; the companies go by a page at a time, a
+  // few sectors each, so the text is big enough to read (Yozi 2026-12-02:
+  // all 28 at once was "보기 너무 힘들지").
+  let wall = null, wallPage = 0;
   function paintWall() {
     if (!wall || !mk || !K) return;
-    wall.draw(mk.themes.map((t) => { const q = liveQuote(t); return { name: K.themeName(t.id), price: priceText(t.id, q.price), change: q.change, pct: pctText(q.change).replace(/^[+-]/, '') }; }),
-      `${place()}  ·  ${K.dayText(mk.at || mk.day)}`);
+    const line = (t, icon) => { const q = liveQuote(t); return { name: (icon ? (THEME_ICON[t.id] || '') + ' ' : '') + K.themeName(t.id), price: priceText(t.id, q.price), change: q.change, pct: pctText(q.change).replace(/^[+-]/, '') }; };
+    const pinned = mk.themes.filter((t) => !(t.sector || sectorOf(t.id)));
+    const rest = mk.themes.filter((t) => t.sector || sectorOf(t.id));
+    const size = BOARD_LINES * 2, pages = Math.max(1, Math.ceil(rest.length / size)), at = wallPage % pages;
+    wall.draw(rest.slice(at * size, at * size + size).map((t) => line(t, true)), `${place()}  ·  ${K.dayText(mk.at || mk.day)}`,
+      { pinned: pinned.map((t) => line(t, true)), page: pages > 1 ? `${at + 1} / ${pages}` : '' });
   }
   // The graph screen beside it: the index, then each theme, a few seconds
   // each. A theme's prices are asked for once per price time.
@@ -85,7 +92,7 @@ export function createInvest(game) {
   async function showBoard(board, chart = null) {
     wall = board;
     graph = chart;
-    graphAt = 0;
+    graphAt = 0; wallPage = 0;
     clearInterval(graphTimer);
     await kit();
     if (await load()) paintWall();
@@ -95,8 +102,8 @@ export function createInvest(game) {
     graphTimer = setInterval(() => {
       if (!atDesk() || graph !== chart) { clearInterval(graphTimer); if (graph === chart) graph = null; return; }
       if (document.hidden) return;
-      if (++n % 2 === 0) paintGraph();
-      if (marketOpen()) paintWall(); // the board's prices stir between price times
+      if (++n % 2 === 0) { paintGraph(); wallPage++; paintWall(); } // the board's next page
+      else if (marketOpen()) paintWall(); // its prices stir between price times
     }, GRAPH_S * 500);
   }
 

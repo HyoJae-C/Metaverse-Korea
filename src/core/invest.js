@@ -148,3 +148,7 @@ export function priceText(id, price) {
   const d = pointsNot(id) ? 2 : 0;
   return (Number(price) || 0).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
 }
+
+// The lobby board (core/invest-hall.js drawBoard): lines of companies on a
+// page, two companies a line. game/invest.js turns the pages.
+export const BOARD_LINES = 5;

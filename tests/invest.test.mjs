@@ -9,7 +9,8 @@ const { INVEST_LABEL } = await import('../src/game/invest.js');
 const { CloudSave } = await import('../src/core/cloud-save.js');
 const { COMPANIES } = await import('../src/data/invest-companies.js');
 const { TOWER63, tower63Width } = await import('../src/core/yeouido-models.js');
-const { ROOM_INVEST, INVEST_LAYOUT, drawChart } = await import('../src/core/invest-hall.js');
+const INVEST_CORE = await import('../src/core/invest.js');
+const { ROOM_INVEST, INVEST_LAYOUT, drawChart, drawBoard } = await import('../src/core/invest-hall.js');
 const { inPolygon } = await import('../src/core/seoul-grid.js');
 
 const read = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
@@ -312,6 +313,24 @@ test('companies, not themes, are what is bought: 26 of them, two to a sector (08
   assert.match(sql, /'fee', greatest\(0, least\(0\.2/, 'keeps 084\'s home fee');
   for (const lang of Object.keys(THEME_NAME.all)) assert.ok(INVEST_TEXT.sector[lang] && INVEST_TEXT.moved[lang], lang);
   assert.equal(newsText('semi1', 0.1, 1, '2026-12-02').includes(company('semi1').name.en), true);
+});
+
+test('the lobby board: the indexes pinned, the companies a readable page at a time', () => {
+  const { BOARD_LINES } = INVEST_CORE;
+  assert.ok(BOARD_LINES * 2 <= 10, 'at most ten companies a page');
+  assert.equal(BOARD_LINES * 2 % 2, 0, 'a sector\'s two companies share a line');
+  const texts = [];
+  const g = new Proxy({}, { get: (o, k) => (k === 'fillText' ? (t, x, y) => texts.push([t, x, y]) : k in o ? o[k] : () => {}), set: (o, k, v) => { o[k] = v; return true; } });
+  const row = (name) => ({ name, price: '1,000', change: 0.01, pct: '1.0%' });
+  drawBoard(g, 2048, 512, STOCKS.map(row), 'T', { pinned: [row('IDX'), row('INV')], page: '1 / 3' });
+  const names = texts.map((t) => t[0]);
+  assert.ok(names.includes('IDX') && names.includes('INV') && names.includes('1 / 3'));
+  assert.ok(names.includes(STOCKS[BOARD_LINES * 2 - 1]) && !names.includes(STOCKS[BOARD_LINES * 2]), 'one page only');
+  const y = (n) => texts.find((t) => t[0] === n)[2];
+  assert.equal(y(STOCKS[0]), y(STOCKS[1]), 'the two on one line');
+  assert.ok(y(STOCKS[0]) > y('IDX') && y(STOCKS[BOARD_LINES * 2 - 1]) < 512);
+  const src = read('src/game/invest.js');
+  assert.match(src, /wallPage\+\+; paintWall\(\)/);
 });
 
 test('084: the home computer\'s fee, worked out by the server, shown the same in the game', () => {
