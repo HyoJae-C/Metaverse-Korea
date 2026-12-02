@@ -1401,7 +1401,7 @@ export const KO = {
   "pet.greetCat": "집사야 왔느냐",
   "words.open": "📚 단어 외우기 · 단어당 {pay}",
   "words.title": "단어 외우기",
-  "words.intro": "배우고 싶은 언어의 초급 단어를 외워요. 단어 하나를 외울 때마다 {pay}을 한 번 드려요.",
+  "words.intro": "배우고 싶은 언어의 입문 단어를 외워요. 단어 하나를 외울 때마다 {pay}을 한 번 드려요.",
   "words.close": "닫기",
   "words.back": "◀ 뒤로",
   "words.lang.ko": "한국어",

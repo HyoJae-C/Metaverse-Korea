@@ -1,10 +1,12 @@
-// Beginner Chinese words for Korean players (game/word-study.js).
+// Starter (입문) Chinese words for Korean players (game/word-study.js).
 // Each: [simplified characters, pinyin, Korean meaning]. A word's number is
 // its place in this list and the server keeps progress by that number
 // (supabase/092_vocab.sql), so only ever ADD words at the end: never reorder,
 // remove or insert. Korean meanings must all differ (a quiz shows four).
 // When the list grows, raise vocab_langs.n to match. Everyday beginner
 // vocabulary (HSK 1-2 level), written for this game.
+// No words whose Korean meaning is just their sound (咖啡 = 커피): those answer
+// themselves (Yozi 2026-12-02).
 export const WORDS = [
   ['你好', 'nǐ hǎo', '안녕하세요'],
   ['谢谢', 'xièxie', '고마워요'],
@@ -23,7 +25,7 @@ export const WORDS = [
   ['弟弟', 'dìdi', '남동생'],
   ['妹妹', 'mèimei', '여동생'],
   ['儿子', 'érzi', '아들'],
-  ['女儿', 'nǚ\'ér', '딸'],
+  ['女儿', "nǚ'ér", '딸'],
   ['孩子', 'háizi', '아이'],
   ['男人', 'nánrén', '남자'],
   ['女人', 'nǚrén', '여자'],
@@ -88,7 +90,7 @@ export const WORDS = [
   ['水', 'shuǐ', '물'],
   ['茶', 'chá', '차'],
   ['牛奶', 'niúnǎi', '우유'],
-  ['咖啡', 'kāfēi', '커피'],
+  ['茶馆', 'cháguǎn', '찻집'],
   ['啤酒', 'píjiǔ', '맥주'],
   ['酒', 'jiǔ', '술'],
   ['早饭', 'zǎofàn', '아침밥'],
@@ -108,7 +110,7 @@ export const WORDS = [
   ['点', 'diǎn', '시(시각)'],
   ['周末', 'zhōumò', '주말'],
   ['星期一', 'xīngqīyī', '월요일'],
-  ['星期二', 'xīngqī\'èr', '화요일'],
+  ['星期二', "xīngqī'èr", '화요일'],
   ['星期三', 'xīngqīsān', '수요일'],
   ['星期四', 'xīngqīsì', '목요일'],
   ['星期五', 'xīngqīwǔ', '금요일'],
@@ -325,7 +327,7 @@ export const WORDS = [
   ['辣', 'là', '맵다'],
   ['甜', 'tián', '달다'],
   ['漂亮', 'piàoliang', '예쁘다'],
-  ['可爱', 'kě\'ài', '귀엽다'],
+  ['可爱', "kě'ài", '귀엽다'],
   ['有意思', 'yǒu yìsi', '재미있다'],
   ['忙', 'máng', '바쁘다'],
   ['累', 'lèi', '피곤하다'],
@@ -444,7 +446,7 @@ export const WORDS = [
   ['米', 'mǐ', '쌀; 미터'],
   ['汤', 'tāng', '국, 탕'],
   ['包子', 'bāozi', '찐빵'],
-  ['火锅', 'huǒguō', '훠궈'],
+  ['豆腐', 'dòufu', '두부'],
   ['钥匙', 'yàoshi', '열쇠'],
   ['箱子', 'xiāngzi', '상자, 트렁크'],
   ['行李', 'xíngli', '짐'],
@@ -462,7 +464,7 @@ export const WORDS = [
   ['入口', 'rùkǒu', '입구'],
   ['出口', 'chūkǒu', '출구'],
   ['商场', 'shāngchǎng', '쇼핑몰'],
-  ['咖啡馆', 'kāfēiguǎn', '카페'],
+  ['书店', 'shūdiàn', '서점'],
   ['博物馆', 'bówùguǎn', '박물관'],
   ['动物园', 'dòngwùyuán', '동물원'],
   ['电影院', 'diànyǐngyuàn', '영화관'],
@@ -474,7 +476,7 @@ export const WORDS = [
   ['欢迎', 'huānyíng', '환영하다'],
   ['请', 'qǐng', '~해 주세요'],
   ['不客气', 'bú kèqi', '천만에요'],
-  ['晚安', 'wǎn\'ān', '잘 자요'],
+  ['晚安', "wǎn'ān", '잘 자요'],
   ['加油', 'jiāyóu', '힘내!'],
   ['小姐', 'xiǎojiě', '아가씨'],
   ['先生', 'xiānsheng', '~씨(남성), 선생'],

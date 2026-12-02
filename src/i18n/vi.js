@@ -1398,7 +1398,7 @@ export const VI = {
   "pet.greetCat": "Về rồi đấy à, con sen.",
   "words.open": "📚 Học thuộc từ · {pay} mỗi từ",
   "words.title": "Học từ vựng",
-  "words.intro": "Học từ vựng sơ cấp của một ngôn ngữ. Mỗi từ thuộc được trả {pay}, một lần.",
+  "words.intro": "Học từ vựng nhập môn của một ngôn ngữ. Mỗi từ thuộc được trả {pay}, một lần.",
   "words.close": "Đóng",
   "words.back": "◀ Quay lại",
   "words.lang.ko": "Tiếng Hàn",

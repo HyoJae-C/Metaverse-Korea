@@ -1397,7 +1397,7 @@ export const ES = {
   "pet.greetCat": "Así que has vuelto, humano.",
   "words.open": "📚 Memoriza palabras · {pay} cada una",
   "words.title": "Estudio de palabras",
-  "words.intro": "Aprende las palabras básicas de un idioma. Cada palabra que memorices paga {pay}, una vez.",
+  "words.intro": "Aprende las palabras de iniciación de un idioma. Cada palabra que memorices paga {pay}, una vez.",
   "words.close": "Cerrar",
   "words.back": "◀ Atrás",
   "words.lang.ko": "Coreano",

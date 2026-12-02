@@ -1398,7 +1398,7 @@ export const FR = {
   "pet.greetCat": "Te voilà rentré, humain.",
   "words.open": "📚 Mémoriser des mots · {pay} le mot",
   "words.title": "Étude des mots",
-  "words.intro": "Apprends les mots débutants d'une langue. Chaque mot mémorisé rapporte {pay}, une fois.",
+  "words.intro": "Apprends les mots d'initiation d'une langue. Chaque mot mémorisé rapporte {pay}, une fois.",
   "words.close": "Fermer",
   "words.back": "◀ Retour",
   "words.lang.ko": "Coréen",
