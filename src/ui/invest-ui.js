@@ -1,0 +1,285 @@
+// The investing window (투자하기), at a securities desk: theme prices, one
+// theme's chart and orders, and my investments. Rules in core/invest.js; the
+// server makes prices and fills orders (supabase/079_invest.sql). Loaded on
+// first use, with its words and styles.
+import { localName, getLanguage } from '../core/i18n.js';
+import { won } from '../core/money.js';
+import { THEMES, THEME_ICON, pctText, unitsText, holdingWorth, sellUnits } from '../core/invest.js';
+import { COMPANIES } from '../data/invest-companies.js';
+
+export const L = (o) => localName(o, getLanguage());
+export const fmt = (s, v = {}) => s.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? '');
+
+export const THEME_NAME = {
+  semi: { en: 'Chips', ko: '반도체', ja: '半導体', zh: '半导体', es: 'Chips', ar: 'أشباه الموصلات', vi: 'Bán dẫn', fr: 'Puces', pt: 'Chips', th: 'เซมิคอนดักเตอร์', id: 'Semikonduktor' },
+  ai: { en: 'AI', ko: 'AI', ja: 'AI', zh: 'AI', es: 'IA', ar: 'الذكاء الاصطناعي', vi: 'AI', fr: 'IA', pt: 'IA', th: 'AI', id: 'AI' },
+  kpop: { en: 'K-pop & Media', ko: 'K팝·엔터', ja: 'K-POP・エンタメ', zh: 'K-pop·娱乐', es: 'K-pop y medios', ar: 'كي بوب والترفيه', vi: 'K-pop & Giải trí', fr: 'K-pop & médias', pt: 'K-pop e mídia', th: 'เคป็อปและบันเทิง', id: 'K-pop & Hiburan' },
+  game: { en: 'Games', ko: '게임', ja: 'ゲーム', zh: '游戏', es: 'Videojuegos', ar: 'الألعاب', vi: 'Game', fr: 'Jeux vidéo', pt: 'Games', th: 'เกม', id: 'Game' },
+  auto: { en: 'Cars', ko: '자동차', ja: '自動車', zh: '汽车', es: 'Autos', ar: 'السيارات', vi: 'Ô tô', fr: 'Automobile', pt: 'Carros', th: 'รถยนต์', id: 'Otomotif' },
+  battery: { en: 'Batteries', ko: '배터리', ja: 'バッテリー', zh: '电池', es: 'Baterías', ar: 'البطاريات', vi: 'Pin', fr: 'Batteries', pt: 'Baterias', th: 'แบตเตอรี่', id: 'Baterai' },
+  beauty: { en: 'Beauty', ko: '뷰티', ja: 'ビューティー', zh: '美妆', es: 'Belleza', ar: 'التجميل', vi: 'Làm đẹp', fr: 'Beauté', pt: 'Beleza', th: 'ความงาม', id: 'Kecantikan' },
+  bio: { en: 'Bio & Health', ko: '바이오', ja: 'バイオ', zh: '生物医药', es: 'Biotecnología', ar: 'التقنية الحيوية', vi: 'Sinh học', fr: 'Biotech & santé', pt: 'Biotecnologia', th: 'ไบโอเทค', id: 'Bioteknologi' },
+  bank: { en: 'Banks', ko: '은행', ja: '銀行', zh: '银行', es: 'Bancos', ar: 'البنوك', vi: 'Ngân hàng', fr: 'Banques', pt: 'Bancos', th: 'ธนาคาร', id: 'Perbankan' },
+  build: { en: 'Construction', ko: '건설', ja: '建設', zh: '建筑', es: 'Construcción', ar: 'البناء', vi: 'Xây dựng', fr: 'Construction', pt: 'Construção', th: 'ก่อสร้าง', id: 'Konstruksi' },
+  steel: { en: 'Steel', ko: '철강', ja: '鉄鋼', zh: '钢铁', es: 'Acero', ar: 'الصلب', vi: 'Thép', fr: 'Acier', pt: 'Aço', th: 'เหล็ก', id: 'Baja' },
+  energy: { en: 'Energy & Chemicals', ko: '에너지·화학', ja: 'エネルギー・化学', zh: '能源·化工', es: 'Energía y química', ar: 'الطاقة والكيماويات', vi: 'Năng lượng & Hóa chất', fr: 'Énergie & chimie', pt: 'Energia e química', th: 'พลังงานและเคมี', id: 'Energi & Kimia' },
+  ship: { en: 'Ships & Defense', ko: '조선·방산', ja: '造船・防衛', zh: '造船·国防', es: 'Naval y defensa', ar: 'السفن والدفاع', vi: 'Đóng tàu & Quốc phòng', fr: 'Navires & défense', pt: 'Naval e defesa', th: 'ต่อเรือและกลาโหม', id: 'Kapal & Pertahanan' },
+};
+
+export const INVEST_TEXT = {
+  title: { en: 'Invest', ko: '투자하기', ja: '投資する', zh: '投资', es: 'Invertir', ar: 'استثمر', vi: 'Đầu tư', fr: 'Investir', pt: 'Investir', th: 'ลงทุน', id: 'Investasi' },
+  asking: { en: 'One moment…', ko: '잠시만요…', ja: '少々お待ちください…', zh: '请稍等…', es: 'Un momento…', ar: 'لحظة…', vi: 'Chờ một chút…', fr: 'Un instant…', pt: 'Um momento…', th: 'รอสักครู่…', id: 'Sebentar…' },
+  balance: { en: 'Your money: {n}', ko: '내 돈: {n}', ja: '所持金：{n}', zh: '我的钱：{n}', es: 'Tu dinero: {n}', ar: 'مالك: {n}', vi: 'Tiền của bạn: {n}', fr: 'Ton argent : {n}', pt: 'Seu dinheiro: {n}', th: 'เงินของคุณ: {n}', id: 'Uangmu: {n}' },
+  how: { en: 'Prices change four times a weekday: 10:30, 12:00, 13:30 and 15:30 (Korea time). An order fills at the next price: now, {day}. Prices go down too: you can lose money.', ko: '가격은 평일 10:30, 12:00, 13:30, 15:30(한국시간)에 하루 네 번 바뀌어요. 주문은 다음 가격으로 체결돼요: 지금 주문하면 {day}. 가격은 내리기도 해서 돈을 잃을 수 있어요.', ja: '価格は平日10:30、12:00、13:30、15:30（韓国時間）の1日4回変わります。注文は次の価格で約定します：今なら{day}。値下がりもあり、お金が減ることがあります。', zh: '价格每个工作日变动四次：10:30、12:00、13:30、15:30（韩国时间）。订单按下一个价格成交：现在下单为{day}。价格也会下跌，可能亏钱。', es: 'Los precios cambian cuatro veces cada día laborable: 10:30, 12:00, 13:30 y 15:30 (hora de Corea). Una orden se ejecuta al siguiente precio: ahora, {day}. Los precios también bajan: puedes perder dinero.', ar: 'تتغير الأسعار أربع مرات كل يوم عمل: 10:30 و12:00 و13:30 و15:30 (بتوقيت كوريا). يُنفَّذ الأمر عند السعر التالي: الآن، {day}. قد تنخفض الأسعار فتخسر مالًا.', vi: 'Giá đổi bốn lần mỗi ngày làm việc: 10:30, 12:00, 13:30 và 15:30 (giờ Hàn Quốc). Lệnh khớp ở giá tiếp theo: bây giờ là {day}. Giá cũng có thể giảm: bạn có thể mất tiền.', fr: 'Les prix changent quatre fois par jour ouvré : 10 h 30, 12 h, 13 h 30 et 15 h 30 (heure de Corée). Un ordre s\'exécute au prochain prix : maintenant, {day}. Les prix baissent aussi : tu peux perdre de l\'argent.', pt: 'Os preços mudam quatro vezes por dia útil: 10:30, 12:00, 13:30 e 15:30 (horário da Coreia). A ordem é executada no próximo preço: agora, {day}. Os preços também caem: você pode perder dinheiro.', th: 'ราคาเปลี่ยนวันละ 4 ครั้งในวันทำการ: 10:30, 12:00, 13:30 และ 15:30 (เวลาเกาหลี) คำสั่งจะจับคู่ที่ราคาถัดไป: ตอนนี้คือ {day} ราคาลงได้ด้วย อาจขาดทุนได้', id: 'Harga berubah empat kali tiap hari kerja: 10:30, 12:00, 13:30, dan 15:30 (waktu Korea). Order terisi pada harga berikutnya: sekarang, {day}. Harga juga bisa turun: kamu bisa rugi.' },
+  mine: { en: '📒 My investments', ko: '📒 내 투자', ja: '📒 私の投資', zh: '📒 我的投资', es: '📒 Mis inversiones', ar: '📒 استثماراتي', vi: '📒 Khoản đầu tư của tôi', fr: '📒 Mes investissements', pt: '📒 Meus investimentos', th: '📒 การลงทุนของฉัน', id: '📒 Investasiku' },
+  total: { en: 'Worth now: {v} ({pct})', ko: '지금 평가액: {v} ({pct})', ja: '現在の評価額：{v}（{pct}）', zh: '当前市值：{v}（{pct}）', es: 'Valor actual: {v} ({pct})', ar: 'القيمة الآن: {v} ({pct})', vi: 'Giá trị hiện tại: {v} ({pct})', fr: 'Valeur actuelle : {v} ({pct})', pt: 'Valor agora: {v} ({pct})', th: 'มูลค่าตอนนี้: {v} ({pct})', id: 'Nilai sekarang: {v} ({pct})' },
+  hold: { en: 'You hold {u} units, worth {v} ({pct})', ko: '{u}주 보유, 평가액 {v} ({pct})', ja: '{u}口保有、評価額{v}（{pct}）', zh: '持有{u}份，市值{v}（{pct}）', es: 'Tienes {u} unidades, valen {v} ({pct})', ar: 'لديك {u} وحدة بقيمة {v} ({pct})', vi: 'Bạn có {u} đơn vị, trị giá {v} ({pct})', fr: 'Tu as {u} parts, valeur {v} ({pct})', pt: 'Você tem {u} cotas, valem {v} ({pct})', th: 'ถือ {u} หน่วย มูลค่า {v} ({pct})', id: 'Kamu punya {u} unit, senilai {v} ({pct})' },
+  none: { en: 'Nothing here yet.', ko: '아직 없어요.', ja: 'まだありません。', zh: '还没有。', es: 'Aún no hay nada.', ar: 'لا شيء بعد.', vi: 'Chưa có gì.', fr: 'Rien pour l\'instant.', pt: 'Nada ainda.', th: 'ยังไม่มี', id: 'Belum ada.' },
+  amount: { en: 'Amount to invest', ko: '투자할 금액', ja: '投資する金額', zh: '投资金额', es: 'Cantidad a invertir', ar: 'المبلغ المراد استثماره', vi: 'Số tiền đầu tư', fr: 'Montant à investir', pt: 'Valor a investir', th: 'จำนวนเงินที่จะลงทุน', id: 'Jumlah investasi' },
+  buy: { en: 'Buy {n}', ko: '{n} 사기', ja: '{n} 買う', zh: '买入 {n}', es: 'Comprar {n}', ar: 'اشترِ {n}', vi: 'Mua {n}', fr: 'Acheter {n}', pt: 'Comprar {n}', th: 'ซื้อ {n}', id: 'Beli {n}' },
+  sell: { en: 'Sell {p}%', ko: '{p}% 팔기', ja: '{p}% 売る', zh: '卖出 {p}%', es: 'Vender {p}%', ar: 'بِع {p}%', vi: 'Bán {p}%', fr: 'Vendre {p} %', pt: 'Vender {p}%', th: 'ขาย {p}%', id: 'Jual {p}%' },
+  pendingBuy: { en: 'Buying {n}: waits for the {day} price', ko: '{n} 사는 중: {day} 가격 기다리는 중', ja: '{n} 購入中：{day}の価格待ち', zh: '买入{n}：等待{day}的价格', es: 'Comprando {n}: espera el precio del {day}', ar: 'شراء {n}: بانتظار سعر {day}', vi: 'Đang mua {n}: chờ giá lúc {day}', fr: 'Achat de {n} : attend le prix du {day}', pt: 'Comprando {n}: aguarda o preço de {day}', th: 'กำลังซื้อ {n}: รอราคา {day}', id: 'Membeli {n}: menunggu harga {day}' },
+  pendingSell: { en: 'Selling {u} units: waits for the {day} price', ko: '{u}주 파는 중: {day} 가격 기다리는 중', ja: '{u}口 売却中：{day}の価格待ち', zh: '卖出{u}份：等待{day}的价格', es: 'Vendiendo {u} unidades: espera el precio del {day}', ar: 'بيع {u} وحدة: بانتظار سعر {day}', vi: 'Đang bán {u} đơn vị: chờ giá lúc {day}', fr: 'Vente de {u} parts : attend le prix du {day}', pt: 'Vendendo {u} cotas: aguarda o preço de {day}', th: 'กำลังขาย {u} หน่วย: รอราคา {day}', id: 'Menjual {u} unit: menunggu harga {day}' },
+  filledBuy: { en: 'Bought {u} units at {p}', ko: '{p}에 {u}주 샀어요', ja: '{p}で{u}口買いました', zh: '以{p}买入{u}份', es: 'Compraste {u} unidades a {p}', ar: 'اشتريت {u} وحدة بسعر {p}', vi: 'Đã mua {u} đơn vị giá {p}', fr: '{u} parts achetées à {p}', pt: 'Comprou {u} cotas a {p}', th: 'ซื้อ {u} หน่วยที่ราคา {p}', id: 'Membeli {u} unit di {p}' },
+  filledSell: { en: 'Sold for {n}', ko: '{n}에 팔았어요', ja: '{n}で売りました', zh: '卖得{n}', es: 'Vendido por {n}', ar: 'بيع بمبلغ {n}', vi: 'Đã bán được {n}', fr: 'Vendu pour {n}', pt: 'Vendido por {n}', th: 'ขายได้ {n}', id: 'Terjual {n}' },
+  cancelled: { en: 'Cancelled', ko: '취소됨', ja: '取り消し済み', zh: '已取消', es: 'Cancelada', ar: 'أُلغي', vi: 'Đã hủy', fr: 'Annulé', pt: 'Cancelada', th: 'ยกเลิกแล้ว', id: 'Dibatalkan' },
+  cancel: { en: 'Cancel', ko: '취소', ja: '取り消す', zh: '取消', es: 'Cancelar', ar: 'إلغاء', vi: 'Hủy', fr: 'Annuler', pt: 'Cancelar', th: 'ยกเลิก', id: 'Batalkan' },
+  ordered: { en: '📈 Order placed: it fills at the {day} price (Korea time).', ko: '📈 주문했어요: {day}(한국시간) 가격으로 체결돼요.', ja: '📈 注文しました：{day}（韓国時間）の価格で約定します。', zh: '📈 已下单：按{day}（韩国时间）的价格成交。', es: '📈 Orden hecha: se ejecuta al precio del {day} (hora de Corea).', ar: '📈 تم الطلب: يُنفَّذ بسعر {day} (بتوقيت كوريا).', vi: '📈 Đã đặt lệnh: khớp theo giá lúc {day} (giờ Hàn Quốc).', fr: '📈 Ordre passé : exécuté au prix du {day} (heure de Corée).', pt: '📈 Ordem feita: executa no preço de {day} (horário da Coreia).', th: '📈 ส่งคำสั่งแล้ว: จับคู่ที่ราคา {day} (เวลาเกาหลี)', id: '📈 Order dibuat: terisi pada harga {day} (waktu Korea).' },
+  filledNews: { en: '📈 {n} investment orders went through. See them at a securities desk.', ko: '📈 투자 주문 {n}건이 체결됐어요. 증권 창구에서 확인해 보세요.', ja: '📈 投資注文{n}件が約定しました。証券窓口で確認してね。', zh: '📈 有{n}笔投资订单已成交，可到证券柜台查看。', es: '📈 Se ejecutaron {n} órdenes de inversión. Míralas en una mesa de valores.', ar: '📈 نُفِّذ {n} من أوامر الاستثمار. اطّلع عليها عند مكتب الأوراق المالية.', vi: '📈 {n} lệnh đầu tư đã khớp. Xem tại quầy chứng khoán.', fr: '📈 {n} ordres d\'investissement exécutés. Va voir au guichet de bourse.', pt: '📈 {n} ordens de investimento foram executadas. Veja no balcão da corretora.', th: '📈 คำสั่งลงทุน {n} รายการจับคู่แล้ว ดูได้ที่เคาน์เตอร์หลักทรัพย์', id: '📈 {n} order investasi sudah terisi. Lihat di meja sekuritas.' },
+  companies: { en: 'Companies in this theme (you invest in the whole theme)', ko: '이 테마의 회사들 (투자는 테마 전체에 해요)', ja: 'このテーマの会社（投資はテーマ全体に）', zh: '该主题的公司（投资的是整个主题）', es: 'Empresas de este tema (inviertes en todo el tema)', ar: 'شركات هذا القطاع (تستثمر في القطاع كله)', vi: 'Các công ty trong chủ đề này (bạn đầu tư vào cả chủ đề)', fr: 'Entreprises de ce thème (tu investis dans tout le thème)', pt: 'Empresas deste tema (você investe no tema inteiro)', th: 'บริษัทในธีมนี้ (ลงทุนทั้งธีม)', id: 'Perusahaan di tema ini (kamu berinvestasi di seluruh tema)' },
+  back: { en: 'Back', ko: '뒤로', ja: '戻る', zh: '返回', es: 'Volver', ar: 'رجوع', vi: 'Quay lại', fr: 'Retour', pt: 'Voltar', th: 'กลับ', id: 'Kembali' },
+  close: { en: 'Close', ko: '닫기', ja: '閉じる', zh: '关闭', es: 'Cerrar', ar: 'إغلاق', vi: 'Đóng', fr: 'Fermer', pt: 'Fechar', th: 'ปิด', id: 'Tutup' },
+  soon: { en: '🚧 Trading opens soon. Prices are already moving: come and watch!', ko: '🚧 거래는 곧 열려요. 가격은 벌써 움직이고 있으니 구경해 보세요!', ja: '🚧 取引はもうすぐ始まります。価格はもう動いているので見てみてね！', zh: '🚧 交易即将开放。价格已经在变动，来看看吧！', es: '🚧 El comercio abre pronto. Los precios ya se mueven: ¡ven a verlos!', ar: '🚧 يبدأ التداول قريبًا. الأسعار تتحرك بالفعل، تعال وشاهد!', vi: '🚧 Giao dịch sắp mở. Giá đã bắt đầu biến động, hãy ghé xem!', fr: '🚧 Les échanges ouvrent bientôt. Les prix bougent déjà : viens voir !', pt: '🚧 As negociações abrem em breve. Os preços já estão mudando: venha ver!', th: '🚧 การซื้อขายจะเปิดเร็วๆ นี้ ราคาเริ่มขยับแล้ว มาดูกัน!', id: '🚧 Perdagangan segera dibuka. Harga sudah bergerak: ayo lihat!' },
+  news: {
+    up1: { en: '{t}: big orders pour in', ko: '{t}: 대형 수주 소식', ja: '{t}：大型受注のニュース', zh: '{t}：传来大额订单', es: '{t}: llegan grandes pedidos', ar: '{t}: تدفق طلبات كبيرة', vi: '{t}: tin trúng đơn hàng lớn', fr: '{t} : grosses commandes', pt: '{t}: chegam grandes pedidos', th: '{t}: ข่าวได้ออเดอร์ใหญ่', id: '{t}: pesanan besar berdatangan' },
+    up2: { en: '{t}: a new hit product', ko: '{t}: 신제품 대박 조짐', ja: '{t}：新製品がヒットの兆し', zh: '{t}：新品大卖迹象', es: '{t}: un nuevo producto triunfa', ar: '{t}: منتج جديد ناجح', vi: '{t}: sản phẩm mới gây sốt', fr: '{t} : un nouveau produit cartonne', pt: '{t}: novo produto faz sucesso', th: '{t}: สินค้าใหม่มาแรง', id: '{t}: produk baru laris' },
+    up3: { en: '{t}: demand abroad jumps', ko: '{t}: 해외 수요 급증', ja: '{t}：海外需要が急増', zh: '{t}：海外需求激增', es: '{t}: se dispara la demanda exterior', ar: '{t}: قفزة في الطلب الخارجي', vi: '{t}: nhu cầu nước ngoài tăng vọt', fr: '{t} : la demande à l\'étranger bondit', pt: '{t}: demanda externa dispara', th: '{t}: ความต้องการต่างประเทศพุ่ง', id: '{t}: permintaan luar negeri melonjak' },
+    down1: { en: '{t}: orders slow down', ko: '{t}: 주문 둔화 우려', ja: '{t}：受注鈍化の懸念', zh: '{t}：订单放缓担忧', es: '{t}: se frenan los pedidos', ar: '{t}: تباطؤ الطلبات', vi: '{t}: lo ngại đơn hàng chậm lại', fr: '{t} : les commandes ralentissent', pt: '{t}: pedidos desaceleram', th: '{t}: กังวลออเดอร์ชะลอ', id: '{t}: pesanan melambat' },
+    down2: { en: '{t}: costs climb', ko: '{t}: 원가 상승 부담', ja: '{t}：コスト上昇の重荷', zh: '{t}：成本上升压力', es: '{t}: suben los costes', ar: '{t}: ارتفاع التكاليف', vi: '{t}: áp lực chi phí tăng', fr: '{t} : les coûts grimpent', pt: '{t}: custos sobem', th: '{t}: ต้นทุนพุ่ง', id: '{t}: biaya naik' },
+    down3: { en: '{t}: investors take profits', ko: '{t}: 차익 실현 매물', ja: '{t}：利益確定売り', zh: '{t}：获利了结抛售', es: '{t}: recogida de beneficios', ar: '{t}: المستثمرون يجنون الأرباح', vi: '{t}: nhà đầu tư chốt lời', fr: '{t} : prises de bénéfices', pt: '{t}: investidores realizam lucros', th: '{t}: นักลงทุนขายทำกำไร', id: '{t}: investor ambil untung' },
+  },
+  why: {
+    typeAmount: { en: 'Type an amount.', ko: '금액을 적어 주세요.', ja: '金額を入力してね。', zh: '请输入金额。', es: 'Escribe una cantidad.', ar: 'اكتب المبلغ.', vi: 'Hãy nhập số tiền.', fr: 'Écris un montant.', pt: 'Digite um valor.', th: 'พิมพ์จำนวนเงิน', id: 'Ketik jumlahnya.' },
+    poor: { en: 'You don\'t have enough money.', ko: '돈이 부족해요.', ja: 'お金が足りません。', zh: '钱不够。', es: 'No tienes suficiente dinero.', ar: 'ليس لديك مال كافٍ.', vi: 'Bạn không đủ tiền.', fr: 'Tu n\'as pas assez d\'argent.', pt: 'Você não tem dinheiro suficiente.', th: 'เงินไม่พอ', id: 'Uangmu tidak cukup.' },
+    short: { en: 'You don\'t hold that much.', ko: '그만큼 갖고 있지 않아요.', ja: 'そんなに持っていません。', zh: '没有持有那么多。', es: 'No tienes tanto.', ar: 'لا تملك هذا القدر.', vi: 'Bạn không có nhiều như vậy.', fr: 'Tu n\'en as pas autant.', pt: 'Você não tem tudo isso.', th: 'ถือไม่มากขนาดนั้น', id: 'Kamu tidak punya sebanyak itu.' },
+    big: { en: 'One order can be up to ₩1,000,000,000. Place more orders for more.', ko: '주문 한 번은 10억 원까지예요. 더 하려면 여러 번 주문해 주세요.', ja: '1回の注文は10億ウォンまで。もっとなら何回かに分けてね。', zh: '每笔订单最多10亿韩元，更多请分几次下单。', es: 'Una orden puede ser de hasta ₩1,000,000,000. Haz más órdenes para más.', ar: 'الأمر الواحد حتى ₩1,000,000,000. ضع أوامر أكثر للمزيد.', vi: 'Mỗi lệnh tối đa ₩1,000,000,000. Muốn nhiều hơn hãy đặt thêm lệnh.', fr: 'Un ordre peut aller jusqu\'à 1 000 000 000 ₩. Passe plusieurs ordres pour plus.', pt: 'Uma ordem pode ser de até ₩1,000,000,000. Faça mais ordens para mais.', th: 'คำสั่งหนึ่งครั้งไม่เกิน ₩1,000,000,000 ถ้าต้องการมากกว่านี้ให้ส่งหลายครั้ง', id: 'Satu order maksimal ₩1,000,000,000. Buat beberapa order untuk lebih.' },
+    late: { en: 'Too late to cancel: its price is already set.', ko: '취소하기엔 늦었어요. 이미 가격이 정해졌어요.', ja: '取り消すには遅すぎます。価格はもう決まりました。', zh: '来不及取消了，价格已确定。', es: 'Demasiado tarde para cancelar: el precio ya está fijado.', ar: 'فات وقت الإلغاء: حُدِّد السعر بالفعل.', vi: 'Quá muộn để hủy: giá đã được chốt.', fr: 'Trop tard pour annuler : le prix est déjà fixé.', pt: 'Tarde demais para cancelar: o preço já foi definido.', th: 'ยกเลิกไม่ทันแล้ว ราคาถูกกำหนดแล้ว', id: 'Terlambat untuk membatalkan: harganya sudah ditetapkan.' },
+    closed: { en: 'Trading opens soon.', ko: '거래는 곧 열려요.', ja: '取引はもうすぐ始まります。', zh: '交易即将开放。', es: 'El comercio abre pronto.', ar: 'يبدأ التداول قريبًا.', vi: 'Giao dịch sắp mở.', fr: 'Les échanges ouvrent bientôt.', pt: 'As negociações abrem em breve.', th: 'การซื้อขายจะเปิดเร็วๆ นี้', id: 'Perdagangan segera dibuka.' },
+    offline: { en: 'Couldn\'t reach the market. Try again in a moment.', ko: '시장에 연결하지 못했어요. 잠시 후 다시 해 주세요.', ja: '市場につながりませんでした。少し後でもう一度。', zh: '无法连接市场，请稍后再试。', es: 'No se pudo contactar con el mercado. Inténtalo en un momento.', ar: 'تعذّر الوصول إلى السوق. حاول بعد قليل.', vi: 'Không kết nối được thị trường. Thử lại sau nhé.', fr: 'Impossible de joindre le marché. Réessaie dans un instant.', pt: 'Não foi possível acessar o mercado. Tente de novo daqui a pouco.', th: 'เชื่อมต่อตลาดไม่ได้ ลองใหม่อีกครั้ง', id: 'Tidak bisa terhubung ke pasar. Coba lagi sebentar.' },
+  },
+};
+const WHY_OF = { amount: 'typeAmount', theme: 'offline', open: 'offline', bad: 'offline', signin: 'offline', none: 'offline' };
+export const whyText = (r) => L(INVEST_TEXT.why[r] || INVEST_TEXT.why[WHY_OF[r]] || INVEST_TEXT.why.offline);
+export const themeName = (id) => L(THEME_NAME[id] || { en: id });
+// A big day's news line: one of the theme's (made-up) companies and why.
+// `day` picks which company, so everyone reads the same line that day.
+export function newsText(id, change, n, day = '') {
+  if (!n) return '';
+  const cs = COMPANIES[id] || [];
+  const who = cs.length ? L(cs[(Number(String(day).slice(-2)) + n) % cs.length].name) + ' · ' : '';
+  return who + fmt(L(INVEST_TEXT.news[(change >= 0 ? 'up' : 'down') + Math.min(3, Math.max(1, n))]), { t: themeName(id) });
+}
+// '2026-12-03' → '12/3'.
+// "12/3" for a day, "12/3 10:30" for one of its price times ('YYYY-MM-DD HH:MM').
+export const dayText = (d) => { const m = /^\d{4}-(\d\d)-(\d\d)(?:[ T](\d\d:\d\d))?/.exec(String(d || '')); return m ? `${+m[1]}/${+m[2]}${m[3] ? ' ' + m[3] : ''}` : ''; };
+
+const CSS = `
+.invest-panel { z-index: 7; }
+.invest-panel h3 { margin: 0 36px 8px 0; }
+.invest-bal { margin: 0 0 6px; font-weight: 700; }
+.invest-rows { display: flex; flex-direction: column; gap: 4px; margin: 6px 0; }
+.invest-row { display: grid; grid-template-columns: 1fr auto 64px; gap: 8px; align-items: center; text-align: left; padding: 8px 10px; border-radius: 10px; background: #fff; border: 1px solid #eee2d4; font: inherit; cursor: pointer; }
+.invest-row b { font-variant-numeric: tabular-nums; }
+.invest-up { color: #d63031; } .invest-down { color: #0a63c9; } .invest-flat { color: #7a6a5a; }
+.invest-row .invest-chg { text-align: right; font-weight: 800; font-variant-numeric: tabular-nums; }
+.invest-news { margin: 4px 0; font-size: 13px; font-weight: 700; }
+.invest-chart { display: block; width: 100%; height: 90px; margin: 6px 0; background: #fff; border-radius: 10px; }
+.invest-panel input { display: block; width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid #e3d6c6; border-radius: 12px; font: inherit; font-size: 16px; background: #fff; }
+.invest-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.invest-chips .chip { background: #fff; padding: 6px 12px; }
+.invest-err { min-height: 1.2em; margin: 8px 0 4px; color: #c0392b; font-size: 14px; }
+.invest-wide { width: 100%; margin-top: 8px; }
+.invest-back { width: 100%; margin-top: 8px; background: transparent; }
+.invest-cos { margin: 6px 0; padding: 6px 10px; background: #fff; border-radius: 10px; }
+.invest-co { margin: 2px 0; font-size: 13px; }
+.invest-order { display: flex; justify-content: space-between; gap: 8px; align-items: center; margin: 4px 0; font-size: 13px; }
+.invest-order button { padding: 4px 10px; }
+`;
+
+const el = (tag, cls, text) => {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = text;
+  return e;
+};
+const tone = (c) => (c > 0.0005 ? 'invest-up' : c < -0.0005 ? 'invest-down' : 'invest-flat');
+
+// A small line chart of the last prices (newest on the right), as SVG.
+export function chartSvg(hist) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('class', 'invest-chart');
+  svg.setAttribute('viewBox', '0 0 300 90');
+  svg.setAttribute('preserveAspectRatio', 'none');
+  const ps = hist.map((h) => Number(h.price) || 0);
+  if (ps.length < 2) return svg;
+  const lo = Math.min(...ps), hi = Math.max(...ps), span = hi - lo || 1;
+  const pts = ps.map((p, i) => `${(i / (ps.length - 1) * 296 + 2).toFixed(1)},${(86 - (p - lo) / span * 80).toFixed(1)}`).join(' ');
+  const line = document.createElementNS(ns, 'polyline');
+  line.setAttribute('points', pts);
+  line.setAttribute('fill', 'none');
+  line.setAttribute('stroke', ps[ps.length - 1] >= ps[0] ? '#d63031' : '#0a63c9');
+  line.setAttribute('stroke-width', '2.5');
+  line.setAttribute('vector-effect', 'non-scaling-stroke');
+  svg.append(line);
+  return svg;
+}
+
+export class InvestUI {
+  constructor() {
+    if (!document.getElementById('invest-css')) {
+      const st = document.createElement('style');
+      st.id = 'invest-css';
+      st.textContent = CSS;
+      document.head.append(st);
+    }
+    this.panel = el('div', 'sheet invest-panel');
+    this.panel.id = 'invest-panel';
+    this.panel.hidden = true;
+    (document.getElementById('hud') || document.body).append(this.panel);
+  }
+  get open() { return !this.panel.hidden; }
+  close() { this.panel.hidden = true; }
+
+  _frame(place, ...body) {
+    const x = el('button', 'sheet-x', '✕');
+    x.setAttribute('aria-label', L(INVEST_TEXT.close));
+    x.onclick = () => this.close();
+    this.panel.replaceChildren(x, el('h3', null, '📈 ' + place), ...body);
+    this.panel.hidden = false;
+  }
+
+  asking(place) { this._frame(place, el('p', 'order-hint', L(INVEST_TEXT.asking))); }
+  failed(place) { this._frame(place, el('p', 'invest-err', whyText('offline'))); }
+
+  // Every theme's price. mk: cloud investMarket(); onTheme(id), onMine().
+  board(place, { mk, coins, onTheme, onMine }) {
+    const rows = el('div', 'invest-rows');
+    const news = [];
+    for (const t of mk.themes || []) {
+      const b = el('button', 'invest-row invest-theme-' + t.id);
+      b.append(el('span', null, (THEME_ICON[t.id] || '📈') + ' ' + themeName(t.id)), el('b', null, won(t.price)), el('span', 'invest-chg ' + tone(t.change), pctText(t.change)));
+      b.onclick = () => onTheme(t.id);
+      rows.append(b);
+      const n = newsText(t.id, Number(t.change), t.news, mk.day);
+      if (n) news.push(el('p', 'invest-news ' + tone(t.change), '📰 ' + n));
+    }
+    const mine = el('button', 'primary invest-wide invest-mine', L(INVEST_TEXT.mine));
+    mine.onclick = onMine;
+    this._frame(place,
+      el('p', 'invest-bal', fmt(L(INVEST_TEXT.balance), { n: won(coins) })),
+      ...news.slice(0, 3), rows,
+      ...(mk.open ? [mine] : [el('p', 'order-hint', L(INVEST_TEXT.soon))]),
+      el('p', 'fine', fmt(L(INVEST_TEXT.how), { day: dayText(mk.next) })));
+  }
+
+  // One theme: chart, my holding, buy and sell, its waiting orders.
+  // onBuy(amountText) and onSell(units) resolve to an error text or ''.
+  theme(place, { mk, id, hist, mine, coins, onBuy, onSell, onCancel, onBack }) {
+    const t = (mk.themes || []).find((x) => x.id === id) || { price: 0, change: 0 };
+    const h = (mine?.holdings || []).find((x) => x.theme === id);
+    const err = el('p', 'invest-err');
+    const body = [
+      el('p', 'invest-bal', `${won(t.price)}  `),
+      chartSvg(hist || []),
+    ];
+    body[0].append(el('span', tone(t.change), pctText(t.change)));
+    const n = newsText(id, Number(t.change), t.news, mk.day);
+    if (n) body.push(el('p', 'invest-news ' + tone(t.change), '📰 ' + n));
+    // The companies in this theme (data/invest-companies.js): you buy the theme, they give it faces.
+    const cos = el('div', 'invest-cos');
+    cos.append(el('p', 'fine', L(INVEST_TEXT.companies)));
+    for (const co of COMPANIES[id] || []) { const row = el('p', 'invest-co'); row.append(el('b', null, L(co.name)), el('span', null, ' ' + L(co.about))); cos.append(row); }
+    body.push(cos);
+    if (h) {
+      const w = holdingWorth(h, t.price);
+      body.push(el('p', 'invest-bal ' + tone(w.pct), fmt(L(INVEST_TEXT.hold), { u: unitsText(h.units), v: won(w.value), pct: pctText(w.pct) })));
+    }
+    if (mk.open) {
+      const amt = el('input', 'invest-amount');
+      Object.assign(amt, { type: 'text', inputMode: 'numeric', maxLength: 13, placeholder: L(INVEST_TEXT.amount) });
+      const buy = el('button', 'primary invest-wide invest-buy');
+      const paint = () => { buy.textContent = fmt(L(INVEST_TEXT.buy), { n: won(Number(amt.value.replace(/[^\d]/g, '')) || 0) }); };
+      amt.oninput = paint;
+      paint();
+      const quick = el('div', 'invest-chips');
+      for (const q of [10000, 100000, 1000000, 10000000]) {
+        const b = el('button', 'chip', '+' + won(q));
+        b.onclick = () => { amt.value = String((Number(amt.value.replace(/[^\d]/g, '')) || 0) + q); paint(); };
+        quick.append(b);
+      }
+      const all = el('button', 'chip', '= ' + won(coins));
+      all.onclick = () => { amt.value = String(coins); paint(); };
+      quick.append(all);
+      const busy = async (btn, f) => { btn.disabled = true; err.textContent = ''; const why = await f(); btn.disabled = false; if (why) err.textContent = why; };
+      buy.onclick = () => busy(buy, () => onBuy(amt.value));
+      body.push(amt, quick, buy);
+      if (h && h.units > 0) {
+        const sells = el('div', 'invest-chips');
+        for (const p of [25, 50, 100]) {
+          const b = el('button', 'chip invest-sell-' + p, fmt(L(INVEST_TEXT.sell), { p }));
+          b.onclick = () => busy(b, () => onSell(sellUnits(h.units, p / 100)));
+          sells.append(b);
+        }
+        body.push(sells);
+      }
+      body.push(err);
+    } else body.push(el('p', 'order-hint', L(INVEST_TEXT.soon)));
+    for (const o of (mine?.orders || []).filter((x) => x.theme === id && x.status === 'pending')) body.push(this._order(o, onCancel));
+    const back = el('button', 'invest-back', L(INVEST_TEXT.back));
+    back.onclick = onBack;
+    body.push(back, el('p', 'fine', fmt(L(INVEST_TEXT.how), { day: dayText(mk.next) })));
+    this._frame(place + ' · ' + (THEME_ICON[id] || '') + ' ' + themeName(id), ...body);
+  }
+
+  // All my holdings and recent orders.
+  mine(place, { mk, mine, onTheme, onCancel, onBack }) {
+    const price = Object.fromEntries((mk.themes || []).map((t) => [t.id, t.price]));
+    const hs = mine?.holdings || [];
+    let value = 0, cost = 0;
+    const rows = el('div', 'invest-rows');
+    for (const h of hs) {
+      const w = holdingWorth(h, price[h.theme]);
+      value += w.value; cost += Number(h.cost) || 0;
+      const b = el('button', 'invest-row');
+      b.append(el('span', null, (THEME_ICON[h.theme] || '') + ' ' + themeName(h.theme)), el('b', null, won(w.value)), el('span', 'invest-chg ' + tone(w.pct), pctText(w.pct)));
+      b.onclick = () => onTheme(h.theme);
+      rows.append(b);
+    }
+    const back = el('button', 'invest-back', L(INVEST_TEXT.back));
+    back.onclick = onBack;
+    const pct = cost > 0 ? (value - cost) / cost : 0;
+    this._frame(place + ' · ' + L(INVEST_TEXT.mine),
+      ...(hs.length ? [el('p', 'invest-bal ' + tone(pct), fmt(L(INVEST_TEXT.total), { v: won(value), pct: pctText(pct) })), rows] : [el('p', 'order-hint', L(INVEST_TEXT.none))]),
+      ...(mine?.orders || []).slice(0, 12).map((o) => this._order(o, onCancel)),
+      back);
+  }
+
+  _order(o, onCancel) {
+    const row = el('div', 'invest-order');
+    const name = (THEME_ICON[o.theme] || '') + ' ' + themeName(o.theme) + ': ';
+    const day = dayText(o.fill || o.day);
+    let text;
+    if (o.status === 'pending') text = o.side === 'buy' ? fmt(L(INVEST_TEXT.pendingBuy), { n: won(o.won), day }) : fmt(L(INVEST_TEXT.pendingSell), { u: unitsText(o.units), day });
+    else if (o.status === 'filled') text = o.side === 'buy' ? fmt(L(INVEST_TEXT.filledBuy), { u: unitsText(o.units), p: won(o.price) }) : fmt(L(INVEST_TEXT.filledSell), { n: won(o.won) });
+    else text = L(INVEST_TEXT.cancelled);
+    row.append(el('span', null, name + text));
+    if (o.status === 'pending' && onCancel) {
+      const c = el('button', 'chip', L(INVEST_TEXT.cancel));
+      c.onclick = async () => { c.disabled = true; const why = await onCancel(o); c.disabled = false; if (why) { c.textContent = why; } };
+      row.append(c);
+    }
+    return row;
+  }
+}
+export { THEMES };

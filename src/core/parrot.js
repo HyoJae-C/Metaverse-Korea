@@ -60,3 +60,25 @@ export function makeParrot(scale = 1) {
   }
   return { root, body, head, tail, legs, wings, ears: [] };
 }
+
+// What a parrot says, as a little speech bubble that floats over it and
+// always faces the camera, readable from anywhere in the room. `text` is drawn as text only. dispose() when done.
+export function speechBubble(text) {
+  const c = document.createElement('canvas'), h = 96, pad = 28;
+  let g = c.getContext('2d');
+  const font = '800 44px system-ui, sans-serif';
+  g.font = font;
+  const w = Math.min(640, Math.ceil(g.measureText(text).width) + pad * 2);
+  c.width = w; c.height = h;
+  g = c.getContext('2d');
+  g.fillStyle = '#ffffff'; g.strokeStyle = '#2a2f3a'; g.lineWidth = 4;
+  g.beginPath(); g.roundRect(3, 3, w - 6, h - 6, 30); g.fill(); g.stroke();
+  g.fillStyle = '#20242c'; g.font = font; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText(text, w / 2, h / 2 + 2, w - pad);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true, sizeAttenuation: false })); // (the same size on screen from across the room)
+  s.scale.set(0.07 * w / h, 0.07, 1); s.renderOrder = 20; s.name = 'pet-says';
+  s.userData.dispose = () => { s.removeFromParent(); tex.dispose(); s.material.dispose(); };
+  return s;
+}

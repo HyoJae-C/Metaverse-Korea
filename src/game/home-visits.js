@@ -13,6 +13,7 @@
 import { isPhotoId, okSrc, photoOfFrame } from '../core/ride-photos.js';
 import { setPhotoSrc } from '../core/furniture.js';
 import { cleanName } from '../core/identity.js';
+import { parrotSays } from '../core/pet-bond.js';
 import { homePeople, readHomeLevel, OLD_HOME_LEVEL } from '../core/home-stages.js';
 
 const BEAT_MS = 60000; // the server forgets a home after 2 minutes without a beat
@@ -42,8 +43,9 @@ export const tableEatMsg = (it, i, name) => 'hv:eat:' + JSON.stringify([String(i
 // Where the host's pets are and what they are doing, once a second while someone is visiting (game/home-pets.js snapshot).
 export const petStateMsg = (list) => 'hv:ps:' + JSON.stringify(list);
 export const tvFlipMsg = (it) => 'hv:tv:' + JSON.stringify([String(it.id), +(+it.x).toFixed(2), +(+it.z).toFixed(2)]);
-// The host's pet does a trick ([pet item id, trick]): visitors see it too (game/pet-bond.js).
-export const trickMsg = (id, trick) => 'hv:trk:' + JSON.stringify([String(id), String(trick)]);
+// The host's pet does a trick ([pet item id, trick, who]): visitors see it too (game/pet-bond.js).
+// who: the player in the room whose name a parrot calls ('' = its owner's). Never words: each game writes the name it knows.
+export const trickMsg = (id, trick, who = '') => 'hv:trk:' + JSON.stringify([String(id), String(trick), String(who)]);
 export const photoMsg = (id, src) => 'hv:ph:' + id + ':' + src;
 export function parseVisitMsg(e) {
   if (typeof e !== 'string' || !e.startsWith('hv:')) return null;
@@ -52,7 +54,7 @@ export function parseVisitMsg(e) {
   if (e.startsWith('hv:tv:')) { try { const a = JSON.parse(e.slice(6)); return Array.isArray(a) && a.length === 3 && typeof a[0] === 'string' && a[0].length < 40 && Number.isFinite(a[1]) && Number.isFinite(a[2]) ? { tv: a } : null; } catch { return null; } }
   if (e.startsWith('hv:eat:')) { try { const a = JSON.parse(e.slice(7)); return Array.isArray(a) && a.length === 5 && typeof a[0] === 'string' && a[0].length < 40 && [a[1], a[2]].every(Number.isFinite) && Number.isInteger(a[3]) && a[3] >= 0 && a[3] < 4 && typeof a[4] === 'string' && a[4].length <= 40 ? { eat: a } : null; } catch { return null; } }
   if (e.startsWith('hv:ps:')) { try { const a = JSON.parse(e.slice(6)); return Array.isArray(a) ? { ps: a.slice(0, 20) } : null; } catch { return null; } }
-  if (e.startsWith('hv:trk:')) { try { const a = JSON.parse(e.slice(7)); return Array.isArray(a) && a.length === 2 && a.every((v) => typeof v === 'string' && v.length < 40) ? { trk: a } : null; } catch { return null; } }
+  if (e.startsWith('hv:trk:')) { try { const a = JSON.parse(e.slice(7)); return Array.isArray(a) && (a.length === 2 || a.length === 3) && a.every((v) => typeof v === 'string' && v.length < 40) ? { trk: a } : null; } catch { return null; } }
   if (e.startsWith('hv:tvi:')) { try { const a = JSON.parse(e.slice(7)); return Array.isArray(a) && a.length === 3 && a.every(Number.isFinite) ? { tvi: a } : null; } catch { return null; } }
   if (e.startsWith('hv:pet:')) { try { const a = JSON.parse(e.slice(7)); return Array.isArray(a) ? { pets: a.slice(0, 20) } : null; } catch { return null; } }
   if (e.startsWith('hv:fin:')) { try { const [wall, floor, door] = JSON.parse(e.slice(7)); return { fin: { wall, floor, door } }; } catch { return null; } }
@@ -224,13 +226,13 @@ export function createHomeVisits(game) {
       if (m.tvi) decor.tvVisit?.(m.tvi);
       if (m.pets) decor.showPets?.(m.pets);
       if (m.ps) decor.petStates?.(m.ps);
-      if (m.trk) decor.showTrick?.(m.trk, () => { const r = game.others.players.get(id)?.root; return r ? { x: r.position.x, y: r.position.y, z: r.position.z, ry: r.rotation.y } : null; });
+      if (m.trk) decor.showTrick?.(m.trk, parrotSays(t, m.trk[1], m.trk[2] === game.myId ? game.myName?.() : (m.trk[2] && game.others.players.get(m.trk[2])?.name) || guest.host.name), () => { const r = game.others.players.get(id)?.root; return r ? { x: r.position.x, y: r.position.y, z: r.position.z, ry: r.rotation.y } : null; });
       if (m.ph && setPhotoSrc(m.ph.id, m.ph.src)) decor.rebuildDecor();
       if (m.kick === game.myId || m.kick === '*') { shop.toast(t('home.kicked', { name: guest.host.name })); game.leaveStore(); }
       return true;
     },
     layoutChanged: sendLayout,
-    trick(id, name) { if (hosting && game.others.players.size) game.net.sendEmote(trickMsg(id, name)); },
+    trick(id, name, who = '') { if (hosting && game.others.players.size) game.net.sendEmote(trickMsg(id, name, who)); },
     eat(it, i, name) { if (guest) game.net.sendEmote(tableEatMsg(it, i, name)); },
     tvFlip(it) { if (guest) game.net.sendEmote(tvFlipMsg(it)); },
     tvVisit(at) { if (hosting && game.others.players.size) game.net.sendEmote(tvVisitMsg(at)); },

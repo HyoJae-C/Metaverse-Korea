@@ -253,6 +253,8 @@ export function createChat(game) {
       if (skyCode(code) && await game.sky?.command(skyCode(code))) return;
       // The operators' helicopter (game/helicopter.js): /헬기 calls it, /헬기보내기 sends it off.
       if (heliCode(code) && await game.heli?.command(heliCode(code))) return;
+      // Operators: "/흐름 반도체 상승" sets a theme's market trend (game/invest.js).
+      if (/^(흐름|trend)\s/i.test(code) && await game.invest?.command(code)) return;
       // Fishing code: the next bite (fishing by hand) is that fish, once.
       const fishFromCode = await fishCode(code);
       if (fishFromCode === TOUR) {

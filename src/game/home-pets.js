@@ -12,6 +12,7 @@
 // now and then goes into its house and a cat up onto its tower (Yozi
 // 2026-12-01), rests there a while and comes back out.
 import { Pets, turn } from '../core/pets.js';
+import { speechBubble } from '../core/parrot.js';
 import { PET_SPOTS } from '../core/furniture-pets.js';
 import { isTrick } from '../core/pet-bond.js';
 import { ITEMS } from '../core/inventory.js';
@@ -68,7 +69,7 @@ const DEN_CHANCE = 0.15; // of each new thing a pet thinks of doing ("now and th
 const BIRD_PERCH_CHANCE = 0.75; // a parrot is mostly on its perch or in its cage, and flies down for a walk now and then
 const ROAM = 0.5; // of the rest: a walk across the room (then the café animal's own mix: walk, sit, nap, play)
 const HOP = 0.6;
-const TRICK_SECONDS = { sit: 3, paw: 3.5, spin: 2, stand: 3.2, come: 5, roll: 2.4, jump: 2.2, shoulder: 9 }; // seconds to hop in or out
+const TRICK_SECONDS = { sit: 3, paw: 3.5, spin: 2, stand: 3.2, come: 5, roll: 2.4, jump: 2.2, shoulder: 9, dance: 4.5, hello: 3, name: 3.2 }; // seconds to hop in or out
 
 // The pets of a home: café animals that also use the room's dog house and cat tower.
 export class HomePets extends Pets {
@@ -158,13 +159,34 @@ export class HomePets extends Pets {
     return best;
   }
 
+  // A few words over a pet for `sec` seconds (a parrot's greeting, a dog's welcome). Text only.
+  say(p, text, sec = 3) {
+    p.says?.sprite.userData.dispose();
+    p.says = null;
+    if (!text || typeof document === 'undefined') return;
+    const sprite = speechBubble(String(text).slice(0, 40));
+    sprite.position.y = p.kind === 'bird' ? 0.6 : 0.95;
+    p.root.add(sprite);
+    p.says = { sprite, t: sec };
+  }
+  // Its owner just came home (to: where they stand): it turns to them, pleased, and says its words.
+  welcome(p, text, to) {
+    if (p.trick) return;
+    if (!p.den && to) p.face = p.root.rotation.y = Math.atan2(to.x - p.root.position.x, to.z - p.root.position.z);
+    if (!p.den) { p.state = 'happy'; p.t = 2.5; p.target = null; }
+    this.say(p, text, 4.5);
+  }
+
   // A trick its owner asked for (core/pet-bond.js TRICKS). who(): where the
   // owner stands now ({ x, y, z }), for the tricks that go to them. False if
   // this animal can't (in its house, mid-trick, not its kind of trick).
-  trick(p, name, who) {
-    if (!p || p.den || p.trick || !isTrick(p.kind, name)) return false;
-    p.trick = { name, t: 0, who, len: TRICK_SECONDS[name], from: [p.root.position.x, p.root.position.z] };
+  // says: what a parrot says with it (a greeting or a player's name), shown over it.
+  trick(p, name, who, says = '') {
+    const bird = p?.kind === 'bird';
+    if (!p || p.trick || !isTrick(p.kind, name) || (p.den && !(bird && p.den.phase === 'stay'))) return false; // (a parrot does them on its perch too)
+    p.trick = { name, t: 0, who, len: TRICK_SECONDS[name], from: [p.root.position.x, p.root.position.z], y0: bird ? p.root.position.y : 0 };
     p.state = 'idle'; p.t = 999; p.target = null;
+    if (bird && says) this.say(p, says, p.trick.len);
     return true;
   }
 
@@ -175,6 +197,21 @@ export class HomePets extends Pets {
     const face = () => { if (o) turn(r, Math.atan2(o.x - r.position.x, o.z - r.position.z), dt * 2); };
     const [fl, fr] = p.legs; // (the front pair)
     let y = 0;
+    if (p.kind === 'bird') { // a parrot's: on the floor or up on its perch, where it stands
+      const [wl, wr] = p.wings, on = Math.sin(Math.min(1, u * 5, (1 - u) * 5) * Math.PI / 2); // (eases in and out)
+      if (!p.den) face();
+      if (k.name === 'dance') { // bobs and sways to a beat, wings half out, head going the other way
+        const beat = k.t * 7;
+        y = Math.abs(Math.sin(beat)) * 0.035 * on; p.body.rotation.z = Math.sin(beat) * 0.3 * on; p.head.rotation.z = -Math.sin(beat) * 0.35 * on;
+        p.head.rotation.x = Math.sin(beat * 2) * 0.2 * on; p.tail.rotation.y = Math.sin(beat) * 0.6 * on;
+        wl.rotation.z = -(0.35 + Math.max(0, Math.sin(beat)) * 0.5) * on; wr.rotation.z = (0.35 + Math.max(0, -Math.sin(beat)) * 0.5) * on;
+      } else if (k.name === 'hello') { // one wing up, waving; head tipped to the side
+        wr.rotation.z = (0.9 + wave * 0.3) * on; wl.rotation.z = 0; p.head.rotation.z = 0.3 * on; p.body.rotation.z = -0.08 * on;
+      } else { // 'name': stretches up and calls, head bobbing with each word
+        p.head.rotation.x = (-0.3 + Math.max(0, wave) * 0.25) * on; y = Math.max(0, wave) * 0.012 * on;
+        wl.rotation.z = -0.25 * on; wr.rotation.z = 0.25 * on;
+      }
+    } else
     if (k.name === 'sit' || k.name === 'paw') { // down on its haunches, looking at its owner
       face();
       p.body.rotation.x = -0.42; p.body.position.y = -0.05; p.head.rotation.x = -0.25; p.tail.rotation.y = wave * 0.7;
@@ -209,9 +246,9 @@ export class HomePets extends Pets {
       if (o && m === 1) r.rotation.y = o.ry || 0;
       p.body.rotation.x = m === 1 ? -0.25 : 0; p.tail.rotation.y = wave * 0.4;
     }
-    r.position.y = y;
+    r.position.y = k.y0 + y;
     if (u < 1) return;
-    r.position.y = 0; p.body.rotation.x = 0; p.body.rotation.z = 0;
+    r.position.y = k.y0; p.body.rotation.x = 0; p.body.rotation.z = 0; p.head.rotation.z = 0;
     if (k.name === 'shoulder') { r.position.x = k.from[0]; r.position.z = k.from[1]; }
     p.trick = null; p.state = 'happy'; p.t = 1.2; p.face = r.rotation.y; // (pleased with itself)
   }
@@ -244,7 +281,7 @@ export class HomePets extends Pets {
       den.t += dt;
       if (den.phase === 'stay') {
         r.rotation.y = den.spot.ry;
-        if (den.t >= den.stay && p.state !== 'happy') { den.phase = 'out'; den.t = 0; p.state = 'idle'; p.t = 999; }
+        if (den.t >= den.stay && p.state !== 'happy' && !p.trick) { den.phase = 'out'; den.t = 0; p.state = 'idle'; p.t = 999; }
         continue;
       }
       // Hopping in (door to spot) or out (spot to door): an arc, through the wall.
@@ -256,6 +293,7 @@ export class HomePets extends Pets {
       else { p.den = null; p.state = 'idle'; p.t = 0.6; }
     }
     super.update(dt, player);
+    for (const p of this.list) if (p.says && (p.says.t -= dt) <= 0) this.say(p, '');
     for (const p of this.list) if (p.trick) this._trick(p, dt); // (after the everyday pose, so the trick's pose wins)
   }
 }
