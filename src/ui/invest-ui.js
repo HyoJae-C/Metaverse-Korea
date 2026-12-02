@@ -4,7 +4,7 @@
 // first use, with its words and styles.
 import { localName, getLanguage } from '../core/i18n.js';
 import { won } from '../core/money.js';
-import { THEMES, THEME_ICON, INDEX, INVERSE, STOCKS, sectorOf, liveQuote, priceText, pctText, unitsText, holdingWorth, sellUnits } from '../core/invest.js';
+import { THEMES, THEME_ICON, INDEX, INVERSE, STOCKS, sectorOf, liveQuote, priceText, moodLevel, MOOD_ICON, pctText, unitsText, holdingWorth, sellUnits } from '../core/invest.js';
 import { COMPANIES } from '../data/invest-companies.js';
 
 export const L = (o) => localName(o, getLanguage());
@@ -48,6 +48,17 @@ export const INVEST_TEXT = {
   cancel: { en: 'Cancel', ko: '취소', ja: '取り消す', zh: '取消', es: 'Cancelar', ar: 'إلغاء', vi: 'Hủy', fr: 'Annuler', pt: 'Cancelar', th: 'ยกเลิก', id: 'Batalkan' },
   ordered: { en: '📈 Order placed: it fills at the {day} price (Korea time).', ko: '📈 주문했어요: {day}(한국시간) 가격으로 체결돼요.', ja: '📈 注文しました：{day}（韓国時間）の価格で約定します。', zh: '📈 已下单：按{day}（韩国时间）的价格成交。', es: '📈 Orden hecha: se ejecuta al precio del {day} (hora de Corea).', ar: '📈 تم الطلب: يُنفَّذ بسعر {day} (بتوقيت كوريا).', vi: '📈 Đã đặt lệnh: khớp theo giá lúc {day} (giờ Hàn Quốc).', fr: '📈 Ordre passé : exécuté au prix du {day} (heure de Corée).', pt: '📈 Ordem feita: executa no preço de {day} (horário da Coreia).', th: '📈 ส่งคำสั่งแล้ว: จับคู่ที่ราคา {day} (เวลาเกาหลี)', id: '📈 Order dibuat: terisi pada harga {day} (waktu Korea).' },
   filledNews: { en: '📈 {n} investment orders went through. See them at a securities desk.', ko: '📈 투자 주문 {n}건이 체결됐어요. 증권 창구에서 확인해 보세요.', ja: '📈 投資注文{n}件が約定しました。証券窓口で確認してね。', zh: '📈 有{n}笔投资订单已成交，可到证券柜台查看。', es: '📈 Se ejecutaron {n} órdenes de inversión. Míralas en una mesa de valores.', ar: '📈 نُفِّذ {n} من أوامر الاستثمار. اطّلع عليها عند مكتب الأوراق المالية.', vi: '📈 {n} lệnh đầu tư đã khớp. Xem tại quầy chứng khoán.', fr: '📈 {n} ordres d\'investissement exécutés. Va voir au guichet de bourse.', pt: '📈 {n} ordens de investimento foram executadas. Veja no balcão da corretora.', th: '📈 คำสั่งลงทุน {n} รายการจับคู่แล้ว ดูได้ที่เคาน์เตอร์หลักทรัพย์', id: '📈 {n} order investasi sudah terisi. Lihat di meja sekuritas.' },
+  mood: { en: 'Market mood: {m}', ko: '시장 분위기: {m}', ja: '市場の雰囲気：{m}', zh: '市场气氛：{m}', es: 'Ánimo del mercado: {m}', ar: 'مزاج السوق: {m}', vi: 'Tâm lý thị trường: {m}', fr: 'Humeur du marché : {m}', pt: 'Humor do mercado: {m}', th: 'บรรยากาศตลาด: {m}', id: 'Suasana pasar: {m}' },
+  moods: {
+    '-2': { en: 'gloomy', ko: '매우 흐림', ja: 'とても暗い', zh: '很低迷', es: 'muy sombrío', ar: 'قاتم جدًا', vi: 'rất ảm đạm', fr: 'très morose', pt: 'muito sombrio', th: 'ซบเซามาก', id: 'sangat muram' },
+    '-1': { en: 'cloudy', ko: '흐림', ja: '暗め', zh: '偏低迷', es: 'nublado', ar: 'غائم', vi: 'ảm đạm', fr: 'morose', pt: 'nublado', th: 'ซบเซา', id: 'muram' },
+    0: { en: 'calm', ko: '보통', ja: 'ふつう', zh: '平稳', es: 'tranquilo', ar: 'هادئ', vi: 'bình thường', fr: 'calme', pt: 'calmo', th: 'ปกติ', id: 'tenang' },
+    1: { en: 'bright', ko: '맑음', ja: '明るめ', zh: '偏乐观', es: 'despejado', ar: 'مشرق', vi: 'tươi sáng', fr: 'bonne', pt: 'animado', th: 'สดใส', id: 'cerah' },
+    2: { en: 'sunny', ko: '매우 맑음', ja: 'とても明るい', zh: '很乐观', es: 'radiante', ar: 'مشرق جدًا', vi: 'rất tươi sáng', fr: 'très bonne', pt: 'radiante', th: 'สดใสมาก', id: 'sangat cerah' },
+  },
+  moodSource: { en: 'Based on the Bank of Korea\'s News Sentiment Index ({day}), processed by the game. It leans every sector a little; it is not a forecast.', ko: '한국은행 뉴스심리지수({day})를 참고해 게임이 가공한 값이에요. 모든 업종을 조금씩 기울일 뿐, 예측은 아니에요.', ja: '韓国銀行のニュース心理指数（{day}）を参考にゲームが加工した値です。全業種を少し傾けるだけで、予測ではありません。', zh: '参考韩国银行新闻情绪指数（{day}）并由游戏加工而成。它只让各行业略有倾向，并非预测。', es: 'Basado en el Índice de Sentimiento de Noticias del Banco de Corea ({day}), procesado por el juego. Inclina un poco cada sector; no es un pronóstico.', ar: 'استنادًا إلى مؤشر معنويات الأخبار لبنك كوريا ({day}) بعد معالجته في اللعبة. يميل بكل القطاعات قليلًا وليس توقعًا.', vi: 'Dựa trên Chỉ số tâm lý tin tức của Ngân hàng Hàn Quốc ({day}), đã được trò chơi xử lý. Nó chỉ làm các ngành nghiêng nhẹ, không phải dự báo.', fr: 'D\'après l\'indice de sentiment des actualités de la Banque de Corée ({day}), retraité par le jeu. Il fait pencher un peu chaque secteur ; ce n\'est pas une prévision.', pt: 'Com base no Índice de Sentimento de Notícias do Banco da Coreia ({day}), processado pelo jogo. Inclina um pouco cada setor; não é uma previsão.', th: 'อ้างอิงดัชนีความเชื่อมั่นจากข่าวของธนาคารแห่งประเทศเกาหลี ({day}) ซึ่งเกมนำมาประมวลผล มีผลเอียงทุกกลุ่มเล็กน้อย ไม่ใช่การพยากรณ์', id: 'Berdasarkan Indeks Sentimen Berita Bank of Korea ({day}), diolah oleh game. Hanya sedikit mencondongkan tiap sektor; bukan ramalan.' },
+  rumor: { en: 'Rumour · {x}', ko: '소문 · {x}', ja: 'うわさ · {x}', zh: '传闻 · {x}', es: 'Rumor · {x}', ar: 'شائعة · {x}', vi: 'Tin đồn · {x}', fr: 'Rumeur · {x}', pt: 'Boato · {x}', th: 'ข่าวลือ · {x}', id: 'Rumor · {x}' },
+  rumorHow: { en: 'Rumours go round before the next price. They are right more often than not, but not always.', ko: '소문은 다음 가격이 나오기 전에 도는 이야기예요. 맞을 때가 더 많지만 틀릴 때도 있어요.', ja: 'うわさは次の価格が出る前に流れる話です。当たることが多いですが、外れることもあります。', zh: '传闻是在下一个价格公布前流传的消息。多数时候是对的，但也会出错。', es: 'Los rumores circulan antes del próximo precio. Aciertan más veces de las que fallan, pero no siempre.', ar: 'تنتشر الشائعات قبل السعر التالي. تصيب في أغلب الأحيان لكنها ليست دائمًا صحيحة.', vi: 'Tin đồn lan ra trước giá tiếp theo. Thường đúng nhiều hơn sai, nhưng không phải lúc nào cũng đúng.', fr: 'Les rumeurs circulent avant le prochain prix. Elles sont justes plus souvent que fausses, mais pas toujours.', pt: 'Os boatos circulam antes do próximo preço. Acertam mais do que erram, mas nem sempre.', th: 'ข่าวลือแพร่ก่อนราคาถัดไปจะออก ส่วนใหญ่มักจริง แต่ก็ผิดได้', id: 'Rumor beredar sebelum harga berikutnya. Lebih sering benar daripada salah, tetapi tidak selalu.' },
   sector: { en: 'Sector: {t}', ko: '업종: {t}', ja: '業種：{t}', zh: '行业：{t}', es: 'Sector: {t}', ar: 'القطاع: {t}', vi: 'Ngành: {t}', fr: 'Secteur : {t}', pt: 'Setor: {t}', th: 'กลุ่มธุรกิจ: {t}', id: 'Sektor: {t}' },
   moved: { en: 'Themes became company shares. A theme you held was split half and half into its sector\'s two companies; what it is worth and what you paid are unchanged.', ko: '테마 투자가 회사 주식으로 바뀌었어요. 가지고 있던 테마는 그 업종의 두 회사로 반반 나뉘었고, 평가액과 산 금액은 그대로예요.', ja: 'テーマ投資が会社の株に変わりました。持っていたテーマはその業種の2社に半分ずつ分けられ、評価額と購入額はそのままです。', zh: '主题投资已改为公司股票。你持有的主题已对半分到该行业的两家公司，市值和买入金额不变。', es: 'Los temas pasaron a ser acciones de empresas. El tema que tenías se dividió a medias entre las dos empresas de su sector; su valor y lo que pagaste no cambian.', ar: 'تحوّلت القطاعات إلى أسهم شركات. قُسِّم ما كنت تملكه مناصفةً بين شركتَي القطاع، والقيمة وما دفعته لم يتغيرا.', vi: 'Đầu tư theo chủ đề đã đổi thành cổ phiếu công ty. Chủ đề bạn giữ được chia đôi cho hai công ty cùng ngành; giá trị và số tiền đã trả không đổi.', fr: 'Les thèmes sont devenus des actions d\'entreprises. Le thème que tu détenais a été partagé à parts égales entre les deux entreprises de son secteur ; sa valeur et ce que tu as payé ne changent pas.', pt: 'Os temas viraram ações de empresas. O tema que você tinha foi dividido meio a meio entre as duas empresas do setor; o valor e o que você pagou não mudam.', th: 'การลงทุนแบบธีมเปลี่ยนเป็นหุ้นบริษัทแล้ว ธีมที่คุณถืออยู่ถูกแบ่งครึ่งให้สองบริษัทในกลุ่มธุรกิจนั้น มูลค่าและเงินที่จ่ายไปยังเท่าเดิม', id: 'Tema berubah menjadi saham perusahaan. Tema yang kamu pegang dibagi rata ke dua perusahaan di sektornya; nilai dan yang kamu bayar tidak berubah.' },
   indexAbout: { en: 'The whole market in one: it moves by the average of the 26 companies.', ko: '시장 전체를 한 번에: 26개 회사의 평균만큼 움직여요.', ja: '市場全体をまとめて：26社の平均と同じだけ動きます。', zh: '一次买下整个市场：按26家公司的平均涨跌变动。', es: 'Todo el mercado en uno: se mueve con el promedio de las 26 empresas.', ar: 'السوق كله في واحد: يتحرك بمتوسط الشركات الـ26.', vi: 'Cả thị trường trong một: biến động theo mức trung bình của 26 công ty.', fr: 'Tout le marché en un : il suit la moyenne des 26 entreprises.', pt: 'O mercado inteiro em um: move-se pela média das 26 empresas.', th: 'ทั้งตลาดในตัวเดียว: เคลื่อนไหวตามค่าเฉลี่ยของ 26 บริษัท', id: 'Seluruh pasar dalam satu: bergerak mengikuti rata-rata 26 perusahaan.' },
@@ -82,6 +93,20 @@ export const whyText = (r) => L(INVEST_TEXT.why[r] || INVEST_TEXT.why[WHY_OF[r]]
 export const company = (id) => { const sec = sectorOf(id); return sec ? COMPANIES[sec]?.[Number(id.slice(-1)) - 1] || null : null; };
 // What a thing to buy is called: the company's name, or the index's (a
 // sector's own name for a sector: old orders, and the sector headings).
+// "🌥️ Market mood: cloudy" for the market's mood, '' when there is none.
+export function moodText(mk) {
+  const lv = moodLevel(mk?.mood);
+  if (lv == null || !mk?.mood_day) return '';
+  return MOOD_ICON[lv] + ' ' + fmt(L(INVEST_TEXT.mood), { m: L(INVEST_TEXT.moods[lv]) });
+}
+// The rumours about the next price, as lines: [{ text, dir }] (what is said,
+// never whether it is so: the server keeps that).
+export function rumorLines(mk) {
+  return (mk?.rumors || []).filter((r) => r && (r.dir === 1 || r.dir === -1)).map((r) => ({
+    dir: r.dir,
+    text: fmt(L(INVEST_TEXT.rumor), { x: fmt(L(INVEST_TEXT.news[(r.dir > 0 ? 'up' : 'down') + Math.min(3, Math.max(1, Number(r.n) || 1))]), { t: themeName(r.theme) }) }),
+  }));
+}
 export const themeName = (id) => L(company(id)?.name || THEME_NAME[id] || { en: id });
 // A big day's news line: one of the theme's (made-up) companies and why.
 // `day` picks which company, so everyone reads the same line that day.
@@ -108,6 +133,8 @@ const CSS = `
 .invest-row b { font-variant-numeric: tabular-nums; }
 .invest-up { color: #d63031; } .invest-down { color: #0a63c9; } .invest-flat { color: #7a6a5a; }
 .invest-row .invest-chg { text-align: right; font-weight: 800; font-variant-numeric: tabular-nums; }
+.invest-mood { margin: 4px 0 0; font-size: 14px; font-weight: 700; }
+.invest-mood-src { margin: 0 0 6px; }
 .invest-news { margin: 4px 0; font-size: 13px; font-weight: 700; }
 .invest-chart { display: block; width: 100%; height: 90px; margin: 6px 0; background: #fff; border-radius: 10px; }
 .invest-panel input { display: block; width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid #e3d6c6; border-radius: 12px; font: inherit; font-size: 16px; background: #fff; }
@@ -224,8 +251,12 @@ export class InvestUI {
     }
     const mine = el('button', 'primary invest-wide invest-mine', L(INVEST_TEXT.mine));
     mine.onclick = onMine;
+    const mood = moodText(mk);
+    const rumors = rumorLines(mk);
     this._frame(place,
       el('p', 'invest-bal', fmt(L(INVEST_TEXT.balance), { n: won(coins) })),
+      ...(mood ? [el('p', 'invest-mood', mood), el('p', 'fine invest-mood-src', fmt(L(INVEST_TEXT.moodSource), { day: dayText(mk.mood_day) }))] : []),
+      ...(rumors.length ? [...rumors.map((r) => el('p', 'invest-news invest-rumor ' + (r.dir > 0 ? 'invest-up' : 'invest-down'), '📢 ' + r.text)), el('p', 'fine invest-mood-src', L(INVEST_TEXT.rumorHow))] : []),
       ...news.slice(0, 3), rows,
       ...(mk.open ? [mine] : [el('p', 'order-hint', L(INVEST_TEXT.soon))]),
       el('p', 'fine', fmt(L(INVEST_TEXT.how), { day: dayText(mk.next) })),

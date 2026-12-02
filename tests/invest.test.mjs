@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 
 globalThis.localStorage = { getItem: () => null, setItem: () => {}, removeItem: () => {} };
 const { THEMES, THEME_ICON, parseTrendCommand, pctText, unitsText, holdingWorth, sellUnits, fillAt, PRICE_TIMES, INDEX, INVERSE, tickOf, onTick, priceText, liveMove, liveQuote, marketOpen, LIVE_SWING, STOCKS, sectorOf } = await import('../src/core/invest.js');
-const { INVEST_TEXT, THEME_NAME, whyText, newsText, dayText, themeName, company } = await import('../src/ui/invest-ui.js');
+const { INVEST_TEXT, THEME_NAME, whyText, newsText, dayText, themeName, company, moodText, rumorLines } = await import('../src/ui/invest-ui.js');
 const { INVEST_LABEL } = await import('../src/game/invest.js');
 const { CloudSave } = await import('../src/core/cloud-save.js');
 const { COMPANIES } = await import('../src/data/invest-companies.js');
@@ -331,4 +331,51 @@ test('the lobby board: the indexes pinned, the companies a readable page at a ti
   assert.ok(y(STOCKS[0]) > y('IDX') && y(STOCKS[BOARD_LINES * 2 - 1]) < 512);
   const src = read('src/game/invest.js');
   assert.match(src, /wallPage\+\+; paintWall\(\)/);
+});
+
+test('the market leans with the Bank of Korea news sentiment index, and says so (090)', () => {
+  const sql = read('supabase/090_invest_mood.sql');
+  const { moodLevel, MOOD_ICON } = INVEST_CORE;
+  assert.deepEqual([-2, -1.2, -1.19, -0.4, -0.39, 0, 0.39, 0.4, 1.19, 1.2, 2].map(moodLevel), [-2, -2, -1, -1, 0, 0, 0, 1, 1, 2, 2]);
+  assert.equal(moodLevel(null), null); assert.equal(moodLevel(undefined), null); assert.equal(moodLevel('x'), null);
+  for (const lv of [-2, -1, 0, 1, 2]) { assert.ok(MOOD_ICON[lv]); for (const lang of Object.keys(THEME_NAME.all)) assert.ok(INVEST_TEXT.moods[lv][lang], `${lv} ${lang}`); }
+  for (const lang of Object.keys(THEME_NAME.all)) {
+    assert.ok(INVEST_TEXT.mood[lang].includes('{m}'), lang);
+    assert.ok(INVEST_TEXT.moodSource[lang].includes('{day}'), lang);
+  }
+  assert.match(INVEST_TEXT.moodSource.ko, /한국은행 뉴스심리지수.*가공/, 'the source and that it is processed');
+  assert.match(INVEST_TEXT.moodSource.en, /Bank of Korea.*processed/);
+  assert.match(read('src/game/invest.js'), /한국은행 뉴스심리지수 참고\(가공\)/, 'on the lobby board too');
+  assert.equal(moodText({ mood: 1.5, mood_day: '2026-11-29' }).includes(INVEST_TEXT.moods[2].en), true);
+  assert.equal(moodText({ mood: null }), ''); assert.equal(moodText({ mood: 0.3 }), '', 'no day, no mood shown');
+  // The server: the key from the vault, never in the repo; at most every 6 hours; never raises.
+  assert.match(sql, /from vault\.decrypted_secrets where name = 'ecos_key'/);
+  assert.doesNotMatch(sql, /StatisticSearch\/[A-Z0-9]{12,}/, 'no key in the file');
+  assert.match(sql, /523Y001\/D\//);
+  assert.match(sql, /mood_try_at > now\(\) - interval '6 hours' then return 'waiting'/);
+  assert.match(sql, /exception when others then/);
+  assert.match(sql, /0\.25 \* \(t\.trend \+ mood \+/, 'a sector leans by its trend plus the mood');
+  assert.match(sql, /coalesce\(x\.mood, 0\) \* s\.invest_mood_weight/);
+  assert.match(sql, /between 2 and 21\)\) \/ 6/, 'newest against the 20 before');
+  assert.match(sql, /'fee', greatest\(0, least\(0\.2/, 'the market keeps the home fee');
+  assert.match(sql, /where t\.active and t\.listed\)/);
+  assert.match(sql, /revoke all on function public\.invest_mood_refresh\(boolean\) from public, anon, authenticated/);
+});
+
+test('sectors have a trend of their own for a few days, and rumours go round before a price (090)', () => {
+  const sql = read('supabase/090_invest_mood.sql');
+  assert.match(sql, /0\.25 \* \(t\.trend \+ mood \+ t\.auto\) \/ 4/, 'trend + mood + the sector\'s own lean');
+  assert.match(sql, /t\.auto_until := d::date \+ 2 \+ floor\(random\(\) \* 5\)::int;/, '3 to 7 days');
+  assert.match(sql, /invest_rumor_hit numeric not null default 0\.65/);
+  assert.match(sql, /\(case when ru\.truth then ru\.dir else -ru\.dir end\) \* ru\.size/);
+  assert.match(sql, /nd := public\.invest_next_at\(d at time zone 'Asia\/Seoul'\);/, 'a rumour is about the next price');
+  assert.match(sql, /revoke all on public\.invest_rumors from anon, authenticated/);
+  const sent = /'rumors', coalesce\(\(select jsonb_agg\(jsonb_build_object\(([^)]*)\)/.exec(sql)[1];
+  assert.doesNotMatch(sent, /truth|size/, 'whether it is so never leaves the server');
+  const lines = rumorLines({ rumors: [{ theme: 'beauty2', dir: 1, n: 2 }, { theme: 'ship1', dir: -1, n: 9 }, { theme: 'x', dir: 0 }] });
+  assert.equal(lines.length, 2);
+  assert.ok(lines[0].text.includes(company('beauty2').name.en) && lines[0].dir === 1);
+  assert.ok(lines[1].text.includes(company('ship1').name.en));
+  assert.deepEqual(rumorLines({}), []);
+  for (const lang of Object.keys(THEME_NAME.all)) assert.ok(INVEST_TEXT.rumor[lang].includes('{x}') && INVEST_TEXT.rumorHow[lang], lang);
 });

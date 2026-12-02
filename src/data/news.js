@@ -5,6 +5,19 @@
 // language (繁體中文 is made from zh; a language left out reads the English).
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
+  { d: '2026-12-02', e: '📢', t: {
+    en: "Modu Securities now shows the market's mood and rumours before each price. Rumours are often right, not always",
+    ko: "모두증권에 시장 분위기와 소문 뉴스가 생겼어요. 소문은 맞을 때가 많지만 틀릴 때도 있어요",
+    ja: "モドゥ証券に市場の雰囲気とうわさニュースが登場。うわさは当たることが多いですが、外れることも",
+    zh: "MODU证券新增市场气氛和传闻消息。传闻多数时候是对的，但也会出错",
+    es: "Modu Securities muestra el ánimo del mercado y rumores antes de cada precio. Suelen acertar, no siempre",
+    fr: "Modu Securities affiche l'humeur du marché et des rumeurs avant chaque prix. Souvent justes, pas toujours",
+    id: "Modu Securities kini menampilkan suasana pasar dan rumor sebelum tiap harga. Sering benar, tak selalu",
+    th: "โมดูซีเคียวริตีส์มีบรรยากาศตลาดและข่าวลือก่อนราคาออกแล้ว ข่าวลือมักจริง แต่ก็ผิดได้",
+    vi: "Modu Securities nay có tâm lý thị trường và tin đồn trước mỗi giá. Tin đồn thường đúng, không phải luôn luôn",
+    pt: "A Modu Securities mostra o humor do mercado e boatos antes de cada preço. Costumam acertar, nem sempre",
+    ar: "مودو للأوراق المالية تعرض مزاج السوق وشائعات قبل كل سعر. تصيب غالبًا لا دائمًا",
+  } },
   { d: '2026-12-02', e: '📈', t: {
     en: "Modu Securities now trades shares of 26 companies, an index and its inverse. Pick a company in each sector",
     ko: "63빌딩 모두증권에서 26개 회사 주식과 종합지수·인버스를 사고팔 수 있어요. 업종 안에서 회사를 골라 보세요",
@@ -147,18 +160,5 @@ export const NEWS = [
     vi: "Vuốt ve, dắt đi dạo và chăm sóc thú cưng để thân thiết hơn. Khoảng năm ngày, nó học được trò đầu tiên",
     pt: "Faça carinho, passeie e cuide do seu pet para se aproximarem. Em uns cinco dias ele aprende o primeiro truque",
     ar: "داعب حيوانك وتمشَّ معه واعتنِ به لتتقاربا. بعد نحو خمسة أيام يتعلم أول حركة له",
-  } },
-  { d: '2026-12-01', e: '🐈', t: {
-    en: "New at the dog and cat cafés: a dog house and a cat tower for your home. Your pets rest in them now and then",
-    ko: "강아지 집(왕발 대형견 카페)과 캣타워(냥냥 고양이 카페)가 나왔어요. 집에 두면 반려동물이 가끔 들어가 쉬어요",
-    ja: "犬小屋とキャットタワーが動物カフェに登場。おうちに置くと、ペットがときどき入って休みます",
-    zh: "动物咖啡馆新上架：放在家里的狗屋和猫爬架。宠物偶尔会进去休息",
-    es: "Nuevo en los cafés de animales: caseta de perro y torre para gatos para tu casa. Tus mascotas descansan ahí",
-    fr: "Nouveau dans les cafés à animaux : une niche et un arbre à chat pour ta maison. Tes animaux s'y reposent",
-    id: "Baru di kafe hewan: rumah anjing dan menara kucing untuk rumahmu. Peliharaanmu sesekali beristirahat di sana",
-    th: "ใหม่ที่คาเฟ่สัตว์เลี้ยง: บ้านสุนัขและคอนโดแมวสำหรับบ้านคุณ สัตว์เลี้ยงจะเข้าไปพักเป็นครั้งคราว",
-    vi: "Mới ở quán cà phê thú cưng: nhà cho chó và tháp mèo cho nhà bạn. Thú cưng thỉnh thoảng vào đó nghỉ",
-    pt: "Novo nos cafés de animais: casinha de cachorro e torre para gatos para sua casa. Seus pets descansam nelas",
-    ar: "جديد في مقاهي الحيوانات: بيت للكلب وبرج للقطط لبيتك. حيواناتك تستريح فيهما من حين لآخر",
   } },
 ];

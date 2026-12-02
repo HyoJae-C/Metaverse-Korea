@@ -56,12 +56,14 @@ function floorTexture() {
 // always there; then one page of the rest in two columns, read across (a
 // sector's two companies share a line). `per` lines to a page keep the text
 // big enough to read from the floor: game/invest.js turns the pages.
-export function drawBoard(g, w, h, rows, title, { pinned = [], page = '' } = {}) {
+export function drawBoard(g, w, h, rows, title, { pinned = [], page = '', foot = '' } = {}) {
   g.fillStyle = C.screen; g.fillRect(0, 0, w, h);
   g.textBaseline = 'middle';
   g.fillStyle = '#ffd24a'; g.font = `800 ${Math.round(h * 0.095)}px system-ui, sans-serif`; g.textAlign = 'left';
-  g.fillText(title, w * 0.03, h * 0.09, w * 0.8);
+  g.fillText(title, w * 0.03, h * 0.09, foot ? w * 0.4 : w * 0.8);
   if (page) { g.textAlign = 'right'; g.fillStyle = '#aab2bd'; g.font = `700 ${Math.round(h * 0.07)}px system-ui, sans-serif`; g.fillText(page, w * 0.97, h * 0.09); }
+  // (the market's mood and its source, between the title and the page number)
+  if (foot) { g.textAlign = 'right'; g.fillStyle = '#c9d1db'; g.font = `600 ${Math.round(h * 0.055)}px system-ui, sans-serif`; g.fillText(foot, w * (page ? 0.89 : 0.97), h * 0.09, w * 0.44); }
   const cell = (r, x0, y, size) => {
     const c = Number(r.change) || 0;
     g.font = `700 ${size}px system-ui, sans-serif`;

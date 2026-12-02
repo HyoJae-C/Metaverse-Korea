@@ -49,6 +49,10 @@ export function createInvest(game) {
   // few sectors each, so the text is big enough to read (Yozi 2026-12-02:
   // all 28 at once was "보기 너무 힘들지").
   let wall = null, wallPage = 0;
+  // Under the board's title: the market's mood and where it comes from (the
+  // Bank of Korea asks for its name and "processed" wherever its index is used).
+  const WALL_SOURCE = { en: 'Bank of Korea News Sentiment Index, processed', ko: '한국은행 뉴스심리지수 참고(가공)', ja: '韓国銀行ニュース心理指数を参考（加工）', zh: '参考韩国银行新闻情绪指数（经加工）' };
+  const wallFoot = () => { const m = K.moodText(mk); return m ? `${m}  ·  ${L(WALL_SOURCE)}` : ''; };
   function paintWall() {
     if (!wall || !mk || !K) return;
     const line = (t, icon) => { const q = liveQuote(t); return { name: (icon ? (THEME_ICON[t.id] || '') + ' ' : '') + K.themeName(t.id), price: priceText(t.id, q.price), change: q.change, pct: pctText(q.change).replace(/^[+-]/, '') }; };
@@ -56,7 +60,7 @@ export function createInvest(game) {
     const rest = mk.themes.filter((t) => t.sector || sectorOf(t.id));
     const size = BOARD_LINES * 2, pages = Math.max(1, Math.ceil(rest.length / size)), at = wallPage % pages;
     wall.draw(rest.slice(at * size, at * size + size).map((t) => line(t, true)), `${place()}  ·  ${K.dayText(mk.at || mk.day)}`,
-      { pinned: pinned.map((t) => line(t, true)), page: pages > 1 ? `${at + 1} / ${pages}` : '' });
+      { foot: wallFoot(), pinned: pinned.map((t) => line(t, true)), page: pages > 1 ? `${at + 1} / ${pages}` : '' });
   }
   // The graph screen beside it: the index, then each theme, a few seconds
   // each. A theme's prices are asked for once per price time.
