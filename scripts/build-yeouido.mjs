@@ -269,11 +269,27 @@ const segDist = ([px, pz], [ax, az], [bx, bz]) => {
 };
 const edgeDist = (q, poly) => { let d = Infinity; for (let i = 0; i < poly.length; i++) d = Math.min(d, segDist(q, poly[i], poly[(i + 1) % poly.length])); return d; };
 
-// The 63 tower, 7 m west of its real spot so Yeouidong-ro (drawn at its
-// full 1/4 width) passes its east side without touching it.
-const TOWER63 = [OSM.tower63[0] - 6, OSM.tower63[1] - 4]; // world
-// Its footprint, turned with the shore: 20 m along it, 14 m across.
-const TOWER63_BOX = [[-10, -7], [10, -7], [10, 7], [-10, 7]].map(([a, b]) => [r1(TOWER63[0] + a * U[0] + b * V[0]), r1(TOWER63[1] + a * U[1] + b * V[1])]);
+// The 63 tower: its footprint is half the real one, like its height (Yozi
+// 2026-12-02, as Modu Tower is), on a site that stays 1/4. So it stands 14 m
+// into the island from its real spot, and the bend of Yeouidong-ro round
+// the island's tip is pushed 9-10 m out to pass in front of its door (the
+// road's other 900 m are the real line).
+const TOWER63 = [OSM.tower63[0] + 14 * V[0], OSM.tower63[1] + 14 * V[1]]; // world
+{
+  const p = OSM.roads.find((r) => r.en === 'Yeouidong-ro').p;
+  const push = (q, u, v) => { const k = p.findIndex((x) => x[0] === q[0] && x[1] === q[1]); if (k < 0) throw new Error('Yeouidong-ro changed: place the 63 tower again'); p[k] = [r1(q[0] + u * U[0] + v * V[0]), r1(q[1] + u * U[1] + v * V[1])]; };
+  push([-2581.5, 740], 4, 0);
+  push([-2552.8, 730.2], 9, 0);
+  push([-2539.2, 716.4], 9, 0);
+  push([-2532.9, 698.6], 9, -4);
+}
+// Its footprint, turned with the shore: 38 m along it, 28 m across.
+const TOWER63_BOX = [[-19, -14], [19, -14], [19, 14], [-19, 14]].map(([a, b]) => [r1(TOWER63[0] + a * U[0] + b * V[0]), r1(TOWER63[1] + a * U[1] + b * V[1])]);
+// The tower's entrance is on its east end, towards Yeouidong-ro (the round
+// drop-off on the real map): the door's ring 23.6 m along U from the middle,
+// and the revolving door's drum between it and the wall.
+const TOWER63_DOOR = [r1(TOWER63[0] + 23.6 * U[0]), r1(TOWER63[1] + 23.6 * U[1])];
+const TOWER63_DRUM = [[19, -1.7], [22.2, -1.7], [22.2, 1.7], [19, 1.7]].map(([a, b]) => [r1(TOWER63[0] + a * U[0] + b * V[0]), r1(TOWER63[1] + a * U[1] + b * V[1])]);
 const ASSEMBLY = toGame(37.5319, 126.9139).map(r1); // the National Assembly's main building (world)
 const ROAD_K = { 'Yeoui-daero': 'primary', 'Gukhoe-daero': 'primary', 'Yeouidaebang-ro': 'primary', 'Uisadang-daero': 'secondary', 'Yeouidong-ro': 'secondary', 'Yeouiseo-ro': 'secondary' };
 const ROAD_N = {
@@ -304,6 +320,7 @@ function build() {
     ...saetgang.flatMap(bikeGap).map((p) => ({ p: p.map(local) })),
     ...edge.flatMap(bikeGap).map((p) => ({ p: p.map(local) })),
     { p: TOWER63_BOX.map(local) }, // the 63 tower (drawn by its landmark)
+    { p: TOWER63_DRUM.map(local) }, // its revolving door
   ];
   const parkW = OSM.park;
   const assembly = [[-16, -13], [16, -13], [16, 13], [-16, 13]].map(([x, z]) => [ASSEMBLY[0] + x, ASSEMBLY[1] + z]);
@@ -327,7 +344,7 @@ function build() {
       const clear = (q) => inPolygon(q[0], q[1], islandW) && edgeDist(q, islandW) > 14
         && !inPolygon(q[0], q[1], parkW) && edgeDist(q, parkW) > 4
         && !inPolygon(q[0], q[1], assemblyLawn) && edgeDist(q, assemblyLawn) > 4
-        && Math.hypot(q[0] - TOWER63[0], q[1] - TOWER63[1]) > 24;
+        && Math.hypot(q[0] - TOWER63[0], q[1] - TOWER63[1]) > 32;
       const box = buildings.length ? buildings.map((b) => b.p.map(world)) : [];
       const apart = box.every((b) => !b.some((q) => inPolygon(q[0], q[1], pw)) && !pw.some((q) => inPolygon(q[0], q[1], b)));
       if (pw.every(clear) && probe.every(offRoad) && apart) buildings.push({ h, p: pw.map(local) });
@@ -357,7 +374,7 @@ function build() {
   const landmarks = [
     { type: 'seogang', ...xz(bridgeAt(BRIDGE_LAND / 2)), ry: bridgeRy, len: r1(BRIDGE_LAND), w: BRIDGE_W },
     { type: 'arch', ...xz(bridgeAt(BRIDGE_LAND + 3)), ry: bridgeRy, w: BRIDGE_W + 2, title: 'YEOUIDO HAN RIVER PARK', sub: '여의도 한강공원', color: '#1f7a8c' },
-    { type: 'tower63', ...xz(local(TOWER63)), ry: ALONG_U, len: 20, w: 14 }, // at 1/4 (the real one is about 80 x 55 m with its plinth)
+    { type: 'tower63', ...xz(local(TOWER63)), ry: ALONG_U, len: 38, w: 28 }, // the podium at half size (the real one is about 80 x 55 m with its plinth); the tower itself: core/yeouido-models.js TOWER63
     // The fireworks' launch barges in the main channel, facing the lawn
     // (the same spots as BARGES in src/core/fireworks-show.js).
     ...BARGES.map(([u, v]) => ({ type: 'fwbarge', ...xz(at(u, v)), ry: ALONG_U + Math.PI / 2 })),
@@ -392,7 +409,7 @@ function build() {
     { kind: 'landmark', ...xz(at(13, 20)), name: name('Yeouido Han River Park', '여의도 한강공원', '汝矣島漢江公園', '汝矣岛汉江公园') },
     { kind: 'landmark', ...xz(bridgeAt(BRIDGE_LAND / 2)), name: name('Seogang Bridge', '서강대교', '西江大橋', '西江大桥') },
     { kind: 'landmark', ...xz(at(-116, 19.5)), name: name('Mul-bit Square', '물빛광장', '水光広場', '水光广场') },
-    { kind: 'landmark', ...xz(local([TOWER63[0], TOWER63[1] + 16])), name: name('63 Tower', '63빌딩', '63ビル', '63大厦') },
+    { kind: 'landmark', ...xz(local([TOWER63[0], TOWER63[1] + 26])), name: name('63 Tower', '63빌딩', '63ビル', '63大厦') },
     { kind: 'landmark', ...xz(local(centroid(parkW))), name: name('Yeouido Park', '여의도공원', '汝矣島公園', '汝矣岛公园') },
     { kind: 'landmark', ...xz(local(dalAt(parkW))), name: name('Seoul Dal', '서울달', 'ソウルダル', '首尔月亮') },
     { kind: 'landmark', ...xz(local([ASSEMBLY[0], ASSEMBLY[1] + 20])), name: name('National Assembly', '국회의사당', '国会議事堂', '国会议事堂') },
@@ -431,6 +448,7 @@ function centroid(p) { return [p.reduce((s, q) => s + q[0], 0) / p.length, p.red
 export const SPOTS = {
   'yeouido-hangang': at(120, PATH), // on the river path at the corner of the lawn, by the kiosk (where a taxi or the map drops you)
   'info-yeouido': at(-162.4, PATH - 2.5),
+  'modu-securities': local(TOWER63_DOOR), // 모두증권's ring, in front of the 63 tower's revolving door
 };
 // Yeouinaru Station (Line 5, 527): two exits, from the real 2 and 3 (OSM
 // 3403232529, 3403232528), the pair on the river side of Yeouidong-ro,

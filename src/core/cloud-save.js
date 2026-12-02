@@ -404,6 +404,24 @@ export class CloudSave {
     } catch { return { status: 'offline' }; }
   }
 
+  // Theme investing (079_invest.sql). One helper for its calls: the answer,
+  // or { status: 'offline' } when it couldn't be asked.
+  async investCall(fn, args = {}, timeoutMs = 8000) {
+    if (!this.client || !this.user) return { status: 'offline' };
+    try {
+      const call = this.client.rpc(fn, args);
+      const { data, error } = await Promise.race([call, new Promise((r) => setTimeout(() => r({ error: 'timeout' }), timeoutMs))]);
+      if (error || data == null) return { status: 'offline' };
+      return data;
+    } catch { return { status: 'offline' }; }
+  }
+  investMarket() { return this.investCall('invest_market'); }
+  investMine() { return this.investCall('invest_mine'); }
+  investHistory(theme) { return this.investCall('invest_history', { p_theme: theme }); }
+  investOrder({ op, theme, side, n }) { return this.investCall('invest_order', { p_op: op, p_theme: theme, p_side: side, p_n: n }); }
+  investCancel({ op, order }) { return this.investCall('invest_cancel', { p_op: op, p_order: order }); }
+  investSetTrend({ theme, trend }) { return this.investCall('invest_set_trend', { p_theme: theme, p_trend: trend }); }
+
   // Transfers sent to me since I was last told: { items: [{ name, n, memo }],
   // coins, ver } or null.
   async bankNews(timeoutMs = 4000) {

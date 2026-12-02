@@ -38,7 +38,7 @@ export const LANDMARK_SEARCH = [
     also: ['Namsan', 'N Tower', 'Seoul Tower', '남산', '남산타워', '서울타워'] },
   { type: 'haneultower', icon: '🗼', go: [0, 20],
     name: { en: 'Modu Tower', ko: '모두타워', ja: 'モドゥタワー', zh: 'Modu塔' } },
-  { type: 'tower63', icon: '🏢', go: [0, 12],
+  { type: 'tower63', icon: '🏢', go: [14.2, 19.1], // beside the ring of its revolving door (east end)
     name: { en: '63 Building', ko: '63빌딩', ja: '63ビル', zh: '63大厦' } },
   { type: 'naksanpin', icon: '⛰️', go: [0, 0], // Naksan Park, on the hill inside the city wall
     name: { en: 'Naksan Park (Seoul City Wall)', ko: '낙산공원 (한양도성)', ja: '駱山公園（漢陽都城）', zh: '骆山公园（汉阳都城）' },
