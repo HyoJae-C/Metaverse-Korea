@@ -5,6 +5,19 @@
 // language (繁體中文 is made from zh; a language left out reads the English).
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
+  { d: '2026-12-02', e: '🌱', t: {
+    en: "The Han River parks' lawns now have real-looking grass up close, like Seoul Plaza's",
+    ko: "한강공원 잔디밭이 가까이서 보면 시청 광장처럼 진짜 잔디 같아졌어요",
+    ja: "漢江公園の芝生が、ソウル広場のように近くで見ると本物の芝らしくなりました",
+    zh: "汉江公园的草坪走近看更像真草了，就像首尔广场的草坪",
+    es: "El césped de los parques del río Han ahora parece de verdad de cerca, como el de la plaza de Seúl",
+    fr: "Les pelouses des parcs du fleuve Han ressemblent à une vraie herbe de près, comme sur la place de Séoul",
+    id: "Rumput di taman Sungai Han kini terlihat seperti rumput asli dari dekat, seperti di Seoul Plaza",
+    th: "สนามหญ้าในสวนริมแม่น้ำฮันดูเหมือนหญ้าจริงเมื่อมองใกล้ ๆ แล้ว เหมือนที่ลานโซลพลาซ่า",
+    vi: "Bãi cỏ ở các công viên sông Hàn giờ nhìn gần như cỏ thật, giống quảng trường Seoul",
+    pt: "Os gramados dos parques do rio Han agora parecem grama de verdade de perto, como o da Praça de Seul",
+    ar: "أصبحت مروج حدائق نهر هان تبدو كعشب حقيقي عن قرب، مثل عشب ساحة سيول",
+  } },
   { d: '2026-12-02', e: '💻', t: {
     en: "Every home now has a computer: buy and sell investments at your desk (1% fee, free at Modu Securities)",
     ko: "이제 모든 집에 컴퓨터가 있어요. 책상 앞에서 집에서도 투자를 사고팔 수 있어요(수수료 1%, 모두증권 창구는 무료)",
@@ -147,18 +160,5 @@ export const NEWS = [
     vi: "Ban đêm tối hơn, nên đèn neon, cửa sổ sáng đèn và các màn trình diễn rực rỡ hơn",
     pt: "As noites estão mais escuras: neons, janelas acesas e shows brilham mais",
     ar: "صارت الليالي أكثر عتمة، فتتوهج لافتات النيون والنوافذ المضيئة والعروض أكثر",
-  } },
-  { d: '2026-12-01', e: '🏝️', t: {
-    en: "Swing in a hammock at home, and friends who visit can swing too. Everyone in the room sees it",
-    ko: "집 해먹에 누워 흔들어 보세요. 놀러 온 친구도 흔들 수 있고, 방 안 모두에게 보여요",
-    ja: "おうちのハンモックでゆらゆら。遊びに来た友だちも揺らせて、部屋のみんなに見えます",
-    zh: "躺在家里的吊床上荡一荡，来玩的朋友也能荡，房间里的人都看得到",
-    es: "Mécete en la hamaca de casa; los amigos que te visiten también pueden, y todos en la sala lo ven",
-    fr: "Balance-toi dans le hamac chez toi ; tes amis aussi, et tout le monde dans la pièce le voit",
-    id: "Berayun di hammock rumahmu, teman yang berkunjung juga bisa, dan semua orang di ruangan melihatnya",
-    th: "นอนไกวเปลญวนที่บ้าน เพื่อนที่มาเยี่ยมก็ไกวได้ และทุกคนในห้องเห็นด้วย",
-    vi: "Đung đưa trên võng ở nhà, bạn bè ghé chơi cũng đung đưa được, và mọi người trong phòng đều thấy",
-    pt: "Balance na rede de casa; os amigos que visitarem também podem, e todos na sala veem",
-    ar: "تأرجح في أرجوحة الشبكة في بيتك، ويمكن لأصدقائك الزائرين التأرجح أيضًا، ويراك كل من في الغرفة",
   } },
 ];
