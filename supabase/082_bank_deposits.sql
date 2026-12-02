@@ -4,7 +4,7 @@
 --     during the week before (money put in on Sunday night earns nothing
 --     until it has stayed a whole week). 2.6% a year: 0.05% a week.
 --   정기예금 (term deposits): money moved from the savings account and
---     locked for 2, 12 or 24 weeks or a year (52 weeks), at 5%, 8%, 10% or
+--     locked for 2, 4, 12 or 24 weeks or a year (52 weeks), at 5%, 6%, 8%, 10% or
 --     13% a year. When it ends, the money and its interest go back into the
 --     savings account. Taken out early: only the money comes back, no
 --     interest.
@@ -19,12 +19,12 @@
 --   savings_rate   0.0005   interest a week on the savings account
 --   savings_cap    0        0: no cap (else interest is paid on at most this
 --                           much, and the account holds at most this much)
---   deposit_rates  {"2":0.05,"12":0.08,"24":0.10,"52":0.13}
+--   deposit_rates  {"2":0.05,"4":0.06,"12":0.08,"24":0.10,"52":0.13}
 --                           weeks → interest a YEAR; a term earns
 --                           rate × weeks / 52 of what was put in
 --   deposit_min    10000    smallest term deposit
 --   update public.wallet_settings set savings_rate = 0.0005 where id = 1;
---   update public.wallet_settings set deposit_rates = '{"2":0.05,"12":0.08,"24":0.10,"52":0.13}' where id = 1;
+--   update public.wallet_settings set deposit_rates = '{"2":0.05,"4":0.06,"12":0.08,"24":0.10,"52":0.13}' where id = 1;
 --
 --   savings_status()            { status, open, amount, low, week (interest
 --                                 next Monday on what's in now), next (that
@@ -45,7 +45,7 @@
 --   order by s.amount desc limit 50;
 
 alter table public.wallet_settings add column if not exists deposit_rates jsonb not null
-  default '{"2":0.05,"12":0.08,"24":0.10,"52":0.13}';
+  default '{"2":0.05,"4":0.06,"12":0.08,"24":0.10,"52":0.13}';
 alter table public.wallet_settings add column if not exists deposit_min bigint not null default 10000;
 
 -- Pay what 078 owed up to today the old way (0.1% a day) before the rules

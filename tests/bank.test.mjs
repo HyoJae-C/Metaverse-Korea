@@ -180,7 +180,7 @@ test('savings: 0.1% a day on up to 5,000,000, worked out by the server (078)', (
 
 test('082: a savings account paid every Monday on the week\'s lowest amount, term deposits, no cap', async () => {
   const sql = read('supabase/082_bank_deposits.sql');
-  assert.match(sql, /\{"2":0\.05,"12":0\.08,"24":0\.10,"52":0\.13\}/, '2, 12, 24 weeks and a year at 5, 8, 10, 13% a year (Yozi 2026-12-02)');
+  assert.match(sql, /\{"2":0\.05,"4":0\.06,"12":0\.08,"24":0\.10,"52":0\.13\}/, '2, 4, 12, 24 weeks and a year at 5, 6, 8, 10, 13% a year (Yozi 2026-12-02)');
   assert.match(sql, /savings_rate = 0\.0005, savings_cap = 0/, '2.6% a year, no cap');
   assert.match(sql, /extract\(isodow from today\)/, 'Mondays');
   assert.match(sql, /at time zone 'Asia\/Seoul'/, 'Korean Mondays');

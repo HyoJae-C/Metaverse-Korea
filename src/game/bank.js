@@ -4,7 +4,7 @@
 // 077_bank_rules.sql holds side accounts back (7 days + 35 missions,
 // 1,000,000 kept, 250,000 a day, friends only). Savings are open to
 // everyone (082_bank_deposits.sql): a savings account paid every Monday on
-// the week's lowest amount, and term deposits of 2, 12 or 24 weeks or a year.
+// the week's lowest amount, and term deposits of 2, 4, 12 or 24 weeks or a year.
 import { checkSend, parseAmount, sendCap } from '../core/bank.js';
 import { localName, getLanguage } from '../core/i18n.js';
 import { newOpId } from '../core/wallet.js';
