@@ -170,6 +170,11 @@ try {
   if (shotDir) await a.screenshot({ path: shotDir + '/thief-safe-open.png' });
   await a.click('#bg-panel .bg-x');
 
+  // Snakes & Ladders against the computer runs only when asked for (E2E_LADDERS=1), not in CI
+  // (Yozi 2026-12-02: "뱀사다리는 앞으로 거기에 넣지 마, 관련 없잖아"). On CI's runner this step stood still for
+  // 30 s now and then, on pull requests that never touched the board games (#989, #1009, #1014, #1021); each
+  // time the panel's clock was stuck at 30, as if the page had stopped. Not seen on a desk machine; the cause is not found.
+  if (process.env.E2E_LADDERS === '1') {
   step = 'A rolls the dice at Snakes & Ladders against the computer';
   await openPanel(a);
   await a.waitForSelector('#bg-panel.on [data-game="ladders"]');
@@ -230,6 +235,7 @@ try {
   if (shotDir) { await a.waitForTimeout(1800); await a.screenshot({ path: shotDir + '/ladders-ranks.png' }); }
   await a.evaluate(() => clearInterval(window.__ladHold));
   await a.click('#bg-panel .bg-x');
+  }
 
   step = 'One Card against the computer: a card that fits goes on the pile, else a card is drawn; a 7 asks for a suit';
   await openPanel(a);

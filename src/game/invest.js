@@ -10,6 +10,7 @@
 import { localName, getLanguage } from '../core/i18n.js';
 import { newOpId } from '../core/wallet.js';
 import { parseTrendCommand, pctText, THEME_ICON, sectorOf, liveQuote, priceText, marketOpen, BOARD_LINES } from '../core/invest.js';
+const NEWS_LINES = 5; // (core/invest-hall.js NEWS_LINES: the room's code loads with the room)
 
 // The desk's name and walk-up button: shown before the window's code loads.
 export const INVEST_LABEL = {
@@ -59,6 +60,10 @@ export function createInvest(game) {
   // few sectors each, so the text is big enough to read (Yozi 2026-12-02:
   // all 28 at once was "보기 너무 힘들지").
   let wall = null, wallPage = 0;
+  // Under the board's title: the market's mood and where it comes from (the
+  // Bank of Korea asks for its name and "processed" wherever its index is used).
+  const WALL_SOURCE = { en: 'Bank of Korea News Sentiment Index, processed', ko: '한국은행 뉴스심리지수 참고(가공)', ja: '韓国銀行ニュース心理指数を参考（加工）', zh: '参考韩国银行新闻情绪指数（经加工）' };
+  const wallFoot = () => { const m = K.moodText(mk); return m ? `${m}  ·  ${L(WALL_SOURCE)}` : ''; };
   function paintWall() {
     if (!wall || !mk || !K) return;
     const line = (t, icon) => { const q = liveQuote(t); return { name: (icon ? (THEME_ICON[t.id] || '') + ' ' : '') + K.themeName(t.id), price: priceText(t.id, q.price), change: q.change, pct: pctText(q.change).replace(/^[+-]/, '') }; };
@@ -66,7 +71,20 @@ export function createInvest(game) {
     const rest = mk.themes.filter((t) => t.sector || sectorOf(t.id));
     const size = BOARD_LINES * 2, pages = Math.max(1, Math.ceil(rest.length / size)), at = wallPage % pages;
     wall.draw(rest.slice(at * size, at * size + size).map((t) => line(t, true)), `${place()}  ·  ${K.dayText(mk.at || mk.day)}`,
-      { pinned: pinned.map((t) => line(t, true)), page: pages > 1 ? `${at + 1} / ${pages}` : '' });
+      { foot: wallFoot(), pinned: pinned.map((t) => line(t, true)), page: pages > 1 ? `${at + 1} / ${pages}` : '' });
+  }
+  // The news screen across the lobby: the rumours and how they came out,
+  // newest first (asked for once per price time).
+  let newsWall = null, newsAt = '';
+  async function paintNews() {
+    const n = newsWall;
+    if (!n || !mk || !K) return;
+    if (newsAt === (mk.at || mk.day)) return;
+    const r = await cloud.investNews(7);
+    if (n !== newsWall || r?.status !== 'ok') return;
+    newsAt = mk.at || mk.day;
+    const lines = K.newsFeed(r.items).slice(0, NEWS_LINES).map((x) => ({ when: K.dayText(x.at), text: `${x.icon} ${x.text}`, dir: x.dir }));
+    n.draw(`📰 ${L(K.INVEST_TEXT.newsWall)}`, lines.length ? lines : [{ text: L(K.INVEST_TEXT.noNews), dir: 0 }], L(K.INVEST_TEXT.rumorHow));
   }
   // The graph screen beside it: the index, then each theme, a few seconds
   // each. A theme's prices are asked for once per price time.
@@ -89,20 +107,21 @@ export function createInvest(game) {
     const q = liveQuote(t);
     g.draw({ title: `${THEME_ICON[t.id] || ''} ${K.themeName(t.id)}`, price: priceText(t.id, q.price), change: q.change, pct: pctText(q.change).replace(/^[+-]/, ''), points: q.price !== Number(t.price) ? [...h.points, q.price] : h.points, from: h.from, to: h.to, places: t.id === 'all' || t.id === 'inv' ? 2 : 0 });
   }
-  async function showBoard(board, chart = null) {
+  async function showBoard(board, chart = null, news = null) {
     wall = board;
     graph = chart;
+    newsWall = news; newsAt = '';
     graphAt = 0; wallPage = 0;
     clearInterval(graphTimer);
     await kit();
-    if (await load()) paintWall();
+    if (await load()) { paintWall(); paintNews(); }
     if (!chart || graph !== chart) return;
     paintGraph();
     let n = 0;
     graphTimer = setInterval(() => {
       if (!atDesk() || graph !== chart) { clearInterval(graphTimer); if (graph === chart) graph = null; return; }
       if (document.hidden) return;
-      if (++n % 2 === 0) { paintGraph(); wallPage++; paintWall(); } // the board's next page
+      if (++n % 2 === 0) { paintGraph(); wallPage++; paintWall(); paintNews(); } // the board's next page
       else if (marketOpen()) paintWall(); // its prices stir between price times
     }, GRAPH_S * 500);
   }
@@ -126,7 +145,16 @@ export function createInvest(game) {
     board();
   }
 
-  const board = () => ui.board(place(), { mk: view(), coins: game.wallet.coins, onTheme: theme, onMine: myPage, fee: feeRate(), where });
+  const board = () => ui.board(place(), { mk: view(), coins: game.wallet.coins, onTheme: theme, onMine: myPage, onNews: where === 'desk' ? null : newsPage, fee: feeRate(), where });
+  // The computer: the last 7 days' news as a list that stands still (Yozi
+  // 2026-12-02; the lobby's screen scrolls past). Today in Korea first.
+  async function newsPage() {
+    const my = ++asking;
+    const r = await cloud.investNews(7);
+    if (my !== asking || !ui.open || !atDesk()) return;
+    const today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+    ui.news(place(), { items: r?.status === 'ok' ? K.newsFeed(r.items) : [], today, onBack: board });
+  }
   // A friend's computer: the prices, not the buttons.
   const view = () => (trades() ? mk : { ...mk, open: false, look: true });
   const myPage = () => ui.mine(place(), { mk, mine, onTheme: theme, onCancel: cancel, onBack: board });
