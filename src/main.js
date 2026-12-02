@@ -8158,11 +8158,11 @@ if (new URLSearchParams(location.search).has('debug')) {
     openBank: () => bankGame.openBank(),
     investStub: (open = true) => { // (try 모두증권 without a server)
       const themes = ['semi', 'ai', 'kpop', 'game', 'auto', 'battery', 'beauty', 'bio', 'bank', 'build', 'steel', 'energy', 'ship'].map((id, i) => ({ id, price: 10000 + ((i * 7919) % 2600) - 900, change: (((i * 37) % 13) - 6) / 100, news: i === 1 ? 2 : 0 }));
-      const mine = { status: 'ok', coins: wallet.coins, ver: 0, holdings: [{ theme: 'ai', units: 12.5, cost: 120000 }], orders: [{ id: 'o1', theme: 'semi', side: 'buy', won: 50000, units: 0, status: 'pending', day: '2026-12-03' }] };
+      const mine = { status: 'ok', coins: wallet.coins, ver: 0, holdings: [{ theme: 'ai', units: 12.5, cost: 120000 }], orders: [{ id: 'o1', theme: 'semi', side: 'buy', won: 50000, units: 0, status: 'pending', day: '2026-12-02', fill: '2026-12-02 12:00' }] };
       Object.assign(cloud, {
-        investMarket: async () => ({ status: 'ok', open, day: '2026-12-02', next: '2026-12-03', themes }), investMine: async () => mine,
+        investMarket: async () => ({ status: 'ok', open, day: '2026-12-02', at: '2026-12-02 10:30', next: '2026-12-02 12:00', themes }), investMine: async () => mine,
         investHistory: async () => Array.from({ length: 30 }, (_, i) => ({ day: '', price: 10000 + Math.sin(i / 3) * 600 + i * 25, change: 0 })),
-        investOrder: async () => ({ status: 'ok', coins: wallet.coins, ver: 0, day: '2026-12-03' }), investCancel: async () => ({ status: 'late' }),
+        investOrder: async () => ({ status: 'ok', coins: wallet.coins, ver: 0, day: '2026-12-02', at: '2026-12-02 12:00' }), investCancel: async () => ({ status: 'late' }),
       });
     },
     investOpen: () => invest.investUi?.open && document.querySelector('#invest-panel')?.textContent,

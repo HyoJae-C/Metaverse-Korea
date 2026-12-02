@@ -1,6 +1,7 @@
 // Theme investing (투자하기): the rules the game shows. Prices are made and
-// orders filled by the server (supabase/079_invest.sql): an order fills at
-// the next 15:30 KST weekday close, never at a price already known.
+// orders filled by the server (supabase/079_invest.sql, 081_invest_slots.sql):
+// four prices a weekday, and an order fills at the next one, never at a price
+// already known.
 
 export const THEMES = ['semi', 'ai', 'kpop', 'game', 'auto', 'battery', 'beauty', 'bio', 'bank', 'build', 'steel', 'energy', 'ship'];
 export const THEME_ICON = {
@@ -60,16 +61,21 @@ export function sellUnits(units, share) {
   return Math.floor(u * share * 1e8) / 1e8;
 }
 
-// The close an order placed at `at` fills at, as 'YYYY-MM-DD' (Korean days):
-// that weekday if before 15:30 KST, else the next weekday. Same as the
-// server's invest_fill_day (shown before asking; the server decides).
-export function fillDay(at = new Date()) {
+// When prices are made, every weekday (Korean time): the market's 390
+// minutes cut 90, 90, 90 and 120 (Yozi 2026-12-02).
+export const PRICE_TIMES = ['10:30', '12:00', '13:30', '15:30'];
+
+// The price an order placed at `at` fills at, as 'YYYY-MM-DD HH:MM' (Korean
+// time): the first price time after it, on a weekday. Same as the server's
+// invest_next_at (the server decides; this is for tests and notes).
+export function fillAt(at = new Date()) {
   const k = new Date(at.getTime() + 9 * 3600e3); // Korean wall clock, read as UTC
   let d = new Date(Date.UTC(k.getUTCFullYear(), k.getUTCMonth(), k.getUTCDate()));
   const weekend = (x) => x.getUTCDay() === 0 || x.getUTCDay() === 6;
-  const late = k.getUTCHours() * 60 + k.getUTCMinutes() >= 15 * 60 + 30;
-  if (weekend(d) || late) {
-    do d = new Date(d.getTime() + 86400e3); while (weekend(d));
-  }
-  return d.toISOString().slice(0, 10);
+  const now = k.getUTCHours() * 60 + k.getUTCMinutes();
+  const mins = (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3));
+  const t = weekend(d) ? null : PRICE_TIMES.find((x) => now < mins(x));
+  if (t) return `${d.toISOString().slice(0, 10)} ${t}`;
+  do d = new Date(d.getTime() + 86400e3); while (weekend(d));
+  return `${d.toISOString().slice(0, 10)} ${PRICE_TIMES[0]}`;
 }

@@ -1,6 +1,7 @@
 // Theme investing (투자하기) at a securities desk (store workshop 'invest',
-// 모두증권 in the 63 tower). The server makes each weekday's 15:30 close and
-// fills orders at the next one (supabase/079_invest.sql); this asks it and
+// 모두증권 in the 63 tower). The server makes four prices a weekday (10:30,
+// 12:00, 13:30, 15:30 KST) and fills orders at the next one
+// (supabase/079_invest.sql, 081_invest_slots.sql); this asks it and
 // shows the window (ui/invest-ui.js, loaded on first use). Operators set a
 // theme's trend with "/흐름 반도체 상승" in the chat.
 import { localName, getLanguage } from '../core/i18n.js';
@@ -48,7 +49,7 @@ export function createInvest(game) {
   function paintWall() {
     if (!wall || !mk || !K) return;
     wall.draw(mk.themes.map((t) => ({ name: K.themeName(t.id), price: Number(t.price).toLocaleString('en-US', { maximumFractionDigits: 0 }), change: t.change, pct: pctText(t.change).replace(/^[+-]/, '') })),
-      `${place()}  ·  ${K.dayText(mk.day)}`);
+      `${place()}  ·  ${K.dayText(mk.at || mk.day)}`);
   }
   async function showBoard(board) {
     wall = board;
@@ -101,7 +102,7 @@ export function createInvest(game) {
 
   async function placed(id, r) {
     game.sfx?.pop?.();
-    shop.toast(K.fmt(K.L(K.INVEST_TEXT.ordered), { day: K.dayText(r.day) }));
+    shop.toast(K.fmt(K.L(K.INVEST_TEXT.ordered), { day: K.dayText(r.at || r.day) }));
     await load();
     if (ui.open && atDesk()) theme(id);
     return '';

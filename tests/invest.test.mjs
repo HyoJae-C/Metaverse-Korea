@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 globalThis.localStorage = { getItem: () => null, setItem: () => {}, removeItem: () => {} };
-const { THEMES, THEME_ICON, parseTrendCommand, pctText, unitsText, holdingWorth, sellUnits, fillDay } = await import('../src/core/invest.js');
+const { THEMES, THEME_ICON, parseTrendCommand, pctText, unitsText, holdingWorth, sellUnits, fillAt, PRICE_TIMES } = await import('../src/core/invest.js');
 const { INVEST_TEXT, THEME_NAME, whyText, newsText, dayText } = await import('../src/ui/invest-ui.js');
 const { INVEST_LABEL } = await import('../src/game/invest.js');
 const { CloudSave } = await import('../src/core/cloud-save.js');
@@ -39,16 +39,22 @@ test('every word in every language', () => {
   }
 });
 
-test('an order fills at the next 15:30 weekday close, as the server works it out', () => {
+test('four prices a weekday (90, 90, 90, 120 minutes); an order fills at the next one, as the server works it out', () => {
   const at = (s) => new Date(s);
-  assert.equal(fillDay(at('2026-12-02T15:29:00+09:00')), '2026-12-02', 'Wednesday before the close');
-  assert.equal(fillDay(at('2026-12-02T15:30:00+09:00')), '2026-12-03', 'at the close: tomorrow');
-  assert.equal(fillDay(at('2026-12-04T16:00:00+09:00')), '2026-12-07', 'Friday evening: Monday');
-  assert.equal(fillDay(at('2026-12-05T10:00:00+09:00')), '2026-12-07', 'Saturday: Monday');
-  assert.equal(fillDay(at('2026-12-01T23:30:00Z')), '2026-12-02', 'a Korean day, not UTC');
-  const sql = read('supabase/079_invest.sql');
-  assert.match(sql, /k::time >= time '15:30'/);
+  assert.deepEqual(PRICE_TIMES, ['10:30', '12:00', '13:30', '15:30']);
+  const mins = PRICE_TIMES.map((t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3)));
+  assert.deepEqual([540, ...mins].slice(1).map((m, i) => m - [540, ...mins][i]), [90, 90, 90, 120], 'the market\'s 390 minutes from 09:00');
+  assert.equal(fillAt(at('2026-12-02T10:29:00+09:00')), '2026-12-02 10:30', 'Wednesday morning');
+  assert.equal(fillAt(at('2026-12-02T10:30:00+09:00')), '2026-12-02 12:00', 'at a price time: the next one');
+  assert.equal(fillAt(at('2026-12-02T13:45:00+09:00')), '2026-12-02 15:30');
+  assert.equal(fillAt(at('2026-12-02T15:30:00+09:00')), '2026-12-03 10:30', 'after the last: tomorrow morning');
+  assert.equal(fillAt(at('2026-12-04T16:00:00+09:00')), '2026-12-07 10:30', 'Friday evening: Monday');
+  assert.equal(fillAt(at('2026-12-05T11:00:00+09:00')), '2026-12-07 10:30', 'Saturday: Monday');
+  assert.equal(fillAt(at('2026-12-01T23:30:00Z')), '2026-12-02 10:30', 'a Korean day, not UTC');
+  const sql = read('supabase/081_invest_slots.sql');
+  assert.match(sql, /array\[time '10:30', time '12:00', time '13:30', time '15:30'\]/);
   assert.match(sql, /at time zone 'Asia\/Seoul'/);
+  assert.match(sql, /if k::time < t then return d \+ t/, 'strictly the next price');
 });
 
 test('operators\' /흐름 command', () => {
@@ -70,6 +76,7 @@ test('numbers on the board', () => {
   assert.equal(sellUnits(9.4219214, 1), 9.4219214, 'all is exactly what is held');
   assert.equal(sellUnits(9.4219214, 0.5), 4.7109607);
   assert.equal(dayText('2026-12-03'), '12/3');
+  assert.equal(dayText('2026-12-03 10:30'), '12/3 10:30');
   assert.equal(newsText('semi', 0.08, 0), '');
   assert.ok(newsText('semi', 0.08, 2).length > 0);
   assert.notEqual(newsText('semi', 0.08, 1), newsText('semi', -0.08, 1));
@@ -109,6 +116,21 @@ test('the server: receipts, next close, no limit on getting rich (079)', () => {
     assert.ok(sql.includes(`grant execute on function public.${f} to authenticated`), f);
   }
   for (const f of ['invest_fill(date)', 'invest_catch_up()']) {
+    assert.ok(sql.includes(`revoke all on function public.${f} from public, anon, authenticated`), f + ' is the server\'s own');
+  }
+});
+
+test('081: four prices a day move like one day of 079, orders at the next price', () => {
+  const sql = read('supabase/081_invest_slots.sql');
+  assert.match(sql, /s\.invest_drift \/ 4 \+ t\.vol \* \(0\.25 \* t\.trend \/ 4 \+ \(0\.6 \* m \+ 0\.8 \* public\.invest_normal\(\)\) \/ 2\)/, 'a quarter of the drift and trend, half the spread');
+  assert.match(sql, /greatest\(base \* \(1 - s\.invest_cap\), least\(base \* \(1 \+ s\.invest_cap\), p\)\)/, 'a day moves at most ±invest_cap from the day before');
+  assert.match(sql, /public\.invest_last_at\(now\(\)\) >= o\.fill_at/, 'no cancelling once its price is made');
+  assert.doesNotMatch(sql, /invest_max|day_max|per_player/, 'no limit on how much one player invests or wins');
+  assert.ok(sql.indexOf('perform 1 from public.invest_orders where status = \'pending\'') < sql.indexOf('for o in select * from public.invest_orders'), 'orders locked before any wallet');
+  for (const f of ['invest_market()', 'invest_mine()', 'invest_history(text)', 'invest_order(uuid, text, text, numeric)', 'invest_cancel(uuid, uuid)']) {
+    assert.ok(sql.includes(`grant execute on function public.${f} to authenticated`), f);
+  }
+  for (const f of ['invest_fill(timestamp)', 'invest_catch_up()']) {
     assert.ok(sql.includes(`revoke all on function public.${f} from public, anon, authenticated`), f + ' is the server\'s own');
   }
 });
