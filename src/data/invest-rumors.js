@@ -190,3 +190,70 @@ export function rumorSet(sector, dir, n, lang, at = '', id = '') {
   const set = dir < 0 && h % 4 === 0 ? BOSS_RUMORS[(h >>> 2) % BOSS_RUMORS.length] : RUMORS[sector][dir > 0 ? 'up' : 'down'][k];
   return set?.[lang] || null;
 }
+
+// Market news (supabase/094_invest_stories.sql, kind 'macro'): n is the event
+// (1 oil, 2 interest rates, 3 the won, 4 electric car support, 5 chip export
+// rules, 6 visitor visas, 7 housing plans, 8 rules on games and shows), and
+// which sectors it moves is the server's (invest_macro_sign). All made up: no
+// real country, person or policy.
+const m = (ko, koYes, koNo, en, enYes, enNo) => ({ ko: [ko, koYes, koNo], en: [en, enYes, enNo] });
+export const MACRO_NEWS = [
+  { up: m('산유국 모임, 원유 감산을 논의 중이라는 입장', '산유국 감산 합의… 유가 급등', '감산 합의 불발… 유가 하락', 'Oil producers say they are discussing output cuts', 'Oil producers agree to cut: oil jumps', 'No deal on cuts: oil falls'),
+    down: m('산유국 모임, 원유 증산을 논의 중이라는 입장', '산유국 증산 합의… 유가 급락', '증산 합의 불발… 유가 상승', 'Oil producers say they are discussing pumping more', 'Oil producers agree to pump more: oil drops', 'No deal on pumping more: oil rises') },
+  { up: m('중앙은행, 금리 인하를 검토 중이라는 입장', '기준금리 인하', '기준금리 동결… 인하 기대 꺾여', 'The central bank says it is weighing a rate cut', 'The central bank cuts rates', 'Rates on hold: hopes of a cut fade'),
+    down: m('중앙은행, 금리 인상을 검토 중이라는 입장', '기준금리 인상', '기준금리 동결… 인상 우려 덜어', 'The central bank says it is weighing a rate rise', 'The central bank raises rates', 'Rates on hold: fears of a rise ease') },
+  { up: m('외환 당국, 환율 상승을 지켜보겠다는 입장', '환율 급등… 수출 기업에 유리', '환율 안정… 수출 기대 꺾여', 'Currency officials say they will let the won slide', 'The won slides: good for exporters', 'The won steadies: exporters\' hopes fade'),
+    down: m('외환 당국, 환율 안정에 나서겠다는 입장', '환율 급락… 수출 기업에 부담', '환율 다시 상승… 수출 기업 한숨 돌려', 'Currency officials say they will prop up the won', 'The won jumps: a weight on exporters', 'The won slips again: exporters breathe out') },
+  { up: m('정부, 전기차 보조금 확대를 검토 중이라는 입장', '전기차 보조금 확대 확정', '보조금 확대 보류', 'The government says it is weighing more support for electric cars', 'More support for electric cars is confirmed', 'More support for electric cars is shelved'),
+    down: m('정부, 전기차 보조금 축소를 검토 중이라는 입장', '전기차 보조금 축소 확정', '보조금 축소 철회', 'The government says it is weighing less support for electric cars', 'Less support for electric cars is confirmed', 'The cut to electric car support is dropped') },
+  { up: m('정부, 반도체 수출 규제 완화를 협의 중이라는 입장', '반도체 수출 규제 완화', '규제 완화 협의 결렬', 'The government says it is in talks to ease chip export rules', 'Chip export rules are eased', 'Talks on easing chip rules break down'),
+    down: m('정부, 반도체 수출 규제 강화를 검토 중이라는 입장', '반도체 수출 규제 강화', '규제 강화 철회', 'The government says it is weighing tighter chip export rules', 'Chip export rules are tightened', 'Tighter chip rules are dropped') },
+  { up: m('정부, 관광 비자 완화를 검토 중이라는 입장', '관광 비자 완화 확정… 방문객 기대', '비자 완화 보류', 'The government says it is weighing easier visitor visas', 'Easier visitor visas are confirmed', 'Easier visitor visas are shelved'),
+    down: m('정부, 입국 심사 강화를 검토 중이라는 입장', '입국 심사 강화 확정… 방문객 감소 우려', '입국 심사 강화 철회', 'The government says it is weighing stricter entry checks', 'Stricter entry checks are confirmed', 'Stricter entry checks are dropped') },
+  { up: m('정부, 주택 공급 확대 대책을 준비 중이라는 입장', '주택 공급 확대 대책 발표', '주택 대책 발표 연기', 'The government says it is preparing a plan to build more homes', 'A plan to build more homes is announced', 'The housing plan is put off'),
+    down: m('정부, 대출 규제 강화를 검토 중이라는 입장', '대출 규제 강화 발표', '대출 규제 강화 보류', 'The government says it is weighing tighter loan rules', 'Tighter loan rules are announced', 'Tighter loan rules are shelved') },
+  { up: m('정부, 게임·공연 규제 완화를 검토 중이라는 입장', '게임·공연 규제 완화 확정', '규제 완화 보류', 'The government says it is weighing looser rules on games and shows', 'Looser rules on games and shows are confirmed', 'Looser rules on games and shows are shelved'),
+    down: m('정부, 게임·공연 규제 강화를 검토 중이라는 입장', '게임·공연 규제 강화 확정', '규제 강화 철회', 'The government says it is weighing stricter rules on games and shows', 'Stricter rules on games and shows are confirmed', 'Stricter rules on games and shows are dropped') },
+];
+
+// A big day in the air (kind 'big'): few of them happen, and then the price
+// moves 20 to 30%; the rest go a little the other way.
+export const BIG_NEWS = {
+  up: [
+    r('{t}, 인수 제안을 받아 검토 중이라는 입장', '{t}, 높은 값에 인수 합의… 주가 급등', '{t}, 인수 협상 결렬', '{t} says it is weighing a takeover offer', '{t} agrees a rich takeover: shares soar', '{t}: the takeover talks break down'),
+    r('{t}, 초대형 계약의 마지막 협상 중이라는 입장', '{t}, 초대형 계약 체결… 주가 급등', '{t}, 초대형 계약 무산', '{t} says it is in final talks on a giant deal', '{t} signs a giant deal: shares soar', '{t}: the giant deal falls through'),
+    r('{t}, 세계 첫 기술의 검증을 받는 중이라는 입장', '{t}, 세계 첫 기술 검증 통과… 주가 급등', '{t}, 기술 검증 통과 못 해', '{t} says a world-first technology is being checked', '{t}: the world first passes its checks, shares soar', '{t}: the technology fails its checks'),
+  ],
+  down: [
+    r('{t}, 회계 감사를 다시 받는다는 입장', '{t}, 분식회계 확인… 주가 급락', '{t}, 재감사 결과 문제없음', '{t} says its books are being audited again', '{t}: the books were cooked, shares plunge', '{t}: the second audit finds nothing wrong'),
+    r('{t}, 임원 횡령 의혹을 조사한다는 입장', '{t}, 임원 횡령 확인… 주가 급락', '{t}, 횡령 의혹 사실 아냐', '{t} says it is looking into claims a director stole funds', '{t}: a director did steal funds, shares plunge', '{t}: the theft claims are found untrue'),
+    r('{t}, 주력 공장 사고 원인을 조사 중이라는 입장', '{t}, 대형 사고로 생산 전면 중단… 주가 급락', '{t}, 사고 경미… 정상 가동', '{t} says it is looking into an accident at its main plant', '{t}: a major accident stops all output, shares plunge', '{t}: the accident was minor, plant runs as usual'),
+  ],
+};
+
+// Odd news (kind 'odd'): nobody can tell which way it goes, and it is a coin
+// toss (Yozi 2026-12-03: "대표가 길에서 막춤 … 이건 그냥 50%", "찍먹파냐 부먹파냐
+// 토론한 것으로 밝혀져…"). No real person, song or brand.
+export const ODD_NEWS = [
+  { ko: '{t} 대표, 어젯밤 길에서 막춤 춘 것으로 확인돼…', en: '{t}\'s boss was seen dancing wildly in the street last night…' },
+  { ko: '{t} 대표, 탕수육 찍먹파냐 부먹파냐 토론한 것으로 밝혀져…', en: '{t}\'s boss was found debating: pour the sauce or dip?' },
+  { ko: '{t} 대표, 회의 중 민트초코를 주문한 것으로 알려져…', en: '{t}\'s boss is said to have ordered mint chocolate in a meeting…' },
+  { ko: '{t} 임원진, 점심 메뉴를 두고 40분간 논의한 것으로 전해져…', en: '{t}\'s directors are said to have spent 40 minutes on the lunch menu…' },
+  { ko: '{t} 대표, 새벽 한강에서 혼자 라면 먹는 모습 포착…', en: '{t}\'s boss was spotted eating ramyeon alone by the river at dawn…' },
+  { ko: '{t} 본사 앞 붕어빵 줄에 대표가 서 있었던 것으로 확인돼…', en: '{t}\'s boss was seen queuing for bungeoppang outside the office…' },
+  { ko: '{t} 대표, 신입 사원과 노래방에서 3시간 있었던 것으로 밝혀져…', en: '{t}\'s boss was found to have sung karaoke with a new hire for 3 hours…' },
+  { ko: '{t} 대표, 깻잎 논쟁에 "떼어 준다"는 입장…', en: '{t}\'s boss on the perilla leaf question: "I\'d peel it off for them"…' },
+  { ko: '{t} 회의실 화이트보드에 "일단 해 보자"만 적혀 있었던 것으로 알려져…', en: 'The whiteboard at {t} is said to have read only "Let\'s just try"…' },
+  { ko: '{t} 대표, 출근길에 계단 두 칸씩 오른 것으로 확인돼…', en: '{t}\'s boss was seen taking the stairs two at a time this morning…' },
+];
+
+// The lines of news that is not a company's usual kind, in a language that
+// has them: [said, if it happened, if not] for 'macro' and 'big', one line for
+// 'odd' (which way it went is the price's to say); null otherwise.
+export function kindSet(kind, dir, n, lang) {
+  const k = Math.max(1, Number(n) || 1) - 1, way = dir > 0 ? 'up' : 'down';
+  if (kind === 'macro') return MACRO_NEWS[k % MACRO_NEWS.length][way][lang] || null;
+  if (kind === 'big') return BIG_NEWS[way][k % BIG_NEWS[way].length][lang] || null;
+  if (kind === 'odd') return ODD_NEWS[k % ODD_NEWS.length][lang] || null;
+  return null;
+}

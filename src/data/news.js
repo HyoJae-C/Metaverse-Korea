@@ -5,6 +5,19 @@
 // language (繁體中文 is made from zh; a language left out reads the English).
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
+  { d: '2026-12-03', e: '🌐', t: {
+    en: "Modu Securities news now adds up: a run of ▲▲ makes the next likelier. Plus market news and rare ±30% days",
+    ko: "모두증권 소식이 쌓여요. ▲▲처럼 이어지면 다음 소식이 맞을 확률이 올라요. 시장 뉴스, 애매한 소식, 드문 ±30%도 생겼어요",
+    ja: "モドゥ証券のニュースが積み重なります。▲▲と続くと次が当たりやすく。市場ニュース、謎ニュース、まれな±30%も",
+    zh: "MODU证券的消息会累积：连续▲▲时下一条更可能成真。还有市场消息、奇怪消息和罕见的±30%",
+    es: "Las noticias de Modu Securities se acumulan: una racha ▲▲ hace más probable la siguiente. Y días raros de ±30%",
+    fr: "Les infos de Modu Securities s'additionnent : une série ▲▲ rend la suivante plus probable. Et de rares ±30 %",
+    id: "Kabar Modu Securities kini menumpuk: deret ▲▲ membuat berikutnya lebih mungkin. Ada juga hari ±30% yang langka",
+    th: "ข่าวโมดูซีเคียวริตีส์สะสมได้แล้ว: ถ้า ▲▲ ต่อเนื่อง ข่าวถัดไปยิ่งมีโอกาสจริง และมีวัน ±30% นานๆ ครั้ง",
+    vi: "Tin Modu Securities nay cộng dồn: chuỗi ▲▲ khiến tin sau dễ thành hơn. Thêm tin thị trường và ngày ±30% hiếm",
+    pt: "As notícias da Modu Securities se somam: uma sequência ▲▲ torna a próxima mais provável. E raros dias de ±30%",
+    ar: "أخبار مودو للأوراق المالية تتراكم: تتابع ▲▲ يرجّح الخبر التالي. وأخبار السوق وأيام ±30% نادرة",
+  } },
   { d: '2026-12-02', e: '📚', t: {
     en: "Memorise words at the academy: right again after 1, 3 and 7 days = ₩5,000 a word",
     ko: "효재대학교 어학당 단어 외우기: 영어·일본어·중국어 단어를 1·3·7일 뒤 다시 맞히면 단어마다 5,000원",
@@ -147,18 +160,5 @@ export const NEWS = [
     vi: "Càng thân, vẹt xám càng học được nhảy múa, chào hỏi và cả gọi tên bạn bè của bạn",
     pt: "Quanto mais próximos, mais seu papagaio-cinzento aprende: dançar, dizer olá e chamar seus amigos",
     ar: "كلما تقاربتما، يتعلم ببغاؤك الرمادي الرقص وإلقاء التحية، بل وينادي أصدقاءك بأسمائهم",
-  } },
-  { d: '2026-12-02', e: '🦜', t: {
-    en: "A parrot shop opened by Dongmyo: adopt a grey parrot that rides on your head, with a perch and a cage",
-    ko: "동묘에 청계 앵무새 가게가 열렸어요. 머리 위에 앉는 회색앵무를 입양하고, 횃대와 새장도 살 수 있어요",
-    ja: "東廟にオウムのお店がオープン。頭に乗るヨウムを迎えられ、止まり木と鳥かごも買えます",
-    zh: "东庙开了一家鹦鹉店：可以领养会站在头顶的灰鹦鹉，还有站架和鸟笼",
-    es: "Abrió una tienda de loros en Dongmyo: adopta un loro gris que va sobre tu cabeza, con percha y jaula",
-    fr: "Une boutique de perroquets a ouvert à Dongmyo : adopte un gris du Gabon qui voyage sur ta tête",
-    id: "Toko burung beo buka di Dongmyo: adopsi beo abu-abu yang bertengger di kepalamu, ada tenggeran dan sangkar",
-    th: "ร้านนกแก้วเปิดใหม่ที่ทงมโย รับเลี้ยงนกแก้วสีเทาที่เกาะบนหัวคุณได้ มีคอนและกรงขายด้วย",
-    vi: "Tiệm vẹt mới mở ở Dongmyo: nhận nuôi vẹt xám đậu trên đầu bạn, có cả cầu đậu và lồng",
-    pt: "Loja de papagaios em Dongmyo: adote um papagaio-cinzento que anda na sua cabeça, com poleiro e gaiola",
-    ar: "افتُتح متجر ببغاوات قرب دونغميو: تبنَّ ببغاءً رماديًا يقف على رأسك، مع مجثم وقفص",
   } },
 ];
