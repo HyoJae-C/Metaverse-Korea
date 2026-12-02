@@ -71,12 +71,31 @@ test('the server only lets operators send, and moves both wallets in one go', ()
   assert.match(sql, /revoke all on public\.bank_transfers from anon, authenticated/);
 });
 
-test('Seoul Bank stands in Euljiro, and the teller speaks every language', () => {
-  const stores = JSON.parse(read('public/regions/another-seoul/stores.json')).stores;
+test('Seoul Bank: the head office on Euljiro and a branch where people spend, each in a tall building on a big street', async () => {
+  const { nearestFacade } = await import('../src/core/storefronts.js');
+  const { pointInPoly } = await import('../src/core/collision.js');
+  const R = 'public/regions/another-seoul/';
+  const region = JSON.parse(read(R + 'region.json'));
+  const mapOf = (d) => {
+    if (d === 'seongsu') return JSON.parse(read(R + 'map.json')).buildings;
+    const e = region.districts.find((x) => x.id === d);
+    const [ox, oz] = e.offset;
+    return JSON.parse(read(R + (e.file || e.map))).buildings.map((b) => ({ ...b, p: b.p.map(([x, z]) => [x + ox, z + oz]) }));
+  };
+  const stores = JSON.parse(read(R + 'stores.json')).stores;
   const banks = stores.filter((s) => s.workshop === 'bank');
-  assert.equal(banks.length, 1);
-  assert.equal(banks[0].name.ko, '서울은행');
-  assert.equal(banks[0].district, 'euljiro');
+  assert.deepEqual(banks.map((b) => b.district).sort(), ['euljiro', 'gangnam', 'seongsu', 'yeouido']); // (Jongno: once its offices round Jonggak are on the map)
+  assert.equal(banks.find((b) => b.id === 'seoul-bank').name.ko, '서울은행 본점'); // (the id stays: saved trips and guides name it)
+  for (const b of banks) {
+    assert.equal(b.front, 'bank', `${b.id}: a bank's front (pillars, stone canopy), not a shop's`);
+    assert.match(b.name.ko, /^서울은행/);
+    const bs = mapOf(b.district);
+    const f = nearestFacade(bs, b.at[0], b.at[1], (x, z) => bs.some((q) => pointInPoly(x, z, q.p)));
+    assert.ok(f && Math.hypot(f.x - b.at[0], f.z - b.at[1]) < 3, `${b.id} by a wall`);
+    const home = bs.find((q) => pointInPoly(f.x - f.nx * 0.5, f.z - f.nz * 0.5, q.p));
+    assert.ok(home.h >= 30, `${b.id}: in a tall building (${home.h} m), not a small old one (Yozi 2026-12-02)`);
+    for (const o of stores) if (o !== b) assert.ok(Math.hypot(o.at[0] - b.at[0], o.at[1] - b.at[1]) > 8, `${b.id} has its wall to itself (${o.id})`);
+  }
   assert.equal(BANK_TEXT.soon.ko, '🚧 준비중입니다');
   const langs = ['en', 'ko', 'ja', 'zh', 'es', 'ar', 'vi', 'fr', 'th', 'id'];
   const walk = (o, path) => {
@@ -128,7 +147,19 @@ test('savings: asked of the server, hidden when it can\'t be asked (078)', async
   assert.equal(await cloudWith({}).savingsStatus(), null, 'SQL not run yet');
   assert.equal(await cloudWith({ savings_status: { data: { status: 'ok', open: false, amount: 5 } } }).savingsStatus(), null, 'switched off');
   assert.deepEqual(await cloudWith({ savings_status: { data: { status: 'ok', open: true, amount: 600000, today: 600, new: 1200, total: 3000, last: 1200, rate: 0.001, cap: 5000000 } } }).savingsStatus(),
-    { amount: 600000, today: 600, got: 1200, total: 3000, last: 1200, rate: 0.001, cap: 5000000 });
+    { amount: 600000, today: 600, week: 0, next: '', weekly: false, got: 1200, total: 3000, last: 1200, rate: 0.001, cap: 5000000, rates: [], min: 0, deposits: [] }, 'before 082');
+  const after082 = await cloudWith({ savings_status: { data: { status: 'ok', open: true, amount: 600000, low: 500000, week: 250, next: '2026-12-07', new: 0, total: 0, last: 0, rate: 0.0005, cap: 0,
+    rates: { 52: 0.13, 2: 0.05, 12: 0.08, 24: 0.1 }, min: 10000, deposits: [{ id: 3, n: 1000000, weeks: 12, rate: 0.08, interest: 18461, ends: '2027-02-24T02:00:00Z', left: 7257600 }, { id: 0, n: 5 }] } } }).savingsStatus();
+  assert.equal(after082.weekly, true);
+  assert.equal(after082.week, 250);
+  assert.deepEqual(after082.rates, [[2, 0.05], [12, 0.08], [24, 0.1], [52, 0.13]], 'shortest term first');
+  assert.deepEqual(after082.deposits, [{ id: 3, n: 1000000, weeks: 12, rate: 0.08, interest: 18461, ends: '2027-02-24T02:00:00Z', left: 7257600 }]);
+  const d = cloudWith({ deposit_open: { data: { status: 'ok', amount: 0, id: 4 } }, deposit_break: { data: { status: 'ok', amount: 1000000 } } });
+  assert.equal((await d.depositOpen({ op: 'o3', weeks: 12.2, n: 1000000.4 })).status, 'ok');
+  assert.deepEqual(d.calls[0], ['deposit_open', { p_op: 'o3', p_weeks: 12, p_n: 1000000 }]);
+  assert.equal((await d.depositBreak(4)).status, 'ok');
+  assert.deepEqual(d.calls[1], ['deposit_break', { p_id: 4 }]);
+  assert.equal((await cloudWith({}).depositOpen({ op: 'o4', weeks: 2, n: 1 })).status, 'offline');
   const c = cloudWith({ savings_move: { data: { status: 'ok', coins: 400000, ver: 5, amount: 600000 } } });
   assert.equal((await c.savingsMove({ op: 'o1', n: -1000.2 })).status, 'ok');
   assert.deepEqual(c.calls[0], ['savings_move', { p_op: 'o1', p_n: -1000 }]);
@@ -145,6 +176,26 @@ test('savings: 0.1% a day on up to 5,000,000, worked out by the server (078)', (
   assert.match(sql, /v\.amount \+ p_n > s\.savings_cap/);
   for (const k of ['save', 'saved', 'rate', 'putIn', 'takeOut', 'interest']) assert.ok(BANK_TEXT[k]?.ko, k);
   for (const k of ['full', 'short', 'typeAmount']) assert.ok(BANK_TEXT.why[k]?.ko, k);
+});
+
+test('082: a savings account paid every Monday on the week\'s lowest amount, term deposits, no cap', async () => {
+  const sql = read('supabase/082_bank_deposits.sql');
+  assert.match(sql, /\{"2":0\.05,"4":0\.06,"12":0\.08,"24":0\.10,"52":0\.13\}/, '2, 4, 12, 24 weeks and a year at 5, 6, 8, 10, 13% a year (Yozi 2026-12-02)');
+  assert.match(sql, /savings_rate = 0\.0005, savings_cap = 0/, '2.6% a year, no cap');
+  assert.match(sql, /extract\(isodow from today\)/, 'Mondays');
+  assert.match(sql, /at time zone 'Asia\/Seoul'/, 'Korean Mondays');
+  assert.match(sql, /week_low = least\(week_low, amount \+ p_n\)/, 'taking money out lowers the week\'s amount');
+  assert.match(sql, /floor\(p_n \* r \* p_weeks \/ 52\.0\)/, 'a term earns rate × weeks / 52');
+  assert.match(sql, /status = 'broken'[\s\S]*amount = amount \+ d\.n,/, 'taken out early: the money only');
+  assert.match(sql, /a := a \+ d\.n \+ d\.interest/, 'ended: money and interest back to the account');
+  assert.match(sql, /revoke all on public\.deposits from anon, authenticated/);
+  for (const fn of ['deposit_open(uuid, int, bigint)', 'deposit_break(bigint)', 'savings_status()']) assert.ok(sql.includes(`grant execute on function public.${fn} to authenticated`), fn);
+  const { depositInterest, pctYear } = await import('../src/ui/bank-ui.js');
+  assert.equal(depositInterest(1000000, 0.13, 52), 130000);
+  assert.equal(depositInterest(1000000, 0.05, 2), 1923, 'the server\'s floor');
+  assert.equal(pctYear(0.0005 * 52), '2.6');
+  for (const k of ['deposit', 'locked', 'depIntro', 'weeks', 'year', 'term', 'depGo', 'depItem', 'depBreak', 'depBreakSure', 'depOk', 'depBack']) assert.ok(BANK_TEXT[k]?.ko, k);
+  for (const k of ['depMin', 'gone']) assert.ok(BANK_TEXT.why[k]?.ko, k);
 });
 
 test('the bank window loads on first use, not in the first download', () => {

@@ -9,8 +9,12 @@
 //
 //   built.investBoard.draw(rows, title)   rows: [{ name, price, change }]
 //                                         (game/invest.js, with the server's prices)
+//   built.investChart.draw(chart)         chart: { title, price, pct, change, points: [number], from, to }
+//                                         (one theme's price graph; game/invest.js shows them in turn)
+//   built.investNews.draw(title, lines, foot)   lines: [{ when, text, dir }] (rumours and how they came out)
 import * as THREE from 'three';
 import { Batch } from './cathedral-hall.js';
+import { BOARD_LINES } from './invest.js';
 import { COUNTER_H } from './counter-face.js'; // (the clerk's face shows over it)
 
 export const ROOM_INVEST = { w: 18, d: 14, h: 6 };
@@ -20,6 +24,11 @@ export const INVEST_LAYOUT = {
   board: { w: 11, h: 2.7, y: 4.2 }, // the price board on the back wall
   sphere: { x: -5.6, z: 2.6, r: 1.15 }, // the openwork sphere
   sofas: [{ x: 5.6, z: 0.4 }, { x: 5.6, z: 3.0 }], // waiting sofas, facing the board
+  // the graph screen on the east wall (Yozi 2026-12-02), south of the lift
+  chart: { w: 6.4, h: 3.4, y: 3.3, z: 3.0 },
+  // the news screen on the west (glass) wall, across from the graph (Yozi 2026-12-02)
+  news: { w: 6.4, h: 3.4, y: 3.3, z: -0.8 },
+  lift: { z: -2.4 }, // the lift up to the deck (stores.json sky63-deck), in the east wall
 };
 
 const SEAT_H = 0.38; // the same seat height as every chair in the game
@@ -45,26 +54,93 @@ function floorTexture() {
   return t;
 }
 
-// The price board: a dark screen, the title, then the themes in two columns
-// (red up, blue down, as on Korean boards).
-export function drawBoard(g, w, h, rows, title) {
+// The price board: a dark screen (red up, blue down, as on Korean boards).
+// The title on top; under it the pinned rows (the indexes) side by side,
+// always there; then one page of the rest in two columns, read across (a
+// sector's two companies share a line). `per` lines to a page keep the text
+// big enough to read from the floor: game/invest.js turns the pages.
+export function drawBoard(g, w, h, rows, title, { pinned = [], page = '', foot = '' } = {}) {
   g.fillStyle = C.screen; g.fillRect(0, 0, w, h);
   g.textBaseline = 'middle';
-  g.fillStyle = '#ffd24a'; g.font = `800 ${Math.round(h * 0.09)}px system-ui, sans-serif`; g.textAlign = 'left';
-  g.fillText(title, w * 0.03, h * 0.09, w * 0.94);
-  if (!rows?.length) return;
-  const per = Math.ceil(rows.length / 2), rh = (h * 0.8) / per;
-  g.font = `700 ${Math.round(Math.min(rh * 0.6, h * 0.075))}px system-ui, sans-serif`;
-  rows.forEach((r, i) => {
-    const col = Math.floor(i / per), x0 = w * (0.03 + col * 0.49), y = h * 0.2 + (i % per) * rh + rh / 2;
+  g.fillStyle = '#ffd24a'; g.font = `800 ${Math.round(h * 0.095)}px system-ui, sans-serif`; g.textAlign = 'left';
+  g.fillText(title, w * 0.03, h * 0.09, foot ? w * 0.4 : w * 0.8);
+  if (page) { g.textAlign = 'right'; g.fillStyle = '#aab2bd'; g.font = `700 ${Math.round(h * 0.07)}px system-ui, sans-serif`; g.fillText(page, w * 0.97, h * 0.09); }
+  // (the market's mood and its source, between the title and the page number)
+  if (foot) { g.textAlign = 'right'; g.fillStyle = '#c9d1db'; g.font = `600 ${Math.round(h * 0.055)}px system-ui, sans-serif`; g.fillText(foot, w * (page ? 0.89 : 0.97), h * 0.09, w * 0.44); }
+  const cell = (r, x0, y, size) => {
     const c = Number(r.change) || 0;
+    g.font = `700 ${size}px system-ui, sans-serif`;
     g.textAlign = 'left'; g.fillStyle = '#f2f4f7';
-    g.fillText(r.name, x0, y, w * 0.2);
+    g.fillText(r.name, x0, y, w * 0.21);
     g.textAlign = 'right';
-    g.fillText(r.price, x0 + w * 0.33, y, w * 0.12);
+    g.fillText(r.price, x0 + w * 0.335, y, w * 0.11);
     g.fillStyle = c > 0.0005 ? '#ff5a5f' : c < -0.0005 ? '#4aa3ff' : '#aab2bd';
-    g.fillText((c > 0.0005 ? '▲ ' : c < -0.0005 ? '▼ ' : '') + r.pct, x0 + w * 0.45, y, w * 0.11);
+    g.fillText((c > 0.0005 ? '▲ ' : c < -0.0005 ? '▼ ' : '') + r.pct, x0 + w * 0.455, y, w * 0.11);
+  };
+  const top = pinned.length ? 0.3 : 0.17, rh = (h * (0.97 - top)) / BOARD_LINES, size = Math.round(Math.min(rh * 0.62, h * 0.085));
+  pinned.slice(0, 2).forEach((r, i) => cell(r, w * (0.03 + i * 0.49), h * 0.215, size));
+  if (pinned.length) { g.strokeStyle = 'rgba(255,255,255,0.18)'; g.lineWidth = 2; g.beginPath(); g.moveTo(w * 0.03, h * 0.285); g.lineTo(w * 0.97, h * 0.285); g.stroke(); }
+  (rows || []).slice(0, BOARD_LINES * 2).forEach((r, i) => cell(r, w * (0.03 + (i % 2) * 0.49), h * top + Math.floor(i / 2) * rh + rh / 2, size));
+}
+
+// The graph screen: one theme (or the index) at a time. Its name, the price
+// and the day's change on top, the line of its last prices under them (red
+// when it ends above where it began, blue below, as on Korean boards), the
+// highest and lowest price at the side and the first and last time below.
+export function drawChart(g, w, h, c) {
+  g.fillStyle = C.screen; g.fillRect(0, 0, w, h);
+  g.textBaseline = 'middle';
+  if (!c) return;
+  const ch = Number(c.change) || 0, tone = ch > 0.0005 ? '#ff5a5f' : ch < -0.0005 ? '#4aa3ff' : '#aab2bd';
+  g.textAlign = 'left'; g.fillStyle = '#ffd24a'; g.font = `800 ${Math.round(h * 0.085)}px system-ui, sans-serif`;
+  g.fillText(c.title || '', w * 0.04, h * 0.1, w * 0.5);
+  g.textAlign = 'right'; g.fillStyle = '#f2f4f7'; g.font = `800 ${Math.round(h * 0.085)}px system-ui, sans-serif`;
+  g.fillText(c.price || '', w * 0.78, h * 0.1, w * 0.22);
+  g.fillStyle = tone; g.font = `700 ${Math.round(h * 0.07)}px system-ui, sans-serif`;
+  g.fillText((ch > 0.0005 ? '▲ ' : ch < -0.0005 ? '▼ ' : '') + (c.pct || ''), w * 0.96, h * 0.1, w * 0.17);
+  const x0 = w * 0.04, x1 = w * 0.84, y0 = h * 0.24, y1 = h * 0.86;
+  g.strokeStyle = 'rgba(255,255,255,0.09)'; g.lineWidth = 1;
+  for (let i = 0; i <= 4; i++) { const y = y0 + (y1 - y0) * i / 4; g.beginPath(); g.moveTo(x0, y); g.lineTo(x1, y); g.stroke(); }
+  const ps = (c.points || []).map(Number).filter((v) => v > 0);
+  if (ps.length < 2) return;
+  const lo = Math.min(...ps), hi = Math.max(...ps), span = hi - lo || 1;
+  const at = (i) => [x0 + (x1 - x0) * i / (ps.length - 1), y1 - (y1 - y0) * (ps[i] - lo) / span];
+  const line = ps[ps.length - 1] >= ps[0] ? '#ff5a5f' : '#4aa3ff';
+  g.beginPath();
+  ps.forEach((_, i) => { const [x, y] = at(i); if (i) g.lineTo(x, y); else g.moveTo(x, y); });
+  g.strokeStyle = line; g.lineWidth = Math.max(3, h * 0.008); g.lineJoin = 'round'; g.stroke();
+  g.lineTo(x1, y1); g.lineTo(x0, y1); g.closePath();
+  g.globalAlpha = 0.14; g.fillStyle = line; g.fill(); g.globalAlpha = 1;
+  const [ex, ey] = at(ps.length - 1);
+  g.beginPath(); g.arc(ex, ey, h * 0.014, 0, Math.PI * 2); g.fillStyle = line; g.fill(); // now
+  const num = (v) => v.toLocaleString('en-US', { minimumFractionDigits: c.places || 0, maximumFractionDigits: c.places || 0 });
+  g.fillStyle = '#aab2bd'; g.font = `600 ${Math.round(h * 0.05)}px system-ui, sans-serif`; g.textAlign = 'left';
+  g.fillText(num(hi), x1 + w * 0.015, y0, w * 0.13);
+  g.fillText(num(lo), x1 + w * 0.015, y1, w * 0.13);
+  g.fillText(c.from || '', x0, h * 0.93, w * 0.3);
+  g.textAlign = 'right';
+  g.fillText(c.to || '', x1, h * 0.93, w * 0.3);
+}
+
+// The news screen: the rumours going round and how the last ones came out,
+// newest on top. A line is red when it pushed the price up, blue when down
+// (as the board), pale while it is still only a rumour.
+export const NEWS_LINES = 5;
+export function drawNews(g, w, h, title, lines, foot = '') {
+  g.fillStyle = C.screen; g.fillRect(0, 0, w, h);
+  g.textBaseline = 'middle';
+  g.textAlign = 'left'; g.fillStyle = '#ffd24a'; g.font = `800 ${Math.round(h * 0.085)}px system-ui, sans-serif`;
+  g.fillText(title || '', w * 0.04, h * 0.1, w * 0.92);
+  g.strokeStyle = 'rgba(255,255,255,0.18)'; g.lineWidth = 2; g.beginPath(); g.moveTo(w * 0.04, h * 0.19); g.lineTo(w * 0.96, h * 0.19); g.stroke();
+  const rh = (h * 0.68) / NEWS_LINES;
+  (lines || []).slice(0, NEWS_LINES).forEach((r, i) => {
+    const y = h * 0.22 + i * rh + rh / 2;
+    g.fillStyle = '#8f98a3'; g.font = `600 ${Math.round(h * 0.046)}px system-ui, sans-serif`;
+    g.fillText(r.when || '', w * 0.04, y, w * 0.13);
+    g.fillStyle = r.dir > 0 ? '#ff7a7e' : r.dir < 0 ? '#6cb4ff' : '#f2f4f7'; g.font = `700 ${Math.round(h * 0.072)}px system-ui, sans-serif`;
+    g.fillText(r.text || '', w * 0.18, y, w * 0.79);
   });
+  if (foot) { g.fillStyle = '#aab2bd'; g.font = `600 ${Math.round(h * 0.042)}px system-ui, sans-serif`; g.fillText(foot, w * 0.04, h * 0.94, w * 0.92); }
 }
 
 export function buildInvestHall(store, ROOM, EXIT) {
@@ -115,12 +191,42 @@ export function buildInvestHall(store, ROOM, EXIT) {
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 4;
-  const draw = (rows, title = '모두증권 · MODU SECURITIES') => { drawBoard(canvas.getContext('2d'), canvas.width, canvas.height, rows, title); tex.needsUpdate = true; };
+  const draw = (rows, title = '모두증권 · MODU SECURITIES', opts) => { drawBoard(canvas.getContext('2d'), canvas.width, canvas.height, rows, title, opts); tex.needsUpdate = true; };
   draw(null);
   const board = new THREE.Mesh(new THREE.PlaneGeometry(B.w, B.h), new THREE.MeshBasicMaterial({ map: tex }));
   board.position.set(0, B.y, -d / 2 + 0.06);
   scene.add(board);
   b.box(B.w + 0.3, B.h + 0.3, 0.04, 0, B.y, -d / 2 + 0.03, C.frame);
+
+  // The graph screen on the east wall, in a dark frame (drawn by game/invest.js).
+  const G = Lo.chart;
+  const gCanvas = document.createElement('canvas');
+  gCanvas.width = 1024; gCanvas.height = Math.round(1024 * G.h / G.w);
+  const gTex = new THREE.CanvasTexture(gCanvas);
+  gTex.colorSpace = THREE.SRGBColorSpace;
+  gTex.anisotropy = 4;
+  const drawGraph = (chart) => { drawChart(gCanvas.getContext('2d'), gCanvas.width, gCanvas.height, chart); gTex.needsUpdate = true; };
+  drawGraph(null);
+  const graph = new THREE.Mesh(new THREE.PlaneGeometry(G.w, G.h), new THREE.MeshBasicMaterial({ map: gTex }));
+  graph.position.set(w / 2 - 0.06, G.y, G.z);
+  graph.rotation.y = -Math.PI / 2;
+  scene.add(graph);
+  b.box(0.04, G.h + 0.3, G.w + 0.3, w / 2 - 0.03, G.y, G.z, C.frame);
+
+  // The news screen across from it, hung on the glass wall's frames (drawn by game/invest.js).
+  const N = Lo.news;
+  const nCanvas = document.createElement('canvas');
+  nCanvas.width = 1024; nCanvas.height = Math.round(1024 * N.h / N.w);
+  const nTex = new THREE.CanvasTexture(nCanvas);
+  nTex.colorSpace = THREE.SRGBColorSpace;
+  nTex.anisotropy = 4;
+  const drawNewsWall = (title, lines, foot) => { drawNews(nCanvas.getContext('2d'), nCanvas.width, nCanvas.height, title, lines, foot); nTex.needsUpdate = true; };
+  drawNewsWall('', null);
+  const newsWall = new THREE.Mesh(new THREE.PlaneGeometry(N.w, N.h), new THREE.MeshBasicMaterial({ map: nTex }));
+  newsWall.position.set(-w / 2 + 0.2, N.y, N.z);
+  newsWall.rotation.y = Math.PI / 2;
+  scene.add(newsWall);
+  b.box(0.06, N.h + 0.3, N.w + 0.3, -w / 2 + 0.16, N.y, N.z, C.frame);
 
   // Waiting sofas facing the board, a low table between them.
   const seats = [];
@@ -136,7 +242,31 @@ export function buildInvestHall(store, ROOM, EXIT) {
     b.add(new THREE.SphereGeometry(0.55, 10, 8), C.leaf, x, 1.15, -d / 2 + 1, { sy: 1.5 });
     block(x, -d / 2 + 1, 0.8, 0.8);
   }
+  // The lift up to the 60th-floor deck (Yozi 2026-12-02): two steel doors
+  // in the east wall, a dark frame, the floor sign over them and a call
+  // button beside them. Walk up to it and the deck's button shows
+  // (stations.liftUp, main.js: the room under it, stores.json "below").
+  const LZ = Lo.lift.z, LX = w / 2 - 0.03;
+  b.box(0.06, 2.9, 2.5, LX, 1.45, LZ, C.frame);
+  for (const s of [-1, 1]) b.box(0.05, 2.6, 0.98, LX - 0.04, 1.3, LZ + s * 0.5, '#b9bdc2');
+  b.box(0.05, 2.6, 0.03, LX - 0.07, 1.3, LZ, '#6d7177'); // the gap between the doors
+  b.box(0.04, 0.24, 0.16, LX - 0.04, 1.15, LZ - 1.5, C.frame); // the call button's plate
+  b.box(0.03, 0.06, 0.06, LX - 0.07, 1.15, LZ - 1.5, '#ffd24a', { basic: true });
+  b.box(2.4, 0.02, 1.2, LX - 0.65, 0.011, LZ, '#55585c'); // the mat
   b.flush(scene);
+  const liftSign = document.createElement('canvas');
+  liftSign.width = 512; liftSign.height = 128;
+  const lg = liftSign.getContext('2d');
+  lg.fillStyle = '#17324d'; lg.fillRect(0, 0, 512, 128);
+  lg.fillStyle = '#ffd24a'; lg.textAlign = 'center'; lg.textBaseline = 'middle';
+  lg.font = '800 50px system-ui, sans-serif'; lg.fillText('▲ 60F  63 전망대', 256, 46, 490);
+  lg.fillStyle = '#ffffff'; lg.font = '600 34px system-ui, sans-serif'; lg.fillText('OBSERVATION DECK', 256, 98, 490);
+  const signTex = new THREE.CanvasTexture(liftSign);
+  signTex.colorSpace = THREE.SRGBColorSpace;
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 0.55), new THREE.MeshBasicMaterial({ map: signTex }));
+  sign.position.set(LX - 0.05, 3.25, LZ);
+  sign.rotation.y = -Math.PI / 2;
+  scene.add(sign);
   scene.traverse((o) => { if (o.isMesh) { o.matrixAutoUpdate = false; o.updateMatrix(); } });
 
   // The openwork sphere: a dark lattice ball you can see through, turning slowly.
@@ -159,8 +289,11 @@ export function buildInvestHall(store, ROOM, EXIT) {
     stations: {
       // Already here: a customer at each side place, one looking at the sphere.
       visitors,
+      liftUp: [{ x: w / 2 - 1, z: Lo.lift.z }], // in front of the lift's doors
     },
     animate,
     investBoard: { draw },
+    investChart: { draw: drawGraph },
+    investNews: { draw: drawNewsWall },
   };
 }

@@ -10,6 +10,7 @@ import { L, fmt } from './pocha-ui.js';
 import { getLanguage } from '../core/i18n.js';
 import { LOCK_SHAPES, LOVE_LOCK, PAIR_WAIT, countLines, cleanNote, preview, newRequestId, halves, pairMsg } from '../core/love-locks.js';
 import { LOCK_LABELS } from './love-lock-labels.js';
+import './panels.css'; // (its styles: they load with it, not with the start screen)
 
 export const LOCK_TEXT = {
   ...LOCK_LABELS,

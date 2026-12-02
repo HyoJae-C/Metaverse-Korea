@@ -8,6 +8,7 @@ import { t, getLanguage, localName } from '../core/i18n.js';
 import { Medals, medalFor, medalIcon } from '../core/grill-game.js';
 import { amountsScore, amountsNote, pickScore, pickNote, meterScore, meterWord, choiceScore, checksScore, totalScore } from '../core/cook-class.js';
 import { CT, CLASS_LINES } from './cook-class-text.js';
+import './panels.css'; // (its styles: they load with it, not with the start screen)
 
 const el = (tag, cls, text) => {
   const e = document.createElement(tag);

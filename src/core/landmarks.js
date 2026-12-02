@@ -10,7 +10,7 @@ import { buildLakeshore } from './lakeshore.js';
 import { cableCarLandmark } from './cablecar.js';
 import { banpoBridge } from './banpo-bridge.js';
 import { namsanPoint, namsanGround } from './namsan-shape.js';
-import { namsanTower } from './namsan-tower.js';
+import { namsanTower, NAMSAN_SUMMIT } from './namsan-tower.js';
 import { PARK_BUILD, avenue } from './park-art.js';
 import { sign } from './park-signs.js';
 import { farFree } from './far-textures.js';
@@ -428,8 +428,8 @@ const OWN_BUILD = {
     // triangles from the trails. Yozi 2026-11-17)
     const tower = new THREE.Group();
     namsanTower(tower);
-    tower.position.set(sh.px, sh.h - 1, sh.pz);
-    tower.scale.setScalar(l.tower || 0.75);
+    tower.position.set(sh.px, sh.h - NAMSAN_SUMMIT, sh.pz); // (its base 1 m into the plaza at a quarter)
+    tower.scale.setScalar(l.tower || 0.75 * NAMSAN_SUMMIT); // (37.5%: Yozi 2026-12-02)
     g.add(tower);
   },
 };

@@ -268,9 +268,12 @@ export function createChat(game) {
       }
       const coinsFromCode = await coinCode(code);
       if (coinsFromCode) {
-        game.wallet.add(coinsFromCode, { k: 'ledger.gift' }, { r: 'code' }); // operators only on the server
+        // Operators only, on the server: say so when it pays nothing.
+        const op = game.wallet.add(coinsFromCode, { k: 'ledger.gift' }, { r: 'code' });
         refreshWallet();
-        game.shop.toast(fmt(L(game.CODE_TEXT.coins), { n: coinsFromCode }));
+        const said = await game.wallet.verdict(op);
+        refreshWallet();
+        game.shop.toast(said === 'ok' ? fmt(L(game.CODE_TEXT.coins), { n: coinsFromCode }) : L(game.CODE_TEXT[said === 'offline' ? 'offline' : 'opOnly']));
         return;
       }
       const unlocked = await redeemCode(code);

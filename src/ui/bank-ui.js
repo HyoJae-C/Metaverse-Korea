@@ -1,9 +1,10 @@
 // Seoul Bank's teller window (rules in core/bank.js, the money moves in
-// supabase/028_bank.sql, 077_bank_rules.sql; savings in 078_savings.sql). Players who can't send yet see "coming soon";
+// supabase/028_bank.sql, 077_bank_rules.sql; savings in 078_savings.sql, the weekly account and term deposits in 082_bank_deposits.sql). Players who can't send yet see "coming soon";
 // operators get the transfer form.
 import { localName, getLanguage } from '../core/i18n.js';
 import { won } from '../core/money.js';
 import { MEMOS, QUICK } from '../core/bank.js';
+import './panels.css'; // (its styles: they load with it, not with the start screen)
 
 export const L = (o) => localName(o, getLanguage());
 export const fmt = (s, v = {}) => s.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? '');
@@ -18,10 +19,23 @@ export const BANK_TEXT = {
   rules: { en: 'Left to send today: {left} · keep at least {keep} after sending', ko: '오늘 더 보낼 수 있는 돈: {left} · 보낸 뒤 {keep}은 남겨야 해요', ja: '今日あと送れる額：{left}・送金後も{keep}は残す', zh: '今天还能转：{left} · 转账后至少留{keep}', es: 'Puedes enviar hoy: {left} · conserva al menos {keep}', ar: 'المتبقي للإرسال اليوم: {left} · أبقِ {keep} على الأقل', vi: 'Hôm nay còn gửi được: {left} · phải còn ít nhất {keep}', fr: 'Encore envoyable aujourd\'hui : {left} · garde au moins {keep}', pt: "Ainda pode enviar hoje: {left} · fique com pelo menos {keep}", th: 'วันนี้โอนได้อีก: {left} · หลังโอนต้องเหลือ {keep}', id: 'Sisa kirim hari ini: {left} · sisakan minimal {keep}' },
   friendsOnly: { en: 'Only friends can be sent money.', ko: '친구에게만 보낼 수 있어요.', ja: '友だちにだけ送れます。', zh: '只能转给好友。', es: 'Solo se puede enviar a amigos.', ar: 'الإرسال للأصدقاء فقط.', vi: 'Chỉ gửi được cho bạn bè.', fr: 'Envoi possible seulement à des amis.', pt: "Só é possível enviar para amigos.", th: 'โอนได้เฉพาะเพื่อน', id: 'Hanya bisa dikirim ke teman.' },
   // Savings (078_savings.sql).
-  save: { en: '🐷 Savings', ko: '🐷 저축', ja: '🐷 貯金', zh: '🐷 储蓄', es: '🐷 Ahorros', ar: '🐷 المدخرات', vi: '🐷 Tiết kiệm', fr: '🐷 Épargne', pt: "🐷 Poupança", th: '🐷 ออมทรัพย์', id: '🐷 Tabungan' },
+  save: { en: '🐷 Savings account', ko: '🐷 입출금 통장', ja: '🐷 普通預金', zh: '🐷 活期储蓄', es: '🐷 Cuenta de ahorro', ar: '🐷 حساب التوفير', vi: '🐷 Tài khoản tiết kiệm', fr: '🐷 Compte épargne', pt: "🐷 Conta poupança", th: '🐷 บัญชีออมทรัพย์', id: '🐷 Rekening tabungan' },
   saved: { en: 'In savings: {n}', ko: '저축한 돈: {n}', ja: '貯金：{n}', zh: '储蓄：{n}', es: 'En ahorros: {n}', ar: 'في المدخرات: {n}', vi: 'Tiền tiết kiệm: {n}', fr: 'Épargne : {n}', pt: "Na poupança: {n}", th: 'เงินออม: {n}', id: 'Tabungan: {n}' },
-  rate: { en: 'Grows {rate}% a day (on up to {cap}). Tomorrow: +{n}', ko: '하루 {rate}%씩 불어나요 ({cap}까지). 내일: +{n}', ja: '1日{rate}%ずつ増えます（{cap}まで）。明日：+{n}', zh: '每天增长{rate}%（最多按{cap}计）。明天：+{n}', es: 'Crece un {rate}% al día (hasta {cap}). Mañana: +{n}', ar: 'ينمو {rate}% يوميًا (حتى {cap}). غدًا: +{n}', vi: 'Tăng {rate}% mỗi ngày (tối đa {cap}). Ngày mai: +{n}', fr: 'Rapporte {rate} % par jour (jusqu\'à {cap}). Demain : +{n}', pt: "Rende {rate}% ao dia (até {cap}). Amanhã: +{n}", th: 'เพิ่มวันละ {rate}% (สูงสุด {cap}) พรุ่งนี้: +{n}', id: 'Bertambah {rate}% per hari (hingga {cap}). Besok: +{n}' },
+  rate: { en: 'Every Monday: {rate}% a year on the least you had in it the week before. Next Monday: +{n}', ko: '매주 월요일, 지난주 가장 적었던 금액에 연 {rate}% 이자. 다음 월요일: +{n}', ja: '毎週月曜日、先週いちばん少なかった額に年{rate}%の利息。次の月曜日：+{n}', zh: '每周一按上周最低余额付年{rate}%利息。下周一：+{n}', es: 'Cada lunes: {rate}% anual sobre lo mínimo que tuviste la semana anterior. Próximo lunes: +{n}', ar: 'كل يوم اثنين: {rate}% سنويًا على أقل مبلغ كان فيه الأسبوع الماضي. الاثنين القادم: +{n}', vi: 'Mỗi thứ Hai: lãi {rate}%/năm trên số dư thấp nhất của tuần trước. Thứ Hai tới: +{n}', fr: 'Chaque lundi : {rate} % par an sur le plus bas solde de la semaine passée. Lundi prochain : +{n}', pt: "Toda segunda: {rate}% ao ano sobre o menor saldo da semana anterior. Próxima segunda: +{n}", th: 'ทุกวันจันทร์: ดอกเบี้ย {rate}% ต่อปีจากยอดต่ำสุดของสัปดาห์ก่อน จันทร์หน้า: +{n}', id: 'Setiap Senin: bunga {rate}% setahun dari saldo terendah minggu lalu. Senin depan: +{n}' },
   earned: { en: 'Interest so far: {n}', ko: '지금까지 받은 이자: {n}', ja: 'これまでの利息：{n}', zh: '累计利息：{n}', es: 'Intereses hasta ahora: {n}', ar: 'الفائدة حتى الآن: {n}', vi: 'Tiền lãi đến nay: {n}', fr: 'Intérêts jusqu\'ici : {n}', pt: "Juros até agora: {n}", th: 'ดอกเบี้ยที่ได้แล้ว: {n}', id: 'Bunga sejauh ini: {n}' },
+  // Term deposits (082_bank_deposits.sql).
+  deposit: { en: '📅 Term deposits', ko: '📅 정기예금', ja: '📅 定期預金', zh: '📅 定期存款', es: '📅 Depósitos a plazo', ar: '📅 ودائع لأجل', vi: '📅 Tiền gửi có kỳ hạn', fr: '📅 Dépôts à terme', pt: "📅 Depósitos a prazo", th: '📅 เงินฝากประจำ', id: '📅 Deposito berjangka' },
+  locked: { en: 'In term deposits: {n}', ko: '정기예금: {n}', ja: '定期預金：{n}', zh: '定期存款：{n}', es: 'En depósitos a plazo: {n}', ar: 'في الودائع لأجل: {n}', vi: 'Tiền gửi có kỳ hạn: {n}', fr: 'En dépôts à terme : {n}', pt: "Em depósitos a prazo: {n}", th: 'เงินฝากประจำ: {n}', id: 'Di deposito berjangka: {n}' },
+  depIntro: { en: 'Lock money from your savings account. When the term ends it comes back there with interest. Taken out early, only the money comes back.', ko: '입출금 통장의 돈을 묶어 둬요. 기간이 끝나면 이자와 함께 통장으로 돌아와요. 중간에 빼면 원금만 돌아와요.', ja: '普通預金のお金を預けます。期間が終わると利息と一緒に普通預金に戻ります。途中で出すと元金だけ戻ります。', zh: '把活期储蓄里的钱存定期。到期后连本带息回到活期；提前取出只退本金。', es: 'Bloquea dinero de tu cuenta de ahorro. Al terminar el plazo vuelve allí con intereses. Si lo sacas antes, solo vuelve el dinero.', ar: 'اربط مالًا من حساب التوفير. عند انتهاء المدة يعود إليه مع الفائدة. إن سحبته مبكرًا يعود المال فقط.', vi: 'Khóa tiền từ tài khoản tiết kiệm. Hết kỳ hạn, tiền về lại kèm lãi. Rút sớm thì chỉ nhận lại tiền gốc.', fr: 'Bloque de l\'argent de ton compte épargne. À la fin du terme, il y revient avec les intérêts. Retiré plus tôt, seul l\'argent revient.', pt: "Prenda dinheiro da sua conta poupança. No fim do prazo ele volta com juros. Se sacar antes, volta só o dinheiro.", th: 'ล็อกเงินจากบัญชีออมทรัพย์ ครบกำหนดจะกลับมาพร้อมดอกเบี้ย ถอนก่อนได้คืนแค่เงินต้น', id: 'Kunci uang dari rekening tabungan. Saat jangka waktu selesai, uang kembali ke sana dengan bunga. Diambil lebih awal, hanya uangnya yang kembali.' },
+  weeks: { en: '{w} weeks', ko: '{w}주', ja: '{w}週間', zh: '{w}周', es: '{w} semanas', ar: '{w} أسابيع', vi: '{w} tuần', fr: '{w} semaines', pt: "{w} semanas", th: '{w} สัปดาห์', id: '{w} minggu' },
+  year: { en: '1 year', ko: '1년', ja: '1年', zh: '1年', es: '1 año', ar: 'سنة', vi: '1 năm', fr: '1 an', pt: "1 ano", th: '1 ปี', id: '1 tahun' },
+  term: { en: '{term} · {rate}% a year', ko: '{term} · 연 {rate}%', ja: '{term}・年{rate}%', zh: '{term} · 年{rate}%', es: '{term} · {rate}% anual', ar: '{term} · {rate}% سنويًا', vi: '{term} · {rate}%/năm', fr: '{term} · {rate} % par an', pt: "{term} · {rate}% ao ano", th: '{term} · {rate}% ต่อปี', id: '{term} · {rate}% setahun' },
+  depGo: { en: 'Lock {n} for {term} (+{i})', ko: '{n}을 {term} 맡기기 (+{i})', ja: '{n}を{term}預ける（+{i}）', zh: '存{n}，{term}（+{i}）', es: 'Bloquear {n} por {term} (+{i})', ar: 'اربط {n} لمدة {term} (+{i})', vi: 'Gửi {n} trong {term} (+{i})', fr: 'Bloquer {n} pour {term} (+{i})', pt: "Prender {n} por {term} (+{i})", th: 'ฝาก {n} {term} (+{i})', id: 'Kunci {n} selama {term} (+{i})' },
+  depItem: { en: '{n} · {term} · ends {date} · +{i}', ko: '{n} · {term} · {date} 만기 · +{i}', ja: '{n}・{term}・{date}満期・+{i}', zh: '{n} · {term} · {date}到期 · +{i}', es: '{n} · {term} · vence {date} · +{i}', ar: '{n} · {term} · ينتهي {date} · +{i}', vi: '{n} · {term} · đáo hạn {date} · +{i}', fr: '{n} · {term} · fin le {date} · +{i}', pt: "{n} · {term} · vence {date} · +{i}", th: '{n} · {term} · ครบ {date} · +{i}', id: '{n} · {term} · jatuh tempo {date} · +{i}' },
+  depBreak: { en: 'Take out early', ko: '중도 해지', ja: '途中解約', zh: '提前取出', es: 'Sacar antes', ar: 'سحب مبكر', vi: 'Rút trước hạn', fr: 'Retirer plus tôt', pt: "Sacar antes", th: 'ถอนก่อนกำหนด', id: 'Ambil lebih awal' },
+  depBreakSure: { en: 'Tap again: {n} back, no interest', ko: '한 번 더 누르면 원금 {n}만 돌려받아요', ja: 'もう一度押すと元金{n}だけ戻ります', zh: '再点一次：只退本金{n}', es: 'Toca otra vez: vuelven {n}, sin intereses', ar: 'اضغط مرة أخرى: يعود {n} بلا فائدة', vi: 'Bấm lần nữa: nhận lại {n}, không lãi', fr: 'Touche encore : {n} rendu, sans intérêts', pt: "Toque de novo: volta {n}, sem juros", th: 'แตะอีกครั้ง: ได้คืน {n} ไม่มีดอกเบี้ย', id: 'Ketuk lagi: {n} kembali, tanpa bunga' },
+  depOk: { en: '📅 {n} locked for {term}. It comes back with +{i}.', ko: '📅 {n}을 {term} 맡겼어요. 만기에 +{i}과 함께 돌아와요.', ja: '📅 {n}を{term}預けました。満期に+{i}と一緒に戻ります。', zh: '📅 已存{n}，{term}。到期连同+{i}返还。', es: '📅 {n} bloqueados por {term}. Volverán con +{i}.', ar: '📅 تم ربط {n} لمدة {term}. سيعود مع +{i}.', vi: '📅 Đã gửi {n} trong {term}. Đáo hạn nhận thêm +{i}.', fr: '📅 {n} bloqués pour {term}. Ils reviendront avec +{i}.', pt: "📅 {n} preso por {term}. Volta com +{i}.", th: '📅 ฝาก {n} {term} แล้ว ครบกำหนดได้ +{i}', id: '📅 {n} dikunci selama {term}. Kembali dengan +{i}.' },
+  depBack: { en: '📅 {n} is back in your savings account.', ko: '📅 {n}이 입출금 통장으로 돌아왔어요.', ja: '📅 {n}が普通預金に戻りました。', zh: '📅 {n}已回到活期储蓄。', es: '📅 {n} volvió a tu cuenta de ahorro.', ar: '📅 عاد {n} إلى حساب التوفير.', vi: '📅 {n} đã về tài khoản tiết kiệm.', fr: '📅 {n} est revenu sur ton compte épargne.', pt: "📅 {n} voltou para a sua conta poupança.", th: '📅 {n} กลับเข้าบัญชีออมทรัพย์แล้ว', id: '📅 {n} kembali ke rekening tabungan.' },
   putIn: { en: 'Put in', ko: '넣기', ja: '入れる', zh: '存入', es: 'Ingresar', ar: 'إيداع', vi: 'Gửi vào', fr: 'Déposer', pt: "Depositar", th: 'ฝาก', id: 'Setor' },
   takeOut: { en: 'Take out', ko: '꺼내기', ja: '出す', zh: '取出', es: 'Retirar', ar: 'سحب', vi: 'Rút ra', fr: 'Retirer', pt: "Sacar", th: 'ถอน', id: 'Tarik' },
   all: { en: 'All', ko: '전부', ja: '全部', zh: '全部', es: 'Todo', ar: 'الكل', vi: 'Tất cả', fr: 'Tout', pt: "Tudo", th: 'ทั้งหมด', id: 'Semua' },
@@ -58,12 +72,14 @@ export const BANK_TEXT = {
     notfriend: { en: 'You can only send money to friends.', ko: '송금은 친구에게만 할 수 있어요.', ja: '送金は友だちにだけできます。', zh: '只能给好友转账。', es: 'Solo puedes enviar dinero a amigos.', ar: 'يمكنك إرسال المال إلى الأصدقاء فقط.', vi: 'Bạn chỉ gửi tiền được cho bạn bè.', fr: 'Tu ne peux envoyer de l\'argent qu\'à tes amis.', pt: "Você só pode enviar dinheiro para amigos.", th: 'โอนเงินได้เฉพาะเพื่อนเท่านั้น', id: 'Kamu hanya bisa mengirim uang ke teman.' },
     typeAmount: { en: 'Type an amount.', ko: '금액을 적어 주세요.', ja: '金額を入力してね。', zh: '请输入金额。', es: 'Escribe una cantidad.', ar: 'اكتب المبلغ.', vi: 'Hãy nhập số tiền.', fr: 'Écris un montant.', pt: "Digite um valor.", th: 'พิมพ์จำนวนเงิน', id: 'Ketik jumlahnya.' },
     full: { en: 'Savings can hold up to {cap}.', ko: '저축은 {cap}까지 넣을 수 있어요.', ja: '貯金は{cap}まで入れられます。', zh: '储蓄最多可存{cap}。', es: 'Los ahorros admiten hasta {cap}.', ar: 'يمكن أن تحوي المدخرات حتى {cap}.', vi: 'Tiết kiệm tối đa {cap}.', fr: 'L\'épargne peut contenir jusqu\'à {cap}.', pt: "A poupança aceita até {cap}.", th: 'ออมได้สูงสุด {cap}', id: 'Tabungan bisa menampung hingga {cap}.' },
+    depMin: { en: 'A term deposit starts at {min}.', ko: '정기예금은 {min}부터 넣을 수 있어요.', ja: '定期預金は{min}から預けられます。', zh: '定期存款最低{min}。', es: 'Un depósito a plazo empieza en {min}.', ar: 'تبدأ الوديعة لأجل من {min}.', vi: 'Tiền gửi có kỳ hạn tối thiểu {min}.', fr: 'Un dépôt à terme commence à {min}.', pt: "Um depósito a prazo começa em {min}.", th: 'เงินฝากประจำขั้นต่ำ {min}', id: 'Deposito berjangka mulai dari {min}.' },
+    gone: { en: 'That deposit is already over.', ko: '이미 끝난 예금이에요.', ja: 'その預金はもう終わっています。', zh: '这笔存款已经结束了。', es: 'Ese depósito ya terminó.', ar: 'انتهت هذه الوديعة بالفعل.', vi: 'Khoản gửi này đã kết thúc.', fr: 'Ce dépôt est déjà terminé.', pt: "Esse depósito já terminou.", th: 'เงินฝากนี้สิ้นสุดแล้ว', id: 'Deposito itu sudah selesai.' },
     short: { en: 'You don\'t have that much in savings.', ko: '저축한 돈이 그만큼 없어요.', ja: '貯金がそんなにありません。', zh: '储蓄里没有那么多钱。', es: 'No tienes tanto en ahorros.', ar: 'ليس لديك هذا المبلغ في المدخرات.', vi: 'Tiền tiết kiệm không đủ.', fr: 'Tu n\'as pas autant d\'épargne.', pt: "Você não tem tudo isso na poupança.", th: 'เงินออมไม่พอ', id: 'Tabunganmu tidak sebanyak itu.' },
     offline: { en: 'Couldn\'t reach the bank. Try again in a moment.', ko: '은행에 연결하지 못했어요. 잠시 후 다시 해 주세요.', ja: '銀行につながりませんでした。少し後でもう一度。', zh: '无法连接银行，请稍后再试。', es: 'No se pudo contactar con el banco. Inténtalo en un momento.', ar: 'تعذّر الوصول إلى البنك. حاول بعد قليل.', vi: 'Không kết nối được ngân hàng. Thử lại sau nhé.', fr: 'Impossible de joindre la banque. Réessaie dans un instant.', pt: "Não foi possível acessar o banco. Tente de novo daqui a pouco.", th: 'เชื่อมต่อธนาคารไม่ได้ ลองใหม่อีกครั้ง', id: 'Tidak bisa terhubung ke bank. Coba lagi sebentar.' },
   },
 };
 // Server answers that share a message.
-const WHY_OF = { closed: 'offline', open: 'offline', bad: 'offline', signin: 'offline' };
+const WHY_OF = { closed: 'offline', open: 'offline', bad: 'offline', signin: 'offline', weeks: 'offline' };
 // st: bank status (cloud-save bankStatus) and, for 'keep', balance.
 export function whyText(reason, { min = 0, max = 0, keep = 0, left = null, dayMax = 0, cap = 0, days = 0, missions = 0, minDays = 0, minMissions = 0 } = {}) {
   const k = BANK_TEXT.why[reason] ? reason : WHY_OF[reason] || 'offline';
@@ -72,6 +88,12 @@ export function whyText(reason, { min = 0, max = 0, keep = 0, left = null, dayMa
     days, missions, minDays, minMissions,
   });
 }
+// A year's rate as a percent (0.026 → "2.6"), a term's name, what a term
+// deposit earns (as the server works it out: 082), and the day it ends.
+export const pctYear = (r) => String(Math.round(r * 1000) / 10);
+export const termText = (w) => (w === 52 ? L(BANK_TEXT.year) : fmt(L(BANK_TEXT.weeks), { w }));
+export const depositInterest = (n, r, weeks) => Math.floor(n * r * weeks / 52);
+const endDate = (d) => { const t = new Date(d.ends); return Number.isNaN(+t) ? '' : t.toLocaleDateString(getLanguage(), { month: 'short', day: 'numeric' }); };
 export const memoText = (m) => L(BANK_TEXT.memos[m] || BANK_TEXT.memos.thanks);
 
 const el = (tag, cls, text) => {
@@ -117,15 +139,81 @@ export class BankUI {
   }
 
   // Two windows when savings are offered: send money, or savings.
-  menu(bank, { coins, saved, onSend, onSave }) {
+  // (onDeposit: term deposits, when the server offers them: 082.)
+  menu(bank, { coins, saved, locked = 0, onSend, onSave, onDeposit = null }) {
     const send = el('button', 'primary bank-menu-send', '💸 ' + L(BANK_TEXT.send));
     send.onclick = onSend;
     const save = el('button', 'primary bank-menu-save', L(BANK_TEXT.save));
     save.onclick = onSave;
+    const dep = onDeposit ? el('button', 'primary bank-menu-deposit', L(BANK_TEXT.deposit)) : null;
+    if (dep) dep.onclick = onDeposit;
     this._frame(bank,
       el('p', 'bank-bal', fmt(L(BANK_TEXT.balance), { n: won(coins) })),
       el('p', 'bank-bal', fmt(L(BANK_TEXT.saved), { n: won(saved) })),
-      send, save);
+      ...(locked ? [el('p', 'bank-bal', fmt(L(BANK_TEXT.locked), { n: won(locked) }))] : []),
+      send, save, ...(dep ? [dep] : []));
+  }
+
+  // Term deposits (082): pick a term, an amount from the savings account,
+  // and see the ones running. onOpen(weeks, amountText) and onBreak(id)
+  // resolve to an error text or '' (done).
+  deposits(bank, { sv, onOpen, onBreak, onBack }) {
+    const err = el('p', 'bank-err');
+    let weeks = sv.rates[0]?.[0] || 0;
+    const terms = el('div', 'bank-chips bank-terms');
+    const amt = el('input', 'bank-amount bank-dep-amount');
+    Object.assign(amt, { type: 'text', inputMode: 'numeric', maxLength: 11, placeholder: fmt(L(BANK_TEXT.why.depMin), { min: won(sv.min) }) });
+    const go = el('button', 'primary bank-dep-go');
+    const paint = () => {
+      const n = Number(amt.value.replace(/[^\d]/g, '')) || 0;
+      const r = sv.rates.find(([w]) => w === weeks)?.[1] || 0;
+      go.textContent = fmt(L(BANK_TEXT.depGo), { n: won(n), term: termText(weeks), i: won(depositInterest(n, r, weeks)) });
+    };
+    const btns = sv.rates.map(([w, r]) => {
+      const b = el('button', 'chip', fmt(L(BANK_TEXT.term), { term: termText(w), rate: pctYear(r) }));
+      b.onclick = () => { weeks = w; btns.forEach((o) => o.classList.toggle('on', o === b)); paint(); };
+      terms.append(b);
+      return b;
+    });
+    btns[0]?.classList.add('on');
+    const quick = el('div', 'bank-chips');
+    for (const q of [100000, 1000000]) {
+      const b = el('button', 'chip', '+' + won(q));
+      b.onclick = () => { amt.value = String((Number(amt.value.replace(/[^\d]/g, '')) || 0) + q); paint(); };
+      quick.append(b);
+    }
+    const all = el('button', 'chip', L(BANK_TEXT.all));
+    all.onclick = () => { amt.value = String(sv.amount); paint(); };
+    quick.append(all);
+    amt.oninput = paint;
+    paint();
+    go.onclick = async () => {
+      go.disabled = true;
+      err.textContent = '';
+      const why = await onOpen(weeks, amt.value);
+      go.disabled = false;
+      if (why) err.textContent = why;
+    };
+    const list = sv.deposits.map((d) => {
+      const row = el('div', 'bank-dep');
+      row.append(el('p', 'fine', fmt(L(BANK_TEXT.depItem), { n: won(d.n), term: termText(d.weeks), date: endDate(d), i: won(d.interest) })));
+      const brk = el('button', 'chip bank-dep-break', L(BANK_TEXT.depBreak));
+      let sure = false; // (two taps: no browser confirm box)
+      brk.onclick = async () => {
+        if (!sure) { sure = true; brk.textContent = fmt(L(BANK_TEXT.depBreakSure), { n: won(d.n) }); return; }
+        brk.disabled = true;
+        const why = await onBreak(d.id);
+        if (why) { err.textContent = why; brk.disabled = false; }
+      };
+      row.append(brk);
+      return row;
+    });
+    const back = el('button', 'bank-back', L(BANK_TEXT.back));
+    back.onclick = onBack;
+    this._frame(bank,
+      el('p', 'bank-bal bank-saved', fmt(L(BANK_TEXT.saved), { n: won(sv.amount) })),
+      el('p', 'order-hint', L(BANK_TEXT.depIntro)),
+      terms, amt, quick, go, err, ...list, back);
   }
 
   // Savings: put won in or take it out. sv: cloud-save savingsStatus().
@@ -156,11 +244,10 @@ export class BankUI {
     take.onclick = go(-1);
     const back = el('button', 'bank-back', L(BANK_TEXT.back));
     back.onclick = onBack;
-    const pct = Math.round(sv.rate * 10000) / 100;
     this._frame(bank,
       el('p', 'bank-bal', fmt(L(BANK_TEXT.balance), { n: won(coins) })),
       el('p', 'bank-bal bank-saved', fmt(L(BANK_TEXT.saved), { n: won(sv.amount) })),
-      el('p', 'order-hint', fmt(L(BANK_TEXT.rate), { rate: pct, cap: won(sv.cap), n: won(sv.today) })),
+      el('p', 'order-hint', fmt(L(BANK_TEXT.rate), { rate: pctYear(sv.weekly ? sv.rate * 52 : sv.rate * 365), n: won(sv.weekly ? sv.week : sv.today) })),
       ...(sv.total ? [el('p', 'fine', fmt(L(BANK_TEXT.earned), { n: won(sv.total) }))] : []),
       amt, quick, err,
       put, take, back);

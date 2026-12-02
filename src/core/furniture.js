@@ -515,8 +515,9 @@ export function pieceBlocked(item, others, who = null) {
 }
 
 // A first home isn't an empty floor: the room starts with a few basics
-// (a bed in the back corner, a sofa facing the TV on a rug, a plant, a lamp
-// and a little table). Positions are for a room w × d (metres, door at +z),
+// (a bed in the back corner, a sofa facing the TV on a rug, a plant, a lamp,
+// a little table and the old desk with its laptop: the home computer for
+// trading investments, Yozi 2026-12-02). Positions are for a room w × d (metres, door at +z),
 // kept clear of the door. Only used the very first time a home is opened.
 export function starterLayout(w, d) {
   const L = -w / 2, R = w / 2, B = -d / 2;
@@ -529,5 +530,10 @@ export function starterLayout(w, d) {
     { id: 'plant', x: R - 0.5, z: B + 0.5, ry: 0 },
     { id: 'table', x: R - 1.4, z: B + 3.2, ry: 0 },
     { id: 'chair', x: R - 1.4, z: B + 4.0, ry: Math.PI },
+    { id: 'desk', x: L + 0.35, z: B + 3.4, ry: Math.PI / 2 }, // (against the left wall, past the bed: you stand on its right)
   ];
 }
+
+// Pieces with a computer on them: walk up to one at home to trade
+// investments (game/invest.js). The free old desk's laptop is everyone's.
+export const COMPUTERS = new Set(['desk', 'f-gaming-desk']);

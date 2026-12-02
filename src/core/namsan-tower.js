@@ -8,16 +8,27 @@
 //
 // Heights follow the real tower's OSM parts (scripts/data/namsan-osm.json
 // towerParts: the glass deck 88–100 m up, the top 112 m, the antenna to
-// 236.7 m), in units of 3 real metres: the landmark draws it at 0.75
-// (core/landmarks.js), so it stands at a quarter of the real size.
+// 236.7 m), in units of 3 real metres. The landmark draws it at 0.75 ×
+// NAMSAN_SUMMIT (core/landmarks.js): the tower, its plaza building and the
+// broadcasting mast at 37.5% of the real size, with the summit plaza round
+// them (Yozi 2026-12-02: "몸통 37.5% + 정상 37.5%"; was a quarter). Game
+// metres below (w, d, block, door, roofRed, h) are a quarter's: times
+// NAMSAN_SUMMIT on the ground.
 // One mesh per material (8 draw calls).
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { glowAtNight } from './weather.js';
 
+// The summit, as a whole place, against the hill's quarter (Yozi 2026-12-02):
+// the tower, its plaza building, the mast, the plaza's outline and what
+// stands on it are drawn this many times a quarter, round the tower (37.5%).
+// Small things on it (the railing, the heart, benches) stay game size, and
+// Palgakjeong keeps its own 50% (it only moves out with the plaza).
+export const NAMSAN_SUMMIT = 1.5;
+
 // y (units above the summit) of each part: the deck's glass and the top.
 export const NAMSAN_TOWER = {
-  unit: 3, // real metres per unit (× the landmark's 0.75 = a quarter)
+  unit: 3, // real metres per unit (× the landmark's 0.75 = a quarter; × NAMSAN_SUMMIT more on the map)
   foot: 6.2, // the plaza building's roof (units over the tower's base, which is 1 m into the plaza)
   pylon: 15, // the green-lit lower pylon, to here
   // The head, measured on Yozi's photo of the real tower (2026-11-29, 0.23 m

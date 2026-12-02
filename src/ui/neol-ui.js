@@ -6,6 +6,7 @@ import { t } from '../core/i18n.js';
 import { Medals, medalIcon } from '../core/grill-game.js';
 import { NEOL_GAME, NeolRound, JUMPS, WINDOW, airTime, heightOf, neolMedal } from '../core/neol-game.js';
 import { FL, lineText } from './folk-text.js';
+import './panels.css'; // (its styles: they load with it, not with the start screen)
 
 const W = 600, H = 380, PIVOT_Y = 318, HALF = 190, M = 100; // px per metre
 const TILT = 26; // px the low end sits below the pivot

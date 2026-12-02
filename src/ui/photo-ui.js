@@ -4,6 +4,7 @@
 // countdown. Strike a pose with the emote wheel between shots. The picture
 // can be saved or shared.
 import { L, fmt } from './pocha-ui.js';
+import './panels.css'; // (its styles: they load with it, not with the start screen)
 
 export const SHOTS = 4;
 export const FRAMES = { white: ['#ffffff', '#2b2630'], black: ['#1d1b22', '#ffffff'], pink: ['#ffc8de', '#7a2d55'], mint: ['#c6efe2', '#245a4a'] };

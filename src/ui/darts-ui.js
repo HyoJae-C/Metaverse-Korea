@@ -10,6 +10,7 @@ import {
   dartPack, dartUnpack, swayPack, swayUnpack, loadRecords, saveRecord, DART_COLORS,
 } from '../core/arcade.js';
 import { L, fmt } from './pocha-ui.js';
+import './panels.css'; // (its styles: they load with it, not with the start screen)
 
 const T = {
   title: { en: 'Darts', ko: '다트', ja: 'ダーツ', zh: '飞镖', es: 'Dardos', id: 'Dart', vi: 'Phi tiêu', fr: 'Fléchettes', pt: "Dardos", th: 'ปาเป้า', ar: 'رمي السهام' },
