@@ -161,17 +161,4 @@ export const NEWS = [
     pt: "Loja de papagaios em Dongmyo: adote um papagaio-cinzento que anda na sua cabeça, com poleiro e gaiola",
     ar: "افتُتح متجر ببغاوات قرب دونغميو: تبنَّ ببغاءً رماديًا يقف على رأسك، مع مجثم وقفص",
   } },
-  { d: '2026-12-01', e: '🚇', t: {
-    en: "Ride the subway with friends in the same car, among other passengers. A noisy one? Ask them to keep it down",
-    ko: "같은 열차에 탄 친구와 한 칸에서 함께 가요. 다른 승객도 타 있고, 시끄러운 승객에겐 조용히 해 달라고 할 수 있어요",
-    ja: "同じ電車に乗った友だちと同じ車両に。ほかの乗客もいて、うるさい人には静かにと頼めます",
-    zh: "和搭同一班地铁的朋友在同一节车厢，车上还有其他乘客，吵闹的人可以请他安静",
-    es: "Viaja en metro con amigos en el mismo vagón, entre otros pasajeros. ¿Alguien ruidoso? Pídele silencio",
-    fr: "Prends le métro avec tes amis dans la même voiture, parmi d'autres passagers. Un bruyant ? Demande le calme",
-    id: "Naik subway bareng teman di gerbong yang sama, bersama penumpang lain. Ada yang berisik? Minta ia tenang",
-    th: "นั่งรถไฟใต้ดินตู้เดียวกับเพื่อน มีผู้โดยสารคนอื่นด้วย ถ้าใครเสียงดังก็ขอให้เบาลงได้",
-    vi: "Đi tàu điện ngầm cùng toa với bạn bè, giữa những hành khách khác. Ai ồn ào? Nhắc họ nói nhỏ lại",
-    pt: "Ande de metrô com amigos no mesmo vagão, entre outros passageiros. Alguém barulhento? Peça silêncio",
-    ar: "اركب المترو مع أصدقائك في العربة نفسها بين ركاب آخرين. راكب مزعج؟ اطلب منه أن يخفض صوته",
-  } },
 ];
