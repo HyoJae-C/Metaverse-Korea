@@ -71,7 +71,7 @@ export function seogang(g, l) {
 // over a glass revolving door, under a flat canopy. Inside is 모두증권
 // (stores.json "modu-securities": the door's ring is drawn by its store).
 // No company logo on the crown: real brands need permission.
-export const TOWER63 = { h: 124, len: 34, w0: 22, w1: 12.8, podium: 4.6 };
+export const TOWER63 = { h: 124, len: 34, w0: 22, w1: 12.8, podium: 8 };
 // The tower's thickness (across the broad faces) at height t (0 foot … 1 top).
 export const tower63Width = (t) => TOWER63.w1 + (TOWER63.w0 - TOWER63.w1) * (1 - Math.min(1, Math.max(0, t))) ** 2.4;
 export function tower63(g, l) {
