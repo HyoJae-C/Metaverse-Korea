@@ -391,7 +391,13 @@ test('rumours read in their sector\'s own words, and the news says after how the
       for (const line of r[lang]) assert.ok(line.includes('{t}') && line.length <= 70, line);
     }
   }
-  assert.equal(rumorSet('beauty', 1, 1, 'ko')[0], '{t}, 외국인 방문객 구매 1위라는 소문');
+  // Read as the company's own position, never as a rumour, and a figure anyone can look up is a result (Yozi 2026-12-02).
+  for (const sec of THEMES) for (const way of ['up', 'down']) for (const r of RUMORS[sec][way]) {
+    assert.match(r.ko[0], /(다는|라는) 입장$/, r.ko[0]);
+    assert.match(r.en[0], /^\{t\} says /, r.en[0]);
+    for (const line of r.ko) assert.doesNotMatch(line, /소문|이야기|임박설|사실무근/, line);
+  }
+  assert.equal(rumorSet('beauty', 1, 1, 'ko')[1], '{t}, 외국인 방문객 구매 1위');
   assert.equal(rumorSet('semi', 1, 1, 'ko')[2], '{t}, 공급 계약 무산'); // (Yozi: "계약 무산 이런 걸로 가는 거지?")
   assert.equal(rumorSet('semi', 1, 1, 'ja'), null);
   const sql = read('supabase/090_invest_mood.sql');
@@ -401,7 +407,7 @@ test('rumours read in their sector\'s own words, and the news says after how the
   const out = rumorResults({ results: [{ theme: 'semi1', dir: 1, n: 1, truth: false }, { theme: 'bio2', dir: -1, n: 3, truth: false }, { theme: 'kpop1', dir: 1, n: 2, truth: true }, { theme: 'x1', dir: 1, truth: true }, { theme: 'ai1', dir: 1 }] });
   assert.deepEqual(out.map((r) => r.dir), [-1, 1, 1], 'a false rumour pushed the price the other way');
   assert.ok(out[0].text.includes(company('semi1').name.en) && /falls through/.test(out[0].text));
-  assert.ok(/overdone/.test(out[1].text));
+  assert.ok(/stands/.test(out[1].text));
   const feed = newsFeed([{ at: '2026-12-02 12:00', theme: 'ship1', dir: -1, n: 1, truth: null }, { at: '2026-12-02 10:30', theme: 'kpop1', dir: 1, n: 1, truth: true }, { at: '2026-12-02 10:30', theme: 'auto2', dir: -1, n: 1, truth: false }]);
   assert.deepEqual(feed.map((f) => [f.kind, f.dir]), [['rumor', 0], ['true', 1], ['false', 1]]);
   assert.deepEqual(newsFeed(null), []);
