@@ -6,7 +6,7 @@
 // theme's trend with "/흐름 반도체 상승" in the chat.
 import { localName, getLanguage } from '../core/i18n.js';
 import { newOpId } from '../core/wallet.js';
-import { parseTrendCommand, pctText, THEME_ICON } from '../core/invest.js';
+import { parseTrendCommand, pctText, THEME_ICON, liveQuote, priceText, marketOpen } from '../core/invest.js';
 
 // The desk's name and walk-up button: shown before the window's code loads.
 export const INVEST_LABEL = {
@@ -48,7 +48,7 @@ export function createInvest(game) {
   let wall = null;
   function paintWall() {
     if (!wall || !mk || !K) return;
-    wall.draw(mk.themes.map((t) => ({ name: K.themeName(t.id), price: Number(t.price).toLocaleString('en-US', { maximumFractionDigits: 0 }), change: t.change, pct: pctText(t.change).replace(/^[+-]/, '') })),
+    wall.draw(mk.themes.map((t) => { const q = liveQuote(t); return { name: K.themeName(t.id), price: priceText(t.id, q.price), change: q.change, pct: pctText(q.change).replace(/^[+-]/, '') }; }),
       `${place()}  ·  ${K.dayText(mk.at || mk.day)}`);
   }
   // The graph screen beside it: the index, then each theme, a few seconds
@@ -68,7 +68,9 @@ export function createInvest(game) {
       h = { at: mk.at || mk.day, points: list.map((r) => Number(r.price)), from: K.dayText(list[0]?.at || list[0]?.day), to: K.dayText(list[list.length - 1]?.at || list[list.length - 1]?.day) };
       hists.set(t.id, h);
     }
-    g.draw({ title: `${THEME_ICON[t.id] || ''} ${K.themeName(t.id)}`, price: Number(t.price).toLocaleString('en-US', { maximumFractionDigits: 0 }), change: t.change, pct: pctText(t.change).replace(/^[+-]/, ''), points: h.points, from: h.from, to: h.to });
+    // (the line ends at the price on show now: it stirs while the market is open)
+    const q = liveQuote(t);
+    g.draw({ title: `${THEME_ICON[t.id] || ''} ${K.themeName(t.id)}`, price: priceText(t.id, q.price), change: q.change, pct: pctText(q.change).replace(/^[+-]/, ''), points: q.price !== Number(t.price) ? [...h.points, q.price] : h.points, from: h.from, to: h.to, places: t.id === 'all' || t.id === 'inv' ? 2 : 0 });
   }
   async function showBoard(board, chart = null) {
     wall = board;
@@ -79,7 +81,13 @@ export function createInvest(game) {
     if (await load()) paintWall();
     if (!chart || graph !== chart) return;
     paintGraph();
-    graphTimer = setInterval(() => { if (!atDesk() || graph !== chart) { clearInterval(graphTimer); if (graph === chart) graph = null; return; } if (!document.hidden) paintGraph(); }, GRAPH_S * 1000);
+    let n = 0;
+    graphTimer = setInterval(() => {
+      if (!atDesk() || graph !== chart) { clearInterval(graphTimer); if (graph === chart) graph = null; return; }
+      if (document.hidden) return;
+      if (++n % 2 === 0) paintGraph();
+      if (marketOpen()) paintWall(); // the board's prices stir between price times
+    }, GRAPH_S * 500);
   }
 
   async function openDesk() {

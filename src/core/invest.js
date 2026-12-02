@@ -8,8 +8,11 @@ export const THEMES = ['semi', 'ai', 'kpop', 'game', 'auto', 'battery', 'beauty'
 // (supabase/083_invest_index.sql). Not in THEMES: it has no companies and no
 // trend of its own.
 export const INDEX = 'all';
+// 모두 인버스: the opposite of the index's move at every price time
+// (supabase/085_invest_inverse.sql).
+export const INVERSE = 'inv';
 export const THEME_ICON = {
-  all: '📊',
+  all: '📊', inv: '🔃',
   semi: '💾', ai: '🤖', kpop: '🎤', game: '🎮', auto: '🚗', battery: '🔋', beauty: '💄',
   bio: '🧬', bank: '🏦', build: '🏗️', steel: '🔩', energy: '⚡', ship: '🚢',
 };
@@ -83,4 +86,58 @@ export function fillAt(at = new Date()) {
   if (t) return `${d.toISOString().slice(0, 10)} ${t}`;
   do d = new Date(d.getTime() + 86400e3); while (weekend(d));
   return `${d.toISOString().slice(0, 10)} ${PRICE_TIMES[0]}`;
+}
+
+// Between price times the screens' prices stir a little, as a live board's do
+// (Yozi 2026-12-02). For show only: an order still fills at the next price
+// the server makes, and nothing here says where that will be. liveMove() is
+// how far a theme's shown price is from its real one right now (0.002 =
+// 0.2% above): the same for everyone, small and smooth, and 0 while the
+// market is shut (weekdays 09:00 to 15:30, Korean time).
+export const LIVE_SWING = 0.004;
+export function marketOpen(at = new Date()) {
+  const k = new Date(at.getTime() + 9 * 3600e3);
+  const day = k.getUTCDay(), min = k.getUTCHours() * 60 + k.getUTCMinutes();
+  return day >= 1 && day <= 5 && min >= 9 * 60 && min < 15 * 60 + 30;
+}
+function stir(id, at) {
+  let h = 2166136261;
+  for (const ch of id) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
+  const t = at.getTime() / 1000, a = (h % 628) / 100, b = ((h >>> 9) % 628) / 100, c = ((h >>> 18) % 628) / 100;
+  return LIVE_SWING * (0.55 * Math.sin(t / 53 + a) + 0.3 * Math.sin(t / 17 + b) + 0.15 * Math.sin(t / 5 + c));
+}
+export function liveMove(id, at = new Date()) {
+  if (!marketOpen(at)) return 0;
+  if (id === INDEX || id === INVERSE) { // the index stirs as its themes do, its inverse the other way
+    const avg = THEMES.reduce((s, x) => s + stir(x, at), 0) / THEMES.length;
+    return id === INDEX ? avg : -avg;
+  }
+  return stir(id, at);
+}
+// A theme from the market as shown right now: { price, change }, the price
+// on its step.
+export function liveQuote(t, at = new Date()) {
+  const m = liveMove(t.id, at);
+  if (!m) return { price: Number(t.price) || 0, change: Number(t.change) || 0 };
+  return { price: onTick(t.id, (Number(t.price) || 0) * (1 + m)), change: (1 + (Number(t.change) || 0)) * (1 + m) - 1 };
+}
+
+// Price steps (호가 단위), as on the real Korean market; the server's
+// invest_tick (supabase/085_invest_inverse.sql). The index and its inverse
+// are kept to two decimal places instead.
+export function tickOf(price) {
+  const p = Number(price) || 0;
+  return p < 2000 ? 1 : p < 5000 ? 5 : p < 20000 ? 10 : p < 50000 ? 50 : p < 200000 ? 100 : p < 500000 ? 500 : 1000;
+}
+const pointsNot = (id) => id === INDEX || id === INVERSE;
+export function onTick(id, price) {
+  const p = Number(price) || 0;
+  if (pointsNot(id)) return Math.round(p * 100) / 100;
+  const k = tickOf(p);
+  return Math.max(1, Math.round(p / k) * k);
+}
+// "72,100" for a theme, "2,512.37" for the index.
+export function priceText(id, price) {
+  const d = pointsNot(id) ? 2 : 0;
+  return (Number(price) || 0).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
 }

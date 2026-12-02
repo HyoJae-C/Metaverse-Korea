@@ -4,7 +4,7 @@
 // first use, with its words and styles.
 import { localName, getLanguage } from '../core/i18n.js';
 import { won } from '../core/money.js';
-import { THEMES, THEME_ICON, INDEX, pctText, unitsText, holdingWorth, sellUnits } from '../core/invest.js';
+import { THEMES, THEME_ICON, INDEX, INVERSE, liveQuote, priceText, pctText, unitsText, holdingWorth, sellUnits } from '../core/invest.js';
 import { COMPANIES } from '../data/invest-companies.js';
 
 export const L = (o) => localName(o, getLanguage());
@@ -12,6 +12,7 @@ export const fmt = (s, v = {}) => s.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? '');
 
 export const THEME_NAME = {
   all: { en: 'Modu Composite', ko: '모두 종합지수', ja: 'モドゥ総合指数', zh: 'MODU综合指数', es: 'Índice Modu', ar: 'مؤشر مودو المركب', vi: 'Chỉ số tổng hợp Modu', fr: 'Indice Modu', pt: 'Índice Modu', th: 'ดัชนีรวมโมดู', id: 'Indeks Gabungan Modu' }, // the index (core/invest.js INDEX)
+  inv: { en: 'Modu Inverse', ko: '모두 인버스', ja: 'モドゥ・インバース', zh: 'MODU反向', es: 'Modu Inverso', ar: 'مودو العكسي', vi: 'Modu Đảo chiều', fr: 'Modu Inverse', pt: 'Modu Inverso', th: 'โมดูอินเวิร์ส', id: 'Modu Inverse' }, // the index's inverse (core/invest.js INVERSE)
   semi: { en: 'Chips', ko: '반도체', ja: '半導体', zh: '半导体', es: 'Chips', ar: 'أشباه الموصلات', vi: 'Bán dẫn', fr: 'Puces', pt: 'Chips', th: 'เซมิคอนดักเตอร์', id: 'Semikonduktor' },
   ai: { en: 'AI', ko: 'AI', ja: 'AI', zh: 'AI', es: 'IA', ar: 'الذكاء الاصطناعي', vi: 'AI', fr: 'IA', pt: 'IA', th: 'AI', id: 'AI' },
   kpop: { en: 'K-pop & Media', ko: 'K팝·엔터', ja: 'K-POP・エンタメ', zh: 'K-pop·娱乐', es: 'K-pop y medios', ar: 'كي بوب والترفيه', vi: 'K-pop & Giải trí', fr: 'K-pop & médias', pt: 'K-pop e mídia', th: 'เคป็อปและบันเทิง', id: 'K-pop & Hiburan' },
@@ -49,6 +50,8 @@ export const INVEST_TEXT = {
   filledNews: { en: '📈 {n} investment orders went through. See them at a securities desk.', ko: '📈 투자 주문 {n}건이 체결됐어요. 증권 창구에서 확인해 보세요.', ja: '📈 投資注文{n}件が約定しました。証券窓口で確認してね。', zh: '📈 有{n}笔投资订单已成交，可到证券柜台查看。', es: '📈 Se ejecutaron {n} órdenes de inversión. Míralas en una mesa de valores.', ar: '📈 نُفِّذ {n} من أوامر الاستثمار. اطّلع عليها عند مكتب الأوراق المالية.', vi: '📈 {n} lệnh đầu tư đã khớp. Xem tại quầy chứng khoán.', fr: '📈 {n} ordres d\'investissement exécutés. Va voir au guichet de bourse.', pt: '📈 {n} ordens de investimento foram executadas. Veja no balcão da corretora.', th: '📈 คำสั่งลงทุน {n} รายการจับคู่แล้ว ดูได้ที่เคาน์เตอร์หลักทรัพย์', id: '📈 {n} order investasi sudah terisi. Lihat di meja sekuritas.' },
   companies: { en: 'Companies in this theme (you invest in the whole theme)', ko: '이 테마의 회사들 (투자는 테마 전체에 해요)', ja: 'このテーマの会社（投資はテーマ全体に）', zh: '该主题的公司（投资的是整个主题）', es: 'Empresas de este tema (inviertes en todo el tema)', ar: 'شركات هذا القطاع (تستثمر في القطاع كله)', vi: 'Các công ty trong chủ đề này (bạn đầu tư vào cả chủ đề)', fr: 'Entreprises de ce thème (tu investis dans tout le thème)', pt: 'Empresas deste tema (você investe no tema inteiro)', th: 'บริษัทในธีมนี้ (ลงทุนทั้งธีม)', id: 'Perusahaan di tema ini (kamu berinvestasi di seluruh tema)' },
   indexAbout: { en: 'The whole market in one: it moves by the average of the 13 themes.', ko: '시장 전체를 한 번에: 13개 테마의 평균만큼 움직여요.', ja: '市場全体をまとめて：13テーマの平均と同じだけ動きます。', zh: '一次买下整个市场：按13个主题的平均涨跌变动。', es: 'Todo el mercado en uno: se mueve con el promedio de los 13 temas.', ar: 'السوق كله في واحد: يتحرك بمتوسط القطاعات الـ13.', vi: 'Cả thị trường trong một: biến động theo mức trung bình của 13 chủ đề.', fr: 'Tout le marché en un : il suit la moyenne des 13 thèmes.', pt: 'O mercado inteiro em um: move-se pela média dos 13 temas.', th: 'ทั้งตลาดในตัวเดียว: เคลื่อนไหวตามค่าเฉลี่ยของ 13 ธีม', id: 'Seluruh pasar dalam satu: bergerak mengikuti rata-rata 13 tema.' },
+  inverseAbout: { en: 'The index upside down: when the Modu Composite falls 1%, this rises 1%, and the other way round. It follows each price change, so over a long time it is not an exact mirror.', ko: '종합지수의 반대로 움직여요. 모두 종합지수가 1% 내리면 1% 오르고, 오르면 그만큼 내려요. 가격이 바뀔 때마다 반대로 따라가서, 오래 두면 정확한 거울은 아니에요.', ja: '総合指数の逆に動きます。モドゥ総合指数が1%下がると1%上がり、上がるとその分下がります。価格が変わるたびに逆に動くので、長く持つと正確な鏡にはなりません。', zh: '与综合指数反向变动：MODU综合指数跌1%，它涨1%，反之亦然。它跟随每次价格变动，所以长期并非精确镜像。', es: 'El índice al revés: si el Índice Modu cae 1%, este sube 1%, y viceversa. Sigue cada cambio de precio, así que a largo plazo no es un espejo exacto.', ar: 'عكس المؤشر: إذا هبط مؤشر مودو 1% ارتفع هذا 1% والعكس. يتبع كل تغيّر في السعر، لذا ليس مرآة دقيقة على المدى الطويل.', vi: 'Ngược với chỉ số: khi Chỉ số tổng hợp Modu giảm 1% thì tăng 1%, và ngược lại. Nó theo từng lần đổi giá nên về lâu dài không phải tấm gương chính xác.', fr: 'L\'indice à l\'envers : quand l\'Indice Modu baisse de 1 %, il monte de 1 %, et inversement. Il suit chaque changement de prix : sur la durée, ce n\'est pas un miroir exact.', pt: 'O índice ao contrário: se o Índice Modu cai 1%, este sobe 1%, e vice-versa. Segue cada mudança de preço, então a longo prazo não é um espelho exato.', th: 'เคลื่อนไหวตรงข้ามดัชนี: ดัชนีรวมโมดูลง 1% ตัวนี้ขึ้น 1% และกลับกัน มันตามทุกครั้งที่ราคาเปลี่ยน ถือนาน ๆ จึงไม่ใช่กระจกเงาเป๊ะ', id: 'Kebalikan indeks: saat Indeks Gabungan Modu turun 1%, ini naik 1%, dan sebaliknya. Ia mengikuti tiap perubahan harga, jadi dalam jangka panjang bukan cermin persis.' },
+  live: { en: 'While the market is open (weekdays 9:00 to 15:30, Korea time) the prices on screen stir a little. Orders fill only at the set times\' prices.', ko: '장중(평일 9:00~15:30, 한국시간)에는 화면 가격이 조금씩 움직여 보여요. 체결은 정해진 시각의 가격으로만 돼요.', ja: '取引時間中（平日9:00〜15:30、韓国時間）は画面の価格が少しずつ動いて見えます。約定は決まった時刻の価格だけです。', zh: '开市期间（工作日9:00至15:30，韩国时间）屏幕上的价格会小幅波动。成交只按规定时刻的价格。', es: 'Con el mercado abierto (días laborables de 9:00 a 15:30, hora de Corea) los precios en pantalla se mueven un poco. Las órdenes solo se ejecutan a los precios de las horas fijadas.', ar: 'أثناء فتح السوق (أيام العمل 9:00 إلى 15:30 بتوقيت كوريا) تتحرك الأسعار على الشاشة قليلًا. تُنفَّذ الأوامر فقط بأسعار الأوقات المحددة.', vi: 'Khi thị trường mở (ngày làm việc 9:00 đến 15:30, giờ Hàn Quốc) giá trên màn hình nhúc nhích một chút. Lệnh chỉ khớp theo giá ở các giờ đã định.', fr: 'Quand le marché est ouvert (jours ouvrés de 9 h à 15 h 30, heure de Corée), les prix à l\'écran bougent un peu. Les ordres ne s\'exécutent qu\'aux prix des heures fixées.', pt: 'Com o mercado aberto (dias úteis das 9:00 às 15:30, horário da Coreia) os preços na tela mexem um pouco. As ordens só executam nos preços dos horários definidos.', th: 'ช่วงตลาดเปิด (วันทำการ 9:00–15:30 เวลาเกาหลี) ราคาบนจอจะขยับเล็กน้อย คำสั่งจับคู่ที่ราคาตามเวลาที่กำหนดเท่านั้น', id: 'Saat pasar buka (hari kerja 9:00 sampai 15:30, waktu Korea) harga di layar bergerak sedikit. Order hanya terisi pada harga di jam yang ditetapkan.' },
   indexUp: { en: 'The whole market rose sharply today', ko: '오늘 시장 전체가 크게 올랐어요', ja: '今日は市場全体が大きく上がりました', zh: '今天整个市场大幅上涨', es: 'Hoy todo el mercado subió con fuerza', ar: 'ارتفع السوق كله بقوة اليوم', vi: 'Hôm nay cả thị trường tăng mạnh', fr: 'Tout le marché a fortement monté aujourd\'hui', pt: 'Hoje o mercado inteiro subiu forte', th: 'วันนี้ทั้งตลาดขึ้นแรง', id: 'Hari ini seluruh pasar naik tajam' },
   indexDown: { en: 'The whole market fell sharply today', ko: '오늘 시장 전체가 크게 내렸어요', ja: '今日は市場全体が大きく下がりました', zh: '今天整个市场大幅下跌', es: 'Hoy todo el mercado cayó con fuerza', ar: 'انخفض السوق كله بقوة اليوم', vi: 'Hôm nay cả thị trường giảm mạnh', fr: 'Tout le marché a fortement baissé aujourd\'hui', pt: 'Hoje o mercado inteiro caiu forte', th: 'วันนี้ทั้งตลาดลงแรง', id: 'Hari ini seluruh pasar turun tajam' },
   back: { en: 'Back', ko: '뒤로', ja: '戻る', zh: '返回', es: 'Volver', ar: 'رجوع', vi: 'Quay lại', fr: 'Retour', pt: 'Voltar', th: 'กลับ', id: 'Kembali' },
@@ -80,6 +83,7 @@ export const themeName = (id) => L(THEME_NAME[id] || { en: id });
 export function newsText(id, change, n, day = '') {
   if (!n) return '';
   if (id === INDEX) return L(change >= 0 ? INVEST_TEXT.indexUp : INVEST_TEXT.indexDown); // (the index has no companies)
+  if (id === INVERSE) return L(change >= 0 ? INVEST_TEXT.indexDown : INVEST_TEXT.indexUp); // (its inverse rose: the market fell)
   const cs = COMPANIES[id] || [];
   const who = cs.length ? L(cs[(Number(String(day).slice(-2)) + n) % cs.length].name) + ' · ' : '';
   return who + fmt(L(INVEST_TEXT.news[(change >= 0 ? 'up' : 'down') + Math.min(3, Math.max(1, n))]), { t: themeName(id) });
@@ -117,6 +121,8 @@ const el = (tag, cls, text) => {
   if (text != null) e.textContent = text;
   return e;
 };
+// A price as shown: ₩72,100 for a theme, 2,512.37 for the index.
+const cost = (id, p) => (id === INDEX || id === INVERSE ? priceText(id, p) : won(Math.round(Number(p) || 0)));
 const tone = (c) => (c > 0.0005 ? 'invest-up' : c < -0.0005 ? 'invest-down' : 'invest-flat');
 
 // A small line chart of the last prices (newest on the right), as SVG.
@@ -171,9 +177,12 @@ export class InvestUI {
   board(place, { mk, coins, onTheme, onMine }) {
     const rows = el('div', 'invest-rows');
     const news = [];
+    const live = [];
     for (const t of mk.themes || []) {
       const b = el('button', 'invest-row invest-theme-' + t.id);
-      b.append(el('span', null, (THEME_ICON[t.id] || '📈') + ' ' + themeName(t.id)), el('b', null, won(t.price)), el('span', 'invest-chg ' + tone(t.change), pctText(t.change)));
+      const price = el('b'), chg = el('span');
+      b.append(el('span', null, (THEME_ICON[t.id] || '📈') + ' ' + themeName(t.id)), price, chg);
+      live.push({ t, price, chg, cls: 'invest-chg ' });
       b.onclick = () => onTheme(t.id);
       rows.append(b);
       const n = newsText(t.id, Number(t.change), t.news, mk.day);
@@ -185,7 +194,26 @@ export class InvestUI {
       el('p', 'invest-bal', fmt(L(INVEST_TEXT.balance), { n: won(coins) })),
       ...news.slice(0, 3), rows,
       ...(mk.open ? [mine] : [el('p', 'order-hint', L(INVEST_TEXT.soon))]),
-      el('p', 'fine', fmt(L(INVEST_TEXT.how), { day: dayText(mk.next) })));
+      el('p', 'fine', fmt(L(INVEST_TEXT.how), { day: dayText(mk.next) })),
+      el('p', 'fine', L(INVEST_TEXT.live)));
+    this._live(live);
+  }
+
+  // Prices on show stir between price times (core/invest.js liveQuote):
+  // these rows are repainted every few seconds while the window is open.
+  _live(rows) {
+    clearInterval(this._liveTimer);
+    const paint = () => {
+      for (const r of rows) {
+        const q = liveQuote(r.t);
+        r.price.textContent = cost(r.t.id, q.price);
+        r.chg.className = r.cls + tone(q.change);
+        r.chg.textContent = pctText(q.change);
+      }
+    };
+    paint();
+    if (!rows.length) return;
+    this._liveTimer = setInterval(() => { if (this.panel.hidden || !rows[0].price.isConnected) clearInterval(this._liveTimer); else paint(); }, 2500);
   }
 
   // One theme: chart, my holding, buy and sell, its waiting orders.
@@ -194,16 +222,15 @@ export class InvestUI {
     const t = (mk.themes || []).find((x) => x.id === id) || { price: 0, change: 0 };
     const h = (mine?.holdings || []).find((x) => x.theme === id);
     const err = el('p', 'invest-err');
-    const body = [
-      el('p', 'invest-bal', `${won(t.price)}  `),
-      chartSvg(hist || []),
-    ];
-    body[0].append(el('span', tone(t.change), pctText(t.change)));
+    const price = el('b'), chg = el('span');
+    const body = [el('p', 'invest-bal'), chartSvg(hist || [])];
+    body[0].append(price, '  ', chg);
+    this._live([{ t: { id, price: t.price, change: t.change }, price, chg, cls: '' }]);
     const n = newsText(id, Number(t.change), t.news, mk.day);
     if (n) body.push(el('p', 'invest-news ' + tone(t.change), '📰 ' + n));
     // The companies in this theme (data/invest-companies.js): you buy the theme, they give it faces.
     const cos = el('div', 'invest-cos');
-    cos.append(el('p', 'fine', L(id === INDEX ? INVEST_TEXT.indexAbout : INVEST_TEXT.companies)));
+    cos.append(el('p', 'fine', L(id === INDEX ? INVEST_TEXT.indexAbout : id === INVERSE ? INVEST_TEXT.inverseAbout : INVEST_TEXT.companies)));
     for (const co of COMPANIES[id] || []) { const row = el('p', 'invest-co'); row.append(el('b', null, L(co.name)), el('span', null, ' ' + L(co.about))); cos.append(row); }
     body.push(cos);
     if (h) {
@@ -276,7 +303,7 @@ export class InvestUI {
     const day = dayText(o.fill || o.day);
     let text;
     if (o.status === 'pending') text = o.side === 'buy' ? fmt(L(INVEST_TEXT.pendingBuy), { n: won(o.won), day }) : fmt(L(INVEST_TEXT.pendingSell), { u: unitsText(o.units), day });
-    else if (o.status === 'filled') text = o.side === 'buy' ? fmt(L(INVEST_TEXT.filledBuy), { u: unitsText(o.units), p: won(o.price) }) : fmt(L(INVEST_TEXT.filledSell), { n: won(o.won) });
+    else if (o.status === 'filled') text = o.side === 'buy' ? fmt(L(INVEST_TEXT.filledBuy), { u: unitsText(o.units), p: cost(o.theme, o.price) }) : fmt(L(INVEST_TEXT.filledSell), { n: won(o.won) });
     else text = L(INVEST_TEXT.cancelled);
     row.append(el('span', null, name + text));
     if (o.status === 'pending' && onCancel) {

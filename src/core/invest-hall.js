@@ -100,7 +100,7 @@ export function drawChart(g, w, h, c) {
   g.globalAlpha = 0.14; g.fillStyle = line; g.fill(); g.globalAlpha = 1;
   const [ex, ey] = at(ps.length - 1);
   g.beginPath(); g.arc(ex, ey, h * 0.014, 0, Math.PI * 2); g.fillStyle = line; g.fill(); // now
-  const num = (v) => Math.round(v).toLocaleString('en-US');
+  const num = (v) => v.toLocaleString('en-US', { minimumFractionDigits: c.places || 0, maximumFractionDigits: c.places || 0 });
   g.fillStyle = '#aab2bd'; g.font = `600 ${Math.round(h * 0.05)}px system-ui, sans-serif`; g.textAlign = 'left';
   g.fillText(num(hi), x1 + w * 0.015, y0, w * 0.13);
   g.fillText(num(lo), x1 + w * 0.015, y1, w * 0.13);

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 globalThis.localStorage = { getItem: () => null, setItem: () => {}, removeItem: () => {} };
-const { THEMES, THEME_ICON, parseTrendCommand, pctText, unitsText, holdingWorth, sellUnits, fillAt, PRICE_TIMES, INDEX } = await import('../src/core/invest.js');
+const { THEMES, THEME_ICON, parseTrendCommand, pctText, unitsText, holdingWorth, sellUnits, fillAt, PRICE_TIMES, INDEX, INVERSE, tickOf, onTick, priceText, liveMove, liveQuote, marketOpen, LIVE_SWING } = await import('../src/core/invest.js');
 const { INVEST_TEXT, THEME_NAME, whyText, newsText, dayText } = await import('../src/ui/invest-ui.js');
 const { INVEST_LABEL } = await import('../src/game/invest.js');
 const { CloudSave } = await import('../src/core/cloud-save.js');
@@ -226,4 +226,51 @@ test('the 63 tower: about half the real 249 m, half its footprint too, leaning i
   assert.equal(tower63Width(1), TOWER63.w1);
   assert.ok(tower63Width(0.25) - tower63Width(0.5) > tower63Width(0.5) - tower63Width(0.75), 'flared at the foot, nearly straight above');
   assert.doesNotMatch(read('src/core/yeouido-models.js'), /Hanwha|한화/i, 'no real brand on the crown');
+});
+
+test('모두 인버스: the opposite of the index at every price time (085)', () => {
+  const sql = read('supabase/085_invest_inverse.sql');
+  assert.equal(INVERSE, 'inv');
+  assert.ok(!THEMES.includes(INVERSE));
+  assert.match(sql, /\('inv', 0, '모두 인버스', 'Modu Inverse', [\d.]+, 1000, true, true\)/);
+  assert.match(sql, /update public\.invest_themes set ord = -1 where id = 'all'/, 'the index is made before its inverse');
+  assert.match(sql, /if t\.inverse then[\s\S]*?r := -idx;/);
+  assert.match(sql, /if t\.composite and not t\.inverse then idx := p \/ prev - 1; end if;/);
+  assert.match(sql, /moved := 0; movers := 0; idx := 0;/, 'each price time on its own');
+  assert.ok(THEME_ICON[INVERSE] && THEME_NAME[INVERSE]);
+  for (const lang of Object.keys(THEME_NAME.all)) assert.ok(THEME_NAME.inv[lang] && INVEST_TEXT.inverseAbout[lang] && INVEST_TEXT.live[lang], lang);
+  assert.equal(parseTrendCommand('흐름 inv 상승')?.bad, true);
+  assert.equal(newsText(INVERSE, 0.05, 1), newsText(INDEX, -0.05, 1), 'the inverse rose: the market fell');
+});
+
+test('prices sit on the real market\'s price steps; the indexes keep two places', () => {
+  const sql = read('supabase/085_invest_inverse.sql');
+  for (const [p, k] of [[1999, 1], [2000, 5], [4999, 5], [5000, 10], [19999, 10], [20000, 50], [49999, 50], [50000, 100], [199999, 100], [200000, 500], [499999, 500], [500000, 1000]]) assert.equal(tickOf(p), k, String(p));
+  assert.match(sql, /when p < 2000 then 1 when p < 5000 then 5 when p < 20000 then 10 when p < 50000 then 50\s+when p < 200000 then 100 when p < 500000 then 500 else 1000/);
+  assert.match(sql, /round\(p \/ public\.invest_tick\(p\)\) \* public\.invest_tick\(p\)/);
+  assert.match(sql, /if t\.composite then p := greatest\(round\(p, 2\), 0\.01\)/);
+  assert.equal(onTick('semi', 72149), 72100);
+  assert.equal(onTick('build', 8904.6), 8900);
+  assert.equal(onTick(INDEX, 2512.3749), 2512.37);
+  assert.equal(priceText('semi', 72100), '72,100');
+  assert.equal(priceText(INDEX, 2512.3), '2,512.30');
+});
+
+test('prices on show stir a little while the market is open; never when shut', () => {
+  const open = new Date('2026-12-02T02:00:00Z'), shut = new Date('2026-12-02T07:00:00Z'), sat = new Date('2026-12-05T02:00:00Z'); // Wed 11:00, Wed 16:00, Sat 11:00 KST
+  assert.ok(marketOpen(open) && !marketOpen(shut) && !marketOpen(sat));
+  assert.ok(marketOpen(new Date('2026-12-02T00:00:00Z')) && !marketOpen(new Date('2026-12-01T23:59:00Z')), 'from 9:00');
+  let moved = 0;
+  for (let i = 0; i < 400; i++) {
+    const at = new Date(open.getTime() + i * 7000);
+    for (const id of [...THEMES, INDEX, INVERSE]) { const m = liveMove(id, at); assert.ok(Math.abs(m) <= LIVE_SWING + 1e-12); if (m) moved++; }
+    assert.ok(Math.abs(liveMove(INDEX, at) + liveMove(INVERSE, at)) < 1e-12, 'the inverse the other way');
+  }
+  assert.ok(moved > 5000);
+  assert.equal(liveMove('semi', shut), 0);
+  assert.deepEqual(liveQuote({ id: 'semi', price: 72100, change: 0.01 }, shut), { price: 72100, change: 0.01 });
+  const q = liveQuote({ id: 'semi', price: 72100, change: 0.01 }, open);
+  assert.equal(q.price % 100, 0, 'still on its step');
+  assert.ok(Math.abs(q.price / 72100 - 1) <= LIVE_SWING + 0.001);
+  assert.doesNotMatch(read('src/core/invest.js'), /Math\.random/, 'the same for everyone');
 });
