@@ -10,6 +10,7 @@ export const ZH = {
   "support.title": "支持作者",
   "support.sub": "由一人独立制作。请我喝杯咖啡就能帮助它持续更新。",
   "credit.about": "关于",
+  "credit.guide": "首尔指南",
   "cloud.guest": "已保存到服务器（游客账号）",
   "cloud.account": "已保存到你的账号",
   "cloud.local": "仅保存在此设备",

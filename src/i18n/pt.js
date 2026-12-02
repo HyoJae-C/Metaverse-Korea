@@ -10,6 +10,7 @@ export const PT = {
   "support.title": "Apoie o criador",
   "support.sub": "Feito por uma só pessoa. Um café ajuda o jogo a continuar crescendo.",
   "credit.about": "Sobre",
+  "credit.guide": "Guia de Seul",
   "cloud.guest": "Salvo no servidor (conta de convidado)",
   "cloud.account": "Salvo na sua conta",
   "cloud.local": "Salvo só neste aparelho",

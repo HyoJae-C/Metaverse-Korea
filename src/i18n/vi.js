@@ -10,6 +10,7 @@ export const VI = {
   'support.title': 'Ủng hộ người tạo',
   'support.sub': 'Do một người làm. Một ly cà phê giúp game tiếp tục phát triển.',
   'credit.about': 'Giới thiệu',
+  'credit.guide': 'Cẩm nang Seoul',
   'cloud.guest': 'Đã lưu trên máy chủ (tài khoản khách)',
   'cloud.account': 'Đã lưu vào tài khoản của bạn',
   'cloud.local': 'Chỉ lưu trên thiết bị này',

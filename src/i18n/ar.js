@@ -10,6 +10,7 @@ export const AR = {
   'support.title': 'ادعم المطوّر',
   'support.sub': 'يصنعها شخص واحد. فنجان قهوة منك يساعد على استمرار تطويرها.',
   'credit.about': 'حول',
+  'credit.guide': 'دليل سيول',
   'cloud.guest': 'محفوظ على الخادم (حساب ضيف)',
   'cloud.account': 'محفوظ في حسابك',
   'cloud.local': 'محفوظ على هذا الجهاز فقط',

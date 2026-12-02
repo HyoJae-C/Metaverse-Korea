@@ -9,6 +9,7 @@ export const ES = {
   'support.title': 'Apoya al creador',
   'support.sub': 'Lo hace una sola persona. Un café ayuda a que siga creciendo.',
   'credit.about': 'Acerca de',
+  'credit.guide': 'Guía de Seúl',
   'cloud.guest': 'Guardado en el servidor (cuenta de invitado)',
   'cloud.account': 'Guardado en tu cuenta',
   'cloud.local': 'Guardado solo en este dispositivo',
