@@ -5,6 +5,19 @@
 // language (繁體中文 is made from zh; a language left out reads the English).
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
+  { d: '2026-12-02', e: '📚', t: {
+    en: "Memorise words at the academy: right again after 1, 3 and 7 days = ₩5,000 a word",
+    ko: "효재대학교 어학당 단어 외우기: 영어·일본어·중국어 단어를 1·3·7일 뒤 다시 맞히면 단어마다 5,000원",
+    ja: "語学堂で単語を覚えよう：1・3・7日後にもう一度正解で1語5,000ウォン",
+    zh: "在语学堂背单词：1、3、7天后再答对，每个单词得5,000韩元",
+    es: "Memoriza palabras en la academia: acierta a los 1, 3 y 7 días y gana ₩5.000 por palabra",
+    fr: "Mémorise des mots à l'académie : juste après 1, 3 et 7 jours = 5 000 ₩ par mot",
+    id: "Hafalkan kata di akademi: benar lagi setelah 1, 3 dan 7 hari = ₩5.000 per kata",
+    th: "ท่องศัพท์ที่สถาบันภาษา ตอบถูกอีกครั้งหลัง 1, 3, 7 วัน รับคำละ ₩5,000",
+    vi: "Học thuộc từ ở học viện: đúng lại sau 1, 3 và 7 ngày = ₩5.000 mỗi từ",
+    pt: "Memorize palavras na academia: acerte após 1, 3 e 7 dias e ganhe ₩5.000 por palavra",
+    ar: "احفظ الكلمات في الأكاديمية: أجب صحيحًا بعد 1 و3 و7 أيام واربح 5,000 وون لكل كلمة",
+  } },
   { d: '2026-12-02', e: '🌱', t: {
     en: "The Han River parks' lawns now have real-looking grass up close, like Seoul Plaza's",
     ko: "한강공원 잔디밭이 가까이서 보면 시청 광장처럼 진짜 잔디 같아졌어요",
@@ -147,18 +160,5 @@ export const NEWS = [
     vi: "Đi tàu điện ngầm cùng toa với bạn bè, giữa những hành khách khác. Ai ồn ào? Nhắc họ nói nhỏ lại",
     pt: "Ande de metrô com amigos no mesmo vagão, entre outros passageiros. Alguém barulhento? Peça silêncio",
     ar: "اركب المترو مع أصدقائك في العربة نفسها بين ركاب آخرين. راكب مزعج؟ اطلب منه أن يخفض صوته",
-  } },
-  { d: '2026-12-01', e: '🌙', t: {
-    en: "Nights are darker now, so neon signs, lit windows and the shows glow brighter",
-    ko: "밤이 더 어두워져서 네온사인, 창문 불빛, 쇼가 더 환하게 빛나요",
-    ja: "夜がより暗くなり、ネオンや窓の明かり、ショーがいっそう輝きます",
-    zh: "夜晚更暗了，霓虹灯、窗户灯光和表演显得更亮",
-    es: "Las noches son más oscuras: los neones, las ventanas iluminadas y los espectáculos brillan más",
-    fr: "Les nuits sont plus sombres : néons, fenêtres éclairées et spectacles brillent davantage",
-    id: "Malam kini lebih gelap, jadi lampu neon, jendela yang menyala, dan pertunjukan bersinar lebih terang",
-    th: "กลางคืนมืดขึ้น ไฟนีออน แสงจากหน้าต่าง และโชว์จึงสว่างเด่นขึ้น",
-    vi: "Ban đêm tối hơn, nên đèn neon, cửa sổ sáng đèn và các màn trình diễn rực rỡ hơn",
-    pt: "As noites estão mais escuras: neons, janelas acesas e shows brilham mais",
-    ar: "صارت الليالي أكثر عتمة، فتتوهج لافتات النيون والنوافذ المضيئة والعروض أكثر",
   } },
 ];

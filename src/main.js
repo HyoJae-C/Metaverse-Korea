@@ -5335,8 +5335,11 @@ const academyUi = lazyPanel(async () => {
   name: () => nickname,
   onReward: (n) => { wallet.add(n, undefined, { r: 'academy' }); refreshWallet(); },
   sfx: () => sfx.pop?.(),
+  // Word study (game/word-study.js, supabase/092_vocab.sql), in the same panel.
+  onWords: () => import('./game/word-study.js').then((m) => (wordStudy ??= m.createWordStudy({ root: $('academy-panel'), cloud, wallet, refreshWallet, toast: (msg) => shop.toast(msg), sfx: () => sfx.pop?.(), back: () => academyUi.show() })).show()),
 });
 });
+let wordStudy = null;
 // Notice boards: in Supabase when signed in to it, else on this device.
 let boardBackend = null;
 function boardStore() {

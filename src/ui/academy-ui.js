@@ -5,6 +5,9 @@ import { COURSES, STAGES, courseById } from '../data/academy.js';
 import { PASS_RATIO, LESSON_COINS, COURSE_COINS, shuffled } from '../core/academy.js';
 import { L, fmt } from './pocha-ui.js';
 import './panels.css'; // (its styles: they load with it, not with the start screen)
+import { t } from '../core/i18n.js';
+import { won } from '../core/money.js';
+import { PAY } from '../core/vocab.js';
 
 const T = {
   title: { en: 'Hyojae University Korean Academy', ko: '효재대학교 어학당', ja: 'ヒョジェ大学 語学堂', zh: '孝在大学语学堂' },
@@ -55,9 +58,10 @@ const el = (tag, cls, text) => {
 const NEED = (n) => Math.ceil(n * PASS_RATIO);
 
 export class AcademyUI {
-  // academy: Academy (core); name(): the player's name; onReward(coins).
-  constructor({ root, academy, name, onReward, sfx }) {
-    Object.assign(this, { root, academy, name, onReward, sfx });
+  // academy: Academy (core); name(): the player's name; onReward(coins);
+  // onWords(): open word study (game/word-study.js).
+  constructor({ root, academy, name, onReward, sfx, onWords }) {
+    Object.assign(this, { root, academy, name, onReward, sfx, onWords });
   }
   get open() { return !this.root.hidden; }
   close() { this.root.hidden = true; }
@@ -80,6 +84,13 @@ export class AcademyUI {
   // All courses, grouped by stage.
   show() {
     this._head('🏫 ' + tt('title'));
+    if (this.onWords) {
+      const w = el('button', 'primary', t('words.open', { pay: won(PAY) }));
+      w.onclick = () => this.onWords();
+      const a = el('div', 'order-actions');
+      a.append(w);
+      this.root.append(a);
+    }
     this.root.append(el('p', 'order-hint', tt('intro')), el('p', 'order-hint', tt('rewards', { l: LESSON_COINS, c: COURSE_COINS })));
     for (const st of STAGES) {
       const list = COURSES.filter((c) => c.stage === st.id);
