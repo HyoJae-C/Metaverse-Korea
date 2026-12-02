@@ -245,7 +245,6 @@ import { parseTaxi } from './core/taxi-share.js';
 import { createDecor } from './game/decor.js';
 import { createClubs } from './game/clubs.js';
 import { createMusicCafe } from './game/music-cafe.js';
-import { createListeningBar, LISTEN_TEXT, nearestStation } from './game/listening-bar.js';
 import { createLiveStage, placeClosed } from './game/live-stage.js';
 import { createHatWorkshop } from './game/hat-workshop.js';
 import { createDelivery } from './game/delivery.js';
@@ -2726,6 +2725,7 @@ const interiorCache = createRoomCache({
     const built = interiorLoaded().buildInterior(store); // (enterStore and openParkRoom load it first)
     built.collision = new CollisionMap(built.colliders);
     if (built.zooHall) zooSounds.attach(built.zooHall); // (the Sea Animals hall's tanks call too)
+    if (built.stations?.listening && listenBar === LISTEN_IDLE) listenBar = roomKit().createListeningBar(listenCtx); // the record café's listening bar
     if (built.pool && poolGame === POOL_IDLE) startPool(); // the pool hall: swimming, races and diving
     if (built.zooPark) (zooVisit === ZOO_IDLE ? startZooVisit() : zooVisit).adopt(built); // the zoo: its keeper, visitors, carts and feeding times
     built.setSignLang?.(signsTranslated ? getLanguage() : null);
@@ -3670,8 +3670,12 @@ const musicCafe = createMusicCafe({
 });
 const { enterMusicCafe, enterKpopCafe, leaveMusicCafe, leaveKpopCafe, openLpPanel } = musicCafe;
 // The record café's listening bar: headphones on, one song, only you hear
-// it. (game/listening-bar.js)
-const listenBar = createListeningBar({
+// it (game/listening-bar.js). It comes with the room builder (game/room-kit.js)
+// and starts in the first room with listening stations; until then this
+// stand-in answers for it.
+const LISTEN_IDLE = { listening: null, station: null, position: 0, stop() {}, update() {} };
+let listenBar = LISTEN_IDLE;
+const listenCtx = {
   $, applyMusicBtn, music, shop, me: () => me, base: BASE,
   onChange: () => {
     action = STALE;
@@ -3679,7 +3683,7 @@ const listenBar = createListeningBar({
     for (const s of interior?.stations?.listening || []) if (s.rack) s.rack.visible = !s.npc && s !== listenBar.station;
     if (listenBar.station) me.root.rotation.y = listenBar.station.ry; // face the bar
   },
-});
+};
 // Sinchon's live café: sing into your mic on the stage; only people in the
 // café hear it. (game/live-stage.js)
 const liveStage = createLiveStage({
@@ -7406,10 +7410,10 @@ function updateAction(p, tSec) {
     } else if (clubs.clubState && !seated) { // anywhere on the club floor: dance to the beat
       next = { key: 'dance:' + dancing, label: (dancing ? '🛑 ' : '💃 ') + L(dancing ? DANCE_TEXT.stop : DANCE_TEXT.start), run: () => { dancing = !dancing; if (dancing) missionEvent('dance'); action = STALE; } };
     } else if (listenBar.listening) {
-      next = { key: 'listen-off', label: '🎧 ' + L(LISTEN_TEXT.off), run: () => listenBar.stop() };
-    } else if (interior.stations?.listening && nearestStation(interior.stations.listening, p.x, p.z)) {
-      const st = nearestStation(interior.stations.listening, p.x, p.z);
-      next = { key: 'listen', label: '🎧 ' + L(LISTEN_TEXT.open), run: () => listenBar.open(st) };
+      next = { key: 'listen-off', label: '🎧 ' + L(roomKit().LISTEN_TEXT.off), run: () => listenBar.stop() };
+    } else if (interior.stations?.listening && roomKit().nearestStation(interior.stations.listening, p.x, p.z)) {
+      const st = roomKit().nearestStation(interior.stations.listening, p.x, p.z);
+      next = { key: 'listen', label: '🎧 ' + L(roomKit().LISTEN_TEXT.open), run: () => listenBar.open(st) };
     } else if (interior.turntable && Math.hypot(p.x - interior.turntable.x, p.z - interior.turntable.z) < 2) {
       next = { key: 'lp', label: '💿 ' + t('lp.open'), run: () => openLpPanel() };
     } else if (interior.store.workshop === 'bike' && clerk && Math.hypot(p.x - clerk.ch.root.position.x, p.z - clerk.ch.root.position.z) < 2.6) {

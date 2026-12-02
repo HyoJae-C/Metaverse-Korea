@@ -16,4 +16,5 @@ export { StageShow, STAGE_TEXT } from '../core/stage-show.js';
 export { createPool } from './pool.js'; // (main.js starts it when the pool hall is first built)
 export { POOL_TEXT } from '../data/pool-text.js';
 export { createTarot } from './tarot.js'; // (main.js starts it in the first tarot café)
+export { createListeningBar, LISTEN_TEXT, nearestStation } from './listening-bar.js'; // (main.js starts it in the first record café)
 export { createZooVisit } from './zoo-visit.js'; // (main.js starts it when the zoo's room is first built)
