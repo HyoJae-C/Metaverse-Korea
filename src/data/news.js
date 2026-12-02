@@ -5,6 +5,19 @@
 // language (繁體中文 is made from zh; a language left out reads the English).
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
+  { d: '2026-12-02', e: '📺', t: {
+    en: "Home TVs have a second channel, MODU ECON: Modu Securities' rumours, results and sectors. Switch at the TV",
+    ko: "집 TV에 2번 채널 MODU ECON이 생겼어요. 모두증권 소문과 결과, 업종 시세가 나와요. TV 앞에서 채널을 바꿔요",
+    ja: "家のテレビに2チャンネル「MODU ECON」登場。モドゥ証券のうわさと結果、業種の値動きを放送。テレビの前で切り替え",
+    zh: "家里的电视新增2频道 MODU ECON：播出MODU证券的传闻、结果和行业行情。在电视前切换频道",
+    es: "La tele de casa tiene un canal 2, MODU ECON: rumores, resultados y sectores de Modu Securities",
+    fr: "La télé de la maison a une chaîne 2, MODU ECON : rumeurs, résultats et secteurs de Modu Securities",
+    id: "TV di rumah punya saluran 2, MODU ECON: rumor, hasil, dan sektor dari Modu Securities. Ganti di depan TV",
+    th: "ทีวีที่บ้านมีช่อง 2 MODU ECON แล้ว: ข่าวลือ ผลลัพธ์ และกลุ่มธุรกิจจากโมดูซีเคียวริตีส์ เปลี่ยนช่องที่หน้าทีวี",
+    vi: "TV ở nhà có kênh 2, MODU ECON: tin đồn, kết quả và ngành của Modu Securities. Đổi kênh ngay trước TV",
+    pt: "A TV de casa tem o canal 2, MODU ECON: boatos, resultados e setores da Modu Securities. Troque na TV",
+    ar: "تلفاز المنزل له قناة 2، MODU ECON: شائعات ونتائج وقطاعات مودو للأوراق المالية. بدّل القناة أمام التلفاز",
+  } },
   { d: '2026-12-02', e: '📢', t: {
     en: "Rumours now go round at Modu Securities before each price. Order early to get more of the move, right or wrong",
     ko: "모두증권에 소문 뉴스가 생겼어요. 가격 나오기 전 일찍 주문할수록 변동을 더 받아요. 틀릴 때도 있어요",
@@ -147,18 +160,5 @@ export const NEWS = [
     vi: "Bày đồ uống và món ăn lên bàn ở nhà, bạn bè ghé chơi có thể ăn ngay tại đó",
     pt: "Sirva bebidas e comida numa mesa da sua casa e os amigos que visitarem podem se servir",
     ar: "ضع المشروبات والطعام على مائدة بيتك ليتناولها الأصدقاء الزائرون في مكانهم",
-  } },
-  { d: '2026-12-01', e: '🎓', t: {
-    en: "Pat, walk and clean up after your pet and you grow closer. After about five days it learns its first trick",
-    ko: "반려동물을 쓰다듬고 산책시키고 돌보면 친해져요. 닷새쯤 지나면 첫 묘기를 배우고 집에서 시킬 수 있어요",
-    ja: "ペットをなでて、散歩して、お世話すると仲良くなります。5日ほどで最初の芸を覚えます",
-    zh: "抚摸、遛弯、照顾宠物，就会越来越亲近。大约五天后，它会学会第一个才艺",
-    es: "Acaricia, pasea y cuida a tu mascota para acercaros. En unos cinco días aprende su primer truco",
-    fr: "Caresse, promène et soigne ton animal pour vous rapprocher. En cinq jours environ, il apprend son premier tour",
-    id: "Elus, ajak jalan, dan rawat peliharaanmu agar makin akrab. Sekitar lima hari, ia belajar trik pertamanya",
-    th: "ลูบ พาเดินเล่น และดูแลสัตว์เลี้ยงเพื่อให้สนิทกันมากขึ้น ราวห้าวันก็จะเรียนรู้ท่าแรก",
-    vi: "Vuốt ve, dắt đi dạo và chăm sóc thú cưng để thân thiết hơn. Khoảng năm ngày, nó học được trò đầu tiên",
-    pt: "Faça carinho, passeie e cuide do seu pet para se aproximarem. Em uns cinco dias ele aprende o primeiro truque",
-    ar: "داعب حيوانك وتمشَّ معه واعتنِ به لتتقاربا. بعد نحو خمسة أيام يتعلم أول حركة له",
   } },
 ];

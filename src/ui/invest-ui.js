@@ -108,16 +108,16 @@ export function moodText(mk) {
 // The rumours about the next price, as lines: [{ text, dir }] (what is said,
 // never whether it is so: the server keeps that). Korean and English read the
 // sector's own sentences (data/invest-rumors.js); the rest a general one.
-const rumorSay = (r, i) => {
+const rumorSay = (r, i, at) => {
   const lang = getLanguage();
-  const set = rumorSet(sectorOf(r.theme), r.dir, r.n, lang);
+  const set = rumorSet(sectorOf(r.theme), r.dir, r.n, lang, r.at || at, r.theme);
   if (set) return fmt(set[i], { t: themeName(r.theme) });
   const base = fmt(L(INVEST_TEXT.news[(r.dir > 0 ? 'up' : 'down') + Math.min(3, Math.max(1, Number(r.n) || 1))]), { t: themeName(r.theme) });
   return i === 0 ? base : fmt(L(INVEST_TEXT[i === 1 ? 'rumorTrue' : 'rumorFalse']), { x: base });
 };
 const rumorOk = (r) => r && (r.dir === 1 || r.dir === -1) && sectorOf(r.theme);
 export function rumorLines(mk) {
-  return (mk?.rumors || []).filter(rumorOk).map((r) => ({ dir: r.dir, text: fmt(L(INVEST_TEXT.rumor), { x: rumorSay(r, 0) }) }));
+  return (mk?.rumors || []).filter(rumorOk).map((r) => ({ dir: r.dir, text: fmt(L(INVEST_TEXT.rumor), { x: rumorSay(r, 0, mk.next) }) }));
 }
 // How much of a rumour's move an order placed now still gets (0-100): all of
 // it as the rumour comes out, none at the price time (supabase 091
@@ -132,7 +132,7 @@ export function rumorShare(mk, now = Date.now()) {
 // way the price was pushed (the other way from the rumour when it was false).
 export function rumorResults(mk) {
   return (mk?.results || []).filter((r) => rumorOk(r) && typeof r.truth === 'boolean').map((r) => ({
-    truth: r.truth, dir: r.truth ? r.dir : -r.dir, text: rumorSay(r, r.truth ? 1 : 2),
+    truth: r.truth, dir: r.truth ? r.dir : -r.dir, text: rumorSay(r, r.truth ? 1 : 2, mk.at),
   }));
 }
 // The month's news (cloud.investNews → supabase invest_news): a line for each
