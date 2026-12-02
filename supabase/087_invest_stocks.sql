@@ -57,7 +57,7 @@ insert into public.invest_themes (id, ord, ko, en, vol, start, sector, own)
   ('semi1', 'semi', 1, '한빛칩스', 'Hanbit Chips', 68400, 0.5),
   ('semi2', 'semi', 2, '새벽반도체', 'Saebyeok Semiconductor', 41250, 0.9),
   ('ai1', 'ai', 1, '모두브레인', 'Modu Brain', 135500, 0.5),
-  ('ai2', 'ai', 2, '생각공장', 'Thought Factory', 52300, 0.9),
+  ('ai2', 'ai', 2, 'DEEPSEOUL AI', 'DEEPSEOUL AI', 52300, 0.9),
   ('kpop1', 'kpop', 1, 'DM엔터테인먼트', 'DM Entertainment', 58700, 0.5),
   ('kpop2', 'kpop', 2, '온에어뮤직', 'On-Air Music', 17850, 0.9),
   ('game1', 'game', 1, '도깨비게임즈', 'Dokkaebi Games', 86400, 0.5),
