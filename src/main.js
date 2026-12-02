@@ -63,7 +63,7 @@ import { FAN_AT, FAN_KEEP, FAN_NOTE, ringPoly } from './core/palace-fan.js';
 import { createPalaceView } from './game/palace-view.js';
 import { createCheongwadaeNote } from './game/cheongwadae-note.js';
 import { createCityHallNear } from './game/city-hall-near.js';
-import { createTowerLook, HOME_LOOK, HOME_ROOM_LOOK } from './game/tower-look.js';
+import { createTowerLook, HOME_LOOK, HOME_ROOM_LOOK, TOWER63_LOOK } from './game/tower-look.js';
 import { JongmyoShow } from './core/jongmyo-show.js';
 import { PungmulTroupe, PLAZA_SPOT } from './core/pungmul.js';
 import { JONGMYO, JongmyoBook, onSamdo, offSindo, inBox, RITE_WATCH } from './data/jongmyo.js';
@@ -5515,7 +5515,7 @@ const prayer = createPrayer({ me, get mode() { return mode; }, get interior() { 
 const holyWater = createHolyWater({ me, get mode() { return mode; }, get interior() { return interior; }, toast: (x) => shop.toast(x) }); // (game/holy-water.js: the cathedral's fonts by the door)
 const moktak = createMoktak({ sfx, landmarks: map.landmarks }); // (game/moktak.js: the wooden fish heard in Jogyesa and Bongeunsa)
 const buddhaView = createBuddhaView({ cam, landmarks: map.landmarks, steering: () => manualCamT > 0 }); // (game/buddha-view.js: the whole Maitreya Buddha from its terrace)
-const towerLooks = [...namsanWalk.lookUp, ...(hyeonchungwon.lookUp || []), HOME_LOOK]; // (Namsan's tower; the National Cemetery's gate and tower)
+const towerLooks = [...namsanWalk.lookUp, ...(hyeonchungwon.lookUp || []), HOME_LOOK, ...map.landmarks.filter((l) => l.type === 'tower63').map((l) => ({ x: l.x, z: l.z, ...TOWER63_LOOK }))]; // (Namsan's tower; the National Cemetery's gate and tower; the 63 tower)
 const towerLook = createTowerLook(() => (anotherTower ||= landmarks.getObjectByName('another-tower'))?.position, buddhaView.min, () => towerLooks); // (game/tower-look.js: tilt up to Modu Tower's top, and Namsan's: game/namsan-walk.js lookUp)
 let fanNoted = false, pungmulNoted = false;
 function updateEnclosures(p, dt = 0) {
@@ -7227,9 +7227,9 @@ function updateAction(p, tSec) {
       next = { key: 'runway-in', label: '👠 ' + L(roomKit().RUNWAY_TEXT.enter), run: () => enterRunwayRoom() };
     } else if (interior.themepark && nearStation(p, 'hauntedHouse', 1.8)) {
       next = { key: 'haunt-in', label: '👻 ' + L(HAUNT_TEXT.enter), run: () => enterHaunted() };
-    } else if (interior.island && nearStation(p, 'underground', 1.8)) { // Modu Land's island: the stairs down to the rest of the park
-      const under = storefronts.items.find((i) => i.store.below === interior.store.id);
-      if (under) next = { key: 'underground', label: '⬇️ ' + t('shop.enter', { name: localName(under.store.name, getLanguage()) }), run: () => roomTips.enter(under) };
+    } else if ((interior.island && nearStation(p, 'underground', 1.8)) || nearStation(p, 'liftUp', 1.6)) { // Modu Land's island: the stairs down to the rest of the park; the 63 tower's lobby: the lift up to its deck
+      const under = storefronts.items.find((i) => i.store.below === interior.store.id), up = !interior.island;
+      if (under) next = { key: 'underground', label: (up ? '🛗 ' : '⬇️ ') + t('shop.enter', { name: localName(under.store.name, getLanguage()) }), run: () => roomTips.enter(under) };
     } else if (interior.rides?.find((st) => Math.hypot(p.x - st.x, p.z - st.z) < 2.2)) {
       const st = interior.rides.find((q) => Math.hypot(p.x - q.x, p.z - q.z) < 2.2);
       next = parkRideAction(st);
@@ -8170,7 +8170,7 @@ const START = { all: 1012.37, inv: 988.12, semi: 72100, ai: 128500, kpop: 46450,
     },
     investOpen: () => invest.investUi?.open && document.querySelector('#invest-panel')?.textContent,
     bankStub: (open) => { cloud.bankStatus = async () => ({ open, min: 1000, max: 500000 }); }, // (test the operator form without a server)
-    savingsStub: () => { cloud.savingsStatus = async () => ({ amount: 0, today: 0, got: 0, total: 0, last: 0, rate: 0.001, cap: 5000000 }); }, // (test the savings window without a server)
+    savingsStub: () => { cloud.savingsStatus = async () => ({ amount: 0, week: 0, next: '', weekly: true, got: 0, total: 0, last: 0, rate: 0.0005, cap: 0, rates: [[2, 0.05], [4, 0.06], [12, 0.08], [24, 0.1], [52, 0.13]], min: 10000, deposits: [] }); }, // (test the savings window without a server)
     bankOpen: () => bankGame.bankUi.open && document.querySelector('#bank-panel')?.textContent,
     forcePose: (n) => { debugPose = n || null; return me.activityName; },
     studio: () => ({ spots: interior?.stations?.studio?.map((s) => [s.x, s.z, s.kind, !!s.npc]) || null, instructor: instructor ? [instructor.ch.root.position.x, instructor.ch.root.position.z, instructor.ch.activityName] : null, npcs: interior?.studioNpcs?.all.map((o) => o.ch.activityName) || null, gym: interior?.stations?.gym?.map((s) => [s.x, s.z, s.kind]) || null, bar: interior?.stations?.benchBar?.[0]?.visible ?? null, spot: gymSpot && { ...gymSpot }, open: gymUi.open, kind: gymUi.kind, pose: gymUi.pose, ac: me.activityName, at: [+me.root.position.x.toFixed(2), +me.root.position.z.toFixed(2)] }),

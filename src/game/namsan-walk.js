@@ -19,18 +19,23 @@
 // The city wall's trail over the hill (l.wtrail, scripts/build-namsan-wall.mjs)
 // is decks too; the wall itself (game/namsan-wall.js) loads when you come near.
 import { namsanGround, onNamsan, namsanReach, namsanFlat } from '../core/namsan-shape.js';
+import { NAMSAN_SUMMIT as S } from '../core/namsan-tower.js';
+
+// Places on the summit, m from the tower at a quarter, moved out with the
+// summit to 37.5% (core/namsan-tower.js NAMSAN_SUMMIT, Yozi 2026-12-02).
+const out = ([x, z]) => [Math.round(x * S * 100) / 100, Math.round(z * S * 100) / 100];
 
 export const NAMSAN_WALK = {
   w: 3, // m: the trail's width (the landmark's trailW wins)
-  plazaR: 26, // m round the tower: the summit plaza, where the hill has no real outline for it (l.flatRad: core/namsan-shape.js namsanFlat)
+  plazaR: 26 * S, // m round the tower: the summit plaza, where the hill has no real outline for it (l.flatRad: core/namsan-shape.js namsanFlat)
   rail: 0.6, // m inside the level top's edge: the plaza's railing
-  towerR: 10.4, // m: about how far the tower's plaza building reaches (core/namsan-tower.js NAMSAN_TOWER.block), for what stands round it
+  towerR: 10.4 * S, // m: about how far the tower's plaza building reaches (core/namsan-tower.js NAMSAN_TOWER.block), for what stands round it
   // The love-lock heart: on the look-out at the end of the wooden deck east of
   // the tower (OSM way 1214950314, its tip ~19.5 m out at 1/4; Yozi's photo
   // 2026-11-29), facing back along the deck at you, the view behind it.
-  heart: [18.2, -0.5],
+  heart: out([18.2, -0.5]), // [27.3, -0.75]; the sculpture, its key box and sign stay game size round it
   heartRy: -Math.PI / 2,
-  heartSpot: [15.4, -0.4], // where you stand to hang a lock
+  heartSpot: [27.3 - 2.8, -0.75 + 0.1], // where you stand to hang a lock (2.8 m in front of the heart, game size)
   // The sculpture after Yozi's photo (2026-11-29): three heart frames on a
   // low plinth, a big red one behind, a navy one leaning left, a little green
   // one in front. Each: [colour, size (its curve's scale: ~29x tall), x
@@ -40,19 +45,19 @@ export const NAMSAN_WALK = {
   heartPlinth: [1.5, 0.32, 0.8], // across, high, deep
   // The love-lock key box beside it (Yozi's photo): a little stone lighthouse
   // with a slot for the keys, and the "heart lock zone" sign post.
-  keyBox: [17.6, 1.9],
-  // The wooden deck (OSM way 1214950314), m from the tower at 1/4.
-  woodDeck: [[-1.7, 5.6], [7.7, 2.9], [7.6, 1.8], [8.8, 1.5], [14.1, 0.2], [14, 0], [19.3, -1.5], [19.7, 0.3], [13.7, 2.1], [13.6, 2.9], [3.7, 5.5], [4.1, 7], [0.8, 7.9], [0.6, 6.5], [-0.7, 6.9], [-1.4, 7.1]],
-  lockSign: [17.4, -2.9],
+  keyBox: [27.3 - 0.6, -0.75 + 2.4], // (beside the heart, as before the summit grew)
+  // The wooden deck (OSM way 1214950314), m from the tower at 1/4 (× S).
+  woodDeck: [[-1.7, 5.6], [7.7, 2.9], [7.6, 1.8], [8.8, 1.5], [14.1, 0.2], [14, 0], [19.3, -1.5], [19.7, 0.3], [13.7, 2.1], [13.6, 2.9], [3.7, 5.5], [4.1, 7], [0.8, 7.9], [0.6, 6.5], [-0.7, 6.9], [-1.4, 7.1]].map(out),
+  lockSign: [27.3 - 0.8, -0.75 - 2.4],
   near: 480, // m: the plaza's models load this close (past the fog's 420 m)
   // Namsan Palgakjeong, the octagonal pavilion north-west of the tower (OSM
   // way 1555991263, scripts/data/namsan-osm.json palgakjeong): m from the
   // tower. The whole place at 50% (Yozi 2026-11-19): the pavilion ~3 m across
   // (real ~6 m), its stepped stone base ~9 m (real ~18 m, Naver map).
-  palgak: [-12.6, -13.7],
+  palgak: out([-12.6, -13.7]), // (the pavilion keeps its 50%; its spot moves out with the summit)
   // Looking up at the tower (game/tower-look.js): within `range` m of it,
   // dragging the view up tilts up to its deck and antenna (Yozi 2026-11-19).
-  lookUp: { range: 150, gain: 8 },
+  lookUp: { range: 220, gain: 8 }, // (220 m: the tower is 37.5% of the real one, 89 m: Yozi 2026-12-02)
 };
 // The pavilion's base: three steps (outer radius of each octagon, its top),
 // the columns' radius and height, the roof's eaves.

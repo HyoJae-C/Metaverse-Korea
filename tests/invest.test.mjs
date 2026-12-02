@@ -197,6 +197,7 @@ test('모두증권 is in the 63 tower: its own door, a room that loads at the do
 
 test('the lobby\'s graph screen: on the east wall, a line of the last prices, red up and blue down', () => {
   const G = INVEST_LAYOUT.chart;
+  assert.ok(G.z - G.w / 2 > INVEST_LAYOUT.lift.z + 1.6 && G.z + G.w / 2 < ROOM_INVEST.d / 2, 'clear of the lift and its sign');
   assert.ok(G.w < ROOM_INVEST.d - 2 && G.y + G.h / 2 < ROOM_INVEST.h && G.y - G.h / 2 > 1.2, 'fits the wall, above head height');
   const ctx = () => {
     const log = { strokes: [], texts: [] };
