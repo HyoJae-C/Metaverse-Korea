@@ -32,14 +32,3 @@ export const bondLabel = (pts) => '♥ ' + (bondNext(pts) ? `${pts}/${bondNext(p
 export const parrotSays = (t, trick, name = '') => (trick === 'hello' ? t('parrot.hello') : trick === 'name' && name ? `${name}! ${name}!` : '');
 // The words a pet meets its owner with at the door (an i18n key), once it is that close; '' if it doesn't.
 export const greetKey = (kind, pts) => (pts >= BOND_GREET && (kind === 'dog' || kind === 'cat') ? (kind === 'dog' ? 'pet.greetDog' : 'pet.greetCat') : '');
-// A parrot as close as BOND_GREET plays one prank (Yozi 2026-12-02): on a friend
-// who comes to visit, one roll for each visit, it flies a dropping onto their
-// head and says its owner told it to. The friend smells for a while, like after
-// a squashed ginkgo nut (game/ginkgo.js). Nobody can ask for it.
-export const POOP_CHANCE = 0.2; // of visits (Yozi chose "20% once a visit")
-export const POOP_WAIT = [60, 180]; // s after the friend comes in
-// Seconds until it happens on this visit, or 0: it doesn't.
-export function poopPlan(kind, pts, rnd = Math.random) {
-  if (kind !== 'bird' || pts < BOND_GREET || rnd() >= POOP_CHANCE) return 0;
-  return POOP_WAIT[0] + rnd() * (POOP_WAIT[1] - POOP_WAIT[0]);
-}

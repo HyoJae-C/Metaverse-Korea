@@ -1404,8 +1404,6 @@ export const ZH = {
   "trick.hello": "打招呼",
   "trick.name": "叫名字",
   "parrot.hello": "你好！你好！",
-  "parrot.blame": "是主人叫我干的。",
-  "parrot.pooped": "🦜💩 {name}的鹦鹉在你头上拉了便便！会臭上几分钟。",
   "trick.greet": "迎接",
   "pet.greets": "🎓 {name}：现在你回家时会来迎接你！",
   "pet.greetDog": "主人，您回来啦？",

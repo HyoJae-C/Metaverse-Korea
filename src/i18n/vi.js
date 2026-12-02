@@ -1401,8 +1401,6 @@ export const VI = {
   "trick.hello": "Chào đi",
   "trick.name": "Gọi tên",
   "parrot.hello": "Xin chào! Xin chào!",
-  "parrot.blame": "Chủ bảo tôi làm đấy.",
-  "parrot.pooped": "🦜💩 Vẹt của {name} ị lên đầu bạn! Bạn sẽ hôi trong vài phút.",
   "trick.greet": "Đón chủ",
   "pet.greets": "🎓 {name} giờ sẽ ra đón khi bạn về nhà!",
   "pet.greetDog": "Chủ nhân đã về ạ?",

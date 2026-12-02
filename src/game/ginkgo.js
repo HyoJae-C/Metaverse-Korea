@@ -45,7 +45,7 @@ export function describeNuts(e, t) {
   return { emoji: '🌰', name: t('ginkgo.name'), desc: t('ginkgo.desc', { n: e.n || 1 }), canHold: false };
 }
 
-// game: { scene, trees ([x, z, s] ginkgos), bag, me, t, toast, sfx, puff(x, y, z, fx, big), stink(why, force) }
+// game: { scene, trees ([x, z, s] ginkgos), bag, me, t, toast, sfx, puff(x, y, z, fx, big), stink() }
 export function createGinkgo(game) {
   const trees = game.trees || [];
   const squashed = new Set(); // keys of lying nuts already stepped on
@@ -151,7 +151,6 @@ export function createGinkgo(game) {
       drawn = true;
     },
     get nuts() { return lying(Date.now()).map(([x, z, key, y]) => [+x.toFixed(2), +z.toFixed(2), key, +y.toFixed(2)]); }, // (tests)
-    stink: (why, force) => game.stink?.(why, force), // (the same smell from somewhere else: a friend's parrot)
     get near() { return near.slice(); },
     get trees() { return trees; },
     dropAt(x, z) { dropped.push({ x, z, until: Date.now() + DROPPED_MS, t: 1, key: 'd' + Date.now() + ':t' }); dirty = true; }, // (tests)

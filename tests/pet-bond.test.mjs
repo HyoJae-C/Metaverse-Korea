@@ -4,10 +4,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { ITEMS } from '../src/core/inventory.js';
-import { BOND_STEPS, BOND_DAY_MAX, TRICKS, bondLevel, bondNext, tricksOf, bondLabel, isTrick, nameToCall, parrotSays, greetKey, BOND_GREET, poopPlan, POOP_CHANCE, POOP_WAIT } from '../src/core/pet-bond.js';
+import { BOND_STEPS, BOND_DAY_MAX, TRICKS, bondLevel, bondNext, tricksOf, bondLabel, isTrick, nameToCall, parrotSays, greetKey, BOND_GREET } from '../src/core/pet-bond.js';
 import { createPetBond } from '../src/game/pet-bond.js';
 import { homePets } from '../src/game/home-pets.js';
-import { trickMsg, poopMsg, parseVisitMsg } from '../src/game/home-visits.js';
+import { trickMsg, parseVisitMsg } from '../src/game/home-visits.js';
 import { STRINGS } from '../src/i18n/strings.js';
 
 const dog = Object.keys(ITEMS).find((id) => ITEMS[id].pet?.kind === 'dog');
@@ -33,7 +33,7 @@ test('the first trick takes at least three days of full care, never one', () => 
 test('every trick has its name in every language', () => {
   for (const [lang, s] of Object.entries(STRINGS)) {
     for (const name of Object.values(TRICKS).flat()) assert.ok(s['trick.' + name], `${lang} trick.${name}`);
-    for (const k of ['pet.bondUp', 'pet.bondFull', 'pet.learned', 'parrot.hello', 'pet.greets', 'pet.greetDog', 'pet.greetCat', 'parrot.blame', 'parrot.pooped']) assert.ok(s[k], `${lang} ${k}`);
+    for (const k of ['pet.bondUp', 'pet.bondFull', 'pet.learned', 'parrot.hello', 'pet.greets', 'pet.greetDog', 'pet.greetCat']) assert.ok(s[k], `${lang} ${k}`);
   }
 });
 
@@ -163,21 +163,4 @@ test('at 1000 a dog and a cat welcome their owner home, each in its own words; o
   assert.match(toasts.at(-1), /^pet\.greets/);
   said.length = 0; await bond.greet(pets);
   assert.deepEqual(said, [[dog, 'pet.greetDog'], [cat, 'pet.greetCat']]);
-});
-
-test('a parrot at 1000 pranks a visiting friend on one visit in five, a minute or more after they come in', async () => {
-  assert.equal(POOP_CHANCE, 0.2, 'Yozi 2026-12-02');
-  assert.equal(poopPlan('bird', 999, () => 0), 0, 'not close enough yet');
-  assert.equal(poopPlan('dog', 5000, () => 0), 0, 'only a parrot');
-  assert.equal(poopPlan('bird', 1000, () => 0.2), 0, 'the roll missed');
-  assert.equal(poopPlan('bird', 1000, () => 0), POOP_WAIT[0]);
-  let hits = 0, seed = 12345;
-  const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
-  for (let n = 0; n < 1000; n++) { const s = poopPlan('bird', 1000, rnd); if (s) { hits++; assert.ok(s >= POOP_WAIT[0] && s <= POOP_WAIT[1]); } }
-  assert.ok(hits > 150 && hits < 250, 'about one in five: ' + hits);
-  const { bond } = bondGame((fn) => (fn === 'pet_bonds' ? { data: [{ pet: bird, pts: 400, today: 0 }, { pet: dog, pts: 3000, today: 0 }] } : { data: null }));
-  assert.equal(await bond.prank({ list: [{ mine: bird, kind: 'bird' }, { mine: dog, kind: 'dog' }] }), null);
-  assert.deepEqual(parseVisitMsg(poopMsg(bird, 'n1')), { poo: [bird, 'n1'] });
-  assert.equal(parseVisitMsg('hv:poo:["a"]'), null);
-  assert.equal(parseVisitMsg('hv:poo:[1,2]'), null);
 });

@@ -1401,8 +1401,6 @@ export const TH = {
   "trick.hello": "ทักทาย",
   "trick.name": "เรียกชื่อ",
   "parrot.hello": "สวัสดี! สวัสดี!",
-  "parrot.blame": "เจ้านายสั่งมา",
-  "parrot.pooped": "🦜💩 นกแก้วของ {name} ขี้ใส่หัวคุณ! คุณจะเหม็นไปสักพัก",
   "trick.greet": "ต้อนรับ",
   "pet.greets": "🎓 {name} จะออกมาต้อนรับเมื่อคุณกลับบ้านแล้ว!",
   "pet.greetDog": "เจ้านายกลับมาแล้วหรือครับ?",

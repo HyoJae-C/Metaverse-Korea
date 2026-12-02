@@ -3772,14 +3772,14 @@ const ginkgo = createGinkgo({
   scene, trees: ginkgoSpots, get bag() { return bag; }, get me() { return me; }, t, get sfx() { return sfx; },
   toast: (m) => shop.toast(m),
   puff: (x, y, z, fx, big) => { scentFx.attach(activeScene); scentFx.puff(x, y, z, fx, big); },
-  stink: (why = t('ginkgo.stepped'), force = false) => { // (also a friend's parrot: game/home-visits.js)
+  stink: () => {
     const fresh = myScent !== STINK_ID;
     scent.spray(STINK_ID, Date.now(), STINK_MS);
     myScent = STINK_ID; lastSent = null; // others see it at once
     const p = me.root.position;
     scentFx.attach(activeScene); scentFx.puff(p.x, p.y, p.z, STINK_FX, true);
     sfx.pop?.();
-    if (fresh || force) { shop.toast(why); showBubble(myLabel, $('labels'), force ? '💩' : '🤢', 2500); }
+    if (fresh) { shop.toast(t('ginkgo.stepped')); showBubble(myLabel, $('labels'), '🤢', 2500); }
   },
 });
 // Snowballs and snowmen once the snow has settled (src/game/snowman.js,
@@ -4414,9 +4414,7 @@ const petBond = () => (petBondLoading ||= import('./game/pet-bond.js').then((m) 
 let homeVisitsLoaded = null, homeVisitsLoading = null;
 function homeVisits() {
   return (homeVisitsLoading ||= import('./game/home-visits.js').then((m) => (homeVisitsLoaded = m.createHomeVisits({
-    $, t, shop, cloud, decor: decorGame, myId, myName: () => nickname,
-    parrotPrank: () => petBond().then((b) => b.prank(decorGame.homePets()), () => null), onParrotPoop: (host) => ginkgo.stink(t('parrot.pooped', { name: host }), true), // (a close parrot's prank on a visitor)
-    joinRoom, goSolo, enterStore, leaveStore, claimChatId, photos,
+    $, t, shop, cloud, decor: decorGame, myId, myName: () => nickname, joinRoom, goSolo, enterStore, leaveStore, claimChatId, photos,
     get roomId() { return roomId; }, get others() { return others; }, get net() { return net; },
   }))).catch((e) => { homeVisitsLoading = null; throw e; }));
 }
@@ -8234,7 +8232,6 @@ const SECTORS = { semi: [68400, 41250], ai: [135500, 52300], kpop: [58700, 17850
     runwayRoom: () => enterRunwayRoom(), // (from DDP Hall)
     solo: () => net === SOLO, // out of multiplayer (your home, the confession room)
     homeVisit: () => ({ me: myId, ...(homeVisitsLoaded?.state || {}) }),
-    parrotPoop: (pet, id) => !!homeVisitsLoaded?.poopNow(pet, id), myScent: () => myScent,
     // Tests stand in for the home visit server functions (047_home_visits.sql):
     // open_homes answers `homes`, home_guest_ok answers `ok`, the rest 'ok'.
     homeStub: (homes = [], ok = true) => {
