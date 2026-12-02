@@ -304,10 +304,12 @@ const COIN_WORDS = new Set([
 ]);
 export const COIN_CODE_MAX = 1000000;
 // The coins a code gives with the given word hashes (0 when it is not one).
+// Typed loosely too: "word 100,000", "word100000원", full-width digits.
 export async function coinsFor(code, words = COIN_WORDS) {
-  const m = /^(\D+)(\d+)$/.exec(String(code).trim());
+  const s = String(code).normalize('NFKC').trim().replace(/\s*(원|won|₩)$/i, '');
+  const m = /^(\D+?)\s*(\d[\d,. ]*)$/.exec(s);
   if (!m || !globalThis.crypto?.subtle) return 0;
-  const n = Math.min(Number(m[2]), COIN_CODE_MAX);
+  const n = Math.min(Number(m[2].replace(/[,. ]/g, '')), COIN_CODE_MAX);
   if (!(n > 0)) return 0;
   return words.has(await sha256(m[1].toLowerCase())) ? n : 0;
 }
