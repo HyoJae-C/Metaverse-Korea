@@ -500,9 +500,9 @@ test('the home computer lists the last 7 days\' news, standing still, today firs
   assert.match(read('src/ui/invest-ui.js'), /news\(place, \{ items, today, onBack \}\)/);
 });
 
-test('news adds up over 7 days, and there is market news, odd news and a rare big day (094)', async () => {
+test('news adds up over 7 days, and there is market news, odd news and a rare big day (096)', async () => {
   const { MACRO_NEWS, BIG_NEWS, ODD_NEWS, kindSet } = await import('../src/data/invest-rumors.js');
-  const sql = read('supabase/094_invest_stories.sql');
+  const sql = read('supabase/096_invest_stories.sql');
   // The odds multiply with the level, and the sizes follow it.
   assert.match(sql, /hit := power\(s\.invest_rumor_hit, lv\) \/ \(power\(s\.invest_rumor_hit, lv\) \+ power\(1 - s\.invest_rumor_hit, lv\)\);/);
   assert.match(sql, /update public\.wallet_settings set invest_rumor_hit = 0\.62 where id = 1;/);

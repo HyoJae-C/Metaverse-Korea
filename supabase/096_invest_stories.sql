@@ -1,4 +1,4 @@
--- 094: news that adds up (Yozi 2026-12-03: "관련 뉴스를 누적시켜서 곱연산하는 건
+-- 096: news that adds up (Yozi 2026-12-03: "관련 뉴스를 누적시켜서 곱연산하는 건
 -- 어때? … 항상 60%라면 그냥 확률 60%짜리 절반 게임 같아서", "7일 전 뉴스 같은 게
 -- 등락률을 결정할 수 있잖아"), market news that moves several sectors at once
 -- ("국제유가라던가, 정책 변경으로 다 같이 호재 악재"), news nobody can read

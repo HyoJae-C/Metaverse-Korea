@@ -127,7 +127,7 @@ export function moodText(mk) {
 // The rumours about the next price, as lines: [{ text, dir }] (what is said,
 // never whether it is so: the server keeps that). Korean and English read the
 // sector's own sentences (data/invest-rumors.js); the rest a general one.
-// News of another kind (supabase/094_invest_stories.sql): 'macro' the whole
+// News of another kind (supabase/096_invest_stories.sql): 'macro' the whole
 // market's, 'big' a huge day in the air, 'odd' a line nobody can read.
 const NEWS_ICON = { co: '📢', macro: '🌐', big: '🚨', odd: '🤔' };
 const kindOf = (r) => (NEWS_ICON[r?.kind] ? r.kind : 'co');

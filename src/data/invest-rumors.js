@@ -191,7 +191,7 @@ export function rumorSet(sector, dir, n, lang, at = '', id = '') {
   return set?.[lang] || null;
 }
 
-// Market news (supabase/094_invest_stories.sql, kind 'macro'): n is the event
+// Market news (supabase/096_invest_stories.sql, kind 'macro'): n is the event
 // (1 oil, 2 interest rates, 3 the won, 4 electric car support, 5 chip export
 // rules, 6 visitor visas, 7 housing plans, 8 rules on games and shows), and
 // which sectors it moves is the server's (invest_macro_sign). All made up: no
