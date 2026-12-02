@@ -6,17 +6,17 @@
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
   { d: '2026-12-02', e: '📈', t: {
-    en: "Modu Securities in the 63 tower now trades 26 companies' shares, an index and its inverse: pick your company inside each sector",
+    en: "Modu Securities now trades shares of 26 companies, an index and its inverse. Pick a company in each sector",
     ko: "63빌딩 모두증권에서 26개 회사 주식과 종합지수·인버스를 사고팔 수 있어요. 업종 안에서 회사를 골라 보세요",
-    ja: "63ビルのモドゥ証券で26社の株と総合指数・インバースを売買できます。業種の中から会社を選んでみて",
-    zh: "63大厦的MODU证券现在可买卖26家公司的股票、综合指数和反向指数：在每个行业里挑一家公司吧",
-    es: "Modu Securities, en la torre 63, ya negocia acciones de 26 empresas, un índice y su inverso: elige tu empresa en cada sector",
-    fr: "Modu Securities, dans la tour 63, propose les actions de 26 entreprises, un indice et son inverse : choisis ton entreprise dans chaque secteur",
-    id: "Modu Securities di menara 63 kini memperdagangkan saham 26 perusahaan, indeks, dan inversnya: pilih perusahaanmu di tiap sektor",
-    th: "โมดูซีเคียวริตีส์ในตึก 63 ซื้อขายหุ้น 26 บริษัท ดัชนี และอินเวิร์สได้แล้ว เลือกบริษัทในแต่ละกลุ่มธุรกิจได้เลย",
-    vi: "Modu Securities ở tòa 63 nay giao dịch cổ phiếu 26 công ty, chỉ số và chỉ số đảo chiều: hãy chọn công ty trong từng ngành",
-    pt: "A Modu Securities, na torre 63, agora negocia ações de 26 empresas, um índice e seu inverso: escolha sua empresa em cada setor",
-    ar: "مودو للأوراق المالية في برج 63 تتداول الآن أسهم 26 شركة ومؤشرًا وعكسه: اختر شركتك داخل كل قطاع",
+    ja: "モドゥ証券で26社の株と総合指数・インバースを売買できます。業種の中から会社を選んでみて",
+    zh: "MODU证券现在可买卖26家公司的股票、综合指数和反向指数：在每个行业里挑一家公司吧",
+    es: "Modu Securities ya negocia acciones de 26 empresas, un índice y su inverso. Elige empresa en cada sector",
+    fr: "Modu Securities propose les actions de 26 entreprises, un indice et son inverse. Choisis par secteur",
+    id: "Modu Securities kini menjual saham 26 perusahaan, indeks, dan inversnya. Pilih perusahaan di tiap sektor",
+    th: "โมดูซีเคียวริตีส์ซื้อขายหุ้น 26 บริษัท ดัชนี และอินเวิร์สได้แล้ว เลือกบริษัทในแต่ละกลุ่มได้เลย",
+    vi: "Modu Securities nay có cổ phiếu 26 công ty, chỉ số và chỉ số đảo chiều. Hãy chọn công ty theo ngành",
+    pt: "A Modu Securities agora negocia ações de 26 empresas, um índice e seu inverso. Escolha por setor",
+    ar: "مودو للأوراق المالية تتداول الآن أسهم 26 شركة ومؤشرًا وعكسه: اختر شركتك في كل قطاع",
   } },
   { d: '2026-12-02', e: '🛗', t: {
     en: "Take the lift in the 63 tower lobby up to the 60th-floor deck: the Han below, Namsan and Bukhansan far off",
