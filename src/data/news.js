@@ -5,6 +5,19 @@
 // language (繁體中文 is made from zh; a language left out reads the English).
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
+  { d: '2026-12-02', e: '🛋️', t: {
+    en: "Decorating: arrows now nudge a chosen piece 25 cm at a time, and a second button turns it the other way",
+    ko: "집 꾸미기: 고른 가구를 화살표로 25 cm씩 옮길 수 있어요. 반대 방향으로 돌리는 버튼도 생겼어요",
+    ja: "模様替え：選んだ家具を矢印で25cmずつ動かせます。逆回しボタンも追加",
+    zh: "布置房间：可以用箭头把选中的家具每次移动25厘米，还新增了反向旋转按钮",
+    es: "Decorar: las flechas mueven el mueble elegido de 25 cm en 25 cm, y otro botón lo gira al revés",
+    fr: "Déco : des flèches déplacent le meuble choisi de 25 cm, et un bouton le tourne dans l'autre sens",
+    id: "Dekorasi: panah menggeser perabot pilihan 25 cm sekali tekan, dan ada tombol putar ke arah sebaliknya",
+    th: "แต่งบ้าน: ใช้ลูกศรขยับเฟอร์นิเจอร์ที่เลือกทีละ 25 ซม. และมีปุ่มหมุนกลับด้านเพิ่มมา",
+    vi: "Trang trí: dùng mũi tên dịch món đồ đã chọn mỗi lần 25 cm, thêm nút xoay ngược chiều",
+    pt: "Decorar: as setas movem o móvel escolhido 25 cm de cada vez, e há um botão para girar ao contrário",
+    ar: "التزيين: الأسهم تحرّك قطعة الأثاث المختارة 25 سم في كل مرة، وزر جديد يديرها بالاتجاه المعاكس",
+  } },
   { d: '2026-12-02', e: '🎓', t: {
     en: "Word study has levels now: Starter, Beginner (1,000 new words); Intermediate and Advanced soon",
     ko: "어학당 단어 외우기에 단계가 생겼어요: 입문·초급(새 단어 1,000개), 중급·고급은 곧 나와요",
@@ -147,18 +160,5 @@ export const NEWS = [
     vi: "Ngân hàng Seoul mở chi nhánh ở Euljiro, Seongsu, Gangnam, Yeouido: tiết kiệm, gửi kỳ hạn, chuyển cho bạn",
     pt: "Agências do Seoul Bank em Euljiro, Seongsu, Gangnam e Yeouido: poupança, depósitos a prazo e envios",
     ar: "فروع جديدة لبنك سيول في أولجيرو وسونغسو وغانغنام ويوئيدو: ادخار وودائع لأجل وتحويل للأصدقاء",
-  } },
-  { d: '2026-12-02', e: '🦜', t: {
-    en: "As you grow closer, your grey parrot learns to dance, say hello and even call your friends by name",
-    ko: "회색앵무와 친해지면 춤추기, 인사하기, 친구 이름 부르기를 배워요",
-    ja: "仲良くなるとヨウムがダンス、あいさつ、友だちの名前呼びを覚えます",
-    zh: "和灰鹦鹉越亲近，它就会学会跳舞、打招呼，还会叫朋友的名字",
-    es: "Al acercaros, tu loro gris aprende a bailar, a saludar y hasta a llamar a tus amigos por su nombre",
-    fr: "Plus vous êtes proches, plus ton perroquet gris apprend : danser, dire bonjour, appeler tes amis",
-    id: "Makin akrab, beo abu-abumu belajar menari, menyapa, bahkan memanggil nama temanmu",
-    th: "ยิ่งสนิทกัน นกแก้วสีเทาจะเรียนเต้น ทักทาย และเรียกชื่อเพื่อนของคุณได้",
-    vi: "Càng thân, vẹt xám càng học được nhảy múa, chào hỏi và cả gọi tên bạn bè của bạn",
-    pt: "Quanto mais próximos, mais seu papagaio-cinzento aprende: dançar, dizer olá e chamar seus amigos",
-    ar: "كلما تقاربتما، يتعلم ببغاؤك الرمادي الرقص وإلقاء التحية، بل وينادي أصدقاءك بأسمائهم",
   } },
 ];
