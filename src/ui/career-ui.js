@@ -5,6 +5,7 @@ import { t } from '../core/i18n.js';
 import { L } from './pocha-ui.js';
 import { JOB_TEXT } from '../core/jobs.js';
 import { JOB_ICON, bonusPct, hourly } from '../core/career.js';
+import './panels.css'; // (its styles: they load with it, not with the start screen)
 
 const el = (tag, cls, text) => {
   const e = document.createElement(tag);

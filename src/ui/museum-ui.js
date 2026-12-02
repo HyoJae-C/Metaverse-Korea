@@ -5,6 +5,7 @@ import { getLanguage, localName } from '../core/i18n.js';
 import { CREDIT, DISCLAIMER, FLOORS, COMING_SOON } from '../data/paintings.js';
 import { paintingUrl, hallsOn } from '../core/museum.js';
 import { NOT_TRANSLATED } from '../data/war-memorial.js';
+import './panels.css'; // (its styles: they load with it, not with the start screen)
 
 export const MUSEUM_TEXT = {
   look: { en: 'Look at the painting', ko: '그림 보기', ja: '絵を見る', zh: '看画', es: 'Ver la pintura', id: 'Lihat lukisan', vi: 'Xem tranh', fr: 'Regarder le tableau', pt: "Ver a pintura", th: 'ชมภาพวาด', ar: 'شاهد اللوحة' },

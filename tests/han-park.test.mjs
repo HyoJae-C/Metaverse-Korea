@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 
 // Han River parks laid straight on the street (game/han-parks.js, core/han-park.js).
 // The builders draw their signs on a canvas: a do-nothing one is enough here.
-const ctx = new Proxy({}, { get: (o, k) => (k === 'measureText' ? () => ({ width: 100 }) : k in o ? o[k] : () => {}), set: (o, k, v) => { o[k] = v; return true; } });
+const ctx = new Proxy({}, { get: (o, k) => (k === 'measureText' ? () => ({ width: 100 }) : k === 'createRadialGradient' ? () => ({ addColorStop() {} }) : k in o ? o[k] : () => {}), set: (o, k, v) => { o[k] = v; return true; } });
 globalThis.document = { createElement: () => ({ width: 0, height: 0, getContext: () => ctx }) };
 
 const { buildHanPark } = await import('../src/core/han-park.js');
@@ -188,4 +188,38 @@ test('a bridge of the base map that lands on a park is not walled off by its rai
     }
   }
   assert.ok(landings >= 2, `Mapo and Wonhyo Bridges land on Yeouido's park (${landings} landings)`);
+});
+
+test('feet stand on a park\'s paving, its pier and its footpaths, not sunk in them (2026-12-02)', async () => {
+  const { standY } = await import('../src/game/han-parks.js');
+  const tt = streetParks.find((p) => p.store?.id === 'ttukseom-hangang');
+  const L = tt.l.layout, b = buildHanPark(tt.store, L);
+  const [x0, z0, x1, z1] = L.paving[0];
+  assert.equal(standY(b.grounds, (x0 + x1) / 2, (z0 + z1) / 2), 0.08, 'on the paving: its top');
+  assert.equal(standY(b.grounds, (x0 + x1) / 2, Math.max(z0, z1) + 1), 0, 'on the lawn past it: the street');
+  const edge = standY(b.grounds, (x0 + x1) / 2, Math.max(z0, z1) + 0.15);
+  assert.ok(edge > 0 && edge < 0.08, `a step up at the edge, not a jump (${edge})`);
+  assert.equal(standY(b.grounds, L.pier.x, -L.pier.len / 2), 0.12, 'on the pier: its boards');
+  assert.equal(standY(b.grounds, (x0 + x1) / 2, 30, [[-200, 30, 200, 30, 2.5, 0.06]]), 0.06, 'on a footpath');
+});
+
+test('a park\'s lawn gets its grass picture only where the street has grass, cut to the park and fading out', async () => {
+  const THREE = await import('three');
+  const { buildLawn } = await import('../src/core/han-park.js');
+  // a 100 x 100 lawn over the park's middle, as world.js draws it (y 0.022)
+  const geo = new THREE.PlaneGeometry(100, 100).rotateX(-Math.PI / 2).translate(0, 0.022, 50);
+  const grass = new THREE.Mesh(geo);
+  const lawn = buildLawn([grass], (x, z) => [x, z], [-20, -10, 20, 10], '#b4dc93');
+  assert.ok(lawn);
+  const P = lawn.geometry.attributes.position, F = lawn.geometry.attributes.aFade;
+  let minX = Infinity, maxX = -Infinity, maxZ = -Infinity, minZ = Infinity;
+  for (let i = 0; i < P.count; i++) {
+    minX = Math.min(minX, P.getX(i)); maxX = Math.max(maxX, P.getX(i)); minZ = Math.min(minZ, P.getZ(i)); maxZ = Math.max(maxZ, P.getZ(i));
+    assert.ok(P.getY(i) > 0.022 && P.getY(i) < 0.03, 'just over the grass, under paving and paths');
+  }
+  assert.equal(minZ, 0, 'only where the grass is (none over the river)');
+  assert.ok(minX >= -34.01 && maxX <= 34.01 && maxZ <= 24.01, 'cut to the park and its margin');
+  const fades = Array.from({ length: F.count }, (_, i) => F.getX(i));
+  assert.ok(fades.includes(0) && fades.includes(1), 'plain at the edge, full in the middle');
+  assert.ok(lawn.geometry.attributes.normal.getY(0) > 0.99, 'facing up');
 });

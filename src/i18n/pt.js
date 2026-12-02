@@ -763,6 +763,8 @@ export const PT = {
   "start.nickname": "Seu apelido",
   "start.referrer": "Amigo que convidou você (opcional)",
   "start.referrerHint": "Digite o nome e a pessoa ganha ₩50.000. Pode deixar em branco.",
+  'start.haveSave': "💾 Já jogou antes? Entre com o Google",
+  'start.invited': "🎁 Foi convidado por um amigo?",
   "referral.nobody": "Nenhum jogador tem esse nome. Confira ou deixe em branco.",
   "referral.self": "Você não pode indicar a si mesmo. Deixe em branco se ninguém convidou você.",
   "referral.sent": "🎁 Obrigado por vir! Seu amigo ganhou ₩50.000.",

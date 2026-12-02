@@ -4,6 +4,7 @@
 import { localName, getLanguage } from '../core/i18n.js';
 import { won } from '../core/money.js';
 import { MEMOS, QUICK } from '../core/bank.js';
+import './panels.css'; // (its styles: they load with it, not with the start screen)
 
 export const L = (o) => localName(o, getLanguage());
 export const fmt = (s, v = {}) => s.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? '');

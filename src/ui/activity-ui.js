@@ -10,6 +10,7 @@ import {
 import { rackFor, leftAfter } from '../game/bowling-lanes.js';
 import { L, fmt } from './pocha-ui.js';
 import { simulateRoll, throwFrom, rackSpot, seeded, LANE_HALF, LANE_LEN, BOARD, BALL_R, PIN_H, PIN_GAP } from '../core/bowling-physics.js';
+import './panels.css'; // (its styles: they load with it, not with the start screen)
 
 const T = {
   close: { en: 'Close', ko: '닫기', ja: '閉じる', zh: '关闭', es: 'Cerrar', id: 'Tutup', vi: 'Đóng', fr: 'Fermer', pt: "Fechar", th: 'ปิด', ar: 'إغلاق' },

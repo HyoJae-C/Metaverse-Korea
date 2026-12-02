@@ -1,8 +1,10 @@
 // Library books: pick one from the shelf to carry, then read it page by page
 // while sitting anywhere (a café, a bench, the jjimjilbang...).
 import { bookById, pageCount, EDITIONS, defaultEdition, pageUrl, litUrl, SHELF_SECTIONS, booksInSection } from '../core/books.js';
+import { PHRASE_PAGES } from '../data/phrase-pages.js';
 import { getLanguage } from '../core/i18n.js';
 import { L, fmt } from './pocha-ui.js';
+import './panels.css'; // (its styles: they load with it, not with the start screen)
 
 const T = {
   shelf: { en: 'Korean bookshelf', ko: '한국어 책장', ja: '韓国語の本棚', zh: '韩语书架' },
@@ -86,7 +88,7 @@ export class BookUI {
       card.style.setProperty('--spine', b.color);
       card.append(el('span', 'book-icon', b.icon), el('strong', null, L(b.title)));
       if (b.lit) card.append(el('small', 'book-author', L(b.lit.author)));
-      card.append(el('small', null, mine ? tt('carrying') : tt('pages', { n: pageCount(b) })));
+      card.append(el('small', null, mine ? tt('carrying') : tt('pages', { n: PHRASE_PAGES[b.id]?.length ?? pageCount(b) })));
       card.onclick = () => { this.take(b.id); this.showShelf(sec.id); };
       grid.append(card);
     }
@@ -100,10 +102,11 @@ export class BookUI {
     if (b.textbook) { this._readTextbook(b); return; }
     if (b.lit) { this._readLit(b); return; }
     this.root.classList.remove('book-full', 'book-lit');
-    const n = b.pages.length;
+    const pages = PHRASE_PAGES[id];
+    const n = pages.length;
     const i = Math.min(n - 1, Math.max(0, this.getPage(id) | 0));
     this._head(`${b.icon} ${L(b.title)}`);
-    const pg = b.pages[i];
+    const pg = pages[i];
     const page = el('div', 'book-page');
     page.style.setProperty('--spine', b.color);
     page.append(el('p', 'book-ko', pg.ko), el('p', 'book-rom', pg.rom), el('p', 'book-mean', L(pg.mean)));

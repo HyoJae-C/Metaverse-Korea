@@ -5,6 +5,19 @@
 // language (繁體中文 is made from zh; a language left out reads the English).
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
+  { d: '2026-12-02', e: '🌱', t: {
+    en: "The Han River parks' lawns now have real-looking grass up close, like Seoul Plaza's",
+    ko: "한강공원 잔디밭이 가까이서 보면 시청 광장처럼 진짜 잔디 같아졌어요",
+    ja: "漢江公園の芝生が、ソウル広場のように近くで見ると本物の芝らしくなりました",
+    zh: "汉江公园的草坪走近看更像真草了，就像首尔广场的草坪",
+    es: "El césped de los parques del río Han ahora parece de verdad de cerca, como el de la plaza de Seúl",
+    fr: "Les pelouses des parcs du fleuve Han ressemblent à une vraie herbe de près, comme sur la place de Séoul",
+    id: "Rumput di taman Sungai Han kini terlihat seperti rumput asli dari dekat, seperti di Seoul Plaza",
+    th: "สนามหญ้าในสวนริมแม่น้ำฮันดูเหมือนหญ้าจริงเมื่อมองใกล้ ๆ แล้ว เหมือนที่ลานโซลพลาซ่า",
+    vi: "Bãi cỏ ở các công viên sông Hàn giờ nhìn gần như cỏ thật, giống quảng trường Seoul",
+    pt: "Os gramados dos parques do rio Han agora parecem grama de verdade de perto, como o da Praça de Seul",
+    ar: "أصبحت مروج حدائق نهر هان تبدو كعشب حقيقي عن قرب، مثل عشب ساحة سيول",
+  } },
   { d: '2026-12-02', e: '⭐', t: {
     en: "Save favourite places on the map: tap ☆ beside a shop or station, or save where you stand. Tap one to go",
     ko: "지도에 내 장소를 저장할 수 있어요. 가게나 역 옆 ☆를 누르거나 지금 서 있는 곳을 저장하고, 누르면 바로 길안내해요",
@@ -147,18 +160,5 @@ export const NEWS = [
     vi: "Đi tàu điện ngầm cùng toa với bạn bè, giữa những hành khách khác. Ai ồn ào? Nhắc họ nói nhỏ lại",
     pt: "Ande de metrô com amigos no mesmo vagão, entre outros passageiros. Alguém barulhento? Peça silêncio",
     ar: "اركب المترو مع أصدقائك في العربة نفسها بين ركاب آخرين. راكب مزعج؟ اطلب منه أن يخفض صوته",
-  } },
-  { d: '2026-12-01', e: '🌙', t: {
-    en: "Nights are darker now, so neon signs, lit windows and the shows glow brighter",
-    ko: "밤이 더 어두워져서 네온사인, 창문 불빛, 쇼가 더 환하게 빛나요",
-    ja: "夜がより暗くなり、ネオンや窓の明かり、ショーがいっそう輝きます",
-    zh: "夜晚更暗了，霓虹灯、窗户灯光和表演显得更亮",
-    es: "Las noches son más oscuras: los neones, las ventanas iluminadas y los espectáculos brillan más",
-    fr: "Les nuits sont plus sombres : néons, fenêtres éclairées et spectacles brillent davantage",
-    id: "Malam kini lebih gelap, jadi lampu neon, jendela yang menyala, dan pertunjukan bersinar lebih terang",
-    th: "กลางคืนมืดขึ้น ไฟนีออน แสงจากหน้าต่าง และโชว์จึงสว่างเด่นขึ้น",
-    vi: "Ban đêm tối hơn, nên đèn neon, cửa sổ sáng đèn và các màn trình diễn rực rỡ hơn",
-    pt: "As noites estão mais escuras: neons, janelas acesas e shows brilham mais",
-    ar: "صارت الليالي أكثر عتمة، فتتوهج لافتات النيون والنوافذ المضيئة والعروض أكثر",
   } },
 ];
