@@ -4388,7 +4388,7 @@ onLanguageChange(() => updateZoneLine(currentZone));
 const decorGame = createDecor({
   get interior() { return interior; },
   get activeCollision() { return activeCollision; }, set activeCollision(v) { activeCollision = v; },
-  get action() { return action; }, set action(v) { action = v; }, get me() { return me; }, get seated() { return seated; }, $, STALE,
+  get action() { return action; }, set action(v) { action = v; }, get me() { return me; }, get seated() { return seated; }, $, STALE, camera,
   inventory, shop, PLAYER_R, get fishBag() { return fishBag; }, // (fish tanks: core/fish-tank.js)
   photos, // (ride photos in frames: core/ride-photos.js)
   bag, describeEntry, get held() { return held; }, setHeld: (h) => setHeld(h), get sfx() { return sfx; }, // (the fridge: game/appliances.js)
