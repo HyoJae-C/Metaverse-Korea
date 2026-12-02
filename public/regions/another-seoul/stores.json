@@ -1029,6 +1029,18 @@
       ]
     },
     {
+      "id": "modu-dance-academy",
+      "category": "play",
+      "workshop": "dance",
+      "genre": "kpop",
+      "size": "dance",
+      "at": [-2933.7, -116.2],
+      "name": { "en": "Modu Dance Academy", "ko": "모두 댄스 아카데미", "ja": "モドゥ ダンスアカデミー", "zh": "MODU舞蹈学院" },
+      "tagline": { "en": "K-pop dance class: pay for a lesson, learn a new move on the beat, then dance it from your emote wheel", "ko": "K-POP 댄스 수업: 수강료를 내고 박자에 맞춰 새 동작을 배운 뒤, 감정 표현 휠에서 춤춰요", "ja": "K-POPダンス教室：受講料を払ってリズムに合わせて新しい振りを覚え、エモートホイールで踊れます", "zh": "K-pop舞蹈课：付学费跟着节拍学新动作，然后在表情轮盘里跳" },
+      "colors": { "sign": "#2b2733", "awning": "#ff7ab8", "accent": "#f6f0fa" },
+      "products": []
+    },
+    {
       "id": "muscle-gym",
       "category": "play",
       "workshop": "gym",

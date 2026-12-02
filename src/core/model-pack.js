@@ -881,6 +881,7 @@ export async function attachModel(look, { root, body, headAcc, bodyAcc }) {
   let activity = null; // a looping pose while doing something (gym, fishing, dancing)
   let extStride = null; // on skates: (stroke, dt) => another pose for the stride bones (the ice rink's glides)
   let extMoves = null; // a scripted move (basketball shots): () => bone offsets
+  let danceEm = null; // a dance from the emote wheel: { fn(t), t, dur } (core/dance-moves.js)
   let umbrellaUp = false; // left hand up by the head, holding the umbrella's pole
   let pullT = 0;
   let tripT = -1; // seconds since you tripped (-1: not down): the tumble forward, then sat on the ground
@@ -910,8 +911,12 @@ export async function attachModel(look, { root, body, headAcc, bodyAcc }) {
     setStride(fn) { extStride = fn || null; },
     // Wind in the hair, 0..1 (the roller coaster).
     setWind(k) { if (!locks.length || (k < 0.01 && windK < 0.01)) { windK = k; return; } windK = k; if (k < 0.01) blow(0); },
+    // A dance from the emote wheel: fn(t) → bone offsets (with bob, turn
+    // and spin: a whole turn), for dur seconds or until walking or sitting.
+    playMoves(fn, dur) { danceEm = fn ? { fn, t: 0, dur } : null; if (fn) emote = null; },
     play(name) {
       if (!PACK.anims[name]) return;
+      danceEm = null;
       const clip = action(name)?.getClip();
       emote = { key: name, t: 0, dur: Math.max(1.6, clip?.duration || 0) };
       currentKey = ''; // restart even if the same clip is already playing
@@ -929,6 +934,10 @@ export async function attachModel(look, { root, body, headAcc, bodyAcc }) {
       if (emote) {
         emote.t += dt;
         if (emote.t >= emote.dur || (speed01 > 0.3 && !riding) || sit) emote = null;
+      }
+      if (danceEm) {
+        danceEm.t += dt;
+        if (danceEm.t >= danceEm.dur || speed01 > 0.3 || sit || riding) danceEm = null;
       }
       let key;
       // On a skateboard: glide, with a push of the back foot every few seconds.
@@ -1001,7 +1010,12 @@ export async function attachModel(look, { root, body, headAcc, bodyAcc }) {
       const off = studio ? { y: studio.y || 0, z: studio.z || 0 } : tubing ? TUBE_SIT : swimming ? { y: SWIM_POSE.lift * swimPr, z: -SWIM_POSE.back * swimPr } : board || kick ? { y: boardY + (stroke?.y || 0) } : skates ? { y: RIDE_CLEAR + SKATE_LIFT + (stroke?.y || 0) } : seated ? (bumper ? BUMPER_SIT : PACK.ride) : key === 'sit' ? PACK.sit : sit ? (key === 'lie' ? (activity === 'mat' ? PACK.lieMat || LIE_MAT : PACK.lie) : key === 'floor' ? PACK.sitMat || SIT_MAT : PACK.sit) : activity === 'trip' && key === 'floor' ? PACK.sitMat || SIT_MAT : null;
       const k = Math.min(1, dt * 10);
       let bob = 0, turn = 0, moves = null;
-      if (studio) {
+      const dEm = danceEm && key === 'idle' ? danceEm.fn(danceEm.t) : null;
+      if (dEm) {
+        moves = dEm;
+        bob = dEm.bob || 0;
+        turn = dEm.turn || 0;
+      } else if (studio) {
         moves = studio;
         turn = studio.turn || 0;
       } else if (folk) {
@@ -1026,6 +1040,7 @@ export async function attachModel(look, { root, body, headAcc, bodyAcc }) {
         turn = moves.turn || 0;
       }
       m.rotation.y += (turn - m.rotation.y) * Math.min(1, dt * 12);
+      if (dEm?.spin != null) m.rotation.y = Math.atan2(Math.sin(turn + dEm.spin), Math.cos(turn + dEm.spin)); // (wrapped, so the turn doesn't unwind after)
       tripT = activity === 'trip' && !sit && !riding ? Math.max(0, tripT) + dt : -1;
       const tumble = tripT >= 0 ? TRIP_FALL(tripT) : 0; // (pitched forward as you go down, then back upright, sitting)
       m.rotation.x += ((key === 'lie' ? -Math.PI / 2 : swimming ? SWIM_POSE.tilt * swimPr : tumble || studio?.pitch || 0) - m.rotation.x) * Math.min(1, dt * (tumble ? 25 : 12));
@@ -1034,7 +1049,7 @@ export async function attachModel(look, { root, body, headAcc, bodyAcc }) {
         pullT += dt;
         pull = 0.5 - 0.5 * Math.cos((pullT / 1.6) * Math.PI * 2); // 0 hanging .. 1 chin over the bar
         m.position.y = PULLUP.hang; // corrected below, once the arms are posed
-      } else if (dancing || folk || snowy || listening) m.position.y = bob;
+      } else if (dancing || folk || snowy || listening || dEm) m.position.y = bob;
       else m.position.y += ((off?.y || 0) - m.position.y) * k;
       m.position.z += ((off?.z || 0) - m.position.z) * k;
       // The clips don't key every bone: start the stroke bones from rest so

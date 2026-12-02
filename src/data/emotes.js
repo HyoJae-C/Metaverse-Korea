@@ -1,3 +1,5 @@
+import { DANCE_IDS, DANCE_EMOJI } from '../core/dance-moves.js';
+
 // Emote packs. Each pack is data so new (later, paid) packs can be added
 // without touching game code. `price: 0` packs are owned by everyone.
 //
@@ -57,7 +59,14 @@ export function emoteIn(room, em) {
   return r && '*' in r ? r['*'] : em;
 }
 
+// Dances learned at Modu Dance Academy (game/dance-academy.js): each one can
+// take the place of a basic emote on the wheel (ui/emote-wheel.js). id
+// 'dn-<move>' goes over the network; everyone sees the move.
+export const DANCE_EMOTES = DANCE_IDS.map((d) => ({ id: 'dn-' + d, emoji: DANCE_EMOJI[d], dance: d }));
+export const danceEmote = (move) => DANCE_EMOTES.find((e) => e.dance === move) || null;
+
 const BY_ID = new Map([
+  ...DANCE_EMOTES.map((e) => [e.id, { ...e, pack: 'dance' }]),
   ...EMOTE_PACKS.flatMap((p) => p.emotes.map((e) => [e.id, { ...e, pack: p.id }])),
   ...Object.entries(ROOM_EMOTES).flatMap(([room, swaps]) => Object.values(swaps).filter(Boolean).map((e) => [e.id, { ...e, pack: 'room', room }])),
 ]);

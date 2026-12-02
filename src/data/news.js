@@ -5,6 +5,19 @@
 // language (繁體中文 is made from zh; a language left out reads the English).
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
+  { d: '2026-12-02', e: '💃', t: {
+    en: "Modu Dance Academy opens in Hongdae: learn 8 K-pop moves and put them on your emote wheel",
+    ko: "홍대 모두 댄스 아카데미 오픈: K-POP 동작 8개를 배우고 감정 표현 휠에 넣어 춤춰요",
+    ja: "弘大にモドゥ ダンスアカデミー開校：K-POPの振り8つを覚えてエモートホイールで踊ろう",
+    zh: "弘大MODU舞蹈学院开业：学8个K-pop动作，放进表情轮盘里跳",
+    es: "Abre Modu Dance Academy en Hongdae: aprende 8 pasos de K-pop y ponlos en tu rueda de emotes",
+    fr: "La Modu Dance Academy ouvre à Hongdae : apprends 8 pas de K-pop pour ta roue d'émotes",
+    id: "Modu Dance Academy buka di Hongdae: pelajari 8 gerakan K-pop untuk roda emote-mu",
+    th: "โมดู แดนซ์ อะคาเดมี เปิดที่ฮงแด เรียนท่าเต้น K-pop 8 ท่า ใส่ในวงล้ออีโมต",
+    vi: "Học viện nhảy Modu mở ở Hongdae: học 8 động tác K-pop và đưa vào vòng biểu cảm",
+    pt: "Modu Dance Academy abre em Hongdae: aprenda 8 passos de K-pop para sua roda de emotes",
+    ar: "افتتاح أكاديمية مودو للرقص في هونغداي: تعلّم 8 حركات كيبوب وضعها في عجلة التعابير",
+  } },
   { d: '2026-12-02', e: '📚', t: {
     en: "Memorise words at the academy: right again after 1, 3 and 7 days = ₩5,000 a word",
     ko: "효재대학교 어학당 단어 외우기: 영어·일본어·중국어 단어를 1·3·7일 뒤 다시 맞히면 단어마다 5,000원",
@@ -147,18 +160,5 @@ export const NEWS = [
     vi: "Càng thân, vẹt xám càng học được nhảy múa, chào hỏi và cả gọi tên bạn bè của bạn",
     pt: "Quanto mais próximos, mais seu papagaio-cinzento aprende: dançar, dizer olá e chamar seus amigos",
     ar: "كلما تقاربتما، يتعلم ببغاؤك الرمادي الرقص وإلقاء التحية، بل وينادي أصدقاءك بأسمائهم",
-  } },
-  { d: '2026-12-02', e: '🦜', t: {
-    en: "A parrot shop opened by Dongmyo: adopt a grey parrot that rides on your head, with a perch and a cage",
-    ko: "동묘에 청계 앵무새 가게가 열렸어요. 머리 위에 앉는 회색앵무를 입양하고, 횃대와 새장도 살 수 있어요",
-    ja: "東廟にオウムのお店がオープン。頭に乗るヨウムを迎えられ、止まり木と鳥かごも買えます",
-    zh: "东庙开了一家鹦鹉店：可以领养会站在头顶的灰鹦鹉，还有站架和鸟笼",
-    es: "Abrió una tienda de loros en Dongmyo: adopta un loro gris que va sobre tu cabeza, con percha y jaula",
-    fr: "Une boutique de perroquets a ouvert à Dongmyo : adopte un gris du Gabon qui voyage sur ta tête",
-    id: "Toko burung beo buka di Dongmyo: adopsi beo abu-abu yang bertengger di kepalamu, ada tenggeran dan sangkar",
-    th: "ร้านนกแก้วเปิดใหม่ที่ทงมโย รับเลี้ยงนกแก้วสีเทาที่เกาะบนหัวคุณได้ มีคอนและกรงขายด้วย",
-    vi: "Tiệm vẹt mới mở ở Dongmyo: nhận nuôi vẹt xám đậu trên đầu bạn, có cả cầu đậu và lồng",
-    pt: "Loja de papagaios em Dongmyo: adote um papagaio-cinzento que anda na sua cabeça, com poleiro e gaiola",
-    ar: "افتُتح متجر ببغاوات قرب دونغميو: تبنَّ ببغاءً رماديًا يقف على رأسك، مع مجثم وقفص",
   } },
 ];
