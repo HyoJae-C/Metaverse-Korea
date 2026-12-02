@@ -25,7 +25,7 @@ export const layoutMsg = (items) => 'hv:lay:' + JSON.stringify(items.map(([id, x
   if (y || off || fish || grown || on) a.push(+(+y).toFixed(3), off ? 1 : 0); // (only when it's on a table or a lamp is off: messages stay short)
   if (fish || grown || on) a.push(fish || 0); // the fish in a tank (core/fish-tank.js)
   if (grown || on) a.push(grown || 0); // how far a pot plant has grown (core/plant-growth.js)
-  if (on) a.push(1); // a TV that is on (game/tv.js): this was dropped, so visitors saw every TV off (Yozi 2026-12-01)
+  if (on) a.push(on === 2 ? 2 : 1); // a TV that is on, and its channel (game/tv.js): the channel was dropped here, so visitors stayed on channel 1 (Yozi 2026-12-02)
   return a;
 }));
 // The host's wallpaper, floor and door (game/home-finish.js): [wall, floor, door] ids or null.

@@ -1251,8 +1251,14 @@ function onboardHi5(npc = squareNpc) {
   shop.toast(fmt(L(ONBOARD_TEXT.done), { n: ONBOARD_REWARD }));
   action = STALE;
   quests.beginStarter(); // then the first path: errands near the square that each teach one thing
-  // First the guide recommends the info centre, then gives the first mission.
+  // A first look at the map, ride and bag buttons (game/button-tour.js,
+  // once per device), then the guide carries on.
   setTimeout(() => {
+    import('./game/button-tour.js').then(({ runButtonTour }) => runButtonTour({ t }))
+      .catch(() => {}).then(next);
+  }, 900);
+  // First the guide recommends the info centre, then gives the first mission.
+  function next() { setTimeout(() => {
     say(npc, $('labels'), ['미션 전에 안내센터에 꼭 들러 보세요!', 'misyeon jeone annaesenteoe kkok deulleo boseyo!', L(ONBOARD_TEXT.infoTip)]);
   }, 1100);
   setTimeout(() => {
@@ -1261,7 +1267,7 @@ function onboardHi5(npc = squareNpc) {
     // Then: the info centre, or explore on your own. After the guide's tip
     // for the first errand (5.2 s, shown for 9 s), so the card doesn't hide it.
     setTimeout(() => { if (mode === 'street' && !guide && $('info-hint').hidden) showInfoHint($('info-hint'), { onGo: () => guideToPlace({ store: nearestStore((st) => st.workshop === 'info') || 'info-center' }) }); }, 15000);
-  }, 5600);
+  }, 5600); }
 }
 
 // Come back where you left off last time, if that spot is still open.

@@ -1,16 +1,20 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { LocalVocab, NEW_PER_DAY, PAY, STUDY_LANGS, isOwnLanguage, loadWords, meaning, romanize, shown, studyChoices, tally } from '../src/core/vocab.js';
+import { LEVELS, LocalVocab, NEW_PER_DAY, PAY, SIZES, STUDY_LANGS, bookOf, hasBook, isOwnLanguage, langOf, levelOf, loadWords, meaning, romanize, shown, studyChoices, tally } from '../src/core/vocab.js';
 
-const sql = readFileSync(new URL('../supabase/092_vocab.sql', import.meta.url), 'utf8');
+const sql = readFileSync(new URL('../supabase/092_vocab.sql', import.meta.url), 'utf8')
+  + readFileSync(new URL('../supabase/094_vocab_levels.sql', import.meta.url), 'utf8');
 const COLS = { ko: 4, en: 2, ja: 3, zh: 3 };
+const BOOKS = STUDY_LANGS.flatMap((lang) => LEVELS.map((l) => bookOf(lang, l))).filter(hasBook);
 
-for (const lang of STUDY_LANGS) {
-  test(`${lang} words: the server knows as many, every field filled, meanings all differ`, async () => {
-    const words = await loadWords(lang);
-    const seeded = Number(sql.match(new RegExp(`\\('${lang}', (\\d+)\\)`))[1]);
-    assert.equal(words.length, seeded, 'vocab_langs.n in 092 must match the list');
+for (const book of BOOKS) {
+  const lang = langOf(book);
+  test(`${book} words: the server and the game know as many, every field filled, meanings all differ`, async () => {
+    const words = await loadWords(book);
+    const seeded = Number(sql.match(new RegExp(`\\('${book}', (\\d+)\\)`))[1]);
+    assert.equal(words.length, seeded, 'vocab_langs.n in 092/094 must match the list');
+    assert.equal(words.length, SIZES[book], 'SIZES in core/vocab.js must match the list');
     for (const w of words) {
       assert.equal(w.length, COLS[lang], JSON.stringify(w));
       for (const f of w) assert.ok(typeof f === 'string' && f.trim() === f && f.length > 0, JSON.stringify(w));
@@ -18,10 +22,41 @@ for (const lang of STUDY_LANGS) {
     const cols = lang === 'ko' ? [0, 1, 2, 3] : [0, COLS[lang] - 1];
     for (const c of cols) {
       const seen = new Map();
-      words.forEach((w, i) => { assert.ok(!seen.has(w[c]), `${lang}[${c}] "${w[c]}" at ${seen.get(w[c])} and ${i}`); seen.set(w[c], i); });
+      words.forEach((w, i) => { assert.ok(!seen.has(w[c]), `${book}[${c}] "${w[c]}" at ${seen.get(w[c])} and ${i}`); seen.set(w[c], i); });
+    }
+    if (levelOf(book)) { // a word is met once: never again in an earlier level
+      for (let l = 0; l < levelOf(book); l++) {
+        if (!hasBook(bookOf(lang, l))) continue;
+        const before = new Set((await loadWords(bookOf(lang, l))).map((w) => w[0]));
+        for (const w of words) assert.ok(!before.has(w[0]), `${book} "${w[0]}" is already in ${bookOf(lang, l)}`);
+      }
     }
   });
 }
+
+test('levels: every language has 초급 now; books are named by language and level', () => {
+  for (const lang of STUDY_LANGS) assert.ok(hasBook(bookOf(lang, 1)), lang);
+  assert.equal(bookOf('ko', 0), 'ko');
+  assert.equal(bookOf('ko', 1), 'ko1');
+  assert.deepEqual([langOf('zh1'), levelOf('zh1'), levelOf('zh')], ['zh', 1, 0]);
+  assert.ok(isOwnLanguage('ko1', 'KR'));
+  assert.deepEqual(shown('ja1', ['今朝', 'けさ', '오늘 아침']), { word: '今朝', help: 'けさ' });
+  assert.equal(meaning('ko1', ['거실', 'living room', '居間', '客厅'], 'ja'), '居間');
+});
+
+test('the new words a day count every level of a language together', async () => {
+  const box = new Map();
+  const storage = { getItem: (k) => box.get(k) ?? null, setItem: (k, v) => box.set(k, v) };
+  const v = new LocalVocab({ add() {} }, { ko: 200, ko1: 200, en: 200 }, { storage, country: () => 'JP', now: () => Date.parse('2026-12-02T03:00:00Z') });
+  for (let i = 0; i < NEW_PER_DAY; i++) await answer(v, i % 2 ? 'ko1' : 'ko', await v.next(i % 2 ? 'ko1' : 'ko'), true);
+  assert.deepEqual(await v.next('ko1'), { error: 'cap' });
+  assert.deepEqual(await v.next('ko'), { error: 'cap' });
+  assert.equal((await v.info('ko1')).today, NEW_PER_DAY);
+  assert.equal((await v.info('ko1')).words.length, NEW_PER_DAY / 2); // each level keeps its own words
+  assert.equal((await v.next('en')).kind, 'new'); // another language has its own count
+  const own = new LocalVocab({ add() {} }, { ko1: 10 }, { storage, country: () => 'KR' });
+  assert.deepEqual(await own.next('ko1'), { error: 'own' });
+});
 
 test('the words the list starts with stay where they are (progress is kept by number)', async () => {
   assert.deepEqual((await loadWords('ko')).slice(0, 2).map((w) => w[0]), ['안녕하세요', '감사합니다']);
@@ -122,7 +157,7 @@ test('a wrong review starts the word again; a wrong new word stays new', async (
   assert.deepEqual([r.right, r.step, r.next], [false, 1, '2026-12-06']);
 });
 
-test('at most 50 new words a day; reviews still come; own language is closed', async () => {
+test('at most NEW_PER_DAY new words a day; reviews still come; own language is closed', async () => {
   const box = new Map();
   const storage = { getItem: (k) => box.get(k) ?? null, setItem: (k, v) => box.set(k, v) };
   const v = new LocalVocab({ add() {} }, { en: 200 }, { storage, country: () => 'KR', now: () => Date.parse('2026-12-02T03:00:00Z') });
