@@ -5,6 +5,19 @@
 // language (繁體中文 is made from zh; a language left out reads the English).
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
+  { d: '2026-12-02', e: '📈', t: {
+    en: "Modu Securities in the 63 tower now trades 26 companies' shares, an index and its inverse: pick your company inside each sector",
+    ko: "63빌딩 모두증권에서 26개 회사 주식과 종합지수·인버스를 사고팔 수 있어요. 업종 안에서 회사를 골라 보세요",
+    ja: "63ビルのモドゥ証券で26社の株と総合指数・インバースを売買できます。業種の中から会社を選んでみて",
+    zh: "63大厦的MODU证券现在可买卖26家公司的股票、综合指数和反向指数：在每个行业里挑一家公司吧",
+    es: "Modu Securities, en la torre 63, ya negocia acciones de 26 empresas, un índice y su inverso: elige tu empresa en cada sector",
+    fr: "Modu Securities, dans la tour 63, propose les actions de 26 entreprises, un indice et son inverse : choisis ton entreprise dans chaque secteur",
+    id: "Modu Securities di menara 63 kini memperdagangkan saham 26 perusahaan, indeks, dan inversnya: pilih perusahaanmu di tiap sektor",
+    th: "โมดูซีเคียวริตีส์ในตึก 63 ซื้อขายหุ้น 26 บริษัท ดัชนี และอินเวิร์สได้แล้ว เลือกบริษัทในแต่ละกลุ่มธุรกิจได้เลย",
+    vi: "Modu Securities ở tòa 63 nay giao dịch cổ phiếu 26 công ty, chỉ số và chỉ số đảo chiều: hãy chọn công ty trong từng ngành",
+    pt: "A Modu Securities, na torre 63, agora negocia ações de 26 empresas, um índice e seu inverso: escolha sua empresa em cada setor",
+    ar: "مودو للأوراق المالية في برج 63 تتداول الآن أسهم 26 شركة ومؤشرًا وعكسه: اختر شركتك داخل كل قطاع",
+  } },
   { d: '2026-12-02', e: '🛗', t: {
     en: "Take the lift in the 63 tower lobby up to the 60th-floor deck: the Han below, Namsan and Bukhansan far off",
     ko: "63빌딩 로비 엘리베이터를 타고 60층 전망대에 올라 보세요. 발아래 한강, 멀리 남산과 북한산이 보여요",
@@ -43,19 +56,6 @@ export const NEWS = [
     vi: "Ngân hàng Seoul mở chi nhánh ở Euljiro, Seongsu, Gangnam, Yeouido: tiết kiệm, gửi kỳ hạn, chuyển cho bạn",
     pt: "Agências do Seoul Bank em Euljiro, Seongsu, Gangnam e Yeouido: poupança, depósitos a prazo e envios",
     ar: "فروع جديدة لبنك سيول في أولجيرو وسونغسو وغانغنام ويوئيدو: ادخار وودائع لأجل وتحويل للأصدقاء",
-  } },
-  { d: '2026-12-02', e: '📈', t: {
-    en: "The 63 tower got its real shape, and Modu Securities opened in its lobby: watch 13 themes move",
-    ko: "여의도 63빌딩이 실제 모양으로 바뀌고, 로비에 모두증권이 열렸어요. 13개 테마 시세를 구경해 보세요",
-    ja: "汝矣島の63ビルが本物の形に。ロビーにモドゥ証券がオープン、13テーマの値動きを見てみよう",
-    zh: "汝矣岛63大厦换成了真实的外形，大厅里开了MODU证券：来看13个主题的行情",
-    es: "La torre 63 ya tiene su forma real y Modu Securities abrió en su vestíbulo: mira moverse 13 temas",
-    fr: "La tour 63 a pris sa vraie forme et Modu Securities a ouvert dans son hall : 13 thèmes à suivre",
-    id: "Menara 63 kini berbentuk seperti aslinya, dan Modu Securities buka di lobinya: lihat 13 tema bergerak",
-    th: "ตึก 63 เปลี่ยนเป็นรูปทรงจริงแล้ว และโมดูซีเคียวริตีส์เปิดในล็อบบี้ มาดูราคา 13 ธีมกัน",
-    vi: "Tòa nhà 63 đã có hình dáng thật, và Modu Securities mở tại sảnh: xem 13 chủ đề biến động",
-    pt: "A torre 63 ganhou sua forma real e a Modu Securities abriu no saguão: veja 13 temas se moverem",
-    ar: "برج 63 صار بشكله الحقيقي، وافتُتحت مودو للأوراق المالية في ردهته: شاهد حركة 13 قطاعًا",
   } },
   { d: '2026-12-02', e: '🦜', t: {
     en: "As you grow closer, your grey parrot learns to dance, say hello and even call your friends by name",
