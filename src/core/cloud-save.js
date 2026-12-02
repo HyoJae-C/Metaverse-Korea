@@ -377,9 +377,9 @@ export class CloudSave {
     } catch { return { status: 'offline' }; }
   }
 
-  // Savings at Seoul Bank (078_savings.sql): { amount, today, got (interest
-  // added just now), total, last,
-  // rate, cap }, or null when it can't be asked or isn't offered (then the
+  // Savings at Seoul Bank (078_savings.sql, 082_bank_deposits.sql):
+  // { amount, week, next, got (interest added just now), total, last, rate
+  // (a week), cap (0: none), rates, min, deposits }, or null when it can't be asked or isn't offered (then the
   // teller doesn't show savings).
   async savingsStatus(timeoutMs = 4000) {
     if (!this.client || !this.user) return null;
@@ -388,7 +388,19 @@ export class CloudSave {
       const { data, error } = await Promise.race([call, new Promise((r) => setTimeout(() => r({ error: 'timeout' }), timeoutMs))]);
       if (error || data?.status !== 'ok' || data.open !== true) return null;
       const num = (v) => Math.max(0, Math.round(Number(v) || 0));
-      return { amount: num(data.amount), today: num(data.today), got: num(data.new), total: num(data.total), last: num(data.last), rate: Math.max(0, Number(data.rate) || 0), cap: num(data.cap) };
+      // 082_bank_deposits.sql: interest once a week (week: next Monday's, on
+      // the week's lowest amount), and term deposits (rates: weeks → a year).
+      const rates = Object.entries(data.rates && typeof data.rates === 'object' ? data.rates : {})
+        .map(([w, r]) => [Math.round(Number(w)), Number(r)]).filter(([w, r]) => w > 0 && r >= 0).sort((a, b) => a[0] - b[0]);
+      const deposits = (Array.isArray(data.deposits) ? data.deposits : []).map((d) => ({
+        id: Math.round(Number(d?.id) || 0), n: num(d?.n), weeks: num(d?.weeks), rate: Math.max(0, Number(d?.rate) || 0),
+        interest: num(d?.interest), ends: String(d?.ends || ''), left: num(d?.left),
+      })).filter((d) => d.id && d.n);
+      return {
+        amount: num(data.amount), today: num(data.today), week: num(data.week), next: String(data.next || ''),
+        weekly: data.week != null, got: num(data.new), total: num(data.total), last: num(data.last),
+        rate: Math.max(0, Number(data.rate) || 0), cap: num(data.cap), rates, min: num(data.min), deposits,
+      };
     } catch { return null; }
   }
 
@@ -398,6 +410,28 @@ export class CloudSave {
     if (!this.client || !this.user) return { status: 'offline' };
     try {
       const call = this.client.rpc('savings_move', { p_op: op, p_n: Math.round(n) });
+      const { data, error } = await Promise.race([call, new Promise((r) => setTimeout(() => r({ error: 'timeout' }), timeoutMs))]);
+      if (error || !data || typeof data.status !== 'string') return { status: 'offline' };
+      return data;
+    } catch { return { status: 'offline' }; }
+  }
+
+  // A term deposit from the savings account (082): { status, amount, id };
+  // status 'offline' when it couldn't be asked.
+  async depositOpen({ op, weeks, n }, timeoutMs = 8000) {
+    return this._bankCall('deposit_open', { p_op: op, p_weeks: Math.round(weeks), p_n: Math.round(n) }, timeoutMs);
+  }
+
+  // A term deposit back to the savings account early, without interest:
+  // { status, amount }.
+  async depositBreak(id, timeoutMs = 8000) {
+    return this._bankCall('deposit_break', { p_id: Math.round(id) }, timeoutMs);
+  }
+
+  async _bankCall(fn, args, timeoutMs) {
+    if (!this.client || !this.user) return { status: 'offline' };
+    try {
+      const call = this.client.rpc(fn, args);
       const { data, error } = await Promise.race([call, new Promise((r) => setTimeout(() => r({ error: 'timeout' }), timeoutMs))]);
       if (error || !data || typeof data.status !== 'string') return { status: 'offline' };
       return data;
