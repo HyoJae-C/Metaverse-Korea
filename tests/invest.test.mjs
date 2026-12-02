@@ -7,6 +7,10 @@ const { THEMES, THEME_ICON, parseTrendCommand, pctText, unitsText, holdingWorth,
 const { INVEST_TEXT, THEME_NAME, whyText, newsText, dayText } = await import('../src/ui/invest-ui.js');
 const { INVEST_LABEL } = await import('../src/game/invest.js');
 const { CloudSave } = await import('../src/core/cloud-save.js');
+const { COMPANIES } = await import('../src/data/invest-companies.js');
+const { TOWER63, tower63Width } = await import('../src/core/yeouido-models.js');
+const { ROOM_INVEST, INVEST_LAYOUT } = await import('../src/core/invest-hall.js');
+const { inPolygon } = await import('../src/core/seoul-grid.js');
 
 const read = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
 const LANGS = ['en', 'ko', 'ja', 'zh', 'es', 'ar', 'vi', 'fr', 'pt', 'th', 'id'];
@@ -115,4 +119,45 @@ test('the desk is indoors: not in the first download', () => {
   assert.doesNotMatch(main, /import .*['"]\.\/core\/invest\.js['"]/);
   assert.match(main, /import\('\.\/game\/invest\.js'\)/);
   assert.match(read('src/game/invest.js'), /import\('\.\.\/ui\/invest-ui\.js'\)/);
+});
+
+test('two made-up companies a theme, each with a line about it', () => {
+  for (const id of THEMES) {
+    assert.equal(COMPANIES[id]?.length, 2, id);
+    for (const co of COMPANIES[id]) {
+      assert.ok(co.name.ko && co.name.en, id);
+      for (const l of ['ko', 'en', 'ja', 'zh']) assert.ok(co.about[l], `${co.name.en} about.${l}`);
+    }
+  }
+  const all = JSON.stringify(COMPANIES);
+  for (const real of ['한화', '삼성', '하이닉스', '현대', '하이브', '아모레', '"바이브엔터테인먼트"', '더바이브']) assert.ok(!all.includes(real), `no real company: ${real}`);
+  assert.ok(newsText('kpop', 0.08, 1, '2026-12-02').includes(' · '), 'the news names a company');
+  assert.equal(newsText('kpop', 0.08, 1, '2026-12-02'), newsText('kpop', 0.08, 1, '2026-12-02'), 'the same line for everyone that day');
+});
+
+test('모두증권 is in the 63 tower: its own door, a room that loads at the door', () => {
+  const stores = JSON.parse(read('public/regions/another-seoul/stores.json')).stores;
+  const s = stores.find((x) => x.id === 'modu-securities');
+  assert.ok(s, 'in stores.json');
+  assert.equal(s.workshop, 'invest');
+  assert.equal(s.front, 'landmark', 'the tower is drawn with its door: only the ring');
+  assert.equal(s.size, 'invest');
+  const region = JSON.parse(read('public/regions/another-seoul/region.json'));
+  const off = region.districts.find((d) => d.id === 'yeouido').offset;
+  const map = JSON.parse(read('public/regions/another-seoul/districts/yeouido.json'));
+  const local = [s.at[0] - off[0], s.at[1] - off[1]];
+  assert.ok(!map.blockers.some((b) => inPolygon(local[0], local[1], b.p)), 'the ring is outside the tower and its revolving door');
+  const tower = map.landmarks.find((l) => l.type === 'tower63');
+  const dist = Math.hypot(local[0] - tower.x, local[1] - tower.z);
+  assert.ok(dist > 13.4 && dist < 17, `the ring is just in front of the canopy (${dist.toFixed(1)} m from the middle)`);
+  assert.match(read('src/core/interior.js'), /store\.workshop === 'invest'\) return buildInvestHall/);
+  assert.ok(INVEST_LAYOUT.board.w < ROOM_INVEST.w && INVEST_LAYOUT.desk.w < ROOM_INVEST.w);
+});
+
+test('the 63 tower: about half the real 249 m, leaning in towards the top', () => {
+  assert.ok(Math.abs(TOWER63.h - 249 / 2) < 2);
+  assert.equal(tower63Width(0), TOWER63.w0);
+  assert.equal(tower63Width(1), TOWER63.w1);
+  assert.ok(tower63Width(0.25) - tower63Width(0.5) > tower63Width(0.5) - tower63Width(0.75), 'flared at the foot, nearly straight above');
+  assert.doesNotMatch(read('src/core/yeouido-models.js'), /Hanwha|한화/i, 'no real brand on the crown');
 });

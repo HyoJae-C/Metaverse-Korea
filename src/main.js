@@ -3068,6 +3068,7 @@ function enterStore(item, walkIn = null) {
     built.scene.add(built.clerkNpc.ch.root);
   }
   clerk = built.clerkNpc || null;
+  if (built.investBoard) invest.showBoard(built.investBoard); // 모두증권's price board (game/invest.js)
   roam.to = null; roam.wait = 2; roam.hiAt = performance.now(); // (the door greeting is enough at first)
   if (built.trainer && !built.trainerNpc) {
     built.trainerNpc = makeNpc($('labels'), L(TRAINER_NAME), TRAINER_LOOK);
@@ -8155,6 +8156,16 @@ if (new URLSearchParams(location.search).has('debug')) {
     fireworks: () => ({ mix: +(weather.nightMix || 0).toFixed(3), sky: !!fireworks.sky, visible: !!fireworks.sky?.points.visible, look: fireworks.look }),
     droneShow: () => { const sh = dronePark()?.show; return { night: +(sh?.night || 0).toFixed(3), drones: !!sh?.sky, lit: sh?.sky?.lit() || 0, sky: +(weather.nightMix || 0).toFixed(3), stamp: !!stampStands.items.find((i) => i.stamp.id === 'drone-show')?.up, pitch: +cam.pitch.toFixed(2) }; },
     openBank: () => bankGame.openBank(),
+    investStub: (open = true) => { // (try 모두증권 without a server)
+      const themes = ['semi', 'ai', 'kpop', 'game', 'auto', 'battery', 'beauty', 'bio', 'bank', 'build', 'steel', 'energy', 'ship'].map((id, i) => ({ id, price: 10000 + ((i * 7919) % 2600) - 900, change: (((i * 37) % 13) - 6) / 100, news: i === 1 ? 2 : 0 }));
+      const mine = { status: 'ok', coins: wallet.coins, ver: 0, holdings: [{ theme: 'ai', units: 12.5, cost: 120000 }], orders: [{ id: 'o1', theme: 'semi', side: 'buy', won: 50000, units: 0, status: 'pending', day: '2026-12-03' }] };
+      Object.assign(cloud, {
+        investMarket: async () => ({ status: 'ok', open, day: '2026-12-02', next: '2026-12-03', themes }), investMine: async () => mine,
+        investHistory: async () => Array.from({ length: 30 }, (_, i) => ({ day: '', price: 10000 + Math.sin(i / 3) * 600 + i * 25, change: 0 })),
+        investOrder: async () => ({ status: 'ok', coins: wallet.coins, ver: 0, day: '2026-12-03' }), investCancel: async () => ({ status: 'late' }),
+      });
+    },
+    investOpen: () => invest.investUi?.open && document.querySelector('#invest-panel')?.textContent,
     bankStub: (open) => { cloud.bankStatus = async () => ({ open, min: 1000, max: 500000 }); }, // (test the operator form without a server)
     savingsStub: () => { cloud.savingsStatus = async () => ({ amount: 0, today: 0, got: 0, total: 0, last: 0, rate: 0.001, cap: 5000000 }); }, // (test the savings window without a server)
     bankOpen: () => bankGame.bankUi.open && document.querySelector('#bank-panel')?.textContent,

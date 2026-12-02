@@ -5,7 +5,7 @@
 // theme's trend with "/흐름 반도체 상승" in the chat.
 import { localName, getLanguage } from '../core/i18n.js';
 import { newOpId } from '../core/wallet.js';
-import { parseTrendCommand } from '../core/invest.js';
+import { parseTrendCommand, pctText } from '../core/invest.js';
 
 // The desk's name and walk-up button: shown before the window's code loads.
 export const INVEST_LABEL = {
@@ -38,8 +38,22 @@ export function createInvest(game) {
     if (m?.status !== 'ok') return false;
     mk = m;
     mine = me?.status === 'ok' ? me : { holdings: [], orders: [] };
+    paintWall();
     await noteFills(me);
     return true;
+  }
+
+  // The big board on the wall (core/invest-hall.js): the server's prices.
+  let wall = null;
+  function paintWall() {
+    if (!wall || !mk || !K) return;
+    wall.draw(mk.themes.map((t) => ({ name: K.themeName(t.id), price: Number(t.price).toLocaleString('en-US', { maximumFractionDigits: 0 }), change: t.change, pct: pctText(t.change).replace(/^[+-]/, '') })),
+      `${place()}  ·  ${K.dayText(mk.day)}`);
+  }
+  async function showBoard(board) {
+    wall = board;
+    await kit();
+    if (await load()) paintWall();
   }
 
   async function openDesk() {
@@ -140,7 +154,7 @@ export function createInvest(game) {
   setInterval(checkFills, 3 * 60 * 1000); // (once loaded: I've been to a desk this visit)
 
   return {
-    openDesk, checkFills, command,
+    openDesk, checkFills, command, showBoard,
     get investUi() { return ui || { open: false }; },
     clerkLabel: () => '📈 ' + L(INVEST_LABEL.clerk), actionLabel: () => '📈 ' + L(INVEST_LABEL.open),
   };

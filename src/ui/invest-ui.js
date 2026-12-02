@@ -5,6 +5,7 @@
 import { localName, getLanguage } from '../core/i18n.js';
 import { won } from '../core/money.js';
 import { THEMES, THEME_ICON, pctText, unitsText, holdingWorth, sellUnits } from '../core/invest.js';
+import { COMPANIES } from '../data/invest-companies.js';
 
 export const L = (o) => localName(o, getLanguage());
 export const fmt = (s, v = {}) => s.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? '');
@@ -45,6 +46,7 @@ export const INVEST_TEXT = {
   cancel: { en: 'Cancel', ko: '취소', ja: '取り消す', zh: '取消', es: 'Cancelar', ar: 'إلغاء', vi: 'Hủy', fr: 'Annuler', pt: 'Cancelar', th: 'ยกเลิก', id: 'Batalkan' },
   ordered: { en: '📈 Order placed: it fills at the {day} close (15:30 Korea time).', ko: '📈 주문했어요: {day} 종가(한국시간 15:30)에 체결돼요.', ja: '📈 注文しました：{day}の終値（韓国時間15:30）で約定します。', zh: '📈 已下单：按{day}收盘价（韩国时间15:30）成交。', es: '📈 Orden hecha: se ejecuta al cierre del {day} (15:30 hora de Corea).', ar: '📈 تم الطلب: يُنفَّذ عند إغلاق {day} (15:30 بتوقيت كوريا).', vi: '📈 Đã đặt lệnh: khớp theo giá đóng cửa {day} (15:30 giờ Hàn Quốc).', fr: '📈 Ordre passé : exécuté à la clôture du {day} (15 h 30, heure de Corée).', pt: '📈 Ordem feita: executa no fechamento de {day} (15:30, horário da Coreia).', th: '📈 ส่งคำสั่งแล้ว: จับคู่ที่ราคาปิดวันที่ {day} (15:30 เวลาเกาหลี)', id: '📈 Order dibuat: terisi pada penutupan {day} (15:30 waktu Korea).' },
   filledNews: { en: '📈 {n} investment orders went through. See them at a securities desk.', ko: '📈 투자 주문 {n}건이 체결됐어요. 증권 창구에서 확인해 보세요.', ja: '📈 投資注文{n}件が約定しました。証券窓口で確認してね。', zh: '📈 有{n}笔投资订单已成交，可到证券柜台查看。', es: '📈 Se ejecutaron {n} órdenes de inversión. Míralas en una mesa de valores.', ar: '📈 نُفِّذ {n} من أوامر الاستثمار. اطّلع عليها عند مكتب الأوراق المالية.', vi: '📈 {n} lệnh đầu tư đã khớp. Xem tại quầy chứng khoán.', fr: '📈 {n} ordres d\'investissement exécutés. Va voir au guichet de bourse.', pt: '📈 {n} ordens de investimento foram executadas. Veja no balcão da corretora.', th: '📈 คำสั่งลงทุน {n} รายการจับคู่แล้ว ดูได้ที่เคาน์เตอร์หลักทรัพย์', id: '📈 {n} order investasi sudah terisi. Lihat di meja sekuritas.' },
+  companies: { en: 'Companies in this theme (you invest in the whole theme)', ko: '이 테마의 회사들 (투자는 테마 전체에 해요)', ja: 'このテーマの会社（投資はテーマ全体に）', zh: '该主题的公司（投资的是整个主题）', es: 'Empresas de este tema (inviertes en todo el tema)', ar: 'شركات هذا القطاع (تستثمر في القطاع كله)', vi: 'Các công ty trong chủ đề này (bạn đầu tư vào cả chủ đề)', fr: 'Entreprises de ce thème (tu investis dans tout le thème)', pt: 'Empresas deste tema (você investe no tema inteiro)', th: 'บริษัทในธีมนี้ (ลงทุนทั้งธีม)', id: 'Perusahaan di tema ini (kamu berinvestasi di seluruh tema)' },
   back: { en: 'Back', ko: '뒤로', ja: '戻る', zh: '返回', es: 'Volver', ar: 'رجوع', vi: 'Quay lại', fr: 'Retour', pt: 'Voltar', th: 'กลับ', id: 'Kembali' },
   close: { en: 'Close', ko: '닫기', ja: '閉じる', zh: '关闭', es: 'Cerrar', ar: 'إغلاق', vi: 'Đóng', fr: 'Fermer', pt: 'Fechar', th: 'ปิด', id: 'Tutup' },
   soon: { en: '🚧 Trading opens soon. Prices are already moving: come and watch!', ko: '🚧 거래는 곧 열려요. 가격은 벌써 움직이고 있으니 구경해 보세요!', ja: '🚧 取引はもうすぐ始まります。価格はもう動いているので見てみてね！', zh: '🚧 交易即将开放。价格已经在变动，来看看吧！', es: '🚧 El comercio abre pronto. Los precios ya se mueven: ¡ven a verlos!', ar: '🚧 يبدأ التداول قريبًا. الأسعار تتحرك بالفعل، تعال وشاهد!', vi: '🚧 Giao dịch sắp mở. Giá đã bắt đầu biến động, hãy ghé xem!', fr: '🚧 Les échanges ouvrent bientôt. Les prix bougent déjà : viens voir !', pt: '🚧 As negociações abrem em breve. Os preços já estão mudando: venha ver!', th: '🚧 การซื้อขายจะเปิดเร็วๆ นี้ ราคาเริ่มขยับแล้ว มาดูกัน!', id: '🚧 Perdagangan segera dibuka. Harga sudah bergerak: ayo lihat!' },
@@ -69,9 +71,13 @@ export const INVEST_TEXT = {
 const WHY_OF = { amount: 'typeAmount', theme: 'offline', open: 'offline', bad: 'offline', signin: 'offline', none: 'offline' };
 export const whyText = (r) => L(INVEST_TEXT.why[r] || INVEST_TEXT.why[WHY_OF[r]] || INVEST_TEXT.why.offline);
 export const themeName = (id) => L(THEME_NAME[id] || { en: id });
-export function newsText(id, change, n) {
+// A big day's news line: one of the theme's (made-up) companies and why.
+// `day` picks which company, so everyone reads the same line that day.
+export function newsText(id, change, n, day = '') {
   if (!n) return '';
-  return fmt(L(INVEST_TEXT.news[(change >= 0 ? 'up' : 'down') + Math.min(3, Math.max(1, n))]), { t: themeName(id) });
+  const cs = COMPANIES[id] || [];
+  const who = cs.length ? L(cs[(Number(String(day).slice(-2)) + n) % cs.length].name) + ' · ' : '';
+  return who + fmt(L(INVEST_TEXT.news[(change >= 0 ? 'up' : 'down') + Math.min(3, Math.max(1, n))]), { t: themeName(id) });
 }
 // '2026-12-03' → '12/3'.
 export const dayText = (d) => { const m = /^\d{4}-(\d\d)-(\d\d)/.exec(String(d || '')); return m ? `${+m[1]}/${+m[2]}` : ''; };
@@ -93,6 +99,8 @@ const CSS = `
 .invest-err { min-height: 1.2em; margin: 8px 0 4px; color: #c0392b; font-size: 14px; }
 .invest-wide { width: 100%; margin-top: 8px; }
 .invest-back { width: 100%; margin-top: 8px; background: transparent; }
+.invest-cos { margin: 6px 0; padding: 6px 10px; background: #fff; border-radius: 10px; }
+.invest-co { margin: 2px 0; font-size: 13px; }
 .invest-order { display: flex; justify-content: space-between; gap: 8px; align-items: center; margin: 4px 0; font-size: 13px; }
 .invest-order button { padding: 4px 10px; }
 `;
@@ -162,7 +170,7 @@ export class InvestUI {
       b.append(el('span', null, (THEME_ICON[t.id] || '📈') + ' ' + themeName(t.id)), el('b', null, won(t.price)), el('span', 'invest-chg ' + tone(t.change), pctText(t.change)));
       b.onclick = () => onTheme(t.id);
       rows.append(b);
-      const n = newsText(t.id, Number(t.change), t.news);
+      const n = newsText(t.id, Number(t.change), t.news, mk.day);
       if (n) news.push(el('p', 'invest-news ' + tone(t.change), '📰 ' + n));
     }
     const mine = el('button', 'primary invest-wide invest-mine', L(INVEST_TEXT.mine));
@@ -185,8 +193,13 @@ export class InvestUI {
       chartSvg(hist || []),
     ];
     body[0].append(el('span', tone(t.change), pctText(t.change)));
-    const n = newsText(id, Number(t.change), t.news);
+    const n = newsText(id, Number(t.change), t.news, mk.day);
     if (n) body.push(el('p', 'invest-news ' + tone(t.change), '📰 ' + n));
+    // The companies in this theme (data/invest-companies.js): you buy the theme, they give it faces.
+    const cos = el('div', 'invest-cos');
+    cos.append(el('p', 'fine', L(INVEST_TEXT.companies)));
+    for (const co of COMPANIES[id] || []) { const row = el('p', 'invest-co'); row.append(el('b', null, L(co.name)), el('span', null, ' ' + L(co.about))); cos.append(row); }
+    body.push(cos);
     if (h) {
       const w = holdingWorth(h, t.price);
       body.push(el('p', 'invest-bal ' + tone(w.pct), fmt(L(INVEST_TEXT.hold), { u: unitsText(h.units), v: won(w.value), pct: pctText(w.pct) })));

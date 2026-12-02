@@ -274,6 +274,11 @@ const edgeDist = (q, poly) => { let d = Infinity; for (let i = 0; i < poly.lengt
 const TOWER63 = [OSM.tower63[0] - 6, OSM.tower63[1] - 4]; // world
 // Its footprint, turned with the shore: 20 m along it, 14 m across.
 const TOWER63_BOX = [[-10, -7], [10, -7], [10, 7], [-10, 7]].map(([a, b]) => [r1(TOWER63[0] + a * U[0] + b * V[0]), r1(TOWER63[1] + a * U[1] + b * V[1])]);
+// The tower's entrance is on its east end, towards Yeouidong-ro (the round
+// drop-off on the real map): the door's ring 14.6 m along U from the middle,
+// and the revolving door's drum between it and the wall.
+const TOWER63_DOOR = [r1(TOWER63[0] + 14.6 * U[0]), r1(TOWER63[1] + 14.6 * U[1])];
+const TOWER63_DRUM = [[10, -1.7], [13.2, -1.7], [13.2, 1.7], [10, 1.7]].map(([a, b]) => [r1(TOWER63[0] + a * U[0] + b * V[0]), r1(TOWER63[1] + a * U[1] + b * V[1])]);
 const ASSEMBLY = toGame(37.5319, 126.9139).map(r1); // the National Assembly's main building (world)
 const ROAD_K = { 'Yeoui-daero': 'primary', 'Gukhoe-daero': 'primary', 'Yeouidaebang-ro': 'primary', 'Uisadang-daero': 'secondary', 'Yeouidong-ro': 'secondary', 'Yeouiseo-ro': 'secondary' };
 const ROAD_N = {
@@ -304,6 +309,7 @@ function build() {
     ...saetgang.flatMap(bikeGap).map((p) => ({ p: p.map(local) })),
     ...edge.flatMap(bikeGap).map((p) => ({ p: p.map(local) })),
     { p: TOWER63_BOX.map(local) }, // the 63 tower (drawn by its landmark)
+    { p: TOWER63_DRUM.map(local) }, // its revolving door
   ];
   const parkW = OSM.park;
   const assembly = [[-16, -13], [16, -13], [16, 13], [-16, 13]].map(([x, z]) => [ASSEMBLY[0] + x, ASSEMBLY[1] + z]);
@@ -357,7 +363,7 @@ function build() {
   const landmarks = [
     { type: 'seogang', ...xz(bridgeAt(BRIDGE_LAND / 2)), ry: bridgeRy, len: r1(BRIDGE_LAND), w: BRIDGE_W },
     { type: 'arch', ...xz(bridgeAt(BRIDGE_LAND + 3)), ry: bridgeRy, w: BRIDGE_W + 2, title: 'YEOUIDO HAN RIVER PARK', sub: '여의도 한강공원', color: '#1f7a8c' },
-    { type: 'tower63', ...xz(local(TOWER63)), ry: ALONG_U, len: 20, w: 14 }, // at 1/4 (the real one is about 80 x 55 m with its plinth)
+    { type: 'tower63', ...xz(local(TOWER63)), ry: ALONG_U, len: 20, w: 14 }, // the podium at 1/4 (the real one is about 80 x 55 m with its plinth); the tower itself: core/yeouido-models.js TOWER63
     // The fireworks' launch barges in the main channel, facing the lawn
     // (the same spots as BARGES in src/core/fireworks-show.js).
     ...BARGES.map(([u, v]) => ({ type: 'fwbarge', ...xz(at(u, v)), ry: ALONG_U + Math.PI / 2 })),
@@ -431,6 +437,7 @@ function centroid(p) { return [p.reduce((s, q) => s + q[0], 0) / p.length, p.red
 export const SPOTS = {
   'yeouido-hangang': at(120, PATH), // on the river path at the corner of the lawn, by the kiosk (where a taxi or the map drops you)
   'info-yeouido': at(-162.4, PATH - 2.5),
+  'modu-securities': local(TOWER63_DOOR), // 모두증권's ring, in front of the 63 tower's revolving door
 };
 // Yeouinaru Station (Line 5, 527): two exits, from the real 2 and 3 (OSM
 // 3403232529, 3403232528), the pair on the river side of Yeouidong-ro,
