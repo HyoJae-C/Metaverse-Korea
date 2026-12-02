@@ -23,6 +23,7 @@ import { saveLook } from '../core/look-editor.js';
 import { showBubble } from '../core/players.js';
 import { opIdFor } from '../core/wallet.js';
 import { skyCode } from './sky-codes.js';
+import { heliCode } from '../core/helicopter.js';
 import { SHOW_NOW, startShowNow } from '../core/show-now.js';
 import { nextShow, showNoticeText, nextSunset, sunsetNoticeText } from '../core/show-notice.js';
 
@@ -46,7 +47,7 @@ const NOTICE_TEXT = {
 // The silent dharma halls' only word.
 export const SILENT = '🙏';
 const SILENT_TEXT = {
-  placeholder: { en: 'A silent hall: only 🙏 is sent', ko: '침묵의 법당: 🙏만 보낼 수 있어요', ja: '沈黙のお堂：🙏だけ送れます', zh: '静默的法堂：只能发送🙏', es: 'Sala en silencio: solo se envía 🙏', id: 'Aula hening: hanya 🙏 yang terkirim', vi: 'Điện tĩnh lặng: chỉ gửi được 🙏', hi: 'मौन कक्ष: केवल 🙏 भेजा जाता है', fr: 'Salle du silence : seul 🙏 est envoyé', th: 'ห้องแห่งความเงียบ: ส่งได้แค่ 🙏', ar: 'قاعة صامتة: يُرسل 🙏 فقط' },
+  placeholder: { en: 'A silent hall: only 🙏 is sent', ko: '침묵의 법당: 🙏만 보낼 수 있어요', ja: '沈黙のお堂：🙏だけ送れます', zh: '静默的法堂：只能发送🙏', es: 'Sala en silencio: solo se envía 🙏', id: 'Aula hening: hanya 🙏 yang terkirim', vi: 'Điện tĩnh lặng: chỉ gửi được 🙏', fr: 'Salle du silence : seul 🙏 est envoyé', pt: "Um salão silencioso: só 🙏 é enviado", th: 'ห้องแห่งความเงียบ: ส่งได้แค่ 🙏', ar: 'قاعة صامتة: يُرسل 🙏 فقط' },
 };
 
 export function createChat(game) {
@@ -250,6 +251,10 @@ export function createChat(game) {
       // Sky view (operators only, game/sky-flight.js): /서울맨, /스카이슈트, /날개, /신천옹, /독수리,
       // /양탄자, /손오공, /착지.
       if (skyCode(code) && await game.sky?.command(skyCode(code))) return;
+      // The operators' helicopter (game/helicopter.js): /헬기 calls it, /헬기보내기 sends it off.
+      if (heliCode(code) && await game.heli?.command(heliCode(code))) return;
+      // Operators: "/흐름 반도체 상승" sets a theme's market trend (game/invest.js).
+      if (/^(흐름|trend)\s/i.test(code) && await game.invest?.command(code)) return;
       // Fishing code: the next bite (fishing by hand) is that fish, once.
       const fishFromCode = await fishCode(code);
       if (fishFromCode === TOUR) {
@@ -263,9 +268,12 @@ export function createChat(game) {
       }
       const coinsFromCode = await coinCode(code);
       if (coinsFromCode) {
-        game.wallet.add(coinsFromCode, { k: 'ledger.gift' }, { r: 'code' }); // operators only on the server
+        // Operators only, on the server: say so when it pays nothing.
+        const op = game.wallet.add(coinsFromCode, { k: 'ledger.gift' }, { r: 'code' });
         refreshWallet();
-        game.shop.toast(fmt(L(game.CODE_TEXT.coins), { n: coinsFromCode }));
+        const said = await game.wallet.verdict(op);
+        refreshWallet();
+        game.shop.toast(said === 'ok' ? fmt(L(game.CODE_TEXT.coins), { n: coinsFromCode }) : L(game.CODE_TEXT[said === 'offline' ? 'offline' : 'opOnly']));
         return;
       }
       const unlocked = await redeemCode(code);

@@ -342,7 +342,8 @@ export class CloudSave {
     } catch { return null; }
   }
 
-  // Seoul Bank (028_bank.sql). Can I send? { open, min, max }; open is false
+  // Seoul Bank (028_bank.sql, rules 077). Can I send? { open, min, max, op,
+  // ready, days, missions, minDays, minMissions, keep, dayMax, left, friendsOnly }; open is false
   // when it can't be asked (SQL not run, offline, not signed in): then the
   // teller only says transfers are coming soon.
   async bankStatus(timeoutMs = 4000) {
@@ -352,7 +353,14 @@ export class CloudSave {
       const call = this.client.rpc('bank_status');
       const { data, error } = await Promise.race([call, new Promise((r) => setTimeout(() => r({ error: 'timeout' }), timeoutMs))]);
       if (error || data?.status !== 'ok') return closed;
-      return { open: data.open === true, min: Math.max(1, Math.round(Number(data.min) || 0)), max: Math.max(0, Math.round(Number(data.max) || 0)) };
+      const num = (v) => Math.max(0, Math.round(Number(v) || 0));
+      // 077_bank_rules.sql: who may send and how much (before 077: no rules).
+      return {
+        open: data.open === true, min: Math.max(1, num(data.min)), max: num(data.max),
+        op: data.op === true, ready: data.ready !== false,
+        days: num(data.days), missions: num(data.missions), minDays: num(data.min_days), minMissions: num(data.min_missions),
+        keep: num(data.keep), dayMax: num(data.day_max), left: data.left == null ? null : num(data.left), friendsOnly: data.friends_only === true,
+      };
     } catch { return closed; }
   }
 
@@ -368,6 +376,86 @@ export class CloudSave {
       return data;
     } catch { return { status: 'offline' }; }
   }
+
+  // Savings at Seoul Bank (078_savings.sql, 082_bank_deposits.sql):
+  // { amount, week, next, got (interest added just now), total, last, rate
+  // (a week), cap (0: none), rates, min, deposits }, or null when it can't be asked or isn't offered (then the
+  // teller doesn't show savings).
+  async savingsStatus(timeoutMs = 4000) {
+    if (!this.client || !this.user) return null;
+    try {
+      const call = this.client.rpc('savings_status');
+      const { data, error } = await Promise.race([call, new Promise((r) => setTimeout(() => r({ error: 'timeout' }), timeoutMs))]);
+      if (error || data?.status !== 'ok' || data.open !== true) return null;
+      const num = (v) => Math.max(0, Math.round(Number(v) || 0));
+      // 082_bank_deposits.sql: interest once a week (week: next Monday's, on
+      // the week's lowest amount), and term deposits (rates: weeks → a year).
+      const rates = Object.entries(data.rates && typeof data.rates === 'object' ? data.rates : {})
+        .map(([w, r]) => [Math.round(Number(w)), Number(r)]).filter(([w, r]) => w > 0 && r >= 0).sort((a, b) => a[0] - b[0]);
+      const deposits = (Array.isArray(data.deposits) ? data.deposits : []).map((d) => ({
+        id: Math.round(Number(d?.id) || 0), n: num(d?.n), weeks: num(d?.weeks), rate: Math.max(0, Number(d?.rate) || 0),
+        interest: num(d?.interest), ends: String(d?.ends || ''), left: num(d?.left),
+      })).filter((d) => d.id && d.n);
+      return {
+        amount: num(data.amount), today: num(data.today), week: num(data.week), next: String(data.next || ''),
+        weekly: data.week != null, got: num(data.new), total: num(data.total), last: num(data.last),
+        rate: Math.max(0, Number(data.rate) || 0), cap: num(data.cap), rates, min: num(data.min), deposits,
+      };
+    } catch { return null; }
+  }
+
+  // Put n won into savings (n > 0) or take -n out (n < 0): { status, coins,
+  // ver, amount }; status 'offline' when it couldn't be asked.
+  async savingsMove({ op, n }, timeoutMs = 8000) {
+    if (!this.client || !this.user) return { status: 'offline' };
+    try {
+      const call = this.client.rpc('savings_move', { p_op: op, p_n: Math.round(n) });
+      const { data, error } = await Promise.race([call, new Promise((r) => setTimeout(() => r({ error: 'timeout' }), timeoutMs))]);
+      if (error || !data || typeof data.status !== 'string') return { status: 'offline' };
+      return data;
+    } catch { return { status: 'offline' }; }
+  }
+
+  // A term deposit from the savings account (082): { status, amount, id };
+  // status 'offline' when it couldn't be asked.
+  async depositOpen({ op, weeks, n }, timeoutMs = 8000) {
+    return this._bankCall('deposit_open', { p_op: op, p_weeks: Math.round(weeks), p_n: Math.round(n) }, timeoutMs);
+  }
+
+  // A term deposit back to the savings account early, without interest:
+  // { status, amount }.
+  async depositBreak(id, timeoutMs = 8000) {
+    return this._bankCall('deposit_break', { p_id: Math.round(id) }, timeoutMs);
+  }
+
+  async _bankCall(fn, args, timeoutMs) {
+    if (!this.client || !this.user) return { status: 'offline' };
+    try {
+      const call = this.client.rpc(fn, args);
+      const { data, error } = await Promise.race([call, new Promise((r) => setTimeout(() => r({ error: 'timeout' }), timeoutMs))]);
+      if (error || !data || typeof data.status !== 'string') return { status: 'offline' };
+      return data;
+    } catch { return { status: 'offline' }; }
+  }
+
+  // Theme investing (079_invest.sql). One helper for its calls: the answer,
+  // or { status: 'offline' } when it couldn't be asked.
+  async investCall(fn, args = {}, timeoutMs = 8000) {
+    if (!this.client || !this.user) return { status: 'offline' };
+    try {
+      const call = this.client.rpc(fn, args);
+      const { data, error } = await Promise.race([call, new Promise((r) => setTimeout(() => r({ error: 'timeout' }), timeoutMs))]);
+      if (error || data == null) return { status: 'offline' };
+      return data;
+    } catch { return { status: 'offline' }; }
+  }
+  investMarket() { return this.investCall('invest_market'); }
+  investMine() { return this.investCall('invest_mine'); }
+  investHistory(theme) { return this.investCall('invest_history', { p_theme: theme }); }
+  investNews(days = 31) { return this.investCall('invest_news', { p_days: days }); }
+  investOrder({ op, theme, side, n }) { return this.investCall('invest_order', { p_op: op, p_theme: theme, p_side: side, p_n: n }); }
+  investCancel({ op, order }) { return this.investCall('invest_cancel', { p_op: op, p_order: order }); }
+  investSetTrend({ theme, trend }) { return this.investCall('invest_set_trend', { p_theme: theme, p_trend: trend }); }
 
   // Transfers sent to me since I was last told: { items: [{ name, n, memo }],
   // coins, ver } or null.

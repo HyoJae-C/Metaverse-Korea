@@ -17,6 +17,7 @@ await ctx.addInitScript(() => {
   if (localStorage.getItem('mk.home.forest-lane-apt')) return;
   localStorage.setItem('mk.items', JSON.stringify(['bg-omok', 'bg-tower']));
   localStorage.setItem('mk.homeVisit', 'all');
+  localStorage.setItem('mk.pcGiven', '1'); // (no home computer put in: this room is just the two sets)
   localStorage.setItem('mk.home.forest-lane-apt', JSON.stringify([{ id: 'bg-omok', x: -2, z: -3, ry: 0 }, { id: 'bg-tower', x: 1.5, z: -3, ry: 0 }]));
 });
 const page = await ctx.newPage();

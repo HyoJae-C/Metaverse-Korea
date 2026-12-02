@@ -333,8 +333,8 @@ export class MapView {
     g.beginPath();
     for (const p of this.map.closed || []) if (p[2][0] >= vx0 && p[0][0] <= vx1 && p[2][1] >= vz0 && p[0][1] <= vz1) p.forEach(([x, z], i) => { const [sx, sy] = this.toScreen(x, z); g[i ? 'lineTo' : 'moveTo'](sx, sy); });
     g.fill();
-    const AREA = { plaza: '#e3dccd', sand: '#efe2c2', stone: '#e6e1d6', water: '#a9d8f0' }; // the rest: green
-    const order = { plaza: 0, sand: 0, stone: 0, water: 2 };
+    const AREA = { paving: '#f3ecdc', plaza: '#e3dccd', sand: '#efe2c2', stone: '#e6e1d6', water: '#a9d8f0' }; // the rest: green
+    const order = { paving: -1, plaza: 0, sand: 0, stone: 0, water: 2 };
     if (this.areasSorted?.length !== this.map.areas.length) this.areasSorted = [...this.map.areas].sort((x, y) => (order[x.k] ?? 1) - (order[y.k] ?? 1));
     for (const a of this.areasSorted) {
       if (!seen(a)) continue;
@@ -834,6 +834,14 @@ export class MapView {
     return b;
   }
 
+  // Slide to a district, and zoom in to its streets if the map is out at
+  // the Seoul overview (a district picked there only slid the grey gu
+  // under it, so it looked like nothing happened).
+  _goDistrict(d) {
+    if (this.view.scale < SEOUL_ZOOM * this.dpr) this.view.scale = 0.35 * this.dpr;
+    this.goTo(d.x, d.z);
+  }
+
   _match(s) {
     return storeMatches(s.store, this.query, this.category, t('cat.' + s.store.category));
   }
@@ -1040,7 +1048,7 @@ export class MapView {
       }
     }
     for (const d of dists) {
-      row('🗺️', '#fffaf0', localName(d.name, lang), dist(d.x, d.z), () => this.goTo(d.x, d.z));
+      row('🗺️', '#fffaf0', localName(d.name, lang), dist(d.x, d.z), () => this._goDistrict(d));
     }
     // Landmarks by name (Sungnyemun, Bosingak, King Sejong): guide there.
     const sights = this.category ? [] : this.landmarkPlaces.filter((l) => landmarkMatches(l, this.query))
@@ -1158,7 +1166,7 @@ export class MapView {
       }
       if (hit.kind === 'gu') { // an open gu: zoom in on its district; the rest are coming soon
         const d = this.districts.find((q) => q.id === hit.item.district);
-        if (d) { this.view.scale = 0.35 * this.dpr; this.goTo(d.x, d.z); } else this._soon(hit.item, lang);
+        if (d) this._goDistrict(d); else this._soon(hit.item, lang);
         return;
       }
       if (hit.kind === 'station') { // an exit (or a station's exits drawn as one sign)

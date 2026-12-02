@@ -41,9 +41,10 @@ test('the Euljiro furniture shops: every new piece is an item, sold in exactly o
   const { SHOP_FURNITURE_IDS, FURNITURE } = await import('../src/core/furniture.js');
   const { ITEMS } = await import('../src/core/inventory.js');
   const stores = JSON.parse(readFileSync(new URL('../public/regions/another-seoul/stores.json', import.meta.url))).stores;
-  const shops = stores.filter((s) => ['eulji-somok', 'eulji-sarangbang', 'eulji-retro', 'eulji-sound', 'saebyeok-living', 'saebyeok-bedroom', 'gyeol-wood', 'kkotjam-beds', 'teheran-appliances', 'eulji-divider', 'neugeut-afternoon', 'danjang-dressroom', 'white-mood-living', 'fullpower-gaming'].includes(s.id));
-  assert.equal(shops.length, 14);
-  const sold = shops.flatMap((s) => s.products);
+  const shops = stores.filter((s) => ['eulji-somok', 'eulji-sarangbang', 'eulji-retro', 'eulji-sound', 'saebyeok-living', 'saebyeok-bedroom', 'gyeol-wood', 'kkotjam-beds', 'teheran-appliances', 'eulji-divider', 'neugeut-afternoon', 'danjang-dressroom', 'white-mood-living', 'fullpower-gaming', 'teheran-tv'].includes(s.id));
+  assert.equal(shops.length, 15);
+  // (…and the dog house and the cat tower at two animal cafés, core/furniture-pets.js.)
+  const sold = [...shops.flatMap((s) => s.products), ...stores.filter((s) => s.pets || s.birds).flatMap((s) => s.products.filter((q) => q.furniture))]; // (and the perch and the cage at the parrot shop)
   assert.equal(sold.length, SHOP_FURNITURE_IDS.length);
   for (const [id] of SHOP_FURNITURE_IDS) {
     assert.ok(FURNITURE.find((f) => f.id === id && f.item === id), id);
@@ -66,7 +67,9 @@ test('each furniture shop sells three pieces', async () => {
   const { readFileSync } = await import('node:fs');
   const stores = JSON.parse(readFileSync(new URL('../public/regions/another-seoul/stores.json', import.meta.url))).stores;
   // (Yozi 2026-11-22 picked five pieces: the dressing room sells its two.)
-  for (const s of stores.filter((st) => st.products?.some((p) => p.furniture?.startsWith('f-')))) assert.equal(s.products.length, s.id === 'danjang-dressroom' ? 2 : 3, s.id);
+  // (The animal cafés sell one piece each beside their snacks: the dog house and the cat tower, core/furniture-pets.js.)
+  for (const s of stores.filter((st) => !st.pets && st.products?.some((p) => p.furniture?.startsWith('f-')))) assert.equal(s.products.length, ['danjang-dressroom', 'cheonggye-parrot-shop'].includes(s.id) ? 2 : 3, s.id); // (the parrot shop: a perch and a cage)
+  assert.deepEqual(stores.filter((st) => st.pets).flatMap((st) => st.products.filter((p) => p.furniture).map((p) => st.id + ':' + p.furniture)), ['nyang-cat-cafe:f-cat-tower', 'big-paws-dog-cafe:f-dog-house']);
 });
 
 test('long sofas and benches seat two, beds lie two, cushions sit on the floor', async () => {

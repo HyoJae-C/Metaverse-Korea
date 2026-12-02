@@ -1,5 +1,6 @@
 // Things a character can hold in the right hand (others see them too).
 // Sizes are in metres; the caller scales them to the hand they sit in.
+import { drawFish } from './bungeo-truck.js';
 import * as THREE from 'three';
 import { rodSkin } from './rod-skins.js';
 import { frisbeeColor } from './frisbee.js';
@@ -28,7 +29,23 @@ export const COFFEE_SIPS = 5; // taps to finish a cup
 
 // Modu Land's food truck snacks (park-food.js): an ice cream cone, a
 // churro, a hot dog, in metres at hand size (the trucks scale them up).
-export const SNACKS = ['icecream', 'churro', 'hotdog'];
+// And the bungeoppang truck's (core/bungeo-truck.js): a white paper bag
+// with a fish drawn on it, a pastry's head showing at the top.
+export const SNACKS = ['icecream', 'churro', 'hotdog', 'bungeoppang'];
+let bagMat = null;
+function fishBagMat() {
+  if (bagMat) return bagMat;
+  const c = document.createElement('canvas');
+  c.width = 96; c.height = 128;
+  const g = c.getContext('2d');
+  g.fillStyle = '#ffffff'; g.fillRect(0, 0, 96, 128);
+  g.fillStyle = '#e6e2d8'; g.fillRect(0, 0, 96, 9); // the folded top
+  g.strokeStyle = '#d9d4c8'; g.lineWidth = 3; g.strokeRect(1.5, 1.5, 93, 125);
+  drawFish(g, 44, 72, 38);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return (bagMat = new THREE.MeshLambertMaterial({ map: tex }));
+}
 export function snackModel(id) {
   const g = new THREE.Group();
   const part = (geo, c, x, y, z) => { const m = new THREE.Mesh(geo, mat(c)); m.position.set(x, y, z); g.add(m); return m; };
@@ -36,6 +53,16 @@ export function snackModel(id) {
     part(new THREE.ConeGeometry(0.04, 0.12, 10).rotateX(Math.PI), '#c98b4f', 0, 0.06, 0);
     part(new THREE.SphereGeometry(0.045, 10, 8), '#fffaf3', 0, 0.13, 0);
     part(new THREE.SphereGeometry(0.035, 10, 8), '#ff8fb8', 0, 0.18, 0);
+  } else if (id === 'bungeoppang') {
+    part(new THREE.BoxGeometry(0.13, 0.17, 0.055), '#f4f1ea', 0, 0.085, 0); // the bag
+    for (const s of [-1, 1]) { // the fish picture, front and back
+      const p = new THREE.Mesh(new THREE.PlaneGeometry(0.13, 0.17), fishBagMat());
+      p.position.set(0, 0.085, s * 0.0282);
+      if (s < 0) p.rotation.y = Math.PI;
+      g.add(p);
+    }
+    const head = part(new THREE.SphereGeometry(1, 10, 6), '#d9963a', 0.005, 0.175, 0); // one peeking out
+    head.scale.set(0.045, 0.05, 0.02);
   } else if (id === 'churro') {
     const c = part(new THREE.CylinderGeometry(0.016, 0.016, 0.24, 8), '#c98b4f', 0, 0.12, 0);
     c.rotation.z = 0.12;

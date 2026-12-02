@@ -1,4 +1,4 @@
-// How big a home is (Forest Lane Apartments): level 1 (the old Sunny Villa
+// How big a home is (Modumodu Foret): level 1 (the old Sunny Villa
 // size) is where a new player starts; players from before levels existed
 // keep the home they had, level 2 (Yozi 2026-11-17). Saving up game money
 // makes it bigger (game/home-grow.js).

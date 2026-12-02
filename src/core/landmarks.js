@@ -10,7 +10,7 @@ import { buildLakeshore } from './lakeshore.js';
 import { cableCarLandmark } from './cablecar.js';
 import { banpoBridge } from './banpo-bridge.js';
 import { namsanPoint, namsanGround } from './namsan-shape.js';
-import { namsanTower } from './namsan-tower.js';
+import { namsanTower, NAMSAN_SUMMIT } from './namsan-tower.js';
 import { PARK_BUILD, avenue } from './park-art.js';
 import { sign } from './park-signs.js';
 import { farFree } from './far-textures.js';
@@ -88,7 +88,7 @@ function hall(g, w, d, h, y, z = 0, cols = 7) {
     const x = -w / 2 + (i * w) / (cols - 1);
     for (const sz of [-1, 1]) box(g, 0.6, h, 0.6, x, y + h / 2, z + sz * (d / 2 + 0.2), C.wood);
   }
-  box(g, w + 1, h * 0.18, d + 1, 0, y + h * 0.95, z, C.green);
+  box(g, w + 1, h * 0.18, d + 1.12, 0, y + h * 0.95, z, C.green); // (out past the posts' faces: on one plane they flicker)
   roof(g, w * 1.35, d * 1.6, h * 0.9, y + h);
 }
 
@@ -129,6 +129,13 @@ const OWN_BUILD = {
     // culling knows where it stands.
     box(g, 15.5, 0.5, 33, 0, 0.25, -0.5, C.plinth);
     import('./cathedral-model.js').then(({ buildCathedral }) => buildCathedral(g));
+  },
+  moduforet(g, l) {
+    // Modumodu Foret, the home towers by Seoul Forest Station
+    // (core/modu-foret-model.js, loaded when the city is built). A foot goes
+    // in now, so the far culling knows where they stand.
+    box(g, 2, 0.2, 2, 0, 0.1, 0, C.plinth);
+    import('./modu-foret-model.js').then(({ buildModuForet }) => buildModuForet(g, l));
   },
   artscenter(g, l) {
     // Seoul Arts Center: the Opera House under its hat, the Music Hall, the
@@ -187,6 +194,12 @@ const OWN_BUILD = {
   bigak(g, l) { import('./royal-tomb-model.js').then((m) => m.buildBigak(g, l)); },
   tombhall(g, l) { import('./royal-tomb-model.js').then((m) => m.buildTombHall(g, l)); },
   oldginkgo(g, l) { import('./royal-tomb-model.js').then((m) => m.buildOldGinkgo(g, l)); },
+  // Gyeongbokgung's gardens (core/palace-garden.js, loaded when you first
+  // walk in through the palace wall): Hyangwonjeong on its island with its
+  // bridge, the ponds' stone banks, and the palace's trees.
+  hyangwonjeong(g, l) { import('./palace-garden.js').then((m) => m.buildHyangwonjeong(g, l)); },
+  pondbank(g, l) { import('./palace-garden.js').then((m) => m.buildPondBank(g, l)); },
+  palacetrees(g, l) { import('./palace-garden.js').then((m) => m.buildPalaceTrees(g, l)); },
   // Huwon, Changdeokgung's garden (core/huwon-model.js, loaded when you
   // first walk in through Donhwamun): its pavilions, and Buyongji's bank and island.
   jeongja(g, l) {
@@ -415,8 +428,8 @@ const OWN_BUILD = {
     // triangles from the trails. Yozi 2026-11-17)
     const tower = new THREE.Group();
     namsanTower(tower);
-    tower.position.set(sh.px, sh.h - 1, sh.pz);
-    tower.scale.setScalar(l.tower || 0.75);
+    tower.position.set(sh.px, sh.h - NAMSAN_SUMMIT, sh.pz); // (its base 1 m into the plaza at a quarter)
+    tower.scale.setScalar(l.tower || 0.75 * NAMSAN_SUMMIT); // (37.5%: Yozi 2026-12-02)
     g.add(tower);
   },
 };

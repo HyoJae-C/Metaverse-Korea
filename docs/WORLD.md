@@ -339,8 +339,8 @@ south-east of Yanghwa-ro; Yeonnam is north-west of it.
 - Shops stay in their groups (`GROUPS` in the script: each group takes the
   free lots of its rows in order): the info centre and name tags at the top
   of Hongik-ro, salons, tarot cafés and clothes round the plaza, the perfume
-  alley, animal cafés and desserts down the walking street, the sauna, gym,
-  climbing wall and yoga on Wausan-ro, Korean restaurants on Jandari-ro.
+  alley, animal cafés and desserts down the walking street, the sauna, gym
+  and yoga on Wausan-ro, Korean restaurants on Jandari-ro.
 - Run the script again after changing the map; it rewrites the shops' `at`.
 - `meta.parts` (25 m strips) let Hongdae and Yeonnam meet along the diagonal
   Yanghwa-ro without their boxes overlapping (`strips()` in
@@ -922,18 +922,115 @@ from Gwanghwamun (the district's (0, 0)) at 1/4. Yozi's calls (2026-11-09):
 
 The models are `core/palace-model.js`: Gwanghwamun, Heungnyemun and
 Geunjeongmun, Yeongjegyo over the palace stream, Geunjeongjeon on its
-terraces with the rank stones, Gyeonghoeru, Hyangwonjeong and Amisan have
-their own; all other halls are one merged `palacehalls` landmark and all the
+terraces with the rank stones, Gyeonghoeru and Amisan have
+their own (Hyangwonjeong: `core/palace-garden.js`, below); all other halls are one merged `palacehalls` landmark and all the
 corridors one `cloister` (a few draw calls for the lot). Each ring of
 corridors gets a door on its middle line (OSM draws most gates as part of
 the corridor), and the script checks that every hall and yard can be walked
-to from Gwanghwamun (`--check`, also a test). Where the old halls were pulled
-down (west of the throne hall, north of the ponds) there are lawns, and the
-palace woods line the wall round the north half. The royal procession keeps
+to from Gwanghwamun (`--check`, also a test). The royal procession keeps
 to Geunjeongjeon's court (the 30% gates are too narrow for it two abreast).
 Inside the wall the camera drops and looks up (`game/palace-view.js`), more
 so in the courts, until the player steers it. Visitors in rented hanbok
 stand about the courts (`PALACE_VISITORS`, core/palace-show.js).
+
+### The palace's green and Hyangwonjeong (Yozi, 2026-11-26)
+
+The lawns, woods and trees inside the wall come from OSM too
+(`scripts/extract-gyeongbokgung-grounds.mjs` cuts them out of a Korea extract
+into `scripts/data/gyeongbokgung-grounds-osm.json`;
+`scripts/lib/palace-grounds.mjs` lays them out, drawn by
+`core/palace-garden.js`, which is downloaded when you first walk in):
+
+- **Real:** the lawns (`grass` areas) and woods (`park` areas) on OSM's
+  outlines, cut back from the ponds and paved yards; the trees OSM maps one
+  by one (the first `real` entries of the `palacetrees` landmark: the willows
+  round Gyeonghoeji, the pines on its islets); Hyangwonjeong, the pond,
+  Chwihyanggyo's line to the north bank and Yeolsangjinwon spring.
+- **From a satellite photo** (`scripts/data/gyeongbokgung-canopy.json`):
+  where the trees are. Yozi sent a satellite capture (2026-11-26); its dark
+  green pixels were laid on the map (Gwanghwamun, the corridors and the
+  ponds line up to about 1 m) and kept as 1 m cells. The made-up trees are
+  thrown onto those cells, so the clumps and the open ground are the real
+  ones (the ring round Hyangwonji, the groves west of the ponds, Noksan).
+- **Made up** (marked `approx`): each of those trees' own spot, kind and
+  height; the lotus leaves; the size of Gyeonghoeji's islets; the shrubs on
+  Hyangwonjeong's island; and the two rectangles of lawn the fan dance and
+  the royal procession use (`SHOW_LAWNS`, Yozi 2026-11-10; OSM has packed
+  earth and a grove there, and no tree is planted on the king's lawn or in
+  the dancers' ring). The south bank in front of Hyangwonjeong is kept open.
+- Trees keep off buildings, yards, water, the shows and the visitors. They
+  are one `palacetrees` landmark of instanced meshes (a draw call per shape:
+  round, red pine, maple, willow, ginkgo, bush), not the city's street trees
+  (those are capped city-wide). Kinds are told apart by shape; pines stay
+  green, the rest take the season's colours (`core/season.js`).
+- A tree is a quarter of its real height, like the buildings (Yozi
+  2026-11-26: "buildings are 1/4 and trees have no rule; always only tall
+  trees"). `TREE_REAL` (`scripts/lib/palace-grounds.mjs`) is how high each
+  kind grows in real metres: broadleaf 8 to 13, pine 7 to 11, maple 4.5 to 7,
+  willow 8 to 11, ginkgo 10 to 14, shrubs 1.5 to 2.6 (typical figures, not
+  measured tree by tree). Trees at a clump's edge are 15% lower, about one in
+  five inside a clump 25% higher, and the old trees OSM maps one by one 20%
+  higher. In the game that is 1 to 4.1 m, half of them under 2.2 m. This rule
+  is the palace's only; the city's street trees are as they were.
+- **Hyangwonjeong** is a two-storey hexagonal pavilion with green lattice
+  doors in red frames, on three courses of stone. It is 60% of the real one
+  across and 54% high (`HYANG_SC`), bigger than the palace's other halls:
+  it is what you come to this pond to see. (It was 37.5% across for a day so
+  the island would not look full, then 50%; Yozi, 2026-11-27: "too upright
+  and small", then "a little bigger, the island a little smaller".) The
+  island is 5.4 m in radius (OSM: about 4 m at 1/4), 1.6 times the roof (in
+  Seoul two and a half times), with a low fence, a walk of packed earth
+  inside it, turf round the pavilion, shrubs and steps down to the water.
+  Chwihyanggyo, white with crossed slats in its railing, is 1.5 m wide
+  (0.4 m at 1/4) and 4.8 m long, so you can walk over its arch to the
+  island: the pond's blocker has the island and the bridge cut out of it,
+  and `isleHeight` (`core/temple-terrace.js`) lifts your feet. In Seoul the
+  bridge is usually shut to visitors. The ponds have a dressed-stone kerb
+  (`pondbank`).
+- No two colours on one plane. A hall's red dado is a box under the wall's
+  box, not inside it; beams are a little shorter or deeper than what they sit
+  on; flat layers lie 4 cm apart. Where two faces of different colours share
+  a plane, which one is drawn changes pixel by pixel as the camera moves
+  (Yozi saw the walls flicker, 2026-11-27). `tests/palace-flicker.test.mjs`
+  checks every side face of the palace's buildings.
+- The palace's surfaces are small canvases drawn once (`core/palace-paint.js`,
+  nothing to download): roof tiles in rows, the painted beam under the eaves
+  (단청), lattice doors (창살), dressed stone in courses and plaster. A box of
+  one of those colours gets the texture with its UVs in metres, so a tile or
+  a stone is the same size on every building. Changdeokgung, Deoksugung's
+  Daehanmun, Bongeunsa, Jogyesa and the Blue House's roofs use the same parts
+  and get it too; the city's gates (Sungnyemun, Heunginjimun, and the small
+  ones: Hyehwamun, Changuimun, Sukjeongmun, Gwanghuimun) have their own
+  models and wear the stone, plaster, beam and tiles through `paintedBox` and
+  `faceUV`. Jongmyo, Bosingak, the royal tombs and Bukchon's hanok do not. A
+  textured material is marked `userData.metres` and merged like the plain
+  ones (`mergeStatic`, bukchon-models.js), so the draw calls are what they
+  were (`tests/palace-paint.test.mjs`). The patterns are drawn by hand, not
+  copied from one building's real paintwork.
+- A pattern is symmetric: the painted beam and the lattice door take a whole
+  number of repeats on every face (`whole` in palace-paint.js), and a hall
+  has one door box a bay, between its posts, never one long door behind
+  them. A name board is a plank hung in front of the bracket course, tipped a
+  little forward (`hang`, palace-model.js): set back behind the brackets it
+  looked sunk into the band (Yozi, 2026-11-27).
+- Stone you walk on lifts your feet: the throne hall's two terraces and their
+  steps, a big gate's base and Yeongjegyo's deck (`palaceHeight`,
+  core/temple-terrace.js), and a small gate's base. The terraces are walled
+  along their edges (`terraceEdges`, scripts/lib/palace-plan.mjs), open only
+  at the front steps, so nobody pops 0.8 m up through a railing; Amisan's
+  flower beds are a blocker. The real terraces also have steps at the sides:
+  those are not built. `tests/palace-walk.test.mjs`.
+- The plan untangles what OSM overlaps (`planPalace`: `ownSolid`, `LONG`,
+  `dedupe`, `gateBays`): a corridor or a hall is cut back where it enters a
+  gate that has a model of its own, a long thin "building" is a corridor, a
+  building mapped twice is drawn once. A small gate (`'g'`) is walked through
+  across its short side, so one mapped longer front to back is turned a
+  quarter (Yuhwamun, Geonchunmun, Changdeokgung's Jinseonmun and
+  Sukjangmun open east-west); its middle bay is open with plank doors folded
+  back, and in a gate of three bays the side ones are shut. Halls and the
+  plain blocks have posts, a lattice door in every front bay and a window in
+  every other one (the windows and the blocks' doors are made up: OSM has only
+  the footprint).
 
 ## Cheong Wa Dae from the street (Jongno-gu)
 
@@ -1509,3 +1606,78 @@ tune, `data/tracks.js`), and your own song comes back as you leave.
 A sun and a moon always stand
 over the hill (sprites that follow you; the sun fades at night, the moon by
 day), after the verse "the sun and the moon will guard this hill".
+
+## Bukhansan: the Baegundae course (Gangbuk-gu, 2026-11-26)
+
+`scripts/build-bukhansan.mjs` writes `districts/bukhansan.json` and
+`bukhansan-view.json`: the way up Bukhansan (북한산) from Bukhansan Ui Station
+(the district's anchor, the end of the Ui-Sinseol Line) to Baegundae, at 1/4
+on its real place.
+
+- The way (1,081 m in the game, 4.3 km really): the station → Samyang-ro
+  173-gil up the valley → the Baegundae Visitor Support Center → Harujae →
+  Baegun Hut → Baegunbongammun (위문) → the top. Every stretch is on its OSM
+  line (the open ways only), within 1 m (`tests/bukhansan.test.mjs`).
+- The mountain is the real ground (AWS Terrain Tiles) at 1/4 above the
+  station: Baegundae stands 191.9 m over it (835.6 m really). You walk on the
+  way only: the mountain is a blocker and the way is decks through it
+  (`game/bukhansan-walk.js`, in the first download; the ground, rock, woods
+  and stops are `game/bukhansan-park.js`, loaded within 480 m).
+- Paths climb at most about 18°; the last stretch, up the bare rock, is steps
+  with a handrail (about 30°).
+- The steeper the way, the slower you go (`climbPace`): full pace up to about
+  7°, 60% at 18°, 45% on the steps. Station to top takes about 3 min 20 s on
+  foot.
+- At the flag on top a button opens a painted 360° view
+  (`game/bukhansan-view.js`, loaded when asked for): the real skyline from the
+  terrain, drawn in the game's style, and it says it is a drawing, not a photo.
+- Made up (`meta.approx`): the mountain's outline (the real one has no edge
+  here), the level stops, the steps over the whole last stretch, the even
+  climb. Baegun Hut and the Visitor Support Center are plain game-size houses
+  until there are photos of them.
+- Data: `scripts/data/bukhansan-{osm,dem,horizon}.json`, made by
+  `/mnt/project-files/bukhansan/data-prep/`. After rebuilding, run
+  `build-base.mjs` and `build-closed.mjs`.
+- Above the gate the top is drawn its own way, with no cut
+  (`game/bukhansan-summit.js`, loaded within 140 m of the top; it opens as
+  you climb the steps): the haze pulls back to about 590 m, the far country
+  (the painted view's real skyline, 1.35 times taller) stands on a ring 900 m
+  out, a sea of clouds lies 90 m under the top, and the wind blows (streaks,
+  wisps, its sound, the flag). From the top what is under the clouds is not
+  drawn.
+- No bikes, cars or taxis on the mountain (inside its outline): you get off
+  at its edge, and no taxi picks you up there.
+- Away from the way (18 m) the wood is one mass: the ground in the canopy's
+  greens with clumps on it, not trees (Yozi 2026-11-27).
+- You stand on what is drawn (`core/bukhan-ground.js` `wayTop`): each stretch
+  of the way is a strip, level across, running on at its own slope a little
+  past its ends; the steps are blocks along their line. (Before, the ground
+  eased towards every way near by and you sank up to half a metre into the
+  path.) The camera stays 0.8 m over the mountain's ground (`camOver`), so
+  turning the view never shows under it.
+- Round the top you can walk out on the rock (`summit.rock`, made up from the
+  real ground: out to where it has dropped 4.5 m or is steeper than 32°, 5 to
+  15 m from the flag); the fence (posts and one cable) stands on its edge. The
+  rock floor is carved as it really is: 北漢山 白雲臺 836m.
+- Sunrise and sunset (`core/sunset-sky.js`): on the mountain a big sun and a
+  warm glow on the ground (`BUKHAN_PARK.sun`, `glow`); at the top more: the
+  far country and the sea of clouds take the sun's colour and its path of
+  light lies over the clouds (`SUMMIT.warm`, `path`).
+- Between the trees by the way (13 m) and the far clumps stand thickets: a
+  big mass of leaves as one shape (`game/thicket.js`: `thicketGeometry`,
+  `thicketSpots`, 40 triangles for 6-10 m of wood). Any park or hill can use
+  them.
+- Other players stand on the ground where you see them (`core/players.js`
+  `groundAt`): their height comes a few times a second and their place runs
+  ahead, so going up they sank; and the cap on a player's height (140 m) is
+  lifted on the mountain, whose steps and top are 159-192 m up
+  (`tests/e2e/bukhansan-friend.mjs`).
+- The hiking paths are red-brown earth (`BUKHAN_PARK.pathColor`), apart from
+  the town's grey roads. Running on them or on the steps you may trip
+  (`TRIP`: each run has its own chance, 2-12% a second, more the steeper it
+  is; you sit 2-8 s, each fall its own; the road up from the station and the
+  plaza are safe), and a chip
+  shows how high you really are (`bukhan.alt`: the game's height x 4 + 68 m).
+- From elsewhere nothing of it is drawn: it loads within 480 m, and past the
+  haze (600 m and more) it hands the renderer 0 triangles
+  (`tests/e2e/bukhansan-far.mjs`).
