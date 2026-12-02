@@ -5,8 +5,10 @@
 // (area names, the first-time hint) are in ui/info-labels.js.
 import { L, fmt } from './pocha-ui.js';
 import { INFO_TEXT as T, AREA, el } from './info-labels.js';
+import { AREA_INTRO } from './area-intros.js';
 import { storeIcon } from '../core/store-icons.js';
 import { t } from '../core/i18n.js';
+import './panels.css'; // (its styles: they load with it, not with the start screen)
 
 // Game help (the game guide): how things work, anywhere.
 export const GAME_TOPICS = [
@@ -144,10 +146,10 @@ export class InfoUI {
       icon: storeIcon(st), title: st.name, text: st.tagline || {}, to: { store: st.id },
     }));
     const others = Object.keys(AREA).filter((id) => id !== district).map((id) => ({
-      icon: AREA[id].icon, title: AREA[id].name, text: AREA[id].intro, to: AREA[id].to,
+      icon: AREA[id].icon, title: AREA[id].name, text: AREA_INTRO[id], to: AREA[id].to,
     }));
     const name = L(AREA[district]?.name || { en: district });
-    this.render('🗺️ ' + fmt(L(T.areaTitle), { name }), L(AREA[district]?.intro || T.intro), [
+    this.render('🗺️ ' + fmt(L(T.areaTitle), { name }), L(AREA_INTRO[district] || T.intro), [
       { rows: here },
       { head: L(T.morePlaces), rows: more },
       { head: L(T.otherAreas), rows: others },

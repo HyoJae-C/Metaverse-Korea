@@ -6,6 +6,7 @@ import { trackById } from '../data/tracks.js';
 import { Medals, medalFor, medalIcon } from '../core/grill-game.js';
 import { KARAOKE_GAME, SONGS, LEAD_BEATS, NOTE_BEATS, chartFor, judge, karaokeScore } from '../core/karaoke-game.js';
 import { L, fmt } from './pocha-ui.js';
+import './panels.css'; // (its styles: they load with it, not with the start screen)
 
 const T = {
   title: { en: 'Noraebang', ko: '코인 노래방', ja: 'カラオケ', zh: 'KTV' },

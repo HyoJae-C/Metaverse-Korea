@@ -10,6 +10,7 @@ import {
 import { L, fmt } from './pocha-ui.js';
 import { t } from '../core/i18n.js';
 import { bonusPct } from '../core/career.js';
+import './panels.css'; // (its styles: they load with it, not with the start screen)
 
 const tt = (k, v) => fmt(L(JOB_TEXT[k]), v);
 // A Korean answer button with a short meaning under it.

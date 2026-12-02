@@ -148,7 +148,6 @@ import { BuskingZones } from './core/busking.js';
 import { createBuskingPlay } from './game/busking-play.js';
 import { buskingGroundY } from './core/busking-layout.js';
 import { parseRaceMsg } from './core/pool.js';
-import { POOL_TEXT } from './data/pool-text.js';
 import { DOME_TEXT, DOME_SHOUT, chantPhrase } from './data/dome-text.js';
 import { BASKET_OPEN } from './ui/basketball-labels.js';
 import { Skater, PARK_SPEED } from './core/skatepark.js';
@@ -156,7 +155,6 @@ import { dayKey } from './core/daily.js';
 import { initInstall } from './ui/install-ui.js';
 import { DuckUI } from './ui/duck-ui.js';
 import { makeMascotHead } from './core/mascot.js';
-import { UPDATES, updateText, hasNew as hasNewUpdate, newCount as newUpdates } from './data/updates.js';
 import { droneShowAt, ALERT_SECONDS, LIFT_SECONDS } from './core/drone-show.js';
 import { fireworksAt, nearYeouido, PHOTO_TIME as FIREWORKS_PHOTO, FINALE_TIME as FIREWORKS_FINALE, ALERT_SECONDS as FIREWORKS_ALERT, DUSK_SECONDS as FIREWORKS_DUSK } from './core/fireworks-show.js';
 import { karaokeMsg, parseKaraoke } from './core/karaoke-game.js';
@@ -165,7 +163,6 @@ import { createHanParks } from './game/han-parks.js';
 import { createNightCarts } from './game/night-carts.js';
 import { createBungeoTruck } from './game/bungeo-truck.js';
 import { CART, CART_SPEED } from './game/zoo-carts.js';
-import { createZooVisit } from './game/zoo-visit.js';
 import { createZooSounds } from './game/zoo-sounds.js';
 import { createRainbowFountain } from './game/rainbow-fountain.js';
 import { parseDarts, parseDartsGo, parseDartPin } from './core/arcade.js';
@@ -232,9 +229,7 @@ import { NavGrid, nearestOnPoly, trimPoly, pointAhead } from './core/nav-grid.js
 import { createNavWindow, createRoutePlanner } from './core/nav-window.js';
 import { LocalFriends } from './core/friends.js';
 import { SubwayEntrances, VENDING_DRINKS, ROUTE_MAP_TEXT, loopOrder, gateAt, GATE_X, DOOR_Z, FARE, blockersOf, holeOf, footprintOf, toWorld, outsideOf, PIT } from './core/subway.js';
-import { createBikeShop } from './ui/bike-shop-ui.js';
-import { createPool } from './game/pool.js';
-import { createTarot } from './game/tarot.js';
+import { BIKE_LABELS as BIKE_TEXT, TIER_STARS } from './ui/bike-labels.js';
 import { RINK_FENCE } from './core/bumper-cars.js';
 import { createArcade } from './game/arcade.js';
 import { createBoardGames, BOARD_GAMES_OPEN } from './game/board-games.js';
@@ -250,7 +245,6 @@ import { parseTaxi } from './core/taxi-share.js';
 import { createDecor } from './game/decor.js';
 import { createClubs } from './game/clubs.js';
 import { createMusicCafe } from './game/music-cafe.js';
-import { createListeningBar, LISTEN_TEXT, nearestStation } from './game/listening-bar.js';
 import { createLiveStage, placeClosed } from './game/live-stage.js';
 import { createHatWorkshop } from './game/hat-workshop.js';
 import { createDelivery } from './game/delivery.js';
@@ -864,7 +858,13 @@ const zooSounds = createZooSounds({
   get sfx() { return sfx; },
   listener: () => { const r = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0); return me ? { x: me.root.position.x, z: me.root.position.z, rx: r.x, rz: r.z } : null; },
 });
-const zooVisit = createZooVisit({
+// The zoo's visit (game/zoo-visit.js) comes with the room builder
+// (game/room-kit.js) and starts the first time the zoo's room is built; until
+// then this stand-in answers for it.
+const ZOO_IDLE = { zoo: null, camels: { state() {} }, peer() {}, welcome() {}, showLabels() {}, hideLabels() {}, tick() {}, action: () => null, more: () => [] };
+let zooVisit = ZOO_IDLE;
+const startZooVisit = () => (zooVisit = roomKit().createZooVisit(zooGame));
+const zooGame = {
   get shop() { return shop; }, get wallet() { return wallet; }, get me() { return me; }, get myLabel() { return myLabel; },
   get riding() { return riding; }, get seated() { return seated; }, sounds: zooSounds, L, fmt, t,
   inZoo: () => mode === 'store' && !!interior?.zooPark,
@@ -873,7 +873,7 @@ const zooVisit = createZooVisit({
   missionEvent: (type, target) => missionEvent(type, target), setRiding: (k) => setRiding(k),
   placeLabels, enterSeaHall: () => enterHaunted(SEA_STORE),
   sitDown: (s) => sitDown(s), standUp: () => standUp(), seatTaken: (x, z) => others.seatTaken?.(x, z),
-});
+};
 const streetSeats = benchSeats(map.landmarks).concat(edgeSeats(streams)); // park benches (Seoul Forest) and the edge of the water down by a stream
 const storeData = [...((await storesPromise)?.stores || []), ...((await homesPromise)?.homes || [])];
 // Product descriptions: at the first shop door (game/store-descs.js).
@@ -1383,8 +1383,14 @@ $('settings-panel').onclick = (e) => {
 // Update board: the notices, newest first, with a dot until the latest is seen.
 const NEWS_SEEN = 'mk.newsSeen';
 const newsSeen = () => { try { return localStorage.getItem(NEWS_SEEN); } catch { return null; } };
+// The notices themselves (data/updates.js) download just after the game
+// starts, not before "Next" works: only the dot needs them on the street.
+let updates = null;
+let updatesLoading = null;
+const loadUpdates = () => (updatesLoading ??= import('./data/updates.js').then((m) => (updates = m), (e) => { updatesLoading = null; throw e; }));
 const refreshNewsDot = () => {
-  const on = hasNewUpdate(newsSeen());
+  if (!updates) { loadUpdates().then(refreshNewsDot, () => {}); return; }
+  const on = updates.hasNew(newsSeen());
   $('news-dot').hidden = !on; // a pulsing NEW badge on the row
   $('settings-dot').hidden = !on;
   $('settings-btn').classList.toggle('has-news', on);
@@ -1392,9 +1398,9 @@ const refreshNewsDot = () => {
 };
 const renderNews = () => {
   const lang = getLanguage();
-  const fresh = newUpdates(newsSeen()); // notices not seen yet get a NEW badge
-  $('news-list').replaceChildren(...UPDATES.map((u, i) => {
-    const { title, items } = updateText(u, lang);
+  const fresh = updates.newCount(newsSeen()); // notices not seen yet get a NEW badge
+  $('news-list').replaceChildren(...updates.UPDATES.map((u, i) => {
+    const { title, items } = updates.updateText(u, lang);
     const card = document.createElement('article');
     card.className = 'news-item' + (i < fresh ? ' fresh' : '');
     const when = document.createElement('div');
@@ -1410,11 +1416,12 @@ const renderNews = () => {
     return card;
   }));
 };
-function openNews() {
+async function openNews() {
   $('settings-panel').hidden = true;
+  try { await loadUpdates(); } catch { return; } // (offline for a moment: the next tap tries again)
   renderNews();
   $('news-panel').hidden = false;
-  try { if (UPDATES[0]) localStorage.setItem(NEWS_SEEN, UPDATES[0].id); } catch { /* ignore */ }
+  try { if (updates.UPDATES[0]) localStorage.setItem(NEWS_SEEN, updates.UPDATES[0].id); } catch { /* ignore */ }
   refreshNewsDot();
 }
 $('news-btn').onclick = openNews;
@@ -1783,9 +1790,9 @@ async function joinRoom(room, roomScene, area = null) {
       if (parseTarot(e)) {
         const m = parseTarot(e);
         if (m.to === myId && !safety.isBlocked(id, others.nameOf(id))) {
-          tarotUi.ready().then((ui) => { // (the panel downloads on the first message)
+          loadInterior().then(() => tarotGame().tarotUi.ready()).then((ui) => { // (the tarot code and its panel download on the first message)
             if (!ui.heard(id, others.nameOf(id) || '?', m)) return;
-            shop.toast(fmt(L(TAROT_TEXT.invited), { name: others.nameOf(id) || '?' }));
+            shop.toast(fmt(L(tarot.TAROT_TEXT.invited), { name: others.nameOf(id) || '?' }));
             action = STALE;
           }, () => {});
         }
@@ -1811,7 +1818,7 @@ async function joinRoom(room, roomScene, area = null) {
       if (typeof e === 'string' && e.startsWith('fishph:')) { onPeerFishing(id, e.slice(7)); return; }
       if (typeof e === 'string' && e.startsWith('bigfish:')) { onPeerTrophy(id, e.slice(8)); return; }
       if (parseBite(e)) { if (parseBite(e) === myId) onBitten(id); return; }
-      if (parseRaceMsg(e)) { onPoolRace(id, parseRaceMsg(e)); return; }
+      if (parseRaceMsg(e)) { poolGame.onPoolRace(id, parseRaceMsg(e)); return; }
       if (parseLineMsg(e)) {
         if (interior?.store.workshop === 'runway' && !safety.isBlocked(id, others.nameOf(id))) runwayLine.heard(id, parseLineMsg(e), Date.now());
         return;
@@ -2726,7 +2733,9 @@ const interiorCache = createRoomCache({
     const built = interiorLoaded().buildInterior(store); // (enterStore and openParkRoom load it first)
     built.collision = new CollisionMap(built.colliders);
     if (built.zooHall) zooSounds.attach(built.zooHall); // (the Sea Animals hall's tanks call too)
-    if (built.zooPark) zooVisit.adopt(built); // the zoo: its keeper, visitors, carts and feeding times
+    if (built.stations?.listening && listenBar === LISTEN_IDLE) listenBar = roomKit().createListeningBar(listenCtx); // the record café's listening bar
+    if (built.pool && poolGame === POOL_IDLE) startPool(); // the pool hall: swimming, races and diving
+    if (built.zooPark) (zooVisit === ZOO_IDLE ? startZooVisit() : zooVisit).adopt(built); // the zoo: its keeper, visitors, carts and feeding times
     built.setSignLang?.(signsTranslated ? getLanguage() : null);
     if (built.stations?.dartboards) built.dartPins = new DartPins(built.scene, built.stations.dartboards);
     stampStands.addRoom(store.id, built.scene, built.floorAt); // stamp stands inside (the Namsan summit)
@@ -3068,7 +3077,7 @@ function enterStore(item, walkIn = null) {
   $('guide').hidden = true;
   if (guide?.kind === 'store' && guide.id === store.id) clearGuide();
   if (built.clerk && !built.clerkNpc) {
-    built.clerkNpc = makeNpc($('labels'), store.category === 'school' ? teacherLabel() : store.workshop === 'tarot' ? '🔮 ' + L(TAROT_TEXT.reader) : store.workshop === 'kimchi' ? '👵 ' + L(KIMCHI_TEXT.teacher) : store.workshop === 'kimchi-buy' ? '👵 ' + MARKET_L('boss') : ['japchae', 'kimbap', 'tteok', 'bibimbap'].includes(store.workshop) ? '👨‍🍳 ' + L(JAPCHAE_TEXT.teacher) : store.category === 'club' ? 'DJ' : store.category === 'bar' ? L(BARTENDER) : store.workshop === 'info' ? '🎮 ' + L(INFO_TEXT.gameGuide) : store.category === 'memorial' ? 'ℹ️ ' + L(roomKit().MEMORIAL_TEXT.guide) : store.workshop === 'pool' ? '🛟 ' + L(POOL_TEXT.lifeguard) : store.workshop === 'bank' ? bankGame.tellerLabel() : store.workshop === 'invest' ? invest.clerkLabel() : CRAFT[store.craft] ? '🛠️ ' + L(BK_TEXT.master) : t('npc.clerk'), store.category === 'memorial' ? roomKit().GUIDE_LOOK : store.workshop === 'pool' ? roomKit().LIFEGUARD_LOOK : store.workshop === 'themepark' ? { ...randomLook(), ...PARK_UNIFORM } : undefined);
+    built.clerkNpc = makeNpc($('labels'), store.category === 'school' ? teacherLabel() : store.workshop === 'tarot' ? '🔮 ' + L(tarotGame().TAROT_TEXT.reader) : store.workshop === 'kimchi' ? '👵 ' + L(KIMCHI_TEXT.teacher) : store.workshop === 'kimchi-buy' ? '👵 ' + MARKET_L('boss') : ['japchae', 'kimbap', 'tteok', 'bibimbap'].includes(store.workshop) ? '👨‍🍳 ' + L(JAPCHAE_TEXT.teacher) : store.category === 'club' ? 'DJ' : store.category === 'bar' ? L(BARTENDER) : store.workshop === 'info' ? '🎮 ' + L(INFO_TEXT.gameGuide) : store.category === 'memorial' ? 'ℹ️ ' + L(roomKit().MEMORIAL_TEXT.guide) : store.workshop === 'pool' ? '🛟 ' + L(roomKit().POOL_TEXT.lifeguard) : store.workshop === 'bank' ? bankGame.tellerLabel() : store.workshop === 'invest' ? invest.clerkLabel() : CRAFT[store.craft] ? '🛠️ ' + L(BK_TEXT.master) : t('npc.clerk'), store.category === 'memorial' ? roomKit().GUIDE_LOOK : store.workshop === 'pool' ? roomKit().LIFEGUARD_LOOK : store.workshop === 'themepark' ? { ...randomLook(), ...PARK_UNIFORM } : undefined);
     built.clerkNpc.ch.root.position.set(built.clerk.x, built.clerk.y || 0, built.clerk.z);
     // A roaming clerk starts on the shop floor, in front of the counter (all
     // the displays are on that side, so the walk never cuts through it).
@@ -3121,7 +3130,7 @@ function enterStore(item, walkIn = null) {
   // A tarot café with two tables has a second reader.
   if (built.stations?.tarotReaders?.length > 1 && !built.readerNpcs) {
     built.readerNpcs = built.stations.tarotReaders.slice(1).map((r) => {
-      const o = makeNpc($('labels'), '🔮 ' + L(TAROT_TEXT.reader));
+      const o = makeNpc($('labels'), '🔮 ' + L(tarotGame().TAROT_TEXT.reader));
       o.ch.root.position.set(r.x, 0, r.z);
       o.ch.root.rotation.y = r.ry;
       built.scene.add(o.ch.root);
@@ -3467,8 +3476,8 @@ function leaveStore(walkOut = false) {
   // Trying something on only lasts while you are in the shop: walking out
   // without buying puts your own look back.
   if (!$('revert-look').hidden) { setLook(myLook); $('revert-look').hidden = true; }
-  if (pool.mode?.kind === 'race') endRace(); // (friends hear we left)
-  if (wearingSwim()) setLook(myLook); // out of the pool hall: own clothes back before the street sees you
+  if (poolGame.pool.mode?.kind === 'race') poolGame.endRace(); // (friends hear we left)
+  if (poolGame.wearingSwim()) setLook(myLook); // out of the pool hall: own clothes back before the street sees you
   if (subway.metro) endMetro(); // (a taxi or teleport from the train)
   if (interior.store?.workshop === 'runway') { leaveRunwayLine(); runwayLine.clear(); }
   endRide();
@@ -3498,8 +3507,8 @@ function leaveStore(walkOut = false) {
   if (tteokUi.open) tteokUi.close();
   if (bibimbapUi.open) bibimbapUi.close();
   if (kimchiSellUi.open) kimchiSellUi.close();
-  tarotUi.close();
-  leaveTarotLine(true);
+  tarot.tarotUi.close();
+  tarot.leaveTarotLine(true);
   gymSpot = null; // (you leave by the door, not off the bench)
   for (const g of [pochaUi, jobUi, karaokeUi, runwayUi, photoUi, clawUi, battingUi, bowlingUi, climbUi, aimUi, fightUi, galleryUi, hauntUi, dartsUi, duckUi, emblemUi, infoUi, saunaUi, gymUi, bookUi, academyUi, boardUi, museumUi, loveLockUi, wishUi, templeLanterns.ui, fishBait.ui, dishUpgrade.ui, farm.ui, seedShop.ui]) if (g.open) g.close();
   beautyUi.close();
@@ -3669,8 +3678,12 @@ const musicCafe = createMusicCafe({
 });
 const { enterMusicCafe, enterKpopCafe, leaveMusicCafe, leaveKpopCafe, openLpPanel } = musicCafe;
 // The record café's listening bar: headphones on, one song, only you hear
-// it. (game/listening-bar.js)
-const listenBar = createListeningBar({
+// it (game/listening-bar.js). It comes with the room builder (game/room-kit.js)
+// and starts in the first room with listening stations; until then this
+// stand-in answers for it.
+const LISTEN_IDLE = { listening: null, station: null, position: 0, stop() {}, update() {} };
+let listenBar = LISTEN_IDLE;
+const listenCtx = {
   $, applyMusicBtn, music, shop, me: () => me, base: BASE,
   onChange: () => {
     action = STALE;
@@ -3678,7 +3691,7 @@ const listenBar = createListeningBar({
     for (const s of interior?.stations?.listening || []) if (s.rack) s.rack.visible = !s.npc && s !== listenBar.station;
     if (listenBar.station) me.root.rotation.y = listenBar.station.ry; // face the bar
   },
-});
+};
 // Sinchon's live café: sing into your mic on the stage; only people in the
 // café hear it. (game/live-stage.js)
 const liveStage = createLiveStage({
@@ -3687,12 +3700,14 @@ const liveStage = createLiveStage({
   myId, safety, cloud, shop, music, applyMusicBtn, openPersonMenu: chat.openPersonMenu, testRoom: !!testRoom,
   standAt: (x, z, ry) => moveMeTo(activeScene, x, z, ry, cam.yaw), // (the camera stays put: you see your singer from the room)
 });
-// Ride shops: rides, repairs, tune-ups and skins. (ui/bike-shop-ui.js)
-const bikeShop = createBikeShop({
+// Ride shops: rides, repairs, tune-ups and skins (ui/bike-shop-ui.js),
+// downloaded the first time a ride shop is opened.
+const bikeShop = lazyPanel(() => import('./ui/bike-shop-ui.js').then(({ createBikeShop }) => createBikeShop({
   get riding() { return riding; }, get me() { return me; }, get wallet() { return wallet; }, $, garage,
   refreshWallet, shop,
-});
-const { TIER_STARS, BIKE_TEXT, applyRide, openBikeShop } = bikeShop;
+})));
+const applyRide = () => { if (riding === 1) me.setBike(1, garage.rideSpec()); };
+const openBikeShop = (place) => bikeShop.openBikeShop(place);
 // Restaurants: sit at a table, order, eat, share bites (src/game/dining.js).
 const dining = createDining({
   get interior() { return interior; }, get seated() { return seated; }, get mode() { return mode; },
@@ -4310,7 +4325,7 @@ addEventListener('keydown', (e) => {
 onLanguageChange(() => { chooser.sig = ''; });
 // Space is also the karaoke tap and the key for a focused button, so only
 // treat it as "act" when no game or sheet is taking keys.
-const spaceBusy = () => { try { return [basketUi, ...Object.values(folkYard.uis), pochaUi, jobUi, karaokeUi, runwayUi, photoUi, clawUi, battingUi, bowlingUi, climbUi, aimUi, fightUi, galleryUi, hauntUi, dartsUi, duckUi, emblemUi, infoUi, saunaUi, gymUi, bookUi, academyUi, boardUi, loveLockUi, wishUi, templeLanterns.ui, bukchonUi, orderUi, grillUi, fishingUi, marketUi, fishBait.ui, dishUpgrade.ui, farm.ui, seedShop.ui, resaleUi, potatoMarket, ramenUi, kimchiUi, japchaeUi, kimbapUi, tteokUi, bibimbapUi, kimchiSellUi, tarotUi, counterUi, bagUi, dexUi, recipes.ui, fishBookUi, farmLogUi, stampUi, museumUi, boardGames.panel].some((g) => g?.open)
+const spaceBusy = () => { try { return [basketUi, ...Object.values(folkYard.uis), pochaUi, jobUi, karaokeUi, runwayUi, photoUi, clawUi, battingUi, bowlingUi, climbUi, aimUi, fightUi, galleryUi, hauntUi, dartsUi, duckUi, emblemUi, infoUi, saunaUi, gymUi, bookUi, academyUi, boardUi, loveLockUi, wishUi, templeLanterns.ui, bukchonUi, orderUi, grillUi, fishingUi, marketUi, fishBait.ui, dishUpgrade.ui, farm.ui, seedShop.ui, resaleUi, potatoMarket, ramenUi, kimchiUi, japchaeUi, kimbapUi, tteokUi, bibimbapUi, kimchiSellUi, tarot.tarotUi, counterUi, bagUi, dexUi, recipes.ui, fishBookUi, farmLogUi, stampUi, museumUi, boardGames.panel].some((g) => g?.open)
   || !$('map-panel').hidden || !$('settings-panel').hidden || !$('notes-panel').hidden || helpBook.open; } catch { return true; } };
 addEventListener('keydown', (e) => {
   if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target?.isContentEditable) return;
@@ -4937,15 +4952,22 @@ const arcadeGame = createArcade({
 // Board games at the board game café: the panel loads on first use. (game/board-games.js)
 const boardGames = createBoardGames({ get interior() { return interior; }, get others() { return others; }, get me() { return me; }, get net() { return net; }, myId, safety, sfx, music, get myLook() { return myLook; }, camera, canvas, get scene() { return activeScene; }, get seated() { return seated; }, sit: (s) => sitDown(s), stand: () => standUp(), seatFree: (s) => !others.seatTaken?.(...peerSpot(s.x, s.z)), get home() { return mode === 'store' ? decorGame.decor : null; }, get shop() { return shop; }, owns: (id) => inventory.has(id), priceLabel: (krw) => '🪙 ' + coinsFor(krw), get wallet() { return wallet; }, t, toast: (m) => shop.toast(m) });
 const { onDartsMsg, arcade, galleryUi, hauntUi, battingUi, dartsUi, bowlingUi, climbUi, aimUi, fightUi, ARCADE_OPEN, openArcade, freshInvite } = arcadeGame;
-// Tarot cafés: readings, two readers, the waiting line. (game/tarot.js)
-const tarot = createTarot({
+// Tarot cafés: readings, two readers, the waiting line (game/tarot.js). It
+// comes with the room builder (game/room-kit.js) and starts in the first
+// tarot café; until then this stand-in answers for it.
+const TAROT_IDLE = {
+  tarotUi: { open: false, loaded: false, close() {} }, myTicket: null, tarotTurn: null,
+  leaveTarotLine() {}, tarotAction: () => null, tarotReader: () => null, tarotTick() {}, tarotOffer: () => null,
+};
+let tarot = TAROT_IDLE;
+const tarotGame = () => (tarot === TAROT_IDLE ? (tarot = roomKit().createTarot(tarotCtx)) : tarot); // (in a room: roomKit() is there)
+const tarotCtx = {
   get seated() { return seated; }, get interior() { return interior; }, get clerk() { return clerk; },
   get me() { return me; }, get others() { return others; }, get net() { return net; },
   get nickname() { return nickname; }, get action() { return action; }, set action(v) { action = v; },
   get sendTimer() { return sendTimer; }, set sendTimer(v) { sendTimer = v; }, $, STALE, myId, myLabel,
   refreshWallet, safety, sfx, shop, sitDown, standUp, wallet,
-});
-const { tarotUi, TAROT_TEXT, leaveTarotLine, tarotAction, tarotReader, TAROT_LINES, tarotTick } = tarot;
+};
 // Bumper cars in Modu Land: six a round, a waiting line. (game/bumper.js)
 // Downloaded the first time Modu Land's rink is near (bumper.ready() in the
 // frame loop); until then it has no button and nothing to draw.
@@ -5014,8 +5036,16 @@ const skate = createSkate({
 });
 const { skatePop, SKATE_TEXT, skateTick } = skate;
 
-// Olympic Park Pool: swimming, races and diving. (game/pool.js)
-const poolGame = createPool({
+// Olympic Park Pool: swimming, races and diving (game/pool.js). It comes
+// with the room builder (game/room-kit.js) and starts the first time the pool
+// hall is built; until then this stand-in answers for it.
+const POOL_IDLE = {
+  pool: { act: null, slow: 1, mode: null, tube: false }, poolLog: { s: {} },
+  onPoolRace() {}, endRace() {}, wearingSwim: () => false, poolMore: () => [], poolAction: () => null, poolTick() {},
+};
+let poolGame = POOL_IDLE;
+const startPool = () => (poolGame = roomKit().createPool(poolCtx));
+const poolCtx = {
   get currentLook() { return currentLook; }, get myLook() { return myLook; },
   get action() { return action; }, set action(v) { action = v; }, get mode() { return mode; },
   get interior() { return interior; }, get others() { return others; }, get me() { return me; },
@@ -5023,8 +5053,7 @@ const poolGame = createPool({
   get signsTranslated() { return signsTranslated; }, get seated() { return seated; },
   get speed01() { return speed01; }, set speed01(v) { speed01 = v; }, get clerk() { return clerk; }, $, STALE,
   cam, camera, hiringRedraws, myId, refreshWallet, safety, setLook, sfx, shop, skatePop, wallet,
-});
-const { onPoolRace, pool, endRace, wearingSwim, poolMore, poolAction, poolTick, poolLog } = poolGame;
+};
 
 // Playing at a busking zone: start/stop, tips and the busking song. (game/busking-play.js)
 const buskPlay = createBuskingPlay({
@@ -5267,7 +5296,7 @@ function currentActivity() {
   if (holyWater.pose) return holyWater.pose; // the sign of the cross at the cathedral's font (game/holy-water.js)
   if (mode === 'street' && snowman.pose) return snowman.pose; // gathering snow, rolling a snowball
   if (mode === 'street' && bukhan.fallen) return 'trip'; // tripped running on Bukhansan: a tumble, then sat on the ground a moment (core/model-pack.js)
-  if (pool.act) return pool.act; // in the pool: swimming, a tube, arms up for a dive
+  if (poolGame.pool.act) return poolGame.pool.act; // in the pool: swimming, a tube, arms up for a dive
   if (listenBar.listening) return 'listen'; // headphones on at the record café
   if (seated && !seated.lie && held?.kind === 'book' && bookUi.open) return 'read'; // reading on any seat (a bench, a picnic mat, a café chair)
   if (seated?.mat) return seated.lie ? 'mat' : 'matsit'; // a picnic mat (Han River park, Seoul Forest): lying or sitting
@@ -6934,7 +6963,7 @@ function standUp() {
   if (seated.sauna && saunaUi.open) saunaUi.close();
   if (seated.beauty && beautyUi.open) beautyUi.close();
   if (seated.duck != null) duckBoats.onStandUp();
-  if (seated.tarot && tarotUi.open) tarotUi.close(); // (a friend reading with us is told)
+  if (seated.tarot && tarot.tarotUi.open) tarot.tarotUi.close(); // (a friend reading with us is told)
   if (seated.bumper != null) bumper.onStandUp();
   if (seated.rock) rocking.stop();
   if (seated.roll) chairRoll.stop(); // (the chair stays where it was rolled)
@@ -7042,7 +7071,7 @@ function moreActions(p, door) {
   }
   if (seated?.dome) return ballparkCams.more(); // ("no thanks" next to the Kiss Cam's kiss, 📊 Scoreboard)
   if (!interior || seated || beauty.surgery || ride || decorGame.decor?.editing || decorGame.decor?.carry) return out;
-  if (interior.pool) { out.push(...poolMore(p)); if (pool.mode) return out; } // (racing or diving: only the pool's buttons)
+  if (interior.pool) { out.push(...poolGame.poolMore(p)); if (poolGame.pool.mode) return out; } // (racing or diving: only the pool's buttons)
   hi5s();
   if (interior.dome) { const sb = ballparkCams.scoreAct(); if (sb) out.push(sb); } // Modu Ballpark: 📊 Scoreboard up close
   const im = infoMissionAct(p); if (im) out.push(im);
@@ -7163,7 +7192,7 @@ function updateAction(p, tSec) {
   } else {
     const ex = interior.exit;
     const seat = !seated && nearestSeat(p);
-    const tarotNext = interior.store?.workshop === 'tarot' && !seated?.tarot ? tarotAction(p, seat) : null;
+    const tarotNext = interior.store?.workshop === 'tarot' && !seated?.tarot ? tarot.tarotAction(p, seat) : null;
     if (beauty.surgery) {
       next = null;
     } else if (interior.train && subway.villainAction(p)) {
@@ -7259,11 +7288,11 @@ function updateAction(p, tSec) {
     } else if (seated?.pc) { // a free PC in the PC방
       next = arcadeGame.camOn() ? null : { key: 'aim', label: '🎮 ' + L(ARCADE_OPEN.aim), run: () => openArcade('strike') }; // the team shooter (game/strike.js), aim practice in its menu
     } else if (seated?.tarot) {
-      next = { key: 'tarot', label: '🔮 ' + L(TAROT_TEXT.open), run: () => { tarotReader()?.ch.wave(); tarotUi.show(); } };
+      next = { key: 'tarot', label: '🔮 ' + L(tarot.TAROT_TEXT.open), run: () => { tarot.tarotReader()?.ch.wave(); tarot.tarotUi.show(); } };
     } else if (tarotNext) {
       next = tarotNext;
-    } else if (interior.pool && !seated && poolAction(p)) {
-      next = poolAction(p);
+    } else if (interior.pool && !seated && poolGame.poolAction(p)) {
+      next = poolGame.poolAction(p);
     } else if (seated?.dome && ballparkCams.action()) { // Modu Ballpark: kiss, dance, the wave
       next = ballparkCams.action();
     } else if (interior.dome && !seated && ballparkCams.standingAction()) { // a foul ball coming down by you
@@ -7389,10 +7418,10 @@ function updateAction(p, tSec) {
     } else if (clubs.clubState && !seated) { // anywhere on the club floor: dance to the beat
       next = { key: 'dance:' + dancing, label: (dancing ? '🛑 ' : '💃 ') + L(dancing ? DANCE_TEXT.stop : DANCE_TEXT.start), run: () => { dancing = !dancing; if (dancing) missionEvent('dance'); action = STALE; } };
     } else if (listenBar.listening) {
-      next = { key: 'listen-off', label: '🎧 ' + L(LISTEN_TEXT.off), run: () => listenBar.stop() };
-    } else if (interior.stations?.listening && nearestStation(interior.stations.listening, p.x, p.z)) {
-      const st = nearestStation(interior.stations.listening, p.x, p.z);
-      next = { key: 'listen', label: '🎧 ' + L(LISTEN_TEXT.open), run: () => listenBar.open(st) };
+      next = { key: 'listen-off', label: '🎧 ' + L(roomKit().LISTEN_TEXT.off), run: () => listenBar.stop() };
+    } else if (interior.stations?.listening && roomKit().nearestStation(interior.stations.listening, p.x, p.z)) {
+      const st = roomKit().nearestStation(interior.stations.listening, p.x, p.z);
+      next = { key: 'listen', label: '🎧 ' + L(roomKit().LISTEN_TEXT.open), run: () => listenBar.open(st) };
     } else if (interior.turntable && Math.hypot(p.x - interior.turntable.x, p.z - interior.turntable.z) < 2) {
       next = { key: 'lp', label: '💿 ' + t('lp.open'), run: () => openLpPanel() };
     } else if (interior.store.workshop === 'bike' && clerk && Math.hypot(p.x - clerk.ch.root.position.x, p.z - clerk.ch.root.position.z) < 2.6) {
@@ -7421,7 +7450,7 @@ function updateAction(p, tSec) {
       next = { key: 'invest', label: invest.actionLabel(), run: () => { clerk.ch.wave(); invest.openDesk(); } };
     } else if (interior.store.workshop === 'tarot' && !seated && nearReader(p)) {
       const r = nearReader(p);
-      next = { key: 'tarot-hint', label: '💬 ' + L(TAROT_TEXT.hint), run: () => { r.ch.wave(); say(r, $('labels'), TAROT_LINES[0]); shop.toast(L(TAROT_TEXT.hint)); } };
+      next = { key: 'tarot-hint', label: '💬 ' + L(tarot.TAROT_TEXT.hint), run: () => { r.ch.wave(); say(r, $('labels'), tarot.TAROT_LINES[0]); shop.toast(L(tarot.TAROT_TEXT.hint)); } };
     } else if (interior.store.workshop === 'hat' && clerk && Math.hypot(p.x - clerk.ch.root.position.x, p.z - clerk.ch.root.position.z) < 2.6) {
       next = { key: 'hat', label: '🧢 ' + t('hat.make'), run: () => { clerk.ch.wave(); openHatWorkshop(); } };
     } else if (jobOf(interior.store) && interior.store.workshop !== 'pocha' && clerk && Math.hypot(p.x - clerk.ch.root.position.x, p.z - clerk.ch.root.position.z) < 2.6) {
@@ -7707,7 +7736,7 @@ renderer.setAnimationLoop((now) => {
     if (walkedFor > 0.8) dismissHelp();
     const inStore = mode === 'store' && !interior.store.open; // (an open-air park is the street's: its pace too, or you'd lurch at its edge)
     const walkPace = steady ? (inStore ? STORE_STEADY : STEADY) : (inStore ? STORE_WALK : WALK);
-    const speed = (riding ? rideSpeed() : (running ? (inStore ? STORE_RUN : RUN) : walkPace) * gymLog.boost) * Math.min(1, mag) * wxSpeed() * pool.slow * snowman.speed * (mode === 'street' ? bukhan.pace(p) : 1); // (slower in the pool's water, rolling a big snowball, or up a steep mountain path)
+    const speed = (riding ? rideSpeed() : (running ? (inStore ? STORE_RUN : RUN) : walkPace) * gymLog.boost) * Math.min(1, mag) * wxSpeed() * poolGame.pool.slow * snowman.speed * (mode === 'street' ? bukhan.pace(p) : 1); // (slower in the pool's water, rolling a big snowball, or up a steep mountain path)
     const fx = -Math.sin(moveRef.yaw), fz = -Math.cos(moveRef.yaw); // forward
     const rx = Math.cos(moveRef.yaw), rz = -Math.sin(moveRef.yaw); // right
     const dx = (fx * my + rx * mx) * speed * dt;
@@ -7852,14 +7881,14 @@ renderer.setAnimationLoop((now) => {
   if (riding !== 3 && !seated && !sky.busy && !heli.busy && !seoulDal.busy && !namsanCable.busy && !boatTaxi.busy) updateSubway(dt, p, px0, pz0); // (the street ground under you, not in the balloon or the cable car)
   sky.update(dt);
   if (mode === 'store' && interior?.floorAt && !seated) p.y = interior.floorAt(p.x, p.z); // the summit plaza is up the hill
-  poolTick(dt, p, mag); // Olympic Park Pool: the water, a race, a dive
+  poolGame.poolTick(dt, p, mag); // Olympic Park Pool: the water, a race, a dive
   updateMeal();
   picnic.tick(); // picnic mats on the park lawn
   frisbee.tick(dt); // playing fetch on the lawn
   snowman.tick(dt); // snowballs and snowmen
   ballparkCams.tick(dt); // Modu Ballpark's big screen
   if (mode === 'store') interior?.see?.(p.x, p.z, camera.position.x, camera.position.z); // walk-in rooms turn see-through
-  if (mode === 'store' && interior?.store.workshop === 'tarot') tarotTick();
+  if (mode === 'store' && interior?.store.workshop === 'tarot') tarot.tarotTick();
   updateAction(p, tSec);
   mapView.tick(dt); // (draws again only when something moved: ui/map-view.js)
   minimap?.update(dt);
@@ -8230,7 +8259,7 @@ const SECTORS = { semi: [68400, 41250], ai: [135500, 52300], kpop: [58700, 17850
     stand: () => standUp(),
     rockSeat: (key = 'rock') => { const s = interior?.seats?.find((q) => q[key]); return s && [s.x, s.z]; }, // the rocking chair (or 'swing': hammock) here (game/rocking.js)
     rockTip: (key = 'rock') => { const s = interior?.seats?.find((q) => q[key]); const g = s?.rock.piece.mesh, sw = s?.rock.swing, rig = seated?.rock ? me.root.children.find((c) => c.isGroup && c.rotation.order === 'YXZ') : null; return g ? (sw ? [g.userData.swing?.rotation.z ?? null, rig ? rig.rotation.z : null] : [g.rotation.x, rig ? rig.rotation.x : null]) : null; }, // [chair or hammock, my body] (radians)
-    tarot: () => ({ seats: interior?.seats?.map((s) => [s.x, s.z, s.table ?? null, !!s.wait]), turn: tarot.tarotTurn, ticket: tarot.myTicket, readers: 1 + (interior?.readerNpcs?.length || 0), offer: tarot.tarotOffer() && { ...tarot.tarotOffer() }, state: tarotUi.loaded && tarotUi.state && { topic: tarotUi.state.topic, picked: [...tarotUi.state.picked], pair: tarotUi.state.pair && { ...tarotUi.state.pair } } }),
+    tarot: () => ({ seats: interior?.seats?.map((s) => [s.x, s.z, s.table ?? null, !!s.wait]), turn: tarot.tarotTurn, ticket: tarot.myTicket, readers: 1 + (interior?.readerNpcs?.length || 0), offer: tarot.tarotOffer() && { ...tarot.tarotOffer() }, state: tarot.tarotUi.loaded && tarot.tarotUi.state && { topic: tarot.tarotUi.state.topic, picked: [...tarot.tarotUi.state.picked], pair: tarot.tarotUi.state.pair && { ...tarot.tarotUi.state.pair } } }),
     bone: (n) => { const b = me.root.getObjectByName(n); if (!b) return null; const v = b.getWorldPosition(new THREE.Vector3()); me.root.worldToLocal(v); return [+v.x.toFixed(2), +v.y.toFixed(2), +v.z.toFixed(2)]; },
     bookShelf: (section) => bookUi.showShelf(section),
     bookStations: () => interior?.stations?.books?.map((st) => ({ ...st })) ?? null,
@@ -8280,7 +8309,7 @@ const SECTORS = { semi: [68400, 41250], ai: [135500, 52300], kpop: [58700, 17850
     taxi: (x, z, label = 'test') => rideTaxi({ x, z, label }),
     skate: () => ({ in: inSkate, y: +skateY.toFixed(2), air: skater.air, grind: !!skater.grind, combo: skater.comboPts, riding, type: garage.current.type, at: [+me.root.position.x.toFixed(1), +me.root.position.z.toFixed(1)], ry: +me.root.rotation.y.toFixed(2) }),
     poolBoard: () => interior?.boardCanvas?.toDataURL(),
-    pool: () => ({ act: pool.act, mode: pool.mode?.kind || null, y: +me.root.position.y.toFixed(2), at: [+me.root.position.x.toFixed(1), +me.root.position.z.toFixed(1)], swim: wearingSwim(), tube: pool.tube, race: pool.mode?.race ? { t: +pool.mode.race.t.toFixed(2), x: +pool.mode.race.x.toFixed(1), v: +pool.mode.race.v.toFixed(2), done: pool.mode.race.done } : null, log: { ...poolLog.s } }),
+    pool: () => ({ act: poolGame.pool.act, mode: poolGame.pool.mode?.kind || null, y: +me.root.position.y.toFixed(2), at: [+me.root.position.x.toFixed(1), +me.root.position.z.toFixed(1)], swim: poolGame.wearingSwim(), tube: poolGame.pool.tube, race: poolGame.pool.mode?.race ? { t: +poolGame.pool.mode.race.t.toFixed(2), x: +poolGame.pool.mode.race.x.toFixed(1), v: +poolGame.pool.mode.race.v.toFixed(2), done: poolGame.pool.mode.race.done } : null, log: { ...poolGame.poolLog.s } }),
     peerTricks: () => [...others.players.values()].map((o) => [o.tk || '', +o.ch.root.position.y.toFixed(2)]),
     rideOn: (id) => { if (id) { garage.s.own.includes(id) || garage.s.own.push(id); garage.use(id); } setRiding(0); setRiding(1); },
     face: (ry) => { me.root.rotation.y = ry; cam.yaw = ry + Math.PI; },
