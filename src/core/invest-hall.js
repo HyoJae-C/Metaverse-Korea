@@ -13,6 +13,7 @@
 //                                         (one theme's price graph; game/invest.js shows them in turn)
 import * as THREE from 'three';
 import { Batch } from './cathedral-hall.js';
+import { BOARD_LINES } from './invest.js';
 import { COUNTER_H } from './counter-face.js'; // (the clerk's face shows over it)
 
 export const ROOM_INVEST = { w: 18, d: 14, h: 6 };
@@ -50,26 +51,31 @@ function floorTexture() {
   return t;
 }
 
-// The price board: a dark screen, the title, then the themes in two columns
-// (red up, blue down, as on Korean boards).
-export function drawBoard(g, w, h, rows, title) {
+// The price board: a dark screen (red up, blue down, as on Korean boards).
+// The title on top; under it the pinned rows (the indexes) side by side,
+// always there; then one page of the rest in two columns, read across (a
+// sector's two companies share a line). `per` lines to a page keep the text
+// big enough to read from the floor: game/invest.js turns the pages.
+export function drawBoard(g, w, h, rows, title, { pinned = [], page = '' } = {}) {
   g.fillStyle = C.screen; g.fillRect(0, 0, w, h);
   g.textBaseline = 'middle';
-  g.fillStyle = '#ffd24a'; g.font = `800 ${Math.round(h * 0.09)}px system-ui, sans-serif`; g.textAlign = 'left';
-  g.fillText(title, w * 0.03, h * 0.09, w * 0.94);
-  if (!rows?.length) return;
-  const per = Math.ceil(rows.length / 2), rh = (h * 0.8) / per;
-  g.font = `700 ${Math.round(Math.min(rh * 0.6, h * 0.075))}px system-ui, sans-serif`;
-  rows.forEach((r, i) => {
-    const col = Math.floor(i / per), x0 = w * (0.03 + col * 0.49), y = h * 0.2 + (i % per) * rh + rh / 2;
+  g.fillStyle = '#ffd24a'; g.font = `800 ${Math.round(h * 0.095)}px system-ui, sans-serif`; g.textAlign = 'left';
+  g.fillText(title, w * 0.03, h * 0.09, w * 0.8);
+  if (page) { g.textAlign = 'right'; g.fillStyle = '#aab2bd'; g.font = `700 ${Math.round(h * 0.07)}px system-ui, sans-serif`; g.fillText(page, w * 0.97, h * 0.09); }
+  const cell = (r, x0, y, size) => {
     const c = Number(r.change) || 0;
+    g.font = `700 ${size}px system-ui, sans-serif`;
     g.textAlign = 'left'; g.fillStyle = '#f2f4f7';
-    g.fillText(r.name, x0, y, w * 0.2);
+    g.fillText(r.name, x0, y, w * 0.21);
     g.textAlign = 'right';
-    g.fillText(r.price, x0 + w * 0.33, y, w * 0.12);
+    g.fillText(r.price, x0 + w * 0.335, y, w * 0.11);
     g.fillStyle = c > 0.0005 ? '#ff5a5f' : c < -0.0005 ? '#4aa3ff' : '#aab2bd';
-    g.fillText((c > 0.0005 ? '▲ ' : c < -0.0005 ? '▼ ' : '') + r.pct, x0 + w * 0.45, y, w * 0.11);
-  });
+    g.fillText((c > 0.0005 ? '▲ ' : c < -0.0005 ? '▼ ' : '') + r.pct, x0 + w * 0.455, y, w * 0.11);
+  };
+  const top = pinned.length ? 0.3 : 0.17, rh = (h * (0.97 - top)) / BOARD_LINES, size = Math.round(Math.min(rh * 0.62, h * 0.085));
+  pinned.slice(0, 2).forEach((r, i) => cell(r, w * (0.03 + i * 0.49), h * 0.215, size));
+  if (pinned.length) { g.strokeStyle = 'rgba(255,255,255,0.18)'; g.lineWidth = 2; g.beginPath(); g.moveTo(w * 0.03, h * 0.285); g.lineTo(w * 0.97, h * 0.285); g.stroke(); }
+  (rows || []).slice(0, BOARD_LINES * 2).forEach((r, i) => cell(r, w * (0.03 + (i % 2) * 0.49), h * top + Math.floor(i / 2) * rh + rh / 2, size));
 }
 
 // The graph screen: one theme (or the index) at a time. Its name, the price
@@ -159,7 +165,7 @@ export function buildInvestHall(store, ROOM, EXIT) {
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 4;
-  const draw = (rows, title = '모두증권 · MODU SECURITIES') => { drawBoard(canvas.getContext('2d'), canvas.width, canvas.height, rows, title); tex.needsUpdate = true; };
+  const draw = (rows, title = '모두증권 · MODU SECURITIES', opts) => { drawBoard(canvas.getContext('2d'), canvas.width, canvas.height, rows, title, opts); tex.needsUpdate = true; };
   draw(null);
   const board = new THREE.Mesh(new THREE.PlaneGeometry(B.w, B.h), new THREE.MeshBasicMaterial({ map: tex }));
   board.position.set(0, B.y, -d / 2 + 0.06);

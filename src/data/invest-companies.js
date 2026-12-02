@@ -1,8 +1,8 @@
 // The made-up companies you can buy shares in at 모두증권 (game/invest.js): two
 // to a sector, in the order of their ids ('semi1', 'semi2':
 // core/invest.js STOCKS, supabase/087_invest_stocks.sql). Every name is
-// invented (Yozi 2026-12-02 chose 코스모스뷰티, 써니코스메틱 and
-// DM엔터테인먼트); no real company's name, logo or product is used. Loaded
+// invented (Yozi 2026-12-02 chose 코스모스뷰티, 써니코스메틱,
+// DM엔터테인먼트 and DEEPSEOUL AI); no real company's name, logo or product is used. Loaded
 // with the investing window, not in the first download.
 const c = (ko, en, aboutKo, aboutEn, aboutJa, aboutZh) => ({ name: { ko, en }, about: { ko: aboutKo, en: aboutEn, ja: aboutJa, zh: aboutZh } });
 
@@ -13,7 +13,7 @@ export const COMPANIES = {
   ],
   ai: [
     c('모두브레인', 'Modu Brain', '질문에 답하는 AI 비서를 만들어요.', 'Builds an AI assistant that answers questions.', '質問に答えるAIアシスタントを作る会社。', '开发能回答问题的AI助手。'),
-    c('생각공장', 'Thought Factory', 'AI가 쓰는 데이터센터를 운영해요.', 'Runs the data centres that AI needs.', 'AIが使うデータセンターを運営する会社。', '运营AI所需的数据中心。'),
+    c('DEEPSEOUL AI', 'DEEPSEOUL AI', 'AI가 쓰는 데이터센터를 운영해요.', 'Runs the data centres that AI needs.', 'AIが使うデータセンターを運営する会社。', '运营AI所需的数据中心。'),
   ],
   kpop: [
     c('DM엔터테인먼트', 'DM Entertainment', '아이돌 그룹을 키우고 월드 투어를 열어요.', 'Trains idol groups and runs their world tours.', 'アイドルグループを育て、ワールドツアーを開く会社。', '培养偶像团体并举办世界巡演。'),
