@@ -342,7 +342,8 @@ export class CloudSave {
     } catch { return null; }
   }
 
-  // Seoul Bank (028_bank.sql). Can I send? { open, min, max }; open is false
+  // Seoul Bank (028_bank.sql, rules 077). Can I send? { open, min, max, op,
+  // ready, days, missions, minDays, minMissions, keep, dayMax, left, friendsOnly }; open is false
   // when it can't be asked (SQL not run, offline, not signed in): then the
   // teller only says transfers are coming soon.
   async bankStatus(timeoutMs = 4000) {
@@ -352,7 +353,14 @@ export class CloudSave {
       const call = this.client.rpc('bank_status');
       const { data, error } = await Promise.race([call, new Promise((r) => setTimeout(() => r({ error: 'timeout' }), timeoutMs))]);
       if (error || data?.status !== 'ok') return closed;
-      return { open: data.open === true, min: Math.max(1, Math.round(Number(data.min) || 0)), max: Math.max(0, Math.round(Number(data.max) || 0)) };
+      const num = (v) => Math.max(0, Math.round(Number(v) || 0));
+      // 077_bank_rules.sql: who may send and how much (before 077: no rules).
+      return {
+        open: data.open === true, min: Math.max(1, num(data.min)), max: num(data.max),
+        op: data.op === true, ready: data.ready !== false,
+        days: num(data.days), missions: num(data.missions), minDays: num(data.min_days), minMissions: num(data.min_missions),
+        keep: num(data.keep), dayMax: num(data.day_max), left: data.left == null ? null : num(data.left), friendsOnly: data.friends_only === true,
+      };
     } catch { return closed; }
   }
 
@@ -363,6 +371,33 @@ export class CloudSave {
     if (!this.client || !this.user) return { status: 'offline' };
     try {
       const call = this.client.rpc('bank_send', { p_op: op, p_to: String(to).slice(0, 16), p_n: Math.round(n), p_memo: memo });
+      const { data, error } = await Promise.race([call, new Promise((r) => setTimeout(() => r({ error: 'timeout' }), timeoutMs))]);
+      if (error || !data || typeof data.status !== 'string') return { status: 'offline' };
+      return data;
+    } catch { return { status: 'offline' }; }
+  }
+
+  // Savings at Seoul Bank (078_savings.sql): { amount, today, got (interest
+  // added just now), total, last,
+  // rate, cap }, or null when it can't be asked or isn't offered (then the
+  // teller doesn't show savings).
+  async savingsStatus(timeoutMs = 4000) {
+    if (!this.client || !this.user) return null;
+    try {
+      const call = this.client.rpc('savings_status');
+      const { data, error } = await Promise.race([call, new Promise((r) => setTimeout(() => r({ error: 'timeout' }), timeoutMs))]);
+      if (error || data?.status !== 'ok' || data.open !== true) return null;
+      const num = (v) => Math.max(0, Math.round(Number(v) || 0));
+      return { amount: num(data.amount), today: num(data.today), got: num(data.new), total: num(data.total), last: num(data.last), rate: Math.max(0, Number(data.rate) || 0), cap: num(data.cap) };
+    } catch { return null; }
+  }
+
+  // Put n won into savings (n > 0) or take -n out (n < 0): { status, coins,
+  // ver, amount }; status 'offline' when it couldn't be asked.
+  async savingsMove({ op, n }, timeoutMs = 8000) {
+    if (!this.client || !this.user) return { status: 'offline' };
+    try {
+      const call = this.client.rpc('savings_move', { p_op: op, p_n: Math.round(n) });
       const { data, error } = await Promise.race([call, new Promise((r) => setTimeout(() => r({ error: 'timeout' }), timeoutMs))]);
       if (error || !data || typeof data.status !== 'string') return { status: 'offline' };
       return data;

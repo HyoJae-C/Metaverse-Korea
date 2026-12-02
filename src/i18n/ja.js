@@ -764,6 +764,8 @@ export const JA = {
   'ledger.updateBonus': "アップデート旅行支援金",
   'ledger.bankOut': "送金: {name}",
   'ledger.bankIn': "入金: {name}",
+  'ledger.saveIn': "貯金に入れる",
+  'ledger.saveOut': "貯金から出す",
   "name.rule": "⚠️ 悪口・差別・性的な言葉や、相手を不快にさせる言葉を使うと、警告なしで名前が自動変更されたり、即時削除されることがあります。",
   "name.face": "名前はネット上のあなたの顔です。胸を張って見せられる名前を選びましょう。",
   "name.taken": "重複したIDです。別の名前を入力してください。",

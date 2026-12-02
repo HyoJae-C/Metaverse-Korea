@@ -758,6 +758,8 @@ export const FR = {
   'ledger.updateBonus': "Aide au voyage (mise à jour)",
   'ledger.bankOut': "Envoyé à {name}",
   'ledger.bankIn': "De {name}",
+  'ledger.saveIn': "Vers l'épargne",
+  'ledger.saveOut': "Depuis l'épargne",
   'name.rule': '⚠️ Les noms avec des insultes, de la haine, des mots sexuels ou tout ce qui met les autres mal à l\'aise peuvent être changés automatiquement sans prévenir, ou supprimés immédiatement.',
   'name.face': 'Ton nom, c\'est ton visage en ligne. Choisis-en un que tu serais fier de montrer.',
   'name.taken': 'Cet identifiant est déjà pris. Choisis un autre nom.',

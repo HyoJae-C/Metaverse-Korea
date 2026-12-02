@@ -758,6 +758,8 @@ export const ID = {
   'ledger.updateBonus': "Dana perjalanan pembaruan",
   'ledger.bankOut': "Dikirim ke {name}",
   'ledger.bankIn': "Dari {name}",
+  'ledger.saveIn': "Ke tabungan",
+  'ledger.saveOut': "Dari tabungan",
   "name.rule": "⚠️ Nama dengan kata kasar, diskriminatif, seksual, atau yang membuat orang lain tidak nyaman bisa diganti otomatis tanpa peringatan atau langsung dihapus.",
   "name.face": "Namamu adalah wajahmu di dunia online. Pilih nama yang bangga kamu tunjukkan.",
   "name.taken": "ID itu sudah dipakai. Pilih nama lain.",

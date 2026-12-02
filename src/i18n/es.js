@@ -757,6 +757,8 @@ export const ES = {
   'ledger.updateBonus': "Ayuda de viaje por la actualización",
   'ledger.bankOut': "Enviado a {name}",
   'ledger.bankIn': "De {name}",
+  'ledger.saveIn': "A ahorros",
+  'ledger.saveOut': "De ahorros",
   "name.rule": "⚠️ Si usas groserías, odio, palabras sexuales o algo que incomode a otros, tu nombre puede cambiarse automáticamente sin aviso o borrarse al instante.",
   "name.face": "Tu nombre es tu cara en internet. Elige uno que te enorgullezca mostrar.",
   "name.taken": "Ese ID ya está en uso. Elige otro nombre.",
