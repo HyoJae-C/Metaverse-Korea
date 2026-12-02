@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { districtBoxes, districtAt } from '../src/core/districts.js';
 import { AREA, GAME_TOPICS, PLACE_TOPICS } from '../src/ui/info-ui.js';
+import { AREA_INTRO } from '../src/ui/area-intros.js';
 
 const read = (f) => JSON.parse(readFileSync(new URL('../public/regions/another-seoul/' + f, import.meta.url)));
 const region = read('region.json');
@@ -13,7 +14,7 @@ test('every district has one Information Center, and the guide knows its name', 
   for (const id of ids) {
     const here = stores.filter((s) => s.workshop === 'info' && s.district === id);
     assert.equal(here.length, 1, id);
-    assert.ok(AREA[id]?.name?.en && AREA[id]?.intro?.en, id);
+    assert.ok(AREA[id]?.name?.en && AREA_INTRO[id]?.en, id);
   }
   assert.equal(stores.filter((s) => s.workshop === 'info').length, ids.length);
 });

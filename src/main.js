@@ -156,7 +156,6 @@ import { dayKey } from './core/daily.js';
 import { initInstall } from './ui/install-ui.js';
 import { DuckUI } from './ui/duck-ui.js';
 import { makeMascotHead } from './core/mascot.js';
-import { UPDATES, updateText, hasNew as hasNewUpdate, newCount as newUpdates } from './data/updates.js';
 import { droneShowAt, ALERT_SECONDS, LIFT_SECONDS } from './core/drone-show.js';
 import { fireworksAt, nearYeouido, PHOTO_TIME as FIREWORKS_PHOTO, FINALE_TIME as FIREWORKS_FINALE, ALERT_SECONDS as FIREWORKS_ALERT, DUSK_SECONDS as FIREWORKS_DUSK } from './core/fireworks-show.js';
 import { karaokeMsg, parseKaraoke } from './core/karaoke-game.js';
@@ -232,7 +231,7 @@ import { NavGrid, nearestOnPoly, trimPoly, pointAhead } from './core/nav-grid.js
 import { createNavWindow, createRoutePlanner } from './core/nav-window.js';
 import { LocalFriends } from './core/friends.js';
 import { SubwayEntrances, VENDING_DRINKS, ROUTE_MAP_TEXT, loopOrder, gateAt, GATE_X, DOOR_Z, FARE, blockersOf, holeOf, footprintOf, toWorld, outsideOf, PIT } from './core/subway.js';
-import { createBikeShop } from './ui/bike-shop-ui.js';
+import { BIKE_LABELS as BIKE_TEXT, TIER_STARS } from './ui/bike-labels.js';
 import { createPool } from './game/pool.js';
 import { createTarot } from './game/tarot.js';
 import { RINK_FENCE } from './core/bumper-cars.js';
@@ -1375,8 +1374,14 @@ $('settings-panel').onclick = (e) => {
 // Update board: the notices, newest first, with a dot until the latest is seen.
 const NEWS_SEEN = 'mk.newsSeen';
 const newsSeen = () => { try { return localStorage.getItem(NEWS_SEEN); } catch { return null; } };
+// The notices themselves (data/updates.js) download just after the game
+// starts, not before "Next" works: only the dot needs them on the street.
+let updates = null;
+let updatesLoading = null;
+const loadUpdates = () => (updatesLoading ??= import('./data/updates.js').then((m) => (updates = m), (e) => { updatesLoading = null; throw e; }));
 const refreshNewsDot = () => {
-  const on = hasNewUpdate(newsSeen());
+  if (!updates) { loadUpdates().then(refreshNewsDot, () => {}); return; }
+  const on = updates.hasNew(newsSeen());
   $('news-dot').hidden = !on; // a pulsing NEW badge on the row
   $('settings-dot').hidden = !on;
   $('settings-btn').classList.toggle('has-news', on);
@@ -1384,9 +1389,9 @@ const refreshNewsDot = () => {
 };
 const renderNews = () => {
   const lang = getLanguage();
-  const fresh = newUpdates(newsSeen()); // notices not seen yet get a NEW badge
-  $('news-list').replaceChildren(...UPDATES.map((u, i) => {
-    const { title, items } = updateText(u, lang);
+  const fresh = updates.newCount(newsSeen()); // notices not seen yet get a NEW badge
+  $('news-list').replaceChildren(...updates.UPDATES.map((u, i) => {
+    const { title, items } = updates.updateText(u, lang);
     const card = document.createElement('article');
     card.className = 'news-item' + (i < fresh ? ' fresh' : '');
     const when = document.createElement('div');
@@ -1402,11 +1407,12 @@ const renderNews = () => {
     return card;
   }));
 };
-function openNews() {
+async function openNews() {
   $('settings-panel').hidden = true;
+  try { await loadUpdates(); } catch { return; } // (offline for a moment: the next tap tries again)
   renderNews();
   $('news-panel').hidden = false;
-  try { if (UPDATES[0]) localStorage.setItem(NEWS_SEEN, UPDATES[0].id); } catch { /* ignore */ }
+  try { if (updates.UPDATES[0]) localStorage.setItem(NEWS_SEEN, updates.UPDATES[0].id); } catch { /* ignore */ }
   refreshNewsDot();
 }
 $('news-btn').onclick = openNews;
@@ -3679,12 +3685,14 @@ const liveStage = createLiveStage({
   myId, safety, cloud, shop, music, applyMusicBtn, openPersonMenu: chat.openPersonMenu, testRoom: !!testRoom,
   standAt: (x, z, ry) => moveMeTo(activeScene, x, z, ry, cam.yaw), // (the camera stays put: you see your singer from the room)
 });
-// Ride shops: rides, repairs, tune-ups and skins. (ui/bike-shop-ui.js)
-const bikeShop = createBikeShop({
+// Ride shops: rides, repairs, tune-ups and skins (ui/bike-shop-ui.js),
+// downloaded the first time a ride shop is opened.
+const bikeShop = lazyPanel(() => import('./ui/bike-shop-ui.js').then(({ createBikeShop }) => createBikeShop({
   get riding() { return riding; }, get me() { return me; }, get wallet() { return wallet; }, $, garage,
   refreshWallet, shop,
-});
-const { TIER_STARS, BIKE_TEXT, applyRide, openBikeShop } = bikeShop;
+})));
+const applyRide = () => { if (riding === 1) me.setBike(1, garage.rideSpec()); };
+const openBikeShop = (place) => bikeShop.openBikeShop(place);
 // Restaurants: sit at a table, order, eat, share bites (src/game/dining.js).
 const dining = createDining({
   get interior() { return interior; }, get seated() { return seated; }, get mode() { return mode; },
