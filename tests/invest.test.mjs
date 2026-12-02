@@ -149,13 +149,16 @@ test('모두증권 is in the 63 tower: its own door, a room that loads at the do
   assert.ok(!map.blockers.some((b) => inPolygon(local[0], local[1], b.p)), 'the ring is outside the tower and its revolving door');
   const tower = map.landmarks.find((l) => l.type === 'tower63');
   const dist = Math.hypot(local[0] - tower.x, local[1] - tower.z);
-  assert.ok(dist > 13.4 && dist < 17, `the ring is just in front of the canopy (${dist.toFixed(1)} m from the middle)`);
+  assert.ok(dist > 22.4 && dist < 26, `the ring is just in front of the canopy (${dist.toFixed(1)} m from the middle)`);
   assert.match(read('src/core/interior.js'), /store\.workshop === 'invest'\) return buildInvestHall/);
   assert.ok(INVEST_LAYOUT.board.w < ROOM_INVEST.w && INVEST_LAYOUT.desk.w < ROOM_INVEST.w);
 });
 
-test('the 63 tower: about half the real 249 m, leaning in towards the top', () => {
+test('the 63 tower: about half the real 249 m, half its footprint too, leaning in towards the top', () => {
   assert.ok(Math.abs(TOWER63.h - 249 / 2) < 2);
+  assert.ok(Math.abs(TOWER63.len - 68 / 2) < 0.6 && Math.abs(TOWER63.w0 - 44 / 2) < 0.6);
+  const tower = JSON.parse(read('public/regions/another-seoul/districts/yeouido.json')).landmarks.find((l) => l.type === 'tower63');
+  assert.ok(tower.len >= TOWER63.len && tower.w >= TOWER63.w0, 'its podium (and blocker) holds the whole foot');
   assert.equal(tower63Width(0), TOWER63.w0);
   assert.equal(tower63Width(1), TOWER63.w1);
   assert.ok(tower63Width(0.25) - tower63Width(0.5) > tower63Width(0.5) - tower63Width(0.75), 'flared at the foot, nearly straight above');

@@ -64,17 +64,18 @@ export function seogang(g, l) {
 // slab whose two broad faces lean in on a curve (wide at the foot, slim at
 // the top), each narrow end with a dark groove down its middle between two
 // bright strips, short dark bands across the groove at the plant floors, a
-// dark crown and a red-and-white mast. Height about half the real 249 m
-// (the game's exception for this tower). At its foot a low podium and, on
+// dark crown and a red-and-white mast. Half the real tower, in height
+// (249 m) and footprint (about 68 x 44 m): the game's exception for it.
+// At its foot a low podium and, on
 // the east end (+z, towards Yeouidong-ro), the entrance: a round metal drum
 // over a glass revolving door, under a flat canopy. Inside is 모두증권
 // (stores.json "modu-securities": the door's ring is drawn by its store).
 // No company logo on the crown: real brands need permission.
-export const TOWER63 = { h: 124, len: 17, w0: 11, w1: 6.4, podium: 4.6 };
+export const TOWER63 = { h: 124, len: 34, w0: 22, w1: 12.8, podium: 4.6 };
 // The tower's thickness (across the broad faces) at height t (0 foot … 1 top).
 export const tower63Width = (t) => TOWER63.w1 + (TOWER63.w0 - TOWER63.w1) * (1 - Math.min(1, Math.max(0, t))) ** 2.4;
 export function tower63(g, l) {
-  const K = TOWER63, H = K.h, L = K.len, PL = l.len || 20, PW = l.w || 14;
+  const K = TOWER63, H = K.h, L = K.len, PL = l.len || 38, PW = l.w || 28, E = L / 17; // E: the narrow ends' details grow with the tower
   const glassTex = canvasTex(64, 64, (x, w, hh) => {
     x.fillStyle = '#c9a045'; x.fillRect(0, 0, w, hh);
     const sky = x.createLinearGradient(0, 0, w, 0); // a soft sheen across each bay
@@ -107,9 +108,9 @@ export function tower63(g, l) {
   // Each narrow end: the groove, its two bright strips, and the plant-floor bands.
   for (const s of [-1, 1]) {
     const z = s * (L / 2 + 0.06);
-    box(g, 1.5, H - K.podium, 0.12, 0, (H + K.podium) / 2, z, '#3b2c14'); // the groove
-    for (const e of [-1, 1]) box(g, 0.34, H - K.podium, 0.16, e * 0.95, (H + K.podium) / 2, z, '#f1d68a'); // bright strips
-    for (const t of [0.36, 0.69]) for (const dy of [0, 1.5]) box(g, Math.min(4.6, tower63Width(t) - 0.6), 0.7, 0.2, 0, t * H + dy, z, '#2e2414');
+    box(g, 1.5 * E, H - K.podium, 0.12, 0, (H + K.podium) / 2, z, '#3b2c14'); // the groove
+    for (const e of [-1, 1]) box(g, 0.34 * E, H - K.podium, 0.16, e * 0.95 * E, (H + K.podium) / 2, z, '#f1d68a'); // bright strips
+    for (const t of [0.36, 0.69]) for (const dy of [0, 1.5]) box(g, Math.min(4.6 * E, tower63Width(t) - 0.6), 0.7, 0.2, 0, t * H + dy, z, '#2e2414');
   }
   // The crown: a dark band with a thin blue line under it, the roof and the mast.
   const wt = tower63Width(1);
