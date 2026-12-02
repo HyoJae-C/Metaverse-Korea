@@ -13,3 +13,6 @@ export { RESALE_TEXT } from '../ui/resale-ui.js';
 export { CathedralMass, CATHEDRAL_TEXT } from '../core/cathedral-mass.js';
 export { CONFESSION_STORE, CONFESSION_TEXT, ConfessionPriest } from '../core/confession-room.js';
 export { StageShow, STAGE_TEXT } from '../core/stage-show.js';
+export { createPool } from './pool.js'; // (main.js starts it when the pool hall is first built)
+export { POOL_TEXT } from '../data/pool-text.js';
+export { createZooVisit } from './zoo-visit.js'; // (main.js starts it when the zoo's room is first built)
