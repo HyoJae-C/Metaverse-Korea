@@ -13,6 +13,7 @@ import { UsedRack, USED_PCT } from '../core/resale.js';
 import { opIdFor } from '../core/wallet.js';
 import { canHaveMany } from '../core/inventory.js';
 import { furnitureById } from '../core/furniture.js';
+import { restock } from './used-furniture-room.js';
 import { placedCounts, sellableFurniture, spareReceipt, furniturePrices, furnitureRackRows } from '../core/used-furniture.js';
 
 export function createUsedFurnitureUi(game) {
@@ -42,7 +43,7 @@ export function createUsedFurnitureUi(game) {
       // Paid (or sold before): only now does it leave.
       inventory.remove(r.id);
       receipts.forgetCopy(r.id, rc.i);
-      if (res.n > 0) rack.add(op, r.id).catch(() => {}); // on the stock for others
+      if (res.n > 0) rack.add(op, r.id).then(() => restock()).catch(() => {}); // on the stock for others (and the shop floor)
       game.refreshWallet();
       game.labelDecor?.();
       game.refreshItems?.();
@@ -77,6 +78,7 @@ export function createUsedFurnitureUi(game) {
       const msg = t('usedf.bought');
       game.shop.toast(msg + ' ' + (it.emoji || '🪑') + ' ' + L(it.name));
       await rack.browse();
+      restock().catch(() => {}); // (one fewer on the floor)
       return msg;
     } finally { busy = false; }
   }

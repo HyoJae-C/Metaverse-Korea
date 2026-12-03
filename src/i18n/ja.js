@@ -975,7 +975,6 @@ export const JA = {
   "potato.matOf": "{name}さんのござ",
   "potato.someone": "旅行者",
   "potato.rule": "自分で買った服を{n}着までござに並べられます。値段は新品価格の{min}〜{max}%で決め、売れたら手数料{fee}%を引いた額がもらえます。最後にログインしてから{days}日たつと、売れなかった服はクローゼットに戻ります。",
-  "potato.pieces": "使わない家具も1種類につき1つ並べられます。家に置いている家具は先に片づけてね。",
   "potato.empty": "まだござがありません。最初に広げてみよう！",
   "potato.new": "新品 🪙 {n}",
   "potato.ask": "{seller}さんの{name}を🪙 {n}で買いますか？",

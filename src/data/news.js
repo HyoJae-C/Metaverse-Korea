@@ -6,17 +6,17 @@
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
   { d: '2026-12-03', e: '🪑', t: {
-    en: "Hwanghak Used Furniture opens by Dongmyo: sell spare furniture, buy others', or lay it out at Potato Market",
-    ko: "동묘에 황학 중고가구가 문을 열었어요. 안 쓰는 가구를 팔고, 남이 판 가구를 살 수 있어요. 감자마켓 돗자리에도 올릴 수 있어요",
-    ja: "東廟にファンハク中古家具がオープン。使わない家具を売って、ほかの人の家具を買えます。ポテトマーケットにも並べられます",
-    zh: "东庙的黄鹤二手家具开张了：卖掉不用的家具，买别人卖的家具，也能摆到土豆市场的垫子上",
-    es: "Abre Hwanghak Used Furniture en Dongmyo: vende muebles sin uso, compra los de otros o llévalos a Potato Market",
-    fr: "Hwanghak Used Furniture ouvre à Dongmyo : vends tes meubles, achète ceux des autres, ou passe au Potato Market",
-    id: "Hwanghak Used Furniture buka di Dongmyo: jual furnitur tak terpakai, beli punya orang, atau ke Potato Market",
-    th: "ร้านเฟอร์นิเจอร์มือสองฮวังฮักเปิดที่ทงมโย: ขายเฟอร์นิเจอร์ที่ไม่ใช้ ซื้อของคนอื่น หรือวางที่โปเตโต้มาร์เก็ต",
-    vi: "Hwanghak Used Furniture mở ở Dongmyo: bán đồ nội thất không dùng, mua đồ người khác, hoặc bày ở Potato Market",
-    pt: "Abre a Hwanghak Used Furniture em Dongmyo: venda móveis sem uso, compre os de outros ou leve ao Potato Market",
-    ar: "افتتاح هوانغهاك للأثاث المستعمل في دونغميو: بِع أثاثك غير المستخدم واشترِ أثاث الآخرين أو اعرضه في سوق البطاطس",
+    en: "Hwanghak Used Furniture opens by Dongmyo: sell furniture you don't use, and buy pieces others sold",
+    ko: "동묘에 황학 중고가구가 문을 열었어요. 안 쓰는 가구를 팔고, 남이 판 가구를 살 수 있어요",
+    ja: "東廟にファンハク中古家具がオープン。使わない家具を売って、ほかの人が売った家具を買えます",
+    zh: "东庙的黄鹤二手家具开张了：卖掉不用的家具，买别人卖的家具",
+    es: "Abre Hwanghak Used Furniture en Dongmyo: vende los muebles que no uses y compra los que vendieron otros",
+    fr: "Hwanghak Used Furniture ouvre à Dongmyo : vends tes meubles inutilisés et achète ceux des autres",
+    id: "Hwanghak Used Furniture buka di Dongmyo: jual furnitur yang tak dipakai, beli yang dijual orang lain",
+    th: "ร้านเฟอร์นิเจอร์มือสองฮวังฮักเปิดที่ทงมโย: ขายเฟอร์นิเจอร์ที่ไม่ใช้ และซื้อของที่คนอื่นขาย",
+    vi: "Hwanghak Used Furniture mở ở Dongmyo: bán đồ nội thất không dùng, mua đồ người khác đã bán",
+    pt: "Abre a Hwanghak Used Furniture em Dongmyo: venda os móveis que não usa e compre os de outros",
+    ar: "افتتاح هوانغهاك للأثاث المستعمل في دونغميو: بِع الأثاث الذي لا تستخدمه واشترِ ما باعه الآخرون",
   } },
   { d: '2026-12-03', e: '🌐', t: {
     en: "Modu Securities news now adds up: a run of ▲▲ makes the next likelier. Plus market news and rare ±30% days",

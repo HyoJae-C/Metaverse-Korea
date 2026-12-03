@@ -970,7 +970,6 @@ export const PT = {
   "potato.matOf": "Esteira de {name}",
   "potato.someone": "Um viajante",
   "potato.rule": "Estenda uma esteira com até {n} roupas que você comprou. Escolha um preço de {min}% a {max}% do preço de novo; você recebe menos uma taxa de {fee}%. Sua esteira fica {days} dias depois da última vez que você entrou no jogo; depois, o que não vendeu volta para o seu guarda-roupa.",
-  "potato.pieces": "Móveis que você não usa também podem ir, um de cada tipo. Guarde antes os que estão na sua casa.",
   "potato.empty": "Nenhuma esteira ainda. Seja o primeiro a estender uma!",
   "potato.new": "novo 🪙 {n}",
   "potato.ask": "Comprar {name} de {seller} por 🪙 {n}?",

@@ -975,7 +975,6 @@ export const ZH = {
   "potato.matOf": "{name}的地摊",
   "potato.someone": "旅行者",
   "potato.rule": "可以把自己买的衣服最多{n}件摆上地摊。价格在新衣价的{min}%到{max}%之间自己定，卖出后扣除{fee}%手续费。最后一次上线{days}天后，没卖掉的衣服会回到衣柜。",
-  "potato.pieces": "不用的家具也可以摆上去，每种一件。摆在家里的要先收起来。",
   "potato.empty": "还没有人摆摊。来摆第一个吧！",
   "potato.new": "新衣 🪙 {n}",
   "potato.ask": "要以 🪙 {n} 买下{seller}的{name}吗？",

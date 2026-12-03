@@ -975,7 +975,6 @@ export const KO = {
   "potato.matOf": "{name}님의 돗자리",
   "potato.someone": "여행자",
   "potato.rule": "직접 산 옷을 {n}벌까지 돗자리에 올릴 수 있어요. 값은 새 옷 가격의 {min}~{max}% 사이에서 정하고, 팔리면 수수료 {fee}%를 뺀 돈을 받아요. 마지막으로 접속한 뒤 {days}일이 지나면 안 팔린 옷은 옷장으로 돌아와요.",
-  "potato.pieces": "안 쓰는 가구도 한 종류에 하나씩 올릴 수 있어요. 집에 놓인 가구는 먼저 치워 주세요.",
   "potato.empty": "아직 펼친 돗자리가 없어요. 처음으로 펼쳐 보세요!",
   "potato.new": "새 옷 🪙 {n}",
   "potato.ask": "{seller}님의 {name}을(를) 🪙 {n}에 살까요?",

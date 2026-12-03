@@ -969,7 +969,6 @@ export const FR = {
   "potato.matOf": "Natte de {name}",
   "potato.someone": "Un voyageur",
   "potato.rule": "Étale une natte avec jusqu'à {n} vêtements que tu as achetés. Choisis un prix entre {min} % et {max} % du prix neuf ; tu reçois ce prix moins {fee} % de frais. Ta natte reste {days} jours après ta dernière visite, puis ce qui n'est pas vendu revient dans ton placard.",
-  "potato.pieces": "Tu peux aussi y mettre des meubles inutilisés, un de chaque sorte. Range d'abord ceux qui sont chez toi.",
   "potato.empty": "Pas encore de nattes. Sois le premier à en étaler une !",
   "potato.new": "neuf 🪙 {n}",
   "potato.ask": "Acheter {name} à {seller} pour 🪙 {n} ?",

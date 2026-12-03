@@ -969,7 +969,6 @@ export const VI = {
   "potato.matOf": "Chiếu của {name}",
   "potato.someone": "Một lữ khách",
   "potato.rule": "Trải chiếu bày tối đa {n} món đồ bạn đã mua. Tự đặt giá từ {min}% đến {max}% giá mới; bán được bạn nhận số đó trừ phí {fee}%. Chiếu ở lại {days} ngày sau lần cuối bạn vào game, sau đó đồ chưa bán sẽ về lại tủ đồ.",
-  "potato.pieces": "Đồ nội thất không dùng cũng bày được, mỗi loại một món. Đồ đang đặt trong nhà cần cất đi trước.",
   "potato.empty": "Chưa có chiếu nào. Hãy là người đầu tiên trải chiếu!",
   "potato.new": "giá mới 🪙 {n}",
   "potato.ask": "Mua {name} của {seller} với giá 🪙 {n}?",

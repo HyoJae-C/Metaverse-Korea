@@ -1,5 +1,5 @@
 // End-to-end check: Hwanghak Used Furniture by Dongmyo (game/used-furniture.js).
-// Two oak chairs bought, one standing at home: the shop lists the chair with
+// Two low tables bought, one standing at home: the shop lists the chair with
 // one to sell, sells it (a browser-only wallet pays at once) and the one at
 // home stays.
 //   npm run build && npx vite preview --port 4173 &

@@ -76,10 +76,3 @@ export const furnitureRackRows = (rows, items, prices, canHaveMany, canAdd = () 
   .filter((r) => (items[r?.item]?.furniture || items[r?.item]?.lamp) && canHaveMany(r.item) && prices[r.item] > 0 && r.list === prices[r.item] && r.n > 0 && r.price > 0)
   .map((r) => ({ item: r.item, list: r.list, price: r.price, n: r.n, have: !canAdd(r.item) }));
 
-// Home pieces that can go on a Potato Market mat: a spare copy each, priced
-// from its new price, as [{ id, paid, list, rc }] (core/market.js listable).
-export function matPieces({ inventory, items, receipts, placed = {}, canHaveMany, prices }) {
-  return sellableFurniture({ inventory, items, receipts, placed, canHaveMany, pct: 100 })
-    .filter((r) => r.spare > 0 && prices[r.id] > 0)
-    .map((r) => ({ id: r.id, paid: r.paid, list: prices[r.id], rc: spareReceipt(receipts, r.id) }));
-}

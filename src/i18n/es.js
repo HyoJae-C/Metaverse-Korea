@@ -968,7 +968,6 @@ export const ES = {
   "potato.matOf": "Manta de {name}",
   "potato.someone": "Un viajero",
   "potato.rule": "Extiende una manta con hasta {n} prendas que compraste. Elige un precio entre el {min}% y el {max}% del precio nuevo; recibes eso menos una comisión del {fee}%. Tu manta sigue {days} días después de tu última visita; lo que no se venda vuelve a tu armario.",
-  "potato.pieces": "También puedes poner muebles que no uses, uno de cada tipo. Los que están en tu casa, guárdalos primero.",
   "potato.empty": "Aún no hay mantas. ¡Sé el primero en extender una!",
   "potato.new": "nuevo 🪙 {n}",
   "potato.ask": "¿Comprar {name} a {seller} por 🪙 {n}?",

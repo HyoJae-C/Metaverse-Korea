@@ -2,10 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { Receipts } from '../src/core/resale.js';
-import { listable, mats, shown } from '../src/core/market.js';
 
 // Hwanghak Used Furniture (Yozi 2026-12-03): sell spare home pieces, buy
-// others'; they go on Potato Market mats too.
+// others' (not on Potato Market mats: Yozi, too much there).
 const mem = () => {
   const m = new Map();
   return { m, get length() { return m.size; }, key: (i) => [...m.keys()][i] ?? null, getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) };
@@ -13,7 +12,7 @@ const mem = () => {
 globalThis.localStorage = mem();
 const { Inventory, ITEMS, canHaveMany } = await import('../src/core/inventory.js');
 const { furnitureById, FURNITURE } = await import('../src/core/furniture.js');
-const { placedCounts, sellableFurniture, spareReceipt, furniturePrices, furnitureRackRows, matPieces } = await import('../src/core/used-furniture.js');
+const { placedCounts, sellableFurniture, spareReceipt, furniturePrices, furnitureRackRows } = await import('../src/core/used-furniture.js');
 const STORES = JSON.parse(readFileSync(new URL('../public/regions/another-seoul/stores.json', import.meta.url), 'utf8')).stores;
 const prices = furniturePrices(STORES);
 const chair = Object.keys(ITEMS).find((id) => ITEMS[id].furniture && canHaveMany(id) && prices[id] && FURNITURE.some((f) => f.id === id && f.item === id));
@@ -75,18 +74,19 @@ test('the second-hand stock shows home pieces only at their real new price', () 
   assert.deepEqual(furnitureRackRows(rows, ITEMS, prices, canHaveMany), [{ item: chair, list: p, price: Math.ceil(p * 0.4), n: 2, have: false }]);
 });
 
-test('Potato Market: a spare piece can go on a mat, priced from its new price, and shows there', () => {
-  globalThis.localStorage = mem();
-  const inv = new Inventory(), rc = new Receipts(localStorage);
-  inv.addCopy(chair); rc.record(chair, prices[chair], 'op-1');
-  const pieces = matPieces({ inventory: inv, items: ITEMS, receipts: rc, placed: {}, canHaveMany, prices });
-  assert.deepEqual(pieces.map((r) => [r.id, r.list, r.rc.op]), [[chair, prices[chair], 'op-1']]);
-  assert.deepEqual(listable(inv.list(), ITEMS, rc, new Set(), pieces).map((r) => r.id), [chair]);
-  assert.deepEqual(listable(inv.list(), ITEMS, rc, new Set([chair]), pieces), [], 'one of a kind on a mat');
-  assert.equal(matPieces({ inventory: inv, items: ITEMS, receipts: rc, placed: { [chair]: 1 }, canHaveMany, prices }).length, 0, 'not the one at home');
-  const row = { id: 1, mat: 'm', item: chair, list: prices[chair], price: 5000 };
-  assert.ok(shown(row, ITEMS, prices));
-  assert.ok(!shown({ ...row, list: 1 }, ITEMS, prices));
-  assert.ok(!shown(row, ITEMS), 'an older game without prices skips it');
-  assert.equal(mats([row], ITEMS, 6, prices)[0].things[0].item, chair);
+
+test('the shop floor: sold pieces first, the most copies first, then the shop\'s own; clear of the counter', async () => {
+  const { shopLayout, stockSpots, SHOP_PIECES } = await import('../src/game/used-furniture-room.js');
+  const { ROOM_SIZES } = await import('../src/core/interior.js');
+  const shop = STORES.find((s) => s.id === 'hwanghak-used-furniture');
+  const { w, d } = ROOM_SIZES[shop.size];
+  assert.equal(shop.size, 'large');
+  const spots = stockSpots(w, d);
+  assert.ok(spots.length >= 18 && spots.every(([x, z]) => Math.abs(x) < w / 2 - 1 && z < d / 2 - 4.5));
+  const lay = shopLayout(w, d, [{ item: chair, n: 1 }, { item: 'f-gaming-chair', n: 4 }]);
+  assert.deepEqual(lay.slice(0, 2).map((p) => [p.id, p.n]), [['f-gaming-chair', 4], [chair, 1]]);
+  assert.equal(lay.length, Math.min(spots.length, new Set(['f-gaming-chair', chair, ...SHOP_PIECES.map(([id]) => id)]).size), 'filled with the shop\'s own pieces');
+  assert.ok(lay.slice(2).every((p) => SHOP_PIECES.some(([id]) => id === p.id)));
+  assert.ok(SHOP_PIECES.every(([id]) => furnitureById(id)), 'the shop\'s own pieces exist');
+  assert.equal(shopLayout(w, d, Array.from({ length: 40 }, (_, i) => ({ item: SHOP_PIECES[i % SHOP_PIECES.length][0], n: 1 }))).length, spots.length);
 });

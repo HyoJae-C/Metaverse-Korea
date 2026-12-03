@@ -969,7 +969,6 @@ export const ID = {
   "potato.matOf": "Tikar {name}",
   "potato.someone": "Seorang pelancong",
   "potato.rule": "Gelar tikar berisi hingga {n} baju yang kamu beli. Pilih harga {min}% sampai {max}% dari harga baru; kamu menerima harga itu dikurangi biaya {fee}%. Tikarmu tetap ada {days} hari setelah terakhir kamu main, lalu yang tidak laku kembali ke lemarimu.",
-  "potato.pieces": "Furnitur yang tidak dipakai juga bisa ditaruh, satu per jenis. Yang ada di rumah harus disimpan dulu.",
   "potato.empty": "Belum ada tikar. Jadilah yang pertama menggelar!",
   "potato.new": "baru 🪙 {n}",
   "potato.ask": "Beli {name} dari {seller} seharga 🪙 {n}?",

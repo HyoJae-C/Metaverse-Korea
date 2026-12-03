@@ -974,7 +974,6 @@ export const EN = {
   "potato.matOf": "{name}'s mat",
   "potato.someone": "A traveller",
   "potato.rule": "Spread a mat with up to {n} clothes you bought. Pick a price from {min}% to {max}% of the new price; you get it less a {fee}% fee. Your mat stays {days} days after you were last in the game, then what didn't sell goes back to your closet.",
-  "potato.pieces": "Home pieces you don't use can go on a mat too, one of each kind. Ones standing in your home must be put away first.",
   "potato.empty": "No mats yet. Be the first to spread one!",
   "potato.new": "new 🪙 {n}",
   "potato.ask": "Buy {name} from {seller} for 🪙 {n}?",

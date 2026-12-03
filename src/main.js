@@ -3278,8 +3278,8 @@ function enterStore(item, walkIn = null) {
   interior.listenerNpcs = built.listenerNpcs || null;
   if (store.birds && !built.pets) { // the parrot shop: its birds sit on perches (game/bird-shop.js)
     if (!built.birds) built.birds = import('./game/bird-shop.js').then((m) => { built.pets = m.birdShopPets(built, adoptables(store)); if (interior?.store === store) { interior.pets = built.pets; interior.collision = activeCollision = built.collision; } }).catch(() => { built.birds = null; });
-  } else if (store.usedFurniture && !built.dressed) { // the used furniture shop: old pieces along the walls (game/used-furniture-room.js)
-    built.dressed = import('./game/used-furniture-room.js').then((m) => { m.dressUsedFurniture(built); if (interior?.store === store) interior.collision = activeCollision = built.collision; }).catch(() => { built.dressed = null; });
+  } else if (store.usedFurniture) { // the used furniture shop: what players sold, on the floor (game/used-furniture-room.js), each time
+    import('./game/used-furniture-room.js').then((m) => m.dressShop(built, { wallet, items: ITEMS, stores: storeData, done: () => { if (interior?.store === store) interior.collision = activeCollision = built.collision; } })).catch(() => {});
   } else if (store.pets && !built.pets) built.pets = new Pets(built.scene, built.room, (x, z, r) => built.collision.blocked(x, z, r), store.pets, 6, adoptables(store));
   interior.pets = built.pets || null;
   missionEvent('visit', store.id);
@@ -4601,7 +4601,7 @@ const takeOffItem = (id) => {
 const lanternParade = createLanternParadeNear({ scene, stream: streams.find((st) => st.id === 'cheonggyecheon'), off: palaceAt, darkness: () => darkness() });
 const potatoMarket = createPotatoMarketNear({ spot: map.landmarks.find((l) => l.type === 'potatomarket'), ready: walletReady,
   stalls: map.landmarks.filter((l) => l.type === 'fleastall'),
-  scene, wallet, inventory, receipts, items: ITEMS, shop, sfx, refreshWallet, newOpId, resync: () => wallet.connect(cloud), stores: () => storeData, labelDecor: () => labelDecor(),
+  scene, wallet, inventory, receipts, items: ITEMS, shop, sfx, refreshWallet, newOpId, resync: () => wallet.connect(cloud),
   refreshItems: () => { if (!$('bag-panel').hidden) refreshItems(); },
   takeOff: takeOffItem });
 // Seoul Forest's tandem bike rental (game/tandem-rental-near.js).
