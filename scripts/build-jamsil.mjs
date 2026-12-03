@@ -225,7 +225,7 @@ map.landmarks.splice(tower, 0,
     vault: { at: [0, 0], len: 44, r: 11, ry: r1(Math.atan2(12.4, 29.2)) }, // the mall's long curved roof
     board: { at: [0, 0], y: H.mall + 6, ry: r1(Math.atan2(12.4, 29.2)), title: 'HANEUL MALL', sub: 'LAKESIDE SHOPPING' } });
 
-map.meta.source = map.meta.source.replace(/ The HANEUL department store and mall[^]*$/, '')
+map.meta.source = map.meta.source.replace(/ The HANEUL (department store and mall|complex)[^]*$/, '').replace('runs south from Olympic-ro to the island', 'runs south from Jamsil-ro to the island')
   + ' The HANEUL complex (department store, hotel and glass-roofed hall), HANEUL MALL and the buildings round Jamsil Station stand on their real outlines at 1/4 (OpenStreetMap; scripts/build-jamsil.mjs), drawn by core/haneul.js with Modu Tower (fictional, where the real 555 m tower is, at 1/2: 278 m).';
 
 writeFileSync(file, JSON.stringify(map, null, 1) + '\n');
