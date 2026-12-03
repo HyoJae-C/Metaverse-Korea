@@ -5,6 +5,19 @@
 // language (繁體中文 is made from zh; a language left out reads the English).
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
+  { d: '2026-12-03', e: '💼', t: {
+    en: "Your wallet now shows your Seoul Bank savings and deposits and your Modu Securities shares",
+    ko: "지갑에서 서울은행 통장·정기예금 잔고와 모두증권 주식 평가액을 함께 볼 수 있어요",
+    ja: "財布でソウル銀行の預金・定期預金とモドゥ証券の株の評価額が見られます",
+    zh: "钱包里可以看到首尔银行的活期、定期存款和MODU证券的股票市值",
+    es: "Tu cartera ya muestra tus ahorros del Banco de Seúl y el valor de tus acciones de Modu Securities",
+    fr: "Ton portefeuille montre ton épargne à la Banque de Séoul et la valeur de tes actions Modu Securities",
+    id: "Dompet kini menampilkan tabungan dan deposito Bank Seoul serta nilai sahammu di Modu Securities",
+    th: "กระเป๋าเงินแสดงเงินออมและเงินฝากประจำธนาคารโซล และมูลค่าหุ้นโมดูซีเคียวริตีส์แล้ว",
+    vi: "Ví giờ hiện tiền tiết kiệm, tiền gửi Ngân hàng Seoul và giá trị cổ phiếu Modu Securities",
+    pt: "Sua carteira agora mostra a poupança do Banco de Seul e o valor das suas ações da Modu Securities",
+    ar: "محفظتك تعرض الآن توفيرك وودائعك في بنك سيول وقيمة أسهمك في مودو للأوراق المالية",
+  } },
   { d: '2026-12-03', e: '🌐', t: {
     en: "Modu Securities news now adds up: a run of ▲▲ makes the next likelier. Plus market news and rare ±30% days",
     ko: "모두증권 소식이 쌓여요. ▲▲처럼 이어지면 다음 소식이 맞을 확률이 올라요. 시장 뉴스, 애매한 소식, 드문 ±30%도 생겼어요",
@@ -147,18 +160,5 @@ export const NEWS = [
     vi: "Đi thang máy ở sảnh tòa 63 lên đài quan sát tầng 60: sông Hàn bên dưới, Namsan và Bukhansan phía xa",
     pt: "Pegue o elevador da torre 63 até o mirante do 60º andar: o Han lá embaixo, Namsan e Bukhansan ao longe",
     ar: "اصعد بالمصعد من ردهة برج 63 إلى منصة الطابق 60: نهر الهان تحتك، ونامسان وبوكهانسان في البعيد",
-  } },
-  { d: '2026-12-02', e: '🗼', t: {
-    en: "N Seoul Tower and the Namsan summit are 1.5 times bigger now: a wider plaza and a taller tower",
-    ko: "남산타워와 정상 광장이 1.5배 커졌어요. 더 넓은 광장, 더 높은 타워를 만나 보세요",
-    ja: "Nソウルタワーと南山の山頂広場が1.5倍に。広い広場と高いタワーをどうぞ",
-    zh: "N首尔塔和南山山顶广场放大到1.5倍：广场更宽，塔更高",
-    es: "La N Seoul Tower y la cima de Namsan son 1,5 veces más grandes: plaza más amplia y torre más alta",
-    fr: "La N Seoul Tower et le sommet de Namsan sont 1,5 fois plus grands : place plus vaste, tour plus haute",
-    id: "N Seoul Tower dan puncak Namsan kini 1,5 kali lebih besar: alun-alun lebih luas, menara lebih tinggi",
-    th: "N Seoul Tower และลานยอดเขานัมซานใหญ่ขึ้น 1.5 เท่า ลานกว้างขึ้น ตึกสูงขึ้น",
-    vi: "Tháp N Seoul và đỉnh Namsan lớn gấp 1,5 lần: quảng trường rộng hơn, tháp cao hơn",
-    pt: "A N Seoul Tower e o topo de Namsan estão 1,5 vez maiores: praça mais ampla e torre mais alta",
-    ar: "برج إن سيول وقمة نامسان صارا أكبر بمرة ونصف: ساحة أوسع وبرج أعلى",
   } },
 ];

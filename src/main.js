@@ -6608,7 +6608,9 @@ refreshCloud();
 // Add to Home Screen: settings row, guide sheet and a one-off nudge on phones.
 initInstall({ $, t, onLanguageChange, isTouch: input.isTouch, cloud, toast: (m) => shop.toast(m) });
 onLanguageChange(refreshCloud);
-$('coin-btn').onclick = () => { $('wallet-panel').hidden = false; refreshWallet(); refreshItems(); };
+// Bank and stock balances under the cash, asked each time (game/wallet-assets.js, loaded on first open).
+const walletAssets = lazyPanel(() => import('./game/wallet-assets.js').then(({ createWalletAssets }) => createWalletAssets({ $, cloud, wallet })));
+$('coin-btn').onclick = () => { $('wallet-panel').hidden = false; refreshWallet(); refreshItems(); walletAssets.refresh(); };
 // Clothes live in the bag's Wardrobe tab (a grid, see BagUI's closet); everything
 // else (pets, ...) in the bag's collection.
 const isClothes = (id) => !!(ITEMS[id]?.wear || ITEMS[id]?.tee);
