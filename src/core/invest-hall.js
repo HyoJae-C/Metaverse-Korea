@@ -21,13 +21,16 @@ export const ROOM_INVEST = { w: 18, d: 14, h: 6 };
 
 export const INVEST_LAYOUT = {
   desk: { z: -4.4, w: 9, d: 0.9 }, // the counter across the back
-  board: { w: 11, h: 2.7, y: 4.2 }, // the price board on the back wall
+  // The back wall is two screens side by side (Yozi 2026-12-03): the price
+  // board on the left, one company's graph on the right, both big enough to
+  // read from the door.
+  board: { x: -4.4, w: 8.4, h: 3.6, y: 3.9 },
   sphere: { x: -5.6, z: 2.6, r: 1.15 }, // the openwork sphere
   sofas: [{ x: 5.6, z: 0.4 }, { x: 5.6, z: 3.0 }], // waiting sofas, facing the board
-  // the graph screen on the east wall (Yozi 2026-12-02), south of the lift
-  chart: { w: 6.4, h: 3.4, y: 3.3, z: 3.0 },
-  // the news screen on the west (glass) wall, across from the graph (Yozi 2026-12-02)
-  news: { w: 6.4, h: 3.4, y: 3.3, z: -0.8 },
+  chart: { x: 4.4, w: 8.4, h: 3.6, y: 3.9 },
+  // the news screen on the east wall, south of the lift (it was on the glass
+  // wall, where it was read at a slant against the light)
+  news: { w: 6.4, h: 3.4, y: 3.3, z: 3.0 },
   lift: { z: -2.4 }, // the lift up to the deck (stores.json sky63-deck), in the east wall
 };
 
@@ -194,11 +197,11 @@ export function buildInvestHall(store, ROOM, EXIT) {
   const draw = (rows, title = '모두증권 · MODU SECURITIES', opts) => { drawBoard(canvas.getContext('2d'), canvas.width, canvas.height, rows, title, opts); tex.needsUpdate = true; };
   draw(null);
   const board = new THREE.Mesh(new THREE.PlaneGeometry(B.w, B.h), new THREE.MeshBasicMaterial({ map: tex }));
-  board.position.set(0, B.y, -d / 2 + 0.06);
+  board.position.set(B.x, B.y, -d / 2 + 0.06);
   scene.add(board);
-  b.box(B.w + 0.3, B.h + 0.3, 0.04, 0, B.y, -d / 2 + 0.03, C.frame);
+  b.box(B.w + 0.3, B.h + 0.3, 0.04, B.x, B.y, -d / 2 + 0.03, C.frame);
 
-  // The graph screen on the east wall, in a dark frame (drawn by game/invest.js).
+  // The graph screen beside it, in a dark frame (drawn by game/invest.js).
   const G = Lo.chart;
   const gCanvas = document.createElement('canvas');
   gCanvas.width = 1024; gCanvas.height = Math.round(1024 * G.h / G.w);
@@ -208,12 +211,11 @@ export function buildInvestHall(store, ROOM, EXIT) {
   const drawGraph = (chart) => { drawChart(gCanvas.getContext('2d'), gCanvas.width, gCanvas.height, chart); gTex.needsUpdate = true; };
   drawGraph(null);
   const graph = new THREE.Mesh(new THREE.PlaneGeometry(G.w, G.h), new THREE.MeshBasicMaterial({ map: gTex }));
-  graph.position.set(w / 2 - 0.06, G.y, G.z);
-  graph.rotation.y = -Math.PI / 2;
+  graph.position.set(G.x, G.y, -d / 2 + 0.06);
   scene.add(graph);
-  b.box(0.04, G.h + 0.3, G.w + 0.3, w / 2 - 0.03, G.y, G.z, C.frame);
+  b.box(G.w + 0.3, G.h + 0.3, 0.04, G.x, G.y, -d / 2 + 0.03, C.frame);
 
-  // The news screen across from it, hung on the glass wall's frames (drawn by game/invest.js).
+  // The news screen on the east wall (drawn by game/invest.js).
   const N = Lo.news;
   const nCanvas = document.createElement('canvas');
   nCanvas.width = 1024; nCanvas.height = Math.round(1024 * N.h / N.w);
@@ -223,10 +225,10 @@ export function buildInvestHall(store, ROOM, EXIT) {
   const drawNewsWall = (title, lines, foot) => { drawNews(nCanvas.getContext('2d'), nCanvas.width, nCanvas.height, title, lines, foot); nTex.needsUpdate = true; };
   drawNewsWall('', null);
   const newsWall = new THREE.Mesh(new THREE.PlaneGeometry(N.w, N.h), new THREE.MeshBasicMaterial({ map: nTex }));
-  newsWall.position.set(-w / 2 + 0.2, N.y, N.z);
-  newsWall.rotation.y = Math.PI / 2;
+  newsWall.position.set(w / 2 - 0.06, N.y, N.z);
+  newsWall.rotation.y = -Math.PI / 2;
   scene.add(newsWall);
-  b.box(0.06, N.h + 0.3, N.w + 0.3, -w / 2 + 0.16, N.y, N.z, C.frame);
+  b.box(0.04, N.h + 0.3, N.w + 0.3, w / 2 - 0.03, N.y, N.z, C.frame);
 
   // Waiting sofas facing the board, a low table between them.
   const seats = [];

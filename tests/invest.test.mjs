@@ -178,10 +178,16 @@ test('모두증권 is in the 63 tower: its own door, a room that loads at the do
   assert.ok(INVEST_LAYOUT.board.w < ROOM_INVEST.w && INVEST_LAYOUT.desk.w < ROOM_INVEST.w);
 });
 
-test('the lobby\'s graph screen: on the east wall, a line of the last prices, red up and blue down', () => {
-  const G = INVEST_LAYOUT.chart;
-  assert.ok(G.z - G.w / 2 > INVEST_LAYOUT.lift.z + 1.6 && G.z + G.w / 2 < ROOM_INVEST.d / 2, 'clear of the lift and its sign');
-  assert.ok(G.w < ROOM_INVEST.d - 2 && G.y + G.h / 2 < ROOM_INVEST.h && G.y - G.h / 2 > 1.2, 'fits the wall, above head height');
+test('the lobby\'s back wall: the board on the left, the graph on the right; the news on the east wall', () => {
+  const G = INVEST_LAYOUT.chart, B = INVEST_LAYOUT.board, N = INVEST_LAYOUT.news;
+  assert.ok(B.x + B.w / 2 < G.x - G.w / 2, 'side by side, not over each other');
+  assert.ok(B.x - B.w / 2 > -ROOM_INVEST.w / 2 && G.x + G.w / 2 < ROOM_INVEST.w / 2, 'both on the wall');
+  for (const S of [B, G]) assert.ok(S.y + S.h / 2 < ROOM_INVEST.h && S.y - S.h / 2 > 1.9, 'under the ceiling, over the clerks\' heads');
+  assert.ok(B.h >= 3.5, 'text a third bigger than on the 2.7 m board');
+  assert.ok(N.z - N.w / 2 > INVEST_LAYOUT.lift.z + 1.6 && N.z + N.w / 2 < ROOM_INVEST.d / 2, 'the news: clear of the lift and its sign');
+  assert.ok(N.y + N.h / 2 < ROOM_INVEST.h && N.y - N.h / 2 > 1.2);
+  const hall = read('src/core/invest-hall.js');
+  assert.match(hall, /newsWall\.position\.set\(w \/ 2 - 0\.06, N\.y, N\.z\);/, 'on the east wall, no longer on the glass');
   const ctx = () => {
     const log = { strokes: [], texts: [] };
     const g = new Proxy({}, { get: (o, k) => (k in o ? o[k] : k === 'stroke' ? () => log.strokes.push(o.strokeStyle) : k === 'fillText' ? (t) => log.texts.push(String(t)) : () => {}), set: (o, k, v) => { o[k] = v; return true; } });
@@ -381,7 +387,7 @@ test('rumours read in their sector\'s own words, and the news says after how the
   for (const lang of Object.keys(THEME_NAME.all)) for (const k of ['rumorTrue', 'rumorFalse']) assert.ok(INVEST_TEXT[k][lang].includes('{x}'), `${k} ${lang}`);
   for (const lang of Object.keys(THEME_NAME.all)) assert.ok(INVEST_TEXT.newsWall[lang] && INVEST_TEXT.noNews[lang], lang);
   const hall = read('src/core/invest-hall.js');
-  assert.match(hall, /news: \{ w: 6\.4, h: 3\.4, y: 3\.3, z: -0\.8 \}/);
+  assert.match(hall, /news: \{ w: 6\.4, h: 3\.4, y: 3\.3, z: 3\.0 \}/);
   assert.match(hall, /investNews: \{ draw: drawNewsWall \}/);
 });
 
