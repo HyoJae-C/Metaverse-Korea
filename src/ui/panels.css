@@ -640,3 +640,17 @@
 .farm-now-cell.thirsty { border-color: #5aa7e0; background: #eef7ff; }
 .farm-now-cell.ripe { border-color: #e0a422; background: #fff3cf; }
 .farm-now-water { opacity: 0.7; }
+
+/* The wallet's "my money" box (game/wallet-assets.js). */
+.wallet-assets { display: grid; gap: 8px; margin: 0 0 12px; padding: 12px; border-radius: 16px; background: #fff; }
+.asset-title { font-size: 14px; }
+.asset-row { display: grid; gap: 2px; padding: 8px 10px; border-radius: 12px; background: #f6f8fc; }
+.asset-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.asset-name { font-weight: 700; }
+.asset-amt { font-size: 16px; }
+.asset-sub { color: var(--ink-soft); }
+.asset-sub.up { color: #d8452f; }
+.asset-sub.down { color: #2f6fd8; }
+.asset-total { display: flex; justify-content: space-between; align-items: baseline; padding: 4px 10px 0; border-top: 1px dashed #dde3ee; }
+.asset-total b { font-size: 18px; }
+.wallet-assets .fine { margin: 0; }
