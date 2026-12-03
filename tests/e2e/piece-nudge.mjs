@@ -62,6 +62,16 @@ await page.locator('#piece-pad [data-nudge="left"]').dispatchEvent('pointerup');
 assert(xa < x0 - 1 && xa === xb && box, `held, it runs to the wall and stops there: ${xa}`);
 await tap('left'); await wait(200);
 assert((await bed())[0] === xb, 'no further than the wall');
+// Against the back wall it still moves sideways (Yozi 2026-12-03: it didn't: the wall axis was re-snapped into the wall).
+await page.locator('#piece-pad [data-nudge="up"]').dispatchEvent('pointerdown');
+await wait(4000);
+await page.locator('#piece-pad [data-nudge="up"]').dispatchEvent('pointerup');
+const [xw, zw] = await bed();
+await page.locator('#piece-pad [data-nudge="right"]').click(); await wait(200);
+const [xr, zr] = await bed();
+assert(zw < z0 - 1 && zr === zw && Math.abs(xr - xw - 0.25) < 0.23, `against the back wall, ▶ still moves it: ${[xw, zw]} → ${[xr, zr]}`);
+await page.locator('#piece-pad [data-nudge="left"]').click(); await wait(200);
+assert((await bed())[0] < xr, 'and ◀ moves it back toward the side wall');
 // The other way round.
 await page.click('#piece-rotate'); await wait(200);
 await page.click('#piece-rotate-back'); await wait(200);
