@@ -5,6 +5,19 @@
 // language (繁體中文 is made from zh; a language left out reads the English).
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
+  { d: '2026-12-03', e: '🌐', t: {
+    en: "Modu Securities news now adds up: a run of ▲▲ makes the next likelier. Plus market news and rare ±30% days",
+    ko: "모두증권 소식이 쌓여요. ▲▲처럼 이어지면 다음 소식이 맞을 확률이 올라요. 시장 뉴스, 애매한 소식, 드문 ±30%도 생겼어요",
+    ja: "モドゥ証券のニュースが積み重なります。▲▲と続くと次が当たりやすく。市場ニュース、謎ニュース、まれな±30%も",
+    zh: "MODU证券的消息会累积：连续▲▲时下一条更可能成真。还有市场消息、奇怪消息和罕见的±30%",
+    es: "Las noticias de Modu Securities se acumulan: una racha ▲▲ hace más probable la siguiente. Y días raros de ±30%",
+    fr: "Les infos de Modu Securities s'additionnent : une série ▲▲ rend la suivante plus probable. Et de rares ±30 %",
+    id: "Kabar Modu Securities kini menumpuk: deret ▲▲ membuat berikutnya lebih mungkin. Ada juga hari ±30% yang langka",
+    th: "ข่าวโมดูซีเคียวริตีส์สะสมได้แล้ว: ถ้า ▲▲ ต่อเนื่อง ข่าวถัดไปยิ่งมีโอกาสจริง และมีวัน ±30% นานๆ ครั้ง",
+    vi: "Tin Modu Securities nay cộng dồn: chuỗi ▲▲ khiến tin sau dễ thành hơn. Thêm tin thị trường và ngày ±30% hiếm",
+    pt: "As notícias da Modu Securities se somam: uma sequência ▲▲ torna a próxima mais provável. E raros dias de ±30%",
+    ar: "أخبار مودو للأوراق المالية تتراكم: تتابع ▲▲ يرجّح الخبر التالي. وأخبار السوق وأيام ±30% نادرة",
+  } },
   { d: '2026-12-02', e: '🛋️', t: {
     en: "Decorating: arrows now nudge a chosen piece 25 cm at a time, and a second button turns it the other way",
     ko: "집 꾸미기: 고른 가구를 화살표로 25 cm씩 옮길 수 있어요. 반대 방향으로 돌리는 버튼도 생겼어요",
@@ -147,18 +160,5 @@ export const NEWS = [
     vi: "Tháp N Seoul và đỉnh Namsan lớn gấp 1,5 lần: quảng trường rộng hơn, tháp cao hơn",
     pt: "A N Seoul Tower e o topo de Namsan estão 1,5 vez maiores: praça mais ampla e torre mais alta",
     ar: "برج إن سيول وقمة نامسان صارا أكبر بمرة ونصف: ساحة أوسع وبرج أعلى",
-  } },
-  { d: '2026-12-02', e: '🏦', t: {
-    en: "New Seoul Bank branches in Euljiro, Seongsu, Gangnam and Yeouido: savings, term deposits, sending to friends",
-    ko: "서울은행 지점이 을지로·성수·강남·여의도에 열렸어요. 통장 저축, 정기예금, 친구에게 송금까지",
-    ja: "ソウル銀行の支店が乙支路・聖水・江南・汝矣島に。普通預金、定期預金、友だちへの送金も",
-    zh: "首尔银行在乙支路、圣水、江南、汝矣岛开了分行：储蓄、定期存款，还能给朋友转账",
-    es: "Nuevas sucursales del Seoul Bank en Euljiro, Seongsu, Gangnam y Yeouido: ahorro, plazos fijos y envíos",
-    fr: "Seoul Bank ouvre à Euljiro, Seongsu, Gangnam et Yeouido : épargne, dépôts à terme, virements entre amis",
-    id: "Cabang Seoul Bank di Euljiro, Seongsu, Gangnam, dan Yeouido: tabungan, deposito, dan transfer ke teman",
-    th: "ธนาคารโซลเปิดสาขาที่อึลจีโร ซองซู คังนัม และยออีโด ฝากออมทรัพย์ ฝากประจำ และโอนให้เพื่อน",
-    vi: "Ngân hàng Seoul mở chi nhánh ở Euljiro, Seongsu, Gangnam, Yeouido: tiết kiệm, gửi kỳ hạn, chuyển cho bạn",
-    pt: "Agências do Seoul Bank em Euljiro, Seongsu, Gangnam e Yeouido: poupança, depósitos a prazo e envios",
-    ar: "فروع جديدة لبنك سيول في أولجيرو وسونغسو وغانغنام ويوئيدو: ادخار وودائع لأجل وتحويل للأصدقاء",
   } },
 ];

@@ -6,7 +6,7 @@ import { localName, getLanguage } from '../core/i18n.js';
 import { won } from '../core/money.js';
 import { THEMES, THEME_ICON, INDEX, INVERSE, STOCKS, sectorOf, liveQuote, priceText, moodLevel, MOOD_ICON, pctText, unitsText, holdingWorth, sellUnits } from '../core/invest.js';
 import { COMPANIES } from '../data/invest-companies.js';
-import { rumorSet } from '../data/invest-rumors.js';
+import { rumorSet, kindSet } from '../data/invest-rumors.js';
 
 export const L = (o) => localName(o, getLanguage());
 export const fmt = (s, v = {}) => s.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? '');
@@ -63,8 +63,13 @@ export const INVEST_TEXT = {
   rumorFalse: { en: 'It did not happen: {x}', ko: '그렇게 되지 않았어요: {x}', ja: 'そうはならず：{x}', zh: '未能如愿：{x}', es: 'No se cumplió: {x}', ar: 'لم يتحقق: {x}', vi: 'Không thành: {x}', fr: 'Raté : {x}', pt: 'Não se confirmou: {x}', th: 'ไม่เป็นไปตามนั้น: {x}', id: 'Tidak terjadi: {x}' },
   newsWall: { en: 'MARKET NEWS', ko: '증권가 뉴스', ja: 'マーケットニュース', zh: '市场快讯', es: 'NOTICIAS DEL MERCADO', ar: 'أخبار السوق', vi: 'TIN THỊ TRƯỜNG', fr: 'INFOS MARCHÉ', pt: 'NOTÍCIAS DO MERCADO', th: 'ข่าวตลาด', id: 'KABAR PASAR' },
   noNews: { en: 'No news yet.', ko: '아직 뉴스가 없어요.', ja: 'まだニュースはありません。', zh: '暂无消息。', es: 'Aún no hay noticias.', ar: 'لا أخبار بعد.', vi: 'Chưa có tin nào.', fr: 'Pas encore de nouvelles.', pt: 'Ainda não há notícias.', th: 'ยังไม่มีข่าว', id: 'Belum ada kabar.' },
+  past: { en: 'last 7 days {a}', ko: '최근 7일 {a}', ja: '直近7日 {a}', zh: '近7天 {a}', es: 'últimos 7 días {a}', ar: 'آخر 7 أيام {a}', vi: '7 ngày qua {a}', fr: '7 derniers jours {a}', pt: 'últimos 7 dias {a}', th: '7 วันล่าสุด {a}', id: '7 hari terakhir {a}' },
+  odd: { en: '{t}: odd news about the boss…', ko: '{t}: 대표의 알 수 없는 소식…', ja: '{t}：社長の謎のニュース…', zh: '{t}：关于老板的奇怪消息…', es: '{t}: una noticia rara sobre el jefe…', ar: '{t}: خبر غريب عن المدير…', vi: '{t}: tin lạ về sếp…', fr: '{t} : une drôle de nouvelle sur le patron…', pt: '{t}: uma notícia estranha sobre o chefe…', th: '{t}: ข่าวแปลกๆ เกี่ยวกับผู้บริหาร…', id: '{t}: kabar aneh tentang bosnya…' },
+  macro: { en: 'Market news: several sectors may move together', ko: '시장 뉴스: 여러 업종이 함께 움직일 수 있어요', ja: '市場ニュース：複数の業種がいっしょに動くかも', zh: '市场消息：多个行业可能一起波动', es: 'Noticia del mercado: varios sectores pueden moverse juntos', ar: 'خبر السوق: قد تتحرك عدة قطاعات معًا', vi: 'Tin thị trường: nhiều ngành có thể cùng biến động', fr: 'Info marché : plusieurs secteurs peuvent bouger ensemble', pt: 'Notícia do mercado: vários setores podem se mover juntos', th: 'ข่าวตลาด: หลายกลุ่มธุรกิจอาจขยับพร้อมกัน', id: 'Kabar pasar: beberapa sektor bisa bergerak bersama' },
+  bigUp: { en: '{t}: something very big may be coming', ko: '{t}: 아주 큰 호재가 올 수도 있어요', ja: '{t}：とても大きな好材料が来るかも', zh: '{t}：可能有重大利好', es: '{t}: puede venir algo muy grande', ar: '{t}: قد يأتي خبر كبير جدًا', vi: '{t}: có thể sắp có tin rất lớn', fr: '{t} : quelque chose de très gros se prépare peut-être', pt: '{t}: pode vir algo muito grande', th: '{t}: อาจมีข่าวดีครั้งใหญ่', id: '{t}: mungkin ada kabar sangat besar' },
+  bigDown: { en: '{t}: a very big risk is in the air', ko: '{t}: 아주 큰 악재가 올 수도 있어요', ja: '{t}：とても大きな悪材料が来るかも', zh: '{t}：可能有重大利空', es: '{t}: hay un riesgo muy grande en el aire', ar: '{t}: خطر كبير جدًا يلوح', vi: '{t}: có thể sắp có rủi ro rất lớn', fr: '{t} : un très gros risque plane', pt: '{t}: há um risco muito grande no ar', th: '{t}: อาจมีข่าวร้ายครั้งใหญ่', id: '{t}: ada risiko sangat besar' },
   rumorEarly: { en: 'Order early: the sooner after the news, the more of its move you get, either way. Now about {p}%.', ko: '소식이 나온 뒤 일찍 주문할수록 그 변동을 더 많이 받아요. 잘돼도 안돼도요. 지금 주문하면 약 {p}%.', ja: 'ニュースが出てすぐ注文するほど、その値動きを多く受けます（どちらに転んでも）。今なら約{p}%。', zh: '消息出来后越早下单，受到的涨跌越多（无论结果如何）。现在下单约{p}%。', es: 'Cuanto antes ordenes tras la noticia, más de su movimiento recibes, salga bien o mal. Ahora: cerca del {p}%.', ar: 'كلما طلبت أبكر بعد الخبر نلت أكثر من حركته، أيًّا كانت النتيجة. الآن نحو {p}%.', vi: 'Đặt lệnh càng sớm sau tin, bạn càng nhận nhiều biến động của nó, dù kết quả thế nào. Bây giờ khoảng {p}%.', fr: 'Plus tu passes ton ordre tôt après l\'info, plus tu prends de son mouvement, dans un sens ou dans l\'autre. Maintenant : environ {p} %.', pt: 'Quanto antes você ordenar após a notícia, mais do movimento dela recebe, dê certo ou não. Agora: cerca de {p}%.', th: 'ยิ่งสั่งเร็วหลังมีข่าว ยิ่งได้รับความเคลื่อนไหวของมันมาก ไม่ว่าผลจะเป็นอย่างไร ตอนนี้ประมาณ {p}%', id: 'Makin cepat order setelah kabar, makin besar bagian pergerakannya yang kamu dapat, apa pun hasilnya. Sekarang sekitar {p}%.' },
-  rumorHow: { en: 'Company news comes out before the next price. It works out more often than not, but not always.', ko: '다음 가격이 나오기 전에 회사 소식이 먼저 나와요. 소식대로 될 때가 더 많지만 안 될 때도 있어요.', ja: '次の価格が出る前に会社のニュースが出ます。そのとおりになることが多いですが、ならないこともあります。', zh: '下一个价格公布前会先有公司消息。多数时候会如其所言，但也有落空的时候。', es: 'Antes del próximo precio salen noticias de las empresas. Suelen cumplirse, pero no siempre.', ar: 'تصدر أخبار الشركات قبل السعر التالي. تتحقق في أغلب الأحيان لكن ليس دائمًا.', vi: 'Tin công ty ra trước giá tiếp theo. Thường thành hiện thực, nhưng không phải lúc nào cũng vậy.', fr: 'Des infos d\'entreprise sortent avant le prochain prix. Elles se confirment le plus souvent, mais pas toujours.', pt: 'Notícias das empresas saem antes do próximo preço. Costumam se confirmar, mas nem sempre.', th: 'ข่าวบริษัทจะออกก่อนราคาถัดไป ส่วนใหญ่มักเป็นไปตามข่าว แต่ก็ไม่เสมอไป', id: 'Kabar perusahaan keluar sebelum harga berikutnya. Biasanya terjadi, tetapi tidak selalu.' },
+  rumorHow: { en: 'News comes out before the next price. A company whose news has gone the same way lately (▲▲) is likelier to do so again, but falls harder if it breaks.', ko: '다음 가격 전에 소식이 먼저 나와요. 최근 같은 방향으로 이어진 회사(▲▲)는 소식대로 될 때가 더 많지만, 어긋나면 더 크게 움직여요.', ja: '次の価格の前にニュースが出ます。最近同じ方向が続いた会社（▲▲）はそのとおりになりやすいですが、外れると大きく動きます。', zh: '下一个价格公布前会先有消息。近期同方向连续的公司（▲▲）更容易如其所言，但落空时波动更大。', es: 'Las noticias salen antes del próximo precio. Una empresa con noticias recientes en la misma dirección (▲▲) suele repetir, pero cae más si falla.', ar: 'تصدر الأخبار قبل السعر التالي. الشركة التي سارت أخبارها مؤخرًا في اتجاه واحد (▲▲) يرجح أن تكرره، لكنها تتحرك أكثر إن خاب.', vi: 'Tin ra trước giá tiếp theo. Công ty có tin gần đây cùng một hướng (▲▲) dễ lặp lại hơn, nhưng biến động mạnh hơn nếu trật.', fr: 'Les infos sortent avant le prochain prix. Une entreprise dont les infos récentes vont dans le même sens (▲▲) a plus de chances de continuer, mais bouge plus fort si ça casse.', pt: 'As notícias saem antes do próximo preço. Uma empresa com notícias recentes na mesma direção (▲▲) tende a repetir, mas se move mais se falhar.', th: 'ข่าวจะออกก่อนราคาถัดไป บริษัทที่ข่าวช่วงนี้ไปทางเดียวกัน (▲▲) มักเป็นไปตามข่าวมากขึ้น แต่ถ้าพลาดจะขยับแรงกว่า', id: 'Kabar keluar sebelum harga berikutnya. Perusahaan dengan kabar searah belakangan ini (▲▲) lebih mungkin mengulang, tetapi bergerak lebih besar jika meleset.' },
   sector: { en: 'Sector: {t}', ko: '업종: {t}', ja: '業種：{t}', zh: '行业：{t}', es: 'Sector: {t}', ar: 'القطاع: {t}', vi: 'Ngành: {t}', fr: 'Secteur : {t}', pt: 'Setor: {t}', th: 'กลุ่มธุรกิจ: {t}', id: 'Sektor: {t}' },
   moved: { en: 'Themes became company shares. A theme you held was split half and half into its sector\'s two companies; what it is worth and what you paid are unchanged.', ko: '테마 투자가 회사 주식으로 바뀌었어요. 가지고 있던 테마는 그 업종의 두 회사로 반반 나뉘었고, 평가액과 산 금액은 그대로예요.', ja: 'テーマ投資が会社の株に変わりました。持っていたテーマはその業種の2社に半分ずつ分けられ、評価額と購入額はそのままです。', zh: '主题投资已改为公司股票。你持有的主题已对半分到该行业的两家公司，市值和买入金额不变。', es: 'Los temas pasaron a ser acciones de empresas. El tema que tenías se dividió a medias entre las dos empresas de su sector; su valor y lo que pagaste no cambian.', ar: 'تحوّلت القطاعات إلى أسهم شركات. قُسِّم ما كنت تملكه مناصفةً بين شركتَي القطاع، والقيمة وما دفعته لم يتغيرا.', vi: 'Đầu tư theo chủ đề đã đổi thành cổ phiếu công ty. Chủ đề bạn giữ được chia đôi cho hai công ty cùng ngành; giá trị và số tiền đã trả không đổi.', fr: 'Les thèmes sont devenus des actions d\'entreprises. Le thème que tu détenais a été partagé à parts égales entre les deux entreprises de son secteur ; sa valeur et ce que tu as payé ne changent pas.', pt: 'Os temas viraram ações de empresas. O tema que você tinha foi dividido meio a meio entre as duas empresas do setor; o valor e o que você pagou não mudam.', th: 'การลงทุนแบบธีมเปลี่ยนเป็นหุ้นบริษัทแล้ว ธีมที่คุณถืออยู่ถูกแบ่งครึ่งให้สองบริษัทในกลุ่มธุรกิจนั้น มูลค่าและเงินที่จ่ายไปยังเท่าเดิม', id: 'Tema berubah menjadi saham perusahaan. Tema yang kamu pegang dibagi rata ke dua perusahaan di sektornya; nilai dan yang kamu bayar tidak berubah.' },
   indexAbout: { en: 'The whole market in one: it moves by the average of the 26 companies.', ko: '시장 전체를 한 번에: 26개 회사의 평균만큼 움직여요.', ja: '市場全体をまとめて：26社の平均と同じだけ動きます。', zh: '一次买下整个市场：按26家公司的平均涨跌变动。', es: 'Todo el mercado en uno: se mueve con el promedio de las 26 empresas.', ar: 'السوق كله في واحد: يتحرك بمتوسط الشركات الـ26.', vi: 'Cả thị trường trong một: biến động theo mức trung bình của 26 công ty.', fr: 'Tout le marché en un : il suit la moyenne des 26 entreprises.', pt: 'O mercado inteiro em um: move-se pela média das 26 empresas.', th: 'ทั้งตลาดในตัวเดียว: เคลื่อนไหวตามค่าเฉลี่ยของ 26 บริษัท', id: 'Seluruh pasar dalam satu: bergerak mengikuti rata-rata 26 perusahaan.' },
@@ -122,16 +127,33 @@ export function moodText(mk) {
 // The rumours about the next price, as lines: [{ text, dir }] (what is said,
 // never whether it is so: the server keeps that). Korean and English read the
 // sector's own sentences (data/invest-rumors.js); the rest a general one.
+// News of another kind (supabase/096_invest_stories.sql): 'macro' the whole
+// market's, 'big' a huge day in the air, 'odd' a line nobody can read.
+const NEWS_ICON = { co: '📢', macro: '🌐', big: '🚨', odd: '🤔' };
+const kindOf = (r) => (NEWS_ICON[r?.kind] ? r.kind : 'co');
 const rumorSay = (r, i, at) => {
-  const lang = getLanguage();
+  const lang = getLanguage(), kind = kindOf(r);
+  if (kind !== 'co') {
+    const name = kind === 'macro' ? '' : themeName(r.theme), own = kindSet(kind, r.dir, r.n, lang);
+    if (kind === 'odd') { const base = fmt(own || L(INVEST_TEXT.odd), { t: name }); return i === 0 ? base : `${base} ${i === 1 ? '▲' : '▼'}`; }
+    if (own) return fmt(own[i], { t: name });
+    const base = kind === 'macro' ? L(INVEST_TEXT.macro) : fmt(L(INVEST_TEXT[r.dir > 0 ? 'bigUp' : 'bigDown']), { t: name });
+    return i === 0 ? base : fmt(L(INVEST_TEXT[i === 1 ? 'rumorTrue' : 'rumorFalse']), { x: base });
+  }
   const set = rumorSet(sectorOf(r.theme), r.dir, r.n, lang, r.at || at, r.theme);
   if (set) return fmt(set[i], { t: themeName(r.theme) });
   const base = fmt(L(INVEST_TEXT.news[(r.dir > 0 ? 'up' : 'down') + Math.min(3, Math.max(1, Number(r.n) || 1))]), { t: themeName(r.theme) });
   return i === 0 ? base : fmt(L(INVEST_TEXT[i === 1 ? 'rumorTrue' : 'rumorFalse']), { x: base });
 };
-const rumorOk = (r) => r && (r.dir === 1 || r.dir === -1) && sectorOf(r.theme);
+const rumorOk = (r) => r && (r.dir === 1 || r.dir === -1 || (r.kind === 'odd' && r.dir === 0)) && (r.kind === 'macro' || sectorOf(r.theme));
+// Which line says how it came out, and the way the price was pushed: odd news
+// went the way the server now says; the rest as said if true, the other way if not.
+const outLine = (r) => (kindOf(r) === 'odd' ? (r.dir > 0 ? 1 : 2) : r.truth ? 1 : 2);
+const outDir = (r) => (kindOf(r) === 'odd' || r.truth ? r.dir : -r.dir);
+// What happened to the company in the last 7 days, newest last, as arrows ('▲▲▼'); '' with nothing.
+const pastText = (r) => (Array.isArray(r.past) ? r.past.slice(-5).map((v) => (v > 0 ? '▲' : v < 0 ? '▼' : '')).join('') : '');
 export function rumorLines(mk) {
-  return (mk?.rumors || []).filter(rumorOk).map((r) => ({ dir: r.dir, text: fmt(L(INVEST_TEXT.rumor), { x: rumorSay(r, 0, mk.next) }) }));
+  return (mk?.rumors || []).filter(rumorOk).map((r) => ({ dir: r.dir, kind: kindOf(r), icon: NEWS_ICON[kindOf(r)], past: pastText(r), text: fmt(L(INVEST_TEXT.rumor), { x: rumorSay(r, 0, mk.next) }) }));
 }
 // How much of a rumour's move an order placed now still gets (0-100): all of
 // it as the rumour comes out, none at the price time (supabase 091
@@ -146,7 +168,7 @@ export function rumorShare(mk, now = Date.now()) {
 // way the price was pushed (the other way from the rumour when it was false).
 export function rumorResults(mk) {
   return (mk?.results || []).filter((r) => rumorOk(r) && typeof r.truth === 'boolean').map((r) => ({
-    truth: r.truth, dir: r.truth ? r.dir : -r.dir, text: rumorSay(r, r.truth ? 1 : 2, mk.at),
+    truth: r.truth, dir: outDir(r), text: rumorSay(r, outLine(r), mk.at),
   }));
 }
 // The month's news (cloud.investNews → supabase invest_news): a line for each
@@ -156,9 +178,9 @@ export function newsFeed(items) {
   return (Array.isArray(items) ? items : []).filter(rumorOk).map((r) => {
     const out = typeof r.truth === 'boolean';
     return {
-      at: r.at, kind: !out ? 'rumor' : r.truth ? 'true' : 'false', dir: !out ? 0 : r.truth ? r.dir : -r.dir,
-      icon: !out ? '📢' : r.truth ? '📰' : '❗',
-      text: !out ? fmt(L(INVEST_TEXT.rumor), { x: rumorSay(r, 0) }) : rumorSay(r, r.truth ? 1 : 2),
+      at: r.at, kind: !out ? 'rumor' : r.truth ? 'true' : 'false', dir: !out ? 0 : outDir(r),
+      icon: !out ? NEWS_ICON[kindOf(r)] : r.truth ? '📰' : '❗',
+      text: !out ? fmt(L(INVEST_TEXT.rumor), { x: rumorSay(r, 0) }) : rumorSay(r, outLine(r)),
     };
   });
 }
@@ -317,7 +339,7 @@ export class InvestUI {
     this._frame(place,
       el('p', 'invest-bal', fmt(L(INVEST_TEXT.balance), { n: won(coins) })),
       ...(mood ? [el('p', 'invest-mood', mood), el('p', 'fine invest-mood-src', fmt(L(INVEST_TEXT.moodSource), { day: dayText(mk.mood_day) }))] : []),
-      ...(rumors.length ? [...rumors.map((r) => el('p', 'invest-news invest-rumor ' + (r.dir > 0 ? 'invest-up' : 'invest-down'), '📢 ' + r.text)), el('p', 'fine invest-mood-src', L(INVEST_TEXT.rumorHow) + (share == null ? '' : ' ' + fmt(L(INVEST_TEXT.rumorEarly), { p: share })))] : []),
+      ...(rumors.length ? [...rumors.map((r) => el('p', 'invest-news invest-rumor ' + (r.dir > 0 ? 'invest-up' : r.dir < 0 ? 'invest-down' : ''), r.icon + ' ' + r.text + (r.past ? ' · ' + fmt(L(INVEST_TEXT.past), { a: r.past }) : ''))), el('p', 'fine invest-mood-src', L(INVEST_TEXT.rumorHow) + (share == null ? '' : ' ' + fmt(L(INVEST_TEXT.rumorEarly), { p: share })))] : []),
       ...results.map((r) => el('p', 'invest-news invest-result ' + (r.dir > 0 ? 'invest-up' : 'invest-down'), (r.truth ? '📰 ' : '❗ ') + r.text)),
       ...news.slice(0, 3), rows,
       ...(mk.open ? [mine] : [el('p', 'order-hint', L(mk.look ? INVEST_TEXT.look : INVEST_TEXT.soon))]),

@@ -499,3 +499,55 @@ test('the home computer lists the last 7 days\' news, standing still, today firs
   assert.match(g, /onNews: where === 'desk' \? null : newsPage/); // (the lobby has its own screen)
   assert.match(read('src/ui/invest-ui.js'), /news\(place, \{ items, today, onBack \}\)/);
 });
+
+test('news adds up over 7 days, and there is market news, odd news and a rare big day (096)', async () => {
+  const { MACRO_NEWS, BIG_NEWS, ODD_NEWS, kindSet } = await import('../src/data/invest-rumors.js');
+  const sql = read('supabase/096_invest_stories.sql');
+  // The odds multiply with the level, and the sizes follow it.
+  assert.match(sql, /hit := power\(s\.invest_rumor_hit, lv\) \/ \(power\(s\.invest_rumor_hit, lv\) \+ power\(1 - s\.invest_rumor_hit, lv\)\);/);
+  assert.match(sql, /update public\.wallet_settings set invest_rumor_hit = 0\.62 where id = 1;/);
+  assert.match(sql, /greatest\(0, least\(3, 1 \+ coalesce\(sum\(/, 'the level: 1 for itself, 0 to 3');
+  assert.match(sql, /1 - extract\(epoch from \(p_at - x\.at\)\) \/ 604800\.0/, 'old news fades over 7 days');
+  assert.match(sql, /x\.kind in \('co', 'big'\)\) or \(x\.kind = 'macro'/, 'odd news never counts');
+  const odds = (lv, h = 0.62) => h ** lv / (h ** lv + (1 - h) ** lv);
+  assert.deepEqual([0, 1, 2, 3].map((l) => Math.round(odds(l) * 100)), [50, 62, 73, 81]);
+  // Never the level or an odd line's way before its price.
+  const market = sql.slice(sql.indexOf('function public.invest_market()'), sql.indexOf('function public.invest_news('));
+  assert.ok(!/lvl|'miss'|'size'/.test(market), 'the level and sizes stay on the server');
+  assert.match(market, /'dir', case when x\.kind = 'odd' then 0 else x\.dir end/);
+  assert.match(sql, /'dir', case when x\.kind = 'odd' and x\.at > d then 0 else x\.dir end/);
+  assert.match(sql, /r\.at <= d or \(now\(\) at time zone 'Asia\/Seoul'\) >= r\.at - interval '90 minutes'/, 'news is not listed before it is out');
+  // A big day: 20 to 30%, few happen; each draw in a query of its own (an ORDER BY random() beside it hands it the sort's number).
+  assert.match(sql, /sz := round\(\(0\.20 \+ random\(\) \* 0\.10\)::numeric, 4\);/);
+  assert.match(sql, /random\(\) < s\.invest_big_hit, sz, round\(sz \* 0\.17, 4\), 'big'/);
+  assert.ok(!/random\(\) < [^\n]*\n\s*from public\.invest_themes x where[^\n]*order by random\(\)/.test(sql));
+  assert.match(sql, /invest_rumors_size_check check \(size > 0 and size <= 0\.35\)/);
+  // The words.
+  assert.equal(MACRO_NEWS.length, 8);
+  for (const mset of MACRO_NEWS) for (const way of ['up', 'down']) for (const lang of ['ko', 'en']) {
+    assert.equal(mset[way][lang].length, 3);
+    for (const line of mset[way][lang]) assert.ok(line.length <= 72 && !/소문|\{t\}/.test(line), line);
+  }
+  for (const mset of MACRO_NEWS) for (const way of ['up', 'down']) assert.match(mset[way].ko[0], /(다는|라는) 입장$/);
+  for (const way of ['up', 'down']) for (const b of BIG_NEWS[way]) { assert.match(b.ko[0], /(다는|라는) 입장$/); for (const lang of ['ko', 'en']) for (const line of b[lang]) assert.ok(line.includes('{t}') && line.length <= 72, line); }
+  assert.equal(ODD_NEWS.length, 10);
+  for (const o of ODD_NEWS) for (const lang of ['ko', 'en']) assert.ok(o[lang].includes('{t}') && o[lang].length <= 72 && !/강남스타일|Gangnam/.test(o[lang]), o[lang]);
+  assert.equal(kindSet('macro', -1, 1, 'ko')[0], '산유국 모임, 원유 증산을 논의 중이라는 입장');
+  assert.equal(kindSet('odd', 0, 2, 'ko'), '{t} 대표, 탕수육 찍먹파냐 부먹파냐 토론한 것으로 밝혀져…');
+  assert.equal(kindSet('big', 1, 9, 'ja'), null);
+  // On the window.
+  const lines = rumorLines({ next: '2026-12-03 12:00', rumors: [{ theme: 'all', kind: 'macro', dir: 1, n: 4 }, { theme: 'beauty2', kind: 'co', dir: 1, n: 1, past: [1, -1, 1, 1, 1, -1, 1] }, { theme: 'game1', kind: 'odd', dir: 0, n: 1 }, { theme: 'bank2', kind: 'big', dir: -1, n: 2 }, { theme: 'semi1', dir: 0, n: 1 }] });
+  assert.deepEqual(lines.map((l) => [l.kind, l.icon, l.dir]), [['macro', '🌐', 1], ['co', '📢', 1], ['odd', '🤔', 0], ['big', '🚨', -1]]);
+  assert.equal(lines[1].past, '▲▲▲▼▲', 'the last five');
+  assert.equal(lines[0].past, '');
+  assert.ok(lines[2].text.includes(company('game1').name.en) && lines[3].text.includes(company('bank2').name.en));
+  const out = rumorResults({ at: '2026-12-03 10:30', results: [{ theme: 'game1', kind: 'odd', dir: -1, n: 1, truth: true }, { theme: 'all', kind: 'macro', dir: 1, n: 2, truth: false }, { theme: 'bank2', kind: 'big', dir: -1, n: 1, truth: false }] });
+  assert.deepEqual(out.map((r) => r.dir), [-1, -1, 1]);
+  assert.ok(out[0].text.endsWith('▼') && /on hold/.test(out[1].text) && /nothing wrong/.test(out[2].text));
+  const feed = newsFeed([{ at: '2026-12-03 12:00', theme: 'game1', kind: 'odd', dir: 0, n: 3, truth: null }, { at: '2026-12-03 10:30', theme: 'game2', kind: 'odd', dir: 1, n: 3, truth: true }]);
+  assert.deepEqual(feed.map((f) => [f.kind, f.dir, f.icon]), [['rumor', 0, '🤔'], ['true', 1, '📰']]);
+  for (const lang of Object.keys(THEME_NAME.all)) {
+    for (const k of ['odd', 'bigUp', 'bigDown']) assert.ok(INVEST_TEXT[k][lang].includes('{t}'), `${k} ${lang}`);
+    assert.ok(INVEST_TEXT.macro[lang] && INVEST_TEXT.past[lang].includes('{a}'), lang);
+  }
+});
