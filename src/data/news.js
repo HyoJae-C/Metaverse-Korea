@@ -5,6 +5,19 @@
 // language (繁體中文 is made from zh; a language left out reads the English).
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
+  { d: '2026-12-03', e: '🪑', t: {
+    en: "Hwanghak Used Furniture opens by Dongmyo: sell spare furniture, buy others', or lay it out at Potato Market",
+    ko: "동묘에 황학 중고가구가 문을 열었어요. 안 쓰는 가구를 팔고, 남이 판 가구를 살 수 있어요. 감자마켓 돗자리에도 올릴 수 있어요",
+    ja: "東廟にファンハク中古家具がオープン。使わない家具を売って、ほかの人の家具を買えます。ポテトマーケットにも並べられます",
+    zh: "东庙的黄鹤二手家具开张了：卖掉不用的家具，买别人卖的家具，也能摆到土豆市场的垫子上",
+    es: "Abre Hwanghak Used Furniture en Dongmyo: vende muebles sin uso, compra los de otros o llévalos a Potato Market",
+    fr: "Hwanghak Used Furniture ouvre à Dongmyo : vends tes meubles, achète ceux des autres, ou passe au Potato Market",
+    id: "Hwanghak Used Furniture buka di Dongmyo: jual furnitur tak terpakai, beli punya orang, atau ke Potato Market",
+    th: "ร้านเฟอร์นิเจอร์มือสองฮวังฮักเปิดที่ทงมโย: ขายเฟอร์นิเจอร์ที่ไม่ใช้ ซื้อของคนอื่น หรือวางที่โปเตโต้มาร์เก็ต",
+    vi: "Hwanghak Used Furniture mở ở Dongmyo: bán đồ nội thất không dùng, mua đồ người khác, hoặc bày ở Potato Market",
+    pt: "Abre a Hwanghak Used Furniture em Dongmyo: venda móveis sem uso, compre os de outros ou leve ao Potato Market",
+    ar: "افتتاح هوانغهاك للأثاث المستعمل في دونغميو: بِع أثاثك غير المستخدم واشترِ أثاث الآخرين أو اعرضه في سوق البطاطس",
+  } },
   { d: '2026-12-03', e: '🌐', t: {
     en: "Modu Securities news now adds up: a run of ▲▲ makes the next likelier. Plus market news and rare ±30% days",
     ko: "모두증권 소식이 쌓여요. ▲▲처럼 이어지면 다음 소식이 맞을 확률이 올라요. 시장 뉴스, 애매한 소식, 드문 ±30%도 생겼어요",
@@ -147,18 +160,5 @@ export const NEWS = [
     vi: "Đi thang máy ở sảnh tòa 63 lên đài quan sát tầng 60: sông Hàn bên dưới, Namsan và Bukhansan phía xa",
     pt: "Pegue o elevador da torre 63 até o mirante do 60º andar: o Han lá embaixo, Namsan e Bukhansan ao longe",
     ar: "اصعد بالمصعد من ردهة برج 63 إلى منصة الطابق 60: نهر الهان تحتك، ونامسان وبوكهانسان في البعيد",
-  } },
-  { d: '2026-12-02', e: '🗼', t: {
-    en: "N Seoul Tower and the Namsan summit are 1.5 times bigger now: a wider plaza and a taller tower",
-    ko: "남산타워와 정상 광장이 1.5배 커졌어요. 더 넓은 광장, 더 높은 타워를 만나 보세요",
-    ja: "Nソウルタワーと南山の山頂広場が1.5倍に。広い広場と高いタワーをどうぞ",
-    zh: "N首尔塔和南山山顶广场放大到1.5倍：广场更宽，塔更高",
-    es: "La N Seoul Tower y la cima de Namsan son 1,5 veces más grandes: plaza más amplia y torre más alta",
-    fr: "La N Seoul Tower et le sommet de Namsan sont 1,5 fois plus grands : place plus vaste, tour plus haute",
-    id: "N Seoul Tower dan puncak Namsan kini 1,5 kali lebih besar: alun-alun lebih luas, menara lebih tinggi",
-    th: "N Seoul Tower และลานยอดเขานัมซานใหญ่ขึ้น 1.5 เท่า ลานกว้างขึ้น ตึกสูงขึ้น",
-    vi: "Tháp N Seoul và đỉnh Namsan lớn gấp 1,5 lần: quảng trường rộng hơn, tháp cao hơn",
-    pt: "A N Seoul Tower e o topo de Namsan estão 1,5 vez maiores: praça mais ampla e torre mais alta",
-    ar: "برج إن سيول وقمة نامسان صارا أكبر بمرة ونصف: ساحة أوسع وبرج أعلى",
   } },
 ];

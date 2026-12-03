@@ -8,14 +8,21 @@
 // game: { scene, spot (the potatomarket landmark: x, z, spots [[dx, dz, ry]]),
 // stalls (the "fleastall" landmarks round the plaza: x, z, ry, c),
 // wallet, inventory, receipts, items, shop, sfx, refreshWallet, refreshItems,
-// newOpId, takeOff(id), resync() (fetch the balance again: a sale while away) }.
+// newOpId, takeOff(id), resync() (fetch the balance again: a sale while away),
+// stores() (the shops, for home pieces' new prices) }.
 import * as THREE from 'three';
 import { makeMat, MAT, MAT_COLORS } from '../core/picnic-mat.js';
 import { MarketClient, MARKET, priceRange, sellerGets, clampPrice, listable, mats, layout, newlySold } from '../core/market.js';
 import { MY_MAT } from './potato-market-near.js';
 import { t } from '../core/i18n.js';
 import { L } from '../ui/pocha-ui.js';
+import { canHaveMany } from '../core/inventory.js';
+import { furnitureById } from '../core/furniture.js';
+import { furniturePrices, matPieces, placedCounts, spareReceipt } from '../core/used-furniture.js';
 
+// Home pieces go on mats too (Yozi 2026-12-03): a spare copy each, at most
+// one of a kind on a mat (core/used-furniture.js).
+const isPiece = (items, id) => !!(items[id]?.furniture || items[id]?.lamp) && canHaveMany(id);
 const SHOW = 120; // m: mats drawn this close
 const PLAZA = 17; // m from the plaza's centre: "browse the market"
 const BY_MAT = 2.2; // m from a mat: "look at this mat"
@@ -34,6 +41,9 @@ export function createPotatoMarket(game) {
   const { spot, items } = game;
   const client = new MarketClient(game.wallet);
   let rules = null, rows = null, mine = null, busy = false, wait = 0, near = false;
+  let priceMap = null;
+  const prices = () => (priceMap ??= furniturePrices(game.stores?.() || []));
+  const pieces = () => matPieces({ inventory: game.inventory, items, receipts: game.receipts, placed: placedCounts(globalThis.localStorage, furnitureById), canHaveMany, prices: prices() });
   const centre = { x: spot.x, z: spot.z };
   // Mats fill the middle of the plaza first.
   const spots = (spot.spots || []).map(([dx, dz, ry = 0]) => ({ x: spot.x + dx, z: spot.z + dz, ry, d: Math.hypot(dx, dz) }))
@@ -76,7 +86,7 @@ export function createPotatoMarket(game) {
     n++;
   };
   function draw() {
-    const list = rows ? mats(rows, items, rules?.openMax || MARKET.openMax) : [];
+    const list = rows ? mats(rows, items, rules?.openMax || MARKET.openMax, prices()) : [];
     const placed = layout(list, stalls.length, spots.length);
     drawn = [];
     n = 0;
@@ -157,6 +167,12 @@ export function createPotatoMarket(game) {
   }
   function putBack(item, rc, list) {
     if (!items[item]) return;
+    if (isPiece(items, item)) { // one more copy, with its receipt
+      if (!game.inventory.addCopy(item)) return;
+      if (rc?.paid > 0) game.receipts[game.inventory.count(item) > 1 ? 'recordCopy' : 'record'](item, rc.paid, rc.op, null);
+      game.refreshItems?.();
+      return;
+    }
     game.inventory.add(item);
     if (rc?.paid > 0) game.receipts.record(item, rc.paid, rc.op, null, list);
     game.refreshItems?.();
@@ -178,8 +194,8 @@ export function createPotatoMarket(game) {
 
   // ---- what a tap does ----
   async function buy(th) {
-    const it = items[th.item];
-    if (!it || game.inventory.has(th.item)) return null;
+    const it = items[th.item], piece = isPiece(items, th.item);
+    if (!it || (piece ? !game.inventory.canAdd(th.item) : game.inventory.has(th.item))) return null;
     const op = game.newOpId();
     const note = { name: it.name, at: { en: 'Potato Market', ko: '감자마켓' } };
     const res = await client.buy(th.id, op, note);
@@ -187,10 +203,16 @@ export function createPotatoMarket(game) {
       if (res.why === 'gone') await refresh();
       return why(res.why === 'poor' ? { why: 'poor', short: Math.max(0, th.price - game.wallet.coins) } : res, L(it.name));
     }
-    game.inventory.add(th.item);
     // Its receipt: back to a vintage shop or onto my own mat, priced from
     // its new price (res.list), not what I paid.
-    game.receipts.record(th.item, res.n, op, note, res.list);
+    if (piece) {
+      game.inventory.addCopy(th.item);
+      game.receipts[game.inventory.count(th.item) > 1 ? 'recordCopy' : 'record'](th.item, res.n, op, note);
+      game.labelDecor?.();
+    } else {
+      game.inventory.add(th.item);
+      game.receipts.record(th.item, res.n, op, note, res.list);
+    }
     game.refreshWallet();
     game.sfx.pop?.();
     game.shop.toast(t('potato.bought') + ' ' + (it.emoji || '👕') + ' ' + L(it.name));
@@ -199,20 +221,23 @@ export function createPotatoMarket(game) {
     return t('potato.bought');
   }
   async function put(id, price) {
-    const it = items[id], rc = game.receipts.get(id);
+    const piece = isPiece(items, id);
+    const it = items[id], rc = piece ? spareReceipt(game.receipts, id) : game.receipts.get(id);
     if (!it || !rc || !game.inventory.has(id)) return null;
+    // A home piece: only a copy that isn't standing at home.
+    if (piece && !pieces().some((r) => r.id === id)) return t('usedf.atHome');
     const res = await client.list(id, price, rc);
     if (!res.ok) {
       // It drops out of the list below, so say why where it can't be
       // missed (a small line in the panel read as "it went on the mat").
       const msg = why(res, L(it.name));
-      if (res.why === 'noref' || res.why === 'sold') { game.receipts.forget(id); game.shop.toast(msg); }
+      if (res.why === 'noref' || res.why === 'sold') { if (piece) game.receipts.forgetCopy(id, rc.i); else game.receipts.forget(id); game.shop.toast(msg); }
       return msg;
     }
     // On the mat: it leaves the closet (and comes back if taken back).
-    game.takeOff(id);
+    if (it.wear) game.takeOff(id);
     game.inventory.remove(id);
-    game.receipts.forget(id);
+    if (piece) { game.receipts.forgetCopy(id, rc.i); game.labelDecor?.(); } else game.receipts.forget(id);
     game.refreshItems?.();
     game.sfx.pop?.();
     await Promise.all([checkMine(), refresh()]);
@@ -279,7 +304,7 @@ export function createPotatoMarket(game) {
     return r;
   };
   function renderMats() {
-    const list = mats(rows, items, rules.openMax).filter((m) => ui.only == null || m.mat === ui.only);
+    const list = mats(rows, items, rules.openMax, prices()).filter((m) => ui.only == null || m.mat === ui.only);
     if (!list.length) { root.append(el('p', 'fine', t('potato.empty'))); return; }
     for (const m of list) {
       const st = stalls.find((o) => o.m?.mat === m.mat);
@@ -288,7 +313,7 @@ export function createPotatoMarket(game) {
       root.append(el('h4', 'resale-rack', head));
       const box = el('div', 'fish-list');
       for (const th of m.things) {
-        const it = items[th.item], name = L(it.name), have = game.inventory.has(th.item);
+        const it = items[th.item], name = L(it.name), have = isPiece(items, th.item) ? !game.inventory.canAdd(th.item) : game.inventory.has(th.item);
         const b = el('button', 'chip', t('used.buy', { n: th.price }));
         b.disabled = busy || m.mine || have;
         const q = t('potato.ask', { name, seller, n: th.price });
@@ -301,6 +326,7 @@ export function createPotatoMarket(game) {
   function renderMine() {
     const max = rules.openMax, open = (mine || []).filter((x) => x.status === 'open' && !x.expired);
     root.append(el('p', 'fine', t('potato.rule', { n: max, min: rules.minPct, max: rules.maxPct, fee: rules.feePct, days: rules.days })));
+    root.append(el('p', 'fine', t('potato.pieces')));
     root.append(el('h4', 'resale-rack', '🧺 ' + t('potato.onMat', { n: open.length, max })));
     const box = el('div', 'fish-list');
     for (const x of open) {
@@ -318,7 +344,7 @@ export function createPotatoMarket(game) {
     if (box.childElementCount) root.append(box);
     root.append(el('h4', 'resale-rack', '👕 ' + t('potato.canPut')));
     if (open.length >= max) { root.append(el('p', 'fine', t('potato.full', { n: max }))); return; }
-    const can = listable(game.inventory.list(), items, game.receipts, new Set(open.map((x) => x.item)));
+    const can = listable(game.inventory.list(), items, game.receipts, new Set(open.map((x) => x.item)), pieces());
     if (!can.length) root.append(el('p', 'fine', t('potato.nothing')));
     const list = el('div', 'fish-list');
     for (const r of can) {

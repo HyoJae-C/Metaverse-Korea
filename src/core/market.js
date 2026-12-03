@@ -35,22 +35,26 @@ export function clampPrice(price, range) {
 
 // What I can put on my mat: owned clothes with a receipt, not on the mat
 // already, as [{ id, paid, list }] (list: the new price prices are counted from).
-export function listable(owned, items, receipts, onMat = new Set()) {
+// pieces: home pieces that may go too (Yozi 2026-12-03), as [{ id, paid,
+// list, rc }] (core/used-furniture.js matPieces: spare copies only).
+export function listable(owned, items, receipts, onMat = new Set(), pieces = []) {
   return owned.filter((id) => items[id]?.wear && !items[id].secs && receipts.paid(id) > 0 && !onMat.has(id))
     .map((id) => ({ id, paid: receipts.paid(id), list: receipts.get(id)?.list || items[id].price }))
+    .concat(pieces.filter((r) => !onMat.has(r.id)))
     .filter((r) => r.list > 0);
 }
 
 // A listing this game can show: clothes it knows (retired colours too) at
 // their real new price, so a listing can't pass off one thing as another.
-export const shown = (row, items) => !!(items[row?.item]?.wear && row.list === items[row.item].price && row.price > 0);
+// prices: home pieces' new prices (core/used-furniture.js furniturePrices).
+export const shown = (row, items, prices = {}) => !!(row?.price > 0 && (items[row.item]?.wear ? row.list === items[row.item].price : prices[row.item] > 0 && row.list === prices[row.item]));
 
 // The mats from market_browse rows: [{ mat, name, mine, things }] with up to
 // `max` things each (newest mats first, as the server sends them).
-export function mats(rows, items, max = MARKET.openMax) {
+export function mats(rows, items, max = MARKET.openMax, prices = {}) {
   const out = new Map();
   for (const r of rows || []) {
-    if (!shown(r, items)) continue;
+    if (!shown(r, items, prices)) continue;
     let m = out.get(r.mat);
     if (!m) out.set(r.mat, (m = { mat: r.mat, name: r.name || null, mine: !!r.mine, things: [] }));
     if (m.things.length < max) m.things.push({ id: r.id, item: r.item, price: r.price, list: r.list });
