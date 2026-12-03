@@ -264,6 +264,7 @@ import { createEmoteWheel } from './ui/emote-wheel.js';
 import { createDaily } from './game/daily.js';
 import { parseSkyMsg } from './game/sky-codes.js';
 import { parseHeliMsg } from './core/helicopter.js';
+import { parseTunnelMsg } from './core/tunnel.js';
 import { createLedger } from './ui/ledger-ui.js';
 import { hillGround } from './core/hill-ground.js';
 import { createHanBridges } from './game/han-bridges.js';
@@ -1781,6 +1782,7 @@ async function joinRoom(room, roomScene, area = null) {
       if (liveStage.onMsg(id, e)) return; // the live café's voice set-up (game/live-stage.js)
       if (sky.onMsg(id, e)) return; // carrying someone in flight (game/sky-flight.js)
       if (heli.onMsg(id, e)) return; // a seat in an operator's helicopter (game/helicopter.js)
+      if (tunnel.onMsg(id, e)) return; // an operator digs down or up near us (game/tunnel.js)
       if (iceRink.loaded && iceRink.onMsg(id, e)) return; // two skating together (game/ice-pair.js)
       if (parseSnowMsg(e)) { if (!safety.isBlocked(id, others.nameOf(id))) snowman.onMsg(id, parseSnowMsg(e)); return; }
       if (parseTandem(e)) { onTandemMsg(id, parseTandem(e)); return; }
@@ -2064,8 +2066,23 @@ const heli = lazyPanel(() => import('./game/helicopter.js').then(({ createHelico
     return true;
   },
 });
+// The operators' tunnel (game/tunnel.js): "/땅굴 <place>" digs down here and
+// up there. Downloaded at an operator's first dig, or when one digs near us.
+const tunnel = lazyPanel(() => import('./game/tunnel.js').then(({ createTunnel }) => createTunnel({
+  get me() { return me; }, get mode() { return mode; }, get shop() { return shop; }, get others() { return others; }, get net() { return net; },
+  get occupied() { return !!(riding || seated || ride || namsanCable.busy || boatTaxi.busy || seoulDal.busy || sky.busy || heli.busy || subway.metro); },
+  cloud, scene, input, $, myLabel, findFreeSpot, moveMeTo, leaveStore, groundY: (x, z) => streetY(x, z), mapView: () => mapView.ready(),
+  isOperatorName, isBlocked: (id) => safety.isBlocked(id, others.nameOf(id)),
+})), {
+  update: () => {}, busy: false,
+  onMsg: (id, e) => {
+    if (!parseTunnelMsg(e)) return false;
+    tunnel.ready().then((tn) => tn.onMsg(id, e), () => {});
+    return true;
+  },
+});
 const chat = createChat({
-  sky, heli, get invest() { return invest; },
+  sky, heli, tunnel, get invest() { return invest; },
   get others() { return others; }, get shop() { return shop; }, get googleFail() { return googleFail; },
   get CODE_TEXT() { return CODE_TEXT; }, get wallet() { return wallet; },
   get myLook() { return myLook; }, set myLook(v) { myLook = v; }, get inventory() { return inventory; },
@@ -4200,7 +4217,7 @@ function checkLowCoins() {
 // Action button (and E / Space key).
 const moveRef = { yaw: 0, stick: null };
 function runAction() {
-  if (!action || heli.busy) return; // (in the helicopter Space climbs: no doors from up there)
+  if (!action || heli.busy || tunnel.busy) return; // (in the helicopter Space climbs: no doors from up there)
   action.run();
 }
 // A tap with a second finger while the first one is still on the joystick
@@ -6617,7 +6634,9 @@ refreshCloud();
 // Add to Home Screen: settings row, guide sheet and a one-off nudge on phones.
 initInstall({ $, t, onLanguageChange, isTouch: input.isTouch, cloud, toast: (m) => shop.toast(m) });
 onLanguageChange(refreshCloud);
-$('coin-btn').onclick = () => { $('wallet-panel').hidden = false; refreshWallet(); refreshItems(); };
+// Bank and stock balances under the cash, asked each time (game/wallet-assets.js, loaded on first open).
+const walletAssets = lazyPanel(() => import('./game/wallet-assets.js').then(({ createWalletAssets }) => createWalletAssets({ $, cloud, wallet })));
+$('coin-btn').onclick = () => { $('wallet-panel').hidden = false; refreshWallet(); refreshItems(); walletAssets.refresh(); };
 // Clothes live in the bag's Wardrobe tab (a grid, see BagUI's closet); everything
 // else (pets, ...) in the bag's collection.
 const isClothes = (id) => !!(ITEMS[id]?.wear || ITEMS[id]?.tee);
@@ -7753,6 +7772,7 @@ renderer.setAnimationLoop((now) => {
   if (mode === 'street') bukhan.run(p, dt, running); // (running on Bukhansan's paths you may trip: game/bukhansan-walk.js)
   if (sky.busy) speed01 = sky.fly(dt, p, mx, my, moveRef.yaw, input.run); // flying (operators)
   else if (heli.busy) speed01 = heli.fly(dt, p, mx, my, moveRef.yaw, input.run); // in an operator's helicopter
+  else if (tunnel.busy) speed01 = 0; // digging a tunnel (operators): game/tunnel.js moves us
   else if (mag > 0.05 && !seated && !ride && !namsanCable.busy && !seoulDal.busy && !boatTaxi.busy && riding !== 3 && !(runwayUi.walking && mode === 'store') && !iceRink.skating) {
     walkedFor += dt;
     if (walkedFor > 0.8) dismissHelp();
@@ -7900,8 +7920,9 @@ renderer.setAnimationLoop((now) => {
   if (mode === 'store') interior?.dartPins?.update(); // old darts come out of the wall boards
   basketTick(dt, p); // a basketball move places you
   skateTick(dt, p);
-  if (riding !== 3 && !seated && !sky.busy && !heli.busy && !seoulDal.busy && !namsanCable.busy && !boatTaxi.busy) updateSubway(dt, p, px0, pz0); // (the street ground under you, not in the balloon or the cable car)
+  if (riding !== 3 && !seated && !sky.busy && !heli.busy && !tunnel.busy && !seoulDal.busy && !namsanCable.busy && !boatTaxi.busy) updateSubway(dt, p, px0, pz0); // (the street ground under you, not in the balloon or the cable car)
   sky.update(dt);
+  tunnel.update(dt);
   if (mode === 'store' && interior?.floorAt && !seated) p.y = interior.floorAt(p.x, p.z); // the summit plaza is up the hill
   poolGame.poolTick(dt, p, mag); // Olympic Park Pool: the water, a race, a dive
   updateMeal();
@@ -8305,6 +8326,7 @@ const SECTORS = { semi: [68400, 41250], ai: [135500, 52300], kpop: [58700, 17850
     roomSize: () => (interior?.room ? [interior.room.w, interior.room.d] : null), // (a home's size by its level)
     riding: () => riding,
     heli: () => heli, // (the operators' helicopter: tests/e2e and screenshots)
+    tunnel: () => tunnel, // (the operators' tunnel: tests/e2e and screenshots)
     sky: () => ({ sky, me }), // (the flight and our character: tests/e2e and screenshots)
     skyPieces: () => { const out = []; me.root.traverse((o) => { if (o.userData.skyPiece) { const v = o.getWorldPosition(new THREE.Vector3()); me.root.worldToLocal(v); let vis = true; for (let q = o; q; q = q.parent) vis &&= q.visible; out.push([o.userData.skyPiece, vis, ...v.toArray().map((n) => +n.toFixed(2))]); } }); return out; },
     cam: (o) => Object.assign(cam, o),
