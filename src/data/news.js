@@ -5,6 +5,19 @@
 // language (繁體中文 is made from zh; a language left out reads the English).
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
+  { d: '2026-12-03', e: '🐶', t: {
+    en: "At 1000 hearts, your dog stands and bows like a gentleman when you come home, and your cat waves",
+    ko: "친밀도 1000이 되면 집에 올 때 강아지는 일어서서 신사처럼 인사하고, 고양이는 앞발을 흔들어요",
+    ja: "親密度1000になると、帰宅時に犬は立ち上がって紳士のようにおじぎし、猫は前足を振ります",
+    zh: "亲密度到1000后，回家时狗狗会站起来像绅士一样鞠躬，猫咪会挥挥前爪",
+    es: "Con 1000 corazones, tu perro se pone de pie y hace una reverencia al llegar, y tu gato saluda con la pata",
+    fr: "À 1000 cœurs, ton chien se lève et s'incline en gentleman à ton retour, et ton chat agite la patte",
+    id: "Di 1000 hati, anjingmu berdiri dan membungkuk ala gentleman saat kamu pulang, kucingmu melambai",
+    th: "เมื่อความสนิทถึง 1000 พอกลับบ้าน น้องหมาจะยืนขึ้นโค้งแบบสุภาพบุรุษ และน้องแมวจะโบกอุ้งเท้า",
+    vi: "Khi đạt 1000 tim, chó sẽ đứng dậy cúi chào như quý ông lúc bạn về nhà, còn mèo vẫy chân",
+    pt: "Com 1000 corações, seu cachorro fica de pé e faz reverência quando você chega, e seu gato acena a pata",
+    ar: "عند 1000 قلب، يقف كلبك وينحني كالنبلاء عند عودتك إلى البيت، وتلوّح قطتك بمخلبها",
+  } },
   { d: '2026-12-03', e: '💼', t: {
     en: "Your wallet now shows your Seoul Bank savings and deposits and your Modu Securities shares",
     ko: "지갑에서 서울은행 통장·정기예금 잔고와 모두증권 주식 평가액을 함께 볼 수 있어요",
@@ -147,18 +160,5 @@ export const NEWS = [
     vi: "Modu Securities nay có tin công ty trước mỗi giá. Đặt lệnh sớm nhận biến động nhiều hơn, dù đúng hay sai",
     pt: "Agora há notícias na Modu Securities antes de cada preço. Ordene cedo e receba mais do movimento, certo ou não",
     ar: "أخبار الآن في مودو للأوراق المالية قبل كل سعر. اطلب مبكرًا لتنال أكثر من الحركة، صحّت أم لا",
-  } },
-  { d: '2026-12-02', e: '📈', t: {
-    en: "Modu Securities now trades shares of 26 companies, an index and its inverse. Pick a company in each sector",
-    ko: "63빌딩 모두증권에서 26개 회사 주식과 종합지수·인버스를 사고팔 수 있어요. 업종 안에서 회사를 골라 보세요",
-    ja: "モドゥ証券で26社の株と総合指数・インバースを売買できます。業種の中から会社を選んでみて",
-    zh: "MODU证券现在可买卖26家公司的股票、综合指数和反向指数：在每个行业里挑一家公司吧",
-    es: "Modu Securities ya negocia acciones de 26 empresas, un índice y su inverso. Elige empresa en cada sector",
-    fr: "Modu Securities propose les actions de 26 entreprises, un indice et son inverse. Choisis par secteur",
-    id: "Modu Securities kini menjual saham 26 perusahaan, indeks, dan inversnya. Pilih perusahaan di tiap sektor",
-    th: "โมดูซีเคียวริตีส์ซื้อขายหุ้น 26 บริษัท ดัชนี และอินเวิร์สได้แล้ว เลือกบริษัทในแต่ละกลุ่มได้เลย",
-    vi: "Modu Securities nay có cổ phiếu 26 công ty, chỉ số và chỉ số đảo chiều. Hãy chọn công ty theo ngành",
-    pt: "A Modu Securities agora negocia ações de 26 empresas, um índice e seu inverso. Escolha por setor",
-    ar: "مودو للأوراق المالية تتداول الآن أسهم 26 شركة ومؤشرًا وعكسه: اختر شركتك في كل قطاع",
   } },
 ];
