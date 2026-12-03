@@ -564,3 +564,11 @@ test('orders fill at once, and each company changes at moments only the server k
   assert.equal(before, listed);
   assert.match(read('src/game/invest.js'), /if \(r\.filled\) \{\s+lastFilled\?\.add\(op\);/, 'a sale filled at once is not paid twice on screen');
 });
+
+test('everything the desk asks of the window is there (the toast after an order called what was not)', async () => {
+  const ui = await import('../src/ui/invest-ui.js');
+  const asked = new Set([...read('src/game/invest.js').matchAll(/\bK\.([A-Za-z_]\w*)/g)].map((m) => m[1]));
+  assert.ok(asked.has('unitsText') && asked.has('cost') && asked.has('won'));
+  for (const k of asked) assert.ok(k in ui, `invest-ui.js has no ${k}`);
+  assert.equal(ui.fmt(ui.L(ui.INVEST_TEXT.filledBuy), { u: ui.unitsText(5.57534246), p: ui.cost('ship1', 131400) }).includes('{'), false);
+});
