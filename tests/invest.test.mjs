@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 globalThis.localStorage = { getItem: () => null, setItem: () => {}, removeItem: () => {} };
-const { THEMES, THEME_ICON, parseTrendCommand, pctText, unitsText, holdingWorth, sellUnits, fillAt, PRICE_TIMES, INDEX, INVERSE, tickOf, onTick, priceText, liveMove, liveQuote, marketOpen, LIVE_SWING, STOCKS, sectorOf } = await import('../src/core/invest.js');
-const { INVEST_TEXT, THEME_NAME, whyText, newsText, dayText, themeName, company, moodText, rumorLines, rumorResults, newsFeed, rumorShare, feeOf, feePct } = await import('../src/ui/invest-ui.js');
+const { THEMES, THEME_ICON, parseTrendCommand, pctText, unitsText, holdingWorth, sellUnits, INDEX, INVERSE, tickOf, onTick, priceText, liveQuote, STOCKS, sectorOf } = await import('../src/core/invest.js');
+const { INVEST_TEXT, THEME_NAME, whyText, newsText, dayText, themeName, company, moodText, rumorLines, rumorResults, newsFeed, feeOf, feePct } = await import('../src/ui/invest-ui.js');
 const { INVEST_LABEL } = await import('../src/game/invest.js');
 const { CloudSave } = await import('../src/core/cloud-save.js');
 const { COMPANIES } = await import('../src/data/invest-companies.js');
@@ -38,24 +38,6 @@ test('every word in every language', () => {
     const f = read(`src/i18n/${l}.js`);
     for (const k of ['ledger.investBuy', 'ledger.investSell', 'ledger.investCancel']) assert.ok(f.includes(`'${k}'`) || f.includes(`"${k}"`), `${l} ${k}`);
   }
-});
-
-test('four prices a weekday (90, 90, 90, 120 minutes); an order fills at the next one, as the server works it out', () => {
-  const at = (s) => new Date(s);
-  assert.deepEqual(PRICE_TIMES, ['10:30', '12:00', '13:30', '15:30']);
-  const mins = PRICE_TIMES.map((t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3)));
-  assert.deepEqual([540, ...mins].slice(1).map((m, i) => m - [540, ...mins][i]), [90, 90, 90, 120], 'the market\'s 390 minutes from 09:00');
-  assert.equal(fillAt(at('2026-12-02T10:29:00+09:00')), '2026-12-02 10:30', 'Wednesday morning');
-  assert.equal(fillAt(at('2026-12-02T10:30:00+09:00')), '2026-12-02 12:00', 'at a price time: the next one');
-  assert.equal(fillAt(at('2026-12-02T13:45:00+09:00')), '2026-12-02 15:30');
-  assert.equal(fillAt(at('2026-12-02T15:30:00+09:00')), '2026-12-03 10:30', 'after the last: tomorrow morning');
-  assert.equal(fillAt(at('2026-12-04T16:00:00+09:00')), '2026-12-07 10:30', 'Friday evening: Monday');
-  assert.equal(fillAt(at('2026-12-05T11:00:00+09:00')), '2026-12-07 10:30', 'Saturday: Monday');
-  assert.equal(fillAt(at('2026-12-01T23:30:00Z')), '2026-12-02 10:30', 'a Korean day, not UTC');
-  const sql = read('supabase/081_invest_slots.sql');
-  assert.match(sql, /array\[time '10:30', time '12:00', time '13:30', time '15:30'\]/);
-  assert.match(sql, /at time zone 'Asia\/Seoul'/);
-  assert.match(sql, /if k::time < t then return d \+ t/, 'strictly the next price');
 });
 
 test('operators\' /흐름 command', () => {
@@ -240,7 +222,7 @@ test('모두 인버스: the opposite of the index at every price time (085)', ()
   assert.match(sql, /if t\.composite and not t\.inverse then idx := p \/ prev - 1; end if;/);
   assert.match(sql, /moved := 0; movers := 0; idx := 0;/, 'each price time on its own');
   assert.ok(THEME_ICON[INVERSE] && THEME_NAME[INVERSE]);
-  for (const lang of Object.keys(THEME_NAME.all)) assert.ok(THEME_NAME.inv[lang] && INVEST_TEXT.inverseAbout[lang] && INVEST_TEXT.live[lang], lang);
+  for (const lang of Object.keys(THEME_NAME.all)) assert.ok(THEME_NAME.inv[lang] && INVEST_TEXT.inverseAbout[lang], lang);
   assert.equal(parseTrendCommand('흐름 inv 상승')?.bad, true);
   assert.equal(newsText(INVERSE, 0.05, 1), newsText(INDEX, -0.05, 1), 'the inverse rose: the market fell');
 });
@@ -258,25 +240,10 @@ test('prices sit on the real market\'s price steps; the indexes keep two places'
   assert.equal(priceText(INDEX, 2512.3), '2,512.30');
 });
 
-test('prices on show stir a little while the market is open; never when shut', () => {
-  const open = new Date('2026-12-02T02:00:00Z'), shut = new Date('2026-12-02T07:00:00Z'), sat = new Date('2026-12-05T02:00:00Z'); // Wed 11:00, Wed 16:00, Sat 11:00 KST
-  assert.ok(marketOpen(open) && !marketOpen(shut) && !marketOpen(sat));
-  assert.ok(marketOpen(new Date('2026-12-02T00:00:00Z')) && !marketOpen(new Date('2026-12-01T23:59:00Z')), 'from 9:00');
-  let moved = 0;
-  for (let i = 0; i < 400; i++) {
-    const at = new Date(open.getTime() + i * 7000);
-    for (const id of [...STOCKS, INDEX, INVERSE]) { const m = liveMove(id, at); assert.ok(Math.abs(m) <= LIVE_SWING + 1e-12); if (m) moved++; }
-    assert.ok(Math.abs(liveMove(INDEX, at) + liveMove(INVERSE, at)) < 1e-12, 'the inverse the other way');
-  }
-  assert.ok(moved > 5000);
-  assert.equal(liveMove('semi', shut), 0);
-  assert.deepEqual(liveQuote({ id: 'semi', price: 72100, change: 0.01 }, shut), { price: 72100, change: 0.01 });
-  const q = liveQuote({ id: 'semi', price: 72100, change: 0.01 }, open);
-  assert.equal(q.price % 100, 0, 'still on its step');
-  assert.ok(Math.abs(q.price / 72100 - 1) <= LIVE_SWING + 0.001);
-  assert.doesNotMatch(read('src/core/invest.js'), /Math\.random/, 'the same for everyone');
+test('the price on show is the price an order fills at: nothing stirs it (098)', () => {
+  assert.deepEqual(liveQuote({ id: 'semi1', price: 72100, change: 0.01 }), { price: 72100, change: 0.01 });
+  assert.doesNotMatch(read('src/core/invest.js'), /Math\.random|Math\.sin/);
 });
-
 test('companies, not themes, are what is bought: 26 of them, two to a sector (087)', () => {
   const sql = read('supabase/087_invest_stocks.sql');
   assert.equal(STOCKS.length, 26);
@@ -428,15 +395,6 @@ test('a rumour is worth more the earlier you order, and there is one before ever
   const sent = /'rumors', coalesce\(\(select jsonb_agg\(jsonb_build_object\(([\s\S]*?)order by x\.theme/.exec(sql)[1];
   assert.doesNotMatch(sent, /truth|size/, 'whether it is so still never leaves the server');
   assert.match(sql, /invest_fee/, 'the home fee of 084 is kept');
-  const mk = { next: '2026-12-02 12:00', rumors: [{ theme: 'semi1', dir: 1, n: 1, from: '2026-12-02 10:30:00' }] };
-  const at = (t) => Date.parse(`2026-12-02T${t}+09:00`);
-  assert.equal(rumorShare(mk, at('10:30:00')), 100);
-  assert.equal(rumorShare(mk, at('11:15:00')), 50);
-  assert.equal(rumorShare(mk, at('12:00:00')), 0);
-  assert.equal(rumorShare(mk, at('09:00:00')), 100);
-  assert.equal(rumorShare({ next: '2026-12-02 12:00', rumors: [] }), null);
-  assert.equal(rumorShare({ next: '2026-12-02 12:00', rumors: [{ theme: 'semi1', dir: 1 }] }), null, 'before 091 is run: no line');
-  for (const lang of Object.keys(THEME_NAME.all)) assert.ok(INVEST_TEXT.rumorEarly[lang].includes('{p}'), lang);
 });
 
 test('one bad rumour in four is about the bosses, and reads the same before the price and after', async () => {
@@ -567,4 +525,42 @@ test('news comes out at its own time, and being early counts in the last 90 minu
   assert.match(market, />= public\.invest_news_from\(x\.at, x\.show_at, x\.made_at\)\)/);
   assert.match(sql.slice(sql.indexOf('function public.invest_news(')), />= public\.invest_news_from\(r\.at, r\.show_at, r\.made_at\)\)/);
   assert.ok(!/lvl|'miss'|'size'|'show_at'/.test(market), 'the level, sizes and coming times stay on the server');
+});
+
+test('orders fill at once, and each company changes at moments only the server knows (098)', () => {
+  const sql = read('supabase/098_invest_instant.sql');
+  const part = (name, end) => sql.slice(sql.indexOf(`function public.${name}(`), sql.indexOf(end, sql.indexOf(`function public.${name}(`)));
+  // An order: filled as it is placed, at the last price made; a sale pays now.
+  const order = part('invest_order', 'grant execute on function public.invest_order');
+  assert.match(order, /select price, at into v_price, v_last from public\.invest_prices where theme = p_theme order by at desc limit 1;/);
+  assert.match(order, /v_units := trunc\(v_won \/ v_price, 8\);/);
+  assert.match(order, /v_won := floor\(p_n \* v_price\)::bigint;/, 'never more back than went in at the same price');
+  assert.equal(order.match(/'filled', true/g).length, 3, 'a buy, a sale, and either asked again');
+  assert.doesNotMatch(order, /to_char\(v_at/, 'a waiting order is not told its minute either');
+  // The moments: from the server's secret, and nothing that asks for them is open to the game.
+  for (const f of ['invest_day_times(date)', 'invest_theme_times(text, date)', 'invest_next_at(timestamptz)', 'invest_last_at(timestamptz)', 'invest_theme_next(text, timestamp)', 'invest_key(timestamp)']) {
+    assert.ok(sql.includes(`revoke all on function public.${f} from public, anon, authenticated;`), f);
+  }
+  assert.match(sql, /invest_hash\(k \|\| ':t:' \|\| p_day::text/);
+  assert.match(sql, /n := lo \+ \(public\.invest_hash\(k \|\| ':n:' \|\| p_theme \|\| ':' \|\| p_day::text\) % \(hi - lo \+ 1\)\)::int;/, 'each company its own number a day');
+  const market = part('invest_market', 'grant execute on function public.invest_market');
+  assert.match(market, /'next', null,/);
+  assert.match(market, /'times', '\[\]'::jsonb,/);
+  assert.ok(!/show_at\)?, 'YYYY|invest_next_at|'from'/.test(market.replace(/public\.invest_news_from\([^)]*\)\)/g, '')), 'no time to come in what the game is sent');
+  const news = part('invest_news', 'grant execute on function public.invest_news');
+  assert.match(news, /case when x\.at <= d then x\.at else public\.invest_news_from\(x\.at, x\.show_at, x\.made_at\) end/, 'news to come says when it was told');
+  // A company takes its sector's step of this very moment: nothing is owed from earlier ones
+  // (a company that moved would tell where its sector's other one goes next).
+  const make = part('invest_catch_up', 'revoke all on function public.invest_catch_up');
+  assert.match(make, /\(lean ->> t\.sector\)::numeric, 0\) \* np \/ nc \+ coalesce\(\(stir ->> t\.sector\)::numeric, 0\) \* sqrt\(np \/ nc\)/);
+  assert.match(make, /t\.own \* public\.invest_normal\(\) \/ sqrt\(nc\)/, 'a day moves as much, however many prices');
+  assert.match(make, /r := mac;/, 'market news reaches every company at once');
+  assert.match(make, /na := public\.invest_theme_next\(cid, d\);/, 'news is about its company\'s own next price');
+  assert.match(make, /kn := 3\.5 \/ greatest\(1,/);
+  // The game: no time promised, and a piece of news reads the same before and after its price.
+  for (const lang of Object.keys(THEME_NAME.all)) assert.ok(INVEST_TEXT.how[lang] && !INVEST_TEXT.how[lang].includes('{'), lang);
+  const r = { theme: 'semi1', dir: 1, n: 1, kind: 'co', key: '1df9247189d9' };
+  const before = rumorLines({ rumors: [r] })[0].text, listed = newsFeed([{ ...r, at: '2026-12-03 11:00' }])[0].text;
+  assert.equal(before, listed);
+  assert.match(read('src/game/invest.js'), /if \(r\.filled\) \{\s+lastFilled\?\.add\(op\);/, 'a sale filled at once is not paid twice on screen');
 });
