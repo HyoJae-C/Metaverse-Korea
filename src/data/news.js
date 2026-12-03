@@ -5,6 +5,19 @@
 // language (繁體中文 is made from zh; a language left out reads the English).
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
+  { d: '2026-12-03', e: '💼', t: {
+    en: "Your wallet now shows your Seoul Bank savings and deposits and your Modu Securities shares",
+    ko: "지갑에서 서울은행 통장·정기예금 잔고와 모두증권 주식 평가액을 함께 볼 수 있어요",
+    ja: "財布でソウル銀行の預金・定期預金とモドゥ証券の株の評価額が見られます",
+    zh: "钱包里可以看到首尔银行的活期、定期存款和MODU证券的股票市值",
+    es: "Tu cartera ya muestra tus ahorros del Banco de Seúl y el valor de tus acciones de Modu Securities",
+    fr: "Ton portefeuille montre ton épargne à la Banque de Séoul et la valeur de tes actions Modu Securities",
+    id: "Dompet kini menampilkan tabungan dan deposito Bank Seoul serta nilai sahammu di Modu Securities",
+    th: "กระเป๋าเงินแสดงเงินออมและเงินฝากประจำธนาคารโซล และมูลค่าหุ้นโมดูซีเคียวริตีส์แล้ว",
+    vi: "Ví giờ hiện tiền tiết kiệm, tiền gửi Ngân hàng Seoul và giá trị cổ phiếu Modu Securities",
+    pt: "Sua carteira agora mostra a poupança do Banco de Seul e o valor das suas ações da Modu Securities",
+    ar: "محفظتك تعرض الآن توفيرك وودائعك في بنك سيول وقيمة أسهمك في مودو للأوراق المالية",
+  } },
   { d: '2026-12-03', e: '📈', t: {
     en: "Modu Securities: orders now go through at once. Each company's price changes at moments nobody knows",
     ko: "모두증권 주문이 이제 바로 체결돼요. 가격은 종목마다 하루 1~8번, 아무도 모르는 순간에 바뀌어요",
@@ -147,18 +160,5 @@ export const NEWS = [
     vi: "Modu Securities nay có cổ phiếu 26 công ty, chỉ số và chỉ số đảo chiều. Hãy chọn công ty theo ngành",
     pt: "A Modu Securities agora negocia ações de 26 empresas, um índice e seu inverso. Escolha por setor",
     ar: "مودو للأوراق المالية تتداول الآن أسهم 26 شركة ومؤشرًا وعكسه: اختر شركتك في كل قطاع",
-  } },
-  { d: '2026-12-02', e: '🛗', t: {
-    en: "Take the lift in the 63 tower lobby up to the 60th-floor deck: the Han below, Namsan and Bukhansan far off",
-    ko: "63빌딩 로비 엘리베이터를 타고 60층 전망대에 올라 보세요. 발아래 한강, 멀리 남산과 북한산이 보여요",
-    ja: "63ビルのロビーからエレベーターで60階展望台へ。真下に漢江、遠くに南山と北漢山",
-    zh: "从63大厦大厅搭电梯上60层观景台：脚下是汉江，远处是南山和北汉山",
-    es: "Sube en el ascensor de la torre 63 al mirador del piso 60: el Han abajo, Namsan y Bukhansan a lo lejos",
-    fr: "Prends l'ascenseur de la tour 63 jusqu'au belvédère du 60e : le Han en bas, Namsan et Bukhansan au loin",
-    id: "Naik lift dari lobi menara 63 ke dek lantai 60: Sungai Han di bawah, Namsan dan Bukhansan di kejauhan",
-    th: "ขึ้นลิฟต์จากล็อบบี้ตึก 63 ไปจุดชมวิวชั้น 60 เห็นแม่น้ำฮันด้านล่าง ไกลออกไปคือนัมซานและบุกฮันซาน",
-    vi: "Đi thang máy ở sảnh tòa 63 lên đài quan sát tầng 60: sông Hàn bên dưới, Namsan và Bukhansan phía xa",
-    pt: "Pegue o elevador da torre 63 até o mirante do 60º andar: o Han lá embaixo, Namsan e Bukhansan ao longe",
-    ar: "اصعد بالمصعد من ردهة برج 63 إلى منصة الطابق 60: نهر الهان تحتك، ونامسان وبوكهانسان في البعيد",
   } },
 ];
