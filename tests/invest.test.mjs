@@ -592,3 +592,28 @@ test('the boards say when a price last changed, and that the market is shut', as
   for (const lang of Object.keys(THEME_NAME.all)) assert.ok(INVEST_TEXT.lastMove[lang].includes('{day}') && INVEST_TEXT.closed[lang].includes('15'), lang);
   assert.match(read('src/game/invest.js'), /K\.boardWhen\(mk\)/, 'the wall board too');
 });
+
+test('news in the night, a big day at the open, and orders that wait while the market is shut (099)', () => {
+  const sql = read('supabase/099_invest_night_news.sql');
+  // The night's news: after the day's last price, about each company's first price of the next trading day, out from the close on.
+  assert.match(sql, /add column if not exists invest_night_news int not null default 3;/);
+  assert.match(sql, /if nd::date > d::date then\s+op := nd::date \+ time '09:00';\s+cl := greatest\(d, d::date \+ time '15:30'\);/);
+  assert.match(sql, /limit greatest\(0, s\.invest_night_news\)\) y loop/);
+  assert.match(sql, /kc := greatest\(0, 1 - s\.invest_night_news \/ \(3\.5 \* s\.invest_rumor_rate \* \(1 \+ s\.invest_rumor_more\)\)\);/, 'the day gives up as many as the night takes');
+  // A big day: told only in the night, landing at the day's first moment whoever's it is.
+  assert.match(sql, /if not s\.invest_big_night and random\(\) < least\(1, s\.invest_big_rate \* kn\) then/);
+  assert.match(sql, /if s\.invest_big_night and random\(\) < least\(1, s\.invest_big_rate \* 3\.5\) then/);
+  assert.match(sql, /select nd, y\.id,[^;]*'big',\s+cl \+ make_interval/);
+  assert.match(sql, /r := mac;[^;]*\n[^\n]*\n\s+select \* into ru from public\.invest_rumors x where x\.at = d and x\.theme = t\.id and x\.kind = 'big';/);
+  assert.equal((sql.match(/cl \+ make_interval\(secs => floor\(random\(\) \* span\)\)/g) || []).length, 2, 'never out before the close, while orders still fill at once');
+  // With the market shut an order waits for the next first price, at the price as made.
+  assert.match(sql, /return coalesce\(array_length\(ts, 1\), 0\) > 0 and k >= ts\[1\] and k < k::date \+ time '15:30';/);
+  assert.match(sql, /if v_now and not public\.invest_trading\(now\(\)\) then v_now := false; end if;/);
+  assert.match(sql, /function public\.invest_rumor_edge\(p_theme text, p_at timestamp, p_placed timestamptz\) returns numeric\s+language sql[^;]*select 0::numeric/, 'no better price for an order placed in the night');
+  assert.match(sql, /revoke all on function public\.invest_trading\(timestamptz\) from public, anon, authenticated;/);
+  // The minute of the day's first price is never sent.
+  assert.match(sql, /'fill', to_char\(o\.fill_at, case when o\.status = 'pending' then 'YYYY-MM-DD' else 'YYYY-MM-DD HH24:MI' end\)/);
+  for (const lang of Object.keys(THEME_NAME.all)) for (const k of ['reserve', 'ordered', 'pendingBuy', 'pendingSell']) assert.ok(INVEST_TEXT[k][lang], `${k} ${lang}`);
+  assert.match(INVEST_TEXT.pendingBuy.ko, /예약 매수/);
+  assert.match(read('src/ui/invest-ui.js'), /if \(!marketOpen\(\)\) body\.push\(el\('p', 'order-hint invest-reserve'/);
+});
