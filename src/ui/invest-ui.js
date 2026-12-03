@@ -229,7 +229,7 @@ const el = (tag, cls, text) => {
   return e;
 };
 // A price as shown: ₩72,100 for a theme, 2,512.37 for the index.
-const cost = (id, p) => (id === INDEX || id === INVERSE ? priceText(id, p) : won(Math.round(Number(p) || 0)));
+export const cost = (id, p) => (id === INDEX || id === INVERSE ? priceText(id, p) : won(Math.round(Number(p) || 0)));
 const newsBtn = (f) => { const b = el('button', 'invest-wide invest-news-btn', L(INVEST_TEXT.newsTab)); b.onclick = f; return b; };
 const tone = (c) => (c > 0.0005 ? 'invest-up' : c < -0.0005 ? 'invest-down' : 'invest-flat');
 
@@ -490,4 +490,4 @@ export class InvestUI {
     return row;
   }
 }
-export { THEMES, STOCKS };
+export { THEMES, STOCKS, won, unitsText };
