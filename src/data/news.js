@@ -5,6 +5,19 @@
 // language (繁體中文 is made from zh; a language left out reads the English).
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
+  { d: '2026-12-03', e: '🗼', t: {
+    en: "Jamsil follows the real map now: a sleeker Modu Tower, HANEUL MALL at its foot, a glass-domed store",
+    ko: "잠실을 실제 지도대로 다시 지었어요. 매끈해진 모두타워, 타워 발밑의 하늘몰, 유리 돔 백화점",
+    ja: "蚕室を実際の地図どおりに。すらりとしたモドゥタワー、足もとのハヌルモール、ガラスドームの百貨店",
+    zh: "蚕室按真实地图重建：更修长的Modu塔、塔脚下的天空购物中心、带玻璃穹顶的百货",
+    es: "Jamsil sigue ya el mapa real: Modu Tower más esbelta, HANEUL MALL a sus pies y cúpula de cristal",
+    fr: "Jamsil suit la vraie carte : Modu Tower plus élancée, HANEUL MALL à son pied, dôme de verre",
+    id: "Jamsil kini mengikuti peta asli: Modu Tower lebih ramping, HANEUL MALL di kakinya, kubah kaca",
+    th: "ชัมชิลสร้างใหม่ตามแผนที่จริง: Modu Tower เพรียวขึ้น HANEUL MALL อยู่ใต้ตึก ห้างมีโดมกระจก",
+    vi: "Jamsil nay theo bản đồ thật: Modu Tower thon hơn, HANEUL MALL dưới chân tháp, mái vòm kính",
+    pt: "Jamsil agora segue o mapa real: Modu Tower mais esguia, HANEUL MALL aos seus pés, cúpula de vidro",
+    ar: "جامسيل الآن وفق الخريطة الحقيقية: برج مودو أكثر رشاقة، وهانول مول عند قدمه، وقبة زجاجية",
+  } },
   { d: '2026-12-03', e: '💼', t: {
     en: "Your wallet now shows your Seoul Bank savings and deposits and your Modu Securities shares",
     ko: "지갑에서 서울은행 통장·정기예금 잔고와 모두증권 주식 평가액을 함께 볼 수 있어요",
@@ -147,18 +160,5 @@ export const NEWS = [
     vi: "Modu Securities nay có tin công ty trước mỗi giá. Đặt lệnh sớm nhận biến động nhiều hơn, dù đúng hay sai",
     pt: "Agora há notícias na Modu Securities antes de cada preço. Ordene cedo e receba mais do movimento, certo ou não",
     ar: "أخبار الآن في مودو للأوراق المالية قبل كل سعر. اطلب مبكرًا لتنال أكثر من الحركة، صحّت أم لا",
-  } },
-  { d: '2026-12-02', e: '📈', t: {
-    en: "Modu Securities now trades shares of 26 companies, an index and its inverse. Pick a company in each sector",
-    ko: "63빌딩 모두증권에서 26개 회사 주식과 종합지수·인버스를 사고팔 수 있어요. 업종 안에서 회사를 골라 보세요",
-    ja: "モドゥ証券で26社の株と総合指数・インバースを売買できます。業種の中から会社を選んでみて",
-    zh: "MODU证券现在可买卖26家公司的股票、综合指数和反向指数：在每个行业里挑一家公司吧",
-    es: "Modu Securities ya negocia acciones de 26 empresas, un índice y su inverso. Elige empresa en cada sector",
-    fr: "Modu Securities propose les actions de 26 entreprises, un indice et son inverse. Choisis par secteur",
-    id: "Modu Securities kini menjual saham 26 perusahaan, indeks, dan inversnya. Pilih perusahaan di tiap sektor",
-    th: "โมดูซีเคียวริตีส์ซื้อขายหุ้น 26 บริษัท ดัชนี และอินเวิร์สได้แล้ว เลือกบริษัทในแต่ละกลุ่มได้เลย",
-    vi: "Modu Securities nay có cổ phiếu 26 công ty, chỉ số và chỉ số đảo chiều. Hãy chọn công ty theo ngành",
-    pt: "A Modu Securities agora negocia ações de 26 empresas, um índice e seu inverso. Escolha por setor",
-    ar: "مودو للأوراق المالية تتداول الآن أسهم 26 شركة ومؤشرًا وعكسه: اختر شركتك في كل قطاع",
   } },
 ];
