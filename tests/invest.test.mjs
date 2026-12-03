@@ -579,8 +579,9 @@ test('the boards say when a price last changed, and that the market is shut', as
   const night = new Date('2026-12-03T14:19:00Z'), noon = new Date('2026-12-03T03:00:00Z'), sat = new Date('2026-12-05T03:00:00Z');   // 23:19, 12:00, Saturday noon (Korea)
   assert.ok(marketOpen(noon) && !marketOpen(night) && !marketOpen(sat));
   assert.ok(marketOpen(new Date('2026-12-03T00:00:00Z')) && !marketOpen(new Date('2026-12-03T06:30:00Z')), '09:00 to 15:30');
-  assert.equal(boardWhen(mk, night), 'Last change 12/3 15:27 · Market closed 15:30');
+  assert.equal(boardWhen(mk, night), 'Market closed 12/3 15:30', 'shut: the last change is left out');
   assert.equal(boardWhen(mk, noon), 'Last change 12/3 15:27');
+  assert.equal(boardWhen({ at: '2026-12-04 15:12' }, sat), 'Market closed 12/4 15:30', 'the weekend: Friday\'s close');
   assert.equal(boardWhen({}, sat), 'Market closed 15:30');
   for (const lang of Object.keys(THEME_NAME.all)) assert.ok(INVEST_TEXT.lastMove[lang].includes('{day}') && INVEST_TEXT.closed[lang].includes('15'), lang);
   assert.match(read('src/game/invest.js'), /K\.boardWhen\(mk\)/, 'the wall board too');
