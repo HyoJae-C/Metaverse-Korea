@@ -76,57 +76,13 @@ export function sellUnits(units, share) {
   return Math.floor(u * share * 1e8) / 1e8;
 }
 
-// When prices are made, every weekday (Korean time): the market's 390
-// minutes cut 90, 90, 90 and 120 (Yozi 2026-12-02).
-export const PRICE_TIMES = ['10:30', '12:00', '13:30', '15:30'];
-
-// The price an order placed at `at` fills at, as 'YYYY-MM-DD HH:MM' (Korean
-// time): the first price time after it, on a weekday. Same as the server's
-// invest_next_at (the server decides; this is for tests and notes).
-export function fillAt(at = new Date()) {
-  const k = new Date(at.getTime() + 9 * 3600e3); // Korean wall clock, read as UTC
-  let d = new Date(Date.UTC(k.getUTCFullYear(), k.getUTCMonth(), k.getUTCDate()));
-  const weekend = (x) => x.getUTCDay() === 0 || x.getUTCDay() === 6;
-  const now = k.getUTCHours() * 60 + k.getUTCMinutes();
-  const mins = (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3));
-  const t = weekend(d) ? null : PRICE_TIMES.find((x) => now < mins(x));
-  if (t) return `${d.toISOString().slice(0, 10)} ${t}`;
-  do d = new Date(d.getTime() + 86400e3); while (weekend(d));
-  return `${d.toISOString().slice(0, 10)} ${PRICE_TIMES[0]}`;
-}
-
-// Between price times the screens' prices stir a little, as a live board's do
-// (Yozi 2026-12-02). For show only: an order still fills at the next price
-// the server makes, and nothing here says where that will be. liveMove() is
-// how far a theme's shown price is from its real one right now (0.002 =
-// 0.2% above): the same for everyone, small and smooth, and 0 while the
-// market is shut (weekdays 09:00 to 15:30, Korean time).
-export const LIVE_SWING = 0.004;
-export function marketOpen(at = new Date()) {
-  const k = new Date(at.getTime() + 9 * 3600e3);
-  const day = k.getUTCDay(), min = k.getUTCHours() * 60 + k.getUTCMinutes();
-  return day >= 1 && day <= 5 && min >= 9 * 60 && min < 15 * 60 + 30;
-}
-function stir(id, at) {
-  let h = 2166136261;
-  for (const ch of id) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
-  const t = at.getTime() / 1000, a = (h % 628) / 100, b = ((h >>> 9) % 628) / 100, c = ((h >>> 18) % 628) / 100;
-  return LIVE_SWING * (0.55 * Math.sin(t / 53 + a) + 0.3 * Math.sin(t / 17 + b) + 0.15 * Math.sin(t / 5 + c));
-}
-export function liveMove(id, at = new Date()) {
-  if (!marketOpen(at)) return 0;
-  if (id === INDEX || id === INVERSE) { // the index stirs as its companies do, its inverse the other way
-    const avg = STOCKS.reduce((s, x) => s + stir(x, at), 0) / STOCKS.length;
-    return id === INDEX ? avg : -avg;
-  }
-  return stir(id, at);
-}
-// A theme from the market as shown right now: { price, change }, the price
-// on its step.
-export function liveQuote(t, at = new Date()) {
-  const m = liveMove(t.id, at);
-  if (!m) return { price: Number(t.price) || 0, change: Number(t.change) || 0 };
-  return { price: onTick(t.id, (Number(t.price) || 0) * (1 + m)), change: (1 + (Number(t.change) || 0)) * (1 + m) - 1 };
+// A theme from the market as shown: { price, change }. The price on the
+// board is the price an order fills at, at once (supabase 098), so nothing
+// stirs it for show any more (until 098 the screens' prices wandered ±0.4%
+// between price times). When a price changes next the server alone knows:
+// each company at its own moments, one to eight a weekday.
+export function liveQuote(t) {
+  return { price: Number(t.price) || 0, change: Number(t.change) || 0 };
 }
 
 // Price steps (호가 단위), as on the real Korean market; the server's
