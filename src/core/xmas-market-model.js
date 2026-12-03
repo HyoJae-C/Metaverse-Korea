@@ -70,9 +70,6 @@ export const XMAS_STORE = {
       desc: N('A sweet potato roasted in a drum until the inside goes soft and golden.', '드럼통에서 구워 속이 노랗고 말랑한 군고구마예요.', 'ドラム缶で焼いて中が黄金色にほくほくの焼き芋。', '在铁桶里烤到里面金黄软糯的红薯。') },
   ],
 };
-// The market's name over each end of the lane (kept in Korean and English
-// on the board, as the real one is; translated with the signs button).
-export const XMAS_SIGN = N('Gwanghwamun Christmas Market', '광화문 크리스마스 마켓', '光化門クリスマスマーケット', '光化门圣诞市集');
 export const XMAS_SELLER = N('Market seller', '마켓 상인', 'マーケットの店員', '市集摊主');
 
 const lambert = (color, o = {}) => new THREE.MeshLambertMaterial({ color, ...o });
@@ -345,7 +342,7 @@ export function buildXmasMarket(site) {
     g.fillStyle = '#1f5a35'; g.fillRect(0, 0, W, H);
     g.strokeStyle = '#d8b04a'; g.lineWidth = 8; g.strokeRect(10, 10, W - 20, H - 20);
     g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff6df';
-    const main = lang ? localName(XMAS_SIGN, lang) : XMAS_SIGN.ko, sub = lang ? '' : XMAS_SIGN.en;
+    const main = lang ? localName(site.name, lang) : site.name.ko, sub = lang ? '' : site.name.en; // (Korean and English on the board; the signs button translates it)
     let px = sub ? 64 : 78;
     const font = () => `900 ${px}px "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif`;
     g.font = font();

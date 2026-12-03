@@ -11,6 +11,7 @@ import { gameHour } from '../src/core/show-clock.js';
 import { loadRegionMap } from '../src/core/districts.js';
 import { CollisionMap } from '../src/core/collision.js';
 import { footprintOf } from '../src/core/subway.js';
+import { inPolygon } from '../src/core/seoul-grid.js';
 import { goodsKind, usable } from '../src/ui/shop-ui.js';
 
 const R = new URL('../public/regions/another-seoul/', import.meta.url);
@@ -78,9 +79,39 @@ test('on the square, clear of the statues, the subway exits, the lion dance and 
   }
 });
 
+test('Jamsil: on the World Park lawn east of the tower, clear of Modu Sky\'s door, out over New Year', async () => {
+  const jm = MARKET_SITES.find((s) => s.id === 'jamsil');
+  assert.equal(marketSeason(jm, kst(2026, 11, 19)), false);
+  assert.equal(marketSeason(jm, kst(2026, 11, 20)), true);
+  assert.equal(marketSeason(jm, kst(2027, 1, 4)), true);
+  assert.equal(marketSeason(jm, kst(2027, 1, 5)), false);
+  const d = region.districts.find((q) => q.id === 'songpa');
+  const lawn = read(d.map).areas.find((a) => a.id === 'world-park').p.map(([x, z]) => [x + d.offset[0], z + d.offset[1]]);
+  const map = await loadRegionMap(region, async (f) => read(f));
+  const exits = region.subway.stations.flatMap((s) => s.exits);
+  const col = new CollisionMap([...map.buildings, ...(map.blockers || []), ...exits.map((e) => footprintOf(e))]);
+  const door = read('stores.json').stores.find((s) => s.id === 'modu-sky')?.at;
+  assert.ok(door, 'Modu Sky\'s door');
+  const clear = (p, r, what) => {
+    assert.ok(inPolygon(p[0], p[1], lawn), `${what} at ${p.map((v) => v.toFixed(1))} is on the lawn`);
+    assert.ok(!col.blocked(p[0], p[1], r), `${what}: something stands there`);
+    assert.ok(Math.hypot(p[0] - door[0], p[1] - door[1]) > 8, `${what} is in front of Modu Sky's door`);
+  };
+  const mid = jm.at;
+  for (const [x, z, ry] of jm.booths) {
+    const c = Math.cos(ry), s = Math.sin(ry), at = (a, b) => [x + a * c + b * s, z - a * s + b * c];
+    for (let a = -BOOTH.w / 2; a <= BOOTH.w / 2; a += 0.5) for (let b = -BOOTH.d / 2; b <= BOOTH_BUY_Z + 0.4; b += 0.5) clear(at(a, b), 0.2, 'a booth');
+  }
+  const C = jm.carousel;
+  for (let a = 0; a < 16; a++) clear([C.at[0] + Math.sin(a) * (C.r + 0.6), C.at[1] + Math.cos(a) * (C.r + 0.6)], 0.2, 'round the carousel');
+  for (let a = 0; a < 12; a++) clear([jm.tree.at[0] + Math.sin(a) * jm.tree.h * 0.3, jm.tree.at[1] + Math.cos(a) * jm.tree.h * 0.3], 0.2, 'the tree');
+  assert.ok(Math.hypot(mid[0] - C.at[0], mid[1] - C.at[1]) < 10);
+  assert.equal(jm.booths.length, 8);
+});
+
 test('every booth sells one thing to eat or drink, named in four languages', () => {
   const stalls = XMAS_STORE.market.stalls;
-  assert.equal(stalls.length, gw.booths.length);
+  assert.ok(stalls.length >= Math.max(...MARKET_SITES.map((m) => m.booths.length)));
   for (const st of stalls) {
     const ps = XMAS_STORE.products.filter((p) => p.stall === st.id);
     assert.equal(ps.length, 1, st.id);

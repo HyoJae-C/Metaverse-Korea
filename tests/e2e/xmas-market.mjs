@@ -10,7 +10,7 @@ import { useFakeRealtime } from './fake-realtime.mjs';
 const url = process.argv[2] || 'http://localhost:4173/';
 const S = process.argv[3] || null;
 const assert = (ok, msg) => { if (!ok) { console.error('FAIL', msg); process.exitCode = 1; } else console.log('ok', msg); };
-const site = MARKET_SITES.find((s) => s.id === 'gwanghwamun');
+const site = MARKET_SITES.find((s) => s.id === (process.env.SITE || 'gwanghwamun')); // (SITE=jamsil for the other)
 const browser = await chromium.launch({ executablePath: process.env.CHROME || '/opt/pw-browsers/chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const ctx = await browser.newContext({ viewport: { width: 960, height: 640 }, deviceScaleFactor: S ? 2 : 1 });
 await useFakeRealtime(ctx, 'xmas');
@@ -31,16 +31,18 @@ if (await page.isVisible('#welcome-panel')) await page.click('#welcome-close');
 await page.addStyleTag({ content: '#notice-pin,.info-hint,#info-hint,#keys-panel{display:none!important}' });
 const shot = async (name) => { if (S) await page.screenshot({ path: `${S}/${name}.png` }); };
 const wait = (ms) => page.waitForTimeout(ms);
-const state = () => page.evaluate(() => __mk.xmasMarket().find((q) => q.id === 'gwanghwamun'));
+const state = () => page.evaluate((id) => __mk.xmasMarket().find((q) => q.id === id), site.id);
 
 // From the south end of the lane, looking north up the market.
 const [cx, cz] = site.at;
-await page.evaluate(([x, z]) => __mk.goto(x, z, 0), [cx + 5, cz + 16]);
+const start = site.id === 'jamsil' ? [site.tree.at[0] + 4, site.tree.at[1] - 0.5] : [cx + 5, cz + 16]; // (in the open, looking along the market)
+await page.evaluate(([x, z]) => __mk.goto(x, z, 0), start);
 if (!process.env.NOXMAS) await page.waitForFunction(() => __mk.xmasMarket().some((q) => q.built), null, { timeout: 30000 });
 await wait(2500);
 let st = await state();
 assert(st.season && st.open && st.shown, `the market is out and open (${JSON.stringify(st)})`);
-await page.evaluate(() => __mk.cam({ yaw: 0, pitch: 0.18, dist: 12 }));
+const YAW = site.id === 'jamsil' ? -Math.PI / 2 : 0;
+await page.evaluate((y) => __mk.cam({ yaw: y, pitch: 0.18, dist: 12 }), YAW);
 await wait(1200);
 await shot('1-lane-from-south');
 console.log('render', JSON.stringify(await page.evaluate(() => __mk.renderInfo?.())));
@@ -48,8 +50,8 @@ if (process.env.NOXMAS) process.exit(0); // (only the draw calls without the mar
 await page.evaluate(() => __mk.cam({ yaw: 0.6, pitch: 0.7, dist: 55 }));
 await wait(1200);
 await shot('2-from-above');
-await page.evaluate(([x, z]) => __mk.goto(x - 5, z - 14, Math.PI), [cx, cz]);
-await page.evaluate(() => __mk.cam({ yaw: Math.PI, pitch: 0.2, dist: 12 }));
+await page.evaluate(([x, z]) => __mk.goto(x, z, Math.PI), site.id === 'jamsil' ? [cx + 19, cz - 8] : [cx - 5, cz - 14]);
+await page.evaluate((y) => __mk.cam({ yaw: y + Math.PI, pitch: 0.2, dist: 12 }), YAW);
 await wait(1500);
 await shot('2b-lane-from-north');
 
