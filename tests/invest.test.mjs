@@ -551,3 +551,20 @@ test('news adds up over 7 days, and there is market news, odd news and a rare bi
     assert.ok(INVEST_TEXT.macro[lang] && INVEST_TEXT.past[lang].includes('{a}'), lang);
   }
 });
+
+test('news comes out at its own time, and being early counts in the last 90 minutes (097)', () => {
+  const sql = read('supabase/097_invest_news_any_time.sql');
+  // Each piece of news draws its own time between the price before and 15 minutes before its own.
+  assert.match(sql, /span := greatest\(0, extract\(epoch from \(nd - d\)\) - s\.invest_news_gap \* 60\);/);
+  assert.equal(sql.match(/case when s\.invest_news_any then d \+ make_interval\(secs => floor\(random\(\) \* span\)\) end/g).length, 4, 'all four kinds');
+  // Seen from its own time (old rows: 90 minutes before), never before it was made.
+  assert.match(sql, /greatest\(coalesce\(p_show, p_at - interval '90 minutes'\), p_made at time zone 'Asia\/Seoul'\)/);
+  // The share runs down only inside the last 90 minutes.
+  assert.match(sql, /greatest\(public\.invest_news_from\(p_at, p_show, p_made\), p_at - interval '90 minutes'\)/);
+  assert.match(sql, /f := public\.invest_news_edge_from\(ru\.at, ru\.show_at, ru\.made_at\);/);
+  // The market and the list show nothing before its time, and never the time of news still to come.
+  const market = sql.slice(sql.indexOf('function public.invest_market()'), sql.indexOf('function public.invest_news('));
+  assert.match(market, />= public\.invest_news_from\(x\.at, x\.show_at, x\.made_at\)\)/);
+  assert.match(sql.slice(sql.indexOf('function public.invest_news(')), />= public\.invest_news_from\(r\.at, r\.show_at, r\.made_at\)\)/);
+  assert.ok(!/lvl|'miss'|'size'|'show_at'/.test(market), 'the level, sizes and coming times stay on the server');
+});
