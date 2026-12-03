@@ -5,6 +5,19 @@
 // language (繁體中文 is made from zh; a language left out reads the English).
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
+  { d: '2026-12-03', e: '🎄', t: {
+    en: "Dec 12–31: a Christmas market on Gwanghwamun Square at sunset, with hot chocolate and a free reindeer carousel",
+    ko: "12월 12일부터 31일까지 해 질 무렵 광화문광장에 크리스마스 마켓이 열려요. 핫초코·츄러스·호떡, 무료 루돌프 회전목마도 있어요",
+    ja: "12月12日〜31日、日が暮れると光化門広場にクリスマスマーケット。ホットチョコ、チュロス、ホットク、無料のトナカイ回転木馬も",
+    zh: "12月12日至31日，日落时光化门广场有圣诞市集：热巧克力、吉事果、糖饼，还有免费的驯鹿旋转木马",
+    es: "12–31 dic.: mercado navideño en la plaza Gwanghwamun al atardecer, con chocolate y un carrusel de renos gratis",
+    fr: "12–31 déc. : marché de Noël place Gwanghwamun au coucher du soleil, chocolat chaud et manège de rennes gratuit",
+    id: "12–31 Des: pasar Natal di Lapangan Gwanghwamun saat senja, ada cokelat panas dan komidi putar rusa gratis",
+    th: "12–31 ธ.ค. ตลาดคริสต์มาสที่ลานกวางฮวามุนตอนพระอาทิตย์ตก มีช็อกโกแลตร้อนและม้าหมุนกวางฟรี",
+    vi: "12–31/12: chợ Giáng sinh ở quảng trường Gwanghwamun lúc hoàng hôn, có sô-cô-la nóng và vòng quay tuần lộc",
+    pt: "12–31 dez.: mercado de Natal na praça Gwanghwamun ao pôr do sol, com chocolate quente e carrossel de renas",
+    ar: "12–31 ديسمبر: سوق عيد الميلاد في ساحة غوانغهوامون عند الغروب، مع شوكولاتة ساخنة ودوّامة أيائل مجانية",
+  } },
   { d: '2026-12-03', e: '🌐', t: {
     en: "Modu Securities news now adds up: a run of ▲▲ makes the next likelier. Plus market news and rare ±30% days",
     ko: "모두증권 소식이 쌓여요. ▲▲처럼 이어지면 다음 소식이 맞을 확률이 올라요. 시장 뉴스, 애매한 소식, 드문 ±30%도 생겼어요",
@@ -147,18 +160,5 @@ export const NEWS = [
     vi: "Đi thang máy ở sảnh tòa 63 lên đài quan sát tầng 60: sông Hàn bên dưới, Namsan và Bukhansan phía xa",
     pt: "Pegue o elevador da torre 63 até o mirante do 60º andar: o Han lá embaixo, Namsan e Bukhansan ao longe",
     ar: "اصعد بالمصعد من ردهة برج 63 إلى منصة الطابق 60: نهر الهان تحتك، ونامسان وبوكهانسان في البعيد",
-  } },
-  { d: '2026-12-02', e: '🗼', t: {
-    en: "N Seoul Tower and the Namsan summit are 1.5 times bigger now: a wider plaza and a taller tower",
-    ko: "남산타워와 정상 광장이 1.5배 커졌어요. 더 넓은 광장, 더 높은 타워를 만나 보세요",
-    ja: "Nソウルタワーと南山の山頂広場が1.5倍に。広い広場と高いタワーをどうぞ",
-    zh: "N首尔塔和南山山顶广场放大到1.5倍：广场更宽，塔更高",
-    es: "La N Seoul Tower y la cima de Namsan son 1,5 veces más grandes: plaza más amplia y torre más alta",
-    fr: "La N Seoul Tower et le sommet de Namsan sont 1,5 fois plus grands : place plus vaste, tour plus haute",
-    id: "N Seoul Tower dan puncak Namsan kini 1,5 kali lebih besar: alun-alun lebih luas, menara lebih tinggi",
-    th: "N Seoul Tower และลานยอดเขานัมซานใหญ่ขึ้น 1.5 เท่า ลานกว้างขึ้น ตึกสูงขึ้น",
-    vi: "Tháp N Seoul và đỉnh Namsan lớn gấp 1,5 lần: quảng trường rộng hơn, tháp cao hơn",
-    pt: "A N Seoul Tower e o topo de Namsan estão 1,5 vez maiores: praça mais ampla e torre mais alta",
-    ar: "برج إن سيول وقمة نامسان صارا أكبر بمرة ونصف: ساحة أوسع وبرج أعلى",
   } },
 ];

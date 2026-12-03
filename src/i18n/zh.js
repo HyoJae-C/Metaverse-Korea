@@ -1389,6 +1389,8 @@ export const ZH = {
   "climbWall.name": "纛岛人工攀岩墙",
   "climbWall.soon": "正在准备中",
   "bungeo.out": "🐟 黄金鲫鱼饼小货车开到了{station}站前！",
+  "xmas.open": "🎄 光化门圣诞市集开张啦！坐上驯鹿就能免费坐旋转木马",
+  "xmas.shut": "🎄 光化门圣诞市集在日落后开门（游戏时间）",
   "pet.bondUp": "♥ +{n} · 和{name}更亲近了 ({bond})",
   "pet.bondFull": "{name}今天的爱已经满了，明天再来！",
   "pet.learned": "🎓 {name}学会了新把戏：{trick}！回家试试吧。",

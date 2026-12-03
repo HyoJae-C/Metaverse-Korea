@@ -1386,6 +1386,8 @@ export const FR = {
   "climbWall.name": "Mur d'escalade de Ttukseom",
   "climbWall.soon": "En préparation. Pas encore ouvert.",
   "bungeo.out": "🐟 Le camion Golden Bungeoppang vient d'arriver devant la station {station} !",
+  "xmas.open": "🎄 Le marché de Noël de Gwanghwamun est ouvert ! Assieds-toi sur un renne pour faire un tour de manège gratuit",
+  "xmas.shut": "🎄 Marché de Noël de Gwanghwamun : les chalets ouvrent au coucher du soleil (heure du jeu)",
   "pet.bondUp": "♥ +{n} · {name} t'aime un peu plus ({bond})",
   "pet.bondFull": "{name} a eu tout son amour du jour. La suite demain !",
   "pet.learned": "🎓 {name} a appris un tour : {trick} ! Essaie à la maison.",

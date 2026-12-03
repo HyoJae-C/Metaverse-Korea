@@ -162,6 +162,7 @@ import { createDuckBoats } from './game/duck-boats.js';
 import { createHanParks } from './game/han-parks.js';
 import { createNightCarts } from './game/night-carts.js';
 import { createBungeoTruck } from './game/bungeo-truck.js';
+import { createXmasMarket } from './game/xmas-market.js';
 import { CART, CART_SPEED } from './game/zoo-carts.js';
 import { createZooSounds } from './game/zoo-sounds.js';
 import { createRainbowFountain } from './game/rainbow-fountain.js';
@@ -2212,7 +2213,7 @@ function greetAtStalls(p, list = interior.vendorNpcs, lines = STALL_HI) {
 }
 // At the park's market, the stall's own seller thanks you (not the kiosk clerk).
 function sellerOf(product) {
-  const hp = hanPark() || (mode === 'street' && (nightCarts.here(me.root.position) || bungeoTruck.here(me.root.position))) || interior, i = hp?.vendors?.findIndex((v) => v.stall === product.stall);
+  const hp = hanPark() || (mode === 'street' && (nightCarts.here(me.root.position) || bungeoTruck.here(me.root.position) || xmasMarket.here(me.root.position))) || interior, i = hp?.vendors?.findIndex((v) => v.stall === product.stall);
   return i >= 0 ? hp.vendorNpcs?.[i] : null;
 }
 // What a bought thing becomes in your hand.
@@ -6273,6 +6274,15 @@ const bungeoTruck = createBungeoTruck({
   toast: (m) => shop.toast(m), stationName: (id) => localName(subwayStations.find((st) => st.id === id)?.name, getLanguage()),
   local: (names) => L(names), outText: (station) => t('bungeo.out', { station }),
 });
+// The Christmas markets (game/xmas-market.js): booths, a tree and a reindeer
+// carousel on Gwanghwamun Square for a few weeks in December.
+const xmasMarket = createXmasMarket({
+  scene, collision, seats: streetSeats, makeNpc: (name, look) => makeNpc($('labels'), name, look), randomLook, signLang: () => (signsTranslated ? getLanguage() : null),
+  night: () => 1 - (1 - darkness()) * (1 - (weather.nightMix || 0)), greet: (list, p) => greetAtStalls(p, list),
+  look: (pr, store) => ({ ...lookAct(pr), run: () => { shop.store = store; shop.openProduct(pr.product); } }),
+  toast: (m) => shop.toast(m), text: (k) => t(k), local: (names) => L(names), onVisit: (store) => { missionEvent('visit', store.id); },
+  get me() { return me; }, get seated() { return seated; },
+});
 // Seoul Botanic Park's greenhouse (game/botanic-near.js): an open building on
 // the street, with pot plants for your home sold from stands inside.
 const botanic = createBotanicNear({
@@ -7066,6 +7076,7 @@ function moreActions(p, door) {
     if (!seated) out.push(...fishContest.acts(p)); // a fishing contest with a friend in the park
     if (!seated) out.push(...nightCarts.actions(p)); // a night food cart's counter
     if (!seated) out.push(...bungeoTruck.actions(p)); // the bungeoppang truck's
+    if (!seated) out.push(...xmasMarket.actions(p)); // a Christmas market booth
     if (!seated) out.push(...botanic.actions(p)); // a pot stand in Seoul Botanic Park's greenhouse
     const bs = !seated && nearestSeat(p); if (bs) out.push(sitAct(bs));
     if (bs?.mat && !bs.cushion) out.push(matSitAct(bs));
@@ -7173,6 +7184,7 @@ function updateAction(p, tSec) {
     else if (!riding && !seated && hanParks.actions(p).length) next = hanParks.actions(p)[0]; // a Han River park: the kiosk, fishing, the boats
     else if (!riding && !seated && nightCarts.actions(p).length) next = nightCarts.actions(p)[0]; // a night food cart
     else if (!riding && !seated && bungeoTruck.actions(p).length) next = bungeoTruck.actions(p)[0]; // the bungeoppang truck
+    else if (!riding && !seated && xmasMarket.actions(p).length) next = xmasMarket.actions(p)[0]; // a Christmas market booth
     else if (!riding && !seated && botanic.actions(p).length) next = botanic.actions(p)[0]; // a pot stand in the greenhouse
     else if (seated?.street) next = { key: 'stand', label: '🧍 ' + t('shop.stand'), run: () => standUp() }; // a park bench
     else if (!riding && nearestSeat(p)) next = sitAct(nearestSeat(p));
@@ -7703,6 +7715,7 @@ renderer.setAnimationLoop((now) => {
   if (mode === 'street') hanParks.update(dt, p); // Han River parks laid on the street
   if (mode === 'street') nightCarts.update(dt, p); // the night food carts (Myeongdong)
   if (mode === 'street') bungeoTruck.update(dt, p); // the bungeoppang truck, in the snow
+  if (mode === 'street') xmasMarket.update(dt, p); // the Christmas markets, in December
   if (mode === 'street') botanic.update(p, dt); // Seoul Botanic Park: the greenhouse and its gardeners
   if (mode === 'street') royalTombs.update(p, dt); // Seonjeongneung: its visitors
   if (!bumper.loaded && mode === 'store' && interior?.bumper) bumper.ready().catch(() => {});
@@ -8016,6 +8029,7 @@ renderer.setAnimationLoop((now) => {
   if (mode === 'street') for (const o of hanParks.staffNear(p)) placeLabels(o, camera, w, h); // (a park's clerk and sellers)
   if (mode === 'street') for (const o of nightCarts.staffNear()) placeLabels(o, camera, w, h); // (the night carts' sellers)
   if (mode === 'street') for (const o of bungeoTruck.staffNear()) placeLabels(o, camera, w, h); // (the bungeoppang truck's)
+  if (mode === 'street') for (const o of xmasMarket.staffNear()) placeLabels(o, camera, w, h); // (the Christmas markets')
   if (mode === 'street') for (const o of [...farm.staffNear(), ...seedShop.staffNear()]) placeLabels(o, camera, w, h); // (the farm stand's farmer, the seed shop's keeper)
   if (mode === 'street') for (const o of botanic.staffNear()) placeLabels(o, camera, w, h); // (the greenhouse's gardeners)
   if (mode === 'street') { loadPalaceShow(p); updateEnclosures(p, dt); palaceShow?.update(dt, p, camera, w, h, placeLabels); jongmyoShow?.update(dt, p, camera, w, h, placeLabels); pungmul?.update(dt, p, camera); updateJongmyo(p, dt); updateBosingak(p, dt, w, h); if (!mapUp) { npcs.update(dt, camera, w, h); hanbokNpcs?.update(dt, camera, w, h); } gyeongnidan.update(p, dt, camera, w, h); naksan.update(p, dt, camera, w, h); neonAlley.update(p, dt, camera, w, h); cityHall.update(p, dt, camera, w, h); northWall.update(p); namsanWalk.update(p); nanji.update(p, dt); oksu.update(p, dt); hyeonchungwon.update(p, dt); bukhan.update(p, dt); mokdong.update(p); gimpo.update(p, dt); potatoMarket.update(p, dt); lanternParade.update(p, dt); templeLanterns.update(p, dt, camera, w, h); templeMonks.update(p, dt); folkYard.tick(dt, p, camera, w, h, placeLabels); if (busking.update(dt, p, camera, w, h, placeLabels) === 'tip') buskTip(); }
@@ -8177,7 +8191,7 @@ if (new URLSearchParams(location.search).has('debug')) {
     project: (x, y, z) => { const v = new THREE.Vector3(x, y, z).project(camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; },
     myName: () => nickname,
     nightCarts: () => nightCarts.sites.map((o) => ({ built: !!o.built, shown: o.shown, spots: o.spots })),
-    bungeoTruck: () => bungeoTruck.state(), bungeoPin: (i) => bungeoTruck.pinTo(i),
+    bungeoTruck: () => bungeoTruck.state(), bungeoPin: (i) => bungeoTruck.pinTo(i), xmasMarket: () => xmasMarket.state(),
     mapView: () => mapView,
     chatState: () => ({ privateChannel: !!net?.chatReady, user: !!cloud.user, guest: !!cloud.guest }),
     near: () => others.players.size, // people in my area cells (not the global count)

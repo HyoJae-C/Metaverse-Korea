@@ -1386,6 +1386,8 @@ export const VI = {
   "climbWall.name": "Tường leo núi Ttukseom",
   "climbWall.soon": "Đang chuẩn bị. Chưa mở cửa.",
   "bungeo.out": "🐟 Xe Golden Bungeoppang vừa đến trước ga {station}!",
+  "xmas.open": "🎄 Chợ Giáng sinh Gwanghwamun đã mở! Ngồi lên tuần lộc để đi vòng quay ngựa gỗ miễn phí",
+  "xmas.shut": "🎄 Chợ Giáng sinh Gwanghwamun: các gian hàng mở lúc hoàng hôn (giờ trong game)",
   "pet.bondUp": "♥ +{n} · {name} thân với bạn hơn ({bond})",
   "pet.bondFull": "{name} đã nhận đủ yêu thương hôm nay. Mai nhé!",
   "pet.learned": "🎓 {name} đã học được trò mới: {trick}! Thử ở nhà nhé.",
