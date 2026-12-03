@@ -842,7 +842,7 @@ const collision = new CollisionMap(solidBuildings.concat(map.blockers || [], all
 for (const d of map.decks || []) collision.addDeck(d);
 const treeCollision = allExits.length || streams.length ? new CollisionMap(solidBuildings.concat(map.blockers || [], allExits.map((e) => footprintOf(e)), streamWalls)) : collision;
 const streamCollision = new CollisionMap(streams.flatMap(streamLowBlockers));
-const { bounds, obstacles: lawnObstacles, treeSpots, ginkgoSpots } = buildWorld(map, scene, { lowSpec: lowSpec || !!softwareGL, collision: treeCollision, stairHoles: allExits.map(holeOf), holes: allExits.map(holeOf).concat(streams.flatMap(streamHoles), lakeHoles(map.landmarks)) }); // (a lake set below the ground: core/lakeshore.js)
+const { bounds, obstacles: lawnObstacles, treeSpots, ginkgoSpots, treeCrowns } = buildWorld(map, scene, { lowSpec: lowSpec || !!softwareGL, collision: treeCollision, stairHoles: allExits.map(holeOf), holes: allExits.map(holeOf).concat(streams.flatMap(streamHoles), lakeHoles(map.landmarks)) }); // (a lake set below the ground: core/lakeshore.js)
 // The city's parks and woods are painted a moment later: not part of the wait. (game/base-green.js)
 setTimeout(() => import('./game/base-green.js').then(({ createBaseGreen }) => createBaseGreen({ region, fetchJson: fetchMapFile, map, scene, lowSpec: lowSpec || !!softwareGL })).catch(() => {}), 2500);
 const streamModels = buildStreams(streams, scene);
@@ -3768,6 +3768,12 @@ const frisbee = createFrisbee({
 });
 // Ginkgo trees: shake one for a stinky nut; step on a fallen nut and you
 // smell for a while, worn like a perfume so others see it (src/game/ginkgo.js).
+// Christmas on a few street trees in Seongsu and Hongdae, December only
+// (game/xmas-trees.js, downloaded a few seconds in).
+let xmasTrees = null;
+setTimeout(() => import('./game/xmas-trees.js').then(({ createXmasTrees }) => {
+  xmasTrees = createXmasTrees({ scene, crowns: treeCrowns, shops: storeData.filter((s) => s.category !== 'home' && s.at).map((s) => s.at), dark: () => darkness() });
+}).catch(() => {}), 4000);
 const ginkgo = createGinkgo({
   scene, trees: ginkgoSpots, get bag() { return bag; }, get me() { return me; }, t, get sfx() { return sfx; },
   toast: (m) => shop.toast(m),
@@ -8068,6 +8074,7 @@ renderer.setAnimationLoop((now) => {
   myTag.style.transform = `translate(-50%, -100%) translate(${lx}px, ${ly}px)`;
   if (myLabel.bubble) myLabel.bubble.style.transform = `translate(-50%, -100%) translate(${lx}px, ${ly - 24}px)`;
   ginkgo.update(dt, p, mode === 'street' && !seated); // fallen ginkgo nuts, and the one under your foot
+  xmasTrees?.update(dt, p, mode === 'street'); // Christmas baubles and lights on a few trees
   updateScents(dt);
 
   // The full map covers the screen, so there is nothing to see behind it:
@@ -8350,7 +8357,7 @@ const SECTORS = { semi: [68400, 41250], ai: [135500, 52300], kpop: [58700, 17850
     product: (i) => shop.openProduct(interior.products[i].product),
     held: () => held && { ...held },
     perfumeIds: () => [...perfumes.keys()],
-    ginkgo: () => ginkgo, scentNow: () => myScent, // (tests/e2e/ginkgo.mjs)
+    ginkgo: () => ginkgo, xmasTrees: () => xmasTrees?.state(), scentNow: () => myScent, // (tests/e2e/ginkgo.mjs)
     holdNew: (h) => holdNew(h),
     takeout: (i = 0) => orderFood(interior.store.products[i], true),
     giveCoins: (n) => { wallet.add(n, { k: 'ledger.gift' }, { r: 'test' }); refreshWallet(); },
