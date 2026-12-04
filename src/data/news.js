@@ -5,6 +5,19 @@
 // language (繁體中文 is made from zh; a language left out reads the English).
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
+  { d: '2026-12-04', e: '🎄', t: {
+    en: "Christmas markets: Jamsil by Modu Tower until Jan 4, Gwanghwamun Square Dec 12–31. Free reindeer carousel",
+    ko: "크리스마스 마켓이 열려요. 잠실 모두타워 옆 잔디는 1월 4일까지, 광화문광장은 12월 12~31일. 루돌프 회전목마는 무료예요",
+    ja: "クリスマスマーケット：蚕室モドゥタワー横の芝生は1月4日まで、光化門広場は12月12〜31日。トナカイ回転木馬は無料",
+    zh: "圣诞市集：蚕室Modu塔旁草坪到1月4日，光化门广场12月12日至31日。驯鹿旋转木马免费",
+    es: "Mercados navideños: Jamsil junto a Modu Tower hasta el 4 ene., Gwanghwamun del 12 al 31 dic. Carrusel gratis",
+    fr: "Marchés de Noël : Jamsil près de Modu Tower jusqu'au 4 janv., place Gwanghwamun 12–31 déc. Manège gratuit",
+    id: "Pasar Natal: Jamsil dekat Modu Tower sampai 4 Jan, Lapangan Gwanghwamun 12–31 Des. Komidi putar rusa gratis",
+    th: "ตลาดคริสต์มาส: จัมชิลข้างโมดูทาวเวอร์ถึง 4 ม.ค. ลานกวางฮวามุน 12–31 ธ.ค. ม้าหมุนกวางเรนเดียร์ฟรี",
+    vi: "Chợ Giáng sinh: Jamsil cạnh Modu Tower đến 4/1, quảng trường Gwanghwamun 12–31/12. Vòng quay tuần lộc miễn phí",
+    pt: "Mercados de Natal: Jamsil junto à Modu Tower até 4 jan., praça Gwanghwamun 12–31 dez. Carrossel grátis",
+    ar: "أسواق عيد الميلاد: جامسيل قرب برج مودو حتى 4 يناير، وساحة غوانغهوامون 12–31 ديسمبر. دوّامة أيائل مجانية",
+  } },
   { d: '2026-12-04', e: '🪑', t: {
     en: "Hwanghak Used Furniture opens by Dongmyo: sell furniture you don't use, and buy pieces others sold",
     ko: "동묘에 황학 중고가구가 문을 열었어요. 안 쓰는 가구를 팔고, 남이 판 가구를 살 수 있어요",
@@ -147,18 +160,5 @@ export const NEWS = [
     vi: "Học thuộc từ ở học viện: đúng lại sau 1, 3 và 7 ngày = ₩5.000 mỗi từ",
     pt: "Memorize palavras na academia: acerte após 1, 3 e 7 dias e ganhe ₩5.000 por palavra",
     ar: "احفظ الكلمات في الأكاديمية: أجب صحيحًا بعد 1 و3 و7 أيام واربح 5,000 وون لكل كلمة",
-  } },
-  { d: '2026-12-02', e: '🌱', t: {
-    en: "The Han River parks' lawns now have real-looking grass up close, like Seoul Plaza's",
-    ko: "한강공원 잔디밭이 가까이서 보면 시청 광장처럼 진짜 잔디 같아졌어요",
-    ja: "漢江公園の芝生が、ソウル広場のように近くで見ると本物の芝らしくなりました",
-    zh: "汉江公园的草坪走近看更像真草了，就像首尔广场的草坪",
-    es: "El césped de los parques del río Han ahora parece de verdad de cerca, como el de la plaza de Seúl",
-    fr: "Les pelouses des parcs du fleuve Han ressemblent à une vraie herbe de près, comme sur la place de Séoul",
-    id: "Rumput di taman Sungai Han kini terlihat seperti rumput asli dari dekat, seperti di Seoul Plaza",
-    th: "สนามหญ้าในสวนริมแม่น้ำฮันดูเหมือนหญ้าจริงเมื่อมองใกล้ ๆ แล้ว เหมือนที่ลานโซลพลาซ่า",
-    vi: "Bãi cỏ ở các công viên sông Hàn giờ nhìn gần như cỏ thật, giống quảng trường Seoul",
-    pt: "Os gramados dos parques do rio Han agora parecem grama de verdade de perto, como o da Praça de Seul",
-    ar: "أصبحت مروج حدائق نهر هان تبدو كعشب حقيقي عن قرب، مثل عشب ساحة سيول",
   } },
 ];

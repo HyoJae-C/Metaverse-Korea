@@ -1415,6 +1415,8 @@ export const AR = {
   "climbWall.name": "جدار التسلق في تتوكسوم",
   "climbWall.soon": "قيد التحضير. لم يُفتح بعد.",
   "bungeo.out": "🐟 وصلت شاحنة Golden Bungeoppang أمام محطة {station}!",
+  "xmas.open": "🎄 سوق عيد الميلاد مفتوح! اجلس على أيل لتركب الدوّامة مجانًا",
+  "xmas.shut": "🎄 تفتح أكشاك سوق عيد الميلاد عند الغروب (بتوقيت اللعبة)",
   "pet.bondUp": "♥ +{n} · {name} صار أقرب إليك ({bond})",
   "pet.bondFull": "{name} نال كل حب اليوم. المزيد غدًا!",
   "pet.learned": "🎓 {name} تعلّم حيلة: {trick}! جرّبها في البيت.",

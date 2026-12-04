@@ -1418,6 +1418,8 @@ export const KO = {
   "climbWall.name": "뚝섬 인공암벽장",
   "climbWall.soon": "준비 중입니다",
   "bungeo.out": "🐟 황금붕어빵 트럭이 {station}역 앞에 왔어요!",
+  "xmas.open": "🎄 크리스마스 마켓이 열렸어요! 루돌프에 앉으면 회전목마를 무료로 타요",
+  "xmas.shut": "🎄 크리스마스 마켓은 해가 지면 문을 열어요 (게임 시간)",
   "pet.bondUp": "♥ +{n} · {name}: 더 친해졌어요 ({bond})",
   "pet.bondFull": "{name}: 오늘 받을 사랑을 다 받았어요. 내일 또 만나요!",
   "pet.learned": "🎓 {name}: 새 묘기를 배웠어요, {trick}! 집에서 시켜 보세요.",

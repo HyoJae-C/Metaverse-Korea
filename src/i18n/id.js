@@ -1415,6 +1415,8 @@ export const ID = {
   "climbWall.name": "Dinding Panjat Ttukseom",
   "climbWall.soon": "Sedang disiapkan. Belum dibuka.",
   "bungeo.out": "🐟 Truk Golden Bungeoppang sudah tiba di depan Stasiun {station}!",
+  "xmas.open": "🎄 Pasar Natal sudah buka! Duduk di rusa kutub untuk naik komidi putar gratis",
+  "xmas.shut": "🎄 Kios pasar Natal buka saat matahari terbenam (waktu game)",
   "pet.bondUp": "♥ +{n} · {name} makin dekat denganmu ({bond})",
   "pet.bondFull": "{name} sudah dapat semua kasih sayang hari ini. Besok lagi!",
   "pet.learned": "🎓 {name} belajar trik baru: {trick}! Coba di rumah.",

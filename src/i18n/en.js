@@ -1417,6 +1417,8 @@ export const EN = {
   "climbWall.name": "Ttukseom Climbing Wall",
   "climbWall.soon": "Getting ready. Not open yet.",
   "bungeo.out": "🐟 The Golden Bungeoppang truck has pulled up by {station} Station!",
+  "xmas.open": "🎄 The Christmas market is open! Sit on a reindeer to ride the carousel for free",
+  "xmas.shut": "🎄 The Christmas market's booths open at sunset (game time)",
   "pet.bondUp": "♥ +{n} · {name} feels closer to you ({bond})",
   "pet.bondFull": "{name} has had all of today's love. More tomorrow!",
   "pet.learned": "🎓 {name} learned a trick: {trick}! Try it at home.",

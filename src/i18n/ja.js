@@ -1418,6 +1418,8 @@ export const JA = {
   "climbWall.name": "トゥクソム人工岩壁",
   "climbWall.soon": "準備中です",
   "bungeo.out": "🐟 黄金プンオパンのトラックが{station}駅前に来ました！",
+  "xmas.open": "🎄 クリスマスマーケットが開いています！トナカイに座るとメリーゴーラウンドに無料で乗れます",
+  "xmas.shut": "🎄 クリスマスマーケットは日が暮れると開きます（ゲーム内時間）",
   "pet.bondUp": "♥ +{n} · {name}ともっと仲良くなりました ({bond})",
   "pet.bondFull": "{name}は今日の分の愛情をもらいました。また明日！",
   "pet.learned": "🎓 {name}が芸を覚えました：{trick}！おうちで試してみて。",
