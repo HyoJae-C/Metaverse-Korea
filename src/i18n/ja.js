@@ -1453,6 +1453,11 @@ export const JA = {
   "words.level.2": "中級",
   "words.level.3": "上級",
   "words.soon": "この段階の単語は準備中です。今はほかの段階を選んでね！",
+  "words.streak": "{d}日連続 · 今日 {n}/{need}問",
+  "words.streakDone": "{d}日連続 · 今日はクリア！",
+  "words.streakHow": "1日{need}問解くと連続記録が続きます。{every}日連続ごとに{pay}！1日休むと最初から。",
+  "words.streakUp": "連続{d}日目！",
+  "words.streakBonus": "{d}日連続で勉強！ボーナス +{pay}",
   "words.learnedOf": "{d} / {n}語 覚えた",
   "words.statLearned": "覚えた単語",
   "words.statLearning": "学習中",
@@ -1490,4 +1495,5 @@ export const JA = {
   "words.err.none": "時間切れです。次の問題へ。",
   "words.err.network": "サーバーにつながりませんでした。もう一度どうぞ。",
   "ledger.vocab": "単語を覚えた（語学堂）",
+  "ledger.vocabStreak": "連続学習ボーナス（語学堂）",
 };

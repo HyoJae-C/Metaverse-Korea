@@ -1450,6 +1450,11 @@ export const VI = {
   "words.level.2": "Trung cấp",
   "words.level.3": "Cao cấp",
   "words.soon": "Từ vựng cấp này đang được chuẩn bị. Hãy chọn cấp khác trước nhé!",
+  "words.streak": "Chuỗi {d} ngày · hôm nay {n}/{need} câu",
+  "words.streakDone": "Chuỗi {d} ngày · hôm nay xong rồi!",
+  "words.streakHow": "Trả lời {need} câu mỗi ngày để giữ chuỗi. Cứ {every} ngày liên tiếp: {pay}. Bỏ một ngày là bắt đầu lại.",
+  "words.streakUp": "Ngày thứ {d} của chuỗi!",
+  "words.streakBonus": "{d} ngày liên tiếp! Thưởng chuỗi +{pay}",
   "words.learnedOf": "Đã thuộc {d} / {n}",
   "words.statLearned": "đã thuộc",
   "words.statLearning": "đang học",
@@ -1487,4 +1492,5 @@ export const VI = {
   "words.err.none": "Câu hỏi đó đã hết giờ. Đây là câu tiếp theo.",
   "words.err.network": "Không kết nối được máy chủ. Thử lại nhé.",
   "ledger.vocab": "Thuộc một từ (học viện)",
+  "ledger.vocabStreak": "Thưởng chuỗi học (học viện)",
 };

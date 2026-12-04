@@ -1452,6 +1452,11 @@ export const EN = {
   "words.level.2": "Intermediate",
   "words.level.3": "Advanced",
   "words.soon": "These words are on their way. Try another level for now!",
+  "words.streak": "{d}-day streak · today {n}/{need} answers",
+  "words.streakDone": "{d}-day streak · today done!",
+  "words.streakHow": "Answer {need} questions a day to keep your streak. Every {every} days in a row: {pay}. Miss a day and it starts again.",
+  "words.streakUp": "Day {d} of your streak!",
+  "words.streakBonus": "{d} days in a row! Streak bonus +{pay}",
   "words.learnedOf": "{d} / {n} memorised",
   "words.statLearned": "memorised",
   "words.statLearning": "learning",
@@ -1489,4 +1494,5 @@ export const EN = {
   "words.err.none": "That question timed out. Here's the next one.",
   "words.err.network": "Couldn't reach the server. Try again.",
   "ledger.vocab": "Word memorised (academy)",
+  "ledger.vocabStreak": "Study streak bonus (academy)",
 };
