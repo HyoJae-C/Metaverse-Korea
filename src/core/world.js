@@ -467,8 +467,12 @@ function makeRibbons(roads, color, y) {
     // Round caps at each vertex fill the gaps at bends and junctions.
     // (A base road, core/districts.js: round at its two ends only, and one
     // triangle each side at a bend. It has thousands of gentle bends.)
+    // squareEnds: no cap at its two ends, so a walk stops square at the road
+    // it meets (Cheonggyecheon's bridge walks poked half across
+    // Cheonggyecheon-ro: Yozi 2026-12-04).
     for (let i = 0; i < p.length; i++) {
       const [x, z] = p[i];
+      if (r.squareEnds && (i === 0 || i === p.length - 1)) continue;
       if (r.base && i > 0 && i < p.length - 1) {
         const side = (a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], len = Math.hypot(dx, dz) || 1; return [(-dz / len) * hw, (dx / len) * hw]; };
         const [ax, az] = side(p[i - 1], p[i]), [bx, bz] = side(p[i], p[i + 1]);
