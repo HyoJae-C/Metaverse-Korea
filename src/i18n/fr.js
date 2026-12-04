@@ -1450,6 +1450,11 @@ export const FR = {
   "words.level.2": "Intermédiaire",
   "words.level.3": "Avancé",
   "words.soon": "Les mots de ce niveau arrivent bientôt. Essaie un autre niveau en attendant !",
+  "words.streak": "Série de {d} jours · aujourd'hui {n}/{need} réponses",
+  "words.streakDone": "Série de {d} jours · fait aujourd'hui !",
+  "words.streakHow": "Réponds à {need} questions par jour pour garder ta série. Tous les {every} jours d'affilée : {pay}. Un jour manqué et elle repart de zéro.",
+  "words.streakUp": "Jour {d} de ta série !",
+  "words.streakBonus": "{d} jours d'affilée ! Bonus de série +{pay}",
   "words.learnedOf": "{d} / {n} mémorisés",
   "words.statLearned": "mémorisés",
   "words.statLearning": "en cours",
@@ -1487,4 +1492,5 @@ export const FR = {
   "words.err.none": "Cette question a expiré. Voici la suivante.",
   "words.err.network": "Impossible de joindre le serveur. Réessaie.",
   "ledger.vocab": "Mot mémorisé (académie)",
+  "ledger.vocabStreak": "Bonus de série d'étude (académie)",
 };

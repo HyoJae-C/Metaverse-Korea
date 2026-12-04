@@ -1453,6 +1453,11 @@ export const KO = {
   "words.level.2": "중급",
   "words.level.3": "고급",
   "words.soon": "이 단계 단어는 준비 중이에요. 지금은 다른 단계를 골라 주세요!",
+  "words.streak": "{d}일 연속 · 오늘 {n}/{need}문제",
+  "words.streakDone": "{d}일 연속 · 오늘 출석 완료!",
+  "words.streakHow": "하루 {need}문제를 풀면 연속 기록이 이어져요. {every}일 연속마다 {pay}! 하루 빠지면 처음부터예요.",
+  "words.streakUp": "연속 {d}일째!",
+  "words.streakBonus": "{d}일 연속 공부! 보너스 +{pay}",
   "words.learnedOf": "{d} / {n}개 외움",
   "words.statLearned": "외운 단어",
   "words.statLearning": "배우는 중",
@@ -1490,4 +1495,5 @@ export const KO = {
   "words.err.none": "시간이 지나서 다음 문제로 넘어가요.",
   "words.err.network": "서버에 연결하지 못했어요. 다시 해 봐요.",
   "ledger.vocab": "단어 외움 (어학당)",
+  "ledger.vocabStreak": "연속 공부 보너스 (어학당)",
 };
