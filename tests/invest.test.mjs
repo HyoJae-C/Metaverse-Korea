@@ -617,3 +617,31 @@ test('news in the night, a big day at the open, and orders that wait while the m
   assert.match(INVEST_TEXT.pendingBuy.ko, /예약 매수/);
   assert.match(read('src/ui/invest-ui.js'), /if \(!marketOpen\(\)\) body\.push\(el\('p', 'order-hint invest-reserve'/);
 });
+
+test('the market moves on news as it comes out, and the move comes off what the news does later (100)', async () => {
+  const sql = read('supabase/100_invest_news_reaction.sql');
+  assert.match(sql, /add column if not exists invest_jump_max numeric not null default 0\.015;/);
+  // Drawn with the news, apart from its truth: both kinds of company news, the day's and the night's.
+  assert.equal((sql.match(/way \* round\(\(random\(\) \* s\.invest_jump_max\)::numeric, 4\)\)/g) || []).length, 2);
+  // What is left at the price: all of it less what the market made of it; never the whole again.
+  assert.match(sql, /select public\.invest_rumor_move\(ru\) - case when ru\.jumped_at is not null then coalesce\(ru\.jump, 0\) else 0 end/);
+  assert.equal((sql.match(/r := r \+ public\.invest_rumor_rest\(ru\);/g) || []).length, 2);
+  assert.doesNotMatch(sql, /r := r \+ public\.invest_rumor_move\(ru\);/);
+  // While the market trades: a price of its own, before any later moment is made; shut: at the next moment.
+  assert.match(sql, /exit when d is null or d > last_at or steps > 1600;\s+perform public\.invest_news_jumps\(d - interval '1 second'\);/);
+  assert.match(sql, /continue when not \(coalesce\(array_length\(ts, 1\), 0\) > 0 and ru\.f >= ts\[1\] and ru\.f < ru\.f::date \+ time '15:30'\);/);
+  assert.match(sql, /x\.jumped_at is null and x\.jump is not null\s+and x\.at > d and public\.invest_news_from\(x\.at, x\.show_at, x\.made_at\) <= d loop\s+r := r \+ ru\.jump;/);
+  assert.equal((sql.match(/perform public\.invest_news_jumps\(\(now\(\) at time zone 'Asia\/Seoul'\)::timestamp\);/g) || []).length, 3, 'also when no new moment is due');
+  // Odd news and market news never move early (an odd one would give its way away); the game is told only a move already made.
+  assert.doesNotMatch(sql, /'odd',[^;]*invest_jump_max/);
+  assert.match(sql, /'jump', case when x\.jumped_at is not null and x\.kind <> 'odd' then x\.jump end/);
+  for (const f of ['invest_news_jumps(timestamp)', 'invest_rumor_rest(public.invest_rumors)']) assert.ok(sql.includes(`revoke all on function public.${f} from public, anon, authenticated;`), f);
+  const { movedText } = await import('../src/ui/invest-ui.js');
+  assert.equal(movedText({ jump: 0.0123 }), '+1.2%');
+  assert.equal(movedText({ jump: -0.004 }), '−0.4%');
+  assert.equal(movedText({ jump: 0 }), '0.0%');
+  assert.equal(movedText({ jump: null }), '');
+  assert.equal(movedText({}), '');
+  for (const lang of Object.keys(THEME_NAME.all)) assert.ok(INVEST_TEXT.sinceNews[lang].includes('{p}'), lang);
+  assert.equal(rumorLines({ rumors: [{ theme: 'ai1', kind: 'co', dir: 1, n: 1, jump: 0.01 }] })[0]?.moved, '+1.0%');
+});

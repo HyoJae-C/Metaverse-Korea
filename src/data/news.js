@@ -5,6 +5,19 @@
 // language (繁體中文 is made from zh; a language left out reads the English).
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
+  { d: '2026-12-05', e: '📰', t: {
+    en: "Modu Securities prices now move the moment news comes out. Check how far before you follow it",
+    ko: "모두증권은 이제 소식이 뜨는 순간 가격이 먼저 움직여요. 얼마나 움직였는지 보고 따라가세요",
+    ja: "モドゥ証券はニュースが出た瞬間に株価が先に動きます。どれだけ動いたか見てから判断を",
+    zh: "MODU证券现在消息一出股价就先动。跟进前先看看已经动了多少",
+    es: "En Modu Securities el precio ya se mueve al salir la noticia. Mira cuánto antes de seguirla",
+    fr: "Chez Modu Securities, le prix bouge dès que la nouvelle sort. Regarde de combien avant de suivre",
+    id: "Harga di Modu Securities kini bergerak begitu berita keluar. Lihat seberapa jauh sebelum ikut",
+    th: "ราคาที่โมดูซีเคียวริตีส์ขยับทันทีที่ข่าวออก ดูก่อนว่าขยับไปเท่าไรแล้วค่อยตาม",
+    vi: "Giá ở Modu Securities nay đổi ngay khi có tin. Xem đã đổi bao nhiêu rồi hãy theo",
+    pt: "Na Modu Securities o preço agora se move assim que a notícia sai. Veja quanto antes de segui-la",
+    ar: "في مودو للأوراق المالية يتحرك السعر فور صدور الخبر. انظر كم تحرك قبل أن تتبعه",
+  } },
   { d: '2026-12-04', e: '🎄', t: {
     en: "Winter: the trees are bare. Now and then a tree in Seongsu or Hongdae wears a bauble or lights for a while",
     ko: "겨울이 왔어요. 나무들이 잎을 떨궜어요. 성수·홍대 나무에 가끔 크리스마스 장식이나 불빛이 잠깐 걸려요",
@@ -147,18 +160,5 @@ export const NEWS = [
     vi: "Lưu địa điểm yêu thích trên bản đồ: chạm ☆ cạnh cửa hàng, ga, hoặc lưu chỗ đang đứng. Chạm để được chỉ đường",
     pt: "Salve lugares favoritos no mapa: toque em ☆ ao lado de uma loja ou estação, ou salve onde está",
     ar: "احفظ أماكنك المفضلة على الخريطة: اضغط ☆ بجانب متجر أو محطة، أو احفظ مكانك. اضغط عليه للذهاب",
-  } },
-  { d: '2026-12-02', e: '💻', t: {
-    en: "Every home now has a computer: buy and sell investments at your desk (1% fee, free at Modu Securities)",
-    ko: "이제 모든 집에 컴퓨터가 있어요. 책상 앞에서 집에서도 투자를 사고팔 수 있어요(수수료 1%, 모두증권 창구는 무료)",
-    ja: "すべての家にパソコンが届きました。机の前で家から投資の売買ができます（手数料1%、モドゥ証券の窓口は無料）",
-    zh: "现在每个家都有电脑了：走到书桌前就能在家买卖投资（手续费1%，MODU证券柜台免费）",
-    es: "Cada casa tiene ordenador: invierte desde tu escritorio (comisión 1%, gratis en Modu Securities)",
-    fr: "Chaque maison a un ordinateur : investis depuis ton bureau (1 % de frais, gratuit chez Modu Securities)",
-    id: "Setiap rumah punya komputer: jual beli investasi dari meja (biaya 1%, gratis di Modu Securities)",
-    th: "ทุกบ้านมีคอมพิวเตอร์แล้ว ซื้อขายการลงทุนที่โต๊ะได้ (ค่าธรรมเนียม 1% ที่ Modu Securities ฟรี)",
-    vi: "Nhà nào cũng có máy tính: mua bán đầu tư tại bàn (phí 1%, miễn phí ở Modu Securities)",
-    pt: "Toda casa tem computador: invista da sua mesa (taxa de 1%, grátis na Modu Securities)",
-    ar: "في كل منزل حاسوب الآن: اشترِ وبِع الاستثمارات من مكتبك (رسوم 1%، ومجانًا في Modu Securities)",
   } },
 ];
