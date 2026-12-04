@@ -3,7 +3,8 @@ import { TRUCK_SPOTS, truckClear } from './bungeo-truck.js';
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { glowAtNight, dimAtNight } from './weather.js';
-import { SEASON, MIX, leafColor, leafHash, ginkgoColor } from './season.js';
+import { SEASON, BARE, MIX, leafColor, leafHash, ginkgoColor, barkColor } from './season.js';
+import { bareCrown } from './bare-tree.js';
 
 const GINKGO_STREET = 0.55, GINKGO_PARK = 0.12; // shares of the street and park round trees that are ginkgos
 const GINKGO_TRUNK = [1.6, 1.45]; // a ginkgo's trunk against a round tree's: thicker, taller
@@ -108,7 +109,7 @@ export function buildWorld(map, scene, opts = {}) {
   group.name = 'world';
 
   const bounds = computeBounds(map);
-  let obstacles = [], treeSpots = [], ginkgoSpots = [];
+  let obstacles = [], treeSpots = [], ginkgoSpots = [], treeCrowns = [];
   group.add(makeGround(bounds, opts.holes));
   // Land not built yet: one flat grey mesh just over the ground, under
   // everything else (core/districts.js closed).
@@ -185,7 +186,7 @@ export function buildWorld(map, scene, opts = {}) {
     }
     // (None along Gyeongnidan-gil, map "gy": the trees stand at y 0 and it is on a slope.)
     const trees = makeStreetTrees(map.roads.filter((r) => !r.gy && !r.hill && !r.base && !r.bridge), opts.collision, lowSpec ? 900 : 2500, map.areas, clear);
-    if (trees) { group.add(...trees); obstacles = trees.obstacles; treeSpots = trees.spots; ginkgoSpots = trees.ginkgos; }
+    if (trees) { group.add(...trees); obstacles = trees.obstacles; treeSpots = trees.spots; ginkgoSpots = trees.ginkgos; treeCrowns = trees.crowns; }
   }
 
   // Snow settles on whatever faces the sky (core/snow-cover.js); not on
@@ -202,7 +203,7 @@ export function buildWorld(map, scene, opts = {}) {
   }
 
   scene.add(group);
-  return { group, bounds, obstacles, treeSpots, ginkgoSpots };
+  return { group, bounds, obstacles, treeSpots, ginkgoSpots, treeCrowns };
 }
 
 export function computeBounds(map) {
@@ -834,6 +835,7 @@ function makeStreetTrees(roads, collision, max, areas = [], clear = []) {
     if (t[4] && !t[5]) t[2] *= (TREE_TOP * GINKGO_OVER) / GINKGO_TOP; // (a ginkgo the size its height says)
     if (t[4]) t[3] = ginkgoColor(greens[i % greens.length], leafHash(t[0], t[1]));
     else if (!t[3]) t[3] = leafColor(greens[i % greens.length], leafHash(t[0], t[1]), MIX.street);
+    if (BARE) t[3] = barkColor(leafHash(t[1], t[0])); // (winter: bare branches, core/bare-tree.js)
   });
   bushes.forEach((b, i) => { b[3] = leafColor(bushGreens[i % bushGreens.length], leafHash(b[0], b[1]), MIX.bush); });
   const out = [];
@@ -858,8 +860,8 @@ function makeStreetTrees(roads, collision, max, areas = [], clear = []) {
   // One trunk mesh for every leafy tree (ginkgos' scaled up per instance),
   // so the ginkgos add only their crowns' draw calls.
   if (spots.length) instanced(spots, new THREE.CylinderGeometry(0.16, 0.22, 1.6, 6).translate(0, 0.8, 0), trunkMat, null, 1, true);
-  if (round.length) instanced(round, new THREE.IcosahedronGeometry(1.25, 1).translate(0, 2.5, 0), tint, greens);
-  if (ginkgos.length) instanced(ginkgos, ginkgoCrown(), tint, greens);
+  if (round.length) instanced(round, BARE ? bareCrown('round') : new THREE.IcosahedronGeometry(1.25, 1).translate(0, 2.5, 0), tint, greens);
+  if (ginkgos.length) instanced(ginkgos, BARE ? bareCrown('ginkgo') : ginkgoCrown(), tint, greens);
   if (pines.length) {
     const pine = mergeGeometries([
       new THREE.ConeGeometry(1.35, 2.2, 7).translate(0, 2.1, 0),
@@ -873,6 +875,11 @@ function makeStreetTrees(roads, collision, max, areas = [], clear = []) {
   // What stands on the park lawns, for things put down on the grass (picnic
   // mats): [x, z, r] trunks and bushes.
   out.spots = spots.map(([x, z]) => [x, z]); // every leafy tree, for posters
+  // Every leafy tree's crown as drawn, for hanging things on (game/xmas-trees.js):
+  // [x, z, width, height scale, turn, 'round' | 'ginkgo', in a park].
+  const inPark = new Set(spots.slice(0, parkRound));
+  const crownOf = (kind) => (t, i) => [t[0], t[1], t[5] === false ? treeWidth(t[2]) : t[2], t[2], i * 1.7, kind, inPark.has(t)];
+  out.crowns = [...round.map(crownOf('round')), ...ginkgos.map(crownOf('ginkgo'))];
   out.ginkgos = ginkgos.map(([x, z, sz]) => [x, z, sz]); // for shaking and their fallen nuts (game/ginkgo.js)
   out.obstacles = [...spots.slice(0, parkRound).map(([x, z, s]) => [x, z, 0.35 * s]), ...pines.map(([x, z, s]) => [x, z, 0.5 * s]), ...bushes.map(([x, z, s]) => [x, z, 0.75 * s])];
   return out;

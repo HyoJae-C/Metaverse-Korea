@@ -5,6 +5,19 @@
 // language (繁體中文 is made from zh; a language left out reads the English).
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
+  { d: '2026-12-04', e: '🎄', t: {
+    en: "Winter: the trees are bare. Now and then a tree in Seongsu or Hongdae wears a bauble or lights for a while",
+    ko: "겨울이 왔어요. 나무들이 잎을 떨궜어요. 성수·홍대 나무에 가끔 크리스마스 장식이나 불빛이 잠깐 걸려요",
+    ja: "冬が来ました。木々の葉が落ちました。聖水・弘大の木にときどきクリスマス飾りや灯りが少しだけ",
+    zh: "冬天到了，树叶都落光了。圣水和弘大的树上偶尔会短暂挂上圣诞装饰或彩灯",
+    es: "Invierno: árboles sin hojas. A veces un árbol de Seongsu o Hongdae luce un rato adornos o luces",
+    fr: "L'hiver : arbres nus. Parfois, un arbre à Seongsu ou Hongdae porte un moment une boule ou des lumières",
+    id: "Musim dingin: pohon gundul. Sesekali pohon di Seongsu atau Hongdae memakai hiasan atau lampu Natal",
+    th: "ฤดูหนาวแล้ว ต้นไม้ผลัดใบหมด บางครั้งต้นไม้ที่ซองซูหรือฮงแดมีของประดับหรือไฟคริสต์มาสสักพัก",
+    vi: "Mùa đông: cây trụi lá. Thỉnh thoảng một cây ở Seongsu hay Hongdae được treo quả châu hoặc đèn",
+    pt: "Inverno: árvores sem folhas. Às vezes uma árvore em Seongsu ou Hongdae ganha enfeites ou luzes",
+    ar: "الشتاء: الأشجار عارية. وأحياناً تتزين شجرة في سونغسو أو هونغداي بكرة أو أضواء لبعض الوقت",
+  } },
   { d: '2026-12-04', e: '🌙', t: {
     en: "Modu Securities has news at night now. With the market shut, reserve an order for the opening price",
     ko: "모두증권에 밤에도 소식이 떠요. 장 마감 뒤에는 예약 주문을 걸면 다음 개장 가격에 체결돼요",
@@ -147,18 +160,5 @@ export const NEWS = [
     vi: "Nhà nào cũng có máy tính: mua bán đầu tư tại bàn (phí 1%, miễn phí ở Modu Securities)",
     pt: "Toda casa tem computador: invista da sua mesa (taxa de 1%, grátis na Modu Securities)",
     ar: "في كل منزل حاسوب الآن: اشترِ وبِع الاستثمارات من مكتبك (رسوم 1%، ومجانًا في Modu Securities)",
-  } },
-  { d: '2026-12-02', e: '📺', t: {
-    en: "Home TVs have a second channel, MODU ECON: Modu Securities' news, results and sectors. Switch at the TV",
-    ko: "집 TV에 2번 채널 MODU ECON이 생겼어요. 모두증권 회사 소식과 결과, 업종 시세가 나와요. TV 앞에서 채널을 바꿔요",
-    ja: "家のテレビに2チャンネル「MODU ECON」登場。モドゥ証券の会社ニュースと結果、業種の値動きを放送。テレビの前で切り替え",
-    zh: "家里的电视新增2频道 MODU ECON：播出MODU证券的公司消息、结果和行业行情。在电视前切换频道",
-    es: "La tele de casa tiene un canal 2, MODU ECON: noticias, resultados y sectores de Modu Securities",
-    fr: "La télé de la maison a une chaîne 2, MODU ECON : infos, résultats et secteurs de Modu Securities",
-    id: "TV di rumah punya saluran 2, MODU ECON: kabar, hasil, dan sektor dari Modu Securities. Ganti di depan TV",
-    th: "ทีวีที่บ้านมีช่อง 2 MODU ECON แล้ว: ข่าว ผลลัพธ์ และกลุ่มธุรกิจจากโมดูซีเคียวริตีส์ เปลี่ยนช่องที่หน้าทีวี",
-    vi: "TV ở nhà có kênh 2, MODU ECON: tin công ty, kết quả và ngành của Modu Securities. Đổi kênh ngay trước TV",
-    pt: "A TV de casa tem o canal 2, MODU ECON: notícias, resultados e setores da Modu Securities. Troque na TV",
-    ar: "تلفاز المنزل له قناة 2، MODU ECON: أخبار ونتائج وقطاعات مودو للأوراق المالية. بدّل القناة أمام التلفاز",
   } },
 ];

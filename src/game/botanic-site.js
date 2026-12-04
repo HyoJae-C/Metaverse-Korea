@@ -10,7 +10,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { canvasTex } from '../core/three-kit.js';
 import { buildFurniture, furnitureById } from '../core/furniture.js';
 import { GREENHOUSE, greenhouseLayout, wallPieces } from '../core/botanic-layout.js';
-import { SEASON, MIX, leafColor, leafHash } from '../core/season.js';
+import { SEASON, TURNED, MIX, leafColor, leafHash } from '../core/season.js';
 
 const C = {
   frame: '#f4f6f4', path: '#d9cfbd', soil: '#6a4f3a', ground: '#86c468', groundMed: '#a8c27c', edge: '#b9b0a0', water: '#5fa7b8', lily: '#4f9a5a', lilyFlower: '#f6e9f0',
@@ -276,7 +276,7 @@ export function buildBotanicSite(l, store) {
   if (trees.length) {
     const trunks = inst(new THREE.CylinderGeometry(0.2, 0.3, 3, 5, 1, true).translate(0, 1.5, 0), '#6b4a32', trees.length);
     trees.forEach(([x, z, s], i) => trunks.setMatrixAt(i, m4.compose(P(x, z), q4.setFromAxisAngle(up, i), s4.set(s, s, s))));
-    const crowns = inst(new THREE.IcosahedronGeometry(2.1, 0).translate(0, 4.3, 0), SEASON === 'autumn' ? '#e6e6e6' : '#5d8f4a', Math.max(1, leafy.length));
+    const crowns = inst(new THREE.IcosahedronGeometry(2.1, 0).translate(0, 4.3, 0), TURNED ? '#e6e6e6' : '#5d8f4a', Math.max(1, leafy.length));
     const greens = ['#5d8f4a', '#6f9a52', '#4f8045', '#7aa35a'].map((c) => new THREE.Color(c));
     leafy.forEach(([x, z, s], i) => { crowns.setMatrixAt(i, m4.compose(P(x, z), q4.setFromAxisAngle(up, i * 0.7), s4.set(s, s * 0.92, s))); crowns.setColorAt(i, leafColor(greens[i % 4], leafHash(i, 9), MIX.park)); });
     crowns.count = leafy.length;
