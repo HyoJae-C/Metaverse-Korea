@@ -302,6 +302,12 @@ export class Storefronts {
     if (m.map) {
       m.map.dispose();
       m.map = null;
+      // The renderer keeps the material's last uniforms, map included, until
+      // it draws it again: a board out of sight (behind you, or the street
+      // while you're in a shop) held its canvas, and after a tour of shops
+      // dozens of let-go faces were still in memory. Disposing the material
+      // lets those go too (it is set up again when next drawn).
+      m.dispose();
       m.color.set(it.store.colors.sign);
     } else {
       const [t, sub] = this._signText(it);
