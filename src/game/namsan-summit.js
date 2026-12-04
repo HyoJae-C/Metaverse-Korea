@@ -48,7 +48,7 @@ export function buildNamsanSummit({ scene, collision, tower, station, trails = [
   const trailD = (x, z) => { let d = Infinity; for (const p of trails) for (let i = 1; i < p.length; i++) d = Math.min(d, segD(x, z, p[i - 1], p[i])); return d; };
   const onTrail = (a, m) => trailD(tx + Math.cos(a) * R(a), tz + Math.sin(a) * R(a)) < m;
   const gaps = [station].filter(Boolean).map(([x, z]) => Math.atan2(z - tz, x - tx));
-  const inGap = (a) => gaps.some((b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))) < 2.6 / R(b)) || onTrail(a, 3.2); // (a gap 5 m wide)
+  const inGap = (a) => gaps.some((b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))) < (W.stationHalf + 0.2) / R(b)) || onTrail(a, 3.2); // (as wide as the way to the station)
   // (posts about 2.5 m apart along the outline)
   const angs = [0];
   while (angs.at(-1) < Math.PI * 2) angs.push(Math.min(Math.PI * 2, angs.at(-1) + 2.5 / Math.max(6, R(angs.at(-1)) * 1.15)));
@@ -81,16 +81,23 @@ export function buildNamsanSummit({ scene, collision, tower, station, trails = [
   locks.count = nl;
   g.add(locks);
 
-  // A paved way from the plaza's edge to the upper station's door.
+  // A paved way from the plaza's edge to the upper station's door, as wide
+  // as the station (it was 4 m: the hill's grass showed in wedges either
+  // side of it, and a straight ramp over the slope let it poke through:
+  // Yozi 2026-12-04). It lies on the ground (a vertex every half metre), a
+  // hair over the plaza's paving where it overlaps it.
   if (station) {
-    const sx = station[0] - tx, sz = station[1] - tz, d = Math.hypot(sx, sz), ux = sx / d, uz = sz / d, nx = -uz * 2, nz = ux * 2;
-    const e0 = edge(Math.atan2(uz, ux)) - 1, a0 = [ux * e0, uz * e0], a1 = [sx + ux * 1.5, sz + uz * 1.5];
-    const y0 = Y + 0.005, y1 = groundY(tx + a1[0], tz + a1[1]) + 0.06;
+    const sx = station[0] - tx, sz = station[1] - tz, d = Math.hypot(sx, sz), ux = sx / d, uz = sz / d;
+    const half = W.stationHalf, e0 = edge(Math.atan2(uz, ux)) - 1.5, e1 = d + 1.5, nu = Math.max(1, Math.ceil((e1 - e0) / 0.5)), nv = Math.max(2, Math.ceil((2 * half) / 0.5));
+    const pos = [], idx = [];
+    for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) {
+      const r = e0 + ((e1 - e0) * i) / nu, v = -half + (2 * half * j) / nv, x = ux * r - uz * v, z = uz * r + ux * v;
+      pos.push(x, Math.max(groundY(tx + x, tz + z), r < edge(Math.atan2(z, x)) ? y : -Infinity) + 0.08, z);
+    }
+    for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const a = i * (nv + 1) + j, b = a + nv + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); }
     const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.Float32BufferAttribute([
-      a0[0] + nx, y0, a0[1] + nz, a1[0] + nx, y1, a1[1] + nz, a0[0] - nx, y0, a0[1] - nz,
-      a0[0] - nx, y0, a0[1] - nz, a1[0] + nx, y1, a1[1] + nz, a1[0] - nx, y1, a1[1] - nz,
-    ], 3));
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setIndex(idx);
     geo.computeVertexNormals();
     g.add(new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: '#d9d2c3', side: THREE.DoubleSide })));
   }
