@@ -5,7 +5,7 @@
 import { CollisionMap } from '../core/collision.js';
 import { foldHomes } from '../core/home-fold.js';
 import { PlantCare, growScale, isPlant } from '../core/plant-growth.js';
-import { nudgeStep, nudged } from '../core/piece-nudge.js';
+import { nudgeStep, nudgeTo } from '../core/piece-nudge.js';
 import { FURNITURE, buildFurniture, furnitureById, furnitureCollider, furnitureSeats, isLamp, outsideRoom, pieceBlocked, isSmall, placeRiders, ridersOf, setPhotoSrc, starterLayout, topUnder, TOPS, COMPUTERS } from '../core/furniture.js';
 import { frameId, photoOfFrame } from '../core/ride-photos.js';
 import * as THREE from 'three';
@@ -487,12 +487,14 @@ export function createDecor(game) {
     const cam = game.camera, me = game.me.root.position;
     const [dx, dz] = nudgeStep(me.x - cam.position.x, me.z - cam.position.z, arrow);
     const from = { x: it.x, z: it.z, y: it.y || 0 }, riders = ridersOf(it, decor.items);
-    it.x = nudged(it.x, dx); it.z = nudged(it.z, dz);
-    settle(it);
-    const { w: rw, d: rd } = game.interior.room;
+    const { w: rw, d: rd } = game.interior.room, gap = 0.03;
     const [w, d] = furnitureById(it.id).size, c = Math.cos(it.ry), s = Math.sin(it.ry);
     const ex = (Math.abs(w * c) + Math.abs(d * s)) / 2, ez = (Math.abs(w * s) + Math.abs(d * c)) / 2;
-    const inDoor = Math.abs(it.x) - ex < DOOR_HALF && it.z > rd / 2 - ez - DOOR_CLEAR && it.z > from.z; // (never further into the way in)
+    it.x = nudgeTo(it.x, dx, -rw / 2 + ex + gap, rw / 2 - ex - gap); // (only the way the arrow points; up to the wall, never into it)
+    it.z = nudgeTo(it.z, dz, -rd / 2 + ez + gap, rd / 2 - ez - gap);
+    if (it.x === from.x && it.z === from.z) { shop.toast(t('home.blocked')); return false; }
+    settle(it);
+    const inDoor = Math.abs(it.x) - ex < DOOR_HALF && it.z > rd / 2 - ez - DOOR_CLEAR && (it.z > from.z || Math.abs(it.x) < Math.abs(from.x)); // (never further into the way in)
     const why = inDoor || pieceBlocked(it, decor.items, me) || outsideRoom(it, rw, rd) ? 'home.blocked' : shutsIn(it) ? 'home.dividerGap' : '';
     if (why) { Object.assign(it, from); shop.toast(t(why)); return false; }
     placeRiders(it, riders);
