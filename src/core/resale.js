@@ -63,6 +63,18 @@ export class Receipts {
   // How many receipts this item has, and their purchases' op ids.
   copies(id) { return this.map[id] ? 1 + (this.map[id].more?.length || 0) : 0; }
   ops(id) { const r = this.map[id]; return r ? [r.op, ...(r.more || []).map((m) => m.op)].filter(Boolean) : []; }
+  // One copy's receipt goes (i: its place, 0 the first; a home piece sold at
+  // the used furniture shop). The next copy's receipt takes the first place.
+  forgetCopy(id, i = 0) {
+    const r = this.map[id];
+    if (!r) return;
+    const more = r.more || [];
+    if (!more.length) { this.forget(id); return; }
+    if (i > 0) more.splice(Math.min(i, more.length) - 1, 1);
+    else { const [m] = more.splice(0, 1); Object.assign(r, { paid: m.paid, op: m.op, bn: m.bn }); }
+    if (!more.length) delete r.more;
+    this._save();
+  }
   forget(id) {
     if (!(id in this.map)) return;
     delete this.map[id];

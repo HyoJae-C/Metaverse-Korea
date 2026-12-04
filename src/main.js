@@ -3295,6 +3295,8 @@ function enterStore(item, walkIn = null) {
   interior.listenerNpcs = built.listenerNpcs || null;
   if (store.birds && !built.pets) { // the parrot shop: its birds sit on perches (game/bird-shop.js)
     if (!built.birds) built.birds = import('./game/bird-shop.js').then((m) => { built.pets = m.birdShopPets(built, adoptables(store)); if (interior?.store === store) { interior.pets = built.pets; interior.collision = activeCollision = built.collision; } }).catch(() => { built.birds = null; });
+  } else if (store.usedFurniture) { // the used furniture shop: what players sold, on the floor (game/used-furniture-room.js), each time
+    import('./game/used-furniture-room.js').then((m) => m.dressShop(built, { wallet, items: ITEMS, stores: storeData, done: () => { if (interior?.store === store) interior.collision = activeCollision = built.collision; } })).catch(() => {});
   } else if (store.pets && !built.pets) built.pets = new Pets(built.scene, built.room, (x, z, r) => built.collision.blocked(x, z, r), store.pets, 6, adoptables(store));
   interior.pets = built.pets || null;
   missionEvent('visit', store.id);
@@ -3523,6 +3525,7 @@ function leaveStore(walkOut = false) {
   if (fishingUi.open) fishingUi.close();
   if (marketUi.open) marketUi.close();
   if (resaleUi.open) resaleUi.close();
+  usedFurnUi.close();
   potatoMarket.close();
   if (ramenUi.open) ramenUi.close();
   if (kimchiUi.open) kimchiUi.close();
@@ -4355,7 +4358,7 @@ addEventListener('keydown', (e) => {
 onLanguageChange(() => { chooser.sig = ''; });
 // Space is also the karaoke tap and the key for a focused button, so only
 // treat it as "act" when no game or sheet is taking keys.
-const spaceBusy = () => { try { return [basketUi, ...Object.values(folkYard.uis), pochaUi, jobUi, karaokeUi, runwayUi, photoUi, clawUi, battingUi, bowlingUi, climbUi, aimUi, fightUi, galleryUi, hauntUi, dartsUi, duckUi, emblemUi, infoUi, saunaUi, gymUi, bookUi, academyUi, boardUi, loveLockUi, wishUi, templeLanterns.ui, bukchonUi, orderUi, grillUi, fishingUi, marketUi, fishBait.ui, dishUpgrade.ui, farm.ui, seedShop.ui, resaleUi, potatoMarket, ramenUi, kimchiUi, japchaeUi, kimbapUi, tteokUi, bibimbapUi, kimchiSellUi, tarot.tarotUi, counterUi, bagUi, dexUi, recipes.ui, fishBookUi, farmLogUi, stampUi, museumUi, boardGames.panel].some((g) => g?.open)
+const spaceBusy = () => { try { return [basketUi, ...Object.values(folkYard.uis), pochaUi, jobUi, karaokeUi, runwayUi, photoUi, clawUi, battingUi, bowlingUi, climbUi, aimUi, fightUi, galleryUi, hauntUi, dartsUi, duckUi, emblemUi, infoUi, saunaUi, gymUi, bookUi, academyUi, boardUi, loveLockUi, wishUi, templeLanterns.ui, bukchonUi, orderUi, grillUi, fishingUi, marketUi, fishBait.ui, dishUpgrade.ui, farm.ui, seedShop.ui, resaleUi, usedFurnUi, potatoMarket, ramenUi, kimchiUi, japchaeUi, kimbapUi, tteokUi, bibimbapUi, kimchiSellUi, tarot.tarotUi, counterUi, bagUi, dexUi, recipes.ui, fishBookUi, farmLogUi, stampUi, museumUi, boardGames.panel].some((g) => g?.open)
   || !$('map-panel').hidden || !$('settings-panel').hidden || !$('notes-panel').hidden || helpBook.open; } catch { return true; } };
 addEventListener('keydown', (e) => {
   if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target?.isContentEditable) return;
@@ -4682,6 +4685,12 @@ const resaleUi = lazyPanel(() => import('./ui/resale-ui.js').then(({ ResaleUI })
   onOpen: () => usedRack.refresh(),
   onBuy: (r) => usedRack.buy(r),
   ask: (q) => (wallet.askYes ? wallet.askYes(q) : Promise.resolve(confirm(q))),
+})));
+// Hwanghak Used Furniture by Dongmyo: sell home pieces I don't use, buy others' (game/used-furniture.js).
+const usedFurnUi = lazyPanel(() => import('./game/used-furniture.js').then((m) => m.createUsedFurnitureUi({
+  root: $('resale-panel'), wallet, inventory, receipts, items: ITEMS, stores: () => storeData, shop, sfx, refreshWallet, newOpId, labelDecor,
+  refreshItems: () => { if (!$('bag-panel').hidden) refreshItems(); }, say: (o, phrase) => say(o, $('labels'), phrase),
+  ask: (q) => (wallet.askYes ? wallet.askYes(q) : Promise.resolve(confirm(q))), get interior() { return interior; }, get clerk() { return clerk; },
 })));
 let selling = false; // one sale at a time
 async function sellClothes({ id }) {
@@ -7449,6 +7458,8 @@ function updateAction(p, tSec) {
       next = { key: 'market', label: '🐟 ' + t('fish.sellOpen'), run: () => openMarket() };
     } else if (interior.store.resale && clerk && Math.hypot(p.x - clerk.ch.root.position.x, p.z - clerk.ch.root.position.z) < 2.6) {
       next = { key: 'resale', label: '♻️ ' + L(roomKit().RESALE_TEXT.open), run: () => { clerk.ch.wave(); resaleUi.show(); } };
+    } else if (interior.store.usedFurniture && clerk && Math.hypot(p.x - clerk.ch.root.position.x, p.z - clerk.ch.root.position.z) < 2.6) {
+      next = { key: 'usedf', label: '🪑 ' + t('usedf.open'), run: () => { clerk.ch.wave(); usedFurnUi.show(); } };
     } else if (clubs.clubState && clerk && Math.hypot(p.x - clerk.ch.root.position.x, p.z - clerk.ch.root.position.z) < 4.5) {
       next = { key: 'club', label: '🎧 ' + L(CLUB_TEXT.open), run: () => openClubPanel() };
     } else if (clubs.clubState && !seated) { // anywhere on the club floor: dance to the beat

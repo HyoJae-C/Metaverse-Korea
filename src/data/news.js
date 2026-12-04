@@ -5,6 +5,19 @@
 // language (繁體中文 is made from zh; a language left out reads the English).
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
+  { d: '2026-12-04', e: '🪑', t: {
+    en: "Hwanghak Used Furniture opens by Dongmyo: sell furniture you don't use, and buy pieces others sold",
+    ko: "동묘에 황학 중고가구가 문을 열었어요. 안 쓰는 가구를 팔고, 남이 판 가구를 살 수 있어요",
+    ja: "東廟にファンハク中古家具がオープン。使わない家具を売って、ほかの人が売った家具を買えます",
+    zh: "东庙的黄鹤二手家具开张了：卖掉不用的家具，买别人卖的家具",
+    es: "Abre Hwanghak Used Furniture en Dongmyo: vende los muebles que no uses y compra los que vendieron otros",
+    fr: "Hwanghak Used Furniture ouvre à Dongmyo : vends tes meubles inutilisés et achète ceux des autres",
+    id: "Hwanghak Used Furniture buka di Dongmyo: jual furnitur yang tak dipakai, beli yang dijual orang lain",
+    th: "ร้านเฟอร์นิเจอร์มือสองฮวังฮักเปิดที่ทงมโย: ขายเฟอร์นิเจอร์ที่ไม่ใช้ และซื้อของที่คนอื่นขาย",
+    vi: "Hwanghak Used Furniture mở ở Dongmyo: bán đồ nội thất không dùng, mua đồ người khác đã bán",
+    pt: "Abre a Hwanghak Used Furniture em Dongmyo: venda os móveis que não usa e compre os de outros",
+    ar: "افتتاح هوانغهاك للأثاث المستعمل في دونغميو: بِع الأثاث الذي لا تستخدمه واشترِ ما باعه الآخرون",
+  } },
   { d: '2026-12-05', e: '📰', t: {
     en: "Modu Securities prices now move the moment news comes out. Check how far before you follow it",
     ko: "모두증권은 이제 소식이 뜨는 순간 가격이 먼저 움직여요. 얼마나 움직였는지 보고 따라가세요",
@@ -147,18 +160,5 @@ export const NEWS = [
     vi: "Bãi cỏ ở các công viên sông Hàn giờ nhìn gần như cỏ thật, giống quảng trường Seoul",
     pt: "Os gramados dos parques do rio Han agora parecem grama de verdade de perto, como o da Praça de Seul",
     ar: "أصبحت مروج حدائق نهر هان تبدو كعشب حقيقي عن قرب، مثل عشب ساحة سيول",
-  } },
-  { d: '2026-12-02', e: '⭐', t: {
-    en: "Save favourite places on the map: tap ☆ beside a shop or station, or save where you stand. Tap one to go",
-    ko: "지도에 내 장소를 저장할 수 있어요. 가게나 역 옆 ☆를 누르거나 지금 서 있는 곳을 저장하고, 누르면 바로 길안내해요",
-    ja: "地図にお気に入りの場所を保存できます。お店や駅の横の☆を押すか、今いる場所を保存。押せばすぐ道案内",
-    zh: "地图可以收藏我的地点了：点店铺或车站旁的☆，或保存当前位置。点一下就开始导航",
-    es: "Guarda lugares favoritos en el mapa: toca ☆ junto a una tienda o estación, o guarda dónde estás",
-    fr: "Garde tes lieux préférés sur la carte : touche ☆ près d'une boutique ou d'une gare, ou enregistre ta position",
-    id: "Simpan tempat favorit di peta: ketuk ☆ di samping toko atau stasiun, atau simpan posisimu",
-    th: "บันทึกสถานที่โปรดบนแผนที่ได้แล้ว แตะ ☆ ข้างร้านหรือสถานี หรือบันทึกจุดที่ยืนอยู่ แตะเพื่อนำทาง",
-    vi: "Lưu địa điểm yêu thích trên bản đồ: chạm ☆ cạnh cửa hàng, ga, hoặc lưu chỗ đang đứng. Chạm để được chỉ đường",
-    pt: "Salve lugares favoritos no mapa: toque em ☆ ao lado de uma loja ou estação, ou salve onde está",
-    ar: "احفظ أماكنك المفضلة على الخريطة: اضغط ☆ بجانب متجر أو محطة، أو احفظ مكانك. اضغط عليه للذهاب",
   } },
 ];
