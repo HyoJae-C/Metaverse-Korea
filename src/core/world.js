@@ -7,6 +7,7 @@ import { SEASON, BARE, MIX, leafColor, leafHash, ginkgoColor, barkColor } from '
 import { bareCrown } from './bare-tree.js';
 
 const GINKGO_STREET = 0.55, GINKGO_PARK = 0.12; // shares of the street and park round trees that are ginkgos
+const EVERGREEN_STREET = 0.3, EVERGREEN_PARK = 0.4; // winter: shares of the round trees that are evergreens (pines)
 const GINKGO_TRUNK = [1.6, 1.45]; // a ginkgo's trunk against a round tree's: thicker, taller
 // Tree heights (Yozi 2026-11-26, map rule 13): a tree is its real height / 4,
 // like the buildings (a street tree of 7 to 14 m stands 1.75 to 3.5 m), with
@@ -860,10 +861,16 @@ function makeStreetTrees(roads, collision, max, areas = [], clear = []) {
     mesh.castShadow = true;
     out.push(mesh);
   };
-  const round = spots.filter((t) => !t[4]), ginkgos = spots.filter((t) => t[4]);
+  // Winter (Yozi 2026-12-04: the bare city looked too bleak): some of the
+  // round trees are evergreens instead, drawn as pines the same height, more
+  // in the parks. Ginkgos all stand bare.
+  const evergreen = new Set(BARE ? spots.filter((t, i) => !t[4] && leafHash(t[1] * 0.61, t[0] * 1.3) < (i < parkRound ? EVERGREEN_PARK : EVERGREEN_STREET)) : []);
+  for (const t of evergreen) pines.push([t[0], t[1], (t[2] * TREE_TOP) / PINE_TOP, null, false, t[5]]);
+  const leafy = evergreen.size ? spots.filter((t) => !evergreen.has(t)) : spots;
+  const round = leafy.filter((t) => !t[4]), ginkgos = leafy.filter((t) => t[4]);
   // One trunk mesh for every leafy tree (ginkgos' scaled up per instance),
   // so the ginkgos add only their crowns' draw calls.
-  if (spots.length) instanced(spots, new THREE.CylinderGeometry(0.16, 0.22, 1.6, 6).translate(0, 0.8, 0), trunkMat, null, 1, true);
+  if (leafy.length) instanced(leafy, new THREE.CylinderGeometry(0.16, 0.22, 1.6, 6).translate(0, 0.8, 0), trunkMat, null, 1, true);
   if (round.length) instanced(round, BARE ? bareCrown('round') : new THREE.IcosahedronGeometry(1.25, 1).translate(0, 2.5, 0), tint, greens);
   if (ginkgos.length) instanced(ginkgos, BARE ? bareCrown('ginkgo') : ginkgoCrown(), tint, greens);
   if (pines.length) {
