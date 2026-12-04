@@ -1,7 +1,7 @@
 // The arrows that move a chosen piece of furniture a little (core/piece-nudge.js).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { NUDGE, nudgeStep, nudged } from '../src/core/piece-nudge.js';
+import { NUDGE, nudgeStep, nudged, nudgeTo } from '../src/core/piece-nudge.js';
 
 test('an arrow moves the piece the way it points on screen, along one room axis', () => {
   // The camera looks toward -z (into the room from the door side).
@@ -23,4 +23,14 @@ test('a nudged piece lands on the quarter-metre marks, like a carried one', () =
   assert.equal(nudged(1.25, 0.25), 1.5);
   assert.equal(nudged(1.31, 0.25), 1.5);
   assert.equal(nudged(-2, -0.25), -2.25);
+});
+
+test('a piece against a wall moves sideways, and a nudge toward the wall stops at it', () => {
+  // A bed against the back wall of a 9 m deep room: its middle stands at -3.47, off the marks.
+  assert.equal(nudgeTo(-3.47, 0, -3.47, 3.47), -3.47, 'the axis that does not move is left alone');
+  assert.equal(nudgeTo(-3.47, 0.25, -3.47, 3.47), -3.25, 'off the wall, onto the marks');
+  assert.equal(nudgeTo(-3.25, -0.25, -3.47, 3.47), -3.47, 'back to the wall, not into it');
+  assert.equal(nudgeTo(-3.47, -0.25, -3.47, 3.47), -3.47, 'at the wall: no further');
+  assert.equal(nudgeTo(1, 0.25, -3, 3), 1.25);
+  assert.equal(nudgeTo(1, 0.25, 2, -2), 1, 'too big for the room this way: it stays');
 });

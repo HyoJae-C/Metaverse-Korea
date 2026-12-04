@@ -5,11 +5,11 @@
 // Loaded with import().
 //   l.crowns   [[x, z, radius], ...]
 import * as THREE from 'three';
-import { SEASON, MIX, leafColor, leafHash } from './season.js';
+import { TURNED, MIX, leafColor, leafHash } from './season.js';
 
 export function buildWoodMass(g, l) {
   const n = l.crowns.length;
-  const crowns = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), new THREE.MeshLambertMaterial({ color: SEASON === 'autumn' ? '#e6e6e6' : '#ffffff', flatShading: true }), n);
+  const crowns = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), new THREE.MeshLambertMaterial({ color: TURNED ? '#e6e6e6' : '#ffffff', flatShading: true }), n);
   const greens = ['#4f8045', '#5d8f4a', '#46733f', '#6a9550', '#3c6b3e'].map((c) => new THREE.Color(c));
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), sc = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
   l.crowns.forEach(([x, z, r], i) => {

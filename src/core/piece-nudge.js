@@ -12,3 +12,13 @@ export function nudgeStep(fx, fz, arrow, step = NUDGE) {
 }
 // Where a piece lands: on the quarter-metre marks, so nudged and carried pieces line up.
 export const nudged = (v, d, step = NUDGE) => Math.round((v + d) / step) * step;
+// One axis of a nudge: v moves by d onto the marks, but never past the wall
+// (lo..hi: where the piece's middle may be). Only the axis that moves is
+// touched: a piece set against the back wall stands off the marks there, and
+// re-snapping that axis too pushed it into the wall, so it could not be moved
+// sideways at all (Yozi 2026-12-03: "up and down is fine, sideways isn't").
+export function nudgeTo(v, d, lo, hi, step = NUDGE) {
+  if (!d) return v;
+  const to = nudged(v, d, step);
+  return lo > hi ? v : Math.min(hi, Math.max(lo, to));
+}

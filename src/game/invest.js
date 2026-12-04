@@ -71,7 +71,7 @@ export function createInvest(game) {
     const pinned = mk.themes.filter((t) => !(t.sector || sectorOf(t.id)));
     const rest = mk.themes.filter((t) => t.sector || sectorOf(t.id));
     const size = BOARD_LINES * 2, pages = Math.max(1, Math.ceil(rest.length / size)), at = wallPage % pages;
-    wall.draw(rest.slice(at * size, at * size + size).map((t) => line(t, true)), `${place()}  ·  ${K.dayText(mk.at || mk.day)}`,
+    wall.draw(rest.slice(at * size, at * size + size).map((t) => line(t, true)), `${place()}  ·  ${K.boardWhen(mk)}`,
       { foot: wallFoot(), pinned: pinned.map((t) => line(t, true)), page: pages > 1 ? `${at + 1} / ${pages}` : '' });
   }
   // The news screen across the lobby: the rumours and how they came out,
