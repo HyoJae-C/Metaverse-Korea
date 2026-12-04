@@ -68,6 +68,7 @@ export const INVEST_TEXT = {
   newsWall: { en: 'MARKET NEWS', ko: '증권가 뉴스', ja: 'マーケットニュース', zh: '市场快讯', es: 'NOTICIAS DEL MERCADO', ar: 'أخبار السوق', vi: 'TIN THỊ TRƯỜNG', fr: 'INFOS MARCHÉ', pt: 'NOTÍCIAS DO MERCADO', th: 'ข่าวตลาด', id: 'KABAR PASAR' },
   noNews: { en: 'No news yet.', ko: '아직 뉴스가 없어요.', ja: 'まだニュースはありません。', zh: '暂无消息。', es: 'Aún no hay noticias.', ar: 'لا أخبار بعد.', vi: 'Chưa có tin nào.', fr: 'Pas encore de nouvelles.', pt: 'Ainda não há notícias.', th: 'ยังไม่มีข่าว', id: 'Belum ada kabar.' },
   past: { en: 'last 7 days {a}', ko: '최근 7일 {a}', ja: '直近7日 {a}', zh: '近7天 {a}', es: 'últimos 7 días {a}', ar: 'آخر 7 أيام {a}', vi: '7 ngày qua {a}', fr: '7 derniers jours {a}', pt: 'últimos 7 dias {a}', th: '7 วันล่าสุด {a}', id: '7 hari terakhir {a}' },
+  sinceNews: { en: '{p} since the news', ko: '소식 뒤 {p}', ja: 'ニュース後 {p}', zh: '消息后 {p}', es: '{p} desde la noticia', ar: '{p} منذ الخبر', vi: '{p} từ khi có tin', fr: '{p} depuis la nouvelle', pt: '{p} desde a notícia', th: 'หลังข่าว {p}', id: '{p} sejak berita' },
   odd: { en: '{t}: odd news about the boss…', ko: '{t}: 대표의 알 수 없는 소식…', ja: '{t}：社長の謎のニュース…', zh: '{t}：关于老板的奇怪消息…', es: '{t}: una noticia rara sobre el jefe…', ar: '{t}: خبر غريب عن المدير…', vi: '{t}: tin lạ về sếp…', fr: '{t} : une drôle de nouvelle sur le patron…', pt: '{t}: uma notícia estranha sobre o chefe…', th: '{t}: ข่าวแปลกๆ เกี่ยวกับผู้บริหาร…', id: '{t}: kabar aneh tentang bosnya…' },
   macro: { en: 'Market news: several sectors may move together', ko: '시장 뉴스: 여러 업종이 함께 움직일 수 있어요', ja: '市場ニュース：複数の業種がいっしょに動くかも', zh: '市场消息：多个行业可能一起波动', es: 'Noticia del mercado: varios sectores pueden moverse juntos', ar: 'خبر السوق: قد تتحرك عدة قطاعات معًا', vi: 'Tin thị trường: nhiều ngành có thể cùng biến động', fr: 'Info marché : plusieurs secteurs peuvent bouger ensemble', pt: 'Notícia do mercado: vários setores podem se mover juntos', th: 'ข่าวตลาด: หลายกลุ่มธุรกิจอาจขยับพร้อมกัน', id: 'Kabar pasar: beberapa sektor bisa bergerak bersama' },
   bigUp: { en: '{t}: something very big may be coming', ko: '{t}: 아주 큰 호재가 올 수도 있어요', ja: '{t}：とても大きな好材料が来るかも', zh: '{t}：可能有重大利好', es: '{t}: puede venir algo muy grande', ar: '{t}: قد يأتي خبر كبير جدًا', vi: '{t}: có thể sắp có tin rất lớn', fr: '{t} : quelque chose de très gros se prépare peut-être', pt: '{t}: pode vir algo muito grande', th: '{t}: อาจมีข่าวดีครั้งใหญ่', id: '{t}: mungkin ada kabar sangat besar' },
@@ -153,9 +154,11 @@ const rumorOk = (r) => r && (r.dir === 1 || r.dir === -1 || (r.kind === 'odd' &&
 const outLine = (r) => (kindOf(r) === 'odd' ? (r.dir > 0 ? 1 : 2) : r.truth ? 1 : 2);
 const outDir = (r) => (kindOf(r) === 'odd' || r.truth ? r.dir : -r.dir);
 // What happened to the company in the last 7 days, newest last, as arrows ('▲▲▼'); '' with nothing.
+// How far its company has moved on a piece of news since it came out (SQL 100): '+1.2%'; '' while it has not (or for news nobody can read the way of).
+export const movedText = (r) => (typeof r?.jump === 'number' && Number.isFinite(r.jump) ? (r.jump > 0 ? '+' : r.jump < 0 ? '−' : '') + (Math.abs(r.jump) * 100).toFixed(1) + '%' : '');
 const pastText = (r) => (Array.isArray(r.past) ? r.past.slice(-5).map((v) => (v > 0 ? '▲' : v < 0 ? '▼' : '')).join('') : '');
 export function rumorLines(mk) {
-  return (mk?.rumors || []).filter(rumorOk).map((r) => ({ dir: r.dir, kind: kindOf(r), icon: NEWS_ICON[kindOf(r)], past: pastText(r), text: fmt(L(INVEST_TEXT.rumor), { x: rumorSay(r, 0, mk.next) }) }));
+  return (mk?.rumors || []).filter(rumorOk).map((r) => ({ dir: r.dir, kind: kindOf(r), icon: NEWS_ICON[kindOf(r)], past: pastText(r), moved: movedText(r), text: fmt(L(INVEST_TEXT.rumor), { x: rumorSay(r, 0, mk.next) }) }));
 }
 // How the last price's rumours came out: [{ text, dir, truth }], `dir` the
 // way the price was pushed (the other way from the rumour when it was false).
@@ -346,7 +349,7 @@ export class InvestUI {
       el('p', 'invest-bal', fmt(L(INVEST_TEXT.balance), { n: won(coins) })),
       el('p', 'fine invest-when', boardWhen(mk)),
       ...(mood ? [el('p', 'invest-mood', mood), el('p', 'fine invest-mood-src', fmt(L(INVEST_TEXT.moodSource), { day: dayText(mk.mood_day) }))] : []),
-      ...(rumors.length ? [...rumors.map((r) => el('p', 'invest-news invest-rumor ' + (r.dir > 0 ? 'invest-up' : r.dir < 0 ? 'invest-down' : ''), r.icon + ' ' + r.text + (r.past ? ' · ' + fmt(L(INVEST_TEXT.past), { a: r.past }) : ''))), el('p', 'fine invest-mood-src', L(INVEST_TEXT.rumorHow))] : []),
+      ...(rumors.length ? [...rumors.map((r) => el('p', 'invest-news invest-rumor ' + (r.dir > 0 ? 'invest-up' : r.dir < 0 ? 'invest-down' : ''), r.icon + ' ' + r.text + (r.past ? ' · ' + fmt(L(INVEST_TEXT.past), { a: r.past }) : '') + (r.moved ? ' · ' + fmt(L(INVEST_TEXT.sinceNews), { p: r.moved }) : ''))), el('p', 'fine invest-mood-src', L(INVEST_TEXT.rumorHow))] : []),
       ...results.map((r) => el('p', 'invest-news invest-result ' + (r.dir > 0 ? 'invest-up' : 'invest-down'), (r.truth ? '📰 ' : '❗ ') + r.text)),
       ...news.slice(0, 3), rows,
       ...(mk.open ? [mine] : [el('p', 'order-hint', L(mk.look ? INVEST_TEXT.look : INVEST_TEXT.soon))]),
