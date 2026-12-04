@@ -52,10 +52,10 @@ test('winter: bare branches, no yellow ginkgos', () => {
   for (const kind of ['round', 'ginkgo']) {
     const g = bareCrown(kind);
     const tris = g.index ? g.index.count / 3 : g.attributes.position.count / 3;
-    assert.ok(tris <= 130, `${kind} ${tris} triangles`);
+    assert.ok(tris <= 50, `${kind} ${tris} triangles`);
     g.computeBoundingBox();
     assert.ok(g.boundingBox.max.y <= (kind === 'round' ? 3.8 : 5.3));
-    assert.ok(TIPS[kind].length >= 8 && limbPoints(kind).length > 20);
+    assert.ok(TIPS[kind].length >= 4 && limbPoints(kind, 5).length >= 20);
   }
   const green = new THREE.Color('#8fcf7a');
   const yellowish = (c) => c.r > 0.8 && c.g > 0.6 && c.b < 0.4;

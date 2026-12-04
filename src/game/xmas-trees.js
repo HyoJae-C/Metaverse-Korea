@@ -35,7 +35,7 @@ export function createXmasTrees(game) {
   const none = { update() {}, state: () => ({ phase: 0, shown: 0 }) };
   if (!BARE || !game.crowns?.length) return none;
   let phase = xmasPhase(Date.now(), force), picked = pickTrees(game.crowns, game.shops, phase), pickedPhase = phase;
-  const lights = { round: limbPoints('round', 3), ginkgo: limbPoints('ginkgo', 3) };
+  const lights = { round: limbPoints('round', 5), ginkgo: limbPoints('ginkgo', 5) };
 
   const baubles = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.12, 1), new THREE.MeshLambertMaterial({ color: '#ffffff', emissive: '#222222' }), MAX_TREES * 8);
   const bulbs = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.055, 0), new THREE.MeshBasicMaterial({ color: '#ffffff' }), MAX_TREES * 24);

@@ -1,10 +1,9 @@
 // Bare winter trees (Yozi 2026-12-03: the ginkgos' yellow is over, show the
 // winter trees with their leaves gone). The street and park trees of
 // core/world.js wear these in winter in place of their leafy crowns: a few
-// thin limbs out of the trunk top, each forking into twigs. Same trunk, same
+// thin limbs out of the trunk top, a few and plain. Same trunk, same
 // size; the crown is drawn by the same instanced mesh, so the draw calls stay
-// the same, and the triangles about the same (round: 108 against 80; ginkgo:
-// 120 against 80).
+// the same, and the triangles fewer (round: 30 against 80; ginkgo: 42).
 //
 // The tips (TIPS) are where Christmas baubles hang and the lights run
 // (game/xmas-trees.js), in the crown's own space before its instance scale.
@@ -25,48 +24,42 @@ function stick(a, b, r0, r1, sides) {
 // A point r out at angle a (radians), height y.
 const out = (r, a, y) => [Math.cos(a) * r, y, Math.sin(a) * r];
 
-// A round street tree (zelkova, plane): five limbs spreading out of the
-// trunk top (1.45 m), each forking in two near the old crown's edge
-// (1.25 m round at 2.5 m), and a leader up the middle to 3.75 m.
+// A round street tree (zelkova, plane): four limbs spreading out of the
+// trunk top (1.45 m) to the old crown's edge (1.25 m round at 2.5 m), and a
+// leader up the middle to 3.6 m. Kept plain on purpose (Yozi 2026-12-04:
+// simpler bare trees, lighter to draw): 30 triangles, less than the leafy
+// crown's 80.
 function roundPlan() {
-  const limbs = [], twigs = [], tips = [];
-  limbs.push([[0, 1.4, 0], [0.05, 3.7, -0.04], 0.1, 0.035]); // (the leader)
-  for (let k = 0; k < 5; k++) {
-    const a = (k / 5) * Math.PI * 2 + 0.3, end = out(0.8, a, 2.75 + (k % 2) * 0.15);
-    limbs.push([[0, 1.45, 0], end, 0.085, 0.045]);
-    for (const s of [-0.45, 0.4]) {
-      const tip = out(1.2, a + s, 3.3 + ((k + (s > 0 ? 1 : 0)) % 3) * 0.15);
-      twigs.push([end, tip, 0.045, 0.02]);
-      tips.push(tip);
-    }
+  const limbs = [[[0, 1.4, 0], [0.05, 3.6, -0.04], 0.11, 0.04]], tips = []; // (the leader)
+  for (let k = 0; k < 4; k++) {
+    const a = (k / 4) * Math.PI * 2 + 0.4, tip = out(1.1, a, 3.1 + (k % 2) * 0.25);
+    limbs.push([[0, 1.45, 0], tip, 0.09, 0.035]);
+    tips.push(tip);
   }
-  return { limbs, twigs, tips };
+  return { limbs, twigs: [], tips };
 }
 
-// A ginkgo: a straight leader to 5.2 m and limbs in four tiers going up and
-// out (old ginkgos are wide), shorter higher up, each with one fork.
+// A ginkgo: a straight leader to 5.1 m and limbs in three tiers going up and
+// out, shorter higher up. 42 triangles.
 function ginkgoPlan() {
-  const limbs = [], twigs = [], tips = [];
-  limbs.push([[0, 1.4, 0], [0, 5.2, 0], 0.12, 0.035]);
-  [[1.9, 1.7, 0.9], [2.7, 1.5, 0.8], [3.5, 1.15, 0.75], [4.1, 0.75, 0.45]].forEach(([y, r, lift], t) => {
+  const limbs = [[[0, 1.4, 0], [0, 5.1, 0], 0.13, 0.04]], tips = [];
+  [[1.9, 1.8, 1.3], [2.9, 1.4, 1.1], [3.9, 0.9, 0.8]].forEach(([y, r, lift], t) => {
     for (const side of [0, Math.PI]) {
-      const a = side + t * 1.25, end = out(r, a, y + lift);
-      limbs.push([[0, y, 0], end, 0.08 - t * 0.008, 0.035]);
-      const tip = out(r * 1.25, a + 0.45, y + lift + 0.55);
-      twigs.push([end, tip, 0.035, 0.018]);
-      tips.push(end, tip);
+      const tip = out(r, side + t * 1.25, y + lift);
+      limbs.push([[0, y, 0], tip, 0.085 - t * 0.01, 0.035]);
+      tips.push(tip);
     }
   });
-  return { limbs, twigs, tips };
+  return { limbs, twigs: [], tips };
 }
 
 const PLANS = { round: roundPlan(), ginkgo: ginkgoPlan() };
 
-// The crown geometry for 'round' or 'ginkgo' (limbs 4-sided, twigs 3).
+// The crown geometry for 'round' or 'ginkgo' (3-sided sticks).
 export function bareCrown(kind = 'round') {
   const p = PLANS[kind];
   return mergeGeometries([
-    ...p.limbs.map(([a, b, r0, r1]) => stick(a, b, r0, r1, 4)),
+    ...p.limbs.map(([a, b, r0, r1]) => stick(a, b, r0, r1, 3)),
     ...p.twigs.map(([a, b, r0, r1]) => stick(a, b, r0, r1, 3)),
   ]);
 }
