@@ -6,17 +6,17 @@
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
   { d: '2026-12-04', e: '🎄', t: {
-    en: "Dec 12–31: a Christmas market on Gwanghwamun Square at sunset, with hot chocolate and a free reindeer carousel",
-    ko: "12월 12일부터 31일까지 해 질 무렵 광화문광장에 크리스마스 마켓이 열려요. 핫초코·츄러스·호떡, 무료 루돌프 회전목마도 있어요",
-    ja: "12月12日〜31日、日が暮れると光化門広場にクリスマスマーケット。ホットチョコ、チュロス、ホットク、無料のトナカイ回転木馬も",
-    zh: "12月12日至31日，日落时光化门广场有圣诞市集：热巧克力、吉事果、糖饼，还有免费的驯鹿旋转木马",
-    es: "12–31 dic.: mercado navideño en la plaza Gwanghwamun al atardecer, con chocolate y un carrusel de renos gratis",
-    fr: "12–31 déc. : marché de Noël place Gwanghwamun au coucher du soleil, chocolat chaud et manège de rennes gratuit",
-    id: "12–31 Des: pasar Natal di Lapangan Gwanghwamun saat senja, ada cokelat panas dan komidi putar rusa gratis",
-    th: "12–31 ธ.ค. ตลาดคริสต์มาสที่ลานกวางฮวามุนตอนพระอาทิตย์ตก มีช็อกโกแลตร้อนและม้าหมุนกวางฟรี",
-    vi: "12–31/12: chợ Giáng sinh ở quảng trường Gwanghwamun lúc hoàng hôn, có sô-cô-la nóng và vòng quay tuần lộc",
-    pt: "12–31 dez.: mercado de Natal na praça Gwanghwamun ao pôr do sol, com chocolate quente e carrossel de renas",
-    ar: "12–31 ديسمبر: سوق عيد الميلاد في ساحة غوانغهوامون عند الغروب، مع شوكولاتة ساخنة ودوّامة أيائل مجانية",
+    en: "Christmas markets: Jamsil by Modu Tower until Jan 4, Gwanghwamun Square Dec 12–31. Free reindeer carousel",
+    ko: "크리스마스 마켓이 열려요. 잠실 모두타워 옆 잔디는 1월 4일까지, 광화문광장은 12월 12~31일. 루돌프 회전목마는 무료예요",
+    ja: "クリスマスマーケット：蚕室モドゥタワー横の芝生は1月4日まで、光化門広場は12月12〜31日。トナカイ回転木馬は無料",
+    zh: "圣诞市集：蚕室Modu塔旁草坪到1月4日，光化门广场12月12日至31日。驯鹿旋转木马免费",
+    es: "Mercados navideños: Jamsil junto a Modu Tower hasta el 4 ene., Gwanghwamun del 12 al 31 dic. Carrusel gratis",
+    fr: "Marchés de Noël : Jamsil près de Modu Tower jusqu'au 4 janv., place Gwanghwamun 12–31 déc. Manège gratuit",
+    id: "Pasar Natal: Jamsil dekat Modu Tower sampai 4 Jan, Lapangan Gwanghwamun 12–31 Des. Komidi putar rusa gratis",
+    th: "ตลาดคริสต์มาส: จัมชิลข้างโมดูทาวเวอร์ถึง 4 ม.ค. ลานกวางฮวามุน 12–31 ธ.ค. ม้าหมุนกวางเรนเดียร์ฟรี",
+    vi: "Chợ Giáng sinh: Jamsil cạnh Modu Tower đến 4/1, quảng trường Gwanghwamun 12–31/12. Vòng quay tuần lộc miễn phí",
+    pt: "Mercados de Natal: Jamsil junto à Modu Tower até 4 jan., praça Gwanghwamun 12–31 dez. Carrossel grátis",
+    ar: "أسواق عيد الميلاد: جامسيل قرب برج مودو حتى 4 يناير، وساحة غوانغهوامون 12–31 ديسمبر. دوّامة أيائل مجانية",
   } },
   { d: '2026-12-05', e: '📰', t: {
     en: "Modu Securities prices now move the moment news comes out. Check how far before you follow it",
