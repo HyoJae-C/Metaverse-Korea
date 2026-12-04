@@ -5,6 +5,19 @@
 // language (繁體中文 is made from zh; a language left out reads the English).
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
+  { d: '2026-12-04', e: '🌙', t: {
+    en: "Modu Securities has news at night now. With the market shut, reserve an order for the opening price",
+    ko: "모두증권에 밤에도 소식이 떠요. 장 마감 뒤에는 예약 주문을 걸면 다음 개장 가격에 체결돼요",
+    ja: "モドゥ証券は夜にもニュースが出ます。取引時間外は予約注文で、次の寄り付き価格で約定します",
+    zh: "MODU证券夜里也有消息了。收盘后可以预约下单，按下一次开盘价成交",
+    es: "Modu Securities ya tiene noticias de noche. Con el mercado cerrado, reserva tu orden para la apertura",
+    fr: "Modu Securities a des nouvelles la nuit. Marché fermé : réserve ton ordre pour le prix d'ouverture",
+    id: "Modu Securities kini punya berita malam. Saat pasar tutup, pesan order untuk harga pembukaan",
+    th: "โมดูซีเคียวริตีส์มีข่าวตอนกลางคืนแล้ว ตลาดปิดก็จองคำสั่งไว้ที่ราคาเปิดได้",
+    vi: "Modu Securities nay có tin cả ban đêm. Khi thị trường đóng cửa, hãy đặt lệnh trước cho giá mở cửa",
+    pt: "A Modu Securities agora tem notícias à noite. Com o mercado fechado, reserve a ordem para a abertura",
+    ar: "أخبار ليلية الآن في مودو للأوراق المالية. والسوق مغلق؟ احجز طلبك لسعر الافتتاح",
+  } },
   { d: '2026-12-03', e: '🗼', t: {
     en: "Jamsil follows the real map now: a sleeker Modu Tower, HANEUL MALL at its foot, a glass-domed store",
     ko: "잠실을 실제 지도대로 다시 지었어요. 매끈해진 모두타워, 타워 발밑의 하늘몰, 유리 돔 백화점",
@@ -147,18 +160,5 @@ export const NEWS = [
     vi: "TV ở nhà có kênh 2, MODU ECON: tin công ty, kết quả và ngành của Modu Securities. Đổi kênh ngay trước TV",
     pt: "A TV de casa tem o canal 2, MODU ECON: notícias, resultados e setores da Modu Securities. Troque na TV",
     ar: "تلفاز المنزل له قناة 2، MODU ECON: أخبار ونتائج وقطاعات مودو للأوراق المالية. بدّل القناة أمام التلفاز",
-  } },
-  { d: '2026-12-02', e: '📢', t: {
-    en: "Company news now comes out at Modu Securities before each price. Order early to get more of the move",
-    ko: "모두증권에 회사 소식이 생겼어요. 가격 나오기 전 일찍 주문할수록 변동을 더 받아요. 소식대로 안 될 때도 있어요",
-    ja: "モドゥ証券に会社ニュースが登場。価格が出る前、早く注文するほど値動きを多く受けます。外れることも",
-    zh: "MODU证券新增公司消息。价格公布前越早下单，受到的涨跌越多。消息也会落空",
-    es: "Ahora hay noticias en Modu Securities antes de cada precio. Ordena pronto para más movimiento, acierte o no",
-    fr: "Des infos sortent chez Modu Securities avant chaque prix. Ordre tôt = plus de mouvement, vrai ou faux",
-    id: "Kini ada kabar di Modu Securities sebelum tiap harga. Order lebih awal, dapat lebih banyak, benar atau salah",
-    th: "โมดูซีเคียวริตีส์มีข่าวบริษัทก่อนราคาออกแล้ว ยิ่งสั่งเร็วยิ่งได้ความเคลื่อนไหวมาก ข่าวบริษัทก็ผิดได้",
-    vi: "Modu Securities nay có tin công ty trước mỗi giá. Đặt lệnh sớm nhận biến động nhiều hơn, dù đúng hay sai",
-    pt: "Agora há notícias na Modu Securities antes de cada preço. Ordene cedo e receba mais do movimento, certo ou não",
-    ar: "أخبار الآن في مودو للأوراق المالية قبل كل سعر. اطلب مبكرًا لتنال أكثر من الحركة، صحّت أم لا",
   } },
 ];

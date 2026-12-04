@@ -178,10 +178,16 @@ test('모두증권 is in the 63 tower: its own door, a room that loads at the do
   assert.ok(INVEST_LAYOUT.board.w < ROOM_INVEST.w && INVEST_LAYOUT.desk.w < ROOM_INVEST.w);
 });
 
-test('the lobby\'s graph screen: on the east wall, a line of the last prices, red up and blue down', () => {
-  const G = INVEST_LAYOUT.chart;
-  assert.ok(G.z - G.w / 2 > INVEST_LAYOUT.lift.z + 1.6 && G.z + G.w / 2 < ROOM_INVEST.d / 2, 'clear of the lift and its sign');
-  assert.ok(G.w < ROOM_INVEST.d - 2 && G.y + G.h / 2 < ROOM_INVEST.h && G.y - G.h / 2 > 1.2, 'fits the wall, above head height');
+test('the lobby\'s back wall: the board on the left, the graph on the right; the news on the east wall', () => {
+  const G = INVEST_LAYOUT.chart, B = INVEST_LAYOUT.board, N = INVEST_LAYOUT.news;
+  assert.ok(B.x + B.w / 2 < G.x - G.w / 2, 'side by side, not over each other');
+  assert.ok(B.x - B.w / 2 > -ROOM_INVEST.w / 2 && G.x + G.w / 2 < ROOM_INVEST.w / 2, 'both on the wall');
+  for (const S of [B, G]) assert.ok(S.y + S.h / 2 < ROOM_INVEST.h && S.y - S.h / 2 > 1.9, 'under the ceiling, over the clerks\' heads');
+  assert.ok(B.h >= 3.5, 'text a third bigger than on the 2.7 m board');
+  assert.ok(N.z - N.w / 2 > INVEST_LAYOUT.lift.z + 1.6 && N.z + N.w / 2 < ROOM_INVEST.d / 2, 'the news: clear of the lift and its sign');
+  assert.ok(N.y + N.h / 2 < ROOM_INVEST.h && N.y - N.h / 2 > 1.2);
+  const hall = read('src/core/invest-hall.js');
+  assert.match(hall, /newsWall\.position\.set\(w \/ 2 - 0\.06, N\.y, N\.z\);/, 'on the east wall, no longer on the glass');
   const ctx = () => {
     const log = { strokes: [], texts: [] };
     const g = new Proxy({}, { get: (o, k) => (k in o ? o[k] : k === 'stroke' ? () => log.strokes.push(o.strokeStyle) : k === 'fillText' ? (t) => log.texts.push(String(t)) : () => {}), set: (o, k, v) => { o[k] = v; return true; } });
@@ -381,7 +387,7 @@ test('rumours read in their sector\'s own words, and the news says after how the
   for (const lang of Object.keys(THEME_NAME.all)) for (const k of ['rumorTrue', 'rumorFalse']) assert.ok(INVEST_TEXT[k][lang].includes('{x}'), `${k} ${lang}`);
   for (const lang of Object.keys(THEME_NAME.all)) assert.ok(INVEST_TEXT.newsWall[lang] && INVEST_TEXT.noNews[lang], lang);
   const hall = read('src/core/invest-hall.js');
-  assert.match(hall, /news: \{ w: 6\.4, h: 3\.4, y: 3\.3, z: -0\.8 \}/);
+  assert.match(hall, /news: \{ w: 6\.4, h: 3\.4, y: 3\.3, z: 3\.0 \}/);
   assert.match(hall, /investNews: \{ draw: drawNewsWall \}/);
 });
 
@@ -571,4 +577,43 @@ test('everything the desk asks of the window is there (the toast after an order 
   assert.ok(asked.has('unitsText') && asked.has('cost') && asked.has('won'));
   for (const k of asked) assert.ok(k in ui, `invest-ui.js has no ${k}`);
   assert.equal(ui.fmt(ui.L(ui.INVEST_TEXT.filledBuy), { u: ui.unitsText(5.57534246), p: ui.cost('ship1', 131400) }).includes('{'), false);
+});
+
+test('the boards say when a price last changed, and that the market is shut', async () => {
+  const { boardWhen, marketOpen } = await import('../src/ui/invest-ui.js');
+  const mk = { at: '2026-12-03 15:27' };
+  const night = new Date('2026-12-03T14:19:00Z'), noon = new Date('2026-12-03T03:00:00Z'), sat = new Date('2026-12-05T03:00:00Z');   // 23:19, 12:00, Saturday noon (Korea)
+  assert.ok(marketOpen(noon) && !marketOpen(night) && !marketOpen(sat));
+  assert.ok(marketOpen(new Date('2026-12-03T00:00:00Z')) && !marketOpen(new Date('2026-12-03T06:30:00Z')), '09:00 to 15:30');
+  assert.equal(boardWhen(mk, night), 'Market closed 12/3 15:30', 'shut: the last change is left out');
+  assert.equal(boardWhen(mk, noon), 'Last change 12/3 15:27');
+  assert.equal(boardWhen({ at: '2026-12-04 15:12' }, sat), 'Market closed 12/4 15:30', 'the weekend: Friday\'s close');
+  assert.equal(boardWhen({}, sat), 'Market closed 15:30');
+  for (const lang of Object.keys(THEME_NAME.all)) assert.ok(INVEST_TEXT.lastMove[lang].includes('{day}') && INVEST_TEXT.closed[lang].includes('15'), lang);
+  assert.match(read('src/game/invest.js'), /K\.boardWhen\(mk\)/, 'the wall board too');
+});
+
+test('news in the night, a big day at the open, and orders that wait while the market is shut (099)', () => {
+  const sql = read('supabase/099_invest_night_news.sql');
+  // The night's news: after the day's last price, about each company's first price of the next trading day, out from the close on.
+  assert.match(sql, /add column if not exists invest_night_news int not null default 3;/);
+  assert.match(sql, /if nd::date > d::date then\s+op := nd::date \+ time '09:00';\s+cl := greatest\(d, d::date \+ time '15:30'\);/);
+  assert.match(sql, /limit greatest\(0, s\.invest_night_news\)\) y loop/);
+  assert.match(sql, /kc := greatest\(0, 1 - s\.invest_night_news \/ \(3\.5 \* s\.invest_rumor_rate \* \(1 \+ s\.invest_rumor_more\)\)\);/, 'the day gives up as many as the night takes');
+  // A big day: told only in the night, landing at the day's first moment whoever's it is.
+  assert.match(sql, /if not s\.invest_big_night and random\(\) < least\(1, s\.invest_big_rate \* kn\) then/);
+  assert.match(sql, /if s\.invest_big_night and random\(\) < least\(1, s\.invest_big_rate \* 3\.5\) then/);
+  assert.match(sql, /select nd, y\.id,[^;]*'big',\s+cl \+ make_interval/);
+  assert.match(sql, /r := mac;[^;]*\n[^\n]*\n\s+select \* into ru from public\.invest_rumors x where x\.at = d and x\.theme = t\.id and x\.kind = 'big';/);
+  assert.equal((sql.match(/cl \+ make_interval\(secs => floor\(random\(\) \* span\)\)/g) || []).length, 2, 'never out before the close, while orders still fill at once');
+  // With the market shut an order waits for the next first price, at the price as made.
+  assert.match(sql, /return coalesce\(array_length\(ts, 1\), 0\) > 0 and k >= ts\[1\] and k < k::date \+ time '15:30';/);
+  assert.match(sql, /if v_now and not public\.invest_trading\(now\(\)\) then v_now := false; end if;/);
+  assert.match(sql, /function public\.invest_rumor_edge\(p_theme text, p_at timestamp, p_placed timestamptz\) returns numeric\s+language sql[^;]*select 0::numeric/, 'no better price for an order placed in the night');
+  assert.match(sql, /revoke all on function public\.invest_trading\(timestamptz\) from public, anon, authenticated;/);
+  // The minute of the day's first price is never sent.
+  assert.match(sql, /'fill', to_char\(o\.fill_at, case when o\.status = 'pending' then 'YYYY-MM-DD' else 'YYYY-MM-DD HH24:MI' end\)/);
+  for (const lang of Object.keys(THEME_NAME.all)) for (const k of ['reserve', 'ordered', 'pendingBuy', 'pendingSell']) assert.ok(INVEST_TEXT[k][lang], `${k} ${lang}`);
+  assert.match(INVEST_TEXT.pendingBuy.ko, /예약 매수/);
+  assert.match(read('src/ui/invest-ui.js'), /if \(!marketOpen\(\)\) body\.push\(el\('p', 'order-hint invest-reserve'/);
 });
