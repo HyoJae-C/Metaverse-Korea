@@ -29,6 +29,7 @@ export function createDecor(game) {
     (lightsLoad ||= import('./home-lights.js').then((m) => (lights = m.createHomeLights()))).then((l) => {
       if (decor?.built !== built) return; // (left meanwhile)
       l.open(built, guest);
+      if (guest) l.show(decor.hostDark);
       l.refresh(decor.items);
       // The room sets its own lights with the hour, after this module's tick
       // (core/home-view.js through interior.animate): the switch has its say
@@ -570,7 +571,7 @@ export function createDecor(game) {
   // away right there, without opening Decorate first. Two choices on the
   // action button's list; a carried piece is put down with the same button.
   // The switch by the door's choices (both on the button's list).
-  const switchActs = (p) => (decor && !decor.guest && !decor.editing && !decor.carry && lights ? lights.acts(p, (rebuild) => { if (rebuild) rebuildDecor(); game.action = STALE; }) : []);
+  const switchActs = (p) => (decor && !decor.guest && !decor.editing && !decor.carry && lights ? lights.acts(p, (rebuild) => { if (rebuild) rebuildDecor(); game.action = STALE; game.onLayout?.(); }) : []);
   function pieceActs(p) {
     if (!decor || decor.guest || decor.editing || decor.carry) return [];
     const sw = switchActs(p);
@@ -807,7 +808,10 @@ export function createDecor(game) {
     return level.then((n) => ({ ...item, homeSized: true, store: { ...item.store, roomDims: homeRoom(n) } }));
   }
   $('grow-btn').onclick = () => grow().then((g) => g.open(), () => {});
-  const api = { finish, visit, labelDecor, pcAct, lampAct: (p) => lampAct(p) || tvAct(p), plantAct, freeSpot, pickMount: (product, buy) => tv().then((m) => m.pickMount(product, buy), () => {}), showTrick, petStates, petSnapshot, tvFlip, tableAct, tableEat: (a, who) => !!tbl?.eatBy(a, who), tvVisit: (a) => tv().then((m) => m.showVisit(a), () => {}), tvVisiting: () => tvSet?.visiting ?? null, showPets, petList: () => (decor && !decor.guest ? petsOut : []), pieceActs, footprint: () => (footprint ? (footprint.userData.bad ? 'red' : 'green') : null), grid: () => !!floorGrid, openHome, openGuest, showLayout, layout, closeHome, get decor() { return decor; }, nearestPiece, putDown,
+  // The room lights, as visitors see them: mine to send, the host's to show.
+  const roomDark = () => { try { return localStorage.getItem('mk.homeLight') === 'off'; } catch { return false; } };
+  const showRoomLight = (d) => { if (!decor?.guest) return; decor.hostDark = !!d; lights?.show(decor.hostDark); };
+  const api = { roomDark, showRoomLight, finish, visit, labelDecor, pcAct, lampAct: (p) => lampAct(p) || tvAct(p), plantAct, freeSpot, pickMount: (product, buy) => tv().then((m) => m.pickMount(product, buy), () => {}), showTrick, petStates, petSnapshot, tvFlip, tableAct, tableEat: (a, who) => !!tbl?.eatBy(a, who), tvVisit: (a) => tv().then((m) => m.showVisit(a), () => {}), tvVisiting: () => tvSet?.visiting ?? null, showPets, petList: () => (decor && !decor.guest ? petsOut : []), pieceActs, footprint: () => (footprint ? (footprint.userData.bad ? 'red' : 'green') : null), grid: () => !!floorGrid, openHome, openGuest, showLayout, layout, closeHome, get decor() { return decor; }, nearestPiece, putDown,
     closePiece, openPiece, updateCarry, tankAct, applianceAct, tankAway, tick, sizeHome, unstick, saveDecor: () => decor && saveDecor(), rebuildDecor: () => decor && rebuildDecor(), cleanLayout };
   return api;
 }
