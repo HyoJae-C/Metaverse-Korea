@@ -15,6 +15,7 @@
 // never changes, so nothing is rebuilt when one comes on).
 import * as THREE from 'three';
 import { hangs, isLamp } from '../core/furniture.js';
+import { coverKind, windowOf } from '../core/window-covers.js';
 import { t } from '../core/i18n.js';
 
 const KEY = 'mk.homeLight';
@@ -70,6 +71,7 @@ export function createHomeLights() {
   function close() {
     if (!room) return;
     room.plate?.removeFromParent();
+    for (const n of [0, 1]) { const patch = room.scene.getObjectByName('window-light-' + n); if (patch) patch.visible = true; }
     for (const l of room.pool) { l.removeFromParent(); l.dispose(); }
     if (room.ceiling) { room.ceiling.removeFromParent(); room.ceiling.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); }); }
     for (const o of room.lights) o.l.intensity = o.i;
@@ -81,6 +83,8 @@ export function createHomeLights() {
   function refresh(items) {
     if (!room?.ceiling) return;
     room.ceiling.visible = !items.some((it) => hangs(it.id) && Math.hypot(it.x, it.z) < 0.9);
+    // A closed blind or curtain takes its window's light off the floor.
+    for (const n of [0, 1]) { const patch = room.scene.getObjectByName('window-light-' + n); if (patch) patch.visible = !items.some((it) => coverKind(it.id) && !it.off && windowOf(it, room.dims) === n); }
     // The lamps that are on, the farthest-reaching first (the pool holds four).
     room.lit = items.filter((it) => isLamp(it.id) && !it.off).sort((a, b) => lampReach(b.id) - lampReach(a.id)).slice(0, POOL);
     apply();

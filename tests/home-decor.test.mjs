@@ -41,8 +41,8 @@ test('the Euljiro furniture shops: every new piece is an item, sold in exactly o
   const { SHOP_FURNITURE_IDS, FURNITURE } = await import('../src/core/furniture.js');
   const { ITEMS } = await import('../src/core/inventory.js');
   const stores = JSON.parse(readFileSync(new URL('../public/regions/another-seoul/stores.json', import.meta.url))).stores;
-  const shops = stores.filter((s) => ['eulji-somok', 'eulji-sarangbang', 'eulji-retro', 'eulji-sound', 'saebyeok-living', 'saebyeok-bedroom', 'gyeol-wood', 'kkotjam-beds', 'teheran-appliances', 'eulji-divider', 'neugeut-afternoon', 'danjang-dressroom', 'white-mood-living', 'fullpower-gaming', 'teheran-tv'].includes(s.id));
-  assert.equal(shops.length, 15);
+  const shops = stores.filter((s) => ['eulji-somok', 'eulji-sarangbang', 'eulji-retro', 'eulji-sound', 'saebyeok-living', 'saebyeok-bedroom', 'gyeol-wood', 'kkotjam-beds', 'teheran-appliances', 'eulji-divider', 'neugeut-afternoon', 'danjang-dressroom', 'white-mood-living', 'fullpower-gaming', 'teheran-tv', 'sallang-curtains', 'haetbit-blinds'].includes(s.id));
+  assert.equal(shops.length, 17);
   // (…and the dog house and the cat tower at two animal cafés, core/furniture-pets.js.)
   const sold = [...shops.flatMap((s) => s.products), ...stores.filter((s) => s.pets || s.birds).flatMap((s) => s.products.filter((q) => q.furniture))]; // (and the perch and the cage at the parrot shop)
   assert.equal(sold.length, SHOP_FURNITURE_IDS.length);
@@ -212,4 +212,52 @@ test('the switch by the door and the home\'s own ceiling light (no party lights,
   L.close();
   assert.equal(hemi.intensity, 2, 'leaving puts the room back');
   assert.ok(!scene.getObjectByName('ceiling-light'), 'and takes the ceiling light away');
+});
+
+test('blinds and curtains: one over each window, opened and closed at the window, three a shop in Gangnam', async () => {
+  const { furnitureById, buildFurniture, furnitureCollider, pieceBlocked } = await import('../src/core/furniture.js');
+  const { COVER_Y, WINDOW, coverKind, hangOnWindow, windowOf, windowsOf } = await import('../src/core/window-covers.js');
+  const { ITEMS } = await import('../src/core/inventory.js');
+  const { readFileSync } = await import('node:fs');
+  const THREE = await import('three');
+  const stores = JSON.parse(readFileSync(new URL('../public/regions/another-seoul/stores.json', import.meta.url))).stores;
+  const shops = ['sallang-curtains', 'haetbit-blinds'].map((id) => stores.find((s) => s.id === id));
+  const room = { w: 14, d: 11, h: 3.6 };
+  for (const [shop, kind] of [[shops[0], 'curtain'], [shops[1], 'blind']]) {
+    assert.equal(shop.district, 'gangnam');
+    assert.equal(shop.products.length, 3, shop.id);
+    for (const p of shop.products) {
+      const id = p.furniture, f = furnitureById(id);
+      assert.ok(coverKind(id) === kind && f.window === kind && f.wall && ITEMS[id]?.furniture && p.price >= 50000 && p.price <= 150000, id);
+      // Closed it covers the whole frame; open it leaves most of the pane clear.
+      const box = (off) => new THREE.Box3().setFromObject(buildFurniture(id, { off }));
+      const shut = box(false);
+      assert.ok(shut.max.x - shut.min.x >= WINDOW.w && COVER_Y + shut.max.y >= WINDOW.y + WINDOW.h / 2 && COVER_Y + shut.min.y <= WINDOW.y - WINDOW.h / 2, id + ' covers the frame');
+      const it = { id, x: -1, z: 0, ry: 1 };
+      assert.equal(hangOnWindow(it, room), 0, 'the nearer window');
+      assert.deepEqual([it.x, it.ry, it.y], [windowsOf(room)[0], 0, COVER_Y]);
+      assert.ok(it.z < -room.d / 2 + 0.3 && it.z > -room.d / 2 + 0.12, 'in front of the pane, by the wall');
+      assert.equal(windowOf({ ...it, x: 3 }, room), 1);
+      assert.equal(furnitureCollider(it), null, 'nothing to walk into');
+      assert.ok(!pieceBlocked({ id: 'bed', x: it.x, z: it.z + 1, ry: 0 }, [it]), 'a bed goes under the window');
+      assert.ok(pieceBlocked({ ...it }, [it, { ...it }].slice(1)), 'two covers on one window: no');
+      assert.ok(!pieceBlocked({ ...it, x: windowsOf(room)[1] }, [it]), 'one on each window');
+    }
+  }
+  // Open, a blind is gathered at the top and curtains at the sides.
+  const h = (id, off) => { const b = new THREE.Box3().setFromObject(buildFurniture(id, { off })); return b.max.y - b.min.y; };
+  for (const id of ['f-blind-white', 'f-blind-wood', 'f-blind-bamboo']) assert.ok(h(id, true) < 1.1 && h(id, false) > 1.7, id);
+  // A closed cover takes its window's light off the floor (game/home-lights.js).
+  const { createHomeLights } = await import('../src/game/home-lights.js');
+  const scene = new THREE.Scene(), patches = [0, 1].map((n) => { const m = new THREE.Mesh(); m.name = 'window-light-' + n; scene.add(m); return m; });
+  const L = createHomeLights();
+  L.open({ scene, room, exit: { x: 0 } }, false);
+  const blind = hangOnWindow({ id: 'f-blind-white', x: 3, z: 0, ry: 0 }, room) === 1 && { id: 'f-blind-white', x: windowsOf(room)[1], z: -5.3, ry: 0 };
+  L.refresh([blind]);
+  assert.deepEqual(patches.map((m) => m.visible), [true, false]);
+  L.refresh([{ ...blind, off: true }]);
+  assert.deepEqual(patches.map((m) => m.visible), [true, true], 'raised: the light is back');
+  L.refresh([blind]);
+  L.close();
+  assert.deepEqual(patches.map((m) => m.visible), [true, true]);
 });

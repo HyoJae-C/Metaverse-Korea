@@ -3157,6 +3157,40 @@
       ]
     },
     {
+      "id": "sallang-curtains",
+      "category": "lifestyle",
+      "size": "small",
+      "at": [-679.1, 895.1],
+      "sign": {"shape": "tall"},
+      "district": "gangnam",
+      "name": {"ko": "살랑 커튼", "en": "Sallang Curtains", "ja": "サルラン・カーテン", "zh": "轻拂窗帘"},
+      "tagline": {"en": "Pretty curtains for your windows", "ko": "창가를 예쁘게, 살랑이는 커튼", "ja": "窓辺をかわいく、そよぐカーテン", "zh": "让窗边更美的窗帘"},
+      "why": "Fictional showroom on the real Nonhyeon furniture street (Hakdong-ro east of Nonhyeon Station). Yozi 2026-12-06: blinds and curtains for the home's windows; the pretty curtains in Gangnam, three pieces a shop.",
+      "colors": {"sign": "#c98a96", "awning": "#f6e3e6", "accent": "#fff7f8"},
+      "products": [
+        {"id": "buy-f-curtain-ivory", "model": "furniture", "furniture": "f-curtain-ivory", "color": "#efe6d2", "name": {"en": "Ivory linen curtains", "ko": "아이보리 린넨 커튼", "ja": "アイボリーのリネンカーテン", "zh": "象牙色亚麻窗帘"}, "price": 80000, "desc": {"en": "Soft ivory linen curtains on a brass rod, for one window. Walk up to the window to open or close them.", "ko": "황동 봉에 건 부드러운 아이보리 린넨 커튼이에요. 창문 하나에 달고, 창가에 다가가서 걷거나 쳐요."}},
+        {"id": "buy-f-curtain-rose", "model": "furniture", "furniture": "f-curtain-rose", "color": "#e8b4bc", "name": {"en": "Rose frill curtains", "ko": "로즈 프릴 커튼", "ja": "ローズのフリルカーテン", "zh": "玫瑰色荷叶边窗帘"}, "price": 120000, "desc": {"en": "Dusty rose curtains with a gathered frill across the top, for one window. Walk up to the window to open or close them.", "ko": "위에 프릴을 잡은 더스티 로즈 커튼이에요. 창문 하나에 달고, 창가에 다가가서 걷거나 쳐요."}},
+        {"id": "buy-f-curtain-navy", "model": "furniture", "furniture": "f-curtain-navy", "color": "#2f3f63", "name": {"en": "Navy blackout curtains", "ko": "네이비 암막 커튼", "ja": "ネイビーの遮光カーテン", "zh": "藏青色遮光窗帘"}, "price": 110000, "desc": {"en": "Thick navy curtains that shut the view out, for one window. Walk up to the window to open or close them.", "ko": "바깥이 안 보이게 가려 주는 도톰한 네이비 커튼이에요. 창문 하나에 달고, 창가에 다가가서 걷거나 쳐요."}}
+      ]
+    },
+    {
+      "id": "haetbit-blinds",
+      "category": "lifestyle",
+      "size": "small",
+      "at": [-671.7, 905.6],
+      "sign": {"shape": "tall"},
+      "district": "gangnam",
+      "name": {"ko": "햇빛 블라인드", "en": "Haetbit Blinds", "ja": "ヘッピッ・ブラインド", "zh": "阳光百叶窗"},
+      "tagline": {"en": "Blinds to let the sun in or keep it out", "ko": "햇빛을 들이고 가리는 블라인드", "ja": "日差しを入れたり遮ったり、ブラインドの店", "zh": "遮阳透光的百叶窗"},
+      "why": "Fictional showroom on the real Nonhyeon furniture street (Hakdong-ro east of Nonhyeon Station). Yozi 2026-12-06: blinds and curtains for the home's windows; the pretty curtains in Gangnam, three pieces a shop.",
+      "colors": {"sign": "#8c6440", "awning": "#f4f1ea", "accent": "#fbf8f2"},
+      "products": [
+        {"id": "buy-f-blind-white", "model": "furniture", "furniture": "f-blind-white", "color": "#f4f1ea", "name": {"en": "White blind", "ko": "화이트 블라인드", "ja": "白いブラインド", "zh": "白色百叶窗"}, "price": 60000, "desc": {"en": "A white slat blind for one window. Walk up to the window to raise or lower it.", "ko": "창문 하나에 다는 하얀 블라인드예요. 창가에 다가가서 올리고 내려요."}},
+        {"id": "buy-f-blind-wood", "model": "furniture", "furniture": "f-blind-wood", "color": "#b98a5a", "name": {"en": "Wooden blind", "ko": "우드 블라인드", "ja": "ウッドブラインド", "zh": "木百叶窗"}, "price": 90000, "desc": {"en": "A warm wooden slat blind for one window. Walk up to the window to raise or lower it.", "ko": "창문 하나에 다는 따뜻한 나무 블라인드예요. 창가에 다가가서 올리고 내려요."}},
+        {"id": "buy-f-blind-bamboo", "model": "furniture", "furniture": "f-blind-bamboo", "color": "#d9c48c", "name": {"en": "Bamboo blind", "ko": "대나무 발", "ja": "竹のすだれ", "zh": "竹帘"}, "price": 70000, "desc": {"en": "A Korean bamboo blind (bal) that rolls up under its rod, for one window. Walk up to the window to roll it up or let it down.", "ko": "봉 아래로 돌돌 말아 올리는 대나무 발이에요. 창문 하나에 달고, 창가에 다가가서 올리고 내려요."}}
+      ]
+    },
+    {
       "id": "white-mood-living",
       "category": "lifestyle",
       "size": "small",
