@@ -167,6 +167,7 @@ test('the tower stands on its plaza building, on the real outline; the broadcast
   assert.ok(Math.hypot(M.at[0] * 0.75 - mx, M.at[1] * 0.75 - mz) < 1, 'the mast on its OSM spot');
   assert.ok(M.approx, 'its height is a guess from a photo: marked approx');
   assert.ok(Math.abs(M.h * 3 - 113) < 1, `113 m like the real mast (${M.h * 3} m), against the tower's 236.7 m`);
+  assert.ok(Math.abs(M.top * 3 - 124) < 1, `its pole's tip at 124 m as measured on the photo (${M.top * 3} m; Yozi 2026-12-05: "첨탑 올리고")`);
   // its shape as measured on the photo (Yozi 2026-11-29: "비율이랑 모양이 좀 이상한듯"): legs splayed up the
   // lowest third from OSM's 22 m foot, then slim (under a fifth of the foot), the top 41 % columns and a pole
   const lon = osm.summit.near.commTower.map((p) => q(...p)[0] * 4);
@@ -175,7 +176,7 @@ test('the tower stands on its plaza building, on the real outline; the broadcast
   assert.equal(M.lattice[0][1], M.foot);
   assert.ok(waist[0] > 0.28 && waist[0] < 0.36 && waist[1] < M.foot / 5, 'slim from a third up');
   assert.ok(mid[1] > (M.foot + waist[1]) / 2 - 0.6 && mid[1] < (M.foot + waist[1]) / 2 + 0.6, 'the legs near straight, a little curved in');
-  assert.ok(Math.abs(top[0] - 0.59) < 0.03 && M.columns[0][0] === top[0] && M.columns.at(-1)[1] === 1, 'columns and a pole from the lattice to the top');
+  assert.ok(Math.abs(top[0] - 0.59) < 0.03 && M.columns[0][0] === top[0] && M.columns.at(-1)[1] === null, 'columns and a pole from the lattice to the top');
 });
 
 test('the love-lock heart: three frames at different depths, locks on the plinth apart (no flicker)', async () => {
