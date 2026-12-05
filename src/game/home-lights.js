@@ -6,8 +6,9 @@
 // room's lights are on and goes grey when they're off. It casts no light of
 // its own (a new light would make every material rebuild on a phone): the
 // room's lights are what it switches. A chandelier hung near the middle
-// takes its place. The room lights are mine only (mk.homeLight): a visitor
-// sees the room lit.
+// takes its place. The switch is the owner's (kept in mk.homeLight); a
+// visitor sees the room as the owner has it (Yozi 2026-12-06: 'hv:lt' in
+// game/home-visits.js) and can't switch it.
 // Lamps light what's round them (Yozi 2026-12-06): with the room's lights
 // off, each lamp that is on lights its own reach (REACH), so a stand lamp by
 // the sofa is enough to see by. Four real lights at most, made once when the
@@ -44,7 +45,7 @@ export function createHomeLights() {
     close();
     const lights = built.scene.children.filter((o) => o.isLight).map((l) => ({ l, i: l.intensity, w: l.intensity, c: l.color.clone() })); // (i, c: what the room gives it, w: what I last set)
     const bg = built.scene.background?.isColor ? built.scene.background.clone() : null, fog = built.scene.fog?.color?.clone() || null; // (no ceiling: the sky over the walls is the background)
-    room = { bg, fog, scene: built.scene, lights, dims: built.room, exit: built.exit || { x: 0 }, guest };
+    room = { bg, fog, scene: built.scene, lights, dims: built.room, exit: built.exit || { x: 0 }, guest, hostDark: false };
     // The switch: a cream plate with a rocker button, a dark frame round it
     // so it shows on a pale wall, and a little amber light over it. Unlit
     // materials: it is found in the dark too (Yozi 2026-12-06: it was hard to see).
@@ -96,7 +97,9 @@ export function createHomeLights() {
     room.lit = items.filter((it) => isLamp(it.id) && !it.off).sort((a, b) => lampReach(b.id) - lampReach(a.id)).slice(0, POOL);
     apply();
   }
-  const isDark = () => dark && !room?.guest;
+  const isDark = () => (room?.guest ? room.hostDark : dark);
+  // In someone else's home: how its owner has the lights.
+  function show(d) { if (room?.guest && room.hostDark !== !!d) { room.hostDark = !!d; apply(); } }
   function apply() {
     if (!room) return;
     const k = isDark() ? DARK : 1;
@@ -142,5 +145,5 @@ export function createHomeLights() {
     return [{ key: 'room-light:' + dark, label: (dark ? '💡 ' + t('home.roomLightOn') : '🌙 ' + t('home.roomLightOff')),
       run: () => { dark = !dark; try { localStorage.setItem(KEY, dark ? 'off' : 'on'); } catch { /* storage blocked */ } apply(); run(); } }];
   }
-  return { open, close, refresh, tick, acts, get dark() { return dark; }, get lampLights() { return room ? room.pool.filter((l) => l.intensity > 0).map((l) => ({ x: l.position.x, y: l.position.y, z: l.position.z, reach: l.distance })) : []; }, get ceilingShown() { return !!room?.ceiling?.visible; } };
+  return { open, close, refresh, tick, acts, show, get dark() { return isDark(); }, get lampLights() { return room ? room.pool.filter((l) => l.intensity > 0).map((l) => ({ x: l.position.x, y: l.position.y, z: l.position.z, reach: l.distance })) : []; }, get ceilingShown() { return !!room?.ceiling?.visible; } };
 }

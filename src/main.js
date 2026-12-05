@@ -8354,6 +8354,7 @@ const SECTORS = { semi: [68400, 41250], ai: [135500, 52300], kpop: [58700, 17850
     walkPet: () => (petCare.pet ? [...petCare.pet.root.position.toArray(), ...me.root.position.toArray()].map((v) => +v.toFixed(2)) : null), // the pet out with me, then me: x, y, z each
     tableFood: () => (decorGame.decor?.items || []).reduce((n, i) => n + (i.mesh?.getObjectByName('table-food')?.children.filter((o) => o.geometry?.type !== 'SphereGeometry').length || 0), 0), // the things set out on the tables in this home (game/table-food.js)
     decorAt: () => decorGame.decor?.items.map((i) => [i.id, +i.x.toFixed(2), +i.z.toFixed(2), i === decorGame.decor.carry, +(i.mesh?.scale.y ?? 1).toFixed(3), !!i.on]) ?? null,
+    roomLit: () => +(decorGame.decor?.built.scene.children.find((o) => o.isHemisphereLight)?.intensity ?? -1).toFixed(2), // (the room's sky light: low when the lights are off, game/home-lights.js)
     roomSize: () => (interior?.room ? [interior.room.w, interior.room.d] : null), // (a home's size by its level)
     riding: () => riding,
     heli: () => heli, // (the operators' helicopter: tests/e2e and screenshots)

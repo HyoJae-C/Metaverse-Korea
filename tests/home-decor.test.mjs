@@ -209,6 +209,16 @@ test('the switch by the door and the home\'s own ceiling light (no party lights,
   assert.ok(L.ceilingShown, 'one off to the side leaves it');
   L.open(built, true);
   assert.equal(L.acts(by, () => {}).length, 0, 'a visitor has no switch');
+  // A visitor sees the room as its owner has it (Yozi 2026-12-06).
+  assert.equal(hemi.intensity, 2, 'lit until the owner\'s game says otherwise');
+  L.show(true);
+  assert.ok(L.dark && Math.abs(hemi.intensity - 0.1) < 1e-9, 'the owner switched the lights off: dark for the visitor too');
+  L.show(false);
+  assert.ok(!L.dark && hemi.intensity === 2, 'and on again');
+  const { lightMsg, parseVisitMsg } = await import('../src/game/home-visits.js');
+  assert.deepEqual(parseVisitMsg(lightMsg(true)), { lt: false });
+  assert.deepEqual(parseVisitMsg(lightMsg(false)), { lt: true });
+  assert.equal(parseVisitMsg('hv:lt:2'), null);
   L.close();
   assert.equal(hemi.intensity, 2, 'leaving puts the room back');
   assert.ok(!scene.getObjectByName('ceiling-light'), 'and takes the ceiling light away');

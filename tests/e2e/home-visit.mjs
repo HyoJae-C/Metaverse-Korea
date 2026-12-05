@@ -127,6 +127,26 @@ try {
   await g.waitForFunction(() => __mk.decorAt().find((i) => i[0] === 'tv')[5], null, { timeout: 8000 });
   if ((await g.evaluate(() => __mk.choices() || [__mk.action()])).some((c) => c && c.startsWith('🔧'))) throw new Error('a guest can call the installer');
 
+  step = 'the host switches the room lights off: dark for the guest too, and no switch for the guest';
+  // (Yozi 2026-12-06: a friend sees the room as its owner has it.)
+  const atSwitch = (p) => p.evaluate(() => { const [, d] = __mk.roomSize(); __mk.goto(2.1, d / 2 - 0.7, 0); });
+  const flip = async (mark) => {
+    await atSwitch(h);
+    await h.waitForFunction((m) => [__mk.action(), ...(__mk.choices() || [])].some((c) => c && c.startsWith(m)), mark, { timeout: 8000 });
+    await h.evaluate((m) => { const c = __mk.choices(); if (c) __mk.pick(c.findIndex((l) => l.startsWith(m))); else document.getElementById('action-btn').click(); }, mark);
+  };
+  await g.waitForFunction(() => __mk.roomLit() > 0.5, null, { timeout: 8000 });
+  await flip('🌙');
+  await h.waitForFunction(() => __mk.roomLit() < 0.2, null, { timeout: 8000 });
+  await g.waitForFunction(() => __mk.roomLit() >= 0 && __mk.roomLit() < 0.2, null, { timeout: 8000 });
+  if (shotDir) { await g.waitForTimeout(600); await g.screenshot({ path: shotDir + '/visit-dark.png' }); }
+  await atSwitch(g);
+  await g.waitForTimeout(800);
+  if ((await g.evaluate(() => __mk.choices() || [__mk.action()])).some((c) => c && /^(💡|🌙)/.test(c))) throw new Error('a guest can switch the room lights');
+  await flip('💡');
+  await g.waitForFunction(() => __mk.roomLit() > 0.5, null, { timeout: 8000 });
+  await h.evaluate(() => { __mk.goto(0, 2, 0); }); await g.evaluate(() => { __mk.goto(0.5, 2, 0); });
+
   step = 'the host sets a coffee out on the table; the guest drinks it there';
   // (Yozi 2026-12-01: food on a table for a visiting friend. It comes off the host's table and never goes into the guest's bag.)
   const atTable = async (p) => {
