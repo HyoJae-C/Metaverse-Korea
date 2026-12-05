@@ -1,7 +1,7 @@
 // The arrows that move a chosen piece of furniture a little (core/piece-nudge.js).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { NUDGE, CELL, nudgeStep, nudged, nudgeTo, cellSnap } from '../src/core/piece-nudge.js';
+import { NUDGE, CELL, nudgeStep, nudged, nudgeTo, cellSnap, carrySide } from '../src/core/piece-nudge.js';
 
 test('an arrow moves the piece the way it points on screen, along one room axis', () => {
   // The camera looks toward -z (into the room from the door side).
@@ -48,4 +48,11 @@ test('a carried piece goes one floor square at a time, its edge on the floor\'s 
   const n = nudgeTo(at, 0.25, -9, 9, NUDGE, wall + half);
   assert.ok(Math.abs(n - (at + 0.25)) < 1e-9, 'exactly half a square: ' + (n - at));
   assert.ok(Math.abs(nudgeTo(wall + half + 0.03, 0.25, wall + half + 0.03, 9, NUDGE, wall + half) - (wall + half + 0.25)) < 1e-9, 'off the wall onto the marks');
+});
+
+test('a carried piece keeps one side of me, the nearest of four', () => {
+  assert.deepEqual(carrySide(0), { ux: 0, uz: 1 });
+  assert.deepEqual(carrySide(Math.PI), { ux: 0, uz: -1 });
+  assert.deepEqual(carrySide(Math.PI / 2 - 0.3), { ux: 1, uz: 0 });
+  assert.deepEqual(carrySide(-Math.PI / 2 + 0.3), { ux: -1, uz: 0 });
 });

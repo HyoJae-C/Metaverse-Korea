@@ -88,6 +88,15 @@ const stops = [...new Set(seen.map((v) => v.toFixed(2)))].map(Number);
 const steps = stops.slice(1).map((v, i) => +(v - stops[i]).toFixed(2));
 assert(stops.length >= 5 && stops.length <= 8 && steps.every((d) => d === 0.5), `carried 3 m, it stops only a square apart: ${stops} (${steps})`);
 if (S) await page.screenshot({ path: `${S}/carry-square.png` });
+// Turning doesn't swing it; a step of mine is one square of its (Yozi 2026-12-06: a long fish tank leapt several squares).
+const [tx, tz] = await bed();
+const turned = [];
+for (const ry of [Math.PI * 0.8, Math.PI / 2, 0.3, 0, -Math.PI / 2, Math.PI]) { await page.evaluate((r) => __mk.goto(1.5, 1, r), ry); await wait(150); turned.push((await bed()).join()); }
+assert(turned.every((v) => v === [tx, tz].join()), `turning on the spot, it stays: ${turned}`);
+const walked = [];
+for (let i = 1; i <= 10; i++) { await page.evaluate(([z, r]) => __mk.goto(1.5, z, r), [1 + i * 0.1, i % 2 ? 0 : Math.PI / 2]); await wait(120); walked.push((await bed())[1]); }
+const hops = walked.map((v, i) => +(v - (i ? walked[i - 1] : tz)).toFixed(2));
+assert(hops.every((d) => d === 0 || Math.abs(d - 0.5) < 0.02) && Math.abs(walked.at(-1) - tz - 1) < 0.02, `walking (cm rounding allowed) 1 m while turning, it goes a square at a time: ${hops}`);
 assert(errors.length === 0, 'no page errors: ' + errors.join(' | '));
 await browser.close();
 console.log(process.exitCode ? 'piece nudge FAILED' : 'piece nudge ok');
