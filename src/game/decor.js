@@ -5,7 +5,7 @@
 import { CollisionMap } from '../core/collision.js';
 import { foldHomes } from '../core/home-fold.js';
 import { PlantCare, growScale, isPlant } from '../core/plant-growth.js';
-import { nudgeStep, nudgeTo } from '../core/piece-nudge.js';
+import { CELL, cellSnap, nudgeStep, nudgeTo } from '../core/piece-nudge.js';
 import { FURNITURE, buildFurniture, furnitureById, furnitureCollider, furnitureSeats, hangs, hangY, isLamp, outsideRoom, pieceBlocked, isSmall, placeRiders, ridersOf, setPhotoSrc, starterLayout, topUnder, TOPS, COMPUTERS } from '../core/furniture.js';
 import { frameId, photoOfFrame } from '../core/ride-photos.js';
 import * as THREE from 'three';
@@ -295,11 +295,14 @@ export function createDecor(game) {
     const ex = (Math.abs(w * c) + Math.abs(d * s)) / 2, ez = (Math.abs(w * s) + Math.abs(d * c)) / 2; // half the room it takes along x and z
     const ahead = Math.abs(sx) * ex + Math.abs(sz) * ez + 0.6; // (0.6: a little more than you)
     const { w: rw, d: rd } = game.interior.room, gap = 0.03;
-    const step = (v) => Math.round(v / SNAP) * SNAP;
+    // One floor square at a time, its edges on the floor's lines (core/piece-nudge.js cellSnap); the arrows do the half squares.
+    const was = decor.carrySnap?.it === it ? decor.carrySnap : null;
     const fit = (v, lo, hi) => (lo > hi ? (lo + hi) / 2 : THREE.MathUtils.clamp(v, lo, hi));
-    const x = fit(step(p.x + sx * ahead), -rw / 2 + ex + gap, rw / 2 - ex - gap);
+    const cx = cellSnap(p.x + sx * ahead, ex, -rw / 2, was?.x), cz = cellSnap(p.z + sz * ahead, ez, -rd / 2, was?.z);
+    decor.carrySnap = { it, x: cx, z: cz };
+    const x = fit(cx, -rw / 2 + ex + gap, rw / 2 - ex - gap);
     const byDoor = Math.abs(x) - ex < DOOR_HALF; // (the door is in the middle of the front wall, +z)
-    return [x, fit(step(p.z + sz * ahead), -rd / 2 + ez + gap, rd / 2 - ez - (byDoor ? DOOR_CLEAR : gap))];
+    return [x, fit(cz, -rd / 2 + ez + gap, rd / 2 - ez - (byDoor ? DOOR_CLEAR : gap))];
   }
   function placePiece(id) {
     const placed = decor.items.filter((i) => i.id === id);
@@ -328,7 +331,6 @@ export function createDecor(game) {
   }
   // While decorating or carrying: squares on the floor (50 cm), and under a
   // carried piece its footprint, green where it can go down, red where not.
-  const SNAP = 0.25, CELL = 0.5;
   const DOOR_HALF = 0.9, DOOR_CLEAR = 1.6; // keep the way in clear: the door's width and a step and a half in front of it
   let floorGrid = null, footprint = null;
   const ok = new THREE.Color(0x3fbf5f), no = new THREE.Color(0xe0453a);
@@ -492,6 +494,7 @@ export function createDecor(game) {
     if (!it || furnitureById(it.id).wall) return; // (a wall TV faces out from its wall)
     const riders = it === decor.carry ? null : ridersOf(it, decor.items); // (carried: they follow in updateCarry)
     it.ry += turn;
+    if (it === decor.carry) decor.carrySnap = null; // (it takes other squares now)
     if (it !== decor.carry && (pieceBlocked(it, decor.items, game.me.root.position) || outsideRoom(it, game.interior.room.w, game.interior.room.d))) { it.ry -= turn; shop.toast(t('home.blocked')); return; }
     if (it !== decor.carry && shutsIn(it)) { it.ry -= turn; shop.toast(t('home.dividerGap')); return; } // (a carried piece is checked when put down)
     if (riders) placeRiders(it, riders);
@@ -511,8 +514,8 @@ export function createDecor(game) {
     const { w: rw, d: rd } = game.interior.room, gap = 0.03;
     const [w, d] = furnitureById(it.id).size, c = Math.cos(it.ry), s = Math.sin(it.ry);
     const ex = (Math.abs(w * c) + Math.abs(d * s)) / 2, ez = (Math.abs(w * s) + Math.abs(d * c)) / 2;
-    it.x = nudgeTo(it.x, dx, -rw / 2 + ex + gap, rw / 2 - ex - gap); // (only the way the arrow points; up to the wall, never into it)
-    it.z = nudgeTo(it.z, dz, -rd / 2 + ez + gap, rd / 2 - ez - gap);
+    it.x = nudgeTo(it.x, dx, -rw / 2 + ex + gap, rw / 2 - ex - gap, undefined, -rw / 2 + ex); // (only the way the arrow points; up to the wall, never into it)
+    it.z = nudgeTo(it.z, dz, -rd / 2 + ez + gap, rd / 2 - ez - gap, undefined, -rd / 2 + ez); // (half a square: its edge on the lines or midway between)
     if (it.x === from.x && it.z === from.z) { shop.toast(t('home.blocked')); return false; }
     settle(it);
     const inDoor = Math.abs(it.x) - ex < DOOR_HALF && it.z > rd / 2 - ez - DOOR_CLEAR && (it.z > from.z || Math.abs(it.x) < Math.abs(from.x)); // (never further into the way in)
