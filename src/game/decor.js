@@ -5,7 +5,7 @@
 import { CollisionMap } from '../core/collision.js';
 import { foldHomes } from '../core/home-fold.js';
 import { PlantCare, growScale, isPlant } from '../core/plant-growth.js';
-import { CELL, cellSnap, nudgeStep, nudgeTo } from '../core/piece-nudge.js';
+import { CELL, carrySide, cellSnap, nudgeStep, nudgeTo } from '../core/piece-nudge.js';
 import { FURNITURE, buildFurniture, furnitureById, furnitureCollider, furnitureSeats, hangs, hangY, isLamp, outsideRoom, pieceBlocked, isSmall, placeRiders, ridersOf, setPhotoSrc, starterLayout, topUnder, TOPS, COMPUTERS } from '../core/furniture.js';
 import { frameId, photoOfFrame } from '../core/ride-photos.js';
 import * as THREE from 'three';
@@ -290,19 +290,23 @@ export function createDecor(game) {
       ry + Math.PI, // facing you
     ];
   }
-  // Where a carried piece goes: just in front of you (its near edge a step
-  // ahead, however big it is, so it never swallows you), on a 25 cm step,
-  // then kept inside the room so it can go right up against a wall.
+  // Where a carried piece goes: it keeps the side of you it was picked up on
+  // (its near edge a step away, however big it is, so it never swallows you)
+  // and moves only as you walk, one floor square at a time; turning doesn't
+  // swing it (Yozi 2026-12-06: a long fish tank leapt several squares on a
+  // small turn). Then kept inside the room, right up against a wall.
   function carrySpot(it) {
-    const p = game.me.root.position, ry = game.me.root.rotation.y, sx = Math.sin(ry), sz = Math.cos(ry);
+    const p = game.me.root.position;
+    if (decor.carryDir?.it !== it) decor.carryDir = { it, ...carrySide(game.me.root.rotation.y) };
+    const { ux, uz } = decor.carryDir;
     const [w, d] = furnitureById(it.id).size, c = Math.cos(it.ry), s = Math.sin(it.ry);
     const ex = (Math.abs(w * c) + Math.abs(d * s)) / 2, ez = (Math.abs(w * s) + Math.abs(d * c)) / 2; // half the room it takes along x and z
-    const ahead = Math.abs(sx) * ex + Math.abs(sz) * ez + 0.6; // (0.6: a little more than you)
+    const ahead = Math.abs(ux) * ex + Math.abs(uz) * ez + 0.6; // (0.6: a little more than you)
     const { w: rw, d: rd } = game.interior.room, gap = 0.03;
     // One floor square at a time, its edges on the floor's lines (core/piece-nudge.js cellSnap); the arrows do the half squares.
     const was = decor.carrySnap?.it === it ? decor.carrySnap : null;
     const fit = (v, lo, hi) => (lo > hi ? (lo + hi) / 2 : THREE.MathUtils.clamp(v, lo, hi));
-    const cx = cellSnap(p.x + sx * ahead, ex, -rw / 2, was?.x), cz = cellSnap(p.z + sz * ahead, ez, -rd / 2, was?.z);
+    const cx = cellSnap(p.x + ux * ahead, ex, -rw / 2, was?.x), cz = cellSnap(p.z + uz * ahead, ez, -rd / 2, was?.z);
     decor.carrySnap = { it, x: cx, z: cz };
     const x = fit(cx, -rw / 2 + ex + gap, rw / 2 - ex - gap);
     const byDoor = Math.abs(x) - ex < DOOR_HALF; // (the door is in the middle of the front wall, +z)
@@ -546,6 +550,7 @@ export function createDecor(game) {
     if (!decor?.piece) return;
     if (decor.carry) { if (putDown()) closePiece(); game.action = STALE; return; }
     decor.carry = decor.piece;
+    decor.carryDir = decor.carrySnap = null; // (in front of me as I face now)
     decor.carryFrom = { x: decor.piece.x, z: decor.piece.z, ry: decor.piece.ry, y: decor.piece.y || 0 };
     decor.riders = ridersOf(decor.piece, decor.items);
     decor.picked = true;

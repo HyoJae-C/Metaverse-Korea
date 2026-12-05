@@ -36,3 +36,10 @@ export function cellSnap(want, half, wall, prev = null, cell = CELL) {
   if (prev != null && Math.abs(want - prev) < cell * 0.7) return prev;
   return Math.round((want - off) / cell) * cell + off;
 }
+
+// The side of you a carried piece keeps: straight ahead as you faced when
+// you picked it up, to the nearest of the room's four directions.
+export function carrySide(ry) {
+  const sx = Math.sin(ry), sz = Math.cos(ry);
+  return Math.abs(sx) > Math.abs(sz) ? { ux: Math.sign(sx), uz: 0 } : { ux: 0, uz: Math.sign(sz) || 1 };
+}
