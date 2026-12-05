@@ -197,7 +197,7 @@ test('the switch by the door and the home\'s own ceiling light (no party lights,
   assert.ok(L.lampLights[0].y > 2.5 && L.lampLights[1].y < 2, 'a chandelier lights from the ceiling, a stand from its shade');
   lamps[0].x = 1; L.tick();
   hemi.intensity = 1; L.tick(); // (the room's own light changes with the hour: still switched off)
-  assert.ok(Math.abs(hemi.intensity - 0.03) < 1e-9, 'the hour changes the light: the switch still holds');
+  assert.ok(Math.abs(hemi.intensity - 0.05) < 1e-9, 'the hour changes the light: the switch still holds');
   hemi.intensity = 2; L.tick();
   assert.equal(L.lampLights[1].x, 1, 'a carried lamp takes its light along');
   assert.equal(scene.children.filter((o) => o.isPointLight).length, 4, 'the same four lights all along');

@@ -18,7 +18,7 @@ import { hangs, isLamp } from '../core/furniture.js';
 import { t } from '../core/i18n.js';
 
 const KEY = 'mk.homeLight';
-const DARK = 0.03; // how much of the room's light is left
+const DARK = 0.05; // how much of the room's light is left
 // How far a lamp's light reaches, in metres, and how high its light is.
 const TALL = new Set(['lamp', 'lamp-hanji', 'lamp-corong', 'lamp-arc', 'lamp-string']);
 const SIGN = new Set(['lamp-neon-heart', 'lamp-neon-hi', 'lamp-star', 'lamp-candle']);
