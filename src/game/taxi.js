@@ -172,7 +172,13 @@ export function createTaxi(game) {
       $('taxi-ride').hidden = true;
       // On the street the taxi pulls in and you step out (game/taxi-car.js).
       const road = game.mode === 'street' && nearestCarRoad(game.map.roads, fx, fz);
-      if (road && road.d < 12) {
+      if (asGuest) { // (a shared ride: the host's taxi drops us both, we step out of it with them)
+        asGuest = false;
+        const was = game.me.root.visible;
+        game.me.root.visible = false;
+        if (myLabel?.tag) myLabel.tag.style.visibility = 'hidden';
+        setTimeout(() => { game.me.root.visible = was; if (myLabel?.tag) myLabel.tag.style.visibility = ''; cabSync = null; }, 1650);
+      } else if (road && road.d < 12) {
         const off = playTaxi({ scene, me: game.me, tag: myLabel?.tag, road, keysClear: () => input.keys.clear(), dropOff: true, done: () => { cabSync = null; } });
         cabSync = cabCode(3, off.at);
       } else cabSync = null;
@@ -220,8 +226,11 @@ export function createTaxi(game) {
     if (!agreed) { game.wallet.confirm(fare, { k: 'ledger.taxi' }, () => goAlone(dest, fx, fz, fare, true)); return; }
     if (!game.wallet.spend(fare, { k: 'ledger.taxi' }, { ask: false })) { shop.toast(t('taxi.noCoins', { n: won(fare) })); return; }
     refreshWallet();
-    const go = () => ride({ fx, fz, tx: dest.x, tz: dest.z, label: dest.label, guide: dest.guide, fare });
-    // On the street the taxi first drives up and takes you (game/taxi-car.js).
+    pickUp(() => ride({ fx, fz, tx: dest.x, tz: dest.z, label: dest.label, guide: dest.guide, fare }));
+  }
+  // On the street the taxi first drives up and takes you (game/taxi-car.js),
+  // then go() starts the ride; elsewhere go() at once.
+  function pickUp(go) {
     const road = game.mode === 'street' && nearestCarRoad(game.map.roads, game.me.root.position.x, game.me.root.position.z);
     if (!road) { go(); return; }
     if (game.riding) setRiding(false);
@@ -282,7 +291,7 @@ export function createTaxi(game) {
     for (const g of plan.guests) send('go', g.id, h.trip, g.pays);
     was.paidFor = new Map(plan.guests.map((g) => [g.id, g])); // a 'short' answer later is covered
     lastRide = was;
-    ride({ fx, fz, tx: dest.x, tz: dest.z, label: dest.label, guide: dest.guide, fare: h.fare, paid: plan.host, mates: plan.guests.map((g) => g.name) });
+    pickUp(() => ride({ fx, fz, tx: dest.x, tz: dest.z, label: dest.label, guide: dest.guide, fare: h.fare, paid: plan.host, mates: plan.guests.map((g) => g.name) }));
   }
   let lastRide = null; // the host's last shared ride, for late 'short' answers
 
@@ -345,7 +354,12 @@ export function createTaxi(game) {
         refreshWallet();
         const [rx, rz] = taxiDropOff(g.x, g.z);
         const [fx, fz] = findFreeSpot(rx, rz);
-        ride({ fx, fz, tx: g.x, tz: g.z, label: guestPlace(g.x, g.z, name), fare: g.fare, paid: pays, mates: [name] });
+        // We get in the host's taxi when it comes for them (watchCab); if
+        // none comes (no road there), off at once.
+        boardWith = { host: from, start: () => ride({ fx, fz, tx: g.x, tz: g.z, label: guestPlace(g.x, g.z, name), fare: g.fare, paid: pays, mates: [name] }) };
+        boardWith.timer = setTimeout(() => boardNow(), 1500);
+        const w = watched.get(from);
+        if (w?.stop && parseCab(w.code)?.kind === 1) { if (w.boarded) boardNow(); else clearTimeout(boardWith.timer); }
         return true;
       }
       return false;
@@ -390,12 +404,35 @@ export function createTaxi(game) {
     if (!c) { if (!w.stop) { p.cabHidden = false; watched.delete(id); } return; } // (a drop-off still driving shows them as it ends)
     if (c.kind === 2) { p.cabHidden = true; return; }
     const me = game.me.root.position;
-    if (game.mode !== 'street' || Math.hypot(c.at.sx - me.x, c.at.sz - me.z) > WATCH_NEAR) { p.cabHidden = c.kind === 1 ? p.cabHidden : false; return; }
+    const mine = c.kind === 1 && boardWith?.host === id; // (the taxi we share, coming)
+    if (!mine && (game.mode !== 'street' || Math.hypot(c.at.sx - me.x, c.at.sz - me.z) > WATCH_NEAR)) { p.cabHidden = c.kind === 1 ? p.cabHidden : false; return; }
     w.stop?.();
+    w.boarded = false;
+    if (mine) clearTimeout(boardWith.timer);
     if (c.kind === 3) p.cabHidden = true;
     w.stop = driveTaxi({ scene, at: c.at, y: p.ch.root.position.y, dropOff: c.kind === 3,
-      hide: () => { p.cabHidden = true; }, show: () => { p.cabHidden = false; },
-      done: () => { w.stop = null; if (!parseCab(w.code)) { p.cabHidden = false; watched.delete(id); } } });
+      keysClear: () => { if (boardWith?.host === id) input.keys.clear(); },
+      hide: () => { p.cabHidden = true; w.boarded = true; if (boardWith?.host === id) hideMe(); }, // (we get in with them)
+      show: () => { p.cabHidden = false; },
+      done: () => { w.stop = null; if (boardWith?.host === id) boardNow(); if (!parseCab(w.code)) { p.cabHidden = false; watched.delete(id); } } });
+  }
+  // A shared ride, as a guest: in the host's taxi, then off.
+  let boardWith = null; // { host, start, timer }
+  let asGuest = false; // this ride is in someone else's taxi
+  function hideMe() {
+    game.me.root.visible = false;
+    if (myLabel?.tag) myLabel.tag.style.visibility = 'hidden';
+    cabSync = cabCode(2); // (the people near stop drawing us)
+  }
+  function boardNow() {
+    const b = boardWith;
+    if (!b) return;
+    boardWith = null;
+    clearTimeout(b.timer);
+    b.start();
+    asGuest = true;
+    game.me.root.visible = true; // (behind the back-seat scene)
+    if (myLabel?.tag) myLabel.tag.style.visibility = '';
   }
   function watchGone(id) { watched.get(id)?.stop?.(); watched.delete(id); }
   let cabSync = null; // what the people near are told about our taxi (cabState)
