@@ -187,7 +187,9 @@ try {
   if (moved[3] || Math.hypot(moved[1] - plantAt[0], moved[2] - plantAt[1]) < 0.5) throw new Error('plant not put down somewhere new: ' + moved + ' was ' + plantAt);
   if (await h.isVisible('#piece-bar')) throw new Error('piece bar still open after putting down');
   if (Object.values(await h.evaluate(() => __mk.carrySpot())).some(Boolean)) throw new Error('squares or footprint left after putting down');
-  if ([moved[1], moved[2]].some((v) => Math.abs(v * 4 - Math.round(v * 4)) > 0.01)) throw new Error('not on the 25 cm step: ' + moved);
+  // (Yozi 2026-12-05: a carried piece goes one floor square at a time, its edge on the floor's lines; against a wall it stands 3 cm clear.)
+  const room = await h.evaluate(() => __mk.roomSize());
+  if ([[moved[1], room[0]], [moved[2], room[1]]].some(([v, len]) => { const e = (v - 0.25 + len / 2) * 2; return Math.abs(e - Math.round(e)) > 0.07; })) throw new Error('its edge is not on the floor squares: ' + moved);
   if (shotDir) await h.screenshot({ path: shotDir + '/piece-moved.png' });
 
   step = 'host removes a piece from the room, the guest sees it';
