@@ -1028,6 +1028,7 @@ export function buildInterior(store) {
       bar.position.set(wx, 1.9, -d / 2 + 0.11);
       scene.add(bar);
     });
+    view.floor.forEach((m, i) => { m.name = 'window-light-' + i; }); // (a closed blind or curtain takes it away: game/home-lights.js)
     scene.add(...view.floor);
     const L = { hemi, ambient, lamp };
     view.update(Date.now(), L);

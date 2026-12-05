@@ -5,6 +5,19 @@
 // language (繁體中文 is made from zh; a language left out reads the English).
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
+  { d: '2026-12-06', e: '🪟', t: {
+    en: "Blinds and curtains for your home's windows, at two new shops on Gangnam's furniture street",
+    ko: "집 창문에 블라인드와 커튼을 달아요. 강남 논현 가구거리에 새 가게 두 곳이 생겼어요",
+    ja: "家の窓にブラインドとカーテンを。江南の家具通りに新しいお店が2軒できました",
+    zh: "给家里的窗户装上百叶窗和窗帘，江南家具街新开了两家店",
+    es: "Persianas y cortinas para las ventanas de tu casa, en dos tiendas nuevas de Gangnam",
+    fr: "Stores et rideaux pour les fenêtres de chez vous, dans deux nouvelles boutiques de Gangnam",
+    id: "Kerai dan tirai untuk jendela rumahmu, di dua toko baru di jalan furnitur Gangnam",
+    th: "มู่ลี่และผ้าม่านสำหรับหน้าต่างบ้าน ที่ร้านใหม่สองร้านบนถนนเฟอร์นิเจอร์คังนัม",
+    vi: "Rèm sáo và rèm vải cho cửa sổ nhà bạn, tại hai cửa hàng mới ở phố nội thất Gangnam",
+    pt: "Persianas e cortinas para as janelas da sua casa, em duas lojas novas em Gangnam",
+    ar: "ستائر معدنية وقماشية لنوافذ بيتك، في متجرين جديدين بشارع الأثاث في غانغنام",
+  } },
   { d: '2026-12-06', e: '💡', t: {
     en: "Your home has a ceiling light and a switch by the door, and chandeliers are on sale in Euljiro",
     ko: "집에 기본 천장등과 문 옆 스위치가 생겼어요. 을지로에서 샹들리에도 팔아요",
@@ -147,18 +160,5 @@ export const NEWS = [
     vi: "Modu Securities: lệnh nay khớp ngay. Giá mỗi công ty đổi vào những lúc không ai biết trước",
     pt: "Modu Securities: as ordens agora saem na hora. Cada preço muda em momentos que ninguém conhece",
     ar: "مودو للأوراق المالية: الطلبات تُنفَّذ فورًا الآن. سعر كل شركة يتغير في لحظات لا يعرفها أحد",
-  } },
-  { d: '2026-12-03', e: '🌐', t: {
-    en: "Modu Securities news now adds up: a run of ▲▲ makes the next likelier. Plus market news and rare ±30% days",
-    ko: "모두증권 소식이 쌓여요. ▲▲처럼 이어지면 다음 소식이 맞을 확률이 올라요. 시장 뉴스, 애매한 소식, 드문 ±30%도 생겼어요",
-    ja: "モドゥ証券のニュースが積み重なります。▲▲と続くと次が当たりやすく。市場ニュース、謎ニュース、まれな±30%も",
-    zh: "MODU证券的消息会累积：连续▲▲时下一条更可能成真。还有市场消息、奇怪消息和罕见的±30%",
-    es: "Las noticias de Modu Securities se acumulan: una racha ▲▲ hace más probable la siguiente. Y días raros de ±30%",
-    fr: "Les infos de Modu Securities s'additionnent : une série ▲▲ rend la suivante plus probable. Et de rares ±30 %",
-    id: "Kabar Modu Securities kini menumpuk: deret ▲▲ membuat berikutnya lebih mungkin. Ada juga hari ±30% yang langka",
-    th: "ข่าวโมดูซีเคียวริตีส์สะสมได้แล้ว: ถ้า ▲▲ ต่อเนื่อง ข่าวถัดไปยิ่งมีโอกาสจริง และมีวัน ±30% นานๆ ครั้ง",
-    vi: "Tin Modu Securities nay cộng dồn: chuỗi ▲▲ khiến tin sau dễ thành hơn. Thêm tin thị trường và ngày ±30% hiếm",
-    pt: "As notícias da Modu Securities se somam: uma sequência ▲▲ torna a próxima mais provável. E raros dias de ±30%",
-    ar: "أخبار مودو للأوراق المالية تتراكم: تتابع ▲▲ يرجّح الخبر التالي. وأخبار السوق وأيام ±30% نادرة",
   } },
 ];

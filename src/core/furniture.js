@@ -16,6 +16,7 @@ import { photoOfFrame } from './ride-photos.js';
 import { PLANTS, THEME_PLANTS, PLANT_IDS } from './house-plants.js';
 import { BOARD_SETS, BOARD_SET_IDS } from './board-game-sets.js';
 import { CHANDELIERS, hangs } from './chandeliers.js';
+import { COVER_IDS, windowCovers } from './window-covers.js';
 
 export { PLANT_IDS, BOARD_SET_IDS };
 export { hangs, hangY } from './chandeliers.js';
@@ -152,7 +153,7 @@ export const LAMP_IDS = LAMPS.map((l) => [l[0], l[1], l[3]]);
 // hammock: one lies down; vanity: one sits on the stool in front, facing the mirror;
 // dining: a chair each side of a table, facing it (facing: the chairs' distance from the middle).
 const SEAT_KIND = { true: { seat: true }, 2: { seat: 2 }, floor: { seat: 2, floor: true }, bed: { lie: 2, pillow: -0.745 }, hammock: { lie: 1, pillow: -0.62 }, vanity: { seat: true, seatAt: 0.2, faceMirror: true }, dining: { seat: 2, facing: 0.58 } };
-export const SHOP_FURNITURE_IDS = SHOP_FURNITURE.map((f) => [f[0], f[1], f[4]]);
+export const SHOP_FURNITURE_IDS = [...SHOP_FURNITURE.map((f) => [f[0], f[1], f[4]]), ...COVER_IDS]; // (and the blinds and curtains: core/window-covers.js)
 export const TANK_IDS = TANKS.map((t) => [t.id, t.emoji, t.name]);
 
 export const FURNITURE = [
@@ -255,6 +256,8 @@ export const FURNITURE = [
     build(g) { make(g, (geo, m, x, y, z) => part(g, geo, m, x, y, z), (...a) => box(g, ...a), glow); } })),
   // The big TVs hung on a wall (core/tv-pieces.js): the same TV, mounted the other way.
   ...wallTvs(part, box, glow),
+  // Blinds and curtains over the home's windows (core/window-covers.js): only once bought.
+  ...windowCovers(),
   // Fish tanks from the KONEXT Aquarium shop (core/fish-tank.js): only once
   // bought; any home takes any tank that fits the room (Yozi 2026-11-18).
   ...TANKS.map((t) => ({ id: t.id, emoji: t.emoji, item: t.id, size: t.size, name: t.name, tank: true, needsHomeLevel: t.needsHomeLevel, build(g) { buildTank(g, t); } })),
@@ -422,7 +425,7 @@ const dim = (m) => {
 export function buildFurniture(id, { off = false } = {}) {
   const def = furnitureById(id);
   const g = new THREE.Group();
-  def?.build(g);
+  def?.build(g, { off }); // (off: a lamp switched off, a blind or curtain open)
   if (off && isLamp(id)) g.traverse((o) => { if (o.isMesh && o.material?.isMeshBasicMaterial) o.material = dim(o.material); });
   return g;
 }
@@ -513,7 +516,8 @@ export function pieceBlocked(item, others, who = null) {
   const me = piecePoly(item), lvl = level(item);
   if (!me) return false;
   // Pieces only bump into pieces at the same height: the floor, the same top, or the ceiling.
-  if (others.some((o) => o !== item && o.id !== item.id && level(o) === lvl && piecePoly(o) && polysOverlap(me.p, piecePoly(o).p))) return true;
+  const same = (o) => o.id === item.id && !furnitureById(o.id)?.window; // (two of one piece may touch; two covers on one window may not)
+  if (others.some((o) => o !== item && !same(o) && level(o) === lvl && piecePoly(o) && polysOverlap(me.p, piecePoly(o).p))) return true;
   if (who && !lvl) {
     const r = WHO_R; // (a little more than a player's radius, 0.35: a piece set down against you mustn't overlap you)
     if (polysOverlap(me.p, [[who.x - r, who.z - r], [who.x + r, who.z - r], [who.x + r, who.z + r], [who.x - r, who.z + r]])) return true;

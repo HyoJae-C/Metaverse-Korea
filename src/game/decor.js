@@ -17,6 +17,7 @@ import { freeSpot as walkableSpot, shutInArea } from '../core/free-spot.js';
 import { isPartition } from '../core/partitions.js';
 import { canHaveMany } from '../core/inventory.js';
 import { TV_SWAP_FEE, hangOnWall, tvMount } from '../core/tv-pieces.js';
+import { coverKind, hangOnWindow } from '../core/window-covers.js';
 
 export function createDecor(game) {
   const { $, STALE, inventory, shop } = game;
@@ -86,11 +87,13 @@ export function createDecor(game) {
     return growScale(grown, { small: isSmall(it.id), height, room: (game.interior?.room?.h || 3.6) - 0.12 - (it.y || 0) });
   }
   const roomH = () => game.interior?.room?.h || 3.6;
+  // A wall piece goes to its wall; a blind or curtain to the nearest window (core/window-covers.js).
+  const hang = (it, f, room) => (f.window ? hangOnWindow(it, room) : hangOnWall(it, f.size, room));
   function rebuildDecor() {
     decor.group.clear();
     let rugs = 0;
     for (const it of decor.items) {
-      if (!decor.guest && it !== decor.carry && furnitureById(it.id)?.wall && game.interior?.room) hangOnWall(it, furnitureById(it.id).size, game.interior.room); // (a wall TV stays on its wall when the home grows)
+      if (!decor.guest && it !== decor.carry && furnitureById(it.id)?.wall && game.interior?.room) hang(it, furnitureById(it.id), game.interior.room); // (a wall TV stays on its wall when the home grows)
       const g = buildFurniture(it.id, { off: it.off });
       if (isPlant(it.id)) g.scale.setScalar(plantScale(it, g));
       // Rugs can overlap each other (×2 copies): each next one lies 8 mm
@@ -326,7 +329,7 @@ export function createDecor(game) {
   // A wall TV goes on the nearest wall (core/tv-pieces.js).
   function settle(it) {
     const f = furnitureById(it.id);
-    if (f?.wall) hangOnWall(it, f.size, game.interior.room);
+    if (f?.wall) hang(it, f, game.interior.room);
     else it.y = topUnder(it, decor.items)?.y || 0;
   }
   // While decorating or carrying: squares on the floor (50 cm), and under a
@@ -613,6 +616,13 @@ export function createDecor(game) {
     if (!decor || decor.guest || decor.editing || decor.carry) return null;
     const sw = switchActs(p)[0];
     if (sw) return sw; // (the switch by the door)
+    // A blind or curtain, standing at its window: open or close it.
+    const cover = decor.items.find((it) => coverKind(it.id) && Math.abs(p.x - it.x) < 1.5 && p.z - it.z < 1.7);
+    if (cover) {
+      const blind = coverKind(cover.id) === 'blind', open = !!cover.off;
+      return { key: 'cover:' + cover.id + ':' + cover.x + (open ? ':open' : ''), label: '🪟 ' + t(blind ? (open ? 'home.blindDown' : 'home.blindUp') : open ? 'home.curtainClose' : 'home.curtainOpen'),
+        run: () => { cover.off = !cover.off; rebuildDecor(); game.action = STALE; } };
+    }
     let best = null, bd = 1.2;
     for (const it of decor.items) {
       if (!isLamp(it.id)) continue;
