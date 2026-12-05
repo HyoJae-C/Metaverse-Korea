@@ -1,11 +1,13 @@
 // The taxi you call (game/taxi.js): an orange Seoul taxi drives up the
 // nearest car road (core/taxi.js nearestCarRoad), stops by you, you get in,
-// and it pulls away before the back-seat scene. Only on your screen, and only
+// and it pulls away before the back-seat scene; at the other end it pulls
+// in, you step out, and it drives off. Only on your screen, and only
 // on the street; downloaded with the taxi code, never with the game.
 import * as THREE from 'three';
 
-const ARRIVE_S = 2.4, BOARD_S = 0.5, LEAVE_S = 1.6; // seconds: drive up, get in, pull away
-const FROM_M = 26, AWAY_M = 18; // metres it drives in from, and away
+const ARRIVE_S = 2.4, BOARD_S = 0.5, LEAVE_S = 1.6; // seconds: drive up, get in (or out), pull away
+const IN_S = 1.4; // seconds to pull in at the drop-off
+const FROM_M = 26, IN_M = 14, AWAY_M = 18; // metres it drives in from (pick-up, drop-off), and away
 
 let model = null;
 // A side profile [z, y] extruded across the car's width; arches cut over the
@@ -102,51 +104,66 @@ function buildTaxi() {
 const easeOut = (t) => 1 - (1 - t) ** 3;
 const easeIn = (t) => t ** 2;
 
-// Drive up to you, take you, pull away; then done(). road: nearestCarRoad's
-// answer for where you stand. Returns cancel().
-export function playTaxiPickup({ scene, me, tag, road, keysClear, done }) {
-  model ||= buildTaxi();
-  const car = model;
-  const p = me.root.position;
-  // Your side of the road, a little in from its edge; it comes along the
-  // road from the side behind you and drives on the other way.
+let current = null; // the one taxi out (one model): a new call ends the last
+
+// Where it stops (your side of the road, a little in from its edge, never on
+// top of you) and which way along the road it drives (toward you: comes = 1,
+// it comes from the way you look; away from you: from behind you).
+function stopPoint(road, p, ry, towardYou) {
   let nx = p.x - road.x, nz = p.z - road.z;
   const nl = Math.hypot(nx, nz);
   if (nl > 0.01) { nx /= nl; nz /= nl; } else { nx = -road.uz; nz = road.ux; }
-  const kerb = Math.min(road.w / 2 - 1.3, nl - 1.7); // (by the kerb, and never on top of you: 1.7 m to your side)
-  const sx = road.x + nx * kerb, sz = road.z + nz * kerb;
-  // It comes from the way you are looking, so you see it come.
+  const kerb = Math.min(road.w / 2 - 1.3, nl - 1.7); // (1.7 m to your side)
   let ux = road.ux, uz = road.uz;
-  const fx = Math.sin(me.root.rotation.y), fz = Math.cos(me.root.rotation.y);
-  if (ux * fx + uz * fz > 0) { ux = -ux; uz = -uz; }
+  const lookAlong = ux * Math.sin(ry) + uz * Math.cos(ry) > 0;
+  if (lookAlong === towardYou) { ux = -ux; uz = -uz; }
+  return { sx: road.x + nx * kerb, sz: road.z + nz * kerb, ux, uz };
+}
+
+// Pick-up (dropOff false): it drives up from ahead of you, you get in, it
+// pulls away, then done(). Drop-off (dropOff true): you are in it; it drives
+// in from behind you, stops, you step out beside it, it drives off, then
+// done(). road: nearestCarRoad's answer for where you stand.
+export function playTaxi({ scene, me, tag, road, keysClear, dropOff = false, done }) {
+  current?.stop();
+  model ||= buildTaxi();
+  const car = model;
+  const p = me.root.position;
+  const { sx, sz, ux, uz } = stopPoint(road, p, me.root.rotation.y, !dropOff);
   const y = p.y;
+  const inM = dropOff ? IN_M : FROM_M, inS = dropOff ? IN_S : ARRIVE_S;
   car.rotation.y = Math.atan2(ux, uz);
-  car.position.set(sx - ux * FROM_M, y, sz - uz * FROM_M);
+  car.position.set(sx - ux * inM, y, sz - uz * inM);
   scene.add(car);
-  const wasVisible = me.root.visible;
+  const wasVisible = dropOff ? true : me.root.visible;
   const hide = () => { me.root.visible = false; if (tag) tag.style.visibility = 'hidden'; }; // (and your name over your head)
   const show = () => { me.root.visible = wasVisible; if (tag) tag.style.visibility = ''; };
-  let t0 = performance.now(), raf = 0, over = false;
-  const stop = () => { if (over) return false; over = true; cancelAnimationFrame(raf); scene.remove(car); return true; };
+  if (dropOff) hide();
+  const t0 = performance.now();
+  let raf = 0, over = false;
+  const stop = () => { if (over) return false; over = true; cancelAnimationFrame(raf); scene.remove(car); if (current === api) current = null; return true; };
   const finish = () => { if (stop()) done?.(); };
   const step = () => {
     if (over) return;
-    keysClear?.();
     const s = (performance.now() - t0) / 1000;
-    if (s < ARRIVE_S) {
-      const k = easeOut(s / ARRIVE_S);
-      car.position.set(sx - ux * FROM_M * (1 - k), y, sz - uz * FROM_M * (1 - k));
-      me.root.rotation.y = Math.atan2(sx - p.x, sz - p.z); // (watching it come)
-    } else if (s < ARRIVE_S + BOARD_S) {
+    if (s < inS) {
+      keysClear?.();
+      const k = easeOut(s / inS);
+      car.position.set(sx - ux * inM * (1 - k), y, sz - uz * inM * (1 - k));
+      if (!dropOff) me.root.rotation.y = Math.atan2(sx - p.x, sz - p.z); // (watching it come)
+    } else if (s < inS + BOARD_S) {
       car.position.set(sx, y, sz);
-      if (s > ARRIVE_S + BOARD_S * 0.5) hide(); // in you get
-    } else if (s < ARRIVE_S + BOARD_S + LEAVE_S) {
-      hide();
-      const k = easeIn((s - ARRIVE_S - BOARD_S) / LEAVE_S);
+      if (s > inS + BOARD_S * 0.5) { if (dropOff) show(); else hide(); } // out you get / in you get
+      else keysClear?.();
+    } else if (s < inS + BOARD_S + LEAVE_S) {
+      if (!dropOff) { hide(); keysClear?.(); }
+      const k = easeIn((s - inS - BOARD_S) / LEAVE_S);
       car.position.set(sx + ux * AWAY_M * k, y, sz + uz * AWAY_M * k);
     } else { finish(); return; }
     raf = requestAnimationFrame(step);
   };
   raf = requestAnimationFrame(step);
-  return { cancel: () => { stop(); show(); }, restore: show };
+  const api = { stop: () => { stop(); show(); }, restore: show };
+  current = api;
+  return api;
 }

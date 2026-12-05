@@ -8,7 +8,7 @@
 import { getLanguage, localName, t } from '../core/i18n.js';
 import { showBubble } from '../core/players.js';
 import { nearestCarRoad, noTaxiAt, noTaxiZones, taxiFare } from '../core/taxi.js';
-import { playTaxiPickup } from './taxi-car.js';
+import { playTaxi } from './taxi-car.js';
 import { ASK_MS, GO_WAIT_MS, SHARE_RADIUS, TaxiHost, newTrip, taxiMsg, worstShare } from '../core/taxi-share.js';
 import { L, fmt } from '../ui/pocha-ui.js';
 import { nextTip } from './tips.js';
@@ -169,6 +169,9 @@ export function createTaxi(game) {
       taxiTimers.forEach(clearTimeout);
       taxiTimers = [];
       $('taxi-ride').hidden = true;
+      // On the street the taxi pulls in and you step out (game/taxi-car.js).
+      const road = game.mode === 'street' && nearestCarRoad(game.map.roads, fx, fz);
+      if (road && road.d < 12) playTaxi({ scene, me: game.me, tag: myLabel?.tag, road, keysClear: () => input.keys.clear(), dropOff: true });
       if (guide && Math.hypot(tx - fx, tz - fz) > 4) setGuide(guide);
       showBubble(myLabel, $('labels'), '🚕');
       missionEvent('taxi');
@@ -219,7 +222,7 @@ export function createTaxi(game) {
     if (!road) { go(); return; }
     if (game.riding) setRiding(false);
     clearGuide();
-    pickup = playTaxiPickup({ scene, me: game.me, tag: myLabel?.tag, road, keysClear: () => input.keys.clear(), done: () => { const p = pickup; go(); p?.restore(); pickup = null; } });
+    pickup = playTaxi({ scene, me: game.me, tag: myLabel?.tag, road, keysClear: () => input.keys.clear(), done: () => { const p = pickup; go(); p?.restore(); pickup = null; } });
   }
   function askNear(dest, fx, fz, fare, near) {
     const h = new TaxiHost(newTrip(), fare, near);
