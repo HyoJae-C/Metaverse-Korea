@@ -5,6 +5,19 @@
 // language (繁體中文 is made from zh; a language left out reads the English).
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
+  { d: '2026-12-06', e: '🛋️', t: {
+    en: "Decorating: carried furniture now moves one floor square at a time, and the arrows move it half a square",
+    ko: "집 꾸미기: 가구를 들고 옮기면 바닥 한 칸씩 딱딱 움직여요. 화살표는 반 칸씩 움직여요",
+    ja: "模様替え：持ち運ぶ家具が床の1マスずつ動くようになりました。矢印は半マスずつ",
+    zh: "布置房间：搬动家具时每次移动一格地板，箭头每次移动半格",
+    es: "Decorar: el mueble que llevas se mueve de casilla en casilla, y las flechas lo mueven media casilla",
+    fr: "Déco : un meuble porté avance d'une case à la fois, et les flèches le déplacent d'une demi-case",
+    id: "Dekorasi: perabot yang dibawa bergerak satu kotak lantai sekali, dan panah menggesernya setengah kotak",
+    th: "แต่งบ้าน: เฟอร์นิเจอร์ที่ยกอยู่จะขยับทีละหนึ่งช่องพื้น ส่วนลูกศรขยับทีละครึ่งช่อง",
+    vi: "Trang trí: đồ đang bê di chuyển từng ô sàn một, còn mũi tên dịch nửa ô mỗi lần",
+    pt: "Decorar: o móvel carregado anda um quadrado de cada vez, e as setas movem meio quadrado",
+    ar: "التزيين: الأثاث المحمول يتحرك مربعاً واحداً في كل مرة، والأسهم تحركه نصف مربع",
+  } },
   { d: '2026-12-05', e: '🚕', t: {
     en: "Call a taxi and an orange Modu Taxi drives up to take you, then you ride in the back seat",
     ko: "택시를 부르면 주황색 모두택시가 데리러 와요. 타고 나면 뒷좌석에서 거리를 봐요",
@@ -147,18 +160,5 @@ export const NEWS = [
     vi: "Trang trí: dùng mũi tên dịch món đồ đã chọn mỗi lần 25 cm, thêm nút xoay ngược chiều",
     pt: "Decorar: as setas movem o móvel escolhido 25 cm de cada vez, e há um botão para girar ao contrário",
     ar: "التزيين: الأسهم تحرّك قطعة الأثاث المختارة 25 سم في كل مرة، وزر جديد يديرها بالاتجاه المعاكس",
-  } },
-  { d: '2026-12-02', e: '🎓', t: {
-    en: "Word study has levels now: Starter, Beginner (1,000 new words); Intermediate and Advanced soon",
-    ko: "어학당 단어 외우기에 단계가 생겼어요: 입문·초급(새 단어 1,000개), 중급·고급은 곧 나와요",
-    ja: "単語学習に段階ができました：入門・初級（新しい単語1,000語）、中級・上級は近日公開",
-    zh: "背单词有了级别：入门、初级（1,000个新单词），中级和高级即将推出",
-    es: "Estudio de palabras con niveles: Iniciación, Básico (1.000 palabras nuevas); Intermedio y Avanzado, pronto",
-    fr: "L'étude des mots a des niveaux : Initiation, Débutant (1 000 nouveaux mots) ; Intermédiaire et Avancé bientôt",
-    id: "Belajar kata kini punya level: Pengantar, Pemula (1.000 kata baru); Menengah dan Mahir segera hadir",
-    th: "ท่องศัพท์มีระดับแล้ว: ขั้นแรก ระดับเริ่มต้น (คำใหม่ 1,000 คำ) ส่วนระดับกลางและสูงเร็ว ๆ นี้",
-    vi: "Học từ giờ có cấp độ: Nhập môn, Sơ cấp (1.000 từ mới); Trung cấp và Cao cấp sắp ra mắt",
-    pt: "Estudo de palavras com níveis: Inicial, Básico (1.000 palavras novas); Intermediário e Avançado em breve",
-    ar: "أصبح لحفظ الكلمات مستويات: تمهيدي ومبتدئ (1,000 كلمة جديدة)، والمتوسط والمتقدم قريبًا",
   } },
 ];
