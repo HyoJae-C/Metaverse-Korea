@@ -5,6 +5,19 @@
 // language (繁體中文 is made from zh; a language left out reads the English).
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
+  { d: '2026-12-06', e: '💡', t: {
+    en: "Your home has a ceiling light and a switch by the door, and chandeliers are on sale in Euljiro",
+    ko: "집에 기본 천장등과 문 옆 스위치가 생겼어요. 을지로에서 샹들리에도 팔아요",
+    ja: "家に天井の照明とドア横のスイッチがつきました。乙支路ではシャンデリアも売っています",
+    zh: "家里有了吸顶灯和门边的开关，乙支路还能买到吊灯",
+    es: "Tu casa tiene luz de techo e interruptor junto a la puerta, y hay lámparas de araña en Euljiro",
+    fr: "Votre maison a un plafonnier et un interrupteur près de la porte, et des lustres à Euljiro",
+    id: "Rumahmu punya lampu langit-langit dan sakelar di samping pintu, dan lampu gantung dijual di Euljiro",
+    th: "บ้านมีไฟเพดานและสวิตช์ข้างประตูแล้ว และมีโคมระย้าขายที่อึลจีโร",
+    vi: "Nhà bạn có đèn trần và công tắc cạnh cửa, còn đèn chùm thì bán ở Euljiro",
+    pt: "Sua casa tem luz de teto e interruptor ao lado da porta, e há lustres à venda em Euljiro",
+    ar: "في بيتك الآن مصباح سقف ومفتاح بجانب الباب، والثريات تُباع في أولجيرو",
+  } },
   { d: '2026-12-06', e: '🛋️', t: {
     en: "Decorating: carried furniture now moves one floor square at a time, and the arrows move it half a square",
     ko: "집 꾸미기: 가구를 들고 옮기면 바닥 한 칸씩 딱딱 움직여요. 화살표는 반 칸씩 움직여요",
@@ -147,18 +160,5 @@ export const NEWS = [
     vi: "Tin Modu Securities nay cộng dồn: chuỗi ▲▲ khiến tin sau dễ thành hơn. Thêm tin thị trường và ngày ±30% hiếm",
     pt: "As notícias da Modu Securities se somam: uma sequência ▲▲ torna a próxima mais provável. E raros dias de ±30%",
     ar: "أخبار مودو للأوراق المالية تتراكم: تتابع ▲▲ يرجّح الخبر التالي. وأخبار السوق وأيام ±30% نادرة",
-  } },
-  { d: '2026-12-02', e: '🛋️', t: {
-    en: "Decorating: arrows now nudge a chosen piece 25 cm at a time, and a second button turns it the other way",
-    ko: "집 꾸미기: 고른 가구를 화살표로 25 cm씩 옮길 수 있어요. 반대 방향으로 돌리는 버튼도 생겼어요",
-    ja: "模様替え：選んだ家具を矢印で25cmずつ動かせます。逆回しボタンも追加",
-    zh: "布置房间：可以用箭头把选中的家具每次移动25厘米，还新增了反向旋转按钮",
-    es: "Decorar: las flechas mueven el mueble elegido de 25 cm en 25 cm, y otro botón lo gira al revés",
-    fr: "Déco : des flèches déplacent le meuble choisi de 25 cm, et un bouton le tourne dans l'autre sens",
-    id: "Dekorasi: panah menggeser perabot pilihan 25 cm sekali tekan, dan ada tombol putar ke arah sebaliknya",
-    th: "แต่งบ้าน: ใช้ลูกศรขยับเฟอร์นิเจอร์ที่เลือกทีละ 25 ซม. และมีปุ่มหมุนกลับด้านเพิ่มมา",
-    vi: "Trang trí: dùng mũi tên dịch món đồ đã chọn mỗi lần 25 cm, thêm nút xoay ngược chiều",
-    pt: "Decorar: as setas movem o móvel escolhido 25 cm de cada vez, e há um botão para girar ao contrário",
-    ar: "التزيين: الأسهم تحرّك قطعة الأثاث المختارة 25 سم في كل مرة، وزر جديد يديرها بالاتجاه المعاكس",
   } },
 ];

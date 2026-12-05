@@ -597,6 +597,8 @@ export const ES = {
   'home.lie': 'Acostarse',
   'home.lampOn': 'Encender la luz',
   'home.lampOff': 'Apagar la luz',
+  'home.roomLightOff': 'Apagar las luces',
+  'home.roomLightOn': 'Encender las luces',
   'plant.water': 'Regar',
   'plant.watered': '¡Regada! Mañana estará un poco más grande. (Día {n} de riego)',
   'plant.wateredFull': '¡Regada! Ya ha crecido del todo. (Día {n} de riego)',
