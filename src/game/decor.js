@@ -29,6 +29,11 @@ export function createDecor(game) {
       if (decor?.built !== built) return; // (left meanwhile)
       l.open(built, guest);
       l.refresh(decor.items);
+      // The room sets its own lights with the hour, after this module's tick
+      // (core/home-view.js through interior.animate): the switch has its say
+      // straight after, so a dark room never shows a lit frame.
+      const itr = game.interior, was = itr?.animate;
+      if (was) itr.animate = (dt, x) => { was(dt, x); l.tick(); };
     }, () => { lightsLoad = null; });
   }
   let decor = null; // { home, built, items: [{ id, x, z, ry }], group, editing, piece, carry }

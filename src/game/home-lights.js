@@ -38,7 +38,7 @@ export function createHomeLights() {
 
   function open(built, guest) {
     close();
-    const lights = built.scene.children.filter((o) => o.isLight).map((l) => ({ l, i: l.intensity, c: l.color.clone() }));
+    const lights = built.scene.children.filter((o) => o.isLight).map((l) => ({ l, i: l.intensity, w: l.intensity })); // (i: what the room gives it, w: what I last set)
     const bg = built.scene.background?.isColor ? built.scene.background.clone() : null, fog = built.scene.fog?.color?.clone() || null; // (no ceiling: the sky over the walls is the background)
     room = { bg, fog, scene: built.scene, lights, dims: built.room, exit: built.exit || { x: 0 }, guest };
     // The switch: a little cream plate with one rocker button.
@@ -72,7 +72,7 @@ export function createHomeLights() {
     room.plate?.removeFromParent();
     for (const l of room.pool) { l.removeFromParent(); l.dispose(); }
     if (room.ceiling) { room.ceiling.removeFromParent(); room.ceiling.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); }); }
-    for (const { l, i, c } of room.lights) { l.intensity = i; l.color.copy(c); }
+    for (const o of room.lights) o.l.intensity = o.i;
     if (room.bg) room.scene.background.copy(room.bg);
     if (room.fog) room.scene.fog.color.copy(room.fog);
     room = null;
@@ -89,7 +89,7 @@ export function createHomeLights() {
   function apply() {
     if (!room) return;
     const k = isDark() ? DARK : 1;
-    for (const { l, i, c } of room.lights) { l.intensity = i * k; l.color.copy(c); }
+    for (const o of room.lights) o.l.intensity = o.w = o.i * k;
     if (room.bg) room.scene.background.copy(room.bg).lerp(NIGHT, k < 1 ? 0.88 : 0);
     if (room.fog) room.scene.fog.color.copy(room.fog).lerp(NIGHT, k < 1 ? 0.88 : 0);
     room.glass?.material.color.copy(k < 1 ? OFF : ON);
@@ -102,9 +102,16 @@ export function createHomeLights() {
       l.position.set(it.x, lampHeight(it, h), it.z);
     });
   }
-  // A lamp being carried takes its light along.
+  // The room changes its own lights with the hour (core/home-view.js: day
+  // through the windows, dimmer at night): what it sets is the new full
+  // brightness, and the switch's share of it is put back. And a lamp being
+  // carried takes its light along.
   function tick() {
-    if (!room || !isDark()) return;
+    if (!room) return;
+    let moved = false;
+    for (const o of room.lights) if (o.l.intensity !== o.w) { o.i = o.l.intensity; moved = true; }
+    if (moved) apply();
+    if (!isDark()) return;
     const h = room.dims?.h || 3.6;
     room.pool.forEach((l, i) => { const it = room.lit[i]; if (it) l.position.set(it.x, lampHeight(it, h), it.z); });
   }
