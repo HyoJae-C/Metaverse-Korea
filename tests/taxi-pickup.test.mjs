@@ -35,3 +35,13 @@ test('why no taxi: inside, up the mountain, far from a road', async () => {
   assert.equal(whyNoTaxi({ outdoors: true, roads, x: 50, z: 200 }), 'taxi.noRoad');
   assert.equal(whyNoTaxi({ outdoors: true, roads, x: 50, z: 10 }), null);
 });
+test('the cab code shared with the people near', async () => {
+  const { cabCode, parseCab } = await import('../src/game/taxi-car.js');
+  const at = { sx: 12.34, sz: -5.6, ux: 0.6, uz: -0.8 };
+  const c = parseCab(cabCode(1, at));
+  assert.equal(c.kind, 1);
+  assert.deepEqual([c.at.sx, c.at.sz], [12.3, -5.6]);
+  assert.ok(Math.abs(c.at.ux - 0.6) < 0.01 && Math.abs(c.at.uz + 0.8) < 0.01);
+  assert.deepEqual(parseCab(cabCode(2)), { kind: 2 });
+  for (const bad of [null, '', '4', '1', '1:1:2', '3:a:b:c:d', 'x'.repeat(80)]) assert.equal(parseCab(bad), null);
+});

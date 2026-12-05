@@ -1,15 +1,14 @@
 // The taxi you call (game/taxi.js): an orange Seoul taxi drives up the
 // nearest car road (core/taxi.js nearestCarRoad), stops by you, you get in,
 // and it pulls away before the back-seat scene; at the other end it pulls
-// in, you step out, and it drives off. Only on your screen, and only
-// on the street; downloaded with the taxi code, never with the game.
+// in, you step out, and it drives off. On the street only; the people
+// near see it too (the 'cab' code below); downloaded with the taxi code, never with the game.
 import * as THREE from 'three';
 
 const ARRIVE_S = 2.4, BOARD_S = 0.5, LEAVE_S = 1.6; // seconds: drive up, get in (or out), pull away
 const IN_S = 1.4; // seconds to pull in at the drop-off
 const FROM_M = 26, IN_M = 14, AWAY_M = 18; // metres it drives in from (pick-up, drop-off), and away
 
-let model = null;
 // A side profile [z, y] extruded across the car's width; arches cut over the
 // wheels ([z, radius]). Along +z (the front).
 function profile(pts, arches, width, mat) {
@@ -104,12 +103,14 @@ function buildTaxi() {
 const easeOut = (t) => 1 - (1 - t) ** 3;
 const easeIn = (t) => t ** 2;
 
-let current = null; // the one taxi out (one model): a new call ends the last
+// Cars not driving now (one each for you and anyone near calling one).
+const spare = [];
+const takeCar = () => spare.pop() || buildTaxi();
 
 // Where it stops (your side of the road, a little in from its edge, never on
-// top of you) and which way along the road it drives (toward you: comes = 1,
-// it comes from the way you look; away from you: from behind you).
-function stopPoint(road, p, ry, towardYou) {
+// top of you) and which way along the road it drives (toward you: it comes
+// from the way you look; else from behind you).
+export function stopPoint(road, p, ry, towardYou) {
   let nx = p.x - road.x, nz = p.z - road.z;
   const nl = Math.hypot(nx, nz);
   if (nl > 0.01) { nx /= nl; nz /= nl; } else { nx = -road.uz; nz = road.ux; }
@@ -120,29 +121,35 @@ function stopPoint(road, p, ry, towardYou) {
   return { sx: road.x + nx * kerb, sz: road.z + nz * kerb, ux, uz };
 }
 
-// Pick-up (dropOff false): it drives up from ahead of you, you get in, it
-// pulls away, then done(). Drop-off (dropOff true): you are in it; it drives
-// in from behind you, stops, you step out beside it, it drives off, then
-// done(). road: nearestCarRoad's answer for where you stand.
-export function playTaxi({ scene, me, tag, road, keysClear, dropOff = false, done }) {
-  current?.stop();
-  model ||= buildTaxi();
-  const car = model;
-  const p = me.root.position;
-  const { sx, sz, ux, uz } = stopPoint(road, p, me.root.rotation.y, !dropOff);
-  const y = p.y;
+// Shared with the people near (the "cab" field of your sent state, read in
+// game/taxi.js): '1:<sx>:<sz>:<ux>:<uz>' it is coming for you, '2' you are
+// in it, '3:…' it is dropping you off. Places in decimetres, the way in
+// hundredths.
+export const cabCode = (kind, at) => (at ? [kind, Math.round(at.sx * 10), Math.round(at.sz * 10), Math.round(at.ux * 100), Math.round(at.uz * 100)].join(':') : String(kind));
+export function parseCab(code) {
+  const m = /^([123])(?::(-?\d{1,7}):(-?\d{1,7}):(-?\d{1,3}):(-?\d{1,3}))?$/.exec(String(code ?? ''));
+  if (!m) return null;
+  const kind = Number(m[1]);
+  if (!m[2]) return kind === 2 ? { kind } : null;
+  const ux = Number(m[4]) / 100, uz = Number(m[5]) / 100, l = Math.hypot(ux, uz) || 1;
+  return { kind, at: { sx: Number(m[2]) / 10, sz: Number(m[3]) / 10, ux: ux / l, uz: uz / l } };
+}
+
+// One drive. at: { sx, sz, ux, uz } where it stops and which way it goes.
+// Pick-up (dropOff false): it drives up, stops, hide() (someone gets in), it
+// pulls away, done(). Drop-off: it pulls in, stops, show() (someone gets
+// out), it drives off, done(). watch(): the person turns to see it come.
+// Returns stop().
+export function driveTaxi({ scene, at, y = 0, dropOff = false, hide, show, keysClear, watch, done }) {
+  const car = takeCar();
+  const { sx, sz, ux, uz } = at;
   const inM = dropOff ? IN_M : FROM_M, inS = dropOff ? IN_S : ARRIVE_S;
   car.rotation.y = Math.atan2(ux, uz);
   car.position.set(sx - ux * inM, y, sz - uz * inM);
   scene.add(car);
-  const wasVisible = dropOff ? true : me.root.visible;
-  const hide = () => { me.root.visible = false; if (tag) tag.style.visibility = 'hidden'; }; // (and your name over your head)
-  const show = () => { me.root.visible = wasVisible; if (tag) tag.style.visibility = ''; };
-  if (dropOff) hide();
   const t0 = performance.now();
-  let raf = 0, over = false;
-  const stop = () => { if (over) return false; over = true; cancelAnimationFrame(raf); scene.remove(car); if (current === api) current = null; return true; };
-  const finish = () => { if (stop()) done?.(); };
+  let raf = 0, over = false, swapped = false;
+  const stop = () => { if (over) return false; over = true; cancelAnimationFrame(raf); scene.remove(car); spare.push(car); return true; };
   const step = () => {
     if (over) return;
     const s = (performance.now() - t0) / 1000;
@@ -150,20 +157,33 @@ export function playTaxi({ scene, me, tag, road, keysClear, dropOff = false, don
       keysClear?.();
       const k = easeOut(s / inS);
       car.position.set(sx - ux * inM * (1 - k), y, sz - uz * inM * (1 - k));
-      if (!dropOff) me.root.rotation.y = Math.atan2(sx - p.x, sz - p.z); // (watching it come)
+      if (!dropOff) watch?.(sx, sz);
     } else if (s < inS + BOARD_S) {
       car.position.set(sx, y, sz);
-      if (s > inS + BOARD_S * 0.5) { if (dropOff) show(); else hide(); } // out you get / in you get
-      else keysClear?.();
+      if (s > inS + BOARD_S * 0.5 && !swapped) { swapped = true; (dropOff ? show : hide)?.(); } // out you get / in you get
+      if (!swapped) keysClear?.();
     } else if (s < inS + BOARD_S + LEAVE_S) {
-      if (!dropOff) { hide(); keysClear?.(); }
+      if (!swapped) { swapped = true; (dropOff ? show : hide)?.(); }
+      if (!dropOff) keysClear?.();
       const k = easeIn((s - inS - BOARD_S) / LEAVE_S);
       car.position.set(sx + ux * AWAY_M * k, y, sz + uz * AWAY_M * k);
-    } else { finish(); return; }
+    } else { if (stop()) done?.(); return; }
     raf = requestAnimationFrame(step);
   };
   raf = requestAnimationFrame(step);
-  const api = { stop: () => { stop(); show(); }, restore: show };
-  current = api;
-  return api;
+  return stop;
+}
+
+// Your own taxi: where it stops by you, and you hiding and showing (your
+// name over your head too). Returns { at, stop(), restore() }.
+export function playTaxi({ scene, me, tag, road, keysClear, dropOff = false, done }) {
+  const p = me.root.position;
+  const at = stopPoint(road, p, me.root.rotation.y, !dropOff);
+  const wasVisible = dropOff ? true : me.root.visible;
+  const hide = () => { me.root.visible = false; if (tag) tag.style.visibility = 'hidden'; };
+  const show = () => { me.root.visible = wasVisible; if (tag) tag.style.visibility = ''; };
+  if (dropOff) hide();
+  const stop = driveTaxi({ scene, at, y: p.y, dropOff, hide, show, keysClear, done,
+    watch: (sx, sz) => { me.root.rotation.y = Math.atan2(sx - p.x, sz - p.z); } });
+  return { at, stop: () => { stop(); show(); }, restore: show };
 }
