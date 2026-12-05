@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { toGame } from '../src/core/seoul-grid.js';
-import { namsanGround, namsanPoint, onNamsan } from '../src/core/namsan-shape.js';
+import { namsanGround, namsanPoint, onNamsan, namsanFlat } from '../src/core/namsan-shape.js';
 
 // Namsan on its real place at a quarter of the real size
 // (scripts/build-namsan.mjs).
@@ -252,4 +252,22 @@ test('the summit plaza\'s level top follows the real plaza (OSM), not a disc', a
     if (d > hill.flat + 1) continue;
     assert.ok(d <= namsanFlat(hill, Math.atan2(e[1] - hill.pz, e[0] - hill.px)), 'a trail ends on the plaza');
   }
+});
+
+test('the ground near the trails ramps, never steps, where ways at different heights pass close (no sky under the wall)', () => {
+  const l = itaewon.landmarks.find((q) => q.type === 'namsan');
+  let worst = 0, at = null;
+  for (const L of l.spur.lines) for (const [x, z, h] of L) {
+    if (h <= 0.5) continue;
+    for (let dx = -8; dx <= 8; dx += 1) for (let dz = -8; dz <= 8; dz += 1) {
+      const px = x + dx - l.px, pz = z + dz - l.pz;
+      if (Math.hypot(px, pz) < namsanFlat(l, Math.atan2(pz, px)) + 3) continue; // (the plaza's edge, where the city wall's trail passes below it, is a step)
+      const a = namsanGround(l, x + dx, z + dz), b = namsanGround(l, x + dx + 0.5, z + dz), c = namsanGround(l, x + dx, z + dz + 0.5);
+      const s = Math.max(Math.abs(b - a), Math.abs(c - a));
+      if (s > worst) { worst = s; at = [x + dx, z + dz]; }
+    }
+    // and the way keeps its own height
+    assert.ok(Math.abs(namsanGround(l, x, z) - h) < 0.1, `on the way at its height (${x}, ${z})`);
+  }
+  assert.ok(worst < 1.5, `at most ${worst.toFixed(2)} m across half a metre (${at})`); // (steps of up to 9 m before: Yozi 2026-12-05)
 });
