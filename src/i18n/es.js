@@ -50,6 +50,8 @@ export const ES = {
   'tip.8': "📒 El libro de gastos de tu cuaderno o tu cartera muestra en qué gastaste tu dinero.",
   'taxi.here': 'el lugar elegido',
   'taxi.shopWhere': "Lugar: {gu}",
+  'taxi.outside': "Los taxis paran afuera. Sal primero a la calle.",
+  'taxi.noRoad': "Aquí no llegan coches. Camina hasta una calle para pedir un taxi.",
   'taxi.shopDo': "Qué hacer: {what}",
   'taxi.clinicDo': "un nuevo look ({what})",
   'taxi.to': 'Destino: {label}',

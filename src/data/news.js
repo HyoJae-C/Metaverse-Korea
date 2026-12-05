@@ -6,17 +6,17 @@
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
   { d: '2026-12-05', e: '🚕', t: {
-    en: "New look for taxi rides: Modu Taxi's window, a trip bar and your friendly driver",
-    ko: "택시 타는 화면이 새로워졌어요. 모두택시 창문, 도착까지 남은 거리, 친절한 기사님",
-    ja: "タクシー画面がリニューアル：モドゥタクシーの窓、到着までのバー、やさしい運転手さん",
-    zh: "出租车画面焕然一新：Modu出租车车窗、行程进度条和亲切的司机",
-    es: "Nuevo aspecto del taxi: la ventana de Modu Taxi, barra de trayecto y un conductor amable",
-    fr: "Nouveau look du taxi : la vitre de Modu Taxi, une barre de trajet et un chauffeur sympa",
-    id: "Tampilan baru naik taksi: jendela Modu Taxi, bar perjalanan, dan sopir yang ramah",
-    th: "หน้าจอนั่งแท็กซี่โฉมใหม่: หน้าต่างโมดูแท็กซี่ แถบระยะทาง และคนขับใจดี",
-    vi: "Màn hình đi taxi mới: cửa sổ Modu Taxi, thanh hành trình và bác tài thân thiện",
-    pt: "Novo visual do táxi: a janela do Modu Taxi, barra de viagem e um motorista simpático",
-    ar: "شكل جديد لركوب التاكسي: نافذة مودو تاكسي وشريط الرحلة وسائق ودود",
+    en: "Call a taxi and an orange Modu Taxi drives up to take you, then you ride in the back seat",
+    ko: "택시를 부르면 주황색 모두택시가 데리러 와요. 타고 나면 뒷좌석에서 거리를 봐요",
+    ja: "タクシーを呼ぶとオレンジのモドゥタクシーが迎えに来て、後部座席から街を眺められます",
+    zh: "叫出租车后，橙色的Modu出租车会开来接你，坐在后座看街景",
+    es: "Pide un taxi y un Modu Taxi naranja viene a buscarte; luego viajas en el asiento de atrás",
+    fr: "Appelez un taxi : un Modu Taxi orange vient vous chercher, et vous roulez sur la banquette arrière",
+    id: "Panggil taksi dan Modu Taxi oranye datang menjemput, lalu kamu duduk di kursi belakang",
+    th: "เรียกแท็กซี่แล้วโมดูแท็กซี่สีส้มจะมารับ จากนั้นนั่งชมเมืองจากเบาะหลัง",
+    vi: "Gọi taxi là Modu Taxi màu cam đến đón, rồi bạn ngồi ghế sau ngắm phố",
+    pt: "Chame um táxi e um Modu Taxi laranja vem te buscar; depois você vai no banco de trás",
+    ar: "اطلب سيارة أجرة فيأتي مودو تاكسي البرتقالي ليقلّك، ثم تركب في المقعد الخلفي",
   } },
   { d: '2026-12-04', e: '🎄', t: {
     en: "Christmas markets: Jamsil by Modu Tower until Jan 4, Gwanghwamun Square Dec 12–31. Free reindeer carousel",

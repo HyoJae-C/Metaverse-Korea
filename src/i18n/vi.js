@@ -51,6 +51,8 @@ export const VI = {
   'tip.8': "📒 Sổ chi tiêu trong sổ tay hoặc ví cho bạn biết tiền đã đi đâu.",
   'taxi.here': 'chỗ bạn đã chọn',
   'taxi.shopWhere': "Địa điểm: {gu}",
+  'taxi.outside': "Taxi chỉ đón ở ngoài. Hãy ra đường trước nhé.",
+  'taxi.noRoad': "Xe không vào được đây. Hãy đi ra đường lớn rồi gọi taxi nhé.",
   'taxi.shopDo': "Có thể làm: {what}",
   'taxi.clinicDo': "đổi diện mạo ({what})",
   'taxi.to': 'Đến: {label}',

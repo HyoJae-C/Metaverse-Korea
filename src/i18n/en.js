@@ -50,6 +50,8 @@ export const EN = {
   'tip.8': "📒 The Budget book in your notebook or wallet shows where your money went.",
   "taxi.here": "the spot you picked",
   'taxi.shopWhere': "Place: {gu}",
+  'taxi.outside': "Taxis stop outside. Step out to the street first.",
+  'taxi.noRoad': "No car can get here. Walk to a road to call a taxi.",
   'taxi.shopDo': "To do: {what}",
   'taxi.clinicDo': "a new look ({what})",
   "taxi.to": "To: {label}",
