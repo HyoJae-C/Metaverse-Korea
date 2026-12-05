@@ -5,6 +5,19 @@
 // language (繁體中文 is made from zh; a language left out reads the English).
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
+  { d: '2026-12-05', e: '🛤️', t: {
+    en: "Jongmyo: you can now cross the middle stone path, the spirits' way. When you can, walk on the side paths",
+    ko: "종묘 가운데 돌길(혼령의 길)도 이제 건널 수 있어요. 되도록 양옆 길로 걸어 주세요",
+    ja: "宗廟の中央の石畳（霊の道）も渡れるようになりました。なるべく両脇の道を歩いてください",
+    zh: "宗庙中间的石路（神灵之路）现在可以穿过了。请尽量走两侧的路",
+    es: "Jongmyo: ya puedes cruzar el camino central de piedra, el de los espíritus. Si puedes, ve por los laterales",
+    fr: "Jongmyo : tu peux maintenant traverser l'allée centrale, celle des esprits. Si tu peux, passe par les côtés",
+    id: "Jongmyo: jalur batu tengah, jalan para arwah, kini bisa dilewati. Kalau bisa, jalan di jalur samping",
+    th: "จงเมียว: ตอนนี้ข้ามทางหินกลางซึ่งเป็นทางของวิญญาณได้แล้ว ถ้าทำได้ กรุณาเดินทางด้านข้าง",
+    vi: "Jongmyo: giờ có thể băng qua lối đá giữa, lối của linh hồn. Nếu được, hãy đi lối hai bên",
+    pt: "Jongmyo: agora dá para cruzar o caminho de pedra do meio, o dos espíritos. Se puder, vá pelos lados",
+    ar: "جونغميو: يمكنك الآن عبور الممر الحجري الأوسط، طريق الأرواح. إن أمكن، امشِ على الممرين الجانبيين",
+  } },
   { d: '2026-12-04', e: '🎄', t: {
     en: "Christmas markets: Jamsil by Modu Tower until Jan 4, Gwanghwamun Square Dec 12–31. Free reindeer carousel",
     ko: "크리스마스 마켓이 열려요. 잠실 모두타워 옆 잔디는 1월 4일까지, 광화문광장은 12월 12~31일. 루돌프 회전목마는 무료예요",
@@ -147,18 +160,5 @@ export const NEWS = [
     vi: "Học từ giờ có cấp độ: Nhập môn, Sơ cấp (1.000 từ mới); Trung cấp và Cao cấp sắp ra mắt",
     pt: "Estudo de palavras com níveis: Inicial, Básico (1.000 palavras novas); Intermediário e Avançado em breve",
     ar: "أصبح لحفظ الكلمات مستويات: تمهيدي ومبتدئ (1,000 كلمة جديدة)، والمتوسط والمتقدم قريبًا",
-  } },
-  { d: '2026-12-02', e: '📚', t: {
-    en: "Memorise words at the academy: right again after 1, 3 and 7 days = ₩5,000 a word",
-    ko: "효재대학교 어학당 단어 외우기: 영어·일본어·중국어 단어를 1·3·7일 뒤 다시 맞히면 단어마다 5,000원",
-    ja: "語学堂で単語を覚えよう：1・3・7日後にもう一度正解で1語5,000ウォン",
-    zh: "在语学堂背单词：1、3、7天后再答对，每个单词得5,000韩元",
-    es: "Memoriza palabras en la academia: acierta a los 1, 3 y 7 días y gana ₩5.000 por palabra",
-    fr: "Mémorise des mots à l'académie : juste après 1, 3 et 7 jours = 5 000 ₩ par mot",
-    id: "Hafalkan kata di akademi: benar lagi setelah 1, 3 dan 7 hari = ₩5.000 per kata",
-    th: "ท่องศัพท์ที่สถาบันภาษา ตอบถูกอีกครั้งหลัง 1, 3, 7 วัน รับคำละ ₩5,000",
-    vi: "Học thuộc từ ở học viện: đúng lại sau 1, 3 và 7 ngày = ₩5.000 mỗi từ",
-    pt: "Memorize palavras na academia: acerte após 1, 3 e 7 dias e ganhe ₩5.000 por palavra",
-    ar: "احفظ الكلمات في الأكاديمية: أجب صحيحًا بعد 1 و3 و7 أيام واربح 5,000 وون لكل كلمة",
   } },
 ];

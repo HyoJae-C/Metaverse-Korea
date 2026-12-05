@@ -66,7 +66,7 @@ import { createCityHallNear } from './game/city-hall-near.js';
 import { createTowerLook, HOME_LOOK, HOME_ROOM_LOOK, TOWER63_LOOK } from './game/tower-look.js';
 import { JongmyoShow } from './core/jongmyo-show.js';
 import { PungmulTroupe, PLAZA_SPOT } from './core/pungmul.js';
-import { JONGMYO, JongmyoBook, onSamdo, offSindo, inBox, RITE_WATCH } from './data/jongmyo.js';
+import { JONGMYO, JongmyoBook, onSamdo, inBox, RITE_WATCH } from './data/jongmyo.js';
 import { BOSINGAK, BOSINGAK_TEXT, BOSINGAK_CARD, newYearRinging, nearBell, strikeBell, bellGain } from './data/bosingak.js';
 import { BosingakShow } from './core/bosingak-show.js';
 import { RIDES as PARK_RIDES, DROP_T, RIDE_PRICE, RIDE_PASS, RIDE_CYCLE, canBoard, ridePhase, rideLocked, rideUntil, seatAt, wheelBottom, wheelDoorOpen, COASTER_NAME, RIDE_NAME, RIDE_EMOJI, PARK_UNIFORM } from './core/park-rides.js';
@@ -5694,12 +5694,12 @@ function updateQuiet(p, moving) {
   return q;
 }
 // Jongmyo Shrine (data/jongmyo.js): the guide and the
-// grandpas, the stone path's manners (keep off the spirits' middle strip),
+// grandpas, the stone path's manners (the spirits' middle strip: told once),
 // and the ritual dance on Jeongjeon's terrace (core/jongmyo-show.js).
 const jongmyoAt = (region.districts || []).find((d) => d.id === JONGMYO.district)?.offset || null;
 const jongmyoShow = jongmyoAt ? new JongmyoShow(scene, jongmyoAt, $('labels')) : null;
 const jongmyoBook = new JongmyoBook();
-let jmCard = 0, jmSindoAt = 0, jmWatch = 0, jmWelcomed = false, jmWasIn = null;
+let jmCard = 0, jmWatch = 0, jmWelcomed = false, jmWasIn = null;
 function jongmyoCard(item, sub = '') {
   bukchonUi.card(item, { sub });
   bukchonUi.view = 'jm';
@@ -5734,17 +5734,10 @@ function updateJongmyo(p, dt) {
   }
   jmWasIn = inside;
   if (!inside) { jmWatch = 0; return; }
-  // Stepped up onto the spirits' strip: slide back down beside it (on foot;
-  // a ride just gets the notice), so the manners are learnt on the way.
-  const down = onSamdo(x, z) === 'sindo' ? offSindo(x, z) : null;
-  if (down) {
-    jongmyoBook.step();
-    if (!riding && !seated) {
-      const k = Math.min(1, dt * 12);
-      p.x += (down[0] - x) * k; p.z += (down[1] - z) * k;
-    }
-    if (performance.now() - jmSindoAt > 8000) { jmSindoAt = performance.now(); shop.toast(L(JM_TEXT.sindo)); }
-  }
+  // On the spirits' strip: you may cross or walk it (going round is a long
+  // way, Yozi 2026-12-05), but the manners are shown once a visit and the
+  // clean-walk coins are lost.
+  if (onSamdo(x, z) === 'sindo' && jongmyoBook.step()) shop.toast(L(JM_TEXT.sindo));
   if (inBox(x, z, JONGMYO.jeongjeon.woldae)) {
     const c = jongmyoBook.arrive();
     if (c) { wallet.add(c, { name: JM_TEXT.mannersLedger }, { r: 'view', once: 'jongmyo:manners' }); refreshWallet(); me.play('bow'); shop.toast(fmt(L(JM_TEXT.manners), { c })); }

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { toGame } from '../src/core/seoul-grid.js';
-import { JONGMYO, JongmyoBook, onSamdo, offSindo, inBox, MANNERS_REWARD, RITE_REWARD } from '../src/data/jongmyo.js';
+import { JONGMYO, JongmyoBook, onSamdo, inBox, MANNERS_REWARD, RITE_REWARD } from '../src/data/jongmyo.js';
 import { inside } from '../src/data/bukchon.js';
 import { CRAFT, craftWear, craftEntry } from '../src/ui/bukchon-ui.js';
 import { WEARABLES } from '../src/data/wearables.js';
@@ -125,19 +125,14 @@ test('the ritual dance: a quarter of the real troupe, civil and military dances 
   for (const lang of ['en', 'ko', 'ja', 'zh']) assert.ok(sign.title[lang] && sign.text[lang], lang);
 });
 
-test('stepping up onto the spirits\' strip puts you back beside it', () => {
-  const [[a, b]] = JONGMYO.samdo;
-  const mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2;
-  assert.equal(offSindo(mx + 3, mz), null, 'off the path: nothing');
-  assert.equal(offSindo(mx + 1.2, mz), null, 'on a side strip: nothing');
-  for (const off of [0.4, -0.4, 0]) {
-    const [x, z] = offSindo(mx + off, mz);
-    assert.equal(onSamdo(x, z), 'side', `from ${off}`);
-    if (off) assert.equal(Math.sign(x - mx), Math.sign(off), 'down on the side you came from');
-  }
-  // At the corners of the path too.
-  for (const [[p]] of [JONGMYO.samdo.slice(1)]) { const r = offSindo(p[0] + 0.1, p[1] + 0.1); assert.ok(r && onSamdo(...r) !== 'sindo'); }
-  for (const [, q] of JONGMYO.samdo) { const r = offSindo(q[0], q[1]); assert.ok(r && onSamdo(...r) !== 'sindo', `${q}`); }
+test('the spirits\' strip can be walked; its notice shows once a visit', () => {
+  const book = new JongmyoBook(null);
+  assert.equal(book.step(), true, 'first step: notice');
+  assert.equal(book.step(), false, 'again: quiet');
+  book.enter();
+  assert.equal(book.step(), true, 'next visit: once more');
+  assert.equal(book.step(), false);
+  assert.equal(book.arrive(), 0, 'stepped: no manners coins');
 });
 
 test('Sunra Silver Studio\'s pendants are worn: every metal and charm is a real accessory', () => {
