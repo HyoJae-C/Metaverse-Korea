@@ -598,6 +598,8 @@ export const VI = {
   'home.lie': 'Nằm xuống',
   'home.lampOn': 'Bật đèn',
   'home.lampOff': 'Tắt đèn',
+  'home.roomLightOff': 'Tắt đèn phòng',
+  'home.roomLightOn': 'Bật đèn phòng',
   'plant.water': 'Tưới nước',
   'plant.watered': 'Đã tưới! Ngày mai cây sẽ lớn thêm một chút. (Ngày tưới thứ {n})',
   'plant.wateredFull': 'Đã tưới! Cây đã lớn hết cỡ. (Ngày tưới thứ {n})',

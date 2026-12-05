@@ -6,7 +6,7 @@ import { CollisionMap } from '../core/collision.js';
 import { foldHomes } from '../core/home-fold.js';
 import { PlantCare, growScale, isPlant } from '../core/plant-growth.js';
 import { CELL, carrySide, cellSnap, nudgeStep, nudgeTo } from '../core/piece-nudge.js';
-import { FURNITURE, buildFurniture, furnitureById, furnitureCollider, furnitureSeats, isLamp, outsideRoom, pieceBlocked, isSmall, placeRiders, ridersOf, setPhotoSrc, starterLayout, topUnder, TOPS, COMPUTERS } from '../core/furniture.js';
+import { FURNITURE, buildFurniture, furnitureById, furnitureCollider, furnitureSeats, hangs, hangY, isLamp, outsideRoom, pieceBlocked, isSmall, placeRiders, ridersOf, setPhotoSrc, starterLayout, topUnder, TOPS, COMPUTERS } from '../core/furniture.js';
 import { frameId, photoOfFrame } from '../core/ride-photos.js';
 import * as THREE from 'three';
 import { getLanguage, localName, onLanguageChange, t } from '../core/i18n.js';
@@ -21,6 +21,21 @@ import { TV_SWAP_FEE, hangOnWall, tvMount } from '../core/tv-pieces.js';
 export function createDecor(game) {
   const { $, STALE, inventory, shop } = game;
   const MAX_PIECES = 60;
+  // The switch by the door and the home's ceiling light (game/home-lights.js,
+  // loaded with the first home opened).
+  let lights = null, lightsLoad = null;
+  function openLights(built, guest) {
+    (lightsLoad ||= import('./home-lights.js').then((m) => (lights = m.createHomeLights()))).then((l) => {
+      if (decor?.built !== built) return; // (left meanwhile)
+      l.open(built, guest);
+      l.refresh(decor.items);
+      // The room sets its own lights with the hour, after this module's tick
+      // (core/home-view.js through interior.animate): the switch has its say
+      // straight after, so a dark room never shows a lit frame.
+      const itr = game.interior, was = itr?.animate;
+      if (was) itr.animate = (dt, x) => { was(dt, x); l.tick(); };
+    }, () => { lightsLoad = null; });
+  }
   let decor = null; // { home, built, items: [{ id, x, z, ry }], group, editing, piece, carry }
   const homeKey = (id) => 'mk.home.' + id;
   // How many of a piece can stand in the room: free pieces and photos one
@@ -70,6 +85,7 @@ export function createDecor(game) {
     const height = plantH[it.id] ||= new THREE.Box3().setFromObject(g).max.y;
     return growScale(grown, { small: isSmall(it.id), height, room: (game.interior?.room?.h || 3.6) - 0.12 - (it.y || 0) });
   }
+  const roomH = () => game.interior?.room?.h || 3.6;
   function rebuildDecor() {
     decor.group.clear();
     let rugs = 0;
@@ -80,7 +96,7 @@ export function createDecor(game) {
       // Rugs can overlap each other (×2 copies): each next one lies 8 mm
       // higher so two rugs never share a plane and flicker (Yozi 2026-11-25).
       const lift = furnitureById(it.id)?.walkable ? 0.008 * rugs++ : 0;
-      g.position.set(it.x, (it.y || 0) + lift, it.z);
+      g.position.set(it.x, (it.y || 0) + lift + hangY(it.id, roomH()), it.z); // (a chandelier: up at the ceiling)
       g.rotation.y = it.ry;
       decor.group.add(g);
       it.mesh = g;
@@ -93,6 +109,7 @@ export function createDecor(game) {
     saveDecor();
     markPlaced();
     fillTanks();
+    lights?.refresh(decor.items);
     if (appl || decor.items.some((i) => furnitureById(i.id)?.appliance === 'fridge')) appliances().then((a) => { a.refill(); a.relook(); }, () => {}); // (what's in the fridge, on its shelves)
     if (tbl || foodOut()) tableFood().then((a) => { a.refill(); a.relook(); }, () => {}); // (what's set out on the tables)
     if (tvSet || decor.items.some((i) => i.on)) tv().then((m) => m.paint(), () => {}); // (the news on the TVs that are on)
@@ -116,6 +133,7 @@ export function createDecor(game) {
   }
   function tick(dt) {
     appl?.tick(dt); // (appliance doors, a spinning washer)
+    lights?.tick(); // (a carried lamp's light)
     tvSet?.tick(dt); // (the news moves on)
     if (!swimming.length) return;
     swimT += dt;
@@ -145,7 +163,7 @@ export function createDecor(game) {
   // every frame while a piece is carried, so the answer is kept until it moves.
   let shutKey = '', shutVal = false;
   function shutsIn(it) {
-    if (it.y || !game.interior?.room || !(isPartition(it.id) || decor.items.some((o) => isPartition(o.id)))) return false;
+    if (it.y || hangs(it.id) || !game.interior?.room || !(isPartition(it.id) || decor.items.some((o) => isPartition(o.id)))) return false;
     const key = [it.id, it.x, it.z, it.ry, ...decor.items.flatMap((o) => (o === it ? [] : [o.id, o.x, o.z, o.ry]))].join();
     if (key === shutKey) return shutVal;
     const others = decor.items.filter((o) => o !== it).map(furnitureCollider).filter(Boolean);
@@ -195,6 +213,7 @@ export function createDecor(game) {
     if (!built.decorGroup) { built.decorGroup = new THREE.Group(); built.scene.add(built.decorGroup); }
     decor = { home: store.id, built, items: loadDecor(store.id, game.interior?.room), group: built.decorGroup, editing: false, piece: null, carry: null };
     rebuildDecor();
+    openLights(built, false);
     givePc();
     finish.open(built, false);
     $('decor-btn').hidden = false;
@@ -207,6 +226,7 @@ export function createDecor(game) {
     if (!built.decorGroup) { built.decorGroup = new THREE.Group(); built.scene.add(built.decorGroup); }
     decor = { home: store.id, built, items: [], group: built.decorGroup, editing: false, piece: null, carry: null, guest: true };
     rebuildDecor();
+    openLights(built, true);
     finish.open(built, true);
     $('decor-btn').hidden = true;
   }
@@ -242,6 +262,7 @@ export function createDecor(game) {
     tvSet?.close();
     setDecorating(false);
     finish.close();
+    lights?.close();
     hideFootprint();
     showGrid(false);
     $('decor-btn').hidden = true;
@@ -416,7 +437,7 @@ export function createDecor(game) {
     if (!it?.mesh) return;
     [it.x, it.z] = carrySpot(it);
     settle(it);
-    it.mesh.position.set(it.x, it.y + 0.08, it.z); // lifted a little while carried (over a table: above it)
+    it.mesh.position.set(it.x, it.y + (hangs(it.id) ? hangY(it.id, roomH()) : 0.08), it.z); // lifted a little while carried (over a table: above it; a chandelier stays at the ceiling)
     it.mesh.rotation.y = it.ry; // (a wall TV turns to the wall it's nearest)
     showFootprint(it);
     if (decor.riders?.length) { // what stands on it comes along
@@ -550,15 +571,19 @@ export function createDecor(game) {
   // Standing by a piece in my own home (not decorating): carry it or put it
   // away right there, without opening Decorate first. Two choices on the
   // action button's list; a carried piece is put down with the same button.
+  // The switch by the door's choices (both on the button's list).
+  const switchActs = (p) => (decor && !decor.guest && !decor.editing && !decor.carry && lights ? lights.acts(p, (rebuild) => { if (rebuild) rebuildDecor(); game.action = STALE; }) : []);
   function pieceActs(p) {
     if (!decor || decor.guest || decor.editing || decor.carry) return [];
+    const sw = switchActs(p);
+    if (sw.length) return sw;
     // Two pieces at most: the one whose edge is nearest (a rug underfoot
     // counts last) and the one whose middle is nearest, so a little teddy
     // on a table or a lamp by the sofa gets its own buttons too.
     let byEdge = null, be = 1.1, byMid = null, bm = 0.9;
     for (const it of decor.items) {
       const f = furnitureById(it.id), mid = Math.hypot(p.x - it.x, p.z - it.z);
-      const edge = mid - Math.max(...f.size) / 2 + (f.walkable ? 1 : 0);
+      const edge = mid - Math.max(...f.size) / 2 + (f.walkable || hangs(it.id) ? 1 : 0);
       if (edge < be) { be = edge; byEdge = it; }
       if (mid < bm) { bm = mid; byMid = it; }
     }
@@ -591,6 +616,8 @@ export function createDecor(game) {
   // in my own home). Saved with the room, and visitors see it.
   function lampAct(p) {
     if (!decor || decor.guest || decor.editing || decor.carry) return null;
+    const sw = switchActs(p)[0];
+    if (sw) return sw; // (the switch by the door)
     let best = null, bd = 1.2;
     for (const it of decor.items) {
       if (!isLamp(it.id)) continue;
