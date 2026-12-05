@@ -133,6 +133,18 @@ export function trainPhase(tSec, offset = 0) {
   return { phase: 'out', k: (t - PULL_IN - DOORS) / (HEADWAY - PULL_IN - DOORS), left: HEADWAY - t };
 }
 
+// Now and then a "subway villain" rides along (Yozi 2026-12-01): about one
+// train in 8. Which train and which villain come from the train's number, so
+// everyone in the same car sees the same one without the server.
+export const VILLAINS = ['spread', 'phone', 'music', 'drunk'];
+export const VILLAIN_ONE_IN = 8;
+export function villainFor(from, track, cycle) {
+  let h = (Math.imul(from + 1, 0x9e3779b1) ^ Math.imul(track + 7, 0x85ebca6b) ^ Math.imul(cycle, 0xc2b2ae35)) >>> 0;
+  h = Math.imul(h ^ (h >>> 16), 0x45d9f3b) >>> 0;
+  h = (h ^ (h >>> 16)) >>> 0;
+  return h % VILLAIN_ONE_IN ? null : VILLAINS[Math.floor(h / VILLAIN_ONE_IN) % VILLAINS.length];
+}
+
 // Riding: stations form a loop in list order (main.js sorts them with
 // loopOrder, so it follows the map). Up goes forward (clockwise), down backward.
 export const STOP_SECONDS = 2.5;

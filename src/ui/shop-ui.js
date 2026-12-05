@@ -46,7 +46,7 @@ const HOW = {
 // or 'gift' (a shopping bag that is only carried). "goods": true in
 // stores.json marks a thing shaped like a cup or bowl that isn't food or a
 // drink (a spray can, a ceramic mug, coffee beans).
-const FOOD_MODELS = ['samgak', 'bread', 'bowl', 'roll', 'skewer', 'bacon', 'icecream', 'churro', 'hotdog'];
+const FOOD_MODELS = ['samgak', 'bread', 'bowl', 'roll', 'skewer', 'bacon', 'icecream', 'churro', 'hotdog', 'bungeoppang'];
 export const goodsKind = (product) => (product?.goods ? 'gift' : FOOD_MODELS.includes(product?.model) ? 'food' : product?.model === 'cup' || product?.model === 'milk' ? 'coffee' : 'gift');
 // Can you do something with it once it's yours? Eat, drink, wear, rent,
 // walk (pets), spray (perfume), cook with (ingredients), sit on (picnic
@@ -83,11 +83,11 @@ export function itemSoon(store, product) {
 }
 // Money is won: a thing costs its price tag (at least ₩100).
 export const coinsFor = (krw) => Math.max(100, Math.round(Number(krw) || 0));
-const MODEL_ICON = { samgak: '🍙', milk: '🍌', umbrella: '☂️', 'pet:dog': '🐶', 'pet:cat': '🐱', 'pet:chinchilla': '🐭', 'pet:guineapig': '🐹',
+const MODEL_ICON = { samgak: '🍙', milk: '🍌', umbrella: '☂️', 'pet:dog': '🐶', 'pet:bird': '🦜', 'pet:cat': '🐱', 'pet:chinchilla': '🐭', 'pet:guineapig': '🐹',
   tee: '👕', jeans: '👖', sneaker: '👟', bottle: '🧴', jar: '🫙', lipstick: '💄', cap: '🧢',
   hat: '👒', tote: '👜', plush: '🧸', notebook: '📓', pen: '🖊️', candle: '🕯️', bread: '🥐',
   cup: '🥤', scarf: '🧣', bowl: '🍲', roll: '🍙', glasses: '👓', sunglasses: '🕶️', earrings: '💎',
-  backpack: '🎒', ears: '🐱', paws: '🐾', beanie: '🧶', beret: '🎨', newsboy: '🧢', flatcap: '🧢', ribbon: '🎀', skirt: '👗', skewer: '🍢', icecream: '🍦', churro: '🥖', hotdog: '🌭', ramyeon: '🍜', egg: '🥚', picnicmat: '🧺', frisbee: '🥏',
+  backpack: '🎒', ears: '🐱', paws: '🐾', beanie: '🧶', beret: '🎨', newsboy: '🧢', flatcap: '🧢', ribbon: '🎀', skirt: '👗', skewer: '🍢', icecream: '🍦', churro: '🥖', hotdog: '🌭', bungeoppang: '🐟', ramyeon: '🍜', egg: '🥚', picnicmat: '🧺', frisbee: '🥏',
 };
 const CART_KEY = 'mk.cart';
 

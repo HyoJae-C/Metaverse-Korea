@@ -30,6 +30,7 @@ export function createGifts(game) {
     const itemId = product.item || product.outfit;
     const it = itemId && ITEMS[itemId];
     if (it?.secs) return null; // limited-time clothes: not a gift (they'd run out)
+    if (product.noGift) return null; // (the bungeoppang truck: its store is not in stores.json, where a gift's receipt looks it up)
     // Anything for a home (furniture, a pot plant, a lamp, wallpaper or a
     // floor; the same test the shop's buy button uses): the friend gets the
     // piece itself, not a souvenir in the bag, with a receipt like clothes.

@@ -47,9 +47,9 @@ export function rimPoint(dx, dz, s, r, pad) {
   return { x: dx * s * k, y: dz * s * k, inside: false };
 }
 
-const AREA = { plaza: '#e3dccd', sand: '#efe2c2', stone: '#e6e1d6', water: '#9fd2ee' }; // the rest: green
+const AREA = { paving: '#f3ecdc', plaza: '#e3dccd', sand: '#efe2c2', stone: '#e6e1d6', water: '#9fd2ee' }; // the rest: green
 export const CLOSED_FILL = '#d9d4ca'; // land not built yet (map.closed): the map's "coming soon" grey
-const ORDER = { plaza: 0, sand: 0, stone: 0, water: 2 };
+const ORDER = { paving: -1, plaza: 0, sand: 0, stone: 0, water: 2 };
 
 // game: { hud, map, getMe() → { x, z, ry } , getYaw(), getGuide() → { x, z } | null,
 //         getRoute() → [[x, z], …] | null,

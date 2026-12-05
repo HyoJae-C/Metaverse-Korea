@@ -7,6 +7,7 @@
 import { YutGame, throwSticks, chooseMove, THROW_KO, STEPS, SPOT_XY, isBig, HOME, OUT } from '../core/yut-game.js';
 import { YUT_BOT, yutInvite, yutReply, yutGo, yutAct, yutKick, yutClose, yutRng, gaugeAt } from '../core/yut-net.js';
 import { FL, lineText } from './folk-text.js';
+import './panels.css'; // (its styles: they load with it, not with the start screen)
 
 const NS = 'http://www.w3.org/2000/svg';
 const COLORS = ['#d64541', '#2f5fa8', '#e2a72e', '#3f8a55'];

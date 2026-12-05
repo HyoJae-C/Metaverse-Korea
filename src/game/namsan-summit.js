@@ -7,8 +7,8 @@
 // Namsan stamp's stand is data/stamps.js's.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { loveLockHeart } from '../core/cablecar.js';
 import { NAMSAN_WALK, PALGAK } from './namsan-walk.js';
+import { NAMSAN_MAST, NAMSAN_TOWER, NAMSAN_SUMMIT } from '../core/namsan-tower.js';
 
 const mats = {};
 const mat = (c) => (mats[c] ||= new THREE.MeshLambertMaterial({ color: c, flatShading: true }));
@@ -36,7 +36,7 @@ export function buildNamsanSummit({ scene, collision, tower, station, trails = [
     pave.position.y = Y + dy;
     g.add(pave);
   }
-  blocks.push({ p: Array.from({ length: 20 }, (_, i) => { const a = (i / 20) * Math.PI * 2; return [tx + Math.cos(a) * W.footR, tz + Math.sin(a) * W.footR]; }) }); // the tower's foot building (its terrace you walk onto: namsan-walk.js terraceStep)
+  blocks.push({ p: NAMSAN_TOWER.block.map(([x, z]) => [tx + x * NAMSAN_SUMMIT, tz + z * NAMSAN_SUMMIT]) }); // the tower's plaza building (its door: stores.json namsan-deck)
 
   // The railing round the edge, with gaps for the trail and the station.
   const R = (a) => edge(a) - W.rail;
@@ -48,7 +48,7 @@ export function buildNamsanSummit({ scene, collision, tower, station, trails = [
   const trailD = (x, z) => { let d = Infinity; for (const p of trails) for (let i = 1; i < p.length; i++) d = Math.min(d, segD(x, z, p[i - 1], p[i])); return d; };
   const onTrail = (a, m) => trailD(tx + Math.cos(a) * R(a), tz + Math.sin(a) * R(a)) < m;
   const gaps = [station].filter(Boolean).map(([x, z]) => Math.atan2(z - tz, x - tx));
-  const inGap = (a) => gaps.some((b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))) < 2.6 / R(b)) || onTrail(a, 3.2); // (a gap 5 m wide)
+  const inGap = (a) => gaps.some((b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))) < (W.stationHalf + 0.2) / R(b)) || onTrail(a, 3.2); // (as wide as the way to the station)
   // (posts about 2.5 m apart along the outline)
   const angs = [0];
   while (angs.at(-1) < Math.PI * 2) angs.push(Math.min(Math.PI * 2, angs.at(-1) + 2.5 / Math.max(6, R(angs.at(-1)) * 1.15)));
@@ -81,22 +81,40 @@ export function buildNamsanSummit({ scene, collision, tower, station, trails = [
   locks.count = nl;
   g.add(locks);
 
-  // A paved way from the plaza's edge to the upper station's door.
+  // A paved way from the plaza's edge to the upper station's door, as wide
+  // as the station (it was 4 m: the hill's grass showed in wedges either
+  // side of it, and a straight ramp over the slope let it poke through:
+  // Yozi 2026-12-04). It lies on the ground (a vertex every half metre), a
+  // hair over the plaza's paving where it overlaps it.
   if (station) {
-    const sx = station[0] - tx, sz = station[1] - tz, d = Math.hypot(sx, sz), ux = sx / d, uz = sz / d, nx = -uz * 2, nz = ux * 2;
-    const e0 = edge(Math.atan2(uz, ux)) - 1, a0 = [ux * e0, uz * e0], a1 = [sx + ux * 1.5, sz + uz * 1.5];
-    const y0 = Y + 0.005, y1 = groundY(tx + a1[0], tz + a1[1]) + 0.06;
+    const sx = station[0] - tx, sz = station[1] - tz, d = Math.hypot(sx, sz), ux = sx / d, uz = sz / d;
+    const half = W.stationHalf, e0 = edge(Math.atan2(uz, ux)) - 1.5, e1 = d + 1.5, nu = Math.max(1, Math.ceil((e1 - e0) / 0.5)), nv = Math.max(2, Math.ceil((2 * half) / 0.5));
+    const pos = [], idx = [];
+    for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) {
+      const r = e0 + ((e1 - e0) * i) / nu, v = -half + (2 * half * j) / nv, x = ux * r - uz * v, z = uz * r + ux * v;
+      pos.push(x, Math.max(groundY(tx + x, tz + z), r < edge(Math.atan2(z, x)) ? y : -Infinity) + 0.08, z);
+    }
+    for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const a = i * (nv + 1) + j, b = a + nv + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); }
     const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.Float32BufferAttribute([
-      a0[0] + nx, y0, a0[1] + nz, a1[0] + nx, y1, a1[1] + nz, a0[0] - nx, y0, a0[1] - nz,
-      a0[0] - nx, y0, a0[1] - nz, a1[0] + nx, y1, a1[1] + nz, a1[0] - nx, y1, a1[1] - nz,
-    ], 3));
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setIndex(idx);
     geo.computeVertexNormals();
     g.add(new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: '#d9d2c3', side: THREE.DoubleSide })));
   }
 
-  // The love-lock heart, on the west side, facing into the plaza.
-  loveLockHeart(g, block, Y, { x: W.heart[0], z: W.heart[1] }, Math.PI / 2);
+  // The broadcasting mast's four legs (drawn with the tower: core/namsan-tower.js, at its 0.75 × NAMSAN_SUMMIT).
+  { const M = NAMSAN_MAST, k = 0.75 * NAMSAN_SUMMIT, h = (M.foot / 2) * k; for (const sx of [-1, 1]) for (const sz of [-1, 1]) block(M.at[0] * k + sx * h, M.at[1] * k + sz * h, 0.5, 0.5); }
+
+  // The wooden deck east of the tower (OSM way 1214950314 at 1/4), out to the look-out with the heart.
+  if (W.woodDeck) {
+    const deck = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(W.woodDeck.map(([x, z]) => new THREE.Vector2(x, -z)))).rotateX(-Math.PI / 2), mat('#a8794f'));
+    deck.position.y = Y + 0.025;
+    g.add(deck);
+  }
+  // The love-lock heart at the deck's end, its key box and sign post beside it.
+  heartSculpture(g, block, Y, W);
+  keyBox(g, block, Y, W.keyBox);
+  lockSign(g, block, Y, W.lockSign);
 
   // Binoculars looking out: east along the ridge from the deck, north over Myeongdong.
   for (const a of [0.3, -Math.PI / 2 + 0.35]) {
@@ -113,7 +131,7 @@ export function buildNamsanSummit({ scene, collision, tower, station, trails = [
   // Beds of pines round the tower, clear of the ways in, the heart and Palgakjeong.
   for (const a of [0.9, 2.5, 3.9, 5.3]) {
     if (inGap(a)) continue;
-    const r = Math.min(16, R(a) - 4); // (inside the railing, off the tower's terrace)
+    const r = Math.min(16, R(a) - 4); // (inside the railing, clear of the plaza building)
     if (r < W.towerR + 3) continue;
     const bx = Math.cos(a) * r, bz = Math.sin(a) * r;
     if (Math.hypot(bx - W.palgak[0], bz - W.palgak[1]) < PALGAK.steps[0][0] + 4) continue;
@@ -133,6 +151,75 @@ export function buildNamsanSummit({ scene, collision, tower, station, trails = [
 
   collision?.add(blocks); // (all in world metres)
   return { group: g, seats };
+}
+
+// The love-lock heart sculpture (NAMSAN_WALK.hearts): three heart frames
+// standing on a plinth, a few locks hung on the plinth's top.
+const heartCurve = (S, k = 1, dy = 0) => Array.from({ length: 64 }, (_, i) => {
+  const t = (i / 64) * Math.PI * 2;
+  return new THREE.Vector2(16 * Math.sin(t) ** 3 * S * k, (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * S * k + dy);
+});
+export function plinthLockSpots(W = NAMSAN_WALK) {
+  const [pw, , pd] = W.heartPlinth, out = [];
+  for (let i = 0; i < 9; i++) out.push({ x: -pw / 2 + 0.16 + (i * (pw - 0.32)) / 8, z: (i % 2 ? 1 : -1) * pd * 0.22, rot: ((i * 37) % 7 - 3) * 0.12 });
+  return out;
+}
+function heartSculpture(g, block, Y, W) {
+  const s = new THREE.Group();
+  s.position.set(W.heart[0], Y, W.heart[1]);
+  s.rotation.y = W.heartRy; // (its face, +z, towards you)
+  g.add(s);
+  const [pw, ph, pd] = W.heartPlinth;
+  const plinth = new THREE.Mesh(new THREE.BoxGeometry(pw, ph, pd), mat('#d9d4ca'));
+  plinth.position.y = ph / 2;
+  s.add(plinth);
+  for (const [c, S, x, z, lean] of W.hearts) {
+    const shape = new THREE.Shape(heartCurve(S));
+    shape.holes.push(new THREE.Path(heartCurve(S, 0.74, 0.9 * S)));
+    const geo = new THREE.ExtrudeGeometry(shape, { depth: 0.07, bevelEnabled: false }).translate(0, 17 * S, -0.035); // (its tip at the bottom, on the plinth)
+    const m = new THREE.Mesh(geo, mat(c));
+    m.position.set(x, ph, z);
+    m.rotation.z = lean;
+    s.add(m);
+  }
+  const lockCols = ['#ff5d8f', '#ffd23f', '#5dade2', '#58d68d', '#af7ac5', '#f5b041', '#ec7063', '#ffffff'];
+  const spots = plinthLockSpots(W), locks = new THREE.InstancedMesh(new THREE.BoxGeometry(0.12, 0.15, 0.05), new THREE.MeshLambertMaterial({ color: '#ffffff' }), spots.length);
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), one = new THREE.Vector3(1, 1, 1), up = new THREE.Vector3(0, 1, 0);
+  spots.forEach((p, i) => {
+    locks.setMatrixAt(i, m4.compose(new THREE.Vector3(p.x, ph + 0.075, p.z), q.setFromAxisAngle(up, p.rot), one));
+    locks.setColorAt(i, new THREE.Color(lockCols[i % lockCols.length]));
+  });
+  s.add(locks);
+  block(W.heart[0], W.heart[1], pd + 0.1, pw + 0.1); // (turned a quarter: across is along z)
+}
+
+// The love-lock key box after Yozi's photo (2026-11-29): a stepped white
+// base, a slim column, a drum of upright slats round it, a cap and a little
+// red box on top, keys dropped in through the slot. ~1.7 m.
+function keyBox(g, block, Y, [x, z]) {
+  const parts = {};
+  const put = (c, geo) => (parts[c] ||= []).push(geo.index ? geo.toNonIndexed() : geo);
+  put('#e9e6df', new THREE.BoxGeometry(0.9, 0.18, 0.9).translate(x, Y + 0.09, z));
+  put('#e9e6df', new THREE.BoxGeometry(0.7, 0.16, 0.7).translate(x, Y + 0.26, z));
+  put('#d8d6d2', new THREE.CylinderGeometry(0.13, 0.15, 0.75, 10).translate(x, Y + 0.715, z));
+  put('#cfcdc8', new THREE.CylinderGeometry(0.36, 0.36, 0.3, 16).translate(x, Y + 1.24, z)); // the drum of slats
+  put('#bdbab4', new THREE.CylinderGeometry(0.38, 0.38, 0.04, 16).translate(x, Y + 1.41, z));
+  put('#bdbab4', new THREE.CylinderGeometry(0.38, 0.38, 0.04, 16).translate(x, Y + 1.07, z));
+  put('#d8d6d2', new THREE.CylinderGeometry(0.16, 0.2, 0.12, 12).translate(x, Y + 1.49, z));
+  put('#c0392b', new THREE.BoxGeometry(0.12, 0.2, 0.08).translate(x, Y + 1.65, z)); // the red box on top
+  for (const [c, list] of Object.entries(parts)) g.add(new THREE.Mesh(mergeGeometries(list), mat(c)));
+  block(x, z, 0.9, 0.9);
+}
+// The "heart lock zone" sign post: a pole, a blue sign, a lantern-like lock box on top. ~2.3 m.
+function lockSign(g, block, Y, [x, z]) {
+  const parts = {};
+  const put = (c, geo) => (parts[c] ||= []).push(geo.index ? geo.toNonIndexed() : geo);
+  put('#8a8f99', new THREE.CylinderGeometry(0.04, 0.04, 2, 8).translate(x, Y + 1, z));
+  put('#1f4fa8', new THREE.BoxGeometry(0.06, 0.7, 0.42).translate(x - 0.06, Y + 1.25, z)); // the sign, facing the deck
+  put('#e9e6df', new THREE.BoxGeometry(0.34, 0.42, 0.34).translate(x, Y + 2.2, z)); // the lock box
+  put('#d8d6d2', new THREE.ConeGeometry(0.3, 0.14, 4).rotateY(Math.PI / 4).translate(x, Y + 2.48, z));
+  for (const [c, list] of Object.entries(parts)) g.add(new THREE.Mesh(mergeGeometries(list), mat(c)));
+  block(x, z, 0.2, 0.2);
 }
 
 // Palgakjeong after Yozi's photo (2026-11-19): a stepped granite base, eight

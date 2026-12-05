@@ -16,6 +16,7 @@ await useFakeRealtime(ctx, 'appliances');
 await ctx.addInitScript(() => {
   if (localStorage.getItem('mk.home.forest-lane-apt')) return;
   localStorage.setItem('mk.items', JSON.stringify(['f-fridge', 'f-washer', 'f-microwave']));
+  localStorage.setItem('mk.pcGiven', '1'); // (no home computer put in: just the appliances)
   localStorage.setItem('mk.bag', JSON.stringify({ cap: 20, items: [{ kind: 'coffee', sips: 3, name: 'Iced Americano' }, { kind: 'umbrella' }] }));
   localStorage.setItem('mk.home.forest-lane-apt', JSON.stringify([{ id: 'f-fridge', x: -3, z: -4, ry: 0 }, { id: 'f-washer', x: -1.5, z: -4.1, ry: 0 }, { id: 'table', x: 2, z: -3.5, ry: 0 }, { id: 'f-microwave', x: 2, z: -3.5, ry: 0, y: 0.65 }]));
 });

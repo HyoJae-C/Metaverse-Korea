@@ -11,6 +11,7 @@ import {
   NOODLE_ZONE, NOODLE_MAX, noodleScore, noodleState, PARTS, SAUCE, mixScore, mixNotes, plateScore, totalScore, WORDS,
 } from '../core/japchae-game.js';
 import { JT, JAPCHAE_LINES } from './japchae-text.js';
+import './panels.css'; // (its styles: they load with it, not with the start screen)
 
 const STEP_ICON = { slice: '🔪', beef: '🥩', spinach: '🥬', egg: '🍳', fry: '🔥', noodles: '🍜', mix: '🥣', plate: '🍽️' };
 const PART_ICON = { noodles: '🍜', spinach: '🥬', onion: '🧅', carrot: '🥕', pepper: '🫑', mushroom: '🍄', beef: '🥩' };

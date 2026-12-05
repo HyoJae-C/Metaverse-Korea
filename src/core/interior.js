@@ -26,6 +26,8 @@ import { buildConfessionRoom, ROOM_CONFESSION } from './confession-room.js';
 import { buildDharmaHall, ROOM_DHARMA } from './dharma-hall.js';
 import { buildIceRinkHall, ROOM_RINK } from './ice-rink-hall.js';
 import { buildSkyDeck, ROOM_SKYDECK } from './sky-deck.js';
+import { buildInvestHall, ROOM_INVEST } from './invest-hall.js';
+import { createHomeView } from './home-view.js';
 import { buildAquarium, AQUA_ROOM } from './aquarium.js';
 import { SEA_ROOM, ZOO_PARK_ROOM, ZOO_PARK_EXIT } from './zoo-rooms.js';
 import { HALL } from './subway.js';
@@ -84,6 +86,7 @@ export const ROOM_SIZES = {
   dharmahall: ROOM_DHARMA, // inside Jogyesa's and Bongeunsa's Daeungjeon: the silent hall (see dharma-hall.js)
   icerink: ROOM_RINK, // Mokdong Ice Rink: the ice, the boards and the stands (see ice-rink-hall.js)
   skydeck: ROOM_SKYDECK, // Modu Sky, the deck at the top of Modu Tower (see sky-deck.js)
+  invest: ROOM_INVEST, // 모두증권 in the 63 tower's lobby (see invest-hall.js)
 };
 export const roomOf = (store) => store.roomDims || ROOM_SIZES[store.size] || ROOM_SIZES.medium; // (roomDims: a home's size by its level, core/home-stages.js)
 export const exitOf = (room) => ({ x: 0, z: (room.z1 ?? room.d / 2) - 0.9 });
@@ -238,6 +241,7 @@ export function buildInterior(store) {
   if (store.workshop === 'dharmahall') return buildDharmaHall(store, ROOM, EXIT);
   if (store.workshop === 'icerink') return buildIceRinkHall(store, ROOM, EXIT);
   if (store.workshop === 'skydeck') return buildSkyDeck(store, ROOM, EXIT);
+  if (store.workshop === 'invest') return buildInvestHall(store, ROOM, EXIT);
   if (store.workshop === 'aquarium') return buildAquarium(store, ROOM, EXIT);
   if (store.workshop === 'zoo-sea') return zooBuilders.buildSeaHall(store, ROOM, EXIT);
   if (store.workshop === 'zoo') return zooBuilders.buildZooPark(store, ROOM, ZOO_PARK_EXIT);
@@ -250,8 +254,9 @@ export function buildInterior(store) {
   const night = store.category === 'club' || store.category === 'bar' || !!store.cinema || store.workshop === 'runway' || store.workshop === 'pcbang' || store.workshop === 'arcade' || store.workshop === 'livecafe'; // (the runway: a dark show room; the PC방 glows with its screens; the live café: a spotlit stage)
   const cozy = store.workshop === 'tarot'; // a tarot café: dim and warm, lit by its table lamps
   scene.background = night ? new THREE.Color(store.category === 'club' ? '#0e0a18' : store.cinema ? '#0c0b10' : store.workshop === 'runway' ? '#16141c' : store.workshop === 'pcbang' ? '#0d0e17' : store.workshop === 'arcade' ? '#120e1e' : '#1a120d') : accent.clone().multiplyScalar(0.92);
-  scene.add(night ? new THREE.HemisphereLight(0xc9b8ff, 0x2a2030, store.category === 'club' ? 0.9 : 0.8) : new THREE.HemisphereLight(0xfff6e8, 0xd9c7b0, cozy ? 1.05 : 1.7));
-  scene.add(new THREE.AmbientLight(0xfff0e0, night ? 0.3 : 0.6));
+  const hemi = night ? new THREE.HemisphereLight(0xc9b8ff, 0x2a2030, store.category === 'club' ? 0.9 : 0.8) : new THREE.HemisphereLight(0xfff6e8, 0xd9c7b0, cozy ? 1.05 : 1.7);
+  const ambient = new THREE.AmbientLight(0xfff0e0, night ? 0.3 : 0.6);
+  scene.add(hemi, ambient);
   const lamp = new THREE.PointLight(0xffe2b8, night ? 6 : cozy ? 10 : 25, Math.max(18, ROOM.w * 1.2));
   lamp.position.set(0, ROOM.h - 0.4, 0);
   scene.add(lamp);
@@ -1008,14 +1013,26 @@ export function buildInterior(store) {
     // Flat and facing in, like the wall, so a camera turned round behind the
     // back wall sees through them with it (a box frame stood in the room as
     // a floating white slab, 2026-11-22).
-    for (const wx of [-w / 4, w / 4]) {
+    // Through them: the view from Modumodu Foret (core/home-view.js: the Han
+    // and Gangnam on the left, Seoul Forest and Namsan on the right), at the
+    // game's time of day, and the room's light follows it.
+    const view = createHomeView(w, d);
+    [-w / 4, w / 4].forEach((wx, i) => {
       const frame = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1.6), mat('#fffaf0'));
       frame.position.set(wx, 1.9, -d / 2 + 0.05);
       scene.add(frame);
-      const pane = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 1.4), new THREE.MeshBasicMaterial({ color: '#bfe3f5' }));
+      const pane = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 1.4), view.panes[i]);
       pane.position.set(wx, 1.9, -d / 2 + 0.1);
       scene.add(pane);
-    }
+      const bar = new THREE.Mesh(new THREE.PlaneGeometry(0.06, 1.4), mat('#fffaf0')); // the window's middle bar
+      bar.position.set(wx, 1.9, -d / 2 + 0.11);
+      scene.add(bar);
+    });
+    scene.add(...view.floor);
+    const L = { hemi, ambient, lamp };
+    view.update(Date.now(), L);
+    let since = 0;
+    animate = (dt) => { if ((since += dt) > 4) { since = 0; view.update(Date.now(), L); } }; // (the sky moves slowly: a look every few seconds)
   } else {
     if (store.workshop === 'salon' || store.workshop === 'lens' || store.workshop === 'lips') {
       // One big mirror across the back wall with a chair in front of each

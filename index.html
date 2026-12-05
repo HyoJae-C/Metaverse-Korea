@@ -119,21 +119,39 @@
       <button class="chip decor-btn" id="decor-btn" hidden>🛋️ <span data-i18n="home.decorate"></span></button>
       <div class="decor-bar" id="decor-bar" hidden>
         <button class="sheet-x" id="decor-close" aria-label="Close">✕</button>
-        <p class="fine" data-i18n="home.hint"></p>
-        <div class="visit-row" id="visit-row">
-          <span data-i18n="home.visit"></span>
-          <button class="chip" data-visit="all">🌏 <span data-i18n="home.visitAll"></span></button>
-          <button class="chip" data-visit="friends">👫 <span data-i18n="home.visitFriends"></span></button>
-          <button class="chip" data-visit="none">🔒 <span data-i18n="home.visitNone"></span></button>
+        <div class="decor-tabs" id="decor-tabs">
+          <button class="chip on" data-tab="pieces">🛋️ <span data-i18n="home.tabPieces"></span></button>
+          <button class="chip" data-tab="finish">🎨 <span data-i18n="home.tabFinish"></span></button>
+          <button class="chip" data-tab="home">🏠 <span data-i18n="home.tabHome"></span></button>
         </div>
-        <button class="chip grow-chip" id="grow-btn">🏗️ <span data-i18n="home.grow"></span></button>
-        <div class="decor-grid" id="decor-grid"></div>
+        <div class="decor-pane" data-pane="pieces">
+          <p class="fine" data-i18n="home.hint"></p>
+          <div class="decor-grid" id="decor-grid"></div>
+        </div>
+        <div class="decor-pane" data-pane="finish" id="decor-finish" hidden></div>
+        <div class="decor-pane" data-pane="home" hidden>
+          <div class="visit-row" id="visit-row">
+            <span data-i18n="home.visit"></span>
+            <button class="chip" data-visit="all">🌏 <span data-i18n="home.visitAll"></span></button>
+            <button class="chip" data-visit="friends">👫 <span data-i18n="home.visitFriends"></span></button>
+            <button class="chip" data-visit="none">🔒 <span data-i18n="home.visitNone"></span></button>
+          </div>
+          <button class="chip grow-chip" id="grow-btn">🏗️ <span data-i18n="home.grow"></span></button>
+          <p class="fine" data-i18n="home.rules"></p>
+        </div>
       </div>
       <div class="piece-bar" id="piece-bar" hidden>
         <strong id="piece-name"></strong>
+        <button class="chip" id="piece-rotate-back" aria-label="Rotate the other way">↺</button>
         <button class="chip" id="piece-rotate">🔄 <span data-i18n="home.rotate"></span></button>
         <button class="chip" id="piece-move">✋ <span id="piece-move-label" data-i18n="home.carry"></span></button>
         <button class="chip" id="piece-remove">🗑️ <span data-i18n="home.remove"></span></button>
+        <div class="piece-pad" id="piece-pad">
+          <button class="chip" data-nudge="left" aria-label="Move left">◀</button>
+          <button class="chip" data-nudge="up" aria-label="Move away">▲</button>
+          <button class="chip" data-nudge="down" aria-label="Move closer">▼</button>
+          <button class="chip" data-nudge="right" aria-label="Move right">▶</button>
+        </div>
         <button class="sheet-x" id="piece-close" aria-label="Close">✕</button>
       </div>
       <div class="sheet" id="wallet-panel" hidden>
@@ -145,6 +163,7 @@
           <span class="pay-card-label" data-i18n="ledger.balance"></span>
           <p class="wallet-balance"><b id="wallet-coins">₩0</b></p>
         </div>
+        <div class="wallet-assets" id="wallet-assets" aria-live="polite" hidden></div>
         <button class="chip ledger-btn" id="ledger-btn">📒 <span data-i18n="ledger.title"></span></button>
         <button class="primary" id="ad-btn">▶️ <span id="ad-label"></span></button>
         <p class="fine" id="ad-left"></p>
@@ -393,23 +412,24 @@
     <!-- Taxi ride: a short scene from the back seat, then you are dropped off. -->
     <div class="taxi-ride" id="taxi-ride" hidden>
       <div class="taxi-window">
-        <div class="taxi-city taxi-far"></div>
-        <div class="taxi-city taxi-near"></div>
-        <div class="taxi-road"></div>
+        <div class="taxi-street"></div>
+        <div class="taxi-mirror" aria-hidden="true"></div>
         <div class="taxi-shop" id="taxi-shop" hidden>
           <strong id="taxi-shop-name"></strong>
           <small id="taxi-shop-where"></small>
           <span id="taxi-shop-line"></span>
         </div>
+        <div class="taxi-dash"></div>
+        <div class="taxi-seats"></div>
       </div>
       <div class="taxi-cabin">
-        <div class="taxi-driver">🧑‍✈️</div>
         <div class="taxi-say" id="taxi-say">
           <strong id="taxi-ko"></strong>
           <small id="taxi-rom"></small>
           <small id="taxi-tr"></small>
         </div>
         <p class="taxi-dest" id="taxi-dest"></p>
+        <div class="taxi-trip" aria-hidden="true"><i></i><b>🚕</b></div>
       </div>
     </div>
 
@@ -451,6 +471,8 @@
         <div class="lang-grid" id="lang-grid"></div>
         <p class="region" id="start-region"></p>
         <button class="primary" id="next-btn" data-i18n="start.next"></button>
+        <!-- Google sign-in is offered here, not asked as a screen of its own (main.js showLogin) -->
+        <a class="login-link" id="login-link" href="#" hidden data-i18n="start.haveSave"></a>
         <p class="disclaimer" data-i18n="app.disclaimer"></p>
         <!-- Google Form for players who want to help build the game (opens in a new tab): a small link
              under the fine print, so "Next" is the only button on this screen (UI check 2026-11-19) -->
@@ -480,15 +502,13 @@
           <small class="name-face" data-i18n="name.face"></small>
           <small class="name-rule" data-i18n="name.rule"></small>
         </label>
-        <label class="name-field referrer-field">
+        <!-- The friend's name field stays folded: one less thing on a first visit -->
+        <button type="button" class="referrer-open" id="referrer-open" data-i18n="start.invited"></button>
+        <label class="name-field referrer-field" id="referrer-field" hidden>
           <span data-i18n="start.referrer"></span>
           <input id="referrer" maxlength="16" autocomplete="off" />
           <small class="name-face" data-i18n="start.referrerHint"></small>
         </label>
-        <div class="start-pick" id="start-pick" hidden>
-          <span class="start-pick-title" data-i18n="start.where"></span>
-          <div class="start-pick-list" id="start-pick-list" role="radiogroup"></div>
-        </div>
         <p class="look-lock" id="look-lock" hidden></p>
         <div class="look-actions">
           <button class="chip" id="back-btn" data-i18n="start.back"></button>
@@ -636,7 +656,8 @@
           <p class="wallet-balance"><b id="welcome-coins">₩0</b></p>
         </div>
         <p id="welcome-body"></p>
-        <ul class="welcome-tips">
+        <!-- (tips kept for the ❓ guide; the first card stays short: one line and the button) -->
+        <ul class="welcome-tips" hidden>
           <li data-i18n="welcome.tip1"></li>
           <li data-i18n="welcome.tip2"></li>
           <li data-i18n="welcome.tip3"></li>

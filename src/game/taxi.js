@@ -7,7 +7,8 @@
 // fare; someone short of money is treated by you, or left behind.
 import { getLanguage, localName, t } from '../core/i18n.js';
 import { showBubble } from '../core/players.js';
-import { noTaxiAt, noTaxiZones, taxiFare } from '../core/taxi.js';
+import { nearestCarRoad, noTaxiAt, noTaxiZones, taxiFare } from '../core/taxi.js';
+import { cabCode, driveTaxi, parseCab, playTaxi } from './taxi-car.js';
 import { ASK_MS, GO_WAIT_MS, SHARE_RADIUS, TaxiHost, newTrip, taxiMsg, worstShare } from '../core/taxi-share.js';
 import { L, fmt } from '../ui/pocha-ui.js';
 import { nextTip } from './tips.js';
@@ -151,6 +152,7 @@ export function createTaxi(game) {
     };
     $('taxi-dest').textContent = '📍 ' + t('taxi.to', { label }) + ' · ' + (free ? st('free') : t('taxi.fare', { n: won(fare) })) + (paid !== fare ? ' (' + st('paid', { n: won(paid) }) + ')' : '') + (mates?.length ? ' · ' + st('together', { names: mates.join(', ') }) : '');
     $('taxi-ride').hidden = false;
+    cabSync = cabCode(2); // (the people near stop drawing you)
     input.keys.clear();
     sayLine(TAXI_LINES[0]);
     let done = false;
@@ -168,6 +170,12 @@ export function createTaxi(game) {
       taxiTimers.forEach(clearTimeout);
       taxiTimers = [];
       $('taxi-ride').hidden = true;
+      // On the street the taxi pulls in and you step out (game/taxi-car.js).
+      const road = game.mode === 'street' && nearestCarRoad(game.map.roads, fx, fz);
+      if (road && road.d < 12) {
+        const off = playTaxi({ scene, me: game.me, tag: myLabel?.tag, road, keysClear: () => input.keys.clear(), dropOff: true, done: () => { cabSync = null; } });
+        cabSync = cabCode(3, off.at);
+      } else cabSync = null;
       if (guide && Math.hypot(tx - fx, tz - fz) > 4) setGuide(guide);
       showBubble(myLabel, $('labels'), '🚕');
       missionEvent('taxi');
@@ -183,7 +191,9 @@ export function createTaxi(game) {
 
   // ---- The host: pick a place, maybe ask the people close by.
   let host = null; // { h: TaxiHost, dest, fx, fz, timer, until }
+  let pickup = null; // the taxi on its way to you
   function rideTaxi(dest) {
+    if (pickup) return; // (it is coming)
     const no = game.noTaxiHere?.(); // (somewhere no taxi comes: up Bukhansan)
     if (no) { shop.toast(no); return; }
     if (closedAt(dest.x, dest.z)) { shop.toast(st('closed')); return; }
@@ -210,7 +220,14 @@ export function createTaxi(game) {
     if (!agreed) { game.wallet.confirm(fare, { k: 'ledger.taxi' }, () => goAlone(dest, fx, fz, fare, true)); return; }
     if (!game.wallet.spend(fare, { k: 'ledger.taxi' }, { ask: false })) { shop.toast(t('taxi.noCoins', { n: won(fare) })); return; }
     refreshWallet();
-    ride({ fx, fz, tx: dest.x, tz: dest.z, label: dest.label, guide: dest.guide, fare });
+    const go = () => ride({ fx, fz, tx: dest.x, tz: dest.z, label: dest.label, guide: dest.guide, fare });
+    // On the street the taxi first drives up and takes you (game/taxi-car.js).
+    const road = game.mode === 'street' && nearestCarRoad(game.map.roads, game.me.root.position.x, game.me.root.position.z);
+    if (!road) { go(); return; }
+    if (game.riding) setRiding(false);
+    clearGuide();
+    pickup = playTaxi({ scene, me: game.me, tag: myLabel?.tag, road, keysClear: () => input.keys.clear(), done: () => { const p = pickup; go(); p?.restore(); pickup = null; } });
+    cabSync = cabCode(1, pickup.at);
   }
   function askNear(dest, fx, fz, fare, near) {
     const h = new TaxiHost(newTrip(), fare, near);
@@ -358,5 +375,30 @@ export function createTaxi(game) {
     const [fx, fz] = findFreeSpot(rx, rz);
     ride({ fx, fz, tx: dest.x, tz: dest.z, label: dest.label, fare: 0, free: true, onArrive });
   }
-  return { rideTaxi, rideFree, onMsg, onLeave, closedAt, inCab: () => inCab, skipFrame };
+  // ---- Other people's taxis, from the "cab" in their sent state (cabState
+  // below; game/taxi-car.js cabCode): the car drives up or in where they
+  // are, and they vanish into it or step out of it. Only near you, on the
+  // street.
+  const WATCH_NEAR = 120; // metres
+  const watched = new Map(); // id → { code, stop }
+  function watchCab(id, code, p) {
+    const w = watched.get(id) || { code: undefined, stop: null };
+    if (w.code === code) return;
+    w.code = code;
+    watched.set(id, w);
+    const c = parseCab(code);
+    if (!c) { if (!w.stop) { p.cabHidden = false; watched.delete(id); } return; } // (a drop-off still driving shows them as it ends)
+    if (c.kind === 2) { p.cabHidden = true; return; }
+    const me = game.me.root.position;
+    if (game.mode !== 'street' || Math.hypot(c.at.sx - me.x, c.at.sz - me.z) > WATCH_NEAR) { p.cabHidden = c.kind === 1 ? p.cabHidden : false; return; }
+    w.stop?.();
+    if (c.kind === 3) p.cabHidden = true;
+    w.stop = driveTaxi({ scene, at: c.at, y: p.ch.root.position.y, dropOff: c.kind === 3,
+      hide: () => { p.cabHidden = true; }, show: () => { p.cabHidden = false; },
+      done: () => { w.stop = null; if (!parseCab(w.code)) { p.cabHidden = false; watched.delete(id); } } });
+  }
+  function watchGone(id) { watched.get(id)?.stop?.(); watched.delete(id); }
+  let cabSync = null; // what the people near are told about our taxi (cabState)
+
+  return { rideTaxi, rideFree, onMsg, onLeave: (id) => { onLeave(id); watchGone(id); }, closedAt, inCab: () => inCab, skipFrame, watchCab, cabState: () => cabSync };
 }

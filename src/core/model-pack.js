@@ -316,22 +316,28 @@ function dyedMaterial(id, src, look) {
   // a small copy looks the same. Full size (1024x1024) cost 4 MB per dyed
   // look, ~400 MB with a street of passers-by: past iPhone Safari's canvas
   // memory limit, the city went blank and the page was closed.
-  const c = document.createElement('canvas');
-  const f = Math.min(1, DYE_SIZE / Math.max(img.width, img.height));
-  c.width = Math.max(A.cols, Math.round(img.width * f)); c.height = Math.max(A.rows, Math.round(img.height * f));
-  const g = c.getContext('2d', { willReadFrequently: true });
-  g.drawImage(img, 0, 0, c.width, c.height);
-  const cw = c.width / A.cols, ch = c.height / A.rows;
+  // The painting is done on one shared canvas and the pixels are kept as a
+  // DataTexture, so a new look adds no canvas. With a canvas per look, a
+  // look first seen late in a long session (someone trying clothes on in a
+  // shop) got a canvas past iPhone's canvas memory limit: such a canvas
+  // draws nothing, and the whole body came out black (Yozi 2026-12-04).
+  const w = Math.max(A.cols, Math.round(img.width * Math.min(1, DYE_SIZE / Math.max(img.width, img.height))));
+  const h = Math.max(A.rows, Math.round(img.height * Math.min(1, DYE_SIZE / Math.max(img.width, img.height))));
+  const g = dyeCanvas(w, h);
+  if (!g) return null;
+  g.clearRect(0, 0, w, h);
+  g.drawImage(img, 0, 0, w, h);
+  const cw = w / A.cols, ch = h / A.rows;
   const col = new THREE.Color(), hsl = {}, target = new THREE.Color();
   if (shirt != null) { // plain clothes: the outfit's colour family becomes the T-shirt colour
-    const data = g.getImageData(0, 0, c.width, c.height);
+    const data = g.getImageData(0, 0, w, h);
     const px = data.data;
     target.set(shirt);
     for (let i = 0; i < px.length; i += 4) {
       col.setRGB(px[i] / 255, px[i + 1] / 255, px[i + 2] / 255);
       col.getHSL(hsl);
-      const h = hsl.h * 360;
-      if (h < shirtRule.hue[0] || h > shirtRule.hue[1] || hsl.s < shirtRule.sat) continue;
+      const hu = hsl.h * 360;
+      if (hu < shirtRule.hue[0] || hu > shirtRule.hue[1] || hsl.s < shirtRule.sat) continue;
       const k = 0.6 + hsl.l * 0.8;
       px[i] = Math.min(255, target.r * 255 * k);
       px[i + 1] = Math.min(255, target.g * 255 * k);
@@ -360,12 +366,40 @@ function dyedMaterial(id, src, look) {
     const [sx, sy] = A.skin, [bx, by] = WEAR_CELLS.bottom;
     g.putImageData(g.getImageData(sx * cw, sy * ch, cw, ch), bx * cw, by * ch);
   }
-  const tex = new THREE.CanvasTexture(c);
-  for (const k of ['flipY', 'colorSpace', 'magFilter', 'minFilter', 'wrapS', 'wrapT']) tex[k] = base.map[k];
+  const pixels = g.getImageData(0, 0, w, h).data;
+  // A canvas the browser couldn't give memory to reads back empty: the
+  // model's own colours then (not cached, so a later look tries again),
+  // never a black body, and the shared canvas is made anew next time.
+  if (isBlank(pixels)) { dropDyeCanvas(); return null; }
+  const tex = new THREE.DataTexture(new Uint8Array(pixels.buffer, pixels.byteOffset, pixels.length), w, h);
+  for (const k of ['flipY', 'colorSpace', 'magFilter', 'minFilter', 'wrapS', 'wrapT', 'generateMipmaps', 'anisotropy']) tex[k] = base.map[k];
+  tex.needsUpdate = true;
   const m = base.clone();
   m.map = tex;
   dyed.set(key, m);
   return m;
+}
+// The one canvas every look is painted on (sized to the largest atlas copy).
+let dyeCtx = null;
+function dyeCanvas(w, h) {
+  if (!dyeCtx) {
+    const c = document.createElement('canvas');
+    dyeCtx = c.getContext('2d', { willReadFrequently: true });
+    if (!dyeCtx) return null;
+  }
+  const c = dyeCtx.canvas;
+  if (c.width < w || c.height < h) { c.width = Math.max(c.width, w); c.height = Math.max(c.height, h); }
+  return dyeCtx;
+}
+function dropDyeCanvas() {
+  if (dyeCtx) dyeCtx.canvas.width = dyeCtx.canvas.height = 0;
+  dyeCtx = null;
+}
+// No pixel drawn at all (every alpha 0): the atlas is opaque, so this only
+// happens when the canvas has no memory behind it.
+export function isBlank(px) {
+  for (let i = 3; i < px.length; i += 4) if (px[i] !== 0) return false;
+  return true;
 }
 
 // Hairstyle and lip tint on the model's head (core/hair-styles.js). The

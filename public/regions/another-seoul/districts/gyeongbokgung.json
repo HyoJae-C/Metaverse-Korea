@@ -464,6 +464,7 @@
         "ko": "모전교",
         "en": "Mojeongyo Bridge"
       },
+      "squareEnds": 1,
       "cg": 1
     },
     {
@@ -477,6 +478,7 @@
         "ko": "광통교",
         "en": "Gwangtonggyo Bridge"
       },
+      "squareEnds": 1,
       "cg": 1
     },
     {
@@ -490,6 +492,7 @@
         "ko": "광교",
         "en": "Gwanggyo Bridge (Namdaemun-ro)"
       },
+      "squareEnds": 1,
       "cg": 1
     },
     {
@@ -503,6 +506,7 @@
         "ko": "장통교",
         "en": "Jangtonggyo Bridge"
       },
+      "squareEnds": 1,
       "cg": 1
     },
     {
@@ -516,6 +520,7 @@
         "ko": "삼일교",
         "en": "Samilgyo Bridge (Samil-daero)"
       },
+      "squareEnds": 1,
       "cg": 1
     },
     {
@@ -529,6 +534,7 @@
         "ko": "수표교",
         "en": "Supyogyo Bridge"
       },
+      "squareEnds": 1,
       "cg": 1
     },
     {
@@ -542,6 +548,7 @@
         "ko": "관수교",
         "en": "Gwansugyo Bridge"
       },
+      "squareEnds": 1,
       "cg": 1
     },
     {
@@ -555,6 +562,7 @@
         "ko": "세운교",
         "en": "Sewoongyo Bridge"
       },
+      "squareEnds": 1,
       "cg": 1
     },
     {
@@ -568,6 +576,7 @@
         "ko": "배오개다리",
         "en": "Baeogae Bridge (Gwangjang Market)"
       },
+      "squareEnds": 1,
       "cg": 1
     },
     {
@@ -581,6 +590,7 @@
         "ko": "새벽다리",
         "en": "Saebyeok Bridge"
       },
+      "squareEnds": 1,
       "cg": 1
     },
     {
@@ -594,6 +604,7 @@
         "ko": "마전교",
         "en": "Majeongyo Bridge"
       },
+      "squareEnds": 1,
       "cg": 1
     },
     {
@@ -607,6 +618,7 @@
         "ko": "나래교",
         "en": "Naraegyo Bridge"
       },
+      "squareEnds": 1,
       "cg": 1
     },
     {
@@ -620,6 +632,7 @@
         "ko": "오간수교",
         "en": "Ogansugyo Bridge (Dongdaemun)"
       },
+      "squareEnds": 1,
       "cg": 1
     },
     {
@@ -633,6 +646,7 @@
         "ko": "다산교",
         "en": "Dasangyo Bridge"
       },
+      "squareEnds": 1,
       "cg": 1
     },
     {
@@ -646,6 +660,7 @@
         "ko": "영도교",
         "en": "Yeongdogyo Bridge"
       },
+      "squareEnds": 1,
       "cg": 1
     },
     {
@@ -659,6 +674,7 @@
         "ko": "황학교",
         "en": "Hwanghakgyo Bridge"
       },
+      "squareEnds": 1,
       "cg": 1
     },
     {

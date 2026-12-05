@@ -20,6 +20,15 @@ Read `docs/PERFORMANCE.md` before adding a feature. In short:
 - Stay inside the budgets in `docs/PERFORMANCE.md`. Raise one only on purpose,
   in its own commit, saying why.
 
+## MODU NEWS
+
+The TVs at home show the game's own update news (`src/data/news.js`). A PR
+that adds or changes something players can see adds its line at the top of
+that file in the same PR, so the news goes live with the merge. Skip fixes,
+operator-only tools and features behind a switch that is still off (add the
+line when the switch opens). Keep at most 12 lines; drop old ones from the
+bottom.
+
 ## Translations
 
 UI strings live in `src/i18n/<lang>.js`, one file per language; the game

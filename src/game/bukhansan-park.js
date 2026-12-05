@@ -27,6 +27,7 @@ import { inPoly, trailNear } from '../core/skypark-ground.js';
 import { bukhanBox, WAY_PAST } from '../core/bukhan-ground.js';
 import { thicketGeometry, thicketSpots } from './thicket.js';
 import { createBukhanAnimals } from './bukhansan-animals.js';
+import { createBukhanAmbience } from './bukhansan-ambience.js';
 import { heightGrid } from '../core/height-grid.js';
 
 export const BUKHAN_PARK = {
@@ -34,13 +35,16 @@ export const BUKHAN_PARK = {
   fineNear: 8, // m from the way's middle: cells this near are cut fine (14 m cost 6k triangles more for nothing you could see)
   sink: 0.1, // the ground is drawn this much lower (you walk on the true height)
   hide: 900, // m from the mountain's box: past this it is not drawn
-  summitNear: 140, // m from the top: the top's own drawing loads, and shows as you climb above the gate
+  summitNear: 140, // m from the top: the top's own drawing shows as you climb above the gate
+  view: [20, 40], // the land round the mountain and the far country show from this high up the valley road (m over the station), solid from this high (Yozi 2026-11-29: "on the way up too, even far off, I'd like to see the view"; fading in all the way to Harujae it stood see-through and pale by the Visitor Center)
   sun: [330, 560], // m across: the sun's glow at sunrise and sunset, on the way up and at the top (its disc is a tenth of that)
   sunFar: 1000, // m from you (past the top's ring of far country)
   glow: [0.07, 0.16], // how much the mountain warms in the low sun, on the way up and at the top
   lift: 0.25, // how far the haze pulls back at the top (core/weather.js lift): to about 590 m, past the peaks next door
   trees: 1500, // by the way (lowSpec: half)
+  pathTile: 3.2, // m: the earth path's pattern repeats this often (Yozi 2026-11-29: "change the texture where you climb")
   pathColor: 0xa66f48, // the hiking paths: red-brown earth, apart from the town's grey roads and the pale rock (it was a tan near the rock's colour; Yozi 2026-11-27)
+  treeLift: 1.4, // m (times its size) a tree may be lifted on a steep slope so its crown clears the ground above it
   treeNear: 13, // m from the way: single trees (it was 34; past this the wood is thickets, one shape each: game/thicket.js)
   thicket: { every: 10, from: 11, to: 26, clear: 9 }, // thickets beside the way: one every 10 m a side, 11-26 m off it, none within 9 m of the way or a stop
   treeClear: 2.4, // m from the way's edge
@@ -51,6 +55,48 @@ export const BUKHAN_PARK = {
 };
 
 const hash = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
+
+// The earth path's surface, painted once (it tiles): trodden red-brown earth, darker and lighter patches,
+// grey pebbles and stones, a root now and then, and fallen leaves in the season's colours at its edges.
+export function trailTexture(base = BUKHAN_PARK.pathColor, lowSpec = false) {
+  const N = lowSpec ? 128 : 256, k = N / 256, c = document.createElement('canvas');
+  c.width = c.height = N;
+  const g = c.getContext('2d'), col = new THREE.Color(base), hex = (cc) => '#' + cc.getHexString();
+  g.fillStyle = hex(col); g.fillRect(0, 0, N, N);
+  let n = 0;
+  const r = () => hash(n++, 17.3);
+  const wrap = (draw) => { for (const dx of [-N, 0, N]) for (const dy of [-N, 0, N]) { g.save(); g.translate(dx, dy); draw(); g.restore(); } }; // (drawn over the seams too: it tiles)
+  for (let i = 0; i < 26; i++) { // patches of darker and paler earth
+    const x = r() * N, y = r() * N, rr = (14 + r() * 30) * k, cc = col.clone().multiplyScalar(0.86 + r() * 0.26);
+    wrap(() => { g.fillStyle = hex(cc); g.globalAlpha = 0.55; g.beginPath(); g.ellipse(x, y, rr, rr * (0.5 + r() * 0.5), r() * 3, 0, 7); g.fill(); });
+  }
+  g.globalAlpha = 1;
+  for (let i = 0; i < 900 * k * k; i++) { const cc = col.clone().multiplyScalar(0.75 + r() * 0.5); g.fillStyle = hex(cc); g.fillRect(r() * N, r() * N, 1.5 * k, 1.5 * k); } // grit
+  const rootC = hex(col.clone().multiplyScalar(0.62));
+  for (let i = 0; i < 2; i++) { // a root across the path
+    const x = r() * N, y = r() * N, a = r() * 3, len = (60 + r() * 50) * k;
+    wrap(() => { g.strokeStyle = rootC; g.lineWidth = 3.5 * k; g.lineCap = 'round'; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.cos(a) * len * 0.5 + 10 * k, y + Math.sin(a) * len * 0.5, x + Math.cos(a) * len, y + Math.sin(a) * len); g.stroke(); });
+  }
+  for (let i = 0; i < 7; i++) { // a few pebbles and stones, dusty, here and there (26 were too many: Yozi 2026-11-29)
+    const x = r() * N, y = r() * N, rr = (r() < 0.2 ? 5 + r() * 4 : 1.8 + r() * 2.2) * k, gr = 128 + Math.floor(r() * 36);
+    wrap(() => { g.fillStyle = `rgb(${gr},${gr - 6},${gr - 14})`; g.beginPath(); g.ellipse(x, y, rr, rr * (0.6 + r() * 0.4), r() * 3, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,0.12)'; g.beginPath(); g.ellipse(x - rr * 0.25, y - rr * 0.25, rr * 0.45, rr * 0.3, 0, 0, 7); g.fill(); });
+  }
+  const dry = new THREE.Color('#7a5a34');
+  for (let i = 0; i < 24; i++) { // fallen leaves: pointed, with a stalk and a midrib, the season's colour dulled towards dry brown (bright round dots read as confetti: Yozi 2026-11-29)
+    const x = r() * N, y = r() * N, cc = leafColor(WOOD[i % 4], leafHash(i, 41), MIX.wood).clone().lerp(dry, 0.3 + r() * 0.3), a = r() * 6.28, L = (5 + r() * 2) * k, W = L * 0.45;
+    wrap(() => {
+      g.translate(x, y); g.rotate(a); g.globalAlpha = 0.85; g.fillStyle = hex(cc);
+      g.beginPath(); g.moveTo(-L, 0); g.quadraticCurveTo(-L * 0.2, -W * 1.5, L, 0); g.quadraticCurveTo(-L * 0.2, W * 1.5, -L, 0); g.fill();
+      g.strokeStyle = hex(cc.clone().multiplyScalar(0.7)); g.lineWidth = Math.max(0.6, 0.8 * k); g.beginPath(); g.moveTo(-L * 1.35, 0); g.lineTo(L * 0.8, 0); g.stroke();
+    });
+  }
+  g.globalAlpha = 1;
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.anisotropy = 4;
+  return tex;
+}
 
 function along(p, step, f, start = step / 2) {
   let carry = start;
@@ -94,6 +140,8 @@ export function woodColor(n, b = 0.5) {
 }
 
 // How far up (0-1) you are at height y, the gate at gateY: 0 until 4 m above the gate, 1 from 20 m above it.
+// How much of the land round and the far country you see at height y on the way up (0-1).
+export const climbView = (y, fullY) => { const k = Math.max(0, Math.min(1, (y - BUKHAN_PARK.view[0]) / (fullY - BUKHAN_PARK.view[0]))); return k * k * (3 - 2 * k); };
 export const summitOpen = (y, gateY) => { const k = Math.max(0, Math.min(1, (y - gateY - 4) / 16)); return k * k * (3 - 2 * k); };
 
 // The Taegeukgi (the flag at the top), drawn.
@@ -138,6 +186,27 @@ function carvedTexture(height) {
   ['白', '雲', '臺'].forEach((ch, i) => g.fillText(ch, 106 + i * 150, 152));
   g.font = '600 46px Georgia, serif';
   g.fillText(height, 372, 246);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+// The wildlife notice by the Visitor Center and the hut (Yozi 2026-11-28: the boar advice on a board, not only a message),
+// in Korean as on the real mountain; next to it a button reads it out in your language (bukhan.notice).
+export const NOTICE_LINES = ['멧돼지를 만나면', '· 소리 지르거나 뛰지 마세요', '· 눈을 보며 천천히 뒷걸음질', '· 나무나 바위 뒤로 피하세요', '· 야생동물에게 먹이 주지 마세요'];
+function noticeTexture() {
+  const c = document.createElement('canvas');
+  c.width = 512; c.height = 288;
+  const g = c.getContext('2d');
+  g.fillStyle = '#2f5a3c'; g.fillRect(0, 0, 512, 288);
+  g.strokeStyle = '#e9dcc0'; g.lineWidth = 6; g.strokeRect(8, 8, 496, 272);
+  g.fillStyle = '#f2c94c'; g.fillRect(8, 8, 496, 62);
+  g.fillStyle = '#2b2b2b'; g.textAlign = 'center'; g.font = 'bold 38px sans-serif';
+  g.fillText('⚠ ' + NOTICE_LINES[0], 256, 52, 480);
+  g.fillStyle = '#f4ead2'; g.textAlign = 'left'; g.font = 'bold 30px sans-serif';
+  NOTICE_LINES.slice(1).forEach((t, i) => g.fillText(t, 34, 116 + i * 44, 450));
+  g.font = '18px sans-serif'; g.textAlign = 'right'; g.fillStyle = '#cfe0cf';
+  g.fillText('If you meet a wild boar · Bukhansan National Park', 494, 268);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   return t;
@@ -238,17 +307,25 @@ export function buildBukhansanPark({ scene, l, y, lowSpec = false, daylight = ()
       const out = p.k === 'center' ? road : p.k === 'peak' || p.k === 'gate' ? stone : path, n = 20;
       for (let k = 0; k < n; k++) { const a = (k / n) * Math.PI * 2, b = ((k + 1) / n) * Math.PI * 2; out.push(p.at[0], p.y + 0.07, p.at[1], p.at[0] + Math.cos(b) * p.r, p.y + 0.07, p.at[1] + Math.sin(b) * p.r, p.at[0] + Math.cos(a) * p.r, p.y + 0.07, p.at[1] + Math.sin(a) * p.r); }
     }
-    const mesh = (pos, color, name) => {
+    const mesh = (pos, color, name, map = null) => {
       const geo = new THREE.BufferGeometry();
       geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      if (map) { // laid flat over the ground; each stretch turned and shifted at random, so the pattern does not repeat in rows (Yozi 2026-11-29)
+        const uv = [];
+        for (let i = 0; i < pos.length; i += 3) {
+          const piece = Math.floor(i / 18), a = Math.floor(hash(piece, 5) * 4) * (Math.PI / 2), ca = Math.cos(a), sa = Math.sin(a), u = pos[i] / P.pathTile, v = pos[i + 2] / P.pathTile;
+          uv.push(u * ca - v * sa + hash(piece, 9) * 7, u * sa + v * ca + hash(piece, 13) * 7);
+        }
+        geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+      }
       geo.computeVertexNormals();
-      const m = new THREE.Mesh(geo, addSnowCover(new THREE.MeshLambertMaterial({ color, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 }), 0.8));
+      const m = new THREE.Mesh(geo, addSnowCover(new THREE.MeshLambertMaterial({ color: map ? 0xffffff : color, map, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 }), 0.8));
       m.name = name;
       m.receiveShadow = true;
       group.add(m);
     };
     mesh(road, 0x8f9094, 'bukhansan-road');
-    mesh(path, P.pathColor, 'bukhansan-paths');
+    mesh(path, P.pathColor, 'bukhansan-paths', trailTexture(P.pathColor, lowSpec));
     mesh(stone, 0xc9c2b4, 'bukhansan-rock-floors');
     const steps = [], posts = [], rails = [];
     for (const t of trails) if (t.steps) {
@@ -342,10 +419,15 @@ export function buildBukhansanPark({ scene, l, y, lowSpec = false, daylight = ()
         const gy = y(tx, tz);
         if (gy < 0.3) return;
         const sc = 0.5 + rnd() * 0.75; // (crown top 1.6-4 m: real 6-16 m / 4)
-        (rnd() < 0.3 ? pines : round).push([tx, gy - 0.1, tz, rnd() * 6, sc, sc, sc]);
+        // On a steep slope the crown (1.1 m round, its bottom 1 m up, times sc) ran into the slope above it and
+        // showed as a coloured lump half in the ground (Yozi 2026-11-29, 323 m up): lift the tree till it clears; the trunk goes on down into the ground.
+        let up = gy;
+        for (let a = 0; a < 6; a++) up = Math.max(up, y(tx + Math.cos(a * 1.047) * 1.1 * sc, tz + Math.sin(a * 1.047) * 1.1 * sc));
+        const lift = Math.min(P.treeLift * sc, Math.max(0, up - gy - 0.8 * sc));
+        (rnd() < 0.3 ? pines : round).push([tx, gy - 0.1 + lift, tz, rnd() * 6, sc, sc, sc]);
       });
     }
-    const trunk = new THREE.CylinderGeometry(0.1, 0.15, 1.6, 5, 1, true).translate(0, 0.8, 0);
+    const trunk = new THREE.CylinderGeometry(0.1, 0.17, 1.6 + P.treeLift, 5, 1, true).translate(0, (1.6 - P.treeLift) / 2, 0); // (on down into the ground, for a tree lifted on a slope)
     const crown = new THREE.IcosahedronGeometry(1.1, 0).translate(0, 2.1, 0);
     const cone = new THREE.ConeGeometry(0.95, 2.4, 6).translate(0, 2.0, 0);
     group.add(instanced(trunk, new THREE.MeshLambertMaterial({ color: 0x6b5440 }), round.concat(pines), 'bukhansan-trunks'));
@@ -363,9 +445,14 @@ export function buildBukhansanPark({ scene, l, y, lowSpec = false, daylight = ()
       const gy = y(tx, tz);
       if (gy < 0.6) continue;
       const r = 3.2 + hash(tx, tz) * 2.6, h = 1.6 + hash(tz, tx) * 1.2; // (a clump of crowns: 6-12 m across, 2-3 m up)
+      // It sits on the slope with its widest part above the ground all round: set by the middle only, on a slope the
+      // downhill half stuck out as a thin coloured shard and the uphill half sank (Yozi 2026-11-29, by the Visitor Center).
+      let lo = gy, hi = gy;
+      for (let a = 0; a < 6; a++) { const g = y(tx + Math.cos(a * 1.047) * r * 0.75, tz + Math.sin(a * 1.047) * r * 0.75); lo = Math.min(lo, g); hi = Math.max(hi, g); }
+      const cy = Math.min(lo + h * 0.9, Math.max(lo + h * 0.5, hi - h * 0.2));
       const key = Math.floor(tx / TILE) + ',' + Math.floor(tz / TILE);
       if (!tiles.has(key)) tiles.set(key, []);
-      tiles.get(key).push([tx, gy + h * 0.3, tz, hash(tx, tz) * 6, r, h, r * (0.7 + hash(tx + 1, tz) * 0.5)]);
+      tiles.get(key).push([tx, cy, tz, hash(tx, tz) * 6, r, h, r * (0.7 + hash(tx + 1, tz) * 0.5)]);
     }
     const blob = new THREE.OctahedronGeometry(1, 0).rotateY(0.6); // (8 triangles a clump: flattened and seen from far, as good as 20)
     const massMat = addSnowCover(new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true }));
@@ -378,7 +465,9 @@ export function buildBukhansanPark({ scene, l, y, lowSpec = false, daylight = ()
     for (const [x, z, r, h, turn] of spots) {
       const key = Math.floor(x / TILE) + ',' + Math.floor(z / TILE);
       if (!bushTiles.has(key)) bushTiles.set(key, []);
-      bushTiles.get(key).push([x, y(x, z) - 0.3, z, turn, r, h, r]);
+      let lo = y(x, z), hi = lo; // (as the clumps: not sunk on its uphill side)
+      for (let a = 0; a < 6; a++) { const g = y(x + Math.cos(a * 1.047) * r * 0.6, z + Math.sin(a * 1.047) * r * 0.6); lo = Math.min(lo, g); hi = Math.max(hi, g); }
+      bushTiles.get(key).push([x, Math.min(lo + h * 0.5, Math.max(y(x, z) - 0.3, hi - h * 0.5)), z, turn, r, h, r]);
     }
     const bush = thicketGeometry();
     let nb = 0;
@@ -419,6 +508,25 @@ export function buildBukhansanPark({ scene, l, y, lowSpec = false, daylight = ()
   const ele = (m) => `${Math.round(m)} m`;
   const BASE_ELE = l.summit.ele - l.summit.y * 4; // (the station's height above the sea)
   for (const k of ['center', 'haru', 'hut', 'gate']) { const f = awayFromWay(k), [dx, dz] = out(k, f); post(k, dx, dz, ele(BASE_ELE + pad(k).y * 4)); }
+  const notices = []; // where the wildlife notices stand (world x, z): the button to read one shows near it
+  { // The wildlife notice: beside the guide post at the Visitor Center and at the hut, a little round the pad's edge.
+    const tex = noticeTexture(), wood = new THREE.MeshLambertMaterial({ color: 0x5b4030 });
+    const face = new THREE.MeshLambertMaterial({ map: tex });
+    for (const k of ['center', 'hut']) {
+      const p = pad(k), base = awayFromWay(k);
+      let f = base + 0.55;
+      for (const df of [0.55, -0.55, 0.9, -0.9]) { const q = base + df, x = p.at[0] + Math.cos(q) * (p.r - 0.7), z = p.at[1] + Math.sin(q) * (p.r - 0.7); if (trailD(x, z) > 1.2) { f = q; break; } }
+      const [dx, dz] = out(k, f), x = p.at[0] + dx, z = p.at[1] + dz;
+      const grp = new THREE.Group();
+      grp.position.set(x, p.y, z);
+      grp.rotation.y = Math.atan2(p.at[0] - x, p.at[1] - z);
+      grp.add(new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.5, 0.1).translate(-0.85, 0.75, 0), wood), new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.5, 0.1).translate(0.85, 0.75, 0), wood));
+      grp.add(new THREE.Mesh(new THREE.BoxGeometry(1.9, 1.07, 0.06).translate(0, 1.55, 0.04), [wood, wood, wood, wood, face, wood]));
+      grp.name = `bukhansan-notice-${k}`;
+      group.add(grp);
+      notices.push([x, z]);
+    }
+  }
 
   { // Benches at Harujae and the hut's yard (you can sit: main.js streetSeats).
     const list = [];
@@ -555,11 +663,17 @@ export function buildBukhansanPark({ scene, l, y, lowSpec = false, daylight = ()
   // Now and then a chipmunk, a squirrel, in the lower woods a water deer or a wild boar (game/bukhansan-animals.js).
   const animals = createBukhanAnimals({ group, l, y, trees: treeSpots, daylight, snow: () => snowUniform.value, toast, text,
     ok: (x, z, clear) => inPoly(x, z, foot) && !rockXZ(x, z) && (clear === -Infinity || (trailD(x, z) > clear && padD(x, z) > clear)) });
+  // Leaves now and then, a rustle underfoot, birds by day and an owl at night (game/bukhansan-ambience.js; Yozi 2026-11-29).
+  const ambience = createBukhanAmbience({ group, sfx, daylight, snow: () => snowUniform.value, ground: y });
+  const earth = trails.filter((t) => t.k !== 'road' && !t.steps); // (the earth paths: they rustle)
+  const onEarth = (x, z) => earth.some((t) => trailNear(t, x, z).d < t.w / 2 + 0.3) || pads.some((q) => q.k !== 'center' && q.k !== 'peak' && q.k !== 'gate' && Math.hypot(x - q.at[0], z - q.at[1]) < q.r);
   return {
     group,
     counts,
     seats,
+    notices,
     animals,
+    ambience,
     get summit() { return summit; },
     update(p, dt = 0, hiking = false) {
       altitude(hiking ? p.y : null);
@@ -570,16 +684,18 @@ export function buildBukhansanPark({ scene, l, y, lowSpec = false, daylight = ()
       animals.update(p, dt);
       // Above the gate the top is drawn its own way (game/bukhansan-summit.js): the haze pulls back, the far country, the clouds, the wind.
       const near = Math.hypot(p.x - sx, p.z - sz);
-      if (!summit && !summitLoading && near < P.summitNear) {
+      const view = hiking ? climbView(p.y, P.view[1]) : 0;
+      if (!summit && !summitLoading && (near < P.summitNear || view > 0)) {
         summitLoading = true;
         import('./bukhansan-summit.js').then(({ createBukhanSummit }) => { summit = createBukhanSummit({ group, l, lowSpec, daylight, sfx, sun: () => weather()?.sunset }); }).catch((e) => { summitLoading = false; console.warn('bukhansan summit', e); });
       }
       const open = near < P.summitNear ? summitOpen(p.y, gate.y) : 0;
-      summit?.update(p, dt, open);
+      summit?.update(p, dt, open, view);
       // From the top, what lies under the sea of clouds is not drawn (the woods of the valleys, the trunks).
       const under = summit && open > 0.97 ? summit.seaY - 3 : -Infinity;
       if (under !== hidUnder) { hidUnder = under; for (const w of woods) w.visible = w.userData.topY > under; if (trunks) trunks.visible = under === -Infinity; }
       sunrise(p, open);
+      ambience.update(p, dt, { onPath: hiking && onEarth(p.x, p.z), wood: hiking ? Math.max(0, 1 - open * 2) : 0 });
       const w = weather();
       if (w && (open > 0 || lifted)) { w.lift = open * P.lift; lifted = open > 0; } // (as on Seoul Dal: core/weather.js)
       if (flag) { // the flag in the wind: it ripples, harder the higher you are

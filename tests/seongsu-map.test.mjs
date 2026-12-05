@@ -16,7 +16,7 @@ const wallDist = (x, z, p) => Math.min(...p.map((a, i) => segDist(x, z, a, p[(i 
 
 test('Seongsu is a hand-made map on the real street lines (credited to OpenStreetMap)', () => {
   assert.match(map.meta.source, /OpenStreetMap/);
-  assert.ok(map.buildings.length < 180, `${map.buildings.length} buildings`);
+  assert.ok(map.buildings.length < 210, `${map.buildings.length} buildings`); // (180 until the blocks by Wangsimni-ro got their real big buildings, 38 of them, in place of 5 block-wide ones: tests/seongsu-west.test.mjs; all plain buildings are one mesh)
 });
 
 test('every Seongsu shop stands on open ground in front of a building, each at its own spot', () => {

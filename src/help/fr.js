@@ -29,7 +29,7 @@ export const HELP = {
       '⚙️ Réglages → Traduire les enseignes affiche toutes les enseignes dans ta langue.',
     ] },
     { icon: '🏠', title: 'Ta maison', lines: [
-      'Ton appartement est à Forest Lane Apartments, près de la sortie 2 de la station Seoul Forest.',
+      'Ton appartement est à Modumodu Foret, les tours jumelles près de la station Seoul Forest.',
       '🛋️ Décorer : place, tourne et déplace tes meubles. Meubles, lampes, papier peint et aquariums s\'achètent dans les boutiques.',
       '🏗️ Agrandir la maison : agrandis-la étape par étape quand tu as assez économisé.',
       'Qui peut venir : Tout le monde, Amis (par défaut) ou Personne. Jusqu\'à 4 personnes à la fois.',

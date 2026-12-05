@@ -91,6 +91,10 @@ export class FarCull {
   add(o, depth = 0) {
     if (!o || this.seen.has(o) || o.userData.farKeep) return; // (farKeep: a landmark meant to be seen over the fog, e.g. Modu Tower)
     this.seen.add(o);
+    // Its parents' places first: a group loaded later (the Namsan summit) is
+    // picked up before its first frame, and measured with stale matrices its
+    // parts sat at the origin, hidden for good where they really stand.
+    o.updateWorldMatrix(true, false);
     const bb = new THREE.Box3().setFromObject(o);
     if (bb.isEmpty()) { // still empty: a model loading (an ice cream sculpture) can say its size
       if (o.userData.farR) { const c = o.getWorldPosition(new THREE.Vector3()); this.items.push({ o, x: c.x, z: c.z, r: o.userData.farR }); }

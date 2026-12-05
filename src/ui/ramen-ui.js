@@ -5,6 +5,7 @@
 import { buzz } from '../core/haptics.js';
 import { t, getLanguage, localName } from '../core/i18n.js';
 import { BOIL_SECONDS, RAMEN_TAPS, INGREDIENTS, ingredientAt, ingredientCount, canCook, chewy } from '../core/ramen-game.js';
+import './panels.css'; // (its styles: they load with it, not with the start screen)
 
 // Clerk lines: [Korean, romanization, { en, ja, zh }].
 export const RAMEN_LINES = {
