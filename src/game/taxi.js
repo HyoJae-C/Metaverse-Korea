@@ -7,7 +7,8 @@
 // fare; someone short of money is treated by you, or left behind.
 import { getLanguage, localName, t } from '../core/i18n.js';
 import { showBubble } from '../core/players.js';
-import { noTaxiAt, noTaxiZones, taxiFare } from '../core/taxi.js';
+import { nearestCarRoad, noTaxiAt, noTaxiZones, taxiFare } from '../core/taxi.js';
+import { playTaxiPickup } from './taxi-car.js';
 import { ASK_MS, GO_WAIT_MS, SHARE_RADIUS, TaxiHost, newTrip, taxiMsg, worstShare } from '../core/taxi-share.js';
 import { L, fmt } from '../ui/pocha-ui.js';
 import { nextTip } from './tips.js';
@@ -183,7 +184,9 @@ export function createTaxi(game) {
 
   // ---- The host: pick a place, maybe ask the people close by.
   let host = null; // { h: TaxiHost, dest, fx, fz, timer, until }
+  let pickup = null; // the taxi on its way to you
   function rideTaxi(dest) {
+    if (pickup) return; // (it is coming)
     const no = game.noTaxiHere?.(); // (somewhere no taxi comes: up Bukhansan)
     if (no) { shop.toast(no); return; }
     if (closedAt(dest.x, dest.z)) { shop.toast(st('closed')); return; }
@@ -210,7 +213,13 @@ export function createTaxi(game) {
     if (!agreed) { game.wallet.confirm(fare, { k: 'ledger.taxi' }, () => goAlone(dest, fx, fz, fare, true)); return; }
     if (!game.wallet.spend(fare, { k: 'ledger.taxi' }, { ask: false })) { shop.toast(t('taxi.noCoins', { n: won(fare) })); return; }
     refreshWallet();
-    ride({ fx, fz, tx: dest.x, tz: dest.z, label: dest.label, guide: dest.guide, fare });
+    const go = () => ride({ fx, fz, tx: dest.x, tz: dest.z, label: dest.label, guide: dest.guide, fare });
+    // On the street the taxi first drives up and takes you (game/taxi-car.js).
+    const road = game.mode === 'street' && nearestCarRoad(game.map.roads, game.me.root.position.x, game.me.root.position.z);
+    if (!road) { go(); return; }
+    if (game.riding) setRiding(false);
+    clearGuide();
+    pickup = playTaxiPickup({ scene, me: game.me, tag: myLabel?.tag, road, keysClear: () => input.keys.clear(), done: () => { const p = pickup; go(); p?.restore(); pickup = null; } });
   }
   function askNear(dest, fx, fz, fare, near) {
     const h = new TaxiHost(newTrip(), fare, near);

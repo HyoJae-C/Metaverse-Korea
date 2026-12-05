@@ -51,6 +51,8 @@ export const FR = {
   'tip.8': "📒 Le livre de comptes, dans ton carnet ou ton portefeuille, montre où est passé ton argent.",
   'taxi.here': 'l\'endroit choisi',
   'taxi.shopWhere': "Lieu : {gu}",
+  'taxi.outside': "Les taxis s'arrêtent dehors. Sortez d'abord dans la rue.",
+  'taxi.noRoad': "Aucune voiture ne peut venir ici. Marchez jusqu'à une route pour appeler un taxi.",
   'taxi.shopDo': "À faire : {what}",
   'taxi.clinicDo': "un nouveau look ({what})",
   'taxi.to': 'Vers : {label}',

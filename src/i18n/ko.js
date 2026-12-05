@@ -51,6 +51,8 @@ export const KO = {
   'tip.8': "📒 노트나 지갑의 가계부에서 돈을 어디에 썼는지 볼 수 있어요.",
   "taxi.here": "고른 곳",
   'taxi.shopWhere': "장소: {gu}",
+  'taxi.outside': "택시는 밖에서만 탈 수 있어요. 먼저 거리로 나가 주세요.",
+  'taxi.noRoad': "여기는 차가 들어올 수 없어요. 큰길로 나가서 택시를 불러 주세요.",
   'taxi.shopDo': "할 수 있는 것: {what}",
   'taxi.clinicDo': "외모 바꾸기 ({what})",
   "taxi.to": "목적지: {label}",

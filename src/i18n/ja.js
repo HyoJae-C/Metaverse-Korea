@@ -51,6 +51,8 @@ export const JA = {
   'tip.8': "📒 ノートや財布の家計簿で、お金の使い道を確認できます。",
   "taxi.here": "選んだ場所",
   'taxi.shopWhere': "場所: {gu}",
+  'taxi.outside': "タクシーは外でしか乗れません。まず通りに出てください。",
+  'taxi.noRoad': "ここには車が入れません。道路まで歩いてからタクシーを呼んでください。",
   'taxi.shopDo': "できること: {what}",
   'taxi.clinicDo': "見た目チェンジ（{what}）",
   "taxi.to": "行き先: {label}",

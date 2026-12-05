@@ -51,6 +51,8 @@ export const ZH = {
   'tip.8': "📒 笔记本或钱包里的记账本可以看到钱都花在哪里。",
   "taxi.here": "你选的地方",
   'taxi.shopWhere': "地点: {gu}",
+  'taxi.outside': "出租车只能在外面搭乘。请先走到街上。",
+  'taxi.noRoad': "车开不到这里。请走到马路边再叫出租车。",
   'taxi.shopDo': "可以做: {what}",
   'taxi.clinicDo': "换个新样子（{what}）",
   "taxi.to": "目的地：{label}",

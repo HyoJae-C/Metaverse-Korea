@@ -51,6 +51,8 @@ export const ID = {
   'tip.8': "📒 Buku anggaran di buku catatan atau dompetmu menunjukkan ke mana uangmu pergi.",
   'taxi.here': 'tempat yang kamu pilih',
   'taxi.shopWhere': "Tempat: {gu}",
+  'taxi.outside': "Taksi hanya berhenti di luar. Keluar ke jalan dulu.",
+  'taxi.noRoad': "Mobil tidak bisa masuk ke sini. Jalan ke jalan raya dulu untuk memanggil taksi.",
   'taxi.shopDo': "Yang bisa dilakukan: {what}",
   'taxi.clinicDo': "tampilan baru ({what})",
   'taxi.to': 'Tujuan: {label}',

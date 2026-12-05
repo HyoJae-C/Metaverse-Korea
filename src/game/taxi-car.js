@@ -1,0 +1,152 @@
+// The taxi you call (game/taxi.js): an orange Seoul taxi drives up the
+// nearest car road (core/taxi.js nearestCarRoad), stops by you, you get in,
+// and it pulls away before the back-seat scene. Only on your screen, and only
+// on the street; downloaded with the taxi code, never with the game.
+import * as THREE from 'three';
+
+const ARRIVE_S = 2.4, BOARD_S = 0.5, LEAVE_S = 1.6; // seconds: drive up, get in, pull away
+const FROM_M = 26, AWAY_M = 18; // metres it drives in from, and away
+
+let model = null;
+// A side profile [z, y] extruded across the car's width; arches cut over the
+// wheels ([z, radius]). Along +z (the front).
+function profile(pts, arches, width, mat) {
+  const sh = new THREE.Shape();
+  sh.moveTo(pts[0][0], pts[0][1]);
+  for (const [z, y] of pts.slice(1)) sh.lineTo(z, y);
+  for (const [z, r] of [...arches].sort((a, b) => b[0] - a[0])) {
+    sh.lineTo(z + r, pts[0][1]);
+    sh.absarc(z, pts[0][1] + 0.04, r, 0, Math.PI, false);
+    sh.lineTo(z - r, pts[0][1]);
+  }
+  sh.lineTo(pts[0][0], pts[0][1]);
+  const bevel = 0.06;
+  const geo = new THREE.ExtrudeGeometry(sh, { depth: width - bevel * 2, bevelEnabled: true, bevelThickness: bevel, bevelSize: 0.05, bevelSegments: 3, curveSegments: 12 });
+  geo.translate(0, 0, -(width - bevel * 2) / 2);
+  geo.rotateY(-Math.PI / 2);
+  geo.computeVertexNormals();
+  return new THREE.Mesh(geo, mat);
+}
+// Words on a small canvas (the roof sign, the doors): one line, or two
+// (a big one over a small one).
+function label(lines, w, h, bg, fg) {
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = Math.round(256 * h / w);
+  const x = c.getContext('2d');
+  if (bg) { x.fillStyle = bg; x.fillRect(0, 0, c.width, c.height); }
+  x.fillStyle = fg;
+  x.textAlign = 'center'; x.textBaseline = 'middle';
+  const [big, small] = [].concat(lines);
+  const font = (px) => `800 ${px}px system-ui, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif`;
+  x.font = font(Math.round(c.height * (small ? 0.46 : 0.62)));
+  x.fillText(big, c.width / 2, c.height * (small ? 0.36 : 0.54));
+  if (small) { x.font = font(Math.round(c.height * 0.24)); x.fillText(small, c.width / 2, c.height * 0.8); }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex, transparent: !bg }));
+}
+// An orange Seoul taxi (a plain four-door saloon): rounded body, dark
+// windows, silver wheel covers, yellow number plates, a TAXI sign on the
+// roof and 모두택시 / MODU TAXI on the front doors. About a real car's size: the
+// street's people and shops are game size, not 1/4.
+function buildTaxi() {
+  const g = new THREE.Group();
+  const lam = (c) => new THREE.MeshLambertMaterial({ color: c });
+  const phong = (c) => new THREE.MeshPhongMaterial({ color: c, shininess: 70, specular: 0x555555 });
+  const add = (o, x, y, z) => { o.position.set(x, y, z); g.add(o); return o; };
+  const box = (sx, sy, sz, m, x, y, z) => add(new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), m), x, y, z);
+  const body = phong('#ee8a3c'), glass = phong('#2c3846'), dark = lam('#24252b'), chrome = phong('#d9dde3');
+  const W = 1.8;
+  add(profile([[-2.2, 0.3], [-2.27, 0.56], [-2.18, 0.86], [-1.5, 0.95], [1.05, 0.95], [1.85, 0.83], [2.22, 0.64], [2.2, 0.3]], [[-1.35, 0.4], [1.35, 0.4]], W, body), 0, 0, 0);
+  add(profile([[-1.5, 0.93], [-0.95, 1.42], [0.5, 1.44], [1.1, 0.93]], [], W - 0.22, glass), 0, 0, 0); // the windows
+  box(W - 0.2, 0.06, 1.38, body, 0, 1.45, -0.22); // roof
+  for (const s of [-1, 1]) {
+    box(0.03, 0.46, 0.12, body, s * (W / 2 - 0.105), 1.19, -0.2); // the pillar between the doors
+    box(0.02, 0.58, 0.02, dark, s * (W / 2 + 0.002), 0.64, -0.2); // door seams
+    box(0.02, 0.58, 0.02, dark, s * (W / 2 + 0.002), 0.64, 0.95);
+    box(0.02, 0.58, 0.02, dark, s * (W / 2 + 0.002), 0.64, -1.35 + 0.42);
+    box(0.06, 0.03, 0.14, chrome, s * (W / 2 + 0.01), 0.82, 0.55); // handles
+    box(0.06, 0.03, 0.14, chrome, s * (W / 2 + 0.01), 0.82, -0.55);
+    box(0.2, 0.1, 0.08, body, s * (W / 2 + 0.06), 1.02, 0.98); // mirrors
+    box(0.36, 0.12, 0.05, phong('#fffbe6'), s * 0.6, 0.72, 2.2); // headlights
+    box(0.42, 0.11, 0.05, phong('#e8392c'), s * 0.56, 0.76, -2.25); // tail lights
+    const name = label(['모두택시', 'MODU TAXI'], 0.9, 0.34, null, '#ffffff');
+    name.position.set(s * (W / 2 + 0.012), 0.64, 0.4);
+    name.rotation.y = s * Math.PI / 2;
+    g.add(name);
+    for (const z of [-1.35, 1.35]) {
+      const tyre = add(new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.24, 18).rotateZ(Math.PI / 2), dark), s * 0.8, 0.34, z);
+      add(new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.21, 0.02, 16).rotateZ(Math.PI / 2), chrome), s * (0.8 + 0.12), 0.34, z);
+      tyre.userData.wheel = true;
+    }
+  }
+  box(0.9, 0.16, 0.04, dark, 0, 0.52, 2.22); // grille
+  box(1.86, 0.14, 0.12, dark, 0, 0.36, 2.2); // bumpers
+  box(1.86, 0.14, 0.12, dark, 0, 0.36, -2.24);
+  box(0.46, 0.13, 0.02, lam('#f2cf3a'), 0, 0.46, 2.27); // yellow plates (a taxi's)
+  box(0.46, 0.13, 0.02, lam('#f2cf3a'), 0, 0.58, -2.29);
+  // The roof sign.
+  box(0.62, 0.2, 0.26, lam('#fff4c2'), 0, 1.58, -0.2);
+  for (const s of [-1, 1]) {
+    const sign = label(s > 0 ? '모두택시' : 'TAXI', 0.56, 0.16, '#fff4c2', '#e2621b'); // (모두택시 ahead, TAXI behind)
+    sign.position.set(0, 1.58, -0.2 + s * 0.132);
+    if (s < 0) sign.rotation.y = Math.PI;
+    g.add(sign);
+  }
+  // A soft shadow under it.
+  const sh = add(new THREE.Mesh(new THREE.PlaneGeometry(2.1, 4.8), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.22, depthWrite: false })), 0, 0.02, 0);
+  sh.rotation.x = -Math.PI / 2;
+  return g;
+}
+
+const easeOut = (t) => 1 - (1 - t) ** 3;
+const easeIn = (t) => t ** 2;
+
+// Drive up to you, take you, pull away; then done(). road: nearestCarRoad's
+// answer for where you stand. Returns cancel().
+export function playTaxiPickup({ scene, me, tag, road, keysClear, done }) {
+  model ||= buildTaxi();
+  const car = model;
+  const p = me.root.position;
+  // Your side of the road, a little in from its edge; it comes along the
+  // road from the side behind you and drives on the other way.
+  let nx = p.x - road.x, nz = p.z - road.z;
+  const nl = Math.hypot(nx, nz);
+  if (nl > 0.01) { nx /= nl; nz /= nl; } else { nx = -road.uz; nz = road.ux; }
+  const kerb = Math.min(road.w / 2 - 1.3, nl - 1.7); // (by the kerb, and never on top of you: 1.7 m to your side)
+  const sx = road.x + nx * kerb, sz = road.z + nz * kerb;
+  // It comes from the way you are looking, so you see it come.
+  let ux = road.ux, uz = road.uz;
+  const fx = Math.sin(me.root.rotation.y), fz = Math.cos(me.root.rotation.y);
+  if (ux * fx + uz * fz > 0) { ux = -ux; uz = -uz; }
+  const y = p.y;
+  car.rotation.y = Math.atan2(ux, uz);
+  car.position.set(sx - ux * FROM_M, y, sz - uz * FROM_M);
+  scene.add(car);
+  const wasVisible = me.root.visible;
+  const hide = () => { me.root.visible = false; if (tag) tag.style.visibility = 'hidden'; }; // (and your name over your head)
+  const show = () => { me.root.visible = wasVisible; if (tag) tag.style.visibility = ''; };
+  let t0 = performance.now(), raf = 0, over = false;
+  const stop = () => { if (over) return false; over = true; cancelAnimationFrame(raf); scene.remove(car); return true; };
+  const finish = () => { if (stop()) done?.(); };
+  const step = () => {
+    if (over) return;
+    keysClear?.();
+    const s = (performance.now() - t0) / 1000;
+    if (s < ARRIVE_S) {
+      const k = easeOut(s / ARRIVE_S);
+      car.position.set(sx - ux * FROM_M * (1 - k), y, sz - uz * FROM_M * (1 - k));
+      me.root.rotation.y = Math.atan2(sx - p.x, sz - p.z); // (watching it come)
+    } else if (s < ARRIVE_S + BOARD_S) {
+      car.position.set(sx, y, sz);
+      if (s > ARRIVE_S + BOARD_S * 0.5) hide(); // in you get
+    } else if (s < ARRIVE_S + BOARD_S + LEAVE_S) {
+      hide();
+      const k = easeIn((s - ARRIVE_S - BOARD_S) / LEAVE_S);
+      car.position.set(sx + ux * AWAY_M * k, y, sz + uz * AWAY_M * k);
+    } else { finish(); return; }
+    raf = requestAnimationFrame(step);
+  };
+  raf = requestAnimationFrame(step);
+  return { cancel: () => { stop(); show(); }, restore: show };
+}
