@@ -411,6 +411,7 @@
 
     <!-- Taxi ride: a short scene from the back seat, then you are dropped off. -->
     <div class="taxi-ride" id="taxi-ride" hidden>
+      <div class="taxi-lamp" aria-hidden="true">MODU TAXI</div>
       <div class="taxi-window">
         <div class="taxi-city taxi-far"></div>
         <div class="taxi-city taxi-near"></div>
@@ -422,13 +423,14 @@
         </div>
       </div>
       <div class="taxi-cabin">
-        <div class="taxi-driver">🧑‍✈️</div>
+        <p class="taxi-dest" id="taxi-dest"></p>
+        <div class="taxi-trip" aria-hidden="true"><i></i><b>🚕</b></div>
+        <div class="taxi-driver"></div>
         <div class="taxi-say" id="taxi-say">
           <strong id="taxi-ko"></strong>
           <small id="taxi-rom"></small>
           <small id="taxi-tr"></small>
         </div>
-        <p class="taxi-dest" id="taxi-dest"></p>
       </div>
     </div>
 

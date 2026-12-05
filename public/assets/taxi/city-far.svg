@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="220" viewBox="0 0 560 220">
+<path d="M0 220V150q60-50 120-30t110-40q70-30 130 10t110 20q50-10 90 40v70z" fill="#a8c3a0"/>
+<path d="M318 72v-30h-6l4-10h12l4 10h-6v30" fill="#8fa8b8"/><rect x="314" y="72" width="16" height="10" rx="3" fill="#8fa8b8"/><path d="M322 32V6" stroke="#8fa8b8" stroke-width="3"/>
+<g fill="#b9c6d6"><rect x="10" y="120" width="54" height="100"/><rect x="150" y="96" width="46" height="124"/><rect x="430" y="110" width="60" height="110"/></g>
+<g fill="#c9bfd6"><rect x="70" y="140" width="40" height="80"/><rect x="230" y="128" width="64" height="92"/><rect x="500" y="136" width="44" height="84"/></g>
+<g fill="#dfe6ee" opacity=".8"><path d="M18 130h10v8H18zm20 0h10v8H38zm-20 20h10v8H18zm20 0h10v8H38zm-20 20h10v8H18zm20 0h10v8H38zM158 108h10v8h-10zm18 0h10v8h-10zm-18 20h10v8h-10zm18 0h10v8h-10zm-18 20h10v8h-10zm18 0h10v8h-10zM440 122h10v8h-10zm18 0h10v8h-10zm-18 20h10v8h-10zm18 0h10v8h-10zM240 140h12v8h-12zm22 0h12v8h-12zm-22 20h12v8h-12zm22 0h12v8h-12z"/></g>
+</svg>

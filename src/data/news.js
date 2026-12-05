@@ -5,6 +5,19 @@
 // language (繁體中文 is made from zh; a language left out reads the English).
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
+  { d: '2026-12-05', e: '🚕', t: {
+    en: "New look for taxi rides: Modu Taxi's window, a trip bar and your friendly driver",
+    ko: "택시 타는 화면이 새로워졌어요. 모두택시 창문, 도착까지 남은 거리, 친절한 기사님",
+    ja: "タクシー画面がリニューアル：モドゥタクシーの窓、到着までのバー、やさしい運転手さん",
+    zh: "出租车画面焕然一新：Modu出租车车窗、行程进度条和亲切的司机",
+    es: "Nuevo aspecto del taxi: la ventana de Modu Taxi, barra de trayecto y un conductor amable",
+    fr: "Nouveau look du taxi : la vitre de Modu Taxi, une barre de trajet et un chauffeur sympa",
+    id: "Tampilan baru naik taksi: jendela Modu Taxi, bar perjalanan, dan sopir yang ramah",
+    th: "หน้าจอนั่งแท็กซี่โฉมใหม่: หน้าต่างโมดูแท็กซี่ แถบระยะทาง และคนขับใจดี",
+    vi: "Màn hình đi taxi mới: cửa sổ Modu Taxi, thanh hành trình và bác tài thân thiện",
+    pt: "Novo visual do táxi: a janela do Modu Taxi, barra de viagem e um motorista simpático",
+    ar: "شكل جديد لركوب التاكسي: نافذة مودو تاكسي وشريط الرحلة وسائق ودود",
+  } },
   { d: '2026-12-04', e: '🎄', t: {
     en: "Christmas markets: Jamsil by Modu Tower until Jan 4, Gwanghwamun Square Dec 12–31. Free reindeer carousel",
     ko: "크리스마스 마켓이 열려요. 잠실 모두타워 옆 잔디는 1월 4일까지, 광화문광장은 12월 12~31일. 루돌프 회전목마는 무료예요",
@@ -147,18 +160,5 @@ export const NEWS = [
     vi: "Học từ giờ có cấp độ: Nhập môn, Sơ cấp (1.000 từ mới); Trung cấp và Cao cấp sắp ra mắt",
     pt: "Estudo de palavras com níveis: Inicial, Básico (1.000 palavras novas); Intermediário e Avançado em breve",
     ar: "أصبح لحفظ الكلمات مستويات: تمهيدي ومبتدئ (1,000 كلمة جديدة)، والمتوسط والمتقدم قريبًا",
-  } },
-  { d: '2026-12-02', e: '📚', t: {
-    en: "Memorise words at the academy: right again after 1, 3 and 7 days = ₩5,000 a word",
-    ko: "효재대학교 어학당 단어 외우기: 영어·일본어·중국어 단어를 1·3·7일 뒤 다시 맞히면 단어마다 5,000원",
-    ja: "語学堂で単語を覚えよう：1・3・7日後にもう一度正解で1語5,000ウォン",
-    zh: "在语学堂背单词：1、3、7天后再答对，每个单词得5,000韩元",
-    es: "Memoriza palabras en la academia: acierta a los 1, 3 y 7 días y gana ₩5.000 por palabra",
-    fr: "Mémorise des mots à l'académie : juste après 1, 3 et 7 jours = 5 000 ₩ par mot",
-    id: "Hafalkan kata di akademi: benar lagi setelah 1, 3 dan 7 hari = ₩5.000 per kata",
-    th: "ท่องศัพท์ที่สถาบันภาษา ตอบถูกอีกครั้งหลัง 1, 3, 7 วัน รับคำละ ₩5,000",
-    vi: "Học thuộc từ ở học viện: đúng lại sau 1, 3 và 7 ngày = ₩5.000 mỗi từ",
-    pt: "Memorize palavras na academia: acerte após 1, 3 e 7 dias e ganhe ₩5.000 por palavra",
-    ar: "احفظ الكلمات في الأكاديمية: أجب صحيحًا بعد 1 و3 و7 أيام واربح 5,000 وون لكل كلمة",
   } },
 ];
