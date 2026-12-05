@@ -18,7 +18,7 @@ import { BOARD_SETS, BOARD_SET_IDS } from './board-game-sets.js';
 import { CHANDELIERS, hangs } from './chandeliers.js';
 
 export { PLANT_IDS, BOARD_SET_IDS };
-export { hangs, hangY, isPartyLight } from './chandeliers.js';
+export { hangs, hangY } from './chandeliers.js';
 
 const mat = matCache();
 

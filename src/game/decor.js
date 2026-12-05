@@ -6,7 +6,7 @@ import { CollisionMap } from '../core/collision.js';
 import { foldHomes } from '../core/home-fold.js';
 import { PlantCare, growScale, isPlant } from '../core/plant-growth.js';
 import { nudgeStep, nudgeTo } from '../core/piece-nudge.js';
-import { FURNITURE, buildFurniture, furnitureById, furnitureCollider, furnitureSeats, hangs, hangY, isLamp, isPartyLight, outsideRoom, pieceBlocked, isSmall, placeRiders, ridersOf, setPhotoSrc, starterLayout, topUnder, TOPS, COMPUTERS } from '../core/furniture.js';
+import { FURNITURE, buildFurniture, furnitureById, furnitureCollider, furnitureSeats, hangs, hangY, isLamp, outsideRoom, pieceBlocked, isSmall, placeRiders, ridersOf, setPhotoSrc, starterLayout, topUnder, TOPS, COMPUTERS } from '../core/furniture.js';
 import { frameId, photoOfFrame } from '../core/ride-photos.js';
 import * as THREE from 'three';
 import { getLanguage, localName, onLanguageChange, t } from '../core/i18n.js';
@@ -21,7 +21,7 @@ import { TV_SWAP_FEE, hangOnWall, tvMount } from '../core/tv-pieces.js';
 export function createDecor(game) {
   const { $, STALE, inventory, shop } = game;
   const MAX_PIECES = 60;
-  // The switch by the door: room lights and party lights (game/home-lights.js,
+  // The switch by the door and the home's ceiling light (game/home-lights.js,
   // loaded with the first home opened).
   let lights = null, lightsLoad = null;
   function openLights(built, guest) {
@@ -128,7 +128,7 @@ export function createDecor(game) {
   }
   function tick(dt) {
     appl?.tick(dt); // (appliance doors, a spinning washer)
-    lights?.tick(dt); // (party lights)
+    lights?.tick(); // (a carried lamp's light)
     tvSet?.tick(dt); // (the news moves on)
     if (!swimming.length) return;
     swimT += dt;
@@ -307,7 +307,7 @@ export function createDecor(game) {
     if (!fitsHome(def, readHomeLevel())) return shop.toast(t('home.needLevel', { n: def.needsHomeLevel })); // (a big fish tank: a bigger home first)
     if (decor.items.length >= MAX_PIECES) return shop.toast(t('home.full'));
     const [x, z, ry] = spotInFront();
-    const it = { id, x, z, ry: Math.round(ry / (Math.PI / 4)) * (Math.PI / 4), ...(isPartyLight(id) ? { off: true } : {}) }; // (a mirror ball comes switched off: the switch by the door turns it on)
+    const it = { id, x, z, ry: Math.round(ry / (Math.PI / 4)) * (Math.PI / 4) };
     const { w: rw, d: rd } = game.interior.room;
     if (Math.min(...def.size) > Math.min(rw, rd) - 1 || Math.max(...def.size) > Math.max(rw, rd) - 1) return shop.toast(t('home.noRoom')); // (bigger than the room)
     if (!freeSpot(it)) return shop.toast(t('home.blocked'));
@@ -607,7 +607,7 @@ export function createDecor(game) {
     if (sw) return sw; // (the switch by the door)
     let best = null, bd = 1.2;
     for (const it of decor.items) {
-      if (!isLamp(it.id) || isPartyLight(it.id)) continue; // (the mirror ball goes on at the switch)
+      if (!isLamp(it.id)) continue;
       const d = Math.hypot(p.x - it.x, p.z - it.z);
       if (d < bd) { bd = d; best = it; }
     }

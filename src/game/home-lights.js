@@ -1,25 +1,36 @@
-// The light switch by a home's door (Yozi 2026-11-28): the room's own lights
-// on and off, and, with a mirror ball up (core/chandeliers.js), the party
-// lights. Lamps keep glowing in the dark, so a switched-off room shows them.
-// Party lights: the room goes dim, its light turns through pink, blue and
-// purple, the mirror ball turns and spots of colour sweep the floor and
-// walls (one InstancedMesh, no extra lights: a new light would make every
-// material rebuild on a phone). The party is the mirror ball switched on
-// (its `off` flag, which rides along in the layout), so visitors see it too;
-// the room lights are mine only (mk.homeLight).
+// The light switch by a home's door (Yozi 2026-11-28) and the home's own
+// ceiling light (Yozi 2026-12-06: every home comes with a plain one). The
+// switch turns the room's lights off and on; lamps and chandeliers keep
+// glowing in the dark, so a switched-off room shows them. The ceiling light
+// is a round flush light in the middle of the ceiling: it glows while the
+// room's lights are on and goes grey when they're off. It casts no light of
+// its own (a new light would make every material rebuild on a phone): the
+// room's lights are what it switches. A chandelier hung near the middle
+// takes its place. The room lights are mine only (mk.homeLight): a visitor
+// sees the room lit.
+// Lamps light what's round them (Yozi 2026-12-06): with the room's lights
+// off, each lamp that is on lights its own reach (REACH), so a stand lamp by
+// the sofa is enough to see by. Four real lights at most, made once when the
+// home opens and kept at zero while the room's lights are on (the count
+// never changes, so nothing is rebuilt when one comes on).
 import * as THREE from 'three';
-import { isPartyLight } from '../core/furniture.js';
+import { hangs, isLamp } from '../core/furniture.js';
 import { t } from '../core/i18n.js';
 
 const KEY = 'mk.homeLight';
-const DARK = 0.05, PARTY = 0.07; // how much of the room's light is left
-const SPOTS = 36;
-const NIGHT = new THREE.Color('#14161f'), NIGHT_PARTY = new THREE.Color('#1a1030');
-const PARTY_COLORS = [0xff3fa4, 0x2ad1ff, 0xb46bff, 0xffd34a, 0x3fff9a];
+const DARK = 0.03; // how much of the room's light is left
+// How far a lamp's light reaches, in metres, and how high its light is.
+const TALL = new Set(['lamp', 'lamp-hanji', 'lamp-corong', 'lamp-arc', 'lamp-string']);
+const SIGN = new Set(['lamp-neon-heart', 'lamp-neon-hi', 'lamp-star', 'lamp-candle']);
+export const lampReach = (id) => (!isLamp(id) ? 0 : hangs(id) ? 5.5 : TALL.has(id) ? 4 : SIGN.has(id) ? 2 : 2.8);
+const lampHeight = (it, h) => (hangs(it.id) ? h - 0.8 : (it.y || 0) + (TALL.has(it.id) ? 1.4 : 0.6));
+const POOL = 4, LAMP_POWER = 1.6;
+const NIGHT = new THREE.Color('#14161f');
+const ON = new THREE.Color('#fff8e8'), OFF = new THREE.Color('#9a9890');
 
 export function createHomeLights() {
-  let room = null; // { scene, lights: [{ l, i, c }], dims, plate, spots, balls }
-  let dark = false, party = false, spin = 0;
+  let room = null; // { scene, lights: [{ l, i, c }], dims, plate, ceiling, glass }
+  let dark = false;
   try { dark = localStorage.getItem(KEY) === 'off'; } catch { /* storage blocked */ }
 
   // Where the switch is: on the wall beside the door, at hand height.
@@ -29,112 +40,80 @@ export function createHomeLights() {
     close();
     const lights = built.scene.children.filter((o) => o.isLight).map((l) => ({ l, i: l.intensity, c: l.color.clone() }));
     const bg = built.scene.background?.isColor ? built.scene.background.clone() : null, fog = built.scene.fog?.color?.clone() || null; // (no ceiling: the sky over the walls is the background)
-    room = { bg, fog, scene: built.scene, lights, dims: built.room, exit: built.exit || { x: 0 }, guest, balls: [], spots: null };
-    // The switch: a little cream plate with two rocker buttons.
+    room = { bg, fog, scene: built.scene, lights, dims: built.room, exit: built.exit || { x: 0 }, guest };
+    // The switch: a little cream plate with one rocker button.
     const plate = new THREE.Group();
-    const m = new THREE.MeshLambertMaterial({ color: '#f6f1e6' });
-    plate.add(new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.12, 0.02), m));
-    for (const x of [-0.035, 0.035]) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.08, 0.02), new THREE.MeshLambertMaterial({ color: x < 0 ? '#e8e0d0' : '#f2b8d8' })); b.position.set(x, 0, 0.012); plate.add(b); }
+    plate.add(new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.12, 0.02), new THREE.MeshLambertMaterial({ color: '#f6f1e6' })));
+    const rocker = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.08, 0.02), new THREE.MeshLambertMaterial({ color: '#e8e0d0' }));
+    rocker.position.z = 0.012;
+    plate.add(rocker);
     const s = switchAt();
     plate.position.set(s.x, 1.15, s.z);
     plate.rotation.y = Math.PI; // (facing into the room)
     built.scene.add(plate);
     room.plate = plate;
+    // The ceiling light: a white rim and a frosted dome, flush with the ceiling.
+    const h = built.room?.h || 3.6, ceiling = new THREE.Group();
+    ceiling.name = 'ceiling-light';
+    const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.03, 24), new THREE.MeshLambertMaterial({ color: '#f4f2ee' }));
+    rim.position.y = -0.015;
+    const glass = new THREE.Mesh(new THREE.SphereGeometry(0.27, 20, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2).scale(1, 0.32, 1), new THREE.MeshBasicMaterial({ color: ON.clone() }));
+    glass.position.y = -0.03;
+    ceiling.add(rim, glass);
+    ceiling.position.set(0, h, 0);
+    built.scene.add(ceiling);
+    room.ceiling = ceiling; room.glass = glass;
+    room.pool = Array.from({ length: POOL }, () => { const l = new THREE.PointLight(0xffd9a8, 0, 1); built.scene.add(l); return l; });
+    room.lit = [];
     apply();
   }
   function close() {
     if (!room) return;
-    stopSpots();
     room.plate?.removeFromParent();
+    for (const l of room.pool) { l.removeFromParent(); l.dispose(); }
+    if (room.ceiling) { room.ceiling.removeFromParent(); room.ceiling.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); }); }
     for (const { l, i, c } of room.lights) { l.intensity = i; l.color.copy(c); }
     if (room.bg) room.scene.background.copy(room.bg);
     if (room.fog) room.scene.fog.color.copy(room.fog);
     room = null;
-    party = false;
   }
-  // After the furniture is (re)built: is a mirror ball up and switched on?
+  // After the furniture is (re)built: a chandelier near the middle hides the ceiling light.
   function refresh(items) {
-    if (!room) return;
-    room.balls = items.filter((it) => isPartyLight(it.id) && it.mesh).map((it) => ({ it, ball: it.mesh.getObjectByName('mirror-ball'), sphere: it.mesh.getObjectByName('mirror-sphere') }));
-    party = room.balls.some((b) => !b.it.off);
+    if (!room?.ceiling) return;
+    room.ceiling.visible = !items.some((it) => hangs(it.id) && Math.hypot(it.x, it.z) < 0.9);
+    // The lamps that are on, the farthest-reaching first (the pool holds four).
+    room.lit = items.filter((it) => isLamp(it.id) && !it.off).sort((a, b) => lampReach(b.id) - lampReach(a.id)).slice(0, POOL);
     apply();
   }
+  const isDark = () => dark && !room?.guest;
   function apply() {
     if (!room) return;
-    const k = party ? PARTY : dark && !room.guest ? DARK : 1;
+    const k = isDark() ? DARK : 1;
     for (const { l, i, c } of room.lights) { l.intensity = i * k; l.color.copy(c); }
-    const night = party ? NIGHT_PARTY : NIGHT;
-    if (room.bg) room.scene.background.copy(room.bg).lerp(night, k < 1 ? 0.88 : 0);
-    if (room.fog) room.scene.fog.color.copy(room.fog).lerp(night, k < 1 ? 0.88 : 0);
-    if (party) startSpots(); else stopSpots();
+    if (room.bg) room.scene.background.copy(room.bg).lerp(NIGHT, k < 1 ? 0.88 : 0);
+    if (room.fog) room.scene.fog.color.copy(room.fog).lerp(NIGHT, k < 1 ? 0.88 : 0);
+    room.glass?.material.color.copy(k < 1 ? OFF : ON);
+    const h = room.dims?.h || 3.6;
+    room.pool.forEach((l, i) => {
+      const it = room.lit[i];
+      if (!it || k === 1) { l.intensity = 0; return; }
+      const r = lampReach(it.id);
+      l.distance = r; l.intensity = r * LAMP_POWER;
+      l.position.set(it.x, lampHeight(it, h), it.z);
+    });
   }
-  function startSpots() {
-    if (room.spots) return;
-    const geo = new THREE.CircleGeometry(0.12, 12);
-    const mat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.6, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.FrontSide }); // (facing into the room: seen from outside a wall, as the camera often is, they don't show)
-    const spots = new THREE.InstancedMesh(geo, mat, SPOTS * Math.max(1, room.balls.filter((b) => !b.it.off).length));
-    spots.frustumCulled = false;
-    spots.userData.cap = spots.count;
-    const c = new THREE.Color();
-    for (let i = 0; i < spots.count; i++) spots.setColorAt(i, c.setHex(PARTY_COLORS[i % PARTY_COLORS.length]));
-    // Each spot's direction from the ball: spread over the lower part of a sphere.
-    spots.userData.dirs = Array.from({ length: SPOTS }, (_, i) => ({ a: i * 2.39996, e: -0.08 - (Math.abs(Math.sin(i * 12.9898) * 43758.5453) % 1) * 1.3 })); // (golden angle round, scattered down: no rows)
-    room.scene.add(spots);
-    room.spots = spots;
+  // A lamp being carried takes its light along.
+  function tick() {
+    if (!room || !isDark()) return;
+    const h = room.dims?.h || 3.6;
+    room.pool.forEach((l, i) => { const it = room.lit[i]; if (it) l.position.set(it.x, lampHeight(it, h), it.z); });
   }
-  function stopSpots() {
-    if (!room?.spots) return;
-    room.spots.removeFromParent();
-    room.spots.geometry.dispose(); room.spots.material.dispose();
-    room.spots = null;
-  }
-  // Where a ray from p in direction d meets the room's floor or walls.
-  const hit = (p, d, w, dd, h) => {
-    let best = Infinity, n = null;
-    const tries = [[d.y < 0 ? -p.y / d.y : Infinity, 'y'], [d.x ? ((d.x > 0 ? w / 2 : -w / 2) - p.x) / d.x : Infinity, d.x > 0 ? 'x+' : 'x-'], [d.z ? ((d.z > 0 ? dd / 2 : -dd / 2) - p.z) / d.z : Infinity, d.z > 0 ? 'z+' : 'z-'], [d.y > 0 ? (h - p.y) / d.y : Infinity, 'c']];
-    for (const [tt, k] of tries) if (tt > 0 && tt < best) { best = tt; n = k; }
-    return { t: best, n };
-  };
-  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), pos = new THREE.Vector3(), dir = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1);
-  // Each face of the room, turned to face inward ('x+': the wall at +x).
-  const FACE = { y: new THREE.Euler(-Math.PI / 2, 0, 0), 'x+': new THREE.Euler(0, -Math.PI / 2, 0), 'x-': new THREE.Euler(0, Math.PI / 2, 0), 'z+': new THREE.Euler(0, Math.PI, 0), 'z-': new THREE.Euler(0, 0, 0), c: new THREE.Euler(Math.PI / 2, 0, 0) };
-  function tick(dt) {
-    if (!room || !party) return;
-    spin += dt * 0.9;
-    const k = (Math.sin(spin * 1.3) + 1) / 2, hue = (spin * 0.08) % 1;
-    for (const { l, i, c } of room.lights) if (l.isHemisphereLight || l.isAmbientLight) { l.color.copy(c).lerp(new THREE.Color().setHSL(hue, 0.8, 0.6), 0.6); l.intensity = i * (PARTY + 0.05 * k); }
-    const on = room.balls.filter((b) => !b.it.off && b.ball);
-    for (const b of on) b.ball.rotation.y = spin;
-    const s = room.spots;
-    if (!s) return;
-    const { w, d, h = 3.6 } = room.dims;
-    let n = 0;
-    for (const b of on) {
-      (b.sphere || b.ball).getWorldPosition(pos); // (spots start at the ball's middle)
-      const p0 = pos.clone();
-      for (const { a, e } of s.userData.dirs) {
-        if (n >= s.userData.cap) break;
-        const aa = a + spin;
-        dir.set(Math.cos(aa) * Math.cos(e), Math.sin(e), Math.sin(aa) * Math.cos(e));
-        const r = hit(p0, dir, w, d, h);
-        if (!Number.isFinite(r.t)) continue;
-        pos.copy(p0).addScaledVector(dir, r.t - 0.02);
-        q.setFromEuler(FACE[r.n]);
-        s.setMatrixAt(n++, m4.compose(pos, q, one));
-      }
-    }
-    s.count = Math.max(0, n);
-    s.instanceMatrix.needsUpdate = true;
-  }
-  // The switch's choices, standing by it in my own home (not in someone else's).
+  // The switch's choice, standing by it in my own home (not in someone else's).
   function acts(p, run) {
     const s = switchAt();
     if (!room || room.guest || Math.hypot(p.x - s.x, p.z - (s.z - 0.6)) > 1.2) return [];
-    const out = [{ key: 'room-light:' + dark, label: (dark ? '💡 ' + t('home.roomLightOn') : '🌙 ' + t('home.roomLightOff')),
+    return [{ key: 'room-light:' + dark, label: (dark ? '💡 ' + t('home.roomLightOn') : '🌙 ' + t('home.roomLightOff')),
       run: () => { dark = !dark; try { localStorage.setItem(KEY, dark ? 'off' : 'on'); } catch { /* storage blocked */ } apply(); run(); } }];
-    if (room.balls.length) out.push({ key: 'party:' + party, label: '🪩 ' + t(party ? 'home.partyOff' : 'home.partyOn'),
-      run: () => { const on = !party; for (const b of room.balls) b.it.off = !on; run(true); } });
-    return out;
   }
-  return { open, close, refresh, tick, acts, get party() { return party; }, get dark() { return dark; } };
+  return { open, close, refresh, tick, acts, get dark() { return dark; }, get lampLights() { return room ? room.pool.filter((l) => l.intensity > 0).map((l) => ({ x: l.position.x, y: l.position.y, z: l.position.z, reach: l.distance })) : []; }, get ceilingShown() { return !!room?.ceiling?.visible; } };
 }

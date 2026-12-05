@@ -598,8 +598,6 @@ export const TH = {
   'home.lampOff': 'ปิดไฟ',
   'home.roomLightOff': 'ปิดไฟห้อง',
   'home.roomLightOn': 'เปิดไฟห้อง',
-  'home.partyOn': 'เปิดไฟปาร์ตี้',
-  'home.partyOff': 'ปิดไฟปาร์ตี้',
   'plant.water': 'รดน้ำ',
   'plant.watered': 'รดน้ำแล้ว! พรุ่งนี้จะโตขึ้นอีกนิด (รดน้ำวันที่ {n})',
   'plant.wateredFull': 'รดน้ำแล้ว! โตเต็มที่แล้ว (รดน้ำวันที่ {n})',

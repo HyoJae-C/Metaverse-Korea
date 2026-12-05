@@ -600,8 +600,6 @@ export const ID = {
   'home.lampOff': 'Matikan lampu',
   'home.roomLightOff': 'Matikan lampu kamar',
   'home.roomLightOn': 'Nyalakan lampu kamar',
-  'home.partyOn': 'Nyalakan lampu pesta',
-  'home.partyOff': 'Matikan lampu pesta',
   'plant.water': 'Siram',
   'plant.watered': 'Sudah disiram! Besok akan sedikit lebih besar. (Hari ke-{n} menyiram)',
   'plant.wateredFull': 'Sudah disiram! Tanaman ini sudah tumbuh penuh. (Hari ke-{n} menyiram)',

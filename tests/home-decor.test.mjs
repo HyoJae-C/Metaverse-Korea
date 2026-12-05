@@ -146,7 +146,7 @@ test('chandeliers hang from the ceiling: over a table or a bed, never in your wa
   const { readFileSync } = await import('node:fs');
   const stores = JSON.parse(readFileSync(new URL('../public/regions/another-seoul/stores.json', import.meta.url))).stores;
   const shop = stores.find((s) => s.id === 'chandelier-house');
-  assert.equal(shop.products.length, 4);
+  assert.equal(shop.products.length, 3);
   for (const p of shop.products) {
     const id = p.furniture;
     assert.ok(hangs(id) && isLamp(id) && furnitureById(id)?.item === id && ITEMS[id]?.lamp, id);
@@ -165,33 +165,48 @@ test('chandeliers hang from the ceiling: over a table or a bed, never in your wa
   assert.equal(hangY('table', 3.6), 0);
 });
 
-test('the party light: a turning mirror ball chandelier, sold at the chandelier shop, switched at the door', async () => {
-  const { furnitureById, hangs, isPartyLight, isLamp } = await import('../src/core/furniture.js');
-  const { createHomeLights } = await import('../src/game/home-lights.js');
+test('the switch by the door and the home\'s own ceiling light (no party lights, Yozi 2026-12-06)', async () => {
   const { readFileSync } = await import('node:fs');
   const stores = JSON.parse(readFileSync(new URL('../public/regions/another-seoul/stores.json', import.meta.url))).stores;
-  assert.ok(stores.find((s) => s.id === 'chandelier-house').products.some((p) => p.furniture === 'lamp-disco-ball' && p.price > 0));
-  assert.ok(!stores.find((s) => s.id === 'neon-golmok').products.some((p) => p.furniture === 'lamp-disco-ball'));
-  assert.ok(isPartyLight('lamp-disco-ball') && hangs('lamp-disco-ball') && isLamp('lamp-disco-ball') && furnitureById('lamp-disco-ball').item);
-  // By the switch: room lights, and party lights once a ball is up; a visitor gets no switch.
+  assert.ok(!stores.some((s) => s.products?.some((p) => p.furniture === 'lamp-disco-ball')), 'no mirror ball for sale');
+  const { createHomeLights } = await import('../src/game/home-lights.js');
   const THREE = await import('three');
   const scene = new THREE.Scene(), hemi = new THREE.HemisphereLight(0xffffff, 0x888888, 2);
   scene.add(hemi);
   const L = createHomeLights(), built = { scene, room: { w: 9, d: 8, h: 3.6 }, exit: { x: 0, z: 3.1 } };
   L.open(built, false);
+  const ceiling = scene.getObjectByName('ceiling-light');
+  assert.ok(ceiling && Math.abs(ceiling.position.y - 3.6) < 1e-6 && L.ceilingShown, 'a ceiling light up at the ceiling');
   const by = { x: 2.1, z: 3.3 };
-  assert.equal(L.acts(by, () => {}).length, 1, 'no ball: just the room lights');
-  assert.equal(L.acts({ x: -3, z: -3 }, () => {}).length, 0, 'away from the door');
-  const ball = { id: 'lamp-disco-ball', x: 0, z: 0, ry: 0, off: true, mesh: new THREE.Group() };
-  L.refresh([ball]);
   const acts = L.acts(by, () => {});
-  assert.equal(acts.length, 2);
-  acts[1].run();
-  assert.equal(ball.off, false, 'the party switch turns the ball on');
-  L.refresh([ball]);
-  assert.ok(L.party && hemi.intensity < 1, 'party: the room goes dim');
+  assert.equal(acts.length, 1, 'one choice: the room lights');
+  assert.equal(L.acts({ x: -3, z: -3 }, () => {}).length, 0, 'away from the door');
+  acts[0].run();
+  assert.ok(L.dark && hemi.intensity < 1, 'lights off: the room goes dark');
+  L.acts(by, () => {})[0].run();
+  assert.ok(!L.dark && hemi.intensity === 2, 'and back on');
+  // Lamps light their own reach, only while the room's lights are off.
+  const { lampReach } = await import('../src/game/home-lights.js');
+  assert.ok(lampReach('lamp-chandelier') > lampReach('lamp-arc') && lampReach('lamp-arc') > lampReach('lamp-desk') && lampReach('lamp-desk') > lampReach('lamp-candle') && lampReach('table') === 0);
+  const lamps = [{ id: 'lamp-arc', x: 2, z: -2, ry: 0 }, { id: 'lamp-desk', x: -3, z: 1, ry: 0, off: true }, ...[0, 1, 2, 3].map((i) => ({ id: 'lamp-candle', x: i, z: 3, ry: 0 })), { id: 'lamp-chandelier', x: 3, z: 2, ry: 0 }];
+  L.refresh(lamps);
+  assert.equal(L.lampLights.length, 0, 'room lights on: the lamps add nothing');
+  L.acts(by, () => {})[0].run();
+  assert.equal(L.lampLights.length, 4, 'four lights at most');
+  assert.deepEqual(L.lampLights.slice(0, 2).map((l) => [l.x, l.z, l.reach]), [[3, 2, 5.5], [2, -2, 4]], 'the farthest-reaching first; a lamp that is off gives none');
+  assert.ok(L.lampLights[0].y > 2.5 && L.lampLights[1].y < 2, 'a chandelier lights from the ceiling, a stand from its shade');
+  lamps[0].x = 1; L.tick();
+  assert.equal(L.lampLights[1].x, 1, 'a carried lamp takes its light along');
+  assert.equal(scene.children.filter((o) => o.isPointLight).length, 4, 'the same four lights all along');
+  L.acts(by, () => {})[0].run();
+  assert.equal(L.lampLights.length, 0);
+  L.refresh([{ id: 'lamp-chandelier', x: 0.3, z: 0, ry: 0 }]);
+  assert.ok(!L.ceilingShown, 'a chandelier in the middle takes its place');
+  L.refresh([{ id: 'lamp-chandelier', x: 3, z: 2, ry: 0 }]);
+  assert.ok(L.ceilingShown, 'one off to the side leaves it');
   L.open(built, true);
   assert.equal(L.acts(by, () => {}).length, 0, 'a visitor has no switch');
   L.close();
   assert.equal(hemi.intensity, 2, 'leaving puts the room back');
+  assert.ok(!scene.getObjectByName('ceiling-light'), 'and takes the ceiling light away');
 });

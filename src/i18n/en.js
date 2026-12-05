@@ -599,8 +599,6 @@ export const EN = {
   'home.lampOff': 'Turn off the light',
   'home.roomLightOff': 'Room lights off',
   'home.roomLightOn': 'Room lights on',
-  'home.partyOn': 'Party lights on',
-  'home.partyOff': 'Party lights off',
   'plant.water': 'Water',
   'plant.watered': 'Watered! It will be a little bigger tomorrow. (Day {n} of watering)',
   'plant.wateredFull': 'Watered! It is fully grown. (Day {n} of watering)',

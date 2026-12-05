@@ -598,8 +598,6 @@ export const FR = {
   'home.lampOff': 'Éteindre la lumière',
   'home.roomLightOff': 'Éteindre la pièce',
   'home.roomLightOn': 'Allumer la pièce',
-  'home.partyOn': 'Allumer les lumières de fête',
-  'home.partyOff': 'Éteindre les lumières de fête',
   'plant.water': 'Arroser',
   'plant.watered': "Arrosée ! Elle sera un peu plus grande demain. (Jour {n} d'arrosage)",
   'plant.wateredFull': "Arrosée ! Elle a fini de grandir. (Jour {n} d'arrosage)",

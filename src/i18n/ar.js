@@ -600,8 +600,6 @@ export const AR = {
   'home.lampOff': 'أطفئ الضوء',
   'home.roomLightOff': 'أطفئ أضواء الغرفة',
   'home.roomLightOn': 'أشعل أضواء الغرفة',
-  'home.partyOn': 'شغّل أضواء الحفلة',
-  'home.partyOff': 'أطفئ أضواء الحفلة',
   'plant.water': 'اسقِ',
   'plant.watered': 'تم السقي! ستكبر قليلاً غداً. (اليوم {n} من السقي)',
   'plant.wateredFull': 'تم السقي! اكتمل نموها. (اليوم {n} من السقي)',

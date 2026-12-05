@@ -6,17 +6,17 @@
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
   { d: '2026-12-06', e: '💡', t: {
-    en: "Chandeliers and a turning mirror ball for your home, and a switch by the door for the lights or a party",
-    ko: "집에 샹들리에와 돌아가는 미러볼을 달아요. 문 옆 스위치로 불을 끄거나 파티 조명을 켜요",
-    ja: "家にシャンデリアと回るミラーボールを。ドアの横のスイッチで電気を消したりパーティーライトをつけたり",
-    zh: "家里可以挂吊灯和旋转镜面球，门边的开关能关灯或打开派对灯光",
-    es: "Lámparas de araña y bola de espejos para tu casa; el interruptor de la puerta apaga la luz o arranca la fiesta",
-    fr: "Lustres et boule à facettes chez vous ; l'interrupteur près de la porte éteint ou lance la fête",
-    id: "Lampu gantung dan bola disko di rumahmu; sakelar di samping pintu mematikan lampu atau memulai pesta",
-    th: "โคมระย้าและลูกบอลดิสโก้หมุนได้สำหรับบ้าน พร้อมสวิตช์ข้างประตูไว้ปิดไฟหรือเปิดไฟปาร์ตี้",
-    vi: "Đèn chùm và quả cầu disco xoay cho nhà bạn, cùng công tắc cạnh cửa để tắt đèn hoặc bật đèn tiệc",
-    pt: "Lustres e globo espelhado para sua casa; o interruptor da porta apaga a luz ou começa a festa",
-    ar: "ثريات وكرة ديسكو دوّارة لبيتك، ومفتاح بجانب الباب لإطفاء الأنوار أو بدء الحفلة",
+    en: "Your home has a ceiling light and a switch by the door, and chandeliers are on sale in Euljiro",
+    ko: "집에 기본 천장등과 문 옆 스위치가 생겼어요. 을지로에서 샹들리에도 팔아요",
+    ja: "家に天井の照明とドア横のスイッチがつきました。乙支路ではシャンデリアも売っています",
+    zh: "家里有了吸顶灯和门边的开关，乙支路还能买到吊灯",
+    es: "Tu casa tiene luz de techo e interruptor junto a la puerta, y hay lámparas de araña en Euljiro",
+    fr: "Votre maison a un plafonnier et un interrupteur près de la porte, et des lustres à Euljiro",
+    id: "Rumahmu punya lampu langit-langit dan sakelar di samping pintu, dan lampu gantung dijual di Euljiro",
+    th: "บ้านมีไฟเพดานและสวิตช์ข้างประตูแล้ว และมีโคมระย้าขายที่อึลจีโร",
+    vi: "Nhà bạn có đèn trần và công tắc cạnh cửa, còn đèn chùm thì bán ở Euljiro",
+    pt: "Sua casa tem luz de teto e interruptor ao lado da porta, e há lustres à venda em Euljiro",
+    ar: "في بيتك الآن مصباح سقف ومفتاح بجانب الباب، والثريات تُباع في أولجيرو",
   } },
   { d: '2026-12-05', e: '🚕', t: {
     en: "Call a taxi and an orange Modu Taxi drives up to take you, then you ride in the back seat",
