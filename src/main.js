@@ -98,6 +98,7 @@ import { OUTFIT_ITEM, randomLook, DEFAULT_LOOK } from './data/appearance.js';
 import { Receipts, sellable, resaleCoins } from './core/resale.js';
 import { createUsedRack } from './game/used-rack.js';
 import { CollisionMap, distSqToSeg, pointInPoly } from './core/collision.js';
+import { standClear } from './core/free-spot.js';
 import { Input } from './core/input.js';
 import { RemotePlayers, showBubble, showBubbleEl } from './core/players.js';
 import { createAreaNet } from './net/area.js';
@@ -7023,7 +7024,9 @@ function sitDown(seat) {
 function standUp() {
   if (!seated) return;
   finishHaircut(); // walking off mid-cut: the new style is already paid for
-  me.root.position.set(seated.stand[0], seated.standY || 0, seated.stand[1]);
+  const room = interior?.room, ex = interior?.exit; // (never up inside something: core/free-spot.js standClear, Yozi 2026-12-06 stuck in the board game café's shelf)
+  const [sx, sz] = standClear(activeCollision, seated.stand, PLAYER_R + 0.05, room ? { room, door: ex ? [ex.x, ex.z - 1.4] : [0, room.d / 2 - 1] } : {});
+  me.root.position.set(sx, seated.standY || 0, sz);
   if (seated.sauna && saunaUi.open) saunaUi.close();
   if (seated.beauty && beautyUi.open) beautyUi.close();
   if (seated.duck != null) duckBoats.onStandUp();
