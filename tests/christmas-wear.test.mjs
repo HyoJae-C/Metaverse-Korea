@@ -13,13 +13,16 @@ test('Pop-up B (Seongsu, Yeonmujang-gil) sells the Christmas clothes and accesso
   assert.ok(s && s.category === 'popup' && !s.district, 'the shop, in Seongsu');
   const [a, b] = [[-138.6, 8], [163, 120.7]], [x, z] = s.at; // on Yeonmujang-gil, like Pop-up A
   assert.ok(Math.abs((x - a[0]) * (b[1] - a[1]) - (z - a[1]) * (b[0] - a[0])) / Math.hypot(b[0] - a[0], b[1] - a[1]) < 10);
-  assert.deepEqual(s.products.map((p) => p.item).sort(), ['acc-antlers', 'acc-rudolph-gloves', 'acc-rudolph-nose', 'acc-santa-beard', 'acc-santa-gloves', 'acc-santa-hat', 'outfit-dress-santa', 'outfit-onesie-rudolph', 'outfit-santa-suit']);
-  for (const p of s.products.filter((x) => x.item.startsWith('outfit-'))) {
+  assert.deepEqual(s.products.filter((p) => p.item).map((p) => p.item).sort(), ['acc-antlers', 'acc-rudolph-gloves', 'acc-rudolph-nose', 'acc-santa-beard', 'acc-santa-gloves', 'acc-santa-hat', 'outfit-dress-santa', 'outfit-onesie-rudolph', 'outfit-santa-suit']);
+  // and the sleigh bike skin, the same price as the garage's (Yozi 2026-12-06: sold here, not at Pedal Lab)
+  const sleigh = s.products.find((p) => p.ride === 'sleigh');
+  assert.ok(sleigh && sleigh.price === BODY_SKINS.sleigh.price && sleigh.model === 'sleigh');
+  for (const p of s.products.filter((x) => x.item?.startsWith('outfit-'))) {
     const it = ITEMS[p.item];
     assert.equal(p.price, it.price, p.id);
     assert.equal(sanitizeLook({ model: p.tryOn.model }).model, p.tryOn.model, p.id);
   }
-  for (const p of s.products.filter((x) => x.item.startsWith('acc-'))) {
+  for (const p of s.products.filter((x) => x.item?.startsWith('acc-'))) {
     const it = ITEMS[p.item];
     assert.equal(p.price, it.price, p.id);
     const [slot, id] = Object.entries(p.tryOn)[0];

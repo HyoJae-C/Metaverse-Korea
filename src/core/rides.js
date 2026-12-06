@@ -149,7 +149,7 @@ function makeBikeRide({ tier, color, pattern, body }) {
 // scrolled back and front, on two gold runners curling up at the front,
 // with a gift sack behind and bells on the front.
 const GOLD = '#e2b33c';
-function makeSleigh({ color, pattern }) {
+export function makeSleigh({ color, pattern }) {
   const g = new THREE.Group();
   const shell = skinMaterial(color, pattern);
   const gold = mat(GOLD);
@@ -202,20 +202,29 @@ function makeSleigh({ color, pattern }) {
   const seat = new THREE.Mesh(new THREE.BoxGeometry(W - 0.04, 0.08, 0.34), mat('#1f5c3a'));
   seat.position.set(0, 0.6, -0.24);
   g.add(seat);
-  // Bells on the front scroll and a gift sack tied behind the seat.
+  // Bells on the front scroll and presents behind the seat.
   for (const s of [-1, 1]) {
     const bell = new THREE.Mesh(new THREE.SphereGeometry(0.04, 10, 8), gold);
     bell.position.set(s * 0.18, 0.66, 0.66);
     g.add(bell);
   }
-  const sack = new THREE.Mesh(new THREE.SphereGeometry(0.2, 14, 10), mat('#b08a5a'));
-  sack.scale.set(1, 1.1, 0.8);
-  sack.position.set(0, 1.0, -0.68);
-  const tie = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.12, 10), mat('#b08a5a'));
-  tie.position.set(0, 1.26, -0.68);
-  const knot = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.015, 6, 12).rotateX(Math.PI / 2), mat('#c8102e'));
-  knot.position.set(0, 1.2, -0.68);
-  g.add(sack, tie, knot);
+  // Two wrapped presents on a shelf at the back (a round sack looked odd: Yozi 2026-12-06).
+  const present = (w, h, d, x, z, ry, box, ribbon) => {
+    const p = new THREE.Group();
+    p.add(new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(box)));
+    for (const [rw, rd] of [[w + 0.01, 0.035], [0.035, d + 0.01]]) p.add(new THREE.Mesh(new THREE.BoxGeometry(rw, h + 0.01, rd), mat(ribbon)));
+    const bow = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.012, 6, 10), mat(ribbon));
+    bow.position.y = h / 2 + 0.02;
+    p.add(bow);
+    p.position.set(x, 0.535 + h / 2, z);
+    p.rotation.y = ry;
+    g.add(p);
+  };
+  const rack = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.03, 0.3), gold); // (a little shelf behind the tub)
+  rack.position.set(0, 0.52, -0.8);
+  g.add(rack);
+  present(0.24, 0.22, 0.22, -0.11, -0.8, 0.15, '#1f6b3a', '#e2b33c');
+  present(0.19, 0.17, 0.19, 0.15, -0.81, -0.25, '#fbfaf6', '#c8102e');
   g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
   g.userData.pose = 'bike';
   return g;
