@@ -1455,6 +1455,11 @@ export const ES = {
   "words.level.2": "Intermedio",
   "words.level.3": "Avanzado",
   "words.soon": "Las palabras de este nivel están en camino. ¡Prueba otro nivel por ahora!",
+  "words.streak": "Racha de {d} días · hoy {n}/{need} respuestas",
+  "words.streakDone": "Racha de {d} días · ¡hoy completado!",
+  "words.streakHow": "Responde {need} preguntas al día para mantener la racha. Cada {every} días seguidos: {pay}. Si fallas un día, empieza de nuevo.",
+  "words.streakUp": "¡Día {d} de tu racha!",
+  "words.streakBonus": "¡{d} días seguidos! Bono de racha +{pay}",
   "words.learnedOf": "{d} / {n} memorizadas",
   "words.statLearned": "memorizadas",
   "words.statLearning": "aprendiendo",
@@ -1492,4 +1497,5 @@ export const ES = {
   "words.err.none": "Se acabó el tiempo de esa pregunta. Aquí va la siguiente.",
   "words.err.network": "No se pudo conectar con el servidor. Inténtalo de nuevo.",
   "ledger.vocab": "Palabra memorizada (academia)",
+  "ledger.vocabStreak": "Bono de racha de estudio (academia)",
 };

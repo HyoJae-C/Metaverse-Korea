@@ -270,7 +270,7 @@
       <div class="sheet order-panel fish-panel" id="resale-panel" hidden></div>
       <div class="sheet order-panel museum-panel" id="museum-panel" hidden></div>
       <div class="sheet order-panel beauty-panel" id="beauty-panel" hidden></div>
-      <div class="sheet order-panel counter-panel" id="counter-panel" hidden></div>
+      <div class="sheet order-panel counter-panel buy-look buy-band" id="counter-panel" hidden></div>
       <div class="sheet order-panel lp-panel" id="kpop-panel" hidden></div>
       <div class="sheet order-panel game-panel" id="pocha-panel" hidden></div>
       <div class="sheet order-panel game-panel" id="job-panel" hidden></div>
@@ -333,12 +333,12 @@
           <button class="primary" id="hat-save" data-i18n="hat.save"></button>
         </div>
       </div>
-      <div class="sheet" id="product-panel" hidden>
+      <div class="sheet buy-look buy-band" id="product-panel" hidden>
         <button class="sheet-x" id="product-close" aria-label="Close">✕</button>
         <div class="product-head">
           <span class="product-icon" id="product-icon"></span>
           <div>
-            <strong id="product-name"></strong>
+            <strong class="buy-outline" id="product-name"></strong>
             <span id="product-name-ko"></span>
             <b id="product-price"></b>
           </div>
@@ -519,7 +519,7 @@
 
     <!-- Cart -->
     <div class="overlay dim" id="cart-panel" hidden>
-      <div class="panel small cart">
+      <div class="panel small cart buy-look">
         <button class="sheet-x" id="cart-close" aria-label="Close">✕</button>
         <h2 data-i18n="cart.title"></h2>
         <div id="cart-list"></div>
