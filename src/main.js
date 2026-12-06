@@ -2278,6 +2278,7 @@ const petFences = () => (mode === 'store' && interior?.bumper ? PARK_FENCES : nu
 const petCare = createPetCare({
   get me() { return me; }, get scene() { return scene; }, get activeScene() { return activeScene; },
   get mode() { return mode; }, get riding() { return riding; }, get seated() { return seated; },
+  get sleigh() { return !!garage.rideSpec().body; }, // (the Christmas sleigh: the pet pulls it)
   get indoors() { return petIndoors(); },
   get aboard() { return !!(seoulDal.busy || boatTaxi.busy || namsanCable.busy || ride); }, // (Seoul Dal, a boat taxi, the cable car, a park ride)
   get fences() { return petFences(); },
@@ -2968,6 +2969,7 @@ const saunaTowel = createSaunaTowel({
 const timedWear = createTimedWear({
   get myLook() { return myLook; }, set myLook(v) { myLook = v; },
   inventory, receipts, setLook, shop, refreshItems: () => refreshItems(),
+  garage, reRide: () => { if (riding === 1) me.setBike(1, garage.rideSpec()); },
 });
 // Gifts for friends in the same shop, friends only. (game/gifts.js)
 giftsGame = createGifts({

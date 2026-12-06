@@ -183,6 +183,15 @@ function drawPattern(g, n, s) {
       }
       break;
     }
+    case 'furhem': { // a white fur band round the hem (the bottom of the tile is the hem), its top edge soft and bumpy
+      const top = n * 0.78;
+      g.fillStyle = acc;
+      g.fillRect(0, top, n, n - top);
+      for (let x = 0; x <= n; x += n / 8) circle(x, top, n / 18, acc);
+      g.fillStyle = 'rgba(0,0,0,0.05)';
+      g.fillRect(0, 0, n / 2, top - n / 18);
+      break;
+    }
     default: // solid: a soft fold shadow so it doesn't look flat
       g.fillStyle = 'rgba(0,0,0,0.06)';
       g.fillRect(0, 0, n / 2, n);

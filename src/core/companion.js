@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { makeAnimal, swingEars, turn } from './pets.js';
 import { matCache } from './three-kit.js';
+import { makePetRudolph, makeReins } from './xmas-wear.js';
 
 export const CLEAN_SECONDS = 45;
 // Like the real fine in Korea for not picking up after a dog (₩50,000).
@@ -82,12 +83,47 @@ export class Companion {
     this.root.rotation.y = ry;
   }
 
-  // owner: { x, z, ry, y }; riding: hide and wait. Returns true when it poops.
+  // Pulling its owner's Christmas sleigh (core/bike-garage.js BODY_SKINS):
+  // out in front of the sleigh on reins, in a Rudolph costume (antlers and a
+  // red nose) put on by itself, galloping while the sleigh moves. A parrot
+  // flies at the front instead.
+  pull(dt, owner) {
+    const r = this.root.position;
+    const bird = this.def.kind === 'bird';
+    const len = (this.def.scale || 1) * 0.3; // (the pet's body, nose to tail, about)
+    const ahead = 1.15 + len;
+    const tx = owner.x + Math.sin(owner.ry) * ahead, tz = owner.z + Math.cos(owner.ry) * ahead;
+    const moved = Math.hypot(tx - r.x, tz - r.z);
+    this.speed = (this.speed || 0) + ((dt > 0 ? moved / dt : 0) - (this.speed || 0)) * Math.min(1, dt * 6);
+    r.set(tx, (owner.y || 0) + (bird ? 0.75 + Math.sin(this.phase * 6) * 0.04 : 0), tz);
+    this.root.rotation.y = owner.ry;
+    if (!this.rudolph) { this.rudolph = makePetRudolph(this.head); this.head.add(this.rudolph); }
+    if (!this.reins) { this.reins = makeReins(ahead - 0.62, 0.86 - (bird ? 0.75 : 0), bird ? 0.1 : 0.3 * (this.def.scale || 1)); this.root.add(this.reins); }
+    this.rudolph.visible = this.reins.visible = true;
+    const run = this.speed > 0.5;
+    const step = run ? Math.sin(this.phase * 18) * 0.7 : 0;
+    this.legs?.forEach((l, i) => { l.rotation.x = i % 2 === (i < 2 ? 0 : 1) ? step : -step; });
+    if (this.wings) for (const [i, w] of this.wings.entries()) w.rotation.z = (i ? -1 : 1) * Math.sin(this.phase * 20) * 0.6;
+    this.body.position.y = run && !bird ? Math.abs(Math.sin(this.phase * 9)) * 0.05 : 0;
+    this.body.rotation.x = run ? 0.08 : 0;
+    this.tail.rotation.y = Math.sin(this.phase * (run ? 14 : 4)) * 0.5;
+    swingEars(this.ears, this.phase * 8, run ? 0.25 : 0);
+  }
+  // Out of the costume (off the sleigh).
+  unharness() {
+    if (this.rudolph) this.rudolph.visible = false;
+    if (this.reins) this.reins.visible = false;
+  }
+
+  // owner: { x, z, ry, y }; riding: hide and wait ('sleigh': pull it, see
+  // pull). Returns true when it poops.
   // y is the owner's height (down by a stream, on the stairs, up a hill), so
   // the pet walks on the same ground and not in the air above it.
   update(dt, owner, riding, canPoop) {
     this.phase += dt;
     if (this.playing) return false; // fetching a frisbee (game/frisbee.js moves it)
+    if (riding === 'sleigh') { this.root.visible = true; this.pull(dt, owner); return false; }
+    this.unharness();
     this.root.visible = !riding;
     if (riding) { this.place(owner.x, owner.z, owner.ry, owner.y || 0); return false; }
     const r = this.root.position;
