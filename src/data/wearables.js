@@ -181,7 +181,7 @@ export const WEARABLES = {
         { en: `${n.en} paw gloves`, ko: `${n.ko} 발바닥 장갑`, ja: `${n.ja}の肉球手袋`, zh: `${n.zh}爪爪手套` })],
     ];
   })),
-  // Santa Pop-up (Seongsu): Christmas accessories, limited-time like the
+  // Pop-up B (Seongsu): Christmas accessories, limited-time like the
   // onesies (gone TIMED_SECS after buying, never resold or gifted).
   'acc-santa-hat': item('🎅', 20, { head: 'santa-hat', hatPatch: null }, { head: null }, WEAR_DESC.timedAcc, { en: 'Santa hat', ko: '산타 모자', ja: 'サンタ帽', zh: '圣诞帽' }, { secs: TIMED_SECS }),
   'acc-santa-beard': item('🧔', 15, { face: 'santa-beard' }, { face: null }, WEAR_DESC.timedAcc, { en: 'Santa beard', ko: '산타 수염', ja: 'サンタのひげ', zh: '圣诞老人胡子' }, { secs: TIMED_SECS }),

@@ -8,9 +8,11 @@ import { Garage, BODY_SKINS, rideCode, parseRide } from '../src/core/bike-garage
 const DAY = 24 * 3600 * 1000;
 const stores = JSON.parse(readFileSync(new URL('../public/regions/another-seoul/stores.json', import.meta.url), 'utf8')).stores;
 
-test('Santa Pop-up sells the Christmas clothes and accessories, each one a wearable', () => {
-  const s = stores.find((x) => x.id === 'santa-popup');
-  assert.ok(s, 'the shop');
+test('Pop-up B (Seongsu, Yeonmujang-gil) sells the Christmas clothes and accessories, each one a wearable', () => {
+  const s = stores.find((x) => x.id === 'popup-b');
+  assert.ok(s && s.category === 'popup' && !s.district, 'the shop, in Seongsu');
+  const [a, b] = [[-138.6, 8], [163, 120.7]], [x, z] = s.at; // on Yeonmujang-gil, like Pop-up A
+  assert.ok(Math.abs((x - a[0]) * (b[1] - a[1]) - (z - a[1]) * (b[0] - a[0])) / Math.hypot(b[0] - a[0], b[1] - a[1]) < 10);
   assert.deepEqual(s.products.map((p) => p.item).sort(), ['acc-antlers', 'acc-rudolph-gloves', 'acc-rudolph-nose', 'acc-santa-beard', 'acc-santa-gloves', 'acc-santa-hat', 'outfit-dress-santa', 'outfit-onesie-rudolph', 'outfit-santa-suit']);
   for (const p of s.products.filter((x) => x.item.startsWith('outfit-'))) {
     const it = ITEMS[p.item];

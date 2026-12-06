@@ -15,7 +15,7 @@ export const WEAR_DESC = {
     zh: '限时服装：购买7天后消失，不能出售或赠送。',
     es: 'Ropa por tiempo limitado: desaparece 7 días después de comprarla. No se puede vender ni regalar.', ar: 'ملابس لفترة محدودة: تختفي بعد 7 أيام من شرائها. لا يمكن بيعها أو إهداؤها.', vi: 'Quần áo có thời hạn: biến mất 7 ngày sau khi mua. Không thể bán hay tặng.', fr: 'Vêtements à durée limitée : ils disparaissent 7 jours après l\'achat. Impossible de les vendre ou de les offrir.', pt: "Roupas por tempo limitado: somem 7 dias depois da compra. Não podem ser vendidas nem dadas.", th: 'เสื้อผ้าแบบจำกัดเวลา: หายไปหลังซื้อ 7 วัน ขายหรือให้เป็นของขวัญไม่ได้', id: 'Baju waktu terbatas: hilang 7 hari setelah dibeli. Tidak bisa dijual atau dihadiahkan.',
   },
-  // Limited-time accessories (Santa Pop-up's Christmas line).
+  // Limited-time accessories (Pop-up B's Christmas line).
   timedAcc: {
     en: 'A limited-time accessory: gone 7 days after you buy it. Tap Wear to put it on, Take off to remove it. It can\'t be sold or given.',
     ko: '기간제 액세서리예요. 산 뒤 7일이 지나면 사라져요. "입기"로 쓰고 "벗기"로 벗어요. 팔거나 선물할 수 없어요.',

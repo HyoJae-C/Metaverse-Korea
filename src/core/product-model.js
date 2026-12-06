@@ -211,7 +211,7 @@ export function productModel(kind, color, product = null) {
       if (a) for (const s of [-1, 1]) { const p = makePaw(a); p.scale.multiplyScalar(1.6); p.position.set(0.09 * s, 0.11, 0); g.add(p); }
       break;
     }
-    case 'xmas': { // a Christmas accessory (Santa Pop-up) on a little stand
+    case 'xmas': { // a Christmas accessory (Pop-up B) on a little stand
       const t = product?.tryOn || {};
       const slot = t.head ? 'head' : t.hand ? 'hand' : 'face';
       const a = accessory(slot, t[slot]);

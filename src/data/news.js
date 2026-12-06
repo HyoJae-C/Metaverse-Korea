@@ -6,17 +6,17 @@
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
   { d: '2026-12-06', e: '🎅', t: {
-    en: "Santa Pop-up in Seongsu: Santa suits, a Rudolph onesie and more. At Pedal Lab, a sleigh your pet pulls",
-    ko: "성수에 산타 팝업 오픈! 산타클로스 옷·산타걸 원피스·루돌프 잠옷, 모자·수염·장갑. 페달랩에선 반려동물이 끄는 썰매까지",
-    ja: "聖水にサンタ・ポップアップ！サンタの服とワンピース、ルドルフの着ぐるみ、帽子・ひげ・手袋。ペダルラボではペットが引くそりも",
-    zh: "圣水圣诞快闪店开张：圣诞老人套装和连衣裙、鲁道夫连体衣、帽子胡子手套。踏板实验室还有宠物拉的雪橇",
-    es: "Santa Pop-up en Seongsu: trajes de Papá Noel y pijama de Rudolph. En Pedal Lab, un trineo para tu mascota",
-    fr: "Santa Pop-up à Seongsu : tenues de Père Noël, pyjama Rudolph. Chez Pedal Lab, un traîneau tiré par ton animal",
-    id: "Santa Pop-up di Seongsu: baju Sinterklas dan piyama Rudolph. Di Pedal Lab, kereta luncur ditarik hewanmu",
-    th: "ซานต้าป๊อปอัปที่ซองซู ชุดซานต้า ชุดรูดอล์ฟ หมวก เครา ถุงมือ ที่ Pedal Lab มีเลื่อนให้สัตว์เลี้ยงลาก",
-    vi: "Santa Pop-up mở ở Seongsu: đồ ông già Noel, đồ Rudolph và hơn nữa. Ở Pedal Lab có xe trượt do thú cưng kéo",
-    pt: "Santa Pop-up em Seongsu: roupas de Papai Noel e macacão de Rudolph. Na Pedal Lab, um trenó puxado pelo pet",
-    ar: "افتتاح متجر سانتا في سونغسو: بدلات بابا نويل وبيجامة رودولف والمزيد. وفي Pedal Lab زلاجة يجرها حيوانك الأليف",
+    en: "Christmas Pop-up in Seongsu: Santa suits, a Rudolph onesie and more. At Pedal Lab, a sleigh your pet pulls",
+    ko: "성수 연무장길 크리스마스 팝업 오픈! 산타클로스 옷·산타걸 원피스·루돌프 잠옷, 모자·수염·장갑. 페달랩에선 반려동물이 끄는 썰매까지",
+    ja: "聖水にクリスマス・ポップアップ！サンタの服とワンピース、ルドルフの着ぐるみ、帽子・ひげ・手袋。ペダルラボではペットが引くそりも",
+    zh: "圣水圣诞限定快闪店开张：圣诞老人套装和连衣裙、鲁道夫连体衣、帽子胡子手套。踏板实验室还有宠物拉的雪橇",
+    es: "Pop-up de Navidad en Seongsu: trajes de Papá Noel y pijama de Rudolph. En Pedal Lab, un trineo para tu mascota",
+    fr: "Pop-up de Noël à Seongsu : habits de Père Noël, pyjama Rudolph. À Pedal Lab, un traîneau tiré par ton animal",
+    id: "Pop-up Natal di Seongsu: baju Sinterklas dan piyama Rudolph. Di Pedal Lab, kereta luncur ditarik hewanmu",
+    th: "ป๊อปอัปคริสต์มาสที่ซองซู ชุดซานต้า ชุดรูดอล์ฟ หมวก เครา ถุงมือ ที่ Pedal Lab มีเลื่อนให้สัตว์เลี้ยงลาก",
+    vi: "Pop-up Giáng sinh ở Seongsu: đồ ông già Noel, đồ Rudolph và hơn nữa. Ở Pedal Lab có xe trượt do thú cưng kéo",
+    pt: "Pop-up de Natal em Seongsu: roupas de Papai Noel e macacão de Rudolph. Na Pedal Lab, um trenó puxado pelo pet",
+    ar: "متجر الكريسماس في سونغسو: بدلات بابا نويل وبيجامة رودولف والمزيد. وفي Pedal Lab زلاجة يجرها حيوانك الأليف",
   } },
   { d: '2026-12-06', e: '🛍️', t: {
     en: "Shop windows got a new look: big item cards, coin price tags and chunky buy buttons",

@@ -101,7 +101,7 @@ const ONESIES = {
   'onesie-rudolph': { ears: 'antlers', outfit: { ...ONESIE, belly: 'accent', tail: 'pom' }, colors: { top: 0x9a6a44, bottom: 0x9a6a44, accent: 0xefdcbc, accent2: 0x7a5234 } },
   'onesie-dino': { ears: 'dino', outfit: { ...ONESIE, belly: 'accent', tail: 'dino', spikes: 'accent' }, colors: { top: 0x7cc36a, bottom: 0x7cc36a, accent: 0xf2d36b, accent2: 0x5f9e50 } },
 };
-// Christmas (Santa Pop-up, limited-time): a Santa suit (fluffy red jacket
+// Christmas (Pop-up B, limited-time): a Santa suit (fluffy red jacket
 // with white fur at the hem, cuffs, collar and down the front, a black belt
 // with a gold buckle, red trousers, black boots); a Santa dress (a red mini
 // dress with a white fur hem, its own skirt); and a Rudolph onesie (brown,
@@ -110,7 +110,7 @@ const XMAS_CLOTHES = {
   'santa-suit': { outfit: { hem: 0.56, sleeve: 0.84, cuff: 'accent', collar: 'accent', rib: 'accent', placket: 'accent', belt: 'accent2', buckle: 'stitch', bulk: 0.035, cut: 'wide' }, colors: { top: 0xd7262e, bottom: 0xd7262e, accent: 0xfbfaf6, accent2: 0x1d1d22, stitch: 0xe2b33c, shoes: 0x1d1d22, sole: 0x111114 } },
 };
 const XMAS_DRESSES = {
-  'dress-santa': { def: { outfit: { hem: 0.6, sleeve: 0.84, cuff: 'accent', collar: 'accent', belt: 'accent2', buckle: 'stitch', bulk: 0.015 } }, colors: { top: 0xd7262e, accent: 0xfbfaf6, accent2: 0x1d1d22, stitch: 0xe2b33c, shoes: 0x1d1d22, sole: 0x111114 } },
+  'dress-santa': { def: { outfit: { hem: 0.6, sleeve: 0.84, cuff: 'accent', collar: 'accent', belt: 'accent2', buckle: 'stitch', buttons: { role: 'accent', n: 4, x: 0, top: 1.06, gap: 0.1, size: 0.045 }, bulk: 0.015 } }, colors: { top: 0xd7262e, accent: 0xfbfaf6, accent2: 0x1d1d22, stitch: 0xe2b33c, shoes: 0x1d1d22, sole: 0x111114 } },
 };
 // A windbreaker with the hood up (on the hooded model).
 const WINDBREAKER = { outfit: { hem: 0.56, sleeve: 0.84, cuff: 'accent', collar: 'top', zip: 'accent', bulk: 0.02 }, colors: { top: 0xffc93c, accent: 0x2c3a6e }, rules: [['Head', '1,1', 'top']] };

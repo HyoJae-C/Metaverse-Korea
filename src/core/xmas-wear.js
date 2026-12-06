@@ -1,4 +1,4 @@
-// Christmas accessories from Santa Pop-up (Seongsu): a Santa hat, Rudolph
+// Christmas accessories from Pop-up B (Seongsu): a Santa hat, Rudolph
 // antlers on a headband (look.head), a Santa beard and a Rudolph nose
 // (look.face). Sized for the chibi head group (radius about 0.33, the face
 // looking down +z), like the hats in core/character.js.
@@ -21,23 +21,34 @@ export function makeSantaHat(a) {
   band.scale.set(1, 1.15, 1.02);
   const crown = new THREE.Mesh(geo('santaCrown', () => new THREE.SphereGeometry(0.33, 18, 10, 0, Math.PI * 2, 0, Math.PI * 0.42)), red);
   crown.position.set(0, 0.11, -0.01);
-  // The cone in two parts, the upper one bent over: a frustum up from the
-  // crown, then the tip leaning out and drooping.
-  const low = new THREE.Mesh(geo('santaLow', () => new THREE.CylinderGeometry(0.17, 0.3, 0.17, 16).translate(0, 0.085, 0)), red);
-  low.position.set(0, 0.27, -0.03);
-  low.rotation.set(-0.25, 0, -0.2);
-  const tip = new THREE.Group();
-  tip.position.set(0, 0.16, 0);
-  tip.rotation.set(-0.6, 0, -1.25);
-  low.add(tip);
-  const cone = new THREE.Mesh(geo('santaTip', () => new THREE.ConeGeometry(0.17, 0.3, 14).translate(0, 0.15, 0)), red);
-  tip.add(cone);
+  // The cone: one smooth tapered tube up from the crown that curves over
+  // to the side and droops, its tip ending in the pom-pom (a bend, not a
+  // break).
+  const path = new THREE.CatmullRomCurve3([[0, 0.14, -0.02], [0, 0.3, -0.04], [0.04, 0.44, -0.07], [0.14, 0.52, -0.1], [0.26, 0.5, -0.12], [0.33, 0.4, -0.12]].map((q) => new THREE.Vector3(...q)));
+  const low = new THREE.Mesh(geo('santaCone', () => taperedTube(path, 40, 16, (t) => 0.3 * (1 - t) ** 1.15 + 0.035)), red);
   const pom = new THREE.Mesh(geo('santaPom', () => new THREE.SphereGeometry(0.075, 12, 10)), fur);
-  pom.position.y = 0.31;
-  tip.add(pom);
+  pom.position.copy(path.getPoint(1));
+  low.add(pom);
   g.add(band, crown, low);
   g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
   return g;
+}
+
+// A tube along a curve whose radius changes along it: radius(t), t 0..1.
+function taperedTube(path, segs, radial, radius) {
+  const tube = new THREE.TubeGeometry(path, segs, 1, radial, false);
+  const pos = tube.attributes.position, c = new THREE.Vector3(), p = new THREE.Vector3();
+  for (let i = 0; i <= segs; i++) {
+    path.getPointAt(i / segs, c);
+    const r = radius(i / segs);
+    for (let j = 0; j <= radial; j++) {
+      const k = i * (radial + 1) + j;
+      p.fromBufferAttribute(pos, k).sub(c).multiplyScalar(r).add(c);
+      pos.setXYZ(k, p.x, p.y, p.z);
+    }
+  }
+  tube.computeVertexNormals();
+  return tube;
 }
 
 // Rudolph antlers: a thin brown headband over the crown with a branched
@@ -120,9 +131,9 @@ export function makeBeard(a) {
 export function makeNose(a) {
   const g = new THREE.Group();
   const n = new THREE.Mesh(geo('rudolphNose', () => new THREE.SphereGeometry(0.06, 16, 12)), mat(a.color, 0.45));
-  n.position.set(0, FACE_Y + 0.03, FACE_Z + 0.05);
+  n.position.set(0, FACE_Y + 0.065, FACE_Z + 0.01);
   const shine = new THREE.Mesh(geo('rudolphShine', () => new THREE.SphereGeometry(0.016, 8, 6)), mat(0xffffff, 0.6));
-  shine.position.set(-0.02, FACE_Y + 0.055, FACE_Z + 0.1);
+  shine.position.set(-0.02, FACE_Y + 0.09, FACE_Z + 0.06);
   g.add(n, shine);
   return g;
 }

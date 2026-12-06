@@ -219,7 +219,7 @@ function torso(out, o) {
     const n = o.buttons.n ?? 2, x = o.buttons.x ?? 0.075;
     for (let i = 0; i < n; i++) {
       const y = (o.buttons.top ?? 0.84) - i * (o.buttons.gap ?? 0.09);
-      if (y > (o.coat ? 0.3 : o.hem + 0.03)) for (const bx of o.buttons.double ? [x, -x] : [x]) box(out, [bx, y, front(0.012)], [0.032, 0.032, 0.014], o.buttons.role, y > 0.7 ? chestW : [['spine', 1]]);
+      if (y > (o.coat ? 0.3 : o.hem + 0.03)) for (const bx of o.buttons.double ? [x, -x] : [x]) box(out, [bx, y, front(0.012)], [o.buttons.size ?? 0.032, o.buttons.size ?? 0.032, 0.014], o.buttons.role, y > 0.7 ? chestW : [['spine', 1]]);
     }
   }
   if (o.flaps) for (const sx of [-1, 1]) { // a denim jacket's chest pockets with buttoned flaps
