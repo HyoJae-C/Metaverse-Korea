@@ -25,6 +25,8 @@ const STYLE = `
 .ws-levels { display: flex; gap: 6px; flex-wrap: wrap; margin: 2px 0 8px; }
 .ws-levels .chip.on { background: #2f6fb0; color: #fff; border-color: #2f6fb0; }
 .ws-levels .chip.soon { opacity: 0.55; }
+.ws-streak { margin: 4px 0 8px; padding: 8px 12px; border-radius: 12px; background: #fff1e0; border: 1px solid #f3c58d; font-size: 14px; font-weight: 700; }
+.ws-streak small { display: block; font-weight: 400; color: var(--ink-soft); font-size: 12px; margin-top: 2px; }
 .ws-book .ac-word.done { border-color: #2f8f6b; background: #e3f4ea; }
 `;
 
@@ -116,10 +118,19 @@ export function createWordStudy({ root, cloud, wallet, refreshWallet, toast, sfx
     return c;
   }
 
+  // The study streak box: 🔥 days in a row, today's answers, the rule.
+  function streakBox(k) {
+    const box = el('div', 'ws-streak', '🔥 ' + (k.done ? t('words.streakDone', { d: k.days }) : t('words.streak', { d: k.days, n: k.today_n, need: k.need })));
+    box.append(el('small', null, t('words.streakHow', { need: k.need, every: k.every, pay: won(k.pay) })));
+    return box;
+  }
+
   // The languages I can study, with how far I am in each.
   async function show() {
     head('📚 ' + t('words.title'), back);
     root.append(el('p', 'order-hint', t('words.intro', { pay: won(PAY) })));
+    const streakSlot = el('div');
+    root.append(streakSlot);
     const grid = el('div', 'ac-grid');
     root.append(grid);
     for (const lang of studyChoices(getLanguage())) {
@@ -132,6 +143,7 @@ export function createWordStudy({ root, cloud, wallet, refreshWallet, toast, sfx
       Promise.all(books.map((k) => store().info(k))).then((rs) => {
         const ok = rs.filter((r) => !r.error);
         if (!ok.length) { small.textContent = rs[0]?.error === 'missing' ? errText('missing') : ''; return; }
+        if (ok[0].streak && !streakSlot.firstChild) streakSlot.append(streakBox(ok[0].streak));
         const d = ok.reduce((a, r) => a + tally(r.words, kstDay()).learned, 0), n = ok.reduce((a, r) => a + r.n, 0);
         small.textContent = ok[0].own ? t('words.err.own') : t('words.learnedOf', { d, n });
       });
@@ -166,6 +178,7 @@ export function createWordStudy({ root, cloud, wallet, refreshWallet, toast, sfx
     stat(r.due ?? due, t('words.statDue'));
     stat(`${r.today} / ${r.cap}`, t('words.statNew'));
     stat(won(learned * r.pay), t('words.statEarned'));
+    if (r.streak) root.append(streakBox(r.streak));
     root.append(stats, el('p', 'order-hint', t('words.how', { pay: won(r.pay) })));
     if (r.own) { root.append(el('p', 'order-hint claw-note', t('words.err.own'))); return; }
     actions(button('primary', '▶ ' + t('words.start'), () => study(bk)), button('chip', '📖 ' + t('words.book'), () => book(bk)));
@@ -219,6 +232,12 @@ export function createWordStudy({ root, cloud, wallet, refreshWallet, toast, sfx
           fb.textContent = t(q.kind === 'new' ? 'words.wrongNew' : 'words.wrongReset', { a: meaning(lang, ws[r.word], ui) });
         }
         if (r.step) fb.textContent += '  ' + dots(r.step);
+        if (r.bonus) {
+          const msg = '🔥 ' + t('words.streakBonus', { d: r.streak, pay: won(r.bonus) });
+          root.append(el('p', 'order-hint ws-streak', msg));
+          refreshWallet?.();
+          toast?.(msg);
+        } else if (r.up) root.append(el('p', 'order-hint ws-streak', '🔥 ' + t('words.streakUp', { d: r.streak })));
         actions(button('primary', t('words.next'), () => study(lang)), button('chip', t('words.stop'), () => language(lang)));
       };
       opts.append(b);
