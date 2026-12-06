@@ -19,6 +19,33 @@ export const STUDY_LANGS = ['ko', 'en', 'ja', 'zh'];
 export const PAY = 5000; // won for each word memorised (vocab_settings.pay)
 export const NEW_PER_DAY = 20; // new words a day in each language (vocab_settings.new_per_day)
 export const DONE_STEP = 4;
+// Study streak (연속 공부, Yozi 2026-12-04): a Korean day counts once NEED
+// questions are answered (any language or level, right or wrong); days in a
+// row make the streak and a missed day starts it again; every EVERY days in a
+// row pays PAY. Same rule on the server (vocab_settings.streak_*, supabase/101).
+export const STREAK = { need: 10, every: 7, pay: 30000 };
+const STREAK_NOTE = { k: 'ledger.vocabStreak' };
+// The streak as shown now from the kept { day, days, best, today, n }.
+export function streakNow(st, today, rule = STREAK) {
+  const t = st || {};
+  return { days: t.day && t.day >= dayAdd(today, -1) ? t.days || 0 : 0, best: t.best || 0, today_n: t.today === today ? t.n || 0 : 0,
+    done: t.day === today, need: rule.need, every: rule.every, pay: rule.pay };
+}
+// One more answer today: the new kept streak, and what it did ({ up, bonus }).
+export function streakStep(st, today, rule = STREAK) {
+  const t = { day: null, days: 0, best: 0, today: null, n: 0, ...(st || {}) };
+  if (t.today !== today) { t.today = today; t.n = 0; }
+  t.n++;
+  let up = false, bonus = 0;
+  if (t.n >= rule.need && t.day !== today) {
+    t.days = t.day === dayAdd(today, -1) ? t.days + 1 : 1;
+    t.day = today;
+    t.best = Math.max(t.best, t.days);
+    up = true;
+    if (rule.every > 0 && t.days % rule.every === 0) bonus = rule.pay;
+  }
+  return { st: t, up, bonus };
+}
 export const GAP = { 1: 1, 2: 2, 3: 4 }; // days after step s before the next right answer counts
 export const SPEECH = { ko: 'ko-KR', en: 'en-US', ja: 'ja-JP', zh: 'zh-CN' };
 export const FLAG = { ko: '🇰🇷', en: '🇺🇸', ja: '🇯🇵', zh: '🇨🇳' };
@@ -143,7 +170,7 @@ export class LocalVocab {
   _load() {
     let s = null;
     try { s = JSON.parse(this.storage?.getItem(LOCAL_KEY) || 'null'); } catch { /* broken */ }
-    return s && typeof s === 'object' ? { w: s.w || {}, q: s.q || null } : { w: {}, q: null };
+    return s && typeof s === 'object' ? { w: s.w || {}, q: s.q || null, st: s.st || null } : { w: {}, q: null, st: null };
   }
   _save(s) { try { this.storage?.setItem(LOCAL_KEY, JSON.stringify(s)); } catch { /* storage blocked */ } }
   _today(s, lang, today) { // new words learned today in every book of this language
@@ -156,7 +183,7 @@ export class LocalVocab {
     const n = this.sizes[lang];
     if (!n) return { error: 'lang' };
     const s = this._load(), today = kstDay(this.now()), words = this._list(s, lang);
-    return { n, pay: PAY, cap: NEW_PER_DAY, own: isOwnLanguage(lang, this.country()), today: this._today(s, lang, today), due: words.filter((w) => w.word < n && isDue(w, today)).length, words };
+    return { n, pay: PAY, cap: NEW_PER_DAY, own: isOwnLanguage(lang, this.country()), today: this._today(s, lang, today), streak: streakNow(s.st, today), due: words.filter((w) => w.word < n && isDue(w, today)).length, words };
   }
   async next(lang) {
     const n = this.sizes[lang];
@@ -194,7 +221,11 @@ export class LocalVocab {
       book[q.word] = [step, had[1], last];
       if (step === DONE_STEP) { paid = PAY; this.wallet?.add(PAY, note); }
     } else step = DONE_STEP;
-    const res = { right, word: q.word, step, next: step >= 1 && step < DONE_STEP ? dayAdd(last, GAP[step]) : null, paid };
+    const k = streakStep(s.st, today);
+    s.st = k.st;
+    if (k.bonus) this.wallet?.add(k.bonus, STREAK_NOTE);
+    const res = { right, word: q.word, step, next: step >= 1 && step < DONE_STEP ? dayAdd(last, GAP[step]) : null, paid,
+      bonus: k.bonus, streak: k.st.days, up: k.up, today_n: k.st.n };
     s.q = { ...q, req: requestId, res };
     this._save(s);
     return res;
@@ -222,7 +253,12 @@ export class SupabaseVocab {
     const d = await this._call('vocab_info', { p_lang: lang });
     if (d.error) return d;
     return { n: Number(d.n) || 0, pay: (Number(d.pay) || 0) * this._sf(), cap: Number(d.cap) || 0, today: Number(d.today) || 0, due: Number(d.due) || 0,
-      own: !!d.own, closed: d.open === false, words: (d.words || []).map(([word, step, last]) => ({ word, step, last })) };
+      own: !!d.own, closed: d.open === false, streak: this._streak(d.streak), words: (d.words || []).map(([word, step, last]) => ({ word, step, last })) };
+  }
+  _streak(t) { // (no streak from a server before 101: the local rule, nothing done)
+    if (!t) return streakNow(null, '', STREAK);
+    return { days: Number(t.days) || 0, best: Number(t.best) || 0, today_n: Number(t.today_n) || 0, done: !!t.done,
+      need: Number(t.need) || STREAK.need, every: Number(t.every) || STREAK.every, pay: (Number(t.pay) || 0) * this._sf() };
   }
   async next(lang) {
     const d = await this._call('vocab_next', { p_lang: lang });
@@ -233,12 +269,16 @@ export class SupabaseVocab {
     if (this.wallet.server && !(await this.wallet.flush())) return { error: 'network' }; // (what I earned or spent just now reaches the server first)
     const d = await this._call('vocab_answer', { p_request_id: requestId, p_lang: lang, p_pick: pick });
     if (d.error) return d;
-    const paid = (Number(d.paid) || 0) * this._sf();
-    if (paid && !this.applied.has(requestId)) {
+    const paid = (Number(d.paid) || 0) * this._sf(), bonus = (Number(d.bonus) || 0) * this._sf();
+    if ((paid || bonus) && !this.applied.has(requestId)) {
       this.applied.add(requestId);
-      if (this.wallet.server && d.ver != null) this.wallet.credited(paid, d, note);
-      else this.wallet.add(paid, note);
+      for (const [n, why] of [[paid, note], [bonus, STREAK_NOTE]]) {
+        if (!n) continue;
+        if (this.wallet.server && d.ver != null) this.wallet.credited(n, d, why);
+        else this.wallet.add(n, why);
+      }
     }
-    return { right: !!d.right, word: d.word, step: Number(d.step) || 0, next: d.next || null, paid };
+    return { right: !!d.right, word: d.word, step: Number(d.step) || 0, next: d.next || null, paid,
+      bonus, streak: Number(d.streak) || 0, up: !!d.up, today_n: Number(d.today_n) || 0 };
   }
 }

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { LEVELS, LocalVocab, NEW_PER_DAY, PAY, SIZES, STUDY_LANGS, bookOf, hasBook, isOwnLanguage, langOf, levelOf, loadWords, meaning, romanize, shown, studyChoices, tally } from '../src/core/vocab.js';
+import { LEVELS, LocalVocab, NEW_PER_DAY, PAY, SIZES, STREAK, streakNow, streakStep, STUDY_LANGS, bookOf, hasBook, isOwnLanguage, langOf, levelOf, loadWords, meaning, romanize, shown, studyChoices, tally } from '../src/core/vocab.js';
 
 const sql = readFileSync(new URL('../supabase/092_vocab.sql', import.meta.url), 'utf8')
   + readFileSync(new URL('../supabase/094_vocab_levels.sql', import.meta.url), 'utf8');
@@ -171,4 +171,36 @@ test('at most NEW_PER_DAY new words a day; reviews still come; own language is c
   const ko = new LocalVocab({ add() {} }, { ko: 10 }, { storage, country: () => 'KR' });
   assert.deepEqual(await ko.next('ko'), { error: 'own' });
   assert.equal((await ko.info('ko')).own, true);
+});
+
+test('study streak: 10 answers make a day, days in a row pay every 7, a missed day starts again', () => {
+  let st = null, out;
+  const day = (d) => `2026-12-${String(d).padStart(2, '0')}`;
+  const studyDay = (d) => { for (let i = 0; i < STREAK.need; i++) { out = streakStep(st, day(d)); st = out.st; if (i < STREAK.need - 1) assert.ok(!out.up); } return out; };
+  for (let d = 1; d <= 6; d++) assert.deepEqual([studyDay(d).up, out.bonus, st.days], [true, 0, d]);
+  assert.deepEqual([studyDay(7).bonus, st.days], [STREAK.pay, 7]);
+  out = streakStep(st, day(7)); // an 11th answer on day 7: nothing more
+  assert.deepEqual([out.up, out.bonus], [false, 0]);
+  st = out.st;
+  assert.equal(streakNow(st, day(8)).days, 7); // still alive the next day
+  assert.equal(streakNow(st, day(9)).days, 0); // a day missed
+  assert.deepEqual([studyDay(9).up, st.days, st.best], [true, 1, 7]);
+  assert.deepEqual(streakNow(null, day(9)), { days: 0, best: 0, today_n: 0, done: false, need: STREAK.need, every: STREAK.every, pay: STREAK.pay });
+});
+
+test('the streak counts answers in every language and pays through the wallet', async () => {
+  const box = new Map();
+  const storage = { getItem: (k) => box.get(k) ?? null, setItem: (k, v) => box.set(k, v) };
+  let t = Date.parse('2026-12-02T03:00:00Z');
+  const wallet = { coins: 0, add(n) { this.coins += n; } };
+  const v = new LocalVocab(wallet, { ko: 200, ko1: 200 }, { storage, country: () => 'JP', now: () => t });
+  let r;
+  for (let d = 0; d < STREAK.every; d++) {
+    for (let i = 0; i < STREAK.need; i++) r = await answer(v, i % 2 ? 'ko1' : 'ko', await v.next(i % 2 ? 'ko1' : 'ko'), i % 3 !== 0);
+    assert.equal(r.streak, d + 1);
+    t += 864e5;
+  }
+  assert.equal(r.bonus, STREAK.pay);
+  assert.ok(wallet.coins >= STREAK.pay);
+  assert.equal((await v.info('ko')).streak.days, STREAK.every);
 });

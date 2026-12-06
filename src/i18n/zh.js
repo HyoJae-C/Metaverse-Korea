@@ -1461,6 +1461,11 @@ export const ZH = {
   "words.level.2": "中级",
   "words.level.3": "高级",
   "words.soon": "这个级别的单词正在准备中，先选别的级别吧！",
+  "words.streak": "连续{d}天 · 今天 {n}/{need}题",
+  "words.streakDone": "连续{d}天 · 今天已完成！",
+  "words.streakHow": "每天答{need}道题就能保持连续记录。每连续{every}天得{pay}！断一天就从头开始。",
+  "words.streakUp": "连续第{d}天！",
+  "words.streakBonus": "连续学习{d}天！奖励 +{pay}",
   "words.learnedOf": "已记住 {d} / {n}",
   "words.statLearned": "已记住",
   "words.statLearning": "学习中",
@@ -1498,4 +1503,5 @@ export const ZH = {
   "words.err.none": "这道题超时了，来看下一题。",
   "words.err.network": "连不上服务器，请再试一次。",
   "ledger.vocab": "记住单词（语学堂）",
+  "ledger.vocabStreak": "连续学习奖励（语学堂）",
 };
