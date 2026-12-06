@@ -1458,6 +1458,11 @@ export const ID = {
   "words.level.2": "Menengah",
   "words.level.3": "Mahir",
   "words.soon": "Kata-kata level ini sedang disiapkan. Coba level lain dulu!",
+  "words.streak": "Beruntun {d} hari · hari ini {n}/{need} jawaban",
+  "words.streakDone": "Beruntun {d} hari · hari ini selesai!",
+  "words.streakHow": "Jawab {need} soal sehari agar rekor beruntun tetap jalan. Setiap {every} hari berturut-turut: {pay}. Bolos sehari, mulai lagi dari awal.",
+  "words.streakUp": "Hari ke-{d} beruntun!",
+  "words.streakBonus": "{d} hari berturut-turut! Bonus +{pay}",
   "words.learnedOf": "{d} / {n} dihafal",
   "words.statLearned": "dihafal",
   "words.statLearning": "sedang dipelajari",
@@ -1495,4 +1500,5 @@ export const ID = {
   "words.err.none": "Waktu pertanyaan itu habis. Ini yang berikutnya.",
   "words.err.network": "Tidak bisa terhubung ke server. Coba lagi.",
   "ledger.vocab": "Kata dihafal (akademi)",
+  "ledger.vocabStreak": "Bonus belajar beruntun (akademi)",
 };
