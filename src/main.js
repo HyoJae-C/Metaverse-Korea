@@ -1045,15 +1045,18 @@ if (square) {
     const ax = Math.cos(ry), az = -Math.sin(ry); // along the screen
     const nx = Math.sin(ry), nz = Math.cos(ry); // its facing
     for (let u = -5.4; u <= 5.4; u += 0.6) for (const v of [-0.8, 0.8]) {
-      if (collision.blocked(x + ax * u + nx * v, z + az * u + nz * v, 0.3) || overhead.blocked(x + ax * u + nx * v, z + az * u + nz * v, 0.8)) return false;
+      const px = x + ax * u + nx * v, pz = z + az * u + nz * v;
+      if (collision.blocked(px, pz, 0.3) || overhead.blocked(px, pz, 0.8) || onAnyRoad(map.roads, px, pz, 0.5)) return false; // (never out on the road: Yozi 2026-12-06)
     }
     return true;
   };
-  let spot = null;
-  // Best: at the far (north) end of the paved square, on its long axis,
+  // A spot named in zones.json ("billboard": [x, z]) comes first, if it fits.
+  const named = square.zone.billboard;
+  let spot = named && fits(named[0], named[1], face(named[0], named[1])) ? [named[0], named[1]] : null;
+  // Else: at the far (north) end of the paved square, on its long axis,
   // facing down the whole square, so everyone arriving sees it.
   const pv0 = square.zone.pave;
-  if (pv0) {
+  if (pv0 && !spot) {
     const ax = Math.sin(pv0.ry || 0), az = Math.cos(pv0.ry || 0);
     for (let d = pv0.l / 2 - 5; d > 8 && !spot; d -= 1.5) {
       const x = square.x - ax * d, z = square.z - az * d;
@@ -6898,8 +6901,8 @@ refreshQuestChip();
 createMissionSpot(); // (the mission bar sits under the pinned notices)
 
 // On the square: near the guide, or in front of the big screen (the mission
-// says "in front of the billboard", and the screen stands ~18 m from the guide
-// at the square's far end, so its front was outside the guide's 14 m).
+// says "in front of the billboard", and the screen stands ~25 m from the guide
+// at the square's west end, so its front is outside the guide's 14 m).
 const onSquare = () => mode === 'street' && [[squareNpc?.ch.root, 14], [billboard?.root, 12]]
   .some(([o, r]) => o && Math.hypot(me.root.position.x - o.position.x, me.root.position.z - o.position.z) < r);
 
