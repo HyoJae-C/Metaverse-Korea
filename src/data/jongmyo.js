@@ -163,32 +163,6 @@ export function onSamdo(x, z) {
   return best;
 }
 
-// Where to step down to from the spirits' strip: the nearest point on a side
-// strip, [x, z], or null when (x, z) is not on the sindo. Walking up onto it
-// gently puts you back beside it, so you learn the manners before the
-// terrace. Pushed out from every strip you stand on (the path's corners).
-export function offSindo(x, z) {
-  const { samdo, sindoW } = JONGMYO;
-  const out = sindoW / 2 + 0.35;
-  let moved = false;
-  for (let pass = 0; pass < 3; pass++) {
-    let hit = false;
-    for (const [[ax, az], [bx, bz]] of samdo) {
-      const dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz;
-      const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / l2));
-      const cx = ax + dx * t, cz = az + dz * t;
-      let nx = x - cx, nz = z - cz;
-      const d = Math.hypot(nx, nz);
-      if (d > sindoW / 2) continue;
-      if (d < 1e-6) { const l = Math.sqrt(l2); nx = -dz / l; nz = dx / l; } else { nx /= d; nz /= d; }
-      x = cx + nx * out; z = cz + nz * out;
-      hit = moved = true;
-    }
-    if (!hit) break;
-  }
-  return moved ? [x, z] : null;
-}
-
 // Inside a box [x0, z0, x1, z1] (any corner order).
 export function inBox(x, z, [ax, az, bx, bz]) {
   return x > Math.min(ax, bx) && x < Math.max(ax, bx) && z > Math.min(az, bz) && z < Math.max(az, bz);
@@ -206,13 +180,20 @@ export class JongmyoBook {
     this.manners = s.manners === true;
     this.rite = s.rite === true;
     this.walk = null; // this visit: 'clean' after the gate, 'stepped' once on the sindo
+    this.told = false; // the sindo notice was shown this visit
   }
   save() {
     try { this.storage?.setItem(KEY, JSON.stringify({ manners: this.manners, rite: this.rite })); } catch { /* storage blocked */ }
   }
   // Walking in through the gate starts a walk.
-  enter() { this.walk = 'clean'; }
-  step() { if (this.walk) this.walk = 'stepped'; }
+  enter() { this.walk = 'clean'; this.told = false; }
+  // On the sindo: true only the first time this visit (show the notice once).
+  step() {
+    if (this.walk) this.walk = 'stepped';
+    if (this.told) return false;
+    this.told = true;
+    return true;
+  }
   // On the terrace: the coins this earns (0 unless a clean walk, first time).
   arrive() {
     const ok = this.walk === 'clean' && !this.manners;
