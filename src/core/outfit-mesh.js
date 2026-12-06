@@ -350,6 +350,14 @@ function shoes(out, o, side, kind = 'sneaker') {
     sweep(out, foot, { power: 2.4 });
     return;
   }
+  if (o.hoof) { // a reindeer onesie: a round dark hoof split down the front
+    const h = [];
+    const hAdd = (z, ht, wd) => h.push({ c: [x, ht / 2, z], u: [1, 0, 0], v: [0, 1, 0], ru: wd, rv: ht / 2, role: 'shoes', w: fw(z) });
+    hAdd(-0.1, 0.13, 0.085); hAdd(-0.06, 0.16, 0.1); hAdd(0.04, 0.15, 0.105); hAdd(0.12, 0.13, 0.1); hAdd(0.17, 0.1, 0.085); hAdd(0.19, 0.06, 0.06);
+    sweep(out, h, { power: 2.6 });
+    box(out, [x, 0.065, 0.165], [0.014, 0.13, 0.06], 'sole', fw(0.165)); // the cleft between the two toes
+    return;
+  }
   const shoe = [];
   const sAdd = (z, h, wd, role, y0 = 0) => shoe.push({ c: [x, y0 + h / 2, z], u: [1, 0, 0], v: [0, 1, 0], ru: wd, rv: h / 2, role, w: fw(z) });
   const sole = [];
@@ -448,7 +456,7 @@ export function buildOutfit(gltf, o, cellUv) {
   // One mesh per trouser cut and per shoe kind: each character shows only
   // the ones its look picks (core/model-pack.js, attachModel).
   for (const cut of o.shorts ? ['jeans'] : LEG_CUTS) geos['Outfit_Legs_' + cut] = part((out) => { leg(out, o, 1, cut); leg(out, o, -1, cut); });
-  for (const kind of o.barefoot ? ['sneaker'] : SHOE_KINDS) geos['Outfit_Shoes_' + kind] = part((out) => { shoes(out, o, 1, kind); shoes(out, o, -1, kind); });
+  for (const kind of o.barefoot || o.hoof ? ['sneaker'] : SHOE_KINDS) geos['Outfit_Shoes_' + kind] = part((out) => { shoes(out, o, 1, kind); shoes(out, o, -1, kind); });
   // The model's own body, arms, legs (and the ninja's mask) are hidden.
   let parent = null, material = null;
   scene.traverse((m) => {
