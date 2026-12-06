@@ -5,6 +5,19 @@
 // language (繁體中文 is made from zh; a language left out reads the English).
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
+  { d: '2026-12-06', e: '🚕', t: {
+    en: "Taxi windows are see-through now: spot the driver at the wheel, in a Santa hat until Dec 30",
+    ko: "택시 창문이 투명해졌어요. 운전석의 기사님이 보여요. 12월 30일까지는 산타 모자!",
+    ja: "タクシーの窓が透明に。運転席の運転手さんが見えます。12月30日まではサンタ帽！",
+    zh: "出租车车窗变透明了，能看到驾驶座上的司机，12月30日前还戴着圣诞帽！",
+    es: "Ventanas del taxi transparentes: verás al conductor, con gorro de Papá Noel hasta el 30/12",
+    fr: "Vitres du taxi transparentes : on voit le chauffeur, en bonnet de Père Noël jusqu'au 30/12",
+    id: "Jendela taksi kini tembus pandang: sopirnya terlihat, pakai topi Santa sampai 30 Desember",
+    th: "กระจกแท็กซี่มองทะลุได้แล้ว เห็นคนขับ ใส่หมวกซานต้าถึง 30 ธันวาคม",
+    vi: "Cửa kính taxi giờ trong suốt: thấy bác tài, đội mũ ông già Noel đến 30/12",
+    pt: "Janelas do táxi transparentes: veja o motorista, de gorro de Papai Noel até 30/12",
+    ar: "نوافذ التاكسي أصبحت شفافة: ترى السائق، وبقبعة بابا نويل حتى 30 ديسمبر",
+  } },
   { d: '2026-12-06', e: '🛤️', t: {
     en: "Jongmyo: you can now cross the middle stone path, the spirits' way. When you can, walk on the side paths",
     ko: "종묘 가운데 돌길(혼령의 길)도 이제 건널 수 있어요. 되도록 양옆 길로 걸어 주세요",
@@ -147,18 +160,5 @@ export const NEWS = [
     vi: "Mùa đông: cây trụi lá. Thỉnh thoảng một cây ở Seongsu hay Hongdae được treo quả châu hoặc đèn",
     pt: "Inverno: árvores sem folhas. Às vezes uma árvore em Seongsu ou Hongdae ganha enfeites ou luzes",
     ar: "الشتاء: الأشجار عارية. وأحياناً تتزين شجرة في سونغسو أو هونغداي بكرة أو أضواء لبعض الوقت",
-  } },
-  { d: '2026-12-04', e: '🌙', t: {
-    en: "Modu Securities has news at night now. With the market shut, reserve an order for the opening price",
-    ko: "모두증권에 밤에도 소식이 떠요. 장 마감 뒤에는 예약 주문을 걸면 다음 개장 가격에 체결돼요",
-    ja: "モドゥ証券は夜にもニュースが出ます。取引時間外は予約注文で、次の寄り付き価格で約定します",
-    zh: "MODU证券夜里也有消息了。收盘后可以预约下单，按下一次开盘价成交",
-    es: "Modu Securities ya tiene noticias de noche. Con el mercado cerrado, reserva tu orden para la apertura",
-    fr: "Modu Securities a des nouvelles la nuit. Marché fermé : réserve ton ordre pour le prix d'ouverture",
-    id: "Modu Securities kini punya berita malam. Saat pasar tutup, pesan order untuk harga pembukaan",
-    th: "โมดูซีเคียวริตีส์มีข่าวตอนกลางคืนแล้ว ตลาดปิดก็จองคำสั่งไว้ที่ราคาเปิดได้",
-    vi: "Modu Securities nay có tin cả ban đêm. Khi thị trường đóng cửa, hãy đặt lệnh trước cho giá mở cửa",
-    pt: "A Modu Securities agora tem notícias à noite. Com o mercado fechado, reserve a ordem para a abertura",
-    ar: "أخبار ليلية الآن في مودو للأوراق المالية. والسوق مغلق؟ احجز طلبك لسعر الافتتاح",
   } },
 ];
