@@ -5,6 +5,19 @@
 // language (繁體中文 is made from zh; a language left out reads the English).
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
+  { d: '2026-12-06', e: '📺', t: {
+    en: "Seongsu Square's big screen moved to the square's west end: the road and the pop-ups are clear again",
+    ko: "성수 광장 전광판이 광장 서쪽 끝으로 옮겨졌어요. 연무장길과 팝업스토어가 다시 잘 보여요",
+    ja: "聖水広場の大型ビジョンが広場の西端へ。道とポップアップがよく見えるようになりました",
+    zh: "圣水广场的大屏幕搬到了广场西端，道路和快闪店又看得清楚了",
+    es: "La gran pantalla de la plaza de Seongsu pasa al extremo oeste: la calle y los pop-ups se ven de nuevo",
+    fr: "Le grand écran de la place de Seongsu passe au bout ouest : la rue et les pop-ups sont dégagés",
+    id: "Layar besar Seongsu Square pindah ke ujung barat alun-alun: jalan dan pop-up terlihat lagi",
+    th: "จอใหญ่ที่ลานซองซูย้ายไปทางทิศตะวันตกของลาน ถนนและร้านป๊อปอัปมองเห็นชัดอีกครั้ง",
+    vi: "Màn hình lớn ở quảng trường Seongsu đã dời về đầu phía tây: con đường và các pop-up lại thông thoáng",
+    pt: "O telão da praça de Seongsu foi para o lado oeste: a rua e as pop-ups ficam à vista de novo",
+    ar: "انتقلت الشاشة الكبيرة في ساحة سونغسو إلى طرفها الغربي: صار الشارع والمتاجر المؤقتة ظاهرة من جديد",
+  } },
   { d: '2026-12-06', e: '🎅', t: {
     en: "Christmas Pop-up in Seongsu: Santa suits, a Rudolph onesie and a bike sleigh your pet pulls",
     ko: "성수 연무장길 크리스마스 팝업 오픈! 산타클로스 옷·산타걸 원피스·루돌프 잠옷, 모자·수염·장갑. 반려동물이 끄는 자전거 썰매까지",
@@ -147,18 +160,5 @@ export const NEWS = [
     vi: "Hwanghak Used Furniture mở ở Dongmyo: bán đồ nội thất không dùng, mua đồ người khác đã bán",
     pt: "Abre a Hwanghak Used Furniture em Dongmyo: venda os móveis que não usa e compre os de outros",
     ar: "افتتاح هوانغهاك للأثاث المستعمل في دونغميو: بِع الأثاث الذي لا تستخدمه واشترِ ما باعه الآخرون",
-  } },
-  { d: '2026-12-05', e: '📰', t: {
-    en: "Modu Securities prices now move the moment news comes out. Check how far before you follow it",
-    ko: "모두증권은 이제 소식이 뜨는 순간 가격이 먼저 움직여요. 얼마나 움직였는지 보고 따라가세요",
-    ja: "モドゥ証券はニュースが出た瞬間に株価が先に動きます。どれだけ動いたか見てから判断を",
-    zh: "MODU证券现在消息一出股价就先动。跟进前先看看已经动了多少",
-    es: "En Modu Securities el precio ya se mueve al salir la noticia. Mira cuánto antes de seguirla",
-    fr: "Chez Modu Securities, le prix bouge dès que la nouvelle sort. Regarde de combien avant de suivre",
-    id: "Harga di Modu Securities kini bergerak begitu berita keluar. Lihat seberapa jauh sebelum ikut",
-    th: "ราคาที่โมดูซีเคียวริตีส์ขยับทันทีที่ข่าวออก ดูก่อนว่าขยับไปเท่าไรแล้วค่อยตาม",
-    vi: "Giá ở Modu Securities nay đổi ngay khi có tin. Xem đã đổi bao nhiêu rồi hãy theo",
-    pt: "Na Modu Securities o preço agora se move assim que a notícia sai. Veja quanto antes de segui-la",
-    ar: "في مودو للأوراق المالية يتحرك السعر فور صدور الخبر. انظر كم تحرك قبل أن تتبعه",
   } },
 ];
