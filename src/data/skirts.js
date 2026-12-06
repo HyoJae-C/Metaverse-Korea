@@ -139,6 +139,8 @@ export const DANCER_CHIMAS = Object.fromEntries(Array.from({ length: 20 }, (_, i
 export const DRESS_SKIRTS = {
   'dress-floral-navy': sk('long', 'floral', null, 0x2f3c66, 0xf6f1e7),
   'dress-floral-yellow': sk('long', 'floral', null, 0xf2cf5b, 0xffffff),
+  // Pop-up B's Santa dress: red, with a white fur hem.
+  'dress-santa': sk('mini', 'furhem', null, 0xd7262e, 0xfbfaf6),
 };
 
 const TABLES = [SKIRTS, CHIMAS, DANCER_CHIMAS, DRESS_SKIRTS];

@@ -66,7 +66,7 @@ import { createCityHallNear } from './game/city-hall-near.js';
 import { createTowerLook, HOME_LOOK, HOME_ROOM_LOOK, TOWER63_LOOK } from './game/tower-look.js';
 import { JongmyoShow } from './core/jongmyo-show.js';
 import { PungmulTroupe, PLAZA_SPOT } from './core/pungmul.js';
-import { JONGMYO, JongmyoBook, onSamdo, offSindo, inBox, RITE_WATCH } from './data/jongmyo.js';
+import { JONGMYO, JongmyoBook, onSamdo, inBox, RITE_WATCH } from './data/jongmyo.js';
 import { BOSINGAK, BOSINGAK_TEXT, BOSINGAK_CARD, newYearRinging, nearBell, strikeBell, bellGain } from './data/bosingak.js';
 import { BosingakShow } from './core/bosingak-show.js';
 import { RIDES as PARK_RIDES, DROP_T, RIDE_PRICE, RIDE_PASS, RIDE_CYCLE, canBoard, ridePhase, rideLocked, rideUntil, seatAt, wheelBottom, wheelDoorOpen, COASTER_NAME, RIDE_NAME, RIDE_EMOJI, PARK_UNIFORM } from './core/park-rides.js';
@@ -198,7 +198,7 @@ import { DISTRICT_NAME } from './ui/district-names.js';
 import { Music, Sfx } from './core/music.js';
 import { MotionSound, honkKind, honkMsg, parseHonk, hearGain } from './core/motion-sound.js';
 import { SoundFiles } from './core/sound-files.js';
-import { Garage, BIKE_MODELS, RIDE_ICON as VEHICLE_ICON, rideCode } from './core/bike-garage.js';
+import { Garage, BODY_SKINS, BIKE_MODELS, RIDE_ICON as VEHICLE_ICON, rideCode } from './core/bike-garage.js';
 import { Wallet, demoAd, opIdFor, newOpId } from './core/wallet.js';
 import { PROMOS } from './data/promos.js';
 import { won } from './core/money.js';
@@ -1044,15 +1044,18 @@ if (square) {
     const ax = Math.cos(ry), az = -Math.sin(ry); // along the screen
     const nx = Math.sin(ry), nz = Math.cos(ry); // its facing
     for (let u = -5.4; u <= 5.4; u += 0.6) for (const v of [-0.8, 0.8]) {
-      if (collision.blocked(x + ax * u + nx * v, z + az * u + nz * v, 0.3) || overhead.blocked(x + ax * u + nx * v, z + az * u + nz * v, 0.8)) return false;
+      const px = x + ax * u + nx * v, pz = z + az * u + nz * v;
+      if (collision.blocked(px, pz, 0.3) || overhead.blocked(px, pz, 0.8) || onAnyRoad(map.roads, px, pz, 0.5)) return false; // (never out on the road: Yozi 2026-12-06)
     }
     return true;
   };
-  let spot = null;
-  // Best: at the far (north) end of the paved square, on its long axis,
+  // A spot named in zones.json ("billboard": [x, z]) comes first, if it fits.
+  const named = square.zone.billboard;
+  let spot = named && fits(named[0], named[1], face(named[0], named[1])) ? [named[0], named[1]] : null;
+  // Else: at the far (north) end of the paved square, on its long axis,
   // facing down the whole square, so everyone arriving sees it.
   const pv0 = square.zone.pave;
-  if (pv0) {
+  if (pv0 && !spot) {
     const ax = Math.sin(pv0.ry || 0), az = Math.cos(pv0.ry || 0);
     for (let d = pv0.l / 2 - 5; d > 8 && !spot; d -= 1.5) {
       const x = square.x - ax * d, z = square.z - az * d;
@@ -2173,6 +2176,26 @@ const shop = new ShopUI({
   onUmbrella: (product) => buyUmbrella(product),
   onOutfit: (product) => outfitAction(product.item || product.outfit),
   onRent: (product) => rentHanbok(product),
+  // The Christmas sleigh bike skin sold at Pop-up B (core/bike-garage.js BODY_SKINS).
+  ride: {
+    info: (id) => {
+      const B = BODY_SKINS[id];
+      if (!B) return null;
+      const end = garage.hasBody(id) ? garage.bodyEnd(id) : 0;
+      return { price: B.price, days: end ? Math.max(1, Math.ceil((end - Date.now()) / 86400000)) : 0, on: garage.s.skin.body === id };
+    },
+    act: (product) => {
+      const id = product.ride;
+      if (garage.hasBody(id)) { const on = garage.s.skin.body === id; garage.setBody(on ? null : id); applyRide(); return on ? 'off' : 'on'; }
+      const r = garage.buyBody(id, wallet);
+      refreshWallet();
+      if (r !== 'bought') return r === 'poor' ? 'poor' : null;
+      sfx.pop?.();
+      applyRide();
+      return 'on';
+    },
+    coins: () => wallet.coins,
+  },
   // Lighting shops: a lamp for your home (core/furniture.js), placed with Decorate.
   onFurniture: (product) => {
     const id = product.furniture;
@@ -2278,6 +2301,7 @@ const petFences = () => (mode === 'store' && interior?.bumper ? PARK_FENCES : nu
 const petCare = createPetCare({
   get me() { return me; }, get scene() { return scene; }, get activeScene() { return activeScene; },
   get mode() { return mode; }, get riding() { return riding; }, get seated() { return seated; },
+  get sleigh() { return !!garage.rideSpec().body; }, // (the Christmas sleigh: the pet pulls it)
   get indoors() { return petIndoors(); },
   get aboard() { return !!(seoulDal.busy || boatTaxi.busy || namsanCable.busy || ride); }, // (Seoul Dal, a boat taxi, the cable car, a park ride)
   get fences() { return petFences(); },
@@ -2968,6 +2992,7 @@ const saunaTowel = createSaunaTowel({
 const timedWear = createTimedWear({
   get myLook() { return myLook; }, set myLook(v) { myLook = v; },
   inventory, receipts, setLook, shop, refreshItems: () => refreshItems(),
+  garage, reRide: () => { if (riding === 1) me.setBike(1, garage.rideSpec()); },
 });
 // Gifts for friends in the same shop, friends only. (game/gifts.js)
 giftsGame = createGifts({
@@ -5709,12 +5734,12 @@ function updateQuiet(p, moving) {
   return q;
 }
 // Jongmyo Shrine (data/jongmyo.js): the guide and the
-// grandpas, the stone path's manners (keep off the spirits' middle strip),
+// grandpas, the stone path's manners (the spirits' middle strip: told once),
 // and the ritual dance on Jeongjeon's terrace (core/jongmyo-show.js).
 const jongmyoAt = (region.districts || []).find((d) => d.id === JONGMYO.district)?.offset || null;
 const jongmyoShow = jongmyoAt ? new JongmyoShow(scene, jongmyoAt, $('labels')) : null;
 const jongmyoBook = new JongmyoBook();
-let jmCard = 0, jmSindoAt = 0, jmWatch = 0, jmWelcomed = false, jmWasIn = null;
+let jmCard = 0, jmWatch = 0, jmWelcomed = false, jmWasIn = null;
 function jongmyoCard(item, sub = '') {
   bukchonUi.card(item, { sub });
   bukchonUi.view = 'jm';
@@ -5749,17 +5774,10 @@ function updateJongmyo(p, dt) {
   }
   jmWasIn = inside;
   if (!inside) { jmWatch = 0; return; }
-  // Stepped up onto the spirits' strip: slide back down beside it (on foot;
-  // a ride just gets the notice), so the manners are learnt on the way.
-  const down = onSamdo(x, z) === 'sindo' ? offSindo(x, z) : null;
-  if (down) {
-    jongmyoBook.step();
-    if (!riding && !seated) {
-      const k = Math.min(1, dt * 12);
-      p.x += (down[0] - x) * k; p.z += (down[1] - z) * k;
-    }
-    if (performance.now() - jmSindoAt > 8000) { jmSindoAt = performance.now(); shop.toast(L(JM_TEXT.sindo)); }
-  }
+  // On the spirits' strip: you may cross or walk it (going round is a long
+  // way, Yozi 2026-12-05), but the manners are shown once a visit and the
+  // clean-walk coins are lost.
+  if (onSamdo(x, z) === 'sindo' && jongmyoBook.step()) shop.toast(L(JM_TEXT.sindo));
   if (inBox(x, z, JONGMYO.jeongjeon.woldae)) {
     const c = jongmyoBook.arrive();
     if (c) { wallet.add(c, { name: JM_TEXT.mannersLedger }, { r: 'view', once: 'jongmyo:manners' }); refreshWallet(); me.play('bow'); shop.toast(fmt(L(JM_TEXT.manners), { c })); }
@@ -6903,8 +6921,8 @@ refreshQuestChip();
 createMissionSpot(); // (the mission bar sits under the pinned notices)
 
 // On the square: near the guide, or in front of the big screen (the mission
-// says "in front of the billboard", and the screen stands ~18 m from the guide
-// at the square's far end, so its front was outside the guide's 14 m).
+// says "in front of the billboard", and the screen stands ~25 m from the guide
+// at the square's west end, so its front is outside the guide's 14 m).
 const onSquare = () => mode === 'street' && [[squareNpc?.ch.root, 14], [billboard?.root, 12]]
   .some(([o, r]) => o && Math.hypot(me.root.position.x - o.position.x, me.root.position.z - o.position.z) < r);
 

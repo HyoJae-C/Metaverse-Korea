@@ -112,7 +112,9 @@ export function createPetCare(g) {
     // on a boat would be carried off where you can't clean it, and fined.
     const hidden = g.riding > 0 || g.indoors || g.aboard || g.seated?.duck != null; // (out on a duck boat too: it waits on the bank, not on the water)
     pet.fences = g.fences || null; // (kept out of the bumper car rink)
-    const poop = pet.update(dt, { x: p.x, z: p.z, y: p.y, ry: me.root.rotation.y }, hidden, g.mode === 'street');
+    // On the Christmas sleigh it pulls (core/companion.js pull).
+    const sleigh = g.riding === 1 && !g.indoors && !g.aboard && g.sleigh;
+    const poop = pet.update(dt, { x: p.x, z: p.z, y: p.y, ry: me.root.rotation.y }, sleigh ? 'sleigh' : hidden, g.mode === 'street' && !sleigh);
     // Five minutes walked together (moving, the pet out with me) bring us closer (game/pet-bond.js).
     if (!hidden && walked.at && Math.hypot(p.x - walked.at[0], p.z - walked.at[1]) > 0.5 * dt) walked.s += dt;
     walked.at = [p.x, p.z];
