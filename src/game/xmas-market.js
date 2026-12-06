@@ -1,8 +1,9 @@
 // The Christmas markets on the street (core/xmas-market.js: where, and the
 // weeks they are out). In season the booths, the tree and the carousel
-// stand day and night; from the game's sunset to ten at night the shutters
-// go up, the sellers come, the lights and the tree are lit and the reindeer
-// carousel turns (free: sit on a reindeer to ride). The market itself
+// stand day and night, and the reindeer carousel turns all day with kids on
+// it (Yozi 2026-12-06: always turning; free: sit on a reindeer to ride).
+// From the game's sunset to ten at night the shutters go up, the sellers
+// come and the lights and the tree are lit. The market itself
 // (core/xmas-market-model.js) is downloaded the first time you come near one
 // in season.
 //
@@ -114,10 +115,10 @@ export function createXmasMarket(game) {
       o.shown = d < SHOW_NEAR;
       B.b.group.visible = o.shown;
       if (!o.shown) { hide(o); continue; }
-      if (o.open) { o.turn += TURN * dt; o.t += dt; }
-      const people = o.open && d < STAFF_NEAR + 10;
+      o.turn += TURN * dt; o.t += dt; // (turning day and night)
+      const near = d < STAFF_NEAR + 10, people = o.open && near;
       if (d < 90 || game.seated?.xmas === o.site.id) B.b.spin(o.turn, o.t);
-      placeRiders(o, people);
+      placeRiders(o, near);
       // The nearest few sellers and visitors (each is about 20 meshes).
       const crowd = people ? [...B.sellers, ...B.visitors].map((n) => [n, Math.hypot(p.x - n.ch.root.position.x, p.z - n.ch.root.position.z)]).filter(([, dd]) => dd < STAFF_NEAR).sort((a, b) => a[1] - b[1]).slice(0, STAFF_MAX).map(([n]) => n) : [];
       for (const n of [...B.sellers, ...B.visitors]) {
@@ -125,7 +126,7 @@ export function createXmasMarket(game) {
         n.ch.root.visible = close;
         if (close) n.ch.animate(dt, 0); else n.tag.style.display = 'none';
       }
-      if (people) for (const n of B.kids) n.ch.animate(dt, 0, true);
+      if (near) for (const n of B.kids) n.ch.animate(dt, 0, true);
       const lang = game.signLang();
       if (lang !== B.lang) { B.lang = lang; B.b.setSignLang(lang); }
       B.b.setOpen(o.open);

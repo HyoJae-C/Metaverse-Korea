@@ -5,6 +5,19 @@
 // language (繁體中文 is made from zh; a language left out reads the English).
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
+  { d: '2026-12-06', e: '🎠', t: {
+    en: "Cherry trees now follow the seasons (bare in winter), and the Christmas market carousels turn all day",
+    ko: "벚나무가 계절을 따라요(겨울엔 앙상해요). 크리스마스 마켓 회전목마는 하루 종일 돌아요",
+    ja: "桜の木が季節に合わせて変わるように（冬は枝だけ）。クリスマスマーケットの回転木馬は一日中回ります",
+    zh: "樱花树会随季节变化（冬天只剩枝条），圣诞市集的旋转木马全天转动",
+    es: "Los cerezos siguen las estaciones (sin hojas en invierno) y los carruseles navideños giran todo el día",
+    fr: "Les cerisiers suivent les saisons (nus en hiver) et les manèges de Noël tournent toute la journée",
+    id: "Pohon sakura kini ikut musim (gundul saat musim dingin) dan komidi putar pasar Natal berputar seharian",
+    th: "ต้นซากุระเปลี่ยนตามฤดูแล้ว (ฤดูหนาวเหลือแต่กิ่ง) ม้าหมุนตลาดคริสต์มาสหมุนทั้งวัน",
+    vi: "Cây anh đào đổi theo mùa (mùa đông trơ cành), vòng quay ngựa gỗ chợ Giáng sinh quay cả ngày",
+    pt: "As cerejeiras seguem as estações (sem folhas no inverno) e os carrosséis de Natal giram o dia todo",
+    ar: "أشجار الكرز تتبع الفصول الآن (عارية في الشتاء) ودوّامات خيل سوق الميلاد تدور طوال اليوم",
+  } },
   { d: '2026-12-06', e: '🛍️', t: {
     en: "Shop windows got a new look: big item cards, coin price tags and chunky buy buttons",
     ko: "가게에서 물건 사는 창이 새로워졌어요. 큰 물건 그림, 동전 가격표, 통통한 사기 버튼",
@@ -147,18 +160,5 @@ export const NEWS = [
     vi: "Jamsil nay theo bản đồ thật: Modu Tower thon hơn, HANEUL MALL dưới chân tháp, mái vòm kính",
     pt: "Jamsil agora segue o mapa real: Modu Tower mais esguia, HANEUL MALL aos seus pés, cúpula de vidro",
     ar: "جامسيل الآن وفق الخريطة الحقيقية: برج مودو أكثر رشاقة، وهانول مول عند قدمه، وقبة زجاجية",
-  } },
-  { d: '2026-12-03', e: '💼', t: {
-    en: "Your wallet now shows your Seoul Bank savings and deposits and your Modu Securities shares",
-    ko: "지갑에서 서울은행 통장·정기예금 잔고와 모두증권 주식 평가액을 함께 볼 수 있어요",
-    ja: "財布でソウル銀行の預金・定期預金とモドゥ証券の株の評価額が見られます",
-    zh: "钱包里可以看到首尔银行的活期、定期存款和MODU证券的股票市值",
-    es: "Tu cartera ya muestra tus ahorros del Banco de Seúl y el valor de tus acciones de Modu Securities",
-    fr: "Ton portefeuille montre ton épargne à la Banque de Séoul et la valeur de tes actions Modu Securities",
-    id: "Dompet kini menampilkan tabungan dan deposito Bank Seoul serta nilai sahammu di Modu Securities",
-    th: "กระเป๋าเงินแสดงเงินออมและเงินฝากประจำธนาคารโซล และมูลค่าหุ้นโมดูซีเคียวริตีส์แล้ว",
-    vi: "Ví giờ hiện tiền tiết kiệm, tiền gửi Ngân hàng Seoul và giá trị cổ phiếu Modu Securities",
-    pt: "Sua carteira agora mostra a poupança do Banco de Seul e o valor das suas ações da Modu Securities",
-    ar: "محفظتك تعرض الآن توفيرك وودائعك في بنك سيول وقيمة أسهمك في مودو للأوراق المالية",
   } },
 ];
