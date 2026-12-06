@@ -1458,6 +1458,11 @@ export const TH = {
   "words.level.2": "กลาง",
   "words.level.3": "สูง",
   "words.soon": "คำศัพท์ระดับนี้กำลังเตรียมอยู่ ลองระดับอื่นก่อนนะ!",
+  "words.streak": "ต่อเนื่อง {d} วัน · วันนี้ {n}/{need} ข้อ",
+  "words.streakDone": "ต่อเนื่อง {d} วัน · วันนี้ครบแล้ว!",
+  "words.streakHow": "ตอบวันละ {need} ข้อเพื่อรักษาสถิติต่อเนื่อง ทุก {every} วันติดกันรับ {pay} ขาดวันเดียวเริ่มใหม่",
+  "words.streakUp": "วันที่ {d} ติดต่อกัน!",
+  "words.streakBonus": "เรียนติดกัน {d} วัน! โบนัส +{pay}",
   "words.learnedOf": "จำได้ {d} / {n}",
   "words.statLearned": "จำได้แล้ว",
   "words.statLearning": "กำลังเรียน",
@@ -1495,4 +1500,5 @@ export const TH = {
   "words.err.none": "คำถามนั้นหมดเวลาแล้ว ไปข้อต่อไปกัน",
   "words.err.network": "เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ ลองอีกครั้ง",
   "ledger.vocab": "จำคำศัพท์ได้ (สถาบันภาษา)",
+  "ledger.vocabStreak": "โบนัสเรียนต่อเนื่อง (สถาบันภาษา)",
 };

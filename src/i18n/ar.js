@@ -1458,6 +1458,11 @@ export const AR = {
   "words.level.2": "متوسط",
   "words.level.3": "متقدم",
   "words.soon": "كلمات هذا المستوى قيد الإعداد. جرّب مستوى آخر الآن!",
+  "words.streak": "سلسلة {d} أيام · اليوم {n}/{need} إجابات",
+  "words.streakDone": "سلسلة {d} أيام · أنجزت اليوم!",
+  "words.streakHow": "أجب عن {need} أسئلة يوميًا لتحافظ على سلسلتك. كل {every} أيام متتالية: {pay}. إن فاتك يوم تبدأ من جديد.",
+  "words.streakUp": "اليوم {d} من سلسلتك!",
+  "words.streakBonus": "{d} أيام متتالية! مكافأة السلسلة +{pay}",
   "words.learnedOf": "حُفظ {d} / {n}",
   "words.statLearned": "محفوظة",
   "words.statLearning": "قيد التعلّم",
@@ -1495,4 +1500,5 @@ export const AR = {
   "words.err.none": "انتهى وقت هذا السؤال. إليك التالي.",
   "words.err.network": "تعذّر الوصول إلى الخادم. حاول مرة أخرى.",
   "ledger.vocab": "حفظ كلمة (الأكاديمية)",
+  "ledger.vocabStreak": "مكافأة الدراسة المتتالية (الأكاديمية)",
 };
