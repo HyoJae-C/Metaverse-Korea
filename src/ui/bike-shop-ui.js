@@ -160,9 +160,9 @@ export function createBikeShop(game) {
       const none2 = el('button', 'chip skin-pat' + (!skin.pattern ? ' on' : ''), L(BIKE_TEXT.none));
       none2.onclick = () => pickSkin('pattern', null);
       pg.append(none2, ...conf.patterns.map(patternChip));
-      // Pedal Lab's Christmas sleigh (BODY_SKINS), and wherever it was bought,
+      // The Christmas sleigh (BODY_SKINS) is sold at Pop-up B; once bought,
       // the sleigh you have can be put on or off at any ride shop.
-      const bodies = Object.keys(BODY_SKINS).filter((id) => sid === 'pedal' || garage.hasBody(id));
+      const bodies = Object.keys(BODY_SKINS).filter((id) => garage.hasBody(id)); // (sold at Pop-up B, Seongsu: put on or off here)
       if (bodies.length) {
         const bg = section('🎄 ' + L(BIKE_TEXT.xmas));
         const off = el('button', 'chip skin-pat' + (!skin.body ? ' on' : ''), L(BIKE_TEXT.none));

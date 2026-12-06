@@ -199,7 +199,7 @@ import { DISTRICT_NAME } from './ui/district-names.js';
 import { Music, Sfx } from './core/music.js';
 import { MotionSound, honkKind, honkMsg, parseHonk, hearGain } from './core/motion-sound.js';
 import { SoundFiles } from './core/sound-files.js';
-import { Garage, BIKE_MODELS, RIDE_ICON as VEHICLE_ICON, rideCode } from './core/bike-garage.js';
+import { Garage, BODY_SKINS, BIKE_MODELS, RIDE_ICON as VEHICLE_ICON, rideCode } from './core/bike-garage.js';
 import { Wallet, demoAd, opIdFor, newOpId } from './core/wallet.js';
 import { PROMOS } from './data/promos.js';
 import { won } from './core/money.js';
@@ -2173,6 +2173,26 @@ const shop = new ShopUI({
   onUmbrella: (product) => buyUmbrella(product),
   onOutfit: (product) => outfitAction(product.item || product.outfit),
   onRent: (product) => rentHanbok(product),
+  // The Christmas sleigh bike skin sold at Pop-up B (core/bike-garage.js BODY_SKINS).
+  ride: {
+    info: (id) => {
+      const B = BODY_SKINS[id];
+      if (!B) return null;
+      const end = garage.hasBody(id) ? garage.bodyEnd(id) : 0;
+      return { price: B.price, days: end ? Math.max(1, Math.ceil((end - Date.now()) / 86400000)) : 0, on: garage.s.skin.body === id };
+    },
+    act: (product) => {
+      const id = product.ride;
+      if (garage.hasBody(id)) { const on = garage.s.skin.body === id; garage.setBody(on ? null : id); applyRide(); return on ? 'off' : 'on'; }
+      const r = garage.buyBody(id, wallet);
+      refreshWallet();
+      if (r !== 'bought') return r === 'poor' ? 'poor' : null;
+      sfx.pop?.();
+      applyRide();
+      return 'on';
+    },
+    coins: () => wallet.coins,
+  },
   // Lighting shops: a lamp for your home (core/furniture.js), placed with Decorate.
   onFurniture: (product) => {
     const id = product.furniture;

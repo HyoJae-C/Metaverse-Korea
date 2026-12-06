@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { makeAnimal, swingEars, turn } from './pets.js';
 import { matCache } from './three-kit.js';
-import { makePetRudolph, makeReins } from './xmas-wear.js';
+import { makePetRudolph, makeReins, petHarness } from './xmas-wear.js';
 
 export const CLEAN_SECONDS = 45;
 // Like the real fine in Korea for not picking up after a dog (₩50,000).
@@ -98,7 +98,7 @@ export class Companion {
     r.set(tx, (owner.y || 0) + (bird ? 0.75 + Math.sin(this.phase * 6) * 0.04 : 0), tz);
     this.root.rotation.y = owner.ry;
     if (!this.rudolph) { this.rudolph = makePetRudolph(this.head); this.head.add(this.rudolph); }
-    if (!this.reins) { this.reins = makeReins(ahead - 0.62, 0.86 - (bird ? 0.75 : 0), bird ? 0.1 : 0.3 * (this.def.scale || 1)); this.root.add(this.reins); }
+    if (!this.reins) { this.reins = makeReins(ahead - 0.62, 0.62 - (bird ? 0.75 : 0), petHarness(this.body, this.def.kind)); this.root.add(this.reins); }
     this.rudolph.visible = this.reins.visible = true;
     const run = this.speed > 0.5;
     const step = run ? Math.sin(this.phase * 18) * 0.7 : 0;
