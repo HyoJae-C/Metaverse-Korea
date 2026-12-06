@@ -548,3 +548,5 @@ export function starterLayout(w, d) {
 // Pieces with a computer on them: walk up to one at home to trade
 // investments (game/invest.js). The free old desk's laptop is everyone's.
 export const COMPUTERS = new Set(['desk', 'f-gaming-desk']);
+// Wardrobes: walk up to one at home to dress (game/decor.js closetAct).
+export const CLOSETS = new Set(['f-najeon']);

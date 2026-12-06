@@ -1017,6 +1017,8 @@ export const AR = {
   "potato.expired": "لم يُبع {name} خلال {days} أيام وعاد إلى خزانتك.",
   "potato.wait": "لحظة…",
   "closet.retired": "متوقف",
+  "closet.drag": "اسحب للالتفاف ورؤية جانبك وظهرك",
+  "closet.open": "افتح الخزانة",
   "live.mic": "شغّل الميكروفون وغنِّ",
   "live.stop": "انزل عن المسرح",
   "live.mute": "كتم الميكروفون",

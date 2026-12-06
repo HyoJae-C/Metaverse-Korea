@@ -1023,6 +1023,8 @@ export const KO = {
   "potato.expired": "{name}이(가) {days}일 동안 안 팔려서 옷장으로 돌아왔어요.",
   "potato.wait": "잠깐만요…",
   "closet.retired": "단종",
+  "closet.drag": "드래그해서 옆·뒤를 돌려 봐요",
+  "closet.open": "옷장 열기",
   "live.mic": "마이크 켜고 노래하기",
   "live.stop": "무대에서 내려가기",
   "live.mute": "마이크 음소거",

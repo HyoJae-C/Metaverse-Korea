@@ -1017,6 +1017,8 @@ export const VI = {
   "potato.expired": "{name} không bán được trong {days} ngày nên đã về lại tủ đồ.",
   "potato.wait": "Chờ một chút…",
   "closet.retired": "Ngừng bán",
+  "closet.drag": "Kéo để xoay xem bên hông và phía sau",
+  "closet.open": "Mở tủ đồ",
   "live.mic": "Bật micro và hát",
   "live.stop": "Rời sân khấu",
   "live.mute": "Tắt tiếng micro",

@@ -83,7 +83,8 @@ export class BagUI {
   // extra() → nodes shown under the bag slots (the collection);
   // closet() → { ids (in the order bought), describe(id) → { emoji, name,
   // desc, worn, kind, price },
-  // actions(id, redraw) → buttons } for the Wardrobe tab (clothes you own),
+  // toggle(id) (a tap: on or off), actions(id, redraw) → buttons } for the
+  // Wardrobe tab (clothes you own),
   // shown as a grid like the bag's slots;
   // rides() → { nodes, count } for the Rides tab (bikes, boards, scooters you
   // own), or null to leave the tab out (only the basic bike).
@@ -256,8 +257,9 @@ export class BagUI {
 
   // The wardrobe as a grid like the bag: chips to show one kind (tops,
   // bottoms, hats, ...; only kinds you own), a sort chip, then one cell per
-  // piece (worn ones ticked) padded to a full row; the picked one shows what
-  // it is with Wear / Take off.
+  // piece (worn ones ticked) padded to a full row. A tap puts the piece on or
+  // takes it off (closet.toggle); the picked one shows what it is with Wear /
+  // Take off.
   closetBody(closet, el) {
     const all = closet.ids;
     if (!all.length) return [el('p', 'fine bag-closet-empty', L(BAG_TEXT.closetEmpty))];
@@ -294,7 +296,11 @@ export class BagUI {
         b.title = d.name;
         b.setAttribute('aria-label', d.name);
         if (d.worn) { b.classList.add('worn'); b.append(el('small', '', '✓')); }
-        b.onclick = () => { this.closetSel = id === this.closetSel ? null : id; this.render(); };
+        b.onclick = () => { // put it on (or take it off) at once: you see it on your character above the panel
+          this.closetSel = id;
+          if (closet.toggle) closet.toggle(id);
+          this.render();
+        };
       } else b.disabled = true;
       grid.append(b);
     }

@@ -1022,6 +1022,8 @@ export const EN = {
   "potato.expired": "{name} didn't sell in {days} days and is back in your closet.",
   "potato.wait": "One moment…",
   "closet.retired": "Retired",
+  "closet.drag": "Drag to turn and see your side and back",
+  "closet.open": "Open wardrobe",
   "live.mic": "Turn on the mic and sing",
   "live.stop": "Leave the stage",
   "live.mute": "Mute mic",

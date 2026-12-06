@@ -5,6 +5,19 @@
 // language (繁體中文 is made from zh; a language left out reads the English).
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
+  { d: '2026-12-06', e: '👗', t: {
+    en: "Open your Wardrobe and you stand big on screen: tap to try clothes on, drag to see your back",
+    ko: "옷장을 열면 내 캐릭터가 크게 나와요. 옷을 누르면 바로 입고 벗고, 드래그하면 옆과 뒤도 봐요",
+    ja: "クローゼットを開くとキャラクターが大きく映ります。服を押すとすぐ着替え、ドラッグで横や後ろも見られます",
+    zh: "打开衣橱，角色会大大地出现在画面上：点衣服马上穿脱，拖动还能看侧面和背面",
+    es: "Abre el armario y sales en grande: toca la ropa para probártela y arrastra para verte la espalda",
+    fr: "Ouvrez la garde-robe et vous voilà en grand : touchez pour essayer, glissez pour voir votre dos",
+    id: "Buka lemari dan karaktermu tampil besar: ketuk untuk mencoba baju, geser untuk melihat belakang",
+    th: "เปิดตู้เสื้อผ้าแล้วตัวละครจะโชว์ตัวใหญ่ แตะเสื้อผ้าเพื่อลองใส่ ลากเพื่อดูด้านข้างและด้านหลัง",
+    vi: "Mở tủ đồ là nhân vật hiện to: chạm để mặc thử, kéo để xem bên hông và phía sau",
+    pt: "Abra o guarda-roupa e você aparece grande: toque para provar roupas e arraste para ver as costas",
+    ar: "افتح الخزانة لتظهر بحجم كبير: اضغط لتجرب الملابس واسحب لترى ظهرك",
+  } },
   { d: '2026-12-06', e: '🛍️', t: {
     en: "Shop windows got a new look: big item cards, coin price tags and chunky buy buttons",
     ko: "가게에서 물건 사는 창이 새로워졌어요. 큰 물건 그림, 동전 가격표, 통통한 사기 버튼",
@@ -147,18 +160,5 @@ export const NEWS = [
     vi: "Jamsil nay theo bản đồ thật: Modu Tower thon hơn, HANEUL MALL dưới chân tháp, mái vòm kính",
     pt: "Jamsil agora segue o mapa real: Modu Tower mais esguia, HANEUL MALL aos seus pés, cúpula de vidro",
     ar: "جامسيل الآن وفق الخريطة الحقيقية: برج مودو أكثر رشاقة، وهانول مول عند قدمه، وقبة زجاجية",
-  } },
-  { d: '2026-12-03', e: '💼', t: {
-    en: "Your wallet now shows your Seoul Bank savings and deposits and your Modu Securities shares",
-    ko: "지갑에서 서울은행 통장·정기예금 잔고와 모두증권 주식 평가액을 함께 볼 수 있어요",
-    ja: "財布でソウル銀行の預金・定期預金とモドゥ証券の株の評価額が見られます",
-    zh: "钱包里可以看到首尔银行的活期、定期存款和MODU证券的股票市值",
-    es: "Tu cartera ya muestra tus ahorros del Banco de Seúl y el valor de tus acciones de Modu Securities",
-    fr: "Ton portefeuille montre ton épargne à la Banque de Séoul et la valeur de tes actions Modu Securities",
-    id: "Dompet kini menampilkan tabungan dan deposito Bank Seoul serta nilai sahammu di Modu Securities",
-    th: "กระเป๋าเงินแสดงเงินออมและเงินฝากประจำธนาคารโซล และมูลค่าหุ้นโมดูซีเคียวริตีส์แล้ว",
-    vi: "Ví giờ hiện tiền tiết kiệm, tiền gửi Ngân hàng Seoul và giá trị cổ phiếu Modu Securities",
-    pt: "Sua carteira agora mostra a poupança do Banco de Seul e o valor das suas ações da Modu Securities",
-    ar: "محفظتك تعرض الآن توفيرك وودائعك في بنك سيول وقيمة أسهمك في مودو للأوراق المالية",
   } },
 ];

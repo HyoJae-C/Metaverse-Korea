@@ -1023,6 +1023,8 @@ export const ZH = {
   "potato.expired": "{name}{days}天没卖出，已回到衣柜。",
   "potato.wait": "请稍等…",
   "closet.retired": "已停售",
+  "closet.drag": "拖动可以转身看侧面和背面",
+  "closet.open": "打开衣橱",
   "live.mic": "打开麦克风唱歌",
   "live.stop": "走下舞台",
   "live.mute": "麦克风静音",

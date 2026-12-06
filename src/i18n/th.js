@@ -1017,6 +1017,8 @@ export const TH = {
   "potato.expired": "{name} ขายไม่ออกใน {days} วัน จึงกลับเข้าตู้เสื้อผ้า",
   "potato.wait": "รอสักครู่…",
   "closet.retired": "เลิกขายแล้ว",
+  "closet.drag": "ลากเพื่อหมุนดูด้านข้างและด้านหลัง",
+  "closet.open": "เปิดตู้เสื้อผ้า",
   "live.mic": "เปิดไมค์แล้วร้องเพลง",
   "live.stop": "ลงจากเวที",
   "live.mute": "ปิดเสียงไมค์",

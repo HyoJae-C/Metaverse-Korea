@@ -1017,6 +1017,8 @@ export const ID = {
   "potato.expired": "{name} tidak laku dalam {days} hari dan kembali ke lemarimu.",
   "potato.wait": "Sebentar…",
   "closet.retired": "Tidak dijual lagi",
+  "closet.drag": "Geser untuk memutar dan melihat samping serta belakang",
+  "closet.open": "Buka lemari",
   "live.mic": "Nyalakan mikrofon dan bernyanyi",
   "live.stop": "Turun dari panggung",
   "live.mute": "Bisukan mikrofon",

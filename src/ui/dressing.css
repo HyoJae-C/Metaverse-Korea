@@ -1,0 +1,20 @@
+/* The dressing room (game/dressing-room.js): with the bag's Wardrobe open the
+   camera comes close in front of you, so the panel takes less of the screen
+   and leaves your character standing big above it. On a wide screen the
+   panel moves to the right and you stand in the middle. Loads with the room. */
+#bag-panel.dressing { max-height: min(46vh, 420px); }
+@media (min-width: 900px) and (min-aspect-ratio: 4/3) {
+  #bag-panel.dressing {
+    left: auto; right: 16px; transform: none; top: 16px; bottom: auto;
+    max-height: calc(100vh - 32px); width: min(400px, 34vw);
+  }
+}
+/* the action buttons would stand on you */
+body.dressing :is(#action-btn, #decor-btn) { visibility: hidden; }
+.dress-hint {
+  position: absolute; left: 50%; top: max(76px, calc(env(safe-area-inset-top) + 64px)); transform: translateX(-50%);
+  padding: 7px 14px; border-radius: 16px; border: 3px solid #4a3f35; background: #fffaf0; color: #4a3f35;
+  font-weight: 800; font-size: 14px; box-shadow: 0 4px 0 #0004; z-index: 6; pointer-events: none;
+  transition: opacity 0.5s;
+}
+.dress-hint.gone { opacity: 0; }
