@@ -65,7 +65,7 @@ export function createPetBond(game) {
     await load();
     for (const p of pets?.list || []) {
       const key = p.mine && greetKey(p.kind, pts(p.mine));
-      if (key) pets.welcome?.(p, t(key), game.me?.root.position);
+      if (key) pets.welcome?.(p, t(key), game.me?.root.position, game.me?.root.rotation.y);
     }
   }
 

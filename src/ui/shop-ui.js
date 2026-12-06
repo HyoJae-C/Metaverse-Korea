@@ -5,6 +5,7 @@ import { t, localName, getLanguage } from '../core/i18n.js';
 import { STYLES, SPRAYS, onSale } from '../core/perfume.js';
 import { hanbokById, RENT_HOURS } from '../data/hanbok.js';
 import { formatLeft } from '../core/hanbok-rental.js';
+import './buy-look.css'; // (the item card, cart and counter menu look; loads with the game)
 
 const fmt = (s, v = {}) => s.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? '');
 const PERFUME_SNIFF = { en: 'Smell the tester (free)', ko: '시향하기 (무료)', ja: 'テスターを試す（無料）', zh: '试闻（免费）', es: 'Probar (gratis)', ar: 'جرّب العطر (مجانًا)', vi: 'Thử mùi (miễn phí)', fr: 'Sentir le testeur (gratuit)', pt: "Cheirar o testador (grátis)", th: 'ดมเทสเตอร์ (ฟรี)', id: 'Coba tester (gratis)' };
@@ -168,6 +169,7 @@ export class ShopUI {
     const lang = getLanguage();
     const p = this.$('product-panel');
     p.hidden = false;
+    p.style.setProperty('--store', this.store?.colors?.sign || '');
     this.$('product-icon').textContent = ITEMS[product.furniture]?.emoji || MODEL_ICON[product.model] || '🛍️';
     this.$('product-icon').style.background = product.color;
     this.$('product-name').textContent = localName(product.name, lang);

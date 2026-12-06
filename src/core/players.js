@@ -327,11 +327,14 @@ export class RemotePlayers {
       if (p.target) this.tick?.(p, this, dt);
       if (p.pet) p.pet.fences = this.fences || null;
       if (p.pet) p.pet.update(dt, { x: r.position.x, z: r.position.z, y: r.position.y, ry: r.rotation.y }, !!p.target?.bk || !!p.target?.db, false); // (waits out of sight while they ride, a duck boat too)
+      // In a taxi (game/taxi.js sets cabHidden): not drawn, no name tag.
+      const cab = !!p.cabHidden;
+      if (cab !== !!p.cabWas) { p.cabWas = cab; if (!p.hidden) r.visible = !cab; }
       if (p.hidden || !p.target) continue; // not placed yet (see join)
       v.set(r.position.x, r.position.y + 1.55, r.position.z).project(camera);
       const visible = v.z < 1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1;
       const dist = camera.position.distanceTo(r.position);
-      const show = visible && dist < 60;
+      const show = visible && dist < 60 && !cab;
       const sx = (v.x * 0.5 + 0.5) * width, sy = (-v.y * 0.5 + 0.5) * height;
       // A flying operator (game/sky-flight.js, "fl") goes without a name
       // tag: just the costume up there. Chat bubbles still show.

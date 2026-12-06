@@ -15,6 +15,7 @@ import { graniteTexture, earthTexture, slabTexture, smallGate, PARAPET, GRANITE 
 
 const HIDE = 700; // m: past this from the wall, it is not drawn
 const STEP = 2; // m: the wall follows the ground in pieces this long
+const FOOT = 2.5; // m: the wall's stone goes this far below its low side's ground (the slope's mesh can sit up to ~2.3 m under the true ground between its corners: Yozi 2026-12-05, the sky showed under the wall)
 export const TRAIL_LOOK = {
   steep: 0.14, // the trail's climb (8°) from which it is stone steps
   rise: 0.16, // m: a step's height
@@ -57,7 +58,7 @@ export function buildNamsanWall({ scene, l, y, roads = [], buildings = [] }) {
           const at = (s) => {
             const x = ax + ux * s, z = az + uz * s;
             const g = y(x, z), lo = Math.min(y(x + nx, z + nz), y(x - nx, z - nz), g);
-            return { x, z, y0: lo - 0.6, y1: g + top };
+            return { x, z, y0: lo - FOOT, y1: g + top };
           };
           const A = at(s0), B = at(s1);
           const L = [A.x + nx, A.z + nz], Lb = [B.x + nx, B.z + nz], Rg = [A.x - nx, A.z - nz], Rb = [B.x - nx, B.z - nz];
@@ -79,7 +80,7 @@ export function buildNamsanWall({ scene, l, y, roads = [], buildings = [] }) {
       for (const [k, o] of [[0, 1], [p.length - 1, p.length - 2]]) {
         const [x0, z0] = p[k], [x1, z1] = p[o], len = Math.hypot(x0 - x1, z0 - z1) || 1;
         const ux = (x0 - x1) / len, uz = (z0 - z1) / len, nx = uz * T / 2, nz = -ux * T / 2, ex = x0 + ux * 0.2, ez = z0 + uz * 0.2;
-        const g = y(ex, ez), y0 = Math.min(g, y(ex + nx, ez + nz), y(ex - nx, ez - nz)) - 0.6, y1 = g + top;
+        const g = y(ex, ez), y0 = Math.min(g, y(ex + nx, ez + nz), y(ex - nx, ez - nz)) - FOOT, y1 = g + top;
         quad([ex - nx, y0, ez - nz], [ex + nx, y0, ez + nz], [ex + nx, y1, ez + nz], [ex - nx, y1, ez - nz], 0, T * U, y0 * V, y1 * V);
       }
     }

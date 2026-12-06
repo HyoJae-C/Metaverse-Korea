@@ -69,7 +69,7 @@ const DEN_CHANCE = 0.15; // of each new thing a pet thinks of doing ("now and th
 const BIRD_PERCH_CHANCE = 0.75; // a parrot is mostly on its perch or in its cage, and flies down for a walk now and then
 const ROAM = 0.5; // of the rest: a walk across the room (then the café animal's own mix: walk, sit, nap, play)
 const HOP = 0.6;
-const TRICK_SECONDS = { sit: 3, paw: 3.5, spin: 2, stand: 3.2, come: 5, roll: 2.4, jump: 2.2, shoulder: 9, dance: 4.5, hello: 3, name: 3.2, bow: 3.4, wave: 3.2 }; // seconds to hop in or out
+const TRICK_SECONDS = { sit: 3, paw: 3.5, spin: 2, stand: 3.2, come: 5, roll: 2.4, jump: 2.2, shoulder: 9, dance: 4.5, hello: 3, name: 3.2, bow: 4.6, wave: 3.6 }; // seconds to hop in or out
 
 // The pets of a home: café animals that also use the room's dog house and cat tower.
 export class HomePets extends Pets {
@@ -171,16 +171,30 @@ export class HomePets extends Pets {
   }
   // Its owner just came home (to: where they stand): it turns to them, pleased, and says its words.
   // A dog stands and bows like a gentleman and a cat waves a paw (Yozi 2026-12-03); anything else hops about, pleased.
-  welcome(p, text, to) {
+  welcome(p, text, to, ry = null) {
     if (p.trick) return;
     if (!p.den && to) p.face = p.root.rotation.y = Math.atan2(to.x - p.root.position.x, to.z - p.root.position.z);
     const hi = !p.den && (p.kind === 'dog' ? 'bow' : p.kind === 'cat' ? 'wave' : '');
-    if (hi) {
-      const at = to ? { x: to.x, y: to.y, z: to.z } : null;
-      p.trick = { name: hi, t: 0, who: () => at, len: TRICK_SECONDS[hi], from: [p.root.position.x, p.root.position.z], y0: 0 };
+    if (hi) { // (it first trots over to its owner, then greets them with its words: so it is seen, not missed while the room fades in)
+      p.trick = { name: hi, t: 0, who: () => to || null, len: TRICK_SECONDS[hi], from: [p.root.position.x, p.root.position.z], y0: 0, come: to ? -0.6 : null, says: text,
+        spot: to && ry != null ? this._greetSpot(p, to, ry) : null };
       p.state = 'idle'; p.t = 999; p.target = null;
-    } else if (!p.den) { p.state = 'happy'; p.t = 2.5; p.target = null; }
+      if (!to) this.say(p, text, TRICK_SECONDS[hi] + 1);
+      return;
+    }
+    if (!p.den) { p.state = 'happy'; p.t = 2.5; p.target = null; }
     this.say(p, text, 4.5);
+  }
+
+  // Where a pet greets its owner: in front of them and a little to one side (the dog left, the cat right), where
+  // the camera behind them sees it; nearer, or the other side, if furniture is there. Null: none free.
+  _greetSpot(p, to, ry) {
+    const side = p.kind === 'dog' ? -1 : 1;
+    for (const [f, sd] of [[1.6, 0.95], [1.2, 0.8], [1.6, -0.95], [1.2, -0.8], [0.9, 1.1], [0.9, -1.1]]) {
+      const x = to.x + Math.sin(ry) * f + Math.cos(ry) * sd * side, z = to.z + Math.cos(ry) * f - Math.sin(ry) * sd * side;
+      if (!this.blocked(x, z, this.radius * 0.85) && !this.list.some((q) => q !== p && q.trick?.spot && Math.hypot(q.trick.spot[0] - x, q.trick.spot[1] - z) < 0.6)) return [x, z];
+    }
+    return null;
   }
 
   // A trick its owner asked for (core/pet-bond.js TRICKS). who(): where the
@@ -202,6 +216,22 @@ export class HomePets extends Pets {
     const u = Math.min(1, k.t / k.len), wave = Math.sin(k.t * 9);
     const face = () => { if (o) turn(r, Math.atan2(o.x - r.position.x, o.z - r.position.z), dt * 2); };
     const [fl, fr] = p.legs; // (the front pair)
+    if (k.come != null) { // a greeting: a moment's wait, then over to its owner, stopping a little way off
+      k.come += dt; k.t = 0;
+      if (k.come < 0) return;
+      const [gx, gz, stop] = k.spot && !this.blocked(k.spot[0], k.spot[1], this.radius * 0.85) ? [k.spot[0], k.spot[1], 0.1] : o ? [o.x, o.z, 1.1] : [r.position.x, r.position.z, 1];
+      const d = Math.hypot(gx - r.position.x, gz - r.position.z);
+      if (d > stop && k.come < 3.5) {
+        const step = Math.min(d - stop, 1.8 * dt), nx = r.position.x + (gx - r.position.x) / d * step, nz = r.position.z + (gz - r.position.z) / d * step;
+        turn(r, Math.atan2(gx - r.position.x, gz - r.position.z), dt * 2);
+        if (!this.blocked(nx, nz, this.radius * 0.85)) { r.position.x = nx; r.position.z = nz; } else k.come = 3.5; // (something in the way: greet from here)
+        p.legs.forEach((l, i) => { l.rotation.x = (i % 2 ? 1 : -1) * Math.sin(k.come * 14) * 0.5; });
+        p.tail.rotation.y = Math.sin(k.come * 12) * 0.8;
+        return;
+      }
+      k.come = null; k.from = [r.position.x, r.position.z];
+      this.say(p, k.says, k.len + 1);
+    }
     let y = 0;
     if (p.kind === 'bird') { // a parrot's: on the floor or up on its perch, where it stands
       const [wl, wr] = p.wings, on = Math.sin(Math.min(1, u * 5, (1 - u) * 5) * Math.PI / 2); // (eases in and out)
@@ -224,16 +254,16 @@ export class HomePets extends Pets {
       if (k.name === 'paw') fr.rotation.x = -1.25 - Math.max(0, wave) * 0.25; // one paw held out, bobbing
     } else if (k.name === 'bow') { // greets its owner at the door like a gentleman: up on its hind legs, a paw on its chest, a deep bow
       face();
-      const up = Math.sin(Math.min(1, u * 4, (1 - u) * 5) * Math.PI / 2); // (stands up, and back down at the end)
-      const dip = u > 0.3 && u < 0.75 ? Math.sin((u - 0.3) / 0.45 * Math.PI) : 0; // (the bow, once it is up)
-      p.body.rotation.x = (-1.05 + dip * 0.45) * up; p.body.position.y = 0.16 * up;
-      p.head.rotation.x = dip * 0.6; fl.rotation.x = -0.3 * up; fr.rotation.x = -1.5 * up; // (the right paw across its chest)
+      const up = Math.sin(Math.min(1, u * 6, (1 - u) * 7) * Math.PI / 2); // (stands up, and back down at the end)
+      const dip = u > 0.35 && u < 0.72 ? Math.sin((u - 0.35) / 0.37 * Math.PI) : 0; // (a moment upright with its paw on its chest, the bow, then upright again)
+      p.body.rotation.x = (-1.1 + dip * 0.35) * up; p.body.position.y = 0.17 * up;
+      p.head.rotation.x = -0.15 * up + dip * 0.45; fl.rotation.x = -0.35 * up; fr.rotation.x = -1.55 * up; // (the right paw across its chest)
       p.tail.rotation.y = wave * 0.4;
     } else if (k.name === 'wave') { // greets its owner at the door: sits and waves one front paw
       face();
       const up = Math.sin(Math.min(1, u * 5, (1 - u) * 5) * Math.PI / 2);
-      p.body.rotation.x = -0.35; p.body.position.y = -0.04; p.head.rotation.z = Math.sin(k.t * 6) * 0.12 * up;
-      fr.rotation.x = -1.7 * up; fr.rotation.z = Math.sin(k.t * 10) * 0.45 * up; p.tail.rotation.y = wave * 0.3;
+      p.body.rotation.x = -0.7 * up; p.body.position.y = 0.06 * up; p.head.rotation.z = Math.sin(k.t * 6) * 0.15 * up; p.head.rotation.x = -0.15 * up;
+      fr.rotation.x = -2.2 * up; fr.rotation.z = Math.sin(k.t * 9) * 0.6 * up; fl.rotation.x = -0.3 * up; p.tail.rotation.y = wave * 0.3; // (sitting up tall, the paw high)
     } else if (k.name === 'spin') { // twice round on the spot, with a little hop
       r.rotation.y += dt * (Math.PI * 4 / k.len);
       y = Math.abs(Math.sin(k.t * 7)) * 0.1; p.tail.rotation.y = wave * 0.9;

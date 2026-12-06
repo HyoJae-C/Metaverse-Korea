@@ -177,12 +177,13 @@ export function namsanTower(g, y0 = 0) {
 export const NAMSAN_MAST = {
   at: [-22.8, 0.5], // units from the tower (OSM: centre 68.5 m west, 1.5 m south)
   approx: true,
-  h: 37.7, // units (113 m)
+  h: 37.7, // units (113 m): the lattice and antennas' shares below are of this
+  top: 41.3, // units (124 m): the pole's tip, measured on Yozi's night photo (2026-11-29); Yozi 2026-12-05: "첨탑 올리고"
   foot: 7.3, // units across at the ground (22 m)
   // [share of the height, units across]: the lattice's outline
   lattice: [[0, 7.3], [0.158, 3.9], [0.317, 1.3], [0.59, 0.94]],
   decks: [[0.158, 4.6], [0.317, 2.5], [0.59, 1.8], [0.737, 1.3], [0.873, 0.9]], // [share, across]
-  columns: [[0.59, 0.737, 0.4], [0.737, 0.873, 0.33], [0.873, 1, 0.13]], // [from, to, radius]: the antennas and the pole
+  columns: [[0.59, 0.737, 0.4], [0.737, 0.873, 0.33], [0.873, null, 0.13]], // [from, to, radius]: the antennas and the pole (to the top: null)
   bands: 7, // red and white bands up the whole mast
 };
 
@@ -218,9 +219,9 @@ function namsanMast(put, y0) {
   }
   for (const [f, w] of S.decks) put('white', new THREE.BoxGeometry(w, 0.22, w).translate(mx, y0 + f * H, mz));
   for (const [f1, f2, r] of S.columns) {
-    const y1 = f1 * H, y2 = f2 * H;
+    const y1 = f1 * H, y2 = f2 == null ? S.top : f2 * H;
     put(bandAt((y1 + y2) / 2), new THREE.CylinderGeometry(r, r, y2 - y1, 8).translate(mx, y0 + (y1 + y2) / 2, mz));
     if (r > 0.3) for (let k = 1; k < 5; k++) put('white', new THREE.CylinderGeometry(r + 0.14, r + 0.14, 0.3, 8).translate(mx, y0 + y1 + ((y2 - y1) * k) / 5, mz)); // the antennas stacked round it
   }
-  put('red', new THREE.SphereGeometry(0.25, 8, 6).translate(mx, y0 + H + 0.12, mz)); // the light on top
+  put('red', new THREE.SphereGeometry(0.25, 8, 6).translate(mx, y0 + S.top + 0.12, mz)); // the light on top
 }

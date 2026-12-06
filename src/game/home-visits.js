@@ -30,6 +30,7 @@ export const layoutMsg = (items) => 'hv:lay:' + JSON.stringify(items.map(([id, x
 }));
 // The host's wallpaper, floor and door (game/home-finish.js): [wall, floor, door] ids or null.
 export const finishMsg = (sel) => 'hv:fin:' + JSON.stringify([sel?.wall || null, sel?.floor || null, sel?.door || null]);
+export const lightMsg = (dark) => 'hv:lt:' + (dark ? 0 : 1); // the room lights: 1 on, 0 off
 export const kickMsg = (id) => 'hv:kick:' + id;
 // The host's pets at home (game/home-pets.js): [[item id, own name or 0], …].
 export const petsMsg = (list) => 'hv:pet:' + JSON.stringify(list.slice(0, 20));
@@ -49,6 +50,7 @@ export const trickMsg = (id, trick, who = '') => 'hv:trk:' + JSON.stringify([Str
 export const photoMsg = (id, src) => 'hv:ph:' + id + ':' + src;
 export function parseVisitMsg(e) {
   if (typeof e !== 'string' || !e.startsWith('hv:')) return null;
+  if (e.startsWith('hv:lt:')) return e === 'hv:lt:0' || e === 'hv:lt:1' ? { lt: e.endsWith('1') } : null;
   if (e.startsWith('hv:kick:')) return { kick: e.slice(8) };
   if (e.startsWith('hv:ph:')) { const id = e.slice(6, 42), src = e.slice(43); return isPhotoId(id) && e[42] === ':' && okSrc(src) ? { ph: { id, src } } : null; }
   if (e.startsWith('hv:tv:')) { try { const a = JSON.parse(e.slice(6)); return Array.isArray(a) && a.length === 3 && typeof a[0] === 'string' && a[0].length < 40 && Number.isFinite(a[1]) && Number.isFinite(a[2]) ? { tv: a } : null; } catch { return null; } }
@@ -116,6 +118,7 @@ export function createHomeVisits(game) {
       if (!hosting || !items || !game.others.players.size) return;
       game.net.sendEmote(layoutMsg(items));
       game.net.sendEmote(finishMsg(decor.finish?.current()));
+      game.net.sendEmote(lightMsg(decor.roomDark()));
       game.net.sendEmote(petsMsg(decor.petList?.() || []));
       for (const [id] of items) { // the pictures in the frames, once each
         const p = game.photos?.get(photoOfFrame(id));
@@ -223,6 +226,7 @@ export function createHomeVisits(game) {
       if (!guest || id !== guest.host.net) return true; // only the host's game speaks for the home
       if (m.lay) decor.showLayout(m.lay);
       if (m.fin) decor.finish?.show(m.fin);
+      if ('lt' in m) decor.showRoomLight(!m.lt);
       if (m.tvi) decor.tvVisit?.(m.tvi);
       if (m.pets) decor.showPets?.(m.pets);
       if (m.ps) decor.petStates?.(m.ps);

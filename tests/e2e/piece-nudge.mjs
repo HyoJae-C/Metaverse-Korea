@@ -2,6 +2,7 @@
 // 2026-12-02). Open the bed from the catalogue: ▲ moves it a quarter metre
 // away from the camera, ◀ ▶ sideways, held down it keeps going until the
 // wall stops it, and ↺ turns it back the other way. The layout is saved.
+// Carried, it goes a whole floor square at a time.
 //   npm run build && npx vite preview --port 4173 &
 //   node tests/e2e/piece-nudge.mjs http://localhost:4173/ [screenshot dir]
 import { chromium } from 'playwright';
@@ -80,6 +81,22 @@ assert((await saved())[2] === 0, '↺ undoes 🔄');
 await page.click('#piece-move'); await wait(300);
 assert(await page.isHidden('#piece-pad'), 'no arrows while it is carried');
 if (S) await page.screenshot({ path: `${S}/nudge-carry.png` });
+// Carried, it goes one floor square at a time, its edge on the floor's lines (Yozi 2026-12-05).
+const seen = [];
+for (let i = 0; i <= 30; i++) { await page.evaluate((x) => __mk.goto(x, 1, Math.PI), -1.5 + i * 0.1); await wait(120); seen.push((await bed())[0]); }
+const stops = [...new Set(seen.map((v) => v.toFixed(2)))].map(Number);
+const steps = stops.slice(1).map((v, i) => +(v - stops[i]).toFixed(2));
+assert(stops.length >= 5 && stops.length <= 8 && steps.every((d) => d === 0.5), `carried 3 m, it stops only a square apart: ${stops} (${steps})`);
+if (S) await page.screenshot({ path: `${S}/carry-square.png` });
+// Turning doesn't swing it; a step of mine is one square of its (Yozi 2026-12-06: a long fish tank leapt several squares).
+const [tx, tz] = await bed();
+const turned = [];
+for (const ry of [Math.PI * 0.8, Math.PI / 2, 0.3, 0, -Math.PI / 2, Math.PI]) { await page.evaluate((r) => __mk.goto(1.5, 1, r), ry); await wait(150); turned.push((await bed()).join()); }
+assert(turned.every((v) => v === [tx, tz].join()), `turning on the spot, it stays: ${turned}`);
+const walked = [];
+for (let i = 1; i <= 10; i++) { await page.evaluate(([z, r]) => __mk.goto(1.5, z, r), [1 + i * 0.1, i % 2 ? 0 : Math.PI / 2]); await wait(120); walked.push((await bed())[1]); }
+const hops = walked.map((v, i) => +(v - (i ? walked[i - 1] : tz)).toFixed(2));
+assert(hops.every((d) => d === 0 || Math.abs(d - 0.5) < 0.02) && Math.abs(walked.at(-1) - tz - 1) < 0.02, `walking (cm rounding allowed) 1 m while turning, it goes a square at a time: ${hops}`);
 assert(errors.length === 0, 'no page errors: ' + errors.join(' | '));
 await browser.close();
 console.log(process.exitCode ? 'piece nudge FAILED' : 'piece nudge ok');
