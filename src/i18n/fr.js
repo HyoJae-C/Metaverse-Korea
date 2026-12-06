@@ -148,6 +148,7 @@ export const FR = {
   'hi5.asked': '🙌 {name} veut un high five ! Appuie sur 🙌 à côté.',
   'hi5.done': '🙌 High five avec {name} !',
   'hi5.doneCoins': '🙌 High five avec {name} ! 🪙 +{coins}',
+  'hi5.doneFull': '🙌 High five avec {name} ! Les {n} récompenses du jour sont prises, à demain (heure coréenne).',
   'tee.wear': 'Porter',
   'tee.off': 'Enlever',
   'kpop.open': 'Choisir un clip',

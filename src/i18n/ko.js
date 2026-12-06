@@ -151,6 +151,7 @@ export const KO = {
   "hi5.asked": "🙌 {name}님이 하이파이브하재요! 옆에서 🙌를 눌러요.",
   "hi5.done": "🙌 {name}님과 하이파이브!",
   "hi5.doneCoins": "🙌 {name}님과 하이파이브! 🪙 +{coins}",
+  "hi5.doneFull": "🙌 {name}님과 하이파이브! 오늘 보상은 {n}명까지 다 받았어요. 내일(한국 시간) 다시 받아요.",
   "tee.wear": "입기",
   "tee.off": "벗기",
   "kpop.open": "뮤직비디오 고르기",

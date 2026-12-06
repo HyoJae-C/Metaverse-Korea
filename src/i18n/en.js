@@ -150,6 +150,7 @@ export const EN = {
   "hi5.asked": "🙌 {name} wants a high five! Press 🙌 next to them.",
   "hi5.done": "🙌 High five with {name}!",
   "hi5.doneCoins": "🙌 High five with {name}! 🪙 +{coins}",
+  "hi5.doneFull": "🙌 High five with {name}! Today's {n} paid high fives are used up, more coins tomorrow (Korean time).",
   "tee.wear": "Wear",
   "tee.off": "Take off",
   "kpop.open": "Pick a music video",

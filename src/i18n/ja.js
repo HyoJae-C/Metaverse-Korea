@@ -151,6 +151,7 @@ export const JA = {
   "hi5.asked": "🙌 {name}さんがハイタッチしたいそうです！そばで🙌を押して。",
   "hi5.done": "🙌 {name}さんとハイタッチ！",
   "hi5.doneCoins": "🙌 {name}さんとハイタッチ！ 🪙 +{coins}",
+  "hi5.doneFull": "🙌 {name}さんとハイタッチ！今日のコインは{n}人分もらいました。明日（韓国時間）またもらえます。",
   "tee.wear": "着る",
   "tee.off": "脱ぐ",
   "kpop.open": "MVを選ぶ",

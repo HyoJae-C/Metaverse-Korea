@@ -147,6 +147,7 @@ export const ES = {
   'hi5.asked': '🙌 ¡{name} quiere chocar los cinco! Pulsa 🙌 a su lado.',
   'hi5.done': '🙌 ¡Chocaste los cinco con {name}!',
   'hi5.doneCoins': '🙌 ¡Chocaste los cinco con {name}! 🪙 +{coins}',
+  'hi5.doneFull': '🙌 ¡Chocaste los cinco con {name}! Ya recibiste las {n} recompensas de hoy; mañana (hora de Corea) más.',
   'tee.wear': 'Poner',
   'tee.off': 'Quitar',
   'kpop.open': 'Elegir un videoclip',

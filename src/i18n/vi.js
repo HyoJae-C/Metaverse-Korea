@@ -148,6 +148,7 @@ export const VI = {
   'hi5.asked': '🙌 {name} muốn đập tay! Bấm 🙌 khi đứng cạnh họ.',
   'hi5.done': '🙌 Đã đập tay với {name}!',
   'hi5.doneCoins': '🙌 Đã đập tay với {name}! 🪙 +{coins}',
+  'hi5.doneFull': '🙌 Đã đập tay với {name}! Hôm nay đã nhận đủ {n} lần thưởng, mai (giờ Hàn) nhận tiếp.',
   'tee.wear': 'Mặc',
   'tee.off': 'Cởi ra',
   'kpop.open': 'Chọn một MV',
