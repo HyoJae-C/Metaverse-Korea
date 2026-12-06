@@ -1,9 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Grill, sideScore, doneness, medalFor, Medals, GOLDEN } from '../src/core/grill-game.js';
+import { Grill, sideScore, doneness, medalFor, Medals, GOLDEN, DONE, BURNT } from '../src/core/grill-game.js';
 
-test('golden scores best, raw scores low, burnt scores zero', () => {
+test('just done and golden both score full, raw scores low, burnt scores zero', () => {
   assert.equal(sideScore(GOLDEN), 1);
+  assert.equal(sideScore(DONE), 1); // (taste: just done is as right as golden)
+  assert.equal(sideScore(BURNT - 0.01), 1);
+  assert.ok(sideScore(DONE - 0.1) < 1 && sideScore(DONE - 0.1) > 0.5);
   assert.ok(sideScore(0.2) < 0.2);
   assert.equal(sideScore(1.1), 0);
   assert.equal(doneness(0.1), 'raw');
@@ -45,4 +48,23 @@ test('medals keep the best one and pay money for each new tier once', () => {
   assert.equal(m.add('grill', 'gold'), 17000); // silver + gold
   assert.equal(m.add('grill', 'silver'), 0);
   assert.equal(new Medals(storage).best('grill'), 'gold');
+});
+
+test('grill sync round-trips what others need to see', async () => {
+  const { grillSync, parseGrillSync } = await import('../src/core/grill-game.js');
+  const g = new Grill(() => 0.5);
+  g.step(5);
+  g.flip(1);
+  g.step(3);
+  g.serve(2);
+  const v = grillSync(7, g);
+  const back = parseGrillSync(v);
+  assert.equal(back.seatIndex, 7);
+  assert.equal(back.slices[1].down, 1);
+  assert.equal(back.slices[2].served, true);
+  assert.ok(Math.abs(back.slices[0].sides[0] - g.slices[0].sides[0]) <= 0.05);
+  g.step(60); // burnt to the max still fits one character
+  assert.ok(parseGrillSync(grillSync(0, g)));
+  assert.equal(grillSync(-1, g), undefined);
+  for (const bad of ['', '1.a00', 'x.a00a00a00a00', '1.z00a00a00a00', '1.a0fa00a00a00']) assert.equal(parseGrillSync(bad), null);
 });

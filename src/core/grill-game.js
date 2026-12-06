@@ -1,12 +1,15 @@
 // Samgyeopsal grilling minigame rules (no DOM, so it can be unit-tested).
 // Four slices of pork belly sit on the grill. The side facing down cooks;
-// tap a slice to flip it, and serve it once both sides are golden. Each side
-// is scored by how close it got to golden brown when it left the heat:
-// raw scores low, burnt scores zero. The round's score gives a medal.
+// tap a slice to flip it, and serve it once both sides are cooked. Once a
+// side is cooked through, how far to take it is taste (Yozi 2026-12-06:
+// "just done or golden brown, both are right"): anything from DONE up to
+// burnt scores full marks, raw scores less the rawer it is, burnt scores
+// zero. The round's score gives a medal.
 
 export const SLICES = 4;
-export const GOLDEN = 0.8; // perfect doneness of a side
-export const BURNT = 1.05; // past this a side is burnt
+export const DONE = 0.6; // a side is cooked through from here (just done)…
+export const GOLDEN = 0.8; // …golden brown here…
+export const BURNT = 1.05; // …and burnt past this
 export const MEDALS = [
   ['gold', 90, '🥇'],
   ['silver', 75, '🥈'],
@@ -14,10 +17,12 @@ export const MEDALS = [
 ];
 export const MEDAL_REWARD = { gold: 10000, silver: 7000, bronze: 5000 }; // first time each
 
-// One side's score, 0..1, from how cooked it is.
+// One side's score, 0..1, from how cooked it is: full from just done to
+// golden and on until it burns, less the rawer it is.
 export function sideScore(c) {
   if (c >= BURNT) return 0;
-  return Math.max(0, 1 - Math.abs(c - GOLDEN) / 0.4);
+  if (c >= DONE) return 1;
+  return Math.max(0, 1 - (DONE - c) / 0.4);
 }
 
 // Doneness label for a side: raw, cooking, golden, burnt.
@@ -91,4 +96,24 @@ export class Medals {
     try { this.storage?.setItem(MEDAL_KEY, JSON.stringify(this.m)); } catch { /* storage blocked */ }
     return coins;
   }
+}
+
+// What others in the restaurant see of our grill (the player state's "gr"):
+// "<seat index>." then three characters a slice: which side is down (a or b,
+// s once served) and how cooked each side is in tenths (base 36, 0..14).
+// Coarse on purpose: it changes about four times a second, not every frame.
+const LEVEL = (c) => Math.max(0, Math.min(14, Math.round(c * 10))).toString(36);
+export function grillSync(seatIndex, grill) {
+  if (!grill || seatIndex < 0) return undefined;
+  return seatIndex + '.' + grill.slices.map((s) => (s.served ? 's' : s.down ? 'b' : 'a') + LEVEL(s.sides[0]) + LEVEL(s.sides[1])).join('');
+}
+export function parseGrillSync(v) {
+  const m = /^(\d{1,3})\.((?:[abs][0-9a-e]{2}){4})$/.exec(String(v ?? ''));
+  if (!m) return null;
+  const slices = [];
+  for (let i = 0; i < SLICES; i++) {
+    const [st, a, b] = m[2].slice(i * 3, i * 3 + 3);
+    slices.push({ down: st === 'b' ? 1 : 0, served: st === 's', sides: [parseInt(a, 36) / 10, parseInt(b, 36) / 10] });
+  }
+  return { seatIndex: +m[1], slices };
 }

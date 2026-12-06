@@ -5,6 +5,19 @@
 // language (繁體中文 is made from zh; a language left out reads the English).
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
+  { d: '2026-12-06', e: '🥓', t: {
+    en: "Grill samgyeopsal at Dwaejimaru's tables: watch it brown, flip it, and friends at the table see it too",
+    ko: "돼지마루 삼겹살을 이제 식탁에서 직접 구워요. 고기 색을 보고 뒤집고, 같이 앉은 친구도 다 보여요",
+    ja: "テジマルのサムギョプサルをテーブルで焼こう。焼き色を見て裏返し、同じテーブルの友だちにも見えます",
+    zh: "在猪廊的桌上亲手烤五花肉：看颜色自己翻面，同桌的朋友也看得见",
+    es: "Asa samgyeopsal en las mesas de Dwaejimaru: mira cómo se dora, dale la vuelta y tus amigos lo ven",
+    fr: "Grillez le samgyeopsal à table chez Dwaejimaru : il dore, vous le retournez, vos amis le voient",
+    id: "Panggang samgyeopsal di meja Dwaejimaru: lihat warnanya, balik sendiri, teman semeja ikut melihat",
+    th: "ย่างซัมกยอบซัลที่โต๊ะร้านแทจีมารู ดูสีหมูแล้วพลิกเอง เพื่อนที่โต๊ะก็เห็นด้วย",
+    vi: "Nướng samgyeopsal ngay tại bàn ở Dwaejimaru: nhìn màu thịt rồi tự lật, bạn cùng bàn cũng thấy",
+    pt: "Grelhe samgyeopsal nas mesas do Dwaejimaru: veja dourar, vire você mesmo, e os amigos veem",
+    ar: "اشوِ السامغيوبسال على طاولات دواجيمارو: راقب لونه واقلبه بنفسك، ويراه أصدقاؤك على الطاولة",
+  } },
   { d: '2026-12-06', e: '🪟', t: {
     en: "Blinds and curtains for your home's windows, at two new shops on Gangnam's furniture street",
     ko: "집 창문에 블라인드와 커튼을 달아요. 강남 논현 가구거리에 새 가게 두 곳이 생겼어요",
@@ -147,18 +160,5 @@ export const NEWS = [
     vi: "Ví giờ hiện tiền tiết kiệm, tiền gửi Ngân hàng Seoul và giá trị cổ phiếu Modu Securities",
     pt: "Sua carteira agora mostra a poupança do Banco de Seul e o valor das suas ações da Modu Securities",
     ar: "محفظتك تعرض الآن توفيرك وودائعك في بنك سيول وقيمة أسهمك في مودو للأوراق المالية",
-  } },
-  { d: '2026-12-03', e: '📈', t: {
-    en: "Modu Securities: orders now go through at once. Each company's price changes at moments nobody knows",
-    ko: "모두증권 주문이 이제 바로 체결돼요. 가격은 종목마다 하루 1~8번, 아무도 모르는 순간에 바뀌어요",
-    ja: "モドゥ証券の注文がすぐ約定するように。価格は銘柄ごとに1日1〜8回、誰にも分からない時に変わります",
-    zh: "MODU证券现在下单立即成交。每只股票的价格每天变动1到8次，没人知道是什么时候",
-    es: "Modu Securities: las órdenes se ejecutan al instante. Cada precio cambia en momentos que nadie conoce",
-    fr: "Modu Securities : les ordres s'exécutent tout de suite. Chaque prix change à des moments inconnus de tous",
-    id: "Modu Securities: order kini langsung terlaksana. Harga tiap perusahaan berubah pada saat yang tak diketahui",
-    th: "โมดูซีเคียวริตีส์: คำสั่งสำเร็จทันทีแล้ว ราคาแต่ละบริษัทเปลี่ยนในจังหวะที่ไม่มีใครรู้",
-    vi: "Modu Securities: lệnh nay khớp ngay. Giá mỗi công ty đổi vào những lúc không ai biết trước",
-    pt: "Modu Securities: as ordens agora saem na hora. Cada preço muda em momentos que ninguém conhece",
-    ar: "مودو للأوراق المالية: الطلبات تُنفَّذ فورًا الآن. سعر كل شركة يتغير في لحظات لا يعرفها أحد",
   } },
 ];
