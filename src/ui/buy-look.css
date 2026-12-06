@@ -19,7 +19,9 @@
   width: 30px; height: 30px; border: 3px solid var(--ink-line); background: var(--card); color: var(--ink);
   font-weight: 900; box-shadow: 0 2px 0 #0004;
 }
-.sheet.buy-look.buy-band > .sheet-x:first-child { position: absolute; top: 8px; right: 8px; float: none; margin: 0; }
+.sheet.buy-look.buy-band { overflow: hidden; } /* (the band's corners stay inside the card's round corners) */
+.sheet.buy-look.buy-band:is(#product-panel, #counter-panel) > .sheet-x:first-child { position: absolute; top: 9px; right: 10px; float: none; margin: 0; }
+#counter-panel.buy-look { overflow-y: auto; }
 .buy-outline, .buy-look.buy-band h3 {
   color: #fff;
   text-shadow: -2px -2px 0 var(--ink-line), 2px -2px 0 var(--ink-line), -2px 2px 0 var(--ink-line), 2px 2px 0 var(--ink-line), 0 3px 0 var(--ink-line);
@@ -46,10 +48,11 @@
 /* The item card in a shop: the thing itself stands on the shop's band. */
 #product-panel.buy-look { padding: 0 16px 14px; animation: buy-up 0.3s cubic-bezier(.3, 1.5, .5, 1) both; }
 #product-panel.buy-look::before { margin: 0 -16px; }
-#product-panel .product-head { align-items: flex-end; margin-top: -34px; padding-right: 0; gap: 12px; }
-#product-panel .product-head > div { padding-bottom: 2px; }
+#product-panel .product-head { align-items: flex-start; margin-top: -34px; padding-right: 0; gap: 12px; }
+#product-panel .product-head > div { padding-top: 3px; }
 #product-panel .product-head strong { margin-bottom: 6px; padding-right: 36px; font: 600 21px/1.15 var(--font-display); }
 #product-panel .product-head b { margin-top: 4px; }
+#product-panel .product-head b:empty { display: none; } /* (not for sale yet: no price, so no empty tag) */
 #product-panel .product-head b::before { content: '🪙'; margin-right: 4px; font-size: 15px; }
 #product-panel .product-icon {
   width: 82px; height: 82px; border-radius: 22px; font-size: 46px; border: 3px solid var(--ink-line);
