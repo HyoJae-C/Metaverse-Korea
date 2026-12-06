@@ -61,24 +61,23 @@ export function santaDriver(ms = Date.now()) {
 function santaHat() {
   const g = new THREE.Group();
   const red = new THREE.MeshLambertMaterial({ color: '#d8352f' }), white = new THREE.MeshLambertMaterial({ color: '#ffffff', emissive: '#6a6460' });
-  const crown = new THREE.Mesh(new THREE.SphereGeometry(0.39, 18, 10, 0, Math.PI * 2, 0, Math.PI * 0.47), red);
-  crown.position.set(0, 0.06, -0.01);
-  crown.scale.y = 0.8;
-  const band = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.06, 8, 22), white);
+  const crown = new THREE.Mesh(new THREE.SphereGeometry(0.355, 18, 10, 0, Math.PI * 2, 0, Math.PI * 0.47), red);
+  crown.position.set(0, 0.08, -0.01); // (over the beanie and its pompom)
+  const band = new THREE.Mesh(new THREE.TorusGeometry(0.345, 0.045, 8, 22), white);
   band.rotation.x = Math.PI / 2;
   band.position.set(0, 0.1, -0.01);
-  const cone = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.42, 14, 1, true), red);
-  cone.geometry.translate(0, 0.21, 0);
-  cone.position.set(0, 0.28, -0.12);
+  const cone = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.36, 14, 1, true), red);
+  cone.geometry.translate(0, 0.18, 0);
+  cone.position.set(0, 0.34, -0.1);
   cone.rotation.x = -2.1; // (flopped back)
-  const pom = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), white);
-  pom.position.set(0, 0.28 + 0.42 * Math.cos(2.1), -0.12 - 0.42 * Math.sin(2.1));
+  const pom = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 8), white);
+  pom.position.set(0, 0.34 + 0.36 * Math.cos(2.1), -0.1 - 0.36 * Math.sin(2.1));
   g.add(crown, cone, band, pom);
   return g;
 }
 // Where the driver sits: the left front seat (Korea drives on the right).
 // Smaller than a person on the street so the big chibi head fits under the roof.
-export const DRIVER_SEAT = { x: 0.4, y: 0.5, z: 0.1, scale: 0.64 };
+export const DRIVER_SEAT = { x: 0.4, y: 0.37, z: 0.1, scale: 0.8 };
 
 // An orange Seoul taxi (a plain four-door saloon): rounded body, tinted
 // see-through windows with the driver inside, silver wheel covers, yellow number plates, a TAXI sign on the
@@ -93,10 +92,10 @@ function buildTaxi(santa = false) {
   const body = phong('#ee8a3c'), glass = new THREE.MeshPhongMaterial({ color: '#3a4f63', shininess: 90, specular: 0x777777, transparent: true, opacity: 0.38, depthWrite: false }), dark = lam('#24252b'), chrome = phong('#d9dde3');
   const W = 1.8;
   add(profile([[-2.2, 0.3], [-2.27, 0.56], [-2.18, 0.86], [-1.5, 0.95], [1.05, 0.95], [1.85, 0.83], [2.22, 0.64], [2.2, 0.3]], [[-1.35, 0.4], [1.35, 0.4]], W, body), 0, 0, 0);
-  add(profile([[-1.5, 0.93], [-0.95, 1.42], [0.5, 1.44], [1.1, 0.93]], [], W - 0.22, glass), 0, 0, 0); // the windows
-  box(W - 0.2, 0.06, 1.38, body, 0, 1.45, -0.22); // roof
+  add(profile([[-1.5, 0.93], [-0.95, 1.56], [0.42, 1.58], [1.1, 0.93]], [], W - 0.22, glass), 0, 0, 0); // the windows
+  box(W - 0.2, 0.06, 1.38, body, 0, 1.59, -0.22); // roof (high: the big chibi heads inside fit under it)
   for (const s of [-1, 1]) {
-    box(0.03, 0.46, 0.12, body, s * (W / 2 - 0.105), 1.19, -0.2); // the pillar between the doors
+    box(0.03, 0.6, 0.12, body, s * (W / 2 - 0.105), 1.26, -0.2); // the pillar between the doors
     box(0.02, 0.58, 0.02, dark, s * (W / 2 + 0.002), 0.64, -0.2); // door seams
     box(0.02, 0.58, 0.02, dark, s * (W / 2 + 0.002), 0.64, 0.95);
     box(0.02, 0.58, 0.02, dark, s * (W / 2 + 0.002), 0.64, -1.35 + 0.42);
@@ -121,21 +120,21 @@ function buildTaxi(santa = false) {
   box(0.46, 0.13, 0.02, lam('#f2cf3a'), 0, 0.46, 2.27); // yellow plates (a taxi's)
   box(0.46, 0.13, 0.02, lam('#f2cf3a'), 0, 0.58, -2.29);
   // The roof sign.
-  box(0.62, 0.2, 0.26, lam('#fff4c2'), 0, 1.58, -0.2);
+  box(0.62, 0.2, 0.26, lam('#fff4c2'), 0, 1.72, -0.2);
   for (const s of [-1, 1]) {
     const sign = label(s > 0 ? '모두택시' : 'TAXI', 0.56, 0.16, '#fff4c2', '#e2621b'); // (모두택시 ahead, TAXI behind)
-    sign.position.set(0, 1.58, -0.2 + s * 0.132);
+    sign.position.set(0, 1.72, -0.2 + s * 0.132);
     if (s < 0) sign.rotation.y = Math.PI;
     g.add(sign);
   }
   // Inside: the seats' headrests and the steering wheel, then the driver.
   const seat = lam('#3b3a40');
   box(W - 0.34, 0.02, 2.5, lam('#2e2d33'), 0, 1.015, -0.25); // the dark cabin floor and dashboard
-  for (const x of [-0.4, 0.4]) box(0.34, 0.26, 0.12, seat, x, 1.12, -0.16); // front seats
-  box(1.3, 0.2, 0.12, seat, 0, 1.06, -1.2); // the back seat
+  for (const x of [-0.4, 0.4]) box(0.34, 0.3, 0.12, seat, x, 1.2, -0.16); // front seats
+  box(1.3, 0.26, 0.12, seat, 0, 1.12, -1.2); // the back seat
   const wheel = add(new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.03, 6, 16), dark), DRIVER_SEAT.x, 1.0, 0.62);
   wheel.rotation.x = -0.5;
-  const driver = createCharacter(santa ? { ...DRIVER_LOOK, head: 'beanie' } : DRIVER_LOOK);
+  const driver = createCharacter(santa ? { ...DRIVER_LOOK, head: 'beanie', hatColor: 'berry' } : DRIVER_LOOK);
   if (santa) driver.addProp('head', santaHat()); // (over a beanie, which tucks the hair in: core/model-pack.js HAT_CROWNS)
   g.userData.santa = santa;
   driver.root.userData.person = false; // (a part of the taxi, not a person culled when far)
