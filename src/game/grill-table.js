@@ -48,16 +48,22 @@ export const GRILL_LINES = {
   again: ['괜찮아요, 다시 해 봐요!', 'gwaenchanayo, dasi hae bwayo!', { en: "That's OK, let's try again!", ja: '大丈夫、もう一度やってみましょう！', zh: '没关系，再试一次吧！' }],
 };
 
-// The seven stages' looks: [lean, fat, grill marks 0..1, charred].
+// The seven stages' looks: [lean, fat, grill marks 0..1, charred, mixed].
+// 4 to 6 are mixed (Yozi 2026-12-06: one flat colour made 6 look burnt):
+// patches of the stage before and the stage's own colour, so the meat
+// browns unevenly as it really does and only 7 reads as burnt.
 export const STAGE_LOOK = [
-  [[232, 132, 134], [250, 234, 230], 0, false], // 1 raw
-  [[232, 162, 154], [250, 240, 232], 0, false], // 2 pink fading
-  [[222, 166, 150], [248, 236, 216], 0.1, false], // 3 pale pink
-  [[212, 178, 142], [246, 228, 190], 0.35, false], // 4 cooked through: no pink
-  [[190, 122, 64], [238, 190, 106], 0.7, false], // 5 golden
-  [[148, 86, 42], [206, 142, 66], 0.9, false], // 6 deep golden
-  [[58, 38, 26], [98, 66, 40], 1, true], // 7 burnt
+  [[232, 132, 134], [250, 234, 230], 0, false, false], // 1 raw
+  [[232, 162, 154], [250, 240, 232], 0, false, false], // 2 pink fading
+  [[222, 166, 150], [248, 236, 216], 0.1, false, false], // 3 pale pink
+  [[214, 180, 146], [246, 230, 194], 0.3, false, true], // 4 cooked through: no pink
+  [[200, 136, 76], [240, 200, 120], 0.55, false, true], // 5 golden
+  [[176, 106, 52], [228, 168, 86], 0.7, false, true], // 6 deep golden (still golden, not dark)
+  [[58, 38, 26], [98, 66, 40], 1, true, false], // 7 burnt
 ];
+// Patches (x, y, r) where a mixed stage keeps the stage before's colour;
+// the same on every piece (fixed, so nothing flickers).
+const PATCHES = [[4, 5, 4], [14, 3, 3], [25, 7, 4], [9, 15, 3.5], [20, 17, 4], [29, 20, 3], [5, 26, 4], [16, 28, 3.5], [26, 29, 3]];
 const css = (rgb, a = 1) => `rgba(${rgb.join(',')},${a})`;
 
 // A face of a piece at a stage: bands of lean and fat along the strip, grill
@@ -66,7 +72,7 @@ const faces = new Map();
 function faceTexture(stage) {
   let tex = faces.get(stage);
   if (tex) return tex;
-  const [lean, fat, mark, charred] = STAGE_LOOK[stage - 1];
+  const [lean, fat, mark, charred, mixed] = STAGE_LOOK[stage - 1];
   const cv = document.createElement('canvas');
   cv.width = 32; cv.height = 32; // (u: across the strip, v: along it)
   const g = cv.getContext('2d');
@@ -74,6 +80,19 @@ function faceTexture(stage) {
   for (const [a, b, col] of bands) { g.fillStyle = css(col); g.fillRect(a, 0, b - a, 32); }
   g.fillStyle = css(fat, 0.55);
   for (const [x, y, w, h] of [[7, 6, 2, 5], [16, 18, 3, 4], [26, 10, 2, 4]]) g.fillRect(x, y, w, h);
+  if (mixed) {
+    // Soft patches of the stage before (lighter), and a few of a little
+    // more done, blended in: uneven browning.
+    const [pl, pf] = STAGE_LOOK[stage - 2];
+    PATCHES.forEach(([x, y, r], n) => {
+      const col = n % 3 === 2 ? lean.map((v) => Math.round(v * 0.9)) : x < 5 || x > 28 ? pf : pl;
+      const grad = g.createRadialGradient(x, y, 0, x, y, r);
+      grad.addColorStop(0, css(col, 0.85));
+      grad.addColorStop(1, css(col, 0));
+      g.fillStyle = grad;
+      g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+    });
+  }
   if (mark > 0) {
     g.strokeStyle = `rgba(40,20,10,${0.2 + mark * 0.5})`;
     g.lineWidth = 3;
