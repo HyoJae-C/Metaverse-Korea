@@ -2982,6 +2982,21 @@
       ]
     },
     {
+      "id": "chandelier-house",
+      "category": "lifestyle",
+      "size": "small",
+      "at": [-1180.3, -667.7], "district": "euljiro",
+      "name": { "ko": "샹들리에 하우스", "en": "Chandelier House", "ja": "シャンデリアハウス", "zh": "吊灯之家" },
+      "tagline": { "en": "Chandeliers to hang from your ceiling", "ko": "천장에 거는 샹들리에", "ja": "天井から吊るすシャンデリア", "zh": "挂在天花板上的吊灯" },
+      "why": "Fictional shop next in the row of lighting shops; the real Euljiro/Cheonggyecheon lighting street is known for its chandelier shops (Yozi 2026-11-28).",
+      "colors": { "sign": "#3a2a4a", "awning": "#e8d9a8", "accent": "#fff8e6" },
+      "products": [
+        { "id": "buy-lamp-chandelier", "model": "furniture", "furniture": "lamp-chandelier", "color": "#ffe9b8", "name": { "en": "Crystal chandelier", "ko": "크리스탈 샹들리에", "ja": "クリスタルのシャンデリア", "zh": "水晶吊灯" }, "price": 280000, "desc": { "en": "Gold arms, six candle bulbs and strings of crystal drops. It hangs from the ceiling, so it can go over a table or a bed.", "ko": "금빛 팔 여섯 개에 촛불 전구와 크리스탈이 줄줄이 달렸어요. 천장에 걸어서 식탁이나 침대 위에도 달 수 있어요." } },
+        { "id": "buy-lamp-iron-chandelier", "model": "furniture", "furniture": "lamp-iron-chandelier", "color": "#ffe9b8", "name": { "en": "Iron candle chandelier", "ko": "철제 캔들 샹들리에", "ja": "アイアンのキャンドルシャンデリア", "zh": "铁艺蜡烛吊灯" }, "price": 140000, "desc": { "en": "A black iron wheel of eight candles on three chains, like an old hall's.", "ko": "쇠사슬 세 줄에 매단 검은 철제 바퀴에 초 여덟 개. 오래된 홀처럼요." } },
+        { "id": "buy-lamp-ring-chandelier", "model": "furniture", "furniture": "lamp-ring-chandelier", "color": "#ffe9b8", "name": { "en": "Ring light chandelier", "ko": "링 조명 샹들리에", "ja": "リングライトのシャンデリア", "zh": "环形吊灯" }, "price": 180000, "desc": { "en": "Three brass rings of soft light on thin wires, at three heights.", "ko": "가는 줄에 높이를 달리해 매단 황동 링 세 개가 은은하게 빛나요." } }
+      ]
+    },
+    {
       "id": "eulji-somok",
       "category": "lifestyle",
       "size": "small",
@@ -3139,6 +3154,40 @@
         {"id": "buy-f-tv-55", "model": "furniture", "furniture": "f-tv-55", "color": "#f3e5c8", "name": {"en": "55-inch TV", "ko": "55인치 TV", "ja": "55インチテレビ", "zh": "55英寸电视"}, "price": 300000, "desc": {"en": "A 55-inch flat TV. Pick a stand or the wall when you buy it. Switch it on at home for MODU NEWS, the game's update news.", "ko": "55인치 평면 TV예요. 살 때 스탠드형과 벽걸이형 중에 골라요. 집에서 켜면 게임 업데이트 소식을 전하는 모두뉴스가 나와요."}},
         {"id": "buy-f-tv-65", "model": "furniture", "furniture": "f-tv-65", "color": "#f3e5c8", "name": {"en": "70-inch TV", "ko": "70인치 TV", "ja": "70インチテレビ", "zh": "70英寸电视"}, "price": 800000, "desc": {"en": "A 70-inch flat TV, a size up. Pick a stand or the wall when you buy it. Switch it on at home for MODU NEWS, the game's update news.", "ko": "한 치수 큰 70인치 평면 TV예요. 살 때 스탠드형과 벽걸이형 중에 골라요. 집에서 켜면 게임 업데이트 소식을 전하는 모두뉴스가 나와요."}},
         {"id": "buy-f-tv-85", "model": "furniture", "furniture": "f-tv-85", "color": "#f3e5c8", "name": {"en": "98-inch TV", "ko": "98인치 TV", "ja": "98インチテレビ", "zh": "98英寸电视"}, "price": 2000000, "desc": {"en": "A 98-inch TV with a soundbar: over two metres of screen. Pick a stand or the wall when you buy it. Switch it on at home for MODU NEWS, the game's update news.", "ko": "사운드바가 딸린 98인치 TV예요. 화면 폭이 2미터가 넘어요. 살 때 스탠드형과 벽걸이형 중에 골라요. 집에서 켜면 게임 업데이트 소식을 전하는 모두뉴스가 나와요."}}
+      ]
+    },
+    {
+      "id": "sallang-curtains",
+      "category": "lifestyle",
+      "size": "small",
+      "at": [-679.1, 895.1],
+      "sign": {"shape": "tall"},
+      "district": "gangnam",
+      "name": {"ko": "살랑 커튼", "en": "Sallang Curtains", "ja": "サルラン・カーテン", "zh": "轻拂窗帘"},
+      "tagline": {"en": "Pretty curtains for your windows", "ko": "창가를 예쁘게, 살랑이는 커튼", "ja": "窓辺をかわいく、そよぐカーテン", "zh": "让窗边更美的窗帘"},
+      "why": "Fictional showroom on the real Nonhyeon furniture street (Hakdong-ro east of Nonhyeon Station). Yozi 2026-12-06: blinds and curtains for the home's windows; the pretty curtains in Gangnam, three pieces a shop.",
+      "colors": {"sign": "#c98a96", "awning": "#f6e3e6", "accent": "#fff7f8"},
+      "products": [
+        {"id": "buy-f-curtain-ivory", "model": "furniture", "furniture": "f-curtain-ivory", "color": "#efe6d2", "name": {"en": "Ivory linen curtains", "ko": "아이보리 린넨 커튼", "ja": "アイボリーのリネンカーテン", "zh": "象牙色亚麻窗帘"}, "price": 80000, "desc": {"en": "Soft ivory linen curtains on a brass rod, for one window. Walk up to the window to open or close them.", "ko": "황동 봉에 건 부드러운 아이보리 린넨 커튼이에요. 창문 하나에 달고, 창가에 다가가서 걷거나 쳐요."}},
+        {"id": "buy-f-curtain-rose", "model": "furniture", "furniture": "f-curtain-rose", "color": "#e8b4bc", "name": {"en": "Rose frill curtains", "ko": "로즈 프릴 커튼", "ja": "ローズのフリルカーテン", "zh": "玫瑰色荷叶边窗帘"}, "price": 120000, "desc": {"en": "Dusty rose curtains with a gathered frill across the top, for one window. Walk up to the window to open or close them.", "ko": "위에 프릴을 잡은 더스티 로즈 커튼이에요. 창문 하나에 달고, 창가에 다가가서 걷거나 쳐요."}},
+        {"id": "buy-f-curtain-navy", "model": "furniture", "furniture": "f-curtain-navy", "color": "#2f3f63", "name": {"en": "Navy blackout curtains", "ko": "네이비 암막 커튼", "ja": "ネイビーの遮光カーテン", "zh": "藏青色遮光窗帘"}, "price": 110000, "desc": {"en": "Thick navy curtains that shut the view out, for one window. Walk up to the window to open or close them.", "ko": "바깥이 안 보이게 가려 주는 도톰한 네이비 커튼이에요. 창문 하나에 달고, 창가에 다가가서 걷거나 쳐요."}}
+      ]
+    },
+    {
+      "id": "haetbit-blinds",
+      "category": "lifestyle",
+      "size": "small",
+      "at": [-671.7, 905.6],
+      "sign": {"shape": "tall"},
+      "district": "gangnam",
+      "name": {"ko": "햇빛 블라인드", "en": "Haetbit Blinds", "ja": "ヘッピッ・ブラインド", "zh": "阳光百叶窗"},
+      "tagline": {"en": "Blinds to let the sun in or keep it out", "ko": "햇빛을 들이고 가리는 블라인드", "ja": "日差しを入れたり遮ったり、ブラインドの店", "zh": "遮阳透光的百叶窗"},
+      "why": "Fictional showroom on the real Nonhyeon furniture street (Hakdong-ro east of Nonhyeon Station). Yozi 2026-12-06: blinds and curtains for the home's windows; the pretty curtains in Gangnam, three pieces a shop.",
+      "colors": {"sign": "#8c6440", "awning": "#f4f1ea", "accent": "#fbf8f2"},
+      "products": [
+        {"id": "buy-f-blind-white", "model": "furniture", "furniture": "f-blind-white", "color": "#f4f1ea", "name": {"en": "White blind", "ko": "화이트 블라인드", "ja": "白いブラインド", "zh": "白色百叶窗"}, "price": 60000, "desc": {"en": "A white slat blind for one window. Walk up to the window to raise or lower it.", "ko": "창문 하나에 다는 하얀 블라인드예요. 창가에 다가가서 올리고 내려요."}},
+        {"id": "buy-f-blind-wood", "model": "furniture", "furniture": "f-blind-wood", "color": "#b98a5a", "name": {"en": "Wooden blind", "ko": "우드 블라인드", "ja": "ウッドブラインド", "zh": "木百叶窗"}, "price": 90000, "desc": {"en": "A warm wooden slat blind for one window. Walk up to the window to raise or lower it.", "ko": "창문 하나에 다는 따뜻한 나무 블라인드예요. 창가에 다가가서 올리고 내려요."}},
+        {"id": "buy-f-blind-bamboo", "model": "furniture", "furniture": "f-blind-bamboo", "color": "#d9c48c", "name": {"en": "Bamboo blind", "ko": "대나무 발", "ja": "竹のすだれ", "zh": "竹帘"}, "price": 70000, "desc": {"en": "A Korean bamboo blind (bal) that rolls up under its rod, for one window. Walk up to the window to roll it up or let it down.", "ko": "봉 아래로 돌돌 말아 올리는 대나무 발이에요. 창문 하나에 달고, 창가에 다가가서 올리고 내려요."}}
       ]
     },
     {

@@ -192,6 +192,7 @@ export const GROUPS = [
   [['gdW', 'gdE', 'teheranN', 'seochoN'], ['wide-pants', 'tteugae-knit', 'cap-yard'], { near: 'crossroads' }],
   [['gdE', 'gdW'], ['bitna-clinic', 'saebom-clinic', 'yunseul-derm'], { near: 'clinics' }],
   [['hakdongN', 'hakdongS'], ['saebyeok-living', 'saebyeok-bedroom', 'kkotjam-beds', 'danjang-dressroom', 'white-mood-living', 'white-mood-interior'], { near: 'furniture' }],  [['teheranN', 'teheranS', 'gdE'], ['teheran-tv'], { near: 'teheran' }], // (Yozi 2026-11-29: big TVs; last, so it takes a lot left free and no other shop moves)
+  [['hakdongN', 'hakdongS'], ['sallang-curtains', 'haetbit-blinds'], { near: 'furniture' }], // (Yozi 2026-12-06: curtains and blinds; after the rest, so they take lots left free and no other shop moves)
 ];
 // Why each moved shop is here (stores.json "why"). The clothes shops are
 // three of Euljiro's that belonged to no group there: its skirt shops and the
@@ -200,6 +201,7 @@ const FURNITURE = 'Fictional showroom on the real Nonhyeon furniture street: Hak
 const CLOTHES = 'Fictional shop by the Gangnam Station crossroads. Moved here from Euljiro, which had more clothes shops than its share (Yozi 2026-11-24).';
 const WHITE_MOOD = 'Fictional showroom on the real Nonhyeon furniture street (Hakdong-ro east of Nonhyeon Station). Yozi 2026-11-25: a white-tone interior, furniture, wallpaper and floors, in Gangnam; a little dearer than Euljiro.';
 const GAMING = 'Fictional shop beside Teheran Appliance Mart at the Gangnam Station corner of Teheran-ro (Yozi 2026-11-25: a gaming-style interior; Yozi picked the spot next to the appliance mart so home shopping is one stop).';
+const WINDOWS = 'Fictional showroom on the real Nonhyeon furniture street (Hakdong-ro east of Nonhyeon Station). Yozi 2026-12-06: blinds and curtains for the home\'s windows; the pretty curtains in Gangnam, three pieces a shop.';
 export const WHY = {
   'teheran-appliances': 'Fictional shop on the Gangnam Station corner where Teheran-ro starts (Yozi 2026-11-22: home appliances like a fridge and a washer, somewhere like Gangnam, not Sewoon Sangga; moved here from the Samseong end of Teheran-ro when Gangnam Station was built, Yozi 2026-11-24). The real Gangnam-daero has big electronics showrooms.',
   'bitna-clinic': 'Fictional clinic on Gangnam-daero between Gangnam Station and Sinnonhyeon, the real stretch with one of Seoul\'s biggest clusters of cosmetic clinics. Moved here from Seongsu (Yozi 2026-11-24).',
@@ -210,9 +212,10 @@ export const WHY = {
   'white-mood-living': WHITE_MOOD, 'white-mood-interior': WHITE_MOOD,
   'fullpower-gaming': GAMING, 'fullpower-gaming-room': GAMING,
   'teheran-tv': 'Fictional shop by Teheran Appliance Mart at the Gangnam Station corner of Teheran-ro (Yozi 2026-11-29: three bigger TVs for the home, on a stand or on the wall; its own shop because a furniture shop sells three pieces).',
+  'sallang-curtains': WINDOWS, 'haetbit-blinds': WINDOWS,
 };
 // The shops made new here, not moved from elsewhere.
-export const NEW_SHOPS = ['yunseul-derm', 'white-mood-living', 'white-mood-interior', 'fullpower-gaming', 'fullpower-gaming-room', 'teheran-tv'];
+export const NEW_SHOPS = ['yunseul-derm', 'white-mood-living', 'white-mood-interior', 'fullpower-gaming', 'fullpower-gaming-room', 'teheran-tv', 'sallang-curtains', 'haetbit-blinds'];
 
 // The lots each shop gets (local metres), and the screens' wall spots.
 export function placeShops(stores = readJson('stores.json').stores) {

@@ -83,7 +83,11 @@ export function decorateBoardCafe(store, { scene, block, stations, seats, w, d }
       const x = tx + sx, z = tz + sz;
       put(store.colors.sign, cube, x, SEAT_H - 0.03, z, 0.42, 0.06, 0.42);
       put('#5a3a28', cube, x, SEAT_H / 2 - 0.03, z, 0.06, SEAT_H, 0.06);
-      const seat = { x, z, ry, stand: [x + Math.sin(ry) * -0.6, z + Math.cos(ry) * -0.6] };
+      let stand = [x + Math.sin(ry) * -0.6, z + Math.cos(ry) * -0.6];
+      // A chair with its back to the shelf: up beside the table, toward the
+      // middle aisle, not into the shelf (Yozi 2026-12-06: stuck in it).
+      if (stand[1] < back + 0.52 + 0.4) stand = [tx + (tx < 0 ? 1.15 : -1.15), z - 0.05];
+      const seat = { x, z, ry, stand };
       seats.push(seat);
       // People already playing at the first table (the others are for the players: game/board-table.js).
       if (t === 0 && (sx !== 0 || sz > 0)) patrons.push({ x, z, ry, sit: true });

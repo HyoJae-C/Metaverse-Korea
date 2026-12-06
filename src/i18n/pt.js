@@ -51,6 +51,8 @@ export const PT = {
   "tip.8": "📒 O livro de contas no seu caderno ou carteira mostra para onde foi seu dinheiro.",
   "taxi.here": "o lugar que você escolheu",
   "taxi.shopWhere": "Local: {gu}",
+  "taxi.outside": "Os táxis param lá fora. Saia para a rua primeiro.",
+  "taxi.noRoad": "Nenhum carro chega aqui. Caminhe até uma rua para chamar um táxi.",
   "taxi.shopDo": "O que fazer: {what}",
   "taxi.clinicDo": "um novo visual ({what})",
   "taxi.to": "Para: {label}",

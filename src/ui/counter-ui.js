@@ -32,7 +32,7 @@ export class CounterUI {
     Object.assign(this, { root, onBuy, canGift, onGift });
   }
   get open() { return !this.root.hidden; }
-  show(store) { this.store = store; this.root.hidden = false; this.render(); }
+  show(store) { this.store = store; this.root.style.setProperty('--store', store?.colors?.sign || ''); this.root.hidden = false; this.render(); }
   close() { this.root.hidden = true; }
   render(note) {
     const s = this.store, lang = getLanguage();
