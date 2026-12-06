@@ -1450,6 +1450,11 @@ export const PT = {
   "words.level.2": "Intermediário",
   "words.level.3": "Avançado",
   "words.soon": "As palavras deste nível estão a caminho. Tente outro nível por enquanto!",
+  "words.streak": "Sequência de {d} dias · hoje {n}/{need} respostas",
+  "words.streakDone": "Sequência de {d} dias · hoje concluído!",
+  "words.streakHow": "Responda {need} perguntas por dia para manter a sequência. A cada {every} dias seguidos: {pay}. Perdeu um dia, começa de novo.",
+  "words.streakUp": "Dia {d} da sua sequência!",
+  "words.streakBonus": "{d} dias seguidos! Bônus de sequência +{pay}",
   "words.learnedOf": "{d} / {n} memorizadas",
   "words.statLearned": "memorizadas",
   "words.statLearning": "aprendendo",
@@ -1487,4 +1492,5 @@ export const PT = {
   "words.err.none": "O tempo dessa pergunta acabou. Aqui vai a próxima.",
   "words.err.network": "Não foi possível falar com o servidor. Tente de novo.",
   "ledger.vocab": "Palavra memorizada (academia)",
+  "ledger.vocabStreak": "Bônus de sequência de estudo (academia)",
 };
