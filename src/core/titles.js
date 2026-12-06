@@ -6,8 +6,8 @@
 // ranking board and the titles tab are game/weekly-titles.js, loaded on use.
 // Kept free of DOM code at import time so it can be unit-tested.
 
-export const TITLE_IDS = ['job', 'delivery', 'saver', 'student'];
-export const TITLE_ICON = { job: '💼', delivery: '🛵', saver: '🐷', student: '📚' };
+export const TITLE_IDS = ['job', 'delivery', 'saver', 'rich', 'fund', 'bike', 'student'];
+export const TITLE_ICON = { job: '💼', delivery: '🛵', saver: '🐷', rich: '💰', fund: '📈', bike: '🚲', student: '📚' };
 export const isTitle = (id) => TITLE_IDS.includes(id);
 // The words: i18n key 'title.<id>' (core/i18n.js t()).
 

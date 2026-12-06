@@ -1,0 +1,249 @@
+-- 104: three more weekly titles (Yozi 2026-12-07), after 103.
+-- Run once: Supabase → SQL Editor → New query → paste → Run. Safe to run again.
+--
+--   rich   주식부자    the most won made investing that week (모두증권)
+--   fund   펀드매니저  the best return that week, among players who had at
+--                      least title_settings.fund_min (₩1,000,000) at work
+--   bike   엄복동      the longest bike ride that week
+--
+-- Investing, all from the server's own records: what the player's
+-- investments were worth when the week began and when it ended (units held,
+-- worked back from invest_orders, at the prices of invest_prices then;
+-- waiting orders count at what they hold), plus the money that came out
+-- minus the money that went in during the week (coin_ledger 'invest_*').
+-- Buying or selling moves nothing by itself; only prices do. A week starts
+-- Wednesday 06:00, while the market is shut, so its starting prices are
+-- Tuesday's last ones. The return is that gain over the week's starting
+-- value plus what was bought during it.
+--
+-- Bike: the game's location report (report_where, every few seconds while
+-- moving) now says whether you are on a bike (not a skateboard, scooter,
+-- car or motorbike). The server adds the straight line between two bike
+-- reports at most 15 seconds apart, and drops a step faster than
+-- title_settings.bike_max (20 m/s, above the fastest tuned bike): a jump,
+-- a car, or a made-up position. Game metres; the board shows them x4 as the
+-- real distance, since the map is Seoul at a quarter.
+--
+-- Operator:
+--   update public.title_settings set fund_min = 1000000, bike_max = 20;
+--   This week's investing: select * from public.title_scores('rich', public.title_week());
+
+alter table public.title_settings add column if not exists fund_min bigint not null default 1000000 check (fund_min >= 0);
+alter table public.title_settings add column if not exists bike_max real not null default 20 check (bike_max > 0);
+
+alter table public.title_holders drop constraint if exists title_holders_kind_check;
+alter table public.title_holders add constraint title_holders_kind_check
+  check (kind in ('job', 'delivery', 'saver', 'rich', 'fund', 'bike', 'student'));
+
+-- ---------- bike ----------
+create table if not exists public.title_bike (
+  user_id uuid not null references auth.users (id) on delete cascade,
+  week timestamptz not null,
+  m double precision not null default 0, -- game metres
+  primary key (user_id, week)
+);
+alter table public.title_bike enable row level security;
+revoke all on public.title_bike from anon, authenticated;
+
+create table if not exists public.title_bike_last (
+  user_id uuid primary key references auth.users (id) on delete cascade,
+  x real not null,
+  z real not null,
+  at timestamptz not null
+);
+alter table public.title_bike_last enable row level security;
+revoke all on public.title_bike_last from anon, authenticated;
+
+-- 068's report_where, and p_ride: on a bike now.
+create or replace function public.report_where(p_name text, p_place text, p_x real, p_z real, p_away boolean, p_ride boolean) returns void
+language plpgsql security definer set search_path = public as $$
+declare
+  uid uuid := auth.uid();
+  l public.title_bike_last;
+  d double precision;
+  dt double precision;
+begin
+  if uid is null or p_x is null or p_z is null then return; end if;
+  if abs(p_x) > 100000 or abs(p_z) > 100000 or p_x = 'NaN'::real or p_z = 'NaN'::real then return; end if;
+  insert into public.player_where as w (user_id, name, place, x, z, away, updated_at)
+  values (uid, left(coalesce(p_name, ''), 16), left(coalesce(p_place, ''), 48), p_x, p_z, coalesce(p_away, false), now())
+  on conflict (user_id) do update
+    set name = excluded.name, place = excluded.place, x = excluded.x, z = excluded.z, away = excluded.away, updated_at = now()
+    where w.updated_at < now() - interval '1 second';
+  if not coalesce(p_ride, false) then
+    delete from public.title_bike_last where user_id = uid;
+    return;
+  end if;
+  select * into l from public.title_bike_last where user_id = uid;
+  if found then
+    if l.at > now() - interval '1 second' then return; end if; -- (too soon: keep the older point)
+    dt := extract(epoch from now() - l.at);
+    d := sqrt(power(p_x - l.x, 2) + power(p_z - l.z, 2));
+    if dt <= 15 and d <= dt * (select bike_max from public.title_settings where id = 1) then
+      insert into public.title_bike (user_id, week, m) values (uid, public.title_week(), d)
+      on conflict (user_id, week) do update set m = public.title_bike.m + excluded.m;
+    end if;
+  end if;
+  insert into public.title_bike_last (user_id, x, z, at) values (uid, p_x, p_z, now())
+  on conflict (user_id) do update set x = excluded.x, z = excluded.z, at = excluded.at;
+end $$;
+revoke all on function public.report_where(text, text, real, real, boolean, boolean) from public, anon;
+grant execute on function public.report_where(text, text, real, real, boolean, boolean) to authenticated;
+
+-- ---------- investing ----------
+-- A company's price at t (the last one made by then).
+create or replace function public.title_price(p_theme text, t timestamptz) returns numeric
+language sql stable security definer set search_path = public as $$
+  select price from public.invest_prices where theme = p_theme and at <= (t at time zone 'Asia/Seoul') order by at desc limit 1
+$$;
+revoke all on function public.title_price(text, timestamptz) from public, anon, authenticated;
+
+-- What uid's investments were worth at t: units held then (worked back from
+-- today's holdings and the orders since) at that moment's prices, waiting
+-- sells at what they hold and waiting buys at what was paid.
+create or replace function public.title_invest_value(uid uuid, t timestamptz) returns numeric
+language sql stable security definer set search_path = public as $$
+  with th as (
+    select theme from public.invest_holdings where user_id = uid
+    union select theme from public.invest_orders where user_id = uid
+  ), u as (
+    select th.theme,
+      coalesce((select h.units from public.invest_holdings h where h.user_id = uid and h.theme = th.theme), 0)
+      - coalesce((select sum(o.units) from public.invest_orders o where o.user_id = uid and o.theme = th.theme
+                  and o.side = 'buy' and o.status = 'filled' and o.done_at > t), 0)
+      + coalesce((select sum(o.units) from public.invest_orders o where o.user_id = uid and o.theme = th.theme
+                  and o.side = 'sell' and o.placed_at > t and o.status <> 'cancelled'), 0)
+      - coalesce((select sum(o.units) from public.invest_orders o where o.user_id = uid and o.theme = th.theme
+                  and o.side = 'sell' and o.placed_at <= t and o.status = 'cancelled' and o.done_at > t), 0)
+      + coalesce((select sum(o.units) from public.invest_orders o where o.user_id = uid and o.theme = th.theme
+                  and o.side = 'sell' and o.placed_at <= t and (o.status = 'pending' or o.done_at > t)), 0) as units,
+      coalesce((select sum(o.won) from public.invest_orders o where o.user_id = uid and o.theme = th.theme
+                and o.side = 'buy' and o.placed_at <= t and (o.status = 'pending' or o.done_at > t)), 0) as cash
+    from th
+  )
+  select coalesce(sum(greatest(u.units, 0) * coalesce(public.title_price(u.theme, t), 0) + u.cash), 0) from u
+$$;
+revoke all on function public.title_invest_value(uuid, timestamptz) from public, anon, authenticated;
+
+-- Per player who invested in the week starting w: gain (won) and base
+-- (the week's starting value plus what was bought during it).
+create or replace function public.title_invest(w timestamptz)
+returns table (user_id uuid, gain bigint, base bigint)
+language sql stable security definer set search_path = public as $$
+  with who as (
+    select h.user_id from public.invest_holdings h where h.units > 0
+    union select o.user_id from public.invest_orders o where o.placed_at < w + interval '7 days' and coalesce(o.done_at, now()) >= w
+  ), e as (select least(now(), w + interval '7 days') as t)
+  select who.user_id,
+    round(public.title_invest_value(who.user_id, e.t) - public.title_invest_value(who.user_id, w) + coalesce(c.cash, 0))::bigint,
+    round(public.title_invest_value(who.user_id, w) + coalesce(c.bought, 0))::bigint
+  from who cross join e
+  left join lateral (
+    select sum(l.n) as cash, -sum(l.n) filter (where l.kind = 'invest_buy') as bought
+    from public.coin_ledger l
+    where l.user_id = who.user_id and l.kind like 'invest\_%' and l.at >= w and l.at < e.t
+  ) c on true
+$$;
+revoke all on function public.title_invest(timestamptz) from public, anon, authenticated;
+
+-- ---------- rankings ----------
+-- 103's, with rich (won), fund (return in hundredths of a percent: 1234 =
+-- +12.34%) and bike (game metres).
+create or replace function public.title_scores(p_kind text, w timestamptz)
+returns table (user_id uuid, n bigint, last_at timestamptz)
+language sql stable security definer set search_path = public as $$
+  select r.user_id, count(*)::bigint, max(r.ended_at)
+  from public.job_runs r
+  where p_kind in ('job', 'delivery') and r.paid > 0 and r.ended_at >= w and r.ended_at < w + interval '7 days'
+    and case p_kind when 'delivery' then r.job = 'delivery' else r.job <> 'delivery' end
+    and not exists (select 1 from public.operators o where o.user_id = r.user_id)
+  group by r.user_id
+  union all
+  select v.user_id, v.n, w
+  from public.title_saved(w) v
+  where p_kind = 'saver' and v.n > 0
+    and not exists (select 1 from public.operators o where o.user_id = v.user_id)
+  union all
+  select v.user_id, case p_kind when 'rich' then v.gain else floor(v.gain * 10000.0 / v.base)::bigint end, w
+  from public.title_invest(w) v
+  where p_kind in ('rich', 'fund') and v.gain > 0
+    and (p_kind = 'rich' or v.base >= (select fund_min from public.title_settings where id = 1))
+    and not exists (select 1 from public.operators o where o.user_id = v.user_id)
+  union all
+  select b.user_id, floor(b.m)::bigint, w
+  from public.title_bike b
+  where p_kind = 'bike' and b.week = w and b.m >= 1
+    and not exists (select 1 from public.operators o where o.user_id = b.user_id)
+$$;
+revoke all on function public.title_scores(text, timestamptz) from public, anon, authenticated;
+
+create or replace function public.title_settle(w timestamptz) returns void
+language plpgsql volatile security definer set search_path = public as $$
+declare
+  need int;
+  k text;
+begin
+  if w + interval '7 days' > now() then return; end if;
+  insert into public.title_weeks (week) values (w) on conflict do nothing;
+  if not found then return; end if; -- someone else settled it
+  begin perform public.invest_catch_up(); exception when others then null; end; -- (prices up to now)
+  foreach k in array array['job', 'delivery', 'saver', 'rich', 'fund', 'bike'] loop
+    insert into public.title_holders (week, kind, user_id, n)
+    select w, k, s.user_id, s.n from public.title_scores(k, w) s
+    order by s.n desc, s.last_at asc, s.user_id limit 1;
+  end loop;
+  select student_days into need from public.title_settings where id = 1;
+  insert into public.title_holders (week, kind, user_id, n)
+  select w, 'student', s.user_id, s.n from public.title_study(w) s where s.n >= coalesce(need, 5);
+end $$;
+revoke all on function public.title_settle(timestamptz) from public, anon, authenticated;
+
+create or replace function public.title_wearers() returns jsonb
+language plpgsql volatile security definer set search_path = public as $$
+declare
+  w timestamptz := public.title_week();
+begin
+  perform public.title_settle(w - interval '7 days');
+  return jsonb_build_object('status', 'ok', 'until', (extract(epoch from w + interval '7 days') * 1000)::bigint)
+    || coalesce((select jsonb_object_agg(k, coalesce((select jsonb_agg(n.name) from public.title_holders h
+         join public.player_names n using (user_id) where h.week = w - interval '7 days' and h.kind = k), '[]'::jsonb))
+       from unnest(array['job', 'delivery', 'saver', 'rich', 'fund', 'bike', 'student']) k), '{}'::jsonb);
+end $$;
+revoke all on function public.title_wearers() from public;
+grant execute on function public.title_wearers() to anon, authenticated;
+
+create or replace function public.title_board() returns jsonb
+language plpgsql volatile security definer set search_path = public as $$
+declare
+  uid uuid := auth.uid();
+  w timestamptz := public.title_week();
+  k text;
+  out jsonb;
+  my_n bigint;
+  my_at timestamptz;
+begin
+  if uid is null then return jsonb_build_object('status', 'signin'); end if;
+  begin perform public.invest_catch_up(); exception when others then null; end;
+  out := public.title_wearers();
+  out := jsonb_build_object(
+    'status', 'ok',
+    'week', (extract(epoch from w) * 1000)::bigint,
+    'until', (extract(epoch from w + interval '7 days') * 1000)::bigint,
+    'need', (select student_days from public.title_settings where id = 1),
+    'fund_min', (select fund_min from public.title_settings where id = 1),
+    'wearers', out - 'status' - 'until',
+    'mine', coalesce((select jsonb_agg(kind) from public.title_holders where week = w - interval '7 days' and user_id = uid), '[]'::jsonb),
+    'study', jsonb_build_object('days', coalesce((select n from public.title_study(w) where user_id = uid), 0)));
+  foreach k in array array['job', 'delivery', 'saver', 'rich', 'fund', 'bike'] loop
+    my_n := null; my_at := null;
+    select s.n, s.last_at into my_n, my_at from public.title_scores(k, w) s where s.user_id = uid;
+    out := out || jsonb_build_object(k, jsonb_build_object(
+      'top', public.title_board_peek(k),
+      'me', case when my_n is null then jsonb_build_object('n', 0, 'rank', 0)
+                 else jsonb_build_object('n', my_n, 'rank', 1 + (select count(*) from public.title_scores(k, w) s
+                   where s.n > my_n or (s.n = my_n and s.last_at < my_at))) end));
+  end loop;
+  return out;
+end $$;
+revoke all on function public.title_board() from public, anon;
+grant execute on function public.title_board() to authenticated;

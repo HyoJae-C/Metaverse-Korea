@@ -6,7 +6,7 @@ import { L, fmt } from './pocha-ui.js';
 import { won } from '../core/money.js';
 import './titles.css';
 
-const KINGS = ['job', 'delivery', 'saver'];
+const KINGS = ['job', 'delivery', 'saver', 'rich', 'fund', 'bike'];
 const T = {
   board: { en: 'Weekly Ranking', ko: '주간 랭킹', ja: '週間ランキング', zh: '每周排行' },
   reset: { en: 'Resets Wednesday 06:00 (Korea) · {left} left', ko: '수요일 06:00 초기화 · {left} 남음', ja: '水曜06:00（韓国）にリセット · 残り{left}', zh: '周三06:00（韩国）重置 · 剩{left}' },
@@ -21,6 +21,9 @@ const T = {
   how_job: { en: 'Counts paid part-time shifts (mart, restaurant). Deliveries count for the delivery board.', ko: '돈을 받은 알바(마트·식당) 횟수예요. 배달은 배달왕에 따로 쳐요.', ja: '給料が出たバイト（マート・食堂）の回数。配達は配達王で数えます。', zh: '统计领到工资的打工（超市、餐厅）次数。外卖另计在外卖王。' },
   how_delivery: { en: 'Counts paid delivery runs.', ko: '돈을 받은 배달 횟수예요.', ja: '給料が出た配達の回数です。', zh: '统计领到工资的外卖次数。' },
   how_saver: { en: 'Counts what stayed in the bank all week: the least in your savings account this week, plus term deposits open the whole week.', ko: '일주일 내내 은행에 둔 돈이에요. 이번 주 통장에서 가장 적었던 금액 + 한 주 내내 들어 있던 정기예금.', ja: '1週間ずっと銀行にあったお金。今週の通帳の最低額＋1週間ずっと続いた定期預金。', zh: '一整周都存在银行的钱：本周存折的最低余额＋整周未到期的定期存款。' },
+  how_rich: { en: 'Counts the won made investing at Modu Securities this week: what your shares gained, sold or not.', ko: '이번 주 모두증권 투자로 번 돈이에요. 팔았든 안 팔았든 주식이 오른 만큼 쳐요.', ja: '今週モドゥ証券の投資で増えたお金。売っても売らなくても値上がり分を数えます。', zh: '本周在模都证券投资赚到的钱，卖没卖都按上涨部分计算。' },
+  how_fund: { en: 'Counts this week’s return on investing. Only players with {min} or more at work take part.', ko: '이번 주 투자 수익률이에요. {min} 이상 투자한 사람만 순위에 들어요.', ja: '今週の投資の利回り。{min}以上投資した人だけが順位に入ります。', zh: '本周投资收益率。投资{min}以上的人才进入排名。' },
+  how_bike: { en: 'Counts the distance ridden on a bike this week (the map is Seoul at a quarter, so it counts four times).', ko: '이번 주 자전거로 달린 거리예요. 지도가 실제의 4분의 1이라 4배로 쳐요.', ja: '今週自転車で走った距離。地図は実際の4分の1なので4倍で数えます。', zh: '本周骑自行车的距离。地图是真实首尔的四分之一，所以按4倍计算。' },
   studentHow: {
     en: 'Study words at the language school on {need} days of the week (10 questions make a day) and you wear “{title}” all next week. Everyone who does gets it.',
     ko: '어학당에서 한 주에 {need}일 단어 공부를 하면(하루 10문제) 다음 주 일주일 동안 「{title}」을 달아요. 채우면 누구나 받아요.',
@@ -109,8 +112,11 @@ export class TitlesUI {
   }
 
   kingBody(d, id) {
-    const out = [el('p', 'fine', tt('kingHow', { title: this.titleText(id) })), el('p', 'fine', tt('how_' + id))];
-    const amount = (n) => (id === 'saver' ? won(n) : tt('times', { n }));
+    const out = [el('p', 'fine', tt('kingHow', { title: this.titleText(id) })), el('p', 'fine', tt('how_' + id, { min: won(d.fund_min || 1000000) }))];
+    const amount = (n) => (id === 'saver' || id === 'rich' ? won(n)
+      : id === 'fund' ? '+' + (n / 100).toFixed(2) + '%'
+        : id === 'bike' ? (n * 4 / 1000).toFixed(1) + ' km'
+          : tt('times', { n }));
     const wearers = d.wearers?.[id] || [];
     if (wearers.length) out.push(el('p', 'rank-now', TITLE_ICON[id] + ' ' + tt('now', { name: wearers.join(', ') })));
     const list = el('ol', 'rank-list');

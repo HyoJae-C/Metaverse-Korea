@@ -42,3 +42,23 @@ test('every title has its words in every language', () => {
   for (const id of TITLE_IDS) assert.ok(EN['title.' + id], id);
   for (const [lang, s] of Object.entries(STRINGS)) for (const k of [...TITLE_IDS.map((id) => 'title.' + id), 'title.tab', 'rank.board']) assert.ok(s[k], lang + ' ' + k);
 });
+
+test('the location report says "on a bike" once the server takes it, and goes on without it before', async () => {
+  const { CloudSave } = await import('../src/core/cloud-save.js');
+  const sent = [];
+  const make = (has) => {
+    const c = new CloudSave(null);
+    c.user = { id: 'u' };
+    c.client = { rpc: async (fn, args) => { sent.push(args); return 'p_ride' in args && !has ? { error: { code: 'PGRST202' } } : {}; } };
+    return c;
+  };
+  const spot = { name: 'a', place: 'street', x: 1, z: 2, away: false, ride: true };
+  const ready = make(true);
+  assert.equal(await ready.reportWhere(spot), true);
+  assert.equal(sent.pop().p_ride, true);
+  const old = make(false);
+  assert.equal(await old.reportWhere(spot), true); // (104 not run: sent again without it)
+  assert.equal('p_ride' in sent.pop(), false);
+  await old.reportWhere(spot);
+  assert.equal(sent.length, 2); // (and not asked with it again)
+});

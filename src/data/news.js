@@ -7,7 +7,7 @@
 export const NEWS = [
   { d: '2026-12-07', e: '🏆', t: {
     en: "Weekly ranking by the notice boards: win the week or study 5 days, wear a title next week",
-    ko: "게시판 옆 주간 랭킹표: 알바왕·배달왕·저축왕 1등, 5일 공부한 모범생은 다음 주 칭호를 달아요",
+    ko: "게시판 옆 주간 랭킹표: 알바·배달·저축·주식·자전거 1등과 5일 공부한 모범생은 다음 주 칭호를 달아요",
     ja: "掲示板の横に週間ランキング：1位や5日勉強した模範生は来週、名前の上に称号を付けられます",
     zh: "留言板旁新增每周排行榜：拿第一或学习满5天，下周名字上方就能戴称号",
     es: "Ranking semanal junto a los tablones: gana la semana o estudia 5 días y lleva un título",
