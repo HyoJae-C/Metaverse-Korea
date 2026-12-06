@@ -319,6 +319,8 @@ html:not(.ui-hidden) .ui-shot, #hud:has(.sheet:not([hidden]), .overlay:not([hidd
   box-shadow: 0 2px 0 rgba(74, 63, 53, 0.15);
 }
 .nametag.me { background: var(--mint); }
+.nametag.zz { background: rgba(74, 63, 53, 0.55); color: #fff; font-style: italic; letter-spacing: 1px; animation: zz-float 2.4s ease-in-out infinite; }
+@keyframes zz-float { 50% { opacity: 0.55; } }
 body.on-ride .nametag, body.on-ride .bubble { display: none !important; }
 .bubble {
   font-size: 26px;

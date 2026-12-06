@@ -1626,7 +1626,7 @@ let onlineAll = 0, onlineToday = 0;
 let onlineOp = !!import.meta.env?.DEV, onlineOpFor = null;
 const ONLINE_SHOW_FROM = 5;
 const refreshOnline = () => {
-  const n = onlineAll || others.players.size + 1;
+  const n = onlineAll || others.connected + 1;
   const parts = [];
   if (onlineToday > 0) parts.push(['👣', onlineToday, t('hud.today', { n: onlineToday })]);
   if (onlineOp || n >= ONLINE_SHOW_FROM) parts.push(['🟢', n, t('hud.online', { n })]);
@@ -1704,6 +1704,8 @@ const SOLO = { sendState() {}, sendEmote() {}, sendLook() {}, disconnect() {} };
 let idleTimer = 0, sendTimer = 0;
 let teleports = 0; // how many times we jumped (taxi, map, warp), sent as st.tp
 let lastSent = null; // set to null to resend our state at once (e.g. when someone joins)
+// Off to the background: tell the people near once, so they show us asleep (Z.z.z, core/players.js) rather than losing us when our signal drops. Back: our next update wakes us.
+document.addEventListener('visibilitychange', () => { if (!document.hidden) lastSent = null; else if (lastSent && !tabParked) net.sendState({ ...lastSent, s: 0, zz: 1 }); });
 // Street rooms are split into cells (see net/area.js); a shop is one room.
 // Gifts between people in the same room (see startGift).
 const gifts = new GiftBox();
@@ -1781,7 +1783,7 @@ async function joinRoom(room, roomScene, area = null) {
       homeVisitsLoaded?.onJoin(p.id); // a visitor in my home: the furniture, or out (game/home-visits.js)
       liveStage.onJoin(p.id); // a singer on the live café's stage sends them the voice
     },
-    onLeave: (id) => { homeVisitsLoaded?.onLeave(id); boardGames.peerGone(id); folkYard.peerGone(id); liveStage.onLeave(id); sky.gone(id); heli.gone(id); if (iceRink.loaded) iceRink.gone(id); tandemGone(id); taxi.onLeave(id); others.leave(id); interior?.dartPins?.clear(id); refreshOnline(); },
+    onLeave: (id) => { homeVisitsLoaded?.onLeave(id); boardGames.peerGone(id); folkYard.peerGone(id); liveStage.onLeave(id); sky.gone(id); heli.gone(id); if (iceRink.loaded) iceRink.gone(id); tandemGone(id); taxi.onLeave(id); if (!others.keepAsleep(id)) others.leave(id); interior?.dartPins?.clear(id); refreshOnline(); },
     onState: (id, st) => {
       others.state(id, st);
       // Their taxi (game/taxi.js watchCab): only when it changes.
