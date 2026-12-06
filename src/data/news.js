@@ -5,6 +5,19 @@
 // language (繁體中文 is made from zh; a language left out reads the English).
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
+  { d: '2026-12-06', e: '🛤️', t: {
+    en: "Jongmyo: you can now cross the middle stone path, the spirits' way. When you can, walk on the side paths",
+    ko: "종묘 가운데 돌길(혼령의 길)도 이제 건널 수 있어요. 되도록 양옆 길로 걸어 주세요",
+    ja: "宗廟の中央の石畳（霊の道）も渡れるようになりました。なるべく両脇の道を歩いてください",
+    zh: "宗庙中间的石路（神灵之路）现在可以穿过了。请尽量走两侧的路",
+    es: "Jongmyo: ya puedes cruzar el camino central de piedra, el de los espíritus. Si puedes, ve por los laterales",
+    fr: "Jongmyo : tu peux maintenant traverser l'allée centrale, celle des esprits. Si tu peux, passe par les côtés",
+    id: "Jongmyo: jalur batu tengah, jalan para arwah, kini bisa dilewati. Kalau bisa, jalan di jalur samping",
+    th: "จงเมียว: ตอนนี้ข้ามทางหินกลางซึ่งเป็นทางของวิญญาณได้แล้ว ถ้าทำได้ กรุณาเดินทางด้านข้าง",
+    vi: "Jongmyo: giờ có thể băng qua lối đá giữa, lối của linh hồn. Nếu được, hãy đi lối hai bên",
+    pt: "Jongmyo: agora dá para cruzar o caminho de pedra do meio, o dos espíritos. Se puder, vá pelos lados",
+    ar: "جونغميو: يمكنك الآن عبور الممر الحجري الأوسط، طريق الأرواح. إن أمكن، امشِ على الممرين الجانبيين",
+  } },
   { d: '2026-12-04', e: '🔥', t: {
     en: "Study streak at the academy: answer 10 words a day, and every 7 days in a row pays ₩30,000",
     ko: "어학당 연속 공부: 하루 10문제씩 풀면 7일 연속마다 30,000원 보너스",
@@ -147,18 +160,5 @@ export const NEWS = [
     vi: "Modu Securities nay có tin cả ban đêm. Khi thị trường đóng cửa, hãy đặt lệnh trước cho giá mở cửa",
     pt: "A Modu Securities agora tem notícias à noite. Com o mercado fechado, reserve a ordem para a abertura",
     ar: "أخبار ليلية الآن في مودو للأوراق المالية. والسوق مغلق؟ احجز طلبك لسعر الافتتاح",
-  } },
-  { d: '2026-12-03', e: '🗼', t: {
-    en: "Jamsil follows the real map now: a sleeker Modu Tower, HANEUL MALL at its foot, a glass-domed store",
-    ko: "잠실을 실제 지도대로 다시 지었어요. 매끈해진 모두타워, 타워 발밑의 하늘몰, 유리 돔 백화점",
-    ja: "蚕室を実際の地図どおりに。すらりとしたモドゥタワー、足もとのハヌルモール、ガラスドームの百貨店",
-    zh: "蚕室按真实地图重建：更修长的Modu塔、塔脚下的天空购物中心、带玻璃穹顶的百货",
-    es: "Jamsil sigue ya el mapa real: Modu Tower más esbelta, HANEUL MALL a sus pies y cúpula de cristal",
-    fr: "Jamsil suit la vraie carte : Modu Tower plus élancée, HANEUL MALL à son pied, dôme de verre",
-    id: "Jamsil kini mengikuti peta asli: Modu Tower lebih ramping, HANEUL MALL di kakinya, kubah kaca",
-    th: "ชัมชิลสร้างใหม่ตามแผนที่จริง: Modu Tower เพรียวขึ้น HANEUL MALL อยู่ใต้ตึก ห้างมีโดมกระจก",
-    vi: "Jamsil nay theo bản đồ thật: Modu Tower thon hơn, HANEUL MALL dưới chân tháp, mái vòm kính",
-    pt: "Jamsil agora segue o mapa real: Modu Tower mais esguia, HANEUL MALL aos seus pés, cúpula de vidro",
-    ar: "جامسيل الآن وفق الخريطة الحقيقية: برج مودو أكثر رشاقة، وهانول مول عند قدمه، وقبة زجاجية",
   } },
 ];
