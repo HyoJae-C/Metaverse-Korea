@@ -5,9 +5,11 @@
 // needed.
 import { localName, getLanguage, t } from '../core/i18n.js';
 import {
-  GATE_X, TRACKS as METRO_TRACKS, DOOR_Z, STOP_SECONDS, FARE, lineAhead, stopsBetween,
+  GATE_X, TRACKS as METRO_TRACKS, DOOR_Z, STOP_SECONDS, FARE, HEADWAY, lineAhead, stopsBetween,
   streetStairs, hallStairsAt, outsideOf, ENTER_AT, HALL_EXIT_AT, stationAt, createReentry, stationName as withStationSuffix,
+  drawRouteMap, routeLayout, routeStationAt, villainFor,
 } from '../core/subway.js';
+import { stationMatches } from '../core/station-search.js';
 import { L, fmt } from '../ui/pocha-ui.js';
 import { SUBWAY_THEMES, STATION_THEMES } from '../data/subway-themes.js';
 
@@ -138,20 +140,90 @@ export function createSubway(stations, game) {
     if (from < 0 || stationStores.length < 2) return;
     const dir = METRO_TRACKS[t].dir;
     metroTab = 'all';
+    metroQuery = '';
+    $('train-search').value = '';
     metro = { from, t, dir, leaveAt: Date.now() + left * 1000, dest: null, arriveAt: 0 };
     const front = exitFront(from, 0);
-    game.enterStore({ ...front, store: TRAIN_STORE });
+    // Everyone who boards this train (same station, same track, same stop
+    // with the doors open) rides in the same car and sees each other
+    // (Yozi 2026-12-01: "see my friend in the train"). The timetable runs on
+    // the clock, so the train's number is the same on every device. Nobody
+    // else in the hall: nobody can be on this train, so stay off the server.
+    const company = (game.others?.players?.size || 0) > 0;
+    const cycle = trainCycle(t, Date.now());
+    const store = company ? { ...TRAIN_STORE, netRoom: `subway-train-${from}-${t}-${cycle}` } : TRAIN_STORE;
+    game.enterStore({ ...front, store });
     game.interior.front = front; // the map shows you at the station you left
-    game.goSolo(game.interior.scene); // a short ride: just you in the car
-    game.moveMeTo(game.interior.scene, 0, 0, dir > 0 ? Math.PI / 2 : -Math.PI / 2);
+    if (!company) game.goSolo(game.interior.scene); // just you in the car
+    // Step in somewhere along the aisle, so two riders don't stand inside each other.
+    game.moveMeTo(game.interior.scene, (Math.random() - 0.5) * 12, (Math.random() - 0.5) * 0.8, dir > 0 ? Math.PI / 2 : -Math.PI / 2);
     flashFade();
     game.sfx.pop?.();
     renderMetro();
+    showProgress(Date.now());
     $('train-panel').hidden = false;
+    // Now and then a noisy passenger rides this train (game/subway-villain.js).
+    const kind = forcedVillain !== undefined ? forcedVillain : villainFor(from, t, cycle);
+    if (kind) bringVillain(kind, metro);
   }
-  // The "where do you get off?" picker: recent stations on top, theme tabs,
-  // then the stations ahead in two columns (name, and how many stops).
-  let metroTab = 'all';
+  // The noisy passenger on this ride, or null.
+  let villain = null, forcedVillain; // (forcedVillain: ?debug tests pick one, or null for none)
+  function bringVillain(kind, ride) {
+    import('./subway-villain.js').then(({ createSubwayVillain }) => {
+      if (metro !== ride || !game.interior?.train) return; // off already
+      villain = createSubwayVillain({ kind, built: game.interior, me: game.me, passengers: () => game.interior?.patronNpcs || [] });
+      game.shop.toast('😬 ' + t('villain.aboard'));
+    }, (e) => console.warn('villain', e));
+  }
+  function dropVillain() { villain?.dispose(); villain = null; }
+  /** The 🤫 button when you're next to a noisy passenger. */
+  function villainAction(p) {
+    if (!villain?.near(p)) return null;
+    return { key: 'villain-shush', label: '🤫 ' + t('villain.shush'), run: () => { if (villain.shush()) { game.me.play?.('shrug'); setTimeout(() => game.shop.toast(t('villain.quiet')), 900); } } };
+  }
+  // The "where do you get off?" picker: a search box, recent stations, theme
+  // tabs (and the route map to tap a station on), then the stations ahead in
+  // two columns (name, and how many stops).
+  // The car's room: station, track and which train of the timetable (the
+  // doors are open mid-cycle, so a second or two of clock difference between
+  // devices still gives the same number).
+  const trainCycle = (t, now) => Math.floor((now / 1000 + METRO_TRACKS[t].offset) / HEADWAY);
+  const trainRoom = (from, t, now) => `subway-train-${from}-${t}-${trainCycle(t, now)}`;
+  let metroTab = 'all', metroQuery = '';
+  let mapCanvas = null; // made the first time the map tab opens
+  function routeMapCanvas() {
+    if (mapCanvas) return mapCanvas;
+    mapCanvas = document.createElement('canvas');
+    mapCanvas.className = 'train-map';
+    mapCanvas.onclick = (e) => {
+      const r = mapCanvas.getBoundingClientRect();
+      const k = routeStationAt(stations.length, (e.clientX - r.left) * mapCanvas.width / r.width, (e.clientY - r.top) * mapCanvas.height / r.height);
+      if (metro && k >= 0 && k !== metro.from) pickStop(k);
+    };
+    return mapCanvas;
+  }
+  const search = $('train-search');
+  search.oninput = () => {
+    metroQuery = search.value;
+    if (metroQuery.trim() && metroTab === 'map') metroTab = 'all';
+    renderMetro();
+    $('train-options').scrollTop = 0;
+  };
+  // The route map button: tap a station on the map; tap again for the list.
+  $('train-map-btn').onclick = () => {
+    if (!metro) return;
+    metroTab = metroTab === 'map' ? 'all' : 'map';
+    if (metroQuery) { metroQuery = ''; search.value = ''; }
+    renderMetro();
+    $('train-options').scrollTop = 0;
+    if (metroTab === 'map') scrollMapTo(metro.dest ?? metro.from);
+  };
+  search.onkeydown = (e) => {
+    e.stopPropagation(); // don't walk or honk while typing
+    if (e.key !== 'Enter' || e.isComposing) return;
+    const only = [...$('train-options').querySelectorAll('.train-stop')];
+    if (only.length === 1) { only[0].click(); search.blur(); }
+  };
   const RECENT_KEY = 'modu.metroRecent';
   const stationId = (k) => stations[k].id || stations[k].name?.en || String(k);
   function recentIds() {
@@ -177,7 +249,9 @@ export function createSubway(stations, game) {
     $('train-title').textContent = `🚇 ${L(metro.dir > 0 ? METRO_TEXT.up : METRO_TEXT.down)} · ${L(METRO_TEXT.pick)}`;
     const ahead = lineAhead(metro.from, metro.dir, n);
     const recent = recentIds().map((id) => ahead.find((k) => stationId(k) === id)).filter((k) => k != null);
-    $('train-recent').hidden = !recent.length;
+    search.placeholder = '🔍 ' + t('metro.search');
+    const searching = !!metroQuery.trim();
+    $('train-recent').hidden = !recent.length || searching;
     $('train-recent-label').textContent = t('metro.recent');
     $('train-recent-list').replaceChildren(...recent.map((k) => {
       const b = document.createElement('button');
@@ -188,20 +262,56 @@ export function createSubway(stations, game) {
     }));
     const tabs = [{ id: 'all', icon: '', key: 'metro.tab.all' }, ...SUBWAY_THEMES]
       .filter((th) => th.id === 'all' || ahead.some((k) => STATION_THEMES[stationId(k)]?.includes(th.id)));
-    if (!tabs.some((th) => th.id === metroTab)) metroTab = 'all';
-    $('train-tabs').hidden = tabs.length < 2;
+    if (metroTab !== 'map' && !tabs.some((th) => th.id === metroTab)) metroTab = 'all';
+    $('train-tabs').hidden = tabs.length < 2 || metroTab === 'map';
+    $('train-panel').classList.toggle('on-map', metroTab === 'map');
     $('train-tabs').replaceChildren(...tabs.map((th) => {
       const b = document.createElement('button');
-      b.className = 'train-tab' + (th.id === metroTab ? ' on' : '');
-      b.setAttribute('aria-pressed', th.id === metroTab);
+      const on = th.id === metroTab && !searching;
+      b.className = 'train-tab' + (on ? ' on' : '');
+      b.setAttribute('aria-pressed', on);
       b.textContent = (th.icon ? th.icon + ' ' : '') + t(th.key);
-      b.onclick = () => { metroTab = th.id; renderMetro(); $('train-options').scrollTop = 0; };
+      b.onclick = () => {
+        metroTab = th.id;
+        if (metroQuery) { metroQuery = ''; search.value = ''; }
+        renderMetro();
+        $('train-options').scrollTop = 0;
+      };
       return b;
     }));
-    const shown = metroTab === 'all' ? ahead : ahead.filter((k) => STATION_THEMES[stationId(k)]?.includes(metroTab));
-    $('train-options').replaceChildren(...shown.map(stopChip));
+    const mapBtn = $('train-map-btn'), onMap = metroTab === 'map';
+    mapBtn.textContent = onMap ? '📋 ' + t('metro.tab.all') : '🗺️ ' + t('metro.tab.map');
+    mapBtn.classList.toggle('on', onMap);
+    mapBtn.setAttribute('aria-pressed', onMap);
+    const opts = $('train-options');
+    opts.classList.toggle('map', metroTab === 'map');
+    if (metroTab === 'map') {
+      drawRouteMap(routeMapCanvas(), { stops: stations.map((x) => ({ name: x.name || {} })), index: metro.from, dest: metro.dest, lang: getLanguage() });
+      if (mapCanvas.parentNode !== opts) { // redrawn in place after a tap: keep the scroll
+        const hint = document.createElement('small');
+        hint.className = 'train-map-hint';
+        hint.textContent = '👆 ' + t('metro.mapTap');
+        opts.replaceChildren(hint, mapCanvas);
+      }
+    } else {
+      const shown = searching ? ahead.filter((k) => stationMatches(stations[k].name, metroQuery))
+        : metroTab === 'all' ? ahead : ahead.filter((k) => STATION_THEMES[stationId(k)]?.includes(metroTab));
+      if (shown.length) opts.replaceChildren(...shown.map(stopChip));
+      else {
+        const none = document.createElement('p');
+        none.className = 'fine train-none';
+        none.textContent = t('metro.none');
+        opts.replaceChildren(none);
+      }
+    }
     $('train-off').hidden = Date.now() >= metro.leaveAt;
     $('train-off').textContent = '🚪 ' + L(METRO_TEXT.getOff);
+  }
+  // Open the map with the picked (or your) station in the middle.
+  function scrollMapTo(k) {
+    const opts = $('train-options'), p = routeLayout(stations)[k];
+    if (!p) return;
+    requestAnimationFrame(() => { opts.scrollTop = Math.max(0, mapCanvas.offsetTop + p[1] / mapCanvas.height * mapCanvas.clientHeight - opts.clientHeight / 2); });
   }
   $('train-off').onclick = () => metroGetOff();
   function pickStop(k) {
@@ -209,8 +319,11 @@ export function createSubway(stations, game) {
     metro.dest = k;
     metro.chimed = false;
     const stops = stopsBetween(metro.from, k, metro.dir, stationStores.length);
-    metro.arriveAt = Math.max(Date.now(), metro.leaveAt) + stops * STOP_SECONDS * 1000;
+    metro.rideFrom = Math.max(Date.now(), metro.leaveAt);
+    metro.arriveAt = metro.rideFrom + stops * STOP_SECONDS * 1000;
+    metro.shown = null;
     renderMetro();
+    showProgress(Date.now());
   }
   // Off before the doors close: back onto the platform you boarded from.
   function metroGetOff() {
@@ -222,7 +335,25 @@ export function createSubway(stations, game) {
   }
   function endMetro() {
     metro = null;
+    dropVillain();
     $('train-panel').hidden = true;
+    $('train-progress').hidden = true;
+  }
+  // How far along the ride is (Yozi 2026-11-24: a long ride past many
+  // stations felt like the game had frozen): a bar and "{pct}% · {s} s to go".
+  function showProgress(now) {
+    const box = $('train-progress');
+    if (metro?.dest == null) { box.hidden = true; return; }
+    const span = metro.arriveAt - metro.rideFrom;
+    const pct = Math.round(100 * Math.min(1, Math.max(0, span > 0 ? (now - metro.rideFrom) / span : 1)));
+    const left = Math.max(0, Math.ceil((metro.arriveAt - now) / 1000));
+    const key = `${metro.dest}|${pct}|${left}|${getLanguage()}`;
+    if (metro.shown === key) return;
+    metro.shown = key;
+    box.hidden = false;
+    $('train-progress-fill').style.width = pct + '%';
+    box.firstElementChild.setAttribute('aria-valuenow', pct);
+    $('train-progress-text').textContent = t('metro.progress', { name: stationName(metro.dest), pct, s: left });
   }
   function arriveOnPlatform(k, t) {
     game.enterStore(exitFront(k, 0));
@@ -243,6 +374,7 @@ export function createSubway(stations, game) {
     const now = Date.now();
     const moving = now >= metro.leaveAt;
     game.interior.train.setMoving(moving);
+    showProgress(now);
     if (!metro.warned && now >= metro.leaveAt - 1600) { metro.warned = true; game.sfx.doorClose(); }
     if (!metro.departed && moving) { metro.departed = true; game.sfx.depart(); }
     let led;
@@ -298,6 +430,8 @@ export function createSubway(stations, game) {
   return {
     stationStores, GATE_TEXT, METRO_TEXT,
     get metro() { return metro; },
-    stationIndex, boardTrain, pickStop, metroGetOff, endMetro, passGate, gateFree, updateSubway,
+    get villain() { return villain; }, villainAction,
+    set forceVillain(k) { forcedVillain = k; },
+    stationIndex, boardTrain, trainRoom, pickStop, metroGetOff, endMetro, passGate, gateFree, updateSubway,
   };
 }

@@ -5,11 +5,11 @@ These are the limits every change should stay inside, and how to stay there.
 
 ## Budgets
 
-| What | Budget | Now (2026-11-10) | Checked by |
+| What | Budget | Now (2026-12-02) | Checked by |
 |---|---|---|---|
-| Start screen download, gzipped (`src/boot.js` + CSS) | 80 KB | 50 KB | `node scripts/check-size.mjs` in CI |
-| Game download before "Next" works, gzipped (`src/main.js` + static imports) | 1,150 KB | 909 KB | same |
-| Any single script, gzipped | 1,000 KB | 518 KB (main.js) | same |
+| Start screen download, gzipped (`src/boot.js` + CSS) | 80 KB | 61 KB (71 before panel styles moved to `src/ui/panels.css`) | `node scripts/check-size.mjs` in CI |
+| Game download before "Next" works, gzipped (`src/main.js` + static imports) | 1,150 KB | 1,039 KB (1,127 that morning) | same |
+| Any single script, gzipped | 1,000 KB | 379 KB (main.js) | same |
 | Draw calls on a street | 600 | ~640 at Seongsu station looking west (was ~1,370 before 2026-11-11); ~620 in Seoul Forest looking east | `?debug`, then `__mk.renderInfo()` |
 | Draw calls inside a room or park | 300 | ~180 | same |
 | Triangles per frame on a street | 150k | ~87k | same |
@@ -22,7 +22,8 @@ those.
 ## Frame rate and heat
 
 The game draws at most 60 frames a second (30 with Battery saver in
-Settings), and steps down resolution and shadows by itself when the frame
+Settings; on phones, 30 while standing still with hands off the screen for
+2 s, and for good on a phone that can't hold 45), and steps down resolution and shadows by itself when the frame
 rate stays low (`src/core/graphics-quality.js`). Anything big added to the
 street that is not in `FarCull` (main.js) is drawn even 2 km away behind the
 fog: the zoo alone cost ~1,500 draw calls a frame from Bukchon until it was
@@ -49,6 +50,13 @@ path.
    (`src/core/lazy-panel.js`) stands in until it loads; see
    `src/game/cooking-classes.js`. Keep the few words the street needs (button
    label, name tag) in a small labels file, like `src/ui/cooking-labels.js`.
+   Something used only inside one kind of room (the zoo, the pool hall, the
+   tarot cafés, the record café's listening bar) is exported from
+   `src/game/room-kit.js`, which downloads with the room builder, and main.js
+   starts it when that room is first built, with a small stand-in object until
+   then. A panel's own styles go in `src/ui/panels.css`, which the panels
+   import (`import './panels.css'`), not in `src/style.css` (the start
+   screen's download).
 3. **Repeat with InstancedMesh, merge what never moves.** One mesh per bench,
    lamp or tree costs one draw call each. Use one InstancedMesh per kind, or
    merge static geometry (`BufferGeometryUtils.mergeGeometries`). Big instanced

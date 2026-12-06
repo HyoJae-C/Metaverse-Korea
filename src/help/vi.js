@@ -16,7 +16,7 @@ export const HELP = {
       '⛴️ Taxi thuyền sông Hàn nối các công viên ven sông, và 🚡 cáp treo lên Namsan.',
     ] },
     { icon: '🪙', title: 'Cách kiếm tiền', lines: [
-      '📅 Điểm danh mỗi ngày, và hoàn thành ba nhiệm vụ hôm nay để nhận thưởng.',
+      '📅 Điểm danh mỗi ngày, và làm năm nhiệm vụ hôm nay: mỗi nhiệm vụ ₩30.000.',
       'Hướng dẫn viên ở quảng trường và Trung tâm thông tin giao nhiệm vụ nhỏ. Làm xong rồi quay lại báo cáo.',
       'Làm việc: giao đồ ăn cho cửa hàng, làm ở quán pocha, minigame có huy chương, lớp nấu ăn.',
       'Câu cá ở sông Hàn rồi bán ở chợ cá.',
@@ -29,7 +29,7 @@ export const HELP = {
       '⚙️ Cài đặt → Dịch biển hiệu cửa hàng sẽ hiện mọi biển hiệu bằng ngôn ngữ của bạn.',
     ] },
     { icon: '🏠', title: 'Nhà của bạn', lines: [
-      'Căn hộ của bạn ở Forest Lane Apartments, cạnh lối ra số 2 ga Seoul Forest.',
+      'Căn hộ của bạn ở Modumodu Foret, tòa tháp đôi cạnh ga Seoul Forest.',
       '🛋️ Trang trí: đặt, xoay và di chuyển đồ nội thất. Nội thất, đèn, giấy dán tường và bể cá mua ở các cửa hàng trong phố.',
       '🏗️ Mở rộng nhà: khi đủ tiền, mở rộng nhà từng bước.',
       'Ai được ghé thăm: Mọi người, Bạn bè (mặc định) hoặc Không ai. Tối đa 4 người cùng lúc.',

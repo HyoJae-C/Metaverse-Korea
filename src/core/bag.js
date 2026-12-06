@@ -7,24 +7,28 @@
 //   { kind: 'coffee' | 'glass' | 'food', sips: 1-5, name: '<drink name>' }
 //   { kind: 'umbrella' }
 //   { kind: 'duckmold' } (the snow duck maker, given when it first snows)
+//   { kind: 'ginkgo', n } (ginkgo nuts from shaking a ginkgo: they only stink)
 //   { kind: 'perfume', p: '<perfume id>', sips: 1-5 (sprays left), name }
-//   { kind: 'lipstick', c: '<lip shade>', sips: 1-5 (uses left) } (core/lipstick.js)
+//   { kind: 'lipstick' | 'blush', c: '<shade>', sips: 1-5 (uses left) } (core/lipstick.js)
 //   { kind: 'gift', name, icon, g?: 'kimchi', q?: 0-100 } (a shop bag, or homemade kimchi)
 //   { kind: 'bait', b: '<bait id>', sips: 1-5 (left) } (fishing bait, core/bait.js)
 //   { kind: 'photo', ph: '<photo id>' } (a ride photo, core/ride-photos.js)
+//   { kind: 'wrap', w, s, p, c, op, lt? } (a gift-wrapped box, core/wrap.js)
+//   { kind: 'letter', sips: sheets } (letter paper, core/wrap.js)
 
-import { lipstickEntry } from './lipstick.js';
+import { isStick, stickEntry } from './lipstick.js';
 import { baitEntry } from './bait.js';
 import { recipeOf } from './recipe-book.js';
 import { isKimchi } from './kimchi-market.js';
 import { photoEntry } from './ride-photos.js';
+import { letterEntry, wrapEntry } from './wrap.js';
 
 export const BAG_KEY = 'mk.bag';
 export const BASE_CAP = 20;
 export const MAX_CAP = 60;
 // Perfume and lipstick live in the wardrobe, not in the bag's slots: kept
 // apart in `vanity` (up to VANITY_MAX), saved with the bag.
-export const COSMETICS = ['perfume', 'lipstick'];
+export const COSMETICS = ['perfume', 'lipstick', 'blush'];
 export const VANITY_MAX = 60;
 export const isCosmetic = (e) => COSMETICS.includes(e?.kind);
 // Dishes from the cooking classes (core/recipe-book.js) have their own food
@@ -67,21 +71,24 @@ export function cleanEntry(e, { isBook = () => true, maxSips = 5, isPerfume = ()
   if (!e || typeof e !== 'object') return null;
   if (e.kind === 'umbrella') return { kind: 'umbrella' };
   if (e.kind === 'duckmold') return { kind: 'duckmold' };
+  if (e.kind === 'ginkgo') return { kind: 'ginkgo', n: Math.max(1, Math.min(99, e.n | 0)) }; // ginkgo nuts (game/ginkgo.js), one slot for them all
   if (e.kind === 'book') return typeof e.book === 'string' && isBook(e.book) ? { kind: 'book', book: e.book } : null;
   if (e.kind === 'perfume') {
     const sips = Math.min(maxSprays, e.sips | 0);
     return sips > 0 && typeof e.p === 'string' && isPerfume(e.p) ? { kind: 'perfume', p: e.p, sips, name: String(e.name || '').slice(0, 60) } : null;
   }
-  if (e.kind === 'lipstick') return lipstickEntry(e);
+  if (isStick(e.kind)) return stickEntry(e); // lipstick, blush
   if (e.kind === 'bait') return baitEntry(e);
   if (e.kind === 'photo') return photoEntry(e);
+  if (e.kind === 'wrap') return wrapEntry(e);
+  if (e.kind === 'letter') return letterEntry(e);
   if (e.kind === 'gift') return giftEntry(e); // a shop purchase, or homemade goods
   if (e.kind === 'coffee' || e.kind === 'food' || e.kind === 'glass') {
     const sips = Math.min(maxSips, e.sips | 0);
     if (sips <= 0) return null;
     const out = { kind: e.kind, sips, name: String(e.name || '').slice(0, 40) };
     if (e.kind === 'food' && e.ramen) out.ramen = true; // a Han River ramen bowl stays one
-    if (e.kind === 'food' && ['icecream', 'churro', 'hotdog'].includes(e.snack)) out.snack = e.snack; // Modu Land's snacks (held.js SNACKS)
+    if (e.kind === 'food' && ['icecream', 'churro', 'hotdog', 'bungeoppang'].includes(e.snack)) out.snack = e.snack; // Modu Land's snacks (held.js SNACKS)
     return out;
   }
   return null;

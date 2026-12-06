@@ -14,8 +14,18 @@ import { inPoly } from './geom.js';
 
 export const TOP = 5.5; // m: the deck's top over the river (underside 1.4 m lower)
 export const RAMP = 60; // m: up from each bank
-export const JAMSU = { top: 5, flat: 16, ramp: 34, low: 0.3 };
+export const JAMSU = { top: 5, flat: 16, ramp: 34, low: 0.3, end: 6 };
 const MAJOR = new Set(['motorway', 'trunk', 'primary', 'secondary']);
+// A bridge whose road changes name halfway (scripts/build-base.mjs joins the
+// two: n, then n2 past it) is called by the bridge's own name over the river.
+// (Seongsu and Yeongdong Bridges, Yozi 2026-11-26: the first between Seongsu
+// and Gangnam. Both on OpenStreetMap's line, median 0.1 m; why: Yeongdong's
+// north end is up to 14 m east of it, where it meets Seongsu's Dongil-ro,
+// which runs 17-21 m east of the real road.)
+const NAMES = {
+  '고산자로|언주로': { ko: '성수대교', en: 'Seongsu Bridge', ja: '聖水大橋', zh: '圣水大桥' },
+  '동일로|영동대로': { ko: '영동대교', en: 'Yeongdong Bridge', ja: '永東大橋', zh: '永东大桥' },
+};
 const LAND_GAP = 150; // m of land along it that still counts as one bridge (an island it crosses)
 const smooth = (k) => { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); };
 
@@ -32,7 +42,8 @@ export function deckHeight(b, s) {
   if (s <= 0 || s >= b.len) return b.low;
   if (b.jamsu) {
     const d = Math.abs(s - b.mid) - JAMSU.flat;
-    return b.low + (JAMSU.top - b.low) * smooth(1 - d / JAMSU.ramp);
+    // (down to its road over the last JAMSU.end metres: no kerb at its ends)
+    return b.low * Math.min(1, s / JAMSU.end, (b.len - s) / JAMSU.end) + (JAMSU.top - b.low) * smooth(1 - d / JAMSU.ramp);
   }
   return b.low + (b.top - b.low) * Math.min(smooth(s / b.ramp[0]), smooth((b.len - s) / b.ramp[1]));
 }
@@ -82,7 +93,8 @@ export function raiseHanBridges(map, route, paths = [route]) {
     };
     const a = Math.max(0, reach(-1) - 2), b = Math.min(len, reach(1) + 2);
     if (b - a < 30) continue;
-    const name = r.n?.ko || '';
+    const own = NAMES[`${r.n?.ko}|${r.n2?.ko}`];
+    const name = own?.ko || r.n?.ko || '';
     const jamsu = name === '잠수교';
     const pts = [at(a)];
     for (let i = 1; i < r.p.length - 1; i++) if (lens[i] > a && lens[i] < b) pts.push(r.p[i]);
@@ -102,14 +114,38 @@ export function raiseHanBridges(map, route, paths = [route]) {
         }
       }
     }
+    // (A boat that crosses at a slant is under the deck's edge well before
+    // its middle line: Dongho Bridge by the Oksu pier, 2026-11-23. So every
+    // spot of the boats' lines under the deck counts, not only the crossing.)
+    const half = ((r.w || 14) + 1) / 2 + 2;
+    for (const path of paths) {
+      for (let j = 1; j < path.length; j++) {
+        const [px, pz] = path[j - 1], L = Math.hypot(path[j][0] - px, path[j][1] - pz), n = Math.max(1, Math.ceil(L / 2));
+        for (let k = 0; k < n; k++) {
+          const x = px + (path[j][0] - px) * k / n, z = pz + (path[j][1] - pz) * k / n;
+          for (let i = 1; i < r.p.length; i++) {
+            const dx = r.p[i][0] - r.p[i - 1][0], dz = r.p[i][1] - r.p[i - 1][1], l2 = dx * dx + dz * dz;
+            if (!l2) continue;
+            const t = ((x - r.p[i - 1][0]) * dx + (z - r.p[i - 1][1]) * dz) / l2;
+            if (t < 0 || t > 1) continue;
+            if (Math.abs((x - r.p[i - 1][0]) * dz - (z - r.p[i - 1][1]) * dx) / Math.sqrt(l2) <= half) hits.push(lens[i - 1] + t * (lens[i] - lens[i - 1]) - a);
+          }
+        }
+      }
+    }
     const first = Math.min(...hits.filter((h) => h > 0 && h < blen)), last = Math.max(...hits.filter((h) => h > 0 && h < blen));
-    const ramp = [Math.max(14, Math.min(RAMP, blen / 3, (first - 6) / 0.8)), Math.max(14, Math.min(RAMP, blen / 3, (blen - last - 6) / 0.8))];
-    bridges.push({ name, en: r.n?.en || '', w: (r.w || 14) + 1, pts, len: blen, top: TOP, ramp, low: jamsu ? JAMSU.low : 0, jamsu, mid: sc - a, d: r.d });
+    // (and all the way up where the boat line crosses: Seongsu Bridge's channel
+    // is 54 m from its south end, 2026-11-26)
+    const at0 = sc - a;
+    const ramp = [Math.max(14, Math.min(RAMP, blen / 3, (first - 6) / 0.8, at0 - 4)), Math.max(14, Math.min(RAMP, blen / 3, (blen - last - 6) / 0.8, blen - at0 - 4))];
+    bridges.push({ name, en: own?.en || r.n?.en || '', w: (r.w || 14) + 1, pts, len: blen, top: TOP, ramp, low: jamsu ? JAMSU.low : 0, jamsu, mid: sc - a, d: r.d });
     // The road: the land before, the bridge (not drawn flat), the land after.
     const before = r.p.filter((_, i) => lens[i] < a), after = r.p.filter((_, i) => lens[i] > b);
     // (split: an extra piece of a road cut in three; the first piece stays the road itself)
-    const mid = { ...r, p: pts, bridge: bridges.length, split: before.length > 0 };
-    if (after.length) add.push({ ...r, p: [ends[1], ...after], split: true });
+    const { n2, ...road } = r;
+    const mid = { ...road, ...(own ? { n: own } : {}), p: pts, bridge: bridges.length, split: before.length > 0 };
+    if (after.length) add.push({ ...road, ...(n2 ? { n: n2 } : {}), p: [ends[1], ...after], split: true });
+    delete r.n2;
     r.p = before.length ? [...before, ends[0]] : null;
     add.push(mid);
   }
@@ -117,8 +153,54 @@ export function raiseHanBridges(map, route, paths = [route]) {
   if (bridges.length) {
     map.landmarks = (map.landmarks || []).filter((l) => !(l.type === 'jamsu' && bridges.some((b) => b.jamsu))); // (its deck is drawn as a bridge now)
     for (const l of map.landmarks) if (l.type === 'seogang' && bridges.some((b) => b.name === '서강대교')) l.lift = TOP; // (only its arch, up on the deck: core/yeouido-models.js)
+    joinLandmarkBridges(map, bridges);
   }
   return bridges;
+}
+
+// A bridge landmark (core/banpo-bridge.js) on the same line as a raised
+// road was a second deck in the first (Yozi 2026-11-24, "뒤죽박죽"):
+//  - Dongjak Bridge: the subway's deck (6 m up, 10 m wide) 2-3 m beside the
+//    road's (5.5 m, 15 m): now one deck, the road's, with the subway's strip
+//    down the middle and its arches; the landmark is dropped.
+//  - Banpo Bridge over Jamsu: they really are two decks, one over the
+//    other, on the same piers. Jamsu's raised middle had piers of its own
+//    beside Banpo's: now Banpo's piers stand clear of it and carry it.
+const NEAR = 6; // m: a landmark's line this close to a bridge's all along is the same bridge
+function lineAt(pts, s) {
+  for (let i = 1; i < pts.length; i++) {
+    const L = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+    if (s <= L || i === pts.length - 1) { const t = Math.min(1, s / (L || 1)); return [pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * t, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * t]; }
+    s -= L;
+  }
+  return pts[0];
+}
+// The nearest spot of a line to (x, z): [distance, s along it].
+export function onLine(pts, x, z) {
+  let best = [Infinity, 0], s0 = 0;
+  for (let i = 1; i < pts.length; i++) {
+    const [ax, az] = pts[i - 1], dx = pts[i][0] - ax, dz = pts[i][1] - az, L2 = dx * dx + dz * dz, L = Math.sqrt(L2);
+    const t = L2 ? Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L2)) : 0;
+    const d = Math.hypot(ax + dx * t - x, az + dz * t - z);
+    if (d < best[0]) best = [d, s0 + t * L];
+    s0 += L;
+  }
+  return best;
+}
+function joinLandmarkBridges(map, bridges) {
+  const drop = new Set();
+  for (const l of map.landmarks) {
+    if (l.type !== 'banpobridge' || !l.pts) continue;
+    const line = l.pts.map(([x, z]) => [l.x + x, l.z + z]);
+    const b = bridges.find((o) => o.pts.every(([x, z]) => onLine(line, x, z)[0] < NEAR));
+    if (!b) continue;
+    if (b.jamsu) { b.under = true; l.lower = b; continue; }
+    b.track = !!l.mid; // (b.mid is where the boats cross it)
+    if (l.archColor) b.archColor = l.archColor;
+    b.arches = (l.arches || []).map((a) => a.map((s) => Math.round(onLine(b.pts, ...lineAt(line, s))[1] * 10) / 10)).filter(([s0, s1]) => s1 - s0 > 10);
+    drop.add(l);
+  }
+  if (drop.size) map.landmarks = map.landmarks.filter((l) => !drop.has(l));
 }
 
 // How high you stand at (x, z): on a bridge's deck, or 0.

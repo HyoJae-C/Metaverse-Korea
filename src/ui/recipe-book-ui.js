@@ -6,6 +6,7 @@ import { RECIPES } from '../core/recipe-book.js';
 import { medalIcon } from '../core/grill-game.js';
 import { t } from '../core/i18n.js';
 import { dishIcon, dishIconId } from './dish-icon.js';
+import './panels.css'; // (its styles: they load with it, not with the start screen)
 
 const el = (tag, cls, text) => {
   const e = document.createElement(tag);

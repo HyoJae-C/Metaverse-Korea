@@ -16,7 +16,7 @@ export const HELP = {
       '⛴️ Taksi perahu Sungai Han antar taman sungai, dan 🚡 kereta gantung ke Namsan.',
     ] },
     { icon: '🪙', title: 'Cara dapat uang', lines: [
-      '📅 Absen setiap hari, dan selesaikan tiga misi hari ini untuk bonus.',
+      '📅 Absen setiap hari, dan kerjakan lima misi hari ini: ₩30.000 untuk tiap misi.',
       'Pemandu di alun-alun dan Pusat Informasi memberi misi kecil. Kerjakan lalu kembali melapor.',
       'Kerja: antar makanan untuk toko, jaga warung pocha, minigame dengan medali, kelas memasak.',
       'Pancing ikan di Sungai Han dan jual di pasar ikan.',
@@ -29,7 +29,7 @@ export const HELP = {
       '⚙️ Pengaturan → Terjemahkan papan nama toko menampilkan semua papan nama dalam bahasamu.',
     ] },
     { icon: '🏠', title: 'Rumahmu', lines: [
-      'Apartemenmu ada di Forest Lane Apartments, dekat pintu keluar 2 Stasiun Seoul Forest.',
+      'Apartemenmu ada di Modumodu Foret, menara kembar di dekat Stasiun Seoul Forest.',
       '🛋️ Hias: taruh, putar, dan pindahkan perabot. Perabot, lampu, wallpaper, dan akuarium dibeli di toko-toko kota.',
       '🏗️ Perbesar rumah: perbesar rumahmu bertahap setelah uangmu cukup.',
       'Siapa yang boleh berkunjung: Semua, Teman (bawaan), atau Tidak ada. Maksimal 4 orang sekaligus.',

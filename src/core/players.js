@@ -6,7 +6,7 @@ import { t, getLanguage } from './i18n.js';
 import * as THREE from 'three';
 import { HELD_KINDS, heldBase } from './held.js';
 // Looping poses others can show (see Character.activity).
-const ACTIVITIES = new Set(['dance', 'pushup', 'situp', 'fish', 'reel', 'run', 'clap', 'lie', 'mat', 'matsit', 'pullup', 'curl', 'snip', 'read', 'swim', 'tube', 'dive', 'listen', 'bumper', ...SNOW_POSES, ...Object.keys(STUDIO_MOVES)]); // (yoga poses, the reformer, the bench press)
+const ACTIVITIES = new Set(['dance', 'pushup', 'situp', 'fish', 'reel', 'run', 'clap', 'lie', 'mat', 'matsit', 'trip', 'pullup', 'curl', 'snip', 'read', 'swim', 'tube', 'dive', 'listen', 'bumper', ...SNOW_POSES, ...Object.keys(STUDIO_MOVES)]); // (yoga poses, the reformer, the bench press)
 import { seatPosition } from './bikes.js';
 import { trickPose, TRICK_BY_ID } from './skatepark.js';
 import { createCharacter } from './character.js';
@@ -17,6 +17,7 @@ import { ITEMS, isPet } from './inventory.js';
 import { styleNameTag } from './emblems.js';
 import { sanitizeLook } from '../data/appearance.js';
 
+const GROUND_SNAP = 1.5; // m: someone this near a hill's ground is walking on it (not flying over, not on a seat far above)
 export class RemotePlayers {
   // isOperator(name) → Promise<boolean>: asks the server whether that name
   // belongs to an operator (only asked when a player shows the badge).
@@ -24,8 +25,12 @@ export class RemotePlayers {
   // train and seat, sent once; the train itself runs on the shared clock).
   // tick(p, players, dt): more to draw on each player every frame (the
   // flying costumes, game/sky-flight.js).
-  constructor(scene, labelLayer, { isOperator, coasterSeat, tick } = {}) {
+  // boardGame() → the id of the board game I am playing, or null: people in
+  // another game (or none) get a 🎲 bubble over their heads (game/board-games.js).
+  constructor(scene, labelLayer, { isOperator, coasterSeat, tick, boardGame, groundAt } = {}) {
+    this.groundAt = groundAt || null; // (x, z) → the ground's height on a steep hill (0: none)
     this.coasterSeat = coasterSeat || null;
+    this.boardGame = boardGame || (() => null);
     this.scene = scene;
     this.layer = labelLayer;
     this.players = new Map();
@@ -199,10 +204,11 @@ export class RemotePlayers {
   }
 
   // Everyone visible within r metres who is not riding or seated, closest first.
-  nearbyFree(x, z, r) {
+  // seated: true also counts people sitting down (a board game is played from a chair).
+  nearbyFree(x, z, r, { seated = false } = {}) {
     const out = [];
     for (const [id, p] of this.players) {
-      if (p.hidden || !p.target || p.target.bk || p.target.fl || p.target.sit) continue; // (riding, a flying operator: game/sky-flight.js, or sitting or lying down: the seat beside them comes first)
+      if (p.hidden || !p.target || p.target.bk || p.target.fl || (p.target.sit && !seated)) continue; // (riding, a flying operator: game/sky-flight.js, or sitting or lying down: the seat beside them comes first)
       const d = Math.hypot(p.ch.root.position.x - x, p.ch.root.position.z - z);
       if (d < r) out.push({ id, name: p.name, d });
     }
@@ -272,7 +278,15 @@ export class RemotePlayers {
         const ahead = Math.min(0.3, (performance.now() - (p.lastAt || 0)) / 1000) + 0.1; // + the smoothing delay
         r.position.x += (p.target.x + (p.vx || 0) * ahead - r.position.x) * k;
         r.position.z += (p.target.z + (p.vz || 0) * ahead - r.position.z) * k;
-        r.position.y += ((Number.isFinite(p.target.y) ? Math.max(-6, Math.min(p.target.fl || p.target.cr ? 260 : 140, p.target.y)) : 0) - r.position.y) * k; // subway stairs, the Namsan cable car and summit, Seoul Dal
+        const hill = this.groundAt ? this.groundAt(p.target.x, p.target.z) : 0; // (a hill higher than the cap: Baegundae's steps and top are 159-192 m up, and friends there were drawn at 140 m, inside the rock. Yozi 2026-11-27: "my friend disappears")
+        r.position.y += ((Number.isFinite(p.target.y) ? Math.max(-6, Math.min(Math.max(p.target.fl || p.target.cr ? 260 : 140, hill + GROUND_SNAP), p.target.y)) : 0) - r.position.y) * k; // subway stairs, the Namsan cable car and summit, Seoul Dal
+        // On a steep hill (Bukhansan): where they are drawn runs a little ahead of where they said they were, and their height
+        // comes a few times a second, so going up they sank to the knees (Yozi 2026-11-27: "my friend's legs still look sunk").
+        // If they are walking on the ground there, they stand on the ground where you see them.
+        if (this.groundAt && Number.isFinite(p.target.y) && !p.target.fl && !p.target.cr) {
+          const there = hill;
+          if (there && Math.abs(p.target.y - there) < GROUND_SNAP) { const here = this.groundAt(r.position.x, r.position.z); if (here) r.position.y = here; }
+        }
         const dalY = p.target.dl ? dalRiderY(p.target.dl, dalClock()) : null; // in Seoul Dal's gondola: its height from the clock, not their stepped updates
         if (dalY !== null) r.position.y = dalY;
         let d = p.target.ry - r.rotation.y;
@@ -297,6 +311,7 @@ export class RemotePlayers {
         p.ch.setUmbrella(p.target.um === 1);
         p.ch.activity?.(ACTIVITIES.has(p.target.ac) ? p.target.ac : null); // gym, fishing, dancing
         if (p.target.ac === 'read' && !p.bubble) showBubble(p, this.layer, t('book.reading'), 3000); // 📖 reading…
+        else if (playingBoard(p.target.bg) && p.target.bg !== this.boardGame() && !p.bubble) showBubble(p, this.layer, t('boardGame.playing'), 3000); // 🎲 in a board game (not mine)
         p.ch.animate(dt, p.target.sit ? 0 : p.target.s || 0, !!p.target.sit);
         this._pet(p);
       }
@@ -312,11 +327,14 @@ export class RemotePlayers {
       if (p.target) this.tick?.(p, this, dt);
       if (p.pet) p.pet.fences = this.fences || null;
       if (p.pet) p.pet.update(dt, { x: r.position.x, z: r.position.z, y: r.position.y, ry: r.rotation.y }, !!p.target?.bk || !!p.target?.db, false); // (waits out of sight while they ride, a duck boat too)
+      // In a taxi (game/taxi.js sets cabHidden): not drawn, no name tag.
+      const cab = !!p.cabHidden;
+      if (cab !== !!p.cabWas) { p.cabWas = cab; if (!p.hidden) r.visible = !cab; }
       if (p.hidden || !p.target) continue; // not placed yet (see join)
       v.set(r.position.x, r.position.y + 1.55, r.position.z).project(camera);
       const visible = v.z < 1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1;
       const dist = camera.position.distanceTo(r.position);
-      const show = visible && dist < 60;
+      const show = visible && dist < 60 && !cab;
       const sx = (v.x * 0.5 + 0.5) * width, sy = (-v.y * 0.5 + 0.5) * height;
       // A flying operator (game/sky-flight.js, "fl") goes without a name
       // tag: just the costume up there. Chat bubbles still show.
@@ -329,6 +347,9 @@ export class RemotePlayers {
     }
   }
 }
+
+// "bg": the board game someone is playing (its game id, a few letters).
+const playingBoard = (bg) => typeof bg === 'string' && /^[0-9a-z]{1,12}$/.test(bg);
 
 // A new bubble starts where its speaker's name tag already is, so it never
 // shows for a moment at the corner of the screen before the next frame

@@ -12,6 +12,7 @@ import {
   INGREDIENTS, MAX_SCOOPS, seasonScore, tasteNotes, stuffScore, BUBBLES, packScore, RIPEN, ripenScore, totalScore, WORDS,
 } from '../core/kimchi-game.js';
 import { KT, KIMCHI_LINES } from './kimchi-text.js';
+import './panels.css'; // (its styles: they load with it, not with the start screen)
 
 const STEP_ICON = { pick: '🥬', halve: '🔪', salt: '🧂', soak: '⏳', rinse: '💧', paste: '🥣', season: '🌶️', stuff: '🖐️', pack: '🏺', ripen: '❄️' };
 

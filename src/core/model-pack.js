@@ -13,7 +13,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { PACK } from '../data/characters/index.js';
 import { PALETTES, PANTS_CUT, LOAFERS, accessory, shapeOf } from '../data/appearance.js';
-import { buildHair, buildLips, jawMove, isScalpHair, EYE_TRANSFORM, NOSE_TRANSFORM } from './hair-styles.js';
+import { buildBlush, buildGlow, buildHair, buildLips, jawMove, isScalpHair, EYE_TRANSFORM, NOSE_TRANSFORM } from './hair-styles.js';
 import { buildOutfit } from './outfit-mesh.js';
 import { addSkirt, printMaterial } from './skirt-mesh.js';
 import { makeEars } from './animal-wear.js';
@@ -82,6 +82,8 @@ const STRIDE = {
 };
 
 const LIE_MAT = { y: 0.16, z: 0.6 }; // lying on a picnic mat on the grass
+// Tripping (Bukhansan): a lurch forward for the first 0.35 s (radians), easing off by 0.8 s into sitting on the ground.
+export const TRIP_FALL = (t) => (t < 0.35 ? 0.9 * Math.sin((t / 0.35) * Math.PI / 2) : t < 0.8 ? 0.9 * (1 - (t - 0.35) / 0.45) : 0);
 const SIT_MAT = { y: 0.02, z: 0 }; // sitting on a picnic mat (the floor-sitting clip)
 export const MODEL_IDS = Object.keys(PACK.models);
 export const SIT_UNDER = PACK.sitUnder || [[0, 0.33]]; // (game/seat-fit.js)
@@ -314,22 +316,28 @@ function dyedMaterial(id, src, look) {
   // a small copy looks the same. Full size (1024x1024) cost 4 MB per dyed
   // look, ~400 MB with a street of passers-by: past iPhone Safari's canvas
   // memory limit, the city went blank and the page was closed.
-  const c = document.createElement('canvas');
-  const f = Math.min(1, DYE_SIZE / Math.max(img.width, img.height));
-  c.width = Math.max(A.cols, Math.round(img.width * f)); c.height = Math.max(A.rows, Math.round(img.height * f));
-  const g = c.getContext('2d', { willReadFrequently: true });
-  g.drawImage(img, 0, 0, c.width, c.height);
-  const cw = c.width / A.cols, ch = c.height / A.rows;
+  // The painting is done on one shared canvas and the pixels are kept as a
+  // DataTexture, so a new look adds no canvas. With a canvas per look, a
+  // look first seen late in a long session (someone trying clothes on in a
+  // shop) got a canvas past iPhone's canvas memory limit: such a canvas
+  // draws nothing, and the whole body came out black (Yozi 2026-12-04).
+  const w = Math.max(A.cols, Math.round(img.width * Math.min(1, DYE_SIZE / Math.max(img.width, img.height))));
+  const h = Math.max(A.rows, Math.round(img.height * Math.min(1, DYE_SIZE / Math.max(img.width, img.height))));
+  const g = dyeCanvas(w, h);
+  if (!g) return null;
+  g.clearRect(0, 0, w, h);
+  g.drawImage(img, 0, 0, w, h);
+  const cw = w / A.cols, ch = h / A.rows;
   const col = new THREE.Color(), hsl = {}, target = new THREE.Color();
   if (shirt != null) { // plain clothes: the outfit's colour family becomes the T-shirt colour
-    const data = g.getImageData(0, 0, c.width, c.height);
+    const data = g.getImageData(0, 0, w, h);
     const px = data.data;
     target.set(shirt);
     for (let i = 0; i < px.length; i += 4) {
       col.setRGB(px[i] / 255, px[i + 1] / 255, px[i + 2] / 255);
       col.getHSL(hsl);
-      const h = hsl.h * 360;
-      if (h < shirtRule.hue[0] || h > shirtRule.hue[1] || hsl.s < shirtRule.sat) continue;
+      const hu = hsl.h * 360;
+      if (hu < shirtRule.hue[0] || hu > shirtRule.hue[1] || hsl.s < shirtRule.sat) continue;
       const k = 0.6 + hsl.l * 0.8;
       px[i] = Math.min(255, target.r * 255 * k);
       px[i + 1] = Math.min(255, target.g * 255 * k);
@@ -358,12 +366,40 @@ function dyedMaterial(id, src, look) {
     const [sx, sy] = A.skin, [bx, by] = WEAR_CELLS.bottom;
     g.putImageData(g.getImageData(sx * cw, sy * ch, cw, ch), bx * cw, by * ch);
   }
-  const tex = new THREE.CanvasTexture(c);
-  for (const k of ['flipY', 'colorSpace', 'magFilter', 'minFilter', 'wrapS', 'wrapT']) tex[k] = base.map[k];
+  const pixels = g.getImageData(0, 0, w, h).data;
+  // A canvas the browser couldn't give memory to reads back empty: the
+  // model's own colours then (not cached, so a later look tries again),
+  // never a black body, and the shared canvas is made anew next time.
+  if (isBlank(pixels)) { dropDyeCanvas(); return null; }
+  const tex = new THREE.DataTexture(new Uint8Array(pixels.buffer, pixels.byteOffset, pixels.length), w, h);
+  for (const k of ['flipY', 'colorSpace', 'magFilter', 'minFilter', 'wrapS', 'wrapT', 'generateMipmaps', 'anisotropy']) tex[k] = base.map[k];
+  tex.needsUpdate = true;
   const m = base.clone();
   m.map = tex;
   dyed.set(key, m);
   return m;
+}
+// The one canvas every look is painted on (sized to the largest atlas copy).
+let dyeCtx = null;
+function dyeCanvas(w, h) {
+  if (!dyeCtx) {
+    const c = document.createElement('canvas');
+    dyeCtx = c.getContext('2d', { willReadFrequently: true });
+    if (!dyeCtx) return null;
+  }
+  const c = dyeCtx.canvas;
+  if (c.width < w || c.height < h) { c.width = Math.max(c.width, w); c.height = Math.max(c.height, h); }
+  return dyeCtx;
+}
+function dropDyeCanvas() {
+  if (dyeCtx) dyeCtx.canvas.width = dyeCtx.canvas.height = 0;
+  dyeCtx = null;
+}
+// No pixel drawn at all (every alpha 0): the atlas is opaque, so this only
+// happens when the canvas has no memory behind it.
+export function isBlank(px) {
+  for (let i = 3; i < px.length; i += 4) if (px[i] !== 0) return false;
+  return true;
 }
 
 // Hairstyle and lip tint on the model's head (core/hair-styles.js). The
@@ -406,6 +442,17 @@ function headFacts(id, geo) {
   bald.boundingSphere = geo.boundingSphere;
   const eyes = [];
   for (let i = 0; i < pos.count; i++) if (is(i, A.eyes)) eyes.push(i);
+  // The cheeks (blush): out from under each eye, halfway down to the mouth,
+  // on the face's surface there.
+  let ex = 0;
+  for (const i of eyes) ex += Math.abs(pos.getX(i));
+  ex = eyes.length ? ex / eyes.length : 0.3;
+  const cheeks = [-1, 1].map((sd) => {
+    const cx = sd * ex * 1.25, cy = (ey + mouth.y) / 2 - 0.04;
+    let cz = -Infinity;
+    for (let i = 0; i < pos.count; i++) if (Math.abs(pos.getX(i) - cx) < 0.1 && Math.abs(pos.getY(i) - cy) < 0.1) cz = Math.max(cz, pos.getZ(i));
+    return new THREE.Vector3(cx, cy, Number.isFinite(cz) ? cz : mouth.z - 0.1);
+  });
   // The nose: the bump in the middle of the face, between the eyes and mouth.
   const nose = [];
   for (let i = 0; i < pos.count; i++) {
@@ -413,7 +460,7 @@ function headFacts(id, geo) {
     if (Math.abs(x) < 0.2 && y > mouth.y + 0.05 && y < ey - 0.02 && z > mouth.z + 0.02 && !is(i, A.eyes)) nose.push(i);
   }
   const cx = nose.length ? nose.reduce((a, i) => a + pos.getX(i), 0) / nose.length : 0; // the face's middle
-  const info = { ey, mouth, bald, eyes, nose, cx, shaped: new Map() };
+  const info = { ey, mouth, bald, eyes, nose, cx, cheeks, shaped: new Map() };
   headInfo.set(id, info);
   return info;
 }
@@ -530,6 +577,8 @@ function faceExtras(id, headMesh, headBone, look) {
   if (look.lip && PALETTES.lip[look.lip] != null) {
     extras.add(buildLips(PALETTES.lip[look.lip], facts.mouth.clone().add(new THREE.Vector3(0, 0, LIP_FWD - 0.04))));
   }
+  if (look.blush && PALETTES.blush[look.blush] != null) extras.add(buildBlush(PALETTES.blush[look.blush], facts.cheeks, geo));
+  if (look.glow) extras.add(buildGlow(facts, geo)); // 물광 (core/glow.js; the look is checked as it comes in)
   headBone.add(extras);
   return hair;
 }
@@ -547,6 +596,8 @@ const HAT_CROWNS = {
   towel: { c: [0, 0.04, -0.01], r: [0.35, 0.35, 0.35], y0: 0.11 },
   bucket: { c: [0, 0.1, -0.02], r: [0.28, 0.28, 0.28], y0: 0.21 },
   beret: { c: [0.04, 0.24, -0.02], r: [0.36, 0.14, 0.36], y0: 0.2 },
+  newsboy: { c: [0, 0.16, -0.02], r: [0.36, 0.26, 0.36], y0: 0.14 },
+  flatcap: { c: [0, 0.14, -0.03], r: [0.34, 0.24, 0.37], y0: 0.13 },
 };
 const TUCK = 0.94; // how far inside the crown the hair goes
 const TUCK_BAND = 0.14, TUCK_BULGE = 0.5; // below the edge: over what height, and how far out
@@ -810,7 +861,7 @@ export async function attachModel(look, { root, body, headAcc, bodyAcc }) {
   }
 
   let styledHair = null; // (setWind blows its locks back)
-  if (headMesh && headBone && (look.hairStyle || look.lip || look.eyeShape || look.nose || look.jaw)) {
+  if (headMesh && headBone && (look.hairStyle || look.lip || look.blush || look.glow || look.eyeShape || look.nose || look.jaw)) {
     const hair = faceExtras(id, headMesh, headBone, look);
     if (hair && look.head) tuckHair(hair, headAcc, look);
     if (hair && !look.head) styledHair = hair; // (tucked under a hat: stays put)
@@ -862,9 +913,11 @@ export async function attachModel(look, { root, body, headAcc, bodyAcc }) {
   let emote = null; // { key, t, dur }
   let boardY = 0.11;
   let activity = null; // a looping pose while doing something (gym, fishing, dancing)
+  let extStride = null; // on skates: (stroke, dt) => another pose for the stride bones (the ice rink's glides)
   let extMoves = null; // a scripted move (basketball shots): () => bone offsets
   let umbrellaUp = false; // left hand up by the head, holding the umbrella's pole
   let pullT = 0;
+  let tripT = -1; // seconds since you tripped (-1: not down): the tumble forward, then sat on the ground
   let swimT = 0, swimPr = 0; // swimming: stroke phase, and how flat on the water (0 upright .. 1)
   const handL = m.getObjectByName('handl'), handR = m.getObjectByName('handr');
   let bells = null; // dumbbells, made the first time you do curls
@@ -882,11 +935,13 @@ export async function attachModel(look, { root, body, headAcc, bodyAcc }) {
     scale: PACK.scale,
     // Hold an activity pose while standing still: one of our anim names, or
     // 'dance'. null stops it.
-    setActivity(name) { activity = name && (name === 'dance' || name === 'kpop' || name === 'kpopb' || name === 'strum' || name === 'pullup' || name === 'curl' || name === 'snip' || name === 'mat' || name === 'matsit' || name === 'swim' || name === 'tube' || name === 'dive' || name === 'listen' || name === 'bumper' || FOLK_DANCES[name] || SNOW_MOVES[name] || STUDIO_MOVES[name] || PACK.anims[name]) ? name : null; },
+    setActivity(name) { activity = name && (name === 'dance' || name === 'kpop' || name === 'kpopb' || name === 'strum' || name === 'pullup' || name === 'curl' || name === 'snip' || name === 'mat' || name === 'matsit' || name === 'trip' || name === 'swim' || name === 'tube' || name === 'dive' || name === 'listen' || name === 'bumper' || FOLK_DANCES[name] || SNOW_MOVES[name] || STUDIO_MOVES[name] || PACK.anims[name]) ? name : null; },
     // Raise the left hand beside the head to hold an open umbrella.
     setUmbrella(on) { umbrellaUp = !!on; },
     // A scripted move laid over the clip: fn() → bone offsets, or null.
     setMoves(fn) { extMoves = fn || null; },
+    // On skates, a pose in place of the stride: fn(stroke, dt) → bone offsets like STRIDE's, or null.
+    setStride(fn) { extStride = fn || null; },
     // Wind in the hair, 0..1 (the roller coaster).
     setWind(k) { if (!locks.length || (k < 0.01 && windK < 0.01)) { windK = k; return; } windK = k; if (k < 0.01) blow(0); },
     play(name) {
@@ -928,6 +983,7 @@ export async function attachModel(look, { root, body, headAcc, bodyAcc }) {
       else if (sit && (activity === 'lie' || activity === 'mat')) key = 'lie'; // lying on a bed (clinic) or a picnic mat
       else if (sit && activity === 'matsit' && action('floor')) key = 'floor'; // sitting on a picnic mat
       else if (sit) key = 'sit'; // on a chair, bench or pew
+      else if (activity === 'trip') key = action('floor') ? 'floor' : 'idle'; // tripped (Bukhansan): down on the ground, not standing frozen as if the game hung
       else if (speed01 > 0.55) key = 'run';
       else if (speed01 > 0.01) key = 'walk';
       else if (activity && activity !== 'dance' && !KPOP_ACTS.has(activity) && action(activity)) key = activity;
@@ -971,11 +1027,12 @@ export async function attachModel(look, { root, body, headAcc, bodyAcc }) {
         if (strideAmp > 0.01) strideT += dt * S.rate * Math.PI * 2;
         else strideT = 0;
         stroke = S.pose(strideT, strideAmp);
+        if (extStride && skates) stroke = extStride(stroke, dt) || stroke;
       }
       swimPr += ((swimming && speed01 > 0.05 ? 1 : 0) - swimPr) * Math.min(1, dt * 4);
       // (Sitting on a chair, by the sit flag or the 'sit' activity (NPCs): up
       // onto the seat and forward so the hips are over the spot.)
-      const off = studio ? { y: studio.y || 0, z: studio.z || 0 } : tubing ? TUBE_SIT : swimming ? { y: SWIM_POSE.lift * swimPr, z: -SWIM_POSE.back * swimPr } : board || kick ? { y: boardY + (stroke?.y || 0) } : skates ? { y: RIDE_CLEAR + SKATE_LIFT + (stroke?.y || 0) } : seated ? (bumper ? BUMPER_SIT : PACK.ride) : key === 'sit' ? PACK.sit : sit ? (key === 'lie' ? (activity === 'mat' ? PACK.lieMat || LIE_MAT : PACK.lie) : key === 'floor' ? PACK.sitMat || SIT_MAT : PACK.sit) : null;
+      const off = studio ? { y: studio.y || 0, z: studio.z || 0 } : tubing ? TUBE_SIT : swimming ? { y: SWIM_POSE.lift * swimPr, z: -SWIM_POSE.back * swimPr } : board || kick ? { y: boardY + (stroke?.y || 0) } : skates ? { y: RIDE_CLEAR + SKATE_LIFT + (stroke?.y || 0) } : seated ? (bumper ? BUMPER_SIT : PACK.ride) : key === 'sit' ? PACK.sit : sit ? (key === 'lie' ? (activity === 'mat' ? PACK.lieMat || LIE_MAT : PACK.lie) : key === 'floor' ? PACK.sitMat || SIT_MAT : PACK.sit) : activity === 'trip' && key === 'floor' ? PACK.sitMat || SIT_MAT : null;
       const k = Math.min(1, dt * 10);
       let bob = 0, turn = 0, moves = null;
       if (studio) {
@@ -1003,7 +1060,9 @@ export async function attachModel(look, { root, body, headAcc, bodyAcc }) {
         turn = moves.turn || 0;
       }
       m.rotation.y += (turn - m.rotation.y) * Math.min(1, dt * 12);
-      m.rotation.x += ((key === 'lie' ? -Math.PI / 2 : swimming ? SWIM_POSE.tilt * swimPr : studio?.pitch || 0) - m.rotation.x) * Math.min(1, dt * 12);
+      tripT = activity === 'trip' && !sit && !riding ? Math.max(0, tripT) + dt : -1;
+      const tumble = tripT >= 0 ? TRIP_FALL(tripT) : 0; // (pitched forward as you go down, then back upright, sitting)
+      m.rotation.x += ((key === 'lie' ? -Math.PI / 2 : swimming ? SWIM_POSE.tilt * swimPr : tumble || studio?.pitch || 0) - m.rotation.x) * Math.min(1, dt * (tumble ? 25 : 12));
       let pull = 0;
       if (hanging) {
         pullT += dt;

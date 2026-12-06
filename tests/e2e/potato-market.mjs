@@ -25,6 +25,7 @@ await page.waitForTimeout(1500);
 await page.evaluate(() => __mk.product(2));
 await page.waitForSelector('#product-adopt:not([hidden])');
 await page.click('#product-adopt');
+if (await page.waitForSelector('.spend-ask:not([hidden])', { timeout: 2000 }).catch(() => null)) await page.click('.spend-ask .primary'); // "Spend ₩…?" (game/spend-ask.js)
 await page.waitForTimeout(500);
 await page.evaluate(() => __mk.leave());
 await page.waitForTimeout(1000);
@@ -37,7 +38,7 @@ await page.evaluate(() => {
   const ok = (data) => Promise.resolve({ data });
   w.s = { uid: 'me', u: 1, unit: 'krw', base: w.coins, ver: 1, ads: 0, adsDay: '', queue: [] };
   w.client = { rpc(fn, a = {}) {
-    if (fn === 'market_info') return ok({ min_pct: 10, max_pct: 100, fee_pct: 5, days: 3, open_max: 6, min_hours: 24, unit: 'krw' });
+    if (fn === 'market_info') return ok({ min_pct: 10, max_pct: 100, fee_pct: 5, days: 3, open_max: 6, min_hours: 24, min_days: 7, min_missions: 35, unit: 'krw' });
     if (fn === 'market_browse') {
       const sellers = [...new Set(L.filter((l) => l.status === 'open').map((l) => l.seller))];
       return ok(L.filter((l) => l.status === 'open').map((l) => ({ id: l.id, item: l.item, list: l.list, price: l.price, mat: sellers.indexOf(l.seller) + 1, name: l.name, mine: l.seller === 'me' })));
@@ -79,6 +80,7 @@ await page.waitForSelector('.potato-panel:not([hidden]) .fish-row button.chip', 
 console.log('panel:', (await page.textContent('.potato-panel')).replace(/\s+/g, ' '));
 if (S) await page.screenshot({ path: S + '/potato-panel.png' });
 await page.click('.potato-panel .fish-row button.chip');
+await page.click('.spend-ask:not([hidden]) .primary', { timeout: 3000 }); // (the game's own question, not the browser's)
 await page.waitForFunction(() => __mk.items().includes('acc-cap-red'), null, { timeout: 8000 }).catch(() => {});
 assert((await page.evaluate(() => __mk.items())).includes('acc-cap-red'), 'bought Mina\'s cap');
 assert((await page.evaluate(() => __mk.coins())) === 430000 - 9000, 'paid ₩9,000');

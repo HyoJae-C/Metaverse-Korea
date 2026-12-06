@@ -6,6 +6,7 @@ import { t, getLanguage, localName } from '../core/i18n.js';
 import { ROD_SKINS, rodSkin } from '../core/rod-skins.js';
 import { FISH, AVAILABLE_FISH, rollCatch, tapsFor, escapeChance, biteWait, BITE_WINDOW, REEL_SECONDS, BAG_MAX, isRare, drainFor, feelOf, fightsBack, MYSTERY_CHANCE, MYSTERY_LINES, parkLegend, TIER_NAMES, AUTO_SECONDS, rollAutoCatch, AUTO_FISH, TRASH_CHANCE, LUCKY_BOOST, DOUBLE_BOOST, DOUBLE_EVERY, DOUBLE_MINUTES, chanceAt, baitedChance } from '../core/fishing.js';
 import { el, pct, text, pctOf, fishName, holdText, biteLine, fishStampIcon, fishBook, stampPop } from './fishing-ui.js';
+import './panels.css'; // (its styles: they load with it, not with the start screen)
 
 export class FishingUI {
   // bag: FishBag; onRod(on): show or hide the rod; onCatch(fish): after a catch.
@@ -20,8 +21,11 @@ export class FishingUI {
   // rod(): the rod skin id in use; a better rod cuts the escape chance.
   // bait: the bait on the hook (game/fish-bait.js): { bait, left, use(),
   // name(bait) }; each bite uses one (none: the plain bait).
-  constructor({ root, bag, dex, stats, pity, onRod, onCatch, onEscape, onClose, onStamp, onPhase, lucky, park, rod, bait }) {
-    Object.assign(this, { root, bag, dex, stats, pity, onRod, onCatch, onEscape, onClose, onStamp, onPhase, lucky, park, rod, bait });
+  // contest(): buttons for a fishing contest with a friend nearby
+  // (game/fish-contest.js): [{ key, label, run }]; noAuto(): true while one
+  // runs (auto fishing is off then).
+  constructor({ root, bag, dex, stats, pity, onRod, onCatch, onEscape, onClose, onStamp, onPhase, lucky, park, rod, bait, contest, noAuto }) {
+    Object.assign(this, { root, bag, dex, stats, pity, onRod, onCatch, onEscape, onClose, onStamp, onPhase, lucky, park, rod, bait, contest, noAuto });
     this.timer = 0;
     this.state = 'idle';
   }
@@ -81,9 +85,15 @@ export class FishingUI {
     cast.onclick = () => this.cast();
     const actions = el('div', 'order-actions');
     const auto = el('button', 'chip', '🤖 ' + t('fish.auto'));
-    auto.disabled = this.bag.full;
+    auto.disabled = this.bag.full || !!this.noAuto?.();
     auto.onclick = () => this.autoFish();
     actions.append(cast, auto);
+    if (this.noAuto?.()) this.root.append(el('p', 'order-hint', t('fc.noAuto')));
+    for (const a of this.contest?.() || []) {
+      const b = el('button', 'chip fish-contest-btn', a.label);
+      b.onclick = () => a.run();
+      actions.append(b);
+    }
     if (this.dex) {
       const book = el('button', 'chip', `📖 ${t('fish.book')} · ${this.dex.kinds}/${FISH.length} · 🐟 ${this.dex.total}`);
       book.onclick = () => this.renderBook();
@@ -247,6 +257,7 @@ export class FishingUI {
   // AUTO_SECONDS while you stay here with the game open (a hidden tab
   // doesn't count). Rare fish only bite for hands-on fishing.
   autoFish() {
+    if (this.noAuto?.()) return;
     this.state = 'auto';
     this._frame();
     let got = 0, waited = 0, last = performance.now();

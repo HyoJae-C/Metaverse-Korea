@@ -3,9 +3,23 @@
 // collision, and chairs and sofas have a seat you can sit on.
 import * as THREE from 'three';
 import { matCache, addBox } from './three-kit.js';
-import { SHOP_FURNITURE } from './furniture-shop.js';
+import { SHOP_FURNITURE as SHOP_PIECES, HAMMOCK_HOOK } from './furniture-shop.js';
+import { APPLIANCE_KIND } from './appliances.js';
+import { PARTITIONS } from './partitions.js';
+import { TVS, TV_IDS, wallTvs } from './tv-pieces.js';
+import { PILLOW_TO_SPOT } from './lie-spot.js';
+// The furniture shops' pieces, with the room dividers (core/partitions.js)
+// and the big TVs (core/tv-pieces.js).
+const SHOP_FURNITURE = [...SHOP_PIECES, ...PARTITIONS, ...TVS];
 import { TANKS, buildTank } from './fish-tank-pieces.js';
 import { photoOfFrame } from './ride-photos.js';
+import { PLANTS, THEME_PLANTS, PLANT_IDS } from './house-plants.js';
+import { BOARD_SETS, BOARD_SET_IDS } from './board-game-sets.js';
+import { CHANDELIERS, hangs } from './chandeliers.js';
+import { COVER_IDS, windowCovers } from './window-covers.js';
+
+export { PLANT_IDS, BOARD_SET_IDS };
+export { hangs, hangY } from './chandeliers.js';
 
 const mat = matCache();
 
@@ -131,11 +145,15 @@ const LAMPS = [
     part(g, new THREE.CylinderGeometry(0.04, 0.04, 0.1, 10), '#fff6e6', 0, 0.09, 0);
     part(g, new THREE.SphereGeometry(0.025, 6, 4).scale(1, 1.6, 1), glow('#ffb347'), 0, 0.17, 0);
   }],
+  // Chandeliers that hang from the ceiling (core/chandeliers.js).
+  ...CHANDELIERS.map(([id, emoji, size, name, make]) => [id, emoji, size, name, (g) => make(g, (geo, m, x, y, z) => part(g, geo, m, x, y, z), glow)]),
 ];
 export const LAMP_IDS = LAMPS.map((l) => [l[0], l[1], l[3]]);
 // The shop pieces' seat field (furniture-shop.js) as FURNITURE fields.
-const SEAT_KIND = { true: { seat: true }, 2: { seat: 2 }, floor: { seat: 2, floor: true }, bed: { lie: 2 } };
-export const SHOP_FURNITURE_IDS = SHOP_FURNITURE.map((f) => [f[0], f[1], f[4]]);
+// hammock: one lies down; vanity: one sits on the stool in front, facing the mirror;
+// dining: a chair each side of a table, facing it (facing: the chairs' distance from the middle).
+const SEAT_KIND = { true: { seat: true }, 2: { seat: 2 }, floor: { seat: 2, floor: true }, bed: { lie: 2, pillow: -0.745 }, hammock: { lie: 1, pillow: -0.62 }, vanity: { seat: true, seatAt: 0.2, faceMirror: true }, dining: { seat: 2, facing: 0.58 } };
+export const SHOP_FURNITURE_IDS = [...SHOP_FURNITURE.map((f) => [f[0], f[1], f[4]]), ...COVER_IDS]; // (and the blinds and curtains: core/window-covers.js)
 export const TANK_IDS = TANKS.map((t) => [t.id, t.emoji, t.name]);
 
 export const FURNITURE = [
@@ -143,21 +161,23 @@ export const FURNITURE = [
   // stained, patched and a little crooked, so the furniture shops on
   // Euljiro have something to replace (Yozi 2026-11-16). Ids stay the same,
   // so rooms already decorated keep their pieces.
-  { id: 'bed', emoji: '🛏️', size: [1.6, 2.1], lie: 2, name: { en: 'Old bed', ko: '낡은 침대', ja: '古いベッド', zh: '旧床' },
+  { id: 'bed', emoji: '🛏️', size: [1.6, 2.1], lie: 2, pillow: -0.75, name: { en: 'Old bed', ko: '낡은 침대', ja: '古いベッド', zh: '旧床' },
     build(g) {
       box(g, 1.6, 0.35, 2.1, 0, 0.18, 0, '#a99278');
       box(g, 1.5, 0.15, 2.0, 0, 0.42, 0, '#e8e2d4'); // yellowed mattress
-      box(g, 1.5, 0.05, 1.3, 0, 0.5, 0.33, '#9fb0b8'); // faded blanket
+      box(g, 1.52, 0.05, 1.3, 0, 0.5, 0.33, '#9fb0b8'); // faded blanket (a little wider than the mattress: no shared faces)
       box(g, 0.32, 0.055, 0.3, 0.42, 0.5, 0.55, '#c9a46a'); // a patch sewn on
       box(g, 0.6, 0.1, 0.35, -0.3, 0.55, -0.75, '#e6dcc6'); // flat pillow
-      box(g, 1.6, 0.8, 0.1, 0, 0.4, -1.03, '#8a6e52'); // headboard
+      box(g, 1.62, 0.8, 0.1, 0, 0.4, -1.03, '#8a6e52'); // headboard
       box(g, 0.5, 0.04, 0.11, 0.5, 0.62, -1.03, '#6e5640').rotation.z = 0.2; // a cracked board
     } },
   { id: 'sofa', emoji: '🛋️', size: [1.8, 0.8], seat: 2, name: { en: 'Old sofa', ko: '낡은 소파', ja: '古いソファ', zh: '旧沙发' },
     build(g) {
       box(g, 1.8, 0.36, 0.8, 0, 0.18, 0, '#b3877a');
       box(g, 1.8, 0.5, 0.2, 0, 0.55, -0.3, '#b3877a');
-      for (const s of [-1, 1]) box(g, 0.18, 0.5, 0.8, 0.81 * s, 0.33, 0, '#9e766a');
+      // The arms stand 1 cm proud of the seat and back on every side: faces
+      // in the same plane flicker (z-fighting, Yozi 2026-11-25).
+      for (const s of [-1, 1]) box(g, 0.19, 0.5, 0.82, 0.815 * s, 0.33, 0, '#9e766a');
       box(g, 0.5, 0.03, 0.45, -0.4, 0.37, 0.05, '#8c9c7a'); // a mismatched patch
       box(g, 0.08, 0.06, 0.08, 0.5, 0.39, 0.1, '#e8dcc0'); // stuffing poking out
       box(g, 0.3, 0.012, 0.22, 0.35, 0.367, -0.05, '#8f6a5e'); // a stain
@@ -195,11 +215,11 @@ export const FURNITURE = [
         if ((i + r) % 4 === 3) b.rotation.z = 0.25; // a book leaning over
       }
     } },
-  { id: 'tv', emoji: '📺', size: [1.2, 0.45], name: { en: 'Old TV', ko: '낡은 TV', ja: '古いテレビ', zh: '旧电视' },
+  { id: 'tv', emoji: '📺', size: [1.2, 0.45], tv: true, name: { en: 'Old TV', ko: '낡은 TV', ja: '古いテレビ', zh: '旧电视' },
     build(g) {
       box(g, 1.2, 0.45, 0.45, 0, 0.23, 0, '#ddd6c6');
       box(g, 1.1, 0.62, 0.05, 0, 0.82, -0.05, '#2b2c30');
-      box(g, 1.02, 0.54, 0.01, 0, 0.82, -0.02, '#56606e'); // a dim screen
+      box(g, 1.02, 0.54, 0.01, 0, 0.82, -0.02, '#56606e').userData.screen = true; // a dim screen (the news when it's on: game/tv.js)
       box(g, 0.5, 0.012, 0.004, 0.18, 0.95, -0.013, '#8a929e').rotation.z = -0.5; // a crack
     } },
   { id: 'lamp', emoji: '💡', size: [0.4, 0.4], name: { en: 'Old floor lamp', ko: '낡은 스탠드', ja: '古いフロアランプ', zh: '旧落地灯' },
@@ -231,11 +251,20 @@ export const FURNITURE = [
   // "furniture"): only once you've bought one. Shades glow (unlit material).
   ...LAMPS.map(([id, emoji, size, name, build]) => ({ id, emoji, item: id, size, name, build })),
   // The Euljiro furniture shops (core/furniture-shop.js): only once bought.
-  ...SHOP_FURNITURE.map(([id, emoji, size, seat, name, make]) => ({ id, emoji, item: id, size, ...SEAT_KIND[seat], name,
+  ...SHOP_FURNITURE.map(([id, emoji, size, seat, name, make]) => ({ id, emoji, item: id, size, ...SEAT_KIND[seat], name, ...(APPLIANCE_KIND[id] && { appliance: APPLIANCE_KIND[id] }), // (appliance: game/appliances.js)
+    ...(id === 'f-crt-tv' && { tv: true }), ...(TV_IDS.includes(id) && { tv: true, mount: 'stand' }), // (tv: it shows the news, game/tv.js; mount: core/tv-pieces.js)
     build(g) { make(g, (geo, m, x, y, z) => part(g, geo, m, x, y, z), (...a) => box(g, ...a), glow); } })),
+  // The big TVs hung on a wall (core/tv-pieces.js): the same TV, mounted the other way.
+  ...wallTvs(part, box, glow),
+  // Blinds and curtains over the home's windows (core/window-covers.js): only once bought.
+  ...windowCovers(),
   // Fish tanks from the KONEXT Aquarium shop (core/fish-tank.js): only once
   // bought; any home takes any tank that fits the room (Yozi 2026-11-18).
   ...TANKS.map((t) => ({ id: t.id, emoji: t.emoji, item: t.id, size: t.size, name: t.name, tank: true, needsHomeLevel: t.needsHomeLevel, build(g) { buildTank(g, t); } })),
+  // Pot plants from the greenhouse shop in Seoul Botanic Park (core/house-plants.js): only once bought.
+  ...[...PLANTS, ...THEME_PLANTS].map(([id, emoji, size, , name, make]) => ({ id, emoji, item: id, size, name, build(g) { make(g, (geo, m, x, y, z) => part(g, geo, m, x, y, z)); } })),
+  // Board game sets from the board game café (core/board-game-sets.js): only once bought; the host starts a game at one.
+  ...BOARD_SETS.map((s) => ({ id: s.id, emoji: s.emoji, item: s.id, size: s.size, name: s.name, boardgame: s.game, build(g) { s.build((...a) => box(g, ...a)); } })),
   // Claw machine plushies (core/claw-game.js): only once you own the item.
   ...[
     ['plush-simurugi', '😑', '#fbf7f2', '#bfe6dc', { en: 'Simurugi plush', ko: '시무룩이 인형', ja: 'シムルギのぬいぐるみ', zh: '闷闷鬼玩偶' }],
@@ -284,6 +313,18 @@ export const FURNITURE = [
       }
     } },
 ];
+// Beds are shorter than they were drawn (Yozi 2026-11-27: a 2.1 m bed was far
+// too long for our 1.2 m people): each one is drawn as before and squeezed
+// lengthwise, footprint and pillow with it. A bed already in a home keeps
+// its middle, so it stays where it was, a little shorter.
+export const BED_SQUEEZE = 1.75 / 2.1;
+for (const f of FURNITURE) {
+  if (f.lie !== 2) continue;
+  const make = f.build, k = BED_SQUEEZE;
+  f.size = [f.size[0], +(f.size[1] * k).toFixed(3)];
+  f.pillow *= k;
+  f.build = (g) => { const inner = new THREE.Group(); inner.scale.z = k; g.add(inner); make(inner); };
+}
 
 // A ride photo in a frame (core/ride-photos.js): 'ph:<photo id>', made on
 // demand. Its picture comes from setPhotoSrc (my own photos, or the ones a
@@ -334,6 +375,19 @@ export const furnitureById = (id) => FURNITURE.find((f) => f.id === id) || photo
 // Where people sit or lie on a placed piece ({ id, x, z, ry }): seats in the
 // shape interiors use (main.js sitDown). Long sofas and benches seat two side
 // by side, a bed lies two (Yozi 2026-11-16), floor cushions sit on the floor.
+// Pieces that rock (Yozi 2026-11-22): r, the rockers' radius, and y, the
+// height of their centre (game/rocking.js rolls the chair on them).
+const ROCKERS = { 'f-rocking': { r: 1.2, y: 1.22 } };
+// Pieces that swing side to side while you lie in them (Yozi 2026-12-02):
+// swing, the height they hang from. The build puts the swinging parts in
+// mesh.userData.swing (core/furniture-shop.js); game/rocking.js swings it.
+const SWINGS = { 'f-hammock': HAMMOCK_HOOK };
+// Chairs on wheels (Yozi 2026-11-29): sat in one at home, the stick rolls it
+// along with you (game/chair-roll.js).
+const ROLLERS = new Set(['f-gaming-chair']);
+export const rolls = (id) => ROLLERS.has(id);
+// it.mesh: the piece as built (a home's piece gets it when the room is
+// laid; a shop's sample passes it), needed only by a rocking chair or a hammock.
 export function furnitureSeats(it) {
   const f = furnitureById(it.id);
   const n = f?.lie || f?.seat;
@@ -341,16 +395,23 @@ export function furnitureSeats(it) {
   const [w, d] = f.size, c = Math.cos(it.ry), s = Math.sin(it.ry);
   const at = (lx, lz) => [it.x + lx * c + lz * s, it.z - lx * s + lz * c]; // the piece's own x (right) and z (front)
   const xs = n === 2 ? [-w / 4, w / 4] : [0];
-  // Head on the pillow at the back. A bed often stands against a wall, so
-  // both places are offered from either side or the foot (reach), and you
-  // get up at the foot, never on the wall side.
+  // Head on the pillow at the back (pillow: its middle, in the piece's z;
+  // core/lie-spot.js). A bed often stands against a wall, so both places are
+  // offered from either side or the foot (reach: as far as from the bed's
+  // middle), and you get up at the foot, never on the wall side.
   if (f.lie) return xs.map((lx) => {
-    const [x, z] = at(lx, 0.15);
-    return { x, z, ry: it.ry, lie: true, bed: true, reach: 0.6, stand: at(lx, d / 2 + 0.55) };
+    const lz = f.pillow + PILLOW_TO_SPOT, [x, z] = at(lx, lz);
+    return { x, z, ry: it.ry, lie: true, bed: true, reach: 0.6 + 0.15 - lz, stand: at(lx, d / 2 + 0.55), ...(SWINGS[it.id] ? { rock: { piece: it, swing: SWINGS[it.id] }, swing: true } : {}) };
+  });
+  // A table with a chair each side (Yozi 2026-12-01: its chairs couldn't be
+  // sat on): each faces the table; you get up beside your chair.
+  if (f.facing) return [-1, 1].map((sd) => {
+    const [x, z] = at(sd * (f.facing - 0.05), 0);
+    return { x, z, ry: it.ry - sd * Math.PI / 2, stand: at(sd * f.facing, d / 2 + 0.3) };
   });
   return xs.map((lx) => {
-    const [x, z] = at(lx, 0.05);
-    return { x, z, ry: it.ry, stand: at(lx, d / 2 + 0.55), ...(f.floor ? { y: 0.08, mat: true, cushion: true } : {}) };
+    const [x, z] = at(lx, f.seatAt ?? 0.05);
+    return { x, z, ry: it.ry + (f.faceMirror ? Math.PI : 0), stand: at(lx, d / 2 + 0.55), ...(f.floor ? { y: 0.08, mat: true, cushion: true } : {}), ...(ROCKERS[it.id] ? { rock: { piece: it, ...ROCKERS[it.id] } } : {}), ...(ROLLERS.has(it.id) ? { roll: { piece: it } } : {}) };
   });
 }
 
@@ -364,16 +425,16 @@ const dim = (m) => {
 export function buildFurniture(id, { off = false } = {}) {
   const def = furnitureById(id);
   const g = new THREE.Group();
-  def?.build(g);
+  def?.build(g, { off }); // (off: a lamp switched off, a blind or curtain open)
   if (off && isLamp(id)) g.traverse((o) => { if (o.isMesh && o.material?.isMeshBasicMaterial) o.material = dim(o.material); });
   return g;
 }
 
 // Small things can stand on a table, desk or chest (Yozi 2026-11-16): the
 // tops (height in metres) and the pieces small enough to go on them.
-export const TOPS = { table: 0.65, desk: 0.71, 'f-wood-table': 0.755, 'f-tea-table': 0.32, 'f-bandaji': 0.7 };
+export const TOPS = { table: 0.65, desk: 0.71, 'f-wood-table': 0.755, 'f-tea-table': 0.32, 'f-bandaji': 0.7, 'f-low-table': 0.405 };
 const SMALL = new Set(['lamp-lotus', 'lamp-moon', 'lamp-mushroom', 'lamp-star', 'lamp-neon-heart', 'lamp-neon-hi', 'lamp-desk', 'lamp-lava', 'lamp-bulb', 'lamp-candle',
-  'plush-simurugi', 'plush-mongle', 'plush-bear', 'plush-mandu', 'plush-bear-small', 'f-radio', 'f-gyeongdae']);
+  'plush-simurugi', 'plush-mongle', 'plush-bear', 'plush-mandu', 'plush-bear-small', 'f-radio', 'f-gyeongdae', 'plant-orchid', 'plant-flytrap', 'plant-succulents', 'plant-barrel', 'f-microwave']);
 export const isSmall = (id) => SMALL.has(id) || !!photoOfFrame(id);
 // The piece's place in a surface's own frame (x right, z front).
 const localTo = (o, x, z) => { const c = Math.cos(o.ry), s = Math.sin(o.ry), dx = x - o.x, dz = z - o.z; return [dx * c - dz * s, dx * s + dz * c]; };
@@ -420,7 +481,7 @@ export function outsideRoom(item, w, d) {
 // Collision polygon for a placed piece, or null for walkable ones (rugs) and
 // things standing on a table (the table blocks you already).
 export function furnitureCollider(item) {
-  if (item.y) return null;
+  if (item.y || hangs(item.id)) return null; // (a chandelier hangs over your head)
   const def = furnitureById(item.id);
   if (!def || def.walkable) return null;
   const [w, d] = def.size;
@@ -449,10 +510,14 @@ function polysOverlap(a, b) {
 // Room kept round a player when a piece is placed, carried or turned.
 export const WHO_R = 0.45;
 export function pieceBlocked(item, others, who = null) {
-  const me = piecePoly(item), lvl = item.y || 0;
+  // A chandelier's level is the ceiling (-1): it goes over a table or a bed,
+  // only another chandelier is in its way, and never you.
+  const level = (o) => (hangs(o.id) ? -1 : o.y || 0);
+  const me = piecePoly(item), lvl = level(item);
   if (!me) return false;
-  // Pieces only bump into pieces at the same height: the floor, or the same top.
-  if (others.some((o) => o !== item && o.id !== item.id && (o.y || 0) === lvl && piecePoly(o) && polysOverlap(me.p, piecePoly(o).p))) return true;
+  // Pieces only bump into pieces at the same height: the floor, the same top, or the ceiling.
+  const same = (o) => o.id === item.id && !furnitureById(o.id)?.window; // (two of one piece may touch; two covers on one window may not)
+  if (others.some((o) => o !== item && !same(o) && level(o) === lvl && piecePoly(o) && polysOverlap(me.p, piecePoly(o).p))) return true;
   if (who && !lvl) {
     const r = WHO_R; // (a little more than a player's radius, 0.35: a piece set down against you mustn't overlap you)
     if (polysOverlap(me.p, [[who.x - r, who.z - r], [who.x + r, who.z - r], [who.x + r, who.z + r], [who.x - r, who.z + r]])) return true;
@@ -461,8 +526,9 @@ export function pieceBlocked(item, others, who = null) {
 }
 
 // A first home isn't an empty floor: the room starts with a few basics
-// (a bed in the back corner, a sofa facing the TV on a rug, a plant, a lamp
-// and a little table). Positions are for a room w × d (metres, door at +z),
+// (a bed in the back corner, a sofa facing the TV on a rug, a plant, a lamp,
+// a little table and the old desk with its laptop: the home computer for
+// trading investments, Yozi 2026-12-02). Positions are for a room w × d (metres, door at +z),
 // kept clear of the door. Only used the very first time a home is opened.
 export function starterLayout(w, d) {
   const L = -w / 2, R = w / 2, B = -d / 2;
@@ -475,5 +541,10 @@ export function starterLayout(w, d) {
     { id: 'plant', x: R - 0.5, z: B + 0.5, ry: 0 },
     { id: 'table', x: R - 1.4, z: B + 3.2, ry: 0 },
     { id: 'chair', x: R - 1.4, z: B + 4.0, ry: Math.PI },
+    { id: 'desk', x: L + 0.35, z: B + 3.4, ry: Math.PI / 2 }, // (against the left wall, past the bed: you stand on its right)
   ];
 }
+
+// Pieces with a computer on them: walk up to one at home to trade
+// investments (game/invest.js). The free old desk's laptop is everyone's.
+export const COMPUTERS = new Set(['desk', 'f-gaming-desk']);

@@ -138,6 +138,7 @@ export function createCharacter(rawLook) {
   const _fv = new THREE.Vector3();
   let act = null; // current body emote
   let activityName = null; // looping pose: gym, fishing, dancing
+  let strideFn = null; // on skates, a pose in place of the stride (see setStride)
   let movesFn = null; // a scripted move (basketball shots): () => bone offsets, see setMoves
   let model = null; // set once the pack model has loaded
   let held = null; // a cup or other thing in the right hand
@@ -200,7 +201,7 @@ export function createCharacter(rawLook) {
     if (umbrella) m.setUmbrella?.(true);
     for (const f of footProps.splice(0)) f(m);
     addGloves(look, m);
-    m.setActivity(activityName); m.setMoves?.(movesFn); attachHeld(); wearMascot();
+    m.setActivity(activityName); m.setMoves?.(movesFn); m.setStride?.(strideFn); attachHeld(); wearMascot();
   });
   tryModel();
   const towel = accessory('neck', look.neck);
@@ -292,6 +293,10 @@ export function createCharacter(rawLook) {
       blob.position.y = 0.07 - Math.max(0, air);
       blob.scale.setScalar(Math.max(0.45, 1 - air * 0.25));
     },
+    // Rocking in a rocking chair (game/rocking.js): the whole body tipped
+    // forward by rx (radians) and moved by (y, z), in the root's own frame;
+    // swinging in a hammock: rolled sideways by rz and moved by x too.
+    setRock(rx = 0, y = 0, z = 0, rz = 0, x = 0) { rig.rotation.set(rx, 0, rz); rig.position.set(x, y, z); },
     // speed01: 0 idle … 1 running; sit: seated pose (on a café chair)
     animate(dt, speed01, sit = false) {
       if (model) {
@@ -445,6 +450,8 @@ export function createCharacter(rawLook) {
     // the dances use), laid over the idle or running clip. null stops it.
     // Used for basketball shots (core/basketball-game.js shotMove).
     setMoves(fn) { movesFn = fn || null; model?.setMoves?.(movesFn); },
+    // On skates: fn(stroke, dt) → bone offsets in place of the stride (the ice rink's glides), or null.
+    setStride(fn) { strideFn = fn || null; model?.setStride?.(strideFn); },
     // Wind in the hair (the roller coaster): k 0 still .. 1 full speed.
     setWind(k) {
       if (model) { model.setWind?.(k); return; }
@@ -688,6 +695,36 @@ function addHat(look, head) {
       const stalk = new THREE.Mesh(geo('beretStalk', () => new THREE.CylinderGeometry(0.015, 0.02, 0.06, 6)), m);
       stalk.position.set(0.02, 0.38, -0.02);
       head.add(top, stalk);
+    } else if (hat === 'newsboy') {
+      // 빵모자 (newsboy cap): a soft, puffy crown of eight panels over a band,
+      // a button on top and a short curved peak.
+      const crown = new THREE.Mesh(geo('newsboyCrown', () => new THREE.SphereGeometry(0.38, 20, 12)), m);
+      crown.scale.set(1, 0.42, 1);
+      crown.position.set(0, 0.24, -0.02);
+      crown.rotation.x = -0.08;
+      const band = new THREE.Mesh(geo('newsboyBand', () => new THREE.CylinderGeometry(0.31, 0.32, 0.07, 20)), m);
+      band.position.set(0, 0.17, -0.01);
+      const button = new THREE.Mesh(geo('newsboyButton', () => new THREE.SphereGeometry(0.03, 8, 6)), m);
+      button.position.set(0, 0.405, -0.03);
+      const peak = new THREE.Mesh(geo('newsboyPeak', () => new THREE.CylinderGeometry(0.2, 0.2, 0.022, 18, 1, false, -Math.PI / 2, Math.PI)), m);
+      peak.scale.set(1, 1, 0.7);
+      peak.position.set(0, 0.15, 0.26);
+      peak.rotation.x = 0.22;
+      head.add(crown, band, button, peak);
+    } else if (hat === 'flatcap') {
+      // 헌팅캡 (flat cap): low and close, rising at the back and sloping
+      // down over a short peak at the front.
+      const crown = new THREE.Mesh(geo('flatcapCrown', () => new THREE.SphereGeometry(0.35, 20, 12)), m);
+      crown.scale.set(1.02, 0.5, 1.1);
+      crown.position.set(0, 0.2, -0.03);
+      crown.rotation.x = 0.16;
+      const band = new THREE.Mesh(geo('flatcapBand', () => new THREE.CylinderGeometry(0.315, 0.32, 0.05, 20)), m);
+      band.position.set(0, 0.15, -0.01);
+      const peak = new THREE.Mesh(geo('flatcapPeak', () => new THREE.CylinderGeometry(0.19, 0.19, 0.02, 18, 1, false, -Math.PI / 2, Math.PI)), m);
+      peak.scale.set(1, 1, 0.55);
+      peak.position.set(0, 0.14, 0.28);
+      peak.rotation.x = 0.3;
+      head.add(crown, band, peak);
     } else if (hat === 'towel') {
       // 양머리: a towel band round the head with a rolled "sheep ear" each side.
       const cap = new THREE.Mesh(

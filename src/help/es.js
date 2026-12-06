@@ -16,7 +16,7 @@ export const HELP = {
       '⛴️ El barco taxi del río Han entre los parques del río, y 🚡 el teleférico que sube a Namsan.',
     ] },
     { icon: '🪙', title: 'Ganar dinero', lines: [
-      '📅 Registra tu visita cada día y completa las tres misiones del día para un extra.',
+      '📅 Registra tu visita cada día y haz las cinco misiones del día: ₩30,000 por cada una.',
       'Los guías de las plazas y de los centros de información dan pequeñas misiones. Hazlas y vuelve a informar.',
       'Trabajos: repartos de comida para tiendas, un turno en el puesto pocha, minijuegos con medallas, clases de cocina.',
       'Pesca en el río Han y vende los peces en el mercado de pescado.',
@@ -29,7 +29,7 @@ export const HELP = {
       '⚙️ Ajustes → Traducir letreros muestra todos los letreros en tu idioma.',
     ] },
     { icon: '🏠', title: 'Tu casa', lines: [
-      'Tu apartamento está en Forest Lane Apartments, junto a la salida 2 de la estación Seoul Forest.',
+      'Tu apartamento está en Modumodu Foret, las torres gemelas junto a la estación Seoul Forest.',
       '🛋️ Decorar: coloca, gira y mueve muebles. Muebles, lámparas, papel pintado y peceras se compran en tiendas de la ciudad.',
       '🏗️ Casa más grande: amplía tu casa paso a paso cuando hayas ahorrado.',
       'Quién puede visitarte: Todos, Amigos (por defecto) o Nadie. Hasta 4 personas a la vez.',

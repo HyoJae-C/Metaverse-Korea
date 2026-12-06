@@ -26,7 +26,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Batch } from './cathedral-hall.js';
 import * as droneShow from './drone-show.js';
-import { CYCLE_MS, SHOW_FROM, FIREWORKS, DRONES, cycleNumber, cycleMs, showOf, smooth } from './show-clock.js';
+import { FIREWORKS, DRONES, cycleMs, showStarts, smooth } from './show-clock.js';
 
 const SEAT_H = 0.38; // the same seat height as every chair in the game
 const A = 12; // the octagon's apothem: the centre to the middle of a wall
@@ -105,11 +105,15 @@ export function skyAt(now, out = { top: new THREE.Color(), hor: new THREE.Color(
 }
 
 // The show in the sky at `now`: { kind: FIREWORKS | DRONES, t: seconds in } or null.
+// (From showStarts, so an operator's extra show is seen here too.)
 export function showAt(now) {
-  const n = cycleNumber(now), kind = showOf(n);
-  if (!(kind in SHOW_LEN)) return null;
-  const t = (now - (n * CYCLE_MS + SHOW_FROM)) / 1000;
-  return t >= 0 && t < SHOW_LEN[kind] ? { kind, t } : null;
+  for (const kind of [FIREWORKS, DRONES]) {
+    for (const start of showStarts(now, kind)) {
+      const t = (now - start) / 1000;
+      if (t >= 0 && t < SHOW_LEN[kind]) return { kind, t };
+    }
+  }
+  return null;
 }
 
 // ---- The painting -----------------------------------------------------------
@@ -119,6 +123,13 @@ const E_TOP = 9, E_BOT = -56; // what it covers, up and down
 const EYE = 1.3; // about a chibi's eye height
 const yOf = (e) => R * Math.tan((e * Math.PI) / 180);
 const Y_TOP = yOf(E_TOP), Y_BOT = yOf(E_BOT);
+
+// Where bearing b and angle e (degrees) land on the painting's canvas (W
+// wide, W / 8 high), for a flat crop of it (core/home-view.js).
+export const viewPixel = (W) => ({
+  col: (b) => ((((b / 360 + 0.5) % 1) + 1) % 1) * W,
+  row: (e) => ((Y_TOP - yOf(e)) / (Y_TOP - Y_BOT)) * (W / 8),
+});
 
 // The real Han near Jamsil, roughly (metres east, north of the tower): a
 // band ~900 m wide. Made simple: this is a painting.
@@ -245,6 +256,61 @@ SITES.namsan = {
     [150, 0, 'Gangnam', '강남', '7 km'],
     [330, 0.3, 'Gyeongbokgung', '경복궁', '3.3 km'],
     [330, -0.35, 'Bukhansan', '북한산', '12 km'],
+  ],
+};
+// From the 63 tower's deck (stores.json "deck": "sixty3", Yozi 2026-12-02:
+// up by the lift in the tower's lobby): about 240 m up on the 60th floor, at
+// the east tip of Yeouido, the Han right below to the north and east. Real
+// places, metres east and north of the tower, from their published
+// coordinates, rounded (the river, parks and bridges are Namsan's lists
+// moved over: Namsan is 4,225 m east and 3,497 m north of the tower).
+const S63 = [4225, 3497];
+const SIXTY3_VIEW = {
+  yeouido: 325, // the fireworks over the river, right below (1.1 km)
+  ttukseom: 85, // the drone show, 11.5 km
+  namsan: 50, // Namsan and its tower, 5.5 km
+  modu: 93, // Modu Tower in Jamsil, 14.3 km
+  river: 30, // the Han, along the north and east
+};
+SITES.sixty3 = {
+  high: 240,
+  view: SIXTY3_VIEW,
+  river: SITES.namsan.river.map(([x, y]) => [x + S63[0], y + S63[1]]),
+  lakes: [],
+  // Yeouido Park, Namsan's woods, Yongsan Park, Seonyudo, Boramae Park.
+  parks: [[[-1614, 721], 320], [[4225, 3497], 1000], [[3495, 367], 600], [[-3590, 2630], 250], [[-1826, -3008], 400]],
+  ridges: [
+    [2, 24, 15800, 836, 6], // Bukhansan
+    [18, 28, 8900, 342, 2], // Bugaksan
+    [6, 16, 7400, 338, 2], // Inwangsan
+    [358, 8, 6100, 296, 1], // Ansan
+    [26, 40, 23000, 620, 3], // Suraksan
+    [44, 57, 5500, 262, 1], // Namsan
+    [62, 74, 15000, 295, 2], // Achasan
+    [128, 144, 14600, 618, 2], // Cheonggyesan
+    [154, 178, 8600, 632, 3], // Gwanaksan
+  ],
+  towers: [[285, 325, 500, 1800, 230], [218, 262, 1500, 3500, 120], [58, 80, 2500, 4500, 150], [105, 130, 9000, 12500, 160], [340, 360, 2000, 4500, 110]],
+  marks: [
+    { b: SIXTY3_VIEW.namsan - 0.06, w: 0.12, D: 5500, lo: 262 * 1.6, hi: 262 * 1.6 + 236 * 1.4, col: '#e8e2d8', k: 0.8, red: true }, // Namsan's tower
+    { b: SIXTY3_VIEW.namsan - 0.3, w: 0.6, D: 5500, lo: 262 * 1.6 + 150, hi: 262 * 1.6 + 180, col: '#e8e2d8', k: 0.8 }, // its deck
+    { b: SIXTY3_VIEW.modu - 0.22, w: 0.44, D: 14300, lo: 0, hi: 555 * 0.8, col: '#dfe5ec', k0: 0.4, dots: 30 }, // Modu Tower: its wide foot
+    { b: SIXTY3_VIEW.modu - 0.12, w: 0.24, D: 14300, lo: 555 * 0.8, hi: 555 * 1.25, col: '#dfe5ec', k0: 0.4, dots: 12 }, // its narrower top
+    { b: SIXTY3_VIEW.modu - 0.04, w: 0.08, D: 14300, lo: 555 * 1.25, hi: 555 * 1.4, col: '#dfe5ec', k0: 0.4, red: true }, // its spire
+  ],
+  bridges: { xs: SITES.namsan.bridges.xs.map((x) => x + S63[0]), y0: SITES.namsan.bridges.y0 + S63[1], y1: SITES.namsan.bridges.y1 + S63[1] },
+  drone: { e: 1.8, r: 80, scale: 0.22, dot: 0.5 },
+  turn: 45, // the lift wall faces south-west (Yeongdeungpo, nothing famous), the glass the rest
+  ground: '#8a9a86', glass: false, burst: 2.5, seed: 20261202,
+  sign: ['63 SQUARE', '63 전망대 · 60F'],
+  lift: { floors: 60, from: 0, top: 240, up: 6, down: 5, name: '63 SQUARE', marks: [['🌳', 15], ['🏢', 100], ['🌆', 240]] },
+  plaques: [
+    [325, 0, 'Fireworks lawn', '불꽃놀이 잔디밭', '1.1 km · fireworks nights'],
+    [15, 0.3, 'Bukhansan', '북한산', '16 km'],
+    [50, 0, 'Namsan', '남산', '5.5 km'],
+    [90, 0.35, 'Modu Tower', '모두타워', '14 km'],
+    [90, -0.35, 'Ttukseom', '뚝섬', '11.5 km · drone show nights'],
+    [166, 0, 'Gwanaksan', '관악산', '8.6 km'],
   ],
 };
 export const siteOf = (store) => SITES[store?.deck] || SITES.modu;

@@ -21,6 +21,8 @@ import { COUNTER_H, SIGN_ABOVE, KIOSK_GOODS_X, KIOSK_CLERK_X } from './counter-f
 import * as droneShow from './drone-show.js';
 import { createCharacter } from './character.js';
 import { randomLook } from '../data/appearance.js';
+import { MIX, leafHex, leafHash } from './season.js';
+export { buildLawn } from './han-lawn.js'; // (the park's grass up close: loaded with the park)
 const { droneShowAt, nextDroneShow, BARGE, LIFT_SECONDS } = droneShow;
 const DRONE_SIGN = { ko: '드론 라이트쇼', en: 'Drone Light Show', ja: 'ドローンライトショー', zh: '无人机灯光秀' };
 const DRONE_NEXT = { ko: '다음 공연', en: 'Next show', ja: '次の公演', zh: '下一场' };
@@ -36,6 +38,7 @@ const FLOWERS = ['#ff8fab', '#ffd166', '#ffffff', '#c9a6f0'];
 // Paving over the street's grass (pulled towards the camera, so the grass
 // under it never shows through).
 const PAVE = { polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 };
+const PAVE_Y = 0.08;
 
 // A turned spot inside the park: its own little frame at (x, z), turned by
 // ry like a three.js rotation.y, so `at(lx, lz)` is that frame's point in the
@@ -49,6 +52,10 @@ export function buildHanPark(store, L) {
   const group = new THREE.Group();
   group.name = 'hanpark:' + store.id;
   const colliders = [], decks = [], seats = [];
+  // What you stand on that is higher than the street (paving, the pier, the
+  // embankment's edge in a gap of the railing): [x0, z0, x1, z1, top], so
+  // feet stand on it instead of sinking in (game/han-parks.js groundY).
+  const grounds = [];
   // A keep-out box, axis-aligned in the frame f (the park's own by default).
   const blockIn = (f, x0, z0, x1, z1) => colliders.push({ p: [f.at(x0, z0), f.at(x1, z0), f.at(x1, z1), f.at(x0, z1)] });
   const flat = frame(0, 0, 0);
@@ -76,7 +83,10 @@ export function buildHanPark(store, L) {
   };
 
   // Paving: plazas and paths over the street's grass.
-  for (const [x0, z0, x1, z1, c] of L.paving || []) plane(x1 - x0, z1 - z0, (x0 + x1) / 2, 0.08, (z0 + z1) / 2, c || '#d9c7a6', PAVE);
+  for (const [x0, z0, x1, z1, c] of L.paving || []) {
+    plane(x1 - x0, z1 - z0, (x0 + x1) / 2, PAVE_Y, (z0 + z1) / 2, c || '#d9c7a6', PAVE);
+    grounds.push([Math.min(x0, x1), Math.min(z0, z1), Math.max(x0, x1), Math.max(z0, z1), PAVE_Y]);
+  }
 
   // The pier: a wooden deck out over the river, with a low fence so the
   // water stays in view while you fish.
@@ -93,6 +103,7 @@ export function buildHanPark(store, L) {
     block(px, -len - 0.5, 3.4, 1); // its end
     // (from a step back on the bank out to its end: the river's edge doesn't stop you here)
     decks.push([[px - 1.5, 0.8], [px + 1.5, 0.8], [px + 1.5, -len], [px - 1.5, -len]]);
+    grounds.push([px - 1.5, -len, px + 1.5, 0, 0.12]); // (its boards' top)
   }
 
   // The duck boats' dock: four boats moored side by side on the water.
@@ -110,6 +121,7 @@ export function buildHanPark(store, L) {
     for (const [g0, g1] of gaps) { if (g0 > from) runs.push([from, Math.min(g0, r1)]); from = Math.max(from, g1); }
     if (from < r1) runs.push([from, r1]);
     box(r1 - r0, 0.36, 0.4, (r0 + r1) / 2, 0.08, -0.05, '#b9b2a6'); // the embankment's edge
+    for (const [g0, g1] of gaps) if (g1 > r0 && g0 < r1) grounds.push([Math.max(g0, r0), -0.25, Math.min(g1, r1), 0.15, 0.26]); // (crossing it onto the pier or to the boats)
     for (const [a, b] of runs) {
       if (b - a < 0.5) continue;
       box(b - a, 0.06, 0.06, (a + b) / 2, 0.9, 0.15, '#7a8691');
@@ -122,7 +134,7 @@ export function buildHanPark(store, L) {
   const crown = new THREE.IcosahedronGeometry(1.4, 1);
   for (const [x, z] of L.trees || []) {
     box(0.4, 1.6, 0.4, x, 0.8, z, '#8a5a3a');
-    const leaf = new THREE.Mesh(crown, mat('#5fae5a'));
+    const leaf = new THREE.Mesh(crown, mat(leafHex('#5fae5a', leafHash(x, z), MIX.street))); // (the season's colours, core/season.js)
     leaf.position.set(x, 2.6, z);
     group.add(leaf);
     block(x, z, 0.8, 0.8);
@@ -459,7 +471,7 @@ export function buildHanPark(store, L) {
   mergeStatic(group, [...marks.meshes, ...ducks.map((d) => d.g)]);
   if (D) group.add(showG); // (the drones and their watchers come later: never baked)
   return {
-    group, colliders, decks, seats, products: [...products, ...market.products], vendors: market.vendors, clerk,
+    group, colliders, decks, grounds, seats, products: [...products, ...market.products], vendors: market.vendors, clerk,
     fishing, fishBuy, bait, baitSeller, ramen, ducks, duckArea, setSignLang, tick, setNight,
     get double() { return marks.double; }, // (the double spot is on right now)
     show, // the drone show right now, or null: { now: droneShowAt(), night, photo, sky } (main.js: camera, notices, music)

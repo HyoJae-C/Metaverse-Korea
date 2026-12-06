@@ -1,4 +1,4 @@
-// Receipts for clothes received as gifts (supabase/036_gift_receipts.sql),
+// Receipts for clothes and furniture received as gifts (supabase/036_gift_receipts.sql),
 // so a friend can sell them like clothes they bought (Yozi, 2026-11-11:
 // every way to get clothes keeps a record).
 //
@@ -72,8 +72,13 @@ export class GiftReceipts {
     if (!Array.isArray(rows)) return 0;
     let n = 0;
     for (const r of rows) {
-      if (!items[r?.item]?.wear || !inventory.has(r.item) || receipts.paid(r.item) > 0 || !(Number(r.price) > 0)) continue;
-      receipts.record(r.item, Number(r.price), String(r.op), null);
+      const it = items[r?.item];
+      if (!(it?.wear || it?.furniture || it?.lamp || it?.finish || it?.plush) || !inventory.has(r.item) || !(Number(r.price) > 0)) continue;
+      // A home piece I have more than one of: a receipt for each copy.
+      const have = inventory.count?.(r.item) || 1;
+      if ((receipts.copies?.(r.item) ?? (receipts.paid(r.item) > 0 ? 1 : 0)) >= have || receipts.ops?.(r.item).includes(String(r.op))) continue;
+      if (receipts.paid(r.item) > 0) receipts.recordCopy(r.item, Number(r.price), String(r.op), null);
+      else receipts.record(r.item, Number(r.price), String(r.op), null);
       n++;
     }
     return n;

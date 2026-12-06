@@ -16,7 +16,7 @@ export const HELP = {
       '⛴️ Le bateau-taxi du fleuve Han entre les parcs du fleuve, et 🚡 le téléphérique qui monte à Namsan.',
     ] },
     { icon: '🪙', title: 'Gagner de l\'argent', lines: [
-      '📅 Pointe chaque jour, et termine les trois missions du jour pour un bonus.',
+      '📅 Pointe chaque jour, et fais les cinq missions du jour : 30 000 ₩ chacune.',
       'Les guides des places et des centres d\'information donnent de petites missions. Fais-les puis reviens au rapport.',
       'Petits boulots : livraisons de repas pour les boutiques, un service au stand pocha, mini-jeux avec médailles, cours de cuisine.',
       'Pêche au fleuve Han et vends tes poissons au marché aux poissons.',
@@ -29,7 +29,7 @@ export const HELP = {
       '⚙️ Réglages → Traduire les enseignes affiche toutes les enseignes dans ta langue.',
     ] },
     { icon: '🏠', title: 'Ta maison', lines: [
-      'Ton appartement est à Forest Lane Apartments, près de la sortie 2 de la station Seoul Forest.',
+      'Ton appartement est à Modumodu Foret, les tours jumelles près de la station Seoul Forest.',
       '🛋️ Décorer : place, tourne et déplace tes meubles. Meubles, lampes, papier peint et aquariums s\'achètent dans les boutiques.',
       '🏗️ Agrandir la maison : agrandis-la étape par étape quand tu as assez économisé.',
       'Qui peut venir : Tout le monde, Amis (par défaut) ou Personne. Jusqu\'à 4 personnes à la fois.',

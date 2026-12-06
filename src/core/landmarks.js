@@ -10,7 +10,7 @@ import { buildLakeshore } from './lakeshore.js';
 import { cableCarLandmark } from './cablecar.js';
 import { banpoBridge } from './banpo-bridge.js';
 import { namsanPoint, namsanGround } from './namsan-shape.js';
-import { namsanTower } from './namsan-tower.js';
+import { namsanTower, NAMSAN_SUMMIT } from './namsan-tower.js';
 import { PARK_BUILD, avenue } from './park-art.js';
 import { sign } from './park-signs.js';
 import { farFree } from './far-textures.js';
@@ -88,7 +88,7 @@ function hall(g, w, d, h, y, z = 0, cols = 7) {
     const x = -w / 2 + (i * w) / (cols - 1);
     for (const sz of [-1, 1]) box(g, 0.6, h, 0.6, x, y + h / 2, z + sz * (d / 2 + 0.2), C.wood);
   }
-  box(g, w + 1, h * 0.18, d + 1, 0, y + h * 0.95, z, C.green);
+  box(g, w + 1, h * 0.18, d + 1.12, 0, y + h * 0.95, z, C.green); // (out past the posts' faces: on one plane they flicker)
   roof(g, w * 1.35, d * 1.6, h * 0.9, y + h);
 }
 
@@ -130,6 +130,23 @@ const OWN_BUILD = {
     box(g, 15.5, 0.5, 33, 0, 0.25, -0.5, C.plinth);
     import('./cathedral-model.js').then(({ buildCathedral }) => buildCathedral(g));
   },
+  moduforet(g, l) {
+    // Modumodu Foret, the home towers by Seoul Forest Station
+    // (core/modu-foret-model.js, loaded when the city is built). A foot goes
+    // in now, so the far culling knows where they stand.
+    box(g, 2, 0.2, 2, 0, 0.1, 0, C.plinth);
+    import('./modu-foret-model.js').then(({ buildModuForet }) => buildModuForet(g, l));
+  },
+  artscenter(g, l) {
+    // Seoul Arts Center: the Opera House under its hat, the Music Hall, the
+    // museums and the fountain (core/arts-center-model.js, loaded when the
+    // city is built). The Opera House's foot goes in now, so the far
+    // culling knows where the place stands; the fountain's jets move.
+    box(g, 6, 0.3, 6, l.opera.at[0], 0.15, l.opera.at[1], C.plinth);
+    let tick = null;
+    import('./arts-center-model.js').then(({ buildArtsCenter }) => { tick = buildArtsCenter(g, l); });
+    return (t) => tick?.(t);
+  },
   bongeunsa(g, l) {
     // Bongeunsa's halls, Beopwangru, its lanterns, pagoda, Haesu Gwaneum,
     // bell pavilion and Iljumun (core/bongeunsa-model.js, loaded when the
@@ -166,6 +183,65 @@ const OWN_BUILD = {
     // far culling knows where it stands.
     box(g, 18, 0.04, 11.6, 0, 0.02, 0, C.stoneDark);
     import('./jogyesa-model.js').then(({ buildJogyesa }) => buildJogyesa(g));
+  },
+  // Seonjeongneung's royal tombs (core/royal-tomb-model.js, loaded when you
+  // first walk in through the main gate): what stands at the tombs, at 50%.
+  woodmass(g, l) { import('./wood-mass.js').then((m) => m.buildWoodMass(g, l)); },
+  royaltomb(g, l) { import('./royal-tomb-model.js').then((m) => m.buildRoyalTomb(g, l)); },
+  jeongjagak(g, l) { import('./royal-tomb-model.js').then((m) => m.buildJeongjagak(g, l)); },
+  hongsalmun(g, l) { import('./royal-tomb-model.js').then((m) => m.buildHongsalmun(g, l)); },
+  chamdo(g, l) { import('./royal-tomb-model.js').then((m) => m.buildChamdo(g, l)); },
+  bigak(g, l) { import('./royal-tomb-model.js').then((m) => m.buildBigak(g, l)); },
+  tombhall(g, l) { import('./royal-tomb-model.js').then((m) => m.buildTombHall(g, l)); },
+  oldginkgo(g, l) { import('./royal-tomb-model.js').then((m) => m.buildOldGinkgo(g, l)); },
+  // Gyeongbokgung's gardens (core/palace-garden.js, loaded when you first
+  // walk in through the palace wall): Hyangwonjeong on its island with its
+  // bridge, the ponds' stone banks, and the palace's trees.
+  hyangwonjeong(g, l) { import('./palace-garden.js').then((m) => m.buildHyangwonjeong(g, l)); },
+  pondbank(g, l) { import('./palace-garden.js').then((m) => m.buildPondBank(g, l)); },
+  palacetrees(g, l) { import('./palace-garden.js').then((m) => m.buildPalaceTrees(g, l)); },
+  // Huwon, Changdeokgung's garden (core/huwon-model.js, loaded when you
+  // first walk in through Donhwamun): its pavilions, and Buyongji's bank and island.
+  jeongja(g, l) {
+    import('./huwon-model.js').then(({ buildJeongja }) => buildJeongja(g, l));
+  },
+  pondisle(g, l) {
+    import('./huwon-model.js').then(({ buildPondIsle }) => buildPondIsle(g, l));
+  },
+  // Cheong Wa Dae from the street (core/bluehouse-model.js, loaded when the
+  // city is built): the main hall, the gate, the grounds' fence, the
+  // fountain. A low slab goes in now under the hall and the gate, so the far
+  // culling knows where they stand.
+  bluehouse(g, l) {
+    box(g, 4, 0.05, 4, 0, 0.025, 0, C.stone);
+    import('./bluehouse-model.js').then(({ buildBlueHouse }) => buildBlueHouse(g, l));
+  },
+  bluegate(g, l) {
+    box(g, l.w, 0.05, 1, 0, 0.025, 0, C.stone);
+    import('./bluehouse-model.js').then(({ buildBlueGate }) => buildBlueGate(g, l));
+  },
+  bhfence(g, l) {
+    import('./bluehouse-model.js').then(({ buildFence }) => buildFence(g, l));
+  },
+  bhfountain(g, l) {
+    let tick = null;
+    import('./bluehouse-model.js').then(({ buildFountain }) => { tick = buildFountain(g, l); });
+    return (t) => tick?.(t);
+  },
+  // Seoul City Hall on Seoul Plaza (core/city-hall-model.js, loaded when the
+  // city is built): the old stone hall (Seoul Metropolitan Library) and the
+  // glass new hall behind it. A low slab goes in now under each, so the far
+  // culling knows where they stand.
+  oldcityhall(g, l) {
+    box(g, 4, 0.05, 4, 0, 0.025, 0, C.stone);
+    import('./city-hall-model.js').then(({ buildOldCityHall }) => buildOldCityHall(g, l));
+  },
+  cityhall(g, l) {
+    box(g, 4, 0.05, 4, 0, 0.025, 0, C.stone);
+    import('./city-hall-model.js').then(({ buildCityHall }) => buildCityHall(g, l));
+  },
+  plazalawn(g, l) {
+    import('./city-hall-model.js').then(({ buildPlazaLawn }) => buildPlazaLawn(g, l));
   },
   cathedralyard(g, l) {
     // Myeongdong Cathedral's hill: the yard's terrace, its walls and the
@@ -296,8 +372,21 @@ const OWN_BUILD = {
     const trail = l.trail || [];
     // (finer where there is a trail, so the slope under it is close to the
     // true height it is walked at)
-    const geo = trail.length ? new THREE.SphereGeometry(1, l.spur ? 128 : 48, l.spur ? 40 : 24, 0, Math.PI * 2, 0, Math.PI / 2) : new THREE.SphereGeometry(1, 24, 10, 0, Math.PI * 2, 0, Math.PI / 2);
+    // With the real ground (l.dem): one segment for each of the outline's
+    // angles (l.rad: 120), and rings evenly spaced from the level top's edge,
+    // the first one on it, to the foot (a sphere's rings bunch at its foot
+    // and left the slope near the top coarse: the ground sagged up to 6 m
+    // under the city wall and the plaza's edge, the sky showing under them:
+    // Yozi 2026-12-05).
+    const even = !!(l.dem && l.rad && trail.length), RINGS = 48;
+    const geo = even ? new THREE.SphereGeometry(1, l.rad.length, RINGS, 0, Math.PI * 2, 0, Math.PI / 2) : trail.length ? new THREE.SphereGeometry(1, l.spur ? 128 : 48, l.spur ? 40 : 24, 0, Math.PI * 2, 0, Math.PI / 2) : new THREE.SphereGeometry(1, 24, 10, 0, Math.PI * 2, 0, Math.PI / 2);
     const pos = geo.attributes.position;
+    if (even) for (let i = 0; i < pos.count; i++) {
+      const u = pos.getX(i), v = pos.getZ(i), r = Math.hypot(u, v);
+      if (r <= 0) continue;
+      const s = Math.max(1e-6, ((Math.asin(Math.min(1, r)) / (Math.PI / 2)) * RINGS - 1) / (RINGS - 1)); // (ring 1 on the top's edge, the last on the foot)
+      pos.setX(i, (u * s) / r); pos.setZ(i, (v * s) / r);
+    }
     const nearWtrail = (x, z, m, summit = false) => {
       for (const p of summit ? [...(l.wtrail || []), trail] : l.wtrail || []) for (let i = 1; i < p.length; i++) {
         const [ax, az] = p[i - 1], [bx, bz] = p[i], dx = bx - ax, dz = bz - az;
@@ -307,8 +396,8 @@ const OWN_BUILD = {
       return false;
     };
     // The trails every metre with their heights; for a vertex: [its distance
-    // to the nearest, the lowest trail height within a little more than
-    // that] (on a steep trail, the low side decides).
+    // to the nearest, the highest it may be: under every trail metre within
+    // the band, rising away from each].
     const samples = [];
     for (const p of [trail, ...(l.wtrail || [])]) for (let k = 1; k < p.length; k++) {
       const [ax, az] = p[k - 1], [bx, bz] = p[k], n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az)));
@@ -321,8 +410,12 @@ const OWN_BUILD = {
       const near = [], ci = Math.floor(x / C), cj = Math.floor(z / C);
       for (let i = ci - 1; i <= ci + 1; i++) for (let j = cj - 1; j <= cj + 1; j++) for (const q of cells.get(key(i, j)) || []) { const d = Math.hypot(q[0] - x, q[1] - z); if (d > C) continue; near.push([d, q[2]]); if (d < d0) d0 = d; }
       if (d0 >= TRAIL_CAP.band) return null;
+      // each trail metre within the band caps the vertex at its own height
+      // plus the rise away from it (the lowest of those): a trail lower down
+      // close by no longer pulls the ground down to its own level (it sank
+      // the slope up to 5 m under the city wall: Yozi 2026-12-05)
       let y = Infinity;
-      for (const [d, qy] of near) if (d < d0 + 4 && qy < y) y = qy;
+      for (const [d, qy] of near) if (d < TRAIL_CAP.band) y = Math.min(y, qy + TRAIL_CAP.rise * Math.max(0, d - TRAIL_CAP.flat));
       return [d0, y];
     };
     for (let i = 0; i < pos.count; i++) {
@@ -331,7 +424,7 @@ const OWN_BUILD = {
       // A little unevenness, not a smooth bowl; only ever lower than the
       // true slope where there is a trail, so the path is never buried.
       const n = Math.sin(i * 12.9898) * Math.sin(i * 4.1414);
-      const bump = hy > 0.5 && hy < sh.h - 1 ? (trail.length ? -Math.abs(n) * 0.04 - 0.01 : n * 0.08) * hy : 0;
+      const bump = hy > 0.5 && hy < sh.h - 1 ? (trail.length ? -Math.abs(n) * 0.4 - 0.1 : n * 0.08 * hy) : 0; // (m: up to 4 % of the height sank the slope up to 2.8 m under the wall, its trail and the station, the sky showing under them: Yozi 2026-12-05)
       // (and a little under the city wall's trail and its verges, so the
       // slope's big triangles never poke up through them: game/namsan-wall.js)
       const sink = l.wtrail && hy > 0.5 && nearWtrail(hx, hz, (l.wpathW || 3) / 2 + 6, true) ? 0.5 : 0;
@@ -341,8 +434,35 @@ const OWN_BUILD = {
       // was up to 3 m under the slope: Yozi 2026-11-18).
       let y1 = hy + bump - sink;
       const q = hy > 0 && nearest(hx, hz);
-      if (q && q[0] < TRAIL_CAP.band) y1 = Math.min(y1, q[1] - TRAIL_CAP.under + TRAIL_CAP.rise * Math.max(0, q[0] - TRAIL_CAP.flat));
+      if (q) y1 = Math.min(y1, q[1] - TRAIL_CAP.under);
       pos.setXYZ(i, hx, y1, hz);
+    }
+    // A triangle wide enough to span a trail can still bury it between its
+    // corners (the slope may rise steeply beside a trail now): wherever a
+    // trail metre lies under a triangle, its corners come down until the
+    // triangle is TRAIL_CAP.under below it there.
+    if (samples.length && geo.index) {
+      const ix = geo.index.array;
+      for (let pass = 0; pass < 3; pass++) {
+        let moved = false;
+        for (let t = 0; t < ix.length; t += 3) {
+          const a = ix[t], b = ix[t + 1], c = ix[t + 2];
+          const ax = pos.getX(a), az = pos.getZ(a), bx = pos.getX(b), bz = pos.getZ(b), cx = pos.getX(c), cz = pos.getZ(c);
+          const det = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz);
+          if (Math.abs(det) < 1e-9) continue;
+          const i0 = Math.floor(Math.min(ax, bx, cx) / C), i1 = Math.floor(Math.max(ax, bx, cx) / C), j0 = Math.floor(Math.min(az, bz, cz) / C), j1 = Math.floor(Math.max(az, bz, cz) / C);
+          for (let ci = i0; ci <= i1; ci++) for (let cj = j0; cj <= j1; cj++) for (const [qx, qz, qy] of cells.get(key(ci, cj)) || []) {
+            if (qy <= 0) continue;
+            const wa = ((bz - cz) * (qx - cx) + (cx - bx) * (qz - cz)) / det, wb = ((cz - az) * (qx - cx) + (ax - cx) * (qz - cz)) / det, wc = 1 - wa - wb;
+            if (wa < 0 || wb < 0 || wc < 0) continue;
+            const over = wa * pos.getY(a) + wb * pos.getY(b) + wc * pos.getY(c) - (qy - TRAIL_CAP.under);
+            if (over <= 0.01) continue;
+            for (const v of [a, b, c]) pos.setY(v, pos.getY(v) - over);
+            moved = true;
+          }
+        }
+        if (!moved) break;
+      }
     }
     geo.computeVertexNormals();
     g.add(new THREE.Mesh(geo, mat('#86b56f')));
@@ -352,8 +472,8 @@ const OWN_BUILD = {
     // triangles from the trails. Yozi 2026-11-17)
     const tower = new THREE.Group();
     namsanTower(tower);
-    tower.position.set(sh.px, sh.h - 1, sh.pz);
-    tower.scale.setScalar(l.tower || 0.75);
+    tower.position.set(sh.px, sh.h - NAMSAN_SUMMIT, sh.pz); // (its base 1 m into the plaza at a quarter)
+    tower.scale.setScalar(l.tower || 0.75 * NAMSAN_SUMMIT); // (37.5%: Yozi 2026-12-02)
     g.add(tower);
   },
 };
@@ -362,7 +482,7 @@ const OWN_BUILD = {
 // How the slope is kept under the trails (core/landmarks.js namsan): within
 // band m of a trail a vertex is at most `under` m below the trail's height,
 // plus `rise` m for each metre past `flat` m from the trail's middle.
-export const TRAIL_CAP = { band: 18, flat: 2.5, under: 0.35, rise: 0.08 };
+export const TRAIL_CAP = { band: 18, flat: 3, under: 0.5, rise: 1 };
 
 // (The look-out tower itself: core/namsan-tower.js.)
 

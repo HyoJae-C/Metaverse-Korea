@@ -166,7 +166,7 @@ export function createPotatoMarket(game) {
       case 'gone': return t('potato.gone');
       case 'own': return t('potato.own');
       case 'poor': return t('pet.noCoins', { n: res.short || '' });
-      case 'young': return t('potato.young', { h: rules?.minHours || MARKET.minHours });
+      case 'young': return t('potato.young', { days: rules?.minDays ?? MARKET.minDays, missions: rules?.minMissions ?? MARKET.minMissions });
       case 'closed': return t('potato.closed');
       case 'price': return t('potato.price', { min: res.min, max: res.max });
       case 'noref': return t('potato.noref', { name });
@@ -291,7 +291,8 @@ export function createPotatoMarket(game) {
         const it = items[th.item], name = L(it.name), have = game.inventory.has(th.item);
         const b = el('button', 'chip', t('used.buy', { n: th.price }));
         b.disabled = busy || m.mine || have;
-        b.onclick = () => confirm(t('potato.ask', { name, seller, n: th.price })) && tap(b, () => buy(th))();
+        const q = t('potato.ask', { name, seller, n: th.price });
+        b.onclick = async () => { if (await (game.wallet?.askYes ? game.wallet.askYes(q) : confirm(q))) tap(b, () => buy(th))(); };
         box.append(row(it.emoji, name, have ? t('used.have') : t('potato.new', { n: th.list }), b));
       }
       root.append(box);

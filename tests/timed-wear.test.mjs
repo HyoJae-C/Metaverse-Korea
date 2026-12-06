@@ -20,7 +20,7 @@ test('animal onesies are limited-time (one number for all), cheaper than other c
     assert.equal(ITEMS[id].secs, TIMED_SECS, id);
     assert.equal(ITEMS[id].price, price, id);
   }
-  assert.ok(Object.entries(ITEMS).filter(([, it]) => it.secs).every(([id]) => ONESIES.includes(id) || XMAS[id]), 'only the onesies and the Christmas line');
+  assert.ok(Object.entries(ITEMS).filter(([, it]) => it.secs).every(([id]) => ONESIES.includes(id) || XMAS[id] || /^(acc-(newsboy|flatcap)|outfit-trench)-/.test(id)), 'only the onesies, the autumn pop-up (tests/popup-a.test.mjs) and the Christmas line');
 });
 
 test('a limited item is gone 7 days after buying; days left count down', () => {
@@ -59,10 +59,13 @@ test('limited items can\'t be sold back or put on a Potato Market mat', () => {
   assert.deepEqual(listable(owned, ITEMS, receipts).map((r) => r.id), ['outfit-knit-grey']);
 });
 
-test('the server knows every limited item and its time (supabase/058)', () => {
-  const sql = ['058_timed_clothes.sql', '059_christmas_timed.sql'].map((f) => readFileSync(new URL('../supabase/' + f, import.meta.url), 'utf8')).join('\n');
-  const rows = Object.fromEntries([...sql.matchAll(/\('([a-z0-9-]+)', (\d+)\)/g)].map((m) => [m[1], Number(m[2])]));
+test('the server knows every limited item and its time (supabase/058, 059, 070)', () => {
+  const rowsOf = (f) => {
+    const sql = readFileSync(new URL('../supabase/' + f, import.meta.url), 'utf8');
+    return Object.fromEntries([...sql.matchAll(/\('([a-z0-9-]+)', (\d+)\)/g)].map((m) => [m[1], Number(m[2])]));
+  };
   const timed = Object.fromEntries(Object.entries(ITEMS).filter(([, it]) => it.secs).map(([id, it]) => [id, it.secs]));
+  const rows = { ...rowsOf('058_timed_clothes.sql'), ...rowsOf('059_christmas_timed.sql'), ...rowsOf('070_autumn_popup_timed.sql') };
   assert.deepEqual(rows, timed);
 });
 

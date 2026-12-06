@@ -19,7 +19,7 @@ export const HELP = {
       '⛴️ Han River boat taxi between the river parks, and 🚡 the cable car up Namsan.',
     ] },
     { icon: '🪙', title: 'Earning money', lines: [
-      '📅 Check in every day, and finish today\'s three missions for a bonus.',
+      '📅 Check in every day, and do today\'s five missions: ₩30,000 for each one.',
       'Guides on the squares and at Information Centers hand out small missions. Do them and report back.',
       'Work: food deliveries for shops, a shift at the pocha stall, minigames with medals, cooking classes.',
       'Catch fish at the Han River and sell them at the fish market.',
@@ -32,7 +32,7 @@ export const HELP = {
       '⚙️ Settings → Translate shop signs shows every sign in your language.',
     ] },
     { icon: '🏠', title: 'Your home', lines: [
-      'Your apartment is at Forest Lane Apartments, by Seoul Forest Station exit 2.',
+      'Your apartment is at Modumodu Foret, the twin towers by Seoul Forest Station.',
       '🛋️ Decorate: place, turn and move furniture. Furniture, lamps, wallpaper and fish tanks come from shops around town.',
       '🏗️ Bigger home: make your home bigger, step by step, when you have saved up.',
       'Who can visit: Everyone, Friends (the default) or Nobody. Up to 4 people at once.',

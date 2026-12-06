@@ -128,7 +128,12 @@ export function buildBase({ region, maps, data }) {
 
   const old = new SegGrid(), walls = new SegGrid(), base = new SegGrid();
   for (const r of city.roads) if (r.k !== 'walk') for (let i = 1; i < r.p.length; i++) old.add(r.p[i - 1], r.p[i], r);
-  const solid = city.buildings.map((b) => b.p).concat((city.blockers || []).filter((b) => b.d !== 'link').map((b) => b.p));
+  // (Seongsu's blocker over its Han River is not a wall: a bridge crosses it,
+  // on a deck. Yozi 2026-11-26: Seongsu Bridge and Yeongdong Bridge were cut
+  // off there, so nothing joined Seongsu to Gangnam.)
+  const waterAreas = city.areas.filter((a) => a.k === 'water' && a.d === 'seongsu');
+  const overWater = (p) => { const [cx, cz] = p.reduce(([x, z], q) => [x + q[0] / p.length, z + q[1] / p.length], [0, 0]); return polyArea(p) > 20000 && waterAreas.some((a) => inPolygon(cx, cz, a.p)); };
+  const solid = city.buildings.map((b) => b.p).concat((city.blockers || []).filter((b) => b.d !== 'link' && !overWater(b.p)).map((b) => b.p));
   const solidBox = solid.map((p) => { let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity; for (const [x, z] of p) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); } return { p, x0, x1, z0, z1 }; });
   solidBox.forEach((s, id) => { for (let i = 0; i < s.p.length; i++) walls.add(s.p[i], s.p[(i + 1) % s.p.length], id); });
   // The hills the game has (Namsan, Inwangsan and Bugaksan, Naksan, the
@@ -146,11 +151,15 @@ export function buildBase({ region, maps, data }) {
   const runs = new SegGrid();
   for (const l of city.landmarks) for (const p of l.runs || l.wall?.runs || []) for (let i = 1; i < p.length; i++) runs.add([l.x + p[i - 1][0], l.z + p[i - 1][1]], [l.x + p[i][0], l.z + p[i][1]], l);
   const HILL_PAD = [[0, 0], [9, 0], [-9, 0], [0, 9], [0, -9]];
+  // A place a district draws bigger than 1/4 (Seoul Plaza at 37.5%: scripts/build-city-hall.mjs) covers the real
+  // lines of the roads round it: its meta.<place>.noBase polygons (district metres) keep base roads out.
+  const noBase = parts.flatMap((d) => Object.values(d.map.meta || {}).flatMap((m) => m?.noBase || []).map((p) => p.map(([x, z]) => [x + (d.offset?.[0] || 0), z + (d.offset?.[1] || 0)])));
   // (Is the point in or near a district's building or wall, or on a hill?)
   const streamLines = (city.streams || []).map((st) => ({ p: st.path.map(([x, z]) => [st.at[0] + x, st.at[1] + z]), r: (st.w || 20) / 2 + STREAM_PAD }));
   const inWall = (pt) => {
     if (hills.some((h) => HILL_PAD.some(([dx, dz]) => h(pt[0] + dx, pt[1] + dz)))) return true;
     if (runs.near(pt, 13, (s) => segDist(pt, s.a, s.b) < 13)) return true;
+    if (noBase.some((p) => inPolygon(pt[0], pt[1], p))) return true;
     if (walls.near(pt, NEAR_WALL, (s) => segDist(pt, s.a, s.b) < NEAR_WALL)) return true;
     // on or beside a sunken stream (Cheonggyecheon, core/stream.js): its trench, banks and bridges are the district's
     for (const st of streamLines) for (let i = 1; i < st.p.length; i++) if (segDist(pt, st.p[i - 1], st.p[i]) < st.r) return true;
@@ -214,10 +223,39 @@ export function buildBase({ region, maps, data }) {
         let p = simplify(run, 0.8);
         if (head) p = [head, ...p];
         if (tail) p = [...p, tail];
+        // (A joint by the river that bends back more than 60° (the district
+        // road ends beside the real line, which the run then starts on): that
+        // bend goes, so the road runs straight on to its bridge. Dongil-ro at
+        // Yeongdong Bridge's north end, 2026-11-26.)
+        const sharp = (a, b, c) => { const ux = b[0] - a[0], uz = b[1] - a[1], vx = c[0] - b[0], vz = c[1] - b[1]; return (ux * vx + uz * vz) / ((Math.hypot(ux, uz) * Math.hypot(vx, vz)) || 1) < 0.5; };
+        const byRiver = (q) => [0, 10, -10].some((d) => inRawWater([q[0] + d, q[1] + d]) || inRawWater([q[0] - d, q[1] + d]) || inRawWater([q[0], q[1] + d * 2]));
+        if (head && p.length > 2 && byRiver(p[1]) && sharp(p[0], p[1], p[2])) p.splice(1, 1);
         for (let k = 1; k < run.length; k++) base.add(run[k - 1], run[k], c);
         roads.push({ k: c.k, w: WIDTH[c.k], p: p.map(([x, z]) => [r1(x), r1(z)]), ...(c.n ? { n: { ko: c.n, ...(c.en ? { en: c.en } : {}) } } : {}), base: true });
       }
       i = e;
+    }
+  }
+
+  // One bridge, one road: two base roads that end on the water within 16 m
+  // of each other (a bridge whose name changes halfway, like Dongho Bridge:
+  // Dongho-ro and Nonhyeon-ro) are joined, so the bridge is whole from bank
+  // to bank (core/han-bridges.js raises a road that crosses the boat line).
+  for (let again = true; again;) {
+    again = false;
+    for (let i = 0; i < roads.length && !again; i++) for (let j = 0; j < roads.length && !again; j++) {
+      if (i === j || roads[i].k !== roads[j].k) continue;
+      const a = roads[i].p.at(-1);
+      for (const rev of [false, true]) {
+        const q = rev ? roads[j].p.slice().reverse() : roads[j].p, b = q[0];
+        if (Math.hypot(a[0] - b[0], a[1] - b[1]) > 16 || !inRawWater(a) || !inRawWater(b)) continue;
+        // (n2: the far road's own name, for the land past the bridge: core/han-bridges.js)
+        const n2 = roads[j].n && roads[j].n.ko !== roads[i].n?.ko ? roads[j].n : roads[i].n2;
+        roads[i] = { ...roads[i], p: roads[i].p.concat(q), ...(n2 ? { n2 } : {}) };
+        roads.splice(j, 1);
+        again = true;
+        break;
+      }
     }
   }
 

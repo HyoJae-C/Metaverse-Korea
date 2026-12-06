@@ -153,6 +153,33 @@ lists **districts** joined into one map (`src/core/districts.js`):
   `"at": [x, z]` in map metres (hand-made districts) instead of a lat/lon
   `anchor` (maps drawn from real coordinates).
 
+## Gangnam Station (2026-11-24)
+
+`districts/gangnam.json` (`node scripts/build-gangnam.mjs`, then
+`build-base.mjs` and `build-closed.mjs`): Gangnam-daero on its real line at
+1/4 from the Gangnam Station crossroads north past Sinnonhyeon to Nonhyeon
+Station (461 m in the game), with the first stretch of Teheran-ro,
+Seocho-daero, Bongeunsa-ro, Sapyeong-daero, Hakdong-ro and Sinbanpo-ro; the
+base map carries them on. Data: `scripts/data/gangnam-osm.json` (the middle
+line between each road's two carriageways, from the Korea extract).
+
+- It was built to spread shops out, not to add any (Yozi): the two cosmetic
+  clinics came from Seongsu, three clothes shops and four furniture showrooms
+  from Euljiro, the appliance mart from Samseong. `GROUPS` in the script says
+  which shop stands where; a moved shop's `why` says where it came from.
+  `build-seongsu.mjs` lists them in `MOVED_AWAY` so it no longer places them.
+- Shops stand in three places only: the crossroads (big screens, clothes, the
+  appliance mart), the avenue by Sinnonhyeon (clinics) and Hakdong-ro east of
+  Nonhyeon Station (the real Nonhyeon furniture street). The rows between are
+  plain offices.
+- Only Gangnam Station (Line 2, exits 10 and 11) has stairs and trains.
+  Sinnonhyeon and Nonhyeon are names on the map.
+- The six big screens are `region.json` "screens" lines marked
+  `[build-gangnam screen]`; the script rewrites them and the station's exits.
+- A `links` road fills Teheran-ro between Yeoksam and Seolleung, which is
+  over 200 m from any district and so not in the base map.
+- Apgujeong (Dosan Park, the way down to the Han) is the next step, not built.
+
 ## The base map: all of Seoul's big roads (2026-11-14)
 
 Under the hand-built districts lies one base layer,
@@ -312,8 +339,8 @@ south-east of Yanghwa-ro; Yeonnam is north-west of it.
 - Shops stay in their groups (`GROUPS` in the script: each group takes the
   free lots of its rows in order): the info centre and name tags at the top
   of Hongik-ro, salons, tarot cafés and clothes round the plaza, the perfume
-  alley, animal cafés and desserts down the walking street, the sauna, gym,
-  climbing wall and yoga on Wausan-ro, Korean restaurants on Jandari-ro.
+  alley, animal cafés and desserts down the walking street, the sauna, gym
+  and yoga on Wausan-ro, Korean restaurants on Jandari-ro.
 - Run the script again after changing the map; it rewrites the shops' `at`.
 - `meta.parts` (25 m strips) let Hongdae and Yeonnam meet along the diagonal
   Yanghwa-ro without their boxes overlapping (`strips()` in
@@ -699,11 +726,22 @@ Its way in faces Eulji-ro, on a small plaza. West of it, in the corner
 between Jangchungdan-ro and Eulji-ro, is Dongdaemun History & Culture Park
 with a stretch of the Seoul City Wall and its water gate; the fashion malls
 stand across Jangchungdan-ro and east of DDP round Fashion Town Lane.
-Elsewhere one row of buildings along each street. Namsangol Hanok Village is
-a part of its own at its real place south of Toegye-ro by Chungmuro, at game
-size, with a walk up to Toegye-ro: a walled yard (`HANOK.yard` in the script)
-with the folk games yard in its middle (the `folkyard` landmark,
-docs/FOLK-GAMES.md).
+Elsewhere one row of buildings along each street.
+
+**Namsangol Hanok Village** is a part of its own south of Toegye-ro by
+Chungmuro, added by `scripts/build-namsangol.mjs` (run after
+`build-euljiro.mjs`, then `build-closed.mjs`). Redrawn 2026-11-24 on its real
+ground at 1/4 from OSM (`scripts/data/namsangol-osm.json`): 58 x 88 m, the
+gate on Toegye-ro 34-gil, Cheonugak and its plaza, the five hanok in the
+north-east, Seoul Namsan Gugakdang, the stream down the west side, Gwaneoji,
+the folk games yard on the real folk games ground (the `folkyard` landmark,
+docs/FOLK-GAMES.md), the Time Capsule Plaza and Mangbungnu. Before that it was
+a 104 x 55 m box at game size with five invented hanok.
+Not at 1/4: the hanok are game size (5-8 m, each within 3 m of its real
+middle), the Gugakdang is one hall, the folk yard is 24 x 14 m (the real
+ground is 9 x 9 m at 1/4). Marked `approx`: Cheonghakji pond (not in OSM),
+the straightened outer wall, the three paths and the four woods.
+`tests/namsangol.test.mjs` keeps these numbers.
 
 DDP's main door on Eulji-ro opens into DDP Hall (store `ddp-hall`, workshop
 `ddp-hall`, size `hall`): a bright lobby with design pieces, benches and
@@ -884,18 +922,207 @@ from Gwanghwamun (the district's (0, 0)) at 1/4. Yozi's calls (2026-11-09):
 
 The models are `core/palace-model.js`: Gwanghwamun, Heungnyemun and
 Geunjeongmun, Yeongjegyo over the palace stream, Geunjeongjeon on its
-terraces with the rank stones, Gyeonghoeru, Hyangwonjeong and Amisan have
-their own; all other halls are one merged `palacehalls` landmark and all the
+terraces with the rank stones, Gyeonghoeru and Amisan have
+their own (Hyangwonjeong: `core/palace-garden.js`, below); all other halls are one merged `palacehalls` landmark and all the
 corridors one `cloister` (a few draw calls for the lot). Each ring of
 corridors gets a door on its middle line (OSM draws most gates as part of
 the corridor), and the script checks that every hall and yard can be walked
-to from Gwanghwamun (`--check`, also a test). Where the old halls were pulled
-down (west of the throne hall, north of the ponds) there are lawns, and the
-palace woods line the wall round the north half. The royal procession keeps
+to from Gwanghwamun (`--check`, also a test). The royal procession keeps
 to Geunjeongjeon's court (the 30% gates are too narrow for it two abreast).
 Inside the wall the camera drops and looks up (`game/palace-view.js`), more
 so in the courts, until the player steers it. Visitors in rented hanbok
 stand about the courts (`PALACE_VISITORS`, core/palace-show.js).
+
+### The palace's green and Hyangwonjeong (Yozi, 2026-11-26)
+
+The lawns, woods and trees inside the wall come from OSM too
+(`scripts/extract-gyeongbokgung-grounds.mjs` cuts them out of a Korea extract
+into `scripts/data/gyeongbokgung-grounds-osm.json`;
+`scripts/lib/palace-grounds.mjs` lays them out, drawn by
+`core/palace-garden.js`, which is downloaded when you first walk in):
+
+- **Real:** the lawns (`grass` areas) and woods (`park` areas) on OSM's
+  outlines, cut back from the ponds and paved yards; the trees OSM maps one
+  by one (the first `real` entries of the `palacetrees` landmark: the willows
+  round Gyeonghoeji, the pines on its islets); Hyangwonjeong, the pond,
+  Chwihyanggyo's line to the north bank and Yeolsangjinwon spring.
+- **From a satellite photo** (`scripts/data/gyeongbokgung-canopy.json`):
+  where the trees are. Yozi sent a satellite capture (2026-11-26); its dark
+  green pixels were laid on the map (Gwanghwamun, the corridors and the
+  ponds line up to about 1 m) and kept as 1 m cells. The made-up trees are
+  thrown onto those cells, so the clumps and the open ground are the real
+  ones (the ring round Hyangwonji, the groves west of the ponds, Noksan).
+- **Made up** (marked `approx`): each of those trees' own spot, kind and
+  height; the lotus leaves; the size of Gyeonghoeji's islets; the shrubs on
+  Hyangwonjeong's island; and the two rectangles of lawn the fan dance and
+  the royal procession use (`SHOW_LAWNS`, Yozi 2026-11-10; OSM has packed
+  earth and a grove there, and no tree is planted on the king's lawn or in
+  the dancers' ring). The south bank in front of Hyangwonjeong is kept open.
+- Trees keep off buildings, yards, water, the shows and the visitors. They
+  are one `palacetrees` landmark of instanced meshes (a draw call per shape:
+  round, red pine, maple, willow, ginkgo, bush), not the city's street trees
+  (those are capped city-wide). Kinds are told apart by shape; pines stay
+  green, the rest take the season's colours (`core/season.js`).
+- A tree is a quarter of its real height, like the buildings (Yozi
+  2026-11-26: "buildings are 1/4 and trees have no rule; always only tall
+  trees"). `TREE_REAL` (`scripts/lib/palace-grounds.mjs`) is how high each
+  kind grows in real metres: broadleaf 8 to 13, pine 7 to 11, maple 4.5 to 7,
+  willow 8 to 11, ginkgo 10 to 14, shrubs 1.5 to 2.6 (typical figures, not
+  measured tree by tree). Trees at a clump's edge are 15% lower, about one in
+  five inside a clump 25% higher, and the old trees OSM maps one by one 20%
+  higher. In the game that is 1 to 4.1 m, half of them under 2.2 m. This rule
+  is the palace's only; the city's street trees are as they were.
+- **Hyangwonjeong** is a two-storey hexagonal pavilion with green lattice
+  doors in red frames, on three courses of stone. It is 60% of the real one
+  across and 54% high (`HYANG_SC`), bigger than the palace's other halls:
+  it is what you come to this pond to see. (It was 37.5% across for a day so
+  the island would not look full, then 50%; Yozi, 2026-11-27: "too upright
+  and small", then "a little bigger, the island a little smaller".) The
+  island is 5.4 m in radius (OSM: about 4 m at 1/4), 1.6 times the roof (in
+  Seoul two and a half times), with a low fence, a walk of packed earth
+  inside it, turf round the pavilion, shrubs and steps down to the water.
+  Chwihyanggyo, white with crossed slats in its railing, is 1.5 m wide
+  (0.4 m at 1/4) and 4.8 m long, so you can walk over its arch to the
+  island: the pond's blocker has the island and the bridge cut out of it,
+  and `isleHeight` (`core/temple-terrace.js`) lifts your feet. In Seoul the
+  bridge is usually shut to visitors. The ponds have a dressed-stone kerb
+  (`pondbank`).
+- No two colours on one plane. A hall's red dado is a box under the wall's
+  box, not inside it; beams are a little shorter or deeper than what they sit
+  on; flat layers lie 4 cm apart. Where two faces of different colours share
+  a plane, which one is drawn changes pixel by pixel as the camera moves
+  (Yozi saw the walls flicker, 2026-11-27). `tests/palace-flicker.test.mjs`
+  checks every side face of the palace's buildings.
+- The palace's surfaces are small canvases drawn once (`core/palace-paint.js`,
+  nothing to download): roof tiles in rows, the painted beam under the eaves
+  (단청), lattice doors (창살), dressed stone in courses and plaster. A box of
+  one of those colours gets the texture with its UVs in metres, so a tile or
+  a stone is the same size on every building. Changdeokgung, Deoksugung's
+  Daehanmun, Bongeunsa, Jogyesa and the Blue House's roofs use the same parts
+  and get it too; the city's gates (Sungnyemun, Heunginjimun, and the small
+  ones: Hyehwamun, Changuimun, Sukjeongmun, Gwanghuimun) have their own
+  models and wear the stone, plaster, beam and tiles through `paintedBox` and
+  `faceUV`. Jongmyo, Bosingak, the royal tombs and Bukchon's hanok do not. A
+  textured material is marked `userData.metres` and merged like the plain
+  ones (`mergeStatic`, bukchon-models.js), so the draw calls are what they
+  were (`tests/palace-paint.test.mjs`). The patterns are drawn by hand, not
+  copied from one building's real paintwork.
+- A pattern is symmetric: the painted beam and the lattice door take a whole
+  number of repeats on every face (`whole` in palace-paint.js), and a hall
+  has one door box a bay, between its posts, never one long door behind
+  them. A name board is a plank hung in front of the bracket course, tipped a
+  little forward (`hang`, palace-model.js): set back behind the brackets it
+  looked sunk into the band (Yozi, 2026-11-27).
+- Stone you walk on lifts your feet: the throne hall's two terraces and their
+  steps, a big gate's base and Yeongjegyo's deck (`palaceHeight`,
+  core/temple-terrace.js), and a small gate's base. The terraces are walled
+  along their edges (`terraceEdges`, scripts/lib/palace-plan.mjs), open only
+  at the front steps, so nobody pops 0.8 m up through a railing; Amisan's
+  flower beds are a blocker. The real terraces also have steps at the sides:
+  those are not built. `tests/palace-walk.test.mjs`.
+- The plan untangles what OSM overlaps (`planPalace`: `ownSolid`, `LONG`,
+  `dedupe`, `gateBays`): a corridor or a hall is cut back where it enters a
+  gate that has a model of its own, a long thin "building" is a corridor, a
+  building mapped twice is drawn once. A small gate (`'g'`) is walked through
+  across its short side, so one mapped longer front to back is turned a
+  quarter (Yuhwamun, Geonchunmun, Changdeokgung's Jinseonmun and
+  Sukjangmun open east-west); its middle bay is open with plank doors folded
+  back, and in a gate of three bays the side ones are shut. Halls and the
+  plain blocks have posts, a lattice door in every front bay and a window in
+  every other one (the windows and the blocks' doors are made up: OSM has only
+  the footprint).
+
+## Cheong Wa Dae from the street (Jongno-gu)
+
+Cheong Wa Dae is the president's office again (since 2025-12-29), a security
+facility, so it is built to be looked at from the street only (Yozi,
+2026-11-23): the fountain plaza, Sarangchae, the main gate and the main hall
+behind its lawn with Bugaksan's woods round it. No guard posts, nothing of the
+inside, and the fence shuts the grounds all round (a test floods from the gate
+and checks the lawn and forecourt can't be reached). Coming up to the gate a
+note says visitors can't go in (`game/cheongwadae-note.js`, key
+`cheongwadae.note`), and an info board in the gate recess says the same.
+
+`scripts/build-cheongwadae.mjs` writes it into the Gyeongbokgung district from
+OSM (`scripts/data/cheongwadae-osm.json`); run it after
+`build-gyeongbokgung.mjs` (`--svg F` draws an overlay). Everything it writes
+is marked `cw: 1`, so it can be run again.
+
+- On its real place at 1/4; the main hall and the gate are 50% (twice the map
+  across, half the real height; `CW.HALL`), the rest 1/4.
+- Hyoja-ro, Cheongwadae-ro, Samcheong-ro and Changuimun-ro are OSM's lines
+  (within 10 m; game road widths push them up to about 5 m). Jahamun-ro is
+  the base map's (already OSM's line); Hyoja-ro ends on it at the real
+  junction. The old hand-drawn Hyoja-ro (130 m too far west, beside the real
+  Jahamun-ro) and its row of blocks are gone, as is the hand-drawn
+  Cheongwadae-ro; the hand-drawn x = 125 road lost the Samcheong-ro name
+  (`approx`, `why`). The park round the palace stops at Jahamun-ro.
+- Made up (`approx`): the lawn, forecourt and drive, Sarangchae's outline past
+  the part OSM has, and one row of plain buildings along Jahamun-ro's west
+  side (Seochon). How far
+  things moved is in `meta.cheongwadae.moved`.
+- Models: `core/bluehouse-model.js` (hall with blue tiles, gate, fence,
+  fountain with its phoenix).
+
+## Seoul City Hall and Seoul Plaza (Jung-gu)
+
+The oval lawn, the 1926 stone hall (Seoul Metropolitan Library) and the glass
+new hall behind it, with City Hall station and Daehanmun across Sejong-daero.
+The whole place is 37.5% of real size (1.5 × the 1/4 map, Yozi 2026-11-24):
+at 1/4 the lawn would be 17 × 21 m, too small to feel like the plaza.
+Outsides only for now: no way into either hall.
+
+`scripts/build-city-hall.mjs` writes it into the Gyeongbokgung district from
+OSM (`scripts/data/city-hall-osm.json`), growing every shape from one fixed
+point (`CH.real` → `CH.game`, by Sejong-daero at the plaza's north-west
+corner). Run it after `build-cheonggyecheon.mjs` (`--svg F` draws the plan
+over the real map). Everything it writes is marked `sp: 1`, so it can be run again.
+
+- Because the place is bigger than the map round it, things are off their
+  real spots: `meta.cityhall.moved` (lawn 15 m, new hall 18 m, old hall 11 m,
+  Sogong-ro 21 m south). Sogong-ro and Eulji-ro go round the enlarged plaza
+  (`approx`, `why`) and Eulji-ro is back on its real line by Namdaemun-ro,
+  where the region's Eulji-ro link road now starts. Sejong-daero is the
+  region's link road, on its real line.
+- The real Eulji-ro, Sogong-ro and Sejong-daero 20-gil of the base map would
+  cross the plaza: `meta.cityhall.noBase` keeps base roads out
+  (`scripts/build-base.mjs` reads `noBase` from any district's meta).
+- Made up (`approx`): the 4 m lane behind and beside the new hall, Mugyo-ro
+  as a lane up to Cheonggyecheon-ro, the new hall's height (56 m real is an
+  estimate), the bit of wall just south of Daehanmun.
+- Deoksugung is not built: Daehanmun (50%, like the other palace gates, shut)
+  and the stone wall on OSM's outline all the way round, closed against the
+  plain block on the west, with trees inside. Nobody can get in (tested by a
+  flood from the lawn).
+- City Hall station (Line 1) has exits 4, 5 and 6 round the plaza
+  (`region.json`), each within 15 m of where growing puts the real one.
+  Exits 1 to 3 (Deoksugung side) are left out.
+- The lawn is a picnic lawn (`lawn: 1`; `oval: 1` keeps mats inside the
+  outline, `lawnFrom(p, true)` in core/picnic-mat.js). Seven people sit and
+  stand on it, loaded when you come within 170 m (`game/city-hall-near.js` →
+  `game/city-hall.js`) and hidden past 80 m.
+- Models: `core/city-hall-model.js` (loaded by core/landmarks.js types
+  `cityhall`, `oldcityhall` and `plazalawn`). Screenshots and a walk-through:
+  `tests/e2e/city-hall.mjs`.
+- Looks (Yozi 2026-11-24): the old hall's clock has a blue face and its door
+  is under the clock tower; the new hall's two ends have the white panels
+  with blue diamonds, the oval lounge is on the west end, and a small screen
+  hangs low by its north corner (a made-up dusk picture, no real
+  advertisement). The planting by the halls is `trees: 'low'` (bushes and
+  small trees, below the old hall).
+- The lawn is drawn as grass (mown stripes) with the Korean peninsula in
+  lighter grass, north towards the halls (`plazalawn`; the picture's size
+  and place are by eye from one aerial photo).
+- Behind the new hall the Cheonggyecheon rows had three made-up towers of
+  89 to 108 m. Now the Korea Press Center (Seoul Shinmun) stands there on
+  OSM's outline at 1/4, 8.9 m north of its real spot (`approx`, `why`; 21 m
+  is an estimate from 20 floors), and the other made-up blocks behind the
+  place are capped at 30 m. Don't re-run `build-cheonggyecheon.mjs` alone:
+  it reshuffles its blocks.
+- The name desk: a clerk at a counter by the old hall's door opens the same
+  name panel as the information centres (`ui/emblem-ui.js`), which stay as
+  they are (Yozi: both). It comes with the people on the lawn
+  (`game/city-hall.js`, `desk`).
 
 ## Bosingak (Jongno)
 
@@ -941,6 +1168,36 @@ like Bukchon; to bring it back, start from commit e4ebd13. Run the script
 again after moving the district: it also sets the Information Center's `at` in
 stores.json.
 
+## Changdeokgung and Huwon (Jongno-gu)
+
+`districts/changdeokgung.json`, built by `scripts/build-changdeokgung.mjs`
+from OpenStreetMap (`scripts/data/changdeokgung-osm.json`, made by
+`scripts/extract-changdeokgung-osm.mjs`). Donhwamun, the main gate, is the
+district's (0, 0) on its real spot, east of Bukchon and north of Jongmyo. Run
+it before `scripts/build-bukchon.mjs` (Bukchon keeps its streets and hanok off
+the palace and the forecourt), then `build-north-wall.mjs` and
+`build-closed.mjs`.
+
+Sizes (Yozi 2026-11-21): the site, the wall and the paths at 1/4; gates at
+50%; halls at 50% where they fit between the corridors, which stay at 1/4
+(most yards are tight, so most halls come out at 30%: `meta.halls`); each of
+Huwon's four gardens whole at 50% (pond, pavilions and halls together, twice
+the 1/4 map), moved along the valley so they stand clear of each other and of
+the wall in their real order (`meta.gardens`: Aeryeonji 17 m, Gwallamji 38 m).
+
+Made up or approximate, and marked so: Buyongji (not in OSM: drawn from the
+path round it and its recorded size, `approx` on its water); the doors cut in
+corridors so every yard can be walked into (`meta.doors`); the forecourt in
+front of Donhwamun, deeper than the real one because the game's Yulgok-ro is
+south of its real line. Left out: Uiduhap (no room by the wall at 50%), the
+hills (the garden is flat) and the yard walls inside the garden.
+
+The palace shares its planner with Gyeongbokgung (`scripts/lib/palace-plan.mjs`).
+The pavilions (`jeongja`) and Buyongji's island (`pondisle`) are drawn by
+`src/core/huwon-model.js`, loaded when you first walk in.
+`node scripts/build-changdeokgung.mjs --check` fails if any hall, yard,
+pavilion or garden cannot be walked to from the gate.
+
 ## Stamp courses
 
 `src/data/trails.js` groups tour stamps into courses (the Seoul City Wall
@@ -951,14 +1208,32 @@ each course's stops; the last stamp of a course pays its reward once
 
 ## Seokchon Lake's north shore (Songpa)
 
-HANEUL (하늘), a fictional brand, has a department store (north of the west
-lake) and a mall (north of the east lake) between Olympic-ro and the lakes,
-where the real shopping complex by Jamsil Station stands. Another Tower
-(어나더타워, fictional) stands at the real 555 m tower's place just south-east
-of Jamsil Station, at half height (278 m to the tip, 35 m across: the real shape at that height, a map exception Yozi chose). Their footprints are `custom` buildings in `districts/songpa.json`
-drawn by `core/haneul.js` (landmarks `haneulstore`, `haneultower`); the shops
-are `haneul-dept` and `haneul-mall` in stores.json, and meeting zone F-2
-(Seokchon Lakeside) keeps two passers-by on the shore.
+Jamsil is built by `scripts/build-jamsil.mjs` from OpenStreetMap outlines
+(`scripts/data/jamsil-osm.json`) at 1/4, drawn by `core/haneul.js`. HANEUL
+(하늘) is a fictional brand; no real brand is named.
+
+- **Modu Tower** (모두타워, fictional) stands at the real 555 m tower's place
+  just south-east of Jamsil Station, at half height (278 m to the tip, 35 m
+  across: a map exception Yozi chose). It is a rounded square that narrows in
+  one curve, with a seam up its north and south faces and a top split in two
+  (landmark `haneultower`). Modu Sky's door is on its south-east face.
+- **HANEUL MALL** stands north-east of the tower on the real mall's outline
+  (15 m high), with a long white curved roof. The tower's podium is a crescent
+  round its west and north sides (`approx`: the tower is wider than the real
+  podium at 1/4). World Park, the lawn between the mall and Jamsil-ro, is the
+  area `world-park`.
+- **The HANEUL complex** west of Songpa-daero is the real outline of the
+  department store, hotel (32 m) and glass-domed hall, one `custom` building;
+  the store's door is on Olympic-ro and the Songpa Information Center's on
+  Songpa-daero. Corners that would stand on the game's wider streets are
+  pushed back to the kerb (up to 4.6 m).
+- Jamsil-ro runs on east of Songpa-daero between the tower and the east lake
+  to Ogeum-ro, which goes up to Olympic-ro. Modu Land Bridge starts on
+  Jamsil-ro (it once ran through the complex's place to Olympic-ro).
+- Only the offices and hotels along Olympic-ro by the station are built (10,
+  real outlines and heights at 1/4): Yozi wanted no rows of apartments.
+
+Meeting zone F-2 (Seokchon Lakeside) keeps two passers-by on the shore.
 
 Songpa's streets and river are the real ones at 1/4 (OpenStreetMap,
 `/mnt/project-files/osm/songpa-seokchon.json` at the time): the Han's south
@@ -971,16 +1246,14 @@ Land keep their game size (the island is about four times the real Magic
 Island, on purpose, for the rides) and were moved as one piece (+50, -45) so
 the channel between the lakes lies on the real Songpa-daero; the real lake is
 smaller and narrower. Seoul Another Dome stands by Olympic-ro near the real
-baseball stadium, the HANEUL department store south of Olympic-ro where the
-real one is, the mall east of the east lake.
+baseball stadium.
 
 The lakes themselves are at the real 1/4: both lakes and the west-lake island
 were traced from the real map around the lake's centre (on Songpa-daero
 between the lakes, about 146 m south of Jamsil Station at 1/4) and shrunk to
 1/4, about 13,150 m² of water against the real 217,850 m² / 16 = 13,616
 (`tests/themepark.test.mjs` checks it stays within 5%). Songpa-daero bends
-through the gap between the lakes (about 35 m wide), the mall stands west of
-the east lake's north tip, and the land the old, larger lakes took is
+through the gap between the lakes (about 35 m wide), and the land the old, larger lakes took is
 lakeside park. Two spits of land that cut into the water (the south shore's
 west end, and the west lake's east side by Songpa-daero) are lake now.
 
@@ -994,7 +1267,7 @@ facing the water.
 ### Another Land on the island
 
 The island is Another Land itself, open to the street: no gate, you walk over
-Another Land Bridge (south from Olympic-ro) onto it. It is the store
+Another Land Bridge (south from Jamsil-ro) onto it. It is the store
 `another-land-island` with `"open"` like the Han River parks (main.js
 `openParks`), but its edge is its own shore: `open.lawn` (walk onto it and
 you're in) and the slightly wider `open.out` (walk past it and you're back on
@@ -1041,3 +1314,386 @@ checks the track is on the island, the only way off is the bridge, every
 ride's gate is a walk from it and nothing that moves comes within 2 m of
 the track; `tests/themepark.test.mjs` checks the island lies on the map's
 island.
+
+## Haneul Park and the Nanji Campground (Mapo-gu)
+
+`scripts/build-nanji.mjs` writes `districts/nanji.json`, west of Mangwon,
+from OpenStreetMap (`scripts/data/nanji-osm.json`) and the real ground
+(SRTM, `scripts/data/nanji-dem.json`), all at the real 1/4.
+
+- **The hill** (하늘공원, the old Nanji landfill): its foot is the park's
+  OSM outline (about 280 × 310 m), less the bands of Gangbyeon-buk-ro and
+  Haneulgongwon-ro. Its height is its relief above the riverside at 1/4
+  (17.1 m), and the top is level. The shape comes from the DEM, in a 6 m
+  grid on the `skypark` landmark (`core/skypark-ground.js`).
+- **Ways up**: 하늘길 (north and south, under 20°), the south-east stairs and
+  the west steps (about 35°). All are on their OSM lines. The hill is a
+  blocker, and the top and the ways up are decks through it
+  (`game/nanji-walk.js`, in the first download, because it is how you walk).
+- **On the top** (`game/nanji-park.js`, loaded within 480 m): silver grass
+  (억새) over most of it, the pink muhly (핑크뮬리) field in the north-west
+  corner by the kochia (댑싸리) row, five wind turbines along the south, and
+  the bowl look-out. The fields change with `SEASON` (`FIELD_COLORS`:
+  green in summer, pink, silver and red in autumn, straw in winter).
+- **Bigger on purpose**: only the muhly field, about 3× the real one
+  (1,188 m²). The hill and the campground stay 1/4 (Yozi 2026-11-21).
+- **The campground** (난지캠핑장), inside its OSM outline: 18 tents, 2 fire
+  pits with 6 camp chairs each (sit with friends), the office (난지
+  안내센터, the info desk) and showers. The layout is made up.
+- **Made up**, listed in `meta.approx`: the muhly's size, the walk from
+  Gangbyeon-buk-ro, the top of the stairs (OSM ends them on the lower loop
+  road, not built), the turbines and the bowl (placed from the park's map),
+  and the campground's layout.
+- `tests/nanji.test.mjs` checks the real places, the slopes, that every way
+  up is walkable, and the made-up list. `tests/e2e/nanji.mjs` walks up
+  하늘길 and sits by a fire (`DAY=1` for daytime pictures).
+
+## Mokdong Ice Rink (Yangcheon-gu)
+
+`scripts/build-mokdong.mjs` writes `districts/mokdong.json` from
+OpenStreetMap (`scripts/data/mokdong-osm.json`), all at the real 1/4. The
+middle of the ice hall (37.530766, 126.879227) is the district's (0, 0).
+
+- **Real, within 1 m:** the rink's outline (the ice hall about 17 × 25 m, the
+  lobby in front), the baseball stadium and the main stadium next to it.
+  Gukhoe-daero and Mokdongdong-ro are within 10 m.
+- **Made up** (`meta.approx`): Gukhoe-daero as one road for its three
+  carriageways, the paved ground as one plaza, a small lawn, the Information
+  Center, and the stadiums' stands (you cannot go into the stadiums).
+- **An island for now:** the land between Mokdong and Yeouido is closed, so
+  you get here by taxi, the subway picker or the map.
+- **Outside** is drawn by `src/game/mokdong-site.js`, loaded when you come
+  near (`mokdong-near.js` is the small part in the first download).
+- **Inside** is a game room, bigger than the building on purpose
+  (`src/core/ice-rink-hall.js`, 56 × 40 m: a 46 × 25 m sheet of ice, stands,
+  the skate counter). Entry is free and the skates go on at the gate.
+- **Skating** (`src/core/ice-skate.js` the rules, `src/game/ice-rink.js` the
+  play, both loaded on the way in): you glide and carve, the action button
+  jumps, and arrows pressed in the air are the tricks. ← and → in turn
+  spin (← single 100, ← → double 300, ← → ← triple 700, ← → ← → quad 1,500;
+  begin with → to turn the other way; the same key twice is two singles); ↑↓ butterfly, ↓↑
+  backflip, ↑↑ cartwheel, ↓↓ death drop. A trick still turning when you land
+  is shaky (half) or a fall; landing just after it finishes is perfect
+  (×1.5). Clean landings in a row raise a combo up to ×3. A faster run-up
+  means a longer jump (0.75 s from a standstill, 1.1 s at full speed): a
+  triple from a standstill, a quad with a little speed. A new trick tapped
+  too late to do anything but fall is not started; raising a turn always is.
+  Let go and you coast: after a moment the arms open wide, and a long fast
+  glide becomes a spiral (one leg out behind); pushing, jumping or slowing
+  ends it. The commands are on a board by the gates (readable from both
+  sides) and in a list on the screen that its button opens and closes.
+  Points are a personal best on this device (no coins). Other skaters' jumps
+  are sent as a short code (`st.ik`) and played back.
+- **Skating as a pair** (`src/game/ice-pair.js`, friends only): the 🤝 button is
+  always there on the ice; within 5 m of a friend it names them and offers
+  "hold hands" or "push from behind" (otherwise a tap says what is missing:
+  come closer, be friends first, or no friend on the ice); the
+  friend says yes or no, as with the tandem bike. The one who asked leads
+  and steers; the other is carried at their right hand, or crouched just in
+  front on their own skates (there is no sled). Either can let go with the
+  action button; jumping is off while you are a pair, and stepping off the
+  ice or leaving ends it (within 4 s if the news is lost). The asking goes over emotes
+  (`ice:ask|yes|no|end:<to>`), and everyone else sees it from `st.ip`.
+
+## Seoul Arts Center (Seocho-gu)
+
+`scripts/build-arts-center.mjs` builds `districts/arts-center.json` from
+OpenStreetMap (`scripts/data/arts-center-osm.json`, cut from the Geofabrik
+extract on 2026-11-21). Its anchor is the crossing of Banpo-daero and
+Nambusunhwan-ro in front of the gate.
+
+- **Size**: the whole place (site, buildings, plaza, the gaps between them) at
+  50% of the real one, not 1/4 (Yozi 2026-11-21: Seocho is mostly offices
+  otherwise). Every OSM point is doubled about the anchor, so the layout keeps
+  its proportions (map rule 11: one scale for a whole place). The two roads in
+  front stay 1/4; the site grows south towards Umyeonsan, over real neighbours
+  that are not built. `meta.scale` says so.
+- **Estimated or made up** (`meta.approx`, roads with `approx: true`): the
+  heights (photos, not OSM), the flat ground (the real site climbs in
+  terraces), the doors' exact spots, and the walks from the gate to the plaza
+  and to the two doors. Buildings, fountain and footways are OSM's.
+- **Outside** (`src/core/arts-center-model.js`, landmark `artscenter`, loaded
+  with `import()` when the city is built): the Opera House as a round hall
+  under a roof like a gat (a brim and a crown) with its stage house behind,
+  the fan-shaped Music Hall, the museums as plain blocks, the music fountain
+  with moving jets, the lawn before the Opera House.
+- **Opera Theater** (stores.json `arts-opera-theater`, `front: "landmark"`,
+  room `opera`: `src/core/opera-hall.js`, loaded with the rooms): the stage
+  behind a red curtain, the orchestra pit with the conductor's podium, the
+  stalls and three horseshoe balconies. Some seats have people; the rest are
+  free. Walking only, like the cathedral.
+- **The show** (`src/core/stage-show.js`) runs on the real clock, so everyone
+  in the hall sees and hears the same bar. Each piece's turn is a short real
+  evening: the orchestra tunes to the oboe's A, the conductor walks in to
+  applause and bows, the lights go down and the curtain opens, the piece is
+  played and danced, applause and bows, the curtain closes. Then the next.
+- **The music** is not a recording. `src/data/opera-scores.js` holds the notes
+  (written by hand from the published scores; all four pieces are from before
+  1900 and out of copyright) and `src/core/concert-player.js` plays them live
+  with Web Audio as a small orchestra, into the game's music output. The
+  game's own track is the silent hidden track `concert` while inside. Nobody
+  sings: an instrument takes the singer's line. To add a piece, write a score
+  object there and put it in `OPERA_PROGRAM`.
+- **The Concert Hall** (`src/core/concert-hall.js`, room `concert`, store
+  `arts-concert-hall` at the Music Hall's door) is for classical music only:
+  a wooden hall with the orchestra on the platform (winds and brass on
+  risers), a grand piano, and seats all round, behind the stage too. No
+  curtain and no dancers. The same show runs it; for a piano piece
+  (`kind: 'piano'`) the pianist walks on instead of the conductor and the
+  orchestra sits still.
+- Its programme is `CONCERT_PROGRAM` in `src/data/concert-scores.js`, a
+  generated file: `node scripts/build-concert-scores.mjs` cuts the excerpts
+  out of the MIDI in `scripts/data/scores/`, which LilyPond made from
+  public-domain and CC BY editions (sources and thanks in
+  `docs/CREDITS-MUSIC.md`). To add a piece, add its MIDI and a row in that
+  script's `PIECES`. Each hall fetches its own programme when you walk in
+  (`stations.stage.load`).
+
+
+## Seoul Botanic Park (Magok, Gangseo-gu)
+
+`scripts/build-magok.mjs` writes `districts/magok.json` from OpenStreetMap
+(`scripts/data/magok-osm.json`, cut from the national extract). The middle of
+the real greenhouse (37.569369, 126.835027) is the district's (0, 0).
+
+- **Real, within 1 m, at 1/4:** the garden's outline (about 221 × 400 m; real
+  884 × 1,595 m), the lake (호수원), the wetland's water (습지원), the pond and
+  streams, the park's footways of 20 m or longer, and the outlines of the arts
+  centre, the forest school and the research greenhouse (plain and unnamed;
+  you cannot go in). Magokjungang 10-ro is within 10 m; the bigger roads round
+  the garden come from the base map.
+- **The greenhouse is the one size exception** (Yozi 2026-11-21: "땅 1/4, 온실
+  50% 오픈형"): 45.6 m across instead of 22.8 m, and its middle is 10 m
+  north-west of the real one so the glass stays 4 m off Magokdong-ro's kerb.
+  It is an open building on the street: no room, you walk in through two
+  doorways (`src/game/botanic-near.js` in the first download,
+  `src/game/botanic-site.js` loaded near).
+- **Made up** (`meta.approx`): the greenhouse's size, place, doors and the
+  path round it; its support building is left out; everything planted (trees,
+  flower beds, reeds outside; all of the inside); the Information Center (on
+  the real visitor centre's spot); Magokjungang 10-ro as one road.
+- **Inside the greenhouse** (`src/core/botanic-layout.js`): a lily pond, a
+  ring of low beds, a wide walk, tall beds against the glass, and four walks
+  through them. The half by the main door is tropical, the far half
+  Mediterranean. Merged per colour: the whole place is about 30 draw calls.
+- **Pot plants for the home** (`src/core/house-plants.js`, store
+  `seoul-botanic-greenhouse`): ten pieces of furniture sold from stands on the
+  beds' edge, bought through the usual product sheet (receipt as for any
+  furniture). Five everyday ones by the main door (₩12,000–45,000), five rare
+  ones at the far end of the main walk, each in front of the big one of the
+  same plant (₩100,000–600,000, Yozi 2026-11-21: rare ones may cost more). The orchid and the flytrap can stand on a table.
+- **The streams** are shut like the lake (Yozi 2026-11-21: no walking through
+  the water): open only where a path crosses.
+- **The garden's planting** (Yozi 2026-11-21: too bare for its size): about
+  350 trees, round flower beds and benches beside the paths, reeds by the
+  wetland, and a **flower field** in the theme garden between the pond and
+  the greenhouse (about 1,270 m2 in nine pieces between the paths, made up).
+  The field's flowers follow `SEASON` (`FIELD_FLOWERS` in
+  `src/game/botanic-site.js`: tulips, hydrangeas, cosmos, silver grass). The
+  real path over the lake has footbridge rails; a made-up lookout deck goes
+  9 m out over the lake; a white photo frame stands in the biggest field.
+- **The Cactus & Succulent House** (stores.json `botanic-cactus-house`, made
+  up): a shop door on the forest school's real building. Its room
+  (`src/core/cactus-house.js`, with the room builder) has a sand island of big
+  cacti; it sells four theme plants (`THEME_PLANTS` in
+  `src/core/house-plants.js`) that the greenhouse does not.
+- **Magongnaru Station** (Line 9, 905) at the garden's west edge: exits at the
+  real 3 and 4, moved onto open ground inside the garden
+  (`stationExits()` in the script). The stamp stand is outside the
+  greenhouse's main door. The land round Magok is still closed, and the boat
+  taxi's Magok pier is not built.
+- `tests/magok.test.mjs` checks the real outlines, the exception and its
+  notes, that every stand can be walked to from the door, and the shop.
+  `tests/e2e/botanic.mjs` walks in and buys a monstera (`DAY=1` for daytime
+  pictures).
+## Gimpo Airport (Gangseo-gu)
+
+`scripts/build-gimpo.mjs` (data `scripts/data/gimpo-osm.json`, OpenStreetMap)
+puts Gimpo International Airport on its real place at 1/4: the airfield's
+fence (about 1,006 x 913 m, a blocker you can't walk into, grass with the
+aprons paved), the two runways on their OSM centre lines and lengths (900
+and 800 m) but half the real width (22.5 and 30 m), and the domestic and
+international terminals on their OSM outlines (154 x 27 m and 153 x 33 m).
+Planes are MODU AIR (made up), about half size (22 m): five stand nose-in
+at the domestic terminal, and one takes off or lands every 20 minutes of
+real time, a takeoff and then its landing back at the same stand, none at
+night (`core/gimpo-flights.js`; Yozi 2026-11-21). The domestic terminal's
+roof deck (OSM has the real one) is a balcony along its airside edge, a walk
+across the roof and a stair down beside the front door (`game/gimpo-walk.js`:
+decks through the terminal and the fence); a board there counts down to the
+next flight. The international terminal (where visitors from abroad
+arrive) has lighter glass, its own sign and a door canopy on a kerb road off
+the access road, and two more MODU AIR planes parked at its jet bridges
+(they don't fly). Both terminals have window frames. The big sign on the
+domestic terminal reads 김포국제공항. The terminals, runways and planes load near
+(`game/gimpo-site.js`). Gimpo Airport Station (Line 5) has its four exits
+where OSM has them. What is made up is listed in the district's
+`meta.approx`. The Seoul Botanic Park (Magok) is a separate district east of
+x -5,280.
+
+## Oksu: Dalmaji Park (2026-11-23)
+
+`scripts/build-oksu.mjs` writes `districts/oksu.json`: Dalmaji Park
+(달맞이근린공원), the wooded hill over the Han by Oksu Station, at 1/4 on
+OSM's wood outline, its height from SRTM above Ttukseom-ro at 1/4 (peak
+14.5 m: halfway between SRTM's 13 m and the 16 m the articles give). Every OSM footway, path and stair in the wood is one network
+(`dalmaji` landmark trails): where two meet they share a height, paths stay
+under about 20° and stairs under about 33°. Ways and the two photo islands
+are decks through the hill's blocker (`game/oksu-walk.js`, first download);
+woods, railings, lamps, gazebos and forsythia (yellow in spring by the real
+date) load near (`game/oksu-park.js`). Made-up things are in `meta.approx`.
+The Han River Boat Taxi calls at Oksu (`build-boat-taxi.mjs`, 8 m west of the
+real pier to clear Dongho Bridge, which `build-base.mjs` joins into one road
+across the river so it is raised for the boats).
+After rebuilding it, run `build-base.mjs` and `build-closed.mjs`.
+
+## Seonjeongneung (Gangnam-gu, 2026-11-24)
+
+`scripts/extract-seonjeongneung-osm.mjs` cuts OSM's lines for the royal tombs
+of Seolleung and Jeongneung (서울 선릉과 정릉) into
+`scripts/data/seonjeongneung-osm.json`; `scripts/build-seonjeongneung.mjs`
+writes `districts/seonjeongneung.json` (`--region` also places it in
+`region.json` and the Information Center in `stores.json`; `--check` prints
+the report; `--svg` draws the plan). The main gate by the ticket office is its
+(0, 0). The grounds are OSM's outline at 1/4 less the streets round it; what
+stands at the tombs (mounds, stone walls, shrine halls on their platforms, red
+gates, stele sheds, the stone path) is 50% on its real spot (Yozi): the whole
+tomb groups can't be 50%, the Seolleung group would need 94 m on a 70 m site.
+So the made-up hills behind the mounds are cut short of each shrine hall and
+fenced (blockers, you can't climb a tomb). The models are in
+`core/royal-tomb-model.js`, loaded when you walk in through the wall; a few
+visitors stand and stroll (`game/seonjeongneung-near.js`). The wood is drawn
+whole (`core/wood-mass.js`): about 150 big crowns that reach the ground, one draw, over
+patches you can't walk into. Moves are in
+`meta.nudges`, made-up things in `meta.approx`.
+
+## Seoul National Cemetery (국립서울현충원, 2026-11-24)
+
+`scripts/build-hyeonchungwon.mjs` writes `districts/hyeonchungwon.json`: the
+cemetery in Dongjak-gu at 1/4 on OSM's outline, with Hyeonchungmun on its real
+spot (the anchor). The gate, the Memorial Tower and the court between them are
+at 50% about the gate's middle (Yozi), so the tower stands 21 m behind its
+real spot and the court covers most of plots 16 and 18. The ground is SRTM
+above the valley floor at 1/4 (level from the main gate to the court); every
+OSM road, path and stair inside is one network (`hyeonchung` landmark trails:
+roads under 14°, paths under 18°). The hill is a blocker; ways, the court, the
+terrace and the lawn are decks through it (`game/hyeonchungwon-walk.js`, first
+download; heights in `core/hyeonchung-ground.js`). The gate, tower, fountain,
+woods and headstones load near (`game/hyeonchungwon-park.js`): plain white
+stones in rows on OSM's plot outlines, no names; the presidents' graves and
+single graves are not drawn. A place of remembrance: nothing to play or win.
+Before the altar you burn incense and bow (`game/prayer.js`, no reward; the
+burner and the 충 혼 stone stand clear, nothing in front). Hyeonchungmun is
+white on four square columns with a blue-green roof and two honour guards in
+black (made up: their look), and its stone floor is walked on (`HC_GATE`). The
+Memorial Tower is four granite slabs in a cross on a thick round canopy over
+the offering place (Seoul's, from Yozi's photos; not Daejeon's), and near the
+gate and the tower the view tilts up when dragged (`HC_LOOK`). The
+slopes behind are bare green (no treetop mesh, Yozi 2026-11-25); trees stand
+round the court, the gate and along the ways. A
+note of dates shows at the main gate. Dongjak Station (drawn on Line 4 only)
+has exits 8 and 6 at the main gate. Made-up things are in `meta.approx`.
+After rebuilding it, run `build-base.mjs` and `build-closed.mjs`.
+
+Detail (2026-11-24, from Yozi's photos): Hyeonchungmun has tiled roofs with
+white ridges, a dancheong band, brackets and latticed wings; the tower is a
+cross-plan shaft of block courses on a round base, with the verse wall
+(`HC_VERSE`, the three lines as they are cut), the bronze burner and the 충혼
+stone before it; the fountain has two basins and bronze figures with a flag
+(it cannot be wider than the island of OSM's round road, 6.8 m, so it is tall
+instead: 8.4 m). One Taegeukgi stands on the lawn by the forecourt. Headstones
+are fewer and bigger (`HC_PARK.rows`/`stones`/`stone`; about a quarter fewer).
+Past the hill's foot the land you cannot enter is a wooded ridge
+(`landmark.ridge`: SRTM at 1/4 out to 90 m, 0 at streets, the entrance and
+the ways; one mesh of treetops; `ridgeSolids` closes it to walking, added
+before the decks so ways along it stay whole). Inside the grounds every slope that is not a plot, a lawn, a way or a
+building is wood drawn whole (`hyeonchung-wood`, one mesh whose treetops come down
+to the ground at its edges; single trees only at its edges), and two rows of tall trees stand
+along the court behind the gate (Yozi: in the photos trees close the view).
+Memorials (`landmark.memorials`, from Yozi's photos): the Tower of the Unknown
+Student Volunteer Soldiers, Chungyeoldae, the Altar for Patriots without
+Descendants and the Memorial to the Unknown Soldiers of the Korean
+Independence Army stand just off the way nearest their OSM points (the altar
+9.7 m from its point: Chungyeoldae at 50% covers its real spot), at 50% of
+their estimated real size. A white chrysanthemum
+lies before every headstone (one flat instanced quad a stone, near tiles
+only). On the grounds the hidden track `hyeonchung` plays (an original slow
+tune, `data/tracks.js`), and your own song comes back as you leave.
+A sun and a moon always stand
+over the hill (sprites that follow you; the sun fades at night, the moon by
+day), after the verse "the sun and the moon will guard this hill".
+
+## Bukhansan: the Baegundae course (Gangbuk-gu, 2026-11-26)
+
+`scripts/build-bukhansan.mjs` writes `districts/bukhansan.json` and
+`bukhansan-view.json`: the way up Bukhansan (북한산) from Bukhansan Ui Station
+(the district's anchor, the end of the Ui-Sinseol Line) to Baegundae, at 1/4
+on its real place.
+
+- The way (1,081 m in the game, 4.3 km really): the station → Samyang-ro
+  173-gil up the valley → the Baegundae Visitor Support Center → Harujae →
+  Baegun Hut → Baegunbongammun (위문) → the top. Every stretch is on its OSM
+  line (the open ways only), within 1 m (`tests/bukhansan.test.mjs`).
+- The mountain is the real ground (AWS Terrain Tiles) at 1/4 above the
+  station: Baegundae stands 191.9 m over it (835.6 m really). You walk on the
+  way only: the mountain is a blocker and the way is decks through it
+  (`game/bukhansan-walk.js`, in the first download; the ground, rock, woods
+  and stops are `game/bukhansan-park.js`, loaded within 480 m).
+- Paths climb at most about 18°; the last stretch, up the bare rock, is steps
+  with a handrail (about 30°).
+- The steeper the way, the slower you go (`climbPace`): full pace up to about
+  7°, 60% at 18°, 45% on the steps. Station to top takes about 3 min 20 s on
+  foot.
+- At the flag on top a button opens a painted 360° view
+  (`game/bukhansan-view.js`, loaded when asked for): the real skyline from the
+  terrain, drawn in the game's style, and it says it is a drawing, not a photo.
+- Made up (`meta.approx`): the mountain's outline (the real one has no edge
+  here), the level stops, the steps over the whole last stretch, the even
+  climb. Baegun Hut and the Visitor Support Center are plain game-size houses
+  until there are photos of them.
+- Data: `scripts/data/bukhansan-{osm,dem,horizon}.json`, made by
+  `/mnt/project-files/bukhansan/data-prep/`. After rebuilding, run
+  `build-base.mjs` and `build-closed.mjs`.
+- Above the gate the top is drawn its own way, with no cut
+  (`game/bukhansan-summit.js`, loaded within 140 m of the top; it opens as
+  you climb the steps): the haze pulls back to about 590 m, the far country
+  (the painted view's real skyline, 1.35 times taller) stands on a ring 900 m
+  out, a sea of clouds lies 90 m under the top, and the wind blows (streaks,
+  wisps, its sound, the flag). From the top what is under the clouds is not
+  drawn.
+- No bikes, cars or taxis on the mountain (inside its outline): you get off
+  at its edge, and no taxi picks you up there.
+- Away from the way (18 m) the wood is one mass: the ground in the canopy's
+  greens with clumps on it, not trees (Yozi 2026-11-27).
+- You stand on what is drawn (`core/bukhan-ground.js` `wayTop`): each stretch
+  of the way is a strip, level across, running on at its own slope a little
+  past its ends; the steps are blocks along their line. (Before, the ground
+  eased towards every way near by and you sank up to half a metre into the
+  path.) The camera stays 0.8 m over the mountain's ground (`camOver`), so
+  turning the view never shows under it.
+- Round the top you can walk out on the rock (`summit.rock`, made up from the
+  real ground: out to where it has dropped 4.5 m or is steeper than 32°, 5 to
+  15 m from the flag); the fence (posts and one cable) stands on its edge. The
+  rock floor is carved as it really is: 北漢山 白雲臺 836m.
+- Sunrise and sunset (`core/sunset-sky.js`): on the mountain a big sun and a
+  warm glow on the ground (`BUKHAN_PARK.sun`, `glow`); at the top more: the
+  far country and the sea of clouds take the sun's colour and its path of
+  light lies over the clouds (`SUMMIT.warm`, `path`).
+- Between the trees by the way (13 m) and the far clumps stand thickets: a
+  big mass of leaves as one shape (`game/thicket.js`: `thicketGeometry`,
+  `thicketSpots`, 40 triangles for 6-10 m of wood). Any park or hill can use
+  them.
+- Other players stand on the ground where you see them (`core/players.js`
+  `groundAt`): their height comes a few times a second and their place runs
+  ahead, so going up they sank; and the cap on a player's height (140 m) is
+  lifted on the mountain, whose steps and top are 159-192 m up
+  (`tests/e2e/bukhansan-friend.mjs`).
+- The hiking paths are red-brown earth (`BUKHAN_PARK.pathColor`), apart from
+  the town's grey roads. Running on them or on the steps you may trip
+  (`TRIP`: each run has its own chance, 2-12% a second, more the steeper it
+  is; you sit 2-8 s, each fall its own; the road up from the station and the
+  plaza are safe), and a chip
+  shows how high you really are (`bukhan.alt`: the game's height x 4 + 68 m).
+- From elsewhere nothing of it is drawn: it loads within 480 m, and past the
+  haze (600 m and more) it hands the renderer 0 triangles
+  (`tests/e2e/bukhansan-far.mjs`).

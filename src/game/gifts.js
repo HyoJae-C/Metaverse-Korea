@@ -17,18 +17,26 @@ import { ITEMS } from '../core/inventory.js';
 import { L, fmt } from '../ui/pocha-ui.js';
 import { SPRAYS, onSale } from '../core/perfume.js';
 import { coinsFor, goodsKind, howToGet, itemSoon } from '../ui/shop-ui.js';
-import { getLanguage, localName } from '../core/i18n.js';
+import { getLanguage, localName, t } from '../core/i18n.js';
+import { GiftGate } from '../core/gift-gate.js';
 import { heldFor } from '../ui/counter-ui.js';
 
 export function createGifts(game) {
   const { $, SHOP_ICON, bag, chat, counterUi, giftUi, gifts, inventory, myId, perfumes, refreshItems,
     refreshWallet, safety, shop, storeData } = game;
   function giftFor(store, product) {
-    if (!store || !product || product.adopt || product.umbrella || product.rent || !onSale(product) || itemSoon(store, product)) return null;
+    if (!store || !product || product.adopt || product.umbrella || product.rent || product.letter || !onSale(product) || itemSoon(store, product)) return null;
     const name = product.name;
     const itemId = product.item || product.outfit;
     const it = itemId && ITEMS[itemId];
     if (it?.secs) return null; // limited-time clothes: not a gift (they'd run out)
+    if (product.noGift) return null; // (the bungeoppang truck: its store is not in stores.json, where a gift's receipt looks it up)
+    // Anything for a home (furniture, a pot plant, a lamp, wallpaper or a
+    // floor; the same test the shop's buy button uses): the friend gets the
+    // piece itself, not a souvenir in the bag, with a receipt like clothes.
+    // (Wallpaper and floors used to arrive as a bag souvenir, 2026-11-23.)
+    const home = product.furniture && ITEMS[product.furniture] ? product.furniture : null;
+    if (home) return howToGet(store) === 'soon' ? null : { coins: coinsFor(product.price), icon: ITEMS[home].emoji || '🪴', name, item: home };
     if (it?.wear) return it.price > 0 ? { coins: it.price, icon: it.emoji || '👕', name, item: itemId } : null;
     const how = howToGet(store);
     if (how === 'counter') {
@@ -46,38 +54,80 @@ export function createGifts(game) {
       sips: kind === 'food' ? FOOD_BITES : COFFEE_SIPS, name: localName(name, 'en') } };
   }
   // Everyone I can see in this shop, closest first.
+  // (At a stand on the street, the greenhouse's pot plants: those standing
+  // close by, since the street has no room to share.)
+  const STREET_RANGE = 12;
+  const atStand = () => !game.interior && !!shop.store && !$('product-panel').hidden;
+  const storeNow = () => game.interior?.store || (atStand() ? shop.store : null);
   function peopleHere() {
-    if (!game.interior || game.subway.metro) return [];
+    if ((!game.interior && !atStand()) || game.subway.metro) return [];
     const p = game.me.root.position, out = [];
     for (const [id, o] of game.others.players) {
       if (o.hidden) continue;
-      const at = o.ch.root.position;
-      out.push({ id, name: o.name || '?', d: Math.hypot(at.x - p.x, at.z - p.z) });
+      const at = o.ch.root.position, d = Math.hypot(at.x - p.x, at.z - p.z);
+      if (!game.interior && d > STREET_RANGE) continue;
+      out.push({ id, name: o.name || '?', d });
     }
     return out.sort((a, b) => a.d - b.d).slice(0, 12);
   }
   const isFriend = (name) => chat?.friendStatus?.(name) === 'friend';
+  let street = false; // the picker was opened at a street stand
   // The button shows with anyone here, so a player learns gifts are for friends.
-  const canGift = (product) => !!giftFor(game.interior?.store, product) && peopleHere().length > 0;
+  // Only accounts 7 days old with 35 daily missions send gifts (core/gift-gate.js).
+  const gate = new GiftGate({ wallet: () => game.wallet });
+  const canGift = (product) => {
+    const ok = !!giftFor(storeNow(), product) && peopleHere().length > 0;
+    if (ok) gate.check(); // (asked while the card is open, so the tap needn't wait)
+    return ok;
+  };
+  let paying = false; // (waiting for the server to take a gift's payment)
+  // Did the server take gift payment `op`? ok(true) when it did. Not allowed
+  // ('young'): the server moved no coins; said why. Not reached: given back.
+  function paidFor(op, coins, name, ok) {
+    game.wallet.verdict(op).then((v) => {
+      refreshWallet();
+      if (v === 'ok') { ok(true); return; }
+      if (v === 'offline') { game.wallet.refund(coins, op, { name, at: GIFT_TEXT.refund }); refreshWallet(); shop.toast(t('gift.offline'), 4000); ok(false); return; }
+      gate.w = undefined; // (ask again: the server says no)
+      gate.gate(t, (m) => shop.toast(m, 4500), () => shop.toast(fmt(L(DINE_TEXT.poor), { n: coins })));
+      ok(false);
+    }, () => ok(false));
+  }
   function startGift(store, product) {
+    if (!giftFor(store, product)) return;
+    gate.gate(t, (m) => shop.toast(m, 4500), () => openPicker(store, product));
+  }
+  function openPicker(store, product) {
     const g = giftFor(store, product);
     if (!g) return;
     const name = localName(g.name, getLanguage());
+    const here0 = peopleHere(); // (before the card closes: a street stand counts people only while it is open)
+    street = !game.interior;
     shop.closeProduct();
     counterUi.close();
-    const here = peopleHere().map((p) => ({ ...p, status: chat?.friendStatus?.(p.name) || null }));
+    const here = here0.map((p) => ({ ...p, status: chat?.friendStatus?.(p.name) || null }));
     const onAdd = (p) => chat?.addFriend?.(p.name);
     giftUi.pick({ icon: g.icon, name, coins: g.coins }, here.filter((p) => p.status === 'friend'), here.filter((p) => p.status !== 'friend'), onAdd, (to) => {
       if (!isFriend(to.name)) { shop.toast(fmt(L(GIFT_TEXT.notFriend), { name: to.name })); return; }
       const why = gifts.why(to.id);
       if (why) { shop.toast(fmt(L(GIFT_TEXT[why]), { name: to.name, n: GIFTS_PER_DAY })); return; }
       if (!game.others.players.has(to.id)) { shop.toast(L(GIFT_TEXT.nobody)); return; }
+      if (paying) return;
       if (!game.wallet.spend(g.coins, { name: g.name, at: GIFT_TEXT.ledger })) { shop.toast(fmt(L(DINE_TEXT.poor), { n: g.coins })); return; }
       refreshWallet();
-      const gid = gifts.send({ to: to.id, name: to.name, store: store.id, product: product.id, coins: g.coins, paid: game.wallet.lastOp });
-      game.net.sendEmote(giftMsg('offer', to.id, gid, store.id, product.id));
-      game.sfx.pop?.();
-      shop.toast(fmt(L(GIFT_TEXT.sent), { name: to.name }));
+      const paid = game.wallet.lastOp;
+      // The offer goes only once the server has taken the payment, so a
+      // friend never gets something with no receipt (Yozi 2026-11-24).
+      paying = true;
+      paidFor(paid, g.coins, g.name, (ok) => {
+        paying = false;
+        if (!ok) return;
+        if (!game.others.players.has(to.id)) { refundGift({ coins: g.coins, paid, name: to.name, store: store.id, product: product.id }, 'gone'); return; }
+        const gid = gifts.send({ to: to.id, name: to.name, store: store.id, product: product.id, coins: g.coins, paid });
+        game.net.sendEmote(giftMsg('offer', to.id, gid, store.id, product.id));
+        game.sfx.pop?.();
+        shop.toast(fmt(L(GIFT_TEXT.sent), { name: to.name }));
+      });
     });
   }
   function refundGift(g, reason) {
@@ -124,12 +174,12 @@ export function createGifts(game) {
     if (!ok || !g) { game.net.sendEmote(giftMsg('no', c.from, gid, 'no')); return; }
     const item = localName(g.name, getLanguage());
     if (g.item) {
-      if (inventory.has(g.item)) { game.net.sendEmote(giftMsg('no', c.from, gid, 'have')); shop.toast(fmt(L(GIFT_TEXT.mineHave), { item, name: c.name })); return; }
-      inventory.add(g.item);
+      if (!inventory.canAdd(g.item)) { game.net.sendEmote(giftMsg('no', c.from, gid, 'have')); shop.toast(fmt(L(GIFT_TEXT.mineHave), { item, name: c.name })); return; }
+      inventory.addCopy(g.item); // (a home piece I have already: one more)
       // The receipt: once the giver's game has told the server (a few tries).
       for (const ms of [8000, 30000, 90000]) setTimeout(() => game.giftReceipts?.sync(inventory, game.receipts, ITEMS).catch(() => {}), ms);
       if (!$('wallet-panel').hidden || !$('bag-panel').hidden) refreshItems();
-      shop.toast(fmt(L(GIFT_TEXT.gotItem), { item, name: c.name }));
+      shop.toast(fmt(L(ITEMS[g.item]?.wear ? GIFT_TEXT.gotItem : GIFT_TEXT.gotHome), { item, name: c.name }));
     } else {
       if (!bag.add(g.entry)) { game.net.sendEmote(giftMsg('no', c.from, gid, 'full')); shop.toast(fmt(L(GIFT_TEXT.mineFull), { name: c.name })); return; }
       shop.toast(fmt(L(GIFT_TEXT.gotBag), { item, name: c.name }));
@@ -149,7 +199,7 @@ export function createGifts(game) {
     const stale = gifts.stale(gone);
     for (const c of stale) if (!gone(c.from)) game.net.sendEmote(giftMsg('no', c.from, c.gid, 'late'));
     if (stale.length) showGiftCards();
-    if (giftUi.open && !game.interior) giftUi.close();
+    if (giftUi.open && !game.interior && !street) giftUi.close();
   }, 1000);
-  return { answerGift, dropGifts, onGiftMsg, canGift, startGift, peopleHere };
+  return { answerGift, dropGifts, onGiftMsg, canGift, startGift, peopleHere, giftFor, productById, storeNow, gate, paidFor };
 }
