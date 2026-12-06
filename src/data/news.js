@@ -5,6 +5,19 @@
 // language (繁體中文 is made from zh; a language left out reads the English).
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
+  { d: '2026-12-06', e: '🥓', t: {
+    en: "Grill samgyeopsal at Dwaejimaru's tables: watch it brown, flip it, and friends at the table see it too",
+    ko: "돼지마루 삼겹살을 이제 식탁에서 직접 구워요. 고기 색을 보고 뒤집고, 같이 앉은 친구도 다 보여요",
+    ja: "テジマルのサムギョプサルをテーブルで焼こう。焼き色を見て裏返し、同じテーブルの友だちにも見えます",
+    zh: "在猪廊的桌上亲手烤五花肉：看颜色自己翻面，同桌的朋友也看得见",
+    es: "Asa samgyeopsal en las mesas de Dwaejimaru: mira cómo se dora, dale la vuelta y tus amigos lo ven",
+    fr: "Grillez le samgyeopsal à table chez Dwaejimaru : il dore, vous le retournez, vos amis le voient",
+    id: "Panggang samgyeopsal di meja Dwaejimaru: lihat warnanya, balik sendiri, teman semeja ikut melihat",
+    th: "ย่างซัมกยอบซัลที่โต๊ะร้านแทจีมารู ดูสีหมูแล้วพลิกเอง เพื่อนที่โต๊ะก็เห็นด้วย",
+    vi: "Nướng samgyeopsal ngay tại bàn ở Dwaejimaru: nhìn màu thịt rồi tự lật, bạn cùng bàn cũng thấy",
+    pt: "Grelhe samgyeopsal nas mesas do Dwaejimaru: veja dourar, vire você mesmo, e os amigos veem",
+    ar: "اشوِ السامغيوبسال على طاولات دواجيمارو: راقب لونه واقلبه بنفسك، ويراه أصدقاؤك على الطاولة",
+  } },
   { d: '2026-12-06', e: '📺', t: {
     en: "Seongsu Square's big screen moved to the square's west end: the road and the pop-ups are clear again",
     ko: "성수 광장 전광판이 광장 서쪽 끝으로 옮겨졌어요. 연무장길과 팝업스토어가 다시 잘 보여요",
@@ -147,18 +160,5 @@ export const NEWS = [
     vi: "Chợ Giáng sinh: Jamsil cạnh Modu Tower đến 4/1, quảng trường Gwanghwamun 12–31/12. Vòng quay tuần lộc miễn phí",
     pt: "Mercados de Natal: Jamsil junto à Modu Tower até 4 jan., praça Gwanghwamun 12–31 dez. Carrossel grátis",
     ar: "أسواق عيد الميلاد: جامسيل قرب برج مودو حتى 4 يناير، وساحة غوانغهوامون 12–31 ديسمبر. دوّامة أيائل مجانية",
-  } },
-  { d: '2026-12-04', e: '🪑', t: {
-    en: "Hwanghak Used Furniture opens by Dongmyo: sell furniture you don't use, and buy pieces others sold",
-    ko: "동묘에 황학 중고가구가 문을 열었어요. 안 쓰는 가구를 팔고, 남이 판 가구를 살 수 있어요",
-    ja: "東廟にファンハク中古家具がオープン。使わない家具を売って、ほかの人が売った家具を買えます",
-    zh: "东庙的黄鹤二手家具开张了：卖掉不用的家具，买别人卖的家具",
-    es: "Abre Hwanghak Used Furniture en Dongmyo: vende los muebles que no uses y compra los que vendieron otros",
-    fr: "Hwanghak Used Furniture ouvre à Dongmyo : vends tes meubles inutilisés et achète ceux des autres",
-    id: "Hwanghak Used Furniture buka di Dongmyo: jual furnitur yang tak dipakai, beli yang dijual orang lain",
-    th: "ร้านเฟอร์นิเจอร์มือสองฮวังฮักเปิดที่ทงมโย: ขายเฟอร์นิเจอร์ที่ไม่ใช้ และซื้อของที่คนอื่นขาย",
-    vi: "Hwanghak Used Furniture mở ở Dongmyo: bán đồ nội thất không dùng, mua đồ người khác đã bán",
-    pt: "Abre a Hwanghak Used Furniture em Dongmyo: venda os móveis que não usa e compre os de outros",
-    ar: "افتتاح هوانغهاك للأثاث المستعمل في دونغميو: بِع الأثاث الذي لا تستخدمه واشترِ ما باعه الآخرون",
   } },
 ];
