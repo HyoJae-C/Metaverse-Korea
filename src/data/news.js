@@ -5,6 +5,19 @@
 // language (繁體中文 is made from zh; a language left out reads the English).
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
+  { d: '2026-12-06', e: '🚕', t: {
+    en: "Taxi windows are see-through now: you can spot the driver at the wheel when your cab pulls up",
+    ko: "택시 창문이 투명해졌어요. 택시가 오면 운전석의 기사님이 보여요",
+    ja: "タクシーの窓が透明になりました。迎えに来たタクシーの運転席に運転手さんが見えます",
+    zh: "出租车的车窗变透明了，车开来时能看到驾驶座上的司机",
+    es: "Las ventanas del taxi ahora son transparentes: verás al conductor al volante cuando llegue",
+    fr: "Les vitres du taxi sont transparentes : on voit le chauffeur au volant quand il arrive",
+    id: "Jendela taksi kini tembus pandang: sopirnya terlihat di balik kemudi saat taksi datang",
+    th: "กระจกแท็กซี่มองทะลุได้แล้ว เห็นคนขับที่พวงมาลัยตอนรถมารับ",
+    vi: "Cửa kính taxi giờ trong suốt: bạn thấy bác tài cầm lái khi xe tới đón",
+    pt: "As janelas do táxi agora são transparentes: dá para ver o motorista ao volante quando ele chega",
+    ar: "نوافذ التاكسي أصبحت شفافة: ترى السائق خلف المقود عندما تصل السيارة",
+  } },
   { d: '2026-12-06', e: '🛍️', t: {
     en: "Shop windows got a new look: big item cards, coin price tags and chunky buy buttons",
     ko: "가게에서 물건 사는 창이 새로워졌어요. 큰 물건 그림, 동전 가격표, 통통한 사기 버튼",
@@ -147,18 +160,5 @@ export const NEWS = [
     vi: "Jamsil nay theo bản đồ thật: Modu Tower thon hơn, HANEUL MALL dưới chân tháp, mái vòm kính",
     pt: "Jamsil agora segue o mapa real: Modu Tower mais esguia, HANEUL MALL aos seus pés, cúpula de vidro",
     ar: "جامسيل الآن وفق الخريطة الحقيقية: برج مودو أكثر رشاقة، وهانول مول عند قدمه، وقبة زجاجية",
-  } },
-  { d: '2026-12-03', e: '💼', t: {
-    en: "Your wallet now shows your Seoul Bank savings and deposits and your Modu Securities shares",
-    ko: "지갑에서 서울은행 통장·정기예금 잔고와 모두증권 주식 평가액을 함께 볼 수 있어요",
-    ja: "財布でソウル銀行の預金・定期預金とモドゥ証券の株の評価額が見られます",
-    zh: "钱包里可以看到首尔银行的活期、定期存款和MODU证券的股票市值",
-    es: "Tu cartera ya muestra tus ahorros del Banco de Seúl y el valor de tus acciones de Modu Securities",
-    fr: "Ton portefeuille montre ton épargne à la Banque de Séoul et la valeur de tes actions Modu Securities",
-    id: "Dompet kini menampilkan tabungan dan deposito Bank Seoul serta nilai sahammu di Modu Securities",
-    th: "กระเป๋าเงินแสดงเงินออมและเงินฝากประจำธนาคารโซล และมูลค่าหุ้นโมดูซีเคียวริตีส์แล้ว",
-    vi: "Ví giờ hiện tiền tiết kiệm, tiền gửi Ngân hàng Seoul và giá trị cổ phiếu Modu Securities",
-    pt: "Sua carteira agora mostra a poupança do Banco de Seul e o valor das suas ações da Modu Securities",
-    ar: "محفظتك تعرض الآن توفيرك وودائعك في بنك سيول وقيمة أسهمك في مودو للأوراق المالية",
   } },
 ];

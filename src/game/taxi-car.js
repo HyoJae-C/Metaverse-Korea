@@ -4,6 +4,7 @@
 // in, you step out, and it drives off. On the street only; the people
 // near see it too (the 'cab' code below); downloaded with the taxi code, never with the game.
 import * as THREE from 'three';
+import { createCharacter } from '../core/character.js';
 
 const ARRIVE_S = 2.4, BOARD_S = 0.5, LEAVE_S = 1.6; // seconds: drive up, get in (or out), pull away
 const IN_S = 1.4; // seconds to pull in at the drop-off
@@ -46,8 +47,15 @@ function label(lines, w, h, bg, fg) {
   tex.colorSpace = THREE.SRGBColorSpace;
   return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex, transparent: !bg }));
 }
-// An orange Seoul taxi (a plain four-door saloon): rounded body, dark
-// windows, silver wheel covers, yellow number plates, a TAXI sign on the
+// The driver at the wheel, seen through the windows (navy cap, like the
+// back-seat scene's driver in public/assets/taxi/driver.svg).
+const DRIVER_LOOK = { shirt: 'sky', pants: 'navy', hair: 'espresso', head: 'cap-black' };
+// Where the driver sits: the left front seat (Korea drives on the right).
+// Smaller than a person on the street so the big chibi head fits under the roof.
+export const DRIVER_SEAT = { x: 0.4, y: 0.5, z: 0.1, scale: 0.68 };
+
+// An orange Seoul taxi (a plain four-door saloon): rounded body, tinted
+// see-through windows with the driver inside, silver wheel covers, yellow number plates, a TAXI sign on the
 // roof and 모두택시 / MODU TAXI on the front doors. About a real car's size: the
 // street's people and shops are game size, not 1/4.
 function buildTaxi() {
@@ -56,7 +64,7 @@ function buildTaxi() {
   const phong = (c) => new THREE.MeshPhongMaterial({ color: c, shininess: 70, specular: 0x555555 });
   const add = (o, x, y, z) => { o.position.set(x, y, z); g.add(o); return o; };
   const box = (sx, sy, sz, m, x, y, z) => add(new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), m), x, y, z);
-  const body = phong('#ee8a3c'), glass = phong('#2c3846'), dark = lam('#24252b'), chrome = phong('#d9dde3');
+  const body = phong('#ee8a3c'), glass = new THREE.MeshPhongMaterial({ color: '#3a4f63', shininess: 90, specular: 0x777777, transparent: true, opacity: 0.38, depthWrite: false }), dark = lam('#24252b'), chrome = phong('#d9dde3');
   const W = 1.8;
   add(profile([[-2.2, 0.3], [-2.27, 0.56], [-2.18, 0.86], [-1.5, 0.95], [1.05, 0.95], [1.85, 0.83], [2.22, 0.64], [2.2, 0.3]], [[-1.35, 0.4], [1.35, 0.4]], W, body), 0, 0, 0);
   add(profile([[-1.5, 0.93], [-0.95, 1.42], [0.5, 1.44], [1.1, 0.93]], [], W - 0.22, glass), 0, 0, 0); // the windows
@@ -94,6 +102,19 @@ function buildTaxi() {
     if (s < 0) sign.rotation.y = Math.PI;
     g.add(sign);
   }
+  // Inside: the seats' headrests and the steering wheel, then the driver.
+  const seat = lam('#3b3a40');
+  box(W - 0.34, 0.02, 2.5, lam('#2e2d33'), 0, 1.015, -0.25); // the dark cabin floor and dashboard
+  for (const x of [-0.4, 0.4]) box(0.34, 0.26, 0.12, seat, x, 1.12, -0.16); // front seats
+  box(1.3, 0.2, 0.12, seat, 0, 1.06, -1.2); // the back seat
+  const wheel = add(new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.03, 6, 16), dark), DRIVER_SEAT.x, 1.0, 0.62);
+  wheel.rotation.x = -0.5;
+  const driver = createCharacter(DRIVER_LOOK);
+  driver.root.userData.person = false; // (a part of the taxi, not a person culled when far)
+  driver.root.position.set(DRIVER_SEAT.x, DRIVER_SEAT.y, DRIVER_SEAT.z);
+  driver.root.scale.setScalar(DRIVER_SEAT.scale);
+  g.add(driver.root);
+  g.userData.driver = driver;
   // A soft shadow under it.
   const sh = add(new THREE.Mesh(new THREE.PlaneGeometry(2.1, 4.8), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.22, depthWrite: false })), 0, 0.02, 0);
   sh.rotation.x = -Math.PI / 2;
@@ -148,11 +169,13 @@ export function driveTaxi({ scene, at, y = 0, dropOff = false, hide, show, keysC
   car.position.set(sx - ux * inM, y, sz - uz * inM);
   scene.add(car);
   const t0 = performance.now();
-  let raf = 0, over = false, swapped = false;
+  let raf = 0, over = false, swapped = false, last = t0;
   const stop = () => { if (over) return false; over = true; cancelAnimationFrame(raf); scene.remove(car); spare.push(car); return true; };
   const step = () => {
     if (over) return;
-    const s = (performance.now() - t0) / 1000;
+    const now = performance.now(), s = (now - t0) / 1000;
+    car.userData.driver.animate(Math.min(0.1, (now - last) / 1000), 0, true); // seated at the wheel
+    last = now;
     if (s < inS) {
       keysClear?.();
       const k = easeOut(s / inS);
