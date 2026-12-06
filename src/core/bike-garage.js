@@ -62,7 +62,7 @@ export function skinPrice(kind, id) {
 }
 
 // Body skins: the whole bike drawn as something else, for a season. The
-// Christmas sleigh (Pedal Lab, Seongsu) turns a bike into Santa's sleigh,
+// Christmas sleigh (sold at Pop-up B, Seongsu) turns a bike into Santa's sleigh,
 // limited-time like the Christmas accessories: gone `secs` after buying.
 // Bikes only (boards, skates and scooters keep their own shape).
 export const BODY_SKINS = {

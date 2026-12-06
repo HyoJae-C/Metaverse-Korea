@@ -7,6 +7,7 @@ import { accessory, shapeOf } from '../data/appearance.js';
 import { buildFurniture } from './furniture.js';
 import { makeEars, makePaw } from './animal-wear.js';
 import { makeXmas } from './xmas-wear.js';
+import { makeSleigh } from './rides.js';
 import { skirtDisplay } from './skirt-mesh.js';
 
 const mats = {};
@@ -219,6 +220,11 @@ export function productModel(kind, color, product = null) {
       const x = a && makeXmas(shapeOf(a), a);
       if (x && slot === 'hand') { x.scale.setScalar(1.6); x.position.y = 0.16; g.add(x); }
       else if (x) { x.scale.setScalar(0.5); x.position.y = t.face ? 0.2 : 0.08; g.add(x); }
+      break;
+    }
+    case 'sleigh': { // the Christmas sleigh bike skin (Pop-up B), small on the table
+      const s = makeSleigh({ color: color || '#c8102e' });
+      s.scale.setScalar(0.28); s.rotation.y = -0.6; g.add(s);
       break;
     }
     case 'ribbon':
