@@ -235,7 +235,7 @@ const SPOTS = {
   'haneul-dept': [520.5, 119.2], // the store's north wall, on Olympic-ro
   'info-songpa': [552.2, 151.5], // the complex's east wall, on Songpa-daero
   'haneul-mall': [633, 106.5], // the mall's south wall, on World Park
-  'modu-sky': [611.4, 127.2], // the tower's south-east face, towards the lake
+  'modu-sky': [612.8, 120], // the ring before the stone portal on the tower's east face (core/tower-entrance.js: face 15.6 + 2.2 m)
 };
 const storesFile = path.join(R, 'stores.json');
 let text = readFileSync(storesFile, 'utf8');
