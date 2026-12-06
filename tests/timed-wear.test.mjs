@@ -65,7 +65,7 @@ test('the server knows every limited item and its time (supabase/058, 059, 070)'
     return Object.fromEntries([...sql.matchAll(/\('([a-z0-9-]+)', (\d+)\)/g)].map((m) => [m[1], Number(m[2])]));
   };
   const timed = Object.fromEntries(Object.entries(ITEMS).filter(([, it]) => it.secs).map(([id, it]) => [id, it.secs]));
-  const rows = { ...rowsOf('058_timed_clothes.sql'), ...rowsOf('059_christmas_timed.sql'), ...rowsOf('070_autumn_popup_timed.sql'), ...rowsOf('101_christmas_clothes_timed.sql') };
+  const rows = { ...rowsOf('058_timed_clothes.sql'), ...rowsOf('059_christmas_timed.sql'), ...rowsOf('070_autumn_popup_timed.sql'), ...rowsOf('102_christmas_clothes_timed.sql') };
   assert.deepEqual(rows, timed);
 });
 

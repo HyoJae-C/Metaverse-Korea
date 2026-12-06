@@ -1,4 +1,4 @@
--- 101: Santa Pop-up's Christmas clothes and gloves are limited-time too.
+-- 102: Santa Pop-up's Christmas clothes and gloves are limited-time too.
 -- Run in the Supabase dashboard: SQL Editor → New query → paste → Run.
 -- Safe to run again. Needs 058 (timed_items and its saves trigger) and 059.
 --
