@@ -8,11 +8,16 @@ import { Garage, BODY_SKINS, rideCode, parseRide } from '../src/core/bike-garage
 const DAY = 24 * 3600 * 1000;
 const stores = JSON.parse(readFileSync(new URL('../public/regions/another-seoul/stores.json', import.meta.url), 'utf8')).stores;
 
-test('Santa Pop-up sells the four Christmas accessories, each one a wearable', () => {
+test('Santa Pop-up sells the Christmas clothes and accessories, each one a wearable', () => {
   const s = stores.find((x) => x.id === 'santa-popup');
   assert.ok(s, 'the shop');
-  assert.deepEqual(s.products.map((p) => p.item).sort(), ['acc-antlers', 'acc-rudolph-nose', 'acc-santa-beard', 'acc-santa-hat']);
-  for (const p of s.products) {
+  assert.deepEqual(s.products.map((p) => p.item).sort(), ['acc-antlers', 'acc-rudolph-gloves', 'acc-rudolph-nose', 'acc-santa-beard', 'acc-santa-gloves', 'acc-santa-hat', 'outfit-dress-santa', 'outfit-onesie-rudolph', 'outfit-santa-suit']);
+  for (const p of s.products.filter((x) => x.item.startsWith('outfit-'))) {
+    const it = ITEMS[p.item];
+    assert.equal(p.price, it.price, p.id);
+    assert.equal(sanitizeLook({ model: p.tryOn.model }).model, p.tryOn.model, p.id);
+  }
+  for (const p of s.products.filter((x) => x.item.startsWith('acc-'))) {
     const it = ITEMS[p.item];
     assert.equal(p.price, it.price, p.id);
     const [slot, id] = Object.entries(p.tryOn)[0];
@@ -57,4 +62,20 @@ test('others see the sleigh; old ride codes stay the same', () => {
   assert.equal(parseRide(code).body, 'sleigh');
   assert.equal(parseRide('bike.0.#c8102e.-.nope').body, undefined);
   assert.equal(parseRide('skate.0.#c8102e.-.sleigh').body, undefined);
+});
+
+test('a pet pulls the sleigh in a Rudolph costume (a monkey and a parrot too), and takes it off after', async () => {
+  const { Companion } = await import('../src/core/companion.js');
+  for (const id of ['pet-shiba', 'pet-monkey', 'pet-greyparrot', 'pet-chinchilla']) {
+    const pet = new Companion(id, ITEMS[id].pet);
+    const owner = { x: 0, z: 0, y: 0, ry: 0 };
+    pet.update(0.1, owner, 'sleigh', false);
+    assert.ok(pet.root.visible, id);
+    assert.ok(pet.root.position.z > 1, id + ' in front of the sleigh');
+    assert.ok(pet.rudolph?.visible && pet.rudolph.getObjectByName?.('petRudolph') !== undefined, id + ' costume');
+    assert.ok(pet.rudolph.children.length >= 2, id + ' antlers and nose');
+    pet.update(0.1, owner, true, false);
+    assert.equal(pet.rudolph.visible, false, id);
+    assert.equal(pet.root.visible, false, id);
+  }
 });

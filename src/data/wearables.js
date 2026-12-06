@@ -187,6 +187,11 @@ export const WEARABLES = {
   'acc-santa-beard': item('🧔', 15, { face: 'santa-beard' }, { face: null }, WEAR_DESC.timedAcc, { en: 'Santa beard', ko: '산타 수염', ja: 'サンタのひげ', zh: '圣诞老人胡子' }, { secs: TIMED_SECS }),
   'acc-rudolph-nose': item('🔴', 10, { face: 'rudolph-nose' }, { face: null }, WEAR_DESC.timedAcc, { en: 'Rudolph nose', ko: '루돌프 코', ja: 'ルドルフの鼻', zh: '鲁道夫红鼻子' }, { secs: TIMED_SECS }),
   'acc-antlers': item('🦌', 20, { head: 'antlers', hatPatch: null }, { head: null }, WEAR_DESC.timedAcc, { en: 'Rudolph antlers headband', ko: '루돌프 머리띠', ja: 'ルドルフのツノカチューシャ', zh: '鲁道夫鹿角发箍' }, { secs: TIMED_SECS }),
+  'acc-santa-gloves': item('🧤', 15, { hand: 'santa-gloves' }, { hand: null }, WEAR_DESC.timedAcc, { en: 'Santa gloves', ko: '산타 장갑', ja: 'サンタの手袋', zh: '圣诞老人手套' }, { secs: TIMED_SECS }),
+  'acc-rudolph-gloves': item('🦌', 15, { hand: 'rudolph-gloves' }, { hand: null }, WEAR_DESC.timedAcc, { en: 'Rudolph hoof gloves', ko: '루돌프 장갑', ja: 'ルドルフの手袋', zh: '鲁道夫鹿蹄手套' }, { secs: TIMED_SECS }),
+  'outfit-santa-suit': item('🎅', 50, { model: 'santa-suit', skirt: null }, { model: 'basic' }, WEAR_DESC.timed, { en: 'Santa suit', ko: '산타클로스 옷', ja: 'サンタクロースの服', zh: '圣诞老人套装' }, { outfit: 'santa-suit', secs: TIMED_SECS }),
+  'outfit-dress-santa': item('🤶', 50, { model: 'dress-santa', skirt: null }, { model: 'basic' }, WEAR_DESC.timed, { en: 'Santa dress', ko: '산타걸 원피스', ja: 'サンタのワンピース', zh: '圣诞连衣裙' }, { outfit: 'dress-santa', secs: TIMED_SECS }),
+  'outfit-onesie-rudolph': item('🦌', 50, { model: 'onesie-rudolph', skirt: null }, { model: 'basic' }, WEAR_DESC.timed, { en: 'Rudolph onesie', ko: '루돌프 잠옷', ja: 'ルドルフの着ぐるみ', zh: '鲁道夫连体衣' }, { outfit: 'onesie-rudolph', secs: TIMED_SECS }),
   // Maeum Knot Studio (Bukchon): maedeup bracelets, worn like gloves (look.hand).
   // Made in the studio for ₩8,000, never sold in a shop.
   ...Object.fromEntries(Object.entries(KNOT_COLORS).flatMap(([c, { name: C }]) => Object.entries(KNOTS).map(([k, K]) => [`acc-knot-${c}-${k}`,

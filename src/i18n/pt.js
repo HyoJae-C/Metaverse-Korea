@@ -124,7 +124,7 @@ export const PT = {
   "gym.talk": "Falar com {name}",
   "sauna.hot": "Entrar no forno quente",
   "sauna.ice": "Entrar na sala de gelo",
-  "timed.gone": "⌛ {name} era por tempo limitado: o prazo acabou e saiu do seu guarda-roupa.",
+  "timed.gone": "⌛ {name} era por tempo limitado: o prazo acabou e sumiu.",
   "timed.left": "⌛ Faltam {d} dias",
   "sauna.towelBack": "🐑 Passou um dia, então o jjimjilbang pegou de volta a toalha de ovelha.",
   "emblem.open": "Decorar meu crachá",

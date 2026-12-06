@@ -98,7 +98,19 @@ const ONESIE = { hem: 0.6, sleeve: 0.84, cuff: 'top', collar: 'top', zip: 'accen
 const ONESIES = {
   'onesie-bear': { ears: 'bear', outfit: { ...ONESIE, belly: 'accent', tail: 'pom' }, colors: { top: 0xc08a5a, bottom: 0xc08a5a, accent: 0xf2dcb8, accent2: 0x9a6a44 } },
   'onesie-bunny': { ears: 'bunny', outfit: { ...ONESIE, tail: 'pom' }, colors: { top: 0xf6f1ea, bottom: 0xf6f1ea, accent: 0xf7b6c8, accent2: 0xe2dbd0 } },
+  'onesie-rudolph': { ears: 'antlers', outfit: { ...ONESIE, belly: 'accent', tail: 'pom' }, colors: { top: 0x9a6a44, bottom: 0x9a6a44, accent: 0xefdcbc, accent2: 0x7a5234 } },
   'onesie-dino': { ears: 'dino', outfit: { ...ONESIE, belly: 'accent', tail: 'dino', spikes: 'accent' }, colors: { top: 0x7cc36a, bottom: 0x7cc36a, accent: 0xf2d36b, accent2: 0x5f9e50 } },
+};
+// Christmas (Santa Pop-up, limited-time): a Santa suit (fluffy red jacket
+// with white fur at the hem, cuffs, collar and down the front, a black belt
+// with a gold buckle, red trousers, black boots); a Santa dress (a red mini
+// dress with a white fur hem, its own skirt); and a Rudolph onesie (brown,
+// antlers on the hood, a cream tummy).
+const XMAS_CLOTHES = {
+  'santa-suit': { outfit: { hem: 0.56, sleeve: 0.84, cuff: 'accent', collar: 'accent', rib: 'accent', placket: 'accent', belt: 'accent2', buckle: 'stitch', bulk: 0.035, cut: 'wide' }, colors: { top: 0xd7262e, bottom: 0xd7262e, accent: 0xfbfaf6, accent2: 0x1d1d22, stitch: 0xe2b33c, shoes: 0x1d1d22, sole: 0x111114 } },
+};
+const XMAS_DRESSES = {
+  'dress-santa': { def: { outfit: { hem: 0.6, sleeve: 0.84, cuff: 'accent', collar: 'accent', belt: 'accent2', buckle: 'stitch', bulk: 0.015 } }, colors: { top: 0xd7262e, accent: 0xfbfaf6, accent2: 0x1d1d22, stitch: 0xe2b33c, shoes: 0x1d1d22, sole: 0x111114 } },
 };
 // A windbreaker with the hood up (on the hooded model).
 const WINDBREAKER = { outfit: { hem: 0.56, sleeve: 0.84, cuff: 'accent', collar: 'top', zip: 'accent', bulk: 0.02 }, colors: { top: 0xffc93c, accent: 0x2c3a6e }, rules: [['Head', '1,1', 'top']] };
@@ -185,7 +197,8 @@ export default {
       'knit-grey': { top: 0x9a9ca3, accent: 0x84868d }, 'knit-navy': { top: 0x51639a, accent: 0x44558a }, 'knit-cream': { top: 0xeee6d3, accent: 0xddd3bd },
     }),
     ...Object.fromEntries(Object.entries(TOPS).map(([id, def]) => [id, { url: 'models/kaykit2/rogue.glb', emoji: '👕', wear: wear(def) }])),
-    ...Object.fromEntries(Object.entries(DRESSES).map(([id, { def, colors }]) => [id,
+    ...Object.fromEntries(Object.entries(XMAS_CLOTHES).map(([id, def]) => [id, { url: 'models/kaykit2/rogue.glb', emoji: '🎅', wear: wear(def) }])),
+    ...Object.fromEntries(Object.entries({ ...DRESSES, ...XMAS_DRESSES }).map(([id, { def, colors }]) => [id,
       { url: 'models/kaykit2/rogue.glb', emoji: '👗', skirt: id, wear: wear({ ...def, colors }) }])),
     ...Object.fromEntries(Object.entries(ONESIES).map(([id, { ears, outfit, colors }]) => [id,
       { url: 'models/kaykit2/rogue_hooded.glb', emoji: '🧸', ears, hood: true, wear: wear({ outfit, colors, rules: [['Head', '1,1', 'top']] }) }])),

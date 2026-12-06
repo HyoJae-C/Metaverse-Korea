@@ -5,6 +5,19 @@
 // language (繁體中文 is made from zh; a language left out reads the English).
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
+  { d: '2026-12-06', e: '🎅', t: {
+    en: "Santa Pop-up in Seongsu: Santa suits, a Rudolph onesie and more. At Pedal Lab, a sleigh your pet pulls",
+    ko: "성수에 산타 팝업 오픈! 산타클로스 옷·산타걸 원피스·루돌프 잠옷, 모자·수염·장갑. 페달랩에선 반려동물이 끄는 썰매까지",
+    ja: "聖水にサンタ・ポップアップ！サンタの服とワンピース、ルドルフの着ぐるみ、帽子・ひげ・手袋。ペダルラボではペットが引くそりも",
+    zh: "圣水圣诞快闪店开张：圣诞老人套装和连衣裙、鲁道夫连体衣、帽子胡子手套。踏板实验室还有宠物拉的雪橇",
+    es: "Santa Pop-up en Seongsu: trajes de Papá Noel y pijama de Rudolph. En Pedal Lab, un trineo para tu mascota",
+    fr: "Santa Pop-up à Seongsu : tenues de Père Noël, pyjama Rudolph. Chez Pedal Lab, un traîneau tiré par ton animal",
+    id: "Santa Pop-up di Seongsu: baju Sinterklas dan piyama Rudolph. Di Pedal Lab, kereta luncur ditarik hewanmu",
+    th: "ซานต้าป๊อปอัปที่ซองซู ชุดซานต้า ชุดรูดอล์ฟ หมวก เครา ถุงมือ ที่ Pedal Lab มีเลื่อนให้สัตว์เลี้ยงลาก",
+    vi: "Santa Pop-up mở ở Seongsu: đồ ông già Noel, đồ Rudolph và hơn nữa. Ở Pedal Lab có xe trượt do thú cưng kéo",
+    pt: "Santa Pop-up em Seongsu: roupas de Papai Noel e macacão de Rudolph. Na Pedal Lab, um trenó puxado pelo pet",
+    ar: "افتتاح متجر سانتا في سونغسو: بدلات بابا نويل وبيجامة رودولف والمزيد. وفي Pedal Lab زلاجة يجرها حيوانك الأليف",
+  } },
   { d: '2026-12-06', e: '🛍️', t: {
     en: "Shop windows got a new look: big item cards, coin price tags and chunky buy buttons",
     ko: "가게에서 물건 사는 창이 새로워졌어요. 큰 물건 그림, 동전 가격표, 통통한 사기 버튼",
@@ -147,18 +160,5 @@ export const NEWS = [
     vi: "Jamsil nay theo bản đồ thật: Modu Tower thon hơn, HANEUL MALL dưới chân tháp, mái vòm kính",
     pt: "Jamsil agora segue o mapa real: Modu Tower mais esguia, HANEUL MALL aos seus pés, cúpula de vidro",
     ar: "جامسيل الآن وفق الخريطة الحقيقية: برج مودو أكثر رشاقة، وهانول مول عند قدمه، وقبة زجاجية",
-  } },
-  { d: '2026-12-03', e: '💼', t: {
-    en: "Your wallet now shows your Seoul Bank savings and deposits and your Modu Securities shares",
-    ko: "지갑에서 서울은행 통장·정기예금 잔고와 모두증권 주식 평가액을 함께 볼 수 있어요",
-    ja: "財布でソウル銀行の預金・定期預金とモドゥ証券の株の評価額が見られます",
-    zh: "钱包里可以看到首尔银行的活期、定期存款和MODU证券的股票市值",
-    es: "Tu cartera ya muestra tus ahorros del Banco de Seúl y el valor de tus acciones de Modu Securities",
-    fr: "Ton portefeuille montre ton épargne à la Banque de Séoul et la valeur de tes actions Modu Securities",
-    id: "Dompet kini menampilkan tabungan dan deposito Bank Seoul serta nilai sahammu di Modu Securities",
-    th: "กระเป๋าเงินแสดงเงินออมและเงินฝากประจำธนาคารโซล และมูลค่าหุ้นโมดูซีเคียวริตีส์แล้ว",
-    vi: "Ví giờ hiện tiền tiết kiệm, tiền gửi Ngân hàng Seoul và giá trị cổ phiếu Modu Securities",
-    pt: "Sua carteira agora mostra a poupança do Banco de Seul e o valor das suas ações da Modu Securities",
-    ar: "محفظتك تعرض الآن توفيرك وودائعك في بنك سيول وقيمة أسهمك في مودو للأوراق المالية",
   } },
 ];

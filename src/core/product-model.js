@@ -213,10 +213,12 @@ export function productModel(kind, color, product = null) {
     }
     case 'xmas': { // a Christmas accessory (Santa Pop-up) on a little stand
       const t = product?.tryOn || {};
-      const a = accessory(t.head ? 'head' : 'face', t.head || t.face);
+      const slot = t.head ? 'head' : t.hand ? 'hand' : 'face';
+      const a = accessory(slot, t[slot]);
       add(new THREE.CylinderGeometry(0.02, 0.06, 0.12, 10), 0, 0.06, 0, mat('#fffaf0'));
       const x = a && makeXmas(shapeOf(a), a);
-      if (x) { x.scale.setScalar(0.5); x.position.y = t.face ? 0.2 : 0.08; g.add(x); }
+      if (x && slot === 'hand') { x.scale.setScalar(1.6); x.position.y = 0.16; g.add(x); }
+      else if (x) { x.scale.setScalar(0.5); x.position.y = t.face ? 0.2 : 0.08; g.add(x); }
       break;
     }
     case 'ribbon':

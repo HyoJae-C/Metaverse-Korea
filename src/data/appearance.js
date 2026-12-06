@@ -273,6 +273,9 @@ export const ACCESSORIES = {
   // paw pads' colour).
   // A knot bracelet (KNOT_COLORS, KNOTS) goes in the same slot, on the left wrist.
   hand: [
+    // Santa Pop-up (core/xmas-wear.js makeMitten).
+    { id: 'santa-gloves', shape: 'mitten', emoji: '🧤', color: 0xfbfaf6, cuff: 0xfbfaf6 },
+    { id: 'rudolph-gloves', shape: 'mitten', emoji: '🦌', color: 0x9a6a44, cuff: 0xefdcbc, hoof: 0x3a2618 },
     ...ANIMAL_LOOKS.map((a) => ({ id: 'paws-' + a.id, shape: 'paws', animal: a.animal, emoji: a.emoji, color: a.color, pad: a.pad })),
     ...Object.entries(KNOT_COLORS).flatMap(([c, k]) => Object.keys(KNOTS).map((knot) => ({ id: `knot-${c}-${knot}`, shape: 'bracelet', knot, emoji: '🎀', color: k.color }))),
   ],

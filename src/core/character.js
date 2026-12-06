@@ -16,7 +16,7 @@ import { PALETTES, PATCHES, sanitizeLook, accessory, shapeOf } from '../data/app
 import { skirtById } from '../data/skirts.js';
 import { TEE_PRINTS, drawTeePrint } from './tee-prints.js';
 import { makeEars, makePaw } from './animal-wear.js';
-import { makeXmas } from './xmas-wear.js';
+import { makeXmas, makeMitten } from './xmas-wear.js';
 
 const geoCache = {};
 const geo = (key, make) => (geoCache[key] ||= make());
@@ -773,7 +773,7 @@ function addGloves(look, m) {
   }
   for (const [i, h] of m.hands.entries()) {
     if (!h) continue;
-    const p = makePaw(glove);
+    const p = shapeOf(glove) === 'mitten' ? makeMitten(glove) : makePaw(glove);
     p.scale.multiplyScalar(1 / m.scale);
     // The hand bone runs down the hand (+y to the fingers) with +z out of
     // the back of the hand: turned round so the pads are on the palm, and

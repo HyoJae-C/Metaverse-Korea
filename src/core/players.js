@@ -326,7 +326,7 @@ export class RemotePlayers {
       else if (p.onCoaster) { p.onCoaster = false; r.rotation.set(0, r.rotation.y, 0); p.ch.setMoves?.(null); p.ch.setWind?.(0); }
       if (p.target) this.tick?.(p, this, dt);
       if (p.pet) p.pet.fences = this.fences || null;
-      if (p.pet) p.pet.update(dt, { x: r.position.x, z: r.position.z, y: r.position.y, ry: r.rotation.y }, !!p.target?.bk || !!p.target?.db, false); // (waits out of sight while they ride, a duck boat too)
+      if (p.pet) p.pet.update(dt, { x: r.position.x, z: r.position.z, y: r.position.y, ry: r.rotation.y }, p.bk === 1 && /\.sleigh$/.test(p.bv || '') ? 'sleigh' : !!p.target?.bk || !!p.target?.db, false); // (waits out of sight while they ride, a duck boat too)
       // In a taxi (game/taxi.js sets cabHidden): not drawn, no name tag.
       const cab = !!p.cabHidden;
       if (cab !== !!p.cabWas) { p.cabWas = cab; if (!p.hidden) r.visible = !cab; }

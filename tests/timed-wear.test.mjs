@@ -9,7 +9,7 @@ import { listable } from '../src/core/market.js';
 
 const DAY = 24 * 3600 * 1000;
 const ONESIES = ['outfit-onesie-bear', 'outfit-onesie-bunny', 'outfit-onesie-dino'];
-const XMAS = { 'acc-santa-hat': 20000, 'acc-santa-beard': 15000, 'acc-rudolph-nose': 10000, 'acc-antlers': 20000 };
+const XMAS = { 'acc-santa-hat': 20000, 'acc-santa-beard': 15000, 'acc-rudolph-nose': 10000, 'acc-antlers': 20000, 'acc-santa-gloves': 15000, 'acc-rudolph-gloves': 15000, 'outfit-santa-suit': 50000, 'outfit-dress-santa': 50000, 'outfit-onesie-rudolph': 50000 };
 
 test('animal onesies are limited-time (one number for all), cheaper than other clothes', () => {
   for (const id of ONESIES) {
@@ -65,7 +65,7 @@ test('the server knows every limited item and its time (supabase/058, 059, 070)'
     return Object.fromEntries([...sql.matchAll(/\('([a-z0-9-]+)', (\d+)\)/g)].map((m) => [m[1], Number(m[2])]));
   };
   const timed = Object.fromEntries(Object.entries(ITEMS).filter(([, it]) => it.secs).map(([id, it]) => [id, it.secs]));
-  const rows = { ...rowsOf('058_timed_clothes.sql'), ...rowsOf('059_christmas_timed.sql'), ...rowsOf('070_autumn_popup_timed.sql') };
+  const rows = { ...rowsOf('058_timed_clothes.sql'), ...rowsOf('059_christmas_timed.sql'), ...rowsOf('070_autumn_popup_timed.sql'), ...rowsOf('101_christmas_clothes_timed.sql') };
   assert.deepEqual(rows, timed);
 });
 

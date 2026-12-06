@@ -17,6 +17,7 @@ import { buildBlush, buildGlow, buildHair, buildLips, jawMove, isScalpHair, EYE_
 import { buildOutfit } from './outfit-mesh.js';
 import { addSkirt, printMaterial } from './skirt-mesh.js';
 import { makeEars } from './animal-wear.js';
+import { makeAntlers } from './xmas-wear.js';
 import { skirtById } from '../data/skirts.js';
 
 // Kick scooter and inline skate strokes, added to the idle clip per bone
@@ -598,6 +599,7 @@ const HAT_CROWNS = {
   beret: { c: [0.04, 0.24, -0.02], r: [0.36, 0.14, 0.36], y0: 0.2 },
   newsboy: { c: [0, 0.16, -0.02], r: [0.36, 0.26, 0.36], y0: 0.14 },
   flatcap: { c: [0, 0.14, -0.03], r: [0.34, 0.24, 0.37], y0: 0.13 },
+  santa: { c: [0, 0.11, -0.01], r: [0.32, 0.32, 0.32], y0: 0.12 }, // (core/xmas-wear.js: under the fur band and the crown)
 };
 const TUCK = 0.94; // how far inside the crown the hair goes
 const TUCK_BAND = 0.14, TUCK_BULGE = 0.5; // below the edge: over what height, and how far out
@@ -842,7 +844,9 @@ export async function attachModel(look, { root, body, headAcc, bodyAcc }) {
     const ears = PACK.models[id].ears;
     if (ears && !look.head) {
       const c = PACK.models[id].wear?.colors || {};
-      const g = makeEars({ animal: ears, color: c.top, inner: c.accent ?? c.top, hood: true });
+      const g = ears === 'antlers' // a Rudolph onesie (core/xmas-wear.js)
+        ? makeAntlers({ color: 0x6b4428, ear: c.top, hood: true })
+        : makeEars({ animal: ears, color: c.top, inner: c.accent ?? c.top, hood: true });
       g.name = 'hoodEars';
       headAcc.add(g);
     }

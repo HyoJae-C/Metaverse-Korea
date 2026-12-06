@@ -44,11 +44,14 @@ export function makeSantaHat(a) {
 // antler standing up out of each side, a small fuzzy ear in front of each.
 export function makeAntlers(a) {
   const g = new THREE.Group();
-  const horn = mat(a.color), band = mat(a.band ?? 0x5a3a22), ear = mat(a.ear ?? 0xa8774c);
-  const arch = new THREE.Mesh(geo('antlerBand', () => new THREE.TorusGeometry(0.345, 0.018, 6, 24, Math.PI)), band);
-  arch.position.set(0, -0.02, 0.03);
-  arch.rotation.x = -0.15;
-  g.add(arch);
+  const horn = mat(a.color), ear = mat(a.ear ?? 0xa8774c);
+  if (a.hood) g.position.y = 0.03; // sewn on a onesie's hood: no band, on the hood's thickness
+  else {
+    const arch = new THREE.Mesh(geo('antlerBand', () => new THREE.TorusGeometry(0.345, 0.018, 6, 24, Math.PI)), mat(a.band ?? 0x5a3a22));
+    arch.position.set(0, -0.02, 0.03);
+    arch.rotation.x = -0.15;
+    g.add(arch);
+  }
   const stick = geo('antlerStick', () => new THREE.CylinderGeometry(0.022, 0.03, 1, 7).translate(0, 0.5, 0));
   const knob = geo('antlerKnob', () => new THREE.SphereGeometry(0.024, 8, 6));
   const branch = (parent, len, x, y, rz, rx = 0) => {
@@ -124,9 +127,82 @@ export function makeNose(a) {
   return g;
 }
 
+// Christmas mittens on the hand bone (core/character.js addGloves, like the
+// paw gloves: +y to the fingers, the palm at +z): Santa's white gloves with
+// a fluffy cuff, or Rudolph's brown mitts with a dark split hoof at the tip.
+export function makeMitten(a) {
+  const g = new THREE.Group();
+  g.scale.setScalar(1.35);
+  const m = mat(a.color);
+  g.add(new THREE.Mesh(geo('mittHand', () => new THREE.SphereGeometry(0.06, 14, 10).scale(1, 1.15, 0.85)), m));
+  const thumb = new THREE.Mesh(geo('mittThumb', () => new THREE.SphereGeometry(0.024, 10, 8).scale(1, 1.5, 1)), m);
+  thumb.position.set(0.05, 0.0, 0.02);
+  thumb.rotation.z = -0.6;
+  g.add(thumb);
+  const cuff = new THREE.Mesh(geo('mittCuff', () => new THREE.TorusGeometry(0.052, 0.022, 8, 18).rotateX(Math.PI / 2)), mat(a.cuff ?? a.color));
+  cuff.position.y = -0.06;
+  g.add(cuff);
+  if (a.hoof != null) for (const s of [-1, 1]) {
+    const h = new THREE.Mesh(geo('mittHoof', () => new THREE.SphereGeometry(0.026, 10, 8).scale(1, 0.8, 0.9)), mat(a.hoof));
+    h.position.set(0.017 * s, 0.058, 0);
+    g.add(h);
+  }
+  return g;
+}
+
+// A pet's Rudolph costume (core/companion.js, pulling the sleigh): small
+// antlers on top of its head and a shiny red nose on the tip of its snout,
+// found from the head's own parts, so it fits a cat, a dog, a hamster, a
+// raccoon, a monkey or a parrot alike. Added to the pet's head group.
+export function makePetRudolph(head) {
+  const g = new THREE.Group();
+  let top = 0, tip = null;
+  for (const o of head.children) {
+    if (!o.isMesh || !o.geometry) continue;
+    o.geometry.computeBoundingSphere?.();
+    const r = o.geometry.boundingSphere?.radius || 0;
+    top = Math.max(top, o.position.y + r * o.scale.y);
+    const z = o.position.z + r * o.scale.z;
+    if (Math.abs(o.position.x) < 0.02 && (!tip || z > tip.z)) tip = { y: o.position.y, z };
+  }
+  const size = Math.max(0.1, top) / 0.17; // (a cat's head is 0.17 tall)
+  const antlers = makeAntlers({ color: 0x6b4428, ear: 0x9a6a44, hood: true });
+  antlers.scale.setScalar(0.6 * size);
+  antlers.position.y = top - 0.25 * 0.6 * size;
+  g.add(antlers);
+  if (tip) {
+    const n = new THREE.Mesh(geo('petNose', () => new THREE.SphereGeometry(0.032, 12, 10)), mat(0xe0202a, 0.45));
+    n.scale.setScalar(size);
+    n.position.set(0, tip.y, tip.z + 0.012 * size);
+    g.add(n);
+  }
+  g.name = 'petRudolph';
+  return g;
+}
+
+// Reins from a pet pulling the sleigh back to the sleigh's rail (a pet's
+// root space, the pet facing +z): two thin red straps, `back` metres long.
+export function makeReins(back, rail = 0.86, from = 0.3) {
+  const g = new THREE.Group();
+  const len = Math.hypot(back, rail - from);
+  for (const s of [-1, 1]) {
+    const r = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, len, 5), mat(0xc8102e));
+    r.position.set(0.07 * s, (rail + from) / 2, -back / 2);
+    r.rotation.x = Math.atan2(back, rail - from); // (tipped from upright to run back and up)
+    g.add(r);
+  }
+  const collar = new THREE.Mesh(geo('petCollar', () => new THREE.TorusGeometry(0.11, 0.018, 6, 16)), mat(0xc8102e));
+  collar.position.set(0, from, 0.05);
+  const bell = new THREE.Mesh(geo('petBell', () => new THREE.SphereGeometry(0.028, 8, 6)), mat(0xe2b33c));
+  bell.position.set(0, from - 0.09, 0.14);
+  g.add(collar, bell);
+  g.name = 'reins';
+  return g;
+}
+
 // Any of them by its shape (data/appearance.js shapeOf), or null.
 export function makeXmas(shape, a) {
   return shape === 'santa' ? makeSantaHat(a) : shape === 'antlers' ? makeAntlers(a)
-    : shape === 'beard' ? makeBeard(a) : shape === 'nose' ? makeNose(a) : null;
+    : shape === 'beard' ? makeBeard(a) : shape === 'nose' ? makeNose(a) : shape === 'mitten' ? makeMitten(a) : null;
 }
-export const XMAS_SHAPES = ['santa', 'antlers', 'beard', 'nose'];
+export const XMAS_SHAPES = ['santa', 'antlers', 'beard', 'nose', 'mitten'];
