@@ -4504,7 +4504,7 @@ const grillTable = lazyPanel(() => import('./game/grill-table.js').then(({ creat
   get interior() { return mode === 'store' ? interior : null; }, get seated() { return seated; },
   get me() { return me; }, get others() { return others; }, get camera() { return camera; }, get canvas() { return canvas; },
   get wallet() { return wallet; }, get sfx() { return sfx; }, t,
-  say: (line) => clerk && say(clerk, $('labels'), line),
+  say: (line) => clerk && say(clerk, $('labels'), line), toast: (text) => shop.toast(text),
   openMenu: () => openMenu(), menuLabel: () => '📖 ' + L(DINE_TEXT.menu),
   onMedal: (medal, coins) => { if (coins) shop.toast(t('grill.medalToast', { coins })); missionEvent('cook'); togetherBonus('cook', !!medal); },
   resend: () => { lastSent = null; sendTimer = 0; },
