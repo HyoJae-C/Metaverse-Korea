@@ -5,6 +5,19 @@
 // language (繁體中文 is made from zh; a language left out reads the English).
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
+  { d: '2026-12-06', e: '🎅', t: {
+    en: "Christmas Pop-up in Seongsu: Santa suits, a Rudolph onesie and more. At Pedal Lab, a sleigh your pet pulls",
+    ko: "성수 연무장길 크리스마스 팝업 오픈! 산타클로스 옷·산타걸 원피스·루돌프 잠옷, 모자·수염·장갑. 페달랩에선 반려동물이 끄는 썰매까지",
+    ja: "聖水にクリスマス・ポップアップ！サンタの服とワンピース、ルドルフの着ぐるみ、帽子・ひげ・手袋。ペダルラボではペットが引くそりも",
+    zh: "圣水圣诞限定快闪店开张：圣诞老人套装和连衣裙、鲁道夫连体衣、帽子胡子手套。踏板实验室还有宠物拉的雪橇",
+    es: "Pop-up de Navidad en Seongsu: trajes de Papá Noel y pijama de Rudolph. En Pedal Lab, un trineo para tu mascota",
+    fr: "Pop-up de Noël à Seongsu : habits de Père Noël, pyjama Rudolph. À Pedal Lab, un traîneau tiré par ton animal",
+    id: "Pop-up Natal di Seongsu: baju Sinterklas dan piyama Rudolph. Di Pedal Lab, kereta luncur ditarik hewanmu",
+    th: "ป๊อปอัปคริสต์มาสที่ซองซู ชุดซานต้า ชุดรูดอล์ฟ หมวก เครา ถุงมือ ที่ Pedal Lab มีเลื่อนให้สัตว์เลี้ยงลาก",
+    vi: "Pop-up Giáng sinh ở Seongsu: đồ ông già Noel, đồ Rudolph và hơn nữa. Ở Pedal Lab có xe trượt do thú cưng kéo",
+    pt: "Pop-up de Natal em Seongsu: roupas de Papai Noel e macacão de Rudolph. Na Pedal Lab, um trenó puxado pelo pet",
+    ar: "متجر الكريسماس في سونغسو: بدلات بابا نويل وبيجامة رودولف والمزيد. وفي Pedal Lab زلاجة يجرها حيوانك الأليف",
+  } },
   { d: '2026-12-06', e: '🚕', t: {
     en: "Taxi windows are see-through now: spot the driver at the wheel, in a Santa hat until Dec 30",
     ko: "택시 창문이 투명해졌어요. 운전석의 기사님이 보여요. 12월 30일까지는 산타 모자!",
@@ -147,18 +160,5 @@ export const NEWS = [
     vi: "Giá ở Modu Securities nay đổi ngay khi có tin. Xem đã đổi bao nhiêu rồi hãy theo",
     pt: "Na Modu Securities o preço agora se move assim que a notícia sai. Veja quanto antes de segui-la",
     ar: "في مودو للأوراق المالية يتحرك السعر فور صدور الخبر. انظر كم تحرك قبل أن تتبعه",
-  } },
-  { d: '2026-12-04', e: '🎄', t: {
-    en: "Winter: the trees are bare. Now and then a tree in Seongsu or Hongdae wears a bauble or lights for a while",
-    ko: "겨울이 왔어요. 나무들이 잎을 떨궜어요. 성수·홍대 나무에 가끔 크리스마스 장식이나 불빛이 잠깐 걸려요",
-    ja: "冬が来ました。木々の葉が落ちました。聖水・弘大の木にときどきクリスマス飾りや灯りが少しだけ",
-    zh: "冬天到了，树叶都落光了。圣水和弘大的树上偶尔会短暂挂上圣诞装饰或彩灯",
-    es: "Invierno: árboles sin hojas. A veces un árbol de Seongsu o Hongdae luce un rato adornos o luces",
-    fr: "L'hiver : arbres nus. Parfois, un arbre à Seongsu ou Hongdae porte un moment une boule ou des lumières",
-    id: "Musim dingin: pohon gundul. Sesekali pohon di Seongsu atau Hongdae memakai hiasan atau lampu Natal",
-    th: "ฤดูหนาวแล้ว ต้นไม้ผลัดใบหมด บางครั้งต้นไม้ที่ซองซูหรือฮงแดมีของประดับหรือไฟคริสต์มาสสักพัก",
-    vi: "Mùa đông: cây trụi lá. Thỉnh thoảng một cây ở Seongsu hay Hongdae được treo quả châu hoặc đèn",
-    pt: "Inverno: árvores sem folhas. Às vezes uma árvore em Seongsu ou Hongdae ganha enfeites ou luzes",
-    ar: "الشتاء: الأشجار عارية. وأحياناً تتزين شجرة في سونغسو أو هونغداي بكرة أو أضواء لبعض الوقت",
   } },
 ];

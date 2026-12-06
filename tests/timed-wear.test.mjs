@@ -9,14 +9,18 @@ import { listable } from '../src/core/market.js';
 
 const DAY = 24 * 3600 * 1000;
 const ONESIES = ['outfit-onesie-bear', 'outfit-onesie-bunny', 'outfit-onesie-dino'];
+const XMAS = { 'acc-santa-hat': 20000, 'acc-santa-beard': 15000, 'acc-rudolph-nose': 10000, 'acc-antlers': 20000, 'acc-santa-gloves': 15000, 'acc-rudolph-gloves': 15000, 'outfit-santa-suit': 50000, 'outfit-dress-santa': 50000, 'outfit-onesie-rudolph': 50000 };
 
 test('animal onesies are limited-time (one number for all), cheaper than other clothes', () => {
   for (const id of ONESIES) {
     assert.equal(ITEMS[id].secs, TIMED_SECS, id);
     assert.equal(ITEMS[id].price, 50000, id);
   }
-  // (and Pop-up A's autumn line, tests/popup-a.test.mjs)
-  assert.ok(Object.entries(ITEMS).filter(([, it]) => it.secs).every(([id]) => ONESIES.includes(id) || /^(acc-(newsboy|flatcap)|outfit-trench)-/.test(id)), 'only the onesies and the autumn pop-up');
+  for (const [id, price] of Object.entries(XMAS)) {
+    assert.equal(ITEMS[id].secs, TIMED_SECS, id);
+    assert.equal(ITEMS[id].price, price, id);
+  }
+  assert.ok(Object.entries(ITEMS).filter(([, it]) => it.secs).every(([id]) => ONESIES.includes(id) || XMAS[id] || /^(acc-(newsboy|flatcap)|outfit-trench)-/.test(id)), 'only the onesies, the autumn pop-up (tests/popup-a.test.mjs) and the Christmas line');
 });
 
 test('a limited item is gone 7 days after buying; days left count down', () => {
@@ -61,10 +65,8 @@ test('the server knows every limited item and its time (supabase/058, 059, 070)'
     return Object.fromEntries([...sql.matchAll(/\('([a-z0-9-]+)', (\d+)\)/g)].map((m) => [m[1], Number(m[2])]));
   };
   const timed = Object.fromEntries(Object.entries(ITEMS).filter(([, it]) => it.secs).map(([id, it]) => [id, it.secs]));
-  // 059 lists the Christmas accessories ahead of the game (PR #818).
-  const rows = { ...rowsOf('058_timed_clothes.sql'), ...rowsOf('070_autumn_popup_timed.sql') };
+  const rows = { ...rowsOf('058_timed_clothes.sql'), ...rowsOf('059_christmas_timed.sql'), ...rowsOf('070_autumn_popup_timed.sql'), ...rowsOf('102_christmas_clothes_timed.sql') };
   assert.deepEqual(rows, timed);
-  for (const id of Object.keys(rowsOf('059_christmas_timed.sql'))) assert.ok(!ITEMS[id] || ITEMS[id].secs === TIMED_SECS, id);
 });
 
 test('a bag worn but not in the closet is found; owned ones and free looks are not', async () => {

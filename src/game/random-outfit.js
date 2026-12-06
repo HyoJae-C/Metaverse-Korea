@@ -36,9 +36,15 @@ export function outfitSlots(items = ITEMS) {
 // badges stay as they were).
 export function randomLook(look, items = ITEMS, rand = Math.random) {
   let next = { ...look };
-  for (const ids of Object.values(outfitSlots(items))) {
+  let onePiece = false; // a dress or a onesie has its own bottom: no skirt over it
+  for (const [slot, ids] of Object.entries(outfitSlots(items))) {
     const id = ids[Math.floor(rand() * ids.length)];
     next = { ...next, ...items[id].wear };
+    if (slot === 'model') onePiece = Object.hasOwn(items[id].wear, 'skirt');
+  }
+  if (onePiece && next.skirt) { // trousers from the bottom slot instead
+    const pants = (outfitSlots(items).bottom || []).filter((id) => items[id].wear.pants);
+    next = { ...next, skirt: null, ...(pants.length ? items[pants[Math.floor(rand() * pants.length)]].wear : {}) };
   }
   if (next.skirt) next.pants = look.pants ?? next.pants; // keep a pair underneath for later
   return next;
