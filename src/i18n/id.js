@@ -148,6 +148,7 @@ export const ID = {
   'hi5.asked': '🙌 {name} ingin tos! Tekan 🙌 di dekatnya.',
   'hi5.done': '🙌 Tos dengan {name}!',
   'hi5.doneCoins': '🙌 Tos dengan {name}! 🪙 +{coins}',
+  'hi5.doneFull': '🙌 Tos dengan {name}! Hadiah {n} tos hari ini sudah habis, besok (waktu Korea) lagi.',
   'tee.wear': 'Pakai',
   'tee.off': 'Lepas',
   'kpop.open': 'Pilih video musik',

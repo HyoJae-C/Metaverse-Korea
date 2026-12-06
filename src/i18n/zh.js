@@ -151,6 +151,7 @@ export const ZH = {
   "hi5.asked": "🙌 {name}想和你击掌！到旁边按🙌。",
   "hi5.done": "🙌 和{name}击掌！",
   "hi5.doneCoins": "🙌 和{name}击掌！🪙 +{coins}",
+  "hi5.doneFull": "🙌 和{name}击掌！今天的{n}次金币奖励已领完，明天（韩国时间）再来。",
   "tee.wear": "穿上",
   "tee.off": "脱下",
   "kpop.open": "选择MV",

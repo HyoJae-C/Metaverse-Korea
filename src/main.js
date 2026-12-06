@@ -16,7 +16,7 @@ import { STARTER_TEXT, TRIP_TEXT, BUKCHON_TRIP_CARD, ROUTE_TIP } from './data/st
 import { startList, startSpot, firstStopSpot, busiestStart, askCrowds, savedStart, saveStart, ANY } from './game/first-stop.js';
 import { keepPending, retryPending } from './game/referral-retry.js';
 import { createShareInvite, refFromSearch } from './game/share-invite.js';
-import { HighFives, CookPairs, hi5Msg, parseHi5, crowdBonus, TOGETHER_RADIUS } from './core/together.js';
+import { HighFives, CookPairs, hi5Msg, parseHi5, crowdBonus, TOGETHER_RADIUS, HI5_PAID_PER_DAY } from './core/together.js';
 import { parseContest } from './core/fish-contest.js';
 import { createFishContest } from './game/fish-contest.js';
 import { Billboard } from './core/billboard.js';
@@ -6959,13 +6959,13 @@ function onHi5(id) {
   if (r) hi5Done(id, r);
   else { shop.toast(t('hi5.asked', { name })); action = null; } // refresh the button
 }
-function hi5Done(id, { coins, who, day }) {
+function hi5Done(id, { coins, who, day, full }) {
   me.play('cheer');
   others.emote(id, 'cheer', '🙌');
   showBubble(myLabel, $('labels'), '🙌');
   sfx.pop?.();
   if (coins) wallet.add(coins, { k: 'ledger.together' }, { r: 'together', once: 'hi5:' + day + ':' + who });
-  shop.toast(t(coins ? 'hi5.doneCoins' : 'hi5.done', { name: others.nameOf(id), coins }));
+  shop.toast(t(coins ? 'hi5.doneCoins' : full ? 'hi5.doneFull' : 'hi5.done', { name: others.nameOf(id), coins, n: HI5_PAID_PER_DAY }));
   missionEvent('highfive');
 }
 
