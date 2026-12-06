@@ -983,12 +983,10 @@ export function buildInterior(store) {
         const tz = z0 + r * 2.6;
         if (Math.abs(tx) < 1.5 && tz > d / 2 - 3.2) continue; // door path
         box(0.9, 0.05, 0.9, tx, 0.62, tz, '#c98b4f');
-        if (store.workshop === 'grill') { // a round grill plate on each table
+        if (store.workshop === 'grill') { // a round grill plate on each table (the meat on it: game/grill-table.js)
           const grill = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.04, 20), mat('#2b2b2e'));
           grill.position.set(tx, 0.67, tz);
           scene.add(grill);
-          box(0.2, 0.012, 0.06, tx - 0.06, 0.695, tz, '#c98a4a');
-          box(0.2, 0.012, 0.06, tx + 0.08, 0.695, tz + 0.1, '#f0b7a8');
         }
         box(0.1, 0.62, 0.1, tx, 0.31, tz, '#8a5a3a');
         for (const s of [-1, 1]) {
@@ -998,7 +996,7 @@ export function buildInterior(store) {
           for (const lx of [-0.16, 0.16]) for (const lz of [-0.16, 0.16]) box(0.05, SEAT_H - 0.06, 0.05, cx + lx, (SEAT_H - 0.06) / 2, tz + lz, '#8a5a3a');
           // Sit facing the table; stand up beside the chair, outside the collider.
           // plate: where a dish ordered from this seat is served on the table
-          seats.push({ x: cx + 0.04 * s, z: tz, ry: s > 0 ? -Math.PI / 2 : Math.PI / 2, stand: [tx + 1.55 * s, tz], plate: [tx + 0.24 * s, tz] });
+          seats.push({ x: cx + 0.04 * s, z: tz, ry: s > 0 ? -Math.PI / 2 : Math.PI / 2, stand: [tx + 1.55 * s, tz], plate: store.workshop === 'grill' ? [tx + 0.28 * s, tz + 0.3 * s] : [tx + 0.24 * s, tz], ...(store.workshop === 'grill' ? { grill: [tx, tz, s] } : {}) }); // (grill: the table's grill and which half is ours; an ordered dish goes in the corner, off it)
         }
         block(tx, tz, 2.3, 0.95);
       }
