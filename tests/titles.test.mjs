@@ -1,0 +1,44 @@
+// Weekly titles (core/titles.js, supabase/103_weekly_titles.sql).
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { weekStart, weekEnd, TitleCheck, TITLE_IDS, nameKey } from '../src/core/titles.js';
+import { sanitizeLook } from '../src/data/appearance.js';
+import { EN } from '../src/i18n/en.js';
+import { STRINGS } from '../src/i18n/strings.js';
+
+const kst = (s) => Date.parse(s + '+09:00');
+
+test('a week runs from Wednesday 06:00 Korean time to the next', () => {
+  assert.equal(weekStart(kst('2026-12-09T06:00:00')), kst('2026-12-09T06:00:00'));
+  assert.equal(weekStart(kst('2026-12-09T05:59:59')), kst('2026-12-02T06:00:00'));
+  assert.equal(weekStart(kst('2026-12-07T03:00:00')), kst('2026-12-02T06:00:00'));
+  assert.equal(weekStart(kst('2026-12-15T23:00:00')), kst('2026-12-09T06:00:00'));
+  assert.equal(weekEnd(kst('2026-12-07T03:00:00')), kst('2026-12-09T06:00:00'));
+});
+
+test('a name tag shows a title only once the server lists that name', async () => {
+  let asked = 0;
+  let now = kst('2026-12-07T03:00:00');
+  const check = new TitleCheck(async () => { asked++; return { status: 'ok', until: kst('2026-12-09T06:00:00'), job: ['Yo Zi'], student: ['a', 'b'] }; }, () => now);
+  assert.equal(await check.has('yozi', 'job'), true); // (as the server compares names)
+  assert.equal(await check.has('yozi', 'delivery'), false);
+  assert.equal(await check.has('yozi', 'king'), false);
+  assert.deepEqual(await check.of('A'), ['student']);
+  assert.equal(asked, 1);
+  now += 11 * 60e3; // asked again after 10 minutes
+  await check.has('a', 'student');
+  assert.equal(asked, 2);
+  const down = new TitleCheck(async () => { throw new Error('offline'); });
+  assert.equal(await down.has('a', 'job'), false);
+  assert.equal(nameKey(' Ab C '), 'abc');
+});
+
+test('the look keeps a title id, and nothing else, for the server to check', () => {
+  assert.equal(sanitizeLook({ ttl: 'student' }).ttl, 'student');
+  assert.equal(sanitizeLook({ ttl: 'king of all' }).ttl, undefined);
+});
+
+test('every title has its words in every language', () => {
+  for (const id of TITLE_IDS) assert.ok(EN['title.' + id], id);
+  for (const [lang, s] of Object.entries(STRINGS)) for (const k of [...TITLE_IDS.map((id) => 'title.' + id), 'title.tab', 'rank.board']) assert.ok(s[k], lang + ' ' + k);
+});

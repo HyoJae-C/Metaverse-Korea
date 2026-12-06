@@ -1,0 +1,164 @@
+// The weekly ranking board (🏆, with the notice boards) and the bag's 🏅
+// titles tab (game/weekly-titles.js loads this on first use).
+import { TITLE_IDS, TITLE_ICON, weekEnd } from '../core/titles.js';
+import { styleNameTag } from '../core/emblems.js';
+import { L, fmt } from './pocha-ui.js';
+import { won } from '../core/money.js';
+import './titles.css';
+
+const KINGS = ['job', 'delivery', 'saver'];
+const T = {
+  board: { en: 'Weekly Ranking', ko: '주간 랭킹', ja: '週間ランキング', zh: '每周排行' },
+  reset: { en: 'Resets Wednesday 06:00 (Korea) · {left} left', ko: '수요일 06:00 초기화 · {left} 남음', ja: '水曜06:00（韓国）にリセット · 残り{left}', zh: '周三06:00（韩国）重置 · 剩{left}' },
+  dh: { en: '{d}d {h}h', ko: '{d}일 {h}시간', ja: '{d}日{h}時間', zh: '{d}天{h}小时' },
+  h: { en: '{h}h {m}m', ko: '{h}시간 {m}분', ja: '{h}時間{m}分', zh: '{h}小时{m}分' },
+  kingHow: {
+    en: 'Number one this week wears “{title}” over their name all next week.',
+    ko: '이번 주 1등은 다음 주 일주일 동안 이름 위에 「{title}」을 달아요.',
+    ja: '今週の1位は来週1週間、名前の上に「{title}」を付けられます。',
+    zh: '本周第一名下周一整周都能在名字上方戴上「{title}」。',
+  },
+  how_job: { en: 'Counts paid part-time shifts (mart, restaurant). Deliveries count for the delivery board.', ko: '돈을 받은 알바(마트·식당) 횟수예요. 배달은 배달왕에 따로 쳐요.', ja: '給料が出たバイト（マート・食堂）の回数。配達は配達王で数えます。', zh: '统计领到工资的打工（超市、餐厅）次数。外卖另计在外卖王。' },
+  how_delivery: { en: 'Counts paid delivery runs.', ko: '돈을 받은 배달 횟수예요.', ja: '給料が出た配達の回数です。', zh: '统计领到工资的外卖次数。' },
+  how_saver: { en: 'Counts what stayed in the bank all week: the least in your savings account this week, plus term deposits open the whole week.', ko: '일주일 내내 은행에 둔 돈이에요. 이번 주 통장에서 가장 적었던 금액 + 한 주 내내 들어 있던 정기예금.', ja: '1週間ずっと銀行にあったお金。今週の通帳の最低額＋1週間ずっと続いた定期預金。', zh: '一整周都存在银行的钱：本周存折的最低余额＋整周未到期的定期存款。' },
+  studentHow: {
+    en: 'Study words at the language school on {need} days of the week (10 questions make a day) and you wear “{title}” all next week. Everyone who does gets it.',
+    ko: '어학당에서 한 주에 {need}일 단어 공부를 하면(하루 10문제) 다음 주 일주일 동안 「{title}」을 달아요. 채우면 누구나 받아요.',
+    ja: '語学堂で週に{need}日単語を勉強すると（1日10問）、来週1週間「{title}」を付けられます。達成すれば誰でももらえます。',
+    zh: '在语学堂一周学习单词{need}天（每天10题），下周一整周就能戴上「{title}」。达到的人都能得到。',
+  },
+  days: { en: 'Days studied this week: {n}/{need}', ko: '이번 주 공부한 날: {n}/{need}', ja: '今週勉強した日: {n}/{need}', zh: '本周学习天数：{n}/{need}' },
+  done: { en: 'Done! You wear it from Wednesday.', ko: '달성! 수요일부터 달 수 있어요.', ja: '達成！水曜日から付けられます。', zh: '达成！周三起可以佩戴。' },
+  students: { en: 'Wearing it now: {n}', ko: '지금 모범생: {n}명', ja: '今の模範生: {n}人', zh: '现在的模范生：{n}人' },
+  me: { en: 'Me: {n} · #{rank}', ko: '나: {n} · {rank}위', ja: '自分: {n} · {rank}位', zh: '我：{n} · 第{rank}名' },
+  meNone: { en: 'Me: nothing yet this week', ko: '나: 이번 주 기록 없음', ja: '自分: 今週はまだ記録なし', zh: '我：本周还没有记录' },
+  times: { en: '{n}×', ko: '{n}번', ja: '{n}回', zh: '{n}次' },
+  now: { en: 'Wearing it this week: {name}', ko: '지금 칭호: {name}', ja: '今週の称号: {name}', zh: '本周称号：{name}' },
+  empty: { en: 'Nobody yet. It could be you!', ko: '아직 아무도 없어요. 1등 해 보세요!', ja: 'まだ誰もいません。1位を狙おう！', zh: '还没有人，来争第一吧！' },
+  loading: { en: 'Loading…', ko: '불러오는 중…', ja: '読み込み中…', zh: '加载中…' },
+  missing: { en: 'The ranking board is being set up. Please come back soon!', ko: '랭킹표를 준비하고 있어요. 조금만 기다려 주세요!', ja: 'ランキングを準備中です。もう少しお待ちください！', zh: '排行榜准备中，请稍后再来！' },
+  error: { en: 'Couldn’t reach the server. Try again in a moment.', ko: '서버에 연결하지 못했어요. 잠시 후 다시 해 주세요.', ja: 'サーバーにつながりませんでした。少ししてからもう一度。', zh: '无法连接服务器，请稍后再试。' },
+  signin: { en: 'The ranking needs the server. Try again in a moment.', ko: '랭킹은 서버 연결이 필요해요. 잠시 후 다시 해 주세요.', ja: 'ランキングにはサーバー接続が必要です。', zh: '排行榜需要连接服务器。' },
+  // the bag's tab
+  tabHow: { en: 'Titles you earned last week go over your name tag for this week. One at a time.', ko: '지난주에 얻은 칭호를 이번 주 일주일 동안 이름표 위에 달 수 있어요. 한 번에 하나만.', ja: '先週もらった称号を今週1週間、名札の上に付けられます。一度に1つ。', zh: '上周获得的称号本周可以戴在名牌上方，一次一个。' },
+  until: { en: 'Yours until Wednesday 06:00', ko: '수요일 06:00까지', ja: '水曜06:00まで', zh: '到周三06:00' },
+  notYet: { en: 'Not this week', ko: '이번 주엔 없음', ja: '今週はなし', zh: '本周没有' },
+  wear: { en: 'Wear', ko: '달기', ja: '付ける', zh: '佩戴' },
+  off: { en: 'Take off', ko: '빼기', ja: '外す', zh: '取下' },
+  wearing: { en: 'Wearing', ko: '착용 중', ja: '着用中', zh: '佩戴中' },
+  hidden: { en: 'Titles don’t show during the drone show and the fireworks.', ko: '드론쇼·불꽃놀이 동안에는 칭호가 안 보여요.', ja: 'ドローンショーと花火の間は称号が表示されません。', zh: '无人机表演和烟花期间不显示称号。' },
+  where: { en: 'See the race at the 🏆 board by the notice boards.', ko: '순위는 게시판 옆 🏆 랭킹표에서 볼 수 있어요.', ja: '順位は掲示板の横の🏆ランキングで見られます。', zh: '排名可在留言板旁的🏆排行榜查看。' },
+};
+const tt = (k, v) => fmt(L(T[k]), v || {});
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+
+function leftText(ms) {
+  const m = Math.max(0, Math.floor(ms / 60000));
+  const d = Math.floor(m / 1440), h = Math.floor((m % 1440) / 60);
+  return d > 0 ? tt('dh', { d, h }) : tt('h', { h, m: m % 60 });
+}
+
+export class TitlesUI {
+  // board() → Promise<the server's title_board() answer | null>; mine() → Set
+  // of titles I hold; worn() → the one I wear; name() → my name; wear(id|null);
+  // titleText(id) → '💼 …'; rerenderBag()
+  constructor(opts) {
+    Object.assign(this, opts);
+    this.root = el('div', 'sheet board-panel rank-panel');
+    this.root.id = 'rank-panel';
+    this.root.hidden = true;
+    this.root.setAttribute('role', 'dialog');
+    (document.getElementById('board-panel')?.parentNode || document.body).append(this.root);
+    this.kind = 'job';
+    this.data = null;
+    this.asking = 0;
+  }
+  get open() { return !this.root.hidden; }
+  close() { this.root.hidden = true; }
+
+  async showBoard() {
+    this.root.hidden = false;
+    this.data = null;
+    this.render();
+    const my = ++this.asking;
+    const d = await this.board().catch(() => null);
+    if (my !== this.asking) return;
+    this.data = d || { status: 'error' };
+    this.render();
+  }
+
+  render() {
+    const x = el('button', 'sheet-x', '✕');
+    x.setAttribute('aria-label', 'Close');
+    x.onclick = () => this.close();
+    const parts = [x, el('strong', 'wallet-title', '🏆 ' + tt('board'))];
+    const d = this.data;
+    parts.push(el('p', 'fine', tt('reset', { left: leftText((d?.until || weekEnd(Date.now())) - Date.now()) })));
+    const tabs = el('div', 'bag-tabs');
+    for (const id of [...KINGS, 'student']) {
+      const b = el('button', 'chip' + (this.kind === id ? ' on' : ''), this.titleText(id));
+      b.onclick = () => { this.kind = id; this.render(); };
+      tabs.append(b);
+    }
+    parts.push(tabs);
+    if (!d) parts.push(el('p', 'fine', tt('loading')));
+    else if (d.status !== 'ok') parts.push(el('p', 'board-empty', tt(d.status === 'missing' ? 'missing' : d.status === 'signin' ? 'signin' : 'error')));
+    else if (this.kind === 'student') parts.push(...this.studentBody(d));
+    else parts.push(...this.kingBody(d, this.kind));
+    this.root.replaceChildren(...parts);
+  }
+
+  kingBody(d, id) {
+    const out = [el('p', 'fine', tt('kingHow', { title: this.titleText(id) })), el('p', 'fine', tt('how_' + id))];
+    const amount = (n) => (id === 'saver' ? won(n) : tt('times', { n }));
+    const wearers = d.wearers?.[id] || [];
+    if (wearers.length) out.push(el('p', 'rank-now', TITLE_ICON[id] + ' ' + tt('now', { name: wearers.join(', ') })));
+    const list = el('ol', 'rank-list');
+    const top = d[id]?.top || [];
+    if (!top.length) list.append(el('li', 'board-empty', tt('empty')));
+    top.forEach((r, i) => {
+      const li = el('li', 'rank-row' + (r.name === this.name() ? ' me' : ''));
+      li.append(el('span', 'rank-no', ['🥇', '🥈', '🥉'][i] || String(i + 1)), el('b', 'rank-name', r.name), el('span', 'rank-n', amount(r.n)));
+      list.append(li);
+    });
+    out.push(list);
+    const me = d[id]?.me;
+    out.push(el('p', 'rank-me', me?.n > 0 ? tt('me', { n: amount(me.n), rank: me.rank }) : tt('meNone')));
+    return out;
+  }
+
+  studentBody(d) {
+    const need = d.need || 5, n = d.study?.days || 0;
+    const dots = el('div', 'rank-dots');
+    for (let i = 0; i < 7; i++) dots.append(el('span', i < n ? 'on' : (i < need ? 'need' : ''), i < n ? '📚' : '·'));
+    const out = [el('p', 'fine', tt('studentHow', { need, title: this.titleText('student') })), el('p', 'rank-me', tt('days', { n, need })), dots];
+    if (n >= need) out.push(el('p', 'rank-now', tt('done')));
+    out.push(el('p', 'fine', tt('students', { n: (d.wearers?.student || []).length })));
+    return out;
+  }
+
+  // The bag's 🏅 tab.
+  bagTab() {
+    const mine = this.mine(), worn = this.worn();
+    const prev = el('div', 'title-preview');
+    const tag = el('div', 'nametag me');
+    styleNameTag(tag, this.name(), {}, { title: worn && mine.has(worn) ? this.titleText(worn) : null });
+    prev.append(tag);
+    const nodes = [el('p', 'fine', tt('tabHow')), prev];
+    for (const id of TITLE_IDS) {
+      const row = el('div', 'title-row' + (mine.has(id) ? ' have' : ''));
+      const info = el('div', 'title-info');
+      info.append(el('b', '', this.titleText(id)), el('small', 'fine', mine.has(id) ? tt('until') : tt('notYet')));
+      row.append(info);
+      if (mine.has(id)) {
+        const on = worn === id;
+        const b = el('button', 'chip' + (on ? ' on' : ''), on ? tt('off') : tt('wear'));
+        b.onclick = () => { this.wear(on ? null : id); this.rerenderBag(); };
+        row.append(b);
+      }
+      nodes.push(row);
+    }
+    nodes.push(el('p', 'fine bag-more', tt('where')), el('p', 'fine bag-more', tt('hidden')));
+    return { nodes, count: mine.size };
+  }
+}

@@ -1504,4 +1504,10 @@ export const KO = {
   "words.err.network": "서버에 연결하지 못했어요. 다시 해 봐요.",
   "ledger.vocab": "단어 외움 (어학당)",
   "ledger.vocabStreak": "연속 공부 보너스 (어학당)",
+  "title.job": "이번 주 알바왕",
+  "title.delivery": "이번 주 배달왕",
+  "title.saver": "이번 주 저축왕",
+  "title.student": "모범생",
+  "title.tab": "칭호",
+  "rank.board": "주간 랭킹",
 };

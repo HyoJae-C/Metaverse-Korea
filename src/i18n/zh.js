@@ -1504,4 +1504,10 @@ export const ZH = {
   "words.err.network": "连不上服务器，请再试一次。",
   "ledger.vocab": "记住单词（语学堂）",
   "ledger.vocabStreak": "连续学习奖励（语学堂）",
+  "title.job": "本周打工王",
+  "title.delivery": "本周外卖王",
+  "title.saver": "本周存钱王",
+  "title.student": "模范生",
+  "title.tab": "称号",
+  "rank.board": "每周排行",
 };

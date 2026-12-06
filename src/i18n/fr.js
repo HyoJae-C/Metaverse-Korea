@@ -1501,4 +1501,10 @@ export const FR = {
   "words.err.network": "Impossible de joindre le serveur. Réessaie.",
   "ledger.vocab": "Mot mémorisé (académie)",
   "ledger.vocabStreak": "Bonus de série d'étude (académie)",
+  "title.job": "Roi du job de la semaine",
+  "title.delivery": "Roi de la livraison de la semaine",
+  "title.saver": "Roi de l'épargne de la semaine",
+  "title.student": "Élève modèle",
+  "title.tab": "Titres",
+  "rank.board": "Classement de la semaine",
 };

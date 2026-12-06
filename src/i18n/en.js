@@ -1503,4 +1503,10 @@ export const EN = {
   "words.err.network": "Couldn't reach the server. Try again.",
   "ledger.vocab": "Word memorised (academy)",
   "ledger.vocabStreak": "Study streak bonus (academy)",
+  "title.job": "Part-timer of the Week",
+  "title.delivery": "Courier of the Week",
+  "title.saver": "Saver of the Week",
+  "title.student": "Model Student",
+  "title.tab": "Titles",
+  "rank.board": "Weekly Ranking",
 };

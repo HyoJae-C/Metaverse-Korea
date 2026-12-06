@@ -1500,4 +1500,10 @@ export const ES = {
   "words.err.network": "No se pudo conectar con el servidor. Inténtalo de nuevo.",
   "ledger.vocab": "Palabra memorizada (academia)",
   "ledger.vocabStreak": "Bono de racha de estudio (academia)",
+  "title.job": "Rey del trabajo de la semana",
+  "title.delivery": "Rey del reparto de la semana",
+  "title.saver": "Rey del ahorro de la semana",
+  "title.student": "Estudiante modelo",
+  "title.tab": "Títulos",
+  "rank.board": "Ranking semanal",
 };

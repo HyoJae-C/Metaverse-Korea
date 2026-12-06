@@ -1501,4 +1501,10 @@ export const ID = {
   "words.err.network": "Tidak bisa terhubung ke server. Coba lagi.",
   "ledger.vocab": "Kata dihafal (akademi)",
   "ledger.vocabStreak": "Bonus belajar beruntun (akademi)",
+  "title.job": "Raja Kerja Paruh Waktu Minggu Ini",
+  "title.delivery": "Raja Antar Minggu Ini",
+  "title.saver": "Raja Tabungan Minggu Ini",
+  "title.student": "Murid Teladan",
+  "title.tab": "Gelar",
+  "rank.board": "Peringkat Mingguan",
 };

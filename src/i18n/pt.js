@@ -1493,4 +1493,10 @@ export const PT = {
   "words.err.network": "Não foi possível falar com o servidor. Tente de novo.",
   "ledger.vocab": "Palavra memorizada (academia)",
   "ledger.vocabStreak": "Bônus de sequência de estudo (academia)",
+  "title.job": "Rei do bico da semana",
+  "title.delivery": "Rei das entregas da semana",
+  "title.saver": "Rei da poupança da semana",
+  "title.student": "Aluno exemplar",
+  "title.tab": "Títulos",
+  "rank.board": "Ranking semanal",
 };

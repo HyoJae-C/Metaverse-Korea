@@ -1501,4 +1501,10 @@ export const VI = {
   "words.err.network": "Không kết nối được máy chủ. Thử lại nhé.",
   "ledger.vocab": "Thuộc một từ (học viện)",
   "ledger.vocabStreak": "Thưởng chuỗi học (học viện)",
+  "title.job": "Vua làm thêm tuần này",
+  "title.delivery": "Vua giao hàng tuần này",
+  "title.saver": "Vua tiết kiệm tuần này",
+  "title.student": "Học sinh gương mẫu",
+  "title.tab": "Danh hiệu",
+  "rank.board": "Xếp hạng tuần",
 };

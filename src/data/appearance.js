@@ -13,6 +13,7 @@
 
 import { PACK } from './characters/index.js';
 import { emblemById, nameColorById } from '../core/emblems.js';
+import { isTitle } from '../core/titles.js';
 import { skirtById } from './skirts.js';
 import { TEAM_LIST } from './ballpark-teams.js';
 import { glowLeft } from '../core/glow.js';
@@ -353,6 +354,7 @@ export function sanitizeLook(raw) {
   if (typeof raw.emblem === 'string' && emblemById(raw.emblem)) look.emblem = raw.emblem; // name tag
   if (typeof raw.nameColor === 'string' && nameColorById(raw.nameColor)) look.nameColor = raw.nameColor;
   if (raw.op === true) look.op = true; // asks for the operator badge (checked on the server)
+  if (isTitle(raw.ttl)) look.ttl = raw.ttl; // a weekly title over the name tag (checked on the server, core/titles.js)
   return look;
 }
 

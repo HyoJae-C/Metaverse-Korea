@@ -1504,4 +1504,10 @@ export const JA = {
   "words.err.network": "サーバーにつながりませんでした。もう一度どうぞ。",
   "ledger.vocab": "単語を覚えた（語学堂）",
   "ledger.vocabStreak": "連続学習ボーナス（語学堂）",
+  "title.job": "今週のバイト王",
+  "title.delivery": "今週の配達王",
+  "title.saver": "今週の貯金王",
+  "title.student": "模範生",
+  "title.tab": "称号",
+  "rank.board": "週間ランキング",
 };
