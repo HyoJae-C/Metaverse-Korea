@@ -205,7 +205,7 @@ export function driveTaxi({ scene, at, y = 0, dropOff = false, hide, show, keysC
   const step = () => {
     if (over) return;
     const now = performance.now(), s = (now - t0) / 1000;
-    car.userData.driver.animate(Math.min(0.1, (now - last) / 1000), 0, true); // seated at the wheel
+    try { car.userData.driver.animate(Math.min(0.1, (now - last) / 1000), 0, true); } catch { /* (the driver is only a look: never stop the drive) */ } // seated at the wheel
     last = now;
     if (s < inS) {
       keysClear?.();
@@ -221,7 +221,13 @@ export function driveTaxi({ scene, at, y = 0, dropOff = false, hide, show, keysC
       if (!dropOff) keysClear?.();
       const k = easeIn((s - inS - BOARD_S) / LEAVE_S);
       car.position.set(sx + ux * AWAY_M * k, y, sz + uz * AWAY_M * k);
-    } else { if (stop()) done?.(); return; }
+    } else {
+      // (A long frame, as the drop-off loads or the tab was hidden, can jump
+      // past getting in or out: do it now, or the person stays hidden.)
+      if (!swapped) { swapped = true; (dropOff ? show : hide)?.(); }
+      if (stop()) done?.();
+      return;
+    }
     raf = requestAnimationFrame(step);
   };
   raf = requestAnimationFrame(step);
