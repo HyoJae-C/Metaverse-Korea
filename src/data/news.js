@@ -6,17 +6,17 @@
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
   { d: '2026-12-06', e: '🚕', t: {
-    en: "Taxi windows are see-through now: you can spot the driver at the wheel when your cab pulls up",
-    ko: "택시 창문이 투명해졌어요. 택시가 오면 운전석의 기사님이 보여요",
-    ja: "タクシーの窓が透明になりました。迎えに来たタクシーの運転席に運転手さんが見えます",
-    zh: "出租车的车窗变透明了，车开来时能看到驾驶座上的司机",
-    es: "Las ventanas del taxi ahora son transparentes: verás al conductor al volante cuando llegue",
-    fr: "Les vitres du taxi sont transparentes : on voit le chauffeur au volant quand il arrive",
-    id: "Jendela taksi kini tembus pandang: sopirnya terlihat di balik kemudi saat taksi datang",
-    th: "กระจกแท็กซี่มองทะลุได้แล้ว เห็นคนขับที่พวงมาลัยตอนรถมารับ",
-    vi: "Cửa kính taxi giờ trong suốt: bạn thấy bác tài cầm lái khi xe tới đón",
-    pt: "As janelas do táxi agora são transparentes: dá para ver o motorista ao volante quando ele chega",
-    ar: "نوافذ التاكسي أصبحت شفافة: ترى السائق خلف المقود عندما تصل السيارة",
+    en: "Taxi windows are see-through now: spot the driver at the wheel, in a Santa hat until Dec 30",
+    ko: "택시 창문이 투명해졌어요. 운전석의 기사님이 보여요. 12월 30일까지는 산타 모자!",
+    ja: "タクシーの窓が透明に。運転席の運転手さんが見えます。12月30日まではサンタ帽！",
+    zh: "出租车车窗变透明了，能看到驾驶座上的司机，12月30日前还戴着圣诞帽！",
+    es: "Ventanas del taxi transparentes: verás al conductor, con gorro de Papá Noel hasta el 30/12",
+    fr: "Vitres du taxi transparentes : on voit le chauffeur, en bonnet de Père Noël jusqu'au 30/12",
+    id: "Jendela taksi kini tembus pandang: sopirnya terlihat, pakai topi Santa sampai 30 Desember",
+    th: "กระจกแท็กซี่มองทะลุได้แล้ว เห็นคนขับ ใส่หมวกซานต้าถึง 30 ธันวาคม",
+    vi: "Cửa kính taxi giờ trong suốt: thấy bác tài, đội mũ ông già Noel đến 30/12",
+    pt: "Janelas do táxi transparentes: veja o motorista, de gorro de Papai Noel até 30/12",
+    ar: "نوافذ التاكسي أصبحت شفافة: ترى السائق، وبقبعة بابا نويل حتى 30 ديسمبر",
   } },
   { d: '2026-12-04', e: '🔥', t: {
     en: "Study streak at the academy: answer 10 words a day, and every 7 days in a row pays ₩30,000",

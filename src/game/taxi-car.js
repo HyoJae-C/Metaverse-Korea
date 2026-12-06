@@ -50,15 +50,41 @@ function label(lines, w, h, bg, fg) {
 // The driver at the wheel, seen through the windows (navy cap, like the
 // back-seat scene's driver in public/assets/taxi/driver.svg).
 const DRIVER_LOOK = { shirt: 'sky', pants: 'navy', hair: 'espresso', head: 'cap-black' };
+// At Christmas (Seoul days 1 to 30 December) a Santa hat instead of the cap.
+export function santaDriver(ms = Date.now()) {
+  const d = new Date(ms + 9 * 3600e3);
+  return d.getUTCMonth() === 11 && d.getUTCDate() <= 30;
+}
+// The Santa hat, in the chibi's head units (core/character.js addProp): a
+// white fur band, a red cone flopping back (it has to fit under the roof)
+// and a white pompom.
+function santaHat() {
+  const g = new THREE.Group();
+  const red = new THREE.MeshLambertMaterial({ color: '#d8352f' }), white = new THREE.MeshLambertMaterial({ color: '#ffffff', emissive: '#6a6460' });
+  const crown = new THREE.Mesh(new THREE.SphereGeometry(0.39, 18, 10, 0, Math.PI * 2, 0, Math.PI * 0.47), red);
+  crown.position.set(0, 0.06, -0.01);
+  crown.scale.y = 0.8;
+  const band = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.06, 8, 22), white);
+  band.rotation.x = Math.PI / 2;
+  band.position.set(0, 0.1, -0.01);
+  const cone = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.42, 14, 1, true), red);
+  cone.geometry.translate(0, 0.21, 0);
+  cone.position.set(0, 0.28, -0.12);
+  cone.rotation.x = -2.1; // (flopped back)
+  const pom = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), white);
+  pom.position.set(0, 0.28 + 0.42 * Math.cos(2.1), -0.12 - 0.42 * Math.sin(2.1));
+  g.add(crown, cone, band, pom);
+  return g;
+}
 // Where the driver sits: the left front seat (Korea drives on the right).
 // Smaller than a person on the street so the big chibi head fits under the roof.
-export const DRIVER_SEAT = { x: 0.4, y: 0.5, z: 0.1, scale: 0.68 };
+export const DRIVER_SEAT = { x: 0.4, y: 0.5, z: 0.1, scale: 0.64 };
 
 // An orange Seoul taxi (a plain four-door saloon): rounded body, tinted
 // see-through windows with the driver inside, silver wheel covers, yellow number plates, a TAXI sign on the
 // roof and 모두택시 / MODU TAXI on the front doors. About a real car's size: the
 // street's people and shops are game size, not 1/4.
-function buildTaxi() {
+function buildTaxi(santa = false) {
   const g = new THREE.Group();
   const lam = (c) => new THREE.MeshLambertMaterial({ color: c });
   const phong = (c) => new THREE.MeshPhongMaterial({ color: c, shininess: 70, specular: 0x555555 });
@@ -109,7 +135,9 @@ function buildTaxi() {
   box(1.3, 0.2, 0.12, seat, 0, 1.06, -1.2); // the back seat
   const wheel = add(new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.03, 6, 16), dark), DRIVER_SEAT.x, 1.0, 0.62);
   wheel.rotation.x = -0.5;
-  const driver = createCharacter(DRIVER_LOOK);
+  const driver = createCharacter(santa ? { ...DRIVER_LOOK, head: 'beanie' } : DRIVER_LOOK);
+  if (santa) driver.addProp('head', santaHat()); // (over a beanie, which tucks the hair in: core/model-pack.js HAT_CROWNS)
+  g.userData.santa = santa;
   driver.root.userData.person = false; // (a part of the taxi, not a person culled when far)
   driver.root.position.set(DRIVER_SEAT.x, DRIVER_SEAT.y, DRIVER_SEAT.z);
   driver.root.scale.setScalar(DRIVER_SEAT.scale);
@@ -126,7 +154,11 @@ const easeIn = (t) => t ** 2;
 
 // Cars not driving now (one each for you and anyone near calling one).
 const spare = [];
-const takeCar = () => spare.pop() || buildTaxi();
+function takeCar() {
+  const santa = santaDriver();
+  const car = spare.pop();
+  return car && car.userData.santa === santa ? car : buildTaxi(santa); // (a car from before Christmas ended is dropped)
+}
 
 // Where it stops (your side of the road, a little in from its edge, never on
 // top of you) and which way along the road it drives (toward you: it comes
