@@ -13,6 +13,7 @@
 // A payment that doesn't come from a tap or a key (a timer, a message from
 // another player) can't be played again, so it isn't asked.
 import { getLanguage, localName, t } from '../core/i18n.js';
+import '../ui/buy-look.css';
 
 // What the money is for, in the player's language: the budget-book note
 // ({ k, v } and/or { name, at }), or the shop you are in.
@@ -78,7 +79,7 @@ export function createSpendAsk({ wallet, shop }) {
   box.className = 'spend-ask';
   box.hidden = true;
   const card = document.createElement('div');
-  card.className = 'spend-ask-card';
+  card.className = 'spend-ask-card buy-look';
   const amount = document.createElement('strong');
   const what = document.createElement('small');
   const btns = document.createElement('div');
