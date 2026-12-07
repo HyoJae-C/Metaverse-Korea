@@ -107,6 +107,25 @@ test('a trick plays and ends with the pet back on the floor; a wrong one is refu
   }
 });
 
+test('a cat rolls over above the floor, never through it', () => {
+  const game = { inventory: { has: (id) => id === cat }, interior: { room: { w: 8, d: 10 }, collision: { blocked: () => false } } };
+  const scene = new THREE.Scene();
+  const pets = homePets(game, { scene });
+  const c = pets.list.find((p) => p.kind === 'cat');
+  c.root.position.set(0, 0, 0);
+  assert.equal(pets.trick(c, 'roll', () => ({ x: 1, y: 0, z: 1, ry: 0 })), true);
+  const box = new THREE.Box3();
+  let low = Infinity;
+  for (let i = 0; i < 200 && c.trick; i++) {
+    pets.update(0.03, { x: 1, z: 1 });
+    c.root.updateMatrixWorld(true);
+    low = Math.min(low, box.setFromObject(c.body, true).min.y);
+  }
+  assert.equal(c.trick, null);
+  assert.ok(low > -0.01, 'lowest point ' + low.toFixed(3) + ' m');
+  assert.equal(c.body.position.x, 0); assert.equal(c.body.position.y, 0);
+});
+
 test('at 1000 a dog bows and a cat waves a paw at the door, then each is back on its feet', () => {
   const game = { inventory: { has: (id) => id === dog || id === cat }, interior: { room: { w: 8, d: 10 }, collision: { blocked: () => false } } };
   const pets = homePets(game, { scene: new THREE.Scene() });
