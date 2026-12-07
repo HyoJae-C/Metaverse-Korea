@@ -5,6 +5,19 @@
 // language (繁體中文 is made from zh; a language left out reads the English).
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
+  { d: '2026-12-08', e: '🔔', t: {
+    en: "Christmas carols on the street until 30 Dec (🎵 music on), and carol records at Pan Records in Seongsu",
+    ko: "12월 30일까지 거리에 크리스마스 캐롤(🎵로 음악 켜기). 성수 판 레코드의 캐롤 LP는 집 전축으로 틀어요",
+    ja: "12月30日まで街にクリスマスキャロル（🎵で音楽オン）。聖水パン・レコードのキャロルLPは家でかけられます",
+    zh: "12月30日前街上播放圣诞颂歌（点🎵开音乐）；圣水Pan唱片店的颂歌黑胶可以回家播放",
+    es: "Villancicos en la calle hasta el 30 dic. (🎵 música) y discos de villancicos en Pan Records, Seongsu",
+    fr: "Chants de Noël dans la rue jusqu'au 30 déc. (🎵 musique) et disques de Noël chez Pan Records, Seongsu",
+    id: "Lagu Natal di jalan sampai 30 Des (🎵 nyalakan musik), dan piringan lagu Natal di Pan Records Seongsu",
+    th: "เพลงคริสต์มาสบนถนนถึง 30 ธ.ค. (🎵 เปิดเพลง) และแผ่นเพลงคริสต์มาสที่ Pan Records ซองซู",
+    vi: "Nhạc Giáng Sinh trên phố đến 30/12 (🎵 bật nhạc), và đĩa nhạc Giáng Sinh ở Pan Records, Seongsu",
+    pt: "Músicas de Natal na rua até 30 de dez. (🎵 música) e discos de Natal na Pan Records, Seongsu",
+    ar: "ترانيم الميلاد في الشوارع حتى 30 ديسمبر (🎵 للموسيقى)، وأسطوانات الترانيم في Pan Records بسونغسو",
+  } },
   { d: '2026-12-08', e: '🎒', t: {
     en: "The bag got a new leather look; titles moved out of it: tap your own name tag to wear one",
     ko: "가방 창이 가죽 가방 모양으로 새로워졌어요. 칭호는 가방에서 빠지고, 내 이름표를 누르면 달 수 있어요",
@@ -147,18 +160,5 @@ export const NEWS = [
     vi: "Chuỗi học: trả lời 10 từ mỗi ngày, cứ 7 ngày liên tiếp được ₩30.000",
     pt: "Sequência de estudo: 10 palavras por dia e a cada 7 dias seguidos ganhe ₩30.000",
     ar: "دراسة متتالية: أجب عن 10 كلمات يوميًا، وكل 7 أيام متتالية تربح 30,000 وون",
-  } },
-  { d: '2026-12-06', e: '🛍️', t: {
-    en: "Shop windows got a new look: big item cards, coin price tags and chunky buy buttons",
-    ko: "가게에서 물건 사는 창이 새로워졌어요. 큰 물건 그림, 동전 가격표, 통통한 사기 버튼",
-    ja: "お店の購入画面が新しくなりました。大きな商品カード、コインの値札、ぷっくりした購入ボタン",
-    zh: "商店的购买窗口换了新样子：大商品卡片、金币价签和圆鼓鼓的购买按钮",
-    es: "Las ventanas de compra estrenan aspecto: tarjetas grandes, etiquetas de moneda y botones gorditos",
-    fr: "Les fenêtres d'achat changent de look : grandes cartes, étiquettes en pièces et gros boutons",
-    id: "Jendela belanja tampil baru: kartu barang besar, label harga koin, dan tombol beli yang tebal",
-    th: "หน้าต่างซื้อของในร้านโฉมใหม่ การ์ดสินค้าใหญ่ ป้ายราคาเหรียญ และปุ่มซื้ออวบๆ",
-    vi: "Cửa sổ mua hàng có diện mạo mới: thẻ món đồ lớn, nhãn giá đồng xu và nút mua tròn trịa",
-    pt: "As janelas de compra ganharam visual novo: cartões grandes, etiquetas de moeda e botões gordinhos",
-    ar: "نوافذ الشراء بمظهر جديد: بطاقات كبيرة للأغراض وأسعار على شكل عملة وأزرار شراء ممتلئة",
   } },
 ];

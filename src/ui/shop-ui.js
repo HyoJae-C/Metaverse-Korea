@@ -60,7 +60,7 @@ export const goodsKind = (product) => (product?.goods ? 'gift' : FOOD_MODELS.inc
 // walk (pets), spray (perfume), cook with (ingredients), sit on (picnic
 // mat), keep dry (umbrella). A thing you could only carry around is not
 // sold: players felt they had wasted their coins.
-export const usable = (product) => !!product && !!(product.outfit || product.item || product.furniture || product.rent || product.adopt || product.umbrella || product.perfume || product.ingredient || product.letter || product.ride || goodsKind(product) !== 'gift');
+export const usable = (product) => !!product && !!(product.outfit || product.item || product.furniture || product.rent || product.adopt || product.umbrella || product.perfume || product.ingredient || product.letter || product.ride || product.record || goodsKind(product) !== 'gift');
 // Clothes, shoes and accessories are bought with coins and worn on the
 // spot. A fashion shop or pop-up with nothing to wear yet is coming soon,
 // and so is any shop whose goods could only be carried around (candles,
@@ -140,8 +140,8 @@ export class ShopUI {
   // a bike body skin (the Christmas sleigh at Pop-up B: core/bike-garage.js).
   // onRent(product): rent a hanbok, or give it back; rentLeft(product): ms
   // left on this hanbok's rental (0: not renting it).
-  constructor({ cart, onTryOn, onExit, onTake, onAdopt, owns, onAdd, hasUmbrella, onUmbrella, onOutfit, wearing, onBuy, onSniff, canGift, onGift, giftLabel, canWrap, onWrap, onRent, rentLeft, onFurniture, howMany, canBuyMore, ride }) {
-    Object.assign(this, { cart, onTryOn, onExit, onTake, onAdopt, owns, onAdd, hasUmbrella, onUmbrella, onOutfit, wearing, onBuy, onSniff, canGift, onGift, giftLabel, canWrap, onWrap, onRent, rentLeft, onFurniture, howMany, canBuyMore, ride });
+  constructor({ cart, onTryOn, onExit, onTake, onAdopt, owns, onAdd, hasUmbrella, onUmbrella, onOutfit, wearing, onBuy, onSniff, canGift, onGift, giftLabel, canWrap, onWrap, onRent, rentLeft, onFurniture, howMany, canBuyMore, ride, records }) {
+    Object.assign(this, { cart, onTryOn, onExit, onTake, onAdopt, owns, onAdd, hasUmbrella, onUmbrella, onOutfit, wearing, onBuy, onSniff, canGift, onGift, giftLabel, canWrap, onWrap, onRent, rentLeft, onFurniture, howMany, canBuyMore, ride, records });
     this.$ = (id) => document.getElementById(id);
     this.store = null;
     this.$('product-close').onclick = () => this.closeProduct();
@@ -255,6 +255,16 @@ export class ShopUI {
       };
       this.$('product-price').textContent = ride.days ? fmt(L(RIDE_LEFT), { d: ride.days }) : `🪙 ${ride.price}`;
     }
+    // A Christmas carol record (Pan Records): limited-time, played on a record
+    // player at home (game/carol-music.js). Bought once; again when its days are up.
+    const rec = product.record && ITEMS[product.record]?.record ? this.records?.info(product.record) : null;
+    if (rec) {
+      ab.hidden = false;
+      ab.disabled = rec.mine;
+      ab.textContent = rec.mine ? '✅ ' + t('carol.have', { d: rec.days }) : `🪙 ${rec.price} · ${L(OUTFIT_BUY)}`;
+      ab.onclick = () => { this.records.buy(product); this.openProduct(product); };
+      this.$('product-price').textContent = `🪙 ${rec.price}`;
+    }
     // Hanbok rental: rent with coins for a few hours, or give it back early.
     const rent = hanbokById(product.rent);
     if (rent) {
@@ -270,7 +280,7 @@ export class ShopUI {
     // fashion is coming soon, and other shops sell for coins to carry home.
     const how = howToGet(this.store);
     this.$('product-take').hidden = true;
-    const special = adopt || product.umbrella || outfit || rent || home || ride;
+    const special = adopt || product.umbrella || outfit || rent || home || ride || rec;
     const howEl = this.$('product-how');
     howEl.hidden = special && how !== 'soon' || how === 'buy';
     howEl.textContent = L(HOW[how] || HOW.soon);
@@ -293,6 +303,7 @@ export class ShopUI {
       howEl.hidden = false;
       howEl.classList.add('soon');
       howEl.textContent = fmt(L(LIMITED.off), product.limited);
+      if (rec && !rec.mine) ab.hidden = true; // (a carol record after the season)
     }
     // Buy it for a friend in the shop instead.
     const gift = this.$('product-gift');

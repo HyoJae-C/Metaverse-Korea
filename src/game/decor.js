@@ -18,6 +18,7 @@ import { isPartition } from '../core/partitions.js';
 import { canHaveMany } from '../core/inventory.js';
 import { TV_SWAP_FEE, hangOnWall, tvMount } from '../core/tv-pieces.js';
 import { coverKind, hangOnWindow } from '../core/window-covers.js';
+import { RECORD_PLAYERS, recordSong } from '../data/carol-records.js';
 
 export function createDecor(game) {
   const { $, STALE, inventory, shop } = game;
@@ -52,10 +53,11 @@ export function createDecor(game) {
   const cleanFood = (a) => a.filter((r) => Array.isArray(r) && 'cgfd'.includes(r[0]) && String(r[0]).length === 1).slice(0, 24).map(([k, emoji, name]) => [k, String(emoji ?? '').slice(0, 8), String(name ?? '').slice(0, 40)]);
   function cleanLayout(a, guest = false) {
     if (!Array.isArray(a)) return [];
-    const list = a.map((i) => (Array.isArray(i) ? { id: i[0], x: i[1], z: i[2], ry: i[3], y: i[4], off: i[5], fish: i[6], g: i[7], on: i[8] } : i));
+    const list = a.map((i) => (Array.isArray(i) ? { id: i[0], x: i[1], z: i[2], ry: i[3], y: i[4], off: i[5], fish: i[6], g: i[7], on: i[8], lp: i[9] } : i));
     const seen = {};
     return list.filter((i) => furnitureById(i?.id) && [i.x, i.z, i.ry].every(Number.isFinite) && (seen[i.id] = (seen[i.id] || 0) + 1) <= limitOf(i.id, guest) && (guest || !otherMount(i.id))).slice(0, MAX_PIECES)
-      .map(({ id, x, z, ry, y, off, fish, g, on }) => ({ id, x, z, ry, ...(y > 0 && y < 1.5 ? { y } : {}), ...(off ? { off: true } : {}), // y: on a table (isSmall) or a wall (a wall TV); off: a lamp switched off
+      .map(({ id, x, z, ry, y, off, fish, g, on, lp }) => ({ id, x, z, ry, ...(y > 0 && y < 1.5 ? { y } : {}), ...(off ? { off: true } : {}), // y: on a table (isSmall) or a wall (a wall TV); off: a lamp switched off
+        ...(RECORD_PLAYERS.includes(id) && recordSong(lp) ? { lp } : {}), // lp: the carol record on a record player (game/home-records.js)
         ...(on && furnitureById(id).tv ? { on: on === 2 ? 2 : true } : {}), // on: a TV showing the news (game/tv.js); 2: on channel 2
         ...(isPlant(id) && g > 0 && g <= 100 ? { g: g | 0 } : {}), // g: watered days that show, on someone else's plant (mine: mk.plants)
         ...(isTank(id) && Array.isArray(fish) ? { fish: cleanList(id, fish) } : {}),
@@ -74,7 +76,7 @@ export function createDecor(game) {
     if (decor.guest) return; // (someone else's home: their game keeps it)
     game.onLayout?.(); // (visitors see the change: game/home-visits.js)
     const r = (v) => Math.round(v * 100) / 100;
-    try { localStorage.setItem(homeKey(decor.home), JSON.stringify(decor.items.map((i) => ({ id: i.id, x: r(i.x), z: r(i.z), ry: r(i.ry), ...(i.y ? { y: i.y } : {}), ...(i.off ? { off: true } : {}), ...(i.on ? { on: i.on === 2 ? 2 : true } : {}) })))); } catch { /* storage blocked */ }
+    try { localStorage.setItem(homeKey(decor.home), JSON.stringify(decor.items.map((i) => ({ id: i.id, x: r(i.x), z: r(i.z), ry: r(i.ry), ...(i.y ? { y: i.y } : {}), ...(i.off ? { off: true } : {}), ...(i.on ? { on: i.on === 2 ? 2 : true } : {}), ...(i.lp ? { lp: i.lp } : {}) })))); } catch { /* storage blocked */ }
   }
   // Pot plants grow with watering (core/plant-growth.js): mine by the days in
   // mk.plants, a host's by what their game sent. Never through the ceiling.
@@ -251,6 +253,7 @@ export function createDecor(game) {
       const grown = isPlant(i.id) ? Math.min(100, plantCare().grown(i.id)) : 0;
       if (grown) a[7] = grown; // (and how far a plant has grown)
       if (i.on) { a[6] ??= 0; a[7] ??= 0; a[8] = i.on === 2 ? 2 : 1; } // (and a TV that is on, and its channel)
+      if (i.lp) { a[6] ??= 0; a[7] ??= 0; a[8] ??= 0; a[9] = i.lp; } // (and the record on a record player: visitors hear it too)
       return a;
     });
   };

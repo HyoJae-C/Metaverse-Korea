@@ -1513,4 +1513,10 @@ export const FR = {
   "title.angler": "Pêcheur chevronné",
   "title.tab": "Titres",
   "rank.board": "Classement de la semaine",
+  "carol.play": "Mettre un disque",
+  "carol.stop": "Arrêter le disque",
+  "carol.none": "Pas encore de disque. Pan Records, à Seongsu, vend des disques de chants de Noël (jusqu'au 30 décembre).",
+  "carol.have": "À toi · encore {d} jours",
+  "carol.over": "Les disques de chants de Noël n'étaient vendus que jusqu'au 30 décembre.",
+  "carol.bought": "💿 Acheté ! Mets-le sur un meuble tourne-disque ou un juke-box chez toi.",
 };

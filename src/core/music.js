@@ -51,13 +51,28 @@ export class Music {
     this.timer = null;
     this.seed = 7;
     this.track = trackById('lofi');
+    this.season = null; // songs that take the street music's place for a while (the Christmas carols: game/carol-season.js)
+    this.seasonAt = 0;
+  }
+
+  // Seasonal songs (a list of recipes) play in turn wherever the everyday
+  // lo-fi would; null puts the lo-fi back.
+  useSeason(list) {
+    const was = this.track;
+    const street = was.id === 'lofi' || !!this.season?.includes(was);
+    this.season = list?.length ? list : null;
+    this.seasonAt = 0;
+    if (street) this.setTrack('lofi');
   }
 
   // Switch songs (see data/tracks.js); starts the new one from its first bar.
   // (A recipe of the caller's own, an object, is played as it is: the board
   // games bring theirs, ui/board-games-music.js.)
   setTrack(id) {
-    const next = typeof id === 'object' && id ? id : trackById(id);
+    const season = this.season;
+    const next = typeof id === 'object' && id ? id
+      : season && id === 'lofi' ? season[this.seasonAt % season.length] // (the street's song this season)
+        : season?.find((tr) => tr.id === id) || trackById(id);
     if (next === this.track) return;
     this.track = next;
     this.step = 0;
@@ -134,19 +149,26 @@ export class Music {
       const beat = 60 / this.track.bpm, sw = this.track.swing;
       this.nextTime += (beat / 2) * (this.step % 2 ? 2 - sw : sw);
       this.step = (this.step + 1) % (this.track.steps || 64);
+      // A seasonal song played to its end: the next one (a copy, as a home
+      // record player plays it, goes round on its own).
+      if (this.step === 0 && this.season?.includes(this.track)) {
+        this.seasonAt = (this.season.indexOf(this.track) + 1) % this.season.length;
+        this.track = this.season[this.seasonAt];
+      }
     }
   }
 
   _playStep(s, t) {
     const tr = this.track, BEAT = 60 / tr.bpm;
     if (tr.silent) return; // (the Opera Theater: core/concert-player.js plays instead)
-    const bar = Math.floor(s / 8) % tr.chords.length;
-    const e = s % 8;
+    const bl = tr.barLen || 8; // eighths in a bar (6: a waltz or 6/8)
+    const bar = Math.floor(s / bl) % tr.chords.length;
+    const e = s % bl;
     const chord = tr.chords[bar], root = tr.bass[bar];
     if (tr.organ) { this._organStep(tr, s, e, chord, root, t, BEAT); return; }
     if (e === 0) {
-      if (tr.pad) chord.forEach((m) => this._pad(hz(m), t, BEAT * 7.6, 0.035));
-      else chord.forEach((m, i) => this._key(hz(m), t + i * 0.025, BEAT * 3.8, 0.07));
+      if (tr.pad) chord.forEach((m) => this._pad(hz(m), t, BEAT * (bl - 0.4), 0.035));
+      else chord.forEach((m, i) => this._key(hz(m), t + i * 0.025, BEAT * (bl / 2 - 0.2), tr.chordVol ?? 0.07));
       if (tr.waves) this._noise(t, 0.035, BEAT * 6, 'lowpass', 380);
     }
     if (tr.walk) { // walking bass: a chord tone on every beat
@@ -156,7 +178,14 @@ export class Music {
     } else {
       for (const [at, iv, len] of tr.bassHits) if (e === at) this._bass(hz(root + iv), t, BEAT * len);
     }
-    if (tr.tune) for (const [at, m, len] of tuneSteps(tr)) if (at === s) this._pad(hz(m), t, (BEAT * len) / 2, 0.06); // (a written tune on a soft voice: the cemetery's)
+    if (tr.tune) {
+      for (const [at, m, len] of tuneSteps(tr)) {
+        if (at !== s || !m) continue; // (0: a rest)
+        if (tr.tuneVoice === 'bell') this._key(hz(m), t, (BEAT * len) / 2 + 0.25, 0.075, true); // (a carol's tune on bells)
+        else this._pad(hz(m), t, (BEAT * len) / 2, 0.06); // (a written tune on a soft voice: the cemetery's)
+      }
+    }
+    if (tr.jingle) this._noise(t, e % 2 ? 0.014 : 0.028, 0.08, 'highpass', 8500); // sleigh bells on every eighth
     if (tr.kick.includes(e)) this._kick(t);
     if (tr.snare.includes(e)) tr.brush ? this._noise(t, 0.03, 0.22, 'bandpass', 3200) : this._snare(t);
     if (tr.rim?.includes(e)) this._noise(t, 0.06, 0.04, 'bandpass', 4200);

@@ -1516,4 +1516,10 @@ export const KO = {
   "title.angler": "낚시꾼",
   "title.tab": "칭호",
   "rank.board": "주간 랭킹",
+  "carol.play": "판 틀기",
+  "carol.stop": "판 멈추기",
+  "carol.none": "아직 판이 없어요. 성수 판 레코드에서 크리스마스 캐롤 LP를 팔아요 (12월 30일까지).",
+  "carol.have": "내 것 · {d}일 남음",
+  "carol.over": "크리스마스 캐롤 LP는 12월 30일까지만 팔았어요.",
+  "carol.bought": "💿 샀어요! 집 전축 장식장이나 주크박스에서 틀어 보세요.",
 };

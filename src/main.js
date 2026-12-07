@@ -247,6 +247,8 @@ import { parseTaxi } from './core/taxi-share.js';
 import { createDecor } from './game/decor.js';
 import { createClubs } from './game/clubs.js';
 import { createMusicCafe } from './game/music-cafe.js';
+import { createCarolMusic } from './game/carol-music.js';
+import { inCarolSeason } from './data/carol-records.js';
 import { createLiveStage, placeClosed } from './game/live-stage.js';
 import { createHatWorkshop } from './game/hat-workshop.js';
 import { createDelivery } from './game/delivery.js';
@@ -2191,6 +2193,23 @@ const shop = new ShopUI({
   owns: (id) => inventory.has(id),
   howMany: (id) => inventory.count(id),
   canBuyMore: (id) => inventory.canAdd(id),
+  // Christmas carol records at Pan Records (game/carol-music.js): limited-time, 7 days from buying.
+  records: {
+    info: (id) => ({ mine: inventory.has(id), days: timedWear.left(id), price: ITEMS[id].price }),
+    buy(product) {
+      const id = product.record, it = ITEMS[id];
+      if (!it?.record || inventory.has(id)) return;
+      if (!inCarolSeason()) { shop.toast(t('carol.over')); return; }
+      const note = { name: it.name, at: interior?.store.name };
+      if (!wallet.spend(it.price, note)) { shop.toast(t('pet.noCoins', { n: it.price - wallet.coins })); return; }
+      inventory.add(id);
+      receipts.record(id, it.price, wallet.lastOp, note); // (its server receipt: the server drops it after 7 days too, supabase/106)
+      timedWear.bought(id);
+      refreshWallet();
+      sfx.pop?.();
+      shop.toast(t('carol.bought'), 6000);
+    },
+  },
   hasUmbrella: () => hasUmbrella(),
   onUmbrella: (product) => buyUmbrella(product),
   onOutfit: (product) => outfitAction(product.item || product.outfit),
@@ -4484,6 +4503,13 @@ const decorGame = createDecor({
   reenterHome: () => { const f = interior?.front; if (f) { leaveStore(); enterStore({ ...f, homeSized: false }); } }, // (a bigger home: game/home-grow.js)
 });
 const { labelDecor, openHome, closeHome, nearestPiece, putDown, closePiece, openPiece, updateCarry } = decorGame;
+// Christmas carols: the street's music in the season, and carol records on a record player at home. (game/carol-music.js)
+const carolMusic = createCarolMusic({
+  music, inventory, ITEMS, t, localName, getLanguage, get sfx() { return sfx; },
+  decor: () => decorGame.decor, inHome: () => interior?.store?.category === 'home', saveDecor: () => decorGame.saveDecor(),
+  toast: (m, ms) => shop.toast(m, ms), stale: () => { action = STALE; },
+  musicOn: () => music.setOn(true).then(() => { applyMusicBtn(); try { localStorage.setItem(MUSIC_KEY, '1'); } catch { /* ignore */ } }),
+});
 // Getting closer to my pets, and the tricks they learn. (game/pet-bond.js)
 let petBondLoaded = null, petBondLoading = null;
 const petBond = () => (petBondLoading ||= import('./game/pet-bond.js').then((m) => { petBondLoaded = m.createPetBond({
@@ -7191,6 +7217,7 @@ function moreActions(p, door) {
   if (seat) out.push(sitAct(seat));
   if (seat?.mat && !seat.cushion) out.push(matSitAct(seat));
   const tb = decorGame.tableAct(p); if (tb) out.push(tb); // a table at home: set food out, or eat at a friend's
+  out.push(...carolMusic.acts(p)); // a record player at home: put on a carol record (game/carol-music.js)
   const pm = picnic.action(p); if (pm) out.push(pm);
   out.push(...picnic.foodActions(p)); // food on a picnic mat
   const fb = frisbee.action(p); if (fb) out.push(fb);
@@ -7791,6 +7818,7 @@ renderer.setAnimationLoop((now) => {
   updateDroneShow();
   updateFireworks();
   rainbowFountain.update();
+  carolMusic.tick();
   updateRide(dt);
   if (!!ride !== document.body.classList.contains('on-ride')) document.body.classList.toggle('on-ride', !!ride); // (no name tags or bubbles while you ride: just the ride)
   namsanCable.update();
@@ -8511,7 +8539,7 @@ const SECTORS = { semi: [68400, 41250], ai: [135500, 52300], kpop: [58700, 17850
     fishBuySpot: () => hanPark()?.fishBuy && [hanPark().fishBuy.x, hanPark().fishBuy.z],
     baitSpot: () => hanPark()?.bait && [hanPark().bait.x, hanPark().bait.z],
     baitOn: () => ({ bait: fishBait.fishing.bait?.id || null, left: fishBait.fishing.left }),
-    music: () => ({ on: music.on, track: music.track.id }),
+    music: () => ({ on: music.on, track: music.track.id, season: music.season?.length || 0 }), // (season: the carols, game/carol-music.js)
     roomPets: () => (interior?.pets?.list || []).map((q) => [q.mine || q.name, +q.root.position.x.toFixed(2), +q.root.position.z.toFixed(2), +q.root.position.y.toFixed(2), q.den?.phase || '']), petDens: () => interior?.pets?.toDens?.() ?? 0, petWelcome: (i, text) => { const q = interior?.pets?.list?.[i]; interior?.pets?.welcome?.(q, text, me.root.position, me.root.rotation.y); return q?.kind; }, petTrick: (i, name, says) => { const q = interior?.pets?.list?.[i]; return !!interior?.pets?.trick?.(q, name, () => ({ x: me.root.position.x, y: me.root.position.y, z: me.root.position.z, ry: me.root.rotation.y }), says); }, // the animals in this room (a pet café's, or mine at home: game/home-pets.js)
     pet: () => { const pet = petCare.pet; return pet && { id: pet.id, x: pet.root.position.x, y: +pet.root.position.y.toFixed(2), z: pet.root.position.z, visible: pet.root.visible }; },
     petPoop: () => { const pet = petCare.pet; if (pet) pet.since = pet.poopAt; },

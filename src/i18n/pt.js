@@ -1505,4 +1505,10 @@ export const PT = {
   "title.angler": "Pescador experiente",
   "title.tab": "Títulos",
   "rank.board": "Ranking semanal",
+  "carol.play": "Tocar um disco",
+  "carol.stop": "Parar o disco",
+  "carol.none": "Ainda sem discos. A Pan Records, em Seongsu, vende discos de músicas de Natal (até 30 de dezembro).",
+  "carol.have": "Seu · faltam {d} dias",
+  "carol.over": "Os discos de músicas de Natal foram vendidos só até 30 de dezembro.",
+  "carol.bought": "💿 Comprado! Toque-o num móvel com toca-discos ou numa jukebox em casa.",
 };

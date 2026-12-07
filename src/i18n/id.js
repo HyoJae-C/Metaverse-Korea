@@ -1513,4 +1513,10 @@ export const ID = {
   "title.angler": "Pemancing Andal",
   "title.tab": "Gelar",
   "rank.board": "Peringkat Mingguan",
+  "carol.play": "Putar piringan",
+  "carol.stop": "Hentikan piringan",
+  "carol.none": "Belum punya piringan. Pan Records di Seongsu menjual piringan lagu Natal (sampai 30 Desember).",
+  "carol.have": "Milikmu · sisa {d} hari",
+  "carol.over": "Piringan lagu Natal hanya dijual sampai 30 Desember.",
+  "carol.bought": "💿 Terbeli! Putar di lemari pemutar piringan hitam atau jukebox di rumah.",
 };

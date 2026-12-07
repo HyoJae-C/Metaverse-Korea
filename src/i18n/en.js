@@ -1515,4 +1515,10 @@ export const EN = {
   "title.angler": "Angler",
   "title.tab": "Titles",
   "rank.board": "Weekly Ranking",
+  "carol.play": "Play a record",
+  "carol.stop": "Stop the record",
+  "carol.none": "No records yet. Pan Records in Seongsu sells Christmas carol records (until 30 December).",
+  "carol.have": "Yours · {d} days left",
+  "carol.over": "The Christmas carol records were sold only until 30 December.",
+  "carol.bought": "💿 Bought! Put it on a record player cabinet or a jukebox at home.",
 };

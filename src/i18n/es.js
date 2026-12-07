@@ -1512,4 +1512,10 @@ export const ES = {
   "title.angler": "Pescador experto",
   "title.tab": "Títulos",
   "rank.board": "Ranking semanal",
+  "carol.play": "Poner un disco",
+  "carol.stop": "Parar el disco",
+  "carol.none": "Aún no tienes discos. Pan Records, en Seongsu, vende discos de villancicos (hasta el 30 de diciembre).",
+  "carol.have": "Tuyo · quedan {d} días",
+  "carol.over": "Los discos de villancicos solo se vendieron hasta el 30 de diciembre.",
+  "carol.bought": "💿 ¡Comprado! Ponlo en un tocadiscos o una gramola en casa.",
 };
