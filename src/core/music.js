@@ -143,18 +143,29 @@ export class Music {
   }
 
   _schedule() {
-    while (this.nextTime < this.ctx.currentTime + 0.25) {
+    const now = this.ctx.currentTime;
+    // Late (the tab was in the background, where timers run once a second or
+    // even once a minute, or the page was busy loading): skip the notes that
+    // were missed. Played late they would all sound at once, a jumble over
+    // the song (Yozi 2026-12-08: "겹쳐서 다른 게 들릴 때가 있어").
+    if (this.nextTime < now - 0.1) for (let n = 0; this.nextTime < now && n < 100000; n++) this._advance();
+    while (this.nextTime < now + 0.25) {
       this._playStep(this.step, this.nextTime);
-      // swing: long on-beats, short off-beats
-      const beat = 60 / this.track.bpm, sw = this.track.swing;
-      this.nextTime += (beat / 2) * (this.step % 2 ? 2 - sw : sw);
-      this.step = (this.step + 1) % (this.track.steps || 64);
-      // A seasonal song played to its end: the next one (a copy, as a home
-      // record player plays it, goes round on its own).
-      if (this.step === 0 && this.season?.includes(this.track)) {
-        this.seasonAt = (this.season.indexOf(this.track) + 1) % this.season.length;
-        this.track = this.season[this.seasonAt];
-      }
+      this._advance();
+    }
+  }
+
+  // On to the next eighth note.
+  _advance() {
+    // swing: long on-beats, short off-beats
+    const beat = 60 / this.track.bpm, sw = this.track.swing;
+    this.nextTime += (beat / 2) * (this.step % 2 ? 2 - sw : sw);
+    this.step = (this.step + 1) % (this.track.steps || 64);
+    // A seasonal song played to its end: the next one (a copy, as a home
+    // record player plays it, goes round on its own).
+    if (this.step === 0 && this.season?.includes(this.track)) {
+      this.seasonAt = (this.season.indexOf(this.track) + 1) % this.season.length;
+      this.track = this.season[this.seasonAt];
     }
   }
 
