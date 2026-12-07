@@ -75,3 +75,15 @@ test('a kept fish goes to the server once it counts them, and stops asking befor
   old.landed(1, true);
   assert.equal(sent.length, 1); // (104 not run: asked once, then not again)
 });
+
+test('the top three of a king wear its medal, on a gold, silver or bronze ribbon', async () => {
+  const { titleLine, titleIcon } = await import('../src/core/titles.js');
+  const check = new TitleCheck(async () => ({ status: 'ok', until: Date.now() + 1e6, job: ['Ann', 'Bo'], student: ['Ann'], place: { job: { Ann: 1, Bo: 3 } } }));
+  assert.equal(await check.rank('bo', 'job'), 3);
+  assert.equal(await check.rank('Ann', 'student'), 1);
+  assert.equal(await check.rank('Cy', 'job'), 0);
+  assert.deepEqual(titleLine('job', 2, 'Part-time King'), { text: '🥈 Part-time King', place: 2 });
+  assert.equal(titleIcon('student', 3), '📚'); // (a goal keeps its own icon)
+  const old = new TitleCheck(async () => ({ status: 'ok', until: Date.now() + 1e6, job: ['Ann'] }));
+  assert.equal(await old.rank('Ann', 'job'), 1); // (before 108: the one holder is number one)
+});

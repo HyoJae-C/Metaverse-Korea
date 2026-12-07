@@ -1516,6 +1516,8 @@ body.shooting #hud > :not(.photo-count):not(.emote-wheel):not(#emotes) { visibil
   background: linear-gradient(135deg, #fff3b0, #f2c14e);
   box-shadow: 0 1px 0 rgba(74, 63, 53, 0.25), inset 0 0 0 1px rgba(255, 255, 255, 0.55);
 }
+.tag-title.p2 { color: #4a5360; background: linear-gradient(135deg, #f7f9fb, #c3cad3); }
+.tag-title.p3 { color: #5c3112; background: linear-gradient(135deg, #f6d2b0, #c98a55); }
 body.show-time .tag-title { display: none; }
 .nametag.operator { box-shadow: 0 2px 0 rgba(74, 63, 53, 0.15), 0 0 0 2px #2f6fd6; }
 @media (prefers-reduced-motion: reduce) { .tag-emblem, .tag-grad { animation: none !important; } }
