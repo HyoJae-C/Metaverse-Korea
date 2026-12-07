@@ -16,7 +16,7 @@ import { STARTER_TEXT, TRIP_TEXT, BUKCHON_TRIP_CARD, ROUTE_TIP } from './data/st
 import { startList, startSpot, firstStopSpot, busiestStart, askCrowds, savedStart, saveStart, ANY } from './game/first-stop.js';
 import { keepPending, retryPending } from './game/referral-retry.js';
 import { createShareInvite, refFromSearch } from './game/share-invite.js';
-import { HighFives, CookPairs, hi5Msg, parseHi5, crowdBonus, TOGETHER_RADIUS } from './core/together.js';
+import { HighFives, CookPairs, hi5Msg, parseHi5, crowdBonus, TOGETHER_RADIUS, HI5_PAID_PER_DAY } from './core/together.js';
 import { parseContest } from './core/fish-contest.js';
 import { createFishContest } from './game/fish-contest.js';
 import { Billboard } from './core/billboard.js';
@@ -128,7 +128,6 @@ import { hanbokById, isHanbokModel } from './data/hanbok.js';
 import { timeLeft, isRenting } from './core/hanbok-rental.js';
 import { GiftBox, parseGift } from './core/gifts.js';
 import { GiftUI, GIFT_TEXT } from './ui/gift-ui.js';
-import { GrillUI } from './ui/grill-ui.js';
 import { ML as MARKET_L } from './ui/kimchi-sell-ui.js';
 import { BOSS_LINES } from './ui/market-text.js';
 import { lazyPanel } from './core/lazy-panel.js'; // panels downloaded on first use
@@ -258,6 +257,7 @@ import { createWrapGifts } from './game/wrap-gifts.js';
 import { parseWrap } from './core/wrap.js';
 import { GiftReceipts } from './core/gift-receipts.js';
 import { createBank } from './game/bank.js';
+import { createWeeklyTitles } from './game/weekly-titles.js';
 import { createHanbokRental } from './game/hanbok-rental.js';
 import { createSaunaTowel } from './game/sauna-towel.js';
 import { createCookingClasses } from './game/cooking-classes.js';
@@ -560,7 +560,19 @@ function isOperatorName(name) {
   if (!opChecks.has(name)) opChecks.set(name, cloud.isOperator(name));
   return opChecks.get(name);
 }
-function styleMyTag(look) { styleNameTag(myTag, nickname, look, { operator: !!look.op, lang: getLanguage() }); }
+// Weekly titles over the name tag and the 🏆 ranking board (game/weekly-titles.js).
+const weeklyTitles = createWeeklyTitles({
+  cloud, get nickname() { return nickname; }, get myLook() { return myLook; },
+  wear: (patch) => {
+    myLook = { ...myLook, ...patch };
+    for (const k of Object.keys(patch)) if (patch[k] == null) delete myLook[k];
+    saveLook(myLook);
+    setLook(myLook);
+  },
+  restyleMe: () => styleMyTag(currentLook),
+  rerenderBag: () => { if (bagUi.open && bagUi.tab === 'titles') bagUi.render(); },
+});
+function styleMyTag(look) { styleNameTag(myTag, nickname, look, { operator: !!look.op, lang: getLanguage(), title: weeklyTitles.myTitle(look) }); }
 // Names: Hangul, English letters, numbers and spaces (checked while typing,
 // after an IME has finished composing a syllable).
 const NAME_HINT = { en: 'Korean or English letters and numbers only.', ko: '한글, 영어, 숫자만 쓸 수 있어요.', ja: '韓国語（ハングル）・英字・数字のみ使えます。', zh: '只能使用韩文、英文字母和数字。' };
@@ -1127,9 +1139,9 @@ const newsTags = [];
     ...(square ? [noticeBoardSpots(square, (x, z, r) => collision.blocked(x, z, r))] : []),
     ...zones.items.filter((i) => i.zone.boards).map((i) => boardRowSpots(i.zone.boards)),
   ];
-  const titles = { news: '📢 업데이트 소식', free: BOARD_TEXT.free.ko, ask: BOARD_TEXT.ask.ko }; // signs in Korean, like the shop signs
+  const titles = { news: '📢 업데이트 소식', free: BOARD_TEXT.free.ko, ask: BOARD_TEXT.ask.ko, rank: '🏆 주간 랭킹' }; // signs in Korean, like the shop signs
   for (const { board, x, z, ry, ux, uz } of sets.flat()) {
-    const color = { news: '#e0a020', free: '#2f6fd6', ask: '#d8452f' }[board];
+    const color = { news: '#e0a020', free: '#2f6fd6', ask: '#d8452f', rank: '#c9961a' }[board];
     const m = makeNoticeBoard(titles[board], color);
     if (board === 'news') { const tag = makeNewTag(); tag.position.set(0, 3.75, 0.1); tag.visible = false; m.add(tag); newsTags.push(tag); }
     m.position.set(x, 0, z);
@@ -1354,6 +1366,7 @@ myTag.className = 'nametag me';
 styleMyTag(myLook);
 $('labels').appendChild(myTag);
 const myLabel = { tag: myTag, bubble: null };
+weeklyTitles.start(); // (my title: still mine this week?)
 
 // ---------- HUD ----------
 const input = new Input(canvas, $('joystick'));
@@ -1607,10 +1620,11 @@ const derm = lazyPanel(() => import('./game/derm.js').then(({ createDerm }) => c
 })), { tick: () => {}, stop: () => {}, action: () => null, busy: false });
 
 // ---------- Multiplayer ----------
-const remoteOpts = { isOperator: isOperatorName, coasterSeat: (ch, cs, q) => placeRemoteRider(ch, cs, q), tick: (q, all, dt) => {
+const remoteOpts = { isOperator: isOperatorName, titleOf: (name, id) => weeklyTitles.titleOf(name, id), coasterSeat: (ch, cs, q) => placeRemoteRider(ch, cs, q), tick: (q, all, dt) => {
   sky.remote(q, all, dt); zooVisit.peer(q); boatTaxi.peer(q);
   if ((q.target.he || q.target.hr) && !heli.loaded) heli.ready().catch(() => {}); // an operator's helicopter (game/helicopter.js)
   if (q.target.rk) rocking.ready().catch(() => {}); rocking.peer(q, dt);
+  if (q.target.gr && !grillTable.loaded) grillTable.ready().catch(() => {}); // someone grilling at a table here
   if (q.target.wc) chairRoll.ready().catch(() => {}); chairRoll.peer(q, dt);
 }, boardGame: () => boardGames.playing,
   groundAt: (x, z) => (mode === 'street' ? bukhan.y(x, z) : 0), // (on Bukhansan's steep way they stand on the ground where you see them: core/players.js)
@@ -1681,10 +1695,12 @@ startWhereReports({
       const out = outdoors(); // (an open-air Han River park is the street too)
       if (out) { const [x, z] = myWorldSpot(); streetSpot = { x, z }; }
       if (!streetSpot) return null;
-      return { name: nickname, place: out ? 'street' : (interior?.store?.solo ? interior.front?.parkFront?.store?.id : interior?.store?.id) || mode, ...streetSpot }; // (the confession room: still "in the cathedral")
+      // How we moved since the last report, for the week's 🚲 ranking and 🦶 steps (supabase/104_weekly_titles_more.sql).
+      const move = (riding === 1 && garage.current.type === 'bike') || riding === 2 ? 'bike' : weeklyTitles.walked() ? 'foot' : '';
+      return { move, name: nickname, place: out ? 'street' : (interior?.store?.solo ? interior.front?.parkFront?.store?.id : interior?.store?.id) || mode, ...streetSpot }; // (the confession room: still "in the cathedral")
     } catch { return null; } // still starting up
   },
-  send: (spot) => cloud.reportWhere(spot),
+  send: (spot) => { weeklyTitles.reported(); return cloud.reportWhere(spot); },
 });
 let net = null;
 let currentLook = myLook;
@@ -1970,6 +1986,7 @@ async function renameMe(raw, { fromServer = false } = {}) {
   try { localStorage.setItem('mk.name', clean); } catch { /* ignore */ }
   $('nickname').value = clean;
   styleMyTag(myLook);
+  weeklyTitles.start();
   emblemUi.name = nickname;
   if (!fromServer) me.play('cheer');
   if (lastJoin && net !== SOLO) {
@@ -2640,7 +2657,8 @@ const bagUi = new BagUI({
     if (e) setHeld(e);
   },
   onDrop: (i) => bag.take(i),
-  more: (e, done, redraw) => wrapGifts?.actions(e, done, redraw) || [], // a wrapped gift: hand it over, add a letter, open it
+  more: (e, done, redraw) => wrapGifts?.actions(e, done, redraw) || [],
+  titles: () => weeklyTitles.bagTab(), // 🏅 weekly titles (game/weekly-titles.js) // a wrapped gift: hand it over, add a letter, open it
   seasoning: () => dishUpgrade.seasoning(), // 🧂 in the food tab
   // The wardrobe's perfume and lipsticks: use one right there, or hold it.
   vanity: {
@@ -3556,7 +3574,7 @@ function leaveStore(walkOut = false) {
   interior.onLeave?.(); // (a room's own goodbye, e.g. Modu Sky's lift down)
   hideConfession();
   if (orderUi.open) orderUi.close();
-  if (grillUi.open) grillUi.close();
+  grillTable.leftRoom();
   if (fishingUi.open) fishingUi.close();
   if (marketUi.open) marketUi.close();
   if (resaleUi.open) resaleUi.close();
@@ -3572,7 +3590,7 @@ function leaveStore(walkOut = false) {
   tarot.tarotUi.close();
   tarot.leaveTarotLine(true);
   gymSpot = null; // (you leave by the door, not off the bench)
-  for (const g of [pochaUi, jobUi, karaokeUi, runwayUi, photoUi, clawUi, battingUi, bowlingUi, climbUi, aimUi, fightUi, galleryUi, hauntUi, dartsUi, duckUi, emblemUi, infoUi, saunaUi, gymUi, bookUi, academyUi, boardUi, museumUi, loveLockUi, wishUi, templeLanterns.ui, fishBait.ui, dishUpgrade.ui, farm.ui, seedShop.ui]) if (g.open) g.close();
+  for (const g of [pochaUi, jobUi, karaokeUi, runwayUi, photoUi, clawUi, battingUi, bowlingUi, climbUi, aimUi, fightUi, galleryUi, hauntUi, dartsUi, duckUi, emblemUi, infoUi, saunaUi, gymUi, bookUi, academyUi, boardUi, museumUi, loveLockUi, wishUi, templeLanterns.ui, fishBait.ui, dishUpgrade.ui, farm.ui, seedShop.ui, weeklyTitles.ui]) if (g.open) g.close();
   beautyUi.close();
   listenBar.stop(); // (puts the café's music back first)
   liveStage.leave(); // (tells the room the song is over, while still in it)
@@ -4396,7 +4414,7 @@ addEventListener('keydown', (e) => {
 onLanguageChange(() => { chooser.sig = ''; });
 // Space is also the karaoke tap and the key for a focused button, so only
 // treat it as "act" when no game or sheet is taking keys.
-const spaceBusy = () => { try { return [basketUi, ...Object.values(folkYard.uis), pochaUi, jobUi, karaokeUi, runwayUi, photoUi, clawUi, battingUi, bowlingUi, climbUi, aimUi, fightUi, galleryUi, hauntUi, dartsUi, duckUi, emblemUi, infoUi, saunaUi, gymUi, bookUi, academyUi, boardUi, loveLockUi, wishUi, templeLanterns.ui, bukchonUi, orderUi, grillUi, fishingUi, marketUi, fishBait.ui, dishUpgrade.ui, farm.ui, seedShop.ui, resaleUi, usedFurnUi, potatoMarket, ramenUi, kimchiUi, japchaeUi, kimbapUi, tteokUi, bibimbapUi, kimchiSellUi, tarot.tarotUi, counterUi, bagUi, dexUi, recipes.ui, fishBookUi, farmLogUi, stampUi, museumUi, boardGames.panel].some((g) => g?.open)
+const spaceBusy = () => { try { return [basketUi, ...Object.values(folkYard.uis), pochaUi, jobUi, karaokeUi, runwayUi, photoUi, clawUi, battingUi, bowlingUi, climbUi, aimUi, fightUi, galleryUi, hauntUi, dartsUi, duckUi, emblemUi, infoUi, saunaUi, gymUi, bookUi, academyUi, boardUi, loveLockUi, wishUi, templeLanterns.ui, bukchonUi, orderUi, grillTable, fishingUi, marketUi, fishBait.ui, dishUpgrade.ui, farm.ui, seedShop.ui, resaleUi, usedFurnUi, potatoMarket, ramenUi, kimchiUi, japchaeUi, kimbapUi, tteokUi, bibimbapUi, kimchiSellUi, tarot.tarotUi, counterUi, bagUi, dexUi, recipes.ui, fishBookUi, farmLogUi, stampUi, museumUi, boardGames.panel, weeklyTitles.ui].some((g) => g?.open)
   || !$('map-panel').hidden || !$('settings-panel').hidden || !$('notes-panel').hidden || helpBook.open; } catch { return true; } };
 addEventListener('keydown', (e) => {
   if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target?.isContentEditable) return;
@@ -4524,13 +4542,18 @@ const orderUi = lazyPanel(() => import('./ui/order-ui.js').then(({ OrderUI }) =>
   onSay: (line) => clerk && say(clerk, $('labels'), line),
   onStamp: (n, total, coins) => { if (coins) shop.toast(t('order.stampToast', { n, total, coins })); },
 })));
-// Samgyeopsal grilling minigame: medals for good timing.
-const grillUi = new GrillUI({
-  root: $('grill-panel'),
-  wallet,
-  onSay: (line) => clerk && say(clerk, $('labels'), line),
+// Samgyeopsal grilled at Dwaejimaru's tables, seen by everyone in the room
+// (game/grill-table.js): downloaded the first time you sit at one, or see
+// someone grilling.
+const grillTable = lazyPanel(() => import('./game/grill-table.js').then(({ createGrillTable }) => createGrillTable({
+  get interior() { return mode === 'store' ? interior : null; }, get seated() { return seated; },
+  get me() { return me; }, get others() { return others; }, get camera() { return camera; }, get canvas() { return canvas; },
+  get wallet() { return wallet; }, get sfx() { return sfx; }, t,
+  say: (line) => clerk && say(clerk, $('labels'), line), toast: (text) => shop.toast(text),
+  openMenu: () => openMenu(), menuLabel: () => '📖 ' + L(DINE_TEXT.menu),
   onMedal: (medal, coins) => { if (coins) shop.toast(t('grill.medalToast', { coins })); missionEvent('cook'); togetherBonus('cook', !!medal); },
-});
+  resend: () => { lastSent = null; sendTimer = 0; },
+})), { tick: () => {}, state: () => {}, camera: () => {}, leftRoom: () => {}, stop: () => {}, action: () => null, grilling: false });
 // Han River park: fishing at the pier and the railing, ramen at the kiosk.
 // The catch goes in a bag (mk.fish) and is sold at the fish market.
 // Fish book (mk.fishdex): every catch, kept even after selling.
@@ -4619,6 +4642,7 @@ const fishingUi = lazyPanel(() => fishPanels().then(({ FishingUI }) => new Fishi
       sfx.reveal(true);
     }
     missionEvent('fish', f.id);
+    weeklyTitles.landed(f.rarity, fishingUi.state === 'auto'); // 취미는 낚시 · 낚시꾼 (game/weekly-titles.js)
   },
   onEscape: () => showBubble(myLabel, $('labels'), '💨'),
   park: () => (hanPark() || interior)?.store?.id || null, // which ★3+ kinds bite here (PARK_FISH in core/fishing.js)
@@ -6223,6 +6247,8 @@ const dronePark = () => { const h = hanPark(); return h?.show ? h : null; }; // 
 const skyLook = () => (dronePark()?.show.night || 0) > 0.5 || fireworks.look;
 function updateDroneShow() {
   const s = droneShowAt();
+  const showTime = !!(s?.on || fireworksAt()?.on); // (weekly titles hide meanwhile, like others' trophies)
+  if (showTime !== document.body.classList.contains('show-time')) document.body.classList.toggle('show-time', showTime);
   if (s && s.t < -ALERT_SECONDS + 30 && droneShow.alerted !== s.start) { droneShow.alerted = s.start; shop.toast(L(DRONE_TEXT.soon)); }
   stampStands.showTimed(); // (the drone show's stand on its lawn)
   const show = dronePark()?.show || null;
@@ -6619,11 +6645,6 @@ function openMarket() {
   clerk.ch.wave();
   marketUi.show();
 }
-function openGrill() {
-  if (!interior?.store || !clerk) return;
-  clerk.ch.wave();
-  grillUi.show();
-}
 function openOrder() {
   if (!interior?.store || !clerk) return;
   clerk.ch.wave();
@@ -6961,13 +6982,13 @@ function onHi5(id) {
   if (r) hi5Done(id, r);
   else { shop.toast(t('hi5.asked', { name })); action = null; } // refresh the button
 }
-function hi5Done(id, { coins, who, day }) {
+function hi5Done(id, { coins, who, day, full }) {
   me.play('cheer');
   others.emote(id, 'cheer', '🙌');
   showBubble(myLabel, $('labels'), '🙌');
   sfx.pop?.();
   if (coins) wallet.add(coins, { k: 'ledger.together' }, { r: 'together', once: 'hi5:' + day + ':' + who });
-  shop.toast(t(coins ? 'hi5.doneCoins' : 'hi5.done', { name: others.nameOf(id), coins }));
+  shop.toast(t(coins ? 'hi5.doneCoins' : full ? 'hi5.doneFull' : 'hi5.done', { name: others.nameOf(id), coins, n: HI5_PAID_PER_DAY }));
   missionEvent('highfive');
 }
 
@@ -7033,6 +7054,7 @@ function sitDown(seat) {
   if (seat.bumper != null) cam.yaw = seat.ry + Math.PI; // a bumper car (a park ride): behind the wheel
   sendTimer = 0; // tell others right away
   missionEvent('sit');
+  if (seat.grill) grillTable.ready().catch(() => {}); // a grill table: the 🥓 button
   if (seat.academy) academyUi.show();
   if (seat.sunset) { cam.yaw = seat.ry + Math.PI; cam.pitch = 0.2; shop.toast(sunsetNote(t)); } // Mangwon's sunset steps: face the sunset (game/sunset-spot.js)
   if (seat.sauna) saunaUi.show(seat.sauna); // the kiln or ice room bench
@@ -7075,6 +7097,7 @@ const visitAct = (it) => ({ key: 'visit:' + it.store.id, label: '🏘️ ' + t('
 const boardAt = (p) => noticeBoards.find((q) => Math.hypot(p.x - q.x, p.z - q.z) < 1.8);
 const boardAct = (b) => (b.board === 'news'
   ? { key: 'board:news', label: '📢 ' + t('news.title'), run: () => openNews() }
+  : b.board === 'rank' ? { key: 'board:rank', label: '🏆 ' + t('rank.board'), run: () => weeklyTitles.openBoard() }
   : { key: 'board:' + b.board, label: (b.board === 'ask' ? '📮 ' : '📋 ') + L(BOARD_TEXT[b.board]), run: () => boardUi.show(b.board) });
 const stampAct = (it) => (stampBook.has(it.stamp.id)
   ? { key: 'stamp-note:' + it.stamp.id, label: '🔖 ' + L(STAMP_TEXT.open), run: () => pressStamp(it) }
@@ -7370,6 +7393,8 @@ function updateAction(p, tSec) {
       next = { key: 'beauty:' + kind, label: BEAUTY_ICON[kind] + ' ' + t(kind + '.open'), run: () => openBeauty(kind) };
     } else if (seated?.sauna) {
       next = { key: 'sauna:' + seated.sauna, label: (seated.sauna === 'hot' ? '🔥 ' : '🧊 ') + t(seated.sauna === 'hot' ? 'sauna.hot' : 'sauna.ice'), run: () => saunaUi.show(seated.sauna) };
+    } else if (seated?.grill && dining.meal?.seat !== seated) { // a Dwaejimaru table: grill at it (game/grill-table.js; a dish ordered here: eat it first)
+      next = grillTable.loaded ? grillTable.action() : null;
     } else if (seated && isDining(interior.store)) {
       next = dineAction();
     } else if (seated?.duck != null) { // in a duck boat (game/duck-boats.js)
@@ -7518,7 +7543,7 @@ function updateAction(p, tSec) {
     } else if (interior.store.workshop === 'bike' && clerk && Math.hypot(p.x - clerk.ch.root.position.x, p.z - clerk.ch.root.position.z) < 2.6) {
       next = { key: 'bikeshop', label: '🚲 ' + L(BIKE_TEXT.open), run: () => { clerk.ch.wave(); openBikeShop(interior.store); } };
     } else if (interior.store.workshop === 'grill' && clerk && Math.hypot(p.x - clerk.ch.root.position.x, p.z - clerk.ch.root.position.z) < 2.6) {
-      next = { key: 'grill', label: '🥓 ' + t('grill.open'), run: () => openGrill() };
+      next = { key: 'grill', label: '🥓 ' + t('grill.open'), run: () => { clerk.ch.wave(); shop.toast(t('grill.sitHint')); } }; // (grilled at the tables now: game/grill-table.js)
     } else if (interior.store.workshop === 'order' && clerk && Math.hypot(p.x - clerk.ch.root.position.x, p.z - clerk.ch.root.position.z) < 2.6) {
       next = { key: 'order', label: '🍢 ' + t('order.start'), run: () => openOrder() };
     } else if (interior.store.workshop === 'emblem' && clerk && Math.hypot(p.x - clerk.ch.root.position.x, p.z - clerk.ch.root.position.z) < 2.6) {
@@ -7789,6 +7814,7 @@ renderer.setAnimationLoop((now) => {
   if (!bumper.loaded && mode === 'store' && interior?.bumper) bumper.ready().catch(() => {});
   bumper.tick(dt);
   rocking.tick(dt); // (sat in a rocking chair)
+  grillTable.tick(dt); // (grilling at a table, and others' meat on theirs)
   chairRoll.tick(dt, mx, my); // (rolling a gaming chair at home)
   derm.tick(dt); // (the skin clinic's care)
   if (!iceRink.loaded && mode === 'store' && interior?.iceRink) iceRink.ready().catch(() => {});
@@ -7880,6 +7906,7 @@ renderer.setAnimationLoop((now) => {
   if (riding === 2 && mode === 'street') tandemRent.fence(p, px0, pz0); // (a rented tandem stays in Seoul Forest)
   if (!seated) firstPerson.face(me.root); // (strafing, not turning)
   me.animate(dt, speed01 < 0.05 ? 0 : speed01, !!seated || !!ride || heli.busy);
+  if (!riding && !seated && mode === 'street' && !boatTaxi.busy && !seoulDal.busy && (p.x !== px0 || p.z !== pz0)) weeklyTitles.walk(); // (on foot: the week's 🦶 steps)
   if (riding === 1 && mode === 'street' && garage.ride(Math.min(5, Math.hypot(p.x - px0, p.z - pz0)))) shop.toast(L(BIKE_TEXT.worn));
 
   // Ease round behind the character while walking (slowly, and not for a
@@ -7932,6 +7959,7 @@ renderer.setAnimationLoop((now) => {
   firstPerson.update(p, !!seated); // (in your eyes, when on)
   seoulDal.camera(camera); // (in Seoul Dal's gondola, in the air: the view out)
   boardGames.camera(dt); // (a card game at a café table: in your eyes at your chair)
+  grillTable.camera(dt); // (grilling: looking down over the table)
   arcadeGame.camera(dt); // (playing darts or bowling: at the throw line or behind the ball)
   surgeryView(); // (on the operating table: in your eyes, looking up at the team)
   if (ride?.kind === 'coaster') coasterCamera(dt); // (its own view: behind you on the track, or your seat)
@@ -8040,6 +8068,7 @@ renderer.setAnimationLoop((now) => {
     if (seated?.duck != null) { st.db = seated.duck + 1; st.dbs = seated.duckSeat || 0; } // in a duck boat
     bumper.state(st); // in a bumper car, or in line for one
     rocking.state(st); // rocking in a rocking chair
+    grillTable.state(st); // our meat on a grill table
     chairRoll.state(st); // rolling a chair on wheels
     iceRink.state(st); // on the ice: the skates, and a jump's tricks
     zooVisit.camels.state(st); // on a zoo camel: others seat us on its saddle
@@ -8065,7 +8094,7 @@ renderer.setAnimationLoop((now) => {
     if (snowman.duckSync && mode === 'street') st.sd = snowman.duckSync; // our snow ducks
     if (myWish) st.wl = encodeLantern(myWish); // our wish lantern on Cheonggyecheon, while it floats
     if (dining.meal?.mesh && interior) st.ml = mealSync(dining.meal, interior.seats, interior.store.products);
-    const changed = !lastSent || st.cab !== lastSent.cab || st.x !== lastSent.x || st.z !== lastSent.z || st.ry !== lastSent.ry || st.s !== lastSent.s || st.sit !== lastSent.sit || st.y !== lastSent.y || st.bk !== lastSent.bk || st.bx !== lastSent.bx || st.bz !== lastSent.bz || st.bo !== lastSent.bo || st.bv !== lastSent.bv || st.db !== lastSent.db || st.on !== lastSent.on || st.seat !== lastSent.seat || st.hd !== lastSent.hd || st.um !== lastSent.um || st.pt !== lastSent.pt || st.ml !== lastSent.ml || st.sc !== lastSent.sc || st.tq !== lastSent.tq || st.mt !== lastSent.mt || st.mf !== lastSent.mf || st.sb !== lastSent.sb || st.sh !== lastSent.sh || st.sg !== lastSent.sg || st.sd !== lastSent.sd || st.wl !== lastSent.wl || st.tk !== lastSent.tk || st.bc !== lastSent.bc || st.br !== lastSent.br || st.bh !== lastSent.bh || st.bq !== lastSent.bq || st.fb !== lastSent.fb || st.tp !== lastSent.tp || st.fl !== lastSent.fl || st.cr !== lastSent.cr || st.wc !== lastSent.wc || st.cs !== lastSent.cs || st.cm !== lastSent.cm || st.dl !== lastSent.dl || st.dq !== lastSent.dq || st.ik !== lastSent.ik || st.ip !== lastSent.ip || st.bg !== lastSent.bg || st.he !== lastSent.he || st.hr !== lastSent.hr;
+    const changed = !lastSent || st.cab !== lastSent.cab || st.x !== lastSent.x || st.z !== lastSent.z || st.ry !== lastSent.ry || st.s !== lastSent.s || st.sit !== lastSent.sit || st.y !== lastSent.y || st.bk !== lastSent.bk || st.bx !== lastSent.bx || st.bz !== lastSent.bz || st.bo !== lastSent.bo || st.bv !== lastSent.bv || st.db !== lastSent.db || st.on !== lastSent.on || st.seat !== lastSent.seat || st.hd !== lastSent.hd || st.um !== lastSent.um || st.pt !== lastSent.pt || st.ml !== lastSent.ml || st.sc !== lastSent.sc || st.tq !== lastSent.tq || st.mt !== lastSent.mt || st.mf !== lastSent.mf || st.sb !== lastSent.sb || st.sh !== lastSent.sh || st.sg !== lastSent.sg || st.sd !== lastSent.sd || st.wl !== lastSent.wl || st.tk !== lastSent.tk || st.bc !== lastSent.bc || st.br !== lastSent.br || st.bh !== lastSent.bh || st.bq !== lastSent.bq || st.fb !== lastSent.fb || st.tp !== lastSent.tp || st.fl !== lastSent.fl || st.cr !== lastSent.cr || st.wc !== lastSent.wc || st.cs !== lastSent.cs || st.cm !== lastSent.cm || st.dl !== lastSent.dl || st.dq !== lastSent.dq || st.ik !== lastSent.ik || st.ip !== lastSent.ip || st.bg !== lastSent.bg || st.he !== lastSent.he || st.hr !== lastSent.hr || st.gr !== lastSent.gr;
     // Flying (operators) is sent like walking, so others see us in the sky
     // (game/sky-flight.js; same send rates, no name tag or map dot).
     if (changed || idleTimer <= 0) {
@@ -8260,6 +8289,9 @@ if (new URLSearchParams(location.search).has('debug')) {
     mealBites: () => dining.meal?.bites ?? null,
     peerMeals: () => [...dining.peerMeals.values()].map((m) => [m.owner, m.bites, m.seat.plate]),
     plateSeat: () => interior.seats.findIndex((s) => s.plate),
+    grillSeat: (i = 0) => { const q = (interior?.seats || []).filter((s) => s.grill)[i]; return q ? [q.x, q.z] : null; }, // (the i-th chair at a grill table: two to a table)
+    grill: () => (grillTable.loaded ? { open: grillTable.open, me: grillTable.debug(), peers: grillTable.peerCount() } : null),
+    grillDo: (what, i) => grillTable.ready().then((g) => g[what](i)),
     project: (x, y, z) => { const v = new THREE.Vector3(x, y, z).project(camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; },
     myName: () => nickname,
     nightCarts: () => nightCarts.sites.map((o) => ({ built: !!o.built, shown: o.shown, spots: o.spots })),

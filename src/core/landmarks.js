@@ -545,17 +545,18 @@ function wall(g, l) {
 }
 
 // Cherry trees in blossom along a polyline (l.p, e.g. round Seokchon Lake):
-// one instanced mesh for the trunks and one for the pink crowns. With
-// l.seasonal (Yeouido's Yunjung-ro) they are only pink in spring (March to
-// May, Seoul time): green in summer, red and orange in autumn, and thin bare
-// crowns in winter.
+// one instanced mesh for the trunks and one for the pink crowns. They are
+// only pink in spring (March to May, Seoul time): green in summer, red and
+// orange in autumn, and thin bare crowns in winter. All of them follow the
+// date (Yozi 2026-12-06: Seokchon Lake was pink in December); only
+// seasonal: false keeps a row pink all year.
 export const BLOSSOM_COLORS = {
   spring: ['#ffc4dc', '#ffd6e6', '#ffb3d1', '#fff0f5'],
   summer: ['#7cc46e', '#8fcf7a', '#6fb85f', '#95c97d'],
   autumn: ['#e8892b', '#d9531f', '#f0a23a', '#c9401a'],
   winter: ['#9a8478', '#8a7468', '#a8968a', '#7f6c62'],
 };
-export const blossomSeason = (l, ms = Date.now()) => (l.seasonal ? seasonAt(ms) : 'spring');
+export const blossomSeason = (l, ms = Date.now()) => (l.seasonal === false ? 'spring' : seasonAt(ms));
 function blossoms(g, l) {
   const season = blossomSeason(l);
   const spots = [];

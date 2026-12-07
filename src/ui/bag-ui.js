@@ -91,8 +91,9 @@ export class BagUI {
   // { useLabel(entry), onUse(i), onHold(i), onDrop(i) }.
   // more(entry, done, redraw) → extra buttons for a slot (a wrapped gift's);
   // describe(e).keep: no throw-away button (it was paid for, game/wrap-gifts.js).
-  constructor({ root, bag, describe, holding, onHold, onDrop, extra, closet, rides, vanity, seasoning, more }) {
-    Object.assign(this, { root, bag, describe, holding, onHold, onDrop, extra, closet, rides, vanity, seasoning, more });
+  // titles() → { nodes, count } for the 🏅 Titles tab (game/weekly-titles.js).
+  constructor({ root, bag, describe, holding, onHold, onDrop, extra, closet, rides, vanity, seasoning, more, titles }) {
+    Object.assign(this, { root, bag, describe, holding, onHold, onDrop, extra, closet, rides, vanity, seasoning, more, titles });
     this.vanSel = -1;
     this.sel = -1;
     this.tab = 'bag';
@@ -120,9 +121,12 @@ export class BagUI {
     const closet = this.closet ? this.closet() : null;
     const rides = this.rides ? this.rides() : null;
     if (this.tab === 'rides' && !rides) this.tab = 'bag';
+    const titles = this.titles && this.tab === 'titles' ? this.titles() : null;
+    if (this.tab === 'titles' && !this.titles) this.tab = 'bag';
     const tabs = el('div', 'bag-tabs');
     tabs.setAttribute('role', 'tablist');
-    for (const [key, label] of [['bag', '🎒 ' + L(BAG_TEXT.tabItems)], ['closet', '👗 ' + L(BAG_TEXT.tabCloset) + ((closet?.ids.length || 0) + this.vanityCount() ? ` ${(closet?.ids.length || 0) + this.vanityCount()}` : '')], ['rides', '🛹 ' + L(BAG_TEXT.tabRides) + (rides?.count ? ` ${rides.count}` : '')], ['food', '🍱 ' + t('bag.tabFood') + (bag.dishes ? ` ${bag.dishCounts().size}` : '')]]) {
+    for (const [key, label] of [['bag', '🎒 ' + L(BAG_TEXT.tabItems)], ['closet', '👗 ' + L(BAG_TEXT.tabCloset) + ((closet?.ids.length || 0) + this.vanityCount() ? ` ${(closet?.ids.length || 0) + this.vanityCount()}` : '')], ['rides', '🛹 ' + L(BAG_TEXT.tabRides) + (rides?.count ? ` ${rides.count}` : '')], ['food', '🍱 ' + t('bag.tabFood') + (bag.dishes ? ` ${bag.dishCounts().size}` : '')], ['titles', '🏅 ' + t('title.tab')]]) {
+      if (key === 'titles' && !this.titles) continue;
       if (key === 'closet' && !closet) continue;
       if (key === 'rides' && !rides) continue;
       const b = el('button', 'chip' + (this.tab === key ? ' on' : ''), label);
@@ -133,6 +137,10 @@ export class BagUI {
     }
     if (this.tab === 'closet' && closet) {
       root.replaceChildren(x, head, tabs, ...this.vanityBody(el), ...this.closetBody(closet, el), el('p', 'fine bag-more', L(BAG_TEXT.closetNote)));
+      return;
+    }
+    if (this.tab === 'titles' && titles) {
+      root.replaceChildren(x, head, tabs, ...titles.nodes);
       return;
     }
     if (this.tab === 'rides' && rides) {

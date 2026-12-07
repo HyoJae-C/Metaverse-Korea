@@ -89,10 +89,18 @@ export class EmblemCollection {
 // Draw a name tag: [emblem] name, in the chosen colour. Uses textContent only
 // (names come from other players).
 // opts.operator: show the operator badge (only when it has been checked).
+// opts.title: a weekly title's words, on a line over the tag (core/titles.js,
+// only when the server has said they have it).
 export function styleNameTag(tag, name, look = {}, opts = {}) {
   const em = emblemById(look.emblem);
   const col = nameColorById(look.nameColor);
   tag.replaceChildren();
+  if (opts.title) {
+    const ti = document.createElement('span');
+    ti.className = 'tag-title';
+    ti.textContent = opts.title;
+    tag.append(ti);
+  }
   if (opts.operator) {
     const o = document.createElement('span');
     o.className = 'tag-operator';

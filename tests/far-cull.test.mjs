@@ -56,7 +56,9 @@ test('Modu Tower (farKeep) stays up past the fog, as one tower of five meshes', 
   g.position.set(1000, 0, 0);
   g.updateMatrixWorld();
   assert.equal(g.userData.farKeep, true);
-  assert.equal(g.children.length, 5, 'merged by colour: few draw calls even from across the river');
+  const entrance = g.getObjectByName('modu-sky-entrance');
+  assert.equal(g.children.length - 1, 5, 'merged by colour: few draw calls even from across the river');
+  assert.ok(entrance && entrance.children.length <= 2, "Modu Sky's entrance: one mesh and its name");
   const near = thing(0, 0);
   const c = new FarCull([near, g], () => 300);
   c.update(0.05, { x: 0, z: 0 }, 0);

@@ -15,6 +15,7 @@ import { STUDIO_MOVES } from './studio-moves.js';
 import { Companion } from './companion.js';
 import { ITEMS, isPet } from './inventory.js';
 import { styleNameTag } from './emblems.js';
+import { TITLE_ICON } from './titles.js';
 import { sanitizeLook } from '../data/appearance.js';
 
 // Z.z.z: someone whose game went to the background (phone app switch, tab
@@ -32,7 +33,7 @@ export class RemotePlayers {
   // flying costumes, game/sky-flight.js).
   // boardGame() → the id of the board game I am playing, or null: people in
   // another game (or none) get a 🎲 bubble over their heads (game/board-games.js).
-  constructor(scene, labelLayer, { isOperator, coasterSeat, tick, boardGame, groundAt } = {}) {
+  constructor(scene, labelLayer, { isOperator, titleOf, coasterSeat, tick, boardGame, groundAt } = {}) {
     this.groundAt = groundAt || null; // (x, z) → the ground's height on a steep hill (0: none)
     this.coasterSeat = coasterSeat || null;
     this.boardGame = boardGame || (() => null);
@@ -40,18 +41,25 @@ export class RemotePlayers {
     this.layer = labelLayer;
     this.players = new Map();
     this.isOperator = isOperator || (async () => false);
+    this.titleOf = titleOf || (async () => false); // (name, title id) → may they wear it (core/titles.js)
     this.tick = tick || null;
   }
 
-  // Name tag with the operator badge only once the server has said yes.
+  // Name tag with the operator badge and a weekly title, each only once the
+  // server has said yes (core/titles.js).
   _tag(p, look) {
     const clean = sanitizeLook(look);
     styleNameTag(p.tag, p.name, clean);
-    if (!clean.op) return;
+    if (!clean.op && !clean.ttl) return;
     const name = p.name;
-    this.isOperator(name).then((yes) => {
-      if (yes && this.players.get(p.id) === p && p.name === name) styleNameTag(p.tag, p.name, clean, { operator: true, lang: getLanguage() });
-    }).catch(() => {});
+    Promise.all([
+      clean.op ? this.isOperator(name).catch(() => false) : false,
+      clean.ttl ? this.titleOf(name, clean.ttl).catch(() => false) : false,
+    ]).then(([operator, ttl]) => {
+      if (!operator && !ttl) return;
+      if (this.players.get(p.id) !== p || p.name !== name || sanitizeLook(p.look).ttl !== clean.ttl) return;
+      styleNameTag(p.tag, p.name, clean, { operator, lang: getLanguage(), title: ttl ? TITLE_ICON[clean.ttl] + ' ' + t('title.' + clean.ttl) : null });
+    });
   }
 
   join(peer) {
