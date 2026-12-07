@@ -7,7 +7,7 @@
 // - Pan Records in Seongsu sells one record per carol, ₩10,000, limited-time
 //   like the other Christmas goods: gone 7 days after buying ("크리스마스용은
 //   기간으로 팔아야 해"). On a record player at home (the record player
-//   cabinet or the jukebox) it plays there, for visitors too (game/home-records.js).
+//   cabinet or the jukebox) it plays there, for visitors too (game/carol-music.js).
 
 export const CAROL_UNTIL = Date.parse('2026-12-31T00:00:00+09:00');
 export const inCarolSeason = (now = Date.now()) => now < CAROL_UNTIL;

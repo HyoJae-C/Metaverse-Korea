@@ -1,5 +1,5 @@
 // Christmas carols for the street music and the carol records (game/carol-season.js,
-// game/home-records.js). Loaded only in the carol season. Like data/tracks.js,
+// game/carol-music.js). Loaded only in the carol season. Like data/tracks.js,
 // each song is a recipe that core/music.js plays live: no audio files.
 // All four tunes are old and in the public domain (Jingle Bells 1857, We Wish
 // You a Merry Christmas, a traditional English carol, Deck the Halls, an old

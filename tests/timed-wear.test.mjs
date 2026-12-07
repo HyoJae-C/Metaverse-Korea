@@ -20,7 +20,7 @@ test('animal onesies are limited-time (one number for all), cheaper than other c
     assert.equal(ITEMS[id].secs, TIMED_SECS, id);
     assert.equal(ITEMS[id].price, price, id);
   }
-  assert.ok(Object.entries(ITEMS).filter(([, it]) => it.secs).every(([id]) => ONESIES.includes(id) || XMAS[id] || /^(acc-(newsboy|flatcap)|outfit-trench|lp-carol)-/.test(id)), 'only the onesies, the autumn pop-up (tests/popup-a.test.mjs), the Christmas line and the carol records (tests/carols.test.mjs)');
+  assert.ok(Object.entries(ITEMS).filter(([, it]) => it.secs).every(([id, it]) => ONESIES.includes(id) || XMAS[id] || /^(acc-(newsboy|flatcap)|outfit-trench|lp-carol)-/.test(id) || (it.xmas && (it.furniture || it.treeDeco))), 'only the onesies, the autumn pop-up (tests/popup-a.test.mjs), the Christmas line, the Christmas home pop-up (tests/xmas-home.test.mjs) and the carol records (tests/carols.test.mjs)');
 });
 
 test('a limited item is gone 7 days after buying; days left count down', () => {
@@ -59,13 +59,13 @@ test('limited items can\'t be sold back or put on a Potato Market mat', () => {
   assert.deepEqual(listable(owned, ITEMS, receipts).map((r) => r.id), ['outfit-knit-grey']);
 });
 
-test('the server knows every limited item and its time (supabase/058, 059, 070)', () => {
+test('the server knows every limited item and its time (supabase/058, 059, 070, 102, 105)', () => {
   const rowsOf = (f) => {
     const sql = readFileSync(new URL('../supabase/' + f, import.meta.url), 'utf8');
     return Object.fromEntries([...sql.matchAll(/\('([a-z0-9-]+)', (\d+)\)/g)].map((m) => [m[1], Number(m[2])]));
   };
   const timed = Object.fromEntries(Object.entries(ITEMS).filter(([, it]) => it.secs).map(([id, it]) => [id, it.secs]));
-  const rows = { ...rowsOf('058_timed_clothes.sql'), ...rowsOf('059_christmas_timed.sql'), ...rowsOf('070_autumn_popup_timed.sql'), ...rowsOf('102_christmas_clothes_timed.sql'), ...rowsOf('106_carol_records_timed.sql') };
+  const rows = { ...rowsOf('058_timed_clothes.sql'), ...rowsOf('059_christmas_timed.sql'), ...rowsOf('070_autumn_popup_timed.sql'), ...rowsOf('102_christmas_clothes_timed.sql'), ...rowsOf('105_xmas_home_timed.sql'), ...rowsOf('106_carol_records_timed.sql') };
   assert.deepEqual(rows, timed);
 });
 

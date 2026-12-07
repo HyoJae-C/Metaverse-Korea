@@ -654,3 +654,8 @@
 .asset-total { display: flex; justify-content: space-between; align-items: baseline; padding: 4px 10px 0; border-top: 1px dashed #dde3ee; }
 .asset-total b { font-size: 18px; }
 .wallet-assets .fine { margin: 0; }
+/* The mini Christmas tree's ornaments and lights at home (game/home-xmas-tree.js). */
+.sheet.xtree-panel { gap: 6px; }
+.xtree-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.xtree-item { padding: 8px 12px; border-radius: 14px; background: #fff; font-weight: 800; border: 2px solid transparent; }
+.xtree-item.on { border-color: #c8102e; background: #fff1f1; }

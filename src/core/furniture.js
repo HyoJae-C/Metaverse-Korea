@@ -17,6 +17,7 @@ import { PLANTS, THEME_PLANTS, PLANT_IDS } from './house-plants.js';
 import { BOARD_SETS, BOARD_SET_IDS } from './board-game-sets.js';
 import { CHANDELIERS, hangs } from './chandeliers.js';
 import { COVER_IDS, windowCovers } from './window-covers.js';
+import { XMAS_PIECES } from './xmas-decor.js';
 
 export { PLANT_IDS, BOARD_SET_IDS };
 export { hangs, hangY } from './chandeliers.js';
@@ -258,6 +259,8 @@ export const FURNITURE = [
   ...wallTvs(part, box, glow),
   // Blinds and curtains over the home's windows (core/window-covers.js): only once bought.
   ...windowCovers(),
+  // Christmas wreath, mini tree and neon signs from Seongsu's Pop-up C (core/xmas-decor.js): limited-time.
+  ...XMAS_PIECES,
   // Fish tanks from the KONEXT Aquarium shop (core/fish-tank.js): only once
   // bought; any home takes any tank that fits the room (Yozi 2026-11-18).
   ...TANKS.map((t) => ({ id: t.id, emoji: t.emoji, item: t.id, size: t.size, name: t.name, tank: true, needsHomeLevel: t.needsHomeLevel, build(g) { buildTank(g, t); } })),
@@ -422,10 +425,10 @@ const dim = (m) => {
   if (!dimmed.has(m)) { const d = m.clone(); d.color.multiplyScalar(0.32); dimmed.set(m, d); }
   return dimmed.get(m);
 };
-export function buildFurniture(id, { off = false } = {}) {
+export function buildFurniture(id, { off = false, dress = '' } = {}) {
   const def = furnitureById(id);
   const g = new THREE.Group();
-  def?.build(g, { off }); // (off: a lamp switched off, a blind or curtain open)
+  def?.build(g, { off, dress }); // (off: a lamp switched off, a blind or curtain open; dress: what hangs on a Christmas tree)
   if (off && isLamp(id)) g.traverse((o) => { if (o.isMesh && o.material?.isMeshBasicMaterial) o.material = dim(o.material); });
   return g;
 }

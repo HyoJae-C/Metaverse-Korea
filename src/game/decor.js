@@ -16,6 +16,7 @@ import { createHomeFinish } from './home-finish.js';
 import { freeSpot as walkableSpot, shutInArea } from '../core/free-spot.js';
 import { isPartition } from '../core/partitions.js';
 import { canHaveMany } from '../core/inventory.js';
+import { TREE_ID, readDress, writeDress } from '../core/xmas-decor.js';
 import { TV_SWAP_FEE, hangOnWall, tvMount } from '../core/tv-pieces.js';
 import { coverKind, hangOnWindow } from '../core/window-covers.js';
 import { RECORD_PLAYERS, recordSong } from '../data/carol-records.js';
@@ -55,9 +56,11 @@ export function createDecor(game) {
     if (!Array.isArray(a)) return [];
     const list = a.map((i) => (Array.isArray(i) ? { id: i[0], x: i[1], z: i[2], ry: i[3], y: i[4], off: i[5], fish: i[6], g: i[7], on: i[8], lp: i[9] } : i));
     const seen = {};
-    return list.filter((i) => furnitureById(i?.id) && [i.x, i.z, i.ry].every(Number.isFinite) && (seen[i.id] = (seen[i.id] || 0) + 1) <= limitOf(i.id, guest) && (guest || !otherMount(i.id))).slice(0, MAX_PIECES)
-      .map(({ id, x, z, ry, y, off, fish, g, on, lp }) => ({ id, x, z, ry, ...(y > 0 && y < 1.5 ? { y } : {}), ...(off ? { off: true } : {}), // y: on a table (isSmall) or a wall (a wall TV); off: a lamp switched off
-        ...(RECORD_PLAYERS.includes(id) && recordSong(lp) ? { lp } : {}), // lp: the carol record on a record player (game/home-records.js)
+    return list.filter((i) => furnitureById(i?.id) && [i.x, i.z, i.ry].every(Number.isFinite) && (seen[i.id] = (seen[i.id] || 0) + 1) <= limitOf(i.id, guest) && (guest || !otherMount(i.id))
+      && (guest || !furnitureById(i.id).xmas || inventory.has(furnitureById(i.id).item))).slice(0, MAX_PIECES) // (a limited-time Christmas piece whose days are up: gone from the room)
+      .map(({ id, x, z, ry, y, off, fish, g, on, dr, lp }) => ({ id, x, z, ry, ...(y > 0 && y < 1.5 ? { y } : {}), ...(off ? { off: true } : {}), // y: on a table (isSmall) or a wall (a wall TV); off: a lamp switched off
+        ...(id === TREE_ID && writeDress(readDress(guest ? fish : dr)) ? { dr: writeDress(readDress(guest ? fish : dr)) } : {}), // dr: what hangs on a Christmas tree (core/xmas-decor.js); a host's comes in the fish place
+        ...(RECORD_PLAYERS.includes(id) && recordSong(lp) ? { lp } : {}), // lp: the carol record on a record player (game/carol-music.js)
         ...(on && furnitureById(id).tv ? { on: on === 2 ? 2 : true } : {}), // on: a TV showing the news (game/tv.js); 2: on channel 2
         ...(isPlant(id) && g > 0 && g <= 100 ? { g: g | 0 } : {}), // g: watered days that show, on someone else's plant (mine: mk.plants)
         ...(isTank(id) && Array.isArray(fish) ? { fish: cleanList(id, fish) } : {}),
@@ -76,7 +79,7 @@ export function createDecor(game) {
     if (decor.guest) return; // (someone else's home: their game keeps it)
     game.onLayout?.(); // (visitors see the change: game/home-visits.js)
     const r = (v) => Math.round(v * 100) / 100;
-    try { localStorage.setItem(homeKey(decor.home), JSON.stringify(decor.items.map((i) => ({ id: i.id, x: r(i.x), z: r(i.z), ry: r(i.ry), ...(i.y ? { y: i.y } : {}), ...(i.off ? { off: true } : {}), ...(i.on ? { on: i.on === 2 ? 2 : true } : {}), ...(i.lp ? { lp: i.lp } : {}) })))); } catch { /* storage blocked */ }
+    try { localStorage.setItem(homeKey(decor.home), JSON.stringify(decor.items.map((i) => ({ id: i.id, x: r(i.x), z: r(i.z), ry: r(i.ry), ...(i.y ? { y: i.y } : {}), ...(i.off ? { off: true } : {}), ...(i.on ? { on: i.on === 2 ? 2 : true } : {}), ...(i.dr ? { dr: i.dr } : {}), ...(i.lp ? { lp: i.lp } : {}) })))); } catch { /* storage blocked */ }
   }
   // Pot plants grow with watering (core/plant-growth.js): mine by the days in
   // mk.plants, a host's by what their game sent. Never through the ceiling.
@@ -90,6 +93,8 @@ export function createDecor(game) {
     return growScale(grown, { small: isSmall(it.id), height, room: (game.interior?.room?.h || 3.6) - 0.12 - (it.y || 0) });
   }
   const roomH = () => game.interior?.room?.h || 3.6;
+  // What hangs on a Christmas tree: mine only what I still have (days run out), a host's as sent.
+  const dressOf = (it) => (it.dr ? writeDress(readDress(it.dr, decor.guest ? undefined : (id) => inventory.has(id))) : '');
   // A wall piece goes to its wall; a blind or curtain to the nearest window (core/window-covers.js).
   const hang = (it, f, room) => (f.window ? hangOnWindow(it, room) : hangOnWall(it, f.size, room));
   function rebuildDecor() {
@@ -97,7 +102,7 @@ export function createDecor(game) {
     let rugs = 0;
     for (const it of decor.items) {
       if (!decor.guest && it !== decor.carry && furnitureById(it.id)?.wall && game.interior?.room) hang(it, furnitureById(it.id), game.interior.room); // (a wall TV stays on its wall when the home grows)
-      const g = buildFurniture(it.id, { off: it.off });
+      const g = buildFurniture(it.id, { off: it.off, dress: dressOf(it) });
       if (isPlant(it.id)) g.scale.setScalar(plantScale(it, g));
       // Rugs can overlap each other (×2 copies): each next one lies 8 mm
       // higher so two rugs never share a plane and flicker (Yozi 2026-11-25).
@@ -250,6 +255,7 @@ export function createDecor(game) {
       if (isTank(i.id) && store.list(i.id).length) a.push(store.list(i.id)); // (visitors see the fish too)
       else if (appl && furnitureById(i.id).appliance === 'fridge' && appl.shelf().length) a.push(appl.shelf()); // (and what's in the fridge)
       else if (tbl && i.id in TOPS && !i.y && tbl.shelf(i).length) a.push(tbl.shelf(i)); // (and the food set out on a table)
+      else if (i.id === TREE_ID && dressOf(i)) a.push(dressOf(i)); // (and what hangs on a Christmas tree)
       const grown = isPlant(i.id) ? Math.min(100, plantCare().grown(i.id)) : 0;
       if (grown) a[7] = grown; // (and how far a plant has grown)
       if (i.on) { a[6] ??= 0; a[7] ??= 0; a[8] = i.on === 2 ? 2 : 1; } // (and a TV that is on, and its channel)
@@ -816,10 +822,31 @@ export function createDecor(game) {
     return level.then((n) => ({ ...item, homeSized: true, store: { ...item.store, roomDims: homeRoom(n) } }));
   }
   $('grow-btn').onclick = () => grow().then((g) => g.open(), () => {});
+  // The mini Christmas tree (core/xmas-decor.js): walk up to it in my home
+  // to hang ornaments and lights (game/home-xmas-tree.js, loaded when first used).
+  let treeKit = null;
+  function treeAct(p) {
+    if (!decor || decor.guest || decor.editing || decor.carry) return null;
+    const it = decor.items.find((i) => i.id === TREE_ID && Math.hypot(p.x - i.x, p.z - i.z) < 1.3);
+    if (!it) return null;
+    return { key: 'xtree', label: '🎄 ' + t('xmas.dress'), run: () => {
+      (treeKit ||= import('./home-xmas-tree.js').then((m) => m.createHomeXmasTree(game)).catch((e) => { treeKit = null; throw e; }))
+        .then((k) => k.open(it, () => decor && rebuildDecor()), () => {}); // (rebuilt and saved: visitors see it too)
+    } };
+  }
+  // A Christmas piece's days ran out (game/timed-wear.js): out of my room.
+  function timedGone() {
+    if (!decor || decor.guest) return;
+    if (decor.editing || decor.carry) return labelDecor(); // (it goes when the room is next opened)
+    const before = decor.items.length;
+    decor.items = cleanLayout(decor.items);
+    if (decor.items.length !== before || decor.items.some((i) => i.dr)) rebuildDecor();
+    labelDecor();
+  }
   // The room lights, as visitors see them: mine to send, the host's to show.
   const roomDark = () => { try { return localStorage.getItem('mk.homeLight') === 'off'; } catch { return false; } };
   const showRoomLight = (d) => { if (!decor?.guest) return; decor.hostDark = !!d; lights?.show(decor.hostDark); };
-  const api = { roomDark, showRoomLight, finish, visit, labelDecor, pcAct, lampAct: (p) => lampAct(p) || tvAct(p), plantAct, freeSpot, pickMount: (product, buy) => tv().then((m) => m.pickMount(product, buy), () => {}), showTrick, petStates, petSnapshot, tvFlip, tableAct, tableEat: (a, who) => !!tbl?.eatBy(a, who), tvVisit: (a) => tv().then((m) => m.showVisit(a), () => {}), tvVisiting: () => tvSet?.visiting ?? null, showPets, petList: () => (decor && !decor.guest ? petsOut : []), pieceActs, footprint: () => (footprint ? (footprint.userData.bad ? 'red' : 'green') : null), grid: () => !!floorGrid, openHome, openGuest, showLayout, layout, closeHome, get decor() { return decor; }, nearestPiece, putDown,
+  const api = { roomDark, showRoomLight, finish, visit, labelDecor, pcAct, lampAct: (p) => lampAct(p) || tvAct(p) || treeAct(p), plantAct, timedGone, freeSpot, pickMount: (product, buy) => tv().then((m) => m.pickMount(product, buy), () => {}), showTrick, petStates, petSnapshot, tvFlip, tableAct, tableEat: (a, who) => !!tbl?.eatBy(a, who), tvVisit: (a) => tv().then((m) => m.showVisit(a), () => {}), tvVisiting: () => tvSet?.visiting ?? null, showPets, petList: () => (decor && !decor.guest ? petsOut : []), pieceActs, footprint: () => (footprint ? (footprint.userData.bad ? 'red' : 'green') : null), grid: () => !!floorGrid, openHome, openGuest, showLayout, layout, closeHome, get decor() { return decor; }, nearestPiece, putDown,
     closePiece, openPiece, updateCarry, tankAct, applianceAct, tankAway, tick, sizeHome, unstick, saveDecor: () => decor && saveDecor(), rebuildDecor: () => decor && rebuildDecor(), cleanLayout };
   return api;
 }
