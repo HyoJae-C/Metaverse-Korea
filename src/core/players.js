@@ -187,8 +187,9 @@ export class RemotePlayers {
     p.asleep = on;
     if (on && !p.zz) {
       p.zz = document.createElement('div');
-      p.zz.className = 'nametag zz';
-      p.zz.textContent = 'zzz';
+      p.zz.className = 'zz';
+      // A big Z, then smaller ones rising up to the right, one after another (style.css .zz).
+      for (const [k, c] of [['b', 'Z'], ['m', 'z'], ['s', 'z']]) { const z = document.createElement('span'); z.className = 'zz-' + k; z.textContent = c; p.zz.appendChild(z); }
       p.zz.style.display = 'none';
       this.layer.appendChild(p.zz);
     } else if (!on && p.zz) { p.zz.remove(); p.zz = null; }
