@@ -5,6 +5,19 @@
 // language (繁體中文 is made from zh; a language left out reads the English).
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
+  { d: '2026-12-07', e: '🏆', t: {
+    en: "Weekly ranking by the notice boards: be number one or reach a goal, wear a title next week",
+    ko: "게시판 옆 주간 랭킹표: 종목별 1등이 되거나 걷기·미션·공부·낚시 목표를 채우면 다음 주 칭호를 달아요",
+    ja: "掲示板の横に週間ランキング：1位や5日勉強した模範生は来週、名前の上に称号を付けられます",
+    zh: "留言板旁新增每周排行榜：拿第一或学习满5天，下周名字上方就能戴称号",
+    es: "Ranking semanal junto a los tablones: gana la semana o estudia 5 días y lleva un título",
+    fr: "Classement de la semaine près des panneaux : gagne ou étudie 5 jours, porte un titre",
+    id: "Peringkat mingguan di samping papan: juara atau belajar 5 hari, pakai gelar minggu depan",
+    th: "กระดานอันดับประจำสัปดาห์: ได้ที่หนึ่งหรือเรียนครบ 5 วัน ติดฉายาเหนือชื่อสัปดาห์หน้า",
+    vi: "Bảng xếp hạng tuần cạnh bảng tin: đứng đầu hoặc học đủ 5 ngày để đeo danh hiệu tuần sau",
+    pt: "Ranking semanal ao lado dos murais: vença ou estude 5 dias e use um título na semana seguinte",
+    ar: "ترتيب أسبوعي بجانب لوحات الإعلانات: افز أو ادرس 5 أيام لتحمل لقبًا الأسبوع التالي",
+  } },
   { d: '2026-12-06', e: '🗼', t: {
     en: "Modu Sky has a grand new entrance at Modu Tower: a marble portal, tall glass doors and Christmas firs",
     ko: "모두타워 모두스카이 입구가 새로워졌어요. 대리석 문틀, 높은 유리문, 크리스마스 트리 화분",
@@ -147,18 +160,5 @@ export const NEWS = [
     vi: "Nhà bạn có đèn trần và công tắc cạnh cửa, còn đèn chùm thì bán ở Euljiro",
     pt: "Sua casa tem luz de teto e interruptor ao lado da porta, e há lustres à venda em Euljiro",
     ar: "في بيتك الآن مصباح سقف ومفتاح بجانب الباب، والثريات تُباع في أولجيرو",
-  } },
-  { d: '2026-12-06', e: '🛋️', t: {
-    en: "Decorating: carried furniture now moves one floor square at a time, and the arrows move it half a square",
-    ko: "집 꾸미기: 가구를 들고 옮기면 바닥 한 칸씩 딱딱 움직여요. 화살표는 반 칸씩 움직여요",
-    ja: "模様替え：持ち運ぶ家具が床の1マスずつ動くようになりました。矢印は半マスずつ",
-    zh: "布置房间：搬动家具时每次移动一格地板，箭头每次移动半格",
-    es: "Decorar: el mueble que llevas se mueve de casilla en casilla, y las flechas lo mueven media casilla",
-    fr: "Déco : un meuble porté avance d'une case à la fois, et les flèches le déplacent d'une demi-case",
-    id: "Dekorasi: perabot yang dibawa bergerak satu kotak lantai sekali, dan panah menggesernya setengah kotak",
-    th: "แต่งบ้าน: เฟอร์นิเจอร์ที่ยกอยู่จะขยับทีละหนึ่งช่องพื้น ส่วนลูกศรขยับทีละครึ่งช่อง",
-    vi: "Trang trí: đồ đang bê di chuyển từng ô sàn một, còn mũi tên dịch nửa ô mỗi lần",
-    pt: "Decorar: o móvel carregado anda um quadrado de cada vez, e as setas movem meio quadrado",
-    ar: "التزيين: الأثاث المحمول يتحرك مربعاً واحداً في كل مرة، والأسهم تحركه نصف مربع",
   } },
 ];

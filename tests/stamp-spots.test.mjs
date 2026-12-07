@@ -44,7 +44,7 @@ test('every stamp stand on the street, and where you use it, is clear of walls',
 test('the notice boards on the main square stand clear of the buildings', () => {
   const sq = zones[0];
   const spots = noticeBoardSpots({ x: sq.at[0], z: sq.at[1], zone: sq }, blocked);
-  assert.deepEqual(spots.map((b) => b.board), ['news', 'free', 'ask']);
+  assert.deepEqual(spots.map((b) => b.board), ['news', 'free', 'ask', 'rank']);
   for (const b of spots) {
     assert.ok(!blocked(b.x, b.z, 0.6), `${b.board} board inside a building at ${r1(b.x)}, ${r1(b.z)}`);
     assert.ok(!blocked(b.ux, b.uz, 0.6), `can't stand in front of the ${b.board} board`);

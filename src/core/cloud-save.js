@@ -486,13 +486,20 @@ export class CloudSave {
   // take it (not set up yet), true otherwise.
   // away (no input for 30 min) needs supabase/068_friends_online.sql; until
   // it is run the report goes without it, as before.
-  async reportWhere({ name, place, x, z, away }) {
+  // move ('bike', 'foot' or '': how we moved since the last report) needs
+  // 104_weekly_titles_more.sql; until it is run the report goes without it.
+  async reportWhere({ name, place, x, z, away, move }) {
     if (!this.client || !this.user || PHONE_PREVIEW) return true; // signed in later: keep trying
     const args = {
       p_name: String(name || '').slice(0, 16), p_place: String(place || '').slice(0, 48),
       p_x: Math.round(x * 10) / 10, p_z: Math.round(z * 10) / 10,
     };
     const missing = (e) => e && (e.code === 'PGRST202' || e.code === '42883' || e.code === '42501');
+    if (!this._noMove && move != null && away != null && !this._noAway) {
+      const { error } = await this.client.rpc('report_where', { ...args, p_away: !!away, p_move: String(move) });
+      if (!missing(error)) return true;
+      this._noMove = true;
+    }
     let { error } = await this.client.rpc('report_where', this._noAway || away == null ? args : { ...args, p_away: !!away });
     if (missing(error) && !this._noAway && away != null) {
       this._noAway = true;
