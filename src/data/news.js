@@ -5,7 +5,7 @@
 // language (繁體中文 is made from zh; a language left out reads the English).
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
-  { d: '2026-12-07', e: '🎒', t: {
+  { d: '2026-12-08', e: '🎒', t: {
     en: "The bag got a new leather look; titles moved out of it: tap your own name tag to wear one",
     ko: "가방 창이 가죽 가방 모양으로 새로워졌어요. 칭호는 가방에서 빠지고, 내 이름표를 누르면 달 수 있어요",
     ja: "バッグが革のかばん風に新しくなりました。称号はバッグから外れ、自分の名札を押すと付けられます",
@@ -17,6 +17,19 @@ export const NEWS = [
     vi: "Túi đồ có giao diện da mới; danh hiệu chuyển ra ngoài: chạm vào bảng tên của bạn để đeo",
     pt: "A bolsa ganhou visual de couro; os títulos saíram dela: toque no seu crachá para usar um",
     ar: "الحقيبة بمظهر جلدي جديد؛ والألقاب خرجت منها: اضغط على بطاقة اسمك لتضع لقبًا",
+  } },
+  { d: '2026-12-08', e: '💤', t: {
+    en: "Stepped away from the game? You now stay where you were with zzz over your head, instead of vanishing",
+    ko: "잠깐 다른 앱으로 가도 이제 사라지지 않아요. 그 자리에 zzz를 띄우고 기다려요",
+    ja: "ゲームから少し離れても消えません。その場で頭に zzz を浮かべて待ちます",
+    zh: "暂时离开游戏也不会消失了：会留在原地，头上显示 zzz",
+    es: "¿Te alejas del juego un momento? Ahora te quedas donde estabas con zzz sobre la cabeza",
+    fr: "Tu quittes le jeu un instant ? Tu restes sur place avec zzz au-dessus de la tête",
+    id: "Tinggalkan game sebentar? Kamu tetap di tempat dengan zzz di atas kepala, tidak menghilang",
+    th: "ออกจากเกมไปแป๊บเดียวก็ไม่หายแล้ว จะยืนอยู่ที่เดิมพร้อม zzz บนหัว",
+    vi: "Rời game một lát? Giờ bạn vẫn đứng tại chỗ với zzz trên đầu, không biến mất nữa",
+    pt: "Saiu do jogo um pouco? Agora você fica onde estava com zzz sobre a cabeça",
+    ar: "ابتعدت عن اللعبة قليلًا؟ ستبقى الآن في مكانك وفوق رأسك zzz بدل أن تختفي",
   } },
   { d: '2026-12-07', e: '🏆', t: {
     en: "Weekly ranking by the notice boards: be number one or reach a goal, wear a title next week",
@@ -147,18 +160,5 @@ export const NEWS = [
     vi: "Cửa sổ mua hàng có diện mạo mới: thẻ món đồ lớn, nhãn giá đồng xu và nút mua tròn trịa",
     pt: "As janelas de compra ganharam visual novo: cartões grandes, etiquetas de moeda e botões gordinhos",
     ar: "نوافذ الشراء بمظهر جديد: بطاقات كبيرة للأغراض وأسعار على شكل عملة وأزرار شراء ممتلئة",
-  } },
-  { d: '2026-12-06', e: '🪟', t: {
-    en: "Blinds and curtains for your home's windows, at two new shops on Gangnam's furniture street",
-    ko: "집 창문에 블라인드와 커튼을 달아요. 강남 논현 가구거리에 새 가게 두 곳이 생겼어요",
-    ja: "家の窓にブラインドとカーテンを。江南の家具通りに新しいお店が2軒できました",
-    zh: "给家里的窗户装上百叶窗和窗帘，江南家具街新开了两家店",
-    es: "Persianas y cortinas para las ventanas de tu casa, en dos tiendas nuevas de Gangnam",
-    fr: "Stores et rideaux pour les fenêtres de chez vous, dans deux nouvelles boutiques de Gangnam",
-    id: "Kerai dan tirai untuk jendela rumahmu, di dua toko baru di jalan furnitur Gangnam",
-    th: "มู่ลี่และผ้าม่านสำหรับหน้าต่างบ้าน ที่ร้านใหม่สองร้านบนถนนเฟอร์นิเจอร์คังนัม",
-    vi: "Rèm sáo và rèm vải cho cửa sổ nhà bạn, tại hai cửa hàng mới ở phố nội thất Gangnam",
-    pt: "Persianas e cortinas para as janelas da sua casa, em duas lojas novas em Gangnam",
-    ar: "ستائر معدنية وقماشية لنوافذ بيتك، في متجرين جديدين بشارع الأثاث في غانغنام",
   } },
 ];

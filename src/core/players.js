@@ -18,6 +18,11 @@ import { styleNameTag } from './emblems.js';
 import { TITLE_ICON } from './titles.js';
 import { sanitizeLook } from '../data/appearance.js';
 
+// Z.z.z: someone whose game went to the background (phone app switch, tab
+// behind) says so once (st.zz). When their signal then drops, they stay
+// where they were on this screen, asleep, for this long, then go. Nothing
+// more is sent or tracked for it (Yozi 2026-12-06).
+export const SLEEP_KEEP_MS = 5 * 60 * 1000;
 const GROUND_SNAP = 1.5; // m: someone this near a hill's ground is walking on it (not flying over, not on a seat far above)
 export class RemotePlayers {
   // isOperator(name) → Promise<boolean>: asks the server whether that name
@@ -58,7 +63,15 @@ export class RemotePlayers {
   }
 
   join(peer) {
-    if (this.players.has(peer.id)) return;
+    const had = this.players.get(peer.id);
+    if (had) {
+      // Back after their signal dropped: still asleep until they move.
+      if (had.ghost) { clearTimeout(had.ghostTimer); had.ghost = false; }
+      return;
+    }
+    // Same name, new id (the page was reloaded): the old sleeper goes.
+    const name0 = String(peer.name || '');
+    if (name0 && name0 !== '?') for (const [id, q] of this.players) if (q.ghost && q.name === name0.slice(0, 16)) this.leave(id);
     const ch = createCharacter(peer.look); // sanitized inside
     // Hidden until their first position arrives. A phone on its lock screen
     // stays in the room (presence) but its game is paused and sends nothing,
@@ -89,9 +102,25 @@ export class RemotePlayers {
     this._tag(p, p.look);
   }
 
+  // Their signal dropped. Asleep (st.zz): keep them standing there, Z.z.z
+  // over their head, for SLEEP_KEEP_MS; true if kept. Otherwise they leave.
+  keepAsleep(id) {
+    const p = this.players.get(id);
+    if (!p || !p.asleep || p.hidden || !p.target) return false;
+    p.ghost = true;
+    clearTimeout(p.ghostTimer);
+    p.ghostTimer = setTimeout(() => { if (this.players.get(id) === p && p.ghost) this.leave(id); }, SLEEP_KEEP_MS);
+    return true;
+  }
+  // People really here (not the ones left asleep after their signal dropped).
+  get connected() { let n = 0; for (const p of this.players.values()) if (!p.ghost) n++; return n; }
+  isGhost(id) { return !!this.players.get(id)?.ghost; }
+
   leave(id) {
     const p = this.players.get(id);
     if (!p) return;
+    clearTimeout(p.ghostTimer);
+    p.zz?.remove();
     this.scene.remove(p.ch.root);
     p.pet?.dispose();
     p.tag.remove();
@@ -150,6 +179,19 @@ export class RemotePlayers {
     }
     p.lastAt = now;
     p.target = st;
+    this._sleep(p, st.zz === 1);
+  }
+
+  _sleep(p, on) {
+    if (on === !!p.asleep) return;
+    p.asleep = on;
+    if (on && !p.zz) {
+      p.zz = document.createElement('div');
+      p.zz.className = 'nametag zz';
+      p.zz.textContent = 'zzz';
+      p.zz.style.display = 'none';
+      this.layer.appendChild(p.zz);
+    } else if (!on && p.zz) { p.zz.remove(); p.zz = null; }
   }
 
   // Is someone already sitting on the chair at (x, z)?
@@ -162,7 +204,7 @@ export class RemotePlayers {
   // Everyone holding a tarot café queue number (see core/tarot-queue.js).
   tickets() {
     const out = [];
-    for (const [id, p] of this.players) if (!p.hidden && p.target?.tq) out.push({ id, tq: p.target.tq });
+    for (const [id, p] of this.players) if (!p.hidden && !p.ghost && p.target?.tq) out.push({ id, tq: p.target.tq });
     return out;
   }
 
@@ -181,7 +223,7 @@ export class RemotePlayers {
     p.ch.root.visible = false;
     p.pet?.dispose();
     p.pet = null;
-    for (const el of [p.tag, p.bubble]) if (el) el.style.display = 'none';
+    for (const el of [p.tag, p.bubble, p.zz]) if (el) el.style.display = 'none';
   }
   nameOf(id) { return this.players.get(id)?.name ?? null; }
   lookOf(id) { return this.players.get(id)?.look ?? null; } // what they wear (to stand them in a minigame)
@@ -204,7 +246,7 @@ export class RemotePlayers {
   nearestFree(x, z, r) {
     let best = null, bd = r;
     for (const [id, p] of this.players) {
-      if (p.hidden || !p.target || p.target.bk || p.target.fl || p.target.sit) continue; // (riding, a flying operator: game/sky-flight.js, or sitting or lying down: the seat beside them comes first)
+      if (p.hidden || p.asleep || !p.target || p.target.bk || p.target.fl || p.target.sit) continue; // (riding, a flying operator: game/sky-flight.js, or sitting or lying down: the seat beside them comes first)
       const d = Math.hypot(p.ch.root.position.x - x, p.ch.root.position.z - z);
       if (d < bd) { bd = d; best = { id, name: p.name }; }
     }
@@ -216,7 +258,7 @@ export class RemotePlayers {
   nearbyFree(x, z, r, { seated = false } = {}) {
     const out = [];
     for (const [id, p] of this.players) {
-      if (p.hidden || !p.target || p.target.bk || p.target.fl || (p.target.sit && !seated)) continue; // (riding, a flying operator: game/sky-flight.js, or sitting or lying down: the seat beside them comes first)
+      if (p.hidden || p.asleep || !p.target || p.target.bk || p.target.fl || (p.target.sit && !seated)) continue; // (riding, a flying operator: game/sky-flight.js, or sitting or lying down: the seat beside them comes first)
       const d = Math.hypot(p.ch.root.position.x - x, p.ch.root.position.z - z);
       if (d < r) out.push({ id, name: p.name, d });
     }
@@ -226,7 +268,7 @@ export class RemotePlayers {
   // Someone in this area by their name (names are unique), or null.
   idByName(name) {
     const key = String(name || '').toLowerCase();
-    for (const [id, p] of this.players) if (!p.hidden && p.target && p.name.toLowerCase() === key) return id;
+    for (const [id, p] of this.players) if (!p.hidden && !p.ghost && p.target && p.name.toLowerCase() === key) return id;
     return null;
   }
 
@@ -347,10 +389,10 @@ export class RemotePlayers {
       // A flying operator (game/sky-flight.js, "fl") goes without a name
       // tag: just the costume up there. Chat bubbles still show.
       const flying = !!p.target.fl;
-      for (const el of [p.tag, p.bubble]) {
+      for (const el of [p.tag, p.bubble, p.zz]) {
         if (!el) continue;
-        el.style.display = show && !(flying && el === p.tag) ? '' : 'none';
-        el.style.transform = `translate(-50%, -100%) translate(${sx}px, ${sy - (el === p.bubble ? 24 : 0)}px)`;
+        el.style.display = show && !(flying && el === p.tag) && !(el === p.zz && p.bubble) ? '' : 'none';
+        el.style.transform = `translate(-50%, -100%) translate(${sx}px, ${sy - (el === p.tag ? 0 : 24)}px)`;
       }
     }
   }
