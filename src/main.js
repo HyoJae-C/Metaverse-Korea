@@ -570,7 +570,6 @@ const weeklyTitles = createWeeklyTitles({
     setLook(myLook);
   },
   restyleMe: () => styleMyTag(currentLook),
-  rerenderBag: () => { if (bagUi.open && bagUi.tab === 'titles') bagUi.render(); },
 });
 function styleMyTag(look) { styleNameTag(myTag, nickname, look, { operator: !!look.op, lang: getLanguage(), title: weeklyTitles.myTitle(look) }); }
 // Names: Hangul, English letters, numbers and spaces (checked while typing,
@@ -1365,6 +1364,7 @@ const myTag = document.createElement('div');
 myTag.className = 'nametag me';
 styleMyTag(myLook);
 $('labels').appendChild(myTag);
+myTag.onclick = () => weeklyTitles.openTag(); // 🏅 tap my own name tag to put on a title (game/weekly-titles.js)
 const myLabel = { tag: myTag, bubble: null };
 weeklyTitles.start(); // (my title: still mine this week?)
 
@@ -2656,7 +2656,6 @@ const bagUi = new BagUI({
   },
   onDrop: (i) => bag.take(i),
   more: (e, done, redraw) => wrapGifts?.actions(e, done, redraw) || [],
-  titles: () => weeklyTitles.bagTab(), // 🏅 weekly titles (game/weekly-titles.js) // a wrapped gift: hand it over, add a letter, open it
   seasoning: () => dishUpgrade.seasoning(), // 🧂 in the food tab
   // The wardrobe's perfume and lipsticks: use one right there, or hold it.
   vanity: {

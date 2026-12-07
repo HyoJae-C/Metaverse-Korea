@@ -318,7 +318,7 @@ html:not(.ui-hidden) .ui-shot, #hud:has(.sheet:not([hidden]), .overlay:not([hidd
   padding: 3px 9px; border-radius: 999px;
   box-shadow: 0 2px 0 rgba(74, 63, 53, 0.15);
 }
-.nametag.me { background: var(--mint); }
+.nametag.me { background: var(--mint); pointer-events: auto; cursor: pointer; } /* (tap it: your titles, game/weekly-titles.js) */
 body.on-ride .nametag, body.on-ride .bubble { display: none !important; }
 .bubble {
   font-size: 26px;
