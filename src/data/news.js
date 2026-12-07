@@ -5,6 +5,19 @@
 // language (繁體中文 is made from zh; a language left out reads the English).
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
+  { d: '2026-12-08', e: '🎲', t: {
+    en: "Board games: tapping ✕ or the back button by mistake no longer drops you out. The game asks first",
+    ko: "보드게임 중 실수로 ✕나 뒤로가기를 눌러도 바로 나가지지 않아요. 나갈지 먼저 물어봐요",
+    ja: "ボードゲーム中に✕や戻るを押しても、すぐには抜けません。先に確認します",
+    zh: "玩桌游时误按✕或返回键不会直接退出了，会先问你一次",
+    es: "Juegos de mesa: si tocas ✕ o atrás por error, ya no sales. Primero te pregunta",
+    fr: "Jeux de société : toucher ✕ ou retour par erreur ne te fait plus sortir. Le jeu demande d'abord",
+    id: "Permainan papan: salah tekan ✕ atau tombol kembali tidak langsung keluar. Ditanya dulu",
+    th: "บอร์ดเกม: เผลอกด ✕ หรือย้อนกลับจะไม่หลุดออกทันที เกมจะถามก่อน",
+    vi: "Board game: lỡ bấm ✕ hay nút quay lại không bị thoát ngay nữa. Game sẽ hỏi trước",
+    pt: "Jogos de tabuleiro: tocar ✕ ou voltar sem querer não te tira mais do jogo. Ele pergunta antes",
+    ar: "ألعاب الطاولة: الضغط على ✕ أو زر الرجوع بالخطأ لا يخرجك فورًا. تسألك اللعبة أولًا",
+  } },
   { d: '2026-12-08', e: '💤', t: {
     en: "Stepped away from the game? You now stay where you were with zzz over your head, instead of vanishing",
     ko: "잠깐 다른 앱으로 가도 이제 사라지지 않아요. 그 자리에 zzz를 띄우고 기다려요",
@@ -147,18 +160,5 @@ export const NEWS = [
     vi: "Cửa sổ mua hàng có diện mạo mới: thẻ món đồ lớn, nhãn giá đồng xu và nút mua tròn trịa",
     pt: "As janelas de compra ganharam visual novo: cartões grandes, etiquetas de moeda e botões gordinhos",
     ar: "نوافذ الشراء بمظهر جديد: بطاقات كبيرة للأغراض وأسعار على شكل عملة وأزرار شراء ممتلئة",
-  } },
-  { d: '2026-12-06', e: '🪟', t: {
-    en: "Blinds and curtains for your home's windows, at two new shops on Gangnam's furniture street",
-    ko: "집 창문에 블라인드와 커튼을 달아요. 강남 논현 가구거리에 새 가게 두 곳이 생겼어요",
-    ja: "家の窓にブラインドとカーテンを。江南の家具通りに新しいお店が2軒できました",
-    zh: "给家里的窗户装上百叶窗和窗帘，江南家具街新开了两家店",
-    es: "Persianas y cortinas para las ventanas de tu casa, en dos tiendas nuevas de Gangnam",
-    fr: "Stores et rideaux pour les fenêtres de chez vous, dans deux nouvelles boutiques de Gangnam",
-    id: "Kerai dan tirai untuk jendela rumahmu, di dua toko baru di jalan furnitur Gangnam",
-    th: "มู่ลี่และผ้าม่านสำหรับหน้าต่างบ้าน ที่ร้านใหม่สองร้านบนถนนเฟอร์นิเจอร์คังนัม",
-    vi: "Rèm sáo và rèm vải cho cửa sổ nhà bạn, tại hai cửa hàng mới ở phố nội thất Gangnam",
-    pt: "Persianas e cortinas para as janelas da sua casa, em duas lojas novas em Gangnam",
-    ar: "ستائر معدنية وقماشية لنوافذ بيتك، في متجرين جديدين بشارع الأثاث في غانغنام",
   } },
 ];
