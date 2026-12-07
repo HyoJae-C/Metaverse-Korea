@@ -1,8 +1,9 @@
-// The weekly ranking board (🏆, with the notice boards) and the bag's 🏅
-// titles tab (game/weekly-titles.js loads this on first use).
+// The weekly ranking board (🏆, with the notice boards) and the 🏅 titles
+// window that opens when you tap your own name tag (game/weekly-titles.js loads this on first use).
 import { TITLE_IDS, TITLE_ICON, weekEnd } from '../core/titles.js';
 import { styleNameTag } from '../core/emblems.js';
 import { L, fmt } from './pocha-ui.js';
+import { t } from '../core/i18n.js';
 import { won } from '../core/money.js';
 import './titles.css';
 
@@ -54,7 +55,7 @@ const T = {
   missing: { en: 'The ranking board is being set up. Please come back soon!', ko: '랭킹표를 준비하고 있어요. 조금만 기다려 주세요!', ja: 'ランキングを準備中です。もう少しお待ちください！', zh: '排行榜准备中，请稍后再来！' },
   error: { en: 'Couldn’t reach the server. Try again in a moment.', ko: '서버에 연결하지 못했어요. 잠시 후 다시 해 주세요.', ja: 'サーバーにつながりませんでした。少ししてからもう一度。', zh: '无法连接服务器，请稍后再试。' },
   signin: { en: 'The ranking needs the server. Try again in a moment.', ko: '랭킹은 서버 연결이 필요해요. 잠시 후 다시 해 주세요.', ja: 'ランキングにはサーバー接続が必要です。', zh: '排行榜需要连接服务器。' },
-  // the bag's tab
+  // the titles window (tap your own name tag)
   tabHow: { en: 'Titles you earned last week go over your name tag for this week. One at a time.', ko: '지난주에 얻은 칭호를 이번 주 일주일 동안 이름표 위에 달 수 있어요. 한 번에 하나만.', ja: '先週もらった称号を今週1週間、名札の上に付けられます。一度に1つ。', zh: '上周获得的称号本周可以戴在名牌上方，一次一个。' },
   until: { en: 'Yours until Wednesday 06:00', ko: '수요일 06:00까지', ja: '水曜06:00まで', zh: '到周三06:00' },
   notYet: { en: 'Not this week', ko: '이번 주엔 없음', ja: '今週はなし', zh: '本周没有' },
@@ -62,6 +63,7 @@ const T = {
   off: { en: 'Take off', ko: '빼기', ja: '外す', zh: '取下' },
   wearing: { en: 'Wearing', ko: '착용 중', ja: '着用中', zh: '佩戴中' },
   hidden: { en: 'Titles don’t show during the drone show and the fireworks.', ko: '드론쇼·불꽃놀이 동안에는 칭호가 안 보여요.', ja: 'ドローンショーと花火の間は称号が表示されません。', zh: '无人机表演和烟花期间不显示称号。' },
+  tagHint: { en: 'Tap your own name tag to put on a title you won.', ko: '받은 칭호는 내 이름표를 누르면 달 수 있어요.', ja: 'もらった称号は自分の名札を押すと付けられます。', zh: '获得的称号点自己的名牌就能戴上。' },
   where: { en: 'See the race at the 🏆 board by the notice boards.', ko: '순위는 게시판 옆 🏆 랭킹표에서 볼 수 있어요.', ja: '順位は掲示板の横の🏆ランキングで見られます。', zh: '排名可在留言板旁的🏆排行榜查看。' },
 };
 const tt = (k, v) => fmt(L(T[k]), v || {});
@@ -76,7 +78,7 @@ function leftText(ms) {
 export class TitlesUI {
   // board() → Promise<the server's title_board() answer | null>; mine() → Set
   // of titles I hold; worn() → the one I wear; name() → my name; wear(id|null);
-  // titleText(id) → '💼 …'; rerenderBag()
+  // titleText(id) → '💼 …'
   constructor(opts) {
     Object.assign(this, opts);
     this.root = el('div', 'sheet board-panel rank-panel');
@@ -91,7 +93,15 @@ export class TitlesUI {
   get open() { return !this.root.hidden; }
   close() { this.root.hidden = true; }
 
+  // 🏅 my titles: tapping my own name tag opens this.
+  showTag() {
+    this.view = 'tag';
+    this.root.hidden = false;
+    this.render();
+  }
+
   async showBoard() {
+    this.view = 'board';
     this.root.hidden = false;
     this.data = null;
     this.render();
@@ -106,8 +116,10 @@ export class TitlesUI {
     const x = el('button', 'sheet-x', '✕');
     x.setAttribute('aria-label', 'Close');
     x.onclick = () => this.close();
+    if (this.view === 'tag') { this.root.replaceChildren(x, el('strong', 'wallet-title', '🏅 ' + t('title.tab')), ...this.tagBody()); return; }
     const parts = [x, el('strong', 'wallet-title', '🏆 ' + tt('board'))];
     const d = this.data;
+    parts.push(el('p', 'fine', tt('tagHint')));
     parts.push(el('p', 'fine', tt('reset', { left: leftText((d?.until || weekEnd(Date.now())) - Date.now()) })));
     for (const [head, ids] of [['kings', KINGS], ['goals', GOALS]]) {
       const tabs = el('div', 'bag-tabs');
@@ -171,8 +183,8 @@ export class TitlesUI {
     return out;
   }
 
-  // The bag's 🏅 tab.
-  bagTab() {
+  // The 🏅 window: my tag as others see it, then each title (wear the ones I hold).
+  tagBody() {
     const mine = this.mine(), worn = this.worn();
     const prev = el('div', 'title-preview');
     const tag = el('div', 'nametag me');
@@ -189,12 +201,12 @@ export class TitlesUI {
       if (mine.has(id)) {
         const on = worn === id;
         const b = el('button', 'chip' + (on ? ' on' : ''), on ? tt('off') : tt('wear'));
-        b.onclick = () => { this.wear(on ? null : id); this.rerenderBag(); };
+        b.onclick = () => { this.wear(on ? null : id); this.render(); };
         row.append(b);
       }
       nodes.push(row);
     }
-    nodes.push(el('p', 'fine bag-more', tt('where')), el('p', 'fine bag-more', tt('hidden')));
-    return { nodes, count: mine.size };
+    nodes.push(el('p', 'fine', tt('where')), el('p', 'fine', tt('hidden')));
+    return nodes;
   }
 }

@@ -9,6 +9,7 @@ import { dishIcon, dishIconId } from './dish-icon.js';
 import { medalFor, medalIcon } from '../core/grill-game.js';
 const TIER_IDS = ['plain', 'jeongseong', 'dalin', 'myeongin', 'myeongjang', 'sura', 'cheonha']; // (core/dish-tier.js TIERS, every 5 levels)
 import { kimchiScore } from '../core/kimchi-market.js';
+import './bag-look.css'; // (the bag's storybook look)
 
 // A piece's icon in the wardrobe: one colour emoji per kind (all tops 👕,
 // all bottoms 👖, skirts too), with a dot of the piece's own colour to tell
@@ -91,9 +92,8 @@ export class BagUI {
   // { useLabel(entry), onUse(i), onHold(i), onDrop(i) }.
   // more(entry, done, redraw) → extra buttons for a slot (a wrapped gift's);
   // describe(e).keep: no throw-away button (it was paid for, game/wrap-gifts.js).
-  // titles() → { nodes, count } for the 🏅 Titles tab (game/weekly-titles.js).
-  constructor({ root, bag, describe, holding, onHold, onDrop, extra, closet, rides, vanity, seasoning, more, titles }) {
-    Object.assign(this, { root, bag, describe, holding, onHold, onDrop, extra, closet, rides, vanity, seasoning, more, titles });
+  constructor({ root, bag, describe, holding, onHold, onDrop, extra, closet, rides, vanity, seasoning, more }) {
+    Object.assign(this, { root, bag, describe, holding, onHold, onDrop, extra, closet, rides, vanity, seasoning, more });
     this.vanSel = -1;
     this.sel = -1;
     this.tab = 'bag';
@@ -121,15 +121,16 @@ export class BagUI {
     const closet = this.closet ? this.closet() : null;
     const rides = this.rides ? this.rides() : null;
     if (this.tab === 'rides' && !rides) this.tab = 'bag';
-    const titles = this.titles && this.tab === 'titles' ? this.titles() : null;
-    if (this.tab === 'titles' && !this.titles) this.tab = 'bag';
     const tabs = el('div', 'bag-tabs');
     tabs.setAttribute('role', 'tablist');
-    for (const [key, label] of [['bag', '🎒 ' + L(BAG_TEXT.tabItems)], ['closet', '👗 ' + L(BAG_TEXT.tabCloset) + ((closet?.ids.length || 0) + this.vanityCount() ? ` ${(closet?.ids.length || 0) + this.vanityCount()}` : '')], ['rides', '🛹 ' + L(BAG_TEXT.tabRides) + (rides?.count ? ` ${rides.count}` : '')], ['food', '🍱 ' + t('bag.tabFood') + (bag.dishes ? ` ${bag.dishCounts().size}` : '')], ['titles', '🏅 ' + t('title.tab')]]) {
-      if (key === 'titles' && !this.titles) continue;
+    // Each tab: its icon, its name and (when there is something) how many.
+    const wardrobe = (closet?.ids.length || 0) + this.vanityCount();
+    for (const [key, icon, label, n] of [['bag', '🎒', L(BAG_TEXT.tabItems), 0], ['closet', '👗', L(BAG_TEXT.tabCloset), wardrobe], ['rides', '🛹', L(BAG_TEXT.tabRides), rides?.count], ['food', '🍱', t('bag.tabFood'), bag.dishes ? bag.dishCounts().size : 0]]) {
       if (key === 'closet' && !closet) continue;
       if (key === 'rides' && !rides) continue;
-      const b = el('button', 'chip' + (this.tab === key ? ' on' : ''), label);
+      const b = el('button', 'chip' + (this.tab === key ? ' on' : ''));
+      b.append(el('span', 'bag-tab-icon', icon), el('span', 'bag-tab-name', label));
+      if (n) b.append(el('b', 'bag-tab-n', String(n)));
       b.setAttribute('role', 'tab');
       b.setAttribute('aria-selected', String(this.tab === key));
       b.onclick = () => { if (this.tab !== key) { this.tab = key; this.sel = -1; this.closetSel = null; this.render(); } };
@@ -137,10 +138,6 @@ export class BagUI {
     }
     if (this.tab === 'closet' && closet) {
       root.replaceChildren(x, head, tabs, ...this.vanityBody(el), ...this.closetBody(closet, el), el('p', 'fine bag-more', L(BAG_TEXT.closetNote)));
-      return;
-    }
-    if (this.tab === 'titles' && titles) {
-      root.replaceChildren(x, head, tabs, ...titles.nodes);
       return;
     }
     if (this.tab === 'rides' && rides) {
