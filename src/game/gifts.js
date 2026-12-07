@@ -25,7 +25,7 @@ export function createGifts(game) {
   const { $, SHOP_ICON, bag, chat, counterUi, giftUi, gifts, inventory, myId, perfumes, refreshItems,
     refreshWallet, safety, shop, storeData } = game;
   function giftFor(store, product) {
-    if (!store || !product || product.adopt || product.umbrella || product.rent || product.letter || !onSale(product) || itemSoon(store, product)) return null;
+    if (!store || !product || product.adopt || product.umbrella || product.rent || product.letter || product.record || !onSale(product) || itemSoon(store, product)) return null; // (record: a limited-time carol record, game/carol-music.js)
     const name = product.name;
     const itemId = product.item || product.outfit;
     const it = itemId && ITEMS[itemId];

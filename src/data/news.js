@@ -5,6 +5,19 @@
 // language (繁體中文 is made from zh; a language left out reads the English).
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
+  { d: '2026-12-08', e: '🔔', t: {
+    en: "Christmas carols on the street until 30 Dec (🎵 music on), and carol records at Pan Records in Seongsu",
+    ko: "12월 30일까지 거리에 크리스마스 캐롤(🎵로 음악 켜기). 성수 판 레코드의 캐롤 LP는 집 전축으로 틀어요",
+    ja: "12月30日まで街にクリスマスキャロル（🎵で音楽オン）。聖水パン・レコードのキャロルLPは家でかけられます",
+    zh: "12月30日前街上播放圣诞颂歌（点🎵开音乐）；圣水Pan唱片店的颂歌黑胶可以回家播放",
+    es: "Villancicos en la calle hasta el 30 dic. (🎵 música) y discos de villancicos en Pan Records, Seongsu",
+    fr: "Chants de Noël dans la rue jusqu'au 30 déc. (🎵 musique) et disques de Noël chez Pan Records, Seongsu",
+    id: "Lagu Natal di jalan sampai 30 Des (🎵 nyalakan musik), dan piringan lagu Natal di Pan Records Seongsu",
+    th: "เพลงคริสต์มาสบนถนนถึง 30 ธ.ค. (🎵 เปิดเพลง) และแผ่นเพลงคริสต์มาสที่ Pan Records ซองซู",
+    vi: "Nhạc Giáng Sinh trên phố đến 30/12 (🎵 bật nhạc), và đĩa nhạc Giáng Sinh ở Pan Records, Seongsu",
+    pt: "Músicas de Natal na rua até 30 de dez. (🎵 música) e discos de Natal na Pan Records, Seongsu",
+    ar: "ترانيم الميلاد في الشوارع حتى 30 ديسمبر (🎵 للموسيقى)، وأسطوانات الترانيم في Pan Records بسونغسو",
+  } },
   { d: '2026-12-08', e: '🎲', t: {
     en: "Board games: tapping ✕ or the back button by mistake no longer drops you out. The game asks first",
     ko: "보드게임 중 실수로 ✕나 뒤로가기를 눌러도 바로 나가지지 않아요. 나갈지 먼저 물어봐요",
@@ -147,18 +160,5 @@ export const NEWS = [
     vi: "Cửa kính taxi giờ trong suốt: thấy bác tài, đội mũ ông già Noel đến 30/12",
     pt: "Janelas do táxi transparentes: veja o motorista, de gorro de Papai Noel até 30/12",
     ar: "نوافذ التاكسي أصبحت شفافة: ترى السائق، وبقبعة بابا نويل حتى 30 ديسمبر",
-  } },
-  { d: '2026-12-06', e: '🛤️', t: {
-    en: "Jongmyo: you can now cross the middle stone path, the spirits' way. When you can, walk on the side paths",
-    ko: "종묘 가운데 돌길(혼령의 길)도 이제 건널 수 있어요. 되도록 양옆 길로 걸어 주세요",
-    ja: "宗廟の中央の石畳（霊の道）も渡れるようになりました。なるべく両脇の道を歩いてください",
-    zh: "宗庙中间的石路（神灵之路）现在可以穿过了。请尽量走两侧的路",
-    es: "Jongmyo: ya puedes cruzar el camino central de piedra, el de los espíritus. Si puedes, ve por los laterales",
-    fr: "Jongmyo : tu peux maintenant traverser l'allée centrale, celle des esprits. Si tu peux, passe par les côtés",
-    id: "Jongmyo: jalur batu tengah, jalan para arwah, kini bisa dilewati. Kalau bisa, jalan di jalur samping",
-    th: "จงเมียว: ตอนนี้ข้ามทางหินกลางซึ่งเป็นทางของวิญญาณได้แล้ว ถ้าทำได้ กรุณาเดินทางด้านข้าง",
-    vi: "Jongmyo: giờ có thể băng qua lối đá giữa, lối của linh hồn. Nếu được, hãy đi lối hai bên",
-    pt: "Jongmyo: agora dá para cruzar o caminho de pedra do meio, o dos espíritos. Se puder, vá pelos lados",
-    ar: "جونغميو: يمكنك الآن عبور الممر الحجري الأوسط، طريق الأرواح. إن أمكن، امشِ على الممرين الجانبيين",
   } },
 ];
