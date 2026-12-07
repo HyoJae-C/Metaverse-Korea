@@ -143,18 +143,29 @@ export class Music {
   }
 
   _schedule() {
-    while (this.nextTime < this.ctx.currentTime + 0.25) {
+    const now = this.ctx.currentTime;
+    // Late (the tab was in the background, where timers run once a second or
+    // even once a minute, or the page was busy loading): skip the notes that
+    // were missed. Played late they would all sound at once, a jumble over
+    // the song (Yozi 2026-12-08: "겹쳐서 다른 게 들릴 때가 있어").
+    if (this.nextTime < now - 0.1) for (let n = 0; this.nextTime < now && n < 100000; n++) this._advance();
+    while (this.nextTime < now + 0.25) {
       this._playStep(this.step, this.nextTime);
-      // swing: long on-beats, short off-beats
-      const beat = 60 / this.track.bpm, sw = this.track.swing;
-      this.nextTime += (beat / 2) * (this.step % 2 ? 2 - sw : sw);
-      this.step = (this.step + 1) % (this.track.steps || 64);
-      // A seasonal song played to its end: the next one (a copy, as a home
-      // record player plays it, goes round on its own).
-      if (this.step === 0 && this.season?.includes(this.track)) {
-        this.seasonAt = (this.season.indexOf(this.track) + 1) % this.season.length;
-        this.track = this.season[this.seasonAt];
-      }
+      this._advance();
+    }
+  }
+
+  // On to the next eighth note.
+  _advance() {
+    // swing: long on-beats, short off-beats
+    const beat = 60 / this.track.bpm, sw = this.track.swing;
+    this.nextTime += (beat / 2) * (this.step % 2 ? 2 - sw : sw);
+    this.step = (this.step + 1) % (this.track.steps || 64);
+    // A seasonal song played to its end: the next one (a copy, as a home
+    // record player plays it, goes round on its own).
+    if (this.step === 0 && this.season?.includes(this.track)) {
+      this.seasonAt = (this.season.indexOf(this.track) + 1) % this.season.length;
+      this.track = this.season[this.seasonAt];
     }
   }
 
@@ -176,12 +187,12 @@ export class Music {
     } else if (tr.octaveBass) {
       this._bass(hz(root + (e % 2 ? 12 : 0)), t, BEAT * 0.45);
     } else {
-      for (const [at, iv, len] of tr.bassHits) if (e === at) this._bass(hz(root + iv), t, BEAT * len);
+      for (const [at, iv, len] of tr.bassHits) if (e === at) this._bass(hz(root + iv), t, BEAT * len, tr.bassVol);
     }
     if (tr.tune) {
       for (const [at, m, len] of tuneSteps(tr)) {
         if (at !== s || !m) continue; // (0: a rest)
-        if (tr.tuneVoice === 'bell') this._key(hz(m), t, (BEAT * len) / 2 + 0.25, 0.075, true); // (a carol's tune on bells)
+        if (tr.tuneVoice === 'bell') this._key(hz(m + (tr.tuneShift || 0)), t, (BEAT * len) / 2 + 0.25, tr.tuneVol ?? 0.075, true); // (a carol's tune on bells, up front)
         else this._pad(hz(m), t, (BEAT * len) / 2, 0.06); // (a written tune on a soft voice: the cemetery's)
       }
     }
@@ -304,14 +315,14 @@ export class Music {
     o2.stop(t + dur + 0.05);
   }
 
-  _bass(f, t, dur) {
+  _bass(f, t, dur, vol = 0.16) {
     const c = this.ctx;
     const o = c.createOscillator();
     const g = c.createGain();
     o.type = 'sine';
     o.frequency.value = f;
     o.connect(g).connect(this.master);
-    this._env(g, t, 0.16, dur);
+    this._env(g, t, vol, dur);
     o.start(t);
     o.stop(t + dur + 0.05);
   }

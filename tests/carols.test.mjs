@@ -44,3 +44,21 @@ test('carol records: one per carol, ₩10,000, limited-time 7 days, never resold
   }
   assert.ok(pan.products.length <= 6, 'a small shop shows six things');
 });
+
+test('music that fell behind (a background tab, a busy page) skips the missed notes instead of playing them all at once', async () => {
+  const { Music } = await import('../src/core/music.js');
+  const m = new Music();
+  const played = [];
+  m.ctx = { currentTime: 0 };
+  m._playStep = (s, t) => played.push(t);
+  m.nextTime = 0.1;
+  m._schedule();
+  const first = played.length;
+  assert.ok(first > 0 && played.every((t) => t >= 0));
+  // The timer comes back 60 s later (Chrome runs a hidden tab's timers once a minute).
+  played.length = 0;
+  m.ctx.currentTime = 60;
+  m._schedule();
+  assert.ok(played.every((t) => t >= 60 - 0.1), 'nothing scheduled in the past');
+  assert.ok(played.length <= first + 2, 'about one look-ahead of notes, not a minute of them: ' + played.length);
+});
