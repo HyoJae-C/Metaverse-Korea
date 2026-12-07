@@ -3852,6 +3852,12 @@ let xmasTrees = null;
 setTimeout(() => import('./game/xmas-trees.js').then(({ createXmasTrees }) => {
   xmasTrees = createXmasTrees({ scene, crowns: treeCrowns, shops: storeData.filter((s) => s.category !== 'home' && s.at).map((s) => s.at), dark: () => darkness() });
 }).catch(() => {}), 4000);
+// The big tree on Seongsu Square that everyone decorates, one ornament a
+// day, in December (game/square-tree.js, downloaded a few seconds in).
+let squareTree = null;
+if (square?.zone.tree) setTimeout(() => import('./game/square-tree.js').then(({ createSquareTree }) => {
+  squareTree = createSquareTree({ scene, collision, labels: $('labels'), hud: $('hud'), at: square.zone.tree, cloud, name: () => nickname, toast: (m) => shop.toast(m), dark: () => darkness(), sfx, onHung: () => me.play('clap') });
+}).catch(() => {}), 4500);
 const ginkgo = createGinkgo({
   scene, trees: ginkgoSpots, get bag() { return bag; }, get me() { return me; }, t, get sfx() { return sfx; },
   toast: (m) => shop.toast(m),
@@ -4419,7 +4425,7 @@ addEventListener('keydown', (e) => {
 onLanguageChange(() => { chooser.sig = ''; });
 // Space is also the karaoke tap and the key for a focused button, so only
 // treat it as "act" when no game or sheet is taking keys.
-const spaceBusy = () => { try { return [basketUi, ...Object.values(folkYard.uis), pochaUi, jobUi, karaokeUi, runwayUi, photoUi, clawUi, battingUi, bowlingUi, climbUi, aimUi, fightUi, galleryUi, hauntUi, dartsUi, duckUi, emblemUi, infoUi, saunaUi, gymUi, bookUi, academyUi, boardUi, loveLockUi, wishUi, templeLanterns.ui, bukchonUi, orderUi, grillTable, fishingUi, marketUi, fishBait.ui, dishUpgrade.ui, farm.ui, seedShop.ui, resaleUi, usedFurnUi, potatoMarket, ramenUi, kimchiUi, japchaeUi, kimbapUi, tteokUi, bibimbapUi, kimchiSellUi, tarot.tarotUi, counterUi, bagUi, dexUi, recipes.ui, fishBookUi, farmLogUi, stampUi, museumUi, boardGames.panel, weeklyTitles.ui].some((g) => g?.open)
+const spaceBusy = () => { try { return [basketUi, ...Object.values(folkYard.uis), pochaUi, jobUi, karaokeUi, runwayUi, photoUi, clawUi, battingUi, bowlingUi, climbUi, aimUi, fightUi, galleryUi, hauntUi, dartsUi, duckUi, emblemUi, infoUi, saunaUi, gymUi, bookUi, academyUi, boardUi, loveLockUi, wishUi, templeLanterns.ui, squareTree, bukchonUi, orderUi, grillTable, fishingUi, marketUi, fishBait.ui, dishUpgrade.ui, farm.ui, seedShop.ui, resaleUi, usedFurnUi, potatoMarket, ramenUi, kimchiUi, japchaeUi, kimbapUi, tteokUi, bibimbapUi, kimchiSellUi, tarot.tarotUi, counterUi, bagUi, dexUi, recipes.ui, fishBookUi, farmLogUi, stampUi, museumUi, boardGames.panel, weeklyTitles.ui].some((g) => g?.open)
   || !$('map-panel').hidden || !$('settings-panel').hidden || !$('notes-panel').hidden || helpBook.open; } catch { return true; } };
 addEventListener('keydown', (e) => {
   if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target?.isContentEditable) return;
@@ -4448,6 +4454,7 @@ addEventListener('keydown', (e) => {
     else if (loveLockUi.open) loveLockUi.close();
     else if (wishUi.open) wishUi.close();
     else if (templeLanterns.ui.open) templeLanterns.ui.close();
+    else if (squareTree?.open) squareTree.close();
     else if (fishBait.ui.open) fishBait.ui.close();
     else if (farm.ui.open) farm.ui.close();
     else if (seedShop.ui.open) seedShop.ui.close();
@@ -7171,6 +7178,7 @@ function moreActions(p, door) {
     if (!seated) out.push(...nightCarts.actions(p)); // a night food cart's counter
     if (!seated) out.push(...bungeoTruck.actions(p)); // the bungeoppang truck's
     if (!seated) out.push(...xmasMarket.actions(p)); // a Christmas market booth
+    if (!seated) out.push(...(squareTree?.acts(p) || [])); // the square's tree everyone decorates
     if (!seated) out.push(...botanic.actions(p)); // a pot stand in Seoul Botanic Park's greenhouse
     const bs = !seated && nearestSeat(p); if (bs) out.push(sitAct(bs));
     if (bs?.mat && !bs.cushion) out.push(matSitAct(bs));
@@ -7279,6 +7287,7 @@ function updateAction(p, tSec) {
     else if (!riding && !seated && nightCarts.actions(p).length) next = nightCarts.actions(p)[0]; // a night food cart
     else if (!riding && !seated && bungeoTruck.actions(p).length) next = bungeoTruck.actions(p)[0]; // the bungeoppang truck
     else if (!riding && !seated && xmasMarket.actions(p).length) next = xmasMarket.actions(p)[0]; // a Christmas market booth
+    else if (!riding && !seated && squareTree?.acts(p).length) next = squareTree.acts(p)[0]; // the square's tree: hang an ornament
     else if (!riding && !seated && botanic.actions(p).length) next = botanic.actions(p)[0]; // a pot stand in the greenhouse
     else if (seated?.street) next = { key: 'stand', label: '🧍 ' + t('shop.stand'), run: () => standUp() }; // a park bench
     else if (!riding && nearestSeat(p)) next = sitAct(nearestSeat(p));
@@ -8135,6 +8144,7 @@ renderer.setAnimationLoop((now) => {
   if (mode === 'street') for (const o of nightCarts.staffNear()) placeLabels(o, camera, w, h); // (the night carts' sellers)
   if (mode === 'street') for (const o of bungeoTruck.staffNear()) placeLabels(o, camera, w, h); // (the bungeoppang truck's)
   if (mode === 'street') for (const o of xmasMarket.staffNear()) placeLabels(o, camera, w, h); // (the Christmas markets')
+  squareTree?.update(dt, p, mode === 'street', camera, w, h); // the square's tree everyone decorates (and its names)
   if (mode === 'street') for (const o of [...farm.staffNear(), ...seedShop.staffNear()]) placeLabels(o, camera, w, h); // (the farm stand's farmer, the seed shop's keeper)
   if (mode === 'street') for (const o of botanic.staffNear()) placeLabels(o, camera, w, h); // (the greenhouse's gardeners)
   if (mode === 'street') { loadPalaceShow(p); updateEnclosures(p, dt); palaceShow?.update(dt, p, camera, w, h, placeLabels); jongmyoShow?.update(dt, p, camera, w, h, placeLabels); pungmul?.update(dt, p, camera); updateJongmyo(p, dt); updateBosingak(p, dt, w, h); if (!mapUp) { npcs.update(dt, camera, w, h); hanbokNpcs?.update(dt, camera, w, h); } gyeongnidan.update(p, dt, camera, w, h); naksan.update(p, dt, camera, w, h); neonAlley.update(p, dt, camera, w, h); cityHall.update(p, dt, camera, w, h); northWall.update(p); namsanWalk.update(p); nanji.update(p, dt); oksu.update(p, dt); hyeonchungwon.update(p, dt); bukhan.update(p, dt); mokdong.update(p); gimpo.update(p, dt); potatoMarket.update(p, dt); lanternParade.update(p, dt); templeLanterns.update(p, dt, camera, w, h); templeMonks.update(p, dt); folkYard.tick(dt, p, camera, w, h, placeLabels); if (busking.update(dt, p, camera, w, h, placeLabels) === 'tip') buskTip(); }
@@ -8475,7 +8485,7 @@ const SECTORS = { semi: [68400, 41250], ai: [135500, 52300], kpop: [58700, 17850
     product: (i) => shop.openProduct(interior.products[i].product),
     held: () => held && { ...held },
     perfumeIds: () => [...perfumes.keys()],
-    ginkgo: () => ginkgo, xmasTrees: () => xmasTrees?.state(), scentNow: () => myScent, // (tests/e2e/ginkgo.mjs)
+    ginkgo: () => ginkgo, xmasTrees: () => xmasTrees?.state(), squareTree: () => squareTree?.state(), scentNow: () => myScent, // (tests/e2e/ginkgo.mjs)
     holdNew: (h) => holdNew(h),
     takeout: (i = 0) => orderFood(interior.store.products[i], true),
     giveCoins: (n) => { wallet.add(n, { k: 'ledger.gift' }, { r: 'test' }); refreshWallet(); },

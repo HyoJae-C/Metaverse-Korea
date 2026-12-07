@@ -6,6 +6,19 @@
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
   { d: '2026-12-08', e: '🎄', t: {
+    en: "A big Christmas tree on Seongsu Square: hang one ornament a day with your name and a message",
+    ko: "성수 광장에 큰 크리스마스트리: 하루에 장식 하나, 내 이름과 메시지를 달아 모두 함께 꾸며요",
+    ja: "聖水広場に大きなクリスマスツリー：1日1個、名前とメッセージつきのオーナメントを飾ってみんなで飾りつけ",
+    zh: "圣水广场立起大圣诞树：每天挂一个带名字和祝福的装饰，大家一起装扮",
+    es: "Gran árbol de Navidad en la plaza de Seongsu: cuelga un adorno al día con tu nombre y un mensaje",
+    fr: "Grand sapin place de Seongsu : accroche une décoration par jour avec ton nom et un message",
+    id: "Pohon Natal besar di Alun-alun Seongsu: gantung satu hiasan sehari dengan nama dan pesanmu",
+    th: "ต้นคริสต์มาสใหญ่ที่ลานซองซู: แขวนของตกแต่งวันละชิ้นพร้อมชื่อและข้อความ มาตกแต่งด้วยกัน",
+    vi: "Cây thông Noel lớn ở quảng trường Seongsu: mỗi ngày treo một món kèm tên và lời nhắn",
+    pt: "Grande árvore de Natal na praça de Seongsu: pendure um enfeite por dia com seu nome e uma mensagem",
+    ar: "شجرة عيد ميلاد كبيرة في ساحة سونغسو: علّق زينة واحدة كل يوم باسمك ورسالة، وزيّنوها معًا",
+  } },
+  { d: '2026-12-08', e: '🎄', t: {
     en: "Christmas Home Pop-up in Seongsu until 30 Dec: a wreath, a mini tree to dress up and neon signs",
     ko: "성수에 크리스마스 홈 팝업 오픈(12월 30일까지): 리스, 장식과 불빛을 거는 미니 트리, 벽 네온사인",
     ja: "聖水にクリスマスホームポップアップ（12月30日まで）：リース、飾りとライトを付けるミニツリー、壁のネオンサイン",
@@ -147,18 +160,5 @@ export const NEWS = [
     vi: "Jongmyo: giờ có thể băng qua lối đá giữa, lối của linh hồn. Nếu được, hãy đi lối hai bên",
     pt: "Jongmyo: agora dá para cruzar o caminho de pedra do meio, o dos espíritos. Se puder, vá pelos lados",
     ar: "جونغميو: يمكنك الآن عبور الممر الحجري الأوسط، طريق الأرواح. إن أمكن، امشِ على الممرين الجانبيين",
-  } },
-  { d: '2026-12-04', e: '🔥', t: {
-    en: "Study streak at the academy: answer 10 words a day, and every 7 days in a row pays ₩30,000",
-    ko: "어학당 연속 공부: 하루 10문제씩 풀면 7일 연속마다 30,000원 보너스",
-    ja: "語学堂で連続学習：1日10問解いて、7日連続ごとに30,000ウォン",
-    zh: "语学堂连续学习：每天答10题，每连续7天得30,000韩元",
-    es: "Racha de estudio: responde 10 palabras al día y cada 7 días seguidos ganas ₩30.000",
-    fr: "Série d'étude : 10 mots par jour, et chaque 7 jours d'affilée rapporte 30 000 ₩",
-    id: "Belajar beruntun: jawab 10 kata sehari, tiap 7 hari berturut-turut dapat ₩30.000",
-    th: "เรียนต่อเนื่อง: ตอบวันละ 10 คำ ทุก 7 วันติดกันรับ ₩30,000",
-    vi: "Chuỗi học: trả lời 10 từ mỗi ngày, cứ 7 ngày liên tiếp được ₩30.000",
-    pt: "Sequência de estudo: 10 palavras por dia e a cada 7 dias seguidos ganhe ₩30.000",
-    ar: "دراسة متتالية: أجب عن 10 كلمات يوميًا، وكل 7 أيام متتالية تربح 30,000 وون",
   } },
 ];
