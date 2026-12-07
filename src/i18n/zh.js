@@ -1511,6 +1511,8 @@ export const ZH = {
   "title.fund": "本周基金经理",
   "title.bike": "本周骑行王",
   "title.student": "模范生",
+  "title.walk": "汗流浃背的脚底",
+  "title.errand": "特快办事员",
   "title.tab": "称号",
   "rank.board": "每周排行",
 };

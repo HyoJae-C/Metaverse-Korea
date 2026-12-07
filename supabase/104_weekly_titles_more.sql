@@ -1,10 +1,14 @@
--- 104: three more weekly titles (Yozi 2026-12-07), after 103.
+-- 104: more weekly titles (Yozi 2026-12-07), after 103.
 -- Run once: Supabase → SQL Editor → New query → paste → Run. Safe to run again.
 --
 --   rich   주식부자    the most won made investing that week (모두증권)
 --   fund   펀드매니저  the best return that week, among players who had at
 --                      least title_settings.fund_min (₩1,000,000) at work
 --   bike   엄복동      the longest bike ride that week
+-- and two that anyone can reach, like 모범생 (103):
+--   walk   땀나는 발바닥  title_settings.walk_steps (100,000) steps on foot that week
+--   errand 특급 일처리    title_settings.errand_n (75) daily missions done that week
+--                         (15 a day: five full days), from their reward receipts
 --
 -- Investing, all from the server's own records: what the player's
 -- investments were worth when the week began and when it ended (units held,
@@ -16,52 +20,60 @@
 -- Tuesday's last ones. The return is that gain over the week's starting
 -- value plus what was bought during it.
 --
--- Bike: the game's location report (report_where, every few seconds while
--- moving) now says whether you are on a bike (not a skateboard, scooter,
--- car or motorbike). The server adds the straight line between two bike
--- reports at most 15 seconds apart, and drops a step faster than
--- title_settings.bike_max (20 m/s, above the fastest tuned bike): a jump,
--- a car, or a made-up position. Game metres; the board shows them x4 as the
--- real distance, since the map is Seoul at a quarter.
+-- Bike and steps: the game's location report (report_where, every few
+-- seconds while moving) now says how you moved since the last one: 'bike'
+-- (not a skateboard, scooter, car or motorbike) or 'foot' (walking or
+-- running yourself, outdoors). The server adds the straight line between two
+-- such reports of the same kind at most 15 seconds apart, and drops a step
+-- faster than title_settings.bike_max (20 m/s, above the fastest tuned bike)
+-- or foot_max (13 m/s, above running): a jump, a ride, or a made-up
+-- position. Game metres; the map is Seoul at a quarter, so the board shows
+-- them x4 as the real distance, and a step is 0.7 real metres.
 --
 -- Operator:
---   update public.title_settings set fund_min = 1000000, bike_max = 20;
+--   update public.title_settings set fund_min = 1000000, bike_max = 20, foot_max = 13, walk_steps = 100000, errand_n = 75;
 --   This week's investing: select * from public.title_scores('rich', public.title_week());
 
 alter table public.title_settings add column if not exists fund_min bigint not null default 1000000 check (fund_min >= 0);
 alter table public.title_settings add column if not exists bike_max real not null default 20 check (bike_max > 0);
+alter table public.title_settings add column if not exists foot_max real not null default 13 check (foot_max > 0);
+alter table public.title_settings add column if not exists walk_steps int not null default 100000 check (walk_steps > 0);
+alter table public.title_settings add column if not exists errand_n int not null default 75 check (errand_n > 0);
 
 alter table public.title_holders drop constraint if exists title_holders_kind_check;
 alter table public.title_holders add constraint title_holders_kind_check
-  check (kind in ('job', 'delivery', 'saver', 'rich', 'fund', 'bike', 'student'));
+  check (kind in ('job', 'delivery', 'saver', 'rich', 'fund', 'bike', 'student', 'walk', 'errand'));
 
--- ---------- bike ----------
-create table if not exists public.title_bike (
+-- ---------- bike and steps ----------
+create table if not exists public.title_move (
   user_id uuid not null references auth.users (id) on delete cascade,
   week timestamptz not null,
+  kind text not null check (kind in ('bike', 'foot')),
   m double precision not null default 0, -- game metres
-  primary key (user_id, week)
+  primary key (user_id, week, kind)
 );
-alter table public.title_bike enable row level security;
-revoke all on public.title_bike from anon, authenticated;
+alter table public.title_move enable row level security;
+revoke all on public.title_move from anon, authenticated;
 
-create table if not exists public.title_bike_last (
+create table if not exists public.title_move_last (
   user_id uuid primary key references auth.users (id) on delete cascade,
+  kind text not null,
   x real not null,
   z real not null,
   at timestamptz not null
 );
-alter table public.title_bike_last enable row level security;
-revoke all on public.title_bike_last from anon, authenticated;
+alter table public.title_move_last enable row level security;
+revoke all on public.title_move_last from anon, authenticated;
 
--- 068's report_where, and p_ride: on a bike now.
-create or replace function public.report_where(p_name text, p_place text, p_x real, p_z real, p_away boolean, p_ride boolean) returns void
+-- 068's report_where, and p_move: 'bike' or 'foot' since the last report.
+create or replace function public.report_where(p_name text, p_place text, p_x real, p_z real, p_away boolean, p_move text) returns void
 language plpgsql security definer set search_path = public as $$
 declare
   uid uuid := auth.uid();
-  l public.title_bike_last;
+  l public.title_move_last;
   d double precision;
   dt double precision;
+  cap real;
 begin
   if uid is null or p_x is null or p_z is null then return; end if;
   if abs(p_x) > 100000 or abs(p_z) > 100000 or p_x = 'NaN'::real or p_z = 'NaN'::real then return; end if;
@@ -70,25 +82,47 @@ begin
   on conflict (user_id) do update
     set name = excluded.name, place = excluded.place, x = excluded.x, z = excluded.z, away = excluded.away, updated_at = now()
     where w.updated_at < now() - interval '1 second';
-  if not coalesce(p_ride, false) then
-    delete from public.title_bike_last where user_id = uid;
+  if p_move is null or p_move not in ('bike', 'foot') then
+    delete from public.title_move_last where user_id = uid;
     return;
   end if;
-  select * into l from public.title_bike_last where user_id = uid;
+  select * into l from public.title_move_last where user_id = uid;
   if found then
     if l.at > now() - interval '1 second' then return; end if; -- (too soon: keep the older point)
-    dt := extract(epoch from now() - l.at);
-    d := sqrt(power(p_x - l.x, 2) + power(p_z - l.z, 2));
-    if dt <= 15 and d <= dt * (select bike_max from public.title_settings where id = 1) then
-      insert into public.title_bike (user_id, week, m) values (uid, public.title_week(), d)
-      on conflict (user_id, week) do update set m = public.title_bike.m + excluded.m;
+    if l.kind = p_move then
+      dt := extract(epoch from now() - l.at);
+      d := sqrt(power(p_x - l.x, 2) + power(p_z - l.z, 2));
+      select case p_move when 'bike' then bike_max else foot_max end into cap from public.title_settings where id = 1;
+      if dt <= 15 and d <= dt * cap then
+        insert into public.title_move (user_id, week, kind, m) values (uid, public.title_week(), p_move, d)
+        on conflict (user_id, week, kind) do update set m = public.title_move.m + excluded.m;
+      end if;
     end if;
   end if;
-  insert into public.title_bike_last (user_id, x, z, at) values (uid, p_x, p_z, now())
-  on conflict (user_id) do update set x = excluded.x, z = excluded.z, at = excluded.at;
+  insert into public.title_move_last (user_id, kind, x, z, at) values (uid, p_move, p_x, p_z, now())
+  on conflict (user_id) do update set kind = excluded.kind, x = excluded.x, z = excluded.z, at = excluded.at;
 end $$;
-revoke all on function public.report_where(text, text, real, real, boolean, boolean) from public, anon;
-grant execute on function public.report_where(text, text, real, real, boolean, boolean) to authenticated;
+revoke all on function public.report_where(text, text, real, real, boolean, text) from public, anon;
+grant execute on function public.report_where(text, text, real, real, boolean, text) to authenticated;
+
+-- ---------- goals anyone can reach ----------
+-- Each player's progress in the week starting w: student (study days, 103),
+-- walk (steps), errand (daily missions). need: what earns the title.
+create or replace function public.title_goals(w timestamptz)
+returns table (user_id uuid, kind text, n bigint, need bigint)
+language sql stable security definer set search_path = public as $$
+  select s.user_id, 'student', s.n::bigint, (select student_days from public.title_settings where id = 1)::bigint
+  from public.title_study(w) s
+  union all
+  select m.user_id, 'walk', floor(m.m * 4 / 0.7)::bigint, (select walk_steps from public.title_settings where id = 1)::bigint
+  from public.title_move m where m.week = w and m.kind = 'foot'
+  union all
+  select l.user_id, 'errand', count(*)::bigint, (select errand_n from public.title_settings where id = 1)::bigint
+  from public.coin_ledger l
+  where l.kind = 'earn' and l.note = 'ledger.mission' and l.n > 0 and l.at >= w and l.at < w + interval '7 days'
+  group by l.user_id
+$$;
+revoke all on function public.title_goals(timestamptz) from public, anon, authenticated;
 
 -- ---------- investing ----------
 -- A company's price at t (the last one made by then).
@@ -171,8 +205,8 @@ language sql stable security definer set search_path = public as $$
     and not exists (select 1 from public.operators o where o.user_id = v.user_id)
   union all
   select b.user_id, floor(b.m)::bigint, w
-  from public.title_bike b
-  where p_kind = 'bike' and b.week = w and b.m >= 1
+  from public.title_move b
+  where p_kind = 'bike' and b.week = w and b.kind = 'bike' and b.m >= 1
     and not exists (select 1 from public.operators o where o.user_id = b.user_id)
 $$;
 revoke all on function public.title_scores(text, timestamptz) from public, anon, authenticated;
@@ -180,7 +214,6 @@ revoke all on function public.title_scores(text, timestamptz) from public, anon,
 create or replace function public.title_settle(w timestamptz) returns void
 language plpgsql volatile security definer set search_path = public as $$
 declare
-  need int;
   k text;
 begin
   if w + interval '7 days' > now() then return; end if;
@@ -192,9 +225,8 @@ begin
     select w, k, s.user_id, s.n from public.title_scores(k, w) s
     order by s.n desc, s.last_at asc, s.user_id limit 1;
   end loop;
-  select student_days into need from public.title_settings where id = 1;
   insert into public.title_holders (week, kind, user_id, n)
-  select w, 'student', s.user_id, s.n from public.title_study(w) s where s.n >= coalesce(need, 5);
+  select w, g.kind, g.user_id, g.n from public.title_goals(w) g where g.n >= g.need;
 end $$;
 revoke all on function public.title_settle(timestamptz) from public, anon, authenticated;
 
@@ -207,7 +239,7 @@ begin
   return jsonb_build_object('status', 'ok', 'until', (extract(epoch from w + interval '7 days') * 1000)::bigint)
     || coalesce((select jsonb_object_agg(k, coalesce((select jsonb_agg(n.name) from public.title_holders h
          join public.player_names n using (user_id) where h.week = w - interval '7 days' and h.kind = k), '[]'::jsonb))
-       from unnest(array['job', 'delivery', 'saver', 'rich', 'fund', 'bike', 'student']) k), '{}'::jsonb);
+       from unnest(array['job', 'delivery', 'saver', 'rich', 'fund', 'bike', 'student', 'walk', 'errand']) k), '{}'::jsonb);
 end $$;
 revoke all on function public.title_wearers() from public;
 grant execute on function public.title_wearers() to anon, authenticated;
@@ -233,7 +265,11 @@ begin
     'fund_min', (select fund_min from public.title_settings where id = 1),
     'wearers', out - 'status' - 'until',
     'mine', coalesce((select jsonb_agg(kind) from public.title_holders where week = w - interval '7 days' and user_id = uid), '[]'::jsonb),
-    'study', jsonb_build_object('days', coalesce((select n from public.title_study(w) where user_id = uid), 0)));
+    'study', jsonb_build_object('days', coalesce((select n from public.title_study(w) where user_id = uid), 0)),
+    'goals', (select jsonb_object_agg(gk.id, jsonb_build_object(
+        'n', coalesce((select g.n from public.title_goals(w) g where g.user_id = uid and g.kind = gk.id), 0),
+        'need', case gk.id when 'student' then s.student_days when 'walk' then s.walk_steps else s.errand_n end))
+      from unnest(array['student', 'walk', 'errand']) as gk (id), public.title_settings s where s.id = 1));
   foreach k in array array['job', 'delivery', 'saver', 'rich', 'fund', 'bike'] loop
     my_n := null; my_at := null;
     select s.n, s.last_at into my_n, my_at from public.title_scores(k, w) s where s.user_id = uid;

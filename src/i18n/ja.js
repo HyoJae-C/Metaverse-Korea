@@ -1511,6 +1511,8 @@ export const JA = {
   "title.fund": "今週のファンドマネージャー",
   "title.bike": "今週の自転車王",
   "title.student": "模範生",
+  "title.walk": "汗だくの足の裏",
+  "title.errand": "特急おしごと",
   "title.tab": "称号",
   "rank.board": "週間ランキング",
 };

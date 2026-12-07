@@ -1508,6 +1508,8 @@ export const VI = {
   "title.fund": "Nhà quản lý quỹ tuần này",
   "title.bike": "Vua xe đạp tuần này",
   "title.student": "Học sinh gương mẫu",
+  "title.walk": "Bàn chân đẫm mồ hôi",
+  "title.errand": "Làm việc thần tốc",
   "title.tab": "Danh hiệu",
   "rank.board": "Xếp hạng tuần",
 };

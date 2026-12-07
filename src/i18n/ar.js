@@ -1508,6 +1508,8 @@ export const AR = {
   "title.fund": "مدير الصناديق لهذا الأسبوع",
   "title.bike": "ملك الدراجة لهذا الأسبوع",
   "title.student": "الطالب المثالي",
+  "title.walk": "أقدام متعرّقة",
+  "title.errand": "إنجاز سريع للمهام",
   "title.tab": "الألقاب",
   "rank.board": "الترتيب الأسبوعي",
 };

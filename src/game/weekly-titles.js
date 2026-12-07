@@ -21,6 +21,7 @@ export function createWeeklyTitles(game) {
   let mine = new Set(); // the titles my name holds this week
   let mineFor = null; // the name that was asked about
   let timer = 0;
+  let walking = false; // walked on foot since the last location report
 
   // Ask what my name holds; take a title off my look that I no longer hold.
   async function refreshMine() {
@@ -71,6 +72,9 @@ export function createWeeklyTitles(game) {
       return { nodes: [p], count: mine.size };
     },
     get count() { return mine.size; },
+    walk: () => { walking = true; },
+    walked: () => walking,
+    reported: () => { walking = false; }, // (a location report went with it)
     ui: { get open() { return !!ui?.open; }, close() { ui?.close(); } },
   };
 }

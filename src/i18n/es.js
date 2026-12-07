@@ -1507,6 +1507,8 @@ export const ES = {
   "title.fund": "Gestor de fondos de la semana",
   "title.bike": "Rey de la bici de la semana",
   "title.student": "Estudiante modelo",
+  "title.walk": "Suelas sudorosas",
+  "title.errand": "Recados exprés",
   "title.tab": "Títulos",
   "rank.board": "Ranking semanal",
 };

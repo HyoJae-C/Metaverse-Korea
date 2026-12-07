@@ -19,3 +19,7 @@
 .rank-panel .bag-tabs { flex-wrap: wrap; }
 .rank-panel .bag-tabs .chip { white-space: nowrap; font-size: 13px; }
 .title-info { text-align: left; }
+.rank-group { margin-top: 4px; text-align: left; }
+.rank-bar { height: 12px; border-radius: 999px; background: #f1e8da; overflow: hidden; }
+.rank-bar span { display: block; height: 100%; background: linear-gradient(90deg, #fff3b0, #f2c14e); }
+.title-info .fine { text-align: left; margin: 0; }

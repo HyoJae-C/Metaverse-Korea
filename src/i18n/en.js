@@ -1510,6 +1510,8 @@ export const EN = {
   "title.fund": "Fund Manager of the Week",
   "title.bike": "Top Cyclist of the Week",
   "title.student": "Model Student",
+  "title.walk": "Sweaty Soles",
+  "title.errand": "Express Errands",
   "title.tab": "Titles",
   "rank.board": "Weekly Ranking",
 };

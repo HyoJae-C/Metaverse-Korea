@@ -1695,11 +1695,12 @@ startWhereReports({
       const out = outdoors(); // (an open-air Han River park is the street too)
       if (out) { const [x, z] = myWorldSpot(); streetSpot = { x, z }; }
       if (!streetSpot) return null;
-      const ride = (riding === 1 && garage.current.type === 'bike') || riding === 2; // (on a bike: the week's 🚲 ranking, supabase/104_weekly_titles_more.sql)
-      return { ride, name: nickname, place: out ? 'street' : (interior?.store?.solo ? interior.front?.parkFront?.store?.id : interior?.store?.id) || mode, ...streetSpot }; // (the confession room: still "in the cathedral")
+      // How we moved since the last report, for the week's 🚲 ranking and 🦶 steps (supabase/104_weekly_titles_more.sql).
+      const move = (riding === 1 && garage.current.type === 'bike') || riding === 2 ? 'bike' : weeklyTitles.walked() ? 'foot' : '';
+      return { move, name: nickname, place: out ? 'street' : (interior?.store?.solo ? interior.front?.parkFront?.store?.id : interior?.store?.id) || mode, ...streetSpot }; // (the confession room: still "in the cathedral")
     } catch { return null; } // still starting up
   },
-  send: (spot) => cloud.reportWhere(spot),
+  send: (spot) => { weeklyTitles.reported(); return cloud.reportWhere(spot); },
 });
 let net = null;
 let currentLook = myLook;
@@ -7898,6 +7899,7 @@ renderer.setAnimationLoop((now) => {
   if (riding === 2 && mode === 'street') tandemRent.fence(p, px0, pz0); // (a rented tandem stays in Seoul Forest)
   if (!seated) firstPerson.face(me.root); // (strafing, not turning)
   me.animate(dt, speed01 < 0.05 ? 0 : speed01, !!seated || !!ride || heli.busy);
+  if (!riding && !seated && mode === 'street' && !boatTaxi.busy && !seoulDal.busy && (p.x !== px0 || p.z !== pz0)) weeklyTitles.walk(); // (on foot: the week's 🦶 steps)
   if (riding === 1 && mode === 'street' && garage.ride(Math.min(5, Math.hypot(p.x - px0, p.z - pz0)))) shop.toast(L(BIKE_TEXT.worn));
 
   // Ease round behind the character while walking (slowly, and not for a

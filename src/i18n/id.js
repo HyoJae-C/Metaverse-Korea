@@ -1508,6 +1508,8 @@ export const ID = {
   "title.fund": "Manajer Dana Minggu Ini",
   "title.bike": "Raja Sepeda Minggu Ini",
   "title.student": "Murid Teladan",
+  "title.walk": "Telapak Berkeringat",
+  "title.errand": "Tugas Kilat",
   "title.tab": "Gelar",
   "rank.board": "Peringkat Mingguan",
 };

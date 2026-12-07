@@ -1,13 +1,13 @@
 // Weekly titles (주간 칭호, supabase/103_weekly_titles.sql): a line over the
 // name tag, earned in one week (Wednesday 06:00 to Wednesday 06:00, Korean
-// time) and worn the whole week after. Kings are one player a week (the most
-// paid shifts); 모범생 is anyone who studied 5 days of the week.
+// time) and worn the whole week after. Kings are one player a week (the
+// week's number one); goals (모범생, 땀나는 발바닥, 특급 일처리) anyone who reaches them.
 // This file is the small part every player needs (others' name tags); the
 // ranking board and the titles tab are game/weekly-titles.js, loaded on use.
 // Kept free of DOM code at import time so it can be unit-tested.
 
-export const TITLE_IDS = ['job', 'delivery', 'saver', 'rich', 'fund', 'bike', 'student'];
-export const TITLE_ICON = { job: '💼', delivery: '🛵', saver: '🐷', rich: '💰', fund: '📈', bike: '🚲', student: '📚' };
+export const TITLE_IDS = ['job', 'delivery', 'saver', 'rich', 'fund', 'bike', 'student', 'walk', 'errand'];
+export const TITLE_ICON = { job: '💼', delivery: '🛵', saver: '🐷', rich: '💰', fund: '📈', bike: '🚲', student: '📚', walk: '🦶', errand: '⚡' };
 export const isTitle = (id) => TITLE_IDS.includes(id);
 // The words: i18n key 'title.<id>' (core/i18n.js t()).
 

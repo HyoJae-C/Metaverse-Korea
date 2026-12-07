@@ -1511,6 +1511,8 @@ export const KO = {
   "title.fund": "이번 주 펀드매니저",
   "title.bike": "이번 주 엄복동",
   "title.student": "모범생",
+  "title.walk": "땀나는 발바닥",
+  "title.errand": "특급 일처리",
   "title.tab": "칭호",
   "rank.board": "주간 랭킹",
 };

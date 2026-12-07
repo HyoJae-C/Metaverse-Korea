@@ -1500,6 +1500,8 @@ export const PT = {
   "title.fund": "Gestor de fundos da semana",
   "title.bike": "Rei da bike da semana",
   "title.student": "Aluno exemplar",
+  "title.walk": "Sola suada",
+  "title.errand": "Tarefas expressas",
   "title.tab": "Títulos",
   "rank.board": "Ranking semanal",
 };

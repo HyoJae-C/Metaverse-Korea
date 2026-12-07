@@ -6,8 +6,11 @@ import { L, fmt } from './pocha-ui.js';
 import { won } from '../core/money.js';
 import './titles.css';
 
-const KINGS = ['job', 'delivery', 'saver', 'rich', 'fund', 'bike'];
+const KINGS = ['job', 'delivery', 'saver', 'rich', 'fund', 'bike']; // the week's number one only
+const GOALS = ['student', 'walk', 'errand']; // anyone who reaches it
 const T = {
+  kings: { en: '🏆 Number one this week', ko: '🏆 이번 주 1등', ja: '🏆 今週の1位', zh: '🏆 本周第一' },
+  goals: { en: '🎖️ Reached this week', ko: '🎖️ 이번 주 달성', ja: '🎖️ 今週の達成', zh: '🎖️ 本周达成' },
   board: { en: 'Weekly Ranking', ko: '주간 랭킹', ja: '週間ランキング', zh: '每周排行' },
   reset: { en: 'Resets Wednesday 06:00 (Korea) · {left} left', ko: '수요일 06:00 초기화 · {left} 남음', ja: '水曜06:00（韓国）にリセット · 残り{left}', zh: '周三06:00（韩国）重置 · 剩{left}' },
   dh: { en: '{d}d {h}h', ko: '{d}일 {h}시간', ja: '{d}日{h}時間', zh: '{d}天{h}小时' },
@@ -24,6 +27,10 @@ const T = {
   how_rich: { en: 'Counts the won made investing at Modu Securities this week: what your shares gained, sold or not.', ko: '이번 주 모두증권 투자로 번 돈이에요. 팔았든 안 팔았든 주식이 오른 만큼 쳐요.', ja: '今週モドゥ証券の投資で増えたお金。売っても売らなくても値上がり分を数えます。', zh: '本周在模都证券投资赚到的钱，卖没卖都按上涨部分计算。' },
   how_fund: { en: 'Counts this week’s return on investing. Only players with {min} or more at work take part.', ko: '이번 주 투자 수익률이에요. {min} 이상 투자한 사람만 순위에 들어요.', ja: '今週の投資の利回り。{min}以上投資した人だけが順位に入ります。', zh: '本周投资收益率。投资{min}以上的人才进入排名。' },
   how_bike: { en: 'Counts the distance ridden on a bike this week (the map is Seoul at a quarter, so it counts four times).', ko: '이번 주 자전거로 달린 거리예요. 지도가 실제의 4분의 1이라 4배로 쳐요.', ja: '今週自転車で走った距離。地図は実際の4分の1なので4倍で数えます。', zh: '本周骑自行车的距离。地图是真实首尔的四分之一，所以按4倍计算。' },
+  how_walk: { en: 'Walk or run {need} steps on foot this week (rides and the subway don’t count) and you wear “{title}” all next week. Everyone who does gets it.', ko: '이번 주 걸어서 {need}보를 채우면(탈것·지하철 빼고) 다음 주 일주일 동안 「{title}」을 달아요. 채우면 누구나 받아요.', ja: '今週、歩いて{need}歩（乗り物・地下鉄は除く）達成すると来週1週間「{title}」を付けられます。達成すれば誰でも。', zh: '本周步行满{need}步（不含交通工具和地铁），下周一整周可戴「{title}」。达到的人都能得到。' },
+  how_errand: { en: 'Do {need} daily missions this week and you wear “{title}” all next week. Everyone who does gets it.', ko: '이번 주 일일 미션을 {need}개 하면 다음 주 일주일 동안 「{title}」을 달아요. 채우면 누구나 받아요.', ja: '今週デイリーミッションを{need}個こなすと、来週1週間「{title}」を付けられます。達成すれば誰でも。', zh: '本周完成{need}个每日任务，下周一整周可戴「{title}」。达到的人都能得到。' },
+  prog_walk: { en: 'Steps this week: {n}/{need}', ko: '이번 주 걸음: {n}/{need}보', ja: '今週の歩数: {n}/{need}', zh: '本周步数：{n}/{need}' },
+  prog_errand: { en: 'Missions this week: {n}/{need}', ko: '이번 주 미션: {n}/{need}개', ja: '今週のミッション: {n}/{need}', zh: '本周任务：{n}/{need}' },
   studentHow: {
     en: 'Study words at the language school on {need} days of the week (10 questions make a day) and you wear “{title}” all next week. Everyone who does gets it.',
     ko: '어학당에서 한 주에 {need}일 단어 공부를 하면(하루 10문제) 다음 주 일주일 동안 「{title}」을 달아요. 채우면 누구나 받아요.',
@@ -32,6 +39,7 @@ const T = {
   },
   days: { en: 'Days studied this week: {n}/{need}', ko: '이번 주 공부한 날: {n}/{need}', ja: '今週勉強した日: {n}/{need}', zh: '本周学习天数：{n}/{need}' },
   done: { en: 'Done! You wear it from Wednesday.', ko: '달성! 수요일부터 달 수 있어요.', ja: '達成！水曜日から付けられます。', zh: '达成！周三起可以佩戴。' },
+  wearingN: { en: 'Wearing it now: {n}', ko: '지금 달고 있는 사람: {n}명', ja: '今付けている人: {n}人', zh: '现在佩戴的人：{n}人' },
   students: { en: 'Wearing it now: {n}', ko: '지금 모범생: {n}명', ja: '今の模範生: {n}人', zh: '现在的模范生：{n}人' },
   me: { en: 'Me: {n} · #{rank}', ko: '나: {n} · {rank}위', ja: '自分: {n} · {rank}位', zh: '我：{n} · 第{rank}名' },
   meNone: { en: 'Me: nothing yet this week', ko: '나: 이번 주 기록 없음', ja: '自分: 今週はまだ記録なし', zh: '我：本周还没有记录' },
@@ -97,16 +105,19 @@ export class TitlesUI {
     const parts = [x, el('strong', 'wallet-title', '🏆 ' + tt('board'))];
     const d = this.data;
     parts.push(el('p', 'fine', tt('reset', { left: leftText((d?.until || weekEnd(Date.now())) - Date.now()) })));
-    const tabs = el('div', 'bag-tabs');
-    for (const id of [...KINGS, 'student']) {
-      const b = el('button', 'chip' + (this.kind === id ? ' on' : ''), this.titleText(id));
-      b.onclick = () => { this.kind = id; this.render(); };
-      tabs.append(b);
+    for (const [head, ids] of [['kings', KINGS], ['goals', GOALS]]) {
+      const tabs = el('div', 'bag-tabs');
+      for (const id of ids) {
+        const b = el('button', 'chip' + (this.kind === id ? ' on' : ''), this.titleText(id));
+        b.onclick = () => { this.kind = id; this.render(); };
+        tabs.append(b);
+      }
+      parts.push(el('b', 'rank-group', tt(head)), tabs);
     }
-    parts.push(tabs);
     if (!d) parts.push(el('p', 'fine', tt('loading')));
     else if (d.status !== 'ok') parts.push(el('p', 'board-empty', tt(d.status === 'missing' ? 'missing' : d.status === 'signin' ? 'signin' : 'error')));
     else if (this.kind === 'student') parts.push(...this.studentBody(d));
+    else if (GOALS.includes(this.kind)) parts.push(...this.goalBody(d, this.kind));
     else parts.push(...this.kingBody(d, this.kind));
     this.root.replaceChildren(...parts);
   }
@@ -143,6 +154,19 @@ export class TitlesUI {
     return out;
   }
 
+  goalBody(d, id) {
+    const g = d.goals?.[id] || { n: 0, need: id === 'walk' ? 100000 : 75 };
+    const num = (v) => Number(v).toLocaleString();
+    const bar = el('div', 'rank-bar');
+    const fill = el('span');
+    fill.style.width = Math.min(100, (g.n / g.need) * 100) + '%';
+    bar.append(fill);
+    const out = [el('p', 'fine', tt('how_' + id, { need: num(g.need), title: this.titleText(id) })), el('p', 'rank-me', tt('prog_' + id, { n: num(g.n), need: num(g.need) })), bar];
+    if (g.n >= g.need) out.push(el('p', 'rank-now', tt('done')));
+    out.push(el('p', 'fine', tt('wearingN', { n: (d.wearers?.[id] || []).length })));
+    return out;
+  }
+
   // The bag's 🏅 tab.
   bagTab() {
     const mine = this.mine(), worn = this.worn();
@@ -152,6 +176,8 @@ export class TitlesUI {
     prev.append(tag);
     const nodes = [el('p', 'fine', tt('tabHow')), prev];
     for (const id of TITLE_IDS) {
+      if (id === KINGS[0]) nodes.push(el('b', 'rank-group', tt('kings')));
+      if (id === GOALS[0]) nodes.push(el('b', 'rank-group', tt('goals')));
       const row = el('div', 'title-row' + (mine.has(id) ? ' have' : ''));
       const info = el('div', 'title-info');
       info.append(el('b', '', this.titleText(id)), el('small', 'fine', mine.has(id) ? tt('until') : tt('notYet')));
