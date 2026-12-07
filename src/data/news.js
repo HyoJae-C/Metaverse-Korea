@@ -5,6 +5,19 @@
 // language (繁體中文 is made from zh; a language left out reads the English).
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
+  { d: '2026-12-08', e: '💤', t: {
+    en: "Stepped away from the game? You now stay where you were with zzz over your head, instead of vanishing",
+    ko: "잠깐 다른 앱으로 가도 이제 사라지지 않아요. 그 자리에 zzz를 띄우고 기다려요",
+    ja: "ゲームから少し離れても消えません。その場で頭に zzz を浮かべて待ちます",
+    zh: "暂时离开游戏也不会消失了：会留在原地，头上显示 zzz",
+    es: "¿Te alejas del juego un momento? Ahora te quedas donde estabas con zzz sobre la cabeza",
+    fr: "Tu quittes le jeu un instant ? Tu restes sur place avec zzz au-dessus de la tête",
+    id: "Tinggalkan game sebentar? Kamu tetap di tempat dengan zzz di atas kepala, tidak menghilang",
+    th: "ออกจากเกมไปแป๊บเดียวก็ไม่หายแล้ว จะยืนอยู่ที่เดิมพร้อม zzz บนหัว",
+    vi: "Rời game một lát? Giờ bạn vẫn đứng tại chỗ với zzz trên đầu, không biến mất nữa",
+    pt: "Saiu do jogo um pouco? Agora você fica onde estava com zzz sobre a cabeça",
+    ar: "ابتعدت عن اللعبة قليلًا؟ ستبقى الآن في مكانك وفوق رأسك zzz بدل أن تختفي",
+  } },
   { d: '2026-12-07', e: '🏆', t: {
     en: "Weekly ranking by the notice boards: be number one or reach a goal, wear a title next week",
     ko: "게시판 옆 주간 랭킹표: 종목별 1등이 되거나 걷기·미션·공부·낚시 목표를 채우면 다음 주 칭호를 달아요",
@@ -147,18 +160,5 @@ export const NEWS = [
     vi: "Rèm sáo và rèm vải cho cửa sổ nhà bạn, tại hai cửa hàng mới ở phố nội thất Gangnam",
     pt: "Persianas e cortinas para as janelas da sua casa, em duas lojas novas em Gangnam",
     ar: "ستائر معدنية وقماشية لنوافذ بيتك، في متجرين جديدين بشارع الأثاث في غانغنام",
-  } },
-  { d: '2026-12-06', e: '💡', t: {
-    en: "Your home has a ceiling light and a switch by the door, and chandeliers are on sale in Euljiro",
-    ko: "집에 기본 천장등과 문 옆 스위치가 생겼어요. 을지로에서 샹들리에도 팔아요",
-    ja: "家に天井の照明とドア横のスイッチがつきました。乙支路ではシャンデリアも売っています",
-    zh: "家里有了吸顶灯和门边的开关，乙支路还能买到吊灯",
-    es: "Tu casa tiene luz de techo e interruptor junto a la puerta, y hay lámparas de araña en Euljiro",
-    fr: "Votre maison a un plafonnier et un interrupteur près de la porte, et des lustres à Euljiro",
-    id: "Rumahmu punya lampu langit-langit dan sakelar di samping pintu, dan lampu gantung dijual di Euljiro",
-    th: "บ้านมีไฟเพดานและสวิตช์ข้างประตูแล้ว และมีโคมระย้าขายที่อึลจีโร",
-    vi: "Nhà bạn có đèn trần và công tắc cạnh cửa, còn đèn chùm thì bán ở Euljiro",
-    pt: "Sua casa tem luz de teto e interruptor ao lado da porta, e há lustres à venda em Euljiro",
-    ar: "في بيتك الآن مصباح سقف ومفتاح بجانب الباب، والثريات تُباع في أولجيرو",
   } },
 ];
