@@ -60,6 +60,17 @@ export function createPetBond(game) {
     } }));
   }
 
+  // Beside my own pet at home: one button that opens its own list (pat it,
+  // then each trick it knows), so its buttons don't crowd the others (Yozi
+  // 2026-12-07). pat: the pat button. Null when it knows no tricks yet or
+  // can't do one now: then just pat it.
+  function homeMenu(p, pat, name) {
+    const tricks = homeActs(p);
+    if (!tricks.length) return null;
+    const gid = 'petmenu:' + p.mine;
+    return { key: gid + '|' + pat.key + '|' + tricks.map((a) => a.key).join('|'), gid, label: '🐾 ' + name + ' · ' + bondLabel(pts(p.mine)) + ' ▸', sub: [pat, ...tricks], run: () => {} };
+  }
+
   // I just came home: the pets that are close enough say so (pets: the room's animals, game/home-pets.js).
   async function greet(pets) {
     await load();
@@ -70,7 +81,7 @@ export function createPetBond(game) {
   }
 
   return {
-    load, add, pts, homeActs, greet,
+    load, add, pts, homeActs, homeMenu, greet,
     label: (pet) => bondLabel(pts(pet)),
     tricks: (pet) => tricksOf(game.kindOf(pet), pts(pet)),
     set onChange(f) { onChange = f; },

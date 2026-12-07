@@ -88,6 +88,17 @@ test('only the tricks it knows are offered, beside my own pet', async () => {
   assert.ok(sent.length === 0);
 });
 
+test('my pet\'s pat and tricks sit behind one button (Yozi 2026-12-07)', async () => {
+  const { bond } = bondGame((fn) => (fn === 'pet_bonds' ? { data: [{ pet: dog, pts: 250, today: 0 }] } : { data: null }));
+  await bond.load();
+  const pat = { key: 'pet:Bori', label: '🐾 pat', run: () => {} };
+  const m = bond.homeMenu({ mine: dog, kind: 'dog' }, pat, 'Bori');
+  assert.deepEqual(m.sub.map((a) => a.label), ['🐾 pat', '🎓 trick.sit', '🎓 trick.paw']);
+  assert.ok(m.label.startsWith('🐾 Bori') && m.label.endsWith('▸') && m.gid);
+  assert.equal(bond.homeMenu({ mine: dog, kind: 'dog', den: {} }, pat, 'Bori'), null, 'in its house: just the pat button');
+  assert.equal(bond.homeMenu({ mine: dog, kind: 'dog', trick: {} }, pat, 'Bori'), null, 'mid-trick');
+});
+
 test('a trick plays and ends with the pet back on the floor; a wrong one is refused', () => {
   const scene = new THREE.Scene();
   const game = { inventory: { has: (id) => id === dog || id === cat }, interior: { room: { w: 8, d: 10 }, collision: { blocked: () => false } } };
