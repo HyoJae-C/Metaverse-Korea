@@ -36,7 +36,8 @@ export class Receipts {
       if (!(paid > 0)) continue;
       const more = (Array.isArray(r.more) ? r.more : []).filter((m) => Number(m?.paid) > 0).slice(0, 20)
         .map((m) => ({ paid: Math.floor(Number(m.paid)), op: typeof m.op === 'string' ? m.op : null, bn: typeof m.bn === 'string' ? m.bn : null }));
-      this.map[id] = { paid, op: typeof r.op === 'string' ? r.op : null, bn: typeof r.bn === 'string' ? r.bn : null, w: 1, ...(r.list > 0 ? { list: Math.floor(r.list) } : {}), ...(more.length ? { more } : {}) };
+      const ext = (Array.isArray(r.ext) ? r.ext : []).filter((m) => typeof m?.op === 'string').slice(-4).map((m) => ({ op: m.op }));
+      this.map[id] = { paid, op: typeof r.op === 'string' ? r.op : null, bn: typeof r.bn === 'string' ? r.bn : null, w: 1, ...(r.list > 0 ? { list: Math.floor(r.list) } : {}), ...(more.length ? { more } : {}), ...(ext.length ? { ext } : {}) };
     }
   }
   // The receipt for this item, or null (it can't be sold).
@@ -58,6 +59,15 @@ export class Receipts {
     if (!r) { this.record(id, paid, op, note); return; }
     if (op && this.ops(id).includes(op)) return; // (this purchase is here already)
     (r.more ||= []).push({ paid: Math.floor(paid), op: op || null, bn: noteText(note) });
+    this._save();
+  }
+  // A limited-time item bought again to add days (core/timed-wear.js
+  // extendTimed): the purchase's ledger id, so the server counts the days
+  // from it too (supabase/105_xmas_home_timed.sql). Not a copy: it can't be sold.
+  recordExt(id, op) {
+    const r = this.map[id];
+    if (!r || !op || r.op === op || r.ext?.some((m) => m.op === op)) return;
+    r.ext = [...(r.ext || []), { op }].slice(-4);
     this._save();
   }
   // How many receipts this item has, and their purchases' op ids.

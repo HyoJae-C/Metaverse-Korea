@@ -6,6 +6,7 @@ import { isDining } from './dining.js';
 import * as THREE from 'three';
 import { productModel, mat } from './product-model.js';
 import { buildFurniture, furnitureById, furnitureSeats, hangs, hangY } from './furniture.js';
+import { WALL_Y } from './tv-pieces.js';
 import { lieSpot, ON_PILLOW } from './lie-spot.js';
 import { finishSample } from './home-finish-art.js';
 import { finishById } from './home-finish.js';
@@ -387,6 +388,9 @@ export function buildInterior(store) {
   const spots = [];
   if (!store.craft) for (let i = 0; i < nBack; i++) spots.push([(i - (nBack - 1) / 2) * 3, bz, 0]); // (a craft studio: its bench and rack take the back, souvenirs go on the sides)
   for (const sz of [-d * 0.1, d * 0.18]) spots.push([-sx, sz, Math.PI / 2], [sx, sz, -Math.PI / 2]);
+  // More products than wall spots in a big room (Seongsu's Christmas home
+  // pop-up): up to four islands across the middle, the way from the door clear.
+  if (w >= 18 && !store.craft) spots.push(...[-3, 3, -6.6, 6.6].slice(0, Math.max(0, (store.products?.length || 0) - spots.length)).map((x) => [x, 1.2, 0]));
   // Club and bar: the drinks stand on the bar counter instead (see below).
   const counterSpots = store.category === 'club'
     ? [-1.2, 0.3, 1.8, 3.3].map((z) => [w / 2 - 1.4, z, -Math.PI / 2])
@@ -447,14 +451,15 @@ export function buildInterior(store) {
       if (finishById(product.furniture)?.kind === 'wall') { const [cx, cz] = Math.abs(Math.sin(ry)) > 0.5 ? [0.5, 1.7] : [1.7, 0.5]; block(c.x, c.z, cx, cz); } // (a floor sample can be walked on)
       return;
     }
-    const piece = product.model === 'furniture' && furnitureById(product.furniture)?.item ? furnitureById(product.furniture) : null;
+    // show: the piece a thing for it is shown on (a Christmas ornament: on a mini tree wearing it, core/xmas-decor.js).
+    const piece = product.model === 'furniture' && furnitureById(product.show || product.furniture)?.item ? furnitureById(product.show || product.furniture) : null;
     if (piece) {
       const [fw, fd] = piece.size;
       const lz = -(ry === 0 ? bz + d / 2 : w / 2 - sx) + 0.25 + fd / 2; // (from the spot back to the wall: 1.3 m at the back, 0.8 m at the sides)
-      const g = buildFurniture(piece.id);
+      const g = buildFurniture(piece.id, { dress: product.dress });
       const c = new THREE.Vector3(0, 0, lz).applyAxisAngle(new THREE.Vector3(0, 1, 0), ry).add(new THREE.Vector3(x, 0, z));
       g.position.copy(c);
-      g.position.y = hangY(piece.id, ROOM.h || 3.6); // (a chandelier hangs from the shop's ceiling)
+      g.position.y = piece.xmas && piece.wall ? WALL_Y : hangY(piece.id, ROOM.h || 3.6); // (a chandelier hangs from the shop's ceiling; a wreath or a neon sign is up on the wall)
       g.rotation.y = ry;
       scene.add(g);
       const front = new THREE.Vector3(0, 0, lz + fd / 2 + 0.6).applyAxisAngle(new THREE.Vector3(0, 1, 0), ry).add(new THREE.Vector3(x, 0, z));
