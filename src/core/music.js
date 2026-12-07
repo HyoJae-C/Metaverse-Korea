@@ -176,12 +176,12 @@ export class Music {
     } else if (tr.octaveBass) {
       this._bass(hz(root + (e % 2 ? 12 : 0)), t, BEAT * 0.45);
     } else {
-      for (const [at, iv, len] of tr.bassHits) if (e === at) this._bass(hz(root + iv), t, BEAT * len);
+      for (const [at, iv, len] of tr.bassHits) if (e === at) this._bass(hz(root + iv), t, BEAT * len, tr.bassVol);
     }
     if (tr.tune) {
       for (const [at, m, len] of tuneSteps(tr)) {
         if (at !== s || !m) continue; // (0: a rest)
-        if (tr.tuneVoice === 'bell') this._key(hz(m), t, (BEAT * len) / 2 + 0.25, 0.075, true); // (a carol's tune on bells)
+        if (tr.tuneVoice === 'bell') this._key(hz(m + (tr.tuneShift || 0)), t, (BEAT * len) / 2 + 0.25, tr.tuneVol ?? 0.075, true); // (a carol's tune on bells, up front)
         else this._pad(hz(m), t, (BEAT * len) / 2, 0.06); // (a written tune on a soft voice: the cemetery's)
       }
     }
@@ -304,14 +304,14 @@ export class Music {
     o2.stop(t + dur + 0.05);
   }
 
-  _bass(f, t, dur) {
+  _bass(f, t, dur, vol = 0.16) {
     const c = this.ctx;
     const o = c.createOscillator();
     const g = c.createGain();
     o.type = 'sine';
     o.frequency.value = f;
     o.connect(g).connect(this.master);
-    this._env(g, t, 0.16, dur);
+    this._env(g, t, vol, dur);
     o.start(t);
     o.stop(t + dur + 0.05);
   }
