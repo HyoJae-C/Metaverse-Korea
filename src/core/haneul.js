@@ -12,6 +12,7 @@
 // the shop door), drawn here instead of the usual windowed block.
 import * as THREE from 'three';
 import { farFree } from './far-textures.js';
+import { addTowerEntrance } from './tower-entrance.js';
 
 const SKY = '#4f8fd8';
 
@@ -197,6 +198,7 @@ export function haneulTower(g) {
   for (const k in mats) hazeAbove(mats[k]);
   g.add(new THREE.Mesh(body, mats.glass));
   addPieces(g, out, mats);
+  addTowerEntrance(g); // Modu Sky's doors on the east face (core/tower-entrance.js)
   g.name = 'another-tower';
   g.userData.farKeep = true;
 }
