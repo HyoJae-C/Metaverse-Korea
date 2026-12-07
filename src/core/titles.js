@@ -9,6 +9,14 @@
 export const TITLE_IDS = ['job', 'delivery', 'saver', 'rich', 'fund', 'bike', 'student', 'walk', 'errand', 'hobby', 'angler'];
 export const TITLE_ICON = { job: '💼', delivery: '🛵', saver: '🐷', rich: '💰', fund: '📈', bike: '🚲', student: '📚', walk: '🦶', errand: '⚡', hobby: '🎣', angler: '🐟' };
 export const isTitle = (id) => TITLE_IDS.includes(id);
+// Kings go to the week's top three (title_settings.king_n); their mark is the
+// medal for their place instead of the title's own icon (Yozi 2026-12-08).
+export const KING_IDS = ['job', 'delivery', 'saver', 'rich', 'fund', 'bike'];
+export const MEDALS = ['🥇', '🥈', '🥉'];
+export const isKing = (id) => KING_IDS.includes(id);
+export const titleIcon = (id, place = 1) => (isKing(id) ? MEDALS[place - 1] || MEDALS[0] : TITLE_ICON[id]);
+// The line over a name tag: { text, place } (place 2 or 3: a silver or bronze ribbon).
+export const titleLine = (id, place, words) => (isTitle(id) ? { text: titleIcon(id, place) + ' ' + words, place: isKing(id) ? place || 1 : 1 } : null);
 // The words: i18n key 'title.<id>' (core/i18n.js t()).
 
 // The same name for comparing, as the server's name_key (003_names.sql).
@@ -28,7 +36,7 @@ export const weekEnd = (ms) => weekStart(ms) + WEEK;
 // the week turns, and at most every 10 minutes when asked again. A name tag
 // shows a title only once the server has said that name has it, so copying
 // the look doesn't give anyone a title.
-// rpc() → Promise<{ status, until, job: [names], delivery, student }>
+// rpc() → Promise<{ status, until, job: [names], delivery, …, place: { job: { name: 1–3 } } }>
 export class TitleCheck {
   constructor(rpc, now = () => Date.now()) {
     this.rpc = rpc;
@@ -44,8 +52,12 @@ export class TitleCheck {
       this.asking = null;
       if (d?.status !== 'ok') return this.got?.sets || null;
       const sets = {};
-      for (const id of TITLE_IDS) sets[id] = new Set((Array.isArray(d[id]) ? d[id] : []).map(nameKey));
-      this.got = { until: Number(d.until) || weekEnd(t), at: t, sets };
+      const places = {};
+      for (const id of TITLE_IDS) {
+        sets[id] = new Set((Array.isArray(d[id]) ? d[id] : []).map(nameKey));
+        places[id] = new Map(Object.entries(d.place?.[id] || {}).map(([n, p]) => [nameKey(n), Number(p) || 1]));
+      }
+      this.got = { until: Number(d.until) || weekEnd(t), at: t, sets, places };
       return sets;
     }, () => { this.asking = null; return this.got?.sets || null; });
     return this.asking;
@@ -55,6 +67,12 @@ export class TitleCheck {
     if (!isTitle(id)) return false;
     const sets = await this.load();
     return !!sets?.[id]?.has(nameKey(name));
+  }
+  // → Promise<number>: 0 if this name may not wear title id now, else its
+  // place (1–3 for a king; 1 for a goal, or before the server said places).
+  async rank(name, id) {
+    if (!(await this.has(name, id))) return 0;
+    return this.got?.places?.[id]?.get(nameKey(name)) || 1;
   }
   // → Promise<string[]>: the titles this name may wear now.
   async of(name) {

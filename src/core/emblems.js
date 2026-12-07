@@ -90,15 +90,17 @@ export class EmblemCollection {
 // (names come from other players).
 // opts.operator: show the operator badge (only when it has been checked).
 // opts.title: a weekly title's words, on a line over the tag (core/titles.js,
-// only when the server has said they have it).
+// only when the server has said they have it), or { text, place } (place 2
+// or 3: a silver or bronze ribbon).
 export function styleNameTag(tag, name, look = {}, opts = {}) {
   const em = emblemById(look.emblem);
   const col = nameColorById(look.nameColor);
   tag.replaceChildren();
   if (opts.title) {
     const ti = document.createElement('span');
-    ti.className = 'tag-title';
-    ti.textContent = opts.title;
+    const place = typeof opts.title === 'object' ? opts.title.place : 1;
+    ti.className = 'tag-title' + (place === 2 || place === 3 ? ' p' + place : '');
+    ti.textContent = typeof opts.title === 'object' ? opts.title.text : opts.title;
     tag.append(ti);
   }
   if (opts.operator) {
