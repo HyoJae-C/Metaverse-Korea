@@ -1510,6 +1510,8 @@ export const TH = {
   "title.student": "นักเรียนตัวอย่าง",
   "title.walk": "ฝ่าเท้าเหงื่อแตก",
   "title.errand": "ทำงานด่วนพิเศษ",
+  "title.hobby": "งานอดิเรกคือตกปลา",
+  "title.angler": "นักตกปลา",
   "title.tab": "ฉายา",
   "rank.board": "อันดับประจำสัปดาห์",
 };

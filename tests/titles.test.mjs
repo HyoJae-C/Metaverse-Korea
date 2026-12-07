@@ -62,3 +62,16 @@ test('the location report says how we moved once the server takes it, and goes o
   await old.reportWhere(spot);
   assert.equal(sent.length, 2); // (and not asked with it again)
 });
+
+test('a kept fish goes to the server once it counts them, and stops asking before', async () => {
+  const { createWeeklyTitles } = await import('../src/game/weekly-titles.js');
+  const sent = [];
+  const make = (has) => createWeeklyTitles({ cloud: { client: { rpc: async (fn, args) => { sent.push([fn, args]); return has ? { data: { status: 'ok' } } : { error: { code: 'PGRST202' } }; } } } });
+  make(true).landed(4);
+  assert.deepEqual(sent.pop(), ['title_fish_landed', { p_rarity: 4, p_auto: false }]);
+  const old = make(false);
+  old.landed(1, true);
+  await new Promise((r) => setTimeout(r, 0));
+  old.landed(1, true);
+  assert.equal(sent.length, 1); // (104 not run: asked once, then not again)
+});

@@ -4635,6 +4635,7 @@ const fishingUi = lazyPanel(() => fishPanels().then(({ FishingUI }) => new Fishi
       sfx.reveal(true);
     }
     missionEvent('fish', f.id);
+    weeklyTitles.landed(f.rarity, fishingUi.state === 'auto'); // 취미는 낚시 · 낚시꾼 (game/weekly-titles.js)
   },
   onEscape: () => showBubble(myLabel, $('labels'), '💨'),
   park: () => (hanPark() || interior)?.store?.id || null, // which ★3+ kinds bite here (PARK_FISH in core/fishing.js)

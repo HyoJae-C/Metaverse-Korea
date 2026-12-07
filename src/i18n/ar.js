@@ -1510,6 +1510,8 @@ export const AR = {
   "title.student": "الطالب المثالي",
   "title.walk": "أقدام متعرّقة",
   "title.errand": "إنجاز سريع للمهام",
+  "title.hobby": "هوايتي الصيد",
+  "title.angler": "صياد ماهر",
   "title.tab": "الألقاب",
   "rank.board": "الترتيب الأسبوعي",
 };

@@ -7,7 +7,7 @@ import { won } from '../core/money.js';
 import './titles.css';
 
 const KINGS = ['job', 'delivery', 'saver', 'rich', 'fund', 'bike']; // the week's number one only
-const GOALS = ['student', 'walk', 'errand']; // anyone who reaches it
+const GOALS = ['student', 'walk', 'errand', 'hobby', 'angler']; // anyone who reaches it
 const T = {
   kings: { en: '🏆 Number one this week', ko: '🏆 이번 주 1등', ja: '🏆 今週の1位', zh: '🏆 本周第一' },
   goals: { en: '🎖️ Reached this week', ko: '🎖️ 이번 주 달성', ja: '🎖️ 今週の達成', zh: '🎖️ 本周达成' },
@@ -29,7 +29,11 @@ const T = {
   how_bike: { en: 'Counts the distance ridden on a bike this week (the map is Seoul at a quarter, so it counts four times).', ko: '이번 주 자전거로 달린 거리예요. 지도가 실제의 4분의 1이라 4배로 쳐요.', ja: '今週自転車で走った距離。地図は実際の4分の1なので4倍で数えます。', zh: '本周骑自行车的距离。地图是真实首尔的四分之一，所以按4倍计算。' },
   how_walk: { en: 'Walk or run {need} steps on foot this week (rides and the subway don’t count) and you wear “{title}” all next week. Everyone who does gets it.', ko: '이번 주 걸어서 {need}보를 채우면(탈것·지하철 빼고) 다음 주 일주일 동안 「{title}」을 달아요. 채우면 누구나 받아요.', ja: '今週、歩いて{need}歩（乗り物・地下鉄は除く）達成すると来週1週間「{title}」を付けられます。達成すれば誰でも。', zh: '本周步行满{need}步（不含交通工具和地铁），下周一整周可戴「{title}」。达到的人都能得到。' },
   how_errand: { en: 'Do {need} daily missions this week and you wear “{title}” all next week. Everyone who does gets it.', ko: '이번 주 일일 미션을 {need}개 하면 다음 주 일주일 동안 「{title}」을 달아요. 채우면 누구나 받아요.', ja: '今週デイリーミッションを{need}個こなすと、来週1週間「{title}」を付けられます。達成すれば誰でも。', zh: '本周完成{need}个每日任务，下周一整周可戴「{title}」。达到的人都能得到。' },
+  how_hobby: { en: 'Land {need} fish this week and you wear “{title}” all next week. Everyone who does gets it.', ko: '이번 주 물고기를 {need}마리 낚으면 다음 주 일주일 동안 「{title}」을 달아요. 채우면 누구나 받아요.', ja: '今週魚を{need}匹釣ると、来週1週間「{title}」を付けられます。達成すれば誰でも。', zh: '本周钓到{need}条鱼，下周一整周可戴「{title}」。达到的人都能得到。' },
+  how_angler: { en: 'Land {need} ★3–★5 fish this week (by hand) and you wear “{title}” all next week. Everyone who does gets it.', ko: '이번 주 ★3~★5 물고기를 합쳐서 {need}마리 낚으면(손낚시) 다음 주 일주일 동안 「{title}」을 달아요. 채우면 누구나 받아요.', ja: '今週★3〜★5の魚を合わせて{need}匹（手釣り）釣ると、来週1週間「{title}」を付けられます。達成すれば誰でも。', zh: '本周（手动）钓到★3–★5的鱼共{need}条，下周一整周可戴「{title}」。达到的人都能得到。' },
   prog_walk: { en: 'Steps this week: {n}/{need}', ko: '이번 주 걸음: {n}/{need}보', ja: '今週の歩数: {n}/{need}', zh: '本周步数：{n}/{need}' },
+  prog_hobby: { en: 'Fish this week: {n}/{need}', ko: '이번 주 낚은 물고기: {n}/{need}마리', ja: '今週の釣果: {n}/{need}匹', zh: '本周钓鱼：{n}/{need}条' },
+  prog_angler: { en: '★3+ fish this week: {n}/{need}', ko: '이번 주 ★3 이상: {n}/{need}마리', ja: '今週の★3以上: {n}/{need}匹', zh: '本周★3以上：{n}/{need}条' },
   prog_errand: { en: 'Missions this week: {n}/{need}', ko: '이번 주 미션: {n}/{need}개', ja: '今週のミッション: {n}/{need}', zh: '本周任务：{n}/{need}' },
   studentHow: {
     en: 'Study words at the language school on {need} days of the week (10 questions make a day) and you wear “{title}” all next week. Everyone who does gets it.',
@@ -155,7 +159,7 @@ export class TitlesUI {
   }
 
   goalBody(d, id) {
-    const g = d.goals?.[id] || { n: 0, need: id === 'walk' ? 100000 : 75 };
+    const g = d.goals?.[id] || { n: 0, need: { walk: 100000, errand: 75, hobby: 300, angler: 10 }[id] || 1 };
     const num = (v) => Number(v).toLocaleString();
     const bar = el('div', 'rank-bar');
     const fill = el('span');

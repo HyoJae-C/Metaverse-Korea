@@ -22,6 +22,7 @@ export function createWeeklyTitles(game) {
   let mineFor = null; // the name that was asked about
   let timer = 0;
   let walking = false; // walked on foot since the last location report
+  let fishOff = false; // the server has no fishing count yet
 
   // Ask what my name holds; take a title off my look that I no longer hold.
   async function refreshMine() {
@@ -75,6 +76,15 @@ export function createWeeklyTitles(game) {
     walk: () => { walking = true; },
     walked: () => walking,
     reported: () => { walking = false; }, // (a location report went with it)
+    // A fish I kept: counts toward 취미는 낚시 and (★3+) 낚시꾼. The server
+    // only checks the time since the last one (104_weekly_titles_more.sql).
+    landed: (rarity, auto = false) => {
+      const client = game.cloud.client;
+      if (!client || fishOff) return;
+      Promise.resolve(client.rpc('title_fish_landed', { p_rarity: rarity, p_auto: !!auto })).then(({ error } = {}) => {
+        if (error && (error.code === 'PGRST202' || /does not exist|Could not find/i.test(error.message || ''))) fishOff = true; // (SQL 104 not run yet)
+      }, () => {});
+    },
     ui: { get open() { return !!ui?.open; }, close() { ui?.close(); } },
   };
 }

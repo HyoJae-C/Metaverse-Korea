@@ -1510,6 +1510,8 @@ export const VI = {
   "title.student": "Học sinh gương mẫu",
   "title.walk": "Bàn chân đẫm mồ hôi",
   "title.errand": "Làm việc thần tốc",
+  "title.hobby": "Mê câu cá",
+  "title.angler": "Cần thủ",
   "title.tab": "Danh hiệu",
   "rank.board": "Xếp hạng tuần",
 };

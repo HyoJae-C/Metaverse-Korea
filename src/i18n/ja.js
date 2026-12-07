@@ -1513,6 +1513,8 @@ export const JA = {
   "title.student": "模範生",
   "title.walk": "汗だくの足の裏",
   "title.errand": "特急おしごと",
+  "title.hobby": "趣味は釣り",
+  "title.angler": "釣り師",
   "title.tab": "称号",
   "rank.board": "週間ランキング",
 };

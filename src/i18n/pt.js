@@ -1502,6 +1502,8 @@ export const PT = {
   "title.student": "Aluno exemplar",
   "title.walk": "Sola suada",
   "title.errand": "Tarefas expressas",
+  "title.hobby": "Pescador nas horas vagas",
+  "title.angler": "Pescador experiente",
   "title.tab": "Títulos",
   "rank.board": "Ranking semanal",
 };

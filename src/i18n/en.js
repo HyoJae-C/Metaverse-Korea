@@ -1512,6 +1512,8 @@ export const EN = {
   "title.student": "Model Student",
   "title.walk": "Sweaty Soles",
   "title.errand": "Express Errands",
+  "title.hobby": "Fishing Hobbyist",
+  "title.angler": "Angler",
   "title.tab": "Titles",
   "rank.board": "Weekly Ranking",
 };

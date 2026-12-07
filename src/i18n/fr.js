@@ -1510,6 +1510,8 @@ export const FR = {
   "title.student": "Élève modèle",
   "title.walk": "Semelles en sueur",
   "title.errand": "Missions express",
+  "title.hobby": "Pêcheur du dimanche",
+  "title.angler": "Pêcheur chevronné",
   "title.tab": "Titres",
   "rank.board": "Classement de la semaine",
 };

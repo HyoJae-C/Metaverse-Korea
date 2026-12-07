@@ -1513,6 +1513,8 @@ export const KO = {
   "title.student": "모범생",
   "title.walk": "땀나는 발바닥",
   "title.errand": "특급 일처리",
+  "title.hobby": "취미는 낚시",
+  "title.angler": "낚시꾼",
   "title.tab": "칭호",
   "rank.board": "주간 랭킹",
 };

@@ -1513,6 +1513,8 @@ export const ZH = {
   "title.student": "模范生",
   "title.walk": "汗流浃背的脚底",
   "title.errand": "特快办事员",
+  "title.hobby": "爱好是钓鱼",
+  "title.angler": "钓鱼达人",
   "title.tab": "称号",
   "rank.board": "每周排行",
 };

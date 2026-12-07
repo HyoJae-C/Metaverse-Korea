@@ -1510,6 +1510,8 @@ export const ID = {
   "title.student": "Murid Teladan",
   "title.walk": "Telapak Berkeringat",
   "title.errand": "Tugas Kilat",
+  "title.hobby": "Hobi Memancing",
+  "title.angler": "Pemancing Andal",
   "title.tab": "Gelar",
   "rank.board": "Peringkat Mingguan",
 };

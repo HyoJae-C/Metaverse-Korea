@@ -9,6 +9,14 @@
 --   walk   땀나는 발바닥  title_settings.walk_steps (100,000) steps on foot that week
 --   errand 특급 일처리    title_settings.errand_n (75) daily missions done that week
 --                         (15 a day: five full days), from their reward receipts
+--   hobby  취미는 낚시    title_settings.fish_n (300) fish landed that week
+--   angler 낚시꾼        title_settings.angler_n (10) ★3–★5 fish landed that week
+--
+-- Fishing: the game decides which fish bites (core/fishing.js), so the
+-- server only checks the clock. Each fish kept goes to title_fish_landed();
+-- one landed sooner than title_settings.fish_gap (3 s, below the quickest
+-- cast, bite and reel) after the last one is not counted, and auto fishing
+-- (about 100 s a fish, never ★3+) needs fish_gap_auto (60 s).
 --
 -- Investing, all from the server's own records: what the player's
 -- investments were worth when the week began and when it ended (units held,
@@ -32,6 +40,7 @@
 --
 -- Operator:
 --   update public.title_settings set fund_min = 1000000, bike_max = 20, foot_max = 13, walk_steps = 100000, errand_n = 75;
+--   update public.title_settings set fish_n = 300, angler_n = 10, fish_gap = 3, fish_gap_auto = 60;
 --   This week's investing: select * from public.title_scores('rich', public.title_week());
 
 alter table public.title_settings add column if not exists fund_min bigint not null default 1000000 check (fund_min >= 0);
@@ -39,10 +48,59 @@ alter table public.title_settings add column if not exists bike_max real not nul
 alter table public.title_settings add column if not exists foot_max real not null default 13 check (foot_max > 0);
 alter table public.title_settings add column if not exists walk_steps int not null default 100000 check (walk_steps > 0);
 alter table public.title_settings add column if not exists errand_n int not null default 75 check (errand_n > 0);
+alter table public.title_settings add column if not exists fish_n int not null default 300 check (fish_n > 0);
+alter table public.title_settings add column if not exists angler_n int not null default 10 check (angler_n > 0);
+alter table public.title_settings add column if not exists fish_gap real not null default 3 check (fish_gap >= 0);
+alter table public.title_settings add column if not exists fish_gap_auto real not null default 60 check (fish_gap_auto >= 0);
 
 alter table public.title_holders drop constraint if exists title_holders_kind_check;
 alter table public.title_holders add constraint title_holders_kind_check
-  check (kind in ('job', 'delivery', 'saver', 'rich', 'fund', 'bike', 'student', 'walk', 'errand'));
+  check (kind in ('job', 'delivery', 'saver', 'rich', 'fund', 'bike', 'student', 'walk', 'errand', 'hobby', 'angler'));
+
+-- ---------- fishing ----------
+create table if not exists public.title_fish (
+  user_id uuid not null references auth.users (id) on delete cascade,
+  week timestamptz not null,
+  n int not null default 0,    -- fish landed
+  rare int not null default 0, -- of them ★3–★5
+  last_at timestamptz,         -- the last one counted
+  primary key (user_id, week)
+);
+alter table public.title_fish enable row level security;
+revoke all on public.title_fish from anon, authenticated;
+
+create table if not exists public.title_fish_last (
+  user_id uuid primary key references auth.users (id) on delete cascade,
+  at timestamptz not null
+);
+alter table public.title_fish_last enable row level security;
+revoke all on public.title_fish_last from anon, authenticated;
+
+-- A fish I kept: p_rarity 1–5 (the game's), p_auto when auto fishing caught it.
+create or replace function public.title_fish_landed(p_rarity int, p_auto boolean default false) returns jsonb
+language plpgsql volatile security definer set search_path = public as $$
+declare
+  uid uuid := auth.uid();
+  w timestamptz := public.title_week();
+  s public.title_settings;
+  prev timestamptz;
+begin
+  if uid is null then return jsonb_build_object('status', 'signin'); end if;
+  if p_rarity is null or p_rarity < 1 or p_rarity > 5 then return jsonb_build_object('status', 'bad'); end if;
+  if p_auto and p_rarity >= 3 then return jsonb_build_object('status', 'bad'); end if; -- (auto fishing never hooks ★3+)
+  select * into s from public.title_settings where id = 1;
+  select at into prev from public.title_fish_last where user_id = uid for update;
+  insert into public.title_fish_last (user_id, at) values (uid, now())
+    on conflict (user_id) do update set at = excluded.at;
+  if prev is not null and now() - prev < make_interval(secs => case when p_auto then s.fish_gap_auto else s.fish_gap end) then
+    return jsonb_build_object('status', 'fast');
+  end if;
+  insert into public.title_fish (user_id, week, n, rare, last_at) values (uid, w, 1, (p_rarity >= 3)::int, now())
+    on conflict (user_id, week) do update set n = title_fish.n + 1, rare = title_fish.rare + (p_rarity >= 3)::int, last_at = now();
+  return jsonb_build_object('status', 'ok');
+end $$;
+revoke all on function public.title_fish_landed(int, boolean) from public, anon;
+grant execute on function public.title_fish_landed(int, boolean) to authenticated;
 
 -- ---------- bike and steps ----------
 create table if not exists public.title_move (
@@ -121,6 +179,12 @@ language sql stable security definer set search_path = public as $$
   from public.coin_ledger l
   where l.kind = 'earn' and l.note = 'ledger.mission' and l.n > 0 and l.at >= w and l.at < w + interval '7 days'
   group by l.user_id
+  union all
+  select f.user_id, 'hobby', f.n::bigint, (select fish_n from public.title_settings where id = 1)::bigint
+  from public.title_fish f where f.week = w
+  union all
+  select f.user_id, 'angler', f.rare::bigint, (select angler_n from public.title_settings where id = 1)::bigint
+  from public.title_fish f where f.week = w
 $$;
 revoke all on function public.title_goals(timestamptz) from public, anon, authenticated;
 
@@ -239,7 +303,7 @@ begin
   return jsonb_build_object('status', 'ok', 'until', (extract(epoch from w + interval '7 days') * 1000)::bigint)
     || coalesce((select jsonb_object_agg(k, coalesce((select jsonb_agg(n.name) from public.title_holders h
          join public.player_names n using (user_id) where h.week = w - interval '7 days' and h.kind = k), '[]'::jsonb))
-       from unnest(array['job', 'delivery', 'saver', 'rich', 'fund', 'bike', 'student', 'walk', 'errand']) k), '{}'::jsonb);
+       from unnest(array['job', 'delivery', 'saver', 'rich', 'fund', 'bike', 'student', 'walk', 'errand', 'hobby', 'angler']) k), '{}'::jsonb);
 end $$;
 revoke all on function public.title_wearers() from public;
 grant execute on function public.title_wearers() to anon, authenticated;
@@ -268,8 +332,9 @@ begin
     'study', jsonb_build_object('days', coalesce((select n from public.title_study(w) where user_id = uid), 0)),
     'goals', (select jsonb_object_agg(gk.id, jsonb_build_object(
         'n', coalesce((select g.n from public.title_goals(w) g where g.user_id = uid and g.kind = gk.id), 0),
-        'need', case gk.id when 'student' then s.student_days when 'walk' then s.walk_steps else s.errand_n end))
-      from unnest(array['student', 'walk', 'errand']) as gk (id), public.title_settings s where s.id = 1));
+        'need', case gk.id when 'student' then s.student_days when 'walk' then s.walk_steps
+                          when 'hobby' then s.fish_n when 'angler' then s.angler_n else s.errand_n end))
+      from unnest(array['student', 'walk', 'errand', 'hobby', 'angler']) as gk (id), public.title_settings s where s.id = 1));
   foreach k in array array['job', 'delivery', 'saver', 'rich', 'fund', 'bike'] loop
     my_n := null; my_at := null;
     select s.n, s.last_at into my_n, my_at from public.title_scores(k, w) s where s.user_id = uid;
