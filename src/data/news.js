@@ -5,6 +5,19 @@
 // language (繁體中文 is made from zh; a language left out reads the English).
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
+  { d: '2026-12-08', e: '🎲', t: {
+    en: "Board games: tapping ✕ or the back button by mistake no longer drops you out. The game asks first",
+    ko: "보드게임 중 실수로 ✕나 뒤로가기를 눌러도 바로 나가지지 않아요. 나갈지 먼저 물어봐요",
+    ja: "ボードゲーム中に✕や戻るを押しても、すぐには抜けません。先に確認します",
+    zh: "玩桌游时误按✕或返回键不会直接退出了，会先问你一次",
+    es: "Juegos de mesa: si tocas ✕ o atrás por error, ya no sales. Primero te pregunta",
+    fr: "Jeux de société : toucher ✕ ou retour par erreur ne te fait plus sortir. Le jeu demande d'abord",
+    id: "Permainan papan: salah tekan ✕ atau tombol kembali tidak langsung keluar. Ditanya dulu",
+    th: "บอร์ดเกม: เผลอกด ✕ หรือย้อนกลับจะไม่หลุดออกทันที เกมจะถามก่อน",
+    vi: "Board game: lỡ bấm ✕ hay nút quay lại không bị thoát ngay nữa. Game sẽ hỏi trước",
+    pt: "Jogos de tabuleiro: tocar ✕ ou voltar sem querer não te tira mais do jogo. Ele pergunta antes",
+    ar: "ألعاب الطاولة: الضغط على ✕ أو زر الرجوع بالخطأ لا يخرجك فورًا. تسألك اللعبة أولًا",
+  } },
   { d: '2026-12-08', e: '🎄', t: {
     en: "Christmas Home Pop-up in Seongsu until 30 Dec: a wreath, a mini tree to dress up and neon signs",
     ko: "성수에 크리스마스 홈 팝업 오픈(12월 30일까지): 리스, 장식과 불빛을 거는 미니 트리, 벽 네온사인",
@@ -147,18 +160,5 @@ export const NEWS = [
     vi: "Jongmyo: giờ có thể băng qua lối đá giữa, lối của linh hồn. Nếu được, hãy đi lối hai bên",
     pt: "Jongmyo: agora dá para cruzar o caminho de pedra do meio, o dos espíritos. Se puder, vá pelos lados",
     ar: "جونغميو: يمكنك الآن عبور الممر الحجري الأوسط، طريق الأرواح. إن أمكن، امشِ على الممرين الجانبيين",
-  } },
-  { d: '2026-12-04', e: '🔥', t: {
-    en: "Study streak at the academy: answer 10 words a day, and every 7 days in a row pays ₩30,000",
-    ko: "어학당 연속 공부: 하루 10문제씩 풀면 7일 연속마다 30,000원 보너스",
-    ja: "語学堂で連続学習：1日10問解いて、7日連続ごとに30,000ウォン",
-    zh: "语学堂连续学习：每天答10题，每连续7天得30,000韩元",
-    es: "Racha de estudio: responde 10 palabras al día y cada 7 días seguidos ganas ₩30.000",
-    fr: "Série d'étude : 10 mots par jour, et chaque 7 jours d'affilée rapporte 30 000 ₩",
-    id: "Belajar beruntun: jawab 10 kata sehari, tiap 7 hari berturut-turut dapat ₩30.000",
-    th: "เรียนต่อเนื่อง: ตอบวันละ 10 คำ ทุก 7 วันติดกันรับ ₩30,000",
-    vi: "Chuỗi học: trả lời 10 từ mỗi ngày, cứ 7 ngày liên tiếp được ₩30.000",
-    pt: "Sequência de estudo: 10 palavras por dia e a cada 7 dias seguidos ganhe ₩30.000",
-    ar: "دراسة متتالية: أجب عن 10 كلمات يوميًا، وكل 7 أيام متتالية تربح 30,000 وون",
   } },
 ];
