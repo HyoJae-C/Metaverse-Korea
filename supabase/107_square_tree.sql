@@ -1,4 +1,4 @@
--- 106: the big tree on Seongsu Square that everyone decorates together
+-- 107: the big tree on Seongsu Square that everyone decorates together
 -- (같이 꾸미는 트리, Yozi 2026-12-07). In December each player can hang one
 -- ornament a day (Korean day), free: a shape, a colour and a wish from the
 -- game's lists, with their name. Everyone sees the newest 240 on the tree.

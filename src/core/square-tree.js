@@ -9,7 +9,7 @@
 // viewer's language), so there is nothing to moderate. Nothing is paid and
 // nothing is won: it is decoration only.
 //
-// On the server (supabase/106_square_tree.sql) one function checks the
+// On the server (supabase/107_square_tree.sql) one function checks the
 // day's limit and hangs the ornament; a request id per ornament makes a
 // double tap hang one. Without the server (local play, tests) the ornaments
 // stay in this browser.

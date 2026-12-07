@@ -8,7 +8,7 @@ const KST = (y, mo, d, h = 12) => Date.UTC(y, mo - 1, d, h - 9);
 const ask = (o = {}) => ({ requestId: 'r' + Math.random(), shape: 1, color: 2, wish: 0, name: 'Yozi', ...o });
 
 test('the server\'s numbers match the game\'s', () => {
-  const sql = readFileSync(new URL('../supabase/106_square_tree.sql', import.meta.url), 'utf8');
+  const sql = readFileSync(new URL('../supabase/107_square_tree.sql', import.meta.url), 'utf8');
   assert.match(sql, new RegExp(`daily_limit int not null default ${TREE.dailyLimit} `));
   assert.match(sql, new RegExp(`shape smallint not null check \\(shape between 0 and ${SHAPES.length - 1}\\)`));
   assert.match(sql, new RegExp(`color smallint not null check \\(color between 0 and ${COLORS.length - 1}\\)`));
