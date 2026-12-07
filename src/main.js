@@ -2191,6 +2191,7 @@ const shop = new ShopUI({
   owns: (id) => inventory.has(id),
   howMany: (id) => inventory.count(id),
   canBuyMore: (id) => inventory.canAdd(id),
+  timedLeft: (id) => (ITEMS[id]?.secs && inventory.has(id) ? { days: timedWear.left(id), more: timedWear.canExtend(id) } : null), // (a Christmas piece: days left, and may it get 7 more)
   hasUmbrella: () => hasUmbrella(),
   onUmbrella: (product) => buyUmbrella(product),
   onOutfit: (product) => outfitAction(product.item || product.outfit),
@@ -2218,17 +2219,21 @@ const shop = new ShopUI({
   // Lighting shops: a lamp for your home (core/furniture.js), placed with Decorate.
   onFurniture: (product) => {
     const id = product.furniture;
-    if (!inventory.canAdd(id)) return; // (most home pieces can be bought again: a second chair)
+    const extend = inventory.has(id) && timedWear.canExtend(id); // (a Christmas piece bought again: 7 more days, once: core/xmas-decor.js)
+    if (!extend && !inventory.canAdd(id)) return; // (most home pieces can be bought again: a second chair)
     if (furnitureById(id)?.mount && !product.mount) return void decorGame.pickMount(product, (mount) => shop.onFurniture({ ...product, mount })); // (a big TV: on a stand or on the wall? game/tv.js)
     const coins = coinsFor(product.price), note = { name: product.name, at: (interior?.store || shop.store)?.name }; // (shop.store: a stand on the street, the greenhouse's pot plants)
     if (!wallet.spend(coins, note)) { shop.toast(fmt(L(DINE_TEXT.poor), { n: coins })); return; }
-    inventory.addCopy(id);
-    receipts[inventory.count(id) > 1 ? 'recordCopy' : 'record'](id, coins, wallet.lastOp, note); // (every item keeps its server receipt, one per copy)
+    if (extend) { receipts.recordExt(id, wallet.lastOp); timedWear.extend(id); } else {
+      inventory.addCopy(id);
+      receipts[inventory.count(id) > 1 ? 'recordCopy' : 'record'](id, coins, wallet.lastOp, note); // (every item keeps its server receipt, one per copy)
+      timedWear.bought(id);
+    }
     refreshWallet();
     labelDecor();
     sfx.pop?.();
     clerk && say(clerk, $('labels'), ['감사합니다!', 'gamsahamnida!', 'Thank you!']);
-    shop.toast(fmt(L(HOME_TEXT.bought), { name: localName(product.name, getLanguage()) }));
+    shop.toast(extend ? t('xmas.more', { d: timedWear.left(id) }) : ITEMS[id]?.treeDeco ? t('xmas.forTree') : fmt(L(HOME_TEXT.bought), { name: localName(product.name, getLanguage()) }));
   },
   rentLeft: (product) => (isRenting(hanbokRental.rental, product.rent) ? timeLeft(hanbokRental.rental) : 0),
   wearing: (id) => isWorn(ITEMS[id], myLook),
@@ -3012,6 +3017,7 @@ const timedWear = createTimedWear({
   get myLook() { return myLook; }, set myLook(v) { myLook = v; },
   inventory, receipts, setLook, shop, refreshItems: () => refreshItems(),
   garage, reRide: () => { if (riding === 1) me.setBike(1, garage.rideSpec()); },
+  timedHomeGone: () => { try { decorGame.timedGone(); } catch { /* (before the home code is made) */ } },
 });
 // Gifts for friends in the same shop, friends only. (game/gifts.js)
 giftsGame = createGifts({
@@ -3086,7 +3092,7 @@ function enterStore(item, walkIn = null) {
   // notice that your home is now at Modumodu Foret.
   if (item.store.movedTo) { shop.toast(t('home.moved'), 7000); return; }
   // A place closed for now (game/live-stage.js LIVE_CAFE_CLOSED): a note at the door.
-  if (placeClosed(item.store)) { shop.toast('🔒 ' + t('live.closed'), 6000); return; }
+  if (placeClosed(item.store)) { shop.toast('🔒 ' + t(item.store.until ? 'xmas.over' : 'live.closed'), 6000); return; }
   // A home is the size of its level (core/home-stages.js): mine, or the
   // host's when visiting. A room built at another size is built again.
   if (item.store.category === 'home' && !item.homeSized) return decorGame.sizeHome(item).then((it) => {

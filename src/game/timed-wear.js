@@ -1,7 +1,7 @@
 // Limited-time clothes (core/timed-wear.js) and the skin clinic's 7-day shine: the clock starts when you buy
 // one; when its days are up it leaves the closet (taken off first if worn),
 // with a note. Checked now and every 5 seconds.
-import { loadTimed, saveTimed, startTimed, dueTimed, daysLeft } from '../core/timed-wear.js';
+import { loadTimed, saveTimed, startTimed, dueTimed, daysLeft, canExtend, extendTimed } from '../core/timed-wear.js';
 import { ITEMS, isWorn, unownedWorn } from '../core/inventory.js';
 import { saveLook } from '../core/look-editor.js';
 import { t, getLanguage, localName } from '../core/i18n.js';
@@ -41,6 +41,7 @@ export function createTimedWear(game) {
       }
       inventory.remove(id);
       receipts.forget(id);
+      if (it.xmas) game.timedHomeGone?.(); // (a Christmas piece standing at home goes from the room: game/decor.js)
       shop.closeProduct?.(); // (an open shop card would still say Take off)
       shop.toast(t('timed.gone', { name: localName(it.name, getLanguage()) }));
       game.refreshItems?.();
@@ -74,6 +75,14 @@ export function createTimedWear(game) {
       saveTimed(map);
     },
     left: (id) => daysLeft(map, id),
+    // A Christmas home piece bought again: 7 more days, once (core/timed-wear.js).
+    canExtend: (id) => !!ITEMS[id]?.secs && canExtend(map, id, ITEMS[id].secs),
+    extend(id) {
+      const secs = ITEMS[id]?.secs;
+      if (!secs) return;
+      map = extendTimed(map, id, secs);
+      saveTimed(map);
+    },
     tick,
   };
 }
