@@ -3,12 +3,12 @@
 // - Name tags: others' titles show once the server confirms them; mine shows
 //   while I hold it, and comes off by itself when the week is over.
 // - 🏆 the ranking board on the square (with the notice boards) and the
-//   🏅 titles tab in the bag: their windows (ui/titles-ui.js) load on first use.
+//   🏅 titles window (tap your own name tag): their windows (ui/titles-ui.js) load on first use.
 import { TitleCheck, TITLE_ICON, weekEnd, isTitle } from '../core/titles.js';
 import { t } from '../core/i18n.js';
 
 // game: { cloud, nickname (getter), myLook (getter), wear(patch), restyleMe(),
-//   rerenderBag() }
+// }
 export function createWeeklyTitles(game) {
   const call = async (fn) => {
     const client = game.cloud.client;
@@ -34,7 +34,7 @@ export function createWeeklyTitles(game) {
     const worn = game.myLook?.ttl;
     if (worn && !mine.has(worn)) game.wear({ ttl: null });
     else game.restyleMe();
-    game.rerenderBag?.();
+    if (ui?.open && ui.view === 'tag') ui.render();
     clearTimeout(timer);
     timer = setTimeout(() => { check.forget(); refreshMine(); }, Math.min(2 ** 31 - 1, weekEnd(Date.now()) - Date.now() + 5000));
   }
@@ -46,7 +46,6 @@ export function createWeeklyTitles(game) {
     worn: () => game.myLook?.ttl || null,
     name: () => game.nickname,
     wear: (id) => { game.wear({ ttl: id && mine.has(id) ? id : null }); },
-    rerenderBag: () => game.rerenderBag?.(),
     titleText,
   }), (e) => { kit = null; throw e; }));
   let ui = null;
@@ -63,15 +62,8 @@ export function createWeeklyTitles(game) {
     start: () => { refreshMine().catch(() => {}); },
     // 🏆 at the ranking board.
     openBoard: () => loadKit().then((k) => { ui = k; k.showBoard(); refreshMine().catch(() => {}); }, () => {}),
-    // The bag's 🏅 tab: { nodes, count }.
-    bagTab: () => {
-      if (ui) return ui.bagTab();
-      loadKit().then((k) => { ui = k; game.rerenderBag?.(); }, () => {});
-      const p = document.createElement('p');
-      p.className = 'fine';
-      p.textContent = '…';
-      return { nodes: [p], count: mine.size };
-    },
+    // 🏅 my titles: tapping my own name tag.
+    openTag: () => loadKit().then((k) => { ui = k; k.showTag(); refreshMine().catch(() => {}); }, () => {}),
     get count() { return mine.size; },
     walk: () => { walking = true; },
     walked: () => walking,
