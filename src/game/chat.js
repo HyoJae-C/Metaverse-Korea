@@ -402,7 +402,7 @@ export function createChat(game) {
     // Fetch the newest lines of each chat once, for unread counts and previews.
     if (!refreshFriends.primed) {
       refreshFriends.primed = true;
-      for (const k of [FRIENDS_ALL, ...friendList.friends.map((f) => f.uid)]) {
+      for (const k of friendList.friends.map((f) => f.uid)) { // ("All friends" is gone, Yozi 12-08)
         st.history(k).then((h) => { if (Array.isArray(h) && st === friendBackend) { friendInbox.add(h); friendsUi.loaded.add(k); refreshFriendBadge(); friendsUi.update(); } });
       }
     }

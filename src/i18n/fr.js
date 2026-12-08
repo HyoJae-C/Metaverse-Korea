@@ -914,6 +914,8 @@ export const FR = {
   'friends.statusPh': "Message d'humeur",
   'friends.statusAdd': "✏️ Message d'humeur",
   'friends.save': "Enregistrer",
+  'friends.onlineOn': "Mes amis voient quand je suis en ligne",
+  'friends.onlineOff': "Masqué pour mes amis",
   'friends.newRoom': "Nouveau groupe",
   'friends.roomNamePh': "Nom du groupe",
   'friends.make': "Créer",

@@ -909,6 +909,8 @@ export const PT = {
   "friends.statusPh": "Recado",
   "friends.statusAdd": "✏️ Recado",
   "friends.save": "Salvar",
+  'friends.onlineOn': "Amigos veem quando estou online",
+  'friends.onlineOff': "Escondido dos amigos",
   'friends.newRoom': "Novo grupo",
   'friends.roomNamePh': "Nome do grupo",
   'friends.make': "Criar",

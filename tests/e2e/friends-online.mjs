@@ -59,6 +59,9 @@ try {
   const dots = await page.$$eval('#friends-panel .fr-conv', (els) => Object.fromEntries(els.map((e) => [e.querySelector('.fr-name').textContent, e.querySelector('.fr-dot')?.className || ''])));
   if (!/fr-on/.test(dots['Mina Online']) || !/fr-away/.test(dots['Sora Idle']) || !/fr-off/.test(dots['Joon Gone']) || dots['All friends']) throw new Error('dots: ' + JSON.stringify(dots));
   const box = '#friends-panel .fr-online-switch input';
+  // (a line under adding a friend; tap it to open the switch)
+  if (!/🟢/.test(await page.textContent('#friends-panel .fr-online-tab'))) throw new Error('online line should say shown');
+  await page.click('#friends-panel .fr-online-tab');
   if (!(await page.isChecked(box))) throw new Error('switch should be on by default');
   if (shotDir) await page.screenshot({ path: shotDir + '/online-panel.png' });
 
@@ -70,6 +73,7 @@ try {
     return s.hidden?.[me] === true;
   }, null, { timeout: 5000 });
   if (await page.isChecked(box)) throw new Error('switch did not turn off');
+  await page.waitForFunction(() => /⚪/.test(document.querySelector('#friends-panel .fr-online-tab')?.textContent || ''), null, { timeout: 5000 });
   if (errors.length) throw new Error('page errors: ' + errors.join(' | '));
   ok = true;
   console.log('friends online e2e: ok');

@@ -919,6 +919,8 @@ export const EN = {
   'friends.statusPh': "Status message",
   'friends.statusAdd': "✏️ Status message",
   'friends.save': "Save",
+  'friends.onlineOn': "Friends see when I'm online",
+  'friends.onlineOff': "Hidden from friends",
   'friends.newRoom': "New group chat",
   'friends.roomNamePh': "Room name",
   'friends.make': "Make",

@@ -914,6 +914,8 @@ export const AR = {
   'friends.statusPh': "رسالة الحالة",
   'friends.statusAdd': "✏️ رسالة الحالة",
   'friends.save': "حفظ",
+  'friends.onlineOn': "يرى أصدقائي متى أكون متصلًا",
+  'friends.onlineOff': "مخفي عن الأصدقاء",
   'friends.newRoom': "مجموعة جديدة",
   'friends.roomNamePh': "اسم المجموعة",
   'friends.make': "إنشاء",

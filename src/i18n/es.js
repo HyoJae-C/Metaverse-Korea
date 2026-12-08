@@ -913,6 +913,8 @@ export const ES = {
   'friends.statusPh': "Estado",
   'friends.statusAdd': "✏️ Estado",
   'friends.save': "Guardar",
+  'friends.onlineOn': "Mis amigos ven cuándo estoy conectado",
+  'friends.onlineOff': "Oculto para mis amigos",
   'friends.newRoom': "Nuevo grupo",
   'friends.roomNamePh': "Nombre del grupo",
   'friends.make': "Crear",

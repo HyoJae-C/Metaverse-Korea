@@ -2,7 +2,8 @@
 // LocalFriends here), the full-screen panel and typing a status message.
 //   ＋ in Chats → name the room, pick two friends → Make: the room opens with
 //   a grey notice; a message goes in; ☰ renames it, invites a third friend,
-//   and Leave takes it off the list. "All friends" is read only.
+//   and Leave takes it off the list. "All friends" is gone; adding a friend
+//   sits right under the title.
 //   On a phone the panel fills the screen and never scrolls sideways; a
 //   refresh while typing a status message keeps what was typed.
 // Local play, like profile-face.mjs:
@@ -59,6 +60,11 @@ try {
   if (vw > 600 && box.h < vh - 40) throw new Error('not full height: ' + JSON.stringify(box));
   if (box.sw > box.cw + 1) throw new Error('scrolls sideways: ' + JSON.stringify(box));
 
+  step = 'adding a friend sits right under the title';
+  const order = await page.$$eval('#friends-panel > *', (els) => els.map((e) => e.className));
+  const iBrand = order.findIndex((c) => /fr-brand/.test(c)), iAdd = order.findIndex((c) => /fr-add/.test(c)), iMe = order.findIndex((c) => /fr-me/.test(c));
+  if (!(iBrand < iAdd && iAdd < iMe)) throw new Error('order: ' + JSON.stringify(order));
+
   step = 'a status message survives a refresh while typing';
   await page.click('#friends-panel .fr-status-pill.mine');
   await page.fill('#friends-panel .fr-status-form input', '성수 산책 중');
@@ -77,8 +83,7 @@ try {
   step = 'making a room';
   await page.click('#friends-panel .fr-tab[data-tab=chats]');
   await page.waitForSelector('#friends-panel .fr-new-room', { timeout: 5000 });
-  const allRow = await page.textContent('#friends-panel .fr-room.ro');
-  if (!/All friends/.test(allRow) || !/Read only/.test(allRow)) throw new Error('All friends row: ' + allRow);
+  if ((await page.textContent('#friends-panel')).includes('All friends')) throw new Error('All friends still listed');
   await page.click('#friends-panel .fr-new-room');
   await page.waitForSelector('#friends-panel .fr-pick-row', { timeout: 5000 });
   await page.fill('#friends-panel .fr-room-name input', 'Fishing club');
@@ -132,12 +137,6 @@ try {
   const room = await page.textContent('#friends-panel .fr-room:has(.fr-room-face)');
   if (!/Han river crew/.test(room) || !/4/.test(room)) throw new Error('room row: ' + room);
   if (shotDir) await page.screenshot({ path: shotDir + '/gr-chats.png' });
-
-  step = 'All friends is read only';
-  await page.click('#friends-panel .fr-room.ro');
-  await page.waitForSelector('#friends-panel .fr-readonly', { timeout: 5000 });
-  if (await page.$('#friends-panel .fr-send')) throw new Error('All friends still has an input');
-  await page.click('#friends-panel .fr-back');
 
   step = 'leaving';
   await page.click('#friends-panel .fr-room:has(.fr-room-face)');

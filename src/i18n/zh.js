@@ -920,6 +920,8 @@ export const ZH = {
   'friends.statusPh': "个性签名",
   'friends.statusAdd': "✏️ 个性签名",
   'friends.save': "保存",
+  'friends.onlineOn': "在线状态：好友可见",
+  'friends.onlineOff': "在线状态：已隐藏",
   'friends.newRoom': "新建群聊",
   'friends.roomNamePh': "群名称",
   'friends.make': "创建",

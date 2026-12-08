@@ -914,6 +914,8 @@ export const ID = {
   'friends.statusPh': "Pesan status",
   'friends.statusAdd': "✏️ Pesan status",
   'friends.save': "Simpan",
+  'friends.onlineOn': "Teman bisa lihat saat aku online",
+  'friends.onlineOff': "Disembunyikan dari teman",
   'friends.newRoom': "Grup baru",
   'friends.roomNamePh': "Nama grup",
   'friends.make': "Buat",

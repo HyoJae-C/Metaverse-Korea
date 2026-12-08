@@ -920,6 +920,8 @@ export const KO = {
   'friends.statusPh': "상태메시지",
   'friends.statusAdd': "✏️ 상태메시지",
   'friends.save': "저장",
+  'friends.onlineOn': "내 접속 상태: 친구에게 보여 주는 중",
+  'friends.onlineOff': "내 접속 상태: 숨김",
   'friends.newRoom': "새 그룹방",
   'friends.roomNamePh': "방 이름",
   'friends.make': "만들기",

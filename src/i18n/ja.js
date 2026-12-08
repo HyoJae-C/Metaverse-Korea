@@ -920,6 +920,8 @@ export const JA = {
   'friends.statusPh': "ステータスメッセージ",
   'friends.statusAdd': "✏️ ステータスメッセージ",
   'friends.save': "保存",
+  'friends.onlineOn': "オンライン状態：フレンドに表示中",
+  'friends.onlineOff': "オンライン状態：非表示",
   'friends.newRoom': "新しいグループ",
   'friends.roomNamePh': "ルーム名",
   'friends.make': "作成",

@@ -914,6 +914,8 @@ export const TH = {
   'friends.statusPh': "ข้อความสถานะ",
   'friends.statusAdd': "✏️ ข้อความสถานะ",
   'friends.save': "บันทึก",
+  'friends.onlineOn': "เพื่อนเห็นเมื่อฉันออนไลน์",
+  'friends.onlineOff': "ซ่อนจากเพื่อน",
   'friends.newRoom': "กลุ่มใหม่",
   'friends.roomNamePh': "ชื่อกลุ่ม",
   'friends.make': "สร้าง",

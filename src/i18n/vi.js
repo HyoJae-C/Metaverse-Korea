@@ -914,6 +914,8 @@ export const VI = {
   'friends.statusPh': "Trạng thái",
   'friends.statusAdd': "✏️ Trạng thái",
   'friends.save': "Lưu",
+  'friends.onlineOn': "Bạn bè thấy khi tôi trực tuyến",
+  'friends.onlineOff': "Đang ẩn với bạn bè",
   'friends.newRoom': "Nhóm mới",
   'friends.roomNamePh': "Tên nhóm",
   'friends.make': "Tạo",
