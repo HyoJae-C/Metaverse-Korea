@@ -903,6 +903,8 @@ export const ZH = {
   'friends.myFace': "我的头像",
   'friends.faceHint': "点一下选择头像",
   'friends.faceNote': "会显示在好友列表和你的消息旁边。",
+  'friends.faceMe': "我的角色",
+  'friends.faceDone': "完成",
   'look.tee': 'T恤颜色',
   'credit.chars': '角色',
   'dal.aboard': "已登乘！{t} 后升空",

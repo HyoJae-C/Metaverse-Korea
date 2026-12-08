@@ -896,6 +896,8 @@ export const ES = {
   'friends.myFace': "Mi cara",
   'friends.faceHint': "Toca para elegir tu cara",
   'friends.faceNote': "Tus amigos la ven en su lista y junto a tus mensajes.",
+  'friends.faceMe': "Mi personaje",
+  'friends.faceDone': "Listo",
   'look.tee': 'Color de la camiseta',
   'credit.chars': 'Personajes',
   'dal.aboard': "¡A bordo! Despega en {t}",

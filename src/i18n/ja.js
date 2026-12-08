@@ -903,6 +903,8 @@ export const JA = {
   'friends.myFace': "自分の顔",
   'friends.faceHint': "タップして顔を選ぼう",
   'friends.faceNote': "フレンドのリストと自分のメッセージの横に表示されます。",
+  'friends.faceMe': "自分のキャラ",
+  'friends.faceDone': "完了",
   'look.tee': 'Tシャツの色',
   'credit.chars': 'キャラクター',
   'dal.aboard': "搭乗しました！{t} 後に離陸",

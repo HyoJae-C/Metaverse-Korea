@@ -897,6 +897,8 @@ export const VI = {
   'friends.myFace': "Khuôn mặt của tôi",
   'friends.faceHint': "Chạm để chọn khuôn mặt",
   'friends.faceNote': "Bạn bè sẽ thấy trong danh sách bạn bè và cạnh tin nhắn của bạn.",
+  'friends.faceMe': "Nhân vật của tôi",
+  'friends.faceDone': "Xong",
   'look.tee': 'Màu áo phông',
   'credit.chars': 'Nhân vật',
   'dal.aboard': "Đã lên! Cất cánh sau {t}",

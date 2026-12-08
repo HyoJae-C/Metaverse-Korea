@@ -68,11 +68,40 @@
 #friends-panel.phone-look .fr-me .fr-avatar { width: 54px; height: 54px; border-radius: 19px; font-size: 30px; background: #fff3b0; }
 #friends-panel.phone-look .fr-me .fr-name { font-size: 17px; }
 #friends-panel.phone-look .fr-edit { margin-left: auto; padding: 4px 10px; border-radius: 999px; background: #f2f2f2; font-size: 12px; }
-#friends-panel.phone-look .fr-faces { display: grid; gap: 4px; padding: 12px; border-radius: 20px; background: #fff; box-shadow: 0 4px 18px rgba(0, 0, 0, 0.16), inset 0 0 0 1px #ececf0; }
+/* The picker: a pastel card, a little stage on top showing the choice big
+   (with my name and two sparkles), "My character" as a wide first tile. */
+#friends-panel.phone-look .fr-faces {
+  display: grid; gap: 4px; padding: 12px; border-radius: 24px;
+  background: linear-gradient(160deg, #fff7d6, #ffe3ef 55%, #e3efff); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
+}
+#friends-panel.phone-look .fr-stage {
+  position: relative; height: 96px; margin-bottom: 6px; border-radius: 20px; display: grid; place-items: center;
+  background: radial-gradient(circle at 50% 42%, #fff 0 20%, #ffe9a8 21% 42%, #ffd36b 43%);
+}
+#friends-panel.phone-look .fr-stage-face { font-size: 52px; line-height: 1; filter: drop-shadow(0 5px 4px rgba(0, 0, 0, 0.18)); margin-top: -12px; animation: fr-stage-pop 0.3s ease-out; }
+#friends-panel.phone-look .fr-stage-face.pic img { width: 76px; height: 76px; display: block; }
+#friends-panel.phone-look .fr-stage-name { position: absolute; bottom: 7px; padding: 2px 12px; border-radius: 999px; background: #fff; font-size: 12px; }
+#friends-panel.phone-look .fr-spark { position: absolute; font-style: normal; font-size: 15px; animation: fr-twinkle 1.6s ease-in-out infinite; }
+#friends-panel.phone-look .fr-spark.a { left: 22%; top: 14px; }
+#friends-panel.phone-look .fr-spark.b { right: 22%; top: 30px; animation-delay: 0.8s; }
+@keyframes fr-twinkle { 50% { opacity: 0.35; transform: scale(0.8); } }
+@keyframes fr-stage-pop { from { transform: scale(0.7); } }
 #friends-panel.phone-look .fr-faces-title { font-size: 16px; }
+#friends-panel.phone-look .fr-faces .fr-last { color: #8a6a7a; white-space: normal; overflow: visible; }
 #friends-panel.phone-look .fr-face-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 8px; }
-#friends-panel.phone-look .fr-face-pick { all: unset; cursor: pointer; height: 52px; border-radius: 16px; background: #f1f4f8; display: grid; place-items: center; font-size: 28px; }
-#friends-panel.phone-look .fr-face-pick.on { background: #fff3b0; box-shadow: inset 0 0 0 3px #ffd000; }
+#friends-panel.phone-look .fr-face-pick {
+  all: unset; cursor: pointer; height: 52px; border-radius: 18px; display: grid; place-items: center; font-size: 28px;
+  background: rgba(255, 255, 255, 0.85); box-shadow: 0 3px 0 rgba(0, 0, 0, 0.06); transition: transform 0.12s;
+}
+#friends-panel.phone-look .fr-face-pick:active { transform: scale(0.94); }
+#friends-panel.phone-look .fr-face-pick.on { background: #fff; box-shadow: 0 0 0 3px #ff8fb1, 0 6px 12px rgba(255, 120, 160, 0.35); transform: scale(1.06); }
 #friends-panel.phone-look .fr-face-pick:focus-visible { outline: 3px solid #4a90e2; }
+#friends-panel.phone-look .fr-face-me { grid-column: 1 / -1; display: flex; justify-content: center; gap: 10px; font-size: 15px; font-weight: 800; color: #6b3b52; }
+#friends-panel.phone-look .fr-face-me.on { transform: none; }
+#friends-panel.phone-look .fr-me-pic { width: 44px; height: 44px; display: grid; place-items: center; font-size: 26px; }
+#friends-panel.phone-look .fr-face-done { justify-self: stretch; margin-top: 8px; }
+/* A drawn character head instead of an emoji (game/face-portrait.js). */
+#friends-panel.phone-look .pic { overflow: hidden; }
+#friends-panel.phone-look .pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
+#friends-panel.phone-look .drawing { animation: fr-twinkle 1.2s ease-in-out infinite; }
 #friends-panel.phone-look.picking > :not(.ph-status, .sheet-x, .wallet-title, .fr-me, .fr-faces) { opacity: 0.3; pointer-events: none; }
-#friends-panel.phone-look .fr-faces .fr-last { white-space: normal; overflow: visible; }

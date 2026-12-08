@@ -6,8 +6,8 @@
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
   { d: '2026-12-08', e: '🐻', t: {
-    en: "Pick a face for your profile: tap your name at the top of 👥 Friends. Friends see it beside your messages",
-    ko: "👥 친구 창 맨 위 내 이름을 누르면 프로필 얼굴을 고를 수 있어요. 친구 목록과 메시지 옆에 보여요",
+    en: "Pick a profile face or your own character: tap your name at the top of 👥 Friends. It shows by your messages",
+    ko: "👥 친구 창 맨 위 내 이름을 누르면 프로필 얼굴이나 내 캐릭터를 고를 수 있어요. 메시지 옆에 보여요",
     ja: "👥フレンド画面の一番上の自分の名前をタップしてプロフィールの顔を選べます。メッセージの横に表示されます",
     zh: "点👥好友页最上方自己的名字，就能选个人头像。会显示在好友列表和消息旁边",
     es: "Elige una cara para tu perfil: toca tu nombre arriba en 👥 Amigos. Tus amigos la ven junto a tus mensajes",

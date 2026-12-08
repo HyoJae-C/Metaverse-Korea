@@ -897,6 +897,8 @@ export const AR = {
   'friends.myFace': "وجهي",
   'friends.faceHint': "اضغط لاختيار وجهك",
   'friends.faceNote': "يراه أصدقاؤك في قائمة الأصدقاء وبجانب رسائلك.",
+  'friends.faceMe': "شخصيتي",
+  'friends.faceDone': "تم",
   'look.tee': 'لون القميص',
   'credit.chars': 'الشخصيات',
   'dal.aboard': "أنت على متنه! الإقلاع بعد {t}",

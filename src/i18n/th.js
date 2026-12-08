@@ -897,6 +897,8 @@ export const TH = {
   'friends.myFace': "หน้าของฉัน",
   'friends.faceHint': "แตะเพื่อเลือกหน้าของคุณ",
   'friends.faceNote': "เพื่อนจะเห็นในรายชื่อเพื่อนและข้างข้อความของคุณ",
+  'friends.faceMe': "ตัวละครของฉัน",
+  'friends.faceDone': "เสร็จ",
   'look.tee': 'สีเสื้อยืด',
   'credit.chars': 'ตัวละคร',
   'dal.aboard': "ขึ้นแล้ว! ลอยขึ้นในอีก {t}",

@@ -897,6 +897,8 @@ export const ID = {
   'friends.myFace': "Wajahku",
   'friends.faceHint': "Ketuk untuk memilih wajahmu",
   'friends.faceNote': "Temanmu melihatnya di daftar teman dan di samping pesanmu.",
+  'friends.faceMe': "Karakterku",
+  'friends.faceDone': "Selesai",
   'look.tee': 'Warna kaos',
   'credit.chars': 'Karakter',
   'dal.aboard': "Sudah naik! Lepas landas dalam {t}",

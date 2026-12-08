@@ -903,6 +903,8 @@ export const KO = {
   'friends.myFace': "내 얼굴",
   'friends.faceHint': "눌러서 내 얼굴을 골라 보세요",
   'friends.faceNote': "친구들의 친구 목록과 내 메시지 옆에 보여요.",
+  'friends.faceMe': "내 캐릭터",
+  'friends.faceDone': "완료",
   'look.tee': '티셔츠 색',
   'credit.chars': '캐릭터',
   'dal.aboard': "탑승했어요! {t} 뒤에 떠올라요",
