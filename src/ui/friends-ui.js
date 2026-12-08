@@ -12,7 +12,7 @@ export const FRIEND_TEXT = {
   title: { en: 'Friends', ko: '친구', ja: 'フレンド', zh: '好友', es: 'Amigos', id: 'Teman', vi: 'Bạn bè', fr: 'Amis', pt: "Amigos", th: 'เพื่อน', ar: 'الأصدقاء' },
   allFriends: { en: 'All friends', ko: '전체 친구', ja: 'フレンド全員', zh: '全部好友', es: 'Todos mis amigos', id: 'Semua teman', vi: 'Tất cả bạn bè', fr: 'Tous les amis', pt: "Todos os amigos", th: 'เพื่อนทั้งหมด', ar: 'كل الأصدقاء' },
   everyone: { en: 'Everyone nearby', ko: '전체', ja: '全体', zh: '全体', es: 'Todos cerca', id: 'Semua di sekitar', vi: 'Mọi người', fr: 'Tout le monde autour', pt: "Todos por perto", th: 'ทุกคนที่อยู่ใกล้', ar: 'الجميع' },
-  keepNote: { en: 'Chats with friends are saved, so you can read them later. Only you and the friend (or your friends, in All friends) can read them.', ko: '친구와의 대화는 저장돼서 나중에 다시 볼 수 있어요. 나와 그 친구(전체 친구 방은 내 친구들)만 볼 수 있어요.', ja: 'フレンドとの会話は保存され、あとで読み返せます。読めるのは自分と相手（「フレンド全員」は自分のフレンド）だけです。', zh: '和好友的聊天会被保存，之后还能再看。只有你和对方（“全部好友”里是你的好友）能看到。', es: 'Los chats con amigos se guardan para que puedas leerlos después. Solo tú y tu amigo (o tus amigos, en Todos mis amigos) pueden leerlos.', id: 'Obrolan dengan teman disimpan, jadi bisa dibaca lagi nanti. Hanya kamu dan temanmu (atau teman-temanmu, di Semua teman) yang bisa membacanya.', vi: 'Tin nhắn với bạn bè được lưu lại để đọc sau. Chỉ bạn và người đó (hoặc bạn bè của bạn, trong Tất cả bạn bè) đọc được.', fr: 'Les discussions avec les amis sont enregistrées, tu peux donc les lire plus tard. Seuls toi et l\'ami (ou tes amis, dans Tous les amis) pouvez les lire.', pt: "As conversas com amigos ficam salvas, então você pode ler depois. Só você e o amigo (ou seus amigos, em Todos os amigos) podem ler.", th: 'แชทกับเพื่อนจะถูกบันทึกไว้ อ่านย้อนหลังได้ มีแค่คุณกับเพื่อน (หรือเพื่อนทุกคนในเพื่อนทั้งหมด) ที่อ่านได้', ar: 'تُحفظ محادثات الأصدقاء لتقرأها لاحقًا. لا يقرؤها إلا أنت وصديقك (أو أصدقاؤك في «كل الأصدقاء»).' },
+  keepNote: { en: "Chats with friends are saved, so you can read them later. Only the people in a chat can read it.", ko: "친구와의 대화는 저장돼서 나중에 다시 볼 수 있어요. 그 대화방에 있는 사람만 볼 수 있어요.", ja: "フレンドとの会話は保存され、あとで読み返せます。読めるのはその会話にいる人だけです。", zh: "和好友的聊天会被保存，之后还能再看。只有聊天里的人能看到。", es: "Los chats con amigos se guardan para que puedas leerlos después. Solo las personas del chat pueden leerlos.", id: "Obrolan dengan teman disimpan, jadi bisa dibaca lagi nanti. Hanya orang di obrolan itu yang bisa membacanya.", vi: "Tin nhắn với bạn bè được lưu lại để đọc sau. Chỉ những người trong cuộc trò chuyện mới đọc được.", fr: "Les discussions avec les amis sont enregistrées, tu peux donc les lire plus tard. Seules les personnes de la discussion peuvent les lire.", pt: "As conversas com amigos ficam salvas, então você pode ler depois. Só quem está na conversa pode ler.", th: "แชทกับเพื่อนจะถูกบันทึกไว้ อ่านย้อนหลังได้ มีแค่คนในแชทนั้นที่อ่านได้", ar: "تُحفظ محادثات الأصدقاء لتقرأها لاحقًا. لا يقرؤها إلا من في المحادثة." },
   local: { en: 'Not connected to the server: friends here are other tabs of this browser.', ko: '서버에 연결되지 않아, 이 브라우저의 다른 탭끼리만 친구가 돼요.', ja: 'サーバー未接続のため、このブラウザの別タブ同士だけがフレンドになれます。', zh: '未连接服务器：只能和本浏览器的其他标签页互加好友。', es: 'Sin conexión al servidor: aquí tus amigos son otras pestañas de este navegador.', id: 'Belum terhubung ke server: teman di sini hanya tab lain di browser ini.', vi: 'Chưa kết nối máy chủ: bạn bè ở đây chỉ là các tab khác của trình duyệt này.', fr: 'Non connecté au serveur : les amis ici sont d\'autres onglets de ce navigateur.', pt: "Sem conexão com o servidor: os amigos aqui são outras abas deste navegador.", th: 'ไม่ได้เชื่อมต่อเซิร์ฟเวอร์ เพื่อนที่เห็นคือแท็บอื่นของเบราว์เซอร์นี้', ar: 'غير متصل بالخادم: الأصدقاء هنا هم علامات تبويب أخرى في هذا المتصفح.' },
   missing: { en: 'Friends are being set up. Please come back soon!', ko: '친구 기능을 준비하고 있어요. 조금만 기다려 주세요!', ja: 'フレンド機能を準備中です。もう少しお待ちください！', zh: '好友功能准备中，请稍后再来！', es: 'Estamos preparando los amigos. ¡Vuelve pronto!', id: 'Fitur teman sedang disiapkan. Kembali lagi nanti ya!', vi: 'Tính năng bạn bè đang được chuẩn bị. Quay lại sau nhé!', fr: 'Les amis sont en cours de mise en place. Reviens bientôt !', pt: "Os amigos estão sendo preparados. Volte em breve!", th: 'ระบบเพื่อนกำลังเตรียมพร้อม แวะมาใหม่เร็วๆ นี้นะ!', ar: 'نجهّز ميزة الأصدقاء. عد قريبًا!' },
   noAccount: { en: 'Friends need an online save. Please try again in a moment.', ko: '친구 기능은 온라인 저장이 연결돼야 쓸 수 있어요. 잠시 후 다시 해 주세요.', ja: 'フレンド機能にはオンライン保存が必要です。少ししてからもう一度。', zh: '好友功能需要在线存档，请稍后再试。', es: 'Los amigos necesitan una partida en línea. Inténtalo en un momento.', id: 'Fitur teman butuh simpanan online. Coba lagi sebentar lagi.', vi: 'Tính năng bạn bè cần lưu trực tuyến. Vui lòng thử lại sau.', fr: 'Les amis nécessitent une sauvegarde en ligne. Réessaie dans un moment.', pt: "Amigos precisam de progresso salvo online. Tente de novo daqui a pouco.", th: 'ระบบเพื่อนต้องใช้การบันทึกออนไลน์ โปรดลองใหม่อีกสักครู่', ar: 'تحتاج ميزة الأصدقاء إلى حفظ عبر الإنترنت. حاول بعد قليل.' },
@@ -25,7 +25,7 @@ export const FRIEND_TEXT = {
   add: { en: 'Add', ko: '추가', ja: '追加', zh: '添加', es: 'Añadir', id: 'Tambah', vi: 'Thêm', fr: 'Ajouter', pt: "Adicionar", th: 'เพิ่ม', ar: 'إضافة' },
   addFriend: { en: 'Add friend', ko: '친구 추가', ja: 'フレンド追加', zh: '加好友', es: 'Añadir amigo', id: 'Tambah teman', vi: 'Kết bạn', fr: 'Ajouter en ami', pt: "Adicionar amigo", th: 'เพิ่มเพื่อน', ar: 'إضافة صديق' },
   isFriend: { en: 'Message', ko: '메시지', ja: 'メッセージ', zh: '发消息', es: 'Mensaje', id: 'Pesan', vi: 'Nhắn tin', fr: 'Message', pt: "Mensagem", th: 'ข้อความ', ar: 'رسالة' },
-  noFriends: { en: 'No friends yet. Tap a name in the chat, or add one by name below.', ko: '아직 친구가 없어요. 채팅에서 이름을 누르거나 아래에 이름을 써서 추가해 보세요.', ja: 'まだフレンドがいません。チャットの名前をタップするか、下に名前を入力して追加しましょう。', zh: '还没有好友。点聊天里的名字，或在下方输入名字添加。', es: 'Aún no tienes amigos. Toca un nombre en el chat o añade uno abajo.', id: 'Belum ada teman. Ketuk nama di obrolan, atau tambah lewat nama di bawah.', vi: 'Chưa có bạn bè. Chạm vào tên trong chat, hoặc thêm bằng tên bên dưới.', fr: 'Pas encore d\'amis. Touche un nom dans le chat, ou ajoute-en un par son nom ci-dessous.', pt: "Nenhum amigo ainda. Toque num nome no chat ou adicione pelo nome abaixo.", th: 'ยังไม่มีเพื่อน แตะชื่อในแชท หรือเพิ่มด้วยชื่อด้านล่าง', ar: 'لا أصدقاء بعد. اضغط اسمًا في الدردشة أو أضف اسمًا بالأسفل.' },
+  noFriends: { en: "No friends yet. Tap a name in the chat, or add one by name with 👤＋ at the top.", ko: "아직 친구가 없어요. 채팅에서 이름을 누르거나, 위의 👤＋를 눌러 이름으로 추가해 보세요.", ja: "まだフレンドがいません。チャットの名前をタップするか、上の👤＋から名前で追加しましょう。", zh: "还没有好友。点聊天里的名字，或点上方的👤＋输入名字添加。", es: "Aún no tienes amigos. Toca un nombre en el chat o añade uno con 👤＋ arriba.", id: "Belum ada teman. Ketuk nama di obrolan, atau tambah lewat nama dengan 👤＋ di atas.", vi: "Chưa có bạn bè. Chạm vào tên trong chat, hoặc thêm bằng tên với 👤＋ ở trên.", fr: "Pas encore d'amis. Touche un nom dans le chat, ou ajoute-en un avec 👤＋ en haut.", pt: "Nenhum amigo ainda. Toque num nome no chat ou adicione pelo nome em 👤＋ no topo.", th: "ยังไม่มีเพื่อน แตะชื่อในแชท หรือเพิ่มด้วยชื่อที่ 👤＋ ด้านบน", ar: "لا أصدقاء بعد. اضغط اسمًا في الدردشة أو أضف اسمًا من 👤＋ في الأعلى." },
   noMessages: { en: 'No messages yet. Say hi!', ko: '아직 대화가 없어요. 인사해 보세요!', ja: 'まだメッセージがありません。あいさつしてみよう！', zh: '还没有消息，打个招呼吧！', es: 'Aún no hay mensajes. ¡Saluda!', id: 'Belum ada pesan. Sapa dulu!', vi: 'Chưa có tin nhắn. Chào một câu nhé!', fr: 'Pas encore de messages. Dis bonjour !', pt: "Nenhuma mensagem ainda. Diga oi!", th: 'ยังไม่มีข้อความ ทักทายกันหน่อย!', ar: 'لا رسائل بعد. قل مرحبًا!' },
   ph: { en: 'Message', ko: '메시지 보내기', ja: 'メッセージ', zh: '发消息', es: 'Mensaje', id: 'Pesan', vi: 'Tin nhắn', fr: 'Message', pt: "Mensagem", th: 'ข้อความ', ar: 'رسالة' },
   send: { en: 'Send', ko: '보내기', ja: '送信', zh: '发送', es: 'Enviar', id: 'Kirim', vi: 'Gửi', fr: 'Envoyer', pt: "Enviar", th: 'ส่ง', ar: 'إرسال' },
@@ -116,6 +116,7 @@ export class FriendsUI {
     this.tab = 'friends'; // MODUTALK's tabs along the bottom: 'friends' or 'chats'
     this.editing = false; // the Chats tab's Edit (a Delete on each chat)
     this.statusOpen = false; // writing my status message
+    this.addOpen = false; // the 👤＋ screen (add a friend, online switch)
     this.pick = null; // picking friends for a group room: { key (null = a new room), name, uids: Set }
     this.menu = null; // a room's ☰ side menu: null, 'open', 'rename' or 'report'
     // While I type in the list (status message, room name), a refresh waits
@@ -134,7 +135,7 @@ export class FriendsUI {
   }
   typing() {
     const a = document.activeElement;
-    return !!a && a.tagName === 'INPUT' && this.root.contains(a) && !a.closest('.fr-send');
+    return !!a && a.tagName === 'INPUT' && !['checkbox', 'radio', 'button', 'submit'].includes(a.type) && this.root.contains(a) && !a.closest('.fr-send');
   }
   get open() { return !this.root.hidden; }
   close() { this.root.hidden = true; this.dim.hidden = true; this.view = null; this.picking = false; this.editing = false; this.statusOpen = false; this.pick = null; this.menu = null; }
@@ -145,6 +146,7 @@ export class FriendsUI {
     this.view = key;
     this.pick = null;
     this.menu = null;
+    this.addOpen = false;
     this.render();
     if (key) this._load(key);
     else this.app.refresh();
@@ -306,10 +308,11 @@ export class FriendsUI {
       return;
     }
     if (this.pick) this.renderPick(x, st);
+    else if (this.addOpen && !this.view) this.renderAdd(x, st);
     else if (this.view) this.renderChat(x, this.view);
     else this.renderList(x, st);
     this.root.prepend(statusBar());
-    this.root.classList.toggle('in-chat', !!this.view && !this.pick);
+    this.root.classList.toggle('in-chat', !!this.view && !this.pick && !this.addOpen);
     this.root.classList.toggle('picking', !this.view && this.picking);
   }
 
@@ -318,7 +321,17 @@ export class FriendsUI {
   // chat with its newest line and unread count; Edit deletes a chat from my
   // screen only), switched with the tabs along the bottom.
   renderList(x, st) {
-    const parts = [x, brand()];
+    const top = el('div', 'fr-top');
+    top.append(brand());
+    if (this.tab !== 'chats') {
+      const add = el('button', 'fr-add-btn', '👤＋');
+      add.type = 'button';
+      add.title = t('friends.addTitle');
+      add.setAttribute('aria-label', t('friends.addTitle'));
+      add.onclick = () => { this.addOpen = true; this.picking = false; this.statusOpen = false; this.render(); };
+      top.append(add);
+    }
+    const parts = [x, top];
     if (!st.shared) parts.push(el('p', 'fine board-warn', L(FRIEND_TEXT.local)));
     if (this.tab === 'chats') parts.push(...this.chatsTab());
     else parts.push(...this.friendsTab(st));
@@ -409,6 +422,17 @@ export class FriendsUI {
       parts.push(row);
     }
 
+    return parts;
+  }
+
+  // 👤＋ next to the title opens this screen (Yozi 12-08): adding a friend
+  // by name, whether friends see me online (068 SQL), and what each means.
+  renderAdd(x, st) {
+    const head = el('div', 'fr-pick-head');
+    const back = el('button', 'fr-back', '‹');
+    back.setAttribute('aria-label', L(FRIEND_TEXT.back));
+    back.onclick = () => { this.addOpen = false; this.render(); };
+    head.append(back, el('strong', 'fr-title', t('friends.addTitle')));
     const form = el('form', 'fr-add');
     const inp = el('input');
     inp.placeholder = L(FRIEND_TEXT.addPh);
@@ -424,21 +448,20 @@ export class FriendsUI {
       inp.value = '';
       this._result(await st.add(name), name);
     };
-    parts.push(form);
-    // Show my online status to friends (on by default). Hidden until the
-    // server can tell (supabase/068_friends_online.sql).
+    const parts = [x, head, el('div', 'fr-section', L(FRIEND_TEXT.addFriend)), form, el('p', 'fine', t('friends.addNote'))];
     const shown = this.app.onlineShown?.();
     if (shown != null) {
       const sw = el('label', 'fr-online-switch');
-      const box2 = el('input');
-      box2.type = 'checkbox';
-      box2.checked = shown;
-      box2.onchange = () => this.app.setOnlineShown(box2.checked);
-      sw.append(box2, el('span', null, ' 🟢 ' + t('friends.showOnline')));
-      parts.push(sw, el('p', 'fine', t('friends.showOnlineNote')));
+      const check = el('input');
+      check.type = 'checkbox';
+      check.checked = shown;
+      check.onchange = () => this.app.setOnlineShown(check.checked);
+      sw.append(check, el('span', null, ' 🟢 ' + t('friends.showOnline')));
+      parts.push(el('div', 'fr-section', t('friends.onlineTitle')), sw, el('p', 'fine', t('friends.showOnlineNote')));
     }
-    parts.push(el('p', 'fine', '🔒 ' + L(FRIEND_TEXT.keepNote)));
-    return parts;
+    parts.push(el('p', 'fine fr-keep', '🔒 ' + L(FRIEND_TEXT.keepNote)));
+    this.root.replaceChildren(...parts);
+    setTimeout(() => { if (!this.app.friends().friends.length) form.querySelector('input')?.focus(); }, 0);
   }
 
   // The chats I have, newest first: All friends, then each friend I've
@@ -449,13 +472,11 @@ export class FriendsUI {
       const last = inbox?.last(key);
       return last && !(cut[key] != null && cmpId(last.id, cut[key]) <= 0) ? last : null;
     };
-    const rooms = this.app.rooms?.();
-    // "All friends" is read only once rooms are here (113 SQL): shown only while it has lines.
-    const convs = [{ key: ALL, name: L(FRIEND_TEXT.allFriends), icon: '👥' },
-      ...(rooms || []).map((g) => ({ key: g.key, name: g.name, room: g })),
+    // ("All friends" is gone: group rooms instead, 113 SQL. Yozi 12-08)
+    const convs = [...(this.app.rooms?.() || []).map((g) => ({ key: g.key, name: g.name, room: g })),
       ...list.friends.map((f) => ({ key: f.uid, name: f.name, face: f.face, look: f.look }))]
       .map((c) => ({ ...c, last: live(c.key) }))
-      .filter((c) => c.last || c.room || (c.key === ALL && !rooms && list.friends.length && cut[ALL] == null && !inbox?.last(ALL)));
+      .filter((c) => c.last || c.room);
     const at = (c) => Date.parse(c.last?.at || c.room?.at || 0) || 0;
     return convs.sort((a, b) => at(b) - at(a));
   }
@@ -490,13 +511,12 @@ export class FriendsUI {
       const text = el('span', 'fr-text');
       const name = el('b', 'fr-name', c.name);
       if (c.room) name.append(el('small', 'fr-count', String(c.room.members.length)));
-      const d = c.key !== ALL && !c.room && this.dotFor(c.key);
+      const d = !c.room && this.dotFor(c.key);
       if (d) name.append(d);
       const last = c.last;
       const preview = !last ? '' : last.sys ? this.sysText(last) : (last.from === this.app.me() ? L(FRIEND_TEXT.you) : c.room ? last.name : '') + (last.from === this.app.me() || c.room ? ': ' : '') + this.app.clean(last.body);
-      text.append(name, el('small', 'fr-last', c.key === ALL && this.app.rooms?.() ? t('friends.readOnly') : preview));
+      text.append(name, el('small', 'fr-last', preview));
       row.append(c.icon ? el('span', 'fr-avatar', c.icon) : c.room ? this.roomFace('fr-avatar', c.room) : this.faceEl('fr-avatar', c.face, c.look), text);
-      if (c.key === ALL && this.app.rooms?.()) row.classList.add('ro');
       if (this.editing && last) {
         const del = el('button', 'fr-del', t('friends.delete'));
         del.type = 'button';

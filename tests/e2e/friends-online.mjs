@@ -59,6 +59,7 @@ try {
   const dots = await page.$$eval('#friends-panel .fr-conv', (els) => Object.fromEntries(els.map((e) => [e.querySelector('.fr-name').textContent, e.querySelector('.fr-dot')?.className || ''])));
   if (!/fr-on/.test(dots['Mina Online']) || !/fr-away/.test(dots['Sora Idle']) || !/fr-off/.test(dots['Joon Gone']) || dots['All friends']) throw new Error('dots: ' + JSON.stringify(dots));
   const box = '#friends-panel .fr-online-switch input';
+  await page.click('#friends-panel .fr-add-btn'); // (the switch is on the 👤＋ screen)
   if (!(await page.isChecked(box))) throw new Error('switch should be on by default');
   if (shotDir) await page.screenshot({ path: shotDir + '/online-panel.png' });
 

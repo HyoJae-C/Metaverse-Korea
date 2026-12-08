@@ -210,3 +210,8 @@
 #friends-panel.phone-look .fr-status-form .chip, #friends-panel.phone-look .fr-pick-head .fr-make { flex: none; width: auto; }
 #friends-panel.phone-look .fr-status-form input, #friends-panel.phone-look .fr-room-name input { flex: 1 1 auto; width: auto; }
 #friends-panel.phone-look.in-chat .fr-msgs { max-height: none; min-height: 0; overflow-y: visible; }
+/* The list's top: 모두톡 MODUTALK and 👤＋ (the add-a-friend screen). */
+#friends-panel.phone-look .fr-top { display: flex; align-items: center; gap: 8px; padding-right: 40px; }
+#friends-panel.phone-look .fr-add-btn { all: unset; cursor: pointer; margin-left: auto; font-size: 20px; padding: 2px 6px; border-radius: 10px; }
+#friends-panel.phone-look .fr-add-btn:active { background: #f0f0f0; }
+#friends-panel.phone-look .fr-keep { margin-top: 10px; }
