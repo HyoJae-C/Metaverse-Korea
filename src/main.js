@@ -294,7 +294,6 @@ import { createPotatoMarketNear } from './game/potato-market-near.js';
 import { createTandemRentalNear } from './game/tandem-rental-near.js';
 import { createClimbWallNear } from './game/climb-wall-near.js';
 import { createFarmNear } from './game/farm-near.js';
-import { createScrapNear } from './game/scrap-near.js';
 import { createSeedShopNear } from './game/seed-shop-near.js';
 import { FarmJournal } from './core/farm-journal.js';
 import { createLanternParadeNear } from './game/lantern-parade-near.js';
@@ -3605,7 +3604,6 @@ function leaveStore(walkOut = false) {
   if (marketUi.open) marketUi.close();
   if (resaleUi.open) resaleUi.close();
   usedFurnUi.close();
-  scrap.ui.close();
   potatoMarket.close();
   if (ramenUi.open) ramenUi.close();
   if (kimchiUi.open) kimchiUi.close();
@@ -3617,7 +3615,7 @@ function leaveStore(walkOut = false) {
   tarot.tarotUi.close();
   tarot.leaveTarotLine(true);
   gymSpot = null; // (you leave by the door, not off the bench)
-  for (const g of [pochaUi, jobUi, karaokeUi, runwayUi, photoUi, clawUi, battingUi, bowlingUi, climbUi, aimUi, fightUi, galleryUi, hauntUi, dartsUi, duckUi, emblemUi, infoUi, saunaUi, gymUi, bookUi, academyUi, boardUi, museumUi, loveLockUi, wishUi, templeLanterns.ui, fishBait.ui, dishUpgrade.ui, farm.ui, seedShop.ui, scrap.ui, weeklyTitles.ui]) if (g.open) g.close();
+  for (const g of [pochaUi, jobUi, karaokeUi, runwayUi, photoUi, clawUi, battingUi, bowlingUi, climbUi, aimUi, fightUi, galleryUi, hauntUi, dartsUi, duckUi, emblemUi, infoUi, saunaUi, gymUi, bookUi, academyUi, boardUi, museumUi, loveLockUi, wishUi, templeLanterns.ui, fishBait.ui, dishUpgrade.ui, farm.ui, seedShop.ui, weeklyTitles.ui]) if (g.open) g.close();
   beautyUi.close();
   listenBar.stop(); // (puts the café's music back first)
   liveStage.leave(); // (tells the room the song is over, while still in it)
@@ -4441,7 +4439,7 @@ addEventListener('keydown', (e) => {
 onLanguageChange(() => { chooser.sig = ''; });
 // Space is also the karaoke tap and the key for a focused button, so only
 // treat it as "act" when no game or sheet is taking keys.
-const spaceBusy = () => { try { return [basketUi, ...Object.values(folkYard.uis), pochaUi, jobUi, karaokeUi, runwayUi, photoUi, clawUi, battingUi, bowlingUi, climbUi, aimUi, fightUi, galleryUi, hauntUi, dartsUi, duckUi, emblemUi, infoUi, saunaUi, gymUi, bookUi, academyUi, boardUi, loveLockUi, wishUi, templeLanterns.ui, bukchonUi, orderUi, grillTable, fishingUi, marketUi, fishBait.ui, dishUpgrade.ui, farm.ui, seedShop.ui, scrap.ui, resaleUi, usedFurnUi, potatoMarket, ramenUi, kimchiUi, japchaeUi, kimbapUi, tteokUi, bibimbapUi, kimchiSellUi, tarot.tarotUi, counterUi, bagUi, dexUi, recipes.ui, fishBookUi, farmLogUi, stampUi, museumUi, boardGames.panel, weeklyTitles.ui].some((g) => g?.open)
+const spaceBusy = () => { try { return [basketUi, ...Object.values(folkYard.uis), pochaUi, jobUi, karaokeUi, runwayUi, photoUi, clawUi, battingUi, bowlingUi, climbUi, aimUi, fightUi, galleryUi, hauntUi, dartsUi, duckUi, emblemUi, infoUi, saunaUi, gymUi, bookUi, academyUi, boardUi, loveLockUi, wishUi, templeLanterns.ui, bukchonUi, orderUi, grillTable, fishingUi, marketUi, fishBait.ui, dishUpgrade.ui, farm.ui, seedShop.ui, resaleUi, usedFurnUi, potatoMarket, ramenUi, kimchiUi, japchaeUi, kimbapUi, tteokUi, bibimbapUi, kimchiSellUi, tarot.tarotUi, counterUi, bagUi, dexUi, recipes.ui, fishBookUi, farmLogUi, stampUi, museumUi, boardGames.panel, weeklyTitles.ui].some((g) => g?.open)
   || !$('map-panel').hidden || !$('settings-panel').hidden || !$('notes-panel').hidden || helpBook.open; } catch { return true; } };
 addEventListener('keydown', (e) => {
   if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target?.isContentEditable) return;
@@ -4472,7 +4470,6 @@ addEventListener('keydown', (e) => {
     else if (templeLanterns.ui.open) templeLanterns.ui.close();
     else if (fishBait.ui.open) fishBait.ui.close();
     else if (farm.ui.open) farm.ui.close();
-    else if (scrap.ui.open) scrap.ui.close();
     else if (seedShop.ui.open) seedShop.ui.close();
     else if (dishUpgrade.ui.open) dishUpgrade.ui.close();
     else if (emoteWheel.wheelOpen) closeWheel();
@@ -4741,10 +4738,6 @@ refreshFarmLogBtn();
 onLanguageChange(refreshFarmLogBtn);
 const farm = createFarmNear({ journal: farmJournal, onJournal: () => refreshFarmLogBtn(), spot: map.landmarks.find((l) => l.type === 'farm'), scene, collision, root: $('farm-panel'), cloud, wallet, refreshWallet, toast: (m) => shop.toast(m),
   get sfx() { return sfx; }, get me() { return me; }, mode: () => mode, makeNpc: (name, look) => makeNpc($('labels'), name, look), say: (o, phrase) => say(o, $('labels'), phrase) });
-// Scrap collecting (game/scrap-near.js): piles beside buildings, the handcart, the scrap yard by Dongmyo.
-const scrap = createScrapNear({ scene, collision, get buildings() { return map.buildings; }, get boxes() { return dBoxes; }, doors: () => storefronts.items.map((i) => ({ x: i.door.x, z: i.door.z })),
-  groundY: (x, z) => streetY(x, z), root: $('scrap-panel'), cloud, wallet, refreshWallet, toast: (m) => shop.toast(m),
-  get sfx() { return sfx; }, get me() { return me; }, mode: () => mode, riding: () => !!riding || !!seated });
 // The seed shop by Heunginjimun (game/seed-shop-near.js): the farm's seeds.
 const seedShop = createSeedShopNear({ spot: map.landmarks.find((l) => l.type === 'seedshop'), scene, collision, root: $('seed-panel'), cloud, wallet, refreshWallet, toast: (m) => shop.toast(m),
   get sfx() { return sfx; }, mode: () => mode, makeNpc: (name, look) => makeNpc($('labels'), name, look), say: (o, phrase) => say(o, $('labels'), phrase) });
@@ -7195,7 +7188,7 @@ function moreActions(p, door) {
     const ptm = !seated && potatoMarket.act(p); if (ptm) out.push(ptm);
     const tdr = !seated && tandemRent.act(p); if (tdr) out.push(tdr);
     const cwl = !seated && climbWall.act(p); if (cwl) out.push(cwl);
-    const frm = !seated && !riding && (farm.act(p) || seedShop.act(p) || scrap.act(p)); if (frm) out.push(frm);
+    const frm = !seated && !riding && (farm.act(p) || seedShop.act(p)); if (frm) out.push(frm);
     const bsg = bosingakAct(p); if (bsg) out.push(bsg, bosingakAboutAct());
     if (namsanWalk.nearHeart(p)) out.push(...loveLockActs());
     if (!seated) out.push(...bukhan.acts(p)); // Baegundae's top: the painted view
@@ -7329,7 +7322,6 @@ function updateAction(p, tSec) {
     else if (!riding && !seated && tandemRent.act(p)) next = tandemRent.act(p); // Seoul Forest's tandem rental
     else if (!riding && !seated && climbWall.act(p)) next = climbWall.act(p); // Ttukseom's climbing wall (not open yet)
     else if (!riding && !seated && farm.act(p)) next = farm.act(p); // the weekend farm's beds and stall
-    else if (!riding && !seated && scrap.act(p)) next = scrap.act(p); // a pile of scrap beside a building (game/scrap.js)
     else if (!riding && !seated && seedShop.act(p)) next = seedShop.act(p); // the seed shop by Heunginjimun
     else if (guideAct(p)) next = guideAct(p);
     else if (sb) next = sb; // start a snowball
@@ -7568,8 +7560,6 @@ function updateAction(p, tSec) {
       next = { key: 'market', label: '🐟 ' + t('fish.sellOpen'), run: () => openMarket() };
     } else if (interior.store.resale && clerk && Math.hypot(p.x - clerk.ch.root.position.x, p.z - clerk.ch.root.position.z) < 2.6) {
       next = { key: 'resale', label: '♻️ ' + L(roomKit().RESALE_TEXT.open), run: () => { clerk.ch.wave(); resaleUi.show(); } };
-    } else if (interior.store.scrapYard && clerk && Math.hypot(p.x - clerk.ch.root.position.x, p.z - clerk.ch.root.position.z) < 2.6) {
-      next = { key: 'scrapyard', label: '♻️ ' + t('scrap.open'), run: () => { clerk.ch.wave(); scrap.openYard(); } };
     } else if (interior.store.usedFurniture && clerk && Math.hypot(p.x - clerk.ch.root.position.x, p.z - clerk.ch.root.position.z) < 2.6) {
       next = { key: 'usedf', label: '🪑 ' + t('usedf.open'), run: () => { clerk.ch.wave(); usedFurnUi.show(); } };
     } else if (clubs.clubState && clerk && Math.hypot(p.x - clerk.ch.root.position.x, p.z - clerk.ch.root.position.z) < 4.5) {
@@ -7847,7 +7837,6 @@ renderer.setAnimationLoop((now) => {
   tandemRent.update(p, dt); // (the rented tandem's meter; given back on getting off)
   climbWall.update(p);
   farm.update(p, dt); // (the weekend farm: loads when near, the crops grow)
-  scrap.update(p, dt); // (scrap piles and the handcart: load after a moment on a street)
   seedShop.update(p, dt);
   updateOpenParks(dt);
   if (mode === 'street') hanParks.update(dt, p); // Han River parks laid on the street
@@ -8340,7 +8329,6 @@ if (new URLSearchParams(location.search).has('debug')) {
     project: (x, y, z) => { const v = new THREE.Vector3(x, y, z).project(camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; },
     myName: () => nickname,
     nightCarts: () => nightCarts.sites.map((o) => ({ built: !!o.built, shown: o.shown, spots: o.spots })),
-    scrap: () => scrap.state(), scrapLoad: () => scrap.load().then(() => true), scrapNear: () => scrap.nearest(me.root.position),
     bungeoTruck: () => bungeoTruck.state(), bungeoPin: (i) => bungeoTruck.pinTo(i), xmasMarket: () => xmasMarket.state(),
     mapView: () => mapView,
     chatState: () => ({ privateChannel: !!net?.chatReady, user: !!cloud.user, guest: !!cloud.guest }),
