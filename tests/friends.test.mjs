@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ALL, Inbox, LocalFriends, ONLINE_MS, convKey, cleanBody, whereIs } from '../src/core/friends.js';
+import { readFileSync } from 'node:fs';
+import { ALL, FACES, Inbox, LocalFriends, ME, NO_FACE, ONLINE_MS, convKey, cleanBody, faceOf, whereIs } from '../src/core/friends.js';
 
 const memory = () => {
   const m = new Map();
@@ -98,4 +99,43 @@ test('local friends: online friends show a dot unless they hide it', async () =>
   r = await a.online(t0 + 6000);
   assert.deepEqual([[...r.online], [...r.away]], [[], ['B']]);
   for (const x of [a, b, c]) x.close();
+});
+
+test('profile faces: a fixed free set, kept as keys, shown to friends (110 SQL)', async () => {
+  assert.equal(Object.keys(FACES).length, 16);
+  assert.equal(faceOf('bear'), '🐻');
+  assert.equal(faceOf(null), NO_FACE);
+  assert.equal(faceOf('toString'), NO_FACE); // only the set's own keys
+  // The server allows exactly the same keys.
+  const sql = readFileSync(new URL('../supabase/110_profile_faces.sql', import.meta.url), 'utf8');
+  const keys = sql.match(/array\[([^\]]+)\]/)[1].match(/'([a-z]+)'/g).map((k) => k.slice(1, -1));
+  assert.deepEqual(keys, Object.keys(FACES));
+
+  const store = memory();
+  const a = new LocalFriends('a', 'Ann', store), b = new LocalFriends('b', 'Bo', store);
+  assert.equal(await a.myFace(), null);
+  await a.add('Bo'); await b.add('Ann');
+  assert.equal(await a.setFace('rabbit'), 'ok');
+  assert.equal(await a.setFace('unicorn'), 'invalid');
+  assert.equal(await a.myFace(), 'rabbit');
+  const seen = await b.list();
+  assert.equal(seen.friends[0].face, 'rabbit');
+  assert.equal(faceOf((await a.list()).friends[0].face), NO_FACE); // Bo hasn't picked one
+  a.close(); b.close();
+});
+
+test('profile faces: "my character" keeps only a look, never a picture', async () => {
+  const store = memory();
+  const a = new LocalFriends('a', 'Ann', store), b = new LocalFriends('b', 'Bo', store);
+  await a.add('Bo'); await b.add('Ann');
+  assert.equal(await a.setFace(ME), 'invalid'); // needs the look
+  assert.equal(await a.setFace(ME, 'data:image/png;base64,AAAA'), 'invalid');
+  assert.equal(await a.setFace(ME, { hair: 'x'.repeat(3000) }), 'invalid'); // too big
+  assert.equal(await a.setFace(ME, { hair: 'black', shirt: 'red' }), 'ok');
+  const f = (await b.list()).friends[0];
+  assert.equal(f.face, ME);
+  assert.deepEqual(f.look, { hair: 'black', shirt: 'red' });
+  assert.equal(await a.setFace('cat'), 'ok');
+  assert.equal((await b.list()).friends[0].look, undefined); // an emoji again: the look is gone
+  a.close(); b.close();
 });
