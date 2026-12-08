@@ -397,6 +397,18 @@ export class Sfx {
     this._hiss(0, 0.55, 0.16 * loud, 1100, 140);
     if (crackle) for (let i = 0; i < 6; i++) this._hiss(0.35 + i * 0.09 + Math.random() * 0.05, 0.04, 0.05 * loud, 6000, 3000);
   }
+  // Friend messages (ui/friends-ui.js), like a phone: a quick rising
+  // "whoosh" when mine goes out, a soft two-note "ding" when one comes in.
+  msgSend() {
+    if (!this.on || !this._ctx()) return;
+    this._hiss(0, 0.16, 0.07, 900, 4200);
+    this._tone(520, 0, 0.14, 0.09, 'sine', 1250);
+  }
+  msgGet() {
+    if (!this.on || !this._ctx()) return;
+    this._tone(1175, 0, 0.18, 0.12, 'sine');
+    this._tone(1568, 0.11, 0.32, 0.11, 'sine');
+  }
   // ---- Fishing (Han River). All synthesised here. ----
   // The cast: the rod whipping through the air, then the line running out.
   castWhoosh() {

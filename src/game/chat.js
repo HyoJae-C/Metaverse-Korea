@@ -443,8 +443,8 @@ export function createChat(game) {
         tag: key === FRIENDS_ALL ? '👥' : '💌',
         onName: () => { closeChat(); friendsUi.show(key); },
       });
-      try { game.sfx.pop?.(); } catch { /* sound not set up yet */ }
     }
+    try { game.sfx.msgGet?.(); } catch { /* sound not set up yet */ }
     refreshFriendBadge();
     friendsUi.update();
   }
@@ -457,6 +457,7 @@ export function createChat(game) {
       else game.shop.toast(friendsUi.errorText(r.error));
       return false;
     }
+    try { game.sfx.msgSend?.(); } catch { /* sound not set up yet */ }
     friendInbox?.add({ ...r.message, name: game.nickname });
     friendInbox && saveMarks(friendInbox.markRead(key));
     const to = key === FRIENDS_ALL ? L(FRIEND_TEXT.allFriends) : friendName(key) || '?';
