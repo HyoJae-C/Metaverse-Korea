@@ -25,7 +25,7 @@ export const FRIEND_TEXT = {
   add: { en: 'Add', ko: '추가', ja: '追加', zh: '添加', es: 'Añadir', id: 'Tambah', vi: 'Thêm', fr: 'Ajouter', pt: "Adicionar", th: 'เพิ่ม', ar: 'إضافة' },
   addFriend: { en: 'Add friend', ko: '친구 추가', ja: 'フレンド追加', zh: '加好友', es: 'Añadir amigo', id: 'Tambah teman', vi: 'Kết bạn', fr: 'Ajouter en ami', pt: "Adicionar amigo", th: 'เพิ่มเพื่อน', ar: 'إضافة صديق' },
   isFriend: { en: 'Message', ko: '메시지', ja: 'メッセージ', zh: '发消息', es: 'Mensaje', id: 'Pesan', vi: 'Nhắn tin', fr: 'Message', pt: "Mensagem", th: 'ข้อความ', ar: 'رسالة' },
-  noFriends: { en: 'No friends yet. Tap a name in the chat, or add one by name below.', ko: '아직 친구가 없어요. 채팅에서 이름을 누르거나 아래에 이름을 써서 추가해 보세요.', ja: 'まだフレンドがいません。チャットの名前をタップするか、下に名前を入力して追加しましょう。', zh: '还没有好友。点聊天里的名字，或在下方输入名字添加。', es: 'Aún no tienes amigos. Toca un nombre en el chat o añade uno abajo.', id: 'Belum ada teman. Ketuk nama di obrolan, atau tambah lewat nama di bawah.', vi: 'Chưa có bạn bè. Chạm vào tên trong chat, hoặc thêm bằng tên bên dưới.', fr: 'Pas encore d\'amis. Touche un nom dans le chat, ou ajoute-en un par son nom ci-dessous.', pt: "Nenhum amigo ainda. Toque num nome no chat ou adicione pelo nome abaixo.", th: 'ยังไม่มีเพื่อน แตะชื่อในแชท หรือเพิ่มด้วยชื่อด้านล่าง', ar: 'لا أصدقاء بعد. اضغط اسمًا في الدردشة أو أضف اسمًا بالأسفل.' },
+  noFriends: { en: "No friends yet. Tap a name in the chat, or add one by name with 👤＋ at the top.", ko: "아직 친구가 없어요. 채팅에서 이름을 누르거나, 위의 👤＋를 눌러 이름으로 추가해 보세요.", ja: "まだフレンドがいません。チャットの名前をタップするか、上の👤＋から名前で追加しましょう。", zh: "还没有好友。点聊天里的名字，或点上方的👤＋输入名字添加。", es: "Aún no tienes amigos. Toca un nombre en el chat o añade uno con 👤＋ arriba.", id: "Belum ada teman. Ketuk nama di obrolan, atau tambah lewat nama dengan 👤＋ di atas.", vi: "Chưa có bạn bè. Chạm vào tên trong chat, hoặc thêm bằng tên với 👤＋ ở trên.", fr: "Pas encore d'amis. Touche un nom dans le chat, ou ajoute-en un avec 👤＋ en haut.", pt: "Nenhum amigo ainda. Toque num nome no chat ou adicione pelo nome em 👤＋ no topo.", th: "ยังไม่มีเพื่อน แตะชื่อในแชท หรือเพิ่มด้วยชื่อที่ 👤＋ ด้านบน", ar: "لا أصدقاء بعد. اضغط اسمًا في الدردشة أو أضف اسمًا من 👤＋ في الأعلى." },
   noMessages: { en: 'No messages yet. Say hi!', ko: '아직 대화가 없어요. 인사해 보세요!', ja: 'まだメッセージがありません。あいさつしてみよう！', zh: '还没有消息，打个招呼吧！', es: 'Aún no hay mensajes. ¡Saluda!', id: 'Belum ada pesan. Sapa dulu!', vi: 'Chưa có tin nhắn. Chào một câu nhé!', fr: 'Pas encore de messages. Dis bonjour !', pt: "Nenhuma mensagem ainda. Diga oi!", th: 'ยังไม่มีข้อความ ทักทายกันหน่อย!', ar: 'لا رسائل بعد. قل مرحبًا!' },
   ph: { en: 'Message', ko: '메시지 보내기', ja: 'メッセージ', zh: '发消息', es: 'Mensaje', id: 'Pesan', vi: 'Tin nhắn', fr: 'Message', pt: "Mensagem", th: 'ข้อความ', ar: 'رسالة' },
   send: { en: 'Send', ko: '보내기', ja: '送信', zh: '发送', es: 'Enviar', id: 'Kirim', vi: 'Gửi', fr: 'Envoyer', pt: "Enviar", th: 'ส่ง', ar: 'إرسال' },
@@ -116,7 +116,7 @@ export class FriendsUI {
     this.tab = 'friends'; // MODUTALK's tabs along the bottom: 'friends' or 'chats'
     this.editing = false; // the Chats tab's Edit (a Delete on each chat)
     this.statusOpen = false; // writing my status message
-    this.onlineOpen = false; // the "friends see me online" line, opened
+    this.addOpen = false; // the 👤＋ screen (add a friend, online switch)
     this.pick = null; // picking friends for a group room: { key (null = a new room), name, uids: Set }
     this.menu = null; // a room's ☰ side menu: null, 'open', 'rename' or 'report'
     // While I type in the list (status message, room name), a refresh waits
@@ -146,6 +146,7 @@ export class FriendsUI {
     this.view = key;
     this.pick = null;
     this.menu = null;
+    this.addOpen = false;
     this.render();
     if (key) this._load(key);
     else this.app.refresh();
@@ -307,10 +308,11 @@ export class FriendsUI {
       return;
     }
     if (this.pick) this.renderPick(x, st);
+    else if (this.addOpen && !this.view) this.renderAdd(x, st);
     else if (this.view) this.renderChat(x, this.view);
     else this.renderList(x, st);
     this.root.prepend(statusBar());
-    this.root.classList.toggle('in-chat', !!this.view && !this.pick);
+    this.root.classList.toggle('in-chat', !!this.view && !this.pick && !this.addOpen);
     this.root.classList.toggle('picking', !this.view && this.picking);
   }
 
@@ -319,7 +321,17 @@ export class FriendsUI {
   // chat with its newest line and unread count; Edit deletes a chat from my
   // screen only), switched with the tabs along the bottom.
   renderList(x, st) {
-    const parts = [x, brand()];
+    const top = el('div', 'fr-top');
+    top.append(brand());
+    if (this.tab !== 'chats') {
+      const add = el('button', 'fr-add-btn', '👤＋');
+      add.type = 'button';
+      add.title = t('friends.addTitle');
+      add.setAttribute('aria-label', t('friends.addTitle'));
+      add.onclick = () => { this.addOpen = true; this.picking = false; this.statusOpen = false; this.render(); };
+      top.append(add);
+    }
+    const parts = [x, top];
     if (!st.shared) parts.push(el('p', 'fine board-warn', L(FRIEND_TEXT.local)));
     if (this.tab === 'chats') parts.push(...this.chatsTab());
     else parts.push(...this.friendsTab(st));
@@ -352,23 +364,7 @@ export class FriendsUI {
 
   friendsTab(st) {
     const list = this.app.friends();
-    // Adding a friend by name: right under the title (Yozi 12-08).
-    const form = el('form', 'fr-add');
-    const inp = el('input');
-    inp.placeholder = L(FRIEND_TEXT.addPh);
-    inp.maxLength = 16;
-    inp.autocomplete = 'off';
-    const go = el('button', 'chip primary', L(FRIEND_TEXT.add));
-    go.type = 'submit';
-    form.append(inp, go);
-    form.onsubmit = async (e) => {
-      e.preventDefault();
-      const name = inp.value.trim();
-      if (!name) return;
-      inp.value = '';
-      this._result(await st.add(name), name);
-    };
-    const parts = [form, ...this.onlineParts(), ...this.profileParts()];
+    const parts = [...this.profileParts()];
     if (list.incoming.length) {
       parts.push(el('div', 'fr-section', L(FRIEND_TEXT.requests)));
       for (const f of list.incoming) {
@@ -426,31 +422,46 @@ export class FriendsUI {
       parts.push(row);
     }
 
-    if (this.app.onlineShown?.() == null) parts.push(el('p', 'fine', '🔒 ' + L(FRIEND_TEXT.keepNote)));
     return parts;
   }
 
-  // Under adding a friend (Yozi 12-08): whether friends see me online, as
-  // one line; tap it to open the switch and what it means. Hidden until the
-  // server can tell (supabase/068_friends_online.sql).
-  onlineParts() {
+  // 👤＋ next to the title opens this screen (Yozi 12-08): adding a friend
+  // by name, whether friends see me online (068 SQL), and what each means.
+  renderAdd(x, st) {
+    const head = el('div', 'fr-pick-head');
+    const back = el('button', 'fr-back', '‹');
+    back.setAttribute('aria-label', L(FRIEND_TEXT.back));
+    back.onclick = () => { this.addOpen = false; this.render(); };
+    head.append(back, el('strong', 'fr-title', t('friends.addTitle')));
+    const form = el('form', 'fr-add');
+    const inp = el('input');
+    inp.placeholder = L(FRIEND_TEXT.addPh);
+    inp.maxLength = 16;
+    inp.autocomplete = 'off';
+    const go = el('button', 'chip primary', L(FRIEND_TEXT.add));
+    go.type = 'submit';
+    form.append(inp, go);
+    form.onsubmit = async (e) => {
+      e.preventDefault();
+      const name = inp.value.trim();
+      if (!name) return;
+      inp.value = '';
+      this._result(await st.add(name), name);
+    };
+    const parts = [x, head, el('div', 'fr-section', L(FRIEND_TEXT.addFriend)), form, el('p', 'fine', t('friends.addNote'))];
     const shown = this.app.onlineShown?.();
-    if (shown == null) return [];
-    const tab = el('button', 'fr-online-tab' + (this.onlineOpen ? ' open' : ''));
-    tab.type = 'button';
-    tab.setAttribute('aria-expanded', String(!!this.onlineOpen));
-    tab.append(el('span', null, (shown ? '🟢 ' : '⚪ ') + t(shown ? 'friends.onlineOn' : 'friends.onlineOff')), el('i', 'fr-caret', this.onlineOpen ? '▴' : '▾'));
-    tab.onclick = () => { this.onlineOpen = !this.onlineOpen; this.render(); };
-    if (!this.onlineOpen) return [tab];
-    const box = el('div', 'fr-online-box');
-    const sw = el('label', 'fr-online-switch');
-    const check = el('input');
-    check.type = 'checkbox';
-    check.checked = shown;
-    check.onchange = () => this.app.setOnlineShown(check.checked);
-    sw.append(check, el('span', null, ' ' + t('friends.showOnline')));
-    box.append(sw, el('p', 'fine', t('friends.showOnlineNote')), el('p', 'fine', '🔒 ' + L(FRIEND_TEXT.keepNote)));
-    return [tab, box];
+    if (shown != null) {
+      const sw = el('label', 'fr-online-switch');
+      const check = el('input');
+      check.type = 'checkbox';
+      check.checked = shown;
+      check.onchange = () => this.app.setOnlineShown(check.checked);
+      sw.append(check, el('span', null, ' 🟢 ' + t('friends.showOnline')));
+      parts.push(el('div', 'fr-section', t('friends.onlineTitle')), sw, el('p', 'fine', t('friends.showOnlineNote')));
+    }
+    parts.push(el('p', 'fine fr-keep', '🔒 ' + L(FRIEND_TEXT.keepNote)));
+    this.root.replaceChildren(...parts);
+    setTimeout(() => { if (!this.app.friends().friends.length) form.querySelector('input')?.focus(); }, 0);
   }
 
   // The chats I have, newest first: All friends, then each friend I've
