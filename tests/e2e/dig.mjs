@@ -76,6 +76,7 @@ assert(grounds.length >= 3, `Seoul Forest has ground to detect on: ${grounds.len
 let park = null;
 for (const g of grounds) {
   await page.evaluate(([x, z]) => __mk.place(x, z), g.at);
+  await page.waitForFunction(() => __mk.digging.state().zone !== 'skypark', null, { timeout: 8000 });
   await page.waitForTimeout(900);
   park = await page.evaluate(() => __mk.digging.state());
   if (park.zone) break;
