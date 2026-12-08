@@ -2128,6 +2128,7 @@ const chat = createChat({
   get me() { return me; }, get camera() { return streetCam(); }, // where a friend request's sender is (core/friends.js whereIs)
   streetPos: () => myPlace(),
   onFriendLetter: (name, body) => wrapGifts?.onLetter(name, body), // a wrapped gift's letter (game/wrap-gifts.js)
+  renderer, // ("my character" profile faces are drawn with it, game/face-portrait.js)
 });
 const { cleanChat, addChatLine } = chat;
 streetFriend = (name) => chat.friendStatus(name) === 'friend';

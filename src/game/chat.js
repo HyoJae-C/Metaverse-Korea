@@ -9,7 +9,7 @@
 // In Myeongdong Cathedral's confession room (game.confession) nothing is
 // sent at all: the line goes only to the priest on this device
 // (core/confession-room.js), never into the chat log or any save.
-import { ALL as FRIENDS_ALL, MAX_BODY as FRIEND_MAX_BODY, Inbox, LocalFriends, SupabaseFriends, cleanBody as cleanFriendText, convKey, whereIs } from '../core/friends.js';
+import { ALL as FRIENDS_ALL, ME as FACE_ME, MAX_BODY as FRIEND_MAX_BODY, Inbox, LocalFriends, SupabaseFriends, cleanBody as cleanFriendText, convKey, whereIs } from '../core/friends.js';
 import { FRIEND_TEXT, FriendsUI } from '../ui/friends-ui.js';
 import { FriendAskCard } from '../ui/friend-ask-ui.js';
 import { NOTICE_LABEL, NoticeFeed, PinnedNotices, parseNoticeCommand, sendNotice, watchNotices } from '../core/announce.js';
@@ -328,6 +328,9 @@ export function createChat(game) {
   const PUBLIC = 'public';
   let chatTo = PUBLIC; // who the chat bar sends to: PUBLIC, FRIENDS_ALL or a friend's uid
   let friendList = { friends: [], incoming: [], outgoing: [] };
+  // My profile face (supabase/110_profile_faces.sql): a FACES key, null =
+  // not picked, undefined = not known yet or the server can't keep one.
+  let myFace;
   let friendBackend = null, friendInbox = null, stopFriendWatch = null;
   const cleanFriendBody = (s) => cleanFriendText(s);
   const READ_KEY = 'mk.friendRead'; // last read message per chat (in the save, so it follows the account)
@@ -345,6 +348,7 @@ export function createChat(game) {
       friendBackend = want;
       friendInbox = want ? new Inbox(want.uid, readMarks()) : null;
       friendList = { friends: [], incoming: [], outgoing: [] };
+      myFace = undefined;
       friendsUi.loaded.clear();
       refreshFriends.primed = false;
       stopFriendWatch = want ? want.watch(onFriendMessage, () => refreshFriends()) : null;
@@ -360,6 +364,8 @@ export function createChat(game) {
     const st = friendStore();
     if (!st) return;
     const seq = ++refreshSeq;
+    if (myFace === undefined) loadMyFace(st);
+    else if (myFace === FACE_ME) syncMyLook(st);
     const r = await st.list();
     if (seq !== refreshSeq) return;
     if (r.error || st !== friendBackend) { friendsUi.update(); return; }
@@ -467,6 +473,42 @@ export function createChat(game) {
     friendsUi.update();
     return true;
   }
+  async function loadMyFace(st) {
+    const f = await st.myFace?.();
+    if (st !== friendBackend || f === undefined || f?.error) return;
+    myFace = f;
+    friendsUi.update();
+    if (f === FACE_ME) syncMyLook(st);
+  }
+  // "My character" faces are drawn here from a look (game/face-portrait.js,
+  // loaded the first time one is needed).
+  let portraitKit = null;
+  const portraits = () => (portraitKit ||= import('./face-portrait.js').then((m) => ({ m, kit: m.createFacePortraits(game.renderer) })));
+  // With "my character" picked, the server keeps my look; send it again
+  // when I've changed clothes (checked as the friend list loads).
+  let sentLook = null;
+  async function syncMyLook(st) {
+    const { m } = await portraits();
+    const look = m.faceLook(game.myLook);
+    const k = JSON.stringify(look);
+    if (myFace !== FACE_ME || k === sentLook || st !== friendBackend) return;
+    sentLook = k;
+    if ((await st.setFace(FACE_ME, look)) !== 'ok') sentLook = null;
+  }
+  async function setMyFace(key) {
+    const st = friendStore();
+    if (!st?.setFace) return;
+    const was = myFace;
+    myFace = key;
+    friendsUi.update();
+    let look = null;
+    if (key === FACE_ME) {
+      look = (await portraits()).m.faceLook(game.myLook);
+      sentLook = JSON.stringify(look);
+    }
+    const r = await st.setFace(key, look);
+    if (r !== 'ok') { myFace = was; sentLook = null; friendsUi.update(); game.shop.toast(friendsUi.errorText(r)); }
+  }
   const friendsUi = new FriendsUI($('friends-panel'), {
     store: () => friendStore(),
     inbox: () => friendInbox,
@@ -478,6 +520,11 @@ export function createChat(game) {
     onlineShown: () => onlineShown,
     setOnlineShown: (show) => setOnlineShown(show),
     askOnline: () => askOnline(),
+    myFace: () => myFace,
+    setFace: (key) => setMyFace(key),
+    myLook: () => (game.renderer ? game.myLook : null), // (no renderer: no character faces)
+    portrait: (look) => portraits().then(({ kit }) => kit.get(look)),
+    myName: () => game.nickname,
     toast: (m) => game.shop.toast(m),
     clean: (s) => filterText(cleanFriendBody(s)),
     isBlocked: (uid, name) => safety.isBlocked(null, name),
