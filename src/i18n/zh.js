@@ -1591,6 +1591,7 @@ export const ZH = {
   "xmas.max": "一棵树最多挂{n}种挂饰。请先取下一种。",
   "xmas.more": "延长了7天！还剩{d}天",
   "xmas.forTree": "买好了！在家走到迷你圣诞树前，点“装饰圣诞树”。",
+  "xmas.needTree": "请先买迷你圣诞树：这是挂在树上的装饰。",
   "xmas.extend": "延长7天",
   "xmas.extended": "已延长",
   "xmas.over": "圣诞家居快闪店已结束。明年圣诞见！",

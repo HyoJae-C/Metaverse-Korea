@@ -1590,6 +1590,7 @@ export const EN = {
   "xmas.max": "Up to {n} kinds of ornament on one tree. Take one off first.",
   "xmas.more": "7 more days! {d} days left",
   "xmas.forTree": "Bought! Walk up to your mini tree at home and tap Decorate the tree.",
+  "xmas.needTree": "Buy the mini Christmas tree first: this hangs on it.",
   "xmas.extend": "Add 7 days",
   "xmas.extended": "Already extended",
   "xmas.over": "The Christmas Home Pop-up has ended. See you next Christmas!",

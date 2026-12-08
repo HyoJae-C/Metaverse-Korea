@@ -1580,6 +1580,7 @@ export const PT = {
   "xmas.max": "Até {n} tipos de enfeite por árvore. Tire um primeiro.",
   "xmas.more": "Mais 7 dias! Faltam {d} dias",
   "xmas.forTree": "Comprado! Vá até sua mini árvore em casa e toque em Decorar a árvore.",
+  "xmas.needTree": "Compre primeiro a mini árvore de Natal: isto fica pendurado nela.",
   "xmas.extend": "Mais 7 dias",
   "xmas.extended": "Já prorrogado",
   "xmas.over": "A Christmas Home Pop-up acabou. Até o próximo Natal!",
