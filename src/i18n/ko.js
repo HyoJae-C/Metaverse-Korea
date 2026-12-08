@@ -923,6 +923,8 @@ export const KO = {
   'friends.addTitle': "친구 추가",
   'friends.addNote': "상대의 플레이어 이름을 정확히 써 주세요. 상대가 수락하면 친구가 돼요.",
   'friends.onlineTitle': "내 접속 상태",
+  'friends.hiddenShort': "표시 안 하기",
+  'friends.statusNote': "친구만 볼 수 있어요. 자리비움은 게임 중에도 🟡로, 표시 안 하기는 접속하지 않은 것처럼 보여요.",
   'friends.newRoom': "새 그룹방",
   'friends.roomNamePh': "방 이름",
   'friends.make': "만들기",

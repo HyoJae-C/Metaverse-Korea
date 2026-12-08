@@ -922,6 +922,8 @@ export const EN = {
   'friends.addTitle': "Add friends",
   'friends.addNote': "Write their player name exactly. You become friends once they accept.",
   'friends.onlineTitle': "My online status",
+  'friends.hiddenShort': "Don't show",
+  'friends.statusNote': "Only your friends see it. Away shows 🟡 even while you play; Don't show looks offline.",
   'friends.newRoom': "New group chat",
   'friends.roomNamePh': "Room name",
   'friends.make': "Make",

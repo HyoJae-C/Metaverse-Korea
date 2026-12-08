@@ -60,11 +60,16 @@ try {
   if (vw > 600 && box.h < vh - 40) throw new Error('not full height: ' + JSON.stringify(box));
   if (box.sw > box.cw + 1) throw new Error('scrolls sideways: ' + JSON.stringify(box));
 
-  step = '👤＋ opens adding a friend and the online switch';
+  step = 'my status: 3 choices beside the title';
+  await page.click('#friends-panel .fr-online-pill');
+  if ((await page.$$('#friends-panel .fr-online-opt')).length !== 3) throw new Error('want 3 status choices');
+  if (shotDir) await page.screenshot({ path: shotDir + '/gr-online.png' });
+  await page.click('#friends-panel .fr-online-pill');
+
+  step = '👤＋ opens adding a friend';
   if (await page.$('#friends-panel .fr-add')) throw new Error('add box should not be in the list');
   await page.click('#friends-panel .fr-add-btn');
   await page.waitForSelector('#friends-panel .fr-add input', { timeout: 5000 });
-  await page.waitForSelector('#friends-panel .fr-online-switch input', { timeout: 5000 });
   if (shotDir) await page.screenshot({ path: shotDir + '/gr-add.png' });
   await page.click('#friends-panel .fr-back');
   await page.waitForSelector('#friends-panel .fr-me', { timeout: 5000 });
@@ -117,6 +122,21 @@ try {
     new BroadcastChannel('mk-friends').postMessage({ type: 'm', message, targets: [me] });
   });
   await page.waitForSelector('#friends-panel .fr-msg:not(.mine):has-text("I am in!")', { timeout: 5000 });
+  // A long chat: only the messages scroll, the top and the send bar stay (Yozi 12-08).
+  const lay = await page.evaluate(() => {
+    const p = document.querySelector('#friends-panel');
+    const m = p.querySelector('.fr-msgs');
+    const one = m.querySelector('.fr-msg');
+    for (let i = 0; i < 40; i++) m.prepend(one.cloneNode(true));
+    m.scrollTop = m.scrollHeight;
+    const r = (e) => e.getBoundingClientRect();
+    return { ps: p.scrollHeight - p.clientHeight, ms: m.scrollHeight - m.clientHeight, pt: r(p).top, pb: r(p).bottom,
+      head: r(p.querySelector('.fr-head')).top, send: r(p.querySelector('.fr-send')).bottom };
+  });
+  if (lay.ps > 1) throw new Error('the panel scrolls in a chat: ' + JSON.stringify(lay));
+  if (lay.ms < 100) throw new Error('messages do not scroll: ' + JSON.stringify(lay));
+  if (lay.head < lay.pt || lay.head > lay.pt + 90) throw new Error('top not shown: ' + JSON.stringify(lay));
+  if (Math.abs(lay.pb - lay.send) > 12) throw new Error('send bar not at the bottom: ' + JSON.stringify(lay));
   if (shotDir) await page.screenshot({ path: shotDir + '/gr-chat.png' });
 
   step = 'rename and invite from ☰';

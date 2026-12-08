@@ -912,6 +912,8 @@ export const PT = {
   'friends.addTitle': "Adicionar amigos",
   'friends.addNote': "Escreva o nome do jogador exatamente. Vocês viram amigos quando a pessoa aceitar.",
   'friends.onlineTitle': "Meu status online",
+  'friends.hiddenShort': "Não mostrar",
+  'friends.statusNote': "Só seus amigos veem. Ausente mostra 🟡 mesmo jogando; Não mostrar parece offline.",
   'friends.newRoom': "Novo grupo",
   'friends.roomNamePh': "Nome do grupo",
   'friends.make': "Criar",

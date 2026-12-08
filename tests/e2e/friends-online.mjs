@@ -53,24 +53,40 @@ try {
   if (iOn < 0 || iAway < 0 || iOff < 0 || !(iOn < iAway && iAway < iOff)) throw new Error('picker options: ' + JSON.stringify(opts));
   if (shotDir) await page.screenshot({ path: shotDir + '/online-picker.png' });
 
-  step = 'the friends panel shows the dot and the switch';
+  step = 'the friends panel shows the dots and my status';
   await page.click('#friends-btn');
   await page.waitForSelector('#friends-panel .fr-on', { timeout: 5000 });
   const dots = await page.$$eval('#friends-panel .fr-conv', (els) => Object.fromEntries(els.map((e) => [e.querySelector('.fr-name').textContent, e.querySelector('.fr-dot')?.className || ''])));
   if (!/fr-on/.test(dots['Mina Online']) || !/fr-away/.test(dots['Sora Idle']) || !/fr-off/.test(dots['Joon Gone']) || dots['All friends']) throw new Error('dots: ' + JSON.stringify(dots));
-  const box = '#friends-panel .fr-online-switch input';
-  await page.click('#friends-panel .fr-add-btn'); // (the switch is on the 👤＋ screen)
-  if (!(await page.isChecked(box))) throw new Error('switch should be on by default');
+  // My status: a pill between the title and 👤＋, online / away / not shown.
+  const pill = '#friends-panel .fr-online-pill';
+  if (!/🟢/.test(await page.textContent(pill))) throw new Error('should start online: ' + await page.textContent(pill));
+  await page.click(pill);
+  await page.waitForSelector('#friends-panel .fr-online-opt', { timeout: 5000 });
+  if ((await page.$$('#friends-panel .fr-online-opt')).length !== 3) throw new Error('three choices');
   if (shotDir) await page.screenshot({ path: shotDir + '/online-panel.png' });
-
-  step = 'turning it off hides me';
-  await page.click(box);
-  await page.waitForFunction(() => {
+  const mine = (k) => page.evaluate((key) => {
     const s = JSON.parse(localStorage.getItem('mkfriends.local'));
     const me = Object.keys(s.names).find((u) => s.names[u] === 'Friend B');
-    return s.hidden?.[me] === true;
-  }, null, { timeout: 5000 });
-  if (await page.isChecked(box)) throw new Error('switch did not turn off');
+    return s[key]?.[me];
+  }, k);
+
+  step = 'away by hand';
+  await page.click('#friends-panel .fr-online-opt[data-state=away]');
+  await page.waitForFunction(() => /🟡/.test(document.querySelector('#friends-panel .fr-online-pill')?.textContent || ''), null, { timeout: 5000 });
+  if ((await mine('away')) !== true) throw new Error('away not kept');
+
+  step = 'not shown hides me';
+  await page.click(pill);
+  await page.click('#friends-panel .fr-online-opt[data-state=off]');
+  await page.waitForFunction(() => /⚪/.test(document.querySelector('#friends-panel .fr-online-pill')?.textContent || ''), null, { timeout: 5000 });
+  if ((await mine('hidden')) !== true) throw new Error('not hidden');
+
+  step = 'back online';
+  await page.click(pill);
+  await page.click('#friends-panel .fr-online-opt[data-state=on]');
+  await page.waitForFunction(() => /🟢/.test(document.querySelector('#friends-panel .fr-online-pill')?.textContent || ''), null, { timeout: 5000 });
+  if ((await mine('hidden')) !== false || (await mine('away')) !== false) throw new Error('not back online');
   if (errors.length) throw new Error('page errors: ' + errors.join(' | '));
   ok = true;
   console.log('friends online e2e: ok');

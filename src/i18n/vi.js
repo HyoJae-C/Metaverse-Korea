@@ -917,6 +917,8 @@ export const VI = {
   'friends.addTitle': "Thêm bạn",
   'friends.addNote': "Viết chính xác tên người chơi. Hai bạn thành bạn bè khi người đó đồng ý.",
   'friends.onlineTitle': "Trạng thái trực tuyến",
+  'friends.hiddenShort': "Không hiển thị",
+  'friends.statusNote': "Chỉ bạn bè thấy. Vắng mặt hiện 🟡 kể cả khi đang chơi; Không hiển thị trông như ngoại tuyến.",
   'friends.newRoom': "Nhóm mới",
   'friends.roomNamePh': "Tên nhóm",
   'friends.make': "Tạo",

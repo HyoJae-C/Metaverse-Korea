@@ -116,7 +116,8 @@ export class FriendsUI {
     this.tab = 'friends'; // MODUTALK's tabs along the bottom: 'friends' or 'chats'
     this.editing = false; // the Chats tab's Edit (a Delete on each chat)
     this.statusOpen = false; // writing my status message
-    this.addOpen = false; // the 👤＋ screen (add a friend, online switch)
+    this.addOpen = false; // the 👤＋ screen (adding a friend)
+    this.onlineMenu = false; // choosing whether friends see me online
     this.pick = null; // picking friends for a group room: { key (null = a new room), name, uids: Set }
     this.menu = null; // a room's ☰ side menu: null, 'open', 'rename' or 'report'
     // While I type in the list (status message, room name), a refresh waits
@@ -138,7 +139,7 @@ export class FriendsUI {
     return !!a && a.tagName === 'INPUT' && !['checkbox', 'radio', 'button', 'submit'].includes(a.type) && this.root.contains(a) && !a.closest('.fr-send');
   }
   get open() { return !this.root.hidden; }
-  close() { this.root.hidden = true; this.dim.hidden = true; this.view = null; this.picking = false; this.editing = false; this.statusOpen = false; this.pick = null; this.menu = null; }
+  close() { this.onlineMenu = false; this.root.hidden = true; this.dim.hidden = true; this.view = null; this.picking = false; this.editing = false; this.statusOpen = false; this.pick = null; this.menu = null; }
 
   show(key = null) {
     this.root.hidden = false;
@@ -323,6 +324,33 @@ export class FriendsUI {
   renderList(x, st) {
     const top = el('div', 'fr-top');
     top.append(brand());
+    // My online status, between the title and 👤＋ (Yozi 12-08): tap to
+    // choose online, away or not shown (068 SQL; not there until the server can tell).
+    const shown = this.app.onlineShown?.();
+    let menu = null;
+    if (shown != null) {
+      const mine = !shown ? 'off' : this.app.awayChosen?.() ? 'away' : 'on';
+      const LOOK = { on: ['🟢', 'friends.online'], away: ['🟡', 'friends.away'], off: ['⚪', 'friends.hiddenShort'] };
+      const pill = el('button', 'fr-online-pill ' + mine, LOOK[mine][0] + ' ' + t(LOOK[mine][1]) + ' ▾');
+      pill.type = 'button';
+      pill.setAttribute('aria-expanded', String(!!this.onlineMenu));
+      pill.title = t('friends.onlineTitle');
+      pill.onclick = () => { this.onlineMenu = !this.onlineMenu; this.render(); };
+      top.append(pill);
+      if (this.onlineMenu) {
+        menu = el('div', 'fr-online-menu');
+        menu.append(el('b', null, t('friends.onlineTitle')));
+        for (const v of ['on', 'away', 'off']) {
+          const opt = el('button', 'fr-online-opt' + (v === mine ? ' on' : ''), LOOK[v][0] + ' ' + t(LOOK[v][1]));
+          opt.type = 'button';
+          opt.dataset.state = v;
+          opt.setAttribute('aria-pressed', String(v === mine));
+          opt.onclick = () => { this.onlineMenu = false; this.app.setOnlineState(v); };
+          menu.append(opt);
+        }
+        menu.append(el('p', 'fine', t('friends.statusNote')));
+      }
+    }
     if (this.tab !== 'chats') {
       const add = el('button', 'fr-add-btn', '👤＋');
       add.type = 'button';
@@ -332,6 +360,7 @@ export class FriendsUI {
       top.append(add);
     }
     const parts = [x, top];
+    if (menu) parts.push(menu);
     if (!st.shared) parts.push(el('p', 'fine board-warn', L(FRIEND_TEXT.local)));
     if (this.tab === 'chats') parts.push(...this.chatsTab());
     else parts.push(...this.friendsTab(st));
@@ -426,7 +455,7 @@ export class FriendsUI {
   }
 
   // 👤＋ next to the title opens this screen (Yozi 12-08): adding a friend
-  // by name, whether friends see me online (068 SQL), and what each means.
+  // by name and how it works.
   renderAdd(x, st) {
     const head = el('div', 'fr-pick-head');
     const back = el('button', 'fr-back', '‹');
@@ -449,16 +478,6 @@ export class FriendsUI {
       this._result(await st.add(name), name);
     };
     const parts = [x, head, el('div', 'fr-section', L(FRIEND_TEXT.addFriend)), form, el('p', 'fine', t('friends.addNote'))];
-    const shown = this.app.onlineShown?.();
-    if (shown != null) {
-      const sw = el('label', 'fr-online-switch');
-      const check = el('input');
-      check.type = 'checkbox';
-      check.checked = shown;
-      check.onchange = () => this.app.setOnlineShown(check.checked);
-      sw.append(check, el('span', null, ' 🟢 ' + t('friends.showOnline')));
-      parts.push(el('div', 'fr-section', t('friends.onlineTitle')), sw, el('p', 'fine', t('friends.showOnlineNote')));
-    }
     parts.push(el('p', 'fine fr-keep', '🔒 ' + L(FRIEND_TEXT.keepNote)));
     this.root.replaceChildren(...parts);
     setTimeout(() => { if (!this.app.friends().friends.length) form.querySelector('input')?.focus(); }, 0);

@@ -917,6 +917,8 @@ export const TH = {
   'friends.addTitle': "เพิ่มเพื่อน",
   'friends.addNote': "พิมพ์ชื่อผู้เล่นให้ตรง เมื่ออีกฝ่ายตอบรับก็จะเป็นเพื่อนกัน",
   'friends.onlineTitle': "สถานะออนไลน์ของฉัน",
+  'friends.hiddenShort': "ไม่แสดง",
+  'friends.statusNote': "เห็นเฉพาะเพื่อน ไม่อยู่จะขึ้น 🟡 แม้กำลังเล่น ไม่แสดงจะดูเหมือนออฟไลน์",
   'friends.newRoom': "กลุ่มใหม่",
   'friends.roomNamePh': "ชื่อกลุ่ม",
   'friends.make': "สร้าง",

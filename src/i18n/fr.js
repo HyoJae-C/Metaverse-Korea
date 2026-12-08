@@ -917,6 +917,8 @@ export const FR = {
   'friends.addTitle': "Ajouter des amis",
   'friends.addNote': "Écris son nom de joueur exact. Vous devenez amis dès qu'il accepte.",
   'friends.onlineTitle': "Mon statut en ligne",
+  'friends.hiddenShort': "Ne pas afficher",
+  'friends.statusNote': "Seuls tes amis le voient. Absent affiche 🟡 même en jouant ; Ne pas afficher paraît hors ligne.",
   'friends.newRoom': "Nouveau groupe",
   'friends.roomNamePh': "Nom du groupe",
   'friends.make': "Créer",

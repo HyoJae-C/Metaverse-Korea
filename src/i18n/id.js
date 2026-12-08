@@ -917,6 +917,8 @@ export const ID = {
   'friends.addTitle': "Tambah teman",
   'friends.addNote': "Tulis nama pemainnya dengan tepat. Kalian berteman setelah dia menerima.",
   'friends.onlineTitle': "Status online-ku",
+  'friends.hiddenShort': "Jangan tampilkan",
+  'friends.statusNote': "Hanya temanmu yang melihat. Pergi tampil 🟡 walau sedang main; Jangan tampilkan terlihat offline.",
   'friends.newRoom': "Grup baru",
   'friends.roomNamePh': "Nama grup",
   'friends.make': "Buat",

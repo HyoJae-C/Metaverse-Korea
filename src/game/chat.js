@@ -17,6 +17,7 @@ import { ITEMS, coinCode, eventCode, isEventCode, isMasterCode, redeemCode } fro
 import { L, fmt } from '../ui/pocha-ui.js';
 import { config } from '../config.js';
 import { filterText } from '../core/safety.js';
+import { AWAY_KEY } from '../net/where.js';
 import { fishCode, forceNextCatch, toggleTour, TOUR } from '../core/fish-luck.js';
 import { getLanguage, localName, onLanguageChange, t } from '../core/i18n.js';
 import { saveLook } from '../core/look-editor.js';
@@ -445,6 +446,16 @@ export function createChat(game) {
     if (!same) { renderChatTo(); friendsUi.update(); }
   }
   setInterval(() => askOnline({ timer: true }), ONLINE_ASK_MS);
+  // Online / away / not shown, picked by me (Yozi 12-08). Away is kept on
+  // this account's save and sent with the map reports (net/where.js), so
+  // friends see 🟡 even while I play.
+  function awayChosen() { try { return localStorage.getItem(AWAY_KEY) === '1'; } catch { return false; } }
+  async function setOnlineState(v) {
+    try { localStorage.setItem(AWAY_KEY, v === 'away' ? '1' : '0'); } catch { /* storage blocked */ }
+    friendBackend?.touch?.(); // (local play: other tabs see it now)
+    if ((v !== 'off') !== onlineShown) await setOnlineShown(v !== 'off');
+    else friendsUi.update();
+  }
   async function setOnlineShown(show) {
     const st = friendStore();
     if (!st?.setShown) return;
@@ -583,6 +594,8 @@ export function createChat(game) {
     away: () => friendsAway,
     onlineShown: () => onlineShown,
     setOnlineShown: (show) => setOnlineShown(show),
+    awayChosen: () => awayChosen(),
+    setOnlineState: (v) => setOnlineState(v),
     askOnline: () => askOnline(),
     myFace: () => myFace,
     setFace: (key) => setMyFace(key),
