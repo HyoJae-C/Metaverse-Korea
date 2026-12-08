@@ -26,8 +26,8 @@ export const MAX_BODY = 200;
 // friend list and beside their messages. The keys are what the server keeps
 // (supabase/110_profile_faces.sql allows exactly these).
 export const FACES = {
-  ramen: '🍜', chicken: '🍗', riceball: '🍙', boba: '🧋', dumpling: '🥟', berry: '🍓', icecream: '🍦', coffee: '☕',
-  cat: '😺', dog: '🐶', rabbit: '🐰', bear: '🐻', panda: '🐼', tiger: '🐯', ghost: '👻', robot: '🤖',
+  smile: '😀', cool: '😎', love: '🥰', sleepy: '😴', cat: '😺', dog: '🐶', rabbit: '🐰', bear: '🐻',
+  ramen: '🍜', chicken: '🍗', boba: '🧋', berry: '🍓', riceball: '🍙', icecream: '🍦', ghost: '👻', robot: '🤖',
 };
 export const NO_FACE = '🙂';
 export const faceOf = (key) => (Object.hasOwn(FACES, key) ? FACES[key] : NO_FACE);
