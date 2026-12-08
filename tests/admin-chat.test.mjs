@@ -70,7 +70,7 @@ test('every kind of chat becomes a line with the right place', () => {
 });
 
 test('the confession room is not a kind the operator page can show', () => {
-  assert.deepEqual(Object.keys(KINDS).sort(), ['all', 'board', 'friend', 'lock', 'report', 'room', 'status']);
+  assert.deepEqual(Object.keys(KINDS).sort(), ['all', 'board', 'friend', 'group', 'lock', 'report', 'room', 'status']);
 });
 
 test('every chat function the operator page calls exists in the SQL', async () => {

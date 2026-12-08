@@ -5,6 +5,19 @@
 // language (繁體中文 is made from zh; a language left out reads the English).
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
+  { d: '2026-12-08', e: '💬', t: {
+    en: "💬 MODUTALK group chats: tap ＋ in Chats and talk with up to 20 friends",
+    ko: "💬 모두톡 그룹방: 채팅 탭 ＋로 친구 최대 20명과 함께 대화",
+    ja: "💬モドゥトークにグループチャット。チャットの＋で最大20人と話せます",
+    zh: "💬MODUTALK群聊上线：在聊天里点＋，最多和20位好友一起聊",
+    es: "💬 Grupos en MODUTALK: toca ＋ en Chats y habla con hasta 20 amigos",
+    fr: "💬 Groupes dans MODUTALK : touche ＋ dans Discussions, jusqu'à 20 amis",
+    id: "💬 Grup di MODUTALK: ketuk ＋ di Obrolan, ngobrol dengan sampai 20 teman",
+    th: "💬 แชทกลุ่มใน MODUTALK: แตะ ＋ ในแชท คุยกับเพื่อนได้ถึง 20 คน",
+    vi: "💬 Nhóm chat MODUTALK: chạm ＋ trong Chat, trò chuyện với tối đa 20 bạn",
+    pt: "💬 Grupos no MODUTALK: toque em ＋ em Conversas e fale com até 20 amigos",
+    ar: "💬 مجموعات في MODUTALK: اضغط ＋ في المحادثات وتحدث مع حتى 20 صديقًا",
+  } },
   { d: '2026-12-08', e: '🚩', t: {
     en: "👥 Friends is now MODUTALK: Friends and Chats tabs, a status message, and 🚩 Report in each chat",
     ko: "👥 친구 창이 모두톡이 됐어요. 친구·채팅 탭, 상태메시지, 대화마다 🚩 신고",
@@ -147,18 +160,5 @@ export const NEWS = [
     vi: "Cây anh đào đổi theo mùa (mùa đông trơ cành), vòng quay ngựa gỗ chợ Giáng sinh quay cả ngày",
     pt: "As cerejeiras seguem as estações (sem folhas no inverno) e os carrosséis de Natal giram o dia todo",
     ar: "أشجار الكرز تتبع الفصول الآن (عارية في الشتاء) ودوّامات خيل سوق الميلاد تدور طوال اليوم",
-  } },
-  { d: '2026-12-06', e: '🥓', t: {
-    en: "Grill samgyeopsal at Dwaejimaru's tables: watch it brown, flip it, and friends at the table see it too",
-    ko: "돼지마루 삼겹살을 이제 식탁에서 직접 구워요. 고기 색을 보고 뒤집고, 같이 앉은 친구도 다 보여요",
-    ja: "テジマルのサムギョプサルをテーブルで焼こう。焼き色を見て裏返し、同じテーブルの友だちにも見えます",
-    zh: "在猪廊的桌上亲手烤五花肉：看颜色自己翻面，同桌的朋友也看得见",
-    es: "Asa samgyeopsal en las mesas de Dwaejimaru: mira cómo se dora, dale la vuelta y tus amigos lo ven",
-    fr: "Grillez le samgyeopsal à table chez Dwaejimaru : il dore, vous le retournez, vos amis le voient",
-    id: "Panggang samgyeopsal di meja Dwaejimaru: lihat warnanya, balik sendiri, teman semeja ikut melihat",
-    th: "ย่างซัมกยอบซัลที่โต๊ะร้านแทจีมารู ดูสีหมูแล้วพลิกเอง เพื่อนที่โต๊ะก็เห็นด้วย",
-    vi: "Nướng samgyeopsal ngay tại bàn ở Dwaejimaru: nhìn màu thịt rồi tự lật, bạn cùng bàn cũng thấy",
-    pt: "Grelhe samgyeopsal nas mesas do Dwaejimaru: veja dourar, vire você mesmo, e os amigos veem",
-    ar: "اشوِ السامغيوبسال على طاولات دواجيمارو: راقب لونه واقلبه بنفسك، ويراه أصدقاؤك على الطاولة",
   } },
 ];
