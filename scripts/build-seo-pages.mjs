@@ -2,6 +2,7 @@
 // show up in Google and other search results:
 //   public/about/<lang>/index.html  one short "what is this" page per language
 //   public/sitemap.xml              every public page, with language alternates
+//   public/guide/...                the Seoul guide (scripts/build-guide-pages.mjs)
 // The game itself is a 3D canvas with almost no text a crawler can index, so
 // these pages carry the words people search for ("virtual Seoul", "Seongsu 3D"…).
 // Edit the text below, then run: node scripts/build-seo-pages.mjs
@@ -9,6 +10,7 @@
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { guideFiles, GUIDE_PATHS } from './build-guide-pages.mjs';
 
 export const SITE = 'https://moduseoul.com/';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -33,6 +35,7 @@ export const PAGES = [
     play: 'Play now',
     otherLangs: 'Other languages',
     legal: ['Privacy', 'Terms'],
+    guide: 'More (English)',
   },
   {
     lang: 'ko', path: 'about/ko/', label: '한국어',
@@ -52,6 +55,7 @@ export const PAGES = [
     play: '지금 시작하기',
     otherLangs: '다른 언어',
     legal: ['개인정보처리방침', '이용약관'],
+    guide: '더 보기 (영어)',
   },
   {
     lang: 'ja', path: 'about/ja/', label: '日本語',
@@ -71,6 +75,7 @@ export const PAGES = [
     play: '今すぐ遊ぶ',
     otherLangs: 'ほかの言語',
     legal: ['プライバシー', '利用規約'],
+    guide: 'もっと見る（英語）',
   },
   {
     lang: 'zh-Hans', path: 'about/zh-hans/', label: '简体中文',
@@ -90,6 +95,7 @@ export const PAGES = [
     play: '立即开始',
     otherLangs: '其他语言',
     legal: ['隐私政策', '使用条款'],
+    guide: '更多（英文）',
   },
   {
     lang: 'zh-Hant', path: 'about/zh-hant/', label: '繁體中文',
@@ -109,6 +115,7 @@ export const PAGES = [
     play: '立即開始',
     otherLangs: '其他語言',
     legal: ['隱私權政策', '使用條款'],
+    guide: '更多（英文）',
   },
   {
     lang: 'es', path: 'about/es/', label: 'Español',
@@ -128,6 +135,7 @@ export const PAGES = [
     play: 'Jugar ahora',
     otherLangs: 'Otros idiomas',
     legal: ['Privacidad', 'Términos'],
+    guide: 'Más (en inglés)',
   },
 ];
 
@@ -199,6 +207,7 @@ ${p.sections.map(([h, t]) => `  <section>\n    <h2>${esc(h)}</h2>\n    <p>${esc(
   <p>${esc(p.devices)}</p>
   <p class="soft">${esc(p.disclaimer)}</p>
   <p><a class="play" href="${rel(p.path, '')}">▶ ${esc(p.play)}</a></p>
+  <p>${esc(p.guide)}: <a href="${rel(p.path, 'guide/')}">Seoul guide</a> · <a href="${rel(p.path, 'guide/how-to-play/')}">How to play</a> · <a href="${rel(p.path, 'guide/faq/')}">FAQ</a> · <a href="${rel(p.path, 'guide/updates/')}">Updates</a></p>
   <nav>
     <b>${esc(p.otherLangs)}:</b>
     ${PAGES.filter((q) => q !== p).map((q) => `<a href="${rel(p.path, q.path)}" hreflang="${q.lang}" lang="${q.lang}">${esc(q.label)}</a>`).join(' · ')}
@@ -216,6 +225,7 @@ export function sitemap() {
   const urls = [
     `  <url>\n    <loc>${SITE}</loc>\n  </url>`,
     ...PAGES.map((p) => `  <url>\n    <loc>${SITE}${p.path}</loc>\n${alts}\n  </url>`),
+    ...GUIDE_PATHS.map((path) => `  <url>\n    <loc>${SITE}${path}</loc>\n  </url>`),
     `  <url>\n    <loc>${SITE}privacy.html</loc>\n  </url>`,
     `  <url>\n    <loc>${SITE}terms.html</loc>\n  </url>`,
   ];
@@ -229,7 +239,7 @@ ${urls.join('\n')}
 export function files() {
   const out = { 'public/sitemap.xml': sitemap() };
   for (const p of PAGES) out[`public/${p.path}index.html`] = aboutPage(p);
-  return out;
+  return { ...out, ...guideFiles() };
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

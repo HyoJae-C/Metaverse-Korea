@@ -7,6 +7,7 @@ import { LAMP_IDS, SHOP_FURNITURE_IDS, TANK_IDS, PLANT_IDS, BOARD_SET_IDS } from
 import { FINISHES } from './home-finish.js';
 import { APPLIANCE_KIND } from './appliances.js';
 import { TV_IDS } from './tv-pieces.js';
+import { CAROL_RECORDS, RECORD_PRICE, RECORD_SECS } from '../data/carol-records.js';
 import { XMAS_ITEMS, XMAS_SECS } from './xmas-decor.js';
 
 const PET_DESC = {
@@ -94,6 +95,15 @@ const BOARD_SET_DESC = {
 const boardSets = () => Object.fromEntries(BOARD_SET_IDS.map(([id, emoji, name]) => [id, { emoji, name, desc: BOARD_SET_DESC, furniture: true }]));
 const tanks = () => Object.fromEntries(TANK_IDS.map(([id, emoji, name]) => [id, { emoji, name, desc: TANK_DESC, furniture: true }]));
 const lamps = () => Object.fromEntries(LAMP_IDS.map(([id, emoji, name]) => [id, { emoji, name, desc: LAMP_DESC, lamp: true }]));
+// Christmas carol records from Pan Records in Seongsu (data/carol-records.js):
+// limited-time, played on a record player at home (game/carol-music.js).
+const RECORD_DESC = {
+  en: 'A Christmas carol record. Put a record player cabinet or a jukebox in your home, walk up to it and tap Play a record. Limited time: gone 7 days after you buy it.',
+  ko: '크리스마스 캐롤 LP예요. 집에 전축 장식장이나 주크박스를 놓고 앞에서 "판 틀기"를 눌러요. 기간제: 산 뒤 7일이 지나면 사라져요.',
+  ja: 'クリスマスキャロルのレコード。家にレコードプレーヤーかジュークボックスを置き、近くで「レコードをかける」を押してください。期間限定：買ってから7日で消えます。',
+  zh: '圣诞颂歌黑胶唱片。在家里放唱机柜或点唱机，走到旁边点“放唱片”。限时：购买7天后消失。',
+};
+const records = () => Object.fromEntries(CAROL_RECORDS.map(([id, song, name]) => [id, { emoji: '💿', name, desc: RECORD_DESC, price: RECORD_PRICE, secs: RECORD_SECS, record: song }]));
 // Seongsu's Christmas home pop-up (core/xmas-decor.js): limited-time, 7 days
 // from buying; buying one again adds 7 more days, once.
 const XMAS_DESC = {
@@ -215,6 +225,8 @@ export const ITEMS = {
   ...plants(),
   // Board game sets from the board game café (board-game-sets.js).
   ...boardSets(),
+  // Christmas carol records (data/carol-records.js): limited-time.
+  ...records(),
   // Pets: adopted for money (price), or by code only (no price).
   // Adopted at animal cafés (stores.json "adopt"): the Maltese and the poodle
   // at the retriever café, the two cats at the cat café, and the price is the

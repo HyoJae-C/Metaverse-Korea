@@ -117,6 +117,7 @@ try {
   if (paid !== 5000) throw new Error('the pass cost ' + paid);
   // With the pass: no second question (walking out and back in is the same browser's pass).
   await a.click('#bg-panel .bg-x');
+  await a.evaluate(() => document.querySelector('#bg-panel .bg-ask [data-act="leave"]')?.click()); // (in a game: "Leave this game?" asks first)
   await openPanel(a);
   await a.waitForSelector('#bg-panel.on [data-game="omok"]', { timeout: 20000 });
   await a.click('#bg-panel [data-game="omok"]');
@@ -124,6 +125,7 @@ try {
   if (await a.locator('.spend-ask:not([hidden])').count()) throw new Error('the pass is asked for twice');
   if ((await a.evaluate(() => __mk.wallet.coins)) !== before - 5000) throw new Error('the pass was paid twice');
   await a.click('#bg-panel .bg-x');
+  await a.evaluate(() => document.querySelector('#bg-panel .bg-ask [data-act="leave"]')?.click()); // (in a game: "Leave this game?" asks first)
   // (the other players of this test hold a pass already)
   await b.evaluate(() => localStorage.setItem('mk.boardPass', JSON.stringify({ until: Date.now() + 3600000 })));
 
@@ -145,6 +147,7 @@ try {
   await a.waitForFunction(() => /Your turn/.test(document.querySelector('#bg-panel .bg-status')?.textContent || ''), null, { timeout: 8000 });
   if (shotDir) await a.screenshot({ path: shotDir + '/omok.png' });
   await a.click('#bg-panel .bg-x');
+  await a.evaluate(() => document.querySelector('#bg-panel .bg-ask [data-act="leave"]')?.click()); // (in a game: "Leave this game?" asks first)
 
   step = 'the host sits in the pirate barrel';
   await openPanel(a);
@@ -155,6 +158,7 @@ try {
   await a.waitForTimeout(600);
   if (shotDir) await a.screenshot({ path: shotDir + '/pirate-host.png' });
   await a.click('#bg-panel .bg-x');
+  await a.evaluate(() => document.querySelector('#bg-panel .bg-ask [data-act="leave"]')?.click()); // (in a game: "Leave this game?" asks first)
 
   step = 'Catch the Thief with three computers: the table in 3D, seen from my seat';
   await openPanel(a);
@@ -169,6 +173,7 @@ try {
   if (await a.locator('#bg-panel [data-open] .bg-card1.back').count()) throw new Error('a player who is out safe still sees card backs');
   if (shotDir) await a.screenshot({ path: shotDir + '/thief-safe-open.png' });
   await a.click('#bg-panel .bg-x');
+  await a.evaluate(() => document.querySelector('#bg-panel .bg-ask [data-act="leave"]')?.click()); // (in a game: "Leave this game?" asks first)
 
   // Snakes & Ladders against the computer runs only when asked for (E2E_LADDERS=1), not in CI
   // (Yozi 2026-12-02: "뱀사다리는 앞으로 거기에 넣지 마, 관련 없잖아"). On CI's runner this step stood still for
@@ -235,6 +240,7 @@ try {
   if (shotDir) { await a.waitForTimeout(1800); await a.screenshot({ path: shotDir + '/ladders-ranks.png' }); }
   await a.evaluate(() => clearInterval(window.__ladHold));
   await a.click('#bg-panel .bg-x');
+  await a.evaluate(() => document.querySelector('#bg-panel .bg-ask [data-act="leave"]')?.click()); // (in a game: "Leave this game?" asks first)
   }
 
   step = 'One Card against the computer: a card that fits goes on the pile, else a card is drawn; a 7 asks for a suit';
@@ -268,6 +274,7 @@ try {
     if (k === 1 && shotDir) await a.screenshot({ path: shotDir + '/onecard.png' });
   }
   await a.click('#bg-panel .bg-x');
+  await a.evaluate(() => document.querySelector('#bg-panel .bg-ask [data-act="leave"]')?.click()); // (in a game: "Leave this game?" asks first)
 
   step = 'Gimbap Master against the computer: two dice, an order of that many fillings, pressed in order; a wrong press starts over';
   await openPanel(a);
@@ -310,6 +317,7 @@ try {
     if (k === 0 && shotDir) await a.screenshot({ path: shotDir + '/gimbap-result.png' });
   }
   await a.click('#bg-panel .bg-x');
+  await a.evaluate(() => document.querySelector('#bg-panel .bg-ask [data-act="leave"]')?.click()); // (in a game: "Leave this game?" asks first)
 
   step = 'Fish Book Bingo against the computer on a 4×4: fill the board from the pool, then call fish in turn until a bingo';
   await openPanel(a);
@@ -353,6 +361,7 @@ try {
   if (places.length !== 2 || places[0] !== 1) throw new Error('the bingo places are not listed: ' + JSON.stringify(places));
   if (shotDir) await a.screenshot({ path: shotDir + '/bingo-end.png' });
   await a.click('#bg-panel .bg-x');
+  await a.evaluate(() => document.querySelector('#bg-panel .bg-ask [data-act="leave"]')?.click()); // (in a game: "Leave this game?" asks first)
 
   step = 'A takes blocks out of the 3D tower against the computer';
   await openPanel(a);
@@ -367,6 +376,7 @@ try {
   await a.waitForTimeout(1500);
   if (shotDir) await a.screenshot({ path: shotDir + '/tower.png' });
   await a.click('#bg-panel .bg-x');
+  await a.evaluate(() => document.querySelector('#bg-panel .bg-ask [data-act="leave"]')?.click()); // (in a game: "Leave this game?" asks first)
 
   step = 'mafia: needs four people; a night, the talk and the vote on the host\'s screen';
   await openPanel(a);
@@ -408,6 +418,7 @@ try {
   if (await a.evaluate(() => [...document.querySelectorAll('#bg-panel .mf-who')].filter((b) => /🔪|💉|🔍|🙂/.test(b.textContent)).length) !== 4) throw new Error('every role shows at the end');
   if (shotDir) await a.screenshot({ path: shotDir + '/mafia-end.png' });
   await a.click('#bg-panel .bg-x');
+  await a.evaluate(() => document.querySelector('#bg-panel .bg-ask [data-act="leave"]')?.click()); // (in a game: "Leave this game?" asks first)
 
   step = 'C walks in to watch';
   c = await join('Dice C');
@@ -463,7 +474,7 @@ try {
   if (shotDir) { await a.screenshot({ path: shotDir + '/croc-a.png' }); await b.screenshot({ path: shotDir + '/croc-b.png' }); }
 
   step = 'the joker game: choose a card (it lifts on both screens), then draw; a face pops up for the other player';
-  for (const page of [a, b]) await page.evaluate(() => document.querySelector('#bg-panel.on .bg-x')?.click());
+  for (const page of [a, b]) await page.evaluate(() => { document.querySelector('#bg-panel.on .bg-x')?.click(); document.querySelector('#bg-panel .bg-ask [data-act="leave"]')?.click(); });
   await openPanel(a);
   await a.waitForSelector('#bg-panel.on [data-game="thief"]');
   await a.click('#bg-panel [data-game="thief"]');
@@ -560,6 +571,7 @@ try {
   await a.evaluate((guest) => { const u = window.__bgUi; u.show(); u.begin('mafia', [u.net.myId, guest, 'm-one', 'm-two'], u.net.myId, 4); }, idB);
   await b.waitForSelector('#bg-panel .mf[data-phase="night"]', { timeout: 15000 });
   await a.click('#bg-panel .bg-x'); // the host closes the game on their side
+  await a.evaluate(() => document.querySelector('#bg-panel .bg-ask [data-act="leave"]')?.click()); // (in a game: "Leave this game?" asks first)
   await b.waitForFunction((me) => window.__bgUi.play?.hostId === me && window.__bgUi.play.g.out[0] && !window.__bgUi.play.closed, idB, { timeout: 15000 });
   // The new host's clock moves the night on.
   await b.evaluate(() => { const u = window.__bgUi; u.play.phaseAt -= 21000; });

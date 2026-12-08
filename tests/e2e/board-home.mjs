@@ -83,6 +83,7 @@ await page.evaluate(() => document.querySelector('#bg-panel .bg-spot[data-spot="
 await page.waitForSelector('#bg-panel.mini', { timeout: 8000 }).catch(() => {});
 if (S) { await wait(500); await page.evaluate(() => { document.getElementById('bg-panel').style.visibility = 'hidden'; }); await wait(200); await page.screenshot({ path: `${S}/home-tower-floor.png` }); await page.evaluate(() => { document.getElementById('bg-panel').style.visibility = ''; }); }
 await page.click('#bg-panel .bg-x');
+await page.evaluate(() => document.querySelector('#bg-panel .bg-ask [data-act="leave"]')?.click()); // (in a game: "Leave this game?" asks first)
 
 // A visitor comes in: the host asks them to Omok at the set, they say yes, and both have the board.
 const ctx2 = await browser.newContext({ viewport: { width: 960, height: 640 } });

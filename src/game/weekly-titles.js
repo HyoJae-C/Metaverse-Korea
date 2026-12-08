@@ -4,7 +4,7 @@
 //   while I hold it, and comes off by itself when the week is over.
 // - 🏆 the ranking board on the square (with the notice boards) and the
 //   🏅 titles window (tap your own name tag): their windows (ui/titles-ui.js) load on first use.
-import { TitleCheck, TITLE_ICON, weekEnd, isTitle } from '../core/titles.js';
+import { TitleCheck, weekEnd, isTitle, isKing, titleLine } from '../core/titles.js';
 import { t } from '../core/i18n.js';
 
 // game: { cloud, nickname (getter), myLook (getter), wear(patch), restyleMe(),
@@ -19,6 +19,7 @@ export function createWeeklyTitles(game) {
   };
   const check = new TitleCheck(() => call('title_wearers'));
   let mine = new Set(); // the titles my name holds this week
+  let places = {}; // { id: my place } for the kings I hold
   let mineFor = null; // the name that was asked about
   let timer = 0;
   let walking = false; // walked on foot since the last location report
@@ -30,6 +31,8 @@ export function createWeeklyTitles(game) {
     const sets = await check.load();
     if (!sets || name !== game.nickname) return;
     mine = new Set(await check.of(name));
+    places = {};
+    for (const id of mine) if (isKing(id)) places[id] = await check.rank(name, id);
     mineFor = name;
     const worn = game.myLook?.ttl;
     if (worn && !mine.has(worn)) game.wear({ ttl: null });
@@ -47,16 +50,21 @@ export function createWeeklyTitles(game) {
     name: () => game.nickname,
     wear: (id) => { game.wear({ ttl: id && mine.has(id) ? id : null }); },
     titleText,
+    place: (id) => places[id] || 0,
   }), (e) => { kit = null; throw e; }));
   let ui = null;
 
-  function titleText(id) { return isTitle(id) ? TITLE_ICON[id] + ' ' + t('title.' + id) : null; }
+  // '🥈 알바왕' (a king: my place's medal, 🥇 when not held) or '📚 모범생'; plain: the words only for a king.
+  function titleText(id, place = places[id] || 1, plain = false) {
+    if (!isTitle(id)) return null;
+    return plain && isKing(id) ? t('title.' + id) : titleLine(id, place, t('title.' + id)).text;
+  }
 
   return {
     // (name, id) → Promise<boolean>, for others' name tags (core/players.js)
-    titleOf: (name, id) => check.has(name, id),
-    // My tag's title line now, or null.
-    myTitle: (look) => (look?.ttl && mine.has(look.ttl) && mineFor === game.nickname ? titleText(look.ttl) : null),
+    titleOf: (name, id) => check.rank(name, id),
+    // My tag's title line now ({ text, place }), or null.
+    myTitle: (look) => (look?.ttl && mine.has(look.ttl) && mineFor === game.nickname ? titleLine(look.ttl, places[look.ttl] || 1, t('title.' + look.ttl)) : null),
     titleText,
     // Once the game is up, and after a rename.
     start: () => { refreshMine().catch(() => {}); },

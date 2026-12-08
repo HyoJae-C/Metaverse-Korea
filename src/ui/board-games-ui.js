@@ -59,6 +59,9 @@ const BINGO_BOT_FILL = 1500, BINGO_BOT_WAIT = 2200;
 const CSS = `
 #bg-panel { position: fixed; inset: 0; z-index: 55; display: none; align-items: center; justify-content: center; background: rgba(20,14,10,.25); font: 600 15px system-ui, sans-serif; color: #2b2230; }
 #bg-panel.on { display: flex; }
+#bg-panel .bg-ask { position: fixed; inset: 0; z-index: 2; display: flex; align-items: center; justify-content: center; background: rgba(20,14,10,.4); pointer-events: auto; }
+#bg-panel .bg-ask > div { width: min(340px, calc(100vw - 32px)); background: #fffaf0; border-radius: 18px; padding: 18px; box-shadow: 0 10px 40px rgba(0,0,0,.35); text-align: center; line-height: 1.45; }
+#bg-panel .bg-ask .bg-row { justify-content: center; margin-top: 14px; }
 #bg-panel .bg-card { position: relative; width: min(520px, calc(100vw - 24px)); max-height: calc(100vh - 24px); overflow: auto; background: #fffaf0; border-radius: 18px; padding: 16px; box-shadow: 0 10px 40px rgba(0,0,0,.35); box-sizing: border-box; }
 #bg-panel h2 { margin: 0 34px 10px 0; font-size: 20px; }
 #bg-panel .bg-x { position: absolute; top: 10px; right: 10px; width: 34px; height: 34px; border: 0; border-radius: 50%; background: #eee3cf; font-size: 18px; cursor: pointer; }
@@ -229,7 +232,7 @@ export class BoardGamesUI {
     document.body.append(this.root);
     this.card = el('div', 'bg-card');
     this.root.replaceChildren(this.card);
-    this.root.addEventListener('click', (e) => { if (e.target === this.root) this.close(); });
+    this.root.addEventListener('click', (e) => { if (e.target === this.root) this.askClose(); });
     this.state = 'menu';
     this.lobby = null; // host: { game, list: [{ id, name, ready, at }] }
     this.host = null; // guest: { id, name, game } of the table I joined
@@ -240,6 +243,9 @@ export class BoardGamesUI {
     // My page out of sight / back in sight: the table is told (see onSight).
     this.sight = () => this.onSight(document.hidden);
     document.addEventListener('visibilitychange', this.sight);
+    // The phone's back button (or a back swipe) in a game asks first, instead of leaving the site (see holdBack).
+    this.onPop = () => this.popped();
+    window.addEventListener('popstate', this.onPop);
     this.makeChat();
   }
 
@@ -290,8 +296,65 @@ export class BoardGamesUI {
   }
 
   close() {
+    this.asking = false;
+    this.drawAsk();
     this.leaveAll();
     this.root.classList.remove('on');
+    this.holdBack();
+  }
+
+  // ------------------------------------------------------------ leaving by mistake
+  // A game still going (and I am still in it): a seat left is left for good, so ✕, a tap beside
+  // the panel and the phone's back ask first (Yozi 2026-12-07).
+  get inGame() { const p = this.play; return !!(p && !p.g.over && p.seat >= 0 && !p.gone?.[p.seat]); }
+
+  askClose() {
+    if (!this.inGame) { this.close(); return; }
+    this.asking = true;
+    this.render();
+  }
+
+  // While I am in a game, one page of history is mine: the back button takes it away (popped) instead
+  // of the site's own page. When the game is over it goes back out of the way.
+  holdBack() {
+    const want = this.open && this.inGame;
+    if (want && !this.backHeld) {
+      try { history.pushState({ bg: 1 }, ''); this.backHeld = true; } catch { /* (not allowed here) */ }
+    } else if (!want && this.backHeld) {
+      this.backHeld = false;
+      if (history.state?.bg) { this.backSkip = true; history.back(); }
+    }
+  }
+
+  popped() {
+    if (this.backSkip) { this.backSkip = false; return; }
+    if (!this.backHeld) return;
+    this.backHeld = false;
+    if (!this.inGame || !this.open) return;
+    this.holdBack(); // (the page back again, for the next press)
+    this.askClose();
+  }
+
+  drawAsk() {
+    if (this.asking && this.inGame) { if (this.askEl) return; } // (already up: kept as it is, so a tap on it is not lost to a redraw)
+    else { this.asking = false; this.askEl?.remove(); this.askEl = null; return; }
+    const box = el('div');
+    box.append(el('div', null, L(T.leaveAsk)));
+    const row = el('div', 'bg-row');
+    const stay = el('button', 'bg-btn bg-go', L(T.stay));
+    stay.type = 'button';
+    stay.onclick = () => { this.asking = false; this.render(); };
+    const go = el('button', 'bg-btn', L(T.leave));
+    go.type = 'button';
+    go.dataset.act = 'leave';
+    go.onclick = () => this.close();
+    row.append(stay, go);
+    box.append(row);
+    const ask = el('div', 'bg-ask');
+    ask.onclick = (e) => { if (e.target === ask) { this.asking = false; this.render(); } };
+    ask.append(box);
+    this.root.append(ask);
+    this.askEl = ask;
   }
 
   destroy() {
@@ -299,6 +362,7 @@ export class BoardGamesUI {
     this.chatWatch?.disconnect();
     clearInterval(this.tick);
     document.removeEventListener('visibilitychange', this.sight);
+    window.removeEventListener('popstate', this.onPop);
     this.root.remove();
   }
 
@@ -726,6 +790,8 @@ export class BoardGamesUI {
     const p = this.play;
     if (p?.faces?.some((f) => f && f.until < now)) { p.faces = p.faces.map((f) => (f && f.until >= now ? f : null)); if (this.open) this.render(); }
     this.paintClock();
+    this.holdBack();
+    if (this.asking && !this.inGame && this.open) this.render(); // (the game ended while I was asked)
     this.tickAway(now);
     if (this.play !== p) return; // (an absent host: the game was closed)
     if (p?.game === 'mafia' && !p.g.over) {
@@ -831,13 +897,14 @@ export class BoardGamesUI {
     const x = el('button', 'bg-x', '✕');
     x.type = 'button';
     x.setAttribute('aria-label', L(T.close));
-    x.onclick = () => this.close();
+    x.onclick = () => this.askClose();
     c.append(x);
     if (this.state === 'menu') this.drawMenu(c);
     else if (this.state === 'lobby') this.drawLobby(c);
     else if (this.state === 'waiting') this.drawWaiting(c);
     else if (this.state === 'play') this.drawPlay(c);
     if (this.chatBox) { c.append(this.chatBox); if (typing) this.chatInput.focus(); }
+    this.drawAsk();
   }
 
   drawMenu(c) {

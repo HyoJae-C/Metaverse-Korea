@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ALL, Inbox, LocalFriends, ONLINE_MS, convKey, cleanBody, whereIs } from '../src/core/friends.js';
+import { readFileSync } from 'node:fs';
+import { ALL, FACES, GROUP_MAX, Inbox, LocalFriends, ME, NO_FACE, ONLINE_MS, STATUS_MAX, cleanRoomName, cleanStatus, cmpId, convKey, cleanBody, faceOf, isRoom, roomKey, whereIs } from '../src/core/friends.js';
 
 const memory = () => {
   const m = new Map();
@@ -31,7 +32,7 @@ test('inbox merges history and live messages once, oldest first, and counts unre
   assert.equal(again.totalUnread(), 1);
 });
 
-test('local friends: request, accept, chat and All friends', async () => {
+test('local friends: request, accept, chat; All friends takes no new messages', async () => {
   const storage = memory();
   const a = new LocalFriends('A', 'Mina', storage);
   const b = new LocalFriends('B', 'Joon', storage);
@@ -46,13 +47,10 @@ test('local friends: request, accept, chat and All friends', async () => {
 
   assert.ok((await a.send('B', 'hello')).message);
   assert.ok((await b.send('A', 'hey!')).message);
-  assert.ok((await a.send(ALL, 'to all my friends')).message);
+  assert.equal((await a.send(ALL, 'to all my friends')).error, 'closed'); // (group rooms instead, 113 SQL)
   assert.deepEqual((await b.history('A')).map((m) => m.body), ['hello', 'hey!']);
-  assert.deepEqual((await b.history(ALL)).map((m) => m.body), ['to all my friends']);
-  // Not a friend: can't read either chat.
+  // Not a friend: can't read the chat.
   assert.deepEqual(await c.history('A'), []);
-  assert.deepEqual(await c.history(ALL), []);
-  assert.equal((await c.send(ALL, 'x')).error, 'nofriends');
 
   // Unfriend hides the chat on both sides.
   assert.equal(await b.remove('A'), 'ok');
@@ -98,4 +96,114 @@ test('local friends: online friends show a dot unless they hide it', async () =>
   r = await a.online(t0 + 6000);
   assert.deepEqual([[...r.online], [...r.away]], [[], ['B']]);
   for (const x of [a, b, c]) x.close();
+});
+
+test('profile faces: a fixed free set, kept as keys, shown to friends (110 SQL)', async () => {
+  assert.equal(Object.keys(FACES).length, 16);
+  assert.equal(faceOf('bear'), '🐻');
+  assert.equal(faceOf(null), NO_FACE);
+  assert.equal(faceOf('toString'), NO_FACE); // only the set's own keys
+  // The server allows exactly the same keys.
+  const sql = readFileSync(new URL('../supabase/110_profile_faces.sql', import.meta.url), 'utf8');
+  const keys = sql.match(/array\[([^\]]+)\]/)[1].match(/'([a-z]+)'/g).map((k) => k.slice(1, -1));
+  assert.deepEqual(keys, Object.keys(FACES));
+
+  const store = memory();
+  const a = new LocalFriends('a', 'Ann', store), b = new LocalFriends('b', 'Bo', store);
+  assert.equal(await a.myFace(), null);
+  await a.add('Bo'); await b.add('Ann');
+  assert.equal(await a.setFace('rabbit'), 'ok');
+  assert.equal(await a.setFace('unicorn'), 'invalid');
+  assert.equal(await a.myFace(), 'rabbit');
+  const seen = await b.list();
+  assert.equal(seen.friends[0].face, 'rabbit');
+  assert.equal(faceOf((await a.list()).friends[0].face), NO_FACE); // Bo hasn't picked one
+  a.close(); b.close();
+});
+
+test('profile faces: "my character" keeps only a look, never a picture', async () => {
+  const store = memory();
+  const a = new LocalFriends('a', 'Ann', store), b = new LocalFriends('b', 'Bo', store);
+  await a.add('Bo'); await b.add('Ann');
+  assert.equal(await a.setFace(ME), 'invalid'); // needs the look
+  assert.equal(await a.setFace(ME, 'data:image/png;base64,AAAA'), 'invalid');
+  assert.equal(await a.setFace(ME, { hair: 'x'.repeat(3000) }), 'invalid'); // too big
+  assert.equal(await a.setFace(ME, { hair: 'black', shirt: 'red' }), 'ok');
+  const f = (await b.list()).friends[0];
+  assert.equal(f.face, ME);
+  assert.deepEqual(f.look, { hair: 'black', shirt: 'red' });
+  assert.equal(await a.setFace('cat'), 'ok');
+  assert.equal((await b.list()).friends[0].look, undefined); // an emoji again: the look is gone
+  a.close(); b.close();
+});
+
+test('status messages: 20 characters, shown to friends, cleared with an empty one', async () => {
+  assert.equal(STATUS_MAX, 20);
+  assert.equal([...cleanStatus('🌸'.repeat(30))].length, 20); // counted in characters, not units
+  const store = memory();
+  const a = new LocalFriends('a', 'Ann', store), b = new LocalFriends('b', 'Bo', store);
+  await a.add('Bo'); await b.add('Ann');
+  assert.equal(await a.myStatus(), null);
+  assert.equal(await a.setStatus('  Seongsu walk 🌸  '), 'ok');
+  assert.equal(await a.myStatus(), 'Seongsu walk 🌸');
+  assert.equal((await b.list()).friends[0].status, 'Seongsu walk 🌸');
+  assert.equal(await a.setStatus(''), 'ok');
+  assert.equal((await b.list()).friends[0].status, undefined);
+  a.close(); b.close();
+});
+
+test('deleted chats compare server and local ids', () => {
+  assert.ok(cmpId(12, 9) > 0 && cmpId('l3', 'l10') < 0 && cmpId(5, 5) === 0);
+});
+
+test('group rooms: made with friends, up to 20, notices, invite, rename, leave (113 SQL)', async () => {
+  assert.equal(convKey({ from: 'b', to: null, room: 7 }, 'a'), 'g:7');
+  assert.ok(isRoom(roomKey(7)) && !isRoom('B') && !isRoom(ALL));
+  assert.equal(cleanRoomName('  성수 낚시단\n  '), '성수 낚시단');
+  assert.equal([...cleanRoomName('🎣'.repeat(30))].length, 20);
+  const storage = memory();
+  const [a, b, c, d] = [['A', 'Mina'], ['B', 'Joon'], ['C', 'Sora'], ['D', 'Haru']].map(([u, n]) => new LocalFriends(u, n, storage));
+  const befriend = async (x, y, yName) => { await x.add(yName); await y.accept(x.uid); };
+  await befriend(a, b, 'joon');
+  await befriend(a, c, 'sora');
+  await befriend(b, d, 'haru');
+  assert.equal((await a.roomCreate(' ', ['B'])).error, 'name');
+  assert.equal((await a.roomCreate('x', [])).error, 'few');
+  assert.equal((await a.roomCreate('x', ['D'])).error, 'notfriend'); // only my own friends
+  const { key } = await a.roomCreate('Fishing', ['B', 'C']);
+  assert.ok(isRoom(key));
+  assert.deepEqual((await b.rooms()).map((g) => [g.name, g.members.map((m) => m.uid)]), [['Fishing', ['A', 'B', 'C']]]);
+  assert.ok((await b.send(key, 'hi room')).message);
+  // D isn't in it: can't read or write.
+  assert.deepEqual(await d.history(key), []);
+  assert.equal((await d.send(key, 'x')).error, 'notmember');
+  // B invites their own friend D, who sees the room from then on.
+  assert.equal(await c.roomInvite(key, ['D']), 'notfriend');
+  assert.equal(await b.roomInvite(key, ['D']), 'ok');
+  assert.deepEqual((await d.history(key)).map((m) => m.sys || m.body), ['invite']);
+  assert.equal(await d.roomRename(key, 'Han river'), 'ok');
+  assert.equal(await d.roomLeave(key), 'ok');
+  const lines = (await a.history(key)).map((m) => (m.sys ? m.sys + ':' + m.body : m.body));
+  assert.deepEqual(lines, ['create:Joon, Sora', 'hi room', 'invite:Haru', 'rename:Han river', 'leave:Haru']);
+  assert.deepEqual((await d.rooms()), []);
+  // A notice is never unread.
+  const box = new Inbox('A');
+  box.add(await a.history(key));
+  assert.equal(box.unread(key), 1);
+  // Up to GROUP_MAX people, me included.
+  const many = Array.from({ length: GROUP_MAX }, (_, i) => 'x' + i);
+  assert.equal((await a.roomCreate('Big', many)).error, 'many');
+  for (const x of [a, b, c, d]) x.close();
+});
+
+test('group rooms SQL (113): members only, friends only, 20 people, ops list', () => {
+  const sql = readFileSync(new URL('../supabase/113_group_rooms.sql', import.meta.url), 'utf8');
+  for (const fn of ['group_rooms_mine', 'group_create', 'group_invite', 'group_leave', 'group_rename', 'group_send', 'group_history', 'group_report']) {
+    assert.match(sql, new RegExp(`grant execute on function public\\.${fn}\\(`), fn);
+    assert.ok(readFileSync(new URL('../src/core/friends.js', import.meta.url), 'utf8').includes(`'${fn}'`), fn + ' used by the game');
+  }
+  assert.match(sql, /cardinality\(who\) > 19/); // + me = 20
+  assert.match(sql, /\+ cardinality\(who\) > 20/);
+  assert.match(sql, /function public\.ops_group_chat\([^]*?perform public\.ops_check\(\)/);
+  assert.match(sql, /if to_user is null then return jsonb_build_object\('error', 'closed'\)/);
 });

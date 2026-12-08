@@ -15,7 +15,7 @@ import { STUDIO_MOVES } from './studio-moves.js';
 import { Companion } from './companion.js';
 import { ITEMS, isPet } from './inventory.js';
 import { styleNameTag } from './emblems.js';
-import { TITLE_ICON } from './titles.js';
+import { titleLine } from './titles.js';
 import { sanitizeLook } from '../data/appearance.js';
 
 // Z.z.z: someone whose game went to the background (phone app switch, tab
@@ -41,7 +41,7 @@ export class RemotePlayers {
     this.layer = labelLayer;
     this.players = new Map();
     this.isOperator = isOperator || (async () => false);
-    this.titleOf = titleOf || (async () => false); // (name, title id) → may they wear it (core/titles.js)
+    this.titleOf = titleOf || (async () => 0); // (name, title id) → 0, or their place: may they wear it (core/titles.js)
     this.tick = tick || null;
   }
 
@@ -58,7 +58,7 @@ export class RemotePlayers {
     ]).then(([operator, ttl]) => {
       if (!operator && !ttl) return;
       if (this.players.get(p.id) !== p || p.name !== name || sanitizeLook(p.look).ttl !== clean.ttl) return;
-      styleNameTag(p.tag, p.name, clean, { operator, lang: getLanguage(), title: ttl ? TITLE_ICON[clean.ttl] + ' ' + t('title.' + clean.ttl) : null });
+      styleNameTag(p.tag, p.name, clean, { operator, lang: getLanguage(), title: ttl ? titleLine(clean.ttl, Number(ttl) || 1, t('title.' + clean.ttl)) : null });
     });
   }
 
@@ -187,8 +187,9 @@ export class RemotePlayers {
     p.asleep = on;
     if (on && !p.zz) {
       p.zz = document.createElement('div');
-      p.zz.className = 'nametag zz';
-      p.zz.textContent = 'zzz';
+      p.zz.className = 'zz';
+      // A big Z, then smaller ones rising up to the right, one after another (style.css .zz).
+      for (const [k, c] of [['b', 'Z'], ['m', 'z'], ['s', 'z']]) { const z = document.createElement('span'); z.className = 'zz-' + k; z.textContent = c; p.zz.appendChild(z); }
       p.zz.style.display = 'none';
       this.layer.appendChild(p.zz);
     } else if (!on && p.zz) { p.zz.remove(); p.zz = null; }

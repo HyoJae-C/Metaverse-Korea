@@ -2330,9 +2330,12 @@
       "tagline": { "en": "Korean pop and indie on vinyl", "ko": "LP로 듣는 한국 가요와 인디" },
       "colors": { "sign": "#2b2340", "awning": "#c9a26a", "accent": "#f3ece0" },
       "products": [
+        { "id": "lp-carol-jingle", "model": "notebook", "color": "#c0392b", "price": 10000, "record": "lp-carol-jingle", "limited": { "from": "2026-12-07", "to": "2026-12-30" }, "name": { "en": "LP · Jingle Bells", "ko": "LP · 징글벨" }, "desc": { "en": "Christmas carol record: plays on a record player at home. Limited time: gone 7 days after you buy it.", "ko": "크리스마스 캐롤 LP예요. 집 전축이나 주크박스에서 틀어요. 기간제: 산 뒤 7일이 지나면 사라져요." } },
+        { "id": "lp-carol-wish", "model": "notebook", "color": "#1e7a46", "price": 10000, "record": "lp-carol-wish", "limited": { "from": "2026-12-07", "to": "2026-12-30" }, "name": { "en": "LP · We Wish You a Merry Christmas", "ko": "LP · 위 위시 유 어 메리 크리스마스" }, "desc": { "en": "Christmas carol record: plays on a record player at home. Limited time: gone 7 days after you buy it.", "ko": "크리스마스 캐롤 LP예요. 집 전축이나 주크박스에서 틀어요. 기간제: 산 뒤 7일이 지나면 사라져요." } },
+        { "id": "lp-carol-deck", "model": "notebook", "color": "#b8862e", "price": 10000, "record": "lp-carol-deck", "limited": { "from": "2026-12-07", "to": "2026-12-30" }, "name": { "en": "LP · Deck the Halls", "ko": "LP · 덱 더 홀스" }, "desc": { "en": "Christmas carol record: plays on a record player at home. Limited time: gone 7 days after you buy it.", "ko": "크리스마스 캐롤 LP예요. 집 전축이나 주크박스에서 틀어요. 기간제: 산 뒤 7일이 지나면 사라져요." } },
+        { "id": "lp-carol-silent", "model": "notebook", "color": "#2c3e7a", "price": 10000, "record": "lp-carol-silent", "limited": { "from": "2026-12-07", "to": "2026-12-30" }, "name": { "en": "LP · Silent Night", "ko": "LP · 고요한 밤 거룩한 밤" }, "desc": { "en": "Christmas carol record: plays on a record player at home. Limited time: gone 7 days after you buy it.", "ko": "크리스마스 캐롤 LP예요. 집 전축이나 주크박스에서 틀어요. 기간제: 산 뒤 7일이 지나면 사라져요." } },
         { "id": "lp-citypop", "model": "notebook", "color": "#ff9b85", "price": 39000, "name": { "en": "LP · Seoul City Pop", "ko": "LP · 서울 시티팝" }, "desc": { "en": "A sunny mix of 80s sounds." } },
-        { "id": "lp-indie", "model": "notebook", "color": "#86b8f0", "price": 35000, "name": { "en": "LP · Hongdae Indie", "ko": "LP · 홍대 인디" }, "desc": { "en": "Guitars from small clubs." } },
-        { "id": "cassette", "model": "notebook", "color": "#ffd36e", "price": 15000, "name": { "en": "Cassette Tape", "ko": "카세트테이프" }, "desc": { "en": "Old format, new songs." } }
+        { "id": "lp-indie", "model": "notebook", "color": "#86b8f0", "price": 35000, "name": { "en": "LP · Hongdae Indie", "ko": "LP · 홍대 인디" }, "desc": { "en": "Guitars from small clubs." } }
       ]
     },
     {

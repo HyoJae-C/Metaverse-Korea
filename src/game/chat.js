@@ -9,7 +9,7 @@
 // In Myeongdong Cathedral's confession room (game.confession) nothing is
 // sent at all: the line goes only to the priest on this device
 // (core/confession-room.js), never into the chat log or any save.
-import { ALL as FRIENDS_ALL, MAX_BODY as FRIEND_MAX_BODY, Inbox, LocalFriends, SupabaseFriends, cleanBody as cleanFriendText, convKey, whereIs } from '../core/friends.js';
+import { ALL as FRIENDS_ALL, ME as FACE_ME, MAX_BODY as FRIEND_MAX_BODY, Inbox, LocalFriends, SupabaseFriends, cleanBody as cleanFriendText, convKey, isRoom, whereIs } from '../core/friends.js';
 import { FRIEND_TEXT, FriendsUI } from '../ui/friends-ui.js';
 import { FriendAskCard } from '../ui/friend-ask-ui.js';
 import { NOTICE_LABEL, NoticeFeed, PinnedNotices, parseNoticeCommand, sendNotice, watchNotices } from '../core/announce.js';
@@ -17,6 +17,7 @@ import { ITEMS, coinCode, eventCode, isEventCode, isMasterCode, redeemCode } fro
 import { L, fmt } from '../ui/pocha-ui.js';
 import { config } from '../config.js';
 import { filterText } from '../core/safety.js';
+import { AWAY_KEY } from '../net/where.js';
 import { fishCode, forceNextCatch, toggleTour, TOUR } from '../core/fish-luck.js';
 import { getLanguage, localName, onLanguageChange, t } from '../core/i18n.js';
 import { saveLook } from '../core/look-editor.js';
@@ -326,8 +327,27 @@ export function createChat(game) {
   // online save (a guest account is enough to add friends; sending follows the
   // same chat rules as public chat). Local play: other tabs of this browser.
   const PUBLIC = 'public';
-  let chatTo = PUBLIC; // who the chat bar sends to: PUBLIC, FRIENDS_ALL or a friend's uid
+  let chatTo = PUBLIC; // who the chat bar sends to: PUBLIC, a friend's uid or a group room's key
   let friendList = { friends: [], incoming: [], outgoing: [] };
+  // My group rooms (supabase/113_group_rooms.sql): [{ key, name, members }],
+  // null = the server can't keep them yet (no ＋ in the Chats tab).
+  let friendRooms = null;
+  const roomAsked = new Set(); // rooms whose newest lines we've asked for
+  // My profile face (supabase/110_profile_faces.sql): a FACES key, null =
+  // not picked, undefined = not known yet or the server can't keep one.
+  let myFace;
+  let myStatus; // my status message (112 SQL): text, null, or undefined = not known / can't keep one
+  const CLEARED_KEY = 'mk.friendCleared'; // chats deleted from my screen: { key: last message id } (in the save)
+  function clearedChats() {
+    try { const c = JSON.parse(localStorage.getItem(CLEARED_KEY) || '{}'); return c && typeof c === 'object' ? c : {}; } catch { return {}; }
+  }
+  function clearChat(key) {
+    const last = friendInbox?.last(key);
+    if (!last) return;
+    try { localStorage.setItem(CLEARED_KEY, JSON.stringify({ ...clearedChats(), [key]: last.id })); } catch { /* storage blocked */ }
+    saveMarks(friendInbox.markRead(key));
+    refreshFriendBadge();
+  }
   let friendBackend = null, friendInbox = null, stopFriendWatch = null;
   const cleanFriendBody = (s) => cleanFriendText(s);
   const READ_KEY = 'mk.friendRead'; // last read message per chat (in the save, so it follows the account)
@@ -345,6 +365,10 @@ export function createChat(game) {
       friendBackend = want;
       friendInbox = want ? new Inbox(want.uid, readMarks()) : null;
       friendList = { friends: [], incoming: [], outgoing: [] };
+      friendRooms = null;
+      roomAsked.clear();
+      myFace = undefined;
+      myStatus = undefined;
       friendsUi.loaded.clear();
       refreshFriends.primed = false;
       stopFriendWatch = want ? want.watch(onFriendMessage, () => refreshFriends()) : null;
@@ -360,8 +384,14 @@ export function createChat(game) {
     const st = friendStore();
     if (!st) return;
     const seq = ++refreshSeq;
-    const r = await st.list();
+    if (myFace === undefined) loadMyFace(st);
+    else if (myFace === FACE_ME) syncMyLook(st);
+    const [r, rooms] = await Promise.all([st.list(), st.rooms ? st.rooms() : { error: 'missing' }]);
     if (seq !== refreshSeq) return;
+    if (st === friendBackend) {
+      if (Array.isArray(rooms)) { friendRooms = rooms; friendInbox?.quiet.add(FRIENDS_ALL); } // ("All friends" is read only now: never unread)
+      else if (rooms.error === 'missing') friendRooms = null;
+    }
     if (r.error || st !== friendBackend) { friendsUi.update(); return; }
     // Hide people I've blocked.
     const ok = (f) => !safety.isBlocked(null, f.name);
@@ -369,13 +399,19 @@ export function createChat(game) {
     game.net?.refilter?.(); // on the street only friends are shown (net/area.js)
     // A request stays on screen as a card with Accept on it (ui/friend-ask-ui.js).
     friendAsk.update(friendList.incoming);
-    if (chatTo !== PUBLIC && chatTo !== FRIENDS_ALL && !friendList.friends.some((f) => f.uid === chatTo)) chatTo = PUBLIC;
+    if (chatTo !== PUBLIC && !friendList.friends.some((f) => f.uid === chatTo) && !friendRooms?.some((g) => g.key === chatTo)) chatTo = PUBLIC;
     // Fetch the newest lines of each chat once, for unread counts and previews.
     if (!refreshFriends.primed) {
       refreshFriends.primed = true;
-      for (const k of [FRIENDS_ALL, ...friendList.friends.map((f) => f.uid)]) {
+      for (const k of friendList.friends.map((f) => f.uid)) { // ("All friends" is gone, Yozi 12-08)
         st.history(k).then((h) => { if (Array.isArray(h) && st === friendBackend) { friendInbox.add(h); friendsUi.loaded.add(k); refreshFriendBadge(); friendsUi.update(); } });
       }
+    }
+    // A room I've just been put in (or haven't looked at yet): its newest lines too.
+    for (const g of friendRooms || []) {
+      if (roomAsked.has(g.key)) continue;
+      roomAsked.add(g.key);
+      st.history(g.key).then((h) => { if (Array.isArray(h) && st === friendBackend) { friendInbox.add(h); friendsUi.loaded.add(g.key); refreshFriendBadge(); friendsUi.update(); } });
     }
     renderChatTo();
     refreshFriendBadge();
@@ -410,6 +446,16 @@ export function createChat(game) {
     if (!same) { renderChatTo(); friendsUi.update(); }
   }
   setInterval(() => askOnline({ timer: true }), ONLINE_ASK_MS);
+  // Online / away / not shown, picked by me (Yozi 12-08). Away is kept on
+  // this account's save and sent with the map reports (net/where.js), so
+  // friends see 🟡 even while I play.
+  function awayChosen() { try { return localStorage.getItem(AWAY_KEY) === '1'; } catch { return false; } }
+  async function setOnlineState(v) {
+    try { localStorage.setItem(AWAY_KEY, v === 'away' ? '1' : '0'); } catch { /* storage blocked */ }
+    friendBackend?.touch?.(); // (local play: other tabs see it now)
+    if ((v !== 'off') !== onlineShown) await setOnlineShown(v !== 'off');
+    else friendsUi.update();
+  }
   async function setOnlineShown(show) {
     const st = friendStore();
     if (!st?.setShown) return;
@@ -430,21 +476,30 @@ export function createChat(game) {
     return { id, ...whereIs(game.streetPos?.() || me.root.position, pos, { x: f.x, z: f.z }) }; // (streetPos: on an open-air park's lawn too)
   }
   function friendName(uid) { return friendList.friends.find((f) => f.uid === uid)?.name; }
+  const roomOf = (key) => friendRooms?.find((g) => g.key === key);
+  // The name of a chat: a friend's, a room's or "All friends".
+  function chatName(key) {
+    if (key === FRIENDS_ALL) return L(FRIEND_TEXT.allFriends);
+    if (isRoom(key)) return roomOf(key)?.name || '?';
+    return friendName(key) || '?';
+  }
+  const chatTag = (key) => (key === FRIENDS_ALL ? '👥' : isRoom(key) ? '💬' : '💌');
   function onFriendMessage(m) {
     if (!friendInbox || m.from === friendBackend?.uid) return;
     const name = friendName(m.from) || m.name || '?';
     if (safety.isBlocked(null, name)) return;
     if (!friendInbox.add({ ...m, name }).length) return;
-    game.onFriendLetter?.(name, m.body); // a wrapped gift's letter opens on screen (game/wrap-gifts.js)
     const key = convKey(m, friendBackend.uid);
+    if (m.sys) { friendsUi.update(); return; } // (a grey notice: someone joined, left, renamed)
+    if (!isRoom(key)) game.onFriendLetter?.(name, m.body); // a wrapped gift's letter opens on screen (game/wrap-gifts.js)
     const reading = friendsUi.open && friendsUi.view === key;
     if (!reading) {
-      addChatLine(name, filterText(cleanFriendBody(m.body)), 'friend', null, {
-        tag: key === FRIENDS_ALL ? '👥' : '💌',
+      addChatLine(isRoom(key) ? name + ' · ' + chatName(key) : name, filterText(cleanFriendBody(m.body)), 'friend', null, {
+        tag: chatTag(key),
         onName: () => { closeChat(); friendsUi.show(key); },
       });
-      try { game.sfx.pop?.(); } catch { /* sound not set up yet */ }
     }
+    try { game.sfx.msgGet?.(); } catch { /* sound not set up yet */ }
     refreshFriendBadge();
     friendsUi.update();
   }
@@ -457,26 +512,100 @@ export function createChat(game) {
       else game.shop.toast(friendsUi.errorText(r.error));
       return false;
     }
+    try { game.sfx.msgSend?.(); } catch { /* sound not set up yet */ }
     friendInbox?.add({ ...r.message, name: game.nickname });
     friendInbox && saveMarks(friendInbox.markRead(key));
-    const to = key === FRIENDS_ALL ? L(FRIEND_TEXT.allFriends) : friendName(key) || '?';
     if (!(friendsUi.open && friendsUi.view === key)) {
-      addChatLine(game.nickname + ' → ' + to, body, 'mine friend', null, { tag: key === FRIENDS_ALL ? '👥' : '💌', onName: () => { closeChat(); friendsUi.show(key); } });
+      addChatLine(game.nickname + ' → ' + chatName(key), body, 'mine friend', null, { tag: chatTag(key), onName: () => { closeChat(); friendsUi.show(key); } });
     }
     friendsUi.update();
     return true;
+  }
+  // After making a room or changing one: load the list again; a new room
+  // opens. r: what the server said ('ok', { key } or an error code).
+  async function roomResult(r, key) {
+    const err = typeof r === 'string' ? (r === 'ok' ? null : r) : r?.error;
+    if (err) { game.shop.toast(friendsUi.errorText(err)); return false; }
+    roomAsked.delete(key);
+    friendsUi.loaded.delete(key);
+    await refreshFriends();
+    return true;
+  }
+  async function loadMyFace(st) {
+    st.myStatus?.().then((s) => { if (st === friendBackend && s !== undefined && !s?.error) { myStatus = s; friendsUi.update(); } });
+    const f = await st.myFace?.();
+    if (st !== friendBackend || f === undefined || f?.error) return;
+    myFace = f;
+    friendsUi.update();
+    if (f === FACE_ME) syncMyLook(st);
+  }
+  // "My character" faces are drawn here from a look (game/face-portrait.js,
+  // loaded the first time one is needed).
+  let portraitKit = null;
+  const portraits = () => (portraitKit ||= import('./face-portrait.js').then((m) => ({ m, kit: m.createFacePortraits(game.renderer) })));
+  // With "my character" picked, the server keeps my look; send it again
+  // when I've changed clothes (checked as the friend list loads).
+  let sentLook = null;
+  async function syncMyLook(st) {
+    const { m } = await portraits();
+    const look = m.faceLook(game.myLook);
+    const k = JSON.stringify(look);
+    if (myFace !== FACE_ME || k === sentLook || st !== friendBackend) return;
+    sentLook = k;
+    if ((await st.setFace(FACE_ME, look)) !== 'ok') sentLook = null;
+  }
+  async function setMyStatus(text) {
+    const st = friendStore();
+    if (!st?.setStatus) return;
+    const was = myStatus;
+    myStatus = String(text || '').trim() || null;
+    friendsUi.update();
+    const r = await st.setStatus(text);
+    if (r !== 'ok') {
+      myStatus = was;
+      friendsUi.update();
+      if (r === 'chat' && mustSignInToChat()) chatSignInPrompt();
+      else game.shop.toast(friendsUi.errorText(r === 'long' ? 'network' : r));
+    }
+  }
+  async function setMyFace(key) {
+    const st = friendStore();
+    if (!st?.setFace) return;
+    const was = myFace;
+    myFace = key;
+    friendsUi.update();
+    let look = null;
+    if (key === FACE_ME) {
+      look = (await portraits()).m.faceLook(game.myLook);
+      sentLook = JSON.stringify(look);
+    }
+    const r = await st.setFace(key, look);
+    if (r !== 'ok') { myFace = was; sentLook = null; friendsUi.update(); game.shop.toast(friendsUi.errorText(r)); }
   }
   const friendsUi = new FriendsUI($('friends-panel'), {
     store: () => friendStore(),
     inbox: () => friendInbox,
     me: () => friendBackend?.uid,
     friends: () => friendList,
+    rooms: () => friendRooms,
+    roomResult: (r, key) => roomResult(r, key),
     refresh: () => refreshFriends(),
     online: () => friendsOnline,
     away: () => friendsAway,
     onlineShown: () => onlineShown,
     setOnlineShown: (show) => setOnlineShown(show),
+    awayChosen: () => awayChosen(),
+    setOnlineState: (v) => setOnlineState(v),
     askOnline: () => askOnline(),
+    myFace: () => myFace,
+    setFace: (key) => setMyFace(key),
+    myLook: () => (game.renderer ? game.myLook : null), // (no renderer: no character faces)
+    myStatus: () => myStatus,
+    setStatus: (text) => setMyStatus(text),
+    cleared: () => clearedChats(),
+    clearChat: (key) => clearChat(key),
+    portrait: (look) => portraits().then(({ kit }) => kit.get(look)),
+    myName: () => game.nickname,
     toast: (m) => game.shop.toast(m),
     clean: (s) => filterText(cleanFriendBody(s)),
     isBlocked: (uid, name) => safety.isBlocked(null, name),
@@ -513,7 +642,8 @@ export function createChat(game) {
     const sel = $('chat-to');
     const opts = [[PUBLIC, '🌐 ' + L(FRIEND_TEXT.everyone)]];
     if (friendBackend) {
-      opts.push([FRIENDS_ALL, '👥 ' + L(FRIEND_TEXT.allFriends)]);
+      // ("All friends" takes no new messages: group rooms instead, 113 SQL.)
+      for (const g of friendRooms || []) opts.push([g.key, '💬 ' + g.name + ' (' + g.members.length + ')']);
       // Online friends first (🟢), then away (🟡), then offline (⚪; 💌
       // before the server can tell, supabase/068_friends_online.sql).
       const fr = friendList.friends;
@@ -533,7 +663,7 @@ export function createChat(game) {
     chatBar.classList.toggle('to-friend', friend);
     chatInput.maxLength = friend ? FRIEND_MAX_BODY : config.chatMaxLength;
     chatInput.placeholder = friend
-      ? '💬 ' + (chatTo === FRIENDS_ALL ? L(FRIEND_TEXT.allFriends) : friendName(chatTo) || '') + ' · ' + L(FRIEND_TEXT.ph)
+      ? '💬 ' + chatName(chatTo) + ' · ' + L(FRIEND_TEXT.ph)
       : t('chat.placeholder');
   }
   $('chat-to').onchange = (e) => { chatTo = e.target.value; applyChatTo(); chatInput.focus(); };
