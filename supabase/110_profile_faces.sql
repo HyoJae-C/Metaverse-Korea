@@ -18,8 +18,8 @@ alter table public.player_faces enable row level security; -- read and written o
 
 create or replace function public.face_ok(p text) returns boolean
 language sql immutable as $$
-  select p = any (array['smile','cool','love','nerd','cat','dog','rabbit','bear',
-                        'panda','fox','tiger','penguin','chick','frog','ghost','robot']);
+  select p = any (array['smile','laugh','cool','love','nerd','angel','party','sleepy',
+                        'cat','dog','rabbit','bear','panda','tiger','ghost','robot']);
 $$;
 
 -- My face: the key, or null when I haven't picked one.
