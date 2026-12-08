@@ -5,6 +5,19 @@
 // language (繁體中文 is made from zh; a language left out reads the English).
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
+  { d: '2026-12-08', e: '🐻', t: {
+    en: "Pick a face for your profile: tap your name at the top of 👥 Friends. Friends see it beside your messages",
+    ko: "👥 친구 창 맨 위 내 이름을 누르면 프로필 얼굴을 고를 수 있어요. 친구 목록과 메시지 옆에 보여요",
+    ja: "👥フレンド画面の一番上の自分の名前をタップしてプロフィールの顔を選べます。メッセージの横に表示されます",
+    zh: "点👥好友页最上方自己的名字，就能选个人头像。会显示在好友列表和消息旁边",
+    es: "Elige una cara para tu perfil: toca tu nombre arriba en 👥 Amigos. Tus amigos la ven junto a tus mensajes",
+    fr: "Choisis un visage de profil : touche ton nom en haut de 👥 Amis. Tes amis le voient à côté de tes messages",
+    id: "Pilih wajah profil: ketuk namamu di atas 👥 Teman. Temanmu melihatnya di samping pesanmu",
+    th: "เลือกหน้าโปรไฟล์ได้: แตะชื่อตัวเองบนสุดของ 👥 เพื่อน เพื่อนจะเห็นข้างข้อความของคุณ",
+    vi: "Chọn khuôn mặt hồ sơ: chạm tên bạn ở đầu 👥 Bạn bè. Bạn bè thấy nó cạnh tin nhắn của bạn",
+    pt: "Escolha um rosto para o perfil: toque no seu nome no topo de 👥 Amigos. Seus amigos veem ao lado das mensagens",
+    ar: "اختر وجهًا لملفك: اضغط اسمك أعلى 👥 الأصدقاء. يراه أصدقاؤك بجانب رسائلك",
+  } },
   { d: '2026-12-08', e: '💬', t: {
     en: "Friend messages look like a phone messenger now: yellow and white bubbles, and a sound to send and receive",
     ko: "친구 메시지가 휴대폰 메신저처럼 바뀌었어요. 노랑·흰 말풍선, 옆에 시간, 보내고 받을 때 알림음",
@@ -147,18 +160,5 @@ export const NEWS = [
     vi: "Màn hình lớn ở quảng trường Seongsu đã dời về đầu phía tây: con đường và các pop-up lại thông thoáng",
     pt: "O telão da praça de Seongsu foi para o lado oeste: a rua e as pop-ups ficam à vista de novo",
     ar: "انتقلت الشاشة الكبيرة في ساحة سونغسو إلى طرفها الغربي: صار الشارع والمتاجر المؤقتة ظاهرة من جديد",
-  } },
-  { d: '2026-12-06', e: '🎅', t: {
-    en: "Christmas Pop-up in Seongsu: Santa suits, a Rudolph onesie and a bike sleigh your pet pulls",
-    ko: "성수 연무장길 크리스마스 팝업 오픈! 산타클로스 옷·산타걸 원피스·루돌프 잠옷, 모자·수염·장갑. 반려동물이 끄는 자전거 썰매까지",
-    ja: "聖水にクリスマス・ポップアップ！サンタの服とワンピース、ルドルフの着ぐるみ、帽子・ひげ・手袋。ペットが引く自転車のそりも",
-    zh: "圣水圣诞限定快闪店开张：圣诞老人套装和连衣裙、鲁道夫连体衣、帽子胡子手套。还有宠物拉的自行车雪橇",
-    es: "Pop-up de Navidad en Seongsu: trajes de Papá Noel y pijama de Rudolph. Y un trineo que tira tu mascota",
-    fr: "Pop-up de Noël à Seongsu : habits de Père Noël, pyjama Rudolph. Et un traîneau tiré par ton animal",
-    id: "Pop-up Natal di Seongsu: baju Sinterklas dan piyama Rudolph. Juga kereta luncur ditarik hewanmu",
-    th: "ป๊อปอัปคริสต์มาสที่ซองซู ชุดซานต้า ชุดรูดอล์ฟ หมวก เครา ถุงมือ และเลื่อนที่สัตว์เลี้ยงลาก",
-    vi: "Pop-up Giáng sinh ở Seongsu: đồ ông già Noel, đồ Rudolph và hơn nữa. Có cả xe trượt do thú cưng kéo",
-    pt: "Pop-up de Natal em Seongsu: roupas de Papai Noel e macacão de Rudolph. E um trenó puxado pelo pet",
-    ar: "متجر الكريسماس في سونغسو: بدلات بابا نويل وبيجامة رودولف والمزيد. وزلاجة يجرها حيوانك الأليف",
   } },
 ];

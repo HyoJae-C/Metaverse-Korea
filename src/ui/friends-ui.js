@@ -5,7 +5,7 @@
 
 import { L, fmt } from './pocha-ui.js';
 import { t } from '../core/i18n.js';
-import { ALL, MAX_BODY } from '../core/friends.js';
+import { ALL, MAX_BODY, FACES, faceOf } from '../core/friends.js';
 import './phone-look.css'; // (the phone messenger look: status bar, yellow and white bubbles)
 
 export const FRIEND_TEXT = {
@@ -93,16 +93,19 @@ export class FriendsUI {
   // app: { store() → backend or null, inbox() → Inbox or null, me() → my uid,
   //        friends() → current list, refresh() → reload the list, toast(s),
   //        clean(text) → filtered text, isBlocked(uid, name), onRead(),
-  //        locate(name) → { id, m, dir } when they are around me, or null; ping(id) }
+  //        locate(name) → { id, m, dir } when they are around me, or null; ping(id),
+  //        myFace() → a FACES key, null (not picked) or undefined (the server can't keep one yet),
+  //        setFace(key) }
   constructor(root, app) {
     this.root = root;
     this.app = app;
     root.classList.add('phone-look');
     this.view = null; // null = the list; otherwise a conversation key
     this.loaded = new Set(); // conversations whose history we fetched
+    this.picking = false; // the face picker is open (under my profile row)
   }
   get open() { return !this.root.hidden; }
-  close() { this.root.hidden = true; this.view = null; }
+  close() { this.root.hidden = true; this.view = null; this.picking = false; }
 
   show(key = null) {
     this.root.hidden = false;
@@ -130,6 +133,37 @@ export class FriendsUI {
     this.render();
   }
 
+  faceOfUid(uid) {
+    const l = this.app.friends();
+    return faceOf([...l.friends, ...l.incoming].find((f) => f.uid === uid)?.face);
+  }
+
+  // My profile at the top of the list, like a messenger: my face and name;
+  // tap it to pick a face from FACES (free). Hidden until the server can
+  // keep one (supabase/110_profile_faces.sql).
+  profileParts() {
+    const mine = this.app.myFace?.();
+    if (mine === undefined) return [];
+    const row = el('button', 'fr-row fr-me' + (this.picking ? ' open' : ''));
+    const text = el('span', 'fr-text');
+    text.append(el('b', 'fr-name', this.app.myName?.() || L(FRIEND_TEXT.you)), el('small', 'fr-last', t('friends.faceHint')));
+    row.append(el('span', 'fr-avatar', faceOf(mine)), text, el('span', 'fr-edit', '✏️'));
+    row.onclick = () => { this.picking = !this.picking; this.render(); };
+    if (!this.picking) return [row];
+    const sheet = el('div', 'fr-faces');
+    sheet.append(el('b', 'fr-faces-title', t('friends.myFace')), el('small', 'fr-last', t('friends.faceNote')));
+    const grid = el('div', 'fr-face-grid');
+    for (const [k, emoji] of Object.entries(FACES)) {
+      const b = el('button', 'fr-face-pick' + (k === mine ? ' on' : ''), emoji);
+      b.type = 'button';
+      b.setAttribute('aria-pressed', String(k === mine));
+      b.onclick = () => { this.picking = false; this.app.setFace(k); };
+      grid.append(b);
+    }
+    sheet.append(grid);
+    return [row, sheet];
+  }
+
   nameOf(key) {
     if (key === ALL) return L(FRIEND_TEXT.allFriends);
     return this.app.friends().friends.find((f) => f.uid === key)?.name || '?';
@@ -153,6 +187,7 @@ export class FriendsUI {
     else this.renderList(x, st);
     this.root.prepend(statusBar());
     this.root.classList.toggle('in-chat', !!this.view);
+    this.root.classList.toggle('picking', !this.view && this.picking);
   }
 
   renderList(x, st) {
@@ -160,6 +195,7 @@ export class FriendsUI {
     const list = this.app.friends();
     const parts = [x, el('strong', 'wallet-title', '👥 ' + L(FRIEND_TEXT.title))];
     if (!st.shared) parts.push(el('p', 'fine board-warn', L(FRIEND_TEXT.local)));
+    parts.push(...this.profileParts());
 
     if (list.incoming.length) {
       parts.push(el('div', 'fr-section', L(FRIEND_TEXT.requests)));
@@ -173,7 +209,7 @@ export class FriendsUI {
         const at = this.app.locate(f.name);
         const text = el('span', 'fr-text');
         text.append(el('b', 'fr-name', f.name), el('small', 'fr-last fr-where' + (at ? ' here' : ''), at ? '📍 ' + whereText(at) : L(FRIEND_TEXT.w_away)));
-        row.append(el('span', 'fr-avatar', at ? '👋' : '🙂'), text);
+        row.append(el('span', 'fr-avatar', faceOf(f.face)), text);
         if (at) {
           const find = el('button', 'chip', '👀 ' + L(FRIEND_TEXT.find));
           find.onclick = () => {
@@ -191,7 +227,7 @@ export class FriendsUI {
     }
 
     const convs = [{ key: ALL, name: L(FRIEND_TEXT.allFriends), icon: '👥' },
-      ...list.friends.map((f) => ({ key: f.uid, name: f.name, icon: '💌' }))];
+      ...list.friends.map((f) => ({ key: f.uid, name: f.name, icon: faceOf(f.face) }))];
     if (list.friends.length) {
       // Newest chat first, like a phone.
       const at = (k) => Date.parse(inbox?.last(k)?.at || 0) || 0;
@@ -310,7 +346,7 @@ export class FriendsUI {
       const line = el('div', 'fr-line' + (mine ? ' mine' : '') + (first ? ' first' : ''));
       const col = el('div', 'fr-col');
       if (!mine) {
-        line.append(el('span', 'fr-face' + (first ? '' : ' none'), first ? '🙂' : ''));
+        line.append(el('span', 'fr-face' + (first ? '' : ' none'), first ? this.faceOfUid(m.from) : ''));
         if (first) col.append(el('b', 'fr-from', m.name || this.nameOf(key)));
       }
       const pair = el('div', 'fr-pair');

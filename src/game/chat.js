@@ -328,6 +328,9 @@ export function createChat(game) {
   const PUBLIC = 'public';
   let chatTo = PUBLIC; // who the chat bar sends to: PUBLIC, FRIENDS_ALL or a friend's uid
   let friendList = { friends: [], incoming: [], outgoing: [] };
+  // My profile face (supabase/110_profile_faces.sql): a FACES key, null =
+  // not picked, undefined = not known yet or the server can't keep one.
+  let myFace;
   let friendBackend = null, friendInbox = null, stopFriendWatch = null;
   const cleanFriendBody = (s) => cleanFriendText(s);
   const READ_KEY = 'mk.friendRead'; // last read message per chat (in the save, so it follows the account)
@@ -345,6 +348,7 @@ export function createChat(game) {
       friendBackend = want;
       friendInbox = want ? new Inbox(want.uid, readMarks()) : null;
       friendList = { friends: [], incoming: [], outgoing: [] };
+      myFace = undefined;
       friendsUi.loaded.clear();
       refreshFriends.primed = false;
       stopFriendWatch = want ? want.watch(onFriendMessage, () => refreshFriends()) : null;
@@ -360,6 +364,7 @@ export function createChat(game) {
     const st = friendStore();
     if (!st) return;
     const seq = ++refreshSeq;
+    if (myFace === undefined) loadMyFace(st);
     const r = await st.list();
     if (seq !== refreshSeq) return;
     if (r.error || st !== friendBackend) { friendsUi.update(); return; }
@@ -467,6 +472,21 @@ export function createChat(game) {
     friendsUi.update();
     return true;
   }
+  async function loadMyFace(st) {
+    const f = await st.myFace?.();
+    if (st !== friendBackend || f === undefined || f?.error) return;
+    myFace = f;
+    friendsUi.update();
+  }
+  async function setMyFace(key) {
+    const st = friendStore();
+    if (!st?.setFace) return;
+    const was = myFace;
+    myFace = key;
+    friendsUi.update();
+    const r = await st.setFace(key);
+    if (r !== 'ok') { myFace = was; friendsUi.update(); game.shop.toast(friendsUi.errorText(r)); }
+  }
   const friendsUi = new FriendsUI($('friends-panel'), {
     store: () => friendStore(),
     inbox: () => friendInbox,
@@ -478,6 +498,9 @@ export function createChat(game) {
     onlineShown: () => onlineShown,
     setOnlineShown: (show) => setOnlineShown(show),
     askOnline: () => askOnline(),
+    myFace: () => myFace,
+    setFace: (key) => setMyFace(key),
+    myName: () => game.nickname,
     toast: (m) => game.shop.toast(m),
     clean: (s) => filterText(cleanFriendBody(s)),
     isBlocked: (uid, name) => safety.isBlocked(null, name),
