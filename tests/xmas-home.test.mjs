@@ -84,6 +84,13 @@ test('SQL 105 lists every Christmas home item at 7 days and counts the extra pur
   assert.match(sql, /v_end - v_ext <= make_interval\(secs => t\.secs\)/, 'only while 7 days or fewer are left');
 });
 
+test('SQL 109 keeps the extra-purchase rule and lets a gift count from the giver\'s receipt', () => {
+  const sql = readFileSync(new URL('../supabase/109_timed_gift_receipts.sql', import.meta.url), 'utf8');
+  assert.match(sql, /v_end - v_ext <= make_interval\(secs => t\.secs\)/, '105 rule kept');
+  assert.match(sql, /from public\.gift_binds g\s+join public\.coin_ledger l on l\.user_id = g\.giver and l\.op_id = g\.op/);
+  assert.match(sql, /g\.to_uid = new\.user_id and g\.item = t\.item/, 'only a gift bound to this player, for this item');
+});
+
 test('what hangs on the tree: known ids, the ones I have, up to the limit', () => {
   assert.deepEqual(readDress('xo-ball,xo-star,xo-cane,xo-snow,nope,xo-ball|xl-color'), { orn: ['xo-ball', 'xo-star', 'xo-cane'], light: 'xl-color' });
   assert.equal(MAX_ORNAMENTS, 3);
