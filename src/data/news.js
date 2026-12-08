@@ -5,6 +5,19 @@
 // language (繁體中文 is made from zh; a language left out reads the English).
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
+  { d: '2026-12-09', e: '📡', t: {
+    en: "📡 Metal detecting: buy a detector on Haneul Park, dig in the parks, collect 28 finds",
+    ko: "📡 금속탐지: 하늘공원 노점에서 탐지기를 사서 공원 잔디밭을 파 보세요. 도감 28개",
+    ja: "📡ハヌル公園で金属探知。音をたどって掘り、図鑑28種を集めよう",
+    zh: "📡天空公园金属探测：跟着嘀嘀声去挖宝，图鉴共28种",
+    es: "📡 Detector de metales en el parque Haneul: sigue los pitidos, cava y reúne 28 hallazgos",
+    fr: "📡 Détection de métaux au parc Haneul : suis les bips, creuse, 28 trouvailles",
+    id: "📡 Detektor logam di Taman Haneul: ikuti bunyinya, gali, kumpulkan 28 temuan",
+    th: "📡 ตรวจจับโลหะที่สวนฮานึล: ตามเสียงปี๊บ ขุด แล้วสะสมของ 28 อย่าง",
+    vi: "📡 Dò kim loại ở công viên Haneul: theo tiếng bíp, đào và sưu tầm 28 món",
+    pt: "📡 Detector de metais no Parque Haneul: siga os apitos, cave e junte 28 achados",
+    ar: "📡 كشف المعادن في حديقة هانول: اتبع الصفير واحفر واجمع 28 اكتشافًا",
+  } },
   { d: '2026-12-08', e: '💬', t: {
     en: "💬 MODUTALK group chats: tap ＋ in Chats and talk with up to 20 friends",
     ko: "💬 모두톡 그룹방: 채팅 탭 ＋로 친구 최대 20명과 함께 대화",
@@ -147,18 +160,5 @@ export const NEWS = [
     vi: "Modu Sky có lối vào mới ở Tháp Modu: cổng đá cẩm thạch, cửa kính cao và cây thông Noel",
     pt: "O Modu Sky ganhou nova entrada na Torre Modu: portal de mármore, portas de vidro altas e pinheiros de Natal",
     ar: "مدخل جديد لمودو سكاي في برج مودو: بوابة رخامية وأبواب زجاجية عالية وأشجار ميلاد",
-  } },
-  { d: '2026-12-06', e: '🎠', t: {
-    en: "Cherry trees now follow the seasons (bare in winter), and the Christmas market carousels turn all day",
-    ko: "벚나무가 계절을 따라요(겨울엔 앙상해요). 크리스마스 마켓 회전목마는 하루 종일 돌아요",
-    ja: "桜の木が季節に合わせて変わるように（冬は枝だけ）。クリスマスマーケットの回転木馬は一日中回ります",
-    zh: "樱花树会随季节变化（冬天只剩枝条），圣诞市集的旋转木马全天转动",
-    es: "Los cerezos siguen las estaciones (sin hojas en invierno) y los carruseles navideños giran todo el día",
-    fr: "Les cerisiers suivent les saisons (nus en hiver) et les manèges de Noël tournent toute la journée",
-    id: "Pohon sakura kini ikut musim (gundul saat musim dingin) dan komidi putar pasar Natal berputar seharian",
-    th: "ต้นซากุระเปลี่ยนตามฤดูแล้ว (ฤดูหนาวเหลือแต่กิ่ง) ม้าหมุนตลาดคริสต์มาสหมุนทั้งวัน",
-    vi: "Cây anh đào đổi theo mùa (mùa đông trơ cành), vòng quay ngựa gỗ chợ Giáng sinh quay cả ngày",
-    pt: "As cerejeiras seguem as estações (sem folhas no inverno) e os carrosséis de Natal giram o dia todo",
-    ar: "أشجار الكرز تتبع الفصول الآن (عارية في الشتاء) ودوّامات خيل سوق الميلاد تدور طوال اليوم",
   } },
 ];

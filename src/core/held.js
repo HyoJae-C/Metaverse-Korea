@@ -16,7 +16,7 @@ const glowMat = (c, k) => (mats[c + k] ||= new THREE.MeshLambertMaterial({ color
 // 'rod:gold' → 'rod' (any skin is still a rod).
 export const heldBase = (kind) => (typeof kind === 'string' ? kind.split(':')[0] : null);
 
-export const HELD_KINDS = ['coffee', 'rod', 'book', 'food', 'glass', 'gift', 'perfume', 'spear', 'duckmold', 'balloon', 'lipstick', 'bait', 'blush'];
+export const HELD_KINDS = ['coffee', 'rod', 'book', 'food', 'glass', 'gift', 'perfume', 'spear', 'duckmold', 'balloon', 'lipstick', 'bait', 'blush', 'detector'];
 // Bag goods that are held as themselves, not in a shopping bag: the held
 // kind is 'gift:<g>' (older clients still see 'gift', a shopping bag).
 export const GIFT_LOOKS = ['frisbee', 'mat', 'ramyeon', 'egg', 'kimchi', 'japchae', 'kimbap', 'tteok', 'bibimbap'];
@@ -203,6 +203,20 @@ export function makeHeld(kind) {
     const grip = new THREE.Mesh(new THREE.SphereGeometry(0.018, 8, 6), mat('#b98a55'));
     grip.position.y = 0.03; grip.scale.set(1, 1.6, 1);
     g.add(stick, grip);
+  } else if (kind === 'detector') {
+    // A metal detector (game/dig.js): a grip by the hand, the shaft down
+    // and ahead to a flat coil just over the ground, a yellow box by the
+    // grip. Carried beside the body (core/character.js rigAt), life size.
+    const dy = -0.36, dz = 0.5, len = Math.hypot(dy, dz);
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, len + 0.12, 8), mat('#c9ced6'));
+    shaft.position.set(0, dy / 2 + 0.03, dz / 2 - 0.04);
+    shaft.rotation.x = Math.atan2(dz, dy);
+    const coil = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.03, 16), mat('#2b2d31'));
+    coil.position.set(0, dy, dz);
+    const box = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.05, 0.1), mat('#e2a52c'));
+    box.position.set(0, 0.04, 0.04);
+    g.add(shaft, coil, box);
+    g.userData.rigAt = [-0.27, 0.42, 0.1];
   } else if (kind === 'spear') {
     // A gate guard's spear (창) with a red tassel, held upright.
     const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.95, 8), mat('#6b4426'));

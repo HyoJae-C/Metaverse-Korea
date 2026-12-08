@@ -169,6 +169,13 @@ export function createCharacter(rawLook) {
       string.visible = !!model?.hand;
       return;
     }
+    if (held.userData.rigAt) { // (a metal detector: swept over the ground beside you, not swung with the arm)
+      held.scale.setScalar(1);
+      held.position.set(...held.userData.rigAt);
+      held.rotation.set(0, 0, 0);
+      rig.add(held);
+      return;
+    }
     if (model?.hand) {
       held.scale.setScalar(1.8 / model.scale); // inside the scaled model; 1.8x life size so it reads on chibi hands
       held.position.set(0, 0, 0);

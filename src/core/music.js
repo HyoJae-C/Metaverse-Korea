@@ -370,6 +370,11 @@ export class Sfx {
     if (this.ctx.state === 'suspended') { playThroughSilentSwitch(); this.ctx.resume().catch(() => {}); } // iOS can refuse ("Failed to start the audio device"); the next sound tries again
     return this.ctx;
   }
+  // A metal detector's beep (game/dig.js): higher and louder the nearer.
+  blip(f = 880, vol = 0.05) {
+    if (!this.on || !this._ctx()) return;
+    this._tone(f, 0, 0.07, vol, 'square');
+  }
   // A short wooden "tock": a bat meeting the ball, a dart in the board, a
   // cork popping a balloon. loud 0..1, pitch in Hz.
   tock(loud = 1, pitch = 900) {
