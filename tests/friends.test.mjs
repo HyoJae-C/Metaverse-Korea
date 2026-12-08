@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { ALL, FACES, Inbox, LocalFriends, ME, NO_FACE, ONLINE_MS, convKey, cleanBody, faceOf, whereIs } from '../src/core/friends.js';
+import { ALL, FACES, Inbox, LocalFriends, ME, NO_FACE, ONLINE_MS, STATUS_MAX, cleanStatus, cmpId, convKey, cleanBody, faceOf, whereIs } from '../src/core/friends.js';
 
 const memory = () => {
   const m = new Map();
@@ -138,4 +138,23 @@ test('profile faces: "my character" keeps only a look, never a picture', async (
   assert.equal(await a.setFace('cat'), 'ok');
   assert.equal((await b.list()).friends[0].look, undefined); // an emoji again: the look is gone
   a.close(); b.close();
+});
+
+test('status messages: 20 characters, shown to friends, cleared with an empty one', async () => {
+  assert.equal(STATUS_MAX, 20);
+  assert.equal([...cleanStatus('🌸'.repeat(30))].length, 20); // counted in characters, not units
+  const store = memory();
+  const a = new LocalFriends('a', 'Ann', store), b = new LocalFriends('b', 'Bo', store);
+  await a.add('Bo'); await b.add('Ann');
+  assert.equal(await a.myStatus(), null);
+  assert.equal(await a.setStatus('  Seongsu walk 🌸  '), 'ok');
+  assert.equal(await a.myStatus(), 'Seongsu walk 🌸');
+  assert.equal((await b.list()).friends[0].status, 'Seongsu walk 🌸');
+  assert.equal(await a.setStatus(''), 'ok');
+  assert.equal((await b.list()).friends[0].status, undefined);
+  a.close(); b.close();
+});
+
+test('deleted chats compare server and local ids', () => {
+  assert.ok(cmpId(12, 9) > 0 && cmpId('l3', 'l10') < 0 && cmpId(5, 5) === 0);
 });

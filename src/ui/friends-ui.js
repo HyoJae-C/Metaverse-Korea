@@ -5,7 +5,7 @@
 
 import { L, fmt } from './pocha-ui.js';
 import { t } from '../core/i18n.js';
-import { ALL, MAX_BODY, FACES, ME, faceOf } from '../core/friends.js';
+import { ALL, MAX_BODY, FACES, ME, STATUS_MAX, cmpId, faceOf } from '../core/friends.js';
 import './phone-look.css'; // (the phone messenger look: status bar, yellow and white bubbles)
 
 export const FRIEND_TEXT = {
@@ -77,6 +77,13 @@ function statusBar() {
   bar.append(el('span', 'ph-time', `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`), el('i', 'ph-notch'), el('span', 'ph-icons', '📶 🔋'));
   return bar;
 }
+// The panel's name on top, like a messenger app's: 모두톡 MODUTALK (the
+// same in every language: it is the app's name).
+function brand() {
+  const b = el('strong', 'wallet-title fr-brand', '모두톡 ');
+  b.append(el('small', null, 'MODUTALK'));
+  return b;
+}
 // A gap this long between two messages gets a time line in between, like a
 // phone; a run of messages from one person closer than RUN_MS sits together
 // (only the first shows the face and name, only the last the time).
@@ -95,7 +102,9 @@ export class FriendsUI {
   //        clean(text) → filtered text, isBlocked(uid, name), onRead(),
   //        locate(name) → { id, m, dir } when they are around me, or null; ping(id),
   //        myFace() → a FACES key, ME, null (not picked) or undefined (the server can't keep one yet),
-  //        setFace(key), myLook() → what I wear, portrait(look) → Promise of a data: URL or null }
+  //        setFace(key), myLook() → what I wear, portrait(look) → Promise of a data: URL or null,
+  //        myStatus() → my status message or null (undefined: the server can't keep one yet), setStatus(text),
+  //        cleared() → { key: last deleted message id }, clearChat(key) → delete a chat from my screen }
   constructor(root, app) {
     this.root = root;
     this.app = app;
@@ -104,9 +113,12 @@ export class FriendsUI {
     this.loaded = new Set(); // conversations whose history we fetched
     this.picking = false; // the face picker is open (under my profile row)
     this.pics = new Map(); // drawn character heads: JSON of a look → data: URL
+    this.tab = 'friends'; // MODUTALK's tabs along the bottom: 'friends' or 'chats'
+    this.editing = false; // the Chats tab's Edit (a Delete on each chat)
+    this.statusOpen = false; // writing my status message
   }
   get open() { return !this.root.hidden; }
-  close() { this.root.hidden = true; this.view = null; this.picking = false; }
+  close() { this.root.hidden = true; this.view = null; this.picking = false; this.editing = false; this.statusOpen = false; }
 
   show(key = null) {
     this.root.hidden = false;
@@ -171,9 +183,19 @@ export class FriendsUI {
     const row = el('button', 'fr-row fr-me' + (this.picking ? ' open' : ''));
     const text = el('span', 'fr-text');
     text.append(el('b', 'fr-name', me), el('small', 'fr-last', t('friends.faceHint')));
-    row.append(this.faceEl('fr-avatar', mine, myLook()), text, el('span', 'fr-edit', '✏️'));
-    row.onclick = () => { this.picking = !this.picking; this.render(); };
-    if (!this.picking) return [row];
+    row.append(this.faceEl('fr-avatar', mine, myLook()), text);
+    row.onclick = () => { this.picking = !this.picking; this.statusOpen = false; this.render(); };
+    const out = [row];
+    // My status message (112 SQL): a pill on the right; tap it to write one.
+    const status = this.app.myStatus?.();
+    if (status !== undefined) {
+      const pill = el('button', 'fr-status-pill mine' + (status ? '' : ' empty'), status || t('friends.statusAdd'));
+      pill.type = 'button';
+      pill.onclick = (e) => { e.stopPropagation(); this.statusOpen = !this.statusOpen; this.picking = false; this.render(); };
+      row.append(pill);
+      if (this.statusOpen) out.push(this.statusForm(status));
+    } else row.append(el('span', 'fr-edit', '✏️'));
+    if (!this.picking) return out;
     const sheet = el('div', 'fr-faces');
     const stage = el('div', 'fr-stage');
     stage.setAttribute('aria-hidden', 'true');
@@ -196,7 +218,36 @@ export class FriendsUI {
     done.type = 'button';
     done.onclick = () => { this.picking = false; this.render(); };
     sheet.append(grid, done);
-    return [row, sheet];
+    return [...out, sheet];
+  }
+
+  // Writing my status message: up to STATUS_MAX characters, word-filtered.
+  statusForm(now) {
+    const form = el('form', 'fr-status-form');
+    const inp = el('input');
+    inp.value = now || '';
+    inp.placeholder = t('friends.statusPh');
+    inp.maxLength = STATUS_MAX * 2; // (counted in characters below: emoji are two units)
+    inp.autocomplete = 'off';
+    inp.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.isComposing) e.preventDefault(); e.stopPropagation(); });
+    const n = el('small', 'fr-status-n');
+    const count = () => {
+      const c = [...inp.value];
+      if (c.length > STATUS_MAX) inp.value = c.slice(0, STATUS_MAX).join('');
+      n.textContent = `${[...inp.value].length}/${STATUS_MAX}`;
+    };
+    inp.addEventListener('input', count);
+    count();
+    const save = el('button', 'chip primary', t('friends.save'));
+    save.type = 'submit';
+    form.append(inp, n, save);
+    form.onsubmit = async (e) => {
+      e.preventDefault();
+      this.statusOpen = false;
+      await this.app.setStatus(this.app.clean(inp.value));
+    };
+    setTimeout(() => inp.focus(), 0);
+    return form;
   }
 
   nameOf(key) {
@@ -210,7 +261,7 @@ export class FriendsUI {
     x.onclick = () => this.close();
     const st = this.app.store();
     if (!st || st.missing) {
-      const parts = [x, el('strong', 'wallet-title', '👥 ' + L(FRIEND_TEXT.title)), el('p', 'board-empty', L(st ? FRIEND_TEXT.missing : FRIEND_TEXT.noAccount))];
+      const parts = [x, brand(), el('p', 'board-empty', L(st ? FRIEND_TEXT.missing : FRIEND_TEXT.noAccount))];
       // What the server said, so a setup problem can be told apart.
       if (st?.lastError) parts.push(el('p', 'fine', st.lastError));
       this.root.replaceChildren(statusBar(), ...parts);
@@ -225,13 +276,45 @@ export class FriendsUI {
     this.root.classList.toggle('picking', !this.view && this.picking);
   }
 
+  // MODUTALK, like a phone messenger: the Friends tab (my profile, requests,
+  // friends with their status messages, adding one) and the Chats tab (each
+  // chat with its newest line and unread count; Edit deletes a chat from my
+  // screen only), switched with the tabs along the bottom.
   renderList(x, st) {
-    const inbox = this.app.inbox();
-    const list = this.app.friends();
-    const parts = [x, el('strong', 'wallet-title', '👥 ' + L(FRIEND_TEXT.title))];
+    const parts = [x, brand()];
     if (!st.shared) parts.push(el('p', 'fine board-warn', L(FRIEND_TEXT.local)));
-    parts.push(...this.profileParts());
+    if (this.tab === 'chats') parts.push(...this.chatsTab());
+    else parts.push(...this.friendsTab(st));
+    parts.push(this.tabBar());
+    this.root.replaceChildren(...parts);
+  }
 
+  tabBar() {
+    const bar = el('div', 'fr-tabs');
+    const unread = this.app.inbox()?.totalUnread?.() || 0;
+    for (const [k, icon, label] of [['friends', '👤', t('friends.tabFriends')], ['chats', '💬', t('friends.tabChats')]]) {
+      const b = el('button', 'fr-tab' + (this.tab === k ? ' on' : ''));
+      b.type = 'button';
+      b.dataset.tab = k;
+      b.append(el('b', null, icon), el('span', null, label));
+      if (k === 'chats' && unread) b.append(el('i', 'fr-unread', String(unread > 99 ? '99+' : unread)));
+      b.onclick = () => { this.tab = k; this.editing = false; this.picking = false; this.statusOpen = false; this.render(); this.root.scrollTop = 0; };
+      bar.append(b);
+    }
+    return bar;
+  }
+
+  dotFor(uid) {
+    if (this.app.onlineShown?.() == null) return null; // the server can't tell yet (068 SQL)
+    const st2 = this.app.online?.()?.has(uid) ? 'on' : this.app.away?.()?.has(uid) ? 'away' : 'off';
+    const d = el('i', 'fr-dot fr-' + st2);
+    d.title = st2 === 'off' ? '' : t(st2 === 'on' ? 'friends.online' : 'friends.away');
+    return d;
+  }
+
+  friendsTab(st) {
+    const list = this.app.friends();
+    const parts = [...this.profileParts()];
     if (list.incoming.length) {
       parts.push(el('div', 'fr-section', L(FRIEND_TEXT.requests)));
       for (const f of list.incoming) {
@@ -260,37 +343,26 @@ export class FriendsUI {
         parts.push(row);
       }
     }
-
-    const convs = [{ key: ALL, name: L(FRIEND_TEXT.allFriends), icon: '👥' },
-      ...list.friends.map((f) => ({ key: f.uid, name: f.name, face: f.face, look: f.look }))];
-    if (list.friends.length) {
-      // Newest chat first, like a phone.
-      const at = (k) => Date.parse(inbox?.last(k)?.at || 0) || 0;
-      convs.sort((a, b) => (a.key === ALL ? -1 : b.key === ALL ? 1 : at(b.key) - at(a.key)));
-    }
+    // Friends: online first, then by name; tap one to talk.
     const online = this.app.online?.() || new Set(), away = this.app.away?.() || new Set();
-    const known = this.app.onlineShown?.() != null; // the server can tell (068 SQL run)
+    const rank = (f) => (online.has(f.uid) ? 0 : away.has(f.uid) ? 1 : 2);
+    const friends = [...list.friends].sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
+    if (friends.length) parts.push(el('div', 'fr-section', t('friends.friendsN', { n: friends.length })));
     const box = el('div', 'fr-list');
-    for (const c of convs) {
+    for (const f of friends) {
       const row = el('button', 'fr-row fr-conv');
-      const last = inbox?.last(c.key);
-      const n = inbox?.unread(c.key) || 0;
+      const name = el('b', 'fr-name', f.name);
+      const d = this.dotFor(f.uid);
+      if (d) name.append(d);
       const text = el('span', 'fr-text');
-      const name = el('b', 'fr-name', c.name);
-      if (c.key !== ALL && known) { // 🟢 online, 🟡 away, ⚪ offline
-        const st2 = online.has(c.key) ? 'on' : away.has(c.key) ? 'away' : 'off';
-        const d = el('i', 'fr-dot fr-' + st2);
-        d.title = st2 === 'off' ? '' : t(st2 === 'on' ? 'friends.online' : 'friends.away');
-        name.append(d);
-      }
-      text.append(name, el('small', 'fr-last', last ? (last.from === this.app.me() ? L(FRIEND_TEXT.you) + ': ' : '') + this.app.clean(last.body) : ''));
-      row.append(c.icon ? el('span', 'fr-avatar', c.icon) : this.faceEl('fr-avatar', c.face, c.look), text, el('small', 'fr-time', last ? clock(last.at) : ''));
-      if (n) row.append(el('b', 'fr-unread', String(n > 99 ? '99+' : n)));
-      row.onclick = () => this.show(c.key);
+      text.append(name);
+      row.append(this.faceEl('fr-avatar', f.face, f.look), text);
+      if (f.status) row.append(el('span', 'fr-status-pill', this.app.clean(f.status)));
+      row.onclick = () => this.show(f.uid);
       box.append(row);
     }
     parts.push(box);
-    if (!list.friends.length) parts.push(el('p', 'board-empty', L(FRIEND_TEXT.noFriends)));
+    if (!friends.length) parts.push(el('p', 'board-empty', L(FRIEND_TEXT.noFriends)));
 
     for (const f of list.outgoing) {
       const row = el('div', 'fr-row fr-out');
@@ -329,7 +401,72 @@ export class FriendsUI {
       parts.push(sw, el('p', 'fine', t('friends.showOnlineNote')));
     }
     parts.push(el('p', 'fine', '🔒 ' + L(FRIEND_TEXT.keepNote)));
-    this.root.replaceChildren(...parts);
+    return parts;
+  }
+
+  // The chats I have, newest first: All friends, then each friend I've
+  // talked with, leaving out the ones I deleted (until a newer message).
+  chatList() {
+    const inbox = this.app.inbox(), list = this.app.friends(), cut = this.app.cleared?.() || {};
+    const live = (key) => {
+      const last = inbox?.last(key);
+      return last && !(cut[key] != null && cmpId(last.id, cut[key]) <= 0) ? last : null;
+    };
+    const convs = [{ key: ALL, name: L(FRIEND_TEXT.allFriends), icon: '👥' },
+      ...list.friends.map((f) => ({ key: f.uid, name: f.name, face: f.face, look: f.look }))]
+      .map((c) => ({ ...c, last: live(c.key) }))
+      .filter((c) => c.last || (c.key === ALL && list.friends.length && cut[ALL] == null && !inbox?.last(ALL)));
+    const at = (c) => Date.parse(c.last?.at || 0) || 0;
+    return convs.sort((a, b) => at(b) - at(a));
+  }
+
+  chatsTab() {
+    const inbox = this.app.inbox();
+    const parts = [];
+    const chats = this.chatList();
+    if (chats.length) {
+      const edit = el('button', 'fr-edit-chats', this.editing ? t('friends.faceDone') : t('friends.edit'));
+      edit.type = 'button';
+      edit.onclick = () => { this.editing = !this.editing; this.render(); };
+      parts.push(edit);
+    }
+    const box = el('div', 'fr-list');
+    for (const c of chats) {
+      const row = el('div', 'fr-row fr-room');
+      row.setAttribute('role', 'button');
+      row.tabIndex = 0;
+      const n = inbox?.unread(c.key) || 0;
+      const text = el('span', 'fr-text');
+      const name = el('b', 'fr-name', c.name);
+      const d = c.key !== ALL && this.dotFor(c.key);
+      if (d) name.append(d);
+      const last = c.last;
+      text.append(name, el('small', 'fr-last', last ? (last.from === this.app.me() ? L(FRIEND_TEXT.you) + ': ' : '') + this.app.clean(last.body) : ''));
+      row.append(c.icon ? el('span', 'fr-avatar', c.icon) : this.faceEl('fr-avatar', c.face, c.look), text);
+      if (this.editing && last) {
+        const del = el('button', 'fr-del', t('friends.delete'));
+        del.type = 'button';
+        del.onclick = (e) => {
+          e.stopPropagation();
+          if (!confirm(t('friends.deleteAsk', { name: c.name }))) return;
+          this.app.clearChat(c.key);
+          this.render();
+        };
+        row.append(del);
+      } else {
+        const side = el('span', 'fr-side');
+        side.append(el('small', 'fr-time', last ? clock(last.at) : ''));
+        if (n) side.append(el('b', 'fr-unread', String(n > 99 ? '99+' : n)));
+        row.append(side);
+        row.onclick = () => this.show(c.key);
+        row.onkeydown = (e) => { if (e.key === 'Enter') this.show(c.key); };
+      }
+      box.append(row);
+    }
+    parts.push(box);
+    if (!chats.length) parts.push(el('p', 'board-empty', t('friends.noChats')));
+    else if (this.editing) parts.push(el('p', 'fine', t('friends.deleteNote')));
+    return parts;
   }
 
   _result(r, name) {
@@ -353,6 +490,15 @@ export class FriendsUI {
     }
     head.append(back, who);
     if (key !== ALL) {
+      const acts = el('div', 'fr-acts');
+      // 🚩 Report: operators see a copy of this chat (supabase/111_player_reports.sql).
+      const rep = el('button', 'chip fr-report', '🚩 ' + t('friends.report'));
+      rep.onclick = async () => {
+        const name = this.nameOf(key);
+        if (!confirm(t('friends.reportAsk', { name }))) return;
+        const r = await st.report?.(key);
+        this.app.toast(r === 'ok' ? t('friends.reported', { name }) : r === 'rate' ? T('e_rate') : this.errorText(r));
+      };
       const rm = el('button', 'chip fr-remove', L(FRIEND_TEXT.unfriend));
       rm.onclick = async () => {
         const name = this.nameOf(key);
@@ -361,14 +507,16 @@ export class FriendsUI {
         this.app.refresh();
         this.show(null);
       };
-      head.append(rm);
+      acts.append(rep, rm);
+      head.append(acts);
     }
     const msgs = el('div', 'fr-msgs');
     const list = inbox?.messages(key) || [];
     if (!this.loaded.has(key) && !list.length) msgs.append(el('p', 'board-empty', L(FRIEND_TEXT.loading)));
     else if (!list.length) msgs.append(el('p', 'board-empty', L(FRIEND_TEXT.noMessages)));
     const me = this.app.me();
-    const shown = list.filter((m) => m.from === me || !this.app.isBlocked(m.from, m.name));
+    const cut = (this.app.cleared?.() || {})[key];
+    const shown = list.filter((m) => (cut == null || cmpId(m.id, cut) > 0) && (m.from === me || !this.app.isBlocked(m.from, m.name)));
     const ms = (m) => Date.parse(m?.at) || 0;
     shown.forEach((m, i) => {
       const mine = m.from === me, prev = shown[i - 1], next = shown[i + 1];
