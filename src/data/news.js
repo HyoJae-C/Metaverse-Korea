@@ -17,6 +17,7 @@ export const NEWS = [
     vi: "Tin chứng khoán trên máy tính ở nhà: mỗi ngày một trang, chạm ngày hoặc ◀ ▶ để lật, xem rộng trên PC",
     pt: "Notícias da bolsa no computador de casa: um dia por página, toque numa data ou ◀ ▶, e visão larga no PC",
     ar: "أخبار الأسهم على كمبيوتر المنزل: يوم لكل صفحة، اضغط تاريخًا أو ◀ ▶ للتقليب، وعرض واسع على الكمبيوتر",
+  } },
   { d: '2026-12-08', e: '🐻', t: {
     en: "Pick a profile face or your own character: tap your name at the top of 👥 Friends. It shows by your messages",
     ko: "👥 친구 창 맨 위 내 이름을 누르면 프로필 얼굴이나 내 캐릭터를 고를 수 있어요. 메시지 옆에 보여요",
