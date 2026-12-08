@@ -5,6 +5,19 @@
 // language (繁體中文 is made from zh; a language left out reads the English).
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
+  { d: '2026-12-08', e: '📰', t: {
+    en: "Stock news on the home computer: one day per page, tap a date or ◀ ▶ to turn, and a wide view on PC",
+    ko: "집 컴퓨터 주식 뉴스가 날짜별 한 장씩 넘겨 봐요. 날짜를 누르거나 ◀ ▶, PC에선 넓게 두 줄로",
+    ja: "家のパソコンの株ニュースが日付ごとに1ページに。日付か ◀ ▶ でめくれて、PCでは広く表示",
+    zh: "家里电脑的股票新闻改为每天一页：点日期或 ◀ ▶ 翻页，电脑上宽屏显示",
+    es: "Noticias de bolsa en el ordenador de casa: un día por página, toca una fecha o ◀ ▶, y vista ancha en PC",
+    fr: "Infos boursières sur l'ordinateur de la maison : un jour par page, touchez une date ou ◀ ▶, vue large sur PC",
+    id: "Berita saham di komputer rumah: satu hari per halaman, ketuk tanggal atau ◀ ▶, tampilan lebar di PC",
+    th: "ข่าวหุ้นในคอมที่บ้าน: วันละหน้า แตะวันที่หรือ ◀ ▶ เพื่อพลิก และจอกว้างบน PC",
+    vi: "Tin chứng khoán trên máy tính ở nhà: mỗi ngày một trang, chạm ngày hoặc ◀ ▶ để lật, xem rộng trên PC",
+    pt: "Notícias da bolsa no computador de casa: um dia por página, toque numa data ou ◀ ▶, e visão larga no PC",
+    ar: "أخبار الأسهم على كمبيوتر المنزل: يوم لكل صفحة، اضغط تاريخًا أو ◀ ▶ للتقليب، وعرض واسع على الكمبيوتر",
+  } },
   { d: '2026-12-08', e: '💬', t: {
     en: "Friend messages look like a phone messenger now: yellow and white bubbles, and a sound to send and receive",
     ko: "친구 메시지가 휴대폰 메신저처럼 바뀌었어요. 노랑·흰 말풍선, 옆에 시간, 보내고 받을 때 알림음",
@@ -147,18 +160,5 @@ export const NEWS = [
     vi: "Màn hình lớn ở quảng trường Seongsu đã dời về đầu phía tây: con đường và các pop-up lại thông thoáng",
     pt: "O telão da praça de Seongsu foi para o lado oeste: a rua e as pop-ups ficam à vista de novo",
     ar: "انتقلت الشاشة الكبيرة في ساحة سونغسو إلى طرفها الغربي: صار الشارع والمتاجر المؤقتة ظاهرة من جديد",
-  } },
-  { d: '2026-12-06', e: '🎅', t: {
-    en: "Christmas Pop-up in Seongsu: Santa suits, a Rudolph onesie and a bike sleigh your pet pulls",
-    ko: "성수 연무장길 크리스마스 팝업 오픈! 산타클로스 옷·산타걸 원피스·루돌프 잠옷, 모자·수염·장갑. 반려동물이 끄는 자전거 썰매까지",
-    ja: "聖水にクリスマス・ポップアップ！サンタの服とワンピース、ルドルフの着ぐるみ、帽子・ひげ・手袋。ペットが引く自転車のそりも",
-    zh: "圣水圣诞限定快闪店开张：圣诞老人套装和连衣裙、鲁道夫连体衣、帽子胡子手套。还有宠物拉的自行车雪橇",
-    es: "Pop-up de Navidad en Seongsu: trajes de Papá Noel y pijama de Rudolph. Y un trineo que tira tu mascota",
-    fr: "Pop-up de Noël à Seongsu : habits de Père Noël, pyjama Rudolph. Et un traîneau tiré par ton animal",
-    id: "Pop-up Natal di Seongsu: baju Sinterklas dan piyama Rudolph. Juga kereta luncur ditarik hewanmu",
-    th: "ป๊อปอัปคริสต์มาสที่ซองซู ชุดซานต้า ชุดรูดอล์ฟ หมวก เครา ถุงมือ และเลื่อนที่สัตว์เลี้ยงลาก",
-    vi: "Pop-up Giáng sinh ở Seongsu: đồ ông già Noel, đồ Rudolph và hơn nữa. Có cả xe trượt do thú cưng kéo",
-    pt: "Pop-up de Natal em Seongsu: roupas de Papai Noel e macacão de Rudolph. E um trenó puxado pelo pet",
-    ar: "متجر الكريسماس في سونغسو: بدلات بابا نويل وبيجامة رودولف والمزيد. وزلاجة يجرها حيوانك الأليف",
   } },
 ];

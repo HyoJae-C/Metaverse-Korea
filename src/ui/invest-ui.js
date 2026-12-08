@@ -236,7 +236,18 @@ const CSS = `
 .invest-sector-rows[hidden] { display: none; }
 .invest-cos { margin: 6px 0; padding: 6px 10px; background: #fff; border-radius: 10px; }
 .invest-co { margin: 2px 0; font-size: 13px; }
-.invest-news-day { margin: 10px 0 4px; font-size: 14px; }
+.invest-panel.invest-wide-news { width: min(880px, calc(100vw - 24px)); }
+#hud .invest-panel.invest-wide-news > .sheet-x:first-child { position: absolute; float: none; margin: 0; top: 10px; right: 10px; }
+.invest-day-bar { display: flex; align-items: center; gap: 6px; margin: 6px 0; }
+.invest-turn { flex: none; width: 36px; height: 36px; border-radius: 50%; background: #fff; font-size: 14px; }
+.invest-turn:disabled { opacity: 0.35; }
+.invest-days { flex: 1; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+.invest-days::-webkit-scrollbar { display: none; }
+.invest-days .chip { flex: none; background: #fff; padding: 6px 12px; white-space: nowrap; }
+.invest-days .chip.on { background: #4a3f35; color: #fff; }
+.invest-day-page .invest-news-row { margin: 0 0 6px; }
+.invest-day-page { max-height: min(56vh, 520px); overflow-y: auto; touch-action: pan-y; padding: 4px 2px; }
+@media (min-width: 760px) and (min-height: 520px) { .invest-day-page { columns: 2; column-gap: 24px; } .invest-day-page .invest-news-row { break-inside: avoid; } }
 .invest-news-row { margin: 3px 0; font-size: 13px; line-height: 1.35; }
 .invest-news-at { color: #7a6a5a; font-variant-numeric: tabular-nums; }
 .invest-order { display: flex; justify-content: space-between; gap: 8px; align-items: center; margin: 4px 0; font-size: 13px; }
@@ -289,9 +300,10 @@ export class InvestUI {
     (document.getElementById('hud') || document.body).append(this.panel);
   }
   get open() { return !this.panel.hidden; }
-  close() { this.panel.hidden = true; }
+  close() { this.panel.hidden = true; this._newsOff?.(); }
 
   _frame(place, ...body) {
+    if (!body.some((b) => b?.classList?.contains('invest-day-bar'))) this._newsOff?.();
     const x = el('button', 'sheet-x', '✕');
     x.setAttribute('aria-label', L(INVEST_TEXT.close));
     x.onclick = () => this.close();
@@ -474,25 +486,59 @@ export class InvestUI {
       back);
   }
 
-  // The last days' news as a list that stands still (the home computer):
-  // today first, then each day before, newest first. items: newsFeed().
+  // The last days' news, one day to a page (Yozi 2026-12-08: on a computer
+  // the long single column was all pushed down): the days as tabs on top,
+  // ◀ ▶ (or a swipe, or the arrow keys) to turn; a wide screen gets a wide
+  // panel and the day in two columns. Today first. items: newsFeed().
   news(place, { items, today, onBack }) {
-    const body = [el('p', 'fine', L(INVEST_TEXT.newsDays))];
     const days = new Map();
     for (const x of items || []) { const d = String(x.at || '').slice(0, 10); if (!days.has(d)) days.set(d, []); days.get(d).push(x); }
-    if (!days.size) body.push(el('p', 'order-hint', L(INVEST_TEXT.noNews)));
-    for (const d of [...days.keys()].sort().reverse()) {
-      body.push(el('h4', 'invest-news-day', d === today ? L(INVEST_TEXT.today) + ' · ' + dayText(d) : dayText(d)));
-      for (const x of days.get(d)) {
+    const keys = [...days.keys()].sort().reverse();
+    const label = (d) => (d === today ? L(INVEST_TEXT.today) + ' ' + dayText(d) : dayText(d));
+    const back = el('button', 'invest-back', L(INVEST_TEXT.back));
+    back.onclick = () => { this._newsOff?.(); onBack(); };
+    if (!keys.length) {
+      this._frame(place + ' · ' + L(INVEST_TEXT.newsTab), el('p', 'fine', L(INVEST_TEXT.newsDays)), el('p', 'order-hint', L(INVEST_TEXT.noNews)), back);
+      return;
+    }
+    const tabs = el('div', 'invest-days');
+    const prev = el('button', 'invest-turn', '◀'), next = el('button', 'invest-turn', '▶');
+    const page = el('div', 'invest-day-page');
+    let at = 0;
+    const show = (i) => {
+      at = Math.max(0, Math.min(keys.length - 1, i));
+      tabs.querySelectorAll('button').forEach((b, j) => b.classList.toggle('on', j === at));
+      tabs.children[at]?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+      prev.disabled = at === 0; next.disabled = at === keys.length - 1; // ◀ newer, ▶ older
+      page.replaceChildren(...days.get(keys[at]).map((x) => {
         const row = el('p', 'invest-news-row ' + tone(x.dir));
         row.append(el('span', 'invest-news-at', (String(x.at || '').slice(11, 16) || '') + ' '), document.createTextNode(`${x.icon} ${x.text}`));
-        body.push(row);
-      }
-    }
-    const back = el('button', 'invest-back', L(INVEST_TEXT.back));
-    back.onclick = onBack;
-    body.push(back);
-    this._frame(place + ' · ' + L(INVEST_TEXT.newsTab), ...body);
+        return row;
+      }));
+      page.scrollTop = 0;
+    };
+    keys.forEach((d, i) => { const b = el('button', 'chip', label(d) + ' · ' + days.get(d).length); b.onclick = () => show(i); tabs.append(b); });
+    prev.onclick = () => show(at - 1); next.onclick = () => show(at + 1);
+    // A sideways swipe turns the page (an up-down one still scrolls it).
+    let sx = null, sy = 0;
+    page.addEventListener('pointerdown', (e) => { sx = e.clientX; sy = e.clientY; });
+    page.addEventListener('pointerup', (e) => {
+      if (sx == null) return;
+      const dx = e.clientX - sx, dy = e.clientY - sy; sx = null;
+      if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) show(at + (dx < 0 ? 1 : -1));
+    });
+    const key = (e) => {
+      if (!this.open || !this.panel.classList.contains('invest-wide-news')) return;
+      if (e.key === 'ArrowLeft') { show(at - 1); e.preventDefault(); } else if (e.key === 'ArrowRight') { show(at + 1); e.preventDefault(); }
+    };
+    this._newsOff?.();
+    window.addEventListener('keydown', key, true);
+    this._newsOff = () => { window.removeEventListener('keydown', key, true); this.panel.classList.remove('invest-wide-news'); this._newsOff = null; };
+    const bar = el('div', 'invest-day-bar');
+    bar.append(prev, tabs, next);
+    this._frame(place + ' · ' + L(INVEST_TEXT.newsTab), el('p', 'fine', L(INVEST_TEXT.newsDays)), bar, page, back);
+    this.panel.classList.add('invest-wide-news');
+    show(0);
   }
 
   _order(o, onCancel) {
