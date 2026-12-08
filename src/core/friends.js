@@ -27,7 +27,7 @@ export const MAX_BODY = 200;
 // (supabase/110_profile_faces.sql allows exactly these).
 export const FACES = {
   smile: '😀', cool: '😎', love: '🥰', sleepy: '😴', cat: '😺', dog: '🐶', rabbit: '🐰', bear: '🐻',
-  ramen: '🍜', chicken: '🍗', boba: '🧋', berry: '🍓', riceball: '🍙', icecream: '🍦', ghost: '👻', robot: '🤖',
+  chicken: '🍗', coffee: '☕', berry: '🍓', ade: '🥤', flower: '🌸', star: '⭐', ghost: '👻', robot: '🤖',
 };
 export const NO_FACE = '🙂';
 export const faceOf = (key) => (Object.hasOwn(FACES, key) ? FACES[key] : NO_FACE);
