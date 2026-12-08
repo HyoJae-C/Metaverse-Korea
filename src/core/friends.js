@@ -16,11 +16,18 @@
 //   watch(onMessage, onChange) → stop()   (sync) live messages and friend-list changes
 //   myFace()             → a FACES key, ME, null (not picked) or { error }
 //   setFace(key, look)   → 'ok' | 'invalid' | 'signin' | 'missing' | 'network'   (look: for ME only)
+//   report(uid)          → 'ok' | 'invalid' | 'rate' | 'signin' | 'missing' | 'network'
+//   myStatus()           → my status message, null or { error }
+//   setStatus(text)      → 'ok' | 'long' | 'chat' | 'rate' | 'signin' | 'missing' | 'network'   ('' clears it)
+// list() rows also carry status (when they wrote one).
 // list() rows also carry face (a FACES key, ME or null) and, for ME, look.
 // A message is { id, from, to, name, body, at }; to = null means "All friends".
 
 export const ALL = 'all'; // the "All friends" conversation
 export const MAX_BODY = 200;
+export const STATUS_MAX = 20; // a status message's length (supabase/112_status_messages.sql)
+export const cleanStatus = (s) => [...String(s ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim()].slice(0, STATUS_MAX).join('');
+const statusOf = (s) => (typeof s === 'string' && s.trim() ? { status: cleanStatus(s) } : {});
 
 // Profile faces: each player picks one (free) and friends see it in the
 // friend list and beside their messages. The keys are what the server keeps
@@ -122,7 +129,7 @@ export class Inbox {
 }
 
 // Server ids are numbers; local ones are "l<n>". Compare either.
-function cmpId(a, b) {
+export function cmpId(a, b) {
   const na = Number(String(a).replace(/^l/, '')), nb = Number(String(b).replace(/^l/, ''));
   return na - nb;
 }
@@ -161,7 +168,7 @@ export class SupabaseFriends {
     const out = { friends: [], incoming: [], outgoing: [] };
     for (const row of r.data || []) {
       const k = row.state === 'friend' ? 'friends' : row.state;
-      out[k]?.push({ uid: row.user_id, name: row.name, ...faceFields(row.face, row.look) });
+      out[k]?.push({ uid: row.user_id, name: row.name, ...faceFields(row.face, row.look), ...statusOf(row.status) });
     }
     return out;
   }
@@ -173,6 +180,21 @@ export class SupabaseFriends {
   async setFace(key, look = null) {
     if (!faceKey(key) || (key === ME && !lookOk(look))) return 'invalid';
     const r = await this._rpc('set_my_face', { p_face: key, p_look: key === ME ? look : null });
+    return r.error || r.data || 'network';
+  }
+  // (my_status and set_my_status come with supabase/112_status_messages.sql.)
+  async myStatus() {
+    const r = await this._rpc('my_status');
+    return r.error ? { error: r.error } : (typeof r.data === 'string' && r.data) || null;
+  }
+  async setStatus(text) {
+    const s = cleanStatus(text);
+    const r = await this._rpc('set_my_status', { p_status: s });
+    return r.error || r.data || 'network';
+  }
+  // (report_player comes with supabase/111_player_reports.sql.)
+  async report(uid) {
+    const r = await this._rpc('report_player', { p_who: uid, p_kind: 'friend' });
     return r.error || r.data || 'network';
   }
   async add(name) {
@@ -256,8 +278,8 @@ export class LocalFriends {
   _read() {
     try {
       const s = JSON.parse(this.storage.getItem(LOCAL_KEY) || '{}');
-      return { names: s.names || {}, edges: Array.isArray(s.edges) ? s.edges : [], msgs: Array.isArray(s.msgs) ? s.msgs : [], seq: s.seq || 0, seen: s.seen || {}, hidden: s.hidden || {}, away: s.away || {}, faces: s.faces || {}, looks: s.looks || {} };
-    } catch { return { names: {}, edges: [], msgs: [], seq: 0, seen: {}, hidden: {}, away: {}, faces: {}, looks: {} }; }
+      return { names: s.names || {}, edges: Array.isArray(s.edges) ? s.edges : [], msgs: Array.isArray(s.msgs) ? s.msgs : [], seq: s.seq || 0, seen: s.seen || {}, hidden: s.hidden || {}, away: s.away || {}, faces: s.faces || {}, looks: s.looks || {}, statuses: s.statuses || {} };
+    } catch { return { names: {}, edges: [], msgs: [], seq: 0, seen: {}, hidden: {}, away: {}, faces: {}, looks: {}, statuses: {} }; }
   }
   _write(s) {
     s.msgs = s.msgs.slice(-500);
@@ -278,7 +300,7 @@ export class LocalFriends {
     for (const o of others) {
       const mine = this._has(s, this.uid, o), theirs = this._has(s, o, this.uid);
       const k = mine && theirs ? 'friends' : mine ? 'outgoing' : 'incoming';
-      out[k].push({ uid: o, name: s.names[o] || '?', ...faceFields(s.faces?.[o], s.looks?.[o]) });
+      out[k].push({ uid: o, name: s.names[o] || '?', ...faceFields(s.faces?.[o], s.looks?.[o]), ...statusOf(s.statuses?.[o]) });
     }
     return out;
   }
@@ -310,6 +332,15 @@ export class LocalFriends {
     return 'ok';
   }
   async myFace() { return faceKey(this._read().faces?.[this.uid]); }
+  async report(uid) { return uid && uid !== this.uid ? 'ok' : 'invalid'; } // (no operators in local play)
+  async myStatus() { return this._read().statuses?.[this.uid] || null; }
+  async setStatus(text) {
+    const s = this._read();
+    s.statuses = { ...(s.statuses || {}), [this.uid]: cleanStatus(text) || null };
+    this._write(s);
+    for (const o of Object.keys(s.names)) if (o !== this.uid && this._friends(s, this.uid, o)) this._ping({ type: 'f', to: o });
+    return 'ok';
+  }
   async setFace(key, look = null) {
     if (!faceKey(key) || (key === ME && !lookOk(look))) return 'invalid';
     const s = this._read();

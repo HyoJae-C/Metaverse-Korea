@@ -331,6 +331,18 @@ export function createChat(game) {
   // My profile face (supabase/110_profile_faces.sql): a FACES key, null =
   // not picked, undefined = not known yet or the server can't keep one.
   let myFace;
+  let myStatus; // my status message (112 SQL): text, null, or undefined = not known / can't keep one
+  const CLEARED_KEY = 'mk.friendCleared'; // chats deleted from my screen: { key: last message id } (in the save)
+  function clearedChats() {
+    try { const c = JSON.parse(localStorage.getItem(CLEARED_KEY) || '{}'); return c && typeof c === 'object' ? c : {}; } catch { return {}; }
+  }
+  function clearChat(key) {
+    const last = friendInbox?.last(key);
+    if (!last) return;
+    try { localStorage.setItem(CLEARED_KEY, JSON.stringify({ ...clearedChats(), [key]: last.id })); } catch { /* storage blocked */ }
+    saveMarks(friendInbox.markRead(key));
+    refreshFriendBadge();
+  }
   let friendBackend = null, friendInbox = null, stopFriendWatch = null;
   const cleanFriendBody = (s) => cleanFriendText(s);
   const READ_KEY = 'mk.friendRead'; // last read message per chat (in the save, so it follows the account)
@@ -349,6 +361,7 @@ export function createChat(game) {
       friendInbox = want ? new Inbox(want.uid, readMarks()) : null;
       friendList = { friends: [], incoming: [], outgoing: [] };
       myFace = undefined;
+      myStatus = undefined;
       friendsUi.loaded.clear();
       refreshFriends.primed = false;
       stopFriendWatch = want ? want.watch(onFriendMessage, () => refreshFriends()) : null;
@@ -474,6 +487,7 @@ export function createChat(game) {
     return true;
   }
   async function loadMyFace(st) {
+    st.myStatus?.().then((s) => { if (st === friendBackend && s !== undefined && !s?.error) { myStatus = s; friendsUi.update(); } });
     const f = await st.myFace?.();
     if (st !== friendBackend || f === undefined || f?.error) return;
     myFace = f;
@@ -494,6 +508,20 @@ export function createChat(game) {
     if (myFace !== FACE_ME || k === sentLook || st !== friendBackend) return;
     sentLook = k;
     if ((await st.setFace(FACE_ME, look)) !== 'ok') sentLook = null;
+  }
+  async function setMyStatus(text) {
+    const st = friendStore();
+    if (!st?.setStatus) return;
+    const was = myStatus;
+    myStatus = String(text || '').trim() || null;
+    friendsUi.update();
+    const r = await st.setStatus(text);
+    if (r !== 'ok') {
+      myStatus = was;
+      friendsUi.update();
+      if (r === 'chat' && mustSignInToChat()) chatSignInPrompt();
+      else game.shop.toast(friendsUi.errorText(r === 'long' ? 'network' : r));
+    }
   }
   async function setMyFace(key) {
     const st = friendStore();
@@ -523,6 +551,10 @@ export function createChat(game) {
     myFace: () => myFace,
     setFace: (key) => setMyFace(key),
     myLook: () => (game.renderer ? game.myLook : null), // (no renderer: no character faces)
+    myStatus: () => myStatus,
+    setStatus: (text) => setMyStatus(text),
+    cleared: () => clearedChats(),
+    clearChat: (key) => clearChat(key),
     portrait: (look) => portraits().then(({ kit }) => kit.get(look)),
     myName: () => game.nickname,
     toast: (m) => game.shop.toast(m),

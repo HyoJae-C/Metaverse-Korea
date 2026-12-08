@@ -50,7 +50,7 @@ try {
   await page.click('#chat-btn');
   await page.click('#friends-btn');
   await page.waitForSelector('#friends-panel .fr-me', { timeout: 10000 });
-  await page.waitForFunction(() => document.querySelectorAll('#friends-panel .fr-conv').length >= 4, null, { timeout: 10000 });
+  await page.waitForFunction(() => document.querySelectorAll('#friends-panel .fr-conv').length >= 3, null, { timeout: 10000 });
   const f = await page.$$eval('#friends-panel .fr-conv', (els) => Object.fromEntries(els.map((e) => [e.querySelector('.fr-name').firstChild.textContent, e.querySelector('.fr-avatar').textContent])));
   if (f.Mina !== '🐰' || f.Joon !== '🙂') throw new Error('faces: ' + JSON.stringify(f));
   if ((await page.textContent('#friends-panel .fr-me .fr-avatar')) !== '🙂') throw new Error('my face should start as 🙂');
@@ -92,6 +92,34 @@ try {
   const face = await page.textContent('#friends-panel .fr-face:not(.none)');
   if (face !== '🐰') throw new Error('chat face: ' + face);
   if (shotDir) await page.screenshot({ path: shotDir + '/face-chat.png' });
+
+  step = 'the name on top and 🚩 Report in a chat';
+  if (!(await page.isVisible('#friends-panel .fr-report'))) throw new Error('no report button');
+  page.once('dialog', (d) => d.accept());
+  await page.click('#friends-panel .fr-report');
+  await page.waitForTimeout(300);
+  await page.click('#friends-panel .fr-back');
+  await page.waitForSelector('#friends-panel .fr-brand', { timeout: 5000 });
+  if (!/모두톡\s*MODUTALK/.test(await page.textContent('#friends-panel .fr-brand'))) throw new Error('brand');
+
+  step = 'a status message (20 characters at most)';
+  await page.click('#friends-panel .fr-status-pill.mine');
+  await page.fill('#friends-panel .fr-status-form input', 'Walking in Seongsu 🌸 and more words');
+  if ([...(await page.inputValue('#friends-panel .fr-status-form input'))].length !== 20) throw new Error('20 characters');
+  await page.fill('#friends-panel .fr-status-form input', 'Seongsu walk 🌸');
+  await page.click('#friends-panel .fr-status-form button');
+  await page.waitForFunction(() => document.querySelector('#friends-panel .fr-status-pill.mine')?.textContent === 'Seongsu walk 🌸', null, { timeout: 5000 });
+  if (shotDir) await page.screenshot({ path: shotDir + '/tab-friends.png' });
+
+  step = 'the Chats tab, and deleting a chat from my screen';
+  await page.click('#friends-panel .fr-tab[data-tab="chats"]');
+  await page.waitForSelector('#friends-panel .fr-room:has-text("Mina")', { timeout: 5000 });
+  if (shotDir) await page.screenshot({ path: shotDir + '/tab-chats.png' });
+  await page.click('#friends-panel .fr-edit-chats');
+  if (shotDir) await page.screenshot({ path: shotDir + '/tab-chats-edit.png' });
+  page.once('dialog', (d) => d.accept());
+  await page.click('#friends-panel .fr-room:has-text("Mina") .fr-del');
+  await page.waitForFunction(() => ![...document.querySelectorAll('#friends-panel .fr-room')].some((r) => r.textContent.includes('Mina')), null, { timeout: 5000 });
   if (errors.length) throw new Error('page errors: ' + errors.join(' | '));
   ok = true;
   console.log('profile face e2e: ok');

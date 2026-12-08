@@ -5,6 +5,19 @@
 // language (繁體中文 is made from zh; a language left out reads the English).
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
+  { d: '2026-12-08', e: '🚩', t: {
+    en: "👥 Friends is now MODUTALK: Friends and Chats tabs, a status message, and 🚩 Report in each chat",
+    ko: "👥 친구 창이 모두톡이 됐어요. 친구·채팅 탭, 상태메시지, 대화마다 🚩 신고",
+    ja: "👥フレンド画面がモドゥトーク(MODUTALK)に。会話で困ったら🚩通報を押してください",
+    zh: "👥好友页改名为MODUTALK。聊天中遇到骚扰，点🚩举报，运营人员会处理",
+    es: "👥 Amigos ahora es MODUTALK. ¿Alguien te molesta en un chat? Toca 🚩 Denunciar",
+    fr: "👥 Amis devient MODUTALK. Quelqu'un te dérange dans un chat ? Touche 🚩 Signaler",
+    id: "👥 Teman kini bernama MODUTALK. Ada yang mengganggu di obrolan? Ketuk 🚩 Laporkan",
+    th: "👥 เพื่อนเปลี่ยนชื่อเป็น MODUTALK มีคนกวนในแชท? แตะ 🚩 รายงาน",
+    vi: "👥 Bạn bè giờ là MODUTALK. Bị làm phiền khi chat? Chạm 🚩 Báo cáo",
+    pt: "👥 Amigos agora é MODUTALK. Alguém incomodando no chat? Toque em 🚩 Denunciar",
+    ar: "👥 الأصدقاء صار اسمه MODUTALK. هل يزعجك أحد في الدردشة؟ اضغط 🚩 إبلاغ",
+  } },
   { d: '2026-12-08', e: '🐻', t: {
     en: "Pick a profile face or your own character: tap your name at the top of 👥 Friends. It shows by your messages",
     ko: "👥 친구 창 맨 위 내 이름을 누르면 프로필 얼굴이나 내 캐릭터를 고를 수 있어요. 메시지 옆에 보여요",
@@ -147,18 +160,5 @@ export const NEWS = [
     vi: "Nướng samgyeopsal ngay tại bàn ở Dwaejimaru: nhìn màu thịt rồi tự lật, bạn cùng bàn cũng thấy",
     pt: "Grelhe samgyeopsal nas mesas do Dwaejimaru: veja dourar, vire você mesmo, e os amigos veem",
     ar: "اشوِ السامغيوبسال على طاولات دواجيمارو: راقب لونه واقلبه بنفسك، ويراه أصدقاؤك على الطاولة",
-  } },
-  { d: '2026-12-06', e: '📺', t: {
-    en: "Seongsu Square's big screen moved to the square's west end: the road and the pop-ups are clear again",
-    ko: "성수 광장 전광판이 광장 서쪽 끝으로 옮겨졌어요. 연무장길과 팝업스토어가 다시 잘 보여요",
-    ja: "聖水広場の大型ビジョンが広場の西端へ。道とポップアップがよく見えるようになりました",
-    zh: "圣水广场的大屏幕搬到了广场西端，道路和快闪店又看得清楚了",
-    es: "La gran pantalla de la plaza de Seongsu pasa al extremo oeste: la calle y los pop-ups se ven de nuevo",
-    fr: "Le grand écran de la place de Seongsu passe au bout ouest : la rue et les pop-ups sont dégagés",
-    id: "Layar besar Seongsu Square pindah ke ujung barat alun-alun: jalan dan pop-up terlihat lagi",
-    th: "จอใหญ่ที่ลานซองซูย้ายไปทางทิศตะวันตกของลาน ถนนและร้านป๊อปอัปมองเห็นชัดอีกครั้ง",
-    vi: "Màn hình lớn ở quảng trường Seongsu đã dời về đầu phía tây: con đường và các pop-up lại thông thoáng",
-    pt: "O telão da praça de Seongsu foi para o lado oeste: a rua e as pop-ups ficam à vista de novo",
-    ar: "انتقلت الشاشة الكبيرة في ساحة سونغسو إلى طرفها الغربي: صار الشارع والمتاجر المؤقتة ظاهرة من جديد",
   } },
 ];
