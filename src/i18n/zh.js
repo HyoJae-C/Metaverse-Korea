@@ -923,6 +923,8 @@ export const ZH = {
   'friends.addTitle': "添加好友",
   'friends.addNote': "请准确输入对方的玩家名。对方接受后就成为好友。",
   'friends.onlineTitle': "我的在线状态",
+  'friends.hiddenShort': "不显示",
+  'friends.statusNote': "只有好友能看到。离开在游戏中也显示🟡，不显示则看起来离线。",
   'friends.newRoom': "新建群聊",
   'friends.roomNamePh': "群名称",
   'friends.make': "创建",

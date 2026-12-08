@@ -917,6 +917,8 @@ export const AR = {
   'friends.addTitle': "إضافة أصدقاء",
   'friends.addNote': "اكتب اسم اللاعب بدقة. تصبحان صديقين عندما يقبل.",
   'friends.onlineTitle': "حالة اتصالي",
+  'friends.hiddenShort': "عدم الإظهار",
+  'friends.statusNote': "يراه أصدقاؤك فقط. «بعيد» يظهر 🟡 حتى أثناء اللعب، و«عدم الإظهار» يبدو غير متصل.",
   'friends.newRoom': "مجموعة جديدة",
   'friends.roomNamePh': "اسم المجموعة",
   'friends.make': "إنشاء",

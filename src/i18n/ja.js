@@ -923,6 +923,8 @@ export const JA = {
   'friends.addTitle': "フレンド追加",
   'friends.addNote': "相手のプレイヤー名を正確に入力してください。相手が承認するとフレンドになります。",
   'friends.onlineTitle': "オンライン状態",
+  'friends.hiddenShort': "表示しない",
+  'friends.statusNote': "フレンドだけに見えます。離席はプレイ中も🟡、表示しないはオフラインに見えます。",
   'friends.newRoom': "新しいグループ",
   'friends.roomNamePh': "ルーム名",
   'friends.make': "作成",

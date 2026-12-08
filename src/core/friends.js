@@ -516,7 +516,7 @@ export class LocalFriends {
   }
   async roomReport(key, uid) { return uid && uid !== this.uid ? 'ok' : 'invalid'; }
   // Online here = this tab said so in the last 90 s (see touch()).
-  touch(now = Date.now(), away = false) {
+  touch(now = Date.now(), away = this.storage.getItem('mk.awayChosen') === '1') { // (net/where.js AWAY_KEY: away picked by hand)
     const s = this._read();
     s.seen = { ...(s.seen || {}), [this.uid]: now };
     s.away = { ...(s.away || {}), [this.uid]: !!away };

@@ -209,9 +209,24 @@
 /* (style.css makes buttons in a sheet full width on phones: not these.) */
 #friends-panel.phone-look .fr-status-form .chip, #friends-panel.phone-look .fr-pick-head .fr-make { flex: none; width: auto; }
 #friends-panel.phone-look .fr-status-form input, #friends-panel.phone-look .fr-room-name input { flex: 1 1 auto; width: auto; }
-#friends-panel.phone-look.in-chat .fr-msgs { max-height: none; min-height: 0; overflow-y: visible; }
+/* In a chat only the messages scroll (Yozi 12-08): the top (‹, name, buttons)
+   and the send bar stay put, the send bar always at the bottom. */
+#friends-panel.phone-look.in-chat { overflow-y: hidden; }
+#friends-panel.phone-look.in-chat > .fr-head { flex: none; }
+#friends-panel.phone-look.in-chat > .fr-send,
+#friends-panel.phone-look.in-chat > .fr-readonly { flex: none; position: static; }
+#friends-panel.phone-look.in-chat .fr-msgs { flex: 1 1 auto; max-height: none; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 /* The list's top: 모두톡 MODUTALK and 👤＋ (the add-a-friend screen). */
 #friends-panel.phone-look .fr-top { display: flex; align-items: center; gap: 8px; padding-right: 40px; }
-#friends-panel.phone-look .fr-add-btn { all: unset; cursor: pointer; margin-left: auto; font-size: 20px; padding: 2px 6px; border-radius: 10px; }
+#friends-panel.phone-look .fr-add-btn { all: unset; cursor: pointer; flex: none; white-space: nowrap; margin-left: auto; font-size: 20px; padding: 2px 6px; border-radius: 10px; }
 #friends-panel.phone-look .fr-add-btn:active { background: #f0f0f0; }
 #friends-panel.phone-look .fr-keep { margin-top: 10px; }
+/* My online status between the title and 👤＋: a small pill, tap to choose. */
+#friends-panel.phone-look .fr-online-pill { all: unset; cursor: pointer; margin-left: auto; padding: 4px 10px; border-radius: 999px; border: 1px solid #e2e2e8; font-size: 12px; color: #6b7280; white-space: nowrap; }
+#friends-panel.phone-look .fr-online-pill.on { color: #1f7a3a; border-color: #bfe5c9; background: #f0fbf3; }
+#friends-panel.phone-look .fr-online-pill.away { color: #8a6500; border-color: #f1dc9a; background: #fffaeb; }
+#friends-panel.phone-look .fr-online-pill + .fr-add-btn { margin-left: 0; }
+#friends-panel.phone-look .fr-online-menu { display: grid; gap: 6px; padding: 12px; border-radius: 16px; background: #f6f7f9; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08); }
+#friends-panel.phone-look .fr-online-opt { all: unset; cursor: pointer; padding: 9px 12px; border-radius: 12px; background: #fff; font-size: 14px; box-shadow: inset 0 0 0 1px #e6e6ea; }
+#friends-panel.phone-look .fr-online-opt.on { box-shadow: inset 0 0 0 2px #e0b400; font-weight: 800; }
+#friends-panel.phone-look .fr-online-pill + .fr-add-btn { margin-left: 0; }
