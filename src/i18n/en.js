@@ -9,6 +9,7 @@ export const EN = {
   "support.title": "Support the creator",
   "support.sub": "Made by one person. A coffee helps keep it growing.",
   "credit.about": "About",
+  "credit.guide": "Seoul guide",
   "cloud.guest": "Saved on the server (guest account)",
   "cloud.account": "Saved to your account",
   "cloud.local": "Saved on this device only",

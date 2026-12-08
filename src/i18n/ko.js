@@ -10,6 +10,7 @@ export const KO = {
   "support.title": "제작자 후원하기",
   "support.sub": "혼자 만들고 있어요. 커피 한 잔 후원은 업데이트에 큰 힘이 돼요.",
   "credit.about": "소개",
+  "credit.guide": "서울 가이드",
   "cloud.guest": "서버에 저장 중 (게스트 계정)",
   "cloud.account": "내 계정에 저장 중",
   "cloud.local": "이 기기에만 저장 중",

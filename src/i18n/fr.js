@@ -10,6 +10,7 @@ export const FR = {
   'support.title': 'Soutenir le créateur',
   'support.sub': 'Créé par une seule personne. Un café l\'aide à continuer de grandir.',
   'credit.about': 'À propos',
+  'credit.guide': 'Guide de Séoul',
   'cloud.guest': 'Enregistré sur le serveur (compte invité)',
   'cloud.account': 'Enregistré sur ton compte',
   'cloud.local': 'Enregistré sur cet appareil uniquement',

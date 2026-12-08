@@ -10,6 +10,7 @@ export const ID = {
   'support.title': 'Dukung pembuatnya',
   'support.sub': 'Dibuat oleh satu orang. Secangkir kopi membantu game ini terus berkembang.',
   'credit.about': 'Tentang',
+  'credit.guide': 'Panduan Seoul',
   'cloud.guest': 'Tersimpan di server (akun tamu)',
   'cloud.account': 'Tersimpan di akunmu',
   'cloud.local': 'Hanya tersimpan di perangkat ini',

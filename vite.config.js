@@ -1,6 +1,8 @@
 import { defineConfig } from 'vite';
 import { readdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
+import { updatesPage } from './scripts/build-guide-pages.mjs';
+import { NEWS } from './src/data/news.js';
 
 // Shop product descriptions are only read inside a shop, so the build moves
 // them out of stores.json (fetched before "Next" works) into store-descs.json,
@@ -44,6 +46,14 @@ export default defineConfig(({ command }) => ({
         writeFileSync(f, JSON.stringify(data));
         writeFileSync(join(root, r, 'store-descs.json'), JSON.stringify(descs));
       }
+    },
+  }, {
+    // The guide's "What's new" page, made from the TV news (src/data/news.js)
+    // so a news line goes live on the web page with the same merge.
+    name: 'guide-updates',
+    apply: 'build',
+    generateBundle() {
+      this.emitFile({ type: 'asset', fileName: 'guide/updates/index.html', source: updatesPage(NEWS) });
     },
   }, {
     name: 'version-json',
