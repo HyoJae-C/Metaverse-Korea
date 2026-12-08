@@ -6,17 +6,17 @@
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
   { d: '2026-12-08', e: '💬', t: {
-    en: "Friend messages now look like a phone messenger: yellow and white bubbles, times beside them, and a sound when you send or get one",
+    en: "Friend messages look like a phone messenger now: yellow and white bubbles, and a sound to send and receive",
     ko: "친구 메시지가 휴대폰 메신저처럼 바뀌었어요. 노랑·흰 말풍선, 옆에 시간, 보내고 받을 때 알림음",
     ja: "フレンドメッセージがスマホのメッセンジャー風に。黄色と白の吹き出し、横に時刻、送受信で音が鳴ります",
     zh: "好友消息变成手机聊天的样子：黄白气泡、旁边显示时间，收发时有提示音",
-    es: "Los mensajes de amigos parecen un chat de móvil: burbujas amarillas y blancas, la hora al lado y un sonido al enviar o recibir",
-    fr: "Les messages d'amis ressemblent à une messagerie de téléphone : bulles jaunes et blanches, l'heure à côté et un son à l'envoi et à la réception",
-    id: "Pesan teman kini seperti messenger ponsel: gelembung kuning dan putih, jam di sampingnya, dan bunyi saat kirim atau terima",
+    es: "Los mensajes de amigos parecen un chat de móvil: burbujas amarillas y blancas y un sonido al enviar o recibir",
+    fr: "Les messages d'amis ressemblent à une messagerie de téléphone : bulles jaunes et blanches, et un son à l'envoi",
+    id: "Pesan teman kini seperti messenger ponsel: gelembung kuning dan putih, dan bunyi saat kirim atau terima",
     th: "ข้อความเพื่อนเหมือนแอปแชทในมือถือแล้ว: บับเบิลเหลืองกับขาว มีเวลาข้างๆ และมีเสียงตอนส่งและรับ",
-    vi: "Tin nhắn bạn bè giờ giống app nhắn tin điện thoại: bong bóng vàng và trắng, giờ bên cạnh, có âm báo khi gửi và nhận",
-    pt: "As mensagens de amigos agora parecem um app de celular: balões amarelos e brancos, a hora ao lado e um som ao enviar ou receber",
-    ar: "رسائل الأصدقاء الآن مثل تطبيق مراسلة على الهاتف: فقاعات صفراء وبيضاء، والوقت بجانبها، وصوت عند الإرسال والاستلام",
+    vi: "Tin nhắn bạn bè giờ giống app nhắn tin điện thoại: bong bóng vàng và trắng, có âm báo khi gửi và nhận",
+    pt: "Mensagens de amigos agora parecem um app de celular: balões amarelos e brancos e som ao enviar ou receber",
+    ar: "رسائل الأصدقاء الآن مثل تطبيق مراسلة على الهاتف: فقاعات صفراء وبيضاء وصوت عند الإرسال والاستلام",
   } },
   { d: '2026-12-08', e: '🔔', t: {
     en: "Christmas carols on the street until 30 Dec (🎵 music on), and carol records at Pan Records in Seongsu",
