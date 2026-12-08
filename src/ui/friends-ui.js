@@ -5,7 +5,7 @@
 
 import { L, fmt } from './pocha-ui.js';
 import { t } from '../core/i18n.js';
-import { ALL, MAX_BODY, FACES, ME, STATUS_MAX, cmpId, faceOf } from '../core/friends.js';
+import { ALL, GROUP_MAX, MAX_BODY, FACES, ME, ROOM_NAME_MAX, STATUS_MAX, cmpId, faceOf, isRoom } from '../core/friends.js';
 import './phone-look.css'; // (the phone messenger look: status bar, yellow and white bubbles)
 
 export const FRIEND_TEXT = {
@@ -116,13 +116,35 @@ export class FriendsUI {
     this.tab = 'friends'; // MODUTALK's tabs along the bottom: 'friends' or 'chats'
     this.editing = false; // the Chats tab's Edit (a Delete on each chat)
     this.statusOpen = false; // writing my status message
+    this.pick = null; // picking friends for a group room: { key (null = a new room), name, uids: Set }
+    this.menu = null; // a room's ☰ side menu: null, 'open', 'rename' or 'report'
+    // While I type in the list (status message, room name), a refresh waits
+    // until I'm done: drawing the list again would wipe what I'm writing
+    // (on phones the keyboard opening alone set one off).
+    // The game dimmed behind the full-height phone (computers; on a phone
+    // the panel covers the screen anyway). A tap on it closes MODUTALK.
+    this.dim = el('div', 'fr-backdrop');
+    this.dim.hidden = true;
+    this.dim.onclick = () => this.close();
+    root.before(this.dim);
+    root.addEventListener('focusout', () => {
+      if (!this._stale) return;
+      setTimeout(() => { if (this._stale && this.open && !this.typing()) { this._stale = false; this.render(); } }, 400);
+    });
+  }
+  typing() {
+    const a = document.activeElement;
+    return !!a && a.tagName === 'INPUT' && this.root.contains(a) && !a.closest('.fr-send');
   }
   get open() { return !this.root.hidden; }
-  close() { this.root.hidden = true; this.view = null; this.picking = false; this.editing = false; this.statusOpen = false; }
+  close() { this.root.hidden = true; this.dim.hidden = true; this.view = null; this.picking = false; this.editing = false; this.statusOpen = false; this.pick = null; this.menu = null; }
 
   show(key = null) {
     this.root.hidden = false;
+    this.dim.hidden = false;
     this.view = key;
+    this.pick = null;
+    this.menu = null;
     this.render();
     if (key) this._load(key);
     else this.app.refresh();
@@ -142,7 +164,8 @@ export class FriendsUI {
   // Called by the game when something changed (new message, list changed).
   update() {
     if (!this.open) return;
-    if (this.view) this.app.onRead(this.view);
+    if (this.view && !this.pick) this.app.onRead(this.view);
+    if (this.typing()) { this._stale = true; return; }
     this.render();
   }
 
@@ -167,8 +190,19 @@ export class FriendsUI {
   }
   friendFace(cls, uid) {
     const l = this.app.friends();
-    const f = [...l.friends, ...l.incoming].find((x) => x.uid === uid);
+    const f = [...l.friends, ...l.incoming].find((x) => x.uid === uid)
+      || (this.app.rooms?.() || []).flatMap((g) => g.members).find((x) => x.uid === uid); // (in a room: maybe not my friend)
     return this.faceEl(cls, f?.face, f?.look);
+  }
+  room(key) { return (this.app.rooms?.() || []).find((g) => g.key === key) || null; }
+  // A room's picture: up to four faces of the others in it, in a 2×2 grid.
+  roomFace(cls, g) {
+    const box = el('span', cls + ' fr-room-face');
+    const me = this.app.me();
+    const others = g.members.filter((m) => m.uid !== me).slice(0, 4);
+    for (const m of others) box.append(this.faceEl('fr-mini', m.face, m.look));
+    box.dataset.n = String(others.length);
+    return box;
   }
 
   // My profile at the top of the list, like a messenger: my face and name;
@@ -252,10 +286,12 @@ export class FriendsUI {
 
   nameOf(key) {
     if (key === ALL) return L(FRIEND_TEXT.allFriends);
+    if (isRoom(key)) return this.room(key)?.name || '?';
     return this.app.friends().friends.find((f) => f.uid === key)?.name || '?';
   }
 
   render() {
+    this._stale = false;
     const x = el('button', 'sheet-x', '✕');
     x.setAttribute('aria-label', 'Close');
     x.onclick = () => this.close();
@@ -269,10 +305,11 @@ export class FriendsUI {
       if (st && !this._retrying) { this._retrying = true; setTimeout(() => { this._retrying = false; if (this.open) this.app.refresh(); }, 5000); }
       return;
     }
-    if (this.view) this.renderChat(x, this.view);
+    if (this.pick) this.renderPick(x, st);
+    else if (this.view) this.renderChat(x, this.view);
     else this.renderList(x, st);
     this.root.prepend(statusBar());
-    this.root.classList.toggle('in-chat', !!this.view);
+    this.root.classList.toggle('in-chat', !!this.view && !this.pick);
     this.root.classList.toggle('picking', !this.view && this.picking);
   }
 
@@ -412,11 +449,14 @@ export class FriendsUI {
       const last = inbox?.last(key);
       return last && !(cut[key] != null && cmpId(last.id, cut[key]) <= 0) ? last : null;
     };
+    const rooms = this.app.rooms?.();
+    // "All friends" is read only once rooms are here (113 SQL): shown only while it has lines.
     const convs = [{ key: ALL, name: L(FRIEND_TEXT.allFriends), icon: '👥' },
+      ...(rooms || []).map((g) => ({ key: g.key, name: g.name, room: g })),
       ...list.friends.map((f) => ({ key: f.uid, name: f.name, face: f.face, look: f.look }))]
       .map((c) => ({ ...c, last: live(c.key) }))
-      .filter((c) => c.last || (c.key === ALL && list.friends.length && cut[ALL] == null && !inbox?.last(ALL)));
-    const at = (c) => Date.parse(c.last?.at || 0) || 0;
+      .filter((c) => c.last || c.room || (c.key === ALL && !rooms && list.friends.length && cut[ALL] == null && !inbox?.last(ALL)));
+    const at = (c) => Date.parse(c.last?.at || c.room?.at || 0) || 0;
     return convs.sort((a, b) => at(b) - at(a));
   }
 
@@ -424,12 +464,23 @@ export class FriendsUI {
     const inbox = this.app.inbox();
     const parts = [];
     const chats = this.chatList();
+    const tools = el('div', 'fr-chat-tools');
     if (chats.length) {
       const edit = el('button', 'fr-edit-chats', this.editing ? t('friends.faceDone') : t('friends.edit'));
       edit.type = 'button';
       edit.onclick = () => { this.editing = !this.editing; this.render(); };
-      parts.push(edit);
+      tools.append(edit);
     }
+    // ＋ a group room (once the server keeps rooms, 113 SQL).
+    if (this.app.rooms?.() && !this.editing) {
+      const plus = el('button', 'fr-new-room', '＋');
+      plus.type = 'button';
+      plus.title = t('friends.newRoom');
+      plus.setAttribute('aria-label', t('friends.newRoom'));
+      plus.onclick = () => { this.pick = { key: null, name: '', uids: new Set() }; this.render(); };
+      tools.append(plus);
+    }
+    if (tools.childElementCount) parts.push(tools);
     const box = el('div', 'fr-list');
     for (const c of chats) {
       const row = el('div', 'fr-row fr-room');
@@ -438,11 +489,14 @@ export class FriendsUI {
       const n = inbox?.unread(c.key) || 0;
       const text = el('span', 'fr-text');
       const name = el('b', 'fr-name', c.name);
-      const d = c.key !== ALL && this.dotFor(c.key);
+      if (c.room) name.append(el('small', 'fr-count', String(c.room.members.length)));
+      const d = c.key !== ALL && !c.room && this.dotFor(c.key);
       if (d) name.append(d);
       const last = c.last;
-      text.append(name, el('small', 'fr-last', last ? (last.from === this.app.me() ? L(FRIEND_TEXT.you) + ': ' : '') + this.app.clean(last.body) : ''));
-      row.append(c.icon ? el('span', 'fr-avatar', c.icon) : this.faceEl('fr-avatar', c.face, c.look), text);
+      const preview = !last ? '' : last.sys ? this.sysText(last) : (last.from === this.app.me() ? L(FRIEND_TEXT.you) : c.room ? last.name : '') + (last.from === this.app.me() || c.room ? ': ' : '') + this.app.clean(last.body);
+      text.append(name, el('small', 'fr-last', c.key === ALL && this.app.rooms?.() ? t('friends.readOnly') : preview));
+      row.append(c.icon ? el('span', 'fr-avatar', c.icon) : c.room ? this.roomFace('fr-avatar', c.room) : this.faceEl('fr-avatar', c.face, c.look), text);
+      if (c.key === ALL && this.app.rooms?.()) row.classList.add('ro');
       if (this.editing && last) {
         const del = el('button', 'fr-del', t('friends.delete'));
         del.type = 'button';
@@ -455,7 +509,7 @@ export class FriendsUI {
         row.append(del);
       } else {
         const side = el('span', 'fr-side');
-        side.append(el('small', 'fr-time', last ? clock(last.at) : ''));
+        side.append(el('small', 'fr-time', last ? clock(last.at) : c.room ? clock(c.room.at) : ''));
         if (n) side.append(el('b', 'fr-unread', String(n > 99 ? '99+' : n)));
         row.append(side);
         row.onclick = () => this.show(c.key);
@@ -489,7 +543,15 @@ export class FriendsUI {
       if (on || away) who.append(el('small', 'fr-status', (on ? '🟢 ' : '🟡 ') + t(on ? 'friends.online' : 'friends.away')));
     }
     head.append(back, who);
-    if (key !== ALL) {
+    const g = isRoom(key) ? this.room(key) : null;
+    if (g) {
+      title.append(el('small', 'fr-count', String(g.members.length)));
+      const menu = el('button', 'fr-menu-btn', '☰');
+      menu.type = 'button';
+      menu.setAttribute('aria-label', t('friends.menu'));
+      menu.onclick = () => { this.menu = this.menu ? null : 'open'; this.render(); };
+      head.append(menu);
+    } else if (key !== ALL) {
       const acts = el('div', 'fr-acts');
       // 🚩 Report: operators see a copy of this chat (supabase/111_player_reports.sql).
       const rep = el('button', 'chip fr-report', '🚩 ' + t('friends.report'));
@@ -519,10 +581,12 @@ export class FriendsUI {
     const shown = list.filter((m) => (cut == null || cmpId(m.id, cut) > 0) && (m.from === me || !this.app.isBlocked(m.from, m.name)));
     const ms = (m) => Date.parse(m?.at) || 0;
     shown.forEach((m, i) => {
-      const mine = m.from === me, prev = shown[i - 1], next = shown[i + 1];
-      const gap = !prev || ms(m) - ms(prev) >= GAP_MS;
+      // A grey notice in the middle: someone joined, left or renamed the room.
+      if (m.sys) { msgs.append(el('div', 'fr-sys', this.sysText(m))); return; }
+      const mine = m.from === me, prev = shown[i - 1]?.sys ? null : shown[i - 1], next = shown[i + 1]?.sys ? null : shown[i + 1];
+      const gap = !shown[i - 1] || ms(m) - ms(shown[i - 1]) >= GAP_MS;
       if (gap) msgs.append(el('div', 'fr-day', clock(m.at)));
-      const first = gap || prev.from !== m.from || ms(m) - ms(prev) >= RUN_MS;
+      const first = gap || !prev || prev.from !== m.from || ms(m) - ms(prev) >= RUN_MS;
       const last = !next || next.from !== m.from || ms(next) - ms(m) >= RUN_MS;
       // Theirs: face and name on the first of a run; the time sits beside
       // the last bubble, outside it (mine on its left, theirs on its right).
@@ -565,15 +629,185 @@ export class FriendsUI {
       await this.app.send(key, text);
       inp.focus();
     };
-    this.root.replaceChildren(x, head, msgs, form);
+    // "All friends" takes no new messages now (113 SQL): a note instead of the input.
+    const readOnly = key === ALL && !!this.app.rooms?.();
+    const bottom = readOnly ? el('p', 'fine fr-readonly', t('friends.readOnlyNote')) : form;
+    const hadFocus = !!document.activeElement?.closest?.('#' + this.root.id + ' .fr-send');
+    this.root.replaceChildren(x, head, msgs, bottom);
+    if (g && this.menu) this.root.append(this.roomMenu(g));
     msgs.scrollTop = msgs.scrollHeight;
+    if (readOnly) return;
     // Keep what was being typed when a new message re-renders the view.
     if (this._draft?.key === key) { inp.value = this._draft.text; }
+    if (hadFocus) inp.focus({ preventScroll: true }); // (a new message must not close the phone's keyboard)
     inp.addEventListener('input', () => { this._draft = { key, text: inp.value }; });
     form.addEventListener('submit', () => { this._draft = null; });
   }
 
   errorText(code) {
+    const room = { name: 'friends.e_name', few: 'friends.e_few', many: 'friends.e_many', rooms: 'friends.e_rooms', notmember: 'friends.e_notmember', closed: 'friends.e_closed' }[code];
+    if (room) return t(room, { n: GROUP_MAX });
     return T({ rate: 'e_rate', notfriend: 'e_notfriend', nofriends: 'e_nofriends', missing: 'e_missing', chat: 'e_chat' }[code] || 'e_network');
+  }
+
+  // A grey notice's words: 'create' | 'invite' | 'leave' | 'rename'.
+  sysText(m) {
+    const name = m.from === this.app.me() ? L(FRIEND_TEXT.you) : m.name || '?';
+    return t('friends.sys_' + m.sys, { name, who: this.app.clean(m.body || '') });
+  }
+
+  // Picking friends for a group room: a new one (a name, then friends) or
+  // more people for one I'm in. Up to GROUP_MAX people with me.
+  renderPick(x, st) {
+    const p = this.pick;
+    const g = p.key ? this.room(p.key) : null;
+    if (p.key && !g) { this.pick = null; this.render(); return; }
+    const inRoom = new Set((g?.members || []).map((m) => m.uid));
+    const room = GROUP_MAX - (g ? g.members.length : 1);
+    const head = el('div', 'fr-pick-head');
+    const back = el('button', 'fr-back', '‹');
+    back.setAttribute('aria-label', L(FRIEND_TEXT.back));
+    back.onclick = () => { this.pick = null; this.render(); };
+    const title = el('strong', 'fr-title', g ? t('friends.inviteTitle') : t('friends.newRoom'));
+    title.append(el('small', 'fr-count', `${p.uids.size + (g ? g.members.length : 1)}/${GROUP_MAX}`));
+    const go = el('button', 'chip primary fr-make', g ? t('friends.invite') : t('friends.make'));
+    go.type = 'button';
+    go.disabled = !p.uids.size || (!g && !p.name.trim());
+    head.append(back, title, go);
+    const parts = [x, head];
+    if (!g) {
+      const nm = el('label', 'fr-room-name');
+      const inp = el('input');
+      inp.placeholder = t('friends.roomNamePh');
+      inp.value = p.name;
+      inp.maxLength = ROOM_NAME_MAX * 2;
+      inp.autocomplete = 'off';
+      const n = el('small', 'fr-status-n');
+      const count = () => {
+        const c = [...inp.value];
+        if (c.length > ROOM_NAME_MAX) inp.value = c.slice(0, ROOM_NAME_MAX).join('');
+        p.name = inp.value;
+        n.textContent = `${[...inp.value].length}/${ROOM_NAME_MAX}`;
+        go.disabled = !p.uids.size || !p.name.trim();
+      };
+      inp.addEventListener('input', count);
+      inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') e.preventDefault(); e.stopPropagation(); });
+      count();
+      nm.append(inp, n);
+      parts.push(nm);
+    }
+    const friends = [...this.app.friends().friends].filter((f) => !inRoom.has(f.uid)).sort((a, b) => a.name.localeCompare(b.name));
+    if (p.uids.size) {
+      const chips = el('div', 'fr-picked');
+      for (const f of friends.filter((x2) => p.uids.has(x2.uid))) {
+        const c = el('button', 'fr-pick-chip', faceOf(f.face) + ' ' + f.name + ' ✕');
+        c.type = 'button';
+        c.onclick = () => { p.uids.delete(f.uid); this.render(); };
+        chips.append(c);
+      }
+      parts.push(chips);
+    }
+    parts.push(el('div', 'fr-section', t('friends.tabFriends')));
+    const box = el('div', 'fr-list');
+    for (const f of friends) {
+      const on = p.uids.has(f.uid);
+      const row = el('button', 'fr-row fr-conv fr-pick-row' + (on ? ' on' : ''));
+      row.type = 'button';
+      row.setAttribute('aria-pressed', String(on));
+      const text = el('span', 'fr-text');
+      text.append(el('b', 'fr-name', f.name));
+      row.append(this.faceEl('fr-avatar', f.face, f.look), text, el('i', 'fr-check', on ? '✓' : ''));
+      row.onclick = () => {
+        if (on) p.uids.delete(f.uid);
+        else if (p.uids.size >= room) { this.app.toast(t('friends.e_many', { n: GROUP_MAX })); return; }
+        else p.uids.add(f.uid);
+        this.render();
+      };
+      box.append(row);
+    }
+    parts.push(box);
+    if (!friends.length) parts.push(el('p', 'board-empty', L(FRIEND_TEXT.noFriends)));
+    parts.push(el('p', 'fine', t('friends.pickNote', { n: GROUP_MAX })));
+    go.onclick = async () => {
+      go.disabled = true;
+      const uids = [...p.uids];
+      if (g) {
+        const r = await st.roomInvite(g.key, uids);
+        if (await this.app.roomResult(r, g.key)) { this.pick = null; this.render(); }
+        else go.disabled = false;
+        return;
+      }
+      const r = await st.roomCreate(this.app.clean(p.name), uids);
+      if (r?.key && await this.app.roomResult(r, r.key)) { this.show(r.key); return; }
+      if (!r?.key) this.app.roomResult(r, null);
+      go.disabled = false;
+    };
+    this.root.replaceChildren(...parts);
+  }
+
+  // A room's ☰: rename, invite, report someone, who is in it, leave.
+  roomMenu(g) {
+    const st = this.app.store();
+    const side = el('div', 'fr-side-menu');
+    const dim = el('div', 'fr-dim');
+    dim.onclick = () => { this.menu = null; this.render(); };
+    const panel = el('div', 'fr-side-panel');
+    panel.append(el('b', 'fr-side-title', g.name));
+    const act = (icon, label, fn, cls = '') => {
+      const b = el('button', 'fr-act ' + cls, icon + ' ' + label);
+      b.type = 'button';
+      b.onclick = fn;
+      panel.append(b);
+      return b;
+    };
+    if (this.menu === 'rename') {
+      const form = el('form', 'fr-status-form');
+      const inp = el('input');
+      inp.value = g.name;
+      inp.maxLength = ROOM_NAME_MAX * 2;
+      inp.autocomplete = 'off';
+      inp.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.isComposing) e.preventDefault(); e.stopPropagation(); });
+      inp.addEventListener('input', () => { const c = [...inp.value]; if (c.length > ROOM_NAME_MAX) inp.value = c.slice(0, ROOM_NAME_MAX).join(''); });
+      const save = el('button', 'chip primary', t('friends.save'));
+      save.type = 'submit';
+      form.append(inp, save);
+      form.onsubmit = async (e) => {
+        e.preventDefault();
+        const r = await st.roomRename(g.key, this.app.clean(inp.value));
+        if (await this.app.roomResult(r, g.key)) { this.menu = 'open'; this._load(g.key); }
+      };
+      panel.append(form);
+      setTimeout(() => inp.focus(), 0);
+    } else act('✏️', t('friends.rename'), () => { this.menu = 'rename'; this.render(); }, 'fr-rename');
+    act('➕', t('friends.inviteTitle'), () => { this.menu = null; this.pick = { key: g.key, name: '', uids: new Set() }; this.render(); }, 'fr-invite');
+    act('🚩', t('friends.report'), () => { this.menu = this.menu === 'report' ? 'open' : 'report'; this.render(); }, 'fr-report-room');
+    const me = this.app.me();
+    panel.append(el('div', 'fr-section', this.menu === 'report' ? t('friends.reportWho') : t('friends.members', { n: g.members.length })));
+    for (const m of g.members) {
+      const row = el(this.menu === 'report' && m.uid !== me ? 'button' : 'div', 'fr-member');
+      row.append(this.faceEl('fr-mini', m.face, m.look), el('span', null, m.uid === me ? m.name + ' (' + L(FRIEND_TEXT.you) + ')' : m.name));
+      if (this.menu === 'report' && m.uid !== me) {
+        row.type = 'button';
+        row.classList.add('pick');
+        row.onclick = async () => {
+          if (!confirm(t('friends.reportAsk', { name: m.name }))) return;
+          const r = await st.roomReport(g.key, m.uid);
+          this.app.toast(r === 'ok' ? t('friends.reported', { name: m.name }) : r === 'rate' ? T('e_rate') : this.errorText(r));
+          this.menu = 'open';
+          this.render();
+        };
+      }
+      panel.append(row);
+    }
+    const leave = el('button', 'fr-leave', t('friends.leave'));
+    leave.type = 'button';
+    leave.onclick = async () => {
+      if (!confirm(t('friends.leaveAsk', { name: g.name }))) return;
+      const r = await st.roomLeave(g.key);
+      if (await this.app.roomResult(r, g.key)) this.show(null);
+    };
+    panel.append(leave);
+    side.append(dim, panel);
+    return side;
   }
 }

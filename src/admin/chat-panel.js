@@ -25,7 +25,8 @@ const ALL_SETUP = 'Run <code>supabase/043_ops_all_chat.sql</code> once in the Su
 // The "Show" menu: which text the tab lists. 'room' is public chat (live
 // and the log); the rest come from ops_all_chat.
 const EMPTY_ROOM = 'No chat yet. Public chat shows up here the moment it is sent. Use "Show" for friend chat, love-lock notes and board posts.';
-export const KINDS = { room: 'Public chat', friend: 'Friend chat', lock: 'Love-lock notes', board: 'Board posts', all: 'Everything', report: 'Reports', status: 'Status messages' };
+export const KINDS = { room: 'Public chat', friend: 'Friend chat', lock: 'Love-lock notes', board: 'Board posts', all: 'Everything', report: 'Reports', status: 'Status messages', group: 'Group chats' };
+const GROUP_SETUP = 'Run <code>supabase/113_group_rooms.sql</code> once in the Supabase dashboard to see group chats here (MODUTALK\'s group rooms).';
 const STATUS_SETUP = 'Run <code>supabase/112_status_messages.sql</code> once in the Supabase dashboard to see status messages here (MODUTALK\'s Friends tab).';
 const REPORT_SETUP = 'Run <code>supabase/111_player_reports.sql</code> once in the Supabase dashboard to see reports here (🚩 Report in a friend chat).';
 
@@ -92,6 +93,7 @@ export function placeLabel(l, describePlace = (p) => p) {
   if (l.kind === 'friend') return '👥 → ' + (l.toUid ? l.toName || '?' : 'All friends');
   if (l.kind === 'report') return '🚩 reported by ' + (l.toName || '?');
   if (l.kind === 'status') return '💬 status message';
+  if (l.kind === 'group') return '💬 ' + (l.place || '?') + (l.state === 'closed' ? ' (closed)' : '') + (l.toName ? ' · ' + l.toName : '');
   if (l.kind === 'lock') return '🔒 Love lock';
   if (l.kind === 'board') return l.place === 'ask' ? '📮 Inquiry board' : '📋 Free board';
   return l.place === 'street' ? '🚶 Street' : '🏠 ' + describePlace(l.place).replace(/^In /, '');
@@ -269,10 +271,11 @@ export function createChatPanel({ client, region, $, describePlace, badge, setSt
     // (111 reports and 112 status messages: newest first; the search box filters them on the page)
     const { data, error } = asked === 'report' ? await client.rpc('ops_reports', { before_at: before, lim: PAGE })
       : asked === 'status' ? await client.rpc('ops_statuses', { before_at: before, lim: PAGE })
+      : asked === 'group' ? await client.rpc('ops_group_chat', { before_at: before, lim: PAGE })
       : await client.rpc('ops_all_chat', { which: asked, q, before_at: before, lim: PAGE });
     if (asked !== kind) return false; // the menu changed meanwhile
     if (error) {
-      if (error.code === 'PGRST202' || error.code === '42883') { noteEl.innerHTML = asked === 'report' ? REPORT_SETUP : asked === 'status' ? STATUS_SETUP : ALL_SETUP; noteEl.hidden = false; found = []; logDone = true; return true; }
+      if (error.code === 'PGRST202' || error.code === '42883') { noteEl.innerHTML = asked === 'report' ? REPORT_SETUP : asked === 'status' ? STATUS_SETUP : asked === 'group' ? GROUP_SETUP : ALL_SETUP; noteEl.hidden = false; found = []; logDone = true; return true; }
       setStatus('Chat: ' + error.message);
       return false;
     }
