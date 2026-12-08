@@ -59,5 +59,29 @@ await page.waitForFunction(() => Object.keys(__mk.scrap().bag).length === 0, nul
 const coins2 = await page.evaluate(() => __mk.coins());
 assert(coins2 > coins1 && coins2 - coins1 <= 3 * 7000, `the load sold for ₩${coins2 - coins1}`);
 if (S) { await page.waitForTimeout(500); await page.screenshot({ path: `${S}/3-sold.png` }); }
+// Back out on the street with one piece in the cart: a second player near
+// sees the cart behind me (st.rc with my walking, Yozi 2026-12-09).
+await page.evaluate(() => __mk.leave());
+await page.waitForTimeout(1500);
+const s1 = await page.evaluate(() => __mk.scrapNear());
+await page.evaluate(([x, z, ry]) => __mk.place(x + Math.sin(ry) * 1.3, z + Math.cos(ry) * 1.3), [s1.x, s1.z, s1.ry]);
+await page.waitForFunction(() => (__mk.action() || '').includes('♻️'), null, { timeout: 8000 });
+await page.evaluate(() => __mk.act());
+await page.waitForFunction(() => __mk.scrap().cartShown, null, { timeout: 8000 });
+const page2 = await (await browser.newContext({ viewport: { width: 960, height: 640 }, deviceScaleFactor: S ? 2 : 1 })).newPage();
+await useFakeRealtime(page2.context(), 'scrap');
+page2.on('pageerror', (e) => errors.push('B: ' + e.message));
+await page2.goto(page.url());
+await page2.click('#next-btn').catch(() => {});
+await page2.fill('#nickname', 'Friend').catch(() => {});
+await page2.click('#start-btn', { timeout: 90000 }).catch(() => {});
+await page2.waitForSelector('#hud:not([hidden])', { timeout: 180000 });
+if (await page2.isVisible('#welcome-panel')) await page2.click('#welcome-close');
+await page2.waitForFunction(() => window.__mk, null, { timeout: 60000 });
+await page2.evaluate(([x, z]) => __mk.place(x + 4, z + 4), [s1.x, s1.z]);
+await page.evaluate(([x, z]) => __mk.place(x + 1, z + 1), [s1.x, s1.z]); // (a step, so a fresh state goes out)
+const seen = await page2.waitForFunction(() => __mk.scrap()?.peerCarts === 1, null, { timeout: 30000 }).then(() => true).catch(() => false);
+assert(seen, "the other player sees my handcart");
+if (S && seen) { await page2.waitForTimeout(800); await page2.screenshot({ path: `${S}/4-friend-sees-cart.png` }); }
 assert(errors.length === 0, 'no page errors' + (errors.length ? ': ' + errors.join(' | ') : ''));
 await browser.close();

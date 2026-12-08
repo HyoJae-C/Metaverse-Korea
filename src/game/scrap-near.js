@@ -17,6 +17,14 @@ export function createScrapNear(game) {
       if (!loading && game.mode() === 'street' && (out += dt) > WAIT) load();
     },
     act: (p) => scrap?.act(p) || null,
+    // My cart for the people near, with my walking (st.rc).
+    send: (st) => scrap?.send(st),
+    // Each other player, every frame: someone near pulling a loaded cart
+    // loads this early, so their cart shows.
+    peer(q, dt) {
+      if (scrap) scrap.peer(q, dt);
+      else if (q.target?.rc && !loading && game.mode() === 'street') load();
+    },
     // The scrap yard's counter (inside the shop: it may be the first thing you do).
     openYard: () => load().then((s) => s?.openYard()),
     ui: { get open() { return !!scrap?.ui.open; }, close() { scrap?.ui.close(); } },

@@ -113,3 +113,25 @@ test('the scrap yard is a shop by Dongmyo', () => {
   assert.equal(yard.length, 1);
   assert.equal(yard[0].district, 'dongmyo');
 });
+
+test("a friend's loaded handcart is drawn behind them on my screen (st.rc)", async () => {
+  globalThis.localStorage ||= memory();
+  const THREE = await import('three');
+  const { createScrap } = await import('../src/game/scrap.js');
+  const scene = new THREE.Scene();
+  const s = createScrap({ scene, collision: { blocked: () => false }, buildings: [], boxes: [], doors: () => [], groundY: () => 0, root: null,
+    cloud: { status: 'local' }, wallet: wallet(0), refreshWallet() {}, toast() {}, me: { root: new THREE.Object3D() }, mode: () => 'street', riding: () => false });
+  // Nothing to send while I pull no cart.
+  const st = {}; s.send(st); assert.equal(st.rc, undefined);
+  const root = new THREE.Object3D(); root.position.set(10, 0, 5); root.rotation.y = 0;
+  const friend = { ch: { root }, target: { rc: 4 } };
+  s.peer(friend, 0.016);
+  assert.equal(s.state().peerCarts, 1);
+  const c = s.group.children.find((g) => g.visible && g !== s.group.children[0]);
+  assert.ok(c, 'drawn');
+  assert.ok(Math.abs(c.position.x - 10) < 0.01 && Math.abs(c.position.z - (5 - 1.75)) < 0.01, 'behind them');
+  assert.equal(c.children.find((m) => m.isInstancedMesh).count, 4);
+  // On a bike, or nonsense sent: not drawn.
+  friend.target = { rc: 4, bk: 1 }; s.peer(friend, 0.016); assert.equal(s.state().peerCarts, 0);
+  friend.target = { rc: 99 }; s.peer(friend, 0.016); assert.equal(s.state().peerCarts, 0);
+});

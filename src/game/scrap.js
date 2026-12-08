@@ -68,20 +68,39 @@ export function createScrap(game) {
   piles.frustumCulled = false;
   piles.count = 0;
   group.add(piles);
-  const cart = makeCart();
-  cart.visible = false;
-  const load = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial({ color: '#ffffff' }), 8);
-  load.frustumCulled = false;
-  cart.add(load);
-  group.add(cart);
-  game.scene.add(group);
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v3 = new THREE.Vector3(), sc = new THREE.Vector3(), col = new THREE.Color(), UP = new THREE.Vector3(0, 1, 0);
-  { // the cart's load: up to eight boxes, shown by how full it is
-    const L = [[-0.2, 0.58, -0.3, 0.42, 0.26, 0.5, '#b98d5e'], [0.22, 0.58, -0.32, 0.4, 0.26, 0.46, '#c79c6c'], [-0.2, 0.58, 0.28, 0.42, 0.26, 0.5, '#8b8f96'], [0.22, 0.6, 0.28, 0.4, 0.3, 0.46, '#5f8f6a'],
-      [0, 0.86, -0.3, 0.6, 0.28, 0.5, '#d9d2c4'], [0, 0.88, 0.26, 0.56, 0.3, 0.48, '#b98d5e'], [-0.05, 1.14, 0, 0.5, 0.26, 0.7, '#4f6f9a'], [0.05, 1.38, 0, 0.36, 0.22, 0.5, '#c79c6c']];
-    L.forEach(([x, y, z, sx, sy, sz, c], i) => { load.setMatrixAt(i, m4.compose(v3.set(x, y, z), q.identity(), sc.set(sx, sy, sz))); load.setColorAt(i, col.set(c)); });
+  // The cart's load: up to eight boxes, shown by how full it is. Mine and
+  // everyone else's share the cart's and the boxes' geometry.
+  const LOAD = [[-0.2, 0.58, -0.3, 0.42, 0.26, 0.5, '#b98d5e'], [0.22, 0.58, -0.32, 0.4, 0.26, 0.46, '#c79c6c'], [-0.2, 0.58, 0.28, 0.42, 0.26, 0.5, '#8b8f96'], [0.22, 0.6, 0.28, 0.4, 0.3, 0.46, '#5f8f6a'],
+    [0, 0.86, -0.3, 0.6, 0.28, 0.5, '#d9d2c4'], [0, 0.88, 0.26, 0.56, 0.3, 0.48, '#b98d5e'], [-0.05, 1.14, 0, 0.5, 0.26, 0.7, '#4f6f9a'], [0.05, 1.38, 0, 0.36, 0.22, 0.5, '#c79c6c']];
+  const cartBase = makeCart(), loadGeo = new THREE.BoxGeometry(1, 1, 1), loadMat = new THREE.MeshLambertMaterial({ color: '#ffffff' });
+  function buildCart() {
+    const g = cartBase.clone();
+    const load = new THREE.InstancedMesh(loadGeo, loadMat, LOAD.length);
+    load.frustumCulled = false;
+    LOAD.forEach(([x, y, z, sx, sy, sz, c], i) => { load.setMatrixAt(i, m4.compose(v3.set(x, y, z), q.identity(), sc.set(sx, sy, sz))); load.setColorAt(i, col.set(c)); });
     load.count = 0;
+    g.add(load);
+    g.visible = false;
+    return { g, load, yaw: 0, on: false };
   }
+  // Behind someone walking at (x, z) facing yaw, turning after them; boxes 1-8.
+  function follow(c, x, z, yaw, boxes, dt) {
+    if (!c.on) c.yaw = yaw;
+    let d = yaw - c.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
+    c.yaw += d * Math.min(1, dt * 5);
+    c.g.position.set(x - Math.sin(c.yaw) * 1.75, game.groundY?.(x, z) || 0, z - Math.cos(c.yaw) * 1.75);
+    c.g.rotation.y = c.yaw;
+    if (c.load.count !== boxes) { c.load.count = boxes; c.load.instanceMatrix.needsUpdate = true; if (c.load.instanceColor) c.load.instanceColor.needsUpdate = true; }
+  }
+  const mine = buildCart(), cart = mine.g;
+  group.add(cart);
+  // Other people's carts (Yozi 2026-12-09: friends should see it too). Their
+  // load comes with their walking (st.rc = the boxes shown, 1-8); nothing
+  // new is sent to the server.
+  const peerCarts = new Map(); // a remote player → its cart
+  let sweep = 0;
+  game.scene.add(group);
 
   // ---------- My load as the keeper last said ----------
   let bag = {}, hasCart = false, cfg = { ...SCRAP }, prices = null, skew = 0, known = false, problem = null;
@@ -200,15 +219,21 @@ export function createScrap(game) {
   };
   const ui = lazyPanel(() => import('../ui/scrap-ui.js').then(({ ScrapUI }) => new ScrapUI({ root: game.root, view })), { refresh: () => {} });
 
-  let tick = 0, cartYaw = 0, cartOn = false;
+  let tick = 0;
+  const cartBoxes = () => Math.max(1, Math.min(LOAD.length, Math.round((bagCount(bag) / cap()) * LOAD.length)));
   return {
     group, ui,
     get spots() { return spots; },
     // (for tests: the nearest spot with a pile now, however far)
     nearest(p) { let best = null, bd = Infinity; for (const s of spots) { const d = Math.hypot(s.x - p.x, s.z - p.z); if (d < bd && !picked.has(s.id) && spotOut(s.id, win, cfg)) { bd = d; best = s; } } return best && { id: best.id, x: best.x, z: best.z, ry: best.ry }; },
-    state: () => ({ spots: spots.length, shown: shown.map((s) => ({ id: s.id, x: s.x, z: s.z })), bag: { ...bag }, cart: hasCart, cap: cap(), known, problem, cartShown: cart.visible }),
+    state: () => ({ spots: spots.length, shown: shown.map((s) => ({ id: s.id, x: s.x, z: s.z })), bag: { ...bag }, cart: hasCart, cap: cap(), known, problem, cartShown: cart.visible, peerCarts: [...peerCarts.values()].filter((c) => c.g.visible).length }),
     openYard() { if (!busy) ask(); ui.show(); },
     update(p, dt) {
+      if ((sweep -= dt) <= 0) { // the carts of people gone (or not seen walking with one) for a moment
+        sweep = 1;
+        const old = performance.now() - 2000;
+        for (const [who, c] of peerCarts) if (c.seen < old) { group.remove(c.g); c.load.dispose(); peerCarts.delete(who); }
+      }
       const street = game.mode() === 'street';
       group.visible = street;
       if (!street) return;
@@ -216,17 +241,21 @@ export function createScrap(game) {
       if ((tick -= dt) <= 0) { tick = 0.25; look(p); }
       // The handcart: behind you while you carry a load on foot.
       const n = bagCount(bag), on = hasCart && n > 0 && !game.riding();
-      if (on) {
-        const yaw = game.me.root.rotation.y;
-        if (!cartOn) cartYaw = yaw;
-        let d = yaw - cartYaw; d = Math.atan2(Math.sin(d), Math.cos(d));
-        cartYaw += d * Math.min(1, dt * 5);
-        cart.position.set(p.x - Math.sin(cartYaw) * 1.75, game.groundY?.(p.x, p.z) || 0, p.z - Math.cos(cartYaw) * 1.75);
-        cart.rotation.y = cartYaw;
-        const boxes = Math.max(1, Math.round((n / cap()) * 8));
-        if (load.count !== boxes) { load.count = boxes; load.instanceMatrix.needsUpdate = true; if (load.instanceColor) load.instanceColor.needsUpdate = true; }
-      }
-      cartOn = on; cart.visible = on;
+      if (on) follow(mine, p.x, p.z, game.me.root.rotation.y, cartBoxes(), dt);
+      mine.on = on; cart.visible = on;
+    },
+    // What others need to draw my cart, sent with my walking (main.js).
+    send(st) { if (mine.on && game.mode() === 'street') st.rc = cartBoxes(); },
+    // Each other player, every frame: someone pulling a loaded cart.
+    peer(who, dt) {
+      const r = who.ch?.root, n = Number(who.target?.rc);
+      const show = Number.isInteger(n) && n >= 1 && n <= LOAD.length && !!r?.visible && !who.hidden && !who.target.bk && !who.target.sit && game.mode() === 'street';
+      let c = peerCarts.get(who);
+      if (!show) { if (c) { c.g.visible = false; c.on = false; } return; }
+      if (!c) { c = buildCart(); group.add(c.g); peerCarts.set(who, c); }
+      c.seen = performance.now();
+      follow(c, r.position.x, r.position.z, r.rotation.y, n, dt);
+      c.on = true; c.g.visible = true;
     },
     // The button: at a pile.
     act(p) {
