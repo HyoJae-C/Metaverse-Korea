@@ -341,7 +341,6 @@ export function setPhotoSrc(id, src) {
   photoTex.delete(id);
   return true;
 }
-export const hasPhotoSrc = (id) => photoSrcs.has(id);
 function photoMat(id) {
   const src = photoSrcs.get(id);
   if (!src) return mat('#efe9dc');

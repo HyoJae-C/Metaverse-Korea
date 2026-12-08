@@ -10,7 +10,6 @@
 export const JOB_KINDS = ['delivery', 'mart', 'serving'];
 export const SHIFTS_PER_DAY = 5;
 export const MAX_PAY = 5000; // won a shift (a delivery pays ₩3,500)
-const SHIFT_KEY = 'mk.jobShifts';
 
 // Shifts today: { day: 'YYYY-MM-DD', n }.
 export function shiftsLeft(saved, day) {
@@ -20,8 +19,6 @@ export function takeShift(saved, day) {
   const n = saved?.day === day ? (saved.n || 0) : 0;
   return n >= SHIFTS_PER_DAY ? null : { day, n: n + 1 };
 }
-export function readShifts() { try { return JSON.parse(localStorage.getItem(SHIFT_KEY) || 'null'); } catch { return null; } }
-export function writeShifts(v) { try { localStorage.setItem(SHIFT_KEY, JSON.stringify(v)); } catch { /* storage blocked */ } }
 
 export const jobOf = (store) => (JOB_KINDS.includes(store?.job) ? store.job : null);
 
