@@ -5,6 +5,19 @@
 // language (繁體中文 is made from zh; a language left out reads the English).
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
+  { d: '2026-12-08', e: '💬', t: {
+    en: "Friend messages now look like a phone messenger: yellow and white bubbles, times beside them, and a sound when you send or get one",
+    ko: "친구 메시지가 휴대폰 메신저처럼 바뀌었어요. 노랑·흰 말풍선, 옆에 시간, 보내고 받을 때 알림음",
+    ja: "フレンドメッセージがスマホのメッセンジャー風に。黄色と白の吹き出し、横に時刻、送受信で音が鳴ります",
+    zh: "好友消息变成手机聊天的样子：黄白气泡、旁边显示时间，收发时有提示音",
+    es: "Los mensajes de amigos parecen un chat de móvil: burbujas amarillas y blancas, la hora al lado y un sonido al enviar o recibir",
+    fr: "Les messages d'amis ressemblent à une messagerie de téléphone : bulles jaunes et blanches, l'heure à côté et un son à l'envoi et à la réception",
+    id: "Pesan teman kini seperti messenger ponsel: gelembung kuning dan putih, jam di sampingnya, dan bunyi saat kirim atau terima",
+    th: "ข้อความเพื่อนเหมือนแอปแชทในมือถือแล้ว: บับเบิลเหลืองกับขาว มีเวลาข้างๆ และมีเสียงตอนส่งและรับ",
+    vi: "Tin nhắn bạn bè giờ giống app nhắn tin điện thoại: bong bóng vàng và trắng, giờ bên cạnh, có âm báo khi gửi và nhận",
+    pt: "As mensagens de amigos agora parecem um app de celular: balões amarelos e brancos, a hora ao lado e um som ao enviar ou receber",
+    ar: "رسائل الأصدقاء الآن مثل تطبيق مراسلة على الهاتف: فقاعات صفراء وبيضاء، والوقت بجانبها، وصوت عند الإرسال والاستلام",
+  } },
   { d: '2026-12-08', e: '🔔', t: {
     en: "Christmas carols on the street until 30 Dec (🎵 music on), and carol records at Pan Records in Seongsu",
     ko: "12월 30일까지 거리에 크리스마스 캐롤(🎵로 음악 켜기). 성수 판 레코드의 캐롤 LP는 집 전축으로 틀어요",
@@ -147,18 +160,5 @@ export const NEWS = [
     vi: "Pop-up Giáng sinh ở Seongsu: đồ ông già Noel, đồ Rudolph và hơn nữa. Có cả xe trượt do thú cưng kéo",
     pt: "Pop-up de Natal em Seongsu: roupas de Papai Noel e macacão de Rudolph. E um trenó puxado pelo pet",
     ar: "متجر الكريسماس في سونغسو: بدلات بابا نويل وبيجامة رودولف والمزيد. وزلاجة يجرها حيوانك الأليف",
-  } },
-  { d: '2026-12-06', e: '🚕', t: {
-    en: "Taxi windows are see-through now: spot the driver at the wheel, in a Santa hat until Dec 30",
-    ko: "택시 창문이 투명해졌어요. 운전석의 기사님이 보여요. 12월 30일까지는 산타 모자!",
-    ja: "タクシーの窓が透明に。運転席の運転手さんが見えます。12月30日まではサンタ帽！",
-    zh: "出租车车窗变透明了，能看到驾驶座上的司机，12月30日前还戴着圣诞帽！",
-    es: "Ventanas del taxi transparentes: verás al conductor, con gorro de Papá Noel hasta el 30/12",
-    fr: "Vitres du taxi transparentes : on voit le chauffeur, en bonnet de Père Noël jusqu'au 30/12",
-    id: "Jendela taksi kini tembus pandang: sopirnya terlihat, pakai topi Santa sampai 30 Desember",
-    th: "กระจกแท็กซี่มองทะลุได้แล้ว เห็นคนขับ ใส่หมวกซานต้าถึง 30 ธันวาคม",
-    vi: "Cửa kính taxi giờ trong suốt: thấy bác tài, đội mũ ông già Noel đến 30/12",
-    pt: "Janelas do táxi transparentes: veja o motorista, de gorro de Papai Noel até 30/12",
-    ar: "نوافذ التاكسي أصبحت شفافة: ترى السائق، وبقبعة بابا نويل حتى 30 ديسمبر",
   } },
 ];

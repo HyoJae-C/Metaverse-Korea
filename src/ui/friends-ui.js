@@ -6,6 +6,7 @@
 import { L, fmt } from './pocha-ui.js';
 import { t } from '../core/i18n.js';
 import { ALL, MAX_BODY } from '../core/friends.js';
+import './phone-look.css'; // (the phone messenger look: status bar, yellow and white bubbles)
 
 export const FRIEND_TEXT = {
   title: { en: 'Friends', ko: '친구', ja: 'フレンド', zh: '好友', es: 'Amigos', id: 'Teman', vi: 'Bạn bè', fr: 'Amis', pt: "Amigos", th: 'เพื่อน', ar: 'الأصدقاء' },
@@ -68,6 +69,19 @@ const el = (tag, cls, text) => {
   return e;
 };
 
+// The phone's status bar: the time on this device, signal and battery.
+function statusBar() {
+  const d = new Date();
+  const bar = el('div', 'ph-status');
+  bar.setAttribute('aria-hidden', 'true');
+  bar.append(el('span', 'ph-time', `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`), el('i', 'ph-notch'), el('span', 'ph-icons', '📶 🔋'));
+  return bar;
+}
+// A gap this long between two messages gets a time line in between, like a
+// phone; a run of messages from one person closer than RUN_MS sits together
+// (only the first shows the face and name, only the last the time).
+const GAP_MS = 15 * 60e3, RUN_MS = 3 * 60e3;
+
 function clock(iso, now = Date.now()) {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return '';
@@ -83,6 +97,7 @@ export class FriendsUI {
   constructor(root, app) {
     this.root = root;
     this.app = app;
+    root.classList.add('phone-look');
     this.view = null; // null = the list; otherwise a conversation key
     this.loaded = new Set(); // conversations whose history we fetched
   }
@@ -129,13 +144,15 @@ export class FriendsUI {
       const parts = [x, el('strong', 'wallet-title', '👥 ' + L(FRIEND_TEXT.title)), el('p', 'board-empty', L(st ? FRIEND_TEXT.missing : FRIEND_TEXT.noAccount))];
       // What the server said, so a setup problem can be told apart.
       if (st?.lastError) parts.push(el('p', 'fine', st.lastError));
-      this.root.replaceChildren(...parts);
+      this.root.replaceChildren(statusBar(), ...parts);
       // Ask again: it may have been set up since.
       if (st && !this._retrying) { this._retrying = true; setTimeout(() => { this._retrying = false; if (this.open) this.app.refresh(); }, 5000); }
       return;
     }
     if (this.view) this.renderChat(x, this.view);
     else this.renderList(x, st);
+    this.root.prepend(statusBar());
+    this.root.classList.toggle('in-chat', !!this.view);
   }
 
   renderList(x, st) {
@@ -253,9 +270,17 @@ export class FriendsUI {
   renderChat(x, key) {
     const st = this.app.store(), inbox = this.app.inbox();
     const head = el('div', 'fr-head');
-    const back = el('button', 'chip fr-back', '‹ ' + L(FRIEND_TEXT.back));
+    const back = el('button', 'fr-back', '‹');
+    back.setAttribute('aria-label', L(FRIEND_TEXT.back));
     back.onclick = () => this.show(null);
-    head.append(back, el('strong', 'fr-title', (key === ALL ? '👥 ' : '💌 ') + this.nameOf(key)));
+    const who = el('div', 'fr-who');
+    const title = el('strong', 'fr-title', this.nameOf(key));
+    who.append(title);
+    if (key !== ALL && this.app.onlineShown?.() != null) {
+      const on = this.app.online?.()?.has(key), away = this.app.away?.()?.has(key);
+      if (on || away) who.append(el('small', 'fr-status', (on ? '🟢 ' : '🟡 ') + t(on ? 'friends.online' : 'friends.away')));
+    }
+    head.append(back, who);
     if (key !== ALL) {
       const rm = el('button', 'chip fr-remove', L(FRIEND_TEXT.unfriend));
       rm.onclick = async () => {
@@ -272,14 +297,35 @@ export class FriendsUI {
     if (!this.loaded.has(key) && !list.length) msgs.append(el('p', 'board-empty', L(FRIEND_TEXT.loading)));
     else if (!list.length) msgs.append(el('p', 'board-empty', L(FRIEND_TEXT.noMessages)));
     const me = this.app.me();
-    for (const m of list) {
-      const mine = m.from === me;
-      if (!mine && this.app.isBlocked(m.from, m.name)) continue;
-      const b = el('div', 'fr-msg' + (mine ? ' mine' : ''));
-      if (!mine && key === ALL) b.append(el('b', 'fr-from', m.name || '?'));
-      b.append(el('span', 'fr-body', this.app.clean(m.body)), el('small', 'fr-at', clock(m.at)));
+    const shown = list.filter((m) => m.from === me || !this.app.isBlocked(m.from, m.name));
+    const ms = (m) => Date.parse(m?.at) || 0;
+    shown.forEach((m, i) => {
+      const mine = m.from === me, prev = shown[i - 1], next = shown[i + 1];
+      const gap = !prev || ms(m) - ms(prev) >= GAP_MS;
+      if (gap) msgs.append(el('div', 'fr-day', clock(m.at)));
+      const first = gap || prev.from !== m.from || ms(m) - ms(prev) >= RUN_MS;
+      const last = !next || next.from !== m.from || ms(next) - ms(m) >= RUN_MS;
+      // Theirs: face and name on the first of a run; the time sits beside
+      // the last bubble, outside it (mine on its left, theirs on its right).
+      const line = el('div', 'fr-line' + (mine ? ' mine' : '') + (first ? ' first' : ''));
+      const col = el('div', 'fr-col');
+      if (!mine) {
+        line.append(el('span', 'fr-face' + (first ? '' : ' none'), first ? '🙂' : ''));
+        if (first) col.append(el('b', 'fr-from', m.name || this.nameOf(key)));
+      }
+      const pair = el('div', 'fr-pair');
+      const bubble = el('div', 'fr-msg' + (mine ? ' mine' : '') + (first ? ' first' : ''));
+      bubble.append(el('span', 'fr-body', this.app.clean(m.body)));
+      pair.append(bubble);
+      if (last) pair.append(el('small', 'fr-at', clock(m.at)));
+      col.append(pair);
+      line.append(col);
+      const b = line;
       msgs.append(b);
-    }
+    });
+    // The newest bubble slides in when it arrived while this chat was open.
+    if (this._seen?.key === key && shown.length > this._seen.n) msgs.lastElementChild?.classList.add('pop');
+    this._seen = { key, n: shown.length };
     const form = el('form', 'fr-send');
     const inp = el('input');
     inp.placeholder = L(FRIEND_TEXT.ph);
@@ -287,7 +333,8 @@ export class FriendsUI {
     inp.autocomplete = 'off';
     inp.setAttribute('enterkeyhint', 'send');
     inp.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.isComposing) e.preventDefault(); e.stopPropagation(); });
-    const go = el('button', 'primary', L(FRIEND_TEXT.send));
+    const go = el('button', 'fr-go', '↑');
+    go.setAttribute('aria-label', L(FRIEND_TEXT.send));
     go.type = 'submit';
     form.append(inp, go);
     form.onsubmit = async (e) => {
@@ -295,6 +342,7 @@ export class FriendsUI {
       const text = inp.value;
       if (!text.trim()) return;
       inp.value = '';
+      this._draft = null; // (sent: a re-render must not put it back)
       await this.app.send(key, text);
       inp.focus();
     };
