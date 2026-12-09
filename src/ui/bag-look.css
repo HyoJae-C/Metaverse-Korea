@@ -159,3 +159,7 @@ html:is(:lang(ja), :lang(zh)) #style-panel :is(.style-tab small, .style-act) { f
 #style-panel .style-act:nth-child(2) { background: #fff5ea; }
 #style-panel .style-act.main { background: var(--st-green); color: #fff; }
 #style-panel .style-act { text-shadow: none; }
+/* Its title band in green (Yozi picked it over blue and orange), not the bag's leather. */
+#style-panel .bag-head { background: radial-gradient(circle at 20% 30%, #ffffff2e 0 30%, transparent 31%), linear-gradient(#63d69a, #35b877); }
+#style-panel .bag-head::after { border-color: #ffffffb0; }
+#style-panel .bag-head::before { background: radial-gradient(circle, #35b877 0 5px, transparent 6px), linear-gradient(#fff, #ffe9b8); }
