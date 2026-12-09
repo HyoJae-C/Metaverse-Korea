@@ -1755,6 +1755,13 @@ body:has(#gym-panel:not([hidden])) :is(#notice-pin, #action-btn, #action-menu) {
 .acc.swatch[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--accent); }
 /* Returning players: no clothes to pick on the start screen */
 #step-look.returning #look-options, #step-look.returning #look-random { display: none; }
+/* A first visit opens on this screen: a small language picker at its top, no Back, the Google link under Start. */
+#lang-grid-look, #login-link-look { display: none; }
+#step-look.first #lang-grid-look { display: block; width: fit-content; max-width: 100%; margin: 0 auto 8px; }
+#step-look.first #login-link-look:not([hidden]) { display: block; }
+#step-look.first #back-btn { display: none; }
+#step-look.first .look-actions { grid-template-columns: 1fr; }
+#lang-grid-look .lang-current { padding: 6px 12px; font-size: 14px; border-width: 2px; border-radius: 12px; gap: 6px; }
 #step-look.returning .referrer-field, #step-look.returning .referrer-open { display: none; } /* only a new player names who invited them */
 /* First visit: the friend's name folds into a small link, and the name rule
    shows once you start typing a name (one less block of red text up front). */
