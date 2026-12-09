@@ -5,6 +5,19 @@
 // language (繁體中文 is made from zh; a language left out reads the English).
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
+  { d: '2026-12-09', e: '🎒', t: {
+    en: "Tidier bag: the same things share one slot (×3), names under each, and chips for food, things and gifts",
+    ko: "가방 정리: 같은 물건은 한 칸에 ×3으로 묶이고, 칸마다 이름이 보이고, 먹을 것·물건·선물로 나눠 봐요",
+    ja: "バッグがすっきり：同じ物は1枠に×3でまとまり、名前も表示、食べ物・もの・ギフトで絞り込み",
+    zh: "背包更整齐：相同物品叠在一格（×3），每格显示名称，还能按吃的、物品、礼物筛选",
+    es: "Bolsa más ordenada: lo mismo comparte hueco (×3), con nombre debajo y filtros por tipo",
+    fr: "Sac mieux rangé : les mêmes objets partagent une place (×3), avec leur nom et des filtres",
+    id: "Tas lebih rapi: barang yang sama jadi satu slot (×3), ada namanya, dan pilihan makanan, barang, hadiah",
+    th: "กระเป๋าเป็นระเบียบ: ของเหมือนกันรวมช่องเดียว (×3) มีชื่อใต้ช่อง และแยกดูของกิน ของใช้ ของขวัญ",
+    vi: "Túi gọn hơn: đồ giống nhau chung một ô (×3), có tên dưới mỗi ô, lọc đồ ăn, đồ vật, quà",
+    pt: "Bolsa organizada: coisas iguais dividem um espaço (×3), com nome embaixo e filtros por tipo",
+    ar: "حقيبة أكثر ترتيبًا: الأشياء المتشابهة في خانة واحدة (×3) مع اسم تحت كل خانة وتصفية للطعام والأغراض والهدايا",
+  } },
   { d: '2026-12-08', e: '🎄', t: {
     en: "A big Christmas tree on Seongsu Square: hang one ornament a day with your name and a message",
     ko: "성수 광장에 큰 크리스마스트리: 하루에 장식 하나, 내 이름과 메시지를 달아 모두 함께 꾸며요",
@@ -147,18 +160,5 @@ export const NEWS = [
     vi: "Bảng xếp hạng tuần cạnh bảng tin: vào top 3 hoặc đạt mục tiêu để đeo danh hiệu tuần sau",
     pt: "Ranking semanal ao lado dos murais: fique entre os 3 primeiros ou cumpra uma meta e use um título",
     ar: "ترتيب أسبوعي بجانب لوحات الإعلانات: كن من أول ثلاثة أو حقق هدفًا لتحمل لقبًا الأسبوع التالي",
-  } },
-  { d: '2026-12-06', e: '🗼', t: {
-    en: "Modu Sky has a grand new entrance at Modu Tower: a marble portal, tall glass doors and Christmas firs",
-    ko: "모두타워 모두스카이 입구가 새로워졌어요. 대리석 문틀, 높은 유리문, 크리스마스 트리 화분",
-    ja: "モドゥタワーのモドゥスカイ入口が新しくなりました。大理石の門、高いガラス扉、クリスマスツリー",
-    zh: "Modu塔的Modu天空观景台入口焕然一新：大理石门框、高高的玻璃门和圣诞树盆栽",
-    es: "Modu Sky estrena entrada en la Torre Modu: portal de mármol, altas puertas de cristal y abetos navideños",
-    fr: "Modu Sky a une nouvelle entrée à la tour Modu : portail en marbre, hautes portes vitrées et sapins de Noël",
-    id: "Modu Sky punya pintu masuk baru di Menara Modu: gerbang marmer, pintu kaca tinggi, dan pohon Natal",
-    th: "ทางเข้าโมดูสกายที่หอคอยโมดูใหม่แล้ว ซุ้มหินอ่อน ประตูกระจกสูง และต้นคริสต์มาส",
-    vi: "Modu Sky có lối vào mới ở Tháp Modu: cổng đá cẩm thạch, cửa kính cao và cây thông Noel",
-    pt: "O Modu Sky ganhou nova entrada na Torre Modu: portal de mármore, portas de vidro altas e pinheiros de Natal",
-    ar: "مدخل جديد لمودو سكاي في برج مودو: بوابة رخامية وأبواب زجاجية عالية وأشجار ميلاد",
   } },
 ];
