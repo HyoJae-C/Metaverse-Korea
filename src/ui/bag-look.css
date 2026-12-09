@@ -138,3 +138,6 @@ html:is(:lang(ja), :lang(zh)) #style-panel :is(.style-tab small, .style-act) { f
   #style-panel .style-stage { margin-top: 18px; }
   #style-panel .style-tabs { margin-top: 8px; }
 }
+/* Each piece's own picture, filling its cell above the name. */
+#style-panel .closet-pic { position: absolute; inset: 4px 4px 17px; display: block; }
+#style-panel .closet-pic .closet-img { width: 100%; height: 100%; object-fit: contain; }

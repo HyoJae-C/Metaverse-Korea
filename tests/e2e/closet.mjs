@@ -34,6 +34,9 @@ try {
   const cells = () => page.$$eval('#style-panel .bag-closet-grid .bag-slot:not(.empty)', (b) => b.map((x) => x.getAttribute('aria-label')));
   const all = await cells();
   if (all.length !== 9) throw new Error('cells: ' + all.join(','));
+  await page.waitForSelector('#style-panel .closet-pic img', { timeout: 30000 }); // (each piece's own picture)
+  const pics = await page.$$eval('#style-panel .closet-pic img', (b) => b.length);
+  if (pics !== 9) throw new Error('pictures: ' + pics);
   if (await page.$('#style-panel .item-row')) throw new Error('still a list');
   if (await page.$('#style-panel .bag-tabs')) throw new Error('Style has tabs');
   const kinds = await page.$$eval('#style-panel .style-tab', (b) => b.map((x) => x.textContent));

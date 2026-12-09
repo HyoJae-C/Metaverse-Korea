@@ -18,8 +18,15 @@ import './bag-look.css'; // (the bag's storybook look)
 // shown.
 const SET_ICON = '/assets/closet/set.webp';
 const KIND_EMOJI = { top: '👕', bottom: '👖', shoes: '👟', hat: '🧢', acc: '👓', bag: '👜' };
-function closetIcon(d, el) {
-  const icon = el('span', 'closet-icon');
+function closetIcon(d, el, pic = null) {
+  const icon = el('span', 'closet-icon' + (pic ? ' closet-pic' : ''));
+  if (pic) { // 🪞 Style: the piece's own picture (game/style-preview.js)
+    const img = el('img', 'closet-img');
+    img.src = pic;
+    img.alt = '';
+    icon.append(img);
+    return icon;
+  }
   if (d.kind === 'dress') {
     const img = el('img', 'closet-img');
     img.src = SET_ICON;
@@ -130,7 +137,10 @@ export class BagUI {
     this.sel = -1; this.vanSel = -1; this.closetSel = null; this.tab = this.style ? 'closet' : tab;
     if (this.style) this.before = this.closet?.().snapshot?.() ?? null; // (↩ puts this back)
     this.root.hidden = false; this.render();
-    if (this.style && this.stage) this.preview?.start(this.stage.firstChild);
+    if (this.style && this.stage) {
+      this.preview?.start(this.stage.firstChild);
+      if (this.preview && !this.preview.loaded) this.preview.ready?.().then((p) => { p.onThumbs = () => { if (!this.root.hidden) this.render(); }; this.render(); }, () => {});
+    }
   }
   hide() { this.root.hidden = true; if (this.style && this.preview?.loaded) this.preview.stop(); } // (the backdrop goes with it: bag-look.css)
   get open() { return !this.root.hidden; }
@@ -313,7 +323,8 @@ export class BagUI {
         const b = el('button', 'bag-slot' + (id ? '' : ' empty'));
         if (id) {
           const d = info.get(id);
-          b.append(closetIcon(d, el), nameTag(el, d.name));
+          const pic = this.preview?.loaded ? this.preview.thumb(id, { wear: d.wear, tee: d.tee, kind: d.kind }) : null;
+          b.append(closetIcon(d, el, pic), nameTag(el, d.name));
           b.title = d.desc ? `${d.name}\n${d.desc}` : d.name;
           b.setAttribute('aria-label', d.name);
           b.setAttribute('aria-pressed', String(!!d.worn));
