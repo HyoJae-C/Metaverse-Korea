@@ -2729,6 +2729,24 @@ const styleUi = new BagUI({
       return { emoji: it.emoji, name: localName(it.name, getLanguage()), desc: localName(it.desc, getLanguage()) + (it.secs ? ' ' + t('timed.left', { d: timedWear.left(id) }) : ''), worn: it.wear ? isWorn(it, myLook) : myLook.tee === it.tee, kind: closetKind(it), price: it.price, color: closetColor(it), retired: RETIRED.has(id) };
     },
     toggle: (id) => { const it = ITEMS[id]; if (it.wear) outfitAction(id, true); else { myLook = { ...myLook, tee: myLook.tee === it.tee ? null : it.tee }; saveLook(myLook); setLook(myLook); } }, // (a tap in the grid: on, or off again)
+    // 🪞 Style's bottom row: how you look now (↩ goes back to it), and a random outfit from what you own.
+    snapshot: () => ({ ...myLook }),
+    restore: (look) => { myLook = { ...look }; saveLook(myLook); setLook(myLook); },
+    random: () => {
+      const by = {};
+      for (const id of inventory.list().filter(isClothes)) (by[closetKind(ITEMS[id])] ||= []).push(id);
+      const dress = by.dress && (!by.top || Math.random() < 0.3); // (a dress, or a top with bottoms)
+      const pick = (ids) => ids[Math.floor(Math.random() * ids.length)];
+      for (const [k, ids] of Object.entries(by)) {
+        if ((k === 'dress' && !dress) || ((k === 'top' || k === 'bottom') && dress)) continue;
+        if (['hat', 'acc', 'bag'].includes(k) && Math.random() < 0.5) continue; // (extras only now and then)
+        const id = pick(ids);
+        const it = ITEMS[id];
+        if (it.wear) { if (!isWorn(it, myLook)) outfitAction(id, true); } else myLook = { ...myLook, tee: it.tee };
+      }
+      saveLook(myLook);
+      setLook(myLook);
+    },
     actions: (id, redraw) => {
       const it = ITEMS[id];
       const w = document.createElement('button');

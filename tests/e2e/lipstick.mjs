@@ -37,6 +37,7 @@ try {
   const kinds = await mk('bagKinds');
   if (kinds.join() !== 'umbrella') throw new Error('bag slots: ' + kinds);
   await mk('bagTab', 'closet');
+  await page.click('#style-panel .style-tab >> nth=-1'); // (💄 beauty, the last tab)
   const cells = () => page.$$eval('#style-panel .bag-vanity-grid .bag-slot:not(.empty)', (b) => b.map((x) => x.getAttribute('aria-label') + ':' + x.querySelector('small')?.textContent));
   console.log('wardrobe:', (await cells()).join(', '));
   if ((await cells()).length !== 2) throw new Error('lipsticks not in the wardrobe');
@@ -74,6 +75,7 @@ try {
   if (shotDir) await page.screenshot({ path: `${shotDir}/mirror-blush.png` });
   await page.click('#beauty-panel .order-actions .primary');
   await mk('bagTab', 'closet');
+  await page.click('#style-panel .style-tab >> nth=-1'); // (💄 beauty, the last tab)
   console.log('after buying:', (await cells()).join(', '));
   if ((await cells()).length !== 3) throw new Error('bought lipstick/blush not in the wardrobe');
   await page.click('#style-panel .bag-vanity-grid .bag-slot >> nth=2');

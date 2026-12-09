@@ -82,6 +82,7 @@ export const BAG_TEXT = {
   tabCloset: { en: 'Wardrobe', ko: '옷장', ja: 'クローゼット', zh: '衣橱', es: 'Armario', ar: 'خزانة الملابس', vi: 'Tủ đồ', fr: 'Garde-robe', pt: "Guarda-roupa", th: 'ตู้เสื้อผ้า', id: 'Lemari' },
   closetEmpty: { en: 'No clothes yet. Buy some in a fashion shop and they will hang here.', ko: '아직 옷이 없어요. 옷 가게에서 사면 여기에 걸려요.', ja: 'まだ服がありません。服屋で買うとここに掛かります。', zh: '还没有衣服。在服装店买了就会挂在这里。', es: 'Aún no tienes ropa. Cómprala en una tienda de moda y aparecerá aquí.', ar: 'لا ملابس بعد. اشترِ من متجر أزياء وستظهر هنا.', vi: 'Chưa có quần áo. Mua ở cửa hàng thời trang thì sẽ treo ở đây.', fr: 'Pas encore de vêtements. Achètes-en dans une boutique de mode et ils seront suspendus ici.', pt: "Nenhuma roupa ainda. Compre em uma loja de moda e ela vai ficar pendurada aqui.", th: 'ยังไม่มีเสื้อผ้า ซื้อที่ร้านแฟชั่นแล้วจะแขวนไว้ที่นี่', id: 'Belum ada pakaian. Beli di toko fesyen dan akan tergantung di sini.' },
   closetNote: { en: 'Clothes, perfume and makeup don\'t use bag slots.', ko: '옷·향수·화장품은 가방 칸을 차지하지 않아요.', ja: '服・香水・コスメはバッグの枠を使いません。', zh: '衣服、香水和化妆品不占背包格子。', es: 'La ropa, el perfume y el maquillaje no ocupan huecos de la bolsa.', ar: 'الملابس والعطور ومستحضرات التجميل لا تشغل خانات الحقيبة.', vi: 'Quần áo, nước hoa và mỹ phẩm không chiếm ô trong túi.', fr: 'Vêtements, parfums et maquillage n\'occupent pas de place dans le sac.', pt: "Roupas, perfume e maquiagem não ocupam espaço na bolsa.", th: 'เสื้อผ้า น้ำหอม และเครื่องสำอางไม่กินช่องกระเป๋า', id: 'Pakaian, parfum, dan riasan tidak memakai slot tas.' },
+  beautyTab: { en: 'Beauty', ko: '뷰티', ja: 'コスメ', zh: '美妆', es: 'Belleza', ar: 'تجميل', vi: 'Làm đẹp', fr: 'Beauté', pt: 'Beleza', th: 'บิวตี้', id: 'Kecantikan' },
   beauty: { en: 'Perfume & makeup', ko: '향수·화장품', ja: '香水・コスメ', zh: '香水·化妆品', es: 'Perfume y maquillaje', ar: 'العطور ومستحضرات التجميل', vi: 'Nước hoa & mỹ phẩm', fr: 'Parfums et maquillage', pt: "Perfume e maquiagem", th: 'น้ำหอม·เครื่องสำอาง', id: 'Parfum & riasan' },
   beautyPick: { en: 'Tap one to use it straight from here.', ko: '누르면 여기서 바로 쓸 수 있어요.', ja: '押すとここからすぐ使えます。', zh: '点一下就能直接在这里用。', es: 'Toca uno para usarlo desde aquí.', ar: 'اضغط على واحد لتستخدمه من هنا مباشرة.', vi: 'Chạm để dùng ngay tại đây.', fr: 'Touche-en un pour l\'utiliser d\'ici.', pt: "Toque em um para usar direto daqui.", th: 'แตะเพื่อใช้ได้เลยจากตรงนี้', id: 'Ketuk untuk langsung memakainya dari sini.' },
   toCloset: { en: '👗 {name} went into your wardrobe.', ko: '👗 {name}은(는) 옷장에 넣었어요.', ja: '👗 {name}はクローゼットにしまいました。', zh: '👗 {name}已放进衣橱。', es: '👗 {name} fue a tu armario.', ar: '👗 وُضع {name} في خزانة ملابسك.', vi: '👗 Đã cất {name} vào tủ đồ.', fr: '👗 {name} est dans ta garde-robe.', pt: "👗 {name} foi para o seu guarda-roupa.", th: '👗 ใส่ {name} ในตู้เสื้อผ้าแล้ว', id: '👗 {name} dimasukkan ke lemari.' },
@@ -126,7 +127,9 @@ export class BagUI {
   }
 
   show(tab = 'bag') {
-    this.sel = -1; this.vanSel = -1; this.closetSel = null; this.tab = this.style ? 'closet' : tab; this.root.hidden = false; this.render();
+    this.sel = -1; this.vanSel = -1; this.closetSel = null; this.tab = this.style ? 'closet' : tab;
+    if (this.style) this.before = this.closet?.().snapshot?.() ?? null; // (↩ puts this back)
+    this.root.hidden = false; this.render();
     if (this.style && this.stage) this.preview?.start(this.stage.firstChild);
   }
   hide() { this.root.hidden = true; if (this.style && this.preview?.loaded) this.preview.stop(); } // (the backdrop goes with it: bag-look.css)
@@ -164,10 +167,9 @@ export class BagUI {
     if (this.style) { // the Style window: you, then the wardrobe
       head.replaceChildren(el('strong', 'wallet-title', '🪞 ' + t('style.title')));
       if (!this.stage) { this.stage = el('div', 'style-stage'); const c = el('canvas'); c.setAttribute('aria-label', t('style.title')); this.stage.append(c, el('small', 'style-drag', '↔ ' + t('closet.drag'))); }
-      const body = el('div', 'style-body'); // (scrolls under the preview, which stays in view)
-      body.append(...this.vanityBody(el), ...(closet ? this.closetBody(closet, el) : []));
       const top = this.root.querySelector('.style-body')?.scrollTop || 0;
-      root.replaceChildren(x, head, this.stage, body);
+      const { tabs: kinds, body, bar } = this.styleBody(closet, el);
+      root.replaceChildren(x, head, this.stage, kinds, body, bar);
       body.scrollTop = top;
       if (!root.hidden) this.preview?.refresh(); // (dressed as you look now)
       return;
@@ -274,6 +276,63 @@ export class BagUI {
     }
     const more = this.extra ? this.extra() : []; // before replaceChildren detaches them
     root.replaceChildren(x, head, tabs, ...(catBar.childElementCount ? [catBar] : []), grid, info, el('p', 'fine bag-more', L(BAG_TEXT.more)), ...more);
+  }
+
+  // 🪞 Style's wardrobe (Yozi 2026-12-09): one row of picture tabs (all,
+  // each kind of clothes you own, 💄 perfume and makeup), the cells (a tap
+  // puts a piece on or takes it off; worn ones yellow with a ✓), and along
+  // the bottom 🎲 a random outfit, ↩ back to how you looked when you opened
+  // it, and ✔ done.
+  styleBody(closet, el) {
+    const all = closet?.ids || [];
+    const info = new Map(all.map((id) => [id, closet.describe(id)]));
+    const kinds = CLOSET_KINDS.filter((k) => all.some((id) => info.get(id).kind === k));
+    const tabsList = ['all', ...kinds, ...(this.vanityCount() ? ['beauty'] : [])];
+    if (!tabsList.includes(this.styleTab)) this.styleTab = 'all';
+    const tabs = el('div', 'style-tabs');
+    tabs.setAttribute('role', 'tablist');
+    for (const k of tabsList) {
+      const icon = k === 'all' ? '✨' : k === 'beauty' ? '💄' : k === 'dress' ? '👗' : KIND_EMOJI[k];
+      const name = k === 'all' ? L(BAG_TEXT.kindAll) : k === 'beauty' ? L(BAG_TEXT.beautyTab) : L(BAG_TEXT.kind[k]);
+      const b = el('button', 'style-tab' + (this.styleTab === k ? ' on' : ''));
+      b.append(el('span', 'style-tab-icon', icon), el('small', '', name));
+      b.setAttribute('role', 'tab');
+      b.setAttribute('aria-selected', String(this.styleTab === k));
+      b.setAttribute('aria-label', name);
+      b.onclick = () => { if (this.styleTab !== k) { this.styleTab = k; this.vanSel = -1; const sb = this.root.querySelector('.style-body'); if (sb) sb.scrollTop = 0; this.render(); } };
+      tabs.append(b);
+    }
+    const body = el('div', 'style-body'); // (scrolls under the preview, which stays in view)
+    if (this.styleTab === 'beauty') body.append(...this.vanityBody(el).slice(1)); // (its grid and card, without the title: the tab says it)
+    else if (!all.length) body.append(el('p', 'fine bag-closet-empty', L(BAG_TEXT.closetEmpty)));
+    else {
+      const shown = sortCloset(all.filter((id) => this.styleTab === 'all' || info.get(id).kind === this.styleTab), 'new', { nameOf: (id) => info.get(id).name, priceOf: (id) => info.get(id).price });
+      const grid = el('div', 'bag-grid bag-named bag-closet-grid');
+      for (let i = 0; i < Math.max(5, Math.ceil(shown.length / 5) * 5); i++) {
+        const id = shown[i];
+        const b = el('button', 'bag-slot' + (id ? '' : ' empty'));
+        if (id) {
+          const d = info.get(id);
+          b.append(closetIcon(d, el), nameTag(el, d.name));
+          b.title = d.desc ? `${d.name}\n${d.desc}` : d.name;
+          b.setAttribute('aria-label', d.name);
+          b.setAttribute('aria-pressed', String(!!d.worn));
+          if (d.worn) b.classList.add('worn');
+          b.onclick = () => { closet.toggle?.(id); this.render(); };
+        } else b.disabled = true;
+        grid.append(b);
+      }
+      body.append(grid);
+    }
+    const bar = el('div', 'style-bar');
+    const btn = (cls, label, onclick) => { const b = el('button', 'style-act ' + cls, label); b.onclick = onclick; return b; };
+    bar.append(
+      btn('', '🎲 ' + t('style.random'), () => { closet?.random?.(); this.render(); }),
+      btn('', '↩ ' + t('style.undo'), () => { if (this.before) closet?.restore?.(this.before); this.render(); }),
+      btn('main', '✔ ' + t('style.done'), () => this.hide()),
+    );
+    if (!closet?.random) bar.firstChild.hidden = true;
+    return { tabs, body, bar };
   }
 
   vanityCount() { return this.vanity && this.bag.vanityList ? this.bag.vanityList().length : 0; }

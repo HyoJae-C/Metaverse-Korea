@@ -1,7 +1,8 @@
 // End-to-end check: 🪞 Style (the wardrobe, out of the bag since 2026-12-09)
-// is a grid like the bag, with chips per kind (tops, bottoms, hats, ...) and
-// a sort chip; a tap puts a piece on and ticks its cell, and your character
-// turns in a preview at the top (like the start screen's character maker). The bag has no wardrobe tab any more.
+// is a grid like the bag, with a row of picture tabs (all, tops, hats, ...);
+// a tap puts a piece on and ticks its cell, your character turns in a preview
+// (like the start screen's character maker), and 🎲 / ↩ / ✔ run along the
+// bottom. Wide screens put you on the left. The bag has no wardrobe tab any more.
 //   npm run build && npx vite preview --port 4173 &
 //   node tests/e2e/closet.mjs http://localhost:4173/ [shot dir]
 import { chromium } from 'playwright';
@@ -35,21 +36,23 @@ try {
   if (all.length !== 9) throw new Error('cells: ' + all.join(','));
   if (await page.$('#style-panel .item-row')) throw new Error('still a list');
   if (await page.$('#style-panel .bag-tabs')) throw new Error('Style has tabs');
-  const kinds = await page.$$eval('#style-panel .closet-kinds .chip', (b) => b.map((x) => x.textContent));
-  console.log('kinds:', kinds.join(' | '));
-  if (kinds.length !== 7) throw new Error('kinds: ' + kinds.join(','));
+  const kinds = await page.$$eval('#style-panel .style-tab', (b) => b.map((x) => x.textContent));
+  console.log('tabs:', kinds.join(' | '));
+  if (kinds.length !== 7) throw new Error('tabs: ' + kinds.join(','));
   if (shotDir) await page.screenshot({ path: `${shotDir}/closet-all.png` });
   // Hats only: the cap and the beanie.
-  await page.click('#style-panel .closet-kinds .chip:has-text("모자")');
+  await page.click('#style-panel .style-tab:has-text("모자")');
   const hats = await cells();
   if (hats.length !== 2) throw new Error('hats: ' + hats.join(','));
-  // Sort by name, then price.
-  await page.click('#style-panel .closet-kinds .chip:has-text("전체")');
-  await page.click('#style-panel .closet-sort');
-  const byName = await cells();
-  if (byName.join() !== [...byName].sort((a, b) => a.localeCompare(b)).join()) throw new Error('name order: ' + byName);
-  await page.click('#style-panel .closet-sort');
-  console.log('by price:', (await cells()).join(', '));
+  await page.click('#style-panel .style-tab >> nth=0');
+  // 🎲 dresses you at random; ↩ puts back how you looked when it opened.
+  const look = () => page.$$eval('#style-panel .bag-slot.worn', (b) => b.map((x) => x.getAttribute('aria-label')).join(', '));
+  const before = await look();
+  for (let i = 0; i < 4 && (await look()) === before; i++) await page.click('#style-panel .style-act >> nth=0');
+  if ((await look()) === before) throw new Error('random changed nothing');
+  console.log('worn before:', before, '/ after 🎲:', await look());
+  await page.click('#style-panel .style-act >> nth=1');
+  if ((await look()) !== before) throw new Error('undo did not go back');
   // Pick the cap and wear it: its cell gets a tick.
   await page.click('#style-panel .bag-slot[aria-label="빨간 캡모자"]');
   if (!(await page.$('#style-panel .bag-slot.worn[aria-label="빨간 캡모자"]'))) throw new Error('cap not ticked');
@@ -59,6 +62,18 @@ try {
   if (shotDir) await page.screenshot({ path: `${shotDir}/closet-worn.png` });
   await page.click('#style-panel .bag-slot[aria-label="빨간 캡모자"]');
   if (await page.$('#style-panel .bag-slot.worn[aria-label="빨간 캡모자"]')) throw new Error('cap not off again');
+  // Wide: you on the left, the wardrobe on the right.
+  for (const [w, h, name] of [[1280, 800, 'pc'], [844, 390, 'phone-side']]) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.waitForTimeout(600);
+    const [st, tb] = await page.$$eval('#style-panel :is(.style-stage, .style-tabs)', (b) => b.map((x) => x.getBoundingClientRect().toJSON()));
+    console.log(name, 'stage', Math.round(st.width), 'x', Math.round(st.height), 'tabs at x', Math.round(tb.x));
+    if (!(tb.x > st.right - 1)) throw new Error(name + ': wardrobe not beside you');
+    if (shotDir) await page.screenshot({ path: `${shotDir}/style-${name}.png` });
+  }
+  await page.setViewportSize({ width: 390, height: 780 });
+  await page.click('#style-panel .style-act.main');
+  if (!(await page.isHidden('#style-panel'))) throw new Error('done did not close');
   // The bag: no wardrobe tab; opening it closes Style.
   await mk('bagTab', 'bag');
   if (!(await page.isHidden('#style-panel'))) throw new Error('Style still open');
