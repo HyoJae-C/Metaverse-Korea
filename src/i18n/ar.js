@@ -1068,6 +1068,7 @@ export const AR = {
   "closet.drag": "اسحب للالتفاف ورؤية جانبك وظهرك",
   "closet.open": "افتح الخزانة",
   "style.title": "المظهر",
+  "style.zoom": "↕ تكبير",
   "style.random": "عشوائي",
   "style.undo": "تراجع",
   "style.done": "تم",

@@ -1074,6 +1074,7 @@ export const JA = {
   "closet.drag": "ドラッグで横や後ろも見られます",
   "closet.open": "クローゼットを開く",
   "style.title": "コーデ",
+  "style.zoom": "↕ ズーム",
   "style.random": "おまかせ",
   "style.undo": "元に戻す",
   "style.done": "完了",

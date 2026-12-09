@@ -1074,6 +1074,7 @@ export const ZH = {
   "closet.drag": "拖动可以转身看侧面和背面",
   "closet.open": "打开衣橱",
   "style.title": "装扮",
+  "style.zoom": "↕ 缩放",
   "style.random": "随机搭配",
   "style.undo": "撤销",
   "style.done": "完成",

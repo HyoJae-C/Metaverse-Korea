@@ -1068,6 +1068,7 @@ export const FR = {
   "closet.drag": "Glisse pour tourner et voir ton profil et ton dos",
   "closet.open": "Ouvrir la garde-robe",
   "style.title": "Style",
+  "style.zoom": "↕ zoom",
   "style.random": "Au hasard",
   "style.undo": "Annuler",
   "style.done": "OK",

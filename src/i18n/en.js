@@ -1073,6 +1073,7 @@ export const EN = {
   "closet.drag": "Drag to turn and see your side and back",
   "closet.open": "Open wardrobe",
   "style.title": "Style",
+  "style.zoom": "↕ zoom",
   "style.random": "Random",
   "style.undo": "Undo",
   "style.done": "Done",

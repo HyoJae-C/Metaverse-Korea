@@ -1068,6 +1068,7 @@ export const VI = {
   "closet.drag": "Kéo để xoay xem bên hông và phía sau",
   "closet.open": "Mở tủ đồ",
   "style.title": "Trang phục",
+  "style.zoom": "↕ thu phóng",
   "style.random": "Ngẫu nhiên",
   "style.undo": "Hoàn tác",
   "style.done": "Xong",

@@ -176,7 +176,7 @@ export class BagUI {
     }
     if (this.style) { // the Style window: you, then the wardrobe
       head.replaceChildren(el('strong', 'wallet-title', '🪞 ' + t('style.title')));
-      if (!this.stage) { this.stage = el('div', 'style-stage'); const c = el('canvas'); c.setAttribute('aria-label', t('style.title')); this.stage.append(c, el('small', 'style-drag', '↔ ' + t('closet.drag'))); }
+      if (!this.stage) { this.stage = el('div', 'style-stage'); const c = el('canvas'); c.setAttribute('aria-label', t('style.title')); this.stage.append(c, el('small', 'style-drag', '↔ ' + t('closet.drag') + ' · ' + t('style.zoom'))); }
       const top = this.root.querySelector('.style-body')?.scrollTop || 0;
       const { tabs: kinds, body, bar } = this.styleBody(closet, el);
       root.replaceChildren(x, head, this.stage, kinds, body, bar);

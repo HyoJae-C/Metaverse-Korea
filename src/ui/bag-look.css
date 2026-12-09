@@ -120,10 +120,11 @@ html:is(:lang(ja), :lang(zh)) :is(#bag-panel, #style-panel) .bag-name { font-fam
 #style-panel .style-act[hidden] { display: none; }
 #style-panel .style-bar:has(.style-act[hidden]) { grid-template-columns: 1fr 1.2fr; }
 html:is(:lang(ja), :lang(zh)) #style-panel :is(.style-tab small, .style-act) { font-family: inherit; font-weight: 800; }
-/* Wide screens and phones on their side (Yozi 2026-12-09, layout C): you on
-   the left, the wardrobe on the right, all in one screen. */
-@media (min-width: 760px), (orientation: landscape) and (max-height: 560px) {
-  #style-panel { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); grid-template-rows: auto auto minmax(0, 1fr) auto; column-gap: 16px; width: min(880px, calc(100vw - 24px)); }
+/* Yozi 2026-12-09 picked layout A: you on top, the wardrobe under you, on
+   phones and computers alike. Only a phone on its side, too short for that,
+   puts you on the left and the wardrobe on the right. */
+@media (orientation: landscape) and (max-height: 560px) {
+  #style-panel { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); grid-template-rows: auto auto minmax(0, 1fr) auto; column-gap: 16px; }
   #style-panel > .sheet-x { grid-area: 1 / 2; justify-self: end; align-self: start; position: relative; z-index: 2; margin-bottom: 0; }
   #style-panel > .bag-head { grid-area: 1 / 1 / 2 / 3; }
   #style-panel .bag-head::before { left: 22.7%; } /* (the clasp over you, clear of the tabs) */

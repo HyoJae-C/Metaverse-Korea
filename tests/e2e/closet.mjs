@@ -65,16 +65,24 @@ try {
   if (shotDir) await page.screenshot({ path: `${shotDir}/closet-worn.png` });
   await page.click('#style-panel .bag-slot[aria-label="빨간 캡모자"]');
   if (await page.$('#style-panel .bag-slot.worn[aria-label="빨간 캡모자"]')) throw new Error('cap not off again');
-  // Wide: you on the left, the wardrobe on the right.
+  // Layout A everywhere (you on top); a phone on its side puts you on the left.
   for (const [w, h, name] of [[1280, 800, 'pc'], [844, 390, 'phone-side']]) {
     await page.setViewportSize({ width: w, height: h });
     await page.waitForTimeout(600);
     const [st, tb] = await page.$$eval('#style-panel :is(.style-stage, .style-tabs)', (b) => b.map((x) => x.getBoundingClientRect().toJSON()));
     console.log(name, 'stage', Math.round(st.width), 'x', Math.round(st.height), 'tabs at x', Math.round(tb.x));
-    if (!(tb.x > st.right - 1)) throw new Error(name + ': wardrobe not beside you');
+    if (name === 'pc' ? !(tb.y > st.bottom - 1) : !(tb.x > st.right - 1)) throw new Error(name + ': wardrobe in the wrong place');
     if (shotDir) await page.screenshot({ path: `${shotDir}/style-${name}.png` });
   }
   await page.setViewportSize({ width: 390, height: 780 });
+  // Zoom in on the face: drag up over the preview.
+  const sb = await (await page.$('#style-panel .style-stage canvas')).boundingBox();
+  await page.mouse.move(sb.x + sb.width / 2, sb.y + sb.height * 0.8);
+  await page.mouse.down();
+  await page.mouse.move(sb.x + sb.width / 2 + 30, sb.y + sb.height * 0.2, { steps: 8 });
+  await page.mouse.up();
+  await page.waitForTimeout(500);
+  if (shotDir) await page.screenshot({ path: `${shotDir}/style-zoom.png` });
   await page.click('#style-panel .style-act.main');
   if (!(await page.isHidden('#style-panel'))) throw new Error('done did not close');
   // The bag: no wardrobe tab; opening it closes Style.

@@ -1067,6 +1067,7 @@ export const ES = {
   "closet.drag": "Arrastra para girar y ver tu lado y espalda",
   "closet.open": "Abrir armario",
   "style.title": "Estilo",
+  "style.zoom": "↕ zoom",
   "style.random": "Al azar",
   "style.undo": "Deshacer",
   "style.done": "Listo",

@@ -1068,6 +1068,7 @@ export const ID = {
   "closet.drag": "Geser untuk memutar dan melihat samping serta belakang",
   "closet.open": "Buka lemari",
   "style.title": "Gaya",
+  "style.zoom": "↕ zoom",
   "style.random": "Acak",
   "style.undo": "Batal",
   "style.done": "Selesai",

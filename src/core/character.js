@@ -212,6 +212,7 @@ export function createCharacter(rawLook) {
     root,
     head,
     ready, // resolves once the model is on
+    acc: { head: headAcc, body: bodyAcc }, // what is worn on the head and the body (game/style-preview.js shoots them alone)
     shadow: blob,
     // The team cheer towel round the neck, if any ({ color, trim, team }):
     // Modu Ballpark has it held up overhead when cheering (game/ballpark-towel.js).

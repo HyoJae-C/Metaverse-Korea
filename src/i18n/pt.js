@@ -1063,6 +1063,7 @@ export const PT = {
   "closet.drag": "Arraste para girar e ver o lado e as costas",
   "closet.open": "Abrir guarda-roupa",
   "style.title": "Estilo",
+  "style.zoom": "↕ zoom",
   "style.random": "Aleatório",
   "style.undo": "Desfazer",
   "style.done": "Pronto",

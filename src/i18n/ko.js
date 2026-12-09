@@ -1074,6 +1074,7 @@ export const KO = {
   "closet.drag": "드래그해서 옆·뒤를 돌려 봐요",
   "closet.open": "옷장 열기",
   "style.title": "꾸미기",
+  "style.zoom": "↕ 확대",
   "style.random": "랜덤 코디",
   "style.undo": "되돌리기",
   "style.done": "완료",

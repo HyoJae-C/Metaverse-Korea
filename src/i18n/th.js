@@ -1068,6 +1068,7 @@ export const TH = {
   "closet.drag": "ลากเพื่อหมุนดูด้านข้างและด้านหลัง",
   "closet.open": "เปิดตู้เสื้อผ้า",
   "style.title": "แต่งตัว",
+  "style.zoom": "↕ ซูม",
   "style.random": "สุ่มชุด",
   "style.undo": "ย้อนกลับ",
   "style.done": "เสร็จ",
