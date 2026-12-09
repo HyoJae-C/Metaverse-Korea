@@ -4,7 +4,7 @@
 import { L, fmt } from './pocha-ui.js';
 import { CLOSET_KINDS, CLOSET_SORTS, sortCloset } from '../core/closet.js';
 import { t } from '../core/i18n.js';
-import { isDish, dishSlot, DISH_CAP } from '../core/bag.js';
+import { isDish, dishSlot, slotOf, DISH_CAP } from '../core/bag.js';
 import { dishIcon, dishIconId } from './dish-icon.js';
 import { medalFor, medalIcon } from '../core/grill-game.js';
 const TIER_IDS = ['plain', 'jeongseong', 'dalin', 'myeongin', 'myeongjang', 'sura', 'cheonha']; // (core/dish-tier.js TIERS, every 5 levels)
@@ -18,8 +18,15 @@ import './bag-look.css'; // (the bag's storybook look)
 // shown.
 const SET_ICON = '/assets/closet/set.webp';
 const KIND_EMOJI = { top: '👕', bottom: '👖', shoes: '👟', hat: '🧢', acc: '👓', bag: '👜' };
-function closetIcon(d, el) {
-  const icon = el('span', 'closet-icon');
+function closetIcon(d, el, pic = null) {
+  const icon = el('span', 'closet-icon' + (pic ? ' closet-pic' : ''));
+  if (pic) { // 🪞 Style: the piece's own picture (game/style-preview.js)
+    const img = el('img', 'closet-img');
+    img.src = pic;
+    img.alt = '';
+    icon.append(img);
+    return icon;
+  }
   if (d.kind === 'dress') {
     const img = el('img', 'closet-img');
     img.src = SET_ICON;
@@ -33,6 +40,17 @@ function closetIcon(d, el) {
   }
   return icon;
 }
+
+// The bag's slots in order of kind (things to eat and drink first, then
+// things, then gifts and photos; Yozi 2026-12-09), each kind in the order it
+// went in, and the chips over them that show one group.
+const KIND_ORDER = ['coffee', 'glass', 'food', 'gift', 'bait', 'ginkgo', 'duckmold', 'umbrella', 'book', 'letter', 'wrap', 'photo'];
+const CAT_OF = { coffee: 'eat', glass: 'eat', food: 'eat', letter: 'gifts', wrap: 'gifts', photo: 'gifts' }; // (anything else: things)
+export const BAG_CATS = ['eat', 'things', 'gifts'];
+export const bagCat = (e) => CAT_OF[e?.kind] || 'things';
+const kindRank = (e) => { const r = KIND_ORDER.indexOf(e?.kind); return r < 0 ? KIND_ORDER.length : r; };
+// A thing's name under its picture (one line; the whole name is in the card below).
+const nameTag = (el, name) => el('span', 'bag-name', name || '');
 
 export const BAG_TEXT = {
   title: { en: 'Bag', ko: '가방', ja: 'バッグ', zh: '背包' },
@@ -71,6 +89,7 @@ export const BAG_TEXT = {
   tabCloset: { en: 'Wardrobe', ko: '옷장', ja: 'クローゼット', zh: '衣橱', es: 'Armario', ar: 'خزانة الملابس', vi: 'Tủ đồ', fr: 'Garde-robe', pt: "Guarda-roupa", th: 'ตู้เสื้อผ้า', id: 'Lemari' },
   closetEmpty: { en: 'No clothes yet. Buy some in a fashion shop and they will hang here.', ko: '아직 옷이 없어요. 옷 가게에서 사면 여기에 걸려요.', ja: 'まだ服がありません。服屋で買うとここに掛かります。', zh: '还没有衣服。在服装店买了就会挂在这里。', es: 'Aún no tienes ropa. Cómprala en una tienda de moda y aparecerá aquí.', ar: 'لا ملابس بعد. اشترِ من متجر أزياء وستظهر هنا.', vi: 'Chưa có quần áo. Mua ở cửa hàng thời trang thì sẽ treo ở đây.', fr: 'Pas encore de vêtements. Achètes-en dans une boutique de mode et ils seront suspendus ici.', pt: "Nenhuma roupa ainda. Compre em uma loja de moda e ela vai ficar pendurada aqui.", th: 'ยังไม่มีเสื้อผ้า ซื้อที่ร้านแฟชั่นแล้วจะแขวนไว้ที่นี่', id: 'Belum ada pakaian. Beli di toko fesyen dan akan tergantung di sini.' },
   closetNote: { en: 'Clothes, perfume and makeup don\'t use bag slots.', ko: '옷·향수·화장품은 가방 칸을 차지하지 않아요.', ja: '服・香水・コスメはバッグの枠を使いません。', zh: '衣服、香水和化妆品不占背包格子。', es: 'La ropa, el perfume y el maquillaje no ocupan huecos de la bolsa.', ar: 'الملابس والعطور ومستحضرات التجميل لا تشغل خانات الحقيبة.', vi: 'Quần áo, nước hoa và mỹ phẩm không chiếm ô trong túi.', fr: 'Vêtements, parfums et maquillage n\'occupent pas de place dans le sac.', pt: "Roupas, perfume e maquiagem não ocupam espaço na bolsa.", th: 'เสื้อผ้า น้ำหอม และเครื่องสำอางไม่กินช่องกระเป๋า', id: 'Pakaian, parfum, dan riasan tidak memakai slot tas.' },
+  beautyTab: { en: 'Beauty', ko: '뷰티', ja: 'コスメ', zh: '美妆', es: 'Belleza', ar: 'تجميل', vi: 'Làm đẹp', fr: 'Beauté', pt: 'Beleza', th: 'บิวตี้', id: 'Kecantikan' },
   beauty: { en: 'Perfume & makeup', ko: '향수·화장품', ja: '香水・コスメ', zh: '香水·化妆品', es: 'Perfume y maquillaje', ar: 'العطور ومستحضرات التجميل', vi: 'Nước hoa & mỹ phẩm', fr: 'Parfums et maquillage', pt: "Perfume e maquiagem", th: 'น้ำหอม·เครื่องสำอาง', id: 'Parfum & riasan' },
   beautyPick: { en: 'Tap one to use it straight from here.', ko: '누르면 여기서 바로 쓸 수 있어요.', ja: '押すとここからすぐ使えます。', zh: '点一下就能直接在这里用。', es: 'Toca uno para usarlo desde aquí.', ar: 'اضغط على واحد لتستخدمه من هنا مباشرة.', vi: 'Chạm để dùng ngay tại đây.', fr: 'Touche-en un pour l\'utiliser d\'ici.', pt: "Toque em um para usar direto daqui.", th: 'แตะเพื่อใช้ได้เลยจากตรงนี้', id: 'Ketuk untuk langsung memakainya dari sini.' },
   toCloset: { en: '👗 {name} went into your wardrobe.', ko: '👗 {name}은(는) 옷장에 넣었어요.', ja: '👗 {name}はクローゼットにしまいました。', zh: '👗 {name}已放进衣橱。', es: '👗 {name} fue a tu armario.', ar: '👗 وُضع {name} في خزانة ملابسك.', vi: '👗 Đã cất {name} vào tủ đồ.', fr: '👗 {name} est dans ta garde-robe.', pt: "👗 {name} foi para o seu guarda-roupa.", th: '👗 ใส่ {name} ในตู้เสื้อผ้าแล้ว', id: '👗 {name} dimasukkan ke lemari.' },
@@ -84,7 +103,8 @@ export class BagUI {
   // extra() → nodes shown under the bag slots (the collection);
   // closet() → { ids (in the order bought), describe(id) → { emoji, name,
   // desc, worn, kind, price },
-  // actions(id, redraw) → buttons } for the Wardrobe tab (clothes you own),
+  // toggle(id) (a tap: on or off), actions(id, redraw) → buttons } for the
+  // Wardrobe (clothes you own),
   // shown as a grid like the bag's slots;
   // rides() → { nodes, count } for the Rides tab (bikes, boards, scooters you
   // own), or null to leave the tab out (only the basic bike).
@@ -92,19 +112,37 @@ export class BagUI {
   // { useLabel(entry), onUse(i), onHold(i), onDrop(i) }.
   // more(entry, done, redraw) → extra buttons for a slot (a wrapped gift's);
   // describe(e).keep: no throw-away button (it was paid for, game/wrap-gifts.js).
-  constructor({ root, bag, describe, holding, onHold, onDrop, extra, closet, rides, vanity, seasoning, more }) {
-    Object.assign(this, { root, bag, describe, holding, onHold, onDrop, extra, closet, rides, vanity, seasoning, more });
+  // style: this is the 🪞 Style window (Yozi 2026-12-09: clothes left the bag
+  // for a window of their own, laid out like the start screen's character
+  // maker): your character turning in a box at the top (preview: { start(canvas),
+  // stop(), refresh() }, game/style-preview.js), then the wardrobe (perfume,
+  // makeup, clothes), no tabs.
+  constructor({ root, bag, describe, holding, onHold, onDrop, extra, closet, rides, vanity, seasoning, more, style = false, preview = null }) {
+    Object.assign(this, { root, bag, describe, holding, onHold, onDrop, extra, closet, rides, vanity, seasoning, more, style, preview });
     this.vanSel = -1;
     this.sel = -1;
     this.tab = 'bag';
     this.closetSel = null;
     this.closetKind = 'all';
     this.closetSort = 'new';
+    this.cat = 'all'; // the bag's group chips (bagCat)
     bag.onChange(() => { if (!root.hidden) this.render(); });
+    // The bag fills the screen (Yozi 2026-12-09): on a computer the game is
+    // dimmed behind it, still (game/screen-covered.js); a tap there closes it.
+    this.dim = globalThis.document && root.before ? document.createElement('div') : null;
+    if (this.dim) { this.dim.className = 'bag-backdrop'; this.dim.onclick = () => this.hide(); root.before(this.dim); }
   }
 
-  show(tab = 'bag') { this.sel = -1; this.vanSel = -1; this.closetSel = null; this.tab = tab; this.root.hidden = false; this.render(); }
-  hide() { this.root.hidden = true; }
+  show(tab = 'bag') {
+    this.sel = -1; this.vanSel = -1; this.closetSel = null; this.tab = this.style ? 'closet' : tab;
+    if (this.style) this.before = this.closet?.().snapshot?.() ?? null; // (↩ puts this back)
+    this.root.hidden = false; this.render();
+    if (this.style && this.stage) {
+      this.preview?.start(this.stage.firstChild);
+      if (this.preview && !this.preview.loaded) this.preview.ready?.().then((p) => { p.onThumbs = () => { if (!this.root.hidden) this.render(); }; this.render(); }, () => {});
+    }
+  }
+  hide() { this.root.hidden = true; if (this.style && this.preview?.loaded) this.preview.stop(); } // (the backdrop goes with it: bag-look.css)
   get open() { return !this.root.hidden; }
 
   render() {
@@ -136,6 +174,16 @@ export class BagUI {
       b.onclick = () => { if (this.tab !== key) { this.tab = key; this.sel = -1; this.closetSel = null; this.render(); } };
       tabs.append(b);
     }
+    if (this.style) { // the Style window: you, then the wardrobe
+      head.replaceChildren(el('strong', 'wallet-title', '🪞 ' + t('style.title')));
+      if (!this.stage) { this.stage = el('div', 'style-stage'); const c = el('canvas'); c.setAttribute('aria-label', t('style.title')); this.stage.append(c, el('small', 'style-drag', '↔ ' + t('closet.drag') + ' · ' + t('style.zoom'))); }
+      const top = this.root.querySelector('.style-body')?.scrollTop || 0;
+      const { tabs: kinds, body, bar } = this.styleBody(closet, el);
+      root.replaceChildren(x, head, this.stage, kinds, body, bar);
+      body.scrollTop = top;
+      if (!root.hidden) this.preview?.refresh(); // (dressed as you look now)
+      return;
+    }
     if (this.tab === 'closet' && closet) {
       root.replaceChildren(x, head, tabs, ...this.vanityBody(el), ...this.closetBody(closet, el), el('p', 'fine bag-more', L(BAG_TEXT.closetNote)));
       return;
@@ -144,48 +192,74 @@ export class BagUI {
       root.replaceChildren(x, head, tabs, ...rides.nodes, el('p', 'fine bag-more', L(BAG_TEXT.ridesNote)));
       return;
     }
-    const grid = el('div', 'bag-grid');
+    const grid = el('div', 'bag-grid bag-named');
     const items = bag.list();
     if (this.sel >= items.length || (this.sel >= 0 && isDish(items[this.sel]) !== food)) this.sel = -1;
     // This tab's things with their place in the bag (a slot index means the same everywhere).
     const here = items.map((e, i) => i).filter((i) => isDish(items[i]) === food);
-    // The food bag stacks a kind (at one upgrade level) in one slot: its entries, the best-made first.
+    // Things that are the same share a slot (core/bag.js stackKey; the food
+    // bag: a kind of dish at one upgrade level): its entries, the one used
+    // first at the front.
+    const keyOf = (i) => (food ? dishSlot(items[i]) : slotOf(items, i));
     const stacks = new Map();
-    if (food) for (const i of here) { const k = dishSlot(items[i]); stacks.set(k, [...(stacks.get(k) || []), i]); }
-    for (const list of stacks.values()) list.sort((a, b) => ((items[b].lv | 0) - (items[a].lv | 0)) || (kimchiScore(items[b]) - kimchiScore(items[a]))); // (the highest level, then the best made)
-    const slots = food ? [...stacks.values()] : here.map((i) => [i]);
-    const selKind = food && this.sel >= 0 ? dishSlot(items[this.sel]) : null;
-    for (let k = 0; k < (food ? DISH_CAP : bag.cap); k++) {
+    for (const i of here) { const k = keyOf(i); stacks.set(k, [...(stacks.get(k) || []), i]); }
+    for (const list of stacks.values()) {
+      if (food) list.sort((a, b) => ((items[b].lv | 0) - (items[a].lv | 0)) || (kimchiScore(items[b]) - kimchiScore(items[a]))); // (the highest level, then the best made)
+      else list.sort((a, b) => (items[a].sips | 0) - (items[b].sips | 0)); // (a drink already started is used up first)
+    }
+    let slots = [...stacks.values()];
+    if (!food) slots.sort((a, b) => kindRank(items[a[0]]) - kindRank(items[b[0]]));
+    // The groups' chips (only when there is more than one group).
+    const cats = food ? [] : BAG_CATS.filter((c) => slots.some((l) => bagCat(items[l[0]]) === c));
+    if (!cats.includes(this.cat)) this.cat = 'all';
+    const catBar = el('div', 'closet-kinds bag-cats');
+    if (cats.length > 1) {
+      for (const c of ['all', ...cats]) {
+        const n = c === 'all' ? slots.length : slots.filter((l) => bagCat(items[l[0]]) === c).length;
+        const b = el('button', 'chip' + (this.cat === c ? ' on' : ''), `${t('bag.cat' + c[0].toUpperCase() + c.slice(1))} ${n}`);
+        b.setAttribute('aria-pressed', String(this.cat === c));
+        b.onclick = () => { if (this.cat !== c) { this.cat = c; this.sel = -1; this.render(); } };
+        catBar.append(b);
+      }
+    }
+    if (this.cat !== 'all') slots = slots.filter((l) => bagCat(items[l[0]]) === this.cat);
+    const selKey = this.sel >= 0 ? keyOf(this.sel) : null;
+    if (selKey != null) this.sel = stacks.get(selKey)?.[0] ?? -1; // (the picked slot: its first one)
+    // Every slot of the bag; one group: just its things, padded to a full row.
+    const cells = food ? DISH_CAP : this.cat === 'all' ? bag.cap : Math.max(5, Math.ceil(slots.length / 5) * 5);
+    for (let k = 0; k < cells; k++) {
       const i = slots[k]?.[0] ?? -1, e = items[i];
-      const b = el('button', 'bag-slot' + (e ? '' : ' empty') + (e && (food ? dishSlot(e) === selKind : i === this.sel) ? ' on' : ''));
+      const b = el('button', 'bag-slot' + (e ? '' : ' empty') + (e && keyOf(i) === selKey ? ' on' : ''));
       if (e) {
         const d = this.describe(e);
         b.textContent = d.emoji;
         if (d.img) { const im = el('img', 'bag-thumb'); im.src = d.img; im.alt = ''; b.replaceChildren(im); } // (a ride photo: the picture itself)
         if (food && dishIconId(e)) b.replaceChildren(dishIcon(dishIconId(e))); // (a picture of the dish, not an emoji)
-        if (food) { // (its best medal, and how many)
+        if (food) { // (its best medal)
           const m = medalFor(kimchiScore(e));
           if (m) b.append(el('span', 'bag-medal', medalIcon(m)));
           if (e.lv > 0) b.append(el('span', 'bag-lv', '+' + e.lv)); // (upgraded: game/dish-upgrade.js)
-          if (slots[k].length > 1) b.append(el('small', '', '×' + slots[k].length));
         }
+        if (slots[k].length > 1) b.append(el('b', 'bag-n', '×' + slots[k].length)); // (how many)
+        b.append(nameTag(el, d.name));
         b.title = d.name;
-        b.setAttribute('aria-label', d.name);
+        b.setAttribute('aria-label', slots[k].length > 1 ? `${d.name} ×${slots[k].length}` : d.name);
         if (e.kind === 'coffee' || e.kind === 'glass') b.append(el('small', '', String(e.sips)));
-        b.onclick = () => { this.sel = i === this.sel ? -1 : i; this.render(); };
+        b.onclick = () => { this.sel = keyOf(i) === selKey ? -1 : i; this.render(); };
       } else b.disabled = true;
       grid.append(b);
     }
     const info = el('div', 'bag-info');
     if (this.sel >= 0) {
       const e = items[this.sel], d = this.describe(e);
-      const title = el('strong', '', `${food && dishIconId(e) ? '' : d.emoji + ' '}${d.name}${food && e.lv > 0 ? ' +' + e.lv : ''}`);
+      const many = food ? 0 : stacks.get(selKey)?.length || 0;
+      const title = el('strong', '', `${food && dishIconId(e) ? '' : d.emoji + ' '}${d.name}${food && e.lv > 0 ? ' +' + e.lv : ''}${many > 1 ? ' ×' + many : ''}`);
       if (food && dishIconId(e)) title.prepend(dishIcon(dishIconId(e)), ' ');
       info.append(title, el('small', 'fine', d.desc));
       if (d.img) { const im = el('img', 'bag-photo'); im.src = d.img; im.alt = d.name; info.append(im); } // (a ride photo, as a print)
       if (food && (e.lv > 0 || e.by)) info.append(el('small', 'fine', [e.lv > 0 ? t('upgrade.tier.' + TIER_IDS[Math.floor(Math.min(30, e.lv) / 5)]) : '', e.by ? t('upgrade.made', { name: e.by }) : ''].filter(Boolean).join(' · ')));
       if (food) { // (how many of each medal; holding or throwing away takes the best one)
-        const list = stacks.get(dishSlot(e)) || [], by = new Map();
+        const list = stacks.get(selKey) || [], by = new Map();
         for (const i of list) { const m = medalFor(kimchiScore(items[i])) || ''; by.set(m, (by.get(m) || 0) + 1); }
         info.append(el('small', 'fine', `×${list.length} · ` + ['gold', 'silver', 'bronze', ''].filter((m) => by.has(m)).map((m) => (m ? medalIcon(m) : '🍽️') + by.get(m)).join(' ')));
       }
@@ -211,7 +285,65 @@ export class BagUI {
       info.prepend(row);
     }
     const more = this.extra ? this.extra() : []; // before replaceChildren detaches them
-    root.replaceChildren(x, head, tabs, grid, info, el('p', 'fine bag-more', L(BAG_TEXT.more)), ...more);
+    root.replaceChildren(x, head, tabs, ...(catBar.childElementCount ? [catBar] : []), grid, info, el('p', 'fine bag-more', L(BAG_TEXT.more)), ...more);
+  }
+
+  // 🪞 Style's wardrobe (Yozi 2026-12-09): one row of picture tabs (all,
+  // each kind of clothes you own, 💄 perfume and makeup), the cells (a tap
+  // puts a piece on or takes it off; worn ones yellow with a ✓), and along
+  // the bottom 🎲 a random outfit, ↩ back to how you looked when you opened
+  // it, and ✔ done.
+  styleBody(closet, el) {
+    const all = closet?.ids || [];
+    const info = new Map(all.map((id) => [id, closet.describe(id)]));
+    const kinds = CLOSET_KINDS.filter((k) => all.some((id) => info.get(id).kind === k));
+    const tabsList = ['all', ...kinds, ...(this.vanityCount() ? ['beauty'] : [])];
+    if (!tabsList.includes(this.styleTab)) this.styleTab = 'all';
+    const tabs = el('div', 'style-tabs');
+    tabs.setAttribute('role', 'tablist');
+    for (const k of tabsList) {
+      const icon = k === 'all' ? '✨' : k === 'beauty' ? '💄' : k === 'dress' ? '👗' : KIND_EMOJI[k];
+      const name = k === 'all' ? L(BAG_TEXT.kindAll) : k === 'beauty' ? L(BAG_TEXT.beautyTab) : L(BAG_TEXT.kind[k]);
+      const b = el('button', 'style-tab' + (this.styleTab === k ? ' on' : ''));
+      b.append(el('span', 'style-tab-icon', icon), el('small', '', name));
+      b.setAttribute('role', 'tab');
+      b.setAttribute('aria-selected', String(this.styleTab === k));
+      b.setAttribute('aria-label', name);
+      b.onclick = () => { if (this.styleTab !== k) { this.styleTab = k; this.vanSel = -1; const sb = this.root.querySelector('.style-body'); if (sb) sb.scrollTop = 0; this.render(); } };
+      tabs.append(b);
+    }
+    const body = el('div', 'style-body'); // (scrolls under the preview, which stays in view)
+    if (this.styleTab === 'beauty') body.append(...this.vanityBody(el).slice(1)); // (its grid and card, without the title: the tab says it)
+    else if (!all.length) body.append(el('p', 'fine bag-closet-empty', L(BAG_TEXT.closetEmpty)));
+    else {
+      const shown = sortCloset(all.filter((id) => this.styleTab === 'all' || info.get(id).kind === this.styleTab), 'new', { nameOf: (id) => info.get(id).name, priceOf: (id) => info.get(id).price });
+      const grid = el('div', 'bag-grid bag-named bag-closet-grid');
+      for (let i = 0; i < Math.max(5, Math.ceil(shown.length / 5) * 5); i++) {
+        const id = shown[i];
+        const b = el('button', 'bag-slot' + (id ? '' : ' empty'));
+        if (id) {
+          const d = info.get(id);
+          const pic = this.preview?.loaded ? this.preview.thumb(id, { wear: d.wear, tee: d.tee, kind: d.kind }) : null;
+          b.append(closetIcon(d, el, pic), nameTag(el, d.name));
+          b.title = d.desc ? `${d.name}\n${d.desc}` : d.name;
+          b.setAttribute('aria-label', d.name);
+          b.setAttribute('aria-pressed', String(!!d.worn));
+          if (d.worn) b.classList.add('worn');
+          b.onclick = () => { closet.toggle?.(id); this.render(); };
+        } else b.disabled = true;
+        grid.append(b);
+      }
+      body.append(grid);
+    }
+    const bar = el('div', 'style-bar');
+    const btn = (cls, label, onclick) => { const b = el('button', 'style-act ' + cls, label); b.onclick = onclick; return b; };
+    bar.append(
+      btn('', '🎲 ' + t('style.random'), () => { closet?.random?.(); this.render(); }),
+      btn('', '↩ ' + t('style.undo'), () => { if (this.before) closet?.restore?.(this.before); this.render(); }),
+      btn('main', '✔ ' + t('style.done'), () => this.hide()),
+    );
+    if (!closet?.random) bar.firstChild.hidden = true;
+    return { tabs, body, bar };
   }
 
   vanityCount() { return this.vanity && this.bag.vanityList ? this.bag.vanityList().length : 0; }
@@ -223,7 +355,7 @@ export class BagUI {
     const list = this.vanityCount() ? this.bag.vanityList() : [];
     if (!list.length) return [];
     if (this.vanSel >= list.length) this.vanSel = -1;
-    const grid = el('div', 'bag-grid bag-vanity-grid');
+    const grid = el('div', 'bag-grid bag-named bag-vanity-grid');
     const cells = Math.max(5, Math.ceil(list.length / 5) * 5);
     for (let i = 0; i < cells; i++) {
       const e = list[i];
@@ -232,7 +364,7 @@ export class BagUI {
         const d = this.describe(e);
         b.textContent = d.emoji;
         if (d.dot) { const dot = el('i', 'closet-dot'); dot.style.background = d.dot; b.append(dot); }
-        b.append(el('small', '', String(e.sips)));
+        b.append(el('small', '', String(e.sips)), nameTag(el, d.name));
         b.title = d.name;
         b.setAttribute('aria-label', d.name);
         b.onclick = () => { this.vanSel = i === this.vanSel ? -1 : i; this.render(); };
@@ -288,18 +420,22 @@ export class BagUI {
     const shown = sortCloset(all.filter((id) => this.closetKind === 'all' || info.get(id).kind === this.closetKind), this.closetSort,
       { nameOf: (id) => info.get(id).name, priceOf: (id) => info.get(id).price });
     if (!shown.includes(this.closetSel)) this.closetSel = null;
-    const grid = el('div', 'bag-grid bag-closet-grid');
+    const grid = el('div', 'bag-grid bag-named bag-closet-grid');
     const cells = Math.max(5, Math.ceil(shown.length / 5) * 5);
     for (let i = 0; i < cells; i++) {
       const id = shown[i];
       const b = el('button', 'bag-slot' + (id ? '' : ' empty') + (id && id === this.closetSel ? ' on' : ''));
       if (id) {
         const d = info.get(id);
-        b.append(closetIcon(d, el));
+        b.append(closetIcon(d, el), nameTag(el, d.name));
         b.title = d.name;
         b.setAttribute('aria-label', d.name);
         if (d.worn) { b.classList.add('worn'); b.append(el('small', '', '✓')); }
-        b.onclick = () => { this.closetSel = id === this.closetSel ? null : id; this.render(); };
+        b.onclick = () => { // put it on (or take it off) at once: you see it on your character above the panel
+          this.closetSel = id;
+          if (closet.toggle) closet.toggle(id);
+          this.render();
+        };
       } else b.disabled = true;
       grid.append(b);
     }

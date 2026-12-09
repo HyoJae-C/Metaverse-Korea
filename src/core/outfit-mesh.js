@@ -160,14 +160,19 @@ function tails(out, o) {
   }
 }
 
+// The trousers' seat, from the crotch up to the waistband: part of the
+// trousers (each Outfit_Legs mesh), not of the top, so a pair of trousers is
+// whole on its own (🪞 Style shoots each piece alone: game/style-preview.js).
+// It ends just under the top's hem, which is a little wider.
+function hips(out, o) {
+  const ring = (y, rx, rz) => ({ c: [0, y, 0.01], u: [1, 0, 0], v: [0, 0, 1], ru: rx, rv: rz, role: 'bottom', w: chain(TORSO, y) });
+  const top = Math.max(o.hem ?? 0.6, 0.52);
+  sweep(out, [ring(0.4, 0.26, 0.2), ring(0.46, 0.285, 0.215), ring(top, 0.29, 0.22), ring(top + 0.03, 0.286, 0.216)], { power: 2.5 });
+}
 function torso(out, o) {
   const rings = [];
   const add = (y, rx, rz, role, z = 0.01) => rings.push({ c: [0, y, z], u: [1, 0, 0], v: [0, 0, 1], ru: rx, rv: rz, role, w: chain(TORSO, y) });
   const bulk = o.bulk || 0;
-  // Trousers from the crotch up to the waistband.
-  add(0.4, 0.26, 0.2, 'bottom');
-  add(0.46, 0.285, 0.215, 'bottom');
-  add(o.hem, 0.29, 0.22, 'bottom');
   // The top: a little wider at the hem so it reads as a shirt over trousers.
   const hemY = o.hem;
   if (o.coat) { // a long coat: from the knees up, legs walk underneath
@@ -455,7 +460,7 @@ export function buildOutfit(gltf, o, cellUv) {
   }
   // One mesh per trouser cut and per shoe kind: each character shows only
   // the ones its look picks (core/model-pack.js, attachModel).
-  for (const cut of o.shorts ? ['jeans'] : LEG_CUTS) geos['Outfit_Legs_' + cut] = part((out) => { leg(out, o, 1, cut); leg(out, o, -1, cut); });
+  for (const cut of o.shorts ? ['jeans'] : LEG_CUTS) geos['Outfit_Legs_' + cut] = part((out) => { hips(out, o); leg(out, o, 1, cut); leg(out, o, -1, cut); });
   for (const kind of o.barefoot || o.hoof ? ['sneaker'] : SHOE_KINDS) geos['Outfit_Shoes_' + kind] = part((out) => { shoes(out, o, 1, kind); shoes(out, o, -1, kind); });
   // The model's own body, arms, legs (and the ninja's mask) are hidden.
   let parent = null, material = null;
