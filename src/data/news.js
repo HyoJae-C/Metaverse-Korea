@@ -5,6 +5,19 @@
 // language (繁體中文 is made from zh; a language left out reads the English).
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
+  { d: '2026-12-09', e: '🪞', t: {
+    en: "🪞 Style: a new button next to the bag. Tap clothes to wear them and drag to turn round and see yourself",
+    ko: "🪞 꾸미기: 가방 옆 새 버튼. 옷을 누르면 바로 입고, 드래그로 돌려 내 모습을 봐요",
+    ja: "🪞コーデ：バッグの横に新ボタン。服を押すとすぐ着替え、ドラッグで回して自分を見られます",
+    zh: "🪞装扮：背包旁的新按钮。点衣服马上穿上，拖动转身看看自己",
+    es: "🪞 Estilo: nuevo botón junto a la bolsa. Toca ropa para ponértela y arrastra para girar y verte",
+    fr: "🪞 Style : nouveau bouton près du sac. Touche un vêtement pour le porter, glisse pour te voir",
+    id: "🪞 Gaya: tombol baru di samping tas. Ketuk baju untuk memakai, geser untuk memutar dan melihat dirimu",
+    th: "🪞 แต่งตัว: ปุ่มใหม่ข้างกระเป๋า แตะเสื้อผ้าเพื่อใส่ ลากเพื่อหมุนดูตัวเอง",
+    vi: "🪞 Trang phục: nút mới cạnh túi. Chạm quần áo để mặc, kéo để xoay và ngắm mình",
+    pt: "🪞 Estilo: botão novo ao lado da bolsa. Toque na roupa para vestir e arraste para girar e se ver",
+    ar: "🪞 المظهر: زر جديد بجانب الحقيبة. اضغط على الملابس لترتديها واسحب لتدور وترى نفسك",
+  } },
   { d: '2026-12-09', e: '🎒', t: {
     en: "Tidier bag: the same things share one slot (×3), names under each, and chips for food, things and gifts",
     ko: "가방 정리: 같은 물건은 한 칸에 ×3으로 묶이고, 칸마다 이름이 보이고, 먹을 것·물건·선물로 나눠 봐요",
@@ -147,18 +160,5 @@ export const NEWS = [
     vi: "Rời game một lát? Giờ bạn vẫn đứng tại chỗ với zzz trên đầu, không biến mất nữa",
     pt: "Saiu do jogo um pouco? Agora você fica onde estava com zzz sobre a cabeça",
     ar: "ابتعدت عن اللعبة قليلًا؟ ستبقى الآن في مكانك وفوق رأسك zzz بدل أن تختفي",
-  } },
-  { d: '2026-12-07', e: '🏆', t: {
-    en: "Weekly ranking by the notice boards: finish top three or reach a goal, wear a title next week",
-    ko: "게시판 옆 주간 랭킹표: 종목별 1~3등이 되거나 걷기·미션·공부·낚시 목표를 채우면 다음 주 칭호를 달아요",
-    ja: "掲示板の横に週間ランキング：1〜3位か、歩数・ミッション・勉強・釣りの目標達成で来週称号を付けられます",
-    zh: "留言板旁新增每周排行榜：进前三名或完成步数、任务、学习、钓鱼目标，下周就能戴称号",
-    es: "Ranking semanal junto a los tablones: queda entre los 3 primeros o cumple una meta y lleva un título",
-    fr: "Classement de la semaine près des panneaux : finis dans le top 3 ou atteins un objectif, porte un titre",
-    id: "Peringkat mingguan di samping papan: masuk 3 besar atau capai target, pakai gelar minggu depan",
-    th: "กระดานอันดับประจำสัปดาห์: ติดสามอันดับแรกหรือทำเป้าหมายได้ ติดฉายาเหนือชื่อสัปดาห์หน้า",
-    vi: "Bảng xếp hạng tuần cạnh bảng tin: vào top 3 hoặc đạt mục tiêu để đeo danh hiệu tuần sau",
-    pt: "Ranking semanal ao lado dos murais: fique entre os 3 primeiros ou cumpra uma meta e use um título",
-    ar: "ترتيب أسبوعي بجانب لوحات الإعلانات: كن من أول ثلاثة أو حقق هدفًا لتحمل لقبًا الأسبوع التالي",
   } },
 ];

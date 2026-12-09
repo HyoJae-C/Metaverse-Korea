@@ -95,7 +95,8 @@ export class BagUI {
   // extra() → nodes shown under the bag slots (the collection);
   // closet() → { ids (in the order bought), describe(id) → { emoji, name,
   // desc, worn, kind, price },
-  // actions(id, redraw) → buttons } for the Wardrobe tab (clothes you own),
+  // toggle(id) (a tap: on or off), actions(id, redraw) → buttons } for the
+  // Wardrobe (clothes you own),
   // shown as a grid like the bag's slots;
   // rides() → { nodes, count } for the Rides tab (bikes, boards, scooters you
   // own), or null to leave the tab out (only the basic bike).
@@ -103,8 +104,11 @@ export class BagUI {
   // { useLabel(entry), onUse(i), onHold(i), onDrop(i) }.
   // more(entry, done, redraw) → extra buttons for a slot (a wrapped gift's);
   // describe(e).keep: no throw-away button (it was paid for, game/wrap-gifts.js).
-  constructor({ root, bag, describe, holding, onHold, onDrop, extra, closet, rides, vanity, seasoning, more }) {
-    Object.assign(this, { root, bag, describe, holding, onHold, onDrop, extra, closet, rides, vanity, seasoning, more });
+  // style: this is the 🪞 Style window (Yozi 2026-12-09: clothes left the bag
+  // for a window of their own, game/dressing-room.js): only the wardrobe
+  // (perfume, makeup, clothes), no tabs, the game showing round it.
+  constructor({ root, bag, describe, holding, onHold, onDrop, extra, closet, rides, vanity, seasoning, more, style = false }) {
+    Object.assign(this, { root, bag, describe, holding, onHold, onDrop, extra, closet, rides, vanity, seasoning, more, style });
     this.vanSel = -1;
     this.sel = -1;
     this.tab = 'bag';
@@ -115,11 +119,11 @@ export class BagUI {
     bag.onChange(() => { if (!root.hidden) this.render(); });
     // The bag fills the screen (Yozi 2026-12-09): on a computer the game is
     // dimmed behind it, still (game/screen-covered.js); a tap there closes it.
-    this.dim = globalThis.document && root.before ? document.createElement('div') : null;
+    this.dim = !style && globalThis.document && root.before ? document.createElement('div') : null;
     if (this.dim) { this.dim.className = 'bag-backdrop'; this.dim.onclick = () => this.hide(); root.before(this.dim); }
   }
 
-  show(tab = 'bag') { this.sel = -1; this.vanSel = -1; this.closetSel = null; this.tab = tab; this.root.hidden = false; this.render(); }
+  show(tab = 'bag') { this.sel = -1; this.vanSel = -1; this.closetSel = null; this.tab = this.style ? 'closet' : tab; this.root.hidden = false; this.render(); }
   hide() { this.root.hidden = true; } // (the backdrop goes with it: bag-look.css)
   get open() { return !this.root.hidden; }
 
@@ -151,6 +155,11 @@ export class BagUI {
       b.setAttribute('aria-selected', String(this.tab === key));
       b.onclick = () => { if (this.tab !== key) { this.tab = key; this.sel = -1; this.closetSel = null; this.render(); } };
       tabs.append(b);
+    }
+    if (this.style) { // the Style window: the wardrobe alone
+      head.replaceChildren(el('strong', 'wallet-title', '🪞 ' + t('style.title')));
+      root.replaceChildren(x, head, ...this.vanityBody(el), ...(closet ? this.closetBody(closet, el) : []));
+      return;
     }
     if (this.tab === 'closet' && closet) {
       root.replaceChildren(x, head, tabs, ...this.vanityBody(el), ...this.closetBody(closet, el), el('p', 'fine bag-more', L(BAG_TEXT.closetNote)));
@@ -341,7 +350,11 @@ export class BagUI {
         b.title = d.name;
         b.setAttribute('aria-label', d.name);
         if (d.worn) { b.classList.add('worn'); b.append(el('small', '', '✓')); }
-        b.onclick = () => { this.closetSel = id === this.closetSel ? null : id; this.render(); };
+        b.onclick = () => { // put it on (or take it off) at once: you see it on your character above the panel
+          this.closetSel = id;
+          if (closet.toggle) closet.toggle(id);
+          this.render();
+        };
       } else b.disabled = true;
       grid.append(b);
     }
