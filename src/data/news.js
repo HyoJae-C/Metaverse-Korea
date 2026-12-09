@@ -6,17 +6,17 @@
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
   { d: '2026-12-09', e: '🪞', t: {
-    en: "🪞 Style: a new button next to the bag. Tap clothes to wear them and drag to turn round and see yourself",
-    ko: "🪞 꾸미기: 가방 옆 새 버튼. 옷을 누르면 바로 입고, 드래그로 돌려 내 모습을 봐요",
-    ja: "🪞コーデ：バッグの横に新ボタン。服を押すとすぐ着替え、ドラッグで回して自分を見られます",
-    zh: "🪞装扮：背包旁的新按钮。点衣服马上穿上，拖动转身看看自己",
-    es: "🪞 Estilo: nuevo botón junto a la bolsa. Toca ropa para ponértela y arrastra para girar y verte",
-    fr: "🪞 Style : nouveau bouton près du sac. Touche un vêtement pour le porter, glisse pour te voir",
-    id: "🪞 Gaya: tombol baru di samping tas. Ketuk baju untuk memakai, geser untuk memutar dan melihat dirimu",
-    th: "🪞 แต่งตัว: ปุ่มใหม่ข้างกระเป๋า แตะเสื้อผ้าเพื่อใส่ ลากเพื่อหมุนดูตัวเอง",
-    vi: "🪞 Trang phục: nút mới cạnh túi. Chạm quần áo để mặc, kéo để xoay và ngắm mình",
-    pt: "🪞 Estilo: botão novo ao lado da bolsa. Toque na roupa para vestir e arraste para girar e se ver",
-    ar: "🪞 المظهر: زر جديد بجانب الحقيبة. اضغط على الملابس لترتديها واسحب لتدور وترى نفسك",
+    en: "🪞 Style: a new tab in the bag. Tap clothes to wear them and drag to turn round and see yourself",
+    ko: "🪞 꾸미기: 가방 안 새 탭. 옷을 누르면 바로 입고, 드래그로 돌려 내 모습을 봐요",
+    ja: "🪞コーデ：バッグの中に新タブ。服を押すとすぐ着替え、ドラッグで回して自分を見られます",
+    zh: "🪞装扮：背包里的新标签。点衣服马上穿上，拖动转身看看自己",
+    es: "🪞 Estilo: nueva pestaña en la bolsa. Toca ropa para ponértela y arrastra para girar y verte",
+    fr: "🪞 Style : nouvel onglet dans le sac. Touche un vêtement pour le porter, glisse pour te voir",
+    id: "🪞 Gaya: tab baru di dalam tas. Ketuk baju untuk memakai, geser untuk memutar dan melihat dirimu",
+    th: "🪞 แต่งตัว: แท็บใหม่ในกระเป๋า แตะเสื้อผ้าเพื่อใส่ ลากเพื่อหมุนดูตัวเอง",
+    vi: "🪞 Trang phục: thẻ mới trong túi. Chạm quần áo để mặc, kéo để xoay và ngắm mình",
+    pt: "🪞 Estilo: aba nova na bolsa. Toque na roupa para vestir e arraste para girar e se ver",
+    ar: "🪞 المظهر: تبويب جديد داخل الحقيبة. اضغط على الملابس لترتديها واسحب لتدور وترى نفسك",
   } },
   { d: '2026-12-09', e: '🎒', t: {
     en: "Tidier bag: the same things share one slot (×3), names under each, and chips for food, things and gifts",

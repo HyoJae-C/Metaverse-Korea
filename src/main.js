@@ -2806,7 +2806,7 @@ function bagRideList() {
   return list;
 }
 $('bag-btn').onclick = () => { if ($('bag-panel').hidden) { styleUi.hide(); bagUi.show(); } else bagUi.hide(); };
-$('style-btn').onclick = () => { if (styleUi.open) styleUi.hide(); else { bagUi.hide(); styleUi.show(); } }; // 🪞 Style: clothes, perfume and makeup
+bagUi.styleWin = styleUi; styleUi.bagWin = bagUi; // 🪞 Style is a tab of the bag (ui/bag-ui.js tabsRow): clothes, perfume and makeup
 $('bag-btn').querySelector('small').textContent = L(BAG_TEXT.title);
 $('keys-bag').textContent = L(BAG_TEXT.title);
 onLanguageChange(() => {

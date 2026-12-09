@@ -99,6 +99,7 @@ export function createStylePreview({ look }) {
     tScene.add(c.root); // (in a scene while it loads: see core/character.js)
     await loaded(c);
     const slot = tee ? 'model' : slotOf(wear), show = SHOW[slot];
+    const shown = (o) => { for (let p = o; p && p !== c.root; p = p.parent) if (!p.visible) return false; return true; }; // (and nothing above it hidden)
     const under = (o, g) => { for (let p = o; p; p = p.parent) if (p === g) return true; return false; };
     const keep = (o) => (typeof show === 'string' ? under(o, c.acc[show])
       : show.test(o.name) || (kind === 'dress' && /^(Skirt$|Outfit_Legs)/.test(o.name)) || (tee && under(o, c.acc.body)));
@@ -108,7 +109,7 @@ export function createStylePreview({ look }) {
     c.animate?.(0, 0);
     tr.render(tScene, tCam); // (once to pose the bones, then measure what is left in view)
     box.makeEmpty();
-    c.root.traverse((o) => { if (o.isMesh && o.visible && under(o, c.root) && keep(o)) {
+    c.root.traverse((o) => { if (o.isMesh && shown(o) && keep(o)) {
       // (this mesh alone: Box3.expandByObject would take its hidden children too)
       if (o.isSkinnedMesh) o.computeBoundingBox(); else if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
       box.union(one.copy(o.isSkinnedMesh ? o.boundingBox : o.geometry.boundingBox).applyMatrix4(o.matrixWorld));
