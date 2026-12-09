@@ -853,6 +853,8 @@ export const KO = {
   'error.partLoadSub': '잠깐 연결이 끊겼어요. 새로고침하면 고쳐져요.',
   'help.desktop': '이동: WASD 또는 방향키 · 달리기: Shift · 둘러보기: 드래그 · 확대/축소: 스크롤',
   'help.mobile': '이동: 왼쪽 스틱 · 둘러보기: 드래그 · 확대/축소: 두 손가락',
+  'help.more': '모르는 게 있으면 ⚙️ 설정 › 📖 게임 가이드',
+  'settings.guide': '게임 가이드',
   'help.dismiss': '확인',
   'keys.title': '단축키',
   'keys.move': '이동',

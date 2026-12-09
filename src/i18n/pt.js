@@ -842,6 +842,8 @@ export const PT = {
   "error.partLoadSub": "A conexão caiu por um instante. Atualize para resolver.",
   "help.desktop": "Mover: WASD ou setas · Correr: Shift · Olhar: arrastar · Zoom: rolar",
   "help.mobile": "Mover: joystick esquerdo · Olhar: arrastar · Zoom: pinçar",
+  "help.more": "Perdido? ⚙️ Configurações › 📖 Guia do jogo",
+  "settings.guide": "Guia do jogo",
   "help.dismiss": "Entendi",
   "keys.title": "Teclas",
   "keys.move": "Mover",

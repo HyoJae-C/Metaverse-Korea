@@ -5,6 +5,19 @@
 // language (繁體中文 is made from zh; a language left out reads the English).
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
+  { d: '2026-12-10', e: '📜', t: {
+    en: "Phones: missions show in full, and the guide ❓ is now in ⚙️ Settings",
+    ko: "폰에서 미션 글이 끝까지 보여요. ❓ 가이드는 ⚙️ 설정 안으로",
+    ja: "スマホでミッションが全文表示に。❓ガイドは⚙️設定の中へ",
+    zh: "手机上任务文字能完整显示了，❓指南移到⚙️设置里",
+    es: "Móvil: las misiones se ven enteras y la guía ❓ está en ⚙️ Ajustes",
+    fr: "Mobile : missions affichées en entier, le guide ❓ est dans ⚙️ Réglages",
+    id: "HP: misi tampil utuh, panduan ❓ kini di ⚙️ Pengaturan",
+    th: "มือถือ: ข้อความภารกิจแสดงครบ คู่มือ ❓ ย้ายไปใน ⚙️ ตั้งค่า",
+    vi: "Điện thoại: nhiệm vụ hiện đầy đủ, hướng dẫn ❓ nay trong ⚙️ Cài đặt",
+    pt: "Celular: missões aparecem inteiras e o guia ❓ agora fica em ⚙️ Configurações",
+    ar: "الهاتف: المهام تظهر كاملة، ودليل ❓ صار في ⚙️ الإعدادات",
+  } },
   { d: '2026-12-09', e: '🎒', t: {
     en: "Bigger bag: 25 slots now, up from 20",
     ko: "가방이 커졌어요: 20칸에서 25칸으로",
@@ -147,18 +160,5 @@ export const NEWS = [
     vi: "Christmas Home Pop-up ở Seongsu đến 30/12: vòng hoa, cây thông mini để trang trí, biển neon",
     pt: "Christmas Home Pop-up em Seongsu até 30/12: guirlanda, mini árvore para enfeitar e neons",
     ar: "Christmas Home Pop-up في سونغسو حتى 30 ديسمبر: إكليل وشجرة صغيرة للتزيين ولافتات نيون",
-  } },
-  { d: '2026-12-08', e: '🎒', t: {
-    en: "The bag got a new leather look; titles moved out of it: tap your own name tag to wear one",
-    ko: "가방 창이 가죽 가방 모양으로 새로워졌어요. 칭호는 가방에서 빠지고, 내 이름표를 누르면 달 수 있어요",
-    ja: "バッグが革のかばん風に新しくなりました。称号はバッグから外れ、自分の名札を押すと付けられます",
-    zh: "背包换上了皮包新造型；称号移出背包，点自己的名牌就能戴上",
-    es: "La bolsa tiene un nuevo look de cuero; los títulos salen de ella: toca tu etiqueta de nombre",
-    fr: "Le sac a un nouveau look en cuir ; les titres en sortent : touche ton badge de nom",
-    id: "Tas tampil baru bergaya kulit; gelar keluar dari tas: ketuk papan namamu untuk memakainya",
-    th: "กระเป๋าโฉมใหม่แบบหนัง ฉายาย้ายออกจากกระเป๋า แตะป้ายชื่อของตัวเองเพื่อติด",
-    vi: "Túi đồ có giao diện da mới; danh hiệu chuyển ra ngoài: chạm vào bảng tên của bạn để đeo",
-    pt: "A bolsa ganhou visual de couro; os títulos saíram dela: toque no seu crachá para usar um",
-    ar: "الحقيبة بمظهر جلدي جديد؛ والألقاب خرجت منها: اضغط على بطاقة اسمك لتضع لقبًا",
   } },
 ];

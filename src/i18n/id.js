@@ -847,6 +847,8 @@ export const ID = {
   'error.partLoadSub': 'Koneksi sempat terputus. Muat ulang untuk memperbaikinya.',
   'help.desktop': 'Gerak: WASD atau tombol panah · Lari: Shift · Lihat: seret · Zoom: gulir',
   'help.mobile': 'Gerak: stik kiri · Lihat: seret · Zoom: cubit',
+  'help.more': 'Bingung? ⚙️ Pengaturan › 📖 Panduan game',
+  'settings.guide': 'Panduan game',
   'help.dismiss': 'Mengerti',
   'keys.title': 'Tombol',
   'keys.move': 'Gerak',

@@ -852,6 +852,8 @@ export const EN = {
   'error.partLoadSub': 'The connection dropped for a moment. Refresh to fix it.',
   'help.desktop': 'Move: WASD or arrow keys · Run: Shift · Look: drag · Zoom: scroll',
   'help.mobile': 'Move: left stick · Look: drag · Zoom: pinch',
+  'help.more': 'Lost? ⚙️ Settings › 📖 Game guide',
+  'settings.guide': 'Game guide',
   'help.dismiss': 'Got it',
   'keys.title': 'Keys',
   'keys.move': 'Move',

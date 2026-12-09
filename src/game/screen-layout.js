@@ -62,16 +62,24 @@ export function createScreenLayout(game) {
   const corner = $('map-btn');
   if (corner && game.isTouch) { corner.classList.add('corner-map'); game.hud.append(corner); }
   // iPhones held upright (tools at the top, 📒 beside the map): the 📅
-  // check-in moves from the top chips to the second row, left of the bag, so
-  // a long wallet or a narrow phone can't push it under the 📒 (Yozi
-  // 2026-11-21). Back with the chips when the phone turns.
-  const daily = $('daily-btn'), chips = $('coin-btn')?.parentElement;
+  // check-in and the 👣 / 🟢 count leave the top chips for the bottom left,
+  // under the joystick (Yozi 2026-12-10: a long wallet pushed them under the
+  // 📒, and the errand bar needs the room). Back with the chips when the
+  // phone turns.
+  const daily = $('daily-btn'), online = $('online'), chips = $('coin-btn')?.parentElement;
+  const stats = document.createElement('div');
+  stats.className = 'corner-stats';
   const upright = typeof matchMedia === 'function' ? matchMedia('(max-width: 700px) and (orientation: portrait)') : null;
   const placeDaily = () => {
     if (!daily || !chips || !game.isTouch) return;
     const row = upright?.matches && !root.classList.contains('android');
-    if (row && daily.parentElement !== $('bag-btn')?.parentElement) { daily.className = 'tool daily-chip'; $('bag-btn').before(daily); }
-    else if (!row && daily.parentElement !== chips) { daily.className = 'online coin-chip daily-chip'; $('coin-btn').before(daily); }
+    if (row && daily.parentElement !== stats) {
+      if (!stats.isConnected) game.hud.append(stats);
+      stats.append(...[online, daily].filter(Boolean));
+    } else if (!row && daily.parentElement !== chips) {
+      $('coin-btn').before(daily);
+      if (online) chips.prepend(online);
+    }
   };
   placeDaily();
   upright?.addEventListener?.('change', placeDaily);

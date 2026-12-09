@@ -853,6 +853,8 @@ export const ZH = {
   'error.partLoadSub': '网络暂时中断了。刷新页面即可恢复。',
   'help.desktop': '移动：WASD 或方向键 · 奔跑：Shift · 环视：拖动 · 缩放：滚轮',
   'help.mobile': '移动：左侧摇杆 · 环视：拖动 · 缩放：双指',
+  'help.more': '不懂的话：⚙️ 设置 › 📖 游戏指南',
+  'settings.guide': '游戏指南',
   'help.dismiss': '知道了',
   'keys.title': '按键',
   'keys.move': '移动',

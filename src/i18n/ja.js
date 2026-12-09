@@ -853,6 +853,8 @@ export const JA = {
   'error.partLoadSub': '一瞬接続が切れました。再読み込みで直ります。',
   'help.desktop': '移動：WASD または矢印キー · 走る：Shift · 見回す：ドラッグ · ズーム：スクロール',
   'help.mobile': '移動：左スティック · 見回す：ドラッグ · ズーム：ピンチ',
+  'help.more': '困ったら ⚙️ 設定 › 📖 ゲームガイド',
+  'settings.guide': 'ゲームガイド',
   'help.dismiss': 'OK',
   'keys.title': 'キー操作',
   'keys.move': '移動',

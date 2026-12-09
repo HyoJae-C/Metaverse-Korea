@@ -846,6 +846,8 @@ export const ES = {
   'error.partLoadSub': 'La conexión se cortó un momento. Recarga para arreglarlo.',
   'help.desktop': 'Moverse: WASD o flechas · Correr: Shift · Mirar: arrastrar · Zoom: rueda',
   'help.mobile': 'Moverse: joystick izquierdo · Mirar: arrastrar · Zoom: pellizcar',
+  'help.more': '¿Perdido? ⚙️ Ajustes › 📖 Guía del juego',
+  'settings.guide': 'Guía del juego',
   'help.dismiss': 'Entendido',
   'keys.title': 'Teclas',
   'keys.move': 'Moverse',

@@ -847,6 +847,8 @@ export const VI = {
   'error.partLoadSub': 'Kết nối bị gián đoạn một chút. Tải lại trang để sửa.',
   'help.desktop': 'Di chuyển: WASD hoặc phím mũi tên · Chạy: Shift · Nhìn: kéo chuột · Thu phóng: cuộn chuột',
   'help.mobile': 'Di chuyển: cần điều khiển bên trái · Nhìn: kéo · Thu phóng: chụm ngón tay',
+  'help.more': 'Chưa rõ? ⚙️ Cài đặt › 📖 Hướng dẫn chơi',
+  'settings.guide': 'Hướng dẫn chơi',
   'help.dismiss': 'Đã hiểu',
   'keys.title': 'Phím',
   'keys.move': 'Di chuyển',

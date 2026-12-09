@@ -1497,7 +1497,8 @@ if (!input.isTouch) {
   fit();
 }
 const refreshHelp = () => {
-  $('help-text').textContent = t(input.isTouch ? 'help.mobile' : 'help.desktop');
+  // (and where the full guide is: ⚙️ › 📖, since the ❓ moved into Settings)
+  $('help-text').textContent = t(input.isTouch ? 'help.mobile' : 'help.desktop') + '\n' + t('help.more');
 };
 refreshHelp();
 const dismissHelp = () => {
@@ -6845,7 +6846,7 @@ $('wallet-close').onclick = () => { $('wallet-panel').hidden = true; };
 // HUD button so people find them (they used to hide inside the wallet).
 $('notes-btn').onclick = () => { const p = $('notes-panel'); p.hidden = !p.hidden; if (!p.hidden) $('wallet-panel').hidden = true; };
 $('notes-close').onclick = () => { $('notes-panel').hidden = true; };
-// The game guide (❓ next to ⚙️). (game/help-book.js)
+// The game guide (⚙️ › 📖). (game/help-book.js)
 const helpBook = createHelpBook({ $ });
 // Budget book. (ui/ledger-ui.js)
 createLedger({ $, wallet });
