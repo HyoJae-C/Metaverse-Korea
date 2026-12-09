@@ -38,7 +38,8 @@ try {
   const pics = await page.$$eval('#style-panel .closet-pic img', (b) => b.length);
   if (pics !== 9) throw new Error('pictures: ' + pics);
   if (await page.$('#style-panel .item-row')) throw new Error('still a list');
-  if (await page.$('#style-panel .bag-tabs')) throw new Error('Style has tabs');
+  if (await page.$('#style-btn')) throw new Error('the 🪞 button is still outside');
+  if (!(await page.$('#style-panel .bag-tabs .chip.on:has-text("꾸미기")'))) throw new Error('Style is not a tab of the bag');
   const kinds = await page.$$eval('#style-panel .style-tab', (b) => b.map((x) => x.textContent));
   console.log('tabs:', kinds.join(' | '));
   if (kinds.length !== 7) throw new Error('tabs: ' + kinds.join(','));
@@ -91,6 +92,11 @@ try {
   const tabs = await page.$$eval('#bag-panel .bag-tabs .chip', (b) => b.map((x) => x.textContent));
   console.log('bag tabs:', tabs.join(' | '));
   if (tabs.some((x) => x.includes('옷장'))) throw new Error('wardrobe tab in the bag');
+  // 🪞 in the bag's tabs opens Style; 🎒 there goes back to the bag.
+  await page.click('#bag-panel .bag-tabs .chip:has-text("꾸미기")');
+  if (!(await page.isHidden('#bag-panel')) || (await page.isHidden('#style-panel'))) throw new Error('the 🪞 tab did not open Style');
+  await page.click('#style-panel .bag-tabs .chip >> nth=0');
+  if ((await page.isHidden('#bag-panel')) || !(await page.isHidden('#style-panel'))) throw new Error('🎒 did not go back to the bag');
   if (errors.length) throw new Error(errors.join('\n'));
   ok = true;
   console.log('closet OK');

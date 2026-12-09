@@ -133,6 +133,37 @@ export class BagUI {
     if (this.dim) { this.dim.className = 'bag-backdrop'; this.dim.onclick = () => this.hide(); root.before(this.dim); }
   }
 
+  // The bag's tabs: your things, 🪞 Style (Yozi 2026-12-09: "Style inside the
+  // bag is better, fewer buttons outside"; it opens the Style window, which
+  // shows this same row), the rides you own and the food bag. Each: its icon,
+  // its name and (when there is something) how many.
+  tabsRow(el, active) {
+    const { bag } = this;
+    const closet = this.closet ? this.closet() : null, rides = this.rides ? this.rides() : null;
+    const tabs = el('div', 'bag-tabs');
+    tabs.setAttribute('role', 'tablist');
+    const wardrobe = (closet?.ids.length || 0) + this.vanityCount();
+    for (const [key, icon, label, n] of [['bag', '🎒', L(BAG_TEXT.tabItems), 0], ['style', '🪞', t('style.title'), 0], ['closet', '👗', L(BAG_TEXT.tabCloset), wardrobe], ['rides', '🛹', L(BAG_TEXT.tabRides), rides?.count], ['food', '🍱', t('bag.tabFood'), bag.dishes ? bag.dishCounts().size : 0]]) {
+      if (key === 'closet' && !closet) continue;
+      if (key === 'style' && !this.styleWin) continue;
+      if (key === 'rides' && !rides) continue;
+      const b = el('button', 'chip' + (active === key ? ' on' : ''));
+      b.append(el('span', 'bag-tab-icon', icon), el('span', 'bag-tab-name', label));
+      if (n) b.append(el('b', 'bag-tab-n', String(n)));
+      b.setAttribute('role', 'tab');
+      b.setAttribute('aria-selected', String(active === key));
+      b.onclick = () => {
+        if (active === key) return;
+        if (key === 'style') { this.hide(); this.styleWin.show(); return; }
+        this.styleWin?.hide();
+        this.sel = -1; this.closetSel = null;
+        if (this.root.hidden) this.show(key); else { this.tab = key; this.render(); }
+      };
+      tabs.append(b);
+    }
+    return tabs;
+  }
+
   show(tab = 'bag') {
     this.sel = -1; this.vanSel = -1; this.closetSel = null; this.tab = this.style ? 'closet' : tab;
     if (this.style) this.before = this.closet?.().snapshot?.() ?? null; // (↩ puts this back)
@@ -159,27 +190,13 @@ export class BagUI {
     const closet = this.closet ? this.closet() : null;
     const rides = this.rides ? this.rides() : null;
     if (this.tab === 'rides' && !rides) this.tab = 'bag';
-    const tabs = el('div', 'bag-tabs');
-    tabs.setAttribute('role', 'tablist');
-    // Each tab: its icon, its name and (when there is something) how many.
-    const wardrobe = (closet?.ids.length || 0) + this.vanityCount();
-    for (const [key, icon, label, n] of [['bag', '🎒', L(BAG_TEXT.tabItems), 0], ['closet', '👗', L(BAG_TEXT.tabCloset), wardrobe], ['rides', '🛹', L(BAG_TEXT.tabRides), rides?.count], ['food', '🍱', t('bag.tabFood'), bag.dishes ? bag.dishCounts().size : 0]]) {
-      if (key === 'closet' && !closet) continue;
-      if (key === 'rides' && !rides) continue;
-      const b = el('button', 'chip' + (this.tab === key ? ' on' : ''));
-      b.append(el('span', 'bag-tab-icon', icon), el('span', 'bag-tab-name', label));
-      if (n) b.append(el('b', 'bag-tab-n', String(n)));
-      b.setAttribute('role', 'tab');
-      b.setAttribute('aria-selected', String(this.tab === key));
-      b.onclick = () => { if (this.tab !== key) { this.tab = key; this.sel = -1; this.closetSel = null; this.render(); } };
-      tabs.append(b);
-    }
+    const tabs = this.style ? this.bagWin?.tabsRow(el, 'style') : this.tabsRow(el, this.tab);
     if (this.style) { // the Style window: you, then the wardrobe
       head.replaceChildren(el('strong', 'wallet-title', '🪞 ' + t('style.title')));
       if (!this.stage) { this.stage = el('div', 'style-stage'); const c = el('canvas'); c.setAttribute('aria-label', t('style.title')); this.stage.append(c, el('small', 'style-drag', '↔ ' + t('closet.drag') + ' · ' + t('style.zoom'))); }
       const top = this.root.querySelector('.style-body')?.scrollTop || 0;
       const { tabs: kinds, body, bar } = this.styleBody(closet, el);
-      root.replaceChildren(x, head, this.stage, kinds, body, bar);
+      root.replaceChildren(x, head, ...(tabs ? [tabs] : []), this.stage, kinds, body, bar);
       body.scrollTop = top;
       if (!root.hidden) this.preview?.refresh(); // (dressed as you look now)
       return;

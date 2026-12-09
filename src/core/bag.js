@@ -24,7 +24,7 @@ import { photoEntry } from './ride-photos.js';
 import { letterEntry, wrapEntry } from './wrap.js';
 
 export const BAG_KEY = 'mk.bag';
-export const BASE_CAP = 20;
+export const BASE_CAP = 25; // (20 until 2026-12-09: players asked for more room; five rows of five)
 export const MAX_CAP = 60;
 // Perfume and lipstick live in the wardrobe, not in the bag's slots: kept
 // apart in `vanity` (up to VANITY_MAX), saved with the bag.

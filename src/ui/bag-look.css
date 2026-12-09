@@ -127,18 +127,39 @@ html:is(:lang(ja), :lang(zh)) #style-panel :is(.style-tab small, .style-act) { f
   #style-panel { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); grid-template-rows: auto auto minmax(0, 1fr) auto; column-gap: 16px; }
   #style-panel > .sheet-x { grid-area: 1 / 2; justify-self: end; align-self: start; position: relative; z-index: 2; margin-bottom: 0; }
   #style-panel > .bag-head { grid-area: 1 / 1 / 2 / 3; }
-  #style-panel .bag-head::before { left: 22.7%; } /* (the clasp over you, clear of the tabs) */
-  #style-panel .style-stage { grid-area: 2 / 1 / 5 / 2; height: auto; min-height: 0; margin: 22px 0 0; }
-  #style-panel .style-tabs { grid-area: 2 / 2; margin: 14px 0 0; padding: 4px 2px 8px; }
+  #style-panel .bag-head::before { display: none; } /* (no room for the clasp) */
+  #style-panel > .bag-tabs { grid-area: 2 / 1; margin: 8px 0 0; }
+  #style-panel .style-stage { grid-area: 3 / 1 / 5 / 2; height: auto; min-height: 0; margin: 8px 0 0; }
+  #style-panel .style-tabs { grid-area: 2 / 2; margin: 8px 0 0; padding: 4px 2px 8px; }
   #style-panel .style-body { grid-area: 3 / 2; margin: 0; padding: 4px 4px 8px; }
   #style-panel .style-bar { grid-area: 4 / 2; }
-}
-@media (orientation: landscape) and (max-height: 560px) {
   #style-panel { top: 0; bottom: 0; left: 0; right: 0; transform: none; width: auto; border: 0; border-radius: 0; padding: 0 max(16px, env(safe-area-inset-right)) 10px max(16px, env(safe-area-inset-left)); }
   #style-panel .bag-head { padding-top: 6px; padding-bottom: 8px; }
-  #style-panel .style-stage { margin-top: 18px; }
-  #style-panel .style-tabs { margin-top: 8px; }
 }
+/* Under the bag's tabs (🪞 is one of them), the preview sits closer. */
+#style-panel > .bag-tabs + .style-stage { margin-top: 10px; }
 /* Each piece's own picture, filling its cell above the name. */
 #style-panel .closet-pic { position: absolute; inset: 4px 4px 17px; display: block; }
 #style-panel .closet-pic .closet-img { width: 100%; height: 100%; object-fit: contain; }
+/* 🪞 Style inside, bright (Yozi 2026-12-09: "green, orange and blue mixed,
+   cheerful"): a sky-and-grass stage, a blue tray of clothes, orange for the
+   tab you are on, green for what you wear and for Done. */
+#style-panel { --st-green: #3fbf7f; --st-green-lo: #2c9a62; --st-orange: #ff9a3d; --st-blue: #4aa8f0; --st-blue-lo: #2f86cf; }
+#style-panel .style-stage { background: radial-gradient(ellipse 70% 26% at 50% 88%, #9fe3a8 0 60%, transparent 62%), linear-gradient(#bfe6ff 0%, #e3f6ff 58%, #d6f5d6 59%, #c4efc6 100%); }
+#style-panel .style-drag { background: #ffffffd9; color: var(--st-blue-lo); }
+#style-panel .style-tab { background: #f1f9ff; }
+#style-panel .style-tab:nth-child(3n + 2) { background: #f0fbf3; }
+#style-panel .style-tab:nth-child(3n) { background: #fff5ea; }
+#style-panel .style-tab.on { background: linear-gradient(#ffb866 0 50%, var(--st-orange) 51%); color: #fff; text-shadow: 0 1px 0 #0004; }
+#style-panel .bag-closet-grid, #style-panel .bag-vanity-grid { border-color: var(--st-blue); background: repeating-linear-gradient(45deg, #dff1ff 0 6px, #d2eaff 6px 12px); }
+#style-panel .bag-slot.empty { background: #ffffff80; }
+#style-panel .bag-slot.worn { background: #e6f9ec; box-shadow: 0 0 0 3px var(--st-green), 0 0 0 5.5px var(--ink-line), 0 4px 0 var(--ink-line); }
+#style-panel .bag-slot.worn::after { background: var(--st-green); }
+#style-panel .style-act:nth-child(1) { background: var(--st-blue); color: #fff; }
+#style-panel .style-act:nth-child(2) { background: #fff5ea; }
+#style-panel .style-act.main { background: var(--st-green); color: #fff; }
+#style-panel .style-act { text-shadow: none; }
+/* Its title band in green (Yozi picked it over blue and orange), not the bag's leather. */
+#style-panel .bag-head { background: radial-gradient(circle at 20% 30%, #ffffff2e 0 30%, transparent 31%), linear-gradient(#63d69a, #35b877); }
+#style-panel .bag-head::after { border-color: #ffffffb0; }
+#style-panel .bag-head::before { background: radial-gradient(circle, #35b877 0 5px, transparent 6px), linear-gradient(#fff, #ffe9b8); }

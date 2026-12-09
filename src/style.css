@@ -469,6 +469,11 @@ body.on-ride .nametag, body.on-ride .bubble { display: none !important; }
   background: var(--panel); border-radius: 26px; padding: 18px; box-shadow: var(--shadow); z-index: 5;
 }
 .sheet-x { position: absolute; top: 10px; right: 10px; width: 32px; height: 32px; border-radius: 50%; background: #fff; }
+/* Every window closes with a back arrow, not a ✕ (Yozi 2026-12-09: "one back
+   button for all the tabs"): the ✕ each window writes is hidden and the arrow
+   drawn in its place, so they all match whatever made the button. */
+.sheet-x { font-size: 0 !important; display: grid; place-items: center; padding: 0; }
+.sheet-x::before { content: '←'; font: 900 19px/1 system-ui, -apple-system, 'Segoe UI', sans-serif; color: currentColor; }
 /* Long panels scroll: keep their ✕ pinned to the top right instead of
    scrolling away with the content (it takes no room in the layout). */
 .sheet:not(.person-menu) > .sheet-x:first-child { position: sticky; top: 0; float: right; margin: -8px -8px -32px 0; justify-self: end; align-self: flex-end; z-index: 3; box-shadow: 0 1px 6px rgba(74, 63, 53, 0.18); }
