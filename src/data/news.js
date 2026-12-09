@@ -5,6 +5,19 @@
 // language (繁體中文 is made from zh; a language left out reads the English).
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
+  { d: '2026-12-09', e: '🎒', t: {
+    en: "Bigger bag: 25 slots now, up from 20",
+    ko: "가방이 커졌어요: 20칸에서 25칸으로",
+    ja: "バッグが大きく：20枠から25枠に",
+    zh: "背包变大了：从20格增加到25格",
+    es: "Bolsa más grande: ahora 25 huecos, antes 20",
+    fr: "Sac plus grand : 25 places au lieu de 20",
+    id: "Tas lebih besar: sekarang 25 slot, dari 20",
+    th: "กระเป๋าใหญ่ขึ้น: จาก 20 ช่องเป็น 25 ช่อง",
+    vi: "Túi lớn hơn: từ 20 ô lên 25 ô",
+    pt: "Bolsa maior: agora 25 espaços, antes 20",
+    ar: "حقيبة أكبر: 25 خانة بدلًا من 20",
+  } },
   { d: '2026-12-09', e: '🪞', t: {
     en: "🪞 Style: a new tab in the bag. Tap clothes to wear them and drag to turn round and see yourself",
     ko: "🪞 꾸미기: 가방 안 새 탭. 옷을 누르면 바로 입고, 드래그로 돌려 내 모습을 봐요",
@@ -147,18 +160,5 @@ export const NEWS = [
     vi: "Túi đồ có giao diện da mới; danh hiệu chuyển ra ngoài: chạm vào bảng tên của bạn để đeo",
     pt: "A bolsa ganhou visual de couro; os títulos saíram dela: toque no seu crachá para usar um",
     ar: "الحقيبة بمظهر جلدي جديد؛ والألقاب خرجت منها: اضغط على بطاقة اسمك لتضع لقبًا",
-  } },
-  { d: '2026-12-08', e: '💤', t: {
-    en: "Stepped away from the game? You now stay where you were with zzz over your head, instead of vanishing",
-    ko: "잠깐 다른 앱으로 가도 이제 사라지지 않아요. 그 자리에 zzz를 띄우고 기다려요",
-    ja: "ゲームから少し離れても消えません。その場で頭に zzz を浮かべて待ちます",
-    zh: "暂时离开游戏也不会消失了：会留在原地，头上显示 zzz",
-    es: "¿Te alejas del juego un momento? Ahora te quedas donde estabas con zzz sobre la cabeza",
-    fr: "Tu quittes le jeu un instant ? Tu restes sur place avec zzz au-dessus de la tête",
-    id: "Tinggalkan game sebentar? Kamu tetap di tempat dengan zzz di atas kepala, tidak menghilang",
-    th: "ออกจากเกมไปแป๊บเดียวก็ไม่หายแล้ว จะยืนอยู่ที่เดิมพร้อม zzz บนหัว",
-    vi: "Rời game một lát? Giờ bạn vẫn đứng tại chỗ với zzz trên đầu, không biến mất nữa",
-    pt: "Saiu do jogo um pouco? Agora você fica onde estava com zzz sobre a cabeça",
-    ar: "ابتعدت عن اللعبة قليلًا؟ ستبقى الآن في مكانك وفوق رأسك zzz بدل أن تختفي",
   } },
 ];

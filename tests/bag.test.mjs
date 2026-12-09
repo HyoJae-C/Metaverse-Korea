@@ -7,7 +7,7 @@ const mem = (init = {}) => {
   return { getItem: (k) => (k in d ? d[k] : null), setItem: (k, v) => { d[k] = String(v); }, removeItem: (k) => { delete d[k]; }, d };
 };
 
-test('starts empty with 20 slots', () => {
+test('starts empty with 25 slots', () => {
   const b = new Bag(mem());
   assert.equal(b.cap, BASE_CAP);
   assert.equal(b.size, 0);

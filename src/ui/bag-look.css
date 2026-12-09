@@ -141,3 +141,21 @@ html:is(:lang(ja), :lang(zh)) #style-panel :is(.style-tab small, .style-act) { f
 /* Each piece's own picture, filling its cell above the name. */
 #style-panel .closet-pic { position: absolute; inset: 4px 4px 17px; display: block; }
 #style-panel .closet-pic .closet-img { width: 100%; height: 100%; object-fit: contain; }
+/* 🪞 Style inside, bright (Yozi 2026-12-09: "green, orange and blue mixed,
+   cheerful"): a sky-and-grass stage, a blue tray of clothes, orange for the
+   tab you are on, green for what you wear and for Done. */
+#style-panel { --st-green: #3fbf7f; --st-green-lo: #2c9a62; --st-orange: #ff9a3d; --st-blue: #4aa8f0; --st-blue-lo: #2f86cf; }
+#style-panel .style-stage { background: radial-gradient(ellipse 70% 26% at 50% 88%, #9fe3a8 0 60%, transparent 62%), linear-gradient(#bfe6ff 0%, #e3f6ff 58%, #d6f5d6 59%, #c4efc6 100%); }
+#style-panel .style-drag { background: #ffffffd9; color: var(--st-blue-lo); }
+#style-panel .style-tab { background: #f1f9ff; }
+#style-panel .style-tab:nth-child(3n + 2) { background: #f0fbf3; }
+#style-panel .style-tab:nth-child(3n) { background: #fff5ea; }
+#style-panel .style-tab.on { background: linear-gradient(#ffb866 0 50%, var(--st-orange) 51%); color: #fff; text-shadow: 0 1px 0 #0004; }
+#style-panel .bag-closet-grid, #style-panel .bag-vanity-grid { border-color: var(--st-blue); background: repeating-linear-gradient(45deg, #dff1ff 0 6px, #d2eaff 6px 12px); }
+#style-panel .bag-slot.empty { background: #ffffff80; }
+#style-panel .bag-slot.worn { background: #e6f9ec; box-shadow: 0 0 0 3px var(--st-green), 0 0 0 5.5px var(--ink-line), 0 4px 0 var(--ink-line); }
+#style-panel .bag-slot.worn::after { background: var(--st-green); }
+#style-panel .style-act:nth-child(1) { background: var(--st-blue); color: #fff; }
+#style-panel .style-act:nth-child(2) { background: #fff5ea; }
+#style-panel .style-act.main { background: var(--st-green); color: #fff; }
+#style-panel .style-act { text-shadow: none; }
