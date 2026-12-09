@@ -92,6 +92,7 @@ export function createEscapeRoom(game) {
   let keeper = null, st = null, runId = null, offset = 0, busy = false;
   let pollTimer = 0, clockTimer = 0, view = null, deskSig = '', lastStage = -1, lastState = null, quitAsk = 0;
   const pulled = [0, 0]; // (my own pulls, shown at once)
+  const seen = new Set(); // (things looked at closely this visit)
   const store = () => {
     const live = game.cloud?.status === 'cloud' && game.cloud.client && game.cloud.user;
     if (live && !(keeper instanceof SupabaseEscape)) keeper = new SupabaseEscape(game.cloud, game.wallet);
@@ -457,9 +458,9 @@ export function createEscapeRoom(game) {
     if (r?.state === 'clear' && near(p, L.safe, 2.4)) return { key: 'esc-book', label: '📖 ' + t('escape.read'), run: showResult };
     if (!playing()) {
       if (near(p, { x: 0, z: L.walls[0] }, 2.2)) return { key: 'esc-door', label: '🔒 ' + t('escape.locked'), run: () => game.toast(t('escape.lockedText')) };
-      return null;
+      return inspect(p, L);
     }
-    const look = (kind) => ({ key: 'esc-' + kind, label: '🔍 ' + t('escape.look.' + kind), run: () => showClue(kind) });
+    const look = (kind) => ({ key: 'esc-' + kind, label: '🔍 ' + t('escape.inspect'), run: () => showClue(kind) });
     const lock = (stage, name) => ({ key: 'esc-lock' + stage, label: '🔒 ' + t('escape.lock.' + name), run: () => showLock(stage) });
     if (r.stage === 0) {
       if (near(p, L.types)) return look('types');
@@ -474,7 +475,22 @@ export function createEscapeRoom(game) {
       if (near(p, L.safe, 2.4)) return lock(3, 'safe');
       if (near(p, L.sheets, 2.6)) return look('sheets');
     }
-    return null;
+    return inspect(p, L);
+  }
+  // Something to look at closely: the nearest one in reach.
+  function inspect(p, L) {
+    let best = null, bd = 1.7;
+    for (const q of L.props) { const d = Math.hypot(p.x - q.x, p.z - q.z); if (d < bd) { bd = d; best = q; } }
+    return best && { key: 'esc-prop-' + best.id, label: '🔍 ' + t('escape.inspect'), run: () => showProp(best, L) };
+  }
+  function showProp(q, L) {
+    view = { kind: 'prop' };
+    seen.add(q.id);
+    game.sfx?.pop?.();
+    frame('🔍 ' + t('escape.inspect'));
+    const facts = el('div', 'esc-facts');
+    facts.append(el('span', null, `🔍 ${seen.size}/${L.props.length}`));
+    panel.append(el('p', 'esc-story', t('escape.prop.' + q.id)), facts);
   }
 
   return {

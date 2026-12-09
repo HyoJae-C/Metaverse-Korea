@@ -34,6 +34,12 @@ try {
   await shot('lobby');
   await page.waitForFunction(() => __mk.escape.loaded && !!__mk.escape.layout, null, { timeout: 20000 });
   const L = await page.evaluate(() => __mk.escape.layout);
+  // Something to investigate by the door: the old posters.
+  const poster = L.props.find((q) => q.id === 'poster');
+  await actAt(poster.x + 0.8, poster.z, '🔍');
+  await page.waitForSelector('.esc-story', { timeout: 5000 });
+  await shot('investigate');
+  await page.click('.esc-panel .sheet-x');
   // The door down is locked until a game starts.
   await actAt(0, 14.4, '🔒');
   // The desk: make a team, start (and pay).
@@ -90,6 +96,7 @@ try {
   await actAt(L.levers[1].x - 1, L.levers[1].z, '🕹️');
   await page.waitForFunction(() => __mk.escape.state.run.stage === 3, null, { timeout: 10000 });
 
+  for (const [name, x, z] of [['room-type', 0, 9.5], ['room-press', 0, -1.5], ['room-store', 0, -11]]) { await page.evaluate(([px, pz]) => __mk.goto(px, pz, Math.PI), [x, z]); await shot(name); }
   // The store room: the arrows in page order, into the safe.
   await actAt(L.sheets.x, L.sheets.z, '🔍');
   await page.waitForSelector('.esc-sheet');

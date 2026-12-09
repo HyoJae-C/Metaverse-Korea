@@ -33,6 +33,14 @@ export const PRESS_LAYOUT = {
   sheets: { x: 0, z: -13.4 }, // under the drying line
   safe: { x: 0, z: -20.3 },
   out: { x: 0, z: 15 }, // back by the desk, when the game is over
+  // Things to look at closely ("조사하기"): no lock needs them, they tell
+  // the shop's story (the words: escape.prop.<id>).
+  props: [
+    { id: 'poster', x: -6.3, z: 19.5 }, { id: 'lockers', x: -6.2, z: 14.3 },
+    { id: 'drawers', x: -6.2, z: 4.9 }, { id: 'calendar', x: 6.6, z: 10.1 }, { id: 'apron', x: -3.6, z: 12.6 }, { id: 'radio', x: 3.4, z: 12.2 },
+    { id: 'machine', x: 5.4, z: -5.1 }, { id: 'inks', x: 2.6, z: -8.5 }, { id: 'fuse', x: -2.6, z: 1.6 }, { id: 'rolls', x: -5.3, z: -7.3 },
+    { id: 'books', x: -6.3, z: -11.2 }, { id: 'drawings', x: 4.4, z: -20.6 }, { id: 'chairs', x: -4.2, z: -20.4 }, { id: 'photo', x: 6.3, z: -17.4 },
+  ],
 };
 
 const C = {
@@ -87,6 +95,7 @@ export function buildEscapePress(store, ROOM, EXIT) {
   // behind you in the last room looks through), so they are drawn apart.
   const faces = zones.map(() => new Batch());
   const side = (W - DOOR_W) / 2;
+  const frames = L.walls.map(() => new Batch());
   L.walls.forEach((z, i) => {
     const south = faces[i], north = faces[i + 1];
     const cs = i === 0 ? C.lobbyWall : i % 2 ? C.wall2 : C.wall, cn = i % 2 ? C.wall2 : C.wall;
@@ -98,10 +107,12 @@ export function buildEscapePress(store, ROOM, EXIT) {
     }
     south.add(new THREE.PlaneGeometry(DOOR_W, H - DOOR_H), cs, 0, (H + DOOR_H) / 2, z + 0.06);
     north.add(new THREE.PlaneGeometry(DOOR_W, H - DOOR_H), cn, 0, (H + DOOR_H) / 2, z - 0.06, { ry: Math.PI });
-    // The frame, seen from both rooms.
-    for (const sx of [-1, 1]) b.box(0.1, DOOR_H, 0.2, sx * (DOOR_W / 2 + 0.05), DOOR_H / 2, z, C.frame);
-    b.box(DOOR_W + 0.2, 0.1, 0.2, 0, DOOR_H + 0.05, z, C.frame);
+    // The frame: drawn until you are through it (behind you it would stand
+    // between the camera and you).
+    for (const sx of [-1, 1]) frames[i].box(0.1, DOOR_H, 0.2, sx * (DOOR_W / 2 + 0.05), DOOR_H / 2, z, C.frame);
+    frames[i].box(DOOR_W + 0.2, 0.1, 0.2, 0, DOOR_H + 0.05, z, C.frame);
   });
+  const frameGroups = frames.map((f) => { const g = new THREE.Group(); f.flush(g); scene.add(g); return g; });
   const faceGroups = faces.map((f) => { const g = new THREE.Group(); f.flush(g); scene.add(g); return g; });
 
   // --- The front desk -----------------------------------------------------
@@ -194,6 +205,88 @@ export function buildEscapePress(store, ROOM, EXIT) {
   b.box(1.5, 1.7, 0.9, L.safe.x, 0.85, -Z0 + 0.5, C.safe);
   b.box(1.2, 1.4, 0.04, L.safe.x, 0.85, -Z0 + 0.94, '#16130f'); // (inside, behind its door)
   block(L.safe.x, -Z0 + 0.5, 1.7, 1.1);
+  // --- More to look at, room by room ---------------------------------------
+  // The desk's room: a doormat, a plant, a clock, an umbrella stand.
+  b.box(1.8, 0.02, 1, EXIT.x, 0.011, Z0 - 1.3, '#7a5a3a');
+  b.add(new THREE.CylinderGeometry(0.22, 0.17, 0.4, 12), '#b5623a', 5.9, 0.2, 21.2);
+  b.add(new THREE.IcosahedronGeometry(0.42, 1), '#4f8a52', 5.9, 0.85, 21.2);
+  block(5.9, 21.2, 0.6, 0.6);
+  b.add(new THREE.CylinderGeometry(0.28, 0.28, 0.04, 20).rotateZ(Math.PI / 2), '#f6f1e4', W / 2 - 0.04, 2.5, 19.6);
+  b.add(new THREE.CylinderGeometry(0.16, 0.14, 0.5, 10), C.iron, 2.2, 0.25, 21.5);
+  for (const [dx, c] of [[-0.05, '#c0392b'], [0.06, '#2f5d8a']]) b.box(0.03, 0.8, 0.03, 2.2 + dx, 0.6, 21.5, c, { rz: dx * 3 });
+  // Downstairs: pipes under the ceiling and a bare bulb in every room.
+  for (const z of [10.5, 5, -1, -6.5, -12, -18.5]) b.add(new THREE.CylinderGeometry(0.05, 0.05, W, 8).rotateZ(Math.PI / 2), C.ironLight, 0, H - 0.22, z);
+  b.add(new THREE.CylinderGeometry(0.04, 0.04, 35, 8).rotateX(Math.PI / 2), C.iron, -W / 2 + 0.25, H - 0.35, -4.5);
+  for (const z of [7.5, -3.5, -15.5]) {
+    b.box(0.015, 0.5, 0.015, 0, H - 0.25, z, C.frame);
+    b.add(new THREE.SphereGeometry(0.09, 10, 8), '#ffe9b0', 0, H - 0.55, z, { basic: true });
+  }
+  // The type room: a calendar, an apron on its hook, a desk with a radio
+  // and a cup, a broom and a bucket, a stool at the composing table.
+  b.box(0.02, 0.6, 0.45, W / 2 - 0.03, 1.7, 10.1, C.paper);
+  b.box(0.025, 0.14, 0.45, W / 2 - 0.035, 1.93, 10.1, '#c0392b');
+  for (let i = 0; i < 12; i++) b.box(0.027, 0.04, 0.04, W / 2 - 0.036, 1.74 - Math.floor(i / 4) * 0.1, 9.95 + (i % 4) * 0.1, '#8a8478');
+  b.box(0.3, 0.06, 0.06, -3.6, 1.75, L.walls[0] - 0.1, C.woodDark);
+  b.box(0.42, 0.8, 0.05, -3.6, 1.3, L.walls[0] - 0.12, '#3d5a80');
+  b.box(0.2, 0.16, 0.06, -3.6, 1.15, L.walls[0] - 0.15, '#32496a');
+  b.box(1.3, 0.7, 0.6, 3.4, 0.35, L.walls[0] - 0.42, C.wood);
+  block(3.4, L.walls[0] - 0.42, 1.4, 0.7);
+  b.box(0.42, 0.26, 0.16, 3.2, 0.83, L.walls[0] - 0.4, '#8a3b32');
+  b.add(new THREE.CylinderGeometry(0.06, 0.06, 0.02, 10).rotateX(Math.PI / 2), '#e9dcc3', 3.1, 0.84, L.walls[0] - 0.49);
+  b.box(0.012, 0.4, 0.012, 3.38, 1.05, L.walls[0] - 0.4, C.lead, { rz: -0.3 });
+  b.add(new THREE.CylinderGeometry(0.05, 0.04, 0.09, 10), '#f6f1e4', 3.8, 0.745, L.walls[0] - 0.45);
+  b.box(0.03, 1.3, 0.03, 6.5, 0.65, 2.5, C.wood, { rz: 0.12 });
+  b.box(0.3, 0.12, 0.06, 6.42, 0.06, 2.5, '#c9a441');
+  b.add(new THREE.CylinderGeometry(0.17, 0.13, 0.3, 12), '#5a7a9a', 6.3, 0.15, 3.2);
+  b.add(new THREE.CylinderGeometry(0.2, 0.2, 0.05, 12), C.woodDark, L.types.x + 0.2, 0.5, L.types.z);
+  for (const [dx, dz] of [[-0.12, -0.12], [0.12, -0.12], [-0.12, 0.12], [0.12, 0.12]]) b.box(0.03, 0.48, 0.03, L.types.x + 0.2 + dx, 0.24, L.types.z + dz, C.woodDark);
+  // Sheets of loose type and a composing stick on the table; proofs pinned up.
+  for (let i = 0; i < 3; i++) b.box(0.5, 0.012, 0.36, -W / 2 + 0.7 + 0.02 * i, 2.2, 3.4 + i * 2.5, C.paperOld);
+  for (const [z, c] of [[4.6, '#2f5d8a'], [5.4, '#b9473a'], [9.2, '#4b6b4a']]) {
+    b.box(0.02, 0.6, 0.44, W / 2 - 0.03, 1.5, z, C.paper);
+    b.box(0.025, 0.2, 0.3, W / 2 - 0.035, 1.6, z, c);
+  }
+  // The press room: tins of ink on a shelf, the fuse box and its cables to
+  // the levers, a wall clock, an oil can, a cart of fresh paper.
+  b.box(1.6, 0.05, 0.3, 2.6, 1.1, L.walls[2] + 0.22, C.woodDark);
+  b.box(1.6, 0.05, 0.3, 2.6, 1.6, L.walls[2] + 0.22, C.woodDark);
+  ['#22b8cf', '#e64980', '#fcc419', '#1c1c1c', '#22b8cf', '#e64980'].forEach((c, i) => b.add(new THREE.CylinderGeometry(0.11, 0.11, 0.22, 12), c, 2 + (i % 3) * 0.55, (i < 3 ? 1.1 : 1.6) + 0.135, L.walls[2] + 0.22));
+  b.box(0.5, 0.7, 0.12, -2.6, 1.5, L.walls[1] - 0.12, '#59616b');
+  b.box(0.06, 0.06, 0.02, -2.75, 1.65, L.walls[1] - 0.19, C.lampOff);
+  b.box(0.03, 0.03, 4, -W / 2 + 0.06, 2.3, 0, C.frame); // (cables: along the walls to each lever)
+  b.box(4.2, 0.03, 0.03, -4.9, 2.3, L.walls[1] - 0.08, C.frame);
+  b.box(9.4, 0.03, 0.03, 2.2, 2.6, L.walls[1] - 0.08, C.frame);
+  b.box(0.03, 0.03, 9.8, W / 2 - 0.06, 2.6, -2.9, C.frame);
+  b.add(new THREE.CylinderGeometry(0.3, 0.3, 0.05, 20).rotateZ(Math.PI / 2), '#f6f1e4', -W / 2 + 0.04, 2.4, -5);
+  b.box(0.02, 0.2, 0.02, -W / 2 + 0.08, 2.47, -5, C.frame);
+  b.add(new THREE.CylinderGeometry(0.07, 0.09, 0.16, 10), C.brass, 3.6, 0.08, -5.4);
+  b.box(1.1, 0.5, 0.7, 1.2, 0.4, 0.9, C.ironLight);
+  for (let k = 0; k < 3; k++) b.box(0.9, 0.1, 0.6, 1.2, 0.7 + k * 0.1, 0.9, k % 2 ? C.paperOld : C.paper);
+  block(1.2, 0.9, 1.2, 0.8);
+  // The store room: a crate of children's drawings (more pinned over it),
+  // three small chairs, a photograph on the shelf, a ladder, tied bundles.
+  b.box(0.8, 0.45, 0.6, 4.4, 0.225, -Z0 + 0.5, C.wood);
+  block(4.4, -Z0 + 0.5, 0.9, 0.7);
+  for (const [dx, c, r] of [[-0.15, '#f7b6c2', 0.2], [0.1, '#bfe3f5', -0.15], [0, '#fff3b0', 0.05]]) b.box(0.42, 0.012, 0.32, 4.4 + dx, 0.46 + Math.abs(r) * 0.05, -Z0 + 0.5, c, { ry: r });
+  for (const [x, y, c] of [[3.7, 1.6, '#f7b6c2'], [4.4, 1.85, '#bfe3f5'], [5.1, 1.55, '#fff3b0'], [4.5, 1.3, '#cdeccd']]) {
+    b.box(0.5, 0.38, 0.012, x, y, -Z0 + 0.02, c, { rz: (x - 4.4) * 0.06 });
+    b.box(0.2, 0.14, 0.014, x, y, -Z0 + 0.025, ['#e5484d', '#3b82f6', '#30a46c', '#f5c518'][Math.round(x * 2) % 4]);
+  }
+  for (const [x, c] of [[-4.9, '#e5484d'], [-4.2, '#3b82f6'], [-3.5, '#f5c518']]) {
+    b.box(0.34, 0.04, 0.34, x, 0.27, -Z0 + 0.6, c);
+    b.box(0.34, 0.34, 0.04, x, 0.44, -Z0 + 0.45, c);
+    for (const [dx, dz] of [[-0.14, -0.14], [0.14, -0.14], [-0.14, 0.14], [0.14, 0.14]]) b.box(0.035, 0.26, 0.035, x + dx, 0.13, -Z0 + 0.6 + dz, C.woodDark);
+  }
+  block(-4.2, -Z0 + 0.55, 1.9, 0.5);
+  b.box(0.04, 0.34, 0.44, W / 2 - 0.62, 1.52, -17.4, C.woodDark);
+  b.box(0.045, 0.26, 0.36, W / 2 - 0.64, 1.52, -17.4, '#b8b2a6');
+  for (const dx of [-0.25, 0.25]) b.box(0.05, 2.6, 0.05, -6.3 + dx, 1.3, -20.9, C.wood, { rx: 0.2 });
+  for (let k = 0; k < 6; k++) b.box(0.5, 0.04, 0.04, -6.3, 0.4 + k * 0.4, -20.62 - k * 0.08, C.wood);
+  for (const [x, z, n] of [[-1.8, -10.3, 3], [2.3, -10.5, 2], [5.6, -14.6, 4]]) {
+    for (let k = 0; k < n; k++) b.box(0.7, 0.2, 0.5, x, 0.1 + k * 0.21, z, k % 2 ? C.paper : C.paperOld, { ry: k * 0.15 });
+    b.box(0.04, n * 0.21 + 0.01, 0.52, x, n * 0.105, z, C.string);
+    block(x, z, 0.8, 0.6);
+  }
   b.flush(scene);
 
   // The sign over the desk.
@@ -207,7 +300,7 @@ export function buildEscapePress(store, ROOM, EXIT) {
   // "B1" over the door down.
   const b1 = new THREE.Mesh(new THREE.PlaneGeometry(1, 0.4), new THREE.MeshBasicMaterial({ map: signTexture([['B1 ⬇ 인쇄소', 64, '900 76px system-ui, sans-serif', '#f5c518']], '#23262b', 512, 128) }));
   b1.position.set(0, DOOR_H + 0.42, L.walls[0] + 0.08);
-  scene.add(b1);
+  frameGroups[0].add(b1);
   scene.traverse((o) => { if (o.isMesh) { o.matrixAutoUpdate = false; o.updateMatrix(); } });
 
   // What moves: the doors (hinged on the west post, swinging away from
@@ -264,7 +357,11 @@ export function buildEscapePress(store, ROOM, EXIT) {
 
   const zoneOf = (z) => (z > L.walls[0] ? 0 : z > L.walls[1] ? 1 : z > L.walls[2] ? 2 : 3);
   function tick(dt, pos) {
-    if (pos) { const mine = zoneOf(pos.z); faceGroups.forEach((g, i) => { g.visible = i === mine; }); }
+    if (pos) {
+      const mine = zoneOf(pos.z);
+      faceGroups.forEach((g, i) => { g.visible = i === mine; });
+      frameGroups.forEach((g, i) => { g.visible = mine <= i; });
+    }
     const k = Math.min(1, dt * 4);
     doors.forEach((d, i) => {
       d.a += ((state.open[i] ? 1 : 0) - d.a) * k;

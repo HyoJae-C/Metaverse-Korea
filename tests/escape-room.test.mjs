@@ -119,3 +119,31 @@ test('the server keeps the answers: the game never sends or reads a whole puzzle
   const game = readFileSync(new URL('../src/game/escape-room.js', import.meta.url), 'utf8');
   assert.doesNotMatch(game, /answerOf|makePuzzle/, 'the page judges nothing');
 });
+
+test('every thing to investigate has its words, and a free spot to stand where no clue or lock takes the button', async () => {
+  const ctx = new Proxy({}, { get: (o, k) => (k === 'measureText' ? () => ({ width: 100 }) : k in o ? o[k] : () => {}), set: (o, k, v) => { o[k] = v; return true; } });
+  const elStub = () => ({ width: 0, height: 0, style: {}, getContext: () => ctx });
+  globalThis.document ||= { createElement: elStub };
+  const { buildEscapePress, ROOM_ESCAPE_PRESS, PRESS_LAYOUT: L } = await import('../src/core/escape-press.js');
+  const { CollisionMap } = await import('../src/core/collision.js');
+  const { STRINGS } = await import('../src/i18n/strings.js');
+  const built = buildEscapePress({}, ROOM_ESCAPE_PRESS, { x: 0, z: ROOM_ESCAPE_PRESS.d / 2 - 0.9 });
+  const map = new CollisionMap(built.colliders.filter((c) => !c.off));
+  const taken = [[L.desk, 3.4], [L.types, 2.1], [L.order, 2.1], [L.keypad, 2.1], [L.plates, 2.1], [L.pad, 2.1], [L.levers[0], 1.9], [L.levers[1], 1.9], [L.sheets, 2.6], [L.safe, 2.4], [{ x: 0, z: L.walls[0] }, 2.2]];
+  const zone = (z) => L.walls.filter((w) => z < w).length;
+  assert.ok(L.props.length >= 12);
+  for (const q of L.props) {
+    assert.ok(STRINGS.en['escape.prop.' + q.id], q.id + ' has words');
+    let free = false;
+    for (let a = 0; a < 24 && !free; a++) for (const r of [0.6, 0.9, 1.2, 1.5]) {
+      const x = q.x + Math.cos(a * Math.PI / 12) * r, z = q.z + Math.sin(a * Math.PI / 12) * r;
+      if (Math.abs(x) > ROOM_ESCAPE_PRESS.w / 2 - 0.4 || Math.abs(z) > ROOM_ESCAPE_PRESS.d / 2 - 0.4) continue;
+      if (zone(z) !== zone(q.z)) continue; // (not through a wall)
+      if (map.blocked(x, z, 0.3)) continue;
+      if (taken.some(([p, d]) => Math.hypot(x - p.x, z - p.z) < d)) continue;
+      if (L.props.some((o) => o !== q && Math.hypot(x - o.x, z - o.z) < Math.hypot(x - q.x, z - q.z))) continue;
+      free = true; break;
+    }
+    assert.ok(free, q.id + ' can be reached');
+  }
+});
