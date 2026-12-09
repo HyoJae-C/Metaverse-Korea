@@ -5,6 +5,19 @@
 // language (繁體中文 is made from zh; a language left out reads the English).
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
+  { d: '2026-12-10', e: '☀️', t: {
+    en: "Longer days in Seoul: a game day is now 4 hours, with the same 1-hour night. Lantern parade at 19:10 KST",
+    ko: "서울의 낮이 길어졌어요: 게임 속 하루가 4시간, 밤은 그대로 1시간이에요. 연등행렬은 한국시간 19:10에 시작해요",
+    ja: "ソウルの昼が長くなりました：ゲームの1日は4時間、夜は1時間のまま。燃灯行列は韓国時間19:10から",
+    zh: "首尔的白天变长了：游戏里一天现在是4小时，夜晚还是1小时。燃灯游行改在韩国时间19:10开始",
+    es: "Días más largos en Seúl: el día del juego dura 4 horas, la noche sigue en 1 hora. Faroles a las 19:10 (Corea)",
+    fr: "Journées plus longues à Séoul : 4 heures par jour de jeu, toujours 1 h de nuit. Lanternes à 19 h 10 (Corée)",
+    id: "Siang di Seoul lebih panjang: sehari di game kini 4 jam, malam tetap 1 jam. Parade lentera 19:10 waktu Korea",
+    th: "กลางวันในโซลยาวขึ้น: หนึ่งวันในเกมตอนนี้ยาว 4 ชั่วโมง กลางคืนยังคง 1 ชั่วโมง ขบวนแห่โคมเริ่ม 19:10 เวลาเกาหลี",
+    vi: "Ngày ở Seoul dài hơn: một ngày trong game là 4 tiếng, đêm vẫn 1 tiếng. Diễu hành đèn lồng lúc 19:10 giờ Hàn",
+    pt: "Dias mais longos em Seul: o dia do jogo tem 4 horas, a noite segue com 1 hora. Lanternas às 19:10 (Coreia)",
+    ar: "نهار أطول في سيول: يوم اللعبة 4 ساعات والليل ساعة واحدة كما هو. موكب الفوانيس 19:10 بتوقيت كوريا",
+  } },
   { d: '2026-12-08', e: '🎄', t: {
     en: "A big Christmas tree on Seongsu Square: hang one ornament a day with your name and a message",
     ko: "성수 광장에 큰 크리스마스트리: 하루에 장식 하나, 내 이름과 메시지를 달아 모두 함께 꾸며요",
@@ -147,18 +160,5 @@ export const NEWS = [
     vi: "Bảng xếp hạng tuần cạnh bảng tin: vào top 3 hoặc đạt mục tiêu để đeo danh hiệu tuần sau",
     pt: "Ranking semanal ao lado dos murais: fique entre os 3 primeiros ou cumpra uma meta e use um título",
     ar: "ترتيب أسبوعي بجانب لوحات الإعلانات: كن من أول ثلاثة أو حقق هدفًا لتحمل لقبًا الأسبوع التالي",
-  } },
-  { d: '2026-12-06', e: '🗼', t: {
-    en: "Modu Sky has a grand new entrance at Modu Tower: a marble portal, tall glass doors and Christmas firs",
-    ko: "모두타워 모두스카이 입구가 새로워졌어요. 대리석 문틀, 높은 유리문, 크리스마스 트리 화분",
-    ja: "モドゥタワーのモドゥスカイ入口が新しくなりました。大理石の門、高いガラス扉、クリスマスツリー",
-    zh: "Modu塔的Modu天空观景台入口焕然一新：大理石门框、高高的玻璃门和圣诞树盆栽",
-    es: "Modu Sky estrena entrada en la Torre Modu: portal de mármol, altas puertas de cristal y abetos navideños",
-    fr: "Modu Sky a une nouvelle entrée à la tour Modu : portail en marbre, hautes portes vitrées et sapins de Noël",
-    id: "Modu Sky punya pintu masuk baru di Menara Modu: gerbang marmer, pintu kaca tinggi, dan pohon Natal",
-    th: "ทางเข้าโมดูสกายที่หอคอยโมดูใหม่แล้ว ซุ้มหินอ่อน ประตูกระจกสูง และต้นคริสต์มาส",
-    vi: "Modu Sky có lối vào mới ở Tháp Modu: cổng đá cẩm thạch, cửa kính cao và cây thông Noel",
-    pt: "O Modu Sky ganhou nova entrada na Torre Modu: portal de mármore, portas de vidro altas e pinheiros de Natal",
-    ar: "مدخل جديد لمودو سكاي في برج مودو: بوابة رخامية وأبواب زجاجية عالية وأشجار ميلاد",
   } },
 ];

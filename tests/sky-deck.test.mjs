@@ -9,7 +9,7 @@ globalThis.document = { createElement: () => ({ width: 0, height: 0, getContext:
 const { buildSkyDeck, ROOM_SKYDECK, SKYDECK_LAYOUT, SHOW_LEN, VIEW, skyAt, showAt, insideDeck, bearingOf, groundAt } = await import('../src/core/sky-deck.js');
 const { roomOf, exitOf, roomBox } = await import('../src/core/interior.js');
 const { CollisionMap } = await import('../src/core/collision.js');
-const { CYCLE_MS, SHOW_FROM, FIREWORKS, DRONES, showOf } = await import('../src/core/show-clock.js');
+const { cycleStart, SHOW_FROM, FIREWORKS, DRONES, showOf } = await import('../src/core/show-clock.js');
 
 const R = 0.35;
 const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
@@ -76,14 +76,14 @@ test('people are already at the windows, not in walls or on benches', () => {
 });
 
 test('the view follows the game day', () => {
-  const at = (min) => skyAt(min * 60e3 + 10 * CYCLE_MS);
+  const at = (min) => skyAt(min * 60e3 + cycleStart(10));
   assert.equal(at(5).phase, 'morning');
   assert.equal(at(50).phase, 'day');
-  assert.equal(at(110).phase, 'sunset');
-  assert.equal(at(150).phase, 'night');
-  assert.ok(at(150).lights > 0.9 && at(50).lights === 0, 'windows lit at night only');
-  assert.ok(at(150).city.r < 0.3 && at(50).city.r > 0.95, 'dark city at night, bright by day');
-  assert.ok(at(112).hor.r > at(112).hor.b, 'a warm horizon at sunset');
+  assert.equal(at(170).phase, 'sunset');
+  assert.equal(at(210).phase, 'night');
+  assert.ok(at(210).lights > 0.9 && at(50).lights === 0, 'windows lit at night only');
+  assert.ok(at(210).city.r < 0.3 && at(50).city.r > 0.95, 'dark city at night, bright by day');
+  assert.ok(at(172).hor.r > at(172).hor.b, 'a warm horizon at sunset');
 });
 
 test('the shows show at the real shows\' times, in their real directions', () => {
@@ -94,7 +94,7 @@ test('the shows show at the real shows\' times, in their real directions', () =>
     const k = showOf(n);
     if (k === FIREWORKS && fw === null) fw = n; else if (k === DRONES && dr === null) dr = n; else if (k !== FIREWORKS && k !== DRONES && quiet === null) quiet = n;
   }
-  const start = (n) => n * CYCLE_MS + SHOW_FROM;
+  const start = (n) => cycleStart(n) + SHOW_FROM;
   assert.equal(showAt(start(fw) + 60e3)?.kind, FIREWORKS);
   assert.equal(showAt(start(fw) - 1000), null);
   assert.equal(showAt(start(fw) + (SHOW_LEN[FIREWORKS] + 1) * 1000), null);

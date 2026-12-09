@@ -16,10 +16,10 @@ const ctx = await browser.newContext({ viewport: { width: 960, height: 640 }, de
 await useFakeRealtime(ctx, 'xmas');
 // The game's clock: 20:30 in the evening (or noon with DAY=1).
 await ctx.addInitScript((min) => {
-  const CYC = 180 * 60000, now = Date.now(), off = Math.floor(now / CYC) * CYC + min * 60000 - now, RD = Date;
+  const CYC = 240 * 60000, O = 7 * 3600000, now = Date.now(), off = Math.floor((now - O) / CYC) * CYC + O + min * 60000 - now, RD = Date;
   class FD extends RD { constructor(...a) { if (a.length) super(...a); else super(RD.now() + off); } static now() { return RD.now() + off; } }
   window.Date = FD;
-}, process.env.DAY ? 55 : 130);
+}, process.env.DAY ? 115 : 190);
 const page = await ctx.newPage();
 const errors = []; page.on('pageerror', (e) => errors.push(e.message));
 await page.goto(url + (url.includes('?') ? '&' : '?') + 'debug&' + (process.env.NOXMAS ? '' : 'xmas=open&') + 'weather=clear&room=e2exm' + Math.random().toString(36).slice(2, 8));
