@@ -40,6 +40,11 @@ export const PRESS_LAYOUT = {
     { id: 'drawers', x: -6.2, z: 4.9 }, { id: 'calendar', x: 6.6, z: 10.1 }, { id: 'apron', x: -3.6, z: 12.6 }, { id: 'radio', x: 3.4, z: 12.2 },
     { id: 'machine', x: 5.4, z: -5.1 }, { id: 'inks', x: 2.6, z: -8.5 }, { id: 'fuse', x: -2.6, z: 1.6 }, { id: 'rolls', x: -5.3, z: -7.3 },
     { id: 'books', x: -6.3, z: -11.2 }, { id: 'drawings', x: 4.4, z: -20.6 }, { id: 'chairs', x: -4.2, z: -20.4 }, { id: 'photo', x: 6.3, z: -17.4 },
+    // (furniture: desks, a cabinet, benches and tables)
+    { id: 'bench', x: -4.4, z: 21.2 }, { id: 'board', x: 4, z: 21.6 },
+    { id: 'desk', x: 3, z: 7.2 }, { id: 'cabinet', x: -4.5, z: 2.7 }, { id: 'phone', x: -1.8, z: 12.6 }, { id: 'trash', x: -2.2, z: 5 },
+    { id: 'cutter', x: -1.5, z: -7.5 }, { id: 'workbench', x: 6.2, z: -0.8 }, { id: 'cart', x: 1.2, z: 0.6 }, { id: 'lunch', x: -2, z: -5.6 },
+    { id: 'trunk', x: -5.8, z: -14.4 }, { id: 'binding', x: 3.4, z: -17 }, { id: 'ledger', x: 6.3, z: -11.2 }, { id: 'ladder', x: -6.2, z: -20.4 },
   ],
 };
 
@@ -287,6 +292,83 @@ export function buildEscapePress(store, ROOM, EXIT) {
     b.box(0.04, n * 0.21 + 0.01, 0.52, x, n * 0.105, z, C.string);
     block(x, z, 0.8, 0.6);
   }
+  // --- Furniture to look into ----------------------------------------------
+  const legs = (x, z, sx, sz, h, c) => { for (const dx of [-1, 1]) for (const dz of [-1, 1]) b.box(0.06, h, 0.06, x + dx * (sx / 2 - 0.06), h / 2, z + dz * (sz / 2 - 0.06), c); };
+  // The desk's room: a scarf left on the bench, the board of fastest teams.
+  b.box(0.7, 0.06, 0.22, -4.9, 0.46, Z0 - 0.5, '#c0392b', { ry: 0.2 });
+  b.box(0.16, 0.3, 0.2, -5.3, 0.3, Z0 - 0.42, '#c0392b');
+  b.box(1.7, 1.1, 0.05, 4, 1.7, Z0 - 0.04, '#3b5a3a');
+  b.box(1.8, 0.06, 0.07, 4, 2.27, Z0 - 0.05, C.wood);
+  b.box(1.8, 0.06, 0.07, 4, 1.13, Z0 - 0.05, C.wood);
+  for (let i = 0; i < 4; i++) b.box(1.3 - i * 0.2, 0.03, 0.01, 3.9 - i * 0.1, 2 - i * 0.2, Z0 - 0.07, '#e9e4d4');
+  // The type room: the owner's desk (a typewriter, a lamp, a drawer left
+  // open), a filing cabinet, a telephone on its shelf, a wastebasket.
+  b.box(1.7, 0.06, 0.85, 3, 0.62, 7.2, C.wood);
+  legs(3, 7.2, 1.7, 0.85, 0.6, C.woodDark);
+  b.box(0.5, 0.4, 0.75, 3.55, 0.38, 7.2, C.woodDark);
+  b.box(0.44, 0.12, 0.3, 3.55, 0.45, 7.75, C.wood); // (the open drawer)
+  b.box(0.46, 0.16, 0.36, 2.7, 0.73, 7.2, '#2f3b33'); // the typewriter
+  b.box(0.4, 0.03, 0.1, 2.7, 0.83, 7.05, C.iron);
+  b.box(0.3, 0.2, 0.01, 2.7, 0.92, 7.05, C.paper, { rx: -0.2 });
+  b.add(new THREE.CylinderGeometry(0.09, 0.11, 0.03, 12), C.brass, 3.6, 0.665, 7.0);
+  b.box(0.02, 0.32, 0.02, 3.6, 0.82, 7.0, C.brass);
+  b.add(new THREE.ConeGeometry(0.13, 0.14, 12, 1, true), '#3f7a52', 3.6, 1.0, 7.0);
+  b.box(0.42, 0.42, 0.04, 2.4, 0.45, 6.5, C.woodDark, { rx: -0.1 }); // its chair, pushed back
+  b.box(0.42, 0.05, 0.42, 2.4, 0.4, 6.3, C.woodDark);
+  legs(2.4, 6.3, 0.42, 0.42, 0.38, C.woodDark);
+  block(3, 7.2, 1.8, 0.95);
+  block(2.4, 6.35, 0.5, 0.5);
+  b.box(1, 1.4, 0.5, -4.5, 0.7, L.walls[1] + 0.32, '#6d7780');
+  for (let j = 0; j < 4; j++) { b.box(0.9, 0.3, 0.02, -4.5, 0.2 + j * 0.34, L.walls[1] + 0.58, '#7d8791'); b.box(0.2, 0.03, 0.03, -4.5, 0.26 + j * 0.34, L.walls[1] + 0.6, C.iron); }
+  block(-4.5, L.walls[1] + 0.32, 1.1, 0.6);
+  b.box(0.5, 0.04, 0.26, -1.8, 1.05, L.walls[0] - 0.2, C.woodDark);
+  b.box(0.26, 0.1, 0.2, -1.8, 1.12, L.walls[0] - 0.2, '#1c1c1c');
+  b.box(0.3, 0.05, 0.07, -1.8, 1.2, L.walls[0] - 0.2, '#1c1c1c');
+  b.add(new THREE.CylinderGeometry(0.06, 0.06, 0.02, 12).rotateX(Math.PI / 2.6), '#e9e4d4', -1.8, 1.13, L.walls[0] - 0.31);
+  b.add(new THREE.CylinderGeometry(0.2, 0.15, 0.36, 12, 1, true), '#8a8478', -2.2, 0.18, 5);
+  for (const [dx, dz, y] of [[0, 0, 0.3], [0.07, 0.05, 0.36], [0.4, 0.2, 0.05], [-0.35, 0.3, 0.05]]) b.add(new THREE.IcosahedronGeometry(0.07, 0), C.paper, -2.2 + dx, y, 5 + dz);
+  block(-2.2, 5, 0.45, 0.45);
+  // The press room: the paper cutter, a workbench of tools with a vice, the
+  // printer's stool with his lunch box.
+  b.box(1.1, 0.8, 0.9, -1.5, 0.4, L.walls[2] + 0.75, C.iron);
+  b.box(1.2, 0.05, 1, -1.5, 0.82, L.walls[2] + 0.75, C.ironLight);
+  b.box(1.1, 0.5, 0.06, -1.5, 1.15, L.walls[2] + 0.5, C.iron);
+  b.box(1, 0.1, 0.02, -1.5, 0.92, L.walls[2] + 0.54, C.lead);
+  b.box(0.05, 0.05, 0.7, -0.85, 1.3, L.walls[2] + 0.8, C.lead, { rx: 0.5 });
+  b.add(new THREE.SphereGeometry(0.06, 8, 6), '#c0392b', -0.85, 1.47, L.walls[2] + 1.1);
+  b.box(0.6, 0.06, 0.45, -1.5, 0.88, L.walls[2] + 0.95, C.paper);
+  block(-1.5, L.walls[2] + 0.75, 1.3, 1.1);
+  b.box(0.8, 0.07, 1.9, 6.4, 0.6, -0.8, C.wood);
+  legs(6.4, -0.8, 0.8, 1.9, 0.58, C.woodDark);
+  b.box(0.7, 0.04, 1.8, 6.4, 0.2, -0.8, C.woodDark);
+  b.box(0.2, 0.18, 0.26, 6.3, 0.73, -1.5, C.iron); // a vice
+  b.box(0.06, 0.06, 0.4, 6.3, 0.85, -1.5, C.lead);
+  for (const [dz, c, l] of [[-0.9, '#c0392b', 0.3], [-0.6, C.lead, 0.36], [-0.3, C.brass, 0.24], [0, '#2f5d8a', 0.3]]) b.box(0.05, 0.04, l, 6.45, 0.655, dz - 0.1, c, { ry: dz });
+  b.box(0.4, 0.22, 0.26, 6.4, 0.31, -0.3, '#b9473a'); // the toolbox underneath
+  b.box(0.04, 0.8, 1.6, W / 2 - 0.04, 1.6, -0.8, C.woodDark); // the pegboard
+  for (let i = 0; i < 5; i++) b.box(0.03, 0.3 + (i % 2) * 0.12, 0.05, W / 2 - 0.07, 1.6, -1.4 + i * 0.3, i % 2 ? C.lead : C.brass);
+  block(6.4, -0.8, 0.9, 2);
+  b.add(new THREE.CylinderGeometry(0.2, 0.2, 0.05, 12), '#8a3b32', -2, 0.52, -5.6);
+  legs(-2, -5.6, 0.34, 0.34, 0.5, C.iron);
+  b.box(0.24, 0.1, 0.16, -2, 0.6, -5.6, '#c9c4b8');
+  b.box(0.26, 0.02, 0.18, -2, 0.66, -5.6, '#b0a99a');
+  block(-2, -5.6, 0.45, 0.45);
+  // The store room: an old trunk, the binding table (pages, thread, a
+  // press of two boards), the account book on its shelf.
+  b.box(1, 0.5, 0.6, -6.2, 0.25, -14.4, '#5b4330', { ry: Math.PI / 2 });
+  b.box(1.02, 0.14, 0.62, -6.2, 0.57, -14.4, '#6b4f38', { ry: Math.PI / 2 });
+  for (const dz of [-0.3, 0.3]) b.box(0.64, 0.66, 0.05, -6.2, 0.33, -14.4 + dz, C.brass);
+  block(-6.2, -14.4, 0.7, 1.1);
+  b.box(1.5, 0.06, 0.85, 3.4, 0.6, -17, C.wood);
+  legs(3.4, -17, 1.5, 0.85, 0.58, C.woodDark);
+  for (let k = 0; k < 4; k++) b.box(0.4, 0.03, 0.3, 2.95, 0.65 + k * 0.03, -17, k % 2 ? C.paperOld : C.paper, { ry: k * 0.08 });
+  b.box(0.5, 0.05, 0.4, 3.8, 0.66, -17, C.woodDark); b.box(0.5, 0.05, 0.4, 3.8, 0.8, -17, C.woodDark);
+  b.box(0.42, 0.09, 0.32, 3.8, 0.73, -17, C.paper);
+  for (const dx of [-0.2, 0.2]) b.box(0.03, 0.26, 0.03, 3.8 + dx, 0.78, -17, C.lead);
+  b.add(new THREE.CylinderGeometry(0.05, 0.05, 0.1, 10), '#c0392b', 3.35, 0.68, -16.75);
+  block(3.4, -17, 1.6, 0.95);
+  b.box(0.12, 0.42, 0.34, W / 2 - 0.66, 1.0, -11.2, '#7a1f1f');
+  b.box(0.125, 0.1, 0.2, W / 2 - 0.665, 1.05, -11.2, C.brass);
   b.flush(scene);
 
   // The sign over the desk.
