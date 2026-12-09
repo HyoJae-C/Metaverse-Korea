@@ -3105,6 +3105,13 @@ const danceAcademy = lazyPanel(() => import('./game/dance-academy.js').then(({ c
   get interior() { return interior; }, get wallet() { return wallet; }, get sfx() { return sfx; }, get me() { return me; }, get clerk() { return clerk; }, get net() { return net; },
   cloud, refreshWallet, toast: (msg) => shop.toast(msg), pulse: () => clubPulse(), isOp: () => onlineOp || !!testRoom,
 })));
+// Escape rooms (game/escape-room.js): the Euljiro basement. Downloaded when
+// you walk into the escape café.
+const escapeRoom = lazyPanel(() => import('./game/escape-room.js').then(({ createEscapeRoom }) => createEscapeRoom({
+  get interior() { return interior; }, get wallet() { return wallet; }, get sfx() { return sfx; }, get me() { return me; }, get clerk() { return clerk; },
+  cloud, refreshWallet, toast: (msg) => shop.toast(msg), isOp: () => onlineOp || !!testRoom,
+  give: (id) => givePrize(id), has: (id) => inventory.has(id), warp: (x, z, ry) => moveMeTo(activeScene, x, z, ry),
+})), { action: () => null });
 // What you can ride: the share bike always, plus owned vehicles.
 const RIDES = [
   { kind: 1, emoji: '🚲', label: 'ride.bike' },
@@ -3221,7 +3228,7 @@ function enterStore(item, walkIn = null) {
   $('guide').hidden = true;
   if (guide?.kind === 'store' && guide.id === store.id) clearGuide();
   if (built.clerk && !built.clerkNpc) {
-    built.clerkNpc = makeNpc($('labels'), store.category === 'school' ? teacherLabel() : store.workshop === 'tarot' ? '🔮 ' + L(tarotGame().TAROT_TEXT.reader) : store.workshop === 'kimchi' ? '👵 ' + L(KIMCHI_TEXT.teacher) : store.workshop === 'kimchi-buy' ? '👵 ' + MARKET_L('boss') : ['japchae', 'kimbap', 'tteok', 'bibimbap'].includes(store.workshop) ? '👨‍🍳 ' + L(JAPCHAE_TEXT.teacher) : store.category === 'club' ? 'DJ' : store.category === 'bar' ? L(BARTENDER) : store.workshop === 'info' ? '🎮 ' + L(INFO_TEXT.gameGuide) : store.category === 'memorial' ? 'ℹ️ ' + L(roomKit().MEMORIAL_TEXT.guide) : store.workshop === 'pool' ? '🛟 ' + L(roomKit().POOL_TEXT.lifeguard) : store.workshop === 'bank' ? bankGame.tellerLabel() : store.workshop === 'invest' ? invest.clerkLabel() : store.workshop === 'dance' ? '💃 ' + t('dance.teacher') : CRAFT[store.craft] ? '🛠️ ' + L(BK_TEXT.master) : t('npc.clerk'), store.category === 'memorial' ? roomKit().GUIDE_LOOK : store.workshop === 'pool' ? roomKit().LIFEGUARD_LOOK : store.workshop === 'themepark' ? { ...randomLook(), ...PARK_UNIFORM } : undefined);
+    built.clerkNpc = makeNpc($('labels'), store.category === 'school' ? teacherLabel() : store.workshop === 'tarot' ? '🔮 ' + L(tarotGame().TAROT_TEXT.reader) : store.workshop === 'kimchi' ? '👵 ' + L(KIMCHI_TEXT.teacher) : store.workshop === 'kimchi-buy' ? '👵 ' + MARKET_L('boss') : ['japchae', 'kimbap', 'tteok', 'bibimbap'].includes(store.workshop) ? '👨‍🍳 ' + L(JAPCHAE_TEXT.teacher) : store.category === 'club' ? 'DJ' : store.category === 'bar' ? L(BARTENDER) : store.workshop === 'info' ? '🎮 ' + L(INFO_TEXT.gameGuide) : store.category === 'memorial' ? 'ℹ️ ' + L(roomKit().MEMORIAL_TEXT.guide) : store.workshop === 'pool' ? '🛟 ' + L(roomKit().POOL_TEXT.lifeguard) : store.workshop === 'bank' ? bankGame.tellerLabel() : store.workshop === 'invest' ? invest.clerkLabel() : store.workshop === 'dance' ? '💃 ' + t('dance.teacher') : store.workshop === 'escape' ? '🗝️ ' + t('escape.owner') : CRAFT[store.craft] ? '🛠️ ' + L(BK_TEXT.master) : t('npc.clerk'), store.category === 'memorial' ? roomKit().GUIDE_LOOK : store.workshop === 'pool' ? roomKit().LIFEGUARD_LOOK : store.workshop === 'themepark' ? { ...randomLook(), ...PARK_UNIFORM } : undefined);
     built.clerkNpc.ch.root.position.set(built.clerk.x, built.clerk.y || 0, built.clerk.z);
     // A roaming clerk starts on the shop floor, in front of the counter (all
     // the displays are on that side, so the walk never cuts through it).
@@ -3430,6 +3437,7 @@ function enterStore(item, walkIn = null) {
   if (built.stageShow) { enterMusicCafe('concert'); built.stageShow.enter(); document.body.classList.add('in-show'); } // the Opera Theater: only the orchestra plays
   if (store.genre) enterClub(store.genre);
   if (store.workshop === 'dance') danceAcademy.enter();
+  if (store.workshop === 'escape') escapeRoom.enter();
   if (store.workshop === 'livecafe') liveStage.enter();
   const quiet = store.category === 'library';
   const museum = store.category === 'museum';
@@ -3668,6 +3676,7 @@ function leaveStore(walkOut = false) {
   leaveKpopCafe();
   leaveClub();
   if (danceAcademy.loaded) danceAcademy.leave();
+  if (escapeRoom.loaded) escapeRoom.leave();
   // Every name tag and bubble this room put on screen goes with it (Another
   // Land's ride attendants and guests, the bar regulars, the yoga class),
   // or they'd hang over the street where they last stood.
@@ -7615,6 +7624,8 @@ function updateAction(p, tSec) {
       next = { key: 'market', label: '🐟 ' + t('fish.sellOpen'), run: () => openMarket() };
     } else if (interior.store.resale && clerk && Math.hypot(p.x - clerk.ch.root.position.x, p.z - clerk.ch.root.position.z) < 2.6) {
       next = { key: 'resale', label: '♻️ ' + L(roomKit().RESALE_TEXT.open), run: () => { clerk.ch.wave(); resaleUi.show(); } };
+    } else if (interior.store.workshop === 'escape' && escapeRoom.action(p)) { // the escape room's desk, clues, locks and levers
+      next = escapeRoom.action(p);
     } else if (interior.store.workshop === 'dance' && clerk && Math.hypot(p.x - clerk.ch.root.position.x, p.z - clerk.ch.root.position.z) < 3) {
       next = { key: 'dance', label: '💃 ' + t('dance.open'), run: () => { clerk.ch.wave(); if (!danceAcademyOpen()) { shop.toast(t('dance.soon')); return; } danceAcademy.openDesk(); } };
     } else if (interior.store.usedFurniture && clerk && Math.hypot(p.x - clerk.ch.root.position.x, p.z - clerk.ch.root.position.z) < 2.6) {
@@ -8397,6 +8408,7 @@ if (new URLSearchParams(location.search).has('debug')) {
     onlineToday: () => onlineToday, // accounts seen since midnight KST (0: unknown)
     enter: (id) => enterStore(storefronts.get(id)),
     dance: danceAcademy, // Modu Dance Academy (game/dance-academy.js), for tests
+    escape: escapeRoom, // the escape room (game/escape-room.js), for tests
     openBeauty: (kind) => openBeauty(kind), // (the mirror panel without walking to the chair)
     seoulDal: () => ({ busy: seoulDal.busy, y: +me.root.position.y.toFixed(2), at: [+me.root.position.x.toFixed(1), +me.root.position.z.toFixed(1)], coins: wallet.coins }),
     usedRack, // the second-hand rack (game/used-rack.js), for tests

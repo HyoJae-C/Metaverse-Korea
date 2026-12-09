@@ -1,0 +1,297 @@
+// The Euljiro basement (을지로 지하실): an escape room in a closed print
+// shop. A made-up shop, not a real one: Euljiro's lanes have been full of
+// small print shops since the 1960s, and this is what one might have left
+// behind. From the street door: the escape café's front desk, then down
+// "the stairs" (a door) three rooms in a row, each behind a locked door:
+//   the type room   cases of lead type, the type case to read, a keypad
+//   the press room  the letterpress, three colour plates on a light table,
+//                   two levers at opposite corners
+//   the store room  proof sheets on a drying line, the old safe
+// The doors, levers, lamps and the safe move with the game's state
+// (escape.set, from game/escape-room.js); the rules: core/escape-rules.js.
+//
+// Loaded with the room builder (core/interior.js), not in the first download.
+import * as THREE from 'three';
+import { Batch } from './cathedral-hall.js';
+import { COUNTER_H } from './counter-face.js';
+
+export const ROOM_ESCAPE_PRESS = { w: 14, d: 44, h: 3.4 };
+
+const W = 14, H = 3.4, Z0 = 22;
+const DOOR_W = 1.7, DOOR_H = 2.3;
+// Where things are (x, z): the game's prompts use the same places.
+export const PRESS_LAYOUT = {
+  walls: [13, 2, -9], // the three walls across the room, each with a door in the middle (0: down from the desk)
+  desk: { x: 4.4, z: 16.6 },
+  wait: { x: 0, z: 14.6 }, // where you stand when the door downstairs opens
+  types: { x: -4.6, z: 8.2 }, // the type case
+  order: { x: 5.6, z: 7.6 }, // the order card, pinned by the east wall
+  keypad: { x: 1.9, z: 3.1 }, // by the door to the press room
+  plates: { x: -4.4, z: -3.2 }, // the light table
+  pad: { x: 4.2, z: -3.4 }, // the press's nine keys
+  levers: [{ x: -5.9, z: 0.7 }, { x: 5.9, z: -7.7 }],
+  sheets: { x: 0, z: -13.4 }, // under the drying line
+  safe: { x: 0, z: -20.3 },
+  out: { x: 0, z: 15 }, // back by the desk, when the game is over
+};
+
+const C = {
+  lobbyFloor: '#cdbb9c', lobbyWall: '#f1e9da', lobbyCeil: '#3a332c', counter: '#5b4330', counterTop: '#e9dcc3',
+  floor: '#6f6a63', wall: '#8b8378', wall2: '#7d766c', ceil: '#2c2925', door: '#3f4b57', frame: '#23262b',
+  wood: '#6b4a2e', woodDark: '#4e351f', paper: '#efe7d2', paperOld: '#d9cfb4', iron: '#3a3d42', ironLight: '#5a5f66', lead: '#9aa0a6',
+  brass: '#b8923a', safe: '#2f3b33', string: '#c9bfa6', lampOff: '#7a2e2e', lampOn: '#3fd07a',
+};
+
+function signTexture(lines, bg, w = 1024, h = 256) {
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  const g = c.getContext('2d');
+  g.fillStyle = bg; g.fillRect(0, 0, w, h);
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  for (const [text, y, font, color] of lines) { g.fillStyle = color; g.font = font; g.fillText(text, w / 2, y, w - 40); }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+export function buildEscapePress(store, ROOM, EXIT) {
+  const L = PRESS_LAYOUT;
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color('#1b1917');
+  scene.add(new THREE.HemisphereLight(0xfff1dc, 0x5a5048, 1.25), new THREE.AmbientLight(0xffe9c8, 0.45));
+  // A warm lamp over the desk, a bare bulb in each room downstairs.
+  for (const [z, power, color] of [[17.5, 14, 0xfff0d8], [7.5, 9, 0xffd9a0], [-3.5, 9, 0xffd9a0], [-15.5, 9, 0xffe2b0]]) {
+    const lamp = new THREE.PointLight(color, power, 16);
+    lamp.position.set(0, H - 0.5, z);
+    scene.add(lamp);
+  }
+  const colliders = [];
+  const block = (x, z, sx, sz, off) => colliders.push({ p: [[x - sx / 2, z - sz / 2], [x + sx / 2, z - sz / 2], [x + sx / 2, z + sz / 2], [x - sx / 2, z + sz / 2]], ...(off ? { off } : {}) });
+  const b = new Batch();
+  const zones = [[13, Z0], [2, 13], [-9, 2], [-Z0, -9]]; // (south to north: the desk, then the three rooms)
+
+  // Floors, side walls and ceilings, room by room.
+  zones.forEach(([z1, z2], i) => {
+    const zc = (z1 + z2) / 2, len = z2 - z1, lobby = i === 0;
+    b.add(new THREE.PlaneGeometry(W, len).rotateX(-Math.PI / 2), lobby ? C.lobbyFloor : C.floor, 0, 0, zc);
+    b.add(new THREE.PlaneGeometry(W, len).rotateX(Math.PI / 2), lobby ? C.lobbyCeil : C.ceil, 0, H, zc);
+    b.add(new THREE.PlaneGeometry(len, H), lobby ? C.lobbyWall : i % 2 ? C.wall : C.wall2, -W / 2, H / 2, zc, { ry: Math.PI / 2 });
+    b.add(new THREE.PlaneGeometry(len, H), lobby ? C.lobbyWall : i % 2 ? C.wall : C.wall2, W / 2, H / 2, zc, { ry: -Math.PI / 2 });
+    if (!lobby) for (let z = z1 + 1.1; z < z2; z += 2.2) b.box(W, 0.004, 0.03, 0, 0.002, z, '#5f5a54'); // (seams in the concrete)
+  });
+  b.add(new THREE.PlaneGeometry(W, H), C.lobbyWall, 0, H / 2, Z0, { ry: Math.PI });
+  b.add(new THREE.PlaneGeometry(W, H), C.wall2, 0, H / 2, -Z0);
+  b.add(new THREE.PlaneGeometry(2, 2.4), '#d9e8ef', EXIT.x, 1.2, Z0 - 0.03, { ry: Math.PI }); // the door you came in by
+
+  // The walls across: each face is seen only from its own room (a camera
+  // behind you in the last room looks through), so they are drawn apart.
+  const faces = zones.map(() => new Batch());
+  const side = (W - DOOR_W) / 2;
+  L.walls.forEach((z, i) => {
+    const south = faces[i], north = faces[i + 1];
+    const cs = i === 0 ? C.lobbyWall : i % 2 ? C.wall2 : C.wall, cn = i % 2 ? C.wall2 : C.wall;
+    for (const sx of [-1, 1]) {
+      const x = sx * (DOOR_W / 2 + side / 2);
+      south.add(new THREE.PlaneGeometry(side, H), cs, x, H / 2, z + 0.06);
+      north.add(new THREE.PlaneGeometry(side, H), cn, x, H / 2, z - 0.06, { ry: Math.PI });
+      block(x, z, side, 0.3);
+    }
+    south.add(new THREE.PlaneGeometry(DOOR_W, H - DOOR_H), cs, 0, (H + DOOR_H) / 2, z + 0.06);
+    north.add(new THREE.PlaneGeometry(DOOR_W, H - DOOR_H), cn, 0, (H + DOOR_H) / 2, z - 0.06, { ry: Math.PI });
+    // The frame, seen from both rooms.
+    for (const sx of [-1, 1]) b.box(0.1, DOOR_H, 0.2, sx * (DOOR_W / 2 + 0.05), DOOR_H / 2, z, C.frame);
+    b.box(DOOR_W + 0.2, 0.1, 0.2, 0, DOOR_H + 0.05, z, C.frame);
+  });
+  const faceGroups = faces.map((f) => { const g = new THREE.Group(); f.flush(g); scene.add(g); return g; });
+
+  // --- The front desk -----------------------------------------------------
+  // (no higher than COUNTER_H, so the owner's face shows over it: core/counter-face.js)
+  b.box(0.7, COUNTER_H - 0.05, 3.4, L.desk.x - 0.9, (COUNTER_H - 0.05) / 2, L.desk.z, C.counter);
+  b.box(0.86, 0.05, 3.6, L.desk.x - 0.9, COUNTER_H - 0.025, L.desk.z, C.counterTop);
+  block(L.desk.x - 0.9, L.desk.z, 0.9, 3.6);
+  b.box(0.2, 0.1, 0.2, L.desk.x - 0.9, COUNTER_H + 0.05, L.desk.z + 1.4, C.brass); // a desk bell at the end, a rack of keys on the wall
+  for (let i = 0; i < 5; i++) b.box(0.04, 0.16, 0.02, W / 2 - 0.08, 1.7, L.desk.z - 0.8 + i * 0.4, C.brass, { ry: Math.PI / 2 });
+  b.box(0.04, 0.5, 2.2, W / 2 - 0.06, 1.75, L.desk.z, C.woodDark);
+  // A bench to wait on, lockers for bags.
+  b.box(2.6, 0.42, 0.5, -4.4, 0.21, Z0 - 0.5, C.wood);
+  block(-4.4, Z0 - 0.5, 2.7, 0.6);
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) b.box(0.5, 0.5, 0.42, -W / 2 + 0.26, 0.3 + j * 0.54, 14.2 + i * 0.56, (i + j) % 2 ? '#c96a3a' : '#d9a441', { ry: Math.PI / 2 });
+  block(-W / 2 + 0.3, 15.05, 0.6, 2.4);
+  // Old posters on the west wall (blank proofs: the story is downstairs).
+  for (const [z, c] of [[18.3, '#b9473a'], [19.5, '#2f5d8a'], [20.7, '#d9a441']]) {
+    b.box(0.02, 1.1, 0.8, -W / 2 + 0.03, 1.7, z, C.paper);
+    b.box(0.025, 0.5, 0.6, -W / 2 + 0.035, 1.85, z, c);
+  }
+
+  // --- The type room ------------------------------------------------------
+  // Cases of type along the west wall: shallow drawers, row over row.
+  for (let i = 0; i < 4; i++) {
+    const z = 3.6 + i * 2.5;
+    b.box(0.6, 2.1, 2.1, -W / 2 + 0.32, 1.05, z, C.woodDark);
+    for (let j = 0; j < 7; j++) b.box(0.04, 0.2, 1.9, -W / 2 + 0.64, 0.25 + j * 0.27, z, j % 2 ? C.wood : '#7a5636');
+    block(-W / 2 + 0.32, z, 0.7, 2.2);
+  }
+  // The composing table with the open type case on it.
+  b.box(2.2, 0.9, 1.1, L.types.x, 0.45, L.types.z - 0.9, C.wood);
+  b.box(1.5, 0.08, 0.8, L.types.x, 0.98, L.types.z - 0.9, C.woodDark, { rx: 0.25 });
+  for (let i = 0; i < 4; i++) b.box(0.14, 0.14, 0.14, L.types.x - 0.48 + i * 0.32, 1.08, L.types.z - 0.9, C.lead, { rx: 0.25 });
+  block(L.types.x, L.types.z - 0.9, 2.3, 1.2);
+  // The order card on a board by the east wall, a stool, bundles of paper.
+  b.box(0.06, 1.3, 1.7, W / 2 - 0.05, 1.6, L.order.z, C.woodDark);
+  b.box(0.02, 0.5, 0.9, W / 2 - 0.09, 1.65, L.order.z, C.paper);
+  for (const [dz, c] of [[-0.3, '#e5484d'], [-0.1, '#3b82f6'], [0.1, '#f5c518'], [0.3, '#30a46c']]) b.box(0.025, 0.12, 0.12, W / 2 - 0.1, 1.65, L.order.z + dz, c);
+  for (const [x, z, n] of [[5.6, 11.6, 4], [4.6, 11.9, 2], [5.9, 4.2, 3]]) {
+    for (let k = 0; k < n; k++) b.box(0.9, 0.22, 0.65, x, 0.11 + k * 0.23, z, k % 2 ? C.paper : C.paperOld, { ry: k * 0.12 });
+    block(x, z, 1, 0.75);
+  }
+
+  // --- The press room -----------------------------------------------------
+  // The letterpress: a heavy iron bed, the big flywheel, the round platen.
+  {
+    const x = L.pad.x + 1.2, z = L.pad.z;
+    b.box(1.6, 0.9, 2.6, x, 0.45, z, C.iron);
+    b.box(1.3, 0.5, 1.5, x, 1.15, z - 0.3, C.ironLight);
+    b.add(new THREE.CylinderGeometry(0.9, 0.9, 0.12, 20).rotateZ(Math.PI / 2), C.iron, x + 0.9, 1.1, z + 0.5);
+    b.add(new THREE.CylinderGeometry(0.16, 0.16, 1.5, 12).rotateX(Math.PI / 2), C.lead, x, 1.5, z - 0.3);
+    b.add(new THREE.CylinderGeometry(0.45, 0.45, 0.08, 18).rotateX(Math.PI / 2.4), C.ironLight, x - 0.1, 1.75, z + 0.7);
+    block(x + 0.1, z, 2.1, 2.8);
+    // Its nine keys, on a post in front.
+    b.box(0.1, 1, 0.1, L.pad.x - 0.2, 0.5, L.pad.z, C.iron);
+    b.box(0.08, 0.5, 0.5, L.pad.x - 0.24, 1.2, L.pad.z, C.frame);
+    for (let i = 0; i < 9; i++) b.box(0.03, 0.1, 0.1, L.pad.x - 0.29, 1.34 - Math.floor(i / 3) * 0.14, L.pad.z - 0.14 + (i % 3) * 0.14, C.brass);
+    block(L.pad.x - 0.2, L.pad.z, 0.3, 0.6);
+  }
+  // The light table with the three plates, tins of ink beside it.
+  b.box(2, 0.85, 1.2, L.plates.x - 1.2, 0.425, L.plates.z, C.wood);
+  b.box(1.7, 0.05, 1, L.plates.x - 1.2, 0.88, L.plates.z, '#fdf6e0', { basic: true });
+  [['#22b8cf', -0.5], ['#e64980', 0], ['#fcc419', 0.5]].forEach(([c, dz]) => {
+    b.box(0.4, 0.012, 0.4, L.plates.x - 1.2, 0.915, L.plates.z + dz, c, { basic: true });
+    b.add(new THREE.CylinderGeometry(0.13, 0.13, 0.24, 12), c, -W / 2 + 0.4, 0.12, L.plates.z + 1.4 + dz * 0.7);
+  });
+  block(L.plates.x - 1.2, L.plates.z, 2.1, 1.3);
+  // Rolls of paper in the corner.
+  for (const [x, z] of [[-5.9, -7.9], [-5.1, -8.2], [5.9, 0.9]]) {
+    b.add(new THREE.CylinderGeometry(0.42, 0.42, 1.2, 14), C.paper, x, 0.6, z);
+    block(x, z, 0.85, 0.85);
+  }
+
+  // --- The store room -----------------------------------------------------
+  // The drying line across the room, five sheets pegged to it.
+  b.box(W - 0.4, 0.015, 0.015, 0, 2.25, -14.2, C.string);
+  for (let i = 0; i < 5; i++) {
+    b.box(0.62, 0.86, 0.01, -3 + i * 1.5, 1.8, -14.2, i % 2 ? C.paper : C.paperOld, { rz: (i - 2) * 0.03 });
+    b.box(0.05, 0.1, 0.04, -3 + i * 1.5, 2.25, -14.2, C.wood);
+  }
+  // Shelves of bound books and boxes along both walls.
+  for (const sx of [-1, 1]) {
+    for (const z of [-11.2, -17.4]) {
+      b.box(0.55, 2.2, 2.6, sx * (W / 2 - 0.3), 1.1, z, C.woodDark);
+      for (let j = 0; j < 4; j++) for (let k = 0; k < 5; k++) b.box(0.3, 0.36, 0.38, sx * (W / 2 - 0.5), 0.34 + j * 0.52, z - 0.96 + k * 0.48, ['#8a3b32', '#2f5d8a', '#c9a441', '#4b6b4a', '#6b4a6e'][(j * 2 + k) % 5]);
+      block(sx * (W / 2 - 0.3), z, 0.7, 2.7);
+    }
+  }
+  // The safe against the far wall.
+  b.box(1.5, 1.7, 0.9, L.safe.x, 0.85, -Z0 + 0.5, C.safe);
+  b.box(1.2, 1.4, 0.04, L.safe.x, 0.85, -Z0 + 0.94, '#16130f'); // (inside, behind its door)
+  block(L.safe.x, -Z0 + 0.5, 1.7, 1.1);
+  b.flush(scene);
+
+  // The sign over the desk.
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 0.85), new THREE.MeshBasicMaterial({ map: signTexture([
+    ['을지로 지하실', 92, '900 104px system-ui, sans-serif', '#f5c518'],
+    ['ESCAPE ROOM · EULJIRO BASEMENT', 202, '700 50px system-ui, sans-serif', '#ffffff'],
+  ], '#23262b') }));
+  sign.position.set(W / 2 - 0.04, 2.75, L.desk.z);
+  sign.rotation.y = -Math.PI / 2;
+  scene.add(sign);
+  // "B1" over the door down.
+  const b1 = new THREE.Mesh(new THREE.PlaneGeometry(1, 0.4), new THREE.MeshBasicMaterial({ map: signTexture([['B1 ⬇ 인쇄소', 64, '900 76px system-ui, sans-serif', '#f5c518']], '#23262b', 512, 128) }));
+  b1.position.set(0, DOOR_H + 0.42, L.walls[0] + 0.08);
+  scene.add(b1);
+  scene.traverse((o) => { if (o.isMesh) { o.matrixAutoUpdate = false; o.updateMatrix(); } });
+
+  // What moves: the doors (hinged on the west post, swinging away from
+  // you), a lamp over each, the levers, the safe's door and what is in it.
+  const state = { open: [false, false, false], levers: [false, false], power: false, safe: false };
+  const lampOff = new THREE.MeshBasicMaterial({ color: C.lampOff }), lampOn = new THREE.MeshBasicMaterial({ color: C.lampOn });
+  const doorMat = new THREE.MeshLambertMaterial({ color: C.door });
+  const doors = L.walls.map((z, i) => {
+    const hinge = new THREE.Group();
+    hinge.position.set(-DOOR_W / 2, 0, z);
+    const leaf = new THREE.Mesh(new THREE.BoxGeometry(DOOR_W, DOOR_H, 0.08), doorMat);
+    leaf.position.set(DOOR_W / 2, DOOR_H / 2, 0);
+    const knob = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), new THREE.MeshLambertMaterial({ color: C.brass }));
+    knob.position.set(DOOR_W - 0.18, 1.05, 0.08);
+    hinge.add(leaf, knob);
+    const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), lampOff);
+    lamp.position.set(DOOR_W / 2 + 0.35, DOOR_H + 0.1, z + 0.12);
+    scene.add(hinge, lamp);
+    block(0, z, DOOR_W, 0.3, () => state.open[i]);
+    return { hinge, lamp, a: 0 };
+  });
+  const levers = L.levers.map((p, i) => {
+    const g = new THREE.Group();
+    const wx = Math.sign(p.x) * (W / 2 - 0.08);
+    g.position.set(wx, 1.25, p.z);
+    const box = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.6, 0.36), new THREE.MeshLambertMaterial({ color: C.iron }));
+    const arm = new THREE.Group();
+    const rod = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.5, 0.05), new THREE.MeshLambertMaterial({ color: C.lead }));
+    rod.position.set(-Math.sign(p.x) * 0.28, 0.2, 0);
+    rod.rotation.z = Math.sign(p.x) * 0.9;
+    const grip = new THREE.Mesh(new THREE.SphereGeometry(0.08, 10, 8), new THREE.MeshLambertMaterial({ color: '#c0392b' }));
+    grip.position.set(-Math.sign(p.x) * 0.46, 0.36, 0);
+    arm.add(rod, grip);
+    const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), lampOff);
+    lamp.position.set(-Math.sign(p.x) * 0.02, 0.5, 0);
+    g.add(box, arm, lamp);
+    scene.add(g);
+    return { arm, lamp, a: 0, i };
+  });
+  const safeHinge = new THREE.Group();
+  safeHinge.position.set(L.safe.x - 0.65, 0.85, -Z0 + 0.97);
+  const safeDoor = new THREE.Mesh(new THREE.BoxGeometry(1.3, 1.5, 0.08), new THREE.MeshLambertMaterial({ color: '#3d4d43' }));
+  safeDoor.position.set(0.65, 0, 0);
+  const dial = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.06, 16).rotateX(Math.PI / 2), new THREE.MeshLambertMaterial({ color: C.brass }));
+  dial.position.set(0.65, 0.1, 0.07);
+  safeHinge.add(safeDoor, dial);
+  // In the safe: the book nobody got to read (it glows a little once open).
+  const book = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.66, 0.1), new THREE.MeshBasicMaterial({ color: '#f3d98b' }));
+  book.position.set(L.safe.x, 0.9, -Z0 + 0.86);
+  book.rotation.x = -0.2;
+  book.visible = false;
+  scene.add(safeHinge, book);
+  let safeA = 0;
+
+  const zoneOf = (z) => (z > L.walls[0] ? 0 : z > L.walls[1] ? 1 : z > L.walls[2] ? 2 : 3);
+  function tick(dt, pos) {
+    if (pos) { const mine = zoneOf(pos.z); faceGroups.forEach((g, i) => { g.visible = i === mine; }); }
+    const k = Math.min(1, dt * 4);
+    doors.forEach((d, i) => {
+      d.a += ((state.open[i] ? 1 : 0) - d.a) * k;
+      d.hinge.rotation.y = d.a * 1.75; // (swings north, flat against the wall)
+      d.lamp.material = state.open[i] ? lampOn : lampOff;
+    });
+    for (const l of levers) {
+      l.a += ((state.levers[l.i] ? 1 : 0) - l.a) * Math.min(1, dt * 8);
+      l.arm.rotation.z = -Math.sign(l.arm.children[0].position.x) * l.a * 1.1;
+      l.lamp.material = state.power ? lampOn : lampOff;
+    }
+    safeA += ((state.safe ? 1 : 0) - safeA) * k;
+    safeHinge.rotation.y = -safeA * 1.9;
+    book.visible = safeA > 0.2;
+  }
+  tick(1, null);
+
+  // People already here: two friends by the lockers, getting ready to go down.
+  const visitors = [{ x: -5.3, z: 16.4, ry: Math.PI / 2 }, { x: -5.1, z: 17.6, ry: Math.PI / 2 + 0.5 }];
+  for (const v of visitors) block(v.x, v.z, 0.6, 0.6);
+  return {
+    scene, products: [], colliders, turntable: null, room: ROOM, exit: EXIT, seats: [],
+    clerk: { x: L.desk.x, z: L.desk.z, ry: -Math.PI / 2 }, // the owner, behind the desk
+    stations: { visitors },
+    tick,
+    // The game's state, shown: doors [down, to the press room, to the store
+    // room], the two levers, the power lamps, the safe.
+    escape: { layout: L, set(next) { Object.assign(state, next); } },
+  };
+}
