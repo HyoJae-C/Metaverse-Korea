@@ -3,10 +3,11 @@
 // small print shops since the 1960s, and this is what one might have left
 // behind. From the street door: the escape café's front desk, then down
 // "the stairs" (a door) three rooms in a row, each behind a locked door:
-//   the type room   cases of lead type, the type case to read, a keypad
-//   the press room  the letterpress, three colour plates on a light table,
-//                   two levers at opposite corners
-//   the store room  proof sheets on a drying line, the old safe
+//   the office      cases of lead type, the owner's desk, a mirror, the
+//                   composing table
+//   the workshop    the letterpress, the light table, tins of ink, two
+//                   levers at opposite corners
+//   the store room  the dispatch ledger, the old safe, the back door out
 // The doors, levers, lamps and the safe move with the game's state
 // (escape.set, from game/escape-room.js); the rules: core/escape-rules.js.
 //
@@ -24,29 +25,29 @@ export const PRESS_LAYOUT = {
   walls: [13, 2, -9], // the three walls across the room, each with a door in the middle (0: down from the desk)
   desk: { x: 4.4, z: 16.6 },
   wait: { x: 0, z: 14.6 }, // where you stand when the door downstairs opens
-  types: { x: -4.6, z: 8.2 }, // the type case
-  order: { x: 5.6, z: 7.6 }, // the order card, pinned by the east wall
-  keypad: { x: 1.9, z: 3.1 }, // by the door to the press room
-  plates: { x: -4.4, z: -3.2 }, // the light table
-  pad: { x: 4.2, z: -3.4 }, // the press's nine keys
   levers: [{ x: -5.9, z: 0.7 }, { x: 5.9, z: -7.7 }],
-  sheets: { x: 0, z: -13.4 }, // under the drying line
   safe: { x: 0, z: -20.3 },
   out: { x: 0, z: 15 }, // back by the desk, when the game is over
-  // Things to look at closely ("조사하기"): no lock needs them, they tell
-  // the shop's story (the words: escape.prop.<id>).
+  // Things to look at closely ("조사하기"): each tells a line of the shop's
+  // story (escape.prop.<id>), and in a game some hold a clue, a lock or a
+  // step of a puzzle (game/escape-room.js: what each does).
   props: [
     { id: 'poster', x: -6.3, z: 19.5 }, { id: 'lockers', x: -6.2, z: 14.3 },
     { id: 'drawers', x: -6.2, z: 4.9 }, { id: 'calendar', x: 6.6, z: 10.1 }, { id: 'apron', x: -3.6, z: 12.6 }, { id: 'radio', x: 3.4, z: 12.2 },
-    { id: 'machine', x: 5.4, z: -5.1 }, { id: 'inks', x: 2.6, z: -8.5 }, { id: 'fuse', x: -2.6, z: 1.6 }, { id: 'rolls', x: -5.3, z: -7.3 },
-    { id: 'books', x: -6.3, z: -11.2 }, { id: 'drawings', x: 4.4, z: -20.6 }, { id: 'chairs', x: -4.2, z: -20.4 }, { id: 'photo', x: 6.3, z: -17.4 },
+    { id: 'machine', x: 5.4, z: -5.1 }, { id: 'inks', x: 2.9, z: -8.4 }, { id: 'fuse', x: -2.6, z: 1.6 }, { id: 'rolls', x: -5.3, z: -7.3 },
+    { id: 'books', x: -6.3, z: -11.2 }, { id: 'drawings', x: 4.6, z: -20.6 }, { id: 'chairs', x: -4.2, z: -20.4 }, { id: 'photo', x: 6.3, z: -17.4 },
     // (furniture: desks, a cabinet, benches and tables)
     { id: 'bench', x: -4.4, z: 21.2 }, { id: 'board', x: 4, z: 21.6 },
     { id: 'desk', x: 3, z: 7.2 }, { id: 'cabinet', x: -4.5, z: 2.7 }, { id: 'phone', x: -1.8, z: 12.6 }, { id: 'trash', x: -2.2, z: 5 },
     { id: 'cutter', x: -1.5, z: -7.5 }, { id: 'workbench', x: 6.2, z: -0.8 }, { id: 'cart', x: 1.2, z: 0.6 }, { id: 'lunch', x: -2, z: -5.6 },
     { id: 'trunk', x: -5.8, z: -14.4 }, { id: 'binding', x: 3.4, z: -17 }, { id: 'ledger', x: 6.3, z: -11.2 }, { id: 'ladder', x: -6.2, z: -20.4 },
+    // (what the puzzles are on)
+    { id: 'plate', x: -4.6, z: 8.2 }, { id: 'mirror', x: 5.9, z: 6.2 }, { id: 'lighttable', x: -4.4, z: -3.2 }, { id: 'gate', x: 0.6, z: -7.4 },
+    { id: 'safe', x: 0, z: -20.3 }, { id: 'backdoor', x: 2.3, z: -20.4 }, { id: 'line', x: 0, z: -13.4 },
   ],
 };
+// (where the furniture stands)
+const P = { types: { x: -4.6, z: 8.2 }, order: { x: 5.6, z: 6.2 }, plates: { x: -4.4, z: -3.2 }, pad: { x: 4.2, z: -3.4 } };
 
 const C = {
   lobbyFloor: '#cdbb9c', lobbyWall: '#f1e9da', lobbyCeil: '#3a332c', counter: '#5b4330', counterTop: '#e9dcc3',
@@ -148,14 +149,14 @@ export function buildEscapePress(store, ROOM, EXIT) {
     block(-W / 2 + 0.32, z, 0.7, 2.2);
   }
   // The composing table with the open type case on it.
-  b.box(2.2, 0.9, 1.1, L.types.x, 0.45, L.types.z - 0.9, C.wood);
-  b.box(1.5, 0.08, 0.8, L.types.x, 0.98, L.types.z - 0.9, C.woodDark, { rx: 0.25 });
-  for (let i = 0; i < 4; i++) b.box(0.14, 0.14, 0.14, L.types.x - 0.48 + i * 0.32, 1.08, L.types.z - 0.9, C.lead, { rx: 0.25 });
-  block(L.types.x, L.types.z - 0.9, 2.3, 1.2);
-  // The order card on a board by the east wall, a stool, bundles of paper.
-  b.box(0.06, 1.3, 1.7, W / 2 - 0.05, 1.6, L.order.z, C.woodDark);
-  b.box(0.02, 0.5, 0.9, W / 2 - 0.09, 1.65, L.order.z, C.paper);
-  for (const [dz, c] of [[-0.3, '#e5484d'], [-0.1, '#3b82f6'], [0.1, '#f5c518'], [0.3, '#30a46c']]) b.box(0.025, 0.12, 0.12, W / 2 - 0.1, 1.65, L.order.z + dz, c);
+  b.box(2.2, 0.9, 1.1, P.types.x, 0.45, P.types.z - 0.9, C.wood);
+  b.box(1.5, 0.08, 0.8, P.types.x, 0.98, P.types.z - 0.9, C.woodDark, { rx: 0.25 });
+  for (let i = 0; i < 4; i++) b.box(0.14, 0.14, 0.14, P.types.x - 0.48 + i * 0.32, 1.08, P.types.z - 0.9, C.lead, { rx: 0.25 });
+  block(P.types.x, P.types.z - 0.9, 2.3, 1.2);
+  // A mirror by the east wall (a printer reads his type in it), bundles of paper.
+  b.box(0.06, 1.5, 1.0, W / 2 - 0.05, 1.55, P.order.z, C.woodDark);
+  b.box(0.02, 1.3, 0.8, W / 2 - 0.09, 1.55, P.order.z, '#cfe6ee', { basic: true });
+  b.box(0.022, 0.5, 0.06, W / 2 - 0.1, 1.75, P.order.z - 0.12, '#eef7fa', { basic: true, rx: 0.5 });
   for (const [x, z, n] of [[5.6, 11.6, 4], [4.6, 11.9, 2], [5.9, 4.2, 3]]) {
     for (let k = 0; k < n; k++) b.box(0.9, 0.22, 0.65, x, 0.11 + k * 0.23, z, k % 2 ? C.paper : C.paperOld, { ry: k * 0.12 });
     block(x, z, 1, 0.75);
@@ -164,7 +165,7 @@ export function buildEscapePress(store, ROOM, EXIT) {
   // --- The press room -----------------------------------------------------
   // The letterpress: a heavy iron bed, the big flywheel, the round platen.
   {
-    const x = L.pad.x + 1.2, z = L.pad.z;
+    const x = P.pad.x + 1.2, z = P.pad.z;
     b.box(1.6, 0.9, 2.6, x, 0.45, z, C.iron);
     b.box(1.3, 0.5, 1.5, x, 1.15, z - 0.3, C.ironLight);
     b.add(new THREE.CylinderGeometry(0.9, 0.9, 0.12, 20).rotateZ(Math.PI / 2), C.iron, x + 0.9, 1.1, z + 0.5);
@@ -172,19 +173,23 @@ export function buildEscapePress(store, ROOM, EXIT) {
     b.add(new THREE.CylinderGeometry(0.45, 0.45, 0.08, 18).rotateX(Math.PI / 2.4), C.ironLight, x - 0.1, 1.75, z + 0.7);
     block(x + 0.1, z, 2.1, 2.8);
     // Its nine keys, on a post in front.
-    b.box(0.1, 1, 0.1, L.pad.x - 0.2, 0.5, L.pad.z, C.iron);
-    b.box(0.08, 0.5, 0.5, L.pad.x - 0.24, 1.2, L.pad.z, C.frame);
-    for (let i = 0; i < 9; i++) b.box(0.03, 0.1, 0.1, L.pad.x - 0.29, 1.34 - Math.floor(i / 3) * 0.14, L.pad.z - 0.14 + (i % 3) * 0.14, C.brass);
-    block(L.pad.x - 0.2, L.pad.z, 0.3, 0.6);
+    b.box(0.1, 1, 0.1, P.pad.x - 0.2, 0.5, P.pad.z, C.iron);
+    b.box(0.08, 0.5, 0.5, P.pad.x - 0.24, 1.2, P.pad.z, C.frame);
+    for (let i = 0; i < 9; i++) b.box(0.03, 0.1, 0.1, P.pad.x - 0.29, 1.34 - Math.floor(i / 3) * 0.14, P.pad.z - 0.14 + (i % 3) * 0.14, C.brass);
+    block(P.pad.x - 0.2, P.pad.z, 0.3, 0.6);
   }
   // The light table with the three plates, tins of ink beside it.
-  b.box(2, 0.85, 1.2, L.plates.x - 1.2, 0.425, L.plates.z, C.wood);
-  b.box(1.7, 0.05, 1, L.plates.x - 1.2, 0.88, L.plates.z, '#fdf6e0', { basic: true });
+  b.box(2, 0.85, 1.2, P.plates.x - 1.2, 0.425, P.plates.z, C.wood);
+  b.box(1.7, 0.05, 1, P.plates.x - 1.2, 0.88, P.plates.z, '#fdf6e0', { basic: true });
   [['#22b8cf', -0.5], ['#e64980', 0], ['#fcc419', 0.5]].forEach(([c, dz]) => {
-    b.box(0.4, 0.012, 0.4, L.plates.x - 1.2, 0.915, L.plates.z + dz, c, { basic: true });
-    b.add(new THREE.CylinderGeometry(0.13, 0.13, 0.24, 12), c, -W / 2 + 0.4, 0.12, L.plates.z + 1.4 + dz * 0.7);
+    b.box(0.4, 0.012, 0.4, P.plates.x - 1.2, 0.915, P.plates.z + dz, c, { basic: true });
+    b.add(new THREE.CylinderGeometry(0.13, 0.13, 0.24, 12), c, -W / 2 + 0.4, 0.12, P.plates.z + 1.4 + dz * 0.7);
   });
-  block(L.plates.x - 1.2, L.plates.z, 2.1, 1.3);
+  block(P.plates.x - 1.2, P.plates.z, 2.1, 1.3);
+  b.box(0.5, 0.012, 0.36, P.plates.x - 1.2, 0.925, P.plates.z, C.paper, { ry: 0.2 }); // (the order, laid on the light)
+  // The basement door's number lock.
+  b.box(0.22, 0.32, 0.06, 1.25, 1.3, L.walls[2] + 0.1, C.frame);
+  for (let i = 0; i < 9; i++) b.box(0.04, 0.04, 0.02, 1.19 + (i % 3) * 0.06, 1.38 - Math.floor(i / 3) * 0.07, L.walls[2] + 0.14, C.brass);
   // Rolls of paper in the corner.
   for (const [x, z] of [[-5.9, -7.9], [-5.1, -8.2], [5.9, 0.9]]) {
     b.add(new THREE.CylinderGeometry(0.42, 0.42, 1.2, 14), C.paper, x, 0.6, z);
@@ -210,6 +215,12 @@ export function buildEscapePress(store, ROOM, EXIT) {
   b.box(1.5, 1.7, 0.9, L.safe.x, 0.85, -Z0 + 0.5, C.safe);
   b.box(1.2, 1.4, 0.04, L.safe.x, 0.85, -Z0 + 0.94, '#16130f'); // (inside, behind its door)
   block(L.safe.x, -Z0 + 0.5, 1.7, 1.1);
+  // The back door to the lane, with its own number lock.
+  b.box(1.2, 2.2, 0.06, 2.3, 1.1, -Z0 + 0.04, C.door);
+  b.box(1.36, 0.1, 0.1, 2.3, 2.25, -Z0 + 0.05, C.frame);
+  for (const dx of [-0.66, 0.66]) b.box(0.08, 2.2, 0.1, 2.3 + dx, 1.1, -Z0 + 0.05, C.frame);
+  b.box(0.2, 0.3, 0.05, 3.2, 1.3, -Z0 + 0.04, C.frame);
+  for (let i = 0; i < 9; i++) b.box(0.04, 0.04, 0.02, 3.14 + (i % 3) * 0.06, 1.38 - Math.floor(i / 3) * 0.07, -Z0 + 0.07, C.brass);
   // --- More to look at, room by room ---------------------------------------
   // The desk's room: a doormat, a plant, a clock, an umbrella stand.
   b.box(1.8, 0.02, 1, EXIT.x, 0.011, Z0 - 1.3, '#7a5a3a');
@@ -243,8 +254,8 @@ export function buildEscapePress(store, ROOM, EXIT) {
   b.box(0.03, 1.3, 0.03, 6.5, 0.65, 2.5, C.wood, { rz: 0.12 });
   b.box(0.3, 0.12, 0.06, 6.42, 0.06, 2.5, '#c9a441');
   b.add(new THREE.CylinderGeometry(0.17, 0.13, 0.3, 12), '#5a7a9a', 6.3, 0.15, 3.2);
-  b.add(new THREE.CylinderGeometry(0.2, 0.2, 0.05, 12), C.woodDark, L.types.x + 0.2, 0.5, L.types.z);
-  for (const [dx, dz] of [[-0.12, -0.12], [0.12, -0.12], [-0.12, 0.12], [0.12, 0.12]]) b.box(0.03, 0.48, 0.03, L.types.x + 0.2 + dx, 0.24, L.types.z + dz, C.woodDark);
+  b.add(new THREE.CylinderGeometry(0.2, 0.2, 0.05, 12), C.woodDark, P.types.x + 0.2, 0.5, P.types.z);
+  for (const [dx, dz] of [[-0.12, -0.12], [0.12, -0.12], [-0.12, 0.12], [0.12, 0.12]]) b.box(0.03, 0.48, 0.03, P.types.x + 0.2 + dx, 0.24, P.types.z + dz, C.woodDark);
   // Sheets of loose type and a composing stick on the table; proofs pinned up.
   for (let i = 0; i < 3; i++) b.box(0.5, 0.012, 0.36, -W / 2 + 0.7 + 0.02 * i, 2.2, 3.4 + i * 2.5, C.paperOld);
   for (const [z, c] of [[4.6, '#2f5d8a'], [5.4, '#b9473a'], [9.2, '#4b6b4a']]) {
@@ -270,11 +281,11 @@ export function buildEscapePress(store, ROOM, EXIT) {
   block(1.2, 0.9, 1.2, 0.8);
   // The store room: a crate of children's drawings (more pinned over it),
   // three small chairs, a photograph on the shelf, a ladder, tied bundles.
-  b.box(0.8, 0.45, 0.6, 4.4, 0.225, -Z0 + 0.5, C.wood);
-  block(4.4, -Z0 + 0.5, 0.9, 0.7);
-  for (const [dx, c, r] of [[-0.15, '#f7b6c2', 0.2], [0.1, '#bfe3f5', -0.15], [0, '#fff3b0', 0.05]]) b.box(0.42, 0.012, 0.32, 4.4 + dx, 0.46 + Math.abs(r) * 0.05, -Z0 + 0.5, c, { ry: r });
-  for (const [x, y, c] of [[3.7, 1.6, '#f7b6c2'], [4.4, 1.85, '#bfe3f5'], [5.1, 1.55, '#fff3b0'], [4.5, 1.3, '#cdeccd']]) {
-    b.box(0.5, 0.38, 0.012, x, y, -Z0 + 0.02, c, { rz: (x - 4.4) * 0.06 });
+  b.box(0.8, 0.45, 0.6, 4.6, 0.225, -Z0 + 0.5, C.wood);
+  block(4.6, -Z0 + 0.5, 0.9, 0.7);
+  for (const [dx, c, r] of [[-0.15, '#f7b6c2', 0.2], [0.1, '#bfe3f5', -0.15], [0, '#fff3b0', 0.05]]) b.box(0.42, 0.012, 0.32, 4.6 + dx, 0.46 + Math.abs(r) * 0.05, -Z0 + 0.5, c, { ry: r });
+  for (const [x, y, c] of [[4.0, 1.6, '#f7b6c2'], [4.7, 1.85, '#bfe3f5'], [5.4, 1.55, '#fff3b0'], [4.8, 1.3, '#cdeccd']]) {
+    b.box(0.5, 0.38, 0.012, x, y, -Z0 + 0.02, c, { rz: (x - 4.7) * 0.06 });
     b.box(0.2, 0.14, 0.014, x, y, -Z0 + 0.025, ['#e5484d', '#3b82f6', '#30a46c', '#f5c518'][Math.round(x * 2) % 4]);
   }
   for (const [x, c] of [[-4.9, '#e5484d'], [-4.2, '#3b82f6'], [-3.5, '#f5c518']]) {
@@ -387,7 +398,7 @@ export function buildEscapePress(store, ROOM, EXIT) {
 
   // What moves: the doors (hinged on the west post, swinging away from
   // you), a lamp over each, the levers, the safe's door and what is in it.
-  const state = { open: [false, false, false], levers: [false, false], power: false, safe: false };
+  const state = { open: [false, false, false], levers: [false, false], power: false, safe: false, out: false };
   const lampOff = new THREE.MeshBasicMaterial({ color: C.lampOff }), lampOn = new THREE.MeshBasicMaterial({ color: C.lampOn });
   const doorMat = new THREE.MeshLambertMaterial({ color: C.door });
   const doors = L.walls.map((z, i) => {
@@ -436,6 +447,9 @@ export function buildEscapePress(store, ROOM, EXIT) {
   book.visible = false;
   scene.add(safeHinge, book);
   let safeA = 0;
+  const outLamp = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), lampOff);
+  outLamp.position.set(2.3, 2.45, -Z0 + 0.12);
+  scene.add(outLamp);
 
   const zoneOf = (z) => (z > L.walls[0] ? 0 : z > L.walls[1] ? 1 : z > L.walls[2] ? 2 : 3);
   function tick(dt, pos) {
@@ -458,6 +472,7 @@ export function buildEscapePress(store, ROOM, EXIT) {
     safeA += ((state.safe ? 1 : 0) - safeA) * k;
     safeHinge.rotation.y = -safeA * 1.9;
     book.visible = safeA > 0.2;
+    outLamp.material = state.out ? lampOn : lampOff;
   }
   tick(1, null);
 
@@ -469,8 +484,8 @@ export function buildEscapePress(store, ROOM, EXIT) {
     clerk: { x: L.desk.x, z: L.desk.z, ry: -Math.PI / 2 }, // the owner, behind the desk
     stations: { visitors },
     tick,
-    // The game's state, shown: doors [down, to the press room, to the store
-    // room], the two levers, the power lamps, the safe.
+    // The game's state, shown: doors [down, to the workshop, to the store
+    // room], the two levers, the power lamps, the safe, the back door's lamp.
     escape: { layout: L, set(next) { Object.assign(state, next); } },
   };
 }

@@ -1,14 +1,20 @@
 // Escape rooms (방탈출): the rules, and where a game is kept. The first
-// room is the Euljiro basement, a closed print shop (core/escape-press.js,
-// game/escape-room.js). One to four players, 20 minutes, four stages:
-//   0  the type case: four pieces of type, each a digit with a dot of ink,
-//      and a card with the inks in the order to read them → 4 digits
-//   1  three colour plates over a 3 × 3 grid → the cells all three cover
-//   2  two levers, pulled together (alone: one after the other, quickly)
-//   3  five proof sheets on the drying line, each an arrow and a page
-//      number → the arrows in page order
-// A team's clues are dealt out between its members (piece i is member
-// i mod n's; the order card is the last member's), so they have to talk.
+// room is the Euljiro basement, a closed print shop: "the last print"
+// (core/escape-press.js, game/escape-room.js). One to four players, 25
+// minutes, three rooms, ten puzzles (bit k of a game's `done`):
+//   0 the plate's mirrored digits → the desk drawer
+//   1 the page layout's blanks → the filing cabinet
+//   2 the key, behind the thing the owner's note shows → the workshop
+//   3 the order against the proof: the wrong lines → the toolbox
+//   4 the four inks, loaded in the press's order
+//   5 the type, set backwards
+//   6 the torn order's six pieces: its number → the basement door
+//   7 run the press: three steps in the manual's order, then both levers
+//   8 the dispatch ledger: the one line that fits → the safe
+//   9 the four stamps in the order of the work → the back door, out
+// NEED says what each needs first; 3 to 6 can be done in any order. A
+// team's clues are dealt out between its members (piece i is member
+// i mod n's), so they have to talk.
 //
 // Signed in, the server makes the answers, deals the clues and judges every
 // try (supabase/116_escape.sql: the browser never holds an answer it could
@@ -17,13 +23,18 @@
 //
 // Not in the first download: it comes with game/escape-room.js.
 
-export const ESCAPE = { fee: 5000, mins: 20, hints: 3, max: 4, waitMs: 2000, leverMs: 3000, soloLeverMs: 15000 };
+export const ESCAPE = { fee: 5000, mins: 25, hints: 6, max: 4, waitMs: 2000, leverMs: 3000, soloLeverMs: 15000 };
 export const ESCAPE_ROOMS = { press: { store: 'eulji-press-escape', item: 'escape-press-proof' } };
-export const INKS = ['red', 'blue', 'yellow', 'green'];
-export const INK_COLOR = { red: '#e5484d', blue: '#3b82f6', yellow: '#f5c518', green: '#30a46c' };
-export const DIRS = ['⬆', '➡', '⬇', '⬅']; // 0 up, 1 right, 2 down, 3 left
-export const PLATE_COLOR = ['#22b8cf', '#e64980', '#fcc419']; // cyan, magenta, yellow
-export const LOCK_STAGES = [0, 1, 3];
+export const PUZZLES = 10;
+export const NEED = [0, 1, 2, 4, 4, 4, 4, 56, 64, 384];
+export const LOCKS = [0, 1, 3, 4, 5, 6, 8, 9];
+export const INKS = ['C', 'M', 'Y', 'K'];
+export const INK_COLOR = { C: '#22b8cf', M: '#e64980', Y: '#fcc419', K: '#2a2d31' };
+export const KEY_PROPS = ['calendar', 'apron', 'radio', 'phone', 'trash']; // (the office: where the key may be)
+export const PIECE_PROPS = ['machine', 'inks', 'fuse', 'rolls', 'cutter', 'workbench', 'cart', 'lunch']; // (the workshop: six hide a piece)
+export const STEPS = ['power', 'paper', 'forme'];
+export const WORDS = ['SEOUL', 'EULJI', 'PRINT', 'HANOK', 'MODU'];
+const POOLS = [['100', '250', '300', '500', '750'], ['A4', 'A5', 'A6', 'B5'], ['12.08', '12.16', '12.18', '12.24'], ['1', '2', '4'], ['8', '12', '16'], ['80', '100', '120']];
 
 const shuffle = (a, rnd) => {
   const out = [...a];
@@ -33,42 +44,69 @@ const shuffle = (a, rnd) => {
   }
   return out;
 };
+const pick = (a, rnd) => a[Math.floor(rnd() * a.length)];
+export const has = (done, k) => ((done >> k) & 1) === 1;
+// Open to work on: not done, and what it needs is.
+export const ready = (done, k) => !has(done, k) && (done & NEED[k]) === NEED[k];
 
 // A team's answers (the server's are made the same way: escape_make).
 export function makePuzzle(rnd = Math.random) {
-  const inks = shuffle(INKS, rnd);
-  const types = inks.map((ink) => ({ ink, digit: Math.floor(rnd() * 10) }));
-  const order = shuffle(inks, rnd);
-  const keep = new Set(shuffle([0, 1, 2, 3, 4, 5, 6, 7, 8], rnd).slice(0, 3));
-  const plates = [0, 0, 0];
-  for (let i = 0; i < 9; i++) {
-    const r = keep.has(i) ? 7 : [0, 1, 2, 4, 3, 5, 6][Math.floor(rnd() * 7)]; // (never all three by chance)
-    for (let j = 0; j < 3; j++) if ((r >> j) & 1) plates[j] |= 1 << i;
+  const digit = () => Math.floor(rnd() * 10);
+  const plate = [digit(), digit(), digit()];
+  const stamps = [digit(), digit(), digit(), digit()];
+  // A sheet of N pages: the two numbers side by side add up to N + 1.
+  const pagesN = pick([8, 12, 16], rnd);
+  const rows = [[pagesN, 1], [2, pagesN - 1], [pagesN - 2, 3], [4, pagesN - 3]];
+  let a1 = '';
+  for (const i of shuffle([0, 1, 2, 3], rnd).slice(0, 2).sort()) {
+    const j = Math.floor(rnd() * 2);
+    a1 += rows[i][j];
+    rows[i][j] = 0;
   }
-  const pages = shuffle([1, 2, 3, 4, 5], rnd);
-  const sheets = pages.map((page) => ({ page, dir: Math.floor(rnd() * 4) }));
-  return { types, order, plates, sheets };
+  const wrong = shuffle([0, 1, 2, 3, 4, 5], rnd).slice(0, 2 + Math.floor(rnd() * 2)).sort();
+  const order = POOLS.map((pool, i) => (i === 4 ? String(pagesN) : pick(pool, rnd)));
+  const proof = order.map((v, i) => (wrong.includes(i) ? pick(POOLS[i].filter((x) => x !== v), rnd) : v));
+  const nums = shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9], rnd);
+  const tins = shuffle(INKS, rnd).map((ink, i) => ({ ink, num: nums[i] }));
+  const inkSeq = shuffle(INKS, rnd);
+  const word = pick(WORDS, rnd);
+  const no = 100 + Math.floor(rnd() * 900), no2 = no > 500 ? no - 2 : no + 2;
+  const qty2 = pick(POOLS[0].filter((x) => x !== order[0]), rnd), size2 = pick(POOLS[1].filter((x) => x !== order[1]), rnd);
+  const memo = pick(KEY_PROPS, rnd);
+  const stores = shuffle(Array.from({ length: 900 }, (_, i) => 100 + i), rnd).slice(0, 6);
+  const ledger = shuffle([[no, order[0], order[1]], [no2, order[0], order[1]], [no, qty2, order[1]], [no, order[0], size2], [no2, qty2, order[1]], [no, qty2, size2]]
+    .map(([n, qty, size], i) => ({ no: n, qty, size, store: stores[i] })), rnd);
+  return {
+    plate, pagesN, rows, stamps, memo, order, proof, tins,
+    seq: inkSeq.map((ink) => tins.find((x) => x.ink === ink).num),
+    word, tiles: shuffle(word.split(''), rnd), hide: shuffle(PIECE_PROPS, rnd).slice(0, 6), manual: shuffle(STEPS, rnd), ledger,
+    ans: [plate.join(''), a1, memo, wrong.map((i) => i + 1).join(''), inkSeq.join(''), word.split('').reverse().join(''), String(no), null, String(stores[0]), stamps.join('')],
+  };
 }
 
-// The right answer of a lock stage, as it is sent.
-export function answerOf(p, stage) {
-  if (stage === 0) return p.order.map((ink) => p.types.find((x) => x.ink === ink).digit).join('');
-  if (stage === 1) return String(p.plates[0] & p.plates[1] & p.plates[2]);
-  if (stage === 3) return [...p.sheets].sort((a, b) => a.page - b.page).map((s) => s.dir).join('');
-  return null;
-}
-
-// My pieces of a stage's clue: member `me` of n (away: members whose
-// pieces everyone sees). A piece that is not mine is null.
-export function cluesFor(p, stage, me, n, away = []) {
+// My pieces of the clues of every puzzle reached: member `me` of n (away:
+// members whose pieces everyone sees). A piece that is not mine is null.
+export function cluesFor(p, done, me, n, { away = [], found = [] } = {}) {
   const mine = (i) => i % n === me || away.includes(i % n);
-  if (stage === 0) return { types: p.types.map((x, i) => (mine(i) ? x : null)), order: mine(n - 1) ? p.order : null };
-  if (stage === 1) return { plates: p.plates.map((x, i) => (mine(i) ? x : null)) };
-  if (stage === 3) return { sheets: p.sheets.map((x, i) => (mine(i) ? x : null)) };
-  return {};
+  const deal = (a) => a.map((x, i) => (mine(i) ? x : null));
+  const out = { plate: deal(p.plate), stamps: {} };
+  if (has(done, 0)) { out.pages = { n: p.pagesN, rows: deal(p.rows) }; out.stamps.in = p.stamps[0]; }
+  if (has(done, 1)) { out.memo = p.memo; out.stamps.set = p.stamps[1]; }
+  if (has(done, 2)) {
+    const got = (i) => found.includes(p.hide[i]);
+    Object.assign(out, {
+      order: mine(0) ? p.order : null, proof: mine(1) ? p.proof : null, tins: deal(p.tins), seq: mine(n - 1) ? p.seq : null,
+      word: mine(0) ? p.word : null, tiles: p.tiles, found: [...found],
+      slip: { no: [0, 1, 2].map((i) => (got(i) ? p.ans[6][i] : null)), qty: got(3) ? p.order[0] : null, size: got(4) ? p.order[1] : null },
+    });
+  }
+  if (has(done, 3)) { out.manual = p.manual; out.stamps.proof = p.stamps[2]; }
+  if (has(done, 6)) out.ledger = deal(p.ledger);
+  if (has(done, 7)) out.stamps.print = p.stamps[3];
+  return out;
 }
 
-export const starsFor = (hints) => Math.max(1, 3 - hints);
+export const starsFor = (hints) => (hints === 0 ? 3 : hints <= 3 ? 2 : 1);
 export const clockText = (ms) => {
   const s = Math.max(0, Math.ceil(ms / 1000));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
@@ -86,20 +124,25 @@ export class LocalEscape {
     const r = this.run;
     if (!r) return null;
     if (r.state === 'playing' && this.now() >= r.endsAt) r.state = 'fail';
+    const on = r.state === 'playing';
     return {
       id: r.id, room: r.room, state: r.state, leader: true, me: 0, quit: false, paid: true, names: [''], n: 1,
-      stage: r.stage, hints: r.hints, hint_max: ESCAPE.hints, hinted: [...r.hinted], ends_at: r.endsAt,
+      done: r.done, step: r.step, tries: r.tries, hints: r.hints, hint_max: ESCAPE.hints, hint_lv: [...r.hintLv], ends_at: r.endsAt,
       wait_ms: Math.max(0, r.waitUntil - this.now()),
       levers: r.leverAt.map((at) => at != null && this.now() - at < ESCAPE.soloLeverMs),
-      clue: r.state === 'playing' ? cluesFor(r.puz, r.stage, 0, 1) : null,
-      result: r.state === 'clear' ? { ms: r.ms, stars: starsFor(r.hints), hints: r.hints, team: 1, first: false } : null,
+      clue: on ? cluesFor(r.puz, r.done, 0, 1, { found: r.found }) : null,
+      reveal: on ? Object.fromEntries(r.hintLv.map((lv, k) => [k, lv >= 3 ? (k === 7 ? r.puz.manual : r.puz.ans[k]) : null]).filter(([, v]) => v != null)) : null,
+      result: r.state === 'clear' ? { ms: r.ms, stars: starsFor(r.hints), hints: r.hints, team: 1, tries: r.tries, first: false } : null,
     };
   }
   async state() {
     return { open: true, local: true, fee: ESCAPE.fee, mins: ESCAPE.mins, now: this.now(), cleared: false, best_ms: null, lobbies: [], run: this._view() };
   }
+  _fresh(room) {
+    return { id: 'local', room, state: 'lobby', done: 0, step: 0, found: [], tries: 0, hints: 0, hintLv: Array(PUZZLES).fill(0), endsAt: 0, waitUntil: 0, leverAt: [null, null] };
+  }
   async open(room) {
-    this.run = { id: 'local', room, state: 'lobby', stage: 0, hints: 0, hinted: [], endsAt: 0, waitUntil: 0, leverAt: [null, null] };
+    this.run = this._fresh(room);
     return { run: 'local' };
   }
   async join() { return { error: 'gone' }; }
@@ -113,7 +156,7 @@ export class LocalEscape {
     if (!r || r.state !== 'lobby') return { error: 'gone' };
     if (this.wallet.coins < ESCAPE.fee) return { error: 'poor' };
     this.wallet.take(ESCAPE.fee, note);
-    Object.assign(r, { state: 'playing', puz: makePuzzle(this.rnd), stage: 0, hints: 0, hinted: [], startedAt: this.now(), endsAt: this.now() + ESCAPE.mins * 60000, waitUntil: 0, tries: 0, leverAt: [null, null] });
+    Object.assign(r, this._fresh(r.room), { state: 'playing', puz: makePuzzle(this.rnd), startedAt: this.now(), endsAt: this.now() + ESCAPE.mins * 60000 });
     return { run: r.id, price: ESCAPE.fee };
   }
   async enter() { return { price: 0 }; }
@@ -123,38 +166,58 @@ export class LocalEscape {
     if (this.now() >= r.endsAt) { r.state = 'fail'; return null; }
     return r;
   }
-  async tryLock(_run, answer) {
+  async tryLock(_run, k, answer) {
     const r = this._playing();
     if (!r) return { error: 'gone' };
-    if (!LOCK_STAGES.includes(r.stage)) return { error: 'stage' };
+    if (!LOCKS.includes(k)) return { error: 'bad' };
+    if (!ready(r.done, k)) return { error: 'stage', done: r.done };
     if (this.now() < r.waitUntil) return { error: 'wait', wait_ms: r.waitUntil - this.now() };
-    if (String(answer) === answerOf(r.puz, r.stage)) {
-      r.stage += 1;
-      if (r.stage === 4) { r.state = 'clear'; r.ms = this.now() - r.startedAt; }
-      return { right: true, stage: r.stage };
+    if (String(answer) === r.puz.ans[k]) {
+      r.done |= 1 << k;
+      if (k === 9) { r.state = 'clear'; r.ms = this.now() - r.startedAt; }
+      return { right: true, done: r.done };
     }
     r.tries += 1;
     const wait = r.tries % 5 === 0 ? 10000 : ESCAPE.waitMs;
     r.waitUntil = this.now() + wait;
-    return { right: false, stage: r.stage, wait_ms: wait };
+    return { right: false, done: r.done, wait_ms: wait };
+  }
+  async search(_run, prop) {
+    const r = this._playing();
+    if (!r) return { error: 'gone' };
+    let key = false, piece = false;
+    if ((r.done & 6) === 2 && prop === r.puz.memo) { key = true; r.done |= 4; }
+    else if (has(r.done, 2) && r.puz.hide.includes(prop) && !r.found.includes(prop)) { piece = true; r.found.push(prop); }
+    return { key, piece, found: r.found.length, done: r.done };
+  }
+  async step(_run, what) {
+    const r = this._playing();
+    if (!r) return { error: 'gone' };
+    if ((r.done & 56) !== 56 || has(r.done, 7)) return { error: 'stage', done: r.done };
+    if (r.step >= 3) return { right: true, step: 3 };
+    if (what === r.puz.manual[r.step]) { r.step += 1; return { right: true, step: r.step }; }
+    r.step = 0;
+    return { right: false, step: 0 };
   }
   async lever(_run, i) {
     const r = this._playing();
     if (!r) return { error: 'gone' };
-    if (r.stage !== 2) return { error: 'stage' };
+    if (r.step < 3 || has(r.done, 7)) return { error: 'stage', done: r.done };
     r.leverAt[i] = this.now();
     const open = r.leverAt.every((at) => at != null) && Math.abs(r.leverAt[0] - r.leverAt[1]) <= ESCAPE.soloLeverMs;
-    if (open) r.stage = 3;
-    return { open, stage: r.stage, ms: ESCAPE.soloLeverMs, two: false };
+    if (open) r.done |= 128;
+    return { open, done: r.done, ms: ESCAPE.soloLeverMs, two: false };
   }
-  async hint() {
+  async hint(_run, k) {
     const r = this._playing();
     if (!r) return { error: 'gone' };
-    if (r.hinted.includes(r.stage)) return { stage: r.stage, hints: r.hints };
-    if (r.hints >= ESCAPE.hints) return { error: 'none' };
+    if (!(k >= 0 && k < PUZZLES)) return { error: 'bad' };
+    if (!ready(r.done, k)) return { error: 'stage', done: r.done };
+    if (r.hintLv[k] >= 3) return { k, level: 3, hints: r.hints };
+    if (r.hints >= ESCAPE.hints) return { error: 'none', level: r.hintLv[k] };
     r.hints += 1;
-    r.hinted.push(r.stage);
-    return { stage: r.stage, hints: r.hints };
+    r.hintLv[k] += 1;
+    return { k, level: r.hintLv[k], hints: r.hints };
   }
 }
 
@@ -194,7 +257,9 @@ export class SupabaseEscape {
   }
   begin(op, run, note) { return this._paid('escape_begin', op, run, note); }
   enter(op, run, note) { return this._paid('escape_enter', op, run, note); }
-  tryLock(run, answer) { return this._call('escape_try', { p_run: run, p_answer: String(answer) }); }
+  tryLock(run, k, answer) { return this._call('escape_try', { p_run: run, p_k: k, p_answer: String(answer) }); }
+  search(run, prop) { return this._call('escape_search', { p_run: run, p_prop: prop }); }
+  step(run, what) { return this._call('escape_step', { p_run: run, p_what: what }); }
   lever(run, i) { return this._call('escape_lever', { p_run: run, p_i: i }); }
-  hint(run) { return this._call('escape_hint', { p_run: run }); }
+  hint(run, k) { return this._call('escape_hint', { p_run: run, p_k: k }); }
 }

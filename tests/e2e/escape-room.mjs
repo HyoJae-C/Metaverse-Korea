@@ -1,7 +1,7 @@
 // End-to-end check: the Euljiro basement escape room, alone and with no
 // server (the game's own keeper: core/escape-rules.js). Make a team at the
 // desk, pay, go down, read each clue off the screen the way a player would,
-// open the three locks and pull the two levers, and get out.
+// solve the ten puzzles and get out.
 //   npm run build && npx vite preview --port 4173 &
 //   node tests/e2e/escape-room.mjs http://localhost:4173/ [screenshot dir]
 import { chromium } from 'playwright';
@@ -53,61 +53,129 @@ try {
   const paid = before - await page.evaluate(() => __mk.wallet.coins);
   if (paid !== 5000) throw new Error('the game cost ' + paid);
 
-  // The type room: the digits (mirrored on screen) by their ink, the card's order.
-  await actAt(L.types.x, L.types.z, '🔍');
-  await page.waitForSelector('.esc-type');
-  await shot('types');
-  const types = await page.$$eval('.esc-type', (els) => els.map((e) => [e.querySelector('i').style.background, e.querySelector('b').textContent]));
-  await actAt(L.order.x, L.order.z, '🔍');
-  await page.waitForSelector('.esc-ink');
-  await shot('order');
-  const order = await page.$$eval('.esc-ink', (els) => els.map((e) => e.style.background));
-  const code = order.map((ink) => types.find(([c]) => c === ink)[1]);
-  await actAt(L.keypad.x, L.keypad.z, '🔒');
-  await page.waitForSelector('.esc-keys');
-  // A wrong code first: the lock jams, the door stays shut.
-  const wrong = code.map((d) => String((Number(d) + 1) % 10));
-  for (const d of wrong) await page.click(`.esc-keys button:text-is("${d}")`);
-  await page.click('.esc-panel .primary');
-  await page.waitForSelector('.esc-read.bad', { timeout: 5000 });
-  if (await page.evaluate(() => __mk.escape.state.run.stage) !== 0) throw new Error('a wrong code opened the door');
-  await page.waitForTimeout(2200);
-  for (const d of code) await page.click(`.esc-keys button:text-is("${d}")`);
-  await shot('keypad');
-  await page.click('.esc-panel .primary');
-  await page.waitForFunction(() => __mk.escape.state.run.stage === 1, null, { timeout: 10000 });
+  const done = () => page.evaluate(() => __mk.escape.state.run.done);
+  const until = (bit) => page.waitForFunction((b) => (__mk.escape.state.run.done & b) === b, bit, { timeout: 10000 });
+  // Investigate a thing: stand by it (wherever it is the nearest) and press the button.
+  const look = async (id) => {
+    const q = L.props.find((x) => x.id === id);
+    await page.evaluate(() => __mk.escape.close());
+    for (const [dx, dz] of [[0, 0], [0.5, 0], [-0.5, 0], [0, 0.5], [0, -0.5], [0.8, 0.8], [-0.8, 0.8], [0.8, -0.8], [-0.8, -0.8], [1.1, 0], [-1.1, 0], [0, 1.1], [0, -1.1]]) {
+      await page.evaluate(([px, pz]) => __mk.place(px, pz), [q.x + dx, q.z + dz]);
+      await page.waitForTimeout(120);
+      if (!/🔍|✨/.test(await page.evaluate(() => __mk.action() || ''))) continue;
+      await page.evaluate(() => __mk.act());
+      await page.waitForFunction(() => __mk.escape.open, null, { timeout: 5000 });
+      await page.waitForTimeout(250);
+      if (await page.evaluate(() => __mk.escape.viewing) === id) return;
+      await page.evaluate(() => __mk.escape.close());
+    }
+    throw new Error('could not reach ' + id);
+  };
+  const type = async (digits) => { for (const d of String(digits)) await page.click(`.esc-keys button:text-is("${d}")`); };
+  const open = () => page.click('.esc-panel .esc-btns .primary');
+  const cells = (sel) => page.$$eval(sel, (rows) => rows.map((r) => [...r.children].map((c) => c.textContent)));
 
-  // The press room: the cells all three plates colour.
-  await actAt(L.plates.x, L.plates.z, '🔍');
-  await page.waitForSelector('.esc-clue > .esc-grid');
-  await shot('plates');
-  const plates = await page.$$eval('.esc-clue > .esc-grid', (els) => els.map((g) => [...g.children].map((c) => !!c.style.background)));
-  const cells = [0, 1, 2, 3, 4, 5, 6, 7, 8].filter((i) => plates.every((p) => p[i]));
-  await actAt(L.pad.x - 1.2, L.pad.z, '🔒');
-  await page.waitForSelector('.esc-grid.big');
-  for (const i of cells) await page.click(`.esc-grid.big button:nth-child(${i + 1})`);
-  await shot('pad');
-  await page.click('.esc-panel .primary');
-  await page.waitForFunction(() => __mk.escape.state.run.stage === 2, null, { timeout: 10000 });
-  // The levers: one, then the other (alone, in time).
+  // 0 The office: the plate reads backwards; the mirror shows it right.
+  await look('plate');
+  await page.waitForSelector('.esc-flip .esc-type');
+  await shot('plate');
+  await look('mirror');
+  const code = (await page.$$eval('.esc-type', (els) => els.map((e) => e.textContent))).join('');
+  await shot('mirror');
+  await look('desk');
+  // A wrong code first: the lock jams, the drawer stays shut.
+  await type(code.split('').map((d) => (Number(d) + 1) % 10).join(''));
+  await open();
+  await page.waitForSelector('.esc-read.bad', { timeout: 5000 });
+  if (await done() !== 0) throw new Error('a wrong code opened the drawer');
+  await page.waitForTimeout(2200);
+  await type(code);
+  await shot('drawer');
+  await open();
+  await until(1);
+  // 1 The page layout: two numbers in a row add up to the same.
+  await look('cabinet');
+  const rows = await cells('.esc-table > div');
+  const sum = rows.map((r) => r.map(Number)).find((r) => r.every((n) => n > 0)).reduce((x, y) => x + y);
+  await shot('pages');
+  await type(rows.filter((r) => r.includes('?')).map((r) => sum - Number(r.find((x) => x !== '?'))).join(''));
+  await open();
+  await until(2);
+  // 2 The note in the bag shows where the key is.
+  await page.click('.esc-hud button:text-is("🎒")');
+  await page.waitForSelector('.esc-item .esc-big');
+  await shot('bag');
+  const memo = await page.textContent('.esc-item .esc-big');
+  await look(Object.entries({ calendar: '📅', apron: '🥼', radio: '📻', phone: '☎️', trash: '🗑️' }).find(([, icon]) => memo.includes(icon))[0]);
+  await until(4);
+  await shot('key');
+  // 3 The workshop: the proof against the order.
+  await look('lighttable');
+  const order = (await cells('.esc-table > div')).map((r) => r[2]);
+  await shot('order');
+  await look('cart');
+  const proof = (await cells('.esc-table > div')).map((r) => r[2]);
+  await look('workbench');
+  await type(order.map((v, i) => (v !== proof[i] ? i + 1 : '')).join(''));
+  await open();
+  await until(8);
+  // 4 The inks, in the order of the numbers on the press.
+  await look('inks');
+  const tins = await page.$$eval('.esc-tin', (els) => els.map((e) => [e.firstChild.textContent, e.querySelector('small').textContent]));
+  await shot('tins');
+  await look('machine');
+  const seq = (await page.textContent('.esc-read')).split('▶').map((x) => x.trim());
+  for (const n of seq) await page.click(`.esc-keys button:text-is("${tins.find((x) => x[1] === n)[0]}")`);
+  await shot('press');
+  await open();
+  await until(16);
+  // 5 The type, set backwards.
+  await look('plate');
+  const word = await page.textContent('.esc-read');
+  for (const ch of word.split('').reverse()) await page.click(`.esc-keys button:not([disabled]):text-is("${ch}")`);
+  await shot('type');
+  await open();
+  await until(32);
+  // 6 Six pieces of the torn order, somewhere in the workshop.
+  for (const id of ['machine', 'inks', 'fuse', 'rolls', 'cutter', 'workbench', 'cart', 'lunch']) await look(id);
+  await look('gate');
+  const no = (await page.textContent('.esc-read')).replace(/\D/g, '');
+  if (no.length !== 3) throw new Error('the torn order reads ' + no);
+  await shot('slip');
+  await type(no);
+  await open();
+  await until(64);
+  // 7 The press: the manual's three steps, then both levers (alone, one after the other).
+  await page.click('.esc-hud button:text-is("🎒")');
+  const manual = await page.textContent('.esc-item .esc-big');
+  await shot('manual');
+  const at = { '⚡': 'fuse', '📄': 'cart', '🔠': 'machine' };
+  for (const icon of manual.split('▶').slice(0, 3).map((x) => x.trim())) {
+    await look(at[icon]);
+    await page.click(`.esc-panel button.primary:has-text("${icon}")`);
+    await page.waitForTimeout(500);
+  }
+  await page.evaluate(() => __mk.escape.close());
   await actAt(L.levers[0].x + 1, L.levers[0].z, '🕹️');
   await page.waitForTimeout(400);
   await shot('lever');
   await actAt(L.levers[1].x - 1, L.levers[1].z, '🕹️');
-  await page.waitForFunction(() => __mk.escape.state.run.stage === 3, null, { timeout: 10000 });
-
-  for (const [name, x, z] of [['room-type', 0, 9.5], ['room-press', 0, -1.5], ['room-store', 0, -11]]) { await page.evaluate(([px, pz]) => __mk.goto(px, pz, Math.PI), [x, z]); await shot(name); }
-  // The store room: the arrows in page order, into the safe.
-  await actAt(L.sheets.x, L.sheets.z, '🔍');
-  await page.waitForSelector('.esc-sheet');
-  await shot('sheets');
-  const sheets = await page.$$eval('.esc-sheet', (els) => els.map((e) => [Number(e.querySelector('small').textContent.slice(2)), e.firstChild.textContent]));
-  const arrows = sheets.sort((a, b) => a[0] - b[0]).map((s) => s[1]);
-  await actAt(L.safe.x, L.safe.z + 1.6, '🔒');
-  await page.waitForSelector('.esc-keys.dirs');
-  for (const a of arrows) await page.click(`.esc-keys.dirs button:text-is("${a}")`);
-  await shot('safe');
-  await page.click('.esc-panel .primary');
+  await until(128);
+  for (const [name, x, z] of [['room-office', 0, 9.5], ['room-workshop', 0, -1.5], ['room-store', 0, -11]]) { await page.evaluate(([px, pz]) => __mk.goto(px, pz, Math.PI), [x, z]); await shot(name); }
+  // 8 The ledger: the line that fits the order → the safe.
+  await look('ledger');
+  const line = (await cells('.esc-table > div')).find((r) => r[0].endsWith(no) && r[1].endsWith(' ' + order[0]) && r[2].endsWith(' ' + order[1]));
+  await shot('ledger');
+  await look('safe');
+  await type(line[3].replace(/\D/g, ''));
+  await open();
+  await until(256);
+  // 9 The four stamps, in the order of the work → out.
+  await look('backdoor');
+  const stamps = await page.$$eval('.esc-type.sm', (els) => els.map((e) => e.firstChild.textContent));
+  await shot('stamps');
+  await type(stamps.join(''));
+  await open();
   await page.waitForSelector('.esc-stars', { timeout: 10000 });
   await shot('out');
   const end = await page.evaluate(() => __mk.escape.state.run);

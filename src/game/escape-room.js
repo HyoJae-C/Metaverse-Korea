@@ -1,9 +1,11 @@
 // Escape rooms (방탈출): the Euljiro basement, a closed print shop. Make a
 // team at the front desk (one to four; friends walk in and join), go down
-// and get out in 20 minutes: read the type case, lay the colour plates over
-// each other, pull the two levers together, open the safe with the proof
-// sheets' arrows. A team's clues are dealt out between its members: each
-// sees only their own pieces, so they tell each other in chat.
+// and finish the shop's last order in 25 minutes: ten puzzles in three
+// rooms (core/escape-rules.js lists them). Everything is done by looking
+// into the things in the room ("조사하기"): a thing tells its line of the
+// story, and may hold a clue, a lock or a step. A team's clues are dealt out
+// between its members: each sees only their own pieces, so they tell each
+// other in chat.
 // Rules and where a game is kept: core/escape-rules.js (signed in, the
 // server makes the answers and judges every try: supabase/116_escape.sql);
 // the room: core/escape-press.js.
@@ -12,7 +14,7 @@
 import { t } from '../core/i18n.js';
 import { won } from '../core/money.js';
 import { newOpId } from '../core/wallet.js';
-import { ESCAPE_ROOMS, INK_COLOR, DIRS, PLATE_COLOR, LOCK_STAGES, LocalEscape, SupabaseEscape, clockText } from '../core/escape-rules.js';
+import { ESCAPE_ROOMS, INKS, INK_COLOR, KEY_PROPS, PIECE_PROPS, PUZZLES, LocalEscape, SupabaseEscape, clockText, has, ready } from '../core/escape-rules.js';
 
 const ROOM = 'press';
 const POLL_MS = 2500;
@@ -31,8 +33,8 @@ const STYLE = `
 .esc-hud { position: absolute; left: 50%; transform: translateX(-50%); top: max(64px, calc(env(safe-area-inset-top) + 58px)); z-index: 6; display: flex; align-items: center; gap: 10px; padding: 6px 8px 6px 14px; border-radius: 999px; background: rgba(35, 38, 43, 0.92); color: #fff; font-weight: 800; white-space: nowrap; }
 .esc-hud .clock { font-size: 18px; font-variant-numeric: tabular-nums; min-width: 52px; }
 .esc-hud .clock.low { color: #ff8a80; }
-.esc-hud .dots { display: flex; gap: 5px; }
-.esc-hud .dots i { width: 10px; height: 10px; border-radius: 50%; background: rgba(255, 255, 255, 0.25); }
+.esc-hud .dots { display: flex; gap: 3px; }
+.esc-hud .dots i { width: 7px; height: 7px; border-radius: 50%; background: rgba(255, 255, 255, 0.25); }
 .esc-hud .dots i.done { background: #3fd07a; }
 .esc-hud .dots i.now { background: #f5c518; }
 .esc-hud button { padding: 6px 10px; border-radius: 999px; background: rgba(255, 255, 255, 0.14); color: #fff; font: inherit; font-size: 14px; }
@@ -43,6 +45,17 @@ const STYLE = `
 .esc-dark { background: #3a3d42 !important; color: #8d939b !important; box-shadow: inset 0 0 0 3px #2a2d31 !important; font-size: 26px !important; }
 .esc-ink { width: 40px; height: 40px; border-radius: 50%; box-shadow: inset 0 -4px 0 rgba(0, 0, 0, 0.18); }
 .esc-arrow { align-self: center; color: var(--ink-soft); font-weight: 900; }
+.esc-type.sm { width: 46px; height: 58px; font-size: 30px; }
+.esc-flip { transform: scaleX(-1); }
+.esc-table { display: grid; gap: 4px; margin: 10px auto; width: min(300px, 100%); }
+.esc-table > div { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; align-items: center; text-align: center; padding: 7px 8px; border-radius: 8px; background: #efe7d2; color: #4a3520; font-weight: 800; font-variant-numeric: tabular-nums; }
+.esc-table > div.esc-dark { text-align: center; }
+.esc-table b { color: #b9473a; }
+.esc-tin { width: 54px; padding: 8px 0 6px; border-radius: 10px 10px 6px 6px; color: #fff; font-weight: 900; text-align: center; font-size: 15px; box-shadow: inset 0 -5px 0 rgba(0, 0, 0, 0.22); border: 0; font-family: inherit; }
+.esc-tin small { display: block; font-size: 22px; }
+.esc-item { margin: 8px 0; padding: 10px 12px; border-radius: 12px; background: #fff; border: 2px solid rgba(0, 0, 0, 0.06); }
+.esc-item > b { display: block; margin-bottom: 4px; }
+.esc-big { font-size: 30px; text-align: center; letter-spacing: 3px; }
 .esc-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; width: 108px; padding: 6px; border-radius: 10px; background: #fdf6e0; box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.12); }
 .esc-grid i { aspect-ratio: 1; border-radius: 4px; background: rgba(0, 0, 0, 0.05); }
 .esc-grid.big { width: 210px; gap: 8px; padding: 12px; background: #23262b; }
@@ -83,14 +96,14 @@ export function createEscapeRoom(game) {
   panel.hidden = true;
   const hud = el('div', 'esc-hud');
   hud.hidden = true;
-  const clock = el('span', 'clock'), dots = el('span', 'dots'), hintBtn = el('button', null, '💡'), quitBtn = el('button', null, '🏳️');
-  for (let i = 0; i < 4; i++) dots.append(el('i'));
-  hud.append(clock, dots, hintBtn, quitBtn);
+  const clock = el('span', 'clock'), dots = el('span', 'dots'), bagBtn = el('button', null, '🎒'), hintBtn = el('button', null, '💡'), quitBtn = el('button', null, '🏳️');
+  for (let i = 0; i < PUZZLES; i++) dots.append(el('i'));
+  hud.append(clock, dots, bagBtn, hintBtn, quitBtn);
   const root = document.getElementById('hud') || document.body;
   root.append(panel, hud);
 
   let keeper = null, st = null, runId = null, offset = 0, busy = false;
-  let pollTimer = 0, clockTimer = 0, view = null, deskSig = '', lastStage = -1, lastState = null, quitAsk = 0;
+  let pollTimer = 0, clockTimer = 0, view = null, deskSig = '', lastDone = -1, lastState = null, quitAsk = 0;
   const pulled = [0, 0]; // (my own pulls, shown at once)
   const seen = new Set(); // (things looked at closely this visit)
   const store = () => {
@@ -124,14 +137,14 @@ export function createEscapeRoom(game) {
     return b;
   }
 
-  // What the room shows: doors [down, press room, store room], levers, safe.
+  // What the room shows: doors [down, workshop, store room], levers, safe.
   function dress() {
     const r = run(), b = room();
     if (!b) return;
     const now = Date.now();
-    if (r?.state === 'clear') b.set({ open: [true, true, true], levers: [true, true], power: true, safe: true });
-    else if (playing()) b.set({ open: [true, r.stage >= 1, r.stage >= 3], levers: r.stage >= 3 ? [true, true] : [0, 1].map((i) => !!r.levers?.[i] || now - pulled[i] < 3000), power: r.stage >= 2, safe: false });
-    else b.set({ open: [false, false, false], levers: [false, false], power: false, safe: false });
+    if (r?.state === 'clear') b.set({ open: [true, true, true], levers: [true, true], power: true, safe: true, out: true });
+    else if (playing()) b.set({ open: [true, has(r.done, 2), has(r.done, 6)], levers: has(r.done, 7) ? [true, true] : [0, 1].map((i) => !!r.levers?.[i] || now - pulled[i] < 3000), power: r.step >= 3 || has(r.done, 7), safe: has(r.done, 8), out: false });
+    else b.set({ open: [false, false, false], levers: [false, false], power: false, safe: false, out: false });
   }
   function drawHud() {
     const on = playing();
@@ -140,7 +153,7 @@ export function createEscapeRoom(game) {
     const ms = leftMs(), r = run();
     clock.textContent = '⏱ ' + clockText(ms);
     clock.classList.toggle('low', ms < 120000);
-    [...dots.children].forEach((d, i) => { d.className = i < r.stage ? 'done' : i === r.stage ? 'now' : ''; });
+    [...dots.children].forEach((d, i) => { d.className = has(r.done, i) ? 'done' : ready(r.done, i) ? 'now' : ''; });
     hintBtn.textContent = `💡 ${r.hint_max - r.hints}`;
   }
 
@@ -156,10 +169,10 @@ export function createEscapeRoom(game) {
     dress();
     drawHud();
     const state = r?.state || null;
-    if (r && playing() && lastStage >= 0 && r.stage > lastStage && lastState === 'playing') {
-      game.sfx?.door?.();
-      game.toast(t('escape.stage.' + r.stage));
-      if (view?.stage != null && view.stage !== r.stage) close();
+    if (r && playing() && lastDone >= 0 && r.done !== lastDone && lastState === 'playing') {
+      for (let k = 0; k < PUZZLES; k++) if (has(r.done, k) && !has(lastDone, k)) solved(k);
+      if (view?.kind === 'prop' && !view.typing) drawProp(); // (what this thing holds may have changed)
+      else if (view?.kind === 'bag') showBag();
     }
     if (state !== lastState) {
       if (state === 'clear' && lastState === 'playing') showResult();
@@ -170,7 +183,7 @@ export function createEscapeRoom(game) {
     const sig = JSON.stringify([st.open, st.fee, st.lobbies, st.cleared, r && [r.state, r.names, r.paid, r.leader, r.quit]]);
     if (view?.kind === 'desk' && sig !== deskSig) drawDesk();
     deskSig = sig;
-    lastStage = r ? r.stage : -1;
+    lastDone = r ? r.done : -1;
     lastState = state;
     schedule();
   }
@@ -186,6 +199,7 @@ export function createEscapeRoom(game) {
     if (!playing() && clockTimer) { clearInterval(clockTimer); clockTimer = 0; }
   }
   async function call(fn) {
+    for (let i = 0; busy && i < 100; i++) await new Promise((res) => setTimeout(res, 40)); // (one move at a time)
     if (busy) return { error: 'skip' };
     busy = true;
     const r = await fn(store());
@@ -262,130 +276,118 @@ export function createEscapeRoom(game) {
     game.refreshWallet?.();
     game.sfx?.door?.();
     close();
-    lastState = 'playing'; lastStage = 0; // (the first look at the game is no "next room" news)
+    lastState = 'playing'; lastDone = 0; // (the first look at the game is no news)
     await refresh();
     game.toast(t('escape.go'));
   }
 
-  // --- Clues ---------------------------------------------------------------
+  // --- What a clue looks like ----------------------------------------------
   const dark = (cls) => el('div', cls + ' esc-dark', '🔦');
-  function grid(mask, color, big) {
-    const g = el('div', 'esc-grid' + (big ? ' big' : ''));
-    for (let i = 0; i < 9; i++) { const c = el('i'); if ((mask >> i) & 1) c.style.background = color; g.append(c); }
-    return g;
+  const say = (key, o) => hint(t('escape.say.' + key, o));
+  const row = (...kids) => { const r = el('div', 'esc-clue'); r.append(...kids); return r; };
+  const STAMPS = [['in', '📥'], ['set', '🔠'], ['proof', '✏️'], ['print', '🖨️']];
+  const STEP_ICON = { power: '⚡', paper: '📄', forme: '🔠' };
+  const MEMO_ICON = { calendar: '📅', apron: '🥼', radio: '📻', phone: '☎️', trash: '🗑️' };
+  const LINE_ICON = ['📦', '📄', '📅', '🎨', '📖', '⚖️'];
+  // The plate's digits: as they are cut (the whole plate mirrored), or in the mirror.
+  function plateRow(c, flipped) {
+    const r = row();
+    if (flipped) r.classList.add('esc-flip');
+    for (const d of c.plate) r.append(d == null ? dark('esc-type') : el('div', 'esc-type', String(d)));
+    return r;
   }
-  function showClue(kind) {
-    const r = run(), c = r?.clue;
-    if (!c) return;
-    view = { kind, stage: r.stage };
-    const row = el('div', 'esc-clue');
-    let some = true;
-    if (kind === 'types') {
-      frame('🔍 ' + t('escape.look.types'));
-      some = c.types.some(Boolean);
-      for (const x of c.types) {
-        if (!x) { row.append(dark('esc-type')); continue; }
-        const d = el('div', 'esc-type');
-        const ink = el('i');
-        ink.style.background = INK_COLOR[x.ink];
-        d.append(el('b', null, String(x.digit)), ink);
-        row.append(d);
-      }
-      panel.append(row, hint(t('escape.say.types')));
-    } else if (kind === 'order') {
-      frame('🔍 ' + t('escape.look.order'));
-      some = !!c.order;
-      if (c.order) c.order.forEach((ink, i) => {
-        if (i) row.append(el('span', 'esc-arrow', '▶'));
-        const d = el('div', 'esc-ink');
-        d.style.background = INK_COLOR[ink];
-        row.append(d);
-      });
-      else row.append(dark('esc-type'));
-      panel.append(row, hint(t('escape.say.order')));
-    } else if (kind === 'plates') {
-      frame('🔍 ' + t('escape.look.plates'));
-      const mine = c.plates.map((m, i) => [m, i]).filter(([m]) => m != null);
-      some = mine.length > 0;
-      c.plates.forEach((m, i) => row.append(m == null ? dark('esc-type') : grid(m, PLATE_COLOR[i])));
-      panel.append(row);
-      if (mine.length > 1) { // the plates I can see, laid over each other
-        const stack = el('div', 'esc-stack');
-        for (const [m, i] of mine) stack.append(grid(m, PLATE_COLOR[i]));
-        const r2 = el('div', 'esc-clue');
-        r2.append(stack);
-        panel.append(r2);
-      }
-      panel.append(hint(t('escape.say.plates')));
-    } else if (kind === 'sheets') {
-      frame('🔍 ' + t('escape.look.sheets'));
-      some = c.sheets.some(Boolean);
-      for (const x of c.sheets) {
-        if (!x) { row.append(dark('esc-sheet')); continue; }
-        const d = el('div', 'esc-sheet', DIRS[x.dir]);
-        d.append(el('small', null, 'p.' + x.page));
-        row.append(d);
-      }
-      panel.append(row, hint(t('escape.say.sheets')));
+  function table(rows, cells) {
+    const tb = el('div', 'esc-table');
+    rows.forEach((x, i) => {
+      if (x == null) { tb.append(el('div', 'esc-dark', '🔦')); return; }
+      const line = el('div');
+      for (const c of cells(x, i)) line.append(c instanceof Node ? c : el('span', null, String(c)));
+      tb.append(line);
+    });
+    return tb;
+  }
+  const pagesTable = (c) => table(c.pages.rows, (x) => x.map((v) => (v ? String(v) : el('b', null, '?'))));
+  const sheet = (lines) => (lines ? table(lines, (v, i) => [`${i + 1}`, LINE_ICON[i], v]) : row(dark('esc-type')));
+  function tinsRow(c) {
+    const r = row();
+    for (const x of c.tins) {
+      if (!x) { r.append(dark('esc-type sm')); continue; }
+      const d = el('div', 'esc-tin', x.ink);
+      d.style.background = INK_COLOR[x.ink];
+      d.append(el('small', null, String(x.num)));
+      r.append(d);
     }
-    if (r.n > 1) panel.append(hint('🔦 ' + t(some ? 'escape.lampSome' : 'escape.lampNone')));
+    return r;
   }
+  function slipView(c) {
+    const s = c.slip, n = c.found.length;
+    const box = el('div');
+    box.append(el('div', 'esc-read', 'No. ' + s.no.map((d) => d ?? '?').join('')),
+      table([[`📦 ${s.qty ?? '?'}`, `📄 ${s.size ?? '?'}`]], (x) => x), hint('🧩 ' + t('escape.pieces', { n })));
+    return box;
+  }
+  const ledgerTable = (c) => table(c.ledger, (x) => ['No. ' + x.no, '📦 ' + x.qty, '📄 ' + x.size, el('b', null, '▶ ' + x.store)]);
+  function stampsRow(c) {
+    const r = row();
+    STAMPS.forEach(([id, icon], i) => {
+      if (i) r.append(el('span', 'esc-arrow', '▶'));
+      const d = el('div', 'esc-type sm', c.stamps[id] != null ? String(c.stamps[id]) : '?');
+      d.append(el('i', null, icon));
+      d.lastChild.style.cssText = 'position:absolute;top:-10px;right:-8px;width:auto;height:auto;box-shadow:none;font-style:normal;font-size:16px';
+      r.append(d);
+    });
+    return r;
+  }
+  const manualRow = (steps) => el('div', 'esc-big', [...steps.map((s) => STEP_ICON[s]), '🕹️🕹️'].join(' ▶ '));
+  const lamp = (some) => (run().n > 1 ? [hint('🔦 ' + t(some ? 'escape.lampSome' : 'escape.lampNone'))] : []);
 
-  // --- Locks ---------------------------------------------------------------
-  async function send(answer, read, reset) {
-    const r = run();
-    if (!r || busy) return;
-    const d = await call((k) => k.tryLock(r.id, answer));
-    if (d.error === 'wait') { game.toast(t('escape.wait', { n: Math.ceil((d.wait_ms || 1000) / 1000) })); return; }
-    if (d.error) { oops(d.error); refresh(); return; }
-    if (d.right) { game.sfx?.reveal?.(); close(); refresh(); return; }
-    game.sfx?.bump?.();
-    read.classList.remove('bad');
-    void read.offsetWidth;
-    read.classList.add('bad');
-    reset();
-    game.toast(t('escape.wrong', { n: Math.ceil((d.wait_ms || 1000) / 1000) }));
-  }
-  function showLock(stage) {
-    view = { kind: 'lock', stage };
+  // --- Locks -----------------------------------------------------------------
+  // A lock, drawn into the panel: keys (digits, or the given ones), what is
+  // typed, and Open. { k, min, max, keys?: [[value, label, color?]] }
+  function lock({ k, min, max, keys }) {
     const read = el('div', 'esc-read');
     const ok = el('button', 'primary', t('escape.ok'));
-    if (stage === 0 || stage === 3) {
-      const max = stage === 0 ? 4 : 5;
-      let typed = [];
-      frame('🔒 ' + t(stage === 0 ? 'escape.lock.code' : 'escape.lock.safe'));
-      const draw = () => { read.textContent = stage === 0 ? typed.join('').padEnd(max, '·') : typed.map((d) => DIRS[d]).join('') || '·'; ok.disabled = typed.length !== max; };
-      const keys = el('div', 'esc-keys' + (stage === 3 ? ' dirs' : ''));
-      const press = (v) => { if (typed.length < max) { typed.push(v); game.sfx?.tock?.(); draw(); } };
-      if (stage === 0) for (const v of [1, 2, 3, 4, 5, 6, 7, 8, 9]) keys.append(button(null, String(v), () => press(v)));
-      else for (const v of [3, 0, 2, 1]) keys.append(button(null, DIRS[v], () => press(v)));
-      const back = button(null, '⌫', () => { typed.pop(); draw(); });
-      if (stage === 0) keys.append(back, button(null, '0', () => press(0)));
-      ok.onclick = () => send(typed.join(''), read, () => { typed = []; draw(); });
-      const btns = el('div', 'esc-btns');
-      if (stage === 3) btns.append(back);
-      btns.append(ok);
-      panel.append(read, keys, btns);
-      draw();
-    } else {
-      let mask = 0;
-      frame('🔒 ' + t('escape.lock.pad'));
-      const g = el('div', 'esc-grid big');
-      for (let i = 0; i < 9; i++) {
-        const b = el('button');
-        b.onclick = () => { mask ^= 1 << i; b.classList.toggle('on'); game.sfx?.tock?.(); };
-        g.append(b);
+    let typed = [];
+    const label = (v) => (keys ? keys.find((x) => x[0] === v)[1] : v);
+    const draw = () => { read.textContent = typed.map(label).join('').padEnd(keys ? 1 : min, '·'); ok.disabled = typed.length < min; if (view) view.typing = typed.length > 0; };
+    const pad = el('div', 'esc-keys' + (keys ? ' dirs' : ''));
+    const press = (v) => { if (typed.length < max) { typed.push(v); game.sfx?.tock?.(); draw(); } };
+    const back = button(null, '⌫', () => { typed.pop(); draw(); });
+    if (keys) {
+      if (keys.length > 4) pad.style.gridTemplateColumns = `repeat(${keys.length}, 1fr)`;
+      for (const [v, text, color] of keys) {
+        const b = button(null, text, () => press(v));
+        if (color) { b.style.background = color; b.style.color = '#fff'; }
+        pad.append(b);
       }
-      ok.onclick = () => send(String(mask), g, () => { mask = 0; for (const b of g.children) b.classList.remove('on'); });
-      const row = el('div', 'esc-clue'), btns = el('div', 'esc-btns');
-      row.append(g);
-      btns.append(ok);
-      panel.append(hint(t('escape.padHow')), row, btns);
+    } else {
+      for (const v of [1, 2, 3, 4, 5, 6, 7, 8, 9]) pad.append(button(null, String(v), () => press(String(v))));
+      pad.append(back, button(null, '0', () => press('0')));
     }
+    ok.onclick = async () => {
+      const r = run();
+      if (!r) return;
+      const d = await call((kk) => kk.tryLock(r.id, k, typed.join('')));
+      if (d.error === 'wait') { game.toast(t('escape.wait', { n: Math.ceil((d.wait_ms || 1000) / 1000) })); return; }
+      if (d.error) { oops(d.error); refresh(); return; }
+      if (d.right) { game.sfx?.reveal?.(); if (view) view.typing = false; if (k === 9) close(); refresh(); return; }
+      game.sfx?.bump?.();
+      read.classList.remove('bad');
+      void read.offsetWidth;
+      read.classList.add('bad');
+      typed = [];
+      draw();
+      game.toast(t('escape.wrong', { n: Math.ceil((d.wait_ms || 1000) / 1000) }));
+    };
+    const btns = el('div', 'esc-btns');
+    if (keys) btns.append(back);
+    btns.append(ok);
+    draw();
+    return [read, pad, btns];
   }
   async function pull(i) {
     const r = run();
-    if (!r || busy) return;
+    if (!r) return;
     pulled[i] = Date.now();
     game.sfx?.tock?.();
     dress();
@@ -394,18 +396,220 @@ export function createEscapeRoom(game) {
     if (d.open) { refresh(); return; }
     game.toast(t(d.two ? 'escape.leverTeam' : 'escape.leverSolo', { n: Math.round((d.ms || 3000) / 1000) }));
   }
+  // A step of running the press.
+  function stepButton(what) {
+    return button('primary', `${STEP_ICON[what]} ${t('escape.step.' + what)}`, async () => {
+      const r = run();
+      if (!r) return;
+      const d = await call((k) => k.step(r.id, what));
+      if (d.error) { if (d.error !== 'stage') oops(d.error); refresh(); return; }
+      game.sfx?.[d.right ? 'pop' : 'bump']?.();
+      game.toast(t(d.right ? (d.step >= 3 ? 'escape.stage.2' : 'escape.step.ok') : 'escape.step.bad', { n: d.step }));
+      await refresh();
+      if (view?.kind === 'prop') drawProp();
+    });
+  }
+  // A puzzle is solved: what the team hears.
+  function solved(k) {
+    game.sfx?.[k === 2 || k === 6 ? 'door' : 'reveal']?.();
+    game.toast(k === 2 ? t('escape.stage.1') : k === 6 ? t('escape.stage.3') : '✓ ' + t('escape.puz.' + k));
+  }
+
+  // --- Things to look into ---------------------------------------------------
+  // What a thing holds in the game now: appended under its line of the story.
+  function holds(id, r) {
+    const c = r.clue, D = r.done, out = [];
+    if (!c) return out;
+    const wait = (k) => { if (!has(D, k) && !ready(D, k)) out.push(hint('🔒 ' + t('escape.notYet'))); };
+    if (id === 'plate') {
+      if (!has(D, 0)) out.push(plateRow(c, true), say('plate'), ...lamp(c.plate.some((x) => x != null)));
+      if (ready(D, 5)) {
+        out.push(c.word ? el('div', 'esc-read', c.word) : row(dark('esc-type')), say('forme'), ...lamp(!!c.word));
+        out.push(...formeLock(c));
+      }
+    } else if (id === 'mirror') {
+      if (!has(D, 0)) out.push(plateRow(c, false), say('mirror'), ...lamp(c.plate.some((x) => x != null)));
+    } else if (id === 'desk') {
+      if (ready(D, 0)) out.push(hint('🔒 ' + t('escape.lock', { n: 3 })), ...lock({ k: 0, min: 3, max: 3 }));
+    } else if (id === 'cabinet') {
+      wait(1);
+      if (ready(D, 1)) out.push(pagesTable(c), say('pages'), ...lamp(c.pages.rows.some(Boolean)), ...lock({ k: 1, min: 2, max: 4 }));
+    } else if (id === 'lighttable') {
+      wait(3);
+      if (ready(D, 3)) out.push(sheet(c.order), say('order'), ...lamp(!!c.order));
+    } else if (id === 'cart') {
+      if (ready(D, 3)) out.push(sheet(c.proof), say('proof'), ...lamp(!!c.proof));
+      if (ready(D, 7) && r.step < 3) out.push(stepButton('paper'));
+    } else if (id === 'workbench') {
+      wait(3);
+      if (ready(D, 3)) out.push(hint('🔒 ' + t('escape.say.toolbox')), ...lock({ k: 3, min: 2, max: 3 }));
+    } else if (id === 'inks') {
+      if (ready(D, 4)) out.push(tinsRow(c), say('tins'), ...lamp(c.tins.some(Boolean)));
+    } else if (id === 'machine') {
+      wait(4);
+      if (ready(D, 4)) {
+        out.push(c.seq ? el('div', 'esc-read', c.seq.join(' ▶ ')) : row(dark('esc-type')), say('seq'), ...lamp(!!c.seq),
+          ...lock({ k: 4, min: 4, max: 4, keys: INKS.map((ink) => [ink, ink, INK_COLOR[ink]]) }));
+      }
+      if (has(D, 2) && !has(D, 7)) {
+        out.push(el('div', 'esc-big', `🧰${has(D, 3) ? '✅' : '⬜'} 🎨${has(D, 4) ? '✅' : '⬜'} 🔠${has(D, 5) ? '✅' : '⬜'}`));
+        if (ready(D, 7)) out.push(r.step < 3 ? stepButton('forme') : hint('🕹️ ' + t('escape.stage.2')));
+        else out.push(hint(t('escape.pressNeeds')));
+      }
+    } else if (id === 'fuse') {
+      if (ready(D, 7) && r.step < 3) out.push(stepButton('power'));
+    } else if (id === 'gate') {
+      if (ready(D, 6)) out.push(slipView(c), say('slip'), ...lock({ k: 6, min: 3, max: 3 }));
+    } else if (id === 'ledger') {
+      wait(8);
+      if (ready(D, 8)) out.push(ledgerTable(c), say('ledger'), ...lamp(c.ledger.some(Boolean)));
+    } else if (id === 'safe') {
+      wait(8);
+      if (ready(D, 8)) out.push(hint('🔒 ' + t('escape.lock', { n: 3 })), ...lock({ k: 8, min: 3, max: 3 }));
+      if (has(D, 8)) out.push(say('final'), stampsRow(c));
+    } else if (id === 'backdoor') {
+      wait(9);
+      if (ready(D, 9)) out.push(stampsRow(c), say('stamps'), ...lock({ k: 9, min: 4, max: 4 }));
+    }
+    return out;
+  }
+  // The type, set by tapping the tiles in order: each tile once.
+  function formeLock(c) {
+    const read = el('div', 'esc-read');
+    const ok = el('button', 'primary', t('escape.ok'));
+    let used = [];
+    const pad = el('div', 'esc-keys dirs');
+    pad.style.gridTemplateColumns = `repeat(${c.tiles.length}, 1fr)`;
+    const tiles = c.tiles.map((ch, i) => {
+      const b = button(null, ch, () => { if (!used.includes(i)) { used.push(i); game.sfx?.tock?.(); draw(); } });
+      b.style.transform = 'scaleX(-1)'; // (type is cut mirrored)
+      pad.append(b);
+      return b;
+    });
+    const draw = () => {
+      read.textContent = used.map((i) => c.tiles[i]).join('').padEnd(c.tiles.length, '·');
+      tiles.forEach((b, i) => { b.disabled = used.includes(i); });
+      ok.disabled = used.length !== c.tiles.length;
+      if (view) view.typing = used.length > 0;
+    };
+    ok.onclick = async () => {
+      const r = run();
+      if (!r) return;
+      const d = await call((kk) => kk.tryLock(r.id, 5, used.map((i) => c.tiles[i]).join('')));
+      if (d.error === 'wait') { game.toast(t('escape.wait', { n: Math.ceil((d.wait_ms || 1000) / 1000) })); return; }
+      if (d.error) { oops(d.error); refresh(); return; }
+      if (d.right) { game.sfx?.reveal?.(); if (view) view.typing = false; refresh(); return; }
+      game.sfx?.bump?.();
+      used = [];
+      draw();
+      game.toast(t('escape.wrong', { n: Math.ceil((d.wait_ms || 1000) / 1000) }));
+    };
+    const btns = el('div', 'esc-btns');
+    btns.append(button(null, '⌫', () => { used.pop(); draw(); }), ok);
+    draw();
+    return [read, pad, btns];
+  }
+  // Is there something of the game to find in this thing now?
+  function searchable(id, r) {
+    if (!r?.clue) return false;
+    if (ready(r.done, 2) && KEY_PROPS.includes(id)) return true;
+    return has(r.done, 2) && !has(r.done, 6) && PIECE_PROPS.includes(id) && r.clue.found.length < 6 && !r.clue.found.includes(id);
+  }
+  async function showProp(q) {
+    view = { kind: 'prop', q, found: null };
+    seen.add(q.id);
+    game.sfx?.pop?.();
+    const v = view;
+    if (playing() && searchable(q.id, run())) {
+      const d = await call((k) => k.search(run().id, q.id));
+      if (d.key) v.found = '🗝️ ' + t('escape.found.key');
+      else if (d.piece) v.found = '🧩 ' + t('escape.found.piece', { n: d.found });
+      if (d.key || d.piece) { game.sfx?.reveal?.(); await refresh(); }
+    }
+    if (view === v) drawProp();
+  }
+  function drawProp() {
+    const { q, found } = view, L = room()?.layout;
+    if (!q || !L) return;
+    frame('🔍 ' + t('escape.inspect'));
+    panel.append(el('p', 'esc-story', t('escape.prop.' + q.id)));
+    if (found) panel.append(el('p', 'esc-story', found));
+    if (playing()) panel.append(...holds(q.id, run()));
+    const facts = el('div', 'esc-facts');
+    facts.append(el('span', null, `🔍 ${seen.size}/${L.props.length}`));
+    panel.append(facts);
+  }
+
+  // --- The bag: what the team has found --------------------------------------
+  function showBag() {
+    const r = run(), c = r?.clue;
+    if (!c) return;
+    view = { kind: 'bag' };
+    frame('🎒 ' + t('escape.bag'));
+    const D = r.done;
+    const item = (icon, key, ...kids) => { const d = el('div', 'esc-item'); d.append(el('b', null, `${icon} ${t('escape.item.' + key)}`), ...kids); panel.append(d); };
+    if (!has(D, 0)) panel.append(hint(t('escape.bag.empty')));
+    if (has(D, 0)) item('📓', 'journal', stampsRow(c), say('journal'));
+    if (has(D, 0) && !has(D, 1)) item('📐', 'pages', pagesTable(c));
+    if (has(D, 1) && !has(D, 2)) item('📝', 'memo', el('div', 'esc-big', '🗝️ ▶ ' + MEMO_ICON[c.memo]), say('memo'));
+    if (has(D, 2)) item('🗝️', 'key');
+    if (has(D, 2) && !has(D, 6)) item('🧩', 'slip', slipView(c));
+    if (has(D, 6)) item('🧾', 'slip', el('div', 'esc-read', 'No. ' + c.slip.no.map((d) => d ?? '?').join('')), table([[`📦 ${c.order?.[0] ?? c.slip.qty ?? '?'}`, `📄 ${c.order?.[1] ?? c.slip.size ?? '?'}`]], (x) => x));
+    if (has(D, 3) && !has(D, 7)) item('📖', 'manual', manualRow(c.manual));
+    if (has(D, 7)) item('📜', 'page', say('page'));
+    if (has(D, 8)) item('✉️', 'note', say('final'));
+  }
+  bagBtn.onclick = showBag;
 
   // --- Hints, giving up, the end -------------------------------------------
-  hintBtn.onclick = async () => {
+  const HINT_PROPS = [['plate', 'mirror', 'desk'], ['cabinet'], KEY_PROPS, ['lighttable', 'cart', 'workbench'], ['inks', 'machine'], ['plate'], ['gate', ...PIECE_PROPS], ['fuse', 'cart', 'machine'], ['ledger', 'safe'], ['backdoor']];
+  const glow = new Set(); // (things a hint points at)
+  function drawHint(k) {
     const r = run();
-    if (!r || busy) return;
-    if (!r.hinted?.includes(r.stage) && r.hints >= r.hint_max) { game.toast(errText('none')); return; }
-    const d = await call((k) => k.hint(r.id));
-    if (d.error) { oops(d.error); return; }
-    view = { kind: 'hint', stage: d.stage };
+    if (!r) return;
+    const lv = r.hint_lv?.[k] || 0;
+    view = { kind: 'hint', k };
+    frame('💡 ' + t('escape.puz.' + k));
+    if (lv >= 1) panel.append(hint('✨ ' + t('escape.hint.glow')));
+    if (lv >= 2) panel.append(el('p', 'esc-story', t('escape.hint.how.' + k)));
+    if (lv >= 3) {
+      const a = r.reveal?.[k];
+      if (k === 2) panel.append(el('div', 'esc-big', '🗝️ ▶ ' + (MEMO_ICON[a] || '✨')));
+      else if (k === 7) panel.append(manualRow(a || []));
+      else panel.append(el('div', 'esc-read', String(a ?? '')));
+    }
+    const btns = el('div', 'esc-btns');
+    if (lv < 3) btns.append(button('primary', `💡 ${t('escape.hint.more')} (${lv + 1}/3)`, async () => {
+      if (r.hints >= r.hint_max) { game.toast(errText('none')); return; }
+      const d = await call((kk) => kk.hint(r.id, k));
+      if (d.error) { oops(d.error); refresh(); return; }
+      await refresh();
+      if (view?.kind === 'hint') drawHint(k);
+    }));
+    panel.append(btns, hint(t('escape.hintCost')));
+  }
+  function hintGlow() {
+    glow.clear();
+    const r = run();
+    if (!playing()) return;
+    r.hint_lv?.forEach((lv, k) => {
+      if (!lv || has(r.done, k)) return;
+      for (const id of k === 2 && lv >= 3 && r.reveal?.[2] ? [r.reveal[2]] : HINT_PROPS[k]) glow.add(id);
+    });
+  }
+  hintBtn.onclick = () => {
+    const r = run();
+    if (!r) return;
+    view = { kind: 'hints' };
     frame('💡 ' + t('escape.hint'));
-    panel.append(hint(t('escape.hint.' + d.stage)), hint(t('escape.hintCost')));
-    refresh();
+    panel.append(hint(t('escape.hint.pick')));
+    for (let k = 0; k < PUZZLES; k++) {
+      if (!ready(r.done, k)) continue;
+      const b = button('esc-lobby', t('escape.puz.' + k), () => drawHint(k));
+      b.append(el('small', null, `💡 ${r.hint_lv?.[k] || 0}/3`));
+      panel.append(b);
+    }
+    panel.append(hint(t('escape.hintCost')));
   };
   quitBtn.onclick = async () => {
     const r = run();
@@ -429,7 +633,7 @@ export function createEscapeRoom(game) {
     frame('🎉 ' + t('escape.out'));
     panel.append(el('div', 'esc-stars', '★'.repeat(res?.stars || 1) + '☆'.repeat(3 - (res?.stars || 1))));
     const facts = el('div', 'esc-facts');
-    facts.append(el('span', null, '⏱ ' + clockText(res?.ms ?? 0)), el('span', null, '👥 ' + (res?.team || 1)), el('span', null, '💡 ' + (res?.hints || 0)));
+    facts.append(el('span', null, '⏱ ' + clockText(res?.ms ?? 0)), el('span', null, '👥 ' + (res?.team || 1)), el('span', null, '💡 ' + (res?.hints || 0)), el('span', null, '❌ ' + (res?.tries || 0)));
     panel.append(facts, el('p', 'esc-story', t('escape.story')));
     if (st.local) panel.append(hint(t('escape.local')));
     else if (res?.first) panel.append(hint('📜 ' + t('escape.keepsake')));
@@ -460,37 +664,16 @@ export function createEscapeRoom(game) {
       if (near(p, { x: 0, z: L.walls[0] }, 2.2)) return { key: 'esc-door', label: '🔒 ' + t('escape.locked'), run: () => game.toast(t('escape.lockedText')) };
       return inspect(p, L);
     }
-    const look = (kind) => ({ key: 'esc-' + kind, label: '🔍 ' + t('escape.inspect'), run: () => showClue(kind) });
-    const lock = (stage, name) => ({ key: 'esc-lock' + stage, label: '🔒 ' + t('escape.lock.' + name), run: () => showLock(stage) });
-    if (r.stage === 0) {
-      if (near(p, L.types)) return look('types');
-      if (near(p, L.order)) return look('order');
-      if (near(p, L.keypad)) return lock(0, 'code');
-    } else if (r.stage === 1) {
-      if (near(p, L.plates)) return look('plates');
-      if (near(p, L.pad)) return lock(1, 'pad');
-    } else if (r.stage === 2) {
-      for (const i of [0, 1]) if (near(p, L.levers[i], 1.9)) return { key: 'esc-lever' + i, label: '🕹️ ' + t('escape.lever'), run: () => pull(i) };
-    } else if (r.stage === 3) {
-      if (near(p, L.safe, 2.4)) return lock(3, 'safe');
-      if (near(p, L.sheets, 2.6)) return look('sheets');
-    }
+    if (ready(r.done, 7) && r.step >= 3) for (const i of [0, 1]) if (near(p, L.levers[i], 1.9)) return { key: 'esc-lever' + i, label: '🕹️ ' + t('escape.lever'), run: () => pull(i) };
     return inspect(p, L);
   }
   // Something to look at closely: the nearest one in reach.
   function inspect(p, L) {
     let best = null, bd = 1.7;
     for (const q of L.props) { const d = Math.hypot(p.x - q.x, p.z - q.z); if (d < bd) { bd = d; best = q; } }
-    return best && { key: 'esc-prop-' + best.id, label: '🔍 ' + t('escape.inspect'), run: () => showProp(best, L) };
-  }
-  function showProp(q, L) {
-    view = { kind: 'prop' };
-    seen.add(q.id);
-    game.sfx?.pop?.();
-    frame('🔍 ' + t('escape.inspect'));
-    const facts = el('div', 'esc-facts');
-    facts.append(el('span', null, `🔍 ${seen.size}/${L.props.length}`));
-    panel.append(el('p', 'esc-story', t('escape.prop.' + q.id)), facts);
+    if (!best) return null;
+    hintGlow();
+    return { key: 'esc-prop-' + best.id + (glow.has(best.id) ? '-g' : ''), label: (glow.has(best.id) ? '✨ ' : '🔍 ') + t('escape.inspect'), run: () => showProp(best) };
   }
 
   return {
@@ -498,7 +681,7 @@ export function createEscapeRoom(game) {
     close,
     action,
     // Walking in: a game I left is still running (or its keepsake is due).
-    enter() { lastState = null; lastStage = -1; dress(); refresh(); },
+    enter() { lastState = null; lastDone = -1; dress(); refresh(); },
     leave() {
       close();
       hud.hidden = true;
@@ -509,8 +692,8 @@ export function createEscapeRoom(game) {
     // (tests)
     get state() { return st; },
     get layout() { return room()?.layout || null; },
+    get viewing() { return view?.q?.id || view?.kind || null; },
     refresh,
-    showClue, showLock, pull,
-    LOCK_STAGES,
+    showProp, showBag, pull,
   };
 }
