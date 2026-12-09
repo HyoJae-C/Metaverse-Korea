@@ -730,8 +730,7 @@ export function createDecor(game) {
     }
     return best && { key: 'pc:' + best.id, now: true, label: '📈 ' + t('pc.stocks'), run: () => game.openStocks?.(!!decor?.guest) };
   }
-  // A wardrobe at home (Yozi 2026-12-06): walk up to it to dress, 🪞 Style
-  // with you big in front of the camera (game/dressing-room.js).
+  // A wardrobe at home (Yozi 2026-12-06): walk up to it to dress (🪞 Style).
   function closetAct(p) {
     if (!decor || decor.guest || decor.editing || decor.carry) return null;
     const it = decor.items.find((i) => CLOSETS.has(i.id) && Math.hypot(p.x - i.x, p.z - i.z) < Math.max(...furnitureById(i.id).size) / 2 + 0.9);

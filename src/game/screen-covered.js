@@ -4,7 +4,7 @@
 // phones cool (Yozi, 2026-11-21). Looked up four times a second, not every
 // frame.
 //
-// The bag and MODUTALK fill the screen too (Yozi 2026-12-09: "stop the
+// The bag, 🪞 Style and MODUTALK fill the screen too (Yozi 2026-12-09: "stop the
 // screen while they are open"): the view behind stays as it was (dimmed on a
 // computer), your character stands still, and the name tags over people are
 // hidden (they would keep moving over a still picture). The game itself, and
@@ -14,7 +14,7 @@
 //   if (covered(dt)) skip drawing;
 //   covered.sheet: a sheet (bag, MODUTALK) is up: don't walk.
 export const COVERS = '#book-panel.book-full:not([hidden]), .gallery-fps';
-export const SHEETS = '#bag-panel:not([hidden]), #friends-panel.phone-look:not([hidden])';
+export const SHEETS = '#bag-panel:not([hidden]), #style-panel:not([hidden]), #friends-panel.phone-look:not([hidden])';
 
 export function createScreenCovered({ doc = globalThis.document, every = 0.25 } = {}) {
   let t = 0, on = false;

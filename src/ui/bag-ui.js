@@ -105,10 +105,12 @@ export class BagUI {
   // more(entry, done, redraw) → extra buttons for a slot (a wrapped gift's);
   // describe(e).keep: no throw-away button (it was paid for, game/wrap-gifts.js).
   // style: this is the 🪞 Style window (Yozi 2026-12-09: clothes left the bag
-  // for a window of their own, game/dressing-room.js): only the wardrobe
-  // (perfume, makeup, clothes), no tabs, the game showing round it.
-  constructor({ root, bag, describe, holding, onHold, onDrop, extra, closet, rides, vanity, seasoning, more, style = false }) {
-    Object.assign(this, { root, bag, describe, holding, onHold, onDrop, extra, closet, rides, vanity, seasoning, more, style });
+  // for a window of their own, laid out like the start screen's character
+  // maker): your character turning in a box at the top (preview: { start(canvas),
+  // stop(), refresh() }, game/style-preview.js), then the wardrobe (perfume,
+  // makeup, clothes), no tabs.
+  constructor({ root, bag, describe, holding, onHold, onDrop, extra, closet, rides, vanity, seasoning, more, style = false, preview = null }) {
+    Object.assign(this, { root, bag, describe, holding, onHold, onDrop, extra, closet, rides, vanity, seasoning, more, style, preview });
     this.vanSel = -1;
     this.sel = -1;
     this.tab = 'bag';
@@ -119,12 +121,15 @@ export class BagUI {
     bag.onChange(() => { if (!root.hidden) this.render(); });
     // The bag fills the screen (Yozi 2026-12-09): on a computer the game is
     // dimmed behind it, still (game/screen-covered.js); a tap there closes it.
-    this.dim = !style && globalThis.document && root.before ? document.createElement('div') : null;
+    this.dim = globalThis.document && root.before ? document.createElement('div') : null;
     if (this.dim) { this.dim.className = 'bag-backdrop'; this.dim.onclick = () => this.hide(); root.before(this.dim); }
   }
 
-  show(tab = 'bag') { this.sel = -1; this.vanSel = -1; this.closetSel = null; this.tab = this.style ? 'closet' : tab; this.root.hidden = false; this.render(); }
-  hide() { this.root.hidden = true; } // (the backdrop goes with it: bag-look.css)
+  show(tab = 'bag') {
+    this.sel = -1; this.vanSel = -1; this.closetSel = null; this.tab = this.style ? 'closet' : tab; this.root.hidden = false; this.render();
+    if (this.style && this.stage) this.preview?.start(this.stage.firstChild);
+  }
+  hide() { this.root.hidden = true; if (this.style && this.preview?.loaded) this.preview.stop(); } // (the backdrop goes with it: bag-look.css)
   get open() { return !this.root.hidden; }
 
   render() {
@@ -156,9 +161,15 @@ export class BagUI {
       b.onclick = () => { if (this.tab !== key) { this.tab = key; this.sel = -1; this.closetSel = null; this.render(); } };
       tabs.append(b);
     }
-    if (this.style) { // the Style window: the wardrobe alone
+    if (this.style) { // the Style window: you, then the wardrobe
       head.replaceChildren(el('strong', 'wallet-title', '🪞 ' + t('style.title')));
-      root.replaceChildren(x, head, ...this.vanityBody(el), ...(closet ? this.closetBody(closet, el) : []));
+      if (!this.stage) { this.stage = el('div', 'style-stage'); const c = el('canvas'); c.setAttribute('aria-label', t('style.title')); this.stage.append(c, el('small', 'style-drag', '↔ ' + t('closet.drag'))); }
+      const body = el('div', 'style-body'); // (scrolls under the preview, which stays in view)
+      body.append(...this.vanityBody(el), ...(closet ? this.closetBody(closet, el) : []));
+      const top = this.root.querySelector('.style-body')?.scrollTop || 0;
+      root.replaceChildren(x, head, this.stage, body);
+      body.scrollTop = top;
+      if (!root.hidden) this.preview?.refresh(); // (dressed as you look now)
       return;
     }
     if (this.tab === 'closet' && closet) {

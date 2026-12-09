@@ -64,22 +64,22 @@
 :is(#bag-panel, #style-panel) .closet-kinds .chip.on { background: var(--ink-line); color: #fff; }
 :is(#bag-panel, #style-panel) .bag-more { text-align: center; color: var(--ink-soft); }
 html:is(:lang(ja), :lang(zh)) :is(#bag-panel, #style-panel) :is(.wallet-title, .bag-count, .bag-tabs .chip, .bag-actions .chip, .bag-info > strong, .bag-vanity-title, .items-title) { font-family: inherit; font-weight: 800; }
-/* Full screen (Yozi 2026-12-09, like MODUTALK): on a phone the bag fills the
+/* Full screen (Yozi 2026-12-09, like MODUTALK): on a phone the bag (and 🪞 Style) fills the
    screen edge to edge; on a computer it runs from the top of the window to
    the bottom, the game dimmed and still behind it (game/screen-covered.js). */
-#bag-panel {
+#bag-panel, #style-panel {
   position: fixed; top: max(12px, env(safe-area-inset-top)); bottom: max(12px, env(safe-area-inset-bottom));
   left: 50%; transform: translateX(-50%); width: min(460px, calc(100vw - 24px)); max-height: none; z-index: 30;
   overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain;
 }
 .bag-backdrop { position: fixed; inset: 0; z-index: 29; background: rgba(20, 22, 30, 0.5); }
-.bag-backdrop:has(+ #bag-panel[hidden]) { display: none; }
+.bag-backdrop:is(:has(+ #bag-panel[hidden]), :has(+ #style-panel[hidden])) { display: none; }
 .sheet-up #labels { visibility: hidden; } /* (people's name tags would keep moving over the still view) */
 .sheet-up .credit { display: none; } /* (the HUD is a layer of its own, under the credit line) */
 @media (max-width: 600px) {
-  #bag-panel { top: 0; bottom: 0; left: 0; right: 0; transform: none; width: auto; border: 0; border-radius: 0; padding-bottom: max(16px, env(safe-area-inset-bottom)); }
-  #bag-panel .bag-head { padding-top: calc(12px + env(safe-area-inset-top)); }
-  #bag-panel > .sheet-x { margin-top: calc(9px + env(safe-area-inset-top)); }
+  #bag-panel, #style-panel { top: 0; bottom: 0; left: 0; right: 0; transform: none; width: auto; border: 0; border-radius: 0; padding-bottom: max(16px, env(safe-area-inset-bottom)); }
+  :is(#bag-panel, #style-panel) .bag-head { padding-top: calc(12px + env(safe-area-inset-top)); }
+  :is(#bag-panel, #style-panel) > .sheet-x { margin-top: calc(9px + env(safe-area-inset-top)); }
 }
 /* Slots with the thing's name under its picture, how many in a badge at the
    top right, a drink's sips (a lipstick's uses, ✓ worn) at the top left. */
@@ -90,3 +90,14 @@ html:is(:lang(ja), :lang(zh)) :is(#bag-panel, #style-panel) :is(.wallet-title, .
 :is(#bag-panel, #style-panel) .bag-slot .bag-lv { right: auto; left: 3px; top: 17px; }
 :is(#bag-panel, #style-panel) .bag-cats { margin: 12px 0 0; }
 html:is(:lang(ja), :lang(zh)) :is(#bag-panel, #style-panel) .bag-name { font-family: inherit; }
+/* 🪞 Style (Yozi 2026-12-09: like the start screen's character maker): you
+   turning in a box at the top (game/style-preview.js), the wardrobe under it. */
+#style-panel .style-stage { position: relative; height: clamp(170px, 32vh, 320px); margin: 22px 0 0; border: 2.5px solid var(--ink-line); border-radius: 22px; overflow: hidden; background: radial-gradient(circle at 50% 70%, #dff1d0 0%, #fbeedd 70%); box-shadow: inset 0 3px 6px #0002; }
+#style-panel .style-stage canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+#style-panel .style-drag { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); padding: 2px 10px; border-radius: 999px; background: #fffaf0d0; color: var(--ink-line); font-size: 11px; font-weight: 800; white-space: nowrap; pointer-events: none; }
+/* One screen, like the character maker: the window doesn't scroll, the
+   wardrobe under the preview does. */
+#style-panel { display: flex; flex-direction: column; overflow: hidden; }
+#style-panel > :not(.style-body) { flex: none; }
+#style-panel > .sheet-x { align-self: flex-end; }
+#style-panel .style-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 0 -16px; padding: 0 16px 8px; }
