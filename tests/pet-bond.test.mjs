@@ -107,6 +107,26 @@ test('a trick plays and ends with the pet back on the floor; a wrong one is refu
   }
 });
 
+test('at 1000 a dog bows and a cat waves a paw at the door, then each is back on its feet', () => {
+  const game = { inventory: { has: (id) => id === dog || id === cat }, interior: { room: { w: 8, d: 10 }, collision: { blocked: () => false } } };
+  const pets = homePets(game, { scene: new THREE.Scene() });
+  for (const [kind, move] of [['dog', 'bow'], ['cat', 'wave']]) {
+    const p = pets.list.find((q) => q.kind === kind);
+    p.root.position.set(-1, 0, -2);
+    pets.welcome(p, 'hi', { x: 2, y: 0, z: 2 }, Math.PI);
+    assert.equal(p.trick?.name, move, kind);
+    assert.ok(!p.says, 'its words come once it is over by its owner');
+    assert.deepEqual(TRICKS[kind].filter((n) => n !== move), TRICKS[kind], 'not one of the tricks on the buttons');
+    let low = 0;
+    for (let i = 0; i < 200 && p.trick; i++) { pets.update(0.05, { x: 2, z: 2 }); low = Math.max(low, p.head.rotation.x); }
+    assert.equal(p.trick, null, move + ' ends');
+    assert.equal(p.root.position.y, 0);
+    assert.equal(p.legs[1].rotation.z, 0, 'paw back down');
+    assert.ok(Math.hypot(2 - p.root.position.x, 2 - p.root.position.z) < 2, 'it came over to its owner');
+    if (move === 'bow') assert.ok(low > 0.25, 'a real bow');
+  }
+});
+
 test('visitors are told which pet does which trick, and junk is dropped', () => {
   assert.deepEqual(parseVisitMsg(trickMsg(dog, 'sit')), { trk: [dog, 'sit', ''] });
   assert.deepEqual(parseVisitMsg('hv:trk:["a","sit"]'), { trk: ['a', 'sit'] }, 'an older game\'s');

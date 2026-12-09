@@ -17,28 +17,73 @@ import { guessCountry, kstDay } from './country.js';
 
 export const STUDY_LANGS = ['ko', 'en', 'ja', 'zh'];
 export const PAY = 5000; // won for each word memorised (vocab_settings.pay)
-export const NEW_PER_DAY = 50; // new words a day in each language (vocab_settings.new_per_day)
+export const NEW_PER_DAY = 20; // new words a day in each language (vocab_settings.new_per_day)
 export const DONE_STEP = 4;
+// Study streak (연속 공부, Yozi 2026-12-04): a Korean day counts once NEED
+// questions are answered (any language or level, right or wrong); days in a
+// row make the streak and a missed day starts it again; every EVERY days in a
+// row pays PAY. Same rule on the server (vocab_settings.streak_*, supabase/101).
+export const STREAK = { need: 10, every: 7, pay: 30000 };
+const STREAK_NOTE = { k: 'ledger.vocabStreak' };
+// The streak as shown now from the kept { day, days, best, today, n }.
+export function streakNow(st, today, rule = STREAK) {
+  const t = st || {};
+  return { days: t.day && t.day >= dayAdd(today, -1) ? t.days || 0 : 0, best: t.best || 0, today_n: t.today === today ? t.n || 0 : 0,
+    done: t.day === today, need: rule.need, every: rule.every, pay: rule.pay };
+}
+// One more answer today: the new kept streak, and what it did ({ up, bonus }).
+export function streakStep(st, today, rule = STREAK) {
+  const t = { day: null, days: 0, best: 0, today: null, n: 0, ...(st || {}) };
+  if (t.today !== today) { t.today = today; t.n = 0; }
+  t.n++;
+  let up = false, bonus = 0;
+  if (t.n >= rule.need && t.day !== today) {
+    t.days = t.day === dayAdd(today, -1) ? t.days + 1 : 1;
+    t.day = today;
+    t.best = Math.max(t.best, t.days);
+    up = true;
+    if (rule.every > 0 && t.days % rule.every === 0) bonus = rule.pay;
+  }
+  return { st: t, up, bonus };
+}
 export const GAP = { 1: 1, 2: 2, 3: 4 }; // days after step s before the next right answer counts
 export const SPEECH = { ko: 'ko-KR', en: 'en-US', ja: 'ja-JP', zh: 'zh-CN' };
 export const FLAG = { ko: '🇰🇷', en: '🇺🇸', ja: '🇯🇵', zh: '🇨🇳' };
 
 const OWN = { ko: ['KR'], ja: ['JP'], zh: ['CN', 'TW', 'HK', 'MO'], en: ['US', 'GB', 'CA', 'AU', 'NZ', 'IE'] };
-export const isOwnLanguage = (lang, country) => !!OWN[lang]?.includes(country);
+export const isOwnLanguage = (book, country) => !!OWN[langOf(book)]?.includes(country);
 
 // The languages someone playing in uiLang can study.
 export const studyChoices = (uiLang) => (uiLang === 'ko' ? ['en', 'ja', 'zh'] : ['ko']);
 
+// Levels (단계): 0 입문 starter, 1 초급 beginner, 2 중급 intermediate, 3 고급
+// advanced. Any level is open from the start. Each level of a language is a
+// book of its own, with its own list and its own word numbers: the starter
+// book keeps the language's name ('ko'), the others add the level ('ko1').
+// The server knows the same names (vocab_langs, supabase/094_vocab_levels.sql);
+// new words a day (NEW_PER_DAY) count all the books of a language together.
+export const LEVELS = [0, 1, 2, 3];
+export const bookOf = (lang, level = 0) => (level ? lang + level : lang);
+export const langOf = (book) => String(book).slice(0, 2);
+export const levelOf = (book) => Number(String(book).slice(2)) || 0;
 const LOADERS = {
   ko: () => import('../data/words/ko.js'),
   en: () => import('../data/words/en.js'),
   ja: () => import('../data/words/ja.js'),
   zh: () => import('../data/words/zh.js'),
+  ko1: () => import('../data/words/ko1.js'),
+  en1: () => import('../data/words/en1.js'),
+  ja1: () => import('../data/words/ja1.js'),
+  zh1: () => import('../data/words/zh1.js'),
 };
-export const loadWords = (lang) => LOADERS[lang]().then((m) => m.WORDS);
+// How many words each book has (for play in this browser; the server keeps its own).
+export const SIZES = { ko: 500, en: 500, ja: 500, zh: 500, ko1: 1000, en1: 1000, ja1: 1000, zh1: 1000 };
+export const hasBook = (book) => !!LOADERS[book];
+export const loadWords = (book) => LOADERS[book]().then((m) => m.WORDS);
 
 // What a word means, in the player's language.
-export function meaning(lang, entry, uiLang) {
+export function meaning(book, entry, uiLang) {
+  const lang = langOf(book);
   if (!entry) return '';
   if (lang !== 'ko') return entry[entry.length - 1];
   if (uiLang === 'ja') return entry[2];
@@ -47,7 +92,8 @@ export function meaning(lang, entry, uiLang) {
   return entry[1];
 }
 // The word as shown, and the help under it (a reading or a romanisation).
-export function shown(lang, entry) {
+export function shown(book, entry) {
+  const lang = langOf(book);
   if (!entry) return { word: '', help: '' };
   if (lang === 'ko') return { word: entry[0], help: romanize(entry[0]) };
   if (lang === 'ja') return { word: entry[0], help: entry[1] !== entry[0] ? entry[1] : '' };
@@ -107,7 +153,7 @@ export function pickChoices(word, n, rand = Math.random) {
   return a;
 }
 
-// Every keeper answers the same:
+// Every keeper answers the same (lang is a book: 'ko', 'ko1'…):
 //   info(lang)                       → { n, pay, cap, today, due, own, words: [{ word, step, last }] } or { error }
 //   next(lang)                       → { word, choices, kind: 'new' | 'review', step } or { error }
 //   answer({ requestId, lang, pick }, note) → { right, word, step, next, paid } or { error }
@@ -124,15 +170,20 @@ export class LocalVocab {
   _load() {
     let s = null;
     try { s = JSON.parse(this.storage?.getItem(LOCAL_KEY) || 'null'); } catch { /* broken */ }
-    return s && typeof s === 'object' ? { w: s.w || {}, q: s.q || null } : { w: {}, q: null };
+    return s && typeof s === 'object' ? { w: s.w || {}, q: s.q || null, st: s.st || null } : { w: {}, q: null, st: null };
   }
   _save(s) { try { this.storage?.setItem(LOCAL_KEY, JSON.stringify(s)); } catch { /* storage blocked */ } }
+  _today(s, lang, today) { // new words learned today in every book of this language
+    let n = 0;
+    for (const [book, ws] of Object.entries(s.w)) if (langOf(book) === langOf(lang)) for (const v of Object.values(ws)) if (v[1] === today) n++;
+    return n;
+  }
   _list(s, lang) { return Object.entries(s.w[lang] || {}).map(([k, v]) => ({ word: Number(k), step: v[0], first: v[1], last: v[2] })).sort((a, b) => a.word - b.word); }
   async info(lang) {
     const n = this.sizes[lang];
     if (!n) return { error: 'lang' };
     const s = this._load(), today = kstDay(this.now()), words = this._list(s, lang);
-    return { n, pay: PAY, cap: NEW_PER_DAY, own: isOwnLanguage(lang, this.country()), today: words.filter((w) => w.first === today).length, due: words.filter((w) => w.word < n && isDue(w, today)).length, words };
+    return { n, pay: PAY, cap: NEW_PER_DAY, own: isOwnLanguage(lang, this.country()), today: this._today(s, lang, today), streak: streakNow(s.st, today), due: words.filter((w) => w.word < n && isDue(w, today)).length, words };
   }
   async next(lang) {
     const n = this.sizes[lang];
@@ -143,7 +194,7 @@ export class LocalVocab {
     let word, kind = 'review', step = due?.step || 0;
     if (due) word = due.word;
     else {
-      if (words.filter((w) => w.first === today).length >= NEW_PER_DAY) return { error: 'cap' };
+      if (this._today(s, lang, today) >= NEW_PER_DAY) return { error: 'cap' };
       const known = new Set(words.map((w) => w.word));
       for (let i = 0; i < n; i++) if (!known.has(i)) { word = i; break; }
       if (word == null) return { error: words.some((w) => w.step < DONE_STEP) ? 'cap' : 'done' };
@@ -170,7 +221,11 @@ export class LocalVocab {
       book[q.word] = [step, had[1], last];
       if (step === DONE_STEP) { paid = PAY; this.wallet?.add(PAY, note); }
     } else step = DONE_STEP;
-    const res = { right, word: q.word, step, next: step >= 1 && step < DONE_STEP ? dayAdd(last, GAP[step]) : null, paid };
+    const k = streakStep(s.st, today);
+    s.st = k.st;
+    if (k.bonus) this.wallet?.add(k.bonus, STREAK_NOTE);
+    const res = { right, word: q.word, step, next: step >= 1 && step < DONE_STEP ? dayAdd(last, GAP[step]) : null, paid,
+      bonus: k.bonus, streak: k.st.days, up: k.up, today_n: k.st.n };
     s.q = { ...q, req: requestId, res };
     this._save(s);
     return res;
@@ -198,7 +253,12 @@ export class SupabaseVocab {
     const d = await this._call('vocab_info', { p_lang: lang });
     if (d.error) return d;
     return { n: Number(d.n) || 0, pay: (Number(d.pay) || 0) * this._sf(), cap: Number(d.cap) || 0, today: Number(d.today) || 0, due: Number(d.due) || 0,
-      own: !!d.own, closed: d.open === false, words: (d.words || []).map(([word, step, last]) => ({ word, step, last })) };
+      own: !!d.own, closed: d.open === false, streak: this._streak(d.streak), words: (d.words || []).map(([word, step, last]) => ({ word, step, last })) };
+  }
+  _streak(t) { // (no streak from a server before 101: the local rule, nothing done)
+    if (!t) return streakNow(null, '', STREAK);
+    return { days: Number(t.days) || 0, best: Number(t.best) || 0, today_n: Number(t.today_n) || 0, done: !!t.done,
+      need: Number(t.need) || STREAK.need, every: Number(t.every) || STREAK.every, pay: (Number(t.pay) || 0) * this._sf() };
   }
   async next(lang) {
     const d = await this._call('vocab_next', { p_lang: lang });
@@ -209,12 +269,16 @@ export class SupabaseVocab {
     if (this.wallet.server && !(await this.wallet.flush())) return { error: 'network' }; // (what I earned or spent just now reaches the server first)
     const d = await this._call('vocab_answer', { p_request_id: requestId, p_lang: lang, p_pick: pick });
     if (d.error) return d;
-    const paid = (Number(d.paid) || 0) * this._sf();
-    if (paid && !this.applied.has(requestId)) {
+    const paid = (Number(d.paid) || 0) * this._sf(), bonus = (Number(d.bonus) || 0) * this._sf();
+    if ((paid || bonus) && !this.applied.has(requestId)) {
       this.applied.add(requestId);
-      if (this.wallet.server && d.ver != null) this.wallet.credited(paid, d, note);
-      else this.wallet.add(paid, note);
+      for (const [n, why] of [[paid, note], [bonus, STREAK_NOTE]]) {
+        if (!n) continue;
+        if (this.wallet.server && d.ver != null) this.wallet.credited(n, d, why);
+        else this.wallet.add(n, why);
+      }
     }
-    return { right: !!d.right, word: d.word, step: Number(d.step) || 0, next: d.next || null, paid };
+    return { right: !!d.right, word: d.word, step: Number(d.step) || 0, next: d.next || null, paid,
+      bonus, streak: Number(d.streak) || 0, up: !!d.up, today_n: Number(d.today_n) || 0 };
   }
 }

@@ -160,14 +160,19 @@ function tails(out, o) {
   }
 }
 
+// The trousers' seat, from the crotch up to the waistband: part of the
+// trousers (each Outfit_Legs mesh), not of the top, so a pair of trousers is
+// whole on its own (🪞 Style shoots each piece alone: game/style-preview.js).
+// It ends just under the top's hem, which is a little wider.
+function hips(out, o) {
+  const ring = (y, rx, rz) => ({ c: [0, y, 0.01], u: [1, 0, 0], v: [0, 0, 1], ru: rx, rv: rz, role: 'bottom', w: chain(TORSO, y) });
+  const top = Math.max(o.hem ?? 0.6, 0.52);
+  sweep(out, [ring(0.4, 0.26, 0.2), ring(0.46, 0.285, 0.215), ring(top, 0.29, 0.22), ring(top + 0.03, 0.286, 0.216)], { power: 2.5 });
+}
 function torso(out, o) {
   const rings = [];
   const add = (y, rx, rz, role, z = 0.01) => rings.push({ c: [0, y, z], u: [1, 0, 0], v: [0, 0, 1], ru: rx, rv: rz, role, w: chain(TORSO, y) });
   const bulk = o.bulk || 0;
-  // Trousers from the crotch up to the waistband.
-  add(0.4, 0.26, 0.2, 'bottom');
-  add(0.46, 0.285, 0.215, 'bottom');
-  add(o.hem, 0.29, 0.22, 'bottom');
   // The top: a little wider at the hem so it reads as a shirt over trousers.
   const hemY = o.hem;
   if (o.coat) { // a long coat: from the knees up, legs walk underneath
@@ -219,7 +224,7 @@ function torso(out, o) {
     const n = o.buttons.n ?? 2, x = o.buttons.x ?? 0.075;
     for (let i = 0; i < n; i++) {
       const y = (o.buttons.top ?? 0.84) - i * (o.buttons.gap ?? 0.09);
-      if (y > (o.coat ? 0.3 : o.hem + 0.03)) for (const bx of o.buttons.double ? [x, -x] : [x]) box(out, [bx, y, front(0.012)], [0.032, 0.032, 0.014], o.buttons.role, y > 0.7 ? chestW : [['spine', 1]]);
+      if (y > (o.coat ? 0.3 : o.hem + 0.03)) for (const bx of o.buttons.double ? [x, -x] : [x]) box(out, [bx, y, front(0.012)], [o.buttons.size ?? 0.032, o.buttons.size ?? 0.032, 0.014], o.buttons.role, y > 0.7 ? chestW : [['spine', 1]]);
     }
   }
   if (o.flaps) for (const sx of [-1, 1]) { // a denim jacket's chest pockets with buttoned flaps
@@ -245,6 +250,7 @@ function torso(out, o) {
     { c: [0, 0.6, 0.01], u: [1, 0, 0], v: [0, 0, 1], ru: 0.306 + bulk, rv: 0.234 + bulk, role: o.belt, w: chain(TORSO, 0.6) },
     { c: [0, 0.66, 0.01], u: [1, 0, 0], v: [0, 0, 1], ru: 0.306 + bulk, rv: 0.234 + bulk, role: o.belt, w: chain(TORSO, 0.66) },
   ], { power: 2.5 });
+  if (o.belt && o.buckle) box(out, [0, 0.63, front(0.014)], [0.08, 0.075, 0.016], o.buckle, chain(TORSO, 0.63)); // a square buckle on the front
   if (o.pocket) plate(out, [[-0.15, 0.64], [0.15, 0.64], [0.15, 0.7], [0.1, 0.79], [-0.1, 0.79], [-0.15, 0.7]], { z: front(-0.012), depth: 0.024, role: o.pocket, w: [['spine', 1]] });
   if (o.badge) box(out, [0.1, 0.98, front(-0.012)], [0.09, 0.09, 0.02], o.badge, [['chest', 1]]); // a chest logo or number
   if (o.zip) box(out, [0, 0.82, front(0.012)], [0.018, 0.56, 0.02], o.zip, [['spine', 0.5], ['chest', 0.5]]);
@@ -349,6 +355,14 @@ function shoes(out, o, side, kind = 'sneaker') {
     sweep(out, foot, { power: 2.4 });
     return;
   }
+  if (o.hoof) { // a reindeer onesie: a round dark hoof split down the front
+    const h = [];
+    const hAdd = (z, ht, wd) => h.push({ c: [x, ht / 2, z], u: [1, 0, 0], v: [0, 1, 0], ru: wd, rv: ht / 2, role: 'shoes', w: fw(z) });
+    hAdd(-0.1, 0.13, 0.085); hAdd(-0.06, 0.16, 0.1); hAdd(0.04, 0.15, 0.105); hAdd(0.12, 0.13, 0.1); hAdd(0.17, 0.1, 0.085); hAdd(0.19, 0.06, 0.06);
+    sweep(out, h, { power: 2.6 });
+    box(out, [x, 0.065, 0.165], [0.014, 0.13, 0.06], 'sole', fw(0.165)); // the cleft between the two toes
+    return;
+  }
   const shoe = [];
   const sAdd = (z, h, wd, role, y0 = 0) => shoe.push({ c: [x, y0 + h / 2, z], u: [1, 0, 0], v: [0, 1, 0], ru: wd, rv: h / 2, role, w: fw(z) });
   const sole = [];
@@ -446,8 +460,8 @@ export function buildOutfit(gltf, o, cellUv) {
   }
   // One mesh per trouser cut and per shoe kind: each character shows only
   // the ones its look picks (core/model-pack.js, attachModel).
-  for (const cut of o.shorts ? ['jeans'] : LEG_CUTS) geos['Outfit_Legs_' + cut] = part((out) => { leg(out, o, 1, cut); leg(out, o, -1, cut); });
-  for (const kind of o.barefoot ? ['sneaker'] : SHOE_KINDS) geos['Outfit_Shoes_' + kind] = part((out) => { shoes(out, o, 1, kind); shoes(out, o, -1, kind); });
+  for (const cut of o.shorts ? ['jeans'] : LEG_CUTS) geos['Outfit_Legs_' + cut] = part((out) => { hips(out, o); leg(out, o, 1, cut); leg(out, o, -1, cut); });
+  for (const kind of o.barefoot || o.hoof ? ['sneaker'] : SHOE_KINDS) geos['Outfit_Shoes_' + kind] = part((out) => { shoes(out, o, 1, kind); shoes(out, o, -1, kind); });
   // The model's own body, arms, legs (and the ninja's mask) are hidden.
   let parent = null, material = null;
   scene.traverse((m) => {

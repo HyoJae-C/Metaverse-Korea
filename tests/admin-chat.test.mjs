@@ -70,7 +70,7 @@ test('every kind of chat becomes a line with the right place', () => {
 });
 
 test('the confession room is not a kind the operator page can show', () => {
-  assert.deepEqual(Object.keys(KINDS).sort(), ['all', 'board', 'friend', 'lock', 'room']);
+  assert.deepEqual(Object.keys(KINDS).sort(), ['all', 'board', 'friend', 'group', 'lock', 'report', 'room', 'status']);
 });
 
 test('every chat function the operator page calls exists in the SQL', async () => {
@@ -93,4 +93,28 @@ test('countries show as a flag and code; unknown shows nothing', () => {
   assert.equal(countryTag(null), '');
   assert.equal(countryTag('KOR'), '');
   assert.equal(logLine('seoul', { id: 1, at: '2026-11-13T00:00:00Z', room: 'seoul', net_id: 'n', msg: 'hi', country: 'KR' }).country, '🇰🇷 KR');
+});
+
+test('reports (111): the page calls ops_reports and the game calls report_player', async () => {
+  const { readFileSync } = await import('node:fs');
+  const sql = readFileSync(new URL('../supabase/111_player_reports.sql', import.meta.url), 'utf8');
+  const panel = readFileSync(new URL('../src/admin/chat-panel.js', import.meta.url), 'utf8');
+  const game = readFileSync(new URL('../src/core/friends.js', import.meta.url), 'utf8');
+  assert.ok(panel.includes("'ops_reports'") && game.includes("'report_player'"));
+  assert.match(sql, /function public\.ops_reports\(/);
+  assert.match(sql, /function public\.report_player\(/);
+  assert.match(sql, /perform public\.ops_check\(\)/); // operators only
+  assert.match(sql, /grant execute on function public\.report_player\(uuid, text\) to authenticated/);
+});
+
+test('status messages (112): the page lists and clears them, operators only', async () => {
+  const { readFileSync } = await import('node:fs');
+  const sql = readFileSync(new URL('../supabase/112_status_messages.sql', import.meta.url), 'utf8');
+  const panel = readFileSync(new URL('../src/admin/chat-panel.js', import.meta.url), 'utf8');
+  for (const fn of ['ops_statuses', 'ops_clear_status']) {
+    assert.ok(panel.includes(`'${fn}'`), fn + ' used');
+    assert.match(sql, new RegExp(`function public\\.${fn}\\(`), fn + ' defined');
+  }
+  assert.equal((sql.match(/perform public\.ops_check\(\)/g) || []).length, 2);
+  assert.match(sql, /char_length\(status\) between 1 and 20/);
 });

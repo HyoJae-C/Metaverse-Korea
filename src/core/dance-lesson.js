@@ -84,6 +84,15 @@ export class LocalDance {
   }
 }
 
+// (operators) a move mastered at once, every day done, for testing.
+LocalDance.prototype.master = async function (move) {
+  if (!known(move)) return { error: 'move' };
+  const need = danceDays(move);
+  if (!this._paid().includes(move)) this._set('mk.danceOwned', [...this._paid(), move]);
+  setDanceProgress({ ...danceProgress(this.storage), [move]: need }, this.storage);
+  return { move, days: need, need };
+};
+
 // Signed in: the server pays and keeps the receipt (supabase/095_dance.sql).
 export class SupabaseDance {
   constructor(cloud, wallet, storage = globalThis.localStorage) {
@@ -119,6 +128,13 @@ export class SupabaseDance {
     if (this.wallet.server && d.ver != null) this.wallet.charged(price, d, note);
     else this.wallet.take?.(price, note);
     return { move, price };
+  }
+  async master(move) {
+    const d = await this._call('dance_master', { p_move: move });
+    if (d.error) return d;
+    const days = Number(d.days) || danceDays(move);
+    setDanceProgress({ ...danceProgress(this.storage), [move]: days }, this.storage);
+    return { move, days, need: days };
   }
   async pass(move) {
     const d = await this._call('dance_pass', { p_move: move });

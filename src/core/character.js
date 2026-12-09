@@ -17,6 +17,7 @@ import { PALETTES, PATCHES, sanitizeLook, accessory, shapeOf } from '../data/app
 import { skirtById } from '../data/skirts.js';
 import { TEE_PRINTS, drawTeePrint } from './tee-prints.js';
 import { makeEars, makePaw } from './animal-wear.js';
+import { makeXmas, makeMitten } from './xmas-wear.js';
 
 const geoCache = {};
 const geo = (key, make) => (geoCache[key] ||= make());
@@ -192,6 +193,8 @@ export function createCharacter(rawLook) {
   // A failed download is tried again a few times (while the character is
   // still in a scene); the chibi itself never shows.
   const RETRY = [2, 5, 10, 20, 40];
+  let modelOn;
+  const ready = new Promise((res) => { modelOn = res; }); // (game/face-portrait.js waits for it)
   const tryModel = (n = 0) => attachModel(look, { root: rig, body, headAcc, bodyAcc }).catch(() => null).then((m) => {
     if (!m) {
       if (n < RETRY.length) setTimeout(() => { if (root.parent) tryModel(n + 1); }, RETRY[n] * 1000);
@@ -202,12 +205,16 @@ export function createCharacter(rawLook) {
     for (const f of footProps.splice(0)) f(m);
     addGloves(look, m);
     m.setActivity(activityName); m.setMoves?.(movesFn); m.setStride?.(strideFn); attachHeld(); wearMascot();
+    modelOn();
   });
   tryModel();
   const towel = accessory('neck', look.neck);
   return {
     root,
     head,
+    ready, // resolves once the model is on
+    acc: { head: headAcc, body: bodyAcc }, // what is worn on the head and the body (game/style-preview.js shoots them alone)
+    shadow: blob,
     // The team cheer towel round the neck, if any ({ color, trim, team }):
     // Modu Ballpark has it held up overhead when cheering (game/ballpark-towel.js).
     towel: shapeOf(towel) === 'towel' ? towel : null,
@@ -749,6 +756,8 @@ function addHat(look, head) {
       }
     } else if (hat === 'ears') {
       head.add(makeEars(head1));
+    } else if (hat === 'santa' || hat === 'antlers') {
+      head.add(makeXmas(hat, head1));
     } else if (hat === 'beanie') {
       const cap = new THREE.Mesh(
         geo('beanie', () => new THREE.SphereGeometry(0.34, 18, 10, 0, Math.PI * 2, 0, Math.PI * 0.45)), m);
@@ -777,7 +786,7 @@ function addGloves(look, m) {
   }
   for (const [i, h] of m.hands.entries()) {
     if (!h) continue;
-    const p = makePaw(glove);
+    const p = shapeOf(glove) === 'mitten' ? makeMitten(glove) : makePaw(glove);
     p.scale.multiplyScalar(1 / m.scale);
     // The hand bone runs down the hand (+y to the fingers) with +z out of
     // the back of the hand: turned round so the pads are on the palm, and
@@ -868,7 +877,9 @@ function addAccessories(look, head, torso, body) {
   addHat(look, head);
 
   const face = accessory('face', look.face);
-  if (face) {
+  const faceShape = shapeOf(face);
+  if (faceShape === 'beard' || faceShape === 'nose') head.add(makeXmas(faceShape, face));
+  else if (face) {
     const frame = mat(face.color);
     const sun = shapeOf(face) === 'sunglasses';
     const lens = sun && face.lens != null

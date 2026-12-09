@@ -153,13 +153,13 @@ export class MapView {
   // onTaxi({ x, z, label, guide }): ride a taxi there (optional).
   // seoul: the gu overview (seoul.json), drawn under the streets; zoom out
   // to see all of Seoul, open gu in colour, the rest "coming soon".
-  constructor({ root, map, seoul = null, zones, stores, marks = [], getPlayers, onGuide, onTaxi }) {
-    Object.assign(this, { root, map, seoul, zones, stores, marks, getPlayers, onGuide, onTaxi });
+  constructor({ root, map, seoul = null, zones, stores, marks = [], getPlayers, onGuide, onTaxi, noTaxi = null }) {
+    Object.assign(this, { root, map, seoul, zones, stores, marks, getPlayers, onGuide, onTaxi, noTaxi });
     this.taxi = false; // taxi mode: picking a place calls a taxi instead of guiding
     const taxiBtn = root.querySelector('.map-taxi');
     if (taxiBtn) {
       taxiBtn.hidden = !onTaxi;
-      taxiBtn.onclick = () => this.setTaxi(!this.taxi);
+      taxiBtn.onclick = () => { if (!this.taxi && this.noTaxi?.()) return; this.setTaxi(!this.taxi); }; // (noTaxi: inside a shop, says so)
     }
     this.canvas = root.querySelector('canvas');
     this.list = root.querySelector('.map-list');

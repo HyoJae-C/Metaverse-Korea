@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 globalThis.localStorage = { getItem: () => null, setItem: () => {}, removeItem: () => {} };
-const { THEMES, THEME_ICON, parseTrendCommand, pctText, unitsText, holdingWorth, sellUnits, fillAt, PRICE_TIMES, INDEX, INVERSE, tickOf, onTick, priceText, liveMove, liveQuote, marketOpen, LIVE_SWING, STOCKS, sectorOf } = await import('../src/core/invest.js');
-const { INVEST_TEXT, THEME_NAME, whyText, newsText, dayText, themeName, company, moodText, rumorLines, rumorResults, newsFeed, rumorShare, feeOf, feePct } = await import('../src/ui/invest-ui.js');
+const { THEMES, THEME_ICON, parseTrendCommand, pctText, unitsText, holdingWorth, sellUnits, INDEX, INVERSE, tickOf, onTick, priceText, liveQuote, STOCKS, sectorOf } = await import('../src/core/invest.js');
+const { INVEST_TEXT, THEME_NAME, whyText, newsText, dayText, themeName, company, moodText, rumorLines, rumorResults, newsFeed, feeOf, feePct } = await import('../src/ui/invest-ui.js');
 const { INVEST_LABEL } = await import('../src/game/invest.js');
 const { CloudSave } = await import('../src/core/cloud-save.js');
 const { COMPANIES } = await import('../src/data/invest-companies.js');
@@ -38,24 +38,6 @@ test('every word in every language', () => {
     const f = read(`src/i18n/${l}.js`);
     for (const k of ['ledger.investBuy', 'ledger.investSell', 'ledger.investCancel']) assert.ok(f.includes(`'${k}'`) || f.includes(`"${k}"`), `${l} ${k}`);
   }
-});
-
-test('four prices a weekday (90, 90, 90, 120 minutes); an order fills at the next one, as the server works it out', () => {
-  const at = (s) => new Date(s);
-  assert.deepEqual(PRICE_TIMES, ['10:30', '12:00', '13:30', '15:30']);
-  const mins = PRICE_TIMES.map((t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3)));
-  assert.deepEqual([540, ...mins].slice(1).map((m, i) => m - [540, ...mins][i]), [90, 90, 90, 120], 'the market\'s 390 minutes from 09:00');
-  assert.equal(fillAt(at('2026-12-02T10:29:00+09:00')), '2026-12-02 10:30', 'Wednesday morning');
-  assert.equal(fillAt(at('2026-12-02T10:30:00+09:00')), '2026-12-02 12:00', 'at a price time: the next one');
-  assert.equal(fillAt(at('2026-12-02T13:45:00+09:00')), '2026-12-02 15:30');
-  assert.equal(fillAt(at('2026-12-02T15:30:00+09:00')), '2026-12-03 10:30', 'after the last: tomorrow morning');
-  assert.equal(fillAt(at('2026-12-04T16:00:00+09:00')), '2026-12-07 10:30', 'Friday evening: Monday');
-  assert.equal(fillAt(at('2026-12-05T11:00:00+09:00')), '2026-12-07 10:30', 'Saturday: Monday');
-  assert.equal(fillAt(at('2026-12-01T23:30:00Z')), '2026-12-02 10:30', 'a Korean day, not UTC');
-  const sql = read('supabase/081_invest_slots.sql');
-  assert.match(sql, /array\[time '10:30', time '12:00', time '13:30', time '15:30'\]/);
-  assert.match(sql, /at time zone 'Asia\/Seoul'/);
-  assert.match(sql, /if k::time < t then return d \+ t/, 'strictly the next price');
 });
 
 test('operators\' /흐름 command', () => {
@@ -196,10 +178,16 @@ test('모두증권 is in the 63 tower: its own door, a room that loads at the do
   assert.ok(INVEST_LAYOUT.board.w < ROOM_INVEST.w && INVEST_LAYOUT.desk.w < ROOM_INVEST.w);
 });
 
-test('the lobby\'s graph screen: on the east wall, a line of the last prices, red up and blue down', () => {
-  const G = INVEST_LAYOUT.chart;
-  assert.ok(G.z - G.w / 2 > INVEST_LAYOUT.lift.z + 1.6 && G.z + G.w / 2 < ROOM_INVEST.d / 2, 'clear of the lift and its sign');
-  assert.ok(G.w < ROOM_INVEST.d - 2 && G.y + G.h / 2 < ROOM_INVEST.h && G.y - G.h / 2 > 1.2, 'fits the wall, above head height');
+test('the lobby\'s back wall: the board on the left, the graph on the right; the news on the east wall', () => {
+  const G = INVEST_LAYOUT.chart, B = INVEST_LAYOUT.board, N = INVEST_LAYOUT.news;
+  assert.ok(B.x + B.w / 2 < G.x - G.w / 2, 'side by side, not over each other');
+  assert.ok(B.x - B.w / 2 > -ROOM_INVEST.w / 2 && G.x + G.w / 2 < ROOM_INVEST.w / 2, 'both on the wall');
+  for (const S of [B, G]) assert.ok(S.y + S.h / 2 < ROOM_INVEST.h && S.y - S.h / 2 > 1.9, 'under the ceiling, over the clerks\' heads');
+  assert.ok(B.h >= 3.5, 'text a third bigger than on the 2.7 m board');
+  assert.ok(N.z - N.w / 2 > INVEST_LAYOUT.lift.z + 1.6 && N.z + N.w / 2 < ROOM_INVEST.d / 2, 'the news: clear of the lift and its sign');
+  assert.ok(N.y + N.h / 2 < ROOM_INVEST.h && N.y - N.h / 2 > 1.2);
+  const hall = read('src/core/invest-hall.js');
+  assert.match(hall, /newsWall\.position\.set\(w \/ 2 - 0\.06, N\.y, N\.z\);/, 'on the east wall, no longer on the glass');
   const ctx = () => {
     const log = { strokes: [], texts: [] };
     const g = new Proxy({}, { get: (o, k) => (k in o ? o[k] : k === 'stroke' ? () => log.strokes.push(o.strokeStyle) : k === 'fillText' ? (t) => log.texts.push(String(t)) : () => {}), set: (o, k, v) => { o[k] = v; return true; } });
@@ -240,7 +228,7 @@ test('모두 인버스: the opposite of the index at every price time (085)', ()
   assert.match(sql, /if t\.composite and not t\.inverse then idx := p \/ prev - 1; end if;/);
   assert.match(sql, /moved := 0; movers := 0; idx := 0;/, 'each price time on its own');
   assert.ok(THEME_ICON[INVERSE] && THEME_NAME[INVERSE]);
-  for (const lang of Object.keys(THEME_NAME.all)) assert.ok(THEME_NAME.inv[lang] && INVEST_TEXT.inverseAbout[lang] && INVEST_TEXT.live[lang], lang);
+  for (const lang of Object.keys(THEME_NAME.all)) assert.ok(THEME_NAME.inv[lang] && INVEST_TEXT.inverseAbout[lang], lang);
   assert.equal(parseTrendCommand('흐름 inv 상승')?.bad, true);
   assert.equal(newsText(INVERSE, 0.05, 1), newsText(INDEX, -0.05, 1), 'the inverse rose: the market fell');
 });
@@ -258,25 +246,10 @@ test('prices sit on the real market\'s price steps; the indexes keep two places'
   assert.equal(priceText(INDEX, 2512.3), '2,512.30');
 });
 
-test('prices on show stir a little while the market is open; never when shut', () => {
-  const open = new Date('2026-12-02T02:00:00Z'), shut = new Date('2026-12-02T07:00:00Z'), sat = new Date('2026-12-05T02:00:00Z'); // Wed 11:00, Wed 16:00, Sat 11:00 KST
-  assert.ok(marketOpen(open) && !marketOpen(shut) && !marketOpen(sat));
-  assert.ok(marketOpen(new Date('2026-12-02T00:00:00Z')) && !marketOpen(new Date('2026-12-01T23:59:00Z')), 'from 9:00');
-  let moved = 0;
-  for (let i = 0; i < 400; i++) {
-    const at = new Date(open.getTime() + i * 7000);
-    for (const id of [...STOCKS, INDEX, INVERSE]) { const m = liveMove(id, at); assert.ok(Math.abs(m) <= LIVE_SWING + 1e-12); if (m) moved++; }
-    assert.ok(Math.abs(liveMove(INDEX, at) + liveMove(INVERSE, at)) < 1e-12, 'the inverse the other way');
-  }
-  assert.ok(moved > 5000);
-  assert.equal(liveMove('semi', shut), 0);
-  assert.deepEqual(liveQuote({ id: 'semi', price: 72100, change: 0.01 }, shut), { price: 72100, change: 0.01 });
-  const q = liveQuote({ id: 'semi', price: 72100, change: 0.01 }, open);
-  assert.equal(q.price % 100, 0, 'still on its step');
-  assert.ok(Math.abs(q.price / 72100 - 1) <= LIVE_SWING + 0.001);
-  assert.doesNotMatch(read('src/core/invest.js'), /Math\.random/, 'the same for everyone');
+test('the price on show is the price an order fills at: nothing stirs it (098)', () => {
+  assert.deepEqual(liveQuote({ id: 'semi1', price: 72100, change: 0.01 }), { price: 72100, change: 0.01 });
+  assert.doesNotMatch(read('src/core/invest.js'), /Math\.random|Math\.sin/);
 });
-
 test('companies, not themes, are what is bought: 26 of them, two to a sector (087)', () => {
   const sql = read('supabase/087_invest_stocks.sql');
   assert.equal(STOCKS.length, 26);
@@ -414,7 +387,7 @@ test('rumours read in their sector\'s own words, and the news says after how the
   for (const lang of Object.keys(THEME_NAME.all)) for (const k of ['rumorTrue', 'rumorFalse']) assert.ok(INVEST_TEXT[k][lang].includes('{x}'), `${k} ${lang}`);
   for (const lang of Object.keys(THEME_NAME.all)) assert.ok(INVEST_TEXT.newsWall[lang] && INVEST_TEXT.noNews[lang], lang);
   const hall = read('src/core/invest-hall.js');
-  assert.match(hall, /news: \{ w: 6\.4, h: 3\.4, y: 3\.3, z: -0\.8 \}/);
+  assert.match(hall, /news: \{ w: 6\.4, h: 3\.4, y: 3\.3, z: 3\.0 \}/);
   assert.match(hall, /investNews: \{ draw: drawNewsWall \}/);
 });
 
@@ -428,15 +401,6 @@ test('a rumour is worth more the earlier you order, and there is one before ever
   const sent = /'rumors', coalesce\(\(select jsonb_agg\(jsonb_build_object\(([\s\S]*?)order by x\.theme/.exec(sql)[1];
   assert.doesNotMatch(sent, /truth|size/, 'whether it is so still never leaves the server');
   assert.match(sql, /invest_fee/, 'the home fee of 084 is kept');
-  const mk = { next: '2026-12-02 12:00', rumors: [{ theme: 'semi1', dir: 1, n: 1, from: '2026-12-02 10:30:00' }] };
-  const at = (t) => Date.parse(`2026-12-02T${t}+09:00`);
-  assert.equal(rumorShare(mk, at('10:30:00')), 100);
-  assert.equal(rumorShare(mk, at('11:15:00')), 50);
-  assert.equal(rumorShare(mk, at('12:00:00')), 0);
-  assert.equal(rumorShare(mk, at('09:00:00')), 100);
-  assert.equal(rumorShare({ next: '2026-12-02 12:00', rumors: [] }), null);
-  assert.equal(rumorShare({ next: '2026-12-02 12:00', rumors: [{ theme: 'semi1', dir: 1 }] }), null, 'before 091 is run: no line');
-  for (const lang of Object.keys(THEME_NAME.all)) assert.ok(INVEST_TEXT.rumorEarly[lang].includes('{p}'), lang);
 });
 
 test('one bad rumour in four is about the bosses, and reads the same before the price and after', async () => {
@@ -498,4 +462,186 @@ test('the home computer lists the last 7 days\' news, standing still, today firs
   assert.match(g, /cloud\.investNews\(7\)/);
   assert.match(g, /onNews: where === 'desk' \? null : newsPage/); // (the lobby has its own screen)
   assert.match(read('src/ui/invest-ui.js'), /news\(place, \{ items, today, onBack \}\)/);
+});
+
+test('news adds up over 7 days, and there is market news, odd news and a rare big day (096)', async () => {
+  const { MACRO_NEWS, BIG_NEWS, ODD_NEWS, kindSet } = await import('../src/data/invest-rumors.js');
+  const sql = read('supabase/096_invest_stories.sql');
+  // The odds multiply with the level, and the sizes follow it.
+  assert.match(sql, /hit := power\(s\.invest_rumor_hit, lv\) \/ \(power\(s\.invest_rumor_hit, lv\) \+ power\(1 - s\.invest_rumor_hit, lv\)\);/);
+  assert.match(sql, /update public\.wallet_settings set invest_rumor_hit = 0\.62 where id = 1;/);
+  assert.match(sql, /greatest\(0, least\(3, 1 \+ coalesce\(sum\(/, 'the level: 1 for itself, 0 to 3');
+  assert.match(sql, /1 - extract\(epoch from \(p_at - x\.at\)\) \/ 604800\.0/, 'old news fades over 7 days');
+  assert.match(sql, /x\.kind in \('co', 'big'\)\) or \(x\.kind = 'macro'/, 'odd news never counts');
+  const odds = (lv, h = 0.62) => h ** lv / (h ** lv + (1 - h) ** lv);
+  assert.deepEqual([0, 1, 2, 3].map((l) => Math.round(odds(l) * 100)), [50, 62, 73, 81]);
+  // Never the level or an odd line's way before its price.
+  const market = sql.slice(sql.indexOf('function public.invest_market()'), sql.indexOf('function public.invest_news('));
+  assert.ok(!/lvl|'miss'|'size'/.test(market), 'the level and sizes stay on the server');
+  assert.match(market, /'dir', case when x\.kind = 'odd' then 0 else x\.dir end/);
+  assert.match(sql, /'dir', case when x\.kind = 'odd' and x\.at > d then 0 else x\.dir end/);
+  assert.match(sql, /r\.at <= d or \(now\(\) at time zone 'Asia\/Seoul'\) >= r\.at - interval '90 minutes'/, 'news is not listed before it is out');
+  // A big day: 20 to 30%, few happen; each draw in a query of its own (an ORDER BY random() beside it hands it the sort's number).
+  assert.match(sql, /sz := round\(\(0\.20 \+ random\(\) \* 0\.10\)::numeric, 4\);/);
+  assert.match(sql, /random\(\) < s\.invest_big_hit, sz, round\(sz \* 0\.17, 4\), 'big'/);
+  assert.ok(!/random\(\) < [^\n]*\n\s*from public\.invest_themes x where[^\n]*order by random\(\)/.test(sql));
+  assert.match(sql, /invest_rumors_size_check check \(size > 0 and size <= 0\.35\)/);
+  // The words.
+  assert.equal(MACRO_NEWS.length, 8);
+  for (const mset of MACRO_NEWS) for (const way of ['up', 'down']) for (const lang of ['ko', 'en']) {
+    assert.equal(mset[way][lang].length, 3);
+    for (const line of mset[way][lang]) assert.ok(line.length <= 72 && !/소문|\{t\}/.test(line), line);
+  }
+  for (const mset of MACRO_NEWS) for (const way of ['up', 'down']) assert.match(mset[way].ko[0], /(다는|라는) 입장$/);
+  for (const way of ['up', 'down']) for (const b of BIG_NEWS[way]) { assert.match(b.ko[0], /(다는|라는) 입장$/); for (const lang of ['ko', 'en']) for (const line of b[lang]) assert.ok(line.includes('{t}') && line.length <= 72, line); }
+  assert.equal(ODD_NEWS.length, 10);
+  for (const o of ODD_NEWS) for (const lang of ['ko', 'en']) assert.ok(o[lang].includes('{t}') && o[lang].length <= 72 && !/강남스타일|Gangnam/.test(o[lang]), o[lang]);
+  assert.equal(kindSet('macro', -1, 1, 'ko')[0], '산유국 모임, 원유 증산을 논의 중이라는 입장');
+  assert.equal(kindSet('odd', 0, 2, 'ko'), '{t} 대표, 탕수육 찍먹파냐 부먹파냐 토론한 것으로 밝혀져…');
+  assert.equal(kindSet('big', 1, 9, 'ja'), null);
+  // On the window.
+  const lines = rumorLines({ next: '2026-12-03 12:00', rumors: [{ theme: 'all', kind: 'macro', dir: 1, n: 4 }, { theme: 'beauty2', kind: 'co', dir: 1, n: 1, past: [1, -1, 1, 1, 1, -1, 1] }, { theme: 'game1', kind: 'odd', dir: 0, n: 1 }, { theme: 'bank2', kind: 'big', dir: -1, n: 2 }, { theme: 'semi1', dir: 0, n: 1 }] });
+  assert.deepEqual(lines.map((l) => [l.kind, l.icon, l.dir]), [['macro', '🌐', 1], ['co', '📢', 1], ['odd', '🤔', 0], ['big', '🚨', -1]]);
+  assert.equal(lines[1].past, '▲▲▲▼▲', 'the last five');
+  assert.equal(lines[0].past, '');
+  assert.ok(lines[2].text.includes(company('game1').name.en) && lines[3].text.includes(company('bank2').name.en));
+  const out = rumorResults({ at: '2026-12-03 10:30', results: [{ theme: 'game1', kind: 'odd', dir: -1, n: 1, truth: true }, { theme: 'all', kind: 'macro', dir: 1, n: 2, truth: false }, { theme: 'bank2', kind: 'big', dir: -1, n: 1, truth: false }] });
+  assert.deepEqual(out.map((r) => r.dir), [-1, -1, 1]);
+  assert.ok(out[0].text.endsWith('▼') && /on hold/.test(out[1].text) && /nothing wrong/.test(out[2].text));
+  const feed = newsFeed([{ at: '2026-12-03 12:00', theme: 'game1', kind: 'odd', dir: 0, n: 3, truth: null }, { at: '2026-12-03 10:30', theme: 'game2', kind: 'odd', dir: 1, n: 3, truth: true }]);
+  assert.deepEqual(feed.map((f) => [f.kind, f.dir, f.icon]), [['rumor', 0, '🤔'], ['true', 1, '📰']]);
+  for (const lang of Object.keys(THEME_NAME.all)) {
+    for (const k of ['odd', 'bigUp', 'bigDown']) assert.ok(INVEST_TEXT[k][lang].includes('{t}'), `${k} ${lang}`);
+    assert.ok(INVEST_TEXT.macro[lang] && INVEST_TEXT.past[lang].includes('{a}'), lang);
+  }
+});
+
+test('news comes out at its own time, and being early counts in the last 90 minutes (097)', () => {
+  const sql = read('supabase/097_invest_news_any_time.sql');
+  // Each piece of news draws its own time between the price before and 15 minutes before its own.
+  assert.match(sql, /span := greatest\(0, extract\(epoch from \(nd - d\)\) - s\.invest_news_gap \* 60\);/);
+  assert.equal(sql.match(/case when s\.invest_news_any then d \+ make_interval\(secs => floor\(random\(\) \* span\)\) end/g).length, 4, 'all four kinds');
+  // Seen from its own time (old rows: 90 minutes before), never before it was made.
+  assert.match(sql, /greatest\(coalesce\(p_show, p_at - interval '90 minutes'\), p_made at time zone 'Asia\/Seoul'\)/);
+  // The share runs down only inside the last 90 minutes.
+  assert.match(sql, /greatest\(public\.invest_news_from\(p_at, p_show, p_made\), p_at - interval '90 minutes'\)/);
+  assert.match(sql, /f := public\.invest_news_edge_from\(ru\.at, ru\.show_at, ru\.made_at\);/);
+  // The market and the list show nothing before its time, and never the time of news still to come.
+  const market = sql.slice(sql.indexOf('function public.invest_market()'), sql.indexOf('function public.invest_news('));
+  assert.match(market, />= public\.invest_news_from\(x\.at, x\.show_at, x\.made_at\)\)/);
+  assert.match(sql.slice(sql.indexOf('function public.invest_news(')), />= public\.invest_news_from\(r\.at, r\.show_at, r\.made_at\)\)/);
+  assert.ok(!/lvl|'miss'|'size'|'show_at'/.test(market), 'the level, sizes and coming times stay on the server');
+});
+
+test('orders fill at once, and each company changes at moments only the server knows (098)', () => {
+  const sql = read('supabase/098_invest_instant.sql');
+  const part = (name, end) => sql.slice(sql.indexOf(`function public.${name}(`), sql.indexOf(end, sql.indexOf(`function public.${name}(`)));
+  // An order: filled as it is placed, at the last price made; a sale pays now.
+  const order = part('invest_order', 'grant execute on function public.invest_order');
+  assert.match(order, /select price, at into v_price, v_last from public\.invest_prices where theme = p_theme order by at desc limit 1;/);
+  assert.match(order, /v_units := trunc\(v_won \/ v_price, 8\);/);
+  assert.match(order, /v_won := floor\(p_n \* v_price\)::bigint;/, 'never more back than went in at the same price');
+  assert.equal(order.match(/'filled', true/g).length, 3, 'a buy, a sale, and either asked again');
+  assert.doesNotMatch(order, /to_char\(v_at/, 'a waiting order is not told its minute either');
+  // The moments: from the server's secret, and nothing that asks for them is open to the game.
+  for (const f of ['invest_day_times(date)', 'invest_theme_times(text, date)', 'invest_next_at(timestamptz)', 'invest_last_at(timestamptz)', 'invest_theme_next(text, timestamp)', 'invest_key(timestamp)']) {
+    assert.ok(sql.includes(`revoke all on function public.${f} from public, anon, authenticated;`), f);
+  }
+  assert.match(sql, /invest_hash\(k \|\| ':t:' \|\| p_day::text/);
+  assert.match(sql, /n := lo \+ \(public\.invest_hash\(k \|\| ':n:' \|\| p_theme \|\| ':' \|\| p_day::text\) % \(hi - lo \+ 1\)\)::int;/, 'each company its own number a day');
+  const market = part('invest_market', 'grant execute on function public.invest_market');
+  assert.match(market, /'next', null,/);
+  assert.match(market, /'times', '\[\]'::jsonb,/);
+  assert.ok(!/show_at\)?, 'YYYY|invest_next_at|'from'/.test(market.replace(/public\.invest_news_from\([^)]*\)\)/g, '')), 'no time to come in what the game is sent');
+  const news = part('invest_news', 'grant execute on function public.invest_news');
+  assert.match(news, /case when x\.at <= d then x\.at else public\.invest_news_from\(x\.at, x\.show_at, x\.made_at\) end/, 'news to come says when it was told');
+  // A company takes its sector's step of this very moment: nothing is owed from earlier ones
+  // (a company that moved would tell where its sector's other one goes next).
+  const make = part('invest_catch_up', 'revoke all on function public.invest_catch_up');
+  assert.match(make, /\(lean ->> t\.sector\)::numeric, 0\) \* np \/ nc \+ coalesce\(\(stir ->> t\.sector\)::numeric, 0\) \* sqrt\(np \/ nc\)/);
+  assert.match(make, /t\.own \* public\.invest_normal\(\) \/ sqrt\(nc\)/, 'a day moves as much, however many prices');
+  assert.match(make, /r := mac;/, 'market news reaches every company at once');
+  assert.match(make, /na := public\.invest_theme_next\(cid, d\);/, 'news is about its company\'s own next price');
+  assert.match(make, /kn := 3\.5 \/ greatest\(1,/);
+  // The game: no time promised, and a piece of news reads the same before and after its price.
+  for (const lang of Object.keys(THEME_NAME.all)) assert.ok(INVEST_TEXT.how[lang] && !INVEST_TEXT.how[lang].includes('{'), lang);
+  const r = { theme: 'semi1', dir: 1, n: 1, kind: 'co', key: '1df9247189d9' };
+  const before = rumorLines({ rumors: [r] })[0].text, listed = newsFeed([{ ...r, at: '2026-12-03 11:00' }])[0].text;
+  assert.equal(before, listed);
+  assert.match(read('src/game/invest.js'), /if \(r\.filled\) \{\s+lastFilled\?\.add\(op\);/, 'a sale filled at once is not paid twice on screen');
+});
+
+test('everything the desk asks of the window is there (the toast after an order called what was not)', async () => {
+  const ui = await import('../src/ui/invest-ui.js');
+  const asked = new Set([...read('src/game/invest.js').matchAll(/\bK\.([A-Za-z_]\w*)/g)].map((m) => m[1]));
+  assert.ok(asked.has('unitsText') && asked.has('cost') && asked.has('won'));
+  for (const k of asked) assert.ok(k in ui, `invest-ui.js has no ${k}`);
+  assert.equal(ui.fmt(ui.L(ui.INVEST_TEXT.filledBuy), { u: ui.unitsText(5.57534246), p: ui.cost('ship1', 131400) }).includes('{'), false);
+});
+
+test('the boards say when a price last changed, and that the market is shut', async () => {
+  const { boardWhen, marketOpen } = await import('../src/ui/invest-ui.js');
+  const mk = { at: '2026-12-03 15:27' };
+  const night = new Date('2026-12-03T14:19:00Z'), noon = new Date('2026-12-03T03:00:00Z'), sat = new Date('2026-12-05T03:00:00Z');   // 23:19, 12:00, Saturday noon (Korea)
+  assert.ok(marketOpen(noon) && !marketOpen(night) && !marketOpen(sat));
+  assert.ok(marketOpen(new Date('2026-12-03T00:00:00Z')) && !marketOpen(new Date('2026-12-03T06:30:00Z')), '09:00 to 15:30');
+  assert.equal(boardWhen(mk, night), 'Market closed 12/3 15:30', 'shut: the last change is left out');
+  assert.equal(boardWhen(mk, noon), 'Last change 12/3 15:27');
+  assert.equal(boardWhen({ at: '2026-12-04 15:12' }, sat), 'Market closed 12/4 15:30', 'the weekend: Friday\'s close');
+  assert.equal(boardWhen({}, sat), 'Market closed 15:30');
+  for (const lang of Object.keys(THEME_NAME.all)) assert.ok(INVEST_TEXT.lastMove[lang].includes('{day}') && INVEST_TEXT.closed[lang].includes('15'), lang);
+  assert.match(read('src/game/invest.js'), /K\.boardWhen\(mk\)/, 'the wall board too');
+});
+
+test('news in the night, a big day at the open, and orders that wait while the market is shut (099)', () => {
+  const sql = read('supabase/099_invest_night_news.sql');
+  // The night's news: after the day's last price, about each company's first price of the next trading day, out from the close on.
+  assert.match(sql, /add column if not exists invest_night_news int not null default 3;/);
+  assert.match(sql, /if nd::date > d::date then\s+op := nd::date \+ time '09:00';\s+cl := greatest\(d, d::date \+ time '15:30'\);/);
+  assert.match(sql, /limit greatest\(0, s\.invest_night_news\)\) y loop/);
+  assert.match(sql, /kc := greatest\(0, 1 - s\.invest_night_news \/ \(3\.5 \* s\.invest_rumor_rate \* \(1 \+ s\.invest_rumor_more\)\)\);/, 'the day gives up as many as the night takes');
+  // A big day: told only in the night, landing at the day's first moment whoever's it is.
+  assert.match(sql, /if not s\.invest_big_night and random\(\) < least\(1, s\.invest_big_rate \* kn\) then/);
+  assert.match(sql, /if s\.invest_big_night and random\(\) < least\(1, s\.invest_big_rate \* 3\.5\) then/);
+  assert.match(sql, /select nd, y\.id,[^;]*'big',\s+cl \+ make_interval/);
+  assert.match(sql, /r := mac;[^;]*\n[^\n]*\n\s+select \* into ru from public\.invest_rumors x where x\.at = d and x\.theme = t\.id and x\.kind = 'big';/);
+  assert.equal((sql.match(/cl \+ make_interval\(secs => floor\(random\(\) \* span\)\)/g) || []).length, 2, 'never out before the close, while orders still fill at once');
+  // With the market shut an order waits for the next first price, at the price as made.
+  assert.match(sql, /return coalesce\(array_length\(ts, 1\), 0\) > 0 and k >= ts\[1\] and k < k::date \+ time '15:30';/);
+  assert.match(sql, /if v_now and not public\.invest_trading\(now\(\)\) then v_now := false; end if;/);
+  assert.match(sql, /function public\.invest_rumor_edge\(p_theme text, p_at timestamp, p_placed timestamptz\) returns numeric\s+language sql[^;]*select 0::numeric/, 'no better price for an order placed in the night');
+  assert.match(sql, /revoke all on function public\.invest_trading\(timestamptz\) from public, anon, authenticated;/);
+  // The minute of the day's first price is never sent.
+  assert.match(sql, /'fill', to_char\(o\.fill_at, case when o\.status = 'pending' then 'YYYY-MM-DD' else 'YYYY-MM-DD HH24:MI' end\)/);
+  for (const lang of Object.keys(THEME_NAME.all)) for (const k of ['reserve', 'ordered', 'pendingBuy', 'pendingSell']) assert.ok(INVEST_TEXT[k][lang], `${k} ${lang}`);
+  assert.match(INVEST_TEXT.pendingBuy.ko, /예약 매수/);
+  assert.match(read('src/ui/invest-ui.js'), /if \(!marketOpen\(\)\) body\.push\(el\('p', 'order-hint invest-reserve'/);
+});
+
+test('the market moves on news as it comes out, and the move comes off what the news does later (100)', async () => {
+  const sql = read('supabase/100_invest_news_reaction.sql');
+  assert.match(sql, /add column if not exists invest_jump_max numeric not null default 0\.015;/);
+  // Drawn with the news, apart from its truth: both kinds of company news, the day's and the night's.
+  assert.equal((sql.match(/way \* round\(\(random\(\) \* s\.invest_jump_max\)::numeric, 4\)\)/g) || []).length, 2);
+  // What is left at the price: all of it less what the market made of it; never the whole again.
+  assert.match(sql, /select public\.invest_rumor_move\(ru\) - case when ru\.jumped_at is not null then coalesce\(ru\.jump, 0\) else 0 end/);
+  assert.equal((sql.match(/r := r \+ public\.invest_rumor_rest\(ru\);/g) || []).length, 2);
+  assert.doesNotMatch(sql, /r := r \+ public\.invest_rumor_move\(ru\);/);
+  // While the market trades: a price of its own, before any later moment is made; shut: at the next moment.
+  assert.match(sql, /exit when d is null or d > last_at or steps > 1600;\s+perform public\.invest_news_jumps\(d - interval '1 second'\);/);
+  assert.match(sql, /continue when not \(coalesce\(array_length\(ts, 1\), 0\) > 0 and ru\.f >= ts\[1\] and ru\.f < ru\.f::date \+ time '15:30'\);/);
+  assert.match(sql, /x\.jumped_at is null and x\.jump is not null\s+and x\.at > d and public\.invest_news_from\(x\.at, x\.show_at, x\.made_at\) <= d loop\s+r := r \+ ru\.jump;/);
+  assert.equal((sql.match(/perform public\.invest_news_jumps\(\(now\(\) at time zone 'Asia\/Seoul'\)::timestamp\);/g) || []).length, 3, 'also when no new moment is due');
+  // Odd news and market news never move early (an odd one would give its way away); the game is told only a move already made.
+  assert.doesNotMatch(sql, /'odd',[^;]*invest_jump_max/);
+  assert.match(sql, /'jump', case when x\.jumped_at is not null and x\.kind <> 'odd' then x\.jump end/);
+  for (const f of ['invest_news_jumps(timestamp)', 'invest_rumor_rest(public.invest_rumors)']) assert.ok(sql.includes(`revoke all on function public.${f} from public, anon, authenticated;`), f);
+  const { movedText } = await import('../src/ui/invest-ui.js');
+  assert.equal(movedText({ jump: 0.0123 }), '+1.2%');
+  assert.equal(movedText({ jump: -0.004 }), '−0.4%');
+  assert.equal(movedText({ jump: 0 }), '0.0%');
+  assert.equal(movedText({ jump: null }), '');
+  assert.equal(movedText({}), '');
+  for (const lang of Object.keys(THEME_NAME.all)) assert.ok(INVEST_TEXT.sinceNews[lang].includes('{p}'), lang);
+  assert.equal(rumorLines({ rumors: [{ theme: 'ai1', kind: 'co', dir: 1, n: 1, jump: 0.01 }] })[0]?.moved, '+1.0%');
 });

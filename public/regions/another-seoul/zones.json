@@ -3,7 +3,7 @@
   "codes": "Meeting zone ids are <gu letter>-<number>, e.g. A-3 is Seongdong-gu's third zone. Each gu has one fixed letter (gu below, by seoul.json id); there is no I (I-1 reads like 1-1 or l-1), which leaves exactly 25 letters for Seoul's 25 gu. A newly opened gu takes the next unused letter; a new zone takes its gu's next number. Never reuse or renumber a code. sign false keeps a zone (its passers-by) but takes away its signpost, map pin and search entry: Seongsu kept only A-1 and A-7 (Yozi 2026-11-18). npc is the zone's old single letter: its passers-by keep their names from it (src/data/npc-names.js).",
   "gu": { "seongdong": "A", "jongno": "B", "yongsan": "C", "seodaemun": "D", "mapo": "E", "songpa": "F", "jung": "G", "gwangjin": "H", "gangnam": "J", "yeongdeungpo": "K", "seocho": "L" },
   "zones": [
-    { "id": "A-1", "npc": "A", "color": "#ff9b85", "at": [-29.6, 30.6], "snap": false, "pave": { "w": 31, "l": 46, "ry": 2.7838 }, "radius": 40,
+    { "id": "A-1", "npc": "A", "color": "#ff9b85", "at": [-29.6, 30.6], "snap": false, "pave": { "w": 31, "l": 46, "ry": 2.7838 }, "radius": 40, "billboard": [-54, 26], "tree": [-39, 35.5],
       "name": { "en": "Seongsu Square", "ko": "성수 광장", "ja": "聖水広場", "zh": "圣水广场" } },
     { "id": "A-2", "sign": false, "npc": "B", "color": "#e9b97a", "at": [-66.7, 7.1], "radius": 50,
       "name": { "en": "Café Corner", "ko": "카페 코너", "ja": "カフェコーナー", "zh": "咖啡角" } },

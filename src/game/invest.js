@@ -1,7 +1,8 @@
 // Theme investing (투자하기) at a securities desk (store workshop 'invest',
-// 모두증권 in the 63 tower). The server makes four prices a weekday (10:30,
-// 12:00, 13:30, 15:30 KST) and fills orders at the next one
-// (supabase/079_invest.sql, 081_invest_slots.sql); this asks it and
+// 모두증권 in the 63 tower). The server changes each company's price one to
+// eight times a weekday, at moments it alone knows, and fills an order at
+// once at the price on the board (supabase/079_invest.sql,
+// 098_invest_instant.sql); this asks it and
 // shows the window (ui/invest-ui.js, loaded on first use). Operators set a
 // theme's trend with "/흐름 반도체 상승" in the chat.
 // Also on the computer at home (Yozi 2026-12-02, core/furniture.js
@@ -9,7 +10,7 @@
 // when it has me in Modu Securities). A visitor's computer: prices only.
 import { localName, getLanguage } from '../core/i18n.js';
 import { newOpId } from '../core/wallet.js';
-import { parseTrendCommand, pctText, THEME_ICON, sectorOf, liveQuote, priceText, marketOpen, BOARD_LINES } from '../core/invest.js';
+import { parseTrendCommand, pctText, THEME_ICON, sectorOf, liveQuote, priceText, BOARD_LINES } from '../core/invest.js';
 const NEWS_LINES = 5; // (core/invest-hall.js NEWS_LINES: the room's code loads with the room)
 
 // The desk's name and walk-up button: shown before the window's code loads.
@@ -70,7 +71,7 @@ export function createInvest(game) {
     const pinned = mk.themes.filter((t) => !(t.sector || sectorOf(t.id)));
     const rest = mk.themes.filter((t) => t.sector || sectorOf(t.id));
     const size = BOARD_LINES * 2, pages = Math.max(1, Math.ceil(rest.length / size)), at = wallPage % pages;
-    wall.draw(rest.slice(at * size, at * size + size).map((t) => line(t, true)), `${place()}  ·  ${K.dayText(mk.at || mk.day)}`,
+    wall.draw(rest.slice(at * size, at * size + size).map((t) => line(t, true)), `${place()}  ·  ${K.boardWhen(mk)}`,
       { foot: wallFoot(), pinned: pinned.map((t) => line(t, true)), page: pages > 1 ? `${at + 1} / ${pages}` : '' });
   }
   // The news screen across the lobby: the rumours and how they came out,
@@ -122,7 +123,6 @@ export function createInvest(game) {
       if (!atDesk() || graph !== chart) { clearInterval(graphTimer); if (graph === chart) graph = null; return; }
       if (document.hidden) return;
       if (++n % 2 === 0) { paintGraph(); wallPage++; paintWall(); paintNews(); } // the board's next page
-      else if (marketOpen()) paintWall(); // its prices stir between price times
     }, GRAPH_S * 500);
   }
 
@@ -172,26 +172,39 @@ export function createInvest(game) {
         if (n > game.wallet.coins) return K.whyText('poor');
         // Asked like any payment (it goes to the server, not wallet.spend()).
         if (game.wallet.askSpend && !game.wallet.askSpend(n, { k: 'ledger.investBuy' })) return ' ';
-        const r = await cloud.investOrder({ op: newOpId(), theme: id, side: 'buy', n });
+        const op = newOpId();
+        const r = await cloud.investOrder({ op, theme: id, side: 'buy', n });
         if (r.status !== 'ok') return K.whyText(r.status);
         const fee = Math.max(0, Math.min(n, Number(r.fee) || 0)); // (its own receipt line)
         game.wallet.charged(n - fee, r, { k: 'ledger.investBuy' });
         if (fee) game.wallet.charged(fee, r, { k: 'ledger.investFee' });
         refreshWallet();
-        return placed(id, r);
+        return placed(id, r, op, 'buy');
       },
       onSell: async (units) => {
         if (!(units > 0)) return K.whyText('short');
-        const r = await cloud.investOrder({ op: newOpId(), theme: id, side: 'sell', n: units });
+        const op = newOpId();
+        const r = await cloud.investOrder({ op, theme: id, side: 'sell', n: units });
         if (r.status !== 'ok') return K.whyText(r.status);
-        return placed(id, r);
+        return placed(id, r, op, 'sell');
       },
     });
   }
 
-  async function placed(id, r) {
+  // An order the server took. It fills at once (098, r.filled): a sale's
+  // money is in the wallet now, and noteFills has nothing left to tell.
+  async function placed(id, r, op, side) {
     game.sfx?.pop?.();
-    shop.toast(K.fmt(K.L(K.INVEST_TEXT.ordered), { day: K.dayText(r.at || r.day) }));
+    if (r.filled) {
+      lastFilled?.add(op);
+      const got = Number(r.won) || 0, fee = Number(r.fee) || 0;
+      if (side === 'sell') {
+        if (got) game.wallet.credited(got, r, { k: 'ledger.investSell' });
+        if (fee) game.wallet.charged(fee, r, { k: 'ledger.investFee' });
+        refreshWallet();
+        shop.toast('📈 ' + K.fmt(K.L(K.INVEST_TEXT.filledSell), { n: K.won(got - fee) }));
+      } else shop.toast('📈 ' + K.fmt(K.L(K.INVEST_TEXT.filledBuy), { u: K.unitsText(r.units), p: K.cost(id, r.price) }));
+    } else shop.toast(K.fmt(K.L(K.INVEST_TEXT.ordered), { day: K.dayText(r.at || r.day) }));
     await load();
     if (ui.open && atDesk()) theme(id);
     return '';

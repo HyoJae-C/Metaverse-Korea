@@ -61,6 +61,9 @@ test('prices: starter 50,000, intermediate 100,000, advanced 200,000, as the ser
   assert.deepEqual(DANCE_OPEN, ['step', 'wave', 'spin']);
   assert.deepEqual(DANCE_OPEN.map((m) => DANCE_LEVEL[m]), [1, 2, 3]);
   assert.match(sql, /on_sale = move in \('step', 'wave', 'spin'\)/);
+  // Operators only for now; operators can master a move at once.
+  assert.match(sql, /ops_only boolean not null default true/);
+  assert.match(sql, /function public\.dance_master/);
 });
 
 test('a tap counts on the beat, within a quarter beat, only in your turn', () => {

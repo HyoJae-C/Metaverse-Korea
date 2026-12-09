@@ -100,7 +100,7 @@ await page.waitForTimeout(3000);
 console.log('thief world:', await page.evaluate(() => !!window.__bgUi.play?.world));
 await measure('skull at table, hands off');
 await measure('skull at table, tapping', 300);
-await page.evaluate(() => document.querySelector('#bg-panel .bg-x')?.click());
+await page.evaluate(() => { document.querySelector('#bg-panel .bg-x')?.click(); document.querySelector('#bg-panel .bg-ask [data-act="leave"]')?.click(); });
 await page.waitForTimeout(1500);
 
 // Skull in the panel (no table): its own small renderer.
@@ -109,7 +109,7 @@ await page.evaluate(() => { const u = window.__bgUi; u.begin('thief', [u.net.myI
 await page.waitForSelector('#bg-panel canvas.bg-thief3d', { timeout: 15000 });
 await measure('skull in panel, hands off');
 await measure('skull in panel, tapping', 300);
-await page.evaluate(() => document.querySelector('#bg-panel .bg-x')?.click());
+await page.evaluate(() => { document.querySelector('#bg-panel .bg-x')?.click(); document.querySelector('#bg-panel .bg-ask [data-act="leave"]')?.click(); });
 await page.waitForTimeout(1500);
 
 // Fish Book Bingo against a computer.

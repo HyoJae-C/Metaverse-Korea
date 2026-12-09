@@ -16,7 +16,7 @@ import { STARTER_TEXT, TRIP_TEXT, BUKCHON_TRIP_CARD, ROUTE_TIP } from './data/st
 import { startList, startSpot, firstStopSpot, busiestStart, askCrowds, savedStart, saveStart, ANY } from './game/first-stop.js';
 import { keepPending, retryPending } from './game/referral-retry.js';
 import { createShareInvite, refFromSearch } from './game/share-invite.js';
-import { HighFives, CookPairs, hi5Msg, parseHi5, crowdBonus, TOGETHER_RADIUS } from './core/together.js';
+import { HighFives, CookPairs, hi5Msg, parseHi5, crowdBonus, TOGETHER_RADIUS, HI5_PAID_PER_DAY } from './core/together.js';
 import { parseContest } from './core/fish-contest.js';
 import { createFishContest } from './game/fish-contest.js';
 import { Billboard } from './core/billboard.js';
@@ -66,7 +66,7 @@ import { createCityHallNear } from './game/city-hall-near.js';
 import { createTowerLook, HOME_LOOK, HOME_ROOM_LOOK, TOWER63_LOOK } from './game/tower-look.js';
 import { JongmyoShow } from './core/jongmyo-show.js';
 import { PungmulTroupe, PLAZA_SPOT } from './core/pungmul.js';
-import { JONGMYO, JongmyoBook, onSamdo, offSindo, inBox, RITE_WATCH } from './data/jongmyo.js';
+import { JONGMYO, JongmyoBook, onSamdo, inBox, RITE_WATCH } from './data/jongmyo.js';
 import { BOSINGAK, BOSINGAK_TEXT, BOSINGAK_CARD, newYearRinging, nearBell, strikeBell, bellGain } from './data/bosingak.js';
 import { BosingakShow } from './core/bosingak-show.js';
 import { RIDES as PARK_RIDES, DROP_T, RIDE_PRICE, RIDE_PASS, RIDE_CYCLE, canBoard, ridePhase, rideLocked, rideUntil, seatAt, wheelBottom, wheelDoorOpen, COASTER_NAME, RIDE_NAME, RIDE_EMOJI, PARK_UNIFORM } from './core/park-rides.js';
@@ -98,6 +98,7 @@ import { OUTFIT_ITEM, randomLook, DEFAULT_LOOK } from './data/appearance.js';
 import { Receipts, sellable, resaleCoins } from './core/resale.js';
 import { createUsedRack } from './game/used-rack.js';
 import { CollisionMap, distSqToSeg, pointInPoly } from './core/collision.js';
+import { standClear } from './core/free-spot.js';
 import { Input } from './core/input.js';
 import { RemotePlayers, showBubble, showBubbleEl } from './core/players.js';
 import { createAreaNet } from './net/area.js';
@@ -127,7 +128,6 @@ import { hanbokById, isHanbokModel } from './data/hanbok.js';
 import { timeLeft, isRenting } from './core/hanbok-rental.js';
 import { GiftBox, parseGift } from './core/gifts.js';
 import { GiftUI, GIFT_TEXT } from './ui/gift-ui.js';
-import { GrillUI } from './ui/grill-ui.js';
 import { ML as MARKET_L } from './ui/kimchi-sell-ui.js';
 import { BOSS_LINES } from './ui/market-text.js';
 import { lazyPanel } from './core/lazy-panel.js'; // panels downloaded on first use
@@ -161,7 +161,9 @@ import { karaokeMsg, parseKaraoke } from './core/karaoke-game.js';
 import { createDuckBoats } from './game/duck-boats.js';
 import { createHanParks } from './game/han-parks.js';
 import { createNightCarts } from './game/night-carts.js';
+import { whyNoTaxi } from './core/taxi.js';
 import { createBungeoTruck } from './game/bungeo-truck.js';
+import { createXmasMarket } from './game/xmas-market.js';
 import { CART, CART_SPEED } from './game/zoo-carts.js';
 import { createZooSounds } from './game/zoo-sounds.js';
 import { createRainbowFountain } from './game/rainbow-fountain.js';
@@ -196,7 +198,7 @@ import { DISTRICT_NAME } from './ui/district-names.js';
 import { Music, Sfx } from './core/music.js';
 import { MotionSound, honkKind, honkMsg, parseHonk, hearGain } from './core/motion-sound.js';
 import { SoundFiles } from './core/sound-files.js';
-import { Garage, BIKE_MODELS, RIDE_ICON as VEHICLE_ICON, rideCode } from './core/bike-garage.js';
+import { Garage, BODY_SKINS, BIKE_MODELS, RIDE_ICON as VEHICLE_ICON, rideCode } from './core/bike-garage.js';
 import { Wallet, demoAd, opIdFor, newOpId } from './core/wallet.js';
 import { PROMOS } from './data/promos.js';
 import { won } from './core/money.js';
@@ -223,6 +225,7 @@ import { createDining, DINE_TEXT } from './game/dining.js';
 import { createPicnic, hasMat, MAT_TEXT } from './game/picnic.js';
 import { SNOW_LABELS } from './game/snow-labels.js';
 import { lawnFrom } from './core/picnic-mat.js';
+import { goodsNames } from './core/goods-names.js';
 import { parseSnowMsg } from './core/snowballs.js';
 import { createBeauty } from './game/beauty.js';
 import { NavGrid, nearestOnPoly, trimPoly, pointAhead } from './core/nav-grid.js';
@@ -245,6 +248,8 @@ import { parseTaxi } from './core/taxi-share.js';
 import { createDecor } from './game/decor.js';
 import { createClubs } from './game/clubs.js';
 import { createMusicCafe } from './game/music-cafe.js';
+import { createCarolMusic } from './game/carol-music.js';
+import { inCarolSeason } from './data/carol-records.js';
 import { createLiveStage, placeClosed } from './game/live-stage.js';
 import { createHatWorkshop } from './game/hat-workshop.js';
 import { createDelivery } from './game/delivery.js';
@@ -255,6 +260,7 @@ import { createWrapGifts } from './game/wrap-gifts.js';
 import { parseWrap } from './core/wrap.js';
 import { GiftReceipts } from './core/gift-receipts.js';
 import { createBank } from './game/bank.js';
+import { createWeeklyTitles } from './game/weekly-titles.js';
 import { createHanbokRental } from './game/hanbok-rental.js';
 import { createSaunaTowel } from './game/sauna-towel.js';
 import { createCookingClasses } from './game/cooking-classes.js';
@@ -264,6 +270,7 @@ import { createEmoteWheel } from './ui/emote-wheel.js';
 import { createDaily } from './game/daily.js';
 import { parseSkyMsg } from './game/sky-codes.js';
 import { parseHeliMsg } from './core/helicopter.js';
+import { parseTunnelMsg } from './core/tunnel.js';
 import { createLedger } from './ui/ledger-ui.js';
 import { hillGround } from './core/hill-ground.js';
 import { createHanBridges } from './game/han-bridges.js';
@@ -556,7 +563,18 @@ function isOperatorName(name) {
   if (!opChecks.has(name)) opChecks.set(name, cloud.isOperator(name));
   return opChecks.get(name);
 }
-function styleMyTag(look) { styleNameTag(myTag, nickname, look, { operator: !!look.op, lang: getLanguage() }); }
+// Weekly titles over the name tag and the 🏆 ranking board (game/weekly-titles.js).
+const weeklyTitles = createWeeklyTitles({
+  cloud, get nickname() { return nickname; }, get myLook() { return myLook; },
+  wear: (patch) => {
+    myLook = { ...myLook, ...patch };
+    for (const k of Object.keys(patch)) if (patch[k] == null) delete myLook[k];
+    saveLook(myLook);
+    setLook(myLook);
+  },
+  restyleMe: () => styleMyTag(currentLook),
+});
+function styleMyTag(look) { styleNameTag(myTag, nickname, look, { operator: !!look.op, lang: getLanguage(), title: weeklyTitles.myTitle(look) }); }
 // Names: Hangul, English letters, numbers and spaces (checked while typing,
 // after an IME has finished composing a syllable).
 const NAME_HINT = { en: 'Korean or English letters and numbers only.', ko: '한글, 영어, 숫자만 쓸 수 있어요.', ja: '韓国語（ハングル）・英字・数字のみ使えます。', zh: '只能使用韩文、英文字母和数字。' };
@@ -842,7 +860,7 @@ const collision = new CollisionMap(solidBuildings.concat(map.blockers || [], all
 for (const d of map.decks || []) collision.addDeck(d);
 const treeCollision = allExits.length || streams.length ? new CollisionMap(solidBuildings.concat(map.blockers || [], allExits.map((e) => footprintOf(e)), streamWalls)) : collision;
 const streamCollision = new CollisionMap(streams.flatMap(streamLowBlockers));
-const { bounds, obstacles: lawnObstacles, treeSpots, ginkgoSpots } = buildWorld(map, scene, { lowSpec: lowSpec || !!softwareGL, collision: treeCollision, stairHoles: allExits.map(holeOf), holes: allExits.map(holeOf).concat(streams.flatMap(streamHoles), lakeHoles(map.landmarks)) }); // (a lake set below the ground: core/lakeshore.js)
+const { bounds, obstacles: lawnObstacles, treeSpots, ginkgoSpots, treeCrowns } = buildWorld(map, scene, { lowSpec: lowSpec || !!softwareGL, collision: treeCollision, stairHoles: allExits.map(holeOf), holes: allExits.map(holeOf).concat(streams.flatMap(streamHoles), lakeHoles(map.landmarks)) }); // (a lake set below the ground: core/lakeshore.js)
 // The city's parks and woods are painted a moment later: not part of the wait. (game/base-green.js)
 setTimeout(() => import('./game/base-green.js').then(({ createBaseGreen }) => createBaseGreen({ region, fetchJson: fetchMapFile, map, scene, lowSpec: lowSpec || !!softwareGL })).catch(() => {}), 2500);
 const streamModels = buildStreams(streams, scene);
@@ -879,6 +897,7 @@ const storeData = [...((await storesPromise)?.stores || []), ...((await homesPro
 // Product descriptions: at the first shop door (game/store-descs.js).
 const storeDescs = createStoreDescs({ url: `${BASE}regions/${regionId}/store-descs.json`, stores: () => storeData });
 const zoneData = (await zonesPromise)?.zones || [];
+const goodsName = goodsNames(() => storeData); // (a carried thing's name in the language in use, the bag)
 const perfumes = perfumeIndex(storeData); // perfume shops' bottles, by product id
 perfumes.set(STINK_ID, { product: { id: STINK_ID, name: { get en() { return t('ginkgo.smell'); } } }, fx: STINK_FX, style: 'funny', icon: '🤢' }); // a squashed ginkgo nut's smell (game/ginkgo.js), worn like a scent
 const storefronts = new Storefronts(scene, shownStores(storeData), map, region.center, collision);
@@ -1041,15 +1060,18 @@ if (square) {
     const ax = Math.cos(ry), az = -Math.sin(ry); // along the screen
     const nx = Math.sin(ry), nz = Math.cos(ry); // its facing
     for (let u = -5.4; u <= 5.4; u += 0.6) for (const v of [-0.8, 0.8]) {
-      if (collision.blocked(x + ax * u + nx * v, z + az * u + nz * v, 0.3) || overhead.blocked(x + ax * u + nx * v, z + az * u + nz * v, 0.8)) return false;
+      const px = x + ax * u + nx * v, pz = z + az * u + nz * v;
+      if (collision.blocked(px, pz, 0.3) || overhead.blocked(px, pz, 0.8) || onAnyRoad(map.roads, px, pz, 0.5)) return false; // (never out on the road: Yozi 2026-12-06)
     }
     return true;
   };
-  let spot = null;
-  // Best: at the far (north) end of the paved square, on its long axis,
+  // A spot named in zones.json ("billboard": [x, z]) comes first, if it fits.
+  const named = square.zone.billboard;
+  let spot = named && fits(named[0], named[1], face(named[0], named[1])) ? [named[0], named[1]] : null;
+  // Else: at the far (north) end of the paved square, on its long axis,
   // facing down the whole square, so everyone arriving sees it.
   const pv0 = square.zone.pave;
-  if (pv0) {
+  if (pv0 && !spot) {
     const ax = Math.sin(pv0.ry || 0), az = Math.cos(pv0.ry || 0);
     for (let d = pv0.l / 2 - 5; d > 8 && !spot; d -= 1.5) {
       const x = square.x - ax * d, z = square.z - az * d;
@@ -1120,9 +1142,9 @@ const newsTags = [];
     ...(square ? [noticeBoardSpots(square, (x, z, r) => collision.blocked(x, z, r))] : []),
     ...zones.items.filter((i) => i.zone.boards).map((i) => boardRowSpots(i.zone.boards)),
   ];
-  const titles = { news: '📢 업데이트 소식', free: BOARD_TEXT.free.ko, ask: BOARD_TEXT.ask.ko }; // signs in Korean, like the shop signs
+  const titles = { news: '📢 업데이트 소식', free: BOARD_TEXT.free.ko, ask: BOARD_TEXT.ask.ko, rank: '🏆 주간 랭킹' }; // signs in Korean, like the shop signs
   for (const { board, x, z, ry, ux, uz } of sets.flat()) {
-    const color = { news: '#e0a020', free: '#2f6fd6', ask: '#d8452f' }[board];
+    const color = { news: '#e0a020', free: '#2f6fd6', ask: '#d8452f', rank: '#c9961a' }[board];
     const m = makeNoticeBoard(titles[board], color);
     if (board === 'news') { const tag = makeNewTag(); tag.position.set(0, 3.75, 0.1); tag.visible = false; m.add(tag); newsTags.push(tag); }
     m.position.set(x, 0, z);
@@ -1346,7 +1368,9 @@ const myTag = document.createElement('div');
 myTag.className = 'nametag me';
 styleMyTag(myLook);
 $('labels').appendChild(myTag);
+myTag.onclick = () => weeklyTitles.openTag(); // 🏅 tap my own name tag to put on a title (game/weekly-titles.js)
 const myLabel = { tag: myTag, bubble: null };
+weeklyTitles.start(); // (my title: still mine this week?)
 
 // ---------- HUD ----------
 const input = new Input(canvas, $('joystick'));
@@ -1600,10 +1624,11 @@ const derm = lazyPanel(() => import('./game/derm.js').then(({ createDerm }) => c
 })), { tick: () => {}, stop: () => {}, action: () => null, busy: false });
 
 // ---------- Multiplayer ----------
-const remoteOpts = { isOperator: isOperatorName, coasterSeat: (ch, cs, q) => placeRemoteRider(ch, cs, q), tick: (q, all, dt) => {
+const remoteOpts = { isOperator: isOperatorName, titleOf: (name, id) => weeklyTitles.titleOf(name, id), coasterSeat: (ch, cs, q) => placeRemoteRider(ch, cs, q), tick: (q, all, dt) => {
   sky.remote(q, all, dt); zooVisit.peer(q); boatTaxi.peer(q);
   if ((q.target.he || q.target.hr) && !heli.loaded) heli.ready().catch(() => {}); // an operator's helicopter (game/helicopter.js)
   if (q.target.rk) rocking.ready().catch(() => {}); rocking.peer(q, dt);
+  if (q.target.gr && !grillTable.loaded) grillTable.ready().catch(() => {}); // someone grilling at a table here
   if (q.target.wc) chairRoll.ready().catch(() => {}); chairRoll.peer(q, dt);
 }, boardGame: () => boardGames.playing,
   groundAt: (x, z) => (mode === 'street' ? bukhan.y(x, z) : 0), // (on Bukhansan's steep way they stand on the ground where you see them: core/players.js)
@@ -1619,7 +1644,7 @@ let onlineAll = 0, onlineToday = 0;
 let onlineOp = !!import.meta.env?.DEV, onlineOpFor = null;
 const ONLINE_SHOW_FROM = 5;
 const refreshOnline = () => {
-  const n = onlineAll || others.players.size + 1;
+  const n = onlineAll || others.connected + 1;
   const parts = [];
   if (onlineToday > 0) parts.push(['👣', onlineToday, t('hud.today', { n: onlineToday })]);
   if (onlineOp || n >= ONLINE_SHOW_FROM) parts.push(['🟢', n, t('hud.online', { n })]);
@@ -1674,10 +1699,12 @@ startWhereReports({
       const out = outdoors(); // (an open-air Han River park is the street too)
       if (out) { const [x, z] = myWorldSpot(); streetSpot = { x, z }; }
       if (!streetSpot) return null;
-      return { name: nickname, place: out ? 'street' : (interior?.store?.solo ? interior.front?.parkFront?.store?.id : interior?.store?.id) || mode, ...streetSpot }; // (the confession room: still "in the cathedral")
+      // How we moved since the last report, for the week's 🚲 ranking and 🦶 steps (supabase/104_weekly_titles_more.sql).
+      const move = (riding === 1 && garage.current.type === 'bike') || riding === 2 ? 'bike' : weeklyTitles.walked() ? 'foot' : '';
+      return { move, name: nickname, place: out ? 'street' : (interior?.store?.solo ? interior.front?.parkFront?.store?.id : interior?.store?.id) || mode, ...streetSpot }; // (the confession room: still "in the cathedral")
     } catch { return null; } // still starting up
   },
-  send: (spot) => cloud.reportWhere(spot),
+  send: (spot) => { weeklyTitles.reported(); return cloud.reportWhere(spot); },
 });
 let net = null;
 let currentLook = myLook;
@@ -1697,6 +1724,8 @@ const SOLO = { sendState() {}, sendEmote() {}, sendLook() {}, disconnect() {} };
 let idleTimer = 0, sendTimer = 0;
 let teleports = 0; // how many times we jumped (taxi, map, warp), sent as st.tp
 let lastSent = null; // set to null to resend our state at once (e.g. when someone joins)
+// Off to the background: tell the people near once, so they show us asleep (Z.z.z, core/players.js) rather than losing us when our signal drops. Back: our next update wakes us.
+document.addEventListener('visibilitychange', () => { if (!document.hidden) lastSent = null; else if (lastSent && !tabParked) net.sendState({ ...lastSent, s: 0, zz: 1 }); });
 // Street rooms are split into cells (see net/area.js); a shop is one room.
 // Gifts between people in the same room (see startGift).
 const gifts = new GiftBox();
@@ -1774,13 +1803,19 @@ async function joinRoom(room, roomScene, area = null) {
       homeVisitsLoaded?.onJoin(p.id); // a visitor in my home: the furniture, or out (game/home-visits.js)
       liveStage.onJoin(p.id); // a singer on the live café's stage sends them the voice
     },
-    onLeave: (id) => { homeVisitsLoaded?.onLeave(id); boardGames.peerGone(id); folkYard.peerGone(id); liveStage.onLeave(id); sky.gone(id); heli.gone(id); if (iceRink.loaded) iceRink.gone(id); tandemGone(id); taxi.onLeave(id); others.leave(id); interior?.dartPins?.clear(id); refreshOnline(); },
-    onState: (id, st) => others.state(id, st),
+    onLeave: (id) => { homeVisitsLoaded?.onLeave(id); boardGames.peerGone(id); folkYard.peerGone(id); liveStage.onLeave(id); sky.gone(id); heli.gone(id); if (iceRink.loaded) iceRink.gone(id); tandemGone(id); taxi.onLeave(id); if (!others.keepAsleep(id)) others.leave(id); interior?.dartPins?.clear(id); refreshOnline(); },
+    onState: (id, st) => {
+      others.state(id, st);
+      // Their taxi (game/taxi.js watchCab): only when it changes.
+      const p = others.players.get(id), cab = st.cab || null;
+      if (p && cab !== (p.cab ?? null)) { p.cab = cab; taxi.ready().then((tx) => tx.watchCab(id, cab, p), () => {}); }
+    },
     onEmote: (id, e) => {
       if (homeVisitsLoaded?.onMsg(id, e)) return; // someone's home: its furniture (game/home-visits.js)
       if (liveStage.onMsg(id, e)) return; // the live café's voice set-up (game/live-stage.js)
       if (sky.onMsg(id, e)) return; // carrying someone in flight (game/sky-flight.js)
       if (heli.onMsg(id, e)) return; // a seat in an operator's helicopter (game/helicopter.js)
+      if (tunnel.onMsg(id, e)) return; // an operator digs down or up near us (game/tunnel.js)
       if (iceRink.loaded && iceRink.onMsg(id, e)) return; // two skating together (game/ice-pair.js)
       if (parseSnowMsg(e)) { if (!safety.isBlocked(id, others.nameOf(id))) snowman.onMsg(id, parseSnowMsg(e)); return; }
       if (parseTandem(e)) { onTandemMsg(id, parseTandem(e)); return; }
@@ -1955,6 +1990,7 @@ async function renameMe(raw, { fromServer = false } = {}) {
   try { localStorage.setItem('mk.name', clean); } catch { /* ignore */ }
   $('nickname').value = clean;
   styleMyTag(myLook);
+  weeklyTitles.start();
   emblemUi.name = nickname;
   if (!fromServer) me.play('cheer');
   if (lastJoin && net !== SOLO) {
@@ -2064,8 +2100,23 @@ const heli = lazyPanel(() => import('./game/helicopter.js').then(({ createHelico
     return true;
   },
 });
+// The operators' tunnel (game/tunnel.js): "/땅굴 <place>" digs down here and
+// up there. Downloaded at an operator's first dig, or when one digs near us.
+const tunnel = lazyPanel(() => import('./game/tunnel.js').then(({ createTunnel }) => createTunnel({
+  get me() { return me; }, get mode() { return mode; }, get shop() { return shop; }, get others() { return others; }, get net() { return net; },
+  get occupied() { return !!(riding || seated || ride || namsanCable.busy || boatTaxi.busy || seoulDal.busy || sky.busy || heli.busy || subway.metro); },
+  cloud, scene, input, $, myLabel, findFreeSpot, moveMeTo, leaveStore, groundY: (x, z) => streetY(x, z), mapView: () => mapView.ready(),
+  isOperatorName, isBlocked: (id) => safety.isBlocked(id, others.nameOf(id)),
+})), {
+  update: () => {}, busy: false,
+  onMsg: (id, e) => {
+    if (!parseTunnelMsg(e)) return false;
+    tunnel.ready().then((tn) => tn.onMsg(id, e), () => {});
+    return true;
+  },
+});
 const chat = createChat({
-  sky, heli, get invest() { return invest; },
+  sky, heli, tunnel, get invest() { return invest; },
   get others() { return others; }, get shop() { return shop; }, get googleFail() { return googleFail; },
   get CODE_TEXT() { return CODE_TEXT; }, get wallet() { return wallet; },
   get myLook() { return myLook; }, set myLook(v) { myLook = v; }, get inventory() { return inventory; },
@@ -2079,6 +2130,7 @@ const chat = createChat({
   get me() { return me; }, get camera() { return streetCam(); }, // where a friend request's sender is (core/friends.js whereIs)
   streetPos: () => myPlace(),
   onFriendLetter: (name, body) => wrapGifts?.onLetter(name, body), // a wrapped gift's letter (game/wrap-gifts.js)
+  renderer, // ("my character" profile faces are drawn with it, game/face-portrait.js)
 });
 const { cleanChat, addChatLine } = chat;
 streetFriend = (name) => chat.friendStatus(name) === 'friend';
@@ -2144,24 +2196,66 @@ const shop = new ShopUI({
   owns: (id) => inventory.has(id),
   howMany: (id) => inventory.count(id),
   canBuyMore: (id) => inventory.canAdd(id),
+  // Christmas carol records at Pan Records (game/carol-music.js): limited-time, 7 days from buying.
+  records: {
+    info: (id) => ({ mine: inventory.has(id), days: timedWear.left(id), price: ITEMS[id].price }),
+    buy(product) {
+      const id = product.record, it = ITEMS[id];
+      if (!it?.record || inventory.has(id)) return;
+      if (!inCarolSeason()) { shop.toast(t('carol.over')); return; }
+      const note = { name: it.name, at: interior?.store.name };
+      if (!wallet.spend(it.price, note)) { shop.toast(t('pet.noCoins', { n: it.price - wallet.coins })); return; }
+      inventory.add(id);
+      receipts.record(id, it.price, wallet.lastOp, note); // (its server receipt: the server drops it after 7 days too, supabase/106)
+      timedWear.bought(id);
+      refreshWallet();
+      sfx.pop?.();
+      shop.toast(t('carol.bought'), 6000);
+    },
+  },
+  timedLeft: (id) => (ITEMS[id]?.secs && inventory.has(id) ? { days: timedWear.left(id), more: timedWear.canExtend(id) } : null), // (a Christmas piece: days left, and may it get 7 more)
   hasUmbrella: () => hasUmbrella(),
   onUmbrella: (product) => buyUmbrella(product),
   onOutfit: (product) => outfitAction(product.item || product.outfit),
   onRent: (product) => rentHanbok(product),
+  // The Christmas sleigh bike skin sold at Pop-up B (core/bike-garage.js BODY_SKINS).
+  ride: {
+    info: (id) => {
+      const B = BODY_SKINS[id];
+      if (!B) return null;
+      const end = garage.hasBody(id) ? garage.bodyEnd(id) : 0;
+      return { price: B.price, days: end ? Math.max(1, Math.ceil((end - Date.now()) / 86400000)) : 0, on: garage.s.skin.body === id };
+    },
+    act: (product) => {
+      const id = product.ride;
+      if (garage.hasBody(id)) { const on = garage.s.skin.body === id; garage.setBody(on ? null : id); applyRide(); return on ? 'off' : 'on'; }
+      const r = garage.buyBody(id, wallet);
+      refreshWallet();
+      if (r !== 'bought') return r === 'poor' ? 'poor' : null;
+      sfx.pop?.();
+      applyRide();
+      return 'on';
+    },
+    coins: () => wallet.coins,
+  },
   // Lighting shops: a lamp for your home (core/furniture.js), placed with Decorate.
   onFurniture: (product) => {
     const id = product.furniture;
-    if (!inventory.canAdd(id)) return; // (most home pieces can be bought again: a second chair)
+    const extend = inventory.has(id) && timedWear.canExtend(id); // (a Christmas piece bought again: 7 more days, once: core/xmas-decor.js)
+    if (!extend && !inventory.canAdd(id)) return; // (most home pieces can be bought again: a second chair)
     if (furnitureById(id)?.mount && !product.mount) return void decorGame.pickMount(product, (mount) => shop.onFurniture({ ...product, mount })); // (a big TV: on a stand or on the wall? game/tv.js)
     const coins = coinsFor(product.price), note = { name: product.name, at: (interior?.store || shop.store)?.name }; // (shop.store: a stand on the street, the greenhouse's pot plants)
     if (!wallet.spend(coins, note)) { shop.toast(fmt(L(DINE_TEXT.poor), { n: coins })); return; }
-    inventory.addCopy(id);
-    receipts[inventory.count(id) > 1 ? 'recordCopy' : 'record'](id, coins, wallet.lastOp, note); // (every item keeps its server receipt, one per copy)
+    if (extend) { receipts.recordExt(id, wallet.lastOp); timedWear.extend(id); } else {
+      inventory.addCopy(id);
+      receipts[inventory.count(id) > 1 ? 'recordCopy' : 'record'](id, coins, wallet.lastOp, note); // (every item keeps its server receipt, one per copy)
+      timedWear.bought(id);
+    }
     refreshWallet();
     labelDecor();
     sfx.pop?.();
     clerk && say(clerk, $('labels'), ['감사합니다!', 'gamsahamnida!', 'Thank you!']);
-    shop.toast(fmt(L(HOME_TEXT.bought), { name: localName(product.name, getLanguage()) }));
+    shop.toast(extend ? t('xmas.more', { d: timedWear.left(id) }) : ITEMS[id]?.treeDeco ? t('xmas.forTree') : fmt(L(HOME_TEXT.bought), { name: localName(product.name, getLanguage()) }));
   },
   rentLeft: (product) => (isRenting(hanbokRental.rental, product.rent) ? timeLeft(hanbokRental.rental) : 0),
   wearing: (id) => isWorn(ITEMS[id], myLook),
@@ -2212,7 +2306,7 @@ function greetAtStalls(p, list = interior.vendorNpcs, lines = STALL_HI) {
 }
 // At the park's market, the stall's own seller thanks you (not the kiosk clerk).
 function sellerOf(product) {
-  const hp = hanPark() || (mode === 'street' && (nightCarts.here(me.root.position) || bungeoTruck.here(me.root.position))) || interior, i = hp?.vendors?.findIndex((v) => v.stall === product.stall);
+  const hp = hanPark() || (mode === 'street' && (nightCarts.here(me.root.position) || bungeoTruck.here(me.root.position) || xmasMarket.here(me.root.position))) || interior, i = hp?.vendors?.findIndex((v) => v.stall === product.stall);
   return i >= 0 ? hp.vendorNpcs?.[i] : null;
 }
 // What a bought thing becomes in your hand.
@@ -2253,6 +2347,7 @@ const petFences = () => (mode === 'store' && interior?.bumper ? PARK_FENCES : nu
 const petCare = createPetCare({
   get me() { return me; }, get scene() { return scene; }, get activeScene() { return activeScene; },
   get mode() { return mode; }, get riding() { return riding; }, get seated() { return seated; },
+  get sleigh() { return !!garage.rideSpec().body; }, // (the Christmas sleigh: the pet pulls it)
   get indoors() { return petIndoors(); },
   get aboard() { return !!(seoulDal.busy || boatTaxi.busy || namsanCable.busy || ride); }, // (Seoul Dal, a boat taxi, the cable car, a park ride)
   get fences() { return petFences(); },
@@ -2539,8 +2634,8 @@ function describeEntry(e) {
     const b = bookById(e.book);
     return { emoji: b?.icon || '📖', name: b ? localName(b.title, getLanguage()) : e.book, desc: L(BOOK_DESC), canHold: true };
   }
-  if (e.kind === 'food') return { emoji: '🥡', name: e.name || 'Takeout', desc: fmt(L(DINE_TEXT.boxDesc), { n: e.sips }), canHold: true };
-  if (e.kind === 'gift') return { emoji: e.icon || '🛍️', name: e.name || 'Shopping bag', desc: fmt(L(GOODS_TEXT.gift), { name: e.name || '' }), canHold: true };
+  if (e.kind === 'food') return { emoji: '🥡', name: localName(goodsName(e.name), getLanguage()) || e.name || 'Takeout', desc: fmt(L(DINE_TEXT.boxDesc), { n: e.sips }), canHold: true };
+  if (e.kind === 'gift') { const name = localName(goodsName(e.name), getLanguage()) || e.name; return { emoji: e.icon || '🛍️', name: name || 'Shopping bag', desc: fmt(L(GOODS_TEXT.gift), { name: name || '' }), canHold: true }; } // (its name in the language in use: core/goods-names.js)
   if (isStick(e.kind)) return lipstick.describe(e);
   if (e.kind === 'bait') return fishBait.describe(e);
   if (e.kind === 'wrap' || e.kind === 'letter') return wrapGifts.describe(e); // (a wrapped gift, letter paper)
@@ -2549,7 +2644,7 @@ function describeEntry(e) {
     const pf = perfumes.get(e.p);
     return { emoji: '🧴', name: pf ? localName(pf.product.name, getLanguage()) : e.name, desc: fmt(L(PERFUME_TEXT.desc), { style: L(STYLES[pf?.style] || STYLES.simple), n: e.sips }), canHold: true };
   }
-  return { emoji: e.kind === 'glass' ? '🍹' : '☕', name: e.name || 'Coffee', desc: fmt(L(DRINK_DESC), { n: e.sips }), canHold: true };
+  return { emoji: e.kind === 'glass' ? '🍹' : '☕', name: localName(goodsName(e.name), getLanguage()) || e.name || 'Coffee', desc: fmt(L(DRINK_DESC), { n: e.sips }), canHold: true };
 }
 function stowHeld() {
   if (!held) return;
@@ -2589,15 +2684,33 @@ const bagUi = new BagUI({
     if (e) setHeld(e);
   },
   onDrop: (i) => bag.take(i),
-  more: (e, done, redraw) => wrapGifts?.actions(e, done, redraw) || [], // a wrapped gift: hand it over, add a letter, open it
+  more: (e, done, redraw) => wrapGifts?.actions(e, done, redraw) || [],
   seasoning: () => dishUpgrade.seasoning(), // 🧂 in the food tab
+  extra: () => {
+    refreshItems();
+    itemEl('wallet-items-title').querySelector('.bag-owned').textContent = L(BAG_TEXT.owned);
+    return [itemEl('wallet-items-title'), itemEl('wallet-items')];
+  },
+  rides: () => (garage.s.own.length > 1 ? { nodes: [bagRideList()], count: garage.s.own.length } : null),
+});
+// 🪞 Style (Yozi 2026-12-09): clothes, perfume and makeup in a window of
+// their own, next to the bag, laid out like the start screen's character
+// maker: you turning at the top (game/style-preview.js, loaded the first
+// time it opens), the wardrobe under it.
+const styleUi = new BagUI({
+  root: $('style-panel'),
+  style: true,
+  preview: lazyPanel(() => import('./game/style-preview.js').then(({ createStylePreview }) => createStylePreview({ look: () => currentLook }))),
+  bag,
+  describe: describeEntry,
+  holding: () => !!held,
   // The wardrobe's perfume and lipsticks: use one right there, or hold it.
   vanity: {
     useLabel: (e) => (isStick(e.kind) ? lipstick.icon(e.kind) + ' ' + lipstick.label() : '🧴 ' + L(PERFUME_TEXT.spray)),
     onUse: (i) => {
       const e = bag.vanityList()[i];
       if (isStick(e?.kind)) bag.setVanity(i, lipstick.apply(e));
-      else if (e) { bagUi.hide(); sprayPerfume(i); }
+      else if (e) { styleUi.hide(); sprayPerfume(i); }
     },
     onHold: (i) => {
       const e = bag.vanityList()[i];
@@ -2607,18 +2720,32 @@ const bagUi = new BagUI({
     },
     onDrop: (i) => bag.setVanity(i, null),
   },
-  extra: () => {
-    refreshItems();
-    itemEl('wallet-items-title').querySelector('.bag-owned').textContent = L(BAG_TEXT.owned);
-    return [itemEl('wallet-items-title'), itemEl('wallet-items')];
-  },
-  // The Wardrobe tab, a grid like the bag's: put clothes on or take them off
-  // (trousers can only be swapped for another pair).
+  // The wardrobe, a grid like the bag's: a tap puts clothes on or takes them
+  // off (trousers can only be swapped for another pair).
   closet: () => ({
     ids: inventory.list().filter(isClothes),
     describe: (id) => {
       const it = ITEMS[id];
-      return { emoji: it.emoji, name: localName(it.name, getLanguage()), desc: localName(it.desc, getLanguage()) + (it.secs ? ' ' + t('timed.left', { d: timedWear.left(id) }) : ''), worn: it.wear ? isWorn(it, myLook) : myLook.tee === it.tee, kind: closetKind(it), price: it.price, color: closetColor(it), retired: RETIRED.has(id) };
+      return { emoji: it.emoji, name: localName(it.name, getLanguage()), desc: localName(it.desc, getLanguage()) + (it.secs ? ' ' + t('timed.left', { d: timedWear.left(id) }) : ''), worn: it.wear ? isWorn(it, myLook) : myLook.tee === it.tee, kind: closetKind(it), price: it.price, color: closetColor(it), retired: RETIRED.has(id), wear: it.wear, tee: it.tee };
+    },
+    toggle: (id) => { const it = ITEMS[id]; if (it.wear) outfitAction(id, true); else { myLook = { ...myLook, tee: myLook.tee === it.tee ? null : it.tee }; saveLook(myLook); setLook(myLook); } }, // (a tap in the grid: on, or off again)
+    // 🪞 Style's bottom row: how you look now (↩ goes back to it), and a random outfit from what you own.
+    snapshot: () => ({ ...myLook }),
+    restore: (look) => { myLook = { ...look }; saveLook(myLook); setLook(myLook); },
+    random: () => {
+      const by = {};
+      for (const id of inventory.list().filter(isClothes)) (by[closetKind(ITEMS[id])] ||= []).push(id);
+      const dress = by.dress && (!by.top || Math.random() < 0.3); // (a dress, or a top with bottoms)
+      const pick = (ids) => ids[Math.floor(Math.random() * ids.length)];
+      for (const [k, ids] of Object.entries(by)) {
+        if ((k === 'dress' && !dress) || ((k === 'top' || k === 'bottom') && dress)) continue;
+        if (['hat', 'acc', 'bag'].includes(k) && Math.random() < 0.5) continue; // (extras only now and then)
+        const id = pick(ids);
+        const it = ITEMS[id];
+        if (it.wear) { if (!isWorn(it, myLook)) outfitAction(id, true); } else myLook = { ...myLook, tee: it.tee };
+      }
+      saveLook(myLook);
+      setLook(myLook);
     },
     actions: (id, redraw) => {
       const it = ITEMS[id];
@@ -2643,7 +2770,6 @@ const bagUi = new BagUI({
       return [w];
     },
   }),
-  rides: () => (garage.s.own.length > 1 ? { nodes: [bagRideList()], count: garage.s.own.length } : null),
 });
 // The bag's Rides tab: every ride you own (bike, board, skates, scooter), to
 // switch without going back to a ride shop. On the street and on foot,
@@ -2679,7 +2805,8 @@ function bagRideList() {
   }
   return list;
 }
-$('bag-btn').onclick = () => { if ($('bag-panel').hidden) bagUi.show(); else bagUi.hide(); };
+$('bag-btn').onclick = () => { if ($('bag-panel').hidden) { styleUi.hide(); bagUi.show(); } else bagUi.hide(); };
+bagUi.styleWin = styleUi; styleUi.bagWin = bagUi; // 🪞 Style is a tab of the bag (ui/bag-ui.js tabsRow): clothes, perfume and makeup
 $('bag-btn').querySelector('small').textContent = L(BAG_TEXT.title);
 $('keys-bag').textContent = L(BAG_TEXT.title);
 onLanguageChange(() => {
@@ -2902,7 +3029,7 @@ if (String(myLook.model).startsWith('swim-')) { myLook = { ...myLook, model: 'ba
 if (OUTFIT_ITEM(myLook.model) && !isHanbokModel(myLook.model) && !inventory.has(OUTFIT_ITEM(myLook.model))) { myLook = { ...myLook, model: 'basic' }; saveLook(myLook); setTimeout(() => setLook(myLook), 0); }
 // Clothes and accessory shops and the items list: buy (coins), wear, or
 // take off. Buying puts it on right away.
-function outfitAction(itemId) {
+function outfitAction(itemId, quiet = false) { // quiet: from the wardrobe, where you see it on you
   const it = ITEMS[itemId];
   if (!it?.wear) return;
   const on = isWorn(it, myLook);
@@ -2919,10 +3046,10 @@ function outfitAction(itemId) {
   } else if (on) {
     if (!it.off) return; // trousers: swap them for another pair instead
     myLook = { ...myLook, ...it.off };
-    shop.toast(L(it.outfit ? OUTFIT_TEXT.off : OUTFIT_TEXT.offThing));
+    if (!quiet) shop.toast(L(it.outfit ? OUTFIT_TEXT.off : OUTFIT_TEXT.offThing));
   } else {
     myLook = { ...myLook, ...it.wear };
-    shop.toast(L(OUTFIT_TEXT.on));
+    if (!quiet) shop.toast(L(OUTFIT_TEXT.on));
   }
   saveLook(myLook);
   setLook(myLook);
@@ -2943,6 +3070,8 @@ const saunaTowel = createSaunaTowel({
 const timedWear = createTimedWear({
   get myLook() { return myLook; }, set myLook(v) { myLook = v; },
   inventory, receipts, setLook, shop, refreshItems: () => refreshItems(),
+  garage, reRide: () => { if (riding === 1) me.setBike(1, garage.rideSpec()); },
+  timedHomeGone: () => { try { decorGame.timedGone(); } catch { /* (before the home code is made) */ } },
 });
 // Gifts for friends in the same shop, friends only. (game/gifts.js)
 giftsGame = createGifts({
@@ -2969,9 +3098,12 @@ const invest = lazyPanel(() => import('./game/invest.js').then(({ createInvest }
   get home() { return mode === 'store' ? decorGame.decor : null; }, // (the home computer)
 })), { clerkLabel: () => '📈', actionLabel: () => '📈' });
 // Modu Dance Academy (game/dance-academy.js): downloaded when you walk in.
+// Operators only for now ("준비 중" for everyone else, Yozi 2026-12-10); the
+// server says the same (dance_settings.ops_only, supabase/095_dance.sql).
+const danceAcademyOpen = () => onlineOp || !!testRoom;
 const danceAcademy = lazyPanel(() => import('./game/dance-academy.js').then(({ createDanceAcademy }) => createDanceAcademy({
   get interior() { return interior; }, get wallet() { return wallet; }, get sfx() { return sfx; }, get me() { return me; }, get clerk() { return clerk; }, get net() { return net; },
-  cloud, refreshWallet, toast: (msg) => shop.toast(msg), pulse: () => clubPulse(),
+  cloud, refreshWallet, toast: (msg) => shop.toast(msg), pulse: () => clubPulse(), isOp: () => onlineOp || !!testRoom,
 })));
 // What you can ride: the share bike always, plus owned vehicles.
 const RIDES = [
@@ -3022,7 +3154,7 @@ function enterStore(item, walkIn = null) {
   // notice that your home is now at Modumodu Foret.
   if (item.store.movedTo) { shop.toast(t('home.moved'), 7000); return; }
   // A place closed for now (game/live-stage.js LIVE_CAFE_CLOSED): a note at the door.
-  if (placeClosed(item.store)) { shop.toast('🔒 ' + t('live.closed'), 6000); return; }
+  if (placeClosed(item.store)) { shop.toast('🔒 ' + t(item.store.until ? 'xmas.over' : 'live.closed'), 6000); return; }
   // A home is the size of its level (core/home-stages.js): mine, or the
   // host's when visiting. A room built at another size is built again.
   if (item.store.category === 'home' && !item.homeSized) return decorGame.sizeHome(item).then((it) => {
@@ -3284,6 +3416,8 @@ function enterStore(item, walkIn = null) {
   interior.listenerNpcs = built.listenerNpcs || null;
   if (store.birds && !built.pets) { // the parrot shop: its birds sit on perches (game/bird-shop.js)
     if (!built.birds) built.birds = import('./game/bird-shop.js').then((m) => { built.pets = m.birdShopPets(built, adoptables(store)); if (interior?.store === store) { interior.pets = built.pets; interior.collision = activeCollision = built.collision; } }).catch(() => { built.birds = null; });
+  } else if (store.usedFurniture) { // the used furniture shop: what players sold, on the floor (game/used-furniture-room.js), each time
+    import('./game/used-furniture-room.js').then((m) => m.dressShop(built, { wallet, items: ITEMS, stores: storeData, done: () => { if (interior?.store === store) interior.collision = activeCollision = built.collision; } })).catch(() => {});
   } else if (store.pets && !built.pets) built.pets = new Pets(built.scene, built.room, (x, z, r) => built.collision.blocked(x, z, r), store.pets, 6, adoptables(store));
   interior.pets = built.pets || null;
   missionEvent('visit', store.id);
@@ -3509,10 +3643,11 @@ function leaveStore(walkOut = false) {
   interior.onLeave?.(); // (a room's own goodbye, e.g. Modu Sky's lift down)
   hideConfession();
   if (orderUi.open) orderUi.close();
-  if (grillUi.open) grillUi.close();
+  grillTable.leftRoom();
   if (fishingUi.open) fishingUi.close();
   if (marketUi.open) marketUi.close();
   if (resaleUi.open) resaleUi.close();
+  usedFurnUi.close();
   potatoMarket.close();
   if (ramenUi.open) ramenUi.close();
   if (kimchiUi.open) kimchiUi.close();
@@ -3524,7 +3659,7 @@ function leaveStore(walkOut = false) {
   tarot.tarotUi.close();
   tarot.leaveTarotLine(true);
   gymSpot = null; // (you leave by the door, not off the bench)
-  for (const g of [pochaUi, jobUi, karaokeUi, runwayUi, photoUi, clawUi, battingUi, bowlingUi, climbUi, aimUi, fightUi, galleryUi, hauntUi, dartsUi, duckUi, emblemUi, infoUi, saunaUi, gymUi, bookUi, academyUi, boardUi, museumUi, loveLockUi, wishUi, templeLanterns.ui, fishBait.ui, dishUpgrade.ui, farm.ui, seedShop.ui]) if (g.open) g.close();
+  for (const g of [pochaUi, jobUi, karaokeUi, runwayUi, photoUi, clawUi, battingUi, bowlingUi, climbUi, aimUi, fightUi, galleryUi, hauntUi, dartsUi, duckUi, emblemUi, infoUi, saunaUi, gymUi, bookUi, academyUi, boardUi, museumUi, loveLockUi, wishUi, templeLanterns.ui, fishBait.ui, dishUpgrade.ui, farm.ui, seedShop.ui, weeklyTitles.ui]) if (g.open) g.close();
   beautyUi.close();
   listenBar.stop(); // (puts the café's music back first)
   liveStage.leave(); // (tells the room the song is over, while still in it)
@@ -3776,6 +3911,18 @@ const frisbee = createFrisbee({
 });
 // Ginkgo trees: shake one for a stinky nut; step on a fallen nut and you
 // smell for a while, worn like a perfume so others see it (src/game/ginkgo.js).
+// Christmas on a few street trees in Seongsu and Hongdae, December only
+// (game/xmas-trees.js, downloaded a few seconds in).
+let xmasTrees = null;
+setTimeout(() => import('./game/xmas-trees.js').then(({ createXmasTrees }) => {
+  xmasTrees = createXmasTrees({ scene, crowns: treeCrowns, shops: storeData.filter((s) => s.category !== 'home' && s.at).map((s) => s.at), dark: () => darkness() });
+}).catch(() => {}), 4000);
+// The big tree on Seongsu Square that everyone decorates, one ornament a
+// day, in December (game/square-tree.js, downloaded a few seconds in).
+let squareTree = null;
+if (square?.zone.tree) setTimeout(() => import('./game/square-tree.js').then(({ createSquareTree }) => {
+  squareTree = createSquareTree({ scene, collision, labels: $('labels'), hud: $('hud'), at: square.zone.tree, cloud, name: () => nickname, toast: (m) => shop.toast(m), dark: () => darkness(), sfx, onHung: () => me.play('clap') });
+}).catch(() => {}), 4500);
 const ginkgo = createGinkgo({
   scene, trees: ginkgoSpots, get bag() { return bag; }, get me() { return me; }, t, get sfx() { return sfx; },
   toast: (m) => shop.toast(m),
@@ -3977,6 +4124,7 @@ const mapView = lazyPanel(async () => new (await import('./ui/map-view.js')).Map
     setGuide(g);
   },
   onTaxi: (dest) => rideTaxi(dest),
+  noTaxi: () => { const no = taxiCantCome(); if (no) shop.toast(no); return !!no; }, // (inside a shop, or far from any road a car can use)
 }), { hide: () => {}, tick: () => {}, _guAt: undefined });
 
 // Minimap in the street's top-left corner; tap it for the full map. (game/minimap.js)
@@ -3992,13 +4140,15 @@ import('./game/minimap.js').then(({ createMinimap }) => {
 
 // Taxi rides to a picked place on the map. (game/taxi.js, downloaded at the
 // first ride, or when a friend asks to share theirs.)
+// Why no taxi can come for you here (core/taxi.js), in words, or null.
+const taxiCantCome = () => { const p = myPlace(), k = whyNoTaxi({ outdoors: outdoors(), mountain: mode === 'street' && bukhan.on(p.x, p.z), roads: map.roads, x: p.x, z: p.z }); return k && t(k); };
 const taxi = lazyPanel(() => import('./game/taxi.js').then(({ createTaxi }) => createTaxi({
   get map() { return map; }, get mode() { return mode; }, get me() { return me; },
   get interior() { return interior; }, get wallet() { return wallet; }, get riding() { return riding; }, $,
   get others() { return others; }, get net() { return net; }, safety, place: () => myPlace(), outdoors: () => outdoors(),
   clearGuide, findFreeSpot, input, leaveStore, mapView, missionEvent, moveMeTo, myLabel, refreshWallet, scene,
   setGuide, setRiding, shop, shops: () => storefronts.items,
-  noTaxiHere: () => (mode === 'street' && bukhan.on(me.root.position.x, me.root.position.z) ? t('bukhan.noTaxi') : null), // (no taxi comes up the mountain)
+  noTaxiHere: () => taxiCantCome(),
   // The shop or place nearest (x, z), for a shared taxi's "going to …".
   placeName: (x, z) => {
     let best = null, bd = 80;
@@ -4205,7 +4355,7 @@ function checkLowCoins() {
 // Action button (and E / Space key).
 const moveRef = { yaw: 0, stick: null };
 function runAction() {
-  if (!action || heli.busy) return; // (in the helicopter Space climbs: no doors from up there)
+  if (!action || heli.busy || tunnel.busy) return; // (in the helicopter Space climbs: no doors from up there)
   action.run();
 }
 // A tap with a second finger while the first one is still on the joystick
@@ -4340,7 +4490,7 @@ addEventListener('keydown', (e) => {
 onLanguageChange(() => { chooser.sig = ''; });
 // Space is also the karaoke tap and the key for a focused button, so only
 // treat it as "act" when no game or sheet is taking keys.
-const spaceBusy = () => { try { return [basketUi, ...Object.values(folkYard.uis), pochaUi, jobUi, karaokeUi, runwayUi, photoUi, clawUi, battingUi, bowlingUi, climbUi, aimUi, fightUi, galleryUi, hauntUi, dartsUi, duckUi, emblemUi, infoUi, saunaUi, gymUi, bookUi, academyUi, boardUi, loveLockUi, wishUi, templeLanterns.ui, bukchonUi, orderUi, grillUi, fishingUi, marketUi, fishBait.ui, dishUpgrade.ui, farm.ui, seedShop.ui, resaleUi, potatoMarket, ramenUi, kimchiUi, japchaeUi, kimbapUi, tteokUi, bibimbapUi, kimchiSellUi, tarot.tarotUi, counterUi, bagUi, dexUi, recipes.ui, fishBookUi, farmLogUi, stampUi, museumUi, boardGames.panel].some((g) => g?.open)
+const spaceBusy = () => { try { return [basketUi, ...Object.values(folkYard.uis), pochaUi, jobUi, karaokeUi, runwayUi, photoUi, clawUi, battingUi, bowlingUi, climbUi, aimUi, fightUi, galleryUi, hauntUi, dartsUi, duckUi, emblemUi, infoUi, saunaUi, gymUi, bookUi, academyUi, boardUi, loveLockUi, wishUi, templeLanterns.ui, squareTree, bukchonUi, orderUi, grillTable, fishingUi, marketUi, fishBait.ui, dishUpgrade.ui, farm.ui, seedShop.ui, resaleUi, usedFurnUi, potatoMarket, ramenUi, kimchiUi, japchaeUi, kimbapUi, tteokUi, bibimbapUi, kimchiSellUi, tarot.tarotUi, counterUi, bagUi, dexUi, recipes.ui, fishBookUi, farmLogUi, stampUi, museumUi, boardGames.panel, weeklyTitles.ui].some((g) => g?.open)
   || !$('map-panel').hidden || !$('settings-panel').hidden || !$('notes-panel').hidden || helpBook.open; } catch { return true; } };
 addEventListener('keydown', (e) => {
   if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target?.isContentEditable) return;
@@ -4369,6 +4519,7 @@ addEventListener('keydown', (e) => {
     else if (loveLockUi.open) loveLockUi.close();
     else if (wishUi.open) wishUi.close();
     else if (templeLanterns.ui.open) templeLanterns.ui.close();
+    else if (squareTree?.open) squareTree.close();
     else if (fishBait.ui.open) fishBait.ui.close();
     else if (farm.ui.open) farm.ui.close();
     else if (seedShop.ui.open) seedShop.ui.close();
@@ -4396,7 +4547,7 @@ onLanguageChange(() => updateZoneLine(currentZone));
 const decorGame = createDecor({
   get interior() { return interior; },
   get activeCollision() { return activeCollision; }, set activeCollision(v) { activeCollision = v; },
-  get action() { return action; }, set action(v) { action = v; }, get me() { return me; }, get seated() { return seated; }, $, STALE,
+  get action() { return action; }, set action(v) { action = v; }, get me() { return me; }, get seated() { return seated; }, $, STALE, camera,
   inventory, shop, PLAYER_R, get fishBag() { return fishBag; }, // (fish tanks: core/fish-tank.js)
   photos, // (ride photos in frames: core/ride-photos.js)
   bag, describeEntry, get held() { return held; }, setHeld: (h) => setHeld(h), get sfx() { return sfx; }, // (the fridge: game/appliances.js)
@@ -4408,9 +4559,17 @@ const decorGame = createDecor({
   onTvFlip: (it) => homeVisitsLoaded?.tvFlip(it), // (a visitor switches the host's TV)
   cloud, get wallet() { return wallet; }, refreshWallet: () => refreshWallet(),
   openStocks: (guest) => invest.openPc(guest), // (the home computer)
+  openCloset: () => { bagUi.hide(); styleUi.show(); }, // (a wardrobe at home: 🪞 Style)
   reenterHome: () => { const f = interior?.front; if (f) { leaveStore(); enterStore({ ...f, homeSized: false }); } }, // (a bigger home: game/home-grow.js)
 });
 const { labelDecor, openHome, closeHome, nearestPiece, putDown, closePiece, openPiece, updateCarry } = decorGame;
+// Christmas carols: the street's music in the season, and carol records on a record player at home. (game/carol-music.js)
+const carolMusic = createCarolMusic({
+  music, inventory, ITEMS, t, localName, getLanguage, get sfx() { return sfx; },
+  decor: () => decorGame.decor, inHome: () => interior?.store?.category === 'home', saveDecor: () => decorGame.saveDecor(),
+  toast: (m, ms) => shop.toast(m, ms), stale: () => { action = STALE; },
+  musicOn: () => music.setOn(true).then(() => { applyMusicBtn(); try { localStorage.setItem(MUSIC_KEY, '1'); } catch { /* ignore */ } }),
+});
 // Getting closer to my pets, and the tricks they learn. (game/pet-bond.js)
 let petBondLoaded = null, petBondLoading = null;
 const petBond = () => (petBondLoading ||= import('./game/pet-bond.js').then((m) => { petBondLoaded = m.createPetBond({
@@ -4468,13 +4627,18 @@ const orderUi = lazyPanel(() => import('./ui/order-ui.js').then(({ OrderUI }) =>
   onSay: (line) => clerk && say(clerk, $('labels'), line),
   onStamp: (n, total, coins) => { if (coins) shop.toast(t('order.stampToast', { n, total, coins })); },
 })));
-// Samgyeopsal grilling minigame: medals for good timing.
-const grillUi = new GrillUI({
-  root: $('grill-panel'),
-  wallet,
-  onSay: (line) => clerk && say(clerk, $('labels'), line),
+// Samgyeopsal grilled at Dwaejimaru's tables, seen by everyone in the room
+// (game/grill-table.js): downloaded the first time you sit at one, or see
+// someone grilling.
+const grillTable = lazyPanel(() => import('./game/grill-table.js').then(({ createGrillTable }) => createGrillTable({
+  get interior() { return mode === 'store' ? interior : null; }, get seated() { return seated; },
+  get me() { return me; }, get others() { return others; }, get camera() { return camera; }, get canvas() { return canvas; },
+  get wallet() { return wallet; }, get sfx() { return sfx; }, t,
+  say: (line) => clerk && say(clerk, $('labels'), line), toast: (text) => shop.toast(text),
+  openMenu: () => openMenu(), menuLabel: () => '📖 ' + L(DINE_TEXT.menu),
   onMedal: (medal, coins) => { if (coins) shop.toast(t('grill.medalToast', { coins })); missionEvent('cook'); togetherBonus('cook', !!medal); },
-});
+  resend: () => { lastSent = null; sendTimer = 0; },
+})), { tick: () => {}, state: () => {}, camera: () => {}, leftRoom: () => {}, stop: () => {}, action: () => null, grilling: false });
 // Han River park: fishing at the pier and the railing, ramen at the kiosk.
 // The catch goes in a bag (mk.fish) and is sold at the fish market.
 // Fish book (mk.fishdex): every catch, kept even after selling.
@@ -4563,6 +4727,7 @@ const fishingUi = lazyPanel(() => fishPanels().then(({ FishingUI }) => new Fishi
       sfx.reveal(true);
     }
     missionEvent('fish', f.id);
+    weeklyTitles.landed(f.rarity, fishingUi.state === 'auto'); // 취미는 낚시 · 낚시꾼 (game/weekly-titles.js)
   },
   onEscape: () => showBubble(myLabel, $('labels'), '💨'),
   park: () => (hanPark() || interior)?.store?.id || null, // which ★3+ kinds bite here (PARK_FISH in core/fishing.js)
@@ -4667,6 +4832,12 @@ const resaleUi = lazyPanel(() => import('./ui/resale-ui.js').then(({ ResaleUI })
   onOpen: () => usedRack.refresh(),
   onBuy: (r) => usedRack.buy(r),
   ask: (q) => (wallet.askYes ? wallet.askYes(q) : Promise.resolve(confirm(q))),
+})));
+// Hwanghak Used Furniture by Dongmyo: sell home pieces I don't use, buy others' (game/used-furniture.js).
+const usedFurnUi = lazyPanel(() => import('./game/used-furniture.js').then((m) => m.createUsedFurnitureUi({
+  root: $('resale-panel'), wallet, inventory, receipts, items: ITEMS, stores: () => storeData, shop, sfx, refreshWallet, newOpId, labelDecor,
+  refreshItems: () => { if (!$('bag-panel').hidden) refreshItems(); }, say: (o, phrase) => say(o, $('labels'), phrase),
+  ask: (q) => (wallet.askYes ? wallet.askYes(q) : Promise.resolve(confirm(q))), get interior() { return interior; }, get clerk() { return clerk; },
 })));
 let selling = false; // one sale at a time
 async function sellClothes({ id }) {
@@ -5669,12 +5840,12 @@ function updateQuiet(p, moving) {
   return q;
 }
 // Jongmyo Shrine (data/jongmyo.js): the guide and the
-// grandpas, the stone path's manners (keep off the spirits' middle strip),
+// grandpas, the stone path's manners (the spirits' middle strip: told once),
 // and the ritual dance on Jeongjeon's terrace (core/jongmyo-show.js).
 const jongmyoAt = (region.districts || []).find((d) => d.id === JONGMYO.district)?.offset || null;
 const jongmyoShow = jongmyoAt ? new JongmyoShow(scene, jongmyoAt, $('labels')) : null;
 const jongmyoBook = new JongmyoBook();
-let jmCard = 0, jmSindoAt = 0, jmWatch = 0, jmWelcomed = false, jmWasIn = null;
+let jmCard = 0, jmWatch = 0, jmWelcomed = false, jmWasIn = null;
 function jongmyoCard(item, sub = '') {
   bukchonUi.card(item, { sub });
   bukchonUi.view = 'jm';
@@ -5709,17 +5880,10 @@ function updateJongmyo(p, dt) {
   }
   jmWasIn = inside;
   if (!inside) { jmWatch = 0; return; }
-  // Stepped up onto the spirits' strip: slide back down beside it (on foot;
-  // a ride just gets the notice), so the manners are learnt on the way.
-  const down = onSamdo(x, z) === 'sindo' ? offSindo(x, z) : null;
-  if (down) {
-    jongmyoBook.step();
-    if (!riding && !seated) {
-      const k = Math.min(1, dt * 12);
-      p.x += (down[0] - x) * k; p.z += (down[1] - z) * k;
-    }
-    if (performance.now() - jmSindoAt > 8000) { jmSindoAt = performance.now(); shop.toast(L(JM_TEXT.sindo)); }
-  }
+  // On the spirits' strip: you may cross or walk it (going round is a long
+  // way, Yozi 2026-12-05), but the manners are shown once a visit and the
+  // clean-walk coins are lost.
+  if (onSamdo(x, z) === 'sindo' && jongmyoBook.step()) shop.toast(L(JM_TEXT.sindo));
   if (inBox(x, z, JONGMYO.jeongjeon.woldae)) {
     const c = jongmyoBook.arrive();
     if (c) { wallet.add(c, { name: JM_TEXT.mannersLedger }, { r: 'view', once: 'jongmyo:manners' }); refreshWallet(); me.play('bow'); shop.toast(fmt(L(JM_TEXT.manners), { c })); }
@@ -6168,6 +6332,8 @@ const dronePark = () => { const h = hanPark(); return h?.show ? h : null; }; // 
 const skyLook = () => (dronePark()?.show.night || 0) > 0.5 || fireworks.look;
 function updateDroneShow() {
   const s = droneShowAt();
+  const showTime = !!(s?.on || fireworksAt()?.on); // (weekly titles hide meanwhile, like others' trophies)
+  if (showTime !== document.body.classList.contains('show-time')) document.body.classList.toggle('show-time', showTime);
   if (s && s.t < -ALERT_SECONDS + 30 && droneShow.alerted !== s.start) { droneShow.alerted = s.start; shop.toast(L(DRONE_TEXT.soon)); }
   stampStands.showTimed(); // (the drone show's stand on its lawn)
   const show = dronePark()?.show || null;
@@ -6280,6 +6446,15 @@ const bungeoTruck = createBungeoTruck({
   look: (pr, store) => ({ ...lookAct(pr), run: () => { shop.store = store; shop.openProduct(pr.product); } }),
   toast: (m) => shop.toast(m), stationName: (id) => localName(subwayStations.find((st) => st.id === id)?.name, getLanguage()),
   local: (names) => L(names), outText: (station) => t('bungeo.out', { station }),
+});
+// The Christmas markets (game/xmas-market.js): booths, a tree and a reindeer
+// carousel on Gwanghwamun Square for a few weeks in December.
+const xmasMarket = createXmasMarket({
+  scene, collision, seats: streetSeats, makeNpc: (name, look) => makeNpc($('labels'), name, look), randomLook, signLang: () => (signsTranslated ? getLanguage() : null),
+  night: () => 1 - (1 - darkness()) * (1 - (weather.nightMix || 0)), greet: (list, p) => greetAtStalls(p, list),
+  look: (pr, store) => ({ ...lookAct(pr), run: () => { shop.store = store; shop.openProduct(pr.product); } }),
+  toast: (m) => shop.toast(m), text: (k) => t(k), local: (names) => L(names), onVisit: (store) => { missionEvent('visit', store.id); },
+  get me() { return me; }, get seated() { return seated; },
 });
 // Seoul Botanic Park's greenhouse (game/botanic-near.js): an open building on
 // the street, with pot plants for your home sold from stands inside.
@@ -6555,11 +6730,6 @@ function openMarket() {
   clerk.ch.wave();
   marketUi.show();
 }
-function openGrill() {
-  if (!interior?.store || !clerk) return;
-  clerk.ch.wave();
-  grillUi.show();
-}
 function openOrder() {
   if (!interior?.store || !clerk) return;
   clerk.ch.wave();
@@ -6616,7 +6786,9 @@ refreshCloud();
 // Add to Home Screen: settings row, guide sheet and a one-off nudge on phones.
 initInstall({ $, t, onLanguageChange, isTouch: input.isTouch, cloud, toast: (m) => shop.toast(m) });
 onLanguageChange(refreshCloud);
-$('coin-btn').onclick = () => { $('wallet-panel').hidden = false; refreshWallet(); refreshItems(); };
+// Bank and stock balances under the cash, asked each time (game/wallet-assets.js, loaded on first open).
+const walletAssets = lazyPanel(() => import('./game/wallet-assets.js').then(({ createWalletAssets }) => createWalletAssets({ $, cloud, wallet })));
+$('coin-btn').onclick = () => { $('wallet-panel').hidden = false; refreshWallet(); refreshItems(); walletAssets.refresh(); };
 // Clothes live in the bag's Wardrobe tab (a grid, see BagUI's closet); everything
 // else (pets, ...) in the bag's collection.
 const isClothes = (id) => !!(ITEMS[id]?.wear || ITEMS[id]?.tee);
@@ -6857,8 +7029,8 @@ refreshQuestChip();
 createMissionSpot(); // (the mission bar sits under the pinned notices)
 
 // On the square: near the guide, or in front of the big screen (the mission
-// says "in front of the billboard", and the screen stands ~18 m from the guide
-// at the square's far end, so its front was outside the guide's 14 m).
+// says "in front of the billboard", and the screen stands ~25 m from the guide
+// at the square's west end, so its front is outside the guide's 14 m).
 const onSquare = () => mode === 'street' && [[squareNpc?.ch.root, 14], [billboard?.root, 12]]
   .some(([o, r]) => o && Math.hypot(me.root.position.x - o.position.x, me.root.position.z - o.position.z) < r);
 
@@ -6895,13 +7067,13 @@ function onHi5(id) {
   if (r) hi5Done(id, r);
   else { shop.toast(t('hi5.asked', { name })); action = null; } // refresh the button
 }
-function hi5Done(id, { coins, who, day }) {
+function hi5Done(id, { coins, who, day, full }) {
   me.play('cheer');
   others.emote(id, 'cheer', '🙌');
   showBubble(myLabel, $('labels'), '🙌');
   sfx.pop?.();
   if (coins) wallet.add(coins, { k: 'ledger.together' }, { r: 'together', once: 'hi5:' + day + ':' + who });
-  shop.toast(t(coins ? 'hi5.doneCoins' : 'hi5.done', { name: others.nameOf(id), coins }));
+  shop.toast(t(coins ? 'hi5.doneCoins' : full ? 'hi5.doneFull' : 'hi5.done', { name: others.nameOf(id), coins, n: HI5_PAID_PER_DAY }));
   missionEvent('highfive');
 }
 
@@ -6967,6 +7139,7 @@ function sitDown(seat) {
   if (seat.bumper != null) cam.yaw = seat.ry + Math.PI; // a bumper car (a park ride): behind the wheel
   sendTimer = 0; // tell others right away
   missionEvent('sit');
+  if (seat.grill) grillTable.ready().catch(() => {}); // a grill table: the 🥓 button
   if (seat.academy) academyUi.show();
   if (seat.sunset) { cam.yaw = seat.ry + Math.PI; cam.pitch = 0.2; shop.toast(sunsetNote(t)); } // Mangwon's sunset steps: face the sunset (game/sunset-spot.js)
   if (seat.sauna) saunaUi.show(seat.sauna); // the kiln or ice room bench
@@ -6978,7 +7151,9 @@ function sitDown(seat) {
 function standUp() {
   if (!seated) return;
   finishHaircut(); // walking off mid-cut: the new style is already paid for
-  me.root.position.set(seated.stand[0], seated.standY || 0, seated.stand[1]);
+  const room = interior?.room, ex = interior?.exit; // (never up inside something: core/free-spot.js standClear, Yozi 2026-12-06 stuck in the board game café's shelf)
+  const [sx, sz] = standClear(activeCollision, seated.stand, PLAYER_R + 0.05, room ? { room, door: ex ? [ex.x, ex.z - 1.4] : [0, room.d / 2 - 1] } : {});
+  me.root.position.set(sx, seated.standY || 0, sz);
   if (seated.sauna && saunaUi.open) saunaUi.close();
   if (seated.beauty && beautyUi.open) beautyUi.close();
   if (seated.duck != null) duckBoats.onStandUp();
@@ -7007,6 +7182,7 @@ const visitAct = (it) => ({ key: 'visit:' + it.store.id, label: '🏘️ ' + t('
 const boardAt = (p) => noticeBoards.find((q) => Math.hypot(p.x - q.x, p.z - q.z) < 1.8);
 const boardAct = (b) => (b.board === 'news'
   ? { key: 'board:news', label: '📢 ' + t('news.title'), run: () => openNews() }
+  : b.board === 'rank' ? { key: 'board:rank', label: '🏆 ' + t('rank.board'), run: () => weeklyTitles.openBoard() }
   : { key: 'board:' + b.board, label: (b.board === 'ask' ? '📮 ' : '📋 ') + L(BOARD_TEXT[b.board]), run: () => boardUi.show(b.board) });
 const stampAct = (it) => (stampBook.has(it.stamp.id)
   ? { key: 'stamp-note:' + it.stamp.id, label: '🔖 ' + L(STAMP_TEXT.open), run: () => pressStamp(it) }
@@ -7074,6 +7250,8 @@ function moreActions(p, door) {
     if (!seated) out.push(...fishContest.acts(p)); // a fishing contest with a friend in the park
     if (!seated) out.push(...nightCarts.actions(p)); // a night food cart's counter
     if (!seated) out.push(...bungeoTruck.actions(p)); // the bungeoppang truck's
+    if (!seated) out.push(...xmasMarket.actions(p)); // a Christmas market booth
+    if (!seated) out.push(...(squareTree?.acts(p) || [])); // the square's tree everyone decorates
     if (!seated) out.push(...botanic.actions(p)); // a pot stand in Seoul Botanic Park's greenhouse
     const bs = !seated && nearestSeat(p); if (bs) out.push(sitAct(bs));
     if (bs?.mat && !bs.cushion) out.push(matSitAct(bs));
@@ -7100,6 +7278,7 @@ function moreActions(p, door) {
   if (seat) out.push(sitAct(seat));
   if (seat?.mat && !seat.cushion) out.push(matSitAct(seat));
   const tb = decorGame.tableAct(p); if (tb) out.push(tb); // a table at home: set food out, or eat at a friend's
+  out.push(...carolMusic.acts(p)); // a record player at home: put on a carol record (game/carol-music.js)
   const pm = picnic.action(p); if (pm) out.push(pm);
   out.push(...picnic.foodActions(p)); // food on a picnic mat
   const fb = frisbee.action(p); if (fb) out.push(fb);
@@ -7181,6 +7360,8 @@ function updateAction(p, tSec) {
     else if (!riding && !seated && hanParks.actions(p).length) next = hanParks.actions(p)[0]; // a Han River park: the kiosk, fishing, the boats
     else if (!riding && !seated && nightCarts.actions(p).length) next = nightCarts.actions(p)[0]; // a night food cart
     else if (!riding && !seated && bungeoTruck.actions(p).length) next = bungeoTruck.actions(p)[0]; // the bungeoppang truck
+    else if (!riding && !seated && xmasMarket.actions(p).length) next = xmasMarket.actions(p)[0]; // a Christmas market booth
+    else if (!riding && !seated && squareTree?.acts(p).length) next = squareTree.acts(p)[0]; // the square's tree: hang an ornament
     else if (!riding && !seated && botanic.actions(p).length) next = botanic.actions(p)[0]; // a pot stand in the greenhouse
     else if (seated?.street) next = { key: 'stand', label: '🧍 ' + t('shop.stand'), run: () => standUp() }; // a park bench
     else if (!riding && nearestSeat(p)) next = sitAct(nearestSeat(p));
@@ -7300,6 +7481,8 @@ function updateAction(p, tSec) {
       next = { key: 'beauty:' + kind, label: BEAUTY_ICON[kind] + ' ' + t(kind + '.open'), run: () => openBeauty(kind) };
     } else if (seated?.sauna) {
       next = { key: 'sauna:' + seated.sauna, label: (seated.sauna === 'hot' ? '🔥 ' : '🧊 ') + t(seated.sauna === 'hot' ? 'sauna.hot' : 'sauna.ice'), run: () => saunaUi.show(seated.sauna) };
+    } else if (seated?.grill && dining.meal?.seat !== seated) { // a Dwaejimaru table: grill at it (game/grill-table.js; a dish ordered here: eat it first)
+      next = grillTable.loaded ? grillTable.action() : null;
     } else if (seated && isDining(interior.store)) {
       next = dineAction();
     } else if (seated?.duck != null) { // in a duck boat (game/duck-boats.js)
@@ -7433,7 +7616,9 @@ function updateAction(p, tSec) {
     } else if (interior.store.resale && clerk && Math.hypot(p.x - clerk.ch.root.position.x, p.z - clerk.ch.root.position.z) < 2.6) {
       next = { key: 'resale', label: '♻️ ' + L(roomKit().RESALE_TEXT.open), run: () => { clerk.ch.wave(); resaleUi.show(); } };
     } else if (interior.store.workshop === 'dance' && clerk && Math.hypot(p.x - clerk.ch.root.position.x, p.z - clerk.ch.root.position.z) < 3) {
-      next = { key: 'dance', label: '💃 ' + t('dance.open'), run: () => { clerk.ch.wave(); danceAcademy.openDesk(); } };
+      next = { key: 'dance', label: '💃 ' + t('dance.open'), run: () => { clerk.ch.wave(); if (!danceAcademyOpen()) { shop.toast(t('dance.soon')); return; } danceAcademy.openDesk(); } };
+    } else if (interior.store.usedFurniture && clerk && Math.hypot(p.x - clerk.ch.root.position.x, p.z - clerk.ch.root.position.z) < 2.6) {
+      next = { key: 'usedf', label: '🪑 ' + t('usedf.open'), run: () => { clerk.ch.wave(); usedFurnUi.show(); } };
     } else if (clubs.clubState && clerk && Math.hypot(p.x - clerk.ch.root.position.x, p.z - clerk.ch.root.position.z) < 4.5) {
       next = { key: 'club', label: '🎧 ' + L(CLUB_TEXT.open), run: () => openClubPanel() };
     } else if (clubs.clubState && !seated) { // anywhere on the club floor: dance to the beat
@@ -7448,7 +7633,7 @@ function updateAction(p, tSec) {
     } else if (interior.store.workshop === 'bike' && clerk && Math.hypot(p.x - clerk.ch.root.position.x, p.z - clerk.ch.root.position.z) < 2.6) {
       next = { key: 'bikeshop', label: '🚲 ' + L(BIKE_TEXT.open), run: () => { clerk.ch.wave(); openBikeShop(interior.store); } };
     } else if (interior.store.workshop === 'grill' && clerk && Math.hypot(p.x - clerk.ch.root.position.x, p.z - clerk.ch.root.position.z) < 2.6) {
-      next = { key: 'grill', label: '🥓 ' + t('grill.open'), run: () => openGrill() };
+      next = { key: 'grill', label: '🥓 ' + t('grill.open'), run: () => { clerk.ch.wave(); shop.toast(t('grill.sitHint')); } }; // (grilled at the tables now: game/grill-table.js)
     } else if (interior.store.workshop === 'order' && clerk && Math.hypot(p.x - clerk.ch.root.position.x, p.z - clerk.ch.root.position.z) < 2.6) {
       next = { key: 'order', label: '🍢 ' + t('order.start'), run: () => openOrder() };
     } else if (interior.store.workshop === 'emblem' && clerk && Math.hypot(p.x - clerk.ch.root.position.x, p.z - clerk.ch.root.position.z) < 2.6) {
@@ -7495,6 +7680,8 @@ function updateAction(p, tSec) {
       next = decorGame.applianceAct(p);
     } else if (decorGame.pcAct(p)) { // a desk with a computer at home: the investing window (game/invest.js)
       next = decorGame.pcAct(p);
+    } else if (decorGame.closetAct(p)) { // a wardrobe at home: 🪞 Style, you big in front of the camera
+      next = decorGame.closetAct(p);
     } else if (!seat && decorGame.tableAct(p)) { // a table at home: set food out, or eat at a friend's (game/table-food.js)
       next = decorGame.tableAct(p);
     } else if (boardGames.homeAct(p)) { // a board game set at home: ask the visitors to a game (game/board-games.js)
@@ -7658,7 +7845,7 @@ renderer.setAnimationLoop((now) => {
   // direction we keep the camera angle from when it was pushed, so the
   // character walks in a straight line while the camera swings round behind
   // (instead of circling). A new direction uses the current camera angle.
-  const { x: mx, y: my } = input.move;
+  const { x: mx, y: my } = screenCovered.sheet ? { x: 0, y: 0 } : input.move; // (the bag, 🪞 Style or MODUTALK open: stand still, game/screen-covered.js)
   const mag = Math.hypot(mx, my);
   if (mag > 0.05) {
     const sa = Math.atan2(mx, my);
@@ -7697,6 +7884,7 @@ renderer.setAnimationLoop((now) => {
   updateDroneShow();
   updateFireworks();
   rainbowFountain.update();
+  carolMusic.tick();
   updateRide(dt);
   if (!!ride !== document.body.classList.contains('on-ride')) document.body.classList.toggle('on-ride', !!ride); // (no name tags or bubbles while you ride: just the ride)
   namsanCable.update();
@@ -7713,11 +7901,13 @@ renderer.setAnimationLoop((now) => {
   if (mode === 'street') hanParks.update(dt, p); // Han River parks laid on the street
   if (mode === 'street') nightCarts.update(dt, p); // the night food carts (Myeongdong)
   if (mode === 'street') bungeoTruck.update(dt, p); // the bungeoppang truck, in the snow
+  if (mode === 'street') xmasMarket.update(dt, p); // the Christmas markets, in December
   if (mode === 'street') botanic.update(p, dt); // Seoul Botanic Park: the greenhouse and its gardeners
   if (mode === 'street') royalTombs.update(p, dt); // Seonjeongneung: its visitors
   if (!bumper.loaded && mode === 'store' && interior?.bumper) bumper.ready().catch(() => {});
   bumper.tick(dt);
   rocking.tick(dt); // (sat in a rocking chair)
+  grillTable.tick(dt); // (grilling at a table, and others' meat on theirs)
   chairRoll.tick(dt, mx, my); // (rolling a gaming chair at home)
   derm.tick(dt); // (the skin clinic's care)
   if (!iceRink.loaded && mode === 'store' && interior?.iceRink) iceRink.ready().catch(() => {});
@@ -7752,6 +7942,7 @@ renderer.setAnimationLoop((now) => {
   if (mode === 'street') bukhan.run(p, dt, running); // (running on Bukhansan's paths you may trip: game/bukhansan-walk.js)
   if (sky.busy) speed01 = sky.fly(dt, p, mx, my, moveRef.yaw, input.run); // flying (operators)
   else if (heli.busy) speed01 = heli.fly(dt, p, mx, my, moveRef.yaw, input.run); // in an operator's helicopter
+  else if (tunnel.busy) speed01 = 0; // digging a tunnel (operators): game/tunnel.js moves us
   else if (mag > 0.05 && !seated && !ride && !namsanCable.busy && !seoulDal.busy && !boatTaxi.busy && riding !== 3 && !(runwayUi.walking && mode === 'store') && !iceRink.skating) {
     walkedFor += dt;
     if (walkedFor > 0.8) dismissHelp();
@@ -7808,6 +7999,7 @@ renderer.setAnimationLoop((now) => {
   if (riding === 2 && mode === 'street') tandemRent.fence(p, px0, pz0); // (a rented tandem stays in Seoul Forest)
   if (!seated) firstPerson.face(me.root); // (strafing, not turning)
   me.animate(dt, speed01 < 0.05 ? 0 : speed01, !!seated || !!ride || heli.busy);
+  if (!riding && !seated && mode === 'street' && !boatTaxi.busy && !seoulDal.busy && (p.x !== px0 || p.z !== pz0)) weeklyTitles.walk(); // (on foot: the week's 🦶 steps)
   if (riding === 1 && mode === 'street' && garage.ride(Math.min(5, Math.hypot(p.x - px0, p.z - pz0)))) shop.toast(L(BIKE_TEXT.worn));
 
   // Ease round behind the character while walking (slowly, and not for a
@@ -7860,6 +8052,7 @@ renderer.setAnimationLoop((now) => {
   firstPerson.update(p, !!seated); // (in your eyes, when on)
   seoulDal.camera(camera); // (in Seoul Dal's gondola, in the air: the view out)
   boardGames.camera(dt); // (a card game at a café table: in your eyes at your chair)
+  grillTable.camera(dt); // (grilling: looking down over the table)
   arcadeGame.camera(dt); // (playing darts or bowling: at the throw line or behind the ball)
   surgeryView(); // (on the operating table: in your eyes, looking up at the team)
   if (ride?.kind === 'coaster') coasterCamera(dt); // (its own view: behind you on the track, or your seat)
@@ -7899,8 +8092,9 @@ renderer.setAnimationLoop((now) => {
   if (mode === 'store') interior?.dartPins?.update(); // old darts come out of the wall boards
   basketTick(dt, p); // a basketball move places you
   skateTick(dt, p);
-  if (riding !== 3 && !seated && !sky.busy && !heli.busy && !seoulDal.busy && !namsanCable.busy && !boatTaxi.busy) updateSubway(dt, p, px0, pz0); // (the street ground under you, not in the balloon or the cable car)
+  if (riding !== 3 && !seated && !sky.busy && !heli.busy && !tunnel.busy && !seoulDal.busy && !namsanCable.busy && !boatTaxi.busy) updateSubway(dt, p, px0, pz0); // (the street ground under you, not in the balloon or the cable car)
   sky.update(dt);
+  tunnel.update(dt);
   if (mode === 'store' && interior?.floorAt && !seated) p.y = interior.floorAt(p.x, p.z); // the summit plaza is up the hill
   poolGame.poolTick(dt, p, mag); // Olympic Park Pool: the water, a race, a dive
   updateMeal();
@@ -7967,6 +8161,7 @@ renderer.setAnimationLoop((now) => {
     if (seated?.duck != null) { st.db = seated.duck + 1; st.dbs = seated.duckSeat || 0; } // in a duck boat
     bumper.state(st); // in a bumper car, or in line for one
     rocking.state(st); // rocking in a rocking chair
+    grillTable.state(st); // our meat on a grill table
     chairRoll.state(st); // rolling a chair on wheels
     iceRink.state(st); // on the ice: the skates, and a jump's tricks
     zooVisit.camels.state(st); // on a zoo camel: others seat us on its saddle
@@ -7975,6 +8170,7 @@ renderer.setAnimationLoop((now) => {
     const duckRide = duckBoats.ride;
     if (duckRide) st.dr = duckRide.returning ? 1 : Math.ceil(duckRide.left) + 1; // steering it: seconds left + 1 (1 = heading back)
     if (riding === 3) { st.on = tandemDriver; st.seat = mySeat; }
+    if (taxi.loaded && taxi.cabState()) st.cab = taxi.cabState(); // our taxi, for the people near (game/taxi.js)
     if (heldKind()) st.hd = heldKind();
     if (me.activityName) st.ac = me.activityName;
     if (boardGames.playing) st.bg = boardGames.playing; // in a board game: others see 🎲 over our head
@@ -7991,7 +8187,7 @@ renderer.setAnimationLoop((now) => {
     if (snowman.duckSync && mode === 'street') st.sd = snowman.duckSync; // our snow ducks
     if (myWish) st.wl = encodeLantern(myWish); // our wish lantern on Cheonggyecheon, while it floats
     if (dining.meal?.mesh && interior) st.ml = mealSync(dining.meal, interior.seats, interior.store.products);
-    const changed = !lastSent || st.x !== lastSent.x || st.z !== lastSent.z || st.ry !== lastSent.ry || st.s !== lastSent.s || st.sit !== lastSent.sit || st.y !== lastSent.y || st.bk !== lastSent.bk || st.bx !== lastSent.bx || st.bz !== lastSent.bz || st.bo !== lastSent.bo || st.bv !== lastSent.bv || st.db !== lastSent.db || st.on !== lastSent.on || st.seat !== lastSent.seat || st.hd !== lastSent.hd || st.um !== lastSent.um || st.pt !== lastSent.pt || st.ml !== lastSent.ml || st.sc !== lastSent.sc || st.tq !== lastSent.tq || st.mt !== lastSent.mt || st.mf !== lastSent.mf || st.sb !== lastSent.sb || st.sh !== lastSent.sh || st.sg !== lastSent.sg || st.sd !== lastSent.sd || st.wl !== lastSent.wl || st.tk !== lastSent.tk || st.bc !== lastSent.bc || st.br !== lastSent.br || st.bh !== lastSent.bh || st.bq !== lastSent.bq || st.fb !== lastSent.fb || st.tp !== lastSent.tp || st.fl !== lastSent.fl || st.cr !== lastSent.cr || st.wc !== lastSent.wc || st.cs !== lastSent.cs || st.cm !== lastSent.cm || st.dl !== lastSent.dl || st.dq !== lastSent.dq || st.ik !== lastSent.ik || st.ip !== lastSent.ip || st.bg !== lastSent.bg || st.he !== lastSent.he || st.hr !== lastSent.hr;
+    const changed = !lastSent || st.cab !== lastSent.cab || st.x !== lastSent.x || st.z !== lastSent.z || st.ry !== lastSent.ry || st.s !== lastSent.s || st.sit !== lastSent.sit || st.y !== lastSent.y || st.bk !== lastSent.bk || st.bx !== lastSent.bx || st.bz !== lastSent.bz || st.bo !== lastSent.bo || st.bv !== lastSent.bv || st.db !== lastSent.db || st.on !== lastSent.on || st.seat !== lastSent.seat || st.hd !== lastSent.hd || st.um !== lastSent.um || st.pt !== lastSent.pt || st.ml !== lastSent.ml || st.sc !== lastSent.sc || st.tq !== lastSent.tq || st.mt !== lastSent.mt || st.mf !== lastSent.mf || st.sb !== lastSent.sb || st.sh !== lastSent.sh || st.sg !== lastSent.sg || st.sd !== lastSent.sd || st.wl !== lastSent.wl || st.tk !== lastSent.tk || st.bc !== lastSent.bc || st.br !== lastSent.br || st.bh !== lastSent.bh || st.bq !== lastSent.bq || st.fb !== lastSent.fb || st.tp !== lastSent.tp || st.fl !== lastSent.fl || st.cr !== lastSent.cr || st.wc !== lastSent.wc || st.cs !== lastSent.cs || st.cm !== lastSent.cm || st.dl !== lastSent.dl || st.dq !== lastSent.dq || st.ik !== lastSent.ik || st.ip !== lastSent.ip || st.bg !== lastSent.bg || st.he !== lastSent.he || st.hr !== lastSent.hr || st.gr !== lastSent.gr;
     // Flying (operators) is sent like walking, so others see us in the sky
     // (game/sky-flight.js; same send rates, no name tag or map dot).
     if (changed || idleTimer <= 0) {
@@ -8026,6 +8222,8 @@ renderer.setAnimationLoop((now) => {
   if (mode === 'street') for (const o of hanParks.staffNear(p)) placeLabels(o, camera, w, h); // (a park's clerk and sellers)
   if (mode === 'street') for (const o of nightCarts.staffNear()) placeLabels(o, camera, w, h); // (the night carts' sellers)
   if (mode === 'street') for (const o of bungeoTruck.staffNear()) placeLabels(o, camera, w, h); // (the bungeoppang truck's)
+  if (mode === 'street') for (const o of xmasMarket.staffNear()) placeLabels(o, camera, w, h); // (the Christmas markets')
+  squareTree?.update(dt, p, mode === 'street', camera, w, h); // the square's tree everyone decorates (and its names)
   if (mode === 'street') for (const o of [...farm.staffNear(), ...seedShop.staffNear()]) placeLabels(o, camera, w, h); // (the farm stand's farmer, the seed shop's keeper)
   if (mode === 'street') for (const o of botanic.staffNear()) placeLabels(o, camera, w, h); // (the greenhouse's gardeners)
   if (mode === 'street') { loadPalaceShow(p); updateEnclosures(p, dt); palaceShow?.update(dt, p, camera, w, h, placeLabels); jongmyoShow?.update(dt, p, camera, w, h, placeLabels); pungmul?.update(dt, p, camera); updateJongmyo(p, dt); updateBosingak(p, dt, w, h); if (!mapUp) { npcs.update(dt, camera, w, h); hanbokNpcs?.update(dt, camera, w, h); } gyeongnidan.update(p, dt, camera, w, h); naksan.update(p, dt, camera, w, h); neonAlley.update(p, dt, camera, w, h); cityHall.update(p, dt, camera, w, h); northWall.update(p); namsanWalk.update(p); nanji.update(p, dt); oksu.update(p, dt); hyeonchungwon.update(p, dt); bukhan.update(p, dt); mokdong.update(p); gimpo.update(p, dt); potatoMarket.update(p, dt); lanternParade.update(p, dt); templeLanterns.update(p, dt, camera, w, h); templeMonks.update(p, dt); folkYard.tick(dt, p, camera, w, h, placeLabels); if (busking.update(dt, p, camera, w, h, placeLabels) === 'tip') buskTip(); }
@@ -8078,11 +8276,12 @@ renderer.setAnimationLoop((now) => {
   myTag.style.transform = `translate(-50%, -100%) translate(${lx}px, ${ly}px)`;
   if (myLabel.bubble) myLabel.bubble.style.transform = `translate(-50%, -100%) translate(${lx}px, ${ly - 24}px)`;
   ginkgo.update(dt, p, mode === 'street' && !seated); // fallen ginkgo nuts, and the one under your foot
+  xmasTrees?.update(dt, p, mode === 'street'); // Christmas baubles and lights on a few trees
   updateScents(dt);
 
   // The full map covers the screen, so there is nothing to see behind it:
   // the game keeps going but the 3D view is not drawn (Yozi, to keep phones cool).
-  if (mapView.open || screenCovered(dt)) { updateDelivery(); return; } // (and the textbook reader, the gallery game: game/screen-covered.js)
+  if (mapView.open || screenCovered(dt)) { updateDelivery(); return; } // (and the textbook reader, the gallery game, the bag, MODUTALK: game/screen-covered.js)
   renderScenes(); // (the street, the room you're in, open parks: renderScenes)
   // Skip people too far away to see (core/far-people.js): after drawing, so
   // everyone's matrixWorld is this frame's; never your own character.
@@ -8184,10 +8383,13 @@ if (new URLSearchParams(location.search).has('debug')) {
     mealBites: () => dining.meal?.bites ?? null,
     peerMeals: () => [...dining.peerMeals.values()].map((m) => [m.owner, m.bites, m.seat.plate]),
     plateSeat: () => interior.seats.findIndex((s) => s.plate),
+    grillSeat: (i = 0) => { const q = (interior?.seats || []).filter((s) => s.grill)[i]; return q ? [q.x, q.z] : null; }, // (the i-th chair at a grill table: two to a table)
+    grill: () => (grillTable.loaded ? { open: grillTable.open, me: grillTable.debug(), peers: grillTable.peerCount() } : null),
+    grillDo: (what, i) => grillTable.ready().then((g) => g[what](i)),
     project: (x, y, z) => { const v = new THREE.Vector3(x, y, z).project(camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; },
     myName: () => nickname,
     nightCarts: () => nightCarts.sites.map((o) => ({ built: !!o.built, shown: o.shown, spots: o.spots })),
-    bungeoTruck: () => bungeoTruck.state(), bungeoPin: (i) => bungeoTruck.pinTo(i),
+    bungeoTruck: () => bungeoTruck.state(), bungeoPin: (i) => bungeoTruck.pinTo(i), xmasMarket: () => xmasMarket.state(),
     mapView: () => mapView,
     chatState: () => ({ privateChannel: !!net?.chatReady, user: !!cloud.user, guest: !!cloud.guest }),
     near: () => others.players.size, // people in my area cells (not the global count)
@@ -8228,7 +8430,7 @@ const SECTORS = { semi: [68400, 41250], ai: [135500, 52300], kpop: [58700, 17850
       const themes = Object.keys(START).map((id, i) => ({ id, sector: /\d$/.test(id) ? id.slice(0, -1) : null, price: START[id], change: (((i * 37) % 13) - 6) / 100, news: i === 3 ? 2 : 0 }));
       const mine = { status: 'ok', coins: wallet.coins, ver: 0, moved: true, holdings: [{ theme: 'ai1', units: 12.5, cost: 1200000 }], orders: [{ id: 'o1', theme: 'semi2', side: 'buy', won: 50000, units: 0, status: 'pending', day: '2026-12-02', fill: '2026-12-02 12:00' }] };
       Object.assign(cloud, {
-        investMarket: async () => ({ status: 'ok', open, day: '2026-12-02', at: '2026-12-02 10:30', next: '2026-12-02 12:00', mood: -0.574, mood_day: '2026-11-29', rumors: [{ theme: 'beauty2', dir: 1, n: 1, from: '2026-12-02 10:30:00' }, { theme: 'ship1', dir: -1, n: 1, from: '2026-12-02 10:30:00' }], results: [{ theme: 'kpop1', dir: 1, n: 1, truth: true }, { theme: 'semi1', dir: 1, n: 1, truth: false }], themes }),
+        investMarket: async () => ({ status: 'ok', open, day: '2026-12-02', at: '2026-12-02 10:30', next: '2026-12-02 12:00', mood: -0.574, mood_day: '2026-11-29', rumors: [{ theme: 'all', kind: 'macro', dir: 1, n: 1, from: '2026-12-02 10:30:00' }, { theme: 'beauty2', kind: 'co', dir: 1, n: 1, past: [1, -1, 1, 1], from: '2026-12-02 10:30:00' }, { theme: 'game1', kind: 'odd', dir: 0, n: 2, from: '2026-12-02 10:30:00' }, { theme: 'bank2', kind: 'big', dir: -1, n: 1, from: '2026-12-02 10:30:00' }, { theme: 'ship1', dir: -1, n: 1, from: '2026-12-02 10:30:00' }], results: [{ theme: 'kpop1', dir: 1, n: 1, truth: true }, { theme: 'semi1', dir: 1, n: 1, truth: false }], themes }),
         investNews: async () => ({ status: 'ok', at: '2026-12-02 10:30', items: [{ at: '2026-12-02 12:00', theme: 'beauty2', dir: 1, n: 1, truth: null }, { at: '2026-12-02 12:00', theme: 'ship1', dir: -1, n: 1, truth: null }, { at: '2026-12-02 10:30', theme: 'kpop1', dir: 1, n: 1, truth: true }, { at: '2026-12-02 10:30', theme: 'semi1', dir: 1, n: 1, truth: false }, { at: '2026-12-01 15:30', theme: 'bio1', dir: -1, n: 1, truth: false }, { at: '2026-12-01 13:30', theme: 'game2', dir: -1, n: 2, truth: true }] }), investMine: async () => mine,
         investHistory: async (id) => Array.from({ length: 30 }, (_, i) => ({ day: '', price: (START[id] || 10000) * (0.94 + Math.sin(i / 3 + (id || '').length) * 0.03 + i * 0.002), change: 0 })),
         investOrder: async () => ({ status: 'ok', coins: wallet.coins, ver: 0, day: '2026-12-02', at: '2026-12-02 12:00' }), investCancel: async () => ({ status: 'late' }),
@@ -8302,9 +8504,11 @@ const SECTORS = { semi: [68400, 41250], ai: [135500, 52300], kpop: [58700, 17850
     walkPet: () => (petCare.pet ? [...petCare.pet.root.position.toArray(), ...me.root.position.toArray()].map((v) => +v.toFixed(2)) : null), // the pet out with me, then me: x, y, z each
     tableFood: () => (decorGame.decor?.items || []).reduce((n, i) => n + (i.mesh?.getObjectByName('table-food')?.children.filter((o) => o.geometry?.type !== 'SphereGeometry').length || 0), 0), // the things set out on the tables in this home (game/table-food.js)
     decorAt: () => decorGame.decor?.items.map((i) => [i.id, +i.x.toFixed(2), +i.z.toFixed(2), i === decorGame.decor.carry, +(i.mesh?.scale.y ?? 1).toFixed(3), !!i.on]) ?? null,
+    roomLit: () => +(decorGame.decor?.built.scene.children.find((o) => o.isHemisphereLight)?.intensity ?? -1).toFixed(2), // (the room's sky light: low when the lights are off, game/home-lights.js)
     roomSize: () => (interior?.room ? [interior.room.w, interior.room.d] : null), // (a home's size by its level)
     riding: () => riding,
     heli: () => heli, // (the operators' helicopter: tests/e2e and screenshots)
+    tunnel: () => tunnel, // (the operators' tunnel: tests/e2e and screenshots)
     sky: () => ({ sky, me }), // (the flight and our character: tests/e2e and screenshots)
     skyPieces: () => { const out = []; me.root.traverse((o) => { if (o.userData.skyPiece) { const v = o.getWorldPosition(new THREE.Vector3()); me.root.worldToLocal(v); let vis = true; for (let q = o; q; q = q.parent) vis &&= q.visible; out.push([o.userData.skyPiece, vis, ...v.toArray().map((n) => +n.toFixed(2))]); } }); return out; },
     cam: (o) => Object.assign(cam, o),
@@ -8361,7 +8565,7 @@ const SECTORS = { semi: [68400, 41250], ai: [135500, 52300], kpop: [58700, 17850
     product: (i) => shop.openProduct(interior.products[i].product),
     held: () => held && { ...held },
     perfumeIds: () => [...perfumes.keys()],
-    ginkgo: () => ginkgo, scentNow: () => myScent, // (tests/e2e/ginkgo.mjs)
+    ginkgo: () => ginkgo, xmasTrees: () => xmasTrees?.state(), squareTree: () => squareTree?.state(), scentNow: () => myScent, // (tests/e2e/ginkgo.mjs)
     holdNew: (h) => holdNew(h),
     takeout: (i = 0) => orderFood(interior.store.products[i], true),
     giveCoins: (n) => { wallet.add(n, { k: 'ledger.gift' }, { r: 'test' }); refreshWallet(); },
@@ -8372,7 +8576,7 @@ const SECTORS = { semi: [68400, 41250], ai: [135500, 52300], kpop: [58700, 17850
     giveItem: (id) => { const r = inventory.add(id); labelDecor(); return r; },
     petShown: () => (petCare.pet ? petCare.pet.root.visible : null),
     face: (ry) => { me.root.rotation.y = ry; },
-    bagTab: (tab) => bagUi.show(tab),
+    bagTab: (tab) => (tab === 'closet' ? (bagUi.hide(), styleUi.show()) : (styleUi.hide(), bagUi.show(tab))), // (the wardrobe is 🪞 Style now)
     heldKind: () => heldKind(),
     scent: () => myScent,
     kpop: () => kpop.song && { id: kpop.song.id, at: Math.round(kpop.position) },
@@ -8403,8 +8607,8 @@ const SECTORS = { semi: [68400, 41250], ai: [135500, 52300], kpop: [58700, 17850
     fishBuySpot: () => hanPark()?.fishBuy && [hanPark().fishBuy.x, hanPark().fishBuy.z],
     baitSpot: () => hanPark()?.bait && [hanPark().bait.x, hanPark().bait.z],
     baitOn: () => ({ bait: fishBait.fishing.bait?.id || null, left: fishBait.fishing.left }),
-    music: () => ({ on: music.on, track: music.track.id }),
-    roomPets: () => (interior?.pets?.list || []).map((q) => [q.mine || q.name, +q.root.position.x.toFixed(2), +q.root.position.z.toFixed(2), +q.root.position.y.toFixed(2), q.den?.phase || '']), petDens: () => interior?.pets?.toDens?.() ?? 0, petWelcome: (i, text) => { const q = interior?.pets?.list?.[i]; interior?.pets?.welcome?.(q, text, me.root.position); return q?.kind; }, petTrick: (i, name, says) => { const q = interior?.pets?.list?.[i]; return !!interior?.pets?.trick?.(q, name, () => ({ x: me.root.position.x, y: me.root.position.y, z: me.root.position.z, ry: me.root.rotation.y }), says); }, // the animals in this room (a pet café's, or mine at home: game/home-pets.js)
+    music: () => ({ on: music.on, track: music.track.id, season: music.season?.length || 0 }), // (season: the carols, game/carol-music.js)
+    roomPets: () => (interior?.pets?.list || []).map((q) => [q.mine || q.name, +q.root.position.x.toFixed(2), +q.root.position.z.toFixed(2), +q.root.position.y.toFixed(2), q.den?.phase || '']), petDens: () => interior?.pets?.toDens?.() ?? 0, petWelcome: (i, text) => { const q = interior?.pets?.list?.[i]; interior?.pets?.welcome?.(q, text, me.root.position, me.root.rotation.y); return q?.kind; }, petTrick: (i, name, says) => { const q = interior?.pets?.list?.[i]; return !!interior?.pets?.trick?.(q, name, () => ({ x: me.root.position.x, y: me.root.position.y, z: me.root.position.z, ry: me.root.rotation.y }), says); }, // the animals in this room (a pet café's, or mine at home: game/home-pets.js)
     pet: () => { const pet = petCare.pet; return pet && { id: pet.id, x: pet.root.position.x, y: +pet.root.position.y.toFixed(2), z: pet.root.position.z, visible: pet.root.visible }; },
     petPoop: () => { const pet = petCare.pet; if (pet) pet.since = pet.poopAt; },
     poops: () => petCare.poopTimers.list.map((x) => ({ ...x, x: petCare.poops.get(x.id)?.x, z: petCare.poops.get(x.id)?.z })),

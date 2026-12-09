@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { toGame } from '../src/core/seoul-grid.js';
-import { namsanGround, namsanPoint, onNamsan } from '../src/core/namsan-shape.js';
+import { namsanGround, namsanPoint, onNamsan, namsanFlat } from '../src/core/namsan-shape.js';
 
 // Namsan on its real place at a quarter of the real size
 // (scripts/build-namsan.mjs).
@@ -167,6 +167,7 @@ test('the tower stands on its plaza building, on the real outline; the broadcast
   assert.ok(Math.hypot(M.at[0] * 0.75 - mx, M.at[1] * 0.75 - mz) < 1, 'the mast on its OSM spot');
   assert.ok(M.approx, 'its height is a guess from a photo: marked approx');
   assert.ok(Math.abs(M.h * 3 - 113) < 1, `113 m like the real mast (${M.h * 3} m), against the tower's 236.7 m`);
+  assert.ok(Math.abs(M.top * 3 - 124) < 1, `its pole's tip at 124 m as measured on the photo (${M.top * 3} m; Yozi 2026-12-05: "첨탑 올리고")`);
   // its shape as measured on the photo (Yozi 2026-11-29: "비율이랑 모양이 좀 이상한듯"): legs splayed up the
   // lowest third from OSM's 22 m foot, then slim (under a fifth of the foot), the top 41 % columns and a pole
   const lon = osm.summit.near.commTower.map((p) => q(...p)[0] * 4);
@@ -175,7 +176,7 @@ test('the tower stands on its plaza building, on the real outline; the broadcast
   assert.equal(M.lattice[0][1], M.foot);
   assert.ok(waist[0] > 0.28 && waist[0] < 0.36 && waist[1] < M.foot / 5, 'slim from a third up');
   assert.ok(mid[1] > (M.foot + waist[1]) / 2 - 0.6 && mid[1] < (M.foot + waist[1]) / 2 + 0.6, 'the legs near straight, a little curved in');
-  assert.ok(Math.abs(top[0] - 0.59) < 0.03 && M.columns[0][0] === top[0] && M.columns.at(-1)[1] === 1, 'columns and a pole from the lattice to the top');
+  assert.ok(Math.abs(top[0] - 0.59) < 0.03 && M.columns[0][0] === top[0] && M.columns.at(-1)[1] === null, 'columns and a pole from the lattice to the top');
 });
 
 test('the love-lock heart: three frames at different depths, locks on the plinth apart (no flicker)', async () => {
@@ -251,4 +252,22 @@ test('the summit plaza\'s level top follows the real plaza (OSM), not a disc', a
     if (d > hill.flat + 1) continue;
     assert.ok(d <= namsanFlat(hill, Math.atan2(e[1] - hill.pz, e[0] - hill.px)), 'a trail ends on the plaza');
   }
+});
+
+test('the ground near the trails ramps, never steps, where ways at different heights pass close (no sky under the wall)', () => {
+  const l = itaewon.landmarks.find((q) => q.type === 'namsan');
+  let worst = 0, at = null;
+  for (const L of l.spur.lines) for (const [x, z, h] of L) {
+    if (h <= 0.5) continue;
+    for (let dx = -8; dx <= 8; dx += 1) for (let dz = -8; dz <= 8; dz += 1) {
+      const px = x + dx - l.px, pz = z + dz - l.pz;
+      if (Math.hypot(px, pz) < namsanFlat(l, Math.atan2(pz, px)) + 3) continue; // (the plaza's edge, where the city wall's trail passes below it, is a step)
+      const a = namsanGround(l, x + dx, z + dz), b = namsanGround(l, x + dx + 0.5, z + dz), c = namsanGround(l, x + dx, z + dz + 0.5);
+      const s = Math.max(Math.abs(b - a), Math.abs(c - a));
+      if (s > worst) { worst = s; at = [x + dx, z + dz]; }
+    }
+    // and the way keeps its own height
+    assert.ok(Math.abs(namsanGround(l, x, z) - h) < 0.1, `on the way at its height (${x}, ${z})`);
+  }
+  assert.ok(worst < 1.5, `at most ${worst.toFixed(2)} m across half a metre (${at})`); // (steps of up to 9 m before: Yozi 2026-12-05)
 });

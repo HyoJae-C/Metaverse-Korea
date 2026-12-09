@@ -30,6 +30,8 @@
 --     update public.dance_prices set price = 70000 where move = 'step';
 --     update public.dance_prices set on_sale = true where move = 'heart';
 --     update public.dance_settings set open = false;
+--   Open to everyone (it starts operators-only):
+--     update public.dance_settings set ops_only = false;
 --   Lessons paid today:
 --     select note, count(*), -sum(n) from public.coin_ledger
 --     where kind = 'dance' and at >= public.kst_day_start() group by 1;
@@ -39,6 +41,8 @@ create table if not exists public.dance_settings (
   open boolean not null default true
 );
 insert into public.dance_settings (id) values (1) on conflict (id) do nothing;
+-- Operators only for now (everyone else sees "준비 중", Yozi 2026-12-10).
+alter table public.dance_settings add column if not exists ops_only boolean not null default true;
 alter table public.dance_settings enable row level security;
 revoke all on public.dance_settings from anon, authenticated;
 
@@ -88,7 +92,8 @@ declare
 begin
   if uid is null then return jsonb_build_object('status', 'signin'); end if;
   return jsonb_build_object('status', 'ok',
-    'open', (select open from public.dance_settings where id = 1),
+    'open', (select open and (not ops_only or public.am_operator()) from public.dance_settings where id = 1),
+    'op', public.am_operator(),
     'moves', coalesce((select jsonb_agg(jsonb_build_object('move', m.move, 'days', m.days, 'need', p.days, 'today', m.last_day = today, 'passed', m.passed_at is not null) order by p.ord)
       from public.dance_moves m join public.dance_prices p using (move) where m.user_id = uid), '[]'::jsonb),
     'prices', coalesce((select jsonb_agg(jsonb_build_object('move', p.move, 'level', p.level, 'price', p.price, 'days', p.days) order by p.ord)
@@ -117,7 +122,7 @@ begin
   if found then
     return jsonb_build_object('status', 'ok', 'move', m.move, 'price', m.price, 'coins', w.coins, 'ver', w.ver);
   end if;
-  if not (select open from public.dance_settings where id = 1) then return jsonb_build_object('status', 'closed'); end if;
+  if not (select open and (not ops_only or public.am_operator()) from public.dance_settings where id = 1) then return jsonb_build_object('status', 'closed'); end if;
   select * into pr from public.dance_prices where move = p_move and on_sale;
   if not found then return jsonb_build_object('status', 'move'); end if;
   if exists (select 1 from public.dance_moves where user_id = uid and move = p_move) then
@@ -146,6 +151,7 @@ declare
   v_need int;
 begin
   if uid is null then return jsonb_build_object('status', 'signin'); end if;
+  if not (select open and (not ops_only or public.am_operator()) from public.dance_settings where id = 1) then return jsonb_build_object('status', 'closed'); end if;
   select * into m from public.dance_moves where user_id = uid and move = p_move for update;
   if not found then return jsonb_build_object('status', 'unpaid'); end if;
   select days into v_need from public.dance_prices where move = p_move;
@@ -160,5 +166,25 @@ begin
 end $$;
 revoke all on function public.dance_pass(text) from public, anon;
 grant execute on function public.dance_pass(text) to authenticated;
+
+-- Operators: master a move at once, for testing (no payment, every day
+-- done). → { status: 'ok', move, days, need } or signin, operator, move.
+create or replace function public.dance_master(p_move text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare
+  uid uuid := auth.uid();
+  v_need int;
+begin
+  if uid is null then return jsonb_build_object('status', 'signin'); end if;
+  if not public.am_operator() then return jsonb_build_object('status', 'operator'); end if;
+  select days into v_need from public.dance_prices where move = p_move;
+  if not found then return jsonb_build_object('status', 'move'); end if;
+  insert into public.dance_moves (user_id, move, op_id, price, days, last_day, passed_at)
+    values (uid, p_move, gen_random_uuid(), 0, v_need, (now() at time zone 'Asia/Seoul')::date, now())
+    on conflict (user_id, move) do update set days = v_need, passed_at = coalesce(public.dance_moves.passed_at, now());
+  return jsonb_build_object('status', 'ok', 'move', p_move, 'days', v_need, 'need', v_need);
+end $$;
+revoke all on function public.dance_master(text) from public, anon;
+grant execute on function public.dance_master(text) to authenticated;
 
 notify pgrst, 'reload schema';

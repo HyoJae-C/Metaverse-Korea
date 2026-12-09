@@ -49,6 +49,7 @@ export const NAMSAN_WALK = {
   // The wooden deck (OSM way 1214950314), m from the tower at 1/4 (× S).
   woodDeck: [[-1.7, 5.6], [7.7, 2.9], [7.6, 1.8], [8.8, 1.5], [14.1, 0.2], [14, 0], [19.3, -1.5], [19.7, 0.3], [13.7, 2.1], [13.6, 2.9], [3.7, 5.5], [4.1, 7], [0.8, 7.9], [0.6, 6.5], [-0.7, 6.9], [-1.4, 7.1]].map(out),
   lockSign: [27.3 - 0.8, -0.75 - 2.4],
+  stationHalf: 4.4, // m either side of the way from the plaza to the cable car's upper station (core/cablecar.js CABLE_STATION.across 8.4, and a little)
   near: 480, // m: the plaza's models load this close (past the fog's 420 m)
   // Namsan Palgakjeong, the octagonal pavilion north-west of the tower (OSM
   // way 1555991263, scripts/data/namsan-osm.json palgakjeong): m from the
@@ -109,7 +110,7 @@ export function createNamsanWalk({ landmarks = [], collision, scene = null, road
     // its door, at the station's end towards the tower (scripts/build-namsan-cable.mjs)
     const door = cable.door ? [cable.x + cable.door[0], cable.z + cable.door[1]] : [station[0] - ux * 7.5, station[1] - uz * 7.5];
     const e0 = edge(Math.atan2(uz, ux)) - 2;
-    deck([tower[0] + ux * e0, tower[1] + uz * e0], door, 4);
+    deck([tower[0] + ux * e0, tower[1] + uz * e0], door, 2 * W.stationHalf); // (as wide as the station: game/namsan-summit.js)
     station = door;
     stationOut = { x: door[0] - ux * 1.5, z: door[1] - uz * 1.5, ry: Math.atan2(-ux, -uz) }; // facing the tower
   }

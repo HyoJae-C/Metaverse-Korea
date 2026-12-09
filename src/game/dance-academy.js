@@ -27,6 +27,7 @@ const STYLE = `
 .dance-row .tag { font-size: 13px; font-weight: 800; color: #b0457c; white-space: nowrap; }
 .dance-row.done { border-color: #2f8f6b; background: #e9f6ef; }
 .dance-row.done .tag { color: #2f8f6b; }
+.dance-op { display: flex; flex-wrap: wrap; gap: 6px; }
 .in-dance-lesson #action-btn, .in-dance-lesson #action-menu { visibility: hidden; }
 .dance-lesson { position: absolute; left: 50%; transform: translateX(-50%); bottom: max(18px, calc(env(safe-area-inset-bottom) + 14px)); z-index: 8; display: grid; justify-items: center; gap: 8px; width: min(380px, calc(100vw - 32px)); padding: 14px 16px; border-radius: 22px; background: rgba(43, 39, 51, 0.94); color: #fff; text-align: center; }
 .dance-lesson .msg { font-size: 16px; font-weight: 800; }
@@ -124,6 +125,27 @@ export function createDanceAcademy(game) {
         row.onclick = () => (done || mine?.today ? learned(m, open) : mine?.paid ? startLesson(m) : buy(m, row));
         panel.append(row);
       }
+    }
+    // Operators: master any move at once, to test the wheel (Yozi 2026-12-10).
+    if (game.isOp?.()) {
+      panel.append(el('div', 'dance-level', '⚡ ' + t('dance.opMaster')));
+      const chips = el('div', 'dance-op');
+      for (const m of DANCE_IDS.filter((x) => state.prices[x] != null || state.moves[x])) {
+        if (isDone(state.moves[m])) continue;
+        const c = el('button', 'chip', DANCE_EMOJI[m] + ' ' + moveName(m));
+        c.onclick = async () => {
+          if (busy) return;
+          busy = true;
+          const r = await store().master(m);
+          busy = false;
+          if (r.error) { game.toast(errText(r.error)); return; }
+          state.moves[m] = { paid: true, days: r.days, need: r.need, today: true };
+          game.toast(t('dance.pass', { move: moveName(m) }));
+          learned(m, open);
+        };
+        chips.append(c);
+      }
+      if (chips.childElementCount) panel.append(chips);
     }
   }
 

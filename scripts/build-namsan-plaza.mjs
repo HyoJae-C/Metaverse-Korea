@@ -24,7 +24,8 @@
 // real spot on its real line, so the plaza stops short of its door there
 // (`station`).
 //
-// Run after build-namsan-wall.mjs, before build-namsan-terrain.mjs:
+// Run after build-namsan-wall.mjs; then build-namsan-joins.mjs (where the
+// ways meet the plaza) and build-namsan-terrain.mjs:
 //   node scripts/build-namsan-plaza.mjs
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';

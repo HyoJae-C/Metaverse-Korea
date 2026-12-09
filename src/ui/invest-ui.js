@@ -6,7 +6,7 @@ import { localName, getLanguage } from '../core/i18n.js';
 import { won } from '../core/money.js';
 import { THEMES, THEME_ICON, INDEX, INVERSE, STOCKS, sectorOf, liveQuote, priceText, moodLevel, MOOD_ICON, pctText, unitsText, holdingWorth, sellUnits } from '../core/invest.js';
 import { COMPANIES } from '../data/invest-companies.js';
-import { rumorSet } from '../data/invest-rumors.js';
+import { rumorSet, kindSet } from '../data/invest-rumors.js';
 
 export const L = (o) => localName(o, getLanguage());
 export const fmt = (s, v = {}) => s.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? '');
@@ -33,7 +33,10 @@ export const INVEST_TEXT = {
   title: { en: 'Invest', ko: '투자하기', ja: '投資する', zh: '投资', es: 'Invertir', ar: 'استثمر', vi: 'Đầu tư', fr: 'Investir', pt: 'Investir', th: 'ลงทุน', id: 'Investasi' },
   asking: { en: 'One moment…', ko: '잠시만요…', ja: '少々お待ちください…', zh: '请稍等…', es: 'Un momento…', ar: 'لحظة…', vi: 'Chờ một chút…', fr: 'Un instant…', pt: 'Um momento…', th: 'รอสักครู่…', id: 'Sebentar…' },
   balance: { en: 'Your money: {n}', ko: '내 돈: {n}', ja: '所持金：{n}', zh: '我的钱：{n}', es: 'Tu dinero: {n}', ar: 'مالك: {n}', vi: 'Tiền của bạn: {n}', fr: 'Ton argent : {n}', pt: 'Seu dinheiro: {n}', th: 'เงินของคุณ: {n}', id: 'Uangmu: {n}' },
-  how: { en: 'Prices change four times a weekday: 10:30, 12:00, 13:30 and 15:30 (Korea time). An order fills at the next price: now, {day}. Prices go down too: you can lose money.', ko: '가격은 평일 10:30, 12:00, 13:30, 15:30(한국시간)에 하루 네 번 바뀌어요. 주문은 다음 가격으로 체결돼요: 지금 주문하면 {day}. 가격은 내리기도 해서 돈을 잃을 수 있어요.', ja: '価格は平日10:30、12:00、13:30、15:30（韓国時間）の1日4回変わります。注文は次の価格で約定します：今なら{day}。値下がりもあり、お金が減ることがあります。', zh: '价格每个工作日变动四次：10:30、12:00、13:30、15:30（韩国时间）。订单按下一个价格成交：现在下单为{day}。价格也会下跌，可能亏钱。', es: 'Los precios cambian cuatro veces cada día laborable: 10:30, 12:00, 13:30 y 15:30 (hora de Corea). Una orden se ejecuta al siguiente precio: ahora, {day}. Los precios también bajan: puedes perder dinero.', ar: 'تتغير الأسعار أربع مرات كل يوم عمل: 10:30 و12:00 و13:30 و15:30 (بتوقيت كوريا). يُنفَّذ الأمر عند السعر التالي: الآن، {day}. قد تنخفض الأسعار فتخسر مالًا.', vi: 'Giá đổi bốn lần mỗi ngày làm việc: 10:30, 12:00, 13:30 và 15:30 (giờ Hàn Quốc). Lệnh khớp ở giá tiếp theo: bây giờ là {day}. Giá cũng có thể giảm: bạn có thể mất tiền.', fr: 'Les prix changent quatre fois par jour ouvré : 10 h 30, 12 h, 13 h 30 et 15 h 30 (heure de Corée). Un ordre s\'exécute au prochain prix : maintenant, {day}. Les prix baissent aussi : tu peux perdre de l\'argent.', pt: 'Os preços mudam quatro vezes por dia útil: 10:30, 12:00, 13:30 e 15:30 (horário da Coreia). A ordem é executada no próximo preço: agora, {day}. Os preços também caem: você pode perder dinheiro.', th: 'ราคาเปลี่ยนวันละ 4 ครั้งในวันทำการ: 10:30, 12:00, 13:30 และ 15:30 (เวลาเกาหลี) คำสั่งจะจับคู่ที่ราคาถัดไป: ตอนนี้คือ {day} ราคาลงได้ด้วย อาจขาดทุนได้', id: 'Harga berubah empat kali tiap hari kerja: 10:30, 12:00, 13:30, dan 15:30 (waktu Korea). Order terisi pada harga berikutnya: sekarang, {day}. Harga juga bisa turun: kamu bisa rugi.' },
+  how: { en: 'Each company\'s price changes one to eight times a weekday between 9:00 and 15:30 (Korea time), at moments nobody knows. An order goes through at once, at the price shown; with the market shut it is reserved for the next opening price. Prices go down too: you can lose money.', ko: '가격은 평일 9:00~15:30(한국시간) 사이에 종목마다 하루 1~8번, 아무도 모르는 순간에 바뀌어요. 주문은 지금 보이는 가격으로 바로 체결돼요. 장 마감 뒤 주문은 예약으로 걸려 다음 개장 가격에 체결돼요. 가격은 내리기도 해서 돈을 잃을 수 있어요.', ja: '価格は平日9:00〜15:30（韓国時間）の間に、銘柄ごとに1日1〜8回、誰にも分からないタイミングで変わります。注文は今の表示価格ですぐ約定します。取引時間外の注文は予約になり、次の寄り付き価格で約定します。価格は下がることもあり、損をすることがあります。', zh: '每只股票的价格在工作日9:00到15:30（韩国时间）之间每天变动1到8次，没人知道是什么时候。下单后按现在显示的价格立即成交。收盘后的订单为预约，按下一次开盘价成交。价格也会下跌，可能亏钱。', es: 'El precio de cada empresa cambia de una a ocho veces cada día laborable entre las 9:00 y las 15:30 (hora de Corea), en momentos que nadie conoce. La orden se ejecuta al instante, al precio que ves; con el mercado cerrado queda reservada para el próximo precio de apertura. Los precios también bajan: puedes perder dinero.', ar: 'يتغير سعر كل شركة من مرة إلى ثماني مرات في يوم العمل بين 9:00 و15:30 (بتوقيت كوريا)، في لحظات لا يعرفها أحد. يُنفَّذ الطلب فورًا بالسعر المعروض، وعند إغلاق السوق يُحجز لسعر الافتتاح القادم. الأسعار تنخفض أيضًا: قد تخسر مالًا.', vi: 'Giá mỗi công ty đổi từ một đến tám lần mỗi ngày thường, trong khoảng 9:00 đến 15:30 (giờ Hàn Quốc), vào lúc không ai biết trước. Lệnh khớp ngay theo giá đang hiện; khi thị trường đóng cửa, lệnh được đặt trước cho giá mở cửa kế tiếp. Giá cũng có thể giảm: bạn có thể mất tiền.', fr: 'Le prix de chaque société change une à huit fois par jour ouvré entre 9h00 et 15h30 (heure de Corée), à des moments que personne ne connaît. Un ordre s\'exécute tout de suite, au prix affiché ; marché fermé, il est réservé pour le prochain prix d\'ouverture. Les prix baissent aussi : vous pouvez perdre de l\'argent.', pt: 'O preço de cada empresa muda de uma a oito vezes por dia útil entre 9:00 e 15:30 (hora da Coreia), em momentos que ninguém conhece. A ordem é executada na hora, ao preço mostrado; com o mercado fechado, fica reservada para o próximo preço de abertura. Os preços também caem: você pode perder dinheiro.', th: 'ราคาของแต่ละบริษัทเปลี่ยนวันละ 1 ถึง 8 ครั้งในวันทำการ ระหว่าง 9:00 ถึง 15:30 (เวลาเกาหลี) ในจังหวะที่ไม่มีใครรู้ คำสั่งจะสำเร็จทันทีตามราคาที่แสดงอยู่ หากตลาดปิด คำสั่งจะถูกจองไว้ที่ราคาเปิดครั้งถัดไป ราคาลงได้เช่นกัน คุณอาจเสียเงินได้', id: 'Harga tiap perusahaan berubah satu sampai delapan kali tiap hari kerja antara 9.00 dan 15.30 (waktu Korea), pada saat yang tidak diketahui siapa pun. Order langsung terlaksana pada harga yang tampil; saat pasar tutup, order dipesan untuk harga pembukaan berikutnya. Harga juga bisa turun: kamu bisa rugi.' },
+  // The board's time is when a price last changed, not the clock (Yozi 2026-12-03: at 23:19 "12/3 15:27" read as a wrong clock).
+  lastMove: { en: 'Last change {day}', ko: '마지막 변동 {day}', ja: '最終変動 {day}', zh: '最近变动 {day}', es: 'Último cambio {day}', ar: 'آخر تغيّر {day}', vi: 'Thay đổi gần nhất {day}', fr: 'Dernier changement {day}', pt: 'Última mudança {day}', th: 'เปลี่ยนล่าสุด {day}', id: 'Perubahan terakhir {day}' },
+  closed: { en: 'Market closed {day} 15:30', ko: '장 마감 {day} 15:30', ja: '取引終了 {day} 15:30', zh: '{day} 15:30 收盘', es: 'Mercado cerrado {day} 15:30', ar: 'أُغلق السوق {day} 15:30', vi: 'Đóng cửa {day} 15:30', fr: 'Marché fermé {day} 15h30', pt: 'Mercado fechado {day} 15:30', th: 'ตลาดปิด {day} 15:30', id: 'Pasar tutup {day} 15.30' },
   mine: { en: '📒 My investments', ko: '📒 내 투자', ja: '📒 私の投資', zh: '📒 我的投资', es: '📒 Mis inversiones', ar: '📒 استثماراتي', vi: '📒 Khoản đầu tư của tôi', fr: '📒 Mes investissements', pt: '📒 Meus investimentos', th: '📒 การลงทุนของฉัน', id: '📒 Investasiku' },
   total: { en: 'Worth now: {v} ({pct})', ko: '지금 평가액: {v} ({pct})', ja: '現在の評価額：{v}（{pct}）', zh: '当前市值：{v}（{pct}）', es: 'Valor actual: {v} ({pct})', ar: 'القيمة الآن: {v} ({pct})', vi: 'Giá trị hiện tại: {v} ({pct})', fr: 'Valeur actuelle : {v} ({pct})', pt: 'Valor agora: {v} ({pct})', th: 'มูลค่าตอนนี้: {v} ({pct})', id: 'Nilai sekarang: {v} ({pct})' },
   hold: { en: 'You hold {u} units, worth {v} ({pct})', ko: '{u}주 보유, 평가액 {v} ({pct})', ja: '{u}口保有、評価額{v}（{pct}）', zh: '持有{u}份，市值{v}（{pct}）', es: 'Tienes {u} unidades, valen {v} ({pct})', ar: 'لديك {u} وحدة بقيمة {v} ({pct})', vi: 'Bạn có {u} đơn vị, trị giá {v} ({pct})', fr: 'Tu as {u} parts, valeur {v} ({pct})', pt: 'Você tem {u} cotas, valem {v} ({pct})', th: 'ถือ {u} หน่วย มูลค่า {v} ({pct})', id: 'Kamu punya {u} unit, senilai {v} ({pct})' },
@@ -41,13 +44,14 @@ export const INVEST_TEXT = {
   amount: { en: 'Amount to invest', ko: '투자할 금액', ja: '投資する金額', zh: '投资金额', es: 'Cantidad a invertir', ar: 'المبلغ المراد استثماره', vi: 'Số tiền đầu tư', fr: 'Montant à investir', pt: 'Valor a investir', th: 'จำนวนเงินที่จะลงทุน', id: 'Jumlah investasi' },
   buy: { en: 'Buy {n}', ko: '{n} 사기', ja: '{n} 買う', zh: '买入 {n}', es: 'Comprar {n}', ar: 'اشترِ {n}', vi: 'Mua {n}', fr: 'Acheter {n}', pt: 'Comprar {n}', th: 'ซื้อ {n}', id: 'Beli {n}' },
   sell: { en: 'Sell {p}%', ko: '{p}% 팔기', ja: '{p}% 売る', zh: '卖出 {p}%', es: 'Vender {p}%', ar: 'بِع {p}%', vi: 'Bán {p}%', fr: 'Vendre {p} %', pt: 'Vender {p}%', th: 'ขาย {p}%', id: 'Jual {p}%' },
-  pendingBuy: { en: 'Buying {n}: waits for the {day} price', ko: '{n} 사는 중: {day} 가격 기다리는 중', ja: '{n} 購入中：{day}の価格待ち', zh: '买入{n}：等待{day}的价格', es: 'Comprando {n}: espera el precio del {day}', ar: 'شراء {n}: بانتظار سعر {day}', vi: 'Đang mua {n}: chờ giá lúc {day}', fr: 'Achat de {n} : attend le prix du {day}', pt: 'Comprando {n}: aguarda o preço de {day}', th: 'กำลังซื้อ {n}: รอราคา {day}', id: 'Membeli {n}: menunggu harga {day}' },
-  pendingSell: { en: 'Selling {u} units: waits for the {day} price', ko: '{u}주 파는 중: {day} 가격 기다리는 중', ja: '{u}口 売却中：{day}の価格待ち', zh: '卖出{u}份：等待{day}的价格', es: 'Vendiendo {u} unidades: espera el precio del {day}', ar: 'بيع {u} وحدة: بانتظار سعر {day}', vi: 'Đang bán {u} đơn vị: chờ giá lúc {day}', fr: 'Vente de {u} parts : attend le prix du {day}', pt: 'Vendendo {u} cotas: aguarda o preço de {day}', th: 'กำลังขาย {u} หน่วย: รอราคา {day}', id: 'Menjual {u} unit: menunggu harga {day}' },
+  pendingBuy: { en: 'Reserved: buy {n} at the {day} opening price', ko: '예약 매수 {n}: {day} 개장 가격에 체결', ja: '予約買い {n}：{day}の寄り付き価格で約定', zh: '预约买入{n}：按{day}开盘价成交', es: 'Reservada: comprar {n} al precio de apertura del {day}', ar: 'محجوز: شراء {n} بسعر افتتاح {day}', vi: 'Đặt trước: mua {n} theo giá mở cửa {day}', fr: 'Réservé : achat de {n} au prix d\'ouverture du {day}', pt: 'Reservada: comprar {n} ao preço de abertura de {day}', th: 'จองซื้อ {n}: ที่ราคาเปิด {day}', id: 'Dipesan: beli {n} pada harga pembukaan {day}' },
+  pendingSell: { en: 'Reserved: sell {u} units at the {day} opening price', ko: '예약 매도 {u}주: {day} 개장 가격에 체결', ja: '予約売り {u}口：{day}の寄り付き価格で約定', zh: '预约卖出{u}份：按{day}开盘价成交', es: 'Reservada: vender {u} unidades al precio de apertura del {day}', ar: 'محجوز: بيع {u} وحدة بسعر افتتاح {day}', vi: 'Đặt trước: bán {u} đơn vị theo giá mở cửa {day}', fr: 'Réservé : vente de {u} parts au prix d\'ouverture du {day}', pt: 'Reservada: vender {u} cotas ao preço de abertura de {day}', th: 'จองขาย {u} หน่วย: ที่ราคาเปิด {day}', id: 'Dipesan: jual {u} unit pada harga pembukaan {day}' },
   filledBuy: { en: 'Bought {u} units at {p}', ko: '{p}에 {u}주 샀어요', ja: '{p}で{u}口買いました', zh: '以{p}买入{u}份', es: 'Compraste {u} unidades a {p}', ar: 'اشتريت {u} وحدة بسعر {p}', vi: 'Đã mua {u} đơn vị giá {p}', fr: '{u} parts achetées à {p}', pt: 'Comprou {u} cotas a {p}', th: 'ซื้อ {u} หน่วยที่ราคา {p}', id: 'Membeli {u} unit di {p}' },
   filledSell: { en: 'Sold for {n}', ko: '{n}에 팔았어요', ja: '{n}で売りました', zh: '卖得{n}', es: 'Vendido por {n}', ar: 'بيع بمبلغ {n}', vi: 'Đã bán được {n}', fr: 'Vendu pour {n}', pt: 'Vendido por {n}', th: 'ขายได้ {n}', id: 'Terjual {n}' },
   cancelled: { en: 'Cancelled', ko: '취소됨', ja: '取り消し済み', zh: '已取消', es: 'Cancelada', ar: 'أُلغي', vi: 'Đã hủy', fr: 'Annulé', pt: 'Cancelada', th: 'ยกเลิกแล้ว', id: 'Dibatalkan' },
   cancel: { en: 'Cancel', ko: '취소', ja: '取り消す', zh: '取消', es: 'Cancelar', ar: 'إلغاء', vi: 'Hủy', fr: 'Annuler', pt: 'Cancelar', th: 'ยกเลิก', id: 'Batalkan' },
-  ordered: { en: '📈 Order placed: it fills at the {day} price (Korea time).', ko: '📈 주문했어요: {day}(한국시간) 가격으로 체결돼요.', ja: '📈 注文しました：{day}（韓国時間）の価格で約定します。', zh: '📈 已下单：按{day}（韩国时间）的价格成交。', es: '📈 Orden hecha: se ejecuta al precio del {day} (hora de Corea).', ar: '📈 تم الطلب: يُنفَّذ بسعر {day} (بتوقيت كوريا).', vi: '📈 Đã đặt lệnh: khớp theo giá lúc {day} (giờ Hàn Quốc).', fr: '📈 Ordre passé : exécuté au prix du {day} (heure de Corée).', pt: '📈 Ordem feita: executa no preço de {day} (horário da Coreia).', th: '📈 ส่งคำสั่งแล้ว: จับคู่ที่ราคา {day} (เวลาเกาหลี)', id: '📈 Order dibuat: terisi pada harga {day} (waktu Korea).' },
+  ordered: { en: '📈 Order reserved: it fills at the opening price on {day} (Korea time).', ko: '📈 예약 주문했어요: {day}(한국시간) 개장 가격에 체결돼요.', ja: '📈 予約注文しました：{day}（韓国時間）の寄り付き価格で約定します。', zh: '📈 已预约下单：按{day}（韩国时间）的开盘价成交。', es: '📈 Orden reservada: se ejecuta al precio de apertura del {day} (hora de Corea).', ar: '📈 تم حجز الطلب: يُنفَّذ بسعر الافتتاح يوم {day} (بتوقيت كوريا).', vi: '📈 Đã đặt lệnh trước: khớp theo giá mở cửa ngày {day} (giờ Hàn Quốc).', fr: '📈 Ordre réservé : exécuté au prix d\'ouverture du {day} (heure de Corée).', pt: '📈 Ordem reservada: executa no preço de abertura de {day} (horário da Coreia).', th: '📈 จองคำสั่งแล้ว: จับคู่ที่ราคาเปิดวันที่ {day} (เวลาเกาหลี)', id: '📈 Order dipesan: terisi pada harga pembukaan {day} (waktu Korea).' },
+  reserve: { en: 'The market is shut. An order now is reserved and fills at the next opening price. You can cancel it until then.', ko: '지금은 장 마감이에요. 지금 주문하면 예약으로 걸리고 다음 개장 가격에 체결돼요. 그 전에는 취소할 수 있어요.', ja: 'いまは取引時間外です。いま注文すると予約になり、次の寄り付き価格で約定します。それまでは取り消せます。', zh: '现在已收盘。现在下单会成为预约，按下一次开盘价成交。在那之前可以取消。', es: 'El mercado está cerrado. Una orden ahora queda reservada y se ejecuta al próximo precio de apertura. Puedes cancelarla hasta entonces.', ar: 'السوق مغلق. الطلب الآن يُحجز ويُنفَّذ بسعر الافتتاح القادم. يمكنك إلغاؤه حتى ذلك الحين.', vi: 'Thị trường đã đóng cửa. Lệnh đặt lúc này là lệnh đặt trước và khớp theo giá mở cửa kế tiếp. Bạn có thể hủy trước lúc đó.', fr: 'Le marché est fermé. Un ordre passé maintenant est réservé et s\'exécute au prochain prix d\'ouverture. Vous pouvez l\'annuler d\'ici là.', pt: 'O mercado está fechado. Uma ordem agora fica reservada e executa no próximo preço de abertura. Você pode cancelá-la até lá.', th: 'ตลาดปิดแล้ว คำสั่งตอนนี้จะเป็นการจองและจับคู่ที่ราคาเปิดครั้งถัดไป ยกเลิกได้ก่อนถึงตอนนั้น', id: 'Pasar sedang tutup. Order sekarang menjadi pesanan dan terisi pada harga pembukaan berikutnya. Bisa dibatalkan sebelum itu.' },
   filledNews: { en: '📈 {n} investment orders went through. See them at a securities desk.', ko: '📈 투자 주문 {n}건이 체결됐어요. 증권 창구에서 확인해 보세요.', ja: '📈 投資注文{n}件が約定しました。証券窓口で確認してね。', zh: '📈 有{n}笔投资订单已成交，可到证券柜台查看。', es: '📈 Se ejecutaron {n} órdenes de inversión. Míralas en una mesa de valores.', ar: '📈 نُفِّذ {n} من أوامر الاستثمار. اطّلع عليها عند مكتب الأوراق المالية.', vi: '📈 {n} lệnh đầu tư đã khớp. Xem tại quầy chứng khoán.', fr: '📈 {n} ordres d\'investissement exécutés. Va voir au guichet de bourse.', pt: '📈 {n} ordens de investimento foram executadas. Veja no balcão da corretora.', th: '📈 คำสั่งลงทุน {n} รายการจับคู่แล้ว ดูได้ที่เคาน์เตอร์หลักทรัพย์', id: '📈 {n} order investasi sudah terisi. Lihat di meja sekuritas.' },
   mood: { en: 'Market mood: {m}', ko: '시장 분위기: {m}', ja: '市場の雰囲気：{m}', zh: '市场气氛：{m}', es: 'Ánimo del mercado: {m}', ar: 'مزاج السوق: {m}', vi: 'Tâm lý thị trường: {m}', fr: 'Humeur du marché : {m}', pt: 'Humor do mercado: {m}', th: 'บรรยากาศตลาด: {m}', id: 'Suasana pasar: {m}' },
   moods: {
@@ -63,13 +67,17 @@ export const INVEST_TEXT = {
   rumorFalse: { en: 'It did not happen: {x}', ko: '그렇게 되지 않았어요: {x}', ja: 'そうはならず：{x}', zh: '未能如愿：{x}', es: 'No se cumplió: {x}', ar: 'لم يتحقق: {x}', vi: 'Không thành: {x}', fr: 'Raté : {x}', pt: 'Não se confirmou: {x}', th: 'ไม่เป็นไปตามนั้น: {x}', id: 'Tidak terjadi: {x}' },
   newsWall: { en: 'MARKET NEWS', ko: '증권가 뉴스', ja: 'マーケットニュース', zh: '市场快讯', es: 'NOTICIAS DEL MERCADO', ar: 'أخبار السوق', vi: 'TIN THỊ TRƯỜNG', fr: 'INFOS MARCHÉ', pt: 'NOTÍCIAS DO MERCADO', th: 'ข่าวตลาด', id: 'KABAR PASAR' },
   noNews: { en: 'No news yet.', ko: '아직 뉴스가 없어요.', ja: 'まだニュースはありません。', zh: '暂无消息。', es: 'Aún no hay noticias.', ar: 'لا أخبار بعد.', vi: 'Chưa có tin nào.', fr: 'Pas encore de nouvelles.', pt: 'Ainda não há notícias.', th: 'ยังไม่มีข่าว', id: 'Belum ada kabar.' },
-  rumorEarly: { en: 'Order early: the sooner after the news, the more of its move you get, either way. Now about {p}%.', ko: '소식이 나온 뒤 일찍 주문할수록 그 변동을 더 많이 받아요. 잘돼도 안돼도요. 지금 주문하면 약 {p}%.', ja: 'ニュースが出てすぐ注文するほど、その値動きを多く受けます（どちらに転んでも）。今なら約{p}%。', zh: '消息出来后越早下单，受到的涨跌越多（无论结果如何）。现在下单约{p}%。', es: 'Cuanto antes ordenes tras la noticia, más de su movimiento recibes, salga bien o mal. Ahora: cerca del {p}%.', ar: 'كلما طلبت أبكر بعد الخبر نلت أكثر من حركته، أيًّا كانت النتيجة. الآن نحو {p}%.', vi: 'Đặt lệnh càng sớm sau tin, bạn càng nhận nhiều biến động của nó, dù kết quả thế nào. Bây giờ khoảng {p}%.', fr: 'Plus tu passes ton ordre tôt après l\'info, plus tu prends de son mouvement, dans un sens ou dans l\'autre. Maintenant : environ {p} %.', pt: 'Quanto antes você ordenar após a notícia, mais do movimento dela recebe, dê certo ou não. Agora: cerca de {p}%.', th: 'ยิ่งสั่งเร็วหลังมีข่าว ยิ่งได้รับความเคลื่อนไหวของมันมาก ไม่ว่าผลจะเป็นอย่างไร ตอนนี้ประมาณ {p}%', id: 'Makin cepat order setelah kabar, makin besar bagian pergerakannya yang kamu dapat, apa pun hasilnya. Sekarang sekitar {p}%.' },
-  rumorHow: { en: 'Company news comes out before the next price. It works out more often than not, but not always.', ko: '다음 가격이 나오기 전에 회사 소식이 먼저 나와요. 소식대로 될 때가 더 많지만 안 될 때도 있어요.', ja: '次の価格が出る前に会社のニュースが出ます。そのとおりになることが多いですが、ならないこともあります。', zh: '下一个价格公布前会先有公司消息。多数时候会如其所言，但也有落空的时候。', es: 'Antes del próximo precio salen noticias de las empresas. Suelen cumplirse, pero no siempre.', ar: 'تصدر أخبار الشركات قبل السعر التالي. تتحقق في أغلب الأحيان لكن ليس دائمًا.', vi: 'Tin công ty ra trước giá tiếp theo. Thường thành hiện thực, nhưng không phải lúc nào cũng vậy.', fr: 'Des infos d\'entreprise sortent avant le prochain prix. Elles se confirment le plus souvent, mais pas toujours.', pt: 'Notícias das empresas saem antes do próximo preço. Costumam se confirmar, mas nem sempre.', th: 'ข่าวบริษัทจะออกก่อนราคาถัดไป ส่วนใหญ่มักเป็นไปตามข่าว แต่ก็ไม่เสมอไป', id: 'Kabar perusahaan keluar sebelum harga berikutnya. Biasanya terjadi, tetapi tidak selalu.' },
+  past: { en: 'last 7 days {a}', ko: '최근 7일 {a}', ja: '直近7日 {a}', zh: '近7天 {a}', es: 'últimos 7 días {a}', ar: 'آخر 7 أيام {a}', vi: '7 ngày qua {a}', fr: '7 derniers jours {a}', pt: 'últimos 7 dias {a}', th: '7 วันล่าสุด {a}', id: '7 hari terakhir {a}' },
+  sinceNews: { en: '{p} since the news', ko: '소식 뒤 {p}', ja: 'ニュース後 {p}', zh: '消息后 {p}', es: '{p} desde la noticia', ar: '{p} منذ الخبر', vi: '{p} từ khi có tin', fr: '{p} depuis la nouvelle', pt: '{p} desde a notícia', th: 'หลังข่าว {p}', id: '{p} sejak berita' },
+  odd: { en: '{t}: odd news about the boss…', ko: '{t}: 대표의 알 수 없는 소식…', ja: '{t}：社長の謎のニュース…', zh: '{t}：关于老板的奇怪消息…', es: '{t}: una noticia rara sobre el jefe…', ar: '{t}: خبر غريب عن المدير…', vi: '{t}: tin lạ về sếp…', fr: '{t} : une drôle de nouvelle sur le patron…', pt: '{t}: uma notícia estranha sobre o chefe…', th: '{t}: ข่าวแปลกๆ เกี่ยวกับผู้บริหาร…', id: '{t}: kabar aneh tentang bosnya…' },
+  macro: { en: 'Market news: several sectors may move together', ko: '시장 뉴스: 여러 업종이 함께 움직일 수 있어요', ja: '市場ニュース：複数の業種がいっしょに動くかも', zh: '市场消息：多个行业可能一起波动', es: 'Noticia del mercado: varios sectores pueden moverse juntos', ar: 'خبر السوق: قد تتحرك عدة قطاعات معًا', vi: 'Tin thị trường: nhiều ngành có thể cùng biến động', fr: 'Info marché : plusieurs secteurs peuvent bouger ensemble', pt: 'Notícia do mercado: vários setores podem se mover juntos', th: 'ข่าวตลาด: หลายกลุ่มธุรกิจอาจขยับพร้อมกัน', id: 'Kabar pasar: beberapa sektor bisa bergerak bersama' },
+  bigUp: { en: '{t}: something very big may be coming', ko: '{t}: 아주 큰 호재가 올 수도 있어요', ja: '{t}：とても大きな好材料が来るかも', zh: '{t}：可能有重大利好', es: '{t}: puede venir algo muy grande', ar: '{t}: قد يأتي خبر كبير جدًا', vi: '{t}: có thể sắp có tin rất lớn', fr: '{t} : quelque chose de très gros se prépare peut-être', pt: '{t}: pode vir algo muito grande', th: '{t}: อาจมีข่าวดีครั้งใหญ่', id: '{t}: mungkin ada kabar sangat besar' },
+  bigDown: { en: '{t}: a very big risk is in the air', ko: '{t}: 아주 큰 악재가 올 수도 있어요', ja: '{t}：とても大きな悪材料が来るかも', zh: '{t}：可能有重大利空', es: '{t}: hay un riesgo muy grande en el aire', ar: '{t}: خطر كبير جدًا يلوح', vi: '{t}: có thể sắp có rủi ro rất lớn', fr: '{t} : un très gros risque plane', pt: '{t}: há um risco muito grande no ar', th: '{t}: อาจมีข่าวร้ายครั้งใหญ่', id: '{t}: ada risiko sangat besar' },
+  rumorHow: { en: 'News comes out before the next price. A company whose news has gone the same way lately (▲▲) is likelier to do so again, but falls harder if it breaks.', ko: '다음 가격 전에 소식이 먼저 나와요. 최근 같은 방향으로 이어진 회사(▲▲)는 소식대로 될 때가 더 많지만, 어긋나면 더 크게 움직여요.', ja: '次の価格の前にニュースが出ます。最近同じ方向が続いた会社（▲▲）はそのとおりになりやすいですが、外れると大きく動きます。', zh: '下一个价格公布前会先有消息。近期同方向连续的公司（▲▲）更容易如其所言，但落空时波动更大。', es: 'Las noticias salen antes del próximo precio. Una empresa con noticias recientes en la misma dirección (▲▲) suele repetir, pero cae más si falla.', ar: 'تصدر الأخبار قبل السعر التالي. الشركة التي سارت أخبارها مؤخرًا في اتجاه واحد (▲▲) يرجح أن تكرره، لكنها تتحرك أكثر إن خاب.', vi: 'Tin ra trước giá tiếp theo. Công ty có tin gần đây cùng một hướng (▲▲) dễ lặp lại hơn, nhưng biến động mạnh hơn nếu trật.', fr: 'Les infos sortent avant le prochain prix. Une entreprise dont les infos récentes vont dans le même sens (▲▲) a plus de chances de continuer, mais bouge plus fort si ça casse.', pt: 'As notícias saem antes do próximo preço. Uma empresa com notícias recentes na mesma direção (▲▲) tende a repetir, mas se move mais se falhar.', th: 'ข่าวจะออกก่อนราคาถัดไป บริษัทที่ข่าวช่วงนี้ไปทางเดียวกัน (▲▲) มักเป็นไปตามข่าวมากขึ้น แต่ถ้าพลาดจะขยับแรงกว่า', id: 'Kabar keluar sebelum harga berikutnya. Perusahaan dengan kabar searah belakangan ini (▲▲) lebih mungkin mengulang, tetapi bergerak lebih besar jika meleset.' },
   sector: { en: 'Sector: {t}', ko: '업종: {t}', ja: '業種：{t}', zh: '行业：{t}', es: 'Sector: {t}', ar: 'القطاع: {t}', vi: 'Ngành: {t}', fr: 'Secteur : {t}', pt: 'Setor: {t}', th: 'กลุ่มธุรกิจ: {t}', id: 'Sektor: {t}' },
   moved: { en: 'Themes became company shares. A theme you held was split half and half into its sector\'s two companies; what it is worth and what you paid are unchanged.', ko: '테마 투자가 회사 주식으로 바뀌었어요. 가지고 있던 테마는 그 업종의 두 회사로 반반 나뉘었고, 평가액과 산 금액은 그대로예요.', ja: 'テーマ投資が会社の株に変わりました。持っていたテーマはその業種の2社に半分ずつ分けられ、評価額と購入額はそのままです。', zh: '主题投资已改为公司股票。你持有的主题已对半分到该行业的两家公司，市值和买入金额不变。', es: 'Los temas pasaron a ser acciones de empresas. El tema que tenías se dividió a medias entre las dos empresas de su sector; su valor y lo que pagaste no cambian.', ar: 'تحوّلت القطاعات إلى أسهم شركات. قُسِّم ما كنت تملكه مناصفةً بين شركتَي القطاع، والقيمة وما دفعته لم يتغيرا.', vi: 'Đầu tư theo chủ đề đã đổi thành cổ phiếu công ty. Chủ đề bạn giữ được chia đôi cho hai công ty cùng ngành; giá trị và số tiền đã trả không đổi.', fr: 'Les thèmes sont devenus des actions d\'entreprises. Le thème que tu détenais a été partagé à parts égales entre les deux entreprises de son secteur ; sa valeur et ce que tu as payé ne changent pas.', pt: 'Os temas viraram ações de empresas. O tema que você tinha foi dividido meio a meio entre as duas empresas do setor; o valor e o que você pagou não mudam.', th: 'การลงทุนแบบธีมเปลี่ยนเป็นหุ้นบริษัทแล้ว ธีมที่คุณถืออยู่ถูกแบ่งครึ่งให้สองบริษัทในกลุ่มธุรกิจนั้น มูลค่าและเงินที่จ่ายไปยังเท่าเดิม', id: 'Tema berubah menjadi saham perusahaan. Tema yang kamu pegang dibagi rata ke dua perusahaan di sektornya; nilai dan yang kamu bayar tidak berubah.' },
   indexAbout: { en: 'The whole market in one: it moves by the average of the 26 companies.', ko: '시장 전체를 한 번에: 26개 회사의 평균만큼 움직여요.', ja: '市場全体をまとめて：26社の平均と同じだけ動きます。', zh: '一次买下整个市场：按26家公司的平均涨跌变动。', es: 'Todo el mercado en uno: se mueve con el promedio de las 26 empresas.', ar: 'السوق كله في واحد: يتحرك بمتوسط الشركات الـ26.', vi: 'Cả thị trường trong một: biến động theo mức trung bình của 26 công ty.', fr: 'Tout le marché en un : il suit la moyenne des 26 entreprises.', pt: 'O mercado inteiro em um: move-se pela média das 26 empresas.', th: 'ทั้งตลาดในตัวเดียว: เคลื่อนไหวตามค่าเฉลี่ยของ 26 บริษัท', id: 'Seluruh pasar dalam satu: bergerak mengikuti rata-rata 26 perusahaan.' },
   inverseAbout: { en: 'The index upside down: when the Modu Composite falls 1%, this rises 1%, and the other way round. It follows each price change, so over a long time it is not an exact mirror.', ko: '종합지수의 반대로 움직여요. 모두 종합지수가 1% 내리면 1% 오르고, 오르면 그만큼 내려요. 가격이 바뀔 때마다 반대로 따라가서, 오래 두면 정확한 거울은 아니에요.', ja: '総合指数の逆に動きます。モドゥ総合指数が1%下がると1%上がり、上がるとその分下がります。価格が変わるたびに逆に動くので、長く持つと正確な鏡にはなりません。', zh: '与综合指数反向变动：MODU综合指数跌1%，它涨1%，反之亦然。它跟随每次价格变动，所以长期并非精确镜像。', es: 'El índice al revés: si el Índice Modu cae 1%, este sube 1%, y viceversa. Sigue cada cambio de precio, así que a largo plazo no es un espejo exacto.', ar: 'عكس المؤشر: إذا هبط مؤشر مودو 1% ارتفع هذا 1% والعكس. يتبع كل تغيّر في السعر، لذا ليس مرآة دقيقة على المدى الطويل.', vi: 'Ngược với chỉ số: khi Chỉ số tổng hợp Modu giảm 1% thì tăng 1%, và ngược lại. Nó theo từng lần đổi giá nên về lâu dài không phải tấm gương chính xác.', fr: 'L\'indice à l\'envers : quand l\'Indice Modu baisse de 1 %, il monte de 1 %, et inversement. Il suit chaque changement de prix : sur la durée, ce n\'est pas un miroir exact.', pt: 'O índice ao contrário: se o Índice Modu cai 1%, este sobe 1%, e vice-versa. Segue cada mudança de preço, então a longo prazo não é um espelho exato.', th: 'เคลื่อนไหวตรงข้ามดัชนี: ดัชนีรวมโมดูลง 1% ตัวนี้ขึ้น 1% และกลับกัน มันตามทุกครั้งที่ราคาเปลี่ยน ถือนาน ๆ จึงไม่ใช่กระจกเงาเป๊ะ', id: 'Kebalikan indeks: saat Indeks Gabungan Modu turun 1%, ini naik 1%, dan sebaliknya. Ia mengikuti tiap perubahan harga, jadi dalam jangka panjang bukan cermin persis.' },
-  live: { en: 'While the market is open (weekdays 9:00 to 15:30, Korea time) the prices on screen stir a little. Orders fill only at the set times\' prices.', ko: '장중(평일 9:00~15:30, 한국시간)에는 화면 가격이 조금씩 움직여 보여요. 체결은 정해진 시각의 가격으로만 돼요.', ja: '取引時間中（平日9:00〜15:30、韓国時間）は画面の価格が少しずつ動いて見えます。約定は決まった時刻の価格だけです。', zh: '开市期间（工作日9:00至15:30，韩国时间）屏幕上的价格会小幅波动。成交只按规定时刻的价格。', es: 'Con el mercado abierto (días laborables de 9:00 a 15:30, hora de Corea) los precios en pantalla se mueven un poco. Las órdenes solo se ejecutan a los precios de las horas fijadas.', ar: 'أثناء فتح السوق (أيام العمل 9:00 إلى 15:30 بتوقيت كوريا) تتحرك الأسعار على الشاشة قليلًا. تُنفَّذ الأوامر فقط بأسعار الأوقات المحددة.', vi: 'Khi thị trường mở (ngày làm việc 9:00 đến 15:30, giờ Hàn Quốc) giá trên màn hình nhúc nhích một chút. Lệnh chỉ khớp theo giá ở các giờ đã định.', fr: 'Quand le marché est ouvert (jours ouvrés de 9 h à 15 h 30, heure de Corée), les prix à l\'écran bougent un peu. Les ordres ne s\'exécutent qu\'aux prix des heures fixées.', pt: 'Com o mercado aberto (dias úteis das 9:00 às 15:30, horário da Coreia) os preços na tela mexem um pouco. As ordens só executam nos preços dos horários definidos.', th: 'ช่วงตลาดเปิด (วันทำการ 9:00–15:30 เวลาเกาหลี) ราคาบนจอจะขยับเล็กน้อย คำสั่งจับคู่ที่ราคาตามเวลาที่กำหนดเท่านั้น', id: 'Saat pasar buka (hari kerja 9:00 sampai 15:30, waktu Korea) harga di layar bergerak sedikit. Order hanya terisi pada harga di jam yang ditetapkan.' },
   indexUp: { en: 'The whole market rose sharply today', ko: '오늘 시장 전체가 크게 올랐어요', ja: '今日は市場全体が大きく上がりました', zh: '今天整个市场大幅上涨', es: 'Hoy todo el mercado subió con fuerza', ar: 'ارتفع السوق كله بقوة اليوم', vi: 'Hôm nay cả thị trường tăng mạnh', fr: 'Tout le marché a fortement monté aujourd\'hui', pt: 'Hoje o mercado inteiro subiu forte', th: 'วันนี้ทั้งตลาดขึ้นแรง', id: 'Hari ini seluruh pasar naik tajam' },
   indexDown: { en: 'The whole market fell sharply today', ko: '오늘 시장 전체가 크게 내렸어요', ja: '今日は市場全体が大きく下がりました', zh: '今天整个市场大幅下跌', es: 'Hoy todo el mercado cayó con fuerza', ar: 'انخفض السوق كله بقوة اليوم', vi: 'Hôm nay cả thị trường giảm mạnh', fr: 'Tout le marché a fortement baissé aujourd\'hui', pt: 'Hoje o mercado inteiro caiu forte', th: 'วันนี้ทั้งตลาดลงแรง', id: 'Hari ini seluruh pasar turun tajam' },
   back: { en: 'Back', ko: '뒤로', ja: '戻る', zh: '返回', es: 'Volver', ar: 'رجوع', vi: 'Quay lại', fr: 'Retour', pt: 'Voltar', th: 'กลับ', id: 'Kembali' },
@@ -122,31 +130,41 @@ export function moodText(mk) {
 // The rumours about the next price, as lines: [{ text, dir }] (what is said,
 // never whether it is so: the server keeps that). Korean and English read the
 // sector's own sentences (data/invest-rumors.js); the rest a general one.
+// News of another kind (supabase/096_invest_stories.sql): 'macro' the whole
+// market's, 'big' a huge day in the air, 'odd' a line nobody can read.
+const NEWS_ICON = { co: '📢', macro: '🌐', big: '🚨', odd: '🤔' };
+const kindOf = (r) => (NEWS_ICON[r?.kind] ? r.kind : 'co');
 const rumorSay = (r, i, at) => {
-  const lang = getLanguage();
-  const set = rumorSet(sectorOf(r.theme), r.dir, r.n, lang, r.at || at, r.theme);
+  const lang = getLanguage(), kind = kindOf(r);
+  if (kind !== 'co') {
+    const name = kind === 'macro' ? '' : themeName(r.theme), own = kindSet(kind, r.dir, r.n, lang);
+    if (kind === 'odd') { const base = fmt(own || L(INVEST_TEXT.odd), { t: name }); return i === 0 ? base : `${base} ${i === 1 ? '▲' : '▼'}`; }
+    if (own) return fmt(own[i], { t: name });
+    const base = kind === 'macro' ? L(INVEST_TEXT.macro) : fmt(L(INVEST_TEXT[r.dir > 0 ? 'bigUp' : 'bigDown']), { t: name });
+    return i === 0 ? base : fmt(L(INVEST_TEXT[i === 1 ? 'rumorTrue' : 'rumorFalse']), { x: base });
+  }
+  const set = rumorSet(sectorOf(r.theme), r.dir, r.n, lang, r.key || r.at || at, r.theme);
   if (set) return fmt(set[i], { t: themeName(r.theme) });
   const base = fmt(L(INVEST_TEXT.news[(r.dir > 0 ? 'up' : 'down') + Math.min(3, Math.max(1, Number(r.n) || 1))]), { t: themeName(r.theme) });
   return i === 0 ? base : fmt(L(INVEST_TEXT[i === 1 ? 'rumorTrue' : 'rumorFalse']), { x: base });
 };
-const rumorOk = (r) => r && (r.dir === 1 || r.dir === -1) && sectorOf(r.theme);
+const rumorOk = (r) => r && (r.dir === 1 || r.dir === -1 || (r.kind === 'odd' && r.dir === 0)) && (r.kind === 'macro' || sectorOf(r.theme));
+// Which line says how it came out, and the way the price was pushed: odd news
+// went the way the server now says; the rest as said if true, the other way if not.
+const outLine = (r) => (kindOf(r) === 'odd' ? (r.dir > 0 ? 1 : 2) : r.truth ? 1 : 2);
+const outDir = (r) => (kindOf(r) === 'odd' || r.truth ? r.dir : -r.dir);
+// What happened to the company in the last 7 days, newest last, as arrows ('▲▲▼'); '' with nothing.
+// How far its company has moved on a piece of news since it came out (SQL 100): '+1.2%'; '' while it has not (or for news nobody can read the way of).
+export const movedText = (r) => (typeof r?.jump === 'number' && Number.isFinite(r.jump) ? (r.jump > 0 ? '+' : r.jump < 0 ? '−' : '') + (Math.abs(r.jump) * 100).toFixed(1) + '%' : '');
+const pastText = (r) => (Array.isArray(r.past) ? r.past.slice(-5).map((v) => (v > 0 ? '▲' : v < 0 ? '▼' : '')).join('') : '');
 export function rumorLines(mk) {
-  return (mk?.rumors || []).filter(rumorOk).map((r) => ({ dir: r.dir, text: fmt(L(INVEST_TEXT.rumor), { x: rumorSay(r, 0, mk.next) }) }));
-}
-// How much of a rumour's move an order placed now still gets (0-100): all of
-// it as the rumour comes out, none at the price time (supabase 091
-// invest_rumor_edge; times are Korean wall clock). null with no rumour.
-const kst = (t) => Date.parse(String(t || '').replace(' ', 'T') + '+09:00');
-export function rumorShare(mk, now = Date.now()) {
-  const r = (mk?.rumors || []).find((x) => x?.from), end = kst(mk?.next), from = kst(r?.from);
-  if (!r || !(end > from)) return null;
-  return Math.round(Math.max(0, Math.min(1, (end - now) / (end - from))) * 100);
+  return (mk?.rumors || []).filter(rumorOk).map((r) => ({ dir: r.dir, kind: kindOf(r), icon: NEWS_ICON[kindOf(r)], past: pastText(r), moved: movedText(r), text: fmt(L(INVEST_TEXT.rumor), { x: rumorSay(r, 0, mk.next) }) }));
 }
 // How the last price's rumours came out: [{ text, dir, truth }], `dir` the
 // way the price was pushed (the other way from the rumour when it was false).
 export function rumorResults(mk) {
   return (mk?.results || []).filter((r) => rumorOk(r) && typeof r.truth === 'boolean').map((r) => ({
-    truth: r.truth, dir: r.truth ? r.dir : -r.dir, text: rumorSay(r, r.truth ? 1 : 2, mk.at),
+    truth: r.truth, dir: outDir(r), text: rumorSay(r, outLine(r), mk.at),
   }));
 }
 // The month's news (cloud.investNews → supabase invest_news): a line for each
@@ -156,9 +174,9 @@ export function newsFeed(items) {
   return (Array.isArray(items) ? items : []).filter(rumorOk).map((r) => {
     const out = typeof r.truth === 'boolean';
     return {
-      at: r.at, kind: !out ? 'rumor' : r.truth ? 'true' : 'false', dir: !out ? 0 : r.truth ? r.dir : -r.dir,
-      icon: !out ? '📢' : r.truth ? '📰' : '❗',
-      text: !out ? fmt(L(INVEST_TEXT.rumor), { x: rumorSay(r, 0) }) : rumorSay(r, r.truth ? 1 : 2),
+      at: r.at, kind: !out ? 'rumor' : r.truth ? 'true' : 'false', dir: !out ? 0 : outDir(r),
+      icon: !out ? NEWS_ICON[kindOf(r)] : r.truth ? '📰' : '❗',
+      text: !out ? fmt(L(INVEST_TEXT.rumor), { x: rumorSay(r, 0) }) : rumorSay(r, outLine(r)),
     };
   });
 }
@@ -177,10 +195,26 @@ export function newsText(id, change, n, day = '') {
 }
 // '2026-12-03' → '12/3'.
 // "12/3" for a day, "12/3 10:30" for one of its price times ('YYYY-MM-DD HH:MM').
+// The market's hours: weekdays 09:00 to 15:30, Korean time.
+export function marketOpen(at = new Date()) {
+  const k = new Date(at.getTime() + 9 * 3600e3);
+  const day = k.getUTCDay(), min = k.getUTCHours() * 60 + k.getUTCMinutes();
+  return day >= 1 && day <= 5 && min >= 9 * 60 && min < 15 * 60 + 30;
+}
+// What the boards say of time: with the market open, when a price last
+// changed ("마지막 변동 12/3 11:37"); shut, only that it is and since when
+// ("장 마감 12/3 15:30": the last change says nothing more then, Yozi).
+export function boardWhen(mk, at = new Date()) {
+  const made = String(mk?.at || mk?.day || '');
+  if (marketOpen(at)) return made ? fmt(L(INVEST_TEXT.lastMove), { day: dayText(made) }) : '';
+  return fmt(L(INVEST_TEXT.closed), { day: dayText(made.slice(0, 10)) }).replace(/\s+/g, ' ').trim();
+}
 export const dayText = (d) => { const m = /^\d{4}-(\d\d)-(\d\d)(?:[ T](\d\d:\d\d))?/.exec(String(d || '')); return m ? `${+m[1]}/${+m[2]}${m[3] ? ' ' + m[3] : ''}` : ''; };
 
 const CSS = `
-.invest-panel { z-index: 7; }
+.invest-panel { z-index: 7; overflow-y: auto; overscroll-behavior: contain; /* (a long board scrolls: it grew past a phone's top, the first rows cut off) */
+  max-height: calc(100vh - 28px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  max-height: calc(100dvh - 28px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); box-sizing: border-box; }
 .invest-panel h3 { margin: 0 36px 8px 0; }
 .invest-bal { margin: 0 0 6px; font-weight: 700; }
 .invest-rows { display: flex; flex-direction: column; gap: 4px; margin: 6px 0; }
@@ -218,7 +252,7 @@ const el = (tag, cls, text) => {
   return e;
 };
 // A price as shown: ₩72,100 for a theme, 2,512.37 for the index.
-const cost = (id, p) => (id === INDEX || id === INVERSE ? priceText(id, p) : won(Math.round(Number(p) || 0)));
+export const cost = (id, p) => (id === INDEX || id === INVERSE ? priceText(id, p) : won(Math.round(Number(p) || 0)));
 const newsBtn = (f) => { const b = el('button', 'invest-wide invest-news-btn', L(INVEST_TEXT.newsTab)); b.onclick = f; return b; };
 const tone = (c) => (c > 0.0005 ? 'invest-up' : c < -0.0005 ? 'invest-down' : 'invest-flat');
 
@@ -265,6 +299,7 @@ export class InvestUI {
     x.onclick = () => this.close();
     this.panel.replaceChildren(x, el('h3', null, '📈 ' + place), ...body);
     this.panel.hidden = false;
+    this.panel.scrollTop = 0; // (each page opens at its top)
   }
 
   asking(place) { this._frame(place, el('p', 'order-hint', L(INVEST_TEXT.asking))); }
@@ -313,18 +348,17 @@ export class InvestUI {
     const mood = moodText(mk);
     const rumors = rumorLines(mk);
     const results = rumorResults(mk);
-    const share = rumorShare(mk);
     this._frame(place,
       el('p', 'invest-bal', fmt(L(INVEST_TEXT.balance), { n: won(coins) })),
+      el('p', 'fine invest-when', boardWhen(mk)),
       ...(mood ? [el('p', 'invest-mood', mood), el('p', 'fine invest-mood-src', fmt(L(INVEST_TEXT.moodSource), { day: dayText(mk.mood_day) }))] : []),
-      ...(rumors.length ? [...rumors.map((r) => el('p', 'invest-news invest-rumor ' + (r.dir > 0 ? 'invest-up' : 'invest-down'), '📢 ' + r.text)), el('p', 'fine invest-mood-src', L(INVEST_TEXT.rumorHow) + (share == null ? '' : ' ' + fmt(L(INVEST_TEXT.rumorEarly), { p: share })))] : []),
+      ...(rumors.length ? [...rumors.map((r) => el('p', 'invest-news invest-rumor ' + (r.dir > 0 ? 'invest-up' : r.dir < 0 ? 'invest-down' : ''), r.icon + ' ' + r.text + (r.past ? ' · ' + fmt(L(INVEST_TEXT.past), { a: r.past }) : '') + (r.moved ? ' · ' + fmt(L(INVEST_TEXT.sinceNews), { p: r.moved }) : ''))), el('p', 'fine invest-mood-src', L(INVEST_TEXT.rumorHow))] : []),
       ...results.map((r) => el('p', 'invest-news invest-result ' + (r.dir > 0 ? 'invest-up' : 'invest-down'), (r.truth ? '📰 ' : '❗ ') + r.text)),
       ...news.slice(0, 3), rows,
       ...(mk.open ? [mine] : [el('p', 'order-hint', L(mk.look ? INVEST_TEXT.look : INVEST_TEXT.soon))]),
       ...(onNews ? [newsBtn(onNews)] : []),
       ...(mk.open && fee > 0 ? [el('p', 'fine invest-fee', fmt(L(INVEST_TEXT.feeHow), { p: feePct(fee) }))] : []),
-      el('p', 'fine', fmt(L(INVEST_TEXT.how), { day: dayText(mk.next) })),
-      el('p', 'fine', L(INVEST_TEXT.live)));
+      el('p', 'fine', L(INVEST_TEXT.how)));
     this._live(live);
   }
 
@@ -373,6 +407,7 @@ export class InvestUI {
       body.push(el('p', 'invest-bal ' + tone(w.pct), fmt(L(INVEST_TEXT.hold), { u: unitsText(h.units), v: won(w.value), pct: pctText(w.pct) })));
     }
     if (mk.open) {
+      if (!marketOpen()) body.push(el('p', 'order-hint invest-reserve', L(INVEST_TEXT.reserve))); // (099: it waits for the open)
       const amt = el('input', 'invest-amount');
       Object.assign(amt, { type: 'text', inputMode: 'numeric', maxLength: 13, placeholder: L(INVEST_TEXT.amount) });
       const buy = el('button', 'primary invest-wide invest-buy');
@@ -414,7 +449,7 @@ export class InvestUI {
     for (const o of (mine?.orders || []).filter((x) => x.theme === id && x.status === 'pending')) body.push(this._order(o, onCancel));
     const back = el('button', 'invest-back', L(INVEST_TEXT.back));
     back.onclick = onBack;
-    body.push(back, el('p', 'fine', fmt(L(INVEST_TEXT.how), { day: dayText(mk.next) })));
+    body.push(back, el('p', 'fine', L(INVEST_TEXT.how)));
     this._frame(place + ' · ' + (THEME_ICON[id] || '') + ' ' + themeName(id), ...body);
   }
 
@@ -481,4 +516,4 @@ export class InvestUI {
     return row;
   }
 }
-export { THEMES, STOCKS };
+export { THEMES, STOCKS, won, unitsText };

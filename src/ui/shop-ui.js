@@ -5,6 +5,7 @@ import { t, localName, getLanguage } from '../core/i18n.js';
 import { STYLES, SPRAYS, onSale } from '../core/perfume.js';
 import { hanbokById, RENT_HOURS } from '../data/hanbok.js';
 import { formatLeft } from '../core/hanbok-rental.js';
+import './buy-look.css'; // (the item card, cart and counter menu look; loads with the game)
 
 const fmt = (s, v = {}) => s.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? '');
 const PERFUME_SNIFF = { en: 'Smell the tester (free)', ko: '시향하기 (무료)', ja: 'テスターを試す（無料）', zh: '试闻（免费）', es: 'Probar (gratis)', ar: 'جرّب العطر (مجانًا)', vi: 'Thử mùi (miễn phí)', fr: 'Sentir le testeur (gratuit)', pt: "Cheirar o testador (grátis)", th: 'ดมเทสเตอร์ (ฟรี)', id: 'Coba tester (gratis)' };
@@ -24,6 +25,13 @@ export const RENT = {
 };
 
 const WEARING = { en: 'Wearing', ko: '착용 중', ja: '着用中', zh: '穿着中', es: 'Puesto', ar: 'ترتديه', vi: 'Đang mặc', fr: 'Porté', pt: "Vestindo", th: 'กำลังใส่', id: 'Dipakai' };
+const RIDE_ON = { en: 'Ride it as a sleigh', ko: '썰매로 타기', ja: 'そりにして乗る', zh: '变成雪橇骑', es: 'Usar como trineo', ar: 'اركبها كزلاجة', vi: 'Đi bằng xe trượt', fr: 'Rouler en traîneau', pt: 'Andar de trenó', th: 'ขี่เป็นเลื่อน', id: 'Naik sebagai kereta luncur' };
+const RIDE_OFF = { en: 'Back to a bike', ko: '자전거로 돌리기', ja: '自転車に戻す', zh: '换回自行车', es: 'Volver a la bici', ar: 'ارجع إلى الدراجة', vi: 'Trở lại xe đạp', fr: 'Revenir au vélo', pt: 'Voltar à bicicleta', th: 'กลับเป็นจักรยาน', id: 'Kembali ke sepeda' };
+const RIDE_LEFT = { en: 'Yours: {d} days left', ko: '보유 중: {d}일 남음', ja: '所持中：残り{d}日', zh: '已拥有：剩{d}天', es: 'Tuyo: quedan {d} días', ar: 'لك: باقٍ {d} أيام', vi: 'Của bạn: còn {d} ngày', fr: 'À toi : encore {d} jours', pt: 'Seu: faltam {d} dias', th: 'ของคุณ: เหลือ {d} วัน', id: 'Milikmu: sisa {d} hari' };
+const RIDE_DONE = {
+  on: { en: 'Your bike is a sleigh now. Ride it, and your pet pulls it!', ko: '이제 자전거가 썰매예요. 타면 반려동물이 끌어 줘요!', ja: '自転車がそりになりました。乗るとペットが引いてくれます！', zh: '自行车变成雪橇了。骑上去，宠物会拉着走！', es: '¡Tu bici ya es un trineo! Súbete y tu mascota tirará de él.', ar: 'دراجتك صارت زلاجة. اركبها وسيجرها حيوانك!', vi: 'Xe đạp giờ là xe trượt. Lên xe là thú cưng kéo!', fr: 'Ton vélo est un traîneau. Monte, ton animal le tire !', pt: 'Sua bike virou trenó. Suba e seu pet puxa!', th: 'จักรยานกลายเป็นเลื่อนแล้ว ขี่แล้วสัตว์เลี้ยงจะลาก!', id: 'Sepedamu jadi kereta luncur. Naiki, hewanmu menariknya!' },
+  off: { en: 'Back to your bike.', ko: '다시 자전거로 돌아왔어요.', ja: '自転車に戻しました。', zh: '换回自行车了。', es: 'Vuelves a tu bici.', ar: 'عدت إلى دراجتك.', vi: 'Đã trở lại xe đạp.', fr: 'Retour au vélo.', pt: 'De volta à bicicleta.', th: 'กลับเป็นจักรยานแล้ว', id: 'Kembali ke sepeda.' },
+};
 const OUTFIT_BUY = { en: 'Buy', ko: '사기', ja: '買う', zh: '购买', es: 'Comprar', ar: 'اشترِ', vi: 'Mua', fr: 'Acheter', pt: "Comprar", th: 'ซื้อ', id: 'Beli' };
 const HOME_BUY = { en: 'Buy for your home', ko: '우리 집용으로 사기', ja: '家用に買う', zh: '买回家' };
 const HOME_HAVE = { en: 'Yours: place it with Decorate at home', ko: '구매 완료: 집에서 꾸미기로 놓아요', ja: '購入済み：家の模様替えで置けます', zh: '已拥有：在家点装饰摆放' };
@@ -52,14 +60,14 @@ export const goodsKind = (product) => (product?.goods ? 'gift' : FOOD_MODELS.inc
 // walk (pets), spray (perfume), cook with (ingredients), sit on (picnic
 // mat), keep dry (umbrella). A thing you could only carry around is not
 // sold: players felt they had wasted their coins.
-export const usable = (product) => !!product && !!(product.outfit || product.item || product.furniture || product.rent || product.adopt || product.umbrella || product.perfume || product.ingredient || product.letter || goodsKind(product) !== 'gift');
+export const usable = (product) => !!product && !!(product.outfit || product.item || product.furniture || product.rent || product.adopt || product.umbrella || product.perfume || product.ingredient || product.letter || product.ride || product.record || goodsKind(product) !== 'gift');
 // Clothes, shoes and accessories are bought with coins and worn on the
 // spot. A fashion shop or pop-up with nothing to wear yet is coming soon,
 // and so is any shop whose goods could only be carried around (candles,
 // stationery, records…). Workshops stay open for their activity, and so do
 // the vintage shops (store.resale): their clothes are the ones players sold
 // them, on the second-hand rack (Yozi: no clothes sold, no clothes).
-const sellsOutfits = (store) => !!store.resale || !!store.products?.some((p) => p.outfit || p.item || p.rent);
+const sellsOutfits = (store) => !!store.resale || !!store.products?.some((p) => p.outfit || p.item || p.rent || p.furniture); // (furniture: Seongsu's Christmas home pop-up)
 const baseHow = (store) => (store?.category === 'restaurant' ? 'table' : store?.takeaway || ['cafe', 'bar', 'club'].includes(store?.category) ? 'counter' : 'buy');
 const onlyCarried = (store) => !store.workshop && !store.craft && !store.perfumery && baseHow(store) === 'buy' && store.products?.length > 0 && !store.products.some(usable);
 export const comingSoon = (store) => !!store && ((store.category === 'fashion' || store.category === 'popup') && !sellsOutfits(store) && !store.perfumery || onlyCarried(store));
@@ -128,10 +136,12 @@ export class ShopUI {
   // onBuy(product, coins): pay and hold it (shops that sell to take home).
   // canGift(product): true when this can be bought for someone else here;
   // onGift(product): pick a friend and send it (see ui/gift-ui.js).
+  // ride: { info(id) -> { price, days (0: not yours), on }, act(product) } for
+  // a bike body skin (the Christmas sleigh at Pop-up B: core/bike-garage.js).
   // onRent(product): rent a hanbok, or give it back; rentLeft(product): ms
   // left on this hanbok's rental (0: not renting it).
-  constructor({ cart, onTryOn, onExit, onTake, onAdopt, owns, onAdd, hasUmbrella, onUmbrella, onOutfit, wearing, onBuy, onSniff, canGift, onGift, giftLabel, canWrap, onWrap, onRent, rentLeft, onFurniture, howMany, canBuyMore }) {
-    Object.assign(this, { cart, onTryOn, onExit, onTake, onAdopt, owns, onAdd, hasUmbrella, onUmbrella, onOutfit, wearing, onBuy, onSniff, canGift, onGift, giftLabel, canWrap, onWrap, onRent, rentLeft, onFurniture, howMany, canBuyMore });
+  constructor({ cart, onTryOn, onExit, onTake, onAdopt, owns, onAdd, hasUmbrella, onUmbrella, onOutfit, wearing, onBuy, onSniff, canGift, onGift, giftLabel, canWrap, onWrap, onRent, rentLeft, onFurniture, howMany, canBuyMore, timedLeft, ride, records }) {
+    Object.assign(this, { cart, onTryOn, onExit, onTake, onAdopt, owns, onAdd, hasUmbrella, onUmbrella, onOutfit, wearing, onBuy, onSniff, canGift, onGift, giftLabel, canWrap, onWrap, onRent, rentLeft, onFurniture, howMany, canBuyMore, timedLeft, ride, records });
     this.$ = (id) => document.getElementById(id);
     this.store = null;
     this.$('product-close').onclick = () => this.closeProduct();
@@ -168,6 +178,7 @@ export class ShopUI {
     const lang = getLanguage();
     const p = this.$('product-panel');
     p.hidden = false;
+    p.style.setProperty('--store', this.store?.colors?.sign || '');
     this.$('product-icon').textContent = ITEMS[product.furniture]?.emoji || MODEL_ICON[product.model] || '🛍️';
     this.$('product-icon').style.background = product.color;
     this.$('product-name').textContent = localName(product.name, lang);
@@ -229,6 +240,38 @@ export class ShopUI {
       ab.textContent = more ? `🪙 ${coinsFor(product.price)} · ${t('home.buyMore', { n: this.howMany?.(home) || 1 })}` : mine ? '✅ ' + L(HOME_HAVE) : `🪙 ${coinsFor(product.price)} · ${L(HOME_BUY)}`;
       ab.onclick = () => { this.onFurniture?.(product); this.openProduct(product); };
       this.$('product-price').textContent = `🪙 ${coinsFor(product.price)}`;
+      // A limited-time Christmas piece I have (core/xmas-decor.js): days left,
+      // and buying it again adds 7 days, once.
+      const left = mine && this.timedLeft?.(home);
+      if (left) {
+        ab.disabled = !left.more;
+        ab.textContent = left.more ? `🪙 ${coinsFor(product.price)} · ${t('xmas.extend')}` : '✅ ' + t('xmas.extended');
+        this.$('product-price').textContent = fmt(L(RIDE_LEFT), { d: left.days });
+      }
+    }
+    // A bike body skin (the Christmas sleigh): buy it, then put it on or off.
+    const ride = product.ride && this.ride?.info(product.ride);
+    if (ride) {
+      ab.hidden = false;
+      ab.disabled = false;
+      ab.textContent = ride.days ? (ride.on ? '🚲 ' + L(RIDE_OFF) : '🛷 ' + L(RIDE_ON)) : `🪙 ${ride.price} · ${L(OUTFIT_BUY)}`;
+      ab.onclick = () => {
+        const r = this.ride.act(product);
+        if (r === 'poor') this.toast(t('pet.noCoins', { n: ride.price - (this.ride.coins?.() ?? 0) }));
+        else if (r) this.toast(L(r === 'off' ? RIDE_DONE.off : RIDE_DONE.on));
+        this.openProduct(product);
+      };
+      this.$('product-price').textContent = ride.days ? fmt(L(RIDE_LEFT), { d: ride.days }) : `🪙 ${ride.price}`;
+    }
+    // A Christmas carol record (Pan Records): limited-time, played on a record
+    // player at home (game/carol-music.js). Bought once; again when its days are up.
+    const rec = product.record && ITEMS[product.record]?.record ? this.records?.info(product.record) : null;
+    if (rec) {
+      ab.hidden = false;
+      ab.disabled = rec.mine;
+      ab.textContent = rec.mine ? '✅ ' + t('carol.have', { d: rec.days }) : `🪙 ${rec.price} · ${L(OUTFIT_BUY)}`;
+      ab.onclick = () => { this.records.buy(product); this.openProduct(product); };
+      this.$('product-price').textContent = `🪙 ${rec.price}`;
     }
     // Hanbok rental: rent with coins for a few hours, or give it back early.
     const rent = hanbokById(product.rent);
@@ -245,7 +288,7 @@ export class ShopUI {
     // fashion is coming soon, and other shops sell for coins to carry home.
     const how = howToGet(this.store);
     this.$('product-take').hidden = true;
-    const special = adopt || product.umbrella || outfit || rent || home;
+    const special = adopt || product.umbrella || outfit || rent || home || ride || rec;
     const howEl = this.$('product-how');
     howEl.hidden = special && how !== 'soon' || how === 'buy';
     howEl.textContent = L(HOW[how] || HOW.soon);
@@ -268,6 +311,7 @@ export class ShopUI {
       howEl.hidden = false;
       howEl.classList.add('soon');
       howEl.textContent = fmt(L(LIMITED.off), product.limited);
+      if (rec && !rec.mine) ab.hidden = true; // (a carol record after the season)
     }
     // Buy it for a friend in the shop instead.
     const gift = this.$('product-gift');

@@ -372,8 +372,21 @@ const OWN_BUILD = {
     const trail = l.trail || [];
     // (finer where there is a trail, so the slope under it is close to the
     // true height it is walked at)
-    const geo = trail.length ? new THREE.SphereGeometry(1, l.spur ? 128 : 48, l.spur ? 40 : 24, 0, Math.PI * 2, 0, Math.PI / 2) : new THREE.SphereGeometry(1, 24, 10, 0, Math.PI * 2, 0, Math.PI / 2);
+    // With the real ground (l.dem): one segment for each of the outline's
+    // angles (l.rad: 120), and rings evenly spaced from the level top's edge,
+    // the first one on it, to the foot (a sphere's rings bunch at its foot
+    // and left the slope near the top coarse: the ground sagged up to 6 m
+    // under the city wall and the plaza's edge, the sky showing under them:
+    // Yozi 2026-12-05).
+    const even = !!(l.dem && l.rad && trail.length), RINGS = 48;
+    const geo = even ? new THREE.SphereGeometry(1, l.rad.length, RINGS, 0, Math.PI * 2, 0, Math.PI / 2) : trail.length ? new THREE.SphereGeometry(1, l.spur ? 128 : 48, l.spur ? 40 : 24, 0, Math.PI * 2, 0, Math.PI / 2) : new THREE.SphereGeometry(1, 24, 10, 0, Math.PI * 2, 0, Math.PI / 2);
     const pos = geo.attributes.position;
+    if (even) for (let i = 0; i < pos.count; i++) {
+      const u = pos.getX(i), v = pos.getZ(i), r = Math.hypot(u, v);
+      if (r <= 0) continue;
+      const s = Math.max(1e-6, ((Math.asin(Math.min(1, r)) / (Math.PI / 2)) * RINGS - 1) / (RINGS - 1)); // (ring 1 on the top's edge, the last on the foot)
+      pos.setX(i, (u * s) / r); pos.setZ(i, (v * s) / r);
+    }
     const nearWtrail = (x, z, m, summit = false) => {
       for (const p of summit ? [...(l.wtrail || []), trail] : l.wtrail || []) for (let i = 1; i < p.length; i++) {
         const [ax, az] = p[i - 1], [bx, bz] = p[i], dx = bx - ax, dz = bz - az;
@@ -383,8 +396,8 @@ const OWN_BUILD = {
       return false;
     };
     // The trails every metre with their heights; for a vertex: [its distance
-    // to the nearest, the lowest trail height within a little more than
-    // that] (on a steep trail, the low side decides).
+    // to the nearest, the highest it may be: under every trail metre within
+    // the band, rising away from each].
     const samples = [];
     for (const p of [trail, ...(l.wtrail || [])]) for (let k = 1; k < p.length; k++) {
       const [ax, az] = p[k - 1], [bx, bz] = p[k], n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az)));
@@ -397,8 +410,12 @@ const OWN_BUILD = {
       const near = [], ci = Math.floor(x / C), cj = Math.floor(z / C);
       for (let i = ci - 1; i <= ci + 1; i++) for (let j = cj - 1; j <= cj + 1; j++) for (const q of cells.get(key(i, j)) || []) { const d = Math.hypot(q[0] - x, q[1] - z); if (d > C) continue; near.push([d, q[2]]); if (d < d0) d0 = d; }
       if (d0 >= TRAIL_CAP.band) return null;
+      // each trail metre within the band caps the vertex at its own height
+      // plus the rise away from it (the lowest of those): a trail lower down
+      // close by no longer pulls the ground down to its own level (it sank
+      // the slope up to 5 m under the city wall: Yozi 2026-12-05)
       let y = Infinity;
-      for (const [d, qy] of near) if (d < d0 + 4 && qy < y) y = qy;
+      for (const [d, qy] of near) if (d < TRAIL_CAP.band) y = Math.min(y, qy + TRAIL_CAP.rise * Math.max(0, d - TRAIL_CAP.flat));
       return [d0, y];
     };
     for (let i = 0; i < pos.count; i++) {
@@ -407,7 +424,7 @@ const OWN_BUILD = {
       // A little unevenness, not a smooth bowl; only ever lower than the
       // true slope where there is a trail, so the path is never buried.
       const n = Math.sin(i * 12.9898) * Math.sin(i * 4.1414);
-      const bump = hy > 0.5 && hy < sh.h - 1 ? (trail.length ? -Math.abs(n) * 0.04 - 0.01 : n * 0.08) * hy : 0;
+      const bump = hy > 0.5 && hy < sh.h - 1 ? (trail.length ? -Math.abs(n) * 0.4 - 0.1 : n * 0.08 * hy) : 0; // (m: up to 4 % of the height sank the slope up to 2.8 m under the wall, its trail and the station, the sky showing under them: Yozi 2026-12-05)
       // (and a little under the city wall's trail and its verges, so the
       // slope's big triangles never poke up through them: game/namsan-wall.js)
       const sink = l.wtrail && hy > 0.5 && nearWtrail(hx, hz, (l.wpathW || 3) / 2 + 6, true) ? 0.5 : 0;
@@ -417,8 +434,35 @@ const OWN_BUILD = {
       // was up to 3 m under the slope: Yozi 2026-11-18).
       let y1 = hy + bump - sink;
       const q = hy > 0 && nearest(hx, hz);
-      if (q && q[0] < TRAIL_CAP.band) y1 = Math.min(y1, q[1] - TRAIL_CAP.under + TRAIL_CAP.rise * Math.max(0, q[0] - TRAIL_CAP.flat));
+      if (q) y1 = Math.min(y1, q[1] - TRAIL_CAP.under);
       pos.setXYZ(i, hx, y1, hz);
+    }
+    // A triangle wide enough to span a trail can still bury it between its
+    // corners (the slope may rise steeply beside a trail now): wherever a
+    // trail metre lies under a triangle, its corners come down until the
+    // triangle is TRAIL_CAP.under below it there.
+    if (samples.length && geo.index) {
+      const ix = geo.index.array;
+      for (let pass = 0; pass < 3; pass++) {
+        let moved = false;
+        for (let t = 0; t < ix.length; t += 3) {
+          const a = ix[t], b = ix[t + 1], c = ix[t + 2];
+          const ax = pos.getX(a), az = pos.getZ(a), bx = pos.getX(b), bz = pos.getZ(b), cx = pos.getX(c), cz = pos.getZ(c);
+          const det = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz);
+          if (Math.abs(det) < 1e-9) continue;
+          const i0 = Math.floor(Math.min(ax, bx, cx) / C), i1 = Math.floor(Math.max(ax, bx, cx) / C), j0 = Math.floor(Math.min(az, bz, cz) / C), j1 = Math.floor(Math.max(az, bz, cz) / C);
+          for (let ci = i0; ci <= i1; ci++) for (let cj = j0; cj <= j1; cj++) for (const [qx, qz, qy] of cells.get(key(ci, cj)) || []) {
+            if (qy <= 0) continue;
+            const wa = ((bz - cz) * (qx - cx) + (cx - bx) * (qz - cz)) / det, wb = ((cz - az) * (qx - cx) + (ax - cx) * (qz - cz)) / det, wc = 1 - wa - wb;
+            if (wa < 0 || wb < 0 || wc < 0) continue;
+            const over = wa * pos.getY(a) + wb * pos.getY(b) + wc * pos.getY(c) - (qy - TRAIL_CAP.under);
+            if (over <= 0.01) continue;
+            for (const v of [a, b, c]) pos.setY(v, pos.getY(v) - over);
+            moved = true;
+          }
+        }
+        if (!moved) break;
+      }
     }
     geo.computeVertexNormals();
     g.add(new THREE.Mesh(geo, mat('#86b56f')));
@@ -438,7 +482,7 @@ const OWN_BUILD = {
 // How the slope is kept under the trails (core/landmarks.js namsan): within
 // band m of a trail a vertex is at most `under` m below the trail's height,
 // plus `rise` m for each metre past `flat` m from the trail's middle.
-export const TRAIL_CAP = { band: 18, flat: 2.5, under: 0.35, rise: 0.08 };
+export const TRAIL_CAP = { band: 18, flat: 3, under: 0.5, rise: 1 };
 
 // (The look-out tower itself: core/namsan-tower.js.)
 
@@ -501,17 +545,18 @@ function wall(g, l) {
 }
 
 // Cherry trees in blossom along a polyline (l.p, e.g. round Seokchon Lake):
-// one instanced mesh for the trunks and one for the pink crowns. With
-// l.seasonal (Yeouido's Yunjung-ro) they are only pink in spring (March to
-// May, Seoul time): green in summer, red and orange in autumn, and thin bare
-// crowns in winter.
+// one instanced mesh for the trunks and one for the pink crowns. They are
+// only pink in spring (March to May, Seoul time): green in summer, red and
+// orange in autumn, and thin bare crowns in winter. All of them follow the
+// date (Yozi 2026-12-06: Seokchon Lake was pink in December); only
+// seasonal: false keeps a row pink all year.
 export const BLOSSOM_COLORS = {
   spring: ['#ffc4dc', '#ffd6e6', '#ffb3d1', '#fff0f5'],
   summer: ['#7cc46e', '#8fcf7a', '#6fb85f', '#95c97d'],
   autumn: ['#e8892b', '#d9531f', '#f0a23a', '#c9401a'],
   winter: ['#9a8478', '#8a7468', '#a8968a', '#7f6c62'],
 };
-export const blossomSeason = (l, ms = Date.now()) => (l.seasonal ? seasonAt(ms) : 'spring');
+export const blossomSeason = (l, ms = Date.now()) => (l.seasonal === false ? 'spring' : seasonAt(ms));
 function blossoms(g, l) {
   const season = blossomSeason(l);
   const spots = [];

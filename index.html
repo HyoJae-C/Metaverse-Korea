@@ -49,6 +49,7 @@
     <noscript>
       <h1>Modu Seoul</h1>
       <p>A free 3D virtual trip to Seoul, Korea, in your web browser. Walk Seongsu-dong, Hongdae and Itaewon, shop in sample stores, visit cafés and practise Korean. Please turn on JavaScript to play.</p>
+      <p><a href="guide/">Seoul neighbourhood guide</a> · <a href="guide/how-to-play/">How to play</a> · <a href="guide/faq/">FAQ</a> · <a href="guide/updates/">Updates</a></p>
       <p><a href="about/">About</a> · <a href="about/ko/">한국어</a> · <a href="about/ja/">日本語</a> · <a href="about/zh-hans/">简体中文</a> · <a href="about/zh-hant/">繁體中文</a> · <a href="about/es/">Español</a></p>
     </noscript>
     <canvas id="scene"></canvas>
@@ -142,9 +143,16 @@
       </div>
       <div class="piece-bar" id="piece-bar" hidden>
         <strong id="piece-name"></strong>
+        <button class="chip" id="piece-rotate-back" aria-label="Rotate the other way">↺</button>
         <button class="chip" id="piece-rotate">🔄 <span data-i18n="home.rotate"></span></button>
         <button class="chip" id="piece-move">✋ <span id="piece-move-label" data-i18n="home.carry"></span></button>
         <button class="chip" id="piece-remove">🗑️ <span data-i18n="home.remove"></span></button>
+        <div class="piece-pad" id="piece-pad">
+          <button class="chip" data-nudge="left" aria-label="Move left">◀</button>
+          <button class="chip" data-nudge="up" aria-label="Move away">▲</button>
+          <button class="chip" data-nudge="down" aria-label="Move closer">▼</button>
+          <button class="chip" data-nudge="right" aria-label="Move right">▶</button>
+        </div>
         <button class="sheet-x" id="piece-close" aria-label="Close">✕</button>
       </div>
       <div class="sheet" id="wallet-panel" hidden>
@@ -156,6 +164,7 @@
           <span class="pay-card-label" data-i18n="ledger.balance"></span>
           <p class="wallet-balance"><b id="wallet-coins">₩0</b></p>
         </div>
+        <div class="wallet-assets" id="wallet-assets" aria-live="polite" hidden></div>
         <button class="chip ledger-btn" id="ledger-btn">📒 <span data-i18n="ledger.title"></span></button>
         <button class="primary" id="ad-btn">▶️ <span id="ad-label"></span></button>
         <p class="fine" id="ad-left"></p>
@@ -186,6 +195,7 @@
         <strong class="items-title" id="wallet-items-title" hidden>🗂️ <span class="bag-owned"></span></strong>
         <div class="items-list" id="wallet-items"></div>
       </div>
+      <div class="sheet bag-panel style-panel" id="style-panel" hidden></div>
       <div class="sheet board-panel" id="board-panel" hidden></div>
       <div class="sheet board-panel love-lock-panel" id="love-lock-panel" role="dialog" aria-modal="false" hidden></div>
       <div class="sheet board-panel love-lock-panel wish-panel" id="wish-panel" role="dialog" aria-modal="false" hidden></div>
@@ -243,7 +253,6 @@
       </div>
       <!-- Ordering practice (filled in by ui/order-ui.js) -->
       <div class="sheet order-panel" id="order-panel" hidden></div>
-      <div class="sheet order-panel grill-panel" id="grill-panel" hidden></div>
       <div class="sheet order-panel lp-panel" id="lp-panel" hidden></div>
       <div class="sheet order-panel route-panel" id="route-panel" hidden></div>
       <div class="sheet order-panel fish-panel" id="fish-panel" hidden></div>
@@ -263,7 +272,7 @@
       <div class="sheet order-panel fish-panel" id="resale-panel" hidden></div>
       <div class="sheet order-panel museum-panel" id="museum-panel" hidden></div>
       <div class="sheet order-panel beauty-panel" id="beauty-panel" hidden></div>
-      <div class="sheet order-panel counter-panel" id="counter-panel" hidden></div>
+      <div class="sheet order-panel counter-panel buy-look buy-band" id="counter-panel" hidden></div>
       <div class="sheet order-panel lp-panel" id="kpop-panel" hidden></div>
       <div class="sheet order-panel game-panel" id="pocha-panel" hidden></div>
       <div class="sheet order-panel game-panel" id="job-panel" hidden></div>
@@ -326,12 +335,12 @@
           <button class="primary" id="hat-save" data-i18n="hat.save"></button>
         </div>
       </div>
-      <div class="sheet" id="product-panel" hidden>
+      <div class="sheet buy-look buy-band" id="product-panel" hidden>
         <button class="sheet-x" id="product-close" aria-label="Close">✕</button>
         <div class="product-head">
           <span class="product-icon" id="product-icon"></span>
           <div>
-            <strong id="product-name"></strong>
+            <strong class="buy-outline" id="product-name"></strong>
             <span id="product-name-ko"></span>
             <b id="product-price"></b>
           </div>
@@ -399,28 +408,30 @@
       · <a href="privacy.html" target="_blank" rel="noopener" data-i18n="credit.privacy"></a>
       · <a href="terms.html" target="_blank" rel="noopener" data-i18n="credit.terms"></a>
       · <a href="about/" target="_blank" rel="noopener" data-i18n="credit.about"></a>
+      · <a href="guide/" target="_blank" rel="noopener" data-i18n="credit.guide"></a>
     </div>
 
     <!-- Taxi ride: a short scene from the back seat, then you are dropped off. -->
     <div class="taxi-ride" id="taxi-ride" hidden>
       <div class="taxi-window">
-        <div class="taxi-city taxi-far"></div>
-        <div class="taxi-city taxi-near"></div>
-        <div class="taxi-road"></div>
+        <div class="taxi-street"></div>
+        <div class="taxi-mirror" aria-hidden="true"></div>
         <div class="taxi-shop" id="taxi-shop" hidden>
           <strong id="taxi-shop-name"></strong>
           <small id="taxi-shop-where"></small>
           <span id="taxi-shop-line"></span>
         </div>
+        <div class="taxi-dash"></div>
+        <div class="taxi-seats"></div>
       </div>
       <div class="taxi-cabin">
-        <div class="taxi-driver">🧑‍✈️</div>
         <div class="taxi-say" id="taxi-say">
           <strong id="taxi-ko"></strong>
           <small id="taxi-rom"></small>
           <small id="taxi-tr"></small>
         </div>
         <p class="taxi-dest" id="taxi-dest"></p>
+        <div class="taxi-trip" aria-hidden="true"><i></i><b>🚕</b></div>
       </div>
     </div>
 
@@ -511,7 +522,7 @@
 
     <!-- Cart -->
     <div class="overlay dim" id="cart-panel" hidden>
-      <div class="panel small cart">
+      <div class="panel small cart buy-look">
         <button class="sheet-x" id="cart-close" aria-label="Close">✕</button>
         <h2 data-i18n="cart.title"></h2>
         <div id="cart-list"></div>

@@ -127,6 +127,26 @@ try {
   await g.waitForFunction(() => __mk.decorAt().find((i) => i[0] === 'tv')[5], null, { timeout: 8000 });
   if ((await g.evaluate(() => __mk.choices() || [__mk.action()])).some((c) => c && c.startsWith('🔧'))) throw new Error('a guest can call the installer');
 
+  step = 'the host switches the room lights off: dark for the guest too, and no switch for the guest';
+  // (Yozi 2026-12-06: a friend sees the room as its owner has it.)
+  const atSwitch = (p) => p.evaluate(() => { const [, d] = __mk.roomSize(); __mk.goto(2.1, d / 2 - 0.7, 0); });
+  const flip = async (mark) => {
+    await atSwitch(h);
+    await h.waitForFunction((m) => [__mk.action(), ...(__mk.choices() || [])].some((c) => c && c.startsWith(m)), mark, { timeout: 8000 });
+    await h.evaluate((m) => { const c = __mk.choices(); if (c) __mk.pick(c.findIndex((l) => l.startsWith(m))); else document.getElementById('action-btn').click(); }, mark);
+  };
+  await g.waitForFunction(() => __mk.roomLit() > 0.5, null, { timeout: 8000 });
+  await flip('🌙');
+  await h.waitForFunction(() => __mk.roomLit() < 0.2, null, { timeout: 8000 });
+  await g.waitForFunction(() => __mk.roomLit() >= 0 && __mk.roomLit() < 0.2, null, { timeout: 8000 });
+  if (shotDir) { await g.waitForTimeout(600); await g.screenshot({ path: shotDir + '/visit-dark.png' }); }
+  await atSwitch(g);
+  await g.waitForTimeout(800);
+  if ((await g.evaluate(() => __mk.choices() || [__mk.action()])).some((c) => c && /^(💡|🌙)/.test(c))) throw new Error('a guest can switch the room lights');
+  await flip('💡');
+  await g.waitForFunction(() => __mk.roomLit() > 0.5, null, { timeout: 8000 });
+  await h.evaluate(() => { __mk.goto(0, 2, 0); }); await g.evaluate(() => { __mk.goto(0.5, 2, 0); });
+
   step = 'the host sets a coffee out on the table; the guest drinks it there';
   // (Yozi 2026-12-01: food on a table for a visiting friend. It comes off the host's table and never goes into the guest's bag.)
   const atTable = async (p) => {
@@ -164,21 +184,25 @@ try {
   step = 'carried piece: squares on the floor, green where it fits, red over the sofa';
   await h.waitForFunction(() => __mk.carrySpot().footprint, null, { timeout: 10000 });
   if (!(await h.evaluate(() => __mk.carrySpot().grid))) throw new Error('no floor squares while carrying');
-  await h.evaluate(() => { const s = __mk.decorAt().find((i) => i[0] === 'sofa'); __mk.goto(s[1], s[2] - 0.85, 0); }); // (the plant goes 0.85 m ahead: its half plus a step)
+  // (It keeps the side of me it was picked up on, 0.85 m away: its half plus a step. Turning doesn't move it, Yozi 2026-12-06.)
+  const side = await h.evaluate(() => { const [mx, mz] = __mk.me(), p = __mk.decorAt().find((i) => i[0] === 'plant'), dx = p[1] - mx, dz = p[2] - mz; return Math.abs(dx) > Math.abs(dz) ? [Math.sign(dx) * 0.85, 0] : [0, Math.sign(dz) * 0.85]; });
+  const carryTo = (x, z) => h.evaluate(([x, z, ox, oz]) => __mk.goto(x - ox, z - oz, __mk.me()[2] + 1), [x, z, ...side]); // (turned a little each time, too)
+  await carryTo(...(await h.evaluate(() => __mk.decorAt().find((i) => i[0] === 'sofa').slice(1, 3))));
   await h.waitForFunction(() => __mk.carrySpot().footprint === 'red', null, { timeout: 10000 });
   if (shotDir) { await h.evaluate(() => __mk.cam({ dist: 6, pitch: 0.9, yaw: __mk.camYaw() + 0.9 })); await h.waitForTimeout(600); await h.screenshot({ path: shotDir + '/carry-red.png' }); }
   step = 'carried piece goes right up against a wall, green';
-  await h.evaluate(() => { const [w] = __mk.roomSize(); __mk.goto(w / 2 - 0.6, 0, Math.PI / 2); }); // facing the east wall, close to it
+  const [rw, rd] = await h.evaluate(() => __mk.roomSize());
+  await carryTo(rw / 2 + 0.25, 0); // into the east wall
   await h.waitForFunction(() => { const [w] = __mk.roomSize(), p = __mk.decorAt().find((i) => i[0] === 'plant'); return Math.abs(p[1] - (w / 2 - 0.28)) < 0.02 && __mk.carrySpot().footprint === 'green'; }, null, { timeout: 10000 })
     .catch(async () => { throw new Error('not flush with the wall: ' + JSON.stringify(await h.evaluate(() => [__mk.roomSize(), __mk.decorAt().find((i) => i[0] === 'plant'), __mk.carrySpot()]))); });
   step = 'flush with the door wall too, but not in front of the door';
-  await h.evaluate(() => { const [w, d] = __mk.roomSize(); __mk.goto(w / 2 - 1, d / 2 - 0.6, 0); }); // facing the door wall, away from the door
+  await carryTo(rw / 2 - 1, rd / 2 + 0.25); // into the door wall, away from the door
   await h.waitForFunction(() => { const [, d] = __mk.roomSize(), p = __mk.decorAt().find((i) => i[0] === 'plant'); return Math.abs(p[2] - (d / 2 - 0.28)) < 0.02 && __mk.carrySpot().footprint === 'green'; }, null, { timeout: 10000 })
     .catch(async () => { throw new Error('not flush with the door wall: ' + JSON.stringify(await h.evaluate(() => [__mk.roomSize(), __mk.decorAt().find((i) => i[0] === 'plant')]))); });
-  await h.evaluate(() => { const [, d] = __mk.roomSize(); __mk.goto(0, d / 2 - 0.6, 0); }); // at the door
+  await carryTo(0, rd / 2 + 0.25); // at the door
   await h.waitForFunction(() => { const [, d] = __mk.roomSize(), p = __mk.decorAt().find((i) => i[0] === 'plant'); return p[2] < d / 2 - 1.6; }, null, { timeout: 10000 })
     .catch(async () => { throw new Error('in front of the door: ' + JSON.stringify(await h.evaluate(() => __mk.decorAt().find((i) => i[0] === 'plant')))); });
-  await h.evaluate(([x, z]) => __mk.goto(x + 0.9, z + 1.2, -Math.PI / 2), plantAt);
+  await carryTo(plantAt[0] + 0.05, plantAt[1] + 1.2);
   await h.waitForFunction(() => __mk.action()?.startsWith('📍'), null, { timeout: 5000 });
   await h.waitForFunction(() => __mk.carrySpot().footprint === 'green', null, { timeout: 10000 });
   if (shotDir) { await h.evaluate(() => __mk.cam({ dist: 6, pitch: 0.9, yaw: __mk.camYaw() + 0.9 })); await h.waitForTimeout(600); await h.screenshot({ path: shotDir + '/carry-green.png' }); }
@@ -187,7 +211,9 @@ try {
   if (moved[3] || Math.hypot(moved[1] - plantAt[0], moved[2] - plantAt[1]) < 0.5) throw new Error('plant not put down somewhere new: ' + moved + ' was ' + plantAt);
   if (await h.isVisible('#piece-bar')) throw new Error('piece bar still open after putting down');
   if (Object.values(await h.evaluate(() => __mk.carrySpot())).some(Boolean)) throw new Error('squares or footprint left after putting down');
-  if ([moved[1], moved[2]].some((v) => Math.abs(v * 4 - Math.round(v * 4)) > 0.01)) throw new Error('not on the 25 cm step: ' + moved);
+  // (Yozi 2026-12-05: a carried piece goes one floor square at a time, its edge on the floor's lines; against a wall it stands 3 cm clear.)
+  const room = await h.evaluate(() => __mk.roomSize());
+  if ([[moved[1], room[0]], [moved[2], room[1]]].some(([v, len]) => { const e = (v - 0.25 + len / 2) * 2; return Math.abs(e - Math.round(e)) > 0.07; })) throw new Error('its edge is not on the floor squares: ' + moved);
   if (shotDir) await h.screenshot({ path: shotDir + '/piece-moved.png' });
 
   step = 'host removes a piece from the room, the guest sees it';

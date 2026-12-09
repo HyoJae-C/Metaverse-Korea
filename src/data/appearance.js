@@ -13,6 +13,7 @@
 
 import { PACK } from './characters/index.js';
 import { emblemById, nameColorById } from '../core/emblems.js';
+import { isTitle } from '../core/titles.js';
 import { skirtById } from './skirts.js';
 import { TEAM_LIST } from './ballpark-teams.js';
 import { glowLeft } from '../core/glow.js';
@@ -222,6 +223,9 @@ export const ACCESSORIES = {
     // Animal-ear headbands from Nyang Meong To Pan (core/animal-wear.js):
     // color the ears and band, inner the inside of the ears.
     ...ANIMAL_LOOKS.map((a) => ({ id: 'ears-' + a.id, shape: 'ears', animal: a.animal, emoji: a.emoji, color: a.color, inner: a.inner, band: a.band ?? a.color })),
+    // Pop-up B (Seongsu), limited-time for Christmas (core/xmas-wear.js).
+    { id: 'santa-hat', shape: 'santa', emoji: '🎅', color: 0xd7262e },
+    { id: 'antlers', shape: 'antlers', emoji: '🦌', color: 0x8a5a35, band: 0x5a3a22, ear: 0xa8774c },
   ],
   face: [
     { id: 'glasses', emoji: '👓', color: 0x4a3f35 },
@@ -233,6 +237,9 @@ export const ACCESSORIES = {
     { id: 'sunglasses-brown', shape: 'sunglasses', emoji: '🕶️', color: 0x6b4a2f, lens: 0x8a5a32, tint: 0.85 },
     { id: 'sunglasses-pink', shape: 'sunglasses', emoji: '🕶️', color: 0xf6f1e7, lens: 0xff6fa8, tint: 0.8 },
     { id: 'sunglasses-blue', shape: 'sunglasses', emoji: '🕶️', color: 0xd9dde2, lens: 0x3f7fd6, tint: 0.8 },
+    // Pop-up B (Seongsu), limited-time for Christmas (core/xmas-wear.js).
+    { id: 'santa-beard', shape: 'beard', emoji: '🧔', color: 0xfbfaf6 },
+    { id: 'rudolph-nose', shape: 'nose', emoji: '🔴', color: 0xe0202a },
   ],
   // Earrings (the earring shops): a pair, one on each ear.
   ear: [
@@ -267,6 +274,9 @@ export const ACCESSORIES = {
   // paw pads' colour).
   // A knot bracelet (KNOT_COLORS, KNOTS) goes in the same slot, on the left wrist.
   hand: [
+    // Pop-up B (core/xmas-wear.js makeMitten).
+    { id: 'santa-gloves', shape: 'mitten', emoji: '🧤', color: 0xfbfaf6, cuff: 0xfbfaf6 },
+    { id: 'rudolph-gloves', shape: 'mitten', emoji: '🦌', color: 0x9a6a44, cuff: 0xefdcbc, hoof: 0x3a2618 },
     ...ANIMAL_LOOKS.map((a) => ({ id: 'paws-' + a.id, shape: 'paws', animal: a.animal, emoji: a.emoji, color: a.color, pad: a.pad })),
     ...Object.entries(KNOT_COLORS).flatMap(([c, k]) => Object.keys(KNOTS).map((knot) => ({ id: `knot-${c}-${knot}`, shape: 'bracelet', knot, emoji: '🎀', color: k.color }))),
   ],
@@ -344,6 +354,7 @@ export function sanitizeLook(raw) {
   if (typeof raw.emblem === 'string' && emblemById(raw.emblem)) look.emblem = raw.emblem; // name tag
   if (typeof raw.nameColor === 'string' && nameColorById(raw.nameColor)) look.nameColor = raw.nameColor;
   if (raw.op === true) look.op = true; // asks for the operator badge (checked on the server)
+  if (isTitle(raw.ttl)) look.ttl = raw.ttl; // a weekly title over the name tag (checked on the server, core/titles.js)
   return look;
 }
 
