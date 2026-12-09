@@ -299,10 +299,12 @@ export class RemotePlayers {
     return { position: { x: p.target.x + (p.vx || 0) * ahead, z: p.target.z + (p.vz || 0) * ahead }, rotation: { y: p.ch.root.rotation.y } };
   }
 
-  emote(id, anim, emoji) {
+  // dance: a move from core/dance-moves.js (a dance learned at the academy).
+  emote(id, anim, emoji, dance, beats) {
     const p = this.players.get(id);
     if (!p || p.hidden) return;
-    if (anim) p.ch.play(anim);
+    if (dance) p.ch.dance(dance, beats);
+    else if (anim) p.ch.play(anim);
     showBubble(p, this.layer, emoji);
   }
 

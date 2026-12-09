@@ -1881,7 +1881,7 @@ async function joinRoom(room, roomScene, area = null) {
       if (typeof e === 'string' && e.startsWith('fc:')) { const fcm = parseContest(e); if (fcm) fishContest.onMsg(id, fcm); return; } // a fishing contest with a friend (game/fish-contest.js)
       if (parseHi5(e)) { if (parseHi5(e) === myId && !safety.isBlocked(id, others.nameOf(id))) onHi5(id); return; }
       const em = getEmote(e);
-      if (em && !safety.isBlocked(id, others.nameOf(id))) others.emote(id, em.anim, em.emoji); // ignore unknown emotes
+      if (em && !safety.isBlocked(id, others.nameOf(id))) others.emote(id, em.anim, em.emoji, em.dance, em.beats); // ignore unknown emotes
     },
     onLook: (id, look) => others.setLook(id, look),
     // serverName: the sender's real name, when the server sent it
@@ -3097,6 +3097,14 @@ const invest = lazyPanel(() => import('./game/invest.js').then(({ createInvest }
   get interior() { return interior; }, get wallet() { return wallet; }, get sfx() { return sfx; }, cloud, shop, refreshWallet,
   get home() { return mode === 'store' ? decorGame.decor : null; }, // (the home computer)
 })), { clerkLabel: () => '📈', actionLabel: () => '📈' });
+// Modu Dance Academy (game/dance-academy.js): downloaded when you walk in.
+// Operators only for now ("준비 중" for everyone else, Yozi 2026-12-10); the
+// server says the same (dance_settings.ops_only, supabase/095_dance.sql).
+const danceAcademyOpen = () => onlineOp || !!testRoom;
+const danceAcademy = lazyPanel(() => import('./game/dance-academy.js').then(({ createDanceAcademy }) => createDanceAcademy({
+  get interior() { return interior; }, get wallet() { return wallet; }, get sfx() { return sfx; }, get me() { return me; }, get clerk() { return clerk; }, get net() { return net; },
+  cloud, refreshWallet, toast: (msg) => shop.toast(msg), pulse: () => clubPulse(), isOp: () => onlineOp || !!testRoom,
+})));
 // What you can ride: the share bike always, plus owned vehicles.
 const RIDES = [
   { kind: 1, emoji: '🚲', label: 'ride.bike' },
@@ -3213,7 +3221,7 @@ function enterStore(item, walkIn = null) {
   $('guide').hidden = true;
   if (guide?.kind === 'store' && guide.id === store.id) clearGuide();
   if (built.clerk && !built.clerkNpc) {
-    built.clerkNpc = makeNpc($('labels'), store.category === 'school' ? teacherLabel() : store.workshop === 'tarot' ? '🔮 ' + L(tarotGame().TAROT_TEXT.reader) : store.workshop === 'kimchi' ? '👵 ' + L(KIMCHI_TEXT.teacher) : store.workshop === 'kimchi-buy' ? '👵 ' + MARKET_L('boss') : ['japchae', 'kimbap', 'tteok', 'bibimbap'].includes(store.workshop) ? '👨‍🍳 ' + L(JAPCHAE_TEXT.teacher) : store.category === 'club' ? 'DJ' : store.category === 'bar' ? L(BARTENDER) : store.workshop === 'info' ? '🎮 ' + L(INFO_TEXT.gameGuide) : store.category === 'memorial' ? 'ℹ️ ' + L(roomKit().MEMORIAL_TEXT.guide) : store.workshop === 'pool' ? '🛟 ' + L(roomKit().POOL_TEXT.lifeguard) : store.workshop === 'bank' ? bankGame.tellerLabel() : store.workshop === 'invest' ? invest.clerkLabel() : CRAFT[store.craft] ? '🛠️ ' + L(BK_TEXT.master) : t('npc.clerk'), store.category === 'memorial' ? roomKit().GUIDE_LOOK : store.workshop === 'pool' ? roomKit().LIFEGUARD_LOOK : store.workshop === 'themepark' ? { ...randomLook(), ...PARK_UNIFORM } : undefined);
+    built.clerkNpc = makeNpc($('labels'), store.category === 'school' ? teacherLabel() : store.workshop === 'tarot' ? '🔮 ' + L(tarotGame().TAROT_TEXT.reader) : store.workshop === 'kimchi' ? '👵 ' + L(KIMCHI_TEXT.teacher) : store.workshop === 'kimchi-buy' ? '👵 ' + MARKET_L('boss') : ['japchae', 'kimbap', 'tteok', 'bibimbap'].includes(store.workshop) ? '👨‍🍳 ' + L(JAPCHAE_TEXT.teacher) : store.category === 'club' ? 'DJ' : store.category === 'bar' ? L(BARTENDER) : store.workshop === 'info' ? '🎮 ' + L(INFO_TEXT.gameGuide) : store.category === 'memorial' ? 'ℹ️ ' + L(roomKit().MEMORIAL_TEXT.guide) : store.workshop === 'pool' ? '🛟 ' + L(roomKit().POOL_TEXT.lifeguard) : store.workshop === 'bank' ? bankGame.tellerLabel() : store.workshop === 'invest' ? invest.clerkLabel() : store.workshop === 'dance' ? '💃 ' + t('dance.teacher') : CRAFT[store.craft] ? '🛠️ ' + L(BK_TEXT.master) : t('npc.clerk'), store.category === 'memorial' ? roomKit().GUIDE_LOOK : store.workshop === 'pool' ? roomKit().LIFEGUARD_LOOK : store.workshop === 'themepark' ? { ...randomLook(), ...PARK_UNIFORM } : undefined);
     built.clerkNpc.ch.root.position.set(built.clerk.x, built.clerk.y || 0, built.clerk.z);
     // A roaming clerk starts on the shop floor, in front of the counter (all
     // the displays are on that side, so the walk never cuts through it).
@@ -3309,6 +3317,7 @@ function enterStore(item, walkIn = null) {
       o.tag.style.visibility = 'hidden';
       o.ch.root.position.set(s.x, 0, s.z);
       o.ch.root.rotation.y = s.ry;
+      if (s.act) o.ch.activity(s.act); // (the dance academy's class, dancing)
       built.scene.add(o.ch.root);
       return o;
     });
@@ -3420,6 +3429,7 @@ function enterStore(item, walkIn = null) {
   if (built.massNpcs) { enterMusicCafe('organ'); shop.toast(L(roomKit().CATHEDRAL_TEXT.welcome)); } // the cathedral: its organ, softly
   if (built.stageShow) { enterMusicCafe('concert'); built.stageShow.enter(); document.body.classList.add('in-show'); } // the Opera Theater: only the orchestra plays
   if (store.genre) enterClub(store.genre);
+  if (store.workshop === 'dance') danceAcademy.enter();
   if (store.workshop === 'livecafe') liveStage.enter();
   const quiet = store.category === 'library';
   const museum = store.category === 'museum';
@@ -3657,6 +3667,7 @@ function leaveStore(walkOut = false) {
   leaveMusicCafe();
   leaveKpopCafe();
   leaveClub();
+  if (danceAcademy.loaded) danceAcademy.leave();
   // Every name tag and bubble this room put on screen goes with it (Another
   // Land's ride attendants and guests, the bar regulars, the yoga class),
   // or they'd hang over the street where they last stood.
@@ -7604,6 +7615,8 @@ function updateAction(p, tSec) {
       next = { key: 'market', label: '🐟 ' + t('fish.sellOpen'), run: () => openMarket() };
     } else if (interior.store.resale && clerk && Math.hypot(p.x - clerk.ch.root.position.x, p.z - clerk.ch.root.position.z) < 2.6) {
       next = { key: 'resale', label: '♻️ ' + L(roomKit().RESALE_TEXT.open), run: () => { clerk.ch.wave(); resaleUi.show(); } };
+    } else if (interior.store.workshop === 'dance' && clerk && Math.hypot(p.x - clerk.ch.root.position.x, p.z - clerk.ch.root.position.z) < 3) {
+      next = { key: 'dance', label: '💃 ' + t('dance.open'), run: () => { clerk.ch.wave(); if (!danceAcademyOpen()) { shop.toast(t('dance.soon')); return; } danceAcademy.openDesk(); } };
     } else if (interior.store.usedFurniture && clerk && Math.hypot(p.x - clerk.ch.root.position.x, p.z - clerk.ch.root.position.z) < 2.6) {
       next = { key: 'usedf', label: '🪑 ' + t('usedf.open'), run: () => { clerk.ch.wave(); usedFurnUi.show(); } };
     } else if (clubs.clubState && clerk && Math.hypot(p.x - clerk.ch.root.position.x, p.z - clerk.ch.root.position.z) < 4.5) {
@@ -8383,6 +8396,7 @@ if (new URLSearchParams(location.search).has('debug')) {
     onlineAll: () => onlineAll, // the server's count of everyone on the map (0: none yet)
     onlineToday: () => onlineToday, // accounts seen since midnight KST (0: unknown)
     enter: (id) => enterStore(storefronts.get(id)),
+    dance: danceAcademy, // Modu Dance Academy (game/dance-academy.js), for tests
     openBeauty: (kind) => openBeauty(kind), // (the mirror panel without walking to the chair)
     seoulDal: () => ({ busy: seoulDal.busy, y: +me.root.position.y.toFixed(2), at: [+me.root.position.x.toFixed(1), +me.root.position.z.toFixed(1)], coins: wallet.coins }),
     usedRack, // the second-hand rack (game/used-rack.js), for tests
