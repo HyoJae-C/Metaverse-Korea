@@ -1801,4 +1801,5 @@ export const PT = {
   "escape.prop.safe": "Um velho cofre de ferro. O disco girou tanto que os números estão gastos.",
   "escape.prop.backdoor": "A porta dos fundos para o beco. Uma fechadura de quatro dígitos e quatro marcas redondas do tamanho de um carimbo.",
   "escape.prop.line": "Folhas num varal de secagem: páginas de um livro ilustrado, penduradas em ordem. O último prendedor está vazio.",
+  "escape.say.jigsaw": "Arraste os pedaços para o tabuleiro para remontar o pedido.",
 };

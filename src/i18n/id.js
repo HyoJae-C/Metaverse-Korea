@@ -1809,4 +1809,5 @@ export const ID = {
   "escape.prop.safe": "Brankas besi tua. Putarannya begitu sering diputar hingga angkanya aus.",
   "escape.prop.backdoor": "Pintu belakang ke gang. Kunci empat angka, dan empat bekas bundar seukuran stempel.",
   "escape.prop.line": "Lembaran di tali jemur: halaman buku bergambar, digantung berurutan. Jepitan terakhir kosong.",
+  "escape.say.jigsaw": "Seret potongan ke papan untuk menyatukan kembali pesanan.",
 };

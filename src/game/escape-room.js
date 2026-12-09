@@ -55,6 +55,13 @@ const STYLE = `
 .esc-tin small { display: block; font-size: 22px; }
 .esc-item { margin: 8px 0; padding: 10px 12px; border-radius: 12px; background: #fff; border: 2px solid rgba(0, 0, 0, 0.06); }
 .esc-item > b { display: block; margin-bottom: 4px; }
+.esc-board { display: grid; grid-template-columns: repeat(3, 84px); gap: 3px; width: max-content; margin: 10px auto 6px; padding: 6px; border-radius: 10px; background: #23262b; }
+.esc-slot { width: 84px; height: 84px; border-radius: 4px; background: rgba(255, 255, 255, 0.08); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.12); }
+.esc-tray { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; min-height: 96px; margin: 6px 0; padding: 6px; border-radius: 10px; background: rgba(0, 0, 0, 0.06); }
+.esc-piece { position: relative; width: 84px; height: 84px; border-radius: 3px; background-size: 252px 168px; box-shadow: 0 2px 4px rgba(0, 0, 0, 0.35); touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+.esc-tray .esc-piece:nth-child(odd) { rotate: -4deg; }
+.esc-tray .esc-piece:nth-child(even) { rotate: 5deg; }
+.esc-piece.drag { z-index: 9; cursor: grabbing; rotate: 0deg !important; box-shadow: 0 8px 14px rgba(0, 0, 0, 0.45); }
 .esc-big { font-size: 30px; text-align: center; letter-spacing: 3px; }
 .esc-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; width: 108px; padding: 6px; border-radius: 10px; background: #fdf6e0; box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.12); }
 .esc-grid i { aspect-ratio: 1; border-radius: 4px; background: rgba(0, 0, 0, 0.05); }
@@ -96,9 +103,9 @@ export function createEscapeRoom(game) {
   panel.hidden = true;
   const hud = el('div', 'esc-hud');
   hud.hidden = true;
-  const clock = el('span', 'clock'), dots = el('span', 'dots'), bagBtn = el('button', null, '🎒'), hintBtn = el('button', null, '💡'), quitBtn = el('button', null, '🏳️');
+  const clock = el('span', 'clock'), dots = el('span', 'dots'), hintBtn = el('button', null, '💡'), quitBtn = el('button', null, '🏳️');
   for (let i = 0; i < PUZZLES; i++) dots.append(el('i'));
-  hud.append(clock, dots, bagBtn, hintBtn, quitBtn);
+  hud.append(clock, dots, hintBtn, quitBtn);
   const root = document.getElementById('hud') || document.body;
   root.append(panel, hud);
 
@@ -319,11 +326,81 @@ export function createEscapeRoom(game) {
     }
     return r;
   }
+  // The torn order. Its pieces are put together by dragging them onto the
+  // board (how they lie is this player's own: the number on it is still
+  // judged by the keeper); until then the number cannot be read.
+  let jig = { run: null, slots: Array(6).fill(null) };
+  const jigOf = () => { const id = run()?.id; if (jig.run !== id) jig = { run: id, slots: Array(6).fill(null) }; return jig; };
+  const jigDone = () => jigOf().slots.every((pc, i) => pc === i);
+  function slipImage(c) {
+    const cv = document.createElement('canvas');
+    cv.width = 504; cv.height = 336;
+    const g = cv.getContext('2d');
+    g.fillStyle = '#efe7d2'; g.fillRect(0, 0, 504, 336);
+    g.strokeStyle = '#8a7a5a'; g.lineWidth = 6; g.strokeRect(10, 10, 484, 316);
+    g.lineWidth = 2; g.beginPath(); g.moveTo(24, 176); g.lineTo(480, 176); g.stroke();
+    g.fillStyle = '#4a3520'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = '900 30px system-ui, sans-serif'; g.fillText('No.', 50, 40);
+    g.font = '900 96px system-ui, sans-serif';
+    c.slip.no.forEach((d, i) => { if (d != null) g.fillText(d, 84 + i * 168, 104); });
+    g.font = '900 44px system-ui, sans-serif';
+    if (c.slip.qty != null) g.fillText('📦 ' + c.slip.qty, 84, 256);
+    if (c.slip.size != null) g.fillText('📄 ' + c.slip.size, 252, 256);
+    g.font = '80px system-ui, sans-serif'; g.fillText('🐯', 420, 256);
+    return cv.toDataURL();
+  }
+  function jigsaw(c, onDone) {
+    const J = jigOf();
+    const have = [0, 1, 2].filter((i) => c.slip.no[i] != null);
+    if (c.slip.qty != null) have.push(3);
+    if (c.slip.size != null) have.push(4);
+    if (c.found.length > have.length) have.push(5);
+    J.slots = J.slots.map((pc) => (have.includes(pc) ? pc : null));
+    const url = slipImage(c);
+    const board = el('div', 'esc-board'), tray = el('div', 'esc-tray');
+    function piece(j) {
+      const d = el('div', 'esc-piece');
+      d.dataset.piece = j;
+      d.style.backgroundImage = `url(${url})`;
+      d.style.backgroundPosition = `${-(j % 3) * 84}px ${-Math.floor(j / 3) * 84}px`;
+      let from = null;
+      d.onpointerdown = (e) => { e.preventDefault(); from = [e.clientX, e.clientY]; d.setPointerCapture?.(e.pointerId); d.classList.add('drag'); };
+      d.onpointermove = (e) => { if (from) d.style.translate = `${e.clientX - from[0]}px ${e.clientY - from[1]}px`; };
+      d.onpointerup = d.onpointercancel = (e) => {
+        if (!from) return;
+        from = null;
+        d.style.pointerEvents = 'none'; // (what lies under the piece)
+        const to = document.elementFromPoint(e.clientX, e.clientY)?.closest?.('.esc-slot, .esc-tray');
+        const was = J.slots.indexOf(j);
+        if (to?.classList.contains('esc-slot')) {
+          const at = Number(to.dataset.slot), other = J.slots[at];
+          if (was >= 0) J.slots[was] = other; // (two pieces change places)
+          J.slots[at] = j;
+          game.sfx?.tock?.();
+        } else if (to && was >= 0) J.slots[was] = null;
+        draw();
+        if (jigDone()) { game.sfx?.reveal?.(); onDone?.(); }
+      };
+      return d;
+    }
+    function draw() {
+      board.replaceChildren();
+      for (let i = 0; i < 6; i++) {
+        const slot = el('div', 'esc-slot');
+        slot.dataset.slot = i;
+        if (J.slots[i] != null) slot.append(piece(J.slots[i]));
+        board.append(slot);
+      }
+      tray.replaceChildren(...have.filter((j) => !J.slots.includes(j)).sort((x, y) => ((x * 5 + 2) % 7) - ((y * 5 + 2) % 7)).map(piece));
+    }
+    draw();
+    return [board, tray, hint('🧩 ' + t('escape.pieces', { n: have.length }))];
+  }
   function slipView(c) {
-    const s = c.slip, n = c.found.length;
+    const s = c.slip, ok = jigDone();
     const box = el('div');
-    box.append(el('div', 'esc-read', 'No. ' + s.no.map((d) => d ?? '?').join('')),
-      table([[`📦 ${s.qty ?? '?'}`, `📄 ${s.size ?? '?'}`]], (x) => x), hint('🧩 ' + t('escape.pieces', { n })));
+    box.append(el('div', 'esc-read', 'No. ' + (ok ? s.no.join('') : '???')),
+      table([[`📦 ${(ok && s.qty) || '?'}`, `📄 ${(ok && s.size) || '?'}`]], (x) => x), hint('🧩 ' + t('escape.pieces', { n: c.found.length })));
     return box;
   }
   const ledgerTable = (c) => table(c.ledger, (x) => ['No. ' + x.no, '📦 ' + x.qty, '📄 ' + x.size, el('b', null, '▶ ' + x.store)]);
@@ -459,7 +536,10 @@ export function createEscapeRoom(game) {
     } else if (id === 'fuse') {
       if (ready(D, 7) && r.step < 3) out.push(stepButton('power'));
     } else if (id === 'gate') {
-      if (ready(D, 6)) out.push(slipView(c), say('slip'), ...lock({ k: 6, min: 3, max: 3 }));
+      if (ready(D, 6)) {
+        out.push(...jigsaw(c, () => { if (view?.kind === 'prop') drawProp(); }), say(jigDone() ? 'slip' : 'jigsaw'));
+        if (jigDone()) out.push(el('div', 'esc-read', 'No. ' + c.slip.no.join('')), ...lock({ k: 6, min: 3, max: 3 }));
+      }
     } else if (id === 'ledger') {
       wait(8);
       if (ready(D, 8)) out.push(ledgerTable(c), say('ledger'), ...lamp(c.ledger.some(Boolean)));
@@ -554,12 +634,11 @@ export function createEscapeRoom(game) {
     if (has(D, 1) && !has(D, 2)) item('📝', 'memo', el('div', 'esc-big', '🗝️ ▶ ' + MEMO_ICON[c.memo]), say('memo'));
     if (has(D, 2)) item('🗝️', 'key');
     if (has(D, 2) && !has(D, 6)) item('🧩', 'slip', slipView(c));
-    if (has(D, 6)) item('🧾', 'slip', el('div', 'esc-read', 'No. ' + c.slip.no.map((d) => d ?? '?').join('')), table([[`📦 ${c.order?.[0] ?? c.slip.qty ?? '?'}`, `📄 ${c.order?.[1] ?? c.slip.size ?? '?'}`]], (x) => x));
+    if (has(D, 6)) item('🧾', 'slip', el('div', 'esc-read', 'No. ' + c.slip.no.join('')), table([[`📦 ${c.order?.[0] ?? c.slip.qty ?? '?'}`, `📄 ${c.order?.[1] ?? c.slip.size ?? '?'}`]], (x) => x));
     if (has(D, 3) && !has(D, 7)) item('📖', 'manual', manualRow(c.manual));
     if (has(D, 7)) item('📜', 'page', say('page'));
     if (has(D, 8)) item('✉️', 'note', say('final'));
   }
-  bagBtn.onclick = showBag;
 
   // --- Hints, giving up, the end -------------------------------------------
   const HINT_PROPS = [['plate', 'mirror', 'desk'], ['cabinet'], KEY_PROPS, ['lighttable', 'cart', 'workbench'], ['inks', 'machine'], ['plate'], ['gate', ...PIECE_PROPS], ['fuse', 'cart', 'machine'], ['ledger', 'safe'], ['backdoor']];
@@ -694,6 +773,9 @@ export function createEscapeRoom(game) {
     get layout() { return room()?.layout || null; },
     get viewing() { return view?.q?.id || view?.kind || null; },
     refresh,
-    showProp, showBag, pull,
+    showProp, pull,
+    // The game's bag button: in a game it opens what the team has found
+    // (true), not my own bag.
+    bag() { if (!playing()) return false; if (view?.kind === 'bag') close(); else showBag(); return true; },
   };
 }

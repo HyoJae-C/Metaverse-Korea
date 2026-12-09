@@ -1809,4 +1809,5 @@ export const FR = {
   "escape.prop.safe": "Un vieux coffre en fer. Son cadran a tant tourné que les chiffres sont usés.",
   "escape.prop.backdoor": "La porte de derrière, vers la ruelle. Une serrure à quatre chiffres, et quatre marques rondes de la taille d'un tampon.",
   "escape.prop.line": "Des feuilles sur un fil de séchage : les pages d'un livre d'images, dans l'ordre. La dernière pince est vide.",
+  "escape.say.jigsaw": "Faites glisser les morceaux sur le plateau pour reconstituer la commande.",
 };

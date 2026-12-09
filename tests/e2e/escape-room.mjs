@@ -102,7 +102,7 @@ try {
   await open();
   await until(2);
   // 2 The note in the bag shows where the key is.
-  await page.click('.esc-hud button:text-is("🎒")');
+  await page.click('#bag-btn');
   await page.waitForSelector('.esc-item .esc-big');
   await shot('bag');
   const memo = await page.textContent('.esc-item .esc-big');
@@ -139,6 +139,18 @@ try {
   // 6 Six pieces of the torn order, somewhere in the workshop.
   for (const id of ['machine', 'inks', 'fuse', 'rolls', 'cutter', 'workbench', 'cart', 'lunch']) await look(id);
   await look('gate');
+  // The pieces lie in a heap: drag each onto its place on the board.
+  if (await page.isVisible('.esc-keys')) throw new Error('the lock shows before the order is put together');
+  for (let j = 0; j < 6; j++) {
+    const from = await page.locator(`.esc-tray .esc-piece[data-piece="${j}"]`).boundingBox();
+    const to = await page.locator(`.esc-slot[data-slot="${j}"]`).boundingBox();
+    await page.mouse.move(from.x + 40, from.y + 40);
+    await page.mouse.down();
+    await page.mouse.move(to.x + 42, to.y + 42, { steps: 6 });
+    if (j === 5) await shot('jigsaw');
+    await page.mouse.up();
+  }
+  await page.waitForSelector('.esc-keys');
   const no = (await page.textContent('.esc-read')).replace(/\D/g, '');
   if (no.length !== 3) throw new Error('the torn order reads ' + no);
   await shot('slip');
@@ -146,7 +158,7 @@ try {
   await open();
   await until(64);
   // 7 The press: the manual's three steps, then both levers (alone, one after the other).
-  await page.click('.esc-hud button:text-is("🎒")');
+  await page.click('#bag-btn');
   const manual = await page.textContent('.esc-item .esc-big');
   await shot('manual');
   const at = { '⚡': 'fuse', '📄': 'cart', '🔠': 'machine' };

@@ -1811,4 +1811,5 @@ export const EN = {
   "escape.prop.safe": "An old iron safe. Its dial has turned so often that the numbers are worn.",
   "escape.prop.backdoor": "The back door to the lane. A four-digit lock, and four round marks the size of a stamp.",
   "escape.prop.line": "Sheets on a drying line: pages of a picture book, hung in order. The last peg is empty.",
+  "escape.say.jigsaw": "Drag the pieces onto the board to put the order back together.",
 };

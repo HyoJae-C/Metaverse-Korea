@@ -2805,7 +2805,7 @@ function bagRideList() {
   }
   return list;
 }
-$('bag-btn').onclick = () => { if ($('bag-panel').hidden) { styleUi.hide(); bagUi.show(); } else bagUi.hide(); };
+$('bag-btn').onclick = () => { if (escapeRoom.loaded && escapeRoom.bag()) return; if ($('bag-panel').hidden) { styleUi.hide(); bagUi.show(); } else bagUi.hide(); }; // (in an escape game: that game's own bag)
 bagUi.styleWin = styleUi; styleUi.bagWin = bagUi; // 🪞 Style is a tab of the bag (ui/bag-ui.js tabsRow): clothes, perfume and makeup
 $('bag-btn').querySelector('small').textContent = L(BAG_TEXT.title);
 $('keys-bag').textContent = L(BAG_TEXT.title);
@@ -4517,7 +4517,7 @@ addEventListener('keydown', (e) => {
   // taking keys and the bag button is on screen.
   if (e.code === 'KeyB' && !e.repeat) {
     if (bagUi.open) bagUi.hide();
-    else if (!spaceBusy() && $('bag-btn').offsetParent) bagUi.show();
+    else if (!spaceBusy() && $('bag-btn').offsetParent) $('bag-btn').click();
   }
   if (e.code === 'Escape') {
     if (!$('route-panel').hidden) $('route-panel').hidden = true;

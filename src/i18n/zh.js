@@ -1812,4 +1812,5 @@ export const ZH = {
   "escape.prop.safe": "一只旧铁保险柜。转盘转过太多次，数字都磨掉了。",
   "escape.prop.backdoor": "通往巷子的后门。一把四位数的锁，还有四个印章大小的圆印。",
   "escape.prop.line": "晾线上挂着纸：图画书的书页按顺序挂着。最后一个夹子是空的。",
+  "escape.say.jigsaw": "把碎片拖到板上，把订单拼回去。",
 };

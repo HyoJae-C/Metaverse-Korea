@@ -1808,4 +1808,5 @@ export const ES = {
   "escape.prop.safe": "Una vieja caja fuerte de hierro. Su dial ha girado tanto que los números están gastados.",
   "escape.prop.backdoor": "La puerta trasera al callejón. Una cerradura de cuatro cifras y cuatro marcas redondas del tamaño de un sello.",
   "escape.prop.line": "Hojas en una cuerda de secado: páginas de un libro ilustrado, colgadas en orden. La última pinza está vacía.",
+  "escape.say.jigsaw": "Arrastra los trozos al tablero para recomponer el pedido.",
 };

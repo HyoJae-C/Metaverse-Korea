@@ -1809,4 +1809,5 @@ export const VI = {
   "escape.prop.safe": "Chiếc két sắt cũ. Núm xoay được vặn nhiều đến mức các con số đã mòn.",
   "escape.prop.backdoor": "Cửa sau ra ngõ. Một ổ khóa bốn số, và bốn vết tròn cỡ con dấu.",
   "escape.prop.line": "Những tờ giấy trên dây phơi: các trang truyện tranh treo theo thứ tự. Chiếc kẹp cuối cùng còn trống.",
+  "escape.say.jigsaw": "Kéo các mảnh lên bảng để ghép lại tờ đơn.",
 };
