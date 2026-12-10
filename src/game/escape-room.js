@@ -436,6 +436,7 @@ export function createEscapeRoom(game) {
     game.refreshWallet?.();
     game.sfx?.door?.();
     close();
+    seen.clear();
     lastState = 'playing'; lastDone = 0; // (the first look at the game is no news)
     await refresh();
     splash(true);
@@ -580,9 +581,35 @@ export function createEscapeRoom(game) {
     if (len) min = max = len;
     const read = el('div', 'esc-read');
     const ok = el('button', 'primary', t('escape.ok'));
-    let typed = [];
+    // On a thing with a close-up the lock is its own wheels (Yozi
+    // 2026-12-11): they hold the digits, this only reads them out.
+    const dial = !keys && closeup && view?.dial?.k === k ? view.dial : null;
+    let typed = dial ? dial.digits : [];
     const label = (v) => (keys ? keys.find((x) => x[0] === v)[1] : v);
     const draw = () => { read.textContent = keys ? typed.map(label).join('').padEnd(1, '·') : Array.from({ length: Math.max(min, typed.length) }, (_, i) => typed[i] ?? '＿').join(' '); ok.disabled = typed.length < min; if (view) view.typing = typed.length > 0; };
+    if (dial) {
+      const show = () => { read.textContent = typed.join(' '); };
+      dial.draw = show;
+      show();
+      ok.onclick = async () => {
+        const r = run();
+        if (!r || ok.disabled) return;
+        ok.disabled = true; // (one try a tap)
+        const d = await call((kk) => kk.tryLock(r.id, k, typed.join('')));
+        ok.disabled = false;
+        if (d.error === 'wait') { game.toast(t('escape.wait', { n: Math.ceil((d.wait_ms || 1000) / 1000) })); return; }
+        if (d.error) { oops(d.error); await refresh(); if (view?.kind === 'prop') drawProp(); return; }
+        if (d.right) { game.sfx?.reveal?.(); if (view) view.dial = null; if (k === 3) game.toast(t('escape.got.' + k) + ' ' + t('escape.checkBag')); refresh(); return; }
+        game.sfx?.bump?.();
+        read.classList.remove('bad');
+        void read.offsetWidth;
+        read.classList.add('bad');
+        game.toast(t('escape.wrong', { n: Math.ceil((d.wait_ms || 1000) / 1000) }));
+      };
+      const row = el('div', 'esc-btns');
+      row.append(ok);
+      return [hint('🔒 ' + t('escape.lock', { n: typed.length }) + ' · ' + t('escape.dial')), read, row];
+    }
     const pad = el('div', 'esc-keys' + (keys ? ' dirs' : ''));
     const press = (v) => { if (typed.length < max) { typed.push(v); game.sfx?.tock?.(); draw(); } };
     const back = button(null, '⌫', () => { typed.pop(); draw(); });
@@ -771,7 +798,7 @@ export function createEscapeRoom(game) {
   async function showProp(q) {
     view = { kind: 'prop', q, found: null };
     zoomIn(q);
-    seen.add(q.id);
+    if (playing()) seen.add(q.id); // (looking round before the game starts is not counted: Yozi 2026-12-11)
     game.sfx?.pop?.();
     const v = view;
     if (playing() && searchable(q.id, run())) {
@@ -785,6 +812,7 @@ export function createEscapeRoom(game) {
   // The close-up: the thing drawn alone and large at the top of its panel
   // (game/escape-closeup.js, downloaded the first time one is looked into).
   const CLOSEUPS = ['desk', 'cabinet', 'toolbox', 'typecase', 'machine', 'safe'];
+  const DIALS = { desk: 0, cabinet: 1, toolbox: 3, safe: 8 }; // (the number lock on each, set on its wheels)
   const OPENED_BY = { desk: 0, cabinet: 1, toolbox: 3, typecase: 5, machine: 7, safe: 8 }; // (the puzzle that opens each)
   let closeup = null, closeupLoad = null;
   function loadCloseup() {
@@ -813,15 +841,22 @@ export function createEscapeRoom(game) {
     if (!q || !L) return;
     frame('🔍 ' + t('escape.inspect'));
     if (CLOSEUPS.includes(q.id)) {
-      if (closeup) { panel.append(closeup.el); closeup.show(q.id, openNow(q.id)); }
+      // A number lock that can be tried now is set on the thing's own wheels.
+      const r = run(), k = DIALS[q.id], n = playing() && k != null && ready(r.done, k) ? r.lens?.[k] : 0;
+      if (!n || !closeup) view.dial = null;
+      else if (view.dial?.k !== k || view.dial.digits.length !== n) view.dial = { k, digits: Array(n).fill(0) };
+      const v = view;
+      if (closeup) { panel.append(closeup.el); closeup.show(q.id, openNow(q.id), v.dial && { n, digits: v.dial.digits, change: () => v.dial?.draw?.() }); }
       else loadCloseup();
     }
     panel.append(el('p', 'esc-story', t('escape.prop.' + q.id)));
     if (found) panel.append(el('p', 'esc-story', found));
     if (playing()) panel.append(...holds(q.id, run()));
-    const facts = el('div', 'esc-facts');
-    facts.append(el('span', null, `🔍 ${seen.size}/${L.props.length}`));
-    panel.append(facts);
+    if (playing()) {
+      const facts = el('div', 'esc-facts');
+      facts.append(el('span', null, `🔍 ${seen.size}/${L.props.length}`));
+      panel.append(facts);
+    }
   }
 
   // --- The bag: what the team has found --------------------------------------
@@ -1023,6 +1058,7 @@ export function createEscapeRoom(game) {
     // (tests)
     get closeup() { return closeup?.shown || null; },
     poke: () => !!closeup?.poke(),
+    turn: (i, dir) => !!closeup?.turn(i, dir), get dial() { return view?.dial ? view.dial.digits.join('') : null; }, get dialNear() { return !!closeup?.near; },
     get net() { return netKey; }, setNet(k) { netKey = k; game.netRoom?.(k); }, // (tests: the team's own room)
     get splash() { return splashEl ? (splashEl.classList.contains('go') ? 'go' : splashEl.classList.contains('end') ? 'end' : 'title') : null; },
     get tune() { return game.music?.track?.id; },

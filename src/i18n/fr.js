@@ -1784,6 +1784,7 @@ export const FR = {
   "escape.say.page": "La dernière page, tout juste imprimée.",
   "escape.pieces": "Morceaux trouvés : {n}/6",
   "escape.lock": "Verrouillé : {n} chiffres",
+  "escape.dial": "touchez le haut ou le bas d'une molette pour la tourner",
   "escape.notYet": "Rien à faire ici pour l'instant.",
   "escape.found.key": "Derrière : la clé de l'atelier !",
   "escape.found.piece": "Un morceau de la commande ! ({n}/6)",

@@ -1783,6 +1783,7 @@ export const ES = {
   "escape.say.page": "La última página, recién impresa.",
   "escape.pieces": "Trozos encontrados: {n}/6",
   "escape.lock": "Cerrado: {n} cifras",
+  "escape.dial": "toca arriba o abajo de cada rueda para girarla",
   "escape.notYet": "Aún no hay nada que hacer aquí.",
   "escape.found.key": "Detrás: ¡la llave del taller!",
   "escape.found.piece": "¡Un trozo del pedido! ({n}/6)",

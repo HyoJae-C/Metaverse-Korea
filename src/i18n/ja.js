@@ -1787,6 +1787,7 @@ export const JA = {
   "escape.say.page": "刷りたての最後のページ。",
   "escape.pieces": "見つけたかけら：{n}/6",
   "escape.lock": "鍵がかかっています：数字{n}つ",
+  "escape.dial": "数字の上か下を押して回してください",
   "escape.notYet": "まだここでできることはありません。",
   "escape.found.key": "裏に作業場の鍵がありました！",
   "escape.found.piece": "破れた注文書のかけら！（{n}/6）",

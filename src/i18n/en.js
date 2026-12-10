@@ -1786,6 +1786,7 @@ export const EN = {
   "escape.say.page": "The last page, fresh off the press.",
   "escape.pieces": "Pieces found: {n}/6",
   "escape.lock": "Locked: {n} digits",
+  "escape.dial": "tap the top or bottom of a wheel to turn it",
   "escape.notYet": "Nothing to do here yet.",
   "escape.found.key": "Behind it: the workshop key!",
   "escape.found.piece": "A torn piece of the order! ({n}/6)",

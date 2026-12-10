@@ -1784,6 +1784,7 @@ export const AR = {
   "escape.say.page": "الصفحة الأخيرة، خرجت للتوّ من المطبعة.",
   "escape.pieces": "القطع التي وُجدت: {n}/6",
   "escape.lock": "مقفل: {n} أرقام",
+  "escape.dial": "اضغط أعلى العجلة أو أسفلها لتدويرها",
   "escape.notYet": "لا شيء تفعله هنا بعد.",
   "escape.found.key": "خلفه: مفتاح الورشة!",
   "escape.found.piece": "قطعة من الطلب الممزق! ({n}/6)",

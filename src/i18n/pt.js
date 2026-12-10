@@ -1776,6 +1776,7 @@ export const PT = {
   "escape.say.page": "A última página, recém-impressa.",
   "escape.pieces": "Pedaços encontrados: {n}/6",
   "escape.lock": "Trancado: {n} dígitos",
+  "escape.dial": "toque em cima ou embaixo de cada roda para girar",
   "escape.notYet": "Ainda não há nada a fazer aqui.",
   "escape.found.key": "Atrás: a chave da oficina!",
   "escape.found.piece": "Um pedaço do pedido! ({n}/6)",

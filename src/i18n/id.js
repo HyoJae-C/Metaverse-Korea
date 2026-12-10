@@ -1784,6 +1784,7 @@ export const ID = {
   "escape.say.page": "Halaman terakhir, baru saja dicetak.",
   "escape.pieces": "Potongan ditemukan: {n}/6",
   "escape.lock": "Terkunci: {n} angka",
+  "escape.dial": "ketuk bagian atas atau bawah roda untuk memutarnya",
   "escape.notYet": "Belum ada yang bisa dilakukan di sini.",
   "escape.found.key": "Di baliknya: kunci bengkel!",
   "escape.found.piece": "Sepotong pesanan yang robek! ({n}/6)",

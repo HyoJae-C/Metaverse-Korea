@@ -1784,6 +1784,7 @@ export const VI = {
   "escape.say.page": "Trang cuối, vừa in xong.",
   "escape.pieces": "Mảnh đã tìm thấy: {n}/6",
   "escape.lock": "Đã khóa: {n} chữ số",
+  "escape.dial": "chạm nửa trên hoặc nửa dưới của vòng số để xoay",
   "escape.notYet": "Chưa có gì để làm ở đây.",
   "escape.found.key": "Phía sau: chìa khóa xưởng!",
   "escape.found.piece": "Một mảnh của tờ đơn! ({n}/6)",

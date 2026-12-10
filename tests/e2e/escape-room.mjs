@@ -99,7 +99,28 @@ try {
     }
     throw new Error('could not reach ' + id);
   };
-  const type = async (digits) => { for (const d of String(digits)) await page.click(`.esc-keys button:text-is("${d}")`); };
+  // A number lock: on a thing with a close-up its own wheels are turned (the first time, one by a real tap on the picture), else the pad.
+  let tapped = false;
+  const type = async (digits) => {
+    const want = String(digits);
+    if (await page.evaluate(() => __mk.escape.dial) == null) { for (const d of want) await page.click(`.esc-keys button:text-is("${d}")`); return; }
+    if (!await page.evaluate(() => __mk.escape.dialNear)) throw new Error('the view is not on the lock');
+    if (!tapped) {
+      tapped = true;
+      await page.waitForTimeout(400);
+      const box = await page.locator('.esc-closeup canvas').boundingBox();
+      await shot('dial');
+      await page.mouse.click(box.x + box.width * 0.5 + box.width * 0.045, box.y + box.height * 0.42);
+      if (/^0+$/.test(await page.evaluate(() => __mk.escape.dial))) throw new Error('a tap on a wheel turns nothing');
+    }
+    await page.evaluate((want) => {
+      const cur = __mk.escape.dial;
+      [...want].forEach((d, i) => { for (let j = (+d - +cur[i] + 10) % 10; j > 0; j--) __mk.escape.turn(i, 1); });
+    }, want);
+    const got = await page.evaluate(() => __mk.escape.dial);
+    if (got !== want) throw new Error(`dial reads ${got}, wanted ${want}`);
+    if ((await page.textContent('.esc-read')).replace(/\s/g, '') !== want) throw new Error('the readout does not follow the wheels');
+  };
   const open = () => page.click('.esc-panel .esc-btns .primary');
   const cells = (sel) => page.$$eval(sel, (rows) => rows.map((r) => [...r.children].map((c) => c.textContent)));
 

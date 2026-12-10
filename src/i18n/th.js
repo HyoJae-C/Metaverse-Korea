@@ -1784,6 +1784,7 @@ export const TH = {
   "escape.say.page": "หน้าสุดท้าย เพิ่งพิมพ์เสร็จ",
   "escape.pieces": "เศษที่พบ: {n}/6",
   "escape.lock": "ล็อกอยู่: เลข {n} ตัว",
+  "escape.dial": "แตะด้านบนหรือล่างของวงล้อเพื่อหมุน",
   "escape.notYet": "ยังไม่มีอะไรให้ทำตรงนี้",
   "escape.found.key": "ข้างหลังมีกุญแจห้องทำงาน!",
   "escape.found.piece": "เศษใบสั่งงาน! ({n}/6)",

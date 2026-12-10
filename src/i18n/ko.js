@@ -1787,6 +1787,7 @@ export const KO = {
   "escape.say.page": "갓 찍은 마지막 장이에요.",
   "escape.pieces": "찾은 조각: {n}/6",
   "escape.lock": "잠겨 있어요: 숫자 {n}개",
+  "escape.dial": "숫자 위쪽·아래쪽을 눌러 돌리세요",
   "escape.notYet": "아직은 여기서 할 일이 없어요.",
   "escape.found.key": "뒤에 작업실 열쇠가 있어요!",
   "escape.found.piece": "찢어진 주문서 조각이에요! ({n}/6)",

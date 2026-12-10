@@ -1787,6 +1787,7 @@ export const ZH = {
   "escape.say.page": "刚印出来的最后一页。",
   "escape.pieces": "已找到碎片：{n}/6",
   "escape.lock": "锁着：{n}位数字",
+  "escape.dial": "点数字的上半或下半来转动",
   "escape.notYet": "这里暂时没什么可做的。",
   "escape.found.key": "后面藏着车间钥匙！",
   "escape.found.piece": "一片撕碎的订单！（{n}/6）",
