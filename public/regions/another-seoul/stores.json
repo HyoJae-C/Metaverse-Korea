@@ -2931,6 +2931,17 @@
       "products": []
     },
     {
+      "id": "eulji-press-escape",
+      "category": "play",
+      "workshop": "escape",
+      "size": "escape-press",
+      "at": [-1242.6, -607], "district": "euljiro",
+      "name": { "en": "Euljiro Basement Escape Room", "ko": "을지로 지하실 방탈출", "ja": "乙支路地下室 脱出ゲーム", "zh": "乙支路地下室密室逃脱" },
+      "tagline": { "en": "Escape room: a closed print shop's basement. 1 to 4 players, 20 minutes, three locked rooms", "ko": "방탈출: 문 닫은 인쇄소 지하실. 1~4명, 20분, 잠긴 방 세 개", "ja": "脱出ゲーム：閉鎖された印刷所の地下室。1〜4人、20分、鍵のかかった3つの部屋", "zh": "密室逃脱：停业印刷厂的地下室。1～4人，20分钟，三个上锁的房间" },
+      "colors": { "sign": "#23262b", "awning": "#f5c518", "accent": "#efe7d2" },
+      "products": []
+    },
+    {
       "id": "bitdam-hanji",
       "category": "lifestyle",
       "size": "small",

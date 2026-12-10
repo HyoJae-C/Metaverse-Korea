@@ -128,6 +128,18 @@ function plushies(defs) {
 }
 
 export const ITEMS = {
+  // The Euljiro basement escape room's keepsake (game/escape-room.js): given
+  // by the server's record of getting out (supabase/116_escape.sql), never sold.
+  'escape-press-proof': {
+    emoji: '📜', furniture: true,
+    name: { en: 'Euljiro Basement proof sheet', ko: '을지로 지하실 교정쇄 액자', ja: '乙支路地下室の校正刷り額', zh: '乙支路地下室校样画框' },
+    desc: {
+      en: 'The last sheet off the old press, framed. Only for those who got out of the Euljiro Basement escape room. Put it in your home: Decorate, then pick it.',
+      ko: '오래된 인쇄기에서 찍은 마지막 한 장을 액자에 넣었어요. 을지로 지하실 방탈출을 탈출한 사람만 받아요. 내 집에서 "꾸미기"를 누르고 골라서 놓아요.',
+      ja: '古い印刷機で刷った最後の一枚の額。乙支路地下室の脱出ゲームをクリアした人だけがもらえます。家の「模様替え」で置けます。',
+      zh: '老印刷机印出的最后一张，装在画框里。只有逃出乙支路地下室密室的人才能得到。在家里点“装饰”就能摆放。',
+    },
+  },
   tandem: {
     emoji: '🚲',
     name: { en: 'Tandem bike', ko: '2인 자전거', ja: '2人乗り自転車', zh: '双人自行车' },
@@ -257,7 +269,7 @@ const COPIES = 'mk.itemN'; // { id: extra copies } for home pieces owned more th
 // fridge, washer or microwave (one store and one wash per home: game/appliances.js),
 // not the big TVs (one of each size: how it's mounted is kept per size,
 // core/tv-pieces.js), and not wallpaper or floors (one of each covers the room).
-const ONE_ONLY = new Set([...TANK_IDS.map(([id]) => id), ...Object.keys(APPLIANCE_KIND), ...TV_IDS, ...XMAS_ITEMS.map(([id]) => id)]); // (and the limited-time Christmas pieces: buying one again adds days instead)
+const ONE_ONLY = new Set(['escape-press-proof', ...TANK_IDS.map(([id]) => id), ...Object.keys(APPLIANCE_KIND), ...TV_IDS, ...XMAS_ITEMS.map(([id]) => id)]); // (and the limited-time Christmas pieces: buying one again adds days instead)
 export const canHaveMany = (id) => !!(ITEMS[id]?.furniture || ITEMS[id]?.lamp) && !ONE_ONLY.has(id);
 const MAX_COPIES = 20; // of one piece (a home holds 60 pieces in all)
 
