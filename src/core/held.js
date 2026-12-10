@@ -523,21 +523,27 @@ function giftLook(g, sub) {
 }
 
 // An open umbrella held over the head (bought at the convenience store).
-// Life size, in the character's own space: the canopy sits above the head.
+// Life size, in the character's own space: the pole's foot (the hook) at the
+// origin, the canopy's middle 1 m up the pole. The canopy and its tip hang on
+// their own group (userData.top) so the character can keep them nearly level
+// while the pole leans from the hand to over the head.
 export function makeUmbrella(color = '#4f7fd6') {
   const g = new THREE.Group();
   g.name = 'umbrella';
   const ribs = 8;
+  const top = new THREE.Group();
+  top.position.y = 1.0;
   const canopy = new THREE.Mesh(new THREE.ConeGeometry(0.62, 0.26, ribs, 1, true), new THREE.MeshLambertMaterial({ color, side: THREE.DoubleSide, flatShading: true }));
-  canopy.position.y = 1.0;
   const tip = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.1, 6), mat('#d9dde2'));
-  tip.position.y = 1.17;
+  tip.position.y = 0.17;
+  top.add(canopy, tip);
   const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1.0, 6), mat('#d9dde2'));
   pole.position.y = 0.5;
   const hook = new THREE.Mesh(new THREE.TorusGeometry(0.04, 0.012, 6, 10, Math.PI), mat('#3b2a22'));
   hook.position.set(0.04, 0.0, 0);
   hook.rotation.z = Math.PI;
-  g.add(canopy, tip, pole, hook);
+  g.add(top, pole, hook);
+  g.userData.top = top;
   g.traverse((m) => { if (m.isMesh) m.castShadow = true; });
   return g;
 }
