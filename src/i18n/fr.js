@@ -1801,7 +1801,6 @@ export const FR = {
   "escape.item.manual": "Manuel de la presse",
   "escape.intro.name": "Le dernier tirage",
   "escape.intro.line": "Une imprimerie fermée depuis des années. Une dernière page n'a jamais été imprimée. Imprime-la et sors à temps.",
-  "escape.intro.start": "JOUER",
   "escape.intro.go": "C'EST PARTI !",
   "escape.memo": "Bloc-notes",
   "escape.memo.hint": "Note les chiffres et les indices. Toi seul le vois.",

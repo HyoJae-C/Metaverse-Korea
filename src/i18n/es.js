@@ -1800,7 +1800,6 @@ export const ES = {
   "escape.item.manual": "Manual de la prensa",
   "escape.intro.name": "La última impresión",
   "escape.intro.line": "Una imprenta cerrada hace años. Quedó una última página sin imprimir. Imprímela y sal a tiempo.",
-  "escape.intro.start": "EMPEZAR",
   "escape.intro.go": "¡A ESCAPAR!",
   "escape.memo": "Notas",
   "escape.memo.hint": "Apunta números y pistas. Solo tú lo ves.",

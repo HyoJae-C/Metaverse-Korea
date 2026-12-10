@@ -1804,7 +1804,6 @@ export const KO = {
   "escape.item.manual": "인쇄기 설명서",
   "escape.intro.name": "마지막 인쇄",
   "escape.intro.line": "몇 년째 닫힌 인쇄소. 아직 찍지 못한 마지막 한 장이 남아 있어요. 시간 안에 찍고 탈출하세요.",
-  "escape.intro.start": "시작",
   "escape.intro.go": "탈출 시작!",
   "escape.memo": "메모장",
   "escape.memo.hint": "숫자나 단서를 적어 두세요. 나만 볼 수 있어요.",

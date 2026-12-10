@@ -31,8 +31,8 @@ const STYLE = `
 .esc-splash p { margin: 0 auto 14px; max-width: 30em; font-size: clamp(14px, 2.8vmin, 18px); opacity: .92; }
 .esc-splash .facts { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; margin-bottom: 20px; }
 .esc-splash .facts span { background: rgba(0, 0, 0, .5); border: 2px solid #f5c518; border-radius: 999px; padding: 4px 12px; font-weight: 800; }
-.esc-splash button { font: inherit; font-weight: 900; font-size: clamp(20px, 5vmin, 30px); color: #2a1a00; background: linear-gradient(#ffe066, #f5a623); border: 4px solid #000; border-radius: 18px; padding: 12px 44px; box-shadow: 0 6px 0 #000; cursor: pointer; animation: esc-pulse 1s ease-in-out infinite; }
-.esc-splash button:active { transform: translateY(4px); box-shadow: 0 2px 0 #000; }
+.esc-splash .bar { width: min(320px, 70vw); height: 18px; margin: 0 auto 8px; border: 3px solid #000; border-radius: 999px; background: #3a2f1a; overflow: hidden; box-shadow: 0 4px 0 #000; }
+.esc-splash .bar i { display: block; height: 100%; width: 100%; background: repeating-linear-gradient(45deg, #ffe066 0 10px, #f5a623 10px 20px); transform-origin: left; animation: esc-load 2.4s ease-in-out both; }
 .esc-splash.go { background: transparent; pointer-events: none; animation: esc-go 1.7s ease-out forwards; }
 .esc-splash.go::before { opacity: .55; }
 .esc-splash.out { opacity: 0; transition: opacity .3s; }
@@ -41,7 +41,7 @@ const STYLE = `
 @keyframes esc-spin { to { transform: rotate(360deg); } }
 @keyframes esc-bob { 50% { transform: translateY(-10px) rotate(-8deg); } }
 @keyframes esc-pop { from { transform: scale(.2) rotate(-8deg); opacity: 0; } }
-@keyframes esc-pulse { 50% { transform: scale(1.06); } }
+@keyframes esc-load { from { transform: scaleX(0); } }
 @keyframes esc-go { 0% { opacity: 0; transform: scale(.6); } 15% { opacity: 1; transform: scale(1.05); } 75% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1.5); } }
 @media (prefers-reduced-motion: reduce) { .esc-splash, .esc-splash * , .esc-splash::before { animation: none !important; } .esc-splash.go { animation: esc-go 1.7s linear forwards !important; } }
 .esc-panel { z-index: 7; max-height: min(80vh, 660px); overflow-y: auto; overscroll-behavior: contain; }
@@ -162,7 +162,7 @@ export function createEscapeRoom(game) {
     panel.hidden = false;
     panel.scrollTop = 0;
   }
-  function close() { panel.hidden = true; view = null; }
+  function close() { panel.hidden = true; view = null; zoomOut(); }
   const hint = (text) => el('p', 'order-hint', text);
   function button(cls, text, fn) {
     const b = el('button', cls, text);
@@ -181,7 +181,7 @@ export function createEscapeRoom(game) {
   }
   // The title screen (Yozi 2026-12-10: "ta-da! the whole screen changes, as
   // if a game has started, like a Flash game"): over everything the moment
-  // you walk in, until START is pressed; and a flash of "start!" when the
+  // you walk in, for as long as a loading bar takes to fill; and a flash of "start!" when the
   // game itself begins. Only a picture: the desk and the clock are as before.
   let splashEl = null;
   function endSplash() {
@@ -199,14 +199,17 @@ export function createEscapeRoom(game) {
     else {
       const facts = el('div', 'facts');
       facts.append(el('span', null, `⏱ ${ESCAPE.mins}:00`), el('span', null, `🧩 ${PUZZLES}`), el('span', null, `👥 1–${ESCAPE.max}`));
-      const start = el('button', null, '▶ ' + t('escape.intro.start'));
-      start.onclick = () => { game.sfx?.reveal?.(); endSplash(); };
-      box.append(el('span', 'key', '🗝️'), el('small', null, 'ESCAPE ROOM'), el('h1', null, t('escape.title')), el('h2', null, t('escape.intro.name')), el('p', null, t('escape.intro.line')), facts, start);
+      // (No button to wait on: a friend may be waiting. It loads, then goes; a tap skips.)
+      const bar = el('div', 'bar');
+      bar.append(el('i'));
+      s.onclick = () => endSplash();
+      box.append(el('span', 'key', '🗝️'), el('small', null, 'ESCAPE ROOM'), el('h1', null, t('escape.title')), el('h2', null, t('escape.intro.name')), el('p', null, t('escape.intro.line')), facts, bar, el('small', null, 'LOADING…'));
     }
     s.append(box);
     document.body.append(s);
-    if (go) { game.sfx?.reveal?.(true); setTimeout(() => { if (splashEl === s) endSplash(); }, 1700); }
-    else game.sfx?.door?.();
+    if (!go) game.sfx?.door?.();
+    else game.sfx?.reveal?.(true);
+    setTimeout(() => { if (splashEl === s) endSplash(); }, go ? 1700 : 2600);
   }
   // My own notes for this game (Yozi 2026-12-10: "a memo pad"): kept in
   // this browser while the game lasts, seen by nobody else.
@@ -727,6 +730,7 @@ export function createEscapeRoom(game) {
   const oldServer = () => run()?.unlocked === undefined;
   async function showProp(q) {
     view = { kind: 'prop', q, found: null };
+    zoomIn(q);
     seen.add(q.id);
     game.sfx?.pop?.();
     const v = view;
@@ -738,10 +742,40 @@ export function createEscapeRoom(game) {
     }
     if (view === v) drawProp();
   }
+  // The close-up: the thing drawn alone and large at the top of its panel
+  // (game/escape-closeup.js, downloaded the first time one is looked into).
+  const CLOSEUPS = ['desk', 'cabinet', 'toolbox', 'typecase', 'machine', 'safe'];
+  const OPENED_BY = { desk: 0, cabinet: 1, toolbox: 3, typecase: 5, machine: 7, safe: 8 }; // (the puzzle that opens each)
+  let closeup = null, closeupLoad = null;
+  function loadCloseup() {
+    closeupLoad ||= import('./escape-closeup.js').then((m) => {
+      closeup = m.createCloseup({ sfx: () => game.sfx });
+      if (view?.kind === 'prop' && !view.typing) drawProp();
+    }, () => { closeupLoad = null; });
+  }
+  const openNow = (id) => { const r = run(); return !!r && (r.state === 'clear' || (playing() && (has(r.done, OPENED_BY[id]) || (id === 'machine' && r.step >= 3)))); };
+  // Looking into a thing, the camera comes closer and round behind me, the
+  // thing ahead; it goes back when the panel closes.
+  let camBack = null;
+  function zoomIn(q) {
+    const cam = game.cam, p = game.me.root.position;
+    if (!cam) return;
+    camBack ??= cam.dist;
+    if (Math.hypot(p.x - q.x, p.z - q.z) > 0.3) cam.yaw = Math.atan2(p.x - q.x, p.z - q.z);
+    cam.dist = Math.min(camBack, 3.4);
+  }
+  function zoomOut() {
+    if (camBack != null && game.cam) game.cam.dist = camBack;
+    camBack = null;
+  }
   function drawProp() {
     const { q, found } = view, L = room()?.layout;
     if (!q || !L) return;
     frame('🔍 ' + t('escape.inspect'));
+    if (CLOSEUPS.includes(q.id)) {
+      if (closeup) { panel.append(closeup.el); closeup.show(q.id, openNow(q.id)); }
+      else loadCloseup();
+    }
     panel.append(el('p', 'esc-story', t('escape.prop.' + q.id)));
     if (found) panel.append(el('p', 'esc-story', found));
     if (playing()) panel.append(...holds(q.id, run()));
@@ -947,6 +981,7 @@ export function createEscapeRoom(game) {
     leave() {
       close();
       endSplash();
+      closeup?.dispose();
       tune(false);
       hud.hidden = true;
       clearInterval(pollTimer); clearInterval(clockTimer);
@@ -954,6 +989,8 @@ export function createEscapeRoom(game) {
     },
     openDesk,
     // (tests)
+    get closeup() { return closeup?.shown || null; },
+    poke: () => !!closeup?.poke(),
     get splash() { return splashEl ? (splashEl.classList.contains('go') ? 'go' : 'title') : null; },
     get tune() { return game.music?.track?.id; },
     get y() { return game.me.root.position.y; },

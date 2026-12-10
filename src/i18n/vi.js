@@ -1801,7 +1801,6 @@ export const VI = {
   "escape.item.manual": "Sách hướng dẫn máy in",
   "escape.intro.name": "Bản in cuối cùng",
   "escape.intro.line": "Xưởng in đóng cửa đã nhiều năm. Còn một trang cuối chưa kịp in. Hãy in xong và thoát ra kịp giờ.",
-  "escape.intro.start": "BẮT ĐẦU",
   "escape.intro.go": "BẮT ĐẦU THOÁT!",
   "escape.memo": "Ghi chú",
   "escape.memo.hint": "Ghi lại con số và manh mối. Chỉ mình bạn thấy.",

@@ -33,10 +33,9 @@ try {
   await page.waitForFunction(() => !!__mk.clerkAt(), null, { timeout: 20000 });
   await shot('lobby');
   await page.waitForFunction(() => __mk.escape.loaded && !!__mk.escape.layout, null, { timeout: 20000 });
-  // Walking in: the title screen, over everything, until START.
-  await page.waitForSelector('.esc-splash button', { timeout: 10000 });
+  // Walking in: the title screen, over everything, for as long as its bar takes to fill.
+  await page.waitForSelector('.esc-splash .bar', { timeout: 10000 });
   await shot('title');
-  await page.evaluate(() => document.querySelector('.esc-splash button').click()); // (it pulses: never "stable" to click)
   await page.waitForFunction(() => !document.querySelector('.esc-splash'), null, { timeout: 5000 });
   const L = await page.evaluate(() => __mk.escape.layout);
   // Something to investigate by the door: the old posters.
@@ -77,6 +76,7 @@ try {
   await page.waitForFunction(() => __mk.escape.tune === 'escape-press', null, { timeout: 5000 });
   const until = (bit) => page.waitForFunction((b) => (__mk.escape.state.run.done & b) === b, bit, { timeout: 10000 });
   // Investigate a thing: stand by it (wherever it is the nearest) and press the button.
+  const closeShots = new Set();
   const look = async (id) => {
     const q = L.props.find((x) => x.id === id);
     await page.evaluate(() => __mk.escape.close());
@@ -87,7 +87,14 @@ try {
       await page.evaluate(() => __mk.act());
       await page.waitForFunction(() => __mk.escape.open, null, { timeout: 5000 });
       await page.waitForTimeout(250);
-      if (await page.evaluate(() => __mk.escape.viewing) === id) return;
+      if (await page.evaluate(() => __mk.escape.viewing) === id) {
+        // A thing with a close-up is drawn alone and large at the top of its panel.
+        if (['desk', 'cabinet', 'toolbox', 'typecase', 'machine', 'safe'].includes(id)) {
+          await page.waitForFunction((x) => (__mk.escape.closeup || '').startsWith(x), id, { timeout: 10000 });
+          if (!closeShots.has(id)) { closeShots.add(id); await shot('close-' + id); }
+        }
+        return;
+      }
       await page.evaluate(() => __mk.escape.close());
     }
     throw new Error('could not reach ' + id);
@@ -241,6 +248,12 @@ try {
   await page.evaluate(() => __mk.escapeBook.close());
   if (/^escape/.test(await page.evaluate(() => __mk.escape.tune))) throw new Error('the game\'s music plays on after the game');
   if (process.env.FEET) console.log(JSON.stringify(await page.evaluate(() => [__mk.escape.feet, __mk.escape.layout.props.filter((q) => !__mk.escape.feet[q.id]).map((q) => q.id)])));
+  // What the game opened is open in the close-up, and its parts answer a tap.
+  await look('desk');
+  if (await page.evaluate(() => __mk.escape.closeup) !== 'desk+') throw new Error('the desk\'s drawer is not shown open');
+  if (!await page.evaluate(() => __mk.escape.poke())) throw new Error('nothing on the desk answers a tap');
+  await shot('close-desk-open');
+  await page.evaluate(() => __mk.escape.close());
   // Big things are reached from the front, all along their edge (the press: its long west side).
   for (const [x, z, id] of [[3.95, -3.4, 'machine'], [3.95, -2.4, 'machine'], [3.95, -4.5, 'machine'], [5.2, 0.0, 'toolbox'], [5.3, -1.4, 'workbench'], [3, 8.1, 'desk']]) {
     await page.evaluate(([px, pz]) => __mk.place(px, pz), [x, z]);

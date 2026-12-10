@@ -1801,7 +1801,6 @@ export const AR = {
   "escape.item.manual": "دليل المطبعة",
   "escape.intro.name": "الطبعة الأخيرة",
   "escape.intro.line": "مطبعة مغلقة منذ سنوات. بقيت صفحة أخيرة لم تُطبع. اطبعها واخرج قبل انتهاء الوقت.",
-  "escape.intro.start": "ابدأ",
   "escape.intro.go": "ابدأ الهروب!",
   "escape.memo": "مفكرة",
   "escape.memo.hint": "دوّن الأرقام والأدلة. لا يراها أحد غيرك.",

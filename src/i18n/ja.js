@@ -1804,7 +1804,6 @@ export const JA = {
   "escape.item.manual": "印刷機の説明書",
   "escape.intro.name": "最後の一枚",
   "escape.intro.line": "何年も閉まったままの印刷所。刷られなかった最後の一枚が残っています。時間内に刷って脱出しよう。",
-  "escape.intro.start": "スタート",
   "escape.intro.go": "脱出スタート！",
   "escape.memo": "メモ帳",
   "escape.memo.hint": "数字や手がかりを書いておこう。自分だけが見られます。",

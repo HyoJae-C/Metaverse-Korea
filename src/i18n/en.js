@@ -1803,7 +1803,6 @@ export const EN = {
   "escape.item.manual": "Press manual",
   "escape.intro.name": "The Last Print",
   "escape.intro.line": "A print shop closed for years. One last page was never printed. Print it and get out in time.",
-  "escape.intro.start": "START",
   "escape.intro.go": "ESCAPE!",
   "escape.memo": "Memo",
   "escape.memo.hint": "Jot down numbers and clues. Only you see this.",

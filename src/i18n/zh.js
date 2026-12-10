@@ -1804,7 +1804,6 @@ export const ZH = {
   "escape.item.manual": "印刷机说明书",
   "escape.intro.name": "最后一印",
   "escape.intro.line": "关门多年的印刷厂，还有最后一页没印出来。在时间内印好并逃出去。",
-  "escape.intro.start": "开始",
   "escape.intro.go": "开始逃脱！",
   "escape.memo": "便签",
   "escape.memo.hint": "记下数字和线索。只有你能看到。",

@@ -1793,7 +1793,6 @@ export const PT = {
   "escape.item.manual": "Manual da prensa",
   "escape.intro.name": "A última impressão",
   "escape.intro.line": "Uma gráfica fechada há anos. Ficou uma última página por imprimir. Imprima-a e saia a tempo.",
-  "escape.intro.start": "COMEÇAR",
   "escape.intro.go": "HORA DE FUGIR!",
   "escape.memo": "Bloco de notas",
   "escape.memo.hint": "Anote números e pistas. Só você vê.",

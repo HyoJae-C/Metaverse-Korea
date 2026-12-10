@@ -1801,7 +1801,6 @@ export const ID = {
   "escape.item.manual": "Buku petunjuk mesin",
   "escape.intro.name": "Cetakan Terakhir",
   "escape.intro.line": "Percetakan yang sudah bertahun-tahun tutup. Satu halaman terakhir belum sempat dicetak. Cetak dan keluar tepat waktu.",
-  "escape.intro.start": "MULAI",
   "escape.intro.go": "MULAI KABUR!",
   "escape.memo": "Catatan",
   "escape.memo.hint": "Catat angka dan petunjuk. Hanya kamu yang melihatnya.",

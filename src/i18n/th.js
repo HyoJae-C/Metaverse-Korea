@@ -1801,7 +1801,6 @@ export const TH = {
   "escape.item.manual": "คู่มือแท่นพิมพ์",
   "escape.intro.name": "งานพิมพ์แผ่นสุดท้าย",
   "escape.intro.line": "โรงพิมพ์ที่ปิดมาหลายปี ยังเหลือหน้าสุดท้ายที่ไม่ได้พิมพ์ พิมพ์ให้เสร็จแล้วหนีออกมาให้ทันเวลา",
-  "escape.intro.start": "เริ่ม",
   "escape.intro.go": "เริ่มหนี!",
   "escape.memo": "สมุดโน้ต",
   "escape.memo.hint": "จดตัวเลขและเบาะแสไว้ มีแต่คุณที่เห็น",
