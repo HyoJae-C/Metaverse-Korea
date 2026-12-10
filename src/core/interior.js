@@ -29,6 +29,7 @@ import { buildIceRinkHall, ROOM_RINK } from './ice-rink-hall.js';
 import { buildSkyDeck, ROOM_SKYDECK } from './sky-deck.js';
 import { buildInvestHall, ROOM_INVEST } from './invest-hall.js';
 import { buildDanceHall, ROOM_DANCE } from './dance-hall.js';
+import { buildGolfRoom, ROOM_GOLF } from './golf-room.js';
 import { buildEscapePress, ROOM_ESCAPE_PRESS } from './escape-press.js';
 import { createHomeView } from './home-view.js';
 import { buildAquarium, AQUA_ROOM } from './aquarium.js';
@@ -91,6 +92,7 @@ export const ROOM_SIZES = {
   skydeck: ROOM_SKYDECK, // Modu Sky, the deck at the top of Modu Tower (see sky-deck.js)
   invest: ROOM_INVEST, // 모두증권 in the 63 tower's lobby (see invest-hall.js)
   dance: ROOM_DANCE, // Modu Dance Academy in Hongdae (see dance-hall.js)
+  golf: ROOM_GOLF, // a screen golf room: four bays (see golf-room.js)
   'escape-press': ROOM_ESCAPE_PRESS, // the Euljiro basement escape room (see escape-press.js)
 };
 export const roomOf = (store) => store.roomDims || ROOM_SIZES[store.size] || ROOM_SIZES.medium; // (roomDims: a home's size by its level, core/home-stages.js)
@@ -248,6 +250,7 @@ export function buildInterior(store) {
   if (store.workshop === 'skydeck') return buildSkyDeck(store, ROOM, EXIT);
   if (store.workshop === 'invest') return buildInvestHall(store, ROOM, EXIT);
   if (store.workshop === 'dance') return buildDanceHall(store, ROOM, EXIT);
+  if (store.workshop === 'golf') return buildGolfRoom(store, ROOM, EXIT);
   if (store.workshop === 'escape') return buildEscapePress(store, ROOM, EXIT);
   if (store.workshop === 'aquarium') return buildAquarium(store, ROOM, EXIT);
   if (store.workshop === 'zoo-sea') return zooBuilders.buildSeaHall(store, ROOM, EXIT);

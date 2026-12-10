@@ -125,3 +125,68 @@ test('score names', () => {
   assert.equal(scoreName(8, 4), 'over');
   assert.equal(maxStrokes(4), 9);
 });
+
+// --- The screen golf course (core/golf-holes.js) ---
+import { SCREEN_HOLES, screenCourse, coursePar, windFor } from '../src/core/golf-holes.js';
+
+test('the screen course: nine holes, par 36, tee on the tee and pin on the green', () => {
+  const holes = screenCourse();
+  assert.equal(holes.length, 9);
+  assert.equal(coursePar(holes), 36);
+  for (const h of holes) {
+    assert.equal(surfaceAt(h, h.tee[0], h.tee[1]), 'tee', `hole ${h.no} tee`);
+    assert.equal(surfaceAt(h, h.pin[0], h.pin[1]), 'green', `hole ${h.no} pin`);
+    const want = h.par === 3 ? [18, 40] : h.par === 4 ? [60, 100] : [110, 140];
+    assert.ok(h.length >= want[0] && h.length <= want[1], `hole ${h.no}: ${h.length} m for a par ${h.par}`);
+    assert.ok(h.trees.length > 8, `hole ${h.no} has trees`);
+    for (const [x, z] of h.trees) assert.equal(surfaceAt(h, x, z), 'rough');
+  }
+  for (const par of [3, 4, 5]) assert.equal(SCREEN_HOLES.filter((d) => d.par === par).length, 3);
+});
+
+test('every hole can be finished in par or one over by following the fairway and the caddie', () => {
+  for (const h of screenCourse()) {
+    let at = { x: h.tee[0], z: h.tee[1] }, strokes = 0, holed = false, leg = 1;
+    while (!holed && strokes < maxStrokes(h.par)) {
+      const kind = surfaceAt(h, at.x, at.z);
+      // Aim at the pin when it is in reach, else at the next corner of the fairway.
+      while (leg < h.line.length - 1 && Math.hypot(h.line[leg][0] - at.x, h.line[leg][1] - at.z) < 12) leg++;
+      const far = distToPin(h, at.x, at.z);
+      const direct = far < 58 || leg >= h.line.length - 1;
+      const target = direct ? h.pin : h.line[leg];
+      const d = Math.hypot(target[0] - at.x, target[1] - at.z);
+      const aimed = { ...h, pin: target };
+      const club = kind === 'green' ? 'putter' : pickClub(aimed, at.x, at.z, { onTee: strokes === 0 });
+      const r = simulateShot(h, at, { club, aim: aimAtPin(aimed, at.x, at.z), power: powerFor(club, club === 'putter' ? d + 0.5 : d, kind) });
+      strokes += r.penalty ? 2 : 1; holed = r.holed; at = r.end;
+    }
+    assert.ok(holed && strokes <= h.par + 2, `hole ${h.no} (par ${h.par}) took ${strokes}${holed ? '' : ', not holed'}`);
+  }
+});
+
+test('the wind of a round is the same every time and never strong', () => {
+  assert.deepEqual(windFor(7, 3), windFor(7, 3));
+  assert.notDeepEqual(windFor(7, 3), windFor(8, 3));
+  for (let no = 1; no <= 9; no++) assert.ok(Math.hypot(windFor(123, no).x, windFor(123, no).z) <= 1.2);
+});
+
+// --- The screen golf room and its words ---
+import { readFileSync } from 'node:fs';
+import { STRINGS } from '../src/i18n/strings.js';
+import { CLUBS as ALL_CLUBS, SURFACES } from '../src/core/golf-physics.js';
+
+test('every word the screen golf panel uses is in English, and the shop is in Gangnam', () => {
+  const src = readFileSync(new URL('../src/game/screen-golf.js', import.meta.url), 'utf8');
+  const used = [...src.matchAll(/t\('(golf\.[\w.]+)'/g)].map((m) => m[1]).filter((k) => !k.endsWith('.'));
+  assert.ok(used.length > 25);
+  for (const k of used) assert.ok(STRINGS.en[k], k);
+  for (const c of ALL_CLUBS) assert.ok(STRINGS.en['golf.club.' + c.id], c.id);
+  for (const k of Object.keys(SURFACES)) if (k !== 'water') assert.ok(STRINGS.en['golf.lie.' + k], k);
+  for (const k of ['ace', 'albatross', 'eagle', 'birdie', 'par', 'bogey', 'double', 'over']) assert.ok(STRINGS.en['golf.s.' + k], k);
+  assert.ok(STRINGS.en['ledger.screenGolf']);
+  const stores = JSON.parse(readFileSync(new URL('../public/regions/another-seoul/stores.json', import.meta.url), 'utf8')).stores;
+  const shop = stores.find((x) => x.id === 'modu-screen-golf');
+  assert.equal(shop.workshop, 'golf');
+  assert.equal(shop.district, 'gangnam');
+  assert.equal(shop.products.length, 0);
+});

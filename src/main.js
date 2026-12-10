@@ -3106,6 +3106,12 @@ const danceAcademy = lazyPanel(() => import('./game/dance-academy.js').then(({ c
   get interior() { return interior; }, get wallet() { return wallet; }, get sfx() { return sfx; }, get me() { return me; }, get clerk() { return clerk; }, get net() { return net; },
   cloud, refreshWallet, toast: (msg) => shop.toast(msg), pulse: () => clubPulse(), isOp: () => onlineOp || !!testRoom,
 })));
+// Screen golf (game/screen-golf.js): nine virtual holes at a bay. Downloaded
+// when you walk into a screen golf room.
+const screenGolf = lazyPanel(() => import('./game/screen-golf.js').then(({ createScreenGolf }) => createScreenGolf({
+  get interior() { return interior; }, get wallet() { return wallet; }, get sfx() { return sfx; }, get clerk() { return clerk; }, camera,
+  toast: (msg) => shop.toast(msg),
+})), { action: () => null, playing: false });
 // Escape rooms (game/escape-room.js): the Euljiro basement. Downloaded when
 // you walk into the escape café.
 const escapeRoom = lazyPanel(() => import('./game/escape-room.js').then(({ createEscapeRoom }) => createEscapeRoom({
@@ -3439,6 +3445,7 @@ function enterStore(item, walkIn = null) {
   if (store.genre) enterClub(store.genre);
   if (store.workshop === 'dance') danceAcademy.enter();
   if (store.workshop === 'escape') escapeRoom.enter();
+  if (store.workshop === 'golf') screenGolf.ready();
   if (store.workshop === 'livecafe') liveStage.enter();
   const quiet = store.category === 'library';
   const museum = store.category === 'museum';
@@ -3678,6 +3685,7 @@ function leaveStore(walkOut = false) {
   leaveClub();
   if (danceAcademy.loaded) danceAcademy.leave();
   if (escapeRoom.loaded) escapeRoom.leave();
+  if (screenGolf.loaded) screenGolf.leave();
   // Every name tag and bubble this room put on screen goes with it (Another
   // Land's ride attendants and guests, the bar regulars, the yoga class),
   // or they'd hang over the street where they last stood.
@@ -4500,7 +4508,7 @@ addEventListener('keydown', (e) => {
 onLanguageChange(() => { chooser.sig = ''; });
 // Space is also the karaoke tap and the key for a focused button, so only
 // treat it as "act" when no game or sheet is taking keys.
-const spaceBusy = () => { try { return [basketUi, ...Object.values(folkYard.uis), pochaUi, jobUi, karaokeUi, runwayUi, photoUi, clawUi, battingUi, bowlingUi, climbUi, aimUi, fightUi, galleryUi, hauntUi, dartsUi, duckUi, emblemUi, infoUi, saunaUi, gymUi, bookUi, academyUi, boardUi, loveLockUi, wishUi, templeLanterns.ui, squareTree, bukchonUi, orderUi, grillTable, fishingUi, marketUi, fishBait.ui, dishUpgrade.ui, farm.ui, seedShop.ui, resaleUi, usedFurnUi, potatoMarket, ramenUi, kimchiUi, japchaeUi, kimbapUi, tteokUi, bibimbapUi, kimchiSellUi, tarot.tarotUi, counterUi, bagUi, dexUi, recipes.ui, fishBookUi, farmLogUi, stampUi, museumUi, boardGames.panel, weeklyTitles.ui].some((g) => g?.open)
+const spaceBusy = () => { try { return [basketUi, ...Object.values(folkYard.uis), pochaUi, jobUi, karaokeUi, runwayUi, photoUi, clawUi, battingUi, bowlingUi, climbUi, aimUi, fightUi, galleryUi, hauntUi, dartsUi, duckUi, emblemUi, infoUi, saunaUi, gymUi, bookUi, academyUi, boardUi, loveLockUi, wishUi, templeLanterns.ui, squareTree, bukchonUi, orderUi, grillTable, fishingUi, marketUi, fishBait.ui, dishUpgrade.ui, farm.ui, seedShop.ui, resaleUi, usedFurnUi, potatoMarket, ramenUi, kimchiUi, japchaeUi, kimbapUi, tteokUi, bibimbapUi, kimchiSellUi, tarot.tarotUi, counterUi, bagUi, dexUi, recipes.ui, fishBookUi, farmLogUi, stampUi, museumUi, boardGames.panel, weeklyTitles.ui, screenGolf].some((g) => g?.open)
   || !$('map-panel').hidden || !$('settings-panel').hidden || !$('notes-panel').hidden || helpBook.open; } catch { return true; } };
 addEventListener('keydown', (e) => {
   if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target?.isContentEditable) return;
@@ -7629,6 +7637,8 @@ function updateAction(p, tSec) {
       next = { key: 'resale', label: '♻️ ' + L(roomKit().RESALE_TEXT.open), run: () => { clerk.ch.wave(); resaleUi.show(); } };
     } else if (interior.store.workshop === 'escape' && escapeRoom.action(p)) { // the escape room's desk, clues, locks and levers
       next = escapeRoom.action(p);
+    } else if (interior.store.workshop === 'golf' && screenGolf.action(p)) { // screen golf: the desk and the free mats
+      next = screenGolf.action(p);
     } else if (interior.store.workshop === 'dance' && clerk && Math.hypot(p.x - clerk.ch.root.position.x, p.z - clerk.ch.root.position.z) < 3) {
       next = { key: 'dance', label: '💃 ' + t('dance.open'), run: () => { clerk.ch.wave(); if (!danceAcademyOpen()) { shop.toast(t('dance.soon')); return; } danceAcademy.openDesk(); } };
     } else if (interior.store.usedFurniture && clerk && Math.hypot(p.x - clerk.ch.root.position.x, p.z - clerk.ch.root.position.z) < 2.6) {
@@ -7869,7 +7879,7 @@ renderer.setAnimationLoop((now) => {
     }
   } else moveRef.stick = null;
   if (manualCamT > 0) moveRef.yaw = cam.yaw; // the player is steering the view
-  const canSteer = !seated && !arcadeGame.camOn() && !ride && !namsanCable.busy && !boatTaxi.busy && !sky.busy && !heli.busy && riding !== 3 && !firstPerson.active() && !beauty.beautyCam && !hatWorkshop.hatDraft && !fishCam && !runwayCam && !(runwayUi.walking && mode === 'store');
+  const canSteer = !seated && !screenGolf.playing && !arcadeGame.camOn() && !ride && !namsanCable.busy && !boatTaxi.busy && !sky.busy && !heli.busy && riding !== 3 && !firstPerson.active() && !beauty.beautyCam && !hatWorkshop.hatDraft && !fishCam && !runwayCam && !(runwayUi.walking && mode === 'store');
   const stickTurning = touchSteer.turn(dt, mx, my, canSteer);
   if (stickTurning) moveRef.yaw = cam.yaw; // (walk where the turning view faces)
   firstPerson.steer(moveRef); // (first person: always where you look)
@@ -8068,6 +8078,7 @@ renderer.setAnimationLoop((now) => {
   boardGames.camera(dt); // (a card game at a café table: in your eyes at your chair)
   grillTable.camera(dt); // (grilling: looking down over the table)
   arcadeGame.camera(dt); // (playing darts or bowling: at the throw line or behind the ball)
+  if (screenGolf.playing) screenGolf.camera(dt); // (screen golf: behind the ball on the virtual hole)
   surgeryView(); // (on the operating table: in your eyes, looking up at the team)
   if (ride?.kind === 'coaster') coasterCamera(dt); // (its own view: behind you on the track, or your seat)
   else if (ride?.pose) {
@@ -8413,6 +8424,7 @@ if (new URLSearchParams(location.search).has('debug')) {
     enter: (id) => enterStore(storefronts.get(id)),
     dance: danceAcademy, // Modu Dance Academy (game/dance-academy.js), for tests
     escape: escapeRoom, // the escape room (game/escape-room.js), for tests
+    golf: screenGolf, // screen golf (game/screen-golf.js), for tests
     openBeauty: (kind) => openBeauty(kind), // (the mirror panel without walking to the chair)
     seoulDal: () => ({ busy: seoulDal.busy, y: +me.root.position.y.toFixed(2), at: [+me.root.position.x.toFixed(1), +me.root.position.z.toFixed(1)], coins: wallet.coins }),
     usedRack, // the second-hand rack (game/used-rack.js), for tests

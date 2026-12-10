@@ -3221,6 +3221,18 @@
       ]
     },
     {
+      "id": "modu-screen-golf",
+      "category": "play",
+      "workshop": "golf",
+      "size": "golf",
+      "at": [-626, 1238],
+      "district": "gangnam", "why": "Fictional screen golf room by the Gangnam Station corner of Teheran-ro, the office street where a round after work is a real habit (Yozi 2026-12-11: screen golf in town, to practise for the Gangseo course).",
+      "name": {"ko": "모두 스크린골프", "en": "Modu Screen Golf", "ja": "モドゥ スクリーンゴルフ", "zh": "MODU室内高尔夫"},
+      "tagline": {"en": "Screen golf, a Korean after-work favourite: nine virtual holes at your own bay", "ko": "퇴근 후 한 게임, 스크린골프: 내 타석에서 가상 9홀을 돌아요", "ja": "韓国の仕事帰りの定番、スクリーンゴルフ：自分の打席でバーチャル9ホール", "zh": "韩国人下班后的最爱——室内高尔夫：在自己的打位打虚拟9洞"},
+      "colors": {"sign": "#17191e", "awning": "#2fae5f", "accent": "#eef7f0"},
+      "products": []
+    },
+    {
       "id": "kkuljam-pajamas",
       "category": "fashion",
       "size": "small",
