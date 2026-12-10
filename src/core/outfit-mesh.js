@@ -164,10 +164,21 @@ function tails(out, o) {
 // trousers (each Outfit_Legs mesh), not of the top, so a pair of trousers is
 // whole on its own (🪞 Style shoots each piece alone: game/style-preview.js).
 // It ends just under the top's hem, which is a little wider.
+const SEAT_N = new THREE.Vector3(0, -0.7, 0.7).normalize();
 function hips(out, o) {
   const ring = (y, rx, rz) => ({ c: [0, y, 0.01], u: [1, 0, 0], v: [0, 0, 1], ru: rx, rv: rz, role: 'bottom', w: chain(TORSO, y) });
   const top = Math.max(o.hem ?? 0.6, 0.52);
-  sweep(out, [ring(0.4, 0.26, 0.2), ring(0.46, 0.285, 0.215), ring(top, 0.29, 0.22), ring(top + 0.03, 0.286, 0.216)], { power: 2.5 });
+  // A straight core between the two thighs, no wider than the legs (each
+  // 0.125 round at x ±0.171, running up to here: leg()), so the trousers
+  // read as two legs up to the waist: no flat edge over the thighs like a
+  // skirt, no V at the crotch like briefs (Yozi 2026-12-10). It widens to
+  // the waistband only under the top's hem.
+  // Shaded as the inside of the nearer thigh (normals from that leg's
+  // middle), so it is the same colour as the legs beside it, not a lighter
+  // flat panel.
+  const thigh = { tri: (ps, ns, ws, role) => out.tri(ps, ps.map(() => SEAT_N), ws, role) };
+  sweep(thigh, [ring(0.4, 0.08, 0.07), ring(0.44, 0.1, 0.09), ring(top, 0.1, 0.09)], { capEnd: false, power: 2.5 });
+  sweep(out, [ring(top, 0.1, 0.09), ring(top + 0.03, 0.286, 0.216)], { capStart: false, power: 2.5 });
 }
 function torso(out, o) {
   const rings = [];
@@ -308,6 +319,7 @@ function leg(out, o, side, cut = 'jeans') {
   const rings = [];
   const add = (y, r, role) => rings.push({ c: [x, y, 0.005], u: [1, 0, 0], v: [0, 0, 1], ru: r, rv: r * 1.02, role, w: chain(LEG(s), -y) });
   const shorts = o.shorts; // where the shorts end (y), else trousers to the shoe
+  add(Math.max(o.hem ?? 0.6, 0.52) + 0.02, 0.127, 'bottom'); // up under the top's hem: hips()
   add(0.56, 0.125, 'bottom');
   add(0.46, 0.122, 'bottom');
   if (shorts) {
