@@ -453,7 +453,7 @@ export function createEscapeRoom(game) {
       ok.disabled = typed.length < min;
       if (d.error === 'wait') { game.toast(t('escape.wait', { n: Math.ceil((d.wait_ms || 1000) / 1000) })); return; }
       if (d.error) { oops(d.error); await refresh(); if (view?.kind === 'prop') { view.typing = false; drawProp(); } return; }
-      if (d.right) { game.sfx?.reveal?.(); if (view) view.typing = false; if (k === 9) close(); refresh(); return; }
+      if (d.right) { game.sfx?.reveal?.(); if (view) view.typing = false; if (k === 9) close(); if (k === 3 || k === 4) game.toast(t('escape.got.' + k)); refresh(); return; }
       game.sfx?.bump?.();
       read.classList.remove('bad');
       void read.offsetWidth;
@@ -588,7 +588,7 @@ export function createEscapeRoom(game) {
       ok.disabled = false;
       if (d.error === 'wait') { game.toast(t('escape.wait', { n: Math.ceil((d.wait_ms || 1000) / 1000) })); return; }
       if (d.error) { oops(d.error); await refresh(); if (view?.kind === 'prop') { view.typing = false; drawProp(); } return; }
-      if (d.right) { game.sfx?.reveal?.(); if (view) view.typing = false; refresh(); return; }
+      if (d.right) { game.sfx?.reveal?.(); if (view) view.typing = false; game.toast(t('escape.got.5')); refresh(); return; }
       game.sfx?.bump?.();
       used = [];
       draw();
@@ -646,6 +646,8 @@ export function createEscapeRoom(game) {
     if (has(D, 2) && !has(D, 6)) item('🧩', 'slip', slipView(c));
     if (has(D, 6)) item('🧾', 'slip', el('div', 'esc-read', 'No. ' + c.slip.no.join('')), table([[`📦 ${c.order?.[0] ?? c.slip.qty ?? '?'}`, `📄 ${c.order?.[1] ?? c.slip.size ?? '?'}`]], (x) => x));
     if (has(D, 3) && !has(D, 7)) item('📖', 'manual', manualRow(c.manual));
+    if (has(D, 4) && !has(D, 7)) item('🎨', 'inks');
+    if (has(D, 5) && !has(D, 7)) item('🔠', 'type');
     if (has(D, 7)) item('📜', 'page', say('page'));
     if (has(D, 8)) item('✉️', 'note', say('final'));
   }
