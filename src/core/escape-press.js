@@ -118,6 +118,14 @@ export function buildEscapePress(store, ROOM, EXIT) {
     for (const sx of [-1, 1]) frames[i].box(0.1, DOOR_H, 0.2, sx * (DOOR_W / 2 + 0.05), DOOR_H / 2, z, C.frame);
     frames[i].box(DOOR_W + 0.2, 0.1, 0.2, 0, DOOR_H + 0.05, z, C.frame);
   });
+  // A lid over each room downstairs: from a room nearer the street the
+  // camera would look over the wall into the rooms ahead.
+  const lids = zones.map(([z1, z2]) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(W, z2 - z1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#1b1917' }));
+    m.position.set(0, H + 0.02, (z1 + z2) / 2);
+    scene.add(m);
+    return m;
+  });
   const frameGroups = frames.map((f) => { const g = new THREE.Group(); f.flush(g); scene.add(g); return g; });
   const faceGroups = faces.map((f) => { const g = new THREE.Group(); f.flush(g); scene.add(g); return g; });
 
@@ -457,6 +465,8 @@ export function buildEscapePress(store, ROOM, EXIT) {
       const mine = zoneOf(pos.z);
       faceGroups.forEach((g, i) => { g.visible = i === mine; });
       frameGroups.forEach((g, i) => { g.visible = mine <= i; });
+      lids.forEach((m, i) => { m.visible = i > mine; });
+      doors.forEach((d, i) => { d.hinge.visible = d.lamp.visible = mine <= i; }); // (an open door behind me would stand before the camera)
     }
     const k = Math.min(1, dt * 4);
     doors.forEach((d, i) => {
@@ -474,6 +484,7 @@ export function buildEscapePress(store, ROOM, EXIT) {
     book.visible = safeA > 0.2;
     outLamp.material = state.out ? lampOn : lampOff;
   }
+  lids.forEach((m, i) => { m.visible = i > 0; });
   tick(1, null);
 
   // People already here: two friends by the lockers, getting ready to go down.

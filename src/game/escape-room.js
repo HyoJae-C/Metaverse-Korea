@@ -196,7 +196,11 @@ export function createEscapeRoom(game) {
   }
   async function refresh() {
     if (!inside()) return;
-    apply(await store().state(ROOM, runId));
+    const next = await store().state(ROOM, runId);
+    apply(next);
+    // The desk could not be asked (the server's part is not there yet, or
+    // the network): say so instead of waiting for ever.
+    if (next.error && view?.kind === 'desk' && !st) { frame('🗝️ ' + t('escape.title')); panel.append(hint(errText(next.error))); }
   }
   function schedule() {
     const want = inside() && (run()?.state === 'lobby' || run()?.state === 'playing' || view?.kind === 'desk');
