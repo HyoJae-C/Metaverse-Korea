@@ -821,9 +821,46 @@ export function createEscapeRoom(game) {
     return inspect(p, L);
   }
   // Something to look at closely: the nearest one in reach.
+  // A big thing (the press, a desk, a bookcase) is reached from anywhere
+  // along its edge, not only near the point in its middle (Yozi 2026-12-10:
+  // "the press can only be looked into from a little to the side"). Each
+  // thing's footprint is the piece of furniture it stands in: the room's
+  // collider at its point (walls and doors aside; a point may stand a step
+  // in front of a cabinet), given to the one thing nearest that collider's
+  // middle, so a box on a bench stays its own.
+  let feetOf = null, feet = null;
+  function footprints(L) {
+    const list = game.interior?.colliders;
+    if (feetOf === list) return feet;
+    feetOf = list;
+    feet = new Map();
+    for (const c of list || []) {
+      if (c.off || c.p?.length !== 4) continue;
+      const xs = c.p.map((v) => v[0]), zs = c.p.map((v) => v[1]);
+      const r = { x1: Math.min(...xs), x2: Math.max(...xs), z1: Math.min(...zs), z2: Math.max(...zs) };
+      if (r.x2 - r.x1 > 3.7 || r.z2 - r.z1 > 3.7) continue; // (a wall)
+      const big = Math.max(r.x2 - r.x1, r.z2 - r.z1) >= 1; // (a small thing is a prop's own only if the prop is on it)
+      const off = (q) => Math.hypot(Math.max(r.x1 - q.x, 0, q.x - r.x2), Math.max(r.z1 - q.z, 0, q.z - r.z2));
+      let best = null, bd = Infinity;
+      for (const q of L.props) {
+        if (off(q) > (big ? 0.9 : 0.35)) continue;
+        const d = Math.hypot(q.x - (r.x1 + r.x2) / 2, q.z - (r.z1 + r.z2) / 2);
+        if (d < bd) { bd = d; best = q; }
+      }
+      if (best && !(feet.get(best.id)?.off <= off(best))) feet.set(best.id, { ...r, off: off(best) }); // (of two, the one it stands nearer)
+    }
+    return feet;
+  }
+  const REACH = 1.7, EDGE = 1.1; // from a thing's point; from a big thing's edge
   function inspect(p, L) {
-    let best = null, bd = 1.7;
-    for (const q of L.props) { const d = Math.hypot(p.x - q.x, p.z - q.z); if (d < bd) { bd = d; best = q; } }
+    const f = footprints(L);
+    let best = null, bd = REACH;
+    for (const q of L.props) {
+      let d = Math.hypot(p.x - q.x, p.z - q.z);
+      const r = f.get(q.id);
+      if (r) d = Math.min(d, Math.hypot(Math.max(r.x1 - p.x, 0, p.x - r.x2), Math.max(r.z1 - p.z, 0, p.z - r.z2)) + REACH - EDGE);
+      if (d < bd) { bd = d; best = q; }
+    }
     if (!best) return null;
     hintGlow();
     return { key: 'esc-prop-' + best.id + (glow.has(best.id) ? '-g' : ''), label: (glow.has(best.id) ? '✨ ' : '🔍 ') + t('escape.inspect'), run: () => showProp(best) };
@@ -846,6 +883,7 @@ export function createEscapeRoom(game) {
     // (tests)
     get tune() { return game.music?.track?.id; },
     get y() { return game.me.root.position.y; },
+    get feet() { const L = room()?.layout; return L ? Object.fromEntries([...footprints(L)].map(([id, r]) => [id, [r.x1, r.x2, r.z1, r.z2].map((v) => Math.round(v * 10) / 10)])) : null; },
     get state() { return st; },
     get layout() { return room()?.layout || null; },
     get viewing() { return view?.q?.id || view?.kind || null; },

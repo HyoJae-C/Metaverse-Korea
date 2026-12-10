@@ -37,7 +37,7 @@ export const PRESS_LAYOUT = {
   props: [
     { id: 'poster', x: -6.3, z: 19.5 }, { id: 'lockers', x: -6.2, z: 14.3 },
     { id: 'drawers', x: -6.2, z: 4.9 }, { id: 'calendar', x: 6.6, z: 10.1 }, { id: 'apron', x: -3.6, z: 12.6 }, { id: 'radio', x: 3.4, z: 12.2 },
-    { id: 'machine', x: 5.4, z: -5.1 }, { id: 'inks', x: 2.9, z: -8.4 }, { id: 'fuse', x: -2.6, z: 1.6 }, { id: 'rolls', x: -5.3, z: -7.3 },
+    { id: 'machine', x: 5.4, z: -3.6 }, { id: 'inks', x: 2.9, z: -8.4 }, { id: 'fuse', x: -2.6, z: 1.6 }, { id: 'rolls', x: -5.3, z: -7.3 },
     { id: 'books', x: -6.3, z: -11.2 }, { id: 'drawings', x: 4.6, z: -20.6 }, { id: 'chairs', x: -4.2, z: -20.4 }, { id: 'photo', x: 6.3, z: -17.4 },
     // (furniture: desks, a cabinet, benches and tables)
     { id: 'bench', x: -4.4, z: 21.2 }, { id: 'board', x: 4, z: 21.6 },

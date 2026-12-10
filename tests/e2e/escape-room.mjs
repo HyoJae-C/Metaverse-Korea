@@ -223,6 +223,17 @@ try {
   await shot('book');
   await page.evaluate(() => __mk.escapeBook.close());
   if (/^escape/.test(await page.evaluate(() => __mk.escape.tune))) throw new Error('the game\'s music plays on after the game');
+  if (process.env.FEET) console.log(JSON.stringify(await page.evaluate(() => [__mk.escape.feet, __mk.escape.layout.props.filter((q) => !__mk.escape.feet[q.id]).map((q) => q.id)])));
+  // Big things are reached from the front, all along their edge (the press: its long west side).
+  for (const [x, z, id] of [[3.95, -3.4, 'machine'], [3.95, -2.4, 'machine'], [3.95, -4.5, 'machine'], [5.2, 0.0, 'toolbox'], [5.3, -1.4, 'workbench'], [3, 8.1, 'desk']]) {
+    await page.evaluate(([px, pz]) => __mk.place(px, pz), [x, z]);
+    await page.waitForTimeout(150);
+    await page.evaluate(() => __mk.act());
+    await page.waitForFunction(() => __mk.escape.open, null, { timeout: 5000 }).catch(() => {});
+    const got = await page.evaluate(() => __mk.escape.viewing);
+    if (got !== id) throw new Error(`at ${x}, ${z}: looked into ${got}, not ${id} (${await page.evaluate(() => __mk.action() + ' ' + JSON.stringify(__mk.me()))})`);
+    await page.evaluate(() => __mk.escape.close());
+  }
   // The last room is a real basement: its floor is lower, down the stair.
   await page.evaluate(() => __mk.goto(3, -15, Math.PI));
   await page.waitForFunction(() => __mk.escape.y < -1.5, null, { timeout: 5000 });
