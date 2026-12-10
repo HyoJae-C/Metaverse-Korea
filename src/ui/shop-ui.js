@@ -248,6 +248,10 @@ export class ShopUI {
         ab.textContent = left.more ? `🪙 ${coinsFor(product.price)} · ${t('xmas.extend')}` : '✅ ' + t('xmas.extended');
         this.$('product-price').textContent = fmt(L(RIDE_LEFT), { d: left.days });
       }
+      // An ornament or light string with no mini tree at home to hang it on:
+      // the shop shows it on a tree, so buyers took it for the tree (예헤 2026-12-08).
+      // Told first, not refused (Yozi 2026-12-09).
+      if (!mine && ITEMS[home].treeDeco && !this.owns?.('xmas-tree')) this.$('product-desc').textContent = '🎄 ' + t('xmas.needTree') + '\n' + this.$('product-desc').textContent;
     }
     // A bike body skin (the Christmas sleigh): buy it, then put it on or off.
     const ride = product.ride && this.ride?.info(product.ride);

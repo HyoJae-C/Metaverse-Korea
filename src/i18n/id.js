@@ -1653,6 +1653,8 @@ export const ID = {
   "xmas.max": "Maksimal {n} jenis hiasan per pohon. Lepas satu dulu.",
   "xmas.more": "Tambah 7 hari! Sisa {d} hari",
   "xmas.forTree": "Sudah dibeli! Di rumah, dekati pohon mini dan ketuk Hias pohon.",
+  "xmas.needTree": "Kamu perlu pohon Natal mini untuk menggantungnya. Kamu belum punya.",
+  "xmas.needTreeBought": "Sudah dibeli! Kamu masih perlu pohon Natal mini untuk menggantungnya, dijual di sini juga.",
   "xmas.extend": "Tambah 7 hari",
   "xmas.extended": "Sudah diperpanjang",
   "xmas.over": "Christmas Home Pop-up sudah berakhir. Sampai jumpa Natal berikutnya!",

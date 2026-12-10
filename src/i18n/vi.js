@@ -1653,6 +1653,8 @@ export const VI = {
   "xmas.max": "Mỗi cây tối đa {n} loại đồ trang trí. Hãy gỡ bớt một loại trước.",
   "xmas.more": "Thêm 7 ngày! Còn {d} ngày",
   "xmas.forTree": "Đã mua! Ở nhà, đến gần cây thông mini và chạm Trang trí cây thông.",
+  "xmas.needTree": "Cần có cây thông Noel mini mới treo được. Bạn chưa có cây.",
+  "xmas.needTreeBought": "Đã mua! Bạn vẫn cần cây thông Noel mini để treo, ở đây cũng có bán.",
   "xmas.extend": "Thêm 7 ngày",
   "xmas.extended": "Đã gia hạn",
   "xmas.over": "Christmas Home Pop-up đã kết thúc. Hẹn Giáng sinh năm sau!",

@@ -2256,7 +2256,7 @@ const shop = new ShopUI({
     labelDecor();
     sfx.pop?.();
     clerk && say(clerk, $('labels'), ['감사합니다!', 'gamsahamnida!', 'Thank you!']);
-    shop.toast(extend ? t('xmas.more', { d: timedWear.left(id) }) : ITEMS[id]?.treeDeco ? t('xmas.forTree') : fmt(L(HOME_TEXT.bought), { name: localName(product.name, getLanguage()) }));
+    shop.toast(extend ? t('xmas.more', { d: timedWear.left(id) }) : ITEMS[id]?.treeDeco ? t(inventory.has('xmas-tree') ? 'xmas.forTree' : 'xmas.needTreeBought') : fmt(L(HOME_TEXT.bought), { name: localName(product.name, getLanguage()) }));
   },
   rentLeft: (product) => (isRenting(hanbokRental.rental, product.rent) ? timeLeft(hanbokRental.rental) : 0),
   wearing: (id) => isWorn(ITEMS[id], myLook),

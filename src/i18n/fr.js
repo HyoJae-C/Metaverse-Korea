@@ -1653,6 +1653,8 @@ export const FR = {
   "xmas.max": "Jusqu'à {n} sortes de décorations par sapin. Retire-en une d'abord.",
   "xmas.more": "7 jours de plus ! Encore {d} jours",
   "xmas.forTree": "Acheté ! Approche-toi de ton mini sapin à la maison et touche Décorer le sapin.",
+  "xmas.needTree": "Il te faut le mini sapin de Noël pour l'accrocher. Tu n'en as pas encore.",
+  "xmas.needTreeBought": "Acheté ! Il te faut encore le mini sapin de Noël pour l'accrocher : il est vendu ici aussi.",
   "xmas.extend": "Ajouter 7 jours",
   "xmas.extended": "Déjà prolongé",
   "xmas.over": "Le Christmas Home Pop-up est terminé. À Noël prochain !",
