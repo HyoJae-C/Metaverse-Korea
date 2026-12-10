@@ -54,6 +54,10 @@ try {
   if (paid !== 5000) throw new Error('the game cost ' + paid);
 
   const done = () => page.evaluate(() => __mk.escape.state.run.done);
+  // The game has its own music (when music is on), and the street's comes back after.
+  if (!await page.evaluate(() => __mk.music().on)) await page.evaluate(() => document.getElementById('music-btn').click());
+  await page.waitForFunction(() => __mk.music().on, null, { timeout: 5000 });
+  await page.waitForFunction(() => __mk.escape.tune === 'escape-press', null, { timeout: 5000 });
   const until = (bit) => page.waitForFunction((b) => (__mk.escape.state.run.done & b) === b, bit, { timeout: 10000 });
   // Investigate a thing: stand by it (wherever it is the nearest) and press the button.
   const look = async (id) => {
@@ -218,6 +222,7 @@ try {
   await page.waitForFunction(() => __mk.escapeBook.open && !!document.querySelector('.esc-book-room'), null, { timeout: 5000 });
   await shot('book');
   await page.evaluate(() => __mk.escapeBook.close());
+  if (/^escape/.test(await page.evaluate(() => __mk.escape.tune))) throw new Error('the game\'s music plays on after the game');
   ok = true;
   console.log('escape room: out with 3 stars, paid 5,000');
 } catch (e) {

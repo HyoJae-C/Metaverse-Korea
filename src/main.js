@@ -3109,7 +3109,7 @@ const danceAcademy = lazyPanel(() => import('./game/dance-academy.js').then(({ c
 // Escape rooms (game/escape-room.js): the Euljiro basement. Downloaded when
 // you walk into the escape café.
 const escapeRoom = lazyPanel(() => import('./game/escape-room.js').then(({ createEscapeRoom }) => createEscapeRoom({
-  get interior() { return interior; }, get wallet() { return wallet; }, get sfx() { return sfx; }, get me() { return me; }, get clerk() { return clerk; },
+  get interior() { return interior; }, get wallet() { return wallet; }, get sfx() { return sfx; }, get music() { return music; }, get me() { return me; }, get clerk() { return clerk; },
   cloud, refreshWallet, toast: (msg) => shop.toast(msg), isOp: () => onlineOp || !!testRoom,
   give: (id) => givePrize(id), has: (id) => inventory.has(id), warp: (x, z, ry) => moveMeTo(activeScene, x, z, ry),
 })), { action: () => null });

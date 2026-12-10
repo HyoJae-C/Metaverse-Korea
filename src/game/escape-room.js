@@ -155,8 +155,39 @@ export function createEscapeRoom(game) {
     else if (playing()) b.set({ open: [game.me.root.position.z > b.layout.walls[0] - 0.9, unlocked(r), has(r.done, 6)], levers: has(r.done, 7) ? [true, true] : [0, 1].map((i) => !!r.levers?.[i] || now - pulled[i] < 3000), power: r.step >= 3 || has(r.done, 7), safe: has(r.done, 8), out: false });
     else b.set({ open: [false, false, false], levers: [false, false], power: false, safe: false, out: false });
   }
+  // The game's own music (Yozi 2026-12-10), played by the game's music
+  // player from a recipe (core/music.js: no audio file): slow and curious, a
+  // music box over a low pad and a clock's tick; in the last five minutes
+  // the same key, hurried. Only if the player has music on, and the song
+  // that was playing comes back when the game ends or you leave.
+  const TUNE = {
+    id: 'escape-press', bpm: 76, swing: 1,
+    chords: [[50, 57, 62, 65], [46, 53, 58, 62], [43, 50, 58, 62], [45, 52, 57, 61]], pad: true,
+    bass: [38, 34, 31, 33], bassHits: [[0, 0, 3.2]],
+    kick: [], snare: [], rim: [2, 6], hat: null,
+    scale: [62, 64, 65, 69, 70, 74, 77], melodyFrom: 0, melody: 0.42, lead: 'bell',
+  };
+  const RUSH = {
+    id: 'escape-press-rush', bpm: 126, swing: 1,
+    chords: [[50, 53, 57, 62], [50, 53, 58, 62], [49, 52, 57, 61], [48, 52, 55, 60]],
+    bass: [38, 34, 33, 36], octaveBass: true,
+    kick: [0, 3, 6], snare: [4], rim: [7], hat: 'all',
+    scale: [62, 64, 65, 69, 70, 74], melodyFrom: 16, melody: 0.3, lead: 'pluck',
+  };
+  let tuneBack = null; // the song to go back to
+  function tune(on = playing()) {
+    const m = game.music;
+    if (!m) return;
+    const ours = m.track === TUNE || m.track === RUSH;
+    if (on && m.on) {
+      const want = leftMs() < 300000 ? RUSH : TUNE;
+      if (!ours) tuneBack = m.track;
+      if (m.track !== want) m.setTrack(want);
+    } else if (ours) { m.setTrack(tuneBack || 'lofi'); tuneBack = null; }
+  }
   function drawHud() {
     const on = playing();
+    tune(on);
     hud.hidden = !on;
     if (!on) return;
     const ms = leftMs(), r = run();
@@ -806,12 +837,14 @@ export function createEscapeRoom(game) {
     enter() { lastState = null; lastDone = -1; dress(); refresh(); },
     leave() {
       close();
+      tune(false);
       hud.hidden = true;
       clearInterval(pollTimer); clearInterval(clockTimer);
       pollTimer = clockTimer = 0;
     },
     openDesk,
     // (tests)
+    get tune() { return game.music?.track?.id; },
     get state() { return st; },
     get layout() { return room()?.layout || null; },
     get viewing() { return view?.q?.id || view?.kind || null; },
