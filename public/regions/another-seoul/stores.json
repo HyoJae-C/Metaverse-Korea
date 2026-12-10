@@ -1031,6 +1031,18 @@
       ]
     },
     {
+      "id": "modu-dance-academy",
+      "category": "play",
+      "workshop": "dance",
+      "genre": "kpop",
+      "size": "dance",
+      "at": [-2933.7, -116.2],
+      "name": { "en": "Modu Dance Academy", "ko": "모두 댄스 아카데미", "ja": "モドゥ ダンスアカデミー", "zh": "MODU舞蹈学院" },
+      "tagline": { "en": "K-pop dance class: pay for a lesson, learn a new move on the beat, then dance it from your emote wheel", "ko": "K-POP 댄스 수업: 수강료를 내고 박자에 맞춰 새 동작을 배운 뒤, 감정 표현 휠에서 춤춰요", "ja": "K-POPダンス教室：受講料を払ってリズムに合わせて新しい振りを覚え、エモートホイールで踊れます", "zh": "K-pop舞蹈课：付学费跟着节拍学新动作，然后在表情轮盘里跳" },
+      "colors": { "sign": "#2b2733", "awning": "#ff7ab8", "accent": "#f6f0fa" },
+      "products": []
+    },
+    {
       "id": "muscle-gym",
       "category": "play",
       "workshop": "gym",
@@ -2919,6 +2931,17 @@
       "products": []
     },
     {
+      "id": "eulji-press-escape",
+      "category": "play",
+      "workshop": "escape",
+      "size": "escape-press",
+      "at": [-1242.6, -607], "district": "euljiro",
+      "name": { "en": "Euljiro Basement Escape Room", "ko": "을지로 지하실 방탈출", "ja": "乙支路地下室 脱出ゲーム", "zh": "乙支路地下室密室逃脱" },
+      "tagline": { "en": "Escape room: a closed print shop's basement. 1 to 4 players, 20 minutes, three locked rooms", "ko": "방탈출: 문 닫은 인쇄소 지하실. 1~4명, 20분, 잠긴 방 세 개", "ja": "脱出ゲーム：閉鎖された印刷所の地下室。1〜4人、20分、鍵のかかった3つの部屋", "zh": "密室逃脱：停业印刷厂的地下室。1～4人，20分钟，三个上锁的房间" },
+      "colors": { "sign": "#23262b", "awning": "#f5c518", "accent": "#efe7d2" },
+      "products": []
+    },
+    {
       "id": "bitdam-hanji",
       "category": "lifestyle",
       "size": "small",
@@ -3195,6 +3218,26 @@
         {"id": "buy-f-blind-white", "model": "furniture", "furniture": "f-blind-white", "color": "#f4f1ea", "name": {"en": "White blind", "ko": "화이트 블라인드", "ja": "白いブラインド", "zh": "白色百叶窗"}, "price": 60000, "desc": {"en": "A white slat blind for one window. Walk up to the window to raise or lower it.", "ko": "창문 하나에 다는 하얀 블라인드예요. 창가에 다가가서 올리고 내려요."}},
         {"id": "buy-f-blind-wood", "model": "furniture", "furniture": "f-blind-wood", "color": "#b98a5a", "name": {"en": "Wooden blind", "ko": "우드 블라인드", "ja": "ウッドブラインド", "zh": "木百叶窗"}, "price": 90000, "desc": {"en": "A warm wooden slat blind for one window. Walk up to the window to raise or lower it.", "ko": "창문 하나에 다는 따뜻한 나무 블라인드예요. 창가에 다가가서 올리고 내려요."}},
         {"id": "buy-f-blind-bamboo", "model": "furniture", "furniture": "f-blind-bamboo", "color": "#d9c48c", "name": {"en": "Bamboo blind", "ko": "대나무 발", "ja": "竹のすだれ", "zh": "竹帘"}, "price": 70000, "desc": {"en": "A Korean bamboo blind (bal) that rolls up under its rod, for one window. Walk up to the window to roll it up or let it down.", "ko": "봉 아래로 돌돌 말아 올리는 대나무 발이에요. 창문 하나에 달고, 창가에 다가가서 올리고 내려요."}}
+      ]
+    },
+    {
+      "id": "kkuljam-pajamas",
+      "category": "fashion",
+      "size": "small",
+      "at": [-664.5, 889.6],
+      "sign": {"shape": "tall"},
+      "district": "gangnam",
+      "name": {"ko": "꿀잠 파자마", "en": "Kkuljam Pajamas", "ja": "クルジャム・パジャマ", "zh": "甜睡睡衣"},
+      "tagline": {"en": "Fruit pajamas and long body pillows for a sweet sleep (꿀잠 means a sound, sweet sleep)", "ko": "과일 파자마와 롱 베개, 꿀잠 자는 가게", "ja": "フルーツのパジャマと抱き枕、ぐっすり眠れるお店", "zh": "水果睡衣和长抱枕，睡个好觉"},
+      "why": "Fictional shop on the real Nonhyeon furniture street (Hakdong-ro east of Nonhyeon Station), by the bed showrooms. Yozi 2026-12-10: fruit pajamas (strawberry, watermelon, banana, apple) and a long body pillow, in a shop of its own.",
+      "colors": {"sign": "#e8708a", "awning": "#fff1c9", "accent": "#fffaf0"},
+      "products": [
+        {"id": "kkj-pajama-strawberry", "model": "tee", "color": "#fbd3dc", "price": 60000, "item": "outfit-pajama-strawberry", "name": {"en": "Strawberry pajamas", "ko": "딸기 파자마", "ja": "いちごのパジャマ", "zh": "草莓睡衣"}, "desc": {"en": "Top and trousers in one fruit print, piping round the collar, cuffs and ankles. Yours to keep.", "ko": "윗옷과 바지가 한 벌인 과일 무늬 잠옷이에요. 깃·소매·발목에 테두리가 있고, 계속 가질 수 있어요.", "ja": "上下おそろいのフルーツ柄パジャマ。襟・袖・足首にパイピング。ずっと持っていられます。", "zh": "上衣和裤子一套的水果图案睡衣，领口、袖口和脚踝有滚边。可以一直保留。"}, "tryOn": {"model": "pajama-strawberry", "skirt": null}},
+        {"id": "kkj-pajama-watermelon", "model": "tee", "color": "#ef5b66", "price": 60000, "item": "outfit-pajama-watermelon", "name": {"en": "Watermelon pajamas", "ko": "수박 파자마", "ja": "すいかのパジャマ", "zh": "西瓜睡衣"}, "desc": {"en": "Top and trousers in one fruit print, piping round the collar, cuffs and ankles. Yours to keep.", "ko": "윗옷과 바지가 한 벌인 과일 무늬 잠옷이에요. 깃·소매·발목에 테두리가 있고, 계속 가질 수 있어요.", "ja": "上下おそろいのフルーツ柄パジャマ。襟・袖・足首にパイピング。ずっと持っていられます。", "zh": "上衣和裤子一套的水果图案睡衣，领口、袖口和脚踝有滚边。可以一直保留。"}, "tryOn": {"model": "pajama-watermelon", "skirt": null}},
+        {"id": "kkj-pajama-banana", "model": "tee", "color": "#fff4c2", "price": 60000, "item": "outfit-pajama-banana", "name": {"en": "Banana pajamas", "ko": "바나나 파자마", "ja": "バナナのパジャマ", "zh": "香蕉睡衣"}, "desc": {"en": "Top and trousers in one fruit print, piping round the collar, cuffs and ankles. Yours to keep.", "ko": "윗옷과 바지가 한 벌인 과일 무늬 잠옷이에요. 깃·소매·발목에 테두리가 있고, 계속 가질 수 있어요.", "ja": "上下おそろいのフルーツ柄パジャマ。襟・袖・足首にパイピング。ずっと持っていられます。", "zh": "上衣和裤子一套的水果图案睡衣，领口、袖口和脚踝有滚边。可以一直保留。"}, "tryOn": {"model": "pajama-banana", "skirt": null}},
+        {"id": "kkj-pajama-apple", "model": "tee", "color": "#d8f0e2", "price": 60000, "item": "outfit-pajama-apple", "name": {"en": "Apple pajamas", "ko": "사과 파자마", "ja": "りんごのパジャマ", "zh": "苹果睡衣"}, "desc": {"en": "Top and trousers in one fruit print, piping round the collar, cuffs and ankles. Yours to keep.", "ko": "윗옷과 바지가 한 벌인 과일 무늬 잠옷이에요. 깃·소매·발목에 테두리가 있고, 계속 가질 수 있어요.", "ja": "上下おそろいのフルーツ柄パジャマ。襟・袖・足首にパイピング。ずっと持っていられます。", "zh": "上衣和裤子一套的水果图案睡衣，领口、袖口和脚踝有滚边。可以一直保留。"}, "tryOn": {"model": "pajama-apple", "skirt": null}},
+        {"id": "buy-f-bodypillow-cream", "model": "furniture", "furniture": "f-bodypillow-cream", "color": "#f4efe6", "name": {"en": "Cream body pillow", "ko": "크림 롱 베개", "ja": "クリームの抱き枕", "zh": "奶油色长抱枕"}, "price": 40000, "desc": {"en": "A long 1 m bolster. Put it on your bed at home: lie down there and you hug it on your side.", "ko": "1미터짜리 길쭉한 베개예요. 집 침대 위에 올려 두고 그 침대에 누우면 옆으로 꼭 끌어안아요.", "ja": "1メートルの長い抱き枕。家のベッドに置いて、そのベッドに寝ると横向きでぎゅっと抱きしめます。", "zh": "一米长的长抱枕。放在家里的床上，躺在那张床上就会侧身抱着它。"}},
+        {"id": "buy-f-bodypillow-grey", "model": "furniture", "furniture": "f-bodypillow-grey", "color": "#c9ccd1", "name": {"en": "Grey body pillow", "ko": "연회색 롱 베개", "ja": "ライトグレーの抱き枕", "zh": "浅灰色长抱枕"}, "price": 40000, "desc": {"en": "A long 1 m bolster. Put it on your bed at home: lie down there and you hug it on your side.", "ko": "1미터짜리 길쭉한 베개예요. 집 침대 위에 올려 두고 그 침대에 누우면 옆으로 꼭 끌어안아요.", "ja": "1メートルの長い抱き枕。家のベッドに置いて、そのベッドに寝ると横向きでぎゅっと抱きしめます。", "zh": "一米长的长抱枕。放在家里的床上，躺在那张床上就会侧身抱着它。"}}
       ]
     },
     {

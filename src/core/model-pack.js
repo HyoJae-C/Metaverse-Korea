@@ -19,6 +19,7 @@ import { addSkirt, printMaterial } from './skirt-mesh.js';
 import { makeEars } from './animal-wear.js';
 import { makeAntlers } from './xmas-wear.js';
 import { skirtById } from '../data/skirts.js';
+import { HUGS, pillowMesh, PILLOW_R } from './body-pillow.js';
 
 // Kick scooter and inline skate strokes, added to the idle clip per bone
 // (radians). pose(t, a): t the stroke phase, a 0 standing … 1 moving.
@@ -239,6 +240,14 @@ const HEAD_SCALE = 0.88;
 const PULLUP = { hang: 0.5, bar: 2.03 };
 // Dumbbell curls: extra rotation (radians) on the upper arm and the forearm at the top of a curl.
 const CURL = { foreL: [0, 0, -2], foreR: [0, 0, 2] };
+// Hugging a body pillow on a bed (activity 'hug'/'hugg', core/body-pillow.js):
+// lying rolled onto the side, the pillow held along the body in front, both
+// arms round it and the top leg over it. Rotations added per bone, as below.
+const HUG_ROLL = Math.PI / 2;
+const HUG_POSE = { armL: [-1.4, 0, 0], armR: [-1.4, 0, 0], foreL: [-0.9, 0, 0], foreR: [-0.9, 0, 0], upperlegl: [-1.0, 0, 0.5], lowerlegl: [1.1, 0, 0], upperlegr: [-0.6, 0, -0.2], lowerlegr: [0.8, 0, 0] };
+// Where the held pillow lies, in the model's rest units: along the body,
+// its middle at the tummy, a little in front.
+const HUG_AT = { y: 0.72, z: 0.38 };
 const _hv = new THREE.Vector3(), _hv2 = new THREE.Vector3(), _hv3 = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0);
 // The bench press bar: a long bar with a plate at each end, along its y axis.
 function makeBarbell() {
@@ -801,10 +810,16 @@ export async function attachModel(look, { root, body, headAcc, bodyAcc }) {
     if (/head/i.test(o.name)) headMesh = o;
     else if (/body/i.test(o.name)) bodyMesh = o;
   });
-  // A printed dress: its top in the skirt's print (core/outfit-mesh.js o.print).
-  if (wearDef?.outfit?.print && PACK.models[id].skirt) {
-    const pm = printMaterial(PACK.models[id].skirt);
-    if (pm) m.traverse((o) => { if (o.isMesh && /^Outfit_Print/.test(o.name)) o.material = pm; });
+  // A printed dress: its top in the skirt's print (core/outfit-mesh.js o.print);
+  // the fruit pajamas name their prints, the trousers' too (o.printLegs).
+  const printId = typeof wearDef?.outfit?.print === 'string' ? wearDef.outfit.print : wearDef?.outfit?.print && PACK.models[id].skirt;
+  if (printId) {
+    const pm = printMaterial(printId), lm = wearDef.outfit.printLegs && printMaterial(wearDef.outfit.printLegs);
+    m.traverse((o) => {
+      if (!o.isMesh || !/^Outfit_Print/.test(o.name)) return;
+      const mat = o.name === 'Outfit_PrintLegs' ? lm : pm;
+      if (mat) o.material = mat;
+    });
   }
   // A skirt over the everyday clothes (its own mesh and patterned material).
   const outfit = PACK.models[id].wear?.outfit;
@@ -919,8 +934,10 @@ export async function attachModel(look, { root, body, headAcc, bodyAcc }) {
   let activity = null; // a looping pose while doing something (gym, fishing, dancing)
   let extStride = null; // on skates: (stroke, dt) => another pose for the stride bones (the ice rink's glides)
   let extMoves = null; // a scripted move (basketball shots): () => bone offsets
+  let danceEm = null; // a dance from the emote wheel: { fn(t), t, dur } (core/dance-moves.js)
   let umbrellaUp = false; // left hand up by the head, holding the umbrella's pole
   let pullT = 0;
+  let hugPillow = null; // the body pillow in your arms (hugging on a bed)
   let tripT = -1; // seconds since you tripped (-1: not down): the tumble forward, then sat on the ground
   let swimT = 0, swimPr = 0; // swimming: stroke phase, and how flat on the water (0 upright .. 1)
   const handL = m.getObjectByName('handl'), handR = m.getObjectByName('handr');
@@ -939,7 +956,7 @@ export async function attachModel(look, { root, body, headAcc, bodyAcc }) {
     scale: PACK.scale,
     // Hold an activity pose while standing still: one of our anim names, or
     // 'dance'. null stops it.
-    setActivity(name) { activity = name && (name === 'dance' || name === 'kpop' || name === 'kpopb' || name === 'strum' || name === 'pullup' || name === 'curl' || name === 'snip' || name === 'mat' || name === 'matsit' || name === 'trip' || name === 'swim' || name === 'tube' || name === 'dive' || name === 'listen' || name === 'bumper' || FOLK_DANCES[name] || SNOW_MOVES[name] || STUDIO_MOVES[name] || PACK.anims[name]) ? name : null; },
+    setActivity(name) { activity = name && (name === 'dance' || name === 'kpop' || name === 'kpopb' || name === 'strum' || name === 'pullup' || name === 'curl' || name === 'snip' || name === 'mat' || name === 'matsit' || name === 'trip' || name === 'swim' || name === 'tube' || name === 'dive' || name === 'listen' || name === 'bumper' || HUGS[name] || FOLK_DANCES[name] || SNOW_MOVES[name] || STUDIO_MOVES[name] || PACK.anims[name]) ? name : null; },
     // Raise the left hand beside the head to hold an open umbrella.
     setUmbrella(on) { umbrellaUp = !!on; },
     // A scripted move laid over the clip: fn() → bone offsets, or null.
@@ -948,8 +965,12 @@ export async function attachModel(look, { root, body, headAcc, bodyAcc }) {
     setStride(fn) { extStride = fn || null; },
     // Wind in the hair, 0..1 (the roller coaster).
     setWind(k) { if (!locks.length || (k < 0.01 && windK < 0.01)) { windK = k; return; } windK = k; if (k < 0.01) blow(0); },
+    // A dance from the emote wheel: fn(t) → bone offsets (with bob, turn
+    // and spin: a whole turn), for dur seconds or until walking or sitting.
+    playMoves(fn, dur) { danceEm = fn ? { fn, t: 0, dur } : null; if (fn) emote = null; },
     play(name) {
       if (!PACK.anims[name]) return;
+      danceEm = null;
       const clip = action(name)?.getClip();
       emote = { key: name, t: 0, dur: Math.max(1.6, clip?.duration || 0) };
       currentKey = ''; // restart even if the same clip is already playing
@@ -968,6 +989,10 @@ export async function attachModel(look, { root, body, headAcc, bodyAcc }) {
         emote.t += dt;
         if (emote.t >= emote.dur || (speed01 > 0.3 && !riding) || sit) emote = null;
       }
+      if (danceEm) {
+        danceEm.t += dt;
+        if (danceEm.t >= danceEm.dur || speed01 > 0.3 || sit || riding) danceEm = null;
+      }
       let key;
       // On a skateboard: glide, with a push of the back foot every few seconds.
       // On a kick scooter: hands on the T-bar, one foot kicking the ground.
@@ -984,7 +1009,7 @@ export async function attachModel(look, { root, body, headAcc, bodyAcc }) {
       else if (emote && !seated && speed01 < 0.3) key = emote.key;
       else if (board || kick || skates) key = 'idle'; // the stride is posed on top
       else if (seated) key = 'ride';
-      else if (sit && (activity === 'lie' || activity === 'mat')) key = 'lie'; // lying on a bed (clinic) or a picnic mat
+      else if (sit && (activity === 'lie' || activity === 'mat' || HUGS[activity])) key = 'lie'; // lying on a bed (clinic, home: hugging a body pillow) or a picnic mat
       else if (sit && activity === 'matsit' && action('floor')) key = 'floor'; // sitting on a picnic mat
       else if (sit) key = 'sit'; // on a chair, bench or pew
       else if (activity === 'trip') key = action('floor') ? 'floor' : 'idle'; // tripped (Bukhansan): down on the ground, not standing frozen as if the game hung
@@ -1039,7 +1064,12 @@ export async function attachModel(look, { root, body, headAcc, bodyAcc }) {
       const off = studio ? { y: studio.y || 0, z: studio.z || 0 } : tubing ? TUBE_SIT : swimming ? { y: SWIM_POSE.lift * swimPr, z: -SWIM_POSE.back * swimPr } : board || kick ? { y: boardY + (stroke?.y || 0) } : skates ? { y: RIDE_CLEAR + SKATE_LIFT + (stroke?.y || 0) } : seated ? (bumper ? BUMPER_SIT : PACK.ride) : key === 'sit' ? PACK.sit : sit ? (key === 'lie' ? (activity === 'mat' ? PACK.lieMat || LIE_MAT : PACK.lie) : key === 'floor' ? PACK.sitMat || SIT_MAT : PACK.sit) : activity === 'trip' && key === 'floor' ? PACK.sitMat || SIT_MAT : null;
       const k = Math.min(1, dt * 10);
       let bob = 0, turn = 0, moves = null;
-      if (studio) {
+      const dEm = danceEm && key === 'idle' ? danceEm.fn(danceEm.t) : null;
+      if (dEm) {
+        moves = dEm;
+        bob = dEm.bob || 0;
+        turn = dEm.turn || 0;
+      } else if (studio) {
         moves = studio;
         turn = studio.turn || 0;
       } else if (folk) {
@@ -1063,7 +1093,10 @@ export async function attachModel(look, { root, body, headAcc, bodyAcc }) {
         bob = moves.bob || 0;
         turn = moves.turn || 0;
       }
+      const hug = key === 'lie' && HUGS[activity];
+      if (hug) turn = HUG_ROLL; // rolled onto the side
       m.rotation.y += (turn - m.rotation.y) * Math.min(1, dt * 12);
+      if (dEm?.spin != null) m.rotation.y = Math.atan2(Math.sin(turn + dEm.spin), Math.cos(turn + dEm.spin)); // (wrapped, so the turn doesn't unwind after)
       tripT = activity === 'trip' && !sit && !riding ? Math.max(0, tripT) + dt : -1;
       const tumble = tripT >= 0 ? TRIP_FALL(tripT) : 0; // (pitched forward as you go down, then back upright, sitting)
       m.rotation.x += ((key === 'lie' ? -Math.PI / 2 : swimming ? SWIM_POSE.tilt * swimPr : tumble || studio?.pitch || 0) - m.rotation.x) * Math.min(1, dt * (tumble ? 25 : 12));
@@ -1072,7 +1105,7 @@ export async function attachModel(look, { root, body, headAcc, bodyAcc }) {
         pullT += dt;
         pull = 0.5 - 0.5 * Math.cos((pullT / 1.6) * Math.PI * 2); // 0 hanging .. 1 chin over the bar
         m.position.y = PULLUP.hang; // corrected below, once the arms are posed
-      } else if (dancing || folk || snowy || listening) m.position.y = bob;
+      } else if (dancing || folk || snowy || listening || dEm) m.position.y = bob;
       else m.position.y += ((off?.y || 0) - m.position.y) * k;
       m.position.z += ((off?.z || 0) - m.position.z) * k;
       // The clips don't key every bone: start the stroke bones from rest so
@@ -1168,6 +1201,26 @@ export async function attachModel(look, { root, body, headAcc, bodyAcc }) {
           b.rotation.set(b.rotation.x + r[0], b.rotation.y + r[1], b.rotation.z + r[2]);
         }
       }
+      if (hug) { // arms round the pillow, the top leg over it
+        for (const [name, r] of Object.entries(globalThis.__hugPose || HUG_POSE)) { // (debug: tune live)
+          const bone = dBones[name] || lBones[name];
+          if (bone) bone.rotation.set(bone.rotation.x + r[0], bone.rotation.y + r[1], bone.rotation.z + r[2]);
+        }
+        if (hugPillow?.userData.hug !== activity) { // made the first time (and again for the other colour)
+          hugPillow?.removeFromParent();
+          hugPillow = new THREE.Group();
+          hugPillow.userData.hug = activity;
+          const p = pillowMesh(HUGS[activity].id);
+          p.rotation.z = Math.PI / 2; // its length along the body
+          p.position.set(PILLOW_R, 0, 0); // (its middle on the line; the mesh rests on y = 0)
+          hugPillow.add(p);
+          hugPillow.scale.setScalar(1 / PACK.scale);
+          const at = globalThis.__hugAt || HUG_AT;
+          hugPillow.position.set(0, at.y, at.z);
+          m.add(hugPillow);
+        }
+      }
+      if (hugPillow) hugPillow.visible = !!hug;
       if (extMoves) moves = extMoves() || moves; // basketball shots and other scripted moves
       if (moves) {
         for (const [name, bone] of Object.entries(dBones)) {

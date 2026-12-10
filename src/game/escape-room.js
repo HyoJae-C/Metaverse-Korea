@@ -1,0 +1,803 @@
+// Escape rooms (방탈출): the Euljiro basement, a closed print shop. Make a
+// team at the front desk (one to four; friends walk in and join), go down
+// and finish the shop's last order in 25 minutes: ten puzzles in three
+// rooms (core/escape-rules.js lists them). Everything is done by looking
+// into the things in the room ("조사하기"): a thing tells its line of the
+// story, and may hold a clue, a lock or a step. A team's clues are dealt out
+// between its members: each sees only their own pieces, so they tell each
+// other in chat.
+// Rules and where a game is kept: core/escape-rules.js (signed in, the
+// server makes the answers and judges every try: supabase/116_escape.sql);
+// the room: core/escape-press.js.
+//
+// Downloaded when you walk into the escape café.
+import { t } from '../core/i18n.js';
+import { won } from '../core/money.js';
+import { newOpId } from '../core/wallet.js';
+import { ESCAPE_ROOMS, INKS, INK_COLOR, KEY_PROPS, PIECE_PROPS, PUZZLES, LocalEscape, SupabaseEscape, clockText, has, ready } from '../core/escape-rules.js';
+
+const ROOM = 'press';
+const POLL_MS = 2500;
+
+const STYLE = `
+.esc-panel { z-index: 7; max-height: min(80vh, 660px); overflow-y: auto; overscroll-behavior: contain; }
+.esc-panel h3 { margin: 0 36px 8px 0; }
+.esc-facts { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 10px; }
+.esc-facts span { padding: 4px 10px; border-radius: 999px; background: #f3ead6; font-size: 13px; font-weight: 700; color: #5b4330; }
+.esc-team { display: grid; gap: 4px; margin: 8px 0; }
+.esc-team div, .esc-lobby { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 12px; background: #fff; border: 2px solid rgba(0, 0, 0, 0.06); font-weight: 700; }
+.esc-lobby { width: 100%; font: inherit; font-weight: 700; text-align: left; margin: 4px 0; }
+.esc-lobby small { margin-left: auto; color: var(--ink-soft); }
+.esc-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.esc-btns .primary { flex: 1; }
+.esc-hud { position: absolute; left: 50%; transform: translateX(-50%); top: max(64px, calc(env(safe-area-inset-top) + 58px)); z-index: 6; display: flex; align-items: center; gap: 10px; padding: 6px 8px 6px 14px; border-radius: 999px; background: rgba(35, 38, 43, 0.92); color: #fff; font-weight: 800; white-space: nowrap; }
+.esc-hud .clock { font-size: 18px; font-variant-numeric: tabular-nums; min-width: 52px; }
+.esc-hud .clock.low { color: #ff8a80; }
+.esc-hud .dots { display: flex; gap: 3px; }
+.esc-hud .dots i { width: 7px; height: 7px; border-radius: 50%; background: rgba(255, 255, 255, 0.25); }
+.esc-hud .dots i.done { background: #3fd07a; }
+.esc-hud .dots i.now { background: #f5c518; }
+.esc-hud button { padding: 6px 10px; border-radius: 999px; background: rgba(255, 255, 255, 0.14); color: #fff; font: inherit; font-size: 14px; }
+.esc-clue { display: flex; justify-content: center; gap: 10px; margin: 12px 0; flex-wrap: wrap; }
+.esc-type { position: relative; width: 62px; height: 78px; border-radius: 8px; background: linear-gradient(160deg, #c3c8ce, #868c94); box-shadow: inset 0 0 0 3px #6d737b, 0 3px 0 #4b5057; display: grid; place-items: center; font-size: 44px; font-weight: 900; color: #2a2d31; }
+.esc-type b { display: block; transform: scaleX(-1); }
+.esc-type i { position: absolute; top: 6px; right: 6px; width: 14px; height: 14px; border-radius: 50%; box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.25); }
+.esc-dark { background: #3a3d42 !important; color: #8d939b !important; box-shadow: inset 0 0 0 3px #2a2d31 !important; font-size: 26px !important; }
+.esc-ink { width: 40px; height: 40px; border-radius: 50%; box-shadow: inset 0 -4px 0 rgba(0, 0, 0, 0.18); }
+.esc-arrow { align-self: center; color: var(--ink-soft); font-weight: 900; }
+.esc-type.sm { width: 46px; height: 58px; font-size: 30px; }
+.esc-flip { transform: scaleX(-1); }
+.esc-table { display: grid; gap: 4px; margin: 10px auto; width: min(300px, 100%); }
+.esc-table > div { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; align-items: center; text-align: center; padding: 7px 8px; border-radius: 8px; background: #efe7d2; color: #4a3520; font-weight: 800; font-variant-numeric: tabular-nums; }
+.esc-table > div.esc-dark { text-align: center; }
+.esc-table b { color: #b9473a; }
+.esc-tin { width: 54px; padding: 8px 0 6px; border-radius: 10px 10px 6px 6px; color: #fff; font-weight: 900; text-align: center; font-size: 15px; box-shadow: inset 0 -5px 0 rgba(0, 0, 0, 0.22); border: 0; font-family: inherit; }
+.esc-tin small { display: block; font-size: 22px; }
+.esc-item { margin: 8px 0; padding: 10px 12px; border-radius: 12px; background: #fff; border: 2px solid rgba(0, 0, 0, 0.06); }
+.esc-item > b { display: block; margin-bottom: 4px; }
+.esc-board { display: grid; grid-template-columns: repeat(3, 84px); gap: 3px; width: max-content; margin: 10px auto 6px; padding: 6px; border-radius: 10px; background: #23262b; }
+.esc-slot { width: 84px; height: 84px; border-radius: 4px; background: rgba(255, 255, 255, 0.08); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.12); }
+.esc-tray { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; min-height: 96px; margin: 6px 0; padding: 6px; border-radius: 10px; background: rgba(0, 0, 0, 0.06); }
+.esc-piece { position: relative; width: 84px; height: 84px; border-radius: 3px; background-size: 252px 168px; box-shadow: 0 2px 4px rgba(0, 0, 0, 0.35); touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+.esc-tray .esc-piece:nth-child(odd) { rotate: -4deg; }
+.esc-tray .esc-piece:nth-child(even) { rotate: 5deg; }
+.esc-piece.drag { z-index: 9; cursor: grabbing; rotate: 0deg !important; box-shadow: 0 8px 14px rgba(0, 0, 0, 0.45); }
+.esc-big { font-size: 30px; text-align: center; letter-spacing: 3px; }
+.esc-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; width: 108px; padding: 6px; border-radius: 10px; background: #fdf6e0; box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.12); }
+.esc-grid i { aspect-ratio: 1; border-radius: 4px; background: rgba(0, 0, 0, 0.05); }
+.esc-grid.big { width: 210px; gap: 8px; padding: 12px; background: #23262b; }
+.esc-grid.big button { aspect-ratio: 1; border-radius: 10px; background: #4a4f57; box-shadow: 0 3px 0 #16181b; }
+.esc-grid.big button.on { background: #f5c518; }
+.esc-stack { position: relative; width: 108px; height: 108px; }
+.esc-stack .esc-grid { position: absolute; inset: 0; background: none; box-shadow: none; mix-blend-mode: multiply; }
+.esc-stack .esc-grid:first-child { background: #fdf6e0; box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.12); }
+.esc-sheet { width: 64px; height: 88px; border-radius: 4px; background: #efe7d2; box-shadow: 0 2px 0 rgba(0, 0, 0, 0.2); display: grid; grid-template-rows: 1fr auto; place-items: center; padding: 6px 0; font-size: 34px; }
+.esc-sheet small { font-size: 15px; font-weight: 900; color: #5b4330; }
+.esc-read { min-height: 48px; display: flex; justify-content: center; align-items: center; gap: 8px; padding: 8px; border-radius: 12px; background: #23262b; color: #f5c518; font-size: 30px; font-weight: 900; letter-spacing: 6px; font-variant-numeric: tabular-nums; }
+.esc-read.bad { animation: esc-shake 0.3s; color: #ff8a80; }
+@keyframes esc-shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+.esc-keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px auto; width: min(240px, 100%); }
+.esc-keys button { padding: 12px 0; border-radius: 12px; background: #fff; border: 2px solid rgba(0, 0, 0, 0.08); font: inherit; font-size: 22px; font-weight: 800; touch-action: manipulation; }
+.esc-keys.dirs { grid-template-columns: repeat(4, 1fr); width: min(280px, 100%); }
+.esc-stars { font-size: 34px; text-align: center; letter-spacing: 4px; }
+.esc-story { padding: 12px 14px; border-radius: 12px; background: #f3ead6; color: #4a3520; line-height: 1.5; }
+`;
+
+const el = (tag, cls, text) => {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = text;
+  return e;
+};
+
+// game: { interior, wallet, sfx, me, clerk, cloud, refreshWallet, toast,
+// isOp(), give(itemId) → true when new, has(itemId), warp(x, z, ry) }.
+export function createEscapeRoom(game) {
+  if (!document.getElementById('esc-css')) {
+    const s = el('style');
+    s.id = 'esc-css';
+    s.textContent = STYLE;
+    document.head.append(s);
+  }
+  const panel = el('div', 'sheet esc-panel');
+  panel.hidden = true;
+  const hud = el('div', 'esc-hud');
+  hud.hidden = true;
+  const clock = el('span', 'clock'), dots = el('span', 'dots'), hintBtn = el('button', null, '💡'), quitBtn = el('button', null, '🏳️');
+  for (let i = 0; i < PUZZLES; i++) dots.append(el('i'));
+  hud.append(clock, dots, hintBtn, quitBtn);
+  const root = document.getElementById('hud') || document.body;
+  root.append(panel, hud);
+
+  let keeper = null, st = null, runId = null, offset = 0, busy = false;
+  let pollTimer = 0, clockTimer = 0, view = null, deskSig = '', lastDone = -1, lastState = null;
+  const pulled = [0, 0]; // (my own pulls, shown at once)
+  const seen = new Set(); // (things looked at closely this visit)
+  const store = () => {
+    const live = game.cloud?.status === 'cloud' && game.cloud.client && game.cloud.user;
+    if (live && !(keeper instanceof SupabaseEscape)) keeper = new SupabaseEscape(game.cloud, game.wallet);
+    if (!live && !keeper) keeper = new LocalEscape(game.wallet);
+    return keeper;
+  };
+  const inside = () => game.interior?.store?.workshop === 'escape';
+  const room = () => (inside() ? game.interior.escape : null);
+  const run = () => st?.run || null;
+  const playing = () => run()?.state === 'playing' && run().paid && !run().quit;
+  const errText = (e) => t('escape.err.' + (['poor', 'closed', 'signin', 'nosave', 'missing', 'busy', 'full', 'gone', 'leader', 'none'].includes(e) ? e : 'network'));
+  const oops = (e) => { if (e !== 'skip' && e !== 'stage') game.toast(errText(e)); }; // ('stage': done already, e.g. a second tap on Open: the next look shows it)
+  const leftMs = () => (run() ? run().ends_at - (Date.now() + offset) : 0);
+  const note = { k: 'ledger.escape' };
+
+  function frame(title) {
+    const x = el('button', 'sheet-x', '✕');
+    x.setAttribute('aria-label', t('escape.close'));
+    x.onclick = close;
+    panel.replaceChildren(x, el('h3', null, title));
+    panel.hidden = false;
+    panel.scrollTop = 0;
+  }
+  function close() { panel.hidden = true; view = null; }
+  const hint = (text) => el('p', 'order-hint', text);
+  function button(cls, text, fn) {
+    const b = el('button', cls, text);
+    b.onclick = fn;
+    return b;
+  }
+
+  // What the room shows: doors [down, workshop, store room], levers, safe.
+  function dress() {
+    const r = run(), b = room();
+    if (!b) return;
+    const now = Date.now();
+    if (r?.state === 'clear') b.set({ open: [true, true, true], levers: [true, true], power: true, safe: true, out: true });
+    else if (playing()) b.set({ open: [game.me.root.position.z > b.layout.walls[0] - 0.9, has(r.done, 2), has(r.done, 6)], levers: has(r.done, 7) ? [true, true] : [0, 1].map((i) => !!r.levers?.[i] || now - pulled[i] < 3000), power: r.step >= 3 || has(r.done, 7), safe: has(r.done, 8), out: false });
+    else b.set({ open: [false, false, false], levers: [false, false], power: false, safe: false, out: false });
+  }
+  function drawHud() {
+    const on = playing();
+    hud.hidden = !on;
+    if (!on) return;
+    const ms = leftMs(), r = run();
+    clock.textContent = '⏱ ' + clockText(ms);
+    clock.classList.toggle('low', ms < 120000);
+    [...dots.children].forEach((d, i) => { d.className = has(r.done, i) ? 'done' : ready(r.done, i) ? 'now' : ''; });
+    hintBtn.textContent = `💡 ${r.hint_max - r.hints}`;
+  }
+
+  // The newest word from the keeper: the room, the clock, what just changed.
+  function apply(next) {
+    if (next.error) return;
+    st = next;
+    if (next.now) offset = next.now - Date.now();
+    const r = run();
+    if (r) runId = r.id;
+    const item = ESCAPE_ROOMS[ROOM].item;
+    if (st.cleared && !game.has(item) && game.give(item)) game.toast('📜 ' + t('escape.keepsake'));
+    dress();
+    drawHud();
+    const state = r?.state || null;
+    if (r && playing() && lastDone >= 0 && r.done !== lastDone && lastState === 'playing') {
+      for (let k = 0; k < PUZZLES; k++) if (has(r.done, k) && !has(lastDone, k)) solved(k);
+      if (view?.kind === 'prop' && !view.typing) drawProp(); // (what this thing holds may have changed)
+      else if (view?.kind === 'bag') showBag();
+    }
+    if (state !== lastState) {
+      if (state === 'clear' && lastState === 'playing') showResult();
+      else if (state === 'fail' && lastState === 'playing') showFail();
+      else if (state === 'void') { runId = null; if (view?.kind === 'desk') openDesk(); }
+      else if (state === 'playing' && lastState === 'lobby' && !r.paid) game.toast(t('escape.started'));
+    }
+    const sig = JSON.stringify([st.open, st.fee, st.lobbies, st.cleared, r && [r.state, r.names, r.paid, r.leader, r.quit]]);
+    if (view?.kind === 'desk' && sig !== deskSig) drawDesk();
+    deskSig = sig;
+    lastDone = r ? r.done : -1;
+    lastState = state;
+    schedule();
+  }
+  async function refresh() {
+    if (!inside()) return;
+    const next = await store().state(ROOM, runId);
+    apply(next);
+    // The desk could not be asked (the server's part is not there yet, or
+    // the network): say so instead of waiting for ever.
+    if (next.error && view?.kind === 'desk' && !st) { frame('🗝️ ' + t('escape.title')); panel.append(hint(errText(next.error))); }
+  }
+  function schedule() {
+    const want = inside() && (run()?.state === 'lobby' || run()?.state === 'playing' || view?.kind === 'desk');
+    if (want && !pollTimer) pollTimer = setInterval(() => { if (!busy) refresh(); }, POLL_MS);
+    if (!want && pollTimer) { clearInterval(pollTimer); pollTimer = 0; }
+    if (playing() && !clockTimer) clockTimer = setInterval(() => { drawHud(); dress(); if (leftMs() < -1500 && !busy) refresh(); }, 250);
+    if (!playing() && clockTimer) { clearInterval(clockTimer); clockTimer = 0; }
+  }
+  async function call(fn) {
+    for (let i = 0; busy && i < 100; i++) await new Promise((res) => setTimeout(res, 40)); // (one move at a time)
+    if (busy) return { error: 'skip' };
+    busy = true;
+    const r = await fn(store());
+    busy = false;
+    return r;
+  }
+
+  // --- The front desk ------------------------------------------------------
+  function openDesk() {
+    view = { kind: 'desk' };
+    frame('🗝️ ' + t('escape.title'));
+    panel.append(hint(t('escape.asking')));
+    schedule();
+    deskSig = '';
+    refresh().then(() => { if (view?.kind === 'desk') drawDesk(); });
+  }
+  function drawDesk() {
+    if (!st) return;
+    frame('🗝️ ' + t('escape.title'));
+    const r = run();
+    if (!st.open && !game.isOp?.()) { panel.append(hint(t('escape.soon'))); return; }
+    const facts = el('div', 'esc-facts');
+    facts.append(el('span', null, '👥 1–4'), el('span', null, '⏱ ' + t('escape.mins', { n: st.mins })), el('span', null, '💰 ' + won(st.fee)));
+    if (st.best_ms != null) facts.append(el('span', null, '🏁 ' + clockText(st.best_ms)));
+    if (st.cleared) facts.append(el('span', null, '📜 ✓'));
+    if (!r || r.state === 'clear' || r.state === 'fail' || r.state === 'void') {
+      panel.append(hint(t('escape.intro')), facts);
+      if (st.local) panel.append(hint(t('escape.local')));
+      for (const l of st.lobbies || []) {
+        const row = button('esc-lobby', '👥 ' + t('escape.teamOf', { name: l.leader }), async () => {
+          const d = await call((k) => k.join(l.id));
+          if (d.error) oops(d.error);
+          else { runId = d.run; game.sfx?.pop?.(); }
+          refresh();
+        });
+        row.append(el('small', null, `${l.n}/4 · ${t('escape.join')}`));
+        panel.append(row);
+      }
+      const btns = el('div', 'esc-btns');
+      btns.append(button('primary', '➕ ' + t('escape.make'), async () => {
+        const d = await call((k) => k.open(ROOM));
+        if (d.error) oops(d.error);
+        else { runId = d.run; game.sfx?.pop?.(); }
+        refresh();
+      }));
+      panel.append(btns);
+      return;
+    }
+    const team = el('div', 'esc-team');
+    r.names.forEach((n, i) => team.append(el('div', null, (i === 0 ? '👑 ' : '🙂 ') + (n || t('escape.me')))));
+    const btns = el('div', 'esc-btns');
+    if (r.state === 'lobby') {
+      panel.append(hint(t('escape.waiting')), facts, team);
+      if (r.leader) btns.append(button('primary', '▶ ' + t('escape.start', { price: won(st.fee) }), () => pay('begin')));
+      else panel.append(hint(t('escape.waitLeader')));
+      btns.append(button('chip', t('escape.leave'), async () => { await call((k) => k.leave(r.id)); runId = null; refresh(); }));
+    } else if (r.state === 'playing' && !r.paid && !r.quit) {
+      panel.append(hint(t('escape.started')), facts, team);
+      btns.append(button('primary', '⬇ ' + t('escape.goDown', { price: won(st.fee) }), () => pay('enter')));
+    } else {
+      panel.append(hint(t('escape.playing')), team);
+    }
+    panel.append(btns);
+  }
+  // The price: asked like any payment, taken by the server (so not wallet.spend()).
+  async function pay(how) {
+    const r = run();
+    if (!r || busy) return;
+    if (st.fee > game.wallet.coins) { game.toast(errText('poor')); return; }
+    const k = store();
+    if (k.shared && game.wallet.askSpend && !game.wallet.askSpend(st.fee, note)) return;
+    const d = await call((kk) => kk[how](newOpId(), r.id, note));
+    if (d.error) { game.toast(d.error === 'poor' && d.who ? t('escape.err.poorWho', { name: d.who }) : errText(d.error)); refresh(); return; }
+    game.refreshWallet?.();
+    game.sfx?.door?.();
+    close();
+    lastState = 'playing'; lastDone = 0; // (the first look at the game is no news)
+    await refresh();
+    game.toast(t('escape.go'));
+  }
+
+  // --- What a clue looks like ----------------------------------------------
+  const dark = (cls) => el('div', cls + ' esc-dark', '🔦');
+  const say = (key, o) => hint(t('escape.say.' + key, o));
+  const row = (...kids) => { const r = el('div', 'esc-clue'); r.append(...kids); return r; };
+  const STAMPS = [['in', '📥'], ['set', '🔠'], ['proof', '✏️'], ['print', '🖨️']];
+  const STEP_ICON = { power: '⚡', paper: '📄', forme: '🔠' };
+  const MEMO_ICON = { calendar: '📅', apron: '🥼', radio: '📻', phone: '☎️', trash: '🗑️' };
+  const LINE_ICON = ['📦', '📄', '📅', '🎨', '📖', '⚖️'];
+  // The plate's digits: as they are cut (the whole plate mirrored), or in the mirror.
+  function plateRow(c, flipped) {
+    const r = row();
+    if (flipped) r.classList.add('esc-flip');
+    for (const d of c.plate) r.append(d == null ? dark('esc-type') : el('div', 'esc-type', String(d)));
+    return r;
+  }
+  function table(rows, cells) {
+    const tb = el('div', 'esc-table');
+    rows.forEach((x, i) => {
+      if (x == null) { tb.append(el('div', 'esc-dark', '🔦')); return; }
+      const line = el('div');
+      for (const c of cells(x, i)) line.append(c instanceof Node ? c : el('span', null, String(c)));
+      tb.append(line);
+    });
+    return tb;
+  }
+  const pagesTable = (c) => table(c.pages.rows, (x) => x.map((v) => (v ? String(v) : el('b', null, '?'))));
+  const sheet = (lines) => (lines ? table(lines, (v, i) => [`${i + 1}`, LINE_ICON[i], v]) : row(dark('esc-type')));
+  function tinsRow(c) {
+    const r = row();
+    for (const x of c.tins) {
+      if (!x) { r.append(dark('esc-type sm')); continue; }
+      const d = el('div', 'esc-tin', x.ink);
+      d.style.background = INK_COLOR[x.ink];
+      d.append(el('small', null, String(x.num)));
+      r.append(d);
+    }
+    return r;
+  }
+  // The torn order. Its pieces are put together by dragging them onto the
+  // board (how they lie is this player's own: the number on it is still
+  // judged by the keeper); until then the number cannot be read.
+  let jig = { run: null, slots: Array(6).fill(null) };
+  const jigOf = () => { const id = run()?.id; if (jig.run !== id) jig = { run: id, slots: Array(6).fill(null) }; return jig; };
+  const jigDone = () => jigOf().slots.every((pc, i) => pc === i);
+  function slipImage(c) {
+    const cv = document.createElement('canvas');
+    cv.width = 504; cv.height = 336;
+    const g = cv.getContext('2d');
+    g.fillStyle = '#efe7d2'; g.fillRect(0, 0, 504, 336);
+    g.strokeStyle = '#8a7a5a'; g.lineWidth = 6; g.strokeRect(10, 10, 484, 316);
+    g.lineWidth = 2; g.beginPath(); g.moveTo(24, 176); g.lineTo(480, 176); g.stroke();
+    g.fillStyle = '#4a3520'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = '900 30px system-ui, sans-serif'; g.fillText('No.', 50, 40);
+    g.font = '900 96px system-ui, sans-serif';
+    c.slip.no.forEach((d, i) => { if (d != null) g.fillText(d, 84 + i * 168, 104); });
+    g.font = '900 44px system-ui, sans-serif';
+    if (c.slip.qty != null) g.fillText('📦 ' + c.slip.qty, 84, 256);
+    if (c.slip.size != null) g.fillText('📄 ' + c.slip.size, 252, 256);
+    g.font = '80px system-ui, sans-serif'; g.fillText('🐯', 420, 256);
+    return cv.toDataURL();
+  }
+  function jigsaw(c, onDone) {
+    const J = jigOf();
+    const have = [0, 1, 2].filter((i) => c.slip.no[i] != null);
+    if (c.slip.qty != null) have.push(3);
+    if (c.slip.size != null) have.push(4);
+    if (c.found.length > have.length) have.push(5);
+    J.slots = J.slots.map((pc) => (have.includes(pc) ? pc : null));
+    const url = slipImage(c);
+    const board = el('div', 'esc-board'), tray = el('div', 'esc-tray');
+    function piece(j) {
+      const d = el('div', 'esc-piece');
+      d.dataset.piece = j;
+      d.style.backgroundImage = `url(${url})`;
+      d.style.backgroundPosition = `${-(j % 3) * 84}px ${-Math.floor(j / 3) * 84}px`;
+      let from = null;
+      d.onpointerdown = (e) => { e.preventDefault(); from = [e.clientX, e.clientY]; d.setPointerCapture?.(e.pointerId); d.classList.add('drag'); };
+      d.onpointermove = (e) => { if (from) d.style.translate = `${e.clientX - from[0]}px ${e.clientY - from[1]}px`; };
+      d.onpointerup = d.onpointercancel = (e) => {
+        if (!from) return;
+        from = null;
+        d.style.pointerEvents = 'none'; // (what lies under the piece)
+        const to = document.elementFromPoint(e.clientX, e.clientY)?.closest?.('.esc-slot, .esc-tray');
+        const was = J.slots.indexOf(j);
+        if (to?.classList.contains('esc-slot')) {
+          const at = Number(to.dataset.slot), other = J.slots[at];
+          if (was >= 0) J.slots[was] = other; // (two pieces change places)
+          J.slots[at] = j;
+          game.sfx?.tock?.();
+        } else if (to && was >= 0) J.slots[was] = null;
+        draw();
+        if (jigDone()) { game.sfx?.reveal?.(); onDone?.(); }
+      };
+      return d;
+    }
+    function draw() {
+      board.replaceChildren();
+      for (let i = 0; i < 6; i++) {
+        const slot = el('div', 'esc-slot');
+        slot.dataset.slot = i;
+        if (J.slots[i] != null) slot.append(piece(J.slots[i]));
+        board.append(slot);
+      }
+      tray.replaceChildren(...have.filter((j) => !J.slots.includes(j)).sort((x, y) => ((x * 5 + 2) % 7) - ((y * 5 + 2) % 7)).map(piece));
+    }
+    draw();
+    return [board, tray, hint('🧩 ' + t('escape.pieces', { n: have.length }))];
+  }
+  function slipView(c) {
+    const s = c.slip, ok = jigDone();
+    const box = el('div');
+    box.append(el('div', 'esc-read', 'No. ' + (ok ? s.no.join('') : '???')),
+      table([[`📦 ${(ok && s.qty) || '?'}`, `📄 ${(ok && s.size) || '?'}`]], (x) => x), hint('🧩 ' + t('escape.pieces', { n: c.found.length })));
+    return box;
+  }
+  const ledgerTable = (c) => table(c.ledger, (x) => ['No. ' + x.no, '📦 ' + x.qty, '📄 ' + x.size, el('b', null, '▶ ' + x.store)]);
+  function stampsRow(c) {
+    const r = row();
+    STAMPS.forEach(([id, icon], i) => {
+      if (i) r.append(el('span', 'esc-arrow', '▶'));
+      const d = el('div', 'esc-type sm', c.stamps[id] != null ? String(c.stamps[id]) : '?');
+      d.append(el('i', null, icon));
+      d.lastChild.style.cssText = 'position:absolute;top:-10px;right:-8px;width:auto;height:auto;box-shadow:none;font-style:normal;font-size:16px';
+      r.append(d);
+    });
+    return r;
+  }
+  const manualRow = (steps) => el('div', 'esc-big', [...steps.map((s) => STEP_ICON[s]), '🕹️🕹️'].join(' ▶ '));
+  const lamp = (some) => (run().n > 1 ? [hint('🔦 ' + t(some ? 'escape.lampSome' : 'escape.lampNone'))] : []);
+
+  // --- Locks -----------------------------------------------------------------
+  // A lock, drawn into the panel: keys (digits, or the given ones), what is
+  // typed, and Open. { k, min, max, keys?: [[value, label, color?]] }
+  function lock({ k, min, max, keys }) {
+    const read = el('div', 'esc-read');
+    const ok = el('button', 'primary', t('escape.ok'));
+    let typed = [];
+    const label = (v) => (keys ? keys.find((x) => x[0] === v)[1] : v);
+    const draw = () => { read.textContent = typed.map(label).join('').padEnd(keys ? 1 : min, '·'); ok.disabled = typed.length < min; if (view) view.typing = typed.length > 0; };
+    const pad = el('div', 'esc-keys' + (keys ? ' dirs' : ''));
+    const press = (v) => { if (typed.length < max) { typed.push(v); game.sfx?.tock?.(); draw(); } };
+    const back = button(null, '⌫', () => { typed.pop(); draw(); });
+    if (keys) {
+      if (keys.length > 4) pad.style.gridTemplateColumns = `repeat(${keys.length}, 1fr)`;
+      for (const [v, text, color] of keys) {
+        const b = button(null, text, () => press(v));
+        if (color) { b.style.background = color; b.style.color = '#fff'; }
+        pad.append(b);
+      }
+    } else {
+      for (const v of [1, 2, 3, 4, 5, 6, 7, 8, 9]) pad.append(button(null, String(v), () => press(String(v))));
+      pad.append(back, button(null, '0', () => press('0')));
+    }
+    ok.onclick = async () => {
+      const r = run();
+      if (!r || ok.disabled) return;
+      ok.disabled = true; // (one try a tap)
+      const d = await call((kk) => kk.tryLock(r.id, k, typed.join('')));
+      ok.disabled = typed.length < min;
+      if (d.error === 'wait') { game.toast(t('escape.wait', { n: Math.ceil((d.wait_ms || 1000) / 1000) })); return; }
+      if (d.error) { oops(d.error); await refresh(); if (view?.kind === 'prop') { view.typing = false; drawProp(); } return; }
+      if (d.right) { game.sfx?.reveal?.(); if (view) view.typing = false; if (k === 9) close(); if (k === 3 || k === 4) game.toast(t('escape.got.' + k)); refresh(); return; }
+      game.sfx?.bump?.();
+      read.classList.remove('bad');
+      void read.offsetWidth;
+      read.classList.add('bad');
+      typed = [];
+      draw();
+      game.toast(t('escape.wrong', { n: Math.ceil((d.wait_ms || 1000) / 1000) }));
+    };
+    const btns = el('div', 'esc-btns');
+    if (keys) btns.append(back);
+    btns.append(ok);
+    draw();
+    return [read, pad, btns];
+  }
+  async function pull(i) {
+    const r = run();
+    if (!r) return;
+    pulled[i] = Date.now();
+    game.sfx?.tock?.();
+    dress();
+    const d = await call((k) => k.lever(r.id, i));
+    if (d.error) { if (d.error !== 'stage') oops(d.error); refresh(); return; }
+    if (d.open) { refresh(); return; }
+    game.toast(t(d.two ? 'escape.leverTeam' : 'escape.leverSolo', { n: Math.round((d.ms || 3000) / 1000) }));
+  }
+  // A step of running the press.
+  function stepButton(what) {
+    return button('primary', `${STEP_ICON[what]} ${t('escape.step.' + what)}`, async () => {
+      const r = run();
+      if (!r) return;
+      const d = await call((k) => k.step(r.id, what));
+      if (d.error) { if (d.error !== 'stage') oops(d.error); refresh(); return; }
+      game.sfx?.[d.right ? 'pop' : 'bump']?.();
+      game.toast(t(d.right ? (d.step >= 3 ? 'escape.stage.2' : 'escape.step.ok') : 'escape.step.bad', { n: d.step }));
+      await refresh();
+      if (view?.kind === 'prop') drawProp();
+    });
+  }
+  // A puzzle is solved: what the team hears.
+  function solved(k) {
+    game.sfx?.[k === 2 || k === 6 ? 'door' : 'reveal']?.();
+    game.toast(k === 2 ? t('escape.stage.1') : k === 6 ? t('escape.stage.3') : '✓ ' + t('escape.puz.' + k));
+  }
+
+  // --- Things to look into ---------------------------------------------------
+  // What a thing holds in the game now: appended under its line of the story.
+  function holds(id, r) {
+    const c = r.clue, D = r.done, out = [];
+    if (!c) return out;
+    const wait = (k) => { if (!has(D, k) && !ready(D, k)) out.push(hint('🔒 ' + t('escape.notYet'))); };
+    if (id === 'plate') {
+      if (!has(D, 0)) out.push(plateRow(c, true), say('plate'), ...lamp(c.plate.some((x) => x != null)));
+    } else if (id === 'typecase') {
+      wait(5);
+      if (ready(D, 5)) {
+        out.push(c.word ? el('div', 'esc-read', c.word) : row(dark('esc-type')), say('forme'), ...lamp(!!c.word));
+        out.push(...formeLock(c));
+      }
+    } else if (id === 'mirror') {
+      if (!has(D, 0)) out.push(plateRow(c, false), say('mirror'), ...lamp(c.plate.some((x) => x != null)));
+    } else if (id === 'desk') {
+      if (ready(D, 0)) out.push(hint('🔒 ' + t('escape.lock', { n: c.plate.length })), ...lock({ k: 0, min: c.plate.length, max: c.plate.length }));
+    } else if (id === 'cabinet') {
+      wait(1);
+      if (ready(D, 1)) out.push(pagesTable(c), say('pages'), ...lamp(c.pages.rows.some(Boolean)), ...lock({ k: 1, min: 2, max: 4 }));
+    } else if (id === 'lighttable') {
+      wait(3);
+      if (ready(D, 3)) out.push(sheet(c.order), say('order'), ...lamp(!!c.order));
+    } else if (id === 'cart') {
+      if (ready(D, 3)) out.push(sheet(c.proof), say('proof'), ...lamp(!!c.proof));
+      if (ready(D, 7) && r.step < 3) out.push(stepButton('paper'));
+    } else if (id === 'toolbox') {
+      wait(3);
+      if (ready(D, 3)) out.push(hint('🔒 ' + t('escape.say.toolbox')), ...lock({ k: 3, min: 2, max: 3 }));
+    } else if (id === 'inks') {
+      if (ready(D, 4)) out.push(tinsRow(c), say('tins'), ...lamp(c.tins.some(Boolean)));
+    } else if (id === 'machine') {
+      wait(4);
+      if (ready(D, 4)) {
+        out.push(c.seq ? el('div', 'esc-read', c.seq.join(' ▶ ')) : row(dark('esc-type')), say('seq'), ...lamp(!!c.seq),
+          ...lock({ k: 4, min: 4, max: 4, keys: INKS.map((ink) => [ink, ink, INK_COLOR[ink]]) }));
+      }
+      if (has(D, 2) && !has(D, 7)) {
+        out.push(el('div', 'esc-big', `🧰${has(D, 3) ? '✅' : '⬜'} 🎨${has(D, 4) ? '✅' : '⬜'} 🔠${has(D, 5) ? '✅' : '⬜'}`));
+        if (ready(D, 7)) out.push(r.step < 3 ? stepButton('forme') : hint('🕹️ ' + t('escape.stage.2')));
+        else out.push(hint(t('escape.pressNeeds')));
+      }
+    } else if (id === 'fuse') {
+      if (ready(D, 7) && r.step < 3) out.push(stepButton('power'));
+    } else if (id === 'gate') {
+      if (ready(D, 6)) {
+        out.push(...jigsaw(c, () => { if (view?.kind === 'prop') drawProp(); }), say(jigDone() ? 'slip' : 'jigsaw'));
+        if (jigDone()) out.push(el('div', 'esc-read', 'No. ' + c.slip.no.join('')), ...lock({ k: 6, min: 3, max: 3 }));
+      }
+    } else if (id === 'ledger') {
+      wait(8);
+      if (ready(D, 8)) out.push(ledgerTable(c), say('ledger'), ...lamp(c.ledger.some(Boolean)));
+    } else if (id === 'safe') {
+      wait(8);
+      if (ready(D, 8)) out.push(hint('🔒 ' + t('escape.lock', { n: 3 })), ...lock({ k: 8, min: 3, max: 3 }));
+      if (has(D, 8)) out.push(say('final'), stampsRow(c));
+    } else if (id === 'backdoor') {
+      wait(9);
+      if (ready(D, 9)) out.push(stampsRow(c), say('stamps'), ...lock({ k: 9, min: 4, max: 4 }));
+    }
+    return out;
+  }
+  // The type, set by tapping the tiles in order: each tile once.
+  function formeLock(c) {
+    const read = el('div', 'esc-read');
+    const ok = el('button', 'primary', t('escape.ok'));
+    let used = [];
+    const pad = el('div', 'esc-keys dirs');
+    pad.style.gridTemplateColumns = `repeat(${c.tiles.length}, 1fr)`;
+    const tiles = c.tiles.map((ch, i) => {
+      const b = button(null, ch, () => { if (!used.includes(i)) { used.push(i); game.sfx?.tock?.(); draw(); } });
+      b.style.transform = 'scaleX(-1)'; // (type is cut mirrored)
+      pad.append(b);
+      return b;
+    });
+    const draw = () => {
+      read.textContent = used.map((i) => c.tiles[i]).join('').padEnd(c.tiles.length, '·');
+      tiles.forEach((b, i) => { b.disabled = used.includes(i); });
+      ok.disabled = used.length !== c.tiles.length;
+      if (view) view.typing = used.length > 0;
+    };
+    ok.onclick = async () => {
+      const r = run();
+      if (!r || ok.disabled) return;
+      ok.disabled = true;
+      const d = await call((kk) => kk.tryLock(r.id, 5, used.map((i) => c.tiles[i]).join('')));
+      ok.disabled = false;
+      if (d.error === 'wait') { game.toast(t('escape.wait', { n: Math.ceil((d.wait_ms || 1000) / 1000) })); return; }
+      if (d.error) { oops(d.error); await refresh(); if (view?.kind === 'prop') { view.typing = false; drawProp(); } return; }
+      if (d.right) { game.sfx?.reveal?.(); if (view) view.typing = false; game.toast(t('escape.got.5')); refresh(); return; }
+      game.sfx?.bump?.();
+      used = [];
+      draw();
+      game.toast(t('escape.wrong', { n: Math.ceil((d.wait_ms || 1000) / 1000) }));
+    };
+    const btns = el('div', 'esc-btns');
+    btns.append(button(null, '⌫', () => { used.pop(); draw(); }), ok);
+    draw();
+    return [read, pad, btns];
+  }
+  // Is there something of the game to find in this thing now?
+  function searchable(id, r) {
+    if (!r?.clue) return false;
+    if (ready(r.done, 2) && KEY_PROPS.includes(id)) return true;
+    return has(r.done, 2) && !has(r.done, 6) && PIECE_PROPS.includes(id) && r.clue.found.length < 6 && !r.clue.found.includes(id);
+  }
+  async function showProp(q) {
+    view = { kind: 'prop', q, found: null };
+    seen.add(q.id);
+    game.sfx?.pop?.();
+    const v = view;
+    if (playing() && searchable(q.id, run())) {
+      const d = await call((k) => k.search(run().id, q.id));
+      if (d.key) v.found = '🗝️ ' + t('escape.found.key');
+      else if (d.piece) v.found = '🧩 ' + t('escape.found.piece', { n: d.found });
+      if (d.key || d.piece) { game.sfx?.reveal?.(); await refresh(); }
+    }
+    if (view === v) drawProp();
+  }
+  function drawProp() {
+    const { q, found } = view, L = room()?.layout;
+    if (!q || !L) return;
+    frame('🔍 ' + t('escape.inspect'));
+    panel.append(el('p', 'esc-story', t('escape.prop.' + q.id)));
+    if (found) panel.append(el('p', 'esc-story', found));
+    if (playing()) panel.append(...holds(q.id, run()));
+    const facts = el('div', 'esc-facts');
+    facts.append(el('span', null, `🔍 ${seen.size}/${L.props.length}`));
+    panel.append(facts);
+  }
+
+  // --- The bag: what the team has found --------------------------------------
+  function showBag() {
+    const r = run(), c = r?.clue;
+    if (!c) return;
+    view = { kind: 'bag' };
+    frame('🎒 ' + t('escape.bag'));
+    const D = r.done;
+    const item = (icon, key, ...kids) => { const d = el('div', 'esc-item'); d.append(el('b', null, `${icon} ${t('escape.item.' + key)}`), ...kids); panel.append(d); };
+    if (!has(D, 0)) panel.append(hint(t('escape.bag.empty')));
+    if (has(D, 0)) item('📓', 'journal', stampsRow(c), say('journal'));
+    if (has(D, 0) && !has(D, 1)) item('📐', 'pages', pagesTable(c));
+    if (has(D, 1) && !has(D, 2)) item('📝', 'memo', el('div', 'esc-big', '🗝️ ▶ ' + MEMO_ICON[c.memo]), say('memo'));
+    if (has(D, 2)) item('🗝️', 'key');
+    if (has(D, 2) && !has(D, 6)) item('🧩', 'slip', slipView(c));
+    if (has(D, 6)) item('🧾', 'slip', el('div', 'esc-read', 'No. ' + c.slip.no.join('')), table([[`📦 ${c.order?.[0] ?? c.slip.qty ?? '?'}`, `📄 ${c.order?.[1] ?? c.slip.size ?? '?'}`]], (x) => x));
+    if (has(D, 3) && !has(D, 7)) item('📖', 'manual', manualRow(c.manual));
+    if (has(D, 4) && !has(D, 7)) item('🎨', 'inks');
+    if (has(D, 5) && !has(D, 7)) item('🔠', 'type');
+    if (has(D, 7)) item('📜', 'page', say('page'));
+    if (has(D, 8)) item('✉️', 'note', say('final'));
+  }
+
+  // --- Hints, giving up, the end -------------------------------------------
+  const HINT_PROPS = [['plate', 'mirror', 'desk'], ['cabinet'], KEY_PROPS, ['lighttable', 'cart', 'toolbox'], ['inks', 'machine'], ['typecase'], ['gate', ...PIECE_PROPS], ['fuse', 'cart', 'machine'], ['ledger', 'safe'], ['backdoor']];
+  const glow = new Set(); // (things a hint points at)
+  function drawHint(k) {
+    const r = run();
+    if (!r) return;
+    const lv = r.hint_lv?.[k] || 0;
+    view = { kind: 'hint', k };
+    frame('💡 ' + t('escape.puz.' + k));
+    if (lv >= 1) panel.append(hint('✨ ' + t('escape.hint.glow')));
+    if (lv >= 2) panel.append(el('p', 'esc-story', t('escape.hint.how.' + k)));
+    if (lv >= 3) {
+      const a = r.reveal?.[k];
+      if (k === 2) panel.append(el('div', 'esc-big', '🗝️ ▶ ' + (MEMO_ICON[a] || '✨')));
+      else if (k === 7) panel.append(manualRow(a || []));
+      else panel.append(el('div', 'esc-read', String(a ?? '')));
+    }
+    const btns = el('div', 'esc-btns');
+    if (lv < 3) btns.append(button('primary', `💡 ${t('escape.hint.more')} (${lv + 1}/3)`, async () => {
+      if (r.hints >= r.hint_max) { game.toast(errText('none')); return; }
+      const d = await call((kk) => kk.hint(r.id, k));
+      if (d.error) { oops(d.error); refresh(); return; }
+      await refresh();
+      if (view?.kind === 'hint') drawHint(k);
+    }));
+    panel.append(btns, hint(t('escape.hintCost')));
+  }
+  function hintGlow() {
+    glow.clear();
+    const r = run();
+    if (!playing()) return;
+    r.hint_lv?.forEach((lv, k) => {
+      if (!lv || has(r.done, k)) return;
+      for (const id of k === 2 && lv >= 3 && r.reveal?.[2] ? [r.reveal[2]] : HINT_PROPS[k]) glow.add(id);
+    });
+  }
+  hintBtn.onclick = () => {
+    const r = run();
+    if (!r) return;
+    view = { kind: 'hints' };
+    frame('💡 ' + t('escape.hint'));
+    panel.append(hint(t('escape.hint.pick')));
+    for (let k = 0; k < PUZZLES; k++) {
+      if (!ready(r.done, k)) continue;
+      const b = button('esc-lobby', t('escape.puz.' + k), () => drawHint(k));
+      b.append(el('small', null, `💡 ${r.hint_lv?.[k] || 0}/3`));
+      panel.append(b);
+    }
+    panel.append(hint(t('escape.hintCost')));
+  };
+  // Giving up: asked first (the flag, or the door back up).
+  function askQuit() {
+    if (!playing()) return;
+    view = { kind: 'quit' };
+    frame('🏳️ ' + t('escape.quit.title'));
+    panel.append(hint(t('escape.quit.text')));
+    const btns = el('div', 'esc-btns');
+    btns.append(button('primary', t('escape.quit.no'), close), button('chip', '🏳️ ' + t('escape.quit.yes'), async () => {
+      const r = run();
+      if (!r) return;
+      await call((k) => k.leave(r.id));
+      lastState = null;
+      close();
+      await refresh();
+      toDesk();
+    }));
+    panel.append(btns);
+  }
+  quitBtn.onclick = askQuit;
+  function toDesk() {
+    const L = room()?.layout;
+    if (L && game.me.root.position.z < L.walls[0] + 0.5) game.warp(L.out.x, L.out.z, 0);
+  }
+  function showResult() {
+    const res = run()?.result;
+    view = { kind: 'end' };
+    game.sfx?.cheer?.();
+    game.me.play?.('cheer');
+    frame('🎉 ' + t('escape.out'));
+    panel.append(el('div', 'esc-stars', '★'.repeat(res?.stars || 1) + '☆'.repeat(3 - (res?.stars || 1))));
+    const facts = el('div', 'esc-facts');
+    facts.append(el('span', null, '⏱ ' + clockText(res?.ms ?? 0)), el('span', null, '👥 ' + (res?.team || 1)), el('span', null, '💡 ' + (res?.hints || 0)), el('span', null, '❌ ' + (res?.tries || 0)));
+    panel.append(facts, el('p', 'esc-story', t('escape.story')));
+    if (st.local) panel.append(hint(t('escape.local')));
+    else if (res?.first) panel.append(hint('📜 ' + t('escape.keepsake')));
+    const btns = el('div', 'esc-btns');
+    btns.append(button('primary', '🚪 ' + t('escape.toDesk'), () => { close(); toDesk(); }));
+    panel.append(btns);
+  }
+  function showFail() {
+    view = { kind: 'end' };
+    game.sfx?.bump?.();
+    frame('⌛ ' + t('escape.fail'));
+    panel.append(hint(t('escape.failText')));
+    const btns = el('div', 'esc-btns');
+    btns.append(button('primary', '🚪 ' + t('escape.toDesk'), close));
+    panel.append(btns);
+    toDesk();
+  }
+
+  // What the button does where I stand ({ key, label, run }), or null.
+  const near = (p, q, d = 2.1) => Math.hypot(p.x - q.x, p.z - q.z) < d;
+  function action(p) {
+    const b = room();
+    if (!b) return null;
+    const L = b.layout, r = run();
+    if (near(p, L.desk, 3.4)) return { key: 'esc-desk', label: '🗝️ ' + t('escape.open'), run: () => { game.clerk?.ch.wave(); openDesk(); } };
+    if (r?.state === 'clear' && near(p, L.safe, 2.4)) return { key: 'esc-book', label: '📖 ' + t('escape.read'), run: showResult };
+    if (!playing()) {
+      if (near(p, { x: 0, z: L.walls[0] }, 2.2)) return { key: 'esc-door', label: '🔒 ' + t('escape.locked'), run: () => game.toast(t('escape.lockedText')) };
+      return inspect(p, L);
+    }
+    if (p.z < L.walls[0] && near(p, { x: 0, z: L.walls[0] }, 1.5)) return { key: 'esc-exit', label: '🚪 ' + t('escape.exit'), run: askQuit }; // (the door shut behind me)
+    if (ready(r.done, 7) && r.step >= 3) for (const i of [0, 1]) if (near(p, L.levers[i], 1.9)) return { key: 'esc-lever' + i, label: '🕹️ ' + t('escape.lever'), run: () => pull(i) };
+    return inspect(p, L);
+  }
+  // Something to look at closely: the nearest one in reach.
+  function inspect(p, L) {
+    let best = null, bd = 1.7;
+    for (const q of L.props) { const d = Math.hypot(p.x - q.x, p.z - q.z); if (d < bd) { bd = d; best = q; } }
+    if (!best) return null;
+    hintGlow();
+    return { key: 'esc-prop-' + best.id + (glow.has(best.id) ? '-g' : ''), label: (glow.has(best.id) ? '✨ ' : '🔍 ') + t('escape.inspect'), run: () => showProp(best) };
+  }
+
+  return {
+    get open() { return !panel.hidden; },
+    close,
+    action,
+    // Walking in: a game I left is still running (or its keepsake is due).
+    enter() { lastState = null; lastDone = -1; dress(); refresh(); },
+    leave() {
+      close();
+      hud.hidden = true;
+      clearInterval(pollTimer); clearInterval(clockTimer);
+      pollTimer = clockTimer = 0;
+    },
+    openDesk,
+    // (tests)
+    get state() { return st; },
+    get layout() { return room()?.layout || null; },
+    get viewing() { return view?.q?.id || view?.kind || null; },
+    refresh,
+    showProp, pull,
+    // The game's bag button: in a game it opens what the team has found
+    // (true), not my own bag.
+    bag() { if (!playing()) return false; if (view?.kind === 'bag') close(); else showBag(); return true; },
+  };
+}

@@ -8,6 +8,7 @@ import { APPLIANCE_KIND } from './appliances.js';
 import { PARTITIONS } from './partitions.js';
 import { TVS, TV_IDS, wallTvs } from './tv-pieces.js';
 import { PILLOW_TO_SPOT } from './lie-spot.js';
+import { isBodyPillow, BED_TOPS } from './body-pillow.js';
 // The furniture shops' pieces, with the room dividers (core/partitions.js)
 // and the big TVs (core/tv-pieces.js).
 const SHOP_FURNITURE = [...SHOP_PIECES, ...PARTITIONS, ...TVS];
@@ -248,6 +249,22 @@ export const FURNITURE = [
       box(g, 1.7, 0.022, 1.1, 0, 0.014, 0, '#b89a78');
       box(g, 0.5, 0.024, 0.35, 0.35, 0.015, 0.1, '#c8b49a'); // a bare patch
     } },
+  // The Euljiro basement escape room's keepsake (game/escape-room.js): a
+  // framed proof sheet, only for those who got out. Never sold.
+  { id: 'escape-press-proof', emoji: '📜', item: 'escape-press-proof', size: [0.5, 0.26], name: { en: 'Euljiro Basement proof sheet', ko: '을지로 지하실 교정쇄 액자', ja: '乙支路地下室の校正刷り額', zh: '乙支路地下室校样画框' },
+    build(g) {
+      const f = new THREE.Group();
+      f.position.set(0, 0.36, 0.02);
+      f.rotation.x = -0.14;
+      g.add(f);
+      box(f, 0.46, 0.62, 0.03, 0, 0, 0, '#2b2c30'); // a black frame
+      box(f, 0.4, 0.56, 0.005, 0, 0, 0.017, '#efe7d2'); // the sheet
+      box(f, 0.3, 0.07, 0.004, 0, 0.19, 0.02, '#2a2d31'); // a headline in lead type
+      for (const [x, c] of [[-0.1, '#22b8cf'], [0, '#e64980'], [0.1, '#fcc419']]) box(f, 0.09, 0.09, 0.004, x, 0.04, 0.02, c); // the three inks
+      for (const y of [-0.08, -0.13, -0.18]) box(f, 0.3, 0.015, 0.004, 0, y, 0.02, '#8a8478');
+      box(g, 0.04, 0.5, 0.03, 0, 0.25, -0.1, '#2b2c30').rotation.x = 0.35; // the stand at the back
+      box(g, 0.4, 0.02, 0.08, 0, 0.01, 0.02, '#2b2c30');
+    } },
   // Lamps from the lighting shops on Cheonggyecheon-ro (stores.json
   // "furniture"): only once you've bought one. Shades glow (unlit material).
   ...LAMPS.map(([id, emoji, size, name, build]) => ({ id, emoji, item: id, size, name, build })),
@@ -436,20 +453,24 @@ export function buildFurniture(id, { off = false, dress = '' } = {}) {
 // Small things can stand on a table, desk or chest (Yozi 2026-11-16): the
 // tops (height in metres) and the pieces small enough to go on them.
 export const TOPS = { table: 0.65, desk: 0.71, 'f-wood-table': 0.755, 'f-tea-table': 0.32, 'f-bandaji': 0.7, 'f-low-table': 0.405 };
-const SMALL = new Set(['lamp-lotus', 'lamp-moon', 'lamp-mushroom', 'lamp-star', 'lamp-neon-heart', 'lamp-neon-hi', 'lamp-desk', 'lamp-lava', 'lamp-bulb', 'lamp-candle',
+const SMALL = new Set(['escape-press-proof', 'lamp-lotus', 'lamp-moon', 'lamp-mushroom', 'lamp-star', 'lamp-neon-heart', 'lamp-neon-hi', 'lamp-desk', 'lamp-lava', 'lamp-bulb', 'lamp-candle',
   'plush-simurugi', 'plush-mongle', 'plush-bear', 'plush-mandu', 'plush-bear-small', 'f-radio', 'f-gyeongdae', 'plant-orchid', 'plant-flytrap', 'plant-succulents', 'plant-barrel', 'f-microwave']);
-export const isSmall = (id) => SMALL.has(id) || !!photoOfFrame(id);
+export const isSmall = (id) => SMALL.has(id) || isBodyPillow(id) || !!photoOfFrame(id);
 // The piece's place in a surface's own frame (x right, z front).
 const localTo = (o, x, z) => { const c = Math.cos(o.ry), s = Math.sin(o.ry), dx = x - o.x, dz = z - o.z; return [dx * c - dz * s, dx * s + dz * c]; };
 // What a small piece at its x, z would stand on: { on, y } for the highest
 // top under its middle, or null (the floor).
+// A body pillow also lies on a bed (core/body-pillow.js BED_TOPS), its
+// middle anywhere over the mattress.
 export function topUnder(item, items) {
   if (!isSmall(item.id)) return null;
+  const pillow = isBodyPillow(item.id);
   let best = null;
   for (const o of items) {
-    if (o === item || o.y || !(o.id in TOPS)) continue;
+    const top = !o.y && (TOPS[o.id] ?? (pillow ? BED_TOPS[o.id] : undefined));
+    if (o === item || !top) continue;
     const [w, d] = furnitureById(o.id).size, [lx, lz] = localTo(o, item.x, item.z);
-    if (Math.abs(lx) <= w / 2 - 0.08 && Math.abs(lz) <= d / 2 - 0.06 && (!best || TOPS[o.id] > best.y)) best = { on: o, y: TOPS[o.id] };
+    if (Math.abs(lx) <= w / 2 - 0.08 && Math.abs(lz) <= d / 2 - 0.06 && (!best || top > best.y)) best = { on: o, y: top };
   }
   return best;
 }
