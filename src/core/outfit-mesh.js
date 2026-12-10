@@ -167,7 +167,10 @@ function tails(out, o) {
 function hips(out, o) {
   const ring = (y, rx, rz) => ({ c: [0, y, 0.01], u: [1, 0, 0], v: [0, 0, 1], ru: rx, rv: rz, role: 'bottom', w: chain(TORSO, y) });
   const top = Math.max(o.hem ?? 0.6, 0.52);
-  sweep(out, [ring(0.4, 0.26, 0.2), ring(0.46, 0.285, 0.215), ring(top, 0.29, 0.22), ring(top + 0.03, 0.286, 0.216)], { power: 2.5 });
+  // Narrowing down into the two legs (each 0.125 round at x ±0.171), so the
+  // seat ends at the crotch inside them, not in a flat edge over the thighs
+  // like a skirt (Yozi 2026-12-10).
+  sweep(out, [ring(0.4, 0.15, 0.1), ring(0.44, 0.22, 0.125), ring(0.5, 0.27, 0.17), ring(top, 0.29, 0.22), ring(top + 0.03, 0.286, 0.216)], { power: 2.5 });
 }
 function torso(out, o) {
   const rings = [];
