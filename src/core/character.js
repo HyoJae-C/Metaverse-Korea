@@ -32,11 +32,13 @@ const qHand = new THREE.Quaternion(), qRoot = new THREE.Quaternion();
 const FLOAT_AT = new THREE.Vector3(-0.5, 1.12, -0.05);
 const STRING_MAT = new THREE.LineBasicMaterial({ color: 0xd9d4ca });
 // The open umbrella: the pole runs from the left hand (gx/gy/gz from the hand
-// bone to the grip) up to the canopy's middle, which sits over the head: z
-// forward of the head bone, clear above the top of the head or the hat
+// bone to the grip) nearly straight up to the canopy's middle, which leans
+// only part way (pull) from above the hand towards over the head (z forward
+// of the head bone), so the pole stays close to upright. It sits clear above
+// the top of the head or the hat
 // (lift above it, never below minY). level: how much of the pole's lean the
 // canopy takes back (1 = flat). x/y: the pole's foot before the model has loaded.
-const UMB_AT = { gx: 0, gy: 0.02, gz: 0, z: 0.02, lift: 0.18, minY: 1.4, level: 0.85, x: 0.3, y: 0.55 };
+const UMB_AT = { gx: 0, gy: 0.02, gz: 0, z: 0.02, lift: 0.18, minY: 1.4, level: 0.85, pull: 0.5, x: 0.3, y: 0.55 };
 const UMB_TOP0 = 0.27; // the bare head's top (hair) above the head bone, metres
 const UP = new THREE.Vector3(0, 1, 0), _uc = new THREE.Vector3(), _ud = new THREE.Vector3();
 const _uq = new THREE.Quaternion(), _uq2 = new THREE.Quaternion(), _ubox = new THREE.Box3();
@@ -171,8 +173,10 @@ export function createCharacter(rawLook) {
       }
     }
     if (hb) rig.worldToLocal(hb.getWorldPosition(_fv)); else _fv.set(0, 1, 0);
-    _uc.set(0, Math.max(U.minY, _fv.y + umbTop + U.lift), _fv.z + U.z); // the canopy's middle, following the head as it leans
+    _uc.set(0, Math.max(U.minY, _fv.y + umbTop + U.lift), _fv.z + U.z); // over the head, following it as it leans
     rig.worldToLocal(model.hands[0].getWorldPosition(_fv)).add(_ud.set(U.gx, U.gy, U.gz)); // the grip
+    _uc.x = _fv.x + (_uc.x - _fv.x) * U.pull; // the canopy's middle: only part way from above the hand to over the head
+    _uc.z = _fv.z + (_uc.z - _fv.z) * U.pull;
     _ud.subVectors(_uc, _fv).normalize();
     _uq.setFromUnitVectors(UP, _ud);
     umbrella.quaternion.copy(_uq);

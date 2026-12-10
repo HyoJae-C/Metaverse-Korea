@@ -262,7 +262,7 @@ function makeBarbell() {
 }
 // A small dumbbell for curls, held in each hand (hand bones scale things up 1.8x).
 // The left arm holding an open umbrella (bone rotations, set over the clip).
-const UMB_ARM = { arm: [-1.0, 0, 0], fore: [0, 0, -1.2] };
+const UMB_ARM = { arm: [-1.6, 0, 0.6], fore: [0, 0, -1.8] };
 // Hairdresser's scissors, held in the right hand while snipping.
 function makeScissors() {
   const g = new THREE.Group();
