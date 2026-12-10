@@ -36,6 +36,7 @@ const STYLE = `
 .esc-splash.go { background: transparent; pointer-events: none; animation: esc-go 1.7s ease-out forwards; }
 .esc-splash.go::before { opacity: .55; }
 .esc-splash.out { opacity: 0; transition: opacity .3s; }
+.esc-count { position: fixed; left: 50%; top: 22%; transform: translateX(-50%); z-index: 3000; padding: 6px 22px; border-radius: 999px; border: 3px solid #000; background: #f5c518; color: #221a05; font-weight: 900; font-size: clamp(28px, 8vmin, 54px); box-shadow: 0 5px 0 #000; pointer-events: none; }
 .esc-splash.end .esc-stars { font-size: clamp(44px, 12vmin, 84px); letter-spacing: .12em; margin: 4px 0 12px; }
 .esc-splash.end .esc-stars span { display: inline-block; color: #f5c518; text-shadow: 0 4px 0 #8a5a00, 0 5px 0 #000; animation: esc-pop .5s cubic-bezier(.2, 1.6, .4, 1) both; }
 .esc-splash.end .esc-stars span.off { color: #5a5140; text-shadow: 0 4px 0 #000; }
@@ -655,22 +656,55 @@ export function createEscapeRoom(game) {
     dress();
     const d = await call((k) => k.lever(r.id, i));
     if (d.error) { if (d.error !== 'stage') oops(d.error); refresh(); return; }
-    if (d.open) { refresh(); return; }
+    if (d.open) { endCount(); refresh(); return true; }
     game.toast(t(d.two ? 'escape.leverTeam' : 'escape.leverSolo', { n: Math.round((d.ms || 3000) / 1000) }));
+    countdown(d.ms || 3000);
+    return true;
   }
-  // A step of running the press.
-  function stepButton(what) {
-    return button('primary', `${STEP_ICON[what]} ${t('escape.step.' + what)}`, async () => {
-      const r = run();
-      if (!r) return;
-      const d = await call((k) => k.step(r.id, what));
-      if (d.error) { if (d.error !== 'stage') oops(d.error); refresh(); return; }
-      game.sfx?.[d.right ? 'pop' : 'bump']?.();
-      game.toast(t(d.right ? (d.step >= 3 ? 'escape.stage.2' : 'escape.step.ok') : 'escape.step.bad', { n: d.step }));
-      await refresh();
-      if (view?.kind === 'prop') drawProp();
-    });
+  // A step of running the press: done by hand on the thing's close-up
+  // (drag the switch up, push the paper, slide the forme in), or by the
+  // button under it.
+  async function doStep(what) {
+    const r = run();
+    if (!r || busy) return;
+    const d = await call((k) => k.step(r.id, what));
+    if (d.error) { if (d.error !== 'stage') oops(d.error); refresh(); return; }
+    game.sfx?.[d.right ? 'pop' : 'bump']?.();
+    game.toast(t(d.right ? (d.step >= 3 ? 'escape.stage.2' : 'escape.step.ok') : 'escape.step.bad', { n: d.step }));
+    await refresh();
+    if (view?.kind === 'prop') drawProp();
   }
+  const stepButton = (what) => button('primary', `${STEP_ICON[what]} ${t('escape.step.' + what)}`, () => doStep(what));
+  const STEP_AT = { fuse: 'power', cart: 'paper', machine: 'forme' }; // (the thing each step is done on)
+  // A lever, looked at closely: dragged down by hand. Alone, the panel
+  // closes at once (there is the other lever to run to) and a count runs.
+  function showLever(i) {
+    view = { kind: 'lever', i };
+    frame('🕹️ ' + t('escape.lever'));
+    const r = run(), down = !!r && (has(r.done, 7) || !!r.levers?.[i] || Date.now() - pulled[i] < 3000);
+    const go = async () => { const alone = await pull(i); if (view?.kind === 'lever') { if (alone) close(); else showLever(i); } };
+    if (closeup) { panel.append(closeup.el); closeup.show('lever', down, null, down ? null : { label: '⬇ ' + t('escape.drag'), done: go }); }
+    else loadCloseup();
+    const btns = el('div', 'esc-btns');
+    if (!down) btns.append(button('primary', '🕹️ ' + t('escape.lever'), go));
+    panel.append(hint(t((r?.n || 1) > 1 ? 'escape.leverHow2' : 'escape.leverHow1', { n: Math.round(((r?.n || 1) > 1 ? ESCAPE.leverMs : ESCAPE.soloLeverMs) / 1000) })), btns);
+  }
+  // The seconds left to pull the other lever, large over the room.
+  let countEl = null, countTimer = 0;
+  function countdown(ms) {
+    endCount();
+    const until = Date.now() + ms;
+    countEl = el('div', 'esc-count');
+    document.body.append(countEl);
+    const tick = () => {
+      const left = until - Date.now(), r = run();
+      if (left <= 0 || !playing() || has(r.done, 7)) { endCount(); return; }
+      countEl.textContent = '🕹️ ' + Math.ceil(left / 1000);
+    };
+    tick();
+    countTimer = setInterval(tick, 200);
+  }
+  function endCount() { clearInterval(countTimer); countEl?.remove(); countEl = null; }
   // A puzzle is solved: what the team hears.
   async function useKey() {
     const r = run();
@@ -727,7 +761,7 @@ export function createEscapeRoom(game) {
       }
       if (has(D, 2) && !has(D, 7)) {
         out.push(el('div', 'esc-big', `🧰${has(D, 3) ? '✅' : '⬜'} 🎨${has(D, 4) ? '✅' : '⬜'} 🔠${has(D, 5) ? '✅' : '⬜'}`));
-        if (ready(D, 7)) out.push(r.step < 3 ? stepButton('forme') : hint('🕹️ ' + t('escape.stage.2')));
+        if (ready(D, 7)) out.push(el('div', 'esc-big', '⚙️ ' + [0, 1, 2].map((i) => (i < r.step ? '🟢' : '⚪')).join(' ') + ' ▶ 🕹️🕹️'), r.step < 3 ? stepButton('forme') : hint('🕹️ ' + t('escape.stage.2')));
         else out.push(hint(t('escape.pressNeeds')));
       }
     } else if (id === 'fuse') {
@@ -811,7 +845,7 @@ export function createEscapeRoom(game) {
   }
   // The close-up: the thing drawn alone and large at the top of its panel
   // (game/escape-closeup.js, downloaded the first time one is looked into).
-  const CLOSEUPS = ['desk', 'cabinet', 'toolbox', 'typecase', 'machine', 'safe'];
+  const CLOSEUPS = ['desk', 'cabinet', 'toolbox', 'typecase', 'machine', 'safe', 'fuse', 'cart'];
   const DIALS = { desk: 0, cabinet: 1, toolbox: 3, safe: 8 }; // (the number lock on each, set on its wheels)
   const OPENED_BY = { desk: 0, cabinet: 1, toolbox: 3, typecase: 5, machine: 7, safe: 8 }; // (the puzzle that opens each)
   let closeup = null, closeupLoad = null;
@@ -819,9 +853,10 @@ export function createEscapeRoom(game) {
     closeupLoad ||= import('./escape-closeup.js').then((m) => {
       closeup = m.createCloseup({ sfx: () => game.sfx });
       if (view?.kind === 'prop' && !view.typing) drawProp();
+      else if (view?.kind === 'lever') showLever(view.i);
     }, () => { closeupLoad = null; });
   }
-  const openNow = (id) => { const r = run(); return !!r && (r.state === 'clear' || (playing() && (has(r.done, OPENED_BY[id]) || (id === 'machine' && r.step >= 3)))); };
+  const openNow = (id) => { const r = run(); return !!r && (r.state === 'clear' || (playing() && ((OPENED_BY[id] != null && has(r.done, OPENED_BY[id])) || (id === 'machine' && r.step >= 3)))); };
   // Looking into a thing, the camera comes closer and round behind me, the
   // thing ahead; it goes back when the panel closes.
   let camBack = null;
@@ -846,7 +881,8 @@ export function createEscapeRoom(game) {
       if (!n || !closeup) view.dial = null;
       else if (view.dial?.k !== k || view.dial.digits.length !== n) view.dial = { k, digits: Array(n).fill(0) };
       const v = view;
-      if (closeup) { panel.append(closeup.el); closeup.show(q.id, openNow(q.id), v.dial && { n, digits: v.dial.digits, change: () => v.dial?.draw?.() }); }
+      const what = STEP_AT[q.id], doing = what && playing() && ready(r.done, 7) && r.step < 3 ? { label: '👆 ' + t('escape.drag'), done: () => doStep(what) } : null;
+      if (closeup) { panel.append(closeup.el); closeup.show(q.id, openNow(q.id), v.dial && { n, digits: v.dial.digits, change: () => v.dial?.draw?.() }, doing); }
       else loadCloseup();
     }
     panel.append(el('p', 'esc-story', t('escape.prop.' + q.id)));
@@ -990,7 +1026,7 @@ export function createEscapeRoom(game) {
       return has(r.done, 2) ? { key: 'esc-unlock', label: '🗝️ ' + t('escape.useKey'), run: useKey }
         : { key: 'esc-door1', label: '🔒 ' + t('escape.locked'), run: () => game.toast(t('escape.needKey')) };
     }
-    if (ready(r.done, 7) && r.step >= 3) for (const i of [0, 1]) if (near(p, L.levers[i], 1.9)) return { key: 'esc-lever' + i, label: '🕹️ ' + t('escape.lever'), run: () => pull(i) };
+    if (ready(r.done, 7) && r.step >= 3) for (const i of [0, 1]) if (near(p, L.levers[i], 1.9)) return { key: 'esc-lever' + i, label: '🕹️ ' + t('escape.lever'), run: () => showLever(i) };
     return inspect(p, L);
   }
   // Something to look at closely: the nearest one in reach.
@@ -1048,6 +1084,7 @@ export function createEscapeRoom(game) {
     leave() {
       close();
       endSplash();
+      endCount();
       closeup?.dispose();
       tune(false);
       hud.hidden = true;
@@ -1058,6 +1095,7 @@ export function createEscapeRoom(game) {
     // (tests)
     get closeup() { return closeup?.shown || null; },
     poke: () => !!closeup?.poke(),
+    haul: () => !!closeup?.haul(), get count() { return countEl?.textContent || null; },
     turn: (i, dir) => !!closeup?.turn(i, dir), get dial() { return view?.dial ? view.dial.digits.join('') : null; }, get dialNear() { return !!closeup?.near; },
     get net() { return netKey; }, setNet(k) { netKey = k; game.netRoom?.(k); }, // (tests: the team's own room)
     get splash() { return splashEl ? (splashEl.classList.contains('go') ? 'go' : splashEl.classList.contains('end') ? 'end' : 'title') : null; },

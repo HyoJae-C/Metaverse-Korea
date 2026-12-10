@@ -228,14 +228,27 @@ try {
   const at = { '⚡': 'fuse', '📄': 'cart', '🔠': 'machine' };
   for (const icon of manual.split('▶').slice(0, 3).map((x) => x.trim())) {
     await look(at[icon]);
-    await page.click(`.esc-panel button.primary:has-text("${icon}")`);
-    await page.waitForTimeout(500);
+    const before = await page.evaluate(() => __mk.escape.state.run.step);
+    await shot('step-' + at[icon]);
+    if (!await page.evaluate(() => __mk.escape.haul())) throw new Error('nothing to move by hand on the ' + at[icon]); // (the part dragged to its end)
+    await page.waitForFunction((n) => __mk.escape.state.run.step === n + 1, before, { timeout: 5000 });
+    await page.waitForTimeout(300);
   }
   await page.evaluate(() => __mk.escape.close());
+  // The first lever by a real drag on its picture, the second by the button under it.
   await actAt(L.levers[0].x + 1, L.levers[0].z, '🕹️');
-  await page.waitForTimeout(400);
+  await page.waitForFunction(() => __mk.escape.closeup === 'lever!', null, { timeout: 10000 });
+  await page.waitForTimeout(500);
   await shot('lever');
+  const lv = await page.locator('.esc-closeup canvas').boundingBox();
+  await page.mouse.move(lv.x + lv.width * 0.5, lv.y + lv.height * 0.3);
+  await page.mouse.down();
+  await page.mouse.move(lv.x + lv.width * 0.5, lv.y + lv.height * 0.95, { steps: 8 });
+  await page.mouse.up();
+  await page.waitForFunction(() => /\d/.test(__mk.escape.count || ''), null, { timeout: 5000 });
+  await shot('lever-count');
   await actAt(L.levers[1].x - 1, L.levers[1].z, '🕹️');
+  await page.click('.esc-panel .esc-btns .primary');
   await until(128);
   for (const [name, x, z] of [['room-office', 0, 9.5], ['room-workshop', 0, -1.5], ['room-stairs', 0, -8.2], ['room-store', 0, -10.6], ['room-basement', 3, -14]]) { await page.evaluate(([px, pz]) => __mk.goto(px, pz, Math.PI), [x, z]); await shot(name); }
   // 8 The ledger: the line that fits the order → the safe.
