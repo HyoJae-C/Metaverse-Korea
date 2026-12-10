@@ -34,12 +34,13 @@ const STRING_MAT = new THREE.LineBasicMaterial({ color: 0xd9d4ca });
 // The open umbrella: the pole runs from the left hand (gx/gy/gz from the hand
 // bone to the grip) nearly straight up to the canopy's middle, which leans
 // only part way (pull) from above the hand towards over the head (z forward
-// of the head bone), so the pole stays close to upright. It sits clear above
-// the top of the head or the hat
-// (lift above it, never below minY). level: how much of the pole's lean the
+// of the head bone), so the pole stays close to upright. It sits lift above
+// the bare head (never below minY); a hat part reaching higher than hide
+// above that (and the bits of the same piece starting less than tines below
+// the bare head's top) is hidden while the umbrella is open. level: how much of the pole's lean the
 // canopy takes back (1 = flat). x/y: the pole's foot before the model has loaded.
-const UMB_AT = { gx: 0, gy: 0.02, gz: 0, z: 0.02, lift: 0.18, minY: 1.4, level: 0.85, pull: 0.5, x: 0.3, y: 0.55 };
-const UMB_TOP0 = 0.27; // the bare head's top (hair) above the head bone, metres
+const UMB_AT = { gx: 0, gy: 0.02, gz: 0, z: 0.02, lift: 0.08, hide: -0.05, tines: 0.12, minY: 1.3, level: 0.85, pull: 0.5, x: 0.3, y: 0.55 };
+const UMB_TOP0 = 0.57; // the bare head's top (hair) above the head bone, metres (most hats end below it)
 const UP = new THREE.Vector3(0, 1, 0), _uc = new THREE.Vector3(), _ud = new THREE.Vector3();
 const _uq = new THREE.Quaternion(), _uq2 = new THREE.Quaternion(), _ubox = new THREE.Box3();
 export function createCharacter(rawLook) {
@@ -157,19 +158,30 @@ export function createCharacter(rawLook) {
   let tube = null; // a swim ring (the pool)
   let phones = null; // headphones at the record café's listening bar
   const footProps = []; // waiting for the model (addFootProps)
-  let umbTop = -1; // the top of the head or hat above the head bone (-1: measure again)
-  // The pole from the left hand to over the head, the canopy nearly level
-  // and clear of the tallest hat (a Santa hat's tip, a crown).
+  let umbTop = -1; // -1: look again at what is worn on the head
+  const umbHid = []; // the parts of a hat that would stick up through the canopy
+  const showHat = () => { for (const o of umbHid.splice(0)) o.visible = true; };
+  // The pole from the raised left hand nearly straight up, the canopy a
+  // little above the bare head. A tall hat isn't let through it: the parts
+  // that would reach the canopy (a Santa hat's tip, antlers) hide under it.
   const placeUmbrella = () => {
     const U = globalThis.__umbAt || UMB_AT; // debug: tune live
     rig.updateWorldMatrix(true, true);
     const hb = model.headBone;
-    if (umbTop < 0) { // measured once a hat or the model changes, not every frame
+    if (umbTop < 0) { // once a hat or the model changes, not every frame
       umbTop = UMB_TOP0;
+      showHat();
       if (hb) {
-        _ubox.makeEmpty();
-        headAcc.traverseVisible((o) => { if (o.isMesh) _ubox.expandByObject(o); });
-        if (!_ubox.isEmpty()) umbTop = Math.max(umbTop, _ubox.max.y - hb.getWorldPosition(_fv).y);
+        const top = hb.getWorldPosition(_fv).y + UMB_TOP0, cut = top + U.lift + U.hide;
+        const parts = [];
+        for (const c of headAcc.children) if (c !== mascot) c.traverseVisible((o) => { // (not a costume head)
+          if (o.isMesh) { _ubox.setFromObject(o); parts.push([o, _ubox.min.y, _ubox.max.y]); }
+        });
+        // What reaches the canopy, and with it the bits of the same piece
+        // that sit wholly up above the head (an antler's tines, the pompom).
+        const cutParents = new Set(parts.filter((p) => p[2] > cut).map((p) => p[0].parent));
+        for (const [o, lo, hi] of parts) if (hi > cut || (lo > top - U.tines && cutParents.has(o.parent))) umbHid.push(o);
+        for (const o of umbHid) o.visible = false;
       }
     }
     if (hb) rig.worldToLocal(hb.getWorldPosition(_fv)); else _fv.set(0, 1, 0);
@@ -441,7 +453,7 @@ export function createCharacter(rawLook) {
         umbrella.position.set(UMB_AT.x, UMB_AT.y, 0);
         umbTop = -1;
         rig.add(umbrella);
-      } else { umbrella.removeFromParent(); umbrella = null; }
+      } else { umbrella.removeFromParent(); umbrella = null; showHat(); }
     },
     // Hold something in the right hand ('coffee'), or nothing (null).
     setHeld(kind) {
