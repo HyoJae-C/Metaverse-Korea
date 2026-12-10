@@ -1,0 +1,127 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { CLUBS, CUP_R, simulateShot, surfaceAt, pickClub, powerFor, aimAtPin, replayHole, scoreName, maxStrokes, distToPin } from '../src/core/golf-physics.js';
+
+// A straight 60 m hole running south: tee at the top, green round the pin,
+// a bunker left of the green and a pond right of the fairway.
+const hole = {
+  par: 4, tee: [0, 0], pin: [0, 60],
+  bounds: [[-25, -5], [25, -5], [25, 75], [-25, 75]],
+  shapes: [
+    { k: 'fairway', p: [[-6, 2], [6, 2], [6, 55], [-6, 55]] },
+    { k: 'water', p: [[8, 20], [16, 20], [16, 32], [8, 32]] },
+    { k: 'green', c: [0, 60], r: 6 },
+    { k: 'bunker', c: [-8, 60], r: 2 },
+    { k: 'tee', p: [[-1.5, -1.5], [1.5, -1.5], [1.5, 1.5], [-1.5, 1.5]] },
+  ],
+};
+const tee = { x: 0, z: 0 };
+
+test('the ground is what the shapes say, rough elsewhere, out of bounds outside', () => {
+  assert.equal(surfaceAt(hole, 0, 0), 'tee');
+  assert.equal(surfaceAt(hole, 0, 30), 'fairway');
+  assert.equal(surfaceAt(hole, 0, 62), 'green');
+  assert.equal(surfaceAt(hole, -8, 60), 'bunker');
+  assert.equal(surfaceAt(hole, 12, 25), 'water');
+  assert.equal(surfaceAt(hole, -15, 30), 'rough');
+  assert.equal(surfaceAt(hole, 40, 30), 'ob');
+});
+
+test('every club lands near its carry at full power, longer clubs go further', () => {
+  let last = Infinity;
+  for (const club of CLUBS.filter((c) => c.carry)) {
+    const open = { par: 5, tee: [0, 0], pin: [0, 500], shapes: [{ k: 'fairway', p: [[-50, -5], [50, -5], [50, 200], [-50, 200]] }] };
+    const r = simulateShot(open, tee, { club: club.id, aim: 0, power: 1 });
+    assert.ok(r.end.z > club.carry && r.end.z < club.carry * 1.3, `${club.id} stopped at ${r.end.z.toFixed(1)} m for a ${club.carry} m carry`);
+    assert.ok(Math.abs(r.end.x) < 0.01);
+    assert.ok(r.end.z < last, 'shorter than the club before');
+    last = r.end.z;
+  }
+});
+
+test('the same shot always ends on the same spot', () => {
+  const shot = { club: 'iron7', aim: 0.1, power: 0.83, miss: 0.2 };
+  const a = simulateShot(hole, tee, shot, { x: 0.4, z: -0.2 }), b = simulateShot(hole, tee, shot, { x: 0.4, z: -0.2 });
+  assert.deepEqual(a.end, b.end);
+});
+
+test('a mistimed swing goes off line and shorter; wind pushes the ball', () => {
+  const good = simulateShot(hole, tee, { club: 'iron7', aim: 0, power: 1 });
+  const bad = simulateShot(hole, tee, { club: 'iron7', aim: 0, power: 1, miss: 1 });
+  assert.ok(bad.end.x > 3, 'pushed to the side');
+  assert.ok(Math.hypot(bad.end.x, bad.end.z) < good.end.z);
+  const blown = simulateShot(hole, tee, { club: 'iron7', aim: 0, power: 1 }, { x: -1.5, z: 0 });
+  assert.ok(blown.end.x < -1);
+});
+
+test('water and out of bounds cost a stroke and the ball goes back', () => {
+  const wet = simulateShot(hole, tee, { club: 'iron9', aim: Math.atan2(12, 26), power: 1 });
+  assert.equal(wet.kind, 'water');
+  assert.ok(wet.penalty);
+  assert.deepEqual(wet.end, tee);
+  const out = simulateShot(hole, tee, { club: 'driver', aim: Math.PI / 2, power: 1 });
+  assert.equal(out.kind, 'ob');
+});
+
+test('sand stops the ball and a shot out of it goes shorter', () => {
+  const sand = { x: -8, z: 60 };
+  const fromSand = simulateShot({ ...hole, pin: [0, 500] }, sand, { club: 'wedge', aim: Math.PI, power: 1 });
+  const fromGrass = simulateShot({ ...hole, pin: [0, 500] }, { x: 0, z: 50 }, { club: 'wedge', aim: Math.PI, power: 1 });
+  assert.ok(sand.z - fromSand.end.z < 50 - fromGrass.end.z);
+});
+
+test('a putt at the right pace drops; one hit too hard runs past', () => {
+  const at = { x: 0, z: 56 };
+  const d = distToPin(hole, at.x, at.z);
+  const made = simulateShot(hole, at, { club: 'putter', aim: aimAtPin(hole, at.x, at.z), power: powerFor('putter', d + 0.6) });
+  assert.ok(made.holed);
+  assert.deepEqual(made.end, { x: 0, z: 60 });
+  const hard = simulateShot(hole, at, { club: 'putter', aim: aimAtPin(hole, at.x, at.z), power: 1 });
+  assert.ok(!hard.holed);
+  const wide = simulateShot(hole, at, { club: 'putter', aim: aimAtPin(hole, at.x, at.z) + 0.2, power: powerFor('putter', d + 0.6) });
+  assert.ok(!wide.holed && distToPin(hole, wide.end.x, wide.end.z) > CUP_R);
+});
+
+test('a tilted green bends the putt', () => {
+  const tilted = { ...hole, shapes: hole.shapes.map((s) => (s.k === 'green' ? { ...s, slope: [0.6, 0] } : s)) };
+  const r = simulateShot(tilted, { x: 0, z: 56 }, { club: 'putter', aim: 0, power: powerFor('putter', 4.6) });
+  assert.ok(!r.holed && r.end.x > 0.2);
+});
+
+test('the caddie picks a club that reaches, and the putter on the green', () => {
+  assert.equal(pickClub(hole, 0, 0, { onTee: true }), 'driver');
+  assert.equal(pickClub(hole, 0, 58), 'putter');
+  assert.equal(pickClub(hole, 0, 46), 'wedge');
+  assert.notEqual(pickClub(hole, 0, 10), 'driver'); // the driver is for the tee only
+  // Following the caddie with the suggested power gets down in a sensible number of shots.
+  let at = { ...tee }, strokes = 0, holed = false;
+  while (!holed && strokes < maxStrokes(hole.par)) {
+    const club = pickClub(hole, at.x, at.z, { onTee: strokes === 0 });
+    const kind = surfaceAt(hole, at.x, at.z);
+    const d = distToPin(hole, at.x, at.z);
+    const r = simulateShot(hole, at, { club, aim: aimAtPin(hole, at.x, at.z), power: powerFor(club, club === 'putter' ? d + 0.5 : d, kind) });
+    strokes++; holed = r.holed; at = r.end;
+  }
+  assert.ok(holed && strokes <= hole.par + 1, `took ${strokes}`);
+});
+
+test('a checker can replay the shots and count the strokes', () => {
+  const shots = [
+    { club: 'iron9', aim: Math.atan2(12, 26), power: 1 }, // into the pond: 2
+    { club: 'driver', aim: 0, power: 0.9 },
+  ];
+  const r = replayHole(hole, shots);
+  assert.equal(r.strokes, 3);
+  assert.equal(r.holed, false);
+});
+
+test('score names', () => {
+  assert.equal(scoreName(1, 3), 'ace');
+  assert.equal(scoreName(2, 4), 'eagle');
+  assert.equal(scoreName(3, 4), 'birdie');
+  assert.equal(scoreName(4, 4), 'par');
+  assert.equal(scoreName(5, 4), 'bogey');
+  assert.equal(scoreName(6, 4), 'double');
+  assert.equal(scoreName(8, 4), 'over');
+  assert.equal(maxStrokes(4), 9);
+});
