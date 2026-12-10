@@ -169,7 +169,7 @@ $$;
 revoke all on function public.escape_sweep() from public, anon, authenticated;
 
 -- A new team's answers.
---   plate:  3 digits, cut mirrored into a printing plate
+--   plate:  4 digits, cut mirrored into a printing plate
 --   pagesN, rows: a sheet of N pages folds so that the two page numbers
 --           side by side always add up to N + 1; 4 such pairs, two with a
 --           number missing (0)
@@ -216,7 +216,7 @@ declare
   size2 text;
   ledger jsonb;
 begin
-  select array_agg(floor(random() * 10)::int) into plate from generate_series(1, 3);
+  select array_agg(floor(random() * 10)::int) into plate from generate_series(1, 4);
   select array_agg(floor(random() * 10)::int) into stamps from generate_series(1, 4);
   select array_agg(x order by x) into br from (select x from generate_series(1, 4) x order by random() limit 2) s;
   pg := array[n, 1, 2, n - 1, n - 2, 3, 4, n - 3];

@@ -75,6 +75,12 @@ try {
   const open = () => page.click('.esc-panel .esc-btns .primary');
   const cells = (sel) => page.$$eval(sel, (rows) => rows.map((r) => [...r.children].map((c) => c.textContent)));
 
+  // The door down has shut behind me: going back out asks first.
+  await actAt(0, L.walls[0] - 1.1, '🚪');
+  await page.waitForSelector('.esc-panel .chip');
+  await shot('quit');
+  await page.click('.esc-panel .primary'); // keep playing
+  if (await page.evaluate(() => __mk.escape.state.run.state) !== 'playing') throw new Error('asking to leave ended the game');
   // 0 The office: the plate reads backwards; the mirror shows it right.
   await look('plate');
   await page.waitForSelector('.esc-flip .esc-type');
@@ -115,7 +121,7 @@ try {
   await shot('order');
   await look('cart');
   const proof = (await cells('.esc-table > div')).map((r) => r[2]);
-  await look('workbench');
+  await look('toolbox');
   await type(order.map((v, i) => (v !== proof[i] ? i + 1 : '')).join(''));
   await open();
   await until(8);
@@ -130,7 +136,7 @@ try {
   await open();
   await until(16);
   // 5 The type, set backwards.
-  await look('plate');
+  await look('typecase');
   const word = await page.textContent('.esc-read');
   for (const ch of word.split('').reverse()) await page.click(`.esc-keys button:not([disabled]):text-is("${ch}")`);
   await shot('type');
