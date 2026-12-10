@@ -20,6 +20,9 @@ export const ROOM_ESCAPE_PRESS = { w: 14, d: 44, h: 3.4 };
 
 const W = 14, H = 3.4, Z0 = 22;
 const DOOR_W = 1.7, DOOR_H = 2.3;
+// The last room is a real basement (Yozi 2026-12-10: "how about really going down"): its floor is DROP lower,
+// down a stair that starts inside its door. STAIR: where the steps begin and end (z), HALF: half their width.
+const DROP = 1.6, STEPS = 8, STAIR = [-9.2, -12.0], HALF = 1.1;
 // Where things are (x, z): the game's prompts use the same places.
 export const PRESS_LAYOUT = {
   walls: [13, 2, -9], // the three walls across the room, each with a door in the middle (0: down from the desk)
@@ -76,25 +79,34 @@ export function buildEscapePress(store, ROOM, EXIT) {
   // A warm lamp over the desk, a bare bulb in each room downstairs.
   for (const [z, power, color] of [[17.5, 14, 0xfff0d8], [7.5, 9, 0xffd9a0], [-3.5, 9, 0xffd9a0], [-15.5, 9, 0xffe2b0]]) {
     const lamp = new THREE.PointLight(color, power, 16);
-    lamp.position.set(0, H - 0.5, z);
+    lamp.position.set(0, H - 0.5 - (z < L.walls[2] ? DROP : 0), z);
     scene.add(lamp);
   }
   const colliders = [];
   const block = (x, z, sx, sz, off) => colliders.push({ p: [[x - sx / 2, z - sz / 2], [x + sx / 2, z - sz / 2], [x + sx / 2, z + sz / 2], [x - sx / 2, z + sz / 2]], ...(off ? { off } : {}) });
   const b = new Batch();
+  // Everything built north of the last wall stands on the basement's floor.
+  const add0 = b.add.bind(b);
+  // What stands in the workshop against the basement's wall is drawn apart:
+  // from the basement the camera is behind you, low on the stair, and looks
+  // through that wall, so those things are hidden there (tick).
+  const byWall = new Batch();
+  b.add = (geo, color, x = 0, y = 0, z = 0, o) => (z > L.walls[2] && z < L.walls[2] + 1 && y > 0.05 && y < H - 0.1
+    ? byWall.add(geo, color, x, y, z, o) : add0(geo, color, x, z < L.walls[2] - 0.05 ? y - DROP : y, z, o));
   const zones = [[13, Z0], [2, 13], [-9, 2], [-Z0, -9]]; // (south to north: the desk, then the three rooms)
 
   // Floors, side walls and ceilings, room by room.
   zones.forEach(([z1, z2], i) => {
     const zc = (z1 + z2) / 2, len = z2 - z1, lobby = i === 0;
     b.add(new THREE.PlaneGeometry(W, len).rotateX(-Math.PI / 2), lobby ? C.lobbyFloor : C.floor, 0, 0, zc);
-    b.add(new THREE.PlaneGeometry(W, len).rotateX(Math.PI / 2), lobby ? C.lobbyCeil : C.ceil, 0, H, zc);
-    b.add(new THREE.PlaneGeometry(len, H), lobby ? C.lobbyWall : i % 2 ? C.wall : C.wall2, -W / 2, H / 2, zc, { ry: Math.PI / 2 });
-    b.add(new THREE.PlaneGeometry(len, H), lobby ? C.lobbyWall : i % 2 ? C.wall : C.wall2, W / 2, H / 2, zc, { ry: -Math.PI / 2 });
+    const low = i === 3 ? DROP : 0; // (the basement: the same ceiling, a floor further down)
+    add0(new THREE.PlaneGeometry(W, len).rotateX(Math.PI / 2), lobby ? C.lobbyCeil : C.ceil, 0, H, zc);
+    add0(new THREE.PlaneGeometry(len, H + low), lobby ? C.lobbyWall : i % 2 ? C.wall : C.wall2, -W / 2, (H - low) / 2, zc, { ry: Math.PI / 2 });
+    add0(new THREE.PlaneGeometry(len, H + low), lobby ? C.lobbyWall : i % 2 ? C.wall : C.wall2, W / 2, (H - low) / 2, zc, { ry: -Math.PI / 2 });
     if (!lobby) for (let z = z1 + 1.1; z < z2; z += 2.2) b.box(W, 0.004, 0.03, 0, 0.002, z, '#5f5a54'); // (seams in the concrete)
   });
   b.add(new THREE.PlaneGeometry(W, H), C.lobbyWall, 0, H / 2, Z0, { ry: Math.PI });
-  b.add(new THREE.PlaneGeometry(W, H), C.wall2, 0, H / 2, -Z0);
+  add0(new THREE.PlaneGeometry(W, H + DROP), C.wall2, 0, (H - DROP) / 2, -Z0);
   b.add(new THREE.PlaneGeometry(2, 2.4), '#d9e8ef', EXIT.x, 1.2, Z0 - 0.03, { ry: Math.PI }); // the door you came in by
 
   // The walls across: each face is seen only from its own room (a camera
@@ -113,6 +125,7 @@ export function buildEscapePress(store, ROOM, EXIT) {
     }
     south.add(new THREE.PlaneGeometry(DOOR_W, H - DOOR_H), cs, 0, (H + DOOR_H) / 2, z + 0.06);
     north.add(new THREE.PlaneGeometry(DOOR_W, H - DOOR_H), cn, 0, (H + DOOR_H) / 2, z - 0.06, { ry: Math.PI });
+    if (i === 2) north.add(new THREE.PlaneGeometry(W, DROP), cn, 0, -DROP / 2, z - 0.06, { ry: Math.PI }); // (the basement's wall goes on down)
     // The frame: drawn until you are through it (behind you it would stand
     // between the camera and you).
     for (const sx of [-1, 1]) frames[i].box(0.1, DOOR_H, 0.2, sx * (DOOR_W / 2 + 0.05), DOOR_H / 2, z, C.frame);
@@ -407,11 +420,6 @@ export function buildEscapePress(store, ROOM, EXIT) {
     b.box(0.04, h, w, sx * (W / 2 - 0.03), y, z, C.woodDark);
     b.box(0.05, h - 0.1, w - 0.1, sx * (W / 2 - 0.035), y, z, color);
   };
-  // A lampshade under each bulb.
-  for (const z of [17.5, 7.5, -3.5, -15.5]) {
-    b.box(0.02, 0.4, 0.02, 0, H - 0.2, z, C.frame);
-    b.add(new THREE.ConeGeometry(0.34, 0.24, 12, 1, true), z > 13 ? C.brass : '#4b6b4a', 0, H - 0.5, z);
-  }
   // A plant in a pot, and a bundle of paper tied with string.
   const plant = (x, z, r = 0.34) => {
     b.add(new THREE.CylinderGeometry(0.2, 0.15, 0.36, 10), '#b5623a', x, 0.18, z);
@@ -451,22 +459,17 @@ export function buildEscapePress(store, ROOM, EXIT) {
   b.add(new THREE.CylinderGeometry(0.28, 0.28, 0.08, 14).rotateZ(Math.PI / 2), C.ironLight, W / 2 - 0.3, 2.2, 5.15);
   bundle(-6.2, 11.9, 4, 0.2);
   plant(5.9, 3.0, 0.3);
-  // The workshop: sheets drying on a line by the far wall, crates, paper,
-  // pipes under the ceiling, a safety board, ink-stained rags, a stool.
-  b.box(W - 0.6, 0.012, 0.012, 0, 2.72, -8.6, C.string);
-  for (let i = 0; i < 12; i++) {
-    if (i === 6 || i === 7) continue; // (over the door)
-    b.box(0.34, 0.46, 0.012, -6 + i * 1.02, 2.48, -8.6, PRINT[i % 4], { rz: (i % 3 - 1) * 0.05 });
-  }
-  for (const z of [-0.6, -6.4]) b.add(new THREE.CylinderGeometry(0.07, 0.07, W, 8).rotateZ(Math.PI / 2), C.ironLight, 0, H - 0.22, z);
-  b.add(new THREE.CylinderGeometry(0.07, 0.07, 5.8, 8).rotateX(Math.PI / 2), C.ironLight, -3.2, H - 0.22, -3.5);
+  // The workshop: sheets drying on a line along the wall, crates, paper, a
+  // safety board, ink-stained rags, a stool. (Nothing hangs across the room:
+  // the camera rides high, and a pipe or a lampshade would cross the view.)
+  b.box(0.012, 0.012, 2.4, -W / 2 + 0.08, 2.72, -7.5, C.string);
+  for (let i = 0; i < 5; i++) b.box(0.012, 0.46, 0.34, -W / 2 + 0.08, 2.48, -8.4 + i * 0.45, PRINT[i % 4], { rx: (i % 3 - 1) * 0.05 });
   crate(-6.3, -1.4, 0.7); crate(-6.3, -1.4, 0.5, 0.7);
   bundle(3.6, 1.3, 3); bundle(-1.9, -2.6, 2, 0.5);
   b.box(0.04, 0.9, 0.9, -W / 2 + 0.04, 2.1, -1.4, '#f6f1e4');
   b.box(0.05, 0.6, 0.2, -W / 2 + 0.045, 2.1, -1.4, '#4f8a52');
   b.box(0.05, 0.2, 0.6, -W / 2 + 0.045, 2.1, -1.4, '#4f8a52');
   framed(1, 2.2, -3.4, 1.1, 0.8, '#f5c518');
-  framed(-1, 2.2, -7.4, 0.8, 1.1, '#22b8cf');
   b.add(new THREE.CylinderGeometry(0.2, 0.2, 0.05, 12), C.wood, 3.4, 0.5, -5.9);
   legs(3.4, -5.9, 0.36, 0.36, 0.48, C.iron);
   block(3.4, -5.9, 0.45, 0.45);
@@ -487,7 +490,28 @@ export function buildEscapePress(store, ROOM, EXIT) {
   block(-2.6, -10.6, 0.3, 0.3);
   b.box(0.04, 1.5, 0.04, 6.7, 0.75, -9.6, C.wood, { rz: 0.12 });
   b.box(0.3, 0.2, 0.1, 6.62, 0.1, -9.6, C.string);
+  // The stair down into the basement: a landing inside the door, then steps
+  // between two rails (you get on and off at its ends only).
+  const run = (STAIR[0] - STAIR[1]) / (STEPS - 1), rise = DROP / STEPS;
+  add0(new THREE.BoxGeometry(HALF * 2, DROP, L.walls[2] - STAIR[0]), C.wall2, 0, -DROP / 2, (L.walls[2] + STAIR[0]) / 2);
+  for (let i = 0; i < STEPS - 1; i++) {
+    const h = DROP - (i + 1) * rise;
+    add0(new THREE.BoxGeometry(HALF * 2, h, run), i % 2 ? C.wall : C.wall2, 0, -DROP + h / 2, STAIR[0] - (i + 0.5) * run);
+    add0(new THREE.BoxGeometry(HALF * 2, 0.03, 0.06), C.brass, 0, -DROP + h + 0.015, STAIR[0] - i * run - 0.03);
+  }
+  const slope = Math.atan2(DROP - rise, STAIR[0] - STAIR[1]), railLen = Math.hypot(DROP - rise, STAIR[0] - STAIR[1]);
+  for (const sx of [-1, 1]) {
+    add0(new THREE.BoxGeometry(0.05, 0.05, railLen), C.iron, sx * HALF, 0.9 - (DROP - rise) / 2, (STAIR[0] + STAIR[1]) / 2, { rx: -slope });
+    for (let i = 0; i <= 3; i++) {
+      const f = i / 3;
+      add0(new THREE.BoxGeometry(0.05, 0.9, 0.05), C.iron, sx * HALF, 0.45 - f * (DROP - rise), STAIR[0] - f * (STAIR[0] - STAIR[1]));
+    }
+    block(sx * (HALF + 0.03), (L.walls[2] + STAIR[1]) / 2, 0.12, L.walls[2] - STAIR[1]);
+  }
   b.flush(scene);
+  const byWallGroup = new THREE.Group();
+  byWall.flush(byWallGroup);
+  scene.add(byWallGroup);
 
   // The sign over the desk.
   const sign = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 0.85), new THREE.MeshBasicMaterial({ map: signTexture([
@@ -541,7 +565,7 @@ export function buildEscapePress(store, ROOM, EXIT) {
     return { arm, lamp, a: 0, i };
   });
   const safeHinge = new THREE.Group();
-  safeHinge.position.set(L.safe.x - 0.65, 0.85, -Z0 + 0.97);
+  safeHinge.position.set(L.safe.x - 0.65, 0.85 - DROP, -Z0 + 0.97);
   const safeDoor = new THREE.Mesh(new THREE.BoxGeometry(1.3, 1.5, 0.08), new THREE.MeshLambertMaterial({ color: '#3d4d43' }));
   safeDoor.position.set(0.65, 0, 0);
   const dial = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.06, 16).rotateX(Math.PI / 2), new THREE.MeshLambertMaterial({ color: C.brass }));
@@ -549,7 +573,7 @@ export function buildEscapePress(store, ROOM, EXIT) {
   safeHinge.add(safeDoor, dial);
   // In the safe: the book nobody got to read (it glows a little once open).
   const book = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.66, 0.1), new THREE.MeshBasicMaterial({ color: '#f3d98b' }));
-  book.position.set(L.safe.x, 0.9, -Z0 + 0.86);
+  book.position.set(L.safe.x, 0.9 - DROP, -Z0 + 0.86);
   book.rotation.x = -0.2;
   book.visible = false;
   scene.add(safeHinge, book);
@@ -561,7 +585,7 @@ export function buildEscapePress(store, ROOM, EXIT) {
   shut.visible = false;
   scene.add(shut);
   const outLamp = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), lampOff);
-  outLamp.position.set(2.3, 2.45, -Z0 + 0.12);
+  outLamp.position.set(2.3, 2.45 - DROP, -Z0 + 0.12);
   scene.add(outLamp);
 
   const zoneOf = (z) => (z > L.walls[0] ? 0 : z > L.walls[1] ? 1 : z > L.walls[2] ? 2 : 3);
@@ -571,6 +595,7 @@ export function buildEscapePress(store, ROOM, EXIT) {
       faceGroups.forEach((g, i) => { g.visible = i === mine; });
       frameGroups.forEach((g, i) => { g.visible = mine <= i; });
       lids.forEach((m, i) => { m.visible = i > mine; });
+      byWallGroup.visible = mine < 3;
       shut.visible = mine === 1 && !state.open[0];
       doors.forEach((d, i) => { d.hinge.visible = d.lamp.visible = mine <= i; }); // (an open door behind me would stand before the camera)
     }
@@ -598,6 +623,8 @@ export function buildEscapePress(store, ROOM, EXIT) {
   for (const v of visitors) block(v.x, v.z, 0.6, 0.6);
   return {
     scene, products: [], colliders, turntable: null, room: ROOM, exit: EXIT, seats: [],
+    // How high the floor is: 0 upstairs, down the steps, DROP lower in the basement.
+    floorAt: (x, z) => (z >= STAIR[0] ? 0 : z <= STAIR[1] || Math.abs(x) > HALF + 0.1 ? -DROP : -DROP * Math.min(1, (STAIR[0] - z + run * 0.5) / (STAIR[0] - STAIR[1] + run * 0.5))),
     clerk: { x: L.desk.x, z: L.desk.z, ry: -Math.PI / 2 }, // the owner, behind the desk
     stations: { visitors },
     tick,

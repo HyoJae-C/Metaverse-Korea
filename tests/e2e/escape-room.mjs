@@ -192,7 +192,7 @@ try {
   await shot('lever');
   await actAt(L.levers[1].x - 1, L.levers[1].z, '🕹️');
   await until(128);
-  for (const [name, x, z] of [['room-office', 0, 9.5], ['room-workshop', 0, -1.5], ['room-store', 0, -11]]) { await page.evaluate(([px, pz]) => __mk.goto(px, pz, Math.PI), [x, z]); await shot(name); }
+  for (const [name, x, z] of [['room-office', 0, 9.5], ['room-workshop', 0, -1.5], ['room-stairs', 0, -8.2], ['room-store', 0, -10.6], ['room-basement', 3, -14]]) { await page.evaluate(([px, pz]) => __mk.goto(px, pz, Math.PI), [x, z]); await shot(name); }
   // 8 The ledger: the line that fits the order → the safe.
   await look('ledger');
   const line = (await cells('.esc-table > div')).find((r) => r[0].endsWith(no) && r[1].endsWith(' ' + order[0]) && r[2].endsWith(' ' + order[1]));
@@ -223,6 +223,11 @@ try {
   await shot('book');
   await page.evaluate(() => __mk.escapeBook.close());
   if (/^escape/.test(await page.evaluate(() => __mk.escape.tune))) throw new Error('the game\'s music plays on after the game');
+  // The last room is a real basement: its floor is lower, down the stair.
+  await page.evaluate(() => __mk.goto(3, -15, Math.PI));
+  await page.waitForFunction(() => __mk.escape.y < -1.5, null, { timeout: 5000 });
+  await page.evaluate(() => __mk.goto(0, -5, Math.PI));
+  await page.waitForFunction(() => Math.abs(__mk.escape.y) < 0.01, null, { timeout: 5000 });
   ok = true;
   console.log('escape room: out with 3 stars, paid 5,000');
 } catch (e) {

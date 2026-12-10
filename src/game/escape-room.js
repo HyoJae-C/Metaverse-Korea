@@ -845,6 +845,7 @@ export function createEscapeRoom(game) {
     openDesk,
     // (tests)
     get tune() { return game.music?.track?.id; },
+    get y() { return game.me.root.position.y; },
     get state() { return st; },
     get layout() { return room()?.layout || null; },
     get viewing() { return view?.q?.id || view?.kind || null; },
