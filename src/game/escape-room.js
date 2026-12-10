@@ -36,6 +36,15 @@ const STYLE = `
 .esc-splash.go { background: transparent; pointer-events: none; animation: esc-go 1.7s ease-out forwards; }
 .esc-splash.go::before { opacity: .55; }
 .esc-splash.out { opacity: 0; transition: opacity .3s; }
+.esc-splash.end .esc-stars { font-size: clamp(44px, 12vmin, 84px); letter-spacing: .12em; margin: 4px 0 12px; }
+.esc-splash.end .esc-stars span { display: inline-block; color: #f5c518; text-shadow: 0 4px 0 #8a5a00, 0 5px 0 #000; animation: esc-pop .5s cubic-bezier(.2, 1.6, .4, 1) both; }
+.esc-splash.end .esc-stars span.off { color: #5a5140; text-shadow: 0 4px 0 #000; }
+.esc-splash.end button { font: inherit; font-size: clamp(16px, 3.4vmin, 22px); font-weight: 900; padding: 12px 26px; border: 3px solid #000; border-radius: 999px; background: #f5c518; color: #221a05; box-shadow: 0 5px 0 #000; cursor: pointer; }
+.esc-splash.end .note { font-weight: 800; color: #ffe066; }
+.esc-splash.fail::before { background: repeating-conic-gradient(#1c1f24 0 10deg, #262a31 10deg 20deg); }
+.esc-splash.fail small, .esc-splash.fail h1 { color: #c9d1dc; }
+.esc-splash.fail h1 { text-shadow: 0 4px 0 #3a4250, 0 5px 0 #000, 3px 0 0 #000, -3px 0 0 #000, 0 -3px 0 #000; }
+.esc-splash.fail button { background: #c9d1dc; }
 .esc-memo textarea { width: 100%; min-height: 170px; box-sizing: border-box; border: 2px solid #d8c9a8; border-radius: 12px; padding: 10px 12px; font: inherit; font-size: 16px; line-height: 1.5; background: repeating-linear-gradient(#fffdf4 0 23px, #e9e0c8 23px 24px); resize: vertical; }
 @keyframes esc-in { from { opacity: 0; transform: scale(1.15); } }
 @keyframes esc-spin { to { transform: rotate(360deg); } }
@@ -210,6 +219,31 @@ export function createEscapeRoom(game) {
     if (!go) game.sfx?.door?.();
     else game.sfx?.reveal?.(true);
     setTimeout(() => { if (splashEl === s) endSplash(); }, go ? 1700 : 2600);
+  }
+  // The ending, as big as the title (Yozi 2026-12-11: "and the screen when
+  // it ends?"): the result the server gave, over everything, until the
+  // player presses the button. `res` null = the time ran out.
+  function endScreen(res, lines, leaveNow) {
+    endSplash();
+    const s = (splashEl = el('div', 'esc-splash end' + (res ? '' : ' fail')));
+    const box = el('div');
+    box.append(el('small', null, res ? 'ESCAPED!' : 'TIME OVER'), el('h1', null, (res ? '🎉 ' : '⌛ ') + t(res ? 'escape.out' : 'escape.fail')));
+    if (res) {
+      const n = res.stars || 1, stars = el('div', 'esc-stars'), facts = el('div', 'facts');
+      for (let i = 0; i < 3; i++) {
+        const star = el('span', i < n ? null : 'off', i < n ? '★' : '☆');
+        star.style.animationDelay = 0.5 + i * 0.35 + 's';
+        stars.append(star);
+      }
+      facts.append(el('span', null, '⏱ ' + clockText(res.ms ?? 0)), el('span', null, '👥 ' + (res.team || 1)), el('span', null, '💡 ' + (res.hints || 0)), el('span', null, '❌ ' + (res.tries || 0)));
+      box.append(stars, facts);
+    }
+    for (const [cls, text] of lines) box.append(el('p', cls, text));
+    const b = el('button', null, '🚪 ' + t('escape.toDesk'));
+    b.onclick = () => { endSplash(); leaveNow(); };
+    box.append(b);
+    s.append(box);
+    document.body.append(s);
   }
   // My own notes for this game (Yozi 2026-12-10: "a memo pad"): kept in
   // this browser while the game lasts, seen by nobody else.
@@ -885,24 +919,16 @@ export function createEscapeRoom(game) {
     game.sfx?.cheer?.();
     game.me.play?.('cheer');
     frame('🎉 ' + t('escape.out'));
-    panel.append(el('div', 'esc-stars', '★'.repeat(res?.stars || 1) + '☆'.repeat(3 - (res?.stars || 1))));
-    const facts = el('div', 'esc-facts');
-    facts.append(el('span', null, '⏱ ' + clockText(res?.ms ?? 0)), el('span', null, '👥 ' + (res?.team || 1)), el('span', null, '💡 ' + (res?.hints || 0)), el('span', null, '❌ ' + (res?.tries || 0)));
-    panel.append(facts, el('p', 'esc-story', t('escape.story')));
-    if (st.local) panel.append(hint(t('escape.local')));
-    else if (res?.first) panel.append(hint('📜 ' + t('escape.keepsake')));
-    const btns = el('div', 'esc-btns');
-    btns.append(button('primary', '🚪 ' + t('escape.toDesk'), () => { close(); toDesk(); }));
-    panel.append(btns);
+    const lines = [[null, t('escape.story')]];
+    if (st.local) lines.push(['note', t('escape.local')]);
+    else if (res?.first) lines.push(['note', '📜 ' + t('escape.keepsake')]);
+    endScreen(res || {}, lines, () => { close(); toDesk(); });
   }
   function showFail() {
     view = { kind: 'end' };
     game.sfx?.bump?.();
     frame('⌛ ' + t('escape.fail'));
-    panel.append(hint(t('escape.failText')));
-    const btns = el('div', 'esc-btns');
-    btns.append(button('primary', '🚪 ' + t('escape.toDesk'), close));
-    panel.append(btns);
+    endScreen(null, [[null, t('escape.failText')]], close);
     toDesk();
   }
 
@@ -991,7 +1017,7 @@ export function createEscapeRoom(game) {
     // (tests)
     get closeup() { return closeup?.shown || null; },
     poke: () => !!closeup?.poke(),
-    get splash() { return splashEl ? (splashEl.classList.contains('go') ? 'go' : 'title') : null; },
+    get splash() { return splashEl ? (splashEl.classList.contains('go') ? 'go' : splashEl.classList.contains('end') ? 'end' : 'title') : null; },
     get tune() { return game.music?.track?.id; },
     get y() { return game.me.root.position.y; },
     get feet() { const L = room()?.layout; return L ? Object.fromEntries([...footprints(L)].map(([id, r]) => [id, [r.x1, r.x2, r.z1, r.z2].map((v) => Math.round(v * 10) / 10)])) : null; },
