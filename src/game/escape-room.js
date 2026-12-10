@@ -110,7 +110,7 @@ export function createEscapeRoom(game) {
   root.append(panel, hud);
 
   let keeper = null, st = null, runId = null, offset = 0, busy = false;
-  let pollTimer = 0, clockTimer = 0, view = null, deskSig = '', lastDone = -1, lastState = null, quitAsk = 0;
+  let pollTimer = 0, clockTimer = 0, view = null, deskSig = '', lastDone = -1, lastState = null;
   const pulled = [0, 0]; // (my own pulls, shown at once)
   const seen = new Set(); // (things looked at closely this visit)
   const store = () => {
@@ -150,7 +150,7 @@ export function createEscapeRoom(game) {
     if (!b) return;
     const now = Date.now();
     if (r?.state === 'clear') b.set({ open: [true, true, true], levers: [true, true], power: true, safe: true, out: true });
-    else if (playing()) b.set({ open: [true, has(r.done, 2), has(r.done, 6)], levers: has(r.done, 7) ? [true, true] : [0, 1].map((i) => !!r.levers?.[i] || now - pulled[i] < 3000), power: r.step >= 3 || has(r.done, 7), safe: has(r.done, 8), out: false });
+    else if (playing()) b.set({ open: [game.me.root.position.z > b.layout.walls[0] - 0.9, has(r.done, 2), has(r.done, 6)], levers: has(r.done, 7) ? [true, true] : [0, 1].map((i) => !!r.levers?.[i] || now - pulled[i] < 3000), power: r.step >= 3 || has(r.done, 7), safe: has(r.done, 8), out: false });
     else b.set({ open: [false, false, false], levers: [false, false], power: false, safe: false, out: false });
   }
   function drawHud() {
@@ -196,7 +196,11 @@ export function createEscapeRoom(game) {
   }
   async function refresh() {
     if (!inside()) return;
-    apply(await store().state(ROOM, runId));
+    const next = await store().state(ROOM, runId);
+    apply(next);
+    // The desk could not be asked (the server's part is not there yet, or
+    // the network): say so instead of waiting for ever.
+    if (next.error && view?.kind === 'desk' && !st) { frame('🗝️ ' + t('escape.title')); panel.append(hint(errText(next.error))); }
   }
   function schedule() {
     const want = inside() && (run()?.state === 'lobby' || run()?.state === 'playing' || view?.kind === 'desk');
@@ -500,6 +504,8 @@ export function createEscapeRoom(game) {
     const wait = (k) => { if (!has(D, k) && !ready(D, k)) out.push(hint('🔒 ' + t('escape.notYet'))); };
     if (id === 'plate') {
       if (!has(D, 0)) out.push(plateRow(c, true), say('plate'), ...lamp(c.plate.some((x) => x != null)));
+    } else if (id === 'typecase') {
+      wait(5);
       if (ready(D, 5)) {
         out.push(c.word ? el('div', 'esc-read', c.word) : row(dark('esc-type')), say('forme'), ...lamp(!!c.word));
         out.push(...formeLock(c));
@@ -507,7 +513,7 @@ export function createEscapeRoom(game) {
     } else if (id === 'mirror') {
       if (!has(D, 0)) out.push(plateRow(c, false), say('mirror'), ...lamp(c.plate.some((x) => x != null)));
     } else if (id === 'desk') {
-      if (ready(D, 0)) out.push(hint('🔒 ' + t('escape.lock', { n: 3 })), ...lock({ k: 0, min: 3, max: 3 }));
+      if (ready(D, 0)) out.push(hint('🔒 ' + t('escape.lock', { n: c.plate.length })), ...lock({ k: 0, min: c.plate.length, max: c.plate.length }));
     } else if (id === 'cabinet') {
       wait(1);
       if (ready(D, 1)) out.push(pagesTable(c), say('pages'), ...lamp(c.pages.rows.some(Boolean)), ...lock({ k: 1, min: 2, max: 4 }));
@@ -517,7 +523,7 @@ export function createEscapeRoom(game) {
     } else if (id === 'cart') {
       if (ready(D, 3)) out.push(sheet(c.proof), say('proof'), ...lamp(!!c.proof));
       if (ready(D, 7) && r.step < 3) out.push(stepButton('paper'));
-    } else if (id === 'workbench') {
+    } else if (id === 'toolbox') {
       wait(3);
       if (ready(D, 3)) out.push(hint('🔒 ' + t('escape.say.toolbox')), ...lock({ k: 3, min: 2, max: 3 }));
     } else if (id === 'inks') {
@@ -641,7 +647,7 @@ export function createEscapeRoom(game) {
   }
 
   // --- Hints, giving up, the end -------------------------------------------
-  const HINT_PROPS = [['plate', 'mirror', 'desk'], ['cabinet'], KEY_PROPS, ['lighttable', 'cart', 'workbench'], ['inks', 'machine'], ['plate'], ['gate', ...PIECE_PROPS], ['fuse', 'cart', 'machine'], ['ledger', 'safe'], ['backdoor']];
+  const HINT_PROPS = [['plate', 'mirror', 'desk'], ['cabinet'], KEY_PROPS, ['lighttable', 'cart', 'toolbox'], ['inks', 'machine'], ['typecase'], ['gate', ...PIECE_PROPS], ['fuse', 'cart', 'machine'], ['ledger', 'safe'], ['backdoor']];
   const glow = new Set(); // (things a hint points at)
   function drawHint(k) {
     const r = run();
@@ -690,16 +696,25 @@ export function createEscapeRoom(game) {
     }
     panel.append(hint(t('escape.hintCost')));
   };
-  quitBtn.onclick = async () => {
-    const r = run();
-    if (!r) return;
-    if (Date.now() - quitAsk > 4000) { quitAsk = Date.now(); game.toast(t('escape.quitAsk')); return; }
-    await call((k) => k.leave(r.id));
-    lastState = null;
-    close();
-    await refresh();
-    toDesk();
-  };
+  // Giving up: asked first (the flag, or the door back up).
+  function askQuit() {
+    if (!playing()) return;
+    view = { kind: 'quit' };
+    frame('🏳️ ' + t('escape.quit.title'));
+    panel.append(hint(t('escape.quit.text')));
+    const btns = el('div', 'esc-btns');
+    btns.append(button('primary', t('escape.quit.no'), close), button('chip', '🏳️ ' + t('escape.quit.yes'), async () => {
+      const r = run();
+      if (!r) return;
+      await call((k) => k.leave(r.id));
+      lastState = null;
+      close();
+      await refresh();
+      toDesk();
+    }));
+    panel.append(btns);
+  }
+  quitBtn.onclick = askQuit;
   function toDesk() {
     const L = room()?.layout;
     if (L && game.me.root.position.z < L.walls[0] + 0.5) game.warp(L.out.x, L.out.z, 0);
@@ -743,6 +758,7 @@ export function createEscapeRoom(game) {
       if (near(p, { x: 0, z: L.walls[0] }, 2.2)) return { key: 'esc-door', label: '🔒 ' + t('escape.locked'), run: () => game.toast(t('escape.lockedText')) };
       return inspect(p, L);
     }
+    if (p.z < L.walls[0] && near(p, { x: 0, z: L.walls[0] }, 1.5)) return { key: 'esc-exit', label: '🚪 ' + t('escape.exit'), run: askQuit }; // (the door shut behind me)
     if (ready(r.done, 7) && r.step >= 3) for (const i of [0, 1]) if (near(p, L.levers[i], 1.9)) return { key: 'esc-lever' + i, label: '🕹️ ' + t('escape.lever'), run: () => pull(i) };
     return inspect(p, L);
   }

@@ -184,7 +184,7 @@ test('every thing to investigate has its words, and a free spot to stand where n
   const map = new CollisionMap(built.colliders.filter((c) => !c.off));
   const taken = [[L.desk, 3.4], [L.levers[0], 1.9], [L.levers[1], 1.9], [{ x: 0, z: L.walls[0] }, 2.2]];
   // (the things the puzzles are on are all there)
-  for (const id of [...KEY_PROPS, ...PIECE_PROPS, 'plate', 'mirror', 'desk', 'cabinet', 'lighttable', 'gate', 'ledger', 'safe', 'backdoor']) assert.ok(L.props.some((q) => q.id === id), id);
+  for (const id of [...KEY_PROPS, ...PIECE_PROPS, 'plate', 'typecase', 'toolbox', 'mirror', 'desk', 'cabinet', 'lighttable', 'gate', 'ledger', 'safe', 'backdoor']) assert.ok(L.props.some((q) => q.id === id), id);
   const zone = (z) => L.walls.filter((w) => z < w).length;
   assert.ok(L.props.length >= 12);
   for (const q of L.props) {

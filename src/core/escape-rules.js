@@ -52,7 +52,7 @@ export const ready = (done, k) => !has(done, k) && (done & NEED[k]) === NEED[k];
 // A team's answers (the server's are made the same way: escape_make).
 export function makePuzzle(rnd = Math.random) {
   const digit = () => Math.floor(rnd() * 10);
-  const plate = [digit(), digit(), digit()];
+  const plate = [digit(), digit(), digit(), digit()];
   const stamps = [digit(), digit(), digit(), digit()];
   // A sheet of N pages: the two numbers side by side add up to N + 1.
   const pagesN = pick([8, 12, 16], rnd);

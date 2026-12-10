@@ -39,11 +39,11 @@ export const PRESS_LAYOUT = {
     // (furniture: desks, a cabinet, benches and tables)
     { id: 'bench', x: -4.4, z: 21.2 }, { id: 'board', x: 4, z: 21.6 },
     { id: 'desk', x: 3, z: 7.2 }, { id: 'cabinet', x: -4.5, z: 2.7 }, { id: 'phone', x: -1.8, z: 12.6 }, { id: 'trash', x: -2.2, z: 5 },
-    { id: 'cutter', x: -1.5, z: -7.5 }, { id: 'workbench', x: 6.2, z: -0.8 }, { id: 'cart', x: 1.2, z: 0.6 }, { id: 'lunch', x: -2, z: -5.6 },
+    { id: 'cutter', x: -1.5, z: -7.5 }, { id: 'workbench', x: 6.0, z: -1.4 }, { id: 'toolbox', x: 5.7, z: 0.0 }, { id: 'cart', x: 1.2, z: 0.6 }, { id: 'lunch', x: -2, z: -5.6 },
     { id: 'trunk', x: -5.8, z: -14.4 }, { id: 'binding', x: 3.4, z: -17 }, { id: 'ledger', x: 6.3, z: -11.2 }, { id: 'ladder', x: -6.2, z: -20.4 },
     // (what the puzzles are on)
     { id: 'plate', x: -4.6, z: 8.2 }, { id: 'mirror', x: 5.9, z: 6.2 }, { id: 'lighttable', x: -4.4, z: -3.2 }, { id: 'gate', x: 0.6, z: -7.4 },
-    { id: 'safe', x: 0, z: -20.3 }, { id: 'backdoor', x: 2.3, z: -20.4 }, { id: 'line', x: 0, z: -13.4 },
+    { id: 'typecase', x: -5.6, z: -5.5 }, { id: 'safe', x: 0, z: -20.3 }, { id: 'backdoor', x: 2.3, z: -20.4 }, { id: 'line', x: 0, z: -13.4 },
   ],
 };
 // (where the furniture stands)
@@ -118,6 +118,14 @@ export function buildEscapePress(store, ROOM, EXIT) {
     for (const sx of [-1, 1]) frames[i].box(0.1, DOOR_H, 0.2, sx * (DOOR_W / 2 + 0.05), DOOR_H / 2, z, C.frame);
     frames[i].box(DOOR_W + 0.2, 0.1, 0.2, 0, DOOR_H + 0.05, z, C.frame);
   });
+  // A lid over each room downstairs: from a room nearer the street the
+  // camera would look over the wall into the rooms ahead.
+  const lids = zones.map(([z1, z2]) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(W, z2 - z1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#1b1917' }));
+    m.position.set(0, H + 0.02, (z1 + z2) / 2);
+    scene.add(m);
+    return m;
+  });
   const frameGroups = frames.map((f) => { const g = new THREE.Group(); f.flush(g); scene.add(g); return g; });
   const faceGroups = faces.map((f) => { const g = new THREE.Group(); f.flush(g); scene.add(g); return g; });
 
@@ -151,7 +159,8 @@ export function buildEscapePress(store, ROOM, EXIT) {
   // The composing table with the open type case on it.
   b.box(2.2, 0.9, 1.1, P.types.x, 0.45, P.types.z - 0.9, C.wood);
   b.box(1.5, 0.08, 0.8, P.types.x, 0.98, P.types.z - 0.9, C.woodDark, { rx: 0.25 });
-  for (let i = 0; i < 4; i++) b.box(0.14, 0.14, 0.14, P.types.x - 0.48 + i * 0.32, 1.08, P.types.z - 0.9, C.lead, { rx: 0.25 });
+  b.box(1.1, 0.03, 0.36, P.types.x, 1.04, P.types.z - 0.9, C.ironLight, { rx: 0.25 }); // the plate: four raised digits
+  for (let i = 0; i < 4; i++) b.box(0.2, 0.05, 0.26, P.types.x - 0.39 + i * 0.26, 1.075, P.types.z - 0.9, C.lead, { rx: 0.25 });
   block(P.types.x, P.types.z - 0.9, 2.3, 1.2);
   // A mirror by the east wall (a printer reads his type in it), bundles of paper.
   b.box(0.06, 1.5, 1.0, W / 2 - 0.05, 1.55, P.order.z, C.woodDark);
@@ -355,10 +364,19 @@ export function buildEscapePress(store, ROOM, EXIT) {
   b.box(0.2, 0.18, 0.26, 6.3, 0.73, -1.5, C.iron); // a vice
   b.box(0.06, 0.06, 0.4, 6.3, 0.85, -1.5, C.lead);
   for (const [dz, c, l] of [[-0.9, '#c0392b', 0.3], [-0.6, C.lead, 0.36], [-0.3, C.brass, 0.24], [0, '#2f5d8a', 0.3]]) b.box(0.05, 0.04, l, 6.45, 0.655, dz - 0.1, c, { ry: dz });
-  b.box(0.4, 0.22, 0.26, 6.4, 0.31, -0.3, '#b9473a'); // the toolbox underneath
+  b.box(0.6, 0.3, 0.36, 6.35, 0.785, 0.0, '#c0392b'); // the toolbox, locked
+  b.box(0.62, 0.05, 0.38, 6.35, 0.95, 0.0, '#8f2a20');
+  b.box(0.3, 0.03, 0.04, 6.35, 1.0, 0.0, C.iron);
+  b.box(0.03, 0.1, 0.08, 6.04, 0.82, 0.0, C.brass);
   b.box(0.04, 0.8, 1.6, W / 2 - 0.04, 1.6, -0.8, C.woodDark); // the pegboard
   for (let i = 0; i < 5; i++) b.box(0.03, 0.3 + (i % 2) * 0.12, 0.05, W / 2 - 0.07, 1.6, -1.4 + i * 0.3, i % 2 ? C.lead : C.brass);
   block(6.4, -0.8, 0.9, 2);
+  // The type cabinet: drawers of letters, an open case on top.
+  b.box(0.6, 1.0, 1.3, -W / 2 + 0.32, 0.5, -5.5, C.woodDark);
+  for (let j = 0; j < 4; j++) b.box(0.04, 0.18, 1.14, -W / 2 + 0.64, 0.16 + j * 0.23, -5.5, j % 2 ? C.wood : '#7a5636');
+  b.box(0.56, 0.06, 1.2, -W / 2 + 0.34, 1.06, -5.5, C.wood, { rz: -0.25 });
+  for (let i = 0; i < 5; i++) b.box(0.12, 0.12, 0.12, -W / 2 + 0.36, 1.14, -5.94 + i * 0.22, C.lead, { rz: -0.25 });
+  block(-W / 2 + 0.32, -5.5, 0.7, 1.4);
   b.add(new THREE.CylinderGeometry(0.2, 0.2, 0.05, 12), '#8a3b32', -2, 0.52, -5.6);
   legs(-2, -5.6, 0.34, 0.34, 0.5, C.iron);
   b.box(0.24, 0.1, 0.16, -2, 0.6, -5.6, '#c9c4b8');
@@ -447,6 +465,12 @@ export function buildEscapePress(store, ROOM, EXIT) {
   book.visible = false;
   scene.add(safeHinge, book);
   let safeA = 0;
+  // The door down, shut behind you: seen from inside (the leaf itself is not drawn once passed).
+  const shut = new THREE.Mesh(new THREE.PlaneGeometry(DOOR_W, DOOR_H), doorMat);
+  shut.position.set(0, DOOR_H / 2, L.walls[0] - 0.07);
+  shut.rotation.y = Math.PI;
+  shut.visible = false;
+  scene.add(shut);
   const outLamp = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), lampOff);
   outLamp.position.set(2.3, 2.45, -Z0 + 0.12);
   scene.add(outLamp);
@@ -457,6 +481,9 @@ export function buildEscapePress(store, ROOM, EXIT) {
       const mine = zoneOf(pos.z);
       faceGroups.forEach((g, i) => { g.visible = i === mine; });
       frameGroups.forEach((g, i) => { g.visible = mine <= i; });
+      lids.forEach((m, i) => { m.visible = i > mine; });
+      shut.visible = mine === 1 && !state.open[0];
+      doors.forEach((d, i) => { d.hinge.visible = d.lamp.visible = mine <= i; }); // (an open door behind me would stand before the camera)
     }
     const k = Math.min(1, dt * 4);
     doors.forEach((d, i) => {
@@ -474,6 +501,7 @@ export function buildEscapePress(store, ROOM, EXIT) {
     book.visible = safeA > 0.2;
     outLamp.material = state.out ? lampOn : lampOff;
   }
+  lids.forEach((m, i) => { m.visible = i > 0; });
   tick(1, null);
 
   // People already here: two friends by the lockers, getting ready to go down.
