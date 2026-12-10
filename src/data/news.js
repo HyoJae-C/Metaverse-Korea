@@ -5,18 +5,18 @@
 // language (繁體中文 is made from zh; a language left out reads the English).
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
-  { d: '2026-12-10', e: '👖', t: {
-    en: "Shorter tops: T-shirts, hoodies and jackets end at the waist now, so your trousers show",
-    ko: "윗옷이 짧아졌어요: 티셔츠·후드·재킷이 허리에서 끝나 바지가 잘 보여요",
-    ja: "トップスが短く：Tシャツ・パーカー・ジャケットが腰までになり、ズボンがよく見えます",
-    zh: "上衣变短了：T恤、卫衣和夹克到腰部为止，裤子看得更清楚",
-    es: "Prendas de arriba más cortas: camisetas, sudaderas y chaquetas llegan a la cintura y se ven los pantalones",
-    fr: "Hauts plus courts : t-shirts, sweats et vestes s'arrêtent à la taille, ton pantalon se voit",
-    id: "Atasan lebih pendek: kaus, hoodie dan jaket sampai pinggang, celanamu terlihat",
-    th: "เสื้อสั้นลง: เสื้อยืด ฮู้ด และแจ็กเก็ตยาวแค่เอว เห็นกางเกงชัดขึ้น",
-    vi: "Áo ngắn hơn: áo thun, hoodie và áo khoác dài tới eo, quần lộ rõ hơn",
-    pt: "Blusas mais curtas: camisetas, moletons e jaquetas vão até a cintura e a calça aparece",
-    ar: "قطع علوية أقصر: التيشيرت والهودي والجاكيت تنتهي عند الخصر فيظهر البنطال",
+  { d: '2026-12-10', e: '🍓', t: {
+    en: "Kkuljam Pajamas in Gangnam: fruit pajamas, and a body pillow to hug in bed",
+    ko: "강남에 꿀잠 파자마 오픈: 딸기·수박·바나나·사과 파자마와 침대에서 끌어안는 롱 베개",
+    ja: "江南にクルジャム・パジャマ開店：いちご・すいか・バナナ・りんごのパジャマと、ベッドで抱きしめる抱き枕",
+    zh: "江南甜睡睡衣开业：草莓、西瓜、香蕉、苹果睡衣，还有床上抱着睡的长抱枕",
+    es: "Kkuljam Pajamas en Gangnam: pijamas de fruta y una almohada larga para abrazar en la cama",
+    fr: "Kkuljam Pajamas à Gangnam : pyjamas à fruits et un long coussin à serrer au lit",
+    id: "Kkuljam Pajamas di Gangnam: piyama buah dan guling untuk dipeluk di kasur",
+    th: "Kkuljam Pajamas ที่คังนัม: ชุดนอนลายผลไม้ และหมอนข้างไว้กอดบนเตียง",
+    vi: "Kkuljam Pajamas ở Gangnam: đồ ngủ hình trái cây và gối ôm dài trên giường",
+    pt: "Kkuljam Pajamas em Gangnam: pijamas de frutas e um travesseiro longo para abraçar na cama",
+    ar: "Kkuljam Pajamas في غانغنام: بيجامات فواكه ووسادة طويلة تحتضنها في السرير",
   } },
   { d: '2026-12-09', e: '🎒', t: {
     en: "Bigger bag: 25 slots now, up from 20",

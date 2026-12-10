@@ -206,9 +206,7 @@ function torso(out, o) {
     ], { power: 2.2 });
   }
   const front = (z) => 0.24 + bulk + z;
-  // A strip down the front from the hem (or 0.65 under a coat) to 1.07.
-  const strip = (bottom, top = 1.07) => [(bottom + top) / 2, top - bottom];
-  if (o.placket) { const [y, h] = strip(o.coat ? 0.65 : Math.max(0.65, o.hem)); box(out, [0, y, front(0.0)], [0.05, h, 0.02], o.placket, [['spine', 0.5], ['chest', 0.5]]); }
+  if (o.placket) box(out, [0, 0.86, front(0.0)], [0.05, 0.42, 0.02], o.placket, [['spine', 0.5], ['chest', 0.5]]);
   const chestW = [['spine', 0.4], ['chest', 0.6]];
   if (o.panel) { // an open front: the shirt under it shows in a V at the neck
     const bottom = o.coat ? 0.6 : o.hem + 0.01, vy = o.lapel ? 0.88 : 0.98;
@@ -253,12 +251,9 @@ function torso(out, o) {
     { c: [0, 0.66, 0.01], u: [1, 0, 0], v: [0, 0, 1], ru: 0.306 + bulk, rv: 0.234 + bulk, role: o.belt, w: chain(TORSO, 0.66) },
   ], { power: 2.5 });
   if (o.belt && o.buckle) box(out, [0, 0.63, front(0.014)], [0.08, 0.075, 0.016], o.buckle, chain(TORSO, 0.63)); // a square buckle on the front
-  if (o.pocket) { // a kangaroo pocket just above the hem's band
-    const b = o.hem + 0.08;
-    plate(out, [[-0.15, b], [0.15, b], [0.15, b + 0.06], [0.1, b + 0.15], [-0.1, b + 0.15], [-0.15, b + 0.06]], { z: front(-0.012), depth: 0.024, role: o.pocket, w: [['spine', 1]] });
-  }
+  if (o.pocket) plate(out, [[-0.15, 0.64], [0.15, 0.64], [0.15, 0.7], [0.1, 0.79], [-0.1, 0.79], [-0.15, 0.7]], { z: front(-0.012), depth: 0.024, role: o.pocket, w: [['spine', 1]] });
   if (o.badge) box(out, [0.1, 0.98, front(-0.012)], [0.09, 0.09, 0.02], o.badge, [['chest', 1]]); // a chest logo or number
-  if (o.zip) { const [y, h] = strip(o.coat ? 0.54 : Math.max(0.54, o.hem - 0.06), 1.1); box(out, [0, y, front(0.012)], [0.018, h, 0.02], o.zip, [['spine', 0.5], ['chest', 0.5]]); }
+  if (o.zip) box(out, [0, 0.82, front(0.012)], [0.018, 0.56, 0.02], o.zip, [['spine', 0.5], ['chest', 0.5]]);
   // A fishing vest's pockets: two on the chest, two bigger ones below, each
   // side of the zip.
   if (o.pockets) for (const sx of [-1, 1]) {
@@ -323,8 +318,14 @@ function leg(out, o, side, cut = 'jeans') {
   } else if (cut === 'wide') { // widening down to a hem that covers the shoe's top
     add(0.34, 0.128, 'bottom');
     add(0.22, 0.136, 'bottom');
-    add(0.1, 0.143, 'bottom');
-    add(0.075, 0.145, 'bottom');
+    if (o.legCuff) { // a band of piping round the hem (pajamas)
+      add(0.12, 0.141, 'bottom');
+      add(0.12, 0.142, o.legCuff);
+      add(0.075, 0.146, o.legCuff);
+    } else {
+      add(0.1, 0.143, 'bottom');
+      add(0.075, 0.145, 'bottom');
+    }
   } else if (cut === 'slacks') { // slim, tapered to the ankle
     add(0.34, 0.11, 'bottom');
     add(0.22, 0.1, 'bottom');
@@ -449,7 +450,12 @@ export function buildOutfit(gltf, o, cellUv) {
   // A printed top (o.print, a floral dress): the top's cloth is a mesh of
   // its own with texture coordinates wrapped round the body and the arms,
   // painted with the print (core/model-pack.js); the rest stays on the atlas.
+  // o.print true: the dress's skirt print, as big as on the skirt; a print
+  // id (the fruit pajamas, data/skirts.js PAJAMA_PRINTS): smaller repeats,
+  // about as tall as wide so the fruit keep their shape. o.printLegs: the
+  // trousers printed too (Outfit_PrintLegs, in their own cut o.cut).
   const plain = o.print ? (r) => r !== 'top' : undefined;
+  const small = typeof o.print === 'string';
   const drawArms = (out) => { arm(out, o, 1); arm(out, o, -1); };
   const geos = {
     Outfit_Body: part((out) => torso(out, o), plain),
@@ -460,12 +466,19 @@ export function buildOutfit(gltf, o, cellUv) {
     // Round the body and round each arm, a whole number of repeats (no
     // seam), about as big as on the dress's skirt (core/skirt-mesh.js).
     const round = (a, b, turns) => (Math.atan2(a, b) / (Math.PI * 2) + 0.5) * turns;
-    geos.Outfit_Print = part((out) => torso(out, o), (r) => r === 'top', (p) => [round(p.x, p.z - 0.01, 3), p.y * 3]);
-    geos.Outfit_Print_Sleeves = part(drawArms, (r) => r === 'top', (p) => [round(p.y - 1.107, p.z, 1), Math.abs(p.x) * 3]);
+    const [body, sleeve, tall] = small ? [4, 2, 2.6] : [3, 1, 3];
+    geos.Outfit_Print = part((out) => torso(out, o), (r) => r === 'top', (p) => [round(p.x, p.z - 0.01, body), p.y * tall]);
+    geos.Outfit_Print_Sleeves = part(drawArms, (r) => r === 'top', (p) => [round(p.y - 1.107, p.z, sleeve), Math.abs(p.x) * tall]);
+  }
+  if (o.printLegs) { // round each leg (its middle at x ±0.171), three repeats
+    const cut = o.cut || 'wide';
+    geos.Outfit_PrintLegs = part((out) => { hips(out, o); leg(out, o, 1, cut); leg(out, o, -1, cut); }, (r) => r === 'bottom',
+      (p) => [(Math.atan2(p.x - Math.sign(p.x || 1) * 0.171, p.z - 0.005) / (Math.PI * 2) + 0.5) * 3, p.y * 2.6]);
   }
   // One mesh per trouser cut and per shoe kind: each character shows only
   // the ones its look picks (core/model-pack.js, attachModel).
-  for (const cut of o.shorts ? ['jeans'] : LEG_CUTS) geos['Outfit_Legs_' + cut] = part((out) => { hips(out, o); leg(out, o, 1, cut); leg(out, o, -1, cut); });
+  const legsPlain = o.printLegs ? (r) => r !== 'bottom' : undefined;
+  for (const cut of o.shorts ? ['jeans'] : LEG_CUTS) geos['Outfit_Legs_' + cut] = part((out) => { hips(out, o); leg(out, o, 1, cut); leg(out, o, -1, cut); }, legsPlain);
   for (const kind of o.barefoot || o.hoof ? ['sneaker'] : SHOE_KINDS) geos['Outfit_Shoes_' + kind] = part((out) => { shoes(out, o, 1, kind); shoes(out, o, -1, kind); });
   // The model's own body, arms, legs (and the ninja's mask) are hidden.
   let parent = null, material = null;

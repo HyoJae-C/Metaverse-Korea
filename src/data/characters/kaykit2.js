@@ -17,23 +17,23 @@ const wear = ({ outfit, colors, rules = [] }) => ({
   colors: { shoes: 0xffffff, sole: 0xf1ede4, accent: 0x3b3a40, stitch: 0x1d1d22, ...colors },
 });
 // A crew-neck T-shirt, jeans and sneakers.
-const TEE = { outfit: { hem: 0.68, sleeve: 0.42, collar: 'top' } };
+const TEE = { outfit: { hem: 0.6, sleeve: 0.42, collar: 'top' } };
 // A denim jacket, open over a white T-shirt.
-const JACKET = { outfit: { hem: 0.66, sleeve: 0.84, cuff: 'top', panel: 'accent', collar: 'top', flaps: 'accent3', bulk: 0.012 }, colors: { top: 0x7f9fcc, accent: 0xf4f1ea } };
+const JACKET = { outfit: { hem: 0.58, sleeve: 0.84, cuff: 'top', panel: 'accent', collar: 'top', flaps: 'accent3', bulk: 0.012 }, colors: { top: 0x7f9fcc, accent: 0xf4f1ea } };
 // A grey hoodie with a front pocket, hood up.
-const HOODIE = { outfit: { hem: 0.64, sleeve: 0.84, cuff: 'accent', rib: 'accent', pocket: 'accent', strings: 'accent2', bulk: 0.012 }, colors: { top: 0x9d9fa6, accent: 0x8a8c93, accent2: 0xf4f1ea }, rules: [['Head', '1,1', 'top']] };
+const HOODIE = { outfit: { hem: 0.56, sleeve: 0.84, cuff: 'accent', rib: 'accent', pocket: 'accent', strings: 'accent2', bulk: 0.012 }, colors: { top: 0x9d9fa6, accent: 0x8a8c93, accent2: 0xf4f1ea }, rules: [['Head', '1,1', 'top']] };
 // A black long padded coat (롱패딩) down to the knees.
 const LONG_PADDING = { outfit: { hem: 0.6, coat: 0.2, sleeve: 0.84, cuff: 'top', quilt: true, bulk: 0.03, zip: 'accent', collar: 'top' }, colors: { top: 0x2b2b31, accent: 0x55565e, stitch: 0x111114 } };
 // A short cream puffer jacket.
-const PUFFER = { outfit: { hem: 0.58, sleeve: 0.84, cuff: 'top', quilt: true, bulk: 0.045, zip: 'accent', collar: 'top' }, colors: { top: 0xe8e2d6, accent: 0x8d8a84, stitch: 0xb9b2a5 } };
+const PUFFER = { outfit: { hem: 0.5, sleeve: 0.84, cuff: 'top', quilt: true, bulk: 0.045, zip: 'accent', collar: 'top' }, colors: { top: 0xe8e2d6, accent: 0x8d8a84, stitch: 0xb9b2a5 } };
 // A sleeveless sports top, shorts and white socks.
-const TANK = { outfit: { hem: 0.68, sleeve: 0, shorts: 0.3, socks: 'accent2' }, colors: { accent2: 0xf4f1ea } };
+const TANK = { outfit: { hem: 0.6, sleeve: 0, shorts: 0.3, socks: 'accent2' }, colors: { accent2: 0xf4f1ea } };
 // A short-sleeved shirt with a collar and a button placket.
-const SHIRT = { outfit: { hem: 0.68, sleeve: 0.5, cuff: 'top', collar: 'top', points: 'top', placket: 'accent' }, colors: { accent: 0xf4f1ea } };
+const SHIRT = { outfit: { hem: 0.6, sleeve: 0.5, cuff: 'top', collar: 'top', points: 'top', placket: 'accent' }, colors: { accent: 0xf4f1ea } };
 // A dark suit jacket, open over a white dress shirt (front and collar), with
 // black leather shoes: the guide at the War History Museum's information
 // desk wears it with a suit skirt (look.skirt).
-const SUIT = { outfit: { dress: true, hem: 0.66, sleeve: 0.84, cuff: 'top', panel: 'accent', collar: 'accent', lapel: 'accent3', tie: 'accent2', buttons: { role: 'stitch', n: 2, x: 0.06, top: 0.8, gap: 0.1 }, bulk: 0.01 }, colors: { top: 0x2a2e38, accent: 0xf4f1ea, accent2: 0x8a2f45, shoes: 0x1d1d22, sole: 0x111114 } };
+const SUIT = { outfit: { dress: true, hem: 0.6, sleeve: 0.84, cuff: 'top', panel: 'accent', collar: 'accent', lapel: 'accent3', tie: 'accent2', buttons: { role: 'stitch', n: 2, x: 0.06, top: 0.8, gap: 0.1 }, bulk: 0.01 }, colors: { top: 0x2a2e38, accent: 0xf4f1ea, accent2: 0x8a2f45, shoes: 0x1d1d22, sole: 0x111114 } };
 // Men's clothes from the Dongdaemun fashion malls (Gentle Floor, Gwajam
 // Club), all on the basic model so the face stays the same.
 // A wool overcoat down to the knees, open over a knit (accent).
@@ -45,42 +45,42 @@ const OVERCOAT = { outfit: { hem: 0.6, coat: 0.2, sleeve: 0.84, cuff: 'top', pan
 const TRENCH = { outfit: { hem: 0.6, coat: 0.2, sleeve: 0.84, cuff: 'top', panel: 'accent', collar: 'top', lapel: 'accent3', belt: 'accent2', buttons: { role: 'stitch', n: 3, x: 0.07, top: 0.84, gap: 0.12, double: true }, bulk: 0.018 }, colors: { accent: 0xf4f1ea } };
 // A varsity jacket (과잠): wool body, sleeves in another colour (accent2),
 // ribbed collar, cuffs and snap placket (accent).
-const VARSITY = { outfit: { hem: 0.64, sleeve: 0.84, arms: 'accent2', cuff: 'accent', collar: 'accent', placket: 'accent', bulk: 0.016 } };
+const VARSITY = { outfit: { hem: 0.56, sleeve: 0.84, arms: 'accent2', cuff: 'accent', collar: 'accent', placket: 'accent', bulk: 0.016 } };
 // A crew-neck knit jumper with ribbed cuffs.
-const KNIT = { outfit: { hem: 0.64, sleeve: 0.84, cuff: 'accent', collar: 'accent', rib: 'accent', bulk: 0.012 } };
+const KNIT = { outfit: { hem: 0.56, sleeve: 0.84, cuff: 'accent', collar: 'accent', rib: 'accent', bulk: 0.012 } };
 
 // Unisex tops, one colour each (2026-11-10): new shapes rather than more
 // colours of the same one. W: the white T-shirt worn under some of them.
 const W = 0xf4f1ea;
 const TOPS = {
   // A sweatshirt (맨투맨) with a small chest logo.
-  'sweat-pistachio': { outfit: { hem: 0.64, sleeve: 0.84, cuff: 'accent', collar: 'accent', rib: 'accent', badge: 'accent2', bulk: 0.014 }, colors: { top: 0xb5d68c, accent: 0x9fc376, accent2: 0x3f5a2c } },
+  'sweat-pistachio': { outfit: { hem: 0.56, sleeve: 0.84, cuff: 'accent', collar: 'accent', rib: 'accent', badge: 'accent2', bulk: 0.014 }, colors: { top: 0xb5d68c, accent: 0x9fc376, accent2: 0x3f5a2c } },
   // A cardigan, open over a white T-shirt.
-  'cardigan-brown': { outfit: { hem: 0.62, sleeve: 0.84, cuff: 'top', rib: 'top', panel: 'accent', collar: 'accent', buttons: { role: 'accent2', n: 3, x: 0.065, top: 0.9, gap: 0.1 }, bulk: 0.012 }, colors: { top: 0x7a5640, accent: W, accent2: 0xe8d7b8 } },
+  'cardigan-brown': { outfit: { hem: 0.54, sleeve: 0.84, cuff: 'top', rib: 'top', panel: 'accent', collar: 'accent', buttons: { role: 'accent2', n: 3, x: 0.065, top: 0.9, gap: 0.1 }, bulk: 0.012 }, colors: { top: 0x7a5640, accent: W, accent2: 0xe8d7b8 } },
   // A denim vest over a white T-shirt.
-  'vest-denim': { outfit: { hem: 0.66, sleeve: 0.42, vest: true, arms: 'accent2', panel: 'accent', collar: 'top', bulk: 0.014 }, colors: { top: 0x9db8dc, accent: W, accent2: W } },
+  'vest-denim': { outfit: { hem: 0.58, sleeve: 0.42, vest: true, arms: 'accent2', panel: 'accent', collar: 'top', bulk: 0.014 }, colors: { top: 0x9db8dc, accent: W, accent2: W } },
   // A rugby shirt: wide stripes, a white collar.
-  'rugby-green': { outfit: { hem: 0.66, sleeve: 0.84, cuff: 'accent2', collar: 'accent2', placket: 'accent2', stripes: { step: 0.12, width: 0.05, role: 'accent' } }, colors: { top: 0x2f5a3e, accent: 0xe9dfc4, accent2: W } },
+  'rugby-green': { outfit: { hem: 0.58, sleeve: 0.84, cuff: 'accent2', collar: 'accent2', placket: 'accent2', stripes: { step: 0.12, width: 0.05, role: 'accent' } }, colors: { top: 0x2f5a3e, accent: 0xe9dfc4, accent2: W } },
   // A short-sleeved polo shirt.
-  'polo-mint': { outfit: { hem: 0.68, sleeve: 0.46, cuff: 'top', collar: 'top', points: 'top', placket: 'accent' }, colors: { top: 0x8fd6c4, accent: 0x74c0ad } },
+  'polo-mint': { outfit: { hem: 0.6, sleeve: 0.46, cuff: 'top', collar: 'top', points: 'top', placket: 'accent' }, colors: { top: 0x8fd6c4, accent: 0x74c0ad } },
   // A baseball jersey with white piping and a chest number.
-  'jersey-red': { outfit: { hem: 0.68, sleeve: 0.46, cuff: 'accent', collar: 'accent', placket: 'accent', badge: 'accent' }, colors: { top: 0xe0574f, accent: W } },
+  'jersey-red': { outfit: { hem: 0.6, sleeve: 0.46, cuff: 'accent', collar: 'accent', placket: 'accent', badge: 'accent' }, colors: { top: 0xe0574f, accent: W } },
   // Modu Ballpark's eight team jerseys (data/ballpark-teams.js): the team
   // colour with piping, collar and number in its trim colour.
-  ...Object.fromEntries(TEAM_LIST.map((t) => ['jersey-' + t.id, { outfit: { hem: 0.68, sleeve: 0.46, cuff: 'accent', collar: 'accent', placket: 'accent', badge: 'accent' }, colors: { top: parseInt(t.color.slice(1), 16), accent: parseInt(t.trim.slice(1), 16) } }])),
+  ...Object.fromEntries(TEAM_LIST.map((t) => ['jersey-' + t.id, { outfit: { hem: 0.6, sleeve: 0.46, cuff: 'accent', collar: 'accent', placket: 'accent', badge: 'accent' }, colors: { top: parseInt(t.color.slice(1), 16), accent: parseInt(t.trim.slice(1), 16) } }])),
   // A track jacket (트레이닝 집업): white zip, collar and cuffs.
-  'track-blue': { outfit: { hem: 0.64, sleeve: 0.84, cuff: 'accent', collar: 'accent', zip: 'accent', bulk: 0.01 }, colors: { top: 0x4a8be0, accent: W } },
+  'track-blue': { outfit: { hem: 0.56, sleeve: 0.84, cuff: 'accent', collar: 'accent', zip: 'accent', bulk: 0.01 }, colors: { top: 0x4a8be0, accent: W } },
   // A fluffy fleece with a zip.
-  'fleece-orange': { outfit: { hem: 0.62, sleeve: 0.84, cuff: 'accent', collar: 'accent', zip: 'accent', bulk: 0.035 }, colors: { top: 0xf29a4a, accent: 0x8a5a32 } },
+  'fleece-orange': { outfit: { hem: 0.54, sleeve: 0.84, cuff: 'accent', collar: 'accent', zip: 'accent', bulk: 0.035 }, colors: { top: 0xf29a4a, accent: 0x8a5a32 } },
   // A Breton stripe T-shirt, long-sleeved.
-  'breton-navy': { outfit: { hem: 0.68, sleeve: 0.84, cuff: 'top', collar: 'top', stripes: { step: 0.07, width: 0.025, role: 'accent' } }, colors: { top: W, accent: 0x2c3a6e } },
+  'breton-navy': { outfit: { hem: 0.6, sleeve: 0.84, cuff: 'top', collar: 'top', stripes: { step: 0.07, width: 0.025, role: 'accent' } }, colors: { top: W, accent: 0x2c3a6e } },
   // A turtleneck.
-  'turtle-camel': { outfit: { hem: 0.66, sleeve: 0.84, cuff: 'top', turtle: 'top', bulk: 0.006 }, colors: { top: 0xd9ab72 } },
+  'turtle-camel': { outfit: { hem: 0.58, sleeve: 0.84, cuff: 'top', turtle: 'top', bulk: 0.006 }, colors: { top: 0xd9ab72 } },
   // A grey fishing vest with a zip and pockets over a long-sleeved T-shirt:
   // the Han River parks' bait-stall grandpa wears it (game/fish-bait.js).
-  'vest-fishing': { outfit: { hem: 0.64, sleeve: 0.84, vest: true, arms: 'accent2', cuff: 'accent2', zip: 'accent', pockets: 'stitch', collar: 'top', bulk: 0.02 }, colors: { top: 0x8f9188, accent: 0x3b3a40, stitch: 0x7a7c73, accent2: 0xe9e3d3 } },
+  'vest-fishing': { outfit: { hem: 0.56, sleeve: 0.84, vest: true, arms: 'accent2', cuff: 'accent2', zip: 'accent', pockets: 'stitch', collar: 'top', bulk: 0.02 }, colors: { top: 0x8f9188, accent: 0x3b3a40, stitch: 0x7a7c73, accent2: 0xe9e3d3 } },
   // A padded vest over a long-sleeved T-shirt.
-  'vest-padded': { outfit: { hem: 0.62, sleeve: 0.84, vest: true, arms: 'accent2', cuff: 'accent2', quilt: true, zip: 'accent', collar: 'top', bulk: 0.035 }, colors: { top: 0x8cc4ec, accent: 0x6aa6d4, stitch: 0x6c9fc8, accent2: W } },
+  'vest-padded': { outfit: { hem: 0.54, sleeve: 0.84, vest: true, arms: 'accent2', cuff: 'accent2', quilt: true, zip: 'accent', collar: 'top', bulk: 0.035 }, colors: { top: 0x8cc4ec, accent: 0x6aa6d4, stitch: 0x6c9fc8, accent2: W } },
 };
 // Floral dresses (원피스, Bomnal Dresses): a bodice with cap sleeves over
 // its own long skirt (the model's "skirt", data/skirts.js DRESS_SKIRTS),
@@ -102,6 +102,18 @@ const ONESIES = {
   'onesie-rudolph': { ears: 'antlers', outfit: { ...ONESIE, belly: 'accent', tail: 'pom', hoof: true }, colors: { top: 0x9a6a44, bottom: 0x9a6a44, accent: 0xefdcbc, accent2: 0x7a5234, shoes: 0x6a4a34, sole: 0x1e130c } },
   'onesie-dino': { ears: 'dino', outfit: { ...ONESIE, belly: 'accent', tail: 'dino', spikes: 'accent' }, colors: { top: 0x7cc36a, bottom: 0x7cc36a, accent: 0xf2d36b, accent2: 0x5f9e50 } },
 };
+// Fruit pajamas (과일 파자마, Kkuljam Pajamas, Yozi 2026-12-10): a long-sleeved
+// button-up top and wide trousers, all over in a fruit print (data/skirts.js
+// PAJAMA_PRINTS), with piping (accent) at the collar, the front, the cuffs,
+// the hem and the ankles; buttons in stitch. The watermelon's top is the
+// flesh and its trousers the rind.
+const PAJAMA = { hem: 0.56, sleeve: 0.84, cuff: 'accent', rib: 'accent', collar: 'accent', points: 'accent', placket: 'accent', buttons: { role: 'stitch', n: 4, x: 0.04, top: 1.0, gap: 0.11, size: 0.028 }, legCuff: 'accent', cut: 'wide', bulk: 0.015 };
+const PAJAMAS = {
+  'pajama-strawberry': { emoji: '🍓', outfit: { ...PAJAMA, print: 'pj-strawberry', printLegs: 'pj-strawberry' }, colors: { top: 0xfbd3dc, bottom: 0xfbd3dc, accent: 0xe8364a, stitch: 0xffffff } },
+  'pajama-watermelon': { emoji: '🍉', outfit: { ...PAJAMA, print: 'pj-melon', printLegs: 'pj-rind' }, colors: { top: 0xef5b66, bottom: 0x5cb85c, accent: 0x3f9a4a, stitch: 0x2a1a1a } },
+  'pajama-banana': { emoji: '🍌', outfit: { ...PAJAMA, print: 'pj-banana', printLegs: 'pj-banana' }, colors: { top: 0xfff4c2, bottom: 0xfff4c2, accent: 0x8a5a32, stitch: 0xffffff } },
+  'pajama-apple': { emoji: '🍎', outfit: { ...PAJAMA, print: 'pj-apple', printLegs: 'pj-apple' }, colors: { top: 0xd8f0e2, bottom: 0xd8f0e2, accent: 0xd7262e, stitch: 0xffffff } },
+};
 // Christmas (Pop-up B, limited-time): a Santa suit (fluffy red jacket
 // with white fur at the hem, cuffs, collar and down the front, a black belt
 // with a gold buckle, red trousers, black boots); a Santa dress (a red mini
@@ -114,14 +126,14 @@ const XMAS_DRESSES = {
   'dress-santa': { def: { outfit: { hem: 0.6, sleeve: 0.84, cuff: 'accent', collar: 'accent', belt: 'accent2', buckle: 'stitch', buttons: { role: 'accent', n: 4, x: 0, top: 1.06, gap: 0.1, size: 0.045 }, bulk: 0.015 } }, colors: { top: 0xd7262e, accent: 0xfbfaf6, accent2: 0x1d1d22, stitch: 0xe2b33c, shoes: 0x1d1d22, sole: 0x111114 } },
 };
 // A windbreaker with the hood up (on the hooded model).
-const WINDBREAKER = { outfit: { hem: 0.64, sleeve: 0.84, cuff: 'accent', collar: 'top', zip: 'accent', bulk: 0.02 }, colors: { top: 0xffc93c, accent: 0x2c3a6e }, rules: [['Head', '1,1', 'top']] };
+const WINDBREAKER = { outfit: { hem: 0.56, sleeve: 0.84, cuff: 'accent', collar: 'top', zip: 'accent', bulk: 0.02 }, colors: { top: 0xffc93c, accent: 0x2c3a6e }, rules: [['Head', '1,1', 'top']] };
 
 // Swimwear (the changing rooms at Olympic Park Pool, core/pool-hall.js):
 // a sleeveless one-piece, or a short-sleeved rash guard over swim shorts,
 // barefoot, with a swim cap (cap: its colour; hood: the cap hides the hair).
 // Only worn inside the pool hall, like trying clothes on.
 const SWIM_ONE = { outfit: { hem: 0.6, sleeve: 0, shorts: 0.5, barefoot: true } };
-const SWIM_GUARD = { outfit: { hem: 0.68, sleeve: 0.42, cuff: 'accent', shorts: 0.36, barefoot: true } };
+const SWIM_GUARD = { outfit: { hem: 0.6, sleeve: 0.42, cuff: 'accent', shorts: 0.36, barefoot: true } };
 
 // Hanbok (rented at the hanbok shop, data/hanbok.js). A short jeogori over a
 // high chima (look.skirt), with a white collar (dongjeong), coloured cuffs
@@ -129,7 +141,7 @@ const SWIM_GUARD = { outfit: { hem: 0.68, sleeve: 0.42, cuff: 'accent', shorts: 
 // and a long durumagi overcoat. "bottom" is the baji's own colour.
 const IVORY = 0xfbf6ea;
 const JEOGORI = { outfit: { hem: 0.86, sleeve: 0.84, cuff: 'accent', collar: 'accent2', goreum: 'accent', bulk: 0.006 }, colors: { accent2: IVORY } };
-const BAJI = { outfit: { hem: 0.68, sleeve: 0.84, cuff: 'accent', collar: 'accent2', goreum: 'accent', bulk: 0.014 }, colors: { accent2: IVORY } };
+const BAJI = { outfit: { hem: 0.6, sleeve: 0.84, cuff: 'accent', collar: 'accent2', goreum: 'accent', bulk: 0.014 }, colors: { accent2: IVORY } };
 const DURUMAGI = { outfit: { hem: 0.6, coat: 0.2, sleeve: 0.84, cuff: 'top', collar: 'accent2', goreum: 'accent', bulk: 0.02 }, colors: { accent2: IVORY } };
 
 // Colour variants of a garment: { id: colours } -> model defs on one GLB.
@@ -199,6 +211,7 @@ export default {
     }),
     ...Object.fromEntries(Object.entries(TOPS).map(([id, def]) => [id, { url: 'models/kaykit2/rogue.glb', emoji: '👕', wear: wear(def) }])),
     ...Object.fromEntries(Object.entries(XMAS_CLOTHES).map(([id, def]) => [id, { url: 'models/kaykit2/rogue.glb', emoji: '🎅', wear: wear(def) }])),
+    ...Object.fromEntries(Object.entries(PAJAMAS).map(([id, def]) => [id, { url: 'models/kaykit2/rogue.glb', emoji: def.emoji, wear: wear(def) }])),
     ...Object.fromEntries(Object.entries({ ...DRESSES, ...XMAS_DRESSES }).map(([id, { def, colors }]) => [id,
       { url: 'models/kaykit2/rogue.glb', emoji: '👗', skirt: id, wear: wear({ ...def, colors }) }])),
     ...Object.fromEntries(Object.entries(ONESIES).map(([id, { ears, outfit, colors }]) => [id,
@@ -251,7 +264,7 @@ export default {
     // white doctor's coat open over green scrubs, the nurses in blue scrubs,
     // (their surgical caps and masks are props, game/beauty.js).
     'doctor-coat': { url: 'models/kaykit2/rogue.glb', emoji: '🩺', wear: wear({ outfit: { hem: 0.6, coat: 0.2, sleeve: 0.84, cuff: 'top', panel: 'accent', collar: 'top', bulk: 0.014 }, colors: { top: 0xf7f7f4, accent: 0x3f8f7a, bottom: 0x3f8f7a, shoes: 0xf4f1ea } }), hood: true },
-    'scrubs-blue': { url: 'models/kaykit2/rogue.glb', emoji: '🩺', wear: wear({ outfit: { hem: 0.68, sleeve: 0.42, cuff: 'top', collar: 'accent', pocket: 'accent' }, colors: { top: 0x7fb0d8, accent: 0x6a9cc6, bottom: 0x7fb0d8, shoes: 0xf4f1ea } }), hood: true },
+    'scrubs-blue': { url: 'models/kaykit2/rogue.glb', emoji: '🩺', wear: wear({ outfit: { hem: 0.6, sleeve: 0.42, cuff: 'top', collar: 'accent', pocket: 'accent' }, colors: { top: 0x7fb0d8, accent: 0x6a9cc6, bottom: 0x7fb0d8, shoes: 0xf4f1ea } }), hood: true },
     // Swimwear (Olympic Park Pool).
     ...variants('rogue', '🩱', SWIM_ONE, {
       'swim-navy': { top: 0x24407a, bottom: 0x24407a },
