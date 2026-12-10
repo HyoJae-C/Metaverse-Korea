@@ -225,6 +225,11 @@ try {
   await type(line[3].replace(/\D/g, ''));
   await open();
   await until(256);
+  // Two teams at once: a running game moves me to my team's own room, and the next look at the server's state (no such game here) back to the desk's.
+  const deskRoom = await page.evaluate(() => __mk.netRoomName());
+  await page.evaluate(() => __mk.escape.setNet('team1'));
+  if (await page.evaluate(() => __mk.netRoomName()) !== deskRoom + '-team1') throw new Error('no room of the team\'s own: ' + await page.evaluate(() => __mk.netRoomName()));
+  await page.waitForFunction((d) => __mk.netRoomName() === d, deskRoom, { timeout: 8000 });
   // 9 The four stamps, in the order of the work → out.
   await look('backdoor');
   const stamps = await page.$$eval('.esc-type.sm', (els) => els.map((e) => e.firstChild.textContent));

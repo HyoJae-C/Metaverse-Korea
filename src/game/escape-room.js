@@ -143,7 +143,7 @@ export function createEscapeRoom(game) {
   root.append(panel, hud);
 
   let keeper = null, st = null, runId = null, offset = 0, busy = false;
-  let pollTimer = 0, clockTimer = 0, view = null, deskSig = '', lastDone = -1, lastState = null, lastOpen = null;
+  let pollTimer = 0, clockTimer = 0, view = null, deskSig = '', lastDone = -1, lastState = null, lastOpen = null, netKey = null;
   const pulled = [0, 0]; // (my own pulls, shown at once)
   const seen = new Set(); // (things looked at closely this visit)
   const store = () => {
@@ -330,6 +330,12 @@ export function createEscapeRoom(game) {
       else if (state === 'void') { runId = null; if (view?.kind === 'desk') openDesk(); }
       else if (state === 'playing' && lastState === 'lobby' && !r.paid) game.toast(t('escape.started'));
     }
+    // Two teams at once (Yozi 2026-12-11): each has its own answers and
+    // clock on the server, and from the start to the end of its game sees
+    // only its own people, or the others would walk through my locked doors
+    // and show where the clues are.
+    const key = r && state === 'playing' && !st.local ? String(r.id).replace(/[^\w]/g, '').slice(0, 16) : null;
+    if (key !== netKey) { netKey = key; game.netRoom?.(key); }
     const sig = JSON.stringify([st.open, st.fee, st.lobbies, st.cleared, r && [r.state, r.names, r.paid, r.leader, r.quit]]);
     if (view?.kind === 'desk' && sig !== deskSig) drawDesk();
     deskSig = sig;
@@ -1003,7 +1009,7 @@ export function createEscapeRoom(game) {
     close,
     action,
     // Walking in: a game I left is still running (or its keepsake is due).
-    enter() { lastState = null; lastDone = -1; dress(); splash(); refresh().then(() => { if (playing()) endSplash(); }); }, // (a game still running: straight back in)
+    enter() { lastState = null; lastDone = -1; netKey = null; dress(); splash(); refresh().then(() => { if (playing()) endSplash(); }); }, // (a game still running: straight back in)
     leave() {
       close();
       endSplash();
@@ -1017,6 +1023,7 @@ export function createEscapeRoom(game) {
     // (tests)
     get closeup() { return closeup?.shown || null; },
     poke: () => !!closeup?.poke(),
+    get net() { return netKey; }, setNet(k) { netKey = k; game.netRoom?.(k); }, // (tests: the team's own room)
     get splash() { return splashEl ? (splashEl.classList.contains('go') ? 'go' : splashEl.classList.contains('end') ? 'end' : 'title') : null; },
     get tune() { return game.music?.track?.id; },
     get y() { return game.me.root.position.y; },

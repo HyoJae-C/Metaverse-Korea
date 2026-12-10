@@ -3112,6 +3112,13 @@ const escapeRoom = lazyPanel(() => import('./game/escape-room.js').then(({ creat
   get interior() { return interior; }, get wallet() { return wallet; }, get sfx() { return sfx; }, get music() { return music; }, get cam() { return cam; }, get me() { return me; }, get clerk() { return clerk; },
   cloud, refreshWallet, toast: (msg) => shop.toast(msg), isOp: () => onlineOp || !!testRoom,
   give: (id) => givePrize(id), has: (id) => inventory.has(id), warp: (x, z, ry) => moveMeTo(activeScene, x, z, ry),
+  // Who I see in there: everyone at the desk, only my own team (key) once a game runs.
+  netRoom(key) {
+    const store = interior?.store;
+    if (store?.workshop !== 'escape' || !lastJoin) return;
+    const room = `${roomId}-${store.id}${key ? '-' + key : ''}`;
+    if (lastJoin[0] !== room) joinRoom(room, lastJoin[1]);
+  },
 })), { action: () => null });
 // What you can ride: the share bike always, plus owned vehicles.
 const RIDES = [
@@ -8414,6 +8421,7 @@ if (new URLSearchParams(location.search).has('debug')) {
     onlineToday: () => onlineToday, // accounts seen since midnight KST (0: unknown)
     enter: (id) => enterStore(storefronts.get(id)),
     dance: danceAcademy, // Modu Dance Academy (game/dance-academy.js), for tests
+    netRoomName: () => lastJoin?.[0] ?? null,
     escape: escapeRoom, escapeBook, // the escape room (game/escape-room.js) and its notebook page, for tests
     openBeauty: (kind) => openBeauty(kind), // (the mirror panel without walking to the chair)
     seoulDal: () => ({ busy: seoulDal.busy, y: +me.root.position.y.toFixed(2), at: [+me.root.position.x.toFixed(1), +me.root.position.z.toFixed(1)], coins: wallet.coins }),
