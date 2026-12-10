@@ -283,7 +283,10 @@ export function printMaterial(id) {
   const tex = base.map.clone();
   tex.repeat.set(1, 1);
   tex.needsUpdate = true;
-  const m = new THREE.MeshLambertMaterial({ map: tex });
+  // Both sides, like the clothes' atlas: some of the outfit's rings run
+  // inward (the wide trousers' hem), and one-sided they showed the shoes
+  // through the trousers.
+  const m = new THREE.MeshLambertMaterial({ map: tex, side: THREE.DoubleSide });
   prints.set(id, m);
   return m;
 }
