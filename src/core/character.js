@@ -39,7 +39,7 @@ const STRING_MAT = new THREE.LineBasicMaterial({ color: 0xd9d4ca });
 // above that (and the bits of the same piece starting less than tines below
 // the bare head's top) is hidden while the umbrella is open. level: how much of the pole's lean the
 // canopy takes back (1 = flat). x/y: the pole's foot before the model has loaded.
-const UMB_AT = { gx: 0, gy: 0.02, gz: 0, z: 0.02, lift: 0.08, hide: -0.05, tines: 0.12, minY: 1.3, level: 0.85, pull: 0.5, x: 0.3, y: 0.55 };
+const UMB_AT = { gx: 0, gy: 0, gz: 0, z: 0.02, lift: 0.11, hide: -0.08, tines: 0.12, minY: 1.3, level: 0.85, pull: 0.25, x: 0.3, y: 0.55 };
 const UMB_TOP0 = 0.57; // the bare head's top (hair) above the head bone, metres (most hats end below it)
 const UP = new THREE.Vector3(0, 1, 0), _uc = new THREE.Vector3(), _ud = new THREE.Vector3();
 const _uq = new THREE.Quaternion(), _uq2 = new THREE.Quaternion(), _ubox = new THREE.Box3();
@@ -189,10 +189,14 @@ export function createCharacter(rawLook) {
     rig.worldToLocal(model.hands[0].getWorldPosition(_fv)).add(_ud.set(U.gx, U.gy, U.gz)); // the grip
     _uc.x = _fv.x + (_uc.x - _fv.x) * U.pull; // the canopy's middle: only part way from above the hand to over the head
     _uc.z = _fv.z + (_uc.z - _fv.z) * U.pull;
-    _ud.subVectors(_uc, _fv).normalize();
+    _ud.subVectors(_uc, _fv);
+    const len = Math.max(0.2, _ud.length());
+    _ud.divideScalar(len);
     _uq.setFromUnitVectors(UP, _ud);
     umbrella.quaternion.copy(_uq);
-    umbrella.position.copy(_uc).addScaledVector(_ud, -1); // the foot, 1 m down the pole
+    umbrella.position.copy(_fv); // the handle in the hand, the pole cut to reach the canopy
+    umbrella.userData.pole.scale.y = len;
+    umbrella.userData.top.position.y = len;
     umbrella.userData.top.quaternion.copy(_uq2.identity().slerp(_uq.invert(), U.level));
   };
   const attachHeld = () => {

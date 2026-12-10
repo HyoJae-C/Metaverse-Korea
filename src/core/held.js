@@ -523,10 +523,11 @@ function giftLook(g, sub) {
 }
 
 // An open umbrella held over the head (bought at the convenience store).
-// Life size, in the character's own space: the pole's foot (the hook) at the
-// origin, the canopy's middle 1 m up the pole. The canopy and its tip hang on
-// their own group (userData.top) so the character can keep them nearly level
-// while the pole leans from the hand to over the head.
+// Life size, in the character's own space: the hand on the handle at the
+// origin, the pole straight up from it to the canopy 1 m up. The canopy and
+// its tip hang on their own group (userData.top) and the pole's length is
+// userData.pole.scale.y, so the character can fit the pole between the hand
+// and over the head and keep the canopy nearly level.
 export function makeUmbrella(color = '#4f7fd6') {
   const g = new THREE.Group();
   g.name = 'umbrella';
@@ -537,13 +538,16 @@ export function makeUmbrella(color = '#4f7fd6') {
   const tip = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.1, 6), mat('#d9dde2'));
   tip.position.y = 0.17;
   top.add(canopy, tip);
-  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1.0, 6), mat('#d9dde2'));
-  pole.position.y = 0.5;
-  const hook = new THREE.Mesh(new THREE.TorusGeometry(0.04, 0.012, 6, 10, Math.PI), mat('#3b2a22'));
-  hook.position.set(0.04, 0.0, 0);
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1.0, 6).translate(0, 0.5, 0), mat('#d9dde2'));
+  // The handle in the fist (around the origin) with its hook curling below.
+  const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.02, 0.11, 8), mat('#3b2a22'));
+  handle.position.y = 0.0;
+  const hook = new THREE.Mesh(new THREE.TorusGeometry(0.035, 0.018, 6, 10, Math.PI), mat('#3b2a22'));
+  hook.position.set(0.035, -0.055, 0);
   hook.rotation.z = Math.PI;
-  g.add(top, pole, hook);
+  g.add(top, pole, handle, hook);
   g.userData.top = top;
+  g.userData.pole = pole;
   g.traverse((m) => { if (m.isMesh) m.castShadow = true; });
   return g;
 }
