@@ -5,6 +5,19 @@
 // language (繁體中文 is made from zh; a language left out reads the English).
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
+  { d: '2026-12-11', e: '🗝️', t: {
+    en: "Escape room in Euljiro: get out of the closed print shop's basement in 25 minutes, alone or a team of up to 4",
+    ko: "을지로 방탈출 오픈: 문 닫은 인쇄소 지하실에서 25분 안에 탈출, 혼자서도 친구와 4명까지. 기록은 📔 노트에",
+    ja: "乙支路に脱出ゲームがオープン：閉鎖された印刷所の地下室から25分で脱出、ひとりでも友だちと4人まで",
+    zh: "乙支路密室逃脱开放：25分钟内逃出关门的印刷厂地下室，一个人也行，最多4人组队",
+    es: "Sala de escape en Euljiro: sal del sótano de la imprenta cerrada en 25 minutos, solo o en equipo de hasta 4",
+    fr: "Escape game à Euljiro : sortez du sous-sol de l'imprimerie fermée en 25 minutes, seul ou en équipe jusqu'à 4",
+    id: "Escape room di Euljiro: keluar dari basemen percetakan yang tutup dalam 25 menit, sendiri atau tim sampai 4",
+    th: "ห้องปริศนาเปิดแล้วที่อึลจีโร: หนีออกจากห้องใต้ดินโรงพิมพ์ร้างภายใน 25 นาที เล่นคนเดียวหรือเป็นทีมได้ถึง 4 คน",
+    vi: "Phòng thoát hiểm ở Euljiro: thoát khỏi tầng hầm xưởng in bỏ hoang trong 25 phút, một mình hoặc đội đến 4 người",
+    pt: "Sala de escape em Euljiro: saia do porão da gráfica fechada em 25 minutos, sozinho ou em equipe de até 4",
+    ar: "غرفة الهروب تفتح في أولجيرو: اخرج من قبو المطبعة المغلقة خلال 25 دقيقة، وحدك أو في فريق حتى 4 لاعبين",
+  } },
   { d: '2026-12-10', e: '🍓', t: {
     en: "Kkuljam Pajamas in Gangnam: fruit pajamas, and a body pillow to hug in bed",
     ko: "강남에 꿀잠 파자마 오픈: 딸기·수박·바나나·사과 파자마와 침대에서 끌어안는 롱 베개",
@@ -147,18 +160,5 @@ export const NEWS = [
     vi: "Board game: lỡ bấm ✕ hay nút quay lại không bị thoát ngay nữa. Game sẽ hỏi trước",
     pt: "Jogos de tabuleiro: tocar ✕ ou voltar sem querer não te tira mais do jogo. Ele pergunta antes",
     ar: "ألعاب الطاولة: الضغط على ✕ أو زر الرجوع بالخطأ لا يخرجك فورًا. تسألك اللعبة أولًا",
-  } },
-  { d: '2026-12-08', e: '🎄', t: {
-    en: "Christmas Home Pop-up in Seongsu until 30 Dec: a wreath, a mini tree to dress up and neon signs",
-    ko: "성수에 크리스마스 홈 팝업 오픈(12월 30일까지): 리스, 장식과 불빛을 거는 미니 트리, 벽 네온사인",
-    ja: "聖水にクリスマスホームポップアップ（12月30日まで）：リース、飾りとライトを付けるミニツリー、壁のネオンサイン",
-    zh: "圣水圣诞家居快闪店开张（至12月30日）：花环、可挂饰品和灯串的迷你圣诞树、墙面霓虹灯牌",
-    es: "Christmas Home Pop-up en Seongsu hasta el 30/12: corona, mini árbol para decorar y neones",
-    fr: "Christmas Home Pop-up à Seongsu jusqu'au 30/12 : couronne, mini sapin à décorer et néons",
-    id: "Christmas Home Pop-up di Seongsu sampai 30 Des: karangan, pohon mini untuk dihias, dan neon",
-    th: "Christmas Home Pop-up ที่ซองซูถึง 30 ธ.ค.: พวงหรีด ต้นคริสต์มาสจิ๋ว และป้ายนีออน",
-    vi: "Christmas Home Pop-up ở Seongsu đến 30/12: vòng hoa, cây thông mini để trang trí, biển neon",
-    pt: "Christmas Home Pop-up em Seongsu até 30/12: guirlanda, mini árvore para enfeitar e neons",
-    ar: "Christmas Home Pop-up في سونغسو حتى 30 ديسمبر: إكليل وشجرة صغيرة للتزيين ولافتات نيون",
   } },
 ];

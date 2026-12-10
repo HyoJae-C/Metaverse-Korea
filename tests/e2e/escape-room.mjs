@@ -231,11 +231,13 @@ try {
   await shot('stamps');
   await type(stamps.join(''));
   await open();
-  await page.waitForSelector('.esc-stars', { timeout: 10000 });
+  await page.waitForSelector('.esc-splash.end .esc-stars', { timeout: 10000 });
+  await page.waitForTimeout(1800); // (the stars land one by one)
   await shot('out');
   const end = await page.evaluate(() => __mk.escape.state.run);
   if (end.state !== 'clear' || end.result.stars !== 3) throw new Error('ended ' + JSON.stringify(end));
-  await page.click('.esc-panel .primary'); // back to the desk
+  await page.click('.esc-splash.end button'); // back to the desk
+  if (await page.evaluate(() => __mk.escape.splash)) throw new Error('the ending stays up');
   await page.waitForFunction((z) => __mk.me()[1] > z, L.walls[0], { timeout: 5000 });
   if (errors.length) throw new Error('page errors: ' + errors.join(' | '));
   // The notebook's page: no button without the server's word (this game is the browser's own), and the page itself draws.
