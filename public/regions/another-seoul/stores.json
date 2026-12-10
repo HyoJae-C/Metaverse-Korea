@@ -3221,6 +3221,26 @@
       ]
     },
     {
+      "id": "kkuljam-pajamas",
+      "category": "fashion",
+      "size": "small",
+      "at": [-664.5, 889.6],
+      "sign": {"shape": "tall"},
+      "district": "gangnam",
+      "name": {"ko": "꿀잠 파자마", "en": "Kkuljam Pajamas", "ja": "クルジャム・パジャマ", "zh": "甜睡睡衣"},
+      "tagline": {"en": "Fruit pajamas and long body pillows for a sweet sleep (꿀잠 means a sound, sweet sleep)", "ko": "과일 파자마와 롱 베개, 꿀잠 자는 가게", "ja": "フルーツのパジャマと抱き枕、ぐっすり眠れるお店", "zh": "水果睡衣和长抱枕，睡个好觉"},
+      "why": "Fictional shop on the real Nonhyeon furniture street (Hakdong-ro east of Nonhyeon Station), by the bed showrooms. Yozi 2026-12-10: fruit pajamas (strawberry, watermelon, banana, apple) and a long body pillow, in a shop of its own.",
+      "colors": {"sign": "#e8708a", "awning": "#fff1c9", "accent": "#fffaf0"},
+      "products": [
+        {"id": "kkj-pajama-strawberry", "model": "tee", "color": "#fbd3dc", "price": 60000, "item": "outfit-pajama-strawberry", "name": {"en": "Strawberry pajamas", "ko": "딸기 파자마", "ja": "いちごのパジャマ", "zh": "草莓睡衣"}, "desc": {"en": "Top and trousers in one fruit print, piping round the collar, cuffs and ankles. Yours to keep.", "ko": "윗옷과 바지가 한 벌인 과일 무늬 잠옷이에요. 깃·소매·발목에 테두리가 있고, 계속 가질 수 있어요.", "ja": "上下おそろいのフルーツ柄パジャマ。襟・袖・足首にパイピング。ずっと持っていられます。", "zh": "上衣和裤子一套的水果图案睡衣，领口、袖口和脚踝有滚边。可以一直保留。"}, "tryOn": {"model": "pajama-strawberry", "skirt": null}},
+        {"id": "kkj-pajama-watermelon", "model": "tee", "color": "#ef5b66", "price": 60000, "item": "outfit-pajama-watermelon", "name": {"en": "Watermelon pajamas", "ko": "수박 파자마", "ja": "すいかのパジャマ", "zh": "西瓜睡衣"}, "desc": {"en": "Top and trousers in one fruit print, piping round the collar, cuffs and ankles. Yours to keep.", "ko": "윗옷과 바지가 한 벌인 과일 무늬 잠옷이에요. 깃·소매·발목에 테두리가 있고, 계속 가질 수 있어요.", "ja": "上下おそろいのフルーツ柄パジャマ。襟・袖・足首にパイピング。ずっと持っていられます。", "zh": "上衣和裤子一套的水果图案睡衣，领口、袖口和脚踝有滚边。可以一直保留。"}, "tryOn": {"model": "pajama-watermelon", "skirt": null}},
+        {"id": "kkj-pajama-banana", "model": "tee", "color": "#fff4c2", "price": 60000, "item": "outfit-pajama-banana", "name": {"en": "Banana pajamas", "ko": "바나나 파자마", "ja": "バナナのパジャマ", "zh": "香蕉睡衣"}, "desc": {"en": "Top and trousers in one fruit print, piping round the collar, cuffs and ankles. Yours to keep.", "ko": "윗옷과 바지가 한 벌인 과일 무늬 잠옷이에요. 깃·소매·발목에 테두리가 있고, 계속 가질 수 있어요.", "ja": "上下おそろいのフルーツ柄パジャマ。襟・袖・足首にパイピング。ずっと持っていられます。", "zh": "上衣和裤子一套的水果图案睡衣，领口、袖口和脚踝有滚边。可以一直保留。"}, "tryOn": {"model": "pajama-banana", "skirt": null}},
+        {"id": "kkj-pajama-apple", "model": "tee", "color": "#d8f0e2", "price": 60000, "item": "outfit-pajama-apple", "name": {"en": "Apple pajamas", "ko": "사과 파자마", "ja": "りんごのパジャマ", "zh": "苹果睡衣"}, "desc": {"en": "Top and trousers in one fruit print, piping round the collar, cuffs and ankles. Yours to keep.", "ko": "윗옷과 바지가 한 벌인 과일 무늬 잠옷이에요. 깃·소매·발목에 테두리가 있고, 계속 가질 수 있어요.", "ja": "上下おそろいのフルーツ柄パジャマ。襟・袖・足首にパイピング。ずっと持っていられます。", "zh": "上衣和裤子一套的水果图案睡衣，领口、袖口和脚踝有滚边。可以一直保留。"}, "tryOn": {"model": "pajama-apple", "skirt": null}},
+        {"id": "buy-f-bodypillow-cream", "model": "furniture", "furniture": "f-bodypillow-cream", "color": "#f4efe6", "name": {"en": "Cream body pillow", "ko": "크림 롱 베개", "ja": "クリームの抱き枕", "zh": "奶油色长抱枕"}, "price": 40000, "desc": {"en": "A long 1 m bolster. Put it on your bed at home: lie down there and you hug it on your side.", "ko": "1미터짜리 길쭉한 베개예요. 집 침대 위에 올려 두고 그 침대에 누우면 옆으로 꼭 끌어안아요.", "ja": "1メートルの長い抱き枕。家のベッドに置いて、そのベッドに寝ると横向きでぎゅっと抱きしめます。", "zh": "一米长的长抱枕。放在家里的床上，躺在那张床上就会侧身抱着它。"}},
+        {"id": "buy-f-bodypillow-grey", "model": "furniture", "furniture": "f-bodypillow-grey", "color": "#c9ccd1", "name": {"en": "Grey body pillow", "ko": "연회색 롱 베개", "ja": "ライトグレーの抱き枕", "zh": "浅灰色长抱枕"}, "price": 40000, "desc": {"en": "A long 1 m bolster. Put it on your bed at home: lie down there and you hug it on your side.", "ko": "1미터짜리 길쭉한 베개예요. 집 침대 위에 올려 두고 그 침대에 누우면 옆으로 꼭 끌어안아요.", "ja": "1メートルの長い抱き枕。家のベッドに置いて、そのベッドに寝ると横向きでぎゅっと抱きしめます。", "zh": "一米长的长抱枕。放在家里的床上，躺在那张床上就会侧身抱着它。"}}
+      ]
+    },
+    {
       "id": "white-mood-living",
       "category": "lifestyle",
       "size": "small",

@@ -246,6 +246,7 @@ import { createSkate } from './game/skate.js';
 import { createRoomTips } from './game/tips.js';
 import { parseTaxi } from './core/taxi-share.js';
 import { createDecor } from './game/decor.js';
+import { createBodyPillow } from './game/body-pillow.js';
 import { createClubs } from './game/clubs.js';
 import { createMusicCafe } from './game/music-cafe.js';
 import { createCarolMusic } from './game/carol-music.js';
@@ -4572,6 +4573,8 @@ const decorGame = createDecor({
   reenterHome: () => { const f = interior?.front; if (f) { leaveStore(); enterStore({ ...f, homeSized: false }); } }, // (a bigger home: game/home-grow.js)
 });
 const { labelDecor, openHome, closeHome, nearestPiece, putDown, closePiece, openPiece, updateCarry } = decorGame;
+// Hugging a body pillow on a bed at home. (game/body-pillow.js)
+const bodyPillow = createBodyPillow({ decor: () => (interior?.store?.category === 'home' ? decorGame.decor : null), get seated() { return seated; }, get others() { return others; } });
 // Christmas carols: the street's music in the season, and carol records on a record player at home. (game/carol-music.js)
 const carolMusic = createCarolMusic({
   music, inventory, ITEMS, t, localName, getLanguage, get sfx() { return sfx; },
@@ -5495,7 +5498,7 @@ function currentActivity() {
   if (listenBar.listening) return 'listen'; // headphones on at the record café
   if (seated && !seated.lie && held?.kind === 'book' && bookUi.open) return 'read'; // reading on any seat (a bench, a picnic mat, a café chair)
   if (seated?.mat) return seated.lie ? 'mat' : 'matsit'; // a picnic mat (Han River park, Seoul Forest): lying or sitting
-  if (seated?.lie) return 'lie'; // a clinic bed, the operating table
+  if (seated?.lie) return bodyPillow.hug(seated) || 'lie'; // a clinic bed, the operating table, a bed at home (with a body pillow on it: hugging it)
   if (seated?.bumper != null) return 'bumper'; // in a bumper car: sat back, hands on the wheel
   if (dancing || busking.performing) return 'dance'; // (busking: playing on the stage)
   if (gymUi.open) return gymUi.pose; // (the gym, a yoga mat, a reformer)
@@ -8092,6 +8095,7 @@ renderer.setAnimationLoop((now) => {
   routeLine.update(dt);
   updateCarry();
   decorGame.tick(dt); // (fish in a tank at home)
+  bodyPillow.tick(dt); // (a body pillow someone is hugging leaves its bed)
   decorGame.tankAway(p);
   updatePet(dt, p);
   if (fishingUi.open && !nearFishing(p)) fishingUi.close(); // walked away from the water

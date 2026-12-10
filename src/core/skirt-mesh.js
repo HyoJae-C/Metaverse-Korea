@@ -94,6 +94,33 @@ function rigGeometry(rig) {
 
 // ── Patterns ────────────────────────────────────────────────────────────
 const hex = (c) => '#' + (c >>> 0).toString(16).padStart(6, '0');
+// One fruit about 40 px across round (0, 0), on a 256 px tile.
+const FRUITS = {
+  strawberry(g, red) {
+    g.fillStyle = red;
+    g.beginPath(); g.moveTo(-16, -8); g.quadraticCurveTo(0, -16, 16, -8); g.quadraticCurveTo(14, 14, 0, 22); g.quadraticCurveTo(-14, 14, -16, -8); g.fill();
+    g.fillStyle = '#ffe08a';
+    for (const [x, y] of [[-7, -2], [5, -3], [-2, 6], [7, 8], [-6, 12], [1, 15]]) { g.beginPath(); g.arc(x, y, 1.6, 0, Math.PI * 2); g.fill(); }
+    g.fillStyle = '#3c9a48'; // the leafy cap
+    g.beginPath(); g.moveTo(-15, -9);
+    for (const [x, y] of [[-10, -17], [-6, -10], [0, -20], [6, -10], [10, -17], [15, -9]]) g.lineTo(x, y);
+    g.quadraticCurveTo(0, -4, -15, -9); g.fill();
+  },
+  banana(g, yellow) {
+    g.fillStyle = yellow;
+    g.strokeStyle = '#d9a51a'; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(-22, -10); g.quadraticCurveTo(-4, 22, 24, -2); g.quadraticCurveTo(0, 8, -16, -14); g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = '#7a4a24'; g.fillRect(-25, -16, 7, 7); // the stem
+    g.beginPath(); g.arc(24, -2, 2.5, 0, Math.PI * 2); g.fill();
+  },
+  apple(g, red) {
+    g.fillStyle = red;
+    g.beginPath(); g.moveTo(0, -10); g.bezierCurveTo(-24, -22, -26, 14, -6, 20); g.quadraticCurveTo(0, 22, 6, 20); g.bezierCurveTo(26, 14, 24, -22, 0, -10); g.fill();
+    g.fillStyle = 'rgba(255,255,255,0.35)'; g.beginPath(); g.ellipse(-9, -2, 3, 6, 0.3, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = '#6a4a2a'; g.lineWidth = 3; g.beginPath(); g.moveTo(0, -9); g.lineTo(2, -19); g.stroke();
+    g.fillStyle = '#3c9a48'; g.beginPath(); g.ellipse(9, -17, 8, 4, -0.4, 0, Math.PI * 2); g.fill();
+  },
+};
 function drawPattern(g, n, s) {
   const base = hex(s.color), acc = hex(s.accent ?? s.color);
   g.fillStyle = base;
@@ -190,6 +217,35 @@ function drawPattern(g, n, s) {
       for (let x = 0; x <= n; x += n / 8) circle(x, top, n / 18, acc);
       g.fillStyle = 'rgba(0,0,0,0.05)';
       g.fillRect(0, 0, n / 2, top - n / 18);
+      break;
+    }
+    // The fruit pajamas' prints (data/skirts.js PAJAMA_PRINTS): small fruit
+    // scattered on the tile, every one drawn again a tile over so the
+    // print runs on without a seam.
+    case 'strawberry': case 'banana': case 'apple': {
+      const at = (x, y, fn) => { for (const dx of [-n, 0, n]) for (const dy of [-n, 0, n]) { g.save(); g.translate(x + dx, y + dy); fn(); g.restore(); } };
+      const fruit = FRUITS[s.pattern];
+      for (const [x, y, k, a] of [[0.22, 0.24, 1, -0.3], [0.72, 0.2, 0.75, 0.4], [0.48, 0.62, 0.9, 0.15], [0.9, 0.7, 0.7, -0.5], [0.15, 0.82, 0.75, 0.6]]) {
+        at(x * n, y * n, () => { g.rotate(a); g.scale(1.5 * k * n / 256, 1.5 * k * n / 256); fruit(g, acc); });
+      }
+      break;
+    }
+    case 'melon': // the red flesh: black seeds, teardrops pointing up
+      g.fillStyle = acc;
+      for (const [x, y] of [[0.15, 0.2], [0.55, 0.12], [0.85, 0.4], [0.35, 0.5], [0.7, 0.75], [0.12, 0.8], [0.45, 0.9]]) {
+        for (const dx of [-n, 0, n]) for (const dy of [-n, 0, n]) { g.beginPath(); g.ellipse(x * n + dx, y * n + dy, n * 0.024, n * 0.04, 0, 0, Math.PI * 2); g.fill(); }
+      }
+      break;
+    case 'rind': { // the green rind: dark zigzag stripes running down
+      g.fillStyle = acc;
+      for (let i = 0; i < 4; i++) {
+        const cx = (i + 0.5) * (n / 4), w = n * 0.035, zig = n * 0.03;
+        g.beginPath();
+        for (let y = 0; y <= n; y += n / 8) g.lineTo(cx - w + ((y / (n / 8)) % 2 ? zig : -zig), y);
+        for (let y = n; y >= 0; y -= n / 8) g.lineTo(cx + w + ((y / (n / 8)) % 2 ? zig : -zig), y);
+        g.closePath();
+        g.fill();
+      }
       break;
     }
     default: // solid: a soft fold shadow so it doesn't look flat
