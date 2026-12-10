@@ -17,6 +17,7 @@ export const NEWS = [
     vi: "Điện thoại: nhiệm vụ hiện đầy đủ, hướng dẫn ❓ nay trong ⚙️ Cài đặt",
     pt: "Celular: missões aparecem inteiras e o guia ❓ agora fica em ⚙️ Configurações",
     ar: "الهاتف: المهام تظهر كاملة، ودليل ❓ صار في ⚙️ الإعدادات",
+  } },
   { d: '2026-12-10', e: '🍓', t: {
     en: "Kkuljam Pajamas in Gangnam: fruit pajamas, and a body pillow to hug in bed",
     ko: "강남에 꿀잠 파자마 오픈: 딸기·수박·바나나·사과 파자마와 침대에서 끌어안는 롱 베개",
