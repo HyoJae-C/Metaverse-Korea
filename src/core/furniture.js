@@ -8,6 +8,7 @@ import { APPLIANCE_KIND } from './appliances.js';
 import { PARTITIONS } from './partitions.js';
 import { TVS, TV_IDS, wallTvs } from './tv-pieces.js';
 import { PILLOW_TO_SPOT } from './lie-spot.js';
+import { isBodyPillow, BED_TOPS } from './body-pillow.js';
 // The furniture shops' pieces, with the room dividers (core/partitions.js)
 // and the big TVs (core/tv-pieces.js).
 const SHOP_FURNITURE = [...SHOP_PIECES, ...PARTITIONS, ...TVS];
@@ -454,18 +455,22 @@ export function buildFurniture(id, { off = false, dress = '' } = {}) {
 export const TOPS = { table: 0.65, desk: 0.71, 'f-wood-table': 0.755, 'f-tea-table': 0.32, 'f-bandaji': 0.7, 'f-low-table': 0.405 };
 const SMALL = new Set(['escape-press-proof', 'lamp-lotus', 'lamp-moon', 'lamp-mushroom', 'lamp-star', 'lamp-neon-heart', 'lamp-neon-hi', 'lamp-desk', 'lamp-lava', 'lamp-bulb', 'lamp-candle',
   'plush-simurugi', 'plush-mongle', 'plush-bear', 'plush-mandu', 'plush-bear-small', 'f-radio', 'f-gyeongdae', 'plant-orchid', 'plant-flytrap', 'plant-succulents', 'plant-barrel', 'f-microwave']);
-export const isSmall = (id) => SMALL.has(id) || !!photoOfFrame(id);
+export const isSmall = (id) => SMALL.has(id) || isBodyPillow(id) || !!photoOfFrame(id);
 // The piece's place in a surface's own frame (x right, z front).
 const localTo = (o, x, z) => { const c = Math.cos(o.ry), s = Math.sin(o.ry), dx = x - o.x, dz = z - o.z; return [dx * c - dz * s, dx * s + dz * c]; };
 // What a small piece at its x, z would stand on: { on, y } for the highest
 // top under its middle, or null (the floor).
+// A body pillow also lies on a bed (core/body-pillow.js BED_TOPS), its
+// middle anywhere over the mattress.
 export function topUnder(item, items) {
   if (!isSmall(item.id)) return null;
+  const pillow = isBodyPillow(item.id);
   let best = null;
   for (const o of items) {
-    if (o === item || o.y || !(o.id in TOPS)) continue;
+    const top = !o.y && (TOPS[o.id] ?? (pillow ? BED_TOPS[o.id] : undefined));
+    if (o === item || !top) continue;
     const [w, d] = furnitureById(o.id).size, [lx, lz] = localTo(o, item.x, item.z);
-    if (Math.abs(lx) <= w / 2 - 0.08 && Math.abs(lz) <= d / 2 - 0.06 && (!best || TOPS[o.id] > best.y)) best = { on: o, y: TOPS[o.id] };
+    if (Math.abs(lx) <= w / 2 - 0.08 && Math.abs(lz) <= d / 2 - 0.06 && (!best || top > best.y)) best = { on: o, y: top };
   }
   return best;
 }

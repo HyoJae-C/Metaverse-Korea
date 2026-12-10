@@ -102,6 +102,18 @@ const ONESIES = {
   'onesie-rudolph': { ears: 'antlers', outfit: { ...ONESIE, belly: 'accent', tail: 'pom', hoof: true }, colors: { top: 0x9a6a44, bottom: 0x9a6a44, accent: 0xefdcbc, accent2: 0x7a5234, shoes: 0x6a4a34, sole: 0x1e130c } },
   'onesie-dino': { ears: 'dino', outfit: { ...ONESIE, belly: 'accent', tail: 'dino', spikes: 'accent' }, colors: { top: 0x7cc36a, bottom: 0x7cc36a, accent: 0xf2d36b, accent2: 0x5f9e50 } },
 };
+// Fruit pajamas (과일 파자마, Kkuljam Pajamas, Yozi 2026-12-10): a long-sleeved
+// button-up top and wide trousers, all over in a fruit print (data/skirts.js
+// PAJAMA_PRINTS), with piping (accent) at the collar, the front, the cuffs,
+// the hem and the ankles; buttons in stitch. The watermelon's top is the
+// flesh and its trousers the rind.
+const PAJAMA = { hem: 0.56, sleeve: 0.84, cuff: 'accent', rib: 'accent', collar: 'accent', points: 'accent', placket: 'accent', buttons: { role: 'stitch', n: 4, x: 0.04, top: 1.0, gap: 0.11, size: 0.028 }, legCuff: 'accent', cut: 'wide', bulk: 0.015 };
+const PAJAMAS = {
+  'pajama-strawberry': { emoji: '🍓', outfit: { ...PAJAMA, print: 'pj-strawberry', printLegs: 'pj-strawberry' }, colors: { top: 0xfbd3dc, bottom: 0xfbd3dc, accent: 0xe8364a, stitch: 0xffffff } },
+  'pajama-watermelon': { emoji: '🍉', outfit: { ...PAJAMA, print: 'pj-melon', printLegs: 'pj-rind' }, colors: { top: 0xef5b66, bottom: 0x5cb85c, accent: 0x3f9a4a, stitch: 0x2a1a1a } },
+  'pajama-banana': { emoji: '🍌', outfit: { ...PAJAMA, print: 'pj-banana', printLegs: 'pj-banana' }, colors: { top: 0xfff4c2, bottom: 0xfff4c2, accent: 0x8a5a32, stitch: 0xffffff } },
+  'pajama-apple': { emoji: '🍎', outfit: { ...PAJAMA, print: 'pj-apple', printLegs: 'pj-apple' }, colors: { top: 0xd8f0e2, bottom: 0xd8f0e2, accent: 0xd7262e, stitch: 0xffffff } },
+};
 // Christmas (Pop-up B, limited-time): a Santa suit (fluffy red jacket
 // with white fur at the hem, cuffs, collar and down the front, a black belt
 // with a gold buckle, red trousers, black boots); a Santa dress (a red mini
@@ -199,6 +211,7 @@ export default {
     }),
     ...Object.fromEntries(Object.entries(TOPS).map(([id, def]) => [id, { url: 'models/kaykit2/rogue.glb', emoji: '👕', wear: wear(def) }])),
     ...Object.fromEntries(Object.entries(XMAS_CLOTHES).map(([id, def]) => [id, { url: 'models/kaykit2/rogue.glb', emoji: '🎅', wear: wear(def) }])),
+    ...Object.fromEntries(Object.entries(PAJAMAS).map(([id, def]) => [id, { url: 'models/kaykit2/rogue.glb', emoji: def.emoji, wear: wear(def) }])),
     ...Object.fromEntries(Object.entries({ ...DRESSES, ...XMAS_DRESSES }).map(([id, { def, colors }]) => [id,
       { url: 'models/kaykit2/rogue.glb', emoji: '👗', skirt: id, wear: wear({ ...def, colors }) }])),
     ...Object.fromEntries(Object.entries(ONESIES).map(([id, { ears, outfit, colors }]) => [id,

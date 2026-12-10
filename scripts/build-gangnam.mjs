@@ -193,6 +193,7 @@ export const GROUPS = [
   [['gdE', 'gdW'], ['bitna-clinic', 'saebom-clinic', 'yunseul-derm'], { near: 'clinics' }],
   [['hakdongN', 'hakdongS'], ['saebyeok-living', 'saebyeok-bedroom', 'kkotjam-beds', 'danjang-dressroom', 'white-mood-living', 'white-mood-interior'], { near: 'furniture' }],  [['teheranN', 'teheranS', 'gdE'], ['teheran-tv'], { near: 'teheran' }], // (Yozi 2026-11-29: big TVs; last, so it takes a lot left free and no other shop moves)
   [['hakdongN', 'hakdongS'], ['sallang-curtains', 'haetbit-blinds'], { near: 'furniture' }], // (Yozi 2026-12-06: curtains and blinds; after the rest, so they take lots left free and no other shop moves)
+  [['hakdongN', 'hakdongS'], ['kkuljam-pajamas'], { near: 'furniture' }], // (Yozi 2026-12-10: fruit pajamas and body pillows, by the bed showrooms; last, so no other shop moves)
 ];
 // Why each moved shop is here (stores.json "why"). The clothes shops are
 // three of Euljiro's that belonged to no group there: its skirt shops and the
@@ -213,9 +214,10 @@ export const WHY = {
   'fullpower-gaming': GAMING, 'fullpower-gaming-room': GAMING,
   'teheran-tv': 'Fictional shop by Teheran Appliance Mart at the Gangnam Station corner of Teheran-ro (Yozi 2026-11-29: three bigger TVs for the home, on a stand or on the wall; its own shop because a furniture shop sells three pieces).',
   'sallang-curtains': WINDOWS, 'haetbit-blinds': WINDOWS,
+  'kkuljam-pajamas': 'Fictional shop on the real Nonhyeon furniture street (Hakdong-ro east of Nonhyeon Station), by the bed showrooms. Yozi 2026-12-10: fruit pajamas (strawberry, watermelon, banana, apple) and a long body pillow, in a shop of its own.',
 };
 // The shops made new here, not moved from elsewhere.
-export const NEW_SHOPS = ['yunseul-derm', 'white-mood-living', 'white-mood-interior', 'fullpower-gaming', 'fullpower-gaming-room', 'teheran-tv', 'sallang-curtains', 'haetbit-blinds'];
+export const NEW_SHOPS = ['yunseul-derm', 'white-mood-living', 'white-mood-interior', 'fullpower-gaming', 'fullpower-gaming-room', 'teheran-tv', 'sallang-curtains', 'haetbit-blinds', 'kkuljam-pajamas'];
 
 // The lots each shop gets (local metres), and the screens' wall spots.
 export function placeShops(stores = readJson('stores.json').stores) {
