@@ -127,7 +127,7 @@ export class LocalEscape {
     const on = r.state === 'playing';
     return {
       id: r.id, room: r.room, state: r.state, leader: true, me: 0, quit: false, paid: true, names: [''], n: 1,
-      done: r.done, step: r.step, tries: r.tries, hints: r.hints, hint_max: ESCAPE.hints, hint_lv: [...r.hintLv], ends_at: r.endsAt,
+      done: r.done, unlocked: !!r.unlocked, lens: on ? r.puz.ans.map((x, k) => (LOCKS.includes(k) ? String(x).length : null)) : null, step: r.step, tries: r.tries, hints: r.hints, hint_max: ESCAPE.hints, hint_lv: [...r.hintLv], ends_at: r.endsAt,
       wait_ms: Math.max(0, r.waitUntil - this.now()),
       levers: r.leverAt.map((at) => at != null && this.now() - at < ESCAPE.soloLeverMs),
       clue: on ? cluesFor(r.puz, r.done, 0, 1, { found: r.found }) : null,
@@ -189,6 +189,14 @@ export class LocalEscape {
     if ((r.done & 6) === 2 && prop === r.puz.memo) { key = true; r.done |= 4; }
     else if (has(r.done, 2) && r.puz.hide.includes(prop) && !r.found.includes(prop)) { piece = true; r.found.push(prop); }
     return { key, piece, found: r.found.length, done: r.done };
+  }
+  // Use something from the bag: the key, on the workshop door.
+  async use(_run, item) {
+    const r = this._playing();
+    if (!r) return { error: 'gone' };
+    if (item !== 'key' || !has(r.done, 2)) return { error: 'stage', done: r.done };
+    r.unlocked = true;
+    return { used: true, done: r.done };
   }
   async step(_run, what) {
     const r = this._playing();
@@ -259,6 +267,7 @@ export class SupabaseEscape {
   enter(op, run, note) { return this._paid('escape_enter', op, run, note); }
   tryLock(run, k, answer) { return this._call('escape_try', { p_run: run, p_k: k, p_answer: String(answer) }); }
   search(run, prop) { return this._call('escape_search', { p_run: run, p_prop: prop }); }
+  use(run, item) { return this._call('escape_use', { p_run: run, p_item: item }); }
   step(run, what) { return this._call('escape_step', { p_run: run, p_what: what }); }
   lever(run, i) { return this._call('escape_lever', { p_run: run, p_i: i }); }
   hint(run, k) { return this._call('escape_hint', { p_run: run, p_k: k }); }

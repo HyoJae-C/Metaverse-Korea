@@ -115,6 +115,15 @@ try {
   await look(Object.entries({ calendar: '📅', apron: '🥼', radio: '📻', phone: '☎️', trash: '🗑️' }).find(([, icon]) => memo.includes(icon))[0]);
   await until(4);
   await shot('key');
+  // The key is in the bag; it opens the workshop door when used at the door.
+  if (await page.evaluate(() => __mk.escape.state.run.unlocked) !== false) throw new Error('the door opened without the key being used');
+  await page.evaluate(() => __mk.escape.close());
+  await page.click('#bag-btn');
+  await page.waitForSelector('.esc-item .primary');
+  await shot('bag-key');
+  await page.evaluate(() => __mk.escape.close());
+  await actAt(0, L.walls[1] + 1.2, '🗝️');
+  await page.waitForFunction(() => __mk.escape.state.run.unlocked === true, null, { timeout: 5000 });
   // 3 The workshop: the proof against the order.
   await look('lighttable');
   const order = (await cells('.esc-table > div')).map((r) => r[2]);
