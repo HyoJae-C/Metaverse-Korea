@@ -33,6 +33,10 @@ try {
   await page.waitForFunction(() => !!__mk.clerkAt(), null, { timeout: 20000 });
   await shot('lobby');
   await page.waitForFunction(() => __mk.escape.loaded && !!__mk.escape.layout, null, { timeout: 20000 });
+  // Walking in: the title screen, over everything, for as long as its bar takes to fill.
+  await page.waitForSelector('.esc-splash .bar', { timeout: 10000 });
+  await shot('title');
+  await page.waitForFunction(() => !document.querySelector('.esc-splash'), null, { timeout: 5000 });
   const L = await page.evaluate(() => __mk.escape.layout);
   // Something to investigate by the door: the old posters.
   const poster = L.props.find((q) => q.id === 'poster');
@@ -53,9 +57,26 @@ try {
   const paid = before - await page.evaluate(() => __mk.wallet.coins);
   if (paid !== 5000) throw new Error('the game cost ' + paid);
 
+  // The game begins with a flash of "start!" that goes by itself.
+  if (await page.evaluate(() => __mk.escape.splash) !== 'go') throw new Error('no start flash');
+  await shot('go');
+  await page.waitForFunction(() => !document.querySelector('.esc-splash'), null, { timeout: 5000 });
+  // The memo pad keeps what I write while the game lasts.
+  await page.click('.esc-hud button:text-is("📝")');
+  await page.fill('.esc-memo textarea', '5845 / TNIRP');
+  await shot('memo');
+  await page.click('.esc-hud button:text-is("📝")');
+  await page.click('.esc-hud button:text-is("📝")');
+  if (await page.inputValue('.esc-memo textarea') !== '5845 / TNIRP') throw new Error('the memo was not kept');
+  await page.evaluate(() => __mk.escape.close());
   const done = () => page.evaluate(() => __mk.escape.state.run.done);
+  // The game has its own music (when music is on), and the street's comes back after.
+  if (!await page.evaluate(() => __mk.music().on)) await page.evaluate(() => document.getElementById('music-btn').click());
+  await page.waitForFunction(() => __mk.music().on, null, { timeout: 5000 });
+  await page.waitForFunction(() => __mk.escape.tune === 'escape-press', null, { timeout: 5000 });
   const until = (bit) => page.waitForFunction((b) => (__mk.escape.state.run.done & b) === b, bit, { timeout: 10000 });
   // Investigate a thing: stand by it (wherever it is the nearest) and press the button.
+  const closeShots = new Set();
   const look = async (id) => {
     const q = L.props.find((x) => x.id === id);
     await page.evaluate(() => __mk.escape.close());
@@ -66,7 +87,14 @@ try {
       await page.evaluate(() => __mk.act());
       await page.waitForFunction(() => __mk.escape.open, null, { timeout: 5000 });
       await page.waitForTimeout(250);
-      if (await page.evaluate(() => __mk.escape.viewing) === id) return;
+      if (await page.evaluate(() => __mk.escape.viewing) === id) {
+        // A thing with a close-up is drawn alone and large at the top of its panel.
+        if (['desk', 'cabinet', 'toolbox', 'typecase', 'machine', 'safe'].includes(id)) {
+          await page.waitForFunction((x) => (__mk.escape.closeup || '').startsWith(x), id, { timeout: 10000 });
+          if (!closeShots.has(id)) { closeShots.add(id); await shot('close-' + id); }
+        }
+        return;
+      }
       await page.evaluate(() => __mk.escape.close());
     }
     throw new Error('could not reach ' + id);
@@ -115,6 +143,15 @@ try {
   await look(Object.entries({ calendar: '📅', apron: '🥼', radio: '📻', phone: '☎️', trash: '🗑️' }).find(([, icon]) => memo.includes(icon))[0]);
   await until(4);
   await shot('key');
+  // The key is in the bag; it opens the workshop door when used at the door.
+  if (await page.evaluate(() => __mk.escape.state.run.unlocked) !== false) throw new Error('the door opened without the key being used');
+  await page.evaluate(() => __mk.escape.close());
+  await page.click('#bag-btn');
+  await page.waitForSelector('.esc-item .primary');
+  await shot('bag-key');
+  await page.evaluate(() => __mk.escape.close());
+  await actAt(0, L.walls[1] + 1.2, '🗝️');
+  await page.waitForFunction(() => __mk.escape.state.run.unlocked === true, null, { timeout: 5000 });
   // 3 The workshop: the proof against the order.
   await look('lighttable');
   const order = (await cells('.esc-table > div')).map((r) => r[2]);
@@ -179,7 +216,7 @@ try {
   await shot('lever');
   await actAt(L.levers[1].x - 1, L.levers[1].z, '🕹️');
   await until(128);
-  for (const [name, x, z] of [['room-office', 0, 9.5], ['room-workshop', 0, -1.5], ['room-store', 0, -11]]) { await page.evaluate(([px, pz]) => __mk.goto(px, pz, Math.PI), [x, z]); await shot(name); }
+  for (const [name, x, z] of [['room-office', 0, 9.5], ['room-workshop', 0, -1.5], ['room-stairs', 0, -8.2], ['room-store', 0, -10.6], ['room-basement', 3, -14]]) { await page.evaluate(([px, pz]) => __mk.goto(px, pz, Math.PI), [x, z]); await shot(name); }
   // 8 The ledger: the line that fits the order → the safe.
   await look('ledger');
   const line = (await cells('.esc-table > div')).find((r) => r[0].endsWith(no) && r[1].endsWith(' ' + order[0]) && r[2].endsWith(' ' + order[1]));
@@ -201,6 +238,37 @@ try {
   await page.click('.esc-panel .primary'); // back to the desk
   await page.waitForFunction((z) => __mk.me()[1] > z, L.walls[0], { timeout: 5000 });
   if (errors.length) throw new Error('page errors: ' + errors.join(' | '));
+  // The notebook's page: no button without the server's word (this game is the browser's own), and the page itself draws.
+  await page.evaluate(() => { __mk.escape.close(); document.getElementById('notes-btn').click(); });
+  await page.waitForTimeout(800);
+  if (!await page.evaluate(() => document.getElementById('escbook-btn').hidden)) throw new Error('the notebook offers the escape page offline');
+  await page.evaluate(() => { document.getElementById('notes-panel').hidden = true; return __mk.escapeBook.show(); });
+  await page.waitForFunction(() => __mk.escapeBook.open && !!document.querySelector('.esc-book-room'), null, { timeout: 5000 });
+  await shot('book');
+  await page.evaluate(() => __mk.escapeBook.close());
+  if (/^escape/.test(await page.evaluate(() => __mk.escape.tune))) throw new Error('the game\'s music plays on after the game');
+  if (process.env.FEET) console.log(JSON.stringify(await page.evaluate(() => [__mk.escape.feet, __mk.escape.layout.props.filter((q) => !__mk.escape.feet[q.id]).map((q) => q.id)])));
+  // What the game opened is open in the close-up, and its parts answer a tap.
+  await look('desk');
+  if (await page.evaluate(() => __mk.escape.closeup) !== 'desk+') throw new Error('the desk\'s drawer is not shown open');
+  if (!await page.evaluate(() => __mk.escape.poke())) throw new Error('nothing on the desk answers a tap');
+  await shot('close-desk-open');
+  await page.evaluate(() => __mk.escape.close());
+  // Big things are reached from the front, all along their edge (the press: its long west side).
+  for (const [x, z, id] of [[3.95, -3.4, 'machine'], [3.95, -2.4, 'machine'], [3.95, -4.5, 'machine'], [5.2, 0.0, 'toolbox'], [5.3, -1.4, 'workbench'], [3, 8.1, 'desk']]) {
+    await page.evaluate(([px, pz]) => __mk.place(px, pz), [x, z]);
+    await page.waitForTimeout(150);
+    await page.evaluate(() => __mk.act());
+    await page.waitForFunction(() => __mk.escape.open, null, { timeout: 5000 }).catch(() => {});
+    const got = await page.evaluate(() => __mk.escape.viewing);
+    if (got !== id) throw new Error(`at ${x}, ${z}: looked into ${got}, not ${id} (${await page.evaluate(() => __mk.action() + ' ' + JSON.stringify(__mk.me()))})`);
+    await page.evaluate(() => __mk.escape.close());
+  }
+  // The last room is a real basement: its floor is lower, down the stair.
+  await page.evaluate(() => __mk.goto(3, -15, Math.PI));
+  await page.waitForFunction(() => __mk.escape.y < -1.5, null, { timeout: 5000 });
+  await page.evaluate(() => __mk.goto(0, -5, Math.PI));
+  await page.waitForFunction(() => Math.abs(__mk.escape.y) < 0.01, null, { timeout: 5000 });
   ok = true;
   console.log('escape room: out with 3 stars, paid 5,000');
 } catch (e) {

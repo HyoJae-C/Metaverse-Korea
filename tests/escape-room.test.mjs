@@ -112,7 +112,12 @@ test('a game with no server: pay, ten puzzles, out', async () => {
   assert.equal((await k.search('local', ans[2])).key, false, 'no key before the note');
   assert.equal((await k.tryLock('local', 1, ans[1])).done, 3);
   assert.equal((await k.search('local', 'poster')).key, false);
+  assert.equal((await k.use('local', 'key')).error, 'stage', 'no key to use yet');
   assert.equal((await k.search('local', ans[2])).key, true);
+  assert.equal((await k.state('press')).run.unlocked, false, 'finding the key does not open the door');
+  assert.equal((await k.use('local', 'key')).used, true);
+  assert.equal((await k.state('press')).run.unlocked, true);
+  assert.deepEqual((await k.state('press')).run.lens.map((n, i) => n === null || n === ans[i].length), Array(10).fill(true), 'each lock says how long its answer is');
   // The workshop, in any order.
   assert.equal((await k.step('local', k.run.puz.manual[0])).error, 'stage', 'the press is not ready');
   for (const q of [5, 3, 4]) assert.equal((await k.tryLock('local', q, ans[q])).right, true);
