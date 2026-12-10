@@ -11,6 +11,7 @@ import * as THREE from 'three';
 import { APPLIANCES } from './appliances.js';
 import { GANGNAM_FURNITURE } from './furniture-gangnam.js';
 import { PET_FURNITURE } from './furniture-pets.js';
+import { PILLOW_FURNITURE } from './body-pillow.js';
 // How high the hammock's ropes meet the stand: what it swings about (core/furniture.js SWINGS).
 export const HAMMOCK_HOOK = 0.94;
 
@@ -400,6 +401,8 @@ export const SHOP_FURNITURE = [
   ...GANGNAM_FURNITURE,
   // --- A dog house and a cat tower, from the animal cafés (core/furniture-pets.js) ---
   ...PET_FURNITURE,
+  // --- Body pillows, from Kkuljam Pajamas (core/body-pillow.js) ---
+  ...PILLOW_FURNITURE,
 ];
 
 // The big flower quilt (꽃무늬 이불): big pink and red peonies with green
