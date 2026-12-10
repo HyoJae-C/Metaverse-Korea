@@ -2,9 +2,11 @@
 // (the screen golf room and the Gangseo course both play on it).
 //
 // Game metres, like the map: real Seoul at 1/4, so a real 220 m drive carries
-// 55 m here. Seen from above: x east, z south, y up. A hole is flat ground
-// made of shapes (fairway, green, bunker, water); what is not in a shape is
-// rough, and outside `bounds` is out of bounds.
+// 55 m here. Seen from above: x east, z south, y up. A hole is ground made
+// of shapes (fairway, green, bunker, water); what is not in a shape is rough,
+// and outside `bounds` is out of bounds. The ground rolls: `hills` are round
+// mounds ([x, z, height, radius]…), and a ball lands sooner on an upslope,
+// runs on down a downslope and curls across a side slope.
 //
 // The same shot on the same hole always ends on the same spot (fixed time
 // step, no randomness), so a score can be checked by playing the shots again.
@@ -14,6 +16,32 @@ export const BALL_R = 0.05; // drawn size (a real ball would be a speck)
 const G = 9.8;
 const DT = 1 / 120;
 const CUP_SPEED = 2.6; // faster than this the ball skips over the cup
+const SLOPE_PULL = 6; // m/s² downhill per unit of slope (softer than real gravity, so a ball still stops on a hillside)
+
+// The height of the ground at a spot, and its slope there ([dy/dx, dy/dz]).
+export function heightAt(hole, x, z) {
+  let y = 0;
+  for (const [hx, hz, h, r] of hole.hills || []) y += h * Math.exp(-((x - hx) ** 2 + (z - hz) ** 2) / (r * r));
+  return y;
+}
+export function slopeAt(hole, x, z) {
+  let gx = 0, gz = 0;
+  for (const [hx, hz, h, r] of hole.hills || []) {
+    const e = (h * Math.exp(-((x - hx) ** 2 + (z - hz) ** 2) / (r * r)) * -2) / (r * r);
+    gx += e * (x - hx); gz += e * (z - hz);
+  }
+  return [gx, gz];
+}
+// The pull on a rolling ball at a spot, in m/s²: downhill, plus a green's own tilt.
+export function pullAt(hole, x, z, kind = surfaceAt(hole, x, z)) {
+  const [gx, gz] = slopeAt(hole, x, z);
+  let ax = -SLOPE_PULL * gx, az = -SLOPE_PULL * gz;
+  if (kind === 'green') {
+    const g = (hole.shapes || []).find((q) => q.k === 'green' && q.slope && inShape(x, z, q));
+    if (g) { ax += g.slope[0]; az += g.slope[1]; }
+  }
+  return [ax, az];
+}
 
 // carry: metres in the air at full power from a good lie; loft in degrees.
 export const CLUBS = [
@@ -99,7 +127,7 @@ export function simulateShot(hole, from, shot, wind = { x: 0, z: 0 }) {
   const lie = (SURFACES[startKind] || SURFACES.rough).lie;
   const aim = (shot.aim || 0) + miss * 0.16 * (club.id === 'putter' ? 0.35 : 1);
   const dirX = Math.sin(aim), dirZ = Math.cos(aim);
-  const b = { x: from.x, y: 0, z: from.z, vx: 0, vy: 0, vz: 0 };
+  const b = { x: from.x, y: heightAt(hole, from.x, from.z), z: from.z, vx: 0, vy: 0, vz: 0 };
   let flying = club.id !== 'putter';
   if (flying) {
     const carry = club.carry * lie * power * (1 - 0.12 * Math.abs(miss));
@@ -111,9 +139,9 @@ export function simulateShot(hole, from, shot, wind = { x: 0, z: 0 }) {
     const v = Math.sqrt(2 * SURFACES.green.drag * club.roll) * power;
     b.vx = dirX * v; b.vz = dirZ * v;
   }
-  const path = [[b.x, 0, b.z]];
+  const path = [[b.x, b.y, b.z]];
   const result = (kind, holed = false) => {
-    path.push([b.x, 0, b.z]);
+    path.push([b.x, heightAt(hole, b.x, b.z), b.z]);
     const penalty = kind === 'water' || kind === 'ob';
     return { end: penalty ? { x: from.x, z: from.z } : { x: b.x, z: b.z }, kind, holed, penalty, path };
   };
@@ -122,31 +150,33 @@ export function simulateShot(hole, from, shot, wind = { x: 0, z: 0 }) {
     if (flying) {
       b.vx += wind.x * DT; b.vz += wind.z * DT; b.vy -= G * DT;
       b.x += b.vx * DT; b.y += b.vy * DT; b.z += b.vz * DT;
-      if (b.y <= 0) {
-        b.y = 0;
+      const ground = heightAt(hole, b.x, b.z);
+      if (b.y <= ground) {
+        b.y = ground;
         const kind = surfaceAt(hole, b.x, b.z);
         if (kind === 'water' || kind === 'ob') return result(kind);
         const s = SURFACES[kind];
         // A dunk: the ball drops straight into the cup.
         if (kind === 'green' && distToPin(hole, b.x, b.z) < CUP_R * 0.8) { b.x = hole.pin[0]; b.z = hole.pin[1]; return result('green', true); }
-        b.vy = -b.vy * s.bounce; b.vx *= s.slide; b.vz *= s.slide;
+        // Off a hillside the bounce kicks downhill (a ball into an upslope checks, one onto a downslope runs).
+        const [gx, gz] = slopeAt(hole, b.x, b.z), hit = -b.vy * (1 + s.bounce);
+        b.vy = -b.vy * s.bounce; b.vx = b.vx * s.slide - gx * hit; b.vz = b.vz * s.slide - gz * hit;
         if (++bounces >= 3 || b.vy < 1.2) { flying = false; b.vy = 0; }
       }
     } else {
       const kind = surfaceAt(hole, b.x, b.z);
       if (kind === 'water' || kind === 'ob') return result(kind);
       const s = SURFACES[kind];
-      // A green may tilt: `slope` on its shape is the pull downhill in m/s².
-      if (kind === 'green') {
-        const g = (hole.shapes || []).find((q) => q.k === 'green' && q.slope && inShape(b.x, b.z, q));
-        if (g) { b.vx += g.slope[0] * DT; b.vz += g.slope[1] * DT; }
-      }
+      // The hillside pulls the ball downhill, and a green may tilt (`slope` on its shape, m/s²).
+      const [ax, az] = pullAt(hole, b.x, b.z, kind);
+      b.vx += ax * DT; b.vz += az * DT;
       const speed = Math.hypot(b.vx, b.vz);
       if (kind === 'green' && speed < CUP_SPEED && distToPin(hole, b.x, b.z) < CUP_R) { b.x = hole.pin[0]; b.z = hole.pin[1]; return result('green', true); }
       const lose = s.drag * DT;
-      if (speed <= lose) return result(kind);
-      b.vx -= (b.vx / speed) * lose; b.vz -= (b.vz / speed) * lose;
-      b.x += b.vx * DT; b.z += b.vz * DT;
+      if (speed <= lose) {
+        if (Math.hypot(ax, az) < s.drag) return result(kind); // (the grass holds it)
+      } else { b.vx -= (b.vx / speed) * lose; b.vz -= (b.vz / speed) * lose; }
+      b.x += b.vx * DT; b.z += b.vz * DT; b.y = heightAt(hole, b.x, b.z);
     }
     if (step % 4 === 0) path.push([b.x, b.y, b.z]);
   }

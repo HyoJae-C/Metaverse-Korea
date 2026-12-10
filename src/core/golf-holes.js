@@ -8,19 +8,20 @@
 //   par, line: the middle of the fairway from the tee to the green ([x, z]…,
 //   the last point is the pin), width: the fairway's, green: its radius,
 //   sand / water: [[x, z, r]…] round bunkers and ponds, slope: the green's
-//   downhill pull [x, z] in m/s², island: the green sits in a pond.
+//   downhill pull [x, z] in m/s², island: the green sits in a pond, hills:
+//   [[x, z, height, radius]…] round mounds (a tee on one plays downhill).
 import { inPoly } from './golf-physics.js';
 
 export const SCREEN_HOLES = [
-  { par: 4, line: [[0, 0], [0, 70]], width: 12, green: 6, sand: [[-8, 66, 2.2]] },
-  { par: 3, line: [[0, 0], [0, 28]], width: 8, green: 5.5, water: [[0, 14, 5]], sand: [[7, 30, 2]] },
-  { par: 4, line: [[0, 0], [0, 50], [22, 82]], width: 12, green: 6, sand: [[9, 52, 2.6], [15, 86, 2]], slope: [0.25, 0] },
-  { par: 5, line: [[0, 0], [-4, 60], [0, 128]], width: 13, green: 6.5, water: [[11, 92, 6]], sand: [[-9, 124, 2.4]] },
-  { par: 3, line: [[0, 0], [0, 36]], width: 9, green: 5.5, sand: [[-6.5, 34, 2], [6.5, 34, 2], [0, 43, 2]], slope: [0, -0.3] },
-  { par: 4, line: [[0, 0], [0, 46], [-20, 76]], width: 11, green: 6, water: [[-13, 44, 7]], sand: [[-26, 72, 2]] },
-  { par: 5, line: [[0, 0], [3, 56], [0, 116]], width: 9, green: 5.5, sand: [[8, 62, 2.2], [-6, 36, 2.2], [6, 118, 2]], slope: [-0.3, 0.1] },
-  { par: 3, line: [[0, 0], [0, 23]], width: 0, green: 5, island: 10 },
-  { par: 5, line: [[0, 0], [0, 55], [18, 100], [18, 126]], width: 12, green: 6.5, water: [[4, 86, 6]], sand: [[25, 122, 2.4], [9, 58, 2.4]], slope: [0.2, 0.2] },
+  { par: 4, line: [[0, 0], [0, 70]], width: 12, green: 6, sand: [[-8, 66, 2.2]], hills: [[0, 0, 1.2, 9], [-9, 32, 1.4, 10], [8, 48, 1, 9], [14, 74, 2, 12]] },
+  { par: 3, line: [[0, 0], [0, 28]], width: 8, green: 5.5, water: [[0, 14, 5]], sand: [[7, 30, 2]], hills: [[0, -2, 2.1, 8], [-12, 30, 1.8, 9], [3, 38, 1.6, 9]] },
+  { par: 4, line: [[0, 0], [0, 50], [22, 82]], width: 12, green: 6, sand: [[9, 52, 2.6], [15, 86, 2]], slope: [0.25, 0], hills: [[0, 26, 1.6, 13], [-10, 56, 2.2, 11], [24, 62, 1.4, 10], [30, 90, 2, 11]] },
+  { par: 5, line: [[0, 0], [-4, 60], [0, 128]], width: 13, green: 6.5, water: [[11, 92, 6]], sand: [[-9, 124, 2.4]], hills: [[0, 0, 1.5, 10], [6, 34, 1.5, 12], [-12, 70, 2, 13], [-6, 104, 1.2, 10], [8, 136, 2.2, 12]] },
+  { par: 3, line: [[0, 0], [0, 36]], width: 9, green: 5.5, sand: [[-6.5, 34, 2], [6.5, 34, 2], [0, 43, 2]], slope: [0, -0.3], hills: [[0, 38, 1.8, 14], [-10, 14, 1.2, 8]] },
+  { par: 4, line: [[0, 0], [0, 46], [-20, 76]], width: 11, green: 6, water: [[-13, 44, 7]], sand: [[-26, 72, 2]], hills: [[0, 0, 1.6, 9], [8, 30, 1.6, 11], [4, 62, 2, 11], [-30, 84, 2, 11]] },
+  { par: 5, line: [[0, 0], [3, 56], [0, 116]], width: 9, green: 5.5, sand: [[8, 62, 2.2], [-6, 36, 2.2], [6, 118, 2]], slope: [-0.3, 0.1], hills: [[-8, 20, 1.6, 10], [10, 44, 1.8, 11], [-8, 78, 1.6, 12], [8, 96, 1.4, 10], [-8, 122, 1.8, 10]] },
+  { par: 3, line: [[0, 0], [0, 23]], width: 0, green: 5, island: 10, hills: [[0, -1, 2.4, 9], [-22, 28, 1.6, 8]] },
+  { par: 5, line: [[0, 0], [0, 55], [18, 100], [18, 126]], width: 12, green: 6.5, water: [[4, 86, 6]], sand: [[25, 122, 2.4], [9, 58, 2.4]], slope: [0.2, 0.2], hills: [[0, 0, 1.4, 9], [-8, 30, 1.8, 12], [-8, 66, 2, 12], [26, 92, 1.8, 11], [8, 118, 1.4, 9], [26, 134, 2, 11]] },
 ];
 
 const circle = (cx, cz, r, n = 20) => Array.from({ length: n }, (_, i) => [cx + Math.cos((i / n) * Math.PI * 2) * r, cz + Math.sin((i / n) * Math.PI * 2) * r]);
@@ -67,7 +68,7 @@ export function makeHole(def, no = 1) {
       if (clearOf(x, z, 2.5)) trees.push([x, z, +h.toFixed(2)]);
     }
   }
-  return { no, par: def.par, tee: [0, 0], pin: [pin[0], pin[1]], bounds, shapes, line, length: Math.round(length), trees };
+  return { no, par: def.par, tee: [0, 0], pin: [pin[0], pin[1]], bounds, shapes, hills: def.hills || [], line, length: Math.round(length), trees };
 }
 
 export const screenCourse = () => SCREEN_HOLES.map((d, i) => makeHole(d, i + 1));

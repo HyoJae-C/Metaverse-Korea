@@ -190,3 +190,38 @@ test('every word the screen golf panel uses is in English, and the shop is in Ga
   assert.equal(shop.district, 'gangnam');
   assert.equal(shop.products.length, 0);
 });
+
+// --- Hills ---
+import { heightAt, slopeAt, pullAt } from '../src/core/golf-physics.js';
+
+test('hills: a ball lands sooner on an upslope, runs on downhill, curls across a side slope, and always stops', () => {
+  const base = { par: 5, tee: [0, 0], pin: [0, 500], shapes: [{ k: 'fairway', p: [[-60, -5], [60, -5], [60, 200], [-60, 200]] }] };
+  const shot = { club: 'iron7', aim: 0, power: 1 };
+  const flat = simulateShot(base, tee, shot).end.z;
+  const up = simulateShot({ ...base, hills: [[0, 50, 4, 18]] }, tee, shot).end.z; // the ground rises towards the landing spot
+  const down = simulateShot({ ...base, hills: [[0, 14, 4, 18]] }, tee, shot); // it falls away there
+  assert.ok(up < flat - 0.5, `uphill ${up.toFixed(1)} < flat ${flat.toFixed(1)}`);
+  assert.ok(down.end.z > flat + 0.5, `downhill ${down.end.z.toFixed(1)} > flat ${flat.toFixed(1)}`);
+  const side = simulateShot({ ...base, hills: [[-10, 34, 3, 12]] }, tee, shot); // a mound on the east side: the ball runs off it to the west
+  assert.ok(side.end.x > 0.3, `curled ${side.end.x.toFixed(2)}`);
+  // The path follows the ground, and the height and slope agree.
+  const h = { ...base, hills: [[0, 30, 3, 10]] };
+  assert.equal(heightAt(h, 0, 30), 3);
+  assert.ok(slopeAt(h, 0, 25)[1] > 0 && slopeAt(h, 0, 35)[1] < 0);
+  assert.ok(pullAt(h, 0, 25)[1] < 0, 'pulled back down towards the tee');
+  const r = simulateShot(h, tee, { club: 'wedge', aim: 0, power: 1 });
+  const last = r.path[r.path.length - 1];
+  assert.ok(Math.abs(last[1] - heightAt(h, last[0], last[2])) < 1e-9);
+  for (const [x, y, z] of r.path) assert.ok(y >= heightAt(h, x, z) - 1e-6, 'never under the ground');
+});
+
+test('the screen course has hills on every hole, low at the water and gentle enough that a ball stops', () => {
+  for (const h of screenCourse()) {
+    assert.ok(h.hills.length >= 1, `hole ${h.no}`);
+    for (const s of h.shapes.filter((q) => q.k === 'water')) for (const [x, z] of s.p) assert.ok(heightAt(h, x, z) < 0.45, `hole ${h.no}: water on a hillside (${heightAt(h, x, z).toFixed(2)} m)`);
+    const xs = h.bounds.map((p) => p[0]), zs = h.bounds.map((p) => p[1]);
+    let steep = 0;
+    for (let x = Math.min(...xs); x <= Math.max(...xs); x += 1) for (let z = Math.min(...zs); z <= Math.max(...zs); z += 1) steep = Math.max(steep, Math.hypot(...pullAt(h, x, z, 'rough')));
+    assert.ok(steep < 1.45, `hole ${h.no}: steepest pull ${steep.toFixed(2)} m/s² (a green's grass holds 1.5)`);
+  }
+});

@@ -19,17 +19,19 @@
 import * as THREE from 'three';
 import { t } from '../core/i18n.js';
 import { won } from '../core/money.js';
-import { CLUBS, SURFACES, BALL_R, CUP_R, clubById, surfaceAt, distToPin, pickClub, powerFor, simulateShot, scoreName, maxStrokes } from '../core/golf-physics.js';
+import { CLUBS, SURFACES, BALL_R, CUP_R, clubById, surfaceAt, distToPin, pickClub, powerFor, simulateShot, scoreName, maxStrokes, heightAt, slopeAt, pullAt } from '../core/golf-physics.js';
 import { screenCourse, coursePar, windFor } from '../core/golf-holes.js';
 
 export const GOLF_FEE = 8000;
 const NOTE = { k: 'ledger.screenGolf' };
 const OFF = { x: 0, z: 600 }; // where the virtual hole stands in the room's scene: far behind the back wall
 const SWEET = 0.12; // the accuracy line on the gauge
+const AIM_PTS = 17; // the aim line follows the ground in this many points
 const GAUGE_SPEED = 0.8; // gauge lengths a second
 const REAL = 4; // shown metres per game metre
 const COL = { rough: '#3f7d3a', ob: '#2c5a2e', fairway: '#63b356', green: '#8bd672', bunker: '#e6d7a1', water: '#4aa3df', tee: '#7cc46a', sky: '#9fd3f7' };
-const LIFT = { fairway: 0.01, water: 0.014, green: 0.02, bunker: 0.024, tee: 0.028 };
+// Each kind of ground lies a little above the one under it (more than the hills' facets differ by).
+const LIFT = { rough: 0, fairway: 0.06, water: 0.08, green: 0.11, bunker: 0.13, tee: 0.15, mark: 0.2 };
 
 const STYLE = `
 .golf-panel { z-index: 7; max-height: min(78vh, 620px); overflow-y: auto; overscroll-behavior: contain; }
@@ -87,6 +89,36 @@ function flat(points, y) {
   const g = new THREE.ShapeGeometry(new THREE.Shape(points.map(([x, z]) => new THREE.Vector2(x, -z))));
   g.rotateX(-Math.PI / 2);
   g.translate(0, y, 0);
+  return g;
+}
+// The same piece laid over the hills: cut into triangles no longer than
+// `edge` metres, each corner at the ground's height there (plus `lift`).
+function drape(geo, hole, lift, edge = 2) {
+  const src = geo.index ? geo.toNonIndexed() : geo;
+  let p = Array.from(src.attributes.position.array);
+  if (src !== geo) src.dispose();
+  geo.dispose();
+  const longest = (a) => { let m = 0; for (let i = 0; i < a.length; i += 9) for (const [u, v] of [[0, 3], [3, 6], [6, 0]]) m = Math.max(m, Math.hypot(a[i + u] - a[i + v], a[i + u + 2] - a[i + v + 2])); return m; };
+  for (let n = 0; n < 8 && longest(p) > edge; n++) {
+    const q = [];
+    for (let i = 0; i < p.length; i += 9) {
+      const A = [p[i], 0, p[i + 2]], B = [p[i + 3], 0, p[i + 5]], C = [p[i + 6], 0, p[i + 8]];
+      const mid = (a, b) => [(a[0] + b[0]) / 2, 0, (a[2] + b[2]) / 2];
+      const ab = mid(A, B), bc = mid(B, C), ca = mid(C, A);
+      q.push(...A, ...ab, ...ca, ...ab, ...B, ...bc, ...ca, ...bc, ...C, ...ab, ...bc, ...ca);
+    }
+    p = q;
+  }
+  // Shaded by which way the ground faces (the sun low in the east), so the hills read.
+  const shade = new Float32Array(p.length);
+  for (let i = 0; i < p.length; i += 3) {
+    p[i + 1] = heightAt(hole, p[i], p[i + 2]) + lift;
+    const [gx, gz] = slopeAt(hole, p[i], p[i + 2]);
+    shade[i] = shade[i + 1] = shade[i + 2] = Math.max(0.68, Math.min(1.2, 1 + gx * 1.5 + gz * 0.8));
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(shade, 3));
   return g;
 }
 const realM = (d) => Math.round(d * REAL);
@@ -195,22 +227,31 @@ export function createScreenGolf(game) {
     };
     const xs = h.bounds.map((p) => p[0]), zs = h.bounds.map((p) => p[1]);
     const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cz = (Math.min(...zs) + Math.max(...zs)) / 2;
-    const far = new THREE.PlaneGeometry(900, 900).rotateX(-Math.PI / 2).translate(cx, -0.02, cz);
+    const far = new THREE.PlaneGeometry(900, 900).rotateX(-Math.PI / 2).translate(cx, -0.06, cz);
     mesh(far, COL.ob);
-    mesh(flat(h.bounds, 0.004), COL.rough);
-    for (const sh of h.shapes) mesh(flat(outline(sh), LIFT[sh.k] ?? 0.01), COL[sh.k]);
-    // Which way the green tilts: small arrows pointing downhill.
+    // The ground past the ropes rolls on a little way, so the hills don't end in a step.
+    const x0 = Math.min(...xs) - 30, x1 = Math.max(...xs) + 30, z0 = Math.min(...zs) - 30, z1 = Math.max(...zs) + 30;
+    const lit = { vertexColors: true };
+    mesh(drape(flat([[x0, z0], [x1, z0], [x1, z1], [x0, z1]], 0), h, -0.03, 4), COL.ob, lit);
+    mesh(drape(flat(h.bounds, 0), h, LIFT.rough, 3), COL.rough, lit);
+    for (const sh of h.shapes) mesh(drape(flat(outline(sh), 0), h, LIFT[sh.k] ?? 0.06), COL[sh.k], lit);
+    // Which way a putt will break: small arrows pointing downhill on the green.
     const green = h.shapes.find((q) => q.k === 'green');
-    if (green?.slope) {
-      const [sx, sz] = green.slope, len = Math.hypot(sx, sz), dx = sx / len, dz = sz / len, pos = [];
+    {
+      const pos = [];
       for (let x = -green.r + 1; x < green.r; x += 1.6) for (let z = -green.r + 1; z < green.r; z += 1.6) {
         if (Math.hypot(x, z) > green.r - 0.6) continue;
-        const ax = green.c[0] + x, az = green.c[1] + z, a = 0.42, w = 0.16;
-        pos.push(ax + dx * a, 0.034, az + dz * a, ax - dx * a * 0.5 - dz * w, 0.034, az - dz * a * 0.5 + dx * w, ax - dx * a * 0.5 + dz * w, 0.034, az - dz * a * 0.5 - dx * w);
+        const ax = green.c[0] + x, az = green.c[1] + z;
+        const [px, pz] = pullAt(h, ax, az, 'green'), len = Math.hypot(px, pz);
+        if (len < 0.07) continue; // (flat here)
+        const dx = px / len, dz = pz / len, a = Math.min(0.42, 0.2 + len * 0.5), w = 0.11, y = heightAt(h, ax, az) + LIFT.mark - 0.05;
+        pos.push(ax + dx * a, y, az + dz * a, ax - dx * a * 0.5 - dz * w, y, az - dz * a * 0.5 + dx * w, ax - dx * a * 0.5 + dz * w, y, az - dz * a * 0.5 - dx * w);
       }
-      const ag = new THREE.BufferGeometry();
-      ag.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-      mesh(ag, '#ffffff', { transparent: true, opacity: 0.55, side: THREE.DoubleSide });
+      if (pos.length) {
+        const ag = new THREE.BufferGeometry();
+        ag.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+        mesh(ag, '#ffffff', { transparent: true, opacity: 0.45, side: THREE.DoubleSide });
+      }
     }
     // Trees: one instanced cone and trunk each.
     const cone = new THREE.ConeGeometry(1, 1, 7), trunk = new THREE.CylinderGeometry(0.5, 0.6, 1, 6);
@@ -218,16 +259,18 @@ export function createScreenGolf(game) {
     const leaves = new THREE.InstancedMesh(cone, leafMat, h.trees.length), trunks = new THREE.InstancedMesh(trunk, trunkMat, h.trees.length);
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), c3 = new THREE.Color();
     h.trees.forEach(([x, z, th], i) => {
-      leaves.setMatrixAt(i, m4.compose(new THREE.Vector3(x, 0.5 + th * 0.5, z), q, new THREE.Vector3(th * 0.34, th, th * 0.34)));
+      const ty = heightAt(h, x, z);
+      leaves.setMatrixAt(i, m4.compose(new THREE.Vector3(x, ty + 0.5 + th * 0.5, z), q, new THREE.Vector3(th * 0.34, th, th * 0.34)));
       leaves.setColorAt(i, c3.set(i % 3 === 0 ? '#2f6e3a' : i % 3 === 1 ? '#3b8246' : '#275c33'));
-      trunks.setMatrixAt(i, m4.compose(new THREE.Vector3(x, 0.3, z), q, new THREE.Vector3(0.24, 0.6, 0.24)));
+      trunks.setMatrixAt(i, m4.compose(new THREE.Vector3(x, ty + 0.3, z), q, new THREE.Vector3(0.24, 0.6, 0.24)));
     });
     g.add(leaves, trunks);
     mats.push(leafMat, trunkMat); geos.push(cone, trunk);
     // The pin: a cup, a pole and a flag (drawn thicker from far away).
-    mesh(new THREE.CircleGeometry(CUP_R, 16).rotateX(-Math.PI / 2).translate(h.pin[0], 0.03, h.pin[1]), '#1a2a1c');
+    const pinY = heightAt(h, h.pin[0], h.pin[1]);
+    mesh(new THREE.CircleGeometry(CUP_R, 16).rotateX(-Math.PI / 2).translate(h.pin[0], pinY + LIFT.mark - 0.06, h.pin[1]), '#1a2a1c');
     const pole = mesh(new THREE.CylinderGeometry(0.025, 0.025, 2, 6).translate(0, 1, 0), '#f4f4f4');
-    pole.position.set(h.pin[0], 0, h.pin[1]);
+    pole.position.set(h.pin[0], pinY, h.pin[1]);
     const flag = mesh(new THREE.PlaneGeometry(0.6, 0.36).translate(0.3, 1.8, 0), '#ff4d5e', { side: THREE.DoubleSide });
     flag.position.copy(pole.position);
     // The ball, its trail, the aim line and where the shot should land.
@@ -237,7 +280,7 @@ export function createScreenGolf(game) {
     const trail = new THREE.Line(trailGeo, new THREE.LineBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.7 }));
     trail.frustumCulled = false;
     const lineGeo = new THREE.BufferGeometry();
-    lineGeo.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(6), 3));
+    lineGeo.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(3 * AIM_PTS), 3));
     const line = new THREE.Line(lineGeo, new THREE.LineBasicMaterial({ color: '#fff07a' }));
     line.frustumCulled = false;
     g.add(trail, line);
@@ -492,7 +535,7 @@ export function createScreenGolf(game) {
     clock += dt;
     if (!ui.msg.hidden && clock > msgUntil) ui.msg.hidden = true;
     const h = hole();
-    let bx = round.at.x, by = 0, bz = round.at.z;
+    let bx = round.at.x, bz = round.at.z, by = heightAt(h, bx, bz);
     if (s.mode === 'aim') {
       if (aimHold) s.aim -= aimHold * dt * (s.club === 'putter' ? 0.25 : 0.7);
     } else if (s.mode === 'power') {
@@ -507,16 +550,16 @@ export function createScreenGolf(game) {
       s.t += dt;
       const path = s.r.path, f = Math.min(path.length - 1, s.t * 30), i = Math.floor(f), j = Math.min(path.length - 1, i + 1), u = f - i;
       bx = path[i][0] + (path[j][0] - path[i][0]) * u; by = path[i][1] + (path[j][1] - path[i][1]) * u; bz = path[i][2] + (path[j][2] - path[i][2]) * u;
-      if (!s.heard && i > 4 && by <= 0.001) { s.heard = true; if (s.club !== 'putter') game.sfx?.bump?.(0.3, 0.5); }
+      if (!s.heard && i > 4 && by <= heightAt(h, bx, bz) + 0.001) { s.heard = true; if (s.club !== 'putter') game.sfx?.bump?.(0.3, 0.5); }
       const arr = view.trailGeo.attributes.position.array, n = Math.min(i + 1, 1399);
-      for (let k = 0; k < n; k++) { arr[k * 3] = path[k][0]; arr[k * 3 + 1] = path[k][1] + BALL_R; arr[k * 3 + 2] = path[k][2]; }
-      arr[n * 3] = bx; arr[n * 3 + 1] = by + BALL_R; arr[n * 3 + 2] = bz;
+      for (let k = 0; k < n; k++) { arr[k * 3] = path[k][0]; arr[k * 3 + 1] = path[k][1] + BALL_R + 0.1; arr[k * 3 + 2] = path[k][2]; }
+      arr[n * 3] = bx; arr[n * 3 + 1] = by + BALL_R + 0.1; arr[n * 3 + 2] = bz;
       view.trailGeo.setDrawRange(0, n + 1);
       view.trailGeo.attributes.position.needsUpdate = true;
       if (f >= path.length - 1) { s.ball = { x: bx, z: bz }; landed(); }
     } else if (s.mode === 'rest' || s.mode === 'done') {
       const e = s.r.holed || !s.r.penalty ? (s.r.holed ? { x: h.pin[0], z: h.pin[1] } : s.ball || s.r.end) : s.ball;
-      bx = e.x; bz = e.z;
+      bx = e.x; bz = e.z; by = heightAt(h, bx, bz);
       s.wait -= dt;
       if (s.wait <= 0) { if (s.mode === 'done') { nextHole(); return; } setShot(); return; }
     }
@@ -524,7 +567,7 @@ export function createScreenGolf(game) {
     const flying = s.mode === 'fly' || s.mode === 'rest' || s.mode === 'done';
     view.trail.visible = flying;
     view.ball.visible = !(s.mode === 'done' && s.r?.holed);
-    view.ball.position.set(bx, by + BALL_R, bz);
+    view.ball.position.set(bx, by + BALL_R + 0.1, bz); // (on top of the grass's lift)
     const aimed = !flying;
     view.line.visible = view.ring.visible = aimed;
     const dirX = Math.sin(s.aim), dirZ = Math.cos(s.aim);
@@ -533,9 +576,12 @@ export function createScreenGolf(game) {
       const power = s.mode === 'accuracy' ? s.power : s.mode === 'power' ? Math.max(0.05, (s.p - SWEET) / (1 - SWEET)) : 1;
       const d = putt ? Math.min(c.roll * power * power, s.mode === 'aim' ? distToPin(h, bx, bz) + 1 : 99) : c.carry * lieOf(s.kind) * power;
       const arr = view.lineGeo.attributes.position.array;
-      arr[0] = bx; arr[1] = 0.05; arr[2] = bz; arr[3] = bx + dirX * d; arr[4] = 0.05; arr[5] = bz + dirZ * d;
+      for (let k = 0; k < AIM_PTS; k++) {
+        const x = bx + (dirX * d * k) / (AIM_PTS - 1), z = bz + (dirZ * d * k) / (AIM_PTS - 1);
+        arr[k * 3] = x; arr[k * 3 + 1] = heightAt(h, x, z) + LIFT.mark; arr[k * 3 + 2] = z;
+      }
       view.lineGeo.attributes.position.needsUpdate = true;
-      view.ring.position.set(bx + dirX * d, 0.045, bz + dirZ * d);
+      view.ring.position.set(bx + dirX * d, heightAt(h, bx + dirX * d, bz + dirZ * d) + LIFT.mark, bz + dirZ * d);
       view.ring.scale.setScalar(putt ? 0.3 : 1 + d / 40);
     }
     // The camera: behind the ball on the aim line; following the ball in the air.
@@ -543,17 +589,21 @@ export function createScreenGolf(game) {
     const back = putt ? 3.2 : 5.5, up = putt ? 1.7 : 2.4;
     const want = new THREE.Vector3(), look = new THREE.Vector3();
     if (!flying) {
-      want.set(round.at.x - dirX * back, up, round.at.z - dirZ * back);
-      look.set(round.at.x + dirX * (putt ? 4 : 14), 0.4, round.at.z + dirZ * (putt ? 4 : 14));
+      const ahead = putt ? 4 : 14;
+      want.set(round.at.x - dirX * back, by + up, round.at.z - dirZ * back);
+      look.set(round.at.x + dirX * ahead, (by + heightAt(h, round.at.x + dirX * ahead, round.at.z + dirZ * ahead)) / 2 + 0.4, round.at.z + dirZ * ahead);
     } else {
       const fromD = Math.hypot(bx - s.from.x, bz - s.from.z);
       const lag = putt ? Math.min(fromD, 2) : Math.min(fromD * 0.85, 9);
-      want.set(bx - dirX * (lag + (putt ? 3 : 2)), up + by * 0.55 + (putt ? 0 : Math.min(fromD * 0.05, 2)), bz - dirZ * (lag + (putt ? 3 : 2)));
-      look.set(bx, by * 0.8 + 0.2, bz);
+      const startY = heightAt(h, s.from.x, s.from.z);
+      want.set(bx - dirX * (lag + (putt ? 3 : 2)), startY + up + Math.max(0, by - startY) * 0.55 + (putt ? 0 : Math.min(fromD * 0.05, 2)), bz - dirZ * (lag + (putt ? 3 : 2)));
+      look.set(bx, by + 0.2, bz);
     }
+    want.y = Math.max(want.y, heightAt(h, want.x, want.z) + 1.1); // (never inside a hill)
     const ease = view.fresh ? 1 : 1 - Math.exp(-dt * (flying ? 5 : 8));
     view.fresh = false;
     view.cam.lerp(want, ease); view.look.lerp(look, ease);
+    view.cam.y = Math.max(view.cam.y, heightAt(h, view.cam.x, view.cam.z) + 0.7);
     const cam = game.camera;
     cam.position.set(OFF.x + view.cam.x, view.cam.y, OFF.z + view.cam.z);
     cam.lookAt(OFF.x + view.look.x, view.look.y, OFF.z + view.look.z);
