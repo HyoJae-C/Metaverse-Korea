@@ -206,7 +206,9 @@ function torso(out, o) {
     ], { power: 2.2 });
   }
   const front = (z) => 0.24 + bulk + z;
-  if (o.placket) box(out, [0, 0.86, front(0.0)], [0.05, 0.42, 0.02], o.placket, [['spine', 0.5], ['chest', 0.5]]);
+  // A strip down the front from the hem (or 0.65 under a coat) to 1.07.
+  const strip = (bottom, top = 1.07) => [(bottom + top) / 2, top - bottom];
+  if (o.placket) { const [y, h] = strip(o.coat ? 0.65 : Math.max(0.65, o.hem)); box(out, [0, y, front(0.0)], [0.05, h, 0.02], o.placket, [['spine', 0.5], ['chest', 0.5]]); }
   const chestW = [['spine', 0.4], ['chest', 0.6]];
   if (o.panel) { // an open front: the shirt under it shows in a V at the neck
     const bottom = o.coat ? 0.6 : o.hem + 0.01, vy = o.lapel ? 0.88 : 0.98;
@@ -251,9 +253,12 @@ function torso(out, o) {
     { c: [0, 0.66, 0.01], u: [1, 0, 0], v: [0, 0, 1], ru: 0.306 + bulk, rv: 0.234 + bulk, role: o.belt, w: chain(TORSO, 0.66) },
   ], { power: 2.5 });
   if (o.belt && o.buckle) box(out, [0, 0.63, front(0.014)], [0.08, 0.075, 0.016], o.buckle, chain(TORSO, 0.63)); // a square buckle on the front
-  if (o.pocket) plate(out, [[-0.15, 0.64], [0.15, 0.64], [0.15, 0.7], [0.1, 0.79], [-0.1, 0.79], [-0.15, 0.7]], { z: front(-0.012), depth: 0.024, role: o.pocket, w: [['spine', 1]] });
+  if (o.pocket) { // a kangaroo pocket just above the hem's band
+    const b = o.hem + 0.08;
+    plate(out, [[-0.15, b], [0.15, b], [0.15, b + 0.06], [0.1, b + 0.15], [-0.1, b + 0.15], [-0.15, b + 0.06]], { z: front(-0.012), depth: 0.024, role: o.pocket, w: [['spine', 1]] });
+  }
   if (o.badge) box(out, [0.1, 0.98, front(-0.012)], [0.09, 0.09, 0.02], o.badge, [['chest', 1]]); // a chest logo or number
-  if (o.zip) box(out, [0, 0.82, front(0.012)], [0.018, 0.56, 0.02], o.zip, [['spine', 0.5], ['chest', 0.5]]);
+  if (o.zip) { const [y, h] = strip(o.coat ? 0.54 : Math.max(0.54, o.hem - 0.06), 1.1); box(out, [0, y, front(0.012)], [0.018, h, 0.02], o.zip, [['spine', 0.5], ['chest', 0.5]]); }
   // A fishing vest's pockets: two on the chest, two bigger ones below, each
   // side of the zip.
   if (o.pockets) for (const sx of [-1, 1]) {
