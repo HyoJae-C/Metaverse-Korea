@@ -14,12 +14,36 @@
 import { t } from '../core/i18n.js';
 import { won } from '../core/money.js';
 import { newOpId } from '../core/wallet.js';
-import { ESCAPE_ROOMS, INKS, INK_COLOR, KEY_PROPS, PIECE_PROPS, PUZZLES, LocalEscape, SupabaseEscape, clockText, has, ready } from '../core/escape-rules.js';
+import { ESCAPE, ESCAPE_ROOMS, INKS, INK_COLOR, KEY_PROPS, PIECE_PROPS, PUZZLES, LocalEscape, SupabaseEscape, clockText, has, ready } from '../core/escape-rules.js';
 
 const ROOM = 'press';
 const POLL_MS = 2500;
 
 const STYLE = `
+.esc-splash { position: fixed; inset: 0; z-index: 4000; display: grid; place-items: center; overflow: hidden; background: #17140f; color: #fff; text-align: center; font-family: inherit; animation: esc-in .35s ease-out; }
+.esc-splash::before { content: ''; position: absolute; left: 50%; top: 50%; width: 220vmax; height: 220vmax; margin: -110vmax 0 0 -110vmax; background: repeating-conic-gradient(#2b2418 0 10deg, #3a2f1a 10deg 20deg); animation: esc-spin 40s linear infinite; }
+.esc-splash::after { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at 50% 45%, transparent 0 30%, rgba(0, 0, 0, .78) 85%); }
+.esc-splash > div { position: relative; z-index: 1; padding: 20px; max-width: 640px; }
+.esc-splash .key { font-size: clamp(54px, 13vmin, 96px); display: block; animation: esc-bob 1.4s ease-in-out infinite; }
+.esc-splash small { display: block; letter-spacing: .34em; font-weight: 800; color: #f5c518; font-size: clamp(12px, 2.6vmin, 18px); }
+.esc-splash h1 { margin: 6px 0 2px; font-size: clamp(38px, 11vmin, 86px); line-height: 1.05; font-weight: 900; color: #f5c518; text-shadow: 0 4px 0 #8a5a00, 0 5px 0 #000, 3px 0 0 #000, -3px 0 0 #000, 0 -3px 0 #000, 0 10px 18px rgba(0, 0, 0, .6); animation: esc-pop .6s cubic-bezier(.2, 1.6, .4, 1) both; }
+.esc-splash h2 { margin: 0 0 12px; font-size: clamp(20px, 5vmin, 36px); font-weight: 900; text-shadow: 0 3px 0 #000; }
+.esc-splash p { margin: 0 auto 14px; max-width: 30em; font-size: clamp(14px, 2.8vmin, 18px); opacity: .92; }
+.esc-splash .facts { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; margin-bottom: 20px; }
+.esc-splash .facts span { background: rgba(0, 0, 0, .5); border: 2px solid #f5c518; border-radius: 999px; padding: 4px 12px; font-weight: 800; }
+.esc-splash button { font: inherit; font-weight: 900; font-size: clamp(20px, 5vmin, 30px); color: #2a1a00; background: linear-gradient(#ffe066, #f5a623); border: 4px solid #000; border-radius: 18px; padding: 12px 44px; box-shadow: 0 6px 0 #000; cursor: pointer; animation: esc-pulse 1s ease-in-out infinite; }
+.esc-splash button:active { transform: translateY(4px); box-shadow: 0 2px 0 #000; }
+.esc-splash.go { background: transparent; pointer-events: none; animation: esc-go 1.7s ease-out forwards; }
+.esc-splash.go::before { opacity: .55; }
+.esc-splash.out { opacity: 0; transition: opacity .3s; }
+.esc-memo textarea { width: 100%; min-height: 170px; box-sizing: border-box; border: 2px solid #d8c9a8; border-radius: 12px; padding: 10px 12px; font: inherit; font-size: 16px; line-height: 1.5; background: repeating-linear-gradient(#fffdf4 0 23px, #e9e0c8 23px 24px); resize: vertical; }
+@keyframes esc-in { from { opacity: 0; transform: scale(1.15); } }
+@keyframes esc-spin { to { transform: rotate(360deg); } }
+@keyframes esc-bob { 50% { transform: translateY(-10px) rotate(-8deg); } }
+@keyframes esc-pop { from { transform: scale(.2) rotate(-8deg); opacity: 0; } }
+@keyframes esc-pulse { 50% { transform: scale(1.06); } }
+@keyframes esc-go { 0% { opacity: 0; transform: scale(.6); } 15% { opacity: 1; transform: scale(1.05); } 75% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1.5); } }
+@media (prefers-reduced-motion: reduce) { .esc-splash, .esc-splash * , .esc-splash::before { animation: none !important; } .esc-splash.go { animation: esc-go 1.7s linear forwards !important; } }
 .esc-panel { z-index: 7; max-height: min(80vh, 660px); overflow-y: auto; overscroll-behavior: contain; }
 .esc-panel h3 { margin: 0 36px 8px 0; }
 .esc-facts { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 10px; }
@@ -103,9 +127,9 @@ export function createEscapeRoom(game) {
   panel.hidden = true;
   const hud = el('div', 'esc-hud');
   hud.hidden = true;
-  const clock = el('span', 'clock'), dots = el('span', 'dots'), hintBtn = el('button', null, '💡'), quitBtn = el('button', null, '🏳️');
+  const clock = el('span', 'clock'), dots = el('span', 'dots'), hintBtn = el('button', null, '💡'), memoBtn = el('button', null, '📝'), quitBtn = el('button', null, '🏳️');
   for (let i = 0; i < PUZZLES; i++) dots.append(el('i'));
-  hud.append(clock, dots, hintBtn, quitBtn);
+  hud.append(clock, dots, hintBtn, memoBtn, quitBtn);
   const root = document.getElementById('hud') || document.body;
   root.append(panel, hud);
 
@@ -155,6 +179,53 @@ export function createEscapeRoom(game) {
     else if (playing()) b.set({ open: [game.me.root.position.z > b.layout.walls[0] - 0.9, unlocked(r), has(r.done, 6)], levers: has(r.done, 7) ? [true, true] : [0, 1].map((i) => !!r.levers?.[i] || now - pulled[i] < 3000), power: r.step >= 3 || has(r.done, 7), safe: has(r.done, 8), out: false });
     else b.set({ open: [false, false, false], levers: [false, false], power: false, safe: false, out: false });
   }
+  // The title screen (Yozi 2026-12-10: "ta-da! the whole screen changes, as
+  // if a game has started, like a Flash game"): over everything the moment
+  // you walk in, until START is pressed; and a flash of "start!" when the
+  // game itself begins. Only a picture: the desk and the clock are as before.
+  let splashEl = null;
+  function endSplash() {
+    const s = splashEl;
+    if (!s) return;
+    splashEl = null;
+    s.classList.add('out');
+    setTimeout(() => s.remove(), 320);
+  }
+  function splash(go = false) {
+    endSplash();
+    const s = (splashEl = el('div', 'esc-splash' + (go ? ' go' : '')));
+    const box = el('div');
+    if (go) box.append(el('h1', null, t('escape.intro.go')), el('h2', null, '⏱ ' + clockText(Math.max(0, leftMs()))));
+    else {
+      const facts = el('div', 'facts');
+      facts.append(el('span', null, `⏱ ${ESCAPE.mins}:00`), el('span', null, `🧩 ${PUZZLES}`), el('span', null, `👥 1–${ESCAPE.max}`));
+      const start = el('button', null, '▶ ' + t('escape.intro.start'));
+      start.onclick = () => { game.sfx?.reveal?.(); endSplash(); };
+      box.append(el('span', 'key', '🗝️'), el('small', null, 'ESCAPE ROOM'), el('h1', null, t('escape.title')), el('h2', null, t('escape.intro.name')), el('p', null, t('escape.intro.line')), facts, start);
+    }
+    s.append(box);
+    document.body.append(s);
+    if (go) { game.sfx?.reveal?.(true); setTimeout(() => { if (splashEl === s) endSplash(); }, 1700); }
+    else game.sfx?.door?.();
+  }
+  // My own notes for this game (Yozi 2026-12-10: "a memo pad"): kept in
+  // this browser while the game lasts, seen by nobody else.
+  const memoKey = () => 'esc-memo-' + (run()?.id || '');
+  function showMemo() {
+    if (!playing()) return;
+    view = { kind: 'memo', typing: true };
+    frame('📝 ' + t('escape.memo'));
+    const box = el('div', 'esc-memo'), area = el('textarea');
+    area.maxLength = 600;
+    area.placeholder = t('escape.memo.hint');
+    try { area.value = sessionStorage.getItem(memoKey()) || ''; } catch { /* no storage: the memo lasts while it is open */ }
+    area.oninput = () => { try { sessionStorage.setItem(memoKey(), area.value); } catch { /* ignore */ } };
+    for (const ev of ['keydown', 'keyup', 'keypress']) area.addEventListener(ev, (e) => e.stopPropagation()); // (typing is not walking)
+    box.append(area);
+    panel.append(box);
+  }
+  memoBtn.onclick = () => (view?.kind === 'memo' ? close() : showMemo());
+  memoBtn.title = t('escape.memo');
   // The game's own music (Yozi 2026-12-10), played by the game's music
   // player from a recipe (core/music.js: no audio file): slow and curious, a
   // music box over a low pad and a clock's tick; in the last five minutes
@@ -324,7 +395,8 @@ export function createEscapeRoom(game) {
     close();
     lastState = 'playing'; lastDone = 0; // (the first look at the game is no news)
     await refresh();
-    game.toast(t('escape.go'));
+    splash(true);
+    setTimeout(() => { if (playing()) game.toast(t('escape.go')); }, 1800); // (after the flash)
   }
 
   // --- What a clue looks like ----------------------------------------------
@@ -871,9 +943,10 @@ export function createEscapeRoom(game) {
     close,
     action,
     // Walking in: a game I left is still running (or its keepsake is due).
-    enter() { lastState = null; lastDone = -1; dress(); refresh(); },
+    enter() { lastState = null; lastDone = -1; dress(); splash(); refresh().then(() => { if (playing()) endSplash(); }); }, // (a game still running: straight back in)
     leave() {
       close();
+      endSplash();
       tune(false);
       hud.hidden = true;
       clearInterval(pollTimer); clearInterval(clockTimer);
@@ -881,6 +954,7 @@ export function createEscapeRoom(game) {
     },
     openDesk,
     // (tests)
+    get splash() { return splashEl ? (splashEl.classList.contains('go') ? 'go' : 'title') : null; },
     get tune() { return game.music?.track?.id; },
     get y() { return game.me.root.position.y; },
     get feet() { const L = room()?.layout; return L ? Object.fromEntries([...footprints(L)].map(([id, r]) => [id, [r.x1, r.x2, r.z1, r.z2].map((v) => Math.round(v * 10) / 10)])) : null; },

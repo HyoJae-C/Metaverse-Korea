@@ -33,6 +33,11 @@ try {
   await page.waitForFunction(() => !!__mk.clerkAt(), null, { timeout: 20000 });
   await shot('lobby');
   await page.waitForFunction(() => __mk.escape.loaded && !!__mk.escape.layout, null, { timeout: 20000 });
+  // Walking in: the title screen, over everything, until START.
+  await page.waitForSelector('.esc-splash button', { timeout: 10000 });
+  await shot('title');
+  await page.evaluate(() => document.querySelector('.esc-splash button').click()); // (it pulses: never "stable" to click)
+  await page.waitForFunction(() => !document.querySelector('.esc-splash'), null, { timeout: 5000 });
   const L = await page.evaluate(() => __mk.escape.layout);
   // Something to investigate by the door: the old posters.
   const poster = L.props.find((q) => q.id === 'poster');
@@ -53,6 +58,18 @@ try {
   const paid = before - await page.evaluate(() => __mk.wallet.coins);
   if (paid !== 5000) throw new Error('the game cost ' + paid);
 
+  // The game begins with a flash of "start!" that goes by itself.
+  if (await page.evaluate(() => __mk.escape.splash) !== 'go') throw new Error('no start flash');
+  await shot('go');
+  await page.waitForFunction(() => !document.querySelector('.esc-splash'), null, { timeout: 5000 });
+  // The memo pad keeps what I write while the game lasts.
+  await page.click('.esc-hud button:text-is("📝")');
+  await page.fill('.esc-memo textarea', '5845 / TNIRP');
+  await shot('memo');
+  await page.click('.esc-hud button:text-is("📝")');
+  await page.click('.esc-hud button:text-is("📝")');
+  if (await page.inputValue('.esc-memo textarea') !== '5845 / TNIRP') throw new Error('the memo was not kept');
+  await page.evaluate(() => __mk.escape.close());
   const done = () => page.evaluate(() => __mk.escape.state.run.done);
   // The game has its own music (when music is on), and the street's comes back after.
   if (!await page.evaluate(() => __mk.music().on)) await page.evaluate(() => document.getElementById('music-btn').click());

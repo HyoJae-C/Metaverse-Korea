@@ -588,10 +588,12 @@ export function buildEscapePress(store, ROOM, EXIT) {
   outLamp.position.set(2.3, 2.45 - DROP, -Z0 + 0.12);
   scene.add(outLamp);
 
+  let mineZone = 0; // the room I am in
   const zoneOf = (z) => (z > L.walls[0] ? 0 : z > L.walls[1] ? 1 : z > L.walls[2] ? 2 : 3);
   function tick(dt, pos) {
     if (pos) {
       const mine = zoneOf(pos.z);
+      mineZone = mine;
       faceGroups.forEach((g, i) => { g.visible = i === mine; });
       frameGroups.forEach((g, i) => { g.visible = mine <= i; });
       lids.forEach((m, i) => { m.visible = i > mine; });
@@ -623,6 +625,9 @@ export function buildEscapePress(store, ROOM, EXIT) {
   for (const v of visitors) block(v.x, v.z, 0.6, 0.6);
   return {
     scene, products: [], colliders, turntable: null, room: ROOM, exit: EXIT, seats: [],
+    // The camera stays in the room I am in (Yozi 2026-12-10: turning the view
+    // put it behind a wall, looking in from the next room).
+    camBlocked: (x, z) => Math.abs(x) > W / 2 - 0.3 || z < zones[mineZone][0] + 0.3 || z > zones[mineZone][1] - 0.3,
     // How high the floor is: 0 upstairs, down the steps, DROP lower in the basement.
     floorAt: (x, z) => (z >= STAIR[0] ? 0 : z <= STAIR[1] || Math.abs(x) > HALF + 0.1 ? -DROP : -DROP * Math.min(1, (STAIR[0] - z + run * 0.5) / (STAIR[0] - STAIR[1] + run * 0.5))),
     clerk: { x: L.desk.x, z: L.desk.z, ry: -Math.PI / 2 }, // the owner, behind the desk
