@@ -210,6 +210,14 @@ try {
   await page.click('.esc-panel .primary'); // back to the desk
   await page.waitForFunction((z) => __mk.me()[1] > z, L.walls[0], { timeout: 5000 });
   if (errors.length) throw new Error('page errors: ' + errors.join(' | '));
+  // The notebook's page: no button without the server's word (this game is the browser's own), and the page itself draws.
+  await page.evaluate(() => { __mk.escape.close(); document.getElementById('notes-btn').click(); });
+  await page.waitForTimeout(800);
+  if (!await page.evaluate(() => document.getElementById('escbook-btn').hidden)) throw new Error('the notebook offers the escape page offline');
+  await page.evaluate(() => { document.getElementById('notes-panel').hidden = true; return __mk.escapeBook.show(); });
+  await page.waitForFunction(() => __mk.escapeBook.open && !!document.querySelector('.esc-book-room'), null, { timeout: 5000 });
+  await shot('book');
+  await page.evaluate(() => __mk.escapeBook.close());
   ok = true;
   console.log('escape room: out with 3 stars, paid 5,000');
 } catch (e) {
