@@ -766,6 +766,7 @@ export const KO = {
   'map.favSpot': '내가 저장한 곳',
   'map.favNear': '{name} 근처',
   'map.favFull': '내 장소가 가득 찼어요 ({n}개). 하나를 먼저 빼 주세요.',
+  'map.peekWalk': '걸어가기',
   'guide.to': '{label} · {m}m',
   'guide.arrived': '{label}에 도착했어요',
   'cat.cafe': '카페',

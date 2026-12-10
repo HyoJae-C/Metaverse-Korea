@@ -766,6 +766,7 @@ export const VI = {
   'map.favSpot': 'Chỗ tôi đã lưu',
   'map.favNear': 'Gần {name}',
   'map.favFull': 'Danh sách đã đầy ({n}). Hãy bỏ bớt một chỗ.',
+  'map.peekWalk': 'Đi bộ tới đó',
   'guide.to': '{label} · {m} m',
   'guide.arrived': 'Bạn đã đến {label}',
   'cat.cafe': 'Quán cà phê',

@@ -765,6 +765,7 @@ export const EN = {
   'map.favSpot': 'My spot',
   'map.favNear': 'Near {name}',
   'map.favFull': 'My places is full ({n}). Remove one first.',
+  'map.peekWalk': 'Walk there',
   'guide.to': '{label} · {m} m',
   'guide.arrived': 'You have arrived at {label}',
   'cat.cafe': 'Café',

@@ -764,6 +764,7 @@ export const TH = {
   'map.favSpot': 'จุดที่ฉันบันทึก',
   'map.favNear': 'ใกล้ {name}',
   'map.favFull': 'สถานที่ของฉันเต็มแล้ว ({n}) เอาออกก่อนหนึ่งที่',
+  'map.peekWalk': 'เดินไปที่นั่น',
   'guide.to': '{label} · {m} ม.',
   'guide.arrived': 'คุณมาถึง {label} แล้ว',
   'cat.cafe': 'คาเฟ่',

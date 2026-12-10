@@ -766,6 +766,7 @@ export const ID = {
   'map.favSpot': 'Tempat simpananku',
   'map.favNear': 'Dekat {name}',
   'map.favFull': 'Tempatku sudah penuh ({n}). Hapus satu dulu.',
+  'map.peekWalk': 'Jalan ke sana',
   'guide.to': '{label} · {m} m',
   'guide.arrived': 'Kamu sudah sampai di {label}',
   'cat.cafe': 'Kafe',

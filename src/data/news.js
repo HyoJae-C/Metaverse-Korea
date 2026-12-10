@@ -5,6 +5,19 @@
 // language (繁體中文 is made from zh; a language left out reads the English).
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
+  { d: '2026-12-11', e: '📍', t: {
+    en: "Map search: tap a place to see where it is first, then walk or take a taxi",
+    ko: "지도 검색: 장소를 누르면 어디 있는지 먼저 보여 줘요. 그다음 걸어가기나 택시를 고르세요",
+    ja: "地図検索：場所をタップすると、まずどこにあるか表示。そのあと歩くかタクシーを選べます",
+    zh: "地图搜索：点一个地点会先显示它在哪里，再选择步行或打车",
+    es: "Búsqueda en el mapa: toca un lugar y verás primero dónde está; luego ve a pie o en taxi",
+    fr: "Recherche sur la carte : touchez un lieu pour voir d'abord où il est, puis allez-y à pied ou en taxi",
+    id: "Cari di peta: ketuk tempat untuk melihat lokasinya dulu, lalu jalan kaki atau naik taksi",
+    th: "ค้นหาบนแผนที่: แตะสถานที่เพื่อดูก่อนว่าอยู่ตรงไหน แล้วค่อยเลือกเดินหรือนั่งแท็กซี่",
+    vi: "Tìm trên bản đồ: chạm vào một nơi để xem nó ở đâu trước, rồi đi bộ hoặc đi taxi",
+    pt: "Busca no mapa: toque num lugar para ver primeiro onde fica, depois vá a pé ou de táxi",
+    ar: "البحث في الخريطة: اضغط على مكان لترى أين هو أولًا، ثم امشِ أو خذ سيارة أجرة",
+  } },
   { d: '2026-12-10', e: '🍓', t: {
     en: "Kkuljam Pajamas in Gangnam: fruit pajamas, and a body pillow to hug in bed",
     ko: "강남에 꿀잠 파자마 오픈: 딸기·수박·바나나·사과 파자마와 침대에서 끌어안는 롱 베개",
@@ -147,18 +160,5 @@ export const NEWS = [
     vi: "Board game: lỡ bấm ✕ hay nút quay lại không bị thoát ngay nữa. Game sẽ hỏi trước",
     pt: "Jogos de tabuleiro: tocar ✕ ou voltar sem querer não te tira mais do jogo. Ele pergunta antes",
     ar: "ألعاب الطاولة: الضغط على ✕ أو زر الرجوع بالخطأ لا يخرجك فورًا. تسألك اللعبة أولًا",
-  } },
-  { d: '2026-12-08', e: '🎄', t: {
-    en: "Christmas Home Pop-up in Seongsu until 30 Dec: a wreath, a mini tree to dress up and neon signs",
-    ko: "성수에 크리스마스 홈 팝업 오픈(12월 30일까지): 리스, 장식과 불빛을 거는 미니 트리, 벽 네온사인",
-    ja: "聖水にクリスマスホームポップアップ（12月30日まで）：リース、飾りとライトを付けるミニツリー、壁のネオンサイン",
-    zh: "圣水圣诞家居快闪店开张（至12月30日）：花环、可挂饰品和灯串的迷你圣诞树、墙面霓虹灯牌",
-    es: "Christmas Home Pop-up en Seongsu hasta el 30/12: corona, mini árbol para decorar y neones",
-    fr: "Christmas Home Pop-up à Seongsu jusqu'au 30/12 : couronne, mini sapin à décorer et néons",
-    id: "Christmas Home Pop-up di Seongsu sampai 30 Des: karangan, pohon mini untuk dihias, dan neon",
-    th: "Christmas Home Pop-up ที่ซองซูถึง 30 ธ.ค.: พวงหรีด ต้นคริสต์มาสจิ๋ว และป้ายนีออน",
-    vi: "Christmas Home Pop-up ở Seongsu đến 30/12: vòng hoa, cây thông mini để trang trí, biển neon",
-    pt: "Christmas Home Pop-up em Seongsu até 30/12: guirlanda, mini árvore para enfeitar e neons",
-    ar: "Christmas Home Pop-up في سونغسو حتى 30 ديسمبر: إكليل وشجرة صغيرة للتزيين ولافتات نيون",
   } },
 ];
