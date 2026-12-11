@@ -212,7 +212,9 @@ export function boardWhen(mk, at = new Date()) {
 export const dayText = (d) => { const m = /^\d{4}-(\d\d)-(\d\d)(?:[ T](\d\d:\d\d))?/.exec(String(d || '')); return m ? `${+m[1]}/${+m[2]}${m[3] ? ' ' + m[3] : ''}` : ''; };
 
 const CSS = `
-.invest-panel { z-index: 7; }
+.invest-panel { z-index: 7; overflow-y: auto; overscroll-behavior: contain; /* (a long board scrolls: it grew past a phone's top, the first rows cut off) */
+  max-height: calc(100vh - 28px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  max-height: calc(100dvh - 28px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); box-sizing: border-box; }
 .invest-panel h3 { margin: 0 36px 8px 0; }
 .invest-bal { margin: 0 0 6px; font-weight: 700; }
 .invest-rows { display: flex; flex-direction: column; gap: 4px; margin: 6px 0; }
@@ -297,6 +299,7 @@ export class InvestUI {
     x.onclick = () => this.close();
     this.panel.replaceChildren(x, el('h3', null, '📈 ' + place), ...body);
     this.panel.hidden = false;
+    this.panel.scrollTop = 0; // (each page opens at its top)
   }
 
   asking(place) { this._frame(place, el('p', 'order-hint', L(INVEST_TEXT.asking))); }

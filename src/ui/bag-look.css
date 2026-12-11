@@ -2,64 +2,164 @@
    windows (ui/buy-look.css): ink outline, cream card, a brown leather flap
    (stitching, a buckle) with the title, chunky tabs (icon, name, a count
    badge), slots like pockets on a lining. Loads with the game, not with the
-   start screen. Rules start with #bag-panel so they win over style.css
+   start screen. Rules start with #bag-panel (and the 🪞 Style window,
+   #style-panel, which looks the same) so they win over style.css
    whatever the order of the CSS in the build. */
-#bag-panel {
+:is(#bag-panel, #style-panel) {
   --ink-line: #4a3226; --card: #fdf6ea; --btn-hi: #f2b45a; --btn-lo: #d9822b; --btn-edge: #8a4a16;
   background: var(--card); border: 3px solid var(--ink-line); border-radius: 24px; padding: 0 16px 16px;
   box-shadow: 0 6px 0 #0004, 0 14px 30px #0003;
 }
-#bag-panel > .sheet-x { width: 30px; height: 30px; margin: 9px -6px -39px 0; border: 3px solid var(--ink-line); background: var(--card); color: var(--ink); font-weight: 900; box-shadow: 0 2px 0 #0004; }
+:is(#bag-panel, #style-panel) > .sheet-x { width: 30px; height: 30px; margin: 9px -6px -39px 0; border: 3px solid var(--ink-line); background: var(--card); color: var(--ink); font-weight: 900; box-shadow: 0 2px 0 #0004; }
 /* the flap: leather, a stitched line inside its edge, a buckle at the bottom */
-#bag-panel .bag-head {
+:is(#bag-panel, #style-panel) .bag-head {
   position: relative; margin: 0 -16px; padding: 12px 52px 22px 16px; align-items: center;
   background: radial-gradient(circle at 20% 30%, #ffffff14 0 30%, transparent 31%), linear-gradient(#a8653c, #8c5030);
   border-bottom: 3px solid var(--ink-line); border-radius: 0 0 30px 30px;
 }
-#bag-panel .bag-head::after { content: ''; position: absolute; left: 10px; right: 10px; top: 6px; bottom: 8px; border: 2px dashed #f3d3a8aa; border-radius: 14px 14px 24px 24px; pointer-events: none; }
-#bag-panel .bag-head::before {
+:is(#bag-panel, #style-panel) .bag-head::after { content: ''; position: absolute; left: 10px; right: 10px; top: 6px; bottom: 8px; border: 2px dashed #f3d3a8aa; border-radius: 14px 14px 24px 24px; pointer-events: none; }
+:is(#bag-panel, #style-panel) .bag-head::before {
   content: ''; position: absolute; left: 50%; bottom: -16px; width: 34px; height: 26px; margin-left: -17px; z-index: 1;
   border: 3px solid var(--ink-line); border-radius: 8px; box-shadow: 0 3px 0 #0004;
   background: radial-gradient(circle, #8c5030 0 5px, transparent 6px), linear-gradient(#ffe08a, #e0a83c);
 }
-#bag-panel .bag-head .wallet-title {
+:is(#bag-panel, #style-panel) .bag-head .wallet-title {
   font: 600 23px/1.2 var(--font-display); color: #fff;
   text-shadow: -2px -2px 0 var(--ink-line), 2px -2px 0 var(--ink-line), -2px 2px 0 var(--ink-line), 2px 2px 0 var(--ink-line), 0 3px 0 var(--ink-line);
 }
-#bag-panel .bag-count { padding: 1px 10px 2px; border: 2.5px solid var(--ink-line); border-radius: 999px; background: linear-gradient(#ffe36e 0 50%, #ffd23f 51%); color: var(--ink-line); font: 600 14px/1.3 var(--font-display); box-shadow: 0 2px 0 #0004; }
+:is(#bag-panel, #style-panel) .bag-count { padding: 1px 10px 2px; border: 2.5px solid var(--ink-line); border-radius: 999px; background: linear-gradient(#ffe36e 0 50%, #ffd23f 51%); color: var(--ink-line); font: 600 14px/1.3 var(--font-display); box-shadow: 0 2px 0 #0004; }
 /* tabs: icon over name, the count in a badge; they share the row so all fit */
-#bag-panel .bag-tabs { gap: 6px; margin: 22px 0 0; }
-#bag-panel .bag-tabs .chip {
+:is(#bag-panel, #style-panel) .bag-tabs { gap: 6px; margin: 22px 0 0; }
+:is(#bag-panel, #style-panel) .bag-tabs .chip {
   position: relative; flex: 1 1 0; min-width: 0; min-height: 0; display: grid; justify-items: center; gap: 1px; padding: 5px 2px 4px;
   border: 2.5px solid var(--ink-line); border-radius: 14px; background: #fff; color: var(--ink); font: 600 12.5px/1.15 var(--font-display); box-shadow: 0 3px 0 var(--ink-line);
 }
-#bag-panel .bag-tab-icon { font-size: 21px; line-height: 1.1; }
-#bag-panel .bag-tab-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#bag-panel .bag-tab-n { position: absolute; top: -8px; right: -5px; min-width: 20px; padding: 0 5px; border: 2px solid var(--ink-line); border-radius: 999px; background: #ffd23f; color: var(--ink-line); font: 700 11px/16px var(--font-display); text-shadow: none; }
-#bag-panel :is(.bag-tabs .chip.on, .bag-actions .chip:first-child, .bag-actions .chip.on) {
+:is(#bag-panel, #style-panel) .bag-tab-icon { font-size: 21px; line-height: 1.1; }
+:is(#bag-panel, #style-panel) .bag-tab-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:is(#bag-panel, #style-panel) .bag-tab-n { position: absolute; top: -8px; right: -5px; min-width: 20px; padding: 0 5px; border: 2px solid var(--ink-line); border-radius: 999px; background: #ffd23f; color: var(--ink-line); font: 700 11px/16px var(--font-display); text-shadow: none; }
+:is(#bag-panel, #style-panel) :is(.bag-tabs .chip.on, .bag-actions .chip:first-child, .bag-actions .chip.on) {
   background: linear-gradient(#ffffff55 0 40%, transparent 41%), linear-gradient(var(--btn-hi), var(--btn-lo)); color: #fff;
   text-shadow: -1.5px -1.5px 0 var(--btn-edge), 1.5px -1.5px 0 var(--btn-edge), -1.5px 1.5px 0 var(--btn-edge), 1.5px 1.5px 0 var(--btn-edge);
 }
-#bag-panel :is(.bag-tabs .chip, .bag-actions .chip):active { transform: translateY(3px); box-shadow: 0 0 0 var(--ink-line); }
+:is(#bag-panel, #style-panel) :is(.bag-tabs .chip, .bag-actions .chip):active { transform: translateY(3px); box-shadow: 0 0 0 var(--ink-line); }
 /* the lining with its pockets */
-#bag-panel .bag-grid { gap: 8px; padding: 10px; border-radius: 18px; border: 2px dashed #b88a5c; background: repeating-linear-gradient(45deg, #ead7bb 0 6px, #e4cfaf 6px 12px); box-shadow: inset 0 4px 6px #0002; }
-#bag-panel .bag-slot { margin-bottom: 4px; border-radius: 10px 10px 16px 16px; background: #fff; font-size: 26px; box-shadow: 0 0 0 2.5px var(--ink-line), 0 4px 0 var(--ink-line); }
-#bag-panel .bag-slot.empty { background: #f7ecdab0; box-shadow: inset 0 3px 0 #0002; }
-#bag-panel .bag-slot.on { background: #fff3c4; transform: translateY(-2px); box-shadow: 0 0 0 3px var(--btn-lo), 0 0 0 5.5px var(--ink-line), 0 6px 0 var(--ink-line); }
-#bag-panel .bag-slot.worn { background: #ffeede; }
-#bag-panel .bag-slot small { right: 5px; bottom: 3px; padding: 0 4px; border-radius: 6px; background: var(--ink-line); color: #fff; font-size: 10px; line-height: 14px; }
-#bag-panel .bag-slot.worn small { background: var(--btn-lo); }
+:is(#bag-panel, #style-panel) .bag-grid { gap: 8px; padding: 10px; border-radius: 18px; border: 2px dashed #b88a5c; background: repeating-linear-gradient(45deg, #ead7bb 0 6px, #e4cfaf 6px 12px); box-shadow: inset 0 4px 6px #0002; }
+:is(#bag-panel, #style-panel) .bag-slot { margin-bottom: 4px; border-radius: 10px 10px 16px 16px; background: #fff; font-size: 26px; box-shadow: 0 0 0 2.5px var(--ink-line), 0 4px 0 var(--ink-line); }
+:is(#bag-panel, #style-panel) .bag-slot.empty { background: #f7ecdab0; box-shadow: inset 0 3px 0 #0002; }
+:is(#bag-panel, #style-panel) .bag-slot.on { background: #fff3c4; transform: translateY(-2px); box-shadow: 0 0 0 3px var(--btn-lo), 0 0 0 5.5px var(--ink-line), 0 6px 0 var(--ink-line); }
+:is(#bag-panel, #style-panel) .bag-slot.worn { background: #ffeede; }
+:is(#bag-panel, #style-panel) .bag-slot small { right: 5px; bottom: 3px; padding: 0 4px; border-radius: 6px; background: var(--ink-line); color: #fff; font-size: 10px; line-height: 14px; }
+:is(#bag-panel, #style-panel) .bag-slot.worn small { background: var(--btn-lo); }
 /* the picked thing, as a card; with nothing picked just the hint */
-#bag-panel .bag-info { padding: 12px 14px; border-radius: 16px; background: #fff; border: 2.5px solid var(--ink-line); box-shadow: 0 3px 0 #0003; }
-#bag-panel .bag-info:not(:has(> strong)) { padding: 4px 0; border: 0; background: none; box-shadow: none; }
-#bag-panel .bag-info > strong { font: 600 18px/1.25 var(--font-display); }
-#bag-panel .bag-info > .fine { margin: 0; text-align: left; }
-#bag-panel .bag-info:not(:has(> strong)) > .fine { text-align: center; }
-#bag-panel :is(.bag-actions, .item-row) .chip { border: 2.5px solid var(--ink-line); border-radius: 14px; background: var(--card); color: var(--ink); font: 600 15px/1.2 var(--font-display); padding: 8px 12px; box-shadow: 0 3px 0 var(--ink-line); }
-#bag-panel .item-row .chip { justify-self: start; }
-#bag-panel .item-row { border: 2.5px solid var(--ink-line); border-radius: 16px; box-shadow: 0 3px 0 #0003; }
-#bag-panel :is(.bag-vanity-title, .items-title) { display: block; margin: 14px 2px 0; font: 600 17px/1.2 var(--font-display); }
-#bag-panel :is(.closet-kinds .chip, .closet-sort) { padding: 3px 9px; border: 2px solid var(--ink-line); background: #fff; box-shadow: 0 2px 0 var(--ink-line); font-weight: 800; }
-#bag-panel .closet-kinds .chip.on { background: var(--ink-line); color: #fff; }
-#bag-panel .bag-more { text-align: center; color: var(--ink-soft); }
-html:is(:lang(ja), :lang(zh)) #bag-panel :is(.wallet-title, .bag-count, .bag-tabs .chip, .bag-actions .chip, .bag-info > strong, .bag-vanity-title, .items-title) { font-family: inherit; font-weight: 800; }
+:is(#bag-panel, #style-panel) .bag-info { padding: 12px 14px; border-radius: 16px; background: #fff; border: 2.5px solid var(--ink-line); box-shadow: 0 3px 0 #0003; }
+:is(#bag-panel, #style-panel) .bag-info:not(:has(> strong)) { padding: 4px 0; border: 0; background: none; box-shadow: none; }
+:is(#bag-panel, #style-panel) .bag-info > strong { font: 600 18px/1.25 var(--font-display); }
+:is(#bag-panel, #style-panel) .bag-info > .fine { margin: 0; text-align: left; }
+:is(#bag-panel, #style-panel) .bag-info:not(:has(> strong)) > .fine { text-align: center; }
+:is(#bag-panel, #style-panel) :is(.bag-actions, .item-row) .chip { border: 2.5px solid var(--ink-line); border-radius: 14px; background: var(--card); color: var(--ink); font: 600 15px/1.2 var(--font-display); padding: 8px 12px; box-shadow: 0 3px 0 var(--ink-line); }
+:is(#bag-panel, #style-panel) .item-row .chip { justify-self: start; }
+:is(#bag-panel, #style-panel) .item-row { border: 2.5px solid var(--ink-line); border-radius: 16px; box-shadow: 0 3px 0 #0003; }
+:is(#bag-panel, #style-panel) :is(.bag-vanity-title, .items-title) { display: block; margin: 14px 2px 0; font: 600 17px/1.2 var(--font-display); }
+:is(#bag-panel, #style-panel) :is(.closet-kinds .chip, .closet-sort) { padding: 3px 9px; border: 2px solid var(--ink-line); background: #fff; box-shadow: 0 2px 0 var(--ink-line); font-weight: 800; }
+:is(#bag-panel, #style-panel) .closet-kinds .chip.on { background: var(--ink-line); color: #fff; }
+:is(#bag-panel, #style-panel) .bag-more { text-align: center; color: var(--ink-soft); }
+html:is(:lang(ja), :lang(zh)) :is(#bag-panel, #style-panel) :is(.wallet-title, .bag-count, .bag-tabs .chip, .bag-actions .chip, .bag-info > strong, .bag-vanity-title, .items-title) { font-family: inherit; font-weight: 800; }
+/* Full screen (Yozi 2026-12-09, like MODUTALK): on a phone the bag (and 🪞 Style) fills the
+   screen edge to edge; on a computer it runs from the top of the window to
+   the bottom, the game dimmed and still behind it (game/screen-covered.js). */
+#bag-panel, #style-panel {
+  position: fixed; top: max(12px, env(safe-area-inset-top)); bottom: max(12px, env(safe-area-inset-bottom));
+  left: 50%; transform: translateX(-50%); width: min(460px, calc(100vw - 24px)); max-height: none; z-index: 30;
+  overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain;
+}
+.bag-backdrop { position: fixed; inset: 0; z-index: 29; background: rgba(20, 22, 30, 0.5); }
+.bag-backdrop:is(:has(+ #bag-panel[hidden]), :has(+ #style-panel[hidden])) { display: none; }
+.sheet-up #labels { visibility: hidden; } /* (people's name tags would keep moving over the still view) */
+.sheet-up .credit { display: none; } /* (the HUD is a layer of its own, under the credit line) */
+@media (max-width: 600px) {
+  #bag-panel, #style-panel { top: 0; bottom: 0; left: 0; right: 0; transform: none; width: auto; border: 0; border-radius: 0; padding-bottom: max(16px, env(safe-area-inset-bottom)); }
+  :is(#bag-panel, #style-panel) .bag-head { padding-top: calc(12px + env(safe-area-inset-top)); }
+  :is(#bag-panel, #style-panel) > .sheet-x { margin-top: calc(9px + env(safe-area-inset-top)); }
+}
+/* Slots with the thing's name under its picture, how many in a badge at the
+   top right, a drink's sips (a lipstick's uses, ✓ worn) at the top left. */
+:is(#bag-panel, #style-panel) .bag-named .bag-slot { aspect-ratio: 4 / 5; padding-bottom: 15px; }
+:is(#bag-panel, #style-panel) .bag-name { position: absolute; left: 3px; right: 3px; bottom: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; font: 700 10.5px/13px var(--font-display, inherit); color: var(--ink-line); letter-spacing: -0.2px; }
+:is(#bag-panel, #style-panel) .bag-slot small { right: auto; left: 4px; top: 4px; bottom: auto; }
+:is(#bag-panel, #style-panel) .bag-n { position: absolute; top: -7px; right: -6px; z-index: 1; min-width: 22px; padding: 0 5px; border: 2px solid var(--ink-line); border-radius: 999px; background: var(--btn-lo); color: #fff; font: 800 12px/16px var(--font-display, inherit); }
+:is(#bag-panel, #style-panel) .bag-slot .bag-lv { right: auto; left: 3px; top: 17px; }
+:is(#bag-panel, #style-panel) .bag-cats { margin: 12px 0 0; }
+html:is(:lang(ja), :lang(zh)) :is(#bag-panel, #style-panel) .bag-name { font-family: inherit; }
+/* 🪞 Style (Yozi 2026-12-09: like the start screen's character maker): you
+   turning in a box at the top (game/style-preview.js), the wardrobe under it. */
+#style-panel .style-stage { position: relative; height: clamp(170px, 32vh, 320px); margin: 22px 0 0; border: 2.5px solid var(--ink-line); border-radius: 22px; overflow: hidden; background: radial-gradient(circle at 50% 70%, #dff1d0 0%, #fbeedd 70%); box-shadow: inset 0 3px 6px #0002; }
+#style-panel .style-stage canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+#style-panel .style-drag { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); padding: 2px 10px; border-radius: 999px; background: #fffaf0d0; color: var(--ink-line); font-size: 11px; font-weight: 800; white-space: nowrap; pointer-events: none; }
+/* One screen, like the character maker: the window doesn't scroll, the
+   wardrobe under the preview does. */
+#style-panel { display: flex; flex-direction: column; overflow: hidden; }
+#style-panel > :not(.style-body) { flex: none; }
+#style-panel > .sheet-x { align-self: flex-end; }
+#style-panel .style-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 0 -16px; padding: 0 16px 8px; }
+/* Picture tabs, one row (it slides sideways when there are many). */
+#style-panel .style-tabs { display: flex; gap: 6px; margin: 10px -16px 0; padding: 4px 16px 8px; overflow-x: auto; scrollbar-width: none; }
+#style-panel .style-tabs::-webkit-scrollbar { display: none; }
+#style-panel .style-tab { flex: 1 0 54px; max-width: 76px; display: grid; justify-items: center; gap: 1px; padding: 5px 4px 4px; border: 2.5px solid var(--ink-line); border-radius: 14px; background: #fff; color: var(--ink-line); box-shadow: 0 3px 0 var(--ink-line); cursor: pointer; }
+#style-panel .style-tab-icon { font-size: 21px; line-height: 1.1; }
+#style-panel .style-tab small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 11px/13px var(--font-display, inherit); }
+#style-panel .style-tab.on { background: linear-gradient(#ffe36e 0 50%, #ffd23f 51%); }
+#style-panel .style-tab:active { transform: translateY(3px); box-shadow: 0 0 0 var(--ink-line); }
+/* Worn: yellow, with a ✓ in the corner. */
+#style-panel .bag-slot.worn { background: #fff3c4; box-shadow: 0 0 0 3px var(--btn-lo), 0 0 0 5.5px var(--ink-line), 0 4px 0 var(--ink-line); }
+#style-panel .bag-slot.worn::after { content: '✓'; position: absolute; top: -7px; right: -6px; width: 20px; height: 20px; border: 2px solid var(--ink-line); border-radius: 50%; background: var(--btn-lo); color: #fff; font: 900 12px/16px sans-serif; text-align: center; }
+/* 🎲 Random · ↩ Undo · ✔ Done along the bottom. */
+#style-panel .style-bar { display: grid; grid-template-columns: 1fr 1fr 1.2fr; gap: 8px; margin: 8px 0 0; }
+#style-panel .style-act { padding: 10px 6px; border: 2.5px solid var(--ink-line); border-radius: 14px; background: #fff; color: var(--ink-line); font: 700 14px/1.2 var(--font-display, inherit); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: 0 3px 0 var(--ink-line); cursor: pointer; }
+#style-panel .style-act.main { background: var(--btn-lo); color: #fff; }
+#style-panel .style-act:active { transform: translateY(3px); box-shadow: 0 0 0 var(--ink-line); }
+#style-panel .style-act[hidden] { display: none; }
+#style-panel .style-bar:has(.style-act[hidden]) { grid-template-columns: 1fr 1.2fr; }
+html:is(:lang(ja), :lang(zh)) #style-panel :is(.style-tab small, .style-act) { font-family: inherit; font-weight: 800; }
+/* Yozi 2026-12-09 picked layout A: you on top, the wardrobe under you, on
+   phones and computers alike. Only a phone on its side, too short for that,
+   puts you on the left and the wardrobe on the right. */
+@media (orientation: landscape) and (max-height: 560px) {
+  #style-panel { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); grid-template-rows: auto auto minmax(0, 1fr) auto; column-gap: 16px; }
+  #style-panel > .sheet-x { grid-area: 1 / 2; justify-self: end; align-self: start; position: relative; z-index: 2; margin-bottom: 0; }
+  #style-panel > .bag-head { grid-area: 1 / 1 / 2 / 3; }
+  #style-panel .bag-head::before { display: none; } /* (no room for the clasp) */
+  #style-panel > .bag-tabs { grid-area: 2 / 1; margin: 8px 0 0; }
+  #style-panel .style-stage { grid-area: 3 / 1 / 5 / 2; height: auto; min-height: 0; margin: 8px 0 0; }
+  #style-panel .style-tabs { grid-area: 2 / 2; margin: 8px 0 0; padding: 4px 2px 8px; }
+  #style-panel .style-body { grid-area: 3 / 2; margin: 0; padding: 4px 4px 8px; }
+  #style-panel .style-bar { grid-area: 4 / 2; }
+  #style-panel { top: 0; bottom: 0; left: 0; right: 0; transform: none; width: auto; border: 0; border-radius: 0; padding: 0 max(16px, env(safe-area-inset-right)) 10px max(16px, env(safe-area-inset-left)); }
+  #style-panel .bag-head { padding-top: 6px; padding-bottom: 8px; }
+}
+/* Under the bag's tabs (🪞 is one of them), the preview sits closer. */
+#style-panel > .bag-tabs + .style-stage { margin-top: 10px; }
+/* Each piece's own picture, filling its cell above the name. */
+#style-panel .closet-pic { position: absolute; inset: 4px 4px 17px; display: block; }
+#style-panel .closet-pic .closet-img { width: 100%; height: 100%; object-fit: contain; }
+/* 🪞 Style inside, bright (Yozi 2026-12-09: "green, orange and blue mixed,
+   cheerful"): a sky-and-grass stage, a blue tray of clothes, orange for the
+   tab you are on, green for what you wear and for Done. */
+#style-panel { --st-green: #3fbf7f; --st-green-lo: #2c9a62; --st-orange: #ff9a3d; --st-blue: #4aa8f0; --st-blue-lo: #2f86cf; }
+#style-panel .style-stage { background: radial-gradient(ellipse 70% 26% at 50% 88%, #9fe3a8 0 60%, transparent 62%), linear-gradient(#bfe6ff 0%, #e3f6ff 58%, #d6f5d6 59%, #c4efc6 100%); }
+#style-panel .style-drag { background: #ffffffd9; color: var(--st-blue-lo); }
+#style-panel .style-tab { background: #f1f9ff; }
+#style-panel .style-tab:nth-child(3n + 2) { background: #f0fbf3; }
+#style-panel .style-tab:nth-child(3n) { background: #fff5ea; }
+#style-panel .style-tab.on { background: linear-gradient(#ffb866 0 50%, var(--st-orange) 51%); color: #fff; text-shadow: 0 1px 0 #0004; }
+#style-panel .bag-closet-grid, #style-panel .bag-vanity-grid { border-color: var(--st-blue); background: repeating-linear-gradient(45deg, #dff1ff 0 6px, #d2eaff 6px 12px); }
+#style-panel .bag-slot.empty { background: #ffffff80; }
+#style-panel .bag-slot.worn { background: #e6f9ec; box-shadow: 0 0 0 3px var(--st-green), 0 0 0 5.5px var(--ink-line), 0 4px 0 var(--ink-line); }
+#style-panel .bag-slot.worn::after { background: var(--st-green); }
+#style-panel .style-act:nth-child(1) { background: var(--st-blue); color: #fff; }
+#style-panel .style-act:nth-child(2) { background: #fff5ea; }
+#style-panel .style-act.main { background: var(--st-green); color: #fff; }
+#style-panel .style-act { text-shadow: none; }
+/* Its title band in green (Yozi picked it over blue and orange), not the bag's leather. */
+#style-panel .bag-head { background: radial-gradient(circle at 20% 30%, #ffffff2e 0 30%, transparent 31%), linear-gradient(#63d69a, #35b877); }
+#style-panel .bag-head::after { border-color: #ffffffb0; }
+#style-panel .bag-head::before { background: radial-gradient(circle, #35b877 0 5px, transparent 6px), linear-gradient(#fff, #ffe9b8); }

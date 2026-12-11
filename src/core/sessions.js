@@ -181,6 +181,8 @@ export const STAGE = { OPEN: 1, PRESSED: 2, LOADED: 3, MINUTE: 4 };
 // above can't see): 1 the language screen is ready (Next works), 2 pressed
 // Next, 3 the character screen is up, 4 changed the look or typed a name,
 // 5 pressed Start. Kept as the furthest one reached (supabase/093_start_steps.sql).
+// Since 2026-12-09 a first visit opens on the character screen, so it goes
+// from 1 straight to 3 and never has a 2; compare new visits on step 4 and 5.
 export const STEP = { READY: 1, NEXT: 2, LOOK: 3, TOUCHED: 4, START: 5 };
 export function createVisit({ send, isNew = false, device = '', src = '', readyMs = 0, newId = newSessionId, now = () => performance.now() }) {
   const id = newId();

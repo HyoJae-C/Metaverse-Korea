@@ -252,4 +252,3 @@ export function makeXmas(shape, a) {
   return shape === 'santa' ? makeSantaHat(a) : shape === 'antlers' ? makeAntlers(a)
     : shape === 'beard' ? makeBeard(a) : shape === 'nose' ? makeNose(a) : shape === 'mitten' ? makeMitten(a) : null;
 }
-export const XMAS_SHAPES = ['santa', 'antlers', 'beard', 'nose', 'mitten'];

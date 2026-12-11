@@ -45,6 +45,8 @@ jobs:
           node tests/e2e/memory.mjs http://localhost:4173/
           # Returning players' saves (a drink in hand, an errand done…) still load.
           node tests/e2e/saved-start.mjs http://localhost:4173/
+          # A first visit opens on the character screen (no Next step before it).
+          node tests/e2e/first-screen.mjs http://localhost:4173/
       - uses: actions/upload-artifact@v4
         if: always()
         with:

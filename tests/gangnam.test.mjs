@@ -61,7 +61,7 @@ test('Gangnam Station (Line 2): exits 10 and 11 on the pavement near the real on
 test('the shops moved here (and the few made new): clinics, a skin clinic, clothes, the appliance mart and furniture showrooms', () => {
   const moved = GROUPS.flatMap(([, ids]) => ids).filter((id) => id !== 'info-gangnam');
   assert.deepEqual(here.filter((s) => s.workshop !== 'bank').map((s) => s.id).sort(), [...moved, 'info-gangnam'].sort()); // (and Seoul Bank's branch: tests/bank.test.mjs)
-  assert.equal(moved.length, 18); // (14, the skin clinic made new, Yozi 2026-11-27, the TV shop, Yozi 2026-11-29, and the curtain and blind shops, Yozi 2026-12-06)
+  assert.equal(moved.length, 19); // (14, the skin clinic made new, Yozi 2026-11-27, the TV shop, Yozi 2026-11-29, the curtain and blind shops, Yozi 2026-12-06, and Kkuljam Pajamas, Yozi 2026-12-10)
   for (const id of moved.filter((m) => !NEW_SHOPS.includes(m))) assert.match(stores.find((s) => s.id === id).why, /Moved here|moved here/, id);
   assert.deepEqual(Object.keys(WHY).sort(), [...moved].sort());
   // every shop's spot: on the pavement in front of a building, off the streets
@@ -85,8 +85,8 @@ test('shops gather in three places, with quiet buildings between', () => {
     assert.ok(Math.hypot(q[0] - sinnonhyeon[0], q[1] - sinnonhyeon[1]) < 70 && lineDist(q, GANGNAM_DAERO) < 20, `${id} on the avenue by Sinnonhyeon`);
   }
   // the furniture showrooms: on Hakdong-ro, the real Nonhyeon furniture street, east of Gangnam-daero
-  for (const id of ['saebyeok-living', 'saebyeok-bedroom', 'kkotjam-beds', 'danjang-dressroom', 'white-mood-living', 'white-mood-interior', 'sallang-curtains', 'haetbit-blinds']) assert.ok(lineDist(at(id), HAKDONG) < 12, `${id} on Hakdong-ro`);
-  assert.ok(map.buildings.length - here.length >= 37, 'most buildings have no shop'); // (40 of 57 with the TV shop, 2026-11-29; 39 with Seoul Bank's branch, 2026-12-02; 37 with the curtain and blind shops, 2026-12-06)
+  for (const id of ['saebyeok-living', 'saebyeok-bedroom', 'kkotjam-beds', 'danjang-dressroom', 'white-mood-living', 'white-mood-interior', 'sallang-curtains', 'haetbit-blinds', 'kkuljam-pajamas']) assert.ok(lineDist(at(id), HAKDONG) < 12, `${id} on Hakdong-ro`);
+  assert.ok(map.buildings.length - here.length >= 36, 'most buildings have no shop'); // (40 of 57 with the TV shop, 2026-11-29; 39 with Seoul Bank's branch, 2026-12-02; 37 with the curtain and blind shops, 2026-12-06; 36 with Kkuljam Pajamas, 2026-12-10)
 });
 
 test('the big screens are on walls round the crossroads and up the avenue', () => {
