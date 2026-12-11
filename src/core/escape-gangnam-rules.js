@@ -6,7 +6,7 @@
 // auction hall. Eleven puzzles (bit k of a game's `done`):
 //   0 the four small paintings: count what is in each, in the sticky notes' colour order → the desk
 //   1 tomorrow's crate (its lot is the catalog's ★ lot): its temperature, the care card's humidity → the vault door
-//   2 the shredded catalog page: six strips back in order → the photo of the real one
+//   2 the shredded catalog page: six strips back in order (each torn edge's ink meets the next) → the photo of the real one
 //   3 the mirrors: light from the lamp, through the red glass, onto the rack's sensor → the racks
 //   4 the painting being restored: its four blank squares, by palette number → the lab cabinet (X-ray films, UV lamp)
 //   5 the forger: the one visitor badge whose lanyard and hours fit the CCTV → the stage door
@@ -16,21 +16,23 @@
 //   9 the safe → the certificate and the seal
 //  10 crate it, carry it onto the stage, three strokes of the gavel → out
 // Alone, every clue is yours; in a team piece i is member i mod n's.
-// Pure rules: no three.js, no DOM (the server makes the same answers).
+// Pure rules: no three.js, no DOM (the server makes the same answers:
+// supabase/123_escape_gangnam.sql). `rules` at the end is what the escape
+// room frame plays (core/escape-rules.js, LocalRoomEscape).
+import { together } from './escape-rules.js';
 
 export const GANGNAM = {
   id: 'gangnam', store: 'gangnam-gallery-escape', item: 'escape-gangnam-frame',
-  mins: (n) => (n <= 1 ? 35 : 30), fire: 4, puzzles: 11, hints: 5,
+  mins: 30, minsSolo: 35, fire: 4, puzzles: 11, hints: 5,
   penaltyMs: { team: 120000, solo: 60000 }, lockMs: 10000,
 };
 // What each puzzle needs first (bit masks of `done`).
 export const NEED = [0, 0, 1, 2, 1, 2, 4 + 8 + 16, 64, 32, 32 + 128, 64 + 256 + 512];
-// The ones with a number lock, a dial or an order to enter.
-export const LOCKS = [0, 1, 2, 4, 5, 6, 8, 9];
-// Done together in a team: two spots pressed within teamMs (alone: soloMs).
-// 1 the two dials at either end of the vault door, 6 the rack's two
-// handles, 10 lifting the crate (both lift, it goes onto the stage).
-export const PRESS = [1, 6, 10].map((k) => ({ k, spots: 2, teamMs: 3000, soloMs: 15000 }));
+// The number locks (the rest are moves: rules.act).
+export const LOCKS = [0, 4, 5, 9];
+// Done together in a team (two spots within 3 s, by two people; alone,
+// within 15 s): 1 the two dials at either end of the vault door, 6 the
+// rack's two handles, 10 lifting the crate onto the stage.
 
 export const FRAME_COLORS = ['red', 'blue', 'green', 'yellow'];
 export const SHAPES = ['circle', 'triangle', 'square', 'diamond', 'star'];
@@ -40,6 +42,7 @@ export const CANVAS = [['72.7', '60.6'], ['65.1', '53.0'], ['60.6', '50.0'], ['5
 // The painting's details that can tell the real one apart: [what, the real one's, a copy's].
 export const DETAILS = [['birds', 3, 4], ['moon', 'full', 'half'], ['windows', 2, 3], ['tree', 'left', 'right']];
 export const GRID = 5;
+export const INKS = ['red', 'blue', 'green', 'yellow', 'purple', 'orange', 'black'];
 
 const shuffle = (a, rnd) => {
   const out = [...a];
@@ -128,8 +131,12 @@ export function makePuzzle(rnd = Math.random) {
   const temp = int(18, 24, rnd), hum = pick([40, 45, 50, 55, 60], rnd);
   const temp2 = pick([18, 19, 20, 21, 22, 23, 24].filter((t) => t !== temp), rnd);
   const crates = shuffle([{ lot: lots[0], temp, size, real: true }, { lot: lots[1], temp: temp2, size: size2 }], rnd);
-  // 2: the shredded page: six strips with letters on their backs.
-  const strips = shuffle(['A', 'B', 'C', 'D', 'E', 'F'], rnd);
+  // 2: the shredded page: six strips. Each torn edge carries a line of ink
+  // that goes on in the next strip's edge (seam colours); the page's own
+  // margin (white) is at both ends.
+  const seams = ['white', ...shuffle(INKS, rnd).slice(0, 5), 'white'];
+  const ids = shuffle(['A', 'B', 'C', 'D', 'E', 'F'], rnd);
+  const strips = shuffle(ids.map((id, i) => ({ id, l: seams[i], r: seams[i + 1] })), rnd);
   // 3: the mirrors.
   const board = makeBoard(rnd);
   // 4: the painting being restored: 4x4 squares of palette colours 1-9, four blank.
@@ -168,12 +175,14 @@ export function makePuzzle(rnd = Math.random) {
     return { bars: Math.floor(won / 100), notes: Math.floor((won % 100) / 10), coins: won % 10, won };
   });
   const cards = shuffle(['A', 'B', 'C', 'D', 'E'], rnd).map((id, i) => ({ id, ...ests[i] }));
+  const real = racks.find((x) => x.real);
   return {
+    reveal: [null, `${temp} / ${hum}`, ids.join(' '), board.solution.join(' '), null, null, real.shape, null, null, null, null],
     frames, notes, crates, star: lots[0], hum, strips, board, squares, blanks, cctv, badges, detail: detail[0], paintings: racks, hands, cards,
     ans: [
       notes.map((c) => frames.find((f) => f.color === c).count).join(''),
       `${temp}${hum}`,
-      'ABCDEF',
+      ids.join(''),
       board.solution.join(''),
       blanks.map((i) => squares[i]).join(''),
       String(paddles[0]),
@@ -189,7 +198,7 @@ export function makePuzzle(rnd = Math.random) {
 // --- My pieces of the clues of every puzzle reached ------------------------
 // Member `me` of n (away: members whose pieces everyone sees). Pieces that are
 // not mine are null; things everyone can see in the room are not dealt.
-export function cluesFor(p, done, me, n, { away = [] } = {}) {
+export function cluesFor(p, done, me, n, { away = [], extra = {} } = {}) {
   const mine = (i) => i % n === me || away.includes(i % n);
   const deal = (a) => a.map((x, i) => (mine(i) ? x : null));
   const real = p.paintings.find((x) => x.real);
@@ -203,32 +212,115 @@ export function cluesFor(p, done, me, n, { away = [] } = {}) {
   if (has(done, 0)) out.loupe = true;
   if (has(done, 1)) {
     const { lamp, sensor, filter, blocks, mirrors, start } = p.board;
-    out.board = { lamp, sensor, filter, blocks, mirrors: mirrors.map(({ x, y, fixed }, i) => ({ x, y, fixed: !!fixed, m: start[i] })) };
+    const turns = extra.turns || start;
+    out.board = { lamp, sensor, filter, blocks, mirrors: mirrors.map(({ x, y, fixed }, i) => ({ x, y, fixed: !!fixed, m: turns[i] })) };
     // The CCTV in the vault: one still shows the time, one the lanyard.
     out.cctv = { at: mine(0) ? p.cctv.at : null, color: mine(1) ? p.cctv.color : null };
   }
   if (has(done, 2)) out.photo = { what: p.detail, value: mine(0) ? real.detail : null, size: mine(1) ? real.size : null };
   if (has(done, 3)) out.racks = p.paintings.map(({ shape, detail, size }) => ({ shape, detail, size }));
-  out.restore = { squares: p.squares.map((v, i) => (p.blanks.includes(i) ? null : v)), blanks: p.blanks };
+  out.restore = { squares: p.squares.map((v, i) => (p.blanks.includes(i) ? null : v)), blanks: p.blanks, photo: p.squares }; // (the photo: every square, shown mirrored)
   if (has(done, 4)) {
     out.films = p.paintings.map(({ shape, sketch }) => ({ shape, sketch }));
     out.sketchNote = mine(2); // (the curator's drawing: the painter paints a boat, then a mountain over it)
   }
   if (has(done, 5)) out.cards = p.cards.map(({ id, bars, notes, coins }, i) => (mine(i) ? { id, bars, notes, coins } : { id }));
   if (has(done, 7)) out.hands = p.hands;
+  // The room's own state: what was pressed, the rack, the crate.
+  const pressed = (key) => Object.fromEntries(Object.entries(extra[key] || {}).map(([i, v]) => [i, { at: v.at, by: v.by }]));
+  out.state = {
+    dials: extra.dials || {}, p1: pressed('p1'), p6: pressed('p6'), p10: pressed('p10'),
+    rackOpen: !!extra.rackOpen, tried: extra.tried || [], packed: !!extra.packed, onStage: !!extra.onStage, strikes: extra.strikes || 0,
+  };
   return out;
 }
 
-// --- Judging a try ---------------------------------------------------------
-// The mirrors pass if the light really gets there (any turns that work);
-// everything else must match the answer. A wrong pick of the real painting
-// costs time (n: the team's size) and locks the racks for a moment.
-export function check(p, k, answer, { n = 1 } = {}) {
-  let right;
-  if (k === 3) {
-    const turns = String(answer ?? '').split('');
-    right = turns.length === p.board.mirrors.length && traceLight(p.board, turns).hit;
-  } else right = String(answer ?? '').trim().toUpperCase() === String(p.ans[k]).toUpperCase();
-  const cost = !right && k === 6;
-  return { right, penalty_ms: cost ? (n <= 1 ? GANGNAM.penaltyMs.solo : GANGNAM.penaltyMs.team) : 0, lock_ms: cost ? GANGNAM.lockMs : 0 };
+// --- Judging -------------------------------------------------------------------
+// The number locks (0, 4, 5, 9): the answer as typed.
+export const check = (p, k, answer) => ({ right: LOCKS.includes(k) && String(answer ?? '').trim() === String(p.ans[k]) });
+
+// Every other move. g = { done, extra, me, n, now }; nothing is changed
+// here: the answer says what to keep (extra, set_done) and what it costs.
+export function act(p, g, what, arg = {}) {
+  const { done, me, n, now } = g;
+  const extra = g.extra || {};
+  const stage = (k) => (ready(done, k) ? null : { status: 'stage' });
+  const wrong = (more = {}) => ({ wrong: true, right: false, ...more });
+  const press = (key, k, spot) => together(extra, key, spot, me, n, 2, 3000, 15000, now);
+  switch (what) {
+    case 'dial': { // 1: a dial set and pressed; both pressed together → judged
+      const spot = Number(arg.spot), value = Number(arg.value);
+      if (stage(1)) return stage(1);
+      if (!(spot === 0 || spot === 1) || !Number.isFinite(value)) return null;
+      const dials = { ...(extra.dials || {}), [spot]: value };
+      const t = press('p1', 1, spot);
+      if (!t.open) return { extra: { ...t.extra, dials }, open: false };
+      const ok = dials[0] === Number(p.ans[1].slice(0, 2)) && dials[1] === Number(p.ans[1].slice(2));
+      if (ok) return { extra: { ...t.extra, dials }, set_done: 1 << 1, open: true, right: true };
+      return wrong({ extra: { ...t.extra, p1: {}, dials } });
+    }
+    case 'strips': { // 2: the order of the six strips
+      if (stage(2)) return stage(2);
+      const order = Array.isArray(arg.order) ? arg.order.join('') : String(arg.order ?? '');
+      return order === p.ans[2] ? { set_done: 1 << 2, right: true } : wrong();
+    }
+    case 'turn': { // 3: one mirror turned ('/' ⇄ '\'); the light reaching the sensor through red opens the rack
+      if (stage(3)) return stage(3);
+      const i = Number(arg.i), m = p.board.mirrors[i];
+      if (!m || m.fixed) return null;
+      const turns = [...(extra.turns || p.board.start)];
+      turns[i] = turns[i] === '/' ? '\\' : '/';
+      const hit = traceLight(p.board, turns).hit;
+      return { extra: { ...extra, turns }, set_done: hit ? 1 << 3 : 0, right: hit };
+    }
+    case 'handle': { // 6: the rack's two handles, pulled together
+      if (stage(6)) return stage(6);
+      const spot = Number(arg.spot);
+      if (!(spot === 0 || spot === 1)) return null;
+      const t = press('p6', 6, spot);
+      return { extra: { ...t.extra, rackOpen: extra.rackOpen || t.open }, open: t.open };
+    }
+    case 'pick': { // 6: the painting taken out; a wrong one sounds the alarm
+      if (stage(6)) return stage(6);
+      if (!extra.rackOpen) return { status: 'stage' };
+      const shape = String(arg.shape ?? '');
+      if (!SHAPES.includes(shape)) return null;
+      const tried = extra.tried || [];
+      if (tried.includes(shape)) return { status: 'bad' };
+      if (shape === p.ans[6]) return { set_done: 1 << 6, right: true };
+      return wrong({ extra: { ...extra, tried: [...tried, shape] }, penalty_ms: n <= 1 ? GANGNAM.penaltyMs.solo : GANGNAM.penaltyMs.team, lock_ms: GANGNAM.lockMs });
+    }
+    case 'use': { // 7: the real painting under the UV lamp
+      if (stage(7)) return stage(7);
+      return arg.item === 'painting' && arg.target === 'uv' ? { set_done: 1 << 7, right: true } : wrong();
+    }
+    case 'cards': { // 8: the five lot cards, cheapest first
+      if (stage(8)) return stage(8);
+      const order = Array.isArray(arg.order) ? arg.order.join('') : String(arg.order ?? '');
+      return order === p.ans[8] ? { set_done: 1 << 8, right: true } : wrong();
+    }
+    case 'pack': // 10: the painting and the certificate into the crate, sealed
+      if (stage(10)) return stage(10);
+      return { extra: { ...extra, packed: true } };
+    case 'lift': { // 10: two lift the crate onto the stage (alone: the cart)
+      if (stage(10)) return stage(10);
+      if (!extra.packed) return { status: 'stage' };
+      const spot = Number(arg.spot);
+      if (!(spot === 0 || spot === 1)) return null;
+      const t = press('p10', 10, spot);
+      return { extra: { ...t.extra, onStage: extra.onStage || t.open }, open: t.open };
+    }
+    case 'strike': { // 10: three strokes of the gavel: sold
+      if (stage(10)) return stage(10);
+      if (!extra.onStage) return { status: 'stage' };
+      const strikes = (extra.strikes || 0) + 1;
+      return { extra: { ...extra, strikes }, strikes, set_done: strikes >= 3 ? 1 << 10 : 0 };
+    }
+    default: return null;
+  }
 }
+
+export const rules = {
+  id: 'gangnam', puzzles: GANGNAM.puzzles, need: NEED, locks: LOCKS, mins: 30, minsSolo: 35, hints: GANGNAM.hints, fee: 5000, fire: GANGNAM.fire,
+  makePuzzle, cluesFor, check, act,
+};

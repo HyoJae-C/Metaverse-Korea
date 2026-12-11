@@ -6,7 +6,8 @@
 //        ┌──────────── behind the stage (P8-P10, the lift out) ───────────┐
 //        ├── the vault (P3, P6) ──┤hall├── the lab (P4, P7) ──────────────┤
 //        ├── the office (P0, P2) ─┤    ├── the show room (to look at) ───┤
-//        └──────────────── the lobby (P1, P5: the crates, the badges) ────┘
+//        ├──────────────── the lobby (P1, P5: the crates, the badges) ────┤
+//        └──── the escape café's own desk (pay here; the street door) ───┘
 //
 // Every door is within 6 m of the hall's middle, so one player alone does
 // not spend the clock walking. Doors, racks, mirrors, the light, the safe
@@ -18,13 +19,14 @@ import { Batch } from './cathedral-hall.js';
 import { COUNTER_H } from './counter-face.js';
 import { GRID, traceLight } from './escape-gangnam-rules.js';
 
-export const ROOM_ESCAPE_GANGNAM = { w: 20, d: 30, h: 3.6 };
+export const ROOM_ESCAPE_GANGNAM = { w: 20, d: 40, h: 3.6 };
 
-const W = 20, H = 3.6, Z0 = 15, HALL = 1.5, DOOR_W = 1.6, DOOR_H = 2.3;
+const W = 20, H = 3.6, Z0 = 15, FRONT = 20, HALL = 1.5, DOOR_W = 1.6, DOOR_H = 2.3;
 // Lines across (z) and along (x) where the walls stand.
 const ZL = 9, ZM = 1, ZB = -7; // lobby | office & show room | vault & lab | behind the stage
 // Rooms: [x1, x2, z1, z2] (z1 north).
 export const ZONES = {
+  front: [-W / 2, W / 2, Z0, FRONT],
   lobby: [-W / 2, W / 2, ZL, Z0],
   office: [-W / 2, -HALL, ZM, ZL],
   show: [HALL, W / 2, ZM, ZL],
@@ -39,17 +41,22 @@ export const cellAt = (cx, cy) => ({ x: GX + CELL * (cx + 0.5), z: GZ + CELL * (
 
 export const GANGNAM_LAYOUT = {
   zones: ZONES,
-  doors: { vault: { x: -HALL, z: -3 }, lab: { x: HALL, z: -3 }, stage: { x: 0, z: ZB } },
-  out: { x: 0, z: 12.5 },
+  walls: [Z0], // (the frame's: the wall between the café's desk and the game, its door at x = 0)
+  desk: { x: 5.2, z: 17.6 },
+  safe: { x: 8.7, z: -13.2 },
+  doors: { front: { x: 0, z: Z0 }, vault: { x: -HALL, z: -3 }, lab: { x: HALL, z: -3 }, stage: { x: 0, z: ZB } },
+  out: { x: -1.5, z: 17.4 },
   wait: { x: 0, z: 0 },
   // Things to look at closely ("조사하기"): the centre of each piece of
   // furniture (looked into from its edge). The ones a puzzle is on are
   // apart from the furniture around them.
   props: [
+    // the café's desk (before the game: things to look at)
+    { id: 'front-poster', x: -6, z: 19.85 }, { id: 'front-bench', x: -6.5, z: 16.0 },
     // the lobby
     { id: 'crate1', x: -6.6, z: 13.4 }, { id: 'crate2', x: -4.4, z: 13.6 }, { id: 'badges', x: -9.6, z: 11.2 }, { id: 'catalog', x: 2.8, z: 10.4 },
     { id: 'poster', x: -2.6, z: 14.8 }, { id: 'sofa', x: -7, z: 9.9 }, { id: 'vase', x: 9.2, z: 9.7 }, { id: 'umbrella', x: 2.4, z: 14.5 },
-    { id: 'guestbook', x: 4.9, z: 10.3 }, { id: 'plinth', x: -2.6, z: 10.6 },
+    { id: 'guestbook', x: 4.9, z: 10.3 }, { id: 'plinth', x: -2.6, z: 10.6 }, { id: 'reception', x: 5.7, z: 12 },
     // the office
     { id: 'desk', x: -6, z: 5 }, { id: 'paintings', x: -9.75, z: 5 }, { id: 'trash', x: -4.1, z: 3.1 }, { id: 'carecard', x: -7.4, z: 1.2 },
     { id: 'bookshelf', x: -9.4, z: 2.2 }, { id: 'coat', x: -2.2, z: 8.4 }, { id: 'phone', x: -4.2, z: 7 }, { id: 'coffee', x: -8.9, z: 8.4 },
@@ -78,7 +85,7 @@ const C = {
   red: '#c0392b', blue: '#2f5d8a', green: '#3f8f5a', yellow: '#e3b341', paper: '#efe7d2', canvas: '#e9e1cc', black: '#1d1c1f',
   door: '#2e3640', lampOff: '#7a2e2e', lampOn: '#3fd07a', beam: '#ff4d4d',
 };
-const zoneColor = { lobby: [C.floorLobby, C.white], office: [C.floorWood, C.white2], show: [C.floorLobby, C.white], hall: [C.floorLobby, C.white2], vault: [C.floorVault, C.wallVault], lab: [C.floorLab, C.wallLab], stage: [C.floorStage, C.wallStage] };
+const zoneColor = { front: ['#3a3436', '#2c2628'], lobby: [C.floorLobby, C.white], office: [C.floorWood, C.white2], show: [C.floorLobby, C.white], hall: [C.floorLobby, C.white2], vault: [C.floorVault, C.wallVault], lab: [C.floorLab, C.wallLab], stage: [C.floorStage, C.wallStage] };
 
 function signTexture(lines, bg, w = 1024, h = 256) {
   const c = document.createElement('canvas');
@@ -140,7 +147,9 @@ export function buildEscapeGangnam(store, ROOM, EXIT) {
     }
   };
   // Outer walls.
-  wall('x', Z0, -W / 2, W / 2, [EXIT.x], C.white);
+  wall('x', FRONT, -W / 2, W / 2, [EXIT.x], '#2c2628');
+  wall('x', Z0, -W / 2, W / 2, [0], C.white, '#2c2628');
+  for (const sx of [-1, 1]) wall('z', sx * W / 2, Z0, FRONT, [], '#2c2628');
   wall('x', -Z0 + 1, -W / 2, W / 2, [], C.wallStage);
   for (const sx of [-1, 1]) {
     wall('z', sx * W / 2, ZL, Z0, [], C.white);
@@ -158,13 +167,21 @@ export function buildEscapeGangnam(store, ROOM, EXIT) {
   wall('z', -HALL, ZB, ZM, [L.doors.vault.z], C.wallVault, C.white2);
   wall('z', HALL, ZM, ZL, [5], C.white2, C.white);
   wall('z', HALL, ZB, ZM, [L.doors.lab.z], C.white2, C.wallLab);
-  b.add(new THREE.PlaneGeometry(1.6, 2.4), '#d9e8ef', EXIT.x, 1.2, Z0 - 0.07, { ry: Math.PI }); // the street door, glass
+  b.add(new THREE.PlaneGeometry(1.6, 2.4), '#d9e8ef', EXIT.x, 1.2, FRONT - 0.07, { ry: Math.PI }); // the street door, glass
+  // The escape café's desk (no higher than COUNTER_H: the clerk's face shows over it), a bench, a poster of the room.
+  b.box(0.7, COUNTER_H - 0.05, 3.2, L.desk.x - 0.9, (COUNTER_H - 0.05) / 2, L.desk.z, '#5a2a30');
+  b.box(0.86, 0.05, 3.4, L.desk.x - 0.9, COUNTER_H - 0.025, L.desk.z, C.gold);
+  block(L.desk.x - 0.9, L.desk.z, 0.9, 3.4);
+  b.box(2.4, 0.42, 0.5, -6.5, 0.21, 16.0, '#6b2732');
+  block(-6.5, 16.0, 2.5, 0.6);
+  b.box(1.2, 1.6, 0.02, -6, 1.7, FRONT - 0.06, '#1d1c1f');
+  b.box(0.9, 0.9, 0.021, -6, 1.85, FRONT - 0.065, C.gold);
   // The hall: a runner down the middle, small lights low on the walls (nothing hangs across).
   b.box(1.4, 0.01, ZL - ZB - 0.4, 0, 0.006, (ZL + ZB) / 2, '#5a2a30');
   for (let z = ZB + 1; z < ZL; z += 2) for (const sx of [-1, 1]) b.box(0.05, 0.08, 0.3, sx * (HALL - 0.06), 0.3, z, '#fff3d6', { basic: true });
 
   // --- The lobby ------------------------------------------------------------
-  // The front desk (no higher than COUNTER_H: the clerk's face shows over it).
+  // The gallery's own front desk (a guard stands by it).
   const desk = { x: 6.6, z: 12 };
   b.box(0.7, COUNTER_H - 0.05, 3.6, desk.x - 0.9, (COUNTER_H - 0.05) / 2, desk.z, C.white2);
   b.box(0.86, 0.05, 3.8, desk.x - 0.9, COUNTER_H - 0.025, desk.z, C.black);
@@ -372,6 +389,11 @@ export function buildEscapeGangnam(store, ROOM, EXIT) {
   sign.position.set(W / 2 - 0.04, 2.7, desk.z);
   sign.rotation.y = -Math.PI / 2;
   scene.add(sign);
+  const front = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 0.9), new THREE.MeshBasicMaterial({ map: signTexture([
+    ['🔨  경매 전날 밤', 110, '800 96px system-ui, sans-serif', '#d8b25a'], ['THE NIGHT BEFORE THE AUCTION', 205, '600 52px system-ui, sans-serif', '#f4f2ee'],
+  ], '#1d1c1f') }));
+  front.position.set(0, 2.95, Z0 + 0.09);
+  scene.add(front);
   const plates = [['🖼️  ❄️', -HALL - 0.08, L.doors.vault.z, Math.PI / 2], ['🔬', HALL + 0.08, L.doors.lab.z, -Math.PI / 2], ['🔨', 0, ZB + 0.08, 0]];
   for (const [text, x, z, ry] of plates) {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.3), new THREE.MeshBasicMaterial({ map: signTexture([[text, 64, '72px system-ui, sans-serif', '#f4f2ee']], '#1d1c1f', 512, 128) }));
@@ -383,11 +405,11 @@ export function buildEscapeGangnam(store, ROOM, EXIT) {
   scene.traverse((o) => { if (o.isMesh) { o.matrixAutoUpdate = false; o.updateMatrix(); } });
 
   // --- What moves ------------------------------------------------------------------
-  const state = { open: { vault: false, lab: false, stage: false }, racks: false, board: null, turns: null, beam: false, safe: false, crate: false, out: false, pulled: null };
+  const state = { open: { front: false, vault: false, lab: false, stage: false }, racks: false, board: null, turns: null, beam: false, safe: false, crate: false, out: false, pulled: null };
   const lampOff = new THREE.MeshBasicMaterial({ color: C.lampOff }), lampOn = new THREE.MeshBasicMaterial({ color: C.lampOn });
   const doorMat = new THREE.MeshLambertMaterial({ color: C.door });
   // Doors: [name, hinge x, z, the way it lies (0: across x, 1: along z)].
-  const doors = [['vault', -HALL, L.doors.vault.z - DOOR_W / 2, 1], ['lab', HALL, L.doors.lab.z - DOOR_W / 2, 1], ['stage', -DOOR_W / 2, ZB, 0]].map(([name, x, z, along]) => {
+  const doors = [['front', -DOOR_W / 2, Z0, 0], ['vault', -HALL, L.doors.vault.z - DOOR_W / 2, 1], ['lab', HALL, L.doors.lab.z - DOOR_W / 2, 1], ['stage', -DOOR_W / 2, ZB, 0]].map(([name, x, z, along]) => {
     const hinge = new THREE.Group();
     hinge.position.set(x, 0, z);
     const leaf = new THREE.Mesh(new THREE.BoxGeometry(along ? 0.08 : DOOR_W, DOOR_H, along ? DOOR_W : 0.08), doorMat);
@@ -495,7 +517,7 @@ export function buildEscapeGangnam(store, ROOM, EXIT) {
   scene.add(outLamp);
 
   const zoneOf = (x, z) => Object.keys(ZONES).find((k) => { const [x1, x2, z1, z2] = ZONES[k]; return x >= x1 && x <= x2 && z >= z1 && z <= z2; }) || 'hall';
-  let mine = 'lobby';
+  let mine = 'front';
   function tick(dt, pos) {
     if (pos) {
       mine = zoneOf(pos.x, pos.z);
@@ -516,7 +538,7 @@ export function buildEscapeGangnam(store, ROOM, EXIT) {
     crate.position.set(-6 + crateA * 6, 0.45 + crateA * 0.5, -9.4 - crateA * 2.9);
     outLamp.material = state.out ? lampOn : lampOff;
   }
-  tick(1, { x: 0, z: 12 });
+  tick(1, { x: 0, z: 17 });
 
   // People already here: a guard by the desk, a couple looking at the show.
   const visitors = [{ x: 7.6, z: 13.8, ry: -Math.PI / 2 }, { x: 8.6, z: 4, ry: -Math.PI / 2 }, { x: 8.8, z: 5.2, ry: -Math.PI / 2 - 0.4 }];
@@ -525,7 +547,7 @@ export function buildEscapeGangnam(store, ROOM, EXIT) {
     scene, products: [], colliders, turntable: null, room: ROOM, exit: EXIT, seats: [],
     // The camera stays in the room I am in (as in the Euljiro room).
     camBlocked: (x, z) => { const [x1, x2, z1, z2] = ZONES[mine]; return x < x1 + 0.3 || x > x2 - 0.3 || z < z1 + 0.3 || z > z2 - 0.3; },
-    clerk: { x: desk.x, z: desk.z, ry: -Math.PI / 2 },
+    clerk: { x: L.desk.x, z: L.desk.z, ry: -Math.PI / 2 },
     stations: { visitors },
     tick,
     // The game's state, shown: doors { vault, lab, stage }, the racks out

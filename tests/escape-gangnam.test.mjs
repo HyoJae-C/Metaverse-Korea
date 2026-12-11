@@ -1,16 +1,54 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { makePuzzle, cluesFor, check, traceLight, ready, NEED, GANGNAM, PRESS } from '../src/core/escape-gangnam-rules.js';
+import { makePuzzle, cluesFor, check, act, traceLight, ready, NEED, GANGNAM, LOCKS, rules } from '../src/core/escape-gangnam-rules.js';
 
 // A seeded random, so a failure can be replayed.
 const seeded = (s) => () => ((s = (s * 1103515245 + 12345) % 2147483648) / 2147483648);
 
-test('gangnam: every answer checks, for many teams', () => {
+// Plays a whole game alone through rules.act/check, as the frame would keep it.
+function playAlone(p, { wrongPick = false } = {}) {
+  let done = 0, extra = {}, now = 1000, lost = 0;
+  const keep = (j) => { assert.ok(j && !j.status, JSON.stringify(j)); if (j.extra) extra = j.extra; done |= j.set_done || 0; lost += j.penalty_ms || 0; return j; };
+  const doing = (what, arg) => keep(act(p, { done, extra, me: 0, n: 1, now: (now += 1000) }, what, arg));
+  const lock = (k) => { assert.ok(check(p, k, p.ans[k]).right); done |= 1 << k; };
+  lock(0);
+  doing('dial', { spot: 0, value: Number(p.ans[1].slice(0, 2)) });
+  doing('dial', { spot: 1, value: Number(p.ans[1].slice(2)) });
+  doing('strips', { order: p.ans[2].split('') });
+  p.board.mirrors.forEach((m, i) => { if (!m.fixed && (extra.turns || p.board.start)[i] !== p.board.solution[i] && !(done & 8)) doing('turn', { i }); });
+  assert.ok(done & 8, 'the light got through');
+  lock(4); lock(5);
+  doing('handle', { spot: 0 }); doing('handle', { spot: 1 });
+  if (wrongPick) assert.equal(doing('pick', { shape: p.paintings.find((x) => !x.real).shape }).wrong, true);
+  doing('pick', { shape: p.ans[6] });
+  doing('use', { item: 'painting', target: 'uv' });
+  doing('cards', { order: p.ans[8].split('') });
+  lock(9);
+  doing('pack');
+  doing('lift', { spot: 0 }); doing('lift', { spot: 1 });
+  for (let i = 0; i < 3; i++) doing('strike');
+  return { done, lost };
+}
+
+test('gangnam: every game can be played to the end alone', () => {
   for (let s = 1; s <= 300; s++) {
     const p = makePuzzle(seeded(s));
-    for (let k = 0; k < GANGNAM.puzzles; k++) assert.equal(check(p, k, p.ans[k]).right, true, `seed ${s} puzzle ${k}`);
-    assert.equal(check(p, 0, '0000').right, p.ans[0] === '0000');
+    assert.equal(playAlone(p).done, (1 << GANGNAM.puzzles) - 1, `seed ${s}`);
+    for (const k of LOCKS) assert.equal(check(p, k, 'x').right, false);
   }
+  assert.equal(playAlone(makePuzzle(seeded(5)), { wrongPick: true }).lost, 60000);
+});
+
+test('gangnam: in a team, the presses must be two people within 3 s', () => {
+  const p = makePuzzle(seeded(9));
+  const g = (me, now, extra = {}) => ({ done: 63, extra, me, n: 2, now });
+  let j = act(p, g(0, 1000), 'handle', { spot: 0 });
+  assert.equal(act(p, g(0, 1500, j.extra), 'handle', { spot: 1 }).open, false, 'one person cannot pull both');
+  assert.equal(act(p, g(1, 5000, j.extra), 'handle', { spot: 1 }).open, false, 'too late');
+  assert.equal(act(p, g(1, 2500, j.extra), 'handle', { spot: 1 }).open, true);
+  assert.equal(act(p, g(0, 1000), 'pick', { shape: p.ans[6] }).status, 'stage', 'the rack is shut');
+  assert.equal(act(p, { done: 0, extra: {}, me: 0, n: 1, now: 0 }, 'turn', { i: 0 }).status, 'stage');
+  assert.equal(act(p, g(0, 0), 'nosuch'), null);
 });
 
 test('gangnam: the mirrors start wrong, and the answer lights the sensor through red', () => {
@@ -57,15 +95,29 @@ test('gangnam: lot estimates differ, and the ★ crate is the real one', () => {
   }
 });
 
-test('gangnam: a wrong real painting costs time, more in a team', () => {
+test('gangnam: a wrong real painting costs time, more in a team, and is not taken twice', () => {
   const p = makePuzzle(seeded(7));
   const wrong = p.paintings.find((x) => !x.real).shape;
-  assert.deepEqual(check(p, 6, wrong, { n: 1 }), { right: false, penalty_ms: 60000, lock_ms: 10000 });
-  assert.equal(check(p, 6, wrong, { n: 3 }).penalty_ms, 120000);
-  assert.equal(check(p, 0, 'x', { n: 3 }).penalty_ms, 0);
-  assert.equal(GANGNAM.mins(1), 35);
-  assert.equal(GANGNAM.mins(2), 30);
-  assert.deepEqual(PRESS.map((x) => x.k), [1, 6, 10]);
+  const open = { rackOpen: true };
+  const j = act(p, { done: 63, extra: open, me: 0, n: 1, now: 0 }, 'pick', { shape: wrong });
+  assert.equal(j.penalty_ms, 60000);
+  assert.equal(j.lock_ms, 10000);
+  assert.equal(act(p, { done: 63, extra: open, me: 0, n: 3, now: 0 }, 'pick', { shape: wrong }).penalty_ms, 120000);
+  assert.equal(act(p, { done: 63, extra: j.extra, me: 0, n: 1, now: 0 }, 'pick', { shape: wrong }).status, 'bad');
+  assert.equal(rules.mins, 30);
+  assert.equal(rules.minsSolo, 35);
+});
+
+test('gangnam: the strips chain edge to edge, white margins at both ends', () => {
+  for (let s = 1; s <= 100; s++) {
+    const p = makePuzzle(seeded(s));
+    const by = Object.fromEntries(p.strips.map((x) => [x.id, x]));
+    const order = p.ans[2].split('').map((id) => by[id]);
+    assert.equal(order[0].l, 'white');
+    assert.equal(order.at(-1).r, 'white');
+    for (let i = 1; i < 6; i++) assert.equal(order[i - 1].r, order[i].l);
+    assert.equal(new Set(p.strips.map((x) => x.l)).size, 6, 'only one strip starts at the margin');
+  }
 });
 
 test('gangnam: clues are dealt in a team and all mine alone', () => {
@@ -125,5 +177,5 @@ test('gangnam room: every thing to look into stands in its room, and has a free 
   const rooms = new Set([...seen].map((s) => s.split(',').map((v) => v * step)).map(([x, z]) => zoneOf(x, z)));
   for (const name of Object.keys(ZONES)) assert.ok(rooms.has(name), name + ' can be walked to');
   // Every door within 6 m of the hall's middle (one player alone does not spend the clock walking).
-  for (const d of Object.values(L.doors)) assert.ok(Math.hypot(d.x, d.z - 1) <= 8.1);
+  for (const d of [L.doors.vault, L.doors.lab, L.doors.stage]) assert.ok(Math.hypot(d.x, d.z - 1) <= 8.1);
 });

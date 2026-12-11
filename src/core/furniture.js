@@ -265,6 +265,23 @@ export const FURNITURE = [
       box(g, 0.04, 0.5, 0.03, 0, 0.25, -0.1, '#2b2c30').rotation.x = 0.35; // the stand at the back
       box(g, 0.4, 0.02, 0.08, 0, 0.01, 0.02, '#2b2c30');
     } },
+  // The Gangnam gallery escape room's keepsake: the night painting, small, in a gold frame on a stand.
+  { id: 'escape-gangnam-frame', emoji: '🖼️', item: 'escape-gangnam-frame', size: [0.5, 0.26], name: { en: 'Birds in Moonlight, gold frame', ko: '「달밤의 새」 금박 액자', ja: '「月夜の鳥」金箔の額', zh: '《月夜之鸟》金箔画框' },
+    build(g) {
+      const f = new THREE.Group();
+      f.position.set(0, 0.34, 0.02);
+      f.rotation.x = -0.14;
+      g.add(f);
+      box(f, 0.56, 0.46, 0.04, 0, 0, 0, '#c9a24a'); // the gold frame
+      box(f, 0.46, 0.36, 0.005, 0, 0, 0.022, '#1d2a44'); // the night sky
+      box(f, 0.46, 0.08, 0.006, 0, -0.14, 0.023, '#2d3a2a'); // the ground
+      box(f, 0.06, 0.06, 0.006, 0.15, 0.1, 0.024, '#f6e7a1'); // the moon
+      box(f, 0.14, 0.08, 0.006, -0.02, -0.07, 0.024, '#4a3a2e'); // the house
+      for (const x of [-0.05, 0.0]) box(f, 0.025, 0.025, 0.007, x, -0.07, 0.026, '#ffd970'); // its lit windows
+      for (const [x, y] of [[-0.16, 0.1], [-0.1, 0.13], [-0.04, 0.1]]) box(f, 0.04, 0.008, 0.007, x, y, 0.025, '#e8e8e8'); // three birds
+      box(g, 0.04, 0.48, 0.03, 0, 0.24, -0.1, '#8a6a2a').rotation.x = 0.35; // the stand at the back
+      box(g, 0.44, 0.02, 0.08, 0, 0.01, 0.02, '#8a6a2a');
+    } },
   // Lamps from the lighting shops on Cheonggyecheon-ro (stores.json
   // "furniture"): only once you've bought one. Shades glow (unlit material).
   ...LAMPS.map(([id, emoji, size, name, build]) => ({ id, emoji, item: id, size, name, build })),
@@ -452,7 +469,7 @@ export function buildFurniture(id, { off = false, dress = '' } = {}) {
 // Small things can stand on a table, desk or chest (Yozi 2026-11-16): the
 // tops (height in metres) and the pieces small enough to go on them.
 export const TOPS = { table: 0.65, desk: 0.71, 'f-wood-table': 0.755, 'f-tea-table': 0.32, 'f-bandaji': 0.7, 'f-low-table': 0.405 };
-const SMALL = new Set(['escape-press-proof', 'lamp-lotus', 'lamp-moon', 'lamp-mushroom', 'lamp-star', 'lamp-neon-heart', 'lamp-neon-hi', 'lamp-desk', 'lamp-lava', 'lamp-bulb', 'lamp-candle',
+const SMALL = new Set(['escape-press-proof', 'escape-gangnam-frame', 'lamp-lotus', 'lamp-moon', 'lamp-mushroom', 'lamp-star', 'lamp-neon-heart', 'lamp-neon-hi', 'lamp-desk', 'lamp-lava', 'lamp-bulb', 'lamp-candle',
   'plush-simurugi', 'plush-mongle', 'plush-bear', 'plush-mandu', 'plush-bear-small', 'f-radio', 'f-gyeongdae', 'plant-orchid', 'plant-flytrap', 'plant-succulents', 'plant-barrel', 'f-microwave']);
 export const isSmall = (id) => SMALL.has(id) || isBodyPillow(id) || !!photoOfFrame(id);
 // The piece's place in a surface's own frame (x right, z front).

@@ -2942,6 +2942,18 @@
       "products": []
     },
     {
+      "id": "gangnam-gallery-escape",
+      "category": "play",
+      "workshop": "escape",
+      "escapeRoom": "gangnam",
+      "size": "escape-gangnam",
+      "at": [175.1, 841.2], "district": "samseong", "why": "Fictional escape café on the north edge of Samseong-dong, the side towards Cheongdam where the galleries are (Cheongdam itself is not built yet). Its room: a made-up gallery the night before an auction. Not by Gangnam Station, to keep its quiet buildings quiet.",
+      "name": { "en": "Gangnam Gallery Escape Room", "ko": "강남 갤러리 방탈출", "ja": "江南ギャラリー 脱出ゲーム", "zh": "江南画廊密室逃脱" },
+      "tagline": { "en": "Escape room: the night before the auction. Find the real painting. 1 to 4 players, 30 minutes (35 alone), hard", "ko": "방탈출: 경매 전날 밤, 진짜 그림을 찾아라. 1~4명, 30분(혼자 35분), 어려움", "ja": "脱出ゲーム：オークション前夜、本物の絵を探せ。1〜4人、30分（1人は35分）、難しい", "zh": "密室逃脱：拍卖前夜，找出真画。1～4人，30分钟（一人35分钟），困难" },
+      "colors": { "sign": "#1d1c1f", "awning": "#d8b25a", "accent": "#f4f2ee" },
+      "products": []
+    },
+    {
       "id": "bitdam-hanji",
       "category": "lifestyle",
       "size": "small",

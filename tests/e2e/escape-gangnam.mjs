@@ -1,0 +1,191 @@
+// End-to-end check: the Gangnam gallery escape room ("the night before the
+// auction"), alone and with no server (the game's own keeper). Pay at the
+// desk, then solve the eleven puzzles with the panels' own controls: the
+// number pads, the climate dials, the strips, the mirrors, the rack's
+// handles, the lot cards, the crate and the gavel. The answers are worked
+// out from the clues the panels draw (the game's state), not read from the
+// keeper's answers.
+//   npm run build && npx vite preview --port 4173 &
+//   node tests/e2e/escape-gangnam.mjs http://localhost:4173/ [screenshot dir]
+import { chromium } from 'playwright';
+import { traceLight } from '../../src/core/escape-gangnam-rules.js';
+
+const url = process.argv[2] || 'http://localhost:4173/';
+const shotDir = process.argv[3] || null;
+const browser = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const page = await browser.newPage({ viewport: { width: 900, height: 640 } });
+const errors = [];
+page.on('pageerror', (e) => errors.push(e.message));
+const shot = async (name) => { if (shotDir) { await page.waitForTimeout(900); await page.screenshot({ path: `${shotDir}/gangnam-${name}.png` }); } };
+const actAt = async (x, z, emoji) => {
+  await page.evaluate(([px, pz]) => __mk.place(px, pz), [x, z]);
+  await page.waitForFunction((e) => (__mk.action() || '').includes(e), emoji, { timeout: 10000 });
+  await page.evaluate(() => __mk.act());
+};
+let ok = false;
+try {
+  await page.goto(url + (url.includes('?') ? '&' : '?') + 'debug&room=gangnam' + Date.now());
+  await page.click('#next-btn');
+  await page.fill('#nickname', 'Appraiser');
+  await page.click('#start-btn', { timeout: 90000 });
+  await page.waitForSelector('#hud:not([hidden])', { timeout: 90000 });
+  if (await page.isVisible('#welcome-panel')) await page.click('#welcome-close');
+  await page.evaluate(() => __mk.wallet.add(20000, 'test'));
+  const before = await page.evaluate(() => __mk.wallet.coins);
+  await page.evaluate(() => __mk.enter('gangnam-gallery-escape'));
+  await page.waitForFunction(() => __mk.escape.loaded && !!__mk.escape.layout && __mk.escape.roomId === 'gangnam', null, { timeout: 20000 });
+  await page.waitForFunction(() => !document.querySelector('.esc-splash'), null, { timeout: 8000 });
+  await shot('lobby');
+  const L = await page.evaluate(() => __mk.escape.layout);
+  await actAt(L.desk.x - 2.4, L.desk.z, '🗝️');
+  await page.click('.esc-panel .primary', { timeout: 15000 });
+  await page.waitForSelector('.esc-team', { timeout: 10000 });
+  await page.click('.esc-panel .primary');
+  if (await page.isVisible('.spend-ask .primary').catch(() => false)) await page.click('.spend-ask .primary');
+  await page.waitForSelector('.esc-hud:not([hidden])', { timeout: 10000 });
+  const paid = before - await page.evaluate(() => __mk.wallet.coins);
+  if (paid !== 5000) throw new Error('the game cost ' + paid);
+  if (await page.locator('.esc-hud .dots i').count() !== 11) throw new Error('the hud does not show eleven puzzles');
+  await page.waitForFunction(() => !document.querySelector('.esc-splash'), null, { timeout: 5000 });
+  const mins = await page.evaluate(() => Math.round((__mk.escape.state.run.ends_at - Date.now()) / 60000));
+  if (mins !== 35) throw new Error('alone the game should last 35 minutes, not ' + mins);
+
+  const clue = () => page.evaluate(() => __mk.escape.state.run.clue);
+  const until = (bit) => page.waitForFunction((b) => (__mk.escape.state.run.done & b) === b, bit, { timeout: 10000 });
+  const look = async (id) => {
+    const q = L.props.find((x) => x.id === id);
+    if (!q) throw new Error('no prop ' + id);
+    await page.evaluate(() => __mk.escape.close());
+    for (const [dx, dz] of [[0, 0], [0.6, 0], [-0.6, 0], [0, 0.6], [0, -0.6], [0.9, 0.9], [-0.9, 0.9], [0.9, -0.9], [-0.9, -0.9], [1.2, 0], [-1.2, 0], [0, 1.2], [0, -1.2]]) {
+      await page.evaluate(([px, pz]) => __mk.place(px, pz), [q.x + dx, q.z + dz]);
+      await page.waitForTimeout(120);
+      if (!/🔍|✨/.test(await page.evaluate(() => __mk.action() || ''))) continue;
+      await page.evaluate(() => __mk.act());
+      await page.waitForFunction(() => __mk.escape.open, null, { timeout: 5000 });
+      await page.waitForTimeout(200);
+      if (await page.evaluate(() => __mk.escape.viewing) === id) return;
+      await page.evaluate(() => __mk.escape.close());
+    }
+    throw new Error('could not reach ' + id);
+  };
+  const type = async (digits) => { for (const d of String(digits)) await page.click(`.esc-keys button:text-is("${d}")`); };
+  const open = () => page.click('.esc-panel .esc-btns .primary');
+  const pool = (i) => page.locator('.esc-panel .gn-slots + .gn-row > *').nth(i).click();
+
+  // 0 The office: count what is in each small painting, in the sticky notes' order.
+  let c = await clue();
+  await look('paintings');
+  await shot('paintings');
+  await look('desk');
+  await type(c.notes.map((n) => c.frames.find((f) => f.color === n).count).join(''));
+  await open();
+  await until(1);
+  // 1 The vault door: tomorrow's crate (the ★ lot) and the care card's humidity, on the two dials.
+  c = await clue();
+  const crate = c.crates.find((x) => x.lot === c.star);
+  await look('dial-temp');
+  for (let v = 18; v < crate.temp; v++) await page.click('.esc-panel .esc-btns button:text-is("▶")');
+  await page.click('.esc-panel .esc-btns .primary');
+  await look('dial-hum');
+  for (let v = 40; v < c.hum; v += 5) await page.click('.esc-panel .esc-btns button:text-is("▶")');
+  await page.click('.esc-panel .esc-btns .primary');
+  await until(2);
+  // 2 The shredded page: each strip's right edge meets the next one's left; white at the ends.
+  c = await clue();
+  await look('trash');
+  await shot('strips');
+  const order = [c.strips.find((s) => s.l === 'white')];
+  while (order.length < 6) order.push(c.strips.find((s) => s.l === order.at(-1).r && !order.includes(s)));
+  for (const s of order) await pool(c.strips.indexOf(s));
+  await open();
+  await until(4);
+  await look('trash');
+  if (!await page.locator('.esc-panel .gn-paint canvas').count()) throw new Error('the photo is not shown behind the page');
+  // 3 The mirrors: turn the gold ones until the light goes through the red glass onto the sensor.
+  c = await clue();
+  const b = c.board, free = b.mirrors.map((m, i) => (m.fixed ? -1 : i)).filter((i) => i >= 0);
+  let want = null;
+  for (let mask = 0; mask < 1 << free.length && !want; mask++) {
+    const turns = b.mirrors.map((m) => m.m);
+    free.forEach((i, j) => { if (mask >> j & 1) turns[i] = turns[i] === '/' ? '\\' : '/'; });
+    if (traceLight(b, turns).hit) want = turns;
+  }
+  if (!want) throw new Error('no way to turn the mirrors');
+  await look('grid');
+  await shot('mirrors');
+  const buttons = b.mirrors.map((m, i) => ({ ...m, i })).filter((m) => !m.fixed).sort((p, q) => p.y - q.y || p.x - q.x);
+  for (const m of buttons) {
+    if (want[m.i] === m.m) continue;
+    await page.locator('.esc-panel .gn-grid button').nth(buttons.indexOf(m)).click();
+    await page.waitForTimeout(150);
+  }
+  await until(8);
+  // 4 The restoration: the blanks' colours in the mirrored photo, as palette numbers.
+  c = await clue();
+  await look('magnifier');
+  await look('easel');
+  await type(c.restore.blanks.map((j) => c.restore.photo[j]).join(''));
+  await open();
+  await until(16);
+  // 5 The forger: the one badge with the CCTV's lanyard, in the gallery at its time.
+  c = await clue();
+  const forger = c.badges.find((x) => x.color === c.cctv.color && x.in <= c.cctv.at && c.cctv.at <= x.out);
+  await look('cctv');
+  await look('terminal');
+  await type(forger.paddle);
+  await open();
+  await until(32);
+  // 6 The real one: the photo's detail, the crate's size and the boat under the mountain.
+  c = await clue();
+  const real = c.racks.findIndex((p, i) => p.detail === c.photo.value && p.size.join() === c.photo.size.join() && c.films[i].sketch);
+  await look('racks');
+  await page.locator('.esc-panel .gn-press button').nth(0).click();
+  await page.locator('.esc-panel .gn-press button').nth(1).click();
+  await page.waitForFunction(() => __mk.escape.state.run.clue.state.rackOpen, null, { timeout: 5000 });
+  await shot('racks');
+  const ends = await page.evaluate(() => __mk.escape.state.run.ends_at);
+  const wrongOne = c.racks.findIndex((p, i) => i !== real);
+  await page.locator('.esc-panel .gn-paint').nth(wrongOne).locator('.primary').click();
+  await page.waitForFunction((e) => e - __mk.escape.state.run.ends_at === 60000, ends, { timeout: 5000 }); // (alone, a wrong one costs a minute)
+  await page.waitForTimeout(10500);
+  await look('racks');
+  await page.locator('.esc-panel .gn-paint').nth(real).locator('.primary').click();
+  await until(64);
+  // 7 Under the UV lamp.
+  await look('uv');
+  await page.click('.esc-panel button:has-text("🟣")');
+  await until(128);
+  // 8 The lot cards, cheapest first.
+  c = await clue();
+  await look('lotboard');
+  const byWon = [...c.cards].sort((p, q) => (p.bars * 100 + p.notes * 10 + p.coins) - (q.bars * 100 + q.notes * 10 + q.coins));
+  for (const card of byWon) await pool(c.cards.indexOf(card));
+  await open();
+  await until(256);
+  // 9 The safe: the four clock hands.
+  c = await clue();
+  await look('safe');
+  await type(c.hands.join(''));
+  await open();
+  await until(512);
+  // 10 Crate it, cart it onto the stage, three strokes of the gavel.
+  await look('crate');
+  await page.click('.esc-panel button:has-text("📦")');
+  await page.locator('.esc-panel .gn-press button').nth(0).click();
+  await page.locator('.esc-panel .gn-press button').nth(1).click();
+  await page.waitForFunction(() => __mk.escape.state.run.clue.state.onStage, null, { timeout: 5000 });
+  await look('lectern');
+  for (let i = 0; i < 3; i++) { await page.click('.esc-panel button:has-text("🔨")'); await page.waitForTimeout(250); }
+  await page.waitForSelector('.esc-splash.end', { timeout: 10000 });
+  await shot('end');
+  if (await page.evaluate(() => __mk.escape.state.run.state) !== 'clear') throw new Error('not out');
+  if (errors.length) throw new Error('page errors: ' + errors.join(' | '));
+  ok = true;
+  console.log('gangnam escape room: out alone, paid 5,000, a wrong painting cost a minute');
+} catch (e) {
+  console.error('FAILED', e.message, errors);
+  if (shotDir) await page.screenshot({ path: `${shotDir}/gangnam-failed.png` }).catch(() => {});
+} finally {
+  await browser.close();
+}
+process.exit(ok ? 0 : 1);
