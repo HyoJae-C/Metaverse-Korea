@@ -1855,6 +1855,7 @@ export const VI = {
   "escape.quit.text": "Cánh cửa đã khóa sau lưng bạn. Nếu rời đi lúc này, trò chơi kết thúc với bạn và phí không được hoàn lại.",
   "escape.quit.yes": "Bỏ cuộc",
   "escape.quit.no": "Chơi tiếp",
+  "escape.quit.left": "Bạn đã rời phòng: ván này coi như bỏ cuộc.",
   "escape.prop.toolbox": "Hộp dụng cụ màu đỏ có khóa số. Trên nắp có khắc: “Kiểm tra bản in thử trước.”",
   "escape.shaman.title": "Đêm ở điện thờ",
   "escape.hongdae.title": "Buổi diễn cuối cùng",

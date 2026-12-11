@@ -1854,6 +1854,7 @@ export const ES = {
   "escape.quit.text": "La puerta se cerró detrás de ti. Si sales ahora, el juego termina para ti y no se devuelve la entrada.",
   "escape.quit.yes": "Rendirse",
   "escape.quit.no": "Seguir jugando",
+  "escape.quit.left": "Saliste de la sala: esa partida terminó para ti.",
   "escape.prop.toolbox": "Una caja de herramientas roja con cerradura de números. Rayado en la tapa: «Primero revisa la prueba».",
   "escape.shaman.title": "Noche en el santuario",
   "escape.hongdae.title": "El último show",

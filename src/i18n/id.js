@@ -1855,6 +1855,7 @@ export const ID = {
   "escape.quit.text": "Pintu terkunci di belakangmu. Jika keluar sekarang, permainan berakhir bagimu dan biaya tidak dikembalikan.",
   "escape.quit.yes": "Menyerah",
   "escape.quit.no": "Lanjut main",
+  "escape.quit.left": "Kamu keluar dari ruangan: permainan itu selesai untukmu.",
   "escape.prop.toolbox": "Kotak perkakas merah dengan kunci angka. Tergores di tutupnya: “Periksa lembar uji dulu.”",
   "escape.shaman.title": "Malam di Kuil Dukun",
   "escape.hongdae.title": "Pertunjukan Terakhir",

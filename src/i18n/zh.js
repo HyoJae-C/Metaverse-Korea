@@ -1858,6 +1858,7 @@ export const ZH = {
   "escape.quit.text": "门已在身后锁上。现在离开，游戏就结束了，费用不退。",
   "escape.quit.yes": "放弃",
   "escape.quit.no": "继续",
+  "escape.quit.left": "你离开了房间,这局算作放弃。",
   "escape.prop.toolbox": "带密码锁的红色工具箱。盖子上刻着：“先核对校样。”",
   "escape.shaman.title": "神堂之夜",
   "escape.hongdae.title": "最后的演出",

@@ -1855,6 +1855,7 @@ export const FR = {
   "escape.quit.text": "La porte s'est verrouillée derrière vous. Si vous sortez, la partie est finie pour vous et l'entrée n'est pas remboursée.",
   "escape.quit.yes": "Abandonner",
   "escape.quit.no": "Continuer",
+  "escape.quit.left": "Vous avez quitté la salle : la partie est finie pour vous.",
   "escape.prop.toolbox": "Une boîte à outils rouge à serrure à code. Gravé sur le couvercle : « Vérifier d'abord l'épreuve. »",
   "escape.shaman.title": "Nuit au sanctuaire",
   "escape.hongdae.title": "Le dernier concert",
