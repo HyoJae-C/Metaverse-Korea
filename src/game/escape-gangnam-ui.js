@@ -383,6 +383,12 @@ export function createUi(api) {
         beam: r.n <= 1 || has(d, 3), safe: has(d, 9), crate: !!c.state?.onStage || has(d, 10), out: has(d, 10),
       });
     },
+    // Getting out: the gavel's third stroke, the stage lights up with the crate on it, then the result.
+    finale(done) {
+      api.built()?.escape?.set({ open: { front: true, vault: true, lab: true, stage: true }, racks: true, safe: true, crate: true, out: true, beam: true });
+      api.toast('🔨 SOLD!');
+      setTimeout(done, 2200);
+    },
     solved(k) {
       if (!SOLVED.includes(String(k))) return false;
       api.toast('✓ ' + T('done.' + k));

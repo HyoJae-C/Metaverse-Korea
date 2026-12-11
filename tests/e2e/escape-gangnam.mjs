@@ -34,19 +34,23 @@ try {
   const before = await page.evaluate(() => __mk.wallet.coins);
   await page.evaluate(() => __mk.enter('gangnam-gallery-escape'));
   await page.waitForFunction(() => __mk.escape.loaded && !!__mk.escape.layout && __mk.escape.roomId === 'gangnam', null, { timeout: 20000 });
-  await page.waitForFunction(() => !document.querySelector('.esc-splash'), null, { timeout: 8000 });
+  if (await page.evaluate(() => __mk.escape.splash)) throw new Error('a title on walking into the shop');
   await shot('lobby');
   const L = await page.evaluate(() => __mk.escape.layout);
+  // The desk makes the team; the game starts at the door, paid there and opened by my own hand.
   await actAt(L.desk.x - 2.4, L.desk.z, '🗝️');
   await page.click('.esc-panel .primary', { timeout: 15000 });
   await page.waitForSelector('.esc-team', { timeout: 10000 });
-  await page.click('.esc-panel .primary');
+  await page.click('.esc-panel .sheet-x');
+  await actAt(0, L.walls[0] + 1.4, '🚪');
+  await page.waitForTimeout(300);
   if (await page.isVisible('.spend-ask .primary').catch(() => false)) await page.click('.spend-ask .primary');
   await page.waitForSelector('.esc-hud:not([hidden])', { timeout: 10000 });
   const paid = before - await page.evaluate(() => __mk.wallet.coins);
   if (paid !== 5000) throw new Error('the game cost ' + paid);
   if (await page.locator('.esc-hud .dots i').count() !== 11) throw new Error('the hud does not show eleven puzzles');
-  await page.waitForFunction(() => !document.querySelector('.esc-splash'), null, { timeout: 5000 });
+  if (await page.evaluate(() => __mk.me()[1]) >= L.walls[0]) throw new Error('not through the door');
+  await page.waitForFunction(() => !document.querySelector('.esc-splash'), null, { timeout: 9000 });
   const mins = await page.evaluate(() => Math.round((__mk.escape.state.run.ends_at - Date.now()) / 60000));
   if (mins !== 35) throw new Error('alone the game should last 35 minutes, not ' + mins);
 
