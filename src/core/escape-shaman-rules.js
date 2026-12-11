@@ -28,14 +28,13 @@
 // 赤 south, 黃 centre, 白 west, 黑 north), the five elements in the same
 // order, mutual generation, the twelve two-hour periods (子時 from 23:00).
 
-export const id = 'shaman';
-export const store = 'bukchon-shrine-escape';
-export const item = 'escape-shaman-charm';
-export const mins = 35;
-export const fire = 5;
-export const puzzles = 10;
-export const need = [0, 1, 2, 4, 8, 16, 8, 64, 160, 256];
-export const locks = [0, 2, 5]; // the number locks (what lens shows)
+import { together } from './escape-rules.js';
+
+export const STORE = 'bukchon-shrine-escape';
+export const ITEM = 'escape-shaman-charm';
+export const PUZZLES = 10;
+export const NEED = [0, 1, 2, 4, 8, 16, 8, 64, 160, 256];
+export const LOCKS = [0, 2, 5]; // the number locks; every other answer is a move (act)
 
 export const DAYS = ['日', '月', '火', '水', '木', '金', '土']; // Sunday first
 export const NUMS = ['一', '二', '三', '四', '五', '六', '七', '八', '九', '十', '十一', '十二'];
@@ -66,11 +65,10 @@ export const NAMES = [
 ];
 export const JAMO_DECOYS = ['ㄴ', 'ㅏ', 'ㄱ', 'ㅎ', 'ㅣ', 'ㅂ'];
 export const CLIENT_NAMES = ['김순자', '이영철', '박말순', '최동수', '정옥희', '강만복', '윤복례', '한철호'];
-// Shared moments (game/escape-room.js times them on the server).
-export const COOP = {
-  3: { kind: 'together', windowMs: 5000, soloMs: 15000 }, // the flags stand only if all go in close together
-  9: { kind: 'gather' }, // the send-off: everyone on the circle
-};
+// Shared moments: the five flags go in close together (by more than one
+// hand in a team), and at the end everyone stands on the circle in the yard.
+export const FLAG_MS = { team: 5000, solo: 15000 };
+export const STAND_MS = 20000;
 
 const shuffle = (a, rnd) => {
   const out = [...a];
@@ -82,7 +80,7 @@ const shuffle = (a, rnd) => {
 };
 const pick = (a, rnd) => a[Math.floor(rnd() * a.length)];
 const int = (lo, hi, rnd) => lo + Math.floor(rnd() * (hi - lo + 1));
-const has = (done, k) => ((done >> k) & 1) === 1;
+export const has = (done, k) => ((done >> k) & 1) === 1;
 const pad = (n) => String(n).padStart(2, '0');
 
 // Hangul syllable → its jamo (initial, medial, final).
@@ -159,39 +157,93 @@ export function makePuzzle(rnd = Math.random) {
 
 // My pieces of the clues of every puzzle reached: member `me` of n (away:
 // members whose pieces everyone sees). A piece that is not mine is null.
-export function cluesFor(p, done, me, n, { away = [], found = [] } = {}) {
+export function cluesFor(p, done, me, n, { away = [], extra = {} } = {}) {
+  const found = extra.found || [];
   const mine = (i) => i % n === me || away.includes(i % n);
   const deal = (a) => a.map((x, i) => (mine(i) ? x : null));
-  const out = { calendar: { start: p.monthStart }, notes: deal(p.notes) };
+  const out = { calendar: { start: p.monthStart }, notes: deal(p.notes), found: [...found] };
   if (has(done, 0)) out.clients = p.clients;
-  if (has(done, 1)) out.charm = { digits: p.charm, turn: p.charmTurn, hide: p.charmHide.filter((x) => found.includes(x)) };
-  if (has(done, 2)) out.shrine = { generals: mine(0) ? GENERALS : null, north: mine(n - 1) ? p.north : null };
+  if (has(done, 1)) {
+    // The charm's numbers show only when all six pieces are in hand (one came from the wardrobe).
+    const got = p.charmHide.filter((x) => found.includes(x));
+    out.charm = { pieces: got.length + 1, turn: p.charmTurn, digits: got.length === 5 || has(done, 2) ? p.charm : null };
+  }
+  if (has(done, 2)) out.shrine = { generals: mine(0) ? GENERALS : null, north: mine(n - 1) ? p.north : null, flags: extra.flags || {} };
   if (has(done, 3)) {
-    // The photo, in three parts (left, middle, right); a moved thing shows in the part it stood in.
+    // The photo in three parts (left, middle, right); each moved thing hides a piece of the slip: year, month, day, hour.
     out.photo = deal([0, 1, 2]);
-    out.moved = p.moved.filter((x) => found.includes(x));
-    // Each moved thing hides one piece of the slip: year, month, day, hour.
     const got = (i) => has(done, 4) || found.includes(p.moved[i]);
     const { stem, branch, month, day, si } = p.slip;
     out.slip = { year: got(0) ? [stem, branch] : null, month: got(1) ? month : null, day: got(2) ? day : null, si: got(3) ? si : null };
     out.fan = mine(0) ? p.fan : null;
   }
-  if (has(done, 6)) out.shoes = true;
+  if (has(done, 6)) out.shoes = { step: extra.shoeStep || 0 };
   if (has(done, 5) && has(done, 7)) out.diary = { pages: deal([p.nameHanja[0], p.nameHanja[1], 'story']), tiles: p.tiles };
-  if (has(done, 8)) out.born = { day: p.born, lines: deal([0, 1, 2, 3, 4]) };
+  if (has(done, 8)) out.born = { day: p.born, lines: deal([0, 1, 2, 3, 4]), lit: !!extra.lit, standing: Object.keys(extra.yard || {}).map(Number) };
   return out;
 }
 
+const ready = (done, k) => !has(done, k) && (done & NEED[k]) === NEED[k];
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-// Is this try right? (The server's escape_check_shaman says the same.)
-export function check(p, k, answer) {
-  const a = p.ans[k];
-  if (k === 4) return Array.isArray(answer) && a.every((x) => answer.includes(x));
-  if (k === 8) {
-    // A name typed, or set as jamo blocks: [[ㅁ,ㅕ,ㅇ],[ㅇ,ㅝ,ㄹ]].
-    const s = Array.isArray(answer) ? answer.map(compose).join('') : String(answer ?? '');
-    return s === a;
+export const nameOf = (blocks) => (Array.isArray(blocks) ? blocks.map((b) => (Array.isArray(b) ? compose(b) : null) || '?').join('') : String(blocks ?? ''));
+
+// A move (the server's escape_act_shaman does the same): it changes nothing
+// itself, it answers what to keep.
+export function act(p, { done, extra = {}, me, n, now }, what, arg = {}) {
+  const stage = { status: 'stage' };
+  const answer = (k, right, more = {}) => (right ? { right: true, set_done: 1 << k, ...more } : { right: false, wrong: true, ...more });
+  switch (what) {
+    case 'search': { // look into a thing: a charm piece, a moved thing, the extra shoes
+      const prop = String(arg.prop || '');
+      const found = extra.found || [];
+      const add = (more = {}) => ({ extra: { ...extra, found: found.includes(prop) ? found : [...found, prop] }, got: true, ...more });
+      if (p.charmHide.includes(prop) && has(done, 1)) return add({ piece: 'charm' });
+      if (p.moved.includes(prop) && has(done, 3)) {
+        const all = p.moved.every((x) => x === prop || found.includes(x));
+        return add({ piece: 'slip', set_done: all && ready(done, 4) ? 1 << 4 : 0 });
+      }
+      if (prop === p.shoe && ready(done, 7)) return add({ key: 'diary', set_done: 1 << 7 });
+      return { got: false };
+    }
+    case 'sticks': // pull three sticks, 1–12, in the clients' order
+      if (!ready(done, 1)) return stage;
+      return answer(1, same((arg.pull || []).map(Number), p.ans[1]));
+    case 'flag': { // put flag (colour i) in slot; all five must stand close together
+      if (!ready(done, 3)) return stage;
+      const i = Number(arg.i), slot = Number(arg.slot);
+      if (!(i >= 0 && i < 5)) return null;
+      if (p.ans[3][i] !== slot) return { right: false, wrong: true, fell: true, extra: { ...extra, flags: {}, flagsAt: {} } };
+      const tg = together({ flagsAt: extra.flagsAt }, 'flagsAt', i, me, n, 5, FLAG_MS.team, FLAG_MS.solo, now);
+      const flags = { ...(extra.flags || {}), [i]: slot };
+      return { extra: { ...extra, flags, flagsAt: tg.extra.flagsAt }, open: tg.open, set_done: tg.open ? 1 << 3 : 0 };
+    }
+    case 'bell': // ring the bell: four counts, the fan's numbers
+      if (!ready(done, 6)) return stage;
+      return answer(6, same((arg.counts || []).map(Number), p.ans[6]));
+    case 'shoe': // the shoes came one step closer (nobody was looking)
+      if (!has(done, 6) || has(done, 7)) return stage;
+      return { extra: { ...extra, shoeStep: Math.min(6, (extra.shoeStep || 0) + 1) } };
+    case 'name': // set the name in jamo blocks on the tablet
+      if (!ready(done, 8)) return stage;
+      return answer(8, nameOf(arg.blocks) === p.ans[8]);
+    case 'candles': { // light the five, in order; then the send-off
+      if (!ready(done, 9)) return stage;
+      const ok = same(arg.order || [], p.ans[9]);
+      return ok ? { right: true, extra: { ...extra, lit: true } } : { right: false, wrong: true, extra: { ...extra, lit: false, shoeStep: Math.min(6, (extra.shoeStep || 0) + 1) } };
+    }
+    case 'stand': { // on the circle in the yard: when all are on it, the paper burns and the gate opens
+      if (!ready(done, 9) || !extra.lit) return stage;
+      const tg = together({ yard: extra.yard }, 'yard', me, me, n, Math.max(1, n), STAND_MS, STAND_MS, now);
+      return { extra: { ...extra, yard: tg.extra.yard }, open: tg.open, set_done: tg.open ? 1 << 9 : 0 };
+    }
+    default:
+      return null;
   }
-  if (Array.isArray(a)) return same(a, answer);
-  return String(answer ?? '') === String(a);
 }
+
+export const check = (p, k, answer) => LOCKS.includes(k) && String(answer ?? '') === p.ans[k];
+
+export const rules = {
+  id: 'shaman', puzzles: PUZZLES, need: NEED, locks: LOCKS, mins: 35, fire: 5,
+  makePuzzle, cluesFor, check, act,
+};
