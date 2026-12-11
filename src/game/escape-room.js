@@ -164,6 +164,7 @@ export function createEscapeRoom(game) {
   let pollTimer = 0, clockTimer = 0, view = null, deskSig = '', lastDone = -1, lastState = null, lastOpen = null, netKey = null;
   const pulled = [0, 0]; // (my own pulls, shown at once)
   const seen = new Set(); // (things looked at closely this visit)
+  let pending = false; // (another room's part is still on its way)
   const store = () => {
     const live = game.cloud?.status === 'cloud' && game.cloud.client && game.cloud.user;
     if (live && !(keeper instanceof SupabaseEscape)) keeper = new SupabaseEscape(game.cloud, game.wallet);
@@ -368,7 +369,7 @@ export function createEscapeRoom(game) {
     schedule();
   }
   async function refresh() {
-    if (!inside()) return;
+    if (!inside() || pending) return;
     const next = await store().state(roomId, runId);
     apply(next);
     // The desk could not be asked (the server's part is not there yet, or
@@ -1103,7 +1104,7 @@ export function createEscapeRoom(game) {
   const near = (p, q, d = 2.1) => Math.hypot(p.x - q.x, p.z - q.z) < d;
   function action(p) {
     const b = room();
-    if (!b) return null;
+    if (!b || pending) return null;
     const L = b.layout, r = run();
     if (near(p, L.desk, 3.4)) return { key: 'esc-desk', label: '🗝️ ' + t('escape.open'), run: () => { game.clerk?.ch.wave(); openDesk(); } };
     if (leaving && near(p, L.props.find((q) => q.id === 'backdoor'), 2.6)) return { key: 'esc-out', label: '🚪 ' + t('escape.wayOutGo'), run: walkOut };
@@ -1209,6 +1210,7 @@ export function createEscapeRoom(game) {
   return {
     get open() { return !panel.hidden; },
     get roomId() { return roomId; },
+    get ready() { return !pending; },
     // (tests) play another room's part ({ rules, createUi }) in the room I stand in
     useRoom(id, mod) { roomId = id; addStrings(mod.strings); RULES = mod.rules; X = mod.createUi(roomApi); keeper = st = runId = null; closeup = closeupLoad = null; ESCAPE_ROOMS[id] ||= { store: '-', item: ESCAPE_ROOMS.press.item }; setDots(); return refresh(); },
     close,
@@ -1221,8 +1223,16 @@ export function createEscapeRoom(game) {
       if (id !== roomId) { roomId = id; RULES = X = keeper = st = runId = null; closeup = closeupLoad = null; }
       const go = () => { if (!inside() || roomId !== id) return; setDots(); dress(); refresh(); };
       const load = ESCAPE_ROOMS[id].load;
-      if (!load || X) go();
-      else load().then(async (m) => { addStrings(typeof m.strings === 'function' ? await m.strings(getLanguage()) : m.strings); if (roomId !== id) return; RULES = m.rules; X = m.createUi(roomApi); go(); }, () => game.toast(errText('network')));
+      // Until the room's own part (and its text) is here, nothing can be done in it:
+      // a team made in that moment would be kept by the first room's rules.
+      pending = !!load && !X;
+      if (!pending) go();
+      else load().then(async (m) => {
+        const strings = typeof m.strings === 'function' ? await m.strings(getLanguage()) : m.strings;
+        if (roomId !== id) return;
+        addStrings(strings); RULES = m.rules; X = m.createUi(roomApi); keeper = null; pending = false;
+        go();
+      }).catch(() => { if (roomId === id) game.toast(errText('network')); });
     },
     leave() {
       close();
