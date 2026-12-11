@@ -5,6 +5,19 @@
 // language (繁體中文 is made from zh; a language left out reads the English).
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
+  { d: '2026-12-12', e: '🗝️', t: {
+    en: "Two new escape rooms: the last concert in Hongdae and the night before the auction in Gangnam",
+    ko: "새 방탈출 2곳: 홍대 마지막 공연, 강남 경매 전날 밤",
+    ja: "新しい脱出ゲーム2つ：弘大「最後のライブ」と江南「オークション前夜」",
+    zh: "两间新密室：弘大“最后的演出”和江南“拍卖前夜”",
+    es: "Dos salas de escape nuevas: el último concierto en Hongdae y la víspera de la subasta en Gangnam",
+    fr: "Deux nouveaux escape games : le dernier concert à Hongdae et la veille des enchères à Gangnam",
+    id: "Dua escape room baru: konser terakhir di Hongdae dan malam sebelum lelang di Gangnam",
+    th: "ห้องหนีใหม่ 2 ห้อง: คอนเสิร์ตสุดท้ายที่ฮงแด และคืนก่อนประมูลที่กังนัม",
+    vi: "Hai phòng thoát hiểm mới: buổi diễn cuối ở Hongdae và đêm trước phiên đấu giá ở Gangnam",
+    pt: "Duas salas de escape novas: o último show em Hongdae e a véspera do leilão em Gangnam",
+    ar: "غرفتا هروب جديدتان: الحفل الأخير في هونغداي وليلة ما قبل المزاد في غانغنام",
+  } },
   { d: '2026-12-11', e: '📜', t: {
     en: "Phones: missions show in full, and the guide ❓ is now in ⚙️ Settings",
     ko: "폰에서 미션 글이 끝까지 보여요. ❓ 가이드는 ⚙️ 설정 안으로",
@@ -147,18 +160,5 @@ export const NEWS = [
     vi: "Túi gọn hơn: đồ giống nhau chung một ô (×3), có tên dưới mỗi ô, lọc đồ ăn, đồ vật, quà",
     pt: "Bolsa organizada: coisas iguais dividem um espaço (×3), com nome embaixo e filtros por tipo",
     ar: "حقيبة أكثر ترتيبًا: الأشياء المتشابهة في خانة واحدة (×3) مع اسم تحت كل خانة وتصفية للطعام والأغراض والهدايا",
-  } },
-  { d: '2026-12-08', e: '🎄', t: {
-    en: "A big Christmas tree on Seongsu Square: hang one ornament a day with your name and a message",
-    ko: "성수 광장에 큰 크리스마스트리: 하루에 장식 하나, 내 이름과 메시지를 달아 모두 함께 꾸며요",
-    ja: "聖水広場に大きなクリスマスツリー：1日1個、名前とメッセージつきのオーナメントを飾ってみんなで飾りつけ",
-    zh: "圣水广场立起大圣诞树：每天挂一个带名字和祝福的装饰，大家一起装扮",
-    es: "Gran árbol de Navidad en la plaza de Seongsu: cuelga un adorno al día con tu nombre y un mensaje",
-    fr: "Grand sapin place de Seongsu : accroche une décoration par jour avec ton nom et un message",
-    id: "Pohon Natal besar di Alun-alun Seongsu: gantung satu hiasan sehari dengan nama dan pesanmu",
-    th: "ต้นคริสต์มาสใหญ่ที่ลานซองซู: แขวนของตกแต่งวันละชิ้นพร้อมชื่อและข้อความ มาตกแต่งด้วยกัน",
-    vi: "Cây thông Noel lớn ở quảng trường Seongsu: mỗi ngày treo một món kèm tên và lời nhắn",
-    pt: "Grande árvore de Natal na praça de Seongsu: pendure um enfeite por dia com seu nome e uma mensagem",
-    ar: "شجرة عيد ميلاد كبيرة في ساحة سونغسو: علّق زينة واحدة كل يوم باسمك ورسالة، وزيّنوها معًا",
   } },
 ];
