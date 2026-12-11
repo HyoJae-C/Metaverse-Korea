@@ -1012,7 +1012,7 @@ export function createEscapeRoom(game) {
     const lv = r.hint_lv?.[k] || 0;
     view = { kind: 'hint', k };
     frame('💡 ' + t(tk('puz.' + k)));
-    if (lv >= 1) panel.append(hint('✨ ' + t('escape.hint.glow')));
+    if (lv >= 1) panel.append(hint('✨ ' + (X?.hintWhere?.(k, r) || t('escape.hint.glow')))); // (a room may say where in its own words)
     if (lv >= 2) panel.append(el('p', 'esc-story', t(tk('hint.how.' + k))));
     if (lv >= 3) {
       const a = r.reveal?.[k];
@@ -1240,6 +1240,7 @@ export function createEscapeRoom(game) {
   //   solved(k) → true                  its own word when puzzle k is done (else "✓ puz.k")
   //   models { propId: (root, s, fx) => ({ fit, y }) }, closeup(propId, run, playing) → { open, dial: k, doing: { label, done } }
   //   hintProps(k, level, run) → [propIds] that glow, reveal(k, answer) → node
+  //   hintWhere(k, run) → the first step's line in the room's own words (optional)
   //   tune, rush                        music recipes (core/music.js)
   // Its words are escape.<room>.*: intro.name, intro.line, story, puz.<k>, hint.how.<k>, prop.<id>, item.<key>.
   const roomApi = {
