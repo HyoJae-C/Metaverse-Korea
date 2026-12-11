@@ -1852,4 +1852,8 @@ export const EN = {
   "escape.quit.yes": "Give up",
   "escape.quit.no": "Keep playing",
   "escape.prop.toolbox": "A red toolbox with a number lock. Scratched into the lid: “Check the proof first.”",
+  "escape.shaman.title": "Night at the Shrine",
+  "escape.hongdae.title": "The Last Show",
+  "escape.seongsu.title": "The Night Before the Pop-up",
+  "escape.gangnam.title": "Gangnam Gallery",
 };

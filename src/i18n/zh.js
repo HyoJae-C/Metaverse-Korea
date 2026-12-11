@@ -1853,4 +1853,8 @@ export const ZH = {
   "escape.quit.yes": "放弃",
   "escape.quit.no": "继续",
   "escape.prop.toolbox": "带密码锁的红色工具箱。盖子上刻着：“先核对校样。”",
+  "escape.shaman.title": "神堂之夜",
+  "escape.hongdae.title": "最后的演出",
+  "escape.seongsu.title": "快闪店开业前夜",
+  "escape.gangnam.title": "江南画廊",
 };

@@ -1849,4 +1849,8 @@ export const ES = {
   "escape.quit.yes": "Rendirse",
   "escape.quit.no": "Seguir jugando",
   "escape.prop.toolbox": "Una caja de herramientas roja con cerradura de números. Rayado en la tapa: «Primero revisa la prueba».",
+  "escape.shaman.title": "Noche en el santuario",
+  "escape.hongdae.title": "El último show",
+  "escape.seongsu.title": "La noche antes del pop-up",
+  "escape.gangnam.title": "Galería de Gangnam",
 };

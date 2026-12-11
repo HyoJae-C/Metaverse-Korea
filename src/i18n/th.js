@@ -1850,4 +1850,8 @@ export const TH = {
   "escape.quit.yes": "ยอมแพ้",
   "escape.quit.no": "เล่นต่อ",
   "escape.prop.toolbox": "กล่องเครื่องมือสีแดงมีกุญแจรหัส บนฝามีรอยขีดเขียนว่า “ตรวจแผ่นตรวจก่อน”",
+  "escape.shaman.title": "คืนในศาลเจ้า",
+  "escape.hongdae.title": "โชว์สุดท้าย",
+  "escape.seongsu.title": "คืนก่อนเปิดป๊อปอัป",
+  "escape.gangnam.title": "แกลเลอรีคังนัม",
 };

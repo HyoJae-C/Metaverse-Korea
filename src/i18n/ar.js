@@ -1850,4 +1850,8 @@ export const AR = {
   "escape.quit.yes": "استسلام",
   "escape.quit.no": "متابعة اللعب",
   "escape.prop.toolbox": "صندوق أدوات أحمر بقفل أرقام. محفور على الغطاء: «راجع التجربة أولًا».",
+  "escape.shaman.title": "ليلة في المزار",
+  "escape.hongdae.title": "العرض الأخير",
+  "escape.seongsu.title": "الليلة السابقة لافتتاح المتجر المؤقت",
+  "escape.gangnam.title": "معرض غانغنام",
 };

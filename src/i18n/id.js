@@ -1850,4 +1850,8 @@ export const ID = {
   "escape.quit.yes": "Menyerah",
   "escape.quit.no": "Lanjut main",
   "escape.prop.toolbox": "Kotak perkakas merah dengan kunci angka. Tergores di tutupnya: “Periksa lembar uji dulu.”",
+  "escape.shaman.title": "Malam di Kuil Dukun",
+  "escape.hongdae.title": "Pertunjukan Terakhir",
+  "escape.seongsu.title": "Malam Sebelum Pop-up",
+  "escape.gangnam.title": "Galeri Gangnam",
 };

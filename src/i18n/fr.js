@@ -1850,4 +1850,8 @@ export const FR = {
   "escape.quit.yes": "Abandonner",
   "escape.quit.no": "Continuer",
   "escape.prop.toolbox": "Une boîte à outils rouge à serrure à code. Gravé sur le couvercle : « Vérifier d'abord l'épreuve. »",
+  "escape.shaman.title": "Nuit au sanctuaire",
+  "escape.hongdae.title": "Le dernier concert",
+  "escape.seongsu.title": "La veille du pop-up",
+  "escape.gangnam.title": "Galerie de Gangnam",
 };

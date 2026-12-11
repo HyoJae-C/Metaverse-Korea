@@ -1853,4 +1853,8 @@ export const JA = {
   "escape.quit.yes": "あきらめる",
   "escape.quit.no": "続ける",
   "escape.prop.toolbox": "番号錠のついた赤い工具箱。ふたに刻んだ文字。「まず校正紙を確かめること。」",
+  "escape.shaman.title": "神堂の夜",
+  "escape.hongdae.title": "ラストショー",
+  "escape.seongsu.title": "ポップアップ前夜",
+  "escape.gangnam.title": "江南ギャラリー",
 };

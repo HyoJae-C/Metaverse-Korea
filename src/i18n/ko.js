@@ -1853,4 +1853,8 @@ export const KO = {
   "escape.quit.yes": "포기하기",
   "escape.quit.no": "계속하기",
   "escape.prop.toolbox": "번호 자물쇠가 달린 빨간 공구함이에요. 뚜껑에 긁어 쓴 글씨. “교정지부터 확인할 것.”",
+  "escape.shaman.title": "신당의 밤",
+  "escape.hongdae.title": "마지막 공연",
+  "escape.seongsu.title": "팝업 오픈 전야",
+  "escape.gangnam.title": "강남 갤러리",
 };
