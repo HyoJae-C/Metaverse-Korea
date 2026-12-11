@@ -10,6 +10,7 @@
 // Downloaded when you walk into the club.
 import { ICONS, KNOBS, PASS, PARTS, DRUMS, INSTRUMENTS, LIGHTS, MONITORS } from '../core/escape-hongdae-rules.js';
 import { MIX } from '../core/escape-hongdae.js';
+import { hongdaeModels } from './escape-hongdae-models.js';
 
 const ICON = { moon: '🌙', bolt: '⚡', raccoon: '🦝', rain: '🌧️', train: '🚇', fire: '🔥', wave: '🌊', star: '⭐' };
 const COLOR = { red: '#e5484d', blue: '#3b6cff', yellow: '#ffd23f', green: '#3fd07a' };
@@ -233,6 +234,34 @@ export function createUi(api) {
   // Draft answers, kept while the panel is redrawn.
   const draft = { notes: [], knobs: [5, 5, 5, 5], faders: [false, false, false, false, false, false], cues: [], hits: [], rgb: [0, 0, 0, 0] };
   let lit = null; // the lights as last switched on right (shown to everyone in the room)
+  // The close-ups (game/escape-hongdae-models.js): struck by hand there, held by the panel here.
+  const live = {};
+  const canListen = (item) => !team() || wearing(item);
+  const io = {
+    live, note: (n) => note(n), drum: (i) => drum(i), keyColor: KEY_COLOR, mix: MIX, knobColors: KNOBS.map((k) => COLOR[k]),
+    first: () => clue().first,
+    key: (n) => { if (api.ready(1)) live.typeKey?.(n); },
+    knobs: draft.knobs, knob: (i, v) => { if (live.knobSet?.[i] && api.ready(2)) live.knobSet[i](v); else live.knobs3d?.[i]?.(draft.knobs[i]); },
+    faders: draft.faders, fader: (i) => { if (api.ready(3)) live.faderFlip?.[i]?.(); },
+    icons: () => (clue().icons || []).map((ic) => ICON[ic]), used: () => draft.cues.map((ic) => (clue().icons || []).indexOf(ic)),
+    cue: (j) => { if (!api.ready(4)) return; const ic = clue().icons?.[j]; if (ic == null || draft.cues.includes(ic) || draft.cues.length >= 6) return; [...document.querySelectorAll('.esc-panel .hd-icons button')][j]?.click(); },
+    hit: (i) => { if (api.ready(6)) live.typeHit?.(i); },
+    lights: draft.rgb, light: (i, bit) => { if (api.ready(7)) live.lightFlip?.[i]?.[bit]?.(); },
+    canListen, listen: (item) => { const seq = item === 'walkman' ? clue().melody : clue().beat; if (!seq) return; seq.forEach((v, i) => (item === 'walkman' ? note(v, i * 0.55) : drum(v, i * 0.55))); },
+  };
+  const models = hongdaeModels(io);
+  // Which close-up is open, and the number lock on its own wheels.
+  function closeup(id, r) {
+    const D = r?.done || 0;
+    if (id === 'lockers') return { open: has(D, 0), dial: 0 };
+    if (id === 'stagedoor') return { open: has(D, 5), dial: 5 };
+    if (id === 'amp') return { open: has(D, 2) };
+    if (id === 'mixer') return { open: has(D, 3) };
+    if (id === 'console') return { open: has(D, 4) };
+    if (id === 'drums') return { open: has(D, 6) };
+    if (id === 'lightboard') return { open: has(D, 7) };
+    return { open: false };
+  }
 
   function keyboard(onKey, first) {
     return row('hd-keys', SCALE.map((_, i) => {
@@ -255,7 +284,8 @@ export function createUi(api) {
     warmkeys() {
       if (!api.ready(1)) return [];
       const typed = el('div', 'hd-typed', draft.notes.join(' ') || '·');
-      const out = [keyboard((n) => { if (draft.notes.length < 5) draft.notes.push(n); typed.textContent = draft.notes.join(' '); }, clue().first), typed];
+      live.typeKey = (n) => { if (draft.notes.length < 5) draft.notes.push(n); typed.textContent = draft.notes.join(' '); };
+      const out = [keyboard((n) => live.typeKey(n), clue().first), typed];
       if ((!team() || wearing('walkman')) && clue().melody) out.push(...listenBtn(T('listen'), clue().melody, note, 8));
       out.push(row('esc-btns', [
         button('', '↺', () => { draft.notes = []; typed.textContent = '·'; }),
@@ -274,7 +304,8 @@ export function createUi(api) {
       const knobs = row('hd-knobs', KNOBS.map((k, i) => {
         const cap = el('div', 'cap'); cap.style.background = COLOR[k];
         const val = el('b', null, String(draft.knobs[i]));
-        const set = (v) => { draft.knobs[i] = Math.max(0, Math.min(10, v)); val.textContent = String(draft.knobs[i]); cap.style.setProperty('--a', (-135 + draft.knobs[i] * 27) + 'deg'); };
+        const set = (v) => { draft.knobs[i] = Math.max(0, Math.min(10, v)); val.textContent = String(draft.knobs[i]); cap.style.setProperty('--a', (-135 + draft.knobs[i] * 27) + 'deg'); live.knobs3d?.[i]?.(draft.knobs[i]); };
+        (live.knobSet ||= [])[i] = set;
         set(draft.knobs[i]);
         return row('hd-knob', [cap, val, row('', [button('', '−', () => set(draft.knobs[i] - 1)), button('', '+', () => set(draft.knobs[i] + 1))])]);
       }));
@@ -294,7 +325,9 @@ export function createUi(api) {
       if (!api.ready(3)) return has(api.run().done, 3) ? [el('div', 'hd-big', '🎚️ ' + (clue().digits?.[1] ?? '?'))] : [];
       const f = row('hd-faders', draft.faders.map((up, i) => {
         const b = el('button', up ? 'up' : ''); b.append(el('i'));
-        b.onclick = () => { draft.faders[i] = !draft.faders[i]; b.classList.toggle('up', draft.faders[i]); };
+        const flip = () => { draft.faders[i] = !draft.faders[i]; b.classList.toggle('up', draft.faders[i]); live.faders3d?.[i]?.(draft.faders[i]); };
+        b.onclick = flip;
+        (live.faderFlip ||= [])[i] = flip;
         return row('hd-fader', [b, el('b', null, String(i + 1))]);
       }));
       return [f, button('primary', '✔ ' + T('mixTry'), async () => {
@@ -318,11 +351,11 @@ export function createUi(api) {
       const icons = clue().icons || [];
       const grid = row('hd-icons', icons.map((ic) => {
         const b = el('button', draft.cues.includes(ic) ? 'used' : '', ICON[ic]);
-        b.onclick = () => { if (draft.cues.includes(ic) || draft.cues.length >= 6) return; draft.cues.push(ic); b.classList.add('used'); picked.textContent = draft.cues.map((i) => ICON[i]).join(' '); };
+        b.onclick = () => { if (draft.cues.includes(ic) || draft.cues.length >= 6) return; draft.cues.push(ic); b.classList.add('used'); picked.textContent = draft.cues.map((i) => ICON[i]).join(' '); live.cues3d?.[icons.indexOf(ic)]?.(true); };
         return b;
       }));
       return [hint('🎛️ ' + T('cues')), grid, picked, row('esc-btns', [
-        button('', '↺', () => { draft.cues = []; api.redraw(); }),
+        button('', '↺', () => { draft.cues = []; live.cues3d?.forEach((f) => f(false)); api.redraw(); }),
         button('primary', '✔ ' + T('cueTry'), async () => {
           if (draft.cues.length !== 6) return;
           const d = await api.act('cues', { order: draft.cues });
@@ -349,9 +382,10 @@ export function createUi(api) {
     drums() {
       if (api.ready(6)) {
         const typed = el('div', 'hd-typed', draft.hits.map((i) => DRUM[DRUMS[i]]).join(' ') || '·');
+        live.typeHit = (i) => { if (draft.hits.length < 6) draft.hits.push(i); typed.textContent = draft.hits.map((x) => DRUM[DRUMS[x]]).join(' '); };
         const pads = row('hd-icons', DRUMS.map((k, i) => {
           const b = el('button', 'hd-pad', DRUM[k]);
-          b.onpointerdown = () => { drum(i); b.classList.add('on'); setTimeout(() => b.classList.remove('on'), 120); if (draft.hits.length < 6) draft.hits.push(i); typed.textContent = draft.hits.map((x) => DRUM[DRUMS[x]]).join(' '); };
+          b.onpointerdown = () => { drum(i); b.classList.add('on'); setTimeout(() => b.classList.remove('on'), 120); live.typeHit(i); };
           return b;
         }));
         const out = [pads, typed];
@@ -386,7 +420,8 @@ export function createUi(api) {
         const sw = Object.entries(LIGHTS).map(([name, bit]) => {
           const b = el('button', draft.rgb[i] & bit ? 'on' : '', name);
           b.style.background = { R: '#e5484d', G: '#3fd07a', B: '#3b6cff' }[name];
-          b.onclick = () => { draft.rgb[i] ^= bit; b.classList.toggle('on', !!(draft.rgb[i] & bit)); glass.style.background = MIX[draft.rgb[i]]; preview(); };
+          b.onclick = () => { draft.rgb[i] ^= bit; b.classList.toggle('on', !!(draft.rgb[i] & bit)); glass.style.background = MIX[draft.rgb[i]]; preview(); live.lamps3d?.[i]?.(draft.rgb[i]); };
+          ((live.lightFlip ||= {})[i] ||= {})[bit] = b.onclick;
           return b;
         });
         return row('hd-lamp', [glass, ...sw]);
@@ -560,7 +595,7 @@ export function createUi(api) {
   };
   return {
     holds: (id) => holds[id]?.() || [],
-    bag, action, dress, solved, reveal, tune, rush, finale,
+    bag, action, dress, solved, reveal, tune, rush, finale, models, closeup,
     hintProps: (k) => HINT_PROPS[k] || [],
     look: async () => { ctx(); return null; }, // (a tap: the sounds may start)
   };

@@ -327,6 +327,55 @@ export function buildEscapeHongdae(store, ROOM, EXIT) {
   b.box(0.3, 0.9, 0.08, -4.5, 0.6, -10.0, C.black, { rz: -0.15 });
   b.box(0.36, 0.55, 0.06, -4.55, 0.4, -9.97, '#2f3a48', { rz: -0.15 });
   block(-4.5, -10, 0.5, 0.4);
+  // --- More of a real club (Yozi 2026-12-11: "the detail is a little lower") --
+  // Only to look at: no puzzle in any of it, and nothing in the middle of a
+  // room above 2.5 m. The bar: stools, a neon sign, wall speakers.
+  for (const z of [15.0, 16.0, 17.2, 18.2]) {
+    b.add(new THREE.CylinderGeometry(0.2, 0.2, 0.06, 14), C.black, L.desk.x - 1.55, 0.76, z);
+    b.add(new THREE.CylinderGeometry(0.03, 0.03, 0.74, 8), C.chrome, L.desk.x - 1.55, 0.37, z);
+    b.add(new THREE.TorusGeometry(0.15, 0.012, 6, 16).rotateX(Math.PI / 2), C.chrome, L.desk.x - 1.55, 0.3, z);
+  }
+  b.box(1.5, 0.05, 0.04, -2.6, 2.55, Z0 - 0.04, C.pink, { basic: true });
+  b.box(1.5, 0.05, 0.04, -2.6, 1.95, Z0 - 0.04, C.pink, { basic: true });
+  for (const x of [-3.33, -1.87]) b.box(0.05, 0.65, 0.04, x, 2.25, Z0 - 0.04, C.pink, { basic: true });
+  for (let i = 0; i < 6; i++) b.box(0.2, 0.04, 0.03, -3.05 + i * 0.22, 2.25 + (i % 2 ? 0.1 : -0.1), Z0 - 0.06, C.cyan, { basic: true, rz: i % 2 ? -0.5 : 0.5 });
+  for (const sx of [-1, 1]) { b.box(0.5, 0.7, 0.4, sx * (W / 2 - 0.3), 2.5, Z0 - 0.5, C.black); b.add(new THREE.CylinderGeometry(0.14, 0.14, 0.02, 14).rotateX(Math.PI / 2), C.grey, sx * (W / 2 - 0.3), 2.42, Z0 - 0.29); }
+  // The green room: a rug and a low table by the sofa (water, a setlist, a cake box), a floor lamp.
+  b.box(3.2, 0.012, 2.2, 3.2, 0.006, 10.6, '#4a2f5a');
+  b.box(1.1, 0.06, 0.55, 3.8, 0.42, 10.8, C.woodDark);
+  for (const dx of [-0.48, 0.48]) for (const dz of [-0.22, 0.22]) b.box(0.05, 0.4, 0.05, 3.8 + dx, 0.2, 10.8 + dz, C.black);
+  block(3.8, 10.8, 1.15, 0.6);
+  for (let i = 0; i < 4; i++) b.add(new THREE.CylinderGeometry(0.035, 0.035, 0.22, 8), '#bfe6ff', 3.45 + i * 0.12, 0.56, 10.7 + (i % 2) * 0.12);
+  b.box(0.3, 0.005, 0.4, 4.1, 0.455, 10.8, C.cream, { ry: 0.3 });
+  b.add(new THREE.CylinderGeometry(0.15, 0.2, 0.3, 12), C.cream, 6.1, 1.65, 11.9);
+  b.add(new THREE.CylinderGeometry(0.02, 0.02, 1.5, 6), C.chrome, 6.1, 0.75, 11.9);
+  b.add(new THREE.CylinderGeometry(0.18, 0.18, 0.03, 12), C.black, 6.1, 0.015, 11.9);
+  // Backstage: a ladder on the wall, coils of cable on the floor, tape rolls on a case.
+  for (const dz of [-0.22, 0.22]) b.box(0.05, 2.6, 0.05, W / 2 - 0.12, 1.3, -2.6 + dz, C.light, { rz: 0.08 });
+  for (let i = 0; i < 7; i++) b.box(0.04, 0.03, 0.44, W / 2 - 0.12 - i * 0.012, 0.3 + i * 0.34, -2.6, C.light);
+  for (const [x, z, c] of [[-3.8, -2.9, C.black], [0.9, -4.7, '#2f3a48'], [-0.9, 0.9, C.black]]) {
+    for (let i = 0; i < 3; i++) b.add(new THREE.TorusGeometry(0.28 - i * 0.05, 0.02, 6, 20).rotateX(Math.PI / 2), c, x, 0.02 + i * 0.012, z);
+  }
+  for (let i = 0; i < 3; i++) b.add(new THREE.TorusGeometry(0.06, 0.025, 6, 12).rotateX(Math.PI / 2), [C.yellow, C.red, C.blue][i], -6.0 + i * 0.16, 1.07, -6.8);
+  // The stage: speaker stacks at the front corners, cables along the floor,
+  // the setlist taped down, a towel and water at each player's spot.
+  for (const sx of [-1, 1]) {
+    for (let i = 0; i < 2; i++) {
+      b.box(0.95, 0.78, 0.7, sx * 6.3, 0.39 + i * 0.8, -16.3, C.black);
+      for (const dy of [-0.15, 0.17]) b.add(new THREE.CylinderGeometry(0.2 - (dy > 0 ? 0.08 : 0), 0.2 - (dy > 0 ? 0.08 : 0), 0.02, 16).rotateX(Math.PI / 2), C.grey, sx * 6.3, 0.39 + i * 0.8 + dy, -15.94);
+    }
+    block(sx * 6.3, -16.3, 1.0, 0.75);
+  }
+  for (const [x1, z1, x2, z2] of [[-2.6, -11.6, -2.6, -12.4], [2.6, -11.1, 2.6, -9.3], [0, -12.6, -0.9, -9.3], [-1.8, -12.4, -2.4, -12.5], [-4.5, -10.2, -5.8, -9.4]]) {
+    const len = Math.hypot(x2 - x1, z2 - z1);
+    b.box(0.03, 0.012, len, (x1 + x2) / 2, 0.008, (z1 + z2) / 2, '#0c0c10', { ry: Math.atan2(x2 - x1, z2 - z1) });
+  }
+  b.box(0.3, 0.004, 0.42, 0.45, 0.004, -13.0, C.cream, { ry: -0.2, basic: true });
+  for (let i = 0; i < 6; i++) b.box(0.2, 0.003, 0.012, 0.45, 0.007, -13.15 + i * 0.05, '#333', { ry: -0.2 });
+  for (const m of L.marks) {
+    b.add(new THREE.CylinderGeometry(0.035, 0.035, 0.22, 8), '#bfe6ff', m.x + 0.45, 0.11, m.z + 0.3);
+    b.box(0.3, 0.03, 0.2, m.x - 0.45, 0.015, m.z + 0.3, [C.pink, C.cyan, C.yellow, C.purple][L.marks.indexOf(m)]);
+  }
   // The band's spots (tape crosses), the light board, the stage plot.
   for (const m of L.marks) for (const r of [0.6, -0.6]) b.box(0.42, 0.006, 0.06, m.x, 0.006, m.z, C.tape, { ry: r, basic: true });
   b.box(0.8, 0.9, 0.5, -6.3, 0.45, -10.6, C.black);
