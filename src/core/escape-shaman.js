@@ -42,7 +42,7 @@ export const SHAMAN_LAYOUT = {
     { id: 'notice', x: -5.7, z: 19.2 }, { id: 'board', x: 5.7, z: 20.6 }, { id: 'bench', x: -4.2, z: 21.2 },
     // The reading room.
     { id: 'fortuneTable', x: 0, z: 8.6 }, { id: 'calendar', x: 5.7, z: 10.6 }, { id: 'zodiac', x: -5.7, z: 7.4 },
-    { id: 'sticks', x: 2.4, z: 5.2 }, { id: 'wardrobe', x: -5.2, z: 4.4 }, { id: 'shrineDoor', x: 1.4, z: 3.5 },
+    { id: 'sticks', x: 2.4, z: 5.2 }, { id: 'wardrobe', x: -5.2, z: 4.4 }, { id: 'shrineDoor', x: 2.2, z: 3.5 },
     { id: 'cushions', x: -5.0, z: 10.8 }, { id: 'riceTray', x: -2.4, z: 9.2 }, { id: 'coins', x: 2.4, z: 8.6 },
     { id: 'tv', x: 5.2, z: 7.4 }, { id: 'phone', x: 5.2, z: 4.6 }, { id: 'lamp', x: -5.2, z: 12.3 },
     { id: 'shoeShelf', x: 4.6, z: 12.3 }, { id: 'kettle', x: -2.2, z: 11.8 },
@@ -97,6 +97,7 @@ export function buildEscapeShaman(store, ROOM, EXIT) {
   const colliders = [];
   const block = (x, z, sx, sz, off) => colliders.push({ p: [[x - sx / 2, z - sz / 2], [x + sx / 2, z - sz / 2], [x + sx / 2, z + sz / 2], [x - sx / 2, z + sz / 2]], ...(off ? { off } : {}) });
   const b = new Batch();
+  const cylAt = (r, h, x, y, z, c, axis = 'y') => b.add(new THREE.CylinderGeometry(r, r, h, 12), c, x, y, z, axis === 'x' ? { rz: Math.PI / 2 } : {});
   const legs = (x, z, sx, sz, h, c) => { for (const dx of [-1, 1]) for (const dz of [-1, 1]) b.box(0.06, h, 0.06, x + dx * (sx / 2 - 0.06), h / 2, z + dz * (sz / 2 - 0.06), c); };
   const zones = [[13, Z0], [3, 13], [-8, 3], [-Z0, -8]]; // (south to north: the desk, then the three rooms)
 
@@ -311,6 +312,53 @@ export function buildEscapeShaman(store, ROOM, EXIT) {
   b.box(1.9, 0.14, 0.18, at('gate').x, 2.35, -Z0 + 0.08, C.frame);
   b.box(1.8, 0.03, 0.03, at('gate').x, 2.1, -Z0 + 0.14, '#c9b98a'); // the straw rope over it
   b.add(new THREE.TorusGeometry(L.circle.r, 0.04, 6, 40).rotateX(-Math.PI / 2), '#f3ead6', L.circle.x, 0.02, L.circle.z, { basic: true }); // the circle, chalk-white
+  // --- Dressing: more things in every room, to look at, not to solve (Yozi
+  // 2026-12-11: "the detail is a little less"). Only colours already in the
+  // room, so no new draw calls; against the walls or low, so the way stays clear.
+  const FIVE_C = FIVE.map((f) => FLAG_HEX[f.color]);
+  // The lobby: an umbrella stand, framed old photos, a stack of newspapers by the bench.
+  cylAt(0.16, 0.5, -5.55, 0.25, 14.2, C.woodDark);
+  for (const [dx, h] of [[-0.06, 0.8], [0.05, 0.75], [0, 0.85]]) b.box(0.03, h, 0.03, -5.55 + dx, h / 2, 14.2 + dx, C.frame, { rz: dx * 2 });
+  for (const [z, w] of [[16.2, 0.5], [17.0, 0.36], [17.7, 0.44]]) { b.box(0.04, w * 0.8, w, -W / 2 + 0.03, 1.75, z, C.frame); b.box(0.045, w * 0.8 - 0.08, w - 0.08, -W / 2 + 0.04, 1.75, z, C.hanjiOld); }
+  for (let i = 0; i < 6; i++) b.box(0.42, 0.03, 0.3, -2.6, 0.015 + i * 0.03, 21.4, i % 2 ? C.hanji : C.hanjiOld, { ry: i * 0.07 });
+  // The reading room: an eight-panel folding screen on the west wall; a wall shelf of jars and
+  // a paper fan on the east wall; floor cushions round the reading table; a brazier.
+  for (let i = 0; i < 8; i++) {
+    const z = 8.0 + i * 0.26, x = -W / 2 + 0.12 + (i % 2) * 0.08;
+    b.box(0.03, 1.5, 0.25, x, 0.8, z, C.frame, { ry: (i % 2 ? 0.3 : -0.3) });
+    b.box(0.035, 1.3, 0.21, x + 0.01, 0.82, z, i % 2 ? C.hanji : C.hanjiOld, { ry: (i % 2 ? 0.3 : -0.3) });
+    b.box(0.036, 0.06, 0.06, x + 0.02, 1.1 - (i % 3) * 0.2, z, i % 3 ? C.red : C.woodDark); // (plum blossom, painted)
+  }
+  b.box(0.3, 0.04, 1.4, W / 2 - 0.15, 1.75, 9.0, C.wood);
+  for (let i = 0; i < 5; i++) cylAt(0.08 + (i % 2) * 0.03, 0.18 + (i % 3) * 0.05, W / 2 - 0.15, 1.77 + (0.18 + (i % 3) * 0.05) / 2, 8.45 + i * 0.28, i % 2 ? C.jar : C.stone);
+  for (let i = 0; i < 9; i++) b.box(0.02, 0.5, 0.06, W / 2 - 0.04, 2.35, 9.0 + (i - 4) * 0.055, i % 2 ? C.hanji : C.paperRed, { rx: (i - 4) * 0.18 });
+  for (const [dx, dz] of [[-1.15, 0], [1.15, 0], [0, 0.95]]) b.box(0.62, 0.08, 0.62, dx, 0.04, 8.6 + dz, C.red);
+  cylAt(0.28, 0.3, -1.2, 0.15, 5.6, C.brass); cylAt(0.22, 0.04, -1.2, 0.31, 5.6, C.jar); block(-1.2, 5.6, 0.6, 0.6);
+  // The shrine: paper flowers either side of the altar; five-colour cloth strips on the west
+  // wall; brass bowls on a low shelf against the back wall; a straw mat by the door.
+  for (const dz of [-1.05, 1.05]) {
+    cylAt(0.12, 0.35, 4.9, 1.1, -2.4 + dz, C.brass);
+    for (let i = 0; i < 7; i++) b.box(0.14, 0.14, 0.14, 4.9 + Math.cos(i * 0.9) * 0.12, 1.45 + (i % 3) * 0.12, -2.4 + dz + Math.sin(i * 0.9) * 0.12, FIVE_C[i % 5], { ry: i });
+  }
+  FIVE_C.forEach((c, i) => b.box(0.02, 1.7, 0.16, -W / 2 + 0.05, 1.75, -2.4 - i * 0.2, c));
+  b.box(0.04, 0.05, 1.2, -W / 2 + 0.06, 2.62, -2.8, C.woodDark);
+  b.box(1.4, 0.3, 0.3, -3.6, 0.15, L.walls[2] + 0.2, C.woodDark); block(-3.6, L.walls[2] + 0.2, 1.4, 0.3);
+  for (let i = 0; i < 4; i++) cylAt(0.1, 0.08, -4.1 + i * 0.33, 0.34, L.walls[2] + 0.2, C.brass);
+  b.box(1.0, 0.02, 0.7, 2.2, 0.01, L.walls[1] - 0.8, C.charm);
+  // The inner house: a wall clock stopped at the hour, a child's drawing pinned on the east
+  // wall, a low tea table with two cups (one very small), floor cushions.
+  cylAt(0.22, 0.05, -W / 2 + 0.04, 2.1, -11.0, C.woodDark, 'x'); cylAt(0.18, 0.06, -W / 2 + 0.05, 2.1, -11.0, C.hanji, 'x');
+  b.box(0.07, 0.14, 0.015, -W / 2 + 0.09, 2.15, -11.0, C.frame); b.box(0.07, 0.015, 0.1, -W / 2 + 0.09, 2.1, -10.96, C.frame);
+  b.box(0.02, 0.4, 0.55, W / 2 - 0.03, 1.4, -10.4, C.hanji); b.box(0.025, 0.12, 0.12, W / 2 - 0.04, 1.45, -10.5, C.paperRed); b.box(0.025, 0.2, 0.04, W / 2 - 0.04, 1.32, -10.25, C.woodDark);
+  b.box(0.8, 0.05, 0.55, -4.2, 0.32, -10.4, C.wood); for (const sx of [-1, 1]) b.box(0.05, 0.3, 0.45, -4.2 + sx * 0.35, 0.15, -10.4, C.woodDark); block(-4.2, -10.4, 0.8, 0.55);
+  cylAt(0.05, 0.07, -4.35, 0.38, -10.4, C.candle); cylAt(0.03, 0.045, -4.0, 0.37, -10.4, C.candle);
+  for (const dz of [-0.75, 0.75]) b.box(0.5, 0.07, 0.5, -4.2, 0.035, -10.4 + dz, C.red);
+  // The yard: a bare persimmon tree in the corner, a straw broom by the gate.
+  cylAt(0.12, 2.2, 5.0, 1.1, -18.8, C.woodDark); block(5.0, -18.8, 0.4, 0.4);
+  for (const [a, h, l] of [[0.6, 1.6, 0.9], [2.4, 1.9, 0.8], [4.1, 2.1, 0.7], [5.4, 1.4, 0.6]]) b.box(0.05, l, 0.05, 5.0 + Math.cos(a) * l * 0.35, h + 0.3, -18.8 + Math.sin(a) * l * 0.35, C.woodDark, { rz: Math.cos(a) * 0.7, rx: Math.sin(a) * 0.7 });
+  for (const [dx, dz] of [[0.3, 0.1], [-0.25, 0.2], [0.1, -0.3]]) b.add(new THREE.SphereGeometry(0.07, 8, 6), C.paperRed, 5.0 + dx, 2.0 + dz, -18.8 + dz);
+  b.box(0.04, 1.1, 0.04, 2.2, 0.6, -21.7, C.wood, { rz: 0.2 }); b.box(0.26, 0.35, 0.08, 2.08, 0.15, -21.7, C.charm, { rz: 0.2 });
+
   b.flush(scene);
 
   // Signs: the desk's, and a plate over the door in.
@@ -427,8 +475,9 @@ export function buildEscapeShaman(store, ROOM, EXIT) {
     if (pos) {
       const mine = zoneOf(pos.z);
       mineZone = mine;
-      faceGroups.forEach((g, i) => { g.visible = i === mine; });
-      frameGroups.forEach((g, i) => { g.visible = mine <= i; });
+      // The walls of the rooms next door too: through an open door the next room has its far wall (Yozi 2026-12-11, in the Hongdae room).
+      faceGroups.forEach((g, i) => { g.visible = Math.abs(i - mine) <= 1; });
+      frameGroups.forEach((g, i) => { g.visible = mine <= i + 1; });
       lids.forEach((m, i) => { m.visible = i > mine; });
       shut.visible = mine === 1 && !state.open[0];
       doors.forEach((d, i) => { d.hinge.visible = mine <= i; });

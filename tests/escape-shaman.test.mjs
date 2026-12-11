@@ -8,9 +8,9 @@ const ALL = (1 << R.PUZZLES) - 1;
 test('shaman: every answer can be worked out from what one player is shown', () => {
   for (let s = 1; s <= 300; s++) {
     const p = R.makePuzzle(seeded(s));
-    const c = R.cluesFor(p, ALL, 0, 1, { extra: { found: [...p.charmHide, ...p.moved] } });
+    const c = R.cluesFor(p, ALL, 0, 1, { extra: { found: [...p.charmHide, ...p.moved], used: { wardrobe: true, inner: true } } });
     // 0: the calendar notes → last digits.
-    assert.equal(p.ans[0], c.notes.map((x) => R.nthDate(c.calendar.start, x.wd, x.nth) % 10).join(''));
+    assert.equal(p.ans[0], c.notes.map((x) => R.nthDate(c.calendar.start, x.wd, x.nth)).join(''));
     for (const x of c.notes) assert.ok(R.nthDate(c.calendar.start, x.wd, x.nth) <= 28);
     // 1: the sticks are the animals' places, rat = 1.
     assert.deepEqual(p.ans[1], c.clients.map((x) => R.ANIMALS.indexOf(R.ANIMALS[x.animal]) + 1));
@@ -53,11 +53,15 @@ test('shaman: alone, the whole room by its moves', async () => {
   await k.begin('op', 'local');
   const p = k.run.puz;
   const v = async () => (await k.state()).run;
-  assert.deepEqual((await v()).lens.filter((x) => x != null), [4, 3, 6]);
+  assert.deepEqual((await v()).lens.filter((x) => x != null).slice(1), [3, 6]);
+  assert.equal((await v()).lens[0], p.ans[0].length);
   assert.equal((await k.tryLock('local', 0, p.ans[0])).right, true);
   assert.equal((await k.act('local', 'sticks', { pull: [p.ans[1][1], p.ans[1][0], p.ans[1][2]] })).right, false);
   assert.equal((await k.act('local', 'sticks', { pull: p.ans[1] })).right, true);
   for (const prop of p.charmHide) assert.equal((await k.act('local', 'search', { prop })).got, true);
+  assert.equal((await v()).clue.charm.digits, null, 'the sixth piece is still in the wardrobe');
+  assert.equal((await k.act('local', 'use', { what: 'inner' })).error, 'stage', 'no bell key yet');
+  assert.equal((await k.act('local', 'use', { what: 'wardrobe' })).got, true);
   assert.deepEqual((await v()).clue.charm.digits, p.charm);
   now += 20000;
   assert.equal((await k.tryLock('local', 2, p.ans[2])).right, true);
@@ -70,6 +74,7 @@ test('shaman: alone, the whole room by its moves', async () => {
   assert.ok((await v()).done & 16);
   assert.equal((await k.tryLock('local', 5, p.ans[5])).right, true);
   assert.equal((await k.act('local', 'bell', { counts: p.fan })).right, true);
+  assert.equal((await k.act('local', 'use', { what: 'inner' })).got, true);
   assert.equal((await k.act('local', 'search', { prop: p.shoe })).key, 'diary');
   assert.equal((await k.act('local', 'name', { blocks: [...p.name].map(R.jamo) })).right, true);
   assert.equal((await k.act('local', 'stand')).error, 'stage', 'not before the candles');
@@ -113,7 +118,10 @@ test('shaman: alone I see every piece; in a team they are dealt out', () => {
 
 test('shaman: nothing of a puzzle not reached is shown', () => {
   const p = R.makePuzzle(seeded(5));
-  assert.deepEqual(Object.keys(R.cluesFor(p, 0, 0, 1)).sort(), ['calendar', 'found', 'notes']);
+  assert.deepEqual(Object.keys(R.cluesFor(p, 0, 0, 1)).sort(), ['calendar', 'charm', 'found', 'notes', 'used']);
+  assert.equal(R.cluesFor(p, 0, 0, 1).charm.digits, null);
+  // The charm's pieces can be found before the sticks are pulled (Yozi 2026-12-11).
+  assert.equal(R.act(p, { done: 0, extra: {}, me: 0, n: 1, now: 0 }, 'search', { prop: p.charmHide[0] }).piece, 'charm');
   const mid = R.cluesFor(p, 1 | 2 | 4 | 8, 0, 1, { extra: { found: [p.moved[1]] } });
   assert.equal(mid.slip.month, p.slip.month);
   assert.equal(mid.slip.day, null);
@@ -146,4 +154,39 @@ test('shaman room: every thing to look into stands apart, and every puzzle prop 
     const a = L.props[i], c = L.props[j];
     assert.ok(Math.hypot(a.x - c.x, a.z - c.z) >= 1.05, `${a.id} and ${c.id} too close`);
   }
+});
+
+test('shaman room: from the street door, every thing is reached on foot', async () => {
+  const ctx = new Proxy({}, { get: (o, k) => (k === 'measureText' ? () => ({ width: 100 }) : k in o ? o[k] : () => {}), set: (o, k, v) => { o[k] = v; return true; } });
+  globalThis.document ||= { createElement: () => ({ width: 0, height: 0, style: {}, getContext: () => ctx }) };
+  const { buildEscapeShaman, ROOM_ESCAPE_SHAMAN: RM, SHAMAN_LAYOUT: L } = await import('../src/core/escape-shaman.js');
+  const { CollisionMap } = await import('../src/core/collision.js');
+  const built = buildEscapeShaman({}, RM, { x: 0, z: RM.d / 2 - 0.9 });
+  const map = new CollisionMap(built.colliders.filter((c) => !c.off));
+  // Walked, not placed (Yozi 2026-12-11, in the Hongdae room: "the way is blocked"): every door as if open.
+  const step = 0.1, ok = (x, z) => Math.abs(x) < RM.w / 2 - 0.35 && Math.abs(z) < RM.d / 2 - 0.35 && !map.blocked(x, z, 0.3);
+  const seen = new Set(), key = (i, j) => i + ',' + j, todo = [];
+  const i0 = 0, j0 = Math.round((RM.d / 2 - 1.2) / step);
+  assert.ok(ok(0, RM.d / 2 - 1.2), 'the street door is free');
+  seen.add(key(i0, j0)); todo.push([i0, j0]);
+  while (todo.length) {
+    const [i, j] = todo.pop();
+    for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      if (!seen.has(key(i + di, j + dj)) && ok((i + di) * step, (j + dj) * step)) { seen.add(key(i + di, j + dj)); todo.push([i + di, j + dj]); }
+    }
+  }
+  const walked = (x, z) => seen.has(key(Math.round(x / step), Math.round(z / step)));
+  for (const z of L.walls) assert.ok(walked(0, z - 0.6) && walked(0, z + 0.6), 'through the door at ' + z);
+  for (const q of L.props) {
+    let near = false;
+    for (let a = 0; a < 24 && !near; a++) for (const r of [0.6, 0.9, 1.2, 1.5]) {
+      const x = q.x + Math.cos(a * Math.PI / 12) * r, z = q.z + Math.sin(a * Math.PI / 12) * r;
+      if (!walked(x, z)) continue;
+      if (L.props.some((o) => o !== q && Math.hypot(x - o.x, z - o.z) < Math.hypot(x - q.x, z - q.z))) continue; // (the nearest thing is this one)
+      near = true; break;
+    }
+    assert.ok(near, q.id + ' can be walked to');
+  }
+  assert.ok(walked(L.circle.x, L.circle.z), 'the circle');
+  assert.ok(walked(L.desk.x - 2.4, L.desk.z), 'the desk');
 });
