@@ -30,7 +30,7 @@ export const ESCAPE = { fee: 5000, mins: 25, hints: 6, max: 4, waitMs: 2000, lev
 // and its builder in core/interior.js (ESCAPE_BUILD).
 export const ESCAPE_ROOMS = {
   press: { store: 'eulji-press-escape', item: 'escape-press-proof' },
-  gangnam: { store: 'gangnam-gallery-escape', item: 'escape-gangnam-frame', load: () => Promise.all([import('./escape-gangnam-rules.js'), import('../game/escape-gangnam-ui.js'), import('../i18n/escape/gangnam.js')]).then(([a, b, c]) => ({ rules: a.rules, createUi: b.createUi, strings: c.STRINGS })) },
+  gangnam: { store: 'gangnam-gallery-escape', item: 'escape-gangnam-frame', load: () => Promise.all([import('./escape-gangnam-rules.js'), import('../game/escape-gangnam-ui.js'), import('../i18n/escape/gangnam.js')]).then(([a, b, c]) => ({ rules: a.rules, createUi: b.createUi, strings: c.strings })) },
 };
 export const PUZZLES = 10;
 export const NEED = [0, 1, 2, 4, 4, 4, 4, 56, 64, 384];

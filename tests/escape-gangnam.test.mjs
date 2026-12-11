@@ -181,7 +181,11 @@ test('gangnam room: every thing to look into stands in its room, and has a free 
 });
 
 test('the room brings its own words, in every language, for every thing to look into', async () => {
-  const { STRINGS } = await import('../src/i18n/escape/gangnam.js');
+  const { LANGS, strings } = await import('../src/i18n/escape/gangnam.js');
+  const STRINGS = {};
+  for (const l of LANGS) Object.assign(STRINGS, await strings(l));
+  assert.deepEqual(Object.keys(await strings('zht')).sort(), ['en', 'zh'], 'Traditional Chinese: the Simplified words');
+  assert.deepEqual(Object.keys(await strings('hi')), ['en'], 'any other language: English');
   const { GANGNAM_LAYOUT } = await import('../src/core/escape-gangnam.js');
   const { EN } = await import('../src/i18n/en.js');
   const langs = ['en', 'ko', 'ja', 'zh', 'id', 'fr', 'vi', 'th', 'pt', 'ar', 'es'];
