@@ -7,6 +7,8 @@ import { LAMP_IDS, SHOP_FURNITURE_IDS, TANK_IDS, PLANT_IDS, BOARD_SET_IDS } from
 import { FINISHES } from './home-finish.js';
 import { APPLIANCE_KIND } from './appliances.js';
 import { TV_IDS } from './tv-pieces.js';
+import { CAROL_RECORDS, RECORD_PRICE, RECORD_SECS } from '../data/carol-records.js';
+import { XMAS_ITEMS, XMAS_SECS } from './xmas-decor.js';
 
 const PET_DESC = {
   en: 'Tap Walk to take your pet along. Pets sometimes poop: clean it up quickly or you get a fine.',
@@ -93,6 +95,32 @@ const BOARD_SET_DESC = {
 const boardSets = () => Object.fromEntries(BOARD_SET_IDS.map(([id, emoji, name]) => [id, { emoji, name, desc: BOARD_SET_DESC, furniture: true }]));
 const tanks = () => Object.fromEntries(TANK_IDS.map(([id, emoji, name]) => [id, { emoji, name, desc: TANK_DESC, furniture: true }]));
 const lamps = () => Object.fromEntries(LAMP_IDS.map(([id, emoji, name]) => [id, { emoji, name, desc: LAMP_DESC, lamp: true }]));
+// Christmas carol records from Pan Records in Seongsu (data/carol-records.js):
+// limited-time, played on a record player at home (game/carol-music.js).
+const RECORD_DESC = {
+  en: 'A Christmas carol record. Put a record player cabinet or a jukebox in your home, walk up to it and tap Play a record. Limited time: gone 7 days after you buy it.',
+  ko: '크리스마스 캐롤 LP예요. 집에 전축 장식장이나 주크박스를 놓고 앞에서 "판 틀기"를 눌러요. 기간제: 산 뒤 7일이 지나면 사라져요.',
+  ja: 'クリスマスキャロルのレコード。家にレコードプレーヤーかジュークボックスを置き、近くで「レコードをかける」を押してください。期間限定：買ってから7日で消えます。',
+  zh: '圣诞颂歌黑胶唱片。在家里放唱机柜或点唱机，走到旁边点“放唱片”。限时：购买7天后消失。',
+};
+const records = () => Object.fromEntries(CAROL_RECORDS.map(([id, song, name]) => [id, { emoji: '💿', name, desc: RECORD_DESC, price: RECORD_PRICE, secs: RECORD_SECS, record: song }]));
+// Seongsu's Christmas home pop-up (core/xmas-decor.js): limited-time, 7 days
+// from buying; buying one again adds 7 more days, once.
+const XMAS_DESC = {
+  piece: {
+    en: 'Christmas decoration from Pop-up C in Seongsu. Put it in your home: Decorate at home, then pick it. Limited time: gone 7 days after you buy it.',
+    ko: '성수 팝업 C에서 산 크리스마스 장식이에요. 내 집에서 "꾸미기"를 누르고 골라서 놓아요. 기간제: 산 뒤 7일이 지나면 사라져요.',
+    ja: '聖水ポップアップCのクリスマス飾り。家の「模様替え」で置けます。期間限定：買ってから7日で消えます。',
+    zh: '在圣水快闪店C买的圣诞装饰。在家里点“装饰”就能摆放。限时：购买7天后消失。',
+  },
+  deco: {
+    en: 'For your mini Christmas tree: walk up to the tree at home and tap Decorate the tree. Limited time: gone 7 days after you buy it.',
+    ko: '미니 크리스마스 트리에 거는 장식이에요. 집에서 트리 앞으로 가서 "트리 꾸미기"를 눌러요. 기간제: 산 뒤 7일이 지나면 사라져요.',
+    ja: 'ミニクリスマスツリーの飾り。家でツリーに近づいて「ツリーを飾る」を押してください。期間限定：買ってから7日で消えます。',
+    zh: '挂在迷你圣诞树上的装饰。在家走到树前点“装饰圣诞树”。限时：购买7天后消失。',
+  },
+};
+const xmasDecor = () => Object.fromEntries(XMAS_ITEMS.map(([id, emoji, name, piece]) => [id, { emoji, name, desc: XMAS_DESC[piece ? 'piece' : 'deco'], secs: XMAS_SECS, xmas: true, ...(piece ? { furniture: true } : { treeDeco: true }) }]));
 function plushies(defs) {
   const out = {};
   for (const [id, [emoji, name]] of Object.entries(defs)) out[id] = { emoji, name, desc: PLUSH_DESC, plush: true };
@@ -100,6 +128,18 @@ function plushies(defs) {
 }
 
 export const ITEMS = {
+  // The Euljiro basement escape room's keepsake (game/escape-room.js): given
+  // by the server's record of getting out (supabase/116_escape.sql), never sold.
+  'escape-press-proof': {
+    emoji: '📜', furniture: true,
+    name: { en: 'Euljiro Basement proof sheet', ko: '을지로 지하실 교정쇄 액자', ja: '乙支路地下室の校正刷り額', zh: '乙支路地下室校样画框' },
+    desc: {
+      en: 'The last sheet off the old press, framed. Only for those who got out of the Euljiro Basement escape room. Put it in your home: Decorate, then pick it.',
+      ko: '오래된 인쇄기에서 찍은 마지막 한 장을 액자에 넣었어요. 을지로 지하실 방탈출을 탈출한 사람만 받아요. 내 집에서 "꾸미기"를 누르고 골라서 놓아요.',
+      ja: '古い印刷機で刷った最後の一枚の額。乙支路地下室の脱出ゲームをクリアした人だけがもらえます。家の「模様替え」で置けます。',
+      zh: '老印刷机印出的最后一张，装在画框里。只有逃出乙支路地下室密室的人才能得到。在家里点“装饰”就能摆放。',
+    },
+  },
   tandem: {
     emoji: '🚲',
     name: { en: 'Tandem bike', ko: '2인 자전거', ja: '2人乗り自転車', zh: '双人自行车' },
@@ -190,11 +230,15 @@ export const ITEMS = {
   ...homeFurniture(),
   // Wallpaper and flooring from the wallpaper shops on Euljiro (home-finish.js).
   ...finishes(),
+  // Christmas home decorations from Seongsu's Pop-up C (xmas-decor.js).
+  ...xmasDecor(),
   ...tanks(),
   // Pot plants from the greenhouse shop in Seoul Botanic Park (house-plants.js).
   ...plants(),
   // Board game sets from the board game café (board-game-sets.js).
   ...boardSets(),
+  // Christmas carol records (data/carol-records.js): limited-time.
+  ...records(),
   // Pets: adopted for money (price), or by code only (no price).
   // Adopted at animal cafés (stores.json "adopt"): the Maltese and the poodle
   // at the retriever café, the two cats at the cat café, and the price is the
@@ -225,7 +269,7 @@ const COPIES = 'mk.itemN'; // { id: extra copies } for home pieces owned more th
 // fridge, washer or microwave (one store and one wash per home: game/appliances.js),
 // not the big TVs (one of each size: how it's mounted is kept per size,
 // core/tv-pieces.js), and not wallpaper or floors (one of each covers the room).
-const ONE_ONLY = new Set([...TANK_IDS.map(([id]) => id), ...Object.keys(APPLIANCE_KIND), ...TV_IDS]);
+const ONE_ONLY = new Set(['escape-press-proof', ...TANK_IDS.map(([id]) => id), ...Object.keys(APPLIANCE_KIND), ...TV_IDS, ...XMAS_ITEMS.map(([id]) => id)]); // (and the limited-time Christmas pieces: buying one again adds days instead)
 export const canHaveMany = (id) => !!(ITEMS[id]?.furniture || ITEMS[id]?.lamp) && !ONE_ONLY.has(id);
 const MAX_COPIES = 20; // of one piece (a home holds 60 pieces in all)
 

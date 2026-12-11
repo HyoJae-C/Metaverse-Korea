@@ -225,6 +225,7 @@ import { createDining, DINE_TEXT } from './game/dining.js';
 import { createPicnic, hasMat, MAT_TEXT } from './game/picnic.js';
 import { SNOW_LABELS } from './game/snow-labels.js';
 import { lawnFrom } from './core/picnic-mat.js';
+import { goodsNames } from './core/goods-names.js';
 import { parseSnowMsg } from './core/snowballs.js';
 import { createBeauty } from './game/beauty.js';
 import { NavGrid, nearestOnPoly, trimPoly, pointAhead } from './core/nav-grid.js';
@@ -245,8 +246,11 @@ import { createSkate } from './game/skate.js';
 import { createRoomTips } from './game/tips.js';
 import { parseTaxi } from './core/taxi-share.js';
 import { createDecor } from './game/decor.js';
+import { createBodyPillow } from './game/body-pillow.js';
 import { createClubs } from './game/clubs.js';
 import { createMusicCafe } from './game/music-cafe.js';
+import { createCarolMusic } from './game/carol-music.js';
+import { inCarolSeason } from './data/carol-records.js';
 import { createLiveStage, placeClosed } from './game/live-stage.js';
 import { createHatWorkshop } from './game/hat-workshop.js';
 import { createDelivery } from './game/delivery.js';
@@ -257,6 +261,7 @@ import { createWrapGifts } from './game/wrap-gifts.js';
 import { parseWrap } from './core/wrap.js';
 import { GiftReceipts } from './core/gift-receipts.js';
 import { createBank } from './game/bank.js';
+import { createWeeklyTitles } from './game/weekly-titles.js';
 import { createHanbokRental } from './game/hanbok-rental.js';
 import { createSaunaTowel } from './game/sauna-towel.js';
 import { createCookingClasses } from './game/cooking-classes.js';
@@ -453,9 +458,12 @@ function refreshStartText() {
 { const code = getSavedLanguage() || detectLanguage(); await loadLanguage(code); setLanguage(code); } // the browser's language until you pick one (boot.js)
 document.getElementById('boot-note')?.remove(); // index.html's "Loading…" line: the game is up
 document.body.dataset.gameUp = '1'; // (boot.js stops drawing the language picker)
+let lookWaits = false; // a first visit's character screen is waiting for the open language list (below)
 const pickLang = (code) => {
   setLanguage(code);
   renderLangDropdown($('lang-grid'), pickLang);
+  renderLangDropdown($('lang-grid-look'), pickLang); // the same picker on the character screen
+  if (lookWaits || ($('step-look').classList.contains('first') && $('step-look').getClientRects().length)) { lookWaits = false; showLook(); } // (its ✨ line in the new language)
   renderLangList($('lang-grid-2'), (c) => {
     pickLang(c);
     $('lang-overlay').hidden = true;
@@ -493,6 +501,7 @@ let identity = readIdentity();
 const isReturning = () => {
   try { return !!localStorage.getItem('mk.made') || (!!localStorage.getItem('mk.look') && !!localStorage.getItem('mk.lastSpot')); } catch { return false; }
 };
+const firstScreenIsLook = () => !isReturning() && !navigator.webdriver && !new URLSearchParams(location.search).has('login');
 const askLogin = () => (cloud.status === 'cloud' && cloud.guest) || new URLSearchParams(location.search).has('login');
 function showLook() {
   $('step-lang').hidden = true;
@@ -505,6 +514,7 @@ function showLook() {
   // Name too: it is kept, and changed at the name tag workshop.
   const returning = isReturning();
   $('step-look').classList.toggle('returning', returning);
+  $('step-look').classList.toggle('first', firstScreenIsLook());
   if (returning) {
     $('nickname').value = identity.name || localStorage.getItem('mk.name') || '';
     $('nickname').readOnly = true;
@@ -529,8 +539,21 @@ visit.toStep(STEP.READY);
 // (a "keep your progress?" screen before seeing the game lost players), and
 // Google sits in a small link here for anyone with a save on another device
 // (?login opens it as before). Linking later: ⚙️ Settings.
-$('login-link').hidden = !askLogin();
-$('login-link').onclick = (e) => { e.preventDefault(); showLogin(); };
+for (const id of ['login-link', 'login-link-look']) {
+  $(id).hidden = !askLogin();
+  $(id).onclick = (e) => { e.preventDefault(); showLogin(); };
+}
+// A first visit opens on the character screen itself: language (a small
+// picker at its top), character, name and Start on one screen, with no
+// "Next" before it. In the week after the step log went in, 42 of 74 new
+// visits left on the language screen without pressing Next (2026-12-09).
+// Someone with the language list open picks first, so the screen doesn't
+// change under their finger. Coming back keeps Next: it goes straight in.
+// (Automated browsers keep the two steps, as the e2e runs press Next.)
+if (firstScreenIsLook()) {
+  if ($('lang-grid').querySelector('.lang-list:not([hidden])')) lookWaits = true;
+  else showLook();
+}
 $('next-btn').onclick = () => {
   visit.toStep(STEP.NEXT);
   if (new URLSearchParams(location.search).has('login')) showLogin();
@@ -538,6 +561,7 @@ $('next-btn').onclick = () => {
 };
 function showLogin() {
   $('step-lang').hidden = true;
+  $('step-look').hidden = true;
   $('step-login').hidden = false;
   $('login-title').textContent = L(LOGIN_TEXT.title);
   $('login-text').textContent = L(LOGIN_TEXT.text);
@@ -559,7 +583,18 @@ function isOperatorName(name) {
   if (!opChecks.has(name)) opChecks.set(name, cloud.isOperator(name));
   return opChecks.get(name);
 }
-function styleMyTag(look) { styleNameTag(myTag, nickname, look, { operator: !!look.op, lang: getLanguage() }); }
+// Weekly titles over the name tag and the 🏆 ranking board (game/weekly-titles.js).
+const weeklyTitles = createWeeklyTitles({
+  cloud, get nickname() { return nickname; }, get myLook() { return myLook; },
+  wear: (patch) => {
+    myLook = { ...myLook, ...patch };
+    for (const k of Object.keys(patch)) if (patch[k] == null) delete myLook[k];
+    saveLook(myLook);
+    setLook(myLook);
+  },
+  restyleMe: () => styleMyTag(currentLook),
+});
+function styleMyTag(look) { styleNameTag(myTag, nickname, look, { operator: !!look.op, lang: getLanguage(), title: weeklyTitles.myTitle(look) }); }
 // Names: Hangul, English letters, numbers and spaces (checked while typing,
 // after an IME has finished composing a syllable).
 const NAME_HINT = { en: 'Korean or English letters and numbers only.', ko: '한글, 영어, 숫자만 쓸 수 있어요.', ja: '韓国語（ハングル）・英字・数字のみ使えます。', zh: '只能使用韩文、英文字母和数字。' };
@@ -882,6 +917,7 @@ const storeData = [...((await storesPromise)?.stores || []), ...((await homesPro
 // Product descriptions: at the first shop door (game/store-descs.js).
 const storeDescs = createStoreDescs({ url: `${BASE}regions/${regionId}/store-descs.json`, stores: () => storeData });
 const zoneData = (await zonesPromise)?.zones || [];
+const goodsName = goodsNames(() => storeData); // (a carried thing's name in the language in use, the bag)
 const perfumes = perfumeIndex(storeData); // perfume shops' bottles, by product id
 perfumes.set(STINK_ID, { product: { id: STINK_ID, name: { get en() { return t('ginkgo.smell'); } } }, fx: STINK_FX, style: 'funny', icon: '🤢' }); // a squashed ginkgo nut's smell (game/ginkgo.js), worn like a scent
 const storefronts = new Storefronts(scene, shownStores(storeData), map, region.center, collision);
@@ -1126,9 +1162,9 @@ const newsTags = [];
     ...(square ? [noticeBoardSpots(square, (x, z, r) => collision.blocked(x, z, r))] : []),
     ...zones.items.filter((i) => i.zone.boards).map((i) => boardRowSpots(i.zone.boards)),
   ];
-  const titles = { news: '📢 업데이트 소식', free: BOARD_TEXT.free.ko, ask: BOARD_TEXT.ask.ko }; // signs in Korean, like the shop signs
+  const titles = { news: '📢 업데이트 소식', free: BOARD_TEXT.free.ko, ask: BOARD_TEXT.ask.ko, rank: '🏆 주간 랭킹' }; // signs in Korean, like the shop signs
   for (const { board, x, z, ry, ux, uz } of sets.flat()) {
-    const color = { news: '#e0a020', free: '#2f6fd6', ask: '#d8452f' }[board];
+    const color = { news: '#e0a020', free: '#2f6fd6', ask: '#d8452f', rank: '#c9961a' }[board];
     const m = makeNoticeBoard(titles[board], color);
     if (board === 'news') { const tag = makeNewTag(); tag.position.set(0, 3.75, 0.1); tag.visible = false; m.add(tag); newsTags.push(tag); }
     m.position.set(x, 0, z);
@@ -1352,7 +1388,9 @@ const myTag = document.createElement('div');
 myTag.className = 'nametag me';
 styleMyTag(myLook);
 $('labels').appendChild(myTag);
+myTag.onclick = () => weeklyTitles.openTag(); // 🏅 tap my own name tag to put on a title (game/weekly-titles.js)
 const myLabel = { tag: myTag, bubble: null };
+weeklyTitles.start(); // (my title: still mine this week?)
 
 // ---------- HUD ----------
 const input = new Input(canvas, $('joystick'));
@@ -1606,7 +1644,7 @@ const derm = lazyPanel(() => import('./game/derm.js').then(({ createDerm }) => c
 })), { tick: () => {}, stop: () => {}, action: () => null, busy: false });
 
 // ---------- Multiplayer ----------
-const remoteOpts = { isOperator: isOperatorName, coasterSeat: (ch, cs, q) => placeRemoteRider(ch, cs, q), tick: (q, all, dt) => {
+const remoteOpts = { isOperator: isOperatorName, titleOf: (name, id) => weeklyTitles.titleOf(name, id), coasterSeat: (ch, cs, q) => placeRemoteRider(ch, cs, q), tick: (q, all, dt) => {
   sky.remote(q, all, dt); zooVisit.peer(q); boatTaxi.peer(q);
   if ((q.target.he || q.target.hr) && !heli.loaded) heli.ready().catch(() => {}); // an operator's helicopter (game/helicopter.js)
   if (q.target.rk) rocking.ready().catch(() => {}); rocking.peer(q, dt);
@@ -1626,7 +1664,7 @@ let onlineAll = 0, onlineToday = 0;
 let onlineOp = !!import.meta.env?.DEV, onlineOpFor = null;
 const ONLINE_SHOW_FROM = 5;
 const refreshOnline = () => {
-  const n = onlineAll || others.players.size + 1;
+  const n = onlineAll || others.connected + 1;
   const parts = [];
   if (onlineToday > 0) parts.push(['👣', onlineToday, t('hud.today', { n: onlineToday })]);
   if (onlineOp || n >= ONLINE_SHOW_FROM) parts.push(['🟢', n, t('hud.online', { n })]);
@@ -1681,10 +1719,12 @@ startWhereReports({
       const out = outdoors(); // (an open-air Han River park is the street too)
       if (out) { const [x, z] = myWorldSpot(); streetSpot = { x, z }; }
       if (!streetSpot) return null;
-      return { name: nickname, place: out ? 'street' : (interior?.store?.solo ? interior.front?.parkFront?.store?.id : interior?.store?.id) || mode, ...streetSpot }; // (the confession room: still "in the cathedral")
+      // How we moved since the last report, for the week's 🚲 ranking and 🦶 steps (supabase/104_weekly_titles_more.sql).
+      const move = (riding === 1 && garage.current.type === 'bike') || riding === 2 ? 'bike' : weeklyTitles.walked() ? 'foot' : '';
+      return { move, name: nickname, place: out ? 'street' : (interior?.store?.solo ? interior.front?.parkFront?.store?.id : interior?.store?.id) || mode, ...streetSpot }; // (the confession room: still "in the cathedral")
     } catch { return null; } // still starting up
   },
-  send: (spot) => cloud.reportWhere(spot),
+  send: (spot) => { weeklyTitles.reported(); return cloud.reportWhere(spot); },
 });
 let net = null;
 let currentLook = myLook;
@@ -1704,6 +1744,8 @@ const SOLO = { sendState() {}, sendEmote() {}, sendLook() {}, disconnect() {} };
 let idleTimer = 0, sendTimer = 0;
 let teleports = 0; // how many times we jumped (taxi, map, warp), sent as st.tp
 let lastSent = null; // set to null to resend our state at once (e.g. when someone joins)
+// Off to the background: tell the people near once, so they show us asleep (Z.z.z, core/players.js) rather than losing us when our signal drops. Back: our next update wakes us.
+document.addEventListener('visibilitychange', () => { if (!document.hidden) lastSent = null; else if (lastSent && !tabParked) net.sendState({ ...lastSent, s: 0, zz: 1 }); });
 // Street rooms are split into cells (see net/area.js); a shop is one room.
 // Gifts between people in the same room (see startGift).
 const gifts = new GiftBox();
@@ -1781,7 +1823,7 @@ async function joinRoom(room, roomScene, area = null) {
       homeVisitsLoaded?.onJoin(p.id); // a visitor in my home: the furniture, or out (game/home-visits.js)
       liveStage.onJoin(p.id); // a singer on the live café's stage sends them the voice
     },
-    onLeave: (id) => { homeVisitsLoaded?.onLeave(id); boardGames.peerGone(id); folkYard.peerGone(id); liveStage.onLeave(id); sky.gone(id); heli.gone(id); if (iceRink.loaded) iceRink.gone(id); tandemGone(id); taxi.onLeave(id); others.leave(id); interior?.dartPins?.clear(id); refreshOnline(); },
+    onLeave: (id) => { homeVisitsLoaded?.onLeave(id); boardGames.peerGone(id); folkYard.peerGone(id); liveStage.onLeave(id); sky.gone(id); heli.gone(id); if (iceRink.loaded) iceRink.gone(id); tandemGone(id); taxi.onLeave(id); if (!others.keepAsleep(id)) others.leave(id); interior?.dartPins?.clear(id); refreshOnline(); },
     onState: (id, st) => {
       others.state(id, st);
       // Their taxi (game/taxi.js watchCab): only when it changes.
@@ -1859,7 +1901,7 @@ async function joinRoom(room, roomScene, area = null) {
       if (typeof e === 'string' && e.startsWith('fc:')) { const fcm = parseContest(e); if (fcm) fishContest.onMsg(id, fcm); return; } // a fishing contest with a friend (game/fish-contest.js)
       if (parseHi5(e)) { if (parseHi5(e) === myId && !safety.isBlocked(id, others.nameOf(id))) onHi5(id); return; }
       const em = getEmote(e);
-      if (em && !safety.isBlocked(id, others.nameOf(id))) others.emote(id, em.anim, em.emoji); // ignore unknown emotes
+      if (em && !safety.isBlocked(id, others.nameOf(id))) others.emote(id, em.anim, em.emoji, em.dance, em.beats); // ignore unknown emotes
     },
     onLook: (id, look) => others.setLook(id, look),
     // serverName: the sender's real name, when the server sent it
@@ -1968,6 +2010,7 @@ async function renameMe(raw, { fromServer = false } = {}) {
   try { localStorage.setItem('mk.name', clean); } catch { /* ignore */ }
   $('nickname').value = clean;
   styleMyTag(myLook);
+  weeklyTitles.start();
   emblemUi.name = nickname;
   if (!fromServer) me.play('cheer');
   if (lastJoin && net !== SOLO) {
@@ -2107,6 +2150,7 @@ const chat = createChat({
   get me() { return me; }, get camera() { return streetCam(); }, // where a friend request's sender is (core/friends.js whereIs)
   streetPos: () => myPlace(),
   onFriendLetter: (name, body) => wrapGifts?.onLetter(name, body), // a wrapped gift's letter (game/wrap-gifts.js)
+  renderer, // ("my character" profile faces are drawn with it, game/face-portrait.js)
 });
 const { cleanChat, addChatLine } = chat;
 streetFriend = (name) => chat.friendStatus(name) === 'friend';
@@ -2172,6 +2216,24 @@ const shop = new ShopUI({
   owns: (id) => inventory.has(id),
   howMany: (id) => inventory.count(id),
   canBuyMore: (id) => inventory.canAdd(id),
+  // Christmas carol records at Pan Records (game/carol-music.js): limited-time, 7 days from buying.
+  records: {
+    info: (id) => ({ mine: inventory.has(id), days: timedWear.left(id), price: ITEMS[id].price }),
+    buy(product) {
+      const id = product.record, it = ITEMS[id];
+      if (!it?.record || inventory.has(id)) return;
+      if (!inCarolSeason()) { shop.toast(t('carol.over')); return; }
+      const note = { name: it.name, at: interior?.store.name };
+      if (!wallet.spend(it.price, note)) { shop.toast(t('pet.noCoins', { n: it.price - wallet.coins })); return; }
+      inventory.add(id);
+      receipts.record(id, it.price, wallet.lastOp, note); // (its server receipt: the server drops it after 7 days too, supabase/106)
+      timedWear.bought(id);
+      refreshWallet();
+      sfx.pop?.();
+      shop.toast(t('carol.bought'), 6000);
+    },
+  },
+  timedLeft: (id) => (ITEMS[id]?.secs && inventory.has(id) ? { days: timedWear.left(id), more: timedWear.canExtend(id) } : null), // (a Christmas piece: days left, and may it get 7 more)
   hasUmbrella: () => hasUmbrella(),
   onUmbrella: (product) => buyUmbrella(product),
   onOutfit: (product) => outfitAction(product.item || product.outfit),
@@ -2199,17 +2261,21 @@ const shop = new ShopUI({
   // Lighting shops: a lamp for your home (core/furniture.js), placed with Decorate.
   onFurniture: (product) => {
     const id = product.furniture;
-    if (!inventory.canAdd(id)) return; // (most home pieces can be bought again: a second chair)
+    const extend = inventory.has(id) && timedWear.canExtend(id); // (a Christmas piece bought again: 7 more days, once: core/xmas-decor.js)
+    if (!extend && !inventory.canAdd(id)) return; // (most home pieces can be bought again: a second chair)
     if (furnitureById(id)?.mount && !product.mount) return void decorGame.pickMount(product, (mount) => shop.onFurniture({ ...product, mount })); // (a big TV: on a stand or on the wall? game/tv.js)
     const coins = coinsFor(product.price), note = { name: product.name, at: (interior?.store || shop.store)?.name }; // (shop.store: a stand on the street, the greenhouse's pot plants)
     if (!wallet.spend(coins, note)) { shop.toast(fmt(L(DINE_TEXT.poor), { n: coins })); return; }
-    inventory.addCopy(id);
-    receipts[inventory.count(id) > 1 ? 'recordCopy' : 'record'](id, coins, wallet.lastOp, note); // (every item keeps its server receipt, one per copy)
+    if (extend) { receipts.recordExt(id, wallet.lastOp); timedWear.extend(id); } else {
+      inventory.addCopy(id);
+      receipts[inventory.count(id) > 1 ? 'recordCopy' : 'record'](id, coins, wallet.lastOp, note); // (every item keeps its server receipt, one per copy)
+      timedWear.bought(id);
+    }
     refreshWallet();
     labelDecor();
     sfx.pop?.();
     clerk && say(clerk, $('labels'), ['감사합니다!', 'gamsahamnida!', 'Thank you!']);
-    shop.toast(fmt(L(HOME_TEXT.bought), { name: localName(product.name, getLanguage()) }));
+    shop.toast(extend ? t('xmas.more', { d: timedWear.left(id) }) : ITEMS[id]?.treeDeco ? t(inventory.has('xmas-tree') ? 'xmas.forTree' : 'xmas.needTreeBought') : fmt(L(HOME_TEXT.bought), { name: localName(product.name, getLanguage()) }));
   },
   rentLeft: (product) => (isRenting(hanbokRental.rental, product.rent) ? timeLeft(hanbokRental.rental) : 0),
   wearing: (id) => isWorn(ITEMS[id], myLook),
@@ -2588,8 +2654,8 @@ function describeEntry(e) {
     const b = bookById(e.book);
     return { emoji: b?.icon || '📖', name: b ? localName(b.title, getLanguage()) : e.book, desc: L(BOOK_DESC), canHold: true };
   }
-  if (e.kind === 'food') return { emoji: '🥡', name: e.name || 'Takeout', desc: fmt(L(DINE_TEXT.boxDesc), { n: e.sips }), canHold: true };
-  if (e.kind === 'gift') return { emoji: e.icon || '🛍️', name: e.name || 'Shopping bag', desc: fmt(L(GOODS_TEXT.gift), { name: e.name || '' }), canHold: true };
+  if (e.kind === 'food') return { emoji: '🥡', name: localName(goodsName(e.name), getLanguage()) || e.name || 'Takeout', desc: fmt(L(DINE_TEXT.boxDesc), { n: e.sips }), canHold: true };
+  if (e.kind === 'gift') { const name = localName(goodsName(e.name), getLanguage()) || e.name; return { emoji: e.icon || '🛍️', name: name || 'Shopping bag', desc: fmt(L(GOODS_TEXT.gift), { name: name || '' }), canHold: true }; } // (its name in the language in use: core/goods-names.js)
   if (isStick(e.kind)) return lipstick.describe(e);
   if (e.kind === 'bait') return fishBait.describe(e);
   if (e.kind === 'wrap' || e.kind === 'letter') return wrapGifts.describe(e); // (a wrapped gift, letter paper)
@@ -2598,7 +2664,7 @@ function describeEntry(e) {
     const pf = perfumes.get(e.p);
     return { emoji: '🧴', name: pf ? localName(pf.product.name, getLanguage()) : e.name, desc: fmt(L(PERFUME_TEXT.desc), { style: L(STYLES[pf?.style] || STYLES.simple), n: e.sips }), canHold: true };
   }
-  return { emoji: e.kind === 'glass' ? '🍹' : '☕', name: e.name || 'Coffee', desc: fmt(L(DRINK_DESC), { n: e.sips }), canHold: true };
+  return { emoji: e.kind === 'glass' ? '🍹' : '☕', name: localName(goodsName(e.name), getLanguage()) || e.name || 'Coffee', desc: fmt(L(DRINK_DESC), { n: e.sips }), canHold: true };
 }
 function stowHeld() {
   if (!held) return;
@@ -2638,15 +2704,33 @@ const bagUi = new BagUI({
     if (e) setHeld(e);
   },
   onDrop: (i) => bag.take(i),
-  more: (e, done, redraw) => wrapGifts?.actions(e, done, redraw) || [], // a wrapped gift: hand it over, add a letter, open it
+  more: (e, done, redraw) => wrapGifts?.actions(e, done, redraw) || [],
   seasoning: () => dishUpgrade.seasoning(), // 🧂 in the food tab
+  extra: () => {
+    refreshItems();
+    itemEl('wallet-items-title').querySelector('.bag-owned').textContent = L(BAG_TEXT.owned);
+    return [itemEl('wallet-items-title'), itemEl('wallet-items')];
+  },
+  rides: () => (garage.s.own.length > 1 ? { nodes: [bagRideList()], count: garage.s.own.length } : null),
+});
+// 🪞 Style (Yozi 2026-12-09): clothes, perfume and makeup in a window of
+// their own, next to the bag, laid out like the start screen's character
+// maker: you turning at the top (game/style-preview.js, loaded the first
+// time it opens), the wardrobe under it.
+const styleUi = new BagUI({
+  root: $('style-panel'),
+  style: true,
+  preview: lazyPanel(() => import('./game/style-preview.js').then(({ createStylePreview }) => createStylePreview({ look: () => currentLook }))),
+  bag,
+  describe: describeEntry,
+  holding: () => !!held,
   // The wardrobe's perfume and lipsticks: use one right there, or hold it.
   vanity: {
     useLabel: (e) => (isStick(e.kind) ? lipstick.icon(e.kind) + ' ' + lipstick.label() : '🧴 ' + L(PERFUME_TEXT.spray)),
     onUse: (i) => {
       const e = bag.vanityList()[i];
       if (isStick(e?.kind)) bag.setVanity(i, lipstick.apply(e));
-      else if (e) { bagUi.hide(); sprayPerfume(i); }
+      else if (e) { styleUi.hide(); sprayPerfume(i); }
     },
     onHold: (i) => {
       const e = bag.vanityList()[i];
@@ -2656,18 +2740,32 @@ const bagUi = new BagUI({
     },
     onDrop: (i) => bag.setVanity(i, null),
   },
-  extra: () => {
-    refreshItems();
-    itemEl('wallet-items-title').querySelector('.bag-owned').textContent = L(BAG_TEXT.owned);
-    return [itemEl('wallet-items-title'), itemEl('wallet-items')];
-  },
-  // The Wardrobe tab, a grid like the bag's: put clothes on or take them off
-  // (trousers can only be swapped for another pair).
+  // The wardrobe, a grid like the bag's: a tap puts clothes on or takes them
+  // off (trousers can only be swapped for another pair).
   closet: () => ({
     ids: inventory.list().filter(isClothes),
     describe: (id) => {
       const it = ITEMS[id];
-      return { emoji: it.emoji, name: localName(it.name, getLanguage()), desc: localName(it.desc, getLanguage()) + (it.secs ? ' ' + t('timed.left', { d: timedWear.left(id) }) : ''), worn: it.wear ? isWorn(it, myLook) : myLook.tee === it.tee, kind: closetKind(it), price: it.price, color: closetColor(it), retired: RETIRED.has(id) };
+      return { emoji: it.emoji, name: localName(it.name, getLanguage()), desc: localName(it.desc, getLanguage()) + (it.secs ? ' ' + t('timed.left', { d: timedWear.left(id) }) : ''), worn: it.wear ? isWorn(it, myLook) : myLook.tee === it.tee, kind: closetKind(it), price: it.price, color: closetColor(it), retired: RETIRED.has(id), wear: it.wear, tee: it.tee };
+    },
+    toggle: (id) => { const it = ITEMS[id]; if (it.wear) outfitAction(id, true); else { myLook = { ...myLook, tee: myLook.tee === it.tee ? null : it.tee }; saveLook(myLook); setLook(myLook); } }, // (a tap in the grid: on, or off again)
+    // 🪞 Style's bottom row: how you look now (↩ goes back to it), and a random outfit from what you own.
+    snapshot: () => ({ ...myLook }),
+    restore: (look) => { myLook = { ...look }; saveLook(myLook); setLook(myLook); },
+    random: () => {
+      const by = {};
+      for (const id of inventory.list().filter(isClothes)) (by[closetKind(ITEMS[id])] ||= []).push(id);
+      const dress = by.dress && (!by.top || Math.random() < 0.3); // (a dress, or a top with bottoms)
+      const pick = (ids) => ids[Math.floor(Math.random() * ids.length)];
+      for (const [k, ids] of Object.entries(by)) {
+        if ((k === 'dress' && !dress) || ((k === 'top' || k === 'bottom') && dress)) continue;
+        if (['hat', 'acc', 'bag'].includes(k) && Math.random() < 0.5) continue; // (extras only now and then)
+        const id = pick(ids);
+        const it = ITEMS[id];
+        if (it.wear) { if (!isWorn(it, myLook)) outfitAction(id, true); } else myLook = { ...myLook, tee: it.tee };
+      }
+      saveLook(myLook);
+      setLook(myLook);
     },
     actions: (id, redraw) => {
       const it = ITEMS[id];
@@ -2692,7 +2790,6 @@ const bagUi = new BagUI({
       return [w];
     },
   }),
-  rides: () => (garage.s.own.length > 1 ? { nodes: [bagRideList()], count: garage.s.own.length } : null),
 });
 // The bag's Rides tab: every ride you own (bike, board, skates, scooter), to
 // switch without going back to a ride shop. On the street and on foot,
@@ -2728,7 +2825,8 @@ function bagRideList() {
   }
   return list;
 }
-$('bag-btn').onclick = () => { if ($('bag-panel').hidden) bagUi.show(); else bagUi.hide(); };
+$('bag-btn').onclick = () => { if (escapeRoom.loaded && escapeRoom.bag()) return; if ($('bag-panel').hidden) { styleUi.hide(); bagUi.show(); } else bagUi.hide(); }; // (in an escape game: that game's own bag)
+bagUi.styleWin = styleUi; styleUi.bagWin = bagUi; // 🪞 Style is a tab of the bag (ui/bag-ui.js tabsRow): clothes, perfume and makeup
 $('bag-btn').querySelector('small').textContent = L(BAG_TEXT.title);
 $('keys-bag').textContent = L(BAG_TEXT.title);
 onLanguageChange(() => {
@@ -2951,7 +3049,7 @@ if (String(myLook.model).startsWith('swim-')) { myLook = { ...myLook, model: 'ba
 if (OUTFIT_ITEM(myLook.model) && !isHanbokModel(myLook.model) && !inventory.has(OUTFIT_ITEM(myLook.model))) { myLook = { ...myLook, model: 'basic' }; saveLook(myLook); setTimeout(() => setLook(myLook), 0); }
 // Clothes and accessory shops and the items list: buy (coins), wear, or
 // take off. Buying puts it on right away.
-function outfitAction(itemId) {
+function outfitAction(itemId, quiet = false) { // quiet: from the wardrobe, where you see it on you
   const it = ITEMS[itemId];
   if (!it?.wear) return;
   const on = isWorn(it, myLook);
@@ -2968,10 +3066,10 @@ function outfitAction(itemId) {
   } else if (on) {
     if (!it.off) return; // trousers: swap them for another pair instead
     myLook = { ...myLook, ...it.off };
-    shop.toast(L(it.outfit ? OUTFIT_TEXT.off : OUTFIT_TEXT.offThing));
+    if (!quiet) shop.toast(L(it.outfit ? OUTFIT_TEXT.off : OUTFIT_TEXT.offThing));
   } else {
     myLook = { ...myLook, ...it.wear };
-    shop.toast(L(OUTFIT_TEXT.on));
+    if (!quiet) shop.toast(L(OUTFIT_TEXT.on));
   }
   saveLook(myLook);
   setLook(myLook);
@@ -2993,6 +3091,7 @@ const timedWear = createTimedWear({
   get myLook() { return myLook; }, set myLook(v) { myLook = v; },
   inventory, receipts, setLook, shop, refreshItems: () => refreshItems(),
   garage, reRide: () => { if (riding === 1) me.setBike(1, garage.rideSpec()); },
+  timedHomeGone: () => { try { decorGame.timedGone(); } catch { /* (before the home code is made) */ } },
 });
 // Gifts for friends in the same shop, friends only. (game/gifts.js)
 giftsGame = createGifts({
@@ -3018,6 +3117,21 @@ const invest = lazyPanel(() => import('./game/invest.js').then(({ createInvest }
   get interior() { return interior; }, get wallet() { return wallet; }, get sfx() { return sfx; }, cloud, shop, refreshWallet,
   get home() { return mode === 'store' ? decorGame.decor : null; }, // (the home computer)
 })), { clerkLabel: () => '📈', actionLabel: () => '📈' });
+// Modu Dance Academy (game/dance-academy.js): downloaded when you walk in.
+// Operators only for now ("준비 중" for everyone else, Yozi 2026-12-10); the
+// server says the same (dance_settings.ops_only, supabase/095_dance.sql).
+const danceAcademyOpen = () => onlineOp || !!testRoom;
+const danceAcademy = lazyPanel(() => import('./game/dance-academy.js').then(({ createDanceAcademy }) => createDanceAcademy({
+  get interior() { return interior; }, get wallet() { return wallet; }, get sfx() { return sfx; }, get me() { return me; }, get clerk() { return clerk; }, get net() { return net; },
+  cloud, refreshWallet, toast: (msg) => shop.toast(msg), pulse: () => clubPulse(), isOp: () => onlineOp || !!testRoom,
+})));
+// Escape rooms (game/escape-room.js): the Euljiro basement. Downloaded when
+// you walk into the escape café.
+const escapeRoom = lazyPanel(() => import('./game/escape-room.js').then(({ createEscapeRoom }) => createEscapeRoom({
+  get interior() { return interior; }, get wallet() { return wallet; }, get sfx() { return sfx; }, get music() { return music; }, get cam() { return cam; }, get me() { return me; }, get clerk() { return clerk; },
+  cloud, refreshWallet, toast: (msg) => shop.toast(msg), isOp: () => onlineOp || !!testRoom,
+  give: (id) => givePrize(id), has: (id) => inventory.has(id), warp: (x, z, ry) => moveMeTo(activeScene, x, z, ry),
+})), { action: () => null });
 // What you can ride: the share bike always, plus owned vehicles.
 const RIDES = [
   { kind: 1, emoji: '🚲', label: 'ride.bike' },
@@ -3067,7 +3181,7 @@ function enterStore(item, walkIn = null) {
   // notice that your home is now at Modumodu Foret.
   if (item.store.movedTo) { shop.toast(t('home.moved'), 7000); return; }
   // A place closed for now (game/live-stage.js LIVE_CAFE_CLOSED): a note at the door.
-  if (placeClosed(item.store)) { shop.toast('🔒 ' + t('live.closed'), 6000); return; }
+  if (placeClosed(item.store)) { shop.toast('🔒 ' + t(item.store.until ? 'xmas.over' : 'live.closed'), 6000); return; }
   // A home is the size of its level (core/home-stages.js): mine, or the
   // host's when visiting. A room built at another size is built again.
   if (item.store.category === 'home' && !item.homeSized) return decorGame.sizeHome(item).then((it) => {
@@ -3134,7 +3248,7 @@ function enterStore(item, walkIn = null) {
   $('guide').hidden = true;
   if (guide?.kind === 'store' && guide.id === store.id) clearGuide();
   if (built.clerk && !built.clerkNpc) {
-    built.clerkNpc = makeNpc($('labels'), store.category === 'school' ? teacherLabel() : store.workshop === 'tarot' ? '🔮 ' + L(tarotGame().TAROT_TEXT.reader) : store.workshop === 'kimchi' ? '👵 ' + L(KIMCHI_TEXT.teacher) : store.workshop === 'kimchi-buy' ? '👵 ' + MARKET_L('boss') : ['japchae', 'kimbap', 'tteok', 'bibimbap'].includes(store.workshop) ? '👨‍🍳 ' + L(JAPCHAE_TEXT.teacher) : store.category === 'club' ? 'DJ' : store.category === 'bar' ? L(BARTENDER) : store.workshop === 'info' ? '🎮 ' + L(INFO_TEXT.gameGuide) : store.category === 'memorial' ? 'ℹ️ ' + L(roomKit().MEMORIAL_TEXT.guide) : store.workshop === 'pool' ? '🛟 ' + L(roomKit().POOL_TEXT.lifeguard) : store.workshop === 'bank' ? bankGame.tellerLabel() : store.workshop === 'invest' ? invest.clerkLabel() : CRAFT[store.craft] ? '🛠️ ' + L(BK_TEXT.master) : t('npc.clerk'), store.category === 'memorial' ? roomKit().GUIDE_LOOK : store.workshop === 'pool' ? roomKit().LIFEGUARD_LOOK : store.workshop === 'themepark' ? { ...randomLook(), ...PARK_UNIFORM } : undefined);
+    built.clerkNpc = makeNpc($('labels'), store.category === 'school' ? teacherLabel() : store.workshop === 'tarot' ? '🔮 ' + L(tarotGame().TAROT_TEXT.reader) : store.workshop === 'kimchi' ? '👵 ' + L(KIMCHI_TEXT.teacher) : store.workshop === 'kimchi-buy' ? '👵 ' + MARKET_L('boss') : ['japchae', 'kimbap', 'tteok', 'bibimbap'].includes(store.workshop) ? '👨‍🍳 ' + L(JAPCHAE_TEXT.teacher) : store.category === 'club' ? 'DJ' : store.category === 'bar' ? L(BARTENDER) : store.workshop === 'info' ? '🎮 ' + L(INFO_TEXT.gameGuide) : store.category === 'memorial' ? 'ℹ️ ' + L(roomKit().MEMORIAL_TEXT.guide) : store.workshop === 'pool' ? '🛟 ' + L(roomKit().POOL_TEXT.lifeguard) : store.workshop === 'bank' ? bankGame.tellerLabel() : store.workshop === 'invest' ? invest.clerkLabel() : store.workshop === 'dance' ? '💃 ' + t('dance.teacher') : store.workshop === 'escape' ? '🗝️ ' + t('escape.owner') : CRAFT[store.craft] ? '🛠️ ' + L(BK_TEXT.master) : t('npc.clerk'), store.category === 'memorial' ? roomKit().GUIDE_LOOK : store.workshop === 'pool' ? roomKit().LIFEGUARD_LOOK : store.workshop === 'themepark' ? { ...randomLook(), ...PARK_UNIFORM } : undefined);
     built.clerkNpc.ch.root.position.set(built.clerk.x, built.clerk.y || 0, built.clerk.z);
     // A roaming clerk starts on the shop floor, in front of the counter (all
     // the displays are on that side, so the walk never cuts through it).
@@ -3230,6 +3344,7 @@ function enterStore(item, walkIn = null) {
       o.tag.style.visibility = 'hidden';
       o.ch.root.position.set(s.x, 0, s.z);
       o.ch.root.rotation.y = s.ry;
+      if (s.act) o.ch.activity(s.act); // (the dance academy's class, dancing)
       built.scene.add(o.ch.root);
       return o;
     });
@@ -3341,6 +3456,8 @@ function enterStore(item, walkIn = null) {
   if (built.massNpcs) { enterMusicCafe('organ'); shop.toast(L(roomKit().CATHEDRAL_TEXT.welcome)); } // the cathedral: its organ, softly
   if (built.stageShow) { enterMusicCafe('concert'); built.stageShow.enter(); document.body.classList.add('in-show'); } // the Opera Theater: only the orchestra plays
   if (store.genre) enterClub(store.genre);
+  if (store.workshop === 'dance') danceAcademy.enter();
+  if (store.workshop === 'escape') escapeRoom.enter();
   if (store.workshop === 'livecafe') liveStage.enter();
   const quiet = store.category === 'library';
   const museum = store.category === 'museum';
@@ -3570,7 +3687,7 @@ function leaveStore(walkOut = false) {
   tarot.tarotUi.close();
   tarot.leaveTarotLine(true);
   gymSpot = null; // (you leave by the door, not off the bench)
-  for (const g of [pochaUi, jobUi, karaokeUi, runwayUi, photoUi, clawUi, battingUi, bowlingUi, climbUi, aimUi, fightUi, galleryUi, hauntUi, dartsUi, duckUi, emblemUi, infoUi, saunaUi, gymUi, bookUi, academyUi, boardUi, museumUi, loveLockUi, wishUi, templeLanterns.ui, fishBait.ui, dishUpgrade.ui, farm.ui, seedShop.ui]) if (g.open) g.close();
+  for (const g of [pochaUi, jobUi, karaokeUi, runwayUi, photoUi, clawUi, battingUi, bowlingUi, climbUi, aimUi, fightUi, galleryUi, hauntUi, dartsUi, duckUi, emblemUi, infoUi, saunaUi, gymUi, bookUi, academyUi, boardUi, museumUi, loveLockUi, wishUi, templeLanterns.ui, fishBait.ui, dishUpgrade.ui, farm.ui, seedShop.ui, weeklyTitles.ui]) if (g.open) g.close();
   beautyUi.close();
   listenBar.stop(); // (puts the café's music back first)
   liveStage.leave(); // (tells the room the song is over, while still in it)
@@ -3578,6 +3695,8 @@ function leaveStore(walkOut = false) {
   leaveMusicCafe();
   leaveKpopCafe();
   leaveClub();
+  if (danceAcademy.loaded) danceAcademy.leave();
+  if (escapeRoom.loaded) escapeRoom.leave();
   // Every name tag and bubble this room put on screen goes with it (Another
   // Land's ride attendants and guests, the bar regulars, the yoga class),
   // or they'd hang over the street where they last stood.
@@ -3827,6 +3946,12 @@ let xmasTrees = null;
 setTimeout(() => import('./game/xmas-trees.js').then(({ createXmasTrees }) => {
   xmasTrees = createXmasTrees({ scene, crowns: treeCrowns, shops: storeData.filter((s) => s.category !== 'home' && s.at).map((s) => s.at), dark: () => darkness() });
 }).catch(() => {}), 4000);
+// The big tree on Seongsu Square that everyone decorates, one ornament a
+// day, in December (game/square-tree.js, downloaded a few seconds in).
+let squareTree = null;
+if (square?.zone.tree) setTimeout(() => import('./game/square-tree.js').then(({ createSquareTree }) => {
+  squareTree = createSquareTree({ scene, collision, labels: $('labels'), hud: $('hud'), at: square.zone.tree, cloud, name: () => nickname, toast: (m) => shop.toast(m), dark: () => darkness(), sfx, onHung: () => me.play('clap') });
+}).catch(() => {}), 4500);
 const ginkgo = createGinkgo({
   scene, trees: ginkgoSpots, get bag() { return bag; }, get me() { return me; }, t, get sfx() { return sfx; },
   toast: (m) => shop.toast(m),
@@ -4399,7 +4524,7 @@ addEventListener('keydown', (e) => {
 onLanguageChange(() => { chooser.sig = ''; });
 // Space is also the karaoke tap and the key for a focused button, so only
 // treat it as "act" when no game or sheet is taking keys.
-const spaceBusy = () => { try { return [basketUi, ...Object.values(folkYard.uis), pochaUi, jobUi, karaokeUi, runwayUi, photoUi, clawUi, battingUi, bowlingUi, climbUi, aimUi, fightUi, galleryUi, hauntUi, dartsUi, duckUi, emblemUi, infoUi, saunaUi, gymUi, bookUi, academyUi, boardUi, loveLockUi, wishUi, templeLanterns.ui, bukchonUi, orderUi, grillTable, fishingUi, marketUi, fishBait.ui, dishUpgrade.ui, farm.ui, seedShop.ui, resaleUi, usedFurnUi, potatoMarket, ramenUi, kimchiUi, japchaeUi, kimbapUi, tteokUi, bibimbapUi, kimchiSellUi, tarot.tarotUi, counterUi, bagUi, dexUi, recipes.ui, fishBookUi, farmLogUi, stampUi, museumUi, boardGames.panel].some((g) => g?.open)
+const spaceBusy = () => { try { return [basketUi, ...Object.values(folkYard.uis), pochaUi, jobUi, karaokeUi, runwayUi, photoUi, clawUi, battingUi, bowlingUi, climbUi, aimUi, fightUi, galleryUi, hauntUi, dartsUi, duckUi, emblemUi, infoUi, saunaUi, gymUi, bookUi, academyUi, boardUi, loveLockUi, wishUi, templeLanterns.ui, squareTree, bukchonUi, orderUi, grillTable, fishingUi, marketUi, fishBait.ui, dishUpgrade.ui, farm.ui, seedShop.ui, resaleUi, usedFurnUi, potatoMarket, ramenUi, kimchiUi, japchaeUi, kimbapUi, tteokUi, bibimbapUi, kimchiSellUi, tarot.tarotUi, counterUi, bagUi, dexUi, recipes.ui, fishBookUi, farmLogUi, escapeBook, stampUi, museumUi, boardGames.panel, weeklyTitles.ui].some((g) => g?.open)
   || !$('map-panel').hidden || !$('settings-panel').hidden || !$('notes-panel').hidden || helpBook.open; } catch { return true; } };
 addEventListener('keydown', (e) => {
   if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target?.isContentEditable) return;
@@ -4417,7 +4542,7 @@ addEventListener('keydown', (e) => {
   // taking keys and the bag button is on screen.
   if (e.code === 'KeyB' && !e.repeat) {
     if (bagUi.open) bagUi.hide();
-    else if (!spaceBusy() && $('bag-btn').offsetParent) bagUi.show();
+    else if (!spaceBusy() && $('bag-btn').offsetParent) $('bag-btn').click();
   }
   if (e.code === 'Escape') {
     if (!$('route-panel').hidden) $('route-panel').hidden = true;
@@ -4428,6 +4553,7 @@ addEventListener('keydown', (e) => {
     else if (loveLockUi.open) loveLockUi.close();
     else if (wishUi.open) wishUi.close();
     else if (templeLanterns.ui.open) templeLanterns.ui.close();
+    else if (squareTree?.open) squareTree.close();
     else if (fishBait.ui.open) fishBait.ui.close();
     else if (farm.ui.open) farm.ui.close();
     else if (seedShop.ui.open) seedShop.ui.close();
@@ -4467,9 +4593,19 @@ const decorGame = createDecor({
   onTvFlip: (it) => homeVisitsLoaded?.tvFlip(it), // (a visitor switches the host's TV)
   cloud, get wallet() { return wallet; }, refreshWallet: () => refreshWallet(),
   openStocks: (guest) => invest.openPc(guest), // (the home computer)
+  openCloset: () => { bagUi.hide(); styleUi.show(); }, // (a wardrobe at home: 🪞 Style)
   reenterHome: () => { const f = interior?.front; if (f) { leaveStore(); enterStore({ ...f, homeSized: false }); } }, // (a bigger home: game/home-grow.js)
 });
 const { labelDecor, openHome, closeHome, nearestPiece, putDown, closePiece, openPiece, updateCarry } = decorGame;
+// Hugging a body pillow on a bed at home. (game/body-pillow.js)
+const bodyPillow = createBodyPillow({ decor: () => (interior?.store?.category === 'home' ? decorGame.decor : null), get seated() { return seated; }, get others() { return others; } });
+// Christmas carols: the street's music in the season, and carol records on a record player at home. (game/carol-music.js)
+const carolMusic = createCarolMusic({
+  music, inventory, ITEMS, t, localName, getLanguage, get sfx() { return sfx; },
+  decor: () => decorGame.decor, inHome: () => interior?.store?.category === 'home', saveDecor: () => decorGame.saveDecor(),
+  toast: (m, ms) => shop.toast(m, ms), stale: () => { action = STALE; },
+  musicOn: () => music.setOn(true).then(() => { applyMusicBtn(); try { localStorage.setItem(MUSIC_KEY, '1'); } catch { /* ignore */ } }),
+});
 // Getting closer to my pets, and the tricks they learn. (game/pet-bond.js)
 let petBondLoaded = null, petBondLoading = null;
 const petBond = () => (petBondLoading ||= import('./game/pet-bond.js').then((m) => { petBondLoaded = m.createPetBond({
@@ -4627,6 +4763,7 @@ const fishingUi = lazyPanel(() => fishPanels().then(({ FishingUI }) => new Fishi
       sfx.reveal(true);
     }
     missionEvent('fish', f.id);
+    weeklyTitles.landed(f.rarity, fishingUi.state === 'auto'); // 취미는 낚시 · 낚시꾼 (game/weekly-titles.js)
   },
   onEscape: () => showBubble(myLabel, $('labels'), '💨'),
   park: () => (hanPark() || interior)?.store?.id || null, // which ★3+ kinds bite here (PARK_FISH in core/fishing.js)
@@ -4686,6 +4823,8 @@ const FARM_KINDS = 12; // (core/farm.js CROPS; a test keeps them the same)
 const farmLogUi = lazyPanel(() => import('./ui/farm-journal-ui.js').then(({ FarmJournalUI }) => new FarmJournalUI({ root: $('farmlog-panel'), journal: farmJournal, cloud, wallet })));
 function refreshFarmLogBtn() { $('farmlog-btn').querySelector('span').textContent = `${t('farm.log')} · ${farmJournal.kinds}/${FARM_KINDS}`; }
 $('farmlog-btn').onclick = () => { $('notes-panel').hidden = true; farmLogUi.show(); };
+const escapeBook = lazyPanel(() => import('./game/escape-book.js').then(({ createEscapeBook }) => createEscapeBook({ cloud, after: $('farmlog-panel') }))); // the escape rooms' page (hidden until they are open to me)
+$('escbook-btn').onclick = () => { $('notes-panel').hidden = true; escapeBook.show(); };
 refreshFarmLogBtn();
 onLanguageChange(refreshFarmLogBtn);
 const farm = createFarmNear({ journal: farmJournal, onJournal: () => refreshFarmLogBtn(), spot: map.landmarks.find((l) => l.type === 'farm'), scene, collision, root: $('farm-panel'), cloud, wallet, refreshWallet, toast: (m) => shop.toast(m),
@@ -5385,7 +5524,7 @@ function currentActivity() {
   if (listenBar.listening) return 'listen'; // headphones on at the record café
   if (seated && !seated.lie && held?.kind === 'book' && bookUi.open) return 'read'; // reading on any seat (a bench, a picnic mat, a café chair)
   if (seated?.mat) return seated.lie ? 'mat' : 'matsit'; // a picnic mat (Han River park, Seoul Forest): lying or sitting
-  if (seated?.lie) return 'lie'; // a clinic bed, the operating table
+  if (seated?.lie) return bodyPillow.hug(seated) || 'lie'; // a clinic bed, the operating table, a bed at home (with a body pillow on it: hugging it)
   if (seated?.bumper != null) return 'bumper'; // in a bumper car: sat back, hands on the wheel
   if (dancing || busking.performing) return 'dance'; // (busking: playing on the stage)
   if (gymUi.open) return gymUi.pose; // (the gym, a yoga mat, a reformer)
@@ -6231,6 +6370,8 @@ const dronePark = () => { const h = hanPark(); return h?.show ? h : null; }; // 
 const skyLook = () => (dronePark()?.show.night || 0) > 0.5 || fireworks.look;
 function updateDroneShow() {
   const s = droneShowAt();
+  const showTime = !!(s?.on || fireworksAt()?.on); // (weekly titles hide meanwhile, like others' trophies)
+  if (showTime !== document.body.classList.contains('show-time')) document.body.classList.toggle('show-time', showTime);
   if (s && s.t < -ALERT_SECONDS + 30 && droneShow.alerted !== s.start) { droneShow.alerted = s.start; shop.toast(L(DRONE_TEXT.soon)); }
   stampStands.showTimed(); // (the drone show's stand on its lawn)
   const show = dronePark()?.show || null;
@@ -6751,7 +6892,7 @@ petCare.restorePet();
 $('wallet-close').onclick = () => { $('wallet-panel').hidden = true; };
 // Notebook: the place stamps, food book and fish book live behind their own
 // HUD button so people find them (they used to hide inside the wallet).
-$('notes-btn').onclick = () => { const p = $('notes-panel'); p.hidden = !p.hidden; if (!p.hidden) $('wallet-panel').hidden = true; };
+$('notes-btn').onclick = () => { const p = $('notes-panel'); p.hidden = !p.hidden; if (!p.hidden) { $('wallet-panel').hidden = true; escapeBook.offer($('escbook-btn')); } };
 $('notes-close').onclick = () => { $('notes-panel').hidden = true; };
 // The game guide (❓ next to ⚙️). (game/help-book.js)
 const helpBook = createHelpBook({ $ });
@@ -7079,6 +7220,7 @@ const visitAct = (it) => ({ key: 'visit:' + it.store.id, label: '🏘️ ' + t('
 const boardAt = (p) => noticeBoards.find((q) => Math.hypot(p.x - q.x, p.z - q.z) < 1.8);
 const boardAct = (b) => (b.board === 'news'
   ? { key: 'board:news', label: '📢 ' + t('news.title'), run: () => openNews() }
+  : b.board === 'rank' ? { key: 'board:rank', label: '🏆 ' + t('rank.board'), run: () => weeklyTitles.openBoard() }
   : { key: 'board:' + b.board, label: (b.board === 'ask' ? '📮 ' : '📋 ') + L(BOARD_TEXT[b.board]), run: () => boardUi.show(b.board) });
 const stampAct = (it) => (stampBook.has(it.stamp.id)
   ? { key: 'stamp-note:' + it.stamp.id, label: '🔖 ' + L(STAMP_TEXT.open), run: () => pressStamp(it) }
@@ -7147,6 +7289,7 @@ function moreActions(p, door) {
     if (!seated) out.push(...nightCarts.actions(p)); // a night food cart's counter
     if (!seated) out.push(...bungeoTruck.actions(p)); // the bungeoppang truck's
     if (!seated) out.push(...xmasMarket.actions(p)); // a Christmas market booth
+    if (!seated) out.push(...(squareTree?.acts(p) || [])); // the square's tree everyone decorates
     if (!seated) out.push(...botanic.actions(p)); // a pot stand in Seoul Botanic Park's greenhouse
     const bs = !seated && nearestSeat(p); if (bs) out.push(sitAct(bs));
     if (bs?.mat && !bs.cushion) out.push(matSitAct(bs));
@@ -7173,6 +7316,7 @@ function moreActions(p, door) {
   if (seat) out.push(sitAct(seat));
   if (seat?.mat && !seat.cushion) out.push(matSitAct(seat));
   const tb = decorGame.tableAct(p); if (tb) out.push(tb); // a table at home: set food out, or eat at a friend's
+  out.push(...carolMusic.acts(p)); // a record player at home: put on a carol record (game/carol-music.js)
   const pm = picnic.action(p); if (pm) out.push(pm);
   out.push(...picnic.foodActions(p)); // food on a picnic mat
   const fb = frisbee.action(p); if (fb) out.push(fb);
@@ -7257,6 +7401,7 @@ function updateAction(p, tSec) {
     else if (!riding && !seated && nightCarts.actions(p).length) next = nightCarts.actions(p)[0]; // a night food cart
     else if (!riding && !seated && bungeoTruck.actions(p).length) next = bungeoTruck.actions(p)[0]; // the bungeoppang truck
     else if (!riding && !seated && xmasMarket.actions(p).length) next = xmasMarket.actions(p)[0]; // a Christmas market booth
+    else if (!riding && !seated && squareTree?.acts(p).length) next = squareTree.acts(p)[0]; // the square's tree: hang an ornament
     else if (!riding && !seated && botanic.actions(p).length) next = botanic.actions(p)[0]; // a pot stand in the greenhouse
     else if (seated?.street) next = { key: 'stand', label: '🧍 ' + t('shop.stand'), run: () => standUp() }; // a park bench
     else if (!riding && nearestSeat(p)) next = sitAct(nearestSeat(p));
@@ -7510,6 +7655,10 @@ function updateAction(p, tSec) {
       next = { key: 'market', label: '🐟 ' + t('fish.sellOpen'), run: () => openMarket() };
     } else if (interior.store.resale && clerk && Math.hypot(p.x - clerk.ch.root.position.x, p.z - clerk.ch.root.position.z) < 2.6) {
       next = { key: 'resale', label: '♻️ ' + L(roomKit().RESALE_TEXT.open), run: () => { clerk.ch.wave(); resaleUi.show(); } };
+    } else if (interior.store.workshop === 'escape' && escapeRoom.action(p)) { // the escape room's desk, clues, locks and levers
+      next = escapeRoom.action(p);
+    } else if (interior.store.workshop === 'dance' && clerk && Math.hypot(p.x - clerk.ch.root.position.x, p.z - clerk.ch.root.position.z) < 3) {
+      next = { key: 'dance', label: '💃 ' + t('dance.open'), run: () => { clerk.ch.wave(); if (!danceAcademyOpen()) { shop.toast(t('dance.soon')); return; } danceAcademy.openDesk(); } };
     } else if (interior.store.usedFurniture && clerk && Math.hypot(p.x - clerk.ch.root.position.x, p.z - clerk.ch.root.position.z) < 2.6) {
       next = { key: 'usedf', label: '🪑 ' + t('usedf.open'), run: () => { clerk.ch.wave(); usedFurnUi.show(); } };
     } else if (clubs.clubState && clerk && Math.hypot(p.x - clerk.ch.root.position.x, p.z - clerk.ch.root.position.z) < 4.5) {
@@ -7573,6 +7722,8 @@ function updateAction(p, tSec) {
       next = decorGame.applianceAct(p);
     } else if (decorGame.pcAct(p)) { // a desk with a computer at home: the investing window (game/invest.js)
       next = decorGame.pcAct(p);
+    } else if (decorGame.closetAct(p)) { // a wardrobe at home: 🪞 Style, you big in front of the camera
+      next = decorGame.closetAct(p);
     } else if (!seat && decorGame.tableAct(p)) { // a table at home: set food out, or eat at a friend's (game/table-food.js)
       next = decorGame.tableAct(p);
     } else if (boardGames.homeAct(p)) { // a board game set at home: ask the visitors to a game (game/board-games.js)
@@ -7737,7 +7888,7 @@ renderer.setAnimationLoop((now) => {
   // direction we keep the camera angle from when it was pushed, so the
   // character walks in a straight line while the camera swings round behind
   // (instead of circling). A new direction uses the current camera angle.
-  const { x: mx, y: my } = input.move;
+  const { x: mx, y: my } = screenCovered.sheet ? { x: 0, y: 0 } : input.move; // (the bag, 🪞 Style or MODUTALK open: stand still, game/screen-covered.js)
   const mag = Math.hypot(mx, my);
   if (mag > 0.05) {
     const sa = Math.atan2(mx, my);
@@ -7776,6 +7927,7 @@ renderer.setAnimationLoop((now) => {
   updateDroneShow();
   updateFireworks();
   rainbowFountain.update();
+  carolMusic.tick();
   updateRide(dt);
   if (!!ride !== document.body.classList.contains('on-ride')) document.body.classList.toggle('on-ride', !!ride); // (no name tags or bubbles while you ride: just the ride)
   namsanCable.update();
@@ -7890,6 +8042,7 @@ renderer.setAnimationLoop((now) => {
   if (riding === 2 && mode === 'street') tandemRent.fence(p, px0, pz0); // (a rented tandem stays in Seoul Forest)
   if (!seated) firstPerson.face(me.root); // (strafing, not turning)
   me.animate(dt, speed01 < 0.05 ? 0 : speed01, !!seated || !!ride || heli.busy);
+  if (!riding && !seated && mode === 'street' && !boatTaxi.busy && !seoulDal.busy && (p.x !== px0 || p.z !== pz0)) weeklyTitles.walk(); // (on foot: the week's 🦶 steps)
   if (riding === 1 && mode === 'street' && garage.ride(Math.min(5, Math.hypot(p.x - px0, p.z - pz0)))) shop.toast(L(BIKE_TEXT.worn));
 
   // Ease round behind the character while walking (slowly, and not for a
@@ -7971,6 +8124,7 @@ renderer.setAnimationLoop((now) => {
   routeLine.update(dt);
   updateCarry();
   decorGame.tick(dt); // (fish in a tank at home)
+  bodyPillow.tick(dt); // (a body pillow someone is hugging leaves its bed)
   decorGame.tankAway(p);
   updatePet(dt, p);
   if (fishingUi.open && !nearFishing(p)) fishingUi.close(); // walked away from the water
@@ -8113,6 +8267,7 @@ renderer.setAnimationLoop((now) => {
   if (mode === 'street') for (const o of nightCarts.staffNear()) placeLabels(o, camera, w, h); // (the night carts' sellers)
   if (mode === 'street') for (const o of bungeoTruck.staffNear()) placeLabels(o, camera, w, h); // (the bungeoppang truck's)
   if (mode === 'street') for (const o of xmasMarket.staffNear()) placeLabels(o, camera, w, h); // (the Christmas markets')
+  squareTree?.update(dt, p, mode === 'street', camera, w, h); // the square's tree everyone decorates (and its names)
   if (mode === 'street') for (const o of [...farm.staffNear(), ...seedShop.staffNear()]) placeLabels(o, camera, w, h); // (the farm stand's farmer, the seed shop's keeper)
   if (mode === 'street') for (const o of botanic.staffNear()) placeLabels(o, camera, w, h); // (the greenhouse's gardeners)
   if (mode === 'street') { loadPalaceShow(p); updateEnclosures(p, dt); palaceShow?.update(dt, p, camera, w, h, placeLabels); jongmyoShow?.update(dt, p, camera, w, h, placeLabels); pungmul?.update(dt, p, camera); updateJongmyo(p, dt); updateBosingak(p, dt, w, h); if (!mapUp) { npcs.update(dt, camera, w, h); hanbokNpcs?.update(dt, camera, w, h); } gyeongnidan.update(p, dt, camera, w, h); naksan.update(p, dt, camera, w, h); neonAlley.update(p, dt, camera, w, h); cityHall.update(p, dt, camera, w, h); northWall.update(p); namsanWalk.update(p); nanji.update(p, dt); oksu.update(p, dt); hyeonchungwon.update(p, dt); bukhan.update(p, dt); mokdong.update(p); gimpo.update(p, dt); potatoMarket.update(p, dt); lanternParade.update(p, dt); templeLanterns.update(p, dt, camera, w, h); templeMonks.update(p, dt); folkYard.tick(dt, p, camera, w, h, placeLabels); if (busking.update(dt, p, camera, w, h, placeLabels) === 'tip') buskTip(); }
@@ -8170,7 +8325,7 @@ renderer.setAnimationLoop((now) => {
 
   // The full map covers the screen, so there is nothing to see behind it:
   // the game keeps going but the 3D view is not drawn (Yozi, to keep phones cool).
-  if (mapView.open || screenCovered(dt)) { updateDelivery(); return; } // (and the textbook reader, the gallery game: game/screen-covered.js)
+  if (mapView.open || screenCovered(dt)) { updateDelivery(); return; } // (and the textbook reader, the gallery game, the bag, MODUTALK: game/screen-covered.js)
   renderScenes(); // (the street, the room you're in, open parks: renderScenes)
   // Skip people too far away to see (core/far-people.js): after drawing, so
   // everyone's matrixWorld is this frame's; never your own character.
@@ -8285,6 +8440,8 @@ if (new URLSearchParams(location.search).has('debug')) {
     onlineAll: () => onlineAll, // the server's count of everyone on the map (0: none yet)
     onlineToday: () => onlineToday, // accounts seen since midnight KST (0: unknown)
     enter: (id) => enterStore(storefronts.get(id)),
+    dance: danceAcademy, // Modu Dance Academy (game/dance-academy.js), for tests
+    escape: escapeRoom, escapeBook, // the escape room (game/escape-room.js) and its notebook page, for tests
     openBeauty: (kind) => openBeauty(kind), // (the mirror panel without walking to the chair)
     seoulDal: () => ({ busy: seoulDal.busy, y: +me.root.position.y.toFixed(2), at: [+me.root.position.x.toFixed(1), +me.root.position.z.toFixed(1)], coins: wallet.coins }),
     usedRack, // the second-hand rack (game/used-rack.js), for tests
@@ -8454,7 +8611,7 @@ const SECTORS = { semi: [68400, 41250], ai: [135500, 52300], kpop: [58700, 17850
     product: (i) => shop.openProduct(interior.products[i].product),
     held: () => held && { ...held },
     perfumeIds: () => [...perfumes.keys()],
-    ginkgo: () => ginkgo, xmasTrees: () => xmasTrees?.state(), scentNow: () => myScent, // (tests/e2e/ginkgo.mjs)
+    ginkgo: () => ginkgo, xmasTrees: () => xmasTrees?.state(), squareTree: () => squareTree?.state(), scentNow: () => myScent, // (tests/e2e/ginkgo.mjs)
     holdNew: (h) => holdNew(h),
     takeout: (i = 0) => orderFood(interior.store.products[i], true),
     giveCoins: (n) => { wallet.add(n, { k: 'ledger.gift' }, { r: 'test' }); refreshWallet(); },
@@ -8465,7 +8622,7 @@ const SECTORS = { semi: [68400, 41250], ai: [135500, 52300], kpop: [58700, 17850
     giveItem: (id) => { const r = inventory.add(id); labelDecor(); return r; },
     petShown: () => (petCare.pet ? petCare.pet.root.visible : null),
     face: (ry) => { me.root.rotation.y = ry; },
-    bagTab: (tab) => bagUi.show(tab),
+    bagTab: (tab) => (tab === 'closet' ? (bagUi.hide(), styleUi.show()) : (styleUi.hide(), bagUi.show(tab))), // (the wardrobe is 🪞 Style now)
     heldKind: () => heldKind(),
     scent: () => myScent,
     kpop: () => kpop.song && { id: kpop.song.id, at: Math.round(kpop.position) },
@@ -8496,7 +8653,7 @@ const SECTORS = { semi: [68400, 41250], ai: [135500, 52300], kpop: [58700, 17850
     fishBuySpot: () => hanPark()?.fishBuy && [hanPark().fishBuy.x, hanPark().fishBuy.z],
     baitSpot: () => hanPark()?.bait && [hanPark().bait.x, hanPark().bait.z],
     baitOn: () => ({ bait: fishBait.fishing.bait?.id || null, left: fishBait.fishing.left }),
-    music: () => ({ on: music.on, track: music.track.id }),
+    music: () => ({ on: music.on, track: music.track.id, season: music.season?.length || 0 }), // (season: the carols, game/carol-music.js)
     roomPets: () => (interior?.pets?.list || []).map((q) => [q.mine || q.name, +q.root.position.x.toFixed(2), +q.root.position.z.toFixed(2), +q.root.position.y.toFixed(2), q.den?.phase || '']), petDens: () => interior?.pets?.toDens?.() ?? 0, petWelcome: (i, text) => { const q = interior?.pets?.list?.[i]; interior?.pets?.welcome?.(q, text, me.root.position, me.root.rotation.y); return q?.kind; }, petTrick: (i, name, says) => { const q = interior?.pets?.list?.[i]; return !!interior?.pets?.trick?.(q, name, () => ({ x: me.root.position.x, y: me.root.position.y, z: me.root.position.z, ry: me.root.rotation.y }), says); }, // the animals in this room (a pet café's, or mine at home: game/home-pets.js)
     pet: () => { const pet = petCare.pet; return pet && { id: pet.id, x: pet.root.position.x, y: +pet.root.position.y.toFixed(2), z: pet.root.position.z, visible: pet.root.visible }; },
     petPoop: () => { const pet = petCare.pet; if (pet) pet.since = pet.poopAt; },

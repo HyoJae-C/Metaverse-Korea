@@ -29,6 +29,7 @@ import { BOSINGAK_BUILD } from './bosingak-model.js';
 import { YEOUIDO_BUILD } from './yeouido-models.js';
 import { PALACE_BUILD } from './palace-model.js';
 import { seasonAt } from './weather-roll.js';
+import { mergeStatic } from './merge-static.js';
 
 const mat = matCache({ flatShading: true });
 const C = {
@@ -605,6 +606,12 @@ export function landmarkBuilders() {
     ...PARK_BUILD, // Seoul Forest: rose garden, benches, plaza, ice cream sculptures (core/park-art.js)
   });
 }
+// Landmarks built from many small still boxes (rails, mullions, kerbs) and
+// nothing in them moves on its own: each is baked to one mesh per material
+// after it is built. Measured 2026-12-09: the skate park was 177 draw calls,
+// the 63 tower 114, Konext 93, Hanyang's wall at Dongdaemun 83, Seogang
+// Bridge's arch 57. Don't add a type whose builder moves or hides a part.
+const STILL = new Set(['skatepark', 'tower63', 'konext', 'samseongbridge', 'poolhall', 'seogang', 'arcade', 'pavilion', 'ongseong', 'heunginjimun', 'warmemorial', 'outdoorexhibits']);
 export function buildLandmarks(list = [], scene) {
   const BUILD = landmarkBuilders();
   const root = new THREE.Group();
@@ -619,6 +626,7 @@ export function buildLandmarks(list = [], scene) {
     else if (BUILD[l.type]) {
       const tick = BUILD[l.type](g, l);
       if (typeof tick === 'function') ticks.push(tick);
+      if (STILL.has(l.type)) mergeStatic(g); // (many still parts: one mesh a colour)
       g.position.set(l.x, l.y || 0, l.z); // (l.y: standing up on something, e.g. a hill's deck)
       g.rotation.y = l.ry || 0;
       if (l.sc) g.scale.set(l.sc[0], l.sc[1] ?? l.sc[0], l.sc[0]); // (sc: [across, up], e.g. the palace's footprints at 30% and heights at 50%)

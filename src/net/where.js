@@ -13,6 +13,11 @@ export const WHERE_MIN_MOVE = 2; // metres that count as moving
 // friends, supabase/068_friends_online.sql). By input, not by position, so
 // someone fishing or chatting on one spot is still "online".
 export const AWAY_MS = 30 * 60000;
+// Away picked by hand in MODUTALK (Yozi 12-08): '1' = always away.
+export const AWAY_KEY = 'mk.awayChosen';
+export function awayPicked(storage = globalThis.localStorage) {
+  try { return storage?.getItem(AWAY_KEY) === '1'; } catch { return false; }
+}
 
 // Should we report now? last = { x, z, place, t } of the last report (or
 // null), cur = { x, z, place } now, now = ms.
@@ -38,7 +43,7 @@ export function startWhereReports({ get, send, interval = 1000, target = globalT
     const spot = get();
     if (!spot || !Number.isFinite(spot.x) || !Number.isFinite(spot.z)) return;
     const now = Date.now();
-    const cur = { ...spot, away: now - input >= AWAY_MS };
+    const cur = { ...spot, away: now - input >= AWAY_MS || awayPicked() };
     if (!whereDue(last, cur, now)) return;
     busy = true;
     last = { ...cur, t: now };

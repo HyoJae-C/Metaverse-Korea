@@ -318,7 +318,13 @@ html:not(.ui-hidden) .ui-shot, #hud:has(.sheet:not([hidden]), .overlay:not([hidd
   padding: 3px 9px; border-radius: 999px;
   box-shadow: 0 2px 0 rgba(74, 63, 53, 0.15);
 }
-.nametag.me { background: var(--mint); }
+.nametag.me { background: var(--mint); pointer-events: auto; cursor: pointer; } /* (tap it: your titles, game/weekly-titles.js) */
+.zz { position: absolute; left: 0; top: 0; width: 46px; height: 40px; will-change: transform; pointer-events: none; font-weight: 900; color: #4a3f35; text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 2px #fff; }
+.zz span { position: absolute; animation: zz-rise 2.4s ease-in-out infinite; opacity: 0; }
+.zz-b { left: 4px; bottom: 0; font-size: 20px; }
+.zz-m { left: 22px; bottom: 16px; font-size: 14px; animation-delay: 0.6s !important; }
+.zz-s { left: 34px; bottom: 28px; font-size: 10px; animation-delay: 1.2s !important; }
+@keyframes zz-rise { 0% { opacity: 0; translate: 0 4px; } 25%, 70% { opacity: 1; translate: 0 0; } 100% { opacity: 0; translate: 3px -6px; } }
 body.on-ride .nametag, body.on-ride .bubble { display: none !important; }
 .bubble {
   font-size: 26px;
@@ -463,6 +469,11 @@ body.on-ride .nametag, body.on-ride .bubble { display: none !important; }
   background: var(--panel); border-radius: 26px; padding: 18px; box-shadow: var(--shadow); z-index: 5;
 }
 .sheet-x { position: absolute; top: 10px; right: 10px; width: 32px; height: 32px; border-radius: 50%; background: #fff; }
+/* Every window closes with a back arrow, not a ✕ (Yozi 2026-12-09: "one back
+   button for all the tabs"): the ✕ each window writes is hidden and the arrow
+   drawn in its place, so they all match whatever made the button. */
+.sheet-x { font-size: 0 !important; display: grid; place-items: center; padding: 0; }
+.sheet-x::before { content: '←'; font: 900 19px/1 system-ui, -apple-system, 'Segoe UI', sans-serif; color: currentColor; }
 /* Long panels scroll: keep their ✕ pinned to the top right instead of
    scrolling away with the content (it takes no room in the layout). */
 .sheet:not(.person-menu) > .sheet-x:first-child { position: sticky; top: 0; float: right; margin: -8px -8px -32px 0; justify-self: end; align-self: flex-end; z-index: 3; box-shadow: 0 1px 6px rgba(74, 63, 53, 0.18); }
@@ -1506,6 +1517,17 @@ body.shooting #hud > :not(.photo-count):not(.emote-wheel):not(#emotes) { visibil
   font-size: 11px; font-weight: 900; letter-spacing: .02em; white-space: nowrap;
   box-shadow: inset 0 0 0 1.5px #ffd75a;
 }
+/* Weekly title (core/titles.js): a small gold ribbon over the tag; hidden during the drone show and fireworks */
+.tag-title {
+  position: absolute; left: 50%; bottom: calc(100% + 3px); transform: translateX(-50%);
+  padding: 1px 7px; border-radius: 999px; white-space: nowrap; pointer-events: none;
+  font-size: 10px; font-weight: 900; color: #6b4a00;
+  background: linear-gradient(135deg, #fff3b0, #f2c14e);
+  box-shadow: 0 1px 0 rgba(74, 63, 53, 0.25), inset 0 0 0 1px rgba(255, 255, 255, 0.55);
+}
+.tag-title.p2 { color: #4a5360; background: linear-gradient(135deg, #f7f9fb, #c3cad3); }
+.tag-title.p3 { color: #5c3112; background: linear-gradient(135deg, #f6d2b0, #c98a55); }
+body.show-time .tag-title { display: none; }
 .nametag.operator { box-shadow: 0 2px 0 rgba(74, 63, 53, 0.15), 0 0 0 2px #2f6fd6; }
 @media (prefers-reduced-motion: reduce) { .tag-emblem, .tag-grad { animation: none !important; } }
 
@@ -1738,6 +1760,13 @@ body:has(#gym-panel:not([hidden])) :is(#notice-pin, #action-btn, #action-menu) {
 .acc.swatch[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--accent); }
 /* Returning players: no clothes to pick on the start screen */
 #step-look.returning #look-options, #step-look.returning #look-random { display: none; }
+/* A first visit opens on this screen: a small language picker at its top, no Back, the Google link under Start. */
+#lang-grid-look, #login-link-look { display: none; }
+#step-look.first #lang-grid-look { display: block; width: fit-content; max-width: 100%; margin: 0 auto 8px; }
+#step-look.first #login-link-look:not([hidden]) { display: block; }
+#step-look.first #back-btn { display: none; }
+#step-look.first .look-actions { grid-template-columns: 1fr; }
+#lang-grid-look .lang-current { padding: 6px 12px; font-size: 14px; border-width: 2px; border-radius: 12px; gap: 6px; }
 #step-look.returning .referrer-field, #step-look.returning .referrer-open { display: none; } /* only a new player names who invited them */
 /* First visit: the friend's name folds into a small link, and the name rule
    shows once you start typing a name (one less block of red text up front). */
