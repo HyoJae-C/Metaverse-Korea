@@ -271,3 +271,15 @@ test('another room plays by its own rules: locks, a time penalty, a move, two bu
   assert.equal(together(tg.extra, 'b', 1, 1, 2, 2, 3000, 15000, 200).open, true);
   assert.equal(together(tg.extra, 'b', 1, 1, 2, 2, 3000, 15000, 4000).open, false);
 });
+
+test('the master key opens the next puzzle, one a press, to the end', async () => {
+  const now = 1000;
+  const k = new LocalEscape({ coins: 9000, take() {} }, { now: () => now });
+  await k.open('press');
+  await k.begin('op', null, {});
+  const seen = [];
+  for (let i = 0; i < 10; i++) seen.push((await k.master()).k);
+  assert.deepEqual(seen, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+  assert.equal(k.run.state, 'clear');
+  assert.equal((await k.master()).error, 'gone');
+});

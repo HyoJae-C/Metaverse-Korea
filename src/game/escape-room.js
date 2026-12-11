@@ -87,6 +87,7 @@ const STYLE = `
 .esc-hud .dots i { width: 7px; height: 7px; border-radius: 50%; background: rgba(255, 255, 255, 0.25); }
 .esc-hud .dots i.done { background: #3fd07a; }
 .esc-hud .dots i.now { background: #f5c518; }
+.esc-hud .esc-master { background: #f5c518; }
 .esc-hud button { padding: 6px 10px; border-radius: 999px; background: rgba(255, 255, 255, 0.14); color: #fff; font: inherit; font-size: 14px; }
 .esc-clue { display: flex; justify-content: center; gap: 10px; margin: 12px 0; flex-wrap: wrap; }
 .esc-type { position: relative; width: 62px; height: 78px; border-radius: 8px; background: linear-gradient(160deg, #c3c8ce, #868c94); box-shadow: inset 0 0 0 3px #6d737b, 0 3px 0 #4b5057; display: grid; place-items: center; font-size: 44px; font-weight: 900; color: #2a2d31; }
@@ -154,7 +155,10 @@ export function createEscapeRoom(game) {
   const hud = el('div', 'esc-hud');
   hud.hidden = true;
   const clock = el('span', 'clock'), dots = el('span', 'dots'), hintBtn = el('button', null, '💡'), memoBtn = el('button', null, '📝'), quitBtn = el('button', null, '🏳️');
-  hud.append(clock, dots, hintBtn, memoBtn, quitBtn);
+  // Operators' master key (Yozi 2026-12-12): opens the next puzzle without its answer, to walk through a room. The server decides who may; such a game leaves no record.
+  const masterBtn = el('button', 'esc-master', '🗝️');
+  masterBtn.hidden = true;
+  hud.append(clock, dots, hintBtn, memoBtn, quitBtn, masterBtn);
   const root = document.getElementById('hud') || document.body;
   root.append(panel, hud);
 
@@ -348,6 +352,7 @@ export function createEscapeRoom(game) {
     const on = playing();
     tune(on);
     hud.hidden = !on;
+    masterBtn.hidden = !on || !game.isOp?.();
     if (!on) return;
     const ms = leftMs(), r = run();
     clock.textContent = '⏱ ' + clockText(ms);
@@ -1111,6 +1116,18 @@ export function createEscapeRoom(game) {
     panel.append(btns);
   }
   quitBtn.onclick = askQuit;
+  masterBtn.onclick = async () => {
+    const r = run();
+    if (!r || !playing() || masterBtn.disabled) return;
+    masterBtn.disabled = true;
+    const d = await store().master(r.id);
+    masterBtn.disabled = false;
+    if (d.error) { game.toast(d.error === 'denied' || d.error === 'missing' ? '🗝️ ✕' : errText(d.error)); return; }
+    game.sfx?.reveal?.();
+    game.toast(`🗝️ ${d.k + 1}/${P()}`);
+    if (view && view.kind !== 'end') close();
+    refresh();
+  };
   function toDesk() {
     const L = room()?.layout;
     if (L && game.me.root.position.z < L.walls[0] + 0.5) game.warp(L.out.x, L.out.z, 0);
