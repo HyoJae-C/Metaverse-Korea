@@ -163,7 +163,7 @@ test('gangnam room: every thing to look into stands in its room, and has a free 
     assert.ok(free, q.id + ' can be reached');
   }
   // With the doors open, a walk from the street door gets to every room.
-  const step = 0.25, seen = new Set(), todo = [[0, R.d / 2 - 1.2]];
+  const step = 0.1, seen = new Set(), todo = [[0, R.d / 2 - 1.2]];
   const k = (x, z) => `${Math.round(x / step)},${Math.round(z / step)}`;
   seen.add(k(...todo[0]));
   while (todo.length) {
@@ -174,6 +174,15 @@ test('gangnam room: every thing to look into stands in its room, and has a free 
       seen.add(k(nx, nz)); todo.push([nx, nz]);
     }
   }
+  // Walked, not placed (Yozi 2026-12-11, in the Hongdae room: "the way is blocked"):
+  // every thing to look into is within reach of a spot walked to from the street door.
+  const walked = (x, z) => seen.has(k(x, z));
+  for (const q of L.props) {
+    let near = false;
+    for (let a = 0; a < 24 && !near; a++) for (const r of [0.6, 0.9, 1.2, 1.5]) { const x = q.x + Math.cos(a * Math.PI / 12) * r, z = q.z + Math.sin(a * Math.PI / 12) * r; if (walked(x, z) && zoneOf(x, z) === zoneOf(q.x, q.z)) { near = true; break; } }
+    assert.ok(near, q.id + ' can be walked to');
+  }
+  for (const d of Object.values(L.doors)) assert.ok(walked(d.x, d.z) || walked(d.x + step, d.z) || walked(d.x, d.z + step), 'through the door at ' + d.x + ', ' + d.z);
   const rooms = new Set([...seen].map((s) => s.split(',').map((v) => v * step)).map(([x, z]) => zoneOf(x, z)));
   for (const name of Object.keys(ZONES)) assert.ok(rooms.has(name), name + ' can be walked to');
   // Every door within 6 m of the hall's middle (one player alone does not spend the clock walking).
