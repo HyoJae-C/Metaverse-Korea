@@ -85,7 +85,7 @@ try {
   // 0. The posters and the polaroids' three corners: the date opens the locker.
   let c = await clue();
   await look('posters');
-  if (await page.locator('.hd-poster').count() !== 6) throw new Error('six posters are not shown');
+  await page.waitForFunction(() => document.querySelectorAll('.hd-poster').length === 6, null, { timeout: 5000 }).catch(async () => { throw new Error('six posters are not shown: ' + await page.evaluate(() => [__mk.escape.viewing, JSON.stringify(__mk.escape.state.run.clue).slice(0, 200), document.querySelector('.esc-panel')?.innerText.slice(0, 300)].join(' / '))); });
   const pick = c.posters.find((q) => q.color === c.corners[0] && q.icon === c.corners[1] && q.border === c.corners[2]);
   await look('mirror');
   await look('lockers');

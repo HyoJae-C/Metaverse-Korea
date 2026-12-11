@@ -124,7 +124,10 @@ test('the Hongdae room: every thing to investigate has its words, and a free spo
   const { buildEscapeHongdae, ROOM_ESCAPE_HONGDAE: R, HONGDAE_LAYOUT: L } = await import('../src/core/escape-hongdae.js');
   const { CollisionMap } = await import('../src/core/collision.js');
   const { STRINGS } = await import('../src/i18n/strings.js');
-  const { STRINGS: PACK } = await import('../src/i18n/escape/hongdae.js');
+  const { LANGS, strings } = await import('../src/i18n/escape/hongdae.js');
+  const PACK = Object.fromEntries(await Promise.all(Object.entries(LANGS).map(async ([l, f]) => [l, (await f()).default])));
+  assert.deepEqual(Object.keys(await strings('ko')).sort(), ['en', 'ko'], 'only the language in use and English');
+  assert.deepEqual(Object.keys(await strings('zht')).sort(), ['en', 'zh'], 'traditional Chinese: made from zh');
   const built = buildEscapeHongdae({}, R, { x: 0, z: R.d / 2 - 0.9 });
   const map = new CollisionMap(built.colliders.filter((c) => !c.off));
   const zone = (z) => L.walls.filter((w) => z < w).length;
