@@ -130,7 +130,9 @@ export function buildEscapeSeongsu(store, ROOM, EXIT) {
   b.add(new THREE.PlaneGeometry(W, H), C.stockWall, 0, H / 2, -Z0);
   b.add(new THREE.PlaneGeometry(2, 2.4), '#d9e8ef', EXIT.x, 1.2, Z0 - 0.03, { ry: Math.PI }); // the door you came in by
 
-  // The walls across, each face seen only from its own room; the frames drawn until passed.
+  // The walls across, each face turned to its own room. All stay up: through an
+  // open door the rooms beyond are seen whole (Yozi 2026-12-11, in Hongdae: "the
+  // walls are open, you see it all"); the camera never leaves my room (camBlocked).
   const faces = zones.map(() => new Batch());
   const frames = L.walls.map(() => new Batch());
   const side = (W - DOOR_W) / 2;
@@ -154,7 +156,7 @@ export function buildEscapeSeongsu(store, ROOM, EXIT) {
     return m;
   });
   const frameGroups = frames.map((f) => { const g = new THREE.Group(); f.flush(g); scene.add(g); return g; });
-  const faceGroups = faces.map((f) => { const g = new THREE.Group(); f.flush(g); scene.add(g); return g; });
+  for (const f of faces) { const g = new THREE.Group(); f.flush(g); scene.add(g); }
 
   // --- The front desk -----------------------------------------------------
   b.box(0.7, COUNTER_H - 0.05, 3.2, L.desk.x - 0.9, (COUNTER_H - 0.05) / 2, L.desk.z, C.counter);
@@ -449,11 +451,8 @@ export function buildEscapeSeongsu(store, ROOM, EXIT) {
     if (pos) {
       const mine = zoneOf(pos.z);
       mineZone = mine;
-      faceGroups.forEach((g, i) => { g.visible = i === mine; });
-      frameGroups.forEach((g, i) => { g.visible = mine <= i; });
       lids.forEach((m, i) => { m.visible = i > mine; });
       shut.visible = mine === 1 && !state.open[0];
-      doors.forEach((d, i) => { d.hinge.visible = d.lamp.visible = mine <= i; });
     }
     const k = Math.min(1, dt * 4);
     doors.forEach((d, i) => {

@@ -155,3 +155,35 @@ test('the room\'s words come with it: every thing, puzzle and hint in every lang
   assert.ok(ALL.en['escape.seongsu.title'], 'the title stays in the language file');
   assert.equal(Object.keys(ALL.en).filter((k) => k.startsWith('escape.seongsu.')).length, 1, 'only the title in the first download');
 });
+
+// Walked, not placed (Yozi 2026-12-11, in Hongdae: "the way is blocked, I can't
+// get in"): from the street door, through every door as if open, every thing
+// to look into is reached on foot.
+test('every thing in the room can be walked to from the street door', async () => {
+  const ctx = new Proxy({}, { get: (o, k) => (k === 'measureText' ? () => ({ width: 100 }) : k === 'createLinearGradient' || k === 'createRadialGradient' ? () => ({ addColorStop() {} }) : k in o ? o[k] : () => {}), set: (o, k, v) => { o[k] = v; return true; } });
+  globalThis.document ||= { createElement: () => ({ width: 0, height: 0, style: {}, getContext: () => ctx }) };
+  const { buildEscapeSeongsu, ROOM_ESCAPE_SEONGSU: R, SEONGSU_LAYOUT: L } = await import('../src/core/escape-seongsu.js');
+  const { CollisionMap } = await import('../src/core/collision.js');
+  const built = buildEscapeSeongsu({}, R, { x: 0, z: R.d / 2 - 0.9 });
+  const map = new CollisionMap(built.colliders.filter((c) => !c.off));
+  const step = 0.1, ok = (x, z) => Math.abs(x) < R.w / 2 - 0.35 && Math.abs(z) < R.d / 2 - 0.35 && !map.blocked(x, z, 0.3);
+  const seen = new Set(), key = (i, j) => i + ',' + j, todo = [];
+  const start = (x, z) => { const i = Math.round(x / step), j = Math.round(z / step); if (ok(x, z)) { seen.add(key(i, j)); todo.push([i, j]); } };
+  start(0, R.d / 2 - 1.2);
+  assert.ok(todo.length, 'the street door is free');
+  while (todo.length) {
+    const [i, j] = todo.pop();
+    for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const x = (i + di) * step, z = (j + dj) * step;
+      if (!seen.has(key(i + di, j + dj)) && ok(x, z)) { seen.add(key(i + di, j + dj)); todo.push([i + di, j + dj]); }
+    }
+  }
+  const walked = (x, z) => seen.has(key(Math.round(x / step), Math.round(z / step)));
+  for (const z of L.walls) assert.ok(walked(0, z - 0.6) && walked(0, z + 0.6), 'through the door at ' + z);
+  for (const q of L.props) {
+    let near = false;
+    for (let a = 0; a < 24 && !near; a++) for (const r of [0.6, 0.9, 1.2, 1.5]) if (walked(q.x + Math.cos(a * Math.PI / 12) * r, q.z + Math.sin(a * Math.PI / 12) * r)) { near = true; break; }
+    assert.ok(near, q.id + ' can be walked to');
+  }
+  for (const p of [...L.levers, ...L.feet, L.shutterBtn]) assert.ok([[0, 0.6], [0.6, 0], [-0.6, 0], [0, -0.6], [0, 0]].some(([dx, dz]) => walked(p.x + dx, p.z + dz)), `a place to stand at ${p.x}, ${p.z}`);
+});
