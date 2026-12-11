@@ -136,7 +136,8 @@ try {
   c = await clue();
   await look('magnifier');
   await look('easel');
-  await closeShot('easel');
+  await look('cabinet');
+  await closeShot('cabinet');
   await type(c.restore.blanks.map((j) => c.restore.photo[j]).join(''));
   await open();
   await until(16);

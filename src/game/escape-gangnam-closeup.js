@@ -102,8 +102,8 @@ export const MODELS = {
     return { fit: 1.6, y: 0 };
   },
   // The restorer's easel: the canvas being mended on it, a palette, brushes
-  // in a jar, and the paint box on its tray, locked with four wheels; open,
-  // its lid up and the cabinet key inside.
+  // in a jar, and the paint box on its tray (its four blanks give the
+  // cabinet's numbers: the lock is on the cabinet).
   easel(root, s, fx) {
     for (const sx of [-1, 1]) box(root, 0.06, 2.0, 0.06, G.pine, sx * 0.45, 0, 0, { rz: sx * -0.1 });
     box(root, 0.06, 2.0, 0.06, G.pine, 0, -0.05, -0.45, { rx: 0.25 });
@@ -122,13 +122,9 @@ export const MODELS = {
     box(pb, 0.62, 0.12, 0.28, G.walnut, 0, 0, 0);
     const lid = group(pb, 0, 0.06, -0.14);
     box(lid, 0.62, 0.03, 0.28, G.walnutDark, 0, 0.015, 0.14);
-    wheels(pb, 4, 0, 0, 0.145, s, fx);
-    if (s.open) {
-      lid.rotation.x = -1.6;
-      for (let i = 0; i < 6; i++) box(pb, 0.07, 0.04, 0.14, tones[i], -0.22 + i * 0.09, 0.07, 0);
-      box(pb, 0.14, 0.02, 0.05, G.gold, 0.12, 0.1, 0.06);
-    }
-    pb.traverse((m) => { m.userData.tap = () => { if (!s.open) shake(fx, pb); else fx.sound('pop'); }; });
+    lid.rotation.x = -1.6; // (open: only paints in it)
+    for (let i = 0; i < 6; i++) box(pb, 0.07, 0.04, 0.14, tones[i], -0.22 + i * 0.09, 0.07, 0);
+    pb.traverse((m) => { m.userData.tap = () => fx.sound('pop'); });
     // A palette and a jar of brushes on a stool beside it.
     const stool = group(root, 0.95, -0.6, 0.2);
     cyl(stool, 0.2, 0.04, G.pine, 0, 0.3, 0, 'y', 18);
@@ -288,7 +284,8 @@ export const MODELS = {
     sw.userData.tap = () => { fx.sound('tock'); fx.tween(sw.position, 'y', -0.43, 80, true); };
     return { fit: 1.8, y: 0 };
   },
-  // The lab cabinet: grey steel, two doors; open, the X-ray films in sleeves.
+  // The lab cabinet: grey steel, two doors, four number wheels on the right
+  // door; open, the X-ray films in sleeves.
   cabinet(root, s, fx) {
     box(root, 1.0, 1.7, 0.5, C.cabinet, 0, 0, -0.05);
     box(root, 0.92, 1.6, 0.02, C.cabinetDark, 0, 0, 0.2);
@@ -300,6 +297,7 @@ export const MODELS = {
       box(d, 0.03, 0.2, 0.04, C.chrome, -sx * 0.42, 0, 0.03);
       if (s.open) d.rotation.y = sx * 1.9;
       d.traverse((m) => { m.userData.tap = () => { if (s.open) fx.sound('pop'); else shake(fx, d); }; });
+      if (sx > 0) wheels(d, 4, -0.235, 0.25, 0.03, s, fx);
     }
     return { fit: 2.0, y: 0 };
   },
