@@ -96,7 +96,7 @@ export function jamo(syllable) {
 }
 export function compose([cho, jung, jong = '']) {
   const a = CHO.indexOf(cho), b = JUNG.indexOf(jung), c = JONG.indexOf(jong);
-  if (a < 0 || b < 0 || c < 0) return null;
+  if (!cho || !jung || a < 0 || b < 0 || c < 0) return null;
   return String.fromCharCode(0xac00 + a * 588 + b * 28 + c);
 }
 

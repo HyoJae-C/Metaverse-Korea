@@ -1,0 +1,185 @@
+// End-to-end check: Night at the Shrine (신당의 밤), alone and with no server
+// (the game's own keeper: core/escape-rules.js with core/escape-shaman-rules.js).
+// Walk into the Bukchon shop, pay, and solve the ten puzzles through the
+// room's own screens, working each answer out from what the screens show
+// (the clue the game was given, as a player reads it).
+//   npm run build && npx vite preview --port 4173 &
+//   node tests/e2e/escape-shaman.mjs http://localhost:4173/ [screenshot dir]
+import { chromium } from 'playwright';
+
+const url = process.argv[2] || 'http://localhost:4173/';
+const shotDir = process.argv[3] || null;
+const browser = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const page = await browser.newPage({ viewport: { width: 900, height: 640 } });
+const errors = [];
+page.on('pageerror', (e) => errors.push(e.message));
+const shot = async (name) => { if (shotDir) { await page.waitForTimeout(900); await page.screenshot({ path: `${shotDir}/shaman-${name}.png` }); } };
+const actAt = async (x, z, emoji) => {
+  await page.evaluate(([px, pz]) => __mk.place(px, pz), [x, z]);
+  await page.waitForFunction((e) => (__mk.action() || '').includes(e), emoji, { timeout: 10000 });
+  await page.evaluate(() => __mk.act());
+};
+const NUMS = ['一', '二', '三', '四', '五', '六', '七', '八', '九'];
+const FIVE = ['blue', 'red', 'yellow', 'white', 'black'];
+const nthDate = (start, wd, nth) => 1 + ((wd - start + 7) % 7) + 7 * (nth - 1);
+const NAMES = { 明月: ['ㅁ', 'ㅕ', 'ㅇ', 'ㅇ', 'ㅝ', 'ㄹ'], 金玉: ['ㄱ', 'ㅡ', 'ㅁ', 'ㅇ', 'ㅗ', 'ㄱ'], 玉水: ['ㅇ', 'ㅗ', 'ㄱ', 'ㅅ', 'ㅜ'], 水月: ['ㅅ', 'ㅜ', 'ㅇ', 'ㅝ', 'ㄹ'] };
+const SPLIT = { 明月: [3, 3], 金玉: [3, 3], 玉水: [3, 2], 水月: [2, 3] };
+let ok = false;
+try {
+  await page.goto(url + (url.includes('?') ? '&' : '?') + 'debug&room=shaman' + Date.now());
+  await page.click('#next-btn');
+  await page.fill('#nickname', 'Escaper');
+  await page.click('#start-btn', { timeout: 90000 });
+  await page.waitForSelector('#hud:not([hidden])', { timeout: 90000 });
+  if (await page.isVisible('#welcome-panel')) await page.click('#welcome-close');
+  await page.evaluate(() => __mk.wallet.add(20000, 'test'));
+  const before = await page.evaluate(() => __mk.wallet.coins);
+  await page.evaluate(() => __mk.enter('bukchon-shrine-escape'));
+  await page.waitForFunction(() => __mk.escape.loaded && !!__mk.escape.layout && __mk.escape.roomId === 'shaman', null, { timeout: 20000 });
+  await page.waitForFunction(() => !document.querySelector('.esc-splash'), null, { timeout: 8000 });
+  await shot('lobby');
+  const L = await page.evaluate(() => __mk.escape.layout);
+  await actAt(L.desk.x - 2.4, L.desk.z, '🗝️');
+  await page.click('.esc-panel .primary', { timeout: 15000 });
+  await page.waitForSelector('.esc-team', { timeout: 10000 });
+  await page.click('.esc-panel .primary');
+  if (await page.isVisible('.spend-ask .primary').catch(() => false)) await page.click('.spend-ask .primary');
+  await page.waitForSelector('.esc-hud:not([hidden])', { timeout: 10000 });
+  const paid = before - await page.evaluate(() => __mk.wallet.coins);
+  if (paid !== 5000) throw new Error('the game cost ' + paid);
+  await page.waitForFunction(() => !document.querySelector('.esc-splash'), null, { timeout: 5000 });
+  if (await page.locator('.esc-hud .dots i').count() !== 10) throw new Error('not ten puzzles on the HUD');
+
+  const clue = () => page.evaluate(() => __mk.escape.state.run.clue);
+  const until = (bit) => page.waitForFunction((b) => (__mk.escape.state.run.done & b) === b, bit, { timeout: 10000 });
+  const look = async (id) => {
+    const q = L.props.find((x) => x.id === id);
+    if (!q) throw new Error('no prop ' + id);
+    await page.evaluate(() => __mk.escape.close());
+    for (const [dx, dz] of [[0, 0], [0.5, 0], [-0.5, 0], [0, 0.5], [0, -0.5], [0.8, 0.8], [-0.8, 0.8], [0.8, -0.8], [-0.8, -0.8], [1.1, 0], [-1.1, 0], [0, 1.1], [0, -1.1]]) {
+      await page.evaluate(([px, pz]) => __mk.place(px, pz), [q.x + dx, q.z + dz]);
+      await page.waitForTimeout(120);
+      if (!/🔍|✨/.test(await page.evaluate(() => __mk.action() || ''))) continue;
+      await page.evaluate(() => __mk.act());
+      await page.waitForFunction(() => __mk.escape.open, null, { timeout: 5000 });
+      await page.waitForTimeout(250);
+      if (await page.evaluate(() => __mk.escape.viewing) === id) return;
+      await page.evaluate(() => __mk.escape.close());
+    }
+    throw new Error('could not reach ' + id);
+  };
+  const keys = async (labels) => { for (const d of labels) await page.click(`.esc-keys button:text-is("${d}")`); };
+  const open = () => page.click('.esc-panel .esc-btns .primary');
+
+  // 0 The calendar's notes: "Nth weekday" → the last digit of each date.
+  let c = await clue();
+  await look('calendar');
+  await shot('calendar');
+  await look('fortuneTable');
+  await keys(c.notes.map((x) => String(nthDate(c.calendar.start, x.wd, x.nth) % 10)));
+  await open();
+  await until(1);
+  // 1 Today's clients and their animals → the sticks.
+  c = await clue();
+  await look('sticks');
+  for (const x of c.clients) await page.locator('.shm-sticks button').nth(x.animal).click();
+  await shot('sticks');
+  await open();
+  await until(2);
+  // 2 The charm: search the reading room for its pieces, then its numbers open the shrine door.
+  for (const id of ['cushions', 'riceTray', 'coins', 'tv', 'phone', 'lamp', 'shoeShelf', 'kettle']) await look(id);
+  c = await clue();
+  if (!c.charm?.digits) throw new Error('the charm is not whole after searching the room');
+  await page.click('#bag-btn');
+  await page.waitForSelector('.shm-charm');
+  await shot('charm');
+  await look('shrineDoor');
+  await keys(c.charm.digits.map((d) => NUMS[d - 1]));
+  await open();
+  await until(4);
+  // 3 The five flags: each colour's direction (the painting), north (the compass).
+  c = await clue();
+  await look('generals');
+  await look('compass');
+  await shot('compass');
+  const north = c.shrine.north;
+  const slotOf = { blue: (1 + north) % 4, red: (2 + north) % 4, yellow: 4, white: (3 + north) % 4, black: north };
+  await look('flags');
+  for (const [i, color] of FIVE.entries()) {
+    await page.locator('.esc-panel .shm-flags button').nth(i).click();
+    await page.locator('.esc-panel .shm-plan .hole').nth(slotOf[color]).click();
+  }
+  await until(8);
+  await shot('flags');
+  // 4 In the dark four things moved: each hides a piece of the birth slip.
+  await page.waitForTimeout(3400);
+  c = await clue();
+  await shot('moved');
+  for (const id of c.movedIds) await look(id);
+  await until(16);
+  // 5 The slip's month, day and hour (the period's first hour, from the book's table) → the chest.
+  c = await clue();
+  await look('book');
+  await shot('book');
+  const p2 = (n) => String(n).padStart(2, '0');
+  await look('chest');
+  await keys([...(p2(c.slip.month) + p2(c.slip.day) + p2((23 + 2 * c.slip.si) % 24))]);
+  await open();
+  await until(32);
+  // 6 The fan's numbers → ring the bell that many times, four times over.
+  c = await clue();
+  await look('bell');
+  for (const [i, n] of c.fan.entries()) {
+    for (let j = 0; j < n; j++) await page.click('.shm-bell');
+    if (i < 3) await page.locator('.esc-panel .esc-btns button').nth(0).click();
+  }
+  await shot('bell');
+  await open();
+  await until(64);
+  // 7 One pair of shoes too many: where the child's stand.
+  c = await clue();
+  await shot('shoes');
+  await look(c.shoes.spot);
+  await until(128);
+  // 8 The diary's riddles give the name's Hanja; set it in jamo on the tablet.
+  c = await clue();
+  await look('diary');
+  await shot('diary');
+  const hanja = c.diary.pages.slice(0, 2).join('');
+  const want = NAMES[hanja], split = SPLIT[hanja];
+  await look('tablet');
+  const used = new Set();
+  for (const [k, j] of want.entries()) {
+    const block = k < split[0] ? 0 : 1, part = k < split[0] ? k : k - split[0];
+    const i = c.diary.tiles.findIndex((x, n) => x === j && !used.has(n));
+    used.add(i);
+    await page.locator('.shm-tiles button').nth(i).click();
+    await page.locator('.shm-name > div').nth(block).locator('button').nth(part).click();
+  }
+  await shot('name');
+  await open();
+  await until(256);
+  await page.waitForTimeout(1800); // (the face in the mirror)
+  // 9 Born on a weekday: light the candles round the cycle from its element; everyone on the circle.
+  c = await clue();
+  const from = [null, null, 1, 4, 0, 3, 2][c.born.day];
+  await look('altar');
+  for (let i = 0; i < 5; i++) await page.locator('.shm-candles button').nth((from + i) % 5).click();
+  await shot('candles');
+  await open();
+  await page.waitForFunction(() => __mk.escape.state.run.clue?.born?.lit, null, { timeout: 5000 });
+  await page.evaluate(() => __mk.escape.close());
+  await actAt(L.circle.x, L.circle.z, '⭕');
+  await page.waitForSelector('.esc-splash.end', { timeout: 10000 });
+  await shot('end');
+  if (await page.evaluate(() => __mk.escape.state.run?.state ?? __mk.escape.state.cleared) === 'playing') throw new Error('still playing');
+  if (errors.length) throw new Error('page errors: ' + errors.join(' | '));
+  ok = true;
+  console.log('shaman room: out alone, paid 5,000, ten puzzles through the screens');
+} catch (e) {
+  console.error('FAILED', e.message, errors);
+  if (shotDir) await page.screenshot({ path: `${shotDir}/shaman-failed.png` }).catch(() => {});
+} finally {
+  await browser.close();
+}
+process.exit(ok ? 0 : 1);
