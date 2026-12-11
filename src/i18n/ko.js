@@ -1820,6 +1820,7 @@ export const KO = {
   "escape.intro.go": "탈출 시작!",
   "escape.memo": "메모장",
   "escape.memo.hint": "숫자나 단서를 적어 두세요. 나만 볼 수 있어요.",
+  "escape.memo.thin": "비쳐 보기",
   "escape.book": "방탈출 기록",
   "escape.book.times": "{n}번 탈출",
   "escape.book.notYet": "아직 탈출하지 못했어요. 제한 시간 {n}분.",

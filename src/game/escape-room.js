@@ -56,7 +56,13 @@ const STYLE = `
 @keyframes esc-go { 0% { opacity: 0; transform: scale(.6); } 15% { opacity: 1; transform: scale(1.05); } 75% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1.5); } }
 @media (prefers-reduced-motion: reduce) { .esc-splash, .esc-splash * , .esc-splash::before { animation: none !important; } .esc-splash.go { animation: esc-go 1.7s linear forwards !important; } }
 .esc-panel { z-index: 7; max-height: min(80vh, 660px); overflow-y: auto; overscroll-behavior: contain; }
-.esc-panel h3 { margin: 0 36px 8px 0; }
+.esc-panel h3 { margin: 0 80px 8px 0; }
+.esc-memo-btn { position: absolute; top: 10px; right: 50px; width: 32px; height: 32px; border-radius: 50%; border: 0; background: #fff3c4; font-size: 16px; padding: 0; cursor: pointer; }
+.esc-pad { position: fixed; z-index: 9; left: 50%; transform: translateX(-50%); top: max(108px, calc(env(safe-area-inset-top) + 100px)); width: min(92vw, 380px); box-sizing: border-box; padding: 12px 14px 14px; border-radius: 16px; background: #fffaf0; box-shadow: 0 8px 28px rgba(0, 0, 0, .35); }
+.esc-pad.thin { background: rgba(255, 250, 240, .45); box-shadow: none; }
+.esc-pad.thin textarea { background: rgba(255, 253, 244, .35); text-shadow: 0 0 3px #fff, 0 0 3px #fff; }
+.esc-pad h3 { margin: 0 36px 8px 0; font-size: 15px; }
+.esc-pad .esc-memo textarea { min-height: 96px; height: 96px; }
 .esc-rank { margin: 8px 0; padding: 10px 12px; border-radius: 10px; background: #24402f; color: #f4f1e4; border: 4px solid #6b4a2b; }
 .esc-rank h3 { margin: 0 0 6px; font-size: 14px; letter-spacing: .08em; color: #ffe27a; }
 .esc-rank .row { display: flex; gap: 8px; align-items: baseline; padding: 3px 0; border-bottom: 1px dashed rgba(255, 255, 255, .18); }
@@ -187,6 +193,7 @@ export function createEscapeRoom(game) {
     x.setAttribute('aria-label', t('escape.close'));
     x.onclick = close;
     panel.replaceChildren(x, el('h3', null, title));
+    if (playing()) { const m = el('button', 'esc-memo-btn', '📝'); m.title = t('escape.memo'); m.onclick = toggleMemo; panel.append(m); }
     panel.hidden = false;
     panel.scrollTop = 0;
   }
@@ -249,6 +256,7 @@ export function createEscapeRoom(game) {
   // player presses the button. `res` null = the time ran out.
   function endScreen(res, lines, leaveNow) {
     endSplash();
+    hideMemo();
     const s = (splashEl = el('div', 'esc-splash end' + (res ? '' : ' fail')));
     const box = el('div');
     box.append(el('small', null, res ? 'ESCAPED!' : 'TIME OVER'), el('h1', null, (res ? '🎉 ' : '⌛ ') + t(res ? 'escape.out' : 'escape.fail')));
@@ -272,20 +280,37 @@ export function createEscapeRoom(game) {
   // My own notes for this game (Yozi 2026-12-10: "a memo pad"): kept in
   // this browser while the game lasts, seen by nobody else.
   const memoKey = () => 'esc-memo-' + (run()?.id || '');
+  // It is its own small pad over whatever is open (Yozi 2026-12-11: "to open
+  // the memo I have to close the screen first: far too hard"): a thing being
+  // looked into stays open under it, and every panel has the 📝 at its top.
+  let padThin = false;
+  const pad = el('div', 'esc-pad');
+  pad.hidden = true;
+  root.append(pad);
+  function hideMemo() { pad.hidden = true; pad.replaceChildren(); }
   function showMemo() {
     if (!playing()) return;
-    view = { kind: 'memo', typing: true };
-    frame('📝 ' + t('escape.memo'));
-    const box = el('div', 'esc-memo'), area = el('textarea');
+    const x = el('button', 'sheet-x', '✕'), area = el('textarea');
+    x.setAttribute('aria-label', t('escape.close'));
+    x.onclick = hideMemo;
     area.maxLength = 600;
     area.placeholder = t('escape.memo.hint');
     try { area.value = sessionStorage.getItem(memoKey()) || ''; } catch { /* no storage: the memo lasts while it is open */ }
     area.oninput = () => { try { sessionStorage.setItem(memoKey(), area.value); } catch { /* ignore */ } };
     for (const ev of ['keydown', 'keyup', 'keypress']) area.addEventListener(ev, (e) => e.stopPropagation()); // (typing is not walking)
+    const box = el('div', 'esc-memo');
     box.append(area);
-    panel.append(box);
+    // See-through (Yozi: "and transparency?"): one button, so the clue under the pad can be read while writing.
+    const thin = el('button', 'esc-memo-btn', '👁️');
+    thin.title = t('escape.memo.thin');
+    thin.setAttribute('aria-label', t('escape.memo.thin'));
+    thin.onclick = () => { padThin = !padThin; pad.classList.toggle('thin', padThin); };
+    pad.classList.toggle('thin', padThin);
+    pad.replaceChildren(x, thin, el('h3', null, '📝 ' + t('escape.memo')), box);
+    pad.hidden = false;
   }
-  memoBtn.onclick = () => (view?.kind === 'memo' ? close() : showMemo());
+  const toggleMemo = () => (pad.hidden ? showMemo() : hideMemo());
+  memoBtn.onclick = toggleMemo;
   memoBtn.title = t('escape.memo');
   // The game's own music (Yozi 2026-12-10), played by the game's music
   // player from a recipe (core/music.js: no audio file): slow and curious, a
@@ -1236,6 +1261,7 @@ export function createEscapeRoom(game) {
     },
     leave() {
       close();
+      hideMemo();
       endSplash();
       endCount();
       closeup?.dispose();

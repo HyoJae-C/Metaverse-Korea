@@ -1819,6 +1819,7 @@ export const EN = {
   "escape.intro.go": "ESCAPE!",
   "escape.memo": "Memo",
   "escape.memo.hint": "Jot down numbers and clues. Only you see this.",
+  "escape.memo.thin": "See through",
   "escape.book": "Escape rooms",
   "escape.book.times": "Out {n} times",
   "escape.book.notYet": "Not out yet. {n} minutes to try.",

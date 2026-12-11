@@ -1817,6 +1817,7 @@ export const TH = {
   "escape.intro.go": "เริ่มหนี!",
   "escape.memo": "สมุดโน้ต",
   "escape.memo.hint": "จดตัวเลขและเบาะแสไว้ มีแต่คุณที่เห็น",
+  "escape.memo.thin": "โปร่งแสง",
   "escape.book": "บันทึกห้องปริศนา",
   "escape.book.times": "หนีออกมา {n} ครั้ง",
   "escape.book.notYet": "ยังหนีออกมาไม่ได้ มีเวลา {n} นาที",

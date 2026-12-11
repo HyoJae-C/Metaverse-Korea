@@ -1817,6 +1817,7 @@ export const VI = {
   "escape.intro.go": "BẮT ĐẦU THOÁT!",
   "escape.memo": "Ghi chú",
   "escape.memo.hint": "Ghi lại con số và manh mối. Chỉ mình bạn thấy.",
+  "escape.memo.thin": "Nhìn xuyên",
   "escape.book": "Sổ phòng thoát hiểm",
   "escape.book.times": "Thoát {n} lần",
   "escape.book.notYet": "Chưa thoát được. Thời hạn {n} phút.",

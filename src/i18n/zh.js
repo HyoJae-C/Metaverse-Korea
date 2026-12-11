@@ -1820,6 +1820,7 @@ export const ZH = {
   "escape.intro.go": "开始逃脱！",
   "escape.memo": "便签",
   "escape.memo.hint": "记下数字和线索。只有你能看到。",
+  "escape.memo.thin": "半透明",
   "escape.book": "密室逃脱记录",
   "escape.book.times": "逃脱{n}次",
   "escape.book.notYet": "还没逃出去。限时{n}分钟。",

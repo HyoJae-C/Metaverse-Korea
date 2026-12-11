@@ -1817,6 +1817,7 @@ export const AR = {
   "escape.intro.go": "ابدأ الهروب!",
   "escape.memo": "مفكرة",
   "escape.memo.hint": "دوّن الأرقام والأدلة. لا يراها أحد غيرك.",
+  "escape.memo.thin": "شفاف",
   "escape.book": "سجل غرف الهروب",
   "escape.book.times": "خرجت {n} مرات",
   "escape.book.notYet": "لم تخرج بعد. لديك {n} دقيقة.",

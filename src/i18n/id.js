@@ -1817,6 +1817,7 @@ export const ID = {
   "escape.intro.go": "MULAI KABUR!",
   "escape.memo": "Catatan",
   "escape.memo.hint": "Catat angka dan petunjuk. Hanya kamu yang melihatnya.",
+  "escape.memo.thin": "Tembus pandang",
   "escape.book": "Catatan escape room",
   "escape.book.times": "{n} kali lolos",
   "escape.book.notYet": "Belum lolos. Waktunya {n} menit.",

@@ -1816,6 +1816,7 @@ export const ES = {
   "escape.intro.go": "¡A ESCAPAR!",
   "escape.memo": "Notas",
   "escape.memo.hint": "Apunta números y pistas. Solo tú lo ves.",
+  "escape.memo.thin": "Ver a través",
   "escape.book": "Salas de escape",
   "escape.book.times": "{n} escapes",
   "escape.book.notYet": "Aún no has salido. Tienes {n} minutos.",

@@ -1820,6 +1820,7 @@ export const JA = {
   "escape.intro.go": "脱出スタート！",
   "escape.memo": "メモ帳",
   "escape.memo.hint": "数字や手がかりを書いておこう。自分だけが見られます。",
+  "escape.memo.thin": "透かして見る",
   "escape.book": "脱出ゲームの記録",
   "escape.book.times": "{n}回脱出",
   "escape.book.notYet": "まだ脱出していません。制限時間{n}分。",

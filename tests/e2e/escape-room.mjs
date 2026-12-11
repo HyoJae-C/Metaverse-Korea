@@ -69,13 +69,20 @@ try {
   await page.waitForFunction(() => __mk.escape.splash === 'go', null, { timeout: 6000 });
   await shot('go');
   await page.waitForFunction(() => !document.querySelector('.esc-splash'), null, { timeout: 5000 });
-  // The memo pad keeps what I write while the game lasts.
+  // The memo pad keeps what I write while the game lasts, and opens over a thing being looked into (by the 📝 at the panel's top) without closing it.
   await page.click('.esc-hud button:text-is("📝")');
-  await page.fill('.esc-memo textarea', '5845 / TNIRP');
+  await page.fill('.esc-pad textarea', '5845 / TNIRP');
+  await page.click('.esc-pad .sheet-x');
+  const lamp = L.props.find((q) => q.id === 'drawers');
+  await actAt(lamp.x + 1.2, lamp.z, '🔍');
+  await page.waitForSelector('.esc-panel .esc-story', { timeout: 5000 });
+  await page.click('.esc-panel .esc-memo-btn');
+  if (await page.inputValue('.esc-pad textarea') !== '5845 / TNIRP') throw new Error('the memo was not kept');
+  if (!await page.isVisible('.esc-panel .esc-story')) throw new Error('the memo closed what I was looking into');
+  await page.click('.esc-pad .esc-memo-btn'); // (see-through)
+  if (!await page.evaluate(() => document.querySelector('.esc-pad').classList.contains('thin'))) throw new Error('the memo does not go see-through');
   await shot('memo');
-  await page.click('.esc-hud button:text-is("📝")');
-  await page.click('.esc-hud button:text-is("📝")');
-  if (await page.inputValue('.esc-memo textarea') !== '5845 / TNIRP') throw new Error('the memo was not kept');
+  await page.click('.esc-pad .sheet-x');
   await page.evaluate(() => __mk.escape.close());
   const done = () => page.evaluate(() => __mk.escape.state.run.done);
   // The game has its own music (when music is on), and the street's comes back after.

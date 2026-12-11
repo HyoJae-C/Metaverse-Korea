@@ -1817,6 +1817,7 @@ export const FR = {
   "escape.intro.go": "C'EST PARTI !",
   "escape.memo": "Bloc-notes",
   "escape.memo.hint": "Note les chiffres et les indices. Toi seul le vois.",
+  "escape.memo.thin": "Voir à travers",
   "escape.book": "Escape games",
   "escape.book.times": "{n} évasions",
   "escape.book.notYet": "Pas encore sorti. {n} minutes pour essayer.",

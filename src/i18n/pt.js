@@ -1809,6 +1809,7 @@ export const PT = {
   "escape.intro.go": "HORA DE FUGIR!",
   "escape.memo": "Bloco de notas",
   "escape.memo.hint": "Anote números e pistas. Só você vê.",
+  "escape.memo.thin": "Ver através",
   "escape.book": "Salas de fuga",
   "escape.book.times": "{n} fugas",
   "escape.book.notYet": "Ainda não saiu. Você tem {n} minutos.",
