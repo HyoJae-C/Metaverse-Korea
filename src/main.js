@@ -4176,7 +4176,7 @@ const mapView = lazyPanel(async () => new (await import('./ui/map-view.js')).Map
     setGuide(g);
   },
   onTaxi: (dest) => rideTaxi(dest),
-  noTaxi: () => { const no = taxiCantCome(); if (no) shop.toast(no); return !!no; }, // (inside a shop, or far from any road a car can use)
+  noTaxi: () => taxiCantCome(), // why not, in words (inside a shop, or far from any road a car can use): the map says it
 }), { hide: () => {}, tick: () => {}, _guAt: undefined });
 
 // Minimap in the street's top-left corner; tap it for the full map. (game/minimap.js)
