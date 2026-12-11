@@ -6,12 +6,12 @@ import {
   KINDS, COLORS, LIFE, RADIUS, BARGES, nearYeouido, atUV, ORIGIN as FW_ORIGIN, U as FW_U,
 } from '../src/core/fireworks-show.js';
 import { droneShowAt } from '../src/core/drone-show.js';
-import { CYCLE_MS, SHOW_FROM, cycleNumber } from '../src/core/show-clock.js';
+import { SHOW_FROM, cycleNumber, cycleStart } from '../src/core/show-clock.js';
 import { ORIGIN, U, at } from '../scripts/build-yeouido.mjs';
 
 // A fireworks show's start: 23:10 KST every other day, from 2026-11-13 on.
-const N = cycleNumber(Date.UTC(2026, 10, 13)) + 4;
-const FW = (k = 0) => (N + 16 * k) * CYCLE_MS + SHOW_FROM;
+const N = cycleNumber(Date.UTC(2026, 10, 13, 14)); // 23:00 KST
+const FW = (k = 0) => cycleStart(N + 12 * k) + SHOW_FROM;
 
 test('23:10 KST every other day, never with the drone show', () => {
   const start = FW();

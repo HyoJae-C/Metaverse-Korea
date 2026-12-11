@@ -48,7 +48,7 @@ export const PT = {
   "tip.4": "🔤 Configurações → Traduzir placas mostra as placas no seu idioma.",
   "tip.5": "🎣 Pesque nos parques do rio Han e venda o que pescar no mercado de peixes.",
   "tip.6": "📖 Pegue um livro e sente em qualquer lugar para ler.",
-  "tip.7": "🎆 A noite chega a cada 3 horas, mas os shows são raros: uma vez por dia há o desfile de lanternas de Cheonggyecheon até Jogyesa e, mais tarde na mesma noite, fogos sobre Yeouido ou um show de drones em Ttukseom, revezando a cada dia. O aviso no topo diz quando.",
+  "tip.7": "🎆 A noite chega a cada 4 horas, mas os shows são raros: uma vez por dia há o desfile de lanternas de Cheonggyecheon até Jogyesa e, mais tarde na mesma noite, fogos sobre Yeouido ou um show de drones em Ttukseom, revezando a cada dia. O aviso no topo diz quando.",
   "tip.8": "📒 O livro de contas no seu caderno ou carteira mostra para onde foi seu dinheiro.",
   "taxi.here": "o lugar que você escolheu",
   "taxi.shopWhere": "Local: {gu}",

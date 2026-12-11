@@ -18,10 +18,10 @@ const l = ok.landmarks.find((q) => q.type === 'dalmaji');
 const browser = await chromium.launch({ executablePath: process.env.CHROME || '/opt/pw-browsers/chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const ctx = await browser.newContext({ viewport: { width: 960, height: 640 }, deviceScaleFactor: S ? 2 : 1 });
 await useFakeRealtime(ctx, 'oksu');
-// DAY=1: the middle of a game day; SPRING=1: an April day (cycles of 3 h from 0:00 UTC: core/show-clock.js).
+// DAY=1: the middle of a game day; SPRING=1: an April day (cycles of 4 h from 7:00 UTC: core/show-clock.js).
 if (process.env.DAY || process.env.SPRING) await ctx.addInitScript((spring) => {
-  const CYC = 180 * 60000, RD = Date, base = spring ? RD.UTC(2027, 3, 6, 3) : RD.now();
-  const off = Math.floor(base / CYC) * CYC + 55 * 60000 - RD.now();
+  const CYC = 240 * 60000, O = 7 * 3600000, RD = Date, base = spring ? RD.UTC(2027, 3, 6, 3) : RD.now();
+  const off = Math.floor((base - O) / CYC) * CYC + O + 115 * 60000 - RD.now();
   class FD extends RD { constructor(...a) { if (a.length) super(...a); else super(RD.now() + off); } static now() { return RD.now() + off; } }
   window.Date = FD;
 }, !!process.env.SPRING);

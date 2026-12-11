@@ -26,7 +26,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Batch } from './cathedral-hall.js';
 import * as droneShow from './drone-show.js';
-import { FIREWORKS, DRONES, cycleMs, showStarts, smooth } from './show-clock.js';
+import { FIREWORKS, DRONES, CYCLE, cycleMs, showStarts, smooth } from './show-clock.js';
 
 const SEAT_H = 0.38; // the same seat height as every chair in the game
 const A = 12; // the octagon's apothem: the centre to the middle of a wall
@@ -76,15 +76,16 @@ export const SKYDECK_LAYOUT = {
 // 0–22.5, day –97.5, sunset –120, night –180). sky: top and horizon; city:
 // the painting's tint; lights: how lit the windows are; room: the room's
 // own light.
+const D = CYCLE.day - 75; // (the keys were drawn for a 75-minute day; the evening moves with a longer one)
 const KEYS = [
   [0, { top: '#28325e', hor: '#e49c78', city: '#6c6880', lights: 0.6, room: 0.75 }],
   [11, { top: '#7fa8dc', hor: '#f6cfa6', city: '#efdccb', lights: 0.05, room: 1.05 }],
   [27, { top: '#4f8fd8', hor: '#d3e8f8', city: '#ffffff', lights: 0, room: 1.25 }],
-  [93, { top: '#4f8fd8', hor: '#d3e8f8', city: '#ffffff', lights: 0, room: 1.25 }],
-  [107, { top: '#41548f', hor: '#ff9b5c', city: '#d9a088', lights: 0.15, room: 1.0 }],
-  [118, { top: '#24295a', hor: '#e2665a', city: '#7a5d6e', lights: 0.6, room: 0.8 }],
-  [128, { top: '#070b1f', hor: '#1d2747', city: '#1e2340', lights: 1, room: 0.6 }],
-  [180, { top: '#070b1f', hor: '#1d2747', city: '#1e2340', lights: 1, room: 0.6 }],
+  [93 + D, { top: '#4f8fd8', hor: '#d3e8f8', city: '#ffffff', lights: 0, room: 1.25 }],
+  [107 + D, { top: '#41548f', hor: '#ff9b5c', city: '#d9a088', lights: 0.15, room: 1.0 }],
+  [118 + D, { top: '#24295a', hor: '#e2665a', city: '#7a5d6e', lights: 0.6, room: 0.8 }],
+  [128 + D, { top: '#070b1f', hor: '#1d2747', city: '#1e2340', lights: 1, room: 0.6 }],
+  [180 + D, { top: '#070b1f', hor: '#1d2747', city: '#1e2340', lights: 1, room: 0.6 }],
 ];
 const _a = new THREE.Color(), _b = new THREE.Color();
 const mixHex = (h1, h2, k, out) => out.copy(_a.set(h1)).lerp(_b.set(h2), k);
@@ -100,7 +101,8 @@ export function skyAt(now, out = { top: new THREE.Color(), hor: new THREE.Color(
   mixHex(a.city, b.city, k, out.city);
   out.lights = a.lights + (b.lights - a.lights) * k;
   out.room = a.room + (b.room - a.room) * k;
-  out.phase = m < 22.5 ? 'morning' : m < 97.5 ? 'day' : m < 120 ? 'sunset' : 'night';
+  const c = CYCLE;
+  out.phase = m < c.morning ? 'morning' : m < c.morning + c.day ? 'day' : m < c.morning + c.day + c.sunset ? 'sunset' : 'night';
   return out;
 }
 
@@ -758,7 +760,7 @@ export function buildSkyDeck(store, ROOM, EXIT) {
     lightMat.opacity = look.lights;
     hemi.intensity = 1.2 * look.room;
     // The sun rises in the east, sets in the west (over Yeouido); the moon at night.
-    const m = cycleMs(now) / 60e3;
+    const m0 = cycleMs(now) / 60e3, m = m0 > 30 ? Math.max(30, m0 - D) : m0; // (the 75-minute day's minutes: the longer day waits at noon)
     let db = null, de = 0, col = '#fff3c4', op = 1;
     if (m < 30) { db = 105; de = -1 + (m / 30) * 14; col = '#ffd9a0'; }
     else if (m > 92 && m < 121) { db = 262; de = 13 - ((m - 92) / 29) * 15; col = m > 108 ? '#ff9a5a' : '#ffe6b0'; }
