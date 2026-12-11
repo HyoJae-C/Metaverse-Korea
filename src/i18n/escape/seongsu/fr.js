@@ -145,4 +145,5 @@ export default {
   "escape.seongsu.ui.bagCheck": "Tu as obtenu quelque chose. Regarde ton sac !",
   "escape.seongsu.prop.staffboard": "Le tableau du personnel : un planning en autocollants.",
   "escape.seongsu.prop.board": "Le tableau des records : les équipes les plus rapides de la soirée.",
+  "escape.seongsu.ui.pushUp": "Glissez vers le haut pour la lever",
 };

@@ -93,8 +93,13 @@ try {
   if (await page.evaluate(() => __mk.me()[1]) >= L.walls[0]) throw new Error('not through the door');
   await page.waitForFunction(() => !document.querySelector('.esc-splash'), null, { timeout: 12000 });
   await page.evaluate(() => __mk.escape.close());
+  // The room's own music (when music is on).
+  if (!await page.evaluate(() => __mk.music().on)) await page.evaluate(() => document.getElementById('music-btn').click());
+  await page.waitForFunction(() => __mk.escape.tune === 'escape-seongsu', null, { timeout: 5000 });
   const clue = () => page.evaluate(() => __mk.escape.state.run.clue);
   const until = (bit) => page.waitForFunction((b) => (__mk.escape.state.run.done & b) === b, bit, { timeout: 10000 });
+  const CLOSE = ['shelf', 'register', 'booth', 'gacha', 'stock', 'panel', 'case', 'shutter', 'door1', 'door2'];
+  const closeShots = new Set();
   // Look into a thing: stand by it (wherever it is the nearest) and press the button.
   const look = async (id) => {
     const q = L.props.find((x) => x.id === id);
@@ -107,12 +112,25 @@ try {
       await page.evaluate(() => __mk.act());
       await page.waitForFunction(() => __mk.escape.open, null, { timeout: 5000 });
       await page.waitForTimeout(250);
-      if (await page.evaluate(() => __mk.escape.viewing) === id) return;
+      if (await page.evaluate(() => __mk.escape.viewing) === id) {
+        // A thing with a puzzle is drawn alone and large at the top of its panel.
+        if (CLOSE.includes(id)) {
+          await page.waitForFunction((x) => (__mk.escape.closeup || '').startsWith(x), id, { timeout: 10000 });
+          if (!closeShots.has(id)) { closeShots.add(id); await shot('close-' + id); }
+        }
+        return;
+      }
       await page.evaluate(() => __mk.escape.close());
     }
     throw new Error('could not reach ' + id);
   };
-  const type = async (digits) => { for (const d of String(digits)) await page.click(`.esc-keys button:text-is("${d}")`); };
+  // A door's number lock: its own wheels in the close-up.
+  const type = async (digits) => {
+    const want = String(digits);
+    await page.waitForFunction(() => __mk.escape.dial != null, null, { timeout: 5000 });
+    await page.evaluate((w) => { const cur = __mk.escape.dial; [...w].forEach((d, i) => { for (let j = (+d - +cur[i] + 10) % 10; j > 0; j--) __mk.escape.turn(i, 1); }); }, want);
+    if (await page.evaluate(() => __mk.escape.dial) !== want) throw new Error('the wheels do not read ' + want);
+  };
   const open = () => page.click('.esc-panel .esc-btns .primary');
 
   // 0 The shelf: the planogram's four colours, dragged in order (a wrong order first).
@@ -162,6 +180,7 @@ try {
   if ((await clue()).found.length !== 3) throw new Error('three coins not found: ' + JSON.stringify((await clue()).found));
   await look('gacha');
   for (let i = 0; i < 3; i++) { await drag('.ss-chip[data-coin]', `.ss-slot:not(.full)`); await page.waitForTimeout(200); }
+  await page.locator('.ss-knob').scrollIntoViewIfNeeded();
   const knob = await page.locator('.ss-knob').boundingBox();
   const cx = knob.x + knob.width / 2, cy = knob.y + knob.height / 2, rad = knob.width / 2 - 4;
   await page.mouse.move(cx + rad, cy);

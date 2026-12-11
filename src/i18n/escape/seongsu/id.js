@@ -145,4 +145,5 @@ export default {
   "escape.seongsu.ui.bagCheck": "Kamu dapat sesuatu. Cek tasmu!",
   "escape.seongsu.prop.staffboard": "Papan staf: jadwal shift dari stiker.",
   "escape.seongsu.prop.board": "Papan rekor: tim tercepat malam ini.",
+  "escape.seongsu.ui.pushUp": "Seret ke atas untuk menaikkan",
 };

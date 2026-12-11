@@ -145,4 +145,5 @@ export default {
   "escape.seongsu.ui.bagCheck": "Bạn nhận được gì đó. Xem túi đồ!",
   "escape.seongsu.prop.staffboard": "Bảng nhân viên: lịch ca vẽ bằng sticker.",
   "escape.seongsu.prop.board": "Bảng kỷ lục: những đội nhanh nhất tối nay.",
+  "escape.seongsu.ui.pushUp": "Kéo lên để nâng",
 };

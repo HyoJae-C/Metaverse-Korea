@@ -145,4 +145,5 @@ export default {
   "escape.seongsu.ui.bagCheck": "Você pegou algo. Veja sua bolsa!",
   "escape.seongsu.prop.staffboard": "O quadro dos funcionários: escala feita com adesivos.",
   "escape.seongsu.prop.board": "O quadro de recordes: as equipes mais rápidas da noite.",
+  "escape.seongsu.ui.pushUp": "Arraste para cima para subir",
 };

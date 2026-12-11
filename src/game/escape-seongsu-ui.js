@@ -9,6 +9,7 @@
 // tags flip; tape and box tape are drawn across with a finger; the gacha's
 // handle is turned round; the shutter button is held. A tap works too
 // where dragging is hard (a tap picks up, a second tap puts down).
+import { makeModels } from './escape-seongsu-models.js';
 import {
   COLORS, COLOR_HEX, PRODUCT_ICON, TABLES, SHAPES, SHAPE_ICON, COIN_PROPS, TAPE_HEX, MARK_ICON, LETTERS, PLUGS, PLUG_HEX, TOP_ROW, MS,
 } from '../core/escape-seongsu-rules.js';
@@ -448,7 +449,39 @@ export function createUi(api) {
     neon: () => [hint(has(done(), 7) ? '💡 ' + T('ui.neonOn') : '💤 ' + T('ui.neonOff'))],
   };
 
+  // The close-ups (game/escape-seongsu-models.js): what each shows open, the doors' wheels, the shutter by hand.
+  const models = makeModels(() => ({ c: clue(), d: done(), n: n() }));
+  const DIAL = { door1: 1, door2: 5 };
+  function closeup(id, r, playing) {
+    const D = r?.state === 'clear' ? 511 : r?.done || 0;
+    const open = id === 'door1' ? has(D, 1) : id === 'door2' ? has(D, 5) : id === 'shutter' ? has(D, 8) : false;
+    const c = clue();
+    const canLift = playing && api.ready(8) && c.placed && (n() <= 1 || (firstFeet && Date.now() - firstFeet > MS.feetGiveUp));
+    return {
+      open, dial: DIAL[id],
+      doing: id === 'shutter' && canLift ? { label: '⬆ ' + T('ui.pushUp'), done: () => move('shutter', {}, { bad: (d) => { if (d.feet) api.toast('🦶 ' + T('ui.feet')); } }) } : null,
+    };
+  }
+
+  // The room's own music (core/music.js recipes, no file): a bright little shop
+  // tune before the opening, and the same key hurried in the last five minutes.
+  const tune = {
+    id: 'escape-seongsu', bpm: 104, swing: 1.08,
+    chords: [[60, 64, 67, 72], [57, 60, 64, 69], [53, 57, 60, 65], [55, 59, 62, 67]], pad: true,
+    bass: [48, 45, 41, 43], bassHits: [[0, 0, 1.4], [4, 0, 1.2]],
+    kick: [0, 4], snare: [], rim: [2, 6], hat: null,
+    scale: [72, 74, 76, 79, 81, 84], melodyFrom: 0, melody: 0.5, lead: 'pluck',
+  };
+  const rush = {
+    id: 'escape-seongsu-rush', bpm: 138, swing: 1,
+    chords: [[60, 64, 67, 72], [55, 59, 62, 67], [57, 60, 64, 69], [53, 57, 60, 65]],
+    bass: [48, 43, 45, 41], octaveBass: true,
+    kick: [0, 2, 4, 6], snare: [4], rim: [3, 7], hat: 'all',
+    scale: [72, 74, 76, 79, 81], melodyFrom: 8, melody: 0.36, lead: 'pluck',
+  };
+
   return {
+    models, closeup, tune, rush,
     holds: (id) => (HOLDS[id] ? HOLDS[id]() : []),
     // Looking into a place a coin might be: the server says if one is there.
     async look(id) {

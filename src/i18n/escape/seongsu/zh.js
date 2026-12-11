@@ -145,4 +145,5 @@ export default {
   "escape.seongsu.ui.bagCheck": "得到了东西。看看背包！",
   "escape.seongsu.prop.staffboard": "员工公告板：用贴纸画的排班表。",
   "escape.seongsu.prop.board": "纪录板：今晚最快的队伍。",
+  "escape.seongsu.ui.pushUp": "向上拖动拉起",
 };

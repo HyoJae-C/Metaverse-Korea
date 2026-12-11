@@ -145,4 +145,5 @@ export default {
   "escape.seongsu.ui.bagCheck": "何か手に入れた。バッグを確認！",
   "escape.seongsu.prop.staffboard": "スタッフ掲示板：シールで描いたシフト表。",
   "escape.seongsu.prop.board": "記録ボード：今夜いちばん速かったチーム。",
+  "escape.seongsu.ui.pushUp": "上にドラッグして上げる",
 };

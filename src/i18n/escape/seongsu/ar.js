@@ -145,4 +145,5 @@ export default {
   "escape.seongsu.ui.bagCheck": "حصلت على شيء. تفقّد حقيبتك!",
   "escape.seongsu.prop.staffboard": "لوحة الموظفين: جدول مناوبات مرسوم بالملصقات.",
   "escape.seongsu.prop.board": "لوحة الأرقام القياسية: أسرع الفرق الليلة.",
+  "escape.seongsu.ui.pushUp": "اسحب لأعلى لرفعه",
 };

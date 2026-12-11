@@ -145,4 +145,5 @@ export default {
   "escape.seongsu.ui.bagCheck": "Has conseguido algo. ¡Mira tu bolsa!",
   "escape.seongsu.prop.staffboard": "El tablón del personal: turnos dibujados con pegatinas.",
   "escape.seongsu.prop.board": "El tablero de récords: los equipos más rápidos de la noche.",
+  "escape.seongsu.ui.pushUp": "Arrastra hacia arriba para subirla",
 };

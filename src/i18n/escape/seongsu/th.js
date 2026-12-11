@@ -145,4 +145,5 @@ export default {
   "escape.seongsu.ui.bagCheck": "ได้ของมาแล้ว ดูในกระเป๋า!",
   "escape.seongsu.prop.staffboard": "บอร์ดพนักงาน: ตารางกะที่ทำจากสติกเกอร์",
   "escape.seongsu.prop.board": "กระดานสถิติ: ทีมที่เร็วที่สุดคืนนี้",
+  "escape.seongsu.ui.pushUp": "ลากขึ้นเพื่อยกขึ้น",
 };

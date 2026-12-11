@@ -24,7 +24,7 @@ const C = {
   shopFloor: '#f1e4d6', shopWall: '#fdeff3', shopWall2: '#eef7f5', shopCeil: '#fbf8f4',
   backFloor: '#cfc9c0', backWall: '#eceef0', stockFloor: '#a6a199', stockWall: '#c8c4bc', ceil: '#3a3632',
   door: '#f2f2f2', frame: '#cfc4ba', wood: '#d8b892', woodDark: '#9b7653', white: '#fbfbfb', metal: '#9aa1a8', metalDark: '#5d646b',
-  pink: '#ff9ec4', mint: '#7fdcc0', yellow: '#ffd966', sky: '#8cc8ff', violet: '#b9a0ff', kraft: '#c99a63', gold: '#f1c232',
+  pink: '#ff9ec4', mint: '#7fdcc0', yellow: '#ffd966', sky: '#8cc8ff', violet: '#b9a0ff', kraft: '#c99a63', gold: '#f1c232', cream: '#fff6e9',
   lampOff: '#8a3a3a', lampOn: '#3fd07a', shutter: '#b8bcc2',
 };
 // Where things are (x, z): the screens use the same places.
@@ -325,6 +325,62 @@ export function buildEscapeSeongsu(store, ROOM, EXIT) {
   block(2.4, -11.0, 0.9, 0.5);
   b.box(0.8, 0.6, 0.6, -2.4, 0.3, -9.2, '#c8102e'); b.box(0.82, 0.1, 0.1, -2.4, 0.62, -9.2, '#2a7a40'); // last season's Christmas box
   block(-2.4, -9.2, 0.9, 0.7);
+
+  // --- More to look at (Yozi 2026-12-11: "the details are a bit lower"): on the
+  // walls and along them only, nothing in the way and nothing hung high in the
+  // middle of a room (the camera).
+  // Lights along both long walls, a rug, bunting, wall shelves of goods.
+  zones.forEach(([z1, z2], zi) => {
+    for (let z = z1 + 1.2; z < z2 - 0.6; z += 2.2) for (const sx of [-1, 1]) {
+      b.box(0.12, 0.08, 0.3, sx * (W / 2 - 0.25), H - 0.06, z, '#2b2430');
+      b.add(new THREE.CylinderGeometry(0.06, 0.08, 0.16, 10), zi === 3 ? '#555' : C.white, sx * (W / 2 - 0.35), H - 0.18, z);
+      b.add(new THREE.CircleGeometry(0.05, 10).rotateX(Math.PI / 2), '#fff3c4', sx * (W / 2 - 0.35), H - 0.265, z, { basic: true });
+    }
+  });
+  b.add(new THREE.CircleGeometry(1.4, 28).rotateX(-Math.PI / 2), C.white, 0, 0.003, 6.6); // the rug round the case, white-edged
+  b.add(new THREE.CircleGeometry(1.32, 28).rotateX(-Math.PI / 2), '#ffd6e6', 0, 0.004, 6.6);
+  for (let i = 0; i < 18; i++) { // bunting along the shop's east wall
+    const z = 11.4 - i * 0.55;
+    if (Math.abs(z - L.desk.z) < 2) continue;
+    b.add(new THREE.CylinderGeometry(0.12, 0, 0.22, 3), [C.pink, C.mint, C.yellow, C.sky][i % 4], W / 2 - 0.06, 2.55 - Math.sin((i % 6) / 5 * Math.PI) * 0.12, z);
+  }
+  for (const z of [9.0, 7.0]) { // two wall shelves of small goods by the mannequins
+    b.box(0.3, 0.04, 1.4, W / 2 - 0.15, 1.75, z, C.wood);
+    for (let i = 0; i < 5; i++) b.box(0.16, 0.14 + (i % 2) * 0.06, 0.16, W / 2 - 0.15, 1.85 + (i % 2) * 0.03, z - 0.56 + i * 0.28, [C.pink, C.white, C.sky, C.mint, C.yellow][(i + (z > 8 ? 0 : 2)) % 5]);
+  }
+  for (let i = 0; i < 4; i++) { // tote bags on hooks by the fitting rooms
+    const x = -2.6 + i * 0.35;
+    b.box(0.05, 0.05, 0.05, x, 1.95, 11.92, C.metalDark);
+    b.box(0.28, 0.34, 0.03, x, 1.62, 11.9, [C.cream, C.pink, C.mint, C.white][i]);
+    b.box(0.02, 0.2, 0.01, x, 1.86, 11.9, '#333');
+  }
+  // The GRAND OPEN standee's stars, the balloon arch's ribbons, a little clock over the register.
+  for (let i = 0; i < 5; i++) b.add(new THREE.CircleGeometry(0.09, 5), C.white, 1.45 + (i % 3) * 0.25, 1.1 + ((i / 3) | 0) * 0.35 + (i % 2) * 0.1, 11.17, { ry: Math.PI });
+  for (const sx of [-1, 1]) b.box(0.02, 0.8, 0.02, sx * 1.2, 0.4, 11.8, C.pink);
+  b.add(new THREE.CylinderGeometry(0.22, 0.22, 0.04, 20).rotateZ(Math.PI / 2), C.white, W / 2 - 0.04, 2.1, 2.5);
+  for (const a of [0, 2.1]) b.box(0.01, 0.15, 0.015, W / 2 - 0.08, 2.1 + Math.cos(a) * 0.06, 2.5 + Math.sin(a) * 0.06, '#333', { rx: a });
+  // The lobby: a clock, a plant in each corner, cushions on the bench, a BORI mat at the door.
+  for (const [x, z] of [[5.5, Z0 - 0.4], [-5.6, L.walls[0] + 0.5]]) { b.add(new THREE.CylinderGeometry(0.2, 0.16, 0.36, 12), C.white, x, 0.18, z); b.add(new THREE.SphereGeometry(0.32, 10, 8), '#5aa66a', x, 0.7, z); block(x, z, 0.45, 0.45); }
+  [C.pink, C.mint, C.yellow].forEach((c, i) => b.box(0.5, 0.12, 0.4, -4.7 + i * 0.7, 0.48, Z0 - 0.5, c));
+  b.box(1.4, 0.01, 0.8, 0, 0.004, L.walls[0] + 1.2, '#ff9ec4');
+  b.add(new THREE.CircleGeometry(0.2, 16).rotateX(-Math.PI / 2), C.white, 0, 0.011, L.walls[0] + 1.2);
+  // B: a shelf of supplies on the east wall, ribbon rolls and a tape gun on the table, a clock, a schedule.
+  b.box(0.35, 0.04, 2.0, W / 2 - 0.18, 1.9, -5.0, C.metal);
+  b.box(0.35, 0.04, 2.0, W / 2 - 0.18, 2.35, -5.0, C.metal);
+  for (let i = 0; i < 6; i++) b.box(0.26, 0.3, 0.28, W / 2 - 0.18, 2.07 + (i % 2) * 0.45, -5.7 + (i >> 1) * 0.65, i % 3 ? C.kraft : C.white);
+  for (let i = 0; i < 3; i++) b.add(new THREE.CylinderGeometry(0.07, 0.07, 0.06, 14).rotateX(Math.PI / 2), [C.pink, C.mint, C.yellow][i], 1.5 + i * 0.2, 0.96, -2.95);
+  b.box(0.12, 0.14, 0.24, 2.9, 0.96, -2.25, '#e8505b'); // the tape gun
+  b.add(new THREE.CylinderGeometry(0.22, 0.22, 0.04, 20).rotateX(Math.PI / 2), C.white, 0, 2.3, L.walls[1] - 0.09);
+  b.box(1.4, 0.8, 0.02, -2.6, 1.6, L.walls[2] + 0.08, C.white); // the schedule board
+  for (let i = 0; i < 4; i++) b.box(1.2, 0.05, 0.01, -2.6, 1.85 - i * 0.16, L.walls[2] + 0.095, [C.pink, C.sky, C.mint, C.yellow][i]);
+  // C: boxes stacked along the east wall, caution tape on the floor, an extinguisher, bare bulbs.
+  for (let i = 0; i < 6; i++) b.box(0.7, 0.5, 0.6, W / 2 - 0.45, 0.25 + (i % 2) * 0.5, -10.4 - (i >> 1) * 0.7, C.kraft, { ry: (i % 3) * 0.06 });
+  block(W / 2 - 0.45, -11.1, 0.8, 2.2);
+  for (let i = 0; i < 10; i++) b.box(0.25, 0.004, 0.08, -2.4 + i * 0.5, 0.004, -15.1, i % 2 ? '#222' : '#f5c518', { ry: 0.6 });
+  b.add(new THREE.CylinderGeometry(0.1, 0.1, 0.5, 12), '#c8102e', -W / 2 + 0.2, 0.25, -9.6);
+  b.box(0.3, 0.05, 0.05, -W / 2 + 0.25, 1.2, -9.6, '#333');
+  for (const z of [-10, -14]) for (const x of [-5.2, 5.2]) { b.box(0.01, 0.4, 0.01, x, H - 0.2, z, '#333'); b.add(new THREE.SphereGeometry(0.07, 10, 8), '#fff3c4', x, H - 0.45, z, { basic: true }); }
+  b.box(W - 0.4, 0.12, 0.12, 0, H - 0.25, -16.8, '#8a9098'); // a pipe along the back wall
 
   b.flush(scene);
 

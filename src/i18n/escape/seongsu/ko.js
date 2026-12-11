@@ -145,4 +145,5 @@ export default {
   "escape.seongsu.ui.bagCheck": "뭔가 얻었어요. 가방 확인!",
   "escape.seongsu.prop.staffboard": "직원 게시판이에요: 스티커로 그린 근무표.",
   "escape.seongsu.prop.board": "기록 게시판이에요: 오늘 가장 빨리 나간 팀들.",
+  "escape.seongsu.ui.pushUp": "위로 끌어 올리세요",
 };

@@ -149,4 +149,5 @@ export default {
   "escape.seongsu.ui.bagCheck": "You got something. Check your bag!",
   "escape.seongsu.prop.staffboard": "The staff board: a shift chart drawn in stickers.",
   "escape.seongsu.prop.board": "The record board: tonight's fastest teams.",
+  "escape.seongsu.ui.pushUp": "Drag up to raise it",
 };

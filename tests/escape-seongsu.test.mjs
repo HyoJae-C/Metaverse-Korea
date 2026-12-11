@@ -187,3 +187,13 @@ test('every thing in the room can be walked to from the street door', async () =
   }
   for (const p of [...L.levers, ...L.feet, L.shutterBtn]) assert.ok([[0, 0.6], [0.6, 0], [-0.6, 0], [0, -0.6], [0, 0]].some(([dx, dz]) => walked(p.x + dx, p.z + dz)), `a place to stand at ${p.x}, ${p.z}`);
 });
+
+// A room's close-ups take the frame's helpers one by one: KIT carries the whole
+// three.js namespace and would pull every class of it into the first download.
+test('no room imports the close-up KIT (it would grow the shared three chunk)', async () => {
+  const { readdirSync, readFileSync } = await import('node:fs');
+  for (const f of readdirSync(new URL('../src/game/', import.meta.url))) {
+    if (!f.endsWith('.js') || f === 'escape-closeup.js') continue;
+    assert.ok(!/import\s*\{[^}]*\bKIT\b[^}]*\}\s*from\s*'\.\/escape-closeup\.js'/.test(readFileSync(new URL('../src/game/' + f, import.meta.url), 'utf8')), f);
+  }
+});
