@@ -1761,7 +1761,7 @@ export const KO = {
   "escape.puz.7": "인쇄기 돌리기",
   "escape.puz.8": "출고 장부",
   "escape.puz.9": "마지막 자물쇠",
-  "escape.hint.glow": "지금 조사할 만한 물건은 버튼에 ✨가 붙어요.",
+  "escape.hint.glow": "조사할 물건 위에 노란 ✨ 표시가 떠 있어요. 방 안을 둘러보세요.",
   "escape.hint.more": "다음 힌트",
   "escape.hint.pick": "어느 퍼즐에서 막혔나요?",
   "escape.hint.how.0": "인쇄판은 좌우가 뒤집혀 있어요. 거울에 비춰 보고, 책상 서랍에 숫자 4개를 넣으세요.",

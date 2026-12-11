@@ -1760,7 +1760,7 @@ export const EN = {
   "escape.puz.7": "Run the press",
   "escape.puz.8": "The dispatch ledger",
   "escape.puz.9": "The last lock",
-  "escape.hint.glow": "Things worth investigating now show ✨ on the button.",
+  "escape.hint.glow": "A yellow ✨ marker now floats over what to investigate. Look round the room for it.",
   "escape.hint.more": "Next hint",
   "escape.hint.pick": "Which puzzle are you stuck on?",
   "escape.hint.how.0": "The plate is cut mirrored. Look at it in the mirror, then enter the 4 digits on the desk drawer.",

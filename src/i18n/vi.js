@@ -1758,7 +1758,7 @@ export const VI = {
   "escape.puz.7": "Chạy máy in",
   "escape.puz.8": "Sổ xuất hàng",
   "escape.puz.9": "Ổ khóa cuối cùng",
-  "escape.hint.glow": "Những thứ nên xem xét lúc này có ✨ trên nút.",
+  "escape.hint.glow": "Dấu ✨ màu vàng đang lơ lửng trên thứ cần điều tra. Hãy nhìn quanh phòng.",
   "escape.hint.more": "Gợi ý tiếp theo",
   "escape.hint.pick": "Bạn đang bí ở câu đố nào?",
   "escape.hint.how.0": "Tấm khuôn được khắc ngược. Soi vào gương rồi nhập 4 chữ số ở ngăn kéo bàn.",

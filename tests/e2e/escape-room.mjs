@@ -352,6 +352,7 @@ try {
         : id === 'cabinet' && api.ready(1) ? [api.button('primary', 'KNOCK ' + r.clue.taps, async () => { await api.act('knock'); api.redraw(); })] : []),
       bag: (r, item) => { item('🧪', 'demo', api.hint('DEMO BAG')); return true; },
       solved: () => false,
+      hintProps: () => ['desk'],
       finale: (done) => { window.__demoFinale = true; setTimeout(done, 400); }, // (the room's own last scene, then the result)
     }),
   }));
@@ -369,6 +370,13 @@ try {
   if (await page.locator('.esc-hud .dots i').count() !== 2) throw new Error('the demo room does not show its two puzzles');
   await page.waitForFunction(() => __mk.escape.splash === 'go', null, { timeout: 6000 });
   await page.waitForFunction(() => !document.querySelector('.esc-splash'), null, { timeout: 5000 });
+  // A hint marks the thing in the room itself (a floating marker), not only on the button.
+  await page.click('.esc-hud button:has-text("💡")');
+  await page.click('.esc-panel .esc-lobby');
+  await page.click('.esc-panel .primary');
+  await page.waitForFunction(() => __mk.escape.marks === 1, null, { timeout: 5000 });
+  await page.evaluate(() => { __mk.escape.close(); __mk.place(1.5, 10.5); });
+  await shot('hint-mark');
   await look('desk');
   if (!(await page.textContent('.esc-panel')).includes('NOTE three-seven')) throw new Error('the demo room\'s own clue is not shown');
   const ends = await page.evaluate(() => __mk.escape.state.run.ends_at);

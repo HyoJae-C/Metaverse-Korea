@@ -11,6 +11,7 @@
 // the room: core/escape-press.js.
 //
 // Downloaded when you walk into the escape café.
+import * as THREE from 'three';
 import { t, addStrings, getLanguage } from '../core/i18n.js';
 import { won } from '../core/money.js';
 import { newOpId } from '../core/wallet.js';
@@ -1030,14 +1031,44 @@ export function createEscapeRoom(game) {
     }));
     panel.append(btns, hint(t('escape.hintCost')));
   }
+  // What a hint points at is marked in the room itself (Yozi 2026-12-11:
+  // "a hint that only lights the next thing is no hint at all": the ✨ was
+  // on the button alone, seen only when already standing at the thing): a
+  // yellow marker floats over each, seen from across the room and through
+  // the furniture.
+  let marks = null, marked = '';
+  const markGeo = new THREE.OctahedronGeometry(0.17), markMat = new THREE.MeshBasicMaterial({ color: '#ffd43b', depthTest: false, transparent: true, opacity: 0.95 });
+  function markGlow() {
+    const scene = inside() ? game.interior.scene : null, L = room()?.layout;
+    const ids = scene && L ? [...glow].sort() : [], key = ids.join(',') + (scene ? '' : '-');
+    if (marks && (marks.parent !== scene || key !== marked)) { marks.parent?.remove(marks); marks = null; }
+    marked = key;
+    if (!ids.length) return;
+    if (!marks) {
+      marks = new THREE.Group();
+      for (const id of ids) {
+        const q = L.props.find((x) => x.id === id);
+        if (!q) continue;
+        const m = new THREE.Mesh(markGeo, markMat);
+        m.renderOrder = 999;
+        m.scale.y = 1.5;
+        m.userData.y = (game.interior.floorAt?.(q.x, q.z) || 0) + 2.05;
+        m.position.set(q.x, m.userData.y, q.z);
+        marks.add(m);
+      }
+      scene.add(marks);
+    }
+    const tt = Date.now() / 1000; // (they bob and turn: the prompt asks many times a second)
+    marks.children.forEach((m, i) => { m.rotation.y = tt * 2 + i; m.position.y = m.userData.y + Math.sin(tt * 3 + i) * 0.08; });
+  }
   function hintGlow() {
     glow.clear();
     const r = run();
-    if (!playing()) return;
+    if (!playing()) { markGlow(); return; }
     r.hint_lv?.forEach((lv, k) => {
       if (!lv || has(r.done, k)) return;
       for (const id of X ? X.hintProps?.(k, lv, r) || [] : k === 2 && lv >= 3 && r.reveal?.[2] ? [r.reveal[2]] : HINT_PROPS[k]) glow.add(id);
-    });
+    });    markGlow();
   }
   hintBtn.onclick = () => {
     const r = run();
@@ -1130,6 +1161,7 @@ export function createEscapeRoom(game) {
   function action(p) {
     const b = room();
     if (!b || pending) return null;
+    hintGlow(); // (the markers of a hint, kept and moved: this is asked every frame)
     const L = b.layout, r = run();
     if (near(p, L.desk, 3.4)) return { key: 'esc-desk', label: '🗝️ ' + t('escape.open'), run: () => { game.clerk?.ch.wave(); openDesk(); } };
     if (leaving && near(p, L.props.find((q) => q.id === 'backdoor'), 2.6)) return { key: 'esc-out', label: '🚪 ' + t('escape.wayOutGo'), run: walkOut };
@@ -1280,6 +1312,7 @@ export function createEscapeRoom(game) {
     // (tests)
     get closeup() { return closeup?.shown || null; },
     poke: () => !!closeup?.poke(),
+    get marks() { return marks?.children.length || 0; },
     haul: () => !!closeup?.haul(), get count() { return countEl?.textContent || null; },
     turn: (i, dir) => !!closeup?.turn(i, dir), get dial() { return view?.dial ? view.dial.digits.join('') : null; }, get dialNear() { return !!closeup?.near; },
     get net() { return netKey; }, setNet(k) { netKey = k; game.netRoom?.(k); }, // (tests: the team's own room)

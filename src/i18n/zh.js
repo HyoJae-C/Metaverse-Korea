@@ -1761,7 +1761,7 @@ export const ZH = {
   "escape.puz.7": "开动印刷机",
   "escape.puz.8": "出货账本",
   "escape.puz.9": "最后一把锁",
-  "escape.hint.glow": "现在值得调查的东西，按钮上会有 ✨。",
+  "escape.hint.glow": "要调查的东西上方飘着黄色的✨标记。环顾房间找找看。",
   "escape.hint.more": "下一个提示",
   "escape.hint.pick": "卡在哪个谜题了？",
   "escape.hint.how.0": "印版是左右反着刻的。照镜子看，再把4个数字输入书桌抽屉。",
