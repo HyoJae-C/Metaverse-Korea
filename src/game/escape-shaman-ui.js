@@ -9,6 +9,7 @@
 // (escape.shaman.* in src/i18n).
 import { DAYS, NUMS, ANIMALS, BRANCHES, STEMS, FIVE, SLOTS, CHARM_PROPS, MOVE_PROPS, SHOE_SPOTS, FLAG_MS, compose, jamo } from '../core/escape-shaman-rules.js';
 import { FLAG_HEX } from '../core/escape-shaman.js';
+import { MODELS } from './escape-shaman-closeup.js';
 
 const ORD = ['첫째', '둘째', '셋째', '넷째'];
 const ANIMAL_KO = ['쥐', '소', '범', '토끼', '용', '뱀', '말', '양', '원숭이', '닭', '개', '돼지'];
@@ -40,7 +41,7 @@ const STYLE = `
 .shm-cal span { padding: 5px 0; background: #efe6cf; color: #4a3520; border-radius: 4px; font-variant-numeric: tabular-nums; }
 .shm-note { display: inline-block; margin: 4px; padding: 8px 12px; background: #fff7d6; border-radius: 4px; box-shadow: 0 2px 0 rgba(0,0,0,.15); font-weight: 900; font-size: 18px; transform: rotate(-2deg); }
 .shm-note.off { background: #ddd; color: #888; font-weight: 600; font-size: 14px; }
-.shm-ring { position: relative; width: 230px; height: 230px; margin: 8px auto; border-radius: 50%; background: radial-gradient(#efe6cf 55%, #4e351f 56%); }
+.shm-ring { position: relative; width: 230px; height: 230px; margin: 8px auto; border-radius: 50%; background: radial-gradient(circle closest-side, #efe6cf 93%, #4e351f 94%); }
 .shm-ring span { position: absolute; width: 44px; margin: -22px 0 0 -22px; text-align: center; font-size: 13px; line-height: 1.1; font-weight: 800; color: #4a3520; }
 .shm-ring span b { display: block; font-size: 20px; font-family: serif; }
 .shm-ring span.top b { color: #c0392b; }
@@ -49,6 +50,8 @@ const STYLE = `
 .shm-sticks button.on { background: #c0392b; color: #fff; }
 .shm-charm { display: grid; grid-template-columns: repeat(3, 64px); gap: 4px; justify-content: center; margin: 8px 0; }
 .shm-charm button { width: 64px; height: 64px; border: 0; border-radius: 4px; background: #e9c75a; color: #b0251b; font: 900 30px serif; touch-action: manipulation; transition: transform .2s; }
+.shm-charm button.num { color: rgba(176, 37, 27, .72); font-family: 'Ma Shan Zheng', 'Brush Script MT', cursive, serif; font-style: italic; text-shadow: 1px 1px 2px rgba(120, 20, 10, .5), -2px 0 0 rgba(176, 37, 27, .2); }
+.shm-charm button.mark { color: rgba(176, 37, 27, .55); }
 .shm-charm button.gone { background: #5a4a3a; color: transparent; }
 .shm-plan { position: relative; width: 240px; height: 220px; margin: 10px auto; border: 6px solid #4e351f; background: #8a6a48; border-radius: 4px; }
 .shm-plan .door { position: absolute; bottom: -8px; left: 50%; width: 50px; margin-left: -25px; height: 10px; background: #e8dcc0; }
@@ -177,13 +180,14 @@ export function createUi(api) {
     local.turns ||= [...c.charm.turn];
     const g = el('div', 'shm-charm');
     const glyph = ['', '', '', '', '', ''];
-    c.charm.digits.forEach((d, i) => { glyph[i * 2] = NUMS[d - 1]; glyph[i * 2 + 1] = ['卍', '☰', '☷'][i]; });
+    // The three numbers on the top row, left to right; the marks below are only pattern.
+    c.charm.digits.forEach((d, i) => { glyph[i] = NUMS[d - 1]; glyph[i + 3] = ['卍', '☰', '☷'][i]; });
+    const done = local.turns.every((x) => x === 0);
     local.turns.forEach((turn, i) => {
-      const b = button(null, glyph[i], () => { local.turns[i] = (local.turns[i] + 1) % 4; api.redraw(); });
+      const b = button(i < 3 ? 'num' : 'mark', glyph[i], () => { local.turns[i] = (local.turns[i] + 1) % 4; api.redraw(); });
       b.style.transform = `rotate(${turn * 90}deg)`;
       g.append(b);
     });
-    const done = local.turns.every((x) => x === 0);
     return [hint('🧩 ' + T(done ? 'charmDone' : 'charmTurn')), g];
   }
   function compass(c) {
@@ -381,10 +385,16 @@ export function createUi(api) {
     const c = r.clue || {}, D = r.done;
     switch (id) {
       case 'calendar': return [calendar(c.calendar.start)];
-      case 'fortuneTable': return [notes(c), ...(ready(0) ? api.lock({ k: 0, min: 4, max: 4 }) : [hint('✓ ' + T('drawerOpen'))])];
+      case 'fortuneTable': return [notes(c), ...(ready(0) ? [hint('🔒 ' + T('drawerLock')), ...api.lock({ k: 0, min: 4, max: 8 })] : [hint('✓ ' + T('drawerOpen'))])];
       case 'zodiac': return [ring()];
       case 'sticks': return ready(1) ? sticks() : has(D, 1) ? [hint('✓ ' + T('sticksDone'))] : [hint(T('sticksLater'))];
-      case 'wardrobe': return has(D, 1) ? [hint('✓ ' + T('wardrobeOpen'))] : [hint('🔒 ' + T('wardrobeShut'))];
+      case 'wardrobe':
+        if (c.used?.wardrobe) return [hint('✓ ' + T('wardrobeOpen'))];
+        if (!has(D, 1)) return [hint('🔒 ' + T('wardrobeShut'))];
+        return [hint('🔒 ' + T('wardrobeKey')), row(button('primary', '🗝️ ' + T('useKey'), async () => {
+          const d = await act('use', { what: 'wardrobe' });
+          if (d?.got) api.toast('🧧 ' + T('wardrobeGot') + ' ' + T('checkBag'));
+        }))];
       case 'shrineDoor':
         if (!has(D, 1)) return [hint('🔒 ' + T('doorDial'))];
         return ready(2) ? [hint('🔒 ' + T('doorDial')), ...api.lock({ k: 2, min: 3, max: 3, keys: NUMS.slice(0, 9).map((h, i) => [String(i + 1), h]) })] : [hint('✓')];
@@ -405,12 +415,12 @@ export function createUi(api) {
   // On looking in: searching the room (charm pieces, what moved, the shoes).
   const look = async (id, r) => {
     const D = r.done;
-    const try1 = (CHARM_PROPS.includes(id) && has(D, 1)) || (MOVE_PROPS.includes(id) && has(D, 3)) || (SHOE_SPOTS.includes(id) && has(D, 6) && !has(D, 7));
+    const try1 = CHARM_PROPS.includes(id) || (MOVE_PROPS.includes(id) && has(D, 3)) || (SHOE_SPOTS.includes(id) && has(D, 6) && !has(D, 7));
     if (!try1 || (r.clue?.found || []).includes(id)) return SHOE_SPOTS.includes(id) && has(D, 6) ? '👞 ' + T('grownShoes') : null;
     const d = await api.act('search', { prop: id });
     if (!d.got) return SHOE_SPOTS.includes(id) ? '👞 ' + T('grownShoes') : MOVE_PROPS.includes(id) ? T('inPlace') : null;
     api.game.sfx?.reveal?.();
-    if (d.piece === 'charm') return '🧩 ' + T('foundCharm', { n: (r.clue?.charm?.pieces || 1) + 1 }) + ' ' + T('checkBag');
+    if (d.piece === 'charm') return '🧩 ' + T('foundCharm', { n: (r.clue?.charm?.pieces ?? 0) + 1 }) + ' ' + T('checkBag');
     if (d.piece === 'slip') return '📜 ' + T('foundSlip') + ' ' + T('checkBag');
     if (d.key) return '🗝️ ' + T('foundKey') + ' ' + T('checkBag');
     return null;
@@ -424,9 +434,11 @@ export function createUi(api) {
     const add = (...a) => { item(...a); any = true; };
     if (has(D, 0)) add('📒', 'clients', clients(c));
     if (has(D, 0)) add('📷', 'photo', ...(has(D, 3) ? [photo(c, api.layout()), hint(T('photoHow'))] : [hint(T('photoLater'))]));
-    if (has(D, 1) && !has(D, 2)) add('🧧', 'charm', ...charm(c));
-    if (has(D, 1)) add('🔥', 'matches', hint(T('matches')));
+    if (has(D, 1) && !c.used?.wardrobe) add('🗝️', 'potKey', hint(T('potKey')));
+    if (c.charm?.pieces && !has(D, 2)) add('🧧', 'charm', ...charm(c));
+    if (c.used?.wardrobe) add('🔥', 'matches', hint(T('matches')));
     if (has(D, 3)) add('🪭', 'fan', ...fan(c));
+    if (has(D, 6) && !c.used?.inner) add('🗝️', 'bellKey', hint(T('bellKey')));
     if (has(D, 3) && !has(D, 5)) add('📜', 'slip', slip(c));
     if (has(D, 5)) add('📕', 'diary', ...(has(D, 7) ? diary(c) : [hint('🔒 ' + T('diaryLocked'))]));
     if (has(D, 5) && !has(D, 8)) add('📜', 'slip', slip(c));
@@ -436,9 +448,14 @@ export function createUi(api) {
   // --- The doors and the circle ---------------------------------------------------
   const near = (p, q, d) => Math.hypot(p.x - q.x, p.z - q.z) < d;
   const action = (p, r, L) => {
-    const D = r.done;
-    if (!has(D, 2) && p.z > L.walls[1] && near(p, { x: 0, z: L.walls[1] }, 2.0)) return { key: 'shm-door1', label: '🔒 ' + T('doorShut'), run: () => api.toast(T('doorDial')) };
-    if (!has(D, 6) && p.z > L.walls[2] && p.z < L.walls[1] && near(p, { x: 0, z: L.walls[2] }, 2.0)) return { key: 'shm-door2', label: '🔒 ' + T('doorShut'), run: () => api.toast(T('door2Shut')) };
+    const D = r.done, c = r.clue;
+    // A door answers only right in front of it, so the lock beside it is easy to pick (Yozi 2026-12-11).
+    const front = (z) => Math.abs(p.x) < 0.9 && near(p, { x: 0, z }, 1.6);
+    if (!has(D, 2) && p.z > L.walls[1] && front(L.walls[1])) return { key: 'shm-door1', label: '🔒 ' + T('doorShut'), run: () => api.toast(T('doorLockSide')) };
+    if (p.z > L.walls[2] && p.z < L.walls[1] && front(L.walls[2])) {
+      if (has(D, 6) && !c?.used?.inner) return { key: 'shm-door2-key', label: '🗝️ ' + T('useKey'), run: () => api.act('use', { what: 'inner' }).then((d) => d?.got && api.toast('🚪 ' + T('innerOpen'))) };
+      if (!has(D, 6)) return { key: 'shm-door2', label: '🔒 ' + T('doorShut'), run: () => api.toast(T('door2Shut')) };
+    }
     if (ready(9) && r.clue?.born?.lit && near(p, L.circle, L.circle.r)) {
       const standing = r.clue.born.standing || [];
       return { key: 'shm-stand-' + standing.length, label: '⭕ ' + T('stand'), run: async () => {
@@ -459,8 +476,8 @@ export function createUi(api) {
     local.lastDone = D;
     const me = api.atMe();
     b.set({
-      open: [me.z > b.layout.walls[0] - 0.9, has(D, 2), has(D, 6)],
-      wardrobe: has(D, 1), chest: has(D, 5), drawer: has(D, 0),
+      open: [me.z > b.layout.walls[0] - 0.9, has(D, 2), !!c.used?.inner],
+      wardrobe: !!c.used?.wardrobe, chest: has(D, 5), drawer: has(D, 0),
       dark: now < local.darkUntil,
       flags: has(D, 3) ? Object.fromEntries(FIVE.map((_, i) => [i, c.shrine?.flags?.[i] ?? SLOTS.length - 1])) : c.shrine?.flags || {},
       lit: c.born?.lit || has(D, 9) ? 5 : 0,
@@ -484,7 +501,20 @@ export function createUi(api) {
     return false;
   };
   const HINT_AT = { 0: ['calendar', 'fortuneTable'], 1: ['zodiac', 'sticks'], 2: ['shrineDoor'], 3: ['generals', 'compass', 'flags'], 4: MOVE_PROPS.slice(0, 4), 5: ['book', 'chest'], 6: ['bell'], 7: SHOE_SPOTS, 8: ['diary', 'tablet'], 9: ['book', 'altar', 'circle'] };
-  const hintProps = (k, level, r) => (k === 4 && level >= 2 ? r.clue?.movedIds || [] : k === 7 && level >= 2 ? [r.clue?.shoes?.spot].filter(Boolean) : HINT_AT[k] || []);
+  // Hints, level 1 already points at the exact things: the moved things not yet
+  // looked into, the extra shoes, the charm's hiding places not yet searched.
+  const left = (ids, r) => ids.filter((id) => !(r.clue?.found || []).includes(id));
+  const hintProps = (k, level, r) => {
+    if (k === 2) return [...left(CHARM_PROPS, r), ...(r.clue?.used?.wardrobe ? [] : ['wardrobe']), ...(r.clue?.charm?.digits ? ['shrineDoor'] : [])];
+    if (k === 4) return left(r.clue?.movedIds || [], r);
+    if (k === 5) return ['book', 'chest', ...(r.clue?.slip && Object.values(r.clue.slip).some((v) => v == null) ? left(r.clue?.movedIds || [], r) : [])];
+    if (k === 7) return [r.clue?.shoes?.spot].filter(Boolean);
+    return HINT_AT[k] || [];
+  };
+  const hintWhere = (k, r) => {
+    const n = k === 2 ? r.clue?.charm?.pieces ?? 0 : k === 4 ? left(r.clue?.movedIds || [], r).length : 0;
+    return T('hint.where.' + k).replace('{n}', n);
+  };
   const reveal = (k, a) => {
     const show = (text) => el('div', 'esc-read', text);
     if (k === 1) return show(a.map((n) => NUMS[n - 1]).join(' · '));
@@ -521,7 +551,22 @@ export function createUi(api) {
     setTimeout(() => { b?.set({ out: true }); api.game.sfx?.door?.(); }, 2400);
     setTimeout(done, 4600);
   };
-  return { holds, look, bag, action, dress, solved, hintProps, reveal, tune, rush, finale };
+  // Close-ups (game/escape-shaman-closeup.js): what is open, and which number lock is its own wheels.
+  const closeup = (id, r) => {
+    const D = r?.done || 0;
+    switch (id) {
+      case 'fortuneTable': return { open: has(D, 0), dial: 0 };
+      case 'sticks': return { open: has(D, 1) };
+      case 'shrineDoor': return { open: has(D, 2) };
+      case 'flags': return { open: has(D, 3) };
+      case 'chest': return { open: has(D, 5), dial: 5 };
+      case 'bell': return { open: has(D, 6) };
+      case 'mirror': return { open: has(D, 8) };
+      case 'altar': return { open: !!r?.clue?.born?.lit || has(D, 9) };
+      default: return {};
+    }
+  };
+  return { holds, look, bag, action, dress, solved, hintProps, reveal, tune, rush, finale, models: MODELS, closeup, hintWhere };
 }
 
 // (tests: the name a set of blocks makes)

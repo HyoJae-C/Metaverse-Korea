@@ -3,17 +3,20 @@
 // Korean and easy Hanja (days of the week, numbers to twelve, the five
 // directions and colours, the twelve animals). 35 minutes, three rooms, ten
 // puzzles (bit k of a game's `done`):
-//   0 the calendar: four notes "Nth <weekday Hanja>" → the last digit of each
-//     date → the fortune table's drawer
+//   0 the calendar: four notes "Nth <weekday Hanja>" → the four dates written
+//     one after another (6, 13, 25, 5 → 613255) → the fortune table's drawer
 //   1 today's three clients and their zodiac animals → pull those numbered
-//     sticks (一…十二, in the animals' order, 子 = 1) → the wardrobe
-//   2 the torn charm's six pieces → its three Hanja numbers → the shrine door
+//     sticks (一…十二, in the animals' order, 子 = 1) → a key falls from the
+//     pot → it opens the wardrobe (act 'use')
+//   2 the torn charm's six pieces (five lie about from the start, one is in
+//     the wardrobe) → its three Hanja numbers → the shrine door
 //   3 the five directional flags: the painting names each general's colour
 //     and direction (東方靑帝 …), the compass says which wall is north
 //   4 the candles go out; four things have moved since the photo → each hides
 //     a piece of the birth slip
 //   5 the birth slip (月 日 時 in Hanja) and the twelve-hour table → the chest
 //   6 fold the fan: four Hanja numbers → ring the bell that many times each
+//     → a key drops from the bell → it opens the inner house (act 'use')
 //   7 one pair of shoes too many: the child's → the diary's key
 //   8 the diary's riddles (日+月 = 明 …) → the child's name, set in jamo
 //   9 light the five candles in the order of mutual generation (木→火→土→金→水),
@@ -110,7 +113,7 @@ export function makePuzzle(rnd = Math.random) {
   // 0: the calendar.
   const monthStart = int(0, 6, rnd);
   const notes = Array.from({ length: 4 }, () => ({ nth: int(1, 4, rnd), wd: int(0, 6, rnd) }));
-  const a0 = notes.map((x) => nthDate(monthStart, x.wd, x.nth) % 10).join('');
+  const a0 = notes.map((x) => nthDate(monthStart, x.wd, x.nth)).join(''); // (the dates as they are, one after another: 4 to 8 digits; Yozi 2026-12-11)
   // 1: three clients, three different animals, in the order they came.
   const clients = shuffle(CLIENT_NAMES, rnd).slice(0, 3).map((name) => ({ name, animal: 0 }));
   shuffle(ANIMALS.map((_, i) => i), rnd).slice(0, 3).forEach((a, i) => { clients[i].animal = a; });
@@ -163,10 +166,14 @@ export function cluesFor(p, done, me, n, { away = [], extra = {} } = {}) {
   const deal = (a) => a.map((x, i) => (mine(i) ? x : null));
   const out = { calendar: { start: p.monthStart }, notes: deal(p.notes), found: [...found] };
   if (has(done, 0)) out.clients = p.clients;
-  if (has(done, 1)) {
-    // The charm's numbers show only when all six pieces are in hand (one came from the wardrobe).
-    const got = p.charmHide.filter((x) => found.includes(x));
-    out.charm = { pieces: got.length + 1, turn: p.charmTurn, digits: got.length === 5 || has(done, 2) ? p.charm : null };
+  // Keys used: the stick pot's key opens the wardrobe, the bell's key the inner house.
+  const used = extra.used || {};
+  out.used = { wardrobe: !!used.wardrobe, inner: !!used.inner };
+  {
+    // Five charm pieces lie about from the start (search the room any time); the sixth is
+    // in the wardrobe. The numbers show only when all six are in hand.
+    const pieces = p.charmHide.filter((x) => found.includes(x)).length + (used.wardrobe ? 1 : 0);
+    out.charm = { pieces, turn: p.charmTurn, digits: pieces === 6 || has(done, 2) ? p.charm : null };
   }
   if (has(done, 2)) out.shrine = { generals: mine(0) ? GENERALS : null, north: mine(n - 1) ? p.north : null, flags: extra.flags || {} };
   if (has(done, 3)) {
@@ -198,13 +205,18 @@ export function act(p, { done, extra = {}, me, n, now }, what, arg = {}) {
       const prop = String(arg.prop || '');
       const found = extra.found || [];
       const add = (more = {}) => ({ extra: { ...extra, found: found.includes(prop) ? found : [...found, prop] }, got: true, ...more });
-      if (p.charmHide.includes(prop) && has(done, 1)) return add({ piece: 'charm' });
+      if (p.charmHide.includes(prop)) return add({ piece: 'charm' });
       if (p.moved.includes(prop) && has(done, 3)) {
         const all = p.moved.every((x) => x === prop || found.includes(x));
         return add({ piece: 'slip', set_done: all && ready(done, 4) ? 1 << 4 : 0 });
       }
       if (prop === p.shoe && ready(done, 7)) return add({ key: 'diary', set_done: 1 << 7 });
       return { got: false };
+    }
+    case 'use': { // a key at its lock: the stick pot's key → the wardrobe, the bell's key → the inner house
+      const lock = arg.what === 'wardrobe' ? 1 : arg.what === 'inner' ? 6 : -1;
+      if (lock < 0 || !has(done, lock)) return stage;
+      return { extra: { ...extra, used: { ...(extra.used || {}), [arg.what]: true } }, got: true };
     }
     case 'sticks': // pull three sticks, 1–12, in the clients' order
       if (!ready(done, 1)) return stage;

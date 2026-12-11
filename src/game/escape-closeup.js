@@ -330,6 +330,8 @@ export const CLOSEUPS = Object.keys(MODELS);
 // sound(name), pull(obj, set(k), down) for a part dragged by hand; a mesh's
 // userData.tap is run when it is tapped.
 export const KIT = { THREE, C, mat, geo, box, cyl, group, wheels };
+// (Rooms: import these by name. Importing KIT itself keeps all of three.js in the first download.)
+export { box, cyl, group, wheels };
 
 // The view: one canvas, kept from thing to thing. { sfx }: the game's sounds.
 export function createCloseup({ sfx, models = null }) {
