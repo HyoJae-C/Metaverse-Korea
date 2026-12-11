@@ -88,6 +88,17 @@ test('only the tricks it knows are offered, beside my own pet', async () => {
   assert.ok(sent.length === 0);
 });
 
+test('my pet\'s pat and tricks sit behind one button (Yozi 2026-12-07)', async () => {
+  const { bond } = bondGame((fn) => (fn === 'pet_bonds' ? { data: [{ pet: dog, pts: 250, today: 0 }] } : { data: null }));
+  await bond.load();
+  const pat = { key: 'pet:Bori', label: '🐾 pat', run: () => {} };
+  const m = bond.homeMenu({ mine: dog, kind: 'dog' }, pat, 'Bori');
+  assert.deepEqual(m.sub.map((a) => a.label), ['🐾 pat', '🎓 trick.sit', '🎓 trick.paw']);
+  assert.ok(m.label.startsWith('🐾 Bori') && m.label.endsWith('▸') && m.gid);
+  assert.equal(bond.homeMenu({ mine: dog, kind: 'dog', den: {} }, pat, 'Bori'), null, 'in its house: just the pat button');
+  assert.equal(bond.homeMenu({ mine: dog, kind: 'dog', trick: {} }, pat, 'Bori'), null, 'mid-trick');
+});
+
 test('a trick plays and ends with the pet back on the floor; a wrong one is refused', () => {
   const scene = new THREE.Scene();
   const game = { inventory: { has: (id) => id === dog || id === cat }, interior: { room: { w: 8, d: 10 }, collision: { blocked: () => false } } };
@@ -105,6 +116,25 @@ test('a trick plays and ends with the pet back on the floor; a wrong one is refu
     assert.ok(Number.isFinite(p.root.position.x + p.root.position.z + p.root.rotation.y));
     if (name === 'shoulder') assert.ok(top > 0.9, 'up on the shoulder');
   }
+});
+
+test('a cat rolls over above the floor, never through it', () => {
+  const game = { inventory: { has: (id) => id === cat }, interior: { room: { w: 8, d: 10 }, collision: { blocked: () => false } } };
+  const scene = new THREE.Scene();
+  const pets = homePets(game, { scene });
+  const c = pets.list.find((p) => p.kind === 'cat');
+  c.root.position.set(0, 0, 0);
+  assert.equal(pets.trick(c, 'roll', () => ({ x: 1, y: 0, z: 1, ry: 0 })), true);
+  const box = new THREE.Box3();
+  let low = Infinity;
+  for (let i = 0; i < 200 && c.trick; i++) {
+    pets.update(0.03, { x: 1, z: 1 });
+    c.root.updateMatrixWorld(true);
+    low = Math.min(low, box.setFromObject(c.body, true).min.y);
+  }
+  assert.equal(c.trick, null);
+  assert.ok(low > -0.01, 'lowest point ' + low.toFixed(3) + ' m');
+  assert.equal(c.body.position.x, 0); assert.equal(c.body.position.y, 0);
 });
 
 test('at 1000 a dog bows and a cat waves a paw at the door, then each is back on its feet', () => {

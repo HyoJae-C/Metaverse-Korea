@@ -5,6 +5,19 @@
 // language (繁體中文 is made from zh; a language left out reads the English).
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
+  { d: '2026-12-11', e: '🐾', t: {
+    en: "Your pet's pat and tricks are now one button that opens them all, and a cat rolls over on the floor",
+    ko: "반려동물 쓰다듬기와 묘기가 버튼 하나로 모였어요. 누르면 전부 펼쳐져요. 고양이도 이제 바닥 위에서 뒹굴어요",
+    ja: "ペットのなでる・芸がボタンひとつにまとまりました。押すと全部出ます。猫も床の上で転がるように",
+    zh: "宠物的抚摸和才艺合成一个按钮，点一下全部展开；猫咪打滚也不会再钻进地板了",
+    es: "Caricias y trucos de tu mascota en un solo botón, y el gato rueda sobre el suelo, no dentro",
+    fr: "Caresses et tours de votre animal sous un seul bouton, et le chat roule sur le sol, plus dedans",
+    id: "Elus dan trik hewanmu kini satu tombol, dan kucing berguling di atas lantai, tak menembusnya",
+    th: "ลูบและกลของสัตว์เลี้ยงรวมไว้ในปุ่มเดียว กดแล้วเห็นทั้งหมด แมวก็กลิ้งบนพื้นแล้ว ไม่จมลงไป",
+    vi: "Vuốt ve và trò của thú cưng gộp vào một nút, mèo lăn trên sàn chứ không xuyên sàn",
+    pt: "Carinho e truques do pet num só botão, e o gato rola sobre o chão, não dentro dele",
+    ar: "المداعبة وحيل حيوانك الأليف الآن في زر واحد، والقطة تتدحرج فوق الأرض لا داخلها",
+  } },
   { d: '2026-12-11', e: '☀️', t: {
     en: "Longer days in Seoul: a game day is now 4 hours, with the same 1-hour night. Lantern parade at 19:10 KST",
     ko: "서울의 낮이 길어졌어요: 게임 속 하루가 4시간, 밤은 그대로 1시간이에요. 연등행렬은 한국시간 19:10에 시작해요",
@@ -147,18 +160,5 @@ export const NEWS = [
     vi: "Tin nhắn bạn bè giờ giống app nhắn tin điện thoại: bong bóng vàng và trắng, có âm báo khi gửi và nhận",
     pt: "Mensagens de amigos agora parecem um app de celular: balões amarelos e brancos e som ao enviar ou receber",
     ar: "رسائل الأصدقاء الآن مثل تطبيق مراسلة على الهاتف: فقاعات صفراء وبيضاء وصوت عند الإرسال والاستلام",
-  } },
-  { d: '2026-12-08', e: '🔔', t: {
-    en: "Christmas carols on the street until 30 Dec (🎵 music on), and carol records at Pan Records in Seongsu",
-    ko: "12월 30일까지 거리에 크리스마스 캐롤(🎵로 음악 켜기). 성수 판 레코드의 캐롤 LP는 집 전축으로 틀어요",
-    ja: "12月30日まで街にクリスマスキャロル（🎵で音楽オン）。聖水パン・レコードのキャロルLPは家でかけられます",
-    zh: "12月30日前街上播放圣诞颂歌（点🎵开音乐）；圣水Pan唱片店的颂歌黑胶可以回家播放",
-    es: "Villancicos en la calle hasta el 30 dic. (🎵 música) y discos de villancicos en Pan Records, Seongsu",
-    fr: "Chants de Noël dans la rue jusqu'au 30 déc. (🎵 musique) et disques de Noël chez Pan Records, Seongsu",
-    id: "Lagu Natal di jalan sampai 30 Des (🎵 nyalakan musik), dan piringan lagu Natal di Pan Records Seongsu",
-    th: "เพลงคริสต์มาสบนถนนถึง 30 ธ.ค. (🎵 เปิดเพลง) และแผ่นเพลงคริสต์มาสที่ Pan Records ซองซู",
-    vi: "Nhạc Giáng Sinh trên phố đến 30/12 (🎵 bật nhạc), và đĩa nhạc Giáng Sinh ở Pan Records, Seongsu",
-    pt: "Músicas de Natal na rua até 30 de dez. (🎵 música) e discos de Natal na Pan Records, Seongsu",
-    ar: "ترانيم الميلاد في الشوارع حتى 30 ديسمبر (🎵 للموسيقى)، وأسطوانات الترانيم في Pan Records بسونغسو",
   } },
 ];
