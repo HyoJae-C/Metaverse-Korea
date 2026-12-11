@@ -39,7 +39,7 @@ export const SHAMAN_LAYOUT = {
   slots: SLOT_AT.map(([x, z]) => ({ x, z })),
   props: [
     // The front desk's room.
-    { id: 'notice', x: -5.7, z: 19.2 }, { id: 'bench', x: -4.2, z: 21.2 },
+    { id: 'notice', x: -5.7, z: 19.2 }, { id: 'board', x: 5.7, z: 20.6 }, { id: 'bench', x: -4.2, z: 21.2 },
     // The reading room.
     { id: 'fortuneTable', x: 0, z: 8.6 }, { id: 'calendar', x: 5.7, z: 10.6 }, { id: 'zodiac', x: -5.7, z: 7.4 },
     { id: 'sticks', x: 2.4, z: 5.2 }, { id: 'wardrobe', x: -5.2, z: 4.4 }, { id: 'shrineDoor', x: 1.4, z: 3.5 },
@@ -156,6 +156,8 @@ export function buildEscapeShaman(store, ROOM, EXIT) {
   block(-4.2, Z0 - 0.8, 2.7, 0.6);
   b.box(0.04, 1.3, 0.9, -W / 2 + 0.03, 1.6, 19.2, '#1d1d1f'); // the notice: horror, Korean and Hanja needed
   b.box(0.045, 1.1, 0.75, -W / 2 + 0.04, 1.6, 19.2, C.hanjiOld);
+  b.box(0.05, 1.0, 1.5, W / 2 - 0.03, 1.55, 20.6, C.woodDark); // the record board: the fastest teams
+  for (let i = 0; i < 3; i++) b.box(0.055, 0.22, 1.2, W / 2 - 0.04, 1.85 - i * 0.3, 20.6, C.hanjiOld);
   for (let i = 0; i < 4; i++) b.box(0.4, 0.4, 0.34, -W / 2 + 0.22, 0.25 + i * 0.42, 15.4, C.woodDark); // shoe cubbies
   block(-W / 2 + 0.25, 15.4, 0.5, 0.5);
 
