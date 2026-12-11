@@ -248,3 +248,13 @@ export const rules = {
   id: 'shaman', puzzles: PUZZLES, need: NEED, locks: LOCKS, mins: 35, fire: 5,
   makePuzzle, cluesFor, check, act,
 };
+
+// The room's words (src/i18n/escape/shaman/<lang>.js): only English and the
+// language in use come down (繁體 gets the simplified text; the frame turns it).
+const WORD_LANGS = ['en', 'ko', 'ja', 'zh', 'es', 'id', 'ar', 'vi', 'fr', 'th', 'pt'];
+export async function strings(lang) {
+  const l = lang === 'zht' ? 'zh' : lang;
+  const load = (x) => import(`../i18n/escape/shaman/${x}.js`).then((m) => m.default);
+  const [en, mine] = await Promise.all([load('en'), WORD_LANGS.includes(l) && l !== 'en' ? load(l) : null]);
+  return mine ? { en, [l]: mine } : { en };
+}
