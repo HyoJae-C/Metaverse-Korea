@@ -45,9 +45,11 @@ export const SEONGSU_LAYOUT = {
     { id: 'mannequin', x: 3.6, z: 8.3 }, { id: 'mannequin2', x: 3.6, z: 4.8 }, { id: 'fitting1', x: -5.3, z: 10.9 }, { id: 'fitting2', x: -3.8, z: 10.9 },
     { id: 'plant', x: 5.4, z: 11.5 }, { id: 'bags', x: 5.4, z: 4.0 }, { id: 'mirror', x: -5.8, z: 9.1 }, { id: 'standee', x: 1.7, z: 11.2 },
     { id: 'balloons', x: -1.9, z: 11.6 },
+    // the lobby: the record board (the frame's: the three fastest teams and my rank)
+    { id: 'board', x: -5.7, z: 13.1 },
     // B, the packing room
     { id: 'packing', x: 2.4, z: -2.6 }, { id: 'printer', x: 4.9, z: -0.8 }, { id: 'mdesk', x: -3.4, z: -2.3 },
-    { id: 'lockers', x: -5.5, z: -5.2 }, { id: 'aprons', x: 5.3, z: -5.6 }, { id: 'board', x: -5.8, z: -0.3 },
+    { id: 'lockers', x: -5.5, z: -5.2 }, { id: 'aprons', x: 5.3, z: -5.6 }, { id: 'staffboard', x: -5.8, z: -0.3 },
     { id: 'snacks', x: 3.2, z: -6.2 }, { id: 'water', x: 1.2, z: -6.3 }, { id: 'bubble', x: 5.4, z: -3.4 }, { id: 'door2', x: 0, z: -6.3 },
     // C, the stock room
     { id: 'stock', x: 0, z: -15.6 }, { id: 'panel', x: -5.6, z: -11.6 }, { id: 'truck', x: 4.6, z: -13.2 }, { id: 'ladder', x: 5.5, z: -15.8 },
@@ -160,8 +162,12 @@ export function buildEscapeSeongsu(store, ROOM, EXIT) {
   block(L.desk.x - 0.9, L.desk.z, 0.9, 3.4);
   b.box(2.4, 0.42, 0.5, -4, 0.21, Z0 - 0.5, C.wood);
   block(-4, Z0 - 0.5, 2.5, 0.6);
+  // The record board (the frame shows the night's fastest teams when it is looked into).
+  b.box(0.04, 1.1, 1.3, -W / 2 + 0.03, 1.65, 13.1, '#2b2430');
+  b.box(0.05, 0.14, 1.1, -W / 2 + 0.05, 2.05, 13.1, C.yellow);
+  for (const [i, c] of [C.yellow, C.white, C.pink].entries()) b.box(0.05, 0.1, 0.9 - i * 0.15, -W / 2 + 0.05, 1.78 - i * 0.22, 13.1, c);
   // A wall of BORI posters by the bench.
-  for (const [z, c] of [[13.4, C.pink], [14.6, C.mint], [15.8, C.yellow]]) {
+  for (const [z, c] of [[14.6, C.mint], [15.8, C.yellow]]) {
     b.box(0.02, 1.0, 0.8, -W / 2 + 0.03, 1.7, z, C.white);
     b.add(new THREE.CircleGeometry(0.26, 18), c, -W / 2 + 0.05, 1.78, z, { ry: Math.PI / 2 });
   }

@@ -63,6 +63,18 @@ try {
   if (await page.evaluate(() => __mk.escape.splash)) throw new Error('a title on walking into the shop');
   await shot('lobby');
   const L = await page.evaluate(() => __mk.escape.layout);
+  // The record board in the lobby: the fastest teams (offline: says so).
+  {
+    const q = L.props.find((x) => x.id === 'board');
+    await page.evaluate(([px, pz]) => __mk.place(px, pz), [q.x + 1.1, q.z]);
+    await page.waitForFunction(() => /🔍/.test(__mk.action() || ''), null, { timeout: 5000 });
+    await page.evaluate(() => __mk.act());
+    await page.waitForSelector('.esc-rank', { timeout: 5000 });
+    // (its words came with the room, not with the first download)
+    if (!(await page.textContent('.esc-panel')).includes('record board')) throw new Error('the room\'s words did not come with it');
+    await shot('board');
+    await page.evaluate(() => __mk.escape.close());
+  }
   // The desk: make a team (of one), start, pay.
   await actAt(L.desk.x - 2.4, L.desk.z, '🗝️');
   await page.click('.esc-panel .primary', { timeout: 15000 });

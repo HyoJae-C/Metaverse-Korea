@@ -138,3 +138,20 @@ test('the offline game plays it in the frame', async () => {
   v = (await k.state()).run;
   assert.equal(v.clue.order.length, 4);
 });
+
+test('the room\'s words come with it: every thing, puzzle and hint in every language', async () => {
+  const STRINGS = {};
+  for (const l of ['en', 'ko', 'ja', 'zh', 'es', 'fr', 'id', 'th', 'vi', 'pt', 'ar']) STRINGS[l] = (await import(`../src/i18n/escape/seongsu/${l}.js`)).default;
+  const { ESCAPE_ROOMS } = await import('../src/core/escape-rules.js');
+  const got = await (await ESCAPE_ROOMS.seongsu.load()).strings('zht');
+  assert.deepEqual(Object.keys(got).sort(), ['en', 'zh'], 'only English and the language in use come down');
+  const { SEONGSU_LAYOUT } = await import('../src/core/escape-seongsu.js');
+  const en = Object.keys(STRINGS.en);
+  const need = [...SEONGSU_LAYOUT.props.map((q) => 'escape.seongsu.prop.' + q.id), 'escape.seongsu.intro.name', 'escape.seongsu.intro.line', 'escape.seongsu.story',
+    ...Array.from({ length: 9 }, (_, k) => ['escape.seongsu.puz.' + k, 'escape.seongsu.hint.how.' + k]).flat()];
+  for (const k of need) assert.ok(STRINGS.en[k], k);
+  for (const [lang, s] of Object.entries(STRINGS)) for (const k of en) assert.ok(s[k], `${k} in ${lang}`);
+  const { STRINGS: ALL } = await import('../src/i18n/strings.js');
+  assert.ok(ALL.en['escape.seongsu.title'], 'the title stays in the language file');
+  assert.equal(Object.keys(ALL.en).filter((k) => k.startsWith('escape.seongsu.')).length, 1, 'only the title in the first download');
+});

@@ -24,13 +24,20 @@
 // Not in the first download: it comes with game/escape-room.js.
 
 export const ESCAPE = { fee: 5000, mins: 25, hints: 6, max: 4, waitMs: 2000, leverMs: 3000, soloLeverMs: 15000 };
+// The Seongsu room's words: English and the language in use only (zht reads zh).
+const SEONGSU_LANGS = ['en', 'ko', 'ja', 'zh', 'es', 'fr', 'id', 'th', 'vi', 'pt', 'ar'];
+function seongsuWords(lang) {
+  const l = lang === 'zht' ? 'zh' : lang;
+  const get = (x) => import(`../i18n/escape/seongsu/${x}.js`).then((m) => m.default, () => ({}));
+  return Promise.all([get('en'), l !== 'en' && SEONGSU_LANGS.includes(l) ? get(l) : null]).then(([en, mine]) => (mine ? { en, [l]: mine } : { en }));
+}
 // The rooms: the store each is in and its keepsake. Any room but the first
 // also has load(): () => import() of its own part, { rules, createUi }
 // (rules: see LocalRoomEscape; createUi: see roomApi in game/escape-room.js),
 // and its builder in core/interior.js (ESCAPE_BUILD).
 export const ESCAPE_ROOMS = {
   press: { store: 'eulji-press-escape', item: 'escape-press-proof' },
-  seongsu: { store: 'seongsu-popup-escape', item: 'escape-golden-bori', load: () => Promise.all([import('./escape-seongsu-rules.js'), import('../game/escape-seongsu-ui.js')]).then(([a, b]) => ({ rules: a.rules, createUi: b.createUi })) },
+  seongsu: { store: 'seongsu-popup-escape', item: 'escape-golden-bori', load: () => Promise.all([import('./escape-seongsu-rules.js'), import('../game/escape-seongsu-ui.js')]).then(([a, b]) => ({ rules: a.rules, createUi: b.createUi, strings: seongsuWords })) },
 };
 export const PUZZLES = 10;
 export const NEED = [0, 1, 2, 4, 4, 4, 4, 56, 64, 384];
