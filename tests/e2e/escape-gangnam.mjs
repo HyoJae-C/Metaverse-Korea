@@ -72,7 +72,14 @@ try {
     }
     throw new Error('could not reach ' + id);
   };
-  const type = async (digits) => { for (const d of String(digits)) await page.click(`.esc-keys button:text-is("${d}")`); };
+  // A number lock: on a thing with a close-up its own wheels are turned, else the pad.
+  const type = async (digits) => {
+    const want = String(digits);
+    if (await page.evaluate(() => __mk.escape.dial) == null) { for (const d of want) await page.click(`.esc-keys button:text-is("${d}")`); return; }
+    await page.evaluate((w) => { const cur = __mk.escape.dial; [...w].forEach((d, i) => { for (let j = (+d - +cur[i] + 10) % 10; j > 0; j--) __mk.escape.turn(i, 1); }); }, want);
+    if (await page.evaluate(() => __mk.escape.dial) !== want) throw new Error('the wheels do not read ' + want);
+  };
+  const closeShot = async (id) => { await page.waitForFunction((x) => (__mk.escape.closeup || '').startsWith(x), id, { timeout: 10000 }); await shot('close-' + id); if (shotDir && await page.isVisible('.esc-closeup button').catch(() => false) && (await page.textContent('.esc-closeup button')) === '↩') { await page.click('.esc-closeup button'); await shot('close-' + id + '-all'); await page.click('.esc-closeup button'); } };
   const open = () => page.click('.esc-panel .esc-btns .primary');
   const pool = (i) => page.locator('.esc-panel .gn-slots + .gn-row > *').nth(i).click();
 
@@ -81,6 +88,7 @@ try {
   await look('paintings');
   await shot('paintings');
   await look('desk');
+  await closeShot('desk');
   await type(c.notes.map((n) => c.frames.find((f) => f.color === n).count).join(''));
   await open();
   await until(1);
@@ -128,6 +136,7 @@ try {
   c = await clue();
   await look('magnifier');
   await look('easel');
+  await closeShot('easel');
   await type(c.restore.blanks.map((j) => c.restore.photo[j]).join(''));
   await open();
   await until(16);
@@ -136,6 +145,7 @@ try {
   const forger = c.badges.find((x) => x.color === c.cctv.color && x.in <= c.cctv.at && c.cctv.at <= x.out);
   await look('cctv');
   await look('terminal');
+  await closeShot('terminal');
   await type(forger.paddle);
   await open();
   await until(32);
@@ -143,8 +153,12 @@ try {
   c = await clue();
   const real = c.racks.findIndex((p, i) => p.detail === c.photo.value && p.size.join() === c.photo.size.join() && c.films[i].sketch);
   await look('racks');
-  await page.locator('.esc-panel .gn-press button').nth(0).click();
-  await page.locator('.esc-panel .gn-press button').nth(1).click();
+  await closeShot('racks');
+  // (the two handles pulled by hand: one drag on the picture, then the other)
+  if (!await page.evaluate(() => __mk.escape.haul())) throw new Error('the rack\'s handles do not move by hand');
+  await page.waitForFunction(() => Object.keys(__mk.escape.state.run.clue.state.p6).length === 1, null, { timeout: 5000 });
+  await page.waitForTimeout(1500);
+  if (!await page.evaluate(() => __mk.escape.haul())) throw new Error('the second handle does not move');
   await page.waitForFunction(() => __mk.escape.state.run.clue.state.rackOpen, null, { timeout: 5000 });
   await shot('racks');
   const ends = await page.evaluate(() => __mk.escape.state.run.ends_at);
@@ -169,17 +183,23 @@ try {
   // 9 The safe: the four clock hands.
   c = await clue();
   await look('safe');
+  await closeShot('safe');
   await type(c.hands.join(''));
   await open();
   await until(512);
   // 10 Crate it, cart it onto the stage, three strokes of the gavel.
   await look('crate');
   await page.click('.esc-panel button:has-text("📦")');
+  await closeShot('crate');
   await page.locator('.esc-panel .gn-press button').nth(0).click();
   await page.locator('.esc-panel .gn-press button').nth(1).click();
   await page.waitForFunction(() => __mk.escape.state.run.clue.state.onStage, null, { timeout: 5000 });
   await look('lectern');
-  for (let i = 0; i < 3; i++) { await page.click('.esc-panel button:has-text("🔨")'); await page.waitForTimeout(250); }
+  await closeShot('lectern');
+  // The first stroke by hand (a drag down on the gavel), the rest with the button.
+  if (!await page.evaluate(() => __mk.escape.haul())) throw new Error('the gavel does not move by hand');
+  await page.waitForFunction(() => __mk.escape.state.run.clue.state.strikes === 1, null, { timeout: 5000 });
+  for (let i = 0; i < 2; i++) { await page.click('.esc-panel button:has-text("🔨")'); await page.waitForTimeout(400); }
   await page.waitForSelector('.esc-splash.end', { timeout: 10000 });
   await shot('end');
   if (await page.evaluate(() => __mk.escape.state.run.state) !== 'clear') throw new Error('not out');

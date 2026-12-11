@@ -7,6 +7,7 @@
 //
 // Downloaded when you walk into the gallery, with the rules.
 import { GRID, SHAPES, traceLight } from '../core/escape-gangnam-rules.js';
+import { MODELS, live } from './escape-gangnam-closeup.js';
 
 const STYLE = `
 .gn-row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 10px 0; }
@@ -385,14 +386,59 @@ export function createUi(api) {
     },
     // Getting out: the gavel's third stroke, the stage lights up with the crate on it, then the result.
     finale(done) {
-      api.built()?.escape?.set({ open: { front: true, vault: true, lab: true, stage: true }, racks: true, safe: true, crate: true, out: true, beam: true });
+      // Getting out: the lot on the stage under three spots, the footlights flashing, the hammer's last word.
+      const b = api.built()?.escape;
+      b?.set({ open: { front: true, vault: true, lab: true, stage: true }, racks: true, safe: true, crate: true, out: true, beam: true, show: true });
+      api.game.sfx?.reveal?.();
       api.toast('🔨 SOLD!');
-      setTimeout(done, 2200);
+      setTimeout(() => api.toast('🖼️ ✨ ' + T('done.10')), 1600);
+      setTimeout(() => { b?.set({ show: false }); done(); }, 4200);
     },
     solved(k) {
       if (!SOLVED.includes(String(k))) return false;
       api.toast('✓ ' + T('done.' + k));
       return true;
+    },
+    // The gallery's own music (core/music.js recipes; only with music on):
+    // late-night cool jazz, soft keys over a walking bass and brushes; the
+    // last five minutes, the same key hurried, a ticking rim and an eighth hat.
+    tune: {
+      id: 'escape-gangnam', bpm: 84, swing: 1.5,
+      chords: [[57, 60, 64, 67], [62, 65, 69, 72], [55, 59, 62, 65], [60, 64, 67, 71]], chordVol: 0.05,
+      bass: [45, 50, 43, 48], walk: true,
+      kick: [], snare: [2, 6], brush: true, rim: [], hat: 'ride',
+      scale: [69, 72, 74, 76, 79, 81], melodyFrom: 8, melody: 0.3, lead: 'bell',
+    },
+    rush: {
+      id: 'escape-gangnam-rush', bpm: 132, swing: 1,
+      chords: [[57, 60, 64], [58, 62, 65], [57, 61, 64], [55, 58, 62]],
+      bass: [45, 46, 45, 43], octaveBass: true,
+      kick: [0, 4], snare: [2, 6], rim: [3, 7], hat: 'all',
+      scale: [69, 70, 72, 74, 76], melodyFrom: 8, melody: 0.35, lead: 'pluck',
+    },
+    // The close-ups (game/escape-gangnam-closeup.js): what each shows open, its lock, what the hand does.
+    models: MODELS,
+    closeup(id, r, playing) {
+      const d = r?.done || 0, st = clue(r).state || {};
+      const fresh = (key) => { const p = st[key] || {}, w = r?.n > 1 ? 3000 : 15000; return p[0] && Date.now() - p[0].at < w ? 1 : 0; }; // (a second hand takes the other spot)
+      const c = clue(r);
+      Object.assign(live, { frames: c.frames || null, badges: c.badges || null, squares: c.restore?.squares || null, board: c.board || null });
+      if (id === 'grid') live.update?.();
+      const drag = (done) => ({ label: '👆 ' + t('escape.drag'), done });
+      switch (id) {
+        case 'desk': return { open: has(d, 0), dial: 0 };
+        case 'easel': return { open: has(d, 4), dial: 4 };
+        case 'terminal': return { open: has(d, 5), dial: 5 };
+        case 'safe': return { open: has(d, 9), dial: 9 };
+        case 'racks': return { open: !!st.rackOpen || has(d, 6), doing: playing && api.ready(6) && !st.rackOpen ? drag(() => doing('handle', { spot: fresh('p6') })) : null };
+        case 'crate': return { open: !!st.onStage || has(d, 10), doing: playing && api.ready(10) && st.packed && !st.onStage ? drag(() => doing('lift', { spot: fresh('p10') })) : null };
+        case 'lectern': return { open: has(d, 10), doing: playing && st.onStage && !has(d, 10) ? drag(() => doing('strike')) : null };
+        case 'trash': return { open: has(d, 2) };
+        case 'cabinet': return { open: has(d, 4) };
+        case 'uv': return { open: has(d, 7) };
+        case 'grid': return { open: has(d, 3) };
+        default: return {};
+      }
     },
     hintProps: (k, level) => (level >= 1 ? HINT_PROPS[k] || [] : []),
     reveal: (k, a) => (k === 6 ? el('div', 'esc-read', SHAPE[a] || a) : null),
