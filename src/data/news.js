@@ -5,6 +5,19 @@
 // language (繁體中文 is made from zh; a language left out reads the English).
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
+  { d: '2026-12-12', e: '🐶', t: {
+    en: "New escape room in Seongsu: the night before BORI's pop-up opens. Easy, 20 minutes, alone or up to 4. On Yeonmujang-gil",
+    ko: "성수 방탈출 오픈: 보리 팝업 오픈 전날 밤. 쉬움, 20분, 혼자서도 4명까지. 연무장길에서",
+    ja: "聖水に脱出ゲーム：BORIのポップアップ開店前夜。かんたん・20分、一人でも4人まで。ヨンムジャン通りで",
+    zh: "圣水新密室：BORI快闪店开张前夜。简单，20分钟，一人或最多4人。在练武场街",
+    es: "Nueva sala de escape en Seongsu: la noche antes de abrir la tienda pop-up de BORI. Fácil, 20 minutos, solo o hasta 4",
+    fr: "Nouvel escape game à Seongsu : la veille de l'ouverture du pop-up BORI. Facile, 20 minutes, seul ou jusqu'à 4",
+    id: "Escape room baru di Seongsu: malam sebelum pop-up BORI buka. Mudah, 20 menit, sendiri atau sampai 4 orang",
+    th: "ห้องหลบหนีใหม่ที่ซองซู: คืนก่อนป๊อปอัป BORI เปิด ง่าย 20 นาที เล่นคนเดียวหรือได้ถึง 4 คน",
+    vi: "Phòng thoát hiểm mới ở Seongsu: đêm trước khi pop-up BORI khai trương. Dễ, 20 phút, một mình hoặc tới 4 người",
+    pt: "Nova sala de escape em Seongsu: a noite antes da pop-up da BORI abrir. Fácil, 20 minutos, sozinho ou até 4",
+    ar: "غرفة هروب جديدة في سونغسو: الليلة التي تسبق افتتاح متجر BORI المؤقت. سهلة، 20 دقيقة، وحدك أو حتى 4",
+  } },
   { d: '2026-12-11', e: '📜', t: {
     en: "Phones: missions show in full, and the guide ❓ is now in ⚙️ Settings",
     ko: "폰에서 미션 글이 끝까지 보여요. ❓ 가이드는 ⚙️ 설정 안으로",
@@ -147,18 +160,5 @@ export const NEWS = [
     vi: "Túi gọn hơn: đồ giống nhau chung một ô (×3), có tên dưới mỗi ô, lọc đồ ăn, đồ vật, quà",
     pt: "Bolsa organizada: coisas iguais dividem um espaço (×3), com nome embaixo e filtros por tipo",
     ar: "حقيبة أكثر ترتيبًا: الأشياء المتشابهة في خانة واحدة (×3) مع اسم تحت كل خانة وتصفية للطعام والأغراض والهدايا",
-  } },
-  { d: '2026-12-08', e: '🎄', t: {
-    en: "A big Christmas tree on Seongsu Square: hang one ornament a day with your name and a message",
-    ko: "성수 광장에 큰 크리스마스트리: 하루에 장식 하나, 내 이름과 메시지를 달아 모두 함께 꾸며요",
-    ja: "聖水広場に大きなクリスマスツリー：1日1個、名前とメッセージつきのオーナメントを飾ってみんなで飾りつけ",
-    zh: "圣水广场立起大圣诞树：每天挂一个带名字和祝福的装饰，大家一起装扮",
-    es: "Gran árbol de Navidad en la plaza de Seongsu: cuelga un adorno al día con tu nombre y un mensaje",
-    fr: "Grand sapin place de Seongsu : accroche une décoration par jour avec ton nom et un message",
-    id: "Pohon Natal besar di Alun-alun Seongsu: gantung satu hiasan sehari dengan nama dan pesanmu",
-    th: "ต้นคริสต์มาสใหญ่ที่ลานซองซู: แขวนของตกแต่งวันละชิ้นพร้อมชื่อและข้อความ มาตกแต่งด้วยกัน",
-    vi: "Cây thông Noel lớn ở quảng trường Seongsu: mỗi ngày treo một món kèm tên và lời nhắn",
-    pt: "Grande árvore de Natal na praça de Seongsu: pendure um enfeite por dia com seu nome e uma mensagem",
-    ar: "شجرة عيد ميلاد كبيرة في ساحة سونغسو: علّق زينة واحدة كل يوم باسمك ورسالة، وزيّنوها معًا",
   } },
 ];
