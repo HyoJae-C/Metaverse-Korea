@@ -32,7 +32,7 @@ export const HONGDAE_LAYOUT = {
   marks: [-4.5, -1.5, 1.5, 4.5].map((x) => ({ x, z: -13.6 })), // the band's spots, as you stand on the stage facing the crowd: left to right
   lamps: [-4.5, -1.5, 1.5, 4.5].map((x) => ({ x, z: -16.1 })),
   monitors: [-5.2, -3.1, -1, 1, 3.1, 5.2].map((x) => ({ x, z: -15.2 })),
-  parts: [{ x: -2.6, z: -11.4 }, { x: 0, z: -10.5 }, { x: 2.6, z: -11.4 }, { x: 0, z: -12.6 }], // the encore's keys, drums, guitar, mic
+  parts: [{ x: -2.6, z: -11.4 }, { x: 2.6, z: -10.5 }, { x: -1.8, z: -12.4 }, { x: 0, z: -12.6 }], // the encore's keys, drums, guitar, mic
   props: [
     // the bar
     { id: 'merch', x: -4.6, z: 19.6 }, { id: 'fridge', x: -6.4, z: 15.2 }, { id: 'flyers', x: -6.6, z: 17.6 }, { id: 'pillar', x: -1.8, z: 16.4 },
@@ -46,8 +46,8 @@ export const HONGDAE_LAYOUT = {
     { id: 'patch', x: -6.6, z: -3.4 }, { id: 'mixer', x: -4.4, z: -5.6 }, { id: 'records', x: 6.6, z: -6.2 }, { id: 'console', x: 2.6, z: -7.6 },
     { id: 'drumpad', x: -1.6, z: -7.7 }, { id: 'stagedoor', x: 1.3, z: -8.6 }, { id: 'extinguisher', x: -6.6, z: -8 }, { id: 'cueboard', x: 6.6, z: 1.2 },
     // the stage
-    { id: 'drums', x: 0, z: -10.5 }, { id: 'iem', x: -1.3, z: -10.0 }, { id: 'stickbag', x: 1.3, z: -10.0 }, { id: 'keys', x: -2.6, z: -11.4 },
-    { id: 'guitar', x: 2.6, z: -11.4 }, { id: 'mic', x: 0, z: -12.6 }, { id: 'plot', x: 6.6, z: -10.6 }, { id: 'lightboard', x: -6.3, z: -10.6 },
+    { id: 'drums', x: 2.6, z: -10.5 }, { id: 'iem', x: 4.5, z: -9.8 }, { id: 'stickbag', x: 3.9, z: -11.2 }, { id: 'keys', x: -2.6, z: -11.4 },
+    { id: 'guitar', x: -1.8, z: -12.4 }, { id: 'mic', x: 0, z: -12.6 }, { id: 'plot', x: 6.6, z: -10.6 }, { id: 'lightboard', x: -6.3, z: -10.6 },
     ...[-5.2, -3.1, -1, 1, 3.1, 5.2].map((x, i) => ({ id: 'mon' + i, x, z: -15.2 })),
     { id: 'curtain', x: 0, z: -17.2 },
   ],
@@ -289,35 +289,38 @@ export function buildEscapeHongdae(store, ROOM, EXIT) {
   crate(5.9, -8.1, 0.8, 0.6, 0.5, '#3a2a4a');
 
   // --- The stage --------------------------------------------------------------
-  // The drum kit on a riser: kick, snare, tom, floor tom, hi-hat and a cymbal.
-  b.box(2.6, 0.2, 1.8, 0, 0.1, -10.2, '#1c1a1a');
-  block(0, -10.35, 2.4, 1.3);
-  b.add(new THREE.CylinderGeometry(0.32, 0.32, 0.36, 18).rotateX(Math.PI / 2), '#8a1f2a', 0, 0.52, -10.3);
-  b.add(new THREE.CylinderGeometry(0.3, 0.3, 0.02, 18).rotateX(Math.PI / 2), C.cream, 0, 0.52, -10.49);
+  // The drum kit on a riser, off to the side so the way in from the stage
+  // door stays clear (Yozi 2026-12-11: "the way is blocked"): kick, snare,
+  // tom, floor tom, hi-hat and a cymbal.
+  const DK = 2.6;
+  b.box(2.6, 0.2, 1.8, DK, 0.1, -10.2, '#1c1a1a');
+  block(DK, -10.35, 2.4, 1.3);
+  b.add(new THREE.CylinderGeometry(0.32, 0.32, 0.36, 18).rotateX(Math.PI / 2), '#8a1f2a', DK, 0.52, -10.3);
+  b.add(new THREE.CylinderGeometry(0.3, 0.3, 0.02, 18).rotateX(Math.PI / 2), C.cream, DK, 0.52, -10.49);
   for (const [x, y, z, r, h, c] of [[-0.45, 0.72, -10.75, 0.17, 0.12, '#8a1f2a'], [0.25, 0.86, -10.1, 0.15, 0.14, '#8a1f2a'], [0.6, 0.5, -10.7, 0.2, 0.36, '#8a1f2a']]) {
-    b.add(new THREE.CylinderGeometry(r, r, h, 16), c, x, y, z);
-    b.add(new THREE.CylinderGeometry(r, r, 0.012, 16), C.cream, x, y + h / 2 + 0.006, z);
+    b.add(new THREE.CylinderGeometry(r, r, h, 16), c, DK + x, y, z);
+    b.add(new THREE.CylinderGeometry(r, r, 0.012, 16), C.cream, DK + x, y + h / 2 + 0.006, z);
   }
   for (const [x, y, z, r] of [[-0.75, 0.95, -10.6, 0.18], [0.75, 1.25, -10.0, 0.24]]) {
-    b.add(new THREE.CylinderGeometry(r, r * 0.95, 0.01, 18), '#d8b448', x, y, z);
-    b.add(new THREE.CylinderGeometry(0.012, 0.012, y - 0.2, 6), C.chrome, x, (y + 0.2) / 2, z);
+    b.add(new THREE.CylinderGeometry(r, r * 0.95, 0.01, 18), '#d8b448', DK + x, y, z);
+    b.add(new THREE.CylinderGeometry(0.012, 0.012, y - 0.2, 6), C.chrome, DK + x, (y + 0.2) / 2, z);
   }
-  b.add(new THREE.CylinderGeometry(0.18, 0.18, 0.06, 12), C.black, 0, 0.62, -9.75);
-  // The in-ear pack on a little case; the stick bag on the floor tom.
-  crate(-1.3, -10.0, 0.4, 0.3, 0.32, C.black, 0.2);
-  b.box(0.06, 0.1, 0.03, -1.3, 0.59, -10.0, C.grey);
-  b.box(0.12, 0.3, 0.04, 1.3, 0.55, -10.0, '#2f3a48');
-  for (const dx of [-0.03, 0.03]) b.box(0.015, 0.45, 0.015, 1.3 + dx, 0.6, -10.0, '#d9b48a');
+  b.add(new THREE.CylinderGeometry(0.18, 0.18, 0.06, 12), C.black, DK, 0.62, -9.75);
+  // The in-ear pack on a little case beside the riser; the stick bag at its back corner.
+  crate(4.5, -9.8, 0.4, 0.3, 0.32, C.black);
+  b.box(0.06, 0.1, 0.03, 4.5, 0.39, -9.8, C.grey);
+  b.box(0.12, 0.3, 0.04, 3.7, 0.35, -11.15, '#2f3a48');
+  for (const dx of [-0.03, 0.03]) b.box(0.015, 0.45, 0.015, 3.7 + dx, 0.4, -11.15, '#d9b48a');
   // The stage keyboard, the guitar on its stand by the amp, the mic stand, a bass.
   b.box(1.2, 0.1, 0.36, -2.6, 0.9, -11.4, C.black);
   for (let i = 0; i < 14; i++) b.box(0.07, 0.02, 0.2, -3.1 + i * 0.077, 0.96, -11.38, C.cream);
   for (const dx of [-0.45, 0.45]) b.box(0.04, 0.88, 0.04, -2.6 + dx, 0.44, -11.4, C.chrome, { rz: dx * 0.5 });
   block(-2.6, -11.4, 1.3, 0.5);
-  b.box(0.7, 0.6, 0.35, 3.4, 0.3, -11.6, C.black);
-  b.box(0.32, 0.5, 0.06, 2.6, 0.7, -11.4, '#c0392b', { rz: 0.1 });
-  b.box(0.06, 0.6, 0.04, 2.66, 1.2, -11.4, C.woodDark, { rz: 0.1 });
-  b.add(new THREE.CylinderGeometry(0.02, 0.02, 0.3, 6), C.chrome, 2.6, 0.25, -11.4);
-  block(3, -11.5, 1.4, 0.6);
+  b.box(0.7, 0.6, 0.35, -2.6, 0.3, -12.6, C.black);
+  b.box(0.32, 0.5, 0.06, -1.8, 0.7, -12.4, '#c0392b', { rz: 0.1 });
+  b.box(0.06, 0.6, 0.04, -1.74, 1.2, -12.4, C.woodDark, { rz: 0.1 });
+  b.add(new THREE.CylinderGeometry(0.02, 0.02, 0.3, 6), C.chrome, -1.8, 0.25, -12.4);
+  block(-2.2, -12.5, 1.4, 0.6);
   b.add(new THREE.CylinderGeometry(0.18, 0.22, 0.03, 12), C.black, 0, 0.015, -12.6);
   b.add(new THREE.CylinderGeometry(0.012, 0.012, 1.45, 6), C.chrome, 0, 0.73, -12.6);
   b.add(new THREE.SphereGeometry(0.045, 8, 6), C.grey, 0, 1.5, -12.65);
@@ -472,8 +475,11 @@ export function buildEscapeHongdae(store, ROOM, EXIT) {
     if (pos) {
       const mine = zoneOf(pos.z);
       mineZone = mine;
-      faceGroups.forEach((g, i) => { g.visible = i === mine; });
-      frameGroups.forEach((g, i) => { g.visible = mine <= i; });
+      // Every room's walls stay up: through an open door the rooms beyond are
+      // seen whole (Yozi 2026-12-11: "the walls are open, you see it all").
+      // The camera never leaves my room (camBlocked), so no wall is in its way.
+      faceGroups.forEach((g) => { g.visible = true; });
+      frameGroups.forEach((g) => { g.visible = true; });
       lids.forEach((m, i) => { m.visible = i > mine; });
       shut.visible = mine === 1 && !state.open[0];
       doors.forEach((d, i) => { d.hinge.visible = d.lamp.visible = mine <= i; });

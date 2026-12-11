@@ -140,6 +140,12 @@ try {
   await look('stagedoor');
   await keypad(c.pass.map((i) => c.digits[i]).join(''));
   await until(32);
+  // Through the open doors from the green room: the rooms beyond have their walls (Yozi 2026-12-11).
+  await page.evaluate(() => __mk.escape.close());
+  await page.evaluate(([z]) => __mk.goto(0, z + 3, Math.PI), [L.walls[1]]);
+  await shot('through-doors');
+  await page.evaluate(([z]) => __mk.goto(0, z + 1.5, Math.PI), [L.walls[2]]);
+  await shot('stage-door');
   await page.evaluate(([z]) => __mk.goto(0, z - 1.5, Math.PI), [L.walls[2]]);
   await shot('stage');
   c = await clue();
