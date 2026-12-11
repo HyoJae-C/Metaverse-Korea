@@ -1758,7 +1758,7 @@ export const ID = {
   "escape.puz.7": "Jalankan mesin cetak",
   "escape.puz.8": "Buku pengiriman",
   "escape.puz.9": "Kunci terakhir",
-  "escape.hint.glow": "Benda yang perlu diselidiki sekarang bertanda ✨ di tombol.",
+  "escape.hint.glow": "Tanda ✨ kuning melayang di atas benda yang perlu diselidiki. Cari di sekeliling ruangan.",
   "escape.hint.more": "Petunjuk berikutnya",
   "escape.hint.pick": "Teka-teki mana yang buntu?",
   "escape.hint.how.0": "Pelat diukir terbalik. Lihat di cermin, lalu masukkan 4 angka di laci meja.",

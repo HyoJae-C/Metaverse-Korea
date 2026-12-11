@@ -11,6 +11,7 @@
 // the room: core/escape-press.js.
 //
 // Downloaded when you walk into the escape café.
+import { Group, Mesh, MeshBasicMaterial, OctahedronGeometry } from 'three';
 import { t, addStrings, getLanguage } from '../core/i18n.js';
 import { won } from '../core/money.js';
 import { newOpId } from '../core/wallet.js';
@@ -923,7 +924,15 @@ export function createEscapeRoom(game) {
   }
   // The close-up: the thing drawn alone and large at the top of its panel
   // (game/escape-closeup.js, downloaded the first time one is looked into).
-  const CLOSEUPS = ['desk', 'cabinet', 'toolbox', 'typecase', 'machine', 'safe', 'fuse', 'cart'];
+  const CLOSEUPS = ['desk', 'cabinet', 'toolbox', 'typecase', 'machine', 'safe', 'fuse', 'cart', 'plate', 'mirror', 'inks', 'ledger', 'calendar', 'apron', 'radio', 'phone', 'trash'];
+  // What is written on a thing, drawn on its close-up too (what this player may see of it).
+  const shownOn = (id) => {
+    const r = run(), c = playing() && r.clue;
+    if (!c) return null;
+    if (id === 'plate' || id === 'mirror') return has(r.done, 0) ? null : c.plate;
+    if (id === 'inks') return ready(r.done, 4) ? c.tins.map((x) => x && { ink: x.ink, num: x.num, color: INK_COLOR[x.ink] }) : null;
+    return null;
+  };
   const DIALS = { desk: 0, cabinet: 1, toolbox: 3, safe: 8 }; // (the number lock on each, set on its wheels)
   const OPENED_BY = { desk: 0, cabinet: 1, toolbox: 3, typecase: 5, machine: 7, safe: 8 }; // (the puzzle that opens each)
   let closeup = null, closeupLoad = null;
@@ -957,7 +966,7 @@ export function createEscapeRoom(game) {
     // above; of another room by what its part says ({ open, dial: k, doing:
     // { label, done } }).
     const cu = X ? (X.models?.[q.id] ? X.closeup?.(q.id, run(), playing()) || {} : null)
-      : CLOSEUPS.includes(q.id) ? { open: openNow(q.id), dial: DIALS[q.id], step: STEP_AT[q.id] } : null;
+      : CLOSEUPS.includes(q.id) ? { open: openNow(q.id), dial: DIALS[q.id], step: STEP_AT[q.id], data: shownOn(q.id) } : null;
     if (cu) {
       // A number lock that can be tried now is set on the thing's own wheels.
       const r = run(), k = cu.dial, n = playing() && k != null && open(r.done, k) ? r.lens?.[k] : 0;
@@ -965,7 +974,7 @@ export function createEscapeRoom(game) {
       else if (view.dial?.k !== k || view.dial.digits.length !== n) view.dial = { k, digits: Array(n).fill(0) };
       const v = view;
       const what = cu.step, doing = cu.doing || (what && playing() && ready(r.done, 7) && r.step < 3 ? { label: '👆 ' + t('escape.drag'), done: () => doStep(what) } : null);
-      if (closeup) { panel.append(closeup.el); closeup.show(q.id, !!cu.open, v.dial && { n, digits: v.dial.digits, change: () => v.dial?.draw?.() }, doing); }
+      if (closeup) { panel.append(closeup.el); closeup.show(q.id, !!cu.open, v.dial && { n, digits: v.dial.digits, change: () => v.dial?.draw?.() }, doing, cu.data); }
       else loadCloseup();
     }
     panel.append(el('p', 'esc-story', t(tk('prop.' + q.id))));
@@ -1011,7 +1020,7 @@ export function createEscapeRoom(game) {
     const lv = r.hint_lv?.[k] || 0;
     view = { kind: 'hint', k };
     frame('💡 ' + t(tk('puz.' + k)));
-    if (lv >= 1) panel.append(hint('✨ ' + t('escape.hint.glow')));
+    if (lv >= 1) panel.append(hint('✨ ' + (X?.hintWhere?.(k, r) || t('escape.hint.glow')))); // (a room may say where in its own words)
     if (lv >= 2) panel.append(el('p', 'esc-story', t(tk('hint.how.' + k))));
     if (lv >= 3) {
       const a = r.reveal?.[k];
@@ -1030,14 +1039,44 @@ export function createEscapeRoom(game) {
     }));
     panel.append(btns, hint(t('escape.hintCost')));
   }
+  // What a hint points at is marked in the room itself (Yozi 2026-12-11:
+  // "a hint that only lights the next thing is no hint at all": the ✨ was
+  // on the button alone, seen only when already standing at the thing): a
+  // yellow marker floats over each, seen from across the room and through
+  // the furniture.
+  let marks = null, marked = '';
+  const markGeo = new OctahedronGeometry(0.17), markMat = new MeshBasicMaterial({ color: '#ffd43b', depthTest: false, transparent: true, opacity: 0.95 });
+  function markGlow() {
+    const scene = inside() ? game.interior.scene : null, L = room()?.layout;
+    const ids = scene && L ? [...glow].sort() : [], key = ids.join(',') + (scene ? '' : '-');
+    if (marks && (marks.parent !== scene || key !== marked)) { marks.parent?.remove(marks); marks = null; }
+    marked = key;
+    if (!ids.length) return;
+    if (!marks) {
+      marks = new Group();
+      for (const id of ids) {
+        const q = L.props.find((x) => x.id === id);
+        if (!q) continue;
+        const m = new Mesh(markGeo, markMat);
+        m.renderOrder = 999;
+        m.scale.y = 1.5;
+        m.userData.y = (game.interior.floorAt?.(q.x, q.z) || 0) + 2.05;
+        m.position.set(q.x, m.userData.y, q.z);
+        marks.add(m);
+      }
+      scene.add(marks);
+    }
+    const tt = Date.now() / 1000; // (they bob and turn: the prompt asks many times a second)
+    marks.children.forEach((m, i) => { m.rotation.y = tt * 2 + i; m.position.y = m.userData.y + Math.sin(tt * 3 + i) * 0.08; });
+  }
   function hintGlow() {
     glow.clear();
     const r = run();
-    if (!playing()) return;
+    if (!playing()) { markGlow(); return; }
     r.hint_lv?.forEach((lv, k) => {
       if (!lv || has(r.done, k)) return;
       for (const id of X ? X.hintProps?.(k, lv, r) || [] : k === 2 && lv >= 3 && r.reveal?.[2] ? [r.reveal[2]] : HINT_PROPS[k]) glow.add(id);
-    });
+    });    markGlow();
   }
   hintBtn.onclick = () => {
     const r = run();
@@ -1130,6 +1169,7 @@ export function createEscapeRoom(game) {
   function action(p) {
     const b = room();
     if (!b || pending) return null;
+    hintGlow(); // (the markers of a hint, kept and moved: this is asked every frame)
     const L = b.layout, r = run();
     if (near(p, L.desk, 3.4)) return { key: 'esc-desk', label: '🗝️ ' + t('escape.open'), run: () => { game.clerk?.ch.wave(); openDesk(); } };
     if (leaving && near(p, L.props.find((q) => q.id === 'backdoor'), 2.6)) return { key: 'esc-out', label: '🚪 ' + t('escape.wayOutGo'), run: walkOut };
@@ -1208,6 +1248,7 @@ export function createEscapeRoom(game) {
   //   solved(k) → true                  its own word when puzzle k is done (else "✓ puz.k")
   //   models { propId: (root, s, fx) => ({ fit, y }) }, closeup(propId, run, playing) → { open, dial: k, doing: { label, done } }
   //   hintProps(k, level, run) → [propIds] that glow, reveal(k, answer) → node
+  //   hintWhere(k, run) → the first step's line in the room's own words (optional)
   //   tune, rush                        music recipes (core/music.js)
   // Its words are escape.<room>.*: intro.name, intro.line, story, puz.<k>, hint.how.<k>, prop.<id>, item.<key>.
   const roomApi = {
@@ -1280,6 +1321,7 @@ export function createEscapeRoom(game) {
     // (tests)
     get closeup() { return closeup?.shown || null; },
     poke: () => !!closeup?.poke(),
+    get marks() { return marks?.children.length || 0; },
     haul: () => !!closeup?.haul(), get count() { return countEl?.textContent || null; },
     turn: (i, dir) => !!closeup?.turn(i, dir), get dial() { return view?.dial ? view.dial.digits.join('') : null; }, get dialNear() { return !!closeup?.near; },
     get net() { return netKey; }, setNet(k) { netKey = k; game.netRoom?.(k); }, // (tests: the team's own room)

@@ -1757,7 +1757,7 @@ export const ES = {
   "escape.puz.7": "Poner en marcha la prensa",
   "escape.puz.8": "El libro de salidas",
   "escape.puz.9": "La última cerradura",
-  "escape.hint.glow": "Lo que conviene investigar ahora muestra ✨ en el botón.",
+  "escape.hint.glow": "Una marca ✨ amarilla flota sobre lo que debes investigar. Búscala por la sala.",
   "escape.hint.more": "Siguiente pista",
   "escape.hint.pick": "¿En qué enigma te has atascado?",
   "escape.hint.how.0": "La plancha está grabada al revés. Mírala en el espejo y marca las 4 cifras en el cajón del escritorio.",
