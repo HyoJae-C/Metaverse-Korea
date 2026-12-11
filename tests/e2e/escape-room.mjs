@@ -327,6 +327,7 @@ try {
   // screens), played here in this room's walls. Two puzzles: a lock on the
   // desk, then a move of its own on the cabinet.
   await page.evaluate(() => __mk.escape.useRoom('demo', {
+    strings: { en: { 'escape.demo.intro.line': 'DEMO INTRO (its own text, come with the room)' } },
     rules: {
       id: 'demo', puzzles: 2, need: [0, 1], locks: [0], mins: 9, fee: 1000, fire: 4,
       makePuzzle: () => ({ ans: ['37', null] }),
@@ -344,6 +345,7 @@ try {
   }));
   const before2 = await page.evaluate(() => __mk.wallet.coins);
   await actAt(L.desk.x - 2.4, L.desk.z, '🗝️');
+  if (!(await page.textContent('.esc-panel')).includes('DEMO INTRO')) throw new Error('the room\'s own strings did not come with it');
   await page.click('.esc-panel .primary', { timeout: 15000 });
   await page.waitForSelector('.esc-team', { timeout: 10000 });
   await page.click('.esc-panel .sheet-x');

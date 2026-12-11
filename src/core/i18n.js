@@ -62,8 +62,17 @@ export function onLanguageChange(fn) {
   return () => listeners.delete(fn);
 }
 
+// Strings that come later, with the thing they belong to (an escape room's
+// own text arrives with the room, not with the first download): { en: {...},
+// ko: {...}, ... }. Looked up after the language's own file.
+const EXTRA = {};
+export function addStrings(packs) {
+  for (const [lang, strings] of Object.entries(packs || {})) EXTRA[lang] = Object.assign(EXTRA[lang] || {}, strings);
+}
+
 export function t(key, vars = {}) {
-  const s = STRINGS[current]?.[key] ?? (current === 'zht' && STRINGS.zh?.[key] ? s2t(STRINGS.zh[key]) : null) ?? STRINGS.en[key] ?? key;
+  const zh = current === 'zht' ? STRINGS.zh?.[key] ?? EXTRA.zh?.[key] : null;
+  const s = STRINGS[current]?.[key] ?? EXTRA[current]?.[key] ?? (zh ? s2t(zh) : null) ?? STRINGS.en[key] ?? EXTRA.en?.[key] ?? key;
   return s.replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? '');
 }
 

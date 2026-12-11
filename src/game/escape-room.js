@@ -11,7 +11,7 @@
 // the room: core/escape-press.js.
 //
 // Downloaded when you walk into the escape café.
-import { t } from '../core/i18n.js';
+import { t, addStrings } from '../core/i18n.js';
 import { won } from '../core/money.js';
 import { newOpId } from '../core/wallet.js';
 import { ESCAPE, ESCAPE_ROOMS, INKS, INK_COLOR, KEY_PROPS, PIECE_PROPS, PUZZLES, LocalEscape, LocalRoomEscape, SupabaseEscape, clockText, has, ready, readyIn } from '../core/escape-rules.js';
@@ -1210,7 +1210,7 @@ export function createEscapeRoom(game) {
     get open() { return !panel.hidden; },
     get roomId() { return roomId; },
     // (tests) play another room's part ({ rules, createUi }) in the room I stand in
-    useRoom(id, mod) { roomId = id; RULES = mod.rules; X = mod.createUi(roomApi); keeper = st = runId = null; closeup = closeupLoad = null; ESCAPE_ROOMS[id] ||= { store: '-', item: ESCAPE_ROOMS.press.item }; setDots(); return refresh(); },
+    useRoom(id, mod) { roomId = id; addStrings(mod.strings); RULES = mod.rules; X = mod.createUi(roomApi); keeper = st = runId = null; closeup = closeupLoad = null; ESCAPE_ROOMS[id] ||= { store: '-', item: ESCAPE_ROOMS.press.item }; setDots(); return refresh(); },
     close,
     action,
     // Walking in: a game I left is still running (or its keepsake is due).
@@ -1222,7 +1222,7 @@ export function createEscapeRoom(game) {
       const go = () => { if (!inside() || roomId !== id) return; setDots(); dress(); refresh(); };
       const load = ESCAPE_ROOMS[id].load;
       if (!load || X) go();
-      else load().then((m) => { if (roomId !== id) return; RULES = m.rules; X = m.createUi(roomApi); go(); }, () => game.toast(errText('network')));
+      else load().then((m) => { if (roomId !== id) return; addStrings(m.strings); RULES = m.rules; X = m.createUi(roomApi); go(); }, () => game.toast(errText('network')));
     },
     leave() {
       close();
