@@ -85,6 +85,11 @@ try {
   await page.click('.esc-pad .sheet-x');
   await page.evaluate(() => __mk.escape.close());
   const done = () => page.evaluate(() => __mk.escape.state.run.done);
+  // The shop's own Exit in a game asks "give up?" first (and keeps me in when I say no).
+  await page.evaluate(() => [...document.querySelectorAll('button')].find((b) => /Exit/.test(b.textContent) && b.offsetParent)?.click());
+  await page.waitForSelector('.esc-panel .esc-btns .chip', { timeout: 5000 });
+  await page.click('.esc-panel .primary'); // keep playing
+  if (!await page.evaluate(() => __mk.escape.state.run?.state === 'playing')) throw new Error('the Exit button ended the game without asking');
   // The game has its own music (when music is on), and the street's comes back after.
   if (!await page.evaluate(() => __mk.music().on)) await page.evaluate(() => document.getElementById('music-btn').click());
   await page.waitForFunction(() => __mk.music().on, null, { timeout: 5000 });

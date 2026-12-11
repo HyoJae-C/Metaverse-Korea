@@ -1259,7 +1259,13 @@ export function createEscapeRoom(game) {
         go();
       }).catch(() => { if (roomId === id) game.toast(errText('network')); });
     },
+    // The shop's own Exit in a game: the same "give up?" as the door (true: asked).
+    askQuit() { if (!playing()) return false; askQuit(); return true; },
     leave() {
+      // Out of the shop some other way with a game on (a taxi, a friend's call): that is giving up.
+      // The game does not follow me to the street or into another room (Yozi 2026-12-11: "I left
+      // Hongdae mid-game, went to Seongsu, and the clock was still running and I was let in").
+      if (playing()) { const id = run().id; store().leave(id).catch(() => {}); st = { ...st, run: null }; runId = null; game.toast('🏳️ ' + t('escape.quit.left')); }
       close();
       hideMemo();
       endSplash();

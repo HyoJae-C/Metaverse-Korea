@@ -1847,6 +1847,7 @@ export const PT = {
   "escape.quit.text": "A porta trancou atrás de você. Se sair agora, o jogo acaba para você e a taxa não é devolvida.",
   "escape.quit.yes": "Desistir",
   "escape.quit.no": "Continuar",
+  "escape.quit.left": "Você saiu da sala: essa partida acabou para você.",
   "escape.prop.toolbox": "Uma caixa de ferramentas vermelha com fechadura de números. Riscado na tampa: “Confira a prova primeiro.”",
   "escape.shaman.title": "Noite no santuário",
   "escape.hongdae.title": "O último show",
