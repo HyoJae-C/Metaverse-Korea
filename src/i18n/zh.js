@@ -354,6 +354,8 @@ export const ZH = {
   "lp.stop": "关掉音乐",
   "lp.play": "打开音乐",
   "coffee.drink": "喝",
+  "umb.open": "撑开",
+  "umb.close": "收起",
   "coffee.take": "拿走（测试期免费）",
   "coffee.got": "你拿到了{name}。点 ☕ 喝 来喝一口。",
   "coffee.sip": "咕嘟！还剩{n}口",

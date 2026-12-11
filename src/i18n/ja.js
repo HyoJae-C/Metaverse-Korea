@@ -354,6 +354,8 @@ export const JA = {
   "lp.stop": "音楽を止める",
   "lp.play": "音楽を流す",
   "coffee.drink": "飲む",
+  "umb.open": "開く",
+  "umb.close": "たたむ",
   "coffee.take": "受け取る（ベータ無料）",
   "coffee.got": "{name}を受け取りました。☕ 飲むで一口。",
   "coffee.sip": "ごくっ！あと{n}口",

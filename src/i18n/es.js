@@ -353,6 +353,8 @@ export const ES = {
   'lp.stop': 'Parar música',
   'lp.play': 'Poner música',
   'coffee.drink': 'Beber',
+  'umb.open': 'Abrir',
+  'umb.close': 'Cerrar',
   'coffee.take': 'Llevar (gratis en la beta)',
   'coffee.got': '¡Aquí tienes tu {name}! Toca ☕ Beber para dar un sorbo.',
   'coffee.sip': '¡Sorbo! Quedan {n}',

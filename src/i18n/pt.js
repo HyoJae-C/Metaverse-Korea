@@ -354,6 +354,8 @@ export const PT = {
   "lp.stop": "Parar a música",
   "lp.play": "Tocar música",
   "coffee.drink": "Beber",
+  "umb.open": "Abrir",
+  "umb.close": "Fechar",
   "coffee.take": "Pegar (grátis no beta)",
   "coffee.got": "Aqui está seu {name}! Toque em ☕ Beber para dar um gole.",
   "coffee.sip": "Gole! Faltam {n} goles",

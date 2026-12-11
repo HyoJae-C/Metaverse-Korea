@@ -352,6 +352,8 @@ export const TH = {
   'lp.stop': 'หยุดเพลง',
   'lp.play': 'เปิดเพลง',
   'coffee.drink': 'ดื่ม',
+  'umb.open': 'กาง',
+  'umb.close': 'หุบ',
   'coffee.take': 'รับไป (ฟรีช่วงเบต้า)',
   'coffee.got': 'นี่ {name} ของคุณ! แตะ ☕ ดื่ม เพื่อจิบ',
   'coffee.sip': 'จิบ! เหลืออีก {n} จิบ',

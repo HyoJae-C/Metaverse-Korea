@@ -354,6 +354,8 @@ export const AR = {
   'lp.stop': 'أوقف الموسيقى',
   'lp.play': 'شغّل الموسيقى',
   'coffee.drink': 'اشرب',
+  'umb.open': 'افتح',
+  'umb.close': 'اطوِ',
   'coffee.take': 'خذها (مجانًا في النسخة التجريبية)',
   'coffee.got': 'تفضّل {name}! اضغط ☕ اشرب لترتشف.',
   'coffee.sip': 'رشفة! بقيت {n} رشفات',

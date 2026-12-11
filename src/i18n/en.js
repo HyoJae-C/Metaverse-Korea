@@ -353,6 +353,8 @@ export const EN = {
   "lp.stop": "Stop music",
   "lp.play": "Play music",
   "coffee.drink": "Drink",
+  "umb.open": "Open",
+  "umb.close": "Fold",
   "coffee.take": "Take it (free in beta)",
   "coffee.got": "Here's your {name}! Tap ☕ Drink to sip.",
   "coffee.sip": "Sip! {n} sips left",

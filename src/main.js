@@ -247,6 +247,7 @@ import { createRoomTips } from './game/tips.js';
 import { parseTaxi } from './core/taxi-share.js';
 import { createDecor } from './game/decor.js';
 import { createBodyPillow } from './game/body-pillow.js';
+import { createUmbrella } from './game/umbrella.js';
 import { createClubs } from './game/clubs.js';
 import { createMusicCafe } from './game/music-cafe.js';
 import { createCarolMusic } from './game/carol-music.js';
@@ -2597,8 +2598,8 @@ function drink() {
 }
 $('drink-btn').onclick = drink;
 
-// Umbrella (from the convenience store): opens by itself outdoors on foot
-// when it rains or snows. Rain and snow slow walking and cycling a little;
+// Umbrella (from the convenience store): outdoors on foot when it rains or
+// snows, its ☂️ button opens it (game/umbrella.js). Rain and snow slow walking and cycling a little;
 // the umbrella keeps most of that off on foot.
 const UMB_KEY = 'mk.umbrella';
 // The umbrella lives in the bag (it used to be a flag of its own: move it in).
@@ -2607,7 +2608,12 @@ try {
 } catch { /* storage blocked */ }
 const hasUmbrella = () => bag.has('umbrella');
 // Seated too (a bench in the rain), but not under a parasol, lying down, or in a bumper car or duck boat.
-const umbrellaOpen = () => hasUmbrella() && outdoors() && !riding && !(seated && (seated.parasol || seated.lie || seated.bumper != null || seated.duck != null)) && WET.has(weather.kind); // (on a Han River park's lawn too)
+const umbrella = createUmbrella({
+  has: hasUmbrella, wet: () => WET.has(weather.kind),
+  can: () => outdoors() && !riding && !(seated && (seated.parasol || seated.lie || seated.bumper != null || seated.duck != null)) && WET.has(weather.kind), // (on a Han River park's lawn too)
+});
+let umbrellaUp = false; // (set once a frame by umbrella.update())
+const umbrellaOpen = () => umbrellaUp;
 const wxSpeed = () => (mode !== 'street' || isCar(riding) ? 1 : weatherSpeed(weather.kind, { bike: !!riding, umbrella: umbrellaOpen() }));
 function buyUmbrella(product) {
   if (hasUmbrella()) return;
@@ -2623,7 +2629,7 @@ if (held) setHeld(held);
 if (held?.kind === 'book') bag.removeKind('book'); // one library book out at a time: the one in hand
 
 // Put what's in my hand into the bag, and take things back out.
-const UMB_DESC = { en: 'Opens by itself outdoors when it rains or snows.', ko: '밖에서 비나 눈이 오면 저절로 펴져요.', ja: '外で雨や雪が降ると自動で開きます。', zh: '在外面下雨或下雪时会自动撑开。' };
+const UMB_DESC = { en: 'Outdoors in rain or snow, tap ☂️ to open it.', ko: '밖에서 비나 눈이 오면 ☂️ 버튼으로 펴요.', ja: '外で雨や雪のとき、☂️ で開きます。', zh: '在外面下雨或下雪时，点 ☂️ 撑开。' };
 const UMB_NAME = { en: 'Umbrella', ko: '우산', ja: '傘', zh: '雨伞' };
 const BOOK_DESC = { en: 'Hold it and sit down to read.', ko: '손에 들고 앉으면 읽을 수 있어요.', ja: '手に持って座ると読めます。', zh: '拿在手上坐下就能读。' };
 const DRINK_DESC = { en: '{n} sips left.', ko: '{n}모금 남았어요.', ja: '残り{n}口。', zh: '还剩{n}口。' };
@@ -8076,7 +8082,8 @@ renderer.setAnimationLoop((now) => {
     if (THRILL_RIDES.has(ride.kind)) rideThrill.update(dt, ride.kind, rideClock(), rideFxSoft, ride.view === 'first'); // (the swing's and the drop's speed)
   }
   const tSec = timer.getElapsed();
-  me.setUmbrella(umbrellaOpen());
+  umbrellaUp = umbrella.update();
+  me.setUmbrella(umbrellaUp);
   if (!outdoors()) snowUniform.value = 0; // (no snow indoors, even on a material the street shares; a Han River park's lawn is outdoors)
   else if (snowUniform.value > 0 && tSec > snowCoverAt) { coverScene(scene); snowCoverAt = tSec + 10; }
   if (mode === 'street') {

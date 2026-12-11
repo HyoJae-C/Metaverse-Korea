@@ -354,6 +354,8 @@ export const VI = {
   'lp.stop': 'Tắt nhạc',
   'lp.play': 'Bật nhạc',
   'coffee.drink': 'Uống',
+  'umb.open': 'Mở ô',
+  'umb.close': 'Gập ô',
   'coffee.take': 'Lấy (miễn phí bản beta)',
   'coffee.got': '{name} của bạn đây! Chạm ☕ Uống để nhấp một ngụm.',
   'coffee.sip': 'Nhấp một ngụm! Còn {n} ngụm',

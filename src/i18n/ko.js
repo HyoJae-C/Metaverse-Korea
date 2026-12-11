@@ -354,6 +354,8 @@ export const KO = {
   "lp.stop": "음악 끄기",
   "lp.play": "음악 켜기",
   "coffee.drink": "마시기",
+  "umb.open": "펴기",
+  "umb.close": "접기",
   "coffee.take": "받기 (베타 무료)",
   "coffee.got": "{name}를 받았어요. ☕ 마시기를 눌러 마셔요.",
   "coffee.sip": "꿀꺽! {n}모금 남았어요",

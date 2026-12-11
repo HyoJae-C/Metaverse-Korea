@@ -354,6 +354,8 @@ export const ID = {
   'lp.stop': 'Hentikan musik',
   'lp.play': 'Putar musik',
   'coffee.drink': 'Minum',
+  'umb.open': 'Buka',
+  'umb.close': 'Lipat',
   'coffee.take': 'Ambil (gratis selama beta)',
   'coffee.got': 'Ini {name} kamu! Ketuk ☕ Minum untuk menyeruput.',
   'coffee.sip': 'Sruput! Sisa {n} teguk',
