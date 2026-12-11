@@ -262,7 +262,7 @@ function makeBarbell() {
 }
 // A small dumbbell for curls, held in each hand (hand bones scale things up 1.8x).
 // The left arm holding an open umbrella (bone rotations, set over the clip).
-const UMB_ARM = { arm: [-1.0, 0, 0], fore: [0, 0, -1.2] };
+const UMB_ARM = { arm: [-1.2, 0, -0.4], fore: [-1.5, 0, 0] };
 // Hairdresser's scissors, held in the right hand while snipping.
 function makeScissors() {
   const g = new THREE.Group();
@@ -1192,7 +1192,7 @@ export async function attachModel(look, { root, body, headAcc, bodyAcc }) {
           if (f) f.rotation.set(f.rotation.x + r[0] * amt, f.rotation.y + r[1] * amt, f.rotation.z + r[2] * amt);
         }
       }
-      if (umbrellaUp && !moves) { // the umbrella: upper arm out and forward, forearm up, the hand beside the head
+      if (umbrellaUp && !moves) { // the umbrella: the hand in front of the chest on the handle
         const U = globalThis.__umb || UMB_ARM; // debug: tune live
         const a = dBones.armL, f = dBones.foreL;
         for (const [b, r] of [[a, U.arm], [f, U.fore]]) {
