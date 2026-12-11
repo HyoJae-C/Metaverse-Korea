@@ -2942,6 +2942,19 @@
       "products": []
     },
     {
+      "id": "bukchon-shrine-escape",
+      "category": "play",
+      "workshop": "escape",
+      "escapeRoom": "shaman",
+      "size": "escape-shaman",
+      "front": "hanok",
+      "at": [-1556.6, -944.6], "district": "bukchon",
+      "name": { "en": "Night at the Shrine Escape Room", "ko": "신당의 밤 방탈출", "ja": "神堂の夜 脱出ゲーム", "zh": "神堂之夜密室逃脱" },
+      "tagline": { "en": "Horror escape room in a closed fortune-teller's house. Korean and basic Hanja needed. 1 to 4 players, 35 minutes", "ko": "공포 방탈출: 문 닫은 점집. 한국어와 쉬운 한자가 필요해요. 1~4명, 35분", "ja": "ホラー脱出ゲーム：閉ざされた占いの家。韓国語とやさしい漢字が必要。1〜4人、35分", "zh": "恐怖密室：关门的算命屋。需要韩语和简单汉字。1～4人，35分钟" },
+      "colors": { "sign": "#2a1712", "awning": "#e9c75a", "accent": "#efe6cf" },
+      "products": []
+    },
+    {
       "id": "bitdam-hanji",
       "category": "lifestyle",
       "size": "small",

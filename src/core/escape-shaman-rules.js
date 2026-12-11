@@ -53,8 +53,8 @@ export const FIVE = [
 ];
 export const GENERALS = { E: '東方靑帝', S: '南方赤帝', C: '中央黃帝', W: '西方白帝', N: '北方黑帝' };
 export const SLOTS = ['wall0', 'wall1', 'wall2', 'wall3', 'centre']; // walls clockwise from the door's
-export const CHARM_PROPS = ['table', 'cushions', 'riceTray', 'coins', 'tv', 'phone', 'lamp', 'shoeShelf']; // (five hide a piece; the sixth is in the wardrobe)
-export const MOVE_PROPS = ['incense', 'fruit', 'riceCakes', 'bell', 'knives', 'drum', 'janggu', 'hanji', 'radio', 'mirror', 'candleBox', 'bowl'];
+export const CHARM_PROPS = ['cushions', 'riceTray', 'coins', 'tv', 'phone', 'lamp', 'shoeShelf', 'kettle']; // (five hide a piece; the sixth is in the wardrobe)
+export const MOVE_PROPS = ['incense', 'fruit', 'riceCakes', 'gong', 'knives', 'drum', 'janggu', 'hanji', 'radio', 'candleBox', 'bowl', 'mat'];
 export const SHOE_SPOTS = ['step0', 'step1', 'step2', 'step3', 'step4', 'step5'];
 // Names made only of easy Hanja, each with its riddle (game/escape-shaman-ui.js has the words).
 export const NAMES = [
@@ -172,12 +172,13 @@ export function cluesFor(p, done, me, n, { away = [], extra = {} } = {}) {
   if (has(done, 3)) {
     // The photo in three parts (left, middle, right); each moved thing hides a piece of the slip: year, month, day, hour.
     out.photo = deal([0, 1, 2]);
+    out.movedIds = p.moved; // (what moved is plain to see in the room: the photo says where each stood)
     const got = (i) => has(done, 4) || found.includes(p.moved[i]);
     const { stem, branch, month, day, si } = p.slip;
     out.slip = { year: got(0) ? [stem, branch] : null, month: got(1) ? month : null, day: got(2) ? day : null, si: got(3) ? si : null };
     out.fan = mine(0) ? p.fan : null;
   }
-  if (has(done, 6)) out.shoes = { step: extra.shoeStep || 0 };
+  if (has(done, 6)) out.shoes = { step: extra.shoeStep || 0, spot: p.shoe }; // (the shoes are there to count)
   if (has(done, 5) && has(done, 7)) out.diary = { pages: deal([p.nameHanja[0], p.nameHanja[1], 'story']), tiles: p.tiles };
   if (has(done, 8)) out.born = { day: p.born, lines: deal([0, 1, 2, 3, 4]), lit: !!extra.lit, standing: Object.keys(extra.yard || {}).map(Number) };
   return out;

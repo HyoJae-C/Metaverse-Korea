@@ -265,6 +265,20 @@ export const FURNITURE = [
       box(g, 0.04, 0.5, 0.03, 0, 0.25, -0.1, '#2b2c30').rotation.x = 0.35; // the stand at the back
       box(g, 0.4, 0.02, 0.08, 0, 0.01, 0.02, '#2b2c30');
     } },
+  // Night at the Shrine's keepsake: a framed charm, yellow paper and red ink (a made-up charm, no real one's words).
+  { id: 'escape-shaman-charm', emoji: '🧧', item: 'escape-shaman-charm', size: [0.4, 0.26], name: { en: 'Night at the Shrine charm frame', ko: '신당의 밤 부적 액자', ja: '神堂の夜 お札の額', zh: '神堂之夜 符纸画框' },
+    build(g) {
+      const f = new THREE.Group();
+      f.position.set(0, 0.36, 0.02);
+      f.rotation.x = -0.14;
+      g.add(f);
+      box(f, 0.32, 0.62, 0.03, 0, 0, 0, '#3a2a1e'); // a dark wood frame
+      box(f, 0.26, 0.56, 0.005, 0, 0, 0.017, '#e9c75a'); // the yellow paper
+      for (const [y, w] of [[0.2, 0.16], [0.1, 0.04], [0.02, 0.18], [-0.08, 0.06], [-0.18, 0.14]]) box(f, w, 0.03, 0.004, 0, y, 0.02, '#c0392b'); // red strokes
+      box(f, 0.03, 0.42, 0.004, 0, 0.0, 0.021, '#c0392b');
+      box(g, 0.04, 0.5, 0.03, 0, 0.25, -0.1, '#3a2a1e').rotation.x = 0.35;
+      box(g, 0.3, 0.02, 0.08, 0, 0.01, 0.02, '#3a2a1e');
+    } },
   // Lamps from the lighting shops on Cheonggyecheon-ro (stores.json
   // "furniture"): only once you've bought one. Shades glow (unlit material).
   ...LAMPS.map(([id, emoji, size, name, build]) => ({ id, emoji, item: id, size, name, build })),
@@ -452,7 +466,7 @@ export function buildFurniture(id, { off = false, dress = '' } = {}) {
 // Small things can stand on a table, desk or chest (Yozi 2026-11-16): the
 // tops (height in metres) and the pieces small enough to go on them.
 export const TOPS = { table: 0.65, desk: 0.71, 'f-wood-table': 0.755, 'f-tea-table': 0.32, 'f-bandaji': 0.7, 'f-low-table': 0.405 };
-const SMALL = new Set(['escape-press-proof', 'lamp-lotus', 'lamp-moon', 'lamp-mushroom', 'lamp-star', 'lamp-neon-heart', 'lamp-neon-hi', 'lamp-desk', 'lamp-lava', 'lamp-bulb', 'lamp-candle',
+const SMALL = new Set(['escape-press-proof', 'escape-shaman-charm', 'lamp-lotus', 'lamp-moon', 'lamp-mushroom', 'lamp-star', 'lamp-neon-heart', 'lamp-neon-hi', 'lamp-desk', 'lamp-lava', 'lamp-bulb', 'lamp-candle',
   'plush-simurugi', 'plush-mongle', 'plush-bear', 'plush-mandu', 'plush-bear-small', 'f-radio', 'f-gyeongdae', 'plant-orchid', 'plant-flytrap', 'plant-succulents', 'plant-barrel', 'f-microwave']);
 export const isSmall = (id) => SMALL.has(id) || isBodyPillow(id) || !!photoOfFrame(id);
 // The piece's place in a surface's own frame (x right, z front).

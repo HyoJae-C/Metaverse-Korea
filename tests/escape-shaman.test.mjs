@@ -136,3 +136,14 @@ test('shaman: jamo round trip', () => {
   assert.deepEqual(R.SI_START.slice(0, 2), [23, 1]);
   assert.equal(R.SI_START[6], 11);
 });
+
+test('shaman room: every thing to look into stands apart, and every puzzle prop is there', async () => {
+  const { SHAMAN_LAYOUT: L } = await import('../src/core/escape-shaman.js');
+  const ids = L.props.map((p) => p.id);
+  assert.equal(new Set(ids).size, ids.length);
+  for (const id of [...R.CHARM_PROPS, ...R.MOVE_PROPS, ...R.SHOE_SPOTS, 'fortuneTable', 'sticks', 'wardrobe', 'shrineDoor', 'compass', 'flags', 'generals', 'bell', 'chest', 'diary', 'tablet', 'altar', 'mirror', 'circle', 'gate']) assert.ok(ids.includes(id), id);
+  for (let i = 0; i < L.props.length; i++) for (let j = i + 1; j < L.props.length; j++) {
+    const a = L.props[i], c = L.props[j];
+    assert.ok(Math.hypot(a.x - c.x, a.z - c.z) >= 1.05, `${a.id} and ${c.id} too close`);
+  }
+});
