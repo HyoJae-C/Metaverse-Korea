@@ -765,6 +765,7 @@ export const ES = {
   'map.favSpot': 'Mi sitio',
   'map.favNear': 'Cerca de {name}',
   'map.favFull': 'Mis lugares está lleno ({n}). Quita uno primero.',
+  'map.peekWalk': 'Ir a pie',
   'guide.to': '{label} · {m} m',
   'guide.arrived': 'Has llegado a {label}',
   'cat.cafe': 'Cafetería',

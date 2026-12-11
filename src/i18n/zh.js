@@ -766,6 +766,7 @@ export const ZH = {
   'map.favSpot': '我保存的地方',
   'map.favNear': '{name}附近',
   'map.favFull': '我的地点已满（{n}个）。请先移除一个。',
+  'map.peekWalk': '步行前往',
   'guide.to': '{label} · {m} 米',
   'guide.arrived': '已到达{label}',
   'cat.cafe': '咖啡馆',

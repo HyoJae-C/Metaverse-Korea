@@ -5,6 +5,19 @@
 // language (繁體中文 is made from zh; a language left out reads the English).
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
+  { d: '2026-12-11', e: '📍', t: {
+    en: "Map search: tap a place to see where it is first, then walk or take a taxi",
+    ko: "지도 검색: 장소를 누르면 어디 있는지 먼저 보여 줘요. 그다음 걸어가기나 택시를 고르세요",
+    ja: "地図検索：場所をタップすると、まずどこにあるか表示。そのあと歩くかタクシーを選べます",
+    zh: "地图搜索：点一个地点会先显示它在哪里，再选择步行或打车",
+    es: "Búsqueda en el mapa: toca un lugar y verás primero dónde está; luego ve a pie o en taxi",
+    fr: "Recherche sur la carte : touchez un lieu pour voir d'abord où il est, puis allez-y à pied ou en taxi",
+    id: "Cari di peta: ketuk tempat untuk melihat lokasinya dulu, lalu jalan kaki atau naik taksi",
+    th: "ค้นหาบนแผนที่: แตะสถานที่เพื่อดูก่อนว่าอยู่ตรงไหน แล้วค่อยเลือกเดินหรือนั่งแท็กซี่",
+    vi: "Tìm trên bản đồ: chạm vào một nơi để xem nó ở đâu trước, rồi đi bộ hoặc đi taxi",
+    pt: "Busca no mapa: toque num lugar para ver primeiro onde fica, depois vá a pé ou de táxi",
+    ar: "البحث في الخريطة: اضغط على مكان لترى أين هو أولًا، ثم امشِ أو خذ سيارة أجرة",
+  } },
   { d: '2026-12-11', e: '🐾', t: {
     en: "Your pet's pat and tricks are now one button that opens them all, and a cat rolls over on the floor",
     ko: "반려동물 쓰다듬기와 묘기가 버튼 하나로 모였어요. 누르면 전부 펼쳐져요. 고양이도 이제 바닥 위에서 뒹굴어요",
@@ -147,18 +160,5 @@ export const NEWS = [
     vi: "Chọn khuôn mặt hồ sơ: chạm tên bạn ở đầu 👥 Bạn bè. Bạn bè thấy nó cạnh tin nhắn của bạn",
     pt: "Escolha um rosto para o perfil: toque no seu nome no topo de 👥 Amigos. Seus amigos veem ao lado das mensagens",
     ar: "اختر وجهًا لملفك: اضغط اسمك أعلى 👥 الأصدقاء. يراه أصدقاؤك بجانب رسائلك",
-  } },
-  { d: '2026-12-08', e: '💬', t: {
-    en: "Friend messages look like a phone messenger now: yellow and white bubbles, and a sound to send and receive",
-    ko: "친구 메시지가 휴대폰 메신저처럼 바뀌었어요. 노랑·흰 말풍선, 옆에 시간, 보내고 받을 때 알림음",
-    ja: "フレンドメッセージがスマホのメッセンジャー風に。黄色と白の吹き出し、横に時刻、送受信で音が鳴ります",
-    zh: "好友消息变成手机聊天的样子：黄白气泡、旁边显示时间，收发时有提示音",
-    es: "Los mensajes de amigos parecen un chat de móvil: burbujas amarillas y blancas y un sonido al enviar o recibir",
-    fr: "Les messages d'amis ressemblent à une messagerie de téléphone : bulles jaunes et blanches, et un son à l'envoi",
-    id: "Pesan teman kini seperti messenger ponsel: gelembung kuning dan putih, dan bunyi saat kirim atau terima",
-    th: "ข้อความเพื่อนเหมือนแอปแชทในมือถือแล้ว: บับเบิลเหลืองกับขาว มีเวลาข้างๆ และมีเสียงตอนส่งและรับ",
-    vi: "Tin nhắn bạn bè giờ giống app nhắn tin điện thoại: bong bóng vàng và trắng, có âm báo khi gửi và nhận",
-    pt: "Mensagens de amigos agora parecem um app de celular: balões amarelos e brancos e som ao enviar ou receber",
-    ar: "رسائل الأصدقاء الآن مثل تطبيق مراسلة على الهاتف: فقاعات صفراء وبيضاء وصوت عند الإرسال والاستلام",
   } },
 ];

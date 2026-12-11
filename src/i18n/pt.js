@@ -757,6 +757,7 @@ export const PT = {
   "map.favSpot": "Meu cantinho",
   "map.favNear": "Perto de {name}",
   "map.favFull": "Meus lugares está cheio ({n}). Tire um primeiro.",
+  "map.peekWalk": "Ir a pé",
   "map.locate": "Minha localização",
   "guide.to": "{label} · {m} m",
   "guide.arrived": "Você chegou a {label}",
