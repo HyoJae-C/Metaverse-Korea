@@ -17,6 +17,7 @@ import { ITEMS, isPet } from './inventory.js';
 import { styleNameTag } from './emblems.js';
 import { titleLine } from './titles.js';
 import { sanitizeLook } from '../data/appearance.js';
+import { umbrellaByNet } from '../data/umbrellas.js';
 
 // Z.z.z: someone whose game went to the background (phone app switch, tab
 // behind) says so once (st.zz). When their signal then drops, they stay
@@ -361,7 +362,7 @@ export class RemotePlayers {
           if (!pose) p.trick = null;
         }
         if ((p.target.hd || null) !== (p.hd || null)) { p.hd = HELD_KINDS.includes(heldBase(p.target.hd)) ? p.target.hd : null; p.ch.setHeld(p.hd); }
-        p.ch.setUmbrella(p.target.um === 1);
+        p.ch.setUmbrella(umbrellaByNet(p.target.um)); // (its pattern: data/umbrellas.js)
         p.ch.activity?.(ACTIVITIES.has(p.target.ac) ? p.target.ac : null); // gym, fishing, dancing
         if (p.target.ac === 'read' && !p.bubble) showBubble(p, this.layer, t('book.reading'), 3000); // 📖 reading…
         else if (playingBoard(p.target.bg) && p.target.bg !== this.boardGame() && !p.bubble) showBubble(p, this.layer, t('boardGame.playing'), 3000); // 🎲 in a board game (not mine)

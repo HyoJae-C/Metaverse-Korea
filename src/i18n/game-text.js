@@ -70,7 +70,7 @@ export const PERFUME_TEXT = {
 };
 
 export const UMB_TEXT = {
-  bought: { en: 'Got an umbrella! It opens by itself when it rains or snows. ☂️', ko: '우산을 샀어요! 비나 눈이 오면 저절로 펴져요. ☂️', ja: '傘を買いました！雨や雪の日は自動で開きます。☂️', zh: '买到雨伞了！下雨或下雪时会自动撑开。☂️' },
+  bought: { en: 'Got an umbrella! When it rains or snows, tap ☂️ to open it.', ko: '우산을 샀어요! 비나 눈이 오면 ☂️ 버튼을 눌러 펴세요.', ja: '傘を買いました！雨や雪の日は ☂️ で開きます。', zh: '买到雨伞了！下雨或下雪时点 ☂️ 撑开。' },
 };
 
 export const CODE_TEXT = {
