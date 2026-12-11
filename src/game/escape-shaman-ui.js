@@ -211,7 +211,7 @@ export function createUi(api) {
     }
     return [d];
   }
-  const SLOT_POS = [[32, 92], [8, 48], [30, 8], [74, 92], [50, 50]]; // (% left, % top on the plan: the door's wall at the bottom)
+  const SLOT_POS = [[50, 84], [16, 50], [50, 16], [84, 50], [50, 50]]; // (% left, % top on the plan: a cross like the holes in the floor, the door's wall at the bottom)
   function flags(c, r) {
     const p = el('div', 'shm-plan');
     p.append(el('div', 'door'));

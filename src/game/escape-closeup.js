@@ -14,6 +14,7 @@ const C = {
   wood: '#7a5433', woodDark: '#4e351f', woodLight: '#a8794a', iron: '#3a3d42', ironLight: '#6a7078', steel: '#9aa0a6', chrome: '#d5d9de',
   brass: '#c9a23f', green: '#2f5d4a', greenDark: '#1f3f33', cream: '#f1e8d2', paper: '#fbf6e6', black: '#1c1c1e', red: '#c0392b', redDark: '#8f2a20',
   safe: '#34453b', safeDark: '#26332b', cabinet: '#7d8791', cabinetDark: '#5e6770', felt: '#3f6b54', gold: '#f3d98b',
+  denim: '#3b4a5e', denimDark: '#2a3646',
   cyan: '#22b8cf', magenta: '#e64980', yellow: '#f5c518', ink: '#2a2d31', lamp: '#ffe9b0',
 };
 const mats = new Map();
@@ -89,6 +90,25 @@ function wheels(g, n, x, y, z, s, fx) {
     fx.turns.push(turn);
   }
   if (L) fx.lockAt = plate;
+}
+
+// Something written or printed on a thing: a flat face painted once on a
+// canvas (paint(g, W, H)), facing +z unless turned (o.rx, o.ry).
+function sign(fx, g, w, h, paint, x = 0, y = 0, z = 0, o = {}) {
+  const c = document.createElement('canvas');
+  const k = 200 / Math.max(w, h);
+  c.width = Math.round(w * k); c.height = Math.round(h * k);
+  paint(c.getContext('2d'), c.width, c.height);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const m = new THREE.MeshBasicMaterial({ map: tex });
+  fx.trash.push(tex, m);
+  const mesh = new THREE.Mesh(geo(`p${w},${h}`, () => new THREE.PlaneGeometry(w, h)), m);
+  mesh.position.set(x, y, z);
+  if (o.rx) mesh.rotation.x = o.rx;
+  if (o.ry) mesh.rotation.y = o.ry;
+  g.add(mesh);
+  return mesh;
 }
 
 // --- The things ------------------------------------------------------------
@@ -322,6 +342,254 @@ const MODELS = {
     handle.traverse((m) => { m.userData.tap = () => { fx.sound(s.open ? 'pop' : 'bump'); fx.tween(handle.rotation, 'z', 0.5, 140, true); }; });
     return { fit: 1.9, y: 0 };
   },
+  // --- Things that only had words before (2026-12-11: "the room is half") ---
+  // The printing plate on its sloped stand: the digits stand mirrored, as
+  // type does (s.data: the digits this player can see; null: inked over).
+  plate(root, s, fx) {
+    const d = s.data || [null, null, null, null], n = d.length;
+    box(root, 1.7, 0.08, 1.0, C.wood, 0, -0.42, 0);
+    for (const sx of [-1, 1]) box(root, 0.08, 0.5, 0.7, C.woodDark, sx * 0.7, -0.18, -0.1, { rx: 0.5 });
+    const top = group(root, 0, 0.02, 0);
+    top.rotation.x = 0.55;
+    box(top, 1.5, 0.06, 0.8, C.woodLight, 0, 0, 0);
+    box(top, 1.5, 0.08, 0.05, C.woodDark, 0, 0.03, 0.4);
+    box(top, 1.24, 0.05, 0.56, C.steel, 0, 0.05, 0);
+    for (const sz of [-1, 1]) box(top, 1.3, 0.07, 0.05, C.iron, 0, 0.06, sz * 0.3);
+    for (const sx of [-1, 1]) box(top, 0.05, 0.07, 0.65, C.iron, sx * 0.65, 0.06, 0);
+    for (const sx of [-1, 1]) cyl(top, 0.03, 0.03, C.brass, sx * 0.55, 0.1, 0.3, 'y', 8);
+    const w = Math.min(0.24, 1.0 / n);
+    d.forEach((v, i) => {
+      const x = ((n - 1) / 2 - i) * (w + 0.03); // (the whole line runs backwards, as type is set)
+      const b = group(top, x, 0.1, 0);
+      box(b, w, 0.05, 0.38, v == null ? C.ink : C.chrome, 0, 0, 0);
+      if (v != null) sign(fx, b, w * 0.9, 0.34, (g, W, H) => { g.fillStyle = '#d5d9de'; g.fillRect(0, 0, W, H); g.translate(W, 0); g.scale(-1, 1); g.fillStyle = '#2a2d31'; g.font = `900 ${H * 0.8}px serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(v), W / 2, H * 0.54); }, 0, 0.027, 0, { rx: -Math.PI / 2 });
+      b.traverse((m) => { m.userData.tap = () => { fx.sound('tock'); fx.tween(b.position, 'y', 0.07, 80, true); }; });
+    });
+    // The hand roller: runs over the type when tapped.
+    const roller = group(top, -0.5, 0.2, 0.52);
+    cyl(roller, 0.05, 0.3, C.black, 0, 0, 0, 'z', 14);
+    box(roller, 0.03, 0.03, 0.36, C.steel, 0, 0.09, 0);
+    for (const sz of [-1, 1]) box(roller, 0.03, 0.1, 0.02, C.steel, 0, 0.05, sz * 0.17);
+    cyl(roller, 0.035, 0.3, C.wood, 0.16, 0.09, 0, 'x', 10);
+    roller.traverse((m) => { m.userData.tap = () => { fx.sound('reveal'); fx.tween(roller.position, 'z', 0, 220, true); fx.tween(roller.position, 'x', 0.3, 220, true); }; });
+    box(root, 0.3, 0.02, 0.22, C.ink, 0.62, -0.37, 0.3, { ry: 0.3 });
+    return { fit: 1.5, y: -0.05 };
+  },
+  // The wall mirror: the plate across the room reads the right way in it.
+  mirror(root, s, fx) {
+    const d = s.data;
+    const m = group(root, 0, 0.05, 0);
+    box(m, 1.05, 1.5, 0.06, C.woodDark, 0, 0, -0.03);
+    for (const sx of [-1, 1]) box(m, 0.09, 1.5, 0.1, C.wood, sx * 0.5, 0, 0);
+    for (const sy of [-1, 1]) box(m, 1.09, 0.09, 0.1, C.wood, 0, sy * 0.72, 0);
+    for (const sx of [-1, 1]) for (const sy of [-1, 1]) cyl(m, 0.035, 0.03, C.brass, sx * 0.5, sy * 0.72, 0.05, 'z', 8);
+    const glass = box(m, 0.92, 1.36, 0.02, '#b7d0d6', 0, 0, 0.01);
+    for (let i = 0; i < 3; i++) box(m, 0.03 + i * 0.02, 0.9, 0.004, '#e9f6f8', -0.25 + i * 0.09, 0.2 - i * 0.05, 0.022, { rz: -0.5, glow: true }).position.y += 0.2;
+    box(m, 0.2, 0.1, 0.004, '#93aeb5', 0.3, 0.55, 0.022); // (the tarnish in a corner)
+    if (d) {
+      // What stands in the glass: the stand and the plate, small and readable.
+      box(m, 0.62, 0.3, 0.004, '#5d6b70', 0, -0.3, 0.022);
+      sign(fx, m, 0.56, 0.24, (g, W, H) => {
+        g.fillStyle = '#aab4b8'; g.fillRect(0, 0, W, H);
+        g.font = `900 ${H * 0.72}px serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+        d.forEach((v, i) => { const x = (i + 0.5) * (W / d.length); g.fillStyle = v == null ? '#2a2d31' : '#e8edf0'; g.fillRect(x - W / d.length * 0.42, H * 0.1, W / d.length * 0.84, H * 0.8); if (v != null) { g.fillStyle = '#2a2d31'; g.fillText(String(v), x, H * 0.54); } });
+      }, 0, -0.3, 0.026);
+    }
+    cyl(root, 0.02, 0.04, C.iron, 0, 0.9, -0.03, 'z', 8);
+    box(root, 0.02, 0.14, 0.01, C.iron, 0, 0.84, -0.02);
+    box(root, 0.8, 0.04, 0.2, C.wood, 0, -0.82, 0.08);
+    cyl(root, 0.05, 0.12, C.cream, -0.25, -0.74, 0.08);
+    box(root, 0.22, 0.03, 0.06, C.black, 0.15, -0.785, 0.1, { ry: 0.3 });
+    glass.userData.tap = () => { fx.sound('tock'); fx.tween(m.rotation, 'z', 0.05, 120, true); };
+    return { fit: 1.65, y: 0 };
+  },
+  // The ink shelf: four tins, each with its colour and its number
+  // (s.data: [{ ink, num, color } | null]).
+  inks(root, s, fx) {
+    const d = s.data || [null, null, null, null], n = d.length;
+    box(root, 2.1, 0.07, 0.55, C.wood, 0, -0.3, 0);
+    box(root, 2.1, 1.0, 0.05, C.woodDark, 0, 0.15, -0.28);
+    for (const sx of [-1, 1]) box(root, 0.06, 0.3, 0.4, C.iron, sx * 0.85, -0.45, -0.05, { rx: 0.5 });
+    const spare = [C.cyan, C.magenta, C.yellow, C.ink];
+    d.forEach((x, i) => {
+      const tin = group(root, (i - (n - 1) / 2) * 0.48, -0.265, 0);
+      cyl(tin, 0.19, 0.36, C.steel, 0, 0.18, 0, 'y', 20);
+      cyl(tin, 0.195, 0.2, x ? x.color : C.ironLight, 0, 0.17, 0, 'y', 20);
+      cyl(tin, 0.2, 0.03, C.chrome, 0, 0.37, 0, 'y', 20);
+      cyl(tin, 0.06, 0.02, C.steel, 0, 0.39, 0, 'y', 10);
+      box(tin, 0.03, 0.16, 0.01, x ? x.color : spare[i % 4], 0.12, 0.3, 0.155, { ry: 0.6 }); // (a run of ink down the side)
+      if (x) sign(fx, tin, 0.2, 0.17, (g, W, H) => { g.fillStyle = '#fbf6e6'; g.fillRect(0, 0, W, H); g.fillStyle = '#1c1c1e'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `900 ${H * 0.42}px sans-serif`; g.fillText(String(x.ink), W / 2, H * 0.28); g.font = `900 ${H * 0.5}px sans-serif`; g.fillText(String(x.num), W / 2, H * 0.72); }, 0, 0.17, 0.197);
+      tin.traverse((m) => { m.userData.tap = () => { fx.sound('tock'); fx.tween(tin.position, 'y', -0.16, 140, true); }; });
+    });
+    // The knife and the rag.
+    box(root, 0.5, 0.012, 0.07, C.chrome, 0.5, -0.255, 0.22, { ry: 0.25 });
+    box(root, 0.2, 0.03, 0.06, C.wood, 0.83, -0.25, 0.13, { ry: 0.25 });
+    box(root, 0.3, 0.03, 0.22, C.cream, -0.75, -0.25, 0.2, { ry: -0.3 });
+    box(root, 0.1, 0.032, 0.08, C.magenta, -0.72, -0.25, 0.22, { ry: -0.3 });
+    for (let i = 0; i < 3; i++) box(root, 0.5, 0.012, 0.012, C.brass, -0.6 + i * 0.6, 0.45, -0.25);
+    return { fit: 1.65, y: 0.05 };
+  },
+  // The shipping ledger, open on its sloped desk: a leaf turns.
+  ledger(root, s, fx) {
+    box(root, 0.5, 0.9, 0.4, C.woodDark, 0, -0.6, -0.1);
+    box(root, 0.9, 0.06, 0.6, C.woodDark, 0, -1.05, -0.1);
+    const top = group(root, 0, -0.05, 0);
+    top.rotation.x = 0.42;
+    box(top, 1.5, 0.06, 0.95, C.wood, 0, 0, 0);
+    box(top, 1.5, 0.1, 0.05, C.woodDark, 0, 0.05, 0.47);
+    box(top, 1.24, 0.03, 0.76, C.redDark, 0, 0.045, 0);
+    for (const sx of [-1, 1]) {
+      box(top, 0.58, 0.05, 0.7, C.paper, sx * 0.3, 0.08, 0);
+      box(top, 0.58, 0.01, 0.7, C.cream, sx * 0.3, 0.05, 0.004);
+      for (let i = 0; i < 8; i++) box(top, 0.5, 0.002, 0.008, C.ink, sx * 0.3, 0.106, -0.27 + i * 0.075);
+      box(top, 0.006, 0.002, 0.62, C.red, sx * 0.3 + 0.14, 0.107, 0);
+      for (let i = 0; i < 6; i++) box(top, 0.1 + ((i * 7) % 3) * 0.05, 0.002, 0.03, C.ironLight, sx * 0.3 - 0.12, 0.107, -0.24 + i * 0.075);
+    }
+    box(top, 0.03, 0.02, 0.5, C.red, 0, 0.09, 0.2); // (the ribbon)
+    const leaf = group(top, 0, 0.11, 0);
+    box(leaf, 0.56, 0.004, 0.68, C.paper, 0.29, 0, 0);
+    for (let i = 0; i < 8; i++) box(leaf, 0.48, 0.002, 0.008, C.ink, 0.29, 0.004, -0.27 + i * 0.075);
+    leaf.traverse((m) => { m.userData.tap = () => { fx.sound('reveal'); fx.tween(leaf.rotation, 'z', leaf.rotation.z > 1 ? 0 : 2.9, 420); }; });
+    // Pen, inkwell, blotter.
+    cyl(top, 0.07, 0.1, C.black, 0.62, 0.08, -0.3, 'y', 12);
+    cyl(top, 0.045, 0.02, C.brass, 0.62, 0.14, -0.3, 'y', 12);
+    const pen = group(top, 0.62, 0.07, 0.1);
+    cyl(pen, 0.015, 0.36, C.black, 0, 0, 0, 'z', 8);
+    cyl(pen, 0.012, 0.06, C.brass, 0, 0, 0.2, 'z', 8, 0.002);
+    pen.traverse((m) => { m.userData.tap = () => { fx.sound('tock'); fx.tween(pen.rotation, 'y', 0.5, 120, true); }; });
+    return { fit: 1.5, y: -0.15 };
+  },
+  // The wall calendar: its page lifts.
+  calendar(root, s, fx) {
+    box(root, 1.0, 1.3, 0.03, C.cream, 0, 0, -0.02);
+    cyl(root, 0.02, 0.05, C.iron, 0, 0.7, -0.01, 'z', 8);
+    box(root, 1.0, 0.1, 0.04, C.iron, 0, 0.6, 0);
+    for (let i = 0; i < 7; i++) cyl(root, 0.03, 0.02, C.chrome, -0.39 + i * 0.13, 0.62, 0.02, 'x', 10);
+    box(root, 0.96, 1.1, 0.01, C.paper, 0, -0.02, 0); // (the page under)
+    const page = group(root, 0, 0.53, 0.012);
+    box(page, 0.96, 1.1, 0.008, C.paper, 0, -0.55, 0);
+    box(page, 0.96, 0.3, 0.004, C.red, 0, -0.15, 0.006);
+    for (let i = 0; i < 3; i++) box(page, 0.1, 0.16, 0.004, C.paper, -0.14 + i * 0.14, -0.15, 0.009);
+    for (let r = 0; r < 5; r++) for (let c = 0; c < 7; c++) {
+      if (r === 4 && c > 2) continue;
+      box(page, 0.1, 0.11, 0.004, c === 0 ? '#f3c4bd' : c === 6 ? '#c6d8ea' : C.cream, -0.39 + c * 0.13, -0.42 - r * 0.145, 0.006);
+      box(page, 0.04, 0.035, 0.004, c === 0 ? C.red : C.ink, -0.41 + c * 0.13, -0.4 - r * 0.145, 0.009);
+    }
+    const ring = new THREE.Mesh(geo('calRing', () => new THREE.TorusGeometry(0.055, 0.008, 6, 20)), mat(C.red));
+    ring.position.set(-0.13, -0.855, 0.012);
+    page.add(ring);
+    page.traverse((m) => { m.userData.tap = () => { fx.sound('reveal'); fx.tween(page.rotation, 'x', -0.9, 260, true); }; });
+    return { fit: 1.5, y: 0 };
+  },
+  // The printer's apron on its peg: ink on it, a pocket.
+  apron(root, s, fx) {
+    box(root, 0.5, 0.16, 0.04, C.wood, 0, 0.85, -0.06);
+    cyl(root, 0.03, 0.16, C.brass, 0, 0.85, 0.02, 'z', 10);
+    cyl(root, 0.045, 0.02, C.brass, 0, 0.85, 0.1, 'z', 10);
+    const a = group(root, 0, 0.85, 0.04);
+    for (const sx of [-1, 1]) box(a, 0.035, 0.42, 0.02, C.denimDark, sx * 0.1, -0.19, 0, { rz: sx * 0.42 });
+    box(a, 0.44, 0.48, 0.03, C.denim, 0, -0.6, 0);
+    box(a, 0.44, 0.04, 0.035, C.denimDark, 0, -0.38, 0);
+    box(a, 0.86, 0.95, 0.03, C.denim, 0, -1.3, 0);
+    box(a, 0.86, 0.05, 0.035, C.denimDark, 0, -1.76, 0);
+    for (const sx of [-1, 1]) box(a, 0.03, 0.5, 0.02, C.denimDark, sx * 0.46, -1.1, 0, { rz: sx * -0.12 });
+    const pocket = group(a, 0, -1.2, 0.02);
+    box(pocket, 0.46, 0.3, 0.025, C.denimDark, 0, 0, 0);
+    for (const sx of [-1, 1]) cyl(pocket, 0.015, 0.01, C.brass, sx * 0.21, 0.13, 0.015, 'z', 8);
+    box(pocket, 0.04, 0.2, 0.012, C.yellow, 0.12, 0.14, -0.005);
+    cyl(pocket, 0.012, 0.2, C.red, -0.1, 0.14, -0.005, 'y', 6);
+    pocket.traverse((m) => { m.userData.tap = () => { fx.sound('bump'); fx.tween(pocket.rotation, 'x', 0.35, 110, true); }; });
+    box(a, 0.16, 0.1, 0.005, C.cyan, -0.22, -1.52, 0.018, { rz: 0.4 });
+    box(a, 0.1, 0.14, 0.005, C.magenta, 0.25, -0.95, 0.018, { rz: -0.3 });
+    box(a, 0.08, 0.06, 0.005, C.black, 0.08, -0.62, 0.018, { rz: 0.2 });
+    box(a, 0.12, 0.05, 0.005, C.yellow, 0.2, -1.58, 0.018);
+    a.children.forEach((m) => { if (m.isMesh) m.userData.tap = () => { fx.sound('tock'); fx.tween(a.rotation, 'z', 0.09, 240, true); }; });
+    return { fit: 1.75, y: -0.05 };
+  },
+  // The wooden radio: the knob moves the needle, the other one the lamp.
+  radio(root, s, fx) {
+    box(root, 1.4, 0.8, 0.5, C.wood, 0, 0, 0);
+    box(root, 1.3, 0.06, 0.46, C.woodDark, 0, 0.42, 0);
+    box(root, 1.26, 0.68, 0.02, C.woodLight, 0, 0, 0.255);
+    for (const sx of [-1, 1]) box(root, 0.12, 0.05, 0.4, C.black, sx * 0.5, -0.42, 0);
+    box(root, 0.58, 0.52, 0.02, C.cream, -0.28, 0.02, 0.262);
+    for (let i = 0; i < 8; i++) box(root, 0.025, 0.52, 0.03, C.woodDark, -0.525 + i * 0.07, 0.02, 0.27);
+    for (const sy of [-1, 1]) box(root, 0.62, 0.03, 0.035, C.brass, -0.28, 0.02 + sy * 0.275, 0.27);
+    const lit = box(root, 0.46, 0.2, 0.02, C.lamp, 0.33, 0.17, 0.262, { glow: true });
+    box(root, 0.5, 0.24, 0.015, C.brass, 0.33, 0.17, 0.258);
+    for (let i = 0; i < 9; i++) box(root, 0.006, i % 2 ? 0.04 : 0.07, 0.004, C.ink, 0.13 + i * 0.05, 0.22, 0.274);
+    const needle = box(root, 0.012, 0.17, 0.006, C.red, 0.2, 0.17, 0.276);
+    const knobs = [0.2, 0.46].map((x, i) => {
+      const k = group(root, x, -0.14, 0.27);
+      cyl(k, 0.075, 0.06, i ? C.black : C.brass, 0, 0, 0.03, 'z', 16);
+      box(k, 0.012, 0.06, 0.01, C.cream, 0, 0.035, 0.062);
+      return k;
+    });
+    knobs[0].traverse((m) => { m.userData.tap = () => { fx.sound('tock'); const to = needle.position.x > 0.4 ? 0.16 : needle.position.x + 0.08; fx.tween(needle.position, 'x', to, 200); fx.tween(knobs[0].rotation, 'z', knobs[0].rotation.z - 0.8, 200); }; });
+    knobs[1].traverse((m) => { m.userData.tap = () => { fx.sound('tock'); lit.visible = !lit.visible; fx.tween(knobs[1].rotation, 'z', lit.visible ? 0 : -0.9, 120); }; });
+    const aerial = group(root, 0.55, 0.44, -0.15);
+    cyl(aerial, 0.012, 0.8, C.chrome, 0, 0.4, 0, 'y', 6);
+    cyl(aerial, 0.025, 0.03, C.chrome, 0, 0.8, 0, 'y', 8);
+    aerial.rotation.z = -0.35;
+    aerial.traverse((m) => { m.userData.tap = () => { fx.sound('tock'); fx.tween(aerial.rotation, 'z', aerial.rotation.z < -0.2 ? 0.1 : -0.35, 240); }; });
+    box(root, 0.3, 0.1, 0.012, C.brass, -0.28, -0.3, 0.262);
+    return { fit: 1.3, y: 0.05 };
+  },
+  // The black dial phone: the dial turns and runs back, the handset lifts.
+  phone(root, s, fx) {
+    box(root, 1.5, 0.05, 1.1, C.woodDark, 0, -0.3, 0);
+    box(root, 0.9, 0.22, 0.7, C.black, 0, -0.16, 0);
+    box(root, 0.7, 0.2, 0.5, C.black, 0, 0.02, -0.06);
+    box(root, 0.8, 0.03, 0.5, C.black, 0, 0.0, 0.14, { rx: 0.6 });
+    const face = group(root, 0, 0.04, 0.16);
+    face.rotation.x = 0.6;
+    cyl(face, 0.27, 0.02, C.cream, 0, 0.02, 0, 'y', 28);
+    const dial = group(face, 0, 0.045, 0);
+    const disc = cyl(dial, 0.26, 0.02, C.chrome, 0, 0, 0, 'y', 28);
+    disc.material = mat('#30343a');
+    for (let i = 0; i < 10; i++) { const a = 0.9 + i * 0.5; cyl(dial, 0.04, 0.024, C.cream, Math.sin(a) * 0.19, 0, Math.cos(a) * 0.19, 'y', 12); }
+    cyl(dial, 0.09, 0.03, C.brass, 0, 0.005, 0, 'y', 16);
+    box(face, 0.03, 0.04, 0.1, C.chrome, 0.2, 0.06, 0.2, { ry: 0.8 });
+    dial.traverse((m) => { m.userData.tap = () => { fx.sound('tock'); fx.tween(dial.rotation, 'y', -2.4, 420, true); }; });
+    for (const sx of [-1, 1]) { box(root, 0.08, 0.14, 0.3, C.black, sx * 0.24, 0.18, -0.12); box(root, 0.08, 0.06, 0.06, C.chrome, sx * 0.24, 0.26, -0.12); }
+    const hand = group(root, 0, 0.3, -0.12);
+    box(hand, 0.8, 0.09, 0.12, C.black, 0, 0.04, 0);
+    for (const sx of [-1, 1]) { cyl(hand, 0.12, 0.1, C.black, sx * 0.42, -0.02, 0, 'y', 16); cyl(hand, 0.09, 0.02, C.iron, sx * 0.42, -0.075, 0, 'y', 14); }
+    hand.traverse((m) => { m.userData.tap = () => { fx.sound(hand.position.y > 0.4 ? 'bump' : 'pop'); fx.tween(hand.position, 'y', hand.position.y > 0.4 ? 0.3 : 0.62, 260); fx.tween(hand.rotation, 'z', hand.position.y > 0.4 ? 0 : 0.25, 260); }; });
+    for (let i = 0; i < 9; i++) cyl(root, 0.03, 0.03, C.black, -0.5 - i * 0.022, -0.2 + Math.sin(i * 1.3) * 0.03, 0.1 + i * 0.045, 'z', 8); // (the curled cord)
+    box(root, 0.3, 0.01, 0.22, C.paper, 0.55, -0.27, 0.3, { ry: -0.3 });
+    cyl(root, 0.012, 0.26, C.yellow, 0.55, -0.255, 0.3, 'x', 6);
+    return { fit: 1.25, y: 0 };
+  },
+  // The wire wastebasket: crumpled sheets; they hop when poked.
+  trash(root, s, fx) {
+    box(root, 1.5, 0.04, 1.5, C.woodDark, 0, -0.5, 0);
+    cyl(root, 0.3, 0.03, C.iron, 0, -0.465, 0, 'y', 20);
+    for (let i = 0; i < 18; i++) {
+      const g = group(root, 0, 0, 0);
+      g.rotation.y = (i * Math.PI) / 9;
+      box(g, 0.014, 0.74, 0.014, C.ironLight, 0.365, -0.1, 0, { rz: -0.19 });
+    }
+    for (const [y, r] of [[0.26, 0.435], [-0.1, 0.365]]) {
+      const ring = new THREE.Mesh(geo('bin' + r, () => new THREE.TorusGeometry(r, 0.016, 6, 28)), mat(C.iron));
+      ring.rotation.x = Math.PI / 2;
+      ring.position.y = y;
+      root.add(ring);
+    }
+    const ball = (x, y, z, r, c, spin) => {
+      const m = new THREE.Mesh(geo('wad' + r, () => new THREE.IcosahedronGeometry(r, 0)), mat(c));
+      m.position.set(x, y, z);
+      m.rotation.set(spin, spin * 2, spin * 3);
+      root.add(m);
+      m.userData.tap = () => { fx.sound('tock'); fx.tween(m.position, 'y', y + 0.22, 160, true); fx.tween(m.rotation, 'x', spin + 1.5, 320); };
+    };
+    ball(-0.1, -0.3, 0.05, 0.16, C.paper, 0.4); ball(0.14, -0.26, -0.1, 0.14, C.cream, 1.1); ball(0.02, -0.08, 0.12, 0.15, C.paper, 2.0);
+    ball(-0.15, -0.05, -0.12, 0.13, C.cream, 2.7); ball(0.16, 0.02, 0.06, 0.14, C.paper, 3.3); ball(-0.02, 0.16, -0.02, 0.15, C.paper, 4.1);
+    ball(0.62, -0.38, 0.4, 0.12, C.cream, 5.0);
+    box(root, 0.2, 0.02, 0.26, C.paper, -0.58, -0.47, 0.42, { ry: 0.5 });
+    box(root, 0.05, 0.3, 0.02, C.yellow, 0.2, 0.2, -0.2, { rz: 0.4, rx: -0.3 });
+    return { fit: 1.3, y: -0.1 };
+  },
 };
 export const CLOSEUPS = Object.keys(MODELS);
 // For another room's own models (its createUi's `models`): the same boxes,
@@ -329,9 +597,9 @@ export const CLOSEUPS = Object.keys(MODELS);
 // y }; s: { open, lock, act }; fx: tween(obj, key, to, ms, back?),
 // sound(name), pull(obj, set(k), down) for a part dragged by hand; a mesh's
 // userData.tap is run when it is tapped.
-export const KIT = { THREE, C, mat, geo, box, cyl, group, wheels };
+export const KIT = { THREE, C, mat, geo, box, cyl, group, wheels, sign };
 // (Rooms: import these by name. Importing KIT itself keeps all of three.js in the first download.)
-export { box, cyl, group, wheels };
+export { C, mat, geo, box, cyl, group, wheels, sign };
 
 // The view: one canvas, kept from thing to thing. { sfx }: the game's sounds.
 export function createCloseup({ sfx, models = null }) {
@@ -480,19 +748,19 @@ export function createCloseup({ sfx, models = null }) {
     // Show thing `id` (open: what the game has opened of it; lock: { n,
     // digits, change } for a number lock to be set on the thing itself). The
     // same thing in the same state is left as it is turned.
-    show(id, open, lock = null, doing = null) {
+    show(id, open, lock = null, doing = null, data = null) {
       if (!renderer) init();
       act = doing;
       tip.hidden = !doing;
       if (doing) tip.textContent = doing.label;
-      const key = id + (open ? '+' : lock ? '#' + lock.n : '') + (doing ? '!' : '');
+      const key = id + (open ? '+' : lock ? '#' + lock.n : '') + (doing ? '!' : '') + (data ? JSON.stringify(data) : '');
       if (shown !== key) {
         if (root) scene.remove(root);
         for (const x of fx.trash) x.dispose();
         fx.trash.length = 0; fx.turns.length = 0; fx.pulls.length = 0; fx.lockAt = null;
         tweens.length = 0;
         root = new THREE.Group();
-        const view = all[id](root, { open: !!open, lock, act: !!doing }, fx);
+        const view = all[id](root, { open: !!open, lock, act: !!doing, data }, fx);
         scene.add(root);
         whole = { dist: view.fit * 1.7, y: view.y };
         lockView = null;

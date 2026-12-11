@@ -17,6 +17,7 @@
 //
 // Loaded with the room builder (core/interior.js), not in the first download.
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Batch } from './cathedral-hall.js';
 import { COUNTER_H } from './counter-face.js';
 import { MOVE_PROPS, SHOE_SPOTS, FIVE } from './escape-shaman-rules.js';
@@ -27,8 +28,10 @@ const W = 12, H = 3.2, Z0 = 22;
 const DOOR_W = 1.6, DOOR_H = 2.1;
 const YARD = -17.4; // the inner house's room ends here; the yard is open to the night
 export const FLAG_HEX = { blue: '#2f5fb3', red: '#c0392b', yellow: '#e8b923', white: '#f4f1ea', black: '#1d1d1f' };
-// Where the five flags go (SLOTS in the rules): the south wall's (the door's), west, north, east, the middle.
-const SLOT_AT = [[-3.2, 2.3], [-5.5, -2.6], [-3.4, -7.3], [2.4, 2.3], [0, -2.6]];
+// Where the five flags go (SLOTS in the rules): a cross round the shrine's middle, 2.8 m out
+// towards each wall (the door's, then clockwise), and the middle itself (Yozi 2026-12-11).
+const SLOT_MID = [0, -2.5];
+const SLOT_AT = [[0, 2.9], [-2.8, 0], [0, -2.9], [2.8, 0], [0, 0]].map(([dx, dz]) => [SLOT_MID[0] + dx, SLOT_MID[1] + dz]);
 
 export const SHAMAN_LAYOUT = {
   walls: [13, 3, -8], // (0: from the desk into the reading room)
@@ -49,8 +52,8 @@ export const SHAMAN_LAYOUT = {
     // The shrine.
     { id: 'altar', x: 4.9, z: -2.4 }, { id: 'generals', x: 5.7, z: 1.4 }, { id: 'mirror', x: 4.9, z: -5.2 },
     { id: 'compass', x: -2.0, z: 0.9 }, { id: 'book', x: -3.6, z: -1.6 }, { id: 'flags', x: -5.2, z: 1.2 }, { id: 'bell', x: 2.6, z: -6.6 }, { id: 'chest', x: -5.2, z: -4.6 },
-    { id: 'incense', x: 3.1, z: -3.4 }, { id: 'fruit', x: 3.1, z: -1.3 }, { id: 'riceCakes', x: 3.0, z: 0.6 }, { id: 'gong', x: -5.6, z: -0.6 },
-    { id: 'knives', x: -5.7, z: -6.6 }, { id: 'drum', x: -1.6, z: -7.0 }, { id: 'janggu', x: 0.4, z: -7.1 }, { id: 'hanji', x: -3.6, z: -5.4 },
+    { id: 'incense', x: 3.3, z: -4.3 }, { id: 'fruit', x: 3.3, z: -0.7 }, { id: 'riceCakes', x: 3.0, z: 0.6 }, { id: 'gong', x: -5.6, z: -0.6 },
+    { id: 'knives', x: -5.7, z: -6.6 }, { id: 'drum', x: -1.7, z: -7.1 }, { id: 'janggu', x: 1.3, z: -7.2 }, { id: 'hanji', x: -3.6, z: -5.4 },
     { id: 'radio', x: 0.6, z: 1.8 }, { id: 'candleBox', x: 5.4, z: -7.2 }, { id: 'bowl', x: 1.4, z: -4.6 }, { id: 'mat', x: -1.8, z: -4.0 },
     // The inner house: the shoes on the step, the grandmother's room, the yard.
     ...SHOE_SPOTS.map((id, i) => ({ id, x: -3.0 + i * 1.2, z: -9.0 })),
@@ -263,7 +266,9 @@ export function buildEscapeShaman(store, ROOM, EXIT) {
     block(k.x, k.z, 0.55, 0.45);
   }
   // The flag holes in the floor, a jar the flags stand in until planted.
-  for (const [x, z] of SLOT_AT) b.add(new THREE.CylinderGeometry(0.12, 0.12, 0.03, 12), '#2a1f17', x, 0.015, z);
+  for (const [x, z] of SLOT_AT) { b.add(new THREE.CylinderGeometry(0.2, 0.2, 0.02, 16), C.brass, x, 0.01, z); b.add(new THREE.CylinderGeometry(0.13, 0.13, 0.03, 14), '#2a1f17', x, 0.015, z); }
+  // Faint lines on the floor join the four holes to the middle one: the five places read as one cross.
+  b.box(0.03, 0.004, 5.4, SLOT_MID[0], 0.004, SLOT_MID[1], C.floor2); b.box(5.2, 0.004, 0.03, SLOT_MID[0], 0.004, SLOT_MID[1], C.floor2);
   b.add(new THREE.CylinderGeometry(0.2, 0.16, 0.5, 12), C.jar, at('flags').x, 0.25, at('flags').z);
   block(at('flags').x, at('flags').z, 0.45, 0.45);
   { // the bell on its stand
@@ -280,10 +285,9 @@ export function buildEscapeShaman(store, ROOM, EXIT) {
     b.box(0.03, 0.12, 0.18, -W / 2 + 0.64, 0.52, c.z, C.brass);
     block(-W / 2 + 0.32, c.z, 0.7, 1.4);
   }
-  // Stands for what may move in the dark (the things themselves are drawn apart).
-  for (const id of ['incense', 'fruit', 'riceCakes', 'radio', 'bowl']) { const p = at(id); legs(p.x, p.z, 0.45, 0.45, 0.42, C.woodDark); b.box(0.45, 0.04, 0.45, p.x, 0.44, p.z, C.wood); block(p.x, p.z, 0.5, 0.5); }
+  // What may move in the dark is drawn apart, each with its own stand (thingModel below).
+  for (const id of ['incense', 'fruit', 'riceCakes', 'radio', 'bowl', 'gong', 'drum', 'janggu', 'candleBox', 'hanji']) { const p = at(id); block(p.x, p.z, 0.55, 0.5); }
   b.box(0.04, 0.9, 0.7, -W / 2 + 0.03, 1.5, at('knives').z, C.woodDark); // a rack on the wall
-  b.box(1.6, 0.01, 1.0, at('mat').x, 0.006, at('mat').z, '#a88a5a');
 
   // --- The inner house ----------------------------------------------------
   b.box(W, 0.18, 0.9, 0, 0.09, -8.9, C.wood); // the step up onto the wooden floor
@@ -420,25 +424,19 @@ export function buildEscapeShaman(store, ROOM, EXIT) {
     scene.add(g);
     return g;
   });
-  // What may move in the dark: each a small thing on its stand, and where it goes when moved.
-  const things = Object.fromEntries(MOVE_PROPS.map((id, i) => {
+  // What may move in the dark: each a thing you can name at a glance, with its own stand,
+  // one mesh each (vertex colours), and where it goes when moved.
+  const things = Object.fromEntries(MOVE_PROPS.map((id) => {
     const p = at(id), g = new THREE.Group();
-    const colors = ['#5a5048', '#c0392b', '#f3ead6', C.brass, '#cfd3d6', '#7a2e2e', '#8a3b32', C.hanji, '#3a3a3a', C.candle, '#b8b2a6', '#a88a5a'];
-    const m = new THREE.Mesh(i % 3 === 0 ? new THREE.CylinderGeometry(0.14, 0.12, 0.2, 12) : i % 3 === 1 ? new THREE.SphereGeometry(0.13, 10, 8) : new THREE.BoxGeometry(0.28, 0.14, 0.2), new THREE.MeshLambertMaterial({ color: colors[i] }));
-    m.position.y = 0.56;
-    g.add(m);
+    g.add(thingModel(id));
     g.position.set(p.x, 0, p.z);
     scene.add(g);
-    return [id, { g, home: [p.x, p.z], a: 0, turn: (i % 2 ? 1 : -1) * 0.9 }];
+    return [id, { g, home: [p.x, p.z], a: 0, turn: (MOVE_PROPS.indexOf(id) % 2 ? 1 : -1) * 0.9 }];
   }));
   let movedIds = [];
   // The child's shoes: small white rubber shoes that come closer to the door (state.shoeStep).
   const childShoes = new THREE.Group();
-  for (const dx of [-0.07, 0.07]) {
-    const s = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.07, 0.2), new THREE.MeshLambertMaterial({ color: '#f1efe8' }));
-    s.position.set(dx, 0.215, 0);
-    childShoes.add(s);
-  }
+  { const s = thingModel('shoes:#f1efe8:0.75'); s.position.y = 0.18; childShoes.add(s); }
   scene.add(childShoes);
   // The grown-ups' shoes on the step: four pairs at the other spots.
   let shoeSpot = null;
@@ -451,11 +449,9 @@ export function buildEscapeShaman(store, ROOM, EXIT) {
     const free = SHOE_SPOTS.filter((s) => s !== spot).slice(0, 4);
     free.forEach((id, k) => {
       const p = at(id);
-      for (const dx of [-0.09, 0.09]) {
-        const s = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.08, 0.27), new THREE.MeshLambertMaterial({ color: ['#2a2a2a', '#7a5a3a', '#e0d9c8', '#3a3f55'][k] }));
-        s.position.set(p.x + dx, 0.22, p.z);
-        shoes.add(s);
-      }
+      const s = thingModel('shoes:' + ['#2a2a2a', '#7a5a3a', '#e0d9c8', '#3a3f55'][k] + ':1.2');
+      s.position.set(p.x, 0.18, p.z);
+      shoes.add(s);
     });
   };
   // The smoke of the paper burning at the end.
@@ -507,7 +503,7 @@ export function buildEscapeShaman(store, ROOM, EXIT) {
     for (const [id, t] of Object.entries(things)) {
       const want = state.moved && movedIds.includes(id) ? 1 : 0;
       t.a += (want - t.a) * Math.min(1, dt * 20); // (it moves while the room is dark: fast)
-      t.g.position.set(t.home[0] + t.a * 0.35 * Math.sign(t.turn), 0, t.home[1] + t.a * 0.3);
+      t.g.position.set(t.home[0] + t.a * 0.55 * Math.sign(t.turn), 0, t.home[1] + t.a * 0.45);
       t.g.rotation.y = t.a * t.turn;
     }
     const step = Math.min(6, state.shoeStep || 0);
@@ -538,4 +534,139 @@ export function buildEscapeShaman(store, ROOM, EXIT) {
       },
     },
   };
+}
+
+// --- The things that may move: one merged mesh each, coloured per vertex -------------
+const THING_MAT = new THREE.MeshLambertMaterial({ vertexColors: true });
+function thingModel(id) {
+  const parts = [];
+  const col = new THREE.Color();
+  const add = (geo, color, x, y, z, { rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1 } = {}) => {
+    const g = (geo.index ? geo.toNonIndexed() : geo);
+    for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k);
+    g.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), new THREE.Vector3(sx, sy, sz)));
+    col.set(color);
+    const n = g.attributes.position.count, c = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) c.set([col.r, col.g, col.b], i * 3);
+    g.setAttribute('color', new THREE.BufferAttribute(c, 3));
+    parts.push(g);
+  };
+  const box = (w, h, d, x, y, z, c, o) => add(new THREE.BoxGeometry(w, h, d), c, x, y, z, o);
+  const cyl = (r, h, x, y, z, c, { r2 = r, seg = 14, ...o } = {}) => add(new THREE.CylinderGeometry(r, r2, h, seg), c, x, y, z, o);
+  const ball = (r, x, y, z, c) => add(new THREE.SphereGeometry(r, 10, 8), c, x, y, z);
+  // A low table (soban): top at y = 0.44.
+  const soban = (w = 0.5, d = 0.42) => {
+    box(w, 0.04, d, 0, 0.42, 0, C.wood);
+    box(w - 0.04, 0.05, d - 0.04, 0, 0.375, 0, C.woodDark);
+    for (const dx of [-1, 1]) for (const dz of [-1, 1]) box(0.05, 0.36, 0.05, dx * (w / 2 - 0.06), 0.18, dz * (d / 2 - 0.06), C.woodDark);
+  };
+  const T = 0.44; // (the table top)
+  switch (id) {
+    case 'incense': // a brass censer, three sticks smoking
+      soban();
+      cyl(0.13, 0.03, 0, T + 0.015, 0, C.woodDark);
+      cyl(0.1, 0.1, 0, T + 0.08, 0, C.brass, { r2: 0.08 });
+      for (const a of [0, 2.1, 4.2]) box(0.025, 0.04, 0.025, Math.cos(a) * 0.075, T + 0.03, Math.sin(a) * 0.075, C.brass);
+      cyl(0.09, 0.012, 0, T + 0.13, 0, '#8a8278');
+      for (const [dx, h, rz] of [[-0.03, 0.26, 0.08], [0, 0.3, 0], [0.03, 0.24, -0.08]]) {
+        cyl(0.005, h, dx, T + 0.13 + h / 2, 0, '#7a2e2e', { seg: 5, rz });
+        ball(0.01, dx - Math.sin(rz) * h, T + 0.13 + h, 0, '#ff9a4a');
+      }
+      break;
+    case 'fruit': // apples and a pear piled on a raised offering dish
+      soban();
+      cyl(0.05, 0.12, 0, T + 0.06, 0, C.woodDark, { r2: 0.07 });
+      cyl(0.17, 0.03, 0, T + 0.135, 0, C.woodDark, { r2: 0.13 });
+      for (const [x, z, c] of [[-0.07, -0.05, '#c0392b'], [0.07, -0.05, '#b8322a'], [0, 0.07, '#c0392b']]) { ball(0.065, x, T + 0.2, z, c); cyl(0.006, 0.03, x, T + 0.27, z, '#4e351f', { seg: 5 }); }
+      ball(0.06, 0, T + 0.3, 0, '#e3c35a'); ball(0.045, 0, T + 0.36, 0, '#e3c35a');
+      break;
+    case 'riceCakes': // a tower of layered rice cake on a dish
+      soban();
+      cyl(0.17, 0.03, 0, T + 0.015, 0, '#b8b2a6');
+      ['#f3ead6', '#e8a3a8', '#f3ead6', '#8fb07a', '#f3ead6', '#e8a3a8'].forEach((c, i) => box(0.2 - i * 0.012, 0.045, 0.2 - i * 0.012, 0, T + 0.055 + i * 0.047, 0, c, { ry: i * 0.12 }));
+      break;
+    case 'gong': // the gong in its wooden frame, a padded mallet
+      box(0.6, 0.06, 0.3, 0, 0.03, 0, C.woodDark);
+      for (const dx of [-0.26, 0.26]) box(0.05, 0.8, 0.05, dx, 0.43, 0, C.woodDark);
+      box(0.62, 0.06, 0.06, 0, 0.84, 0, C.woodDark);
+      for (const dx of [-0.1, 0.1]) box(0.01, 0.12, 0.01, dx, 0.74, 0, '#c9b98a');
+      cyl(0.22, 0.04, 0, 0.47, 0, C.brass, { rx: Math.PI / 2, seg: 22 });
+      cyl(0.06, 0.06, 0, 0.47, 0.02, '#a07e30', { rx: Math.PI / 2 });
+      cyl(0.012, 0.32, 0.18, 0.1, 0.12, C.wood, { rz: 1.2, seg: 6 });
+      ball(0.045, 0.32, 0.16, 0.12, '#a8322a');
+      break;
+    case 'knives': // the two ritual blades, white paper strips at the hilts, on a low rest
+      box(0.5, 0.12, 0.2, 0, 0.06, 0, C.woodDark);
+      for (const dz of [-0.05, 0.05]) {
+        box(0.32, 0.006, 0.04, 0.05, 0.13, dz, '#cfd3d6');
+        box(0.1, 0.025, 0.03, -0.16, 0.135, dz, C.woodDark);
+        for (let i = 0; i < 4; i++) box(0.012, 0.004, 0.16, -0.22 - i * 0.012, 0.125, dz + (i - 1.5) * 0.01, C.hanji, { ry: (i - 1.5) * 0.25 });
+      }
+      break;
+    case 'drum': // a barrel drum lying in its stand
+      for (const dx of [-0.16, 0.16]) { box(0.04, 0.3, 0.04, dx, 0.15, -0.12, C.woodDark, { rx: 0.25 }); box(0.04, 0.3, 0.04, dx, 0.15, 0.12, C.woodDark, { rx: -0.25 }); }
+      cyl(0.22, 0.34, 0, 0.42, 0, '#a8322a', { rz: Math.PI / 2, r2: 0.22, seg: 18 });
+      cyl(0.235, 0.05, 0, 0.42, 0, '#7a2e2e', { rz: Math.PI / 2, seg: 18 });
+      for (const dx of [-0.175, 0.175]) cyl(0.215, 0.012, dx, 0.42, 0, C.hanjiOld, { rz: Math.PI / 2, seg: 18 });
+      for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; ball(0.012, -0.17, 0.42 + Math.sin(a) * 0.2, Math.cos(a) * 0.2, C.brass); }
+      break;
+    case 'janggu': // the hourglass drum on its cushion, the cords across
+      box(0.6, 0.06, 0.32, 0, 0.03, 0, '#7a2e2e');
+      cyl(0.17, 0.2, -0.16, 0.24, 0, '#8a3b32', { rz: Math.PI / 2, r2: 0.05 });
+      cyl(0.05, 0.12, 0, 0.24, 0, '#8a3b32', { rz: Math.PI / 2 });
+      cyl(0.05, 0.2, 0.16, 0.24, 0, '#8a3b32', { rz: Math.PI / 2, r2: 0.15 });
+      cyl(0.2, 0.02, -0.27, 0.24, 0, C.hanjiOld, { rz: Math.PI / 2, seg: 18 });
+      cyl(0.18, 0.02, 0.25, 0.24, 0, C.hanjiOld, { rz: Math.PI / 2, seg: 18 });
+      for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; box(0.5, 0.006, 0.006, 0, 0.24 + Math.sin(a) * 0.1, Math.cos(a) * 0.1, '#c0392b', { ry: 0, rz: 0 }); }
+      break;
+    case 'hanji': // a stack of hanji and two rolls on a low table
+      soban(0.56, 0.44);
+      for (let i = 0; i < 6; i++) box(0.34, 0.012, 0.26, -0.06, T + 0.008 + i * 0.013, 0, i % 2 ? C.hanji : C.hanjiOld, { ry: (i % 3 - 1) * 0.04 });
+      for (const [z, c] of [[-0.12, C.hanji], [0.12, '#e9c75a']]) cyl(0.035, 0.42, 0.16, T + 0.035, z, c, { rx: Math.PI / 2, seg: 10 });
+      break;
+    case 'radio': // an old valve radio: cloth speaker, dial, two knobs
+      soban();
+      box(0.4, 0.26, 0.2, 0, T + 0.13, 0, '#5a3a22');
+      box(0.38, 0.03, 0.19, 0, T + 0.27, 0, '#3a2a1e');
+      box(0.2, 0.17, 0.01, -0.07, T + 0.14, 0.101, '#c9b98a');
+      for (let i = 0; i < 4; i++) box(0.2, 0.006, 0.012, -0.07, T + 0.08 + i * 0.04, 0.106, '#5a3a22');
+      box(0.1, 0.05, 0.01, 0.12, T + 0.19, 0.101, '#efe6cf');
+      box(0.004, 0.045, 0.012, 0.13, T + 0.19, 0.106, '#a8322a');
+      for (const dx of [0.09, 0.15]) cyl(0.02, 0.03, dx, T + 0.08, 0.11, '#2a1f17', { rx: Math.PI / 2, seg: 10 });
+      break;
+    case 'candleBox': // a wooden box, lid open, white candles inside
+      box(0.42, 0.16, 0.26, 0, 0.08, 0, C.wood);
+      box(0.38, 0.02, 0.22, 0, 0.15, 0, '#3a2a1e');
+      box(0.42, 0.02, 0.26, 0, 0.26, -0.15, C.wood, { rx: -1.2 });
+      for (let i = 0; i < 5; i++) cyl(0.022, 0.34, 0, 0.18, -0.08 + i * 0.04, C.candle, { rz: Math.PI / 2, seg: 8 });
+      box(0.04, 0.03, 0.02, 0, 0.12, 0.135, C.brass);
+      break;
+    case 'bowl': // a brass bowl of clear water on a white cloth
+      soban();
+      box(0.36, 0.006, 0.36, 0, T + 0.003, 0, C.hanji, { ry: 0.78 });
+      cyl(0.13, 0.11, 0, T + 0.06, 0, C.brass, { r2: 0.08, seg: 18 });
+      cyl(0.124, 0.006, 0, T + 0.113, 0, '#7fa6bd', { seg: 18 });
+      break;
+    case 'mat': // a straw mat, rolled up and tied
+      cyl(0.11, 0.9, 0, 0.11, 0, '#c2a46a', { rz: Math.PI / 2, seg: 14 });
+      cyl(0.115, 0.004, 0, 0.11, 0, '#a88a5a', { rz: Math.PI / 2, seg: 14 });
+      for (const dx of [-0.3, 0.3]) cyl(0.116, 0.03, dx, 0.11, 0, '#7a2e2e', { rz: Math.PI / 2, seg: 14 });
+      cyl(0.05, 0.005, 0.452, 0.11, 0, '#8a6a3a', { rz: Math.PI / 2, seg: 10 });
+      break;
+    default: {
+      // shoes:<colour>:<size>: a pair of rubber shoes (gomusin), the toes turned up.
+      const [kind, color, size] = id.split(':');
+      if (kind !== 'shoes') { box(0.3, 0.3, 0.3, 0, 0.15, 0, C.wood); break; }
+      const k = Number(size) || 1, dark = new THREE.Color(color).multiplyScalar(0.75).getStyle();
+      for (const dx of [-0.07 * k, 0.07 * k]) {
+        // A boat-shaped body, the opening dark at the back, the toe a little point turned up.
+        add(new THREE.SphereGeometry(1, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), color, dx, 0.008, 0, { sx: 0.045 * k, sy: 0.055 * k, sz: 0.12 * k });
+        add(new THREE.CylinderGeometry(1, 1, 0.012, 16), dark, dx, 0.006, 0, { sx: 0.047 * k, sz: 0.122 * k });
+        add(new THREE.CylinderGeometry(1, 1, 0.01, 14), '#2a1f17', dx, 0.008 + 0.054 * k, -0.02 * k, { sx: 0.03 * k, sz: 0.055 * k });
+        add(new THREE.ConeGeometry(0.014 * k, 0.05 * k, 8), color, dx, 0.045 * k, 0.12 * k, { rx: 1.0 });
+      }
+    }
+  }
+  const m = new THREE.Mesh(mergeGeometries(parts), THING_MAT);
+  return m;
 }

@@ -1758,7 +1758,7 @@ export const FR = {
   "escape.puz.7": "Lancer la presse",
   "escape.puz.8": "Le registre d'expédition",
   "escape.puz.9": "La dernière serrure",
-  "escape.hint.glow": "Ce qu'il faut examiner maintenant affiche ✨ sur le bouton.",
+  "escape.hint.glow": "Une marque ✨ jaune flotte au-dessus de ce qu'il faut examiner. Cherchez-la dans la salle.",
   "escape.hint.more": "Indice suivant",
   "escape.hint.pick": "Sur quelle énigme bloquez-vous ?",
   "escape.hint.how.0": "La plaque est gravée à l'envers. Regardez-la dans le miroir, puis entrez les 4 chiffres sur le tiroir du bureau.",

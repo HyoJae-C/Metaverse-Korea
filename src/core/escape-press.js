@@ -442,6 +442,49 @@ export function buildEscapePress(store, ROOM, EXIT) {
   // The desk's room: prints the shop once made, a second plant.
   [[-1, 17.4], [-1, 18.9], [-1, 20.4], [1, 14.3]].forEach(([sx, z], i) => framed(sx, 1.9, z, 0.9, 1.2, PRINT[i]));
   plant(6.3, 13.9);
+  // (2026-12-11: the lobby looked bare) a runner from the street door to the
+  // room's door, a small proof press shown on a stand (the two who wait are
+  // looking at it), a low table of old magazines by the bench, the house
+  // rules by the door, paper and crates along the walls.
+  b.box(1.9, 0.012, 6.6, 0, 0.007, 16.9, '#8a3b32');
+  b.box(1.6, 0.014, 6.3, 0, 0.008, 16.9, '#b9473a');
+  {
+    const x = -3.4, z = 17.0;
+    b.box(1.1, 0.75, 0.8, x, 0.375, z, C.woodDark);
+    b.box(1.2, 0.05, 0.9, x, 0.775, z, C.wood);
+    b.box(0.8, 0.08, 0.5, x, 0.84, z, C.iron); // the bed
+    b.box(0.5, 0.03, 0.34, x, 0.895, z, C.lead);
+    for (const dx of [-1, 1]) b.box(0.07, 0.6, 0.1, x + dx * 0.33, 1.18, z, C.iron);
+    b.box(0.8, 0.09, 0.14, x, 1.5, z, C.iron);
+    b.add(new THREE.CylinderGeometry(0.035, 0.035, 0.5, 10), C.brass, x, 1.3, z);
+    b.box(0.4, 0.05, 0.3, x, 1.06, z, C.ironLight); // the platen
+    b.box(0.6, 0.04, 0.04, x + 0.2, 1.58, z, C.lead, { ry: 0.5 });
+    b.add(new THREE.SphereGeometry(0.06, 10, 8), C.brass, x + 0.46, 1.58, z - 0.14);
+    b.box(0.3, 0.012, 0.22, x - 0.38, 0.806, z + 0.3, C.paper, { ry: 0.3 });
+    b.box(0.22, 0.1, 0.02, x, 0.6, z + 0.41, C.brass); // its plate
+    block(x, z, 1.3, 1.0);
+  }
+  b.box(1.1, 0.06, 0.6, -4.4, 0.4, 20.3, C.wood);
+  legs(-4.4, 20.3, 1.1, 0.6, 0.38, C.woodDark);
+  b.box(0.34, 0.03, 0.26, -4.65, 0.445, 20.3, PRINT[0], { ry: 0.3 });
+  b.box(0.34, 0.03, 0.26, -4.6, 0.475, 20.32, PRINT[2], { ry: -0.2 });
+  b.box(0.3, 0.02, 0.24, -4.1, 0.44, 20.25, C.paper, { ry: 0.1 });
+  b.add(new THREE.CylinderGeometry(0.05, 0.04, 0.1, 10), '#f6f1e4', -3.98, 0.48, 20.45);
+  block(-4.4, 20.3, 1.2, 0.7);
+  b.box(0.7, 0.95, 0.03, 1.9, 1.65, L.walls[0] + 0.07, C.woodDark); // the house rules, framed
+  b.box(0.6, 0.85, 0.035, 1.9, 1.65, L.walls[0] + 0.075, C.paper);
+  for (let i = 0; i < 6; i++) b.box(0.44 - (i % 3) * 0.08, 0.035, 0.04, 1.86 - (i % 3) * 0.04, 1.93 - i * 0.11, L.walls[0] + 0.078, i ? C.iron : '#c0392b');
+  b.box(0.5, 0.3, 0.03, -1.7, 1.75, L.walls[0] + 0.07, C.iron); // "B1 ↓"
+  b.box(0.2, 0.05, 0.035, -1.75, 1.75, L.walls[0] + 0.075, '#f6f1e4');
+  b.box(0.1, 0.1, 0.035, -1.55, 1.75, L.walls[0] + 0.075, '#f6f1e4', { rz: Math.PI / 4 });
+  bundle(6.3, 19.9, 3, 0.1); bundle(6.35, 19.2, 2, -0.2);
+  crate(-6.5, 21.4, 0.55);
+  crate(1.6, 13.5, 0.5); crate(2.2, 13.55, 0.42);
+  // Type sorts in a glass-topped case under the posters.
+  b.box(0.5, 0.8, 1.5, -6.7, 0.4, 19.4, C.woodDark);
+  b.box(0.54, 0.04, 1.54, -6.7, 0.82, 19.4, C.wood);
+  for (let i = 0; i < 10; i++) b.box(0.1, 0.05, 0.1, -6.8 + (i % 2) * 0.2, 0.865, 18.85 + Math.floor(i / 2) * 0.27, i % 3 ? C.lead : C.brass);
+  block(-6.7, 19.4, 0.6, 1.6);
   // The office: a rug, a stove with its pipe and kettle, a stopped clock,
   // family photos, a shelf of ledgers, a coat on its hook, a fan.
   b.box(3.2, 0.012, 2.2, 0, 0.008, 8.6, '#8a3b32');

@@ -1750,7 +1750,7 @@ export const PT = {
   "escape.puz.7": "Ligar a prensa",
   "escape.puz.8": "O livro de saídas",
   "escape.puz.9": "A última fechadura",
-  "escape.hint.glow": "O que vale investigar agora mostra ✨ no botão.",
+  "escape.hint.glow": "Uma marca ✨ amarela flutua sobre o que investigar. Procure pela sala.",
   "escape.hint.more": "Próxima dica",
   "escape.hint.pick": "Em qual enigma você travou?",
   "escape.hint.how.0": "A chapa é gravada ao contrário. Olhe no espelho e digite os 4 números na gaveta da mesa.",

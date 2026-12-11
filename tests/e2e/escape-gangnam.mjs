@@ -72,18 +72,44 @@ try {
     }
     throw new Error('could not reach ' + id);
   };
-  const type = async (digits) => { for (const d of String(digits)) await page.click(`.esc-keys button:text-is("${d}")`); };
+  // A number lock: on a thing with a close-up its own wheels are turned, else the pad.
+  const type = async (digits) => {
+    const want = String(digits);
+    if (await page.evaluate(() => __mk.escape.dial) == null) { for (const d of want) await page.click(`.esc-keys button:text-is("${d}")`); return; }
+    await page.evaluate((w) => { const cur = __mk.escape.dial; [...w].forEach((d, i) => { for (let j = (+d - +cur[i] + 10) % 10; j > 0; j--) __mk.escape.turn(i, 1); }); }, want);
+    if (await page.evaluate(() => __mk.escape.dial) !== want) throw new Error('the wheels do not read ' + want);
+  };
+  const closeShot = async (id) => { await page.waitForFunction((x) => (__mk.escape.closeup || '').startsWith(x), id, { timeout: 10000 }); await shot('close-' + id); if (shotDir && await page.isVisible('.esc-closeup button').catch(() => false) && (await page.textContent('.esc-closeup button')) === '↩') { await page.click('.esc-closeup button'); await shot('close-' + id + '-all'); await page.click('.esc-closeup button'); } };
   const open = () => page.click('.esc-panel .esc-btns .primary');
+  // (WORLD=1: a picture of a thing in the room, from the middle of its room, the panels hidden)
+  const zoneOf = (q) => Object.values(L.zones).find(([x1, x2, z1, z2]) => q.x >= x1 && q.x <= x2 && q.z >= Math.min(z1, z2) && q.z <= Math.max(z1, z2));
+  const wshot = async (id, name = id, back = 2.0, dist = 3.2) => {
+    if (!shotDir || !process.env.WORLD) return;
+    const q = L.props.find((x) => x.id === id), [x1, x2, z1, z2] = zoneOf(q);
+    let dx = (x1 + x2) / 2 - q.x, dz = (z1 + z2) / 2 - q.z; const n = Math.hypot(dx, dz) || 1; dx /= n; dz /= n;
+    await page.evaluate(() => __mk.escape.close());
+    await page.evaluate(([px, pz]) => __mk.place(px, pz), [q.x + dx * back, q.z + dz * back]);
+    const hide = (h) => page.evaluate((v) => { for (const sel of ['#hud', '.esc-hud', '.keys-help', '#keys-help', '.esc-panel']) document.querySelectorAll(sel).forEach((e) => { e.style.visibility = v ? 'hidden' : ''; }); }, h);
+    for (let i = 0; i < 2; i++) { await page.evaluate(([y, d]) => __mk.cam({ yaw: y, pitch: 0.5, dist: d }), [Math.atan2(dx, dz), dist]); await page.waitForTimeout(600); }
+    await hide(true); await page.screenshot({ path: `${shotDir}/world-${name}.png` }); await hide(false);
+  };
   const pool = (i) => page.locator('.esc-panel .gn-slots + .gn-row > *').nth(i).click();
 
+  // The doors really shut and open (walked through, not jumped: their colliders follow the game).
+  const D = L.doors;
+  const shut = (d) => page.evaluate(([x, z]) => __mk.escape.blocked(x, z), [d.x, d.z]);
+  const opens = async (d, name) => { await page.waitForFunction(([x, z]) => !__mk.escape.blocked(x, z), [d.x, d.z], { timeout: 5000 }).catch(() => { throw new Error(`the ${name} door stays shut`); }); };
+  for (const k of ['vault', 'lab', 'stage']) if (!await shut(D[k])) throw new Error(`the ${k} door is open before its puzzle`);
   // 0 The office: count what is in each small painting, in the sticky notes' order.
   let c = await clue();
   await look('paintings');
   await shot('paintings');
   await look('desk');
+  await closeShot('desk');
   await type(c.notes.map((n) => c.frames.find((f) => f.color === n).count).join(''));
   await open();
   await until(1);
+  await opens(D.lab, 'lab');
   // 1 The vault door: tomorrow's crate (the ★ lot) and the care card's humidity, on the two dials.
   c = await clue();
   const crate = c.crates.find((x) => x.lot === c.star);
@@ -94,6 +120,8 @@ try {
   for (let v = 40; v < c.hum; v += 5) await page.click('.esc-panel .esc-btns button:text-is("▶")');
   await page.click('.esc-panel .esc-btns .primary');
   await until(2);
+  await opens(D.vault, 'vault');
+  await wshot('grid', 'vault'); await wshot('racks', 'racks-shut'); await wshot('cctv');
   // 2 The shredded page: each strip's right edge meets the next one's left; white at the ends.
   c = await clue();
   await look('trash');
@@ -124,10 +152,13 @@ try {
     await page.waitForTimeout(150);
   }
   await until(8);
+  await wshot('grid', 'light');
   // 4 The restoration: the blanks' colours in the mirrored photo, as palette numbers.
   c = await clue();
   await look('magnifier');
   await look('easel');
+  await look('cabinet');
+  await closeShot('cabinet');
   await type(c.restore.blanks.map((j) => c.restore.photo[j]).join(''));
   await open();
   await until(16);
@@ -136,17 +167,24 @@ try {
   const forger = c.badges.find((x) => x.color === c.cctv.color && x.in <= c.cctv.at && c.cctv.at <= x.out);
   await look('cctv');
   await look('terminal');
+  await closeShot('terminal');
   await type(forger.paddle);
   await open();
   await until(32);
+  await opens(D.stage, 'stage');
   // 6 The real one: the photo's detail, the crate's size and the boat under the mountain.
   c = await clue();
   const real = c.racks.findIndex((p, i) => p.detail === c.photo.value && p.size.join() === c.photo.size.join() && c.films[i].sketch);
   await look('racks');
-  await page.locator('.esc-panel .gn-press button').nth(0).click();
-  await page.locator('.esc-panel .gn-press button').nth(1).click();
+  await closeShot('racks');
+  // (the two handles pulled by hand: one drag on the picture, then the other)
+  if (!await page.evaluate(() => __mk.escape.haul())) throw new Error('the rack\'s handles do not move by hand');
+  await page.waitForFunction(() => Object.keys(__mk.escape.state.run.clue.state.p6).length === 1, null, { timeout: 5000 });
+  // (the handle rests a moment, counted in drawn frames, before it can be pulled again)
+  await page.waitForFunction(() => __mk.escape.haul(), null, { timeout: 8000 }).catch(() => { throw new Error('the second handle does not move'); });
   await page.waitForFunction(() => __mk.escape.state.run.clue.state.rackOpen, null, { timeout: 5000 });
   await shot('racks');
+  await wshot('racks', 'racks-out'); await look('racks');
   const ends = await page.evaluate(() => __mk.escape.state.run.ends_at);
   const wrongOne = c.racks.findIndex((p, i) => i !== real);
   await page.locator('.esc-panel .gn-paint').nth(wrongOne).locator('.primary').click();
@@ -169,17 +207,25 @@ try {
   // 9 The safe: the four clock hands.
   c = await clue();
   await look('safe');
+  await closeShot('safe');
   await type(c.hands.join(''));
   await open();
   await until(512);
   // 10 Crate it, cart it onto the stage, three strokes of the gavel.
   await look('crate');
   await page.click('.esc-panel button:has-text("📦")');
+  await closeShot('crate');
   await page.locator('.esc-panel .gn-press button').nth(0).click();
   await page.locator('.esc-panel .gn-press button').nth(1).click();
   await page.waitForFunction(() => __mk.escape.state.run.clue.state.onStage, null, { timeout: 5000 });
+  await wshot('crate', 'crate-on-stage', 3.5, 4.5); await wshot('lectern');
   await look('lectern');
-  for (let i = 0; i < 3; i++) { await page.click('.esc-panel button:has-text("🔨")'); await page.waitForTimeout(250); }
+  await closeShot('lectern');
+  // The first stroke by hand (a drag down on the gavel), the rest with the button.
+  if (!await page.evaluate(() => __mk.escape.haul())) throw new Error('the gavel does not move by hand');
+  await page.waitForFunction(() => __mk.escape.state.run.clue.state.strikes === 1, null, { timeout: 5000 });
+  for (let i = 0; i < 2; i++) { await page.click('.esc-panel button:has-text("🔨")'); await page.waitForTimeout(400); }
+  if (shotDir && process.env.WORLD) { await page.waitForTimeout(800); await page.evaluate(() => { for (const sel of ['.esc-panel']) document.querySelectorAll(sel).forEach((e) => { e.style.visibility = 'hidden'; }); }); await page.screenshot({ path: `${shotDir}/world-finale.png` }); }
   await page.waitForSelector('.esc-splash.end', { timeout: 10000 });
   await shot('end');
   if (await page.evaluate(() => __mk.escape.state.run.state) !== 'clear') throw new Error('not out');

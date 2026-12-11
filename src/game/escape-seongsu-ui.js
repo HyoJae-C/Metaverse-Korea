@@ -9,6 +9,7 @@
 // tags flip; tape and box tape are drawn across with a finger; the gacha's
 // handle is turned round; the shutter button is held. A tap works too
 // where dragging is hard (a tap picks up, a second tap puts down).
+import { makeModels } from './escape-seongsu-models.js';
 import {
   COLORS, COLOR_HEX, PRODUCT_ICON, TABLES, SHAPES, SHAPE_ICON, COIN_PROPS, TAPE_HEX, MARK_ICON, LETTERS, PLUGS, PLUG_HEX, TOP_ROW, MS,
 } from '../core/escape-seongsu-rules.js';
@@ -25,17 +26,19 @@ const CSS = `
 .ss-float { position: fixed; z-index: 9999; pointer-events: none; transform: translate(-50%, -50%) scale(1.15); }
 .ss-dot { width: 26px; height: 26px; border-radius: 50%; display: inline-block; border: 2px solid rgba(0,0,0,.1); }
 .ss-card { background: #fffdf7; border-radius: 10px; padding: 8px 10px; box-shadow: 0 1px 4px rgba(0,0,0,.15); text-align: center; }
-.ss-tag { width: 64px; height: 84px; perspective: 400px; cursor: pointer; }
+.ss-tag { width: 88px; height: 92px; perspective: 400px; cursor: pointer; }
 .ss-tag > div { position: relative; width: 100%; height: 100%; transition: transform .5s; transform-style: preserve-3d; }
 .ss-tag.flip > div { transform: rotateY(180deg); }
 .ss-tag b, .ss-tag i { position: absolute; inset: 0; backface-visibility: hidden; border-radius: 8px; display: grid; place-items: center; background: #fff; border: 2px solid #f1c4d6; font-style: normal; }
 .ss-tag b { font-size: 30px; }
-.ss-tag i { transform: rotateY(180deg); font-size: 15px; font-weight: 800; color: #2b2430; }
+.ss-tag i { transform: rotateY(180deg); font-size: 16px; font-weight: 800; color: #2b2430; align-content: center; gap: 4px; }
+.ss-tag i small { font-size: 22px; }
+.ss-tag .price { white-space: nowrap; }
 .ss-tag u { text-decoration: none; display: inline-block; border: 2px solid #e8505b; border-radius: 50%; padding: 0 3px; margin: 0 1px; }
 .ss-box { width: 64px; height: 58px; border-radius: 6px; background: #c99a63; position: relative; display: grid; place-items: center; font-size: 13px; color: #3b2a1b; cursor: pointer; touch-action: none; }
 .ss-box .tape { position: absolute; left: 0; right: 0; top: 18px; height: 8px; }
-.ss-box .mk { position: absolute; bottom: 3px; left: 4px; font-size: 15px; }
-.ss-box .dots { position: absolute; bottom: 5px; right: 5px; font-size: 10px; letter-spacing: 1px; }
+.ss-box .mk { position: absolute; bottom: 3px; left: 4px; font-size: 18px; }
+.ss-box .dots { position: absolute; bottom: 1px; right: 4px; font-size: 20px; line-height: 1; letter-spacing: 0; font-weight: 900; color: #2b2430; }
 .ss-box.tried { opacity: .35; }
 .ss-box.taped .tape { background: #d8a24a !important; height: 12px; top: 0; }
 .ss-pack { width: 70px; height: 70px; font-size: 26px; }
@@ -194,7 +197,7 @@ export function createUi(api) {
     const c = clue(), D = done();
     if (!has(D, 0)) return [hint('🔒 ' + T('ui.registerLocked'))];
     if (!c.register) return [hint(T('ui.registerKey')), button('primary', '🔑 ' + T('ui.useKey'), () => move('register', {}, { ok: () => { sfx('reveal'); api.toast('🧾 ' + T('ui.gotReceipt')); } }))];
-    return [div('ss-card', el('b', null, '🧾 BORI POP-UP'), ...receiptRows(c)), c.receipt.includes(null) ? theirs() : null].filter(Boolean);
+    return [div('ss-card', el('b', null, '🧾 BORI POP-UP'), ...receiptRows(c)), c.receipt.includes(null) ? theirs() : null, hint('🏷️ ' + T('ui.receiptHow'))].filter(Boolean);
   }
   const receiptRows = (c) => c.receipt.map((p, i) => div('ss-row', el('span', null, `${i + 1}.`), el('span', 'ss-big', p ? PRODUCT_ICON[p] : '❔'), el('span', null, '₩ ?,???')));
   function tagsView(table) {
@@ -204,9 +207,11 @@ export function createUi(api) {
       const tag = div('ss-tag', div(null, el('b', null, PRODUCT_ICON[p]), el('i')));
       if (g) {
         const lead = String(g.price / 1000), back = tag.querySelector('i');
-        back.append('₩');
-        [...lead].forEach((d, i) => { if (i === g.at) back.append(Object.assign(el('u'), { textContent: d })); else back.append(d); });
-        back.append(',000');
+        const line = el('span', 'price'); // (one line: the back is a grid and would stack loose pieces)
+        line.append('₩');
+        [...lead].forEach((d, i) => { if (i === g.at) line.append(Object.assign(el('u'), { textContent: d })); else line.append(d); });
+        line.append(',000');
+        back.append(el('small', null, PRODUCT_ICON[p]), line);
       }
       tag.onclick = () => { tag.classList.toggle('flip'); sfx('tap'); };
       return tag;
@@ -448,11 +453,43 @@ export function createUi(api) {
     neon: () => [hint(has(done(), 7) ? '💡 ' + T('ui.neonOn') : '💤 ' + T('ui.neonOff'))],
   };
 
+  // The close-ups (game/escape-seongsu-models.js): what each shows open, the doors' wheels, the shutter by hand.
+  const models = makeModels(() => ({ c: clue(), d: done(), n: n() }));
+  const DIAL = { door1: 1, door2: 5 };
+  function closeup(id, r, playing) {
+    const D = r?.state === 'clear' ? 511 : r?.done || 0;
+    const open = id === 'door1' ? has(D, 1) : id === 'door2' ? has(D, 5) : id === 'shutter' ? has(D, 8) : false;
+    const c = clue();
+    const canLift = playing && api.ready(8) && c.placed && (n() <= 1 || (firstFeet && Date.now() - firstFeet > MS.feetGiveUp));
+    return {
+      open, dial: DIAL[id],
+      doing: id === 'shutter' && canLift ? { label: '⬆ ' + T('ui.pushUp'), done: () => move('shutter', {}, { bad: (d) => { if (d.feet) api.toast('🦶 ' + T('ui.feet')); } }) } : null,
+    };
+  }
+
+  // The room's own music (core/music.js recipes, no file): a bright little shop
+  // tune before the opening, and the same key hurried in the last five minutes.
+  const tune = {
+    id: 'escape-seongsu', bpm: 104, swing: 1.08,
+    chords: [[60, 64, 67, 72], [57, 60, 64, 69], [53, 57, 60, 65], [55, 59, 62, 67]], pad: true,
+    bass: [48, 45, 41, 43], bassHits: [[0, 0, 1.4], [4, 0, 1.2]],
+    kick: [0, 4], snare: [], rim: [2, 6], hat: null,
+    scale: [72, 74, 76, 79, 81, 84], melodyFrom: 0, melody: 0.5, lead: 'pluck',
+  };
+  const rush = {
+    id: 'escape-seongsu-rush', bpm: 138, swing: 1,
+    chords: [[60, 64, 67, 72], [55, 59, 62, 67], [57, 60, 64, 69], [53, 57, 60, 65]],
+    bass: [48, 43, 45, 41], octaveBass: true,
+    kick: [0, 2, 4, 6], snare: [4], rim: [3, 7], hat: 'all',
+    scale: [72, 74, 76, 79, 81], melodyFrom: 8, melody: 0.36, lead: 'pluck',
+  };
+
   return {
+    models, closeup, tune, rush,
     holds: (id) => (HOLDS[id] ? HOLDS[id]() : []),
     // Looking into a place a coin might be: the server says if one is there.
     async look(id) {
-      if (!COIN_PROPS.includes(id) || !has(done(), 1) || has(done(), 4)) return null;
+      if (!COIN_PROPS.includes(id) || has(done(), 4)) return null;
       const d = await api.act('find', { prop: id });
       if (d.status && d.status !== 'ok') return null;
       if (d.got) { if (!d.again) sfx('reveal'); return `🪙 ${T('ui.coin')} (${clue().found?.length || 0} / 3)`; }
@@ -463,8 +500,8 @@ export function createUi(api) {
       let any = false;
       const add = (...a) => { any = true; item(...a); };
       if (has(D, 0) && !c.register) add('🔑', 'key', hint(T('ui.keyFor')));
-      if (c.receipt && !has(D, 1)) add('🧾', 'receipt', ...receiptRows(c));
-      if (has(D, 1) && !has(D, 4)) add('🪙', 'coins', el('div', 'ss-big', `${c.found?.length || 0} / 3`));
+      if (c.receipt && !has(D, 1)) add('🧾', 'receipt', ...receiptRows(c), hint('🏷️ ' + T('ui.receiptHow')));
+      if ((has(D, 1) || c.found?.length) && !has(D, 4)) add('🪙', 'coins', el('div', 'ss-big', `${c.found?.length || 0} / 3`));
       if (has(D, 2) && !has(D, 5)) add('🔴', 'label', digitView('🔴', c.red));
       if (has(D, 3)) add('📸', 'photo', stripView(r));
       if (has(D, 4) && !has(D, 5)) add('🔵', 'capsule', digitView('🔵', c.blue));

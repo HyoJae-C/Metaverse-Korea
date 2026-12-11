@@ -1761,7 +1761,7 @@ export const JA = {
   "escape.puz.7": "印刷機を動かす",
   "escape.puz.8": "出荷台帳",
   "escape.puz.9": "最後の錠",
-  "escape.hint.glow": "いま調べるとよい物は、ボタンに ✨ がつきます。",
+  "escape.hint.glow": "調べるものの上に黄色い✨の印が浮かんでいます。部屋を見回してみて。",
   "escape.hint.more": "次のヒント",
   "escape.hint.pick": "どのパズルで困っていますか？",
   "escape.hint.how.0": "版は左右が逆です。鏡に映して見て、机の引き出しに数字4つを入れましょう。",
