@@ -226,7 +226,7 @@ html[lang='ar'] :is(.panel, .overlay p, .overlay h2, .overlay h3, .toast, [id$='
 .joy-place-bar .primary { margin: 0; }
 /* Hide buttons (game/screen-layout.js): a clean view; walking, the action
    button and anything open stay. The eye brings them back. */
-html.ui-hidden #hud :is(.street-card, .top-right, .tools > :not(#map-btn), .emote-wheel, .minimap, .keys-panel,
+html.ui-hidden #hud :is(.street-card, .top-right, .corner-stats, .tools > :not(#map-btn), .emote-wheel, .minimap, .keys-panel,
   .quest-bar, .quest-chip, .chat-log, .chat-fold, .notice-pin, .install-nudge, .poop-chip, .help, .info-hint) { display: none !important; }
 html.android.ui-hidden #hud .tools { display: none !important; } /* (its bar; the map button is beside the eye) */
 /* The eye: top left, where the minimap sits only while you are guided
@@ -293,6 +293,7 @@ html:not(.ui-hidden) .ui-shot, #hud:has(.sheet:not([hidden]), .overlay:not([hidd
   font-size: 14px; font-weight: 700; box-shadow: var(--shadow);
 }
 .help .chip { background: var(--mint); box-shadow: none; flex: none; }
+#help-text { white-space: pre-line; }
 @media (pointer: coarse) {
   /* Phones: above the joystick and action button, clear of the street card. */
   .help { bottom: calc(env(safe-area-inset-bottom) + 268px); }
@@ -1415,6 +1416,9 @@ body.beauty-mode #store-banner, body.beauty-mode #action-btn, body.beauty-mode #
   display: flex; gap: 6px; align-items: center; max-width: min(92vw, 460px); z-index: 4;
 }
 .quest-bar .quest-chip { position: static; transform: none; min-width: 0; max-width: none; flex: 0 1 auto; }
+/* Open, the errand wraps onto more lines instead of ending in "…", so it can
+   be read to the end on a narrow phone (Yozi 2026-12-10). Folded stays one. */
+.quest-bar .quest-chip:not(.folded) { white-space: normal; text-align: left; line-height: 1.3; border-radius: 16px; overflow-wrap: anywhere; word-break: keep-all; }
 .quest-go {
   flex: none; padding: 7px 12px; border-radius: 999px; background: var(--ink); color: var(--cream);
   font-size: 13px; font-weight: 800; box-shadow: var(--shadow); white-space: nowrap;
@@ -2398,6 +2402,16 @@ html:is(:lang(ja), :lang(zh)) :is(h1, h2, .wallet-title, .primary, .daily-sub st
   /* The words stay for screen readers only. */
   .tools .tool small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .tools .tool[aria-pressed='true'] { background: var(--mint); }
+  /* iPhones upright: the 👣 / 🟢 count and the 📅 check-in sit in the bottom
+     left, under the joystick (Yozi 2026-12-10), out of the crowded top line
+     (screen-layout.js moves them). */
+  .corner-stats {
+    position: absolute; z-index: 4; display: flex; gap: 6px; align-items: center;
+    left: max(14px, env(safe-area-inset-left, 0px)); bottom: max(6px, env(safe-area-inset-bottom, 0px));
+  }
+  .corner-stats > .online { white-space: nowrap; padding: 4px 9px; font-size: 12px; line-height: 20px; }
+  .corner-stats > .online[hidden] { display: none; }
+  .corner-stats > .daily-chip { font-size: 15px; padding: 3px 9px; }
   .tools #bike-btn, .tools #chat-btn { position: fixed; right: 21px; z-index: 4; }
   .tools #chat-btn { bottom: calc(max(44px, calc(env(safe-area-inset-bottom) + 36px)) + 72px); }
   .tools #bike-btn { bottom: calc(max(44px, calc(env(safe-area-inset-bottom) + 36px)) + 126px); }

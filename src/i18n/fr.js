@@ -852,6 +852,8 @@ export const FR = {
   'error.partLoadSub': 'La connexion a coupé un instant. Actualise pour réparer.',
   'help.desktop': 'Bouger : ZQSD/WASD ou flèches · Courir : Maj · Regarder : glisser · Zoom : molette',
   'help.mobile': 'Bouger : stick gauche · Regarder : glisser · Zoom : pincer',
+  'help.more': 'Perdu ? ⚙️ Réglages › 📖 Guide du jeu',
+  'settings.guide': 'Guide du jeu',
   'help.dismiss': 'Compris',
   'keys.title': 'Touches',
   'keys.move': 'Bouger',

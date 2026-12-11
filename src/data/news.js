@@ -5,6 +5,19 @@
 // language (繁體中文 is made from zh; a language left out reads the English).
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
+  { d: '2026-12-11', e: '📜', t: {
+    en: "Phones: missions show in full, and the guide ❓ is now in ⚙️ Settings",
+    ko: "폰에서 미션 글이 끝까지 보여요. ❓ 가이드는 ⚙️ 설정 안으로",
+    ja: "スマホでミッションが全文表示に。❓ガイドは⚙️設定の中へ",
+    zh: "手机上任务文字能完整显示了，❓指南移到⚙️设置里",
+    es: "Móvil: las misiones se ven enteras y la guía ❓ está en ⚙️ Ajustes",
+    fr: "Mobile : missions affichées en entier, le guide ❓ est dans ⚙️ Réglages",
+    id: "HP: misi tampil utuh, panduan ❓ kini di ⚙️ Pengaturan",
+    th: "มือถือ: ข้อความภารกิจแสดงครบ คู่มือ ❓ ย้ายไปใน ⚙️ ตั้งค่า",
+    vi: "Điện thoại: nhiệm vụ hiện đầy đủ, hướng dẫn ❓ nay trong ⚙️ Cài đặt",
+    pt: "Celular: missões aparecem inteiras e o guia ❓ agora fica em ⚙️ Configurações",
+    ar: "الهاتف: المهام تظهر كاملة، ودليل ❓ صار في ⚙️ الإعدادات",
+  } },
   { d: '2026-12-11', e: '📰', t: {
     en: "Stock news on the home computer: one day per page, tap a date or ◀ ▶ to turn, and a wide view on PC",
     ko: "집 컴퓨터 주식 뉴스가 날짜별 한 장씩 넘겨 봐요. 날짜를 누르거나 ◀ ▶, PC에선 넓게 두 줄로",
@@ -147,18 +160,5 @@ export const NEWS = [
     vi: "Cây thông Noel lớn ở quảng trường Seongsu: mỗi ngày treo một món kèm tên và lời nhắn",
     pt: "Grande árvore de Natal na praça de Seongsu: pendure um enfeite por dia com seu nome e uma mensagem",
     ar: "شجرة عيد ميلاد كبيرة في ساحة سونغسو: علّق زينة واحدة كل يوم باسمك ورسالة، وزيّنوها معًا",
-  } },
-  { d: '2026-12-08', e: '💬', t: {
-    en: "💬 MODUTALK group chats: tap ＋ in Chats and talk with up to 20 friends",
-    ko: "💬 모두톡 그룹방: 채팅 탭 ＋로 친구 최대 20명과 함께 대화",
-    ja: "💬モドゥトークにグループチャット。チャットの＋で最大20人と話せます",
-    zh: "💬MODUTALK群聊上线：在聊天里点＋，最多和20位好友一起聊",
-    es: "💬 Grupos en MODUTALK: toca ＋ en Chats y habla con hasta 20 amigos",
-    fr: "💬 Groupes dans MODUTALK : touche ＋ dans Discussions, jusqu'à 20 amis",
-    id: "💬 Grup di MODUTALK: ketuk ＋ di Obrolan, ngobrol dengan sampai 20 teman",
-    th: "💬 แชทกลุ่มใน MODUTALK: แตะ ＋ ในแชท คุยกับเพื่อนได้ถึง 20 คน",
-    vi: "💬 Nhóm chat MODUTALK: chạm ＋ trong Chat, trò chuyện với tối đa 20 bạn",
-    pt: "💬 Grupos no MODUTALK: toque em ＋ em Conversas e fale com até 20 amigos",
-    ar: "💬 مجموعات في MODUTALK: اضغط ＋ في المحادثات وتحدث مع حتى 20 صديقًا",
   } },
 ];
