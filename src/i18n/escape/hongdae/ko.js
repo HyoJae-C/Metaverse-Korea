@@ -112,7 +112,7 @@ export default {
   "escape.hongdae.chordTeam": "마지막 화음: 두 명 이상이 동시에.",
   "escape.hongdae.chordSolo": "마지막 화음: 네 자리를 빠르게 다.",
   "escape.hongdae.chord": "마지막 화음",
-  "escape.hongdae.needPass": "백스테이지 출입증이 필요해.",
+  "escape.hongdae.needPass": "손잡이 옆에 빨간 불이 켜진 얇은 홈이 있어. 카드만 한 무언가를 꽂을 수 있을 것 같아.",
   "escape.hongdae.got.0": "사물함이 열렸어: 워크맨과 드럼 스틱. 가방 확인.",
   "escape.hongdae.got.1": "건반 안에서 백스테이지 출입증이 나왔어. 백스테이지 문이 열렸어.",
   "escape.hongdae.got.2": "앰프가 켜졌어: 숫자가 새겨진 피크. 가방 확인.",

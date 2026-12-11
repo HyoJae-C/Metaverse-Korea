@@ -112,7 +112,7 @@ export default {
   "escape.hongdae.chordTeam": "Akord terakhir: dua orang, di saat yang sama.",
   "escape.hongdae.chordSolo": "Akord terakhir: keempat tempat, cepat.",
   "escape.hongdae.chord": "Akord terakhir",
-  "escape.hongdae.needPass": "Kamu perlu kartu pas belakang panggung.",
+  "escape.hongdae.needPass": "Di samping gagang ada celah tipis dengan lampu merah kecil. Sepertinya sesuatu seukuran kartu bisa dimasukkan.",
   "escape.hongdae.got.0": "Lokernya terbuka: walkman dan stik drum. Cek tasmu.",
   "escape.hongdae.got.1": "Ada kartu pas belakang panggung di dalam keyboard. Pintu ke belakang panggung terbuka.",
   "escape.hongdae.got.2": "Amplinya menyala: pick gitar dengan satu angka. Cek tasmu.",

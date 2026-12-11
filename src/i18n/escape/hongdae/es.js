@@ -112,7 +112,7 @@ export default {
   "escape.hongdae.chordTeam": "El acorde final: dos de vosotros, en el mismo instante.",
   "escape.hongdae.chordSolo": "El acorde final: los cuatro sitios, rápido.",
   "escape.hongdae.chord": "Acorde final",
-  "escape.hongdae.needPass": "Necesitas un pase de backstage.",
+  "escape.hongdae.needPass": "Junto a la manilla hay una ranura fina con una lucecita roja. Parece que cabría algo del tamaño de una tarjeta.",
   "escape.hongdae.got.0": "La taquilla está abierta: un walkman y unas baquetas. Mira tu bolsa.",
   "escape.hongdae.got.1": "Había un pase de backstage en el teclado. La puerta del backstage está abierta.",
   "escape.hongdae.got.2": "El amplificador está encendido: una púa con una cifra. Mira tu bolsa.",

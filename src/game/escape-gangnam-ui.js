@@ -209,7 +209,7 @@ export function createUi(api) {
     }
     out.push(wrap);
     if (!has(r.done, 6) && !s.rackOpen && api.ready(6)) out.push(...together(r, 'p6', 'handle', ['⬅️ ' + T('ui.handle'), T('ui.handle') + ' ➡️']));
-    if (!has(r.done, 6) && !api.ready(6)) out.push(hint('🤔 ' + T('ui.notSure')));
+    if (!has(r.done, 6) && !api.ready(6)) out.push(hint('🖼️ ' + T('ui.notSure')));
     return out;
   }
 
@@ -230,13 +230,13 @@ export function createUi(api) {
     trash: (r) => {
       const c = clue(r);
       if (has(r.done, 2)) return photo(r);
-      if (!api.ready(2)) return [hint('✂️ 🔍 ' + T('ui.tooSmall'))]; // (the strips are tiny: the loupe from the desk first)
+      if (!api.ready(2)) return [hint('✂️ ' + T('ui.tooSmall'))]; // (the strips are tiny: the loupe from the desk first; said as what is seen, not what is needed: Yozi 2026-12-12)
       return [hint('✂️ ' + T('ui.strips')), ...orderPicker(c.strips, strip, (order) => doing('strips', { order }))];
     },
     // --- the hall
     'dial-temp': (r) => dial(r, 0, 18, 24, 1, '🌡️', '℃'),
     'dial-hum': (r) => dial(r, 1, 40, 60, 5, '💧', '%'),
-    terminal: (r) => (has(r.done, 5) ? [hint('🚫 🏷️ ' + T('ui.banned'))] : api.ready(5) ? [hint('🏷️ → 🚫'), ...api.lock({ k: 5, min: 3, max: 3 })] : [hint('🏷️ → 🚫'), hint('📹 ' + T('ui.needCctv'))]),
+    terminal: (r) => (has(r.done, 5) ? [hint('🚫 🏷️ ' + T('ui.banned'))] : api.ready(5) ? [hint('🏷️ → 🚫'), ...api.lock({ k: 5, min: 3, max: 3 })] : [hint('🖥️ ' + T('ui.needCctv'))]),
     // --- the vault
     grid: (r) => [...board(r, 'vault')],
     racks: rack,
@@ -262,7 +262,7 @@ export function createUi(api) {
         return g;
       };
       if (has(r.done, 4)) return [hint('🗄️ ✓')];
-      return [hint('🖼️'), sq(c.squares, false), hint('🔢 1 2 3 4 → 🗄️ ' + T('ui.toCabinet'))];
+      return [hint('🖼️'), sq(c.squares, false), hint('✏️ ' + T('ui.toCabinet'))];
     },
     magnifier: (r) => { // the photo of the painting before it was damaged, pinned under the lamp: mirrored
       const c = clue(r).restore;
@@ -275,7 +275,7 @@ export function createUi(api) {
       return [hint('🪞'), g];
     },
     colorchart: () => [row(...PALETTE.map((c, i) => { const d = card(String(i + 1), null); d.style.background = c; d.style.color = light(c) ? '#222' : '#fff'; return d; }))],
-    cabinet: (r) => (has(r.done, 4) ? [hint('🎞️ ✓ ' + T('ui.films'))] : api.ready(4) ? [hint('🖼️ 🔢 1 2 3 4'), ...api.lock({ k: 4, min: 4, max: 4 })] : [hint('🔒')]), // (the lock is on the cabinet: the easel's blanks give its numbers)
+    cabinet: (r) => (has(r.done, 4) ? [hint('🎞️ ✓ ' + T('ui.films'))] : api.ready(4) ? [...api.lock({ k: 4, min: 4, max: 4 })] : [hint('🔒')]), // (the lock is on the cabinet: the easel's blanks give its numbers)
     lightbox: (r) => {
       const f = clue(r).films;
       if (!f) return [hint('🎞️ ✗')];
@@ -294,7 +294,7 @@ export function createUi(api) {
       const c = clue(r).cards;
       if (!c) return [hint('🔒')];
       if (has(r.done, 8)) return [row(...c.map(money))];
-      return [hint('⬆️ 🪙 → 💵 → 🟨'), ...orderPicker(c, (x, fn) => { const d = money(x); d.style.cursor = 'pointer'; if (fn) d.onclick = fn; return d; }, (order) => doing('cards', { order }))];
+      return [...orderPicker(c, (x, fn) => { const d = money(x); d.style.cursor = 'pointer'; if (fn) d.onclick = fn; return d; }, (order) => doing('cards', { order }))];
     },
     lectern: (r) => {
       const s = clue(r).state || {};
@@ -307,7 +307,7 @@ export function createUi(api) {
     crate: (r) => {
       const s = clue(r).state || {};
       if (has(r.done, 10) || s.onStage) return [hint('📦 → 🖼️ ✓')];
-      if (!api.ready(10)) return [hint('📦 🖼️ + 📜 + 🔖')];
+      if (!api.ready(10)) return [hint('📦')]; // (empty: what goes in it is the hint's to say)
       if (!s.packed) return [button('primary', '🖼️📜🔖 → 📦 ' + T('ui.pack'), () => doing('pack'))];
       return together(r, 'p10', 'lift', r.n > 1 ? ['⬅️ ' + T('ui.lift'), T('ui.lift') + ' ➡️'] : ['🛒 ' + T('ui.cart'), '➡️ ' + T('ui.push')]);
     },
@@ -320,7 +320,7 @@ export function createUi(api) {
   }
   function photo(r) {
     const p = clue(r).photo || {};
-    if (!has(r.done, 0)) return [hint('📰 🔍 ' + T('ui.tooSmall'))];
+    if (!has(r.done, 0)) return [hint('📰 ' + T('ui.tooSmall'))];
     const out = [];
     if (p.value != null) { const cv = canvas(); drawPainting(cv, p.what, p.value); const d = el('div', 'gn-paint'); d.append(cv, el('b', null, '★')); out.push(row(d)); } else out.push(mineNot());
     if (p.size) out.push(row(card(`📏 ${p.size[0]} × ${p.size[1]}`, null)));
@@ -370,9 +370,9 @@ export function createUi(api) {
     action(p, r, L) {
       const near = (q, d = 1.6) => Math.hypot(p.x - q.x, p.z - q.z) < d;
       const D = L.doors;
-      if (near(D.vault) && !has(r.done, 1)) return { key: 'gn-vault', label: '🔒 ' + t('escape.locked'), run: () => api.toast('🌡️💧 ' + T('ui.vaultLocked')) };
-      if (near(D.lab) && !has(r.done, 0)) return { key: 'gn-lab', label: '🔒 ' + t('escape.locked'), run: () => api.toast('🪪 ' + T('ui.labLocked')) };
-      if (near(D.stage) && !has(r.done, 5)) return { key: 'gn-stage', label: '🔒 ' + t('escape.locked'), run: () => api.toast('🏷️ ' + T('ui.stageLocked')) };
+      if (near(D.vault) && !has(r.done, 1)) return { key: 'gn-vault', label: '🔒 ' + t('escape.locked'), run: () => api.toast('🚪 ' + T('ui.vaultLocked')) };
+      if (near(D.lab) && !has(r.done, 0)) return { key: 'gn-lab', label: '🔒 ' + t('escape.locked'), run: () => api.toast('🚪 ' + T('ui.labLocked')) };
+      if (near(D.stage) && !has(r.done, 5)) return { key: 'gn-stage', label: '🔒 ' + t('escape.locked'), run: () => api.toast('🔴 ' + T('ui.stageLocked')) };
       return null;
     },
     dress(built, r, { playing }) {

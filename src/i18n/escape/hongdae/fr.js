@@ -112,7 +112,7 @@ export default {
   "escape.hongdae.chordTeam": "Le dernier accord : deux d'entre vous, au même instant.",
   "escape.hongdae.chordSolo": "Le dernier accord : les quatre places, vite.",
   "escape.hongdae.chord": "Dernier accord",
-  "escape.hongdae.needPass": "Il vous faut un pass coulisses.",
+  "escape.hongdae.needPass": "Près de la poignée, une fente fine avec un petit voyant rouge. On dirait qu'un objet de la taille d'une carte pourrait y entrer.",
   "escape.hongdae.got.0": "Le casier est ouvert : un walkman et des baguettes. Regardez votre sac.",
   "escape.hongdae.got.1": "Un pass coulisses était dans le clavier. La porte des coulisses est ouverte.",
   "escape.hongdae.got.2": "L'ampli est allumé : un médiator avec un chiffre. Regardez votre sac.",

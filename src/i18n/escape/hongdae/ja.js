@@ -112,7 +112,7 @@ export default {
   "escape.hongdae.chordTeam": "最後の和音：2人以上で同時に。",
   "escape.hongdae.chordSolo": "最後の和音：4か所を素早く全部。",
   "escape.hongdae.chord": "最後の和音",
-  "escape.hongdae.needPass": "バックステージパスが必要。",
+  "escape.hongdae.needPass": "取っ手の横に、赤いランプのついた細い差し込み口がある。カードくらいの何かが入りそう。",
   "escape.hongdae.got.0": "ロッカーが開いた：ウォークマンとドラムスティック。バッグを確認。",
   "escape.hongdae.got.1": "キーボードからバックステージパスが出てきた。楽屋裏の扉が開いた。",
   "escape.hongdae.got.2": "アンプがついた：数字入りのピック。バッグを確認。",

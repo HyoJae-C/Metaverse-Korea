@@ -112,7 +112,7 @@ export default {
   "escape.hongdae.chordTeam": "最后一个和弦：两个人，同一瞬间。",
   "escape.hongdae.chordSolo": "最后一个和弦：四个位置，要快。",
   "escape.hongdae.chord": "最后的和弦",
-  "escape.hongdae.needPass": "你需要后台通行证。",
+  "escape.hongdae.needPass": "门把手旁有一道细缝,亮着小红灯。好像能插进卡片大小的东西。",
   "escape.hongdae.got.0": "储物柜开了：随身听和鼓棒。看看你的包。",
   "escape.hongdae.got.1": "键盘里有一张后台通行证。通往后台的门开了。",
   "escape.hongdae.got.2": "音箱开了：一枚写着数字的拨片。看看你的包。",
