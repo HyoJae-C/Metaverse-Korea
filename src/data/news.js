@@ -5,6 +5,19 @@
 // language (繁體中文 is made from zh; a language left out reads the English).
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
+  { d: '2026-12-11', e: '📡', t: {
+    en: "📡 Metal detecting: buy a detector on Haneul Park, dig in the parks, collect 28 finds",
+    ko: "📡 금속탐지: 하늘공원 노점에서 탐지기를 사서 공원 잔디밭을 파 보세요. 도감 28개",
+    ja: "📡ハヌル公園で金属探知。音をたどって掘り、図鑑28種を集めよう",
+    zh: "📡天空公园金属探测：跟着嘀嘀声去挖宝，图鉴共28种",
+    es: "📡 Detector de metales en el parque Haneul: sigue los pitidos, cava y reúne 28 hallazgos",
+    fr: "📡 Détection de métaux au parc Haneul : suis les bips, creuse, 28 trouvailles",
+    id: "📡 Detektor logam di Taman Haneul: ikuti bunyinya, gali, kumpulkan 28 temuan",
+    th: "📡 ตรวจจับโลหะที่สวนฮานึล: ตามเสียงปี๊บ ขุด แล้วสะสมของ 28 อย่าง",
+    vi: "📡 Dò kim loại ở công viên Haneul: theo tiếng bíp, đào và sưu tầm 28 món",
+    pt: "📡 Detector de metais no Parque Haneul: siga os apitos, cave e junte 28 achados",
+    ar: "📡 كشف المعادن في حديقة هانول: اتبع الصفير واحفر واجمع 28 اكتشافًا",
+  } },
   { d: '2026-12-11', e: '🗝️', t: {
     en: "Escape room in Euljiro: get out of the closed print shop's basement in 25 minutes, alone or a team of up to 4",
     ko: "을지로 방탈출 오픈: 문 닫은 인쇄소 지하실에서 25분 안에 탈출, 혼자서도 친구와 4명까지. 기록은 📔 노트에",
@@ -147,18 +160,5 @@ export const NEWS = [
     vi: "Nhạc Giáng Sinh trên phố đến 30/12 (🎵 bật nhạc), và đĩa nhạc Giáng Sinh ở Pan Records, Seongsu",
     pt: "Músicas de Natal na rua até 30 de dez. (🎵 música) e discos de Natal na Pan Records, Seongsu",
     ar: "ترانيم الميلاد في الشوارع حتى 30 ديسمبر (🎵 للموسيقى)، وأسطوانات الترانيم في Pan Records بسونغسو",
-  } },
-  { d: '2026-12-08', e: '🎲', t: {
-    en: "Board games: tapping ✕ or the back button by mistake no longer drops you out. The game asks first",
-    ko: "보드게임 중 실수로 ✕나 뒤로가기를 눌러도 바로 나가지지 않아요. 나갈지 먼저 물어봐요",
-    ja: "ボードゲーム中に✕や戻るを押しても、すぐには抜けません。先に確認します",
-    zh: "玩桌游时误按✕或返回键不会直接退出了，会先问你一次",
-    es: "Juegos de mesa: si tocas ✕ o atrás por error, ya no sales. Primero te pregunta",
-    fr: "Jeux de société : toucher ✕ ou retour par erreur ne te fait plus sortir. Le jeu demande d'abord",
-    id: "Permainan papan: salah tekan ✕ atau tombol kembali tidak langsung keluar. Ditanya dulu",
-    th: "บอร์ดเกม: เผลอกด ✕ หรือย้อนกลับจะไม่หลุดออกทันที เกมจะถามก่อน",
-    vi: "Board game: lỡ bấm ✕ hay nút quay lại không bị thoát ngay nữa. Game sẽ hỏi trước",
-    pt: "Jogos de tabuleiro: tocar ✕ ou voltar sem querer não te tira mais do jogo. Ele pergunta antes",
-    ar: "ألعاب الطاولة: الضغط على ✕ أو زر الرجوع بالخطأ لا يخرجك فورًا. تسألك اللعبة أولًا",
   } },
 ];
