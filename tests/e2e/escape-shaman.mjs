@@ -74,31 +74,56 @@ try {
     throw new Error('could not reach ' + id);
   };
   const keys = async (labels) => { for (const d of labels) await page.click(`.esc-keys button:text-is("${d}")`); };
+  // A number lock on a thing with a close-up is its own wheels: the close-up must be up, then they are turned.
+  const closeShots = new Set();
+  const seeClose = async (id) => {
+    await page.waitForFunction((x) => (__mk.escape.closeup || '').startsWith(x), id, { timeout: 10000 });
+    if (!closeShots.has(id)) { closeShots.add(id); await shot('close-' + id); }
+  };
+  const wheels = async (want) => {
+    await page.waitForFunction((n) => (__mk.escape.dial || '').length === n, want.length, { timeout: 10000 });
+    await page.evaluate((w) => { const cur = __mk.escape.dial; [...w].forEach((d, i) => { for (let j = (+d - +cur[i] + 10) % 10; j > 0; j--) __mk.escape.turn(i, 1); }); }, want);
+    if (await page.evaluate(() => __mk.escape.dial) !== want) throw new Error('the wheels read ' + await page.evaluate(() => __mk.escape.dial));
+  };
   const open = () => page.click('.esc-panel .esc-btns .primary');
 
   // 0 The calendar's notes: "Nth weekday" → the last digit of each date.
   let c = await clue();
   await look('calendar');
   await shot('calendar');
+  if (shotDir) for (const [name, z] of [['room-reading', 12.0], ['room-shrine', 2.4], ['room-inner', -8.6]]) {
+    await page.evaluate(() => __mk.escape.close());
+    await page.evaluate((zz) => { __mk.place(0, zz); __mk.cam({ yaw: 0, pitch: 0.12, dist: 2.2 }); }, z);
+    await shot(name);
+  }
   await look('fortuneTable');
-  await keys(c.notes.map((x) => String(nthDate(c.calendar.start, x.wd, x.nth) % 10)));
+  await seeClose('fortuneTable');
+  await wheels(c.notes.map((x) => String(nthDate(c.calendar.start, x.wd, x.nth))).join(''));
   await open();
   await until(1);
-  // 1 Today's clients and their animals → the sticks.
+  // The charm's five loose pieces can be found before any puzzle (Yozi 2026-12-11).
+  for (const id of ['cushions', 'riceTray', 'coins', 'tv', 'phone', 'lamp', 'shoeShelf', 'kettle']) await look(id);
   c = await clue();
+  if (c.charm?.pieces !== 5 || c.charm.digits) throw new Error('five loose charm pieces, no numbers yet: ' + JSON.stringify(c.charm));
+  // 1 Today's clients and their animals → the sticks.
   await look('sticks');
+  await seeClose('sticks');
   for (const x of c.clients) await page.locator('.shm-sticks button').nth(x.animal).click();
   await shot('sticks');
   await open();
   await until(2);
-  // 2 The charm: search the reading room for its pieces, then its numbers open the shrine door.
-  for (const id of ['cushions', 'riceTray', 'coins', 'tv', 'phone', 'lamp', 'shoeShelf', 'kettle']) await look(id);
+  // The pot gave a key: it opens the wardrobe (the sixth piece and the matches).
+  await look('wardrobe');
+  await page.locator('.esc-panel button', { hasText: '🗝️' }).click();
+  await page.waitForFunction(() => __mk.escape.state.run?.clue?.used?.wardrobe, null, { timeout: 10000 });
+  // 2 The charm: its numbers open the shrine door.
   c = await clue();
   if (!c.charm?.digits) throw new Error('the charm is not whole after searching the room');
   await page.click('#bag-btn');
   await page.waitForSelector('.shm-charm');
   await shot('charm');
   await look('shrineDoor');
+  await seeClose('shrineDoor');
   await keys(c.charm.digits.map((d) => NUMS[d - 1]));
   await open();
   await until(4);
@@ -115,6 +140,7 @@ try {
   const north = c.shrine.north;
   const slotOf = { blue: (1 + north) % 4, red: (2 + north) % 4, yellow: 4, white: (3 + north) % 4, black: north };
   await look('flags');
+  await seeClose('flags');
   for (const [i, color] of FIVE.entries()) {
     await page.locator('.esc-panel .shm-flags button').nth(i).click();
     await page.locator('.esc-panel .shm-plan .hole').nth(slotOf[color]).click();
@@ -133,12 +159,14 @@ try {
   await shot('book');
   const p2 = (n) => String(n).padStart(2, '0');
   await look('chest');
-  await keys([...(p2(c.slip.month) + p2(c.slip.day) + p2((23 + 2 * c.slip.si) % 24))]);
+  await seeClose('chest');
+  await wheels(p2(c.slip.month) + p2(c.slip.day) + p2((23 + 2 * c.slip.si) % 24));
   await open();
   await until(32);
   // 6 The fan's numbers → ring the bell that many times, four times over.
   c = await clue();
   await look('bell');
+  await seeClose('bell');
   for (const [i, n] of c.fan.entries()) {
     for (let j = 0; j < n; j++) await page.click('.shm-bell');
     if (i < 3) await page.locator('.esc-panel .esc-btns button').nth(0).click();
@@ -146,6 +174,10 @@ try {
   await shot('bell');
   await open();
   await until(64);
+  // The bell dropped a key: it opens the inner house's door.
+  await page.evaluate(() => __mk.escape.close());
+  await actAt(0, -7.3, '🗝️');
+  await page.waitForFunction(() => __mk.escape.state.run?.clue?.used?.inner, null, { timeout: 10000 });
   // 7 One pair of shoes too many: where the child's stand.
   c = await clue();
   await shot('shoes');
@@ -174,6 +206,7 @@ try {
   c = await clue();
   const from = [null, null, 1, 4, 0, 3, 2][c.born.day];
   await look('altar');
+  await seeClose('altar');
   for (let i = 0; i < 5; i++) await page.locator('.shm-candles button').nth((from + i) % 5).click();
   await shot('candles');
   await open();

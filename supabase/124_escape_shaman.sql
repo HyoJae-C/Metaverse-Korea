@@ -84,9 +84,9 @@ declare
   v_colors text[] := array['blue', 'red', 'yellow', 'white', 'black'];
 begin
   v_branch := (v_stem % 2) + 2 * floor(random() * 6)::int;   -- (a real pair of the sixty)
-  -- 0: four notes "the nth weekday"; the last digit of each date.
+  -- 0: four notes "the nth weekday"; the four dates one after another (4 to 8 digits).
   select jsonb_agg(jsonb_build_object('nth', 1 + floor(random() * 4)::int, 'wd', floor(random() * 7)::int)) into v_notes from generate_series(1, 4);
-  select string_agg(((1 + ((((e ->> 'wd')::int - v_start + 7) % 7)) + 7 * ((e ->> 'nth')::int - 1)) % 10)::text, '' order by o)
+  select string_agg((1 + ((((e ->> 'wd')::int - v_start + 7) % 7)) + 7 * ((e ->> 'nth')::int - 1))::text, '' order by o)
     into v_a0 from jsonb_array_elements(v_notes) with ordinality t (e, o);
   -- 1: three clients, three different animals.
   select jsonb_agg(jsonb_build_object('name', n.e #>> '{}', 'animal', (a.e #>> '{}')::int) order by n.o)
@@ -151,11 +151,14 @@ declare
 begin
   o := jsonb_build_object('calendar', jsonb_build_object('start', p -> 'monthStart'), 'notes', public.escape_deal(p -> 'notes', n, me, away), 'found', f);
   if d & 1 <> 0 then o := o || jsonb_build_object('clients', p -> 'clients'); end if;
-  if d & 2 <> 0 then
-    select count(*) into v_got from jsonb_array_elements(p -> 'charmHide') e where f @> jsonb_build_array(e);
-    o := o || jsonb_build_object('charm', jsonb_build_object('pieces', v_got + 1, 'turn', p -> 'charmTurn',
-      'digits', case when v_got = 5 or d & 4 <> 0 then p -> 'charm' else null end));
-  end if;
+  -- Keys used (the stick pot's → the wardrobe, the bell's → the inner house); five charm
+  -- pieces lie about from the start, the sixth is in the wardrobe.
+  o := o || jsonb_build_object('used', jsonb_build_object(
+    'wardrobe', coalesce((x -> 'used' ->> 'wardrobe')::boolean, false), 'inner', coalesce((x -> 'used' ->> 'inner')::boolean, false)));
+  select count(*) + case when coalesce((x -> 'used' ->> 'wardrobe')::boolean, false) then 1 else 0 end into v_got
+    from jsonb_array_elements(p -> 'charmHide') e where f @> jsonb_build_array(e);
+  o := o || jsonb_build_object('charm', jsonb_build_object('pieces', v_got, 'turn', p -> 'charmTurn',
+    'digits', case when v_got = 6 or d & 4 <> 0 then p -> 'charm' else null end));
   if d & 4 <> 0 then
     o := o || jsonb_build_object('shrine', jsonb_build_object(
       'generals', case when 0 = me or 0 = any (away) then '{"E": "東方靑帝", "S": "南方赤帝", "C": "中央黃帝", "W": "西方白帝", "N": "北方黑帝"}'::jsonb else null end,
@@ -207,7 +210,7 @@ begin
   if what = 'search' then
     v_prop := coalesce(arg ->> 'prop', '');
     if not f @> jsonb_build_array(v_prop) then f := f || jsonb_build_array(v_prop); end if;
-    if d & 2 <> 0 and p -> 'charmHide' @> jsonb_build_array(v_prop) then
+    if p -> 'charmHide' @> jsonb_build_array(v_prop) then
       return jsonb_build_object('extra', jsonb_set(x, '{found}', f), 'got', true, 'piece', 'charm');
     end if;
     if d & 8 <> 0 and p -> 'moved' @> jsonb_build_array(v_prop) then
@@ -219,6 +222,13 @@ begin
       return jsonb_build_object('extra', jsonb_set(x, '{found}', f), 'got', true, 'key', 'diary', 'set_done', 128);
     end if;
     return jsonb_build_object('got', false);
+  end if;
+
+  if what = 'use' then -- a key at its lock
+    if arg ->> 'what' = 'wardrobe' and d & 2 <> 0 or arg ->> 'what' = 'inner' and d & 64 <> 0 then
+      return jsonb_build_object('extra', jsonb_set(x, array['used'], coalesce(x -> 'used', '{}'::jsonb) || jsonb_build_object(arg ->> 'what', true)), 'got', true);
+    end if;
+    return jsonb_build_object('status', 'stage');
   end if;
 
   if what = 'sticks' then
