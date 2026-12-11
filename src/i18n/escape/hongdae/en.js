@@ -112,7 +112,7 @@ export default {
   "escape.hongdae.chordTeam": "The last chord: two of you, at the same moment.",
   "escape.hongdae.chordSolo": "The last chord: all four places, quickly.",
   "escape.hongdae.chord": "Last chord",
-  "escape.hongdae.needPass": "You need a backstage pass.",
+  "escape.hongdae.needPass": "A slim slot by the handle with a little red light. Something about the size of a card would go in.",
   "escape.hongdae.got.0": "The locker is open: a walkman and drumsticks. Check your bag.",
   "escape.hongdae.got.1": "A backstage pass was in the keyboard. The door to backstage is open.",
   "escape.hongdae.got.2": "The amp is on: a guitar pick with a digit. Check your bag.",

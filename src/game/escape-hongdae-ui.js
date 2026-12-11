@@ -529,7 +529,7 @@ export function createUi(api) {
   function action(p, r, L) {
     if (!r || r.state !== 'playing') return null;
     if (!has(r.done, 1) && p.z < L.walls[0] && Math.abs(p.z - L.walls[1]) < 1.6 && Math.abs(p.x) < 1.6) {
-      return { key: 'hd-door1', label: '🔒 ' + t('escape.locked'), run: () => api.toast('🎫 ' + T('needPass')) };
+      return { key: 'hd-door1', label: '🔒 ' + t('escape.locked'), run: () => api.toast('🔴 ' + T('needPass')) };
     }
     return null;
   }

@@ -305,6 +305,15 @@ export function addHongdaeProps({ b, scene, block, W, L, walls }) {
     }
   }
 
+  // The card reader by the door to backstage (green-room side): a slim slot
+  // and a little red light — what its locked message describes.
+  {
+    const o = at(b, 1.3, walls[1] + 0.12, 0);
+    o.box(0.12, 0.2, 0.04, 0, 1.25, 0, K.black);
+    o.box(0.07, 0.008, 0.01, 0, 1.29, 0.022, '#0a0a0c');
+    o.add(new THREE.SphereGeometry(0.012, 8, 6), '#ff3b3b', 0, 1.2, 0.022, { basic: true });
+  }
+
   // --- The stage -------------------------------------------------------------
   // The drums: a logo on the kick, a hi-hat with its two cymbals and stand,
   // the kick pedal, a throne.

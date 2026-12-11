@@ -112,7 +112,7 @@ export default {
   "escape.hongdae.chordTeam": "O acorde final: dois de vocês, no mesmo instante.",
   "escape.hongdae.chordSolo": "O acorde final: os quatro lugares, rápido.",
   "escape.hongdae.chord": "Acorde final",
-  "escape.hongdae.needPass": "Você precisa de um crachá de bastidores.",
+  "escape.hongdae.needPass": "Ao lado da maçaneta há uma fenda fina com uma luzinha vermelha. Parece caber algo do tamanho de um cartão.",
   "escape.hongdae.got.0": "O armário abriu: um walkman e baquetas. Veja sua bolsa.",
   "escape.hongdae.got.1": "Havia um crachá de bastidores no teclado. A porta dos bastidores está aberta.",
   "escape.hongdae.got.2": "O amplificador ligou: uma palheta com um dígito. Veja sua bolsa.",

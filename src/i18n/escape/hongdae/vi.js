@@ -112,7 +112,7 @@ export default {
   "escape.hongdae.chordTeam": "Hợp âm cuối: hai người, cùng một lúc.",
   "escape.hongdae.chordSolo": "Hợp âm cuối: cả bốn vị trí, thật nhanh.",
   "escape.hongdae.chord": "Hợp âm cuối",
-  "escape.hongdae.needPass": "Bạn cần thẻ hậu đài.",
+  "escape.hongdae.needPass": "Cạnh tay nắm có một khe mỏng với đèn đỏ nhỏ. Hình như có thể nhét vừa thứ gì đó cỡ một tấm thẻ.",
   "escape.hongdae.got.0": "Tủ đồ đã mở: walkman và dùi trống. Xem túi của bạn.",
   "escape.hongdae.got.1": "Trong bàn phím có thẻ hậu đài. Cửa vào hậu đài đã mở.",
   "escape.hongdae.got.2": "Ampli đã bật: một miếng gảy có chữ số. Xem túi của bạn.",
