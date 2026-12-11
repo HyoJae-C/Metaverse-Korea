@@ -41,10 +41,10 @@ test('the Euljiro furniture shops: every new piece is an item, sold in exactly o
   const { SHOP_FURNITURE_IDS, FURNITURE } = await import('../src/core/furniture.js');
   const { ITEMS } = await import('../src/core/inventory.js');
   const stores = JSON.parse(readFileSync(new URL('../public/regions/another-seoul/stores.json', import.meta.url))).stores;
-  const shops = stores.filter((s) => ['eulji-somok', 'eulji-sarangbang', 'eulji-retro', 'eulji-sound', 'saebyeok-living', 'saebyeok-bedroom', 'gyeol-wood', 'kkotjam-beds', 'teheran-appliances', 'eulji-divider', 'neugeut-afternoon', 'danjang-dressroom', 'white-mood-living', 'fullpower-gaming', 'teheran-tv', 'sallang-curtains', 'haetbit-blinds'].includes(s.id));
-  assert.equal(shops.length, 17);
+  const shops = stores.filter((s) => ['eulji-somok', 'eulji-sarangbang', 'eulji-retro', 'eulji-sound', 'saebyeok-living', 'saebyeok-bedroom', 'gyeol-wood', 'kkotjam-beds', 'teheran-appliances', 'eulji-divider', 'neugeut-afternoon', 'danjang-dressroom', 'white-mood-living', 'fullpower-gaming', 'teheran-tv', 'sallang-curtains', 'haetbit-blinds', 'kkuljam-pajamas'].includes(s.id));
+  assert.equal(shops.length, 18); // (Kkuljam Pajamas: its two body pillows beside the pajamas, Yozi 2026-12-10)
   // (…and the dog house and the cat tower at two animal cafés, core/furniture-pets.js.)
-  const sold = [...shops.flatMap((s) => s.products), ...stores.filter((s) => s.pets || s.birds).flatMap((s) => s.products.filter((q) => q.furniture))]; // (and the perch and the cage at the parrot shop)
+  const sold = [...shops.flatMap((s) => s.products.filter((q) => q.furniture)), ...stores.filter((s) => s.pets || s.birds).flatMap((s) => s.products.filter((q) => q.furniture))]; // (and the perch and the cage at the parrot shop)
   assert.equal(sold.length, SHOP_FURNITURE_IDS.length);
   for (const [id] of SHOP_FURNITURE_IDS) {
     assert.ok(FURNITURE.find((f) => f.id === id && f.item === id), id);
@@ -68,7 +68,9 @@ test('each furniture shop sells three pieces', async () => {
   const stores = JSON.parse(readFileSync(new URL('../public/regions/another-seoul/stores.json', import.meta.url))).stores;
   // (Yozi 2026-11-22 picked five pieces: the dressing room sells its two.)
   // (The animal cafés sell one piece each beside their snacks: the dog house and the cat tower, core/furniture-pets.js.)
-  for (const s of stores.filter((st) => !st.pets && st.products?.some((p) => p.furniture?.startsWith('f-')))) assert.equal(s.products.length, ['danjang-dressroom', 'cheonggye-parrot-shop'].includes(s.id) ? 2 : 3, s.id); // (the parrot shop: a perch and a cage)
+  // (Kkuljam Pajamas sells its four pajamas and the body pillow in two colours, Yozi 2026-12-10.)
+  const own = { 'danjang-dressroom': 2, 'cheonggye-parrot-shop': 2, 'kkuljam-pajamas': 6 }; // (the parrot shop: a perch and a cage)
+  for (const s of stores.filter((st) => !st.pets && st.products?.some((p) => p.furniture?.startsWith('f-')))) assert.equal(s.products.length, own[s.id] ?? 3, s.id);
   assert.deepEqual(stores.filter((st) => st.pets).flatMap((st) => st.products.filter((p) => p.furniture).map((p) => st.id + ':' + p.furniture)), ['nyang-cat-cafe:f-cat-tower', 'big-paws-dog-cafe:f-dog-house']);
 });
 

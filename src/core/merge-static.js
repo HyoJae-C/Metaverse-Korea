@@ -16,7 +16,7 @@ export function mergeStatic(root, keep = []) {
     if (skip.has(o) || !o.visible) return;
     for (const c of o.children) walk(c);
     const m = o.material;
-    if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || Array.isArray(m) || m.map || m.transparent) return;
+    if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || Array.isArray(m) || m.map || m.transparent || m.vertexColors) return; // (vertex colours would be lost: bakeColors keeps them)
     if (!groups.has(m)) groups.set(m, []);
     groups.get(m).push(o);
   };

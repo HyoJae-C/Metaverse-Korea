@@ -181,6 +181,7 @@
           <button class="chip notes-item" id="dex-btn">🍽️ <span></span></button>
           <button class="chip notes-item" id="fishbook-btn">🎣 <span></span></button>
           <button class="chip notes-item" id="farmlog-btn">🌱 <span></span></button>
+          <button class="chip notes-item" id="escbook-btn" hidden>🗝️ <span></span></button>
           <button class="chip notes-item" id="notes-ledger-btn">📒 <span data-i18n="ledger.title"></span></button>
         </div>
       </div>
@@ -195,6 +196,7 @@
         <strong class="items-title" id="wallet-items-title" hidden>🗂️ <span class="bag-owned"></span></strong>
         <div class="items-list" id="wallet-items"></div>
       </div>
+      <div class="sheet bag-panel style-panel" id="style-panel" hidden></div>
       <div class="sheet board-panel" id="board-panel" hidden></div>
       <div class="sheet board-panel love-lock-panel" id="love-lock-panel" role="dialog" aria-modal="false" hidden></div>
       <div class="sheet board-panel love-lock-panel wish-panel" id="wish-panel" role="dialog" aria-modal="false" hidden></div>
@@ -490,6 +492,8 @@
         <p class="login-note" id="login-note"></p>
       </div>
       <div class="panel look-panel" id="step-look" hidden>
+        <!-- A first visit starts on this screen, so the language is picked here too (main.js firstScreenIsLook) -->
+        <div class="lang-grid look-lang" id="lang-grid-look"></div>
         <h2 class="look-title" data-i18n="look.title"></h2>
         <div class="look-layout">
           <div class="look-stage">
@@ -517,6 +521,7 @@
           <button class="primary" id="start-btn" data-i18n="start.button"></button>
         </div>
         <p class="status" id="status"></p>
+        <a class="login-link" id="login-link-look" href="#" hidden data-i18n="start.haveSave"></a>
       </div>
     </div>
 
