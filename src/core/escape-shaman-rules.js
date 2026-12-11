@@ -1,0 +1,197 @@
+// Escape room "Night at the Shrine" (신당의 밤): a fortune-teller's house in a
+// Bukchon hanok, closed thirty years ago. Horror, 🔥5, for players who read
+// Korean and easy Hanja (days of the week, numbers to twelve, the five
+// directions and colours, the twelve animals). 35 minutes, three rooms, ten
+// puzzles (bit k of a game's `done`):
+//   0 the calendar: four notes "Nth <weekday Hanja>" → the last digit of each
+//     date → the fortune table's drawer
+//   1 today's three clients and their zodiac animals → pull those numbered
+//     sticks (一…十二, in the animals' order, 子 = 1) → the wardrobe
+//   2 the torn charm's six pieces → its three Hanja numbers → the shrine door
+//   3 the five directional flags: the painting names each general's colour
+//     and direction (東方靑帝 …), the compass says which wall is north
+//   4 the candles go out; four things have moved since the photo → each hides
+//     a piece of the birth slip
+//   5 the birth slip (月 日 時 in Hanja) and the twelve-hour table → the chest
+//   6 fold the fan: four Hanja numbers → ring the bell that many times each
+//   7 one pair of shoes too many: the child's → the diary's key
+//   8 the diary's riddles (日+月 = 明 …) → the child's name, set in jamo
+//   9 light the five candles in the order of mutual generation (木→火→土→金→水),
+//     from the element of the weekday the child was born on → the back door
+// Then the send-off (not a puzzle): everyone on the circle in the yard.
+//
+// Alone, every clue is mine and nothing needs two hands at once; in a team
+// the clues are dealt out (piece i is member i mod n's) and five moments are
+// shared (COOP). The server makes the answers and judges every try; these
+// are the same rules for tests and the local game.
+// Facts used (checked 2026-12-11): the five colours and directions (靑 east,
+// 赤 south, 黃 centre, 白 west, 黑 north), the five elements in the same
+// order, mutual generation, the twelve two-hour periods (子時 from 23:00).
+
+export const id = 'shaman';
+export const store = 'bukchon-shrine-escape';
+export const item = 'escape-shaman-charm';
+export const mins = 35;
+export const fire = 5;
+export const puzzles = 10;
+export const need = [0, 1, 2, 4, 8, 16, 8, 64, 160, 256];
+export const locks = [0, 2, 5]; // the number locks (what lens shows)
+
+export const DAYS = ['日', '月', '火', '水', '木', '金', '土']; // Sunday first
+export const NUMS = ['一', '二', '三', '四', '五', '六', '七', '八', '九', '十', '十一', '十二'];
+export const ANIMALS = ['rat', 'ox', 'tiger', 'rabbit', 'dragon', 'snake', 'horse', 'goat', 'monkey', 'rooster', 'dog', 'pig'];
+export const BRANCHES = ['子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥'];
+export const STEMS = ['甲', '乙', '丙', '丁', '戊', '己', '庚', '辛', '壬', '癸'];
+// Each two-hour period by its first hour: 子時 23:00, 丑時 01:00 … 亥時 21:00.
+export const SI_START = BRANCHES.map((_, i) => (23 + 2 * i) % 24);
+// The five: colour, element, direction. Mutual generation runs down this list.
+export const FIVE = [
+  { color: 'blue', hanja: '靑', element: '木', dir: 'E' },
+  { color: 'red', hanja: '赤', element: '火', dir: 'S' },
+  { color: 'yellow', hanja: '黃', element: '土', dir: 'C' },
+  { color: 'white', hanja: '白', element: '金', dir: 'W' },
+  { color: 'black', hanja: '黑', element: '水', dir: 'N' },
+];
+export const GENERALS = { E: '東方靑帝', S: '南方赤帝', C: '中央黃帝', W: '西方白帝', N: '北方黑帝' };
+export const SLOTS = ['wall0', 'wall1', 'wall2', 'wall3', 'centre']; // walls clockwise from the door's
+export const CHARM_PROPS = ['table', 'cushions', 'riceTray', 'coins', 'tv', 'phone', 'lamp', 'shoeShelf']; // (five hide a piece; the sixth is in the wardrobe)
+export const MOVE_PROPS = ['incense', 'fruit', 'riceCakes', 'bell', 'knives', 'drum', 'janggu', 'hanji', 'radio', 'mirror', 'candleBox', 'bowl'];
+export const SHOE_SPOTS = ['step0', 'step1', 'step2', 'step3', 'step4', 'step5'];
+// Names made only of easy Hanja, each with its riddle (game/escape-shaman-ui.js has the words).
+export const NAMES = [
+  { name: '명월', hanja: ['明', '月'] },
+  { name: '금옥', hanja: ['金', '玉'] },
+  { name: '옥수', hanja: ['玉', '水'] },
+  { name: '수월', hanja: ['水', '月'] },
+];
+export const JAMO_DECOYS = ['ㄴ', 'ㅏ', 'ㄱ', 'ㅎ', 'ㅣ', 'ㅂ'];
+export const CLIENT_NAMES = ['김순자', '이영철', '박말순', '최동수', '정옥희', '강만복', '윤복례', '한철호'];
+// Shared moments (game/escape-room.js times them on the server).
+export const COOP = {
+  3: { kind: 'together', windowMs: 5000, soloMs: 15000 }, // the flags stand only if all go in close together
+  9: { kind: 'gather' }, // the send-off: everyone on the circle
+};
+
+const shuffle = (a, rnd) => {
+  const out = [...a];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(rnd() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+};
+const pick = (a, rnd) => a[Math.floor(rnd() * a.length)];
+const int = (lo, hi, rnd) => lo + Math.floor(rnd() * (hi - lo + 1));
+const has = (done, k) => ((done >> k) & 1) === 1;
+const pad = (n) => String(n).padStart(2, '0');
+
+// Hangul syllable → its jamo (initial, medial, final).
+const CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
+const JUNG = 'ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ';
+const JONG = ['', 'ㄱ', 'ㄲ', 'ㄳ', 'ㄴ', 'ㄵ', 'ㄶ', 'ㄷ', 'ㄹ', 'ㄺ', 'ㄻ', 'ㄼ', 'ㄽ', 'ㄾ', 'ㄿ', 'ㅀ', 'ㅁ', 'ㅂ', 'ㅄ', 'ㅅ', 'ㅆ', 'ㅇ', 'ㅈ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ'];
+export function jamo(syllable) {
+  const c = syllable.charCodeAt(0) - 0xac00;
+  if (c < 0 || c > 11171) return [syllable];
+  const out = [CHO[Math.floor(c / 588)], JUNG[Math.floor((c % 588) / 28)]];
+  if (c % 28) out.push(JONG[c % 28]);
+  return out;
+}
+export function compose([cho, jung, jong = '']) {
+  const a = CHO.indexOf(cho), b = JUNG.indexOf(jung), c = JONG.indexOf(jong);
+  if (a < 0 || b < 0 || c < 0) return null;
+  return String.fromCharCode(0xac00 + a * 588 + b * 28 + c);
+}
+
+// The date of the nth (1–4) weekday wd in a month whose 1st falls on `start`.
+export const nthDate = (start, wd, nth) => 1 + ((wd - start + 7) % 7) + 7 * (nth - 1);
+// Which direction wall w (clockwise from the door's) faces when wall `north` is north.
+export const wallDir = (w, north) => ['N', 'E', 'S', 'W'][(w - north + 4) % 4];
+
+// A team's answers (the server's are made the same way: escape_make_shaman).
+export function makePuzzle(rnd = Math.random) {
+  // 0: the calendar.
+  const monthStart = int(0, 6, rnd);
+  const notes = Array.from({ length: 4 }, () => ({ nth: int(1, 4, rnd), wd: int(0, 6, rnd) }));
+  const a0 = notes.map((x) => nthDate(monthStart, x.wd, x.nth) % 10).join('');
+  // 1: three clients, three different animals, in the order they came.
+  const clients = shuffle(CLIENT_NAMES, rnd).slice(0, 3).map((name) => ({ name, animal: 0 }));
+  shuffle(ANIMALS.map((_, i) => i), rnd).slice(0, 3).forEach((a, i) => { clients[i].animal = a; });
+  // 2: the charm.
+  const charm = [int(1, 9, rnd), int(1, 9, rnd), int(1, 9, rnd)];
+  const charmHide = shuffle(CHARM_PROPS, rnd).slice(0, 5);
+  const charmTurn = Array.from({ length: 6 }, () => int(0, 3, rnd));
+  // 3: which wall is north.
+  const north = int(0, 3, rnd);
+  const flags = FIVE.map((f) => (f.dir === 'C' ? 4 : [0, 1, 2, 3].find((w) => wallDir(w, north) === f.dir)));
+  // 4: four things move in the dark.
+  const moved = shuffle(MOVE_PROPS, rnd).slice(0, 4);
+  // 5: the birth slip.
+  const month = int(1, 12, rnd), day = int(1, 28, rnd), si = int(0, 11, rnd);
+  const stem = int(0, 9, rnd), branch = (stem % 2) + 2 * int(0, 5, rnd); // a real pair of the sixty
+  // 6: the fan's four numbers.
+  const fan = Array.from({ length: 4 }, () => int(1, 5, rnd));
+  // 7: the shoes.
+  const shoe = pick(SHOE_SPOTS, rnd);
+  // 8: the name, and the jamo blocks to set it with.
+  const named = pick(NAMES, rnd);
+  const tiles = shuffle([...[...named.name].flatMap(jamo), ...shuffle(JAMO_DECOYS, rnd).slice(0, 3)], rnd);
+  // 9: born on one of 火水木金土; light from that element on.
+  const born = int(2, 6, rnd);
+  const from = FIVE.findIndex((f) => f.element === DAYS[born]);
+  const candles = Array.from({ length: 5 }, (_, i) => FIVE[(from + i) % 5].color);
+  return {
+    monthStart, notes, clients, charm, charmHide, charmTurn, north, moved,
+    slip: { stem, branch, month, day, si }, fan, shoe, name: named.name, nameHanja: named.hanja, tiles, born,
+    ans: [
+      a0,
+      clients.map((c) => c.animal + 1), // the sticks, 1–12, in order
+      charm.join(''),
+      flags, // slot of each colour, in FIVE's order
+      moved,
+      pad(month) + pad(day) + pad(SI_START[si]),
+      fan,
+      shoe,
+      named.name,
+      candles,
+    ],
+  };
+}
+
+// My pieces of the clues of every puzzle reached: member `me` of n (away:
+// members whose pieces everyone sees). A piece that is not mine is null.
+export function cluesFor(p, done, me, n, { away = [], found = [] } = {}) {
+  const mine = (i) => i % n === me || away.includes(i % n);
+  const deal = (a) => a.map((x, i) => (mine(i) ? x : null));
+  const out = { calendar: { start: p.monthStart }, notes: deal(p.notes) };
+  if (has(done, 0)) out.clients = p.clients;
+  if (has(done, 1)) out.charm = { digits: p.charm, turn: p.charmTurn, hide: p.charmHide.filter((x) => found.includes(x)) };
+  if (has(done, 2)) out.shrine = { generals: mine(0) ? GENERALS : null, north: mine(n - 1) ? p.north : null };
+  if (has(done, 3)) {
+    // The photo, in three parts (left, middle, right); a moved thing shows in the part it stood in.
+    out.photo = deal([0, 1, 2]);
+    out.moved = p.moved.filter((x) => found.includes(x));
+    // Each moved thing hides one piece of the slip: year, month, day, hour.
+    const got = (i) => has(done, 4) || found.includes(p.moved[i]);
+    const { stem, branch, month, day, si } = p.slip;
+    out.slip = { year: got(0) ? [stem, branch] : null, month: got(1) ? month : null, day: got(2) ? day : null, si: got(3) ? si : null };
+    out.fan = mine(0) ? p.fan : null;
+  }
+  if (has(done, 6)) out.shoes = true;
+  if (has(done, 5) && has(done, 7)) out.diary = { pages: deal([p.nameHanja[0], p.nameHanja[1], 'story']), tiles: p.tiles };
+  if (has(done, 8)) out.born = { day: p.born, lines: deal([0, 1, 2, 3, 4]) };
+  return out;
+}
+
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+// Is this try right? (The server's escape_check_shaman says the same.)
+export function check(p, k, answer) {
+  const a = p.ans[k];
+  if (k === 4) return Array.isArray(answer) && a.every((x) => answer.includes(x));
+  if (k === 8) {
+    // A name typed, or set as jamo blocks: [[ㅁ,ㅕ,ㅇ],[ㅇ,ㅝ,ㄹ]].
+    const s = Array.isArray(answer) ? answer.map(compose).join('') : String(answer ?? '');
+    return s === a;
+  }
+  if (Array.isArray(a)) return same(a, answer);
+  return String(answer ?? '') === String(a);
+}
