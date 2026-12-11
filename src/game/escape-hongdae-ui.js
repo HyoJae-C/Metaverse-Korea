@@ -539,15 +539,23 @@ export function createUi(api) {
     howlTimer = playing ? setInterval(howlTick, 200) : 0;
     if (!playing) howl(false);
     if (r?.state === 'clear') { b.set({ open: [true, true, true], amp: true, mixer: true, console: true, lights: lit || [7, 7, 7, 7], howl: -1, curtain: true, out: true }); return; }
-    if (!playing) { b.set({ open: [false, false, false], posters: null, amp: false, mixer: false, console: false, lights: [0, 0, 0, 0], howl: -1, curtain: false, out: false }); return; }
+    if (!playing) { b.set({ open: [false, false, false], posters: null, posterArt: null, amp: false, mixer: false, console: false, lights: [0, 0, 0, 0], howl: -1, curtain: false, out: false }); return; }
     b.set({
       open: [p.z > L.walls[0] - 0.9, has(D, 1), has(D, 5)],
       posters: c.posters || null,
+      posterArt: posterArt(c.posters),
       amp: has(D, 2), mixer: has(D, 3), console: has(D, 4),
       ...(has(D, 7) ? { lights: lit || [7, 7, 7, 7] } : api.viewing() === 'lightboard' ? {} : { lights: [0, 0, 0, 0] }),
       howl: api.ready(8) && c.howl != null ? c.howl : -1,
       curtain: false, out: false,
     });
+  }
+  // The posters on the wall, drawn as on the panel (the same object while they stay the same).
+  let artKey = '', art = null;
+  function posterArt(list) {
+    const key = JSON.stringify(list || null);
+    if (key !== artKey) { artKey = key; art = list ? list.map((q) => ({ bg: COLOR[q.color], icon: ICON[q.icon], border: q.border, date: q.date.slice(0, 2) + '.' + q.date.slice(2) })) : null; }
+    return art;
   }
   // What was found, and where to go next (Yozi: say what you got and where it goes).
   // Free-order groups: after one is done, say what is still left in that room,

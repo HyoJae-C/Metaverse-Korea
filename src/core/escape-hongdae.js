@@ -17,6 +17,7 @@
 import * as THREE from 'three';
 import { Batch } from './cathedral-hall.js';
 import { COUNTER_H } from './counter-face.js';
+import { addHongdaeProps, drawPoster, drawOldPoster as drawOldPosterAt } from './escape-hongdae-props.js';
 
 export const ROOM_ESCAPE_HONGDAE = { w: 14, d: 44, h: 3.4 };
 
@@ -82,7 +83,7 @@ export function buildEscapeHongdae(store, ROOM, EXIT) {
   const L = HONGDAE_LAYOUT;
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#0f0e13');
-  scene.add(new THREE.HemisphereLight(0xe9dcff, 0x3a3048, 1.2), new THREE.AmbientLight(0xffe9f4, 0.42));
+  scene.add(new THREE.HemisphereLight(0xe9dcff, 0x3a3048, 1.45), new THREE.AmbientLight(0xffe9f4, 0.55));
   for (const [z, power, color] of [[17.5, 12, 0xff9ad0], [7.5, 9, 0xffe0b0], [-3.5, 8, 0xc8d8ff], [-12.5, 12, 0xfff1dc]]) {
     const lamp = new THREE.PointLight(color, power, 16);
     lamp.position.set(0, H - 0.5, z);
@@ -184,7 +185,6 @@ export function buildEscapeHongdae(store, ROOM, EXIT) {
   // --- The green room --------------------------------------------------------
   // The tour posters on the west wall (their colours come with the game: set()).
   const posterSlots = [5.6, 7.2, 8.8, 10.4].flatMap((z, i) => (i < 3 ? [{ z, y: 1.95 }, { z, y: 0.95 }] : [])).slice(0, 6);
-  for (const s of posterSlots) b.box(0.02, 0.86, 0.66, -W / 2 + 0.02, s.y, s.z, C.cream);
   // The bulb mirror and a makeup table under it.
   b.box(0.05, 1.3, 1.6, W / 2 - 0.04, 1.65, 8, C.black);
   b.box(0.02, 1.1, 1.4, W / 2 - 0.08, 1.65, 8, '#cfe0ea', { basic: true });
@@ -196,14 +196,6 @@ export function buildEscapeHongdae(store, ROOM, EXIT) {
   legs(W / 2 - 0.35, 8, 0.6, 1.6, 0.76, C.black);
   for (const [dz, c, h] of [[-0.5, C.pink, 0.22], [-0.3, C.cream, 0.16], [0.4, C.black, 0.26], [0.55, C.purple, 0.12]]) b.add(new THREE.CylinderGeometry(0.035, 0.035, h, 8), c, W / 2 - 0.35, 0.81 + h / 2, 8 + dz);
   block(W / 2 - 0.35, 8, 0.7, 1.7);
-  // The band's lockers.
-  for (let i = 0; i < 4; i++) {
-    b.box(0.5, 1.9, 0.48, W / 2 - 0.27, 0.95, 2.9 + i * 0.5, i === 1 ? '#5a3a6a' : C.grey);
-    b.box(0.02, 0.3, 0.3, W / 2 - 0.52, 1.6, 2.9 + i * 0.5, C.light);
-    b.box(0.02, 0.08, 0.04, W / 2 - 0.53, 1.0, 3.05 + i * 0.5, C.chrome);
-  }
-  b.box(0.03, 0.14, 0.14, W / 2 - 0.53, 1.25, 3.4, C.yellow); // (the raccoon sticker on the band's)
-  block(W / 2 - 0.27, 3.65, 0.6, 2.1);
   // The sofa, a low table with the walkman, a toy xylophone and a pizza box.
   b.box(2.4, 0.42, 0.9, 3.8, 0.21, 12.2, '#6a2a3a');
   b.box(2.4, 0.5, 0.2, 3.8, 0.62, 12.6, '#6a2a3a');
@@ -212,18 +204,10 @@ export function buildEscapeHongdae(store, ROOM, EXIT) {
   b.box(2, 0.05, 0.7, 2, 0.45, 11, C.woodDark);
   legs(2, 11, 2, 0.7, 0.43, C.black);
   block(2, 11, 2.1, 0.8);
-  b.box(0.16, 0.06, 0.24, 1.4, 0.51, 11, C.yellow); // the walkman
-  b.add(new THREE.TorusGeometry(0.08, 0.012, 6, 14, Math.PI), C.black, 1.25, 0.5, 11.1, { rx: -Math.PI / 2 });
   b.box(0.5, 0.04, 0.18, 2.6, 0.49, 11, C.woodDark); // the xylophone
   for (let i = 0; i < 8; i++) b.box(0.05, 0.02, 0.14 - i * 0.008, 2.4 + i * 0.058, 0.52, 11, ['#e5484d', '#ff8a3c', '#ffd23f', '#3fd07a', '#2fd6e0', '#3b6cff', '#9b5de5', '#ff6fb5'][i], { basic: true });
   b.box(0.5, 0.06, 0.5, -0.4, 0.03, 9.3, C.cream, { ry: 0.3 });
   b.box(0.5, 0.02, 0.5, -0.4, 0.07, 9.25, '#d9b48a', { ry: 0.5, rx: -0.5 });
-  // The warm-up keyboard on its stand (eight big keys with number stickers).
-  b.box(1.3, 0.1, 0.38, -2.6, 0.8, 3.6, C.black);
-  for (let i = 0; i < 8; i++) b.box(0.14, 0.03, 0.26, -3.15 + i * 0.157, 0.865, 3.62, C.cream);
-  for (const dx of [-0.5, 0.5]) b.box(0.04, 0.78, 0.04, -2.6 + dx, 0.39, 3.6, C.chrome, { rz: dx * 0.5 });
-  b.add(new THREE.CylinderGeometry(0.2, 0.2, 0.05, 12), C.black, -2.6, 0.5, 4.3);
-  block(-2.6, 3.7, 1.4, 0.6);
   // A mini fridge, a coat rack, guitar cases, a plant, graffiti tags.
   b.box(0.55, 0.85, 0.55, -6.3, 0.425, 12.3, C.cream);
   b.box(0.5, 0.06, 0.4, -6.3, 0.88, 12.3, C.grey);
@@ -239,50 +223,29 @@ export function buildEscapeHongdae(store, ROOM, EXIT) {
   for (const [x, y, z, w, c, ry] of [[-6.98, 2.6, 4.2, 1.2, C.pink, Math.PI / 2], [6.98, 2.7, 10.8, 1, C.cyan, -Math.PI / 2], [-3, 2.8, 2.07, 1.4, C.yellow, 0]]) b.box(w, 0.3, 0.012, x, y, z, c, { ry, basic: true });
 
   // --- Backstage ------------------------------------------------------------
-  // The amp stack: two cabinets and the head with four coloured knobs.
-  b.box(0.9, 0.8, 0.5, 5.7, 0.4, -0.6, C.black);
-  b.box(0.9, 0.8, 0.5, 5.7, 1.2, -0.6, C.black);
-  for (const y of [0.4, 1.2]) b.box(0.8, 0.7, 0.01, 5.7, y, -0.34, '#2a2a30');
-  b.box(0.9, 0.3, 0.45, 5.7, 1.75, -0.62, C.black);
-  b.box(0.86, 0.04, 0.01, 5.7, 1.86, -0.39, C.yellow);
-  ['red', 'blue', 'yellow', 'green'].forEach((k, i) => b.add(new THREE.CylinderGeometry(0.04, 0.04, 0.05, 10).rotateX(Math.PI / 2), POSTER[k], 5.4 + i * 0.2, 1.72, -0.37));
-  block(5.7, -0.6, 1, 0.6);
   // The four coloured tapes: on a guitar case, a mic stand, a cable reel, a road case.
-  b.box(1.1, 0.14, 0.4, -5.6, 0.07, 1.1, C.black, { ry: 0.2 }); tape(-5.6, 0.15, 1.1, 0.2, POSTER.red);
-  block(-5.6, 1.1, 1.2, 0.5);
-  b.add(new THREE.CylinderGeometry(0.2, 0.24, 0.04, 12), C.black, 1.8, 0.02, 0.8);
-  b.add(new THREE.CylinderGeometry(0.015, 0.015, 1.5, 6), C.chrome, 1.8, 0.75, 0.8); tape(1.8, 1.0, 0.82, 0, POSTER.blue);
   block(1.8, 0.8, 0.4, 0.4);
-  b.add(new THREE.CylinderGeometry(0.36, 0.36, 0.3, 16).rotateZ(Math.PI / 2), '#a33', -2.2, 0.36, -1.6); tape(-2.07, 0.36, -1.6, Math.PI / 2, POSTER.yellow);
-  b.add(new THREE.TorusGeometry(0.28, 0.04, 6, 18).rotateY(Math.PI / 2), C.black, -2.2, 0.36, -1.6);
+  // (a cable reel: two red flanges, black cable wound on the drum, a crank, the tape on a flange)
+  for (const dx of [-0.17, 0.17]) b.add(new THREE.CylinderGeometry(0.36, 0.36, 0.03, 20).rotateZ(Math.PI / 2), '#a33', -2.2 + dx, 0.37, -1.6);
+  b.add(new THREE.CylinderGeometry(0.27, 0.27, 0.31, 20).rotateZ(Math.PI / 2), '#0c0c10', -2.2, 0.37, -1.6);
+  for (let i = 0; i < 5; i++) b.add(new THREE.TorusGeometry(0.27, 0.012, 5, 22).rotateY(Math.PI / 2), '#2a2a30', -2.2 - 0.12 + i * 0.06, 0.37, -1.6);
+  for (const dx of [-0.2, 0.2]) b.box(0.03, 0.4, 0.05, -2.2 + dx, 0.2, -1.6, C.grey);
+  b.box(0.5, 0.03, 0.4, -2.2, 0.015, -1.6, C.grey);
+  b.add(new THREE.CylinderGeometry(0.015, 0.015, 0.14, 6).rotateZ(Math.PI / 2), C.chrome, -2.2 - 0.25, 0.37, -1.6);
+  b.box(0.012, 0.07, 0.24, -2.2 + 0.19, 0.55, -1.6, POSTER.yellow, { basic: true });
   block(-2.2, -1.6, 0.5, 0.8);
   crate(4.2, -3.8, 1, 0.6, 0.7); tape(4.2, 0.5, -3.49, 0, POSTER.green);
-  // The patch bay on the west wall, the mixer on its desk.
-  b.box(0.06, 0.9, 1.4, -W / 2 + 0.05, 1.5, -3.4, C.black);
-  for (let i = 0; i < 12; i++) b.add(new THREE.CylinderGeometry(0.02, 0.02, 0.03, 6).rotateZ(Math.PI / 2), C.chrome, -W / 2 + 0.09, 1.3 + Math.floor(i / 6) * 0.4, -3.95 + (i % 6) * 0.22);
-  for (let i = 0; i < 6; i++) b.box(0.02, 0.4 + (i % 3) * 0.1, 0.02, -W / 2 + 0.1, 1.5, -3.95 + i * 0.22, [C.red, C.red, C.blue, C.blue, C.yellow, C.yellow][(i * 5) % 6], { rx: (i - 2.5) * 0.2 });
+  // The mixer's table, the light console's road case (their desks: core/escape-hongdae-props.js).
   b.box(1.4, 0.06, 0.8, -4.4, 0.78, -5.6, C.woodDark);
   legs(-4.4, -5.6, 1.4, 0.8, 0.76, C.black);
-  b.box(1.1, 0.06, 0.5, -4.4, 0.84, -5.6, C.grey, { rx: -0.15 });
-  for (let i = 0; i < 6; i++) b.box(0.03, 0.02, 0.22, -4.8 + i * 0.16, 0.88, -5.6, C.light, { rx: -0.15 });
   block(-4.4, -5.6, 1.5, 0.9);
-  // The wall of records: twelve sleeves.
-  for (let i = 0; i < 12; i++) b.box(0.02, 0.3, 0.3, W / 2 - 0.02, 1.2 + Math.floor(i / 4) * 0.42, -6.8 + (i % 4) * 0.4, [C.pink, C.yellow, C.cyan, C.purple, C.red, C.cream, C.green, C.blue][i % 8]);
-  b.box(0.3, 0.05, 1.8, W / 2 - 0.15, 1.0, -6.2, C.woodDark);
-  // The light console on a road case, the drum practice pad on a stand.
   crate(2.6, -7.6, 1.2, 0.7, 0.75);
-  b.box(1.0, 0.06, 0.5, 2.6, 0.8, -7.6, C.grey, { rx: -0.2 });
-  for (let i = 0; i < 6; i++) b.box(0.1, 0.03, 0.1, 2.2 + i * 0.16, 0.84, -7.55, C.light, { rx: -0.2 });
   b.add(new THREE.CylinderGeometry(0.18, 0.18, 0.05, 16), C.grey, -1.6, 0.85, -7.7);
   b.add(new THREE.CylinderGeometry(0.16, 0.16, 0.052, 16), '#333', -1.6, 0.852, -7.7);
   b.add(new THREE.CylinderGeometry(0.02, 0.02, 0.82, 6), C.chrome, -1.6, 0.41, -7.7);
   block(-1.6, -7.7, 0.4, 0.4);
-  // The stage door's keypad, an extinguisher, the cue board, a water crate, a clock.
-  b.box(0.22, 0.32, 0.06, 1.3, 1.3, L.walls[2] + 0.1, C.frame);
-  for (let i = 0; i < 9; i++) b.box(0.04, 0.04, 0.02, 1.24 + (i % 3) * 0.06, 1.38 - Math.floor(i / 3) * 0.07, L.walls[2] + 0.14, C.light);
+  // An extinguisher, the cue board, a water crate, a clock.
   b.add(new THREE.CylinderGeometry(0.1, 0.1, 0.5, 10), C.red, -6.6, 0.4, -8);
-  b.box(0.04, 1.0, 1.3, W / 2 - 0.03, 1.6, 1.2, '#2a2a30');
-  for (let i = 0; i < 5; i++) b.box(0.02, 0.05, 0.9 - (i % 3) * 0.2, W / 2 - 0.06, 1.95 - i * 0.16, 1.15, C.cream);
   crate(-4.5, -0.4, 0.6, 0.45, 0.3, '#2f6a9a'); for (let i = 0; i < 6; i++) b.add(new THREE.CylinderGeometry(0.04, 0.04, 0.22, 6), '#bfe6ff', -4.7 + (i % 3) * 0.2, 0.4, -0.5 + Math.floor(i / 3) * 0.2);
   b.add(new THREE.CylinderGeometry(0.25, 0.25, 0.04, 18).rotateX(Math.PI / 2), '#f6f1e4', 0, 2.75, L.walls[1] - 0.08);
   crate(-6.2, -6.8, 0.8, 0.6, 0.6); crate(-6.2, -6.8, 0.6, 0.5, 0.45, C.black, 0.6);
@@ -312,14 +275,8 @@ export function buildEscapeHongdae(store, ROOM, EXIT) {
   b.box(0.12, 0.3, 0.04, 3.7, 0.35, -11.15, '#2f3a48');
   for (const dx of [-0.03, 0.03]) b.box(0.015, 0.45, 0.015, 3.7 + dx, 0.4, -11.15, '#d9b48a');
   // The stage keyboard, the guitar on its stand by the amp, the mic stand, a bass.
-  b.box(1.2, 0.1, 0.36, -2.6, 0.9, -11.4, C.black);
-  for (let i = 0; i < 14; i++) b.box(0.07, 0.02, 0.2, -3.1 + i * 0.077, 0.96, -11.38, C.cream);
-  for (const dx of [-0.45, 0.45]) b.box(0.04, 0.88, 0.04, -2.6 + dx, 0.44, -11.4, C.chrome, { rz: dx * 0.5 });
   block(-2.6, -11.4, 1.3, 0.5);
   b.box(0.7, 0.6, 0.35, -2.6, 0.3, -12.6, C.black);
-  b.box(0.32, 0.5, 0.06, -1.8, 0.7, -12.4, '#c0392b', { rz: 0.1 });
-  b.box(0.06, 0.6, 0.04, -1.74, 1.2, -12.4, C.woodDark, { rz: 0.1 });
-  b.add(new THREE.CylinderGeometry(0.02, 0.02, 0.3, 6), C.chrome, -1.8, 0.25, -12.4);
   block(-2.2, -12.5, 1.4, 0.6);
   b.add(new THREE.CylinderGeometry(0.18, 0.22, 0.03, 12), C.black, 0, 0.015, -12.6);
   b.add(new THREE.CylinderGeometry(0.012, 0.012, 1.45, 6), C.chrome, 0, 0.73, -12.6);
@@ -378,11 +335,7 @@ export function buildEscapeHongdae(store, ROOM, EXIT) {
   }
   // The band's spots (tape crosses), the light board, the stage plot.
   for (const m of L.marks) for (const r of [0.6, -0.6]) b.box(0.42, 0.006, 0.06, m.x, 0.006, m.z, C.tape, { ry: r, basic: true });
-  b.box(0.8, 0.9, 0.5, -6.3, 0.45, -10.6, C.black);
-  b.box(0.7, 0.04, 0.42, -6.3, 0.92, -10.6, C.grey, { rx: -0.25 });
-  for (let i = 0; i < 12; i++) b.box(0.06, 0.03, 0.06, -6.55 + (i % 4) * 0.16, 0.95, -10.75 + Math.floor(i / 4) * 0.13, [C.red, C.green, C.blue][Math.floor(i / 4)], { basic: true });
   block(-6.3, -10.6, 0.9, 0.6);
-  b.box(0.04, 0.9, 1.2, W / 2 - 0.03, 1.5, -10.6, C.cream);
   // The four front light stands; the six floor monitors (wedges).
   for (const p of L.lamps) {
     b.add(new THREE.CylinderGeometry(0.2, 0.24, 0.03, 10), C.black, p.x, 0.015, p.z);
@@ -391,8 +344,6 @@ export function buildEscapeHongdae(store, ROOM, EXIT) {
     block(p.x, p.z, 0.4, 0.4);
   }
   for (const p of L.monitors) {
-    b.box(0.6, 0.32, 0.45, p.x, 0.16, p.z, C.black, { rx: -0.35 });
-    b.box(0.5, 0.24, 0.01, p.x, 0.2, p.z + 0.17, '#2a2a30', { rx: -0.35 });
     block(p.x, p.z, 0.65, 0.5);
   }
   // A haze machine, a towel, the setlist taped to the floor, cables.
@@ -406,6 +357,7 @@ export function buildEscapeHongdae(store, ROOM, EXIT) {
   // The stage's front edge and the floor beyond (the crowd stands there, behind the curtain).
   b.box(W, 0.05, 0.1, 0, 0.025, -16.8, C.yellow, { basic: true });
   block(0, -19.4, W, 5); // (no one walks into the crowd)
+  const props = addHongdaeProps({ b, scene, block, W, L, walls: L.walls });
   b.flush(scene);
 
   // The signs: CLUB dB over the bar, "B2" over the door down, "STAGE" over the stage door.
@@ -425,7 +377,7 @@ export function buildEscapeHongdae(store, ROOM, EXIT) {
   scene.traverse((o) => { if (o.isMesh) { o.matrixAutoUpdate = false; o.updateMatrix(); } });
 
   // --- What moves -------------------------------------------------------------
-  const state = { open: [false, false, false], posters: null, amp: false, mixer: false, console: false, lights: [0, 0, 0, 0], howl: -1, curtain: false, out: false };
+  const state = { open: [false, false, false], posterArt: null, posters: null, amp: false, mixer: false, console: false, lights: [0, 0, 0, 0], howl: -1, curtain: false, out: false };
   const lampOff = new THREE.MeshBasicMaterial({ color: C.lampOff }), lampOn = new THREE.MeshBasicMaterial({ color: C.lampOn });
   const doorMat = new THREE.MeshLambertMaterial({ color: C.door });
   const doors = L.walls.map((z, i) => {
@@ -447,17 +399,13 @@ export function buildEscapeHongdae(store, ROOM, EXIT) {
   shut.rotation.y = Math.PI;
   shut.visible = false;
   scene.add(shut);
-  // The posters' faces (colour and border band), drawn when the game says what they are.
-  const posterMats = posterSlots.map(() => new THREE.MeshBasicMaterial({ color: C.cream }));
-  posterSlots.forEach((s, i) => {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 0.5), posterMats[i]);
-    m.position.set(-W / 2 + 0.035, s.y + 0.1, s.z);
-    m.rotation.y = Math.PI / 2;
-    scene.add(m);
-  });
+  // The posters: old gigs until the game hangs the band's six (colour,
+  // picture, border, date: the same as the panel's).
+  const posterPics = props.posters(posterSlots, -W / 2 + 0.03);
+  let postersDrawn = null;
   // Lamps that light up: the amp's, the mixer's, the console's.
-  const leds = [[5.95, 1.72, -0.37], [-3.8, 0.9, -5.35], [3.1, 0.86, -7.3]].map(([x, y, z]) => {
-    const m = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6), lampOff);
+  const leds = props.leds.map(([x, y, z]) => {
+    const m = new THREE.Mesh(new THREE.SphereGeometry(0.02, 8, 6), lampOff);
     m.position.set(x, y, z);
     scene.add(m);
     return m;
@@ -539,7 +487,10 @@ export function buildEscapeHongdae(store, ROOM, EXIT) {
       d.hinge.rotation.y = d.a * 1.75;
       d.lamp.material = state.open[i] ? lampOn : lampOff;
     });
-    if (state.posters) state.posters.forEach((q, i) => posterMats[i]?.color.set(POSTER[q.color] || C.cream));
+    if (state.posterArt !== postersDrawn) {
+      postersDrawn = state.posterArt;
+      posterPics.forEach((m, i) => { const q = postersDrawn?.[i]; m.userData.redraw(q ? (g, w, h) => drawPoster(g, w, h, q) : (g, w, h) => drawOldPosterAt(g, w, h, i)); });
+    }
     [state.amp, state.mixer, state.console].forEach((on, i) => { leds[i].material = on ? lampOn : lampOff; });
     state.lights.forEach((m, i) => {
       lenses[i].material.color.set(MIX[m] || MIX[0]);
@@ -548,7 +499,7 @@ export function buildEscapeHongdae(store, ROOM, EXIT) {
     });
     if (state.howl >= 0) {
       const p = L.monitors[state.howl];
-      howlLed.position.set(p.x, 0.36, p.z + 0.2);
+      howlLed.position.set(p.x - 0.18, 0.33, p.z - 0.1);
       howlLed.visible = !!at && Math.hypot(at.x - p.x, at.z - p.z) < 1.5 && Math.sin(t * 18) > 0; // (shaking, close up: for those who cannot hear it)
     } else howlLed.visible = false;
     curtainA += ((state.curtain ? 1 : 0) - curtainA) * Math.min(1, dt * 0.8);
