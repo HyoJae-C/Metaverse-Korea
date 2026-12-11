@@ -35,6 +35,8 @@ const STYLE = `
 .esc-splash.go { background: transparent; pointer-events: none; animation: esc-go 1.7s ease-out forwards; }
 .esc-splash.go::before { opacity: .55; }
 .esc-splash.out { opacity: 0; transition: opacity .3s; }
+.esc-dark { position: fixed; inset: 0; z-index: 3990; background: #000; animation: esc-in .4s ease-out; }
+.esc-dark.out { opacity: 0; transition: opacity .45s; }
 .esc-count { position: fixed; left: 50%; top: 22%; transform: translateX(-50%); z-index: 3000; padding: 6px 22px; border-radius: 999px; border: 3px solid #000; background: #f5c518; color: #221a05; font-weight: 900; font-size: clamp(28px, 8vmin, 54px); box-shadow: 0 5px 0 #000; pointer-events: none; }
 .esc-splash.end .esc-stars { font-size: clamp(44px, 12vmin, 84px); letter-spacing: .12em; margin: 4px 0 12px; }
 .esc-splash.end .esc-stars span { display: inline-block; color: #f5c518; text-shadow: 0 4px 0 #8a5a00, 0 5px 0 #000; animation: esc-pop .5s cubic-bezier(.2, 1.6, .4, 1) both; }
@@ -202,15 +204,18 @@ export function createEscapeRoom(game) {
   // you walk in, for as long as a loading bar takes to fill; and a flash of "start!" when the
   // game itself begins. Only a picture: the desk and the clock are as before.
   let splashEl = null;
-  function endSplash() {
-    const s = splashEl;
+  let splashThen = null;
+  function endSplash(quiet = false) {
+    const s = splashEl, then = splashThen;
     if (!s) return;
-    splashEl = null;
+    splashEl = splashThen = null;
     s.classList.add('out');
     setTimeout(() => s.remove(), 320);
+    if (!quiet) then?.();
   }
-  function splash(go = false) {
-    endSplash();
+  function splash(go = false, then = null) {
+    endSplash(true);
+    splashThen = then;
     const s = (splashEl = el('div', 'esc-splash' + (go ? ' go' : '')));
     const box = el('div');
     if (go) box.append(el('h1', null, t('escape.intro.go')), el('h2', null, '⏱ ' + clockText(Math.max(0, leftMs()))));
@@ -336,7 +341,7 @@ export function createEscapeRoom(game) {
       else if (view?.kind === 'bag') showBag();
     }
     if (state !== lastState) {
-      if (state === 'clear' && lastState === 'playing') showResult();
+      if (state === 'clear' && lastState === 'playing') finale();
       else if (state === 'fail' && lastState === 'playing') showFail();
       else if (state === 'void') { runId = null; if (view?.kind === 'desk') openDesk(); }
       else if (state === 'playing' && lastState === 'lobby' && !r.paid) game.toast(t('escape.started'));
@@ -397,7 +402,7 @@ export function createEscapeRoom(game) {
     if (st.best_ms != null) facts.append(el('span', null, '🏁 ' + clockText(st.best_ms)));
     if (st.cleared) facts.append(el('span', null, '📜 ✓'));
     if (!r || r.state === 'clear' || r.state === 'fail' || r.state === 'void') {
-      panel.append(hint(t('escape.intro')), facts);
+      panel.append(hint(t(X ? tk('intro.line') : 'escape.intro')), facts);
       if (st.local) panel.append(hint(t('escape.local')));
       for (const l of st.lobbies || []) {
         const row = button('esc-lobby', '👥 ' + t('escape.teamOf', { name: l.leader }), async () => {
@@ -424,12 +429,10 @@ export function createEscapeRoom(game) {
     const btns = el('div', 'esc-btns');
     if (r.state === 'lobby') {
       panel.append(hint(t('escape.waiting')), facts, team);
-      if (r.leader) btns.append(button('primary', '▶ ' + t('escape.start', { price: won(st.fee) }), () => pay('begin')));
-      else panel.append(hint(t('escape.waitLeader')));
+      panel.append(hint('🚪 ' + t(r.leader ? 'escape.toDoor' : 'escape.waitLeader', { price: won(st.fee) })));
       btns.append(button('chip', t('escape.leave'), async () => { await call((k) => k.leave(r.id)); runId = null; refresh(); }));
     } else if (r.state === 'playing' && !r.paid && !r.quit) {
       panel.append(hint(t('escape.started')), facts, team);
-      btns.append(button('primary', '⬇ ' + t('escape.goDown', { price: won(st.fee) }), () => pay('enter')));
     } else {
       panel.append(hint(t('escape.playing')), team);
     }
@@ -450,8 +453,16 @@ export function createEscapeRoom(game) {
     seen.clear();
     lastState = 'playing'; lastDone = 0; // (the first look at the game is no news)
     await refresh();
-    splash(true);
-    setTimeout(() => { if (playing()) game.toast(t('escape.go')); }, 1800); // (after the flash)
+    // Paid at the door, the door opens and I am in (Yozi 2026-12-11: "pay,
+    // open the door yourself, and that is when the title shows"): the title
+    // over everything while I am set down inside, then the flash of "start!".
+    const L = room()?.layout;
+    splash(false, () => {
+      if (!playing()) return;
+      splash(true);
+      setTimeout(() => { if (playing()) game.toast(t('escape.go')); }, 1800); // (after the flash)
+    });
+    if (L && playing()) { const at = L.in || { x: 0, z: L.walls[0] - 1.4 }; game.warp(at.x, at.z, Math.PI); dress(); }
   }
 
   // --- What a clue looks like ----------------------------------------------
@@ -1009,6 +1020,36 @@ export function createEscapeRoom(game) {
     const L = room()?.layout;
     if (L && game.me.root.position.z < L.walls[0] + 0.5) game.warp(L.out.x, L.out.z, 0);
   }
+  // Out (Yozi 2026-12-11: "escaping could bring you back to the shop's lobby;
+  // a shutter going up or a concert, each room to its own idea"): how a game
+  // ends is the room's own. A room's part gives `finale(done)` and calls
+  // done() when its scene is over; with none the result shows at once. The
+  // press: the back door stands open, and walking through it brings you up
+  // the back stair into the lobby, where the result waits. Nobody is left
+  // downstairs: after half a minute the game walks you out.
+  let leaving = null;
+  function finale() {
+    close();
+    if (X) { if (X.finale) X.finale(() => { if (inside() && run()?.state === 'clear') showResult(); }); else showResult(); return; }
+    game.sfx?.door?.();
+    game.toast('🚪 ' + t('escape.wayOut'));
+    leaving = setTimeout(walkOut, 30000);
+  }
+  function walkOut() {
+    if (!leaving) return;
+    clearTimeout(leaving);
+    leaving = null;
+    const L = room()?.layout;
+    if (!L || !inside()) return;
+    close();
+    const dark = el('div', 'esc-dark');
+    document.body.append(dark);
+    setTimeout(() => {
+      if (inside()) { game.warp(L.back.x, L.back.z, 0); dress(); showResult(); }
+      dark.classList.add('out');
+      setTimeout(() => dark.remove(), 500);
+    }, 450);
+  }
   function showResult() {
     const res = run()?.result;
     view = { kind: 'end' };
@@ -1035,9 +1076,15 @@ export function createEscapeRoom(game) {
     if (!b) return null;
     const L = b.layout, r = run();
     if (near(p, L.desk, 3.4)) return { key: 'esc-desk', label: '🗝️ ' + t('escape.open'), run: () => { game.clerk?.ch.wave(); openDesk(); } };
+    if (leaving && near(p, L.props.find((q) => q.id === 'backdoor'), 2.6)) return { key: 'esc-out', label: '🚪 ' + t('escape.wayOutGo'), run: walkOut };
     if (r?.state === 'clear' && near(p, L.safe, 2.4)) return { key: 'esc-book', label: '📖 ' + t('escape.read'), run: showResult };
     if (!playing()) {
-      if (near(p, { x: 0, z: L.walls[0] }, 2.2)) return { key: 'esc-door', label: '🔒 ' + t('escape.locked'), run: () => game.toast(t('escape.lockedText')) };
+      if (near(p, { x: 0, z: L.walls[0] }, 2.2)) {
+        // The door: the leader opens it (and the game starts), the others follow through it; each pays there.
+        const mine = r && !r.quit && ((r.state === 'lobby' && r.leader) || (r.state === 'playing' && !r.paid));
+        if (mine) return { key: 'esc-door-in', label: '🚪 ' + t('escape.doorOpen', { price: won(st.fee) }), run: () => pay(r.state === 'lobby' ? 'begin' : 'enter') };
+        return { key: 'esc-door', label: '🔒 ' + t('escape.locked'), run: () => game.toast(t(r?.state === 'lobby' ? 'escape.waitLeader' : 'escape.lockedText')) };
+      }
       return inspect(p, L);
     }
     if (p.z < L.walls[0] && near(p, { x: 0, z: L.walls[0] }, 1.5)) return { key: 'esc-exit', label: '🚪 ' + t('escape.exit'), run: askQuit }; // (the door shut behind me)
@@ -1139,10 +1186,10 @@ export function createEscapeRoom(game) {
     // Walking in: a game I left is still running (or its keepsake is due).
     enter() {
       lastState = null; lastDone = -1; netKey = null;
+      clearTimeout(leaving); leaving = null;
       const sid = game.interior?.store?.id, id = Object.keys(ESCAPE_ROOMS).find((k) => ESCAPE_ROOMS[k].store === sid) || 'press';
       if (id !== roomId) { roomId = id; RULES = X = keeper = st = runId = null; closeup = closeupLoad = null; }
-      const go = () => { if (!inside() || roomId !== id) return; setDots(); dress(); refresh().then(() => { if (playing()) endSplash(); }); }; // (a game still running: straight back in)
-      splash();
+      const go = () => { if (!inside() || roomId !== id) return; setDots(); dress(); refresh(); };
       const load = ESCAPE_ROOMS[id].load;
       if (!load || X) go();
       else load().then((m) => { if (roomId !== id) return; RULES = m.rules; X = m.createUi(roomApi); go(); }, () => game.toast(errText('network')));
