@@ -68,6 +68,7 @@ try {
       await page.evaluate(() => __mk.act());
       await page.waitForFunction(() => __mk.escape.open, null, { timeout: 5000 });
       if (await page.evaluate(() => __mk.escape.viewing) === id) {
+        if (['lockers', 'stagedoor', 'walkman', 'warmkeys', 'amp', 'mixer', 'console', 'drums', 'lightboard'].includes(id)) await page.waitForFunction((x) => (__mk.escape.closeup || '').startsWith(x), id, { timeout: 10000 });
         if (!shots.has(id)) { shots.add(id); await shot('look-' + id); }
         return;
       }
@@ -75,7 +76,17 @@ try {
     }
     throw new Error('could not reach ' + id);
   };
-  const keypad = async (digits) => { for (const d of String(digits)) await page.click(`.esc-keys button:text-is("${d}")`); await page.click('.esc-panel .esc-btns .primary'); };
+  // A number lock: on a thing with a close-up its own wheels are turned, else the pad.
+  const keypad = async (digits) => {
+    const want = String(digits);
+    await page.waitForTimeout(300);
+    if (await page.evaluate(() => __mk.escape.dial) == null) { for (const d of want) await page.click(`.esc-keys button:text-is("${d}")`); }
+    else {
+      await page.evaluate((w) => { const cur = __mk.escape.dial; [...w].forEach((d, i) => { for (let j = (+d - +cur[i] + 10) % 10; j > 0; j--) __mk.escape.turn(i, 1); }); }, want);
+      if (await page.evaluate(() => __mk.escape.dial) !== want) throw new Error('the wheels read ' + await page.evaluate(() => __mk.escape.dial));
+    }
+    await page.click('.esc-panel .esc-btns .primary');
+  };
   const ok1 = (label) => page.click(`.esc-panel button.primary:has-text("${label}")`);
   const pointer = (sel, n) => page.locator(sel).nth(n).dispatchEvent('pointerdown');
 
@@ -140,6 +151,12 @@ try {
   await look('stagedoor');
   await keypad(c.pass.map((i) => c.digits[i]).join(''));
   await until(32);
+  // Through the open doors from the green room: the rooms beyond have their walls (Yozi 2026-12-11).
+  await page.evaluate(() => __mk.escape.close());
+  await page.evaluate(([z]) => __mk.goto(0, z + 3, Math.PI), [L.walls[1]]);
+  await shot('through-doors');
+  await page.evaluate(([z]) => __mk.goto(0, z + 1.5, Math.PI), [L.walls[2]]);
+  await shot('stage-door');
   await page.evaluate(([z]) => __mk.goto(0, z - 1.5, Math.PI), [L.walls[2]]);
   await shot('stage');
   c = await clue();

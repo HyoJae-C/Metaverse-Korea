@@ -158,4 +158,25 @@ test('the Hongdae room: every thing to investigate has its words, and a free spo
     }
     assert.ok(free, q.id + ' can be reached');
   }
+  // Walked, not placed (Yozi 2026-12-11: "the way is blocked, I can't get in"):
+  // from just inside each door, every thing is reached on foot.
+  const step = 0.1, ok = (x, z) => Math.abs(x) < R.w / 2 - 0.35 && Math.abs(z) < R.d / 2 - 0.35 && !map.blocked(x, z, 0.3);
+  const seen = new Set(), key = (i, j) => i + ',' + j, todo = [];
+  const start = (x, z) => { const i = Math.round(x / step), j = Math.round(z / step); if (ok(x, z) && !seen.has(key(i, j))) { seen.add(key(i, j)); todo.push([i, j]); } };
+  start(0, R.d / 2 - 1.2); // (from the street door, through every door, as if all were open)
+  while (todo.length) {
+    const [i, j] = todo.pop();
+    for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const x = (i + di) * step, z = (j + dj) * step;
+      if (!seen.has(key(i + di, j + dj)) && ok(x, z)) { seen.add(key(i + di, j + dj)); todo.push([i + di, j + dj]); }
+    }
+  }
+  const walked = (x, z) => seen.has(key(Math.round(x / step), Math.round(z / step)));
+  for (const z of L.walls) assert.ok(walked(0, z - 0.6) && walked(0, z + 0.6), 'through the door at ' + z);
+  for (const q of L.props) {
+    let near = false;
+    for (let a = 0; a < 24 && !near; a++) for (const r of [0.6, 0.9, 1.2, 1.5]) if (walked(q.x + Math.cos(a * Math.PI / 12) * r, q.z + Math.sin(a * Math.PI / 12) * r)) { near = true; break; }
+    assert.ok(near, q.id + ' can be walked to');
+  }
+  for (const [i, p] of L.parts.entries()) assert.ok(walked(p.x, p.z + 0.9) || walked(p.x + 0.9, p.z) || walked(p.x - 0.9, p.z) || walked(p.x, p.z - 0.9), 'encore place ' + i);
 });
