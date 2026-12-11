@@ -1286,6 +1286,7 @@ export function createEscapeRoom(game) {
     get splash() { return splashEl ? (splashEl.classList.contains('go') ? 'go' : splashEl.classList.contains('end') ? 'end' : 'title') : null; },
     get tune() { return game.music?.track?.id; },
     get y() { return game.me.root.position.y; },
+    blocked: (x, z) => !!game.interior?.collision?.blocked(x, z, 0.3), // (tests: the room's walls and shut doors)
     get feet() { const L = room()?.layout; return L ? Object.fromEntries([...footprints(L)].map(([id, r]) => [id, [r.x1, r.x2, r.z1, r.z2].map((v) => Math.round(v * 10) / 10)])) : null; },
     get state() { return st; },
     get layout() { return room()?.layout || null; },

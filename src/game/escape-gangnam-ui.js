@@ -7,6 +7,7 @@
 //
 // Downloaded when you walk into the gallery, with the rules.
 import { GRID, SHAPES, traceLight } from '../core/escape-gangnam-rules.js';
+import { MODELS, live } from './escape-gangnam-closeup.js';
 
 const STYLE = `
 .gn-row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 10px 0; }
@@ -48,6 +49,10 @@ const COLOR = { red: '#d8452f', blue: '#2f6fd6', green: '#2f8f4b', yellow: '#e3b
 const SHAPE = { circle: '●', triangle: '▲', square: '■', diamond: '◆', star: '★' };
 const THING = ['🍎', '🐟', '⭐', '🌸']; // (what each small painting has in it, frame by frame)
 const PALETTE = ['#c0392b', '#e67e22', '#f1c40f', '#27ae60', '#16a085', '#2980b9', '#8e44ad', '#7f5539', '#2c2c2c']; // 1-9, as on the lab's colour chart
+// A swatch light enough that white text on it can't be read.
+const light = (hex) => { const n = parseInt(hex.slice(1), 16); return ((n >> 16) * 299 + ((n >> 8) & 255) * 587 + (n & 255) * 114) / 1000 > 150; };
+// A lanyard colour as a card's border; a white one gets a dark rim so it shows on the white card.
+const lanyard = (d, color, w) => { d.style.borderColor = COLOR[color]; d.style.borderWidth = w + 'px'; if (color === 'white') d.style.boxShadow = '0 0 0 2px #6a6560, inset 0 0 0 2px #6a6560'; };
 const hhmm = (h) => `${Math.floor(h)}:${h % 1 ? '30' : '00'}`;
 
 // The painting itself, drawn: night sky, the moon, birds, a house with lit
@@ -212,7 +217,7 @@ export function createUi(api) {
     // --- the lobby
     crate1: (r) => crateLabel(r, 0), crate2: (r) => crateLabel(r, 1),
     catalog: (r) => (clue(r).star != null ? [row(card('★', null), card(`#${clue(r).star}`, null))] : [mineNot()]),
-    badges: (r) => [row(...clue(r).badges.map((b) => (b ? (() => { const d = card(`🏷️ ${b.paddle}`, `${hhmm(b.in)} – ${hhmm(b.out)}`); d.style.borderColor = COLOR[b.color]; d.style.borderWidth = '5px'; return d; })() : card('🂠', null, 'off'))))],
+    badges: (r) => [row(...clue(r).badges.map((b) => (b ? (() => { const d = card(`🏷️ ${b.paddle}`, `${hhmm(b.in)} – ${hhmm(b.out)}`); lanyard(d, b.color, 5); return d; })() : card('🂠', null, 'off'))))],
     // --- the office
     paintings: (r) => [row(...clue(r).frames.map((f, i) => { const d = el('div', 'gn-frame'); d.style.background = COLOR[f.color]; const inner = el('div'); inner.textContent = THING[i].repeat(f.count); d.append(inner); return d; }))],
     desk: (r) => {
@@ -225,19 +230,20 @@ export function createUi(api) {
     trash: (r) => {
       const c = clue(r);
       if (has(r.done, 2)) return photo(r);
+      if (!api.ready(2)) return [hint('✂️ 🔍 ' + T('ui.tooSmall'))]; // (the strips are tiny: the loupe from the desk first)
       return [hint('✂️ ' + T('ui.strips')), ...orderPicker(c.strips, strip, (order) => doing('strips', { order }))];
     },
     // --- the hall
     'dial-temp': (r) => dial(r, 0, 18, 24, 1, '🌡️', '℃'),
     'dial-hum': (r) => dial(r, 1, 40, 60, 5, '💧', '%'),
-    terminal: (r) => (has(r.done, 5) ? [hint('🚫 🏷️ ' + T('ui.banned'))] : api.ready(5) ? [hint('🏷️ → 🚫'), ...api.lock({ k: 5, min: 3, max: 3 })] : []),
+    terminal: (r) => (has(r.done, 5) ? [hint('🚫 🏷️ ' + T('ui.banned'))] : api.ready(5) ? [hint('🏷️ → 🚫'), ...api.lock({ k: 5, min: 3, max: 3 })] : [hint('🏷️ → 🚫'), hint('📹 ' + T('ui.needCctv'))]),
     // --- the vault
     grid: (r) => [...board(r, 'vault')],
     racks: rack,
     cctv: (r) => {
       const cc = clue(r).cctv || {};
       const out = [];
-      out.push(row(cc.at != null ? card('📹', `🕘 ${hhmm(cc.at)}`) : card('📹', '🙈'), cc.color ? (() => { const d = card('📹', '🧍'); d.style.borderColor = COLOR[cc.color]; d.style.borderWidth = '6px'; return d; })() : card('📹', '🙈')));
+      out.push(row(cc.at != null ? card('📹', `🕘 ${hhmm(cc.at)}`) : card('📹', '🙈'), cc.color ? (() => { const d = card('📹', '🧍'); lanyard(d, cc.color, 6); return d; })() : card('📹', '🙈')));
       return out;
     },
     // --- the lab
@@ -255,10 +261,8 @@ export function createUi(api) {
         }
         return g;
       };
-      const out = [hint('🖼️'), sq(c.squares, false)];
       if (has(r.done, 4)) return [hint('🗄️ ✓')];
-      if (api.ready(4)) out.push(...api.lock({ k: 4, min: 4, max: 4 }));
-      return out;
+      return [hint('🖼️'), sq(c.squares, false), hint('🔢 1 2 3 4 → 🗄️ ' + T('ui.toCabinet'))];
     },
     magnifier: (r) => { // the photo of the painting before it was damaged, pinned under the lamp: mirrored
       const c = clue(r).restore;
@@ -270,8 +274,8 @@ export function createUi(api) {
       }
       return [hint('🪞'), g];
     },
-    colorchart: () => [row(...PALETTE.map((c, i) => { const d = card(String(i + 1), null); d.style.background = c; d.style.color = '#fff'; return d; }))],
-    cabinet: (r) => (has(r.done, 4) ? [hint('🎞️ ✓ ' + T('ui.films'))] : [hint('🔒')]),
+    colorchart: () => [row(...PALETTE.map((c, i) => { const d = card(String(i + 1), null); d.style.background = c; d.style.color = light(c) ? '#222' : '#fff'; return d; }))],
+    cabinet: (r) => (has(r.done, 4) ? [hint('🎞️ ✓ ' + T('ui.films'))] : api.ready(4) ? [hint('🖼️ 🔢 1 2 3 4'), ...api.lock({ k: 4, min: 4, max: 4 })] : [hint('🔒')]), // (the lock is on the cabinet: the easel's blanks give its numbers)
     lightbox: (r) => {
       const f = clue(r).films;
       if (!f) return [hint('🎞️ ✗')];
@@ -346,7 +350,7 @@ export function createUi(api) {
   }
 
   // Where each puzzle's things are (hints: ✨ on them).
-  const HINT_PROPS = [['paintings', 'desk'], ['crate1', 'crate2', 'catalog', 'carecard', 'dial-temp', 'dial-hum'], ['trash'], ['grid', 'monitor'], ['easel', 'magnifier', 'colorchart'],
+  const HINT_PROPS = [['paintings', 'desk'], ['crate1', 'crate2', 'catalog', 'carecard', 'dial-temp', 'dial-hum'], ['trash'], ['grid', 'monitor'], ['easel', 'magnifier', 'colorchart', 'cabinet'],
     ['badges', 'cctv', 'terminal'], ['racks', 'trash', 'crate1', 'crate2', 'lightbox', 'curator-note'], ['uv'], ['lotboard'], ['safe'], ['crate', 'lectern']];
   // What each puzzle gave, and where to go next ("check the bag").
   const SOLVED = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10'];
@@ -372,7 +376,7 @@ export function createUi(api) {
       return null;
     },
     dress(built, r, { playing }) {
-      const b = built?.escape;
+      const b = built?.escape || built; // (the frame passes the room's escape part: { layout, set })
       if (!b) return;
       if (r?.state === 'clear') { b.set({ open: { front: true, vault: true, lab: true, stage: true }, racks: true, safe: true, crate: true, out: true, beam: true }); return; }
       if (!playing || !r) { b.set({ open: { front: false, vault: false, lab: false, stage: false }, racks: false, board: null, safe: false, crate: false, out: false }); return; }
@@ -385,14 +389,59 @@ export function createUi(api) {
     },
     // Getting out: the gavel's third stroke, the stage lights up with the crate on it, then the result.
     finale(done) {
-      api.built()?.escape?.set({ open: { front: true, vault: true, lab: true, stage: true }, racks: true, safe: true, crate: true, out: true, beam: true });
+      // Getting out: the lot on the stage under three spots, the footlights flashing, the hammer's last word.
+      const b = api.built?.()?.escape || api.built?.(); // (the room's escape part)
+      b?.set({ open: { front: true, vault: true, lab: true, stage: true }, racks: true, safe: true, crate: true, out: true, beam: true, show: true });
+      api.game.sfx?.reveal?.();
       api.toast('🔨 SOLD!');
-      setTimeout(done, 2200);
+      setTimeout(() => api.toast('🖼️ ✨ ' + T('done.10')), 1600);
+      setTimeout(() => { b?.set({ show: false }); done(); }, 4200);
     },
     solved(k) {
       if (!SOLVED.includes(String(k))) return false;
       api.toast('✓ ' + T('done.' + k));
       return true;
+    },
+    // The gallery's own music (core/music.js recipes; only with music on):
+    // late-night cool jazz, soft keys over a walking bass and brushes; the
+    // last five minutes, the same key hurried, a ticking rim and an eighth hat.
+    tune: {
+      id: 'escape-gangnam', bpm: 84, swing: 1.5,
+      chords: [[57, 60, 64, 67], [62, 65, 69, 72], [55, 59, 62, 65], [60, 64, 67, 71]], chordVol: 0.05,
+      bass: [45, 50, 43, 48], walk: true,
+      kick: [], snare: [2, 6], brush: true, rim: [], hat: 'ride',
+      scale: [69, 72, 74, 76, 79, 81], melodyFrom: 8, melody: 0.3, lead: 'bell',
+    },
+    rush: {
+      id: 'escape-gangnam-rush', bpm: 132, swing: 1,
+      chords: [[57, 60, 64], [58, 62, 65], [57, 61, 64], [55, 58, 62]],
+      bass: [45, 46, 45, 43], octaveBass: true,
+      kick: [0, 4], snare: [2, 6], rim: [3, 7], hat: 'all',
+      scale: [69, 70, 72, 74, 76], melodyFrom: 8, melody: 0.35, lead: 'pluck',
+    },
+    // The close-ups (game/escape-gangnam-closeup.js): what each shows open, its lock, what the hand does.
+    models: MODELS,
+    closeup(id, r, playing) {
+      const d = r?.done || 0, st = clue(r).state || {};
+      const fresh = (key) => { const p = st[key] || {}, w = r?.n > 1 ? 3000 : 15000; return p[0] && Date.now() - p[0].at < w ? 1 : 0; }; // (a second hand takes the other spot)
+      const c = clue(r);
+      Object.assign(live, { frames: c.frames || null, badges: c.badges || null, squares: c.restore?.squares || null, board: c.board || null });
+      if (id === 'grid') live.update?.();
+      const drag = (done) => ({ label: '👆 ' + t('escape.drag'), done });
+      switch (id) {
+        case 'desk': return { open: has(d, 0), dial: 0 };
+        case 'easel': return { open: has(d, 4) };
+        case 'terminal': return { open: has(d, 5), dial: 5 };
+        case 'safe': return { open: has(d, 9), dial: 9 };
+        case 'racks': return { open: !!st.rackOpen || has(d, 6), doing: playing && api.ready(6) && !st.rackOpen ? drag(() => doing('handle', { spot: fresh('p6') })) : null };
+        case 'crate': return { open: !!st.onStage || has(d, 10), doing: playing && api.ready(10) && st.packed && !st.onStage ? drag(() => doing('lift', { spot: fresh('p10') })) : null };
+        case 'lectern': return { open: has(d, 10), doing: playing && st.onStage && !has(d, 10) ? drag(() => doing('strike')) : null };
+        case 'trash': return { open: has(d, 2) };
+        case 'cabinet': return { open: has(d, 4), dial: 4 };
+        case 'uv': return { open: has(d, 7) };
+        case 'grid': return { open: has(d, 3) };
+        default: return {};
+      }
     },
     hintProps: (k, level) => (level >= 1 ? HINT_PROPS[k] || [] : []),
     reveal: (k, a) => (k === 6 ? el('div', 'esc-read', SHAPE[a] || a) : null),
