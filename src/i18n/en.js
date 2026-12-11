@@ -1857,6 +1857,7 @@ export const EN = {
   "escape.quit.text": "The door locked behind you. If you leave now, the game ends for you and the fee is not returned.",
   "escape.quit.yes": "Give up",
   "escape.quit.no": "Keep playing",
+  "escape.quit.left": "You left the room: that game is over for you.",
   "escape.prop.toolbox": "A red toolbox with a number lock. Scratched into the lid: “Check the proof first.”",
   "escape.shaman.title": "Night at the Shrine",
   "escape.hongdae.title": "The Last Show",

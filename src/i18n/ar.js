@@ -1855,6 +1855,7 @@ export const AR = {
   "escape.quit.text": "أُقفل الباب خلفك. إن خرجت الآن تنتهي اللعبة لك ولا يُردّ الرسم.",
   "escape.quit.yes": "استسلام",
   "escape.quit.no": "متابعة اللعب",
+  "escape.quit.left": "غادرت الغرفة: انتهت هذه اللعبة بالنسبة لك.",
   "escape.prop.toolbox": "صندوق أدوات أحمر بقفل أرقام. محفور على الغطاء: «راجع التجربة أولًا».",
   "escape.shaman.title": "ليلة في المزار",
   "escape.hongdae.title": "العرض الأخير",
