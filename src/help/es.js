@@ -51,8 +51,8 @@ export const HELP = {
       '📒 El libro de cuentas muestra de dónde vino tu dinero y en qué lo gastaste.',
     ] },
     { icon: '🎆', title: 'Día, noche y espectáculos', lines: [
-      'Un día en Seúl dura 3 horas, así que la noche llega a menudo. Los espectáculos son raros a propósito.',
-      '20:10 hora de Corea, cada día: el desfile de faroles de Cheonggyecheon a Jogyesa.',
+      'Un día en Seúl dura 4 horas, así que la noche llega a menudo. Los espectáculos son raros a propósito.',
+      '19:10 hora de Corea, cada día: el desfile de faroles de Cheonggyecheon a Jogyesa.',
       '23:10 hora de Corea: fuegos artificiales en Yeouido o espectáculo de drones en Ttukseom, un día cada uno.',
       'Un aviso en la parte de arriba de la pantalla te avisa antes de que empiece.',
     ] },

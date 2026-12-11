@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { droneShowAt, nextDroneShow, nightAt, SHOW_SECONDS, SKY, BARGE } from '../src/core/drone-show.js';
 import { fireworksAt } from '../src/core/fireworks-show.js';
-import { CYCLE_MS, NIGHT_FROM, SHOW_FROM, DRONES, cycleNumber, cycleMs, showOf } from '../src/core/show-clock.js';
+import { CYCLE_MS, NIGHT_FROM, SHOW_FROM, DRONES, cycleNumber, cycleStart, cycleMs, showOf } from '../src/core/show-clock.js';
 import { paradeAt } from '../src/core/lantern-parade.js';
 import { WATER } from '../src/core/duck-boat.js';
 import { program, SHAPE_NAMES, useShow, PHOTO_TIME, LAST_LINE_SECONDS, helloOf, routineOf, routineTurn, patternOf, PATTERN_KEYS } from '../src/core/drone-sky.js';
@@ -16,13 +16,13 @@ const MIN = 60e3;
 // 2026-11-13 on (the first is 2026-11-14's).
 const N = cycleNumber(Date.UTC(2026, 10, 13));
 const DRONES_ = [];
-for (let n = N; DRONES_.length < 12; n++) if (showOf(n) === DRONES) DRONES_.push(n * CYCLE_MS + SHOW_FROM);
+for (let n = N; DRONES_.length < 12; n++) if (showOf(n) === DRONES) DRONES_.push(cycleStart(n) + SHOW_FROM);
 const DRONE = (k = 0) => DRONES_[k];
 const at = (min, k = 0) => DRONE(k) + min * MIN; // minutes from a show's start
 
 test('a 20-minute show every other day, taking turns with the Yeouido fireworks', () => {
   assert.equal(SHOW_SECONDS, 1200);
-  assert.equal(CYCLE_MS, 180 * MIN);
+  assert.equal(CYCLE_MS, 240 * MIN);
   const s = droneShowAt(at(5));
   assert.equal(s.start, DRONE());
   assert.equal(Math.round(s.t), 300);
@@ -35,7 +35,7 @@ test('a 20-minute show every other day, taking turns with the Yeouido fireworks'
   assert.equal(droneShowAt(DRONE() + day + 5 * MIN), null);
   assert.equal(fireworksAt(DRONE() + day + 5 * MIN).start, DRONE() + day);
   // and the nights after it are quiet
-  for (let k = 1; k < 7; k++) assert.equal(droneShowAt(DRONE() + k * CYCLE_MS + 5 * MIN), null);
+  for (let k = 1; k < 6; k++) assert.equal(droneShowAt(DRONE() + k * CYCLE_MS + 5 * MIN), null);
 });
 
 test('night only around the show: dark from 1 minute before to the landing', () => {
@@ -56,7 +56,7 @@ test('the next show: 23:10 KST two days later, after the lantern parade', () => 
   assert.equal(DRONE(1) - DRONE(), 48 * 60 * MIN);
   const kst = (t) => new Date(t + 9 * 3600e3).toISOString().slice(0, 16);
   assert.deepEqual([0, 1].map((k) => kst(DRONE(k))), ['2026-11-14T23:10', '2026-11-16T23:10']);
-  assert.ok(paradeAt(DRONE() - CYCLE_MS + 60e3)?.on, 'the parade at 20:10 KST, before it');
+  assert.ok(paradeAt(DRONE() - CYCLE_MS + 60e3)?.on, 'the parade at 19:10 KST, before it');
 });
 
 test('the drones fly in front of the bridge, past where the duck boats go', () => {
