@@ -2942,6 +2942,18 @@
       "products": []
     },
     {
+      "id": "seongsu-popup-escape",
+      "category": "play",
+      "workshop": "escape",
+      "escapeRoom": "seongsu",
+      "size": "escape-seongsu",
+      "at": [-118, 20],
+      "name": { "en": "Pop-up Eve Escape Room", "ko": "팝업 오픈 전야 방탈출", "ja": "ポップアップ前夜 脱出ゲーム", "zh": "快闪店开业前夜 密室逃脱" },
+      "tagline": { "en": "Escape room for beginners: a pop-up opening tomorrow. 1 to 4 players, 20 minutes, no reading needed", "ko": "입문 방탈출: 내일 여는 팝업스토어. 1~4명, 20분, 글 몰라도 OK", "ja": "初心者向け脱出ゲーム：明日オープンのポップアップ。1〜4人、20分、文字が読めなくてもOK", "zh": "入门密室逃脱：明天开业的快闪店。1～4人，20分钟，不识字也能玩" },
+      "colors": { "sign": "#2b2430", "awning": "#ff9ec4", "accent": "#fff6f8" },
+      "products": []
+    },
+    {
       "id": "bitdam-hanji",
       "category": "lifestyle",
       "size": "small",

@@ -265,6 +265,18 @@ export const FURNITURE = [
       box(g, 0.04, 0.5, 0.03, 0, 0.25, -0.1, '#2b2c30').rotation.x = 0.35; // the stand at the back
       box(g, 0.4, 0.02, 0.08, 0, 0.01, 0.02, '#2b2c30');
     } },
+  // The Seongsu pop-up escape room's keepsake: the golden BORI on a pink stand. Never sold.
+  { id: 'escape-golden-bori', emoji: '🏆', item: 'escape-golden-bori', size: [0.34, 0.34], name: { en: 'Golden BORI figure', ko: '황금 보리 피규어', ja: '黄金のボリ フィギュア', zh: '黄金波利公仔' },
+    build(g) {
+      part(g, new THREE.CylinderGeometry(0.16, 0.17, 0.08, 20), '#ff9ec4', 0, 0.04, 0); // the stand
+      const gold = '#f1c232';
+      part(g, new THREE.SphereGeometry(0.11, 16, 12), gold, 0, 0.19, 0); // body
+      part(g, new THREE.SphereGeometry(0.09, 16, 12), gold, 0, 0.34, 0.02); // head
+      for (const s of [-1, 1]) part(g, new THREE.SphereGeometry(0.035, 10, 8), gold, s * 0.065, 0.42, 0).scale.set(1, 1.7, 0.6); // ears
+      part(g, new THREE.SphereGeometry(0.018, 8, 6), '#3a2c25', 0, 0.33, 0.105); // nose
+      for (const s of [-1, 1]) part(g, new THREE.SphereGeometry(0.012, 8, 6), '#3a2c25', s * 0.035, 0.36, 0.095); // eyes
+      box(g, 0.14, 0.02, 0.005, 0, 0.06, 0.168, '#fff6f8'); // a little plate: LIMITED
+    } },
   // Lamps from the lighting shops on Cheonggyecheon-ro (stores.json
   // "furniture"): only once you've bought one. Shades glow (unlit material).
   ...LAMPS.map(([id, emoji, size, name, build]) => ({ id, emoji, item: id, size, name, build })),
@@ -452,7 +464,7 @@ export function buildFurniture(id, { off = false, dress = '' } = {}) {
 // Small things can stand on a table, desk or chest (Yozi 2026-11-16): the
 // tops (height in metres) and the pieces small enough to go on them.
 export const TOPS = { table: 0.65, desk: 0.71, 'f-wood-table': 0.755, 'f-tea-table': 0.32, 'f-bandaji': 0.7, 'f-low-table': 0.405 };
-const SMALL = new Set(['escape-press-proof', 'lamp-lotus', 'lamp-moon', 'lamp-mushroom', 'lamp-star', 'lamp-neon-heart', 'lamp-neon-hi', 'lamp-desk', 'lamp-lava', 'lamp-bulb', 'lamp-candle',
+const SMALL = new Set(['escape-press-proof', 'escape-golden-bori', 'lamp-lotus', 'lamp-moon', 'lamp-mushroom', 'lamp-star', 'lamp-neon-heart', 'lamp-neon-hi', 'lamp-desk', 'lamp-lava', 'lamp-bulb', 'lamp-candle',
   'plush-simurugi', 'plush-mongle', 'plush-bear', 'plush-mandu', 'plush-bear-small', 'f-radio', 'f-gyeongdae', 'plant-orchid', 'plant-flytrap', 'plant-succulents', 'plant-barrel', 'f-microwave']);
 export const isSmall = (id) => SMALL.has(id) || isBodyPillow(id) || !!photoOfFrame(id);
 // The piece's place in a surface's own frame (x right, z front).

@@ -28,7 +28,10 @@ export const ESCAPE = { fee: 5000, mins: 25, hints: 6, max: 4, waitMs: 2000, lev
 // also has load(): () => import() of its own part, { rules, createUi }
 // (rules: see LocalRoomEscape; createUi: see roomApi in game/escape-room.js),
 // and its builder in core/interior.js (ESCAPE_BUILD).
-export const ESCAPE_ROOMS = { press: { store: 'eulji-press-escape', item: 'escape-press-proof' } };
+export const ESCAPE_ROOMS = {
+  press: { store: 'eulji-press-escape', item: 'escape-press-proof' },
+  seongsu: { store: 'seongsu-popup-escape', item: 'escape-golden-bori', load: () => Promise.all([import('./escape-seongsu-rules.js'), import('../game/escape-seongsu-ui.js')]).then(([a, b]) => ({ rules: a.rules, createUi: b.createUi })) },
+};
 export const PUZZLES = 10;
 export const NEED = [0, 1, 2, 4, 4, 4, 4, 56, 64, 384];
 export const LOCKS = [0, 1, 3, 4, 5, 6, 8, 9];

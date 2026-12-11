@@ -140,6 +140,18 @@ export const ITEMS = {
       zh: '老印刷机印出的最后一张，装在画框里。只有逃出乙支路地下室密室的人才能得到。在家里点“装饰”就能摆放。',
     },
   },
+  // The Seongsu pop-up escape room's keepsake (game/escape-seongsu-ui.js):
+  // given by the server's record of getting out (supabase/121), never sold.
+  'escape-golden-bori': {
+    emoji: '🏆', furniture: true,
+    name: { en: 'Golden BORI figure', ko: '황금 보리 피규어', ja: '黄金のボリ フィギュア', zh: '黄金波利公仔' },
+    desc: {
+      en: 'The limited golden BORI from the pop-up that opened on time. Only for those who got out of the Pop-up Eve escape room. Put it in your home: Decorate, then pick it.',
+      ko: '제시간에 문을 연 팝업스토어의 한정판 황금 보리예요. 팝업 오픈 전야 방탈출을 탈출한 사람만 받아요. 내 집에서 "꾸미기"를 누르고 골라서 놓아요.',
+      ja: '時間どおりにオープンしたポップアップの限定版、黄金のボリ。ポップアップ前夜の脱出ゲームをクリアした人だけがもらえます。家の「模様替え」で置けます。',
+      zh: '准时开业的快闪店的限定版黄金波利。只有逃出“快闪店开业前夜”密室的人才能得到。在家里点“装饰”就能摆放。',
+    },
+  },
   tandem: {
     emoji: '🚲',
     name: { en: 'Tandem bike', ko: '2인 자전거', ja: '2人乗り自転車', zh: '双人自行车' },
@@ -269,7 +281,7 @@ const COPIES = 'mk.itemN'; // { id: extra copies } for home pieces owned more th
 // fridge, washer or microwave (one store and one wash per home: game/appliances.js),
 // not the big TVs (one of each size: how it's mounted is kept per size,
 // core/tv-pieces.js), and not wallpaper or floors (one of each covers the room).
-const ONE_ONLY = new Set(['escape-press-proof', ...TANK_IDS.map(([id]) => id), ...Object.keys(APPLIANCE_KIND), ...TV_IDS, ...XMAS_ITEMS.map(([id]) => id)]); // (and the limited-time Christmas pieces: buying one again adds days instead)
+const ONE_ONLY = new Set(['escape-press-proof', 'escape-golden-bori', ...TANK_IDS.map(([id]) => id), ...Object.keys(APPLIANCE_KIND), ...TV_IDS, ...XMAS_ITEMS.map(([id]) => id)]); // (and the limited-time Christmas pieces: buying one again adds days instead)
 export const canHaveMany = (id) => !!(ITEMS[id]?.furniture || ITEMS[id]?.lamp) && !ONE_ONLY.has(id);
 const MAX_COPIES = 20; // of one piece (a home holds 60 pieces in all)
 

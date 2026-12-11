@@ -30,6 +30,7 @@ import { buildSkyDeck, ROOM_SKYDECK } from './sky-deck.js';
 import { buildInvestHall, ROOM_INVEST } from './invest-hall.js';
 import { buildDanceHall, ROOM_DANCE } from './dance-hall.js';
 import { buildEscapePress, ROOM_ESCAPE_PRESS } from './escape-press.js';
+import { buildEscapeSeongsu, ROOM_ESCAPE_SEONGSU } from './escape-seongsu.js';
 import { createHomeView } from './home-view.js';
 import { buildAquarium, AQUA_ROOM } from './aquarium.js';
 import { SEA_ROOM, ZOO_PARK_ROOM, ZOO_PARK_EXIT } from './zoo-rooms.js';
@@ -92,10 +93,11 @@ export const ROOM_SIZES = {
   invest: ROOM_INVEST, // 모두증권 in the 63 tower's lobby (see invest-hall.js)
   dance: ROOM_DANCE, // Modu Dance Academy in Hongdae (see dance-hall.js)
   'escape-press': ROOM_ESCAPE_PRESS, // the Euljiro basement escape room (see escape-press.js)
+  'escape-seongsu': ROOM_ESCAPE_SEONGSU, // the Seongsu pop-up escape room (see escape-seongsu.js)
 };
 // Escape rooms after the first, by the store's escapeRoom: its builder (as buildEscapePress: the
 // built room has .escape = { layout, set(state) }). Its size goes in ROOM_SIZES above.
-const ESCAPE_BUILD = {};
+const ESCAPE_BUILD = { seongsu: buildEscapeSeongsu };
 export const roomOf = (store) => store.roomDims || ROOM_SIZES[store.size] || ROOM_SIZES.medium; // (roomDims: a home's size by its level, core/home-stages.js)
 export const exitOf = (room) => ({ x: 0, z: (room.z1 ?? room.d / 2) - 0.9 });
 // A room's walkable box (most rooms are centred on 0).
