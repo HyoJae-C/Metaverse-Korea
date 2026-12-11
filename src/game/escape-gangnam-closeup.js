@@ -1,20 +1,20 @@
 // The Gangnam gallery's close-ups (Yozi 2026-12-11: "the new rooms have less
 // detail"): the puzzle things drawn alone and large in the close-up view, in
 // many more pieces than in the room, like the Euljiro room's (game/
-// escape-closeup.js, whose KIT of boxes, cylinders and number wheels these use).
+// escape-closeup.js, whose boxes, cylinders and number wheels these use).
 // Number locks are turned on the thing's own wheels (the desk's drawer, the
 // easel's paint box, the paddle terminal, the safe); the rack's handles, the
 // crate and the gavel are moved by hand (one drag anywhere on the picture).
 // Each: (root, s, fx) → { fit, y }; s: { open, lock, act }.
-import { KIT } from './escape-closeup.js';
+import { Mesh, SphereGeometry } from 'three';
+import { C, mat, geo, box, cyl, group, wheels } from './escape-closeup.js';
 
-const { THREE, C, mat, geo, box, cyl, group, wheels } = KIT;
 const G = {
   walnut: '#5a3a24', walnutDark: '#3b2616', oak: '#a8794a', white: '#f4f2ee', white2: '#e4e0d8', gold: '#d8b25a', goldDark: '#a8873e',
   wine: '#6b2732', night: '#1d2a44', moon: '#f3e7b5', grey: '#8d8f94', dark: '#26252a', screen: '#1c3b4a', glow: '#79e0ff', pine: '#c9a46c',
 };
 const sphere = (g, r, color, x, y, z, seg = 14) => {
-  const m = new THREE.Mesh(geo(`s${r},${seg}`, () => new THREE.SphereGeometry(r, seg, Math.max(6, seg - 4))), mat(color));
+  const m = new Mesh(geo(`s${r},${seg}`, () => new SphereGeometry(r, seg, Math.max(6, seg - 4))), mat(color));
   m.position.set(x, y, z);
   g.add(m);
   return m;

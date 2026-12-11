@@ -157,8 +157,8 @@ try {
   // (the two handles pulled by hand: one drag on the picture, then the other)
   if (!await page.evaluate(() => __mk.escape.haul())) throw new Error('the rack\'s handles do not move by hand');
   await page.waitForFunction(() => Object.keys(__mk.escape.state.run.clue.state.p6).length === 1, null, { timeout: 5000 });
-  await page.waitForTimeout(1500);
-  if (!await page.evaluate(() => __mk.escape.haul())) throw new Error('the second handle does not move');
+  // (the handle rests a moment, counted in drawn frames, before it can be pulled again)
+  await page.waitForFunction(() => __mk.escape.haul(), null, { timeout: 8000 }).catch(() => { throw new Error('the second handle does not move'); });
   await page.waitForFunction(() => __mk.escape.state.run.clue.state.rackOpen, null, { timeout: 5000 });
   await shot('racks');
   const ends = await page.evaluate(() => __mk.escape.state.run.ends_at);
