@@ -153,6 +153,8 @@ export class LocalEscape {
       result: r.state === 'clear' ? { ms: r.ms, stars: starsFor(r.hints), hints: r.hints, team: 1, tries: r.tries, first: false } : null,
     };
   }
+  // The lobby's record board: nothing to show without the server.
+  async board() { return { status: 'ok', local: true, teams: 0, top: [], mine: null }; }
   async state() {
     return { open: true, local: true, fee: ESCAPE.fee, mins: ESCAPE.mins, now: this.now(), cleared: false, best_ms: null, lobbies: [], run: this._view() };
   }
@@ -388,6 +390,8 @@ export class SupabaseEscape {
   step(run, what) { return this._call('escape_step', { p_run: run, p_what: what }); }
   lever(run, i) { return this._call('escape_lever', { p_run: run, p_i: i }); }
   hint(run, k) { return this._call('escape_hint', { p_run: run, p_k: k }); }
+  // The three fastest teams of a room and my own rank (supabase/125_escape_board.sql).
+  board(room) { return this._call('escape_board', { p_room: room }); }
   // Any other move of a room but the first (supabase/120_escape_rooms.sql).
   act(run, what, arg = {}) { return this._call('escape_act', { p_run: run, p_what: what, p_arg: arg }); }
 }

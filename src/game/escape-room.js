@@ -57,6 +57,14 @@ const STYLE = `
 @media (prefers-reduced-motion: reduce) { .esc-splash, .esc-splash * , .esc-splash::before { animation: none !important; } .esc-splash.go { animation: esc-go 1.7s linear forwards !important; } }
 .esc-panel { z-index: 7; max-height: min(80vh, 660px); overflow-y: auto; overscroll-behavior: contain; }
 .esc-panel h3 { margin: 0 36px 8px 0; }
+.esc-rank { margin: 8px 0; padding: 10px 12px; border-radius: 10px; background: #24402f; color: #f4f1e4; border: 4px solid #6b4a2b; }
+.esc-rank h3 { margin: 0 0 6px; font-size: 14px; letter-spacing: .08em; color: #ffe27a; }
+.esc-rank .row { display: flex; gap: 8px; align-items: baseline; padding: 3px 0; border-bottom: 1px dashed rgba(255, 255, 255, .18); }
+.esc-rank .row.me { color: #ffe27a; font-weight: 800; }
+.esc-rank .row b { min-width: 58px; }
+.esc-rank .row span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.esc-rank .row small { opacity: .8; white-space: nowrap; }
+.esc-rank p { margin: 6px 0 0; font-size: 13px; }
 .esc-facts { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 10px; }
 .esc-facts span { padding: 4px 10px; border-radius: 999px; background: #f3ead6; font-size: 13px; font-weight: 700; color: #5b4330; }
 .esc-team { display: grid; gap: 4px; margin: 8px 0; }
@@ -865,6 +873,27 @@ export function createEscapeRoom(game) {
       if (d.key || d.piece) { game.sfx?.reveal?.(); await refresh(); }
     }
     if (view === v) drawProp();
+    // The record board (Yozi 2026-12-11: "the 1st to 3rd records on the
+    // lobby board, and one's own rank"): any room's prop called 'board'.
+    if (q.id === 'board' && !playing()) {
+      const d = await call((k) => k.board(roomId));
+      if (view === v && !d.error) { v.board = d; drawProp(); }
+    }
+  }
+  function rankBoard(d) {
+    const box = el('div', 'esc-rank');
+    box.append(el('h3', null, '🏁 ' + t('escape.board.title')));
+    const medal = ['🥇', '🥈', '🥉'];
+    for (const x of d.top) {
+      const row = el('div', 'row' + (x.mine ? ' me' : ''));
+      row.append(el('b', null, (medal[x.rank - 1] || x.rank + '.') + ' ' + clockText(x.ms)), el('span', null, x.names.join(', ') || '···'), el('small', null, `👥${x.team} 💡${x.hints}`));
+      box.append(row);
+    }
+    if (!d.top.length) box.append(el('p', null, t(d.local ? 'escape.local' : 'escape.board.none')));
+    if (d.mine) box.append(el('p', null, '🙋 ' + t('escape.board.mine', { rank: d.mine.rank, n: d.teams, time: clockText(d.mine.ms) })));
+    else if (d.ops) box.append(el('p', null, t('escape.board.ops')));
+    else if (!d.local) box.append(el('p', null, t('escape.board.notYet')));
+    return box;
   }
   // The close-up: the thing drawn alone and large at the top of its panel
   // (game/escape-closeup.js, downloaded the first time one is looked into).
@@ -915,6 +944,7 @@ export function createEscapeRoom(game) {
     }
     panel.append(el('p', 'esc-story', t(tk('prop.' + q.id))));
     if (found) panel.append(el('p', 'esc-story', found));
+    if (view.board) panel.append(rankBoard(view.board));
     if (playing()) panel.append(...((X ? X.holds?.(q.id, run()) : holds(q.id, run())) || []));
     if (playing()) {
       const facts = el('div', 'esc-facts');
@@ -1077,7 +1107,7 @@ export function createEscapeRoom(game) {
     const L = b.layout, r = run();
     if (near(p, L.desk, 3.4)) return { key: 'esc-desk', label: '🗝️ ' + t('escape.open'), run: () => { game.clerk?.ch.wave(); openDesk(); } };
     if (leaving && near(p, L.props.find((q) => q.id === 'backdoor'), 2.6)) return { key: 'esc-out', label: '🚪 ' + t('escape.wayOutGo'), run: walkOut };
-    if (r?.state === 'clear' && near(p, L.safe, 2.4)) return { key: 'esc-book', label: '📖 ' + t('escape.read'), run: showResult };
+    if (!X && r?.state === 'clear' && near(p, L.safe, 2.4)) return { key: 'esc-book', label: '📖 ' + t('escape.read'), run: showResult };
     if (!playing()) {
       if (near(p, { x: 0, z: L.walls[0] }, 2.2)) {
         // The door: the leader opens it (and the game starts), the others follow through it; each pays there.

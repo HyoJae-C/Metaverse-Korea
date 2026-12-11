@@ -41,6 +41,12 @@ try {
   await page.waitForSelector('.esc-story', { timeout: 5000 });
   await shot('investigate');
   await page.click('.esc-panel .sheet-x');
+  // The lobby's chalkboard: the fastest teams and my own rank (none without the server, but the board draws).
+  const chalk = L.props.find((q) => q.id === 'board');
+  await actAt(chalk.x, chalk.z - 1, '🔍');
+  await page.waitForSelector('.esc-rank', { timeout: 5000 });
+  await shot('board');
+  await page.click('.esc-panel .sheet-x');
   // The door down is locked until a game starts.
   await actAt(0, 14.4, '🔒');
   // The desk: make a team. The game starts at the door: paid there, opened by my own hand.
