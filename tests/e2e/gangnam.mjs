@@ -17,12 +17,12 @@ const at = (id) => stores.find((s) => s.id === id).at;
 const browser = await chromium.launch({ executablePath: process.env.CHROME || '/opt/pw-browsers/chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const ctx = await browser.newContext({ viewport: { width: 960, height: 640 }, deviceScaleFactor: S ? 2 : 1 });
 await useFakeRealtime(ctx, 'gangnam');
-// The 3-hour day: 55 min in is midday, 150 min in is night.
+// The 4-hour day: 115 min in is midday, 210 min in is night.
 await ctx.addInitScript((min) => {
-  const CYC = 180 * 60000, now = Date.now(), off = Math.floor(now / CYC) * CYC + min * 60000 - now, RD = Date;
+  const CYC = 240 * 60000, O = 7 * 3600000, now = Date.now(), off = Math.floor((now - O) / CYC) * CYC + O + min * 60000 - now, RD = Date;
   class FD extends RD { constructor(...a) { if (a.length) super(...a); else super(RD.now() + off); } static now() { return RD.now() + off; } }
   window.Date = FD;
-}, process.env.NIGHT ? 150 : 55);
+}, process.env.NIGHT ? 210 : 115);
 const page = await ctx.newPage();
 const errors = []; page.on('pageerror', (e) => errors.push(e.message));
 await page.goto(url + (url.includes('?') ? '&' : '?') + 'debug&weather=clear&room=e2egn' + Math.random().toString(36).slice(2, 8));

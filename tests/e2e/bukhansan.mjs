@@ -17,8 +17,8 @@ const l = bk.landmarks.find((q) => q.type === 'bukhansan');
 const browser = await chromium.launch({ executablePath: process.env.CHROME || '/opt/pw-browsers/chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const ctx = await browser.newContext({ viewport: { width: 960, height: 640 }, deviceScaleFactor: S ? 2 : 1 });
 await useFakeRealtime(ctx, 'bukhansan');
-if (process.env.DAY) await ctx.addInitScript(() => { // the middle of a game day (cycles of 3 h from 0:00 UTC: core/show-clock.js)
-  const CYC = 180 * 60000, RD = Date, off = Math.floor(RD.now() / CYC) * CYC + 55 * 60000 - RD.now();
+if (process.env.DAY) await ctx.addInitScript(() => { // the middle of a game day (cycles of 4 h from 7:00 UTC: core/show-clock.js)
+  const CYC = 240 * 60000, O = 7 * 3600000, RD = Date, off = Math.floor((RD.now() - O) / CYC) * CYC + O + 115 * 60000 - RD.now();
   class FD extends RD { constructor(...a) { if (a.length) super(...a); else super(RD.now() + off); } static now() { return RD.now() + off; } }
   window.Date = FD;
 });

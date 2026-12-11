@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { weatherAt, weatherSettings, seasonAt, rolledWeather, SEASON_ODDS, WEATHER_SLOT_MS } from '../src/core/weather.js';
 import { sunsetClear } from '../src/core/weather-roll.js';
-import { CYCLE, CYCLE_MS } from '../src/core/show-clock.js';
+import { CYCLE, cycleStart } from '../src/core/show-clock.js';
 
 const slots = (n, f) => Array.from({ length: n }, (_, i) => f(i * WEATHER_SLOT_MS + 1000));
 
@@ -45,9 +45,9 @@ test('for now the sky is always clear round the sunset, even over a held weather
   const MIN = 60000, sunset = (CYCLE.morning + CYCLE.day) * MIN;
   const rain = weatherSettings({ season: 'default', fixed: 'rain', from: new Date(0).toISOString(), until: null });
   for (const c of [0, 5, 10, 20]) {
-    for (const m of [-10, -1, 0, 10, 22, 30]) assert.equal(weatherAt(c * CYCLE_MS + sunset + m * MIN, rain), 'clear', `cycle ${c}, minute ${m}`);
-    assert.equal(weatherAt(c * CYCLE_MS + sunset - 11 * MIN, rain), 'rain', 'before it: the weather as usual');
-    assert.equal(weatherAt(c * CYCLE_MS + sunset + 31 * MIN, rain), 'rain', 'after it');
+    for (const m of [-10, -1, 0, 10, 22, 30]) assert.equal(weatherAt(cycleStart(c) + sunset + m * MIN, rain), 'clear', `cycle ${c}, minute ${m}`);
+    assert.equal(weatherAt(cycleStart(c) + sunset - 11 * MIN, rain), 'rain', 'before it: the weather as usual');
+    assert.equal(weatherAt(cycleStart(c) + sunset + 31 * MIN, rain), 'rain', 'after it');
   }
-  assert.equal(sunsetClear(sunset), true);
+  assert.equal(sunsetClear(cycleStart(0) + sunset), true);
 });
