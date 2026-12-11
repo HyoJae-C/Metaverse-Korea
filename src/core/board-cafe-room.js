@@ -20,7 +20,6 @@ export function decorateBoardCafe(store, { scene, block, stations, seats, w, d }
   const parts = new Map();
   const m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), e4 = new THREE.Euler(), v4 = new THREE.Vector3(), s4 = new THREE.Vector3();
   const cube = new THREE.BoxGeometry(1, 1, 1);
-  const cyl = new THREE.CylinderGeometry(1, 1, 1, 14);
   const ball = new THREE.SphereGeometry(1, 10, 6);
   const put = (color, geo, x, y, z, sx, sy, sz, ry = 0) => {
     m4.compose(v4.set(x, y, z), q4.setFromEuler(e4.set(0, ry, 0)), s4.set(sx, sy, sz));

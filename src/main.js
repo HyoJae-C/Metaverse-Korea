@@ -458,9 +458,12 @@ function refreshStartText() {
 { const code = getSavedLanguage() || detectLanguage(); await loadLanguage(code); setLanguage(code); } // the browser's language until you pick one (boot.js)
 document.getElementById('boot-note')?.remove(); // index.html's "Loading…" line: the game is up
 document.body.dataset.gameUp = '1'; // (boot.js stops drawing the language picker)
+let lookWaits = false; // a first visit's character screen is waiting for the open language list (below)
 const pickLang = (code) => {
   setLanguage(code);
   renderLangDropdown($('lang-grid'), pickLang);
+  renderLangDropdown($('lang-grid-look'), pickLang); // the same picker on the character screen
+  if (lookWaits || ($('step-look').classList.contains('first') && $('step-look').getClientRects().length)) { lookWaits = false; showLook(); } // (its ✨ line in the new language)
   renderLangList($('lang-grid-2'), (c) => {
     pickLang(c);
     $('lang-overlay').hidden = true;
@@ -498,6 +501,7 @@ let identity = readIdentity();
 const isReturning = () => {
   try { return !!localStorage.getItem('mk.made') || (!!localStorage.getItem('mk.look') && !!localStorage.getItem('mk.lastSpot')); } catch { return false; }
 };
+const firstScreenIsLook = () => !isReturning() && !navigator.webdriver && !new URLSearchParams(location.search).has('login');
 const askLogin = () => (cloud.status === 'cloud' && cloud.guest) || new URLSearchParams(location.search).has('login');
 function showLook() {
   $('step-lang').hidden = true;
@@ -510,6 +514,7 @@ function showLook() {
   // Name too: it is kept, and changed at the name tag workshop.
   const returning = isReturning();
   $('step-look').classList.toggle('returning', returning);
+  $('step-look').classList.toggle('first', firstScreenIsLook());
   if (returning) {
     $('nickname').value = identity.name || localStorage.getItem('mk.name') || '';
     $('nickname').readOnly = true;
@@ -534,8 +539,21 @@ visit.toStep(STEP.READY);
 // (a "keep your progress?" screen before seeing the game lost players), and
 // Google sits in a small link here for anyone with a save on another device
 // (?login opens it as before). Linking later: ⚙️ Settings.
-$('login-link').hidden = !askLogin();
-$('login-link').onclick = (e) => { e.preventDefault(); showLogin(); };
+for (const id of ['login-link', 'login-link-look']) {
+  $(id).hidden = !askLogin();
+  $(id).onclick = (e) => { e.preventDefault(); showLogin(); };
+}
+// A first visit opens on the character screen itself: language (a small
+// picker at its top), character, name and Start on one screen, with no
+// "Next" before it. In the week after the step log went in, 42 of 74 new
+// visits left on the language screen without pressing Next (2026-12-09).
+// Someone with the language list open picks first, so the screen doesn't
+// change under their finger. Coming back keeps Next: it goes straight in.
+// (Automated browsers keep the two steps, as the e2e runs press Next.)
+if (firstScreenIsLook()) {
+  if ($('lang-grid').querySelector('.lang-list:not([hidden])')) lookWaits = true;
+  else showLook();
+}
 $('next-btn').onclick = () => {
   visit.toStep(STEP.NEXT);
   if (new URLSearchParams(location.search).has('login')) showLogin();
@@ -543,6 +561,7 @@ $('next-btn').onclick = () => {
 };
 function showLogin() {
   $('step-lang').hidden = true;
+  $('step-look').hidden = true;
   $('step-login').hidden = false;
   $('login-title').textContent = L(LOGIN_TEXT.title);
   $('login-text').textContent = L(LOGIN_TEXT.text);
@@ -3110,7 +3129,7 @@ const danceAcademy = lazyPanel(() => import('./game/dance-academy.js').then(({ c
 // Escape rooms (game/escape-room.js): the Euljiro basement. Downloaded when
 // you walk into the escape café.
 const escapeRoom = lazyPanel(() => import('./game/escape-room.js').then(({ createEscapeRoom }) => createEscapeRoom({
-  get interior() { return interior; }, get wallet() { return wallet; }, get sfx() { return sfx; }, get me() { return me; }, get clerk() { return clerk; },
+  get interior() { return interior; }, get wallet() { return wallet; }, get sfx() { return sfx; }, get music() { return music; }, get cam() { return cam; }, get me() { return me; }, get clerk() { return clerk; },
   cloud, refreshWallet, toast: (msg) => shop.toast(msg), isOp: () => onlineOp || !!testRoom,
   give: (id) => givePrize(id), has: (id) => inventory.has(id), warp: (x, z, ry) => moveMeTo(activeScene, x, z, ry),
 })), { action: () => null });
@@ -4501,7 +4520,7 @@ addEventListener('keydown', (e) => {
 onLanguageChange(() => { chooser.sig = ''; });
 // Space is also the karaoke tap and the key for a focused button, so only
 // treat it as "act" when no game or sheet is taking keys.
-const spaceBusy = () => { try { return [basketUi, ...Object.values(folkYard.uis), pochaUi, jobUi, karaokeUi, runwayUi, photoUi, clawUi, battingUi, bowlingUi, climbUi, aimUi, fightUi, galleryUi, hauntUi, dartsUi, duckUi, emblemUi, infoUi, saunaUi, gymUi, bookUi, academyUi, boardUi, loveLockUi, wishUi, templeLanterns.ui, squareTree, bukchonUi, orderUi, grillTable, fishingUi, marketUi, fishBait.ui, dishUpgrade.ui, farm.ui, seedShop.ui, resaleUi, usedFurnUi, potatoMarket, ramenUi, kimchiUi, japchaeUi, kimbapUi, tteokUi, bibimbapUi, kimchiSellUi, tarot.tarotUi, counterUi, bagUi, dexUi, recipes.ui, fishBookUi, farmLogUi, stampUi, museumUi, boardGames.panel, weeklyTitles.ui].some((g) => g?.open)
+const spaceBusy = () => { try { return [basketUi, ...Object.values(folkYard.uis), pochaUi, jobUi, karaokeUi, runwayUi, photoUi, clawUi, battingUi, bowlingUi, climbUi, aimUi, fightUi, galleryUi, hauntUi, dartsUi, duckUi, emblemUi, infoUi, saunaUi, gymUi, bookUi, academyUi, boardUi, loveLockUi, wishUi, templeLanterns.ui, squareTree, bukchonUi, orderUi, grillTable, fishingUi, marketUi, fishBait.ui, dishUpgrade.ui, farm.ui, seedShop.ui, resaleUi, usedFurnUi, potatoMarket, ramenUi, kimchiUi, japchaeUi, kimbapUi, tteokUi, bibimbapUi, kimchiSellUi, tarot.tarotUi, counterUi, bagUi, dexUi, recipes.ui, fishBookUi, farmLogUi, escapeBook, stampUi, museumUi, boardGames.panel, weeklyTitles.ui].some((g) => g?.open)
   || !$('map-panel').hidden || !$('settings-panel').hidden || !$('notes-panel').hidden || helpBook.open; } catch { return true; } };
 addEventListener('keydown', (e) => {
   if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target?.isContentEditable) return;
@@ -4800,6 +4819,8 @@ const FARM_KINDS = 12; // (core/farm.js CROPS; a test keeps them the same)
 const farmLogUi = lazyPanel(() => import('./ui/farm-journal-ui.js').then(({ FarmJournalUI }) => new FarmJournalUI({ root: $('farmlog-panel'), journal: farmJournal, cloud, wallet })));
 function refreshFarmLogBtn() { $('farmlog-btn').querySelector('span').textContent = `${t('farm.log')} · ${farmJournal.kinds}/${FARM_KINDS}`; }
 $('farmlog-btn').onclick = () => { $('notes-panel').hidden = true; farmLogUi.show(); };
+const escapeBook = lazyPanel(() => import('./game/escape-book.js').then(({ createEscapeBook }) => createEscapeBook({ cloud, after: $('farmlog-panel') }))); // the escape rooms' page (hidden until they are open to me)
+$('escbook-btn').onclick = () => { $('notes-panel').hidden = true; escapeBook.show(); };
 refreshFarmLogBtn();
 onLanguageChange(refreshFarmLogBtn);
 const farm = createFarmNear({ journal: farmJournal, onJournal: () => refreshFarmLogBtn(), spot: map.landmarks.find((l) => l.type === 'farm'), scene, collision, root: $('farm-panel'), cloud, wallet, refreshWallet, toast: (m) => shop.toast(m),
@@ -6867,7 +6888,7 @@ petCare.restorePet();
 $('wallet-close').onclick = () => { $('wallet-panel').hidden = true; };
 // Notebook: the place stamps, food book and fish book live behind their own
 // HUD button so people find them (they used to hide inside the wallet).
-$('notes-btn').onclick = () => { const p = $('notes-panel'); p.hidden = !p.hidden; if (!p.hidden) $('wallet-panel').hidden = true; };
+$('notes-btn').onclick = () => { const p = $('notes-panel'); p.hidden = !p.hidden; if (!p.hidden) { $('wallet-panel').hidden = true; escapeBook.offer($('escbook-btn')); } };
 $('notes-close').onclick = () => { $('notes-panel').hidden = true; };
 // The game guide (⚙️ › 📖). (game/help-book.js)
 const helpBook = createHelpBook({ $ });
@@ -8413,7 +8434,7 @@ if (new URLSearchParams(location.search).has('debug')) {
     onlineToday: () => onlineToday, // accounts seen since midnight KST (0: unknown)
     enter: (id) => enterStore(storefronts.get(id)),
     dance: danceAcademy, // Modu Dance Academy (game/dance-academy.js), for tests
-    escape: escapeRoom, // the escape room (game/escape-room.js), for tests
+    escape: escapeRoom, escapeBook, // the escape room (game/escape-room.js) and its notebook page, for tests
     openBeauty: (kind) => openBeauty(kind), // (the mirror panel without walking to the chair)
     seoulDal: () => ({ busy: seoulDal.busy, y: +me.root.position.y.toFixed(2), at: [+me.root.position.x.toFixed(1), +me.root.position.z.toFixed(1)], coins: wallet.coins }),
     usedRack, // the second-hand rack (game/used-rack.js), for tests

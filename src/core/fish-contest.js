@@ -46,7 +46,6 @@ const NUM = /^\d{1,5}$/;
 const countsText = (by) => [1, 2, 3, 4, 5].map((r) => Math.max(0, (by?.[r] | 0))).join('-');
 const COUNTS = /^\d{1,3}(?:-\d{1,3}){4}$/;
 export const sumOf = (by) => [1, 2, 3, 4, 5].reduce((a, r) => a + r * (by?.[r] || 0), 0);
-export const countOf = (by) => [1, 2, 3, 4, 5].reduce((a, r) => a + (by?.[r] || 0), 0);
 
 export function contestMsg(verb, to, cid, a, b, c) {
   if (verb === 'ask') return `fc:ask:${to}:${cid}:${RULES.includes(a) ? a : DEFAULT_RULE}`;
