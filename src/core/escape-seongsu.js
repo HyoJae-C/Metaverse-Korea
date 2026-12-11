@@ -11,6 +11,7 @@
 // the rules: core/escape-seongsu-rules.js. Loaded with the room builder
 // (core/interior.js), not in the first download.
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Batch } from './cathedral-hall.js';
 import { COUNTER_H } from './counter-face.js';
 
@@ -174,157 +175,411 @@ export function buildEscapeSeongsu(store, ROOM, EXIT) {
     b.add(new THREE.CircleGeometry(0.26, 18), c, -W / 2 + 0.05, 1.78, z, { ry: Math.PI / 2 });
   }
 
+  // --- Little makers (Yozi 2026-12-11: "keep the details alive"): each thing
+  // built from the parts it has in a real shop, not one box for it.
+  const cyl = (r, h, x, y, z, c, o = {}, seg = 10, r2 = r) => b.add(new THREE.CylinderGeometry(r, r2, h, seg), c, x, y, z, o);
+  const ball = (r, x, y, z, c, o) => b.add(new THREE.SphereGeometry(r, r > 0.12 ? 14 : r > 0.04 ? 10 : 6, r > 0.12 ? 10 : r > 0.04 ? 7 : 5), c, x, y, z, o);
+  // A plush puppy (BORI's shape) sitting on (x, y, z), facing ry (0: +z), k: size (1 ≈ 0.35 m).
+  const pup = (x, y, z, c, k = 1, ry = 0) => {
+    const at = (dx, dz) => [x + Math.cos(ry) * dx + Math.sin(ry) * dz, z - Math.sin(ry) * dx + Math.cos(ry) * dz];
+    ball(0.1 * k, x, y + 0.095 * k, z, c, { sy: 0.95 });
+    const [hx, hz] = at(0, 0.02 * k); ball(0.085 * k, hx, y + 0.25 * k, hz, c);
+    for (const s of [-1, 1]) { const [ex, ez] = at(s * 0.068 * k, 0); ball(0.034 * k, ex, y + 0.32 * k, ez, c, { sy: 1.6 }); }
+    for (const s of [-1, 1]) { const [px, pz] = at(s * 0.05 * k, 0.08 * k); ball(0.032 * k, px, y + 0.03 * k, pz, c); }
+    const [nx, nz] = at(0, 0.1 * k); ball(0.016 * k, nx, y + 0.24 * k, nz, '#2b2430');
+    for (const s of [-1, 1]) { const [ex, ez] = at(s * 0.032 * k, 0.088 * k); ball(0.011 * k, ex, y + 0.275 * k, ez, '#2b2430'); }
+  };
+  // A wire rack against a wall: posts, shelves; fill(y, i) puts things on shelf i.
+  const rack = (x, z, w, d, levels, fill, along = 'x') => {
+    const [sw, sd] = along === 'x' ? [w, d] : [d, w];
+    for (const a of [-1, 1]) for (const c of [-1, 1]) b.box(0.035, levels[levels.length - 1] + 0.1, 0.035, x + a * (sw / 2 - 0.02), (levels[levels.length - 1] + 0.1) / 2, z + c * (sd / 2 - 0.02), C.metalDark);
+    levels.forEach((y, i) => { b.box(sw, 0.03, sd, x, y, z, C.metal); fill(y + 0.015, i); });
+    block(x, z, sw + 0.05, sd + 0.05);
+  };
+
   // --- A, the shop --------------------------------------------------------
-  // The shelf on the east wall: three tiers (the plushies go on the middle one).
+  // The shelf on the east wall: pink back, white sides, a lit header, four tiers
+  // (the plushies go on the middle one, on its four cream mats).
   {
-    const { x, z } = L.props[0];
-    b.box(0.6, 2.0, 2.4, x + 0.15, 1.0, z, C.white);
-    for (const y of [0.45, 1.05, 1.65]) b.box(0.62, 0.04, 2.3, x + 0.1, y, z, C.wood);
-    for (let i = 0; i < 6; i++) b.box(0.18, 0.18, 0.18, x + 0.2, 1.76, z - 0.9 + i * 0.36, [C.pink, C.sky, C.mint][i % 3]); // (boxed goods up top)
+    const { x, z } = L.props[0], front = x - 0.15;
+    b.box(0.04, 2.3, 2.4, x + 0.43, 1.15, z, C.pink);
+    for (const s of [-1, 1]) b.box(0.6, 2.3, 0.05, x + 0.15, 1.15, z + s * 1.2, C.white);
+    b.box(0.62, 0.36, 2.46, x + 0.15, 2.48, z, C.white); // (its sign: below, with the others)
+    b.box(0.6, 0.16, 2.4, x + 0.15, 0.08, z, C.white);
+    for (const y of [0.62, 1.2, 1.8]) { b.box(0.58, 0.04, 2.36, x + 0.15, y, z, C.wood); b.box(0.01, 0.05, 2.3, front - 0.01, y - 0.01, z, C.pink); }
+    // Up top: boxed plushies, a window in each box.
+    for (let i = 0; i < 6; i++) { const zz = z - 0.95 + i * 0.38, c = [C.pink, C.sky, C.mint][i % 3]; b.box(0.2, 0.26, 0.26, x + 0.12, 1.95, zz, c); b.box(0.005, 0.15, 0.17, x + 0.017, 1.97, zz, C.cream); b.box(0.006, 0.04, 0.17, x + 0.017, 1.86, zz, C.white); }
+    for (let i = 0; i < 4; i++) b.box(0.4, 0.006, 0.4, x + 0.1, 1.225, z - 0.84 + i * 0.56, C.cream);
+    // Below: mugs with a coloured band, a handle out front.
+    for (let i = 0; i < 6; i++) { const zz = z - 0.95 + i * 0.38; cyl(0.06, 0.13, x + 0.06, 0.705, zz, C.white); cyl(0.0615, 0.03, x + 0.06, 0.73, zz, [C.pink, C.mint, C.yellow][i % 3]); b.box(0.03, 0.07, 0.012, x - 0.015, 0.71, zz, C.white); }
+    // On the plinth: folded totes.
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 4; j++) b.box(0.36, 0.034, 0.5, x + 0.12, 0.18 + j * 0.036, z - 0.75 + i * 0.75, [C.cream, C.pink, C.mint][(i + j) % 3]);
     block(x + 0.15, z, 0.7, 2.5);
   }
-  // The cart of plushies beside it.
-  b.box(0.9, 0.06, 0.6, 3.3, 0.55, 10.4, C.metal);
-  b.box(0.9, 0.3, 0.6, 3.3, 0.72, 10.4, C.metalDark, { sx: 1, sy: 1, sz: 1 });
-  for (const [dx, dz] of [[-0.4, -0.25], [0.4, -0.25], [-0.4, 0.25], [0.4, 0.25]]) b.add(new THREE.CylinderGeometry(0.05, 0.05, 0.05, 8).rotateZ(Math.PI / 2), '#333', 3.3 + dx, 0.06, 10.4 + dz);
+  // The cart of plushies beside it: a basket on wheels, a push bar.
+  b.box(0.9, 0.04, 0.6, 3.3, 0.3, 10.4, C.metal);
+  b.box(0.9, 0.04, 0.6, 3.3, 0.58, 10.4, C.metal);
+  for (const s of [-1, 1]) { b.box(0.9, 0.22, 0.02, 3.3, 0.7, 10.4 + s * 0.29, C.metalDark); b.box(0.02, 0.22, 0.6, 3.3 + s * 0.44, 0.7, 10.4, C.metalDark); }
+  for (const [dx, dz] of [[-0.42, -0.27], [0.42, -0.27], [-0.42, 0.27], [0.42, 0.27]]) { b.box(0.03, 0.56, 0.03, 3.3 + dx, 0.32, 10.4 + dz, C.metalDark); cyl(0.05, 0.04, 3.3 + dx, 0.05, 10.4 + dz, '#2b2430', { rz: Math.PI / 2 }); }
+  for (const s of [-1, 1]) b.box(0.03, 0.4, 0.03, 3.77, 0.95, 10.4 + s * 0.25, C.metalDark);
+  b.box(0.04, 0.04, 0.56, 3.77, 1.15, 10.4, C.pink);
   block(3.3, 10.4, 1, 0.7);
-  // Two tables of goods (their price tags hang off the front).
-  const goods = (x, z, cols) => {
-    b.box(1.6, 0.06, 0.8, x, 0.74, z, C.wood);
-    for (const [dx, dz] of [[-0.7, -0.32], [0.7, -0.32], [-0.7, 0.32], [0.7, 0.32]]) b.box(0.05, 0.72, 0.05, x + dx, 0.36, z + dz, C.woodDark);
-    cols.forEach((c, i) => {
-      b.box(0.24, 0.18 + (i % 2) * 0.08, 0.22, x - 0.54 + i * 0.36, 0.86 + (i % 2) * 0.04, z, c);
-      b.box(0.12, 0.08, 0.005, x - 0.54 + i * 0.36, 0.6, z + 0.405, C.white); // (the tag)
-    });
-    block(x, z, 1.7, 0.9);
+  // Two tables of goods with cloths and a riser; their price tags hang off the front.
+  const table = (x, z, cloth) => {
+    b.box(1.7, 0.05, 0.9, x, 0.75, z, C.white);
+    for (const s of [-1, 1]) { b.box(1.72, 0.42, 0.006, x, 0.54, z + s * 0.452, cloth); b.box(0.006, 0.42, 0.9, x + s * 0.852, 0.54, z, cloth); }
+    for (const [dx, dz] of [[-0.78, -0.4], [0.78, -0.4], [-0.78, 0.4], [0.78, 0.4]]) b.box(0.05, 0.33, 0.05, x + dx, 0.165, z + dz, C.woodDark);
+    b.box(1.2, 0.16, 0.3, x, 0.855, z - 0.25, C.white);
+    block(x, z, 1.8, 1.0);
   };
-  goods(-1.2, 9.8, [C.pink, '#c99a63', C.white, C.mint]);
-  goods(-1.4, 2.8, [C.yellow, C.sky, C.violet, C.pink]);
-  // The photo booth: a box with a curtain, open to the east.
+  const tag = (x, z) => { b.box(0.004, 0.08, 0.004, x, 0.74, z + 0.462, '#2b2430'); b.box(0.11, 0.075, 0.005, x, 0.67, z + 0.466, C.white); b.box(0.06, 0.012, 0.006, x, 0.68, z + 0.468, C.pink); };
+  {
+    const x = -1.2, z = 9.8; // table 1: a cap, a bear, a mug, a tote
+    table(x, z, '#ffd6e6');
+    const xs = [-0.6, -0.2, 0.2, 0.6].map((d) => x + d);
+    ball(0.09, xs[0], 0.775, z + 0.05, C.sky, { sy: 0.65 }); b.box(0.15, 0.012, 0.09, xs[0], 0.782, z + 0.17, C.sky); ball(0.015, xs[0], 0.84, z + 0.05, C.white);
+    pup(xs[1], 0.775, z + 0.05, C.kraft, 0.9);
+    cyl(0.07, 0.15, xs[2], 0.85, z + 0.05, C.white); cyl(0.0715, 0.035, xs[2], 0.87, z + 0.05, C.pink); b.box(0.04, 0.08, 0.015, xs[2] + 0.085, 0.85, z + 0.05, C.white);
+    b.box(0.26, 0.3, 0.05, xs[3], 0.925, z + 0.05, C.cream); for (const s of [-1, 1]) b.box(0.015, 0.12, 0.015, xs[3] + s * 0.07, 1.13, z + 0.05, C.kraft); ball(0.04, xs[3], 0.93, z + 0.078, C.pink, { sz: 0.3 });
+    xs.forEach((px) => tag(px, z));
+    // On the riser: more of the same, lined up.
+    for (let i = 0; i < 5; i++) pup(x - 0.48 + i * 0.24, 0.935, z - 0.25, [C.pink, C.mint, C.yellow, C.sky, C.violet][i], 0.45);
+  }
+  {
+    const x = -1.4, z = 2.8; // table 2: a keyring, socks, a phone case, a notebook
+    table(x, z, '#d6f3ea');
+    const xs = [-0.6, -0.2, 0.2, 0.6].map((d) => x + d);
+    b.add(new THREE.TorusGeometry(0.04, 0.008, 6, 14), C.metal, xs[0], 0.83, z + 0.05); pup(xs[0], 0.775, z + 0.08, C.yellow, 0.35);
+    for (const s of [-1, 1]) { b.box(0.06, 0.16, 0.03, xs[1] + s * 0.05, 0.855, z + 0.05, s < 0 ? C.pink : C.mint); b.box(0.06, 0.03, 0.09, xs[1] + s * 0.05, 0.79, z + 0.08, s < 0 ? C.pink : C.mint); }
+    b.box(0.09, 0.17, 0.014, xs[2], 0.86, z + 0.03, C.violet, { rx: -0.25 }); ball(0.025, xs[2], 0.88, z + 0.05, C.white, { sz: 0.3 });
+    b.box(0.15, 0.025, 0.2, xs[3], 0.79, z + 0.05, C.yellow); b.box(0.15, 0.026, 0.02, xs[3], 0.79, z - 0.04, C.pink);
+    xs.forEach((px) => tag(px, z));
+    for (let i = 0; i < 6; i++) b.box(0.13, 0.08, 0.13, x - 0.5 + i * 0.2, 0.975, z - 0.25, [C.pink, C.white, C.sky, C.mint, C.yellow, C.violet][i]);
+  }
+  // The photo booth: walls with white trim, a lit sign on top, the curtain at the
+  // way in (east). Inside: the camera, its screen and ring light on the north
+  // wall, the dark backdrop on the south wall (the flash shows things on it), a stool.
   {
     const x = -4.7, z = 2.4;
-    b.box(1.6, 2.3, 0.06, x, 1.15, z - 0.9, C.pink); b.box(1.6, 2.3, 0.06, x, 1.15, z + 0.9, C.pink);
+    for (const s of [-1, 1]) {
+      b.box(1.6, 2.3, 0.06, x, 1.15, z + s * 0.9, C.pink);
+      b.box(1.62, 0.07, 0.08, x, 0.035, z + s * 0.9, C.white);
+      b.box(0.08, 2.3, 0.08, x + 0.8, 1.15, z + s * 0.9, C.white);
+    }
     b.box(0.06, 2.3, 1.8, x - 0.8, 1.15, z, C.pink); b.box(1.7, 0.06, 1.9, x, 2.3, z, C.pink);
-    b.box(0.04, 1.2, 0.5, x + 0.8, 1.6, z - 0.62, C.white); // (the curtain, drawn back)
-    b.box(0.04, 1.9, 1.7, x - 0.76, 1.1, z, '#3a2e45'); // the dark backdrop the flash shows things on
-    b.box(0.3, 0.3, 0.2, x - 0.6, 1.5, z - 0.6, '#222'); // the camera
-    b.box(0.5, 0.4, 0.4, x + 0.95, 0.9, z + 0.9, C.white); // the print slot outside
+    b.box(0.1, 0.4, 1.9, x + 0.82, 2.52, z, C.white); // (its sign: below)
+    b.box(0.03, 0.03, 1.8, x + 0.76, 2.18, z, C.metal); // the curtain rod; the curtain, gathered to the north
+    for (let i = 0; i < 6; i++) cyl(0.045, 1.85, x + 0.76, 1.24, z + 0.84 - i * 0.075, i % 2 ? C.violet : '#cdbdff');
+    b.box(1.5, 1.9, 0.04, x, 1.1, z - 0.84, '#3a2e45');
+    for (let i = 0; i < 5; i++) b.add(new THREE.CircleGeometry(0.05, 5), C.yellow, x - 0.55 + i * 0.27, 1.5 + (i % 2) * 0.35, z - 0.818);
+    b.box(0.9, 1.0, 0.24, x - 0.2, 1.0, z + 0.74, C.white);
+    b.box(0.5, 0.32, 0.01, x - 0.2, 1.25, z + 0.615, '#6fd6ff', { basic: true });
+    b.add(new THREE.TorusGeometry(0.17, 0.025, 8, 24), '#fff3c4', x - 0.2, 1.72, z + 0.62, { basic: true });
+    cyl(0.06, 0.05, x - 0.2, 1.72, z + 0.63, '#2b2430', { rx: Math.PI / 2 });
+    b.box(0.18, 0.24, 0.02, x + 0.15, 1.05, z + 0.615, '#2b2430');
+    cyl(0.18, 0.05, x - 0.2, 0.5, z - 0.15, C.mint); cyl(0.03, 0.48, x - 0.2, 0.24, z - 0.15, C.metal); cyl(0.16, 0.02, x - 0.2, 0.01, z - 0.15, C.metal);
+    b.box(0.32, 0.14, 0.22, x - 0.55, 0.07, z - 0.55, C.kraft); b.box(0.14, 0.04, 0.02, x - 0.58, 0.16, z - 0.55, '#2b2430'); b.box(0.1, 0.07, 0.06, x - 0.48, 0.17, z - 0.52, C.gold);
+    // Outside, on its south wall: the print slot and last week's strips pinned up.
+    b.box(0.32, 0.3, 0.12, x + 0.45, 0.95, z - 0.99, C.white); b.box(0.2, 0.025, 0.01, x + 0.45, 0.92, z - 1.052, '#2b2430');
+    for (let i = 0; i < 3; i++) {
+      b.box(0.13, 0.46, 0.006, x - 0.5 + i * 0.22, 1.5, z - 0.935, C.white);
+      for (let j = 0; j < 4; j++) b.box(0.1, 0.085, 0.007, x - 0.5 + i * 0.22, 1.67 - j * 0.105, z - 0.937, [C.pink, C.sky, C.mint, C.yellow][(i + j) % 4]);
+    }
     for (const dz of [-0.9, 0.9]) block(x, z + dz, 1.7, 0.15);
     block(x - 0.8, z, 0.15, 1.9);
+    block(x + 0.45, z - 0.99, 0.35, 0.14);
   }
-  // The gacha machine: a red stand, a clear dome of capsules.
-  b.box(0.6, 0.9, 0.6, 1.6, 0.45, 2.0, '#e8505b');
-  b.add(new THREE.SphereGeometry(0.34, 18, 12), '#dff4ff', 1.6, 1.22, 2.0, { basic: true });
-  for (let i = 0; i < 9; i++) b.add(new THREE.SphereGeometry(0.07, 8, 6), [C.pink, C.yellow, C.sky, C.mint][i % 4], 1.6 + Math.cos(i * 2.1) * 0.18, 1.06 + (i % 3) * 0.08, 2.0 + Math.sin(i * 2.1) * 0.18);
-  b.add(new THREE.CylinderGeometry(0.1, 0.1, 0.05, 12).rotateX(Math.PI / 2), '#f4f4f4', 1.6, 0.62, 2.31);
-  block(1.6, 2.0, 0.7, 0.7);
-  // The register counter.
-  b.box(1.8, 0.95, 0.7, 4.6, 0.475, 2.5, C.white);
-  b.box(1.9, 0.04, 0.8, 4.6, 0.97, 2.5, C.pink);
-  b.box(0.42, 0.22, 0.36, 4.3, 1.1, 2.5, '#3a3a3a');
-  b.box(0.36, 0.2, 0.03, 4.3, 1.32, 2.36, '#6fd6ff', { basic: true });
-  block(4.6, 2.5, 1.9, 0.8);
-  // The glass case in the middle: a white plinth, a glass box (the figure goes in it).
-  b.box(0.8, 1.0, 0.8, 0, 0.5, 6.6, C.white);
-  b.box(0.9, 0.04, 0.9, 0, 1.0, 6.6, C.gold);
-  block(0, 6.6, 0.9, 0.9);
+  // The gacha machine: a red cabinet with its white front (coin slot, crank, the
+  // flap where the capsule comes out), a clear dome of two-tone capsules, a red cap.
+  {
+    const x = 1.6, z = 2.0;
+    b.box(0.6, 0.9, 0.6, x, 0.45, z, '#e8505b');
+    b.box(0.5, 0.52, 0.01, x, 0.56, z + 0.305, C.white);
+    b.box(0.42, 0.08, 0.012, x, 0.76, z + 0.31, C.pink);
+    b.box(0.07, 0.12, 0.02, x - 0.13, 0.6, z + 0.315, C.metalDark); b.box(0.012, 0.07, 0.01, x - 0.13, 0.6, z + 0.327, '#2b2430');
+    cyl(0.085, 0.04, x + 0.1, 0.58, z + 0.33, C.white, { rx: Math.PI / 2 }, 18); b.box(0.15, 0.032, 0.03, x + 0.1, 0.58, z + 0.355, C.pink);
+    b.box(0.2, 0.14, 0.06, x, 0.2, z + 0.31, '#2b2430'); b.box(0.17, 0.11, 0.012, x, 0.21, z + 0.345, C.metal, { rx: 0.25 });
+    cyl(0.31, 0.06, x, 0.93, z, C.white, {}, 20);
+    for (let i = 0; i < 20; i++) {
+      const a = i * 2.4, r = 0.06 + (i % 4) * 0.04, y = 1.0 + Math.floor(i / 7) * 0.085 + (i % 2) * 0.02;
+      const cx = x + Math.cos(a) * r, cz = z + Math.sin(a) * r;
+      ball(0.06, cx, y + 0.012, cz, [C.pink, C.yellow, C.sky, C.mint, C.violet][i % 5], { sy: 0.6 });
+      ball(0.06, cx, y - 0.012, cz, C.white, { sy: 0.6 });
+    }
+    cyl(0.13, 0.08, x, 1.56, z, '#e8505b', {}, 18);
+    block(x, z, 0.7, 0.7);
+  }
+  // The register counter: a BORI face on the front; on top, the till's screen
+  // (to the cashier), the little screen for the customer, the receipt printer,
+  // a card reader, bags, pens and a small yellow BORI; the drawer below.
+  {
+    const x = 4.6, z = 2.5;
+    b.box(1.8, 0.95, 0.7, x, 0.475, z, C.white);
+    b.box(1.9, 0.04, 0.8, x, 0.97, z, C.pink);
+    b.box(1.82, 0.08, 0.72, x, 0.04, z, C.pink);
+    b.add(new THREE.CircleGeometry(0.2, 20), C.pink, x, 0.55, z + 0.352);
+    b.add(new THREE.CircleGeometry(0.13, 18), C.cream, x, 0.53, z + 0.354);
+    for (const s of [-1, 1]) b.add(new THREE.CircleGeometry(0.06, 12), C.cream, x + s * 0.12, 0.68, z + 0.353);
+    b.add(new THREE.CircleGeometry(0.025, 10), '#2b2430', x, 0.52, z + 0.356);
+    b.box(0.34, 0.06, 0.28, x - 0.3, 1.02, z, '#3a3a3a');
+    cyl(0.025, 0.2, x - 0.3, 1.14, z - 0.05, C.metal);
+    b.box(0.4, 0.28, 0.03, x - 0.3, 1.3, z - 0.1, '#3a3a3a', { rx: 0.2 });
+    b.box(0.35, 0.23, 0.005, x - 0.3, 1.3, z - 0.118, '#6fd6ff', { rx: 0.2, basic: true });
+    b.box(0.16, 0.11, 0.02, x - 0.3, 1.19, z + 0.13, '#3a3a3a', { rx: -0.3 });
+    b.box(0.13, 0.08, 0.005, x - 0.3, 1.19, z + 0.142, '#6fd6ff', { rx: -0.3, basic: true });
+    b.box(0.5, 0.12, 0.02, x - 0.3, 0.84, z - 0.36, '#3a3a3a'); cyl(0.015, 0.02, x - 0.1, 0.84, z - 0.375, C.gold, { rx: Math.PI / 2 }, 10);
+    b.box(0.16, 0.12, 0.2, x + 0.25, 1.05, z - 0.05, C.white); b.box(0.09, 0.07, 0.003, x + 0.25, 1.14, z + 0.06, C.white, { rx: -0.5 });
+    b.box(0.08, 0.025, 0.14, x + 0.5, 1.0, z + 0.15, '#2b2430');
+    for (let i = 0; i < 3; i++) b.box(0.3, 0.035, 0.22, x + 0.62, 1.008 + i * 0.036, z - 0.15, [C.pink, C.white, C.mint][i]);
+    cyl(0.04, 0.1, x - 0.72, 1.04, z - 0.15, C.mint); for (let i = 0; i < 3; i++) b.box(0.012, 0.14, 0.012, x - 0.73 + i * 0.012, 1.11, z - 0.15, [C.pink, C.sky, C.yellow][i], { rz: (i - 1) * 0.15 });
+    pup(x - 0.7, 0.99, z + 0.18, C.yellow, 0.5);
+    b.box(0.3, 0.04, 1.2, W / 2 - 0.15, 1.55, z, C.wood); // a shelf of gift boxes behind
+    for (let i = 0; i < 4; i++) { b.box(0.2, 0.18, 0.2, W / 2 - 0.16, 1.66, z - 0.42 + i * 0.28, [C.pink, C.mint, C.white, C.yellow][i]); b.box(0.21, 0.03, 0.21, W / 2 - 0.16, 1.7, z - 0.42 + i * 0.28, C.gold); }
+    block(x, z, 1.9, 0.8);
+  }
+  // The glass case in the middle: a white plinth on a gold foot, a gold-edged
+  // glass box (the glass: below) on a pink cushion, a LIMITED plate, a rope behind.
+  {
+    const z = 6.6;
+    b.box(0.8, 1.0, 0.8, 0, 0.5, z, C.white);
+    b.box(0.86, 0.06, 0.86, 0, 0.03, z, C.gold);
+    b.box(0.9, 0.04, 0.9, 0, 1.0, z, C.gold);
+    b.box(0.42, 0.11, 0.006, 0, 0.78, z + 0.403, C.pink); b.box(0.3, 0.03, 0.007, 0, 0.78, z + 0.405, C.white);
+    cyl(0.2, 0.04, 0, 1.04, z, '#ffd6e6', {}, 20);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) b.box(0.025, 0.7, 0.025, sx * 0.39, 1.37, z + sz * 0.39, C.gold);
+    for (const s of [-1, 1]) { b.box(0.8, 0.025, 0.025, 0, 1.72, z + s * 0.39, C.gold); b.box(0.025, 0.025, 0.8, s * 0.39, 1.72, z, C.gold); }
+    for (const sx of [-1, 1]) { cyl(0.12, 0.03, sx * 0.95, 0.015, z + 1.15, C.gold, {}, 16); cyl(0.025, 0.9, sx * 0.95, 0.46, z + 1.15, C.gold); ball(0.045, sx * 0.95, 0.93, z + 1.15, C.gold); }
+    for (const [x0, x1, y0, y1] of [[-0.95, 0, 0.88, 0.76], [0, 0.95, 0.76, 0.88]]) b.add(new THREE.CylinderGeometry(0.02, 0.02, Math.hypot(x1 - x0, y1 - y0), 8), '#c8102e', (x0 + x1) / 2, (y0 + y1) / 2, z + 1.15, { rz: Math.atan2(y1 - y0, x1 - x0) - Math.PI / 2 });
+    block(0, z, 0.9, 0.9);
+    block(0, z + 1.15, 2.1, 0.15);
+  }
   // Footprint stickers in front of it.
   for (const f of L.feet) {
     b.add(new THREE.CircleGeometry(0.22, 16).rotateX(-Math.PI / 2), C.pink, f.x, 0.004, f.z);
     for (const dx of [-0.07, 0.07]) b.add(new THREE.CircleGeometry(0.05, 10).rotateX(-Math.PI / 2), C.white, f.x + dx, 0.006, f.z - 0.05);
   }
-  // Mannequins (one has a coat with pockets).
+  // Mannequins in BORI hoodies (a hood, a pocket, a heart).
   for (const [x, z, c] of [[3.6, 8.3, C.sky], [3.6, 4.8, C.yellow]]) {
-    b.add(new THREE.CylinderGeometry(0.22, 0.22, 0.04, 14), C.metalDark, x, 0.02, z);
+    cyl(0.22, 0.04, x, 0.02, z, C.metalDark);
     b.box(0.04, 0.9, 0.04, x, 0.47, z, C.metalDark);
-    b.add(new THREE.CylinderGeometry(0.2, 0.17, 0.6, 12), c, x, 1.2, z);
-    b.add(new THREE.SphereGeometry(0.13, 12, 10), '#f4e6dc', x, 1.66, z);
+    cyl(0.2, 0.62, x, 1.2, z, c, {}, 14, 0.17);
+    for (const s of [-1, 1]) ball(0.08, x, 1.45, z + s * 0.2, c);
+    ball(0.13, x - 0.08, 1.58, z, c, { sx: 0.6 });
+    b.box(0.03, 0.12, 0.22, x - 0.19, 1.05, z, c);
+    b.add(new THREE.CircleGeometry(0.05, 12), C.white, x - 0.205, 1.32, z - 0.05, { ry: -Math.PI / 2 });
+    ball(0.13, x, 1.68, z, '#f4e6dc');
     block(x, z, 0.5, 0.5);
   }
   // Two fitting rooms in the south-west corner, curtains open to the north.
   for (const x of [-5.3, -3.8]) {
     b.box(0.05, 2.2, 1.2, x - 0.7, 1.1, 11.2, C.white); b.box(0.05, 2.2, 1.2, x + 0.7, 1.1, 11.2, C.white);
-    b.box(0.4, 1.9, 0.04, x - 0.5, 1.15, 10.62, C.violet);
+    b.box(0.03, 0.03, 1.4, x, 2.1, 10.62, C.metal, { ry: Math.PI / 2 });
+    for (let i = 0; i < 4; i++) cyl(0.04, 1.9, x - 0.6 + i * 0.07, 1.15, 10.62, i % 2 ? C.violet : '#cdbdff');
     b.box(0.5, 0.3, 0.3, x, 0.15, 11.6, C.wood); // (a stool)
+    b.box(0.6, 0.9, 0.02, x, 1.4, 11.94, '#dbeaf0', { basic: true }); // (a mirror inside)
     block(x - 0.7, 11.2, 0.1, 1.2); block(x + 0.7, 11.2, 0.1, 1.2);
   }
   b.box(0.04, 1.6, 0.8, -W / 2 + 0.03, 1.2, 9.1, '#dbeaf0', { basic: true }); // the mirror
-  b.add(new THREE.CylinderGeometry(0.25, 0.2, 0.4, 12), C.white, 5.4, 0.2, 11.5); // the plant
-  b.add(new THREE.SphereGeometry(0.42, 12, 10), '#5aa66a', 5.4, 0.85, 11.5);
+  b.box(0.05, 1.7, 0.9, -W / 2 + 0.02, 1.2, 9.1, C.white);
+  cyl(0.25, 0.4, 5.4, 0.2, 11.5, C.white, {}, 12, 0.2); // the plant
+  ball(0.42, 5.4, 0.85, 11.5, '#5aa66a');
+  for (let i = 0; i < 5; i++) ball(0.18, 5.4 + Math.cos(i * 1.3) * 0.3, 0.95 + (i % 2) * 0.25, 11.5 + Math.sin(i * 1.3) * 0.3, '#4c9a5d');
   block(5.4, 11.5, 0.6, 0.6);
-  for (let i = 0; i < 4; i++) b.box(0.4, 0.45, 0.14, 5.4, 0.23 + i * 0.03, 3.8 + i * 0.16, [C.pink, C.white, C.mint, C.pink][i]); // shopping bags
+  for (let i = 0; i < 4; i++) { const c = [C.pink, C.white, C.mint, C.pink][i]; b.box(0.4, 0.45, 0.14, 5.4, 0.23 + i * 0.03, 3.8 + i * 0.16, c); for (const s of [-1, 1]) b.box(0.012, 0.14, 0.012, 5.4 + s * 0.1, 0.52 + i * 0.03, 3.8 + i * 0.16, '#2b2430'); } // shopping bags
   block(5.4, 4.0, 0.5, 0.8);
-  b.box(0.9, 1.6, 0.05, 1.7, 0.8, 11.2, C.yellow); // the GRAND OPEN standee
-  block(1.7, 11.2, 0.9, 0.2);
-  // A balloon arch round the door from the desk.
+  // The GRAND OPEN standee: a stand, the board, its stars.
+  b.box(0.9, 1.6, 0.05, 1.7, 0.95, 11.2, C.yellow);
+  b.box(0.95, 0.06, 0.3, 1.7, 0.03, 11.2, C.white); b.box(0.04, 0.2, 0.04, 1.7, 0.13, 11.2, C.white);
+  b.box(0.8, 0.22, 0.055, 1.7, 1.5, 11.2, C.pink);
+  for (let i = 0; i < 5; i++) b.add(new THREE.CircleGeometry(0.09, 5), C.white, 1.45 + (i % 3) * 0.25, 0.9 + ((i / 3) | 0) * 0.35 + (i % 2) * 0.1, 11.17, { ry: Math.PI });
+  block(1.7, 11.2, 0.95, 0.3);
+  // A balloon arch round the door from the desk, on two ribbons.
   for (let i = 0; i <= 10; i++) {
     const a = (i / 10) * Math.PI;
-    b.add(new THREE.SphereGeometry(0.16, 10, 8), [C.pink, C.white, C.sky][i % 3], -Math.cos(a) * 1.15, 0.3 + Math.sin(a) * 2.2, 11.8);
+    ball(0.16, -Math.cos(a) * 1.15, 0.3 + Math.sin(a) * 2.2, 11.8, [C.pink, C.white, C.sky][i % 3]);
   }
-  // The shutter's housing on the west wall, its button beside it.
+  for (const sx of [-1, 1]) b.box(0.02, 0.8, 0.02, sx * 1.2, 0.4, 11.8, C.pink);
+  // A big BORI in the corner by the mirror: the pop-up's photo spot.
+  cyl(0.55, 0.14, -3.3, 0.07, 8.4, C.pink, {}, 24);
+  pup(-3.3, 0.14, 8.4, C.cream, 3.4, Math.PI / 2);
+  cyl(0.24, 0.07, -3.27, 0.75, 8.4, '#e8505b', {}, 18); // (a red scarf)
+  block(-3.3, 8.4, 1.1, 1.1);
+  // The shutter: its housing with end caps, the guide rails, the button box
+  // (up and down) beside it.
   b.box(0.2, 0.3, 3.8, -W / 2 + 0.1, 2.75, 6.6, C.metalDark);
-  b.box(0.12, 0.3, 0.2, -W / 2 + 0.06, 1.2, L.shutterBtn.z, '#333');
+  for (const s of [-1, 1]) { b.box(0.24, 0.36, 0.06, -W / 2 + 0.12, 2.75, 6.6 + s * 1.92, C.metal); b.box(0.12, 2.6, 0.1, -W / 2 + 0.07, 1.3, 6.6 + s * 1.84, C.metalDark); }
+  b.box(0.12, 0.34, 0.22, -W / 2 + 0.06, 1.2, L.shutterBtn.z, '#333');
+  cyl(0.04, 0.03, -W / 2 + 0.13, 1.28, L.shutterBtn.z, C.mint, { rz: Math.PI / 2 }, 12);
+  cyl(0.04, 0.03, -W / 2 + 0.13, 1.12, L.shutterBtn.z, '#e8505b', { rz: Math.PI / 2 }, 12);
+  // The neon on its dark board, on four stand-offs; its cable runs down to the
+  // transformer on the floor.
+  b.box(0.03, 1.12, 2.78, W / 2 - 0.02, 2.0, 6.6, '#2b2430');
+  for (const sy of [-1, 1]) for (const sz of [-1, 1]) cyl(0.02, 0.05, W / 2 - 0.06, 2.0 + sy * 0.46, 6.6 + sz * 1.28, C.metal, { rz: Math.PI / 2 }, 8);
+  b.box(0.02, 1.45, 0.02, W / 2 - 0.02, 0.75, 7.95, '#2b2430');
+  b.box(0.14, 0.2, 0.26, W / 2 - 0.08, 0.1, 7.95, C.metalDark);
 
   // --- B, the packing room ------------------------------------------------
+  // The packing table: a mat under it; on it the boxes being packed, a scale,
+  // ribbon rolls, the tape gun, a cutter; a roll of kraft paper at its end.
+  b.box(2.8, 0.01, 1.5, 2.4, 0.005, -2.6, '#4a4650');
   b.box(2.4, 0.06, 1.0, 2.4, 0.86, -2.6, C.white);
+  b.box(2.4, 0.03, 0.9, 2.4, 0.3, -2.6, C.metal);
   for (const [dx, dz] of [[-1.1, -0.42], [1.1, -0.42], [-1.1, 0.42], [1.1, 0.42]]) b.box(0.05, 0.84, 0.05, 2.4 + dx, 0.42, -2.6 + dz, C.metal);
-  for (let i = 0; i < 4; i++) b.box(0.36, 0.26, 0.3, 1.65 + i * 0.5, 1.02, -2.6, C.kraft);
-  b.add(new THREE.CylinderGeometry(0.08, 0.08, 0.06, 12), '#d8a24a', 3.4, 0.92, -2.95);
+  for (let i = 0; i < 4; i++) { b.box(0.36, 0.26, 0.3, 1.65 + i * 0.5, 1.02, -2.6, C.kraft); for (const s of [-1, 1]) b.box(0.36, 0.01, 0.15, 1.65 + i * 0.5, 1.2, -2.6 + s * 0.2, C.kraft, { rx: s * 1.0 }); }
+  for (let i = 0; i < 6; i++) b.box(0.3, 0.2, 0.26, 1.5 + (i % 3) * 0.36, 0.42 + Math.floor(i / 3) * 0.2, -2.6, C.kraft); // packed ones below, a BORI sticker on each
+  for (let i = 0; i < 6; i++) b.add(new THREE.CircleGeometry(0.05, 12), C.pink, 1.5 + (i % 3) * 0.36, 0.42 + Math.floor(i / 3) * 0.2, -2.469);
+  cyl(0.08, 0.06, 3.4, 0.92, -2.95, '#d8a24a');
+  b.box(0.26, 0.05, 0.26, 3.35, 0.915, -2.25, C.white); b.box(0.2, 0.01, 0.2, 3.35, 0.945, -2.25, C.metal); b.box(0.08, 0.04, 0.01, 3.35, 0.915, -2.12, '#6fd6ff', { basic: true }); // the scale
+  b.box(0.16, 0.02, 0.03, 1.2, 0.9, -2.2, '#e8505b'); // (a cutter)
+  for (const s of [-1, 1]) b.box(0.04, 0.5, 0.04, 3.75, 1.1, -2.6 + s * 0.4, C.metalDark);
+  cyl(0.09, 0.85, 3.75, 1.25, -2.6, C.kraft, { rx: Math.PI / 2 });
   block(2.4, -2.6, 2.5, 1.1);
-  for (let i = 0; i < 3; i++) b.box(0.6, 0.4, 0.5, 1.0 + i * 0.1, 0.2 + i * 0.4, -4.0, C.kraft, { ry: i * 0.2 }); // stacked flat boxes
-  block(1.1, -4.0, 0.8, 0.7);
-  b.box(0.6, 0.7, 0.5, 4.9, 0.35, -0.8, C.metal); // the label printer's stand
-  b.box(0.4, 0.22, 0.3, 4.9, 0.81, -0.8, '#444');
+  for (let i = 0; i < 10; i++) b.box(0.9, 0.018, 0.6, 1.1, 0.01 + i * 0.019, -4.0, i % 3 ? C.kraft : '#b88a55', { ry: (i % 4) * 0.04 }); // flat boxes, stacked
+  block(1.1, -4.0, 1.0, 0.7);
+  // The label printer on its stand: a roll at the back, labels coming out.
+  b.box(0.6, 0.7, 0.5, 4.9, 0.35, -0.8, C.metal); b.box(0.56, 0.02, 0.46, 4.9, 0.4, -0.8, C.metalDark);
+  b.box(0.4, 0.22, 0.3, 4.9, 0.81, -0.8, '#444'); b.box(0.12, 0.04, 0.005, 4.8, 0.85, -0.645, '#3fd07a', { basic: true });
+  cyl(0.07, 0.2, 4.9, 0.93, -0.92, C.white, { rz: Math.PI / 2 });
+  b.box(0.16, 0.003, 0.18, 4.9, 0.8, -0.58, C.white, { rx: 0.5 });
   block(4.9, -0.8, 0.7, 0.6);
-  b.box(1.6, 0.05, 0.8, -3.4, 0.75, -2.3, C.wood); // the manager's desk
+  // The manager's desk: a laptop, a lamp, papers, a mug, a little plant, a chair on wheels.
+  b.box(1.6, 0.05, 0.8, -3.4, 0.75, -2.3, C.wood);
   for (const [dx, dz] of [[-0.7, -0.32], [0.7, -0.32], [-0.7, 0.32], [0.7, 0.32]]) b.box(0.05, 0.74, 0.05, -3.4 + dx, 0.37, -2.3 + dz, C.woodDark);
-  b.box(0.5, 0.02, 0.34, -3.6, 0.79, -2.3, '#333'); b.box(0.5, 0.32, 0.02, -3.6, 0.95, -2.47, '#333', { rx: -0.2 }); // a laptop
-  b.add(new THREE.CylinderGeometry(0.05, 0.04, 0.11, 10), C.white, -2.9, 0.83, -2.2);
-  b.box(0.5, 0.45, 0.5, -3.4, 0.23, -1.6, '#444');
+  b.box(0.45, 0.5, 0.6, -2.85, 0.45, -2.3, C.white); for (let i = 0; i < 3; i++) b.box(0.4, 0.01, 0.01, -2.85, 0.3 + i * 0.15, -1.99, C.metal); // drawers
+  b.box(0.5, 0.02, 0.34, -3.6, 0.79, -2.3, '#333'); b.box(0.5, 0.32, 0.02, -3.6, 0.95, -2.47, '#333', { rx: -0.2 }); b.box(0.44, 0.26, 0.005, -3.6, 0.95, -2.455, '#6fd6ff', { rx: -0.2, basic: true });
+  cyl(0.05, 0.11, -2.9, 0.83, -2.2, C.white, {}, 10, 0.04);
+  cyl(0.07, 0.02, -4.05, 0.785, -2.55, '#2b2430'); b.box(0.02, 0.4, 0.02, -4.05, 0.98, -2.55, '#2b2430', { rz: 0.2 }); cyl(0.06, 0.1, -3.98, 1.2, -2.5, C.yellow, { rz: 0.8 }, 12, 0.1);
+  for (let i = 0; i < 3; i++) b.box(0.22, 0.004, 0.3, -3.05 + i * 0.03, 0.78 + i * 0.004, -2.4, C.white, { ry: i * 0.2 });
+  cyl(0.05, 0.08, -2.75, 0.815, -2.55, C.pink); ball(0.07, -2.75, 0.9, -2.55, '#5aa66a');
+  cyl(0.24, 0.07, -3.4, 0.47, -1.6, '#444', {}, 16); b.box(0.44, 0.45, 0.06, -3.4, 0.75, -1.37, '#444'); cyl(0.03, 0.36, -3.4, 0.26, -1.6, C.metal);
+  for (let i = 0; i < 5; i++) { const a = i * 1.257; b.box(0.26, 0.03, 0.04, -3.4 + Math.cos(a) * 0.13, 0.07, -1.6 + Math.sin(a) * 0.13, C.metalDark, { ry: -a }); }
   block(-3.4, -2.3, 1.7, 0.9);
-  for (let i = 0; i < 4; i++) b.box(0.45, 1.9, 0.5, -W / 2 + 0.26, 0.95, -6.1 + i * 0.5, i % 2 ? C.sky : C.mint); // lockers
+  // Lockers, with vents, handles and name cards.
+  for (let i = 0; i < 4; i++) {
+    const z = -6.1 + i * 0.5;
+    b.box(0.45, 1.9, 0.48, -W / 2 + 0.26, 0.95, z, i % 2 ? C.sky : C.mint);
+    for (let v = 0; v < 3; v++) b.box(0.005, 0.02, 0.26, -W / 2 + 0.49, 1.7 - v * 0.05, z, '#2b2430');
+    b.box(0.02, 0.14, 0.03, -W / 2 + 0.5, 1.0, z + 0.15, C.metal);
+    b.box(0.005, 0.07, 0.16, -W / 2 + 0.49, 1.45, z, C.white);
+  }
   block(-W / 2 + 0.3, -5.35, 0.6, 2.1);
-  b.box(0.05, 1.7, 0.05, 5.3, 0.85, -5.6, C.metalDark); b.box(0.7, 0.05, 0.05, 5.3, 1.65, -5.6, C.metalDark); // the coat rack, aprons on it
-  for (const dx of [-0.25, 0.25]) b.box(0.3, 0.7, 0.05, 5.3 + dx, 1.25, -5.6, C.pink);
+  b.box(0.05, 1.7, 0.05, 5.3, 0.85, -5.6, C.metalDark); b.box(0.7, 0.05, 0.05, 5.3, 1.65, -5.6, C.metalDark); cyl(0.2, 0.03, 5.3, 0.015, -5.6, C.metalDark); // the coat rack, aprons on it
+  for (const dx of [-0.25, 0.25]) { b.box(0.3, 0.7, 0.05, 5.3 + dx, 1.25, -5.6, C.pink); b.box(0.14, 0.12, 0.055, 5.3 + dx, 1.12, -5.6, C.white); }
   block(5.3, -5.6, 0.6, 0.4);
   b.box(0.03, 1.0, 1.4, -W / 2 + 0.03, 1.6, -0.3, '#c99a63'); // the cork board
+  b.box(0.035, 1.06, 1.46, -W / 2 + 0.02, 1.6, -0.3, C.woodDark);
   for (let i = 0; i < 5; i++) b.box(0.035, 0.22, 0.22, -W / 2 + 0.04, 1.4 + (i % 2) * 0.35, -0.8 + i * 0.25, [C.yellow, C.pink, C.white][i % 3]);
-  b.box(0.7, 0.5, 0.5, 3.2, 0.25, -6.2, C.kraft); // snacks
-  b.add(new THREE.CylinderGeometry(0.18, 0.18, 1.1, 12), '#bfe3ff', 1.2, 0.55, -6.3); // water
+  // Snacks for the night in an open box, the water cooler.
+  b.box(0.7, 0.5, 0.5, 3.2, 0.25, -6.2, C.kraft);
+  for (let i = 0; i < 6; i++) b.box(0.16, 0.22, 0.06, 2.98 + (i % 3) * 0.22, 0.56, -6.32 + Math.floor(i / 3) * 0.2, [C.yellow, '#e8505b', C.sky][i % 3], { rx: 0.2 });
+  b.box(0.36, 0.95, 0.36, 1.2, 0.475, -6.3, C.white); cyl(0.15, 0.4, 1.2, 1.15, -6.3, '#bfe3ff'); cyl(0.06, 0.06, 1.2, 1.38, -6.3, '#8cc8ff');
+  b.box(0.04, 0.05, 0.04, 1.12, 0.78, -6.11, '#e8505b'); b.box(0.04, 0.05, 0.04, 1.28, 0.78, -6.11, C.sky); b.box(0.3, 0.02, 0.12, 1.2, 0.6, -6.08, C.metal);
   block(3.2, -6.2, 0.8, 0.6); block(1.2, -6.3, 0.5, 0.5);
-  b.add(new THREE.CylinderGeometry(0.3, 0.3, 0.9, 14).rotateX(Math.PI / 2), '#e6f2f8', 5.4, 0.3, -3.4); // bubble wrap
-  block(5.4, -3.4, 0.7, 0.95);
+  b.box(0.06, 0.4, 0.5, 5.15, 0.2, -3.4, C.metalDark); b.box(0.06, 0.4, 0.5, 5.75, 0.2, -3.4, C.metalDark); // bubble wrap on its stand
+  cyl(0.3, 0.9, 5.45, 0.5, -3.4, '#e6f2f8', { rx: Math.PI / 2 });
+  b.box(0.6, 0.002, 0.7, 5.45, 0.45, -2.75, '#e6f2f8', { rx: 1.2 });
+  block(5.45, -3.4, 0.7, 0.95);
+  // A rack of supplies on the west wall: tape, ribbon, tissue, BORI stickers.
+  rack(-5.62, -3.2, 1.6, 0.5, [0.3, 0.8, 1.3, 1.8], (y, i) => {
+    for (let k = 0; k < 4; k++) {
+      const z = -3.8 + k * 0.4;
+      if (i === 0) b.box(0.4, 0.3, 0.32, -5.62, y + 0.15, z, C.kraft);
+      else if (i === 1) for (let t = 0; t < 2; t++) cyl(0.07, 0.05, -5.65, y + 0.025 + t * 0.05, z, [C.pink, C.mint, C.yellow, C.sky][(k + t) % 4]);
+      else if (i === 2) b.box(0.36, 0.18, 0.3, -5.62, y + 0.09, z, [C.white, C.cream, '#ffd6e6', C.white][k]);
+      else { b.box(0.3, 0.12, 0.25, -5.62, y + 0.06, z, C.pink); b.add(new THREE.CircleGeometry(0.04, 10), C.white, -5.47 + 0.001, y + 0.06, z, { ry: Math.PI / 2 }); }
+    }
+  }, 'z');
+  // A roll cage of parcels ready for the morning, by the door from the shop.
+  {
+    const x = 4.6, z = 0.35;
+    b.box(0.8, 0.04, 0.6, x, 0.12, z, C.metal);
+    for (const s of [-1, 1]) { b.box(0.8, 1.2, 0.02, x, 0.72, z + s * 0.3, C.metal, { sz: 1 }); b.box(0.02, 1.2, 0.6, x + s * 0.4, 0.72, z, C.metal); }
+    for (const [dx, dz] of [[-0.35, -0.25], [0.35, -0.25], [-0.35, 0.25], [0.35, 0.25]]) cyl(0.05, 0.04, x + dx, 0.05, z + dz, '#2b2430', { rz: Math.PI / 2 });
+    for (let i = 0; i < 6; i++) { b.box(0.32, 0.26, 0.24, x - 0.18 + (i % 2) * 0.36, 0.28 + Math.floor(i / 2) * 0.27, z, C.kraft); b.box(0.12, 0.08, 0.005, x - 0.18 + (i % 2) * 0.36, 0.3 + Math.floor(i / 2) * 0.27, z + 0.123, C.white); }
+    block(x, z, 0.85, 0.65);
+  }
+  cyl(0.18, 0.5, 4.3, 0.25, -6.45, C.metalDark, {}, 14, 0.15); // a bin, a broom against the wall
+  b.box(0.03, 1.3, 0.03, 4.75, 0.7, -6.85, C.woodDark, { rx: -0.1 }); b.box(0.3, 0.12, 0.06, 4.75, 0.06, -6.8, '#e8505b');
+  block(4.3, -6.45, 0.4, 0.4);
 
   // --- C, the stock room --------------------------------------------------
-  // The shelf of boxes on the north wall: three rows of four (row 0 at the top).
+  // The shelf of boxes on the north wall: three rows of four (row 0 at the top),
+  // a number plate on each upright.
   const BOXES = [];
   {
     const z = -16.4;
-    for (const x of [-2.7, 2.7]) b.box(0.06, 2.4, 0.7, x, 1.2, z, C.metalDark);
-    for (const y of [0.2, 1.0, 1.8]) b.box(5.4, 0.05, 0.7, 0, y, z, C.metal);
+    for (const x of [-2.7, 2.7]) for (const s of [-1, 1]) b.box(0.06, 2.4, 0.06, x, 1.2, z + s * 0.32, C.metalDark);
+    for (const x of [-2.7, 2.7]) for (let k = 0; k < 6; k++) b.box(0.02, 0.02, 0.62, x, 0.3 + k * 0.38, z, C.metalDark, { rx: k % 2 ? 0.5 : -0.5 });
+    for (const y of [0.2, 1.0, 1.8]) { b.box(5.4, 0.05, 0.7, 0, y, z, C.metal); b.box(5.4, 0.08, 0.03, 0, y - 0.04, z + 0.35, '#e7c84a'); }
     for (let row = 0; row < 3; row++) for (let col = 0; col < 4; col++) {
       const x = -1.95 + col * 1.3, y = [1.8, 1.0, 0.2][row] + 0.28;
       b.box(0.9, 0.52, 0.55, x, y, z, C.kraft);
+      b.box(0.9, 0.005, 0.12, x, y + 0.262, z, '#b88a55');
       BOXES.push({ x, y, z: z + 0.28 });
     }
     block(0, z, 5.5, 0.8);
   }
-  // The switchboard for the neon on the west wall.
+  // Wire racks either side of it: shrink-wrapped plush, bags of capsules, spare
+  // signs, folded banners.
+  for (const x0 of [-4.5, 4.2]) {
+    rack(x0, -16.55, 1.8, 0.6, [0.15, 0.7, 1.25, 1.8], (y, i) => {
+      for (let k = 0; k < 3; k++) {
+        const x = x0 - 0.6 + k * 0.6;
+        if (i === 0) { b.box(0.5, 0.4, 0.45, x, y + 0.2, -16.55, C.kraft); b.box(0.5, 0.06, 0.46, x, y + 0.2, -16.55, C.white); }
+        else if (i === 1) { b.box(0.48, 0.38, 0.45, x, y + 0.19, -16.55, '#dfe6ea'); for (let p = 0; p < 2; p++) ball(0.09, x - 0.1 + p * 0.2, y + 0.15, -16.32, [C.pink, C.mint, C.yellow][(k + p) % 3]); }
+        else if (i === 2) for (let p = 0; p < 3; p++) ball(0.09, x - 0.15 + p * 0.15, y + 0.08, -16.5, [C.violet, C.sky, C.pink][(k + p) % 3], { sy: 0.8 });
+        else b.box(0.5, 0.12, 0.4, x, y + 0.06, -16.55, [C.pink, C.white, C.yellow][k]);
+      }
+    });
+  }
+  // The switchboard for the neon on the west wall, a warning sticker, and its
+  // conduit running up and along the wall toward the shop.
   b.box(0.16, 1.0, 1.2, -W / 2 + 0.08, 1.4, -11.6, C.metalDark);
-  for (let i = 0; i < 4; i++) b.add(new THREE.CylinderGeometry(0.05, 0.05, 0.03, 10).rotateZ(Math.PI / 2), '#111', -W / 2 + 0.17, 1.55, -12.0 + i * 0.27);
+  b.box(0.17, 0.9, 1.1, -W / 2 + 0.085, 1.4, -11.6, C.metal);
+  for (let i = 0; i < 4; i++) cyl(0.05, 0.03, -W / 2 + 0.17, 1.55, -12.0 + i * 0.27, '#111', { rz: Math.PI / 2 }, 10);
+  b.add(new THREE.CircleGeometry(0.09, 3), C.yellow, -W / 2 + 0.172, 1.78, -11.2, { ry: Math.PI / 2 });
+  b.box(0.06, 1.0, 0.06, -W / 2 + 0.05, 2.4, -11.6, '#8a9098');
+  b.box(0.06, 0.06, 4.4, -W / 2 + 0.05, 2.9, -9.4, '#8a9098');
   block(-W / 2 + 0.2, -11.6, 0.4, 1.3);
-  b.box(0.9, 0.06, 0.5, 4.6, 0.12, -13.2, C.metalDark); b.box(0.06, 1.2, 0.5, 4.17, 0.7, -13.2, C.metalDark); // the hand truck
-  block(4.6, -13.2, 1, 0.6);
-  b.box(0.06, 2.6, 0.5, 5.6, 1.3, -15.8, C.metal, { rz: 0.15 }); // a ladder against the wall
-  b.box(1.2, 0.14, 1.0, -4.3, 0.07, -15.2, C.wood); b.box(1.2, 0.14, 1.0, -4.3, 0.21, -15.2, C.wood); // pallets
-  block(-4.3, -15.2, 1.3, 1.1);
-  b.add(new THREE.CylinderGeometry(0.16, 0.16, 1.2, 12), '#7dbfe8', -5.4, 0.6, -13.8); // a helium tank
+  // The hand truck, a ladder, pallets with wrapped stock, a helium tank (balloons
+  // for tomorrow), a mannequin fallen over, last season's Christmas box.
+  b.box(0.5, 0.04, 0.4, 4.6, 0.04, -13.2, C.metalDark);
+  for (const s of [-1, 1]) b.box(0.04, 1.2, 0.04, 4.4, 0.62, -13.2 + s * 0.18, C.metalDark, { rz: -0.15 });
+  b.box(0.04, 0.04, 0.4, 4.31, 1.2, -13.2, C.pink);
+  for (const s of [-1, 1]) cyl(0.1, 0.05, 4.45, 0.1, -13.2 + s * 0.23, '#2b2430', { rx: Math.PI / 2 });
+  b.box(0.5, 0.4, 0.38, 4.62, 0.26, -13.2, C.kraft);
+  block(4.6, -13.2, 0.7, 0.6);
+  for (const s of [-1, 1]) b.box(0.05, 2.6, 0.05, 5.6, 1.3, -15.8 + s * 0.2, C.metal, { rz: -0.15 });
+  for (let k = 0; k < 7; k++) b.box(0.04, 0.03, 0.4, 5.6 + 0.15 * (0.2 + k * 0.35 - 1.3), 0.2 + k * 0.35, -15.8, C.metal);
+  for (const [x, z] of [[-4.3, -15.2], [-3.9, -13.3]]) {
+    for (const y of [0.05, 0.13]) b.box(1.2, 0.05, 1.0, x, y, z, C.wood);
+    for (const dx of [-0.5, 0, 0.5]) b.box(0.12, 0.06, 1.0, x + dx, 0.09, z, C.woodDark);
+    b.box(1.16, 0.9, 0.96, x, 0.61, z, '#dfe6ea'); // (the stock under its wrap)
+    for (let k = 0; k < 4; k++) b.box(0.13, 0.9, 0.005, x - 0.45 + k * 0.3, 0.61, z + 0.483, C.kraft);
+    for (let k = 0; k < 2; k++) b.box(0.52, 0.36, 0.44, x - 0.28 + k * 0.56, 1.24, z + (k ? 0.2 : -0.2), C.kraft);
+    block(x, z, 1.3, 1.1);
+  }
+  cyl(0.16, 1.2, -5.4, 0.6, -13.8, '#7dbfe8'); cyl(0.05, 0.1, -5.4, 1.25, -13.8, C.metal); ball(0.12, -5.25, 1.55, -13.7, C.pink); ball(0.12, -5.5, 1.62, -13.9, C.sky);
+  b.box(0.005, 0.35, 0.005, -5.3, 1.33, -13.75, '#2b2430'); b.box(0.005, 0.4, 0.005, -5.45, 1.38, -13.85, '#2b2430');
   block(-5.4, -13.8, 0.4, 0.4);
-  b.add(new THREE.CylinderGeometry(0.17, 0.2, 0.6, 12).rotateZ(Math.PI / 2), C.mint, 2.4, 0.2, -11.0); // a mannequin, fallen over
-  b.add(new THREE.SphereGeometry(0.13, 10, 8), '#f4e6dc', 2.0, 0.14, -11.0);
-  block(2.4, -11.0, 0.9, 0.5);
-  b.box(0.8, 0.6, 0.6, -2.4, 0.3, -9.2, '#c8102e'); b.box(0.82, 0.1, 0.1, -2.4, 0.62, -9.2, '#2a7a40'); // last season's Christmas box
+  cyl(0.17, 0.6, 2.4, 0.2, -11.0, C.mint, { rz: Math.PI / 2 }, 12, 0.2);
+  ball(0.13, 2.0, 0.14, -11.0, '#f4e6dc');
+  b.box(0.04, 0.9, 0.04, 2.95, 0.04, -11.0, C.metalDark, { rz: Math.PI / 2 });
+  block(2.4, -11.0, 1.1, 0.5);
+  b.box(0.8, 0.6, 0.6, -2.4, 0.3, -9.2, '#c8102e'); b.box(0.82, 0.1, 0.62, -2.4, 0.62, -9.2, '#2a7a40'); b.box(0.1, 0.62, 0.62, -2.4, 0.3, -9.2, C.gold);
   block(-2.4, -9.2, 0.9, 0.7);
+  // A cage of plush bags by the east wall; a clipboard and a STOCK sign (below).
+  {
+    const x = 4.4, z = -14.8;
+    b.box(0.8, 0.04, 0.6, x, 0.12, z, C.metal);
+    for (const s of [-1, 1]) { b.box(0.8, 1.2, 0.02, x, 0.72, z + s * 0.3, C.metal); b.box(0.02, 1.2, 0.6, x + s * 0.4, 0.72, z, C.metal); }
+    for (let k = 0; k < 8; k++) ball(0.16, x - 0.2 + (k % 2) * 0.4, 0.32 + Math.floor(k / 2) * 0.22, z - 0.1 + ((k >> 1) % 2) * 0.2, '#dfe6ea', { sy: 0.8 });
+    block(x, z, 0.85, 0.65);
+  }
+  b.box(0.02, 0.4, 0.3, W / 2 - 0.02, 1.5, -12.6, C.woodDark); b.box(0.022, 0.32, 0.26, W / 2 - 0.025, 1.48, -12.6, C.white);
+  for (let k = 0; k < 4; k++) b.box(0.023, 0.015, 0.2, W / 2 - 0.03, 1.58 - k * 0.06, -12.6, '#2b2430');
+  // Painted floor marks: the bays.
+  for (const [x, z] of [[-4.5, -15.9], [4.2, -15.9]]) for (const s of [-1, 1]) { b.box(2.0, 0.003, 0.06, x, 0.003, z + 0.75 * s + 0.15, C.yellow); }
 
   // --- More to look at (Yozi 2026-12-11: "the details are a bit lower"): on the
   // walls and along them only, nothing in the way and nothing hung high in the
@@ -342,11 +597,15 @@ export function buildEscapeSeongsu(store, ROOM, EXIT) {
   for (let i = 0; i < 18; i++) { // bunting along the shop's east wall
     const z = 11.4 - i * 0.55;
     if (Math.abs(z - L.desk.z) < 2) continue;
-    b.add(new THREE.CylinderGeometry(0.12, 0, 0.22, 3), [C.pink, C.mint, C.yellow, C.sky][i % 4], W / 2 - 0.06, 2.55 - Math.sin((i % 6) / 5 * Math.PI) * 0.12, z);
+    b.add(new THREE.CylinderGeometry(0.12, 0, 0.22, 3), [C.pink, C.mint, C.yellow, C.sky][i % 4], W / 2 - 0.06, 2.95 - Math.sin((i % 6) / 5 * Math.PI) * 0.12, z);
   }
-  for (const z of [9.0, 7.0]) { // two wall shelves of small goods by the mannequins
-    b.box(0.3, 0.04, 1.4, W / 2 - 0.15, 1.75, z, C.wood);
-    for (let i = 0; i < 5; i++) b.box(0.16, 0.14 + (i % 2) * 0.06, 0.16, W / 2 - 0.15, 1.85 + (i % 2) * 0.03, z - 0.56 + i * 0.28, [C.pink, C.white, C.sky, C.mint, C.yellow][(i + (z > 8 ? 0 : 2)) % 5]);
+  { // a wall shelf of small goods behind the yellow mannequin (clear of the neon), a framed poster past the neon
+    const z = 4.45;
+    b.box(0.3, 0.04, 1.2, W / 2 - 0.15, 1.75, z, C.wood);
+    for (const s of [-1, 1]) b.box(0.26, 0.14, 0.03, W / 2 - 0.15, 1.67, z + s * 0.5, C.woodDark);
+    for (let i = 0; i < 5; i++) b.box(0.16, 0.14 + (i % 2) * 0.06, 0.16, W / 2 - 0.15, 1.85 + (i % 2) * 0.03, z - 0.48 + i * 0.24, [C.pink, C.white, C.sky, C.mint, C.yellow][i]);
+    b.box(0.03, 0.62, 0.46, W / 2 - 0.02, 1.6, 8.36, C.woodDark); b.box(0.032, 0.54, 0.38, W / 2 - 0.025, 1.6, 8.36, C.cream);
+    b.add(new THREE.CircleGeometry(0.11, 16), C.pink, W / 2 - 0.042, 1.66, 8.36, { ry: -Math.PI / 2 });
   }
   for (let i = 0; i < 4; i++) { // tote bags on hooks by the fitting rooms
     const x = -2.6 + i * 0.35;
@@ -354,9 +613,7 @@ export function buildEscapeSeongsu(store, ROOM, EXIT) {
     b.box(0.28, 0.34, 0.03, x, 1.62, 11.9, [C.cream, C.pink, C.mint, C.white][i]);
     b.box(0.02, 0.2, 0.01, x, 1.86, 11.9, '#333');
   }
-  // The GRAND OPEN standee's stars, the balloon arch's ribbons, a little clock over the register.
-  for (let i = 0; i < 5; i++) b.add(new THREE.CircleGeometry(0.09, 5), C.white, 1.45 + (i % 3) * 0.25, 1.1 + ((i / 3) | 0) * 0.35 + (i % 2) * 0.1, 11.17, { ry: Math.PI });
-  for (const sx of [-1, 1]) b.box(0.02, 0.8, 0.02, sx * 1.2, 0.4, 11.8, C.pink);
+  // A little clock over the register.
   b.add(new THREE.CylinderGeometry(0.22, 0.22, 0.04, 20).rotateZ(Math.PI / 2), C.white, W / 2 - 0.04, 2.1, 2.5);
   for (const a of [0, 2.1]) b.box(0.01, 0.15, 0.015, W / 2 - 0.08, 2.1 + Math.cos(a) * 0.06, 2.5 + Math.sin(a) * 0.06, '#333', { rx: a });
   // The lobby: a clock, a plant in each corner, cushions on the bench, a BORI mat at the door.
@@ -395,10 +652,25 @@ export function buildEscapeSeongsu(store, ROOM, EXIT) {
   const over = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 0.36), new THREE.MeshBasicMaterial({ map: signTexture([['BORI ♥ STAFF ONLY', 64, '900 64px system-ui, sans-serif', '#ff5fa2']], '#fff6f8', 512, 128) }));
   over.position.set(0, DOOR_H + 0.4, L.walls[0] + 0.08);
   frameGroups[0].add(over);
+  // The shop's own signs: over the shelf, on the photo booth, by the shutter
+  // button; in the back, the packing steps and the stock room's sign.
+  const plate = (lines, bg, w, h, x, y, z, ry, cw = 1024, ch = 256) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: signTexture(lines, bg, cw, ch) }));
+    m.position.set(x, y, z); m.rotation.y = ry; scene.add(m);
+  };
+  plate([['BORI ♥ PLUSH', 140, '900 150px system-ui, sans-serif', '#ff5fa2']], '#fffafc', 2.2, 0.3, L.props[0].x - 0.165, 2.48, L.props[0].z, -Math.PI / 2, 1024, 256);
+  plate([['BORI 4-CUT', 110, '900 120px system-ui, sans-serif', '#ff5fa2'], ['PHOTO ✦ ₩0 TONIGHT', 210, '700 60px system-ui, sans-serif', '#7a6a8a']], '#ffffff', 1.8, 0.36, -4.7 + 0.875, 2.52, 2.4, Math.PI / 2);
+  plate([['OPEN 10:00', 70, '900 80px system-ui, sans-serif', '#2b2430'], ['▲ HOLD', 180, '800 70px system-ui, sans-serif', '#2a9a60']], '#ffd966', 0.44, 0.22, -W / 2 + 0.02, 1.62, L.shutterBtn.z, Math.PI / 2, 512, 256);
+  plate([['PACKING  1 · 2 · 3', 60, '900 64px system-ui, sans-serif', '#ff5fa2'], ['① BOX   ② TAPE   ③ LABEL', 150, '700 56px system-ui, sans-serif', '#2b2430'], ['♥ thank you ♥', 220, '700 40px system-ui, sans-serif', '#7a6a8a']], '#ffffff', 1.0, 0.5, W / 2 - 0.02, 1.6, -2.0, -Math.PI / 2, 512, 256);
+  plate([['STOCK', 120, '900 170px system-ui, sans-serif', '#2b2430']], '#f5c518', 1.4, 0.35, 0, 2.55, -Z0 + 0.02, 0, 1024, 256);
+  // The gacha's dome: clear, the capsules seen through it.
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(0.34, 20, 14), new THREE.MeshLambertMaterial({ color: '#e8f6ff', transparent: true, opacity: 0.28, depthWrite: false }));
+  dome.position.set(1.6, 1.22, 2.0);
+  scene.add(dome);
   // The neon (off until the switchboard is wired and the lever pulled).
   const neonOff = new THREE.MeshBasicMaterial({ map: neonTexture(false) }), neonOn = new THREE.MeshBasicMaterial({ map: neonTexture(true) });
   const neon = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.98), neonOff);
-  neon.position.set(W / 2 - 0.04, 2.0, 6.6);
+  neon.position.set(W / 2 - 0.045, 2.0, 6.6);
   neon.rotation.y = -Math.PI / 2;
   scene.add(neon);
   const neonGlow = new THREE.PointLight(0xff6fb0, 0, 6);
@@ -424,20 +696,24 @@ export function buildEscapeSeongsu(store, ROOM, EXIT) {
     block(0, z, DOOR_W, 0.3, () => state.open[i]);
     return { hinge, lamp, a: 0 };
   });
-  // Plushies: five on the cart until the shelf is done, then four on the shelf.
-  const plushGeo = new THREE.SphereGeometry(0.13, 12, 10);
-  const plushMat = (c) => new THREE.MeshLambertMaterial({ color: c });
-  const cartPlush = ['pink', 'mint', 'yellow', 'sky', 'violet'].map((c, i) => {
-    const m = new THREE.Mesh(plushGeo, plushMat(C[c]));
-    m.position.set(3.0 + (i % 3) * 0.3, 1.0, 10.25 + Math.floor(i / 3) * 0.3);
-    scene.add(m);
-    return m;
-  });
+  // Plushies (BORI's shape): five on the cart until the shelf is done, then four on the shelf.
+  // (each plush two meshes: its body in its colour, its eyes and nose)
+  const part = (g, x, y, z, sy = 1) => g.clone().scale(1, sy, 1).translate(x, y, z);
+  const S = (r, a = 10, c = 7) => new THREE.SphereGeometry(r, a, c);
+  const plushBody = mergeGeometries([part(S(0.1), 0, 0.095, 0, 0.95), part(S(0.085), 0, 0.25, 0.02), ...[-1, 1].map((s) => part(S(0.034, 8, 6), s * 0.068, 0.32, 0, 1.6)), ...[-1, 1].map((s) => part(S(0.032, 8, 6), s * 0.05, 0.03, 0.08))]);
+  const plushFace = mergeGeometries([...[-1, 1].map((s) => part(S(0.014, 6, 5), s * 0.032, 0.275, 0.09)), part(S(0.016, 6, 5), 0, 0.24, 0.103)]);
+  const pupDark = new THREE.MeshLambertMaterial({ color: '#2b2430' });
+  const plush = (color, x, y, z, ry, k) => {
+    const g = new THREE.Group(), m = new THREE.MeshLambertMaterial({ color });
+    g.add(new THREE.Mesh(plushBody, m), new THREE.Mesh(plushFace, pupDark));
+    g.position.set(x, y, z); g.rotation.y = ry; g.scale.setScalar(k); g.userData.mat = m;
+    scene.add(g);
+    return g;
+  };
+  const cartPlush = ['pink', 'mint', 'yellow', 'sky', 'violet'].map((c, i) => plush(C[c], 3.05 + (i % 3) * 0.25, 0.6, 10.28 + Math.floor(i / 3) * 0.26, -Math.PI / 2 + (i - 2) * 0.3, 0.85));
   const shelfPlush = [0, 1, 2, 3].map((i) => {
-    const m = new THREE.Mesh(plushGeo, plushMat(C.pink));
-    m.position.set(L.props[0].x + 0.05, 1.2, L.props[0].z - 0.84 + i * 0.56);
+    const m = plush(C.pink, L.props[0].x + 0.08, 1.23, L.props[0].z - 0.84 + i * 0.56, -Math.PI / 2, 1.1);
     m.visible = false;
-    scene.add(m);
     return m;
   });
   // The golden BORI: in the case once placed.
@@ -485,6 +761,10 @@ export function buildEscapeSeongsu(store, ROOM, EXIT) {
     slat.position.set(0, 0.1 + i * 0.2, 0);
     shutter.add(slat);
   }
+  const bar = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.07, 3.62), new THREE.MeshLambertMaterial({ color: C.metalDark }));
+  bar.position.y = 0.035;
+  shutter.add(bar);
+  for (const dz of [-0.9, 0.9]) { const h = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.04, 0.22), bar.material); h.position.set(0.05, 0.12, dz); shutter.add(h); }
   shutter.position.set(-W / 2 + 0.06, 0, 6.6);
   scene.add(shutter);
   const street = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 2.6), new THREE.MeshBasicMaterial({ map: streetTexture() }));
@@ -519,7 +799,7 @@ export function buildEscapeSeongsu(store, ROOM, EXIT) {
     const sh = state.shelf ? state.shelf.join() : '';
     if (sh !== lastShelf) {
       lastShelf = sh;
-      shelfPlush.forEach((m, i) => { m.visible = !!state.shelf; if (state.shelf?.[i]) m.material.color.set(C[state.shelf[i]] || C.pink); });
+      shelfPlush.forEach((m, i) => { m.visible = !!state.shelf; if (state.shelf?.[i]) m.userData.mat.color.set(C[state.shelf[i]] || C.pink); });
     }
     cartPlush.forEach((m, i) => { m.visible = state.cart || (state.shelf && !state.shelf.includes(['pink', 'mint', 'yellow', 'sky', 'violet'][i])); });
     figure.visible = state.figure;

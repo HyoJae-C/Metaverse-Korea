@@ -92,6 +92,12 @@ export function makeModels(get) {
       const { c } = get();
       box(root, 1.5, 0.06, 0.8, P.white, 0, -0.32, 0);
       box(root, 1.4, 0.5, 0.7, P.pink, 0, -0.6, 0);
+      cyl(root, 0.13, 0.01, P.cream, 0, -0.6, 0.355, 'z', 20);
+      for (const sx of [-1, 1]) cyl(root, 0.05, 0.01, P.cream, sx * 0.1, -0.5, 0.355, 'z', 12);
+      cyl(root, 0.02, 0.012, P.black, 0, -0.61, 0.36, 'z', 10);
+      box(root, 0.16, 0.12, 0.2, P.white, 0.52, -0.23, -0.05); box(root, 0.1, 0.08, 0.003, P.white, 0.52, -0.15, 0.06, { rx: -0.5 });
+      for (let i = 0; i < 3; i++) box(root, 0.24, 0.03, 0.18, [P.pink, P.white, P.mint][i], -0.55, -0.27 + i * 0.032, 0.05);
+      cyl(root, 0.035, 0.09, P.mint, -0.55, -0.2, -0.22);
       const body = group(root, 0, -0.29, 0);
       box(body, 0.7, 0.22, 0.5, P.black, 0, 0.11, 0);
       box(body, 0.66, 0.06, 0.3, '#2b2a30', 0, 0.24, 0.06, { rx: 0.35 });
@@ -114,27 +120,38 @@ export function makeModels(get) {
       drawer.traverse((m) => { m.userData.tap = () => { fx.sound(c.register ? 'pop' : 'bump'); if (!c.register) fx.tween(drawer.position, 'z', 0.29, 70, true); }; });
       return { fit: 1.25, y: -0.15 };
     },
-    // The photo booth: the curtain, the camera, the flash (tap: it fires).
+    // The photo booth, as it stands in the shop: pink walls with white trim, its
+    // sign; inside the camera with its screen and ring light (tap: the flash),
+    // the dark starry backdrop opposite, a stool, the props basket; the curtain
+    // gathered at the way in.
     booth(root, s, fx) {
-      box(root, 1.3, 1.6, 0.06, P.white, 0, 0, -0.6);
-      for (const sx of [-1, 1]) box(root, 0.06, 1.6, 1.2, P.white, sx * 0.65, 0, 0);
-      box(root, 1.36, 0.1, 1.24, P.pink, 0, 0.82, 0);
-      // The curtain, half drawn.
-      for (let i = 0; i < 5; i++) box(root, 0.12, 1.3, 0.03, i % 2 ? P.pink : P.pinkDark, 0.38 + i * 0.05, -0.05, 0.58 - (i % 2) * 0.03);
-      // Camera and flash on the back wall.
-      box(root, 0.34, 0.24, 0.12, P.black, 0, 0.32, -0.52);
-      cyl(root, 0.07, 0.06, '#3b3d45', 0, 0.32, -0.44, 'z', 18);
-      cyl(root, 0.045, 0.062, '#6aa9d8', 0, 0.32, -0.43, 'z', 18);
-      const flash = box(root, 0.5, 0.08, 0.04, P.white, 0, 0.55, -0.53, { glow: true });
-      flash.userData.tap = () => { fx.sound('reveal'); fx.tween(flash.scale, 'y', 3, 90, true); };
-      // A stool and the props basket: glasses, a crown, a bone.
-      cyl(root, 0.16, 0.04, P.mint, 0, -0.42, 0, 'y', 18);
-      cyl(root, 0.03, 0.36, P.steel, 0, -0.62, 0);
-      box(root, 0.3, 0.12, 0.2, P.kraft, -0.4, -0.74, 0.3);
-      box(root, 0.14, 0.04, 0.02, P.black, -0.42, -0.66, 0.3);
-      box(root, 0.1, 0.06, 0.06, P.gold, -0.34, -0.65, 0.26);
-      if (has(3)) for (let i = 0; i < 4; i++) box(root, 0.08, 0.06, 0.003, i === 3 ? P.mint : P.white, -0.12 + i * 0.09, 0.0, -0.565); // (the strip, pinned up)
-      label(root, fx, 'PHOTO', 0.6, 0.1, 0, 0.82, 0.632, P.cream, P.pinkDark);
+      box(root, 1.3, 1.6, 0.06, P.pink, 0, 0, -0.6);
+      for (const sx of [-1, 1]) { box(root, 0.06, 1.6, 1.2, P.pink, sx * 0.65, 0, 0); box(root, 0.08, 1.6, 0.07, P.white, sx * 0.65, 0, 0.6); box(root, 0.08, 0.05, 1.22, P.white, sx * 0.65, -0.78, 0); }
+      box(root, 1.36, 0.06, 1.26, P.pink, 0, 0.82, 0);
+      box(root, 1.36, 0.24, 0.06, P.white, 0, 0.97, 0.62);
+      label(root, fx, 'BORI 4-CUT', 1.1, 0.18, 0, 0.97, 0.655, P.white, P.pinkDark);
+      // The camera wall (west): screen, ring light, lens, the pay panel.
+      box(root, 0.16, 0.75, 0.7, P.white, -0.54, 0.0, -0.1);
+      box(root, 0.005, 0.26, 0.4, P.screen, -0.458, 0.05, -0.1, { glow: true });
+      for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2; box(root, 0.02, 0.035, 0.035, '#fff3c4', -0.45, 0.42 + Math.sin(a) * 0.15, -0.1 + Math.cos(a) * 0.15, { glow: true }); }
+      const lens = cyl(root, 0.05, 0.04, P.black, -0.45, 0.42, -0.1, 'x', 18);
+      cyl(root, 0.03, 0.045, '#6aa9d8', -0.445, 0.42, -0.1, 'x', 18);
+      box(root, 0.01, 0.2, 0.14, '#2b2430', -0.458, -0.05, 0.2);
+      const flash = box(root, 0.03, 0.05, 0.32, P.white, -0.44, 0.62, -0.1, { glow: true });
+      for (const m of [flash, lens]) m.userData.tap = () => { fx.sound('reveal'); fx.tween(flash.scale, 'y', 3, 90, true); };
+      // The dark backdrop opposite (east), with stars; the curtain at the front, gathered east.
+      box(root, 0.02, 1.4, 1.1, '#3a2e45', 0.61, 0.05, -0.02);
+      for (let i = 0; i < 6; i++) box(root, 0.005, 0.04, 0.04, '#ffd966', 0.598, 0.2 + (i % 2) * 0.3, -0.45 + i * 0.17, { rx: Math.PI / 4 });
+      box(root, 1.2, 0.02, 0.02, P.steel, 0, 0.7, 0.58);
+      for (let i = 0; i < 6; i++) cyl(root, 0.035, 1.35, i % 2 ? '#b9a0ff' : '#cdbdff', 0.56 - i * 0.06, 0.0, 0.58, 'y', 10);
+      // A stool, the props basket: glasses, a crown, a bone.
+      cyl(root, 0.14, 0.04, P.mint, 0.1, -0.38, 0, 'y', 18);
+      cyl(root, 0.025, 0.38, P.steel, 0.1, -0.59, 0);
+      cyl(root, 0.12, 0.015, P.steel, 0.1, -0.78, 0, 'y', 16);
+      box(root, 0.26, 0.11, 0.18, P.kraft, -0.3, -0.72, -0.42);
+      box(root, 0.12, 0.035, 0.02, P.black, -0.32, -0.65, -0.42);
+      box(root, 0.08, 0.05, 0.05, P.gold, -0.24, -0.645, -0.38);
+      if (has(3)) for (let i = 0; i < 4; i++) box(root, 0.06, 0.08, 0.003, i === 3 ? P.mint : P.white, -0.15 + i * 0.09, 0.3, -0.565); // (the strip, pinned up)
       return { fit: 2.0, y: 0 };
     },
     // The gacha: the dome of capsules, the coin slot, the handle (tap: it turns).
@@ -219,11 +236,17 @@ export function makeModels(get) {
     case(root, s, fx) {
       const { c } = get();
       box(root, 0.8, 0.7, 0.8, P.white, 0, -0.45, 0);
-      box(root, 0.84, 0.04, 0.84, P.pink, 0, -0.08, 0);
+      box(root, 0.86, 0.05, 0.86, P.gold, 0, -0.78, 0);
+      box(root, 0.86, 0.04, 0.86, P.gold, 0, -0.08, 0);
       glassBox(root, 0.76, 0.7, 0.76, 0, 0.29, 0);
-      box(root, 0.8, 0.03, 0.8, P.white, 0, 0.65, 0);
-      cyl(root, 0.14, 0.05, P.felt, 0, -0.04, 0, 'y', 24);
-      label(root, fx, 'BORI', 0.3, 0.08, 0, -0.25, 0.402, P.gold, P.black);
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(root, 0.02, 0.7, 0.02, P.gold, sx * 0.38, 0.29, sz * 0.38);
+      for (const sz of [-1, 1]) { box(root, 0.78, 0.02, 0.02, P.gold, 0, 0.64, sz * 0.38); box(root, 0.02, 0.02, 0.78, P.gold, sz * 0.38, 0.64, 0); }
+      cyl(root, 0.18, 0.04, P.felt, 0, -0.04, 0, 'y', 24);
+      cyl(root, 0.185, 0.01, P.pinkDark, 0, -0.065, 0, 'y', 24);
+      label(root, fx, 'LIMITED', 0.36, 0.08, 0, -0.3, 0.402, P.pink, P.white);
+      label(root, fx, 'BORI', 0.22, 0.06, 0, -0.42, 0.402, P.white, P.goldDark);
+      // A spot of light on the cushion (the figure goes there).
+      cyl(root, 0.1, 0.002, '#fff6d8', 0, -0.018, 0, 'y', 20);
       if (c.placed || has(8)) {
         const f = puppy(root, P.gold, 0, -0.02, 0, 2.2);
         ball(f, 0.03, P.goldDark, 0, 0.13, 0.17); // (a bow tie)
