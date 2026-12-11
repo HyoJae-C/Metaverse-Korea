@@ -248,9 +248,9 @@ export function buildInterior(store) {
   if (store.workshop === 'dharmahall') return buildDharmaHall(store, ROOM, EXIT);
   if (store.workshop === 'icerink') return buildIceRinkHall(store, ROOM, EXIT);
   if (store.workshop === 'skydeck') return buildSkyDeck(store, ROOM, EXIT);
+  if (store.workshop === 'golf') return buildGolfRoom(store, ROOM, EXIT);
   if (store.workshop === 'invest') return buildInvestHall(store, ROOM, EXIT);
   if (store.workshop === 'dance') return buildDanceHall(store, ROOM, EXIT);
-  if (store.workshop === 'golf') return buildGolfRoom(store, ROOM, EXIT);
   if (store.workshop === 'escape') return buildEscapePress(store, ROOM, EXIT);
   if (store.workshop === 'aquarium') return buildAquarium(store, ROOM, EXIT);
   if (store.workshop === 'zoo-sea') return zooBuilders.buildSeaHall(store, ROOM, EXIT);
