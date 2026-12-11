@@ -22,7 +22,7 @@ const browser = await chromium.launch({ executablePath: process.env.CHROME || '/
 const ctx = await browser.newContext({ viewport: { width: 960, height: 640 }, deviceScaleFactor: S ? 2 : 1 });
 await useFakeRealtime(ctx, 'cityhall');
 if (process.env.DAY) await ctx.addInitScript(() => {
-  const CYC = 180 * 60000, now = Date.now(), off = Math.floor(now / CYC) * CYC + 55 * 60000 - now, RD = Date;
+  const CYC = 240 * 60000, O = 7 * 3600000, now = Date.now(), off = Math.floor((now - O) / CYC) * CYC + O + 115 * 60000 - now, RD = Date;
   class FD extends RD { constructor(...a) { if (a.length) super(...a); else super(RD.now() + off); } static now() { return RD.now() + off; } }
   window.Date = FD;
 });
