@@ -24,7 +24,24 @@
 // Not in the first download: it comes with game/escape-room.js.
 
 export const ESCAPE = { fee: 5000, mins: 25, hints: 6, max: 4, waitMs: 2000, leverMs: 3000, soloLeverMs: 15000 };
-export const ESCAPE_ROOMS = { press: { store: 'eulji-press-escape', item: 'escape-press-proof' } };
+// The Seongsu room's words: English and the language in use only (zht reads zh).
+const SEONGSU_LANGS = ['en', 'ko', 'ja', 'zh', 'es', 'fr', 'id', 'th', 'vi', 'pt', 'ar'];
+function seongsuWords(lang) {
+  const l = lang === 'zht' ? 'zh' : lang;
+  const get = (x) => import(`../i18n/escape/seongsu/${x}.js`).then((m) => m.default, () => ({}));
+  return Promise.all([get('en'), l !== 'en' && SEONGSU_LANGS.includes(l) ? get(l) : null]).then(([en, mine]) => (mine ? { en, [l]: mine } : { en }));
+}
+// The rooms: the store each is in and its keepsake. Any room but the first
+// also has load(): () => import() of its own part, { rules, createUi }
+// (rules: see LocalRoomEscape; createUi: see roomApi in game/escape-room.js),
+// and its builder in core/interior.js (ESCAPE_BUILD).
+export const ESCAPE_ROOMS = {
+  press: { store: 'eulji-press-escape', item: 'escape-press-proof' },
+  shaman: { store: 'bukchon-shrine-escape', item: 'escape-shaman-charm', load: () => Promise.all([import('./escape-shaman-rules.js'), import('../game/escape-shaman-ui.js')]).then(([a, b]) => ({ rules: a.rules, createUi: b.createUi, strings: a.strings })) },
+  hongdae: { store: 'hongdae-club-escape', item: 'escape-hongdae-setlist', load: () => Promise.all([import('./escape-hongdae-rules.js'), import('../game/escape-hongdae-ui.js'), import('../i18n/escape/hongdae.js')]).then(([a, b, c]) => ({ rules: a.rules, createUi: b.createUi, strings: c.strings })) },
+  seongsu: { store: 'seongsu-popup-escape', item: 'escape-golden-bori', load: () => Promise.all([import('./escape-seongsu-rules.js'), import('../game/escape-seongsu-ui.js')]).then(([a, b]) => ({ rules: a.rules, createUi: b.createUi, strings: seongsuWords })) },
+  gangnam: { store: 'gangnam-gallery-escape', item: 'escape-gangnam-frame', load: () => Promise.all([import('./escape-gangnam-rules.js'), import('../game/escape-gangnam-ui.js'), import('../i18n/escape/gangnam.js')]).then(([a, b, c]) => ({ rules: a.rules, createUi: b.createUi, strings: c.strings })) },
+};
 export const PUZZLES = 10;
 export const NEED = [0, 1, 2, 4, 4, 4, 4, 56, 64, 384];
 export const LOCKS = [0, 1, 3, 4, 5, 6, 8, 9];
@@ -48,6 +65,20 @@ const pick = (a, rnd) => a[Math.floor(rnd() * a.length)];
 export const has = (done, k) => ((done >> k) & 1) === 1;
 // Open to work on: not done, and what it needs is.
 export const ready = (done, k) => !has(done, k) && (done & NEED[k]) === NEED[k];
+
+// The same for any room: need[k] = the bits puzzle k needs done first.
+export const readyIn = (need, done, k) => !has(done, k) && (done & need[k]) === need[k];
+// Presses that must come close together (a room's rules.act; the server's
+// escape_together): extra[key] keeps when each spot was pressed and by
+// whom. → { extra, open, ms }: open when all `spots` were pressed within
+// teamMs of each other by different members, or, alone, within soloMs.
+export function together(extra, key, spot, me, n, spots, teamMs, soloMs, now) {
+  const a = { ...(extra?.[key] || {}), [spot]: { at: now, by: me } };
+  const ms = n <= 1 ? soloMs : teamMs;
+  const live = Object.entries(a).filter(([i, v]) => +i >= 0 && +i < spots && v.at >= now - ms);
+  const open = live.length === spots && (n <= 1 || new Set(live.map(([, v]) => v.by)).size === Math.min(spots, n));
+  return { extra: { ...(extra || {}), [key]: a }, open, ms };
+}
 
 // A team's answers (the server's are made the same way: escape_make).
 export function makePuzzle(rnd = Math.random) {
@@ -135,6 +166,8 @@ export class LocalEscape {
       result: r.state === 'clear' ? { ms: r.ms, stars: starsFor(r.hints), hints: r.hints, team: 1, tries: r.tries, first: false } : null,
     };
   }
+  // The lobby's record board: nothing to show without the server.
+  async board() { return { status: 'ok', local: true, teams: 0, top: [], mine: null }; }
   async state() {
     return { open: true, local: true, fee: ESCAPE.fee, mins: ESCAPE.mins, now: this.now(), cleared: false, best_ms: null, lobbies: [], run: this._view() };
   }
@@ -216,6 +249,7 @@ export class LocalEscape {
     if (open) r.done |= 128;
     return { open, done: r.done, ms: ESCAPE.soloLeverMs, two: false };
   }
+  async act() { return { error: 'bad' }; } // (the first room's moves have their own names)
   async hint(_run, k) {
     const r = this._playing();
     if (!r) return { error: 'gone' };
@@ -227,6 +261,104 @@ export class LocalEscape {
     r.hintLv[k] += 1;
     return { k, level: r.hintLv[k], hints: r.hints };
   }
+}
+
+// A game of any room but the first with no server: alone, in this browser.
+// rules (the room's own module; the server's functions do the same, see
+// supabase/120_escape_rooms.sql):
+//   { id, puzzles, need[], locks[], mins, minsSolo?, hints?, fee?, fire?,
+//     makePuzzle(rnd) → p ({ ans: [...], reveal?: [...], ... }),
+//     cluesFor(p, done, me, n, { away, extra }) → what member `me` may see,
+//     check?(p, k, answer, { extra, n }) → true | false | { right, penalty_ms?, lock_ms?, extra? },
+//     act?(p, { done, extra, me, n, now }, what, arg) → { status?, set_done?, extra?, wrong?, penalty_ms?, lock_ms?, ... } }
+// check and act change nothing themselves: what they answer is kept here.
+export class LocalRoomEscape extends LocalEscape {
+  constructor(wallet, rules, opts) {
+    super(wallet, opts);
+    this.rules = rules;
+  }
+  get _fee() { return this.rules.fee ?? ESCAPE.fee; }
+  get _mins() { return this.rules.minsSolo ?? this.rules.mins ?? ESCAPE.mins; }
+  get _all() { return (1 << this.rules.puzzles) - 1; }
+  _view() {
+    const r = this.run, R = this.rules;
+    if (!r) return null;
+    if (r.state === 'playing' && this.now() >= r.endsAt) r.state = 'fail';
+    const on = r.state === 'playing';
+    return {
+      id: r.id, room: r.room, state: r.state, leader: true, me: 0, quit: false, paid: true, names: [''], n: 1,
+      done: r.done, tries: r.tries, hints: r.hints, hint_max: R.hints ?? ESCAPE.hints, hint_lv: [...r.hintLv], ends_at: r.endsAt,
+      lens: on ? r.puz.ans.map((x, k) => (R.locks.includes(k) && typeof x === 'string' ? x.length : null)) : null,
+      wait_ms: Math.max(0, r.waitUntil - this.now()),
+      clue: on ? R.cluesFor(r.puz, r.done, 0, 1, { away: [], extra: r.extra }) : null,
+      reveal: on ? Object.fromEntries(r.hintLv.map((lv, k) => [k, lv >= 3 ? (r.puz.reveal?.[k] ?? r.puz.ans[k]) : null]).filter(([, v]) => v != null)) : null,
+      result: r.state === 'clear' ? { ms: r.ms, stars: starsFor(r.hints), hints: r.hints, team: 1, tries: r.tries, first: false } : null,
+    };
+  }
+  async state() {
+    return { open: true, local: true, fee: this._fee, mins: this._mins, now: this.now(), cleared: false, best_ms: null, lobbies: [], run: this._view() };
+  }
+  _fresh(room) {
+    return { id: 'local', room, state: 'lobby', done: 0, extra: {}, tries: 0, hints: 0, hintLv: Array(this.rules.puzzles).fill(0), endsAt: 0, waitUntil: 0 };
+  }
+  async begin(_op, _run, note) {
+    const r = this.run;
+    if (!r || r.state !== 'lobby') return { error: 'gone' };
+    if (this.wallet.coins < this._fee) return { error: 'poor' };
+    this.wallet.take(this._fee, note);
+    Object.assign(r, this._fresh(r.room), { state: 'playing', puz: this.rules.makePuzzle(this.rnd), startedAt: this.now(), endsAt: this.now() + this._mins * 60000 });
+    return { run: r.id, price: this._fee };
+  }
+  // What a check or a move answered, kept: the puzzles done, the room's own state, the clock, the tries.
+  _keep(r, j, bits) {
+    if (j.extra) r.extra = j.extra;
+    r.done |= bits & this._all;
+    if (j.penalty_ms > 0) r.endsAt -= Math.min(j.penalty_ms, 600000);
+    if (r.done === this._all && r.state === 'playing') { r.state = 'clear'; r.ms = this.now() - r.startedAt; }
+  }
+  async tryLock(_run, k, answer) {
+    const r = this._playing(), R = this.rules;
+    if (!r) return { error: 'gone' };
+    if (!R.locks.includes(k) || answer == null || String(answer).length > 64) return { error: 'bad' };
+    if (!readyIn(R.need, r.done, k)) return { error: 'stage', done: r.done };
+    if (this.now() < r.waitUntil) return { error: 'wait', wait_ms: r.waitUntil - this.now() };
+    let j = R.check ? R.check(r.puz, k, String(answer), { extra: r.extra, n: 1 }) : String(answer) === r.puz.ans[k];
+    if (typeof j !== 'object' || !j) j = { right: !!j };
+    if (j.right) { this._keep(r, { extra: j.extra }, 1 << k); return { right: true, done: r.done }; }
+    r.tries += 1;
+    const wait = Math.max(r.tries % 5 === 0 ? 10000 : ESCAPE.waitMs, Math.min(j.lock_ms || 0, 600000));
+    r.waitUntil = this.now() + wait;
+    this._keep(r, j, 0);
+    return { right: false, done: r.done, wait_ms: wait, penalty_ms: Math.max(0, Math.min(j.penalty_ms || 0, 600000)) };
+  }
+  async act(_run, what, arg = {}) {
+    const r = this._playing(), R = this.rules;
+    if (!r) return { error: 'gone' };
+    if (!R.act) return { error: 'bad' };
+    const j = R.act(r.puz, { done: r.done, extra: r.extra, me: 0, n: 1, now: this.now() }, what, arg);
+    if (!j) return { error: 'bad' };
+    const { extra, set_done: bits = 0, status = 'ok', ...out } = j;
+    if (status !== 'ok') return { ...out, error: status, done: r.done };
+    if (j.wrong) r.tries += 1;
+    if (j.lock_ms > 0) r.waitUntil = this.now() + Math.min(j.lock_ms, 600000);
+    this._keep(r, { extra, penalty_ms: j.penalty_ms }, bits);
+    return { ...out, done: r.done };
+  }
+  async hint(_run, k) {
+    const r = this._playing(), R = this.rules;
+    if (!r) return { error: 'gone' };
+    if (!(k >= 0 && k < R.puzzles)) return { error: 'bad' };
+    if (!readyIn(R.need, r.done, k)) return { error: 'stage', done: r.done };
+    if (r.hintLv[k] >= 3) return { k, level: 3, hints: r.hints };
+    if (r.hints >= (R.hints ?? ESCAPE.hints)) return { error: 'none', level: r.hintLv[k] };
+    r.hints += 1;
+    r.hintLv[k] += 1;
+    return { k, level: r.hintLv[k], hints: r.hints };
+  }
+  async search() { return { error: 'bad' }; }
+  async use() { return { error: 'bad' }; }
+  async step() { return { error: 'bad' }; }
+  async lever() { return { error: 'bad' }; }
 }
 
 // The server's game (supabase/116_escape.sql).
@@ -271,4 +403,8 @@ export class SupabaseEscape {
   step(run, what) { return this._call('escape_step', { p_run: run, p_what: what }); }
   lever(run, i) { return this._call('escape_lever', { p_run: run, p_i: i }); }
   hint(run, k) { return this._call('escape_hint', { p_run: run, p_k: k }); }
+  // The three fastest teams of a room and my own rank (supabase/125_escape_board.sql).
+  board(room) { return this._call('escape_board', { p_room: room }); }
+  // Any other move of a room but the first (supabase/120_escape_rooms.sql).
+  act(run, what, arg = {}) { return this._call('escape_act', { p_run: run, p_what: what, p_arg: arg }); }
 }

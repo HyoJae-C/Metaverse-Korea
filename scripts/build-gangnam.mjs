@@ -194,6 +194,7 @@ export const GROUPS = [
   [['hakdongN', 'hakdongS'], ['saebyeok-living', 'saebyeok-bedroom', 'kkotjam-beds', 'danjang-dressroom', 'white-mood-living', 'white-mood-interior'], { near: 'furniture' }],  [['teheranN', 'teheranS', 'gdE'], ['teheran-tv'], { near: 'teheran' }], // (Yozi 2026-11-29: big TVs; last, so it takes a lot left free and no other shop moves)
   [['hakdongN', 'hakdongS'], ['sallang-curtains', 'haetbit-blinds'], { near: 'furniture' }], // (Yozi 2026-12-06: curtains and blinds; after the rest, so they take lots left free and no other shop moves)
   [['hakdongN', 'hakdongS'], ['kkuljam-pajamas'], { near: 'furniture' }], // (Yozi 2026-12-10: fruit pajamas and body pillows, by the bed showrooms; last, so no other shop moves)
+  [['teheranN', 'teheranS', 'gdE', 'gdW'], ['modu-screen-golf'], { near: 'teheran', clearOf: 12 }], // (Yozi 2026-12-11: screen golf in town to practise; by the offices of Teheran-ro; last, so no other shop moves)
 ];
 // Why each moved shop is here (stores.json "why"). The clothes shops are
 // three of Euljiro's that belonged to no group there: its skirt shops and the
@@ -214,20 +215,24 @@ export const WHY = {
   'fullpower-gaming': GAMING, 'fullpower-gaming-room': GAMING,
   'teheran-tv': 'Fictional shop by Teheran Appliance Mart at the Gangnam Station corner of Teheran-ro (Yozi 2026-11-29: three bigger TVs for the home, on a stand or on the wall; its own shop because a furniture shop sells three pieces).',
   'sallang-curtains': WINDOWS, 'haetbit-blinds': WINDOWS,
+  'modu-screen-golf': 'Fictional screen golf room by the Gangnam Station corner of Teheran-ro, the office street where a round after work is a real habit (Yozi 2026-12-11: screen golf in town, to practise for the Gangseo course).',
   'kkuljam-pajamas': 'Fictional shop on the real Nonhyeon furniture street (Hakdong-ro east of Nonhyeon Station), by the bed showrooms. Yozi 2026-12-10: fruit pajamas (strawberry, watermelon, banana, apple) and a long body pillow, in a shop of its own.',
 };
 // The shops made new here, not moved from elsewhere.
-export const NEW_SHOPS = ['yunseul-derm', 'white-mood-living', 'white-mood-interior', 'fullpower-gaming', 'fullpower-gaming-room', 'teheran-tv', 'sallang-curtains', 'haetbit-blinds', 'kkuljam-pajamas'];
+export const NEW_SHOPS = ['yunseul-derm', 'white-mood-living', 'white-mood-interior', 'fullpower-gaming', 'fullpower-gaming-room', 'teheran-tv', 'sallang-curtains', 'haetbit-blinds', 'kkuljam-pajamas', 'modu-screen-golf'];
 
 // The lots each shop gets (local metres), and the screens' wall spots.
 export function placeShops(stores = readJson('stores.json').stores) {
   const ids = new Set(stores.map((s) => s.id));
   const used = new Set(), out = {};
+  const grouped = new Set(GROUPS.flatMap(([, list]) => list));
+  const fixed = stores.filter((x) => x.district === 'gangnam' && !grouped.has(x.id)).map((x) => [x.at[0] - OFFSET[0], x.at[1] - OFFSET[1]]); // shops placed by hand or by another script
   const ok = (at) => roads.every((r) => lineDist(at, r.p) >= r.w / 2 + 0.5) && open.every((o) => lineDist(at, o.p) > 1);
   for (const [rows, list, opt] of GROUPS) {
     const want = list.filter((sid) => ids.has(sid));
     let free = rows.flatMap((rowId) => (t.lots[rowId] || []).map((at, i) => ({ key: `${rowId}:${i}`, at })));
     free = free.filter((l) => !used.has(l.key) && ok(l.at));
+    if (opt.clearOf) free = free.filter((l) => fixed.every((q) => Math.hypot(q[0] - l.at[0], q[1] - l.at[1]) > opt.clearOf)); // (not on a wall another shop has to itself: Seoul Bank's branch)
     const s = SPOT[opt.near];
     free.sort((a, b) => Math.hypot(a.at[0] - s[0], a.at[1] - s[1]) - Math.hypot(b.at[0] - s[0], b.at[1] - s[1]));
     if (free.length < want.length) throw new Error(`${rows}: ${free.length} free lots for ${want.length} shops`);

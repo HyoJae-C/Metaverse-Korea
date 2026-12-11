@@ -51,8 +51,8 @@ export const HELP = {
       '📒 Sổ chi tiêu cho biết tiền đến từ đâu và đã đi đâu.',
     ] },
     { icon: '🎆', title: 'Ngày, đêm và biểu diễn', lines: [
-      'Một ngày ở Seoul dài 3 tiếng nên đêm đến thường xuyên. Biểu diễn được cố ý làm hiếm.',
-      '20:10 giờ Hàn Quốc, mỗi ngày: diễu hành đèn lồng từ Cheonggyecheon đến chùa Jogyesa.',
+      'Một ngày ở Seoul dài 4 tiếng nên đêm đến thường xuyên. Biểu diễn được cố ý làm hiếm.',
+      '19:10 giờ Hàn Quốc, mỗi ngày: diễu hành đèn lồng từ Cheonggyecheon đến chùa Jogyesa.',
       '23:10 giờ Hàn Quốc: pháo hoa ở Yeouido hoặc trình diễn drone ở Ttukseom, luân phiên mỗi ngày.',
       'Thông báo ở phía trên màn hình sẽ báo trước khi biểu diễn bắt đầu.',
     ] },

@@ -31,6 +31,9 @@ export const PRESS_LAYOUT = {
   levers: [{ x: -5.9, z: 0.7 }, { x: 5.9, z: -7.7 }],
   safe: { x: 0, z: -20.3 },
   out: { x: 0, z: 15 }, // back by the desk, when the game is over
+  // The way out comes round to the lobby (Yozi 2026-12-11: "escaping could bring you back to the
+  // shop's lobby"): through the back door, up the back stair, out of the side door by the lockers.
+  back: { x: -3.6, z: 14.3 },
   // Things to look at closely ("조사하기"): each tells a line of the shop's
   // story (escape.prop.<id>), and in a game some hold a clue, a lock or a
   // step of a puzzle (game/escape-room.js: what each does).
@@ -521,6 +524,12 @@ export function buildEscapePress(store, ROOM, EXIT) {
   sign.position.set(W / 2 - 0.04, 2.75, L.desk.z);
   sign.rotation.y = -Math.PI / 2;
   scene.add(sign);
+  // The side door the back stair comes up to (shut: you only ever come out of it).
+  b.box(1.1, DOOR_H - 0.2, 0.06, L.back.x, (DOOR_H - 0.2) / 2, L.walls[0] + 0.1, C.door);
+  for (const sx of [-1, 1]) b.box(0.08, DOOR_H - 0.2, 0.1, L.back.x + sx * 0.59, (DOOR_H - 0.2) / 2, L.walls[0] + 0.1, C.frame);
+  b.box(1.26, 0.08, 0.1, L.back.x, DOOR_H - 0.16, L.walls[0] + 0.1, C.frame);
+  b.box(0.05, 0.05, 0.05, L.back.x + 0.4, 1.05, L.walls[0] + 0.15, C.brass);
+  b.box(0.36, 0.14, 0.04, L.back.x, DOOR_H + 0.06, L.walls[0] + 0.1, C.lampOn);
   // "B1" over the door down.
   const b1 = new THREE.Mesh(new THREE.PlaneGeometry(1, 0.4), new THREE.MeshBasicMaterial({ map: signTexture([['B1 ⬇ 인쇄소', 64, '900 76px system-ui, sans-serif', '#f5c518']], '#23262b', 512, 128) }));
   b1.position.set(0, DOOR_H + 0.42, L.walls[0] + 0.08);

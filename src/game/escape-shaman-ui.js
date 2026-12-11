@@ -1,0 +1,529 @@
+// Night at the Shrine's screens (신당의 밤): what each thing shows when looked
+// into, the bag, the doors, and what the room shows (core/escape-shaman.js).
+// The rules: core/escape-shaman-rules.js. The frame that calls this:
+// game/escape-room.js (roomApi).
+//
+// What is written inside the house (the notes, the clients' book, the
+// diary) is in Korean and Hanja on purpose: the room is for players who read
+// them (Yozi 2026-12-11). Buttons, hints and the story are translated
+// (escape.shaman.* in src/i18n).
+import { DAYS, NUMS, ANIMALS, BRANCHES, STEMS, FIVE, SLOTS, CHARM_PROPS, MOVE_PROPS, SHOE_SPOTS, FLAG_MS, compose, jamo } from '../core/escape-shaman-rules.js';
+import { FLAG_HEX } from '../core/escape-shaman.js';
+
+const ORD = ['첫째', '둘째', '셋째', '넷째'];
+const ANIMAL_KO = ['쥐', '소', '범', '토끼', '용', '뱀', '말', '양', '원숭이', '닭', '개', '돼지'];
+const ANIMAL_ICON = ['🐀', '🐂', '🐅', '🐇', '🐉', '🐍', '🐎', '🐐', '🐒', '🐓', '🐕', '🐖'];
+const COLOR_KO = { blue: '청', red: '적', yellow: '황', white: '백', black: '흑' };
+// The diary's riddles: each easy Hanja told in words, never named.
+const RIDDLE = {
+  明: '해와 달을 나란히 놓은 글자',
+  月: '보름마다 둥글어지는 것',
+  金: '쇠붙이, 그리고 한 주의 여섯째 날',
+  玉: '임금 왕(王)에 점 하나를 찍은 글자',
+  水: '흐르는 것, 그리고 한 주의 넷째 날',
+};
+const STORY_PAGE = '그날 밤 굿을 끝내지 못했다. 아이는 아직 마루 끝에 신을 벗어 두고 서 있다. 누가 그 아이 이름을 불러 줄까.';
+// The cycle of generation, one line each (the torn page of the book).
+const CYCLE = ['木生火', '火生土', '土生金', '金生水', '水生木'];
+// Easy Hanja numbers: 3 → 三, 11 → 十一, 23 → 二十三.
+export const hanNum = (n) => {
+  const d = ['', '一', '二', '三', '四', '五', '六', '七', '八', '九'];
+  if (n < 10) return d[n] || '〇';
+  return (n >= 20 ? d[Math.floor(n / 10)] : '') + '十' + d[n % 10];
+};
+const has = (done, k) => ((done >> k) & 1) === 1;
+
+const STYLE = `
+.shm-cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; width: min(300px, 100%); margin: 8px auto; font-weight: 800; text-align: center; }
+.shm-cal b { padding: 4px 0; background: #2a1712; color: #e9c75a; border-radius: 4px; font-family: serif; }
+.shm-cal b:first-child { color: #ff8a80; }
+.shm-cal span { padding: 5px 0; background: #efe6cf; color: #4a3520; border-radius: 4px; font-variant-numeric: tabular-nums; }
+.shm-note { display: inline-block; margin: 4px; padding: 8px 12px; background: #fff7d6; border-radius: 4px; box-shadow: 0 2px 0 rgba(0,0,0,.15); font-weight: 900; font-size: 18px; transform: rotate(-2deg); }
+.shm-note.off { background: #ddd; color: #888; font-weight: 600; font-size: 14px; }
+.shm-ring { position: relative; width: 230px; height: 230px; margin: 8px auto; border-radius: 50%; background: radial-gradient(#efe6cf 55%, #4e351f 56%); }
+.shm-ring span { position: absolute; width: 44px; margin: -22px 0 0 -22px; text-align: center; font-size: 13px; line-height: 1.1; font-weight: 800; color: #4a3520; }
+.shm-ring span b { display: block; font-size: 20px; font-family: serif; }
+.shm-ring span.top b { color: #c0392b; }
+.shm-sticks { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin: 8px 0; }
+.shm-sticks button { padding: 14px 0 8px; border-radius: 6px 6px 2px 2px; background: #efe0b8; border: 2px solid #b89a5a; font: inherit; font-family: serif; font-size: 18px; font-weight: 900; }
+.shm-sticks button.on { background: #c0392b; color: #fff; }
+.shm-charm { display: grid; grid-template-columns: repeat(3, 64px); gap: 4px; justify-content: center; margin: 8px 0; }
+.shm-charm button { width: 64px; height: 64px; border: 0; border-radius: 4px; background: #e9c75a; color: #b0251b; font: 900 30px serif; touch-action: manipulation; transition: transform .2s; }
+.shm-charm button.gone { background: #5a4a3a; color: transparent; }
+.shm-plan { position: relative; width: 240px; height: 220px; margin: 10px auto; border: 6px solid #4e351f; background: #8a6a48; border-radius: 4px; }
+.shm-plan .door { position: absolute; bottom: -8px; left: 50%; width: 50px; margin-left: -25px; height: 10px; background: #e8dcc0; }
+.shm-plan .hole { position: absolute; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%; background: #2a1f17; border: 2px dashed #c9b98a; font-size: 18px; display: grid; place-items: center; }
+.shm-plan .needle { position: absolute; left: 50%; top: 50%; width: 6px; height: 80px; margin: -80px 0 0 -3px; background: linear-gradient(#c0392b 50%, #23262b 50%); transform-origin: 50% 100%; border-radius: 3px; }
+.shm-plan .needle::after { content: '子'; position: absolute; top: -26px; left: -9px; font: 900 18px serif; color: #fff; }
+.shm-flags { display: flex; justify-content: center; gap: 8px; margin: 6px 0; }
+.shm-flags button { width: 46px; height: 46px; border-radius: 8px; border: 3px solid transparent; font: 900 18px serif; }
+.shm-flags button.on { border-color: #23262b; transform: translateY(-3px); }
+.shm-photo { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin: 8px 0; padding: 8px; background: #f4f1ea; border-radius: 4px; box-shadow: 0 3px 8px rgba(0,0,0,.25); }
+.shm-photo div { min-height: 120px; background: #3a2c22; border-radius: 2px; padding: 4px; color: #efe6cf; font-size: 12px; line-height: 1.6; }
+.shm-photo div.off { background: repeating-linear-gradient(45deg, #ccc, #ccc 6px, #bbb 6px, #bbb 12px); }
+.shm-slip { display: flex; justify-content: center; gap: 6px; flex-wrap: wrap; margin: 8px 0; }
+.shm-slip span { padding: 10px 8px; min-width: 52px; text-align: center; background: #f4ecd8; border: 1px solid #c9b98a; font: 900 20px serif; color: #2a1712; writing-mode: vertical-rl; }
+.shm-slip span.off { color: transparent; background: #ddd; }
+.shm-fan { margin: 8px auto; width: 240px; height: 120px; border-radius: 120px 120px 0 0; background: conic-gradient(from 270deg at 50% 100%, #efe6cf 0 18deg, #e3d4b0 18deg 36deg, #efe6cf 36deg 54deg, #e3d4b0 54deg 72deg, #efe6cf 72deg 90deg, #e3d4b0 90deg 108deg, #efe6cf 108deg 126deg, #e3d4b0 126deg 144deg, #efe6cf 144deg 162deg, #e3d4b0 162deg 180deg); display: grid; place-items: end center; padding-bottom: 6px; font-size: 40px; }
+.shm-fan.folded { width: 60px; border-radius: 6px 6px 0 0; background: #efe6cf; font: 900 22px serif; color: #c0392b; writing-mode: vertical-rl; place-items: center; height: 150px; letter-spacing: 6px; }
+.shm-bell { font-size: 64px; text-align: center; margin: 6px 0; cursor: pointer; user-select: none; touch-action: manipulation; }
+.shm-bell.ring { animation: shm-ring .25s; }
+@keyframes shm-ring { 25% { transform: rotate(-14deg); } 75% { transform: rotate(14deg); } }
+.shm-counts { display: flex; justify-content: center; gap: 8px; }
+.shm-counts span { min-width: 40px; padding: 6px; border-radius: 8px; background: #efe6cf; text-align: center; font-weight: 900; font-size: 20px; }
+.shm-counts span.now { background: #e9c75a; }
+.shm-diary { padding: 14px; background: #f4ecd8; border-left: 6px solid #8a3b32; font-family: serif; font-size: 17px; line-height: 1.7; color: #2a1712; margin: 6px 0; }
+.shm-diary.off { color: #999; font-style: italic; font-family: inherit; font-size: 14px; }
+.shm-tiles { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 8px 0; }
+.shm-tiles button { width: 44px; height: 44px; border-radius: 8px; background: #fff; border: 2px solid #c9b98a; font: 900 22px inherit; }
+.shm-tiles button.on { background: #e9c75a; }
+.shm-tiles button.used { opacity: .3; }
+.shm-name { display: flex; justify-content: center; gap: 14px; margin: 8px 0; }
+.shm-name > div { display: grid; grid-template-columns: repeat(3, 40px); gap: 3px; padding: 6px; background: #f4ecd8; border-radius: 6px; }
+.shm-name button { height: 40px; border-radius: 6px; border: 2px dashed #b89a5a; background: #fff; font: 900 20px inherit; }
+.shm-name b { grid-column: 1 / 4; text-align: center; font: 900 30px serif; color: #2a1712; min-height: 36px; }
+.shm-candles { display: flex; justify-content: center; gap: 10px; margin: 10px 0; }
+.shm-candles button { width: 40px; height: 90px; border-radius: 6px 6px 3px 3px; border: 2px solid rgba(0,0,0,.2); position: relative; font: 900 14px serif; padding-top: 50px; }
+.shm-candles button.lit::before { content: ''; position: absolute; top: -18px; left: 50%; margin-left: -7px; width: 14px; height: 22px; border-radius: 50% 50% 40% 40%; background: radial-gradient(#fff6c8, #ffb347); }
+.shm-scare { position: fixed; inset: 0; z-index: 50; background: #000; display: grid; place-items: center; pointer-events: none; animation: shm-scare 1.6s forwards; }
+.shm-scare canvas { width: min(70vw, 360px); height: auto; }
+@keyframes shm-scare { 0% { opacity: 0; } 8% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; } }
+`;
+
+// The face in the mirror: a pale, quiet child's face, drawn (no picture to download).
+function face() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 360;
+  const g = c.getContext('2d');
+  g.fillStyle = '#1a140f'; g.beginPath(); g.arc(180, 180, 176, 0, Math.PI * 2); g.fill();
+  const r = g.createRadialGradient(180, 170, 20, 180, 190, 150);
+  r.addColorStop(0, '#d8d4c8'); r.addColorStop(1, 'rgba(60,55,50,0)');
+  g.fillStyle = r; g.beginPath(); g.ellipse(180, 190, 92, 118, 0, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#0b0907';
+  g.fillRect(88, 70, 184, 60); // her bangs
+  for (const x of [146, 214]) { g.beginPath(); g.ellipse(x, 182, 13, 17, 0, 0, Math.PI * 2); g.fill(); }
+  g.fillRect(168, 250, 24, 4);
+  return c;
+}
+
+export function createUi(api) {
+  const { el, button, hint, t } = api;
+  if (!document.getElementById('shm-css')) {
+    const s = el('style');
+    s.id = 'shm-css';
+    s.textContent = STYLE;
+    document.head.append(s);
+  }
+  const T = (key, vars) => t('escape.shaman.' + key, vars);
+  const row = (...kids) => { const d = el('div', 'esc-btns'); d.append(...kids); return d; };
+  // What my hands are doing, kept while the panel is redrawn.
+  const local = { pull: [], turns: null, flag: null, counts: [], fanOpen: true, tile: null, blocks: [[null, null, null], [null, null, null]], candles: [], darkUntil: 0, scared: false, lastDone: -1, shoeAt: 0, gateAt: 0 };
+  const act = async (what, arg) => { const d = await api.act(what, arg); api.redraw(); return d; };
+
+  // --- What each thing shows --------------------------------------------------
+  const calendar = (start) => {
+    const g = el('div', 'shm-cal');
+    for (const d of DAYS) g.append(el('b', null, d));
+    for (let i = 0; i < start; i++) g.append(el('i'));
+    for (let d = 1; d <= 31; d++) g.append(el('span', null, String(d)));
+    return g;
+  };
+  const notes = (c) => {
+    const d = el('div');
+    d.style.textAlign = 'center';
+    for (const n of c.notes) d.append(n ? el('span', 'shm-note', `${ORD[n.nth - 1]} ${DAYS[n.wd]}`) : el('span', 'shm-note off', T('notMine')));
+    return d;
+  };
+  const ring = () => {
+    const d = el('div', 'shm-ring');
+    BRANCHES.forEach((h, i) => {
+      const a = -Math.PI / 2 + (i / 12) * Math.PI * 2;
+      const s = el('span', i === 0 ? 'top' : null);
+      s.style.left = `${115 + Math.cos(a) * 92}px`;
+      s.style.top = `${115 + Math.sin(a) * 92}px`;
+      s.append(el('b', null, h), document.createTextNode(ANIMAL_ICON[i]));
+      d.append(s);
+    });
+    return d;
+  };
+  const clients = (c) => {
+    const d = el('div', 'shm-diary');
+    d.append(el('div', null, '오늘 손님'));
+    c.clients.forEach((x, i) => d.append(el('div', null, `${i + 1}. ${x.name} — ${ANIMAL_KO[x.animal]}띠`)));
+    return d;
+  };
+  function sticks() {
+    const g = el('div', 'shm-sticks');
+    NUMS.forEach((h, i) => {
+      const n = i + 1;
+      const b = button(local.pull.includes(n) ? 'on' : null, h, () => {
+        if (local.pull.includes(n)) local.pull = local.pull.filter((x) => x !== n);
+        else if (local.pull.length < 3) local.pull.push(n);
+        api.redraw();
+      });
+      g.append(b);
+    });
+    const go = button('primary', T('pull', { n: local.pull.length }), async () => {
+      const d = await act('sticks', { pull: local.pull });
+      if (d.right === false) api.toast('❌ ' + T('wrongSticks'));
+      local.pull = [];
+    });
+    go.disabled = local.pull.length !== 3;
+    return [hint('🎋 ' + T('sticksHow')), g, el('div', 'esc-read', local.pull.map((n) => NUMS[n - 1]).join(' · ') || '·'), row(go)];
+  }
+  function charm(c) {
+    if (!c.charm) return [];
+    if (!c.charm.digits) return [hint('🧩 ' + T('charmPieces', { n: c.charm.pieces }))];
+    local.turns ||= [...c.charm.turn];
+    const g = el('div', 'shm-charm');
+    const glyph = ['', '', '', '', '', ''];
+    c.charm.digits.forEach((d, i) => { glyph[i * 2] = NUMS[d - 1]; glyph[i * 2 + 1] = ['卍', '☰', '☷'][i]; });
+    local.turns.forEach((turn, i) => {
+      const b = button(null, glyph[i], () => { local.turns[i] = (local.turns[i] + 1) % 4; api.redraw(); });
+      b.style.transform = `rotate(${turn * 90}deg)`;
+      g.append(b);
+    });
+    const done = local.turns.every((x) => x === 0);
+    return [hint('🧩 ' + T(done ? 'charmDone' : 'charmTurn')), g];
+  }
+  function compass(c) {
+    if (c.shrine?.north == null) return [hint('🧭 ' + T('notMineHere'))];
+    const p = el('div', 'shm-plan');
+    p.append(el('div', 'door'));
+    const n = el('div', 'needle');
+    n.style.transform = `rotate(${[180, 270, 0, 90][c.shrine.north]}deg)`; // (wall 0 is the door's, at the bottom)
+    p.append(n);
+    return [hint('🧭 ' + T('compassHow')), p];
+  }
+  function generals(c) {
+    if (!c.shrine?.generals) return [hint('🖼️ ' + T('notMineHere'))];
+    const d = el('div', 'shm-flags');
+    for (const f of FIVE) {
+      const s = el('span', 'shm-note', c.shrine.generals[f.dir]);
+      s.style.background = FLAG_HEX[f.color];
+      s.style.color = f.color === 'white' || f.color === 'yellow' ? '#2a1712' : '#fff';
+      s.style.writingMode = 'vertical-rl';
+      d.append(s);
+    }
+    return [d];
+  }
+  const SLOT_POS = [[32, 92], [8, 48], [30, 8], [74, 92], [50, 50]]; // (% left, % top on the plan: the door's wall at the bottom)
+  function flags(c, r) {
+    const p = el('div', 'shm-plan');
+    p.append(el('div', 'door'));
+    const planted = c.shrine?.flags || {};
+    SLOTS.forEach((_, s) => {
+      const h = el('button', 'hole');
+      h.style.left = SLOT_POS[s][0] + '%';
+      h.style.top = SLOT_POS[s][1] + '%';
+      const i = Object.keys(planted).find((k) => planted[k] === s);
+      if (i != null) { h.style.background = FLAG_HEX[FIVE[i].color]; h.textContent = '🚩'; }
+      h.onclick = async () => {
+        if (local.flag == null) { api.toast(T('pickFlag')); return; }
+        const d = await act('flag', { i: local.flag, slot: s });
+        if (d.fell) { api.toast('💨 ' + T('flagsFell')); local.flag = null; }
+        else if (d.open) api.toast('🚩 ' + T('flagsStand'));
+      };
+      p.append(h);
+    });
+    const pick = el('div', 'shm-flags');
+    FIVE.forEach((f, i) => {
+      const b = button(local.flag === i ? 'on' : null, COLOR_KO[f.color], () => { local.flag = i; api.redraw(); });
+      b.style.background = FLAG_HEX[f.color];
+      b.style.color = f.color === 'white' || f.color === 'yellow' ? '#2a1712' : '#fff';
+      pick.append(b);
+    });
+    const secs = Math.round((r.n > 1 ? FLAG_MS.team : FLAG_MS.solo) / 1000);
+    return [hint('🚩 ' + T(r.n > 1 ? 'flagsHowTeam' : 'flagsHow', { n: secs })), pick, p];
+  }
+  // The photo she took of the shrine: three parts, what stood where.
+  const PART = (x) => (x < -2 ? 0 : x < 2 ? 1 : 2);
+  function photo(c, layout) {
+    const g = el('div', 'shm-photo');
+    [0, 1, 2].forEach((part) => {
+      const d = el('div', c.photo[part] == null ? 'off' : null);
+      if (c.photo[part] != null) {
+        for (const id of MOVE_PROPS) {
+          const q = layout.props.find((p) => p.id === id);
+          if (q && PART(q.x) === part) d.append(el('div', null, '• ' + T('prop.' + id + '.short')));
+        }
+      }
+      g.append(d);
+    });
+    return g;
+  }
+  function slip(c) {
+    const s = c.slip || {};
+    const g = el('div', 'shm-slip');
+    const parts = [s.year ? STEMS[s.year[0]] + BRANCHES[s.year[1]] + '年' : null, s.month ? hanNum(s.month) + '月' : null, s.day ? hanNum(s.day) + '日' : null, s.si != null ? BRANCHES[s.si] + '時' : null];
+    for (const x of parts) g.append(el('span', x ? null : 'off', x || '〇〇'));
+    return g;
+  }
+  const hourTable = () => {
+    const d = el('div', 'esc-table');
+    for (let i = 0; i < 12; i += 3) {
+      const r = el('div');
+      for (let j = i; j < i + 3; j++) r.append(el('span', null, `${BRANCHES[j]}時 ${String((23 + 2 * j) % 24).padStart(2, '0')}~${String((25 + 2 * j) % 24).padStart(2, '0')}`));
+      d.append(r);
+    }
+    return d;
+  };
+  function fan(c) {
+    if (!c.fan) return [hint('🪭 ' + T('fanNotMine'))];
+    const f = el('div', 'shm-fan' + (local.fanOpen ? '' : ' folded'), local.fanOpen ? '🌸' : c.fan.map((n) => NUMS[n - 1]).join(''));
+    return [f, row(button(null, local.fanOpen ? T('fold') : T('unfold'), () => { local.fanOpen = !local.fanOpen; api.redraw(); }))];
+  }
+  function bell() {
+    const b = el('div', 'shm-bell', '🔔');
+    if (local.counts.length === 0) local.counts = [0];
+    b.onclick = () => {
+      local.counts[local.counts.length - 1] += 1;
+      b.classList.remove('ring'); void b.offsetWidth; b.classList.add('ring');
+      api.game.sfx?.tock?.();
+      api.redraw();
+    };
+    const counts = el('div', 'shm-counts');
+    for (let i = 0; i < 4; i++) counts.append(el('span', i === local.counts.length - 1 ? 'now' : null, local.counts[i] != null ? String(local.counts[i]) : '·'));
+    const next = button(null, T('rest'), () => { if (local.counts.length < 4 && local.counts.at(-1) > 0) { local.counts.push(0); api.redraw(); } });
+    const again = button(null, T('again'), () => { local.counts = [0]; api.redraw(); });
+    const go = button('primary', T('ringDone'), async () => {
+      const d = await act('bell', { counts: local.counts });
+      if (d.right === false) api.toast('🔕 ' + T('bellWrong'));
+      local.counts = [0];
+    });
+    go.disabled = local.counts.length !== 4 || local.counts.at(-1) === 0;
+    return [hint('🔔 ' + T('bellHow')), b, counts, row(next, again, go)];
+  }
+  function diary(c) {
+    if (!c.diary) return [];
+    const out = [];
+    c.diary.pages.forEach((p, i) => {
+      if (p == null) out.push(el('div', 'shm-diary off', T('pageNotMine')));
+      else if (p === 'story') out.push(el('div', 'shm-diary', STORY_PAGE));
+      else out.push(el('div', 'shm-diary', `그 아이 이름의 ${i ? '둘째' : '첫'} 글자는 ${RIDDLE[p]}에서 따왔다.`));
+    });
+    if (c.born) out.push(el('div', 'shm-diary', `그 아이는 ${DAYS[c.born.day]}요일에 태어났다.`));
+    return out;
+  }
+  function nameBoard(c) {
+    const tiles = c.diary.tiles;
+    const used = local.blocks.flat().filter((x) => x != null);
+    const tb = el('div', 'shm-tiles');
+    tiles.forEach((j, i) => {
+      const b = button(local.tile === i ? 'on' : used.includes(i) ? 'used' : null, j, () => { if (!used.includes(i)) { local.tile = i; api.redraw(); } });
+      tb.append(b);
+    });
+    const board = el('div', 'shm-name');
+    local.blocks.forEach((blk, s) => {
+      const d = el('div');
+      const shown = blk.map((i) => (i == null ? '' : tiles[i]));
+      d.append(el('b', null, shown[0] && shown[1] ? compose(shown) || '?' : ''));
+      blk.forEach((i, part) => {
+        const b = button(null, i == null ? ['초', '중', '종'][part] : tiles[i], () => {
+          if (local.tile != null) { blk[part] = local.tile; local.tile = null; } else blk[part] = null;
+          api.redraw();
+        });
+        if (i == null) b.style.color = '#c9b98a';
+        d.append(b);
+      });
+      board.append(d);
+    });
+    const go = button('primary', T('setName'), async () => {
+      const blocks = local.blocks.map((b) => b.map((i) => (i == null ? '' : tiles[i])).filter((x, k) => k < 2 || x));
+      const d = await act('name', { blocks });
+      if (d.right === false) api.toast('… ' + T('nameWrong'));
+      else if (d.right) scare();
+    });
+    go.disabled = local.blocks.some((b) => b[0] == null || b[1] == null);
+    return [hint('🪧 ' + T('nameHow')), tb, board, row(go)];
+  }
+  function candles(c) {
+    const g = el('div', 'shm-candles');
+    FIVE.forEach((f) => {
+      const on = local.candles.includes(f.color) || c.born?.lit;
+      const b = button(on ? 'lit' : null, f.hanja, () => {
+        if (c.born?.lit || local.candles.includes(f.color)) return;
+        local.candles.push(f.color);
+        api.redraw();
+      });
+      b.style.background = FLAG_HEX[f.color];
+      b.style.color = f.color === 'white' || f.color === 'yellow' ? '#2a1712' : '#fff';
+      g.append(b);
+    });
+    if (c.born?.lit) return [g, hint('🕯️ ' + T('litGoYard'))];
+    const go = button('primary', T('candlesDone'), async () => {
+      const d = await act('candles', { order: local.candles });
+      if (d.right === false) api.toast('💨 ' + T('candlesOut'));
+      else api.toast('🕯️ ' + T('litGoYard'));
+      local.candles = [];
+    });
+    go.disabled = local.candles.length !== 5;
+    return [hint('🕯️ ' + T('candlesHow')), g, row(button(null, T('again'), () => { local.candles = []; api.redraw(); }), go)];
+  }
+  function cycleLines(c) {
+    if (!c.born) return [];
+    const d = el('div', 'esc-table');
+    c.born.lines.forEach((x) => { const r = el('div'); r.append(el('span', null, x == null ? '……' : CYCLE[x])); d.append(r); });
+    return [hint('📖 ' + T('tornPage')), d];
+  }
+  function scare() {
+    if (local.scared) return;
+    local.scared = true;
+    const s = el('div', 'shm-scare');
+    s.append(face());
+    document.body.append(s);
+    api.game.sfx?.bump?.();
+    setTimeout(() => s.remove(), 1700);
+  }
+
+  const ready = (k) => api.ready(k);
+  const holds = (id, r) => {
+    const c = r.clue || {}, D = r.done;
+    switch (id) {
+      case 'calendar': return [calendar(c.calendar.start)];
+      case 'fortuneTable': return [notes(c), ...(ready(0) ? api.lock({ k: 0, min: 4, max: 4 }) : [hint('✓ ' + T('drawerOpen'))])];
+      case 'zodiac': return [ring()];
+      case 'sticks': return ready(1) ? sticks() : has(D, 1) ? [hint('✓ ' + T('sticksDone'))] : [hint(T('sticksLater'))];
+      case 'wardrobe': return has(D, 1) ? [hint('✓ ' + T('wardrobeOpen'))] : [hint('🔒 ' + T('wardrobeShut'))];
+      case 'shrineDoor':
+        if (!has(D, 1)) return [hint('🔒 ' + T('doorDial'))];
+        return ready(2) ? [hint('🔒 ' + T('doorDial')), ...api.lock({ k: 2, min: 3, max: 3, keys: NUMS.slice(0, 9).map((h, i) => [String(i + 1), h]) })] : [hint('✓')];
+      case 'generals': return generals(c);
+      case 'compass': return compass(c);
+      case 'flags': return ready(3) ? flags(c, r) : has(D, 3) ? [hint('✓ ' + T('flagsStand'))] : [];
+      case 'book': return [hourTable(), ...cycleLines(c)];
+      case 'chest': return ready(5) ? [hint('🔒 ' + T('chestLock')), ...api.lock({ k: 5, min: 6, max: 6 })] : has(D, 5) ? [hint('✓ ' + T('chestOpen'))] : [hint('🔒 ' + T('chestLock'))];
+      case 'bell': return ready(6) ? bell() : has(D, 6) ? [hint('✓ ' + T('bellDone'))] : [];
+      case 'altar': return ready(9) || has(D, 8) ? candles(c) : has(D, 3) ? [hint('✓ ' + T('altarDrawer'))] : [];
+      case 'mirror': return has(D, 8) ? [hint('🪞 ' + T('mirrorAfter'))] : [];
+      case 'diary': return has(D, 7) ? diary(c) : has(D, 5) ? [hint('🔒 ' + T('diaryLocked'))] : [];
+      case 'tablet': return ready(8) && c.diary ? nameBoard(c) : has(D, 8) ? [hint('🪧 ' + T('nameSet'))] : [];
+      case 'circle': return has(D, 8) ? [hint('⭕ ' + T('circleHow'))] : [];
+      default: return [];
+    }
+  };
+  // On looking in: searching the room (charm pieces, what moved, the shoes).
+  const look = async (id, r) => {
+    const D = r.done;
+    const try1 = (CHARM_PROPS.includes(id) && has(D, 1)) || (MOVE_PROPS.includes(id) && has(D, 3)) || (SHOE_SPOTS.includes(id) && has(D, 6) && !has(D, 7));
+    if (!try1 || (r.clue?.found || []).includes(id)) return SHOE_SPOTS.includes(id) && has(D, 6) ? '👞 ' + T('grownShoes') : null;
+    const d = await api.act('search', { prop: id });
+    if (!d.got) return SHOE_SPOTS.includes(id) ? '👞 ' + T('grownShoes') : MOVE_PROPS.includes(id) ? T('inPlace') : null;
+    api.game.sfx?.reveal?.();
+    if (d.piece === 'charm') return '🧩 ' + T('foundCharm', { n: (r.clue?.charm?.pieces || 1) + 1 }) + ' ' + T('checkBag');
+    if (d.piece === 'slip') return '📜 ' + T('foundSlip') + ' ' + T('checkBag');
+    if (d.key) return '🗝️ ' + T('foundKey') + ' ' + T('checkBag');
+    return null;
+  };
+
+  // --- The bag ------------------------------------------------------------------
+  const bag = (r, item) => {
+    const c = r.clue, D = r.done;
+    if (!c) return false;
+    let any = false;
+    const add = (...a) => { item(...a); any = true; };
+    if (has(D, 0)) add('📒', 'clients', clients(c));
+    if (has(D, 0)) add('📷', 'photo', ...(has(D, 3) ? [photo(c, api.layout()), hint(T('photoHow'))] : [hint(T('photoLater'))]));
+    if (has(D, 1) && !has(D, 2)) add('🧧', 'charm', ...charm(c));
+    if (has(D, 1)) add('🔥', 'matches', hint(T('matches')));
+    if (has(D, 3)) add('🪭', 'fan', ...fan(c));
+    if (has(D, 3) && !has(D, 5)) add('📜', 'slip', slip(c));
+    if (has(D, 5)) add('📕', 'diary', ...(has(D, 7) ? diary(c) : [hint('🔒 ' + T('diaryLocked'))]));
+    if (has(D, 5) && !has(D, 8)) add('📜', 'slip', slip(c));
+    return any;
+  };
+
+  // --- The doors and the circle ---------------------------------------------------
+  const near = (p, q, d) => Math.hypot(p.x - q.x, p.z - q.z) < d;
+  const action = (p, r, L) => {
+    const D = r.done;
+    if (!has(D, 2) && p.z > L.walls[1] && near(p, { x: 0, z: L.walls[1] }, 2.0)) return { key: 'shm-door1', label: '🔒 ' + T('doorShut'), run: () => api.toast(T('doorDial')) };
+    if (!has(D, 6) && p.z > L.walls[2] && p.z < L.walls[1] && near(p, { x: 0, z: L.walls[2] }, 2.0)) return { key: 'shm-door2', label: '🔒 ' + T('doorShut'), run: () => api.toast(T('door2Shut')) };
+    if (ready(9) && r.clue?.born?.lit && near(p, L.circle, L.circle.r)) {
+      const standing = r.clue.born.standing || [];
+      return { key: 'shm-stand-' + standing.length, label: '⭕ ' + T('stand'), run: async () => {
+        const d = await api.act('stand');
+        if (!d.open) api.toast(T(r.n > 1 ? 'standWait' : 'standHold'));
+      } };
+    }
+    return null;
+  };
+
+  // --- What the room shows ---------------------------------------------------------
+  const dress = (b, r, { playing, now }) => {
+    const c = r?.clue, D = r?.done || 0;
+    if (r?.state === 'clear') { b.set({ open: [true, true, true], wardrobe: true, chest: true, drawer: true, dark: false, lit: 5, moved: false, shoeStep: 0, out: Date.now() >= local.gateAt, burnt: true }); return; }
+    if (!playing || !c) { b.set({ open: [false, false, false], wardrobe: false, chest: false, drawer: false, dark: false, flags: {}, lit: 0, moved: false, shoeStep: 0, out: false, burnt: false }); return; }
+    // The flags just stood: the candles go out for a breath, and things move in the dark.
+    if (has(D, 3) && !has(local.lastDone, 3) && local.lastDone >= 0) { local.darkUntil = now + 3200; api.game.sfx?.bump?.(); }
+    local.lastDone = D;
+    const me = api.atMe();
+    b.set({
+      open: [me.z > b.layout.walls[0] - 0.9, has(D, 2), has(D, 6)],
+      wardrobe: has(D, 1), chest: has(D, 5), drawer: has(D, 0),
+      dark: now < local.darkUntil,
+      flags: has(D, 3) ? Object.fromEntries(FIVE.map((_, i) => [i, c.shrine?.flags?.[i] ?? SLOTS.length - 1])) : c.shrine?.flags || {},
+      lit: c.born?.lit || has(D, 9) ? 5 : 0,
+      moved: has(D, 3) && now >= local.darkUntil,
+      movedIds: c.movedIds || [],
+      shoeSpot: c.shoes?.spot || null,
+      shoeStep: has(D, 7) ? 0 : c.shoes?.step || 0,
+      out: false, burnt: false,
+    });
+    // The child's shoes come a step closer when nobody is near them (the leader's game sends it, every 40 s).
+    if (r.leader && has(D, 6) && !has(D, 7) && now - local.shoeAt > 40000) {
+      local.shoeAt = now;
+      const watched = [me, ...api.peers()].some((q) => q.z < b.layout.walls[2] && q.z > -12);
+      if (!watched && local.shoeAt) api.act('shoe');
+    }
+  };
+
+  const solved = (k) => {
+    const words = { 0: 'got.0', 1: 'got.1', 2: 'got.2', 3: 'got.3', 5: 'got.5', 6: 'got.6', 7: 'got.7', 8: 'got.8' };
+    if (words[k]) { api.game.sfx?.reveal?.(); api.toast('✓ ' + T(words[k])); return true; }
+    return false;
+  };
+  const HINT_AT = { 0: ['calendar', 'fortuneTable'], 1: ['zodiac', 'sticks'], 2: ['shrineDoor'], 3: ['generals', 'compass', 'flags'], 4: MOVE_PROPS.slice(0, 4), 5: ['book', 'chest'], 6: ['bell'], 7: SHOE_SPOTS, 8: ['diary', 'tablet'], 9: ['book', 'altar', 'circle'] };
+  const hintProps = (k, level, r) => (k === 4 && level >= 2 ? r.clue?.movedIds || [] : k === 7 && level >= 2 ? [r.clue?.shoes?.spot].filter(Boolean) : HINT_AT[k] || []);
+  const reveal = (k, a) => {
+    const show = (text) => el('div', 'esc-read', text);
+    if (k === 1) return show(a.map((n) => NUMS[n - 1]).join(' · '));
+    if (k === 2) return show([...String(a)].map((d) => NUMS[+d - 1]).join(' '));
+    if (k === 3) return show(a.map((s, i) => `${COLOR_KO[FIVE[i].color]}→${['⬇', '⬅', '⬆', '➡', '⏺'][s]}`).join(' '));
+    if (k === 4) return show(a.map((id) => T('prop.' + id + '.short')).join(', '));
+    if (k === 6) return show(a.join(' · '));
+    if (k === 7) return show('👟 ' + (SHOE_SPOTS.indexOf(a) + 1));
+    if (k === 9) return show(a.map((c) => COLOR_KO[c]).join(' → '));
+    return show(Array.isArray(a) ? a.join(' ') : String(a ?? ''));
+  };
+  // Music: a low drone and a far drum; in the last five minutes the drum hurries.
+  const tune = {
+    id: 'escape-shaman', bpm: 60, swing: 1,
+    chords: [[45, 52, 57, 60], [44, 51, 56, 59], [45, 52, 57, 60], [41, 48, 53, 56]], pad: true,
+    bass: [33, 32, 33, 29], bassHits: [[0, 0, 3.6]],
+    kick: [0], snare: [], rim: [6], hat: null,
+    scale: [57, 59, 60, 64, 65, 69], melodyFrom: 8, melody: 0.18, lead: 'bell',
+  };
+  const rush = {
+    id: 'escape-shaman-rush', bpm: 118, swing: 1,
+    chords: [[45, 48, 52, 57], [44, 48, 51, 56], [45, 48, 52, 57], [46, 49, 53, 58]],
+    bass: [33, 32, 33, 34], octaveBass: true,
+    kick: [0, 2, 4, 6], snare: [], rim: [3, 7], hat: null,
+    scale: [57, 58, 60, 64, 65], melodyFrom: 16, melody: 0.2, lead: 'pluck',
+  };
+  // Out: the paper burns on the circle, a rooster, and the gate swings open; then the result.
+  const finale = (done) => {
+    local.gateAt = Date.now() + 2400;
+    const b = api.built?.();
+    b?.set({ burnt: true, out: false, lit: 5 });
+    api.game.sfx?.reveal?.();
+    api.toast('🔥 ' + T('burnPaper'));
+    setTimeout(() => { b?.set({ out: true }); api.game.sfx?.door?.(); }, 2400);
+    setTimeout(done, 4600);
+  };
+  return { holds, look, bag, action, dress, solved, hintProps, reveal, tune, rush, finale };
+}
+
+// (tests: the name a set of blocks makes)
+export const nameFrom = (blocks) => blocks.map((b) => compose(b) || '?').join('');
+export { jamo, ANIMALS };

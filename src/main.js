@@ -247,6 +247,8 @@ import { createRoomTips } from './game/tips.js';
 import { parseTaxi } from './core/taxi-share.js';
 import { createDecor } from './game/decor.js';
 import { createBodyPillow } from './game/body-pillow.js';
+import { createUmbrella } from './game/umbrella.js';
+import { UMBRELLAS, umbrellaId } from './data/umbrellas.js';
 import { createClubs } from './game/clubs.js';
 import { createMusicCafe } from './game/music-cafe.js';
 import { createCarolMusic } from './game/carol-music.js';
@@ -2235,7 +2237,7 @@ const shop = new ShopUI({
     },
   },
   timedLeft: (id) => (ITEMS[id]?.secs && inventory.has(id) ? { days: timedWear.left(id), more: timedWear.canExtend(id) } : null), // (a Christmas piece: days left, and may it get 7 more)
-  hasUmbrella: () => hasUmbrella(),
+  hasUmbrella: (product) => hasUmbrella(product),
   onUmbrella: (product) => buyUmbrella(product),
   onOutfit: (product) => outfitAction(product.item || product.outfit),
   onRent: (product) => rentHanbok(product),
@@ -2617,24 +2619,29 @@ function drink() {
 }
 $('drink-btn').onclick = drink;
 
-// Umbrella (from the convenience store): opens by itself outdoors on foot
-// when it rains or snows. Rain and snow slow walking and cycling a little;
+// Umbrella (from the convenience store): outdoors on foot when it rains or
+// snows, its ☂️ button opens it (game/umbrella.js). Rain and snow slow walking and cycling a little;
 // the umbrella keeps most of that off on foot.
 const UMB_KEY = 'mk.umbrella';
 // The umbrella lives in the bag (it used to be a flag of its own: move it in).
 try {
   if (localStorage.getItem(UMB_KEY)) { bag.add({ kind: 'umbrella' }); localStorage.removeItem(UMB_KEY); }
 } catch { /* storage blocked */ }
-const hasUmbrella = () => bag.has('umbrella');
-// Seated too (a bench in the rain), but not under a parasol, lying down, or in a bumper car or duck boat.
-const umbrellaOpen = () => hasUmbrella() && outdoors() && !riding && !(seated && (seated.parasol || seated.lie || seated.bumper != null || seated.duck != null)) && WET.has(weather.kind); // (on a Han River park's lawn too)
+const umbrella = createUmbrella({
+  bag, wet: () => WET.has(weather.kind),
+  can: () => outdoors() && !riding && !(seated && (seated.parasol || seated.lie || seated.bumper != null || seated.duck != null)) && WET.has(weather.kind), // (on a Han River park's lawn too)
+});
+const hasUmbrella = (product) => umbrella.has(product?.style);
+let umbrellaUp = null; // the open one's style (set once a frame by umbrella.update())
+const umbrellaOpen = () => umbrellaUp;
 const wxSpeed = () => (mode !== 'street' || isCar(riding) ? 1 : weatherSpeed(weather.kind, { bike: !!riding, umbrella: umbrellaOpen() }));
 function buyUmbrella(product) {
-  if (hasUmbrella()) return;
+  if (hasUmbrella(product)) return;
   if (bag.full) { shop.toast(fmt(L(BAG_TEXT.full), { cap: bag.cap })); return; }
   const cost = product.coins || 5000;
   if (!wallet.spend(cost, { name: product.name, at: interior?.store.name })) { shop.toast(t('pet.noCoins', { n: cost - wallet.coins })); return; }
-  bag.add({ kind: 'umbrella' });
+  bag.add(umbrellaId(product.style) === 'blue' ? { kind: 'umbrella' } : { kind: 'umbrella', u: product.style });
+  umbrella.choose(product.style); // (the new one is the one you use)
   refreshWallet();
   shop.toast(L(UMB_TEXT.bought));
   shop.openProduct(product); // the button now says you have one
@@ -2643,12 +2650,11 @@ if (held) setHeld(held);
 if (held?.kind === 'book') bag.removeKind('book'); // one library book out at a time: the one in hand
 
 // Put what's in my hand into the bag, and take things back out.
-const UMB_DESC = { en: 'Opens by itself outdoors when it rains or snows.', ko: '밖에서 비나 눈이 오면 저절로 펴져요.', ja: '外で雨や雪が降ると自動で開きます。', zh: '在外面下雨或下雪时会自动撑开。' };
-const UMB_NAME = { en: 'Umbrella', ko: '우산', ja: '傘', zh: '雨伞' };
+const UMB_DESC = { en: 'Outdoors in rain or snow, tap ☂️ to open it.', ko: '밖에서 비나 눈이 오면 ☂️ 버튼으로 펴요.', ja: '外で雨や雪のとき、☂️ で開きます。', zh: '在外面下雨或下雪时，点 ☂️ 撑开。' };
 const BOOK_DESC = { en: 'Hold it and sit down to read.', ko: '손에 들고 앉으면 읽을 수 있어요.', ja: '手に持って座ると読めます。', zh: '拿在手上坐下就能读。' };
 const DRINK_DESC = { en: '{n} sips left.', ko: '{n}모금 남았어요.', ja: '残り{n}口。', zh: '还剩{n}口。' };
 function describeEntry(e) {
-  if (e.kind === 'umbrella') return { emoji: '☂️', name: L(UMB_NAME), desc: L(UMB_DESC), canHold: false };
+  if (e.kind === 'umbrella') { const u = UMBRELLAS[umbrellaId(e.u)]; return { emoji: u.emoji, name: L(u.name), desc: L(UMB_DESC), canHold: false }; }
   if (e.kind === 'duckmold') return { emoji: '🦆', name: L(SNOW_LABELS.moldName), desc: L(SNOW_LABELS.moldDesc), canHold: true };
   if (e.kind === 'ginkgo') return describeNuts(e, t);
   if (e.kind === 'book') {
@@ -2705,7 +2711,7 @@ const bagUi = new BagUI({
     if (e) setHeld(e);
   },
   onDrop: (i) => bag.take(i),
-  more: (e, done, redraw) => wrapGifts?.actions(e, done, redraw) || [],
+  more: (e, done, redraw) => (e.kind === 'umbrella' ? umbrella.actions(e, redraw) : wrapGifts?.actions(e, done, redraw) || []),
   seasoning: () => dishUpgrade.seasoning(), // 🧂 in the food tab
   extra: () => {
     refreshItems();
@@ -3126,12 +3132,26 @@ const danceAcademy = lazyPanel(() => import('./game/dance-academy.js').then(({ c
   get interior() { return interior; }, get wallet() { return wallet; }, get sfx() { return sfx; }, get me() { return me; }, get clerk() { return clerk; }, get net() { return net; },
   cloud, refreshWallet, toast: (msg) => shop.toast(msg), pulse: () => clubPulse(), isOp: () => onlineOp || !!testRoom,
 })));
+// Screen golf (game/screen-golf.js): nine virtual holes at a bay. Downloaded
+// when you walk into a screen golf room.
+const screenGolf = lazyPanel(() => import('./game/screen-golf.js').then(({ createScreenGolf }) => createScreenGolf({
+  get interior() { return interior; }, get wallet() { return wallet; }, get sfx() { return sfx; }, get clerk() { return clerk; }, camera,
+  toast: (msg) => shop.toast(msg),
+})), { action: () => null, playing: false });
 // Escape rooms (game/escape-room.js): the Euljiro basement. Downloaded when
 // you walk into the escape café.
 const escapeRoom = lazyPanel(() => import('./game/escape-room.js').then(({ createEscapeRoom }) => createEscapeRoom({
   get interior() { return interior; }, get wallet() { return wallet; }, get sfx() { return sfx; }, get music() { return music; }, get cam() { return cam; }, get me() { return me; }, get clerk() { return clerk; },
   cloud, refreshWallet, toast: (msg) => shop.toast(msg), isOp: () => onlineOp || !!testRoom,
   give: (id) => givePrize(id), has: (id) => inventory.has(id), warp: (x, z, ry) => moveMeTo(activeScene, x, z, ry),
+  peers: () => [...others.players.values()].filter((o) => !o.hidden).map((o) => ({ name: o.name, x: o.ch.root.position.x, z: o.ch.root.position.z })),
+  // Who I see in there: everyone at the desk, only my own team (key) once a game runs.
+  netRoom(key) {
+    const store = interior?.store;
+    if (store?.workshop !== 'escape' || !lastJoin) return;
+    const room = `${roomId}-${store.id}${key ? '-' + key : ''}`;
+    if (lastJoin[0] !== room) joinRoom(room, lastJoin[1]);
+  },
 })), { action: () => null });
 // What you can ride: the share bike always, plus owned vehicles.
 const RIDES = [
@@ -3459,6 +3479,7 @@ function enterStore(item, walkIn = null) {
   if (store.genre) enterClub(store.genre);
   if (store.workshop === 'dance') danceAcademy.enter();
   if (store.workshop === 'escape') escapeRoom.enter();
+  if (store.workshop === 'golf') screenGolf.ready();
   if (store.workshop === 'livecafe') liveStage.enter();
   const quiet = store.category === 'library';
   const museum = store.category === 'museum';
@@ -3698,6 +3719,7 @@ function leaveStore(walkOut = false) {
   leaveClub();
   if (danceAcademy.loaded) danceAcademy.leave();
   if (escapeRoom.loaded) escapeRoom.leave();
+  if (screenGolf.loaded) screenGolf.leave();
   // Every name tag and bubble this room put on screen goes with it (Another
   // Land's ride attendants and guests, the bar regulars, the yoga class),
   // or they'd hang over the street where they last stood.
@@ -4422,10 +4444,13 @@ function setActionLabel(label, choices = 0) {
 
 // The chooser: when several actions are in reach at once, a tap on the
 // action button (or E) lists them all above it. Tap one, or press its number.
-const chooser = { open: false, sig: '', pick: 0 };
+// A choice with sub (my pet: pat + its tricks) opens its own list in place.
+const chooser = { open: false, sig: '', pick: 0, sub: null };
+const chooserOpts = () => (chooser.sub ? action?.opts?.find((o) => o.gid === chooser.sub)?.sub : action?.opts);
 function closeChooser() {
   if (!chooser.open) return;
   chooser.open = false;
+  chooser.sub = null;
   chooser.sig = '';
   $('action-menu').hidden = true;
   $('action-btn').setAttribute('aria-expanded', 'false');
@@ -4435,11 +4460,13 @@ function toggleChooser() {
   if (!action?.opts) return;
   chooser.open = true;
   chooser.pick = 0;
+  chooser.sub = null;
   $('action-btn').setAttribute('aria-expanded', 'true');
   syncChooser();
 }
 function runChoice(i) {
-  const o = action?.opts?.[i];
+  const o = chooserOpts()?.[i];
+  if (o?.sub) { chooser.sub = o.gid; chooser.pick = 0; chooser.sig = ''; syncChooser(); return; }
   closeChooser();
   if (!o) return;
   o.run();
@@ -4449,9 +4476,9 @@ function runChoice(i) {
 // choices change, and close it when only one (or none) is left.
 function syncChooser() {
   if (!chooser.open) return;
-  const opts = action?.opts;
+  const opts = chooserOpts();
   if (!opts) { closeChooser(); return; }
-  const sig = action.key + '\0' + getLanguage();
+  const sig = action.key + '\0' + chooser.sub + '\0' + getLanguage();
   if (sig === chooser.sig) return;
   // Keep the same choice highlighted when the list shifts under it.
   const was = chooser.keys?.[chooser.pick];
@@ -4462,7 +4489,7 @@ function syncChooser() {
   menu.innerHTML = '';
   const head = document.createElement('p');
   head.className = 'action-menu-head';
-  head.textContent = L(CHOOSER_TEXT);
+  head.textContent = chooser.sub ? action.opts.find((o) => o.gid === chooser.sub).label.replace(/ ▸$/, '') : L(CHOOSER_TEXT);
   menu.append(head);
   opts.forEach((o, i) => {
     const b = document.createElement('button');
@@ -4509,7 +4536,7 @@ addEventListener('keydown', (e) => {
   if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target?.isContentEditable) return;
   const n = /^Digit([1-9])$/.exec(e.code)?.[1] || /^Numpad([1-9])$/.exec(e.code)?.[1];
   let used = true;
-  if (n && action?.opts?.[n - 1]) runChoice(n - 1);
+  if (n && chooserOpts()?.[n - 1]) runChoice(n - 1);
   else if (e.code === 'ArrowUp') highlightChoice(chooser.pick - 1);
   else if (e.code === 'ArrowDown') highlightChoice(chooser.pick + 1);
   else if (e.code === 'KeyE' || e.code === 'Enter' || e.code === 'Space') { if (!e.repeat) runChoice(chooser.pick); }
@@ -4520,7 +4547,7 @@ addEventListener('keydown', (e) => {
 onLanguageChange(() => { chooser.sig = ''; });
 // Space is also the karaoke tap and the key for a focused button, so only
 // treat it as "act" when no game or sheet is taking keys.
-const spaceBusy = () => { try { return [basketUi, ...Object.values(folkYard.uis), pochaUi, jobUi, karaokeUi, runwayUi, photoUi, clawUi, battingUi, bowlingUi, climbUi, aimUi, fightUi, galleryUi, hauntUi, dartsUi, duckUi, emblemUi, infoUi, saunaUi, gymUi, bookUi, academyUi, boardUi, loveLockUi, wishUi, templeLanterns.ui, squareTree, bukchonUi, orderUi, grillTable, fishingUi, marketUi, fishBait.ui, dishUpgrade.ui, farm.ui, seedShop.ui, resaleUi, usedFurnUi, potatoMarket, ramenUi, kimchiUi, japchaeUi, kimbapUi, tteokUi, bibimbapUi, kimchiSellUi, tarot.tarotUi, counterUi, bagUi, dexUi, recipes.ui, fishBookUi, farmLogUi, escapeBook, stampUi, museumUi, boardGames.panel, weeklyTitles.ui].some((g) => g?.open)
+const spaceBusy = () => { try { return [basketUi, ...Object.values(folkYard.uis), pochaUi, jobUi, karaokeUi, runwayUi, photoUi, clawUi, battingUi, bowlingUi, climbUi, aimUi, fightUi, galleryUi, hauntUi, dartsUi, duckUi, emblemUi, infoUi, saunaUi, gymUi, bookUi, academyUi, boardUi, loveLockUi, wishUi, templeLanterns.ui, squareTree, bukchonUi, orderUi, grillTable, fishingUi, marketUi, fishBait.ui, dishUpgrade.ui, farm.ui, seedShop.ui, resaleUi, usedFurnUi, potatoMarket, ramenUi, kimchiUi, japchaeUi, kimbapUi, tteokUi, bibimbapUi, kimchiSellUi, tarot.tarotUi, counterUi, bagUi, dexUi, recipes.ui, fishBookUi, farmLogUi, escapeBook, stampUi, museumUi, boardGames.panel, weeklyTitles.ui, screenGolf].some((g) => g?.open)
   || !$('map-panel').hidden || !$('settings-panel').hidden || !$('notes-panel').hidden || helpBook.open; } catch { return true; } };
 addEventListener('keydown', (e) => {
   if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target?.isContentEditable) return;
@@ -7306,7 +7333,7 @@ function moreActions(p, door) {
   hi5s();
   if (interior.dome) { const sb = ballparkCams.scoreAct(); if (sb) out.push(sb); } // Modu Ballpark: 📊 Scoreboard up close
   const im = infoMissionAct(p); if (im) out.push(im);
-  for (const pet of (interior.pets?.list || []).filter((q) => Math.hypot(p.x - q.root.position.x, p.z - q.root.position.z) < 1.6 + interior.pets.radius)) { out.push(petAct(pet, p)); if (pet.adopt && !inventory.has(pet.adopt)) out.push(adoptAct(pet)); if (myPetHere(pet)) { petBond().catch(() => {}); out.push(...(petBondLoaded?.homeActs(pet) || [])); } }
+  for (const pet of (interior.pets?.list || []).filter((q) => Math.hypot(p.x - q.root.position.x, p.z - q.root.position.z) < 1.6 + interior.pets.radius)) { if (myPetHere(pet)) petBond().catch(() => {}); out.push(petEntry(pet, p)); if (pet.adopt && !inventory.has(pet.adopt)) out.push(adoptAct(pet)); }
   if (interior.store?.adopt) out.push(...counterAdopts(p).filter((a) => !out.some((o) => o.key === a.key)));
   const seat = nearestSeat(p);
   if (seat) out.push(sitAct(seat));
@@ -7341,6 +7368,8 @@ const adoptAct = (pet) => ({ key: 'adopt:' + pet.adopt, label: '🏡 ' + fmt(L(A
 } });
 const petAct = (pet, p) => ({ key: 'pet:' + pet.name + (myPetHere(pet) ? ':' + (petBondLoaded?.label(pet.mine) || '') : ''), label: '🐾 ' + t('pet.pat', { name: Pets.label(pet) }) + (myPetHere(pet) && petBondLoaded ? ' · ' + petBondLoaded.label(pet.mine) : ''), // (my own pet at home: how close we are, game/pet-bond.js)
   run: () => { interior.pets.pet(pet, p.x, p.z); showBubble(myLabel, $('labels'), '😻'); missionEvent('pet'); if (myPetHere(pet)) petBond().then((b) => b.add(pet.mine, 'pat'), () => {}); } });
+// My own pet at home that knows tricks: one button with its own list (pat + tricks, game/pet-bond.js homeMenu).
+const petEntry = (pet, p) => (myPetHere(pet) && petBondLoaded?.homeMenu(pet, petAct(pet, p), Pets.label(pet))) || petAct(pet, p);
 const myPetHere = (pet) => !!pet.mine && !!decorGame.decor && !decorGame.decor.guest;
 const sitAct = (seat) => (seat.cushion // a dharma hall's cushion: sit on the floor facing the Buddhas (core/dharma-hall.js)
   ? { key: 'sit', label: '🪷 ' + t('shop.sit'), run: () => sitDown({ ...seat, lie: false }) }
@@ -7651,6 +7680,8 @@ function updateAction(p, tSec) {
       next = { key: 'resale', label: '♻️ ' + L(roomKit().RESALE_TEXT.open), run: () => { clerk.ch.wave(); resaleUi.show(); } };
     } else if (interior.store.workshop === 'escape' && escapeRoom.action(p)) { // the escape room's desk, clues, locks and levers
       next = escapeRoom.action(p);
+    } else if (interior.store.workshop === 'golf' && screenGolf.action(p)) { // screen golf: the desk and the free mats
+      next = screenGolf.action(p);
     } else if (interior.store.workshop === 'dance' && clerk && Math.hypot(p.x - clerk.ch.root.position.x, p.z - clerk.ch.root.position.z) < 3) {
       next = { key: 'dance', label: '💃 ' + t('dance.open'), run: () => { clerk.ch.wave(); if (!danceAcademyOpen()) { shop.toast(t('dance.soon')); return; } danceAcademy.openDesk(); } };
     } else if (interior.store.usedFurniture && clerk && Math.hypot(p.x - clerk.ch.root.position.x, p.z - clerk.ch.root.position.z) < 2.6) {
@@ -7703,7 +7734,7 @@ function updateAction(p, tSec) {
     } else if (clerk && Math.hypot(p.x - clerk.ch.root.position.x, p.z - clerk.ch.root.position.z) < 2.2) {
       next = { key: 'clerk', label: '👋 ' + t('npc.hi', { name: clerk.name }), run: () => { clerk.ch.wave(); const lines = PHRASES[interior?.store.workshop === 'photo-show' ? 'photoshow' : ['library', 'school', 'museum', 'memorial', 'culture'].includes(interior?.store.category) ? interior.store.category : 'shop']; say(clerk, $('labels'), lines[Math.floor(Math.random() * lines.length)]); } };
     } else if (interior.pets?.nearest(p.x, p.z)) {
-      next = petAct(interior.pets.nearest(p.x, p.z), p);
+      next = petEntry(interior.pets.nearest(p.x, p.z), p);
     } else if (hi5Target(p)) {
       next = hi5Action(hi5Target(p));
     } else if (decorGame.plantAct(p)) { // a pot plant at home: water it (game/decor.js)
@@ -7747,6 +7778,7 @@ function updateAction(p, tSec) {
     const seen = new Set(), opts = [];
     for (const o of [next, ...moreActions(p, door)]) if (o && !seen.has(o.key) && opts.length < MAX_CHOICES) { seen.add(o.key); opts.push(o); }
     if (next?.now) next = opts[0]; // (watering a plant: at once, no list to pick from. Yozi 2026-11-21)
+    else if (opts.length === 1 && opts[0].sub) next = { key: 'pick:' + opts[0].key, label: opts[0].label.replace(/ ▸$/, ''), opts: opts[0].sub, run: () => toggleChooser() }; // (only my pet here: its own list straight away)
     else if (opts.length > 1) next = { key: 'pick:' + opts.map((o) => o.key).join('|'), label: opts[0].label, opts, run: () => toggleChooser() };
     else next = opts[0] || null;
   }
@@ -7891,7 +7923,7 @@ renderer.setAnimationLoop((now) => {
     }
   } else moveRef.stick = null;
   if (manualCamT > 0) moveRef.yaw = cam.yaw; // the player is steering the view
-  const canSteer = !seated && !arcadeGame.camOn() && !ride && !namsanCable.busy && !boatTaxi.busy && !sky.busy && !heli.busy && riding !== 3 && !firstPerson.active() && !beauty.beautyCam && !hatWorkshop.hatDraft && !fishCam && !runwayCam && !(runwayUi.walking && mode === 'store');
+  const canSteer = !seated && !screenGolf.playing && !arcadeGame.camOn() && !ride && !namsanCable.busy && !boatTaxi.busy && !sky.busy && !heli.busy && riding !== 3 && !firstPerson.active() && !beauty.beautyCam && !hatWorkshop.hatDraft && !fishCam && !runwayCam && !(runwayUi.walking && mode === 'store');
   const stickTurning = touchSteer.turn(dt, mx, my, canSteer);
   if (stickTurning) moveRef.yaw = cam.yaw; // (walk where the turning view faces)
   firstPerson.steer(moveRef); // (first person: always where you look)
@@ -8090,6 +8122,7 @@ renderer.setAnimationLoop((now) => {
   boardGames.camera(dt); // (a card game at a café table: in your eyes at your chair)
   grillTable.camera(dt); // (grilling: looking down over the table)
   arcadeGame.camera(dt); // (playing darts or bowling: at the throw line or behind the ball)
+  if (screenGolf.playing) screenGolf.camera(dt); // (screen golf: behind the ball on the virtual hole)
   surgeryView(); // (on the operating table: in your eyes, looking up at the team)
   if (ride?.kind === 'coaster') coasterCamera(dt); // (its own view: behind you on the track, or your seat)
   else if (ride?.pose) {
@@ -8098,7 +8131,8 @@ renderer.setAnimationLoop((now) => {
     if (THRILL_RIDES.has(ride.kind)) rideThrill.update(dt, ride.kind, rideClock(), rideFxSoft, ride.view === 'first'); // (the swing's and the drop's speed)
   }
   const tSec = timer.getElapsed();
-  me.setUmbrella(umbrellaOpen());
+  umbrellaUp = umbrella.update();
+  me.setUmbrella(umbrellaUp);
   if (!outdoors()) snowUniform.value = 0; // (no snow indoors, even on a material the street shares; a Han River park's lawn is outdoors)
   else if (snowUniform.value > 0 && tSec > snowCoverAt) { coverScene(scene); snowCoverAt = tSec + 10; }
   if (mode === 'street') {
@@ -8211,7 +8245,7 @@ renderer.setAnimationLoop((now) => {
     if (heldKind()) st.hd = heldKind();
     if (me.activityName) st.ac = me.activityName;
     if (boardGames.playing) st.bg = boardGames.playing; // in a board game: others see 🎲 over our head
-    if (umbrellaOpen()) st.um = 1;
+    if (umbrellaOpen()) st.um = UMBRELLAS[umbrellaOpen()].net; // (its pattern: data/umbrellas.js)
     if (petCare.pet && !petIndoors()) st.pt = petCare.pet.id; // (not seen indoors)
     if (myScent) st.sc = myScent; // others show the perfume's effect next to us
     if (sop) st.mp = sop.item.store.id; // which open park our mat and frisbee (in its metres) are in
@@ -8434,7 +8468,9 @@ if (new URLSearchParams(location.search).has('debug')) {
     onlineToday: () => onlineToday, // accounts seen since midnight KST (0: unknown)
     enter: (id) => enterStore(storefronts.get(id)),
     dance: danceAcademy, // Modu Dance Academy (game/dance-academy.js), for tests
+    netRoomName: () => lastJoin?.[0] ?? null,
     escape: escapeRoom, escapeBook, // the escape room (game/escape-room.js) and its notebook page, for tests
+    golf: screenGolf, // screen golf (game/screen-golf.js), for tests
     openBeauty: (kind) => openBeauty(kind), // (the mirror panel without walking to the chair)
     seoulDal: () => ({ busy: seoulDal.busy, y: +me.root.position.y.toFixed(2), at: [+me.root.position.x.toFixed(1), +me.root.position.z.toFixed(1)], coins: wallet.coins }),
     usedRack, // the second-hand rack (game/used-rack.js), for tests
@@ -8489,6 +8525,7 @@ const SECTORS = { semi: [68400, 41250], ai: [135500, 52300], kpop: [58700, 17850
       const real = cloud.call.bind(cloud);
       cloud.call = async (fn, args) => (fn === 'open_homes' ? { data: homes } : fn === 'home_guest_ok' ? { data: ok } : fn.startsWith('home_') ? { data: 'ok' } : real(fn, args));
     },
+    rpcStub: (name, data) => { const real = cloud.call.bind(cloud); cloud.call = async (fn, args) => (fn === name ? { data } : real(fn, args)); }, // (any one server function, e.g. pet_bonds)
     openHomes: () => homeVisits().then((hv) => hv.openList(storefronts.get('forest-lane-apt'))),
     runwayFx: (tier, word) => runwayReact(me.root, tier, word),
     runwayLine: (on) => (on ? runwayUi.line.join() : runwayUi.line.leave()),

@@ -5,6 +5,7 @@
 // language (繁體中文 is made from zh; a language left out reads the English).
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
+<<<<<<< HEAD
   { d: '2026-12-11', e: '📜', t: {
     en: "Phones: missions show in full, and the guide ❓ is now in ⚙️ Settings",
     ko: "폰에서 미션 글이 끝까지 보여요. ❓ 가이드는 ⚙️ 설정 안으로",
@@ -17,6 +18,72 @@ export const NEWS = [
     vi: "Điện thoại: nhiệm vụ hiện đầy đủ, hướng dẫn ❓ nay trong ⚙️ Cài đặt",
     pt: "Celular: missões aparecem inteiras e o guia ❓ agora fica em ⚙️ Configurações",
     ar: "الهاتف: المهام تظهر كاملة، ودليل ❓ صار في ⚙️ الإعدادات",
+=======
+  { d: '2026-12-11', e: '📰', t: {
+    en: "Stock news on the home computer: one day per page, tap a date or ◀ ▶ to turn, and a wide view on PC",
+    ko: "집 컴퓨터 주식 뉴스가 날짜별 한 장씩 넘겨 봐요. 날짜를 누르거나 ◀ ▶, PC에선 넓게 두 줄로",
+    ja: "家のパソコンの株ニュースが日付ごとに1ページに。日付か ◀ ▶ でめくれて、PCでは広く表示",
+    zh: "家里电脑的股票新闻改为每天一页：点日期或 ◀ ▶ 翻页，电脑上宽屏显示",
+    es: "Noticias de bolsa en el ordenador de casa: un día por página, toca una fecha o ◀ ▶, y vista ancha en PC",
+    fr: "Infos boursières sur l'ordinateur de la maison : un jour par page, touchez une date ou ◀ ▶, vue large sur PC",
+    id: "Berita saham di komputer rumah: satu hari per halaman, ketuk tanggal atau ◀ ▶, tampilan lebar di PC",
+    th: "ข่าวหุ้นในคอมที่บ้าน: วันละหน้า แตะวันที่หรือ ◀ ▶ เพื่อพลิก และจอกว้างบน PC",
+    vi: "Tin chứng khoán trên máy tính ở nhà: mỗi ngày một trang, chạm ngày hoặc ◀ ▶ để lật, xem rộng trên PC",
+    pt: "Notícias da bolsa no computador de casa: um dia por página, toque numa data ou ◀ ▶, e visão larga no PC",
+    ar: "أخبار الأسهم على كمبيوتر المنزل: يوم لكل صفحة، اضغط تاريخًا أو ◀ ▶ للتقليب، وعرض واسع على الكمبيوتر",
+  } },
+  { d: '2026-12-11', e: '⛳', t: {
+    en: "Modu Screen Golf in Gangnam: nine virtual holes, a swing gauge and a camera that follows the ball",
+    ko: "강남에 모두 스크린골프 오픈: 가상 9홀, 스윙 게이지, 공을 따라가는 카메라",
+    ja: "江南にモドゥ スクリーンゴルフ開店：バーチャル9ホール、スイングゲージ、ボールを追うカメラ",
+    zh: "江南MODU室内高尔夫开业：虚拟9洞、挥杆力度条、跟着球飞的镜头",
+    es: "Modu Screen Golf en Gangnam: nueve hoyos virtuales, barra de swing y una cámara que sigue la bola",
+    fr: "Modu Screen Golf à Gangnam : neuf trous virtuels, une jauge de swing et une caméra qui suit la balle",
+    id: "Modu Screen Golf di Gangnam: sembilan hole virtual, meteran ayunan, dan kamera yang mengikuti bola",
+    th: "Modu Screen Golf ที่คังนัม: 9 หลุมเสมือน เกจสวิง และกล้องที่ตามลูก",
+    vi: "Modu Screen Golf ở Gangnam: chín hố ảo, thanh lực đánh và camera bám theo bóng",
+    pt: "Modu Screen Golf em Gangnam: nove buracos virtuais, medidor de tacada e uma câmera que segue a bola",
+    ar: "Modu Screen Golf في غانغنام: تسع حفر افتراضية، مقياس للضربة وكاميرا تتبع الكرة",
+  } },
+  { d: '2026-12-11', e: '📍', t: {
+    en: "Map search: tap a place to see where it is first, then walk or take a taxi",
+    ko: "지도 검색: 장소를 누르면 어디 있는지 먼저 보여 줘요. 그다음 걸어가기나 택시를 고르세요",
+    ja: "地図検索：場所をタップすると、まずどこにあるか表示。そのあと歩くかタクシーを選べます",
+    zh: "地图搜索：点一个地点会先显示它在哪里，再选择步行或打车",
+    es: "Búsqueda en el mapa: toca un lugar y verás primero dónde está; luego ve a pie o en taxi",
+    fr: "Recherche sur la carte : touchez un lieu pour voir d'abord où il est, puis allez-y à pied ou en taxi",
+    id: "Cari di peta: ketuk tempat untuk melihat lokasinya dulu, lalu jalan kaki atau naik taksi",
+    th: "ค้นหาบนแผนที่: แตะสถานที่เพื่อดูก่อนว่าอยู่ตรงไหน แล้วค่อยเลือกเดินหรือนั่งแท็กซี่",
+    vi: "Tìm trên bản đồ: chạm vào một nơi để xem nó ở đâu trước, rồi đi bộ hoặc đi taxi",
+    pt: "Busca no mapa: toque num lugar para ver primeiro onde fica, depois vá a pé ou de táxi",
+    ar: "البحث في الخريطة: اضغط على مكان لترى أين هو أولًا، ثم امشِ أو خذ سيارة أجرة",
+  } },
+  { d: '2026-12-11', e: '🐾', t: {
+    en: "Your pet's pat and tricks are now one button that opens them all, and a cat rolls over on the floor",
+    ko: "반려동물 쓰다듬기와 묘기가 버튼 하나로 모였어요. 누르면 전부 펼쳐져요. 고양이도 이제 바닥 위에서 뒹굴어요",
+    ja: "ペットのなでる・芸がボタンひとつにまとまりました。押すと全部出ます。猫も床の上で転がるように",
+    zh: "宠物的抚摸和才艺合成一个按钮，点一下全部展开；猫咪打滚也不会再钻进地板了",
+    es: "Caricias y trucos de tu mascota en un solo botón, y el gato rueda sobre el suelo, no dentro",
+    fr: "Caresses et tours de votre animal sous un seul bouton, et le chat roule sur le sol, plus dedans",
+    id: "Elus dan trik hewanmu kini satu tombol, dan kucing berguling di atas lantai, tak menembusnya",
+    th: "ลูบและกลของสัตว์เลี้ยงรวมไว้ในปุ่มเดียว กดแล้วเห็นทั้งหมด แมวก็กลิ้งบนพื้นแล้ว ไม่จมลงไป",
+    vi: "Vuốt ve và trò của thú cưng gộp vào một nút, mèo lăn trên sàn chứ không xuyên sàn",
+    pt: "Carinho e truques do pet num só botão, e o gato rola sobre o chão, não dentro dele",
+    ar: "المداعبة وحيل حيوانك الأليف الآن في زر واحد، والقطة تتدحرج فوق الأرض لا داخلها",
+  } },
+  { d: '2026-12-11', e: '☀️', t: {
+    en: "Longer days in Seoul: a game day is now 4 hours, with the same 1-hour night. Lantern parade at 19:10 KST",
+    ko: "서울의 낮이 길어졌어요: 게임 속 하루가 4시간, 밤은 그대로 1시간이에요. 연등행렬은 한국시간 19:10에 시작해요",
+    ja: "ソウルの昼が長くなりました：ゲームの1日は4時間、夜は1時間のまま。燃灯行列は韓国時間19:10から",
+    zh: "首尔的白天变长了：游戏里一天现在是4小时，夜晚还是1小时。燃灯游行改在韩国时间19:10开始",
+    es: "Días más largos en Seúl: el día del juego dura 4 horas, la noche sigue en 1 hora. Faroles a las 19:10 (Corea)",
+    fr: "Journées plus longues à Séoul : 4 heures par jour de jeu, toujours 1 h de nuit. Lanternes à 19 h 10 (Corée)",
+    id: "Siang di Seoul lebih panjang: sehari di game kini 4 jam, malam tetap 1 jam. Parade lentera 19:10 waktu Korea",
+    th: "กลางวันในโซลยาวขึ้น: หนึ่งวันในเกมตอนนี้ยาว 4 ชั่วโมง กลางคืนยังคง 1 ชั่วโมง ขบวนแห่โคมเริ่ม 19:10 เวลาเกาหลี",
+    vi: "Ngày ở Seoul dài hơn: một ngày trong game là 4 tiếng, đêm vẫn 1 tiếng. Diễu hành đèn lồng lúc 19:10 giờ Hàn",
+    pt: "Dias mais longos em Seul: o dia do jogo tem 4 horas, a noite segue com 1 hora. Lanternas às 19:10 (Coreia)",
+    ar: "نهار أطول في سيول: يوم اللعبة 4 ساعات والليل ساعة واحدة كما هو. موكب الفوانيس 19:10 بتوقيت كوريا",
+>>>>>>> origin/main
   } },
   { d: '2026-12-11', e: '🗝️', t: {
     en: "Escape room in Euljiro: get out of the closed print shop's basement in 25 minutes, alone or a team of up to 4",
@@ -109,6 +176,7 @@ export const NEWS = [
     pt: "💬 Grupos no MODUTALK: toque em ＋ em Conversas e fale com até 20 amigos",
     ar: "💬 مجموعات في MODUTALK: اضغط ＋ في المحادثات وتحدث مع حتى 20 صديقًا",
   } },
+<<<<<<< HEAD
   { d: '2026-12-08', e: '🚩', t: {
     en: "👥 Friends is now MODUTALK: Friends and Chats tabs, a status message, and 🚩 Report in each chat",
     ko: "👥 친구 창이 모두톡이 됐어요. 친구·채팅 탭, 상태메시지, 대화마다 🚩 신고",
@@ -161,4 +229,6 @@ export const NEWS = [
     pt: "Músicas de Natal na rua até 30 de dez. (🎵 música) e discos de Natal na Pan Records, Seongsu",
     ar: "ترانيم الميلاد في الشوارع حتى 30 ديسمبر (🎵 للموسيقى)، وأسطوانات الترانيم في Pan Records بسونغسو",
   } },
+=======
+>>>>>>> origin/main
 ];

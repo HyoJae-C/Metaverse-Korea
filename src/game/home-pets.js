@@ -281,7 +281,10 @@ export class HomePets extends Pets {
         p.legs.forEach((l, i) => { l.rotation.x = (i % 2 ? 1 : -1) * Math.sin(k.t * 14) * 0.5; });
       } else { p.body.rotation.z = wave * 0.18; p.head.rotation.x = -0.2; p.tail.rotation.y = wave * 0.5; } // the rub
     } else if (k.name === 'roll') { // over onto its back and round, twice
-      p.body.rotation.z = u * Math.PI * 4; p.body.position.y = -0.08 + Math.abs(Math.sin(u * Math.PI * 4)) * 0.1;
+      // Turned about the middle of its tummy, not its feet (the body group's origin), and lifted a
+      // little when upside down so its head and ears clear the floor.
+      const a = u * Math.PI * 4, s = p.body.scale.y, h = 0.26 * s, mid = (0.26 + 0.08 * Math.abs(Math.sin(a)) + 0.16 * Math.max(0, -Math.cos(a))) * s;
+      p.body.rotation.z = a; p.body.position.x = h * Math.sin(a); p.body.position.y = mid - h * Math.cos(a);
     } else if (k.name === 'jump') { // two high leaps, paws up to catch
       face();
       const hop = Math.abs(Math.sin(u * Math.PI * 2));
@@ -296,7 +299,8 @@ export class HomePets extends Pets {
     }
     r.position.y = k.y0 + y;
     if (u < 1) return;
-    r.position.y = k.y0; p.body.rotation.x = 0; p.body.rotation.z = 0; p.head.rotation.z = 0; fr.rotation.z = 0;
+    r.position.y = k.y0; p.body.rotation.x = 0; p.body.rotation.z = 0; p.body.position.x = 0;
+    if (k.name === 'roll') p.body.position.y = 0; p.head.rotation.z = 0; fr.rotation.z = 0;
     if (k.name === 'shoulder') { r.position.x = k.from[0]; r.position.z = k.from[1]; }
     p.trick = null; p.state = 'happy'; p.t = 1.2; p.face = r.rotation.y; // (pleased with itself)
   }

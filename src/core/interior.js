@@ -29,7 +29,12 @@ import { buildIceRinkHall, ROOM_RINK } from './ice-rink-hall.js';
 import { buildSkyDeck, ROOM_SKYDECK } from './sky-deck.js';
 import { buildInvestHall, ROOM_INVEST } from './invest-hall.js';
 import { buildDanceHall, ROOM_DANCE } from './dance-hall.js';
+import { buildGolfRoom, ROOM_GOLF } from './golf-room.js';
 import { buildEscapePress, ROOM_ESCAPE_PRESS } from './escape-press.js';
+import { buildEscapeShaman, ROOM_ESCAPE_SHAMAN } from './escape-shaman.js';
+import { buildEscapeHongdae, ROOM_ESCAPE_HONGDAE } from './escape-hongdae.js';
+import { buildEscapeSeongsu, ROOM_ESCAPE_SEONGSU } from './escape-seongsu.js';
+import { buildEscapeGangnam, ROOM_ESCAPE_GANGNAM } from './escape-gangnam.js';
 import { createHomeView } from './home-view.js';
 import { buildAquarium, AQUA_ROOM } from './aquarium.js';
 import { SEA_ROOM, ZOO_PARK_ROOM, ZOO_PARK_EXIT } from './zoo-rooms.js';
@@ -91,8 +96,16 @@ export const ROOM_SIZES = {
   skydeck: ROOM_SKYDECK, // Modu Sky, the deck at the top of Modu Tower (see sky-deck.js)
   invest: ROOM_INVEST, // 모두증권 in the 63 tower's lobby (see invest-hall.js)
   dance: ROOM_DANCE, // Modu Dance Academy in Hongdae (see dance-hall.js)
+  golf: ROOM_GOLF, // a screen golf room: four bays (see golf-room.js)
   'escape-press': ROOM_ESCAPE_PRESS, // the Euljiro basement escape room (see escape-press.js)
+  'escape-shaman': ROOM_ESCAPE_SHAMAN, // Night at the Shrine, Bukchon (see escape-shaman.js)
+  'escape-hongdae': ROOM_ESCAPE_HONGDAE, // the Hongdae live club escape room (see escape-hongdae.js)
+  'escape-seongsu': ROOM_ESCAPE_SEONGSU, // the Seongsu pop-up escape room (see escape-seongsu.js)
+  'escape-gangnam': ROOM_ESCAPE_GANGNAM, // the Gangnam gallery escape room (see escape-gangnam.js)
 };
+// Escape rooms after the first, by the store's escapeRoom: its builder (as buildEscapePress: the
+// built room has .escape = { layout, set(state) }). Its size goes in ROOM_SIZES above.
+const ESCAPE_BUILD = { shaman: buildEscapeShaman, hongdae: buildEscapeHongdae, seongsu: buildEscapeSeongsu, gangnam: buildEscapeGangnam };
 export const roomOf = (store) => store.roomDims || ROOM_SIZES[store.size] || ROOM_SIZES.medium; // (roomDims: a home's size by its level, core/home-stages.js)
 export const exitOf = (room) => ({ x: 0, z: (room.z1 ?? room.d / 2) - 0.9 });
 // A room's walkable box (most rooms are centred on 0).
@@ -246,9 +259,10 @@ export function buildInterior(store) {
   if (store.workshop === 'dharmahall') return buildDharmaHall(store, ROOM, EXIT);
   if (store.workshop === 'icerink') return buildIceRinkHall(store, ROOM, EXIT);
   if (store.workshop === 'skydeck') return buildSkyDeck(store, ROOM, EXIT);
+  if (store.workshop === 'golf') return buildGolfRoom(store, ROOM, EXIT);
   if (store.workshop === 'invest') return buildInvestHall(store, ROOM, EXIT);
   if (store.workshop === 'dance') return buildDanceHall(store, ROOM, EXIT);
-  if (store.workshop === 'escape') return buildEscapePress(store, ROOM, EXIT);
+  if (store.workshop === 'escape') return (ESCAPE_BUILD[store.escapeRoom] || buildEscapePress)(store, ROOM, EXIT);
   if (store.workshop === 'aquarium') return buildAquarium(store, ROOM, EXIT);
   if (store.workshop === 'zoo-sea') return zooBuilders.buildSeaHall(store, ROOM, EXIT);
   if (store.workshop === 'zoo') return zooBuilders.buildZooPark(store, ROOM, ZOO_PARK_EXIT);

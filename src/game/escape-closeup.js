@@ -4,8 +4,7 @@
 // own at the top of its panel: drag to turn it, tap its parts (a typewriter's
 // keys go down, a locked drawer rattles, a dial turns). What the game has
 // already opened is open here too (the drawer, the toolbox's lid, the safe).
-// Only a picture: locks are still answered on the pad under it, and the
-// server still judges. The models are made here from boxes and cylinders,
+// Number locks are set on the thing's own wheels; the server still judges. The models are made here from boxes and cylinders,
 // in far more pieces than the ones standing in the room, because only one
 // is ever drawn. Downloaded the first time a thing that has one is looked
 // into (game/escape-room.js).
@@ -44,10 +43,52 @@ function cyl(g, r, h, color, x = 0, y = 0, z = 0, axis = 'y', seg = 16, r2 = r) 
   return m;
 }
 const group = (parent, x = 0, y = 0, z = 0) => { const g = new THREE.Group(); g.position.set(x, y, z); parent.add(g); return g; };
-// A lock of n number wheels on a brass plate.
-function wheels(g, n, x, y, z) {
-  box(g, 0.05 + n * 0.055, 0.1, 0.02, C.brass, x, y, z);
-  for (let i = 0; i < n; i++) cyl(g, 0.035, 0.045, i % 2 ? C.cream : C.chrome, x + (i - (n - 1) / 2) * 0.055, y, z + 0.012, 'x', 10);
+// A lock of n number wheels on a brass plate. With s.lock ({ n, digits,
+// change }) and the thing still shut, the wheels are the lock itself
+// (Yozi 2026-12-11): each shows its digit and turns when tapped, its upper
+// half one up, its lower half one down; the view comes close to them.
+function digitFace(fx, v) {
+  const c = document.createElement('canvas');
+  c.width = 64; c.height = 96;
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const m = new THREE.MeshBasicMaterial({ map: tex });
+  fx.trash.push(tex, m);
+  const draw = (d) => {
+    const g = c.getContext('2d');
+    g.fillStyle = '#f6efdc'; g.fillRect(0, 0, 64, 96);
+    g.fillStyle = '#b9ad90'; g.font = '700 15px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText('▲', 32, 11); g.fillText('▼', 32, 86);
+    g.fillStyle = '#1c1c1e'; g.font = '900 52px sans-serif';
+    g.fillText(String(d), 32, 50);
+    tex.needsUpdate = true;
+  };
+  draw(v);
+  return { m, draw };
+}
+function wheels(g, n, x, y, z, s, fx) {
+  const L = s?.open ? null : s?.lock;
+  if (L) n = L.n;
+  const plate = box(g, 0.05 + n * 0.055, L ? 0.12 : 0.1, 0.02, C.brass, x, y, z);
+  for (let i = 0; i < n; i++) {
+    const cx = x + (i - (n - 1) / 2) * 0.055;
+    if (!L) { cyl(g, 0.035, 0.045, i % 2 ? C.cream : C.chrome, cx, y, z + 0.012, 'x', 10); continue; }
+    const w = group(g, cx, y, z + 0.012);
+    const face = digitFace(fx, L.digits[i]);
+    const tile = new THREE.Mesh(geo('wheelFace', () => new THREE.PlaneGeometry(0.048, 0.086)), face.m);
+    tile.position.z = 0.012;
+    w.add(tile);
+    const turn = (dir) => {
+      L.digits[i] = (L.digits[i] + dir + 10) % 10;
+      face.draw(L.digits[i]);
+      fx.sound('tock');
+      fx.tween(tile.position, 'y', dir * 0.008, 60, true);
+      L.change?.();
+    };
+    tile.userData.wheel = (hit) => turn(w.worldToLocal(hit.point.clone()).y >= 0 ? 1 : -1);
+    fx.turns.push(turn);
+  }
+  if (L) fx.lockAt = plate;
 }
 
 // --- The things ------------------------------------------------------------
@@ -65,7 +106,7 @@ const MODELS = {
     box(drawer, 0.9, 0.26, 0.04, C.wood, 0, 0, 0.02);
     box(drawer, 0.84, 0.2, 0.6, C.woodLight, 0, -0.01, -0.3);
     cyl(drawer, 0.03, 0.2, C.brass, 0, 0.06, 0.07, 'x', 10);
-    wheels(drawer, 4, 0, -0.04, 0.045);
+    wheels(drawer, 4, 0, -0.04, 0.045, s, fx);
     if (s.open) { drawer.position.z = 0.92; box(drawer, 0.6, 0.01, 0.42, C.paper, 0, 0.1, -0.3, { ry: 0.15 }); }
     drawer.traverse((m) => { m.userData.tap = () => { fx.sound(s.open ? 'pop' : 'bump'); if (!s.open) fx.tween(drawer.position, 'z', 0.54, 70, true); }; });
     // The typewriter.
@@ -119,7 +160,7 @@ const MODELS = {
       box(d, 0.3, 0.035, 0.04, C.chrome, 0, 0.02, 0.05);
       box(d, 0.2, 0.09, 0.012, C.cream, 0, 0.12, 0.034);
       if (i === 0) {
-        wheels(d, 3, 0.27, 0.12, 0.04);
+        wheels(d, 3, 0.27, 0.12, 0.04, s, fx);
         box(d, 0.78, 0.34, 0.7, C.cabinet, 0, -0.02, -0.36);
         if (s.open) { d.position.z = 0.95; for (let j = 0; j < 5; j++) box(d, 0.7, 0.3, 0.012, j % 2 ? C.cream : C.paper, 0, 0.05, -0.1 - j * 0.1, { rx: -0.12 }); }
       }
@@ -143,7 +184,7 @@ const MODELS = {
       box(root, 0.7, 0.03, 0.5, C.paper, -0.2, 0.27, 0, { ry: 0.2 });
       box(root, 0.5, 0.012, 0.1, C.ink, -0.2, 0.29, -0.1, { ry: 0.2 });
       box(root, 0.5, 0.05, 0.07, C.chrome, 0.42, 0.28, 0.1, { ry: -0.5 });
-    } else wheels(root, 3, 0, 0.04, 0.37);
+    } else wheels(root, 3, 0, 0.04, 0.37, s, fx);
     root.traverse((m) => { if (m.isMesh) m.userData.tap = () => { fx.sound(s.open ? 'pop' : 'bump'); if (!s.open) fx.tween(lid.rotation, 'x', -0.07, 80, true); }; });
     return { fit: 1.25, y: 0.1 };
   },
@@ -167,6 +208,60 @@ const MODELS = {
     for (let i = 0; i < n; i++) box(root, 0.11, 0.12, 0.09, C.steel, -0.28 + i * 0.14, 0.78, 0.42);
     return { fit: 1.6, y: 0.1 };
   },
+  // A wall lever (Yozi 2026-12-11: "pulling, in more detail"): dragged
+  // down by its handle. s.open: it is down now.
+  lever(root, s, fx) {
+    box(root, 0.7, 1.3, 0.08, C.iron, 0, 0, -0.04);
+    box(root, 0.5, 1.0, 0.04, C.ironLight, 0, 0, 0.02);
+    box(root, 0.08, 0.7, 0.02, C.black, 0, 0, 0.05);
+    for (const sx of [-1, 1]) for (const sy of [-1, 1]) cyl(root, 0.025, 0.03, C.steel, sx * 0.29, sy * 0.58, 0.02, 'z', 8);
+    box(root, 0.16, 0.1, 0.03, s.open ? C.felt : C.red, 0, 0.52, 0.05, { glow: true });
+    const arm = group(root, 0, -0.3, 0.06);
+    cyl(arm, 0.035, 0.7, C.steel, 0, 0.35, 0);
+    const knob = new THREE.Mesh(geo('knob', () => new THREE.SphereGeometry(0.09, 16, 12)), mat(C.red));
+    knob.position.y = 0.72;
+    arm.add(knob);
+    cyl(root, 0.07, 0.16, C.black, 0, -0.3, 0.06, 'x', 12);
+    const set = (k) => { arm.rotation.x = 0.25 + k * 1.75; };
+    set(s.open ? 1 : 0);
+    if (s.act && !s.open) fx.pull(arm, set, true);
+    return { fit: 0.95, y: 0 };
+  },
+  // The fuse box: its door open, a knife switch to push up.
+  fuse(root, s, fx) {
+    box(root, 0.9, 1.1, 0.2, C.cabinetDark, 0, 0, -0.1);
+    box(root, 0.8, 1.0, 0.02, C.cream, 0, 0, 0.01);
+    const door = group(root, -0.45, 0, 0.02);
+    box(door, 0.9, 1.1, 0.03, C.cabinet, 0.45, 0, 0);
+    door.rotation.y = -2.0;
+    for (let i = 0; i < 3; i++) { cyl(root, 0.045, 0.2, C.paper, -0.22 + i * 0.12, 0.28, 0.06); cyl(root, 0.05, 0.04, C.brass, -0.22 + i * 0.12, 0.39, 0.06); cyl(root, 0.05, 0.04, C.brass, -0.22 + i * 0.12, 0.17, 0.06); }
+    box(root, 0.12, 0.08, 0.02, C.red, 0.26, 0.3, 0.03, { glow: true });
+    box(root, 0.3, 0.1, 0.05, C.black, 0, -0.32, 0.04);
+    for (const sx of [-1, 1]) box(root, 0.03, 0.12, 0.05, C.brass, sx * 0.09, -0.02, 0.05);
+    const arm = group(root, 0, -0.32, 0.07);
+    for (const sx of [-1, 1]) box(arm, 0.02, 0.36, 0.05, C.brass, sx * 0.09, 0.18, 0);
+    box(arm, 0.3, 0.07, 0.07, C.black, 0, 0.38, 0.02);
+    const set = (k) => { arm.rotation.x = 1.35 - k * 1.35; };
+    set(0);
+    if (s.act) fx.pull(arm, set, false);
+    return { fit: 1.05, y: -0.08 };
+  },
+  // The paper cart: a stack of fresh sheets; the top ones are pushed to the press.
+  cart(root, s, fx) {
+    box(root, 1.3, 0.06, 0.9, C.ironLight, 0, -0.3, 0);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) { cyl(root, 0.07, 0.05, C.black, sx * 0.55, -0.42, sz * 0.36, 'x', 12); box(root, 0.04, 0.1, 0.04, C.iron, sx * 0.55, -0.36, sz * 0.36); }
+    for (const sx of [-1, 1]) cyl(root, 0.02, 0.8, C.steel, sx * 0.6, 0.1, -0.42);
+    cyl(root, 0.02, 1.2, C.steel, 0, 0.5, -0.42, 'x');
+    box(root, 1.0, 0.3, 0.7, C.paper, 0, -0.12, 0);
+    for (let i = 0; i < 5; i++) box(root, 1.01, 0.004, 0.71, C.cream, 0, -0.24 + i * 0.06, 0);
+    const top = group(root, 0, 0.05, 0);
+    box(top, 1.0, 0.03, 0.7, C.paper, 0, 0, 0);
+    box(top, 1.0, 0.006, 0.7, C.cream, 0, 0.018, 0);
+    const set = (k) => { top.position.set(k * 0.9, 0.05 + Math.sin(k * Math.PI) * 0.25, 0); top.rotation.z = -k * 0.25; };
+    set(0);
+    if (s.act) fx.pull(top, set, false);
+    return { fit: 1.25, y: 0 };
+  },
   // The press: bed, cylinder, flywheel, ink rollers, the feed board.
   machine(root, s, fx) {
     box(root, 2.2, 0.7, 1.3, C.iron, 0, -0.35, 0);
@@ -174,6 +269,13 @@ const MODELS = {
     box(root, 2.0, 0.08, 1.1, C.ironLight, 0, 0.04, 0);
     box(root, 0.9, 0.04, 0.7, C.steel, -0.3, 0.1, 0); // the forme's bed
     if (s.open) for (let i = 0; i < 12; i++) box(root, 0.16, 0.03, 0.1, i % 2 ? C.steel : C.chrome, -0.6 + (i % 4) * 0.2, 0.135, -0.22 + Math.floor(i / 4) * 0.2);
+    if (s.act && !s.open) { // the made-up forme, waiting on the front edge: pushed onto its bed
+      const forme = group(root, -0.3, 0.14, 0.95);
+      box(forme, 0.8, 0.05, 0.5, C.black, 0, 0, 0);
+      for (let i = 0; i < 8; i++) box(forme, 0.16, 0.03, 0.16, i % 2 ? C.steel : C.chrome, -0.28 + (i % 4) * 0.19, 0.04, -0.1 + Math.floor(i / 4) * 0.2);
+      const set = (k) => { forme.position.z = 0.95 - k * 0.95; forme.position.y = 0.14 + Math.sin(k * Math.PI) * 0.12; };
+      fx.pull(forme, set, false);
+    }
     const drum = cyl(root, 0.34, 1.0, C.ironLight, 0.45, 0.5, 0, 'z', 24);
     for (const sz of [-1, 1]) box(root, 0.18, 0.7, 0.08, C.iron, 0.45, 0.4, sz * 0.56);
     for (let i = 0; i < 3; i++) cyl(root, 0.07, 0.96, [C.cyan, C.magenta, C.yellow][i], -0.05 - i * 0.16, 0.56 + i * 0.06, 0, 'z', 12);
@@ -214,7 +316,7 @@ const MODELS = {
     const handle = group(door, 0.6, -0.22, 0.1);
     cyl(handle, 0.07, 0.08, C.brass, 0, 0, 0, 'z', 14);
     for (let i = 0; i < 3; i++) box(handle, 0.04, 0.5, 0.04, C.brass, 0, 0, 0.05, { rz: (i * Math.PI) / 3 });
-    wheels(door, 3, 0.6, -0.56, 0.1);
+    wheels(door, 3, 0.6, -0.56, 0.1, s, fx);
     if (s.open) door.rotation.y = -1.9;
     dial.traverse((m) => { m.userData.tap = () => { fx.sound('tock'); fx.tween(dial.rotation, 'z', dial.rotation.z - 0.9, 240); }; });
     handle.traverse((m) => { m.userData.tap = () => { fx.sound(s.open ? 'pop' : 'bump'); fx.tween(handle.rotation, 'z', 0.5, 140, true); }; });
@@ -222,17 +324,52 @@ const MODELS = {
   },
 };
 export const CLOSEUPS = Object.keys(MODELS);
+// For another room's own models (its createUi's `models`): the same boxes,
+// cylinders and colours, and number wheels. A model is (root, s, fx) → { fit,
+// y }; s: { open, lock, act }; fx: tween(obj, key, to, ms, back?),
+// sound(name), pull(obj, set(k), down) for a part dragged by hand; a mesh's
+// userData.tap is run when it is tapped.
+export const KIT = { THREE, C, mat, geo, box, cyl, group, wheels };
 
 // The view: one canvas, kept from thing to thing. { sfx }: the game's sounds.
-export function createCloseup({ sfx }) {
+export function createCloseup({ sfx, models = null }) {
+  const all = models ? { ...MODELS, ...models } : MODELS; // (a room's own things, over the first room's)
   const wrap = document.createElement('div');
   wrap.className = 'esc-closeup';
   wrap.style.cssText = 'position:relative;height:clamp(170px,34vh,260px);margin:0 0 10px;border-radius:14px;overflow:hidden;background:radial-gradient(circle at 50% 35%,#5b4a36,#1b1612);touch-action:none;cursor:grab';
   let canvas = null;
   let renderer = null, scene = null, camera = null, root = null, shown = null, running = false, last = 0;
-  let yaw = 0.5, pitch = 0.32, dist = 3, lookY = 0, idle = 0;
+  let yaw = 0.5, pitch = 0.32, dist = 3, idle = 0;
+  // A live lock: where its wheels are and how near to come; near: looking at them now.
+  let lockView = null, near = false, whole = { dist: 3, y: 0 };
+  const focus = new THREE.Vector3();
+  const zoomBtn = document.createElement('button');
+  zoomBtn.type = 'button';
+  zoomBtn.style.cssText = 'position:absolute;right:8px;top:8px;width:40px;height:40px;border-radius:50%;border:2px solid #000;background:#f5c518;font-size:18px;cursor:pointer';
+  function aim(toLock) {
+    near = !!(toLock && lockView);
+    zoomBtn.hidden = !lockView;
+    zoomBtn.textContent = near ? '↩' : '🔒';
+    if (near) { focus.copy(lockView.at); dist = lockView.dist; yaw = 0; pitch = 0.1; }
+    else { focus.set(0, whole.y, 0); dist = whole.dist; yaw = 0.5; pitch = 0.32; }
+    idle = 0;
+  }
+  zoomBtn.onclick = () => aim(!near);
+  // What to do with the part that moves ("⬇ drag to pull"), over the picture.
+  const tip = document.createElement('div');
+  tip.style.cssText = 'position:absolute;left:50%;bottom:8px;transform:translateX(-50%);padding:4px 12px;border-radius:999px;background:rgba(0,0,0,.6);color:#ffe066;font-weight:800;font-size:13px;white-space:nowrap;pointer-events:none';
+  tip.hidden = true;
   const tweens = [];
   const fx = {
+    trash: [], turns: [], lockAt: null,
+    // A part moved by hand: dragged down (or up) it goes from 0 to 1 by
+    // set(k); let go near the end it is done (act.done()), else it falls back.
+    pulls: [],
+    pull(obj, set, down) {
+      const P = { set, down, k: 0, held: false, wait: 0 };
+      fx.pulls.push(P);
+      obj.traverse((m) => { m.userData.pull = P; });
+    },
     sound(name) { sfx()?.[name]?.(); },
     // Ease obj[key] to `to` in ms; back: and home again.
     tween(obj, key, to, ms, back = false) {
@@ -245,7 +382,7 @@ export function createCloseup({ sfx }) {
   function init() {
     canvas = document.createElement('canvas'); // (a new one each time: a context given up is not got back)
     canvas.style.cssText = 'width:100%;height:100%;display:block';
-    wrap.replaceChildren(canvas);
+    wrap.replaceChildren(canvas, zoomBtn, tip);
     renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     scene = new THREE.Scene();
@@ -256,16 +393,25 @@ export function createCloseup({ sfx }) {
     camera = new THREE.PerspectiveCamera(38, 1, 0.1, 40);
     // Drag to turn; a tap (hardly moved) is a press on what is under it.
     let down = null;
-    canvas.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY, moved: 0 }; canvas.setPointerCapture(e.pointerId); idle = 0; });
+    canvas.addEventListener('pointerdown', (e) => {
+      // (a thing with one part to move: a drag anywhere on the picture moves it, so a thumb need not find the handle)
+      down = { x: e.clientX, y: e.clientY, moved: 0, pull: under(e)?.object.userData.pull || (act && fx.pulls.length === 1 ? fx.pulls[0] : null) };
+      if (down.pull?.wait) down.pull = null; // (it is still down from the last pull)
+      if (down.pull) down.pull.held = true;
+      canvas.setPointerCapture(e.pointerId);
+      idle = 0;
+    });
     canvas.addEventListener('pointermove', (e) => {
       if (!down) return;
       const dx = e.clientX - down.x, dy = e.clientY - down.y;
       down.moved += Math.abs(dx) + Math.abs(dy);
       down.x = e.clientX; down.y = e.clientY;
+      if (down.pull) { const P = down.pull; P.k = Math.max(0, Math.min(1, P.k + ((P.down ? dy : -dy) / (canvas.clientHeight * 0.45)))); P.set(P.k); return; }
       yaw -= dx * 0.01;
       pitch = Math.max(-0.1, Math.min(1.2, pitch + dy * 0.008));
     });
     const up = (e) => {
+      if (down?.pull) letGo(down.pull);
       if (down && down.moved < 8 && e.type === 'pointerup') tap(e);
       down = null;
     };
@@ -273,12 +419,25 @@ export function createCloseup({ sfx }) {
     canvas.addEventListener('pointercancel', up);
   }
   const ray = new THREE.Raycaster(), at = new THREE.Vector2();
-  function tap(e) {
+  function under(e) {
     const r = canvas.getBoundingClientRect();
     at.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
     ray.setFromCamera(at, camera);
-    const hit = ray.intersectObject(root, true).find((h) => h.object.visible);
-    hit?.object.userData.tap?.();
+    return ray.intersectObject(root, true).find((h) => h.object.visible);
+  }
+  let act = null;
+  function letGo(P) {
+    P.held = false;
+    if (P.k < 0.8) return; // (falls back in the loop)
+    P.k = 1; P.set(1);
+    P.wait = 1.3; // (stays there a moment, then is ready again)
+    fx.sound('tock');
+    act?.done?.();
+  }
+  function tap(e) {
+    const hit = under(e);
+    if (hit?.object.userData.wheel) hit.object.userData.wheel(hit);
+    else hit?.object.userData.tap?.();
   }
   function loop(now) {
     if (!running) return;
@@ -300,41 +459,63 @@ export function createCloseup({ sfx }) {
       if (tw.back) Object.assign(tw, { from: tw.to, to: tw.home, t: 0, back: false });
       else tweens.splice(i, 1);
     }
+    for (const P of fx.pulls) {
+      if (P.held) continue;
+      if (P.wait > 0) { P.wait = Math.max(0, P.wait - dt); continue; }
+      if (P.k > 0) { P.k = Math.max(0, P.k - dt * 4); P.set(P.k); }
+    }
     idle += dt;
-    const sway = idle > 2 ? Math.sin((idle - 2) * 0.5) * 0.12 : 0; // (left alone, it turns a little)
+    const sway = idle > 2 && !near ? Math.sin((idle - 2) * 0.5) * 0.12 : 0; // (left alone, it turns a little; not while a lock is being set)
     const a = yaw + sway, d = dist * (camera.aspect < 1.2 ? 1.25 : 1);
-    camera.position.set(Math.sin(a) * Math.cos(pitch) * d, lookY + Math.sin(pitch) * d, Math.cos(a) * Math.cos(pitch) * d);
-    camera.lookAt(0, lookY, 0);
+    camera.position.set(focus.x + Math.sin(a) * Math.cos(pitch) * d, focus.y + Math.sin(pitch) * d, focus.z + Math.cos(a) * Math.cos(pitch) * d);
+    camera.lookAt(focus);
     renderer.render(scene, camera);
     requestAnimationFrame(loop);
   }
   return {
     el: wrap,
-    has: (id) => id in MODELS,
-    // Show thing `id` (open: what the game has opened of it). The same thing
-    // in the same state is left as it is turned.
-    show(id, open) {
+    has: (id) => id in all,
+    // Show thing `id` (open: what the game has opened of it; lock: { n,
+    // digits, change } for a number lock to be set on the thing itself). The
+    // same thing in the same state is left as it is turned.
+    show(id, open, lock = null, doing = null) {
       if (!renderer) init();
-      const key = id + (open ? '+' : '');
+      act = doing;
+      tip.hidden = !doing;
+      if (doing) tip.textContent = doing.label;
+      const key = id + (open ? '+' : lock ? '#' + lock.n : '') + (doing ? '!' : '');
       if (shown !== key) {
         if (root) scene.remove(root);
+        for (const x of fx.trash) x.dispose();
+        fx.trash.length = 0; fx.turns.length = 0; fx.pulls.length = 0; fx.lockAt = null;
         tweens.length = 0;
         root = new THREE.Group();
-        const view = MODELS[id](root, { open: !!open }, fx);
+        const view = all[id](root, { open: !!open, lock, act: !!doing }, fx);
         scene.add(root);
-        if (shown?.replace('+', '') !== id) { yaw = 0.5; pitch = 0.32; idle = 0; }
-        dist = view.fit * 1.7;
-        lookY = view.y;
+        whole = { dist: view.fit * 1.7, y: view.y };
+        lockView = null;
+        if (fx.lockAt) {
+          root.updateMatrixWorld(true);
+          lockView = { at: fx.lockAt.getWorldPosition(new THREE.Vector3()), dist: Math.max(0.3, (0.05 + lock.n * 0.055) * 1.45) };
+        }
+        aim(true);
         shown = key;
       }
       if (!running) { running = true; last = performance.now(); requestAnimationFrame(loop); }
     },
+    // (tests) drag the moving part all the way and let go
+    haul() { const P = fx.pulls[0]; if (!P || P.wait) return false; letGo(Object.assign(P, { k: 1 })); return true; },
+    // (tests) turn wheel i of the live lock; is the view on the lock
+    turn(i, dir = 1) { fx.turns[i]?.(dir); return !!fx.turns[i]; },
+    get near() { return near; },
     get shown() { return shown; },
     // (tests) press the first part of the thing that answers a tap
     poke() { let done = false; root?.traverse((m) => { if (!done && m.userData.tap) { m.userData.tap(); done = true; } }); return done; },
     dispose() {
       running = false;
       if (renderer) { renderer.forceContextLoss(); renderer.dispose(); renderer = null; }
+      for (const x of fx.trash) x.dispose();
+      fx.trash.length = 0; fx.turns.length = 0;
       shown = null; root = null;
     },
   };

@@ -21,6 +21,10 @@ test('holds books, drinks and one umbrella, and saves', () => {
   assert.ok(b.add({ kind: 'coffee', sips: 3, name: 'Latte' }));
   assert.ok(b.add({ kind: 'umbrella' }));
   assert.ok(!b.add({ kind: 'umbrella' }), 'one umbrella is enough');
+  assert.ok(b.add({ kind: 'umbrella', u: 'rainbow' }), 'a patterned one besides');
+  assert.ok(!b.add({ kind: 'umbrella', u: 'rainbow' }), 'one of each');
+  assert.deepEqual(b.take(b.items.length - 1), { kind: 'umbrella', u: 'rainbow' });
+  assert.ok(b.add({ kind: 'umbrella', u: 'nope' }) === false, 'an unknown pattern is the plain one, already there');
   assert.ok(!b.add({ kind: 'rod' }));
   const again = new Bag(s, { isBook: (id) => id === 'hangul' });
   assert.deepEqual(again.list(), b.list());

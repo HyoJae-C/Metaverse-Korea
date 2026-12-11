@@ -51,8 +51,8 @@ export const HELP = {
       '📒 Le livre de comptes montre d\'où vient ton argent et où il est parti.',
     ] },
     { icon: '🎆', title: 'Jour, nuit et spectacles', lines: [
-      'Une journée à Séoul dure 3 heures, donc la nuit revient souvent. Les spectacles sont rares exprès.',
-      '20 h 10, heure de Corée, chaque jour : le défilé des lanternes de Cheonggyecheon à Jogyesa.',
+      'Une journée à Séoul dure 4 heures, donc la nuit revient souvent. Les spectacles sont rares exprès.',
+      '19 h 10, heure de Corée, chaque jour : le défilé des lanternes de Cheonggyecheon à Jogyesa.',
       '23 h 10, heure de Corée : feu d\'artifice à Yeouido ou spectacle de drones à Ttukseom, un jour sur deux.',
       'Un avis en haut de l\'écran te prévient avant le début.',
     ] },
