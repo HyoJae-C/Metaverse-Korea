@@ -2942,6 +2942,18 @@
       "products": []
     },
     {
+      "id": "hongdae-club-escape",
+      "category": "play",
+      "workshop": "escape",
+      "escapeRoom": "hongdae",
+      "size": "escape-hongdae",
+      "at": [-2960, -270], "district": "hongdae",
+      "name": { "en": "CLUB dB Escape Room", "ko": "홍대 CLUB dB 방탈출", "ja": "弘大 CLUB dB 脱出ゲーム", "zh": "弘大 CLUB dB 密室逃脱" },
+      "tagline": { "en": "Escape room: The Last Show. A live club's closing night, and the band is gone. 1 to 4 players, 25 minutes", "ko": "방탈출: 마지막 공연. 문 닫는 날 밤의 라이브 클럽, 밴드가 사라졌다. 1~4명, 25분", "ja": "脱出ゲーム：ラストショー。閉店の夜のライブハウス、バンドが消えた。1〜4人、25分", "zh": "密室逃脱：最后一场演出。闭店之夜的现场俱乐部，乐队不见了。1～4人，25分钟" },
+      "colors": { "sign": "#0f0e13", "awning": "#ff2e8a", "accent": "#2fd6e0" },
+      "products": []
+    },
+    {
       "id": "bitdam-hanji",
       "category": "lifestyle",
       "size": "small",

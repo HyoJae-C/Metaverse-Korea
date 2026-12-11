@@ -140,6 +140,18 @@ export const ITEMS = {
       zh: '老印刷机印出的最后一张，装在画框里。只有逃出乙支路地下室密室的人才能得到。在家里点“装饰”就能摆放。',
     },
   },
+  // The Hongdae escape room's keepsake (game/escape-hongdae-ui.js): given by
+  // the server's record of getting out (supabase/120_escape_rooms.sql), never sold.
+  'escape-hongdae-setlist': {
+    emoji: '🎸', furniture: true,
+    name: { en: 'Signed setlist, The Last Show', ko: '「마지막 공연」 사인 세트리스트 액자', ja: '「ラストショー」サイン入りセットリスト額', zh: '「最后一场演出」签名歌单画框' },
+    desc: {
+      en: 'The Neon Raccoons\' last setlist, signed by all four, framed. Only for those who got out of the Hongdae escape room. Put it in your home: Decorate, then pick it.',
+      ko: '네온 라쿤 네 명이 모두 사인한 마지막 세트리스트를 액자에 넣었어요. 홍대 방탈출을 탈출한 사람만 받아요. 내 집에서 "꾸미기"를 누르고 골라서 놓아요.',
+      ja: 'ネオン・ラクーンズの4人全員がサインした最後のセットリストの額。弘大の脱出ゲームをクリアした人だけがもらえます。家の「模様替え」で置けます。',
+      zh: '霓虹浣熊四人全部签名的最后一张歌单，装在画框里。只有逃出弘大密室的人才能得到。在家里点“装饰”就能摆放。',
+    },
+  },
   tandem: {
     emoji: '🚲',
     name: { en: 'Tandem bike', ko: '2인 자전거', ja: '2人乗り自転車', zh: '双人自行车' },
@@ -269,7 +281,7 @@ const COPIES = 'mk.itemN'; // { id: extra copies } for home pieces owned more th
 // fridge, washer or microwave (one store and one wash per home: game/appliances.js),
 // not the big TVs (one of each size: how it's mounted is kept per size,
 // core/tv-pieces.js), and not wallpaper or floors (one of each covers the room).
-const ONE_ONLY = new Set(['escape-press-proof', ...TANK_IDS.map(([id]) => id), ...Object.keys(APPLIANCE_KIND), ...TV_IDS, ...XMAS_ITEMS.map(([id]) => id)]); // (and the limited-time Christmas pieces: buying one again adds days instead)
+const ONE_ONLY = new Set(['escape-press-proof', 'escape-hongdae-setlist', ...TANK_IDS.map(([id]) => id), ...Object.keys(APPLIANCE_KIND), ...TV_IDS, ...XMAS_ITEMS.map(([id]) => id)]); // (and the limited-time Christmas pieces: buying one again adds days instead)
 export const canHaveMany = (id) => !!(ITEMS[id]?.furniture || ITEMS[id]?.lamp) && !ONE_ONLY.has(id);
 const MAX_COPIES = 20; // of one piece (a home holds 60 pieces in all)
 

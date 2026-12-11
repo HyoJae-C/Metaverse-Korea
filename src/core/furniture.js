@@ -265,6 +265,21 @@ export const FURNITURE = [
       box(g, 0.04, 0.5, 0.03, 0, 0.25, -0.1, '#2b2c30').rotation.x = 0.35; // the stand at the back
       box(g, 0.4, 0.02, 0.08, 0, 0.01, 0.02, '#2b2c30');
     } },
+  // The Hongdae escape room's keepsake: the band's last setlist, signed, in a frame.
+  { id: 'escape-hongdae-setlist', emoji: '🎸', item: 'escape-hongdae-setlist', size: [0.5, 0.26], name: { en: 'Signed setlist, The Last Show', ko: '「마지막 공연」 사인 세트리스트 액자', ja: '「ラストショー」サイン入りセットリスト額', zh: '「最后一场演出」签名歌单画框' },
+    build(g) {
+      const f = new THREE.Group();
+      f.position.set(0, 0.36, 0.02);
+      f.rotation.x = -0.14;
+      g.add(f);
+      box(f, 0.46, 0.62, 0.03, 0, 0, 0, '#1c1c22'); // a black frame
+      box(f, 0.4, 0.56, 0.005, 0, 0, 0.017, '#f6f1e4'); // the setlist
+      box(f, 0.3, 0.06, 0.004, 0, 0.2, 0.02, '#ff2e8a'); // CLUB dB
+      for (let i = 0; i < 6; i++) box(f, 0.06, 0.04, 0.004, -0.1, 0.11 - i * 0.055, 0.02, ['#ffd23f', '#3b6cff', '#e5484d', '#3fd07a', '#9b5de5', '#2fd6e0'][i]); // six songs, as pictures
+      for (const [x, y, c] of [[0.06, -0.08, '#3b6cff'], [0.12, -0.14, '#e5484d'], [0.04, -0.18, '#1c1c22'], [0.13, -0.21, '#9b5de5']]) box(f, 0.1, 0.012, 0.004, x, y, 0.021, c).rotation.z = 0.3; // four signatures
+      box(g, 0.04, 0.5, 0.03, 0, 0.25, -0.1, '#1c1c22').rotation.x = 0.35; // the stand at the back
+      box(g, 0.4, 0.02, 0.08, 0, 0.01, 0.02, '#1c1c22');
+    } },
   // Lamps from the lighting shops on Cheonggyecheon-ro (stores.json
   // "furniture"): only once you've bought one. Shades glow (unlit material).
   ...LAMPS.map(([id, emoji, size, name, build]) => ({ id, emoji, item: id, size, name, build })),
@@ -452,7 +467,7 @@ export function buildFurniture(id, { off = false, dress = '' } = {}) {
 // Small things can stand on a table, desk or chest (Yozi 2026-11-16): the
 // tops (height in metres) and the pieces small enough to go on them.
 export const TOPS = { table: 0.65, desk: 0.71, 'f-wood-table': 0.755, 'f-tea-table': 0.32, 'f-bandaji': 0.7, 'f-low-table': 0.405 };
-const SMALL = new Set(['escape-press-proof', 'lamp-lotus', 'lamp-moon', 'lamp-mushroom', 'lamp-star', 'lamp-neon-heart', 'lamp-neon-hi', 'lamp-desk', 'lamp-lava', 'lamp-bulb', 'lamp-candle',
+const SMALL = new Set(['escape-press-proof', 'escape-hongdae-setlist', 'lamp-lotus', 'lamp-moon', 'lamp-mushroom', 'lamp-star', 'lamp-neon-heart', 'lamp-neon-hi', 'lamp-desk', 'lamp-lava', 'lamp-bulb', 'lamp-candle',
   'plush-simurugi', 'plush-mongle', 'plush-bear', 'plush-mandu', 'plush-bear-small', 'f-radio', 'f-gyeongdae', 'plant-orchid', 'plant-flytrap', 'plant-succulents', 'plant-barrel', 'f-microwave']);
 export const isSmall = (id) => SMALL.has(id) || isBodyPillow(id) || !!photoOfFrame(id);
 // The piece's place in a surface's own frame (x right, z front).

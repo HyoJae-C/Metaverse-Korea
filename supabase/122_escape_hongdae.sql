@@ -129,6 +129,7 @@ begin
       'patch', case when 0 % n = me or 0 % n = any (away) then p -> 'patch' else null end,
       'want', case when 1 % n = me or 1 % n = any (away) then p -> 'want' else null end,
       'songs', escape_deal(p -> 'songs', n, me, away),
+      'icons', (select jsonb_agg(s.v -> 'icon' order by s.i) from jsonb_array_elements(p -> 'songs') with ordinality s (v, i)),
       'slowFirst', case when (n - 1) % n = me or (n - 1) % n = any (away) then p -> 'slowFirst' else null end,
       'pass', p -> 'pass',
       'digits', jsonb_build_array(

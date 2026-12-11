@@ -136,6 +136,7 @@ export function cluesFor(p, done, me, n, { away = [], extra = {} } = {}) {
     out.patch = mine(0) ? p.patch : null;
     out.want = mine(1) ? p.want : null;
     out.songs = deal(p.songs);
+    out.icons = p.songs.map((x) => x.icon); // (the setlist's six pictures, out of order: everyone)
     out.slowFirst = mine(n - 1) ? p.slowFirst : null;
     out.pass = p.pass;
     out.digits = PASS.map((x, i) => (i === 3 || has(done, [2, 3, 4][i]) ? p.digits[i] : null)); // (the drum pad shows its digit once tapped with the sticks: always)

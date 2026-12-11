@@ -116,3 +116,35 @@ test('the Hongdae room: played through alone, offline', async () => {
   assert.equal(v.state, 'clear');
   assert.equal(v.done, 1023);
 });
+
+test('the Hongdae room: every thing to investigate has its words, and a free spot to stand', async () => {
+  const ctx = new Proxy({}, { get: (o, k) => (k === 'measureText' ? () => ({ width: 100 }) : k in o ? o[k] : () => {}), set: (o, k, v) => { o[k] = v; return true; } });
+  const elStub = () => ({ width: 0, height: 0, style: {}, getContext: () => ctx });
+  globalThis.document ||= { createElement: elStub };
+  const { buildEscapeHongdae, ROOM_ESCAPE_HONGDAE: R, HONGDAE_LAYOUT: L } = await import('../src/core/escape-hongdae.js');
+  const { CollisionMap } = await import('../src/core/collision.js');
+  const { STRINGS } = await import('../src/i18n/strings.js');
+  const built = buildEscapeHongdae({}, R, { x: 0, z: R.d / 2 - 0.9 });
+  const map = new CollisionMap(built.colliders.filter((c) => !c.off));
+  const zone = (z) => L.walls.filter((w) => z < w).length;
+  for (const id of ['posters', 'mirror', 'lockers', 'walkman', 'xylo', 'warmkeys', 'amp', 'tape0', 'tape1', 'tape2', 'tape3', 'patch', 'mixer', 'cueboard', 'records', 'console', 'drumpad', 'stagedoor', 'iem', 'stickbag', 'drums', 'plot', 'lightboard', 'keys', 'guitar', 'mic', 'curtain']) assert.ok(L.props.some((q) => q.id === id), id);
+  for (let i = 0; i < MONITORS; i++) assert.ok(L.props.some((q) => q.id === 'mon' + i));
+  assert.equal(new Set(L.props.map((q) => q.id)).size, L.props.length, 'no prop twice');
+  for (const lang of Object.keys(STRINGS)) {
+    for (const q of L.props) assert.ok(STRINGS[lang]['escape.hongdae.prop.' + q.id], `${lang}: ${q.id} has words`);
+    for (const k of ['title', 'intro.name', 'intro.line', 'story']) assert.ok(STRINGS[lang]['escape.hongdae.' + k], `${lang}: ${k}`);
+    for (let k = 0; k < 10; k++) assert.ok(STRINGS[lang]['escape.hongdae.puz.' + k] && STRINGS[lang]['escape.hongdae.hint.how.' + k] && STRINGS[lang]['escape.hongdae.got.' + k], `${lang}: puzzle ${k}`);
+  }
+  for (const q of L.props) {
+    let free = false;
+    for (let a = 0; a < 24 && !free; a++) for (const r of [0.6, 0.9, 1.2, 1.5]) {
+      const x = q.x + Math.cos(a * Math.PI / 12) * r, z = q.z + Math.sin(a * Math.PI / 12) * r;
+      if (Math.abs(x) > R.w / 2 - 0.4 || Math.abs(z) > R.d / 2 - 0.4) continue;
+      if (zone(z) !== zone(q.z)) continue; // (not through a wall)
+      if (map.blocked(x, z, 0.3)) continue;
+      if (L.props.some((o) => o !== q && Math.hypot(x - o.x, z - o.z) < Math.hypot(x - q.x, z - q.z))) continue;
+      free = true; break;
+    }
+    assert.ok(free, q.id + ' can be reached');
+  }
+});
