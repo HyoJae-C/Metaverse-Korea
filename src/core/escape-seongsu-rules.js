@@ -98,11 +98,13 @@ export function cluesFor(p, done, me, n, { away = [], extra = {} } = {}) {
   const out = { n, shelf: has(done, 0) ? p.shelf : deal(p.shelf), decoy: p.decoy, tags: p.tags };
   if (has(done, 0)) out.register = !!extra.register;
   if (has(done, 0) && extra.register) out.receipt = deal(p.receipt);
+  // The coins can be found from the start (Yozi 2026-12-11: a thing looked into
+  // early must not turn up empty and then hold what is needed later).
+  out.found = (extra.found || []).filter((x) => p.coins.includes(x));
+  out.looked = extra.found || [];
   if (has(done, 1)) {
     out.pack = p.pack;
     out.order = has(done, 2) ? p.packShapes : deal(p.packShapes);
-    out.found = (extra.found || []).filter((x) => p.coins.includes(x));
-    out.looked = extra.found || [];
   }
   // The three digits: each shown to one member, so a team has to say them out loud.
   if (has(done, 2)) out.red = mine(0) ? p.red : null;
@@ -151,7 +153,7 @@ export function act(p, g, what, arg = {}) {
       if (!ready(done, 3)) return stage;
       return { right: true, set_done: 8 };
     case 'find': {
-      if (!has(done, 1) || !COIN_PROPS.includes(arg.prop)) return stage;
+      if (!COIN_PROPS.includes(arg.prop)) return stage;
       const found = ex.found || [];
       const got = p.coins.includes(arg.prop);
       return { extra: found.includes(arg.prop) ? ex : { ...ex, found: [...found, arg.prop] }, got, again: found.includes(arg.prop) };

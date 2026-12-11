@@ -94,11 +94,13 @@ begin
     o := o || jsonb_build_object('register', coalesce((ex ->> 'register')::boolean, false));
     if coalesce((ex ->> 'register')::boolean, false) then o := o || jsonb_build_object('receipt', public.escape_deal(p -> 'receipt', n, me, away)); end if;
   end if;
+  -- The coins can be found from the start (Yozi 2026-12-11).
+  o := o || jsonb_build_object(
+    'found', (select coalesce(jsonb_agg(e), '[]'::jsonb) from jsonb_array_elements(coalesce(ex -> 'found', '[]')) e where p -> 'coins' @> jsonb_build_array(e)),
+    'looked', coalesce(ex -> 'found', '[]'));
   if d & 2 = 2 then
     o := o || jsonb_build_object('pack', p -> 'pack',
-      'order', case when d & 4 = 4 then p -> 'packShapes' else public.escape_deal(p -> 'packShapes', n, me, away) end,
-      'found', (select coalesce(jsonb_agg(e), '[]'::jsonb) from jsonb_array_elements(coalesce(ex -> 'found', '[]')) e where p -> 'coins' @> jsonb_build_array(e)),
-      'looked', coalesce(ex -> 'found', '[]'));
+      'order', case when d & 4 = 4 then p -> 'packShapes' else public.escape_deal(p -> 'packShapes', n, me, away) end);
   end if;
   -- The three digits: each shown to one member, so a team has to say them out loud.
   if d & 4 = 4 then o := o || jsonb_build_object('red', case when 0 % n = me or 0 % n = any (away) then p -> 'red' else 'null'::jsonb end); end if;
@@ -150,7 +152,7 @@ begin
     if d & 8 = 8 or d & 2 = 0 then return stage; end if;
     return '{"right": true, "set_done": 8}';
   when 'find' then
-    if d & 2 = 0 or jsonb_typeof(arg -> 'prop') <> 'string'
+    if jsonb_typeof(arg -> 'prop') is distinct from 'string'
        or not '["mannequin", "fitting1", "fitting2", "plant", "bags", "lockers", "aprons"]'::jsonb @> jsonb_build_array(arg -> 'prop') then return stage; end if;
     return jsonb_build_object(
       'extra', case when coalesce(ex -> 'found', '[]') @> jsonb_build_array(arg -> 'prop') then ex
