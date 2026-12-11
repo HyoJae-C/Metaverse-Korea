@@ -380,7 +380,7 @@ export function createUi(api) {
     },
     lightboard() {
       if (!api.ready(7)) return has(api.run().done, 7) ? [hint('💡 ' + T('lit'))] : [];
-      const preview = () => api.built()?.escape.set({ lights: [...draft.rgb] });
+      const preview = () => api.built()?.set({ lights: [...draft.rgb] });
       const lamps = row('hd-lamps', draft.rgb.map((m, i) => {
         const glass = el('div', 'glass'); glass.style.background = MIX[m];
         const sw = Object.entries(LIGHTS).map(([name, bit]) => {
@@ -499,13 +499,13 @@ export function createUi(api) {
     return null;
   }
   function dress(b, r, { playing }) {
-    const c = r?.clue || {}, D = r?.done || 0, L = b.escape.layout, p = api.atMe();
+    const c = r?.clue || {}, D = r?.done || 0, L = b.layout, p = api.atMe();
     clearInterval(howlTimer);
     howlTimer = playing ? setInterval(howlTick, 200) : 0;
     if (!playing) howl(false);
-    if (r?.state === 'clear') { b.escape.set({ open: [true, true, true], amp: true, mixer: true, console: true, lights: lit || [7, 7, 7, 7], howl: -1, curtain: true, out: true }); return; }
-    if (!playing) { b.escape.set({ open: [false, false, false], posters: null, amp: false, mixer: false, console: false, lights: [0, 0, 0, 0], howl: -1, curtain: false, out: false }); return; }
-    b.escape.set({
+    if (r?.state === 'clear') { b.set({ open: [true, true, true], amp: true, mixer: true, console: true, lights: lit || [7, 7, 7, 7], howl: -1, curtain: true, out: true }); return; }
+    if (!playing) { b.set({ open: [false, false, false], posters: null, amp: false, mixer: false, console: false, lights: [0, 0, 0, 0], howl: -1, curtain: false, out: false }); return; }
+    b.set({
       open: [p.z > L.walls[0] - 0.9, has(D, 1), has(D, 5)],
       posters: c.posters || null,
       amp: has(D, 2), mixer: has(D, 3), console: has(D, 4),
@@ -532,6 +532,17 @@ export function createUi(api) {
     if (k === 8) return show('🔊 ' + (a + 1));
     return show(a.map((i) => PART[PARTS[i]]).join(' '));
   }
+  // The way out is the show (Yozi: each room ends its own way): on the
+  // stage, facing the crowd, the curtain goes up, the band cheers you from
+  // the floor; then the result.
+  function finale(done) {
+    const L = api.layout();
+    if (L) api.game.warp(0, L.marks[0].z + 2, Math.PI);
+    howl(false);
+    cheer();
+    setTimeout(cheer, 1800);
+    setTimeout(done, 6500);
+  }
   // The music: a low, warm club groove; faster in the last five minutes.
   const tune = {
     id: 'escape-hongdae', bpm: 96, swing: 1,
@@ -549,7 +560,7 @@ export function createUi(api) {
   };
   return {
     holds: (id) => holds[id]?.() || [],
-    bag, action, dress, solved, reveal, tune, rush,
+    bag, action, dress, solved, reveal, tune, rush, finale,
     hintProps: (k) => HINT_PROPS[k] || [],
     look: async () => { ctx(); return null; }, // (a tap: the sounds may start)
   };

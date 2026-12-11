@@ -12,7 +12,7 @@ const shotDir = process.argv[3] || null;
 const browser = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const page = await browser.newPage({ viewport: { width: 900, height: 640 } });
 const errors = [];
-page.on('pageerror', (e) => errors.push(e.message));
+page.on('pageerror', (e) => { if (!errors.length) console.error(e.stack); errors.push(e.message); });
 const shot = async (name) => { if (shotDir) { await page.waitForTimeout(900); await page.screenshot({ path: `${shotDir}/hongdae-${name}.png` }); } };
 const actAt = async (x, z, emoji) => {
   await page.evaluate(([px, pz]) => __mk.place(px, pz), [x, z]);
@@ -35,21 +35,25 @@ try {
   await page.evaluate(() => __mk.enter('hongdae-club-escape'));
   await page.waitForFunction(() => !!__mk.clerkAt(), null, { timeout: 20000 });
   await page.waitForFunction(() => __mk.escape.loaded && !!__mk.escape.layout && __mk.escape.roomId === 'hongdae', null, { timeout: 20000 });
-  await page.waitForSelector('.esc-splash .bar', { timeout: 10000 });
-  await shot('title');
-  await page.waitForFunction(() => !document.querySelector('.esc-splash'), null, { timeout: 5000 });
+  if (await page.evaluate(() => __mk.escape.splash)) throw new Error('a title on walking into the club');
   await shot('bar');
   const L = await page.evaluate(() => __mk.escape.layout);
+  // The bar: make a team. The game starts at the door to the green room, paid there.
   await actAt(L.desk.x - 2.4, L.desk.z, '🗝️');
   await page.click('.esc-panel .primary', { timeout: 15000 });
   await page.waitForSelector('.esc-team', { timeout: 10000 });
-  await page.click('.esc-panel .primary');
+  await page.click('.esc-panel .sheet-x');
+  await actAt(0, L.walls[0] + 1.4, '🚪');
+  await page.waitForTimeout(300);
   if (await page.isVisible('.spend-ask .primary').catch(() => false)) await page.click('.spend-ask .primary');
   await page.waitForSelector('.esc-hud:not([hidden])', { timeout: 10000 });
   const paid = before - await page.evaluate(() => __mk.wallet.coins);
   if (paid !== 5000) throw new Error('the game cost ' + paid);
+  if (await page.evaluate(() => __mk.escape.splash) !== 'title') throw new Error('no title at the door');
+  await shot('title');
   if (await page.locator('.esc-hud .dots i').count() !== 10) throw new Error('not ten puzzles on the bar');
-  await page.waitForFunction(() => !document.querySelector('.esc-splash'), null, { timeout: 5000 });
+  await page.waitForFunction(() => !document.querySelector('.esc-splash'), null, { timeout: 12000 });
+  await shot('green-room');
 
   const clue = () => page.evaluate(() => __mk.escape.state.run.clue);
   const until = (bit) => page.waitForFunction((b) => (__mk.escape.state.run.done & b) === b, bit, { timeout: 10000 });
@@ -169,13 +173,19 @@ try {
   if ((await clue()).enc !== c.encore.length) throw new Error('the score did not take every hit');
   await shot('encore');
   for (const p of places) { await look(p); await ok1('💥'); }
-  await page.waitForSelector('.esc-splash.end', { timeout: 10000 });
+  // The way out is the show: on the stage, the curtain up, the crowd; then the result.
+  await page.waitForFunction(() => __mk.escape.state.run.state === 'clear', null, { timeout: 5000 });
+  await page.waitForTimeout(1500);
+  if (await page.evaluate(() => !!document.querySelector('.esc-splash.end'))) throw new Error('the result came before the show');
+  if (await page.evaluate(() => __mk.me()[1]) > L.walls[2]) throw new Error('not on the stage for the show');
+  await shot('finale');
+  await page.waitForSelector('.esc-splash.end', { timeout: 12000 });
   await shot('end');
   const end = await page.evaluate(() => __mk.escape.state.run);
   if (end.state !== 'clear' || end.done !== 1023) throw new Error('not out: ' + end.state + ' ' + end.done);
-  await page.waitForFunction(() => !document.querySelector('.esc-splash'), null, { timeout: 15000 });
-  await page.evaluate(() => { __mk.escape.close(); __mk.goto(0, -12, 0); });
-  await shot('curtain-up');
+  await page.click('.esc-splash.end button');
+  await page.waitForFunction(() => !document.querySelector('.esc-splash'), null, { timeout: 5000 });
+  await page.waitForFunction((z) => __mk.me()[1] > z, L.walls[0], { timeout: 5000 });
   if (errors.length) throw new Error('page errors: ' + errors.join(' | '));
   ok = true;
   console.log('hongdae escape room: out, alone, paid 5,000');

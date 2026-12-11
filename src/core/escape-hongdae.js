@@ -32,6 +32,7 @@ export const HONGDAE_LAYOUT = {
   marks: [-4.5, -1.5, 1.5, 4.5].map((x) => ({ x, z: -13.6 })), // the band's spots, as you stand on the stage facing the crowd: left to right
   lamps: [-4.5, -1.5, 1.5, 4.5].map((x) => ({ x, z: -16.1 })),
   monitors: [-5.2, -3.1, -1, 1, 3.1, 5.2].map((x) => ({ x, z: -15.2 })),
+  safe: { x: 0, z: -21 }, // (the common frame reads the result again by a "safe": this room has none, so out of reach in the crowd)
   parts: [{ x: -2.6, z: -11.4 }, { x: 0, z: -10.5 }, { x: 2.6, z: -11.4 }, { x: 0, z: -12.6 }], // the encore's keys, drums, guitar, mic
   props: [
     // the bar
