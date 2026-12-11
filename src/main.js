@@ -458,9 +458,12 @@ function refreshStartText() {
 { const code = getSavedLanguage() || detectLanguage(); await loadLanguage(code); setLanguage(code); } // the browser's language until you pick one (boot.js)
 document.getElementById('boot-note')?.remove(); // index.html's "Loading…" line: the game is up
 document.body.dataset.gameUp = '1'; // (boot.js stops drawing the language picker)
+let lookWaits = false; // a first visit's character screen is waiting for the open language list (below)
 const pickLang = (code) => {
   setLanguage(code);
   renderLangDropdown($('lang-grid'), pickLang);
+  renderLangDropdown($('lang-grid-look'), pickLang); // the same picker on the character screen
+  if (lookWaits || ($('step-look').classList.contains('first') && $('step-look').getClientRects().length)) { lookWaits = false; showLook(); } // (its ✨ line in the new language)
   renderLangList($('lang-grid-2'), (c) => {
     pickLang(c);
     $('lang-overlay').hidden = true;
@@ -498,6 +501,7 @@ let identity = readIdentity();
 const isReturning = () => {
   try { return !!localStorage.getItem('mk.made') || (!!localStorage.getItem('mk.look') && !!localStorage.getItem('mk.lastSpot')); } catch { return false; }
 };
+const firstScreenIsLook = () => !isReturning() && !navigator.webdriver && !new URLSearchParams(location.search).has('login');
 const askLogin = () => (cloud.status === 'cloud' && cloud.guest) || new URLSearchParams(location.search).has('login');
 function showLook() {
   $('step-lang').hidden = true;
@@ -510,6 +514,7 @@ function showLook() {
   // Name too: it is kept, and changed at the name tag workshop.
   const returning = isReturning();
   $('step-look').classList.toggle('returning', returning);
+  $('step-look').classList.toggle('first', firstScreenIsLook());
   if (returning) {
     $('nickname').value = identity.name || localStorage.getItem('mk.name') || '';
     $('nickname').readOnly = true;
@@ -534,8 +539,21 @@ visit.toStep(STEP.READY);
 // (a "keep your progress?" screen before seeing the game lost players), and
 // Google sits in a small link here for anyone with a save on another device
 // (?login opens it as before). Linking later: ⚙️ Settings.
-$('login-link').hidden = !askLogin();
-$('login-link').onclick = (e) => { e.preventDefault(); showLogin(); };
+for (const id of ['login-link', 'login-link-look']) {
+  $(id).hidden = !askLogin();
+  $(id).onclick = (e) => { e.preventDefault(); showLogin(); };
+}
+// A first visit opens on the character screen itself: language (a small
+// picker at its top), character, name and Start on one screen, with no
+// "Next" before it. In the week after the step log went in, 42 of 74 new
+// visits left on the language screen without pressing Next (2026-12-09).
+// Someone with the language list open picks first, so the screen doesn't
+// change under their finger. Coming back keeps Next: it goes straight in.
+// (Automated browsers keep the two steps, as the e2e runs press Next.)
+if (firstScreenIsLook()) {
+  if ($('lang-grid').querySelector('.lang-list:not([hidden])')) lookWaits = true;
+  else showLook();
+}
 $('next-btn').onclick = () => {
   visit.toStep(STEP.NEXT);
   if (new URLSearchParams(location.search).has('login')) showLogin();
@@ -543,6 +561,7 @@ $('next-btn').onclick = () => {
 };
 function showLogin() {
   $('step-lang').hidden = true;
+  $('step-look').hidden = true;
   $('step-login').hidden = false;
   $('login-title').textContent = L(LOGIN_TEXT.title);
   $('login-text').textContent = L(LOGIN_TEXT.text);
@@ -4410,10 +4429,13 @@ function setActionLabel(label, choices = 0) {
 
 // The chooser: when several actions are in reach at once, a tap on the
 // action button (or E) lists them all above it. Tap one, or press its number.
-const chooser = { open: false, sig: '', pick: 0 };
+// A choice with sub (my pet: pat + its tricks) opens its own list in place.
+const chooser = { open: false, sig: '', pick: 0, sub: null };
+const chooserOpts = () => (chooser.sub ? action?.opts?.find((o) => o.gid === chooser.sub)?.sub : action?.opts);
 function closeChooser() {
   if (!chooser.open) return;
   chooser.open = false;
+  chooser.sub = null;
   chooser.sig = '';
   $('action-menu').hidden = true;
   $('action-btn').setAttribute('aria-expanded', 'false');
@@ -4423,11 +4445,13 @@ function toggleChooser() {
   if (!action?.opts) return;
   chooser.open = true;
   chooser.pick = 0;
+  chooser.sub = null;
   $('action-btn').setAttribute('aria-expanded', 'true');
   syncChooser();
 }
 function runChoice(i) {
-  const o = action?.opts?.[i];
+  const o = chooserOpts()?.[i];
+  if (o?.sub) { chooser.sub = o.gid; chooser.pick = 0; chooser.sig = ''; syncChooser(); return; }
   closeChooser();
   if (!o) return;
   o.run();
@@ -4437,9 +4461,9 @@ function runChoice(i) {
 // choices change, and close it when only one (or none) is left.
 function syncChooser() {
   if (!chooser.open) return;
-  const opts = action?.opts;
+  const opts = chooserOpts();
   if (!opts) { closeChooser(); return; }
-  const sig = action.key + '\0' + getLanguage();
+  const sig = action.key + '\0' + chooser.sub + '\0' + getLanguage();
   if (sig === chooser.sig) return;
   // Keep the same choice highlighted when the list shifts under it.
   const was = chooser.keys?.[chooser.pick];
@@ -4450,7 +4474,7 @@ function syncChooser() {
   menu.innerHTML = '';
   const head = document.createElement('p');
   head.className = 'action-menu-head';
-  head.textContent = L(CHOOSER_TEXT);
+  head.textContent = chooser.sub ? action.opts.find((o) => o.gid === chooser.sub).label.replace(/ ▸$/, '') : L(CHOOSER_TEXT);
   menu.append(head);
   opts.forEach((o, i) => {
     const b = document.createElement('button');
@@ -4497,7 +4521,7 @@ addEventListener('keydown', (e) => {
   if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target?.isContentEditable) return;
   const n = /^Digit([1-9])$/.exec(e.code)?.[1] || /^Numpad([1-9])$/.exec(e.code)?.[1];
   let used = true;
-  if (n && action?.opts?.[n - 1]) runChoice(n - 1);
+  if (n && chooserOpts()?.[n - 1]) runChoice(n - 1);
   else if (e.code === 'ArrowUp') highlightChoice(chooser.pick - 1);
   else if (e.code === 'ArrowDown') highlightChoice(chooser.pick + 1);
   else if (e.code === 'KeyE' || e.code === 'Enter' || e.code === 'Space') { if (!e.repeat) runChoice(chooser.pick); }
@@ -7294,7 +7318,7 @@ function moreActions(p, door) {
   hi5s();
   if (interior.dome) { const sb = ballparkCams.scoreAct(); if (sb) out.push(sb); } // Modu Ballpark: 📊 Scoreboard up close
   const im = infoMissionAct(p); if (im) out.push(im);
-  for (const pet of (interior.pets?.list || []).filter((q) => Math.hypot(p.x - q.root.position.x, p.z - q.root.position.z) < 1.6 + interior.pets.radius)) { out.push(petAct(pet, p)); if (pet.adopt && !inventory.has(pet.adopt)) out.push(adoptAct(pet)); if (myPetHere(pet)) { petBond().catch(() => {}); out.push(...(petBondLoaded?.homeActs(pet) || [])); } }
+  for (const pet of (interior.pets?.list || []).filter((q) => Math.hypot(p.x - q.root.position.x, p.z - q.root.position.z) < 1.6 + interior.pets.radius)) { if (myPetHere(pet)) petBond().catch(() => {}); out.push(petEntry(pet, p)); if (pet.adopt && !inventory.has(pet.adopt)) out.push(adoptAct(pet)); }
   if (interior.store?.adopt) out.push(...counterAdopts(p).filter((a) => !out.some((o) => o.key === a.key)));
   const seat = nearestSeat(p);
   if (seat) out.push(sitAct(seat));
@@ -7329,6 +7353,8 @@ const adoptAct = (pet) => ({ key: 'adopt:' + pet.adopt, label: '🏡 ' + fmt(L(A
 } });
 const petAct = (pet, p) => ({ key: 'pet:' + pet.name + (myPetHere(pet) ? ':' + (petBondLoaded?.label(pet.mine) || '') : ''), label: '🐾 ' + t('pet.pat', { name: Pets.label(pet) }) + (myPetHere(pet) && petBondLoaded ? ' · ' + petBondLoaded.label(pet.mine) : ''), // (my own pet at home: how close we are, game/pet-bond.js)
   run: () => { interior.pets.pet(pet, p.x, p.z); showBubble(myLabel, $('labels'), '😻'); missionEvent('pet'); if (myPetHere(pet)) petBond().then((b) => b.add(pet.mine, 'pat'), () => {}); } });
+// My own pet at home that knows tricks: one button with its own list (pat + tricks, game/pet-bond.js homeMenu).
+const petEntry = (pet, p) => (myPetHere(pet) && petBondLoaded?.homeMenu(pet, petAct(pet, p), Pets.label(pet))) || petAct(pet, p);
 const myPetHere = (pet) => !!pet.mine && !!decorGame.decor && !decorGame.decor.guest;
 const sitAct = (seat) => (seat.cushion // a dharma hall's cushion: sit on the floor facing the Buddhas (core/dharma-hall.js)
   ? { key: 'sit', label: '🪷 ' + t('shop.sit'), run: () => sitDown({ ...seat, lie: false }) }
@@ -7691,7 +7717,7 @@ function updateAction(p, tSec) {
     } else if (clerk && Math.hypot(p.x - clerk.ch.root.position.x, p.z - clerk.ch.root.position.z) < 2.2) {
       next = { key: 'clerk', label: '👋 ' + t('npc.hi', { name: clerk.name }), run: () => { clerk.ch.wave(); const lines = PHRASES[interior?.store.workshop === 'photo-show' ? 'photoshow' : ['library', 'school', 'museum', 'memorial', 'culture'].includes(interior?.store.category) ? interior.store.category : 'shop']; say(clerk, $('labels'), lines[Math.floor(Math.random() * lines.length)]); } };
     } else if (interior.pets?.nearest(p.x, p.z)) {
-      next = petAct(interior.pets.nearest(p.x, p.z), p);
+      next = petEntry(interior.pets.nearest(p.x, p.z), p);
     } else if (hi5Target(p)) {
       next = hi5Action(hi5Target(p));
     } else if (decorGame.plantAct(p)) { // a pot plant at home: water it (game/decor.js)
@@ -7735,6 +7761,7 @@ function updateAction(p, tSec) {
     const seen = new Set(), opts = [];
     for (const o of [next, ...moreActions(p, door)]) if (o && !seen.has(o.key) && opts.length < MAX_CHOICES) { seen.add(o.key); opts.push(o); }
     if (next?.now) next = opts[0]; // (watering a plant: at once, no list to pick from. Yozi 2026-11-21)
+    else if (opts.length === 1 && opts[0].sub) next = { key: 'pick:' + opts[0].key, label: opts[0].label.replace(/ ▸$/, ''), opts: opts[0].sub, run: () => toggleChooser() }; // (only my pet here: its own list straight away)
     else if (opts.length > 1) next = { key: 'pick:' + opts.map((o) => o.key).join('|'), label: opts[0].label, opts, run: () => toggleChooser() };
     else next = opts[0] || null;
   }
@@ -8478,6 +8505,7 @@ const SECTORS = { semi: [68400, 41250], ai: [135500, 52300], kpop: [58700, 17850
       const real = cloud.call.bind(cloud);
       cloud.call = async (fn, args) => (fn === 'open_homes' ? { data: homes } : fn === 'home_guest_ok' ? { data: ok } : fn.startsWith('home_') ? { data: 'ok' } : real(fn, args));
     },
+    rpcStub: (name, data) => { const real = cloud.call.bind(cloud); cloud.call = async (fn, args) => (fn === name ? { data } : real(fn, args)); }, // (any one server function, e.g. pet_bonds)
     openHomes: () => homeVisits().then((hv) => hv.openList(storefronts.get('forest-lane-apt'))),
     runwayFx: (tier, word) => runwayReact(me.root, tier, word),
     runwayLine: (on) => (on ? runwayUi.line.join() : runwayUi.line.leave()),

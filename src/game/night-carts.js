@@ -1,6 +1,6 @@
 // Night food carts on the street (map landmark "nightcarts", e.g. down the
 // middle of Myeongdong's shopping street): out from sunset until morning,
-// gone in the day (the game's three-hour day, core/show-clock.js). The carts
+// gone in the day (the game's four-hour day, core/show-clock.js). The carts
 // themselves (core/night-carts-model.js) are downloaded the first time you
 // come near them. Each has a seller and one kind of food to
 // buy, the way the Han River market's stalls sell theirs (stores.json:

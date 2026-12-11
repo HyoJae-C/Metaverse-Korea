@@ -54,8 +54,8 @@ export const HELP = {
       '📒 The budget book shows where your money came from and where it went.',
     ] },
     { icon: '🎆', title: 'Day, night and shows', lines: [
-      'A day in Seoul lasts 3 hours, so night comes often. Shows are rare on purpose.',
-      '20:10 Korea time, every day: the lantern parade from Cheonggyecheon to Jogyesa.',
+      'A day in Seoul lasts 4 hours, so night comes often. Shows are rare on purpose.',
+      '19:10 Korea time, every day: the lantern parade from Cheonggyecheon to Jogyesa.',
       '23:10 Korea time: fireworks over Yeouido or a drone show at Ttukseom, taking turns day by day.',
       'A notice at the top of the screen tells you before a show starts.',
     ] },

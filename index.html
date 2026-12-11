@@ -491,6 +491,8 @@
         <p class="login-note" id="login-note"></p>
       </div>
       <div class="panel look-panel" id="step-look" hidden>
+        <!-- A first visit starts on this screen, so the language is picked here too (main.js firstScreenIsLook) -->
+        <div class="lang-grid look-lang" id="lang-grid-look"></div>
         <h2 class="look-title" data-i18n="look.title"></h2>
         <div class="look-layout">
           <div class="look-stage">
@@ -518,6 +520,7 @@
           <button class="primary" id="start-btn" data-i18n="start.button"></button>
         </div>
         <p class="status" id="status"></p>
+        <a class="login-link" id="login-link-look" href="#" hidden data-i18n="start.haveSave"></a>
       </div>
     </div>
 
