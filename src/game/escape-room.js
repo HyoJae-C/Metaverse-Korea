@@ -924,7 +924,15 @@ export function createEscapeRoom(game) {
   }
   // The close-up: the thing drawn alone and large at the top of its panel
   // (game/escape-closeup.js, downloaded the first time one is looked into).
-  const CLOSEUPS = ['desk', 'cabinet', 'toolbox', 'typecase', 'machine', 'safe', 'fuse', 'cart'];
+  const CLOSEUPS = ['desk', 'cabinet', 'toolbox', 'typecase', 'machine', 'safe', 'fuse', 'cart', 'plate', 'mirror', 'inks', 'ledger', 'calendar', 'apron', 'radio', 'phone', 'trash'];
+  // What is written on a thing, drawn on its close-up too (what this player may see of it).
+  const shownOn = (id) => {
+    const r = run(), c = playing() && r.clue;
+    if (!c) return null;
+    if (id === 'plate' || id === 'mirror') return has(r.done, 0) ? null : c.plate;
+    if (id === 'inks') return ready(r.done, 4) ? c.tins.map((x) => x && { ink: x.ink, num: x.num, color: INK_COLOR[x.ink] }) : null;
+    return null;
+  };
   const DIALS = { desk: 0, cabinet: 1, toolbox: 3, safe: 8 }; // (the number lock on each, set on its wheels)
   const OPENED_BY = { desk: 0, cabinet: 1, toolbox: 3, typecase: 5, machine: 7, safe: 8 }; // (the puzzle that opens each)
   let closeup = null, closeupLoad = null;
@@ -958,7 +966,7 @@ export function createEscapeRoom(game) {
     // above; of another room by what its part says ({ open, dial: k, doing:
     // { label, done } }).
     const cu = X ? (X.models?.[q.id] ? X.closeup?.(q.id, run(), playing()) || {} : null)
-      : CLOSEUPS.includes(q.id) ? { open: openNow(q.id), dial: DIALS[q.id], step: STEP_AT[q.id] } : null;
+      : CLOSEUPS.includes(q.id) ? { open: openNow(q.id), dial: DIALS[q.id], step: STEP_AT[q.id], data: shownOn(q.id) } : null;
     if (cu) {
       // A number lock that can be tried now is set on the thing's own wheels.
       const r = run(), k = cu.dial, n = playing() && k != null && open(r.done, k) ? r.lens?.[k] : 0;
@@ -966,7 +974,7 @@ export function createEscapeRoom(game) {
       else if (view.dial?.k !== k || view.dial.digits.length !== n) view.dial = { k, digits: Array(n).fill(0) };
       const v = view;
       const what = cu.step, doing = cu.doing || (what && playing() && ready(r.done, 7) && r.step < 3 ? { label: '👆 ' + t('escape.drag'), done: () => doStep(what) } : null);
-      if (closeup) { panel.append(closeup.el); closeup.show(q.id, !!cu.open, v.dial && { n, digits: v.dial.digits, change: () => v.dial?.draw?.() }, doing); }
+      if (closeup) { panel.append(closeup.el); closeup.show(q.id, !!cu.open, v.dial && { n, digits: v.dial.digits, change: () => v.dial?.draw?.() }, doing, cu.data); }
       else loadCloseup();
     }
     panel.append(el('p', 'esc-story', t(tk('prop.' + q.id))));
