@@ -6,7 +6,7 @@ import { CollisionMap } from '../core/collision.js';
 import { foldHomes } from '../core/home-fold.js';
 import { PlantCare, growScale, isPlant } from '../core/plant-growth.js';
 import { CELL, carrySide, cellSnap, nudgeStep, nudgeTo } from '../core/piece-nudge.js';
-import { FURNITURE, buildFurniture, furnitureById, furnitureCollider, furnitureSeats, hangs, hangY, isLamp, outsideRoom, pieceBlocked, isSmall, placeRiders, ridersOf, setPhotoSrc, starterLayout, topUnder, TOPS, COMPUTERS } from '../core/furniture.js';
+import { FURNITURE, buildFurniture, furnitureById, furnitureCollider, furnitureSeats, hangs, hangY, isLamp, outsideRoom, pieceBlocked, isSmall, placeRiders, ridersOf, setPhotoSrc, starterLayout, topUnder, TOPS, COMPUTERS, CLOSETS } from '../core/furniture.js';
 import { frameId, photoOfFrame } from '../core/ride-photos.js';
 import * as THREE from 'three';
 import { getLanguage, localName, onLanguageChange, t } from '../core/i18n.js';
@@ -730,6 +730,12 @@ export function createDecor(game) {
     }
     return best && { key: 'pc:' + best.id, now: true, label: '📈 ' + t('pc.stocks'), run: () => game.openStocks?.(!!decor?.guest) };
   }
+  // A wardrobe at home (Yozi 2026-12-06): walk up to it to dress (🪞 Style).
+  function closetAct(p) {
+    if (!decor || decor.guest || decor.editing || decor.carry) return null;
+    const it = decor.items.find((i) => CLOSETS.has(i.id) && Math.hypot(p.x - i.x, p.z - i.z) < Math.max(...furnitureById(i.id).size) / 2 + 0.9);
+    return it && { key: 'closet:' + it.id, now: true, label: '🪞 ' + t('closet.open'), run: () => game.openCloset?.() };
+  }
   function givePc() {
     try { if (localStorage.getItem('mk.pcGiven')) return; localStorage.setItem('mk.pcGiven', '1'); } catch { return; }
     if (!decor || decor.guest || decor.items.some((i) => COMPUTERS.has(i.id))) return;
@@ -846,7 +852,7 @@ export function createDecor(game) {
   // The room lights, as visitors see them: mine to send, the host's to show.
   const roomDark = () => { try { return localStorage.getItem('mk.homeLight') === 'off'; } catch { return false; } };
   const showRoomLight = (d) => { if (!decor?.guest) return; decor.hostDark = !!d; lights?.show(decor.hostDark); };
-  const api = { roomDark, showRoomLight, finish, visit, labelDecor, pcAct, lampAct: (p) => lampAct(p) || tvAct(p) || treeAct(p), plantAct, timedGone, freeSpot, pickMount: (product, buy) => tv().then((m) => m.pickMount(product, buy), () => {}), showTrick, petStates, petSnapshot, tvFlip, tableAct, tableEat: (a, who) => !!tbl?.eatBy(a, who), tvVisit: (a) => tv().then((m) => m.showVisit(a), () => {}), tvVisiting: () => tvSet?.visiting ?? null, showPets, petList: () => (decor && !decor.guest ? petsOut : []), pieceActs, footprint: () => (footprint ? (footprint.userData.bad ? 'red' : 'green') : null), grid: () => !!floorGrid, openHome, openGuest, showLayout, layout, closeHome, get decor() { return decor; }, nearestPiece, putDown,
+  const api = { roomDark, showRoomLight, finish, visit, labelDecor, pcAct, closetAct, lampAct: (p) => lampAct(p) || tvAct(p) || treeAct(p), plantAct, timedGone, freeSpot, pickMount: (product, buy) => tv().then((m) => m.pickMount(product, buy), () => {}), showTrick, petStates, petSnapshot, tvFlip, tableAct, tableEat: (a, who) => !!tbl?.eatBy(a, who), tvVisit: (a) => tv().then((m) => m.showVisit(a), () => {}), tvVisiting: () => tvSet?.visiting ?? null, showPets, petList: () => (decor && !decor.guest ? petsOut : []), pieceActs, footprint: () => (footprint ? (footprint.userData.bad ? 'red' : 'green') : null), grid: () => !!floorGrid, openHome, openGuest, showLayout, layout, closeHome, get decor() { return decor; }, nearestPiece, putDown,
     closePiece, openPiece, updateCarry, tankAct, applianceAct, tankAway, tick, sizeHome, unstick, saveDecor: () => decor && saveDecor(), rebuildDecor: () => decor && rebuildDecor(), cleanLayout };
   return api;
 }

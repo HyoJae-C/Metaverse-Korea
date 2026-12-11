@@ -143,5 +143,17 @@ export const DRESS_SKIRTS = {
   'dress-santa': sk('mini', 'furhem', null, 0xd7262e, 0xfbfaf6),
 };
 
-const TABLES = [SKIRTS, CHIMAS, DANCER_CHIMAS, DRESS_SKIRTS];
+// The prints of the fruit pajamas (data/characters/kaykit2.js, PAJAMAS):
+// all over the top and the trousers (core/outfit-mesh.js o.print,
+// o.printLegs), never a skirt. The watermelon's top is the red flesh with
+// its seeds, its trousers the striped green rind.
+export const PAJAMA_PRINTS = {
+  'pj-strawberry': sk('long', 'strawberry', null, 0xfbd3dc, 0xe8364a),
+  'pj-melon': sk('long', 'melon', null, 0xef5b66, 0x2a1a1a),
+  'pj-rind': sk('long', 'rind', null, 0x5cb85c, 0x2f7a35),
+  'pj-banana': sk('long', 'banana', null, 0xfff4c2, 0xf6c629),
+  'pj-apple': sk('long', 'apple', null, 0xd8f0e2, 0xd7262e),
+};
+
+const TABLES = [SKIRTS, CHIMAS, DANCER_CHIMAS, DRESS_SKIRTS, PAJAMA_PRINTS];
 export const skirtById = (id) => (typeof id !== 'string' ? null : TABLES.find((t) => Object.hasOwn(t, id))?.[id] ?? null);
