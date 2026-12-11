@@ -197,3 +197,10 @@ test('no room imports the close-up KIT (it would grow the shared three chunk)', 
     assert.ok(!/import\s*\{[^}]*\bKIT\b[^}]*\}\s*from\s*'\.\/escape-closeup\.js'/.test(readFileSync(new URL('../src/game/' + f, import.meta.url), 'utf8')), f);
   }
 });
+
+test('a coin can be found before the packing room is open (nothing looked into early is empty later)', () => {
+  const p = makePuzzle(rnd);
+  const d = act(p, { done: 0, extra: {}, me: 0, n: 1, now: 0 }, 'find', { prop: p.coins[0] });
+  assert.equal(d.got, true);
+  assert.deepEqual(cluesFor(p, 0, 0, 1, { extra: d.extra }).found, [p.coins[0]]);
+});
