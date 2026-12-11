@@ -36,7 +36,6 @@ export const TREE_LIGHTS = [
 ];
 export const MAX_ORNAMENTS = 3; // kinds on one tree at once (the star counts)
 const O_IDS = ORNAMENTS.map((o) => o[0]), L_IDS = TREE_LIGHTS.map((l) => l[0]);
-export const isTreeDeco = (id) => O_IDS.includes(id) || L_IDS.includes(id);
 export const TREE_ID = 'xmas-tree';
 
 // A dressing string → { orn: [ids], light: id | null }, only known ids, no
