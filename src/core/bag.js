@@ -22,6 +22,7 @@ import { recipeOf } from './recipe-book.js';
 import { isKimchi } from './kimchi-market.js';
 import { photoEntry } from './ride-photos.js';
 import { letterEntry, wrapEntry } from './wrap.js';
+import { umbrellaId } from '../data/umbrellas.js';
 
 export const BAG_KEY = 'mk.bag';
 export const BASE_CAP = 25; // (20 until 2026-12-09: players asked for more room; five rows of five)
@@ -89,7 +90,7 @@ export function giftEntry(e) {
 // still exists in the library.
 export function cleanEntry(e, { isBook = () => true, maxSips = 5, isPerfume = () => true, maxSprays = 5 } = {}) {
   if (!e || typeof e !== 'object') return null;
-  if (e.kind === 'umbrella') return { kind: 'umbrella' };
+  if (e.kind === 'umbrella') return umbrellaId(e.u) === 'blue' ? { kind: 'umbrella' } : { kind: 'umbrella', u: e.u }; // (u: a patterned one, data/umbrellas.js)
   if (e.kind === 'duckmold') return { kind: 'duckmold' };
   if (e.kind === 'ginkgo') return { kind: 'ginkgo', n: Math.max(1, Math.min(99, e.n | 0)) }; // ginkgo nuts (game/ginkgo.js), one slot for them all
   if (e.kind === 'book') return typeof e.book === 'string' && isBook(e.book) ? { kind: 'book', book: e.book } : null;
@@ -154,7 +155,7 @@ export class Bag {
     const e = cleanEntry(entry, this.opts);
     if (e && isCosmetic(e)) return this.addVanity(e);
     if (!e || this.fullFor(e)) return false;
-    if (e.kind === 'umbrella' && this.has('umbrella')) return false; // one is enough
+    if (e.kind === 'umbrella' && this.items.some((o) => o.kind === 'umbrella' && (o.u || null) === (e.u || null))) return false; // one of each is enough
     if (e.kind === 'book' && this.has('book')) return false; // one library book out at a time
     this.items.push(e);
     this._save();
