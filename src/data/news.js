@@ -6,16 +6,16 @@
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
   { d: '2026-12-12', e: '🐶', t: {
-    en: "New escape room in Seongsu: the night before BORI's pop-up opens. Easy, 20 minutes, alone or up to 4. On Yeonmujang-gil",
+    en: "Seongsu escape room opens: the night before BORI's pop-up. Easy, 20 min, alone or up to 4, on Yeonmujang-gil",
     ko: "성수 방탈출 오픈: 보리 팝업 오픈 전날 밤. 쉬움, 20분, 혼자서도 4명까지. 연무장길에서",
     ja: "聖水に脱出ゲーム：BORIのポップアップ開店前夜。かんたん・20分、一人でも4人まで。ヨンムジャン通りで",
     zh: "圣水新密室：BORI快闪店开张前夜。简单，20分钟，一人或最多4人。在练武场街",
-    es: "Nueva sala de escape en Seongsu: la noche antes de abrir la tienda pop-up de BORI. Fácil, 20 minutos, solo o hasta 4",
-    fr: "Nouvel escape game à Seongsu : la veille de l'ouverture du pop-up BORI. Facile, 20 minutes, seul ou jusqu'à 4",
-    id: "Escape room baru di Seongsu: malam sebelum pop-up BORI buka. Mudah, 20 menit, sendiri atau sampai 4 orang",
+    es: "Sala de escape en Seongsu: la noche antes del pop-up de BORI. Fácil, 20 min, solo o hasta 4",
+    fr: "Escape game à Seongsu : la veille du pop-up BORI. Facile, 20 min, seul ou jusqu'à 4",
+    id: "Escape room Seongsu: malam sebelum pop-up BORI buka. Mudah, 20 menit, sendiri atau sampai 4",
     th: "ห้องหลบหนีใหม่ที่ซองซู: คืนก่อนป๊อปอัป BORI เปิด ง่าย 20 นาที เล่นคนเดียวหรือได้ถึง 4 คน",
-    vi: "Phòng thoát hiểm mới ở Seongsu: đêm trước khi pop-up BORI khai trương. Dễ, 20 phút, một mình hoặc tới 4 người",
-    pt: "Nova sala de escape em Seongsu: a noite antes da pop-up da BORI abrir. Fácil, 20 minutos, sozinho ou até 4",
+    vi: "Phòng thoát hiểm Seongsu: đêm trước khi pop-up BORI mở. Dễ, 20 phút, một mình hoặc tới 4 người",
+    pt: "Sala de escape em Seongsu: a noite antes da pop-up da BORI. Fácil, 20 min, sozinho ou até 4",
     ar: "غرفة هروب جديدة في سونغسو: الليلة التي تسبق افتتاح متجر BORI المؤقت. سهلة، 20 دقيقة، وحدك أو حتى 4",
   } },
   { d: '2026-12-11', e: '📜', t: {
