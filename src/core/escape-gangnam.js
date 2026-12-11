@@ -104,7 +104,7 @@ export function buildEscapeGangnam(store, ROOM, EXIT) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#18171a');
   scene.add(new THREE.HemisphereLight(0xffffff, 0x585058, 1.3), new THREE.AmbientLight(0xfff4e6, 0.45));
-  for (const [x, z, power, color] of [[0, 12, 14, 0xfff6e8], [-5.7, 5, 9, 0xffe8c8], [5.7, 5, 9, 0xfff6e8], [-5.7, -3, 6, 0xc8d8ff], [5.7, -3, 11, 0xffffff], [-4, -10.5, 12, 0xffd8b8], [4, -10.5, 12, 0xffd8b8]]) {
+  for (const [x, z, power, color] of [[0, 12, 14, 0xfff6e8], [-5.7, 5, 9, 0xffe8c8], [5.7, 5, 9, 0xfff6e8], [-5.7, -3, 6, 0xc8d8ff], [5.7, -3, 11, 0xffffff], [-4, -10.5, 18, 0xffd8b8], [4, -10.5, 18, 0xffd8b8]]) {
     const lamp = new THREE.PointLight(color, power, 15);
     lamp.position.set(x, H - 0.4, z);
     scene.add(lamp);
@@ -233,18 +233,47 @@ export function buildEscapeGangnam(store, ROOM, EXIT) {
   // --- The office -------------------------------------------------------------
   b.box(1.8, 0.76, 0.9, -6, 0.38, 5, C.woodDark);
   b.box(0.6, 0.4, 0.05, -6, 1.0, 4.7, C.black); // the monitor, sticky notes round its edge
-  for (const [dx, dy, c] of [[-0.33, 0.15, C.red], [0.33, 0.12, C.blue], [-0.33, -0.12, C.green], [0.33, -0.15, C.yellow]]) b.box(0.08, 0.08, 0.01, -6 + dx, 1.0 + dy, 4.73, c, { basic: true });
+  // (the notes' colours are the run's clue, in the panel and the close-up: here they are plain paper, never a wrong clue)
+  for (const [dx, dy] of [[-0.33, 0.15], [0.33, 0.12], [-0.33, -0.12], [0.33, -0.15]]) b.box(0.08, 0.08, 0.01, -6 + dx, 1.0 + dy, 4.73, C.paper, { basic: true });
   b.box(0.5, 0.5, 0.5, -6, 0.25, 5.8, '#2b2b2f'); // the chair
   block(-6, 5, 1.9, 1);
-  // The four small paintings on the west wall: each frame a colour, things to count inside.
-  [C.red, C.blue, C.green, C.yellow].forEach((c, i) => {
-    b.box(0.04, 0.6, 0.75, -W / 2 + 0.06, 1.6, 3.65 + i * 0.9, c);
-    b.box(0.045, 0.48, 0.62, -W / 2 + 0.065, 1.6, 3.65 + i * 0.9, C.canvas);
-  });
+  // The four small paintings on the west wall, things to count inside. (Each
+  // frame's colour and how many things are in it are the run's clue, shown in
+  // the panel and the close-up; here gold frames and one of each painting's
+  // thing, never a count or a colour that could be wrong.) Picture lights above, name plates below.
+  for (let i = 0; i < 4; i++) {
+    const z = 3.65 + i * 0.9, X = -W / 2 + 0.06;
+    b.box(0.04, 0.6, 0.75, X, 1.6, z, C.gold);
+    b.box(0.045, 0.48, 0.62, X + 0.005, 1.6, z, C.canvas);
+    b.box(0.05, 0.03, 0.5, X + 0.06, 1.98, z, C.brass); // the picture light
+    b.box(0.03, 0.05, 0.03, X + 0.03, 1.94, z, C.brass);
+    b.box(0.012, 0.06, 0.2, X + 0.02, 1.22, z, C.brass); // the name plate
+    const F = X + 0.03;
+    if (i === 0) { // an apple
+      b.add(new THREE.CylinderGeometry(0.09, 0.09, 0.01, 14).rotateZ(Math.PI / 2), C.red, F, 1.58, z);
+      b.box(0.01, 0.05, 0.02, F, 1.69, z, C.woodDark);
+      b.box(0.01, 0.03, 0.07, F, 1.69, z + 0.05, C.green, { rx: 0.5 });
+    } else if (i === 1) { // a fish
+      b.box(0.01, 0.1, 0.22, F, 1.6, z - 0.02, C.blue);
+      b.box(0.01, 0.1, 0.1, F, 1.6, z + 0.13, C.blue, { rx: Math.PI / 4 });
+      b.box(0.012, 0.025, 0.025, F, 1.62, z - 0.08, C.white);
+    } else if (i === 2) { // a star
+      for (const r of [0, Math.PI / 5, (2 * Math.PI) / 5]) b.box(0.01, 0.22, 0.05, F, 1.6, z, C.yellow, { rx: r * 2.5 });
+    } else { // a flower
+      for (let k = 0; k < 5; k++) { const a = (k / 5) * Math.PI * 2; b.add(new THREE.CylinderGeometry(0.045, 0.045, 0.01, 10).rotateZ(Math.PI / 2), C.red, F, 1.64 + Math.cos(a) * 0.06, z + Math.sin(a) * 0.06); }
+      b.add(new THREE.CylinderGeometry(0.035, 0.035, 0.012, 10).rotateZ(Math.PI / 2), C.yellow, F + 0.002, 1.64, z);
+      b.box(0.01, 0.16, 0.015, F, 1.48, z, C.green);
+    }
+  }
   b.add(new THREE.CylinderGeometry(0.17, 0.14, 0.4, 12), '#6c6f75', -4.1, 0.2, 3.1); // the bin, the shredder on it
   b.box(0.36, 0.14, 0.24, -4.1, 0.47, 3.1, C.iron);
   block(-4.1, 3.1, 0.4, 0.4);
-  b.box(0.04, 0.5, 0.7, -7.4, 1.5, ZM + 0.06, C.paper, { ry: Math.PI / 2 }); // the care card, pinned
+  // The care card on a clipboard: a dark board, a steel clip, the card, a blue drop and lines.
+  b.box(0.03, 0.66, 0.84, -7.4, 1.5, ZM + 0.05, C.woodDark, { ry: Math.PI / 2 });
+  b.box(0.04, 0.5, 0.7, -7.4, 1.48, ZM + 0.07, C.paper, { ry: Math.PI / 2 });
+  b.box(0.05, 0.07, 0.3, -7.4, 1.82, ZM + 0.09, C.steel, { ry: Math.PI / 2 });
+  b.add(new THREE.CylinderGeometry(0.07, 0.07, 0.01, 12).rotateX(Math.PI / 2), C.blue, -7.62, 1.55, ZM + 0.095);
+  for (let k = 0; k < 4; k++) b.box(0.3, 0.015, 0.01, -7.28, 1.62 - k * 0.08, ZM + 0.095, C.iron);
   // A bookshelf, a coat stand, a phone on a side table, a coffee machine, a whiteboard, blinds, a plant, a suitcase.
   b.box(0.5, 2.2, 1.6, -9.5, 1.1, 2.2, C.wood);
   for (let j = 0; j < 4; j++) for (let k = 0; k < 6; k++) b.box(0.3, 0.38, 0.2, -9.45, 0.35 + j * 0.5, 1.6 + k * 0.24, ['#8a3b32', '#2f5d8a', '#c9a441', '#4b6b4a', '#e9e1cc'][(j + k) % 5]);
@@ -272,19 +301,35 @@ export function buildEscapeGangnam(store, ROOM, EXIT) {
     const z = 2.2 + i * 1.8;
     b.box(0.04, 1.2, 1.3, W / 2 - 0.06, 1.7, z, C.gold);
     b.box(0.045, 1.05, 1.15, W / 2 - 0.065, 1.7, z, ['#355c7d', '#c06c84', '#f8b195', '#6c5b7b'][i]);
+    // what is painted: a land, a sun or a moon, a tree or a boat (the show's landscapes)
+    const F = W / 2 - 0.09;
+    b.box(0.01, 0.32, 1.15, F, 1.335, z, ['#2a363b', '#6c5b7b', '#99b898', '#2a363b'][i]);
+    b.add(new THREE.CylinderGeometry(0.13, 0.13, 0.01, 16).rotateZ(Math.PI / 2), i % 2 ? C.white : C.gold, F - 0.002, 1.95, z + (i % 2 ? -0.3 : 0.3));
+    if (i % 2) { b.box(0.012, 0.3, 0.05, F - 0.004, 1.6, z + 0.25, C.woodDark); b.add(new THREE.SphereGeometry(0.15, 8, 6), C.green, F - 0.01, 1.8, z + 0.25, { sx: 0.2 }); }
+    else { b.box(0.012, 0.06, 0.34, F - 0.004, 1.53, z - 0.15, C.woodDark); b.box(0.012, 0.22, 0.02, F - 0.004, 1.66, z - 0.15, C.white2); b.box(0.012, 0.16, 0.14, F - 0.004, 1.64, z - 0.08, C.white, { rx: 0.3 }); }
   }
   for (let i = 0; i < 3; i++) {
     b.box(1.6, 1.1, 0.04, 3.6 + i * 2.2, 1.7, ZL - 0.07, C.white2);
     b.box(1.4, 0.9, 0.045, 3.6 + i * 2.2, 1.7, ZL - 0.075, ['#99b898', '#e84a5f', '#2a363b'][i]);
+    // abstracts: blocks of colour and a line
+    const x = 3.6 + i * 2.2, Z = ZL - 0.1;
+    b.box(0.5, 0.5, 0.01, x - 0.3, 1.8, Z, ['#e84a5f', '#2a363b', '#99b898'][i]);
+    b.box(0.3, 0.3, 0.01, x + 0.35, 1.55, Z, i === 1 ? C.white : C.yellow);
+    b.box(1.2, 0.03, 0.01, x, 1.42, Z - 0.002, C.black);
   }
   b.box(2.4, 0.45, 0.6, 5.8, 0.225, 5, C.black); // a bench in the middle
   block(5.8, 5, 2.5, 0.7);
 
   // --- The hall -------------------------------------------------------------
   // The two climate dials either side of the vault door (far apart: two hands in a team).
+  // Each: a steel cabinet on the wall, a brass-rimmed gauge, a knob, a set button, a pipe up into the ceiling.
   for (const z of [0.4, -6.4]) {
-    b.box(0.08, 0.4, 0.3, -HALL + 0.06, 1.3, z, C.iron);
-    b.add(new THREE.CylinderGeometry(0.1, 0.1, 0.04, 16).rotateZ(Math.PI / 2), C.steel, -HALL + 0.12, 1.32, z);
+    b.box(0.08, 0.62, 0.46, -HALL + 0.06, 1.32, z, C.iron);
+    b.box(0.02, 0.66, 0.5, -HALL + 0.025, 1.32, z, C.steel);
+    b.add(new THREE.CylinderGeometry(0.16, 0.16, 0.03, 20).rotateZ(Math.PI / 2), C.brass, -HALL + 0.11, 1.4, z);
+    b.add(new THREE.CylinderGeometry(0.06, 0.06, 0.06, 12).rotateZ(Math.PI / 2), C.black, -HALL + 0.12, 1.12, z - 0.12);
+    b.add(new THREE.CylinderGeometry(0.035, 0.035, 0.04, 10).rotateZ(Math.PI / 2), '#3fd07a', -HALL + 0.11, 1.12, z + 0.12, { basic: true });
+    b.add(new THREE.CylinderGeometry(0.03, 0.03, H - 1.63, 8), C.steel, -HALL + 0.05, (H + 1.63) / 2, z + 0.18);
   }
   // The auction terminal by the stage door.
   b.box(0.3, 1.1, 0.4, 1.3, 0.55, -6.2, C.black);
@@ -450,16 +495,18 @@ export function buildEscapeGangnam(store, ROOM, EXIT) {
   // The show room: brass labels under each picture, a rope on posts, a little spotlight on each.
   for (let i = 0; i < 4; i++) b.box(0.01, 0.06, 0.2, W / 2 - 0.05, 1.0, 2.2 + i * 1.8, C.gold);
   for (let i = 0; i < 5; i++) {
-    b.add(new THREE.CylinderGeometry(0.03, 0.04, 0.9, 8), C.gold, 8.6, 0.45, 1.6 + i * 1.6);
-    b.add(new THREE.SphereGeometry(0.05, 8, 6), C.gold, 8.6, 0.92, 1.6 + i * 1.6);
-    if (i < 4) b.box(0.03, 0.03, 1.6, 8.6, 0.8, 2.4 + i * 1.6, '#6b2732');
+    // (close to the pictures, so the visitors stand in front of it, not in it)
+    b.add(new THREE.CylinderGeometry(0.03, 0.04, 0.9, 8), C.gold, 9.3, 0.45, 1.6 + i * 1.6);
+    b.add(new THREE.SphereGeometry(0.05, 8, 6), C.gold, 9.3, 0.92, 1.6 + i * 1.6);
+    if (i < 4) b.box(0.03, 0.03, 1.6, 9.3, 0.8, 2.4 + i * 1.6, '#6b2732');
   }
-  for (let i = 0; i < 4; i++) block(8.6, 2.4 + i * 1.6, 0.12, 1.6);
+  for (let i = 0; i < 4; i++) block(9.3, 2.4 + i * 1.6, 0.12, 1.6);
   // The climate dials: gauge faces, a needle, a red and a blue mark.
   for (const [z, c] of [[0.4, '#e8590c'], [-6.4, '#1c7ed6']]) {
-    b.box(0.02, 0.34, 0.26, -HALL + 0.105, 1.3, z, '#f4f2ee', { basic: true });
-    b.box(0.022, 0.12, 0.012, -HALL + 0.11, 1.36, z, c, { basic: true, rx: 0.5 });
-    b.box(0.03, 0.06, 0.2, -HALL + 0.1, 1.05, z, C.black);
+    b.add(new THREE.CylinderGeometry(0.135, 0.135, 0.02, 20).rotateZ(Math.PI / 2), '#f4f2ee', -HALL + 0.125, 1.4, z, { basic: true });
+    for (let k = 0; k < 9; k++) { const a = -2 + k * 0.5; b.box(0.022, 0.03, 0.008, -HALL + 0.137, 1.4 + Math.cos(a) * 0.11, z + Math.sin(a) * 0.11, C.black, { basic: true, rx: -a }); }
+    b.box(0.024, 0.11, 0.012, -HALL + 0.14, 1.44, z + 0.02, c, { basic: true, rx: -0.5 });
+    b.box(0.022, 0.05, 0.16, -HALL + 0.11, 1.7, z, c, { basic: true }); // the label strip: red for heat, blue for water
   }
   // The terminal: a paddle in its holder, a card slot, a little screen glow.
   b.add(new THREE.CylinderGeometry(0.11, 0.11, 0.015, 16).rotateZ(Math.PI / 2), '#f4f2ee', 1.42, 1.3, -6.42);
@@ -550,6 +597,8 @@ export function buildEscapeGangnam(store, ROOM, EXIT) {
   scene.add(boardGroup);
   let drawn = '';
   const beamMat = new THREE.MeshBasicMaterial({ color: C.beam, transparent: true, opacity: 0.85 });
+  const glassMat = new THREE.MeshBasicMaterial({ color: C.glass }), brassMat = new THREE.MeshLambertMaterial({ color: C.brass }), ironMat = new THREE.MeshLambertMaterial({ color: C.iron });
+  const paneGeo = new THREE.BoxGeometry(0.62, 0.5, 0.03), footGeo = new THREE.CylinderGeometry(0.2, 0.22, 0.04, 14);
   function drawBoard() {
     const key = JSON.stringify([state.board, state.turns, state.beam]);
     if (key === drawn) return;
@@ -564,10 +613,16 @@ export function buildEscapeGangnam(store, ROOM, EXIT) {
       g.position.set(x, 0, z);
       const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.12, 0.5, 8), new THREE.MeshLambertMaterial({ color: m.fixed ? C.iron : C.brass }));
       stand.position.y = 0.25;
-      const glass = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.5, 0.03), new THREE.MeshBasicMaterial({ color: C.glass }));
-      glass.position.y = 0.75;
-      glass.rotation.y = (m.fixed ? m.m : turns[i]) === '/' ? Math.PI / 4 : -Math.PI / 4;
-      g.add(stand, glass);
+      // The mirror in a frame (gold if it turns, iron if fixed), on a round foot.
+      const pane = new THREE.Group();
+      pane.position.y = 0.75;
+      pane.rotation.y = (m.fixed ? m.m : turns[i]) === '/' ? Math.PI / 4 : -Math.PI / 4;
+      const frameMat = m.fixed ? ironMat : brassMat;
+      pane.add(new THREE.Mesh(paneGeo, glassMat));
+      for (const [w, h, x, y] of [[0.7, 0.05, 0, 0.27], [0.7, 0.05, 0, -0.27], [0.05, 0.59, 0.33, 0], [0.05, 0.59, -0.33, 0]]) { const f = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.05), frameMat); f.position.set(x, y, 0); pane.add(f); }
+      const foot = new THREE.Mesh(footGeo, frameMat);
+      foot.position.y = 0.02;
+      g.add(stand, pane, foot);
       boardGroup.add(g);
     });
     for (const [cx, cy] of bd.blocks) {
@@ -624,7 +679,7 @@ export function buildEscapeGangnam(store, ROOM, EXIT) {
   let safeA = 0;
   // The crate (it goes onto the stage at the end): pine body, slats, corner irons, its label.
   const crate = new THREE.Group();
-  const crateMat = new THREE.MeshLambertMaterial({ color: '#b88a55' }), slatMat = new THREE.MeshLambertMaterial({ color: '#8a6236' }), ironMat = new THREE.MeshLambertMaterial({ color: C.iron });
+  const crateMat = new THREE.MeshLambertMaterial({ color: '#b88a55' }), slatMat = new THREE.MeshLambertMaterial({ color: '#8a6236' });
   crate.add(new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.9, 0.25), crateMat));
   for (const y of [-0.3, 0, 0.3]) { const sl = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.06, 0.27), slatMat); sl.position.y = y; crate.add(sl); }
   for (const sx of [-1, 1]) for (const sy of [-1, 1]) { const ir = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.29), ironMat); ir.position.set(sx * 0.52, sy * 0.42, 0); crate.add(ir); }

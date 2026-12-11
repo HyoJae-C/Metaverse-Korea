@@ -376,7 +376,7 @@ export function createUi(api) {
       return null;
     },
     dress(built, r, { playing }) {
-      const b = built?.escape;
+      const b = built?.escape || built; // (the frame passes the room's escape part: { layout, set })
       if (!b) return;
       if (r?.state === 'clear') { b.set({ open: { front: true, vault: true, lab: true, stage: true }, racks: true, safe: true, crate: true, out: true, beam: true }); return; }
       if (!playing || !r) { b.set({ open: { front: false, vault: false, lab: false, stage: false }, racks: false, board: null, safe: false, crate: false, out: false }); return; }
@@ -390,7 +390,7 @@ export function createUi(api) {
     // Getting out: the gavel's third stroke, the stage lights up with the crate on it, then the result.
     finale(done) {
       // Getting out: the lot on the stage under three spots, the footlights flashing, the hammer's last word.
-      const b = api.built()?.escape;
+      const b = api.built?.()?.escape || api.built?.(); // (the room's escape part)
       b?.set({ open: { front: true, vault: true, lab: true, stage: true }, racks: true, safe: true, crate: true, out: true, beam: true, show: true });
       api.game.sfx?.reveal?.();
       api.toast('🔨 SOLD!');

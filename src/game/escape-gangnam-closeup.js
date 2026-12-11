@@ -416,8 +416,16 @@ export const MODELS = {
     (live.frames || ['red', 'blue', 'green', 'yellow'].map((color) => ({ color }))).map((f) => COLOR[f.color]).forEach((c, i) => {
       const p = group(root, -0.78 + i * 0.52, 0, 0);
       box(p, 0.42, 0.42, 0.04, c, 0, 0, 0);
-      box(p, 0.34, 0.34, 0.045, G.night, 0, 0, 0.003);
-      cyl(p, 0.035, 0.05, G.moon, 0.08, 0.08, 0.005, 'z', 12);
+      box(p, 0.34, 0.34, 0.045, '#e9e1cc', 0, 0, 0.003);
+      // what is in it, as many as the panel counts: apples, fish, stars, flowers (the panel's 🍎🐟⭐🌸)
+      const n = live.frames?.[i]?.count || 0;
+      for (let k = 0; k < n; k++) {
+        const x = -0.11 + (k % 3) * 0.11, y = 0.11 - Math.floor(k / 3) * 0.11, z = 0.03;
+        if (i === 0) { cyl(p, 0.035, 0.012, C.red, x, y, z, 'z', 12); box(p, 0.008, 0.02, 0.01, G.walnut, x, y + 0.04, z); }
+        else if (i === 1) { box(p, 0.07, 0.03, 0.012, '#2f6fd6', x - 0.008, y, z); box(p, 0.025, 0.025, 0.012, '#2f6fd6', x + 0.035, y, z, { rz: Math.PI / 4 }); }
+        else if (i === 2) { for (const r of [0, 1.26, 2.51]) box(p, 0.012, 0.07, 0.012, G.gold, x, y, z, { rz: r }); }
+        else { for (let q = 0; q < 5; q++) { const a = (q / 5) * Math.PI * 2; cyl(p, 0.013, 0.01, '#e64980', x + Math.cos(a) * 0.017, y + Math.sin(a) * 0.017, z, 'z', 8); } cyl(p, 0.01, 0.012, G.gold, x, y, z + 0.002, 'z', 8); }
+      }
       p.traverse((m) => { m.userData.tap = () => { fx.sound('tock'); fx.tween(p.rotation, 'z', 0.08, 140, true); }; });
     });
     return { fit: 2.2, y: 0 };
