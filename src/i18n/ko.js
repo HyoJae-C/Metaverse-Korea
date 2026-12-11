@@ -1858,6 +1858,7 @@ export const KO = {
   "escape.quit.text": "문은 뒤에서 잠겼어요. 지금 나가면 게임이 끝나고 참가비는 돌려받지 못해요.",
   "escape.quit.yes": "포기하기",
   "escape.quit.no": "계속하기",
+  "escape.quit.left": "방을 나와서 이번 게임은 포기 처리됐어요.",
   "escape.prop.toolbox": "번호 자물쇠가 달린 빨간 공구함이에요. 뚜껑에 긁어 쓴 글씨. “교정지부터 확인할 것.”",
   "escape.shaman.title": "신당의 밤",
   "escape.hongdae.title": "마지막 공연",

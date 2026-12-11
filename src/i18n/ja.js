@@ -1858,6 +1858,7 @@ export const JA = {
   "escape.quit.text": "扉はうしろで閉まりました。いま出るとゲームは終わり、参加費は戻りません。",
   "escape.quit.yes": "あきらめる",
   "escape.quit.no": "続ける",
+  "escape.quit.left": "部屋を出たので、このゲームは棄権になりました。",
   "escape.prop.toolbox": "番号錠のついた赤い工具箱。ふたに刻んだ文字。「まず校正紙を確かめること。」",
   "escape.shaman.title": "神堂の夜",
   "escape.hongdae.title": "ラストショー",
