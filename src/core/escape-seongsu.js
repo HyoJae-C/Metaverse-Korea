@@ -513,9 +513,8 @@ export function buildEscapeSeongsu(store, ROOM, EXIT) {
     for (const y of [0.2, 1.0, 1.8]) { b.box(5.4, 0.05, 0.7, 0, y, z, C.metal); b.box(5.4, 0.08, 0.03, 0, y - 0.04, z + 0.35, '#e7c84a'); }
     for (let row = 0; row < 3; row++) for (let col = 0; col < 4; col++) {
       const x = -1.95 + col * 1.3, y = [1.8, 1.0, 0.2][row] + 0.28;
-      b.box(0.9, 0.52, 0.55, x, y, z, C.kraft);
-      b.box(0.9, 0.005, 0.12, x, y + 0.262, z, '#b88a55');
-      BOXES.push({ x, y, z: z + 0.28 });
+      if (row > 0) { b.box(0.9, 0.52, 0.55, x, y, z, C.kraft); b.box(0.9, 0.005, 0.12, x, y + 0.262, z, '#b88a55'); }
+      BOXES.push({ x, y, z: z + 0.28, at: [x, y, z] });
     }
     block(0, z, 5.5, 0.8);
   }
@@ -543,12 +542,7 @@ export function buildEscapeSeongsu(store, ROOM, EXIT) {
   block(-W / 2 + 0.2, -11.6, 0.4, 1.3);
   // The hand truck, a ladder, pallets with wrapped stock, a helium tank (balloons
   // for tomorrow), a mannequin fallen over, last season's Christmas box.
-  b.box(0.5, 0.04, 0.4, 4.6, 0.04, -13.2, C.metalDark);
-  for (const s of [-1, 1]) b.box(0.04, 1.2, 0.04, 4.4, 0.62, -13.2 + s * 0.18, C.metalDark, { rz: -0.15 });
-  b.box(0.04, 0.04, 0.4, 4.31, 1.2, -13.2, C.pink);
-  for (const s of [-1, 1]) cyl(0.1, 0.05, 4.45, 0.1, -13.2 + s * 0.23, '#2b2430', { rx: Math.PI / 2 });
-  b.box(0.5, 0.4, 0.38, 4.62, 0.26, -13.2, C.kraft);
-  block(4.6, -13.2, 0.7, 0.6);
+  block(4.6, -13.2, 0.7, 0.6); // (the hand truck: built to move, below)
   for (const s of [-1, 1]) b.box(0.05, 2.6, 0.05, 5.6, 1.3, -15.8 + s * 0.2, C.metal, { rz: -0.15 });
   for (let k = 0; k < 7; k++) b.box(0.04, 0.03, 0.4, 5.6 + 0.15 * (0.2 + k * 0.35 - 1.3), 0.2 + k * 0.35, -15.8, C.metal);
   for (const [x, z] of [[-4.3, -15.2], [-3.9, -13.3]]) {
@@ -679,7 +673,7 @@ export function buildEscapeSeongsu(store, ROOM, EXIT) {
   scene.traverse((o) => { if (o.isMesh) { o.matrixAutoUpdate = false; o.updateMatrix(); } });
 
   // --- What moves ---------------------------------------------------------
-  const state = { open: [false, false, false], shelf: null, cart: true, figure: false, held: false, neon: false, power: false, levers: [false, false], shutter: false, box: -1 };
+  const state = { open: [false, false, false], shelf: null, cart: true, figure: false, held: false, neon: false, power: false, levers: [false, false], shutter: false, box: -1, truck: 'home', down: -1 };
   const lampOff = new THREE.MeshBasicMaterial({ color: C.lampOff }), lampOn = new THREE.MeshBasicMaterial({ color: C.lampOn });
   const doorMat = new THREE.MeshLambertMaterial({ color: C.door });
   const doors = L.walls.map((z, i) => {
@@ -735,6 +729,29 @@ export function buildEscapeSeongsu(store, ROOM, EXIT) {
   const lid = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.04, 0.55), new THREE.MeshLambertMaterial({ color: '#b0864f' }));
   lid.visible = false;
   scene.add(lid);
+  // The hand truck (Yozi 2026-12-11: "really take the box down with the cart"):
+  // it rolls from its corner to the shelf, and a top-row box comes down onto it.
+  const truck = new THREE.Group();
+  {
+    const dark = new THREE.MeshLambertMaterial({ color: C.metalDark }), pink = new THREE.MeshLambertMaterial({ color: C.pink }), tyre = new THREE.MeshLambertMaterial({ color: '#2b2430' });
+    const part = (geo, m, x, y, z, rx = 0, rz = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.set(rx, 0, rz); truck.add(o); };
+    part(new THREE.BoxGeometry(0.5, 0.04, 0.42), dark, 0, 0.04, 0);
+    for (const s of [-1, 1]) part(new THREE.BoxGeometry(0.04, 1.2, 0.04), dark, -0.2, 0.62, s * 0.18, 0, -0.15);
+    part(new THREE.BoxGeometry(0.04, 0.04, 0.42), pink, -0.29, 1.2, 0);
+    for (const s of [-1, 1]) part(new THREE.CylinderGeometry(0.1, 0.1, 0.05, 12), tyre, -0.15, 0.1, s * 0.24, Math.PI / 2);
+  }
+  const TRUCK_HOME = { x: 4.6, z: -13.2, ry: 0 };
+  truck.position.set(TRUCK_HOME.x, 0, TRUCK_HOME.z);
+  scene.add(truck);
+  const boxMat = new THREE.MeshLambertMaterial({ color: C.kraft }), boxTop = new THREE.MeshLambertMaterial({ color: '#b88a55' });
+  const topBoxes = BOXES.slice(0, 4).map((q) => {
+    const g = new THREE.Group();
+    g.add(new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.52, 0.55), boxMat));
+    const t = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.005, 0.12), boxTop); t.position.y = 0.262; g.add(t);
+    g.position.set(...q.at);
+    scene.add(g);
+    return g;
+  });
   // Levers on the stock room's two walls.
   const levers = L.levers.map((p, i) => {
     const g = new THREE.Group();
@@ -819,9 +836,24 @@ export function buildEscapeSeongsu(store, ROOM, EXIT) {
     shutter.scale.y = 1 - shutA * 0.9;
     street.visible = shutA > 0.02;
     morning.intensity = shutA * 6;
+    // The hand truck: home, waiting at the shelf, or under the box it brought down.
+    const dn = state.down, at = dn >= 0 ? BOXES[dn] : null;
+    const goal = state.truck === 'home' ? TRUCK_HOME : { x: at ? at.x : 0, z: -15.35, ry: Math.PI / 2 };
+    const kt = Math.min(1, dt * 2.2);
+    truck.position.x += (goal.x - truck.position.x) * kt;
+    truck.position.z += (goal.z - truck.position.z) * kt;
+    truck.rotation.y += (goal.ry - truck.rotation.y) * kt;
+    const there = Math.hypot(goal.x - truck.position.x, goal.z - truck.position.z) < 0.06;
+    topBoxes.forEach((g, i) => {
+      const q = BOXES[i];
+      const [tx, ty, tz] = i === dn && there ? [truck.position.x, 0.32, truck.position.z] : i === dn ? [q.at[0], q.at[1], q.at[2] + 0.35] : q.at;
+      const kb = Math.min(1, dt * 3);
+      g.position.x += (tx - g.position.x) * kb; g.position.y += (ty - g.position.y) * kb; g.position.z += (tz - g.position.z) * kb;
+    });
     if (state.box >= 0) {
-      const q = BOXES[state.box];
-      lid.position.set(q.x, q.y + 0.3, q.z - 0.1);
+      const q = BOXES[state.box], g = topBoxes[state.box];
+      const [qx, qy, qz] = g ? [g.position.x, g.position.y, g.position.z + 0.28] : [q.x, q.y, q.z];
+      lid.position.set(qx, qy + 0.3, qz - 0.1);
       lid.rotation.x = -1.2;
       lid.visible = true;
     } else lid.visible = false;

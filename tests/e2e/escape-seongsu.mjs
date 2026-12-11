@@ -132,6 +132,14 @@ try {
     if (await page.evaluate(() => __mk.escape.dial) !== want) throw new Error('the wheels do not read ' + want);
   };
   const open = () => page.click('.esc-panel .esc-btns .primary');
+  // A found thing: taken in hand from the bag, then used on what I look into.
+  const inHand = async (k) => {
+    await page.evaluate(() => __mk.escape.close());
+    await page.click('#bag-btn');
+    await page.click(`.esc-panel button[data-hand="${k}"]`, { timeout: 5000 });
+    await page.waitForSelector(`.ss-hand[data-k="${k}"]`, { timeout: 5000 });
+  };
+  const useIt = () => page.click('.esc-panel button:has-text("✋")', { timeout: 5000 });
 
   // 0 The shelf: the planogram's four colours, dragged in order (a wrong order first).
   await look('shelf');
@@ -146,8 +154,16 @@ try {
   await shot('shelf');
   await until(1);
   // 1 The register key, the receipt, the tags turned over, the door to B.
+  // (nothing says where the key goes: on the wrong thing it does nothing)
+  if (await page.locator('.esc-panel button:has-text("🔑")').count()) throw new Error('a "use the key" button on its own');
+  await inHand('key');
+  await look('table1');
+  await useIt();
+  await page.waitForTimeout(400);
+  if ((await clue()).receipt) throw new Error('the key worked on a table');
+  await inHand('key');
   await look('register');
-  await page.click('.esc-panel button:has-text("🔑")');
+  await useIt();
   await page.waitForFunction(() => !!__mk.escape.state.run.clue.receipt, null, { timeout: 5000 });
   const c1 = await clue();
   await look('table1');
@@ -159,7 +175,12 @@ try {
   await open();
   await until(2);
   // 2 Packing: each product into the box with its pattern, then the tape.
+  // (which box each goes in: tonight's orders on the staff board)
+  await look('staffboard');
+  if (await page.locator('.esc-panel .ss-card:has-text("ORDER")').count() !== 4) throw new Error('no order slips on the staff board');
+  await shot('orders');
   await look('packing');
+  if (await page.locator('.esc-panel .ss-card').count()) throw new Error('the pairing is told at the packing table');
   const c2 = await clue();
   for (const [i, p] of c2.pack.entries()) await drag(`.ss-chip[data-p="${p}"]`, `.ss-pack[data-s="${c2.order[i]}"]`);
   await shot('pack');
@@ -178,8 +199,10 @@ try {
     await page.waitForTimeout(300);
   }
   if ((await clue()).found.length !== 3) throw new Error('three coins not found: ' + JSON.stringify((await clue()).found));
+  await inHand('coins');
   await look('gacha');
-  for (let i = 0; i < 3; i++) { await drag('.ss-chip[data-coin]', `.ss-slot:not(.full)`); await page.waitForTimeout(200); }
+  await useIt();
+  await page.waitForSelector('.esc-panel .ss-knob', { timeout: 5000 });
   await page.locator('.ss-knob').scrollIntoViewIfNeeded();
   const knob = await page.locator('.ss-knob').boundingBox();
   const cx = knob.x + knob.width / 2, cy = knob.y + knob.height / 2, rad = knob.width / 2 - 4;
@@ -203,9 +226,18 @@ try {
   const at = c6.boxes.findIndex((b) => JSON.stringify(b) === want);
   if (at < 0) throw new Error('no box matches the note');
   if (at < 4) { await look('truck'); await page.click('.esc-panel button:has-text("🛒")'); await page.waitForFunction(() => __mk.escape.state.run.clue.truck, null, { timeout: 5000 }); }
-  await look('stock');
+  if (at < 4) { await inHand('truck'); await look('stock'); await useIt(); } else await look('stock');
   await shot('stock');
   await page.locator('.esc-panel .ss-box').nth(at).click();
+  if (at < 4) { // (the cart rolls to the shelf, the box comes down onto it)
+    await swipe();
+    await page.waitForTimeout(1700);
+    await page.evaluate(() => __mk.escape.close());
+    await page.evaluate(([x, z]) => __mk.place(x, z), [L.props.find((q) => q.id === 'stock').x + 2.2, -12.4]);
+    await shot('cart');
+    await look('stock'); // (the box is down: straight to cutting it open)
+  }
+  await page.waitForSelector('.esc-panel .ss-swipe', { timeout: 5000 });
   await swipe();
   await until(64);
   // 7 The neon: plugs by the wiring card, then the lever.
@@ -218,8 +250,9 @@ try {
   await until(128);
   await shot('neon');
   // 8 BORI into the case, then the shutter held up.
+  await inHand('bori');
   await look('case');
-  await drag('.ss-chip:has-text("🏆")', '.esc-panel .ss-slot');
+  await useIt();
   await page.waitForFunction(() => __mk.escape.state.run.clue.placed, null, { timeout: 5000 });
   await look('shutter');
   await holdDown('.ss-ring', 3400);
