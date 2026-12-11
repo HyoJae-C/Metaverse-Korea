@@ -5,6 +5,19 @@
 // language (繁體中文 is made from zh; a language left out reads the English).
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
+  { d: '2026-12-11', e: '📰', t: {
+    en: "Stock news on the home computer: one day per page, tap a date or ◀ ▶ to turn, and a wide view on PC",
+    ko: "집 컴퓨터 주식 뉴스가 날짜별 한 장씩 넘겨 봐요. 날짜를 누르거나 ◀ ▶, PC에선 넓게 두 줄로",
+    ja: "家のパソコンの株ニュースが日付ごとに1ページに。日付か ◀ ▶ でめくれて、PCでは広く表示",
+    zh: "家里电脑的股票新闻改为每天一页：点日期或 ◀ ▶ 翻页，电脑上宽屏显示",
+    es: "Noticias de bolsa en el ordenador de casa: un día por página, toca una fecha o ◀ ▶, y vista ancha en PC",
+    fr: "Infos boursières sur l'ordinateur de la maison : un jour par page, touchez une date ou ◀ ▶, vue large sur PC",
+    id: "Berita saham di komputer rumah: satu hari per halaman, ketuk tanggal atau ◀ ▶, tampilan lebar di PC",
+    th: "ข่าวหุ้นในคอมที่บ้าน: วันละหน้า แตะวันที่หรือ ◀ ▶ เพื่อพลิก และจอกว้างบน PC",
+    vi: "Tin chứng khoán trên máy tính ở nhà: mỗi ngày một trang, chạm ngày hoặc ◀ ▶ để lật, xem rộng trên PC",
+    pt: "Notícias da bolsa no computador de casa: um dia por página, toque numa data ou ◀ ▶, e visão larga no PC",
+    ar: "أخبار الأسهم على كمبيوتر المنزل: يوم لكل صفحة، اضغط تاريخًا أو ◀ ▶ للتقليب، وعرض واسع على الكمبيوتر",
+  } },
   { d: '2026-12-11', e: '⛳', t: {
     en: "Modu Screen Golf in Gangnam: nine virtual holes, a swing gauge and a camera that follows the ball",
     ko: "강남에 모두 스크린골프 오픈: 가상 9홀, 스윙 게이지, 공을 따라가는 카메라",
@@ -147,18 +160,5 @@ export const NEWS = [
     vi: "💬 Nhóm chat MODUTALK: chạm ＋ trong Chat, trò chuyện với tối đa 20 bạn",
     pt: "💬 Grupos no MODUTALK: toque em ＋ em Conversas e fale com até 20 amigos",
     ar: "💬 مجموعات في MODUTALK: اضغط ＋ في المحادثات وتحدث مع حتى 20 صديقًا",
-  } },
-  { d: '2026-12-08', e: '🚩', t: {
-    en: "👥 Friends is now MODUTALK: Friends and Chats tabs, a status message, and 🚩 Report in each chat",
-    ko: "👥 친구 창이 모두톡이 됐어요. 친구·채팅 탭, 상태메시지, 대화마다 🚩 신고",
-    ja: "👥フレンド画面がモドゥトーク(MODUTALK)に。会話で困ったら🚩通報を押してください",
-    zh: "👥好友页改名为MODUTALK。聊天中遇到骚扰，点🚩举报，运营人员会处理",
-    es: "👥 Amigos ahora es MODUTALK. ¿Alguien te molesta en un chat? Toca 🚩 Denunciar",
-    fr: "👥 Amis devient MODUTALK. Quelqu'un te dérange dans un chat ? Touche 🚩 Signaler",
-    id: "👥 Teman kini bernama MODUTALK. Ada yang mengganggu di obrolan? Ketuk 🚩 Laporkan",
-    th: "👥 เพื่อนเปลี่ยนชื่อเป็น MODUTALK มีคนกวนในแชท? แตะ 🚩 รายงาน",
-    vi: "👥 Bạn bè giờ là MODUTALK. Bị làm phiền khi chat? Chạm 🚩 Báo cáo",
-    pt: "👥 Amigos agora é MODUTALK. Alguém incomodando no chat? Toque em 🚩 Denunciar",
-    ar: "👥 الأصدقاء صار اسمه MODUTALK. هل يزعجك أحد في الدردشة؟ اضغط 🚩 إبلاغ",
   } },
 ];
