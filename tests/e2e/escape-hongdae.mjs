@@ -34,7 +34,7 @@ try {
   const before = await page.evaluate(() => __mk.wallet.coins);
   await page.evaluate(() => __mk.enter('hongdae-club-escape'));
   await page.waitForFunction(() => !!__mk.clerkAt(), null, { timeout: 20000 });
-  await page.waitForFunction(() => __mk.escape.loaded && !!__mk.escape.layout && __mk.escape.roomId === 'hongdae', null, { timeout: 20000 });
+  await page.waitForFunction(() => __mk.escape.ready && !!__mk.escape.layout && __mk.escape.roomId === 'hongdae', null, { timeout: 20000 });
   if (await page.evaluate(() => __mk.escape.splash)) throw new Error('a title on walking into the club');
   await shot('bar');
   const L = await page.evaluate(() => __mk.escape.layout);
