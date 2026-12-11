@@ -5,7 +5,6 @@
 // language (繁體中文 is made from zh; a language left out reads the English).
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
-<<<<<<< HEAD
   { d: '2026-12-11', e: '📜', t: {
     en: "Phones: missions show in full, and the guide ❓ is now in ⚙️ Settings",
     ko: "폰에서 미션 글이 끝까지 보여요. ❓ 가이드는 ⚙️ 설정 안으로",
@@ -18,7 +17,7 @@ export const NEWS = [
     vi: "Điện thoại: nhiệm vụ hiện đầy đủ, hướng dẫn ❓ nay trong ⚙️ Cài đặt",
     pt: "Celular: missões aparecem inteiras e o guia ❓ agora fica em ⚙️ Configurações",
     ar: "الهاتف: المهام تظهر كاملة، ودليل ❓ صار في ⚙️ الإعدادات",
-=======
+  } },
   { d: '2026-12-11', e: '📰', t: {
     en: "Stock news on the home computer: one day per page, tap a date or ◀ ▶ to turn, and a wide view on PC",
     ko: "집 컴퓨터 주식 뉴스가 날짜별 한 장씩 넘겨 봐요. 날짜를 누르거나 ◀ ▶, PC에선 넓게 두 줄로",
@@ -83,7 +82,6 @@ export const NEWS = [
     vi: "Ngày ở Seoul dài hơn: một ngày trong game là 4 tiếng, đêm vẫn 1 tiếng. Diễu hành đèn lồng lúc 19:10 giờ Hàn",
     pt: "Dias mais longos em Seul: o dia do jogo tem 4 horas, a noite segue com 1 hora. Lanternas às 19:10 (Coreia)",
     ar: "نهار أطول في سيول: يوم اللعبة 4 ساعات والليل ساعة واحدة كما هو. موكب الفوانيس 19:10 بتوقيت كوريا",
->>>>>>> origin/main
   } },
   { d: '2026-12-11', e: '🗝️', t: {
     en: "Escape room in Euljiro: get out of the closed print shop's basement in 25 minutes, alone or a team of up to 4",
@@ -163,72 +161,4 @@ export const NEWS = [
     pt: "Grande árvore de Natal na praça de Seongsu: pendure um enfeite por dia com seu nome e uma mensagem",
     ar: "شجرة عيد ميلاد كبيرة في ساحة سونغسو: علّق زينة واحدة كل يوم باسمك ورسالة، وزيّنوها معًا",
   } },
-  { d: '2026-12-08', e: '💬', t: {
-    en: "💬 MODUTALK group chats: tap ＋ in Chats and talk with up to 20 friends",
-    ko: "💬 모두톡 그룹방: 채팅 탭 ＋로 친구 최대 20명과 함께 대화",
-    ja: "💬モドゥトークにグループチャット。チャットの＋で最大20人と話せます",
-    zh: "💬MODUTALK群聊上线：在聊天里点＋，最多和20位好友一起聊",
-    es: "💬 Grupos en MODUTALK: toca ＋ en Chats y habla con hasta 20 amigos",
-    fr: "💬 Groupes dans MODUTALK : touche ＋ dans Discussions, jusqu'à 20 amis",
-    id: "💬 Grup di MODUTALK: ketuk ＋ di Obrolan, ngobrol dengan sampai 20 teman",
-    th: "💬 แชทกลุ่มใน MODUTALK: แตะ ＋ ในแชท คุยกับเพื่อนได้ถึง 20 คน",
-    vi: "💬 Nhóm chat MODUTALK: chạm ＋ trong Chat, trò chuyện với tối đa 20 bạn",
-    pt: "💬 Grupos no MODUTALK: toque em ＋ em Conversas e fale com até 20 amigos",
-    ar: "💬 مجموعات في MODUTALK: اضغط ＋ في المحادثات وتحدث مع حتى 20 صديقًا",
-  } },
-<<<<<<< HEAD
-  { d: '2026-12-08', e: '🚩', t: {
-    en: "👥 Friends is now MODUTALK: Friends and Chats tabs, a status message, and 🚩 Report in each chat",
-    ko: "👥 친구 창이 모두톡이 됐어요. 친구·채팅 탭, 상태메시지, 대화마다 🚩 신고",
-    ja: "👥フレンド画面がモドゥトーク(MODUTALK)に。会話で困ったら🚩通報を押してください",
-    zh: "👥好友页改名为MODUTALK。聊天中遇到骚扰，点🚩举报，运营人员会处理",
-    es: "👥 Amigos ahora es MODUTALK. ¿Alguien te molesta en un chat? Toca 🚩 Denunciar",
-    fr: "👥 Amis devient MODUTALK. Quelqu'un te dérange dans un chat ? Touche 🚩 Signaler",
-    id: "👥 Teman kini bernama MODUTALK. Ada yang mengganggu di obrolan? Ketuk 🚩 Laporkan",
-    th: "👥 เพื่อนเปลี่ยนชื่อเป็น MODUTALK มีคนกวนในแชท? แตะ 🚩 รายงาน",
-    vi: "👥 Bạn bè giờ là MODUTALK. Bị làm phiền khi chat? Chạm 🚩 Báo cáo",
-    pt: "👥 Amigos agora é MODUTALK. Alguém incomodando no chat? Toque em 🚩 Denunciar",
-    ar: "👥 الأصدقاء صار اسمه MODUTALK. هل يزعجك أحد في الدردشة؟ اضغط 🚩 إبلاغ",
-  } },
-  { d: '2026-12-08', e: '🐻', t: {
-    en: "Pick a profile face or your own character: tap your name at the top of 👥 Friends. It shows by your messages",
-    ko: "👥 친구 창 맨 위 내 이름을 누르면 프로필 얼굴이나 내 캐릭터를 고를 수 있어요. 메시지 옆에 보여요",
-    ja: "👥フレンド画面の一番上の自分の名前をタップしてプロフィールの顔を選べます。メッセージの横に表示されます",
-    zh: "点👥好友页最上方自己的名字，就能选个人头像。会显示在好友列表和消息旁边",
-    es: "Elige una cara para tu perfil: toca tu nombre arriba en 👥 Amigos. Tus amigos la ven junto a tus mensajes",
-    fr: "Choisis un visage de profil : touche ton nom en haut de 👥 Amis. Tes amis le voient à côté de tes messages",
-    id: "Pilih wajah profil: ketuk namamu di atas 👥 Teman. Temanmu melihatnya di samping pesanmu",
-    th: "เลือกหน้าโปรไฟล์ได้: แตะชื่อตัวเองบนสุดของ 👥 เพื่อน เพื่อนจะเห็นข้างข้อความของคุณ",
-    vi: "Chọn khuôn mặt hồ sơ: chạm tên bạn ở đầu 👥 Bạn bè. Bạn bè thấy nó cạnh tin nhắn của bạn",
-    pt: "Escolha um rosto para o perfil: toque no seu nome no topo de 👥 Amigos. Seus amigos veem ao lado das mensagens",
-    ar: "اختر وجهًا لملفك: اضغط اسمك أعلى 👥 الأصدقاء. يراه أصدقاؤك بجانب رسائلك",
-  } },
-  { d: '2026-12-08', e: '💬', t: {
-    en: "Friend messages look like a phone messenger now: yellow and white bubbles, and a sound to send and receive",
-    ko: "친구 메시지가 휴대폰 메신저처럼 바뀌었어요. 노랑·흰 말풍선, 옆에 시간, 보내고 받을 때 알림음",
-    ja: "フレンドメッセージがスマホのメッセンジャー風に。黄色と白の吹き出し、横に時刻、送受信で音が鳴ります",
-    zh: "好友消息变成手机聊天的样子：黄白气泡、旁边显示时间，收发时有提示音",
-    es: "Los mensajes de amigos parecen un chat de móvil: burbujas amarillas y blancas y un sonido al enviar o recibir",
-    fr: "Les messages d'amis ressemblent à une messagerie de téléphone : bulles jaunes et blanches, et un son à l'envoi",
-    id: "Pesan teman kini seperti messenger ponsel: gelembung kuning dan putih, dan bunyi saat kirim atau terima",
-    th: "ข้อความเพื่อนเหมือนแอปแชทในมือถือแล้ว: บับเบิลเหลืองกับขาว มีเวลาข้างๆ และมีเสียงตอนส่งและรับ",
-    vi: "Tin nhắn bạn bè giờ giống app nhắn tin điện thoại: bong bóng vàng và trắng, có âm báo khi gửi và nhận",
-    pt: "Mensagens de amigos agora parecem um app de celular: balões amarelos e brancos e som ao enviar ou receber",
-    ar: "رسائل الأصدقاء الآن مثل تطبيق مراسلة على الهاتف: فقاعات صفراء وبيضاء وصوت عند الإرسال والاستلام",
-  } },
-  { d: '2026-12-08', e: '🔔', t: {
-    en: "Christmas carols on the street until 30 Dec (🎵 music on), and carol records at Pan Records in Seongsu",
-    ko: "12월 30일까지 거리에 크리스마스 캐롤(🎵로 음악 켜기). 성수 판 레코드의 캐롤 LP는 집 전축으로 틀어요",
-    ja: "12月30日まで街にクリスマスキャロル（🎵で音楽オン）。聖水パン・レコードのキャロルLPは家でかけられます",
-    zh: "12月30日前街上播放圣诞颂歌（点🎵开音乐）；圣水Pan唱片店的颂歌黑胶可以回家播放",
-    es: "Villancicos en la calle hasta el 30 dic. (🎵 música) y discos de villancicos en Pan Records, Seongsu",
-    fr: "Chants de Noël dans la rue jusqu'au 30 déc. (🎵 musique) et disques de Noël chez Pan Records, Seongsu",
-    id: "Lagu Natal di jalan sampai 30 Des (🎵 nyalakan musik), dan piringan lagu Natal di Pan Records Seongsu",
-    th: "เพลงคริสต์มาสบนถนนถึง 30 ธ.ค. (🎵 เปิดเพลง) และแผ่นเพลงคริสต์มาสที่ Pan Records ซองซู",
-    vi: "Nhạc Giáng Sinh trên phố đến 30/12 (🎵 bật nhạc), và đĩa nhạc Giáng Sinh ở Pan Records, Seongsu",
-    pt: "Músicas de Natal na rua até 30 de dez. (🎵 música) e discos de Natal na Pan Records, Seongsu",
-    ar: "ترانيم الميلاد في الشوارع حتى 30 ديسمبر (🎵 للموسيقى)، وأسطوانات الترانيم في Pan Records بسونغسو",
-  } },
-=======
->>>>>>> origin/main
 ];
