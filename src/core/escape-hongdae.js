@@ -32,12 +32,11 @@ export const HONGDAE_LAYOUT = {
   marks: [-4.5, -1.5, 1.5, 4.5].map((x) => ({ x, z: -13.6 })), // the band's spots, as you stand on the stage facing the crowd: left to right
   lamps: [-4.5, -1.5, 1.5, 4.5].map((x) => ({ x, z: -16.1 })),
   monitors: [-5.2, -3.1, -1, 1, 3.1, 5.2].map((x) => ({ x, z: -15.2 })),
-  safe: { x: 0, z: -21 }, // (the common frame reads the result again by a "safe": this room has none, so out of reach in the crowd)
   parts: [{ x: -2.6, z: -11.4 }, { x: 0, z: -10.5 }, { x: 2.6, z: -11.4 }, { x: 0, z: -12.6 }], // the encore's keys, drums, guitar, mic
   props: [
     // the bar
     { id: 'merch', x: -4.6, z: 19.6 }, { id: 'fridge', x: -6.4, z: 15.2 }, { id: 'flyers', x: -6.6, z: 17.6 }, { id: 'pillar', x: -1.8, z: 16.4 },
-    { id: 'coats', x: 6.2, z: 20.6 }, { id: 'photo10', x: 6.6, z: 13.9 },
+    { id: 'coats', x: 6.2, z: 20.6 }, { id: 'photo10', x: 6.6, z: 13.9 }, { id: 'board', x: -6.7, z: 20.6 },
     // the green room
     { id: 'posters', x: -6.6, z: 8 }, { id: 'mirror', x: 6.5, z: 8 }, { id: 'lockers', x: 6.3, z: 3.6 }, { id: 'walkman', x: 1.4, z: 11 },
     { id: 'xylo', x: 2.6, z: 11 }, { id: 'warmkeys', x: -2.6, z: 3.6 }, { id: 'sofa', x: 3.8, z: 12.2 }, { id: 'pizza', x: -0.4, z: 9.3 },
@@ -158,6 +157,10 @@ export function buildEscapeHongdae(store, ROOM, EXIT) {
   for (let i = 0; i < 12; i++) b.add(new THREE.CylinderGeometry(0.04, 0.04, 0.2, 6), [C.green, C.red, C.yellow][i % 3], -6.2, 0.45 + Math.floor(i / 4) * 0.5, 14.95 + (i % 4) * 0.17);
   block(-6.4, 15.2, 0.8, 0.9);
   for (let i = 0; i < 14; i++) b.box(0.012, 0.36, 0.26, -W / 2 + 0.02, 1.1 + (i % 3) * 0.42, 16.6 + Math.floor(i / 3) * 0.33 + (i % 2) * 0.05, [C.pink, C.yellow, C.cyan, C.cream, C.purple, C.green][i % 6], { rx: (i % 3 - 1) * 0.08 });
+  // The board of the fastest crews: a black letter board in a pink frame.
+  b.box(0.05, 1.2, 1.7, -W / 2 + 0.03, 1.7, 20.6, C.pink);
+  b.box(0.05, 1.08, 1.58, -W / 2 + 0.05, 1.7, 20.6, C.black);
+  for (let i = 0; i < 4; i++) b.box(0.01, 0.06, 1.2 - i * 0.18, -W / 2 + 0.08, 2.0 - i * 0.2, 20.5 - i * 0.06, i ? C.cream : C.yellow, { basic: true });
   b.add(new THREE.CylinderGeometry(0.35, 0.35, H, 12), C.grey, -1.8, H / 2, 16.4);
   for (let i = 0; i < 18; i++) {
     const a = i * 2.4, y = 0.5 + (i * 0.37) % 2.2;

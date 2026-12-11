@@ -124,16 +124,24 @@ test('the Hongdae room: every thing to investigate has its words, and a free spo
   const { buildEscapeHongdae, ROOM_ESCAPE_HONGDAE: R, HONGDAE_LAYOUT: L } = await import('../src/core/escape-hongdae.js');
   const { CollisionMap } = await import('../src/core/collision.js');
   const { STRINGS } = await import('../src/i18n/strings.js');
+  const { STRINGS: PACK } = await import('../src/i18n/escape/hongdae.js');
   const built = buildEscapeHongdae({}, R, { x: 0, z: R.d / 2 - 0.9 });
   const map = new CollisionMap(built.colliders.filter((c) => !c.off));
   const zone = (z) => L.walls.filter((w) => z < w).length;
   for (const id of ['posters', 'mirror', 'lockers', 'walkman', 'xylo', 'warmkeys', 'amp', 'tape0', 'tape1', 'tape2', 'tape3', 'patch', 'mixer', 'cueboard', 'records', 'console', 'drumpad', 'stagedoor', 'iem', 'stickbag', 'drums', 'plot', 'lightboard', 'keys', 'guitar', 'mic', 'curtain']) assert.ok(L.props.some((q) => q.id === id), id);
   for (let i = 0; i < MONITORS; i++) assert.ok(L.props.some((q) => q.id === 'mon' + i));
   assert.equal(new Set(L.props.map((q) => q.id)).size, L.props.length, 'no prop twice');
+  // The room's words come with the room; only its title is in the first download.
+  assert.deepEqual(Object.keys(PACK).sort(), Object.keys(STRINGS).sort());
   for (const lang of Object.keys(STRINGS)) {
-    for (const q of L.props) assert.ok(STRINGS[lang]['escape.hongdae.prop.' + q.id], `${lang}: ${q.id} has words`);
-    for (const k of ['title', 'intro.name', 'intro.line', 'story']) assert.ok(STRINGS[lang]['escape.hongdae.' + k], `${lang}: ${k}`);
-    for (let k = 0; k < 10; k++) assert.ok(STRINGS[lang]['escape.hongdae.puz.' + k] && STRINGS[lang]['escape.hongdae.hint.how.' + k] && STRINGS[lang]['escape.hongdae.got.' + k], `${lang}: puzzle ${k}`);
+    const w = PACK[lang];
+    assert.ok(STRINGS[lang]['escape.hongdae.title'], `${lang}: title`);
+    assert.deepEqual(Object.keys(STRINGS[lang]).filter((k) => k.startsWith('escape.hongdae.')), ['escape.hongdae.title'], `${lang}: the rest comes with the room`);
+    assert.deepEqual(Object.keys(w).sort(), Object.keys(PACK.en).sort(), `${lang}: every word`);
+    for (const q of L.props) assert.ok(w['escape.hongdae.prop.' + q.id], `${lang}: ${q.id} has words`);
+    for (const k of ['intro.name', 'intro.line', 'story']) assert.ok(w['escape.hongdae.' + k], `${lang}: ${k}`);
+    for (let k = 0; k < 10; k++) assert.ok(w['escape.hongdae.puz.' + k] && w['escape.hongdae.hint.how.' + k] && w['escape.hongdae.got.' + k], `${lang}: puzzle ${k}`);
+    assert.ok(w['escape.hongdae.worn'].includes('{name}'), `${lang}: the name in "has it on"`);
   }
   for (const q of L.props) {
     let free = false;
