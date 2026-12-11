@@ -5,6 +5,19 @@
 // language (繁體中文 is made from zh; a language left out reads the English).
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
+  { d: '2026-12-12', e: '🐶', t: {
+    en: "Seongsu escape room opens: the night before BORI's pop-up. Easy, 20 min, alone or up to 4, on Yeonmujang-gil",
+    ko: "성수 방탈출 오픈: 보리 팝업 오픈 전날 밤. 쉬움, 20분, 혼자서도 4명까지. 연무장길에서",
+    ja: "聖水に脱出ゲーム：BORIのポップアップ開店前夜。かんたん・20分、一人でも4人まで。ヨンムジャン通りで",
+    zh: "圣水新密室：BORI快闪店开张前夜。简单，20分钟，一人或最多4人。在练武场街",
+    es: "Sala de escape en Seongsu: la noche antes del pop-up de BORI. Fácil, 20 min, solo o hasta 4",
+    fr: "Escape game à Seongsu : la veille du pop-up BORI. Facile, 20 min, seul ou jusqu'à 4",
+    id: "Escape room Seongsu: malam sebelum pop-up BORI buka. Mudah, 20 menit, sendiri atau sampai 4",
+    th: "ห้องหลบหนีใหม่ที่ซองซู: คืนก่อนป๊อปอัป BORI เปิด ง่าย 20 นาที เล่นคนเดียวหรือได้ถึง 4 คน",
+    vi: "Phòng thoát hiểm Seongsu: đêm trước khi pop-up BORI mở. Dễ, 20 phút, một mình hoặc tới 4 người",
+    pt: "Sala de escape em Seongsu: a noite antes da pop-up da BORI. Fácil, 20 min, sozinho ou até 4",
+    ar: "غرفة هروب جديدة في سونغسو: الليلة التي تسبق افتتاح متجر BORI المؤقت. سهلة، 20 دقيقة، وحدك أو حتى 4",
+  } },
   { d: '2026-12-12', e: '🗝️', t: {
     en: "Two new escape rooms: the last concert in Hongdae and the night before the auction in Gangnam",
     ko: "새 방탈출 2곳: 홍대 마지막 공연, 강남 경매 전날 밤",
@@ -147,18 +160,5 @@ export const NEWS = [
     vi: "🪞 Trang phục: thẻ mới trong túi. Chạm quần áo để mặc, kéo để xoay và ngắm mình",
     pt: "🪞 Estilo: aba nova na bolsa. Toque na roupa para vestir e arraste para girar e se ver",
     ar: "🪞 المظهر: تبويب جديد داخل الحقيبة. اضغط على الملابس لترتديها واسحب لتدور وترى نفسك",
-  } },
-  { d: '2026-12-09', e: '🎒', t: {
-    en: "Tidier bag: the same things share one slot (×3), names under each, and chips for food, things and gifts",
-    ko: "가방 정리: 같은 물건은 한 칸에 ×3으로 묶이고, 칸마다 이름이 보이고, 먹을 것·물건·선물로 나눠 봐요",
-    ja: "バッグがすっきり：同じ物は1枠に×3でまとまり、名前も表示、食べ物・もの・ギフトで絞り込み",
-    zh: "背包更整齐：相同物品叠在一格（×3），每格显示名称，还能按吃的、物品、礼物筛选",
-    es: "Bolsa más ordenada: lo mismo comparte hueco (×3), con nombre debajo y filtros por tipo",
-    fr: "Sac mieux rangé : les mêmes objets partagent une place (×3), avec leur nom et des filtres",
-    id: "Tas lebih rapi: barang yang sama jadi satu slot (×3), ada namanya, dan pilihan makanan, barang, hadiah",
-    th: "กระเป๋าเป็นระเบียบ: ของเหมือนกันรวมช่องเดียว (×3) มีชื่อใต้ช่อง และแยกดูของกิน ของใช้ ของขวัญ",
-    vi: "Túi gọn hơn: đồ giống nhau chung một ô (×3), có tên dưới mỗi ô, lọc đồ ăn, đồ vật, quà",
-    pt: "Bolsa organizada: coisas iguais dividem um espaço (×3), com nome embaixo e filtros por tipo",
-    ar: "حقيبة أكثر ترتيبًا: الأشياء المتشابهة في خانة واحدة (×3) مع اسم تحت كل خانة وتصفية للطعام والأغراض والهدايا",
   } },
 ];
