@@ -427,8 +427,9 @@ export function buildEscapeShaman(store, ROOM, EXIT) {
     if (pos) {
       const mine = zoneOf(pos.z);
       mineZone = mine;
-      faceGroups.forEach((g, i) => { g.visible = i === mine; });
-      frameGroups.forEach((g, i) => { g.visible = mine <= i; });
+      // The walls of the rooms next door too: through an open door the next room has its far wall (Yozi 2026-12-11, in the Hongdae room).
+      faceGroups.forEach((g, i) => { g.visible = Math.abs(i - mine) <= 1; });
+      frameGroups.forEach((g, i) => { g.visible = mine <= i + 1; });
       lids.forEach((m, i) => { m.visible = i > mine; });
       shut.visible = mine === 1 && !state.open[0];
       doors.forEach((d, i) => { d.hinge.visible = mine <= i; });

@@ -102,6 +102,11 @@ try {
   await keys(c.charm.digits.map((d) => NUMS[d - 1]));
   await open();
   await until(4);
+  // Through the open shrine door, the shrine's far wall stands (each room's walls drawn from next door too).
+  await page.evaluate(() => __mk.escape.close());
+  await page.evaluate(() => { __mk.place(0, 4.6); __mk.cam({ yaw: 0, pitch: 0.02, dist: 1.2 }); });
+  await page.waitForTimeout(1500);
+  await shot('through-door');
   // 3 The five flags: each colour's direction (the painting), north (the compass).
   c = await clue();
   await look('generals');

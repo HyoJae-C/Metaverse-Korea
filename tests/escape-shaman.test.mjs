@@ -147,3 +147,38 @@ test('shaman room: every thing to look into stands apart, and every puzzle prop 
     assert.ok(Math.hypot(a.x - c.x, a.z - c.z) >= 1.05, `${a.id} and ${c.id} too close`);
   }
 });
+
+test('shaman room: from the street door, every thing is reached on foot', async () => {
+  const ctx = new Proxy({}, { get: (o, k) => (k === 'measureText' ? () => ({ width: 100 }) : k in o ? o[k] : () => {}), set: (o, k, v) => { o[k] = v; return true; } });
+  globalThis.document ||= { createElement: () => ({ width: 0, height: 0, style: {}, getContext: () => ctx }) };
+  const { buildEscapeShaman, ROOM_ESCAPE_SHAMAN: RM, SHAMAN_LAYOUT: L } = await import('../src/core/escape-shaman.js');
+  const { CollisionMap } = await import('../src/core/collision.js');
+  const built = buildEscapeShaman({}, RM, { x: 0, z: RM.d / 2 - 0.9 });
+  const map = new CollisionMap(built.colliders.filter((c) => !c.off));
+  // Walked, not placed (Yozi 2026-12-11, in the Hongdae room: "the way is blocked"): every door as if open.
+  const step = 0.1, ok = (x, z) => Math.abs(x) < RM.w / 2 - 0.35 && Math.abs(z) < RM.d / 2 - 0.35 && !map.blocked(x, z, 0.3);
+  const seen = new Set(), key = (i, j) => i + ',' + j, todo = [];
+  const i0 = 0, j0 = Math.round((RM.d / 2 - 1.2) / step);
+  assert.ok(ok(0, RM.d / 2 - 1.2), 'the street door is free');
+  seen.add(key(i0, j0)); todo.push([i0, j0]);
+  while (todo.length) {
+    const [i, j] = todo.pop();
+    for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      if (!seen.has(key(i + di, j + dj)) && ok((i + di) * step, (j + dj) * step)) { seen.add(key(i + di, j + dj)); todo.push([i + di, j + dj]); }
+    }
+  }
+  const walked = (x, z) => seen.has(key(Math.round(x / step), Math.round(z / step)));
+  for (const z of L.walls) assert.ok(walked(0, z - 0.6) && walked(0, z + 0.6), 'through the door at ' + z);
+  for (const q of L.props) {
+    let near = false;
+    for (let a = 0; a < 24 && !near; a++) for (const r of [0.6, 0.9, 1.2, 1.5]) {
+      const x = q.x + Math.cos(a * Math.PI / 12) * r, z = q.z + Math.sin(a * Math.PI / 12) * r;
+      if (!walked(x, z)) continue;
+      if (L.props.some((o) => o !== q && Math.hypot(x - o.x, z - o.z) < Math.hypot(x - q.x, z - q.z))) continue; // (the nearest thing is this one)
+      near = true; break;
+    }
+    assert.ok(near, q.id + ' can be walked to');
+  }
+  assert.ok(walked(L.circle.x, L.circle.z), 'the circle');
+  assert.ok(walked(L.desk.x - 2.4, L.desk.z), 'the desk');
+});
