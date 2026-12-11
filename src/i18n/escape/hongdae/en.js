@@ -120,8 +120,9 @@ export default {
   "escape.hongdae.got.4": "The cues are loaded: a digit on the console. Check your bag.",
   "escape.hongdae.got.5": "The stage door is open. A band photo was taped to it.",
   "escape.hongdae.got.6": "The drums are ready.",
-  "escape.hongdae.got.7": "The lights are right. Something shows on the curtain.",
+  "escape.hongdae.got.7": "The lights are right.",
   "escape.hongdae.got.8": "Quiet. Under the monitor: the encore score. Check your bag.",
   "escape.hongdae.got.9": "The curtain goes up!",
+  "escape.hongdae.left": "Still to do here: {list}",
   "escape.hongdae.prop.board": "The board of the fastest crews, in white plastic letters. The top line: \"NEON RACCOONS — SOUNDCHECK 9:58\".",
 };

@@ -120,8 +120,9 @@ export default {
   "escape.hongdae.got.4": "Cenas carregadas: um dígito na mesa de luz. Veja sua bolsa.",
   "escape.hongdae.got.5": "A porta do palco está aberta. Havia uma foto da banda colada nela.",
   "escape.hongdae.got.6": "A bateria está pronta.",
-  "escape.hongdae.got.7": "As luzes estão certas. Algo aparece na cortina.",
+  "escape.hongdae.got.7": "As luzes estão certas.",
   "escape.hongdae.got.8": "Silêncio. Embaixo do retorno: a partitura do bis. Veja sua bolsa.",
   "escape.hongdae.got.9": "A cortina sobe!",
+  "escape.hongdae.left": "Ainda falta aqui: {list}",
   "escape.hongdae.prop.board": "O quadro das equipes mais rápidas, com letras brancas de plástico. A primeira linha: \"NEON RACCOONS — PASSAGEM DE SOM 9:58\".",
 };

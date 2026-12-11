@@ -120,8 +120,9 @@ export default {
   "escape.hongdae.got.4": "Les effets sont chargés : un chiffre sur la console. Regardez votre sac.",
   "escape.hongdae.got.5": "La porte de la scène est ouverte. Une photo du groupe y était scotchée.",
   "escape.hongdae.got.6": "La batterie est prête.",
-  "escape.hongdae.got.7": "Les lumières sont justes. Quelque chose apparaît sur le rideau.",
+  "escape.hongdae.got.7": "Les lumières sont justes.",
   "escape.hongdae.got.8": "Silence. Sous le retour : la partition du rappel. Regardez votre sac.",
   "escape.hongdae.got.9": "Le rideau se lève !",
+  "escape.hongdae.left": "Reste ici : {list}",
   "escape.hongdae.prop.board": "Le tableau des équipes les plus rapides, en lettres blanches en plastique. La première ligne : « NEON RACCOONS — BALANCES 9:58 ».",
 };

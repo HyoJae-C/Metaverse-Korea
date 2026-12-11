@@ -120,8 +120,9 @@ export default {
   "escape.hongdae.got.4": "Cue sudah dimuat: satu angka di konsol. Cek tasmu.",
   "escape.hongdae.got.5": "Pintu panggung terbuka. Ada foto band ditempel di sana.",
   "escape.hongdae.got.6": "Drumnya siap.",
-  "escape.hongdae.got.7": "Lampunya sudah benar. Ada sesuatu muncul di tirai.",
+  "escape.hongdae.got.7": "Lampunya sudah benar.",
   "escape.hongdae.got.8": "Hening. Di bawah monitor: partitur encore. Cek tasmu.",
   "escape.hongdae.got.9": "Tirai terangkat!",
+  "escape.hongdae.left": "Masih tersisa di sini: {list}",
   "escape.hongdae.prop.board": "Papan kru tercepat, dengan huruf plastik putih. Baris teratas: \"NEON RACCOONS — SOUNDCHECK 9:58\".",
 };

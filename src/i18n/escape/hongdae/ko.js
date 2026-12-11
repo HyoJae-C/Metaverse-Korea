@@ -120,8 +120,9 @@ export default {
   "escape.hongdae.got.4": "큐가 들어갔어: 콘솔에 숫자. 가방 확인.",
   "escape.hongdae.got.5": "무대 문이 열렸어. 문에 밴드 사진이 붙어 있었어.",
   "escape.hongdae.got.6": "드럼 준비 끝.",
-  "escape.hongdae.got.7": "조명이 맞았어. 막에 뭔가 비쳐.",
+  "escape.hongdae.got.7": "조명이 맞았어.",
   "escape.hongdae.got.8": "조용해졌어. 스피커 밑에 앙코르 악보. 가방 확인.",
   "escape.hongdae.got.9": "막이 오른다!",
+  "escape.hongdae.left": "여기서 남은 것: {list}",
   "escape.hongdae.prop.board": "가장 빨리 끝낸 스태프 팀을 하얀 글자로 꽂아 둔 게시판. 맨 윗줄: \"NEON RACCOONS — 사운드체크 9:58\".",
 };

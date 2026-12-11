@@ -120,8 +120,9 @@ export default {
   "escape.hongdae.got.4": "Đã nạp cue: một chữ số trên bàn điều khiển. Xem túi của bạn.",
   "escape.hongdae.got.5": "Cửa sân khấu đã mở. Có ảnh ban nhạc dán trên đó.",
   "escape.hongdae.got.6": "Bộ trống đã sẵn sàng.",
-  "escape.hongdae.got.7": "Đèn đã đúng. Có gì đó hiện lên trên màn.",
+  "escape.hongdae.got.7": "Đèn đã đúng.",
   "escape.hongdae.got.8": "Yên lặng. Dưới loa kiểm âm: bản nhạc encore. Xem túi của bạn.",
   "escape.hongdae.got.9": "Màn kéo lên!",
+  "escape.hongdae.left": "Ở đây còn lại: {list}",
   "escape.hongdae.prop.board": "Bảng các đội hậu đài nhanh nhất, ghép bằng chữ nhựa trắng. Dòng trên cùng: \"NEON RACCOONS — CHỈNH ÂM 9:58\".",
 };

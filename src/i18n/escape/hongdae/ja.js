@@ -120,8 +120,9 @@ export default {
   "escape.hongdae.got.4": "キューが入った：照明卓に数字。バッグを確認。",
   "escape.hongdae.got.5": "ステージの扉が開いた。扉にバンド写真が貼ってあった。",
   "escape.hongdae.got.6": "ドラムの準備完了。",
-  "escape.hongdae.got.7": "ライトが合った。幕に何か映っている。",
+  "escape.hongdae.got.7": "ライトが合った。",
   "escape.hongdae.got.8": "静かになった。モニターの下にアンコールの楽譜。バッグを確認。",
   "escape.hongdae.got.9": "幕が上がる！",
+  "escape.hongdae.left": "ここで残り: {list}",
   "escape.hongdae.prop.board": "いちばん速かったスタッフチームを白い文字で並べた掲示板。一番上の行は「NEON RACCOONS — サウンドチェック 9:58」。",
 };

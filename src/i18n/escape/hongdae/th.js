@@ -120,8 +120,9 @@ export default {
   "escape.hongdae.got.4": "โหลดคิวแล้ว: ตัวเลขบนคอนโซล ดูในกระเป๋า",
   "escape.hongdae.got.5": "ประตูเวทีเปิดแล้ว มีรูปวงแปะอยู่ที่ประตู",
   "escape.hongdae.got.6": "กลองพร้อมแล้ว",
-  "escape.hongdae.got.7": "ไฟถูกต้องแล้ว มีบางอย่างปรากฏบนม่าน",
+  "escape.hongdae.got.7": "ไฟถูกต้องแล้ว",
   "escape.hongdae.got.8": "เงียบแล้ว ใต้มอนิเตอร์: โน้ตอังกอร์ ดูในกระเป๋า",
   "escape.hongdae.got.9": "ม่านเปิดแล้ว!",
+  "escape.hongdae.left": "ที่นี่ยังเหลือ: {list}",
   "escape.hongdae.prop.board": "กระดานทีมงานที่เร็วที่สุด ใช้ตัวอักษรพลาสติกสีขาว บรรทัดบนสุด: \"NEON RACCOONS — ซาวด์เช็ก 9:58\"",
 };

@@ -120,8 +120,9 @@ export default {
   "escape.hongdae.got.4": "المشاهد محمّلة: رقم على لوحة الإضاءة. تفقّد حقيبتك.",
   "escape.hongdae.got.5": "باب المسرح مفتوح. كانت صورة الفرقة ملصقة عليه.",
   "escape.hongdae.got.6": "الطبول جاهزة.",
-  "escape.hongdae.got.7": "الأضواء صحيحة. شيء ما يظهر على الستارة.",
+  "escape.hongdae.got.7": "الأضواء صحيحة.",
   "escape.hongdae.got.8": "هدوء. تحت السماعة: نوتة الإعادة. تفقّد حقيبتك.",
   "escape.hongdae.got.9": "الستارة ترتفع!",
+  "escape.hongdae.left": "بقي: {list}",
   "escape.hongdae.prop.board": "لوحة أسرع الطواقم، بحروف بلاستيكية بيضاء. السطر الأول: \"NEON RACCOONS — اختبار الصوت 9:58\".",
 };

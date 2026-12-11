@@ -285,7 +285,7 @@ export function createUi(api) {
       if (!api.ready(1)) return [];
       const typed = el('div', 'hd-typed', draft.notes.join(' ') || '·');
       live.typeKey = (n) => { if (draft.notes.length < 5) draft.notes.push(n); typed.textContent = draft.notes.join(' '); };
-      const out = [keyboard((n) => live.typeKey(n), clue().first), typed];
+      const out = [hint('🎹 ' + T('fiveNotes')), keyboard((n) => live.typeKey(n), clue().first), typed];
       if ((!team() || wearing('walkman')) && clue().melody) out.push(...listenBtn(T('listen'), clue().melody, note, 8));
       out.push(row('esc-btns', [
         button('', '↺', () => { draft.notes = []; typed.textContent = '·'; }),
@@ -388,7 +388,7 @@ export function createUi(api) {
           b.onpointerdown = () => { drum(i); b.classList.add('on'); setTimeout(() => b.classList.remove('on'), 120); live.typeHit(i); };
           return b;
         }));
-        const out = [pads, typed];
+        const out = [hint('🥁 ' + T('sixHits')), pads, typed];
         if (!team() && clue().beat) out.push(...listenBtn(T('listen'), clue().beat, (v, at) => drum(v, at), 4));
         out.push(row('esc-btns', [
           button('', '↺', () => { draft.hits = []; typed.textContent = '·'; }),
@@ -550,9 +550,15 @@ export function createUi(api) {
     });
   }
   // What was found, and where to go next (Yozi: say what you got and where it goes).
+  // Free-order groups: after one is done, say what is still left in that room,
+  // so nobody wonders which prop to read next.
+  const GROUPS = [[2, 3, 4], [6, 7, 8]];
   function solved(k) {
     api.game.sfx?.reveal?.();
-    api.toast('✓ ' + T('got.' + k));
+    const D = api.run()?.done || 0;
+    const g = GROUPS.find((x) => x.includes(k));
+    const left = g ? g.filter((j) => !has(D, j) && j !== k) : [];
+    api.toast('✓ ' + T('got.' + k) + (left.length ? ' ' + T('left', { list: left.map((j) => T('puz.' + j)).join(', ') }) : ''));
     return true;
   }
   const HINT_PROPS = [['mirror', 'posters'], ['walkman', 'warmkeys'], ['amp', 'tape0', 'tape1', 'tape2', 'tape3'], ['patch', 'cueboard', 'mixer'], ['records', 'console'],

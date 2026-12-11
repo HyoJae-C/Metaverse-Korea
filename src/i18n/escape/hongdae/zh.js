@@ -120,8 +120,9 @@ export default {
   "escape.hongdae.got.4": "场景载入好了：控台上显示一个数字。看看你的包。",
   "escape.hongdae.got.5": "舞台门开了。门上贴着一张乐队合照。",
   "escape.hongdae.got.6": "鼓准备好了。",
-  "escape.hongdae.got.7": "灯光对了。大幕上出现了什么。",
+  "escape.hongdae.got.7": "灯光对了。",
   "escape.hongdae.got.8": "安静了。返听下面压着安可乐谱。看看你的包。",
   "escape.hongdae.got.9": "大幕升起！",
+  "escape.hongdae.left": "这里还剩:{list}",
   "escape.hongdae.prop.board": "用白色塑料字母排出最快工作人员队伍的告示板。最上面一行：“NEON RACCOONS — 试音 9:58”。",
 };
