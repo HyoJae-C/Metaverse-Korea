@@ -52,7 +52,7 @@ export const GANGNAM_LAYOUT = {
   // apart from the furniture around them.
   props: [
     // the café's desk (before the game: things to look at)
-    { id: 'front-poster', x: -6, z: 19.85 }, { id: 'front-bench', x: -6.5, z: 16.0 },
+    { id: 'front-poster', x: -6, z: 19.85 }, { id: 'front-bench', x: -6.5, z: 16.0 }, { id: 'board', x: -9.75, z: 17.6 },
     // the lobby
     { id: 'crate1', x: -6.6, z: 13.4 }, { id: 'crate2', x: -4.4, z: 13.6 }, { id: 'badges', x: -9.6, z: 11.2 }, { id: 'catalog', x: 2.8, z: 10.4 },
     { id: 'poster', x: -2.6, z: 14.8 }, { id: 'sofa', x: -7, z: 9.9 }, { id: 'vase', x: 9.2, z: 9.7 }, { id: 'umbrella', x: 2.4, z: 14.5 },
@@ -176,6 +176,9 @@ export function buildEscapeGangnam(store, ROOM, EXIT) {
   block(-6.5, 16.0, 2.5, 0.6);
   b.box(1.2, 1.6, 0.02, -6, 1.7, FRONT - 0.06, '#1d1c1f');
   b.box(0.9, 0.9, 0.021, -6, 1.85, FRONT - 0.065, C.gold);
+  // The record board on the west wall (the three fastest teams: the frame's 'board').
+  b.box(0.04, 1.3, 2.0, -W / 2 + 0.03, 1.65, 17.6, '#1d1c1f');
+  for (let i = 0; i < 4; i++) b.box(0.045, 0.1, 1.6, -W / 2 + 0.035, 2.05 - i * 0.26, 17.6, i ? '#f4f2ee' : C.gold);
   // The hall: a runner down the middle, small lights low on the walls (nothing hangs across).
   b.box(1.4, 0.01, ZL - ZB - 0.4, 0, 0.006, (ZL + ZB) / 2, '#5a2a30');
   for (let z = ZB + 1; z < ZL; z += 2) for (const sx of [-1, 1]) b.box(0.05, 0.08, 0.3, sx * (HALL - 0.06), 0.3, z, '#fff3d6', { basic: true });

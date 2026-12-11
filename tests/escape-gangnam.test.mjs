@@ -179,3 +179,17 @@ test('gangnam room: every thing to look into stands in its room, and has a free 
   // Every door within 6 m of the hall's middle (one player alone does not spend the clock walking).
   for (const d of [L.doors.vault, L.doors.lab, L.doors.stage]) assert.ok(Math.hypot(d.x, d.z - 1) <= 8.1);
 });
+
+test('the room brings its own words, in every language, for every thing to look into', async () => {
+  const { STRINGS } = await import('../src/i18n/escape/gangnam.js');
+  const { GANGNAM_LAYOUT } = await import('../src/core/escape-gangnam.js');
+  const { EN } = await import('../src/i18n/en.js');
+  const langs = ['en', 'ko', 'ja', 'zh', 'id', 'fr', 'vi', 'th', 'pt', 'ar', 'es'];
+  assert.deepEqual(Object.keys(STRINGS).sort(), [...langs].sort());
+  const keys = Object.keys(STRINGS.en);
+  for (const l of langs) assert.deepEqual(Object.keys(STRINGS[l]), keys, l);
+  for (const q of GANGNAM_LAYOUT.props) assert.ok(STRINGS.en['escape.gangnam.prop.' + q.id], q.id);
+  for (const k of ['intro.name', 'intro.line', 'story', 'puz.10', 'hint.how.10', 'item.painting', 'ui.together', 'done.10']) assert.ok(STRINGS.en['escape.gangnam.' + k], k);
+  assert.ok(GANGNAM_LAYOUT.props.some((q) => q.id === 'board'), 'the record board in the lobby');
+  assert.ok(EN['escape.gangnam.title'] && !EN['escape.gangnam.story'], 'only the title is in the first download');
+});
