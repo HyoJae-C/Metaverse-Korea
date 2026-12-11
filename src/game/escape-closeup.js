@@ -324,9 +324,16 @@ const MODELS = {
   },
 };
 export const CLOSEUPS = Object.keys(MODELS);
+// For another room's own models (its createUi's `models`): the same boxes,
+// cylinders and colours, and number wheels. A model is (root, s, fx) → { fit,
+// y }; s: { open, lock, act }; fx: tween(obj, key, to, ms, back?),
+// sound(name), pull(obj, set(k), down) for a part dragged by hand; a mesh's
+// userData.tap is run when it is tapped.
+export const KIT = { THREE, C, mat, geo, box, cyl, group, wheels };
 
 // The view: one canvas, kept from thing to thing. { sfx }: the game's sounds.
-export function createCloseup({ sfx }) {
+export function createCloseup({ sfx, models = null }) {
+  const all = models ? { ...MODELS, ...models } : MODELS; // (a room's own things, over the first room's)
   const wrap = document.createElement('div');
   wrap.className = 'esc-closeup';
   wrap.style.cssText = 'position:relative;height:clamp(170px,34vh,260px);margin:0 0 10px;border-radius:14px;overflow:hidden;background:radial-gradient(circle at 50% 35%,#5b4a36,#1b1612);touch-action:none;cursor:grab';
@@ -467,7 +474,7 @@ export function createCloseup({ sfx }) {
   }
   return {
     el: wrap,
-    has: (id) => id in MODELS,
+    has: (id) => id in all,
     // Show thing `id` (open: what the game has opened of it; lock: { n,
     // digits, change } for a number lock to be set on the thing itself). The
     // same thing in the same state is left as it is turned.
@@ -483,7 +490,7 @@ export function createCloseup({ sfx }) {
         fx.trash.length = 0; fx.turns.length = 0; fx.pulls.length = 0; fx.lockAt = null;
         tweens.length = 0;
         root = new THREE.Group();
-        const view = MODELS[id](root, { open: !!open, lock, act: !!doing }, fx);
+        const view = all[id](root, { open: !!open, lock, act: !!doing }, fx);
         scene.add(root);
         whole = { dist: view.fit * 1.7, y: view.y };
         lockView = null;

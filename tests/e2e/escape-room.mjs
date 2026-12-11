@@ -89,7 +89,7 @@ try {
       await page.waitForTimeout(250);
       if (await page.evaluate(() => __mk.escape.viewing) === id) {
         // A thing with a close-up is drawn alone and large at the top of its panel.
-        if (['desk', 'cabinet', 'toolbox', 'typecase', 'machine', 'safe'].includes(id)) {
+        if (['desk', 'cabinet', 'toolbox', 'typecase', 'machine', 'safe'].includes(id) && await page.evaluate(() => __mk.escape.roomId) === 'press') {
           await page.waitForFunction((x) => (__mk.escape.closeup || '').startsWith(x), id, { timeout: 10000 });
           if (!closeShots.has(id)) { closeShots.add(id); await shot('close-' + id); }
         }
@@ -310,8 +310,54 @@ try {
   await page.waitForFunction(() => __mk.escape.y < -1.5, null, { timeout: 5000 });
   await page.evaluate(() => __mk.goto(0, -5, Math.PI));
   await page.waitForFunction(() => Math.abs(__mk.escape.y) < 0.01, null, { timeout: 5000 });
+  // The frame for the rooms to come: another room's part (its rules and its
+  // screens), played here in this room's walls. Two puzzles: a lock on the
+  // desk, then a move of its own on the cabinet.
+  await page.evaluate(() => __mk.escape.useRoom('demo', {
+    rules: {
+      id: 'demo', puzzles: 2, need: [0, 1], locks: [0], mins: 9, fee: 1000, fire: 4,
+      makePuzzle: () => ({ ans: ['37', null] }),
+      cluesFor: (p, done, me, n, { extra }) => ({ note: 'three-seven', taps: extra.taps || 0 }),
+      check: (p, k, a) => ({ right: a === p.ans[k], penalty_ms: 60000 }),
+      act: (p, g, what) => (what !== 'knock' ? null : (g.done & 1) !== 1 ? { status: 'stage' } : { extra: { taps: (g.extra.taps || 0) + 1 }, set_done: (g.extra.taps || 0) + 1 >= 2 ? 2 : 0, taps: (g.extra.taps || 0) + 1 }),
+    },
+    createUi: (api) => ({
+      holds: (id, r) => (id === 'desk' ? [api.hint('NOTE ' + r.clue.note), ...(api.ready(0) ? api.lock({ k: 0, min: 2, max: 2 }) : [])]
+        : id === 'cabinet' && api.ready(1) ? [api.button('primary', 'KNOCK ' + r.clue.taps, async () => { await api.act('knock'); api.redraw(); })] : []),
+      bag: (r, item) => { item('🧪', 'demo', api.hint('DEMO BAG')); return true; },
+      solved: () => false,
+    }),
+  }));
+  const before2 = await page.evaluate(() => __mk.wallet.coins);
+  await actAt(L.desk.x - 2.4, L.desk.z, '🗝️');
+  await page.click('.esc-panel .primary', { timeout: 15000 });
+  await page.waitForSelector('.esc-team', { timeout: 10000 });
+  await page.click('.esc-panel .primary');
+  if (await page.isVisible('.spend-ask .primary').catch(() => false)) await page.click('.spend-ask .primary');
+  await page.waitForSelector('.esc-hud:not([hidden])', { timeout: 10000 });
+  if (before2 - await page.evaluate(() => __mk.wallet.coins) !== 1000) throw new Error('the demo room did not take its own price');
+  if (await page.locator('.esc-hud .dots i').count() !== 2) throw new Error('the demo room does not show its two puzzles');
+  await page.waitForFunction(() => !document.querySelector('.esc-splash'), null, { timeout: 5000 });
+  await look('desk');
+  if (!(await page.textContent('.esc-panel')).includes('NOTE three-seven')) throw new Error('the demo room\'s own clue is not shown');
+  const ends = await page.evaluate(() => __mk.escape.state.run.ends_at);
+  await type('38');
+  await open();
+  await page.waitForFunction((e) => e - __mk.escape.state.run.ends_at === 60000, ends, { timeout: 5000 }); // (a wrong answer took a minute)
+  await page.waitForTimeout(2200);
+  await type('37');
+  await open();
+  await until(1);
+  await page.click('#bag-btn');
+  if (!(await page.textContent('.esc-panel')).includes('DEMO BAG')) throw new Error('the demo room\'s bag is not its own');
+  await look('cabinet');
+  await page.click('.esc-panel button:has-text("KNOCK 0")');
+  await page.click('.esc-panel button:has-text("KNOCK 1")');
+  await page.waitForSelector('.esc-splash.end', { timeout: 10000 });
+  await shot('demo-end');
+  if (errors.length) throw new Error('page errors: ' + errors.join(' | '));
   ok = true;
-  console.log('escape room: out with 3 stars, paid 5,000');
+  console.log('escape room: out with 3 stars, paid 5,000; another room\'s part plays in the frame');
 } catch (e) {
   console.error('FAILED', e.message, errors);
   if (shotDir) await page.screenshot({ path: `${shotDir}/escape-failed.png` }).catch(() => {});

@@ -207,3 +207,67 @@ test('every thing to investigate has its words, and a free spot to stand where n
     assert.ok(free, q.id + ' can be reached');
   }
 });
+
+// A room after the first: its rules are a module of their own, and the
+// keeper keeps what its check and act answer (the server does the same:
+// supabase/120_escape_rooms.sql).
+test('another room plays by its own rules: locks, a time penalty, a move, two buttons together, the end', async () => {
+  const { LocalRoomEscape, together, readyIn } = await import('../src/core/escape-rules.js');
+  const rules = {
+    id: 'demo', puzzles: 3, need: [0, 1, 3], locks: [0, 1], mins: 30, minsSolo: 35, fee: 3000, hints: 2,
+    makePuzzle: () => ({ ans: ['42', 'red', null], pieces: ['a', 'b', 'c', 'd'] }),
+    cluesFor: (p, done, me, n, { extra }) => ({ pieces: p.pieces.map((x, i) => (i % n === me ? x : null)), found: extra.found || [] }),
+    check: (p, k, a) => ({ right: a === p.ans[k], penalty_ms: k === 1 ? 60000 : 0, lock_ms: k === 1 ? 10000 : 0 }),
+    act(p, g, what, arg) {
+      if (what === 'find') return { extra: { ...g.extra, found: [...(g.extra.found || []), arg.prop] }, got: true };
+      if (what === 'press') {
+        if ((g.done & 3) !== 3) return { status: 'stage' };
+        const tg = together(g.extra, 'btn', arg.i, g.me, g.n, 2, 3000, 15000, g.now);
+        return { extra: tg.extra, open: tg.open, set_done: tg.open ? 4 : 0 };
+      }
+      return null;
+    },
+  };
+  assert.equal(readyIn(rules.need, 1, 1), true);
+  assert.equal(readyIn(rules.need, 1, 2), false);
+  let now = 1e6;
+  const wallet = { coins: 5000, take(n) { this.coins -= n; return n; } };
+  const k = new LocalRoomEscape(wallet, rules, { now: () => now });
+  assert.equal((await k.state()).mins, 35); // (alone)
+  await k.open('demo');
+  assert.equal((await k.begin('op', 'local')).price, 3000);
+  let v = (await k.state()).run;
+  assert.deepEqual(v.lens, [2, 3, null]);
+  assert.deepEqual(v.clue.pieces, ['a', 'b', 'c', 'd']);
+  assert.equal((await k.tryLock('local', 2, 'x')).error, 'bad');
+  assert.equal((await k.tryLock('local', 1, 'red')).error, 'stage');
+  assert.equal((await k.tryLock('local', 0, '42')).right, true);
+  const before = (await k.state()).run.ends_at;
+  const wrong = await k.tryLock('local', 1, 'blue');
+  assert.deepEqual([wrong.right, wrong.wait_ms, wrong.penalty_ms], [false, 10000, 60000]);
+  assert.equal(before - (await k.state()).run.ends_at, 60000);
+  assert.equal((await k.tryLock('local', 1, 'red')).error, 'wait');
+  now += 10000;
+  assert.equal((await k.act('local', 'press', { i: 0 })).error, 'stage');
+  assert.equal((await k.hint('local', 1)).level, 1);
+  await k.hint('local', 1);
+  assert.equal((await k.hint('local', 1)).error, 'none'); // (this room gives two)
+  assert.equal((await k.tryLock('local', 1, 'red')).right, true);
+  assert.equal((await k.act('local', 'find', { prop: 'vase' })).got, true);
+  assert.deepEqual((await k.state()).run.clue.found, ['vase']);
+  assert.equal((await k.act('local', 'nosuch')).error, 'bad');
+  assert.equal((await k.act('local', 'press', { i: 0 })).open, false);
+  now += 16000; // (too late for the other button)
+  assert.equal((await k.act('local', 'press', { i: 1 })).open, false);
+  now += 5000;
+  const end = await k.act('local', 'press', { i: 0 });
+  assert.deepEqual([end.open, end.done], [true, 7]);
+  v = (await k.state()).run;
+  assert.equal(v.state, 'clear');
+  assert.equal(v.result.stars, 2);
+  // Two buttons, a team: by two different members, within the team's time.
+  let tg = together({}, 'b', 0, 0, 2, 2, 3000, 15000, 100);
+  assert.equal(together(tg.extra, 'b', 1, 0, 2, 2, 3000, 15000, 200).open, false); // (the same member)
+  assert.equal(together(tg.extra, 'b', 1, 1, 2, 2, 3000, 15000, 200).open, true);
+  assert.equal(together(tg.extra, 'b', 1, 1, 2, 2, 3000, 15000, 4000).open, false);
+});

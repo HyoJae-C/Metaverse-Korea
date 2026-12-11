@@ -14,9 +14,8 @@
 import { t } from '../core/i18n.js';
 import { won } from '../core/money.js';
 import { newOpId } from '../core/wallet.js';
-import { ESCAPE, ESCAPE_ROOMS, INKS, INK_COLOR, KEY_PROPS, PIECE_PROPS, PUZZLES, LocalEscape, SupabaseEscape, clockText, has, ready } from '../core/escape-rules.js';
+import { ESCAPE, ESCAPE_ROOMS, INKS, INK_COLOR, KEY_PROPS, PIECE_PROPS, PUZZLES, LocalEscape, LocalRoomEscape, SupabaseEscape, clockText, has, ready, readyIn } from '../core/escape-rules.js';
 
-const ROOM = 'press';
 const POLL_MS = 2500;
 
 const STYLE = `
@@ -138,11 +137,19 @@ export function createEscapeRoom(game) {
   const hud = el('div', 'esc-hud');
   hud.hidden = true;
   const clock = el('span', 'clock'), dots = el('span', 'dots'), hintBtn = el('button', null, '💡'), memoBtn = el('button', null, '📝'), quitBtn = el('button', null, '🏳️');
-  for (let i = 0; i < PUZZLES; i++) dots.append(el('i'));
   hud.append(clock, dots, hintBtn, memoBtn, quitBtn);
   const root = document.getElementById('hud') || document.body;
   root.append(panel, hud);
 
+  // Which room this is. The first (press, the Euljiro basement) is written
+  // in this file; any other brings its own part (ESCAPE_ROOMS[id].load() →
+  // { rules, createUi }): RULES its rules, X its screens (see roomApi below).
+  let roomId = 'press', RULES = null, X = null;
+  const P = () => (RULES ? RULES.puzzles : PUZZLES);
+  const open = (done, k) => (RULES ? readyIn(RULES.need, done, k) : ready(done, k)); // (a puzzle the team can work on now)
+  const tk = (key) => (roomId === 'press' ? 'escape.' + key : `escape.${roomId}.${key}`); // (a room's own words)
+  const setDots = () => { dots.replaceChildren(); for (let i = 0; i < P(); i++) dots.append(el('i')); };
+  setDots();
   let keeper = null, st = null, runId = null, offset = 0, busy = false;
   let pollTimer = 0, clockTimer = 0, view = null, deskSig = '', lastDone = -1, lastState = null, lastOpen = null, netKey = null;
   const pulled = [0, 0]; // (my own pulls, shown at once)
@@ -150,7 +157,7 @@ export function createEscapeRoom(game) {
   const store = () => {
     const live = game.cloud?.status === 'cloud' && game.cloud.client && game.cloud.user;
     if (live && !(keeper instanceof SupabaseEscape)) keeper = new SupabaseEscape(game.cloud, game.wallet);
-    if (!live && !keeper) keeper = new LocalEscape(game.wallet);
+    if (!live && !keeper) keeper = RULES ? new LocalRoomEscape(game.wallet, RULES) : new LocalEscape(game.wallet);
     return keeper;
   };
   const inside = () => game.interior?.store?.workshop === 'escape';
@@ -185,6 +192,7 @@ export function createEscapeRoom(game) {
     const r = run(), b = room();
     if (!b) return;
     const now = Date.now();
+    if (X) { X.dress?.(b, r, { playing: playing(), now }); return; }
     if (r?.state === 'clear') b.set({ open: [true, true, true], levers: [true, true], power: true, safe: true, out: true });
     else if (playing()) b.set({ open: [game.me.root.position.z > b.layout.walls[0] - 0.9, unlocked(r), has(r.done, 6)], levers: has(r.done, 7) ? [true, true] : [0, 1].map((i) => !!r.levers?.[i] || now - pulled[i] < 3000), power: r.step >= 3 || has(r.done, 7), safe: has(r.done, 8), out: false });
     else b.set({ open: [false, false, false], levers: [false, false], power: false, safe: false, out: false });
@@ -208,12 +216,13 @@ export function createEscapeRoom(game) {
     if (go) box.append(el('h1', null, t('escape.intro.go')), el('h2', null, '⏱ ' + clockText(Math.max(0, leftMs()))));
     else {
       const facts = el('div', 'facts');
-      facts.append(el('span', null, `⏱ ${ESCAPE.mins}:00`), el('span', null, `🧩 ${PUZZLES}`), el('span', null, `👥 1–${ESCAPE.max}`));
+      facts.append(el('span', null, `⏱ ${st?.mins || RULES?.mins || ESCAPE.mins}:00`), el('span', null, `🧩 ${P()}`), el('span', null, `👥 1–${ESCAPE.max}`));
+      if (RULES?.fire) facts.append(el('span', null, '🔥'.repeat(RULES.fire)));
       // (No button to wait on: a friend may be waiting. It loads, then goes; a tap skips.)
       const bar = el('div', 'bar');
       bar.append(el('i'));
       s.onclick = () => endSplash();
-      box.append(el('span', 'key', '🗝️'), el('small', null, 'ESCAPE ROOM'), el('h1', null, t('escape.title')), el('h2', null, t('escape.intro.name')), el('p', null, t('escape.intro.line')), facts, bar, el('small', null, 'LOADING…'));
+      box.append(el('span', 'key', '🗝️'), el('small', null, 'ESCAPE ROOM'), el('h1', null, t(tk('title'))), el('h2', null, t(tk('intro.name'))), el('p', null, t(tk('intro.line'))), facts, bar, el('small', null, 'LOADING…'));
     }
     s.append(box);
     document.body.append(s);
@@ -287,9 +296,10 @@ export function createEscapeRoom(game) {
   function tune(on = playing()) {
     const m = game.music;
     if (!m) return;
-    const ours = m.track === TUNE || m.track === RUSH;
+    const calm = X?.tune || TUNE, rush = X?.rush || RUSH;
+    const ours = m.track === calm || m.track === rush;
     if (on && m.on) {
-      const want = leftMs() < 300000 ? RUSH : TUNE;
+      const want = leftMs() < 300000 ? rush : calm;
       if (!ours) tuneBack = m.track;
       if (m.track !== want) m.setTrack(want);
     } else if (ours) { m.setTrack(tuneBack || 'lofi'); tuneBack = null; }
@@ -302,7 +312,7 @@ export function createEscapeRoom(game) {
     const ms = leftMs(), r = run();
     clock.textContent = '⏱ ' + clockText(ms);
     clock.classList.toggle('low', ms < 120000);
-    [...dots.children].forEach((d, i) => { d.className = has(r.done, i) ? 'done' : ready(r.done, i) ? 'now' : ''; });
+    [...dots.children].forEach((d, i) => { d.className = has(r.done, i) ? 'done' : open(r.done, i) ? 'now' : ''; });
     hintBtn.textContent = `💡 ${r.hint_max - r.hints}`;
   }
 
@@ -313,15 +323,15 @@ export function createEscapeRoom(game) {
     if (next.now) offset = next.now - Date.now();
     const r = run();
     if (r) runId = r.id;
-    const item = ESCAPE_ROOMS[ROOM].item;
+    const item = ESCAPE_ROOMS[roomId].item;
     if (st.cleared && !game.has(item) && game.give(item)) game.toast('📜 ' + t('escape.keepsake'));
     dress();
     drawHud();
     const state = r?.state || null;
-    if (r && playing() && lastState === 'playing' && lastOpen === false && unlocked(r)) { game.sfx?.door?.(); game.toast(t('escape.stage.1')); }
+    if (!X && r && playing() && lastState === 'playing' && lastOpen === false && unlocked(r)) { game.sfx?.door?.(); game.toast(t('escape.stage.1')); }
     lastOpen = r && playing() ? unlocked(r) : null;
     if (r && playing() && lastDone >= 0 && r.done !== lastDone && lastState === 'playing') {
-      for (let k = 0; k < PUZZLES; k++) if (has(r.done, k) && !has(lastDone, k)) solved(k);
+      for (let k = 0; k < P(); k++) if (has(r.done, k) && !has(lastDone, k)) solved(k);
       if (view?.kind === 'prop' && !view.typing) drawProp(); // (what this thing holds may have changed)
       else if (view?.kind === 'bag') showBag();
     }
@@ -346,11 +356,11 @@ export function createEscapeRoom(game) {
   }
   async function refresh() {
     if (!inside()) return;
-    const next = await store().state(ROOM, runId);
+    const next = await store().state(roomId, runId);
     apply(next);
     // The desk could not be asked (the server's part is not there yet, or
     // the network): say so instead of waiting for ever.
-    if (next.error && view?.kind === 'desk' && !st) { frame('🗝️ ' + t('escape.title')); panel.append(hint(errText(next.error))); }
+    if (next.error && view?.kind === 'desk' && !st) { frame('🗝️ ' + t(tk('title'))); panel.append(hint(errText(next.error))); }
   }
   function schedule() {
     const want = inside() && (run()?.state === 'lobby' || run()?.state === 'playing' || view?.kind === 'desk');
@@ -371,7 +381,7 @@ export function createEscapeRoom(game) {
   // --- The front desk ------------------------------------------------------
   function openDesk() {
     view = { kind: 'desk' };
-    frame('🗝️ ' + t('escape.title'));
+    frame('🗝️ ' + t(tk('title')));
     panel.append(hint(t('escape.asking')));
     schedule();
     deskSig = '';
@@ -379,7 +389,7 @@ export function createEscapeRoom(game) {
   }
   function drawDesk() {
     if (!st) return;
-    frame('🗝️ ' + t('escape.title'));
+    frame('🗝️ ' + t(tk('title')));
     const r = run();
     if (!st.open && !game.isOp?.()) { panel.append(hint(t('escape.soon'))); return; }
     const facts = el('div', 'esc-facts');
@@ -401,7 +411,7 @@ export function createEscapeRoom(game) {
       }
       const btns = el('div', 'esc-btns');
       btns.append(button('primary', '➕ ' + t('escape.make'), async () => {
-        const d = await call((k) => k.open(ROOM));
+        const d = await call((k) => k.open(roomId));
         if (d.error) oops(d.error);
         else { runId = d.run; game.sfx?.pop?.(); }
         refresh();
@@ -605,7 +615,7 @@ export function createEscapeRoom(game) {
         read.classList.remove('bad');
         void read.offsetWidth;
         read.classList.add('bad');
-        game.toast(t('escape.wrong', { n: Math.ceil((d.wait_ms || 1000) / 1000) }));
+        game.toast(t('escape.wrong', { n: Math.ceil((d.wait_ms || 1000) / 1000) }) + (d.penalty_ms ? ' ⏱ −' + clockText(d.penalty_ms) : ''));
       };
       const row = el('div', 'esc-btns');
       row.append(ok);
@@ -640,7 +650,7 @@ export function createEscapeRoom(game) {
       read.classList.add('bad');
       typed = [];
       draw();
-      game.toast(t('escape.wrong', { n: Math.ceil((d.wait_ms || 1000) / 1000) }));
+      game.toast(t('escape.wrong', { n: Math.ceil((d.wait_ms || 1000) / 1000) }) + (d.penalty_ms ? ' ⏱ −' + clockText(d.penalty_ms) : ''));
     };
     const btns = el('div', 'esc-btns');
     if (keys) btns.append(back);
@@ -716,6 +726,7 @@ export function createEscapeRoom(game) {
   }
   const atDoor = () => { const L = room()?.layout, p = game.me.root.position; return !!L && near(p, { x: 0, z: L.walls[1] }, 2.4); };
   function solved(k) {
+    if (X) { if (!X.solved?.(k)) { game.sfx?.reveal?.(); game.toast('✓ ' + t(tk('puz.' + k))); } return; }
     game.sfx?.[k === 6 ? 'door' : 'reveal']?.();
     if (k === 2) { if (run()?.unlocked === false) game.toast('🗝️ ' + t('escape.item.key') + ' · ' + t('escape.checkBag')); return; } // (the door says the rest)
     game.toast(k === 6 ? t('escape.stage.3') : '✓ ' + t('escape.puz.' + k));
@@ -815,7 +826,7 @@ export function createEscapeRoom(game) {
       game.sfx?.bump?.();
       used = [];
       draw();
-      game.toast(t('escape.wrong', { n: Math.ceil((d.wait_ms || 1000) / 1000) }));
+      game.toast(t('escape.wrong', { n: Math.ceil((d.wait_ms || 1000) / 1000) }) + (d.penalty_ms ? ' ⏱ −' + clockText(d.penalty_ms) : ''));
     };
     const btns = el('div', 'esc-btns');
     btns.append(button(null, '⌫', () => { used.pop(); draw(); }), ok);
@@ -835,7 +846,8 @@ export function createEscapeRoom(game) {
     if (playing()) seen.add(q.id); // (looking round before the game starts is not counted: Yozi 2026-12-11)
     game.sfx?.pop?.();
     const v = view;
-    if (playing() && searchable(q.id, run())) {
+    if (X) { const note = playing() ? await X.look?.(q.id, run()) : null; if (note) v.found = note; }
+    else if (playing() && searchable(q.id, run())) {
       const d = await call((k) => k.search(run().id, q.id));
       if (d.key) v.found = '🗝️ ' + t('escape.found.key') + (oldServer() ? '' : ' ' + t('escape.checkBag'));
       else if (d.piece) v.found = '🧩 ' + t('escape.found.piece', { n: d.found });
@@ -851,7 +863,7 @@ export function createEscapeRoom(game) {
   let closeup = null, closeupLoad = null;
   function loadCloseup() {
     closeupLoad ||= import('./escape-closeup.js').then((m) => {
-      closeup = m.createCloseup({ sfx: () => game.sfx });
+      closeup = m.createCloseup({ sfx: () => game.sfx, models: X?.models });
       if (view?.kind === 'prop' && !view.typing) drawProp();
       else if (view?.kind === 'lever') showLever(view.i);
     }, () => { closeupLoad = null; });
@@ -875,19 +887,24 @@ export function createEscapeRoom(game) {
     const { q, found } = view, L = room()?.layout;
     if (!q || !L) return;
     frame('🔍 ' + t('escape.inspect'));
-    if (CLOSEUPS.includes(q.id)) {
+    // The thing's close-up, if it has one: of the first room by the tables
+    // above; of another room by what its part says ({ open, dial: k, doing:
+    // { label, done } }).
+    const cu = X ? (X.models?.[q.id] ? X.closeup?.(q.id, run(), playing()) || {} : null)
+      : CLOSEUPS.includes(q.id) ? { open: openNow(q.id), dial: DIALS[q.id], step: STEP_AT[q.id] } : null;
+    if (cu) {
       // A number lock that can be tried now is set on the thing's own wheels.
-      const r = run(), k = DIALS[q.id], n = playing() && k != null && ready(r.done, k) ? r.lens?.[k] : 0;
+      const r = run(), k = cu.dial, n = playing() && k != null && open(r.done, k) ? r.lens?.[k] : 0;
       if (!n || !closeup) view.dial = null;
       else if (view.dial?.k !== k || view.dial.digits.length !== n) view.dial = { k, digits: Array(n).fill(0) };
       const v = view;
-      const what = STEP_AT[q.id], doing = what && playing() && ready(r.done, 7) && r.step < 3 ? { label: '👆 ' + t('escape.drag'), done: () => doStep(what) } : null;
-      if (closeup) { panel.append(closeup.el); closeup.show(q.id, openNow(q.id), v.dial && { n, digits: v.dial.digits, change: () => v.dial?.draw?.() }, doing); }
+      const what = cu.step, doing = cu.doing || (what && playing() && ready(r.done, 7) && r.step < 3 ? { label: '👆 ' + t('escape.drag'), done: () => doStep(what) } : null);
+      if (closeup) { panel.append(closeup.el); closeup.show(q.id, !!cu.open, v.dial && { n, digits: v.dial.digits, change: () => v.dial?.draw?.() }, doing); }
       else loadCloseup();
     }
-    panel.append(el('p', 'esc-story', t('escape.prop.' + q.id)));
+    panel.append(el('p', 'esc-story', t(tk('prop.' + q.id))));
     if (found) panel.append(el('p', 'esc-story', found));
-    if (playing()) panel.append(...holds(q.id, run()));
+    if (playing()) panel.append(...((X ? X.holds?.(q.id, run()) : holds(q.id, run())) || []));
     if (playing()) {
       const facts = el('div', 'esc-facts');
       facts.append(el('span', null, `🔍 ${seen.size}/${L.props.length}`));
@@ -902,7 +919,8 @@ export function createEscapeRoom(game) {
     view = { kind: 'bag' };
     frame('🎒 ' + t('escape.bag'));
     const D = r.done;
-    const item = (icon, key, ...kids) => { const d = el('div', 'esc-item'); d.append(el('b', null, `${icon} ${t('escape.item.' + key)}`), ...kids); panel.append(d); };
+    const item = (icon, key, ...kids) => { const d = el('div', 'esc-item'); d.append(el('b', null, `${icon} ${t(tk('item.' + key))}`), ...kids); panel.append(d); };
+    if (X) { if (!X.bag?.(r, item)) panel.append(hint(t('escape.bag.empty'))); return; }
     if (!has(D, 0)) panel.append(hint(t('escape.bag.empty')));
     if (has(D, 0)) item('📓', 'journal', stampsRow(c), say('journal'));
     if (has(D, 0) && !has(D, 1)) item('📐', 'pages', pagesTable(c));
@@ -925,12 +943,13 @@ export function createEscapeRoom(game) {
     if (!r) return;
     const lv = r.hint_lv?.[k] || 0;
     view = { kind: 'hint', k };
-    frame('💡 ' + t('escape.puz.' + k));
+    frame('💡 ' + t(tk('puz.' + k)));
     if (lv >= 1) panel.append(hint('✨ ' + t('escape.hint.glow')));
-    if (lv >= 2) panel.append(el('p', 'esc-story', t('escape.hint.how.' + k)));
+    if (lv >= 2) panel.append(el('p', 'esc-story', t(tk('hint.how.' + k))));
     if (lv >= 3) {
       const a = r.reveal?.[k];
-      if (k === 2) panel.append(el('div', 'esc-big', '🗝️ ▶ ' + (MEMO_ICON[a] || '✨')));
+      if (X) panel.append(X.reveal?.(k, a) || el('div', 'esc-read', Array.isArray(a) ? a.join(' ') : String(a ?? '')));
+      else if (k === 2) panel.append(el('div', 'esc-big', '🗝️ ▶ ' + (MEMO_ICON[a] || '✨')));
       else if (k === 7) panel.append(manualRow(a || []));
       else panel.append(el('div', 'esc-read', String(a ?? '')));
     }
@@ -950,7 +969,7 @@ export function createEscapeRoom(game) {
     if (!playing()) return;
     r.hint_lv?.forEach((lv, k) => {
       if (!lv || has(r.done, k)) return;
-      for (const id of k === 2 && lv >= 3 && r.reveal?.[2] ? [r.reveal[2]] : HINT_PROPS[k]) glow.add(id);
+      for (const id of X ? X.hintProps?.(k, lv, r) || [] : k === 2 && lv >= 3 && r.reveal?.[2] ? [r.reveal[2]] : HINT_PROPS[k]) glow.add(id);
     });
   }
   hintBtn.onclick = () => {
@@ -959,9 +978,9 @@ export function createEscapeRoom(game) {
     view = { kind: 'hints' };
     frame('💡 ' + t('escape.hint'));
     panel.append(hint(t('escape.hint.pick')));
-    for (let k = 0; k < PUZZLES; k++) {
-      if (!ready(r.done, k)) continue;
-      const b = button('esc-lobby', t('escape.puz.' + k), () => drawHint(k));
+    for (let k = 0; k < P(); k++) {
+      if (!open(r.done, k)) continue;
+      const b = button('esc-lobby', t(tk('puz.' + k)), () => drawHint(k));
       b.append(el('small', null, `💡 ${r.hint_lv?.[k] || 0}/3`));
       panel.append(b);
     }
@@ -996,7 +1015,7 @@ export function createEscapeRoom(game) {
     game.sfx?.cheer?.();
     game.me.play?.('cheer');
     frame('🎉 ' + t('escape.out'));
-    const lines = [[null, t('escape.story')]];
+    const lines = [[null, t(tk('story'))]];
     if (st.local) lines.push(['note', t('escape.local')]);
     else if (res?.first) lines.push(['note', '📜 ' + t('escape.keepsake')]);
     endScreen(res || {}, lines, () => { close(); toDesk(); });
@@ -1022,6 +1041,7 @@ export function createEscapeRoom(game) {
       return inspect(p, L);
     }
     if (p.z < L.walls[0] && near(p, { x: 0, z: L.walls[0] }, 1.5)) return { key: 'esc-exit', label: '🚪 ' + t('escape.exit'), run: askQuit }; // (the door shut behind me)
+    if (X) return X.action?.(p, r, L) || inspect(p, L);
     if (!unlocked(r) && p.z > L.walls[1] && near(p, { x: 0, z: L.walls[1] }, 2.2)) {
       return has(r.done, 2) ? { key: 'esc-unlock', label: '🗝️ ' + t('escape.useKey'), run: useKey }
         : { key: 'esc-door1', label: '🔒 ' + t('escape.locked'), run: () => game.toast(t('escape.needKey')) };
@@ -1075,12 +1095,58 @@ export function createEscapeRoom(game) {
     return { key: 'esc-prop-' + best.id + (glow.has(best.id) ? '-g' : ''), label: (glow.has(best.id) ? '✨ ' : '🔍 ') + t('escape.inspect'), run: () => showProp(best) };
   }
 
+  // What another room's own part is given (createUi(api)), and what it gives
+  // back, all optional but holds:
+  //   holds(propId, run) → [nodes]      what looking into a thing shows (locks: api.lock)
+  //   look(propId, run) → text | null   on looking in (async; e.g. api.act('find', ...)): a line to show
+  //   bag(run, item) → true             draws the bag with item(icon, key, ...nodes); false: empty
+  //   action(p, run, layout) → { key, label, run } | null   the button where I stand (doors, buttons)
+  //   dress(built, run, { playing, now })   sets what the room shows (built.escape.set...)
+  //   solved(k) → true                  its own word when puzzle k is done (else "✓ puz.k")
+  //   models { propId: (root, s, fx) => ({ fit, y }) }, closeup(propId, run, playing) → { open, dial: k, doing: { label, done } }
+  //   hintProps(k, level, run) → [propIds] that glow, reveal(k, answer) → node
+  //   tune, rush                        music recipes (core/music.js)
+  // Its words are escape.<room>.*: intro.name, intro.line, story, puz.<k>, hint.how.<k>, prop.<id>, item.<key>.
+  const roomApi = {
+    el, button, hint, t, game, has,
+    run, playing, state: () => st, layout: () => room()?.layout || null, built: room,
+    ready: (k) => !!run() && open(run().done, k),
+    lock, // ({ k, min, max, keys? }) → nodes: a number pad (or keys [[value, label, color]]) judged by the server
+    // Any other move, judged by the room's own function on the server (escape_act_<room>) or rules.act offline.
+    async act(what, arg = {}) {
+      const r = run();
+      if (!r) return { error: 'gone' };
+      const d = await call((k) => k.act(r.id, what, arg));
+      if (d.error && d.error !== 'stage' && d.error !== 'wait') oops(d.error);
+      if (d.penalty_ms) game.toast('⏱ −' + clockText(d.penalty_ms));
+      await refresh();
+      return d;
+    },
+    refresh, close, toast: (m) => game.toast(m),
+    redraw() { if (view?.kind === 'prop') drawProp(); else if (view?.kind === 'bag') showBag(); },
+    typing(on) { if (view) view.typing = !!on; }, // (true: the panel is not redrawn under the player's hands)
+    viewing: () => view?.q?.id || view?.kind || null,
+    countdown, endCount, near, atMe: () => game.me.root.position,
+    peers: () => game.peers?.() || [], // (my team, in the room: [{ name, x, z }])
+  };
   return {
     get open() { return !panel.hidden; },
+    get roomId() { return roomId; },
+    // (tests) play another room's part ({ rules, createUi }) in the room I stand in
+    useRoom(id, mod) { roomId = id; RULES = mod.rules; X = mod.createUi(roomApi); keeper = st = runId = null; closeup = closeupLoad = null; ESCAPE_ROOMS[id] ||= { store: '-', item: ESCAPE_ROOMS.press.item }; setDots(); return refresh(); },
     close,
     action,
     // Walking in: a game I left is still running (or its keepsake is due).
-    enter() { lastState = null; lastDone = -1; netKey = null; dress(); splash(); refresh().then(() => { if (playing()) endSplash(); }); }, // (a game still running: straight back in)
+    enter() {
+      lastState = null; lastDone = -1; netKey = null;
+      const sid = game.interior?.store?.id, id = Object.keys(ESCAPE_ROOMS).find((k) => ESCAPE_ROOMS[k].store === sid) || 'press';
+      if (id !== roomId) { roomId = id; RULES = X = keeper = st = runId = null; closeup = closeupLoad = null; }
+      const go = () => { if (!inside() || roomId !== id) return; setDots(); dress(); refresh().then(() => { if (playing()) endSplash(); }); }; // (a game still running: straight back in)
+      splash();
+      const load = ESCAPE_ROOMS[id].load;
+      if (!load || X) go();
+      else load().then((m) => { if (roomId !== id) return; RULES = m.rules; X = m.createUi(roomApi); go(); }, () => game.toast(errText('network')));
+    },
     leave() {
       close();
       endSplash();

@@ -3112,6 +3112,7 @@ const escapeRoom = lazyPanel(() => import('./game/escape-room.js').then(({ creat
   get interior() { return interior; }, get wallet() { return wallet; }, get sfx() { return sfx; }, get music() { return music; }, get cam() { return cam; }, get me() { return me; }, get clerk() { return clerk; },
   cloud, refreshWallet, toast: (msg) => shop.toast(msg), isOp: () => onlineOp || !!testRoom,
   give: (id) => givePrize(id), has: (id) => inventory.has(id), warp: (x, z, ry) => moveMeTo(activeScene, x, z, ry),
+  peers: () => [...others.players.values()].filter((o) => !o.hidden).map((o) => ({ name: o.name, x: o.ch.root.position.x, z: o.ch.root.position.z })),
   // Who I see in there: everyone at the desk, only my own team (key) once a game runs.
   netRoom(key) {
     const store = interior?.store;
