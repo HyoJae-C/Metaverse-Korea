@@ -93,6 +93,9 @@ export const ROOM_SIZES = {
   dance: ROOM_DANCE, // Modu Dance Academy in Hongdae (see dance-hall.js)
   'escape-press': ROOM_ESCAPE_PRESS, // the Euljiro basement escape room (see escape-press.js)
 };
+// Escape rooms after the first, by the store's escapeRoom: its builder (as buildEscapePress: the
+// built room has .escape = { layout, set(state) }). Its size goes in ROOM_SIZES above.
+const ESCAPE_BUILD = {};
 export const roomOf = (store) => store.roomDims || ROOM_SIZES[store.size] || ROOM_SIZES.medium; // (roomDims: a home's size by its level, core/home-stages.js)
 export const exitOf = (room) => ({ x: 0, z: (room.z1 ?? room.d / 2) - 0.9 });
 // A room's walkable box (most rooms are centred on 0).
@@ -248,7 +251,7 @@ export function buildInterior(store) {
   if (store.workshop === 'skydeck') return buildSkyDeck(store, ROOM, EXIT);
   if (store.workshop === 'invest') return buildInvestHall(store, ROOM, EXIT);
   if (store.workshop === 'dance') return buildDanceHall(store, ROOM, EXIT);
-  if (store.workshop === 'escape') return buildEscapePress(store, ROOM, EXIT);
+  if (store.workshop === 'escape') return (ESCAPE_BUILD[store.escapeRoom] || buildEscapePress)(store, ROOM, EXIT);
   if (store.workshop === 'aquarium') return buildAquarium(store, ROOM, EXIT);
   if (store.workshop === 'zoo-sea') return zooBuilders.buildSeaHall(store, ROOM, EXIT);
   if (store.workshop === 'zoo') return zooBuilders.buildZooPark(store, ROOM, ZOO_PARK_EXIT);

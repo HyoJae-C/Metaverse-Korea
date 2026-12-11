@@ -38,7 +38,7 @@ export function createEscapeBook(game) {
     for (const id of Object.keys(ESCAPE_ROOMS)) {
       const r = mine.get(id), card = el('div', 'esc-book-room' + (r ? ' out' : ''));
       card.style.cssText = 'margin:10px 0;padding:12px 14px;border-radius:14px;background:#fff;box-shadow:0 1px 0 rgba(0,0,0,.08)' + (r ? '' : ';opacity:.75');
-      card.append(el('b', null, `${r ? '✅' : '🔒'} ${t(TITLE[id] || 'escape.title')}`));
+      card.append(el('b', null, `${r ? '✅' : '🔒'} ${t(TITLE[id] || `escape.${id}.title`)}`));
       const line = el('div');
       line.style.cssText = 'margin-top:6px;display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px';
       if (r) {
