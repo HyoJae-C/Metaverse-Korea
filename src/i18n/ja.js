@@ -1991,6 +1991,7 @@ export const JA = {
   "escape.seongsu.ui.shutterLocked": "シャッターはまだ動きません。",
   "escape.seongsu.ui.shutterFirst": "先に黄金ボリをケースへ。",
   "escape.seongsu.ui.shutter": "ボタンを長押ししてシャッターを上げよう。",
+  "escape.seongsu.ui.morning": "朝です。もう行列ができています！",
   "escape.seongsu.ui.feet": "全員、ケースの前の足あとの上に立とう！",
   "escape.seongsu.ui.shutterAnyway": "誰かいない？ボタンを長押し。",
   "escape.seongsu.ui.stand": "ここに立つ",

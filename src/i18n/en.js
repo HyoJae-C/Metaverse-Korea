@@ -1990,6 +1990,7 @@ export const EN = {
   "escape.seongsu.ui.shutterLocked": "The shutter will not move yet.",
   "escape.seongsu.ui.shutterFirst": "Put golden BORI in its case first.",
   "escape.seongsu.ui.shutter": "Hold the button to raise the shutter.",
+  "escape.seongsu.ui.morning": "The sun is up — the queue is already outside!",
   "escape.seongsu.ui.feet": "Everyone, stand on the footprints in front of the case!",
   "escape.seongsu.ui.shutterAnyway": "Someone is missing? Hold the button.",
   "escape.seongsu.ui.stand": "Stand here",

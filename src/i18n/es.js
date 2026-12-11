@@ -1987,6 +1987,7 @@ export const ES = {
   "escape.seongsu.ui.shutterLocked": "La persiana aún no se mueve.",
   "escape.seongsu.ui.shutterFirst": "Primero pon el BORI dorado en su vitrina.",
   "escape.seongsu.ui.shutter": "Mantén pulsado el botón para subir la persiana.",
+  "escape.seongsu.ui.morning": "¡Ya amaneció y hay fila afuera!",
   "escape.seongsu.ui.feet": "¡Todos, poneos sobre las huellas delante de la vitrina!",
   "escape.seongsu.ui.shutterAnyway": "¿Falta alguien? Mantén pulsado el botón.",
   "escape.seongsu.ui.stand": "Ponerse aquí",

@@ -1988,6 +1988,7 @@ export const FR = {
   "escape.seongsu.ui.shutterLocked": "Le rideau ne bouge pas encore.",
   "escape.seongsu.ui.shutterFirst": "Mets d'abord le BORI doré dans sa vitrine.",
   "escape.seongsu.ui.shutter": "Maintiens le bouton pour lever le rideau.",
+  "escape.seongsu.ui.morning": "Le jour se lève : déjà une file dehors !",
   "escape.seongsu.ui.feet": "Tout le monde sur les empreintes devant la vitrine !",
   "escape.seongsu.ui.shutterAnyway": "Quelqu'un manque ? Maintiens le bouton.",
   "escape.seongsu.ui.stand": "Se placer ici",

@@ -1980,6 +1980,7 @@ export const PT = {
   "escape.seongsu.ui.shutterLocked": "A porta ainda não se mexe.",
   "escape.seongsu.ui.shutterFirst": "Primeiro coloque o BORI dourado na vitrine.",
   "escape.seongsu.ui.shutter": "Segure o botão para subir a porta.",
+  "escape.seongsu.ui.morning": "Amanheceu e já tem fila lá fora!",
   "escape.seongsu.ui.feet": "Todos, fiquem sobre as pegadas em frente à vitrine!",
   "escape.seongsu.ui.shutterAnyway": "Falta alguém? Segure o botão.",
   "escape.seongsu.ui.stand": "Ficar aqui",

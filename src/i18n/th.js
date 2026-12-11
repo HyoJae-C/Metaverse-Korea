@@ -1988,6 +1988,7 @@ export const TH = {
   "escape.seongsu.ui.shutterLocked": "ประตูม้วนยังไม่ขยับ",
   "escape.seongsu.ui.shutterFirst": "วาง BORI ทองในตู้ก่อน",
   "escape.seongsu.ui.shutter": "กดปุ่มค้างไว้เพื่อยกประตูม้วนขึ้น",
+  "escape.seongsu.ui.morning": "เช้าแล้ว คนต่อคิวรออยู่หน้าร้านแล้ว!",
   "escape.seongsu.ui.feet": "ทุกคนยืนบนรอยเท้าหน้าตู้!",
   "escape.seongsu.ui.shutterAnyway": "มีคนหายไป? กดปุ่มค้างไว้",
   "escape.seongsu.ui.stand": "ยืนตรงนี้",

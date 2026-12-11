@@ -1988,6 +1988,7 @@ export const ID = {
   "escape.seongsu.ui.shutterLocked": "Rolling door belum bisa bergerak.",
   "escape.seongsu.ui.shutterFirst": "Taruh BORI emas di etalase dulu.",
   "escape.seongsu.ui.shutter": "Tahan tombol untuk menaikkan rolling door.",
+  "escape.seongsu.ui.morning": "Sudah pagi, antrean sudah mengular!",
   "escape.seongsu.ui.feet": "Semua, berdiri di jejak kaki di depan etalase!",
   "escape.seongsu.ui.shutterAnyway": "Ada yang hilang? Tahan tombolnya.",
   "escape.seongsu.ui.stand": "Berdiri di sini",

@@ -1991,6 +1991,7 @@ export const KO = {
   "escape.seongsu.ui.shutterLocked": "셔터가 아직 안 움직여요.",
   "escape.seongsu.ui.shutterFirst": "먼저 황금 보리를 진열장에 넣으세요.",
   "escape.seongsu.ui.shutter": "버튼을 길게 눌러 셔터를 올리세요.",
+  "escape.seongsu.ui.morning": "아침이 밝았어요. 벌써 줄이 섰어요!",
   "escape.seongsu.ui.feet": "모두 진열장 앞 발자국 위에 서세요!",
   "escape.seongsu.ui.shutterAnyway": "누가 없나요? 버튼을 길게 누르세요.",
   "escape.seongsu.ui.stand": "여기 서기",

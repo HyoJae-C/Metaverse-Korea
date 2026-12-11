@@ -1988,6 +1988,7 @@ export const VI = {
   "escape.seongsu.ui.shutterLocked": "Cửa cuốn chưa nhúc nhích.",
   "escape.seongsu.ui.shutterFirst": "Đặt BORI vàng vào tủ kính trước.",
   "escape.seongsu.ui.shutter": "Giữ nút để kéo cửa cuốn lên.",
+  "escape.seongsu.ui.morning": "Trời sáng rồi, ngoài cửa đã xếp hàng!",
   "escape.seongsu.ui.feet": "Mọi người đứng lên dấu chân trước tủ kính!",
   "escape.seongsu.ui.shutterAnyway": "Thiếu ai à? Giữ nút đi.",
   "escape.seongsu.ui.stand": "Đứng ở đây",

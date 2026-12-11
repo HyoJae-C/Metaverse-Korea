@@ -225,7 +225,7 @@ export function createUi(api) {
   function packView() {
     const c = clue();
     if (has(done(), 2)) return [hint(T('ui.packDone'))];
-    const sheet = div('ss-card', el('b', null, '📋'), ...c.pack.map((p, i) => div('ss-row', el('span', 'ss-big', PRODUCT_ICON[p]), el('span', null, '→'), el('span', 'ss-big', c.order[i] ? SHAPE_ICON[c.order[i]] : '❔'))));
+    const sheet = div('ss-card', el('b', null, '📋'), div('ss-row', ...c.pack.map((p, i) => Object.assign(el('span', 'ss-big', `${PRODUCT_ICON[p]}→${c.order[i] ? SHAPE_ICON[c.order[i]] : '❔'}`), { style: 'font-size:24px' })))); // (one line: the boxes and goods stay in sight to drag)
     const boxes = SHAPES.map((s) => { const b = div('ss-box ss-pack'); b.dataset.s = s; b.append(el('span', null, SHAPE_ICON[s])); return b; });
     const into = {}; // shape → product
     const chips = c.pack.map((p) => { const ch = div('ss-chip'); ch.textContent = PRODUCT_ICON[p]; ch.dataset.p = p; return ch; });
@@ -310,7 +310,7 @@ export function createUi(api) {
     const slots = [0, 1, 2].map((i) => { const s = div('ss-slot' + (i < coinsIn ? ' full' : '')); s.textContent = i < coinsIn ? '🪙' : ''; return s; });
     const out = [hint(T('ui.gacha')), div('ss-row', ...slots), hint(`🪙 ${got} / 3`)];
     if (coinsIn < got) {
-      const coin = div('ss-chip'); coin.textContent = '🪙';
+      const coin = div('ss-chip'); coin.textContent = '🪙'; coin.dataset.coin = '1';
       draggable(coin, slots, () => { coinsIn++; sfx('tap'); api.redraw(); });
       out.push(div('ss-row', coin));
     }
@@ -487,7 +487,7 @@ export function createUi(api) {
       return null;
     },
     dress(built, r, { playing, now }) {
-      const b = built.escape, c = r?.clue || {};
+      const b = built.escape || built, c = r?.clue || {}; // (the frame passes the room's escape part)
       if (r?.state === 'clear') { b.set({ open: [true, true, true], shelf: ['pink', 'mint', 'yellow', 'sky'], cart: false, figure: true, neon: true, power: true, levers: [true, true], shutter: true, box: -1 }); return; }
       if (!playing) { b.set({ open: [false, false, false], shelf: null, cart: true, figure: false, neon: false, power: false, levers: [false, false], shutter: false, box: -1 }); return; }
       const D = r.done;
@@ -498,6 +498,20 @@ export function createUi(api) {
         levers: has(D, 7) ? [true, true] : [0, 1].map((i) => now - (pulled[i] || 0) < (n() > 1 ? MS.lever : MS.leverSolo)),
         shutter: false, box: has(D, 6) ? c.box ?? -1 : -1,
       });
+    },
+    // Out: the shutter rolls up on the morning street (the dress of a clear game), a beat to see it, then back to the lobby for the result.
+    finale(finish) {
+      const b = api.built();
+      if (b) (b.escape || b).set({ shutter: true, neon: true, figure: true, power: true, levers: [true, true] });
+      const sh = api.layout()?.props.find((q) => q.id === 'shutter');
+      if (sh) api.game.warp?.(sh.x + 3.4, sh.z, -Math.PI / 2); // (facing the shutter as it goes up)
+      sfx('cheer');
+      api.toast('☀️ ' + T('ui.morning'));
+      setTimeout(() => {
+        const L = api.layout();
+        if (L) api.game.warp?.(L.out.x, L.out.z, 0);
+        finish();
+      }, 3200);
     },
     solved(k) {
       sfx('reveal');

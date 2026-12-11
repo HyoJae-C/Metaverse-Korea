@@ -1988,6 +1988,7 @@ export const AR = {
   "escape.seongsu.ui.shutterLocked": "الباب المعدني لا يتحرك بعد.",
   "escape.seongsu.ui.shutterFirst": "ضع BORI الذهبي في واجهته أولًا.",
   "escape.seongsu.ui.shutter": "اضغط مطولًا على الزر لرفع الباب المعدني.",
+  "escape.seongsu.ui.morning": "طلع الصباح، والطابور أمام المتجر بالفعل!",
   "escape.seongsu.ui.feet": "الجميع، قفوا على آثار الأقدام أمام الواجهة!",
   "escape.seongsu.ui.shutterAnyway": "أحدٌ غائب؟ اضغط مطولًا على الزر.",
   "escape.seongsu.ui.stand": "قف هنا",

@@ -1991,6 +1991,7 @@ export const ZH = {
   "escape.seongsu.ui.shutterLocked": "卷帘门还动不了。",
   "escape.seongsu.ui.shutterFirst": "先把黄金波利放进展柜。",
   "escape.seongsu.ui.shutter": "长按按钮拉起卷帘门。",
+  "escape.seongsu.ui.morning": "天亮了，门外已经排起长队！",
   "escape.seongsu.ui.feet": "所有人站到展柜前的脚印上！",
   "escape.seongsu.ui.shutterAnyway": "有人不在？长按按钮。",
   "escape.seongsu.ui.stand": "站在这里",
