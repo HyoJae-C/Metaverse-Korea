@@ -5,6 +5,19 @@
 // language (繁體中文 is made from zh; a language left out reads the English).
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
+  { d: '2026-12-09', e: '♻️', t: {
+    en: "♻️ Scrap collecting: pick up junk beside buildings, sell it at the Dongmyo Scrap Yard",
+    ko: "♻️ 고물 줍기: 건물 옆 고물을 주워 동묘 고물상에 팔아요. 리어카를 사면 40개까지",
+    ja: "♻️くず拾い：建物のそばの不用品を拾って東廟くず鉄屋で売ろう。リヤカーなら40個まで",
+    zh: "♻️捡废品：捡起楼房旁的废品，拿到东庙废品站卖。手推车能装40件",
+    es: "♻️ Recoge chatarra junto a los edificios y véndela en la Chatarrería de Dongmyo",
+    fr: "♻️ Ramasse la ferraille près des immeubles et vends-la au Ferrailleur de Dongmyo",
+    id: "♻️ Pungut barang bekas di samping bangunan, jual di Lapak Rongsok Dongmyo",
+    th: "♻️ เก็บของเก่าข้างตึก แล้วขายที่ร้านรับซื้อของเก่าทงมโย รถเข็นบรรทุกได้ 40 ชิ้น",
+    vi: "♻️ Nhặt ve chai cạnh các tòa nhà rồi bán ở Vựa ve chai Dongmyo",
+    pt: "♻️ Apanhe sucata ao lado dos prédios e venda no Ferro-velho de Dongmyo",
+    ar: "♻️ التقط الخردة بجانب المباني وبعها في ساحة خردة دونغميو. العربة تحمل 40 قطعة",
+  } },
   { d: '2026-12-11', e: '🗝️', t: {
     en: "Escape room in Euljiro: get out of the closed print shop's basement in 25 minutes, alone or a team of up to 4",
     ko: "을지로 방탈출 오픈: 문 닫은 인쇄소 지하실에서 25분 안에 탈출, 혼자서도 친구와 4명까지. 기록은 📔 노트에",
@@ -147,18 +160,5 @@ export const NEWS = [
     vi: "Nhạc Giáng Sinh trên phố đến 30/12 (🎵 bật nhạc), và đĩa nhạc Giáng Sinh ở Pan Records, Seongsu",
     pt: "Músicas de Natal na rua até 30 de dez. (🎵 música) e discos de Natal na Pan Records, Seongsu",
     ar: "ترانيم الميلاد في الشوارع حتى 30 ديسمبر (🎵 للموسيقى)، وأسطوانات الترانيم في Pan Records بسونغسو",
-  } },
-  { d: '2026-12-08', e: '🎲', t: {
-    en: "Board games: tapping ✕ or the back button by mistake no longer drops you out. The game asks first",
-    ko: "보드게임 중 실수로 ✕나 뒤로가기를 눌러도 바로 나가지지 않아요. 나갈지 먼저 물어봐요",
-    ja: "ボードゲーム中に✕や戻るを押しても、すぐには抜けません。先に確認します",
-    zh: "玩桌游时误按✕或返回键不会直接退出了，会先问你一次",
-    es: "Juegos de mesa: si tocas ✕ o atrás por error, ya no sales. Primero te pregunta",
-    fr: "Jeux de société : toucher ✕ ou retour par erreur ne te fait plus sortir. Le jeu demande d'abord",
-    id: "Permainan papan: salah tekan ✕ atau tombol kembali tidak langsung keluar. Ditanya dulu",
-    th: "บอร์ดเกม: เผลอกด ✕ หรือย้อนกลับจะไม่หลุดออกทันที เกมจะถามก่อน",
-    vi: "Board game: lỡ bấm ✕ hay nút quay lại không bị thoát ngay nữa. Game sẽ hỏi trước",
-    pt: "Jogos de tabuleiro: tocar ✕ ou voltar sem querer não te tira mais do jogo. Ele pergunta antes",
-    ar: "ألعاب الطاولة: الضغط على ✕ أو زر الرجوع بالخطأ لا يخرجك فورًا. تسألك اللعبة أولًا",
   } },
 ];
