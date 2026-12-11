@@ -2014,4 +2014,5 @@ export const JA = {
   "escape.shaman.prop.candleBox.short": "ろうそく箱",
   "escape.shaman.prop.bowl.short": "水の器",
   "escape.shaman.prop.mat.short": "ござ",
+  "escape.shaman.burnPaper": "白い紙が燃える。煙がまっすぐ昇る…",
 };

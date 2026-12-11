@@ -2003,4 +2003,5 @@ export const PT = {
   "escape.shaman.prop.candleBox.short": "caixa de velas",
   "escape.shaman.prop.bowl.short": "tigela de água",
   "escape.shaman.prop.mat.short": "esteira",
+  "escape.shaman.burnPaper": "O papel branco queima. A fumaça sobe reta…",
 };

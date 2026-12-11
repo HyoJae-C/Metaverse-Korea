@@ -2013,4 +2013,5 @@ export const EN = {
   "escape.shaman.prop.candleBox.short": "candle box",
   "escape.shaman.prop.bowl.short": "water bowl",
   "escape.shaman.prop.mat.short": "straw mat",
+  "escape.shaman.burnPaper": "The white paper burns. Smoke rises straight up…",
 };

@@ -2010,4 +2010,5 @@ export const ES = {
   "escape.shaman.prop.candleBox.short": "caja de velas",
   "escape.shaman.prop.bowl.short": "cuenco de agua",
   "escape.shaman.prop.mat.short": "estera",
+  "escape.shaman.burnPaper": "El papel blanco arde. El humo sube recto…",
 };

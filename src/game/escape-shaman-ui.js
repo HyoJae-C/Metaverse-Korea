@@ -117,7 +117,7 @@ export function createUi(api) {
   const T = (key, vars) => t('escape.shaman.' + key, vars);
   const row = (...kids) => { const d = el('div', 'esc-btns'); d.append(...kids); return d; };
   // What my hands are doing, kept while the panel is redrawn.
-  const local = { pull: [], turns: null, flag: null, counts: [], fanOpen: true, tile: null, blocks: [[null, null, null], [null, null, null]], candles: [], darkUntil: 0, scared: false, lastDone: -1, shoeAt: 0 };
+  const local = { pull: [], turns: null, flag: null, counts: [], fanOpen: true, tile: null, blocks: [[null, null, null], [null, null, null]], candles: [], darkUntil: 0, scared: false, lastDone: -1, shoeAt: 0, gateAt: 0 };
   const act = async (what, arg) => { const d = await api.act(what, arg); api.redraw(); return d; };
 
   // --- What each thing shows --------------------------------------------------
@@ -452,7 +452,7 @@ export function createUi(api) {
   // --- What the room shows ---------------------------------------------------------
   const dress = (b, r, { playing, now }) => {
     const c = r?.clue, D = r?.done || 0;
-    if (r?.state === 'clear') { b.set({ open: [true, true, true], wardrobe: true, chest: true, drawer: true, dark: false, lit: 5, moved: false, out: true, burnt: true }); return; }
+    if (r?.state === 'clear') { b.set({ open: [true, true, true], wardrobe: true, chest: true, drawer: true, dark: false, lit: 5, moved: false, shoeStep: 0, out: Date.now() >= local.gateAt, burnt: true }); return; }
     if (!playing || !c) { b.set({ open: [false, false, false], wardrobe: false, chest: false, drawer: false, dark: false, flags: {}, lit: 0, moved: false, shoeStep: 0, out: false, burnt: false }); return; }
     // The flags just stood: the candles go out for a breath, and things move in the dark.
     if (has(D, 3) && !has(local.lastDone, 3) && local.lastDone >= 0) { local.darkUntil = now + 3200; api.game.sfx?.bump?.(); }
@@ -511,7 +511,17 @@ export function createUi(api) {
     kick: [0, 2, 4, 6], snare: [], rim: [3, 7], hat: null,
     scale: [57, 58, 60, 64, 65], melodyFrom: 16, melody: 0.2, lead: 'pluck',
   };
-  return { holds, look, bag, action, dress, solved, hintProps, reveal, tune, rush };
+  // Out: the paper burns on the circle, a rooster, and the gate swings open; then the result.
+  const finale = (done) => {
+    local.gateAt = Date.now() + 2400;
+    const b = api.built?.();
+    b?.set({ burnt: true, out: false, lit: 5 });
+    api.game.sfx?.reveal?.();
+    api.toast('🔥 ' + T('burnPaper'));
+    setTimeout(() => { b?.set({ out: true }); api.game.sfx?.door?.(); }, 2400);
+    setTimeout(done, 4600);
+  };
+  return { holds, look, bag, action, dress, solved, hintProps, reveal, tune, rush, finale };
 }
 
 // (tests: the name a set of blocks makes)

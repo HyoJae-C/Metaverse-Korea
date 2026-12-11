@@ -2014,4 +2014,5 @@ export const KO = {
   "escape.shaman.prop.candleBox.short": "초 상자",
   "escape.shaman.prop.bowl.short": "물그릇",
   "escape.shaman.prop.mat.short": "돗자리",
+  "escape.shaman.burnPaper": "하얀 종이가 탄다. 연기가 곧게 올라간다…",
 };

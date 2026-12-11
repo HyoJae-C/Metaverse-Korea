@@ -2014,4 +2014,5 @@ export const ZH = {
   "escape.shaman.prop.candleBox.short": "蜡烛盒",
   "escape.shaman.prop.bowl.short": "水碗",
   "escape.shaman.prop.mat.short": "草席",
+  "escape.shaman.burnPaper": "白纸燃烧，烟直直地升起……",
 };

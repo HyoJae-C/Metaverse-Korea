@@ -2011,4 +2011,5 @@ export const ID = {
   "escape.shaman.prop.candleBox.short": "kotak lilin",
   "escape.shaman.prop.bowl.short": "mangkuk air",
   "escape.shaman.prop.mat.short": "tikar",
+  "escape.shaman.burnPaper": "Kertas putih terbakar. Asap naik lurus…",
 };

@@ -2011,4 +2011,5 @@ export const VI = {
   "escape.shaman.prop.candleBox.short": "hộp nến",
   "escape.shaman.prop.bowl.short": "bát nước",
   "escape.shaman.prop.mat.short": "chiếu",
+  "escape.shaman.burnPaper": "Giấy trắng cháy. Khói bay thẳng lên…",
 };

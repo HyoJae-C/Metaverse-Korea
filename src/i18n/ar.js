@@ -2011,4 +2011,5 @@ export const AR = {
   "escape.shaman.prop.candleBox.short": "صندوق الشموع",
   "escape.shaman.prop.bowl.short": "وعاء الماء",
   "escape.shaman.prop.mat.short": "الحصيرة",
+  "escape.shaman.burnPaper": "تحترق الورقة البيضاء. يصعد الدخان مستقيمًا…",
 };

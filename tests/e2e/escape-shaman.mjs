@@ -36,18 +36,23 @@ try {
   const before = await page.evaluate(() => __mk.wallet.coins);
   await page.evaluate(() => __mk.enter('bukchon-shrine-escape'));
   await page.waitForFunction(() => __mk.escape.loaded && !!__mk.escape.layout && __mk.escape.roomId === 'shaman', null, { timeout: 20000 });
-  await page.waitForFunction(() => !document.querySelector('.esc-splash'), null, { timeout: 8000 });
   await shot('lobby');
   const L = await page.evaluate(() => __mk.escape.layout);
+  // The desk makes the team; the game starts at the door to the house, paid there.
   await actAt(L.desk.x - 2.4, L.desk.z, '🗝️');
   await page.click('.esc-panel .primary', { timeout: 15000 });
   await page.waitForSelector('.esc-team', { timeout: 10000 });
-  await page.click('.esc-panel .primary');
+  await page.click('.esc-panel .sheet-x');
+  await actAt(0, L.walls[0] + 1.4, '🚪');
+  await page.waitForTimeout(300);
   if (await page.isVisible('.spend-ask .primary').catch(() => false)) await page.click('.spend-ask .primary');
   await page.waitForSelector('.esc-hud:not([hidden])', { timeout: 10000 });
   const paid = before - await page.evaluate(() => __mk.wallet.coins);
   if (paid !== 5000) throw new Error('the game cost ' + paid);
-  await page.waitForFunction(() => !document.querySelector('.esc-splash'), null, { timeout: 5000 });
+  if (await page.evaluate(() => __mk.escape.splash) !== 'title') throw new Error('no title at the door');
+  await shot('title');
+  if (await page.evaluate(() => __mk.me()[1]) >= L.walls[0]) throw new Error('not through the door');
+  await page.waitForFunction(() => !document.querySelector('.esc-splash'), null, { timeout: 12000 });
   if (await page.locator('.esc-hud .dots i').count() !== 10) throw new Error('not ten puzzles on the HUD');
 
   const clue = () => page.evaluate(() => __mk.escape.state.run.clue);
@@ -170,8 +175,15 @@ try {
   await page.waitForFunction(() => __mk.escape.state.run.clue?.born?.lit, null, { timeout: 5000 });
   await page.evaluate(() => __mk.escape.close());
   await actAt(L.circle.x, L.circle.z, '⭕');
+  // Out: the paper burns, the gate opens, then the result.
+  await page.waitForTimeout(2800);
+  await shot('gate');
+  if (await page.evaluate(() => __mk.escape.splash)) throw new Error('the result before the gate opened');
   await page.waitForSelector('.esc-splash.end', { timeout: 10000 });
+  await page.waitForTimeout(1800);
   await shot('end');
+  await page.click('.esc-splash.end button');
+  await page.waitForFunction((z) => __mk.me()[1] > z, L.walls[0], { timeout: 5000 });
   if (await page.evaluate(() => __mk.escape.state.run?.state ?? __mk.escape.state.cleared) === 'playing') throw new Error('still playing');
   if (errors.length) throw new Error('page errors: ' + errors.join(' | '));
   ok = true;

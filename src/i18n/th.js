@@ -2011,4 +2011,5 @@ export const TH = {
   "escape.shaman.prop.candleBox.short": "กล่องเทียน",
   "escape.shaman.prop.bowl.short": "ชามน้ำ",
   "escape.shaman.prop.mat.short": "เสื่อ",
+  "escape.shaman.burnPaper": "กระดาษขาวไหม้ ควันลอยขึ้นตรง ๆ…",
 };
