@@ -356,6 +356,8 @@ export const KO = {
   "coffee.drink": "마시기",
   "umb.open": "펴기",
   "umb.close": "접기",
+  "umb.use": "이 우산 쓰기",
+  "umb.using": "쓰는 중",
   "coffee.take": "받기 (베타 무료)",
   "coffee.got": "{name}를 받았어요. ☕ 마시기를 눌러 마셔요.",
   "coffee.sip": "꿀꺽! {n}모금 남았어요",

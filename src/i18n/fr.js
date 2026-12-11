@@ -354,6 +354,8 @@ export const FR = {
   'coffee.drink': 'Boire',
   'umb.open': 'Ouvrir',
   'umb.close': 'Fermer',
+  'umb.use': 'Utiliser celui-ci',
+  'umb.using': 'Utilisé',
   'coffee.take': 'Le prendre (gratuit en bêta)',
   'coffee.got': 'Voici ton {name} ! Touche ☕ Boire pour une gorgée.',
   'coffee.sip': 'Une gorgée ! Encore {n}',

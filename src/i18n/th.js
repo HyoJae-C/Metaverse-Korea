@@ -354,6 +354,8 @@ export const TH = {
   'coffee.drink': 'ดื่ม',
   'umb.open': 'กาง',
   'umb.close': 'หุบ',
+  'umb.use': 'ใช้คันนี้',
+  'umb.using': 'กำลังใช้',
   'coffee.take': 'รับไป (ฟรีช่วงเบต้า)',
   'coffee.got': 'นี่ {name} ของคุณ! แตะ ☕ ดื่ม เพื่อจิบ',
   'coffee.sip': 'จิบ! เหลืออีก {n} จิบ',

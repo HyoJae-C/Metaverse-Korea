@@ -355,6 +355,8 @@ export const EN = {
   "coffee.drink": "Drink",
   "umb.open": "Open",
   "umb.close": "Fold",
+  "umb.use": "Use this one",
+  "umb.using": "In use",
   "coffee.take": "Take it (free in beta)",
   "coffee.got": "Here's your {name}! Tap ☕ Drink to sip.",
   "coffee.sip": "Sip! {n} sips left",

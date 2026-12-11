@@ -356,6 +356,8 @@ export const ID = {
   'coffee.drink': 'Minum',
   'umb.open': 'Buka',
   'umb.close': 'Lipat',
+  'umb.use': 'Pakai yang ini',
+  'umb.using': 'Dipakai',
   'coffee.take': 'Ambil (gratis selama beta)',
   'coffee.got': 'Ini {name} kamu! Ketuk ☕ Minum untuk menyeruput.',
   'coffee.sip': 'Sruput! Sisa {n} teguk',

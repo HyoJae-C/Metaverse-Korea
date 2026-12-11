@@ -356,6 +356,8 @@ export const PT = {
   "coffee.drink": "Beber",
   "umb.open": "Abrir",
   "umb.close": "Fechar",
+  "umb.use": "Usar este",
+  "umb.using": "Em uso",
   "coffee.take": "Pegar (grátis no beta)",
   "coffee.got": "Aqui está seu {name}! Toque em ☕ Beber para dar um gole.",
   "coffee.sip": "Gole! Faltam {n} goles",

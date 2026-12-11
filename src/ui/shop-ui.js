@@ -211,7 +211,7 @@ export class ShopUI {
     }
     // Convenience store umbrella: bought with coins, kept for rainy days.
     if (product.umbrella) {
-      const mine = this.hasUmbrella?.();
+      const mine = this.hasUmbrella?.(product);
       ab.hidden = false;
       ab.disabled = !!mine;
       ab.textContent = mine ? '☂️ ' + L(UMB.have) : `🪙 ${product.coins} · ${L(UMB.buy)}`;

@@ -446,18 +446,21 @@ export function createCharacter(rawLook) {
         } else pose({ t, e, armL, armR, head, body });
       }
     },
-    // An open umbrella over the head (rainy days), or none.
-    // Held in the left hand, raised beside the head (the right hand stays
-    // free for a cup); the pole stays clear of the face.
+    // An open umbrella over the head (rainy days): its style (core/held.js
+    // UMBRELLA_STYLES; true is the plain blue one), or none. Held in the
+    // left hand in front of the chest (the right hand stays free for a cup).
     setUmbrella(on) {
-      if (!!umbrella === !!on) return;
-      model?.setUmbrella?.(!!on);
-      if (on) {
-        umbrella = makeUmbrella();
+      const style = on ? (on === true ? 'blue' : on) : null;
+      if ((umbrella?.userData.style ?? null) === style) return;
+      if (!umbrella !== !style) model?.setUmbrella?.(!!style);
+      if (umbrella) { umbrella.removeFromParent(); umbrella = null; }
+      if (style) {
+        umbrella = makeUmbrella(style);
+        umbrella.userData.style = style;
         umbrella.position.set(UMB_AT.x, UMB_AT.y, 0);
         umbTop = -1;
         rig.add(umbrella);
-      } else { umbrella.removeFromParent(); umbrella = null; showHat(); }
+      } else showHat();
     },
     // Hold something in the right hand ('coffee'), or nothing (null).
     setHeld(kind) {

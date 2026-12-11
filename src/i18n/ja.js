@@ -356,6 +356,8 @@ export const JA = {
   "coffee.drink": "飲む",
   "umb.open": "開く",
   "umb.close": "たたむ",
+  "umb.use": "この傘を使う",
+  "umb.using": "使用中",
   "coffee.take": "受け取る（ベータ無料）",
   "coffee.got": "{name}を受け取りました。☕ 飲むで一口。",
   "coffee.sip": "ごくっ！あと{n}口",

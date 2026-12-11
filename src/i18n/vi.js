@@ -356,6 +356,8 @@ export const VI = {
   'coffee.drink': 'Uống',
   'umb.open': 'Mở ô',
   'umb.close': 'Gập ô',
+  'umb.use': 'Dùng chiếc này',
+  'umb.using': 'Đang dùng',
   'coffee.take': 'Lấy (miễn phí bản beta)',
   'coffee.got': '{name} của bạn đây! Chạm ☕ Uống để nhấp một ngụm.',
   'coffee.sip': 'Nhấp một ngụm! Còn {n} ngụm',

@@ -356,6 +356,8 @@ export const AR = {
   'coffee.drink': 'اشرب',
   'umb.open': 'افتح',
   'umb.close': 'اطوِ',
+  'umb.use': 'استخدم هذه',
+  'umb.using': 'قيد الاستخدام',
   'coffee.take': 'خذها (مجانًا في النسخة التجريبية)',
   'coffee.got': 'تفضّل {name}! اضغط ☕ اشرب لترتشف.',
   'coffee.sip': 'رشفة! بقيت {n} رشفات',
