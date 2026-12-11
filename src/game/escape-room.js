@@ -11,7 +11,7 @@
 // the room: core/escape-press.js.
 //
 // Downloaded when you walk into the escape café.
-import { t, addStrings } from '../core/i18n.js';
+import { t, addStrings, getLanguage } from '../core/i18n.js';
 import { won } from '../core/money.js';
 import { newOpId } from '../core/wallet.js';
 import { ESCAPE, ESCAPE_ROOMS, INKS, INK_COLOR, KEY_PROPS, PIECE_PROPS, PUZZLES, LocalEscape, LocalRoomEscape, SupabaseEscape, clockText, has, ready, readyIn } from '../core/escape-rules.js';
@@ -1222,7 +1222,7 @@ export function createEscapeRoom(game) {
       const go = () => { if (!inside() || roomId !== id) return; setDots(); dress(); refresh(); };
       const load = ESCAPE_ROOMS[id].load;
       if (!load || X) go();
-      else load().then((m) => { if (roomId !== id) return; addStrings(m.strings); RULES = m.rules; X = m.createUi(roomApi); go(); }, () => game.toast(errText('network')));
+      else load().then(async (m) => { addStrings(typeof m.strings === 'function' ? await m.strings(getLanguage()) : m.strings); if (roomId !== id) return; RULES = m.rules; X = m.createUi(roomApi); go(); }, () => game.toast(errText('network')));
     },
     leave() {
       close();
