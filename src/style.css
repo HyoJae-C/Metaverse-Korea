@@ -1893,6 +1893,23 @@ body:has(#gym-panel:not([hidden])) :is(#notice-pin, #action-btn, #action-menu) {
 .map-seoul { position: absolute; top: 8px; left: 8px; z-index: 1; min-height: 32px; padding: 0 12px; font-size: 13px; font-weight: 800; box-shadow: 0 2px 6px rgba(74, 63, 53, 0.2); }
 .map-seoul.on { background: #4a3f35; color: #fffaf0; }
 .map-soon { position: absolute; top: 48px; left: 50%; transform: translateX(-50%); z-index: 1; margin: 0; padding: 6px 14px; border-radius: 14px; background: rgba(74, 63, 53, 0.9); color: #fffaf0; font-size: 13px; font-weight: 700; white-space: nowrap; pointer-events: none; }
+/* A place picked from the search list: where it is, before going (map-view.js _peek). */
+.map-peek { position: absolute; left: 10px; right: calc(280px + 64px); bottom: 12px; z-index: 2; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 4px 10px; padding: 10px 10px 10px 12px; border-radius: 16px; background: #fffaf0; box-shadow: 0 4px 14px rgba(74, 63, 53, 0.3); max-width: 420px; }
+.map-peek[hidden] { display: none; }
+.map-peek-icon { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-size: 19px; background: #ffe1db; }
+.map-peek-text { display: grid; min-width: 0; }
+.map-peek-text strong { font-size: 15px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.map-peek-text small { font-size: 13px; color: var(--ink-soft); font-weight: 700; }
+.map-peek-x { width: 32px; height: 32px; border-radius: 50%; background: #f3ecdc; color: var(--ink-soft); font-size: 14px; padding: 0; }
+.map-peek-btns { grid-column: 1 / -1; display: flex; gap: 8px; }
+.map-peek-btns button { flex: 1; min-height: 40px; border-radius: 12px; font: inherit; font-size: 14px; font-weight: 800; background: #fff; border: 2px solid #eadfcd; color: var(--ink); }
+.map-peek-btns .map-peek-go, .map-peek.taxi-first .map-peek-taxi { background: var(--accent); border-color: var(--accent); color: #fff; }
+.map-peek.taxi-first .map-peek-taxi { order: -1; }
+.map-peek.taxi-first .map-peek-go { background: #fff; border-color: #eadfcd; color: var(--ink); }
+@media (max-width: 700px) {
+  .map-peek { right: 64px; bottom: 62px; max-width: none; }
+  .map-searching .map-peek, .map-sheet-open .map-peek { display: none; }
+}
 
 /* PC key hints (bottom left). Hidden on touch screens in JS. */
 .keys-panel {

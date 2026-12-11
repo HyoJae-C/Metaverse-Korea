@@ -766,6 +766,7 @@ export const AR = {
   'map.favSpot': 'مكاني المحفوظ',
   'map.favNear': 'قرب {name}',
   'map.favFull': 'أماكني ممتلئة ({n}). أزل واحدًا أولًا.',
+  'map.peekWalk': 'امشِ إلى هناك',
   'guide.to': '{label} · {m} م',
   'guide.arrived': 'وصلت إلى {label}',
   'cat.cafe': 'مقهى',

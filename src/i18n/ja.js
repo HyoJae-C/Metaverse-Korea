@@ -766,6 +766,7 @@ export const JA = {
   'map.favSpot': '保存した場所',
   'map.favNear': '{name}の近く',
   'map.favFull': 'マイスポットがいっぱいです（{n}件）。先に1つ外してください。',
+  'map.peekWalk': '歩いて行く',
   'guide.to': '{label} · {m} m',
   'guide.arrived': '{label}に到着しました',
   'cat.cafe': 'カフェ',
