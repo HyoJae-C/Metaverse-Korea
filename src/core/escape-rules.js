@@ -215,6 +215,18 @@ export class LocalEscape {
     r.waitUntil = this.now() + wait;
     return { right: false, done: r.done, wait_ms: wait };
   }
+  // (operators' master key, supabase/127: the next puzzle opened without its answer; here, a game on this device only)
+  async master() {
+    const r = this._playing();
+    if (!r) return { error: 'gone' };
+    const k = [...Array(PUZZLES).keys()].find((i) => !has(r.done, i) && ready(r.done, i));
+    if (k == null) return { error: 'stage', done: r.done };
+    r.done |= 1 << k;
+    if (k === 2) r.unlocked = true;
+    if (k === 7) r.step = 3;
+    if (r.done === (1 << PUZZLES) - 1) { r.state = 'clear'; r.ms = this.now() - r.startedAt; }
+    return { k, done: r.done };
+  }
   async search(_run, prop) {
     const r = this._playing();
     if (!r) return { error: 'gone' };
@@ -316,6 +328,14 @@ export class LocalRoomEscape extends LocalEscape {
     if (j.penalty_ms > 0) r.endsAt -= Math.min(j.penalty_ms, 600000);
     if (r.done === this._all && r.state === 'playing') { r.state = 'clear'; r.ms = this.now() - r.startedAt; }
   }
+  async master() {
+    const r = this._playing(), R = this.rules;
+    if (!r) return { error: 'gone' };
+    const k = [...Array(R.puzzles).keys()].find((i) => !has(r.done, i) && readyIn(R.need, r.done, i));
+    if (k == null) return { error: 'stage', done: r.done };
+    this._keep(r, {}, 1 << k);
+    return { k, done: r.done };
+  }
   async tryLock(_run, k, answer) {
     const r = this._playing(), R = this.rules;
     if (!r) return { error: 'gone' };
@@ -405,6 +425,8 @@ export class SupabaseEscape {
   hint(run, k) { return this._call('escape_hint', { p_run: run, p_k: k }); }
   // The three fastest teams of a room and my own rank (supabase/125_escape_board.sql).
   board(room) { return this._call('escape_board', { p_room: room }); }
+  // Operators: open the next puzzle without its answer (supabase/127_escape_master.sql; the server asks who I am).
+  master(run) { return this._call('escape_master', { p_run: run }); }
   // Any other move of a room but the first (supabase/120_escape_rooms.sql).
   act(run, what, arg = {}) { return this._call('escape_act', { p_run: run, p_what: what, p_arg: arg }); }
 }
