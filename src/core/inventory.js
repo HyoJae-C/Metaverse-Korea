@@ -140,6 +140,54 @@ export const ITEMS = {
       zh: '老印刷机印出的最后一张，装在画框里。只有逃出乙支路地下室密室的人才能得到。在家里点“装饰”就能摆放。',
     },
   },
+  // Night at the Shrine's keepsake (game/escape-shaman-ui.js): given by the
+  // server's record of getting out, never sold.
+  'escape-shaman-charm': {
+    emoji: '🧧', furniture: true,
+    name: { en: 'Night at the Shrine charm frame', ko: '신당의 밤 부적 액자', ja: '神堂の夜 お札の額', zh: '神堂之夜 符纸画框' },
+    desc: {
+      en: 'A yellow charm in red ink, framed: the one burnt for the child is gone, this is its twin. Only for those who got out of Night at the Shrine. Put it in your home: Decorate, then pick it.',
+      ko: '노란 종이에 붉은 글씨 부적을 액자에 넣었어요. 아이를 배웅하며 태운 부적의 짝이에요. 신당의 밤 방탈출을 탈출한 사람만 받아요. 내 집에서 "꾸미기"를 누르고 골라서 놓아요.',
+      ja: '黄色い紙に赤い字のお札の額。子どもを見送って燃やしたお札の片割れです。神堂の夜の脱出ゲームをクリアした人だけがもらえます。家の「模様替え」で置けます。',
+      zh: '黄纸红字的符，装在画框里，是送别孩子时烧掉的那张符的另一半。只有逃出神堂之夜密室的人才能得到。在家里点“装饰”就能摆放。',
+    },
+  },
+  // The Hongdae escape room's keepsake (game/escape-hongdae-ui.js): given by
+  // the server's record of getting out (supabase/120_escape_rooms.sql), never sold.
+  'escape-hongdae-setlist': {
+    emoji: '🎸', furniture: true,
+    name: { en: 'Signed setlist, The Last Show', ko: '「마지막 공연」 사인 세트리스트 액자', ja: '「ラストショー」サイン入りセットリスト額', zh: '「最后一场演出」签名歌单画框' },
+    desc: {
+      en: 'The Neon Raccoons\' last setlist, signed by all four, framed. Only for those who got out of the Hongdae escape room. Put it in your home: Decorate, then pick it.',
+      ko: '네온 라쿤 네 명이 모두 사인한 마지막 세트리스트를 액자에 넣었어요. 홍대 방탈출을 탈출한 사람만 받아요. 내 집에서 "꾸미기"를 누르고 골라서 놓아요.',
+      ja: 'ネオン・ラクーンズの4人全員がサインした最後のセットリストの額。弘大の脱出ゲームをクリアした人だけがもらえます。家の「模様替え」で置けます。',
+      zh: '霓虹浣熊四人全部签名的最后一张歌单，装在画框里。只有逃出弘大密室的人才能得到。在家里点“装饰”就能摆放。',
+    },
+  },
+  // The Seongsu pop-up escape room's keepsake (game/escape-seongsu-ui.js):
+  // given by the server's record of getting out (supabase/121), never sold.
+  'escape-golden-bori': {
+    emoji: '🏆', furniture: true,
+    name: { en: 'Golden BORI figure', ko: '황금 보리 피규어', ja: '黄金のボリ フィギュア', zh: '黄金波利公仔' },
+    desc: {
+      en: 'The limited golden BORI from the pop-up that opened on time. Only for those who got out of the Pop-up Eve escape room. Put it in your home: Decorate, then pick it.',
+      ko: '제시간에 문을 연 팝업스토어의 한정판 황금 보리예요. 팝업 오픈 전야 방탈출을 탈출한 사람만 받아요. 내 집에서 "꾸미기"를 누르고 골라서 놓아요.',
+      ja: '時間どおりにオープンしたポップアップの限定版、黄金のボリ。ポップアップ前夜の脱出ゲームをクリアした人だけがもらえます。家の「模様替え」で置けます。',
+      zh: '准时开业的快闪店的限定版黄金波利。只有逃出“快闪店开业前夜”密室的人才能得到。在家里点“装饰”就能摆放。',
+    },
+  },
+  // The Gangnam gallery escape room's keepsake: a framed copy of the
+  // painting saved from the auction (core/escape-gangnam-rules.js). Never sold.
+  'escape-gangnam-frame': {
+    emoji: '🖼️', furniture: true,
+    name: { en: 'Birds in Moonlight, gold frame', ko: '「달밤의 새」 금박 액자', ja: '「月夜の鳥」金箔の額', zh: '《月夜之鸟》金箔画框' },
+    desc: {
+      en: 'A copy of the painting you saved the night before the auction, in a gold frame. Only for those who got out of the Gangnam gallery escape room. Put it in your home: Decorate, then pick it.',
+      ko: '경매 전날 밤 지켜 낸 그림의 복제화를 금박 액자에 넣었어요. 강남 갤러리 방탈출을 탈출한 사람만 받아요. 내 집에서 "꾸미기"를 누르고 골라서 놓아요.',
+      ja: 'オークション前夜に守った絵の複製を金箔の額に入れました。江南ギャラリーの脱出ゲームをクリアした人だけがもらえます。家の「模様替え」で置けます。',
+      zh: '把拍卖前夜守住的那幅画的复制品装进金箔画框。只有逃出江南画廊密室的人才能得到。在家里点“装饰”就能摆放。',
+    },
+  },
   tandem: {
     emoji: '🚲',
     name: { en: 'Tandem bike', ko: '2인 자전거', ja: '2人乗り自転車', zh: '双人自行车' },
@@ -269,7 +317,7 @@ const COPIES = 'mk.itemN'; // { id: extra copies } for home pieces owned more th
 // fridge, washer or microwave (one store and one wash per home: game/appliances.js),
 // not the big TVs (one of each size: how it's mounted is kept per size,
 // core/tv-pieces.js), and not wallpaper or floors (one of each covers the room).
-const ONE_ONLY = new Set(['escape-press-proof', ...TANK_IDS.map(([id]) => id), ...Object.keys(APPLIANCE_KIND), ...TV_IDS, ...XMAS_ITEMS.map(([id]) => id)]); // (and the limited-time Christmas pieces: buying one again adds days instead)
+const ONE_ONLY = new Set(['escape-press-proof', 'escape-shaman-charm', 'escape-hongdae-setlist', 'escape-golden-bori', 'escape-gangnam-frame', ...TANK_IDS.map(([id]) => id), ...Object.keys(APPLIANCE_KIND), ...TV_IDS, ...XMAS_ITEMS.map(([id]) => id)]); // (and the limited-time Christmas pieces: buying one again adds days instead)
 export const canHaveMany = (id) => !!(ITEMS[id]?.furniture || ITEMS[id]?.lamp) && !ONE_ONLY.has(id);
 const MAX_COPIES = 20; // of one piece (a home holds 60 pieces in all)
 

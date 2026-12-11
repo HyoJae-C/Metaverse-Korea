@@ -265,6 +265,64 @@ export const FURNITURE = [
       box(g, 0.04, 0.5, 0.03, 0, 0.25, -0.1, '#2b2c30').rotation.x = 0.35; // the stand at the back
       box(g, 0.4, 0.02, 0.08, 0, 0.01, 0.02, '#2b2c30');
     } },
+  // Night at the Shrine's keepsake: a framed charm, yellow paper and red ink (a made-up charm, no real one's words).
+  { id: 'escape-shaman-charm', emoji: '🧧', item: 'escape-shaman-charm', size: [0.4, 0.26], name: { en: 'Night at the Shrine charm frame', ko: '신당의 밤 부적 액자', ja: '神堂の夜 お札の額', zh: '神堂之夜 符纸画框' },
+    build(g) {
+      const f = new THREE.Group();
+      f.position.set(0, 0.36, 0.02);
+      f.rotation.x = -0.14;
+      g.add(f);
+      box(f, 0.32, 0.62, 0.03, 0, 0, 0, '#3a2a1e'); // a dark wood frame
+      box(f, 0.26, 0.56, 0.005, 0, 0, 0.017, '#e9c75a'); // the yellow paper
+      for (const [y, w] of [[0.2, 0.16], [0.1, 0.04], [0.02, 0.18], [-0.08, 0.06], [-0.18, 0.14]]) box(f, w, 0.03, 0.004, 0, y, 0.02, '#c0392b'); // red strokes
+      box(f, 0.03, 0.42, 0.004, 0, 0.0, 0.021, '#c0392b');
+      box(g, 0.04, 0.5, 0.03, 0, 0.25, -0.1, '#3a2a1e').rotation.x = 0.35;
+      box(g, 0.3, 0.02, 0.08, 0, 0.01, 0.02, '#3a2a1e');
+    } },
+  // The Hongdae escape room's keepsake: the band's last setlist, signed, in a frame.
+  { id: 'escape-hongdae-setlist', emoji: '🎸', item: 'escape-hongdae-setlist', size: [0.5, 0.26], name: { en: 'Signed setlist, The Last Show', ko: '「마지막 공연」 사인 세트리스트 액자', ja: '「ラストショー」サイン入りセットリスト額', zh: '「最后一场演出」签名歌单画框' },
+    build(g) {
+      const f = new THREE.Group();
+      f.position.set(0, 0.36, 0.02);
+      f.rotation.x = -0.14;
+      g.add(f);
+      box(f, 0.46, 0.62, 0.03, 0, 0, 0, '#1c1c22'); // a black frame
+      box(f, 0.4, 0.56, 0.005, 0, 0, 0.017, '#f6f1e4'); // the setlist
+      box(f, 0.3, 0.06, 0.004, 0, 0.2, 0.02, '#ff2e8a'); // CLUB dB
+      for (let i = 0; i < 6; i++) box(f, 0.06, 0.04, 0.004, -0.1, 0.11 - i * 0.055, 0.02, ['#ffd23f', '#3b6cff', '#e5484d', '#3fd07a', '#9b5de5', '#2fd6e0'][i]); // six songs, as pictures
+      for (const [x, y, c] of [[0.06, -0.08, '#3b6cff'], [0.12, -0.14, '#e5484d'], [0.04, -0.18, '#1c1c22'], [0.13, -0.21, '#9b5de5']]) box(f, 0.1, 0.012, 0.004, x, y, 0.021, c).rotation.z = 0.3; // four signatures
+      box(g, 0.04, 0.5, 0.03, 0, 0.25, -0.1, '#1c1c22').rotation.x = 0.35; // the stand at the back
+      box(g, 0.4, 0.02, 0.08, 0, 0.01, 0.02, '#1c1c22');
+    } },
+  // The Seongsu pop-up escape room's keepsake: the golden BORI on a pink stand. Never sold.
+  { id: 'escape-golden-bori', emoji: '🏆', item: 'escape-golden-bori', size: [0.34, 0.34], name: { en: 'Golden BORI figure', ko: '황금 보리 피규어', ja: '黄金のボリ フィギュア', zh: '黄金波利公仔' },
+    build(g) {
+      part(g, new THREE.CylinderGeometry(0.16, 0.17, 0.08, 20), '#ff9ec4', 0, 0.04, 0); // the stand
+      const gold = '#f1c232';
+      part(g, new THREE.SphereGeometry(0.11, 16, 12), gold, 0, 0.19, 0); // body
+      part(g, new THREE.SphereGeometry(0.09, 16, 12), gold, 0, 0.34, 0.02); // head
+      for (const s of [-1, 1]) part(g, new THREE.SphereGeometry(0.035, 10, 8), gold, s * 0.065, 0.42, 0).scale.set(1, 1.7, 0.6); // ears
+      part(g, new THREE.SphereGeometry(0.018, 8, 6), '#3a2c25', 0, 0.33, 0.105); // nose
+      for (const s of [-1, 1]) part(g, new THREE.SphereGeometry(0.012, 8, 6), '#3a2c25', s * 0.035, 0.36, 0.095); // eyes
+      box(g, 0.14, 0.02, 0.005, 0, 0.06, 0.168, '#fff6f8'); // a little plate: LIMITED
+    } },
+  // The Gangnam gallery escape room's keepsake: the night painting, small, in a gold frame on a stand.
+  { id: 'escape-gangnam-frame', emoji: '🖼️', item: 'escape-gangnam-frame', size: [0.5, 0.26], name: { en: 'Birds in Moonlight, gold frame', ko: '「달밤의 새」 금박 액자', ja: '「月夜の鳥」金箔の額', zh: '《月夜之鸟》金箔画框' },
+    build(g) {
+      const f = new THREE.Group();
+      f.position.set(0, 0.34, 0.02);
+      f.rotation.x = -0.14;
+      g.add(f);
+      box(f, 0.56, 0.46, 0.04, 0, 0, 0, '#c9a24a'); // the gold frame
+      box(f, 0.46, 0.36, 0.005, 0, 0, 0.022, '#1d2a44'); // the night sky
+      box(f, 0.46, 0.08, 0.006, 0, -0.14, 0.023, '#2d3a2a'); // the ground
+      box(f, 0.06, 0.06, 0.006, 0.15, 0.1, 0.024, '#f6e7a1'); // the moon
+      box(f, 0.14, 0.08, 0.006, -0.02, -0.07, 0.024, '#4a3a2e'); // the house
+      for (const x of [-0.05, 0.0]) box(f, 0.025, 0.025, 0.007, x, -0.07, 0.026, '#ffd970'); // its lit windows
+      for (const [x, y] of [[-0.16, 0.1], [-0.1, 0.13], [-0.04, 0.1]]) box(f, 0.04, 0.008, 0.007, x, y, 0.025, '#e8e8e8'); // three birds
+      box(g, 0.04, 0.48, 0.03, 0, 0.24, -0.1, '#8a6a2a').rotation.x = 0.35; // the stand at the back
+      box(g, 0.44, 0.02, 0.08, 0, 0.01, 0.02, '#8a6a2a');
+    } },
   // Lamps from the lighting shops on Cheonggyecheon-ro (stores.json
   // "furniture"): only once you've bought one. Shades glow (unlit material).
   ...LAMPS.map(([id, emoji, size, name, build]) => ({ id, emoji, item: id, size, name, build })),
@@ -452,7 +510,7 @@ export function buildFurniture(id, { off = false, dress = '' } = {}) {
 // Small things can stand on a table, desk or chest (Yozi 2026-11-16): the
 // tops (height in metres) and the pieces small enough to go on them.
 export const TOPS = { table: 0.65, desk: 0.71, 'f-wood-table': 0.755, 'f-tea-table': 0.32, 'f-bandaji': 0.7, 'f-low-table': 0.405 };
-const SMALL = new Set(['escape-press-proof', 'lamp-lotus', 'lamp-moon', 'lamp-mushroom', 'lamp-star', 'lamp-neon-heart', 'lamp-neon-hi', 'lamp-desk', 'lamp-lava', 'lamp-bulb', 'lamp-candle',
+const SMALL = new Set(['escape-press-proof', 'escape-shaman-charm', 'escape-hongdae-setlist', 'escape-golden-bori', 'escape-gangnam-frame', 'lamp-lotus', 'lamp-moon', 'lamp-mushroom', 'lamp-star', 'lamp-neon-heart', 'lamp-neon-hi', 'lamp-desk', 'lamp-lava', 'lamp-bulb', 'lamp-candle',
   'plush-simurugi', 'plush-mongle', 'plush-bear', 'plush-mandu', 'plush-bear-small', 'f-radio', 'f-gyeongdae', 'plant-orchid', 'plant-flytrap', 'plant-succulents', 'plant-barrel', 'f-microwave']);
 export const isSmall = (id) => SMALL.has(id) || isBodyPillow(id) || !!photoOfFrame(id);
 // The piece's place in a surface's own frame (x right, z front).

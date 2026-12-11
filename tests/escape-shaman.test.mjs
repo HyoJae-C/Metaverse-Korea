@@ -1,0 +1,149 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import * as R from '../src/core/escape-shaman-rules.js';
+
+const seeded = (seed) => () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 2 ** 32; };
+const ALL = (1 << R.PUZZLES) - 1;
+
+test('shaman: every answer can be worked out from what one player is shown', () => {
+  for (let s = 1; s <= 300; s++) {
+    const p = R.makePuzzle(seeded(s));
+    const c = R.cluesFor(p, ALL, 0, 1, { extra: { found: [...p.charmHide, ...p.moved] } });
+    // 0: the calendar notes → last digits.
+    assert.equal(p.ans[0], c.notes.map((x) => R.nthDate(c.calendar.start, x.wd, x.nth) % 10).join(''));
+    for (const x of c.notes) assert.ok(R.nthDate(c.calendar.start, x.wd, x.nth) <= 28);
+    // 1: the sticks are the animals' places, rat = 1.
+    assert.deepEqual(p.ans[1], c.clients.map((x) => R.ANIMALS.indexOf(R.ANIMALS[x.animal]) + 1));
+    assert.equal(new Set(p.ans[1]).size, 3);
+    // 2: the charm's numbers.
+    assert.equal(p.ans[2], c.charm.digits.join(''));
+    assert.equal(c.charm.pieces, 6);
+    // 3: each colour to its direction's wall, yellow in the middle.
+    const dirOf = (slot) => (slot === 4 ? 'C' : R.wallDir(slot, c.shrine.north));
+    R.FIVE.forEach((f, i) => {
+      assert.equal(dirOf(p.ans[3][i]), f.dir);
+      assert.ok(R.GENERALS[f.dir].includes(f.hanja));
+    });
+    assert.equal(new Set(p.ans[3]).size, 5);
+    // 5: month, day, the period's first hour.
+    const sl = c.slip;
+    assert.equal(p.ans[5], String(sl.month).padStart(2, '0') + String(sl.day).padStart(2, '0') + String(R.SI_START[sl.si]).padStart(2, '0'));
+    assert.equal(sl.year[0] % 2, sl.year[1] % 2, 'a real year of the sixty');
+    // 6: the fan.
+    assert.deepEqual(p.ans[6], c.fan);
+    // 8: the name from its Hanja, set from the tiles.
+    const name = R.NAMES.find((x) => x.hanja.join('') === c.diary.pages.slice(0, 2).join(''));
+    assert.equal(p.ans[8], name.name);
+    const need = [...p.ans[8]].flatMap(R.jamo);
+    const left = [...c.diary.tiles];
+    for (const j of need) { const i = left.indexOf(j); assert.ok(i >= 0); left.splice(i, 1); }
+    // 9: from the weekday's element, round the cycle.
+    assert.ok(c.born.day >= 2 && c.born.day <= 6);
+    const from = R.FIVE.findIndex((f) => f.element === R.DAYS[c.born.day]);
+    assert.deepEqual(p.ans[9], [0, 1, 2, 3, 4].map((i) => R.FIVE[(from + i) % 5].color));
+  }
+});
+
+test('shaman: alone, the whole room by its moves', async () => {
+  const { LocalRoomEscape } = await import('../src/core/escape-rules.js');
+  let now = 1e6;
+  const wallet = { coins: 9000, take(n) { this.coins -= n; return n; } };
+  const k = new LocalRoomEscape(wallet, R.rules, { now: () => now, rnd: seeded(9) });
+  await k.open('shaman');
+  await k.begin('op', 'local');
+  const p = k.run.puz;
+  const v = async () => (await k.state()).run;
+  assert.deepEqual((await v()).lens.filter((x) => x != null), [4, 3, 6]);
+  assert.equal((await k.tryLock('local', 0, p.ans[0])).right, true);
+  assert.equal((await k.act('local', 'sticks', { pull: [p.ans[1][1], p.ans[1][0], p.ans[1][2]] })).right, false);
+  assert.equal((await k.act('local', 'sticks', { pull: p.ans[1] })).right, true);
+  for (const prop of p.charmHide) assert.equal((await k.act('local', 'search', { prop })).got, true);
+  assert.deepEqual((await v()).clue.charm.digits, p.charm);
+  now += 20000;
+  assert.equal((await k.tryLock('local', 2, p.ans[2])).right, true);
+  // A flag in the wrong slot: all fall.
+  const wrongSlot = (p.ans[3][0] + 1) % 5;
+  assert.equal((await k.act('local', 'flag', { i: 0, slot: wrongSlot })).fell, true);
+  for (let i = 0; i < 5; i++) { now += 1000; await k.act('local', 'flag', { i, slot: p.ans[3][i] }); }
+  assert.ok((await v()).done & 8, 'five flags within the solo time');
+  for (const prop of p.moved) await k.act('local', 'search', { prop });
+  assert.ok((await v()).done & 16);
+  assert.equal((await k.tryLock('local', 5, p.ans[5])).right, true);
+  assert.equal((await k.act('local', 'bell', { counts: p.fan })).right, true);
+  assert.equal((await k.act('local', 'search', { prop: p.shoe })).key, 'diary');
+  assert.equal((await k.act('local', 'name', { blocks: [...p.name].map(R.jamo) })).right, true);
+  assert.equal((await k.act('local', 'stand')).error, 'stage', 'not before the candles');
+  assert.equal((await k.act('local', 'candles', { order: [...p.ans[9]].reverse() })).right, false);
+  assert.equal((await k.act('local', 'candles', { order: p.ans[9] })).right, true);
+  const end = await k.act('local', 'stand');
+  assert.equal(end.open, true);
+  assert.equal((await v()).state, 'clear');
+});
+
+test('shaman: a team must plant the flags with more than one hand, and all stand on the circle', () => {
+  const p = R.makePuzzle(seeded(4));
+  const g = (extra, me, now) => ({ done: 7, extra, me, n: 2, now });
+  let extra = {};
+  for (let i = 0; i < 5; i++) extra = R.act(p, g(extra, 0, 100 + i), 'flag', { i, slot: p.ans[3][i] }).extra;
+  const one = R.act(p, g(extra, 0, 200), 'flag', { i: 4, slot: p.ans[3][4] });
+  assert.equal(one.open, false, 'one member alone is not the team');
+  const two = R.act(p, g(one.extra, 1, 300), 'flag', { i: 2, slot: p.ans[3][2] });
+  assert.equal(two.open, true);
+  const late = R.act(p, g(extra, 1, 100 + 6000), 'flag', { i: 2, slot: p.ans[3][2] });
+  assert.equal(late.open, false, 'too slow');
+  const sg = (extra, me) => ({ done: 511, extra: { lit: true, ...extra }, me, n: 3, now: 1000 });
+  let e = R.act(p, sg({}, 0), 'stand').extra;
+  e = R.act(p, sg(e, 1), 'stand').extra;
+  assert.equal(R.act(p, sg(e, 1), 'stand').open, false);
+  assert.equal(R.act(p, sg(e, 2), 'stand').open, true);
+});
+
+test('shaman: alone I see every piece; in a team they are dealt out', () => {
+  const p = R.makePuzzle(seeded(11));
+  const solo = R.cluesFor(p, ALL, 0, 1);
+  assert.ok(solo.notes.every(Boolean) && solo.shrine.generals && solo.shrine.north != null && solo.fan);
+  assert.ok(solo.diary.pages.every(Boolean) && solo.born.lines.every((x) => x != null));
+  for (const n of [2, 3, 4]) {
+    const views = Array.from({ length: n }, (_, me) => R.cluesFor(p, ALL, me, n));
+    for (let i = 0; i < 4; i++) assert.equal(views.filter((v) => v.notes[i]).length, 1);
+    assert.equal(views.filter((v) => v.fan).length, 1);
+    assert.ok(!views.some((v) => v.shrine.generals && v.shrine.north != null), 'painting and compass in different hands');
+  }
+});
+
+test('shaman: nothing of a puzzle not reached is shown', () => {
+  const p = R.makePuzzle(seeded(5));
+  assert.deepEqual(Object.keys(R.cluesFor(p, 0, 0, 1)).sort(), ['calendar', 'found', 'notes']);
+  const mid = R.cluesFor(p, 1 | 2 | 4 | 8, 0, 1, { extra: { found: [p.moved[1]] } });
+  assert.equal(mid.slip.month, p.slip.month);
+  assert.equal(mid.slip.day, null);
+  assert.equal(mid.diary, undefined);
+  assert.equal(mid.born, undefined);
+});
+
+test('shaman: what each puzzle needs first', () => {
+  const ready = (done, k) => !((done >> k) & 1) && (done & R.NEED[k]) === R.NEED[k];
+  assert.ok(ready(0, 0) && !ready(0, 1));
+  assert.ok(ready(15, 4) && ready(15, 6), 'after the flags: the dark and the fan, either first');
+  assert.ok(!ready(15 | 64, 8) && ready(15 | 16 | 32 | 64 | 128, 8));
+  assert.ok(ready(511, 9));
+  assert.equal(R.NEED.length, R.PUZZLES);
+});
+
+test('shaman: jamo round trip', () => {
+  for (const s of ['명', '월', '금', '옥', '수']) assert.equal(R.compose(R.jamo(s)), s);
+  assert.deepEqual(R.jamo('명'), ['ㅁ', 'ㅕ', 'ㅇ']);
+  assert.deepEqual(R.SI_START.slice(0, 2), [23, 1]);
+  assert.equal(R.SI_START[6], 11);
+});
+
+test('shaman room: every thing to look into stands apart, and every puzzle prop is there', async () => {
+  const { SHAMAN_LAYOUT: L } = await import('../src/core/escape-shaman.js');
+  const ids = L.props.map((p) => p.id);
+  assert.equal(new Set(ids).size, ids.length);
+  for (const id of [...R.CHARM_PROPS, ...R.MOVE_PROPS, ...R.SHOE_SPOTS, 'fortuneTable', 'sticks', 'wardrobe', 'shrineDoor', 'compass', 'flags', 'generals', 'bell', 'chest', 'diary', 'tablet', 'altar', 'mirror', 'circle', 'gate']) assert.ok(ids.includes(id), id);
+  for (let i = 0; i < L.props.length; i++) for (let j = i + 1; j < L.props.length; j++) {
+    const a = L.props[i], c = L.props[j];
+    assert.ok(Math.hypot(a.x - c.x, a.z - c.z) >= 1.05, `${a.id} and ${c.id} too close`);
+  }
+});
