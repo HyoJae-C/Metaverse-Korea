@@ -11,7 +11,7 @@
 // the room: core/escape-press.js.
 //
 // Downloaded when you walk into the escape café.
-import * as THREE from 'three';
+import { Group, Mesh, MeshBasicMaterial, OctahedronGeometry } from 'three';
 import { t, addStrings, getLanguage } from '../core/i18n.js';
 import { won } from '../core/money.js';
 import { newOpId } from '../core/wallet.js';
@@ -1037,7 +1037,7 @@ export function createEscapeRoom(game) {
   // yellow marker floats over each, seen from across the room and through
   // the furniture.
   let marks = null, marked = '';
-  const markGeo = new THREE.OctahedronGeometry(0.17), markMat = new THREE.MeshBasicMaterial({ color: '#ffd43b', depthTest: false, transparent: true, opacity: 0.95 });
+  const markGeo = new OctahedronGeometry(0.17), markMat = new MeshBasicMaterial({ color: '#ffd43b', depthTest: false, transparent: true, opacity: 0.95 });
   function markGlow() {
     const scene = inside() ? game.interior.scene : null, L = room()?.layout;
     const ids = scene && L ? [...glow].sort() : [], key = ids.join(',') + (scene ? '' : '-');
@@ -1045,11 +1045,11 @@ export function createEscapeRoom(game) {
     marked = key;
     if (!ids.length) return;
     if (!marks) {
-      marks = new THREE.Group();
+      marks = new Group();
       for (const id of ids) {
         const q = L.props.find((x) => x.id === id);
         if (!q) continue;
-        const m = new THREE.Mesh(markGeo, markMat);
+        const m = new Mesh(markGeo, markMat);
         m.renderOrder = 999;
         m.scale.y = 1.5;
         m.userData.y = (game.interior.floorAt?.(q.x, q.z) || 0) + 2.05;
