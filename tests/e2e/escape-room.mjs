@@ -265,8 +265,11 @@ try {
   await page.mouse.down();
   await page.mouse.move(lv.x + lv.width * 0.5, lv.y + lv.height * 0.95, { steps: 8 });
   await page.mouse.up();
-  await page.waitForFunction(() => /\d/.test(__mk.escape.count || ''), null, { timeout: 5000 });
-  await shot('lever-count');
+  // (The levers are not timed: the panel closes, and nothing counts down.)
+  await page.waitForFunction(() => !__mk.escape.viewing, null, { timeout: 5000 });
+  await page.waitForTimeout(600);
+  if (/\d/.test(await page.evaluate(() => __mk.escape.count || ''))) throw new Error('the levers still count down');
+  await shot('lever-pulled');
   await actAt(L.levers[1].x - 1, L.levers[1].z, '🕹️');
   await page.click('.esc-panel .esc-btns .primary');
   await until(128);

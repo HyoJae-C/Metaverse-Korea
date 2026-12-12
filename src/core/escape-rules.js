@@ -23,7 +23,7 @@
 //
 // Not in the first download: it comes with game/escape-room.js.
 
-export const ESCAPE = { fee: 5000, mins: 25, hints: 6, max: 4, waitMs: 2000, leverMs: 3000, soloLeverMs: 15000 };
+export const ESCAPE = { fee: 5000, mins: 25, hints: 6, max: 4, waitMs: 2000, leverMs: 3000, soloLeverMs: 600000 };
 // The Seongsu room's words: English and the language in use only (zht reads zh).
 const SEONGSU_LANGS = ['en', 'ko', 'ja', 'zh', 'es', 'fr', 'id', 'th', 'vi', 'pt', 'ar'];
 function seongsuWords(lang) {

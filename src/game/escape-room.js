@@ -765,8 +765,8 @@ export function createEscapeRoom(game) {
     const d = await call((k) => k.lever(r.id, i));
     if (d.error) { if (d.error !== 'stage') oops(d.error); refresh(); return; }
     if (d.open) { endCount(); refresh(); return true; }
-    game.toast(t('escape.leverSolo', { n: Math.round((d.ms || 3000) / 1000) }));
-    countdown(d.ms || 3000);
+    game.toast(t('escape.leverSolo'));
+    if ((d.ms || 3000) < NO_HURRY_MS) countdown(d.ms || 3000); // (a real limit is always counted down on the screen)
     return true;
   }
   // A step of running the press: done by hand on the thing's close-up
@@ -795,9 +795,12 @@ export function createEscapeRoom(game) {
     else loadCloseup();
     const btns = el('div', 'esc-btns');
     if (!down) btns.append(button('primary', '🕹️ ' + t('escape.lever'), go));
-    panel.append(hint(t('escape.leverHow1', { n: Math.round(ESCAPE.soloLeverMs / 1000) })), btns);
+    panel.append(hint(t('escape.leverHow1')), btns);
   }
-  // The seconds left to pull the other lever, large over the room.
+  // The seconds left to pull the other lever, large over the room. The levers
+  // are not timed any more (Yozi 2026-12-12: no limits in seconds): the
+  // server's window is minutes long, and such a window is not counted.
+  const NO_HURRY_MS = 60000;
   let countEl = null, countTimer = 0;
   function countdown(ms) {
     endCount();
