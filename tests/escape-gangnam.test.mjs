@@ -200,7 +200,7 @@ test('the room brings its own words, in every language, for every thing to look 
   const keys = Object.keys(STRINGS.en);
   for (const l of langs) assert.deepEqual(Object.keys(STRINGS[l]), keys, l);
   for (const q of GANGNAM_LAYOUT.props) assert.ok(STRINGS.en['escape.gangnam.prop.' + q.id], q.id);
-  for (const k of ['intro.name', 'intro.line', 'story', 'puz.10', 'hint.how.10', 'item.painting', 'ui.together', 'done.10']) assert.ok(STRINGS.en['escape.gangnam.' + k], k);
+  for (const k of ['intro.name', 'intro.line', 'story', 'puz.10', 'hint.how.10', 'item.painting', 'ui.togetherSolo', 'brief', 'done.10']) assert.ok(STRINGS.en['escape.gangnam.' + k], k);
   assert.ok(GANGNAM_LAYOUT.props.some((q) => q.id === 'board'), 'the record board in the lobby');
   assert.ok(EN['escape.gangnam.title'] && !EN['escape.gangnam.story'], 'only the title is in the first download');
 });

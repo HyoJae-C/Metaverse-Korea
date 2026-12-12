@@ -50,8 +50,7 @@ const SHAPE = { circle: '●', triangle: '▲', square: '■', diamond: '◆', s
 const THING = ['🍎', '🐟', '⭐', '🌸']; // (what each small painting has in it, frame by frame)
 const PALETTE = ['#c0392b', '#e67e22', '#f1c40f', '#27ae60', '#16a085', '#2980b9', '#8e44ad', '#7f5539', '#2c2c2c']; // 1-9, as on the lab's colour chart
 // A swatch light enough that white text on it can't be read.
-// Yozi 2026-12-12: no move needs a second person and no clue is dealt out; a team plays as one alone does.
-const TEAM = false;
+// (Yozi 2026-12-12: no move needs a second person and no clue is dealt out; a team plays as one alone does.)
 const light = (hex) => { const n = parseInt(hex.slice(1), 16); return ((n >> 16) * 299 + ((n >> 8) & 255) * 587 + (n & 255) * 114) / 1000 > 150; };
 // A lanyard colour as a card's border; a white one gets a dark rim so it shows on the white card.
 const lanyard = (d, color, w) => { d.style.borderColor = COLOR[color]; d.style.borderWidth = w + 'px'; if (color === 'white') d.style.boxShadow = '0 0 0 2px #6a6560, inset 0 0 0 2px #6a6560'; };
@@ -117,11 +116,11 @@ export function createUi(api) {
     const now = Date.now();
     const box = el('div', 'gn-press');
     labels.forEach((label, i) => {
-      const fresh = s[i] && now - s[i].at < (TEAM ? 3000 : 15000);
+      const fresh = s[i] && now - s[i].at < 15000;
       const b = button(fresh ? 'on' : null, (fresh ? '✋ ' : '') + label, async () => { await doing(what, arg(i)); });
       box.append(b);
     });
-    return [box, hint(TEAM ? T('ui.together') : T('ui.togetherSolo'))];
+    return [box, hint(T('ui.togetherSolo'))];
   }
   // Pick things in order (strips, lot cards): tap to add, ⌫ to take back, ✔ to try.
   function orderPicker(items, draw, onTry) {
@@ -158,8 +157,8 @@ export function createUi(api) {
     const b = clue(r).board;
     if (!b) return [];
     const turns = b.mirrors.map((m) => m.m);
-    const showLight = view === 'screen' || !TEAM || has(r.done, 3);
     const lit = new Map();
+    const showLight = true; // (everyone sees the light where it falls)
     if (showLight) {
       let x = -1, y = b.lamp, d = [1, 0], red = false;
       const at = new Map(b.mirrors.map((m, i) => [`${m.x},${m.y}`, turns[i]]));
@@ -192,7 +191,6 @@ export function createUi(api) {
     edge(-1, b.lamp, '💡', '#fff6c8');
     edge(b.sensor[0], b.sensor[1], has(r.done, 3) || (showLight && traceLight({ ...b, mirrors: b.mirrors }, turns).hit) ? '🟢' : '🔴', '#1d1c1f');
     const out = [grid];
-    if (!showLight) out.push(hint('🌑 ' + T('ui.dark')));
     return out;
   }
   // The five paintings on the rack (once the light opened it).
@@ -311,7 +309,7 @@ export function createUi(api) {
       if (has(r.done, 10) || s.onStage) return [hint('📦 → 🖼️ ✓')];
       if (!api.ready(10)) return [hint('📦')]; // (empty: what goes in it is the hint's to say)
       if (!s.packed) return [button('primary', '🖼️📜🔖 → 📦 ' + T('ui.pack'), () => doing('pack'))];
-      return together(r, 'p10', 'lift', TEAM ? ['⬅️ ' + T('ui.lift'), T('ui.lift') + ' ➡️'] : ['🛒 ' + T('ui.cart'), '➡️ ' + T('ui.push')]);
+      return together(r, 'p10', 'lift', ['🛒 ' + T('ui.cart'), '➡️ ' + T('ui.push')]);
     },
   };
   function crateLabel(r, i) {
@@ -339,16 +337,16 @@ export function createUi(api) {
     const set = (d) => { v = Math.max(min, Math.min(max, v + d)); dialValue[spot] = v; read.textContent = `${icon} ${v}${unit}`; api.typing(true); };
     const btns = el('div', 'esc-btns');
     btns.append(button(null, '◀', () => set(-step)), button(null, '▶', () => set(step)));
-    const pressed = s.p1?.[spot] && Date.now() - s.p1[spot].at < (TEAM ? 3000 : 15000);
+    const pressed = s.p1?.[spot] && Date.now() - s.p1[spot].at < 15000;
     const go = button(pressed ? 'primary on' : 'primary', (pressed ? '✋ ' : '') + '🔒 ' + T('ui.setDial'), async () => {
       const d = await api.act('dial', { spot, value: v });
       if (d.wrong) api.toast('❌ ' + T('ui.dialWrong'));
-      else if (!d.open && !d.error) api.toast('✋ ' + (TEAM ? T('ui.waitOther') : T('ui.otherDial')));
+      else if (!d.open && !d.error) api.toast('✋ ' + T('ui.otherDial'));
       api.typing(false);
       api.redraw();
     });
     btns.append(go);
-    return [read, btns, hint(TEAM ? T('ui.together') : T('ui.togetherSolo'))];
+    return [read, btns, hint(T('ui.togetherSolo'))];
   }
 
   // Where each puzzle's things are (hints: ✨ on them).
@@ -386,7 +384,7 @@ export function createUi(api) {
       b.set({
         open: { front: me.z > b.layout.walls[0] - 0.9, vault: has(d, 1), lab: has(d, 0), stage: has(d, 5) },
         racks: has(d, 3), board: c.board || null, turns: c.board ? c.board.mirrors.map((m) => m.m) : null,
-        beam: !TEAM || has(d, 3), safe: has(d, 9), crate: !!c.state?.onStage || has(d, 10), out: has(d, 10),
+        beam: true, safe: has(d, 9), crate: !!c.state?.onStage || has(d, 10), out: has(d, 10),
       });
     },
     // Getting out: the gavel's third stroke, the stage lights up with the crate on it, then the result.
@@ -425,7 +423,7 @@ export function createUi(api) {
     models: MODELS,
     closeup(id, r, playing) {
       const d = r?.done || 0, st = clue(r).state || {};
-      const fresh = (key) => { const p = st[key] || {}, w = TEAM ? 3000 : 15000; return p[0] && Date.now() - p[0].at < w ? 1 : 0; }; // (a second hand takes the other spot)
+      const fresh = (key) => { const p = st[key] || {}, w = 15000; return p[0] && Date.now() - p[0].at < w ? 1 : 0; }; // (a second hand takes the other spot)
       const c = clue(r);
       Object.assign(live, { frames: c.frames || null, badges: c.badges || null, squares: c.restore?.squares || null, board: c.board || null });
       if (id === 'grid') live.update?.();
