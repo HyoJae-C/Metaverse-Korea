@@ -110,6 +110,19 @@ export function createUi(api) {
   const row = (...kids) => { const d = el('div', 'gn-row'); d.append(...kids); return d; };
   // A move, then the panel drawn again.
   const doing = async (what, arg) => { const d = await api.act(what, arg); api.redraw(); return d; };
+  // A pressed side shows the seconds it still holds (Yozi 2026-12-12: a limit
+  // nobody shows is the worst kind), and lets go on the screen when they run out.
+  function counting(b, label, until) {
+    const tick = () => {
+      if (!b.isConnected) return;
+      const ms = until - Date.now();
+      if (ms <= 0) { api.redraw(); return; }
+      b.textContent = `${label} · ⏱ ${Math.ceil(ms / 1000)}`;
+      setTimeout(tick, 250);
+    };
+    b.textContent = `${label} · ⏱ ${Math.ceil(Math.max(0, until - Date.now()) / 1000)}`;
+    setTimeout(tick, 250);
+  }
   // Two places to press together (a team: two people within 3 s; alone: within 15 s).
   function together(r, key, what, labels, arg = (i) => ({ spot: i })) {
     const s = clue(r).state?.[key] || {};
@@ -118,6 +131,7 @@ export function createUi(api) {
     labels.forEach((label, i) => {
       const fresh = s[i] && now - s[i].at < 15000;
       const b = button(fresh ? 'on' : null, (fresh ? '✋ ' : '') + label, async () => { await doing(what, arg(i)); });
+      if (fresh) counting(b, '✋ ' + label, s[i].at + 15000);
       box.append(b);
     });
     return [box, hint(T('ui.togetherSolo'))];
@@ -345,6 +359,7 @@ export function createUi(api) {
       api.typing(false);
       api.redraw();
     });
+    if (pressed) counting(go, '✋ 🔒 ' + T('ui.setDial'), s.p1[spot].at + 15000);
     btns.append(go);
     return [read, btns, hint(T('ui.togetherSolo'))];
   }
