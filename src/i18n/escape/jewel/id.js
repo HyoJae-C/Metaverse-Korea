@@ -2,6 +2,7 @@
 export default {
   "escape.jewel.intro.name": "Bulan Seoul",
   "escape.jewel.intro.line": "Besok galeri memamerkan berliannya, Bulan Seoul. Malam ini berlian itu pergi bersama kita. Khusus tim 2–4 orang: satu harimau masuk, para murai tinggal di mobil van.",
+  "escape.jewel.started": "Timmu sudah mulai! Bayar di pintu depan (atau pintu dalam) dan keluar bersama mereka.",
   "escape.jewel.brief": "Sekarang pukul 2 dini hari. Pukul 10 pagi, aula kedua galeri memamerkan permata terbaik Seoul, Bulan Seoul, untuk pertama kalinya; malam ini satu-satunya kesempatan. Seorang penjaga berkeliling membawa senter. Harimau masuk sendirian, mengambil permata, dan meninggalkan gulungan lukisan murai dan harimau di tempatnya. Para murai tinggal di van di luar, memecahkan sandi serta membuka kamera dan lift. Kembalilah ke van membawa permata sebelum penjaga datang. Khusus tim 2–4 orang.",
   "escape.jewel.story": "Murai dan harimau, persis seperti lukisan lama itu. Di lemari kaca kini tergantung sebuah gulungan lukisan, dan Bulan Seoul sedang dalam perjalanan pulang.",
   "escape.jewel.team": "Pekerjaan ini butuh tim 2–4 orang.",
