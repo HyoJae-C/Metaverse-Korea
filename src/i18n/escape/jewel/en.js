@@ -2,6 +2,7 @@
 export default {
   "escape.jewel.intro.name": "The Moon of Seoul",
   "escape.jewel.intro.line": "Tomorrow the gallery shows its diamond, the Moon of Seoul. Tonight it leaves with you. Teams of 2 to 4 only: one tiger goes inside, the magpies stay in the van.",
+  "escape.jewel.brief": "It is 2 in the morning. At 10 the gallery's second hall shows Seoul's finest jewel, the Moon of Seoul, for the first time; tonight is the only chance. One guard walks the halls with a torch. The tiger goes in alone, takes the stone and leaves the magpie-and-tiger scroll in its place. The magpies stay in the van outside, breaking codes and opening cameras and the lift. Be back in the van with the stone before the guard comes round. Teams of 2 to 4 only.",
   "escape.jewel.story": "A magpie and a tiger, like the old painting. The glass case holds a scroll now, and the Moon of Seoul is on its way home.",
   "escape.jewel.team": "This job needs a team of 2 to 4.",
   "escape.jewel.puz.0": "The staff locker",

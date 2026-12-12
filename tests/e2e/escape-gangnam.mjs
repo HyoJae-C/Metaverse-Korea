@@ -116,6 +116,8 @@ try {
   await look('dial-temp');
   for (let v = 18; v < crate.temp; v++) await page.click('.esc-panel .esc-btns button:text-is("▶")');
   await page.click('.esc-panel .esc-btns .primary');
+  // (no seconds to beat: the pressed dial stays pressed while I walk to the other and set it)
+  await page.waitForTimeout(16500);
   await look('dial-hum');
   for (let v = 40; v < c.hum; v += 5) await page.click('.esc-panel .esc-btns button:text-is("▶")');
   await page.click('.esc-panel .esc-btns .primary');

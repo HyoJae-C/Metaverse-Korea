@@ -9,7 +9,7 @@
 // supabase/129_escape_jewel.sql).
 //
 // Downloaded when you walk into the gallery's second hall, with the rules.
-import { DIRS, GRID, TOP, WEIGHTS, WAVE_MS, SWAP_MS, WIRES, crossed, guardX, has, hhmm, ready, waveNow } from '../core/escape-jewel-rules.js';
+import { DIRS, GRID, TOP, WEIGHTS, WAVE_MS, SWAP_MS, LURE_MS, JEWEL, WIRES, crossed, guardX, has, hhmm, ready, waveNow } from '../core/escape-jewel-rules.js';
 import { cellAt, inShade, drawScroll } from '../core/escape-jewel.js';
 import { MODELS } from './escape-jewel-closeup.js';
 
@@ -44,6 +44,10 @@ button.jw-card.on { background: #1c2540; color: #ffe27a; border-color: #1c2540; 
 .jw-pad button.down { background: #c0392b; } .jw-pad button.up { background: #56617f; }
 .jw-bar { height: 16px; border-radius: 999px; background: #e2dccf; overflow: hidden; margin: 8px 0; }
 .jw-bar i { display: block; height: 100%; background: #c0392b; width: 100%; }
+.jw-left { text-align: center; font-weight: 900; font-size: 22px; color: #c0392b; font-variant-numeric: tabular-nums; }
+.jw-chips { position: fixed; left: 50%; top: 112px; transform: translateX(-50%); z-index: 30; display: flex; gap: 8px; pointer-events: none; }
+.jw-chips span { background: rgba(10, 12, 20, .82); color: #fff; border: 2px solid #f5c518; border-radius: 999px; padding: 4px 12px; font-weight: 900; font-size: 16px; font-variant-numeric: tabular-nums; }
+.jw-chips span.low { border-color: #ff5a4a; color: #ffd0ca; }
 .jw-news { position: fixed; inset: 0; z-index: 4100; background: #0b1020; color: #fff; display: grid; grid-template-rows: auto 1fr auto; font-family: inherit; animation: jw-fade .5s ease-out; }
 @keyframes jw-fade { from { opacity: 0; } }
 .jw-news header { display: flex; align-items: center; gap: 10px; padding: 10px 16px; background: #14204a; font-weight: 900; letter-spacing: .06em; }
@@ -87,9 +91,9 @@ export function createUi(api) {
   const card = (text, small) => { const d = el('div', 'jw-card'); d.append(text instanceof Node ? text : document.createTextNode(text)); if (small) d.append(el('small', null, small)); return d; };
   const story = (k, o) => el('p', 'esc-story', T(k, o));
   const tig = (c) => c.role === 'tiger' || c.role === 'both', mag = (c) => c.role === 'magpie' || c.role === 'both';
-  let level = 1, hand = null, lastW = '', lastSig = 0, sigEl = null, sigTimer = 0, litSince = 0, catching = false, lastRun = null, suit = false;
+  let level = 1, hand = null, lastW = '', lastSig = 0, sigEl = null, sigTimer = 0, litSince = 0, catching = false, lastRun = null, suit = false, chipsEl = null, chipsT = 0, lureEnd = 0, wasLured = false, lockUntil = 0;
   let picks = { wires: [], weights: [], sw: [] }, termLog = [], termHist = [], grabUntil = 0;
-  const reset = () => { level = 1; hand = null; lastW = ''; lastSig = 0; picks = { wires: [], weights: [], sw: [] }; termLog = []; termHist = []; grabUntil = 0; suit = false; try { suit = sessionStorage.getItem('mk.jw.suit') === String(lastRun); } catch { /* storage blocked */ } };
+  const reset = () => { level = 1; hand = null; lastW = ''; lastSig = 0; picks = { wires: [], weights: [], sw: [] }; termLog = []; termHist = []; grabUntil = 0; lureEnd = 0; wasLured = false; lockUntil = 0; suit = false; try { suit = sessionStorage.getItem('mk.jw.suit') === String(lastRun); } catch { /* storage blocked */ } };
   // A widget that draws itself every frame for as long as it is on the page.
   const live = (node, draw) => { const loop = () => { if (!node.isConnected) return; draw(); requestAnimationFrame(loop); }; requestAnimationFrame(() => requestAnimationFrame(loop)); draw(); return node; };
   const canvas = (w, h, shown = w) => { const c = el('canvas', 'jw-cv'); c.width = w; c.height = h; c.style.width = shown + 'px'; return c; };
@@ -177,6 +181,7 @@ export function createUi(api) {
       if (d.error === 'wait') { say('bad', 'LOCKED · wait'); return; }
       if (d.error) { say('bad', d.error === 'role' ? 'ERROR: this console is not yours' : 'ERROR: ' + d.error); return; }
       const [cls, text] = OUT[d.out] || OUT.unknown;
+      if (d.out === 'denied' || d.out === 'trace') lockUntil = api.now() + LOCK_MS;
       say(cls, '  ' + text);
       game.sfx?.[cls === 'ok' ? 'reveal' : cls === 'bad' ? 'bump' : 'pop']?.();
     }
@@ -495,8 +500,9 @@ export function createUi(api) {
     if (Date.now() < grabUntil) {
       const bar = el('div', 'jw-bar'), fill = el('i');
       bar.append(fill);
-      live(bar, () => { fill.style.width = Math.max(0, (grabUntil - Date.now()) / SWAP_MS) * 100 + '%'; });
-      return [bar, button('primary', '👝 ' + T('ui.putPouch'), async () => {
+      const left = el('div', 'jw-left');
+      live(bar, () => { const ms = Math.max(0, grabUntil - Date.now()); fill.style.width = (ms / SWAP_MS) * 100 + '%'; left.textContent = '⏱ ' + (ms / 1000).toFixed(1); });
+      return [left, bar, button('primary', '👝 ' + T('ui.putPouch'), async () => {
         grabUntil = 0;
         const d = await api.act('pouch', {});
         if (d.right) { game.sfx?.reveal?.(); api.toast('💎 ' + T('ui.gotGem')); } else if (!d.error) { game.sfx?.bump?.(); api.toast('🚨 ' + T(d.why === 'late' ? 'ui.late' : 'ui.seen')); }
@@ -570,11 +576,35 @@ export function createUi(api) {
     return api.inspect(p, zone);
   }
 
+  const LOCK_MS = JEWEL.lockMs;
+  // Every limit that is running, counted down on the screen (Yozi 2026-12-12:
+  // a limit nobody shows is the worst kind): the dark corridor, the guard
+  // away at the phone, the stone off its stand, the locked keyboard.
+  // (The guard's return is counted from when his lamp went green here: the
+  // server tells only away or not, so it starts a second short to be safe.)
+  function chips(c) {
+    const now = c ? api.now() : 0, list = [];
+    if (c) {
+      if (c.lured && !wasLured) lureEnd = c.role === 'both' ? now + 10000 - (now % 10000) : now + LURE_MS - 1000;
+      wasLured = !!c.lured;
+      if (c.lure > now) lureEnd = c.lure; // (the magpies' console knows the very moment)
+      if (c.dark > now) list.push(['🌑', c.dark - now]);
+      if (c.lured && lureEnd > now) list.push(['📞', lureEnd - now]);
+      if (grabUntil > Date.now()) list.push(['💎', grabUntil - Date.now()]);
+      if (mag(c) && lockUntil > now) list.push(['⌨️🔒', lockUntil - now]);
+    }
+    if (!list.length) { chipsEl?.remove(); chipsEl = null; return; }
+    if (!chipsEl?.isConnected) { chipsEl = el('div', 'jw-chips'); document.body.append(chipsEl); }
+    clearTimeout(chipsT);
+    chipsT = setTimeout(() => { chipsEl?.remove(); chipsEl = null; }, 1500); // (gone with the room, if nothing draws it again)
+    chipsEl.replaceChildren(...list.map(([icon, ms]) => el('span', ms < 3000 ? 'low' : null, `${icon} ${Math.ceil(ms / 1000)}s`)));
+  }
   // What the room shows.
   function dress(b, r, { playing, now }) {
     if (!b?.set) return;
     if (r?.id !== lastRun) { lastRun = r?.id; reset(); }
     const c = playing && r?.clue;
+    chips(c || null);
     if (!c) { level = 1; b.set({ open: r?.state === 'clear' ? { staff: true, security: true, lobby: true, hall: true, dock: true } : {}, tiger: false, level: 1, hang: null, rope: null, guard: null, beams: [], cells: null, smoke: false, lift: 0, cut: r?.state === 'clear', gem: r?.state !== 'clear', pouch: r?.state === 'clear', scroll: r?.state === 'clear', shutter: r?.state === 'clear', switches: [], calm: null, lured: null, masked: false }); return; }
     const D = r.done, T_ = tig(c), t = api.now();
     const hang = T_ && c.w ? c.w : null, key = hang ? `${hang.x},${hang.z},${hang.h}` : '';

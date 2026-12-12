@@ -2,6 +2,7 @@
 export default {
   "escape.jewel.intro.name": "A Lua de Seul",
   "escape.jewel.intro.line": "Amanhã a galeria expõe o seu diamante, a Lua de Seul. Esta noite ele sai conosco. Só equipes de 2 a 4: um tigre entra, as pegas ficam na van.",
+  "escape.jewel.brief": "São 2 da manhã. Às 10, a segunda sala da galeria mostra pela primeira vez a joia mais bela de Seul, a Lua de Seul; esta noite é a única chance. Um guarda faz a ronda com uma lanterna. O tigre entra sozinho, tira a pedra e deixa no lugar o rolo da pega e do tigre. As pegas ficam lá fora, na van, quebrando códigos e abrindo câmeras e o elevador. Voltem à van com a pedra antes que o guarda passe. Só para equipes de 2 a 4.",
   "escape.jewel.story": "Uma pega e um tigre, como na pintura antiga. Na vitrine agora está pendurado um rolo pintado, e a Lua de Seul está a caminho de casa.",
   "escape.jewel.team": "Este trabalho precisa de uma equipe de 2 a 4.",
   "escape.jewel.puz.0": "O armário dos funcionários",

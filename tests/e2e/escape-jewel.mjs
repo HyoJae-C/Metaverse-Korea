@@ -243,6 +243,9 @@ try {
   await until(256);
 
   // 9 The swap while the guard is away, inside three seconds; then the scroll.
+  // (while the guard is away, the seconds he stays away are counted down on the screen)
+  await page.waitForFunction(() => /📞 \d+s/.test(document.querySelector('.jw-chips')?.textContent || ''), null, { timeout: 30000 }).catch(() => { throw new Error('no countdown while the guard is away'); });
+  await shot('lure-count');
   // (the guard's being away is read from the last poll, so it can end under my hand: caught costs 30 s, then again)
   for (let go = 0; ; go++) {
     await page.waitForFunction(() => { const r = __mk.escape.state.run; return r.clue.lured && (Date.now() % 10000) < 4000; }, null, { timeout: 60000 });
