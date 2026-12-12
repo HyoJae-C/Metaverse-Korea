@@ -89,10 +89,10 @@ declare
   o jsonb;
 begin
   o := jsonb_build_object('n', n, 'decoy', p -> 'decoy', 'tags', p -> 'tags',
-    'shelf', case when d & 1 = 1 then p -> 'shelf' else public.escape_deal(p -> 'shelf', n, me, away) end);
+    'shelf', p -> 'shelf');
   if d & 1 = 1 then
     o := o || jsonb_build_object('register', coalesce((ex ->> 'register')::boolean, false));
-    if coalesce((ex ->> 'register')::boolean, false) then o := o || jsonb_build_object('receipt', public.escape_deal(p -> 'receipt', n, me, away)); end if;
+    if coalesce((ex ->> 'register')::boolean, false) then o := o || jsonb_build_object('receipt', p -> 'receipt'); end if;
   end if;
   -- The coins can be found from the start (Yozi 2026-12-11).
   o := o || jsonb_build_object(
@@ -100,18 +100,18 @@ begin
     'looked', coalesce(ex -> 'found', '[]'));
   if d & 2 = 2 then
     o := o || jsonb_build_object('pack', p -> 'pack',
-      'order', case when d & 4 = 4 then p -> 'packShapes' else public.escape_deal(p -> 'packShapes', n, me, away) end);
+      'order', p -> 'packShapes');
   end if;
-  -- The three digits: each shown to one member, so a team has to say them out loud.
-  if d & 4 = 4 then o := o || jsonb_build_object('red', case when 0 % n = me or 0 % n = any (away) then p -> 'red' else 'null'::jsonb end); end if;
-  if d & 8 = 8 then o := o || jsonb_build_object('green', case when 1 % n = me or 1 % n = any (away) then p -> 'green' else 'null'::jsonb end); end if;
-  if d & 16 = 16 then o := o || jsonb_build_object('blue', case when 2 % n = me or 2 % n = any (away) then p -> 'blue' else 'null'::jsonb end); end if;
+  -- Everyone in a team sees the same clues (Yozi 2026-12-12).
+  if d & 4 = 4 then o := o || jsonb_build_object('red', p -> 'red'); end if;
+  if d & 8 = 8 then o := o || jsonb_build_object('green', p -> 'green'); end if;
+  if d & 16 = 16 then o := o || jsonb_build_object('blue', p -> 'blue'); end if;
   if d & 32 = 32 then
-    o := o || jsonb_build_object('slip', public.escape_deal(p -> 'target', n, me, away), 'boxes', p -> 'boxes',
+    o := o || jsonb_build_object('slip', p -> 'target', 'boxes', p -> 'boxes',
       'truck', coalesce((ex ->> 'truck')::boolean, false), 'lifted', coalesce(ex -> 'lifted', '[]'), 'tried', coalesce(ex -> 'tried', '[]'));
   end if;
   if d & 64 = 64 then
-    o := o || jsonb_build_object('wiring', public.escape_deal(p -> 'plugs', n, me, away), 'wired', coalesce((ex ->> 'wired')::boolean, false), 'box', p -> 'box');
+    o := o || jsonb_build_object('wiring', p -> 'plugs', 'wired', coalesce((ex ->> 'wired')::boolean, false), 'box', p -> 'box');
   end if;
   if d & 128 = 128 then o := o || jsonb_build_object('placed', coalesce((ex ->> 'placed')::boolean, false)); end if;
   return o;
@@ -171,11 +171,8 @@ begin
     return jsonb_build_object('extra', ex || '{"truck": true}');
   when 'lift' then
     v_i := (arg ->> 'i')::int; v_side := (arg ->> 'side')::int;
-    if d & 32 = 0 or v_i is null or v_i not between 0 and 3 or v_side is null or v_side not in (0, 1) or n <= 1 then return stage; end if;
-    t := public.escape_together(ex, 'lift' || v_i, v_side, me, n, 2, 3000, 3000);
-    return jsonb_build_object('open', t -> 'open', 'extra', jsonb_set(t -> 'extra', '{lifted}',
-      case when (t ->> 'open')::boolean and not coalesce(ex -> 'lifted', '[]') @> to_jsonb(array[v_i])
-           then coalesce(ex -> 'lifted', '[]') || to_jsonb(v_i) else coalesce(ex -> 'lifted', '[]') end));
+    -- No lifting together any more (Yozi 2026-12-12): the hand truck, for a team too.
+    return stage;
   when 'box' then
     v_i := (arg ->> 'i')::int;
     if d & 64 = 64 or d & 32 = 0 or v_i is null or v_i not between 0 and 11 then return stage; end if;
@@ -191,22 +188,14 @@ begin
   when 'lever' then
     v_i := (arg ->> 'i')::int;
     if d & 128 = 128 or d & 64 = 0 or not coalesce((ex ->> 'wired')::boolean, false) or v_i is null or v_i not in (0, 1) then return stage; end if;
-    if n <= 1 then return '{"open": true, "set_done": 128}'; end if;
-    t := public.escape_together(ex, 'lever', v_i, me, n, 2, 3000, 15000);
-    return jsonb_build_object('extra', t -> 'extra', 'open', t -> 'open', 'set_done', case when (t ->> 'open')::boolean then 128 else 0 end);
+    return '{"open": true, "set_done": 128}'; -- (one lever, for a team too)
   when 'place' then
     if d & 64 = 0 then return stage; end if;
     return jsonb_build_object('extra', ex || '{"placed": true}');
   when 'feet' then
-    if d & 256 = 256 or d & 128 = 0 or not coalesce((ex ->> 'placed')::boolean, false) or n <= 1 then return stage; end if;
-    t := public.escape_together(ex, 'feet', me, me, n, n, 5000, 5000);
-    select count(*) into v_on from jsonb_each(t #> '{extra,feet}') e where (e.value ->> 'at')::bigint >= v_now - 5000;
-    return jsonb_build_object('extra', jsonb_set(t -> 'extra', '{feetFirst}', coalesce(ex -> 'feetFirst', to_jsonb(v_now))),
-      'open', t -> 'open', 'on', v_on, 'set_done', case when (t ->> 'open')::boolean then 256 else 0 end);
+    return stage; -- (no standing together any more: the button)
   when 'shutter' then
     if d & 256 = 256 or d & 128 = 0 or not coalesce((ex ->> 'placed')::boolean, false) then return stage; end if;
-    -- A team stands on the footprints; the button alone works for them only after a minute of trying (someone's away).
-    if n > 1 and not (ex ? 'feetFirst' and v_now - (ex ->> 'feetFirst')::bigint >= 60000) then return '{"status": "stage", "feet": true}'; end if;
     return '{"open": true, "set_done": 256}';
   else
     return null;

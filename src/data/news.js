@@ -6,17 +6,17 @@
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
   { d: '2026-12-12', e: '🐶', t: {
-    en: "Seongsu escape room opens: the night before BORI's pop-up. Easy, 20 min, alone or up to 4, on Yeonmujang-gil",
-    ko: "성수 방탈출 오픈: 보리 팝업 오픈 전날 밤. 쉬움, 20분, 혼자서도 4명까지. 연무장길에서",
-    ja: "聖水に脱出ゲーム：BORIのポップアップ開店前夜。かんたん・20分、一人でも4人まで。ヨンムジャン通りで",
-    zh: "圣水新密室：BORI快闪店开张前夜。简单，20分钟，一人或最多4人。在练武场街",
-    es: "Sala de escape en Seongsu: la noche antes del pop-up de BORI. Fácil, 20 min, solo o hasta 4",
-    fr: "Escape game à Seongsu : la veille du pop-up BORI. Facile, 20 min, seul ou jusqu'à 4",
-    id: "Escape room Seongsu: malam sebelum pop-up BORI buka. Mudah, 20 menit, sendiri atau sampai 4",
-    th: "ห้องหลบหนีใหม่ที่ซองซู: คืนก่อนป๊อปอัป BORI เปิด ง่าย 20 นาที เล่นคนเดียวหรือได้ถึง 4 คน",
-    vi: "Phòng thoát hiểm Seongsu: đêm trước khi pop-up BORI mở. Dễ, 20 phút, một mình hoặc tới 4 người",
-    pt: "Sala de escape em Seongsu: a noite antes da pop-up da BORI. Fácil, 20 min, sozinho ou até 4",
-    ar: "غرفة هروب جديدة في سونغسو: الليلة التي تسبق افتتاح متجر BORI المؤقت. سهلة، 20 دقيقة، وحدك أو حتى 4",
+    en: "Seongsu escape room: 9:40, the golden BORI is gone and the pop-up opens at 10. Easy, 20 min, alone or up to 4",
+    ko: "성수 방탈출: 9시 40분, 10시 오픈인데 황금 보리가 사라졌다! 쉬움, 20분, 혼자서도 4명까지",
+    ja: "聖水の脱出ゲーム：9時40分、10時開店なのにゴールデンBORIが消えた！かんたん・20分・1〜4人",
+    zh: "圣水密室：9点40分，10点开业，黄金BORI却不见了！简单，20分钟，1到4人",
+    es: "Sala de escape en Seongsu: 9:40, abre a las 10 y el BORI dorado no está. Fácil, 20 min, de 1 a 4",
+    fr: "Escape game à Seongsu : 9 h 40, ouverture à 10 h et le BORI doré a disparu. Facile, 20 min, 1 à 4",
+    id: "Escape room Seongsu: pukul 9.40, buka jam 10, BORI emas hilang! Mudah, 20 menit, 1 sampai 4 orang",
+    th: "ห้องหนีซองซู: 9:40 ร้านเปิด 10 โมง แต่ BORI ทองคำหายไป! ง่าย 20 นาที 1–4 คน",
+    vi: "Phòng thoát hiểm Seongsu: 9:40, 10 giờ mở cửa mà BORI vàng biến mất! Dễ, 20 phút, 1–4 người",
+    pt: "Sala de escape em Seongsu: 9h40, abre às 10 e a BORI dourada sumiu! Fácil, 20 min, de 1 a 4",
+    ar: "غرفة هروب سونغسو: الساعة 9:40 والافتتاح في 10 وBORI الذهبي اختفى! سهلة، 20 دقيقة، من 1 إلى 4",
   } },
   { d: '2026-12-12', e: '🗝️', t: {
     en: "Two new escape rooms: the last concert in Hongdae and the night before the auction in Gangnam",

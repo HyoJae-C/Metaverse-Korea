@@ -92,6 +92,12 @@ try {
   await shot('title');
   if (await page.evaluate(() => __mk.me()[1]) >= L.walls[0]) throw new Error('not through the door');
   await page.waitForFunction(() => !document.querySelector('.esc-splash'), null, { timeout: 12000 });
+  // The manager's messages: the story, once the title is gone (Yozi 2026-12-12); a tap closes them.
+  await page.waitForSelector('.ss-brief', { timeout: 5000 });
+  if (!/09:40/.test(await page.textContent('.ss-brief'))) throw new Error('no 9:40 in the story');
+  await shot('brief');
+  await page.click('.ss-brief');
+  if (await page.$('.ss-brief')) throw new Error('the story did not close');
   await page.evaluate(() => __mk.escape.close());
   // The room's own music (when music is on).
   if (!await page.evaluate(() => __mk.music().on)) await page.evaluate(() => document.getElementById('music-btn').click());
@@ -192,16 +198,27 @@ try {
   await until(8);
   // 4 The coins (looked for where they may be), into the gacha, the handle turned.
   const c3 = await clue();
+  let coinShot = false;
   const coinSpots = ['mannequin', 'fitting1', 'fitting2', 'plant', 'bags', 'lockers', 'aprons'];
   for (const id of coinSpots) {
     if ((await clue()).found.length >= 3) break;
     await look(id);
     await page.waitForTimeout(300);
+    if ((await clue()).found.length === 1 && !coinShot) { coinShot = true; await shot('coin-found'); }
   }
   if ((await clue()).found.length !== 3) throw new Error('three coins not found: ' + JSON.stringify((await clue()).found));
+  // The coins are drawn, not written as ₩ (Yozi 2026-12-12).
+  await page.evaluate(() => __mk.escape.close());
+  await page.click('#bag-btn');
+  await page.waitForSelector('.esc-panel .ss-coin', { timeout: 5000 });
+  await shot('coin-bag');
+  await page.evaluate(() => __mk.escape.close());
   await inHand('coins');
+  if (!await page.$('.ss-hand .ss-coin')) throw new Error('no coin drawn in the hand');
   await look('gacha');
+  await shot('coin-hand');
   await useIt();
+  if (await page.locator('.esc-panel .ss-slot .ss-coin').count() !== 3) throw new Error('three coins not drawn in the slots');
   await page.waitForSelector('.esc-panel .ss-knob', { timeout: 5000 });
   await page.locator('.ss-knob').scrollIntoViewIfNeeded();
   const knob = await page.locator('.ss-knob').boundingBox();

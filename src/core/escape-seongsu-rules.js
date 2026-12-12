@@ -91,51 +91,40 @@ export function makePuzzle(rnd = Math.random) {
   };
 }
 
-// What member `me` of n may see now (away: members whose pieces everyone sees).
+// What the team may see now. Everyone sees the same (Yozi 2026-12-12: nothing
+// only for me or only for a friend in a team; all see it together). me/away are
+// kept in the signature for the frame.
 export function cluesFor(p, done, me, n, { away = [], extra = {} } = {}) {
-  const mine = (i) => i % n === me || away.includes(i % n);
-  const deal = (a) => a.map((x, i) => (mine(i) ? x : null));
-  const out = { n, shelf: has(done, 0) ? p.shelf : deal(p.shelf), decoy: p.decoy, tags: p.tags };
+  const out = { n, shelf: p.shelf, decoy: p.decoy, tags: p.tags };
   if (has(done, 0)) out.register = !!extra.register;
-  if (has(done, 0) && extra.register) out.receipt = deal(p.receipt);
+  if (has(done, 0) && extra.register) out.receipt = p.receipt;
   // The coins can be found from the start (Yozi 2026-12-11: a thing looked into
   // early must not turn up empty and then hold what is needed later).
   out.found = (extra.found || []).filter((x) => p.coins.includes(x));
   out.looked = extra.found || [];
   if (has(done, 1)) {
     out.pack = p.pack;
-    out.order = has(done, 2) ? p.packShapes : deal(p.packShapes);
+    out.order = p.packShapes;
   }
-  // The three digits: each shown to one member, so a team has to say them out loud.
-  if (has(done, 2)) out.red = mine(0) ? p.red : null;
-  if (has(done, 3)) out.green = mine(1) ? p.green : null;
-  if (has(done, 4)) out.blue = mine(2) ? p.blue : null;
+  if (has(done, 2)) out.red = p.red;
+  if (has(done, 3)) out.green = p.green;
+  if (has(done, 4)) out.blue = p.blue;
   if (has(done, 5)) {
-    out.slip = deal(p.target);
+    out.slip = p.target;
     out.boxes = p.boxes;
     out.truck = !!extra.truck;
     out.lifted = extra.lifted || [];
     out.tried = extra.tried || [];
   }
-  if (has(done, 6)) { out.wiring = deal(p.plugs); out.wired = !!extra.wired; out.box = p.box; }
+  if (has(done, 6)) { out.wiring = p.plugs; out.wired = !!extra.wired; out.box = p.box; }
   if (has(done, 7)) out.placed = !!extra.placed;
   return out;
 }
 
 const same = (a, b) => Array.isArray(a) && a.length === b.length && a.every((x, i) => String(x) === String(b[i]));
-// Presses close together (as escape-rules.js together(), kept here so this
-// file needs nothing else; the server's is escape_together).
-function together(extra, key, spot, me, n, spots, teamMs, soloMs, now) {
-  const a = { ...(extra?.[key] || {}), [spot]: { at: now, by: me } };
-  const ms = n <= 1 ? soloMs : teamMs;
-  const live = Object.entries(a).filter(([i, v]) => +i >= 0 && +i < spots && v.at >= now - ms);
-  const open = live.length === spots && (n <= 1 || new Set(live.map(([, v]) => v.by)).size === Math.min(spots, n));
-  return { extra: { ...(extra || {}), [key]: a }, open };
-}
-
 // Any move that is not a number lock. g = { done, extra, me, n, now }.
 export function act(p, g, what, arg = {}) {
-  const { done, me, n, now } = g;
+  const { done } = g;
   const ex = g.extra || {};
   const stage = { status: 'stage' };
   const wrong = (ms = MS.wrong) => ({ wrong: true, right: false, lock_ms: ms });
@@ -168,10 +157,7 @@ export function act(p, g, what, arg = {}) {
     case 'lift': {
       const i = Number(arg.i), side = Number(arg.side);
       if (!has(done, 5) || !(i >= 0 && i < TOP_ROW) || !(side === 0 || side === 1)) return stage;
-      if (n <= 1) return stage; // (alone: the hand truck)
-      const tg = together(ex, 'lift' + i, side, me, n, 2, MS.lift, MS.lift, now);
-      const lifted = ex.lifted || [];
-      return { extra: { ...tg.extra, lifted: tg.open && !lifted.includes(i) ? [...lifted, i] : lifted }, open: tg.open };
+      return stage; // (no lifting together any more, Yozi 2026-12-12: the hand truck, for a team too)
     }
     case 'box': {
       const i = Number(arg.i);
@@ -187,23 +173,15 @@ export function act(p, g, what, arg = {}) {
     case 'lever': {
       const i = Number(arg.i);
       if (!ready(done, 7) || !ex.wired || !(i === 0 || i === 1)) return stage;
-      if (n <= 1) return { open: true, set_done: 128 };
-      const tg = together(ex, 'lever', i, me, n, 2, MS.lever, MS.leverSolo, now);
-      return { extra: tg.extra, open: tg.open, set_done: tg.open ? 128 : 0 };
+      return { open: true, set_done: 128 }; // (one lever, for a team too)
     }
     case 'place':
       if (!has(done, 6)) return stage;
       return { extra: { ...ex, placed: true } };
-    case 'feet': {
-      if (!ready(done, 8) || !ex.placed || n <= 1) return stage;
-      const tg = together(ex, 'feet', me, me, n, n, MS.feet, MS.feet, now);
-      const on = Object.values(tg.extra.feet).filter((v) => v.at >= now - MS.feet).length;
-      return { extra: { ...tg.extra, feetFirst: ex.feetFirst || now }, open: tg.open, on, set_done: tg.open ? 256 : 0 };
-    }
+    case 'feet':
+      return stage; // (no standing together any more: the button)
     case 'shutter':
       if (!ready(done, 8) || !ex.placed) return stage;
-      // A team stands on the footprints; the button alone works for them only after a minute of trying (someone's away).
-      if (n > 1 && !(ex.feetFirst && now - ex.feetFirst >= MS.feetGiveUp)) return { status: 'stage', feet: true };
       return { open: true, set_done: 256 };
     default:
       return null;

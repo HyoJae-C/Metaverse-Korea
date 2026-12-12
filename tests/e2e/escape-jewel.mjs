@@ -39,6 +39,7 @@ try {
   await page.waitForFunction(() => __mk.escape.loaded && !!__mk.escape.layout && __mk.escape.roomId === 'jewel', null, { timeout: 20000 });
   await shot('lobby');
   const L = await page.evaluate(() => __mk.escape.layout);
+  if (!await page.evaluate(([x, z]) => __mk.escape.blocked(x, z), [L.doors.entry.x, L.doors.entry.z])) throw new Error('the door from the ticket desk is open before the game');
   await actAt(L.desk.x - 2.4, L.desk.z, '🗝️');
   await page.click('.esc-panel .primary', { timeout: 15000 });
   await page.waitForSelector('.esc-team', { timeout: 10000 });
@@ -52,7 +53,33 @@ try {
   const mins = await page.evaluate(() => Math.round((__mk.escape.state.run.ends_at - Date.now()) / 60000));
   if (mins !== 30) throw new Error('the game should last 30 minutes, not ' + mins);
   const me = await page.evaluate(() => __mk.me());
-  if (Math.hypot(me[0] - L.in.x, me[1] - L.in.z) > 1.5) throw new Error('not set down in the van: ' + me);
+  if (Math.hypot(me[0] - L.in.x, me[1] - L.in.z) > 1.5) throw new Error('not set down by the street door: ' + me);
+  // Where I am set down, and a step each way, is free (a player was stuck at the old spot, by a seat).
+  const blk = (x, z) => page.evaluate(([px, pz]) => __mk.escape.blocked(px, pz), [x, z]);
+  for (const [dx, dz] of [[0, 0], [0.5, 0], [-0.5, 0], [0, 0.5], [0, -0.5]]) if (await blk(L.in.x + dx, L.in.z + dz)) throw new Error('set down against something: ' + [dx, dz]);
+  if (!await blk(L.doors.van.x, L.doors.van.z)) throw new Error('the van room is open to the gallery');
+  for (const q of [L.vanIn, L.alleyAt, L.start]) if (await blk(q.x, q.z)) throw new Error('a landing spot is blocked: ' + JSON.stringify(q));
+  // The other way to the van, walked (no teleport): through the staff room and its side door to the alley.
+  for (const [[ax, az], [bx, bz]] of [[[L.in.x, L.in.z], [0, L.in.z]], [[0, L.in.z], [0, 12.5]], [[0, 12.5], [-8.6, 12.5]], [[-8.6, 12.5], [-8.6, 14.1]], [[-8.6, 14.1], [-11.2, 14.1]], [[-11.2, 14.1], [L.alleyAt.x, L.alleyAt.z]], [[L.alleyAt.x, L.alleyAt.z], [L.vanOut.x, L.vanOut.z]]]) {
+    const n = Math.ceil(Math.hypot(bx - ax, bz - az) / 0.25);
+    for (let i = 0; i <= n; i++) { const x = ax + (bx - ax) * i / n, z = az + (bz - az) * i / n; if (await blk(x, z)) throw new Error(`the way to the alley is blocked at ${x.toFixed(2)}, ${z.toFixed(2)}`); }
+  }
+  // Out by the street door: the game comes along, the van pulls up at the yellow mark and takes me in.
+  await page.evaluate(() => __mk.leave());
+  await page.waitForTimeout(400);
+  if (!await page.evaluate(() => __mk.escape.away)) throw new Error('walking out to the street ended the game');
+  const mark = await page.evaluate(() => __mk.escape.ui.streetMark);
+  if (!mark) throw new Error('no yellow mark on the street');
+  await shot('street-mark', true);
+  await page.evaluate(([x, z]) => __mk.place(x, z), mark);
+  await page.waitForFunction(() => /🚐 (?!…)/.test(__mk.action() || ''), null, { timeout: 8000 }).catch(() => { throw new Error('the van never came'); });
+  await shot('street-van', true);
+  await page.evaluate(() => __mk.act());
+  await page.waitForFunction(() => __mk.escape.ui.boarded && !__mk.escape.away && !document.querySelector('.jw-ride'), null, { timeout: 12000 }).catch(() => { throw new Error('not taken into the van'); });
+  await page.waitForTimeout(1500);
+  const inVan = await page.evaluate(() => __mk.me());
+  if (Math.hypot(inVan[0] - L.vanIn.x, inVan[1] - L.vanIn.z) > 0.6) throw new Error('not in the van: ' + inVan);
+  await shot('van-inside');
 
   const clue = () => page.evaluate(() => __mk.escape.state.run.clue);
   const until = (bit) => page.waitForFunction((b) => (__mk.escape.state.run.done & b) === b, bit, { timeout: 10000 });
@@ -80,11 +107,19 @@ try {
   const shut = (d) => page.evaluate(([x, z]) => __mk.escape.blocked(x, z), [d.x, d.z]);
   const opens = async (d, name) => { await page.waitForFunction(([x, z]) => !__mk.escape.blocked(x, z), [d.x, d.z], { timeout: 5000 }).catch(() => { throw new Error(`the ${name} door stays shut`); }); };
   for (const k of ['staff', 'security', 'lobby', 'hall', 'dock']) if (!await shut(D[k])) throw new Error(`the ${k} door is open before its puzzle`);
-  await opens(D.van, 'van');
 
   let c = await clue();
   if (c.role !== 'both') throw new Error('alone I should be both sides, not ' + c.role);
   // The van: every seat has something to show.
+  // The van's door lets the tiger (me, alone) off at the gallery; then back in for the magpies' side.
+  await page.evaluate(([x, z]) => __mk.place(x, z), [D.van.x + 0.9, D.van.z]);
+  await page.waitForTimeout(150);
+  if (!/🐯/.test(await page.evaluate(() => __mk.action() || ''))) throw new Error('the van does not let the tiger off');
+  await page.evaluate(() => __mk.act());
+  await page.waitForTimeout(1500);
+  const off = await page.evaluate(() => __mk.me());
+  if (Math.hypot(off[0] - L.alleyAt.x, off[1] - L.alleyAt.z) > 0.6) throw new Error('not let off at the side door: ' + off);
+  await page.evaluate(([x, z]) => __mk.place(x, z), [L.vanIn.x, L.vanIn.z]);
   for (const id of ['mask', 'terminal', 'book', 'monitors', 'plan', 'winch', 'scope']) { await look(id); if (id === 'terminal' || id === 'book') await shot('van-' + id); }
   await look('terminal');
   await page.fill('.jw-term input', 'help'); await page.press('.jw-term input', 'Enter');
@@ -243,6 +278,9 @@ try {
   await until(256);
 
   // 9 The swap while the guard is away, inside three seconds; then the scroll.
+  // (while the guard is away, the seconds he stays away are counted down on the screen)
+  await page.waitForFunction(() => /📞 \d+s/.test(document.querySelector('.jw-chips')?.textContent || ''), null, { timeout: 30000 }).catch(() => { throw new Error('no countdown while the guard is away'); });
+  await shot('lure-count');
   // (the guard's being away is read from the last poll, so it can end under my hand: caught costs 30 s, then again)
   for (let go = 0; ; go++) {
     await page.waitForFunction(() => { const r = __mk.escape.state.run; return r.clue.lured && (Date.now() % 10000) < 4000; }, null, { timeout: 60000 });

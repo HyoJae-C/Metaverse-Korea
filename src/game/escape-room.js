@@ -38,6 +38,10 @@ const STYLE = `
 .esc-splash.out { opacity: 0; transition: opacity .3s; }
 .esc-dark { position: fixed; inset: 0; z-index: 3990; background: #000; animation: esc-in .4s ease-out; }
 .esc-dark.out { opacity: 0; transition: opacity .45s; }
+.esc-brief { position: absolute; left: 50%; top: max(118px, calc(env(safe-area-inset-top) + 112px)); transform: translateX(-50%); z-index: 7; width: min(92vw, 460px); padding: 12px 16px 10px; border-radius: 16px; border: 3px solid #000; background: #fbf6e6; color: #221a05; box-shadow: 0 6px 0 rgba(0, 0, 0, .35); cursor: pointer; animation: esc-pop .25s ease-out; }
+.esc-brief b { display: block; font-size: 15px; margin-bottom: 4px; }
+.esc-brief p { margin: 0; font-size: 15px; line-height: 1.5; }
+.esc-brief small { position: absolute; right: 12px; top: 8px; font-weight: 900; opacity: .6; }
 .esc-count { position: fixed; left: 50%; top: 22%; transform: translateX(-50%); z-index: 3000; padding: 6px 22px; border-radius: 999px; border: 3px solid #000; background: #f5c518; color: #221a05; font-weight: 900; font-size: clamp(28px, 8vmin, 54px); box-shadow: 0 5px 0 #000; pointer-events: none; }
 .esc-splash.end .esc-stars { font-size: clamp(44px, 12vmin, 84px); letter-spacing: .12em; margin: 4px 0 12px; }
 .esc-splash.end .esc-stars span { display: inline-block; color: #f5c518; text-shadow: 0 4px 0 #8a5a00, 0 5px 0 #000; animation: esc-pop .5s cubic-bezier(.2, 1.6, .4, 1) both; }
@@ -199,7 +203,7 @@ export function createEscapeRoom(game) {
     x.onclick = close;
     panel.replaceChildren(x, el('h3', null, title));
     if (playing()) { const m = el('button', 'esc-memo-btn', '📝'); m.title = t('escape.memo'); m.onclick = toggleMemo; panel.append(m); }
-    panel.hidden = false;
+    panel.hidden = false; hideBrief();
     panel.scrollTop = 0;
   }
   function close() { panel.hidden = true; view = null; zoomOut(); }
@@ -233,6 +237,25 @@ export function createEscapeRoom(game) {
     s.classList.add('out');
     setTimeout(() => s.remove(), 320);
     if (!quiet) then?.();
+  }
+  // Where we are and what is to be done, told as the game starts (Yozi
+  // 2026-12-12: "give enough of the background: 'It is 9:40! Find the doll
+  // before 10 and open the shop': then one can reason"). A card over the
+  // room, shut by a tap or after a while; it can be read again from 💡. A
+  // room has one if it has the words (escape.<id>.brief).
+  let briefEl = null;
+  const briefText = () => { const k = tk('brief'), s = t(k); return s === k ? '' : s; };
+  function hideBrief() { briefEl?.remove(); briefEl = null; }
+  function showBrief() {
+    const text = briefText();
+    hideBrief();
+    if (!text) return false;
+    const b = (briefEl = el('div', 'esc-brief'));
+    b.append(el('b', null, '📜 ' + t('escape.brief.title')), el('p', null, text), el('small', null, '✕'));
+    b.onclick = hideBrief;
+    root.append(b);
+    setTimeout(() => { if (briefEl === b) hideBrief(); }, 20000);
+    return true;
   }
   function splash(go = false, then = null) {
     endSplash(true);
@@ -524,7 +547,7 @@ export function createEscapeRoom(game) {
     splash(false, () => {
       if (!playing()) return;
       splash(true);
-      setTimeout(() => { if (playing()) game.toast(t('escape.go')); }, 1800); // (after the flash)
+      setTimeout(() => { if (playing() && !showBrief()) game.toast(t('escape.go')); }, 1800); // (after the flash)
     });
     if (L && playing()) { const at = L.in || { x: 0, z: L.walls[0] - 1.4 }; game.warp(at.x, at.z, Math.PI); dress(); }
   }
@@ -657,7 +680,7 @@ export function createEscapeRoom(game) {
     return r;
   }
   const manualRow = (steps) => el('div', 'esc-big', [...steps.map((s) => STEP_ICON[s]), '🕹️🕹️'].join(' ▶ '));
-  const lamp = (some) => (run().n > 1 ? [hint('🔦 ' + t(some ? 'escape.lampSome' : 'escape.lampNone'))] : []);
+  const lamp = () => []; // (2026-12-12: every member sees every piece of a clue: no lamp to explain)
 
   // --- Locks -----------------------------------------------------------------
   // A lock, drawn into the panel: keys (digits, or the given ones), what is
@@ -742,7 +765,7 @@ export function createEscapeRoom(game) {
     const d = await call((k) => k.lever(r.id, i));
     if (d.error) { if (d.error !== 'stage') oops(d.error); refresh(); return; }
     if (d.open) { endCount(); refresh(); return true; }
-    game.toast(t(d.two ? 'escape.leverTeam' : 'escape.leverSolo', { n: Math.round((d.ms || 3000) / 1000) }));
+    game.toast(t('escape.leverSolo', { n: Math.round((d.ms || 3000) / 1000) }));
     countdown(d.ms || 3000);
     return true;
   }
@@ -772,7 +795,7 @@ export function createEscapeRoom(game) {
     else loadCloseup();
     const btns = el('div', 'esc-btns');
     if (!down) btns.append(button('primary', '🕹️ ' + t('escape.lever'), go));
-    panel.append(hint(t((r?.n || 1) > 1 ? 'escape.leverHow2' : 'escape.leverHow1', { n: Math.round(((r?.n || 1) > 1 ? ESCAPE.leverMs : ESCAPE.soloLeverMs) / 1000) })), btns);
+    panel.append(hint(t('escape.leverHow1', { n: Math.round(ESCAPE.soloLeverMs / 1000) })), btns);
   }
   // The seconds left to pull the other lever, large over the room.
   let countEl = null, countTimer = 0;
@@ -1007,7 +1030,7 @@ export function createEscapeRoom(game) {
       else loadCloseup();
     }
     panel.append(el('p', 'esc-story', t(tk('prop.' + q.id))));
-    if (found) panel.append(el('p', 'esc-story', found));
+    if (found) { const p = el('p', 'esc-story'); p.append(found); panel.append(p); } // (a room may give a node: a drawn coin)
     if (view.board) panel.append(rankBoard(view.board));
     if (playing()) panel.append(...((X ? X.holds?.(q.id, run()) : holds(q.id, run())) || []));
     if (playing()) {
@@ -1024,7 +1047,7 @@ export function createEscapeRoom(game) {
     view = { kind: 'bag' };
     frame('🎒 ' + t('escape.bag'));
     const D = r.done;
-    const item = (icon, key, ...kids) => { const d = el('div', 'esc-item'); d.append(el('b', null, `${icon} ${t(tk('item.' + key))}`), ...kids); panel.append(d); };
+    const item = (icon, key, ...kids) => { const d = el('div', 'esc-item'), b = el('b'); b.append(icon, ' ' + t(tk('item.' + key))); d.append(b, ...kids); panel.append(d); }; // (icon: text, or a node)
     if (X) { if (!X.bag?.(r, item)) panel.append(hint(t('escape.bag.empty'))); return; }
     if (!has(D, 0)) panel.append(hint(t('escape.bag.empty')));
     if (has(D, 0)) item('📓', 'journal', stampsRow(c), say('journal'));
@@ -1112,6 +1135,7 @@ export function createEscapeRoom(game) {
     if (!r) return;
     view = { kind: 'hints' };
     frame('💡 ' + t('escape.hint'));
+    if (briefText()) { const b = el('p', 'esc-story', '📜 ' + briefText()); panel.append(b); }
     panel.append(hint(t('escape.hint.pick')));
     for (let k = 0; k < P(); k++) {
       if (!open(r.done, k)) continue;
@@ -1164,6 +1188,17 @@ export function createEscapeRoom(game) {
   // the back stair into the lobby, where the result waits. Nobody is left
   // downstairs: after half a minute the game walks you out.
   let leaving = null;
+  let bustedFor = null;
+  // A room whose game goes out to the street for a while (X.street; only the Moon of Seoul's van
+  // pick-up, Yozi 2026-12-12): the game I walked out with. Every other room: leaving is giving up.
+  let away = null; // { id, run }
+  const endAway = (quit) => {
+    const a = away;
+    if (!a) return;
+    away = null;
+    X?.street?.end?.();
+    if (quit) { store().leave(a.run).catch(() => {}); if (st) st = { ...st, run: null }; runId = null; game.toast('🏳️ ' + t('escape.quit.left')); }
+  };
   function finale() {
     close();
     if (X) { if (X.finale) X.finale(() => { if (inside() && run()?.state === 'clear') showResult(); }); else showResult(); return; }
@@ -1198,10 +1233,13 @@ export function createEscapeRoom(game) {
     endScreen(res || {}, lines, () => { close(); toDesk(); });
   }
   function showFail() {
+    // A room's own way of losing first (X.busted(done): the Moon of Seoul's police), then the screen.
+    if (X?.busted && !bustedFor) { bustedFor = run()?.id || 1; X.busted(() => { if (inside()) showFail(); bustedFor = null; }); return; }
     view = { kind: 'end' };
     game.sfx?.bump?.();
     frame('⌛ ' + t('escape.fail'));
-    endScreen(null, [[null, t('escape.failText')]], close);
+    const own = t(tk('failText')); // (a room's own words for losing, where it has them)
+    endScreen(null, [[null, own && own !== tk('failText') ? own : t('escape.failText')]], close);
     toDesk();
   }
 
@@ -1331,6 +1369,7 @@ export function createEscapeRoom(game) {
       lastState = null; lastDone = -1; netKey = null;
       clearTimeout(leaving); leaving = null;
       const sid = game.interior?.store?.id, id = Object.keys(ESCAPE_ROOMS).find((k) => ESCAPE_ROOMS[k].store === sid) || 'press';
+      endAway(away && away.id !== id); // (back in from the street: the game goes on; into another room: that was giving up)
       if (id !== roomId) { roomId = id; RULES = X = keeper = st = runId = null; closeup = closeupLoad = null; }
       const go = () => { if (!inside() || roomId !== id) return; setDots(); dress(); refresh(); };
       const load = ESCAPE_ROOMS[id].load;
@@ -1346,13 +1385,15 @@ export function createEscapeRoom(game) {
       }).catch(() => { if (roomId === id) game.toast(errText('network')); });
     },
     // The shop's own Exit in a game: the same "give up?" as the door (true: asked).
-    askQuit() { if (!playing()) return false; askQuit(); return true; },
+    askQuit() { if (!playing() || X?.street?.out?.(run())) return false; askQuit(); return true; }, // (false: the door just opens)
     leave() {
       // Out of the shop some other way with a game on (a taxi, a friend's call): that is giving up.
       // The game does not follow me to the street or into another room (Yozi 2026-12-11: "I left
       // Hongdae mid-game, went to Seongsu, and the clock was still running and I was let in").
-      if (playing()) { const id = run().id; store().leave(id).catch(() => {}); st = { ...st, run: null }; runId = null; game.toast('🏳️ ' + t('escape.quit.left')); }
+      if (playing() && X?.street?.out?.(run())) { away = { id: roomId, run: run().id }; X.street.begin(); } // (the room's own way out: the game comes along)
+      else if (playing()) { const id = run().id; store().leave(id).catch(() => {}); st = { ...st, run: null }; runId = null; game.toast('🏳️ ' + t('escape.quit.left')); }
       close();
+      hideBrief(); // (the card does not follow me out to the street)
       hideMemo();
       endSplash();
       endCount();
@@ -1363,6 +1404,10 @@ export function createEscapeRoom(game) {
       clearInterval(pollTimer); clearInterval(clockTimer);
       pollTimer = clockTimer = 0;
     },
+    // Out on the street with a game (X.street): its own things to press, and its frame. Wandering off is giving up.
+    get away() { return !!away; },
+    streetAction(p) { return (away && X?.street?.action?.(p)) || null; },
+    streetUpdate(dt, p) { if (away && X?.street?.update?.(dt, p) === 'far') endAway(true); },
     openDesk,
     // (tests)
     get closeup() { return closeup?.shown || null; },

@@ -7,10 +7,17 @@
 //   1F             ┌──────────── the hall: the case ───────────────┐
 //       ┌ security ┤ lift lobby ├ the loading dock (the shutter) ─┤
 //       ├──────────── the corridor (the guard's torch) ───────────┤
-//       ├──── the staff room (lockers) ────┤ the van (the magpies)┤
-//       └──────── the ticket desk (pay here; the street door) ────┘
+//  alley├──── the staff room (lockers) ────┤ the van (the magpies)┤
+//  (van)└──────── the ticket desk (pay here; the street door) ────┘
 //
-// The tiger walks the gallery; the magpies stay in the van. Which floor I
+// How it opens (Yozi 2026-12-12: "the moment it starts, tell them to go
+// outside; at the yellow point the van picks the two up, they change in the
+// van, and it lets the tiger off where the Moon of Seoul is"): everyone is
+// set down at the ticket desk and goes out by the street door; out there
+// (game/escape-jewel-street.js) the van pulls up at a yellow mark. Inside it
+// (the van room: its own place, no door joins it to the gallery) one takes
+// the mask; the van lets the tiger off in the alley by the staff room's side
+// door, where it then waits; the magpies stay. Which floor I
 // am on is my own (the lift), so the two floors' walls are each on only
 // while I stand on that floor. Doors, the torch, the beams, the rope, the
 // case and the shutter move with the game's state (escape.set).
@@ -26,7 +33,7 @@ export const ROOM_ESCAPE_JEWEL = { w: 30, d: 40, h: 7 };
 const H1 = 3.4, H2 = 7, UP = 3.5, FRONT = 20, Z0 = 15, DOOR_W = 1.6, DOOR_H = 2.3;
 // Rooms: [x1, x2, z1, z2] (z1 north), and the floor each is on.
 export const ZONES = {
-  front: [-10, 10, Z0, FRONT], locker: [-10, 3.5, 9, Z0], van: [3.5, 10, 9, Z0], corridor: [-10, 10, 3, 9],
+  front: [-10, 10, Z0, FRONT], alley: [-14.5, -10, 3, Z0], locker: [-10, 3.5, 9, Z0], van: [3.5, 10, 9, Z0], corridor: [-10, 10, 3, 9],
   security: [-10, -3.5, -2, 3], liftlobby: [-3.5, 3.5, -2, 3], dock: [3.5, 10, -2, 3], hall: [-7, 7, -14, -2], curator: [-13, -7, -11, -5],
 };
 // The open middle of the hall: GRID x GRID cells under the ceiling rail (cell 0,0 north-west).
@@ -40,8 +47,9 @@ const beamY = (h) => (h >= TOP ? UP + 1.0 : hangY(h) + 0.75);
 
 export const JEWEL_LAYOUT = {
   zones: ZONES, walls: [Z0], void: VOID, up: UP,
-  desk: { x: 5.2, z: 17.6 }, out: { x: -1.5, z: 17.4 }, in: { x: 6.6, z: 12.6 },
-  doors: { van: { x: 3.5, z: 12 }, staff: { x: 1.4, z: 9 }, security: { x: -7, z: 3 }, lobby: { x: 0.8, z: 3 }, hall: { x: 2.2, z: -2 }, dock: { x: 6.8, z: 3 }, cur: { x: -7, z: -8 } },
+  desk: { x: 5.2, z: 17.6 }, out: { x: -1.5, z: 17.4 }, in: { x: -1.5, z: 17.4 }, // (in: by the street door, clear of every block)
+  vanOut: { x: -11.4, z: 11.6 }, vanIn: { x: 4.9, z: 12 }, alleyAt: { x: -11.0, z: 13.3 }, // (by the van waiting in the alley; where I stand inside it; where it lets me off)
+  doors: { entry: { x: 0, z: Z0 }, alley: { x: -10, z: 14.1 }, van: { x: 3.5, z: 12 }, staff: { x: 1.4, z: 9 }, security: { x: -7, z: 3 }, lobby: { x: 0.8, z: 3 }, hall: { x: 2.2, z: -2 }, dock: { x: 6.8, z: 3 }, cur: { x: -7, z: -8 } },
   lift: [{ x: -1.8, z: -1.2 }, { x: -1.8, z: -3.1 }], // (where I stand at the lift on each floor)
   start: { x: 0.5, z: 8.2 }, // (the corridor end the torch sends me back to)
   props: [
@@ -51,7 +59,7 @@ export const JEWEL_LAYOUT = {
     { id: 'mask', x: 4.2, z: 14.2 }, { id: 'terminal', x: 6.7, z: 9.5 }, { id: 'book', x: 4.6, z: 9.6 }, { id: 'monitors', x: 9.6, z: 10.6 },
     { id: 'plan', x: 9.75, z: 13.2 }, { id: 'winch', x: 8.4, z: 14.5 }, { id: 'scope', x: 6.2, z: 14.5 }, { id: 'coffee', x: 8.9, z: 9.5 },
     // the staff room
-    { id: 'roster', x: -6.2, z: 9.2 }, { id: 'locker', x: -9.5, z: 10.8 }, { id: 'cart', x: -2.4, z: 11.2 }, { id: 'bench', x: -4.6, z: 13.6 },
+    { id: 'roster', x: -6.2, z: 9.2 }, { id: 'locker', x: -9.5, z: 10.3 }, { id: 'cart', x: -2.4, z: 11.2 }, { id: 'bench', x: -4.6, z: 13.6 },
     // the corridor
     { id: 'pillar', x: -5.6, z: 6.6 }, { id: 'bust', x: 9.3, z: 6 },
     // the security office
@@ -73,7 +81,7 @@ const C = {
   iron: '#3a3d42', steel: '#9aa3ad', brass: '#c9a24a', gold: '#d8b25a', black: '#1b1b1f', paper: '#efe7d2', red: '#c0392b', green: '#3f8f5a', blue: '#2f5d8a',
   concrete: '#8b8d90', concrete2: '#74777b', van: '#2b2f36', van2: '#1f2228', screen: '#0c1a12', lampOff: '#7a2e2e', lampOn: '#3fd07a', locker: '#5c7f8f', carpet: '#5a2a30', glass: '#cfe6ee',
 };
-const zoneColor = { front: ['#33363f', '#262830'], locker: ['#a9a59c', C.white2], van: ['#30343b', C.van], corridor: [C.marble2, C.white], security: ['#6c7078', '#8f949c'], liftlobby: [C.marble, C.white], dock: [C.concrete, C.concrete2], hall: [C.marble, C.navy], curator: [C.wood, C.white2] };
+const zoneColor = { alley: ['#2a2b2f', '#3a3230'], front: ['#33363f', '#262830'], locker: ['#a9a59c', C.white2], van: ['#30343b', C.van], corridor: [C.marble2, C.white], security: ['#6c7078', '#8f949c'], liftlobby: [C.marble, C.white], dock: [C.concrete, C.concrete2], hall: [C.marble, C.navy], curator: [C.wood, C.white2] };
 
 function canvasTex(w, h, draw) {
   const c = document.createElement('canvas');
@@ -112,13 +120,13 @@ export function buildEscapeJewel(store, ROOM, EXIT) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#111218');
   scene.add(new THREE.HemisphereLight(0xffffff, 0x50505c, 1.25), new THREE.AmbientLight(0xeef2ff, 0.42));
-  for (const [x, y, z, power, color] of [[0, 3, 17.5, 10, 0xfff0d8], [-4, 3, 12, 10, 0xfff6e8], [6.7, 2.6, 12, 8, 0x9fd8ff], [0, 3, 6, 9, 0xdfe6ff], [-6.7, 3, 0.5, 8, 0xe8f0ff], [0, 3, 0.5, 8, 0xfff6e8], [6.7, 3, 0.5, 8, 0xfff0d8], [0, 6.4, -8, 30, 0xfff6e8], [-10, 6.4, -8, 12, 0xffe8c8]]) {
+  for (const [x, y, z, power, color] of [[0, 3, 17.5, 10, 0xfff0d8], [-4, 3, 12, 10, 0xfff6e8], [-11.4, 2.8, 12.4, 7, 0xffd9a0], [6.7, 2.6, 12, 8, 0x9fd8ff], [0, 3, 6, 9, 0xdfe6ff], [-6.7, 3, 0.5, 8, 0xe8f0ff], [0, 3, 0.5, 8, 0xfff6e8], [6.7, 3, 0.5, 8, 0xfff0d8], [0, 6.4, -8, 30, 0xfff6e8], [-10, 6.4, -8, 12, 0xffe8c8]]) {
     const lamp = new THREE.PointLight(color, power, 16);
     lamp.position.set(x, y, z);
     scene.add(lamp);
   }
   // What the game shows (escape.set): `level` and `hang` are this player's own.
-  const state = { open: {}, tiger: false, level: 1, hang: null, guard: null, dark: false, beams: [], cells: null, smoke: false, lift: 0, cut: false, gem: true, pouch: false, scroll: false, shutter: false, switches: [], calm: null, lured: null };
+  const state = { open: {}, tiger: false, level: 1, hang: null, guard: null, dark: false, beams: [], cells: null, smoke: false, lift: 0, cut: false, gem: true, pouch: false, scroll: false, shutter: false, switches: [], calm: null, lured: null, vanCome: false };
   const colliders = [];
   const block = (x, z, sx, sz, off) => colliders.push({ p: [[x - sx / 2, z - sz / 2], [x + sx / 2, z - sz / 2], [x + sx / 2, z + sz / 2], [x - sx / 2, z + sz / 2]], ...(off ? { off } : {}) });
   const on1 = () => state.level !== 1, on2 = () => state.level !== 2 || !!state.hang; // (a floor's walls are off while I am not on it)
@@ -130,7 +138,7 @@ export function buildEscapeJewel(store, ROOM, EXIT) {
   for (const [name, [x1, x2, z1, z2]] of Object.entries(ZONES)) {
     const [floor] = zoneColor[name], y0 = up(name) ? UP : 0, top = name === 'hall' || up(name) ? H2 : H1;
     b.add(new THREE.PlaneGeometry(x2 - x1, z2 - z1).rotateX(-Math.PI / 2), floor, (x1 + x2) / 2, y0, (z1 + z2) / 2);
-    b.add(new THREE.PlaneGeometry(x2 - x1, z2 - z1).rotateX(Math.PI / 2), C.ceil, (x1 + x2) / 2, top, (z1 + z2) / 2);
+    b.add(new THREE.PlaneGeometry(x2 - x1, z2 - z1).rotateX(Math.PI / 2), name === 'alley' ? '#0b1020' : C.ceil, (x1 + x2) / 2, top, (z1 + z2) / 2);
     const lid = new THREE.Mesh(new THREE.PlaneGeometry(x2 - x1, z2 - z1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#111218' }));
     lid.position.set((x1 + x2) / 2, top + 0.02, (z1 + z2) / 2);
     scene.add(lid);
@@ -152,9 +160,10 @@ export function buildEscapeJewel(store, ROOM, EXIT) {
   };
   const D = L.doors;
   wall('x', FRONT, -10, 10, [EXIT.x], '#262830');
-  wall('x', Z0, -10, 10, [0], C.white2, '#262830');
-  for (const sx of [-1, 1]) { wall('z', sx * 10, Z0, FRONT, [], '#262830'); wall('z', sx * 10, 3, Z0, [], sx < 0 ? C.white2 : C.van); }
-  wall('z', 3.5, 9, Z0, [D.van.z], C.white2, C.van);
+  wall('x', Z0, -10, 10, [D.entry.x], C.white2, '#262830');
+  for (const sx of [-1, 1]) { wall('z', sx * 10, Z0, FRONT, [], '#262830'); wall('z', sx * 10, 3, Z0, sx < 0 ? [D.alley.z] : [], sx < 0 ? C.white2 : C.van, sx < 0 ? '#3a3230' : C.van); }
+  wall('z', -14.5, 3, Z0, [], '#3a3230'); wall('x', 3, -14.5, -10, [], '#3a3230'); wall('x', Z0, -14.5, -10, [], '#3a3230'); // the alley: brick on three sides
+  wall('z', 3.5, 9, Z0, [], C.white2, C.van); // (no way through: the van is out in the alley)
   wall('x', 9, -10, 3.5, [D.staff.x], C.white2, C.white);
   wall('x', 9, 3.5, 10, [], C.van, C.white);
   wall('x', 3, -10, 10, [D.security.x, D.lobby.x, D.dock.x], C.white, C.white2);
@@ -177,7 +186,7 @@ export function buildEscapeJewel(store, ROOM, EXIT) {
   const lampOff = new THREE.MeshBasicMaterial({ color: C.lampOff }), lampOn = new THREE.MeshBasicMaterial({ color: C.lampOn });
   const doorMat = new THREE.MeshLambertMaterial({ color: '#2e3640' });
   const doors = Object.entries(D).map(([name, d]) => {
-    const along = name === 'van' || name === 'cur', y0 = name === 'cur' ? UP : 0;
+    const along = name === 'van' || name === 'cur' || name === 'alley', y0 = name === 'cur' ? UP : 0;
     const hinge = new THREE.Group();
     hinge.position.set(along ? d.x : d.x - DOOR_W / 2, y0, along ? d.z - DOOR_W / 2 : d.z);
     const leaf = new THREE.Mesh(new THREE.BoxGeometry(along ? 0.07 : DOOR_W, DOOR_H, along ? DOOR_W : 0.07), doorMat);
@@ -185,6 +194,7 @@ export function buildEscapeJewel(store, ROOM, EXIT) {
     hinge.add(leaf);
     const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), lampOff);
     lamp.position.set(d.x, y0 + DOOR_H + 0.25, d.z);
+    if (name === 'van') { hinge.position.x += 0.1; lamp.visible = false; scene.add(hinge); return { name, hinge, lamp, along, a: 0 }; } // (the van's own sliding door, on a solid wall)
     scene.add(hinge, lamp);
     const shut = () => !!state.open[name] || (name === 'cur' ? state.level !== 2 : state.level !== 1);
     block(d.x, d.z, along ? 0.3 : DOOR_W, along ? DOOR_W : 0.3, shut);
@@ -226,20 +236,40 @@ export function buildEscapeJewel(store, ROOM, EXIT) {
   scene.add(mask);
   block(4.2, 14.8, 0.5, 0.3);
 
+  // --- The alley: the lane the van comes down, the yellow mark where it stops -----
+  const vanCar = new THREE.Group(), VAN_X = -13.1, VAN_Z = 11.6, VAN_FAR = 5.3;
+  {
+    const v = new Batch();
+    v.box(1.9, 1.5, 4.4, 0, 1.05, 0, C.van); v.box(1.86, 0.5, 2.6, 0, 2.0, -0.5, C.van2); // body, roof (it drives south: its nose is +z)
+    v.box(1.7, 0.5, 0.04, 0, 1.75, 2.21, '#1f2d3a', { basic: true }); v.box(0.04, 0.42, 1.0, 0.96, 1.6, 1.4, '#1f2d3a', { basic: true }); // windscreen, the driver's window
+    v.box(0.05, 1.3, 1.2, 0.99, 1.0, -0.2, C.van2); v.box(0.02, 1.2, 0.5, 0.97, 1.0, -1.05, '#9fd8ff', { basic: true }); // the side door, slid open on a strip of screen light
+    for (const dx of [-0.6, 0.6]) { v.box(0.3, 0.16, 0.04, dx, 0.75, 2.22, '#ffe9a8', { basic: true }); v.box(0.3, 0.14, 0.04, dx, 0.8, -2.22, '#c0392b', { basic: true }); }
+    for (const dz of [-1.4, 1.4]) for (const dx of [-0.9, 0.9]) v.add(new THREE.CylinderGeometry(0.34, 0.34, 0.24, 14), C.black, dx, 0.34, dz, { rz: Math.PI / 2 });
+    v.add(new THREE.CylinderGeometry(0.02, 0.02, 0.9, 6), C.black, -0.5, 2.7, -1.2); // the aerial
+    v.flush(vanCar);
+    vanCar.position.set(VAN_X, 0, VAN_FAR);
+    vanCar.visible = false;
+    scene.add(vanCar);
+    block(VAN_X, 8.6, 2.1, 11); // (the whole lane: nobody stands where the van comes)
+    b.box(2.3, 0.006, 11.6, VAN_X, 0.004, 8.9, '#1c1d20'); for (let i = 0; i < 5; i++) b.box(0.12, 0.007, 1.0, -11.95, 0.006, 4.4 + i * 2.3, '#c9c4b4'); // the lane, its dashes
+    b.add(new THREE.CylinderGeometry(0.05, 0.07, 3.0, 8), C.iron, -10.4, 1.5, 9.5); b.box(0.5, 0.1, 0.2, -10.6, 3.0, 9.5, C.iron); b.box(0.36, 0.03, 0.14, -10.62, 2.94, 9.5, '#ffd9a0', { basic: true }); // a street lamp
+    for (const [x, z] of [[-10.6, 4.0], [-10.5, 4.7]]) b.box(0.5, 0.42, 0.5, x, 0.21, z, '#5a4a36'); block(-10.55, 4.35, 0.6, 1.3); // crates at the far end
+    for (const x of [-10.08, -9.92]) b.box(0.04, 0.22, 0.5, x, 2.55, D.alley.z, '#2f8f4e', { basic: true }); // the green EXIT sign over the side door, both sides
+  }
   // --- The staff room -----------------------------------------------------------
-  for (let i = 0; i < 6; i++) { b.box(0.5, 1.9, 0.62, -9.68, 0.95, 10 + i * 0.66, i === 1 ? '#6b93a5' : C.locker); b.box(0.02, 0.1, 0.3, -9.42, 1.5, 10 + i * 0.66, C.black); }
-  block(-9.68, 11.65, 0.6, 4.1);
-  b.box(0.16, 0.16, 0.05, -9.4, 1.05, 10.66, C.brass); // the dial on the one locker that matters
+  for (let i = 0; i < 6; i++) { b.box(0.5, 1.9, 0.62, -9.68, 0.95, 9.5 + i * 0.66, i === 1 ? '#6b93a5' : C.locker); b.box(0.02, 0.1, 0.3, -9.42, 1.5, 9.5 + i * 0.66, C.black); }
+  block(-9.68, 11.15, 0.6, 4.1);
+  b.box(0.16, 0.16, 0.05, -9.4, 1.05, 10.16, C.brass); // the dial on the one locker that matters
   b.box(2.0, 1.2, 0.04, -6.2, 1.6, 9.06, C.woodDark); b.box(1.8, 1.0, 0.02, -6.2, 1.6, 9.09, C.paper, { basic: true }); // the roster board
   for (let i = 0; i < 4; i++) b.box(1.5, 0.03, 0.01, -6.2, 1.9 - i * 0.2, 9.11, '#8a7a5a', { basic: true });
   b.box(0.7, 0.85, 1.0, -2.4, 0.5, 11.2, '#d6c23a'); b.box(0.5, 0.3, 0.5, -2.4, 1.05, 11.0, '#3f6fa8'); b.add(new THREE.CylinderGeometry(0.04, 0.04, 0.26, 8), C.steel, -2.25, 1.05, 11.5); block(-2.4, 11.2, 0.8, 1.1); // the cleaner's cart
   b.box(2.2, 0.42, 0.45, -4.6, 0.21, 13.6, C.wood); block(-4.6, 13.6, 2.3, 0.55);
-  b.add(new THREE.CylinderGeometry(0.02, 0.02, 1.5, 6), C.wood, -9.6, 0.75, 14.3, { rz: 0.12 }); b.add(new THREE.CylinderGeometry(0.16, 0.14, 0.26, 12), '#3f6fa8', -9.3, 0.13, 14.4);
+  b.add(new THREE.CylinderGeometry(0.02, 0.02, 1.5, 6), C.wood, -6.9, 0.75, 14.8, { rz: 0.12 }); b.add(new THREE.CylinderGeometry(0.16, 0.14, 0.26, 12), '#3f6fa8', -6.6, 0.13, 14.6);
   b.box(0.7, 0.8, 0.5, 2.7, 0.4, 14.5, C.white2); b.add(new THREE.CylinderGeometry(0.09, 0.1, 0.22, 10), C.steel, 2.7, 0.91, 14.5); block(2.7, 14.5, 0.8, 0.6);
   for (let i = 0; i < 3; i++) b.box(0.4, 0.8, 0.12, -8.8 + i * 0.55, 1.5, 14.86, ['#3b4a5a', '#5a2a30', '#2f5d3a'][i]);
 
   // --- The corridor: pillars to hide behind, things along the walls ---------------
-  for (const x of PILLARS) { b.box(0.9, H1, 0.9, x, H1 / 2, 6.6, C.white2); block(x, 6.6, 1, 1); b.box(1.3, 0.008, 1.9, x, 0.008, 7.95, '#8d877c'); } // (each throws a shadow to the south: a place to wait)
+  for (const x of PILLARS) { b.box(0.9, H1, 0.9, x, H1 / 2, 6.6, C.white2); block(x, 6.6, 1, 1); b.box(1.3, 0.008, 1.9, x, 0.008, 7.95, '#4a4742'); b.box(1.3, 0.009, 0.05, x, 0.009, 8.88, '#2c2a27'); for (const sx of [-1, 1]) b.box(0.05, 0.009, 1.9, x + sx * 0.65, 0.009, 7.95, '#2c2a27'); } // (each throws a shadow to the south: a place to wait)
   b.box(1.4, 0.01, 19, 0, 0.006, 6, C.carpet, { ry: Math.PI / 2 });
   b.box(0.5, 1.0, 0.5, 9.3, 0.5, 6, C.marble2); b.add(new THREE.SphereGeometry(0.22, 12, 10), C.marble, 9.3, 1.3, 6); block(9.3, 6, 0.6, 0.6);
   b.box(0.04, 2.2, 1.2, -9.96, 1.7, 6, C.navy); b.add(new THREE.OctahedronGeometry(0.22), '#bfe9ff', -9.92, 1.9, 6, { basic: true, sy: 1.3 });
@@ -368,6 +398,7 @@ export function buildEscapeJewel(store, ROOM, EXIT) {
       mine = zoneOf(pos.x, pos.z);
       for (const [k, lid] of Object.entries(lids)) lid.visible = k !== mine;
     }
+    if (state.vanCome) { vanCar.visible = true; vanCar.position.z += (VAN_Z - vanCar.position.z) * Math.min(1, dt * 2.2); }
     const k = Math.min(1, dt * 4);
     for (const d of doors) {
       d.a += ((state.open[d.name] ? 1 : 0) - d.a) * k;

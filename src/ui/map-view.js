@@ -177,7 +177,7 @@ export class MapView {
     const taxiBtn = root.querySelector('.map-taxi');
     if (taxiBtn) {
       taxiBtn.hidden = !onTaxi;
-      taxiBtn.onclick = () => { if (!this.taxi && this.noTaxi?.()) return; this.setTaxi(!this.taxi); }; // (noTaxi: inside a shop, says so)
+      taxiBtn.onclick = () => { if (!this.taxi && this._noTaxi()) return; this.setTaxi(!this.taxi); }; // (inside a shop, or no road near: says so)
     }
     this.canvas = root.querySelector('canvas');
     this.list = root.querySelector('.map-list');
@@ -296,6 +296,31 @@ export class MapView {
     this.goTo((g.x + me.x) / 2, (g.z + me.z) / 2 + (45 * dpr) / this.view.scale);
   }
 
+  // No taxi can come for me here (noTaxi() gives the reason in words): say
+  // so on the map itself. The game's toast sits under this panel, so a
+  // refusal there looked like a dead button (Yozi 2026-12-12).
+  _noTaxi() {
+    const no = this.noTaxi?.();
+    if (!no) return false;
+    if (typeof no === 'string') this.say(no);
+    return true;
+  }
+
+  say(text, ms = 2600) {
+    const card = this.root.querySelector('.map-card') || this.root;
+    let el = card.querySelector('.map-say');
+    if (!el) {
+      el = document.createElement('p');
+      el.className = 'map-say';
+      el.setAttribute('role', 'status');
+      card.appendChild(el);
+    }
+    el.textContent = text;
+    el.hidden = false;
+    clearTimeout(this._sayT);
+    this._sayT = setTimeout(() => { el.hidden = true; }, ms);
+  }
+
   _peekCard() {
     if (this._peekEl !== undefined) return this._peekEl;
     const body = this.root.querySelector('.map-body');
@@ -308,7 +333,7 @@ export class MapView {
     el.querySelector('.map-peek-go').onclick = () => { const g = this.peek; if (g) { this.onGuide(g); this.hide(); } };
     el.querySelector('.map-peek-taxi').onclick = () => {
       const g = this.peek;
-      if (!g || this.noTaxi?.()) return; // (inside a shop: says so)
+      if (!g || this._noTaxi()) return; // (inside a shop, or no road near: says so)
       this.onTaxi({ ...g, guide: g });
       this.hide();
     };

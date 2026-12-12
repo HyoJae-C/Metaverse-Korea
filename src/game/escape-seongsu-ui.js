@@ -18,6 +18,9 @@ const CSS = `
 .ss-row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 8px 0; }
 .ss-slot { width: 52px; height: 52px; border-radius: 12px; border: 2px dashed #c9b8c0; display: grid; place-items: center; font-size: 22px; background: #fff8fb; position: relative; }
 .ss-slot.full { border-style: solid; }
+.ss-coin { display: inline-block; width: 1.1em; height: 1.1em; border-radius: 50%; vertical-align: -0.18em; position: relative; background: radial-gradient(circle at 35% 30%, #fff6c2 0 12%, #ffd54a 32%, #e0a514 72%, #b87d0a 100%); box-shadow: inset 0 0 0 0.09em #c68b0c, inset 0 0 0 0.16em #ffe27a, 0 0.05em 0.1em rgba(0,0,0,.35); }
+.ss-coin::after { content: 'B'; position: absolute; inset: 0; display: grid; place-items: center; font: 900 0.6em/1 system-ui, sans-serif; color: #a0700a; text-shadow: 0 1px 0 #ffe9a0; }
+.ss-slot .ss-coin { font-size: 34px; }
 .ss-slot.hot { border-color: #ff5fa2; background: #ffe4f0; }
 .ss-slot small { position: absolute; top: -8px; left: -6px; font-size: 11px; background: #2b2430; color: #fff; border-radius: 8px; padding: 0 5px; }
 .ss-chip { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; font-size: 24px; cursor: grab; touch-action: none; user-select: none; box-shadow: 0 2px 0 rgba(0,0,0,.18); border: 2px solid rgba(0,0,0,.08); background: #fff; }
@@ -55,6 +58,14 @@ const CSS = `
 .ss-strip { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; background: #fff; padding: 6px; border-radius: 6px; max-width: 220px; margin: 6px auto; box-shadow: 0 2px 6px rgba(0,0,0,.2); }
 .ss-strip div { aspect-ratio: 1; background: #3a2e45; border-radius: 4px; display: grid; place-items: center; color: #fff; font-size: 13px; text-align: center; }
 .ss-strip .glow { color: #7dff9a; font-size: 34px; font-weight: 900; text-shadow: 0 0 10px #7dff9a; }
+.ss-brief { position: fixed; inset: 0; z-index: 70; display: grid; place-items: center; background: rgba(20,14,24,.55); animation: ss-in .25s ease-out; }
+.ss-brief > div { width: min(340px, 88vw); background: #fff; border-radius: 22px; padding: 14px 14px 12px; box-shadow: 0 10px 30px rgba(0,0,0,.4); font-size: 15px; line-height: 1.45; color: #2b2430; }
+.ss-brief .clock { text-align: center; font: 800 44px/1 system-ui, sans-serif; color: #ff5fa2; letter-spacing: 2px; margin: 4px 0 2px; }
+.ss-brief .clock small { display: block; font-size: 12px; letter-spacing: 0; color: #8b7d86; font-weight: 600; margin-top: 4px; }
+.ss-brief .from { font-size: 12px; color: #8b7d86; margin: 10px 0 4px; }
+.ss-brief p { margin: 6px 0; padding: 8px 12px; background: #fff0f6; border-radius: 4px 14px 14px 14px; }
+.ss-brief button { display: block; margin: 10px auto 0; border: 0; border-radius: 14px; padding: 9px 26px; font-weight: 700; background: #ff5fa2; color: #fff; font-size: 15px; }
+@keyframes ss-in { from { opacity: 0; transform: scale(.96); } }
 .ss-hand { position: fixed; left: 50%; bottom: 92px; transform: translateX(-50%); z-index: 60; background: #2b2430; color: #fff; border-radius: 22px; padding: 6px 8px 6px 14px; font-size: 20px; display: flex; gap: 8px; align-items: center; box-shadow: 0 3px 10px rgba(0,0,0,.3); }
 .ss-hand button { border: 0; border-radius: 50%; width: 30px; height: 30px; background: #fff; color: #2b2430; font-size: 14px; cursor: pointer; }
 .ss-big { font-size: 40px; text-align: center; font-weight: 900; }
@@ -67,6 +78,7 @@ export function createUi(api) {
   const T = (k) => api.t('escape.seongsu.' + k);
   if (!document.getElementById('ss-css')) { const s = el('style'); s.id = 'ss-css'; s.textContent = CSS; document.head.append(s); }
   const div = (cls, ...kids) => { const d = el('div', cls); d.append(...kids.filter(Boolean)); return d; };
+  const coin = () => el('span', 'ss-coin');
   const clue = () => api.run()?.clue || {};
   const done = () => api.run()?.done || 0;
   const n = () => Math.max(1, api.run()?.n || 1);
@@ -321,7 +333,7 @@ export function createUi(api) {
       }
       return [hint(T('ui.capsule')), digitView('🔵', c.blue)];
     }
-    const slots = [0, 1, 2].map((i) => { const s = div('ss-slot' + (i < coinsIn ? ' full' : '')); s.textContent = i < coinsIn ? '🪙' : ''; return s; });
+    const slots = [0, 1, 2].map((i) => { const s = div('ss-slot' + (i < coinsIn ? ' full' : '')); if (i < coinsIn) s.append(coin()); return s; });
     const out = [div('ss-row', ...slots)];
     if (coinsIn >= 3) {
       const knob = div('ss-knob', el('i'));
@@ -392,13 +404,8 @@ export function createUi(api) {
     return out.filter(Boolean);
   }
   let lifting = null, truckUsed = false, lowering = null, down = -1;
-  function liftView(i) {
-    if (n() <= 1) return [hint('🏋️ ' + T('ui.heavySolo'))];
-    const handle = (side) => hold(side ? '✋' : '🤚', 600, () => move('lift', { i, side }, {
-      ok: (d) => { if (d.open) { lifting = null; opening = i; sfx('reveal'); api.toast('💪 ' + T('ui.lifted')); } else api.toast('🤝 ' + T('ui.liftWait')); },
-    }));
-    return [hint('🏋️ ' + T('ui.heavyTeam')), div('ss-row', handle(0), handle(1))];
-  }
+  // Nothing has to be done together, in a team too (Yozi 2026-12-12): the top boxes come down by the hand truck.
+  const liftView = () => [hint('🏋️ ' + T('ui.heavySolo'))];
 
   // --- 7 the neon -------------------------------------------------------------
   function panelView() {
@@ -406,7 +413,7 @@ export function createUi(api) {
     if (!has(D, 6)) return [hint('💤 ' + T('ui.dead'))];
     if (has(D, 7)) return [hint('💡 ' + T('ui.neonOn'))];
     const card = div('ss-card', el('b', null, '🔌'), div('ss-row', ...LETTERS.map((l, i) => div(null, el('b', null, l), dotOf(c.wiring[i])))));
-    if (c.wired) return [card, hint('🕹️ ' + T(n() > 1 ? 'ui.leversTeam' : 'ui.lever'))];
+    if (c.wired) return [card, hint('🕹️ ' + T('ui.lever'))];
     const sockets = LETTERS.map((l, i) => { const s = div('ss-slot', el('small', null, l)); s.dataset.i = i; return s; });
     const put = Array(4).fill(null);
     const plugs = PLUGS.map((p) => { const ch = div('ss-chip'); ch.style.background = PLUG_HEX[p]; ch.textContent = '🔌'; ch.dataset.p = p; return ch; });
@@ -436,22 +443,20 @@ export function createUi(api) {
     slot.textContent = '🔲';
     return [div('ss-row', slot)];
   }
-  let firstFeet = 0;
   function shutterView() {
     const c = clue();
     if (!api.ready(8) || !c.placed) return [hint(T(api.ready(8) ? 'ui.shutterFirst' : 'ui.shutterLocked'))];
-    const lift = hold('⏫', 3000, () => move('shutter', {}, { bad: (d) => { if (d.feet) api.toast('🦶 ' + T('ui.feet')); } }));
-    if (n() <= 1) return [hint(T('ui.shutter')), lift];
-    const out = [hint('🦶 ' + T('ui.feet'))];
-    if (firstFeet && Date.now() - firstFeet > MS.feetGiveUp) out.push(hint(T('ui.shutterAnyway')), lift);
-    return out;
+    return [hint(T('ui.shutter')), hold('⏫', 3000, () => move('shutter', {}))];
   }
 
   // --- the hand (Yozi 2026-12-11: "use the coins with 'use'", "BORI held in my
   // hand from the bag", "and don't tell me"): a thing found goes in the bag;
   // taken in hand from there, it is used on whatever I look into. Nothing says
   // where it goes: the wrong place does nothing (and costs nothing); hints still tell.
-  const HAND = { key: '🔑', coins: '🪙', truck: '🛒', bori: '🏆' };
+  // The coins are drawn as a gold coin (Yozi 2026-12-12: "a coin picture, not ₩"):
+  // the game turns every 🪙 in text into ₩, so they are never written as 🪙 here.
+  const HAND = { key: '🔑', truck: '🛒', bori: '🏆' };
+  const icon = (k) => (k === 'coins' ? coin() : HAND[k]);
   let hand = null, chip = null;
   const handOk = (k) => {
     const c = clue(), D = done();
@@ -467,12 +472,39 @@ export function createUi(api) {
     if (!chip) { chip = div('ss-hand'); document.body.append(chip); }
     if (chip.dataset.k === hand) return;
     chip.dataset.k = hand;
-    chip.replaceChildren(el('span', null, '✋ ' + HAND[hand]), button('', '✕', () => { hand = null; showHand(); api.redraw(); }));
+    chip.replaceChildren(div(null, '✋ ', icon(hand)), button('', '✕', () => { hand = null; showHand(); api.redraw(); }));
+  }
+  // The story when the game starts (Yozi 2026-12-12: "show the background well:
+  // it's 9:40! Find the missing BORI before 10, put it out and open the shop").
+  // The manager's messages, after the title; a tap or 14 s closes it. Once a run.
+  let briefed = null;
+  function brief(r) {
+    if (!r?.id || briefed === r.id) return;
+    briefed = r.id;
+    const key = 'ss-brief-' + r.id;
+    try { if (sessionStorage.getItem(key)) return; sessionStorage.setItem(key, '1'); } catch { /* (private mode) */ }
+    let waited = 0;
+    const wait = setInterval(() => { // (shown once the title and "ESCAPE!" are gone)
+      waited += 300;
+      if (document.querySelector('.esc-splash') && waited < 9000) return;
+      clearInterval(wait);
+      if (!api.playing()) return;
+      const box = div(null, div('clock', '09:40', el('small', null, T('brief.when'))), el('div', 'from', '📱 ' + T('brief.from')),
+        ...[1, 2, 3].map((i) => el('p', null, T('brief.' + i))));
+      const ok = el('button', null, T('brief.go'));
+      box.append(ok);
+      const s = div('ss-brief', box);
+      const shut = () => { s.remove(); };
+      s.onclick = shut;
+      document.body.append(s);
+      sfx('tap');
+      setTimeout(shut, 14000);
+    }, 300);
   }
   const take = (k) => () => { hand = k; sfx('tap'); showHand(); api.close(); };
   function useHere(id) {
     const k = hand;
-    const nothing = () => { sfx('bump'); api.toast(HAND[k] + ' ' + T('ui.nothing')); };
+    const nothing = () => { sfx('bump'); api.toast((HAND[k] || '✋') + ' ' + T('ui.nothing')); };
     hand = null; showHand();
     if (k === 'key' && id === 'register') return move('register', {}, { ok: () => { sfx('reveal'); api.toast('🧾 ' + T('ui.gotReceipt')); } });
     if (k === 'coins' && id === 'gacha' && has(done(), 1)) { coinsIn = Math.min(3, clue().found?.length || 0); sfx('tap'); api.redraw(); return; }
@@ -502,10 +534,10 @@ export function createUi(api) {
     const D = r?.state === 'clear' ? 511 : r?.done || 0;
     const open = id === 'door1' ? has(D, 1) : id === 'door2' ? has(D, 5) : id === 'shutter' ? has(D, 8) : false;
     const c = clue();
-    const canLift = playing && api.ready(8) && c.placed && (n() <= 1 || (firstFeet && Date.now() - firstFeet > MS.feetGiveUp));
+    const canLift = playing && api.ready(8) && c.placed;
     return {
       open, dial: DIAL[id],
-      doing: id === 'shutter' && canLift ? { label: '⬆ ' + T('ui.pushUp'), done: () => move('shutter', {}, { bad: (d) => { if (d.feet) api.toast('🦶 ' + T('ui.feet')); } }) } : null,
+      doing: id === 'shutter' && canLift ? { label: '⬆ ' + T('ui.pushUp'), done: () => move('shutter', {}) } : null,
     };
   }
 
@@ -529,16 +561,17 @@ export function createUi(api) {
   return {
     models, closeup, tune, rush,
     holds: (id) => {
+      const useBtn = (at) => { const b = button('primary', '', () => useHere(at)); b.append('✋ ', icon(hand), ' ' + T('ui.use')); return b; };
       showHand();
       const own = HOLDS[id] ? HOLDS[id]() : [];
-      return hand ? [div('ss-row', button('primary', `✋ ${HAND[hand]} ${T('ui.use')}`, () => useHere(id))), ...own] : own;
+      return hand ? [div('ss-row', useBtn(id)), ...own] : own;
     },
     // Looking into a place a coin might be: the server says if one is there.
     async look(id) {
       if (!COIN_PROPS.includes(id) || has(done(), 4)) return null;
       const d = await api.act('find', { prop: id });
       if (d.status && d.status !== 'ok') return null;
-      if (d.got) { if (!d.again) sfx('reveal'); return `🪙 ${T('ui.coin')} (${clue().found?.length || 0} / 3)`; }
+      if (d.got) { if (!d.again) sfx('reveal'); return div(null, coin(), ` ${T('ui.coin')} (${clue().found?.length || 0} / 3)`); }
       return d.again ? null : T('ui.noCoin');
     },
     bag(r, item) {
@@ -548,7 +581,7 @@ export function createUi(api) {
       const holdIt = (k) => { if (!handOk(k)) return null; const b = button('primary', '✋ ' + T('ui.hold'), take(k)); b.dataset.hand = k; return b; };
       if (has(D, 0) && !c.register) add('🔑', 'key', holdIt('key'));
       if (c.receipt && !has(D, 1)) add('🧾', 'receipt', ...receiptRows(c), hint('🏷️ ' + T('ui.receiptHow')));
-      if ((has(D, 1) || c.found?.length) && !has(D, 4)) add('🪙', 'coins', el('div', 'ss-big', '🪙'.repeat(Math.max(0, (c.found?.length || 0) - coinsIn)) || '·'), holdIt('coins'));
+      if ((has(D, 1) || c.found?.length) && !has(D, 4)) { const left = Math.max(0, (c.found?.length || 0) - coinsIn); add(coin(), 'coins', div('ss-big', ...(left ? Array.from({ length: left }, coin) : ['·'])), holdIt('coins')); }
       if (has(D, 2) && !has(D, 5)) add('🔴', 'label', digitView('🔴', c.red));
       if (has(D, 3)) add('📸', 'photo', stripView(r));
       if (has(D, 4) && !has(D, 5)) add('🔵', 'capsule', digitView('🔵', c.blue));
@@ -558,15 +591,12 @@ export function createUi(api) {
       if (has(D, 6) && !has(D, 7)) add('🔌', 'wiring', div('ss-row', ...LETTERS.map((l, i) => div(null, el('b', null, l), dotOf(c.wiring?.[i])))));
       return any;
     },
-    // Where I stand: the levers, the footprints.
+    // Where I stand: the levers (one is enough, in a team too).
     action(p, r, L) {
       const c = r.clue || {};
       const near = (q, d) => Math.hypot(p.x - q.x, p.z - q.z) < d;
       if (api.ready(7) && c.wired) for (const i of [0, 1]) if (near(L.levers[i], 1.8)) {
-        return { key: 'ss-lever' + i, label: '🕹️ ' + T('ui.pull'), run: () => { pulled[i] = Date.now(); sfx('tap'); move('lever', { i }, { ok: (d) => api.toast(d.open ? '💡 ' + T('ui.neonOn') : '🤝 ' + T('ui.leverWait')) }); } };
-      }
-      if (n() > 1 && api.ready(8) && c.placed) for (const f of L.feet) if (near(f, 0.5)) {
-        return { key: 'ss-feet', label: '🦶 ' + T('ui.stand'), run: () => { firstFeet ||= Date.now(); move('feet', {}, { ok: (d) => { if (!d.open) api.toast(`🦶 ${d.on} / ${n()}`); } }); } };
+        return { key: 'ss-lever' + i, label: '🕹️ ' + T('ui.pull'), run: () => { pulled[i] = Date.now(); sfx('tap'); move('lever', { i }, { ok: () => api.toast('💡 ' + T('ui.neonOn')) }); } };
       }
       return null;
     },
@@ -575,12 +605,13 @@ export function createUi(api) {
       showHand();
       if (r?.state === 'clear') { b.set({ open: [true, true, true], shelf: ['pink', 'mint', 'yellow', 'sky'], cart: false, figure: true, neon: true, power: true, levers: [true, true], shutter: true, box: -1, truck: 'home', down: -1 }); return; }
       if (!playing) { truckUsed = false; down = -1; lowering = null; b.set({ open: [false, false, false], shelf: null, cart: true, figure: false, neon: false, power: false, levers: [false, false], shutter: false, box: -1, truck: 'home', down: -1 }); return; }
+      brief(r);
       const D = r.done;
       b.set({
         open: [api.atMe().z > b.layout.walls[0] - 0.9, has(D, 1), has(D, 5)],
         shelf: has(D, 0) ? c.shelf : null, cart: !has(D, 0), figure: !!c.placed,
         neon: has(D, 7), power: !!c.wired || has(D, 7),
-        levers: has(D, 7) ? [true, true] : [0, 1].map((i) => now - (pulled[i] || 0) < (n() > 1 ? MS.lever : MS.leverSolo)),
+        levers: has(D, 7) ? [true, true] : [0, 1].map((i) => now - (pulled[i] || 0) < MS.leverSolo),
         shutter: false, box: has(D, 6) ? c.box ?? -1 : -1,
         truck: truckUsed || down >= 0 ? 'shelf' : 'home', down: has(D, 6) && c.box !== down ? -1 : down,
       });
@@ -613,7 +644,7 @@ export function createUi(api) {
     reveal(k, a) {
       if (k === 0 || k === 7) return div('ss-row', ...(Array.isArray(a) ? a : []).map((x) => (k === 0 ? dot(x) : div(null, el('b', null, String(x).split(':')[0]), dotOf(String(x).split(':')[1])))));
       if (k === 2) return div('ss-row', ...(a || []).map((x) => { const [p, s] = String(x).split(':'); return el('span', 'ss-big', PRODUCT_ICON[p] + SHAPE_ICON[s]); }));
-      if (k === 4) return div('ss-row', ...(a || []).map((x) => el('span', null, '🪙 ' + api.t('escape.seongsu.prop.' + x).split(/[.。]/)[0])));
+      if (k === 4) return div('ss-row', ...(a || []).map((x) => div(null, coin(), ' ' + api.t('escape.seongsu.prop.' + x).split(/[.。]/)[0])));
       if (k === 6) return el('div', 'ss-big', `⬆${Math.floor(a / 4) + 1} ↔${(a % 4) + 1}`);
       return el('div', 'esc-read', Array.isArray(a) ? a.join(' ') : String(a ?? ''));
     },

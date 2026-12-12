@@ -321,27 +321,68 @@ function dyedMaterial(id, src, look) {
   let base = null;
   src.scene.traverse((o) => { if (!base && o.isMesh && o.material?.map?.image) base = o.material; });
   if (!base) return null;
-  const img = base.map.image;
-  // The atlas is flat colour bands (8x4 cells of soft vertical gradients), so
-  // a small copy looks the same. Full size (1024x1024) cost 4 MB per dyed
-  // look, ~400 MB with a street of passers-by: past iPhone Safari's canvas
-  // memory limit, the city went blank and the page was closed.
-  // The painting is done on one shared canvas and the pixels are kept as a
-  // DataTexture, so a new look adds no canvas. With a canvas per look, a
-  // look first seen late in a long session (someone trying clothes on in a
-  // shop) got a canvas past iPhone's canvas memory limit: such a canvas
-  // draws nothing, and the whole body came out black (Yozi 2026-12-04).
-  const w = Math.max(A.cols, Math.round(img.width * Math.min(1, DYE_SIZE / Math.max(img.width, img.height))));
-  const h = Math.max(A.rows, Math.round(img.height * Math.min(1, DYE_SIZE / Math.max(img.width, img.height))));
-  const g = dyeCanvas(w, h);
-  if (!g) return null;
-  g.clearRect(0, 0, w, h);
-  g.drawImage(img, 0, 0, w, h);
+  // The atlas is read once per model texture (atlasPixels) and every look is
+  // painted from that copy in plain memory, with no canvas: a canvas made or
+  // drawn late in a long iPhone session (past Safari's canvas memory) can
+  // read back black, and the face, hands and hair came out black while the
+  // printed clothes (their own texture) looked fine (Yozi 2026-12-04, again
+  // 2026-12-12 after the escape rooms).
+  const src0 = atlasPixels(base.map.image);
+  if (!src0) return null;
+  const { w, h } = src0;
+  const pixels = paintAtlas(new Uint8ClampedArray(src0.px), w, h, A, { shirt, shirtRule, paint, bareLegs });
+  const tex = new THREE.DataTexture(new Uint8Array(pixels.buffer, pixels.byteOffset, pixels.length), w, h);
+  for (const k of ['flipY', 'colorSpace', 'magFilter', 'minFilter', 'wrapS', 'wrapT', 'generateMipmaps', 'anisotropy']) tex[k] = base.map[k];
+  tex.needsUpdate = true;
+  const m = base.clone();
+  m.map = tex;
+  dyed.set(key, m);
+  return m;
+}
+// The model's atlas as pixels, a small copy (DYE_SIZE): the atlas is flat
+// colour bands (8x4 cells of soft vertical gradients), so a small copy looks
+// the same. Full size (1024x1024) cost 4 MB per dyed look, ~400 MB with a
+// street of passers-by. Read once per texture image (two in the pack) on a
+// canvas that is let go at once; a read that came back empty or dark (no
+// canvas memory) is not kept, so a later look tries again.
+const atlasCache = new WeakMap();
+function atlasPixels(img) {
+  const A = PACK.atlas;
+  if (atlasCache.has(img)) return atlasCache.get(img);
+  const s = Math.min(1, DYE_SIZE / Math.max(img.width, img.height));
+  const w = Math.max(A.cols, Math.round(img.width * s)), h = Math.max(A.rows, Math.round(img.height * s));
+  let px = null;
+  try {
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    const g = c.getContext('2d', { willReadFrequently: true });
+    if (g) { g.drawImage(img, 0, 0, w, h); px = g.getImageData(0, 0, w, h).data; }
+    c.width = c.height = 0;
+  } catch { px = null; }
+  if (!px || !atlasReadOk(px, w, h, A)) return null;
+  const out = { px, w, h };
+  atlasCache.set(img, out);
+  return out;
+}
+// A good read of the atlas: something drawn, and the skin cell is skin, not
+// black (an iPhone canvas without memory reads back all zeros, or black).
+export function atlasReadOk(px, w, h, A) {
+  if (isBlank(px)) return false;
+  if (!A?.skin) return true;
+  const [cx, cy] = A.skin;
+  const x = Math.floor((cx + 0.5) * w / A.cols), y = Math.floor((cy + 0.5) * h / A.rows), i = (y * w + x) * 4;
+  return px[i + 3] > 0 && Math.max(px[i], px[i + 1], px[i + 2]) > 40;
+}
+// Paints a look onto atlas pixels (RGBA, w x h, changed in place and
+// returned), all in memory: the plain clothes' colour family becomes the
+// T-shirt colour (shirt + shirtRule), each [cell, hex] of paint takes its
+// colour keeping the cell's light-to-dark shading, and bare legs copy the
+// skin cell onto the trousers cell. Every painted pixel is opaque.
+export function paintAtlas(px, w, h, A, { shirt = null, shirtRule = null, paint = [], bareLegs = false } = {}) {
   const cw = w / A.cols, ch = h / A.rows;
+  const rect = (cx, cy) => [Math.round(cx * cw), Math.round(cy * ch), Math.round((cx + 1) * cw), Math.round((cy + 1) * ch)];
   const col = new THREE.Color(), hsl = {}, target = new THREE.Color();
-  if (shirt != null) { // plain clothes: the outfit's colour family becomes the T-shirt colour
-    const data = g.getImageData(0, 0, w, h);
-    const px = data.data;
+  if (shirt != null && shirtRule) {
     target.set(shirt);
     for (let i = 0; i < px.length; i += 4) {
       col.setRGB(px[i] / 255, px[i + 1] / 255, px[i + 2] / 255);
@@ -353,57 +394,36 @@ function dyedMaterial(id, src, look) {
       px[i + 1] = Math.min(255, target.g * 255 * k);
       px[i + 2] = Math.min(255, target.b * 255 * k);
     }
-    g.putImageData(data, 0, 0);
   }
   for (const [cell, hex] of paint) {
     const [cx, cy] = Array.isArray(cell) ? cell : A[cell];
-    const data = g.getImageData(cx * cw, cy * ch, cw, ch);
-    const px = data.data;
-    let mean = 0;
-    for (let i = 0; i < px.length; i += 4) { col.setRGB(px[i] / 255, px[i + 1] / 255, px[i + 2] / 255); mean += col.getHSL(hsl).l; }
-    mean /= px.length / 4;
+    const [x0, y0, x1, y1] = rect(cx, cy);
+    let mean = 0, n = 0;
+    for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+      const i = (y * w + x) * 4;
+      col.setRGB(px[i] / 255, px[i + 1] / 255, px[i + 2] / 255);
+      mean += col.getHSL(hsl).l; n++;
+    }
+    mean /= n || 1;
     target.set(hex);
-    for (let i = 0; i < px.length; i += 4) {
+    for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+      const i = (y * w + x) * 4;
       col.setRGB(px[i] / 255, px[i + 1] / 255, px[i + 2] / 255);
       const k = Math.min(1.3, Math.max(0.55, 1 + (col.getHSL(hsl).l - mean) * 1.4));
       px[i] = Math.min(255, target.r * 255 * k);
       px[i + 1] = Math.min(255, target.g * 255 * k);
       px[i + 2] = Math.min(255, target.b * 255 * k);
+      px[i + 3] = 255;
     }
-    g.putImageData(data, cx * cw, cy * ch);
   }
   if (bareLegs) {
-    const [sx, sy] = A.skin, [bx, by] = WEAR_CELLS.bottom;
-    g.putImageData(g.getImageData(sx * cw, sy * ch, cw, ch), bx * cw, by * ch);
+    const [sx0, sy0, sx1, sy1] = rect(...A.skin), [bx0, by0] = rect(...WEAR_CELLS.bottom);
+    for (let y = 0; y < sy1 - sy0; y++) {
+      const from = ((sy0 + y) * w + sx0) * 4, to = ((by0 + y) * w + bx0) * 4;
+      px.copyWithin(to, from, from + (sx1 - sx0) * 4);
+    }
   }
-  const pixels = g.getImageData(0, 0, w, h).data;
-  // A canvas the browser couldn't give memory to reads back empty: the
-  // model's own colours then (not cached, so a later look tries again),
-  // never a black body, and the shared canvas is made anew next time.
-  if (isBlank(pixels)) { dropDyeCanvas(); return null; }
-  const tex = new THREE.DataTexture(new Uint8Array(pixels.buffer, pixels.byteOffset, pixels.length), w, h);
-  for (const k of ['flipY', 'colorSpace', 'magFilter', 'minFilter', 'wrapS', 'wrapT', 'generateMipmaps', 'anisotropy']) tex[k] = base.map[k];
-  tex.needsUpdate = true;
-  const m = base.clone();
-  m.map = tex;
-  dyed.set(key, m);
-  return m;
-}
-// The one canvas every look is painted on (sized to the largest atlas copy).
-let dyeCtx = null;
-function dyeCanvas(w, h) {
-  if (!dyeCtx) {
-    const c = document.createElement('canvas');
-    dyeCtx = c.getContext('2d', { willReadFrequently: true });
-    if (!dyeCtx) return null;
-  }
-  const c = dyeCtx.canvas;
-  if (c.width < w || c.height < h) { c.width = Math.max(c.width, w); c.height = Math.max(c.height, h); }
-  return dyeCtx;
-}
-function dropDyeCanvas() {
-  if (dyeCtx) dyeCtx.canvas.width = dyeCtx.canvas.height = 0;
-  dyeCtx = null;
+  return px;
 }
 // No pixel drawn at all (every alpha 0): the atlas is opaque, so this only
 // happens when the canvas has no memory behind it.
