@@ -8,7 +8,7 @@ const ALL = (1 << R.PUZZLES) - 1;
 test('shaman: every answer can be worked out from what one player is shown', () => {
   for (let s = 1; s <= 300; s++) {
     const p = R.makePuzzle(seeded(s));
-    const c = R.cluesFor(p, ALL, 0, 1, { extra: { found: [...p.charmHide, ...p.moved], used: { wardrobe: true, altar: true, inner: true } } });
+    const c = R.cluesFor(p, ALL, 0, 1, { extra: { found: [...p.charmHide, ...p.moved], used: { wardrobe: true, altar: true, inner: true, hwa: true, bok: true } } });
     // 0: the calendar notes → last digits.
     assert.equal(p.ans[0], c.notes.map((x) => R.nthDate(c.calendar.start, x.wd, x.nth)).join(''));
     for (const x of c.notes) assert.ok(R.nthDate(c.calendar.start, x.wd, x.nth) <= 28);
@@ -85,10 +85,16 @@ test('shaman: alone, the whole room by its moves', async () => {
   assert.equal((await k.act('local', 'board', { board: 'hyung', cards: ['cross', 'cup'] })).got, true);
   assert.equal((await v()).clue.used.inner, true);
   assert.equal((await k.act('local', 'search', { prop: p.shoe })).key, 'diary');
+  assert.equal((await k.act('local', 'name', { blocks: [...p.name].map(R.jamo) })).error, 'stage', 'the tablet is sealed by board 화');
+  assert.equal((await k.act('local', 'board', { board: 'hwa', cards: ['pout', 'jesa'] })).got, true);
   assert.equal((await k.act('local', 'name', { blocks: [...p.name].map(R.jamo) })).right, true);
   assert.equal((await k.act('local', 'stand')).error, 'stage', 'not before the candles');
   assert.equal((await k.act('local', 'candles', { order: [...p.ans[9]].reverse() })).right, false);
   assert.equal((await k.act('local', 'candles', { order: p.ans[9] })).right, true);
+  assert.equal((await k.act('local', 'stand')).error, 'stage', 'the paper is blank: board 복');
+  assert.equal((await k.act('local', 'bok', { cells: R.BOK.cells.slice(1) })).right, false);
+  now += R.BOARD_LOCK_MS;
+  assert.equal((await k.act('local', 'bok', { cells: [...R.BOK.cells].reverse() })).got, true);
   const end = await k.act('local', 'stand');
   assert.equal(end.open, true);
   assert.equal((await v()).state, 'clear');
@@ -102,11 +108,18 @@ test('shaman: a team plays as one: the same clues for every member, no move need
     extra = d.extra;
     assert.equal(d.open, i === 4, 'stands when the fifth is in, however slow');
   }
-  assert.equal(R.act(p, { done: 511, extra: { lit: true }, me: 0, n: 3 }, 'stand').open, true, 'one on the circle is enough');
+  assert.equal(R.act(p, { done: 511, extra: { lit: true, used: { bok: true } }, me: 0, n: 3 }, 'stand').open, true, 'one on the circle is enough');
   const views = [1, 2, 3, 4].flatMap((n) => Array.from({ length: n }, (_, me) => R.cluesFor(p, ALL, me, n, { extra: { used: { altar: true } } })));
   for (const v of views) assert.deepEqual(v, views[0]);
   assert.ok(views[0].notes.every(Boolean) && views[0].shrine.generals && views[0].shrine.north != null && views[0].fan);
   assert.ok(views[0].diary.pages.every(Boolean) && views[0].born.lines.every((x) => x != null));
+});
+
+test('shaman: board 복 is 福 on the grid, the inked cells part of it', () => {
+  const at = new Set(R.BOK.cells);
+  assert.equal(at.size, R.BOK.cells.length);
+  for (const c of [...R.BOK.cells, ...R.BOK.inked]) { const [x, y] = c.split(',').map(Number); assert.ok(x >= 0 && y >= 0 && x < R.BOK.w && y < R.BOK.h, c); }
+  assert.ok(R.BOK.inked.every((c) => at.has(c)));
 });
 
 test('shaman: each fortune board has one right pair of its sixteen cards', () => {

@@ -7,7 +7,7 @@
 // diary) is in Korean and Hanja on purpose: the room is for players who read
 // them (Yozi 2026-12-11). Buttons, hints and the story are translated
 // (escape.shaman.* in src/i18n).
-import { DAYS, NUMS, ANIMALS, BRANCHES, STEMS, FIVE, SLOTS, CHARM_PROPS, MOVE_PROPS, SHOE_SPOTS, BOARDS, compose, jamo } from '../core/escape-shaman-rules.js';
+import { DAYS, NUMS, ANIMALS, BRANCHES, STEMS, FIVE, SLOTS, CHARM_PROPS, MOVE_PROPS, SHOE_SPOTS, BOARDS, BOK, compose, jamo } from '../core/escape-shaman-rules.js';
 import { FLAG_HEX } from '../core/escape-shaman.js';
 import { MODELS } from './escape-shaman-closeup.js';
 import { CARD_ART } from './escape-shaman-cards.js';
@@ -98,6 +98,20 @@ const STYLE = `
 .shm-card svg { width: 88%; height: auto; }
 .shm-card.used { opacity: .3; }
 .shm-board .shm-card { width: 64px; height: 80px; border-style: solid; }
+.shm-bok { display: flex; flex-direction: column; gap: 4px; align-items: center; justify-content: center; margin: 6px 0; }
+.shm-bok > b { font: 900 34px serif; color: #e9c75a; text-shadow: 0 2px 0 #2a1712; }
+.shm-grid { position: relative; display: grid; grid-template-columns: repeat(15, 1fr); width: min(100%, 360px); aspect-ratio: 15 / 11; background: #f4ead2; border: 3px solid #2a1712; touch-action: none; }
+.shm-grid i { border: 1px solid rgba(138, 118, 80, .45); }
+.shm-grid i.ink { background: #1f1a17; }
+.shm-grid i.on { background: #b3261e; }
+.shm-grid i.hot { background: rgba(179, 38, 30, .35); }
+.shm-tray { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; align-items: center; padding: 10px; margin: 6px 0; border-radius: 10px; background: #2a1f17; touch-action: none; }
+.shm-piece { display: grid; gap: 1px; padding: 4px; border-radius: 6px; cursor: grab; touch-action: none; }
+.shm-piece.sel { outline: 3px solid #e9c75a; }
+.shm-piece.gone { display: none; }
+.shm-piece u { width: 12px; height: 12px; background: #b3261e; border: 1px solid #5a1410; }
+.shm-piece s { width: 12px; height: 12px; }
+.shm-ghost { position: fixed; z-index: 60; pointer-events: none; opacity: .85; }
 .shm-scare { position: fixed; inset: 0; z-index: 50; background: #000; display: grid; place-items: center; pointer-events: none; animation: shm-scare 1.6s forwards; }
 .shm-scare canvas { width: min(70vw, 360px); height: auto; }
 @keyframes shm-scare { 0% { opacity: 0; } 8% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; } }
@@ -130,7 +144,7 @@ export function createUi(api) {
   const T = (key, vars) => t('escape.shaman.' + key, vars);
   const row = (...kids) => { const d = el('div', 'esc-btns'); d.append(...kids); return d; };
   // What my hands are doing, kept while the panel is redrawn.
-  const local = { pull: [], turns: null, flag: null, counts: [], fanOpen: true, tile: null, blocks: [[null, null, null], [null, null, null]], candles: [], board: { gil: [], hyung: [] }, darkUntil: 0, scared: false, lastDone: -1, shoeAt: 0, gateAt: 0 };
+  const local = { pull: [], turns: null, flag: null, counts: [], fanOpen: true, tile: null, blocks: [[null, null, null], [null, null, null]], candles: [], board: { gil: [], hyung: [], hwa: [] }, bok: null, darkUntil: 0, scared: false, lastDone: -1, shoeAt: 0, gateAt: 0 };
   const act = async (what, arg) => { const d = await api.act(what, arg); api.redraw(); return d; };
 
   // --- What each thing shows --------------------------------------------------
@@ -387,7 +401,7 @@ export function createUi(api) {
   function fortune(id) {
     const B = BOARDS[id], on = local.board[id];
     const top = el('div', 'shm-board');
-    top.append(el('b', null, id === 'gil' ? '길' : '흉'));
+    top.append(el('b', null, { gil: '길', hyung: '흉', hwa: '화' }[id]));
     for (let i = 0; i < 2; i++) {
       const c = on[i];
       const s = c ? button('shm-card', '', () => { on.splice(i, 1); api.redraw(); }) : el('button');
@@ -411,11 +425,101 @@ export function createUi(api) {
       local.board[id] = [];
       if (d?.error === 'wait') api.toast('⏳ ' + T('boardWait'));
       else if (d?.wrong) api.toast('🌀 ' + T('boardWrong'));
-      else if (d?.got) { api.game.sfx?.reveal?.(); api.toast(id === 'gil' ? '🪭 ' + T('altarFan') : '🚪 ' + T('innerOpen')); }
+      else if (d?.got) { api.game.sfx?.reveal?.(); api.toast({ gil: '🪭 ' + T('altarFan'), hyung: '🚪 ' + T('innerOpen'), hwa: '🪧 ' + T('tabletFree') }[id]); }
       api.redraw();
     });
     go.disabled = on.length !== 2;
     return [hint('🎴 ' + T('boardHow')), top, g, row(go)];
+  }
+  // The page of a book of radicals in the mother-of-pearl cabinet: twenty parts, three of them 禍福's.
+  const RADICALS = [['夋', '천천히 걸을 준', '俊 峻'], ['礻 (示)', '보일 시 · 신에게 올리는 제단 모양', '神 祭 福'], ['攸', '바 유', '修 悠'], ['冓', '얽을 구', '構 講'], ['堇', '진흙 근', '勤 謹'],
+    ['咼', '입 비뚤어질 와 · 입이 한쪽으로 삐뚤어짐', '禍 過 鍋'], ['侖', '둥글 륜', '論 輪'], ['屰', '거스를 역', '逆'], ['甬', '길 용', '通 勇'], ['戔', '쌓일 전', '錢 殘'],
+    ['襄', '도울 양', '讓 壤'], ['畐', '가득할 복 · 배 불룩한 술독 모양', '福 富 副'], ['睘', '놀라서 볼 경', '環 還'], ['夌', '언덕 릉', '陵'], ['叚', '빌 가', '假 暇'],
+    ['肙', '장구벌레 연', '絹 捐'], ['嗇', '아낄 색', '牆'], ['臽', '함정 함', '陷'], ['啇', '밑동 적', '適 敵'], ['彖', '판단할 단', '緣']];
+  const okpyeon = () => {
+    const d = el('div', 'esc-table');
+    for (const [h, m, e] of RADICALS) { const r = el('div'); r.append(el('span', null, `${h}  ${m}  (${e})`)); d.append(r); }
+    return d;
+  };
+  // Board 복: ink blocks dragged up onto the grid (or tapped, then a cell tapped); a tap turns a block.
+  const line = (n, v) => Array.from({ length: n }, (_, i) => (v ? [0, i] : [i, 0]));
+  const frame = (w, h, mx, my) => { const o = []; for (let x = 0; x < w; x++) for (let y = 0; y < h; y++) if (!x || !y || x === w - 1 || y === h - 1 || x === mx || y === my) o.push([x, y]); return o; };
+  const PIECES = [line(7), line(7), line(8, true), [[0, 0]], [[0, 0]], line(2, true), line(2, true), line(7), frame(7, 3), frame(7, 5, 3, 2),
+    frame(5, 5, -1, 2), [[1, 0], [0, 1], [1, 1], [2, 1], [1, 2]], line(9), [[0, 0], [1, 0], [2, 0], [2, 1], [2, 2]], [...frame(4, 7, -1, 2), [1, 4], [2, 4]]]; // (the last five are decoys: 日 十 a long bar ㄱ 目)
+  const turn = (cells, r) => {
+    let c = cells;
+    for (let i = 0; i < r; i++) c = c.map(([x, y]) => [-y, x]);
+    const mx = Math.min(...c.map((q) => q[0])), my = Math.min(...c.map((q) => q[1]));
+    return c.map(([x, y]) => [x - mx, y - my]);
+  };
+  function bok() {
+    const B = (local.bok ||= { rot: PIECES.map((p) => (p.length > 1 ? Math.floor(Math.random() * 4) : 0)), order: PIECES.map((_, i) => i).sort(() => Math.random() - 0.5), at: {}, sel: null });
+    const cellsOf = (i, [ax, ay]) => turn(PIECES[i], B.rot[i]).map(([x, y]) => [x + ax, y + ay]);
+    const owner = new Map();
+    for (const [i, at] of Object.entries(B.at)) for (const [x, y] of cellsOf(+i, at)) owner.set(x + ',' + y, +i);
+    const fits = (i, at) => cellsOf(i, at).every(([x, y]) => x >= 0 && y >= 0 && x < BOK.w && y < BOK.h && (!owner.has(x + ',' + y) || owner.get(x + ',' + y) === i));
+    const place = (i, at) => { if (!fits(i, at)) { api.toast(T('bokNoRoom')); return; } B.at[i] = at; B.sel = null; api.game.sfx?.tock?.(); api.redraw(); };
+    const grid = el('div', 'shm-grid');
+    for (let y = 0; y < BOK.h; y++) for (let x = 0; x < BOK.w; x++) {
+      const k = x + ',' + y;
+      const c = el('i', owner.has(k) ? 'on' : BOK.inked.includes(k) ? 'ink' : null);
+      c.dataset.cell = k;
+      c.onclick = () => {
+        if (owner.has(k)) { delete B.at[owner.get(k)]; api.redraw(); } // (a placed block back to the tray)
+        else if (B.sel != null) place(B.sel, [x, y]);
+      };
+      grid.append(c);
+    }
+    const cellAt = (cx, cy) => {
+      const r = grid.getBoundingClientRect();
+      return [Math.floor(((cx - r.left) / r.width) * BOK.w), Math.floor(((cy - r.top) / r.height) * BOK.h)];
+    };
+    const tray = el('div', 'shm-tray');
+    for (const i of B.order) {
+      const cells = turn(PIECES[i], B.rot[i]);
+      const w = Math.max(...cells.map((q) => q[0])) + 1, h = Math.max(...cells.map((q) => q[1])) + 1;
+      const d = el('div', 'shm-piece' + (B.sel === i ? ' sel' : '') + (B.at[i] ? ' gone' : ''));
+      d.dataset.piece = i;
+      d.dataset.rot = B.rot[i];
+      d.style.gridTemplateColumns = `repeat(${w}, 12px)`;
+      const set = new Set(cells.map(([x, y]) => x + ',' + y));
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) d.append(el(set.has(x + ',' + y) ? 'u' : 's'));
+      // A tap turns it (and picks it); a drag carries it onto the grid.
+      d.onpointerdown = (e) => {
+        e.preventDefault();
+        const r0 = d.getBoundingClientRect();
+        const grab = [Math.floor((e.clientX - r0.left - 4) / 13), Math.floor((e.clientY - r0.top - 4) / 13)];
+        let ghost = null;
+        const move = (m) => {
+          if (!ghost && Math.hypot(m.clientX - e.clientX, m.clientY - e.clientY) < 8) return;
+          if (!ghost) { ghost = d.cloneNode(true); ghost.classList.add('shm-ghost'); document.body.append(ghost); }
+          ghost.style.left = m.clientX - (e.clientX - r0.left) + 'px';
+          ghost.style.top = m.clientY - (e.clientY - r0.top) + 'px';
+        };
+        const up = (u) => {
+          removeEventListener('pointermove', move);
+          removeEventListener('pointerup', up);
+          if (!ghost) { if (B.sel === i && PIECES[i].length > 1) B.rot[i] = (B.rot[i] + 1) % 4; B.sel = i; api.redraw(); return; }
+          ghost.remove();
+          const [cx, cy] = cellAt(u.clientX, u.clientY);
+          if (cx >= 0 && cy >= 0 && cx < BOK.w && cy < BOK.h) place(i, [cx - grab[0], cy - grab[1]]);
+        };
+        addEventListener('pointermove', move);
+        addEventListener('pointerup', up);
+      };
+      tray.append(d);
+    }
+    const top = el('div', 'shm-bok');
+    top.append(el('b', null, '복'), grid);
+    const go = button('primary', T('bokGo'), async () => {
+      const d = await act('bok', { cells: [...owner.keys()] });
+      if (d?.error === 'wait') api.toast('⏳ ' + T('boardWait'));
+      else if (d?.wrong) { api.toast('🌀 ' + T('bokWrong')); B.at = {}; }
+      else if (d?.got) { api.game.sfx?.reveal?.(); api.toast('📜 ' + T('bokDone')); }
+      api.redraw();
+    });
+    go.disabled = !owner.size;
+    return [hint('📜 ' + T('bokPaper')), hint('🧱 ' + T('bokHow')), top, tray, row(button(null, T('again'), () => { B.at = {}; B.sel = null; api.redraw(); }), go)];
   }
   function scare() {
     if (local.scared) return;
@@ -460,8 +564,15 @@ export function createUi(api) {
         return has(D, 6) ? fortune('hyung') : [hint('🔒 ' + T('door2Shut'))];
       case 'mirror': return has(D, 8) ? [hint('🪞 ' + T('mirrorAfter'))] : [];
       case 'diary': return has(D, 7) ? diary(c) : has(D, 5) ? [hint('🔒 ' + T('diaryLocked'))] : [];
-      case 'tablet': return ready(8) && c.diary ? nameBoard(c) : has(D, 8) ? [hint('🪧 ' + T('nameSet'))] : [];
-      case 'circle': return has(D, 8) ? [hint('⭕ ' + T('circleHow'))] : [];
+      case 'tablet':
+        if (has(D, 8)) return [hint('🪧 ' + T('nameSet'))];
+        if (!ready(8) || !c.diary) return [];
+        return c.used?.hwa ? nameBoard(c) : [hint('🎴 ' + T('tabletBoard')), ...fortune('hwa')];
+      case 'jagae': return [hint('📖 ' + T('okpyeon')), okpyeon()];
+      case 'circle':
+        if (!has(D, 8)) return [];
+        if (c.born?.lit && !c.used?.bok) return bok();
+        return [hint('⭕ ' + T('circleHow'))];
       default: return [];
     }
   };
@@ -508,7 +619,7 @@ export function createUi(api) {
       if (has(D, 6) && !c?.used?.inner) return { key: 'shm-door2-board', label: '🎴 ' + T('innerBoard'), run: () => api.show({ id: 'innerBoard', x: 0, z: L.walls[2] }) };
       if (!has(D, 6)) return { key: 'shm-door2', label: '🔒 ' + T('doorShut'), run: () => api.toast(T('door2Shut')) };
     }
-    if (ready(9) && r.clue?.born?.lit && near(p, L.circle, L.circle.r)) {
+    if (ready(9) && r.clue?.born?.lit && r.clue?.used?.bok && near(p, L.circle, L.circle.r)) {
       return { key: 'shm-stand', label: '⭕ ' + T('stand'), run: () => api.act('stand') };
     }
     return null;
@@ -557,6 +668,8 @@ export function createUi(api) {
     if (k === 4) return left(r.clue?.movedIds || [], r);
     if (k === 5) return ['book', 'chest', ...(r.clue?.slip && Object.values(r.clue.slip).some((v) => v == null) ? left(r.clue?.movedIds || [], r) : [])];
     if (k === 6 && !r.clue?.used?.altar) return ['altar'];
+    if (k === 8 && !r.clue?.used?.hwa && has(r.done, 7)) return ['tablet', 'jagae'];
+    if (k === 9 && r.clue?.born?.lit && !r.clue?.used?.bok) return ['circle'];
     if (k === 7) return r.clue?.used?.inner ? [r.clue?.shoes?.spot].filter(Boolean) : [];
     return HINT_AT[k] || [];
   };

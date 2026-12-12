@@ -21,6 +21,11 @@
 // flags, the altar drawer's board 길 (吉 by meaning: scholar 士 + mouth 口) gives
 // the fan; after the bell, the inner door's board 흉 (凶 by shape: cup 凵 + X).
 // Two cards of sixteen each; a wrong pair scatters the cards for 20 s (both boards).
+// In the grandmother's room two more (禍福, Yozi 2026-12-12): after the diary's key, the
+// tablet is sealed by board 화 (禍 by meaning: altar 礻 + pouting mouth 咼 "입 비뚤어질 와",
+// the page of radicals in the mother-of-pearl cabinet tells what each part means); after the
+// candles, the paper is sealed by board 복: drag the ink blocks up onto a grid to write 福
+// (by shape: 礻 + 一口田), six cells inked already to set its size.
 //   7 one pair of shoes too many: the child's → the diary's key
 //   8 the diary's riddles (日+月 = 明 …) → the child's name, set in jamo
 //   9 light the five candles in the order of mutual generation (木→火→土→金→水),
@@ -62,9 +67,23 @@ export const CHARM_PROPS = ['cushions', 'riceTray', 'coins', 'tv', 'phone', 'lam
 // The fortune boards' cards (in the order they lie) and the one right pair of each.
 export const BOARDS = {
   gil: { after: 3, opens: 'altar', cards: ['king', 'swordsman', 'scholar', 'farmer', 'musician', 'baby', 'ear', 'eye', 'mouth', 'nose', 'mountain', 'river', 'moon', 'star', 'sun', 'fire'], ans: ['scholar', 'mouth'] },
+  hwa: { after: 7, opens: 'hwa', cards: ['pout', 'smile', 'cry', 'yawn', 'surprise', 'blank', 'jesa', 'candle', 'incense', 'wineCup', 'slow', 'pit', 'larva', 'stare', 'hill', 'mud'], ans: ['jesa', 'pout'] },
   hyung: { after: 6, opens: 'inner', cards: ['cup', 'bowlDown', 'boxSide', 'jar', 'kettle', 'spoon', 'cross', 'signpost', 'triangle', 'circle', 'peak', 'wave', 'bolt', 'drops', 'tree', 'cloud'], ans: ['cup', 'cross'] },
 };
 export const BOARD_LOCK_MS = 20000;
+// Board 복: a 15 × 11 grid; 福 is these cells ("x,y"), six of them inked from the start.
+export const BOK = (() => {
+  const c = new Set();
+  const add = (x, y) => c.add(x + ',' + y);
+  for (let x = 0; x <= 6; x++) { add(x, 0); add(x, 2); } // 示: two strokes of seven
+  for (let y = 3; y <= 10; y++) add(3, y); // its stem
+  [[1, 5], [0, 6], [0, 7], [5, 5], [6, 6], [6, 7]].forEach(([x, y]) => add(x, y)); // its feet
+  for (let x = 8; x < 15; x++) { add(x, 0); add(x, 2); add(x, 4); add(x, 6); add(x, 8); add(x, 10); } // 一, 口, 田
+  add(8, 3); add(14, 3);
+  for (let y = 6; y <= 10; y++) { add(8, y); add(11, y); add(14, y); }
+  return { w: 15, h: 11, cells: [...c], inked: ['2,0', '6,7', '8,0', '14,4', '8,10', '14,6'] };
+})();
+const cellKey = (a) => (Array.isArray(a) ? [...new Set(a.map(String))].sort().join(';') : '');
 export const MOVE_PROPS = ['incense', 'fruit', 'riceCakes', 'gong', 'knives', 'drum', 'janggu', 'hanji', 'radio', 'candleBox', 'bowl', 'mat'];
 export const SHOE_SPOTS = ['step0', 'step1', 'step2', 'step3', 'step4', 'step5'];
 // Names made only of easy Hanja, each with its riddle (game/escape-shaman-ui.js has the words).
@@ -170,7 +189,7 @@ export function cluesFor(p, done, _me, _n, { extra = {} } = {}) {
   if (has(done, 0)) out.clients = p.clients;
   // What is open: the wardrobe (the stick pot's key), the altar drawer (board 길), the inner house (board 흉).
   const used = extra.used || {};
-  out.used = { wardrobe: !!used.wardrobe, altar: !!used.altar, inner: !!used.inner };
+  out.used = { wardrobe: !!used.wardrobe, altar: !!used.altar, inner: !!used.inner, hwa: !!used.hwa, bok: !!used.bok };
   {
     // Five charm pieces lie about from the start (search the room any time); the sixth is
     // in the wardrobe. The numbers show only when all six are in hand.
@@ -245,8 +264,16 @@ export function act(p, { done, extra = {}, now = Date.now() }, what, arg = {}) {
     case 'shoe': // the shoes came one step closer (nobody was looking)
       if (!has(done, 6) || has(done, 7)) return stage;
       return { extra: { ...extra, shoeStep: Math.min(6, (extra.shoeStep || 0) + 1) } };
-    case 'name': // set the name in jamo blocks on the tablet
-      if (!ready(done, 8)) return stage;
+    case 'bok': { // board 복: the inked cells on the grid
+      if (!ready(done, 9) || !extra.lit || (extra.used || {}).bok) return stage;
+      if (!Array.isArray(arg.cells) || arg.cells.length > BOK.w * BOK.h) return null;
+      if (now < (extra.boardUntil || 0)) return { status: 'wait', wait_ms: extra.boardUntil - now };
+      return cellKey(arg.cells) === cellKey(BOK.cells)
+        ? { extra: { ...extra, used: { ...(extra.used || {}), bok: true } }, got: true }
+        : { right: false, wrong: true, extra: { ...extra, boardUntil: now + BOARD_LOCK_MS }, wait_ms: BOARD_LOCK_MS };
+    }
+    case 'name': // set the name in jamo blocks on the tablet (board 화 first)
+      if (!ready(done, 8) || !(extra.used || {}).hwa) return stage;
       return answer(8, nameOf(arg.blocks) === p.ans[8]);
     case 'candles': { // light the five, in order; then the send-off
       if (!ready(done, 9)) return stage;
@@ -254,7 +281,7 @@ export function act(p, { done, extra = {}, now = Date.now() }, what, arg = {}) {
       return ok ? { right: true, extra: { ...extra, lit: true } } : { right: false, wrong: true, extra: { ...extra, lit: false, shoeStep: Math.min(6, (extra.shoeStep || 0) + 1) } };
     }
     case 'stand': // on the circle in the yard: the paper burns and the gate opens
-      if (!ready(done, 9) || !extra.lit) return stage;
+      if (!ready(done, 9) || !extra.lit || !(extra.used || {}).bok) return stage;
       return { open: true, set_done: 1 << 9 };
     default:
       return null;

@@ -201,6 +201,12 @@ try {
   await shot('diary');
   const hanja = c.diary.pages.slice(0, 2).join('');
   const want = NAMES[hanja], split = SPLIT[hanja];
+  // Board 화 seals the tablet: 禍 = altar 礻 + pouting mouth 咼 (the page of radicals in the cabinet).
+  await look('jagae');
+  await shot('okpyeon');
+  await look('tablet');
+  await board(['jesa', 'pout']);
+  await page.waitForFunction(() => __mk.escape.state.run?.clue?.used?.hwa, null, { timeout: 10000 });
   await look('tablet');
   const used = new Set();
   for (const [k, j] of want.entries()) {
@@ -223,6 +229,19 @@ try {
   await shot('candles');
   await open();
   await page.waitForFunction(() => __mk.escape.state.run.clue?.born?.lit, null, { timeout: 5000 });
+  // Board 복 on the paper: the ink blocks, each turned upright, set where 福's strokes go.
+  await look('circle');
+  const AT = [[0, 0], [0, 2], [3, 3], [1, 5], [5, 5], [0, 6], [6, 6], [8, 0], [8, 2], [8, 6]];
+  for (const [i, [x, y]] of AT.entries()) {
+    const piece = () => page.locator(`.esc-panel .shm-piece[data-piece="${i}"]`);
+    await piece().click();
+    for (let n = 0; n < 4 && await piece().getAttribute('data-rot') !== '0'; n++) await piece().click();
+    await page.locator(`.esc-panel .shm-grid i[data-cell="${x},${y}"]`).click();
+  }
+  await page.evaluate(() => { const p = document.querySelector('.esc-panel'); p.scrollTop = 0; });
+  await shot('bok');
+  await open();
+  await page.waitForFunction(() => __mk.escape.state.run?.clue?.used?.bok, null, { timeout: 10000 });
   await page.evaluate(() => __mk.escape.close());
   await actAt(L.circle.x, L.circle.z, '⭕');
   // Out: the paper burns, the gate opens, then the result.
