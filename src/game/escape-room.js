@@ -172,6 +172,7 @@ export function createEscapeRoom(game) {
   let roomId = 'press', RULES = null, X = null;
   const P = () => (RULES ? RULES.puzzles : PUZZLES);
   const open = (done, k) => (RULES ? readyIn(RULES.need, done, k) : ready(done, k)); // (a puzzle the team can work on now)
+  const own = (key) => { const k = roomId === 'press' ? null : `escape.${roomId}.${key}`, v = k && t(k); return v && v !== k ? v : t('escape.' + key); }; // (a room's own words where it has them)
   const tk = (key) => (roomId === 'press' ? 'escape.' + key : `escape.${roomId}.${key}`); // (a room's own words)
   const setDots = () => { dots.replaceChildren(); for (let i = 0; i < P(); i++) dots.append(el('i')); };
   setDots();
@@ -425,7 +426,7 @@ export function createEscapeRoom(game) {
       if (state === 'clear' && lastState === 'playing') finale();
       else if (state === 'fail' && lastState === 'playing') showFail();
       else if (state === 'void') { runId = null; if (view?.kind === 'desk') openDesk(); }
-      else if (state === 'playing' && lastState === 'lobby' && !r.paid) game.toast(t('escape.started'));
+      else if (state === 'playing' && lastState === 'lobby' && !r.paid) game.toast(own('started'));
     }
     // Two teams at once (Yozi 2026-12-11): each has its own answers and
     // clock on the server, and from the start to the end of its game sees
@@ -517,7 +518,7 @@ export function createEscapeRoom(game) {
       panel.append(hint('🚪 ' + t(r.leader ? 'escape.toDoor' : 'escape.waitLeader', { price: won(st.fee) })));
       btns.append(button('chip', t('escape.leave'), async () => { await call((k) => k.leave(r.id)); runId = null; refresh(); }));
     } else if (r.state === 'playing' && !r.paid && !r.quit) {
-      panel.append(hint(t('escape.started')), facts, team);
+      panel.append(hint(own('started')), facts, team);
     } else {
       panel.append(hint(t('escape.playing')), team);
     }
@@ -1381,7 +1382,14 @@ export function createEscapeRoom(game) {
       }).catch(() => { if (roomId === id) game.toast(errText('network')); });
     },
     // The shop's own Exit in a game: the same "give up?" as the door (true: asked).
-    askQuit() { if (!playing() || X?.street?.out?.(run())) return false; askQuit(); return true; }, // (false: the door just opens)
+    askQuit() {
+      // A room whose game goes out by the street door (X.street): a member who has not paid yet pays right there,
+      // or they would walk out behind the leader with no game (Yozi's friend, 2026-12-13: "I can't see the van").
+      const r = run();
+      if (X?.street && inside() && r && r.state === 'playing' && !r.paid && !r.quit) { pay('enter'); return true; }
+      if (!playing() || X?.street?.out?.(r)) return false; // (false: the door just opens)
+      askQuit(); return true;
+    },
     leave() {
       // Out of the shop some other way with a game on (a taxi, a friend's call): that is giving up.
       // The game does not follow me to the street or into another room (Yozi 2026-12-11: "I left

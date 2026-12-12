@@ -2,6 +2,7 @@
 export default {
   "escape.jewel.intro.name": "La Lune de Séoul",
   "escape.jewel.intro.line": "Demain, la galerie expose son diamant, la Lune de Séoul. Ce soir, il repart avec nous. Équipes de 2 à 4 uniquement : un tigre entre, les pies restent dans la camionnette.",
+  "escape.jewel.started": "Ton équipe a commencé ! Paie à la porte de la rue (ou à la porte intérieure) et sors avec eux.",
   "escape.jewel.brief": "Il est 2 h du matin. À 10 h, la deuxième salle de la galerie montre pour la première fois le plus beau joyau de Séoul, la Lune de Séoul ; cette nuit est la seule occasion. Un gardien fait sa ronde avec une lampe torche. Le tigre entre seul, prend la pierre et laisse à sa place le rouleau de la pie et du tigre. Les pies restent dehors dans la camionnette, à casser les codes et à ouvrir caméras et ascenseur. Revenez à la camionnette avec la pierre avant le retour du gardien. Équipes de 2 à 4 uniquement.",
   "escape.jewel.story": "Une pie et un tigre, comme sur la vieille peinture. Dans la vitrine pend maintenant un rouleau, et la Lune de Séoul rentre à la maison.",
   "escape.jewel.team": "Ce coup demande une équipe de 2 à 4.",

@@ -2,6 +2,7 @@
 export default {
   "escape.jewel.intro.name": "Vầng Trăng Seoul",
   "escape.jewel.intro.line": "Ngày mai phòng tranh sẽ trưng bày viên kim cương Vầng Trăng Seoul. Đêm nay nó sẽ đi cùng chúng ta. Chỉ dành cho đội 2–4 người: một con hổ vào trong, lũ chim ác là ở lại trong xe van.",
+  "escape.jewel.started": "Đội của bạn đã bắt đầu! Trả phí ở cửa chính (hoặc cửa trong) rồi ra ngoài cùng họ.",
   "escape.jewel.brief": "Bây giờ là 2 giờ sáng. 10 giờ, sảnh 2 của phòng tranh lần đầu trưng bày viên ngọc đẹp nhất Seoul, “Trăng Seoul”; chỉ còn đêm nay. Một bảo vệ cầm đèn pin đi tuần. Hổ vào một mình, lấy viên ngọc và để lại bức tranh cuộn chim ác là và hổ ở chỗ đó. Các chim ác là ở lại xe van bên ngoài, giải mã, mở camera và thang máy. Hãy mang viên ngọc về xe trước khi bảo vệ quay lại. Chỉ dành cho đội 2–4 người.",
   "escape.jewel.story": "Chim ác là và hổ, y như bức tranh xưa. Trong tủ kính giờ treo một bức tranh cuộn, còn Vầng Trăng Seoul đang trên đường về nhà.",
   "escape.jewel.team": "Phi vụ này cần một đội 2–4 người.",
