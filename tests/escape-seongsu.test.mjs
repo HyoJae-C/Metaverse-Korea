@@ -1,6 +1,6 @@
 // The Seongsu escape room's rules (core/escape-seongsu-rules.js): every
 // team's answers are one and only one; alone it can be finished to the end;
-// a team does the heavy box, the levers and the footprints together; and the
+// a team plays it just as one player does (nothing has to be done together); and the
 // offline game in the frame (LocalRoomEscape) plays it through.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -79,46 +79,38 @@ test('alone, from the shelf to the shutter', () => {
   assert.equal(g.done, 511);
 });
 
-test('a team: two hands, two levers, everyone on the footprints', () => {
+test('a team plays it as one does: the hand truck, one lever, the shutter button (Yozi 2026-12-12)', () => {
   const p = makePuzzle(rnd);
-  const { g, go } = player(p, 2);
-  g.done = 63;
-  go(0, 'lift', { i: 0, side: 0 });
-  assert.equal(go(0, 'lift', { i: 0, side: 1 }).open, false); // (the same one, both hands)
-  assert.equal(go(1, 'lift', { i: 0, side: 1 }).open, true);
-  assert.deepEqual(g.extra.lifted, [0]);
-  g.done |= 64;
-  go(0, 'wire', { plugs: p.plugs });
-  go(0, 'lever', { i: 0 });
-  g.now += 5000;
-  assert.equal(go(1, 'lever', { i: 1 }).open, false); // (too far apart)
-  g.now += 500;
-  assert.equal(go(0, 'lever', { i: 0 }).open, true);
-  go(0, 'place');
-  assert.equal(go(0, 'shutter').feet, true);
-  go(0, 'feet');
-  g.now += 1000;
-  assert.equal(go(1, 'feet').open, true);
-  assert.equal(g.done, 511);
-  // Someone away: after a minute of trying, the button alone opens it.
-  const q = player(p, 3);
-  q.g.done = 255; q.g.extra = { placed: true };
-  q.go(0, 'feet');
-  assert.equal(q.go(0, 'shutter').status, 'stage');
-  q.g.now += 61000;
-  assert.equal(q.go(0, 'shutter').open, true);
+  for (const n of [2, 4]) {
+    const { g, go } = player(p, n);
+    g.done = 63;
+    assert.equal(go(0, 'lift', { i: 0, side: 0 }).status, 'stage'); // (no lifting together)
+    assert.equal(go(1, 'box', { i: 0 }).heavy, true);
+    go(1, 'truck');
+    g.done |= 64;
+    go(0, 'wire', { plugs: p.plugs });
+    assert.equal(go(1, 'lever', { i: 1 }).open, true); // (one lever is enough)
+    go(0, 'place');
+    assert.equal(go(0, 'feet').status, 'stage');
+    assert.equal(go(1, 'shutter').open, true); // (no standing together, no minute to wait)
+    assert.equal(g.done, 511);
+  }
 });
 
-test('a team\'s clues are dealt out, and the three digits each go to one member', () => {
+test('everyone in a team sees the same clues, digits too (Yozi 2026-12-12)', () => {
   const p = makePuzzle(rnd);
-  const all = 511;
-  for (const n of [2, 3, 4]) {
-    const cs = [...Array(n).keys()].map((m) => cluesFor(p, all, m, n));
-    for (let i = 0; i < 3; i++) assert.ok(cs.some((c) => c.slip[i] != null));
-    for (const k of ['red', 'green', 'blue']) assert.equal(cs.filter((c) => c[k] != null).length, n >= 3 || k !== 'blue' ? 1 : 1);
-    // away members' pieces are seen by everyone
-    assert.equal(cluesFor(p, all, 0, n, { away: [1] }).green, p.green);
+  const extra = { register: true };
+  for (const n of [1, 2, 3, 4]) {
+    const solo = cluesFor(p, 511, 0, 1, { extra });
+    for (let m = 0; m < n; m++) {
+      const c = cluesFor(p, 511, m, n, { extra });
+      for (const k of ['shelf', 'receipt', 'order', 'slip', 'wiring']) assert.deepEqual(c[k], solo[k], k);
+      for (const k of ['red', 'green', 'blue']) assert.equal(c[k], p[k]);
+      assert.ok(![c.shelf, c.receipt, c.order, c.slip, c.wiring].some((a) => a.includes(null)));
+    }
   }
+  // before anything is solved the shelf colours are already whole for all
+  assert.deepEqual(cluesFor(p, 0, 1, 2).shelf, p.shelf);
 });
 
 test('the offline game plays it in the frame', async () => {

@@ -983,7 +983,7 @@ export function createEscapeRoom(game) {
       else loadCloseup();
     }
     panel.append(el('p', 'esc-story', t(tk('prop.' + q.id))));
-    if (found) panel.append(el('p', 'esc-story', found));
+    if (found) { const p = el('p', 'esc-story'); p.append(found); panel.append(p); } // (a room may give a node: a drawn coin)
     if (view.board) panel.append(rankBoard(view.board));
     if (playing()) panel.append(...((X ? X.holds?.(q.id, run()) : holds(q.id, run())) || []));
     if (playing()) {
@@ -1000,7 +1000,7 @@ export function createEscapeRoom(game) {
     view = { kind: 'bag' };
     frame('🎒 ' + t('escape.bag'));
     const D = r.done;
-    const item = (icon, key, ...kids) => { const d = el('div', 'esc-item'); d.append(el('b', null, `${icon} ${t(tk('item.' + key))}`), ...kids); panel.append(d); };
+    const item = (icon, key, ...kids) => { const d = el('div', 'esc-item'), b = el('b'); b.append(icon, ' ' + t(tk('item.' + key))); d.append(b, ...kids); panel.append(d); }; // (icon: text, or a node)
     if (X) { if (!X.bag?.(r, item)) panel.append(hint(t('escape.bag.empty'))); return; }
     if (!has(D, 0)) panel.append(hint(t('escape.bag.empty')));
     if (has(D, 0)) item('📓', 'journal', stampsRow(c), say('journal'));
