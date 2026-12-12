@@ -1074,6 +1074,8 @@ export const FR = {
   "closet.retired": "Plus vendu",
   "closet.drag": "Glisse pour tourner et voir ton profil et ton dos",
   "closet.open": "Ouvrir la garde-robe",
+  "home.look": "Regarder",
+  "keepsake.jewel": "Le plus beau joyau de Séoul\n« La Lune de Séoul »\nUne copie, dit-on,\nmais aussi fine que la vraie.",
   "style.title": "Style",
   "style.zoom": "↕ zoom",
   "style.random": "Au hasard",

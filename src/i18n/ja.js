@@ -1080,6 +1080,8 @@ export const JA = {
   "closet.retired": "販売終了",
   "closet.drag": "ドラッグで横や後ろも見られます",
   "closet.open": "クローゼットを開く",
+  "home.look": "見る",
+  "keepsake.jewel": "ソウル最高の宝石\n「ソウルの月」\n模造品だというが\n本物のように精巧だ。",
   "style.title": "コーデ",
   "style.zoom": "↕ ズーム",
   "style.random": "おまかせ",

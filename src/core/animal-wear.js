@@ -40,6 +40,33 @@ export function makeEars(a) {
     }
     return g;
   }
+  if (a.animal === 'tiger' || a.animal === 'magpie') { // one small head on top of the band (Yozi 2026-12-12)
+    const h = new THREE.Group();
+    h.position.set(0, 0.47, 0.05);
+    const P = (key, make, c, x, y, z) => { const q = new THREE.Mesh(geo(key, make), mat(c)); q.position.set(x, y, z); h.add(q); return q; };
+    const ball = (r) => () => new THREE.SphereGeometry(r, 14, 10);
+    P('toyHead', ball(0.12), a.color, 0, 0, 0);
+    for (const sx of [-1, 1]) { // eyes
+      P('toyEye', ball(0.022), 0xffffff, sx * 0.045, 0.025, 0.103);
+      P('toyPupil', ball(0.012), 0x111114, sx * 0.045, 0.025, 0.121);
+    }
+    if (a.animal === 'tiger') {
+      for (const sx of [-1, 1]) {
+        P('tigerEar', ball(0.04), a.color, sx * 0.085, 0.095, 0).scale.z = 0.6;
+        P('tigerEarIn', ball(0.022), a.inner, sx * 0.085, 0.095, 0.016).scale.z = 0.5;
+        for (const y of [-0.01, 0.03]) P('tigerCheek', () => new THREE.BoxGeometry(0.035, 0.012, 0.03), a.stripe, sx * 0.108, y, 0.03); // cheek stripes
+      }
+      P('tigerMuzzle', ball(0.05), a.inner, 0, -0.035, 0.085).scale.set(1.25, 0.8, 0.7);
+      P('tigerNose', ball(0.014), 0x3a2a2a, 0, -0.015, 0.123);
+      for (const x of [-0.035, 0, 0.035]) P('tigerBrow', () => new THREE.BoxGeometry(0.014, 0.05, 0.03), a.stripe, x, 0.085 - Math.abs(x) * 0.35, 0.078 - Math.abs(x) * 0.35).rotation.x = -0.75; // forehead stripes
+    } else {
+      P('magpieBeak', () => new THREE.ConeGeometry(0.028, 0.09, 8).rotateX(Math.PI / 2), 0x3f3f47, 0, -0.012, 0.15);
+      P('magpieBib', ball(0.085), a.inner, 0, -0.085, 0.03).scale.set(1.1, 0.55, 1); // the white breast, just showing under the head
+      P('magpieSheen', ball(0.06), a.stripe, 0, 0.07, -0.05).scale.set(1.2, 0.6, 1.2); // blue-black on the crown
+    }
+    g.add(h);
+    return g;
+  }
   for (const sgn of [-1, 1]) {
     const e = new THREE.Group();
     if (a.animal === 'cat') {
@@ -69,42 +96,6 @@ export function makeEars(a) {
       const patch = new THREE.Mesh(geo('dogEarIn', () => new THREE.SphereGeometry(0.07, 10, 8).scale(0.5, 1.2, 0.3)), inner);
       patch.position.set(-0.012 * sgn, -0.05, 0);
       e.add(patch);
-    } else if (a.animal === 'tiger') {
-      // Round ears, cream inside, two black stripes over the back edge.
-      e.position.set(0.25 * narrow(0.33) * sgn, 0.33, 0.0);
-      const outer = new THREE.Mesh(geo('bearEar', () => new THREE.SphereGeometry(0.105, 14, 10).scale(1, 0.95, 0.55)), m);
-      const mid = new THREE.Mesh(geo('bearEarIn', () => new THREE.SphereGeometry(0.06, 12, 8).scale(1, 0.95, 0.3)), inner);
-      mid.position.set(0, -0.005, 0.052);
-      e.add(outer, mid);
-      for (const t of [-0.6, 0, 0.6]) {
-        const st = new THREE.Mesh(geo('tigerStripe', () => new THREE.BoxGeometry(0.018, 0.034, 0.122)), mat(a.stripe));
-        st.position.set(Math.sin(t) * 0.09, Math.cos(t) * 0.082, 0);
-        st.rotation.z = -t;
-        e.add(st);
-      }
-    } else if (a.animal === 'magpie') {
-      // A wing on each side, swept up and back: black, a white patch, a blue tip.
-      e.position.set(0.3 * narrow(0.3) * sgn, 0.3, -0.02);
-      e.rotation.z = -0.6 * sgn;
-      e.rotation.y = 0.25 * sgn;
-      const wing = new THREE.Mesh(geo('magpieWing', () => new THREE.ConeGeometry(0.13, 0.32, 4).rotateY(Math.PI / 4).scale(1, 1, 0.25).translate(0, 0.1, 0)), m);
-      const white = new THREE.Mesh(geo('magpieWhite', () => new THREE.ConeGeometry(0.095, 0.17, 4).rotateY(Math.PI / 4).scale(1, 1, 0.25).translate(0, 0.035, 0)), inner);
-      white.position.z = 0.016;
-      const tip = new THREE.Mesh(geo('magpieTip', () => new THREE.ConeGeometry(0.05, 0.13, 4).rotateY(Math.PI / 4).scale(1, 1, 0.25).translate(0, 0.195, 0)), mat(a.stripe));
-      tip.position.z = 0.01;
-      e.add(wing, white, tip);
-      if (sgn === 1) { // the bird itself between the wings: white belly, beak forward, a long blue tail up behind
-        const body = new THREE.Mesh(geo('magpieBody', () => new THREE.SphereGeometry(0.075, 12, 10).scale(0.9, 0.95, 1.15)), m);
-        body.position.set(0, 0.415, 0.05);
-        const belly = new THREE.Mesh(geo('magpieBelly', () => new THREE.SphereGeometry(0.055, 10, 8)), inner);
-        belly.position.set(0, 0.39, 0.085);
-        const beak = new THREE.Mesh(geo('magpieBeak', () => new THREE.ConeGeometry(0.02, 0.06, 6).rotateX(Math.PI / 2)), mat(0x4a4a52));
-        beak.position.set(0, 0.435, 0.16);
-        const tail = new THREE.Mesh(geo('magpieTail', () => new THREE.BoxGeometry(0.035, 0.012, 0.2).translate(0, 0, -0.1)), mat(a.stripe));
-        tail.position.set(0, 0.43, 0);
-        tail.rotation.x = -0.55;
-        g.add(body, belly, beak, tail);
-      }
     } else if (a.animal === 'bear') {
       // Round ears with a lighter middle, set wide on the crown.
       e.position.set(0.25 * narrow(0.32) * sgn, 0.32, 0.0);

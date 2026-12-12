@@ -1073,6 +1073,8 @@ export const ES = {
   "closet.retired": "Descatalogado",
   "closet.drag": "Arrastra para girar y ver tu lado y espalda",
   "closet.open": "Abrir armario",
+  "home.look": "Mirar",
+  "keepsake.jewel": "La mejor joya de Seúl\n«La Luna de Seúl»\nDicen que es una copia,\npero es tan fina como la auténtica.",
   "style.title": "Estilo",
   "style.zoom": "↕ zoom",
   "style.random": "Al azar",

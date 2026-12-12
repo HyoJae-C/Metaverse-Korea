@@ -730,6 +730,14 @@ export function createDecor(game) {
     }
     return best && { key: 'pc:' + best.id, now: true, label: '📈 ' + t('pc.stocks'), run: () => game.openStocks?.(!!decor?.guest) };
   }
+  // A keepsake at home (the Moon of Seoul in its case): look at it closely,
+  // its plaque read out (game/keepsake-view.js). A visitor can too.
+  const KEEPSAKE_IDS = new Set(['escape-jewel-case']);
+  function keepsakeAct(p) {
+    if (!decor || decor.editing || decor.carry) return null;
+    const it = decor.items.find((i) => KEEPSAKE_IDS.has(i.id) && Math.hypot(p.x - i.x, p.z - i.z) < 1.1);
+    return it && { key: 'keepsake:' + it.id, label: '🔍 ' + t('home.look'), run: () => import('./keepsake-view.js').then((m) => m.showKeepsake(it.id), () => {}) };
+  }
   // A wardrobe at home (Yozi 2026-12-06): walk up to it to dress (🪞 Style).
   function closetAct(p) {
     if (!decor || decor.guest || decor.editing || decor.carry) return null;
@@ -852,7 +860,7 @@ export function createDecor(game) {
   // The room lights, as visitors see them: mine to send, the host's to show.
   const roomDark = () => { try { return localStorage.getItem('mk.homeLight') === 'off'; } catch { return false; } };
   const showRoomLight = (d) => { if (!decor?.guest) return; decor.hostDark = !!d; lights?.show(decor.hostDark); };
-  const api = { roomDark, showRoomLight, finish, visit, labelDecor, pcAct, closetAct, lampAct: (p) => lampAct(p) || tvAct(p) || treeAct(p), plantAct, timedGone, freeSpot, pickMount: (product, buy) => tv().then((m) => m.pickMount(product, buy), () => {}), showTrick, petStates, petSnapshot, tvFlip, tableAct, tableEat: (a, who) => !!tbl?.eatBy(a, who), tvVisit: (a) => tv().then((m) => m.showVisit(a), () => {}), tvVisiting: () => tvSet?.visiting ?? null, showPets, petList: () => (decor && !decor.guest ? petsOut : []), pieceActs, footprint: () => (footprint ? (footprint.userData.bad ? 'red' : 'green') : null), grid: () => !!floorGrid, openHome, openGuest, showLayout, layout, closeHome, get decor() { return decor; }, nearestPiece, putDown,
+  const api = { roomDark, showRoomLight, finish, visit, labelDecor, pcAct, closetAct: (p) => closetAct(p) || keepsakeAct(p), lampAct: (p) => lampAct(p) || tvAct(p) || treeAct(p), plantAct, timedGone, freeSpot, pickMount: (product, buy) => tv().then((m) => m.pickMount(product, buy), () => {}), showTrick, petStates, petSnapshot, tvFlip, tableAct, tableEat: (a, who) => !!tbl?.eatBy(a, who), tvVisit: (a) => tv().then((m) => m.showVisit(a), () => {}), tvVisiting: () => tvSet?.visiting ?? null, showPets, petList: () => (decor && !decor.guest ? petsOut : []), pieceActs, footprint: () => (footprint ? (footprint.userData.bad ? 'red' : 'green') : null), grid: () => !!floorGrid, openHome, openGuest, showLayout, layout, closeHome, get decor() { return decor; }, nearestPiece, putDown,
     closePiece, openPiece, updateCarry, tankAct, applianceAct, tankAway, tick, sizeHome, unstick, saveDecor: () => decor && saveDecor(), rebuildDecor: () => decor && rebuildDecor(), cleanLayout };
   return api;
 }

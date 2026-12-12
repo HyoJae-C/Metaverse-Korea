@@ -1079,6 +1079,8 @@ export const EN = {
   "closet.retired": "Retired",
   "closet.drag": "Drag to turn and see your side and back",
   "closet.open": "Open wardrobe",
+  "home.look": "Look",
+  "keepsake.jewel": "Seoul's finest jewel\n“The Moon of Seoul”\nA copy, they say,\nyet as fine as the real one.",
   "style.title": "Style",
   "style.zoom": "↕ zoom",
   "style.random": "Random",

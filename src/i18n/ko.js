@@ -1080,6 +1080,8 @@ export const KO = {
   "closet.retired": "단종",
   "closet.drag": "드래그해서 옆·뒤를 돌려 봐요",
   "closet.open": "옷장 열기",
+  "home.look": "보기",
+  "keepsake.jewel": "서울 최고의 보석\n「서울의 달」\n모조품이라고 하지만\n진짜처럼 정교하다.",
   "style.title": "꾸미기",
   "style.zoom": "↕ 확대",
   "style.random": "랜덤 코디",

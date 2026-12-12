@@ -657,12 +657,12 @@ export function createUi(api) {
   };
   const rush = { ...tune, id: 'escape-jewel-rush', bpm: 138, kick: [0, 3, 5], snare: [6, 8], rim: [9], melody: 0.4 };
   // Dressed for the job (Yozi 2026-12-12; the frame puts these on for the
-  // game only): everyone in black tights, the tiger under a tiger-ear
-  // headband, the magpies under a magpie-wing one.
+  // game only): everyone in black tights with a moon on the chest, the tiger's face
+  // on it (and on the headband) or the magpie.
   const TIGHTS = { model: 'tights-black', pants: 'black', shoes: 'black', skirt: null, tee: null, neck: null, ear: null, face: null, back: null, hand: null, hatPatch: null };
-  const TIGER = { ...TIGHTS, head: 'ears-tiger' };
+  const TIGER = { ...TIGHTS, head: 'ears-tiger', tee: 'crew-tiger' };
   const STAFF = { ...TIGHTS, model: 'shirt-denim', pants: 'navy', shoes: 'white', head: 'cap-sky' }; // the locker's uniform, over the tights
-  const MAGPIE = { ...TIGHTS, head: 'ears-magpie' };
+  const MAGPIE = { ...TIGHTS, head: 'ears-magpie', tee: 'crew-magpie' };
   const wear = (r) => { const c = r?.clue?.role; return c === 'tiger' || c === 'both' ? (suit ? STAFF : TIGER) : c === 'magpie' ? MAGPIE : null; };
   return {
     ownInspect: true, holds, bag, action, dress, wear, solved, finale, reveal, models: MODELS, tune, rush,

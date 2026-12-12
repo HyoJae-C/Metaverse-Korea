@@ -1074,6 +1074,8 @@ export const AR = {
   "closet.retired": "متوقف",
   "closet.drag": "اسحب للالتفاف ورؤية جانبك وظهرك",
   "closet.open": "افتح الخزانة",
+  "home.look": "عرض",
+  "keepsake.jewel": "أجمل جواهر سيول\n«قمر سيول»\nيقال إنها نسخة مقلّدة،\nلكنها متقنة كالأصلية.",
   "style.title": "المظهر",
   "style.zoom": "↕ تكبير",
   "style.random": "عشوائي",

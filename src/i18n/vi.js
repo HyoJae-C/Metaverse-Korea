@@ -1074,6 +1074,8 @@ export const VI = {
   "closet.retired": "Ngừng bán",
   "closet.drag": "Kéo để xoay xem bên hông và phía sau",
   "closet.open": "Mở tủ đồ",
+  "home.look": "Xem",
+  "keepsake.jewel": "Viên ngọc đẹp nhất Seoul\n“Trăng Seoul”\nNghe nói là đồ phỏng chế,\nnhưng tinh xảo như đồ thật.",
   "style.title": "Trang phục",
   "style.zoom": "↕ thu phóng",
   "style.random": "Ngẫu nhiên",

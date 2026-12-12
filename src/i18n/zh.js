@@ -1080,6 +1080,8 @@ export const ZH = {
   "closet.retired": "已停售",
   "closet.drag": "拖动可以转身看侧面和背面",
   "closet.open": "打开衣橱",
+  "home.look": "查看",
+  "keepsake.jewel": "首尔最美的宝石\n《首尔之月》\n据说是仿制品\n却精巧得像真品。",
   "style.title": "装扮",
   "style.zoom": "↕ 缩放",
   "style.random": "随机搭配",

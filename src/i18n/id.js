@@ -1074,6 +1074,8 @@ export const ID = {
   "closet.retired": "Tidak dijual lagi",
   "closet.drag": "Geser untuk memutar dan melihat samping serta belakang",
   "closet.open": "Buka lemari",
+  "home.look": "Lihat",
+  "keepsake.jewel": "Permata terbaik Seoul\n“Bulan Seoul”\nKatanya tiruan,\ntapi sehalus yang asli.",
   "style.title": "Gaya",
   "style.zoom": "↕ zoom",
   "style.random": "Acak",

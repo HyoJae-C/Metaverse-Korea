@@ -1069,6 +1069,8 @@ export const PT = {
   "closet.retired": "Descontinuado",
   "closet.drag": "Arraste para girar e ver o lado e as costas",
   "closet.open": "Abrir guarda-roupa",
+  "home.look": "Ver",
+  "keepsake.jewel": "A joia mais bela de Seul\n“A Lua de Seul”\nDizem que é uma cópia,\nmas é tão fina quanto a verdadeira.",
   "style.title": "Estilo",
   "style.zoom": "↕ zoom",
   "style.random": "Aleatório",
