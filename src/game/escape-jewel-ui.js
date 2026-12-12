@@ -12,6 +12,7 @@
 import { DIRS, GRID, TOP, WEIGHTS, WAVE_MS, SWAP_MS, LURE_MS, JEWEL, WIRES, crossed, guardX, has, hhmm, ready, waveNow } from '../core/escape-jewel-rules.js';
 import { cellAt, inShade, drawScroll } from '../core/escape-jewel.js';
 import { createJewelStreet } from './escape-jewel-street.js';
+import { playBusted } from './escape-jewel-busted.js';
 import { MODELS } from './escape-jewel-closeup.js';
 
 const STYLE = `
@@ -700,6 +701,12 @@ export function createUi(api) {
       setTimeout(end, 9000);
     }, 2600);
   }
+  // Time over: the police (game/escape-jewel-busted.js). Who I was is what dress() last saw.
+  let bustedShow = null;
+  function busted(done) {
+    const r = api.run();
+    bustedShow = playBusted(game, T, (m) => api.toast(m), { who: (lastRole === 'tiger' || lastRole === 'both') && !lastW ? 'tiger' : 'magpie', names: r?.names }, done);
+  }
   // A hint's last step, drawn the way the thing itself shows it.
   function reveal(k, a) {
     const s = String(a ?? '');
@@ -732,12 +739,12 @@ export function createUi(api) {
   const MAGPIE = { ...TIGHTS, head: 'ears-magpie', tee: 'crew-magpie' };
   const wear = (r) => { const c = r?.clue?.role; return c === 'tiger' || c === 'both' ? (suit ? STAFF : TIGER) : c === 'magpie' ? MAGPIE : null; };
   return {
-    street: streetHooks, ownInspect: true, holds, bag, action, dress, wear, solved, finale, reveal, models: MODELS, tune, rush,
+    street: streetHooks, ownInspect: true, holds, bag, action, dress, wear, solved, finale, busted, reveal, models: MODELS, tune, rush,
     closeup: (id, r, playing) => ({ open: !!(playing && r && ({ locker: has(r.done, 0), mask: r.clue?.tiger != null, wirebox: !!r.clue?.wired, scale: has(r.done, 5), case: has(r.done, 8), shutter: has(r.done, 10) })[id]) }),
     hintProps: (k) => HINT_PROPS[k] || [],
     pollMs: (r) => (r && (r.done & 0b1110000000) !== 0b1110000000 && (r.done & 0b1000000) ? 800 : 1300),
     // (tests) which floor I am on, what I hold
-    get level() { return level; }, get hand() { return hand; }, setHand(it) { hand = it; }, get streetMark() { return street.mark; }, get boarded() { return boarded; }, get suit() { return suit; }, setSuit, ride,
+    get level() { return level; }, get hand() { return hand; }, setHand(it) { hand = it; }, get streetMark() { return street.mark; }, get bustedState() { return bustedShow && { officers: bustedShow.officers, cuffed: bustedShow.cuffed }; }, get boarded() { return boarded; }, get suit() { return suit; }, setSuit, ride,
   };
 }
 

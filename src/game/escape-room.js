@@ -1188,6 +1188,7 @@ export function createEscapeRoom(game) {
   // the back stair into the lobby, where the result waits. Nobody is left
   // downstairs: after half a minute the game walks you out.
   let leaving = null;
+  let bustedFor = null;
   // A room whose game goes out to the street for a while (X.street; only the Moon of Seoul's van
   // pick-up, Yozi 2026-12-12): the game I walked out with. Every other room: leaving is giving up.
   let away = null; // { id, run }
@@ -1232,10 +1233,13 @@ export function createEscapeRoom(game) {
     endScreen(res || {}, lines, () => { close(); toDesk(); });
   }
   function showFail() {
+    // A room's own way of losing first (X.busted(done): the Moon of Seoul's police), then the screen.
+    if (X?.busted && !bustedFor) { bustedFor = run()?.id || 1; X.busted(() => { if (inside()) showFail(); bustedFor = null; }); return; }
     view = { kind: 'end' };
     game.sfx?.bump?.();
     frame('⌛ ' + t('escape.fail'));
-    endScreen(null, [[null, t('escape.failText')]], close);
+    const own = t(tk('failText')); // (a room's own words for losing, where it has them)
+    endScreen(null, [[null, own && own !== tk('failText') ? own : t('escape.failText')]], close);
     toDesk();
   }
 
