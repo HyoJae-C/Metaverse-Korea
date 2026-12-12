@@ -191,7 +191,7 @@ export function buildEscapeJewel(store, ROOM, EXIT) {
   const doors = Object.entries(D).map(([name, d]) => {
     const along = name === 'van' || name === 'cur' || name === 'alley', y0 = name === 'cur' ? UP : 0;
     const hinge = new THREE.Group();
-    hinge.position.set(along ? d.x : d.x - DOOR_W / 2, y0, along ? d.z - DOOR_W / 2 : d.z);
+    hinge.position.set(along ? d.x : d.x - DOOR_W / 2, y0, along ? d.z + (name === 'cur' ? DOOR_W / 2 : -DOOR_W / 2) : d.z);
     const leaf = new THREE.Mesh(new THREE.BoxGeometry(along ? 0.07 : DOOR_W, DOOR_H, along ? DOOR_W : 0.07), doorMat);
     leaf.position.set(along ? 0 : DOOR_W / 2, DOOR_H / 2, along ? DOOR_W / 2 : 0);
     hinge.add(leaf);
@@ -342,6 +342,16 @@ export function buildEscapeJewel(store, ROOM, EXIT) {
     block(x, z, Math.max(sx, 0.3), Math.max(sz, 0.3), on2);
   }
   b.box(0.14, 0.2, 0.14, 0, UP + 1.05, VOID[3], C.iron); // the hook on the rail
+  b.add(new THREE.TorusGeometry(0.16, 0.035, 8, 18), C.iron, 0, UP + 1.3, VOID[3]); b.box(0.5, 0.05, 0.16, 0, UP + 1.04, VOID[3], C.gold); // (an anchor ring big enough to be seen as one)
+  b.box(0.9, 0.012, 0.6, 0, UP + 0.006, VOID[3] + 0.82, C.gold); b.box(0.78, 0.014, 0.48, 0, UP + 0.007, VOID[3] + 0.82, C.navy);
+  { // The look-out over the hall (Yozi 2026-12-13: "it is too hard to know the rail is where you look"): a viewer on a post, a brass plate to stand on.
+    const vx = -2.6, vz = VOID[3] + 0.22;
+    b.add(new THREE.CylinderGeometry(0.05, 0.09, 1.1, 10), C.brass, vx, UP + 0.55, vz);
+    b.box(0.4, 0.2, 0.3, vx, UP + 1.22, vz, C.navy); b.box(0.42, 0.04, 0.32, vx, UP + 1.33, vz, C.gold);
+    for (const dx of [-0.1, 0.1]) { b.add(new THREE.CylinderGeometry(0.06, 0.06, 0.12, 10).rotateX(Math.PI / 2), C.brass, vx + dx, UP + 1.22, vz + 0.2); b.add(new THREE.CylinderGeometry(0.075, 0.075, 0.08, 10).rotateX(Math.PI / 2), C.black, vx + dx, UP + 1.22, vz - 0.18); }
+    b.box(0.9, 0.012, 0.6, vx, UP + 0.006, vz + 0.6, C.gold); b.box(0.78, 0.014, 0.48, vx, UP + 0.007, vz + 0.6, C.navy);
+    for (const dx of [-0.14, 0.14]) b.box(0.12, 0.016, 0.26, vx + dx, UP + 0.008, vz + 0.6, C.gold, { basic: true });
+  }
   b.box(0.12, 0.12, VOID[3] - VOID[2] + 1, 0, H2 - 0.3, (VOID[2] + VOID[3]) / 2, C.iron); b.box(VOID[1] - VOID[0], 0.12, 0.12, 0, H2 - 0.3, mid.z, C.iron); // the ceiling rails
   b.box(1.4, 1.5, 0.2, 2.6, UP + 1.3, -13.86, C.steel); for (let i = 0; i < 6; i++) b.box(0.12, 0.3, 0.04, 2.1 + i * 0.2, UP + 1.3, -13.74, C.black); // the breaker panel
   b.box(0.5, 2.2, 1.2, 6.72, UP + 1.1, -8, C.woodDark); b.box(0.02, 2.0, 0.5, 6.46, UP + 1.1, -8.3, C.wood); b.box(0.02, 2.0, 0.5, 6.46, UP + 1.1, -7.7, C.wood); // the gondola closet
@@ -416,9 +426,13 @@ export function buildEscapeJewel(store, ROOM, EXIT) {
     if (state.level === 2 || state.hang) return x < -7 ? 'curator' : 'hall';
     return Object.keys(ZONES).find((k) => { const [x1, x2, z1, z2] = ZONES[k]; return k !== 'curator' && x >= x1 && x <= x2 && z >= z1 && z <= z2; }) || 'corridor';
   };
+  // "Something can be done here": a small gold diamond turning over the look-out and over the anchor ring, while the stone is still in its case.
+  const markMat = new THREE.MeshBasicMaterial({ color: '#ffd76a', transparent: true, opacity: 0.9 });
+  const spots = [[-2.6, VOID[3] + 0.22, 1.75], [0, VOID[3], 1.75]].map(([x, z, h]) => { const m = new THREE.Mesh(new THREE.OctahedronGeometry(0.11), markMat); m.scale.y = 1.5; m.position.set(x, UP + h, z); m.visible = false; scene.add(m); return m; });
   let mine = 'front', tt = 0;
   function tick(dt, pos) {
     tt += dt;
+    { const show = state.level === 2 && !state.hang && state.gem && !state.scroll; for (const m of spots) { m.visible = show; if (show) { m.rotation.y = tt * 1.6; m.position.y = UP + 1.75 + Math.sin(tt * 2.2) * 0.06; } } markMat.opacity = 0.65 + 0.3 * Math.sin(tt * 3); }
     if (pos) {
       mine = zoneOf(pos.x, pos.z);
       for (const [k, lid] of Object.entries(lids)) lid.visible = k !== mine && !(state.shutter && (k === 'lane' || k === 'dock') && (mine === 'lane' || mine === 'dock'));
@@ -427,7 +441,7 @@ export function buildEscapeJewel(store, ROOM, EXIT) {
     const k = Math.min(1, dt * 4);
     for (const d of doors) {
       d.a += ((state.open[d.name] ? 1 : 0) - d.a) * k;
-      d.hinge.rotation.y = d.along ? d.a * 1.5 : -d.a * 1.5;
+      d.hinge.rotation.y = d.name === 'cur' ? Math.PI + d.a * 1.5 : d.along ? d.a * 1.5 : -d.a * 1.5; // (the curator's door swings into the room, not across the balcony)
       d.lamp.material = state.open[d.name] ? lampOn : lampOff;
     }
     torch.visible = state.guard != null;
@@ -449,7 +463,7 @@ export function buildEscapeJewel(store, ROOM, EXIT) {
       if (!m.visible) return;
       const row = bm.line[0] === 'r', c = cellAt(row ? 2 : +bm.line[1], row ? +bm.line[1] : 2);
       m.position.set(row ? 0 : c.x, beamY(bm.h), row ? c.z : (VOID[2] + VOID[3]) / 2);
-      m.scale.set(row ? 14 : 1, 1, row ? 1 : 12);
+      m.scale.set(row ? VOID[1] - VOID[0] : 1, 1, row ? 1 : VOID[3] - VOID[2]); // (rail to rail only: nothing crosses the balcony where I walk)
     });
     marks.forEach((m, i) => {
       const c = state.cells?.[i];

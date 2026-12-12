@@ -187,6 +187,7 @@ try {
   c = await clue();
   if (!await shut(D.cur)) throw new Error('the curator\'s door is open before its puzzle');
   await look('rail'); await shot('rail-tiles');
+  await page.evaluate(() => { __mk.escape.close(); __mk.place(-1.3, -3.6); __mk.cam?.({ dist: 3.4, pitch: 1.05, yaw: Math.PI }); }); await page.waitForTimeout(500); await shot('world-rail', true); await look('rail');
   await look('curdoor');
   for (const cell of c.cells) await press({ u: '⬆', r: '➡', d: '⬇', l: '⬅' }[c.arrows[cell]]);
   await open();

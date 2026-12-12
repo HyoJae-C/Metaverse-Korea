@@ -25,7 +25,7 @@ button.jw-card.on { background: #1c2540; color: #ffe27a; border-color: #1c2540; 
 .jw-tab { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 10px auto; max-width: 320px; }
 .jw-tab > div { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 6px; border-radius: 10px; background: #f3ead6; font-weight: 900; font-size: 20px; color: #1c2540; }
 .jw-cv { display: block; margin: 8px auto; border-radius: 12px; max-width: 100%; touch-action: none; }
-.jw-sigpad { margin: 12px 0 4px; padding: 8px 10px 10px; border-radius: 14px; background: #1c2540; color: #cfd8ee; }
+.jw-sigpad { margin: 12px 0 4px; padding: 8px 10px 10px; border-radius: 14px; background: #1c2540; color: #cfd8ee; position: sticky; bottom: 0; z-index: 2; box-shadow: 0 -6px 14px rgba(0,0,0,.18); }
 .jw-sigpad > b { display: block; font-size: 12px; letter-spacing: .08em; margin-bottom: 6px; color: #ffe27a; }
 .jw-sigpad .jw-row { margin: 0; gap: 6px; }
 .jw-sigpad button { min-width: 44px; min-height: 44px; border-radius: 10px; border: 0; background: #2d3a63; color: #fff; font: inherit; font-size: 20px; font-weight: 900; cursor: pointer; touch-action: manipulation; display: grid; place-items: center; padding: 2px 6px; }
@@ -148,11 +148,12 @@ export function createUi(api) {
       box.append(r);
     }
     // (Yozi 2026-12-13: after a wrong signal, one that says "from the start again")
-    const again = el('div', 'jw-row'), b = button(null, '', () => send('a:re'));
-    again.style.marginTop = '6px';
+    // (in the last row, so the pad stays short: on a phone it sticks to the bottom of the window and must not cover what it is about)
+    const b = button(null, '', () => send('a:re'));
     b.append(sigNode('a:re')); b.dataset.sig = 'a:re';
-    again.append(b);
-    box.append(again);
+    let last = box.querySelector('.jw-row:last-of-type');
+    if (!last) { last = el('div', 'jw-row'); last.style.marginTop = '6px'; box.append(last); }
+    last.append(b);
     return box;
   }
   // A signal that came in: large over the room for a few seconds, with a beep.
@@ -344,7 +345,7 @@ export function createUi(api) {
     if (c.gcode) { // (the shutter: each mark's digit; the four on the panel, in order, go after `shutter open`)
       const tab = el('div', 'jw-tab');
       c.gcode.forEach((dgt, i) => { const d = el('div'); d.append(glyph(i, 30), document.createTextNode('→ ' + dgt)); tab.append(d); });
-      out.push(story(c.unlocked ? 'ui.book10done' : 'ui.book10'), tab, ...(c.unlocked ? [] : [el('div', 'esc-read', 'shutter open ＿＿＿＿')]));
+      out.push(story(c.unlocked ? 'ui.book10done' : 'ui.book10'), tab, ...(c.unlocked ? [] : [el('div', 'esc-read', 'shutter open ＿＿＿＿'), sigPad()]));
     }
     if (!out.length && D != null) out.push(hint(T('ui.idle')));
     return out;
@@ -393,7 +394,7 @@ export function createUi(api) {
         break;
       case 'winch':
         if (!M_) { out.push(hint(T('ui.notYours'))); break; }
-        if (on(7) && c.w) out.push(story('ui.winch'), topView(r, { lines: (x) => x.map || [], rope: true }), winchPad());
+        if (on(7) && c.w) out.push(story('ui.winch'), topView(r, { lines: (x) => x.map || [], rope: true }), winchPad(), sigPad());
         else out.push(hint(T('ui.idle')));
         break;
       case 'scope':
