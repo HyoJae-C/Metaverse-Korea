@@ -190,7 +190,7 @@ begin
     end if;
     if d & 16 = 0 and d & 12 = 12 then o := o || jsonb_build_object('arrows', p -> 'arrows'); end if;
     if d & 32 = 0 and d & 16 <> 0 then o := o || jsonb_build_object('cat', p -> 'cat'); end if;
-    if smoke and d & 128 = 0 then o := o || jsonb_build_object('map', (select coalesce(jsonb_agg(jsonb_build_object('line', b -> 'line', 'sw', b -> 'sw')), '[]'::jsonb) from jsonb_array_elements(beams) b)); end if;
+    if smoke and d & 128 = 0 then o := o || jsonb_build_object('map', (select coalesce(jsonb_agg(jsonb_build_object('line', b -> 'line', 'sw', b -> 'sw') || case when coalesce(x -> 'lit', '[]'::jsonb) ? (b ->> 'line') then jsonb_build_object('h', b -> 'h') else '{}'::jsonb end), '[]'::jsonb) from jsonb_array_elements(beams) b)); end if;
     if d & 128 <> 0 and d & 256 = 0 then o := o || jsonb_build_object('wave', jsonb_build_object('list', p -> 'wave', 't7', coalesce((x ->> 't7')::bigint, 0), 'set', coalesce(x -> 'wave', '[0, 0]'::jsonb))); end if;
     if d & 512 = 0 and d & 256 <> 0 then o := o || jsonb_build_object('phone', p -> 'phone', 'lure', coalesce((x ->> 'lure')::bigint, 0), 'lureAt', coalesce((x ->> 'lureAt')::bigint, 0)); end if;
     if d & 1024 = 0 and d & 512 <> 0 then o := o || jsonb_build_object('gcode', p -> 'gcode'); end if;
@@ -337,6 +337,15 @@ begin
   when 'hook' then
     if not t or not (d & 128 = 0 and d & 96 = 96) or not items ? 'rope' or hasw then return stage; end if;
     return jsonb_build_object('extra', x || jsonb_build_object('w', v_start), 'right', true);
+  when 'shine' then -- (the hanging tiger's torch: the beams through this cell and the four next to it show on the magpies' plan)
+    if not t or not (d & 128 = 0 and d & 96 = 96) or not hasw then return stage; end if;
+    wx := (x -> 'w' ->> 'x')::int; wz := (x -> 'w' ->> 'z')::int;
+    x := x || jsonb_build_object('lit', (select coalesce(jsonb_agg(q.ln order by q.ln), '[]'::jsonb) from (
+      select jsonb_array_elements_text(coalesce(x -> 'lit', '[]'::jsonb)) as ln
+      union
+      select e ->> 'line' from jsonb_array_elements(p -> 'beams') e where (e ->> 'h')::int <> 4
+        and abs(substr(e ->> 'line', 2, 1)::int - case when left(e ->> 'line', 1) = 'r' then wz else wx end) <= 1) q));
+    return jsonb_build_object('extra', x, 'right', true, 'lit', jsonb_array_length(x -> 'lit'));
   when 'winch' then
     if not m or not (d & 128 = 0 and d & 96 = 96) or not hasw then return stage; end if;
     wx := (x -> 'w' ->> 'x')::int; wz := (x -> 'w' ->> 'z')::int; wh := (x -> 'w' ->> 'h')::int;

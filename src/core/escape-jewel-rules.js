@@ -128,7 +128,7 @@ export function cluesFor(p, done, me, n, { away = [], extra = {}, now = Date.now
     if (on(2)) { out.wires = p.wires; out.cam = p.cam; out.masked = [...p.code].map((c, i) => (p.mask.includes(i) ? 'X' : c)).join(''); }
     if (on(4)) out.arrows = p.arrows;
     if (on(5)) out.cat = p.cat;
-    if (smoke && !has(done, 7)) out.map = beams.filter((b) => b.on).map((b) => ({ line: b.line, sw: b.sw }));
+    if (smoke && !has(done, 7)) out.map = beams.filter((b) => b.on).map((b) => ({ line: b.line, sw: b.sw, ...((extra.lit || []).includes(b.line) ? { h: b.h } : {}) })); // (h: a beam the tiger's torch has found)
     if (has(done, 7) && !has(done, 8)) out.wave = { list: p.wave, t7: extra.t7 || 0, set: extra.wave || [0, 0] };
     if (on(9)) { out.phone = p.phone; out.lure = extra.lure || 0; out.lureAt = extra.lureAt || 0; }
     if (on(10)) out.gcode = p.gcode;
@@ -234,6 +234,12 @@ export function act(p, g, what, arg = {}) {
     case 'hook':
       if (!t || !ready(done, 7) || !got('rope') || extra.w) return stage;
       return { extra: { ...extra, w: { ...START } }, right: true };
+    case 'shine': { // (the hanging tiger's torch: the beams through this cell and the four next to it show, with their height, on the magpies' plan)
+      if (!t || !ready(done, 7) || !extra.w) return stage;
+      const near = (b) => Math.abs(+b.line[1] - (b.line[0] === 'r' ? extra.w.z : extra.w.x)) <= 1;
+      const lit = [...new Set([...(extra.lit || []), ...p.beams.filter((b) => b.h !== TOP && near(b)).map((b) => b.line)])].sort();
+      return { extra: { ...extra, lit }, right: true, lit: lit.length };
+    }
     case 'winch': { // (one step of the claw: l r u d along the rail, down, up)
       if (!m || !ready(done, 7) || !extra.w) return stage;
       const d = { l: [-1, 0, 0], r: [1, 0, 0], u: [0, -1, 0], d: [0, 1, 0], down: [0, 0, -1], up: [0, 0, 1] }[arg.d];

@@ -51,6 +51,8 @@ button.jw-card.on { background: #1c2540; color: #ffe27a; border-color: #1c2540; 
 .jw-chips { position: fixed; left: 50%; top: 112px; transform: translateX(-50%); z-index: 30; display: flex; gap: 8px; pointer-events: none; }
 .jw-chips span { background: rgba(10, 12, 20, .82); color: #fff; border: 2px solid #f5c518; border-radius: 999px; padding: 4px 12px; font-weight: 900; font-size: 16px; font-variant-numeric: tabular-nums; }
 .jw-chips.jw-hide { top: 152px; }
+.jw-go { position: fixed; left: 50%; top: 122px; transform: translateX(-50%); z-index: 30; max-width: min(92vw, 460px); background: #f5c518; color: #1b1b1f; border-radius: 14px; padding: 10px 16px; font-weight: 900; font-size: 17px; text-align: center; box-shadow: 0 6px 18px rgba(0,0,0,.3); pointer-events: none; animation: jw-go 1.2s ease-in-out infinite alternate; }
+@keyframes jw-go { from { transform: translateX(-50%) scale(1); } to { transform: translateX(-50%) scale(1.04); } }
 .jw-chips.jw-hide span { border-color: #7fd6a0; }
 .jw-ride { position: fixed; inset: 0; z-index: 60; background: #05060a; display: grid; place-items: center; font-size: 64px; transition: opacity .5s; }
 .jw-ride.out { opacity: 0; }
@@ -248,10 +250,16 @@ export function createUi(api) {
         const k = +b.line[1], at = 10 + (k + 0.5) * s;
         g.strokeStyle = '#e03131'; g.lineWidth = 4;
         g.beginPath(); if (b.line[0] === 'r') { g.moveTo(10, at); g.lineTo(S - 10, at); } else { g.moveTo(at, 10); g.lineTo(at, S - 10); } g.stroke();
+        if (rope) { // (a beam the tiger's torch has found: its height, 1 the lowest; one not found yet: a question mark)
+          const lx = b.line[0] === 'r' ? S - 22 : at, ly = b.line[0] === 'r' ? at : S - 22;
+          g.fillStyle = b.h != null ? '#fff' : '#f3c9c9'; g.beginPath(); g.arc(lx, ly, 10, 0, 7); g.fill();
+          g.fillStyle = '#e03131'; g.font = '900 14px system-ui'; g.fillText(b.h != null ? String(b.h + 1) : '?', lx, ly + 1);
+        }
         if (letters) { const lx = b.line[0] === 'r' ? 10 + s : at, ly = b.line[0] === 'r' ? at : 10 + s; g.fillStyle = '#fff'; g.beginPath(); g.arc(lx, ly, 11, 0, 7); g.fill(); g.fillStyle = '#e03131'; g.font = '900 15px system-ui'; g.fillText(LETTER[b.sw], lx, ly + 1); } // (a row's letter and a column's never share a spot)
       }
       const w = rope && c?.w;
-      if (w) { g.fillStyle = '#e0962f'; g.beginPath(); g.arc(10 + (w.x + 0.5) * s, 10 + (w.z + 0.5) * s, s * 0.3, 0, 7); g.fill(); g.fillStyle = '#1b1b1f'; g.font = '900 16px system-ui'; g.fillText('🐯', 10 + (w.x + 0.5) * s, 10 + (w.z + 0.5) * s + 1); }
+      if (w) { g.fillStyle = '#e0962f'; g.beginPath(); g.arc(10 + (w.x + 0.5) * s, 10 + (w.z + 0.5) * s, s * 0.3, 0, 7); g.fill(); g.fillStyle = '#1b1b1f'; g.font = '900 16px system-ui'; g.fillText('🐯', 10 + (w.x + 0.5) * s, 10 + (w.z + 0.5) * s + 1);
+        g.fillStyle = '#1c2540'; g.beginPath(); g.arc(10 + (w.x + 0.5) * s + s * 0.34, 10 + (w.z + 0.5) * s - s * 0.3, 9, 0, 7); g.fill(); g.fillStyle = '#ffe27a'; g.font = '900 13px system-ui'; g.fillText(String(w.h + 1), 10 + (w.x + 0.5) * s + s * 0.34, 10 + (w.z + 0.5) * s - s * 0.3 + 1); } // (the tiger's own height, on the same scale)
     });
   }
   // The magpies' floor plan: the rooms, the guard's torch, where the tiger is.
@@ -473,7 +481,9 @@ export function createUi(api) {
         break;
       // on the rope
       case 'hang':
-        if (c.w) out.push(gauge(r), story('ui.gauge'), sigPad('hang'), ...(c.role === 'both' ? [winchPad()] : []));
+        if (c.w) out.push(gauge(r), story('ui.gauge'),
+          actBtn('🔦 ' + T('ui.shine'), 'shine', {}, (d) => { if (d.right) { game.sfx?.reveal?.(); api.toast('🔦 ' + T('ui.shone')); } }),
+          sigPad('hang'), ...(c.role === 'both' ? [winchPad()] : []));
         break;
       case 'case':
         if (!T_) break;
@@ -635,6 +645,7 @@ export function createUi(api) {
   // Out on the street (the frame's X.street): until I have been in the van once this game, the street
   // door just opens, and the van comes for me out there.
   let boarded = false, landing = null;
+  let goEl = null;
   const street = createJewelStreet(game, T, (m) => api.toast(m), (lift) => { boarded = true; landing = lift; });
   const streetHooks = { out: (r) => !boarded && !!r?.clue && (r.clue.role === 'none' || r.clue.role === 'both') && !r.clue.gone, begin: street.begin, end: street.end, update: street.update, action: street.action };
   function action(p, r, L) {
@@ -715,6 +726,12 @@ export function createUi(api) {
       alarmFx(!!c.alarm && !cutting);
     }
     if (c && landing) { const lift = landing, L = api.layout(); landing = null; game.warp(L.vanIn.x, L.vanIn.z, -Math.PI / 2); api.toast('🚐 ' + T('ui.vanIn')); setTimeout(lift, 300); } // (in from the street's van)
+    // (Yozi 2026-12-13: "say properly: go outside! Once the words pass, nobody knows": it stays up until I am in the van)
+    if (playing && streetHooks.out(r) && !goEl?.isConnected) {
+      goEl = el('div', 'jw-go', '🚪 ' + T('ui.goOut'));
+      document.body.append(goEl);
+      const mine = goEl, t = setInterval(() => { const q = api.run(); if (!mine.isConnected || q?.state !== 'playing' || !streetHooks.out(q)) { clearInterval(t); mine.remove(); } }, 500);
+    }
     if (c && c.role !== lastRole) { if (c.role === 'none' && lastRole == null && !c.gone) setTimeout(() => api.toast('🚪 ' + T('ui.goOut')), 2600); lastRole = c.role; }
     if (!c) { level = 1; b.set({ open: r?.state === 'clear' ? { staff: true, security: true, lobby: true, hall: true, dock: true } : {}, tiger: false, level: 1, hang: null, rope: null, guard: null, beams: [], cells: null, smoke: false, lift: 0, cut: r?.state === 'clear', gem: r?.state !== 'clear', pouch: r?.state === 'clear', scroll: r?.state === 'clear', shutter: r?.state === 'clear', switches: [], calm: null, lured: null, masked: false }); return; }
     const D = r.done, T_ = tig(c), t = api.now();

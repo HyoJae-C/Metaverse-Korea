@@ -70,6 +70,7 @@ try {
   if (!await page.evaluate(() => __mk.escape.away)) throw new Error('walking out to the street ended the game');
   const mark = await page.evaluate(() => __mk.escape.ui.streetMark);
   if (!mark) throw new Error('no yellow mark on the street');
+  if (!await page.$('.jw-go')) throw new Error('no lasting "go outside" on the screen');
   await shot('street-mark', true);
   await page.evaluate(([x, z]) => __mk.place(x, z), mark);
   await page.waitForFunction(() => /🚐 (?!…)/.test(__mk.action() || ''), null, { timeout: 8000 }).catch(() => { throw new Error('the van never came'); });
@@ -253,6 +254,8 @@ try {
   await page.evaluate(() => __mk.act());
   await page.waitForSelector('.jw-pad', { timeout: 5000 });
   await shot('gauge');
+  await page.click('.esc-panel button.primary:has-text("🔦")');
+  await page.waitForFunction(() => { const c = __mk.escape.state.run.clue; return (c.map || []).some((x) => x.h != null) || !(c.map || []).some((x) => Math.abs(+x.line[1] - (x.line[0] === 'r' ? c.w.z : c.w.x)) <= 1); }, null, { timeout: 5000 }).catch(() => { throw new Error('the torch found no beam for the plan'); });
   let step = 0;
   for (const d of path) {
     const before = await page.evaluate(() => JSON.stringify(__mk.escape.state.run.clue.w));
