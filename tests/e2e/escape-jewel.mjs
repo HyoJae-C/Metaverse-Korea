@@ -52,7 +52,31 @@ try {
   const mins = await page.evaluate(() => Math.round((__mk.escape.state.run.ends_at - Date.now()) / 60000));
   if (mins !== 30) throw new Error('the game should last 30 minutes, not ' + mins);
   const me = await page.evaluate(() => __mk.me());
-  if (Math.hypot(me[0] - L.in.x, me[1] - L.in.z) > 1.5) throw new Error('not set down in the van: ' + me);
+  if (Math.hypot(me[0] - L.in.x, me[1] - L.in.z) > 1.5) throw new Error('not set down in the staff room: ' + me);
+  // Where I am set down, and a step each way, is free (a player was stuck at the old spot, by a seat); the
+  // street-side door is shut, the side door to the alley is open, the van room has no door to the gallery.
+  const blk = (x, z) => page.evaluate(([px, pz]) => __mk.escape.blocked(px, pz), [x, z]);
+  for (const [dx, dz] of [[0, 0], [0.5, 0], [-0.5, 0], [0, 0.5], [0, -0.5]]) if (await blk(L.in.x + dx, L.in.z + dz)) throw new Error('set down against something: ' + [dx, dz]);
+  if (!await blk(L.doors.entry.x, L.doors.entry.z)) throw new Error('the door from the ticket desk is not shut');
+  if (await blk(L.doors.alley.x, L.doors.alley.z)) throw new Error('the side door to the alley is shut');
+  if (!await blk(L.doors.van.x, L.doors.van.z)) throw new Error('the van room is open to the gallery');
+  for (const q of [L.vanIn, L.alleyAt, L.start]) if (await blk(q.x, q.z)) throw new Error('a landing spot is blocked: ' + JSON.stringify(q));
+  // Walk (no teleport) from the start to the alley's van: every half metre of the way is free.
+  for (const [[ax, az], [bx, bz]] of [[[L.in.x, L.in.z], [L.in.x, 12.5]], [[L.in.x, 12.5], [-8.6, 12.5]], [[-8.6, 12.5], [-8.6, 14.1]], [[-8.6, 14.1], [-11.2, 14.1]], [[-11.2, 14.1], [L.alleyAt.x, L.alleyAt.z]], [[L.alleyAt.x, L.alleyAt.z], [L.vanOut.x, L.vanOut.z]]]) {
+    const n = Math.ceil(Math.hypot(bx - ax, bz - az) / 0.25);
+    for (let i = 0; i <= n; i++) { const x = ax + (bx - ax) * i / n, z = az + (bz - az) * i / n; if (await blk(x, z)) throw new Error(`the way to the van is blocked at ${x.toFixed(2)}, ${z.toFixed(2)}`); }
+  }
+  // The van pulls up at the yellow mark and takes me in.
+  await page.evaluate(([x, z]) => __mk.place(x, z), [L.vanOut.x, L.vanOut.z]);
+  await page.waitForTimeout(300);
+  await shot('alley', true);
+  await page.waitForFunction(() => /🚐 (?!…)/.test(__mk.action() || ''), null, { timeout: 6000 }).catch(() => { throw new Error('the van never came') });
+  await shot('alley-van', true);
+  await page.evaluate(() => __mk.act());
+  await page.waitForTimeout(1500);
+  const inVan = await page.evaluate(() => __mk.me());
+  if (Math.hypot(inVan[0] - L.vanIn.x, inVan[1] - L.vanIn.z) > 0.6) throw new Error('not in the van: ' + inVan);
+  await shot('van-inside');
 
   const clue = () => page.evaluate(() => __mk.escape.state.run.clue);
   const until = (bit) => page.waitForFunction((b) => (__mk.escape.state.run.done & b) === b, bit, { timeout: 10000 });
@@ -80,11 +104,19 @@ try {
   const shut = (d) => page.evaluate(([x, z]) => __mk.escape.blocked(x, z), [d.x, d.z]);
   const opens = async (d, name) => { await page.waitForFunction(([x, z]) => !__mk.escape.blocked(x, z), [d.x, d.z], { timeout: 5000 }).catch(() => { throw new Error(`the ${name} door stays shut`); }); };
   for (const k of ['staff', 'security', 'lobby', 'hall', 'dock']) if (!await shut(D[k])) throw new Error(`the ${k} door is open before its puzzle`);
-  await opens(D.van, 'van');
 
   let c = await clue();
   if (c.role !== 'both') throw new Error('alone I should be both sides, not ' + c.role);
   // The van: every seat has something to show.
+  // The van's door lets the tiger (me, alone) off at the gallery; then back in for the magpies' side.
+  await page.evaluate(([x, z]) => __mk.place(x, z), [D.van.x + 0.9, D.van.z]);
+  await page.waitForTimeout(150);
+  if (!/🐯/.test(await page.evaluate(() => __mk.action() || ''))) throw new Error('the van does not let the tiger off');
+  await page.evaluate(() => __mk.act());
+  await page.waitForTimeout(1500);
+  const off = await page.evaluate(() => __mk.me());
+  if (Math.hypot(off[0] - L.alleyAt.x, off[1] - L.alleyAt.z) > 0.6) throw new Error('not let off at the side door: ' + off);
+  await page.evaluate(([x, z]) => __mk.place(x, z), [L.vanIn.x, L.vanIn.z]);
   for (const id of ['mask', 'terminal', 'book', 'monitors', 'plan', 'winch', 'scope']) { await look(id); if (id === 'terminal' || id === 'book') await shot('van-' + id); }
   await look('terminal');
   await page.fill('.jw-term input', 'help'); await page.press('.jw-term input', 'Enter');
