@@ -1,7 +1,7 @@
 // The Gangnam escape room's words (ar), downloaded with the room: see ../gangnam.js.
 export default {
   "escape.gangnam.intro.name": "ليلة ما قبل المزاد",
-  "escape.gangnam.intro.line": "استُبدلت لوحة مزاد الغد بأخرى مزيفة. الأصلية مخبأة بين خمس. اعثر عليها، ضعها على المسرح، واخرج.",
+  "escape.gangnam.intro.line": "الساعة الآن 11 ليلاً. يبدأ المزاد غداً في التاسعة صباحاً، وقد استُبدلت الليلة لوحته الرئيسية «طيور في ضوء القمر» بنسخة مزيفة. الأصلية ما زالت في المبنى، مخبأة بين خمس لوحات متشابهة. قبل طلوع الفجر، اعثر عليها وضعها على حامل المسرح ثم اخرج من المعرض.",
   "escape.gangnam.story": "دقّت المطرقة ثلاث مرات: بيعت. غدًا ستُعرض \"طيور في ضوء القمر\" الأصلية للمزاد، وتبقى لوحة رقم المزوّر مطفأة. تركت القيّمة سطرًا خلف القماش: \"قد تُخدع العين، لكن اللوحة تتذكر.\"",
   "escape.gangnam.puz.0": "أربع لوحات صغيرة",
   "escape.gangnam.puz.1": "مناخ المخزن",
@@ -96,7 +96,7 @@ export default {
   "escape.gangnam.item.certificate": "الشهادة والختم",
   "escape.gangnam.ui.notMine": "هذا الدليل مع أحد زملائك. اسأله عمّا يراه.",
   "escape.gangnam.ui.together": "يضغط شخصان على الجانبين خلال 3 ثوانٍ.",
-  "escape.gangnam.ui.togetherSolo": "وحدك: اضغط جانبًا ثم الآخر خلال 15 ثانية.",
+  "escape.gangnam.ui.togetherSolo": "اضغط جانباً، ثم الجانب الآخر خلال 15 ثانية. أي يد تصلح.",
   "escape.gangnam.ui.take": "خذ هذه",
   "escape.gangnam.ui.handle": "اسحب",
   "escape.gangnam.ui.notSure": "خمس لوحات تبدو متطابقة تقريبًا.",

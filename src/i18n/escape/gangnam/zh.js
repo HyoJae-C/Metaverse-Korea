@@ -1,7 +1,7 @@
 // The Gangnam escape room's words (zh), downloaded with the room: see ../gangnam.js.
 export default {
   "escape.gangnam.intro.name": "拍卖前夜",
-  "escape.gangnam.intro.line": "明天拍卖的名画被换成了赝品。真画藏在五幅画之中。找到它，送上舞台，然后离开。",
+  "escape.gangnam.intro.line": "现在是晚上11点。明早9点拍卖就要开始，可今晚的压轴画作《月夜之鸟》被换成了赝品。真迹还在楼里，藏在五幅看起来一样的画中间。天亮之前找出真迹，放上舞台的画架，然后离开画廊。",
   "escape.gangnam.story": "木槌敲了三下：成交。明天真正的《月夜之鸟》将被拍卖，伪造者的号牌一直暗着。策展人在画布背面留下一句话：“眼睛会被骗，画却记得。”",
   "escape.gangnam.puz.0": "四幅小画",
   "escape.gangnam.puz.1": "库房温湿度",
@@ -96,7 +96,7 @@ export default {
   "escape.gangnam.item.certificate": "鉴定书和封条",
   "escape.gangnam.ui.notMine": "这条线索在队友那里。问问他们看到了什么。",
   "escape.gangnam.ui.together": "两个人在3秒内同时按下两边。",
-  "escape.gangnam.ui.togetherSolo": "单人时：按下一边后，15秒内再按另一边。",
+  "escape.gangnam.ui.togetherSolo": "按下一边，15秒内再按另一边。谁按都可以。",
   "escape.gangnam.ui.take": "取下这幅",
   "escape.gangnam.ui.handle": "拉",
   "escape.gangnam.ui.notSure": "五幅看起来几乎一样的画。",

@@ -1,7 +1,7 @@
 // The Gangnam escape room's words (ko), downloaded with the room: see ../gangnam.js.
 export default {
   "escape.gangnam.intro.name": "경매 전날 밤",
-  "escape.gangnam.intro.line": "내일 경매의 그림이 가짜로 바뀌었다. 진짜는 다섯 점 사이에 숨어 있다. 찾아서 무대에 올리고 나가라.",
+  "escape.gangnam.intro.line": "지금은 밤 11시. 내일 아침 9시에 경매가 열리는데, 오늘 밤 대표작 「달밤의 새」가 가짜로 바뀌었다. 진짜는 아직 건물 안, 똑같아 보이는 다섯 점 사이에 숨어 있다. 날이 밝기 전에 진짜를 찾아 무대 이젤에 올리고 갤러리를 나가라.",
   "escape.gangnam.story": "의사봉이 세 번 울렸다. 낙찰. 내일 진짜 「달밤의 새」가 경매에 오르고, 위작범의 번호표는 꺼진 채로 남는다. 큐레이터는 캔버스 뒤에 한 줄을 남겼다. \"눈은 속아도, 그림은 기억한다.\"",
   "escape.gangnam.puz.0": "작은 그림 네 점",
   "escape.gangnam.puz.1": "수장고 온습도",
@@ -96,7 +96,7 @@ export default {
   "escape.gangnam.item.certificate": "감정서와 봉인",
   "escape.gangnam.ui.notMine": "이 조각은 팀원이 가지고 있어. 뭐가 보이는지 물어봐.",
   "escape.gangnam.ui.together": "두 사람이 3초 안에 양쪽을 함께 눌러.",
-  "escape.gangnam.ui.togetherSolo": "혼자면: 한쪽을 누르고 15초 안에 다른 쪽을 눌러.",
+  "escape.gangnam.ui.togetherSolo": "한쪽을 누르고 15초 안에 다른 쪽도 눌러. 누가 눌러도 돼.",
   "escape.gangnam.ui.take": "이걸 꺼내기",
   "escape.gangnam.ui.handle": "당기기",
   "escape.gangnam.ui.notSure": "거의 똑같아 보이는 그림 다섯 점.",

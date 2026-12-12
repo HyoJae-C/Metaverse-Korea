@@ -1,7 +1,7 @@
 // The Gangnam escape room's words (vi), downloaded with the room: see ../gangnam.js.
 export default {
   "escape.gangnam.intro.name": "Đêm trước phiên đấu giá",
-  "escape.gangnam.intro.line": "Bức tranh chính của phiên đấu giá ngày mai đã bị đánh tráo. Bức thật nằm giữa năm bức. Hãy tìm, đặt lên sân khấu rồi thoát ra.",
+  "escape.gangnam.intro.line": "Bây giờ là 11 giờ đêm. 9 giờ sáng mai phiên đấu giá mở, vậy mà đêm nay bức tranh chính “Chim dưới trăng” đã bị tráo bằng đồ giả. Bức thật vẫn còn trong tòa nhà, lẫn giữa năm bức trông giống hệt nhau. Trước khi trời sáng, hãy tìm bức thật, đặt lên giá vẽ trên sân khấu rồi rời phòng tranh.",
   "escape.gangnam.story": "Búa gõ ba lần: đã bán. Ngày mai bức \"Chim dưới trăng\" thật sẽ được đấu giá, còn bảng số của kẻ làm giả vẫn tắt. Người quản lý để lại một dòng sau tấm toan: \"Mắt có thể bị lừa. Bức tranh thì nhớ.\"",
   "escape.gangnam.puz.0": "Bốn bức tranh nhỏ",
   "escape.gangnam.puz.1": "Nhiệt độ và độ ẩm kho",
@@ -96,7 +96,7 @@ export default {
   "escape.gangnam.item.certificate": "Giấy chứng nhận và niêm phong",
   "escape.gangnam.ui.notMine": "Đồng đội đang giữ mảnh này. Hãy hỏi họ thấy gì.",
   "escape.gangnam.ui.together": "Hai người cùng nhấn hai bên trong vòng 3 giây.",
-  "escape.gangnam.ui.togetherSolo": "Chơi một mình: nhấn một bên, rồi bên kia trong vòng 15 giây.",
+  "escape.gangnam.ui.togetherSolo": "Nhấn một bên, rồi nhấn bên kia trong 15 giây. Ai nhấn cũng được.",
   "escape.gangnam.ui.take": "Lấy bức này",
   "escape.gangnam.ui.handle": "Kéo",
   "escape.gangnam.ui.notSure": "Năm bức tranh trông gần như giống hệt nhau.",

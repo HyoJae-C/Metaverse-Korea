@@ -1,7 +1,7 @@
 // The Gangnam escape room's words (id), downloaded with the room: see ../gangnam.js.
 export default {
   "escape.gangnam.intro.name": "Malam Sebelum Lelang",
-  "escape.gangnam.intro.line": "Lukisan utama lelang besok ditukar dengan yang palsu. Yang asli tersembunyi di antara lima. Temukan, taruh di panggung, lalu keluar.",
+  "escape.gangnam.intro.line": "Sekarang pukul 11 malam. Lelang dibuka besok pukul 9 pagi, dan malam ini lukisan utamanya, Burung di Bawah Bulan, ditukar dengan yang palsu. Yang asli masih di dalam gedung, tersembunyi di antara lima lukisan yang tampak sama. Sebelum pagi, temukan yang asli, letakkan di kuda-kuda panggung, lalu keluar dari galeri.",
   "escape.gangnam.story": "Palu diketuk tiga kali: terjual. Besok \"Burung di Bawah Bulan\" yang asli akan dilelang, dan papan nomor si pemalsu tetap gelap. Kurator menulis satu baris di balik kanvas: \"Mata bisa tertipu. Lukisan ingat.\"",
   "escape.gangnam.puz.0": "Empat lukisan kecil",
   "escape.gangnam.puz.1": "Suhu dan kelembapan gudang",
@@ -96,7 +96,7 @@ export default {
   "escape.gangnam.item.certificate": "Sertifikat dan segel",
   "escape.gangnam.ui.notMine": "Potongan ini dipegang rekan tim. Tanya apa yang mereka lihat.",
   "escape.gangnam.ui.together": "Dua orang menekan sisi masing-masing dalam 3 detik.",
-  "escape.gangnam.ui.togetherSolo": "Sendirian: tekan satu sisi, lalu sisi lain dalam 15 detik.",
+  "escape.gangnam.ui.togetherSolo": "Tekan satu sisi, lalu sisi lainnya dalam 15 detik. Siapa pun boleh menekan.",
   "escape.gangnam.ui.take": "Ambil yang ini",
   "escape.gangnam.ui.handle": "Tarik",
   "escape.gangnam.ui.notSure": "Lima lukisan yang tampak hampir sama.",

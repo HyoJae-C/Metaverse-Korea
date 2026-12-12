@@ -1,7 +1,7 @@
 // The Gangnam escape room's words (pt), downloaded with the room: see ../gangnam.js.
 export default {
   "escape.gangnam.intro.name": "A noite antes do leilão",
-  "escape.gangnam.intro.line": "O quadro principal de amanhã foi trocado por um falso. O verdadeiro está entre cinco. Encontre-o, leve ao palco e saia.",
+  "escape.gangnam.intro.line": "São 11 da noite. O leilão abre amanhã às 9, e esta noite o quadro principal, Pássaros ao Luar, foi trocado por uma cópia. O verdadeiro ainda está no prédio, escondido entre cinco que parecem iguais. Antes de amanhecer, encontre-o, ponha-o no cavalete do palco e saia da galeria.",
   "escape.gangnam.story": "O martelo bate três vezes: vendido. Amanhã o verdadeiro \"Pássaros ao luar\" vai a leilão, e a placa do falsificador fica apagada. A curadora deixou uma linha no verso da tela: \"O olho se engana. A pintura lembra.\"",
   "escape.gangnam.puz.0": "Quatro quadrinhos",
   "escape.gangnam.puz.1": "O clima do acervo",
@@ -96,7 +96,7 @@ export default {
   "escape.gangnam.item.certificate": "Certificado e selo",
   "escape.gangnam.ui.notMine": "Um colega tem esta pista. Pergunte o que ele vê.",
   "escape.gangnam.ui.together": "Duas pessoas apertam cada lado em até 3 segundos.",
-  "escape.gangnam.ui.togetherSolo": "Sozinho: aperte um lado e depois o outro em até 15 segundos.",
+  "escape.gangnam.ui.togetherSolo": "Aperte um lado e, em até 15 segundos, o outro. Qualquer mão serve.",
   "escape.gangnam.ui.take": "Pegar este",
   "escape.gangnam.ui.handle": "Puxar",
   "escape.gangnam.ui.notSure": "Cinco quadros que parecem quase iguais.",

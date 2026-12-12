@@ -213,12 +213,12 @@ create or replace function public.escape_clue_gangnam(r public.escape_runs, me i
 language plpgsql stable security definer set search_path = public as $$
 declare
   p jsonb := r.puz;
-  n int := greatest(1, r.n);
+  n int := 1; -- (Yozi 2026-12-12: a team plays as one alone does: nothing dealt out, no move for two)
   x jsonb := coalesce(r.extra, '{}'::jsonb);
   d int := r.done;
-  m0 boolean := 0 % n = me or 0 % n = any (away);
-  m1 boolean := 1 % n = me or 1 % n = any (away);
-  m2 boolean := 2 % n = me or 2 % n = any (away);
+  m0 boolean := 0 % n = 0 or 0 % n = any (away);
+  m1 boolean := 1 % n = 0 or 1 % n = any (away);
+  m2 boolean := 2 % n = 0 or 2 % n = any (away);
   real jsonb;
   turns jsonb;
   o jsonb;
@@ -226,12 +226,12 @@ begin
   select e into real from jsonb_array_elements(p -> 'paintings') e where (e ->> 'real')::boolean;
   o := jsonb_build_object(
     'frames', p -> 'frames',
-    'notes', public.escape_deal(p -> 'notes', n, me, away),
+    'notes', public.escape_deal(p -> 'notes', n, 0, away),
     'crates', case when m0 then (select jsonb_agg(e - 'real' order by k) from jsonb_array_elements(p -> 'crates') with ordinality q (e, k)) else 'null'::jsonb end,
     'star', case when m1 then p -> 'star' else 'null'::jsonb end,
     'hum', case when m2 then p -> 'hum' else 'null'::jsonb end,
     'strips', case when d & 4 <> 0 then 'null'::jsonb else p -> 'strips' end,
-    'badges', public.escape_deal((select jsonb_agg(e - 'forger' order by k) from jsonb_array_elements(p -> 'badges') with ordinality q (e, k)), n, me, away),
+    'badges', public.escape_deal((select jsonb_agg(e - 'forger' order by k) from jsonb_array_elements(p -> 'badges') with ordinality q (e, k)), n, 0, away),
     'restore', jsonb_build_object(
       'squares', (select jsonb_agg(case when (k - 1)::int in (select jsonb_array_elements_text(p -> 'blanks')::int) then 'null'::jsonb else e end order by k)
                   from jsonb_array_elements(p -> 'squares') with ordinality q (e, k)),
@@ -262,7 +262,7 @@ begin
                                           from jsonb_array_elements(p -> 'paintings') with ordinality q (e, k)), 'sketchNote', m2);
   end if;
   if d & 32 <> 0 then
-    o := o || jsonb_build_object('cards', (select jsonb_agg(case when ((k - 1) % n)::int = me or ((k - 1) % n)::int = any (away) then e - 'won' else jsonb_build_object('id', e -> 'id') end order by k)
+    o := o || jsonb_build_object('cards', (select jsonb_agg(case when ((k - 1) % n)::int = 0 or ((k - 1) % n)::int = any (away) then e - 'won' else jsonb_build_object('id', e -> 'id') end order by k)
                                           from jsonb_array_elements(p -> 'cards') with ordinality q (e, k)));
   end if;
   if d & 128 <> 0 then o := o || jsonb_build_object('hands', p -> 'hands'); end if;
@@ -284,7 +284,7 @@ declare
   p jsonb := r.puz;
   x jsonb := coalesce(r.extra, '{}'::jsonb);
   d int := r.done;
-  n int := greatest(1, r.n);
+  n int := 1; -- (Yozi 2026-12-12: a team plays as one alone does: nothing dealt out, no move for two)
   need int[] := array[0, 0, 1, 2, 1, 2, 28, 64, 32, 160, 832];
   k int;
   spot int;

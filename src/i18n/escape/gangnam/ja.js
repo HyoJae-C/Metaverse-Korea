@@ -1,7 +1,7 @@
 // The Gangnam escape room's words (ja), downloaded with the room: see ../gangnam.js.
 export default {
   "escape.gangnam.intro.name": "オークション前夜",
-  "escape.gangnam.intro.line": "明日の目玉の絵が偽物とすり替えられた。本物は5枚の中に隠れている。見つけて舞台に上げ、脱出せよ。",
+  "escape.gangnam.intro.line": "いまは夜11時。明日の朝9時にオークションが始まるのに、今夜、目玉の「月夜の鳥」が偽物とすり替えられた。本物はまだ建物の中、そっくりな5枚の中に隠れている。夜が明ける前に本物を見つけ、舞台のイーゼルに載せて、ギャラリーを出よ。",
   "escape.gangnam.story": "木槌が三度鳴った。落札。明日、本物の「月夜の鳥」が競売にかけられ、贋作者の札は暗いまま。キュレーターはキャンバスの裏に一行残した。「目はだませても、絵は覚えている。」",
   "escape.gangnam.puz.0": "小さな絵4枚",
   "escape.gangnam.puz.1": "収蔵庫の温湿度",
@@ -96,7 +96,7 @@ export default {
   "escape.gangnam.item.certificate": "鑑定書と封印",
   "escape.gangnam.ui.notMine": "この手がかりは仲間が持っている。何が見えるか聞いてみよう。",
   "escape.gangnam.ui.together": "2人が3秒以内に両側を押す。",
-  "escape.gangnam.ui.togetherSolo": "1人なら:片側を押して15秒以内にもう片側を押す。",
+  "escape.gangnam.ui.togetherSolo": "片側を押して、15秒以内にもう片側も押す。誰が押してもいい。",
   "escape.gangnam.ui.take": "これを取り出す",
   "escape.gangnam.ui.handle": "引く",
   "escape.gangnam.ui.notSure": "ほとんど同じに見える5枚の絵。",

@@ -1,7 +1,7 @@
 // The Gangnam escape room's words (fr), downloaded with the room: see ../gangnam.js.
 export default {
   "escape.gangnam.intro.name": "La veille de la vente",
-  "escape.gangnam.intro.line": "Le tableau vedette de demain a été remplacé par un faux. Le vrai se cache parmi cinq. Trouvez-le, posez-le sur la scène, sortez.",
+  "escape.gangnam.intro.line": "Il est 23 h. La vente ouvre demain à 9 h, et ce soir son tableau vedette, Oiseaux au clair de lune, a été remplacé par un faux. Le vrai est encore dans le bâtiment, caché parmi cinq toiles qui se ressemblent. Avant le lever du jour, trouvez-le, posez-le sur le chevalet de la scène et sortez de la galerie.",
   "escape.gangnam.story": "Le marteau tombe trois fois : adjugé. Demain, le vrai « Oiseaux au clair de lune » sera vendu, et la palette du faussaire reste éteinte. Au dos de la toile, la conservatrice a écrit : « L'œil se trompe. Le tableau se souvient. »",
   "escape.gangnam.puz.0": "Quatre petits tableaux",
   "escape.gangnam.puz.1": "Le climat de la réserve",
@@ -96,7 +96,7 @@ export default {
   "escape.gangnam.item.certificate": "Certificat et sceau",
   "escape.gangnam.ui.notMine": "Un coéquipier a cet indice. Demandez-lui ce qu'il voit.",
   "escape.gangnam.ui.together": "Deux personnes appuient de chaque côté en moins de 3 secondes.",
-  "escape.gangnam.ui.togetherSolo": "Seul : appuyez d'un côté, puis de l'autre en moins de 15 secondes.",
+  "escape.gangnam.ui.togetherSolo": "Appuyez d'un côté, puis de l'autre dans les 15 secondes. N'importe quelle main convient.",
   "escape.gangnam.ui.take": "Prendre celui-ci",
   "escape.gangnam.ui.handle": "Tirer",
   "escape.gangnam.ui.notSure": "Cinq tableaux presque identiques.",

@@ -1,7 +1,7 @@
 // "The Moon of Seoul" (escape room, Gangnam gallery hall 2): its words, downloaded with the room.
 export default {
   "escape.jewel.intro.name": "ソウルの月",
-  "escape.jewel.intro.line": "明日、ギャラリーはダイヤモンド「ソウルの月」を公開する。今夜、それは私たちと一緒に出ていく。2〜4人のチーム専用：トラが一人で中へ入り、カササギたちはワゴン車に残る。",
+  "escape.jewel.intro.line": "いまは午前2時。朝10時、ギャラリー2館がソウル最高の宝石「ソウルの月」を初公開する。チャンスは今夜だけだ。警備員がひとり、懐中電灯を持って巡回している。虎はひとりで中に入り、宝石を取り出して、その場所にカササギと虎の掛け軸を残す。カササギたちは外のワゴン車で暗号を解き、カメラとエレベーターを開ける。警備員が戻る前に、宝石を持ってワゴン車に戻れ。2〜4人のチーム専用。",
   "escape.jewel.story": "カササギとトラ、昔の絵のとおり。ガラスケースには今、掛け軸が一幅かかっていて、「ソウルの月」は家に帰る途中だ。",
   "escape.jewel.team": "この仕事は2〜4人のチームが必要だ。",
   "escape.jewel.puz.0": "職員ロッカー",

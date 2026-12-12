@@ -1,7 +1,7 @@
 // The Gangnam escape room's words (en), downloaded with the room: see ../gangnam.js.
 export default {
   "escape.gangnam.intro.name": "The Night Before the Auction",
-  "escape.gangnam.intro.line": "Tomorrow's star painting was swapped for a fake. The real one hides among five. Find it, put it on the stage, and get out.",
+  "escape.gangnam.intro.line": "It is 11 at night. The auction opens at 9 tomorrow morning, and tonight its star painting, Birds in Moonlight, was swapped for a fake. The real one is still in the building, hidden among five that look alike. Before the night is over, find the real one, set it on the stage easel, and walk out.",
   "escape.gangnam.story": "The gavel falls three times: sold. Tomorrow the real \"Birds in Moonlight\" will go under the hammer, and the forger's paddle stays dark. The curator left one line on the back of the canvas: \"The eye can be fooled. The painting remembers.\"",
   "escape.gangnam.puz.0": "Four small paintings",
   "escape.gangnam.puz.1": "The vault climate",
@@ -96,7 +96,7 @@ export default {
   "escape.gangnam.item.certificate": "Certificate and seal",
   "escape.gangnam.ui.notMine": "A teammate has this piece. Ask them what they see.",
   "escape.gangnam.ui.together": "Two people press their sides within 3 seconds.",
-  "escape.gangnam.ui.togetherSolo": "Alone: press one side, then the other within 15 seconds.",
+  "escape.gangnam.ui.togetherSolo": "Press one side, then the other within 15 seconds. Any hand will do.",
   "escape.gangnam.ui.take": "Take this one",
   "escape.gangnam.ui.handle": "Pull",
   "escape.gangnam.ui.notSure": "Five paintings that look almost the same.",

@@ -1,7 +1,7 @@
 // "The Moon of Seoul" (escape room, Gangnam gallery hall 2): its words, downloaded with the room.
 export default {
   "escape.jewel.intro.name": "首尔之月",
-  "escape.jewel.intro.line": "明天，画廊将展出钻石「首尔之月」。今晚，它要跟我们一起离开。仅限2～4人组队：一只老虎进去，喜鹊们留在面包车里。",
+  "escape.jewel.intro.line": "现在是凌晨2点。上午10点，画廊二馆将首次展出首尔最美的宝石《首尔之月》。机会只有今晚。一名保安拿着手电巡逻。老虎独自进去，取出宝石，在原处留下喜鹊老虎挂轴。喜鹊们留在外面的面包车里破解密码，打开摄像头和电梯。赶在保安回来之前，带着宝石回到面包车。仅限2~4人组队。",
   "escape.jewel.story": "喜鹊与老虎，和那幅老画一模一样。玻璃展柜里如今挂着一幅卷轴，「首尔之月」正在回家的路上。",
   "escape.jewel.team": "这一票需要2～4人的队伍。",
   "escape.jewel.puz.0": "员工储物柜",

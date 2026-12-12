@@ -1,7 +1,7 @@
 // The Gangnam escape room's words (es), downloaded with the room: see ../gangnam.js.
 export default {
   "escape.gangnam.intro.name": "La noche antes de la subasta",
-  "escape.gangnam.intro.line": "El cuadro estrella de mañana fue cambiado por uno falso. El verdadero está entre cinco. Encuéntralo, ponlo en el escenario y sal.",
+  "escape.gangnam.intro.line": "Son las 11 de la noche. La subasta abre mañana a las 9, y esta noche han cambiado su cuadro estrella, Aves a la luz de la luna, por una copia. El auténtico sigue en el edificio, escondido entre cinco que parecen iguales. Antes de que amanezca, encuéntralo, ponlo en el caballete del escenario y sal de la galería.",
   "escape.gangnam.story": "El martillo cae tres veces: vendido. Mañana el verdadero «Pájaros a la luz de la luna» saldrá a subasta, y la paleta del falsificador sigue apagada. La curadora dejó una línea detrás del lienzo: «El ojo se engaña. El cuadro recuerda.»",
   "escape.gangnam.puz.0": "Cuatro cuadritos",
   "escape.gangnam.puz.1": "El clima del depósito",
@@ -96,7 +96,7 @@ export default {
   "escape.gangnam.item.certificate": "Certificado y sello",
   "escape.gangnam.ui.notMine": "Un compañero tiene esta pista. Pregúntale qué ve.",
   "escape.gangnam.ui.together": "Dos personas pulsan cada lado en menos de 3 segundos.",
-  "escape.gangnam.ui.togetherSolo": "Solo: pulsa un lado y luego el otro en menos de 15 segundos.",
+  "escape.gangnam.ui.togetherSolo": "Pulsa un lado y, antes de 15 segundos, el otro. Vale cualquier mano.",
   "escape.gangnam.ui.take": "Coger este",
   "escape.gangnam.ui.handle": "Tirar",
   "escape.gangnam.ui.notSure": "Cinco cuadros que parecen casi iguales.",

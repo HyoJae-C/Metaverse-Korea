@@ -39,13 +39,13 @@ test('gangnam: every game can be played to the end alone', () => {
   assert.equal(playAlone(makePuzzle(seeded(5)), { wrongPick: true }).lost, 60000);
 });
 
-test('gangnam: in a team, the presses must be two people within 3 s', () => {
+test('gangnam: a team pulls the handles as one alone does: either hand, within 15 s', () => {
   const p = makePuzzle(seeded(9));
   const g = (me, now, extra = {}) => ({ done: 63, extra, me, n: 2, now });
-  let j = act(p, g(0, 1000), 'handle', { spot: 0 });
-  assert.equal(act(p, g(0, 1500, j.extra), 'handle', { spot: 1 }).open, false, 'one person cannot pull both');
-  assert.equal(act(p, g(1, 5000, j.extra), 'handle', { spot: 1 }).open, false, 'too late');
-  assert.equal(act(p, g(1, 2500, j.extra), 'handle', { spot: 1 }).open, true);
+  const j = act(p, g(0, 1000), 'handle', { spot: 0 });
+  assert.equal(act(p, g(0, 1500, j.extra), 'handle', { spot: 1 }).open, true, 'one person can pull both');
+  assert.equal(act(p, g(1, 5000, j.extra), 'handle', { spot: 1 }).open, true, 'or a friend, with time to walk over');
+  assert.equal(act(p, g(1, 17000, j.extra), 'handle', { spot: 1 }).open, false, 'too late');
   assert.equal(act(p, g(0, 1000), 'pick', { shape: p.ans[6] }).status, 'stage', 'the rack is shut');
   assert.equal(act(p, { done: 0, extra: {}, me: 0, n: 1, now: 0 }, 'turn', { i: 0 }).status, 'stage');
   assert.equal(act(p, g(0, 0), 'nosuch'), null);
@@ -95,14 +95,14 @@ test('gangnam: lot estimates differ, and the ★ crate is the real one', () => {
   }
 });
 
-test('gangnam: a wrong real painting costs time, more in a team, and is not taken twice', () => {
+test('gangnam: a wrong real painting costs a minute, team or not, and is not taken twice', () => {
   const p = makePuzzle(seeded(7));
   const wrong = p.paintings.find((x) => !x.real).shape;
   const open = { rackOpen: true };
   const j = act(p, { done: 63, extra: open, me: 0, n: 1, now: 0 }, 'pick', { shape: wrong });
   assert.equal(j.penalty_ms, 60000);
   assert.equal(j.lock_ms, 10000);
-  assert.equal(act(p, { done: 63, extra: open, me: 0, n: 3, now: 0 }, 'pick', { shape: wrong }).penalty_ms, 120000);
+  assert.equal(act(p, { done: 63, extra: open, me: 0, n: 3, now: 0 }, 'pick', { shape: wrong }).penalty_ms, 60000);
   assert.equal(act(p, { done: 63, extra: j.extra, me: 0, n: 1, now: 0 }, 'pick', { shape: wrong }).status, 'bad');
   assert.equal(rules.mins, 30);
   assert.equal(rules.minsSolo, 35);
@@ -120,16 +120,14 @@ test('gangnam: the strips chain edge to edge, white margins at both ends', () =>
   }
 });
 
-test('gangnam: clues are dealt in a team and all mine alone', () => {
+test('gangnam: no clue is dealt out: a team member sees all of them', () => {
   const p = makePuzzle(seeded(3));
   const alone = cluesFor(p, 0, 0, 1);
   assert.ok(alone.notes.every((x) => x));
   assert.ok(alone.crates && alone.star && alone.hum);
   const all = (1 << 11) - 1;
   const team = [0, 1, 2].map((me) => cluesFor(p, all, me, 3));
-  for (let i = 0; i < 4; i++) assert.equal(team.filter((c) => c.notes[i]).length, 1);
-  assert.equal(team.filter((c) => c.photo.value != null).length, 1);
-  assert.equal(team.filter((c) => c.photo.size != null).length, 1);
+  for (const c of team) assert.deepEqual(c, cluesFor(p, all, 0, 1), 'every member sees what one alone sees');
   // Never the answer itself: no 'real' flag, no forger, no solution.
   const text = JSON.stringify(team);
   assert.ok(!text.includes('"real"') && !text.includes('forger') && !text.includes('solution'));

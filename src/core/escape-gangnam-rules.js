@@ -198,8 +198,8 @@ export function makePuzzle(rnd = Math.random) {
 // --- My pieces of the clues of every puzzle reached ------------------------
 // Member `me` of n (away: members whose pieces everyone sees). Pieces that are
 // not mine are null; things everyone can see in the room are not dealt.
-export function cluesFor(p, done, me, n, { away = [], extra = {} } = {}) {
-  const mine = (i) => i % n === me || away.includes(i % n);
+export function cluesFor(p, done, me, _n, { extra = {} } = {}) {
+  const mine = () => true; // (Yozi 2026-12-12: nothing is dealt out any more; a team sees what one alone sees)
   const deal = (a) => a.map((x, i) => (mine(i) ? x : null));
   const real = p.paintings.find((x) => x.real);
   const out = {
@@ -242,7 +242,8 @@ export const check = (p, k, answer) => ({ right: LOCKS.includes(k) && String(ans
 // Every other move. g = { done, extra, me, n, now }; nothing is changed
 // here: the answer says what to keep (extra, set_done) and what it costs.
 export function act(p, g, what, arg = {}) {
-  const { done, me, n, now } = g;
+  const { done, me, now } = g;
+  const n = 1; // (Yozi 2026-12-12: no move needs a second person; a team plays as one alone does)
   const extra = g.extra || {};
   const stage = (k) => (ready(done, k) ? null : { status: 'stage' });
   const wrong = (more = {}) => ({ wrong: true, right: false, ...more });
