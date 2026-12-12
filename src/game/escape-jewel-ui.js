@@ -9,7 +9,7 @@
 // supabase/129_escape_jewel.sql).
 //
 // Downloaded when you walk into the gallery's second hall, with the rules.
-import { ALARM_MS, DIRS, GRID, TOP, WEIGHTS, WAVE_MS, SWAP_MS, LURE_MS, JEWEL, WIRES, crossed, guardX, has, hhmm, ready, waveNow } from '../core/escape-jewel-rules.js';
+import { ALARM_MS, CRANKS, DIRS, GRID, TOP, WEIGHTS, WAVE_MS, SWAP_MS, LURE_MS, JEWEL, WIRES, crossed, guardX, has, ready, waveNow } from '../core/escape-jewel-rules.js';
 import { cellAt, inShade, drawScroll } from '../core/escape-jewel.js';
 import { createJewelStreet } from './escape-jewel-street.js';
 import { playBusted } from './escape-jewel-busted.js';
@@ -104,7 +104,7 @@ export function createUi(api) {
   const tig = (c) => c.role === 'tiger' || c.role === 'both', mag = (c) => c.role === 'magpie' || c.role === 'both';
   let level = 1, hand = null, lastW = '', lastSig = 0, sigEl = null, sigTimer = 0, litSince = 0, catching = false, lastRun = null, suit = false, chipsEl = null, chipsT = 0, lureEnd = 0, wasLured = false, lockUntil = 0, lastRole = null;
   let picks = { wires: [], weights: [], sw: [] }, termLog = [], termHist = [], grabUntil = 0;
-  const reset = () => { level = 1; lastRole = null; boarded = false; hand = null; lastW = ''; lastSig = 0; picks = { wires: [], weights: [], sw: [] }; termLog = []; termHist = []; grabUntil = 0; lureEnd = 0; wasLured = false; lockUntil = 0; boarding = false; inVan = false; lastAlarm = 0; hung = false; suit = false; try { suit = sessionStorage.getItem('mk.jw.suit') === String(lastRun); } catch { /* storage blocked */ } };
+  const reset = () => { level = 1; lastRole = null; boarded = false; hand = null; lastW = ''; lastSig = 0; picks = { wires: [], weights: [], sw: [] }; termLog = []; termHist = []; grabUntil = 0; lureEnd = 0; wasLured = false; lockUntil = 0; boarding = false; inVan = false; lastAlarm = 0; turns = 0; hung = false; suit = false; try { suit = sessionStorage.getItem('mk.jw.suit') === String(lastRun); } catch { /* storage blocked */ } };
   // A widget that draws itself every frame for as long as it is on the page.
   const live = (node, draw) => { const loop = () => { if (!node.isConnected) return; draw(); requestAnimationFrame(loop); }; requestAnimationFrame(() => requestAnimationFrame(loop)); draw(); return node; };
   const canvas = (w, h, shown = w) => { const c = el('canvas', 'jw-cv'); c.width = w; c.height = h; c.style.width = shown + 'px'; return c; };
@@ -170,7 +170,7 @@ export function createUi(api) {
   const OUT = {
     granted: ['ok', 'ACCESS GRANTED · CAM LOOP ON'], denied: ['bad', 'ACCESS DENIED · locked 10s'], trace: ['bad', '!! TRACE DETECTED !!  -00:30'], link: ['bad', 'ERROR: NO LINK TO CAMERA (loop cable?)'],
     offline: ['bad', 'ERROR: device not reachable yet'], done: ['', 'already done'], lift1: ['ok', 'LIFT > 1F · doors open'], lift2: ['ok', 'LIFT > 2F · going up'], empty: ['bad', 'ERROR: lift is empty (no card on the pad)'],
-    dark: ['ok', 'CORRIDOR LIGHTS OFF · 8s'], none: ['bad', 'ERROR: breaker cooling down (no more)'], ring: ['ok', 'RINGING… guard is on his way to the phone · 20s'], busy: ['bad', 'LINE BUSY · try again soon'], unknown: ['bad', 'unknown command · type help'], locked: ['bad', 'KEYBOARD LOCKED · wait'],
+    dark: ['ok', 'CORRIDOR LIGHTS OFF · 8s'], none: ['bad', 'ERROR: breaker cooling down (no more)'], ring: ['ok', 'RINGING… guard is on his way to the phone · 20s'], busy: ['bad', 'LINE BUSY · try again soon'], shutter: ['ok', 'SHUTTER LOCK RELEASED · crank it up by hand'], unknown: ['bad', 'unknown command · type help'], locked: ['bad', 'KEYBOARD LOCKED · wait'],
   };
   function terminal(r) {
     const c = r.clue, box = el('div', 'jw-term'), pre = el('pre'), inp = el('input'), line = el('div', 'in'), chips = el('div', 'chips');
@@ -184,13 +184,14 @@ export function createUi(api) {
       termHist.push(cmd);
       say('', '> ' + cmd);
       const D = api.run()?.done ?? 0, cl = api.run()?.clue || c;
-      if (cmd === 'help') { for (const k of ['scan', 'hack', 'lift', 'light', 'call', 'clear']) say('', '  ' + T('term.help.' + k)); return; }
+      if (cmd === 'help') { for (const k of ['scan', 'hack', 'lift', 'light', 'call', 'shutter', 'clear']) say('', '  ' + T('term.help.' + k)); return; }
       if (cmd === 'clear') { termLog = []; draw(); return; }
       if (cmd === 'scan') {
         say('', `  CAM-1 CAM-2 CAM-3 CAM-4   ${has(D, 2) ? 'LOOP' : cl.wired ? 'LINK OK' : 'NO LINK'}`);
         say('', `  LIFT   ${has(D, 3) ? '2F' : cl.lift === 1 ? '1F open' : 'B1 parked'}${cl.board ? ' · card on pad' : ''}`);
         say('', `  LIGHT  corridor · cuts left ${cl.darks}`);
         say('', `  PHONE  ${cl.phone ? 'ext. online' : 'no line'}`);
+        if (cl.alarm) say(cl.unlocked || has(D, 10) ? '' : 'bad', `  SHUTTER  ${has(D, 10) ? 'open' : cl.unlocked ? 'lock released · crank by hand' : 'EMERGENCY LOCK'}`);
         return;
       }
       game.sfx?.tock?.();
@@ -211,7 +212,7 @@ export function createUi(api) {
     const go = button(null, '⏎', () => { const v = inp.value; inp.value = ''; runCmd(v); });
     line.append(el('span', null, '>'), inp, go);
     // Pieces to tap together (a phone's keyboard is slow): words, then digits.
-    for (const w of ['help', 'scan', 'hack', 'cam1', 'cam2', 'cam3', 'cam4', 'lift', 'call', 'go', 'light', 'off', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '␣', '⌫']) {
+    for (const w of ['help', 'scan', 'hack', 'cam1', 'cam2', 'cam3', 'cam4', 'lift', 'call', 'go', 'light', 'off', 'shutter', 'open', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '␣', '⌫']) {
       chips.append(button(null, w, () => {
         if (w === '⌫') inp.value = inp.value.slice(0, -1);
         else if (w === '␣') inp.value += ' ';
@@ -340,10 +341,10 @@ export function createUi(api) {
       out.push(story('ui.book5'), tab, sigPad('digits'));
     }
     if (c.phone) out.push(story('ui.book9'), el('div', 'esc-read', '☎ ' + c.phone));
-    if (c.log) {
-      const tab = el('div', 'esc-table');
-      c.log.forEach((x, i) => { const d = el('div'); for (const v of [['🚪', '💎', '📦'][i], '⏰ ' + hhmm(x.first).slice(0, 2) + ':' + hhmm(x.first).slice(2), '🔁 ' + x.every, '⏳ ' + x.stay]) d.append(el('span', null, v)); tab.append(d); });
-      out.push(story('ui.book10'), tab, sigPad('digits'));
+    if (c.gcode) { // (the shutter: each mark's digit; the four on the panel, in order, go after `shutter open`)
+      const tab = el('div', 'jw-tab');
+      c.gcode.forEach((dgt, i) => { const d = el('div'); d.append(glyph(i, 30), document.createTextNode('→ ' + dgt)); tab.append(d); });
+      out.push(story(c.unlocked ? 'ui.book10done' : 'ui.book10'), tab, ...(c.unlocked ? [] : [el('div', 'esc-read', 'shutter open ＿＿＿＿')]));
     }
     if (!out.length && D != null) out.push(hint(T('ui.idle')));
     return out;
@@ -459,7 +460,15 @@ export function createUi(api) {
         }
         break;
       case 'shutter':
-        if (T_ && on(10)) out.push(el('div', 'esc-read', '🕒 ' + hhmm(c.clock).slice(0, 2) + ':' + hhmm(c.clock).slice(2)), story('ui.shutter'), ...api.lock({ k: 10, min: 4, max: 4 }), sigPad('digits'));
+        if (T_ && on(10) && !c.unlocked && c.marks) {
+          turns = 0;
+          out.push(row(c.marks.map((g) => card(glyph(g, 44)))), story('ui.shutter'), sigPad('glyphs'));
+          if (c.role === 'both') { // (alone, the van's terminal is a long way off: the same command, typed here)
+            const inp = el('input'); inp.inputMode = 'numeric'; inp.maxLength = 4; inp.dataset.shut = '1'; inp.setAttribute('aria-label', 'shutter open');
+            out.push(inp, actBtn('⌨️ shutter open', 'term', () => ({ cmd: 'shutter open ' + inp.value.trim() }), (d) => { if (d.out === 'shutter') { game.sfx?.reveal?.(); api.redraw(); } else if (!d.error) { game.sfx?.bump?.(); api.toast(T('ui.wrong')); } }));
+          }
+        }
+        else if (T_ && on(10) && c.unlocked) out.push(story('ui.crankHow'), crank());
         break;
       // on the rope
       case 'hang':
@@ -512,6 +521,26 @@ export function createUi(api) {
     cv.dataset.cut = '1';
     draw();
     return cv;
+  }
+  // The shutter's crank: wound by hand, a turn a press, the bar filling; the last turn tells the server.
+  let turns = 0;
+  function crank() {
+    const box = el('div'), bar = el('div', 'jw-bar'), fill = el('i'), left = el('div', 'jw-left');
+    bar.append(fill);
+    const draw = () => { fill.style.width = (turns / CRANKS) * 100 + '%'; left.textContent = `⚙️ ${turns} / ${CRANKS}`; };
+    const b = button('primary', '⚙️ ' + T('ui.crank'), async () => {
+      if (turns >= CRANKS) return;
+      turns += 1;
+      game.sfx?.tock?.(1, 300 + turns * 60);
+      draw();
+      if (turns < CRANKS) return;
+      const d = await api.act('crank', {});
+      if (!d.right) { turns = 0; draw(); } else api.close();
+    });
+    b.dataset.crank = '1';
+    draw();
+    box.append(left, bar, b);
+    return box;
   }
   // The swap: lift the stone, and the pouch must be on the stand before the bar runs out; then the scroll.
   function swap(c) {

@@ -7,7 +7,7 @@
 //   npm run build && npx vite preview --port 4173 &
 //   node tests/e2e/escape-jewel.mjs http://localhost:4173/ [screenshot dir]
 import { chromium } from 'playwright';
-import { GRID, TOP, START, GOAL, WEIGHTS, crossed, leavesAt, hhmm } from '../../src/core/escape-jewel-rules.js';
+import { GRID, TOP, START, GOAL, WEIGHTS, crossed, CRANKS } from '../../src/core/escape-jewel-rules.js';
 
 const url = process.argv[2] || 'http://localhost:4173/';
 const shotDir = process.argv[3] || null;
@@ -314,8 +314,15 @@ try {
   if (!await page.evaluate(() => __mk.escape.blocked(9.95, 0.2))) throw new Error('the shutter is open before its code');
   await look('shutter');
   await shot('shutter');
-  for (const d of hhmm(leavesAt(c.log[2], c.clock))) await press(d);
-  await open();
+  if (c.marks?.length !== 4 || c.gcode?.length !== 8) throw new Error('no marks on the shutter, or no code table');
+  await page.fill('input[data-shut]', c.marks.map((g) => c.gcode[g]).join(''));
+  await page.click('.esc-panel button:has-text("shutter open")');
+  await page.waitForFunction(() => __mk.escape.state.run.clue.unlocked, null, { timeout: 6000 }).catch(() => { throw new Error('the shutter\'s lock is not released'); });
+  if (!await page.evaluate(() => __mk.escape.blocked(9.95, 0.2))) throw new Error('the shutter is open before it is cranked');
+  await page.waitForSelector('button[data-crank]', { timeout: 5000 });
+  await shot('shutter-crank');
+  for (let i = 0; i < CRANKS; i++) { await page.click('button[data-crank]'); await page.waitForTimeout(80); }
+  await until(1024);
   // The way out: under the shutter (walked, not jumped), to the yellow mark, into the van; then the news.
   await page.waitForFunction(() => !__mk.escape.blocked(9.95, 0.2), null, { timeout: 8000 }).catch(() => { throw new Error('the shutter stays shut'); });
   for (let i = 0; i <= 16; i++) { const x = 8.4 + (L.getaway.x - 8.4) * i / 16; if (await page.evaluate(([px, pz]) => __mk.escape.blocked(px, pz), [x, L.getaway.z])) throw new Error('the way out to the van is blocked at x ' + x.toFixed(2)); }

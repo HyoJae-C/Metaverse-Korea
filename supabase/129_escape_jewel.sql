@@ -19,7 +19,7 @@
 alter table public.escape_room_defs add column if not exists min_team int not null default 1 check (min_team between 1 and 4);
 
 insert into public.escape_room_defs (room, puzzles, need, locks, mins, mins_solo, hints, fee, min_team)
-  values ('jewel', 12, array[0, 1, 2, 2, 12, 16, 16, 96, 128, 256, 512, 1024], array[0, 4, 10], 30, null, 5, 5000, 2)
+  values ('jewel', 12, array[0, 1, 2, 2, 12, 16, 16, 96, 128, 256, 512, 1024], array[0, 4], 30, null, 5, 5000, 2)
   on conflict (room) do update set puzzles = excluded.puzzles, need = excluded.need, locks = excluded.locks,
     mins = excluded.mins, mins_solo = excluded.mins_solo, hints = excluded.hints, fee = excluded.fee, min_team = excluded.min_team;
 
@@ -86,14 +86,12 @@ language plpgsql volatile security definer set search_path = public as $$
 declare
   -- the low beams the rope must pass (rules WINCH: every one has a way through)
   winch text[] := array['c11 c21 c31', 'c11 c21 c32', 'c11 c22 c31', 'c11 c22 c32', 'c11 c22 c33', 'c12 c21 c31', 'c12 c21 c32', 'c12 c22 c31', 'c12 c22 c32', 'c12 c22 c33', 'c12 c23 c32', 'c12 c23 c33', 'c13 c22 c31', 'c13 c22 c32', 'c13 c22 c33', 'c13 c23 c32', 'c13 c23 c33', 'r01 c01 c21', 'r02 c11 c23', 'r03 c22 r32', 'r01 c23 c41', 'c02 c13 c23', 'c01 c21 c32', 'c02 c22 c41', 'r13 r22 c23', 'r11 c23 r42', 'c13 r21 c21', 'c13 c21 r42', 'r21 c22 c31', 'r22 c22 c43', 'c21 r32 r42', 'c22 c33 r41'];
-  book jsonb; roster jsonb; wires jsonb; mask jsonb; arrows jsonb; cells jsonb; cat jsonb; low jsonb; v_free jsonb; sw jsonb; beams jsonb; high jsonb; wave jsonb; log jsonb;
+  book jsonb; roster jsonb; wires jsonb; mask jsonb; arrows jsonb; cells jsonb; cat jsonb; low jsonb; v_free jsonb; sw jsonb; beams jsonb; high jsonb; wave jsonb; marks jsonb; gcode jsonb;
   cam int := 1 + floor(random() * 4)::int;
   v_no int := 1 + floor(random() * 8)::int;
   code text; phone text := (201 + floor(random() * 298)::int)::text;
   mirror boolean := random() < 0.5;
-  v_every int := (array[15, 20, 25])[1 + floor(random() * 3)::int];
-  v_now int := (1 + floor(random() * 4)::int) * 60 + floor(random() * 60)::int;
-  a0 text; a4 text; a10 text; t int;
+  a0 text; a4 text; shut text;
 begin
   select jsonb_agg(v order by random()) into book from unnest(array[0, 0, 1, 1, 2, 2, 3, 3]) v;
   roster := public.escape_jw_pick(0, 7, 4);
@@ -116,19 +114,17 @@ begin
     from (select b, row_number() over (order by random()) k from jsonb_array_elements(low || v_free) b) q;
   select jsonb_agg((b ->> 'sw')::int order by (b ->> 'sw')::int) into high from jsonb_array_elements(beams) b where (b ->> 'h')::int = 4;
   select jsonb_agg(jsonb_build_array(1 + floor(random() * 5)::int, 1 + floor(random() * 5)::int)) into wave from generate_series(1, 8);
-  select jsonb_agg(jsonb_build_object('first', v_now - (10 + floor(random() * 50)::int),
-      'every', case when i = 2 then v_every else (array[10, 30, 40])[1 + floor(random() * 3)::int] end, 'stay', 3 + floor(random() * 7)::int) order by i)
-    into log from generate_series(0, 2) i;
+  -- (136) the shutter: four marks on its panel, and the magpies' table of mark → digit
+  marks := public.escape_jw_pick(0, 7, 4);
+  gcode := public.escape_jw_pick(0, 9, 8);
+  select string_agg(gcode ->> g::int, '' order by k) into shut from jsonb_array_elements_text(marks) with ordinality q (g, k);
   select string_agg(book ->> g::int, '' order by k) into a0 from jsonb_array_elements_text(roster) with ordinality q (g, k);
   select string_agg(arrows ->> c::int, '' order by k) into a4 from jsonb_array_elements_text(cells) with ordinality q (c, k);
-  t := (log -> 2 ->> 'first')::int + (log -> 2 ->> 'stay')::int;
-  while t <= v_now loop t := t + v_every; end loop;
-  a10 := lpad(((t / 60) % 24)::text, 2, '0') || lpad((t % 60)::text, 2, '0');
   return jsonb_build_object('book', book, 'roster', roster, 'wires', wires, 'cam', cam, 'code', code, 'mask', mask, 'arrows', arrows, 'cells', cells,
-    'cat', cat, 'no', v_no, 'beams', beams, 'high', high, 'wave', wave, 'phone', phone, 'log', log, 'now', v_now,
-    'ans', jsonb_build_array(a0, null, null, null, a4, null, null, null, null, null, a10),
+    'cat', cat, 'no', v_no, 'beams', beams, 'high', high, 'wave', wave, 'phone', phone, 'marks', marks, 'gcode', gcode, 'shut', shut,
+    'ans', jsonb_build_array(a0, null, null, null, a4, null, null, null, null, null, null),
     'reveal', jsonb_build_array(a0, 'go', (select string_agg(v, ' ' order by k) from jsonb_array_elements_text(wires) with ordinality q (v, k)), 'lift', a4,
-      cat ->> (v_no - 1), (select string_agg(v, ' ' order by k) from jsonb_array_elements_text(high) with ordinality q (v, k)), 'winch', 'calm', 'lure', a10));
+      cat ->> (v_no - 1), (select string_agg(v, ' ' order by k) from jsonb_array_elements_text(high) with ordinality q (v, k)), 'winch', 'calm', 'lure', shut));
 end $$;
 revoke all on function public.escape_make_jewel() from public, anon, authenticated;
 
@@ -175,7 +171,7 @@ begin
     'lift', coalesce((x ->> 'lift')::int, 0), 'board', coalesce((x ->> 'board')::boolean, false), 'smoke', smoke,
     'w', case when jsonb_typeof(x -> 'w') = 'object' then x -> 'w' else null end,
     'dark', coalesce((x ->> 'dark')::bigint, 0), 'darks', 3 - coalesce((x ->> 'darks')::int, 0),
-    'swapped', coalesce((x ->> 'swapped')::boolean, false), 'grab', coalesce((x ->> 'grab')::bigint, 0), 'alarm', coalesce((x ->> 'alarm')::bigint, 0),
+    'swapped', coalesce((x ->> 'swapped')::boolean, false), 'grab', coalesce((x ->> 'grab')::bigint, 0), 'alarm', coalesce((x ->> 'alarm')::bigint, 0), 'unlocked', coalesce((x ->> 'unlocked')::boolean, false),
     'calm', case when d & 128 <> 0 and d & 256 = 0 then public.escape_jw_calm(p, x, n, v_now) else null end,
     'lured', case when d & 256 <> 0 and d & 512 = 0 then public.escape_jw_lured(x, n, v_now) else null end);
   if t then
@@ -184,7 +180,7 @@ begin
     if d & 16 = 0 and d & 12 = 12 then o := o || jsonb_build_object('cells', p -> 'cells'); end if;
     if d & 32 = 0 and d & 16 <> 0 then o := o || jsonb_build_object('no', p -> 'no'); end if;
     if smoke and d & 128 = 0 then o := o || jsonb_build_object('beams', (select coalesce(jsonb_agg(b || jsonb_build_object('on', true)), '[]'::jsonb) from jsonb_array_elements(beams) b)); end if;
-    if d & 1024 = 0 and d & 512 <> 0 then o := o || jsonb_build_object('clock', p -> 'now'); end if;
+    if d & 1024 = 0 and d & 512 <> 0 and not coalesce((x ->> 'unlocked')::boolean, false) then o := o || jsonb_build_object('marks', p -> 'marks'); end if;
   end if;
   if m then
     if d & 1 = 0 then o := o || jsonb_build_object('book', p -> 'book'); end if;
@@ -197,16 +193,16 @@ begin
     if smoke and d & 128 = 0 then o := o || jsonb_build_object('map', (select coalesce(jsonb_agg(jsonb_build_object('line', b -> 'line', 'sw', b -> 'sw')), '[]'::jsonb) from jsonb_array_elements(beams) b)); end if;
     if d & 128 <> 0 and d & 256 = 0 then o := o || jsonb_build_object('wave', jsonb_build_object('list', p -> 'wave', 't7', coalesce((x ->> 't7')::bigint, 0), 'set', coalesce(x -> 'wave', '[0, 0]'::jsonb))); end if;
     if d & 512 = 0 and d & 256 <> 0 then o := o || jsonb_build_object('phone', p -> 'phone', 'lure', coalesce((x ->> 'lure')::bigint, 0), 'lureAt', coalesce((x ->> 'lureAt')::bigint, 0)); end if;
-    if d & 1024 = 0 and d & 512 <> 0 then o := o || jsonb_build_object('log', p -> 'log'); end if;
+    if d & 1024 = 0 and d & 512 <> 0 then o := o || jsonb_build_object('gcode', p -> 'gcode'); end if;
   end if;
   return o;
 end $$;
 revoke all on function public.escape_clue_jewel(public.escape_runs, int, int[]) from public, anon, authenticated;
 
--- The three locks (0 shapes, 4 arrows, 10 the time). The locker gives the staff card.
+-- The two locks (0 shapes, 4 arrows; the shutter, 10, is a terminal line and a crank since 136). The locker gives the staff card.
 create or replace function public.escape_check_jewel(r public.escape_runs, k int, a text) returns jsonb
 language sql stable security definer set search_path = public as $$
-  select case when k in (0, 4, 10) and btrim(a) = (r.puz -> 'ans' ->> k)
+  select case when k in (0, 4) and btrim(a) = (r.puz -> 'ans' ->> k)
     then case when k = 0 then jsonb_build_object('right', true, 'extra', coalesce(r.extra, '{}'::jsonb) || jsonb_build_object('items', coalesce(r.extra -> 'items', '[]'::jsonb) || '["card"]'::jsonb))
               else jsonb_build_object('right', true) end
     else jsonb_build_object('right', false) end;
@@ -251,6 +247,12 @@ begin
     if w[2] is distinct from p ->> 'phone' then return denied; end if;
     if coalesce((x ->> 'lureAt')::bigint, 0) + 35000 > v_now then return jsonb_build_object('out', 'busy'); end if;
     return jsonb_build_object('extra', good || jsonb_build_object('lure', v_now + 20000, 'lureAt', v_now), 'out', 'ring');
+  end if;
+  if w[1] = 'shutter' and w[2] = 'open' then -- (136)
+    if not (d & 1024 = 0 and d & 512 <> 0) then return jsonb_build_object('out', case when d & 1024 <> 0 then 'done' else 'offline' end); end if;
+    if coalesce((x ->> 'unlocked')::boolean, false) then return jsonb_build_object('out', 'done'); end if;
+    if w[3] is distinct from p ->> 'shut' then return denied; end if;
+    return jsonb_build_object('extra', good || jsonb_build_object('unlocked', true), 'out', 'shutter');
   end if;
   return jsonb_build_object('out', 'unknown');
 end $$;
@@ -372,6 +374,9 @@ begin
     -- (135) the alarm: from now the clock reads five minutes, whatever was left
     update public.escape_runs set ends_at = now() + interval '5 minutes' where id = r.id and status = 'playing';
     return jsonb_build_object('extra', x || jsonb_build_object('w', null, 'alarm', v_now), 'set_done', 512, 'right', true, 'ends_ms', 300000);
+  when 'crank' then -- (136) the shutter, wound up by hand once its lock is released
+    if not t or not (d & 1024 = 0 and d & 512 <> 0) or not coalesce((x ->> 'unlocked')::boolean, false) then return stage; end if;
+    return jsonb_build_object('set_done', 1024, 'right', true);
   when 'board' then -- (135) the tiger, into the van in the back lane: out
     if not t or not (d & 2048 = 0 and d & 1024 <> 0) then return stage; end if;
     return jsonb_build_object('set_done', 2048, 'right', true);

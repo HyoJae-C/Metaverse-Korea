@@ -16,7 +16,9 @@
 //   7 the rope: a magpie works the winch like a claw machine, the tiger sees how high each beam is
 //   8 the glass: the tiger cuts a circle while a magpie holds the case's vibration sensor flat
 //   9 the swap: the stone for the pouch within three seconds, while a magpie lures the guard away; the scroll
-//  10 the shutter: when the guard leaves the dock (the patrol log, and the clock on the keypad)
+//  10 the emergency shutter (Yozi 2026-12-13: "something simple the two solve by talking", "and the tiger works something too"):
+//     four marks on its panel, which a magpie turns into digits with the code table and types as `shutter open ####`;
+//     then the tiger winds the shutter up by its hand crank
 //  11 the way out: the tiger runs to the van in the back lane → out
 // Hanging the scroll (9) sets the alarm off (Yozi 2026-12-13): from then the clock reads five minutes,
 // whatever was left, and whoever is not in the van when it runs out meets the police.
@@ -28,7 +30,8 @@
 export const JEWEL = { id: 'jewel', store: 'gangnam-gallery-jewel', item: 'escape-jewel-case', mins: 30, fire: 4, puzzles: 12, hints: 5, minTeam: 2, penaltyMs: 30000, lockMs: 10000 };
 export const NEED = [0, 1, 2, 2, 4 + 8, 16, 16, 32 + 64, 128, 256, 512, 1024];
 export const ALARM_MS = 300000; // (from the alarm to the police)
-export const LOCKS = [0, 4, 10];
+export const LOCKS = [0, 4];
+export const CRANKS = 8; // (turns of the shutter's crank, counted on the tiger's screen)
 export const GLYPHS = 8, SHAPES = 4; // (the roster's marks; the locker dial's shapes)
 export const WIRES = ['red', 'blue', 'green', 'yellow', 'white'];
 export const DIRS = ['u', 'r', 'd', 'l'];
@@ -51,19 +54,11 @@ const shuffle = (a, rnd) => {
   return out;
 };
 const int = (lo, hi, rnd) => lo + Math.floor(rnd() * (hi - lo + 1));
-const pad2 = (n) => String(n).padStart(2, '0');
-export const hhmm = (m) => pad2(Math.floor(m / 60) % 24) + pad2(m % 60);
 export const has = (done, k) => ((done >> k) & 1) === 1;
 export const ready = (done, k) => !has(done, k) && (done & NEED[k]) === NEED[k];
 
 // Is the cell (x, z) at height h crossed by a beam that is on?
 export const crossed = (beams, x, z, h) => beams.some((b) => b.on !== false && b.h === h && (b.line[0] === 'r' ? +b.line[1] === z : +b.line[1] === x));
-// When the guard next leaves a post: the first "arrives + stays" after `now` (minutes).
-export function leavesAt(row, now) {
-  let t = row.first + row.stay;
-  while (t <= now) t += row.every;
-  return t;
-}
 // The low beams of layout i, mirrored east-west or not.
 export function winchBeams(i, mirror) {
   return WINCH[i].split(' ').map((s) => ({ line: s[0] + (mirror && s[0] === 'c' ? 4 - +s[1] : s[1]), h: +s[2] }));
@@ -91,13 +86,13 @@ export function makePuzzle(rnd = Math.random) {
   const high = beams.filter((b) => b.h === TOP).map((b) => b.sw).sort((a, b) => a - b);
   const wave = Array.from({ length: 8 }, () => [int(1, 5, rnd), int(1, 5, rnd)]);
   const phone = String(int(201, 498, rnd));
-  const every = [15, 20, 25][int(0, 2, rnd)], now = int(1, 4, rnd) * 60 + int(0, 59, rnd);
-  const log = [0, 1, 2].map((i) => ({ first: now - int(10, 59, rnd), every: i === 2 ? every : [10, 30, 40][int(0, 2, rnd)], stay: int(3, 9, rnd) }));
-  const a0 = roster.map((g) => book[g]).join(''), a4 = cells.map((c) => arrows[c]).join(''), a10 = hhmm(leavesAt(log[2], now));
+  const marks = shuffle([0, 1, 2, 3, 4, 5, 6, 7], rnd).slice(0, 4), gcode = shuffle([0, 1, 2, 3, 4, 5, 6, 7, 8, 9], rnd).slice(0, 8); // (the panel's marks; mark → digit)
+  const shut = marks.map((g) => gcode[g]).join('');
+  const a0 = roster.map((g) => book[g]).join(''), a4 = cells.map((c) => arrows[c]).join('');
   return {
-    book, roster, wires, cam, code, mask, arrows, cells, cat, no, beams, high, wave, phone, log, now,
-    ans: [a0, null, null, null, a4, null, null, null, null, null, a10],
-    reveal: [a0, 'go', wires.join(' '), 'lift', a4, String(cat[no - 1]), high.join(' '), 'winch', 'calm', 'lure', a10],
+    book, roster, wires, cam, code, mask, arrows, cells, cat, no, beams, high, wave, phone, marks, gcode, shut,
+    ans: [a0, null, null, null, a4, null, null, null, null, null, null],
+    reveal: [a0, 'go', wires.join(' '), 'lift', a4, String(cat[no - 1]), high.join(' '), 'winch', 'calm', 'lure', shut],
   };
 }
 
@@ -116,7 +111,7 @@ export function cluesFor(p, done, me, n, { away = [], extra = {}, now = Date.now
   const out = {
     role, tiger: extra.tiger ?? null, gone: n > 1 && extra.tiger != null && away.includes(extra.tiger), sig: extra.sig || null,
     items: extra.items || [], wired: !!extra.wired, lift: extra.lift || 0, board: !!extra.board, smoke, w: extra.w || null,
-    dark: extra.dark || 0, darks: DARKS - (extra.darks || 0), swapped: !!extra.swapped, grab: extra.grab || 0, alarm: extra.alarm || 0,
+    dark: extra.dark || 0, darks: DARKS - (extra.darks || 0), swapped: !!extra.swapped, grab: extra.grab || 0, alarm: extra.alarm || 0, unlocked: !!extra.unlocked,
     calm: has(done, 7) && !has(done, 8) ? calmNow(p, extra, n, now) : null,
     lured: has(done, 8) && !has(done, 9) ? luredNow(extra, n, now) : null,
   };
@@ -126,7 +121,7 @@ export function cluesFor(p, done, me, n, { away = [], extra = {}, now = Date.now
     if (on(4)) out.cells = p.cells;
     if (on(5)) out.no = p.no;
     if (smoke && !has(done, 7)) out.beams = beams.filter((b) => b.on);
-    if (on(10)) out.clock = p.now;
+    if (on(10) && !extra.unlocked) out.marks = p.marks;
   }
   if (m) {
     if (on(0)) out.book = p.book;
@@ -136,7 +131,7 @@ export function cluesFor(p, done, me, n, { away = [], extra = {}, now = Date.now
     if (smoke && !has(done, 7)) out.map = beams.filter((b) => b.on).map((b) => ({ line: b.line, sw: b.sw }));
     if (has(done, 7) && !has(done, 8)) out.wave = { list: p.wave, t7: extra.t7 || 0, set: extra.wave || [0, 0] };
     if (on(9)) { out.phone = p.phone; out.lure = extra.lure || 0; out.lureAt = extra.lureAt || 0; }
-    if (on(10)) out.log = p.log;
+    if (on(10)) out.gcode = p.gcode;
   }
   return out;
 }
@@ -172,6 +167,12 @@ function terminal(p, g, cmd) {
     if (w[1] !== p.phone) return denied();
     if ((extra.lureAt || 0) + LURE_REST > now) return { out: 'busy' };
     return ok({ extra: { lure: now + LURE_MS, lureAt: now } }, 'ring');
+  }
+  if (w[0] === 'shutter' && w[1] === 'open') {
+    if (!ready(done, 10)) return { out: has(done, 10) ? 'done' : 'offline' };
+    if (extra.unlocked) return { out: 'done' };
+    if (w[2] !== p.shut) return denied();
+    return ok({ extra: { unlocked: true } }, 'shutter');
   }
   return { out: 'unknown' };
 }
@@ -265,6 +266,9 @@ export function act(p, g, what, arg = {}) {
     case 'scroll':
       if (!t || !ready(done, 9) || !extra.swapped) return stage;
       return { extra: { ...extra, w: null, alarm: now }, set_done: 1 << 9, right: true, ends_ms: ALARM_MS }; // (the alarm: five minutes on the clock from now)
+    case 'crank': // (the shutter, wound up by hand once its lock is released)
+      if (!t || !ready(done, 10) || !extra.unlocked) return stage;
+      return { set_done: 1 << 10, right: true };
     case 'board': // into the van, out in the lane
       if (!t || !ready(done, 11)) return stage;
       return { set_done: 1 << 11, right: true };
