@@ -96,7 +96,7 @@ export default {
   "escape.gangnam.item.gavel": "拍卖槌",
   "escape.gangnam.item.certificate": "鉴定书和封条",
   "escape.gangnam.ui.notMine": "从这里看太模糊了。过一会儿再看看。",
-  "escape.gangnam.ui.togetherSolo": "按下一边，15秒内再按另一边。谁按都可以。",
+  "escape.gangnam.ui.togetherSolo": "两边都按下。不分先后，也不限时间：按下的一边会一直保持。",
   "escape.gangnam.ui.take": "取下这幅",
   "escape.gangnam.ui.handle": "拉",
   "escape.gangnam.ui.notSure": "五幅看起来几乎一样的画。",

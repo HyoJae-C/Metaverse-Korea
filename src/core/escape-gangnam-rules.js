@@ -30,8 +30,8 @@ export const GANGNAM = {
 export const NEED = [0, 0, 1, 2, 1, 2, 4 + 8 + 16, 64, 32, 32 + 128, 64 + 256 + 512];
 // The number locks (the rest are moves: rules.act).
 export const LOCKS = [0, 4, 5, 9];
-// Done together in a team (two spots within 3 s, by two people; alone,
-// within 15 s): 1 the two dials at either end of the vault door, 6 the
+// Two spots to press, by any hand, in any order, with no seconds to beat
+// (HOLD_MS): 1 the two dials at either end of the vault door, 6 the
 // rack's two handles, 10 lifting the crate onto the stage.
 
 export const FRAME_COLORS = ['red', 'blue', 'green', 'yellow'];
@@ -119,6 +119,9 @@ function makeBoard(rnd) {
   }
   throw new Error('no board');
 }
+
+// A pressed side stays pressed: no seconds to beat (Yozi 2026-12-12: "no time limits"; a day, so an old game's press is not kept for ever).
+export const HOLD_MS = 86400000;
 
 // --- A team's answers -----------------------------------------------------
 export function makePuzzle(rnd = Math.random) {
@@ -247,7 +250,7 @@ export function act(p, g, what, arg = {}) {
   const extra = g.extra || {};
   const stage = (k) => (ready(done, k) ? null : { status: 'stage' });
   const wrong = (more = {}) => ({ wrong: true, right: false, ...more });
-  const press = (key, k, spot) => together(extra, key, spot, me, n, 2, 3000, 15000, now);
+  const press = (key, k, spot) => together(extra, key, spot, me, n, 2, HOLD_MS, HOLD_MS, now);
   switch (what) {
     case 'dial': { // 1: a dial set and pressed; both pressed together → judged
       const spot = Number(arg.spot), value = Number(arg.value);

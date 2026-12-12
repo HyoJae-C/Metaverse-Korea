@@ -96,7 +96,7 @@ export default {
   "escape.gangnam.item.gavel": "Búa",
   "escape.gangnam.item.certificate": "Giấy chứng nhận và niêm phong",
   "escape.gangnam.ui.notMine": "Từ đây mờ quá, không nhìn rõ. Lát nữa xem lại.",
-  "escape.gangnam.ui.togetherSolo": "Nhấn một bên, rồi nhấn bên kia trong 15 giây. Ai nhấn cũng được.",
+  "escape.gangnam.ui.togetherSolo": "Nhấn cả hai bên. Thứ tự nào cũng được, không cần vội: bên đã nhấn sẽ giữ nguyên.",
   "escape.gangnam.ui.take": "Lấy bức này",
   "escape.gangnam.ui.handle": "Kéo",
   "escape.gangnam.ui.notSure": "Năm bức tranh trông gần như giống hệt nhau.",

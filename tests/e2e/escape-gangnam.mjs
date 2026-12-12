@@ -116,9 +116,8 @@ try {
   await look('dial-temp');
   for (let v = 18; v < crate.temp; v++) await page.click('.esc-panel .esc-btns button:text-is("▶")');
   await page.click('.esc-panel .esc-btns .primary');
-  // (the pressed dial counts its 15 seconds down on the button)
-  await page.waitForFunction(() => /⏱ \d+/.test(document.querySelector('.esc-panel .esc-btns .primary')?.textContent || ''), null, { timeout: 3000 }).catch(() => { throw new Error('the pressed dial does not show its seconds'); });
-  await shot('dial-count');
+  // (no seconds to beat: the pressed dial stays pressed while I walk to the other and set it)
+  await page.waitForTimeout(16500);
   await look('dial-hum');
   for (let v = 40; v < c.hum; v += 5) await page.click('.esc-panel .esc-btns button:text-is("▶")');
   await page.click('.esc-panel .esc-btns .primary');

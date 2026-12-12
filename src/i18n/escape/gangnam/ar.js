@@ -96,7 +96,7 @@ export default {
   "escape.gangnam.item.gavel": "مطرقة",
   "escape.gangnam.item.certificate": "الشهادة والختم",
   "escape.gangnam.ui.notMine": "باهت جداً من هنا. انظر مرة أخرى بعد قليل.",
-  "escape.gangnam.ui.togetherSolo": "اضغط جانباً، ثم الجانب الآخر خلال 15 ثانية. أي يد تصلح.",
+  "escape.gangnam.ui.togetherSolo": "اضغط الجانبين. بأي ترتيب ودون استعجال: الجانب المضغوط يبقى مضغوطاً.",
   "escape.gangnam.ui.take": "خذ هذه",
   "escape.gangnam.ui.handle": "اسحب",
   "escape.gangnam.ui.notSure": "خمس لوحات تبدو متطابقة تقريبًا.",

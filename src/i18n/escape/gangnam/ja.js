@@ -96,7 +96,7 @@ export default {
   "escape.gangnam.item.gavel": "木槌",
   "escape.gangnam.item.certificate": "鑑定書と封印",
   "escape.gangnam.ui.notMine": "ここからはかすんでよく見えない。少ししてからもう一度見て。",
-  "escape.gangnam.ui.togetherSolo": "片側を押して、15秒以内にもう片側も押す。誰が押してもいい。",
+  "escape.gangnam.ui.togetherSolo": "両側を押す。順番も時間も関係ない。押した側は押されたまま。",
   "escape.gangnam.ui.take": "これを取り出す",
   "escape.gangnam.ui.handle": "引く",
   "escape.gangnam.ui.notSure": "ほとんど同じに見える5枚の絵。",

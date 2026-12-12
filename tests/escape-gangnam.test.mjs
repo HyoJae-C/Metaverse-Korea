@@ -39,13 +39,13 @@ test('gangnam: every game can be played to the end alone', () => {
   assert.equal(playAlone(makePuzzle(seeded(5)), { wrongPick: true }).lost, 60000);
 });
 
-test('gangnam: a team pulls the handles as one alone does: either hand, within 15 s', () => {
+test('gangnam: a team pulls the handles as one alone does: either hand, no seconds to beat', () => {
   const p = makePuzzle(seeded(9));
   const g = (me, now, extra = {}) => ({ done: 63, extra, me, n: 2, now });
   const j = act(p, g(0, 1000), 'handle', { spot: 0 });
   assert.equal(act(p, g(0, 1500, j.extra), 'handle', { spot: 1 }).open, true, 'one person can pull both');
   assert.equal(act(p, g(1, 5000, j.extra), 'handle', { spot: 1 }).open, true, 'or a friend, with time to walk over');
-  assert.equal(act(p, g(1, 17000, j.extra), 'handle', { spot: 1 }).open, false, 'too late');
+  assert.equal(act(p, g(1, 600000, j.extra), 'handle', { spot: 1 }).open, true, 'ten minutes later it still holds');
   assert.equal(act(p, g(0, 1000), 'pick', { shape: p.ans[6] }).status, 'stage', 'the rack is shut');
   assert.equal(act(p, { done: 0, extra: {}, me: 0, n: 1, now: 0 }, 'turn', { i: 0 }).status, 'stage');
   assert.equal(act(p, g(0, 0), 'nosuch'), null);

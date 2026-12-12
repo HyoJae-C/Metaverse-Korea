@@ -96,7 +96,7 @@ export default {
   "escape.gangnam.item.gavel": "Martillo",
   "escape.gangnam.item.certificate": "Certificado y sello",
   "escape.gangnam.ui.notMine": "Desde aquí se ve demasiado borroso. Vuelve a mirar en un momento.",
-  "escape.gangnam.ui.togetherSolo": "Pulsa un lado y, antes de 15 segundos, el otro. Vale cualquier mano.",
+  "escape.gangnam.ui.togetherSolo": "Pulsa los dos lados. En cualquier orden y sin prisa: el lado pulsado se queda pulsado.",
   "escape.gangnam.ui.take": "Coger este",
   "escape.gangnam.ui.handle": "Tirar",
   "escape.gangnam.ui.notSure": "Cinco cuadros que parecen casi iguales.",

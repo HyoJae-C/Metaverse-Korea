@@ -96,7 +96,7 @@ export default {
   "escape.gangnam.item.gavel": "ค้อน",
   "escape.gangnam.item.certificate": "ใบรับรองและตราผนึก",
   "escape.gangnam.ui.notMine": "จากตรงนี้มัวเกินจะมองออก อีกสักครู่ค่อยดูใหม่",
-  "escape.gangnam.ui.togetherSolo": "กดข้างหนึ่ง แล้วกดอีกข้างภายใน 15 วินาที ใครกดก็ได้",
+  "escape.gangnam.ui.togetherSolo": "กดทั้งสองข้าง ลำดับใดก็ได้ ไม่ต้องรีบ ข้างที่กดแล้วจะค้างไว้",
   "escape.gangnam.ui.take": "หยิบภาพนี้",
   "escape.gangnam.ui.handle": "ดึง",
   "escape.gangnam.ui.notSure": "ภาพห้าภาพที่ดูเกือบเหมือนกัน",

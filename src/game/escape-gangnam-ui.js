@@ -6,7 +6,7 @@
 // clocks, money drawn as coins, notes and gold bars.
 //
 // Downloaded when you walk into the gallery, with the rules.
-import { GRID, SHAPES, traceLight } from '../core/escape-gangnam-rules.js';
+import { GRID, HOLD_MS, SHAPES, traceLight } from '../core/escape-gangnam-rules.js';
 import { MODELS, live } from './escape-gangnam-closeup.js';
 
 const STYLE = `
@@ -110,28 +110,14 @@ export function createUi(api) {
   const row = (...kids) => { const d = el('div', 'gn-row'); d.append(...kids); return d; };
   // A move, then the panel drawn again.
   const doing = async (what, arg) => { const d = await api.act(what, arg); api.redraw(); return d; };
-  // A pressed side shows the seconds it still holds (Yozi 2026-12-12: a limit
-  // nobody shows is the worst kind), and lets go on the screen when they run out.
-  function counting(b, label, until) {
-    const tick = () => {
-      if (!b.isConnected) return;
-      const ms = until - Date.now();
-      if (ms <= 0) { api.redraw(); return; }
-      b.textContent = `${label} · ⏱ ${Math.ceil(ms / 1000)}`;
-      setTimeout(tick, 250);
-    };
-    b.textContent = `${label} · ⏱ ${Math.ceil(Math.max(0, until - Date.now()) / 1000)}`;
-    setTimeout(tick, 250);
-  }
-  // Two places to press together (a team: two people within 3 s; alone: within 15 s).
+  // Two places to press, in any order and with no seconds to beat (Yozi 2026-12-12).
   function together(r, key, what, labels, arg = (i) => ({ spot: i })) {
     const s = clue(r).state?.[key] || {};
     const now = Date.now();
     const box = el('div', 'gn-press');
     labels.forEach((label, i) => {
-      const fresh = s[i] && now - s[i].at < 15000;
+      const fresh = s[i] && now - s[i].at < HOLD_MS;
       const b = button(fresh ? 'on' : null, (fresh ? '✋ ' : '') + label, async () => { await doing(what, arg(i)); });
-      if (fresh) counting(b, '✋ ' + label, s[i].at + 15000);
       box.append(b);
     });
     return [box, hint(T('ui.togetherSolo'))];
@@ -351,7 +337,7 @@ export function createUi(api) {
     const set = (d) => { v = Math.max(min, Math.min(max, v + d)); dialValue[spot] = v; read.textContent = `${icon} ${v}${unit}`; api.typing(true); };
     const btns = el('div', 'esc-btns');
     btns.append(button(null, '◀', () => set(-step)), button(null, '▶', () => set(step)));
-    const pressed = s.p1?.[spot] && Date.now() - s.p1[spot].at < 15000;
+    const pressed = s.p1?.[spot] && Date.now() - s.p1[spot].at < HOLD_MS;
     const go = button(pressed ? 'primary on' : 'primary', (pressed ? '✋ ' : '') + '🔒 ' + T('ui.setDial'), async () => {
       const d = await api.act('dial', { spot, value: v });
       if (d.wrong) api.toast('❌ ' + T('ui.dialWrong'));
@@ -359,7 +345,6 @@ export function createUi(api) {
       api.typing(false);
       api.redraw();
     });
-    if (pressed) counting(go, '✋ 🔒 ' + T('ui.setDial'), s.p1[spot].at + 15000);
     btns.append(go);
     return [read, btns, hint(T('ui.togetherSolo'))];
   }
@@ -438,7 +423,7 @@ export function createUi(api) {
     models: MODELS,
     closeup(id, r, playing) {
       const d = r?.done || 0, st = clue(r).state || {};
-      const fresh = (key) => { const p = st[key] || {}, w = 15000; return p[0] && Date.now() - p[0].at < w ? 1 : 0; }; // (a second hand takes the other spot)
+      const fresh = (key) => { const p = st[key] || {}, w = HOLD_MS; return p[0] && Date.now() - p[0].at < w ? 1 : 0; }; // (a second hand takes the other spot)
       const c = clue(r);
       Object.assign(live, { frames: c.frames || null, badges: c.badges || null, squares: c.restore?.squares || null, board: c.board || null });
       if (id === 'grid') live.update?.();

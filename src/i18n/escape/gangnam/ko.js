@@ -96,7 +96,7 @@ export default {
   "escape.gangnam.item.gavel": "의사봉",
   "escape.gangnam.item.certificate": "감정서와 봉인",
   "escape.gangnam.ui.notMine": "여기선 흐려서 잘 안 보여. 조금 뒤에 다시 봐.",
-  "escape.gangnam.ui.togetherSolo": "한쪽을 누르고 15초 안에 다른 쪽도 눌러. 누가 눌러도 돼.",
+  "escape.gangnam.ui.togetherSolo": "양쪽을 다 눌러. 순서도 시간도 상관없어. 누른 쪽은 눌린 채로 있어.",
   "escape.gangnam.ui.take": "이걸 꺼내기",
   "escape.gangnam.ui.handle": "당기기",
   "escape.gangnam.ui.notSure": "거의 똑같아 보이는 그림 다섯 점.",

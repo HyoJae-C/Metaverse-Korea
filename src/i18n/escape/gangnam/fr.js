@@ -96,7 +96,7 @@ export default {
   "escape.gangnam.item.gavel": "Marteau",
   "escape.gangnam.item.certificate": "Certificat et sceau",
   "escape.gangnam.ui.notMine": "Trop flou pour distinguer d'ici. Regardez de nouveau dans un instant.",
-  "escape.gangnam.ui.togetherSolo": "Appuyez d'un côté, puis de l'autre dans les 15 secondes. N'importe quelle main convient.",
+  "escape.gangnam.ui.togetherSolo": "Appuyez des deux côtés. Dans n'importe quel ordre, sans vous presser : un côté appuyé le reste.",
   "escape.gangnam.ui.take": "Prendre celui-ci",
   "escape.gangnam.ui.handle": "Tirer",
   "escape.gangnam.ui.notSure": "Cinq tableaux presque identiques.",

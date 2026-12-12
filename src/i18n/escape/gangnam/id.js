@@ -96,7 +96,7 @@ export default {
   "escape.gangnam.item.gavel": "Palu",
   "escape.gangnam.item.certificate": "Sertifikat dan segel",
   "escape.gangnam.ui.notMine": "Terlalu samar dari sini. Lihat lagi sebentar lagi.",
-  "escape.gangnam.ui.togetherSolo": "Tekan satu sisi, lalu sisi lainnya dalam 15 detik. Siapa pun boleh menekan.",
+  "escape.gangnam.ui.togetherSolo": "Tekan kedua sisi. Urutan bebas, tidak perlu buru-buru: sisi yang ditekan tetap tertekan.",
   "escape.gangnam.ui.take": "Ambil yang ini",
   "escape.gangnam.ui.handle": "Tarik",
   "escape.gangnam.ui.notSure": "Lima lukisan yang tampak hampir sama.",

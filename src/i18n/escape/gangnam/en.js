@@ -96,7 +96,7 @@ export default {
   "escape.gangnam.item.gavel": "Gavel",
   "escape.gangnam.item.certificate": "Certificate and seal",
   "escape.gangnam.ui.notMine": "Too faint to make out from here. Look again in a moment.",
-  "escape.gangnam.ui.togetherSolo": "Press one side, then the other within 15 seconds. Any hand will do.",
+  "escape.gangnam.ui.togetherSolo": "Press both sides. Any order, no hurry: a pressed side stays pressed.",
   "escape.gangnam.ui.take": "Take this one",
   "escape.gangnam.ui.handle": "Pull",
   "escape.gangnam.ui.notSure": "Five paintings that look almost the same.",
