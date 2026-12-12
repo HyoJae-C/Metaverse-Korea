@@ -223,6 +223,10 @@ export const ACCESSORIES = {
     // Animal-ear headbands from Nyang Meong To Pan (core/animal-wear.js):
     // color the ears and band, inner the inside of the ears.
     ...ANIMAL_LOOKS.map((a) => ({ id: 'ears-' + a.id, shape: 'ears', animal: a.animal, emoji: a.emoji, color: a.color, inner: a.inner, band: a.band ?? a.color })),
+    // The Moon of Seoul's crew (game/escape-jewel-ui.js): worn for the game
+    // only, sold nowhere. A tiger's striped ears; a magpie's black and white wings.
+    { id: 'ears-tiger', shape: 'ears', animal: 'tiger', emoji: '🐯', color: 0xe8862e, inner: 0xfff1dc, band: 0x1d1d22, stripe: 0x1d1d22 },
+    { id: 'ears-magpie', shape: 'ears', animal: 'magpie', emoji: '🐦', color: 0x1d1d22, inner: 0xf7f7f2, band: 0x1d1d22, stripe: 0x2a4fa8 },
     // Pop-up B (Seongsu), limited-time for Christmas (core/xmas-wear.js).
     { id: 'santa-hat', shape: 'santa', emoji: '🎅', color: 0xd7262e },
     { id: 'antlers', shape: 'antlers', emoji: '🦌', color: 0x8a5a35, band: 0x5a3a22, ear: 0xa8774c },

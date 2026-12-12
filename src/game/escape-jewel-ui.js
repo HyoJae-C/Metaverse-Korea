@@ -87,9 +87,9 @@ export function createUi(api) {
   const card = (text, small) => { const d = el('div', 'jw-card'); d.append(text instanceof Node ? text : document.createTextNode(text)); if (small) d.append(el('small', null, small)); return d; };
   const story = (k, o) => el('p', 'esc-story', T(k, o));
   const tig = (c) => c.role === 'tiger' || c.role === 'both', mag = (c) => c.role === 'magpie' || c.role === 'both';
-  let level = 1, hand = null, lastW = '', lastSig = 0, sigEl = null, sigTimer = 0, litSince = 0, catching = false, lastRun = null;
+  let level = 1, hand = null, lastW = '', lastSig = 0, sigEl = null, sigTimer = 0, litSince = 0, catching = false, lastRun = null, suit = false;
   let picks = { wires: [], weights: [], sw: [] }, termLog = [], termHist = [], grabUntil = 0;
-  const reset = () => { level = 1; hand = null; lastW = ''; lastSig = 0; picks = { wires: [], weights: [], sw: [] }; termLog = []; termHist = []; grabUntil = 0; };
+  const reset = () => { level = 1; hand = null; lastW = ''; lastSig = 0; picks = { wires: [], weights: [], sw: [] }; termLog = []; termHist = []; grabUntil = 0; suit = false; try { suit = sessionStorage.getItem('mk.jw.suit') === String(lastRun); } catch { /* storage blocked */ } };
   // A widget that draws itself every frame for as long as it is on the page.
   const live = (node, draw) => { const loop = () => { if (!node.isConnected) return; draw(); requestAnimationFrame(loop); }; requestAnimationFrame(() => requestAnimationFrame(loop)); draw(); return node; };
   const canvas = (w, h, shown = w) => { const c = el('canvas', 'jw-cv'); c.width = w; c.height = h; c.style.width = shown + 'px'; return c; };
@@ -404,7 +404,7 @@ export function createUi(api) {
         if (T_ && on(3)) {
           out.push(row(el('span', 'jw-lamp' + (c.lift === 1 ? ' on' : '')), el('b', null, ' ' + T(c.lift === 1 ? 'ui.liftHere' : 'ui.liftAway'))));
           if (c.board) out.push(hint('💳 ' + T('ui.boarded')));
-          else out.push(need('card') || actBtn('💳 ' + T('ui.tapCard'), 'card', {}, (d) => { if (d.right) game.sfx?.pop?.(); else if (d.why === 'red') { game.sfx?.bump?.(); api.toast(T('ui.padRed')); } }));
+          else out.push(need('card') || (!suit && hint('🥷 ' + T('ui.plainSeen'))) || actBtn('💳 ' + T('ui.tapCard'), 'card', {}, (d) => { if (d.right) game.sfx?.pop?.(); else if (d.why === 'red') { game.sfx?.bump?.(); api.toast(T('ui.padRed')); } }));
         }
         break;
       case 'rail':
@@ -423,7 +423,7 @@ export function createUi(api) {
         }
         break;
       case 'hook':
-        if (T_ && on(7) && !c.w) out.push(story('ui.hook'), need('rope') || actBtn('🪢 ' + T('ui.hookOn'), 'hook', {}, (d) => { if (d.right) { game.sfx?.pop?.(); api.close(); } }));
+        if (T_ && on(7) && !c.w) out.push(story('ui.hook'), need('rope') || (suit && hint('🧥 ' + T('ui.tooBulky'))) || actBtn('🪢 ' + T('ui.hookOn'), 'hook', {}, (d) => { if (d.right) { game.sfx?.pop?.(); api.close(); } }));
         break;
       case 'curdoor': if (T_ && on(4)) out.push(story('ui.curdoor'), ...api.lock({ k: 4, min: 4, max: 4, keys: DIRS.map((d) => [d, ARROW[d]]) })); break;
       case 'poster': if (T_ && c.no) out.push(el('div', 'esc-read', 'No. ' + c.no), story('ui.poster'), sigPad('digits')); break;
@@ -510,14 +510,17 @@ export function createUi(api) {
     })];
   }
 
+  const setSuit = (v) => { suit = !!v; try { if (suit) sessionStorage.setItem('mk.jw.suit', String(lastRun)); else sessionStorage.removeItem('mk.jw.suit'); } catch { /* storage blocked */ } };
   // --- The bag: what the tiger carries, and holds in the hand -----------------------------
   function bag(r, item) {
     const c = r.clue;
     if (!c) return false;
     const list = tig(c) ? [...c.items, ...(has(r.done, 9) ? [] : ['scroll'])] : [];
     for (const it of list) item(ITEM_ICON[it], it, button(hand === it ? 'chip' : 'primary', hand === it ? '✋ ' + T('ui.inHand') : T('ui.hold'), () => { hand = hand === it ? null : it; game.sfx?.pop?.(); api.redraw(); }));
+    // The locker's uniform: over the tights to pass as staff, off again before the rope.
+    if (tig(c) && has(r.done, 0)) item('🧥', 'uniform', button('primary', suit ? T('ui.toTights') : T('ui.putOn'), () => { setSuit(!suit); game.sfx?.pop?.(); api.redraw(); }));
     if (c.role === 'both') item('📕', 'book', ...bookPages(r), ...(c.arrows ? [topView(r, { arrows: c.arrows })] : []), ...(c.map && !has(r.done, 6) ? [topView(r, { lines: c.map, letters: true })] : []), ...(c.cam ? [camScreens(c)] : []));
-    return list.length > 0 || c.role === 'both';
+    return list.length > 0 || c.role === 'both' || (tig(c) && has(r.done, 0));
   }
 
   // --- Where I stand -------------------------------------------------------------------------
@@ -642,21 +645,32 @@ export function createUi(api) {
     return el('p', 'esc-story', T('hint.how.' + k));
   }
   const HINT_PROPS = [['roster', 'book', 'locker'], ['pillar', 'plan'], ['wirebox', 'rack', 'terminal'], ['lift', 'terminal'], ['rail', 'plan', 'curdoor'], ['poster', 'book', 'scale'], ['rail', 'plan', 'breakers'], ['hook', 'closet', 'winch'], ['scope'], ['monitors', 'terminal'], ['shutter', 'book']];
+  // The heist's own music (Yozi 2026-12-12: like a spy film): five beats in
+  // a bar, long-long-short-short, a low bass riff with stabs on the one and
+  // clicks on the short beats; our own notes. The last five minutes: the same, faster, with a snare.
   const tune = {
-    id: 'escape-jewel', bpm: 96, swing: 1.12,
-    chords: [[45, 52, 57, 60], [41, 48, 57, 60], [43, 50, 55, 59], [40, 47, 56, 59]], pad: false,
-    bass: [33, 29, 31, 28], bassHits: [[0, 0, 0.9], [0, 1.5, 0.4], [0, 2.5, 0.9]],
-    kick: [0], snare: [], rim: [2, 5, 7], hat: 'off',
-    scale: [57, 60, 62, 63, 64, 67, 69], melodyFrom: 4, melody: 0.3, lead: 'pluck',
+    id: 'escape-jewel', bpm: 108, swing: 1, barLen: 10, steps: 80,
+    chords: [[52, 55, 59, 62], [48, 55, 60, 64], [45, 52, 57, 60], [47, 54, 57, 63]], pad: false, chordVol: 0.05,
+    bass: [28, 24, 33, 35], bassHits: [[0, 0, 1.3], [3, 0, 1.3], [6, 7, 0.8], [8, 10, 0.8]],
+    kick: [0, 3], snare: [], rim: [6, 8, 9], hat: 'all',
+    scale: [64, 66, 67, 70, 71, 74, 76], melodyFrom: 20, melody: 0.28, lead: 'pluck',
   };
-  const rush = { ...tune, id: 'escape-jewel-rush', bpm: 132, kick: [0, 4], snare: [2, 6], hat: 'all', melody: 0.4 };
+  const rush = { ...tune, id: 'escape-jewel-rush', bpm: 138, kick: [0, 3, 5], snare: [6, 8], rim: [9], melody: 0.4 };
+  // Dressed for the job (Yozi 2026-12-12; the frame puts these on for the
+  // game only): everyone in black tights, the tiger under a tiger-ear
+  // headband, the magpies under a magpie-wing one.
+  const TIGHTS = { model: 'tights-black', pants: 'black', shoes: 'black', skirt: null, tee: null, neck: null, ear: null, face: null, back: null, hand: null, hatPatch: null };
+  const TIGER = { ...TIGHTS, head: 'ears-tiger' };
+  const STAFF = { ...TIGHTS, model: 'shirt-denim', pants: 'navy', shoes: 'white', head: 'cap-sky' }; // the locker's uniform, over the tights
+  const MAGPIE = { ...TIGHTS, head: 'ears-magpie' };
+  const wear = (r) => { const c = r?.clue?.role; return c === 'tiger' || c === 'both' ? (suit ? STAFF : TIGER) : c === 'magpie' ? MAGPIE : null; };
   return {
-    ownInspect: true, holds, bag, action, dress, solved, finale, reveal, models: MODELS, tune, rush,
+    ownInspect: true, holds, bag, action, dress, wear, solved, finale, reveal, models: MODELS, tune, rush,
     closeup: (id, r, playing) => ({ open: !!(playing && r && ({ locker: has(r.done, 0), mask: r.clue?.tiger != null, wirebox: !!r.clue?.wired, scale: has(r.done, 5), case: has(r.done, 8), shutter: has(r.done, 10) })[id]) }),
     hintProps: (k) => HINT_PROPS[k] || [],
     pollMs: (r) => (r && (r.done & 0b1110000000) !== 0b1110000000 && (r.done & 0b1000000) ? 800 : 1300),
     // (tests) which floor I am on, what I hold
-    get level() { return level; }, get hand() { return hand; }, setHand(it) { hand = it; }, ride,
+    get level() { return level; }, get hand() { return hand; }, setHand(it) { hand = it; }, get suit() { return suit; }, setSuit, ride,
   };
 }
 

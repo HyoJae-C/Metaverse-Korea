@@ -134,6 +134,13 @@ try {
   await page.evaluate(() => { __mk.escape.close(); __mk.escape.bag(); });
   await shot('bag');
   await page.click('.esc-item:has-text("💳") button');
+  await look('lift');
+  if (await page.locator('.esc-panel button.primary:has-text("💳")').count()) throw new Error('the card works in black tights');
+  // (the uniform from the locker, put on from the bag: seen on me, and the tights come back later)
+  await page.evaluate(() => { __mk.escape.close(); __mk.escape.bag(); });
+  await page.click('.esc-item:has-text("🧥") button');
+  await page.waitForFunction(() => __mk.escape.worn?.head === 'cap-sky', null, { timeout: 3000 }).catch(() => { throw new Error('the uniform is not on me'); });
+  await shot('uniform');
   await look('lift'); await primary('💳');
   await until(8);
   await page.waitForFunction(() => __mk.escape.ui.level === 2 && __mk.escape.y > 3, null, { timeout: 5000 }).catch(() => { throw new Error('the lift did not take me up'); });
@@ -182,6 +189,12 @@ try {
   const low = c.beams.filter((b) => b.h !== TOP);
   await look('hook');
   await hold('rope');
+  await look('hook');
+  if (await page.locator('.esc-panel button.primary:has-text("🪢")').count()) throw new Error('the rope hooks on over the uniform');
+  await page.evaluate(() => { __mk.escape.close(); __mk.escape.bag(); });
+  await page.click('.esc-item:has-text("🧥") button');
+  await page.waitForFunction(() => __mk.escape.worn?.head === 'ears-tiger', null, { timeout: 3000 }).catch(() => { throw new Error('not back in tights'); });
+  await shot('tights');
   await look('hook'); await primary('🪢');
   await page.waitForFunction(() => !!__mk.escape.state.run.clue.w, null, { timeout: 5000 });
   const MOVES = { l: [-1, 0, 0], r: [1, 0, 0], u: [0, -1, 0], d: [0, 1, 0], down: [0, 0, -1], up: [0, 0, 1] };
@@ -230,11 +243,16 @@ try {
   await until(256);
 
   // 9 The swap while the guard is away, inside three seconds; then the scroll.
-  await page.waitForFunction(() => { const r = __mk.escape.state.run; return r.clue.lured && (Date.now() % 10000) < 4000; }, null, { timeout: 25000 });
-  await page.evaluate(() => __mk.act());
-  await primary('💎');
-  await primary('👝');
-  await page.waitForFunction(() => __mk.escape.state.run.clue.swapped, null, { timeout: 5000 }).catch(() => { throw new Error('the swap did not take'); });
+  // (the guard's being away is read from the last poll, so it can end under my hand: caught costs 30 s, then again)
+  for (let go = 0; ; go++) {
+    await page.waitForFunction(() => { const r = __mk.escape.state.run; return r.clue.lured && (Date.now() % 10000) < 4000; }, null, { timeout: 60000 });
+    await page.evaluate(() => { __mk.escape.close(); __mk.act(); });
+    await primary('💎');
+    await primary('👝').catch(() => {});
+    if (await page.waitForFunction(() => __mk.escape.state.run.clue.swapped, null, { timeout: 4000 }).then(() => true, () => false)) break;
+    if (go === 2) throw new Error('the swap did not take');
+    await page.waitForTimeout(4000);
+  }
   await hold('scroll');
   await page.evaluate(() => { __mk.escape.close(); __mk.act(); });
   await primary('📜');
@@ -242,6 +260,7 @@ try {
   await page.waitForFunction(() => __mk.escape.ui.level === 2 && __mk.escape.y > 3, null, { timeout: 5000 }).catch(() => { throw new Error('not reeled back up to the balcony'); });
   await shot('world-scroll', true);
 
+  if (await page.evaluate(() => __mk.escape.worn?.head) !== 'ears-tiger') throw new Error('not dressed as the tiger during the game');
   // 10 Down the lift, through the dock: the time the guard next leaves, on the shutter.
   await actAt(L.lift[1].x, L.lift[1].z, '🛗');
   await page.waitForFunction(() => __mk.escape.ui.level === 1 && __mk.escape.y < 1, null, { timeout: 5000 });
@@ -257,6 +276,7 @@ try {
   await page.waitForSelector('.esc-splash.end', { timeout: 10000 });
   await shot('end');
   if (await page.evaluate(() => __mk.escape.state.run.state) !== 'clear') throw new Error('not out');
+  await page.waitForFunction(() => !__mk.escape.worn, null, { timeout: 3000 }).catch(() => { throw new Error('still in costume after the game'); });
   if (errors.length) throw new Error('page errors: ' + errors.join(' | '));
   ok = true;
   console.log('jewel escape room: out as tiger and magpie both, the torch cost 30 s, every door walked');

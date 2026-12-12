@@ -348,9 +348,27 @@ export function createEscapeRoom(game) {
       if (m.track !== want) m.setTrack(want);
     } else if (ours) { m.setTrack(tuneBack || 'lofi'); tuneBack = null; }
   }
+  // A room can dress its players for the game (X.wear(run) → a look patch,
+  // or null): shown and sent like a try-on, never saved, and your own
+  // clothes come back when the game ends or you leave (Yozi 2026-12-12).
+  let wornPatch = null, wornLook = null;
+  function costume(on = playing()) {
+    if (!game.setLook) return;
+    const patch = (on && X?.wear?.(run())) || null;
+    if (patch) {
+      if (patch === wornPatch && game.currentLook === wornLook) return;
+      wornPatch = patch;
+      wornLook = { ...game.myLook, ...patch };
+      game.setLook(wornLook);
+    } else if (wornLook) {
+      if (game.currentLook === wornLook) game.setLook(game.myLook);
+      wornPatch = wornLook = null;
+    }
+  }
   function drawHud() {
     const on = playing();
     tune(on);
+    costume(on);
     hud.hidden = !on;
     masterBtn.hidden = !on || !game.isOp?.();
     if (!on) return;
@@ -1340,6 +1358,7 @@ export function createEscapeRoom(game) {
       endCount();
       closeup?.dispose();
       tune(false);
+      costume(false);
       hud.hidden = true;
       clearInterval(pollTimer); clearInterval(clockTimer);
       pollTimer = clockTimer = 0;
@@ -1354,6 +1373,7 @@ export function createEscapeRoom(game) {
     get net() { return netKey; }, setNet(k) { netKey = k; game.netRoom?.(k); }, // (tests: the team's own room)
     get splash() { return splashEl ? (splashEl.classList.contains('go') ? 'go' : splashEl.classList.contains('end') ? 'end' : 'title') : null; },
     get tune() { return game.music?.track?.id; },
+    get worn() { return wornPatch; },
     get y() { return game.me.root.position.y; },
     blocked: (x, z) => !!game.interior?.collision?.blocked(x, z, 0.3), // (tests: the room's walls and shut doors)
     get feet() { const L = room()?.layout; return L ? Object.fromEntries([...footprints(L)].map(([id, r]) => [id, [r.x1, r.x2, r.z1, r.z2].map((v) => Math.round(v * 10) / 10)])) : null; },
