@@ -155,6 +155,7 @@ export default {
   "escape.jewel.ui.shutter": "Emergency lock. Four marks on the panel.",
   "escape.jewel.ui.crankHow": "The lock is off. Wind the shutter up by hand.",
   "escape.jewel.ui.crank": "Turn the crank",
+  "escape.jewel.ui.latch": "Set the latch",
   "escape.jewel.ui.siren": "Alarm! The emergency shutter is down. Police in 5 minutes. Unlock the shutter and run for the van!",
   "escape.jewel.ui.tripped": "The camera loop ran out. You are on CCTV!",
   "escape.jewel.ui.reelHow": "The scroll is up. Time to go back.",

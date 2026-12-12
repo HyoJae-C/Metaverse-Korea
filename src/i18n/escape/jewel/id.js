@@ -155,6 +155,7 @@ export default {
   "escape.jewel.ui.shutter": "Kunci darurat. Empat tanda di panel.",
   "escape.jewel.ui.crankHow": "Kuncinya lepas. Putar pintu gulung ke atas dengan tangan.",
   "escape.jewel.ui.crank": "Putar engkol",
+  "escape.jewel.ui.latch": "Pasang pengunci",
   "escape.jewel.ui.siren": "Alarm! Pintu gulung darurat turun. Polisi tiba dalam 5 menit. Buka pintunya dan lari ke van!",
   "escape.jewel.ui.tripped": "Putaran kamera habis. Kamu terekam CCTV!",
   "escape.jewel.ui.reelHow": "Gulungan sudah tergantung. Saatnya kembali.",

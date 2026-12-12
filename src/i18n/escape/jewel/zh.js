@@ -155,6 +155,7 @@ export default {
   "escape.jewel.ui.shutter": "紧急锁。控制板上有四个记号。",
   "escape.jewel.ui.crankHow": "锁开了。用手把卷帘门摇上去。",
   "escape.jewel.ui.crank": "摇曲柄",
+  "escape.jewel.ui.latch": "扣上卡扣",
   "escape.jewel.ui.siren": "警报！紧急卷帘门落下了。警察5分钟后到。解开卷帘门，跑向面包车！",
   "escape.jewel.ui.tripped": "摄像头的循环画面断了。你被拍到了！",
   "escape.jewel.ui.reelHow": "画轴挂好了。该回去了。",

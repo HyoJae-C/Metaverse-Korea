@@ -155,6 +155,7 @@ export default {
   "escape.jewel.ui.shutter": "Verrou d'urgence. Quatre marques sur le panneau.",
   "escape.jewel.ui.crankHow": "Le verrou est levé. Remonte le rideau à la main.",
   "escape.jewel.ui.crank": "Tourner la manivelle",
+  "escape.jewel.ui.latch": "Enclencher le cliquet",
   "escape.jewel.ui.siren": "Alarme ! Le rideau d'urgence est tombé. La police arrive dans 5 minutes. Déverrouille le rideau et cours vers la camionnette !",
   "escape.jewel.ui.tripped": "La boucle de la caméra a lâché. Tu es filmé !",
   "escape.jewel.ui.reelHow": "Le rouleau est accroché. Il est temps de remonter.",

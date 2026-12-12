@@ -155,6 +155,7 @@ export default {
   "escape.jewel.ui.shutter": "ล็อกฉุกเฉิน มีสัญลักษณ์สี่ตัวบนแผง",
   "escape.jewel.ui.crankHow": "ล็อกหลุดแล้ว หมุนประตูม้วนขึ้นด้วยมือ",
   "escape.jewel.ui.crank": "หมุนมือหมุน",
+  "escape.jewel.ui.latch": "ล็อกสลัก",
   "escape.jewel.ui.siren": "สัญญาณเตือนภัย! ประตูม้วนฉุกเฉินปิดลงแล้ว ตำรวจจะมาถึงใน 5 นาที ปลดล็อกประตูแล้ววิ่งไปที่รถตู้!",
   "escape.jewel.ui.tripped": "ภาพวนของกล้องหมดแล้ว คุณติดกล้องวงจรปิด!",
   "escape.jewel.ui.reelHow": "แขวนภาพม้วนแล้ว ได้เวลากลับ",

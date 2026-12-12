@@ -155,6 +155,7 @@ export default {
   "escape.jewel.ui.shutter": "非常ロック。制御盤に記号が4つ。",
   "escape.jewel.ui.crankHow": "ロックが外れた。シャッターを手で巻き上げろ。",
   "escape.jewel.ui.crank": "クランクを回す",
+  "escape.jewel.ui.latch": "留め金をかける",
   "escape.jewel.ui.siren": "警報！非常シャッターが下りた。警察到着まで5分。シャッターを解除してワゴン車へ走れ！",
   "escape.jewel.ui.tripped": "カメラのループが切れた。防犯カメラに映った！",
   "escape.jewel.ui.reelHow": "掛け軸が掛かった。あとは戻るだけだ。",

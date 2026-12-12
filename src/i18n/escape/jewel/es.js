@@ -155,6 +155,7 @@ export default {
   "escape.jewel.ui.shutter": "Bloqueo de emergencia. Cuatro marcas en el panel.",
   "escape.jewel.ui.crankHow": "El bloqueo está quitado. Sube la persiana a mano.",
   "escape.jewel.ui.crank": "Girar la manivela",
+  "escape.jewel.ui.latch": "Echar el pestillo",
   "escape.jewel.ui.siren": "¡Alarma! Ha bajado la persiana de emergencia. La policía llega en 5 minutos. ¡Desbloquea la persiana y corre a la furgoneta!",
   "escape.jewel.ui.tripped": "El bucle de la cámara se acabó. ¡Sales en el CCTV!",
   "escape.jewel.ui.reelHow": "El rollo está colgado. Hora de volver.",

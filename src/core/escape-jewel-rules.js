@@ -31,7 +31,7 @@ export const JEWEL = { id: 'jewel', store: 'gangnam-gallery-jewel', item: 'escap
 export const NEED = [0, 1, 2, 2, 4 + 8, 16, 16, 32 + 64, 128, 256, 512, 1024];
 export const ALARM_MS = 300000; // (from the alarm to the police)
 export const LOCKS = [0, 4];
-export const CRANKS = 8; // (turns of the shutter's crank, counted on the tiger's screen)
+export const CRANKS = 8, CRANK_STAGES = 3; // (turns in a lift, and lifts; then the latch) // (turns of the shutter's crank, counted on the tiger's screen)
 export const GLYPHS = 8, SHAPES = 4; // (the roster's marks; the locker dial's shapes)
 export const WIRES = ['red', 'blue', 'green', 'yellow', 'white'];
 export const DIRS = ['u', 'r', 'd', 'l'];

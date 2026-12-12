@@ -155,6 +155,7 @@ export default {
   "escape.jewel.ui.shutter": "Khóa khẩn cấp. Bốn ký hiệu trên bảng.",
   "escape.jewel.ui.crankHow": "Khóa đã mở. Quay cửa cuốn lên bằng tay.",
   "escape.jewel.ui.crank": "Quay tay quay",
+  "escape.jewel.ui.latch": "Cài chốt",
   "escape.jewel.ui.siren": "Báo động! Cửa cuốn khẩn cấp đã sập xuống. Cảnh sát sẽ đến trong 5 phút. Mở khóa cửa và chạy ra xe van!",
   "escape.jewel.ui.tripped": "Vòng lặp camera đã hết. Bạn đã lên CCTV!",
   "escape.jewel.ui.reelHow": "Bức tranh cuộn đã treo xong. Đến lúc quay về.",

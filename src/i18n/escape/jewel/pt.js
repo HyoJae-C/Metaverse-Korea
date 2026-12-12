@@ -155,6 +155,7 @@ export default {
   "escape.jewel.ui.shutter": "Trava de emergência. Quatro marcas no painel.",
   "escape.jewel.ui.crankHow": "A trava soltou. Suba a porta na mão.",
   "escape.jewel.ui.crank": "Girar a manivela",
+  "escape.jewel.ui.latch": "Travar a catraca",
   "escape.jewel.ui.siren": "Alarme! A porta de emergência desceu. A polícia chega em 5 minutos. Destrave a porta e corra para a van!",
   "escape.jewel.ui.tripped": "O loop da câmera acabou. Você está no CFTV!",
   "escape.jewel.ui.reelHow": "O rolo está pendurado. Hora de voltar.",

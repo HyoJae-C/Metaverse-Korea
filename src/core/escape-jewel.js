@@ -483,7 +483,7 @@ export function buildEscapeJewel(store, ROOM, EXIT) {
     pouch.visible = !!state.pouch; scroll.visible = !!state.scroll;
     caseLamp.material = state.calm === true || state.lured === true ? lampOn : lampOff;
     switches.forEach((m, i) => { m.material = state.switches?.[i] === false ? lampOff : lampOn; m.position.y = UP + (state.switches?.[i] === false ? 1.24 : 1.36); });
-    shutterA += ((state.shutter ? 1 : 0) - shutterA) * Math.min(1, dt * 1.2);
+    shutterA += ((state.shutter ? 1 : (state.crank || 0) * 0.5) - shutterA) * Math.min(1, dt * 1.2); // (cranked: up by thirds of half its way, not yet a way through)
     shutter.position.y = 1.5 + shutterA * 2.9;
     wayOut.visible = !!state.shutter && !state.vanGo;
     if (state.vanGo) { laneVan.userData.v = (laneVan.userData.v || 0) + dt * 5; laneVan.position.z = Math.max(-20, laneVan.position.z - laneVan.userData.v * dt); laneVan.visible = laneVan.position.z > -19; }

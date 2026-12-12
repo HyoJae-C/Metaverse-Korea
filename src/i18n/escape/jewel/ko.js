@@ -155,6 +155,7 @@ export default {
   "escape.jewel.ui.shutter": "비상 잠금. 제어반에 기호 네 개.",
   "escape.jewel.ui.crankHow": "잠금이 풀렸다. 셔터를 손으로 감아 올려라.",
   "escape.jewel.ui.crank": "크랭크 돌리기",
+  "escape.jewel.ui.latch": "걸쇠 걸기",
   "escape.jewel.ui.siren": "경보! 비상 셔터가 내려왔다. 경찰 도착까지 5분. 셔터를 풀고 승합차로 뛰어!",
   "escape.jewel.ui.tripped": "CCTV 해킹이 풀렸다. 카메라에 찍혔다!",
   "escape.jewel.ui.reelHow": "족자가 걸렸다. 이제 돌아갈 차례다.",

@@ -311,6 +311,7 @@ try {
   await actAt(L.lift[1].x, L.lift[1].z, '🛗');
   await page.waitForFunction(() => __mk.escape.ui.level === 1 && __mk.escape.y < 1, null, { timeout: 5000 });
   await opens(D.dock, 'dock');
+  for (const k of ['staff', 'security', 'hall']) if (!await shut(D[k])) throw new Error(`the ${k} door is open after the alarm`);
   c = await clue();
   if (!await page.evaluate(() => __mk.escape.blocked(9.95, 0.2))) throw new Error('the shutter is open before its code');
   await look('shutter');
@@ -322,7 +323,14 @@ try {
   if (!await page.evaluate(() => __mk.escape.blocked(9.95, 0.2))) throw new Error('the shutter is open before it is cranked');
   await page.waitForSelector('button[data-crank]', { timeout: 5000 });
   await shot('shutter-crank');
-  for (let i = 0; i < CRANKS; i++) { await page.click('button[data-crank]'); await page.waitForTimeout(80); }
+  // (three lifts, each latched; left alone it slips back, but not below a latch)
+  for (let i = 0; i < CRANKS; i++) { await page.click('button[data-crank="turn"]'); await page.waitForTimeout(60); }
+  await page.click('button[data-crank="latch"]');
+  for (let i = 0; i < 3; i++) { await page.click('button[data-crank="turn"]'); await page.waitForTimeout(60); }
+  await page.waitForTimeout(3500);
+  if (!/2 \/ 3 · 0 \/ 8/.test(await page.textContent('.jw-left'))) throw new Error('the crank did not slip back to its latch: ' + await page.textContent('.jw-left'));
+  if (!await page.evaluate(() => __mk.escape.blocked(9.95, 0.2))) throw new Error('the shutter is a way through after one lift');
+  for (let k = 1; k < 3; k++) { for (let i = 0; i < CRANKS; i++) { await page.click('button[data-crank="turn"]'); await page.waitForTimeout(60); } await page.click('button[data-crank="latch"]'); }
   await until(1024);
   // The way out: under the shutter (walked, not jumped), to the yellow mark, into the van; then the news.
   await page.waitForFunction(() => !__mk.escape.blocked(9.95, 0.2), null, { timeout: 8000 }).catch(() => { throw new Error('the shutter stays shut'); });

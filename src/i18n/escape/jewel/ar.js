@@ -155,6 +155,7 @@ export default {
   "escape.jewel.ui.shutter": "قفل الطوارئ. أربع علامات على اللوحة.",
   "escape.jewel.ui.crankHow": "انفتح القفل. ارفع الباب بيدك.",
   "escape.jewel.ui.crank": "أدر الذراع",
+  "escape.jewel.ui.latch": "ثبّت المزلاج",
   "escape.jewel.ui.siren": "إنذار! نزل باب الطوارئ المعدني. الشرطة تصل خلال 5 دقائق. افتح الباب واركض إلى الشاحنة!",
   "escape.jewel.ui.tripped": "انتهت حلقة الكاميرا. لقد ظهرتَ على كاميرا المراقبة!",
   "escape.jewel.ui.reelHow": "عُلّقت اللفافة. حان وقت العودة.",
