@@ -1864,6 +1864,7 @@ export const ZH = {
   "escape.hongdae.title": "最后的演出",
   "escape.seongsu.title": "快闪店开业前夜",
   "escape.gangnam.title": "江南画廊",
+  "escape.jewel.title": "首尔之月",
   "ledger.screenGolf": "室内高尔夫",
   "golf.open": "室内高尔夫",
   "golf.title": "MODU 室内高尔夫",

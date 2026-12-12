@@ -1,0 +1,428 @@
+// Gangnam escape room no. 2 (강남 갤러리 2관): "the Moon of Seoul", a jewel
+// show's hall the night before it opens (a made-up gallery and a made-up
+// stone). The rules: core/escape-jewel-rules.js. Two floors:
+//
+//   2F  ┌ curator ┐┌───── the balcony, a ring round the hall ─────┐
+//       └─────────┘│   (the hall is open below: look down)        │
+//   1F             ┌──────────── the hall: the case ───────────────┐
+//       ┌ security ┤ lift lobby ├ the loading dock (the shutter) ─┤
+//       ├──────────── the corridor (the guard's torch) ───────────┤
+//       ├──── the staff room (lockers) ────┤ the van (the magpies)┤
+//       └──────── the ticket desk (pay here; the street door) ────┘
+//
+// The tiger walks the gallery; the magpies stay in the van. Which floor I
+// am on is my own (the lift), so the two floors' walls are each on only
+// while I stand on that floor. Doors, the torch, the beams, the rope, the
+// case and the shutter move with the game's state (escape.set).
+//
+// Loaded with the room builder (core/interior.js), not in the first download.
+import * as THREE from 'three';
+import { Batch } from './cathedral-hall.js';
+import { COUNTER_H } from './counter-face.js';
+import { GRID, TOP } from './escape-jewel-rules.js';
+
+export const ROOM_ESCAPE_JEWEL = { w: 30, d: 40, h: 7 };
+
+const H1 = 3.4, H2 = 7, UP = 3.5, FRONT = 20, Z0 = 15, DOOR_W = 1.6, DOOR_H = 2.3;
+// Rooms: [x1, x2, z1, z2] (z1 north), and the floor each is on.
+export const ZONES = {
+  front: [-10, 10, Z0, FRONT], locker: [-10, 3.5, 9, Z0], van: [3.5, 10, 9, Z0], corridor: [-10, 10, 3, 9],
+  security: [-10, -3.5, -2, 3], liftlobby: [-3.5, 3.5, -2, 3], dock: [3.5, 10, -2, 3], hall: [-7, 7, -14, -2], curator: [-13, -7, -11, -5],
+};
+// The open middle of the hall: GRID x GRID cells under the ceiling rail (cell 0,0 north-west).
+const VOID = [-4.6, 4.6, -11.6, -4.4], CW = (VOID[1] - VOID[0]) / GRID, CD = (VOID[3] - VOID[2]) / GRID;
+export const cellAt = (cx, cz) => ({ x: VOID[0] + CW * (cx + 0.5), z: VOID[2] + CD * (cz + 0.5) });
+// The corridor's pillars (x; at z 6.6): south of one, the torch does not reach.
+export const PILLARS = [-5.6, -2.6, 0.4, 5.2];
+export const inShade = (x, z) => z > 7.0 && PILLARS.some((px) => Math.abs(x - px) < 0.65);
+export const hangY = (h) => 1.8 + h * 0.45; // (the feet of someone on the rope, h cells up)
+const beamY = (h) => (h >= TOP ? UP + 1.0 : hangY(h) + 0.75);
+
+export const JEWEL_LAYOUT = {
+  zones: ZONES, walls: [Z0], void: VOID, up: UP,
+  desk: { x: 5.2, z: 17.6 }, out: { x: -1.5, z: 17.4 }, in: { x: 6.6, z: 12.6 },
+  doors: { van: { x: 3.5, z: 12 }, staff: { x: 1.4, z: 9 }, security: { x: -7, z: 3 }, lobby: { x: 0.8, z: 3 }, hall: { x: 2.2, z: -2 }, dock: { x: 6.8, z: 3 }, cur: { x: -7, z: -8 } },
+  lift: [{ x: -1.8, z: -1.2 }, { x: -1.8, z: -3.1 }], // (where I stand at the lift on each floor)
+  start: { x: 0.5, z: 8.2 }, // (the corridor end the torch sends me back to)
+  props: [
+    // the ticket desk (before the game)
+    { id: 'front-poster', x: -6, z: 19.85 }, { id: 'board', x: -9.75, z: 17.6 },
+    // the van (the magpies)
+    { id: 'mask', x: 4.2, z: 14.2 }, { id: 'terminal', x: 6.7, z: 9.5 }, { id: 'book', x: 4.6, z: 9.6 }, { id: 'monitors', x: 9.6, z: 10.6 },
+    { id: 'plan', x: 9.75, z: 13.2 }, { id: 'winch', x: 8.4, z: 14.5 }, { id: 'scope', x: 6.2, z: 14.5 }, { id: 'coffee', x: 8.9, z: 9.5 },
+    // the staff room
+    { id: 'roster', x: -6.2, z: 9.2 }, { id: 'locker', x: -9.5, z: 10.8 }, { id: 'cart', x: -2.4, z: 11.2 }, { id: 'bench', x: -4.6, z: 13.6 },
+    // the corridor
+    { id: 'pillar', x: -5.6, z: 6.6 }, { id: 'bust', x: 9.3, z: 6 },
+    // the security office
+    { id: 'rack', x: -9.4, z: 0.4 }, { id: 'wirebox', x: -6.4, z: -1.7 }, { id: 'guarddesk', x: -5.2, z: 1.6 },
+    // the lift lobby, the hall below
+    { id: 'lift', x: -1.8, z: -1.7 }, { id: 'barrier', x: 0, z: -4.3 }, { id: 'armor', x: 6.2, z: -12.9 },
+    // the loading dock
+    { id: 'shutter', x: 9.6, z: 0.5 },
+    // upstairs: the balcony
+    { id: 'rail', x: -2.6, z: -4.7, up: true }, { id: 'hook', x: 0, z: -4.7, up: true }, { id: 'breakers', x: 2.6, z: -13.7, up: true }, { id: 'closet', x: 6.7, z: -8, up: true },
+    { id: 'curdoor', x: -6.7, z: -9.4, up: true }, { id: 'lift2', x: -1.8, z: -2.3, up: true }, { id: 'telescope', x: -6.2, z: -13.2, up: true },
+    // upstairs: the curator's room
+    { id: 'poster', x: -12.85, z: -8, up: true }, { id: 'scale', x: -10, z: -5.7, up: true }, { id: 'gemdesk', x: -10, z: -10.3, up: true },
+  ],
+};
+
+const C = {
+  white: '#f1efe9', white2: '#e4e0d8', marble: '#d9d4cc', marble2: '#b9b2a6', navy: '#1c2540', navy2: '#141a2e', ceil: '#23232a', wood: '#7a5636', woodDark: '#4a3320',
+  iron: '#3a3d42', steel: '#9aa3ad', brass: '#c9a24a', gold: '#d8b25a', black: '#1b1b1f', paper: '#efe7d2', red: '#c0392b', green: '#3f8f5a', blue: '#2f5d8a',
+  concrete: '#8b8d90', concrete2: '#74777b', van: '#2b2f36', van2: '#1f2228', screen: '#0c1a12', lampOff: '#7a2e2e', lampOn: '#3fd07a', locker: '#5c7f8f', carpet: '#5a2a30', glass: '#cfe6ee',
+};
+const zoneColor = { front: ['#33363f', '#262830'], locker: ['#a9a59c', C.white2], van: ['#30343b', C.van], corridor: [C.marble2, C.white], security: ['#6c7078', '#8f949c'], liftlobby: [C.marble, C.white], dock: [C.concrete, C.concrete2], hall: [C.marble, C.navy], curator: [C.wood, C.white2] };
+
+function canvasTex(w, h, draw) {
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  draw(c.getContext('2d'), w, h);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+// The scroll left in the case: a magpie on a pine and a tiger under it (호작도), drawn with a brush.
+export function drawScroll(g, w, h) {
+  g.fillStyle = '#efe4c6'; g.fillRect(0, 0, w, h);
+  g.fillStyle = '#7a1f1f'; g.fillRect(0, 0, w, h * 0.05); g.fillRect(0, h * 0.95, w, h * 0.05);
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  g.strokeStyle = '#4a3320'; g.lineWidth = w * 0.045; // the pine
+  g.beginPath(); g.moveTo(w * 0.86, h * 0.92); g.bezierCurveTo(w * 0.7, h * 0.6, w * 0.92, h * 0.4, w * 0.6, h * 0.16); g.stroke();
+  g.lineWidth = w * 0.02; g.beginPath(); g.moveTo(w * 0.78, h * 0.34); g.lineTo(w * 0.34, h * 0.24); g.stroke();
+  g.fillStyle = '#2f5d3a'; for (const [x, y] of [[0.6, 0.13], [0.42, 0.2], [0.3, 0.22], [0.74, 0.1], [0.5, 0.1]]) { g.beginPath(); g.ellipse(w * x, h * y, w * 0.13, h * 0.035, 0, 0, 7); g.fill(); }
+  g.fillStyle = '#1b1b1f'; g.beginPath(); g.ellipse(w * 0.4, h * 0.2, w * 0.07, h * 0.03, -0.3, 0, 7); g.fill(); // the magpie
+  g.fillStyle = '#f4f2ee'; g.beginPath(); g.ellipse(w * 0.41, h * 0.212, w * 0.035, h * 0.014, -0.3, 0, 7); g.fill();
+  g.strokeStyle = '#1b1b1f'; g.lineWidth = w * 0.018; g.beginPath(); g.moveTo(w * 0.34, h * 0.2); g.lineTo(w * 0.2, h * 0.27); g.stroke();
+  g.fillStyle = '#e0962f'; g.beginPath(); g.ellipse(w * 0.42, h * 0.66, w * 0.26, h * 0.17, 0, 0, 7); g.fill(); // the tiger
+  g.beginPath(); g.arc(w * 0.36, h * 0.47, w * 0.17, 0, 7); g.fill();
+  for (const sx of [-1, 1]) { g.beginPath(); g.arc(w * (0.36 + sx * 0.13), h * 0.405, w * 0.05, 0, 7); g.fill(); }
+  g.fillStyle = '#fff6e0'; g.beginPath(); g.ellipse(w * 0.36, h * 0.5, w * 0.1, h * 0.04, 0, 0, 7); g.fill();
+  g.fillStyle = '#1b1b1f';
+  for (const sx of [-1, 1]) { g.beginPath(); g.arc(w * (0.36 + sx * 0.065), h * 0.455, w * 0.022, 0, 7); g.fill(); }
+  g.beginPath(); g.arc(w * 0.36, h * 0.49, w * 0.016, 0, 7); g.fill();
+  g.strokeStyle = '#1b1b1f'; g.lineWidth = w * 0.02;
+  for (const [x, y, r] of [[0.3, 0.6, 0.5], [0.44, 0.6, -0.5], [0.56, 0.64, 0.3], [0.3, 0.7, 0.4], [0.5, 0.74, -0.3]]) { g.beginPath(); g.moveTo(w * x, h * y); g.lineTo(w * (x + 0.05 * Math.cos(r)), h * (y + 0.07)); g.stroke(); }
+  g.beginPath(); g.moveTo(w * 0.66, h * 0.7); g.bezierCurveTo(w * 0.82, h * 0.7, w * 0.8, h * 0.55, w * 0.7, h * 0.52); g.stroke();
+}
+
+export function buildEscapeJewel(store, ROOM, EXIT) {
+  const L = JEWEL_LAYOUT;
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color('#111218');
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x50505c, 1.25), new THREE.AmbientLight(0xeef2ff, 0.42));
+  for (const [x, y, z, power, color] of [[0, 3, 17.5, 10, 0xfff0d8], [-4, 3, 12, 10, 0xfff6e8], [6.7, 2.6, 12, 8, 0x9fd8ff], [0, 3, 6, 9, 0xdfe6ff], [-6.7, 3, 0.5, 8, 0xe8f0ff], [0, 3, 0.5, 8, 0xfff6e8], [6.7, 3, 0.5, 8, 0xfff0d8], [0, 6.4, -8, 30, 0xfff6e8], [-10, 6.4, -8, 12, 0xffe8c8]]) {
+    const lamp = new THREE.PointLight(color, power, 16);
+    lamp.position.set(x, y, z);
+    scene.add(lamp);
+  }
+  // What the game shows (escape.set): `level` and `hang` are this player's own.
+  const state = { open: {}, tiger: false, level: 1, hang: null, guard: null, dark: false, beams: [], cells: null, smoke: false, lift: 0, cut: false, gem: true, pouch: false, scroll: false, shutter: false, switches: [], calm: null, lured: null };
+  const colliders = [];
+  const block = (x, z, sx, sz, off) => colliders.push({ p: [[x - sx / 2, z - sz / 2], [x + sx / 2, z - sz / 2], [x + sx / 2, z + sz / 2], [x - sx / 2, z + sz / 2]], ...(off ? { off } : {}) });
+  const on1 = () => state.level !== 1, on2 = () => state.level !== 2 || !!state.hang; // (a floor's walls are off while I am not on it)
+  const b = new Batch();
+  const up = (name) => name === 'curator';
+
+  // Floors, ceilings, a lid over every room but mine.
+  const lids = {};
+  for (const [name, [x1, x2, z1, z2]] of Object.entries(ZONES)) {
+    const [floor] = zoneColor[name], y0 = up(name) ? UP : 0, top = name === 'hall' || up(name) ? H2 : H1;
+    b.add(new THREE.PlaneGeometry(x2 - x1, z2 - z1).rotateX(-Math.PI / 2), floor, (x1 + x2) / 2, y0, (z1 + z2) / 2);
+    b.add(new THREE.PlaneGeometry(x2 - x1, z2 - z1).rotateX(Math.PI / 2), C.ceil, (x1 + x2) / 2, top, (z1 + z2) / 2);
+    const lid = new THREE.Mesh(new THREE.PlaneGeometry(x2 - x1, z2 - z1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#111218' }));
+    lid.position.set((x1 + x2) / 2, top + 0.02, (z1 + z2) / 2);
+    scene.add(lid);
+    lids[name] = lid;
+  }
+  // Walls: thin boxes from y0 up to y1, a gap for each door. along 'x': the wall runs east-west at z = at.
+  const wall = (along, at, from, to, gaps, color, color2 = color, { y0 = 0, y1 = H1, off } = {}) => {
+    const cuts = [from, ...gaps.flatMap((g) => [g - DOOR_W / 2, g + DOOR_W / 2]), to], h = y1 - y0, y = (y0 + y1) / 2;
+    for (let i = 0; i < cuts.length; i += 2) {
+      const a = cuts[i], c = cuts[i + 1], len = c - a, mid = (a + c) / 2;
+      if (len <= 0.01) continue;
+      if (along === 'x') { b.box(len, h, 0.06, mid, y, at - 0.03, color2); b.box(len, h, 0.06, mid, y, at + 0.03, color); block(mid, at, len, 0.3, off); }
+      else { b.box(0.06, h, len, at - 0.03, y, mid, color); b.box(0.06, h, len, at + 0.03, y, mid, color2); block(at, mid, 0.3, len, off); }
+    }
+    for (const g of gaps) {
+      if (along === 'x') b.box(DOOR_W, h - DOOR_H, 0.14, g, y0 + (h + DOOR_H) / 2, at, color);
+      else b.box(0.14, h - DOOR_H, DOOR_W, at, y0 + (h + DOOR_H) / 2, g, color);
+    }
+  };
+  const D = L.doors;
+  wall('x', FRONT, -10, 10, [EXIT.x], '#262830');
+  wall('x', Z0, -10, 10, [0], C.white2, '#262830');
+  for (const sx of [-1, 1]) { wall('z', sx * 10, Z0, FRONT, [], '#262830'); wall('z', sx * 10, 3, Z0, [], sx < 0 ? C.white2 : C.van); }
+  wall('z', 3.5, 9, Z0, [D.van.z], C.white2, C.van);
+  wall('x', 9, -10, 3.5, [D.staff.x], C.white2, C.white);
+  wall('x', 9, 3.5, 10, [], C.van, C.white);
+  wall('x', 3, -10, 10, [D.security.x, D.lobby.x, D.dock.x], C.white, C.white2);
+  wall('z', -10, -2, 3, [], '#8f949c'); wall('z', 10, -2, 3, [], C.concrete2);
+  wall('z', -3.5, -2, 3, [], '#8f949c', C.white); wall('z', 3.5, -2, 3, [], C.white, C.concrete2);
+  wall('x', -2, -10, -7, [], '#8f949c'); wall('x', -2, 7, 10, [], C.concrete2);
+  // The hall: two floors high. Downstairs its south wall has the door from the lift lobby.
+  wall('x', -2, -7, 7, [D.hall.x], C.white, C.navy, { off: on1 });
+  wall('x', -2, -7, 7, [], C.navy, C.navy, { y0: H1, y1: H2, off: () => state.level !== 2 });
+  wall('x', -14, -7, 7, [], C.navy, C.navy, { y1: H2 });
+  wall('z', 7, -14, -2, [], C.navy, C.navy, { y1: H2 });
+  wall('z', -7, -14, -2, [], C.navy, C.navy, { off: on1 });
+  wall('z', -7, -14, -2, [D.cur.z], C.white2, C.navy, { y0: UP, y1: H2, off: () => state.level !== 2 });
+  // The curator's room, upstairs to the west.
+  wall('x', -11, -13, -7, [], C.white2, C.white2, { y0: UP, y1: H2 }); wall('x', -5, -13, -7, [], C.white2, C.white2, { y0: UP, y1: H2 });
+  wall('z', -13, -11, -5, [], C.white2, C.white2, { y0: UP, y1: H2 });
+  b.add(new THREE.PlaneGeometry(1.6, 2.4), '#d9e8ef', EXIT.x, 1.2, FRONT - 0.07, { ry: Math.PI });
+
+  // Doors: a leaf on a hinge, a lamp over it, shut while its name is not open (state.open).
+  const lampOff = new THREE.MeshBasicMaterial({ color: C.lampOff }), lampOn = new THREE.MeshBasicMaterial({ color: C.lampOn });
+  const doorMat = new THREE.MeshLambertMaterial({ color: '#2e3640' });
+  const doors = Object.entries(D).map(([name, d]) => {
+    const along = name === 'van' || name === 'cur', y0 = name === 'cur' ? UP : 0;
+    const hinge = new THREE.Group();
+    hinge.position.set(along ? d.x : d.x - DOOR_W / 2, y0, along ? d.z - DOOR_W / 2 : d.z);
+    const leaf = new THREE.Mesh(new THREE.BoxGeometry(along ? 0.07 : DOOR_W, DOOR_H, along ? DOOR_W : 0.07), doorMat);
+    leaf.position.set(along ? 0 : DOOR_W / 2, DOOR_H / 2, along ? DOOR_W / 2 : 0);
+    hinge.add(leaf);
+    const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), lampOff);
+    lamp.position.set(d.x, y0 + DOOR_H + 0.25, d.z);
+    scene.add(hinge, lamp);
+    const shut = () => !!state.open[name] || (name === 'cur' ? state.level !== 2 : state.level !== 1);
+    block(d.x, d.z, along ? 0.3 : DOOR_W, along ? DOOR_W : 0.3, shut);
+    return { name, hinge, lamp, along, a: 0 };
+  });
+
+  // --- The ticket desk --------------------------------------------------------
+  b.box(0.7, COUNTER_H - 0.05, 3.2, L.desk.x - 0.9, (COUNTER_H - 0.05) / 2, L.desk.z, C.navy);
+  b.box(0.86, 0.05, 3.4, L.desk.x - 0.9, COUNTER_H - 0.025, L.desk.z, C.gold);
+  block(L.desk.x - 0.9, L.desk.z, 0.9, 3.4);
+  b.box(2.4, 0.42, 0.5, -6.5, 0.21, 16.0, C.navy); block(-6.5, 16.0, 2.5, 0.6);
+  b.box(1.2, 1.6, 0.02, -6, 1.7, FRONT - 0.06, C.navy2);
+  b.add(new THREE.OctahedronGeometry(0.3), '#bfe9ff', -6, 1.8, FRONT - 0.09, { basic: true, sy: 1.3 });
+  b.box(0.04, 1.3, 2.0, -9.97, 1.65, 17.6, C.black);
+  for (let i = 0; i < 4; i++) b.box(0.045, 0.1, 1.6, -9.965, 2.05 - i * 0.26, 17.6, i ? C.white : C.gold);
+  for (const x of [-3, 3]) { b.add(new THREE.CylinderGeometry(0.05, 0.08, 1, 10), C.brass, x, 0.5, 15.9); b.box(0.5, 0.02, 0.02, x, 0.92, 15.9, C.carpet); }
+  b.box(2, 0.01, 4.4, 0, 0.006, 17.6, C.carpet);
+
+  // --- The van: a desk along three walls, screens, the tiger's mask ------------
+  b.box(5.4, 0.74, 0.8, 6.9, 0.37, 9.55, C.van2); block(6.9, 9.5, 5.6, 1);
+  b.box(0.7, 0.74, 3.2, 9.6, 0.37, 11.9, C.van2); block(9.6, 11.9, 0.8, 3.4);
+  b.box(4.6, 0.74, 0.7, 7.3, 0.37, 14.6, C.van2); block(7.3, 14.6, 4.8, 0.8);
+  b.box(1.5, 0.95, 0.06, 6.7, 1.42, 9.2, C.black); b.box(1.38, 0.82, 0.02, 6.7, 1.42, 9.24, C.screen, { basic: true }); // the terminal
+  for (let i = 0; i < 5; i++) b.box(0.3 + (i % 3) * 0.25, 0.03, 0.01, 6.25 + (i % 2) * 0.1, 1.72 - i * 0.13, 9.26, '#3fd07a', { basic: true });
+  b.box(0.9, 0.03, 0.3, 6.7, 0.76, 9.7, C.iron);
+  b.box(0.5, 0.06, 0.38, 4.6, 0.78, 9.6, '#7a1f1f'); b.box(0.46, 0.02, 0.34, 4.6, 0.82, 9.6, C.paper); // the code book
+  for (const [dz, dy] of [[-0.75, 0], [0.75, 0], [-0.75, 0.62], [0.75, 0.62]]) { b.box(0.05, 0.56, 1.3, 9.9, 1.25 + dy, 10.6 + dz * 0.9, C.black); b.box(0.02, 0.48, 1.2, 9.86, 1.25 + dy, 10.6 + dz * 0.9, '#1f2d3a', { basic: true }); }
+  b.box(0.03, 1.3, 1.9, 9.95, 1.6, 13.2, C.paper, { basic: true }); // the floor plan on the wall
+  for (const [dy, dz, sy, sz] of [[0.3, 0, 0.5, 1.2], [-0.25, -0.5, 0.3, 0.5], [-0.25, 0.3, 0.3, 0.8]]) b.box(0.035, sy, sz, 9.94, 1.6 + dy, 13.2 + dz, '#9db4c8', { basic: true });
+  b.box(0.5, 0.16, 0.36, 8.4, 0.82, 14.5, C.iron); b.add(new THREE.CylinderGeometry(0.03, 0.03, 0.2, 8), C.red, 8.4, 0.98, 14.5); b.add(new THREE.SphereGeometry(0.06, 10, 8), C.red, 8.4, 1.1, 14.5); // the winch box and its stick
+  b.box(0.6, 0.42, 0.3, 6.2, 0.95, 14.6, C.iron); b.box(0.42, 0.26, 0.02, 6.2, 0.98, 14.44, '#0f2a1a', { basic: true }); // the scope
+  for (const dx of [-0.12, 0.12]) b.add(new THREE.CylinderGeometry(0.05, 0.05, 0.04, 12), C.steel, 6.2 + dx, 0.8, 14.42, { rx: Math.PI / 2 });
+  b.add(new THREE.CylinderGeometry(0.06, 0.05, 0.14, 10), C.white, 8.9, 0.81, 9.5); // coffee
+  for (const z of [11, 13]) { b.box(0.5, 0.5, 0.5, 6.6, 0.25, z, C.iron); b.box(0.5, 0.5, 0.08, 6.6, 0.75, z + 0.22, C.iron); block(6.6, z, 0.5, 0.5); } // two seats
+  b.box(0.3, 0.42, 0.08, 4.2, 1.55, 14.92, '#e0962f'); // the mask, on a hook by the door
+  const maskTex = canvasTex(128, 128, (g) => { g.fillStyle = '#e0962f'; g.fillRect(0, 0, 128, 128); g.fillStyle = '#1b1b1f'; for (const x of [34, 94]) { g.beginPath(); g.arc(x, 56, 11, 0, 7); g.fill(); } g.lineWidth = 7; g.strokeStyle = '#1b1b1f'; for (const x of [20, 64, 108]) { g.beginPath(); g.moveTo(x, 6); g.lineTo(x, 28); g.stroke(); } g.fillStyle = '#fff6e0'; g.beginPath(); g.ellipse(64, 92, 30, 16, 0, 0, 7); g.fill(); g.fillStyle = '#1b1b1f'; g.beginPath(); g.arc(64, 84, 6, 0, 7); g.fill(); });
+  const mask = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.42), new THREE.MeshBasicMaterial({ map: maskTex }));
+  mask.position.set(4.2, 1.55, 14.87); mask.rotation.y = Math.PI;
+  scene.add(mask);
+  block(4.2, 14.8, 0.5, 0.3);
+
+  // --- The staff room -----------------------------------------------------------
+  for (let i = 0; i < 6; i++) { b.box(0.5, 1.9, 0.62, -9.68, 0.95, 10 + i * 0.66, i === 1 ? '#6b93a5' : C.locker); b.box(0.02, 0.1, 0.3, -9.42, 1.5, 10 + i * 0.66, C.black); }
+  block(-9.68, 11.65, 0.6, 4.1);
+  b.box(0.16, 0.16, 0.05, -9.4, 1.05, 10.66, C.brass); // the dial on the one locker that matters
+  b.box(2.0, 1.2, 0.04, -6.2, 1.6, 9.06, C.woodDark); b.box(1.8, 1.0, 0.02, -6.2, 1.6, 9.09, C.paper, { basic: true }); // the roster board
+  for (let i = 0; i < 4; i++) b.box(1.5, 0.03, 0.01, -6.2, 1.9 - i * 0.2, 9.11, '#8a7a5a', { basic: true });
+  b.box(0.7, 0.85, 1.0, -2.4, 0.5, 11.2, '#d6c23a'); b.box(0.5, 0.3, 0.5, -2.4, 1.05, 11.0, '#3f6fa8'); b.add(new THREE.CylinderGeometry(0.04, 0.04, 0.26, 8), C.steel, -2.25, 1.05, 11.5); block(-2.4, 11.2, 0.8, 1.1); // the cleaner's cart
+  b.box(2.2, 0.42, 0.45, -4.6, 0.21, 13.6, C.wood); block(-4.6, 13.6, 2.3, 0.55);
+  b.add(new THREE.CylinderGeometry(0.02, 0.02, 1.5, 6), C.wood, -9.6, 0.75, 14.3, { rz: 0.12 }); b.add(new THREE.CylinderGeometry(0.16, 0.14, 0.26, 12), '#3f6fa8', -9.3, 0.13, 14.4);
+  b.box(0.7, 0.8, 0.5, 2.7, 0.4, 14.5, C.white2); b.add(new THREE.CylinderGeometry(0.09, 0.1, 0.22, 10), C.steel, 2.7, 0.91, 14.5); block(2.7, 14.5, 0.8, 0.6);
+  for (let i = 0; i < 3; i++) b.box(0.4, 0.8, 0.12, -8.8 + i * 0.55, 1.5, 14.86, ['#3b4a5a', '#5a2a30', '#2f5d3a'][i]);
+
+  // --- The corridor: pillars to hide behind, things along the walls ---------------
+  for (const x of PILLARS) { b.box(0.9, H1, 0.9, x, H1 / 2, 6.6, C.white2); block(x, 6.6, 1, 1); b.box(1.3, 0.008, 1.9, x, 0.008, 7.95, '#8d877c'); } // (each throws a shadow to the south: a place to wait)
+  b.box(1.4, 0.01, 19, 0, 0.006, 6, C.carpet, { ry: Math.PI / 2 });
+  b.box(0.5, 1.0, 0.5, 9.3, 0.5, 6, C.marble2); b.add(new THREE.SphereGeometry(0.22, 12, 10), C.marble, 9.3, 1.3, 6); block(9.3, 6, 0.6, 0.6);
+  b.box(0.04, 2.2, 1.2, -9.96, 1.7, 6, C.navy); b.add(new THREE.OctahedronGeometry(0.22), '#bfe9ff', -9.92, 1.9, 6, { basic: true, sy: 1.3 });
+  for (const z of [3.4, 8.6]) for (let x = -8; x <= 8; x += 4) b.box(0.3, 0.08, 0.05, x, 0.3, z > 5 ? 8.94 : 3.06, '#fff3d6', { basic: true });
+
+  // --- The security office ----------------------------------------------------------
+  b.box(0.7, 2.0, 1.6, -9.5, 1.0, 0.4, C.iron); block(-9.5, 0.4, 0.8, 1.7);
+  for (let i = 0; i < 5; i++) { b.box(0.02, 0.22, 1.4, -9.14, 0.4 + i * 0.36, 0.4, C.black); for (let j = 0; j < 4; j++) b.box(0.03, 0.04, 0.04, -9.12, 0.4 + i * 0.36, -0.1 + j * 0.3, (i + j) % 3 ? '#3fd07a' : '#ffd43b', { basic: true }); }
+  b.box(0.9, 1.1, 0.26, -6.4, 1.3, -1.85, C.steel); b.box(0.5, 0.06, 0.02, -6.4, 1.6, -1.71, C.black); block(-6.4, -1.8, 1, 0.4); // the wiring box
+  b.box(2.2, 0.74, 0.9, -5.2, 0.37, 1.6, C.woodDark); block(-5.2, 1.6, 2.3, 1);
+  for (const dx of [-0.6, 0.1, 0.8]) { b.box(0.6, 0.42, 0.05, -5.2 + dx, 1.05, 1.9, C.black); b.box(0.52, 0.34, 0.02, -5.2 + dx, 1.05, 1.87, '#1f2d3a', { basic: true }); }
+  b.box(0.04, 0.6, 0.8, -9.96, 1.5, 2.3, C.woodDark); for (let i = 0; i < 6; i++) b.box(0.03, 0.12, 0.04, -9.93, 1.6 - Math.floor(i / 3) * 0.25, 2.05 + (i % 3) * 0.25, C.brass);
+
+  // --- The lift lobby and the lift ----------------------------------------------------
+  b.box(1.9, 2.5, 0.12, -1.8, 1.25, -1.96, C.steel); b.box(0.9, 2.3, 0.04, -2.26, 1.15, -1.88, '#b8c0c8'); b.box(0.9, 2.3, 0.04, -1.34, 1.15, -1.88, '#aeb6be');
+  b.box(0.14, 0.24, 0.04, -0.62, 1.2, -1.9, C.black); // the pad by its door
+  b.box(1.9, 2.5, 0.12, -1.8, UP + 1.25, -2.06, C.steel); b.box(0.9, 2.3, 0.04, -2.26, UP + 1.15, -2.14, '#b8c0c8'); b.box(0.9, 2.3, 0.04, -1.34, UP + 1.15, -2.14, '#aeb6be');
+  const liftLamp = [0, UP].map((y) => { const m = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.12, 0.03), lampOff); m.position.set(-1.8, y + 2.62, y ? -2.16 : -1.86); scene.add(m); return m; });
+  b.box(0.06, 1.2, 0.7, 3.44, 1.6, 0.4, C.navy); b.box(0.02, 0.2, 0.5, 3.4, 1.9, 0.4, C.gold, { basic: true });
+
+  // --- The hall: the floor, the case, the rope barrier downstairs ------------------------
+  for (let i = 0; i <= 4; i++) { b.box(VOID[1] - VOID[0], 0.008, 0.05, 0, 0.005, VOID[2] + i * (VOID[3] - VOID[2]) / 4, C.marble2); b.box(0.05, 0.008, VOID[3] - VOID[2], VOID[0] + i * (VOID[1] - VOID[0]) / 4, 0.005, (VOID[2] + VOID[3]) / 2, C.marble2); }
+  const mid = cellAt(2, 2);
+  b.box(1.0, 1.0, 1.0, mid.x, 0.5, mid.z, C.navy2); b.box(1.1, 0.06, 1.1, mid.x, 1.03, mid.z, C.gold); b.box(0.5, 0.08, 0.5, mid.x, 1.1, mid.z, '#5a2a30');
+  block(mid.x, mid.z, 1.2, 1.2, on1);
+  const glassMat = new THREE.MeshLambertMaterial({ color: C.glass, transparent: true, opacity: 0.28, depthWrite: false });
+  const glass = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.7, 0.9), glassMat);
+  glass.position.set(mid.x, 1.41, mid.z);
+  const hole = new THREE.Mesh(new THREE.RingGeometry(0.16, 0.2, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffffff' }));
+  hole.position.set(mid.x, 1.77, mid.z);
+  const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.13), new THREE.MeshBasicMaterial({ color: '#bfe9ff' }));
+  gem.scale.y = 1.3; gem.position.set(mid.x, 1.33, mid.z);
+  const pouch = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 8), new THREE.MeshLambertMaterial({ color: '#6b5a3a' }));
+  pouch.scale.y = 0.75; pouch.position.set(mid.x, 1.22, mid.z);
+  const scroll = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.5), new THREE.MeshBasicMaterial({ map: canvasTex(192, 320, drawScroll), side: THREE.DoubleSide }));
+  scroll.position.set(mid.x, 1.42, mid.z - 0.3);
+  const caseLamp = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.03, 1.12), lampOff);
+  caseLamp.position.set(mid.x, 1.075, mid.z);
+  scene.add(glass, hole, gem, pouch, scroll, caseLamp);
+  // Downstairs the case is fenced off: posts, a rope, a floor that would shout.
+  const fence = [-3, 3, -11, -5];
+  for (const [x, z] of [[fence[0], fence[2]], [fence[1], fence[2]], [fence[0], fence[3]], [fence[1], fence[3]], [0, fence[2]], [0, fence[3]], [fence[0], -8], [fence[1], -8]]) b.add(new THREE.CylinderGeometry(0.04, 0.07, 0.95, 10), C.brass, x, 0.475, z);
+  b.box(6, 0.04, 0.04, 0, 0.86, fence[2], C.carpet); b.box(6, 0.04, 0.04, 0, 0.86, fence[3], C.carpet); b.box(0.04, 0.04, 6, fence[0], 0.86, -8, C.carpet); b.box(0.04, 0.04, 6, fence[1], 0.86, -8, C.carpet);
+  block(0, fence[2], 6.2, 0.3, on1); block(0, fence[3], 6.2, 0.3, on1); block(fence[0], -8, 0.3, 6.2, on1); block(fence[1], -8, 0.3, 6.2, on1);
+  b.add(new THREE.CylinderGeometry(0.3, 0.2, 1.1, 14), '#2f5d8a', -6.2, 0.55, -3); block(-6.2, -3, 0.7, 0.7, on1);
+  b.box(0.6, 1.9, 0.5, 6.2, 0.95, -12.9, C.steel); b.add(new THREE.SphereGeometry(0.2, 10, 8), C.steel, 6.2, 2.05, -12.9); block(6.2, -12.9, 0.7, 0.6, on1);
+  for (const x of [-5, 5]) b.box(0.06, 5.5, 1.6, x < 0 ? -6.93 : 6.93, 3.6, -8, C.navy2); // long banners
+  for (const x of [-6.9, 6.9]) b.add(new THREE.OctahedronGeometry(0.4), '#bfe9ff', x * 0.995, 4.4, -8, { basic: true, sy: 1.3, sx: 0.2 });
+
+  // --- Upstairs: the balcony ring, its rail, the ceiling rail -------------------------------
+  const slab = (x1, x2, z1, z2) => { b.box(x2 - x1, 0.16, z2 - z1, (x1 + x2) / 2, UP - 0.08, (z1 + z2) / 2, C.marble); };
+  slab(-7, 7, VOID[3], -2); slab(-7, 7, -14, VOID[2]); slab(-7, VOID[0], VOID[2], VOID[3]); slab(VOID[1], 7, VOID[2], VOID[3]);
+  const railMat = C.brass;
+  for (const [x, z, sx, sz] of [[0, VOID[3], VOID[1] - VOID[0], 0.06], [0, VOID[2], VOID[1] - VOID[0], 0.06], [VOID[0], (VOID[2] + VOID[3]) / 2, 0.06, VOID[3] - VOID[2]], [VOID[1], (VOID[2] + VOID[3]) / 2, 0.06, VOID[3] - VOID[2]]]) {
+    b.box(sx, 0.06, sz, x, UP + 1.0, z, railMat);
+    b.box(Math.max(sx, 0.02), 0.9, Math.max(sz, 0.02), x, UP + 0.5, z, '#dff1f7', { basic: false });
+    block(x, z, Math.max(sx, 0.3), Math.max(sz, 0.3), on2);
+  }
+  b.box(0.14, 0.2, 0.14, 0, UP + 1.05, VOID[3], C.iron); // the hook on the rail
+  b.box(0.12, 0.12, VOID[3] - VOID[2] + 1, 0, H2 - 0.3, (VOID[2] + VOID[3]) / 2, C.iron); b.box(VOID[1] - VOID[0], 0.12, 0.12, 0, H2 - 0.3, mid.z, C.iron); // the ceiling rails
+  b.box(1.4, 1.5, 0.2, 2.6, UP + 1.3, -13.86, C.steel); for (let i = 0; i < 6; i++) b.box(0.12, 0.3, 0.04, 2.1 + i * 0.2, UP + 1.3, -13.74, C.black); // the breaker panel
+  b.box(0.5, 2.2, 1.2, 6.72, UP + 1.1, -8, C.woodDark); b.box(0.02, 2.0, 0.5, 6.46, UP + 1.1, -8.3, C.wood); b.box(0.02, 2.0, 0.5, 6.46, UP + 1.1, -7.7, C.wood); // the gondola closet
+  b.box(0.04, 0.3, 0.22, -6.94, UP + 1.25, -9.4, C.black); for (let i = 0; i < 4; i++) b.box(0.02, 0.05, 0.05, -6.91, UP + 1.3 - Math.floor(i / 2) * 0.1, -9.45 + (i % 2) * 0.1, C.gold, { basic: true }); // the keypad by the curator's door
+  b.add(new THREE.CylinderGeometry(0.04, 0.04, 1.1, 8), C.brass, -6.2, UP + 0.55, -13.2); b.add(new THREE.CylinderGeometry(0.07, 0.05, 0.6, 10), C.brass, -6.2, UP + 1.2, -13.2, { rx: 1.1 });
+  // --- Upstairs: the curator's room ------------------------------------------------------------
+  b.box(0.03, 1.5, 1.1, -12.96, UP + 1.6, -8, C.navy2); b.add(new THREE.OctahedronGeometry(0.2), '#bfe9ff', -12.92, UP + 1.8, -8, { basic: true, sy: 1.3, sx: 0.3 });
+  b.box(1.3, 0.8, 0.7, -10, UP + 0.4, -5.6, C.woodDark); block(-10, -5.6, 1.4, 0.8, () => state.level !== 2);
+  b.box(0.5, 0.04, 0.3, -10, UP + 0.84, -5.6, C.brass); b.box(0.03, 0.4, 0.03, -10, UP + 1.05, -5.6, C.brass); b.box(0.6, 0.02, 0.03, -10, UP + 1.24, -5.6, C.brass);
+  for (const sx of [-1, 1]) b.add(new THREE.CylinderGeometry(0.11, 0.11, 0.02, 14), C.brass, -10 + sx * 0.28, UP + 1.05, -5.6);
+  b.box(1.8, 0.78, 0.8, -10, UP + 0.39, -10.4, C.wood); block(-10, -10.4, 1.9, 0.9, () => state.level !== 2);
+  b.box(0.4, 0.02, 0.3, -10.3, UP + 0.8, -10.4, C.paper); b.add(new THREE.CylinderGeometry(0.03, 0.03, 0.3, 8), C.brass, -9.5, UP + 0.93, -10.4); b.add(new THREE.ConeGeometry(0.14, 0.16, 12), '#2f5d3a', -9.5, UP + 1.12, -10.4);
+  b.box(0.5, 0.8, 0.4, -7.6, UP + 0.4, -5.5, C.woodDark); b.add(new THREE.TorusGeometry(0.07, 0.015, 6, 16), C.brass, -7.6, UP + 0.86, -5.5, { rx: Math.PI / 2 });
+  b.box(3, 0.01, 2.2, -10, UP + 0.006, -8, C.carpet);
+  // --- The loading dock -------------------------------------------------------------------------
+  b.box(1.2, 0.14, 1.2, 5.2, 0.07, -1, C.wood); b.box(1.0, 0.7, 1.0, 5.2, 0.49, -1, '#b88a55'); block(5.2, -1, 1.3, 1.3);
+  b.box(0.2, 0.36, 0.05, 9.9, 1.3, 2.2, C.black); b.box(0.14, 0.08, 0.02, 9.87, 1.42, 2.2, '#ff7b6b', { basic: true }); // the keypad by the shutter
+  const shutter = new THREE.Mesh(new THREE.BoxGeometry(0.08, 3, 3.4), new THREE.MeshLambertMaterial({ color: '#9aa3ad' }));
+  shutter.position.set(9.9, 1.5, 0.2);
+  scene.add(shutter);
+  const night = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 3), new THREE.MeshBasicMaterial({ color: '#1a2748' }));
+  night.position.set(9.99, 1.5, 0.2); night.rotation.y = -Math.PI / 2;
+  scene.add(night);
+  b.flush(scene);
+
+  // --- What moves ---------------------------------------------------------------------------------
+  // The guard's torch along the corridor.
+  const torch = new THREE.Group();
+  const spot = new THREE.Mesh(new THREE.CircleGeometry(1.6, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#fff3b0', transparent: true, opacity: 0.5, depthWrite: false }));
+  spot.position.y = 0.02; spot.scale.z = 1.9;
+  const man = new THREE.Mesh(new THREE.CapsuleGeometry(0.22, 0.9, 4, 10), new THREE.MeshLambertMaterial({ color: '#27324a' }));
+  man.position.set(0, 0.75, -2.2);
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.22, 0.12, 12), new THREE.MeshLambertMaterial({ color: '#141a2e' }));
+  cap.position.set(0, 1.48, -2.2);
+  torch.add(spot, man, cap);
+  torch.position.set(0, 0, 6);
+  scene.add(torch);
+  // The beams: six red lines over the hall, seen once smoke is in the air.
+  const beamMat = new THREE.MeshBasicMaterial({ color: '#ff3b3b', transparent: true, opacity: 0.85 });
+  const beamMeshes = Array.from({ length: 6 }, () => { const m = new THREE.Mesh(new THREE.BoxGeometry(1, 0.03, 0.03), beamMat); m.visible = false; scene.add(m); return m; });
+  const haze = new THREE.Mesh(new THREE.BoxGeometry(VOID[1] - VOID[0], 2.6, VOID[3] - VOID[2]), new THREE.MeshBasicMaterial({ color: '#cfd6e6', transparent: true, opacity: 0.07, depthWrite: false }));
+  haze.position.set(0, 3.2, (VOID[2] + VOID[3]) / 2);
+  haze.visible = false;
+  scene.add(haze);
+  // The marks on the hall floor, seen from the balcony only: four tiles of sixteen, numbered by dots.
+  const marks = Array.from({ length: 4 }, (_, i) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.9).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: canvasTex(96, 96, (g) => { g.fillStyle = C.gold; g.beginPath(); g.arc(48, 48, 44, 0, 7); g.fill(); g.fillStyle = C.navy2; for (let k = 0; k <= i; k++) { g.beginPath(); g.arc(48 + (k - i / 2) * 20, 48, 8, 0, 7); g.fill(); } }), transparent: true }));
+    m.visible = false;
+    scene.add(m);
+    return m;
+  });
+  // The rope from the ceiling rail down to whoever hangs on it.
+  const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 1, 6), new THREE.MeshBasicMaterial({ color: '#d8d2c0' }));
+  const trolley = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.16, 0.3), new THREE.MeshLambertMaterial({ color: C.iron }));
+  rope.visible = trolley.visible = false;
+  scene.add(rope, trolley);
+  const switches = Array.from({ length: 6 }, (_, i) => { const m = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.12, 0.06), lampOn); m.position.set(2.1 + i * 0.2, UP + 1.36, -13.7); scene.add(m); return m; });
+
+  const zoneOf = (x, z) => {
+    if (state.level === 2 || state.hang) return x < -7 ? 'curator' : 'hall';
+    return Object.keys(ZONES).find((k) => { const [x1, x2, z1, z2] = ZONES[k]; return k !== 'curator' && x >= x1 && x <= x2 && z >= z1 && z <= z2; }) || 'corridor';
+  };
+  let mine = 'front', shutterA = 0, tt = 0;
+  function tick(dt, pos) {
+    tt += dt;
+    if (pos) {
+      mine = zoneOf(pos.x, pos.z);
+      for (const [k, lid] of Object.entries(lids)) lid.visible = k !== mine;
+    }
+    const k = Math.min(1, dt * 4);
+    for (const d of doors) {
+      d.a += ((state.open[d.name] ? 1 : 0) - d.a) * k;
+      d.hinge.rotation.y = d.along ? d.a * 1.5 : -d.a * 1.5;
+      d.lamp.material = state.open[d.name] ? lampOn : lampOff;
+    }
+    torch.visible = state.guard != null;
+    if (state.guard != null) { torch.position.x = state.guard; spot.material.opacity = state.dark ? 0.06 : 0.5; }
+    liftLamp[0].material = state.lift === 1 ? lampOn : lampOff;
+    liftLamp[1].material = state.lift === 2 ? lampOn : lampOff;
+    const show = state.smoke;
+    haze.visible = show;
+    beamMeshes.forEach((m, i) => {
+      const bm = state.beams[i];
+      m.visible = !!bm && show;
+      if (!m.visible) return;
+      const row = bm.line[0] === 'r', c = cellAt(row ? 2 : +bm.line[1], row ? +bm.line[1] : 2);
+      m.position.set(row ? 0 : c.x, beamY(bm.h), row ? c.z : (VOID[2] + VOID[3]) / 2);
+      m.scale.set(row ? 14 : 1, 1, row ? 1 : 12);
+    });
+    marks.forEach((m, i) => {
+      const c = state.cells?.[i];
+      m.visible = c != null && state.level === 2;
+      if (m.visible) m.position.set(VOID[0] + (VOID[1] - VOID[0]) / 4 * ((c % 4) + 0.5), 0.02, VOID[2] + (VOID[3] - VOID[2]) / 4 * (Math.floor(c / 4) + 0.5));
+    });
+    const hg = state.rope;
+    rope.visible = trolley.visible = !!hg;
+    if (hg) {
+      const c = cellAt(hg.x, hg.z), y = hangY(hg.h) + 1.2, top = H2 - 0.4;
+      trolley.position.set(c.x, top, c.z);
+      rope.position.set(c.x, (top + y) / 2, c.z);
+      rope.scale.y = Math.max(0.1, top - y);
+    }
+    hole.visible = !!state.cut;
+    gem.visible = !!state.gem; gem.rotation.y = tt;
+    pouch.visible = !!state.pouch; scroll.visible = !!state.scroll;
+    caseLamp.material = state.calm === true || state.lured === true ? lampOn : lampOff;
+    switches.forEach((m, i) => { m.material = state.switches?.[i] === false ? lampOff : lampOn; m.position.y = UP + (state.switches?.[i] === false ? 1.24 : 1.36); });
+    shutterA += ((state.shutter ? 1 : 0) - shutterA) * Math.min(1, dt * 1.2);
+    shutter.position.y = 1.5 + shutterA * 2.9;
+    mask.visible = !state.masked;
+  }
+  tick(1, { x: 0, z: 17 });
+
+  // While I hang, I stay in my cell: a cage round each cell, on only for the one I am in.
+  for (let cx = 0; cx < GRID; cx++) for (let cz = 0; cz < GRID; cz++) {
+    const c = cellAt(cx, cz), here = () => !(state.hang && state.hang.x === cx && state.hang.z === cz);
+    block(c.x, c.z - 0.55, 1.4, 0.3, here); block(c.x, c.z + 0.55, 1.4, 0.3, here); block(c.x - 0.55, c.z, 0.3, 1.4, here); block(c.x + 0.55, c.z, 0.3, 1.4, here);
+  }
+  const clerk = { x: L.desk.x, z: L.desk.z, ry: -Math.PI / 2 };
+  return {
+    scene, products: [], colliders, turntable: null, room: ROOM, exit: EXIT, seats: [],
+    camBlocked: (x, z) => { const [x1, x2, z1, z2] = ZONES[mine]; return x < x1 + 0.3 || x > x2 - 0.3 || z < z1 + 0.3 || z > z2 - 0.3; },
+    floorAt: (x, z) => (state.hang ? hangY(state.hang.h) : state.level === 2 && z < -2 ? UP : 0),
+    clerk, stations: { visitors: [] }, tick,
+    escape: { layout: L, set(next) { Object.assign(state, next); }, get state() { return state; } },
+  };
+}

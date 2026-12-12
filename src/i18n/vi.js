@@ -1861,6 +1861,7 @@ export const VI = {
   "escape.hongdae.title": "Buổi diễn cuối cùng",
   "escape.seongsu.title": "Đêm trước ngày khai trương pop-up",
   "escape.gangnam.title": "Phòng tranh Gangnam",
+  "escape.jewel.title": "Vầng Trăng Seoul",
   "ledger.screenGolf": "Golf màn hình",
   "golf.open": "Golf màn hình",
   "golf.title": "Modu Screen Golf",

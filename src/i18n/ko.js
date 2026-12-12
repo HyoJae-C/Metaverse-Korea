@@ -1864,6 +1864,7 @@ export const KO = {
   "escape.hongdae.title": "마지막 공연",
   "escape.seongsu.title": "팝업 오픈 전야",
   "escape.gangnam.title": "강남 갤러리",
+  "escape.jewel.title": "서울의 달",
   "ledger.screenGolf": "스크린골프",
   "golf.open": "스크린골프",
   "golf.title": "모두 스크린골프",

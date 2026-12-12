@@ -31,6 +31,13 @@ function seongsuWords(lang) {
   const get = (x) => import(`../i18n/escape/seongsu/${x}.js`).then((m) => m.default, () => ({}));
   return Promise.all([get('en'), l !== 'en' && SEONGSU_LANGS.includes(l) ? get(l) : null]).then(([en, mine]) => (mine ? { en, [l]: mine } : { en }));
 }
+// The second Gangnam room's words, the same way.
+const JEWEL_LANGS = SEONGSU_LANGS;
+function jewelWords(lang) {
+  const l = lang === 'zht' ? 'zh' : lang;
+  const get = (x) => import(`../i18n/escape/jewel/${x}.js`).then((m) => m.default, () => ({}));
+  return Promise.all([get('en'), l !== 'en' && JEWEL_LANGS.includes(l) ? get(l) : null]).then(([en, mine]) => (mine ? { en, [l]: mine } : { en }));
+}
 // The rooms: the store each is in and its keepsake. Any room but the first
 // also has load(): () => import() of its own part, { rules, createUi }
 // (rules: see LocalRoomEscape; createUi: see roomApi in game/escape-room.js),
@@ -41,6 +48,7 @@ export const ESCAPE_ROOMS = {
   hongdae: { store: 'hongdae-club-escape', item: 'escape-hongdae-setlist', load: () => Promise.all([import('./escape-hongdae-rules.js'), import('../game/escape-hongdae-ui.js'), import('../i18n/escape/hongdae.js')]).then(([a, b, c]) => ({ rules: a.rules, createUi: b.createUi, strings: c.strings })) },
   seongsu: { store: 'seongsu-popup-escape', item: 'escape-golden-bori', load: () => Promise.all([import('./escape-seongsu-rules.js'), import('../game/escape-seongsu-ui.js')]).then(([a, b]) => ({ rules: a.rules, createUi: b.createUi, strings: seongsuWords })) },
   gangnam: { store: 'gangnam-gallery-escape', item: 'escape-gangnam-frame', load: () => Promise.all([import('./escape-gangnam-rules.js'), import('../game/escape-gangnam-ui.js'), import('../i18n/escape/gangnam.js')]).then(([a, b, c]) => ({ rules: a.rules, createUi: b.createUi, strings: c.strings })) },
+  jewel: { store: 'gangnam-gallery-jewel', item: 'escape-jewel-case', load: () => Promise.all([import('./escape-jewel-rules.js'), import('../game/escape-jewel-ui.js')]).then(([a, b]) => ({ rules: a.rules, createUi: b.createUi, strings: jewelWords })) },
 };
 export const PUZZLES = 10;
 export const NEED = [0, 1, 2, 4, 4, 4, 4, 56, 64, 384];

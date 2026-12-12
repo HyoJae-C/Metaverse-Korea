@@ -172,7 +172,7 @@ export function createEscapeRoom(game) {
   const setDots = () => { dots.replaceChildren(); for (let i = 0; i < P(); i++) dots.append(el('i')); };
   setDots();
   let keeper = null, st = null, runId = null, offset = 0, busy = false;
-  let pollTimer = 0, clockTimer = 0, view = null, deskSig = '', lastDone = -1, lastState = null, lastOpen = null, netKey = null;
+  let pollTimer = 0, pollEvery = POLL_MS, clockTimer = 0, view = null, deskSig = '', lastDone = -1, lastState = null, lastOpen = null, netKey = null;
   const pulled = [0, 0]; // (my own pulls, shown at once)
   const seen = new Set(); // (things looked at closely this visit)
   let pending = false; // (another room's part is still on its way)
@@ -242,7 +242,7 @@ export function createEscapeRoom(game) {
     if (go) box.append(el('h1', null, t('escape.intro.go')), el('h2', null, '⏱ ' + clockText(Math.max(0, leftMs()))));
     else {
       const facts = el('div', 'facts');
-      facts.append(el('span', null, `⏱ ${st?.mins || RULES?.mins || ESCAPE.mins}:00`), el('span', null, `🧩 ${P()}`), el('span', null, `👥 1–${ESCAPE.max}`));
+      facts.append(el('span', null, `⏱ ${st?.mins || RULES?.mins || ESCAPE.mins}:00`), el('span', null, `🧩 ${P()}`), el('span', null, `👥 ${RULES?.minTeam || 1}–${ESCAPE.max}`));
       if (RULES?.fire) facts.append(el('span', null, '🔥'.repeat(RULES.fire)));
       // (No button to wait on: a friend may be waiting. It loads, then goes; a tap skips.)
       const bar = el('div', 'bar');
@@ -409,7 +409,11 @@ export function createEscapeRoom(game) {
   }
   function schedule() {
     const want = inside() && (run()?.state === 'lobby' || run()?.state === 'playing' || view?.kind === 'desk');
-    if (want && !pollTimer) pollTimer = setInterval(() => { if (!busy) refresh(); }, POLL_MS);
+    // (a room may ask to be told sooner while two people work on one thing: X.pollMs)
+    const every = (playing() && X?.pollMs?.(run())) || POLL_MS;
+    if (pollTimer && every !== pollEvery) { clearInterval(pollTimer); pollTimer = 0; }
+    pollEvery = every;
+    if (want && !pollTimer) pollTimer = setInterval(() => { if (!busy) refresh(); }, every);
     if (!want && pollTimer) { clearInterval(pollTimer); pollTimer = 0; }
     if (playing() && !clockTimer) clockTimer = setInterval(() => { drawHud(); dress(); if (leftMs() < -1500 && !busy) refresh(); }, 250);
     if (!playing() && clockTimer) { clearInterval(clockTimer); clockTimer = 0; }
@@ -438,7 +442,7 @@ export function createEscapeRoom(game) {
     const r = run();
     if (!st.open && !game.isOp?.()) { panel.append(hint(t('escape.soon'))); return; }
     const facts = el('div', 'esc-facts');
-    facts.append(el('span', null, '👥 1–4'), el('span', null, '⏱ ' + t('escape.mins', { n: st.mins })), el('span', null, '💰 ' + won(st.fee)));
+    facts.append(el('span', null, `👥 ${RULES?.minTeam || 1}–4`), el('span', null, '⏱ ' + t('escape.mins', { n: st.mins })), el('span', null, '💰 ' + won(st.fee)));
     if (st.best_ms != null) facts.append(el('span', null, '🏁 ' + clockText(st.best_ms)));
     if (st.cleared) facts.append(el('span', null, '📜 ✓'));
     if (!r || r.state === 'clear' || r.state === 'fail' || r.state === 'void') {
@@ -482,11 +486,13 @@ export function createEscapeRoom(game) {
   async function pay(how) {
     const r = run();
     if (!r || busy) return;
+    // A room for a team only (rules.minTeam; the server says the same: status 'team'). Operators may walk one through alone on this device.
+    if (how === 'begin' && (RULES?.minTeam || 1) > (r.names?.length || 1) && !game.isOp?.()) { game.toast(t(tk('team'))); return; }
     if (st.fee > game.wallet.coins) { game.toast(errText('poor')); return; }
     const k = store();
     if (k.shared && game.wallet.askSpend && !game.wallet.askSpend(st.fee, note)) return;
     const d = await call((kk) => kk[how](newOpId(), r.id, note));
-    if (d.error) { game.toast(d.error === 'poor' && d.who ? t('escape.err.poorWho', { name: d.who }) : errText(d.error)); refresh(); return; }
+    if (d.error) { game.toast(d.error === 'team' ? t(tk('team')) : d.error === 'poor' && d.who ? t('escape.err.poorWho', { name: d.who }) : errText(d.error)); refresh(); return; }
     game.refreshWallet?.();
     game.sfx?.door?.();
     close();
@@ -661,7 +667,7 @@ export function createEscapeRoom(game) {
         ok.disabled = false;
         if (d.error === 'wait') { game.toast(t('escape.wait', { n: Math.ceil((d.wait_ms || 1000) / 1000) })); return; }
         if (d.error) { oops(d.error); await refresh(); if (view?.kind === 'prop') drawProp(); return; }
-        if (d.right) { game.sfx?.reveal?.(); if (view) view.dial = null; if (k === 3) game.toast(t('escape.got.' + k) + ' ' + t('escape.checkBag')); refresh(); return; }
+        if (d.right) { game.sfx?.reveal?.(); if (view) view.dial = null; if (!X && k === 3) game.toast(t('escape.got.' + k) + ' ' + t('escape.checkBag')); refresh(); return; }
         game.sfx?.bump?.();
         read.classList.remove('bad');
         void read.offsetWidth;
@@ -694,7 +700,7 @@ export function createEscapeRoom(game) {
       ok.disabled = typed.length < min;
       if (d.error === 'wait') { game.toast(t('escape.wait', { n: Math.ceil((d.wait_ms || 1000) / 1000) })); return; }
       if (d.error) { oops(d.error); await refresh(); if (view?.kind === 'prop') { view.typing = false; drawProp(); } return; }
-      if (d.right) { game.sfx?.reveal?.(); if (view) view.typing = false; if (k === 9) close(); if (k === 3 || k === 4) game.toast(t('escape.got.' + k) + ' ' + t('escape.checkBag')); refresh(); return; }
+      if (d.right) { game.sfx?.reveal?.(); if (view) view.typing = false; if (!X && k === 9) close(); if (!X && (k === 3 || k === 4)) game.toast(t('escape.got.' + k) + ' ' + t('escape.checkBag')); refresh(); return; }
       game.sfx?.bump?.();
       read.classList.remove('bad');
       void read.offsetWidth;
@@ -1201,7 +1207,7 @@ export function createEscapeRoom(game) {
       return inspect(p, L);
     }
     if (p.z < L.walls[0] && near(p, { x: 0, z: L.walls[0] }, 1.5)) return { key: 'esc-exit', label: '🚪 ' + t('escape.exit'), run: askQuit }; // (the door shut behind me)
-    if (X) return X.action?.(p, r, L) || inspect(p, L);
+    if (X) return X.action?.(p, r, L) || (X.ownInspect ? null : inspect(p, L)); // (ownInspect: a room on two floors picks its own things)
     if (!unlocked(r) && p.z > L.walls[1] && near(p, { x: 0, z: L.walls[1] }, 2.2)) {
       return has(r.done, 2) ? { key: 'esc-unlock', label: '🗝️ ' + t('escape.useKey'), run: useKey }
         : { key: 'esc-door1', label: '🔒 ' + t('escape.locked'), run: () => game.toast(t('escape.needKey')) };
@@ -1284,6 +1290,10 @@ export function createEscapeRoom(game) {
       return d;
     },
     refresh, close, toast: (m) => game.toast(m),
+    now: () => Date.now() + offset, // (the server's clock)
+    inspect: (p, ok) => { const L = room()?.layout; return L ? inspect(p, { ...L, props: L.props.filter(ok) }) : null; }, // (the nearest thing of those that pass)
+    show: (q) => showProp(q), // (look into a thing that is not on the floor plan: { id, x, z })
+    isOp: () => !!game.isOp?.(),
     redraw() { if (view?.kind === 'prop') drawProp(); else if (view?.kind === 'bag') showBag(); },
     typing(on) { if (view) view.typing = !!on; }, // (true: the panel is not redrawn under the player's hands)
     viewing: () => view?.q?.id || view?.kind || null,
@@ -1350,6 +1360,7 @@ export function createEscapeRoom(game) {
     get state() { return st; },
     get layout() { return room()?.layout || null; },
     get viewing() { return view?.q?.id || view?.kind || null; },
+    get ui() { return X; }, // (tests: the room's own part)
     refresh,
     showProp, pull,
     // The game's bag button: in a game it opens what the team has found

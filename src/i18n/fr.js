@@ -1861,6 +1861,7 @@ export const FR = {
   "escape.hongdae.title": "Le dernier concert",
   "escape.seongsu.title": "La veille du pop-up",
   "escape.gangnam.title": "Galerie de Gangnam",
+  "escape.jewel.title": "La Lune de Séoul",
   "ledger.screenGolf": "Golf sur écran",
   "golf.open": "Golf sur écran",
   "golf.title": "Modu Screen Golf",

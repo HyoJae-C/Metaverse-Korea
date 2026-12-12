@@ -1853,6 +1853,7 @@ export const PT = {
   "escape.hongdae.title": "O último show",
   "escape.seongsu.title": "A noite antes do pop-up",
   "escape.gangnam.title": "Galeria de Gangnam",
+  "escape.jewel.title": "A Lua de Seul",
   "ledger.screenGolf": "Golfe de tela",
   "golf.open": "Golfe de tela",
   "golf.title": "Modu Screen Golf",

@@ -1864,6 +1864,7 @@ export const JA = {
   "escape.hongdae.title": "ラストショー",
   "escape.seongsu.title": "ポップアップ前夜",
   "escape.gangnam.title": "江南ギャラリー",
+  "escape.jewel.title": "ソウルの月",
   "ledger.screenGolf": "スクリーンゴルフ",
   "golf.open": "スクリーンゴルフ",
   "golf.title": "モドゥ スクリーンゴルフ",
