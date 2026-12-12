@@ -96,6 +96,7 @@ export default {
   "escape.jewel.ui.cuffed": "Clic. Les menottes sont passées.",
   "escape.jewel.failText": "La police est arrivée la première. Réessaie au comptoir : chaque partie a de nouvelles réponses.",
   "escape.jewel.ui.signal": "SIGNAL (s'affiche sur les écrans de ton équipe)",
+  "escape.jewel.ui.fromStart": "Depuis le début",
   "escape.jewel.ui.book0": "Marques du personnel. Chaque marque vaut une forme.",
   "escape.jewel.ui.book2": "Boucle caméra : les câbles dans cet ordre. Et un code dont deux chiffres sont effacés.",
   "escape.jewel.ui.masked": "X = illisible d'ici",

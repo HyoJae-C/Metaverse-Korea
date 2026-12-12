@@ -96,6 +96,7 @@ export default {
   "escape.jewel.ui.cuffed": "Clic. Las esposas están puestas.",
   "escape.jewel.failText": "La policía llegó antes. Inténtalo de nuevo en el mostrador: cada partida tiene respuestas nuevas.",
   "escape.jewel.ui.signal": "SEÑAL (sale en las pantallas de tu equipo)",
+  "escape.jewel.ui.fromStart": "Desde el principio",
   "escape.jewel.ui.book0": "Marcas del personal. Cada marca equivale a una figura.",
   "escape.jewel.ui.book2": "Bucle de cámara: los cables en este orden. Y un código con dos dígitos borrados.",
   "escape.jewel.ui.masked": "X = no se lee desde aquí",

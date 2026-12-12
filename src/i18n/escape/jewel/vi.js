@@ -96,6 +96,7 @@ export default {
   "escape.jewel.ui.cuffed": "Tách. Còng tay đã khóa.",
   "escape.jewel.failText": "Cảnh sát đã đến trước. Hãy thử lại ở quầy: mỗi ván có đáp án mới.",
   "escape.jewel.ui.signal": "TÍN HIỆU (hiện trên màn hình đồng đội)",
+  "escape.jewel.ui.fromStart": "Lại từ đầu",
   "escape.jewel.ui.book0": "Ký hiệu nhân viên. Mỗi ký hiệu ứng với một hình.",
   "escape.jewel.ui.book2": "Nối camera: cáp theo thứ tự này. Và một mã bị xóa mất hai chữ số.",
   "escape.jewel.ui.masked": "X = từ đây không đọc được",

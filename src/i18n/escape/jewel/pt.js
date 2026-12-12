@@ -96,6 +96,7 @@ export default {
   "escape.jewel.ui.cuffed": "Clique. As algemas foram postas.",
   "escape.jewel.failText": "A polícia chegou primeiro. Tente de novo no balcão: cada partida tem respostas novas.",
   "escape.jewel.ui.signal": "SINAL (aparece nas telas da sua equipe)",
+  "escape.jewel.ui.fromStart": "Do começo",
   "escape.jewel.ui.book0": "Marcas dos funcionários. Cada marca vale uma forma.",
   "escape.jewel.ui.book2": "Loop da câmera: os cabos nesta ordem. E um código com dois dígitos apagados.",
   "escape.jewel.ui.masked": "X = não dá para ler daqui",

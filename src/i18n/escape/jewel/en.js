@@ -96,6 +96,7 @@ export default {
   "escape.jewel.ui.cuffed": "Click. The handcuffs are on.",
   "escape.jewel.failText": "The police got there first. Try again from the desk: every game has new answers.",
   "escape.jewel.ui.signal": "SIGNAL (shown on your team's screens)",
+  "escape.jewel.ui.fromStart": "From the start",
   "escape.jewel.ui.book0": "Staff marks. Each mark stands for a shape.",
   "escape.jewel.ui.book2": "Camera loop: the cables in this order. And a code with two digits rubbed out.",
   "escape.jewel.ui.masked": "X = can't be read from here",

@@ -111,7 +111,7 @@ export function createUi(api) {
   // What a signal looks like ('a:u' an arrow, 'd:7' a digit, 's:2' a shape, 'g:5' a mark, 'c:11' a floor tile, 'l:r2' a line, 'k:red' a wire, 'x:B' a letter).
   function sigNode(v, big = false) {
     const [kind, x] = String(v).split(':');
-    if (kind === 'a') return document.createTextNode({ u: '⬆', r: '➡', d: '⬇', l: '⬅', dn: '⤓', st: '✋', go: '🟢', no: '🔴' }[x] || '?');
+    if (kind === 'a') return document.createTextNode({ u: '⬆', r: '➡', d: '⬇', l: '⬅', dn: '⤓', st: '✋', go: '🟢', no: '🔴', re: '↩️ ' + T('ui.fromStart') }[x] || '?');
     if (kind === 's') return document.createTextNode(SHAPE[+x] || '?');
     if (kind === 'g') return glyph(+x, big ? 72 : 30, big ? '#1c2540' : '#fff');
     if (kind === 'k') { const d = el('span'); d.style.cssText = `display:inline-block;width:${big ? 64 : 28}px;height:${big ? 64 : 28}px;border-radius:50%;background:${WIRE_COLOR[x] || '#888'};box-shadow:0 0 0 3px #000`; return d; }
@@ -145,6 +145,12 @@ export function createUi(api) {
       for (const v of SIG[kind]) { const b = button(null, '', () => send(v)); b.append(sigNode(v)); b.dataset.sig = v; r.append(b); }
       box.append(r);
     }
+    // (Yozi 2026-12-13: after a wrong signal, one that says "from the start again")
+    const again = el('div', 'jw-row'), b = button(null, '', () => send('a:re'));
+    again.style.marginTop = '6px';
+    b.append(sigNode('a:re')); b.dataset.sig = 'a:re';
+    again.append(b);
+    box.append(again);
     return box;
   }
   // A signal that came in: large over the room for a few seconds, with a beep.

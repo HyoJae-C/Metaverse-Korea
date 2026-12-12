@@ -96,6 +96,7 @@ export default {
   "escape.jewel.ui.cuffed": "カチャ。手錠がかけられた。",
   "escape.jewel.failText": "警察のほうが早かった。カウンターでもう一度挑戦しよう。答えは毎回変わるよ。",
   "escape.jewel.ui.signal": "合図（仲間の画面に出る）",
+  "escape.jewel.ui.fromStart": "最初から",
   "escape.jewel.ui.book0": "職員の印。印ごとに図形が一つ対応している。",
   "escape.jewel.ui.book2": "カメラ接続：ケーブルはこの順。そして2桁が消えたコード。",
   "escape.jewel.ui.masked": "X = ここからは読めない数字",

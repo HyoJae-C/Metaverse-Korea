@@ -96,6 +96,7 @@ export default {
   "escape.jewel.ui.cuffed": "咔嗒。手铐铐上了。",
   "escape.jewel.failText": "警察先到了。回柜台再挑战一次吧，每一局的答案都不一样。",
   "escape.jewel.ui.signal": "信号（会显示在队友的屏幕上）",
+  "escape.jewel.ui.fromStart": "从头再来",
   "escape.jewel.ui.book0": "员工记号。每个记号对应一个图形。",
   "escape.jewel.ui.book2": "摄像头接线：按这个顺序。还有一串被抹掉两位的代码。",
   "escape.jewel.ui.masked": "X = 从这里看不清的数字",

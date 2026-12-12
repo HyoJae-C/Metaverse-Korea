@@ -96,6 +96,7 @@ export default {
   "escape.jewel.ui.cuffed": "طَق. وُضعت الأصفاد.",
   "escape.jewel.failText": "الشرطة وصلت أولاً. حاول مرة أخرى من المكتب: لكل لعبة إجابات جديدة.",
   "escape.jewel.ui.signal": "إشارة (تظهر على شاشات فريقك)",
+  "escape.jewel.ui.fromStart": "من البداية",
   "escape.jewel.ui.book0": "علامات الموظفين. كل علامة تقابل شكلًا.",
   "escape.jewel.ui.book2": "وصل الكاميرا: الكابلات بهذا الترتيب. ورمز مُحي منه رقمان.",
   "escape.jewel.ui.masked": "X = لا يُقرأ من هنا",

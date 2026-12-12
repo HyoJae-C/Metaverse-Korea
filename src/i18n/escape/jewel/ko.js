@@ -96,6 +96,7 @@ export default {
   "escape.jewel.ui.cuffed": "철컥. 수갑이 채워졌다.",
   "escape.jewel.failText": "경찰이 먼저 왔어요. 카운터에서 다시 도전하세요. 답은 매번 새로 바뀌어요.",
   "escape.jewel.ui.signal": "신호 (팀원 화면에 뜬다)",
+  "escape.jewel.ui.fromStart": "처음부터",
   "escape.jewel.ui.book0": "직원 표식. 표식마다 도형이 하나씩 짝지어져 있다.",
   "escape.jewel.ui.book2": "카메라 연결: 케이블은 이 순서. 그리고 두 자리가 지워진 코드.",
   "escape.jewel.ui.masked": "X = 여기서는 안 보이는 숫자",

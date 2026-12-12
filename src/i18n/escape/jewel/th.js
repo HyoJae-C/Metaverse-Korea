@@ -96,6 +96,7 @@ export default {
   "escape.jewel.ui.cuffed": "แกร๊ก ถูกใส่กุญแจมือแล้ว",
   "escape.jewel.failText": "ตำรวจมาถึงก่อน ลองใหม่ที่เคาน์เตอร์ได้เลย คำตอบเปลี่ยนใหม่ทุกเกม",
   "escape.jewel.ui.signal": "สัญญาณ (ขึ้นบนจอของเพื่อนร่วมทีม)",
+  "escape.jewel.ui.fromStart": "เริ่มใหม่ตั้งแต่ต้น",
   "escape.jewel.ui.book0": "สัญลักษณ์พนักงาน แต่ละตัวแทนรูปทรงหนึ่งอัน",
   "escape.jewel.ui.book2": "ต่อกล้อง: เสียบสายตามลำดับนี้ และรหัสที่เลขสองหลักเลือนหาย",
   "escape.jewel.ui.masked": "X = อ่านจากตรงนี้ไม่ได้",

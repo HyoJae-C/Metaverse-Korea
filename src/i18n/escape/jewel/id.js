@@ -96,6 +96,7 @@ export default {
   "escape.jewel.ui.cuffed": "Klik. Borgol terpasang.",
   "escape.jewel.failText": "Polisi tiba lebih dulu. Coba lagi dari meja depan: setiap permainan punya jawaban baru.",
   "escape.jewel.ui.signal": "SINYAL (muncul di layar timmu)",
+  "escape.jewel.ui.fromStart": "Dari awal",
   "escape.jewel.ui.book0": "Tanda staf. Tiap tanda mewakili satu bentuk.",
   "escape.jewel.ui.book2": "Sambungan kamera: kabel dengan urutan ini. Dan sebuah kode dengan dua angka terhapus.",
   "escape.jewel.ui.masked": "X = tidak terbaca dari sini",
