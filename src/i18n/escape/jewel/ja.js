@@ -161,7 +161,7 @@ export default {
   "escape.jewel.ui.needTiger": "まず誰かが虎の仮面をかぶらないといけない。",
   "escape.jewel.ui.vanRide": "ワゴン車に乗る",
   "escape.jewel.ui.vanIn": "ワゴン車に乗った。ここが作戦室だ。",
-  "escape.jewel.ui.goOut": "横のドアから出ろ。路地の黄色い印にワゴン車が来る。",
+  "escape.jewel.ui.goOut": "表のドアから外へ出ろ。外の黄色い印にワゴン車が来る。",
   "escape.jewel.ui.vanWait": "ワゴン車が来ている。",
   "escape.jewel.ui.getOff": "ギャラリーの前で降りる",
   "escape.jewel.ui.hidden": "影の中:懐中電灯は届かない",

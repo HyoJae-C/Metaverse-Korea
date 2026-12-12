@@ -161,7 +161,7 @@ export default {
   "escape.jewel.ui.needTiger": "Phải có người đeo mặt nạ hổ trước.",
   "escape.jewel.ui.vanRide": "Lên xe van",
   "escape.jewel.ui.vanIn": "Bạn đã lên xe van. Đây là phòng tác chiến.",
-  "escape.jewel.ui.goOut": "Ra bằng cửa hông. Xe van sẽ đến chỗ dấu vàng trong hẻm.",
+  "escape.jewel.ui.goOut": "Ra bằng cửa chính. Xe van sẽ đến chỗ dấu vàng bên ngoài.",
   "escape.jewel.ui.vanWait": "Xe van đang tới.",
   "escape.jewel.ui.getOff": "Xuống xe trước phòng tranh",
   "escape.jewel.ui.hidden": "Trong bóng tối: đèn pin không chiếu tới",

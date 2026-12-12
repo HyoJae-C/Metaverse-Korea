@@ -161,7 +161,7 @@ export default {
   "escape.jewel.ui.needTiger": "먼저 누군가 호랑이 가면을 써야 한다.",
   "escape.jewel.ui.vanRide": "승합차 타기",
   "escape.jewel.ui.vanIn": "승합차에 올랐다. 여기가 작전실이다.",
-  "escape.jewel.ui.goOut": "옆문으로 나가라. 골목의 노란 표시로 승합차가 온다.",
+  "escape.jewel.ui.goOut": "밖으로 나가라. 길가의 노란 표시로 승합차가 온다.",
   "escape.jewel.ui.vanWait": "승합차가 오고 있다.",
   "escape.jewel.ui.getOff": "갤러리 앞에서 내리기",
   "escape.jewel.ui.hidden": "그림자 속: 손전등이 안 닿는다",

@@ -161,7 +161,7 @@ export default {
   "escape.jewel.ui.needTiger": "Alguém precisa pôr a máscara de tigre primeiro.",
   "escape.jewel.ui.vanRide": "Entrar na van",
   "escape.jewel.ui.vanIn": "Você está na van. Esta é a sala de operações.",
-  "escape.jewel.ui.goOut": "Saia pela porta lateral. A van chega à marca amarela do beco.",
+  "escape.jewel.ui.goOut": "Saia pela porta da rua. A van chega à marca amarela lá fora.",
   "escape.jewel.ui.vanWait": "A van está chegando.",
   "escape.jewel.ui.getOff": "Descer em frente à galeria",
   "escape.jewel.ui.hidden": "Na sombra: a lanterna não alcança você",

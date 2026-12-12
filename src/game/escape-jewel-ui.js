@@ -11,6 +11,7 @@
 // Downloaded when you walk into the gallery's second hall, with the rules.
 import { DIRS, GRID, TOP, WEIGHTS, WAVE_MS, SWAP_MS, LURE_MS, JEWEL, WIRES, crossed, guardX, has, hhmm, ready, waveNow } from '../core/escape-jewel-rules.js';
 import { cellAt, inShade, drawScroll } from '../core/escape-jewel.js';
+import { createJewelStreet } from './escape-jewel-street.js';
 import { MODELS } from './escape-jewel-closeup.js';
 
 const STYLE = `
@@ -95,9 +96,9 @@ export function createUi(api) {
   const card = (text, small) => { const d = el('div', 'jw-card'); d.append(text instanceof Node ? text : document.createTextNode(text)); if (small) d.append(el('small', null, small)); return d; };
   const story = (k, o) => el('p', 'esc-story', T(k, o));
   const tig = (c) => c.role === 'tiger' || c.role === 'both', mag = (c) => c.role === 'magpie' || c.role === 'both';
-  let level = 1, hand = null, lastW = '', lastSig = 0, sigEl = null, sigTimer = 0, litSince = 0, catching = false, lastRun = null, suit = false, chipsEl = null, chipsT = 0, lureEnd = 0, wasLured = false, lockUntil = 0, lastRole = null, vanCalled = 0;
+  let level = 1, hand = null, lastW = '', lastSig = 0, sigEl = null, sigTimer = 0, litSince = 0, catching = false, lastRun = null, suit = false, chipsEl = null, chipsT = 0, lureEnd = 0, wasLured = false, lockUntil = 0, lastRole = null;
   let picks = { wires: [], weights: [], sw: [] }, termLog = [], termHist = [], grabUntil = 0;
-  const reset = () => { level = 1; lastRole = null; vanCalled = 0; hand = null; lastW = ''; lastSig = 0; picks = { wires: [], weights: [], sw: [] }; termLog = []; termHist = []; grabUntil = 0; lureEnd = 0; wasLured = false; lockUntil = 0; suit = false; try { suit = sessionStorage.getItem('mk.jw.suit') === String(lastRun); } catch { /* storage blocked */ } };
+  const reset = () => { level = 1; lastRole = null; boarded = false; hand = null; lastW = ''; lastSig = 0; picks = { wires: [], weights: [], sw: [] }; termLog = []; termHist = []; grabUntil = 0; lureEnd = 0; wasLured = false; lockUntil = 0; suit = false; try { suit = sessionStorage.getItem('mk.jw.suit') === String(lastRun); } catch { /* storage blocked */ } };
   // A widget that draws itself every frame for as long as it is on the page.
   const live = (node, draw) => { const loop = () => { if (!node.isConnected) return; draw(); requestAnimationFrame(loop); }; requestAnimationFrame(() => requestAnimationFrame(loop)); draw(); return node; };
   const canvas = (w, h, shown = w) => { const c = el('canvas', 'jw-cv'); c.width = w; c.height = h; c.style.width = shown + 'px'; return c; };
@@ -560,9 +561,14 @@ export function createUi(api) {
     const veil = el('div', 'jw-ride', '🚐');
     document.body.append(veil);
     game.sfx?.door?.();
-    setTimeout(() => { game.warp(at.x, at.z, inside ? -Math.PI / 2 : Math.PI); if (inside) api.toast('🚐 ' + T('ui.vanIn')); veil.classList.add('out'); }, 700);
+    setTimeout(() => { if (inside) boarded = true; game.warp(at.x, at.z, inside ? -Math.PI / 2 : Math.PI); if (inside) api.toast('🚐 ' + T('ui.vanIn')); veil.classList.add('out'); }, 700);
     setTimeout(() => { veil.remove(); riding = false; }, 1300);
   }
+  // Out on the street (the frame's X.street): until I have been in the van once this game, the street
+  // door just opens, and the van comes for me out there.
+  let boarded = false, landing = null;
+  const street = createJewelStreet(game, T, (m) => api.toast(m), (lift) => { boarded = true; landing = lift; });
+  const streetHooks = { out: (r) => !boarded && !!r?.clue && (r.clue.role === 'none' || r.clue.role === 'both') && !r.clue.gone, begin: street.begin, end: street.end, update: street.update, action: street.action };
   function action(p, r, L) {
     const c = r.clue;
     if (!c) return null;
@@ -587,11 +593,8 @@ export function createUi(api) {
         : { key: 'jw-hang', label: '📡 ' + T('ui.gaugeOpen'), run: () => api.show({ id: 'hang', x: p.x, z: p.z }) };
     }
     if (level === 1) {
-      // The alley's yellow mark: the van pulls up for whoever comes near, and takes them in.
-      if (p.x < -10) {
-        if (near(p, L.vanOut, 3.2) && !vanCalled) { vanCalled = now; api.built()?.set({ vanCome: true }); game.sfx?.door?.(); }
-        if (near(p, L.vanOut, 1.6)) return now - vanCalled < 1800 ? { key: 'jw-wait', label: '🚐 …', run: () => api.toast('🚐 ' + T('ui.vanWait')) } : { key: 'jw-ride', label: '🚐 ' + T('ui.vanRide'), run: () => rideVan(true) };
-      }
+      // The alley: once somebody wears the mask the van waits here, and takes in whoever is not in it.
+      if (p.x < -10 && c.role !== 'none' && near(p, L.vanOut, 1.8)) return { key: 'jw-ride', label: '🚐 ' + T('ui.vanRide'), run: () => rideVan(true) };
       // From inside, the van's door: it lets the tiger off at the gallery; a magpie's seat is here.
       if (p.x > 3.5 && p.z > 9 && near(p, L.doors.van, 1.6)) return T_ ? { key: 'jw-off', label: '🐯 ' + T('ui.getOff'), run: () => rideVan(false) } : { key: 'jw-van', label: '🔒 ' + api.t('escape.locked'), run: () => api.toast(T(c.role === 'none' ? 'ui.needTiger' : 'ui.vanDoor')) };
       if (T_ && !has(D, 0) && p.z > 9 && near(p, L.doors.staff, 1.5)) return { key: 'jw-staff', label: '🔒 ' + api.t('escape.locked'), run: () => api.toast(T('ui.staffDoor')) };
@@ -637,6 +640,7 @@ export function createUi(api) {
     const c = playing && r?.clue;
     chips(c || null);
     if (!c) hiding(false);
+    if (c && landing) { const lift = landing, L = api.layout(); landing = null; game.warp(L.vanIn.x, L.vanIn.z, -Math.PI / 2); api.toast('🚐 ' + T('ui.vanIn')); setTimeout(lift, 300); } // (in from the street's van)
     if (c && c.role !== lastRole) { if (c.role === 'none' && lastRole == null && !c.gone) setTimeout(() => api.toast('🚪 ' + T('ui.goOut')), 2600); lastRole = c.role; }
     if (!c) { level = 1; b.set({ open: r?.state === 'clear' ? { staff: true, security: true, lobby: true, hall: true, dock: true } : {}, tiger: false, level: 1, hang: null, rope: null, guard: null, beams: [], cells: null, smoke: false, lift: 0, cut: r?.state === 'clear', gem: r?.state !== 'clear', pouch: r?.state === 'clear', scroll: r?.state === 'clear', shutter: r?.state === 'clear', switches: [], calm: null, lured: null, masked: false }); return; }
     const D = r.done, T_ = tig(c), t = api.now();
@@ -648,7 +652,7 @@ export function createUi(api) {
     }
     if (c.sig && c.sig.n !== lastSig) { const first = !lastSig && t - c.sig.at > 6000; lastSig = c.sig.n; if (c.sig.by !== r.me && !first) showSig(c.sig, r.names); }
     b.set({
-      vanCome: !!vanCalled, open: { alley: true, staff: has(D, 0), security: has(D, 1), lobby: has(D, 1), hall: has(D, 1), dock: has(D, 9), cur: has(D, 4) },
+      vanCome: c.role !== 'none', open: { entry: true, alley: true, staff: has(D, 0), security: has(D, 1), lobby: has(D, 1), hall: has(D, 1), dock: has(D, 9), cur: has(D, 4) },
       tiger: T_, level, hang, rope: c.w, guard: ready(D, 1) ? guardX(t) : null, dark: c.dark > t,
       beams: c.beams || [], cells: c.cells || null, smoke: c.smoke && !has(D, 7), lift: has(D, 3) ? level : c.lift,
       cut: has(D, 8), gem: !c.swapped, pouch: c.swapped, scroll: has(D, 9), shutter: false,
@@ -728,12 +732,12 @@ export function createUi(api) {
   const MAGPIE = { ...TIGHTS, head: 'ears-magpie', tee: 'crew-magpie' };
   const wear = (r) => { const c = r?.clue?.role; return c === 'tiger' || c === 'both' ? (suit ? STAFF : TIGER) : c === 'magpie' ? MAGPIE : null; };
   return {
-    ownInspect: true, holds, bag, action, dress, wear, solved, finale, reveal, models: MODELS, tune, rush,
+    street: streetHooks, ownInspect: true, holds, bag, action, dress, wear, solved, finale, reveal, models: MODELS, tune, rush,
     closeup: (id, r, playing) => ({ open: !!(playing && r && ({ locker: has(r.done, 0), mask: r.clue?.tiger != null, wirebox: !!r.clue?.wired, scale: has(r.done, 5), case: has(r.done, 8), shutter: has(r.done, 10) })[id]) }),
     hintProps: (k) => HINT_PROPS[k] || [],
     pollMs: (r) => (r && (r.done & 0b1110000000) !== 0b1110000000 && (r.done & 0b1000000) ? 800 : 1300),
     // (tests) which floor I am on, what I hold
-    get level() { return level; }, get hand() { return hand; }, setHand(it) { hand = it; }, get suit() { return suit; }, setSuit, ride,
+    get level() { return level; }, get hand() { return hand; }, setHand(it) { hand = it; }, get streetMark() { return street.mark; }, get boarded() { return boarded; }, get suit() { return suit; }, setSuit, ride,
   };
 }
 

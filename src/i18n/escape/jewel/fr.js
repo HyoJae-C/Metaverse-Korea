@@ -161,7 +161,7 @@ export default {
   "escape.jewel.ui.needTiger": "Quelqu'un doit d'abord mettre le masque de tigre.",
   "escape.jewel.ui.vanRide": "Monter dans la camionnette",
   "escape.jewel.ui.vanIn": "Tu es dans la camionnette. Voici la salle des opérations.",
-  "escape.jewel.ui.goOut": "Sors par la porte de côté. La camionnette arrive à la marque jaune de la ruelle.",
+  "escape.jewel.ui.goOut": "Sors par la porte de la rue. La camionnette arrive à la marque jaune dehors.",
   "escape.jewel.ui.vanWait": "La camionnette arrive.",
   "escape.jewel.ui.getOff": "Descendre devant la galerie",
   "escape.jewel.ui.hidden": "Dans l'ombre : la lampe ne t'atteint pas",

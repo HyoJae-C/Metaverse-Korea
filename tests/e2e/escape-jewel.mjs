@@ -39,6 +39,7 @@ try {
   await page.waitForFunction(() => __mk.escape.loaded && !!__mk.escape.layout && __mk.escape.roomId === 'jewel', null, { timeout: 20000 });
   await shot('lobby');
   const L = await page.evaluate(() => __mk.escape.layout);
+  if (!await page.evaluate(([x, z]) => __mk.escape.blocked(x, z), [L.doors.entry.x, L.doors.entry.z])) throw new Error('the door from the ticket desk is open before the game');
   await actAt(L.desk.x - 2.4, L.desk.z, '🗝️');
   await page.click('.esc-panel .primary', { timeout: 15000 });
   await page.waitForSelector('.esc-team', { timeout: 10000 });
@@ -52,27 +53,29 @@ try {
   const mins = await page.evaluate(() => Math.round((__mk.escape.state.run.ends_at - Date.now()) / 60000));
   if (mins !== 30) throw new Error('the game should last 30 minutes, not ' + mins);
   const me = await page.evaluate(() => __mk.me());
-  if (Math.hypot(me[0] - L.in.x, me[1] - L.in.z) > 1.5) throw new Error('not set down in the staff room: ' + me);
-  // Where I am set down, and a step each way, is free (a player was stuck at the old spot, by a seat); the
-  // street-side door is shut, the side door to the alley is open, the van room has no door to the gallery.
+  if (Math.hypot(me[0] - L.in.x, me[1] - L.in.z) > 1.5) throw new Error('not set down by the street door: ' + me);
+  // Where I am set down, and a step each way, is free (a player was stuck at the old spot, by a seat).
   const blk = (x, z) => page.evaluate(([px, pz]) => __mk.escape.blocked(px, pz), [x, z]);
   for (const [dx, dz] of [[0, 0], [0.5, 0], [-0.5, 0], [0, 0.5], [0, -0.5]]) if (await blk(L.in.x + dx, L.in.z + dz)) throw new Error('set down against something: ' + [dx, dz]);
-  if (!await blk(L.doors.entry.x, L.doors.entry.z)) throw new Error('the door from the ticket desk is not shut');
-  if (await blk(L.doors.alley.x, L.doors.alley.z)) throw new Error('the side door to the alley is shut');
   if (!await blk(L.doors.van.x, L.doors.van.z)) throw new Error('the van room is open to the gallery');
   for (const q of [L.vanIn, L.alleyAt, L.start]) if (await blk(q.x, q.z)) throw new Error('a landing spot is blocked: ' + JSON.stringify(q));
-  // Walk (no teleport) from the start to the alley's van: every half metre of the way is free.
-  for (const [[ax, az], [bx, bz]] of [[[L.in.x, L.in.z], [L.in.x, 12.5]], [[L.in.x, 12.5], [-8.6, 12.5]], [[-8.6, 12.5], [-8.6, 14.1]], [[-8.6, 14.1], [-11.2, 14.1]], [[-11.2, 14.1], [L.alleyAt.x, L.alleyAt.z]], [[L.alleyAt.x, L.alleyAt.z], [L.vanOut.x, L.vanOut.z]]]) {
+  // The other way to the van, walked (no teleport): through the staff room and its side door to the alley.
+  for (const [[ax, az], [bx, bz]] of [[[L.in.x, L.in.z], [0, L.in.z]], [[0, L.in.z], [0, 12.5]], [[0, 12.5], [-8.6, 12.5]], [[-8.6, 12.5], [-8.6, 14.1]], [[-8.6, 14.1], [-11.2, 14.1]], [[-11.2, 14.1], [L.alleyAt.x, L.alleyAt.z]], [[L.alleyAt.x, L.alleyAt.z], [L.vanOut.x, L.vanOut.z]]]) {
     const n = Math.ceil(Math.hypot(bx - ax, bz - az) / 0.25);
-    for (let i = 0; i <= n; i++) { const x = ax + (bx - ax) * i / n, z = az + (bz - az) * i / n; if (await blk(x, z)) throw new Error(`the way to the van is blocked at ${x.toFixed(2)}, ${z.toFixed(2)}`); }
+    for (let i = 0; i <= n; i++) { const x = ax + (bx - ax) * i / n, z = az + (bz - az) * i / n; if (await blk(x, z)) throw new Error(`the way to the alley is blocked at ${x.toFixed(2)}, ${z.toFixed(2)}`); }
   }
-  // The van pulls up at the yellow mark and takes me in.
-  await page.evaluate(([x, z]) => __mk.place(x, z), [L.vanOut.x, L.vanOut.z]);
-  await page.waitForTimeout(300);
-  await shot('alley', true);
-  await page.waitForFunction(() => /🚐 (?!…)/.test(__mk.action() || ''), null, { timeout: 6000 }).catch(() => { throw new Error('the van never came') });
-  await shot('alley-van', true);
+  // Out by the street door: the game comes along, the van pulls up at the yellow mark and takes me in.
+  await page.evaluate(() => __mk.leave());
+  await page.waitForTimeout(400);
+  if (!await page.evaluate(() => __mk.escape.away)) throw new Error('walking out to the street ended the game');
+  const mark = await page.evaluate(() => __mk.escape.ui.streetMark);
+  if (!mark) throw new Error('no yellow mark on the street');
+  await shot('street-mark', true);
+  await page.evaluate(([x, z]) => __mk.place(x, z), mark);
+  await page.waitForFunction(() => /🚐 (?!…)/.test(__mk.action() || ''), null, { timeout: 8000 }).catch(() => { throw new Error('the van never came'); });
+  await shot('street-van', true);
   await page.evaluate(() => __mk.act());
+  await page.waitForFunction(() => __mk.escape.ui.boarded && !__mk.escape.away && !document.querySelector('.jw-ride'), null, { timeout: 12000 }).catch(() => { throw new Error('not taken into the van'); });
   await page.waitForTimeout(1500);
   const inVan = await page.evaluate(() => __mk.me());
   if (Math.hypot(inVan[0] - L.vanIn.x, inVan[1] - L.vanIn.z) > 0.6) throw new Error('not in the van: ' + inVan);

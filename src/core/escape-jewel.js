@@ -13,10 +13,11 @@
 // How it opens (Yozi 2026-12-12: "the moment it starts, tell them to go
 // outside; at the yellow point the van picks the two up, they change in the
 // van, and it lets the tiger off where the Moon of Seoul is"): everyone is
-// set down in the staff room, goes out by the side door to the alley, and
-// the van pulls up at the yellow mark. Inside it (the van room: its own
-// place, no door joins it to the gallery) one takes the mask; the tiger
-// gets off at the side door again, the magpies stay. Which floor I
+// set down at the ticket desk and goes out by the street door; out there
+// (game/escape-jewel-street.js) the van pulls up at a yellow mark. Inside it
+// (the van room: its own place, no door joins it to the gallery) one takes
+// the mask; the van lets the tiger off in the alley by the staff room's side
+// door, where it then waits; the magpies stay. Which floor I
 // am on is my own (the lift), so the two floors' walls are each on only
 // while I stand on that floor. Doors, the torch, the beams, the rope, the
 // case and the shutter move with the game's state (escape.set).
@@ -46,8 +47,8 @@ const beamY = (h) => (h >= TOP ? UP + 1.0 : hangY(h) + 0.75);
 
 export const JEWEL_LAYOUT = {
   zones: ZONES, walls: [Z0], void: VOID, up: UP,
-  desk: { x: 5.2, z: 17.6 }, out: { x: -1.5, z: 17.4 }, in: { x: 0.6, z: 13.2 }, // (in: the staff room, clear of every block)
-  vanOut: { x: -11.4, z: 11.6 }, vanIn: { x: 4.9, z: 12 }, alleyAt: { x: -11.0, z: 13.3 }, // (the yellow mark where the van pulls up; where I stand inside it; where it lets me off)
+  desk: { x: 5.2, z: 17.6 }, out: { x: -1.5, z: 17.4 }, in: { x: -1.5, z: 17.4 }, // (in: by the street door, clear of every block)
+  vanOut: { x: -11.4, z: 11.6 }, vanIn: { x: 4.9, z: 12 }, alleyAt: { x: -11.0, z: 13.3 }, // (by the van waiting in the alley; where I stand inside it; where it lets me off)
   doors: { entry: { x: 0, z: Z0 }, alley: { x: -10, z: 14.1 }, van: { x: 3.5, z: 12 }, staff: { x: 1.4, z: 9 }, security: { x: -7, z: 3 }, lobby: { x: 0.8, z: 3 }, hall: { x: 2.2, z: -2 }, dock: { x: 6.8, z: 3 }, cur: { x: -7, z: -8 } },
   lift: [{ x: -1.8, z: -1.2 }, { x: -1.8, z: -3.1 }], // (where I stand at the lift on each floor)
   start: { x: 0.5, z: 8.2 }, // (the corridor end the torch sends me back to)
@@ -247,6 +248,7 @@ export function buildEscapeJewel(store, ROOM, EXIT) {
     v.add(new THREE.CylinderGeometry(0.02, 0.02, 0.9, 6), C.black, -0.5, 2.7, -1.2); // the aerial
     v.flush(vanCar);
     vanCar.position.set(VAN_X, 0, VAN_FAR);
+    vanCar.visible = false;
     scene.add(vanCar);
     block(VAN_X, 8.6, 2.1, 11); // (the whole lane: nobody stands where the van comes)
     b.box(2.3, 0.006, 11.6, VAN_X, 0.004, 8.9, '#1c1d20'); for (let i = 0; i < 5; i++) b.box(0.12, 0.007, 1.0, -11.95, 0.006, 4.4 + i * 2.3, '#c9c4b4'); // the lane, its dashes
@@ -254,12 +256,6 @@ export function buildEscapeJewel(store, ROOM, EXIT) {
     for (const [x, z] of [[-10.6, 4.0], [-10.5, 4.7]]) b.box(0.5, 0.42, 0.5, x, 0.21, z, '#5a4a36'); block(-10.55, 4.35, 0.6, 1.3); // crates at the far end
     for (const x of [-10.08, -9.92]) b.box(0.04, 0.22, 0.5, x, 2.55, D.alley.z, '#2f8f4e', { basic: true }); // the green EXIT sign over the side door, both sides
   }
-  const mark = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.6, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffd21f', transparent: true }));
-  mark.position.set(L.vanOut.x, 0.02, L.vanOut.z);
-  const markDot = new THREE.Mesh(new THREE.CircleGeometry(0.2, 20).rotateX(-Math.PI / 2), mark.material);
-  markDot.position.copy(mark.position);
-  scene.add(mark, markDot);
-
   // --- The staff room -----------------------------------------------------------
   for (let i = 0; i < 6; i++) { b.box(0.5, 1.9, 0.62, -9.68, 0.95, 9.5 + i * 0.66, i === 1 ? '#6b93a5' : C.locker); b.box(0.02, 0.1, 0.3, -9.42, 1.5, 9.5 + i * 0.66, C.black); }
   block(-9.68, 11.15, 0.6, 4.1);
@@ -402,8 +398,7 @@ export function buildEscapeJewel(store, ROOM, EXIT) {
       mine = zoneOf(pos.x, pos.z);
       for (const [k, lid] of Object.entries(lids)) lid.visible = k !== mine;
     }
-    vanCar.position.z += ((state.vanCome ? VAN_Z : VAN_FAR) - vanCar.position.z) * Math.min(1, dt * 2.2);
-    mark.material.opacity = 0.65 + 0.35 * Math.sin(tt * 4);
+    if (state.vanCome) { vanCar.visible = true; vanCar.position.z += (VAN_Z - vanCar.position.z) * Math.min(1, dt * 2.2); }
     const k = Math.min(1, dt * 4);
     for (const d of doors) {
       d.a += ((state.open[d.name] ? 1 : 0) - d.a) * k;
