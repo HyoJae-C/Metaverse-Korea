@@ -334,6 +334,7 @@ export class LocalRoomEscape extends LocalEscape {
     if (j.extra) r.extra = j.extra;
     r.done |= bits & this._all;
     if (j.penalty_ms > 0) r.endsAt -= Math.min(j.penalty_ms, 600000);
+    if (j.ends_ms > 0) r.endsAt = this.now() + Math.min(j.ends_ms, 600000); // (a room's own last countdown: 「서울의 달」's alarm; on the server the room's function sets it)
     if (r.done === this._all && r.state === 'playing') { r.state = 'clear'; r.ms = this.now() - r.startedAt; }
   }
   async master() {
@@ -369,7 +370,7 @@ export class LocalRoomEscape extends LocalEscape {
     if (status !== 'ok') return { ...out, error: status, done: r.done };
     if (j.wrong) r.tries += 1;
     if (j.lock_ms > 0) r.waitUntil = this.now() + Math.min(j.lock_ms, 600000);
-    this._keep(r, { extra, penalty_ms: j.penalty_ms }, bits);
+    this._keep(r, { extra, penalty_ms: j.penalty_ms, ends_ms: j.ends_ms }, bits);
     return { ...out, done: r.done };
   }
   async hint(_run, k) {

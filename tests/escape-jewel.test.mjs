@@ -69,10 +69,15 @@ function play(p, n = 2) {
   if (n > 1) assert.equal(doing(M, 'term', { cmd: 'call ' + m.phone }).out, 'ring'); else now = Math.ceil(now / 20000) * 20000 + 1000; // (alone the guard is away the first ten seconds of every twenty)
   doing(T, 'grab'); doing(T, 'pouch');
   assert.ok(see(T).items.includes('gem'));
-  doing(T, 'scroll');
+  assert.equal(act(p, { done, extra, me: T, n, now, away: [] }, 'board').status, 'stage', 'no van before the shutter');
+  { const j = doing(T, 'scroll'); assert.equal(j.ends_ms, 300000, 'the alarm: five minutes'); assert.ok(see(M).alarm > 0); }
   assert.ok(done & 512);
   t = see(T); m = see(M);
   lock(10, hhmm(leavesAt(m.log[2], t.clock)));
+  assert.equal(act(p, { done, extra, me: T, n, now, away: [] }, 'board').status ?? 'ok', 'ok');
+  if (n > 1) assert.equal(act(p, { done, extra, me: M, n, now, away: [] }, 'board').status, 'stage', 'a magpie cannot be the one who gets out');
+  assert.notEqual(done, (1 << 12) - 1, 'the shutter is not the end');
+  doing(T, 'board');
   return { done, lost };
 }
 

@@ -48,7 +48,7 @@ try {
   await page.waitForTimeout(300);
   if (await page.isVisible('.spend-ask .primary').catch(() => false)) await page.click('.spend-ask .primary');
   await page.waitForSelector('.esc-hud:not([hidden])', { timeout: 10000 });
-  if (await page.locator('.esc-hud .dots i').count() !== 11) throw new Error('the hud does not show eleven puzzles');
+  if (await page.locator('.esc-hud .dots i').count() !== 12) throw new Error('the hud does not show twelve puzzles');
   await page.waitForFunction(() => !document.querySelector('.esc-splash'), null, { timeout: 9000 });
   const mins = await page.evaluate(() => Math.round((__mk.escape.state.run.ends_at - Date.now()) / 60000));
   if (mins !== 30) throw new Error('the game should last 30 minutes, not ' + mins);
@@ -294,7 +294,14 @@ try {
   await hold('scroll');
   await page.evaluate(() => { __mk.escape.close(); __mk.act(); });
   await primary('📜');
+  if (await page.evaluate(() => __mk.escape.state.run.done & 512)) throw new Error('the scroll alone told the server');
+  await primary('⬆');
   await until(512);
+  // The alarm: the camera's loop runs out (three seconds), then red light and five minutes on the clock.
+  await page.waitForFunction(() => __mk.escape.ui.cuts === 1, null, { timeout: 6000 }).catch(() => { throw new Error('no scene of the camera after the scroll'); });
+  if (await page.$('.jw-cut')) { await page.waitForTimeout(1500); await shot('alarm-cut'); }
+  await page.waitForFunction(() => __mk.escape.ui.alarm && !document.querySelector('.jw-cut'), null, { timeout: 8000 }).catch(() => { throw new Error('no alarm after the scroll'); });
+  { const left = await page.evaluate(() => __mk.escape.state.run.ends_at - Date.now()); if (left > 5 * 60000 + 2000 || left < 4 * 60000) throw new Error('the clock does not read five minutes after the alarm: ' + left); }
   await page.waitForFunction(() => __mk.escape.ui.level === 2 && __mk.escape.y > 3, null, { timeout: 5000 }).catch(() => { throw new Error('not reeled back up to the balcony'); });
   await shot('world-scroll', true);
 
@@ -304,11 +311,21 @@ try {
   await page.waitForFunction(() => __mk.escape.ui.level === 1 && __mk.escape.y < 1, null, { timeout: 5000 });
   await opens(D.dock, 'dock');
   c = await clue();
+  if (!await page.evaluate(() => __mk.escape.blocked(9.95, 0.2))) throw new Error('the shutter is open before its code');
   await look('shutter');
   await shot('shutter');
   for (const d of hhmm(leavesAt(c.log[2], c.clock))) await press(d);
   await open();
+  // The way out: under the shutter (walked, not jumped), to the yellow mark, into the van; then the news.
+  await page.waitForFunction(() => !__mk.escape.blocked(9.95, 0.2), null, { timeout: 8000 }).catch(() => { throw new Error('the shutter stays shut'); });
+  for (let i = 0; i <= 16; i++) { const x = 8.4 + (L.getaway.x - 8.4) * i / 16; if (await page.evaluate(([px, pz]) => __mk.escape.blocked(px, pz), [x, L.getaway.z])) throw new Error('the way out to the van is blocked at x ' + x.toFixed(2)); }
+  await page.waitForTimeout(1500);
+  if (await page.$('.jw-news') || await page.evaluate(() => __mk.escape.state.run.state) !== 'playing') throw new Error('out before the tiger was in the van');
+  await page.evaluate(([x, z]) => __mk.place(x - 2, z), [L.getaway.x, L.getaway.z]);
+  await shot('getaway', true);
+  await page.evaluate(([x, z]) => __mk.place(x, z), [L.getaway.x, L.getaway.z]);
   await page.waitForSelector('.jw-news', { timeout: 10000 });
+  if (!await page.evaluate(() => __mk.escape.ui.inVan)) throw new Error('the news came on without the tiger in the van');
   await shot('news');
   await page.click('.jw-news');
   await page.waitForSelector('.esc-splash.end', { timeout: 10000 });

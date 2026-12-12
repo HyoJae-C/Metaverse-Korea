@@ -5,7 +5,7 @@
 // the van outside, eyes and keyboard); together they are the old painting
 // of the magpie and the tiger. The two sides see different things, and can
 // tell each other without a word: a signal pad sends arrows, shapes, digits.
-// Eleven puzzles (bit k of a game's `done`):
+// Twelve puzzles (bit k of a game's `done`):
 //   0 the staff roster's four marks, read through the magpies' code book → the locker's shape dial
 //   1 past the guard's torch to the security office (the magpies watch the guard, and can cut a light)
 //   2 the camera: the tiger wires the loop, a magpie hacks the right camera (two digits are on a sticker inside)
@@ -16,14 +16,18 @@
 //   7 the rope: a magpie works the winch like a claw machine, the tiger sees how high each beam is
 //   8 the glass: the tiger cuts a circle while a magpie holds the case's vibration sensor flat
 //   9 the swap: the stone for the pouch within three seconds, while a magpie lures the guard away; the scroll
-//  10 the shutter: when the guard leaves the dock (the patrol log, and the clock on the keypad) → out
+//  10 the shutter: when the guard leaves the dock (the patrol log, and the clock on the keypad)
+//  11 the way out: the tiger runs to the van in the back lane → out
+// Hanging the scroll (9) sets the alarm off (Yozi 2026-12-13): from then the clock reads five minutes,
+// whatever was left, and whoever is not in the van when it runs out meets the police.
 // One left alone (the others gone) plays both sides.
 // Pure rules: no three.js, no DOM (the server makes the same answers:
 // supabase/129_escape_jewel.sql). `rules` at the end is what the escape
 // room frame plays (core/escape-rules.js, LocalRoomEscape).
 
-export const JEWEL = { id: 'jewel', store: 'gangnam-gallery-jewel', item: 'escape-jewel-case', mins: 30, fire: 4, puzzles: 11, hints: 5, minTeam: 2, penaltyMs: 30000, lockMs: 10000 };
-export const NEED = [0, 1, 2, 2, 4 + 8, 16, 16, 32 + 64, 128, 256, 512];
+export const JEWEL = { id: 'jewel', store: 'gangnam-gallery-jewel', item: 'escape-jewel-case', mins: 30, fire: 4, puzzles: 12, hints: 5, minTeam: 2, penaltyMs: 30000, lockMs: 10000 };
+export const NEED = [0, 1, 2, 2, 4 + 8, 16, 16, 32 + 64, 128, 256, 512, 1024];
+export const ALARM_MS = 300000; // (from the alarm to the police)
 export const LOCKS = [0, 4, 10];
 export const GLYPHS = 8, SHAPES = 4; // (the roster's marks; the locker dial's shapes)
 export const WIRES = ['red', 'blue', 'green', 'yellow', 'white'];
@@ -112,7 +116,7 @@ export function cluesFor(p, done, me, n, { away = [], extra = {}, now = Date.now
   const out = {
     role, tiger: extra.tiger ?? null, gone: n > 1 && extra.tiger != null && away.includes(extra.tiger), sig: extra.sig || null,
     items: extra.items || [], wired: !!extra.wired, lift: extra.lift || 0, board: !!extra.board, smoke, w: extra.w || null,
-    dark: extra.dark || 0, darks: DARKS - (extra.darks || 0), swapped: !!extra.swapped, grab: extra.grab || 0,
+    dark: extra.dark || 0, darks: DARKS - (extra.darks || 0), swapped: !!extra.swapped, grab: extra.grab || 0, alarm: extra.alarm || 0,
     calm: has(done, 7) && !has(done, 8) ? calmNow(p, extra, n, now) : null,
     lured: has(done, 8) && !has(done, 9) ? luredNow(extra, n, now) : null,
   };
@@ -260,7 +264,10 @@ export function act(p, g, what, arg = {}) {
     }
     case 'scroll':
       if (!t || !ready(done, 9) || !extra.swapped) return stage;
-      return { extra: { ...extra, w: null }, set_done: 1 << 9, right: true };
+      return { extra: { ...extra, w: null, alarm: now }, set_done: 1 << 9, right: true, ends_ms: ALARM_MS }; // (the alarm: five minutes on the clock from now)
+    case 'board': // into the van, out in the lane
+      if (!t || !ready(done, 11)) return stage;
+      return { set_done: 1 << 11, right: true };
     default:
       return null;
   }
