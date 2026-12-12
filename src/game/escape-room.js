@@ -1188,6 +1188,16 @@ export function createEscapeRoom(game) {
   // the back stair into the lobby, where the result waits. Nobody is left
   // downstairs: after half a minute the game walks you out.
   let leaving = null;
+  // A room whose game goes out to the street for a while (X.street; only the Moon of Seoul's van
+  // pick-up, Yozi 2026-12-12): the game I walked out with. Every other room: leaving is giving up.
+  let away = null; // { id, run }
+  const endAway = (quit) => {
+    const a = away;
+    if (!a) return;
+    away = null;
+    X?.street?.end?.();
+    if (quit) { store().leave(a.run).catch(() => {}); if (st) st = { ...st, run: null }; runId = null; game.toast('🏳️ ' + t('escape.quit.left')); }
+  };
   function finale() {
     close();
     if (X) { if (X.finale) X.finale(() => { if (inside() && run()?.state === 'clear') showResult(); }); else showResult(); return; }
@@ -1355,6 +1365,7 @@ export function createEscapeRoom(game) {
       lastState = null; lastDone = -1; netKey = null;
       clearTimeout(leaving); leaving = null;
       const sid = game.interior?.store?.id, id = Object.keys(ESCAPE_ROOMS).find((k) => ESCAPE_ROOMS[k].store === sid) || 'press';
+      endAway(away && away.id !== id); // (back in from the street: the game goes on; into another room: that was giving up)
       if (id !== roomId) { roomId = id; RULES = X = keeper = st = runId = null; closeup = closeupLoad = null; }
       const go = () => { if (!inside() || roomId !== id) return; setDots(); dress(); refresh(); };
       const load = ESCAPE_ROOMS[id].load;
@@ -1370,13 +1381,15 @@ export function createEscapeRoom(game) {
       }).catch(() => { if (roomId === id) game.toast(errText('network')); });
     },
     // The shop's own Exit in a game: the same "give up?" as the door (true: asked).
-    askQuit() { if (!playing()) return false; askQuit(); return true; },
+    askQuit() { if (!playing() || X?.street?.out?.(run())) return false; askQuit(); return true; }, // (false: the door just opens)
     leave() {
       // Out of the shop some other way with a game on (a taxi, a friend's call): that is giving up.
       // The game does not follow me to the street or into another room (Yozi 2026-12-11: "I left
       // Hongdae mid-game, went to Seongsu, and the clock was still running and I was let in").
-      if (playing()) { const id = run().id; store().leave(id).catch(() => {}); st = { ...st, run: null }; runId = null; game.toast('🏳️ ' + t('escape.quit.left')); }
+      if (playing() && X?.street?.out?.(run())) { away = { id: roomId, run: run().id }; X.street.begin(); } // (the room's own way out: the game comes along)
+      else if (playing()) { const id = run().id; store().leave(id).catch(() => {}); st = { ...st, run: null }; runId = null; game.toast('🏳️ ' + t('escape.quit.left')); }
       close();
+      hideBrief(); // (the card does not follow me out to the street)
       hideMemo();
       endSplash();
       endCount();
@@ -1387,6 +1400,10 @@ export function createEscapeRoom(game) {
       clearInterval(pollTimer); clearInterval(clockTimer);
       pollTimer = clockTimer = 0;
     },
+    // Out on the street with a game (X.street): its own things to press, and its frame. Wandering off is giving up.
+    get away() { return !!away; },
+    streetAction(p) { return (away && X?.street?.action?.(p)) || null; },
+    streetUpdate(dt, p) { if (away && X?.street?.update?.(dt, p) === 'far') endAway(true); },
     openDesk,
     // (tests)
     get closeup() { return closeup?.shown || null; },

@@ -161,7 +161,7 @@ export default {
   "escape.jewel.ui.needTiger": "يجب أن يلبس أحدهم قناع النمر أولاً.",
   "escape.jewel.ui.vanRide": "اركب الشاحنة",
   "escape.jewel.ui.vanIn": "أنت في الشاحنة. هذه غرفة العمليات.",
-  "escape.jewel.ui.goOut": "اخرج من الباب الجانبي. الشاحنة تأتي إلى العلامة الصفراء في الزقاق.",
+  "escape.jewel.ui.goOut": "اخرج من باب الشارع. الشاحنة تأتي إلى العلامة الصفراء في الخارج.",
   "escape.jewel.ui.vanWait": "الشاحنة قادمة.",
   "escape.jewel.ui.getOff": "انزل أمام المعرض",
   "escape.jewel.ui.hidden": "في الظل: المصباح لا يصل إليك",

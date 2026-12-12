@@ -161,7 +161,7 @@ export default {
   "escape.jewel.ui.needTiger": "Somebody has to put the tiger mask on first.",
   "escape.jewel.ui.vanRide": "Get in the van",
   "escape.jewel.ui.vanIn": "You are in the van. This is the operations room.",
-  "escape.jewel.ui.goOut": "Go out by the side door. The van comes to the yellow mark in the alley.",
+  "escape.jewel.ui.goOut": "Go out by the street door. The van comes to the yellow mark outside.",
   "escape.jewel.ui.vanWait": "The van is coming.",
   "escape.jewel.ui.getOff": "Get off at the gallery",
   "escape.jewel.ui.hidden": "In the shadow: the torch cannot reach you",

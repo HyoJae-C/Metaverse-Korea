@@ -161,7 +161,7 @@ export default {
   "escape.jewel.ui.needTiger": "Seseorang harus memakai topeng harimau dulu.",
   "escape.jewel.ui.vanRide": "Naik ke mobil van",
   "escape.jewel.ui.vanIn": "Kamu di dalam van. Inilah ruang operasi.",
-  "escape.jewel.ui.goOut": "Keluar lewat pintu samping. Van datang ke tanda kuning di gang.",
+  "escape.jewel.ui.goOut": "Keluar lewat pintu depan. Van datang ke tanda kuning di luar.",
   "escape.jewel.ui.vanWait": "Van sedang datang.",
   "escape.jewel.ui.getOff": "Turun di depan galeri",
   "escape.jewel.ui.hidden": "Di dalam bayangan: senter tidak sampai",

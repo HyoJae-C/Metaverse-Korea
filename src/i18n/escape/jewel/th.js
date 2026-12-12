@@ -161,7 +161,7 @@ export default {
   "escape.jewel.ui.needTiger": "ต้องมีคนสวมหน้ากากเสือก่อน",
   "escape.jewel.ui.vanRide": "ขึ้นรถตู้",
   "escape.jewel.ui.vanIn": "ขึ้นรถตู้แล้ว ที่นี่คือห้องปฏิบัติการ",
-  "escape.jewel.ui.goOut": "ออกทางประตูข้าง รถตู้จะมาที่จุดสีเหลืองในซอย",
+  "escape.jewel.ui.goOut": "ออกทางประตูหน้า รถตู้จะมาที่จุดสีเหลืองด้านนอก",
   "escape.jewel.ui.vanWait": "รถตู้กำลังมา",
   "escape.jewel.ui.getOff": "ลงหน้าแกลเลอรี",
   "escape.jewel.ui.hidden": "อยู่ในเงา: ไฟฉายส่องไม่ถึง",

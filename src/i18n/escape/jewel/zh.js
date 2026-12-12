@@ -161,7 +161,7 @@ export default {
   "escape.jewel.ui.needTiger": "得先有人戴上老虎面具。",
   "escape.jewel.ui.vanRide": "上面包车",
   "escape.jewel.ui.vanIn": "上了面包车。这里就是作战室。",
-  "escape.jewel.ui.goOut": "从侧门出去。面包车会开到巷子里的黄色标记处。",
+  "escape.jewel.ui.goOut": "从大门出去。面包车会开到外面的黄色标记处。",
   "escape.jewel.ui.vanWait": "面包车正在过来。",
   "escape.jewel.ui.getOff": "在画廊前下车",
   "escape.jewel.ui.hidden": "在阴影里：手电筒照不到",

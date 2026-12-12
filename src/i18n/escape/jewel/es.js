@@ -161,7 +161,7 @@ export default {
   "escape.jewel.ui.needTiger": "Primero alguien tiene que ponerse la máscara de tigre.",
   "escape.jewel.ui.vanRide": "Subir a la furgoneta",
   "escape.jewel.ui.vanIn": "Estás en la furgoneta. Esta es la sala de operaciones.",
-  "escape.jewel.ui.goOut": "Sal por la puerta lateral. La furgoneta llega a la marca amarilla del callejón.",
+  "escape.jewel.ui.goOut": "Sal por la puerta de la calle. La furgoneta llega a la marca amarilla de fuera.",
   "escape.jewel.ui.vanWait": "La furgoneta está llegando.",
   "escape.jewel.ui.getOff": "Bajar frente a la galería",
   "escape.jewel.ui.hidden": "En la sombra: la linterna no te alcanza",
