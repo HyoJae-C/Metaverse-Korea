@@ -38,6 +38,10 @@ const STYLE = `
 .esc-splash.out { opacity: 0; transition: opacity .3s; }
 .esc-dark { position: fixed; inset: 0; z-index: 3990; background: #000; animation: esc-in .4s ease-out; }
 .esc-dark.out { opacity: 0; transition: opacity .45s; }
+.esc-brief { position: absolute; left: 50%; top: max(118px, calc(env(safe-area-inset-top) + 112px)); transform: translateX(-50%); z-index: 7; width: min(92vw, 460px); padding: 12px 16px 10px; border-radius: 16px; border: 3px solid #000; background: #fbf6e6; color: #221a05; box-shadow: 0 6px 0 rgba(0, 0, 0, .35); cursor: pointer; animation: esc-pop .25s ease-out; }
+.esc-brief b { display: block; font-size: 15px; margin-bottom: 4px; }
+.esc-brief p { margin: 0; font-size: 15px; line-height: 1.5; }
+.esc-brief small { position: absolute; right: 12px; top: 8px; font-weight: 900; opacity: .6; }
 .esc-count { position: fixed; left: 50%; top: 22%; transform: translateX(-50%); z-index: 3000; padding: 6px 22px; border-radius: 999px; border: 3px solid #000; background: #f5c518; color: #221a05; font-weight: 900; font-size: clamp(28px, 8vmin, 54px); box-shadow: 0 5px 0 #000; pointer-events: none; }
 .esc-splash.end .esc-stars { font-size: clamp(44px, 12vmin, 84px); letter-spacing: .12em; margin: 4px 0 12px; }
 .esc-splash.end .esc-stars span { display: inline-block; color: #f5c518; text-shadow: 0 4px 0 #8a5a00, 0 5px 0 #000; animation: esc-pop .5s cubic-bezier(.2, 1.6, .4, 1) both; }
@@ -199,7 +203,7 @@ export function createEscapeRoom(game) {
     x.onclick = close;
     panel.replaceChildren(x, el('h3', null, title));
     if (playing()) { const m = el('button', 'esc-memo-btn', '📝'); m.title = t('escape.memo'); m.onclick = toggleMemo; panel.append(m); }
-    panel.hidden = false;
+    panel.hidden = false; hideBrief();
     panel.scrollTop = 0;
   }
   function close() { panel.hidden = true; view = null; zoomOut(); }
@@ -233,6 +237,25 @@ export function createEscapeRoom(game) {
     s.classList.add('out');
     setTimeout(() => s.remove(), 320);
     if (!quiet) then?.();
+  }
+  // Where we are and what is to be done, told as the game starts (Yozi
+  // 2026-12-12: "give enough of the background: 'It is 9:40! Find the doll
+  // before 10 and open the shop': then one can reason"). A card over the
+  // room, shut by a tap or after a while; it can be read again from 💡. A
+  // room has one if it has the words (escape.<id>.brief).
+  let briefEl = null;
+  const briefText = () => { const k = tk('brief'), s = t(k); return s === k ? '' : s; };
+  function hideBrief() { briefEl?.remove(); briefEl = null; }
+  function showBrief() {
+    const text = briefText();
+    hideBrief();
+    if (!text) return false;
+    const b = (briefEl = el('div', 'esc-brief'));
+    b.append(el('b', null, '📜 ' + t('escape.brief.title')), el('p', null, text), el('small', null, '✕'));
+    b.onclick = hideBrief;
+    root.append(b);
+    setTimeout(() => { if (briefEl === b) hideBrief(); }, 20000);
+    return true;
   }
   function splash(go = false, then = null) {
     endSplash(true);
@@ -524,7 +547,7 @@ export function createEscapeRoom(game) {
     splash(false, () => {
       if (!playing()) return;
       splash(true);
-      setTimeout(() => { if (playing()) game.toast(t('escape.go')); }, 1800); // (after the flash)
+      setTimeout(() => { if (playing() && !showBrief()) game.toast(t('escape.go')); }, 1800); // (after the flash)
     });
     if (L && playing()) { const at = L.in || { x: 0, z: L.walls[0] - 1.4 }; game.warp(at.x, at.z, Math.PI); dress(); }
   }
@@ -657,7 +680,7 @@ export function createEscapeRoom(game) {
     return r;
   }
   const manualRow = (steps) => el('div', 'esc-big', [...steps.map((s) => STEP_ICON[s]), '🕹️🕹️'].join(' ▶ '));
-  const lamp = (some) => (run().n > 1 ? [hint('🔦 ' + t(some ? 'escape.lampSome' : 'escape.lampNone'))] : []);
+  const lamp = () => []; // (2026-12-12: every member sees every piece of a clue: no lamp to explain)
 
   // --- Locks -----------------------------------------------------------------
   // A lock, drawn into the panel: keys (digits, or the given ones), what is
@@ -742,7 +765,7 @@ export function createEscapeRoom(game) {
     const d = await call((k) => k.lever(r.id, i));
     if (d.error) { if (d.error !== 'stage') oops(d.error); refresh(); return; }
     if (d.open) { endCount(); refresh(); return true; }
-    game.toast(t(d.two ? 'escape.leverTeam' : 'escape.leverSolo', { n: Math.round((d.ms || 3000) / 1000) }));
+    game.toast(t('escape.leverSolo', { n: Math.round((d.ms || 3000) / 1000) }));
     countdown(d.ms || 3000);
     return true;
   }
@@ -772,7 +795,7 @@ export function createEscapeRoom(game) {
     else loadCloseup();
     const btns = el('div', 'esc-btns');
     if (!down) btns.append(button('primary', '🕹️ ' + t('escape.lever'), go));
-    panel.append(hint(t((r?.n || 1) > 1 ? 'escape.leverHow2' : 'escape.leverHow1', { n: Math.round(((r?.n || 1) > 1 ? ESCAPE.leverMs : ESCAPE.soloLeverMs) / 1000) })), btns);
+    panel.append(hint(t('escape.leverHow1', { n: Math.round(ESCAPE.soloLeverMs / 1000) })), btns);
   }
   // The seconds left to pull the other lever, large over the room.
   let countEl = null, countTimer = 0;
@@ -1112,6 +1135,7 @@ export function createEscapeRoom(game) {
     if (!r) return;
     view = { kind: 'hints' };
     frame('💡 ' + t('escape.hint'));
+    if (briefText()) { const b = el('p', 'esc-story', '📜 ' + briefText()); panel.append(b); }
     panel.append(hint(t('escape.hint.pick')));
     for (let k = 0; k < P(); k++) {
       if (!open(r.done, k)) continue;
