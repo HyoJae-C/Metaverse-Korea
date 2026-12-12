@@ -163,6 +163,16 @@ try {
   await wheels(p2(c.slip.month) + p2(c.slip.day) + p2((23 + 2 * c.slip.si) % 24));
   await open();
   await until(32);
+  // Board 길 in the altar drawer: two picture cards that mean 吉 (scholar 士 + mouth 口) → the fan.
+  const board = async (cards) => {
+    for (const id of cards) await page.locator(`.esc-panel .shm-cards .shm-card[aria-label="${id}"]`).click();
+    await page.evaluate(() => { const p = document.querySelector('.esc-panel'); p.scrollTop = p.scrollHeight; });
+    await shot('board-' + cards.join('-'));
+    await open();
+  };
+  await look('altar');
+  await board(['scholar', 'mouth']);
+  await page.waitForFunction(() => __mk.escape.state.run?.clue?.used?.altar, null, { timeout: 10000 });
   // 6 The fan's numbers → ring the bell that many times, four times over.
   c = await clue();
   await look('bell');
@@ -174,9 +184,11 @@ try {
   await shot('bell');
   await open();
   await until(64);
-  // The bell dropped a key: it opens the inner house's door.
+  // The inner house's door: board 흉, two cards whose shapes make 凶 (cup 凵 + X).
   await page.evaluate(() => __mk.escape.close());
-  await actAt(0, -7.3, '🗝️');
+  await actAt(0, -7.3, '🎴');
+  await page.waitForFunction(() => __mk.escape.viewing === 'innerBoard', null, { timeout: 5000 });
+  await board(['cup', 'cross']);
   await page.waitForFunction(() => __mk.escape.state.run?.clue?.used?.inner, null, { timeout: 10000 });
   // 7 One pair of shoes too many: where the child's stand.
   c = await clue();
@@ -202,7 +214,7 @@ try {
   await open();
   await until(256);
   await page.waitForTimeout(1800); // (the face in the mirror)
-  // 9 Born on a weekday: light the candles round the cycle from its element; everyone on the circle.
+  // 9 Born on a weekday: light the candles round the cycle from its element; then the circle.
   c = await clue();
   const from = [null, null, 1, 4, 0, 3, 2][c.born.day];
   await look('altar');

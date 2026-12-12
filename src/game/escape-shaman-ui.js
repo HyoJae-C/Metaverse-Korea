@@ -7,9 +7,10 @@
 // diary) is in Korean and Hanja on purpose: the room is for players who read
 // them (Yozi 2026-12-11). Buttons, hints and the story are translated
 // (escape.shaman.* in src/i18n).
-import { DAYS, NUMS, ANIMALS, BRANCHES, STEMS, FIVE, SLOTS, CHARM_PROPS, MOVE_PROPS, SHOE_SPOTS, FLAG_MS, compose, jamo } from '../core/escape-shaman-rules.js';
+import { DAYS, NUMS, ANIMALS, BRANCHES, STEMS, FIVE, SLOTS, CHARM_PROPS, MOVE_PROPS, SHOE_SPOTS, BOARDS, compose, jamo } from '../core/escape-shaman-rules.js';
 import { FLAG_HEX } from '../core/escape-shaman.js';
 import { MODELS } from './escape-shaman-closeup.js';
+import { CARD_ART } from './escape-shaman-cards.js';
 
 const ORD = ['첫째', '둘째', '셋째', '넷째'];
 const ANIMAL_KO = ['쥐', '소', '범', '토끼', '용', '뱀', '말', '양', '원숭이', '닭', '개', '돼지'];
@@ -88,6 +89,15 @@ const STYLE = `
 .shm-candles { display: flex; justify-content: center; gap: 10px; margin: 10px 0; }
 .shm-candles button { width: 40px; height: 90px; border-radius: 6px 6px 3px 3px; border: 2px solid rgba(0,0,0,.2); position: relative; font: 900 14px serif; padding-top: 50px; }
 .shm-candles button.lit::before { content: ''; position: absolute; top: -18px; left: 50%; margin-left: -7px; width: 14px; height: 22px; border-radius: 50% 50% 40% 40%; background: radial-gradient(#fff6c8, #ffb347); }
+.shm-board { display: flex; justify-content: center; align-items: center; gap: 10px; margin: 8px 0; }
+.shm-board b { font: 900 34px serif; color: #e9c75a; text-shadow: 0 2px 0 #2a1712; }
+.shm-board button { width: 64px; height: 80px; border-radius: 8px; border: 3px dashed #c9b98a; background: #2a1f17; padding: 0; }
+.shm-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 72px)); gap: 6px; justify-content: center; margin: 6px 0; }
+.shm-card { aspect-ratio: 104 / 128; border-radius: 8px; border: 0; padding: 4px; background: linear-gradient(#8a3b32, #5a2420); box-shadow: 0 2px 0 #2a1712; touch-action: manipulation; }
+.shm-card i { display: grid; place-items: center; height: 100%; border-radius: 5px; border: 2px solid #e9c75a; background: radial-gradient(circle at 50% 40%, #fbf3df, #e8d9b5); }
+.shm-card svg { width: 88%; height: auto; }
+.shm-card.used { opacity: .3; }
+.shm-board .shm-card { width: 64px; height: 80px; border-style: solid; }
 .shm-scare { position: fixed; inset: 0; z-index: 50; background: #000; display: grid; place-items: center; pointer-events: none; animation: shm-scare 1.6s forwards; }
 .shm-scare canvas { width: min(70vw, 360px); height: auto; }
 @keyframes shm-scare { 0% { opacity: 0; } 8% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; } }
@@ -120,7 +130,7 @@ export function createUi(api) {
   const T = (key, vars) => t('escape.shaman.' + key, vars);
   const row = (...kids) => { const d = el('div', 'esc-btns'); d.append(...kids); return d; };
   // What my hands are doing, kept while the panel is redrawn.
-  const local = { pull: [], turns: null, flag: null, counts: [], fanOpen: true, tile: null, blocks: [[null, null, null], [null, null, null]], candles: [], darkUntil: 0, scared: false, lastDone: -1, shoeAt: 0, gateAt: 0 };
+  const local = { pull: [], turns: null, flag: null, counts: [], fanOpen: true, tile: null, blocks: [[null, null, null], [null, null, null]], candles: [], board: { gil: [], hyung: [] }, darkUntil: 0, scared: false, lastDone: -1, shoeAt: 0, gateAt: 0 };
   const act = async (what, arg) => { const d = await api.act(what, arg); api.redraw(); return d; };
 
   // --- What each thing shows --------------------------------------------------
@@ -212,7 +222,7 @@ export function createUi(api) {
     return [d];
   }
   const SLOT_POS = [[50, 84], [16, 50], [50, 16], [84, 50], [50, 50]]; // (% left, % top on the plan: a cross like the holes in the floor, the door's wall at the bottom)
-  function flags(c, r) {
+  function flags(c) {
     const p = el('div', 'shm-plan');
     p.append(el('div', 'door'));
     const planted = c.shrine?.flags || {};
@@ -237,8 +247,7 @@ export function createUi(api) {
       b.style.color = f.color === 'white' || f.color === 'yellow' ? '#2a1712' : '#fff';
       pick.append(b);
     });
-    const secs = Math.round((r.n > 1 ? FLAG_MS.team : FLAG_MS.solo) / 1000);
-    return [hint('🚩 ' + T(r.n > 1 ? 'flagsHowTeam' : 'flagsHow', { n: secs })), pick, p];
+    return [hint('🚩 ' + T('flagsHow')), pick, p];
   }
   // The photo she took of the shrine: three parts, what stood where.
   const PART = (x) => (x < -2 ? 0 : x < 2 ? 1 : 2);
@@ -370,6 +379,45 @@ export function createUi(api) {
     c.born.lines.forEach((x) => { const r = el('div'); r.append(el('span', null, x == null ? '……' : CYCLE[x])); d.append(r); });
     return [hint('📖 ' + T('tornPage')), d];
   }
+  // A fortune board (길 or 흉): sixteen picture cards, two places on the board.
+  const cardFace = (id) => {
+    const b = el('i');
+    b.innerHTML = `<svg viewBox="0 0 100 106" aria-hidden="true">${CARD_ART[id]}</svg>`;
+    return b;
+  };
+  function fortune(id) {
+    const B = BOARDS[id], on = local.board[id];
+    const top = el('div', 'shm-board');
+    top.append(el('b', null, id === 'gil' ? '길' : '흉'));
+    for (let i = 0; i < 2; i++) {
+      const c = on[i];
+      const s = c ? button('shm-card', '', () => { on.splice(i, 1); api.redraw(); }) : el('button');
+      if (c) { s.replaceChildren(cardFace(c)); s.ariaLabel = c; }
+      top.append(s);
+    }
+    const g = el('div', 'shm-cards');
+    for (const c of B.cards) {
+      const b = button('shm-card' + (on.includes(c) ? ' used' : ''), '', () => {
+        if (on.includes(c) || on.length >= 2) return;
+        on.push(c);
+        api.game.sfx?.tock?.();
+        api.redraw();
+      });
+      b.replaceChildren(cardFace(c));
+      b.ariaLabel = c;
+      g.append(b);
+    }
+    const go = button('primary', T('boardGo'), async () => {
+      const d = await act('board', { board: id, cards: [...on] });
+      local.board[id] = [];
+      if (d?.error === 'wait') api.toast('⏳ ' + T('boardWait'));
+      else if (d?.wrong) api.toast('🌀 ' + T('boardWrong'));
+      else if (d?.got) { api.game.sfx?.reveal?.(); api.toast(id === 'gil' ? '🪭 ' + T('altarFan') : '🚪 ' + T('innerOpen')); }
+      api.redraw();
+    });
+    go.disabled = on.length !== 2;
+    return [hint('🎴 ' + T('boardHow')), top, g, row(go)];
+  }
   function scare() {
     if (local.scared) return;
     local.scared = true;
@@ -400,11 +448,17 @@ export function createUi(api) {
         return ready(2) ? [hint('🔒 ' + T('doorDial')), ...api.lock({ k: 2, min: 3, max: 3, keys: NUMS.slice(0, 9).map((h, i) => [String(i + 1), h]) })] : [hint('✓')];
       case 'generals': return generals(c);
       case 'compass': return compass(c);
-      case 'flags': return ready(3) ? flags(c, r) : has(D, 3) ? [hint('✓ ' + T('flagsStand'))] : [];
+      case 'flags': return ready(3) ? flags(c) : has(D, 3) ? [hint('✓ ' + T('flagsStand'))] : [];
       case 'book': return [hourTable(), ...cycleLines(c)];
       case 'chest': return ready(5) ? [hint('🔒 ' + T('chestLock')), ...api.lock({ k: 5, min: 6, max: 6 })] : has(D, 5) ? [hint('✓ ' + T('chestOpen'))] : [hint('🔒 ' + T('chestLock'))];
       case 'bell': return ready(6) ? bell() : has(D, 6) ? [hint('✓ ' + T('bellDone'))] : [];
-      case 'altar': return ready(9) || has(D, 8) ? candles(c) : has(D, 3) ? [hint('✓ ' + T('altarDrawer'))] : [];
+      case 'altar':
+        if (ready(9) || has(D, 8)) return candles(c);
+        if (!has(D, 3)) return [];
+        return c.used?.altar ? [hint('✓ ' + T('altarDrawer'))] : [hint('🎴 ' + T('altarBoard')), ...fortune('gil')];
+      case 'innerBoard':
+        if (c.used?.inner) return [hint('✓ ' + T('innerOpen'))];
+        return has(D, 6) ? fortune('hyung') : [hint('🔒 ' + T('door2Shut'))];
       case 'mirror': return has(D, 8) ? [hint('🪞 ' + T('mirrorAfter'))] : [];
       case 'diary': return has(D, 7) ? diary(c) : has(D, 5) ? [hint('🔒 ' + T('diaryLocked'))] : [];
       case 'tablet': return ready(8) && c.diary ? nameBoard(c) : has(D, 8) ? [hint('🪧 ' + T('nameSet'))] : [];
@@ -437,8 +491,7 @@ export function createUi(api) {
     if (has(D, 1) && !c.used?.wardrobe) add('🗝️', 'potKey', hint(T('potKey')));
     if (c.charm?.pieces && !has(D, 2)) add('🧧', 'charm', ...charm(c));
     if (c.used?.wardrobe) add('🔥', 'matches', hint(T('matches')));
-    if (has(D, 3)) add('🪭', 'fan', ...fan(c));
-    if (has(D, 6) && !c.used?.inner) add('🗝️', 'bellKey', hint(T('bellKey')));
+    if (c.used?.altar) add('🪭', 'fan', ...fan(c));
     if (has(D, 3) && !has(D, 5)) add('📜', 'slip', slip(c));
     if (has(D, 5)) add('📕', 'diary', ...(has(D, 7) ? diary(c) : [hint('🔒 ' + T('diaryLocked'))]));
     if (has(D, 5) && !has(D, 8)) add('📜', 'slip', slip(c));
@@ -453,15 +506,11 @@ export function createUi(api) {
     const front = (z) => Math.abs(p.x) < 0.9 && near(p, { x: 0, z }, 1.6);
     if (!has(D, 2) && p.z > L.walls[1] && front(L.walls[1])) return { key: 'shm-door1', label: '🔒 ' + T('doorShut'), run: () => api.toast(T('doorLockSide')) };
     if (p.z > L.walls[2] && p.z < L.walls[1] && front(L.walls[2])) {
-      if (has(D, 6) && !c?.used?.inner) return { key: 'shm-door2-key', label: '🗝️ ' + T('useKey'), run: () => api.act('use', { what: 'inner' }).then((d) => d?.got && api.toast('🚪 ' + T('innerOpen'))) };
+      if (has(D, 6) && !c?.used?.inner) return { key: 'shm-door2-board', label: '🎴 ' + T('innerBoard'), run: () => api.show({ id: 'innerBoard', x: 0, z: L.walls[2] }) };
       if (!has(D, 6)) return { key: 'shm-door2', label: '🔒 ' + T('doorShut'), run: () => api.toast(T('door2Shut')) };
     }
     if (ready(9) && r.clue?.born?.lit && near(p, L.circle, L.circle.r)) {
-      const standing = r.clue.born.standing || [];
-      return { key: 'shm-stand-' + standing.length, label: '⭕ ' + T('stand'), run: async () => {
-        const d = await api.act('stand');
-        if (!d.open) api.toast(T(r.n > 1 ? 'standWait' : 'standHold'));
-      } };
+      return { key: 'shm-stand', label: '⭕ ' + T('stand'), run: () => api.act('stand') };
     }
     return null;
   };
@@ -508,7 +557,8 @@ export function createUi(api) {
     if (k === 2) return [...left(CHARM_PROPS, r), ...(r.clue?.used?.wardrobe ? [] : ['wardrobe']), ...(r.clue?.charm?.digits ? ['shrineDoor'] : [])];
     if (k === 4) return left(r.clue?.movedIds || [], r);
     if (k === 5) return ['book', 'chest', ...(r.clue?.slip && Object.values(r.clue.slip).some((v) => v == null) ? left(r.clue?.movedIds || [], r) : [])];
-    if (k === 7) return [r.clue?.shoes?.spot].filter(Boolean);
+    if (k === 6 && !r.clue?.used?.altar) return ['altar'];
+    if (k === 7) return r.clue?.used?.inner ? [r.clue?.shoes?.spot].filter(Boolean) : [];
     return HINT_AT[k] || [];
   };
   const hintWhere = (k, r) => {

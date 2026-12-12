@@ -8,7 +8,7 @@ const ALL = (1 << R.PUZZLES) - 1;
 test('shaman: every answer can be worked out from what one player is shown', () => {
   for (let s = 1; s <= 300; s++) {
     const p = R.makePuzzle(seeded(s));
-    const c = R.cluesFor(p, ALL, 0, 1, { extra: { found: [...p.charmHide, ...p.moved], used: { wardrobe: true, inner: true } } });
+    const c = R.cluesFor(p, ALL, 0, 1, { extra: { found: [...p.charmHide, ...p.moved], used: { wardrobe: true, altar: true, inner: true } } });
     // 0: the calendar notes → last digits.
     assert.equal(p.ans[0], c.notes.map((x) => R.nthDate(c.calendar.start, x.wd, x.nth)).join(''));
     for (const x of c.notes) assert.ok(R.nthDate(c.calendar.start, x.wd, x.nth) <= 28);
@@ -60,7 +60,7 @@ test('shaman: alone, the whole room by its moves', async () => {
   assert.equal((await k.act('local', 'sticks', { pull: p.ans[1] })).right, true);
   for (const prop of p.charmHide) assert.equal((await k.act('local', 'search', { prop })).got, true);
   assert.equal((await v()).clue.charm.digits, null, 'the sixth piece is still in the wardrobe');
-  assert.equal((await k.act('local', 'use', { what: 'inner' })).error, 'stage', 'no bell key yet');
+  assert.equal((await k.act('local', 'use', { what: 'inner' })).error, 'stage', 'the inner house has no key: its board');
   assert.equal((await k.act('local', 'use', { what: 'wardrobe' })).got, true);
   assert.deepEqual((await v()).clue.charm.digits, p.charm);
   now += 20000;
@@ -69,12 +69,21 @@ test('shaman: alone, the whole room by its moves', async () => {
   const wrongSlot = (p.ans[3][0] + 1) % 5;
   assert.equal((await k.act('local', 'flag', { i: 0, slot: wrongSlot })).fell, true);
   for (let i = 0; i < 5; i++) { now += 1000; await k.act('local', 'flag', { i, slot: p.ans[3][i] }); }
-  assert.ok((await v()).done & 8, 'five flags within the solo time');
+  assert.ok((await v()).done & 8, 'five flags, no clock');
+  // Board 길 at the altar drawer: a wrong pair locks for 20 s, the right one gives the fan.
+  assert.equal((await v()).clue.fan, null, 'the fan is in the drawer');
+  assert.equal((await k.act('local', 'board', { board: 'hyung', cards: ['cup', 'cross'] })).error, 'stage', 'not before the bell');
+  assert.equal((await k.act('local', 'board', { board: 'gil', cards: ['king', 'mouth'] })).right, false);
+  assert.equal((await k.act('local', 'board', { board: 'gil', cards: ['scholar', 'mouth'] })).error, 'wait', 'locked for a while');
+  now += R.BOARD_LOCK_MS;
+  assert.equal((await k.act('local', 'board', { board: 'gil', cards: ['mouth', 'scholar'] })).got, true);
+  assert.deepEqual((await v()).clue.fan, p.fan);
   for (const prop of p.moved) await k.act('local', 'search', { prop });
   assert.ok((await v()).done & 16);
   assert.equal((await k.tryLock('local', 5, p.ans[5])).right, true);
   assert.equal((await k.act('local', 'bell', { counts: p.fan })).right, true);
-  assert.equal((await k.act('local', 'use', { what: 'inner' })).got, true);
+  assert.equal((await k.act('local', 'board', { board: 'hyung', cards: ['cross', 'cup'] })).got, true);
+  assert.equal((await v()).clue.used.inner, true);
   assert.equal((await k.act('local', 'search', { prop: p.shoe })).key, 'diary');
   assert.equal((await k.act('local', 'name', { blocks: [...p.name].map(R.jamo) })).right, true);
   assert.equal((await k.act('local', 'stand')).error, 'stage', 'not before the candles');
@@ -85,35 +94,31 @@ test('shaman: alone, the whole room by its moves', async () => {
   assert.equal((await v()).state, 'clear');
 });
 
-test('shaman: a team must plant the flags with more than one hand, and all stand on the circle', () => {
+test('shaman: a team plays as one: the same clues for every member, no move needs two', () => {
   const p = R.makePuzzle(seeded(4));
-  const g = (extra, me, now) => ({ done: 7, extra, me, n: 2, now });
   let extra = {};
-  for (let i = 0; i < 5; i++) extra = R.act(p, g(extra, 0, 100 + i), 'flag', { i, slot: p.ans[3][i] }).extra;
-  const one = R.act(p, g(extra, 0, 200), 'flag', { i: 4, slot: p.ans[3][4] });
-  assert.equal(one.open, false, 'one member alone is not the team');
-  const two = R.act(p, g(one.extra, 1, 300), 'flag', { i: 2, slot: p.ans[3][2] });
-  assert.equal(two.open, true);
-  const late = R.act(p, g(extra, 1, 100 + 6000), 'flag', { i: 2, slot: p.ans[3][2] });
-  assert.equal(late.open, false, 'too slow');
-  const sg = (extra, me) => ({ done: 511, extra: { lit: true, ...extra }, me, n: 3, now: 1000 });
-  let e = R.act(p, sg({}, 0), 'stand').extra;
-  e = R.act(p, sg(e, 1), 'stand').extra;
-  assert.equal(R.act(p, sg(e, 1), 'stand').open, false);
-  assert.equal(R.act(p, sg(e, 2), 'stand').open, true);
+  for (let i = 0; i < 5; i++) {
+    const d = R.act(p, { done: 7, extra, me: i % 2, n: 3, now: 100 + i * 60000 }, 'flag', { i, slot: p.ans[3][i] });
+    extra = d.extra;
+    assert.equal(d.open, i === 4, 'stands when the fifth is in, however slow');
+  }
+  assert.equal(R.act(p, { done: 511, extra: { lit: true }, me: 0, n: 3 }, 'stand').open, true, 'one on the circle is enough');
+  const views = [1, 2, 3, 4].flatMap((n) => Array.from({ length: n }, (_, me) => R.cluesFor(p, ALL, me, n, { extra: { used: { altar: true } } })));
+  for (const v of views) assert.deepEqual(v, views[0]);
+  assert.ok(views[0].notes.every(Boolean) && views[0].shrine.generals && views[0].shrine.north != null && views[0].fan);
+  assert.ok(views[0].diary.pages.every(Boolean) && views[0].born.lines.every((x) => x != null));
 });
 
-test('shaman: alone I see every piece; in a team they are dealt out', () => {
-  const p = R.makePuzzle(seeded(11));
-  const solo = R.cluesFor(p, ALL, 0, 1);
-  assert.ok(solo.notes.every(Boolean) && solo.shrine.generals && solo.shrine.north != null && solo.fan);
-  assert.ok(solo.diary.pages.every(Boolean) && solo.born.lines.every((x) => x != null));
-  for (const n of [2, 3, 4]) {
-    const views = Array.from({ length: n }, (_, me) => R.cluesFor(p, ALL, me, n));
-    for (let i = 0; i < 4; i++) assert.equal(views.filter((v) => v.notes[i]).length, 1);
-    assert.equal(views.filter((v) => v.fan).length, 1);
-    assert.ok(!views.some((v) => v.shrine.generals && v.shrine.north != null), 'painting and compass in different hands');
+test('shaman: each fortune board has one right pair of its sixteen cards', () => {
+  for (const b of Object.values(R.BOARDS)) {
+    assert.equal(b.cards.length, 16);
+    assert.equal(new Set(b.cards).size, 16);
+    assert.ok(b.ans.every((c) => b.cards.includes(c)));
   }
+  const p = R.makePuzzle(seeded(3));
+  assert.equal(R.act(p, { done: 15 }, 'board', { board: 'gil', cards: ['mouth'] }), null);
+  assert.equal(R.act(p, { done: 15 }, 'board', { board: 'gil', cards: ['mouth', 'cup'] }), null, 'a card from the other board');
+  assert.equal(R.act(p, { done: 15 }, 'board', { board: 'gil', cards: ['eye', 'mouth'] }).extra.boardUntil > 0, true);
 });
 
 test('shaman: nothing of a puzzle not reached is shown', () => {

@@ -136,55 +136,55 @@ begin
 end $$;
 revoke all on function public.escape_make_shaman() from public, anon, authenticated;
 
--- What member `me` may see now.
+-- What the team may see now (every member sees the same: no clue is dealt out, Yozi 2026-12-12).
 create or replace function public.escape_clue_shaman(r public.escape_runs, me int, away int[]) returns jsonb
 language plpgsql stable set search_path = public as $$
 declare
   p jsonb := r.puz;
   x jsonb := coalesce(r.extra, '{}'::jsonb);
-  n int := greatest(1, r.n);
   d int := r.done;
   f jsonb := coalesce(r.extra -> 'found', '[]'::jsonb);
   o jsonb;
   v_got int;
   s jsonb := r.puz -> 'slip';
 begin
-  o := jsonb_build_object('calendar', jsonb_build_object('start', p -> 'monthStart'), 'notes', public.escape_deal(p -> 'notes', n, me, away), 'found', f);
+  o := jsonb_build_object('calendar', jsonb_build_object('start', p -> 'monthStart'), 'notes', p -> 'notes', 'found', f);
   if d & 1 <> 0 then o := o || jsonb_build_object('clients', p -> 'clients'); end if;
-  -- Keys used (the stick pot's → the wardrobe, the bell's → the inner house); five charm
-  -- pieces lie about from the start, the sixth is in the wardrobe.
+  -- What is open (the stick pot's key → the wardrobe, board 길 → the altar drawer, board 흉 → the
+  -- inner house); five charm pieces lie about from the start, the sixth is in the wardrobe.
   o := o || jsonb_build_object('used', jsonb_build_object(
-    'wardrobe', coalesce((x -> 'used' ->> 'wardrobe')::boolean, false), 'inner', coalesce((x -> 'used' ->> 'inner')::boolean, false)));
+    'wardrobe', coalesce((x -> 'used' ->> 'wardrobe')::boolean, false),
+    'altar', coalesce((x -> 'used' ->> 'altar')::boolean, false),
+    'inner', coalesce((x -> 'used' ->> 'inner')::boolean, false)));
   select count(*) + case when coalesce((x -> 'used' ->> 'wardrobe')::boolean, false) then 1 else 0 end into v_got
     from jsonb_array_elements(p -> 'charmHide') e where f @> jsonb_build_array(e);
   o := o || jsonb_build_object('charm', jsonb_build_object('pieces', v_got, 'turn', p -> 'charmTurn',
     'digits', case when v_got = 6 or d & 4 <> 0 then p -> 'charm' else null end));
   if d & 4 <> 0 then
     o := o || jsonb_build_object('shrine', jsonb_build_object(
-      'generals', case when 0 = me or 0 = any (away) then '{"E": "東方靑帝", "S": "南方赤帝", "C": "中央黃帝", "W": "西方白帝", "N": "北方黑帝"}'::jsonb else null end,
-      'north', case when n - 1 = me or n - 1 = any (away) then p -> 'north' else null end,
+      'generals', '{"E": "東方靑帝", "S": "南方赤帝", "C": "中央黃帝", "W": "西方白帝", "N": "北方黑帝"}'::jsonb,
+      'north', p -> 'north',
       'flags', coalesce(x -> 'flags', '{}'::jsonb)));
   end if;
   if d & 8 <> 0 then
     o := o || jsonb_build_object(
-      'photo', public.escape_deal('[0, 1, 2]', n, me, away),
+      'photo', '[0, 1, 2]'::jsonb,
       'movedIds', p -> 'moved',
       'slip', jsonb_build_object(
         'year', case when d & 16 <> 0 or f @> jsonb_build_array(p -> 'moved' -> 0) then jsonb_build_array(s -> 'stem', s -> 'branch') else null end,
         'month', case when d & 16 <> 0 or f @> jsonb_build_array(p -> 'moved' -> 1) then s -> 'month' else null end,
         'day', case when d & 16 <> 0 or f @> jsonb_build_array(p -> 'moved' -> 2) then s -> 'day' else null end,
         'si', case when d & 16 <> 0 or f @> jsonb_build_array(p -> 'moved' -> 3) then s -> 'si' else null end),
-      'fan', case when 0 = me or 0 = any (away) then p -> 'fan' else null end);
+      'fan', case when coalesce((x -> 'used' ->> 'altar')::boolean, false) then p -> 'fan' else null end);
   end if;
   if d & 64 <> 0 then o := o || jsonb_build_object('shoes', jsonb_build_object('step', coalesce((x ->> 'shoeStep')::int, 0), 'spot', p -> 'shoe')); end if;
   if d & 32 <> 0 and d & 128 <> 0 then
     o := o || jsonb_build_object('diary', jsonb_build_object(
-      'pages', public.escape_deal(jsonb_build_array(p -> 'nameHanja' -> 0, p -> 'nameHanja' -> 1, 'story'), n, me, away), 'tiles', p -> 'tiles'));
+      'pages', jsonb_build_array(p -> 'nameHanja' -> 0, p -> 'nameHanja' -> 1, 'story'), 'tiles', p -> 'tiles'));
   end if;
   if d & 256 <> 0 then
-    o := o || jsonb_build_object('born', jsonb_build_object('day', p -> 'born', 'lines', public.escape_deal('[0, 1, 2, 3, 4]', n, me, away),
-      'lit', coalesce((x ->> 'lit')::boolean, false),
-      'standing', (select coalesce(jsonb_agg(k::int order by k::int), '[]'::jsonb) from jsonb_object_keys(coalesce(x -> 'yard', '{}'::jsonb)) k)));
+    o := o || jsonb_build_object('born', jsonb_build_object('day', p -> 'born', 'lines', '[0, 1, 2, 3, 4]'::jsonb,
+      'lit', coalesce((x ->> 'lit')::boolean, false)));
   end if;
   return o;
 end $$;
@@ -197,14 +197,16 @@ declare
   p jsonb := r.puz;
   x jsonb := coalesce(r.extra, '{}'::jsonb);
   d int := r.done;
-  n int := greatest(1, r.n);
   need int[] := array[0, 1, 2, 4, 8, 16, 8, 64, 160, 256];
   f jsonb := coalesce(r.extra -> 'found', '[]'::jsonb);
   v_prop text;
   v_all boolean;
   v_i int;
   v_slot text;
-  t jsonb;
+  v_flags jsonb;
+  v_board jsonb;
+  v_cards text;
+  v_now bigint;
   v_step int := least(6, coalesce((r.extra ->> 'shoeStep')::int, 0) + 1);
 begin
   if what = 'search' then
@@ -224,11 +226,34 @@ begin
     return jsonb_build_object('got', false);
   end if;
 
-  if what = 'use' then -- a key at its lock
-    if arg ->> 'what' = 'wardrobe' and d & 2 <> 0 or arg ->> 'what' = 'inner' and d & 64 <> 0 then
-      return jsonb_build_object('extra', jsonb_set(x, array['used'], coalesce(x -> 'used', '{}'::jsonb) || jsonb_build_object(arg ->> 'what', true)), 'got', true);
+  if what = 'use' then -- the stick pot's key at the wardrobe
+    if arg ->> 'what' = 'wardrobe' and d & 2 <> 0 then
+      return jsonb_build_object('extra', jsonb_set(x, array['used'], coalesce(x -> 'used', '{}'::jsonb) || '{"wardrobe": true}'::jsonb), 'got', true);
     end if;
     return jsonb_build_object('status', 'stage');
+  end if;
+
+  if what = 'board' then -- two picture cards on a fortune board: 길 after the flags (the altar drawer), 흉 after the bell (the inner house)
+    v_board := case arg ->> 'board'
+      when 'gil' then '{"after": 8, "opens": "altar", "ans": "mouth,scholar", "cards": ["king","swordsman","scholar","farmer","musician","baby","ear","eye","mouth","nose","mountain","river","moon","star","sun","fire"]}'::jsonb
+      when 'hyung' then '{"after": 64, "opens": "inner", "ans": "cross,cup", "cards": ["cup","bowlDown","boxSide","jar","kettle","spoon","cross","signpost","triangle","circle","peak","wave","bolt","drops","tree","cloud"]}'::jsonb
+      else null end;
+    if v_board is null or d & (v_board ->> 'after')::int = 0 or coalesce((x -> 'used' ->> (v_board ->> 'opens'))::boolean, false) then
+      return jsonb_build_object('status', 'stage');
+    end if;
+    if jsonb_typeof(arg -> 'cards') is distinct from 'array' or jsonb_array_length(arg -> 'cards') <> 2
+       or exists (select 1 from jsonb_array_elements_text(arg -> 'cards') c where not (v_board -> 'cards') ? c) then
+      return jsonb_build_object('status', 'bad');
+    end if;
+    v_now := (extract(epoch from now()) * 1000)::bigint;
+    if v_now < coalesce((x ->> 'boardUntil')::bigint, 0) then   -- (the cards are still scattered)
+      return jsonb_build_object('status', 'wait', 'wait_ms', (x ->> 'boardUntil')::bigint - v_now);
+    end if;
+    select string_agg(c, ',' order by c) into v_cards from jsonb_array_elements_text(arg -> 'cards') c;
+    if v_cards = v_board ->> 'ans' then
+      return jsonb_build_object('extra', jsonb_set(x, array['used'], coalesce(x -> 'used', '{}'::jsonb) || jsonb_build_object(v_board ->> 'opens', true)), 'got', true);
+    end if;
+    return jsonb_build_object('right', false, 'wrong', true, 'wait_ms', 20000, 'extra', x || jsonb_build_object('boardUntil', v_now + 20000));
   end if;
 
   if what = 'sticks' then
@@ -242,11 +267,11 @@ begin
     if coalesce(arg ->> 'i', '') !~ '^[0-4]$' then return jsonb_build_object('status', 'bad'); end if;
     v_i := (arg ->> 'i')::int; v_slot := coalesce(arg ->> 'slot', '');
     if v_slot is distinct from p -> 'ans' -> 3 ->> v_i then
-      return jsonb_build_object('right', false, 'wrong', true, 'fell', true, 'extra', x || '{"flags": {}, "flagsAt": {}}'::jsonb);
+      return jsonb_build_object('right', false, 'wrong', true, 'fell', true, 'extra', x || '{"flags": {}}'::jsonb);
     end if;
-    t := public.escape_together(jsonb_build_object('flagsAt', coalesce(x -> 'flagsAt', '{}'::jsonb)), 'flagsAt', v_i, me, n, 5, 5000, 15000);
-    return jsonb_build_object('extra', x || jsonb_build_object('flags', coalesce(x -> 'flags', '{}'::jsonb) || jsonb_build_object(v_i::text, v_slot::int), 'flagsAt', t -> 'extra' -> 'flagsAt'),
-      'open', t -> 'open', 'set_done', case when (t ->> 'open')::boolean then 8 else 0 end);
+    v_flags := coalesce(x -> 'flags', '{}'::jsonb) || jsonb_build_object(v_i::text, v_slot::int);
+    v_all := (select count(*) from jsonb_object_keys(v_flags)) = 5;
+    return jsonb_build_object('extra', x || jsonb_build_object('flags', v_flags), 'open', v_all, 'set_done', case when v_all then 8 else 0 end);
   end if;
 
   if what = 'bell' then
@@ -274,11 +299,9 @@ begin
     return jsonb_build_object('right', false, 'wrong', true, 'extra', x || jsonb_build_object('lit', false, 'shoeStep', v_step));
   end if;
 
-  if what = 'stand' then   -- everyone on the circle in the yard: the paper burns, the gate opens
+  if what = 'stand' then   -- on the circle in the yard: the paper burns, the gate opens
     if d & 512 <> 0 or d & need[10] <> need[10] or not coalesce((x ->> 'lit')::boolean, false) then return jsonb_build_object('status', 'stage'); end if;
-    t := public.escape_together(jsonb_build_object('yard', coalesce(x -> 'yard', '{}'::jsonb)), 'yard', me, me, n, n, 20000, 20000);
-    return jsonb_build_object('extra', x || jsonb_build_object('yard', t -> 'extra' -> 'yard'),
-      'open', t -> 'open', 'set_done', case when (t ->> 'open')::boolean then 512 else 0 end);
+    return jsonb_build_object('open', true, 'set_done', 512);
   end if;
 
   return jsonb_build_object('status', 'bad');
