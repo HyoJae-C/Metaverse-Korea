@@ -611,7 +611,7 @@ export function createCloseup({ sfx, models = null }) {
   let renderer = null, scene = null, camera = null, root = null, shown = null, running = false, last = 0;
   let yaw = 0.5, pitch = 0.32, dist = 3, idle = 0;
   // A live lock: where its wheels are and how near to come; near: looking at them now.
-  let lockView = null, near = false, whole = { dist: 3, y: 0 };
+  let lockView = null, near = false, whole = { dist: 3, y: 0 }, liveLock = null; // (liveLock: the lock the wheels set, moved to each new panel)
   const focus = new THREE.Vector3();
   const zoomBtn = document.createElement('button');
   zoomBtn.type = 'button';
@@ -754,13 +754,24 @@ export function createCloseup({ sfx, models = null }) {
       tip.hidden = !doing;
       if (doing) tip.textContent = doing.label;
       const key = id + (open ? '+' : lock ? '#' + lock.n : '') + (doing ? '!' : '') + (data ? JSON.stringify(data) : '');
+      // The same thing shown again for a new panel (closed and opened again):
+      // its wheels keep what they show, and now set the new panel's lock and
+      // its read-out (2026-12-12: "the numbers below don't change" — the
+      // wheels were still writing to the panel that had been closed).
+      if (shown === key && lock && liveLock) {
+        lock.digits.splice(0, lock.digits.length, ...liveLock.digits.slice(0, lock.digits.length));
+        liveLock.digits = lock.digits;
+        liveLock.change = lock.change;
+        lock.change?.();
+      }
       if (shown !== key) {
         if (root) scene.remove(root);
         for (const x of fx.trash) x.dispose();
         fx.trash.length = 0; fx.turns.length = 0; fx.pulls.length = 0; fx.lockAt = null;
         tweens.length = 0;
         root = new THREE.Group();
-        const view = all[id](root, { open: !!open, lock, act: !!doing, data }, fx);
+        liveLock = lock ? { n: lock.n, digits: lock.digits, change: lock.change } : null;
+        const view = all[id](root, { open: !!open, lock: liveLock, act: !!doing, data }, fx);
         scene.add(root);
         whole = { dist: view.fit * 1.7, y: view.y };
         lockView = null;

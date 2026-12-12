@@ -51,14 +51,14 @@ test('the Hongdae room: a team plays it as one player does (Yozi 2026-12-12: no 
   const beat = p.back ? [...p.beat].reverse() : p.beat;
   assert.equal(act(p, { ...g, done: 63 }, 'drums', { hits: beat }).set_done, 64);
 });
-test('the Hongdae room: the last chord is struck at all four places within 8 s, alone or in a team', () => {
+test('the Hongdae room: the last chord: all four places struck once, any order, no time limit (a player took 12 s, 2026-12-12)', () => {
   const p = makePuzzle(seeded(3));
   const done = 511, extra = { enc: p.encore.length };
   assert.equal(act(p, { done, extra: {}, me: 0, n: 3, now: 0 }, 'chord', { part: 0 }).status, 'stage', 'the score comes first');
   for (const n of [1, 3]) {
     let e = extra, j;
     for (const [i, part] of [0, 1, 2, 3].entries()) {
-      j = act(p, { done, extra: e, me: i % n, n, now: 1000 + i * 2000 }, 'chord', { part });
+      j = act(p, { done, extra: e, me: i % n, n, now: 1000 + i * 4000 * 60 }, 'chord', { part }); // (4 minutes apart)
       e = j.extra;
       if (i < 3) assert.equal(j.open, false, 'not yet: ' + i);
     }

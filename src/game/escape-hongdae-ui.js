@@ -214,7 +214,13 @@ export function createUi(api) {
   function earpiece(item, seq, sound, max) {
     return seq ? listenBtn(T('listen'), seq, sound, max) : [];
   }
-  const wrongToast = (d) => { if (d?.wrong) api.toast('✖ ' + T('wrong')); };
+  // A wrong answer jams the thing for a few seconds: say how many, and say so
+  // again if it is tried while still jammed (no limit the player cannot see).
+  const secs = (d) => Math.max(1, Math.ceil((d?.wait_ms || d?.lock_ms || 1000) / 1000));
+  const wrongToast = (d) => {
+    if (d?.wrong) api.toast('✖ ' + t('escape.wrong', { n: secs(d) }));
+    else if (d?.error === 'wait') api.toast('⏳ ' + t('escape.wait', { n: secs(d) }));
+  };
 
   // Draft answers, kept while the panel is redrawn.
   const draft = { notes: [], knobs: [5, 5, 5, 5], faders: [false, false, false, false, false, false], cues: [], hits: [], rgb: [0, 0, 0, 0] };
@@ -421,7 +427,7 @@ export function createUi(api) {
     keys: () => encore(0), guitar: () => encore(2), mic: () => encore(3),
     ...Object.fromEntries(Array.from({ length: MONITORS }, (_, i) => ['mon' + i, () => (api.ready(8) ? [button('primary', '🔉 ' + T('mute'), async () => {
       const d = await api.act('mute', { i });
-      if (d.wrong) api.toast('🔇 ' + T('notThis'));
+      if (d.wrong) api.toast('🔇 ' + T('notThis') + ' ⏳ ' + secs(d) + 's'); else wrongToast(d);
       api.redraw();
     })] : [])])),
   };
@@ -467,6 +473,7 @@ export function createUi(api) {
       return cell;
     })])));
   }
+  const struck = new Set(); // (the chord's places this player has struck)
   // The encore at one of its four places: the score one hit at a time, then the last chord.
   function encore(part) {
     if (!api.ready(9)) return [];
@@ -478,12 +485,21 @@ export function createUi(api) {
       if (d.miss) api.toast('↺ ' + T('again'));
       api.redraw();
     }));
-    else out.push(hint('💥 ' + T('chordSolo')), button('primary', '💥 ' + T('chord'), async () => {
-      playPart(part);
-      const d = await api.act('chord', { part });
-      if (d.open) cheer();
-      api.redraw();
-    }));
+    else {
+      // Which places are struck (the chord is done when all four are, in any order).
+      const n = Math.min(PARTS.length, c.chord || 0);
+      out.push(hint('💥 ' + T('chordSolo')), row('hd-icons', PARTS.map((k, j) => {
+        const d = el('div', 'hd-pad' + (struck.has(j) ? '' : ' used'), PART[k]);
+        if (struck.has(j)) d.style.background = PART_COLOR[j];
+        return d;
+      })), el('div', 'hd-big', n + ' / ' + PARTS.length), button('primary', '💥 ' + T('chord'), async () => {
+        playPart(part);
+        const d = await api.act('chord', { part });
+        if (d && d.status !== 'stage' && d.status !== 'bad' && !d.error) struck.add(part);
+        if (d?.open) cheer();
+        api.redraw();
+      }));
+    }
     return out;
   }
   function playPart(part) {

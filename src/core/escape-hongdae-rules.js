@@ -43,7 +43,10 @@ export const LIGHTS = { R: 4, G: 2, B: 1 }; // a light's colour: its switches as
 export const BAND = 4; // (the band's four members)
 export const PARTS = ['keys', 'drums', 'guitar', 'mic']; // (the encore's four places)
 export const MONITORS = 6;
-export const TEAM_CHORD_MS = 1500, SOLO_CHORD_MS = 8000;
+// The last chord: each of the four places struck once after the score, in
+// any order, with no time limit (was 8 s: walking between the four places
+// took a player about 12 s, so the curtain never rose — 2026-12-12).
+export const TEAM_CHORD_MS = 1500, SOLO_CHORD_MS = 60 * 60 * 1000;
 
 const shuffle = (a, rnd) => {
   const out = [...a];
@@ -223,7 +226,7 @@ export function act(p, g, what, arg = {}) {
     if (!ready(9) || (extra.enc || 0) < p.encore.length) return { status: 'stage' };
     if (!(arg.part >= 0 && arg.part < PARTS.length)) return null;
     // A team: two different members strike within 1.5 s (not all: one who has
-    // left the room must not keep the curtain down). Alone: all four places within 8 s.
+    // left the room must not keep the curtain down). Alone: all four places, any time.
     if (n > 1) {
       const c = { ...(extra.chord || {}), [me]: now };
       const live = Object.values(c).filter((at) => at >= now - TEAM_CHORD_MS).length;
