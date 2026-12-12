@@ -70,6 +70,7 @@ try {
   if (!await page.evaluate(() => __mk.escape.away)) throw new Error('walking out to the street ended the game');
   const mark = await page.evaluate(() => __mk.escape.ui.streetMark);
   if (!mark) throw new Error('no yellow mark on the street');
+  if (!await page.$('.jw-go')) throw new Error('no lasting "go outside" on the screen');
   await shot('street-mark', true);
   await page.evaluate(([x, z]) => __mk.place(x, z), mark);
   await page.waitForFunction(() => /🚐 (?!…)/.test(__mk.action() || ''), null, { timeout: 8000 }).catch(() => { throw new Error('the van never came'); });
@@ -187,6 +188,7 @@ try {
   c = await clue();
   if (!await shut(D.cur)) throw new Error('the curator\'s door is open before its puzzle');
   await look('rail'); await shot('rail-tiles');
+  await page.evaluate(() => { __mk.escape.close(); __mk.place(-1.3, -3.6); __mk.cam?.({ dist: 3.4, pitch: 1.05, yaw: Math.PI }); }); await page.waitForTimeout(500); await shot('world-rail', true); await look('rail');
   await look('curdoor');
   for (const cell of c.cells) await press({ u: '⬆', r: '➡', d: '⬇', l: '⬅' }[c.arrows[cell]]);
   await open();
@@ -252,6 +254,8 @@ try {
   await page.evaluate(() => __mk.act());
   await page.waitForSelector('.jw-pad', { timeout: 5000 });
   await shot('gauge');
+  await page.click('.esc-panel button.primary:has-text("🔦")');
+  await page.waitForFunction(() => { const c = __mk.escape.state.run.clue; return (c.map || []).some((x) => x.h != null) || !(c.map || []).some((x) => Math.abs(+x.line[1] - (x.line[0] === 'r' ? c.w.z : c.w.x)) <= 1); }, null, { timeout: 5000 }).catch(() => { throw new Error('the torch found no beam for the plan'); });
   let step = 0;
   for (const d of path) {
     const before = await page.evaluate(() => JSON.stringify(__mk.escape.state.run.clue.w));
@@ -310,6 +314,7 @@ try {
   await actAt(L.lift[1].x, L.lift[1].z, '🛗');
   await page.waitForFunction(() => __mk.escape.ui.level === 1 && __mk.escape.y < 1, null, { timeout: 5000 });
   await opens(D.dock, 'dock');
+  for (const k of ['staff', 'security', 'hall']) if (!await shut(D[k])) throw new Error(`the ${k} door is open after the alarm`);
   c = await clue();
   if (!await page.evaluate(() => __mk.escape.blocked(9.95, 0.2))) throw new Error('the shutter is open before its code');
   await look('shutter');
@@ -321,7 +326,14 @@ try {
   if (!await page.evaluate(() => __mk.escape.blocked(9.95, 0.2))) throw new Error('the shutter is open before it is cranked');
   await page.waitForSelector('button[data-crank]', { timeout: 5000 });
   await shot('shutter-crank');
-  for (let i = 0; i < CRANKS; i++) { await page.click('button[data-crank]'); await page.waitForTimeout(80); }
+  // (three lifts, each latched; left alone it slips back, but not below a latch)
+  for (let i = 0; i < CRANKS; i++) { await page.click('button[data-crank="turn"]'); await page.waitForTimeout(60); }
+  await page.click('button[data-crank="latch"]');
+  for (let i = 0; i < 3; i++) { await page.click('button[data-crank="turn"]'); await page.waitForTimeout(60); }
+  await page.waitForTimeout(3500);
+  if (!/2 \/ 3 · 0 \/ 8/.test(await page.textContent('.jw-left'))) throw new Error('the crank did not slip back to its latch: ' + await page.textContent('.jw-left'));
+  if (!await page.evaluate(() => __mk.escape.blocked(9.95, 0.2))) throw new Error('the shutter is a way through after one lift');
+  for (let k = 1; k < 3; k++) { for (let i = 0; i < CRANKS; i++) { await page.click('button[data-crank="turn"]'); await page.waitForTimeout(60); } await page.click('button[data-crank="latch"]'); }
   await until(1024);
   // The way out: under the shutter (walked, not jumped), to the yellow mark, into the van; then the news.
   await page.waitForFunction(() => !__mk.escape.blocked(9.95, 0.2), null, { timeout: 8000 }).catch(() => { throw new Error('the shutter stays shut'); });

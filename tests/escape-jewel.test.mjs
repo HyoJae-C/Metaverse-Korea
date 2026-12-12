@@ -59,6 +59,14 @@ function play(p, n = 2) {
   t = see(T);
   assert.equal(t.beams.length, 3, 'the top beams are off');
   doing(T, 'hook');
+  { // the torch: only the beams near the tiger show their height on the magpies' plan
+    assert.ok(see(M).map.every((x) => x.h == null), 'no heights before the torch');
+    assert.equal(act(p, { done, extra, me: M, n, now, away: [] }, 'shine').status, n > 1 ? 'stage' : undefined, 'the torch is the tiger\'s');
+    doing(T, 'shine');
+    const w = see(T).w, lit = see(M).map.filter((x) => x.h != null);
+    for (const x of see(M).map) assert.equal(x.h != null, Math.abs(+x.line[1] - (x.line[0] === 'r' ? w.z : w.x)) <= 1, `beam ${x.line} from ${w.x},${w.z}`);
+    for (const x of lit) assert.equal(x.h, p.beams.find((b) => b.line === x.line).h);
+  }
   for (const d of route(t.beams)) doing(M, 'winch', { d });
   assert.ok(done & 128, 'over the case');
   m = see(M);
