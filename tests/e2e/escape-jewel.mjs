@@ -294,9 +294,11 @@ try {
   await hold('scroll');
   await page.evaluate(() => { __mk.escape.close(); __mk.act(); });
   await primary('📜');
+  if (await page.evaluate(() => __mk.escape.state.run.done & 512)) throw new Error('the scroll alone told the server');
+  await primary('⬆');
   await until(512);
-  // The alarm: the guard at the door (three seconds), then red light and five minutes on the clock.
-  await page.waitForFunction(() => __mk.escape.ui.cuts === 1, null, { timeout: 6000 }).catch(() => { throw new Error('no scene of the guard at the door after the scroll'); });
+  // The alarm: the camera's loop runs out (three seconds), then red light and five minutes on the clock.
+  await page.waitForFunction(() => __mk.escape.ui.cuts === 1, null, { timeout: 6000 }).catch(() => { throw new Error('no scene of the camera after the scroll'); });
   if (await page.$('.jw-cut')) { await page.waitForTimeout(1500); await shot('alarm-cut'); }
   await page.waitForFunction(() => __mk.escape.ui.alarm && !document.querySelector('.jw-cut'), null, { timeout: 8000 }).catch(() => { throw new Error('no alarm after the scroll'); });
   { const left = await page.evaluate(() => __mk.escape.state.run.ends_at - Date.now()); if (left > 5 * 60000 + 2000 || left < 4 * 60000) throw new Error('the clock does not read five minutes after the alarm: ' + left); }

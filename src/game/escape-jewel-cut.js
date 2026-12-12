@@ -1,8 +1,9 @@
-// 「서울의 달」: the moment the scroll is hung (Yozi 2026-12-13: "show a
-// screen, like the clinic does: the guard goes 'what was that?', opens the
-// door and comes in"). Three seconds over the whole screen, drawn here: the
-// dark hall, its door, the guard in the doorway with his torch; then red, and
-// the room's alarm takes over. Everyone in the team sees it.
+// 「서울의 달」: the scroll is hung and the tiger starts back up (Yozi
+// 2026-12-13: "show a screen, like the clinic does"; the cause, after two
+// other tries: "what if the CCTV comes back?"). Three seconds over the whole
+// screen, drawn here: the hall's camera on a monitor, its hacked loop running
+// out, then the live picture with the tiger on the rope; then red, and the
+// room's alarm takes over. Nobody's mistake. Everyone in the team sees it.
 const css = `
 .jw-cut { position: fixed; inset: 0; z-index: 70; background: #05060a; display: grid; place-items: center; transition: opacity .35s; }
 .jw-cut.out { opacity: 0; }
@@ -11,46 +12,44 @@ const css = `
 .jw-cut p.on { opacity: 1; }`;
 
 function draw(g, t) {
-  const W = 640, H = 360, open = Math.max(0, Math.min(1, (t - 0.7) / 0.6)), red = t > 2.6 ? Math.min(1, (t - 2.6) / 0.25) : 0;
-  g.fillStyle = '#0b1020'; g.fillRect(0, 0, W, H);
-  g.fillStyle = '#141a2e'; g.fillRect(0, 250, W, 110); // the floor
-  // the case, far left: the scroll hangs where the stone was
-  g.fillStyle = '#1c2540'; g.fillRect(70, 200, 90, 60);
-  g.strokeStyle = 'rgba(207,230,238,.55)'; g.lineWidth = 2; g.strokeRect(80, 110, 70, 90);
-  g.fillStyle = '#efe6cf'; g.fillRect(100, 118, 30, 70); g.fillStyle = '#b5482f'; g.fillRect(100, 118, 30, 5); g.fillRect(100, 183, 30, 5);
-  // the door, right: its frame, the light behind it as it opens
-  const dx = 400, dw = 110, dh = 210, dy = 250 - dh;
-  g.fillStyle = '#2a3150'; g.fillRect(dx - 8, dy - 8, dw + 16, dh + 8);
-  g.fillStyle = `rgba(255, 233, 168, ${0.9 * open})`; g.fillRect(dx, dy, dw, dh);
-  if (open > 0) { // the light on the floor
-    const k = open;
-    g.fillStyle = `rgba(255, 233, 168, ${0.22 * k})`;
-    g.beginPath(); g.moveTo(dx, 250); g.lineTo(dx + dw, 250); g.lineTo(dx + dw + 60 * k, H); g.lineTo(dx - 240 * k, H); g.closePath(); g.fill();
+  const W = 640, H = 360, live = t > 1.2, glitch = t > 0.9 && t < 1.2, red = t > 2.5 ? Math.min(1, (t - 2.5) / 0.3) : 0;
+  g.fillStyle = '#05060a'; g.fillRect(0, 0, W, H);
+  // the monitor's picture: the hall from the ceiling corner, grey-green
+  g.save();
+  if (glitch) g.translate((Math.random() - 0.5) * 16, 0);
+  g.fillStyle = live ? '#1a2230' : '#16241c'; g.fillRect(20, 20, W - 40, H - 40);
+  g.fillStyle = live ? '#222c3e' : '#1b2e23'; g.beginPath(); g.moveTo(20, 250); g.lineTo(W - 20, 215); g.lineTo(W - 20, H - 20); g.lineTo(20, H - 20); g.closePath(); g.fill(); // the floor
+  // the case, and what hangs in it
+  g.fillStyle = '#2b3550'; g.fillRect(280, 236, 96, 46); g.fillStyle = '#8f7a44'; g.fillRect(274, 230, 108, 8);
+  g.strokeStyle = 'rgba(207,230,238,.6)'; g.lineWidth = 2; g.strokeRect(292, 150, 72, 80);
+  if (live) { g.fillStyle = '#efe6cf'; g.fillRect(315, 158, 26, 62); g.fillStyle = '#b5482f'; g.fillRect(315, 158, 26, 5); g.fillRect(315, 215, 26, 5); } // (live: the scroll)
+  else { g.fillStyle = '#dff6ff'; g.beginPath(); g.moveTo(328, 172); g.lineTo(346, 192); g.lineTo(328, 216); g.lineTo(310, 192); g.closePath(); g.fill(); } // (the loop: the stone, as it was an hour ago)
+  if (live) { // and the tiger on the rope, going up
+    const x = 440 + Math.sin(t * 5) * 8, y = 190 - (t - 1.2) * 50;
+    g.strokeStyle = '#d8d2c0'; g.beginPath(); g.moveTo(440, 20); g.lineTo(x, y - 34); g.stroke();
+    g.fillStyle = '#05060a';
+    g.beginPath(); g.arc(x, y - 22, 15, 0, 7); g.fill();
+    g.beginPath(); g.arc(x - 11, y - 34, 6, 0, 7); g.arc(x + 11, y - 34, 6, 0, 7); g.fill();
+    g.fillRect(x - 12, y - 8, 24, 34); g.fillRect(x - 12, y + 24, 9, 26); g.fillRect(x + 3, y + 24, 9, 26); g.fillRect(x - 20, y - 30, 8, 26); g.fillRect(x + 12, y - 30, 8, 26);
+    g.strokeStyle = '#ff3b3b'; g.lineWidth = 2; g.strokeRect(x - 34, y - 48, 68, 106); // the camera's box round what moves
   }
-  // the guard in the doorway: cap, shoulders, the torch and its beam
-  if (open > 0.5) {
-    const a = Math.min(1, (open - 0.5) * 2), cx = dx + dw / 2 + (1 - a) * 30;
-    g.fillStyle = '#0d1226';
-    g.beginPath(); g.arc(cx, dy + 62, 20, 0, 7); g.fill(); // head
-    g.fillRect(cx - 24, dy + 44, 48, 10); g.fillRect(cx - 18, dy + 34, 36, 12); g.fillRect(cx - 24, dy + 50, 62, 5); // the cap and its peak
-    g.fillRect(cx - 30, dy + 84, 60, 126); // body
-    g.fillRect(cx - 52, dy + 100, 26, 12); // the arm with the torch
-    const sweep = Math.sin((t - 1.3) * 3) * 0.12;
-    g.fillStyle = `rgba(255, 243, 176, ${0.3 * a})`;
-    g.beginPath(); g.moveTo(cx - 52, dy + 106); g.lineTo(60, 150 + sweep * 300); g.lineTo(60, 300 + sweep * 300); g.closePath(); g.fill();
-    g.fillStyle = '#fff3b0'; g.beginPath(); g.arc(cx - 54, dy + 106, 5, 0, 7); g.fill();
-  }
-  // the door leaf, swinging away
-  g.fillStyle = '#39415f'; g.fillRect(dx + dw * open, dy, dw * (1 - open), dh);
-  if (open < 1) { g.fillStyle = '#d8b25a'; g.fillRect(dx + dw * open + 8, dy + 110, 6, 14); }
+  g.restore();
+  g.fillStyle = 'rgba(0, 0, 0, .18)'; for (let y = 20; y < H - 20; y += 4) g.fillRect(20, y, W - 40, 1); // scan lines
+  if (glitch) { g.fillStyle = 'rgba(255, 255, 255, .25)'; for (let i = 0; i < 6; i++) g.fillRect(20, 20 + Math.random() * (H - 60), W - 40, 4 + Math.random() * 10); }
+  // the labels (the same words in every language, like the terminal's)
+  g.font = '700 18px ui-monospace, Menlo, monospace'; g.textBaseline = 'top';
+  g.fillStyle = '#cfe6ee'; g.fillText('CAM 02 · HALL', 34, 32);
+  if (!live) { g.fillStyle = '#58e08a'; g.fillText('LOOP ▶', W - 130, 32); }
+  else if (Math.floor(t * 4) % 2 === 0) { g.fillStyle = '#ff3b3b'; g.fillText('● LIVE', W - 130, 32); }
+  if (live) { g.fillStyle = '#ff3b3b'; g.fillText('LOOP LOST · MOTION DETECTED', 34, 58); }
   if (red) { g.fillStyle = `rgba(255, 30, 30, ${0.45 * red})`; g.fillRect(0, 0, W, H); }
 }
 
-// say: the guard's line; done(): when it is over (always called once).
+// say: what went wrong, in a line; done(): when it is over (always called once).
 export function playAlarmCut(say, done) {
   if (!document.getElementById('jw-cut-css')) { const s = document.createElement('style'); s.id = 'jw-cut-css'; s.textContent = css; document.head.append(s); }
   const box = document.createElement('div'), cv = document.createElement('canvas'), line = document.createElement('p');
-  box.className = 'jw-cut'; cv.width = 640; cv.height = 360; line.textContent = '💬 ' + say;
+  box.className = 'jw-cut'; cv.width = 640; cv.height = 360; line.textContent = '⚠️ ' + say;
   box.append(cv, line);
   document.body.append(box);
   const g = cv.getContext('2d'), t0 = performance.now();

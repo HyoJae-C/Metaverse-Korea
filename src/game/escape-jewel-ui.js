@@ -55,6 +55,8 @@ button.jw-card.on { background: #1c2540; color: #ffe27a; border-color: #1c2540; 
 .jw-ride { position: fixed; inset: 0; z-index: 60; background: #05060a; display: grid; place-items: center; font-size: 64px; transition: opacity .5s; }
 .jw-ride.out { opacity: 0; }
 .jw-alarm { position: fixed; inset: 0; z-index: 25; pointer-events: none; box-shadow: inset 0 0 90px 30px rgba(255, 30, 30, .55); animation: jw-alarm 1.2s ease-in-out infinite; }
+.jw-near { position: fixed; inset: 0; z-index: 24; pointer-events: none; box-shadow: inset 0 0 70px 14px rgba(255, 59, 59, .5); animation: jw-near .8s ease-in-out infinite; }
+@keyframes jw-near { 0%, 30% { box-shadow: inset 0 0 90px 26px rgba(255, 59, 59, .6); } 60%, 100% { box-shadow: inset 0 0 40px 4px rgba(255, 59, 59, .12); } }
 @keyframes jw-alarm { 50% { box-shadow: inset 0 0 60px 10px rgba(255, 30, 30, .15); } }
 .jw-chips span.low { border-color: #ff5a4a; color: #ffd0ca; }
 .jw-news { position: fixed; inset: 0; z-index: 4100; background: #0b1020; color: #fff; display: grid; grid-template-rows: auto 1fr auto; font-family: inherit; animation: jw-fade .5s ease-out; }
@@ -102,7 +104,7 @@ export function createUi(api) {
   const tig = (c) => c.role === 'tiger' || c.role === 'both', mag = (c) => c.role === 'magpie' || c.role === 'both';
   let level = 1, hand = null, lastW = '', lastSig = 0, sigEl = null, sigTimer = 0, litSince = 0, catching = false, lastRun = null, suit = false, chipsEl = null, chipsT = 0, lureEnd = 0, wasLured = false, lockUntil = 0, lastRole = null;
   let picks = { wires: [], weights: [], sw: [] }, termLog = [], termHist = [], grabUntil = 0;
-  const reset = () => { level = 1; lastRole = null; boarded = false; hand = null; lastW = ''; lastSig = 0; picks = { wires: [], weights: [], sw: [] }; termLog = []; termHist = []; grabUntil = 0; lureEnd = 0; wasLured = false; lockUntil = 0; boarding = false; inVan = false; lastAlarm = 0; suit = false; try { suit = sessionStorage.getItem('mk.jw.suit') === String(lastRun); } catch { /* storage blocked */ } };
+  const reset = () => { level = 1; lastRole = null; boarded = false; hand = null; lastW = ''; lastSig = 0; picks = { wires: [], weights: [], sw: [] }; termLog = []; termHist = []; grabUntil = 0; lureEnd = 0; wasLured = false; lockUntil = 0; boarding = false; inVan = false; lastAlarm = 0; hung = false; suit = false; try { suit = sessionStorage.getItem('mk.jw.suit') === String(lastRun); } catch { /* storage blocked */ } };
   // A widget that draws itself every frame for as long as it is on the page.
   const live = (node, draw) => { const loop = () => { if (!node.isConnected) return; draw(); requestAnimationFrame(loop); }; requestAnimationFrame(() => requestAnimationFrame(loop)); draw(); return node; };
   const canvas = (w, h, shown = w) => { const c = el('canvas', 'jw-cv'); c.width = w; c.height = h; c.style.width = shown + 'px'; return c; };
@@ -513,7 +515,9 @@ export function createUi(api) {
   }
   // The swap: lift the stone, and the pouch must be on the stand before the bar runs out; then the scroll.
   function swap(c) {
-    if (c.swapped) return [story('ui.scrollHow'), hand === 'scroll' ? button('primary', '📜 ' + T('ui.hang'), async () => { const d = await api.act('scroll', {}); if (d.right) { game.sfx?.reveal?.(); api.close(); } }) : hint('✋ ' + T('ui.holdIt', { item: '📜 ' + T('item.scroll') }))];
+    // (the scroll is hung here, on my screen; the way back up tells the server, and that is where it goes wrong)
+    if (c.swapped && hung) return [story('ui.reelHow'), button('primary', '⬆ ' + T('ui.reelUp'), async () => { const d = await api.act('scroll', {}); if (d.right) api.close(); })];
+    if (c.swapped) return [story('ui.scrollHow'), hand === 'scroll' ? button('primary', '📜 ' + T('ui.hang'), () => { hung = true; game.sfx?.reveal?.(); api.built()?.set({ scroll: true }); api.redraw(); }) : hint('✋ ' + T('ui.holdIt', { item: '📜 ' + T('item.scroll') }))];
     if (Date.now() < grabUntil) {
       const bar = el('div', 'jw-bar'), fill = el('i');
       bar.append(fill);
@@ -651,9 +655,9 @@ export function createUi(api) {
     if (r?.id !== lastRun) { lastRun = r?.id; reset(); }
     const c = playing && r?.clue;
     chips(c || null);
-    if (!c) { hiding(false); alarmFx(false); }
+    if (!c) { hiding(false); alarmFx(false); nearFx(false); }
     else {
-      if (c.alarm && c.alarm !== lastAlarm) { lastAlarm = c.alarm; if (api.now() - c.alarm < 10000) { cutting = true; cuts += 1; playAlarmCut(T('ui.whatNoise'), () => { cutting = false; game.sfx?.bump?.(); api.toast('🚨 ' + T('ui.siren')); }); } }
+      if (c.alarm && c.alarm !== lastAlarm) { lastAlarm = c.alarm; if (api.now() - c.alarm < 10000) { cutting = true; cuts += 1; playAlarmCut(T('ui.tripped'), () => { cutting = false; game.sfx?.bump?.(); api.toast('🚨 ' + T('ui.siren')); }); } }
       alarmFx(!!c.alarm && !cutting);
     }
     if (c && landing) { const lift = landing, L = api.layout(); landing = null; game.warp(L.vanIn.x, L.vanIn.z, -Math.PI / 2); api.toast('🚐 ' + T('ui.vanIn')); setTimeout(lift, 300); } // (in from the street's van)
@@ -666,12 +670,13 @@ export function createUi(api) {
       else if (lastW) { level = 2; b.set({ level: 2, hang: null }); game.warp(0, -3.4, 0); } // (reeled back up to the balcony)
       lastW = key;
     }
+    nearFx(!!hang && !has(D, 7) && !!c.beams && [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, -1], [0, 0, 1]].some(([dx, dz, dh]) => crossed(c.beams.filter((x) => x.h !== TOP), hang.x + dx, hang.z + dz, hang.h + dh)));
     if (c.sig && c.sig.n !== lastSig) { const first = !lastSig && t - c.sig.at > 6000; lastSig = c.sig.n; if (c.sig.by !== r.me && !first) showSig(c.sig, r.names); }
     b.set({
       vanCome: c.role !== 'none', open: { entry: true, alley: true, staff: has(D, 0), security: has(D, 1), lobby: has(D, 1), hall: has(D, 1), dock: has(D, 9), cur: has(D, 4) },
       tiger: T_, level, hang, rope: c.w, guard: ready(D, 1) ? guardX(t) : null, dark: c.dark > t,
       beams: c.beams || [], cells: c.cells || null, smoke: c.smoke && !has(D, 7), lift: has(D, 3) ? level : c.lift,
-      cut: has(D, 8), gem: !c.swapped, pouch: c.swapped, scroll: has(D, 9), shutter: has(D, 10),
+      cut: has(D, 8), gem: !c.swapped, pouch: c.swapped, scroll: has(D, 9) || hung, shutter: has(D, 10),
       switches: [0, 1, 2, 3, 4, 5].map((i) => (has(D, 6) ? (c.beams || []).some((x) => x.sw === i) : !picks.sw.includes(i))),
       calm: c.calm, lured: c.lured, masked: c.tiger != null && !c.gone, vanGo: false,
     });
@@ -691,7 +696,7 @@ export function createUi(api) {
   // sets the alarm off: red light, a siren, five minutes on the clock. The shutter's code lifts the
   // lockdown, the tiger runs out to the yellow mark in the back lane, and the van takes it in: that
   // (the server's 'board') is the clear. Out of time before that: the police.)
-  let boarding = false, inVan = false, lastAlarm = 0, cutting = false, cuts = 0, alarmEl = null, alarmT = 0;
+  let hung = false, boarding = false, inVan = false, lastAlarm = 0, cutting = false, cuts = 0, alarmEl = null, alarmT = 0;
   function wail() {
     const ctx = game.sfx?.on === false ? null : game.sfx?._ctx?.();
     if (!ctx) return;
@@ -701,6 +706,19 @@ export function createUi(api) {
     g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(0.028, t0 + 0.08); g.gain.linearRampToValueAtTime(0, t0 + 0.9);
     o.connect(g).connect(ctx.destination);
     o.start(t0); o.stop(t0 + 0.95);
+  }
+  // On the rope with a beam one step away (Yozi 2026-12-13: "the lasers should be more of a thrill"):
+  // a red edge and a heartbeat, faster than the alarm's, for the tiger only.
+  let nearEl = null, nearT = 0;
+  function nearFx(on) {
+    if (!on) { if (nearEl) { nearEl.remove(); nearEl = null; clearInterval(nearT); } return; }
+    if (nearEl?.isConnected) return;
+    nearEl = el('div', 'jw-near');
+    document.body.append(nearEl);
+    const beat = () => { game.sfx?.tock?.(1, 90); setTimeout(() => game.sfx?.tock?.(1, 70), 170); };
+    clearInterval(nearT);
+    beat();
+    nearT = setInterval(() => { if (!nearEl?.isConnected || !api.built()) nearFx(false); else beat(); }, 800);
   }
   function alarmFx(on) {
     if (!on) { if (alarmEl) { alarmEl.remove(); alarmEl = null; clearInterval(alarmT); } return; }
@@ -801,7 +819,7 @@ export function createUi(api) {
     hintProps: (k) => HINT_PROPS[k] || [],
     pollMs: (r) => (r && (r.done & 0b1110000000) !== 0b1110000000 && (r.done & 0b1000000) ? 800 : 1300),
     // (tests) which floor I am on, what I hold
-    get level() { return level; }, get hand() { return hand; }, setHand(it) { hand = it; }, get streetMark() { return street.mark; }, get bustedState() { return bustedShow && { officers: bustedShow.officers, cuffed: bustedShow.cuffed }; }, get boarded() { return boarded; }, get inVan() { return inVan; }, get alarm() { return !!alarmEl; }, get cuts() { return cuts; }, get suit() { return suit; }, setSuit, ride,
+    get level() { return level; }, get hand() { return hand; }, setHand(it) { hand = it; }, get streetMark() { return street.mark; }, get bustedState() { return bustedShow && { officers: bustedShow.officers, cuffed: bustedShow.cuffed }; }, get boarded() { return boarded; }, get inVan() { return inVan; }, get alarm() { return !!alarmEl; }, get cuts() { return cuts; }, get nearBeam() { return !!nearEl; }, get suit() { return suit; }, setSuit, ride,
   };
 }
 
