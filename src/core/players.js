@@ -34,8 +34,11 @@ export class RemotePlayers {
   // flying costumes, game/sky-flight.js).
   // boardGame() → the id of the board game I am playing, or null: people in
   // another game (or none) get a 🎲 bubble over their heads (game/board-games.js).
-  constructor(scene, labelLayer, { isOperator, titleOf, coasterSeat, tick, boardGame, groundAt } = {}) {
+  // blocked(x, z, r): the street's walls (core/collision.js), so someone
+  // drawn ahead of their last update stops at a wall instead of in it.
+  constructor(scene, labelLayer, { isOperator, titleOf, coasterSeat, tick, boardGame, groundAt, blocked } = {}) {
     this.groundAt = groundAt || null; // (x, z) → the ground's height on a steep hill (0: none)
+    this.blocked = blocked || null;
     this.coasterSeat = coasterSeat || null;
     this.boardGame = boardGame || (() => null);
     this.scene = scene;
@@ -329,9 +332,8 @@ export class RemotePlayers {
       const r = p.ch.root;
       if (p.target) {
         const k = 1 - Math.exp(-dt * 10);
-        const ahead = Math.min(0.3, (performance.now() - (p.lastAt || 0)) / 1000) + 0.1; // + the smoothing delay
-        r.position.x += (p.target.x + (p.vx || 0) * ahead - r.position.x) * k;
-        r.position.z += (p.target.z + (p.vz || 0) * ahead - r.position.z) * k;
+        const [nx, nz] = drawnStep(r.position.x, r.position.z, p.target, p.vx || 0, p.vz || 0, (performance.now() - (p.lastAt || 0)) / 1000, k, this.blocked);
+        r.position.x = nx; r.position.z = nz;
         const hill = this.groundAt ? this.groundAt(p.target.x, p.target.z) : 0; // (a hill higher than the cap: Baegundae's steps and top are 159-192 m up, and friends there were drawn at 140 m, inside the rock. Yozi 2026-11-27: "my friend disappears")
         r.position.y += ((Number.isFinite(p.target.y) ? Math.max(-6, Math.min(Math.max(p.target.fl || p.target.cr ? 260 : 140, hill + GROUND_SNAP), p.target.y)) : 0) - r.position.y) * k; // subway stairs, the Namsan cable car and summit, Seoul Dal
         // On a steep hill (Bukhansan): where they are drawn runs a little ahead of where they said they were, and their height
@@ -443,4 +445,38 @@ export function showBubble(p, layer, text, ms = 2500, kind = '') {
       p.bubble = null;
     }
   }, ms);
+}
+
+// Where someone is drawn next frame: eased toward their last update plus a
+// little of their speed (so they're drawn where they are now, not where they
+// were). Two things used to put people inside buildings (Yozi 2026-12-12:
+// "people walk through walls and buildings"):
+// - Running into a wall, their position stops changing, so nothing more is
+//   sent, and they were drawn up to 0.4 s of their speed ahead (4.8 m at a
+//   run, 10 m in a car) inside the wall until they moved again. A sender
+//   always sends within about 0.7 s while it moves (net/rate.js), so after
+//   STALE_S with nothing new they have stopped: no more running ahead.
+// - Turning a corner or stopping at a wall between two updates, the guess
+//   ahead and the easing ran straight through the building's corner. With
+//   blocked (the street's walls) the guess ahead stops short of a wall, and
+//   the easing slides along it like our own walking does, unless where they
+//   said they were is itself in a footprint (a roof, the stream's channel,
+//   a flying operator): then as before.
+export const STALE_S = 1;
+export function drawnStep(x, z, target, vx, vz, since, k, blocked = null, r = 0.3) {
+  const moving = (vx || vz) && since < STALE_S;
+  const ahead = moving ? Math.min(0.3, since) + 0.1 : 0; // + the smoothing delay
+  let gx = target.x + vx * ahead, gz = target.z + vz * ahead;
+  const walls = blocked && !target.fl && !target.cr && !target.sit && !target.on && !blocked(target.x, target.z, r) ? blocked : null;
+  if (walls && ahead && walls(gx, gz, r)) {
+    let f = 0.5; // (back toward where they said they were until it's clear)
+    for (; f > 0.1 && walls(target.x + vx * ahead * f, target.z + vz * ahead * f, r); f /= 2);
+    if (f <= 0.1) f = 0;
+    gx = target.x + vx * ahead * f; gz = target.z + vz * ahead * f;
+  }
+  const dx = (gx - x) * k, dz = (gz - z) * k;
+  if (!walls || !walls(x + dx, z + dz, r) || walls(x, z, r)) return [x + dx, z + dz];
+  if (!walls(x + dx, z, r)) return [x + dx, z];
+  if (!walls(x, z + dz, r)) return [x, z + dz];
+  return Math.hypot(gx - x, gz - z) > 3 ? [gx, gz] : [x, z]; // (stuck on a corner far from them: put them there)
 }

@@ -1655,6 +1655,7 @@ const remoteOpts = { isOperator: isOperatorName, titleOf: (name, id) => weeklyTi
   if (q.target.wc) chairRoll.ready().catch(() => {}); chairRoll.peer(q, dt);
 }, boardGame: () => boardGames.playing,
   groundAt: (x, z) => (mode === 'street' ? bukhan.y(x, z) : 0), // (on Bukhansan's steep way they stand on the ground where you see them: core/players.js)
+  blocked: (x, z, r) => mode === 'street' && collision.blocked(x, z, r), // (drawn ahead of their last update, they stop at a wall: core/players.js drawnStep)
 };
 let others = new RemotePlayers(scene, $('labels'), remoteOpts);
 // Everyone online on the whole map (net/online.js); without a server that
