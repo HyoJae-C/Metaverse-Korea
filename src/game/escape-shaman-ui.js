@@ -96,6 +96,8 @@ const STYLE = `
 .shm-card { aspect-ratio: 104 / 128; border-radius: 8px; border: 0; padding: 4px; background: linear-gradient(#8a3b32, #5a2420); box-shadow: 0 2px 0 #2a1712; touch-action: manipulation; }
 .shm-card i { display: grid; place-items: center; height: 100%; border-radius: 5px; border: 2px solid #e9c75a; background: radial-gradient(circle at 50% 40%, #fbf3df, #e8d9b5); }
 .shm-card svg { width: 88%; height: auto; }
+.shm-card .shm-pic { width: 100%; aspect-ratio: 240 / 228; background-size: 400% 400%; }
+.shm-card i:has(.shm-pic) { background: #f7ebce; }
 .shm-card.used { opacity: .3; }
 .shm-board .shm-card { width: 64px; height: 80px; border-style: solid; }
 .shm-bok { display: flex; flex-direction: column; gap: 4px; align-items: center; justify-content: center; margin: 6px 0; }
@@ -393,9 +395,19 @@ export function createUi(api) {
     return [hint('📖 ' + T('tornPage')), d];
   }
   // A fortune board (길 or 흉): sixteen picture cards, two places on the board.
+  // Board 길's cards are painted pictures (Yozi 2026-12-13): one 4×4 sheet in public/assets/escape,
+  // fetched the first time the board opens.
+  const PICS = BOARDS.gil.cards;
+  const PIC_URL = (import.meta.env.BASE_URL || '/') + 'assets/escape/shaman-gil.webp';
   const cardFace = (id) => {
     const b = el('i');
-    b.innerHTML = `<svg viewBox="0 0 100 106" aria-hidden="true">${CARD_ART[id]}</svg>`;
+    const n = PICS.indexOf(id);
+    if (n >= 0) {
+      const p = el('span', 'shm-pic');
+      p.style.backgroundImage = `url(${PIC_URL})`;
+      p.style.backgroundPosition = `${(n % 4) * 100 / 3}% ${Math.floor(n / 4) * 100 / 3}%`;
+      b.append(p);
+    } else b.innerHTML = `<svg viewBox="0 0 100 106" aria-hidden="true">${CARD_ART[id]}</svg>`;
     return b;
   };
   function fortune(id) {
