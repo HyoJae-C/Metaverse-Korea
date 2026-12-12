@@ -16,7 +16,7 @@ export default {
   "escape.seongsu.hint.how.1": "Usa la llave en la caja registradora: el ticket muestra tres productos. Da la vuelta a sus etiquetas en las mesas; los dígitos en círculo, en el orden del ticket, abren la puerta.",
   "escape.seongsu.hint.how.2": "Los pedidos de esta noche están en el tablón del personal: cada producto con el dibujo de su caja. Mete cada producto en su caja y pasa la cinta.",
   "escape.seongsu.hint.how.3": "Entra al fotomatón y haz una foto. Con el flash aparece un número verde en el fondo oscuro.",
-  "escape.seongsu.hint.how.4": "Hay tres monedas escondidas en la tienda y en la sala de empaque: mira ropa, cortinas, bolsas y taquillas. Mételas y gira la manivela una vuelta entera.",
+  "escape.seongsu.hint.how.4": "Hay tres monedas escondidas en la tienda y en la sala de empaque: mira ropa, cortinas, la planta, bolsas y taquillas. Mételas y gira la manivela una vuelta entera.",
   "escape.seongsu.hint.how.5": "Rojo de la etiqueta, verde de la foto, azul de la cápsula: ponlos en los diales de la puerta en ese orden.",
   "escape.seongsu.hint.how.6": "La nota del escritorio del encargado muestra el color de la cinta, la marca y los puntos de la caja. Solo una caja tiene las tres. Las cajas de arriba se bajan con la carretilla.",
   "escape.seongsu.hint.how.7": "La tarjeta de cableado de la caja indica el color de cada letra. Conéctalos en el cuadro y tira de una palanca.",

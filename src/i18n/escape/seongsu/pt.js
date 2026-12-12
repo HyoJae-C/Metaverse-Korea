@@ -16,7 +16,7 @@ export default {
   "escape.seongsu.hint.how.1": "Use a chave no caixa: o recibo mostra três produtos. Vire as etiquetas deles nas mesas; os dígitos circulados, na ordem do recibo, abrem a porta.",
   "escape.seongsu.hint.how.2": "Os pedidos desta noite estão no quadro dos funcionários: cada produto com o desenho da sua caixa. Coloque cada produto na sua caixa e passe a fita.",
   "escape.seongsu.hint.how.3": "Entre na cabine e tire uma foto. No flash, um número verde aparece no fundo escuro.",
-  "escape.seongsu.hint.how.4": "Três moedas estão escondidas na loja e na sala de embalagem: olhe roupas, cortinas, sacolas e armários. Coloque-as e gire a manivela uma volta inteira.",
+  "escape.seongsu.hint.how.4": "Três moedas estão escondidas na loja e na sala de embalagem: olhe roupas, cortinas, a planta, sacolas e armários. Coloque-as e gire a manivela uma volta inteira.",
   "escape.seongsu.hint.how.5": "Vermelho da etiqueta, verde da foto, azul da cápsula: gire os discos da porta nessa ordem.",
   "escape.seongsu.hint.how.6": "O bilhete na mesa do gerente mostra a cor da fita, o símbolo e o número de pontos da caixa. Só uma caixa tem os três. As da prateleira de cima descem com o carrinho.",
   "escape.seongsu.hint.how.7": "O cartão de fiação na caixa mostra a cor de cada letra. Conecte no quadro e puxe uma alavanca.",

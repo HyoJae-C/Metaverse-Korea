@@ -20,7 +20,7 @@ export default {
   "escape.seongsu.hint.how.1": "Use the key on the register: the receipt shows three goods. Flip each one's price tag on the tables; the circled digits, in the receipt's order, open the door.",
   "escape.seongsu.hint.how.2": "Tonight's orders are pinned on the staff board, each item with its box pattern. Put each item in its box, then draw the tape across.",
   "escape.seongsu.hint.how.3": "Go into the photo booth and take a photo. In the flash, a green number shows on the dark backdrop.",
-  "escape.seongsu.hint.how.4": "Three coins are hidden in the shop and the packing room: look into clothes, curtains, bags and lockers. Put them in and turn the handle all the way round.",
+  "escape.seongsu.hint.how.4": "Three coins are hidden in the shop and the packing room: look into clothes, curtains, the plant, bags and lockers. Put them in and turn the handle all the way round.",
   "escape.seongsu.hint.how.5": "Red from the packing label, green from the photo, blue from the capsule: set them on the door's dials in that order.",
   "escape.seongsu.hint.how.6": "The note on the manager's desk shows the box's tape colour, mark and number of dots. Only one box has all three. Boxes on the top shelf come down with the hand truck.",
   "escape.seongsu.hint.how.7": "The wiring card in the box shows which colour goes to each letter. Plug them in on the switchboard, then pull a lever.",

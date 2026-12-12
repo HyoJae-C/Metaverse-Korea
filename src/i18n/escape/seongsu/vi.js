@@ -16,7 +16,7 @@ export default {
   "escape.seongsu.hint.how.1": "Dùng chìa khóa ở quầy thu ngân: hóa đơn hiện ba món hàng. Lật nhãn giá của chúng trên bàn; các số được khoanh, theo thứ tự hóa đơn, mở cửa.",
   "escape.seongsu.hint.how.2": "Đơn hàng tối nay ghim trên bảng nhân viên: mỗi món kèm hoa văn hộp của nó. Bỏ mỗi món vào hộp của nó rồi kéo băng dính.",
   "escape.seongsu.hint.how.3": "Vào buồng chụp ảnh và chụp một tấm. Khi đèn flash lóe, một số màu xanh lá hiện trên nền tối.",
-  "escape.seongsu.hint.how.4": "Ba đồng xu được giấu trong cửa hàng và phòng đóng gói: xem quần áo, rèm, túi và tủ đồ. Bỏ vào rồi quay tay cầm một vòng.",
+  "escape.seongsu.hint.how.4": "Ba đồng xu được giấu trong cửa hàng và phòng đóng gói: xem quần áo, rèm, chậu cây, túi và tủ đồ. Bỏ vào rồi quay tay cầm một vòng.",
   "escape.seongsu.hint.how.5": "Đỏ từ nhãn gửi hàng, xanh lá từ ảnh, xanh dương từ viên nang: vặn các núm ở cửa theo thứ tự đó.",
   "escape.seongsu.hint.how.6": "Mẩu giấy trên bàn quản lý ghi màu băng dính, ký hiệu và số chấm của thùng. Chỉ một thùng khớp cả ba. Thùng ở tầng trên cùng thì dùng xe đẩy để hạ xuống.",
   "escape.seongsu.hint.how.7": "Thẻ đi dây trong thùng cho biết màu của từng chữ. Cắm vào bảng điện rồi kéo cần gạt.",

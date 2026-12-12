@@ -16,7 +16,7 @@ export default {
   "escape.seongsu.hint.how.1": "Utilise la clé sur la caisse : le ticket montre trois articles. Retourne leurs étiquettes sur les tables ; les chiffres entourés, dans l'ordre du ticket, ouvrent la porte.",
   "escape.seongsu.hint.how.2": "Les commandes de ce soir sont épinglées au tableau du personnel : chaque article avec le motif de sa boîte. Mets chaque article dans sa boîte, puis tire le ruban adhésif.",
   "escape.seongsu.hint.how.3": "Entre dans le photomaton et prends une photo. Au flash, un chiffre vert apparaît sur le fond sombre.",
-  "escape.seongsu.hint.how.4": "Trois pièces sont cachées dans la boutique et la salle d'emballage : fouille vêtements, rideaux, sacs et casiers. Mets-les et tourne la poignée d'un tour complet.",
+  "escape.seongsu.hint.how.4": "Trois pièces sont cachées dans la boutique et la salle d'emballage : fouille vêtements, rideaux, la plante, sacs et casiers. Mets-les et tourne la poignée d'un tour complet.",
   "escape.seongsu.hint.how.5": "Rouge de l'étiquette, vert de la photo, bleu de la capsule : règle-les sur les cadrans de la porte dans cet ordre.",
   "escape.seongsu.hint.how.6": "La note sur le bureau du gérant donne la couleur du scotch, le symbole et le nombre de points. Une seule caisse a les trois. Celles du haut se descendent avec le diable.",
   "escape.seongsu.hint.how.7": "La fiche de câblage dans la caisse donne la couleur de chaque lettre. Branche-les sur le tableau, puis tire un levier.",

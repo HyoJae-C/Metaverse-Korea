@@ -16,7 +16,7 @@ export default {
   "escape.seongsu.hint.how.1": "Pakai kunci di kasir: struk menunjukkan tiga barang. Balik label harganya di meja; angka yang dilingkari, sesuai urutan struk, membuka pintu.",
   "escape.seongsu.hint.how.2": "Pesanan malam ini ditempel di papan staf: tiap barang dengan motif kotaknya. Masukkan tiap barang ke kotaknya, lalu tarik selotip.",
   "escape.seongsu.hint.how.3": "Masuk ke photobooth dan ambil foto. Saat lampu kilat, angka hijau muncul di latar gelap.",
-  "escape.seongsu.hint.how.4": "Tiga koin tersembunyi di toko dan ruang kemas: periksa baju, tirai, tas, dan loker. Masukkan, lalu putar tuasnya satu putaran penuh.",
+  "escape.seongsu.hint.how.4": "Tiga koin tersembunyi di toko dan ruang kemas: periksa baju, tirai, pot tanaman, tas, dan loker. Masukkan, lalu putar tuasnya satu putaran penuh.",
   "escape.seongsu.hint.how.5": "Merah dari label, hijau dari foto, biru dari kapsul: putar dial pintu sesuai urutan itu.",
   "escape.seongsu.hint.how.6": "Catatan di meja manajer menunjukkan warna lakban, tanda, dan jumlah titik kotak. Hanya satu kotak yang cocok ketiganya. Rak paling atas diturunkan dengan troli.",
   "escape.seongsu.hint.how.7": "Kartu kabel di kotak menunjukkan warna tiap huruf. Colokkan di panel, lalu tarik tuas.",
