@@ -144,7 +144,7 @@ export function createUi(api) {
   const notes = (c) => {
     const d = el('div');
     d.style.textAlign = 'center';
-    for (const n of c.notes) d.append(n ? el('span', 'shm-note', `${ORD[n.nth - 1]} ${DAYS[n.wd]}`) : el('span', 'shm-note off', T('notMine')));
+    for (const n of c.notes) d.append(el('span', 'shm-note', `${ORD[n.nth - 1]} ${DAYS[n.wd]}`));
     return d;
   };
   const ring = () => {
@@ -201,7 +201,7 @@ export function createUi(api) {
     return [hint('🧩 ' + T(done ? 'charmDone' : 'charmTurn')), g];
   }
   function compass(c) {
-    if (c.shrine?.north == null) return [hint('🧭 ' + T('notMineHere'))];
+    if (c.shrine?.north == null) return [];
     const p = el('div', 'shm-plan');
     p.append(el('div', 'door'));
     const n = el('div', 'needle');
@@ -210,7 +210,7 @@ export function createUi(api) {
     return [hint('🧭 ' + T('compassHow')), p];
   }
   function generals(c) {
-    if (!c.shrine?.generals) return [hint('🖼️ ' + T('notMineHere'))];
+    if (!c.shrine?.generals) return [];
     const d = el('div', 'shm-flags');
     for (const f of FIVE) {
       const s = el('span', 'shm-note', c.shrine.generals[f.dir]);
@@ -282,7 +282,7 @@ export function createUi(api) {
     return d;
   };
   function fan(c) {
-    if (!c.fan) return [hint('🪭 ' + T('fanNotMine'))];
+    if (!c.fan) return [];
     const f = el('div', 'shm-fan' + (local.fanOpen ? '' : ' folded'), local.fanOpen ? '🌸' : c.fan.map((n) => NUMS[n - 1]).join(''));
     return [f, row(button(null, local.fanOpen ? T('fold') : T('unfold'), () => { local.fanOpen = !local.fanOpen; api.redraw(); }))];
   }
@@ -311,8 +311,7 @@ export function createUi(api) {
     if (!c.diary) return [];
     const out = [];
     c.diary.pages.forEach((p, i) => {
-      if (p == null) out.push(el('div', 'shm-diary off', T('pageNotMine')));
-      else if (p === 'story') out.push(el('div', 'shm-diary', STORY_PAGE));
+      if (p === 'story') out.push(el('div', 'shm-diary', STORY_PAGE));
       else out.push(el('div', 'shm-diary', `그 아이 이름의 ${i ? '둘째' : '첫'} 글자는 ${RIDDLE[p]}에서 따왔다.`));
     });
     if (c.born) out.push(el('div', 'shm-diary', `그 아이는 ${DAYS[c.born.day]}요일에 태어났다.`));
