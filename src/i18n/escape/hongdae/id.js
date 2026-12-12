@@ -1,8 +1,8 @@
 // The Hongdae room's words in this language (they come with the room).
 export default {
   "escape.hongdae.intro.name": "CLUB dB · Pertunjukan Terakhir",
-  "escape.hongdae.intro.line": "Malam penutupan. Bandnya menghilang. Siapkan panggung dalam 25 menit.",
-  "escape.hongdae.story": "Malam ini CLUB dB tutup setelah sepuluh tahun, dan Neon Raccoons tampil untuk terakhir kalinya. Sepuluh menit sebelum mulai, bandnya menghilang: hanya setlist yang tertinggal di ruang tunggu. Kalian kru panggung. Nyalakan peralatan, buka panggung, dan angkat tirai tepat waktu.",
+  "escape.hongdae.intro.line": "Sekarang pukul 21.35! Pertunjukan terakhir mulai pukul 22.00, tapi band-nya hilang. Ikuti petunjuk yang mereka tinggalkan, hidupkan peralatan, buka pintu panggung, dan angkat tirai sebelum pukul 22.00.",
+  "escape.hongdae.story": "Malam ini CLUB dB tutup setelah sepuluh tahun, dan Neon Raccoons dijadwalkan main di pertunjukan terakhirnya. Pukul 21.35 band itu hilang: hanya ada setlist dan stiker rakun di ruang ganti. Kalian kru panggungnya. Kalian menghidupkan peralatan, membuka panggung, dan mengangkat tirai pukul 22.00 — dan di tengah penonton berdiri band itu, memakai topeng rakun. Sejak awal mereka menunggu di antara penonton, ingin melihat apakah klub ini masih bisa menggelar pertunjukan.",
   "escape.hongdae.puz.0": "Loker band",
   "escape.hongdae.puz.1": "Melodi pemanasan",
   "escape.hongdae.puz.2": "Kenop ampli",

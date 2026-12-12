@@ -37,50 +37,41 @@ test('the Hongdae room: every answer can be worked out from what the clues show'
   }
 });
 
-test('the Hongdae room: a team sees its own pieces; whoever wears the walkman hears it but cannot play', () => {
+test('the Hongdae room: a team plays it as one player does (Yozi 2026-12-12: no doing-together)', () => {
   const p = makePuzzle(seeded(7));
-  const a = cluesFor(p, 1, 0, 2), b = cluesFor(p, 1, 1, 2);
-  assert.equal(a.corners.filter((x) => x != null).length + b.corners.filter((x) => x != null).length, 3);
-  assert.equal(a.melody, null, 'no one wears the walkman yet');
-  const g = { done: 1, extra: {}, me: 0, n: 2, now: 0 };
-  assert.equal(act(p, { ...g, done: 0 }, 'take', { item: 'walkman' }).status, 'stage');
-  const took = act(p, g, 'take', { item: 'walkman' });
-  assert.deepEqual(took.extra.hold, { walkman: 0 });
-  assert.deepEqual(cluesFor(p, 1, 0, 2, { extra: took.extra }).melody, p.melody);
-  assert.equal(cluesFor(p, 1, 1, 2, { extra: took.extra }).melody, null);
-  assert.equal(act(p, { ...g, extra: took.extra }, 'keys', { notes: p.melody }).why, 'held');
-  assert.equal(act(p, { ...g, extra: took.extra, me: 1 }, 'keys', { notes: p.melody }).set_done, 2);
-  assert.equal(act(p, { ...g, extra: took.extra, me: 1 }, 'keys', { notes: [1, 1, 1, 1, 1] }).wrong, true);
-  // The in-ear: its wearer hears the beat but not the stick's arrow.
-  const e = act(p, { ...g, done: 63 }, 'take', { item: 'iem' }).extra;
-  assert.deepEqual(cluesFor(p, 63, 0, 2, { extra: e }).beat, p.beat);
-  assert.equal(cluesFor(p, 63, 0, 2, { extra: e }).back, null);
-  assert.equal(cluesFor(p, 63, 1, 2, { extra: e }).back, p.back);
-  // Someone who left: everyone sees their pieces.
-  assert.deepEqual(cluesFor(p, 1, 0, 2, { away: [1] }).corners.filter((x) => x != null).length, 3);
+  for (const n of [2, 3, 4]) {
+    for (let me = 0; me < n; me++) {
+      const solo = cluesFor(p, ALL, 0, 1);
+      assert.deepEqual({ ...cluesFor(p, ALL, me, n), n: 1 }, solo, 'member ' + me + ' of ' + n + ' sees and hears it all');
+    }
+  }
+  // Anyone plays the keys and the drums, whoever has the walkman or the in-ear on.
+  const g = { done: 1, extra: { hold: { walkman: 0, iem: 0 } }, me: 0, n: 2, now: 0 };
+  assert.equal(act(p, g, 'keys', { notes: p.melody }).set_done, 2);
+  const beat = p.back ? [...p.beat].reverse() : p.beat;
+  assert.equal(act(p, { ...g, done: 63 }, 'drums', { hits: beat }).set_done, 64);
 });
-
-test('the Hongdae room: the last chord takes two members together, or one player at all four places', () => {
+test('the Hongdae room: the last chord is struck at all four places within 8 s, alone or in a team', () => {
   const p = makePuzzle(seeded(3));
   const done = 511, extra = { enc: p.encore.length };
-  const g = { done, extra, me: 0, n: 3, now: 1000 };
-  assert.equal(act(p, { ...g, extra: {} }, 'chord', { part: 0 }).status, 'stage', 'the score comes first');
-  let j = act(p, g, 'chord', { part: 0 });
-  assert.equal(j.open, false);
-  assert.equal(act(p, { ...g, extra: j.extra, now: 1500 }, 'chord', { part: 1 }).open, false, 'the same member twice');
-  assert.equal(act(p, { ...g, extra: j.extra, me: 2, now: 3000 }, 'chord', { part: 1 }).open, false, 'too late');
-  assert.equal(act(p, { ...g, extra: j.extra, me: 2, now: 2200 }, 'chord', { part: 1 }).set_done, 512);
-  let e = extra;
-  for (const [i, part] of [0, 1, 2, 3].entries()) {
-    j = act(p, { done, extra: e, me: 0, n: 1, now: 1000 + i * 2000 }, 'chord', { part });
-    e = j.extra;
+  assert.equal(act(p, { done, extra: {}, me: 0, n: 3, now: 0 }, 'chord', { part: 0 }).status, 'stage', 'the score comes first');
+  for (const n of [1, 3]) {
+    let e = extra, j;
+    for (const [i, part] of [0, 1, 2, 3].entries()) {
+      j = act(p, { done, extra: e, me: i % n, n, now: 1000 + i * 2000 }, 'chord', { part });
+      e = j.extra;
+      if (i < 3) assert.equal(j.open, false, 'not yet: ' + i);
+    }
+    assert.equal(j.open, true);
+    assert.equal(j.set_done, 512);
   }
-  assert.equal(j.open, true);
+  // Two strikes only (the old team chord) no longer open it.
+  const a = act(p, { done, extra, me: 0, n: 2, now: 1000 }, 'chord', { part: 0 });
+  assert.equal(act(p, { done, extra: a.extra, me: 1, n: 2, now: 1200 }, 'chord', { part: 1 }).open, false);
   // The score: a wrong hit starts it again.
   const s = act(p, { done, extra: {}, me: 0, n: 1, now: 0 }, 'hit', { part: (p.encore[0] + 1) % 4 });
   assert.deepEqual([s.miss, s.enc], [true, 0]);
 });
-
 test('the Hongdae room: played through alone, offline', async () => {
   let now = 1e6;
   const wallet = { coins: 9000, take(n) { this.coins -= n; return n; } };

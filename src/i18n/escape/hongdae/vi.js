@@ -1,8 +1,8 @@
 // The Hongdae room's words in this language (they come with the room).
 export default {
   "escape.hongdae.intro.name": "CLUB dB · Buổi diễn cuối cùng",
-  "escape.hongdae.intro.line": "Đêm đóng cửa. Ban nhạc biến mất. Chuẩn bị sân khấu trong 25 phút.",
-  "escape.hongdae.story": "Tối nay CLUB dB đóng cửa sau mười năm, và Neon Raccoons diễn buổi cuối cùng. Mười phút trước giờ diễn, ban nhạc biến mất: trong phòng chờ chỉ còn tờ setlist. Các bạn là đội hậu đài. Bật thiết bị, mở sân khấu và kéo màn đúng giờ.",
+  "escape.hongdae.intro.line": "Bây giờ là 21:35! Buổi diễn cuối bắt đầu lúc 22:00 mà ban nhạc biến mất. Lần theo manh mối họ để lại, đánh thức thiết bị, mở cửa sân khấu và kéo màn trước 22:00.",
+  "escape.hongdae.story": "Tối nay CLUB dB đóng cửa sau mười năm, và Neon Raccoons sẽ chơi buổi diễn cuối. Nhưng lúc 21:35 ban nhạc biến mất: phòng chờ chỉ còn một tờ setlist và một miếng dán gấu mèo. Các bạn là đội hậu cần. Các bạn đánh thức thiết bị, mở sân khấu và kéo màn lúc 22:00 — và giữa đám khán giả là ban nhạc, đeo mặt nạ gấu mèo. Họ đã đứng chờ dưới khán đài từ đầu, để xem câu lạc bộ còn dựng nổi một buổi diễn không.",
   "escape.hongdae.puz.0": "Tủ đồ của ban nhạc",
   "escape.hongdae.puz.1": "Giai điệu khởi động",
   "escape.hongdae.puz.2": "Núm vặn ampli",

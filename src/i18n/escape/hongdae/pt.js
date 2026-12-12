@@ -1,8 +1,8 @@
 // The Hongdae room's words in this language (they come with the room).
 export default {
   "escape.hongdae.intro.name": "CLUB dB · O último show",
-  "escape.hongdae.intro.line": "Noite de encerramento. A banda sumiu. Prepare o palco em 25 minutos.",
-  "escape.hongdae.story": "Hoje à noite o CLUB dB fecha depois de dez anos, e os Neon Raccoons fazem o último show. Dez minutos antes de começar, a banda sumiu: só ficou o setlist no camarim. Vocês são a equipe. Liguem o equipamento, abram o palco e subam a cortina na hora.",
+  "escape.hongdae.intro.line": "São 21h35! O último show começa às 22h e a banda sumiu. Siga as pistas que ela deixou, ligue o equipamento, abra a porta do palco e suba a cortina antes das 22h.",
+  "escape.hongdae.story": "Esta noite o CLUB dB fecha depois de dez anos, e os Neon Raccoons iam fazer o último show. Às 21h35 a banda tinha sumido: só uma setlist e um adesivo de guaxinim no camarim. Vocês eram a equipe. Ligaram o equipamento, abriram o palco e subiram a cortina às 22h — e lá na plateia estava a banda, de máscaras de guaxinim. Esperavam na plateia desde o começo, para ver se o clube ainda conseguia fazer um show.",
   "escape.hongdae.puz.0": "O armário da banda",
   "escape.hongdae.puz.1": "A melodia de aquecimento",
   "escape.hongdae.puz.2": "Os botões do amplificador",

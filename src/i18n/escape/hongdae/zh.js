@@ -1,8 +1,8 @@
 // The Hongdae room's words in this language (they come with the room).
 export default {
   "escape.hongdae.intro.name": "CLUB dB · 最后的演出",
-  "escape.hongdae.intro.line": "闭店之夜，乐队不见了。25分钟内把舞台准备好。",
-  "escape.hongdae.story": "今晚，开了十年的 CLUB dB 要关门了，霓虹浣熊乐队将在这里做最后一场演出。开演前十分钟，乐队却不见了：休息室里只剩下一张歌单。你们是工作人员。唤醒设备，打开舞台，准时拉开大幕。",
+  "escape.hongdae.intro.line": "现在是晚上9点35分!10点就是最后一场演出,乐队却不见了。顺着乐队留下的线索唤醒设备、打开舞台门,在10点前拉开大幕。",
+  "escape.hongdae.story": "今晚,开了十年的CLUB dB将要关门,最后登台的是霓虹浣熊乐队。可到了9点35分,乐队不见了,休息室里只剩一张歌单和一张浣熊贴纸。你们是工作人员。你们唤醒设备、打开舞台,10点拉开大幕时,戴着浣熊面具的乐队就站在观众中。原来他们一直在台下等着,看这家俱乐部还能不能撑起一场演出。",
   "escape.hongdae.puz.0": "乐队的储物柜",
   "escape.hongdae.puz.1": "热身旋律",
   "escape.hongdae.puz.2": "音箱旋钮",

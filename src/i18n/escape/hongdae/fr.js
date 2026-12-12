@@ -1,8 +1,8 @@
 // The Hongdae room's words in this language (they come with the room).
 export default {
   "escape.hongdae.intro.name": "CLUB dB · Le dernier concert",
-  "escape.hongdae.intro.line": "Soir de fermeture. Le groupe a disparu. Préparez la scène en 25 minutes.",
-  "escape.hongdae.story": "Ce soir, le CLUB dB ferme après dix ans et les Neon Raccoons y donnent leur dernier concert. Dix minutes avant le début, le groupe a disparu : il ne reste que leur setlist dans la loge. Vous êtes l'équipe technique. Réveillez le matériel, ouvrez la scène et levez le rideau à l'heure.",
+  "escape.hongdae.intro.line": "Il est 21 h 35 ! Le dernier concert commence à 22 h et le groupe a disparu. Suivez les indices qu'il a laissés, réveillez le matériel, ouvrez la porte de la scène et levez le rideau avant 22 h.",
+  "escape.hongdae.story": "Ce soir, le CLUB dB ferme après dix ans, et les Neon Raccoons devaient jouer le dernier concert. À 21 h 35, le groupe avait disparu : il ne restait qu'une setlist et un autocollant de raton laveur dans la loge. Vous étiez l'équipe technique. Vous avez réveillé le matériel, ouvert la scène et levé le rideau à 22 h — et dans la foule se tenait le groupe, masques de raton laveur sur le visage. Il attendait dans la salle depuis le début, pour voir si le club pouvait encore monter un concert.",
   "escape.hongdae.puz.0": "Le casier du groupe",
   "escape.hongdae.puz.1": "La mélodie d'échauffement",
   "escape.hongdae.puz.2": "Les boutons de l'ampli",

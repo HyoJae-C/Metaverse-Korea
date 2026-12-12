@@ -18,10 +18,12 @@
 //   7 the four front lights: each band member's colour on their spot, the plot seen from the floor
 //   8 the howling monitor: find it, turn it down → the encore's score
 //   9 the encore: the score, then the last chord all together → the curtain goes up
-// Alone, every puzzle can be done (Yozi 2026-12-11); in a team three need
-// two people (Yozi: "put playing together in too"): the one wearing the
-// walkman or the in-ear hears it but cannot reach the keys or the drums,
-// and the last chord is struck by two of them within 1.5 s.
+// A team plays it exactly as one player does (Yozi 2026-12-12, after a game
+// of Seongsu with a friend: "take out the doing-together"): everyone sees and
+// hears every clue, anyone can play anything, the last chord is the same as
+// alone. (Before: the one wearing the walkman or in-ear could not play, clues
+// were dealt out, the chord took two people.) TEAM_CHORD_MS and extra.hold
+// stay readable for runs started before; nothing new sets a rule on them.
 //
 // Signed in, the server makes the answers and judges every move
 // (supabase/122_escape_hongdae.sql does what makePuzzle, cluesFor and act do
@@ -119,7 +121,8 @@ export function makePuzzle(rnd = Math.random) {
 const holder = (extra, item) => extra?.hold?.[item];
 
 // What member `me` of n sees (away: members whose pieces everyone sees).
-export function cluesFor(p, done, me, n, { away = [], extra = {} } = {}) {
+export function cluesFor(p, done, me, _n, { away = [], extra = {} } = {}) {
+  const n = 1; // (a team sees and hears all of it, as one player does: Yozi 2026-12-12)
   const mine = (i) => n <= 1 || i % n === me || away.includes(i % n);
   const deal = (a) => a.map((x, i) => (mine(i) ? x : null));
   const hears = (item) => n <= 1 || holder(extra, item) === me || away.includes(holder(extra, item));
@@ -166,7 +169,8 @@ export function cluesFor(p, done, me, n, { away = [], extra = {} } = {}) {
 //   hit { part }                             puzzle 9: the score, one hit at a time (a wrong one starts it again)
 //   chord { part }                           puzzle 9: the last chord, all together
 export function act(p, g, what, arg = {}) {
-  const { done, extra = {}, me, n, now } = g;
+  const { done, extra = {}, me, now } = g;
+  const n = 1; // (a team plays it as one player does: no moves that need two)
   const ready = (k) => !has(done, k) && (done & NEED[k]) === NEED[k];
   const wrong = { wrong: true, right: false, lock_ms: 2000 };
   const blocked = (item) => n > 1 && holder(extra, item) === me; // (wearing it, in a team: the cable does not reach)

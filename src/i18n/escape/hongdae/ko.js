@@ -1,8 +1,8 @@
 // The Hongdae room's words in this language (they come with the room).
 export default {
   "escape.hongdae.intro.name": "CLUB dB · 마지막 공연",
-  "escape.hongdae.intro.line": "문 닫는 날 밤, 밴드가 사라졌다. 25분 안에 무대를 준비해.",
-  "escape.hongdae.story": "오늘 밤 CLUB dB가 10년 만에 문을 닫고, 네온 라쿤이 마지막 공연을 한다. 시작 10분 전, 밴드가 사라졌다. 대기실엔 세트리스트 한 장뿐. 너희는 스태프다. 장비를 깨우고 무대를 열어 제시간에 막을 올려.",
+  "escape.hongdae.intro.line": "지금은 밤 9시 35분! 10시에 마지막 공연인데 밴드가 사라졌다. 밴드가 남긴 단서를 따라 장비를 깨우고, 무대 문을 열고, 10시 전에 막을 올려라.",
+  "escape.hongdae.story": "오늘 밤 CLUB dB가 10년 만에 문을 닫는다. 마지막 무대는 네온 라쿤. 그런데 9시 35분, 밴드가 사라졌다. 대기실엔 세트리스트 한 장과 너구리 스티커뿐. 너희는 스태프였다. 장비를 깨우고 무대를 열어 10시에 막을 올리자, 관객 속에 너구리 가면을 쓴 밴드가 서 있었다. 클럽이 아직 공연을 올릴 수 있는지 보려고 처음부터 객석에서 기다리고 있었던 것이다.",
   "escape.hongdae.puz.0": "밴드 사물함",
   "escape.hongdae.puz.1": "연습 멜로디",
   "escape.hongdae.puz.2": "앰프 손잡이",

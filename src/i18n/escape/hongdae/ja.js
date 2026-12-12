@@ -1,8 +1,8 @@
 // The Hongdae room's words in this language (they come with the room).
 export default {
   "escape.hongdae.intro.name": "CLUB dB · ラストショー",
-  "escape.hongdae.intro.line": "閉店の夜、バンドが消えた。25分でステージを準備しよう。",
-  "escape.hongdae.story": "今夜、CLUB dBが10年の歴史に幕を下ろし、ネオン・ラクーンズが最後のライブをする。開演10分前、バンドが消えた。楽屋に残ったのはセットリスト1枚だけ。君たちはスタッフだ。機材を起こし、ステージを開け、時間どおりに幕を上げよう。",
+  "escape.hongdae.intro.line": "今は夜9時35分！10時からラストライブなのに、バンドが消えた。バンドが残した手がかりをたどって機材を起こし、ステージの扉を開け、10時までに幕を上げろ。",
+  "escape.hongdae.story": "今夜、CLUB dBは10年の歴史に幕を下ろす。最後のステージはネオン・ラクーンズ。ところが9時35分、バンドが消えた。楽屋にはセットリストとアライグマのシールだけ。君たちはスタッフだった。機材を起こし、ステージを開け、10時に幕を上げると、客席にアライグマのお面をかぶったバンドが立っていた。クラブがまだショーをやれるか、最初から客席で待っていたのだ。",
   "escape.hongdae.puz.0": "バンドのロッカー",
   "escape.hongdae.puz.1": "練習のメロディ",
   "escape.hongdae.puz.2": "アンプのつまみ",
