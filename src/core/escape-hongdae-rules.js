@@ -24,6 +24,8 @@
 // alone. (Before: the one wearing the walkman or in-ear could not play, clues
 // were dealt out, the chord took two people.) TEAM_CHORD_MS and extra.hold
 // stay readable for runs started before; nothing new sets a rule on them.
+// On the server the shared frame does the same for every room (SQL 132:
+// the room functions get n = 1 and every piece shown).
 //
 // Signed in, the server makes the answers and judges every move
 // (supabase/122_escape_hongdae.sql does what makePuzzle, cluesFor and act do

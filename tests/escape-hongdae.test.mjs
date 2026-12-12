@@ -133,9 +133,9 @@ test('the Hongdae room: every thing to investigate has its words, and a free spo
     assert.deepEqual(Object.keys(STRINGS[lang]).filter((k) => k.startsWith('escape.hongdae.')), ['escape.hongdae.title'], `${lang}: the rest comes with the room`);
     assert.deepEqual(Object.keys(w).sort(), Object.keys(PACK.en).sort(), `${lang}: every word`);
     for (const q of L.props) assert.ok(w['escape.hongdae.prop.' + q.id], `${lang}: ${q.id} has words`);
-    for (const k of ['intro.name', 'intro.line', 'story']) assert.ok(w['escape.hongdae.' + k], `${lang}: ${k}`);
+    for (const k of ['intro.name', 'intro.line', 'brief', 'story']) assert.ok(w['escape.hongdae.' + k], `${lang}: ${k}`);
     for (let k = 0; k < 10; k++) assert.ok(w['escape.hongdae.puz.' + k] && w['escape.hongdae.hint.how.' + k] && w['escape.hongdae.got.' + k], `${lang}: puzzle ${k}`);
-    assert.ok(w['escape.hongdae.worn'].includes('{name}'), `${lang}: the name in "has it on"`);
+    for (const k of ['notMine', 'wear', 'wearing', 'held', 'cantSee', 'chordTeam']) assert.equal(w['escape.hongdae.' + k], undefined, `${lang}: no words for two players (${k})`);
   }
   for (const q of L.props) {
     let free = false;
