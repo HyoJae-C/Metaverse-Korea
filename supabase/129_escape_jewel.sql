@@ -10,7 +10,8 @@
 -- The room starts open to operators only (escape_room_defs.ops_only); to
 -- open it to everyone: update escape_room_defs set ops_only = false where room = 'jewel';
 --
--- Eleven puzzles (bit k of done): 0 locker shapes (lock), 1 the corridor,
+-- Twelve puzzles (bit k of done; 11 = the tiger in the van, and hanging the scroll starts a five-minute alarm: see 135)
+-- Eleven of them (bit k of done): 0 locker shapes (lock), 1 the corridor,
 -- 2 the camera loop, 3 the lift, 4 the curator's door (lock), 5 the scale,
 -- 6 the top beams, 7 the rope, 8 the glass, 9 the swap and the scroll,
 -- 10 the shutter (lock).
@@ -18,7 +19,7 @@
 alter table public.escape_room_defs add column if not exists min_team int not null default 1 check (min_team between 1 and 4);
 
 insert into public.escape_room_defs (room, puzzles, need, locks, mins, mins_solo, hints, fee, min_team)
-  values ('jewel', 11, array[0, 1, 2, 2, 12, 16, 16, 96, 128, 256, 512], array[0, 4, 10], 30, null, 5, 5000, 2)
+  values ('jewel', 12, array[0, 1, 2, 2, 12, 16, 16, 96, 128, 256, 512, 1024], array[0, 4, 10], 30, null, 5, 5000, 2)
   on conflict (room) do update set puzzles = excluded.puzzles, need = excluded.need, locks = excluded.locks,
     mins = excluded.mins, mins_solo = excluded.mins_solo, hints = excluded.hints, fee = excluded.fee, min_team = excluded.min_team;
 
@@ -157,7 +158,7 @@ declare
   p jsonb := r.puz;
   x jsonb := coalesce(r.extra, '{}'::jsonb);
   d int := r.done;
-  need int[] := array[0, 1, 2, 2, 12, 16, 16, 96, 128, 256, 512];
+  need int[] := array[0, 1, 2, 2, 12, 16, 16, 96, 128, 256, 512, 1024];
   n int := greatest(1, cardinality(public.escape_here(r, auth.uid()))); -- (those still here: one left alone plays both sides)
   v_now bigint := (extract(epoch from clock_timestamp()) * 1000)::bigint;
   v_role text;
@@ -174,7 +175,7 @@ begin
     'lift', coalesce((x ->> 'lift')::int, 0), 'board', coalesce((x ->> 'board')::boolean, false), 'smoke', smoke,
     'w', case when jsonb_typeof(x -> 'w') = 'object' then x -> 'w' else null end,
     'dark', coalesce((x ->> 'dark')::bigint, 0), 'darks', 3 - coalesce((x ->> 'darks')::int, 0),
-    'swapped', coalesce((x ->> 'swapped')::boolean, false), 'grab', coalesce((x ->> 'grab')::bigint, 0),
+    'swapped', coalesce((x ->> 'swapped')::boolean, false), 'grab', coalesce((x ->> 'grab')::bigint, 0), 'alarm', coalesce((x ->> 'alarm')::bigint, 0),
     'calm', case when d & 128 <> 0 and d & 256 = 0 then public.escape_jw_calm(p, x, n, v_now) else null end,
     'lured', case when d & 256 <> 0 and d & 512 = 0 then public.escape_jw_lured(x, n, v_now) else null end);
   if t then
@@ -258,7 +259,7 @@ revoke all on function public.escape_jw_term(jsonb, jsonb, int, int, bigint, tex
 -- Every other move (rules.act). Writes nothing: escape_act keeps what this
 -- says. r.n is those still here (128).
 create or replace function public.escape_act_jewel(r public.escape_runs, me int, what text, arg jsonb) returns jsonb
-language plpgsql stable security definer set search_path = public as $$
+language plpgsql volatile security definer set search_path = public as $$
 declare
   p jsonb := r.puz;
   x jsonb := coalesce(r.extra, '{}'::jsonb);
@@ -368,7 +369,12 @@ begin
     return jsonb_build_object('extra', x || jsonb_build_object('grab', 0, 'swapped', true, 'items', (items - 'pouch') || '["gem"]'::jsonb), 'right', true);
   when 'scroll' then
     if not t or not (d & 512 = 0 and d & 256 <> 0) or not coalesce((x ->> 'swapped')::boolean, false) then return stage; end if;
-    return jsonb_build_object('extra', x || jsonb_build_object('w', null), 'set_done', 512, 'right', true);
+    -- (135) the alarm: from now the clock reads five minutes, whatever was left
+    update public.escape_runs set ends_at = now() + interval '5 minutes' where id = r.id and status = 'playing';
+    return jsonb_build_object('extra', x || jsonb_build_object('w', null, 'alarm', v_now), 'set_done', 512, 'right', true, 'ends_ms', 300000);
+  when 'board' then -- (135) the tiger, into the van in the back lane: out
+    if not t or not (d & 2048 = 0 and d & 1024 <> 0) then return stage; end if;
+    return jsonb_build_object('set_done', 2048, 'right', true);
   else
     return null;
   end case;

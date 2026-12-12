@@ -9,10 +9,11 @@
 // supabase/129_escape_jewel.sql).
 //
 // Downloaded when you walk into the gallery's second hall, with the rules.
-import { DIRS, GRID, TOP, WEIGHTS, WAVE_MS, SWAP_MS, LURE_MS, JEWEL, WIRES, crossed, guardX, has, hhmm, ready, waveNow } from '../core/escape-jewel-rules.js';
+import { ALARM_MS, DIRS, GRID, TOP, WEIGHTS, WAVE_MS, SWAP_MS, LURE_MS, JEWEL, WIRES, crossed, guardX, has, hhmm, ready, waveNow } from '../core/escape-jewel-rules.js';
 import { cellAt, inShade, drawScroll } from '../core/escape-jewel.js';
 import { createJewelStreet } from './escape-jewel-street.js';
 import { playBusted } from './escape-jewel-busted.js';
+import { playAlarmCut } from './escape-jewel-cut.js';
 import { MODELS } from './escape-jewel-closeup.js';
 
 const STYLE = `
@@ -53,6 +54,8 @@ button.jw-card.on { background: #1c2540; color: #ffe27a; border-color: #1c2540; 
 .jw-chips.jw-hide span { border-color: #7fd6a0; }
 .jw-ride { position: fixed; inset: 0; z-index: 60; background: #05060a; display: grid; place-items: center; font-size: 64px; transition: opacity .5s; }
 .jw-ride.out { opacity: 0; }
+.jw-alarm { position: fixed; inset: 0; z-index: 25; pointer-events: none; box-shadow: inset 0 0 90px 30px rgba(255, 30, 30, .55); animation: jw-alarm 1.2s ease-in-out infinite; }
+@keyframes jw-alarm { 50% { box-shadow: inset 0 0 60px 10px rgba(255, 30, 30, .15); } }
 .jw-chips span.low { border-color: #ff5a4a; color: #ffd0ca; }
 .jw-news { position: fixed; inset: 0; z-index: 4100; background: #0b1020; color: #fff; display: grid; grid-template-rows: auto 1fr auto; font-family: inherit; animation: jw-fade .5s ease-out; }
 @keyframes jw-fade { from { opacity: 0; } }
@@ -99,7 +102,7 @@ export function createUi(api) {
   const tig = (c) => c.role === 'tiger' || c.role === 'both', mag = (c) => c.role === 'magpie' || c.role === 'both';
   let level = 1, hand = null, lastW = '', lastSig = 0, sigEl = null, sigTimer = 0, litSince = 0, catching = false, lastRun = null, suit = false, chipsEl = null, chipsT = 0, lureEnd = 0, wasLured = false, lockUntil = 0, lastRole = null;
   let picks = { wires: [], weights: [], sw: [] }, termLog = [], termHist = [], grabUntil = 0;
-  const reset = () => { level = 1; lastRole = null; boarded = false; hand = null; lastW = ''; lastSig = 0; picks = { wires: [], weights: [], sw: [] }; termLog = []; termHist = []; grabUntil = 0; lureEnd = 0; wasLured = false; lockUntil = 0; suit = false; try { suit = sessionStorage.getItem('mk.jw.suit') === String(lastRun); } catch { /* storage blocked */ } };
+  const reset = () => { level = 1; lastRole = null; boarded = false; hand = null; lastW = ''; lastSig = 0; picks = { wires: [], weights: [], sw: [] }; termLog = []; termHist = []; grabUntil = 0; lureEnd = 0; wasLured = false; lockUntil = 0; boarding = false; inVan = false; lastAlarm = 0; suit = false; try { suit = sessionStorage.getItem('mk.jw.suit') === String(lastRun); } catch { /* storage blocked */ } };
   // A widget that draws itself every frame for as long as it is on the page.
   const live = (node, draw) => { const loop = () => { if (!node.isConnected) return; draw(); requestAnimationFrame(loop); }; requestAnimationFrame(() => requestAnimationFrame(loop)); draw(); return node; };
   const canvas = (w, h, shown = w) => { const c = el('canvas', 'jw-cv'); c.width = w; c.height = h; c.style.width = shown + 'px'; return c; };
@@ -594,6 +597,7 @@ export function createUi(api) {
         : { key: 'jw-hang', label: '📡 ' + T('ui.gaugeOpen'), run: () => api.show({ id: 'hang', x: p.x, z: p.z }) };
     }
     if (level === 1) {
+      if (T_ && ready(D, 11) && near(p, L.getaway, 1.15)) board(); // (the yellow mark in the back lane: the van takes me in)
       // The alley: once somebody wears the mask the van waits here, and takes in whoever is not in it.
       if (p.x < -10 && c.role !== 'none' && near(p, L.vanOut, 1.8)) return { key: 'jw-ride', label: '🚐 ' + T('ui.vanRide'), run: () => rideVan(true) };
       // From inside, the van's door: it lets the tiger off at the gallery; a magpie's seat is here.
@@ -627,6 +631,7 @@ export function createUi(api) {
       if (c.lured && lureEnd > now) list.push(['📞', lureEnd - now]);
       if (grabUntil > Date.now()) list.push(['💎', grabUntil - Date.now()]);
       if (mag(c) && lockUntil > now) list.push(['⌨️🔒', lockUntil - now]);
+      if (c.alarm && c.alarm + ALARM_MS > now) list.push(['🚨', c.alarm + ALARM_MS - now]); // (the police, as the clock says too)
     }
     if (!list.length) { chipsEl?.remove(); chipsEl = null; return; }
     if (!chipsEl?.isConnected) { chipsEl = el('div', 'jw-chips'); document.body.append(chipsEl); }
@@ -640,7 +645,11 @@ export function createUi(api) {
     if (r?.id !== lastRun) { lastRun = r?.id; reset(); }
     const c = playing && r?.clue;
     chips(c || null);
-    if (!c) hiding(false);
+    if (!c) { hiding(false); alarmFx(false); }
+    else {
+      if (c.alarm && c.alarm !== lastAlarm) { lastAlarm = c.alarm; if (api.now() - c.alarm < 10000) { cutting = true; cuts += 1; playAlarmCut(T('ui.whatNoise'), () => { cutting = false; game.sfx?.bump?.(); api.toast('🚨 ' + T('ui.siren')); }); } }
+      alarmFx(!!c.alarm && !cutting);
+    }
     if (c && landing) { const lift = landing, L = api.layout(); landing = null; game.warp(L.vanIn.x, L.vanIn.z, -Math.PI / 2); api.toast('🚐 ' + T('ui.vanIn')); setTimeout(lift, 300); } // (in from the street's van)
     if (c && c.role !== lastRole) { if (c.role === 'none' && lastRole == null && !c.gone) setTimeout(() => api.toast('🚪 ' + T('ui.goOut')), 2600); lastRole = c.role; }
     if (!c) { level = 1; b.set({ open: r?.state === 'clear' ? { staff: true, security: true, lobby: true, hall: true, dock: true } : {}, tiger: false, level: 1, hang: null, rope: null, guard: null, beams: [], cells: null, smoke: false, lift: 0, cut: r?.state === 'clear', gem: r?.state !== 'clear', pouch: r?.state === 'clear', scroll: r?.state === 'clear', shutter: r?.state === 'clear', switches: [], calm: null, lured: null, masked: false }); return; }
@@ -656,9 +665,9 @@ export function createUi(api) {
       vanCome: c.role !== 'none', open: { entry: true, alley: true, staff: has(D, 0), security: has(D, 1), lobby: has(D, 1), hall: has(D, 1), dock: has(D, 9), cur: has(D, 4) },
       tiger: T_, level, hang, rope: c.w, guard: ready(D, 1) ? guardX(t) : null, dark: c.dark > t,
       beams: c.beams || [], cells: c.cells || null, smoke: c.smoke && !has(D, 7), lift: has(D, 3) ? level : c.lift,
-      cut: has(D, 8), gem: !c.swapped, pouch: c.swapped, scroll: has(D, 9), shutter: false,
+      cut: has(D, 8), gem: !c.swapped, pouch: c.swapped, scroll: has(D, 9), shutter: has(D, 10),
       switches: [0, 1, 2, 3, 4, 5].map((i) => (has(D, 6) ? (c.beams || []).some((x) => x.sw === i) : !picks.sw.includes(i))),
-      calm: c.calm, lured: c.lured, masked: c.tiger != null && !c.gone,
+      calm: c.calm, lured: c.lured, masked: c.tiger != null && !c.gone, vanGo: false,
     });
   }
   // A puzzle done: its own word, and what moves with it.
@@ -667,16 +676,58 @@ export function createUi(api) {
     game.sfx?.[k === 1 || k === 4 ? 'door' : 'reveal']?.();
     api.toast('✓ ' + T('puz.' + k));
     if (k === 3 && c && tig(c) && level === 1) setTimeout(() => ride(2), 600); // (the lift goes up with whoever stands in it)
+    if (k === 10) { game.sfx?.door?.(); setTimeout(() => api.toast(c && tig(c) ? '🏃 ' + T('ui.runOut') : '🚐 ' + T('ui.runMag')), 1200); }
     if (k === 0) { hand = null; if (c && tig(c)) setTimeout(() => api.toast('🧥 ' + T('item.uniform') + ' · ' + api.t('escape.checkBag')), 1600); }
     return true;
   }
   // The end: the shutter goes up, the van pulls away, and the late news comes on.
-  function finale(done) {
-    api.built()?.set({ shutter: true, open: { staff: true, security: true, lobby: true, hall: true, dock: true } });
+  // (Yozi 2026-12-13: taking the stone is not the end, getting out with it is. Hanging the scroll
+  // sets the alarm off: red light, a siren, five minutes on the clock. The shutter's code lifts the
+  // lockdown, the tiger runs out to the yellow mark in the back lane, and the van takes it in: that
+  // (the server's 'board') is the clear. Out of time before that: the police.)
+  let boarding = false, inVan = false, lastAlarm = 0, cutting = false, cuts = 0, alarmEl = null, alarmT = 0;
+  function wail() {
+    const ctx = game.sfx?.on === false ? null : game.sfx?._ctx?.();
+    if (!ctx) return;
+    const o = ctx.createOscillator(), g = ctx.createGain(), t0 = ctx.currentTime;
+    o.type = 'square';
+    o.frequency.setValueAtTime(520, t0); o.frequency.linearRampToValueAtTime(900, t0 + 0.45); o.frequency.linearRampToValueAtTime(520, t0 + 0.9);
+    g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(0.028, t0 + 0.08); g.gain.linearRampToValueAtTime(0, t0 + 0.9);
+    o.connect(g).connect(ctx.destination);
+    o.start(t0); o.stop(t0 + 0.95);
+  }
+  function alarmFx(on) {
+    if (!on) { if (alarmEl) { alarmEl.remove(); alarmEl = null; clearInterval(alarmT); } return; }
+    if (alarmEl?.isConnected) return;
+    alarmEl = el('div', 'jw-alarm');
+    document.body.append(alarmEl);
+    clearInterval(alarmT);
+    wail();
+    alarmT = setInterval(() => { if (!alarmEl?.isConnected || !api.built()) alarmFx(false); else wail(); }, 2400);
+  }
+  function board() {
+    if (boarding) return;
+    boarding = true;
+    const veil = el('div', 'jw-ride', '🚐');
+    document.body.append(veil);
     game.sfx?.door?.();
+    setTimeout(() => { veil.classList.add('out'); setTimeout(() => veil.remove(), 600); }, 900);
+    api.act('board', {}).then((d) => { if (has(d?.done || 0, 11)) inVan = true; else boarding = false; }, () => { boarding = false; });
+  }
+  function finale(done) {
+    const b = api.built(), me = game.me;
+    alarmFx(false);
+    b?.set({ shutter: true, open: { staff: true, security: true, lobby: true, hall: true, dock: true } });
     api.toast('🚐 ' + T('ui.away'));
+    if (inVan && b && me?.root) { // (I am in it: the van leaves with me)
+      me.root.visible = false;
+      b.set({ vanGo: true });
+      setTimeout(() => { me.root.visible = true; news(done); }, 2400);
+    } else { b?.set({ vanGo: true }); setTimeout(() => news(done), 2600); }
+  }
+  function news(done) {
     const r = api.run(), res = r?.result || {};
-    setTimeout(() => {
+    {
       const box = el('div', 'jw-news'), head = el('header'), main = el('main'), wrap = el('div'), text = el('div'), foot = el('footer');
       head.append(el('b', null, T('news.flash')), el('span', null, 'MODU NEWS'));
       const cv = el('canvas');
@@ -699,7 +750,7 @@ export function createUi(api) {
       const end = () => { if (over) return; over = true; box.remove(); done(); };
       box.onclick = end;
       setTimeout(end, 9000);
-    }, 2600);
+    }
   }
   // Time over: the police (game/escape-jewel-busted.js). Who I was is what dress() last saw.
   let bustedShow = null;
@@ -718,7 +769,7 @@ export function createUi(api) {
     if (k === 5) return el('div', 'esc-read', '⚖️ ' + s);
     return el('p', 'esc-story', T('hint.how.' + k));
   }
-  const HINT_PROPS = [['roster', 'book', 'locker'], ['pillar', 'plan'], ['wirebox', 'rack', 'terminal'], ['lift', 'terminal'], ['rail', 'plan', 'curdoor'], ['poster', 'book', 'scale'], ['rail', 'plan', 'breakers'], ['hook', 'closet', 'winch'], ['scope'], ['monitors', 'terminal'], ['shutter', 'book']];
+  const HINT_PROPS = [['roster', 'book', 'locker'], ['pillar', 'plan'], ['wirebox', 'rack', 'terminal'], ['lift', 'terminal'], ['rail', 'plan', 'curdoor'], ['poster', 'book', 'scale'], ['rail', 'plan', 'breakers'], ['hook', 'closet', 'winch'], ['scope'], ['monitors', 'terminal'], ['shutter', 'book'], ['shutter']];
   // The heist's own music (Yozi 2026-12-12: like a spy film): five beats in
   // a bar, long-long-short-short, a low bass riff with stabs on the one and
   // clicks on the short beats; our own notes. The last five minutes: the same, faster, with a snare.
@@ -744,7 +795,7 @@ export function createUi(api) {
     hintProps: (k) => HINT_PROPS[k] || [],
     pollMs: (r) => (r && (r.done & 0b1110000000) !== 0b1110000000 && (r.done & 0b1000000) ? 800 : 1300),
     // (tests) which floor I am on, what I hold
-    get level() { return level; }, get hand() { return hand; }, setHand(it) { hand = it; }, get streetMark() { return street.mark; }, get bustedState() { return bustedShow && { officers: bustedShow.officers, cuffed: bustedShow.cuffed }; }, get boarded() { return boarded; }, get suit() { return suit; }, setSuit, ride,
+    get level() { return level; }, get hand() { return hand; }, setHand(it) { hand = it; }, get streetMark() { return street.mark; }, get bustedState() { return bustedShow && { officers: bustedShow.officers, cuffed: bustedShow.cuffed }; }, get boarded() { return boarded; }, get inVan() { return inVan; }, get alarm() { return !!alarmEl; }, get cuts() { return cuts; }, get suit() { return suit; }, setSuit, ride,
   };
 }
 
