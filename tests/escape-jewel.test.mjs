@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { makePuzzle, cluesFor, check, act, roleOf, ready, crossed, leavesAt, hhmm, guardX, waveNow, NEED, LOCKS, JEWEL, WEIGHTS, GRID, TOP, START, GOAL, WAVE_MS, SWAP_MS, WINCH_COUNT, winchBeams, rules } from '../src/core/escape-jewel-rules.js';
+import { makePuzzle, cluesFor, check, act, roleOf, ready, crossed, guardX, waveNow, NEED, LOCKS, JEWEL, WEIGHTS, GRID, TOP, START, GOAL, WAVE_MS, SWAP_MS, WINCH_COUNT, winchBeams, rules } from '../src/core/escape-jewel-rules.js';
 
 // A seeded random, so a failure can be replayed.
 const seeded = (s) => () => ((s = (s * 1103515245 + 12345) % 2147483648) / 2147483648);
@@ -73,7 +73,14 @@ function play(p, n = 2) {
   { const j = doing(T, 'scroll'); assert.equal(j.ends_ms, 300000, 'the alarm: five minutes'); assert.ok(see(M).alarm > 0); }
   assert.ok(done & 512);
   t = see(T); m = see(M);
-  lock(10, hhmm(leavesAt(m.log[2], t.clock)));
+  assert.equal(t.marks.length, 4); assert.equal(m.gcode.length, 8);
+  assert.equal(act(p, { done, extra, me: T, n, now, away: [] }, 'crank').status, 'stage', 'no crank while the lock holds');
+  if (n > 1) assert.equal(doing(M, 'term', { cmd: 'shutter open ' + t.marks.map((g) => m.gcode[g]).join('') }).out, 'shutter');
+  else doing(T, 'term', { cmd: 'shutter open ' + t.marks.map((g) => m.gcode[g]).join('') });
+  assert.equal(see(T).unlocked, true); assert.equal(see(T).marks, undefined);
+  assert.ok(!(done & 1024), 'unlocked is not open');
+  doing(T, 'crank');
+  assert.ok(done & 1024, 'wound up');
   assert.equal(act(p, { done, extra, me: T, n, now, away: [] }, 'board').status ?? 'ok', 'ok');
   if (n > 1) assert.equal(act(p, { done, extra, me: M, n, now, away: [] }, 'board').status, 'stage', 'a magpie cannot be the one who gets out');
   assert.notEqual(done, (1 << 12) - 1, 'the shutter is not the end');
@@ -97,8 +104,8 @@ test('jewel: neither side is shown the other\'s half', () => {
     const p = makePuzzle(seeded(s)), extra = { tiger: 0, smoke: true, w: { ...START }, t7: 0 };
     for (const done of [0, 1, 3, 15, 31, 127, 255, 511]) {
       const t = cluesFor(p, done, 0, 2, { extra, now: 5000 }), m = cluesFor(p, done, 1, 2, { extra, now: 5000 });
-      for (const k of ['book', 'wires', 'cam', 'masked', 'arrows', 'cat', 'map', 'wave', 'phone', 'log']) assert.equal(t[k], undefined, `tiger sees ${k} at ${done}`);
-      for (const k of ['roster', 'sticker', 'cells', 'no', 'beams', 'clock']) assert.equal(m[k], undefined, `magpie sees ${k} at ${done}`);
+      for (const k of ['book', 'wires', 'cam', 'masked', 'arrows', 'cat', 'map', 'wave', 'phone', 'gcode']) assert.equal(t[k], undefined, `tiger sees ${k} at ${done}`);
+      for (const k of ['roster', 'sticker', 'cells', 'no', 'beams', 'marks']) assert.equal(m[k], undefined, `magpie sees ${k} at ${done}`);
       if (m.map) assert.ok(m.map.every((b) => !('h' in b)), 'the magpie\'s map has no heights');
       assert.ok(!JSON.stringify([t, m]).includes(p.code), 'nobody is shown the whole code');
     }
@@ -126,8 +133,9 @@ test('jewel: every layout of low beams has a way down, and the beams are six lin
     assert.ok(!crossed(p.beams.filter((b) => b.h !== TOP), START.x, START.z, START.h) && !crossed(p.beams.filter((b) => b.h !== TOP), GOAL.x, GOAL.z, GOAL.h));
     assert.ok(weights(p.cat[p.no - 1]), 'the stone can be weighed');
     assert.ok(new Set(p.cells.map((c) => p.arrows[c])).size >= 2);
-    assert.match(p.ans[10], /^\d{4}$/);
-    assert.ok(p.log.every((r) => r.first > 0 && r.first < p.now), 'the log\'s first rounds are within the hour before now');
+    assert.match(p.shut, /^\d{4}$/);
+    assert.equal(new Set(p.gcode).size, 8); assert.equal(new Set(p.marks).size, 4);
+    assert.equal(p.ans[10], null);
   }
 });
 
