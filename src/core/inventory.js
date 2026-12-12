@@ -176,6 +176,17 @@ export const ITEMS = {
       zh: '准时开业的快闪店的限定版黄金波利。只有逃出“快闪店开业前夜”密室的人才能得到。在家里点“装饰”就能摆放。',
     },
   },
+  // The second hall's keepsake (core/escape-jewel-rules.js). Never sold.
+  'escape-jewel-case': {
+    emoji: '💎', furniture: true,
+    name: { en: 'The Moon of Seoul, in its case', ko: '「서울의 달」 유리 진열장', ja: '「ソウルの月」ガラスケース', zh: '《首尔之月》玻璃展柜' },
+    desc: {
+      en: 'A glass copy of the stone, in a small show case with the magpie-and-tiger scroll behind it. Only for teams that got out of the Gangnam gallery\'s second hall. Put it in your home: Decorate, then pick it.',
+      ko: '그날 밤의 보석을 유리로 본뜬 것과 까치호랑이 족자를 작은 진열장에 넣었어요. 강남 갤러리 2관 방탈출을 탈출한 팀만 받아요. 내 집에서 "꾸미기"를 누르고 골라서 놓아요.',
+      ja: 'あの夜の宝石のガラスの写しと、カササギと虎の掛け軸を小さなケースに入れました。江南ギャラリー2館の脱出ゲームをクリアしたチームだけがもらえます。家の「模様替え」で置けます。',
+      zh: '把那晚的宝石做成玻璃仿品，和喜鹊老虎挂轴一起放进小展柜。只有逃出江南画廊二馆密室的队伍才能得到。在家里点“装饰”就能摆放。',
+    },
+  },
   // The Gangnam gallery escape room's keepsake: a framed copy of the
   // painting saved from the auction (core/escape-gangnam-rules.js). Never sold.
   'escape-gangnam-frame': {
@@ -317,7 +328,7 @@ const COPIES = 'mk.itemN'; // { id: extra copies } for home pieces owned more th
 // fridge, washer or microwave (one store and one wash per home: game/appliances.js),
 // not the big TVs (one of each size: how it's mounted is kept per size,
 // core/tv-pieces.js), and not wallpaper or floors (one of each covers the room).
-const ONE_ONLY = new Set(['escape-press-proof', 'escape-shaman-charm', 'escape-hongdae-setlist', 'escape-golden-bori', 'escape-gangnam-frame', ...TANK_IDS.map(([id]) => id), ...Object.keys(APPLIANCE_KIND), ...TV_IDS, ...XMAS_ITEMS.map(([id]) => id)]); // (and the limited-time Christmas pieces: buying one again adds days instead)
+const ONE_ONLY = new Set(['escape-press-proof', 'escape-shaman-charm', 'escape-hongdae-setlist', 'escape-golden-bori', 'escape-gangnam-frame', 'escape-jewel-case', ...TANK_IDS.map(([id]) => id), ...Object.keys(APPLIANCE_KIND), ...TV_IDS, ...XMAS_ITEMS.map(([id]) => id)]); // (and the limited-time Christmas pieces: buying one again adds days instead)
 export const canHaveMany = (id) => !!(ITEMS[id]?.furniture || ITEMS[id]?.lamp) && !ONE_ONLY.has(id);
 const MAX_COPIES = 20; // of one piece (a home holds 60 pieces in all)
 

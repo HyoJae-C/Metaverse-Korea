@@ -2991,6 +2991,18 @@
       "products": []
     },
     {
+      "id": "gangnam-gallery-jewel",
+      "category": "play",
+      "workshop": "escape",
+      "escapeRoom": "jewel",
+      "size": "escape-jewel",
+      "at": [183.5, 841.2], "district": "samseong", "why": "The made-up gallery's second hall, beside its first (gangnam-gallery-escape): a jewel show the night before it opens. Fictional, like the gallery and the stone.",
+      "name": { "en": "Gangnam Gallery Hall 2 Escape Room", "ko": "강남 갤러리 2관 방탈출", "ja": "江南ギャラリー2館 脱出ゲーム", "zh": "江南画廊二馆密室逃脱" },
+      "tagline": { "en": "Escape room for a team: lift the Moon of Seoul. One tiger inside, magpies in the van. 2 to 4 players, 30 minutes, hard", "ko": "팀 방탈출: 「서울의 달」을 훔쳐라. 안에는 호랑이 한 명, 승합차에는 까치. 2~4명, 30분, 어려움", "ja": "チーム脱出ゲーム：「ソウルの月」を盗め。中には虎がひとり、バンにはカササギ。2〜4人、30分、難しい", "zh": "团队密室逃脱：偷走《首尔之月》。里面一只老虎，车里是喜鹊。2～4人，30分钟，困难" },
+      "colors": { "sign": "#141a2e", "awning": "#bfe9ff", "accent": "#d8b25a" },
+      "products": []
+    },
+    {
       "id": "bitdam-hanji",
       "category": "lifestyle",
       "size": "small",
