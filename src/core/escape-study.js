@@ -91,6 +91,7 @@ const plane = (tex, w, h, o = {}) => new THREE.Mesh(new THREE.PlaneGeometry(w, h
 // merged per material; a part named in the model (userData.part) keeps its
 // own group so the game can move it; a mesh marked keep stays as it is.
 const NO_FX = { trash: [], turns: [], pulls: [], sound() {}, tween() {}, pull() {} };
+const SIZE = new THREE.Box3(), V3 = new THREE.Vector3();
 function bake(id, open = false) {
   const src = new THREE.Group();
   STUDY_MODELS['study-' + id](src, { open }, NO_FX);
@@ -100,8 +101,10 @@ function bake(id, open = false) {
   const partOf = (m) => { for (let o = m; o; o = o.parent) if (o.userData.part) return o; return null; };
   const inv = new THREE.Matrix4();
   src.traverse((m) => {
-    if (!m.isMesh) return;
+    if (!m.isMesh || m.userData.backdrop) return; // (the close-up's own bit of wall: the room has its walls)
     const part = partOf(m);
+    // (parts thinner than a finger shimmer across a room on a phone's coarse screen: they stay in the close-up)
+    if (!m.userData.keep && !m.material.map) { const q = SIZE.setFromObject(m).getSize(V3); if ([q.x, q.y, q.z].sort((p0, p1) => p0 - p1)[1] < 0.011) return; }
     if (m.userData.keep || m.material.map || m.material.transparent) {
       // (a face with its own picture, glass, water: left whole)
       const c = new THREE.Mesh(m.geometry, m.material);
@@ -206,12 +209,14 @@ export function buildEscapeStudy(store, ROOM, EXIT) {
   // Wainscot, floorboards, a cornice.
   for (const [x1, x2, z1, z2] of [ZONES.study, ZONES.reading]) {
     const w = x2 - x1, d = z2 - z1, cx = (x1 + x2) / 2, cz = (z1 + z2) / 2;
-    b.box(w, 0.9, 0.04, cx, 0.45, z1 + 0.02, C.wallLow); b.box(w, 0.9, 0.04, cx, 0.45, z2 - 0.02, C.wallLow);
-    b.box(0.04, 0.9, d, x1 + 0.02, 0.45, cz, C.wallLow); b.box(0.04, 0.9, d, x2 - 0.02, 0.45, cz, C.wallLow);
-    b.box(w, 0.05, 0.07, cx, 0.92, z1 + 0.035, C.woodLight); b.box(w, 0.05, 0.07, cx, 0.92, z2 - 0.035, C.woodLight);
-    b.box(0.07, 0.05, d, x1 + 0.035, 0.92, cz, C.woodLight); b.box(0.07, 0.05, d, x2 - 0.035, 0.92, cz, C.woodLight);
-    b.box(w, 0.12, 0.12, cx, H - 0.06, z1 + 0.06, C.cream); b.box(w, 0.12, 0.12, cx, H - 0.06, z2 - 0.06, C.cream);
-    for (let x = x1 + 0.6; x < x2; x += 0.6) b.box(0.012, 0.002, d, x, 0.002, cz, C.woodDark);
+    // (each sits a finger off the wall: a back face in the wall's own plane flickers against the next room's wall, Yozi 2026-12-14)
+    const G = 0.015;
+    b.box(w, 0.9, 0.04, cx, 0.45, z1 + G + 0.02, C.wallLow); b.box(w, 0.9, 0.04, cx, 0.45, z2 - G - 0.02, C.wallLow);
+    b.box(0.04, 0.9, d, x1 + G + 0.02, 0.45, cz, C.wallLow); b.box(0.04, 0.9, d, x2 - G - 0.02, 0.45, cz, C.wallLow);
+    b.box(w, 0.05, 0.07, cx, 0.92, z1 + G + 0.035, C.woodLight); b.box(w, 0.05, 0.07, cx, 0.92, z2 - G - 0.035, C.woodLight);
+    b.box(0.07, 0.05, d, x1 + G + 0.035, 0.92, cz, C.woodLight); b.box(0.07, 0.05, d, x2 - G - 0.035, 0.92, cz, C.woodLight);
+    b.box(w, 0.12, 0.12, cx, H - 0.06, z1 + G + 0.06, C.cream); b.box(w, 0.12, 0.12, cx, H - 0.06, z2 - G - 0.06, C.cream);
+    for (let x = x1 + 0.6, n = 0; x < x2 - 0.01; x += 1.2, n++) b.add(new THREE.PlaneGeometry(0.6, d).rotateX(-Math.PI / 2), z1 === ZONES.study[2] ? '#644528' : '#543922', x + 0.3, 0.004, cz); // (boards by shade, not by hairlines, which break into dashes on a phone)
   }
   // The street door, the wall between the desk and the study, the hole the bookcase fills.
   b.add(new THREE.PlaneGeometry(2, 2.4), '#d9e8ef', EXIT.x, 1.2, Z0 - 0.03, { ry: Math.PI });
@@ -547,7 +552,7 @@ export function buildEscapeStudy(store, ROOM, EXIT) {
   fence(ZONES.atlas);
   // Far round it: the doctor's desk, enormous (a pencil like a felled tree, an ink bottle like a tower).
   const big = new Batch();
-  big.add(new THREE.PlaneGeometry(60, 40).rotateX(-Math.PI / 2), '#2f5a44', MX, -0.3, 0);
+  big.add(new THREE.PlaneGeometry(33, 40).rotateX(-Math.PI / 2), '#2f5a44', -29.25, -0.3, 0);
   big.add(new THREE.CylinderGeometry(0.5, 0.5, 14, 6).rotateZ(Math.PI / 2), '#d9a82e', MX, 0.2, -6.4, { ry: 0.08 });
   big.add(new THREE.ConeGeometry(0.5, 1.4, 6).rotateZ(-Math.PI / 2), '#e8d2a8', MX + 7.7, 0.2, -7.0, { ry: 0.08 });
   big.add(new THREE.CylinderGeometry(2.2, 2.2, 3.4, 10), '#1b2a44', MX + 13, 1.4, -3); big.add(new THREE.CylinderGeometry(1.0, 1.0, 1.2, 10), '#1b2a44', MX + 13, 3.6, -3);
@@ -736,11 +741,21 @@ export function buildEscapeStudy(store, ROOM, EXIT) {
   let zone = 'lobby', doorA = 0, leafA = 0, plateA = 0, safeA = 0, backA = 0, t = 0, lastSign = -2, lastKept = '', lastPages = '', lastMarks = '';
   const zoneAt = (x, z) => Object.keys(ZONES).find((k) => { const [x1, x2, z1, z2] = ZONES[k]; return x >= x1 - 0.2 && x <= x2 + 0.2 && z >= z1 - 0.2 && z <= z2 + 0.2; }) || zone;
   const BG = { album: '#bdbdb8', studio: '#3a3a38', atlas: '#1f3a2e', under: '#1a1410', tale: '#f4ecd6', hut: '#2a1f18', sea: '#cfe8f4' };
-  // Each open book is closed in by its own sky (so no other book shows across the dark).
-  for (const [k, pad, h] of [['album', 14, 26], ['atlas', 16, 26], ['tale', 6, 30], ['sea', 14, 30]]) {
-    const [x1, x2, z1, z2] = ZONES[k], zz1 = k === 'album' ? ZONES.studio[2] : k === 'tale' ? ZONES.hut[2] : z1;
-    const m = new THREE.Mesh(new THREE.BoxGeometry(x2 - x1 + pad * 2, h, z2 - zz1 + pad * 2), new THREE.MeshBasicMaterial({ color: BG[k], side: THREE.BackSide }));
-    m.position.set((x1 + x2) / 2, h / 2 - 6, (zz1 + z2) / 2); scene.add(m);
+  // Each open book is closed in by its own sky, and the house by the dark: only the one I am in is shown, and
+  // none reaches into another place (the atlas's sky once stood as a wall across the study; Yozi 2026-12-14:
+  // "a wall appears in the middle", "against a wall I see across").
+  const WORLD = { lobby: 'house', study: 'house', reading: 'house', vault: 'house', album: 'album', studio: 'album', atlas: 'atlas', under: 'atlas', tale: 'tale', hut: 'tale', sea: 'sea' };
+  const skies = {};
+  for (const [k, x1, x2, z1, z2, h, color] of [['house', -12, 7, -8, 24, 40, '#1a1512'], ['album', -72, -46.5, -30, 25, 26, BG.album], ['atlas', -46, -12.5, -30, 21, 26, BG.atlas], ['tale', 14, 40, -34, 23, 30, BG.tale], ['sea', 41, 79, -26, 25, 30, BG.sea]]) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(x2 - x1, h, z2 - z1), new THREE.MeshBasicMaterial({ color, side: THREE.BackSide }));
+    m.position.set((x1 + x2) / 2, h / 2 - 6, (z1 + z2) / 2); m.visible = k === 'house'; scene.add(m); skies[k] = m;
+  }
+  // (the rooms I am not in keep their ceilings: the camera rides above the walls)
+  const roofs = {};
+  for (const [k, h] of [['lobby', H], ['study', H], ['reading', H], ['vault', 2.6]]) {
+    const [x1, x2, z1, z2] = ZONES[k];
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(x2 - x1, z2 - z1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#1a1512' }));
+    m.position.set((x1 + x2) / 2, h + 0.02, (z1 + z2) / 2); m.visible = k !== 'lobby'; scene.add(m); roofs[k] = m;
   }
   const move = (L.props.filter((q) => q.moves)).reduce((o, q) => { o[q.moves] = q; return o; }, {});
   function arrange() {
@@ -778,7 +793,7 @@ export function buildEscapeStudy(store, ROOM, EXIT) {
     t += dt;
     if (pos) {
       const z = zoneAt(pos.x, pos.z);
-      if (z !== zone) { zone = z; scene.background.set(BG[z] || '#1a1512'); }
+      if (z !== zone) { zone = z; scene.background.set(BG[z] || '#1a1512'); for (const r in roofs) roofs[r].visible = r !== z; for (const w in skies) skies[w].visible = w === WORLD[z]; }
     }
     const k = Math.min(1, dt * 3);
     doorA += ((state.open ? 1 : 0) - doorA) * k; inHinge.rotation.y = -doorA * 1.7;

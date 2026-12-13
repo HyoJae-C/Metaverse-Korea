@@ -143,8 +143,8 @@ export const STUDY_MODELS = {
   'study-bookcase'(root, s, fx) {
     const W = 1.5, H = 1.9, D = 0.34;
     // The wall it stands in, and the dark way behind.
-    box(root, 2.3, 2.1, 0.04, '#6d5a48', 0, 0.02, -D / 2 - 0.05);
-    box(root, W - 0.12, H - 0.3, 0.02, P.soot, 0, 0, -D / 2 - 0.025);
+    box(root, 2.3, 2.1, 0.04, '#6d5a48', 0, 0.02, -D / 2 - 0.05).userData.backdrop = true; // (not in the room's own copy)
+    box(root, W - 0.12, H - 0.3, 0.02, P.soot, 0, 0, -D / 2 - 0.025).userData.backdrop = true;
     // The fixed frame: sides, plinth, cornice.
     for (const sx of [-1, 1]) {
       box(root, 0.08, H, D, P.walnut, sx * (W / 2 - 0.04), 0, 0);
@@ -417,7 +417,7 @@ export const STUDY_MODELS = {
   // half-burnt logs on a bed of ash and embers, fire irons, a brass fender.
   'study-fireplace'(root, s, fx) {
     const g = group(root, 0, -0.75, 0);
-    box(g, 2.2, 1.9, 0.06, '#6d5a48', 0, 0.95, -0.34); // the wall and chimney breast
+    box(g, 2.2, 1.9, 0.06, '#6d5a48', 0, 0.95, -0.34).userData.backdrop = true; // the wall and chimney breast (not in the room's own copy)
     box(g, 1.5, 0.78, 0.22, '#77634f', 0, 1.5, -0.2);
     for (const sx of [-1, 1]) box(g, 0.24, 1.12, 0.22, '#77634f', sx * 0.63, 0.56, -0.2);
     box(g, 1.04, 0.9, 0.02, '#0d0b09', 0, 0.48, -0.3);
