@@ -6,7 +6,7 @@
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
   { d: '2026-12-14', e: '🖼️', t: {
-    en: "Gangnam escape room: the Night Before the Auction. The star painting is a fake: find the real one. Hard, 30 min",
+    en: "Gangnam escape room: the Night Before the Auction. The star painting is fake: find the real one. Hard, 30 min",
     ko: "강남 방탈출 「경매 전날 밤」: 내일 경매의 그림이 가짜로 바뀌었다. 진짜를 찾아 무대에 올리자. 어려움, 30분",
     ja: "江南の脱出ゲーム「オークション前夜」：目玉の絵が偽物にすり替えられた。本物を探そう。難しい・30分",
     zh: "江南密室《拍卖前夜》：明天拍卖的名画被换成了赝品，找出真迹。困难，30分钟",
