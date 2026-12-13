@@ -368,8 +368,20 @@ export function buildEscapeJewel(store, ROOM, EXIT) {
   b.box(3, 0.01, 2.2, -10, UP + 0.006, -8, C.carpet);
   // --- The loading dock -------------------------------------------------------------------------
   b.box(1.2, 0.14, 1.2, 5.2, 0.07, -1, C.wood); b.box(1.0, 0.7, 1.0, 5.2, 0.49, -1, '#b88a55'); block(5.2, -1, 1.3, 1.3);
-  b.box(0.2, 0.36, 0.05, 9.9, 1.3, 2.2, C.black); b.box(0.14, 0.08, 0.02, 9.87, 1.42, 2.2, '#ff7b6b', { basic: true }); // the keypad by the shutter
-  const shutter = new THREE.Mesh(new THREE.BoxGeometry(0.08, 3, 3.4), new THREE.MeshLambertMaterial({ color: '#9aa3ad' }));
+  // the shutter's control box (four dark windows, a red lamp) and the hand crank under it, on the wall beside
+  b.box(0.1, 0.5, 0.46, 9.9, 1.4, 2.32, C.steel); for (let k = 0; k < 4; k++) b.box(0.02, 0.1, 0.07, 9.845, 1.5, 2.17 + k * 0.1, C.black);
+  b.box(0.02, 0.06, 0.06, 9.845, 1.3, 2.22, '#ff7b6b', { basic: true }); b.box(0.03, 0.05, 0.03, 9.84, 1.3, 2.42, C.brass);
+  b.box(0.03, 0.3, 0.03, 9.93, 1.07, 2.32, C.iron); b.box(0.1, 0.3, 0.3, 9.9, 0.85, 2.32, C.iron);
+  b.add(new THREE.CylinderGeometry(0.11, 0.11, 0.03, 14), C.steel, 9.84, 0.85, 2.32, { rz: Math.PI / 2 }); b.box(0.025, 0.26, 0.04, 9.81, 0.96, 2.32, C.steel);
+  b.add(new THREE.CylinderGeometry(0.03, 0.03, 0.12, 8), C.red, 9.76, 1.08, 2.32, { rz: Math.PI / 2 });
+  for (const sz of [-1, 1]) b.box(0.16, 3.0, 0.12, 9.9, 1.5, 0.2 + sz * 1.76, C.iron); // its rails, the drum box over it
+  b.box(0.34, 0.34, 3.6, 9.78, 3.17, 0.2, C.steel);
+  // (its slats and the striped bottom bar are painted on: one mesh that goes up)
+  const slats = canvasTex(256, 256, (g, w, h) => {
+    for (let i = 0; i < 14; i++) { g.fillStyle = i % 2 ? '#9aa3ad' : '#8a939d'; g.fillRect(0, (i * h) / 14, w, h / 14 + 1); g.fillStyle = '#c5ccd4'; g.fillRect(0, (i * h) / 14, w, 3); g.fillStyle = '#6f7882'; g.fillRect(0, ((i + 1) * h) / 14 - 2, w, 2); }
+    g.fillStyle = '#1b1b1f'; g.fillRect(0, h - 14, w, 14); g.fillStyle = '#ffd43b'; for (let k = -1; k < 20; k++) { g.beginPath(); g.moveTo(k * 16, h); g.lineTo(k * 16 + 8, h); g.lineTo(k * 16 + 16, h - 14); g.lineTo(k * 16 + 8, h - 14); g.fill(); }
+  });
+  const shutter = new THREE.Mesh(new THREE.BoxGeometry(0.08, 3, 3.4), new THREE.MeshLambertMaterial({ map: slats }));
   shutter.position.set(9.9, 1.5, 0.2);
   scene.add(shutter);
   block(9.95, 0.2, 0.3, 3.4, () => shutterA > 0.7); // (shut: no way through)
@@ -378,6 +390,80 @@ export function buildEscapeJewel(store, ROOM, EXIT) {
   const wayOut = new THREE.Mesh(new THREE.RingGeometry(0.5, 0.72, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffd23f' }));
   wayOut.position.set(L.getaway.x, 0.02, L.getaway.z); wayOut.visible = false;
   scene.add(wayOut);
+  // --- The parts a real one has (Yozi 2026-12-14: the detail rule). All in the same merged batch and the same colours: no more draws. ---
+  { // the lockers: a kick, a top, seams, louvres, name cards, handles, padlocks; a box and a hard hat on top
+    b.box(0.54, 0.1, 4.0, -9.67, 0.05, 11.15, C.iron); b.box(0.56, 0.05, 4.0, -9.68, 1.925, 11.15, C.iron);
+    for (let i = 0; i < 6; i++) {
+      const z = 9.5 + i * 0.66;
+      b.box(0.012, 1.8, 0.02, -9.425, 1.0, z + 0.32, C.iron);
+      for (let j = 0; j < 4; j++) { b.box(0.014, 0.022, 0.3, -9.424, 1.8 - j * 0.05, z, C.iron); b.box(0.014, 0.022, 0.3, -9.424, 0.38 - j * 0.05, z, C.iron); }
+      b.box(0.014, 0.06, 0.2, -9.424, 1.36, z, C.white);
+      b.box(0.04, 0.16, 0.04, -9.41, 1.0, z + 0.22, C.steel);
+      if (i !== 1) b.box(0.03, 0.06, 0.06, -9.4, 0.87, z + 0.22, C.brass);
+      for (const y of [0.4, 1.6]) b.box(0.02, 0.1, 0.02, -9.42, y, z - 0.3, C.steel);
+    }
+    for (let k = 0; k < 4; k++) b.box(0.012, 0.05, 0.025, -9.372, 1.05, 10.115 + k * 0.03, C.white);
+    b.box(0.4, 0.26, 0.5, -9.68, 2.08, 12.4, '#b88a55'); b.add(new THREE.SphereGeometry(0.15, 10, 8), '#d6c23a', -9.66, 1.97, 9.9, { sy: 0.75 });
+  }
+  { // the roster board: a frame, the table's uprights, notes, keys; the bench's top; the cart's wheels and push bar
+    for (const y of [2.22, 0.98]) b.box(2.08, 0.06, 0.07, -6.2, y, 9.08, C.wood); for (const sx of [-1, 1]) b.box(0.06, 1.24, 0.07, -6.2 + sx * 1.02, 1.6, 9.08, C.wood);
+    for (let k = 0; k < 6; k++) b.box(0.02, 0.66, 0.01, -6.95 + k * 0.3, 1.6, 9.11, '#8a7a5a', { basic: true });
+    b.box(0.16, 0.16, 0.012, -5.48, 1.22, 9.105, '#d6c23a'); b.box(0.16, 0.16, 0.012, -6.95, 2.02, 9.105, C.blue); b.box(0.03, 0.03, 0.03, -5.48, 1.28, 9.115, C.red);
+    for (let k = 0; k < 3; k++) b.box(0.02, 0.1, 0.02, -6.5 + k * 0.08, 0.9, 9.1, C.brass);
+    b.box(2.24, 0.04, 0.49, -4.6, 0.44, 13.6, C.woodDark); for (const sx of [-1, 1]) b.box(0.08, 0.42, 0.4, -4.6 + sx * 1.0, 0.21, 13.6, C.iron);
+    for (const sx of [-1, 1]) { for (const sz of [-1, 1]) b.add(new THREE.CylinderGeometry(0.07, 0.07, 0.05, 10), C.black, -2.4 + sx * 0.3, 0.07, 11.2 + sz * 0.42, { rz: Math.PI / 2 }); b.box(0.04, 0.3, 0.04, -2.4 + sx * 0.3, 1.05, 11.68, C.steel); }
+    b.box(0.64, 0.04, 0.04, -2.4, 1.2, 11.68, C.steel);
+  }
+  { // the recorder rack: its rails, knobs, a slot on each unit, a vent on top, the cable trunk up the wall
+    for (const sz of [-1, 1]) b.box(0.03, 1.96, 0.05, -9.135, 1.0, 0.4 + sz * 0.76, C.steel);
+    for (let i = 0; i < 5; i++) { b.add(new THREE.CylinderGeometry(0.03, 0.03, 0.03, 8), C.steel, -9.12, 0.4 + i * 0.36, 1.0, { rz: Math.PI / 2 }); b.box(0.02, 0.02, 0.4, -9.125, 0.33 + i * 0.36, 0.5, C.steel); }
+    b.box(0.5, 0.03, 1.0, -9.5, 2.015, 0.4, C.black); b.box(0.12, H1 - 2.0, 0.12, -9.78, (H1 + 2.0) / 2, 0.4, C.black); b.box(0.012, 0.1, 0.14, -9.12, 1.92, 1.05, C.white);
+    // the wiring box: a door with hinges and a lock, the warning plate, its conduit
+    b.box(0.82, 1.02, 0.012, -6.4, 1.3, -1.715, '#8f949c'); for (const sy of [-1, 1]) b.box(0.04, 0.14, 0.04, -6.86, 1.3 + sy * 0.35, -1.72, C.iron);
+    b.add(new THREE.CylinderGeometry(0.035, 0.035, 0.03, 10), C.black, -6.05, 1.3, -1.7, { rx: Math.PI / 2 });
+    b.box(0.2, 0.2, 0.012, -6.4, 1.15, -1.705, '#ffd43b', { basic: true }); b.box(0.04, 0.12, 0.014, -6.4, 1.15, -1.703, C.black);
+    b.add(new THREE.CylinderGeometry(0.04, 0.04, H1 - 1.85, 8), C.iron, -6.4, (H1 + 1.85) / 2, -1.9);
+    // the guard's desk: monitor feet, a keyboard, a mug, his chair
+    for (const dx of [-0.6, 0.1, 0.8]) b.box(0.06, 0.14, 0.06, -5.2 + dx, 0.8, 1.92, C.black);
+    b.box(0.5, 0.03, 0.18, -5.1, 0.755, 1.45, C.black); b.add(new THREE.CylinderGeometry(0.05, 0.045, 0.12, 10), C.white, -4.5, 0.8, 1.4);
+    b.box(0.5, 0.08, 0.5, -5.2, 0.48, 0.55, C.black); b.box(0.5, 0.5, 0.06, -5.2, 0.8, 0.31, C.black); b.add(new THREE.CylinderGeometry(0.04, 0.04, 0.44, 8), C.steel, -5.2, 0.22, 0.55); b.box(0.5, 0.04, 0.5, -5.2, 0.02, 0.55, C.iron);
+    block(-5.2, 0.5, 0.6, 0.6);
+  }
+  { // the lift on both floors: posts, a sill, the door seam, the floor display; the pad's housing, ring and button
+    for (const [y, zf, s] of [[0, -1.88, 1], [UP, -2.14, -1]]) {
+      for (const sx of [-1, 1]) b.box(0.1, 2.5, 0.16, -1.8 + sx * 0.95, y + 1.25, zf - s * 0.04, C.iron);
+      b.box(1.8, 0.02, 0.16, -1.8, y + 0.012, zf + s * 0.04, C.steel); b.box(0.03, 2.3, 0.05, -1.8, y + 1.15, zf + s * 0.01, C.black);
+      b.box(0.6, 0.16, 0.05, -1.8, y + 2.38, zf, C.black); b.box(0.4, 0.07, 0.01, -1.8, y + 2.38, zf + s * 0.028, '#ff7b6b', { basic: true });
+    }
+    b.box(0.2, 0.32, 0.03, -0.62, 1.2, -1.915, C.steel); b.box(0.08, 0.08, 0.01, -0.62, 1.25, -1.876, '#9fd8ff', { basic: true }); b.box(0.04, 0.04, 0.014, -0.62, 1.13, -1.876, C.white);
+  }
+  { // the case: a foot, sunk panels, a plate each way, the glass' corner posts and top frame; balls on the fence posts
+    b.box(1.1, 0.1, 1.1, mid.x, 0.05, mid.z, C.navy);
+    for (const sg of [-1, 1]) { b.box(0.76, 0.6, 0.012, mid.x, 0.55, mid.z + sg * 0.502, C.navy); b.box(0.012, 0.6, 0.76, mid.x + sg * 0.502, 0.55, mid.z, C.navy); b.box(0.3, 0.1, 0.012, mid.x, 0.92, mid.z + sg * 0.51, C.brass); }
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) b.box(0.03, 0.72, 0.03, mid.x + sx * 0.45, 1.42, mid.z + sz * 0.45, C.steel);
+    for (const sg of [-1, 1]) { b.box(0.93, 0.03, 0.03, mid.x, 1.77, mid.z + sg * 0.45, C.steel); b.box(0.03, 0.03, 0.93, mid.x + sg * 0.45, 1.77, mid.z, C.steel); }
+    for (const [x, z] of [[fence[0], fence[2]], [fence[1], fence[2]], [fence[0], fence[3]], [fence[1], fence[3]], [0, fence[2]], [0, fence[3]], [fence[0], -8], [fence[1], -8]]) b.add(new THREE.SphereGeometry(0.06, 8, 6), C.brass, x, 0.98, z);
+  }
+  { // upstairs: the rail's posts; the breaker panel's toggles, lamps, labels, main handle and conduits; the closet's pulls; the door pad's housing
+    for (const x of [VOID[0], 0, VOID[1]]) for (const z of [VOID[2], VOID[3]]) b.box(0.07, 1.0, 0.07, x, UP + 0.5, z, C.brass);
+    for (const x of [VOID[0], VOID[1]]) b.box(0.07, 1.0, 0.07, x, UP + 0.5, (VOID[2] + VOID[3]) / 2, C.brass);
+    for (let i = 0; i < 6; i++) { const x = 2.1 + i * 0.2; b.box(0.05, 0.12, 0.05, x, UP + 1.34, -13.72, C.white); b.box(0.05, 0.05, 0.02, x, UP + 1.56, -13.752, '#3fd07a', { basic: true }); b.box(0.1, 0.04, 0.012, x, UP + 1.08, -13.755, C.paper); }
+    b.box(0.4, 0.06, 0.06, 2.4, UP + 0.82, -13.73, C.red); b.add(new THREE.CylinderGeometry(0.04, 0.04, 0.1, 8), C.black, 2.62, UP + 0.82, -13.71, { rx: Math.PI / 2 });
+    b.box(0.4, 0.08, 0.012, 3.0, UP + 0.72, -13.755, '#ffd43b', { basic: true });
+    for (const dx of [-0.4, 0, 0.4]) b.add(new THREE.CylinderGeometry(0.04, 0.04, H2 - (UP + 2.05), 8), C.iron, 2.6 + dx, (H2 + UP + 2.05) / 2, -13.9);
+    for (const sz of [-1, 1]) b.box(0.03, 0.2, 0.03, 6.44, UP + 1.1, -8 + sz * 0.06, C.brass);
+    b.box(0.03, 0.44, 0.34, -6.96, UP + 1.22, -9.4, C.steel); b.box(0.02, 0.03, 0.16, -6.915, UP + 1.4, -9.4, '#ff7b6b', { basic: true });
+    // the curator's room: desk tops, the scale's chains and its row of weights
+    b.box(1.36, 0.04, 0.76, -10, UP + 0.8, -5.6, C.wood); b.box(1.86, 0.04, 0.86, -10, UP + 0.775, -10.4, C.woodDark);
+    for (const sx of [-1, 1]) b.box(0.01, 0.2, 0.01, -10 + sx * 0.28, UP + 1.15, -5.6, C.steel);
+    for (let k = 0; k < 5; k++) b.add(new THREE.CylinderGeometry(0.02 + k * 0.005, 0.02 + k * 0.005, 0.04 + k * 0.01, 8), C.brass, -9.72 + k * 0.07, UP + 0.84 + k * 0.005, -5.38);
+  }
+  { // the van: the monitor's deep housing and foot, keys, the book's corners and ribbon, the remote's yellow top and buttons, the scope's handle and trace
+    b.box(1.56, 1.02, 0.14, 6.7, 1.42, 9.12, C.white2); b.box(0.4, 0.2, 0.2, 6.7, 0.84, 9.2, C.white2); b.box(0.8, 0.012, 0.22, 6.7, 0.78, 9.7, C.white2);
+    for (const dx of [-0.21, 0.21]) b.box(0.06, 0.066, 0.06, 4.6 + dx, 0.78, 9.76, C.gold); b.box(0.02, 0.022, 0.4, 4.5, 0.822, 9.62, C.gold);
+    b.box(0.46, 0.012, 0.32, 8.4, 0.906, 14.5, '#d6c23a'); b.add(new THREE.CylinderGeometry(0.04, 0.04, 0.03, 10), C.red, 8.54, 0.925, 14.42); b.add(new THREE.CylinderGeometry(0.04, 0.04, 0.03, 10), C.green, 8.54, 0.925, 14.58);
+    b.box(0.4, 0.03, 0.04, 6.2, 1.19, 14.6, C.black); b.box(0.3, 0.02, 0.012, 6.2, 0.98, 14.425, '#3fd07a', { basic: true });
+  }
   b.flush(scene);
 
   // --- What moves ---------------------------------------------------------------------------------
