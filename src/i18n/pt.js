@@ -1854,6 +1854,7 @@ export const PT = {
   "escape.seongsu.title": "A noite antes do pop-up",
   "escape.gangnam.title": "Galeria de Gangnam",
   "escape.jewel.title": "A Lua de Seul",
+  "escape.study.title": "O estúdio secreto do Dr. Geum",
   "ledger.screenGolf": "Golfe de tela",
   "golf.open": "Golfe de tela",
   "golf.title": "Modu Screen Golf",
