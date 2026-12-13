@@ -5,6 +5,19 @@
 // language (繁體中文 is made from zh; a language left out reads the English).
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
+  { d: '2026-12-14', e: '📚', t: {
+    en: "New escape room in Myeongdong: Dr. Geum Bimil's Secret Study. Walk into four books and bring him home. Hard, 50 min",
+    ko: "명동 새 방탈출 「금비밀 박사의 비밀서재」: 책 네 권 속으로 걸어 들어가 박사를 데려오자. 어려움, 50분",
+    ja: "明洞の新しい脱出ゲーム「クム博士の秘密の書斎」：4冊の本の中へ入り、博士を連れ戻そう。難しい・50分",
+    zh: "明洞新密室《琴博士的秘密书房》：走进四本书里，把博士带回来。困难，50分钟",
+    es: "Nueva sala de escape en Myeongdong: el estudio secreto del Dr. Geum Bimil. Entra en cuatro libros y tráelo de vuelta. Difícil, 50 min",
+    fr: "Nouvel escape game à Myeongdong : le cabinet secret du Dr Geum Bimil. Entrez dans quatre livres et ramenez-le. Difficile, 50 min",
+    id: "Escape room baru di Myeongdong: Ruang Baca Rahasia Dr. Geum Bimil. Masuk ke empat buku dan bawa dia pulang. Sulit, 50 menit",
+    th: "ห้องหนีใหม่ที่เมียงดง: ห้องหนังสือลับของ ดร.คึมบีมิล เดินเข้าไปในหนังสือสี่เล่มแล้วพาเขากลับบ้าน ยาก 50 นาที",
+    vi: "Phòng thoát hiểm mới ở Myeongdong: Thư phòng bí mật của Tiến sĩ Geum Bimil. Bước vào bốn cuốn sách và đưa ông về. Khó, 50 phút",
+    pt: "Nova sala de escape em Myeongdong: o escritório secreto do Dr. Geum Bimil. Entre em quatro livros e traga-o de volta. Difícil, 50 min",
+    ar: "غرفة هروب جديدة في ميونغدونغ: المكتبة السرية للدكتور غوم بيميل. ادخل أربعة كتب وأعده إلى البيت. صعبة، 50 دقيقة",
+  } },
   { d: '2026-12-12', e: '🐶', t: {
     en: "Seongsu escape room: 9:40, the golden BORI is gone and the pop-up opens at 10. Easy, 20 min, alone or up to 4",
     ko: "성수 방탈출: 9시 40분, 10시 오픈인데 황금 보리가 사라졌다! 쉬움, 20분, 혼자서도 4명까지",
@@ -147,18 +160,5 @@ export const NEWS = [
     vi: "Túi lớn hơn: từ 20 ô lên 25 ô",
     pt: "Bolsa maior: agora 25 espaços, antes 20",
     ar: "حقيبة أكبر: 25 خانة بدلًا من 20",
-  } },
-  { d: '2026-12-09', e: '🪞', t: {
-    en: "🪞 Style: a new tab in the bag. Tap clothes to wear them and drag to turn round and see yourself",
-    ko: "🪞 꾸미기: 가방 안 새 탭. 옷을 누르면 바로 입고, 드래그로 돌려 내 모습을 봐요",
-    ja: "🪞コーデ：バッグの中に新タブ。服を押すとすぐ着替え、ドラッグで回して自分を見られます",
-    zh: "🪞装扮：背包里的新标签。点衣服马上穿上，拖动转身看看自己",
-    es: "🪞 Estilo: nueva pestaña en la bolsa. Toca ropa para ponértela y arrastra para girar y verte",
-    fr: "🪞 Style : nouvel onglet dans le sac. Touche un vêtement pour le porter, glisse pour te voir",
-    id: "🪞 Gaya: tab baru di dalam tas. Ketuk baju untuk memakai, geser untuk memutar dan melihat dirimu",
-    th: "🪞 แต่งตัว: แท็บใหม่ในกระเป๋า แตะเสื้อผ้าเพื่อใส่ ลากเพื่อหมุนดูตัวเอง",
-    vi: "🪞 Trang phục: thẻ mới trong túi. Chạm quần áo để mặc, kéo để xoay và ngắm mình",
-    pt: "🪞 Estilo: aba nova na bolsa. Toque na roupa para vestir e arraste para girar e se ver",
-    ar: "🪞 المظهر: تبويب جديد داخل الحقيبة. اضغط على الملابس لترتديها واسحب لتدور وترى نفسك",
   } },
 ];
