@@ -5,6 +5,19 @@
 // language (繁體中文 is made from zh; a language left out reads the English).
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
+  { d: '2026-12-14', e: '🕯️', t: {
+    en: "Bukchon horror escape room: Night at the Shrine. Very hard, 35 min, needs Korean and easy Hanja",
+    ko: "북촌 공포 방탈출 「신당의 밤」: 닭이 울기 전에 아이의 이름을 불러 주자. 아주 어려움, 35분, 한국어·쉬운 한자 필요",
+    ja: "北村のホラー脱出ゲーム「神堂の夜」：鶏が鳴く前に子どもの名を呼ぼう。とても難しい・35分・韓国語とやさしい漢字が必要",
+    zh: "北村恐怖密室《神堂之夜》：在鸡叫之前喊出孩子的名字。非常难，35分钟，需要韩语和简单汉字",
+    es: "Sala de escape de terror en Bukchon: Noche en el santuario. Muy difícil, 35 min, coreano y hanja fáciles",
+    fr: "Escape game d'horreur à Bukchon : Nuit au sanctuaire. Très difficile, 35 min, coréen et hanja simples",
+    id: "Escape room horor di Bukchon: Malam di Kuil Dukun. Sangat sulit, 35 menit, perlu bahasa Korea dan Hanja",
+    th: "ห้องหนีสยองขวัญที่บุกชน: ค่ำคืนในศาลเจ้า ยากมาก 35 นาที ต้องใช้ภาษาเกาหลีและฮันจาง่าย ๆ",
+    vi: "Phòng thoát hiểm kinh dị ở Bukchon: Đêm ở điện thờ. Rất khó, 35 phút, cần tiếng Hàn và Hán tự dễ",
+    pt: "Sala de escape de terror em Bukchon: Noite no santuário. Muito difícil, 35 min, coreano e hanja fáceis",
+    ar: "غرفة هروب مرعبة في بوكتشون: ليلة في المزار. صعبة جداً، 35 دقيقة، تحتاج الكورية وهانجا سهلة",
+  } },
   { d: '2026-12-14', e: '🖼️', t: {
     en: "Gangnam escape room: the Night Before the Auction. The star painting is fake: find the real one. Hard, 30 min",
     ko: "강남 방탈출 「경매 전날 밤」: 내일 경매의 그림이 가짜로 바뀌었다. 진짜를 찾아 무대에 올리자. 어려움, 30분",
@@ -147,18 +160,5 @@ export const NEWS = [
     vi: "Phòng thoát hiểm ở Euljiro: thoát khỏi tầng hầm xưởng in bỏ hoang trong 25 phút, một mình hoặc đội đến 4 người",
     pt: "Sala de escape em Euljiro: saia do porão da gráfica fechada em 25 minutos, sozinho ou em equipe de até 4",
     ar: "غرفة الهروب تفتح في أولجيرو: اخرج من قبو المطبعة المغلقة خلال 25 دقيقة، وحدك أو في فريق حتى 4 لاعبين",
-  } },
-  { d: '2026-12-10', e: '🍓', t: {
-    en: "Kkuljam Pajamas in Gangnam: fruit pajamas, and a body pillow to hug in bed",
-    ko: "강남에 꿀잠 파자마 오픈: 딸기·수박·바나나·사과 파자마와 침대에서 끌어안는 롱 베개",
-    ja: "江南にクルジャム・パジャマ開店：いちご・すいか・バナナ・りんごのパジャマと、ベッドで抱きしめる抱き枕",
-    zh: "江南甜睡睡衣开业：草莓、西瓜、香蕉、苹果睡衣，还有床上抱着睡的长抱枕",
-    es: "Kkuljam Pajamas en Gangnam: pijamas de fruta y una almohada larga para abrazar en la cama",
-    fr: "Kkuljam Pajamas à Gangnam : pyjamas à fruits et un long coussin à serrer au lit",
-    id: "Kkuljam Pajamas di Gangnam: piyama buah dan guling untuk dipeluk di kasur",
-    th: "Kkuljam Pajamas ที่คังนัม: ชุดนอนลายผลไม้ และหมอนข้างไว้กอดบนเตียง",
-    vi: "Kkuljam Pajamas ở Gangnam: đồ ngủ hình trái cây và gối ôm dài trên giường",
-    pt: "Kkuljam Pajamas em Gangnam: pijamas de frutas e um travesseiro longo para abraçar na cama",
-    ar: "Kkuljam Pajamas في غانغنام: بيجامات فواكه ووسادة طويلة تحتضنها في السرير",
   } },
 ];
