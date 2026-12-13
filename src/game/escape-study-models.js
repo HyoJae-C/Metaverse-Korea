@@ -160,6 +160,7 @@ export const STUDY_MODELS = {
     for (let i = 0; i < 22; i++) box(root, 0.03, 0.03, 0.02, P.walnutLight, -W / 2 + 0.06 + i * ((W - 0.12) / 21), H / 2 - 0.06, D / 2 + 0.02); // dentils
     // The part that turns.
     const leaf = group(root, 0, 0, 0);
+    leaf.userData.part = 'leaf'; // (the room's own copy moves these parts by name: core/escape-study.js)
     const iw = W - 0.18, ih = H - 0.34, y0 = -ih / 2;
     box(leaf, iw, ih, 0.02, P.walnutDark, 0, 0, -D / 2 + 0.02); // back board
     const rows = 5, gap = ih / rows, rnd = seeded(1978);
@@ -332,6 +333,7 @@ export const STUDY_MODELS = {
     const gm = new THREE.MeshLambertMaterial({ map: tex });
     fx.trash.push(tex, gm);
     const spin = group(tilt, 0, 0, 0);
+    spin.userData.part = 'spin';
     spin.add(new THREE.Mesh(geo('globeBall', () => new THREE.SphereGeometry(R, 40, 28)), gm));
     // The pin: on the great eastern land's far shore (u≈0.86 across, v≈0.36 down).
     const lon = 0.86 * Math.PI * 2, lat = (0.5 - 0.36) * Math.PI;
@@ -364,6 +366,7 @@ export const STUDY_MODELS = {
     clear(g, glassMat, 0.3, 0.82, 0.004, 0, 0.99, 0.118);
     ball(g, 0.012, P.brass, 0.15, 0.99, 0.13);
     const pend = group(g, 0, 1.44, 0);
+    pend.userData.part = 'pend';
     cyl(pend, 0.004, 0.66, P.brass, 0, -0.33, 0, 'y', 6);
     cyl(pend, 0.07, 0.012, P.brass, 0, -0.68, 0, 'z', 24);
     cyl(pend, 0.05, 0.014, P.gold, 0, -0.68, 0.001, 'z', 24);
@@ -394,6 +397,7 @@ export const STUDY_MODELS = {
       q.fillStyle = P.brassDark; for (const [x, y] of [[0.12, 0.36], [0.88, 0.36], [0.12, 0.93], [0.88, 0.93]]) { q.beginPath(); q.arc(w * x, h * y, w * 0.05, 0, 7); q.fill(); } // spandrels
     }, 0, 0, 0);
     const hr = group(face, 0, -0.04, 0.004), mn = group(face, 0, -0.04, 0.007);
+    hr.userData.part = 'hr'; mn.userData.part = 'mn';
     box(hr, 0.014, 0.085, 0.002, P.ink, 0, 0.04, 0); ball(hr, 0.012, P.ink, 0, 0.06, 0, [1, 1.3, 0.2]);
     box(mn, 0.008, 0.13, 0.002, P.ink, 0, 0.06, 0);
     cyl(face, 0.01, 0.01, P.brass, 0, -0.04, 0.008, 'z', 10);
@@ -445,6 +449,7 @@ export const STUDY_MODELS = {
     box(g, 1.02, 0.02, 0.4, P.soot, 0, 0.91, -0.09);
     // The iron fireback: a cast plate with a sun, that slides down when tapped.
     const plate = group(g, 0, 0.44, -0.26);
+    plate.userData.part = 'plate';
     box(plate, 0.56, 0.62, 0.025, P.iron, 0, 0, 0);
     box(plate, 0.5, 0.56, 0.008, P.ironLight, 0, 0, 0.014);
     box(plate, 0.46, 0.52, 0.008, P.iron, 0, 0, 0.016);
@@ -598,6 +603,7 @@ export const STUDY_MODELS = {
     for (const [x, z, n2] of [[-0.44, 0.08, 4], [0.44, -0.08, 5], [0.34, -0.12, 3]]) for (let i = 0; i < n2; i++) box(t, 0.012, 0.14 + i * 0.05, 0.004, i % 2 ? P.weed : '#2f6a3c', x + i * 0.016, 0.07 + (0.14 + i * 0.05) / 2, z + (i % 2) * 0.02, { rz: (i - n2 / 2) * 0.09 });
     // The wreck: a hull heeled over, ribs showing, a broken mast, a stern cabin. It can be slid along the sand.
     const ship = group(t, 0.05, 0.1, 0);
+    ship.userData.part = 'ship';
     ship.rotation.z = 0.28; ship.rotation.y = 0.35;
     const hull = turned(ship, 'hull', [[0, -0.14], [0.03, -0.12], [0.05, -0.04], [0.055, 0.06], [0.045, 0.13], [0.02, 0.16]], '#5b4027', 0, 0.02, 0, { rz: Math.PI / 2, side: true });
     hull.scale.set(1, 1, 0.75);
@@ -626,9 +632,11 @@ export const STUDY_MODELS = {
     const levels = [0.5, 0.3, 0.12];
     let lv = s.open ? 2 : 0;
     const water = clear(t, waterMat, iw - 0.01, 1, id - 0.01, 0, 0, 0);
+    water.userData.keep = 'water';
     const top = new THREE.Mesh(geo('tankTop', () => new THREE.PlaneGeometry(iw - 0.01, id - 0.01)), new THREE.MeshBasicMaterial({ color: P.seaLight, transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false }));
     fx.trash.push(top.material);
     top.rotation.x = -Math.PI / 2;
+    top.userData.keep = 'sheen';
     t.add(top);
     const H = { h: levels[lv] };
     const lay = () => { water.scale.y = H.h; water.position.y = 0.03 + H.h / 2; top.position.y = 0.03 + H.h; for (const f of fish) f.visible = f.position.y < 0.03 + H.h; };

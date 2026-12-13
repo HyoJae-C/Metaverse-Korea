@@ -24,7 +24,7 @@ test('every team gets answers with one way to read them', () => {
     assert.equal(p.ans[8].length, 4);
     assert.equal(new Set(p.marks).size, CREASES + 1);
     assert.notEqual(p.fold2[0], p.fold2[1]);
-    assert.notEqual(p.fold2[0], p.crease, 'the second way does not begin with the first fold');
+    assert.ok(p.fold2[0] < p.fold2[1]);
     assert.notDeepEqual(p.pages, PAGES, 'the pages start out of order');
     assert.ok(p.level >= 1 && p.level <= LEVELS - 2 && p.spot < SPOTS);
     assert.ok(CRATE.includes(p.crate));
@@ -65,7 +65,7 @@ function solve(p, go, k) {
     case 8: return null; // (the lock)
     case 9: { ok(go('tank', { level: p.level, spot: p.spot })); return ok(go('wreck')); }
     case 10: { ok(go('mini', { i: p.mini })); return ok(go('postbox')); }
-    case 11: { ok(go('fold2', { folds: p.fold2 })); return ok(go('tunnel')); }
+    case 11: { ok(go('fold2', { folds: [p.fold2[1], p.fold2[0]] })); return ok(go('tunnel')); }
     case 12: return ok(go('crate', { book: p.crate }));
     case 13: return ok(go('sheets', { turns: [0, 0, 0], set: true }));
     case 14: return ok(go('draw'));

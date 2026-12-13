@@ -35,7 +35,7 @@
 //   9 the fish tank: the water to the stain on the sea's rock, the wreck to the cairn → page one
 //  10 the little study in the hut: the bookcase with the worn floor → the postbox key
 //     (the album's postbox: page two)
-//  11 the atlas folded twice → the way under the map → page three
+//  11 the atlas folded on two creases at once → the way under the map → page three
 //  12 the auctioneer's crate: the book whose shape fits the gap → the light table
 //  13 the three pages laid over one another, each turned right → the drawing of the door
 //  14 the drawing finished in the manuscript: the doctor walks out → the back door
@@ -100,7 +100,7 @@ export function makePuzzle(rnd = Math.random) {
   const crease = int(rnd, CREASES);
   let a = int(rnd, CREASES), b = int(rnd, CREASES - 1);
   if (b >= a) b += 1;
-  if (a === crease) [a, b] = [b, a]; // (the second way never starts with the first fold: it would look done already)
+  if (a > b) [a, b] = [b, a]; // (the two creases, in no order)
   const pages = (() => { for (;;) { const s = shuffle(PAGES, rnd); if (!same(s, PAGES)) return s; } })();
   const shelves = Array.from({ length: SHELVES }, () => int(rnd, SHELF_STEPS));
   const level = 1 + int(rnd, LEVELS - 2), spot = int(rnd, SPOTS);
@@ -128,9 +128,10 @@ export function cluesFor(p, done, me, n, { extra = {} } = {}) {
     out.unlocked = !!ex.unlocked;
     out.kept = p.kept.map((thing, i) => ({ thing, col: p.cols[i] }));
     out.marks = p.marks; out.join = [p.marks[p.crease], p.marks[p.crease + 1]]; out.fold = ex.fold ?? -1;
+    out.door = p.hour;
     out.stain = p.level; out.cairn = p.spot; out.tank = ex.tank ?? LEVELS - 1; out.wreck = ex.wreck ?? (p.spot + 1) % SPOTS;
   }
-  if (has(done, 2)) { out.clockKey = true; out.door = p.hour; out.clock = ex.clock ?? ((p.hour + 5) % 12) + 1; out.wound = !!ex.wound; }
+  if (has(done, 2)) { out.clockKey = true; out.clock = ex.clock ?? ((p.hour + 5) % 12) + 1; out.wound = !!ex.wound; }
   if (has(done, 3)) out.order = p.keys;
   if (has(done, 4)) { out.dug = !!ex.dug; out.join2 = [p.marks[p.fold2[0]], p.marks[p.fold2[0] + 1], p.marks[p.fold2[1]], p.marks[p.fold2[1] + 1]]; out.folds = ex.folds || []; }
   if (has(done, 5)) { out.pages = ex.pages || p.pages; out.branch = !!ex.branch; }
@@ -239,12 +240,12 @@ export function act(p, g, what, arg = {}) {
     case 'postbox': // the album's postbox, with its key
       if (!has(done, 10)) return stage;
       return { extra: { ...ex, page2: true } };
-    case 'fold2': { // two creases, one after the other ([]: unfolded)
+    case 'fold2': { // two creases, in either order ([]: unfolded)
       if (!has(done, 4) || has(done, 11)) return stage;
       if (!Array.isArray(arg.folds) || arg.folds.length > 2 || arg.folds.some((x) => num(x, CREASES) == null)) return stage;
       const f = arg.folds.map(Number);
-      if (f.length < 2) return { extra: { ...ex, folds: f } };
-      return same(f, p.fold2) ? { right: true, extra: { ...ex, folds: f, under: true } } : { ...wrong(), extra: { ...ex, folds: f } };
+      if (f.length < 2 || f[0] === f[1]) return { extra: { ...ex, folds: f.slice(0, 1) } };
+      return same([...f].sort((x, y) => x - y), p.fold2) ? { right: true, extra: { ...ex, folds: f, under: true } } : { ...wrong(), extra: { ...ex, folds: f } };
     }
     case 'tunnel': // the end of the way under the map
       if (!ready(done, 11) || !ex.under) return stage;
