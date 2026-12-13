@@ -41,6 +41,9 @@ const STYLE = `
 .shm-cal b:first-child { color: #ff8a80; }
 .shm-cal span { padding: 5px 0; background: #efe6cf; color: #4a3520; border-radius: 4px; font-variant-numeric: tabular-nums; }
 .shm-note { display: inline-block; margin: 4px; padding: 8px 12px; background: #fff7d6; border-radius: 4px; box-shadow: 0 2px 0 rgba(0,0,0,.15); font-weight: 900; font-size: 18px; transform: rotate(-2deg); }
+.shm-gen { display: flex; gap: 5px; justify-content: center; margin: 8px 0; padding: 8px 6px; background: #4a5e7a; border-radius: 6px; }
+.shm-gen i { flex: 1 1 0; max-width: 84px; padding: 3px; border-radius: 4px; }
+.shm-gen svg { display: block; width: 100%; height: auto; border-radius: 2px; }
 .shm-note.off { background: #ddd; color: #888; font-weight: 600; font-size: 14px; }
 .shm-ring { position: relative; width: 230px; height: 230px; margin: 8px auto; border-radius: 50%; background: radial-gradient(circle closest-side, #efe6cf 93%, #4e351f 94%); }
 .shm-ring span { position: absolute; width: 44px; margin: -22px 0 0 -22px; text-align: center; font-size: 13px; line-height: 1.1; font-weight: 800; color: #4a3520; }
@@ -225,14 +228,29 @@ export function createUi(api) {
     p.append(n);
     return [hint('🧭 ' + T('compassHow')), p];
   }
+  // The generals' painting: five panels, each general in his colour before his own sky or
+  // ground (Yozi 2026-12-14: characters that name the direction are "an instruction sheet"):
+  // a rooster and the rising sun (east), the sun at its highest over a short shadow (south),
+  // the sun going down under a thin moon (west), the Big Dipper (north), a crossroads seen
+  // from above (the middle). Nothing written.
+  const SKY = {
+    E: '<rect width="80" height="62" fill="#f6d9a8"/><circle cx="40" cy="50" r="15" fill="#f08a3a"/><g stroke="#f08a3a" stroke-width="2" stroke-linecap="round"><path d="M40 28V20M22 36l-6-6M58 36l6-6M15 50H8M65 50h7"/></g><path d="M0 62V48l18-14 14 12 12-16 18 18 18-10v24Z" fill="#6f8f5a"/><path d="M12 58q2-8 8-8l-2-4 4 2 1-4 2 4 4-1-3 4q5 3 3 9Z" fill="#fff" stroke="#3a2418" stroke-width="1.2"/><path d="M20 47l3-2 1 3Z" fill="#c0392b"/><path d="M26 51l4 1-4 1Z" fill="#e2b93b"/>',
+    S: '<rect width="80" height="62" fill="#cfe6f2"/><circle cx="40" cy="14" r="9" fill="#f5c518"/><g stroke="#f5c518" stroke-width="2" stroke-linecap="round"><path d="M40 1v-2M24 14h-5M56 14h5M29 4l-3-3M51 4l3-3M29 24l-3 3M51 24l3 3M40 27v4"/></g><rect y="50" width="80" height="12" fill="#d8c08a"/><path d="M40 50V36" stroke="#6e4a2c" stroke-width="3"/><circle cx="40" cy="33" r="8" fill="#5f8f4a"/><ellipse cx="40" cy="52" rx="7" ry="2" fill="#8a7a55"/>',
+    W: '<rect width="80" height="62" fill="#e88a5a"/><rect y="20" width="80" height="14" fill="#d9683f"/><rect y="34" width="80" height="12" fill="#b84a34"/><path d="M24 46a16 16 0 0 1 32 0Z" fill="#ffd36b"/><rect y="46" width="80" height="16" fill="#3a2f4a"/><path d="M30 50h20M34 54h12M37 58h6" stroke="#ffd36b" stroke-width="1.5" stroke-linecap="round"/><path d="M64 8a8 8 0 1 0 6 13a6.5 6.5 0 1 1-6-13Z" fill="#fff7d6"/><path d="M10 14q3-3 6 0q3-3 6 0M16 24q2-2 4 0q2-2 4 0" fill="none" stroke="#3a2418" stroke-width="1.3"/>',
+    N: '<rect width="80" height="62" fill="#1b2140"/><g fill="#fff7d6"><circle cx="10" cy="20" r="2.2"/><circle cx="22" cy="14" r="2.2"/><circle cx="34" cy="18" r="2.2"/><circle cx="45" cy="26" r="2.2"/><circle cx="47" cy="40" r="2.2"/><circle cx="64" cy="42" r="2.2"/><circle cx="66" cy="27" r="2.2"/></g><path d="M10 20L22 14 34 18 45 26 47 40 64 42 66 27 45 26" fill="none" stroke="#8fa0d8" stroke-width="1"/><g fill="#8fa0d8"><circle cx="70" cy="8" r="1"/><circle cx="6" cy="44" r="1"/><circle cx="28" cy="50" r="1"/><circle cx="56" cy="10" r="1"/></g><path d="M0 62V56l20-6 22 5 20-6 18 5v6Z" fill="#0d1124"/>',
+    C: '<rect width="80" height="62" fill="#7f9a5c"/><rect x="31" width="18" height="62" fill="#d8c08a"/><rect y="22" width="80" height="18" fill="#d8c08a"/><circle cx="40" cy="31" r="10" fill="#e2b93b" stroke="#8a6a22" stroke-width="1.5"/><circle cx="40" cy="31" r="3" fill="#8a6a22"/><g fill="#5f7a44"><circle cx="12" cy="10" r="5"/><circle cx="68" cy="10" r="5"/><circle cx="12" cy="52" r="5"/><circle cx="68" cy="52" r="5"/></g>',
+  };
   function generals(c) {
     if (!c.shrine?.generals) return [];
-    const d = el('div', 'shm-flags');
+    const d = el('div', 'shm-gen');
     for (const f of FIVE) {
-      const s = el('span', 'shm-note', c.shrine.generals[f.dir]);
-      s.style.background = FLAG_HEX[f.color];
-      s.style.color = f.color === 'white' || f.color === 'yellow' ? '#2a1712' : '#fff';
-      s.style.writingMode = 'vertical-rl';
+      const hex = FLAG_HEX[f.color], line = f.color === 'black' ? '#8a8f99' : '#3a2418';
+      const s = el('i');
+      s.style.background = hex;
+      s.innerHTML = `<svg viewBox="0 0 80 124" aria-hidden="true"><rect width="80" height="124" fill="#efe6cf"/>${SKY[f.dir]}<path d="M0 62H80" stroke="#3a2418" stroke-width="1.5"/>`
+        + `<path d="M18 124Q18 88 40 86Q62 88 62 124Z" fill="${hex}" stroke="${line}" stroke-width="2"/><path d="M40 88V124" stroke="${line}" stroke-width="1.2"/>`
+        + `<circle cx="40" cy="78" r="10" fill="#f2c9a0" stroke="#3a2418" stroke-width="2"/><path d="M29 73Q40 60 51 73Z" fill="${hex}" stroke="${line}" stroke-width="2"/><circle cx="40" cy="64" r="2.5" fill="#c0392b"/>`
+        + `<circle cx="36.500" cy="78" r="1.2" fill="#3a2418"/><circle cx="43.500" cy="78" r="1.2" fill="#3a2418"/><path d="M34 83Q40 87 46 83" fill="none" stroke="#3a2418" stroke-width="1.2"/><path d="M66 124V84" stroke="#6e4a2c" stroke-width="2.5"/><path d="M66 78l-3 8h6Z" fill="#9aa0a6" stroke="#3a2418"/></svg>`;
       d.append(s);
     }
     return [d];
