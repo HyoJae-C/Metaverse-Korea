@@ -42,6 +42,12 @@ function jewelWords(lang) {
 // also has load(): () => import() of its own part, { rules, createUi }
 // (rules: see LocalRoomEscape; createUi: see roomApi in game/escape-room.js),
 // and its builder in core/interior.js (ESCAPE_BUILD).
+// The secret study's words, the same way.
+function studyWords(lang) {
+  const l = lang === 'zht' ? 'zh' : lang;
+  const get = (x) => import(`../i18n/escape/study/${x}.js`).then((m) => m.default, () => ({}));
+  return Promise.all([get('en'), l !== 'en' && SEONGSU_LANGS.includes(l) ? get(l) : null]).then(([en, mine]) => (mine ? { en, [l]: mine } : { en }));
+}
 export const ESCAPE_ROOMS = {
   press: { store: 'eulji-press-escape', item: 'escape-press-proof' },
   shaman: { store: 'bukchon-shrine-escape', item: 'escape-shaman-charm', load: () => Promise.all([import('./escape-shaman-rules.js'), import('../game/escape-shaman-ui.js')]).then(([a, b]) => ({ rules: a.rules, createUi: b.createUi, strings: a.strings })) },
@@ -49,6 +55,7 @@ export const ESCAPE_ROOMS = {
   seongsu: { store: 'seongsu-popup-escape', item: 'escape-golden-bori', load: () => Promise.all([import('./escape-seongsu-rules.js'), import('../game/escape-seongsu-ui.js')]).then(([a, b]) => ({ rules: a.rules, createUi: b.createUi, strings: seongsuWords })) },
   gangnam: { store: 'gangnam-gallery-escape', item: 'escape-gangnam-frame', load: () => Promise.all([import('./escape-gangnam-rules.js'), import('../game/escape-gangnam-ui.js'), import('../i18n/escape/gangnam.js')]).then(([a, b, c]) => ({ rules: a.rules, createUi: b.createUi, strings: c.strings })) },
   jewel: { store: 'gangnam-gallery-jewel', item: 'escape-jewel-case', load: () => Promise.all([import('./escape-jewel-rules.js'), import('../game/escape-jewel-ui.js')]).then(([a, b]) => ({ rules: a.rules, createUi: b.createUi, strings: jewelWords })) },
+  study: { store: 'myeongdong-study-escape', item: 'escape-study-bookcase', load: () => Promise.all([import('./escape-study-rules.js'), import('../game/escape-study-ui.js')]).then(([a, b]) => ({ rules: a.rules, createUi: b.createUi, strings: studyWords })) },
 };
 export const PUZZLES = 10;
 export const NEED = [0, 1, 2, 4, 4, 4, 4, 56, 64, 384];

@@ -133,7 +133,7 @@ export function cluesFor(p, done, me, n, { extra = {} } = {}) {
   }
   if (has(done, 2)) { out.clockKey = true; out.clock = ex.clock ?? ((p.hour + 5) % 12) + 1; out.wound = !!ex.wound; }
   if (has(done, 3)) out.order = p.keys;
-  if (has(done, 4)) { out.dug = !!ex.dug; out.join2 = [p.marks[p.fold2[0]], p.marks[p.fold2[0] + 1], p.marks[p.fold2[1]], p.marks[p.fold2[1] + 1]]; out.folds = ex.folds || []; }
+  if (has(done, 4)) { out.dug = !!ex.dug; out.join2 = [p.marks[p.fold2[0]], p.marks[p.fold2[0] + 1], p.marks[p.fold2[1]], p.marks[p.fold2[1] + 1]]; out.folds = ex.folds || []; out.under = !!ex.under; }
   if (has(done, 5)) { out.pages = ex.pages || p.pages; out.branch = !!ex.branch; }
   if (has(done, 6)) { out.window = p.shelves; out.shelves = ex.shelves || Array(SHELVES).fill(0); out.worn = p.mini; }
   if (has(done, 9)) out.page1 = true;

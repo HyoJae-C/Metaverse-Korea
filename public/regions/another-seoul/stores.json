@@ -2979,6 +2979,18 @@
       "products": []
     },
     {
+      "id": "myeongdong-study-escape",
+      "category": "play",
+      "workshop": "escape",
+      "escapeRoom": "study",
+      "size": "escape-study",
+      "at": [-1537.8, -391.7], "district": "myeongdong", "why": "Fictional: an old collector's house on the quiet lane behind Myeongdong that climbs towards Namsan (Toegye-ro 20-gil), not on the shopping street. Placed by scripts/build-myeongdong.mjs on one of that lane's lots.",
+      "name": { "en": "Dr. Geum's Secret Study Escape Room", "ko": "금비밀 박사의 비밀서재 방탈출", "ja": "クム博士の秘密の書斎 脱出ゲーム", "zh": "琴博士的秘密书房 密室逃脱" },
+      "tagline": { "en": "Escape room: the night before the auction, the doctor is lost inside his own books. 1 to 4 players, 50 minutes, hard", "ko": "방탈출: 경매 전날 밤, 박사는 자기 책 속에 갇혀 있다. 1~4명, 50분, 어려움", "ja": "脱出ゲーム：オークション前夜、博士は自分の本の中に閉じ込められている。1〜4人、50分、難しい", "zh": "密室逃脱：拍卖前夜，博士被困在自己的书里。1～4人，50分钟，困难" },
+      "colors": { "sign": "#2a1a0e", "awning": "#3f5247", "accent": "#c9a23f" },
+      "products": []
+    },
+    {
       "id": "gangnam-gallery-escape",
       "category": "play",
       "workshop": "escape",

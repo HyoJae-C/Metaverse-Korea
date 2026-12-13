@@ -342,6 +342,11 @@ export const SHOPS = [
   // row (the shopping street's backs reach the lane).
   { id: 'son-kalguksu', real: 'Myeongdong Kyoja (10-gil 29)', near: [-1547, -500], rows: ['gil10W', 'gil10E'], within: 22 },
 ];
+// The secret study's escape room (「금비밀 박사의 비밀서재」, Yozi 2026-12-14:
+// "near Myeongdong"): a made-up collector's house on the quiet lane behind
+// Myeongdong that climbs towards Namsan (Toegye-ro 20-gil), away from the
+// shopping street. Its door is one of that lane's quiet buildings, half way up.
+export const STUDY = { id: 'myeongdong-study-escape', near: GIL20[Math.floor(GIL20.length / 2)], rows: ['gil20W', 'gil20E'] };
 const CROSSING = [-1571.7, -533.5];
 // The Information Center by the real Myeongdong Tourist Information Center
 // (OSM), on the shopping street's north part.
@@ -459,6 +464,13 @@ if (isMain) {
     used.add(at.join());
     placed[sh.id] = at;
     setAt(sh.id, at);
+  }
+  {
+    const free = STUDY.rows.flatMap((id) => t20.lots[id] || []);
+    if (!free.length) throw new Error(`${STUDY.id}: no lot on Toegye-ro 20-gil`);
+    placed[STUDY.id] = free.reduce((m, q) => (dist(q, STUDY.near) < dist(m, STUDY.near) ? q : m));
+    setAt(STUDY.id, placed[STUDY.id]);
+    console.log(`  ${STUDY.id}: [${placed[STUDY.id]}] on Toegye-ro 20-gil (${free.length} lots)`);
   }
   setAt(DOOR.id, DOOR.at);
   if (!new RegExp(`"id": "${DOOR.id}"[^\n]*"y": ${YH}[,}]`).test(stores)) throw new Error(`${DOOR.id}: set "y": ${YH} in stores.json (the door is up on the yard)`);

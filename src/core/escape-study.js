@@ -42,7 +42,7 @@ export const waterY = (level) => -0.62 + level * 0.2;
 
 export const STUDY_LAYOUT = {
   zones: ZONES, walls: [15],
-  desk: { x: 3.6, z: 20.4 }, out: { x: 0, z: 19.4 },
+  desk: { x: 3.6, z: 20.4 }, out: { x: 0, z: 19.4 }, back: { x: 0, z: 19.4 },
   doors: { in: { x: 0, z: 15 }, bookcase: { x: 0, z: 1 }, hearth: { x: -6, z: 7.5 }, back: { x: 2.6, z: -7 } },
   // Where a book sets me down, and its way back (the page's edge).
   worlds: {
@@ -215,7 +215,7 @@ export function buildEscapeStudy(store, ROOM, EXIT) {
   }
   // The street door, the wall between the desk and the study, the hole the bookcase fills.
   b.add(new THREE.PlaneGeometry(2, 2.4), '#d9e8ef', EXIT.x, 1.2, Z0 - 0.03, { ry: Math.PI });
-  fence(ZONES.lobby, [['n', -DOOR_W / 2, DOOR_W / 2]]);
+  fence(ZONES.lobby, [['n', -DOOR_W / 2, DOOR_W / 2, () => state.open]]);
   const inBlock = block(0, 15, DOOR_W, 0.3, () => state.open);
   fence(ZONES.study, [['s', -DOOR_W / 2, DOOR_W / 2], ['n', -0.75, 0.75, () => state.bookcase], ['w', 6.9, 8.1, () => state.plate]]);
   fence(ZONES.reading, [['s', -0.75, 0.75]]);
@@ -592,11 +592,15 @@ export function buildEscapeStudy(store, ROOM, EXIT) {
     if (i === 1) t.box(GAP_W * 0.8, 0.5, 9.6, 0, -0.25, 0, '#0d0b09');
     if (i === 2) for (let k = 0; k < 16; k++) t.add(new THREE.ConeGeometry(0.1, 0.5, 5), '#3d4a2a', ((k * 7) % 6) * 0.14 - 0.35, 0.25, -4.5 + k * 0.6, { rz: ((k % 3) - 1) * 0.4 });
     if (i === 3) for (let k = 0; k < 12; k++) t.add(new THREE.CylinderGeometry(0.004, 0.004, 0.5, 4), '#4a5a3a', ((k * 5) % 7) * 0.12 - 0.36, 0.25, -4.4 + k * 0.8);
-    if (i === 4) t.box(GAP_W, 0.9, 9.6, 0, 0.45, 0, '#8c8576');
+    if (i === 4) t.box(GAP_W, 0.9, 7.8, 0, 0.45, -1.0, '#8c8576');
+    // one narrow way over, at alternate ends (so the whole map can be walked, zigzag): a plank, a ford, a ledge
+    t.box(GAP_W + 0.3, 0.05, 1.5, 0, 0.03, i % 2 ? -3.95 : 3.95, '#8a6a3a');
+    for (const sz of [-1, 1]) t.box(GAP_W + 0.3, 0.05, 0.05, 0, 0.42, (i % 2 ? -3.95 : 3.95) + sz * 0.7, '#6a4a2a');
     t.flush(g);
     scene.add(g);
-    const c = block(0, 0, GAP_W + 0.1, 9.8, () => state.folds.includes(i));
-    return { g, c, a: 0 };
+    // (a wall for each place the folds can leave this gap: the walls do not move, they switch)
+    for (let k = 0; k <= Math.min(i, 2); k++) block(landX(i) + LAND_W / 2 + GAP_W / 2 - k * GAP_W, i % 2 ? 1.0 : -1.0, GAP_W + 0.1, 7.8, () => state.folds.includes(i) || state.folds.filter((f) => f < i).length !== k);
+    return { g, a: 0 };
   });
   const cross = new THREE.Group();
   { const t = new Batch(); t.box(0.7, 0.012, 0.12, 0, 0.02, 0, '#b5302a', { ry: Math.PI / 4 }); t.box(0.7, 0.012, 0.12, 0, 0.02, 0, '#b5302a', { ry: -Math.PI / 4 }); t.flush(cross); }
@@ -672,7 +676,7 @@ export function buildEscapeStudy(store, ROOM, EXIT) {
   hutWin.position.set(-1.2, 1.3, -3.44); pages.night.g.add(hutWin);
   const hutDoor = new THREE.Mesh(new THREE.BoxGeometry(1.0, 1.8, 0.08), new THREE.MeshLambertMaterial({ color: '#6b4630' }));
   hutDoor.position.set(0, 0.9, -3.42); pages.night.g.add(hutDoor);
-  const streamBlock = block(0, 0, 11, 1.4, () => state.bridge);
+  for (let slot = 0; slot < PAGES.length; slot++) block(TX, pageZ(slot), 11, 1.4, () => state.bridge || state.pages.indexOf('dusk') !== slot); // (the stream, wherever its page is)
   edge(TX, 16.9);
   // Inside the hut: the little study on a table, a shelf with a silhouette of five boards, a stove.
   b.box(1.4, 0.6, 0.9, TX, 0.3, -20.8, C.wood); block(TX, -20.8, 1.5, 1.0);
@@ -746,7 +750,6 @@ export function buildEscapeStudy(store, ROOM, EXIT) {
     gaps.forEach((gp, i) => {
       const x = landX(i, f) + LAND_W / 2 + GAP_W / 2;
       gp.g.position.set(x, 0, 0); gp.g.visible = !f.includes(i);
-      gp.c.p = [[x - 0.55, -4.9], [x + 0.55, -4.9], [x + 0.55, 4.9], [x - 0.55, 4.9]];
     });
     state.marks.forEach((id, i) => { markModels[id].position.set(landX(i, f) + ((i % 2) ? 0.4 : -0.3), 0, (i % 3) - 1.4); });
     const arriveX = landX(state.arrive, f);
@@ -762,7 +765,6 @@ export function buildEscapeStudy(store, ROOM, EXIT) {
     // The picture book: each page at its slot.
     state.pages.forEach((id, slot) => { pages[id].g.position.set(TX, 0, pageZ(slot)); });
     const zOf = (id) => pageZ(state.pages.indexOf(id));
-    streamBlock.p = [[TX - 5.5, zOf('dusk') - 0.7], [TX + 5.5, zOf('dusk') - 0.7], [TX + 5.5, zOf('dusk') + 0.7], [TX - 5.5, zOf('dusk') + 0.7]];
     Object.assign(move.tree, { x: TX - 2.0, z: zOf('dawn') }); Object.assign(move.well, { x: TX + 2.6, z: zOf('noon') + 1.3 });
     Object.assign(move.stream, { x: TX, z: zOf('dusk') + 1.3 }); Object.assign(move.hutdoor, { x: TX, z: zOf('night') - 2.6 });
     // The sea: the wreck, the boat's post and the cairn.
@@ -850,6 +852,18 @@ export function buildEscapeStudy(store, ROOM, EXIT) {
     clerk: { x: L.desk.x, z: L.desk.z + 0.9, ry: Math.PI },
     stations: { visitors: [] },
     tick,
-    escape: { layout: L, zoneAt, set(next) { Object.assign(state, next); } },
+    escape: {
+      layout: L, zoneAt,
+      set(next) { for (const k in next) if (next[k] !== undefined) state[k] = next[k]; },
+      // The crease I stand at in the atlas (x): an open gap beside me, or a folded seam under me.
+      creaseAt(x) {
+        const f = state.folds;
+        for (let i = 0; i < CREASES; i++) {
+          const edge = landX(i, f) + LAND_W / 2;
+          if (f.includes(i)) { if (Math.abs(x - edge) < 0.45) return { i, folded: true }; } else if (Math.abs(x - (edge + GAP_W / 2)) < 1.15) return { i, folded: false };
+        }
+        return null;
+      },
+    },
   };
 }
