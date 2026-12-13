@@ -6,17 +6,17 @@
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
   { d: '2026-12-14', e: '📚', t: {
-    en: "New escape room in Myeongdong: Dr. Geum Bimil's Secret Study. Walk into four books and bring him home. Hard, 50 min",
+    en: "New Myeongdong escape room: Dr. Geum's Secret Study. Walk into four books and bring him home. Hard, 50 min",
     ko: "명동 새 방탈출 「금비밀 박사의 비밀서재」: 책 네 권 속으로 걸어 들어가 박사를 데려오자. 어려움, 50분",
     ja: "明洞の新しい脱出ゲーム「クム博士の秘密の書斎」：4冊の本の中へ入り、博士を連れ戻そう。難しい・50分",
     zh: "明洞新密室《琴博士的秘密书房》：走进四本书里，把博士带回来。困难，50分钟",
-    es: "Nueva sala de escape en Myeongdong: el estudio secreto del Dr. Geum Bimil. Entra en cuatro libros y tráelo de vuelta. Difícil, 50 min",
-    fr: "Nouvel escape game à Myeongdong : le cabinet secret du Dr Geum Bimil. Entrez dans quatre livres et ramenez-le. Difficile, 50 min",
-    id: "Escape room baru di Myeongdong: Ruang Baca Rahasia Dr. Geum Bimil. Masuk ke empat buku dan bawa dia pulang. Sulit, 50 menit",
-    th: "ห้องหนีใหม่ที่เมียงดง: ห้องหนังสือลับของ ดร.คึมบีมิล เดินเข้าไปในหนังสือสี่เล่มแล้วพาเขากลับบ้าน ยาก 50 นาที",
-    vi: "Phòng thoát hiểm mới ở Myeongdong: Thư phòng bí mật của Tiến sĩ Geum Bimil. Bước vào bốn cuốn sách và đưa ông về. Khó, 50 phút",
-    pt: "Nova sala de escape em Myeongdong: o escritório secreto do Dr. Geum Bimil. Entre em quatro livros e traga-o de volta. Difícil, 50 min",
-    ar: "غرفة هروب جديدة في ميونغدونغ: المكتبة السرية للدكتور غوم بيميل. ادخل أربعة كتب وأعده إلى البيت. صعبة، 50 دقيقة",
+    es: "Nueva sala de escape en Myeongdong: el estudio secreto del Dr. Geum. Entra en cuatro libros. Difícil, 50 min",
+    fr: "Nouvel escape game à Myeongdong : le cabinet secret du Dr Geum. Entrez dans quatre livres. Difficile, 50 min",
+    id: "Escape room baru di Myeongdong: Ruang Baca Rahasia Dr. Geum. Masuk ke empat buku. Sulit, 50 menit",
+    th: "ห้องหนีใหม่ที่เมียงดง: ห้องหนังสือลับของ ดร.คึม เดินเข้าไปในหนังสือสี่เล่มแล้วพาเขากลับบ้าน ยาก 50 นาที",
+    vi: "Phòng thoát hiểm mới ở Myeongdong: Thư phòng bí mật của Tiến sĩ Geum. Bước vào bốn cuốn sách. Khó, 50 phút",
+    pt: "Nova sala de escape em Myeongdong: o escritório secreto do Dr. Geum. Entre em quatro livros. Difícil, 50 min",
+    ar: "غرفة هروب جديدة في ميونغدونغ: المكتبة السرّية للدكتور غوم. ادخل أربعة كتب وأعده إلى البيت. صعبة، 50 دقيقة",
   } },
   { d: '2026-12-12', e: '🐶', t: {
     en: "Seongsu escape room: 9:40, the golden BORI is gone and the pop-up opens at 10. Easy, 20 min, alone or up to 4",
