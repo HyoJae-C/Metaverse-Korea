@@ -100,6 +100,10 @@ try {
   const shut = (d) => page.evaluate(([x, z]) => __mk.escape.blocked(x, z), [d.x, d.z]);
   const opens = async (d, name) => { await page.waitForFunction(([x, z]) => !__mk.escape.blocked(x, z), [d.x, d.z], { timeout: 5000 }).catch(() => { throw new Error(`the ${name} door stays shut`); }); };
   for (const k of ['vault', 'lab', 'stage']) if (!await shut(D[k])) throw new Error(`the ${k} door is open before its puzzle`);
+  // The show room: each picture and the bench can be looked at (Yozi 2026-12-14: only the peonies behind the wall answered there).
+  for (const id of ['show-day', 'show-moon', 'show-dawn', 'show-night', 'show-abs1', 'show-abs2', 'show-abs3', 'show-bench']) await look(id);
+  await shot('show-room');
+  await page.evaluate(() => __mk.escape.close());
   // 0 The office: count what is in each small painting, in the sticky notes' order.
   let c = await clue();
   await look('paintings');
