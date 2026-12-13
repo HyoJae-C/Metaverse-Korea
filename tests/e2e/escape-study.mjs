@@ -12,6 +12,7 @@ const url = process.argv[2] || 'http://localhost:4173/';
 const shotDir = process.argv[3] || null;
 const browser = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const page = await browser.newPage({ viewport: { width: 900, height: 700 } });
+const view = process.env.VIEW ? process.env.VIEW.split('x').map(Number) : null; // VIEW=390x800 plays the room at a phone's size
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
 const shot = async (name) => { if (shotDir) { await page.waitForTimeout(900); await page.screenshot({ path: `${shotDir}/study-${name}.png` }); } };
@@ -27,6 +28,7 @@ try {
   await page.click('#start-btn', { timeout: 90000 });
   await page.waitForSelector('#hud:not([hidden])', { timeout: 90000 });
   if (await page.isVisible('#welcome-panel')) await page.click('#welcome-close');
+  if (view) await page.setViewportSize({ width: view[0], height: view[1] });
   await page.evaluate(() => __mk.wallet.add(20000, 'test'));
   const before = await page.evaluate(() => __mk.wallet.coins);
   await page.evaluate(() => __mk.enter('myeongdong-study-escape'));

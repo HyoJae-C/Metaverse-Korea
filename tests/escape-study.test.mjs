@@ -150,3 +150,23 @@ test('the offline game plays it through', async () => {
   assert.equal(s.run.state, 'clear');
   assert.equal(s.run.result.stars, 3);
 });
+
+test('the room\'s words come with it: every thing, puzzle and hint in every language', async () => {
+  const STRINGS = {};
+  for (const l of ['en', 'ko', 'ja', 'zh', 'es', 'fr', 'id', 'th', 'vi', 'pt', 'ar']) STRINGS[l] = (await import(`../src/i18n/escape/study/${l}.js`)).default;
+  const { ESCAPE_ROOMS } = await import('../src/core/escape-rules.js');
+  const got = await (await ESCAPE_ROOMS.study.load()).strings('zht');
+  assert.deepEqual(Object.keys(got).sort(), ['en', 'zh'], 'only English and the language in use come down');
+  const { STUDY_LAYOUT } = await import('../src/core/escape-study.js');
+  const en = Object.keys(STRINGS.en);
+  const need = [...STUDY_LAYOUT.props.map((q) => 'escape.study.prop.' + q.id), 'escape.study.brief', 'escape.study.story',
+    ...Array.from({ length: PUZZLES }, (_, k) => ['escape.study.puz.' + k, 'escape.study.hint.how.' + k]).flat()];
+  for (const k of need) assert.ok(STRINGS.en[k], k);
+  for (const [lang, s] of Object.entries(STRINGS)) {
+    for (const k of en) assert.ok(s[k], `${k} in ${lang}`);
+    assert.equal(Object.keys(s).length, en.length, `no stray keys in ${lang}`);
+  }
+  const { STRINGS: ALL } = await import('../src/i18n/strings.js');
+  for (const l of Object.keys(STRINGS)) assert.ok(ALL[l]['escape.study.title'], `the title stays in the ${l} language file`);
+  assert.equal(Object.keys(ALL.en).filter((k) => k.startsWith('escape.study.')).length, 1, 'only the title in the first download');
+});

@@ -1862,6 +1862,7 @@ export const AR = {
   "escape.seongsu.title": "الليلة السابقة لافتتاح المتجر المؤقت",
   "escape.gangnam.title": "معرض غانغنام",
   "escape.jewel.title": "قمر سيول",
+  "escape.study.title": "المكتبة السرّية للدكتور غوم",
   "ledger.screenGolf": "غولف الشاشة",
   "golf.open": "غولف الشاشة",
   "golf.title": "Modu Screen Golf",

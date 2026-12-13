@@ -71,6 +71,12 @@ const SHEET_LINES = [
 ];
 
 export function createUi(api) {
+  // The typewriter's twelve picture keys, four to a row: a finger's width each on a phone.
+  const typeKeys = () => {
+    const out = api.lock({ k: 8, min: 4, max: 4, keys: KEYS.map((k, i) => [i.toString(16), KEY_ICON[k]]) });
+    for (const e of out) if (e.classList?.contains('esc-keys')) e.style.gridTemplateColumns = 'repeat(4, 1fr)';
+    return out;
+  };
   const { el, button, hint, has } = api;
   const T = (k) => api.t('escape.study.' + k);
   if (!document.getElementById('sd-css')) { const s = el('style'); s.id = 'sd-css'; s.textContent = CSS; document.head.append(s); }
@@ -252,7 +258,7 @@ export function createUi(api) {
 
   // --- 8 the typewriter ---------------------------------------------------------------------------
   const typewriterView = () => (has(done(), 8) ? [hint(T('ui.typed'))]
-    : api.ready(8) ? [hint(T('ui.typewriter')), ...api.lock({ k: 8, min: 4, max: 4, keys: KEYS.map((k, i) => [i.toString(16), KEY_ICON[k]]) })] : [hint(T('ui.typewriter'))]);
+    : api.ready(8) ? [hint(T('ui.typewriter')), ...typeKeys()] : [hint(T('ui.typewriter'))]);
   const photoBack = (c) => div('sd-card', el('div', 'sd-big', (c.order || []).map((k) => KEY_ICON[k]).join(' → ')));
 
   // --- 9 the fish tank and the sea -------------------------------------------------------------------
