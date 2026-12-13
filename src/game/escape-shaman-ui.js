@@ -737,6 +737,8 @@ export function createUi(api) {
       case 'bell': return { open: has(D, 6) };
       case 'mirror': return { open: has(D, 8) };
       case 'altar': return { open: !!r?.clue?.born?.lit || has(D, 9) };
+      case 'wardrobe': return { open: !!r?.clue?.used?.wardrobe };
+      case 'tablet': return { open: has(D, 8) };
       default: return {};
     }
   };
