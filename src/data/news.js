@@ -5,6 +5,19 @@
 // language (繁體中文 is made from zh; a language left out reads the English).
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
+  { d: '2026-12-14', e: '🕯️', t: {
+    en: "Bukchon horror escape room: Night at the Shrine. Very hard, 35 min, needs Korean and easy Hanja",
+    ko: "북촌 공포 방탈출 「신당의 밤」: 닭이 울기 전에 아이의 이름을 불러 주자. 아주 어려움, 35분, 한국어·쉬운 한자 필요",
+    ja: "北村のホラー脱出ゲーム「神堂の夜」：鶏が鳴く前に子どもの名を呼ぼう。とても難しい・35分・韓国語とやさしい漢字が必要",
+    zh: "北村恐怖密室《神堂之夜》：在鸡叫之前喊出孩子的名字。非常难，35分钟，需要韩语和简单汉字",
+    es: "Sala de escape de terror en Bukchon: Noche en el santuario. Muy difícil, 35 min, coreano y hanja fáciles",
+    fr: "Escape game d'horreur à Bukchon : Nuit au sanctuaire. Très difficile, 35 min, coréen et hanja simples",
+    id: "Escape room horor di Bukchon: Malam di Kuil Dukun. Sangat sulit, 35 menit, perlu bahasa Korea dan Hanja",
+    th: "ห้องหนีสยองขวัญที่บุกชน: ค่ำคืนในศาลเจ้า ยากมาก 35 นาที ต้องใช้ภาษาเกาหลีและฮันจาง่าย ๆ",
+    vi: "Phòng thoát hiểm kinh dị ở Bukchon: Đêm ở điện thờ. Rất khó, 35 phút, cần tiếng Hàn và Hán tự dễ",
+    pt: "Sala de escape de terror em Bukchon: Noite no santuário. Muito difícil, 35 min, coreano e hanja fáceis",
+    ar: "غرفة هروب مرعبة في بوكتشون: ليلة في المزار. صعبة جداً، 35 دقيقة، تحتاج الكورية وهانجا سهلة",
+  } },
   { d: '2026-12-14', e: '📚', t: {
     en: "New Myeongdong escape room: Dr. Geum's Secret Study. Walk into four books and bring him home. Hard, 50 min",
     ko: "명동 새 방탈출 「금비밀 박사의 비밀서재」: 책 네 권 속으로 걸어 들어가 박사를 데려오자. 어려움, 50분",
@@ -147,18 +160,5 @@ export const NEWS = [
     vi: "Kkuljam Pajamas ở Gangnam: đồ ngủ hình trái cây và gối ôm dài trên giường",
     pt: "Kkuljam Pajamas em Gangnam: pijamas de frutas e um travesseiro longo para abraçar na cama",
     ar: "Kkuljam Pajamas في غانغنام: بيجامات فواكه ووسادة طويلة تحتضنها في السرير",
-  } },
-  { d: '2026-12-09', e: '🎒', t: {
-    en: "Bigger bag: 25 slots now, up from 20",
-    ko: "가방이 커졌어요: 20칸에서 25칸으로",
-    ja: "バッグが大きく：20枠から25枠に",
-    zh: "背包变大了：从20格增加到25格",
-    es: "Bolsa más grande: ahora 25 huecos, antes 20",
-    fr: "Sac plus grand : 25 places au lieu de 20",
-    id: "Tas lebih besar: sekarang 25 slot, dari 20",
-    th: "กระเป๋าใหญ่ขึ้น: จาก 20 ช่องเป็น 25 ช่อง",
-    vi: "Túi lớn hơn: từ 20 ô lên 25 ô",
-    pt: "Bolsa maior: agora 25 espaços, antes 20",
-    ar: "حقيبة أكبر: 25 خانة بدلًا من 20",
   } },
 ];
