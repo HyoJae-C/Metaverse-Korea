@@ -1,0 +1,231 @@
+// 「오늘의 사람 찾기」 (Today's people): the day's five missions (Yozi
+// 2026-12-14, in place of the five repeated missions of core/daily.js).
+// Each Korean day (kstDay) five people are somewhere in town, the same five
+// for everyone: a real-sounding Korean name (a common surname and a given
+// name that fits their age), a place and a clue. Find them, talk, pick one
+// of three funny answers to their question; each answer leads to a
+// different small favour (a snack, three emotes, a fish, ...). Come back,
+// pick a goodbye, and they pay ₩30,000 (reward 'mission', like the old
+// missions). No wrong answers. No DOM, so it can be unit-tested; the words
+// are in i18n/people/<lang>.js, the street side is game/today-people.js.
+import { seededRandom } from './geom.js';
+
+export const PEOPLE_PER_DAY = 5;
+export const PEOPLE_PAY = 30000; // each, as one old daily mission (server rule 'mission': 6 a day, 45k each)
+const KEY = 'mk.people';
+
+// Common surnames, roughly as often as in Korea (weights out of 100).
+export const SURNAMES = [
+  ['김', 'Kim', 21], ['이', 'Lee', 15], ['박', 'Park', 8], ['최', 'Choi', 5], ['정', 'Jung', 5],
+  ['강', 'Kang', 3], ['조', 'Cho', 3], ['윤', 'Yoon', 3], ['장', 'Jang', 3], ['임', 'Lim', 3],
+  ['한', 'Han', 2], ['오', 'Oh', 2], ['서', 'Seo', 2], ['신', 'Shin', 2], ['권', 'Kwon', 2],
+  ['황', 'Hwang', 2], ['안', 'Ahn', 2], ['송', 'Song', 2], ['류', 'Ryu', 1], ['홍', 'Hong', 1],
+];
+// Given names by age band and gender, with their romanization: names people
+// of that age really have (a grandfather is no 서준).
+export const GIVEN = {
+  kid: {
+    m: { 도하: 'Doha', 이준: 'Ijun', 로운: 'Roun', 하준: 'Hajun', 시안: 'Sian', 은우: 'Eunu' },
+    f: { 이서: 'Iseo', 아린: 'Arin', 서아: 'Seoa', 하린: 'Harin', 지안: 'Jian', 소이: 'Soi' },
+  },
+  young: {
+    m: { 서준: 'Seojun', 민준: 'Minjun', 도윤: 'Doyun', 지호: 'Jiho', 예준: 'Yejun', 주원: 'Juwon', 건우: 'Geonu', 우진: 'Ujin', 준혁: 'Junhyeok', 지훈: 'Jihun' },
+    f: { 서연: 'Seoyeon', 지유: 'Jiyu', 하윤: 'Hayun', 수아: 'Sua', 유나: 'Yuna', 예은: 'Yeeun', 채은: 'Chaeeun', 다인: 'Dain', 민서: 'Minseo', 서윤: 'Seoyun' },
+  },
+  mid: {
+    m: { 석훈: 'Seokhun', 성민: 'Seongmin', 준호: 'Junho', 동현: 'Donghyeon', 상우: 'Sangu', 재훈: 'Jaehun', 민수: 'Minsu', 정훈: 'Jeonghun', 태호: 'Taeho', 현석: 'Hyeonseok' },
+    f: { 은정: 'Eunjeong', 미영: 'Miyeong', 수진: 'Sujin', 지영: 'Jiyeong', 혜정: 'Hyejeong', 선영: 'Seonyeong', 은주: 'Eunju', 미경: 'Migyeong', 현주: 'Hyeonju', 경희: 'Gyeonghui' },
+  },
+  old: {
+    m: { 영철: 'Yeongcheol', 상철: 'Sangcheol', 정호: 'Jeongho', 병철: 'Byeongcheol', 종수: 'Jongsu', 영수: 'Yeongsu', 광수: 'Gwangsu', 동수: 'Dongsu', 만수: 'Mansu', 춘식: 'Chunsik' },
+    f: { 영숙: 'Yeongsuk', 순자: 'Sunja', 정숙: 'Jeongsuk', 영자: 'Yeongja', 옥순: 'Oksun', 말순: 'Malsun', 경자: 'Gyeongja', 순희: 'Sunhui', 명숙: 'Myeongsuk', 춘자: 'Chunja' },
+  },
+};
+export const AGES = { kid: [8, 11], young: [21, 29], mid: [34, 52], old: [63, 78] };
+// How they look, so a grandfather is not drawn as a girl with long hair:
+// hairstyles (data/appearance.js HAIR_STYLES) and hair colours by age and gender.
+export const HAIR = {
+  kid: { m: ['bowl', 'short'], f: ['twin', 'bob', 'pony'] },
+  young: { m: ['comma', 'dandy', 'short', 'side', 'crop'], f: ['long', 'bob', 'pony', 'wave', 'hush', 'layered'] },
+  mid: { m: ['short', 'side', 'crop', 'slick'], f: ['curly', 'bob', 'bun'] },
+  old: { m: ['short', 'side', 'crop'], f: ['curly', 'bun'] },
+};
+export const HAIR_COLOR = { kid: ['black', 'espresso'], young: ['black', 'espresso', 'chestnut', 'caramel'], mid: ['black', 'espresso'], old: ['ash'] };
+// Full names of well-known people (actors, singers, athletes, politicians,
+// historic figures) that these lists could make: never used, so nobody
+// takes a passer-by for the real person. (김석훈 is an actor.)
+export const FAMOUS = new Set([
+  '김석훈', '유재석', '강호동', '이민호', '김수현', '박보검', '송중기', '이병헌', '김태희', '송혜교', '전지현',
+  '김연아', '손흥민', '박지성', '이효리', '김혜수', '이영자', '박명수', '정준하', '김종국', '이광수', '송지효',
+  '김민재', '이강인', '김연경', '박찬호', '류현진', '이승엽', '최민식', '송강호', '황정민', '정우성', '이정재',
+  '김우빈', '박서준', '이종석', '차은우', '강동원', '장동건', '고소영', '한가인', '김희선', '이영애', '김정은',
+  '박근혜', '문재인', '이명박', '윤석열', '이재명', '김대중', '노무현', '박정희', '이승만', '김영삼', '전두환',
+  '노태우', '한동훈', '김건희', '이순신', '김구', '안중근', '유관순', '윤동주', '이서진', '서지훈', '김민준',
+  '박서연', '이지훈', '김지훈', '정지훈', '이준호', '김동현', '박정민', '김성민', '이수진', '박지영', '김영철',
+  '이경규', '김국진', '신동엽', '김구라', '이영숙', '최민수', '한석규', '김상철', '박명숙', '김미경', '이은주',
+  '김현주', '한지민', '김혜정', '오정세', '김영수', '김종수', '안정환', '송종국', '이동국', '박하선', '이준', '최지우',
+]);
+
+// The stories. who: age band and gender (null: either); spots: meeting
+// zones (zones.json) that fit them (default any); tasks: what each of the
+// three answers asks for, in answer order.
+//   bring k     bring something in your hand (food | coffee): they take it
+//   emote n     do n emotes          talk n   say hi to n passers-by
+//   sit         sit down somewhere   bike     ride a bike
+//   eat         finish a meal        pet      pat an animal
+//   fish n      catch n fish         cook     finish a cooking game
+//   job         a part-time shift    subway   ride the subway
+//   visit c     go into a shop of category c
+export const STORIES = [
+  { id: 'mom', who: ['kid', null], tasks: [{ t: 'bring', k: 'food' }, { t: 'emote', n: 3 }, { t: 'bike' }] },
+  { id: 'gift', who: ['old', 'm'], tasks: [{ t: 'visit', c: 'fashion' }, { t: 'bring', k: 'coffee' }, { t: 'sit' }] },
+  { id: 'busker', who: ['young', 'm'], spots: ['E-1', 'E-2', 'D-1', 'A-1', 'A-3', 'G-2', 'C-1'], tasks: [{ t: 'talk', n: 3 }, { t: 'emote', n: 3 }, { t: 'bring', k: 'coffee' }] },
+  { id: 'dog', who: ['old', 'f'], spots: ['A-4', 'B-3', 'E-2', 'E-3', 'A-2', 'B-5'], tasks: [{ t: 'pet' }, { t: 'talk', n: 3 }, { t: 'emote', n: 3 }] },
+  { id: 'office', who: ['mid', 'm'], spots: ['B-1', 'B-2', 'G-1', 'G-3', 'J-1', 'K-1', 'A-6'], tasks: [{ t: 'eat' }, { t: 'bring', k: 'coffee' }, { t: 'job' }] },
+  { id: 'workout', who: ['mid', 'f'], spots: ['A-7', 'F-1', 'F-2', 'K-1', 'E-2'], tasks: [{ t: 'bike' }, { t: 'emote', n: 3 }, { t: 'bring', k: 'food' }] },
+  { id: 'exam', who: ['young', 'f'], tasks: [{ t: 'bring', k: 'food' }, { t: 'emote', n: 3 }, { t: 'sit' }] },
+  { id: 'angler', who: ['old', 'm'], spots: ['K-1', 'F-2', 'A-7'], tasks: [{ t: 'fish', n: 5 }, { t: 'fish', n: 10 }, { t: 'bring', k: 'food' }] },
+  { id: 'creator', who: ['young', 'f'], spots: ['A-1', 'A-3', 'A-5', 'E-1', 'G-2', 'C-1', 'J-1'], tasks: [{ t: 'emote', n: 3 }, { t: 'visit', c: 'cafe' }, { t: 'bring', k: 'coffee' }] },
+  { id: 'granny', who: ['old', 'f'], spots: ['G-3', 'B-1', 'B-2', 'B-4', 'G-1', 'G-2'], tasks: [{ t: 'subway' }, { t: 'visit', c: 'fashion' }, { t: 'sit' }] },
+  { id: 'chef', who: ['mid', 'm'], tasks: [{ t: 'cook' }, { t: 'eat' }, { t: 'visit', c: 'market' }] },
+  { id: 'rider', who: ['young', 'm'], tasks: [{ t: 'job' }, { t: 'bike' }, { t: 'sit' }] },
+];
+// Meeting zones nobody stands in (a ride, not a place).
+const NO_SPOT = new Set(['K-2']);
+
+// Events from the game that count for a task type (a delivery run is a shift).
+const ALIAS = { delivery: 'job' };
+
+// A name for a person of this age band and gender, from r(); not a famous
+// one, and not a surname or given name already used today (`used`).
+export function nameFor(r, band, g, used = new Set()) {
+  const total = SURNAMES.reduce((s, x) => s + x[2], 0);
+  for (let tries = 0; tries < 50; tries++) {
+    let k = r() * total, sur = SURNAMES[0];
+    for (const x of SURNAMES) { if ((k -= x[2]) < 0) { sur = x; break; } }
+    const names = Object.entries(GIVEN[band][g]);
+    const [given, roman] = names[Math.floor(r() * names.length)];
+    const ko = sur[0] + given;
+    if (FAMOUS.has(ko) || ((used.has(sur[0]) || used.has(given)) && tries < 40)) continue;
+    used.add(sur[0]);
+    used.add(given);
+    return { ko, roman: `${sur[1]} ${roman}` };
+  }
+  return { ko: '김민지', roman: 'Kim Minji' }; // (never reached)
+}
+
+// day: 'YYYY-MM-DD' (Korean date). zones: ids of the meeting zones there are.
+// Returns the day's five people: { i, story, name, roman, age, g, zone, off: [dx, dz], hairStyle, hair }.
+export function peopleFor(day, zones) {
+  const r = seededRandom('people-' + day);
+  const left = STORIES.slice();
+  const used = new Set(), usedZones = new Set();
+  const open = zones.filter((z) => !NO_SPOT.has(z));
+  const out = [];
+  for (let i = 0; i < PEOPLE_PER_DAY && left.length; i++) {
+    const s = left.splice(Math.floor(r() * left.length), 1)[0];
+    const band = s.who[0], g = s.who[1] || (r() < 0.5 ? 'm' : 'f');
+    const { ko, roman } = nameFor(r, band, g, used);
+    const [a, b] = AGES[band];
+    const age = a + Math.floor(r() * (b - a + 1));
+    const fits = (s.spots || open).filter((z) => open.includes(z));
+    // A zone nobody has today, and at most two people in one part of town
+    // (the letter of the zone's id: A is Seongsu).
+    const crowded = (z) => [...usedZones].filter((u) => u && u[0] === z[0]).length >= 2;
+    const free = fits.filter((z) => !usedZones.has(z));
+    const spread = free.filter((z) => !crowded(z));
+    const pool = spread.length ? spread : free.length ? free : fits.length ? fits : open;
+    const zone = pool[Math.floor(r() * pool.length)] || null;
+    usedZones.add(zone);
+    const ang = r() * Math.PI * 2, dist = 4 + r() * 8; // a few steps off the zone's middle
+    const hairStyle = HAIR[band][g][Math.floor(r() * HAIR[band][g].length)], hair = HAIR_COLOR[band][Math.floor(r() * HAIR_COLOR[band].length)];
+    out.push({ i, story: s.id, name: ko, roman, age, g, zone, off: [Math.cos(ang) * dist, Math.sin(ang) * dist], hairStyle, hair });
+  }
+  return out;
+}
+
+export const storyOf = (id) => STORIES.find((s) => s.id === id);
+export const taskOf = (p, answer) => storyOf(p.story)?.tasks[answer] || null;
+// How many times the task must happen (bring: once, when you come back).
+export const taskNeed = (task) => task?.n || 1;
+
+// The day's progress, kept in this browser (the pay is on the server, once
+// per day and person: wallet op 'people:<day>:<i>').
+// Each person: { st: 0 not met | 1 favour asked | 2 done, a: answer, n: count, f: goodbye }.
+export class TodayPeople {
+  // wallet: { add(n, note, opt) }; zones: meeting zone ids; today(): Korean date
+  constructor(wallet, zones, today, store = globalThis.localStorage) {
+    this.wallet = wallet;
+    this.zones = zones;
+    this.today = today;
+    this.store = store;
+    this.listeners = [];
+    this.s = this._read();
+    this._roll();
+  }
+  _read() {
+    try { const s = JSON.parse(this.store?.getItem(KEY) || '{}'); return s && typeof s === 'object' && !Array.isArray(s) ? s : {}; } catch { return {}; }
+  }
+  _write() { try { this.store?.setItem(KEY, JSON.stringify(this.s)); } catch { /* storage blocked */ } }
+  _roll() {
+    const day = this.today();
+    if (this.s.day !== day || !Array.isArray(this.s.p) || !this.list || this.list.day !== day) {
+      if (this.s.day !== day || !Array.isArray(this.s.p)) { this.s = { day, p: [] }; this._write(); }
+      this.list = peopleFor(day, this.zones);
+      this.list.day = day;
+    }
+    return day;
+  }
+  get people() { this._roll(); return this.list; }
+  state(i) { this._roll(); return this.s.p[i] || { st: 0, n: 0 }; }
+  _set(i, v) { this.s.p[i] = v; this._write(); this._emit(); }
+  done(i) { return this.state(i).st === 2; }
+  doneCount() { return this.people.filter((p) => this.done(p.i)).length; }
+  allDone() { return this.doneCount() === this.people.length; }
+
+  // You picked answer a (0..2) to their question: their favour starts.
+  answer(i, a) {
+    const st = this.state(i);
+    if (st.st !== 0 || !taskOf(this.people[i], a)) return null;
+    this._set(i, { st: 1, a, n: 0 });
+    return taskOf(this.people[i], a);
+  }
+  task(i) { const st = this.state(i); return st.st >= 1 ? taskOf(this.people[i], st.a) : null; }
+  // Is the favour done? held: what is in your hand ('food', 'coffee', ...).
+  ready(i, held = null) {
+    const st = this.state(i), task = this.task(i);
+    if (st.st !== 1 || !task) return false;
+    if (task.t === 'bring') return held === task.k || (task.k === 'coffee' && held === 'glass');
+    return st.n >= taskNeed(task);
+  }
+
+  // Something happened in the game (the old missions' events); `cat` is the
+  // shop's category for a visit. Returns the people whose favour it finished.
+  record(type, cat = null) {
+    this._roll();
+    const types = ALIAS[type] ? [type, ALIAS[type]] : [type];
+    const finished = [];
+    for (const p of this.list) {
+      const st = this.s.p[p.i], task = st?.st === 1 && taskOf(p, st.a);
+      if (!task || task.t === 'bring' || !types.includes(task.t) || st.n >= taskNeed(task)) continue;
+      if (task.t === 'visit' && task.c !== cat) continue;
+      st.n += 1;
+      if (st.n >= taskNeed(task)) finished.push(p);
+    }
+    if (finished.length || types.some((t) => this.list.some((p) => this.task(p.i)?.t === t))) { this._write(); this._emit(); }
+    return finished;
+  }
+
+  // You came back with the favour done and picked goodbye f: they pay.
+  // Returns the coins (0 if not ready or already paid).
+  finish(i, f, held = null) {
+    if (!this.ready(i, held)) return 0;
+    const st = this.state(i);
+    this._set(i, { ...st, st: 2, f });
+    this.wallet.add(PEOPLE_PAY, { k: 'ledger.mission' }, { r: 'mission', once: 'people:' + this.s.day + ':' + i });
+    return PEOPLE_PAY;
+  }
+
+  onChange(f) { this.listeners.push(f); }
+  _emit() { this.listeners.forEach((f) => f()); }
+}

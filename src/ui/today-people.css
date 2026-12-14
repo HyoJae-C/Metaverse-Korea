@@ -1,0 +1,14 @@
+/* 「오늘의 사람 찾기」: the talk window and the rows in the 📅 panel
+   (game/today-people.js). Comes with that module, not the first download. */
+.people-talk { display: grid; gap: 10px; z-index: 7; background: #fffaf2; max-height: min(70vh, 520px); overflow-y: auto; }
+.people-who { font-size: 15px; color: var(--accent-dark); padding-right: 36px; }
+.people-line { margin: 0; font-size: 17px; font-weight: 700; line-height: 1.45; color: var(--ink); background: #fff; border-radius: 16px; padding: 12px 14px; }
+.people-note { margin: 0; font-size: 14px; font-weight: 800; color: var(--ink-soft); text-align: center; }
+.people-answers { display: grid; gap: 8px; }
+.people-answers .chip { background: #fff; padding: 12px 14px; height: auto; min-height: 44px; white-space: normal; text-align: start; font-size: 15px; line-height: 1.35; border-radius: 16px; justify-content: flex-start; }
+.people-answers .chip:active { background: #d5eee7; }
+.missions li.people-row .m-text { display: grid; gap: 2px; }
+.missions li.people-row .m-text b { font-size: 14px; }
+.missions li.people-row .m-text small { font-size: 12px; font-weight: 700; color: var(--ink-soft); line-height: 1.35; }
+.missions li.people-row.done .m-text b { font-weight: 700; }
+.nametag.npc.people-tag { background: #fff3c4; color: #5a4300; font-weight: 800; }
