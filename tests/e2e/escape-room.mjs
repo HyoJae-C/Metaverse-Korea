@@ -70,6 +70,15 @@ try {
   if (await page.evaluate(() => __mk.me()[1]) >= L.walls[0]) throw new Error('not through the door');
   await page.waitForFunction(() => __mk.escape.splash === 'go', null, { timeout: 6000 });
   await shot('go');
+  // The situation, under the clock: open as the game starts, folded to its title by a tap, and open again by another.
+  await page.waitForFunction(() => __mk.escape.brief === 'open', null, { timeout: 6000 });
+  await shot('brief-open');
+  await page.click('.esc-brief');
+  if (await page.evaluate(() => __mk.escape.brief) !== 'folded') throw new Error('the situation does not fold');
+  await shot('brief-folded');
+  await page.click('.esc-brief');
+  if (await page.evaluate(() => __mk.escape.brief) !== 'open') throw new Error('the situation does not open again');
+  await page.click('.esc-brief');
   await page.waitForFunction(() => !document.querySelector('.esc-splash'), null, { timeout: 5000 });
   // The memo pad keeps what I write while the game lasts, and opens over a thing being looked into (by the 📝 at the panel's top) without closing it.
   await page.click('.esc-hud button:text-is("📝")');
