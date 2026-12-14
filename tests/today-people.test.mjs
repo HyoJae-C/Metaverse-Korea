@@ -152,17 +152,21 @@ test('pay goes by how hard the two favours are, never over the server\'s most', 
 });
 
 test('a visit counts only in the right kind of shop, a delivery is a shift', () => {
-  const day = (() => { for (let d = 1; d < 200; d++) if (peopleFor('d' + d, ZONES).some((p) => p.story === 'rider') && peopleFor('d' + d, ZONES).some((p) => p.story === 'chef')) return 'd' + d; })();
-  const q = new TodayPeople(wallet(), ZONES, () => day, store());
-  const rider = q.people.find((p) => p.story === 'rider'), gift = q.people.find((p) => p.story === 'chef');
-  q.answer(rider.i, 0); // a shift
+  // (A day with the rider, a day with the chef: with this many stories they rarely share one.)
+  const dayWith = (story) => { for (let d = 1; d < 2000; d++) if (peopleFor('d' + d, ZONES).some((p) => p.story === story)) return 'd' + d; };
+  const q = new TodayPeople(wallet(), ZONES, () => dayWith('chef'), store());
+  const gift = q.people.find((p) => p.story === 'chef');
   q.answer(gift.i, 2); // a market shop
   q.record('visit', 'cafe');
   assert.equal(q.ready(gift.i), false);
   q.record('visit', 'market');
   assert.equal(q.ready(gift.i), true);
-  q.record('delivery');
-  assert.equal(q.ready(rider.i), true);
+  const q2 = new TodayPeople(wallet(), ZONES, () => dayWith('rider'), store());
+  const rider = q2.people.find((p) => p.story === 'rider');
+  q2.answer(rider.i, 0); // a shift
+  assert.equal(q2.ready(rider.i), false);
+  q2.record('delivery');
+  assert.equal(q2.ready(rider.i), true);
 });
 
 test('together favours: every story has at least two, the outfit you pick is kept, shop outfits exist', () => {
