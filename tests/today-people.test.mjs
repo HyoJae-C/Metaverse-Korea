@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { OUTFITS, outfitsFor } from '../src/core/today-people.js';
 import { AGES, FAMOUS, GIVEN, PEOPLE_PAY, PEOPLE_PAY_MIN, PEOPLE_PER_DAY, STORIES, SURNAMES, TodayPeople, nameFor, payFor, peopleFor, taskNeed } from '../src/core/today-people.js';
 import { seededRandom } from '../src/core/geom.js';
 import { HAIR_STYLES, MODELS, PALETTES, sanitizeLook } from '../src/data/appearance.js';
@@ -85,7 +86,7 @@ test('every story has three favours and all its words in every language', async 
 test('find, answer, a favour, a second answer, a second favour, goodbye: paid once, by how hard', () => {
   const w = wallet(), st = store();
   const q = new TodayPeople(w, ZONES, () => '2026-12-15', st);
-  const doIt = (p, task) => { if (task.t === 'with') { q.record('visit', 'beauty'); assert.equal(q.ready(p.i), false, 'only going there together counts'); assert.ok(q.went(p.i, 'bob')); } else if (task.t !== 'bring') for (let k = 0; k < taskNeed(task); k++) q.record(task.t, task.c || null); };
+  const doIt = (p, task) => { if (task.t === 'with') { q.record('visit', 'beauty'); assert.equal(q.ready(p.i), false, 'only going there together counts'); if (task.n) { for (let k = 0; k < task.n; k++) q.record(task.w); assert.equal(q.ready(p.i), true, 'counted with them at your side'); } else assert.ok(q.went(p.i, { h: 'bob' })); } else if (task.t !== 'bring') for (let k = 0; k < taskNeed(task); k++) q.record(task.t, task.c || null); };
   let sum = 0;
   for (const p of q.people) {
     const s = STORIES.find((x) => x.id === p.story);
@@ -134,15 +135,30 @@ test('pay goes by how hard the two favours are, never over the server\'s most', 
 });
 
 test('a visit counts only in the right kind of shop, a delivery is a shift', () => {
-  const day = (() => { for (let d = 1; d < 200; d++) if (peopleFor('d' + d, ZONES).some((p) => p.story === 'rider') && peopleFor('d' + d, ZONES).some((p) => p.story === 'gift')) return 'd' + d; })();
+  const day = (() => { for (let d = 1; d < 200; d++) if (peopleFor('d' + d, ZONES).some((p) => p.story === 'rider') && peopleFor('d' + d, ZONES).some((p) => p.story === 'chef')) return 'd' + d; })();
   const q = new TodayPeople(wallet(), ZONES, () => day, store());
-  const rider = q.people.find((p) => p.story === 'rider'), gift = q.people.find((p) => p.story === 'gift');
+  const rider = q.people.find((p) => p.story === 'rider'), gift = q.people.find((p) => p.story === 'chef');
   q.answer(rider.i, 0); // a shift
-  q.answer(gift.i, 0); // a clothes shop
+  q.answer(gift.i, 2); // a market shop
   q.record('visit', 'cafe');
   assert.equal(q.ready(gift.i), false);
-  q.record('visit', 'fashion');
+  q.record('visit', 'market');
   assert.equal(q.ready(gift.i), true);
   q.record('delivery');
   assert.equal(q.ready(rider.i), true);
+});
+
+test('together favours: every story has at least two, the outfit you pick is kept, shop outfits exist', () => {
+  for (const s of STORIES) assert.ok([...s.tasks, ...s.tasks2.flat()].filter((t) => t.t === 'with').length >= 2, s.id);
+  for (const band of Object.values(OUTFITS)) for (const list of Object.values(band)) { assert.equal(list.length, 3); for (const m of list) assert.ok(MODELS.includes(m), m); }
+  const day = (() => { for (let d = 1; d < 400; d++) if (peopleFor('d' + d, ZONES).some((p) => p.story === 'gift')) return 'd' + d; })();
+  const q = new TodayPeople(wallet(), ZONES, () => day, store());
+  const gift = q.people.find((p) => p.story === 'gift');
+  assert.equal(q.answer(gift.i, 0).w, 'shop');
+  assert.ok(q.going(gift.i));
+  const pick = outfitsFor(gift)[1];
+  assert.ok(q.went(gift.i, { o: pick }));
+  assert.equal(q.ready(gift.i), true);
+  q.answer2(gift.i, 0);
+  assert.equal(q.state(gift.i).o, pick, 'still worn after the next favour starts');
 });
