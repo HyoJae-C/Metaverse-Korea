@@ -4,7 +4,6 @@
 // faders, the cues, the drums, the light switches, the monitors and the encore.
 //   npm run build && npx vite preview --port 4173 &
 //   node tests/e2e/escape-hongdae.mjs http://localhost:4173/ [screenshot dir]
-// CI runs it when a PR changes this room's files (scripts/ci-scope.mjs).
 import { chromium } from 'playwright';
 import { noServer } from './no-server.mjs';
 import { lightsFor } from '../../src/core/escape-hongdae-rules.js';
