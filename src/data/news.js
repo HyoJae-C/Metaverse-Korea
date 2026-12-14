@@ -5,6 +5,19 @@
 // language (繁體中文 is made from zh; a language left out reads the English).
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
+  { d: '2026-12-15', e: '🗣️', t: {
+    en: "Say hi to people on the street: they now tell you something about their own part of town",
+    ko: "거리 사람에게 말을 걸면 이제 그 동네 이야기를 한마디씩 해 줘요",
+    ja: "街の人に話しかけると、その街のことをひとこと教えてくれるようになりました",
+    zh: "和街上的人打招呼，他们会说一句关于这一带的话",
+    es: "Saluda a la gente de la calle: ahora te cuentan algo de su barrio",
+    fr: "Saluez les passants : ils vous disent désormais un mot sur leur quartier",
+    id: "Sapa orang di jalan: kini mereka bercerita sedikit tentang lingkungannya",
+    th: "ทักคนบนถนน ตอนนี้เขาจะเล่าเรื่องย่านของตัวเองให้ฟังหนึ่งประโยค",
+    vi: "Chào người đi đường: giờ họ sẽ kể một câu về khu phố của mình",
+    pt: "Cumprimente as pessoas na rua: agora elas contam algo sobre o bairro",
+    ar: "ألقِ التحية على المارة: صاروا يخبرونك بشيء عن حيّهم",
+  } },
   { d: '2026-12-14', e: '🕯️', t: {
     en: "Bukchon horror escape room: Night at the Shrine. Very hard, 35 min, needs Korean and easy Hanja",
     ko: "북촌 공포 방탈출 「신당의 밤」: 닭이 울기 전에 아이의 이름을 불러 주자. 아주 어려움, 35분, 한국어·쉬운 한자 필요",
@@ -147,18 +160,5 @@ export const NEWS = [
     vi: "Ngày ở Seoul dài hơn: một ngày trong game là 4 tiếng, đêm vẫn 1 tiếng. Diễu hành đèn lồng lúc 19:10 giờ Hàn",
     pt: "Dias mais longos em Seul: o dia do jogo tem 4 horas, a noite segue com 1 hora. Lanternas às 19:10 (Coreia)",
     ar: "نهار أطول في سيول: يوم اللعبة 4 ساعات والليل ساعة واحدة كما هو. موكب الفوانيس 19:10 بتوقيت كوريا",
-  } },
-  { d: '2026-12-11', e: '🗝️', t: {
-    en: "Escape room in Euljiro: get out of the closed print shop's basement in 25 minutes, alone or a team of up to 4",
-    ko: "을지로 방탈출 오픈: 문 닫은 인쇄소 지하실에서 25분 안에 탈출, 혼자서도 친구와 4명까지. 기록은 📔 노트에",
-    ja: "乙支路に脱出ゲームがオープン：閉鎖された印刷所の地下室から25分で脱出、ひとりでも友だちと4人まで",
-    zh: "乙支路密室逃脱开放：25分钟内逃出关门的印刷厂地下室，一个人也行，最多4人组队",
-    es: "Sala de escape en Euljiro: sal del sótano de la imprenta cerrada en 25 minutos, solo o en equipo de hasta 4",
-    fr: "Escape game à Euljiro : sortez du sous-sol de l'imprimerie fermée en 25 minutes, seul ou en équipe jusqu'à 4",
-    id: "Escape room di Euljiro: keluar dari basemen percetakan yang tutup dalam 25 menit, sendiri atau tim sampai 4",
-    th: "ห้องปริศนาเปิดแล้วที่อึลจีโร: หนีออกจากห้องใต้ดินโรงพิมพ์ร้างภายใน 25 นาที เล่นคนเดียวหรือเป็นทีมได้ถึง 4 คน",
-    vi: "Phòng thoát hiểm ở Euljiro: thoát khỏi tầng hầm xưởng in bỏ hoang trong 25 phút, một mình hoặc đội đến 4 người",
-    pt: "Sala de escape em Euljiro: saia do porão da gráfica fechada em 25 minutos, sozinho ou em equipe de até 4",
-    ar: "غرفة الهروب تفتح في أولجيرو: اخرج من قبو المطبعة المغلقة خلال 25 دقيقة، وحدك أو في فريق حتى 4 لاعبين",
   } },
 ];
