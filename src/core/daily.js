@@ -1,3 +1,6 @@
+// (2026-12-14: the game's daily missions are now 「오늘의 사람 찾기」,
+// core/today-people.js. The check-in below is unchanged; the five missions
+// here are still counted, quietly, but no longer shown or paid.)
 // Daily check-in and five daily missions, so there is a reason to come back
 // each day (a stamp tour would end once it is complete): three easy ones and
 // two challenge missions that take real effort (about 10-15 minutes). Every
@@ -86,8 +89,12 @@ function write(s) {
 }
 
 export class Daily {
-  // wallet: { add(n) }; pool: see missionsFor
-  constructor(wallet, pool, now = () => new Date()) {
+  // wallet: { add(n) }; pool: see missionsFor; opts.quiet: missions are
+  // counted but pay nothing (the game's missions are now today's
+  // people, core/today-people.js, which pay in their place; the counting
+  // stays for the checks that walking into a place is a visit).
+  constructor(wallet, pool, now = () => new Date(), opts = {}) {
+    this.quiet = !!opts.quiet;
     this.wallet = wallet;
     this.pool = pool;
     this.now = now;
@@ -175,7 +182,7 @@ export class Daily {
     if (m.n < m.need) { write(this.s); this._emit(); return null; }
     const coins = missionPay(m), bonus = false; // (no all-done bonus since 2026-11-19)
     write(this.s);
-    this.wallet.add(coins, { k: 'ledger.mission' }, { r: 'mission', once: 'mission:' + this.s.day + ':' + this.s.missions.indexOf(m) });
+    if (!this.quiet) this.wallet.add(coins, { k: 'ledger.mission' }, { r: 'mission', once: 'mission:' + this.s.day + ':' + this.s.missions.indexOf(m) });
     this._emit();
     return { mission: m, coins, bonus };
   }
