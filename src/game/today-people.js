@@ -55,7 +55,7 @@ export async function createTodayPeople(game) {
   function tagText(p) { return (quest.done(p.i) ? '✓ ' : '💬 ') + label(p); }
   function build(p) {
     const [x, z] = spotOf(p);
-    const look = { ...game.randomLook(), hair: p.hair, hairStyle: p.hairStyle };
+    const look = { ...game.randomLook(), ...p.look };
     const n = makeNpc(game.labels, tagText(p), look);
     n.look = look;
     n.tag.classList.add('people-tag');
@@ -205,13 +205,14 @@ export async function createTodayPeople(game) {
     } else if (st.st === 1) {
       const task = quest.task(p.i);
       if (quest.ready(p.i, heldKind()) && quest.step(p.i) === 1) {
-        // Back with the first favour: a second question, and each answer
+        // Back with the first favour: a second question that goes by your
+        // first answer (Yozi 2026-12-15), and each answer
         // asks one more favour. The pay shows now (it goes by both favours).
-        show(p, t(id + '.q2'), [0, 1, 2].map((b) => [t(`${id}.b${b}`), () => {
+        show(p, t(`${id}.q2${st.a}`), [0, 1, 2].map((b) => [t(`${id}.b${st.a}${b}`), () => {
           const next = quest.answer2(p.i, b, heldKind());
           if (!next) return;
           if (task.t === 'bring') game.takeHeld(); // they take the snack or the drink
-          show(p, t(`${id}.s${b}`), [[t('people.ok'), close[1], 'primary']], `${TASK_ICON[next.t] || '⭐'} ${taskText(next)} · +${quest.pay(p.i).toLocaleString()} 🪙`);
+          show(p, t(`${id}.s${st.a}${b}`), [[t('people.ok'), close[1], 'primary']], `${TASK_ICON[next.t] || '⭐'} ${taskText(next)} · +${quest.pay(p.i).toLocaleString()} 🪙`);
           game.refresh();
         }]));
       } else if (quest.ready(p.i, heldKind())) {

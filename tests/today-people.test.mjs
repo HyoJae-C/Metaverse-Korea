@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { AGES, FAMOUS, GIVEN, PEOPLE_PAY, PEOPLE_PAY_MIN, PEOPLE_PER_DAY, STORIES, SURNAMES, TodayPeople, nameFor, payFor, peopleFor, taskNeed } from '../src/core/today-people.js';
 import { seededRandom } from '../src/core/geom.js';
-import { HAIR_STYLES, PALETTES } from '../src/data/appearance.js';
+import { HAIR_STYLES, MODELS, PALETTES, sanitizeLook } from '../src/data/appearance.js';
 
 const ZONES = ['A-1', 'A-2', 'A-3', 'A-4', 'A-7', 'B-1', 'B-2', 'B-3', 'E-1', 'E-2', 'F-2', 'G-1', 'G-3', 'K-1', 'K-2'];
 const LANGS = ['en', 'ko', 'ja', 'zh', 'es', 'fr', 'id', 'th', 'vi', 'pt', 'ar'];
@@ -31,6 +31,10 @@ test('names: a common surname and a given name of their age, never a famous one,
       assert.match(p.roman, /^[A-Z][a-z]+ [A-Z][a-z]+$/);
       assert.ok(p.age >= AGES[s.who[0]][0] && p.age <= AGES[s.who[0]][1]);
       assert.ok(HAIR_STYLES.includes(p.hairStyle) && Object.hasOwn(PALETTES.hair, p.hair), `${p.hairStyle} ${p.hair}`);
+      // Dressed for their age: a real outfit, and the old with silver or ash hair.
+      assert.ok(MODELS.includes(p.look.model), p.look.model);
+      assert.deepEqual(sanitizeLook(p.look).model, p.look.model);
+      if (p.age >= 60) assert.equal(p.look.dye, 'silver', p.name);
       assert.notEqual(p.zone, 'K-2');
       assert.ok(ZONES.includes(p.zone));
       if (s.who[1]) assert.equal(p.g, s.who[1]);
@@ -46,10 +50,11 @@ test('every story has three favours and all its words in every language', async 
   const keys = Object.keys(packs.en);
   for (const s of STORIES) {
     assert.equal(s.tasks.length, 3, s.id);
-    for (const k of ['clue', 'trait', 'q', 'a0', 'a1', 'a2', 'r0', 'r1', 'r2', 'done', 'q2', 'b0', 'b1', 'b2', 's0', 's1', 's2', 'f0', 'f1', 'f2', 'e0', 'e1', 'e2']) assert.ok(packs.en[`people.${s.id}.${k}`], `${s.id}.${k}`);
+    for (const k of ['clue', 'trait', 'q', 'a0', 'a1', 'a2', 'r0', 'r1', 'r2', 'done', ...[0, 1, 2].flatMap((a) => ['q2' + a, ...[0, 1, 2].flatMap((b) => [`b${a}${b}`, `s${a}${b}`])]), 'f0', 'f1', 'f2', 'e0', 'e1', 'e2']) assert.ok(packs.en[`people.${s.id}.${k}`], `${s.id}.${k}`);
     assert.match(packs.en[`people.${s.id}.clue`], /\{place\}/);
     assert.equal(s.tasks2.length, 3, s.id);
-    for (const task of [...s.tasks, ...s.tasks2]) {
+    s.tasks2.forEach((row, a) => { assert.equal(row.length, 3, s.id); for (const t2 of row) assert.notDeepEqual(t2, s.tasks[a], `${s.id}: the second favour is not the first again`); });
+    for (const task of [...s.tasks, ...s.tasks2.flat()]) {
       const key = task.t === 'bring' ? 'people.task.bring.' + task.k : task.t === 'visit' ? 'people.task.visit.' + task.c : 'people.task.' + task.t;
       assert.ok(packs.en[key], key);
     }
@@ -70,7 +75,7 @@ test('find, answer, a favour, a second answer, a second favour, goodbye: paid on
   let sum = 0;
   for (const p of q.people) {
     const s = STORIES.find((x) => x.id === p.story);
-    const a = p.i % 3, b = (p.i + 1) % 3, task = s.tasks[a], task2 = s.tasks2[b];
+    const a = p.i % 3, b = (p.i + 1) % 3, task = s.tasks[a], task2 = s.tasks2[a][b];
     assert.equal(q.finish(p.i, 0), 0, 'nothing before the favour');
     assert.equal(q.answer2(p.i, b), null, 'no second question before the first');
     assert.deepEqual(q.answer(p.i, a), task);
@@ -107,7 +112,7 @@ test('pay goes by how hard the two favours are, never over the server\'s most', 
   assert.equal(payFor({ t: 'sit' }, { t: 'pet' }), PEOPLE_PAY_MIN);
   assert.equal(payFor({ t: 'emote', n: 5 }, { t: 'sit' }), PEOPLE_PAY_MIN + 5000);
   assert.equal(payFor({ t: 'fish', n: 20 }, { t: 'cook' }), PEOPLE_PAY);
-  for (const s of STORIES) for (const t1 of s.tasks) for (const t2 of s.tasks2) {
+  for (const s of STORIES) for (const [a, t1] of s.tasks.entries()) for (const t2 of s.tasks2[a]) {
     const n = payFor(t1, t2);
     assert.ok(n >= PEOPLE_PAY_MIN && n <= PEOPLE_PAY, s.id);
   }

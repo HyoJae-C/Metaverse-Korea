@@ -54,6 +54,17 @@ export const HAIR = {
   old: { m: ['short', 'side', 'crop'], f: ['curly', 'bun'] },
 };
 export const HAIR_COLOR = { kid: ['black', 'espresso'], young: ['black', 'espresso', 'chestnut', 'caramel'], mid: ['black', 'espresso'], old: ['ash'] };
+// What they wear, by age and gender (Yozi 2026-12-15: "a grandfather must
+// look like one"): outfits (data/characters), trousers, and for the old
+// silver hair and often glasses. A story can say its own (STORIES `wear`:
+// the angler's fishing vest, the office worker's suit).
+export const WEAR = {
+  kid: { m: { model: ['basic'], shirt: ['butter', 'sky', 'mint'], pants: ['denim', 'olive'] }, f: { model: ['basic'], shirt: ['coral', 'peach', 'lilac'], pants: ['denim', 'sand'] } },
+  young: { m: { model: ['hoodie-black', 'hoodie-orange', 'track-blue', 'jacket-indigo', 'shirt-denim'], pants: ['denim', 'charcoal', 'sand'] }, f: { model: ['knit-cream', 'hoodie-wine', 'jacket-cocoa', 'shirt-white'], pants: ['denim', 'sand', 'charcoal'], lip: ['coral', 'pink', 'rose'], blush: ['peach', 'pink'] } },
+  mid: { m: { model: ['knit-navy', 'jacket-olive', 'shirt-white', 'suit-charcoal'], pants: ['navy', 'charcoal'] }, f: { model: ['cardigan-brown', 'knit-grey', 'coat-camel', 'vest-padded'], pants: ['navy', 'cocoa', 'charcoal'], lip: ['rose', 'nude', 'camellia'] } },
+  old: { m: { model: ['cardigan-brown', 'knit-grey', 'vest-padded', 'coat-charcoal'], pants: ['charcoal', 'cocoa'], dye: ['silver'], face: ['glasses', 'glasses-gold', null] }, f: { model: ['cardigan-brown', 'knit-cream', 'vest-padded'], pants: ['cocoa', 'charcoal', 'navy'], lip: ['mauve', 'rose'], dye: ['silver'], face: ['glasses-gold', null, null] } },
+};
+const SKIN = ['light', 'fair', 'fair', 'warm'];
 // Full names of well-known people (actors, singers, athletes, politicians,
 // historic figures) that these lists could make: never used, so nobody
 // takes a passer-by for the real person. (김석훈 is an actor.)
@@ -80,18 +91,18 @@ export const FAMOUS = new Set([
 //   job         a part-time shift    subway   ride the subway
 //   visit c     go into a shop of category c
 export const STORIES = [
-  { id: 'mom', who: ['kid', null], tasks: [{ t: 'bring', k: 'food' }, { t: 'emote', n: 5 }, { t: 'bike' }], tasks2: [{ t: 'visit', c: 'cafe' }, { t: 'talk', n: 5 }, { t: 'bring', k: 'coffee' }] },
-  { id: 'gift', who: ['old', 'm'], tasks: [{ t: 'visit', c: 'fashion' }, { t: 'bring', k: 'coffee' }, { t: 'sit' }], tasks2: [{ t: 'emote', n: 5 }, { t: 'subway' }, { t: 'eat' }] },
-  { id: 'busker', who: ['young', 'm'], spots: ['E-1', 'E-2', 'D-1', 'A-1', 'A-3', 'G-2', 'C-1'], tasks: [{ t: 'talk', n: 5 }, { t: 'emote', n: 5 }, { t: 'bring', k: 'coffee' }], tasks2: [{ t: 'bike' }, { t: 'sit' }, { t: 'bring', k: 'food' }] },
-  { id: 'dog', who: ['old', 'f'], spots: ['A-4', 'B-3', 'E-2', 'E-3', 'A-2', 'B-5'], tasks: [{ t: 'pet' }, { t: 'talk', n: 5 }, { t: 'emote', n: 5 }], tasks2: [{ t: 'visit', c: 'market' }, { t: 'bike' }, { t: 'bring', k: 'food' }] },
-  { id: 'office', who: ['mid', 'm'], spots: ['B-1', 'B-2', 'G-1', 'G-3', 'J-1', 'K-1', 'A-6'], tasks: [{ t: 'eat' }, { t: 'bring', k: 'coffee' }, { t: 'job' }], tasks2: [{ t: 'visit', c: 'cafe' }, { t: 'subway' }, { t: 'sit' }] },
-  { id: 'workout', who: ['mid', 'f'], spots: ['A-7', 'F-1', 'F-2', 'K-1', 'E-2'], tasks: [{ t: 'bike' }, { t: 'emote', n: 5 }, { t: 'bring', k: 'food' }], tasks2: [{ t: 'fish', n: 10 }, { t: 'talk', n: 5 }, { t: 'bring', k: 'coffee' }] },
-  { id: 'exam', who: ['young', 'f'], tasks: [{ t: 'bring', k: 'food' }, { t: 'emote', n: 5 }, { t: 'sit' }], tasks2: [{ t: 'visit', c: 'cafe' }, { t: 'job' }, { t: 'pet' }] },
-  { id: 'angler', who: ['old', 'm'], spots: ['K-1', 'F-2', 'A-7'], tasks: [{ t: 'fish', n: 10 }, { t: 'fish', n: 20 }, { t: 'bring', k: 'food' }], tasks2: [{ t: 'cook' }, { t: 'eat' }, { t: 'visit', c: 'market' }] },
-  { id: 'creator', who: ['young', 'f'], spots: ['A-1', 'A-3', 'A-5', 'E-1', 'G-2', 'C-1', 'J-1'], tasks: [{ t: 'emote', n: 5 }, { t: 'visit', c: 'cafe' }, { t: 'bring', k: 'coffee' }], tasks2: [{ t: 'bike' }, { t: 'bring', k: 'food' }, { t: 'talk', n: 5 }] },
-  { id: 'granny', who: ['old', 'f'], spots: ['G-3', 'B-1', 'B-2', 'B-4', 'G-1', 'G-2'], tasks: [{ t: 'subway' }, { t: 'visit', c: 'fashion' }, { t: 'sit' }], tasks2: [{ t: 'cook' }, { t: 'visit', c: 'market' }, { t: 'bring', k: 'food' }] },
-  { id: 'chef', who: ['mid', 'm'], tasks: [{ t: 'cook' }, { t: 'eat' }, { t: 'visit', c: 'market' }], tasks2: [{ t: 'fish', n: 10 }, { t: 'bring', k: 'coffee' }, { t: 'talk', n: 5 }] },
-  { id: 'rider', who: ['young', 'm'], tasks: [{ t: 'job' }, { t: 'bike' }, { t: 'sit' }], tasks2: [{ t: 'eat' }, { t: 'bring', k: 'coffee' }, { t: 'emote', n: 5 }] },
+  { id: 'mom', who: ['kid', null], tasks: [{ t: 'bring', k: 'food' }, { t: 'emote', n: 5 }, { t: 'bike' }], tasks2: [[{ t: 'visit', c: 'cafe' }, { t: 'talk', n: 5 }, { t: 'bring', k: 'coffee' }], [{ t: 'eat' }, { t: 'pet' }, { t: 'sit' }], [{ t: 'fish', n: 10 }, { t: 'subway' }, { t: 'bring', k: 'food' }]] },
+  { id: 'gift', who: ['old', 'm'], wear: { model: 'cardigan-brown', face: 'glasses' }, tasks: [{ t: 'visit', c: 'fashion' }, { t: 'bring', k: 'coffee' }, { t: 'sit' }], tasks2: [[{ t: 'emote', n: 5 }, { t: 'visit', c: 'cafe' }, { t: 'bring', k: 'food' }], [{ t: 'emote', n: 5 }, { t: 'subway' }, { t: 'eat' }], [{ t: 'visit', c: 'market' }, { t: 'bike' }, { t: 'pet' }]] },
+  { id: 'busker', who: ['young', 'm'], wear: { model: 'hoodie-black' }, spots: ['E-1', 'E-2', 'D-1', 'A-1', 'A-3', 'G-2', 'C-1'], tasks: [{ t: 'talk', n: 5 }, { t: 'emote', n: 5 }, { t: 'bring', k: 'coffee' }], tasks2: [[{ t: 'bike' }, { t: 'sit' }, { t: 'bring', k: 'food' }], [{ t: 'visit', c: 'cafe' }, { t: 'subway' }, { t: 'talk', n: 5 }], [{ t: 'emote', n: 5 }, { t: 'eat' }, { t: 'job' }]] },
+  { id: 'dog', who: ['old', 'f'], spots: ['A-4', 'B-3', 'E-2', 'E-3', 'A-2', 'B-5'], tasks: [{ t: 'pet' }, { t: 'talk', n: 5 }, { t: 'emote', n: 5 }], tasks2: [[{ t: 'visit', c: 'market' }, { t: 'bike' }, { t: 'bring', k: 'food' }], [{ t: 'bring', k: 'coffee' }, { t: 'subway' }, { t: 'sit' }], [{ t: 'eat' }, { t: 'visit', c: 'fashion' }, { t: 'fish', n: 10 }]] },
+  { id: 'office', who: ['mid', 'm'], wear: { model: 'suit-navy', face: 'glasses-black' }, spots: ['B-1', 'B-2', 'G-1', 'G-3', 'J-1', 'K-1', 'A-6'], tasks: [{ t: 'eat' }, { t: 'bring', k: 'coffee' }, { t: 'job' }], tasks2: [[{ t: 'visit', c: 'cafe' }, { t: 'fish', n: 10 }, { t: 'subway' }], [{ t: 'visit', c: 'cafe' }, { t: 'subway' }, { t: 'sit' }], [{ t: 'visit', c: 'fashion' }, { t: 'bring', k: 'food' }, { t: 'pet' }]] },
+  { id: 'workout', who: ['mid', 'f'], wear: { model: 'track-blue' }, spots: ['A-7', 'F-1', 'F-2', 'K-1', 'E-2'], tasks: [{ t: 'bike' }, { t: 'emote', n: 5 }, { t: 'bring', k: 'food' }], tasks2: [[{ t: 'fish', n: 10 }, { t: 'talk', n: 5 }, { t: 'bring', k: 'coffee' }], [{ t: 'visit', c: 'fashion' }, { t: 'job' }, { t: 'cook' }], [{ t: 'sit' }, { t: 'subway' }, { t: 'pet' }]] },
+  { id: 'exam', who: ['young', 'f'], wear: { model: 'hoodie-wine', face: 'glasses' }, tasks: [{ t: 'bring', k: 'food' }, { t: 'emote', n: 5 }, { t: 'sit' }], tasks2: [[{ t: 'visit', c: 'cafe' }, { t: 'job' }, { t: 'pet' }], [{ t: 'fish', n: 10 }, { t: 'bike' }, { t: 'eat' }], [{ t: 'bring', k: 'coffee' }, { t: 'talk', n: 5 }, { t: 'subway' }]] },
+  { id: 'angler', who: ['old', 'm'], wear: { model: 'vest-fishing' }, spots: ['K-1', 'F-2', 'A-7'], tasks: [{ t: 'fish', n: 10 }, { t: 'fish', n: 20 }, { t: 'bring', k: 'food' }], tasks2: [[{ t: 'cook' }, { t: 'eat' }, { t: 'visit', c: 'market' }], [{ t: 'bring', k: 'coffee' }, { t: 'emote', n: 5 }, { t: 'sit' }], [{ t: 'bike' }, { t: 'talk', n: 5 }, { t: 'pet' }]] },
+  { id: 'creator', who: ['young', 'f'], wear: { model: 'knit-cream' }, spots: ['A-1', 'A-3', 'A-5', 'E-1', 'G-2', 'C-1', 'J-1'], tasks: [{ t: 'emote', n: 5 }, { t: 'visit', c: 'cafe' }, { t: 'bring', k: 'coffee' }], tasks2: [[{ t: 'bike' }, { t: 'bring', k: 'food' }, { t: 'talk', n: 5 }], [{ t: 'subway' }, { t: 'cook' }, { t: 'pet' }], [{ t: 'visit', c: 'fashion' }, { t: 'eat' }, { t: 'sit' }]] },
+  { id: 'granny', who: ['old', 'f'], wear: { model: 'vest-padded' }, spots: ['G-3', 'B-1', 'B-2', 'B-4', 'G-1', 'G-2'], tasks: [{ t: 'subway' }, { t: 'visit', c: 'fashion' }, { t: 'sit' }], tasks2: [[{ t: 'visit', c: 'market' }, { t: 'visit', c: 'cafe' }, { t: 'bike' }], [{ t: 'cook' }, { t: 'visit', c: 'market' }, { t: 'bring', k: 'food' }], [{ t: 'talk', n: 5 }, { t: 'job' }, { t: 'bring', k: 'coffee' }]] },
+  { id: 'chef', who: ['mid', 'm'], wear: { model: 'shirt-white' }, tasks: [{ t: 'cook' }, { t: 'eat' }, { t: 'visit', c: 'market' }], tasks2: [[{ t: 'fish', n: 10 }, { t: 'bring', k: 'coffee' }, { t: 'talk', n: 5 }], [{ t: 'emote', n: 5 }, { t: 'visit', c: 'market' }, { t: 'sit' }], [{ t: 'bike' }, { t: 'job' }, { t: 'bring', k: 'food' }]] },
+  { id: 'rider', who: ['young', 'm'], wear: { model: 'jacket-black', head: 'cap-black' }, tasks: [{ t: 'job' }, { t: 'bike' }, { t: 'sit' }], tasks2: [[{ t: 'eat' }, { t: 'bring', k: 'coffee' }, { t: 'emote', n: 5 }], [{ t: 'subway' }, { t: 'talk', n: 5 }, { t: 'bring', k: 'food' }], [{ t: 'pet' }, { t: 'fish', n: 10 }, { t: 'visit', c: 'cafe' }]] },
 ];
 // Meeting zones nobody stands in (a ride, not a place).
 const NO_SPOT = new Set(['K-2']);
@@ -118,7 +129,7 @@ export function nameFor(r, band, g, used = new Set()) {
 }
 
 // day: 'YYYY-MM-DD' (Korean date). zones: ids of the meeting zones there are.
-// Returns the day's people: { i, story, name, roman, age, g, zone, off: [dx, dz], hairStyle, hair }.
+// Returns the day's people: { i, story, name, roman, age, g, zone, off: [dx, dz], hairStyle, hair, look }.
 export function peopleFor(day, zones) {
   const r = seededRandom('people-' + day);
   const left = STORIES.slice();
@@ -142,15 +153,19 @@ export function peopleFor(day, zones) {
     usedZones.add(zone);
     const ang = r() * Math.PI * 2, dist = 12 + r() * 16; // off the zone's middle: to be looked for (their name tag shows from 30 m)
     const hairStyle = HAIR[band][g][Math.floor(r() * HAIR[band][g].length)], hair = HAIR_COLOR[band][Math.floor(r() * HAIR_COLOR[band].length)];
-    out.push({ i, story: s.id, name: ko, roman, age, g, zone, off: [Math.cos(ang) * dist, Math.sin(ang) * dist], hairStyle, hair });
+    // Their look: the same all day and for everyone (drawn from the day's seed).
+    const w = WEAR[band][g], one = (a) => (a ? a[Math.floor(r() * a.length)] : null);
+    const look = { model: one(w.model), shirt: one(w.shirt) || 'cream', pants: one(w.pants), skin: one(SKIN), dye: one(w.dye), face: one(w.face), lip: one(w.lip), blush: one(w.blush), head: null, hair, hairStyle, ...s.wear };
+    out.push({ i, story: s.id, name: ko, roman, age, g, zone, off: [Math.cos(ang) * dist, Math.sin(ang) * dist], hairStyle, hair, look });
   }
   return out;
 }
 
 export const storyOf = (id) => STORIES.find((s) => s.id === id);
 export const taskOf = (p, answer) => storyOf(p.story)?.tasks[answer] || null;
-// The second favour, after answer b to their second question.
-export const task2Of = (p, b) => storyOf(p.story)?.tasks2[b] || null;
+// The second favour: the first answer a decides the second question, and
+// answer b to that decides the favour.
+export const task2Of = (p, a, b) => storyOf(p.story)?.tasks2[a]?.[b] || null;
 // How hard a favour is: 1 (go somewhere, bring something), 2 (five of
 // something, a shift, a dish, ten fish), 3 (twenty fish).
 export const taskWeight = (task) => (!task ? 1 : task.t === 'fish' ? (task.n >= 20 ? 3 : 2) : (task.n > 1 || task.t === 'job' || task.t === 'cook') ? 2 : 1);
@@ -205,18 +220,18 @@ export class TodayPeople {
     return taskOf(this.people[i], a);
   }
   // The favour asked now (the second one once you answered again).
-  task(i) { const st = this.state(i); return st.st < 1 ? null : st.b != null ? task2Of(this.people[i], st.b) : taskOf(this.people[i], st.a); }
+  task(i) { const st = this.state(i); return st.st < 1 ? null : st.b != null ? task2Of(this.people[i], st.a, st.b) : taskOf(this.people[i], st.a); }
   // 1 or 2: which favour is asked (0: none yet).
   step(i) { const st = this.state(i); return st.st < 1 ? 0 : st.b != null ? 2 : 1; }
   // What they pay at the end (known once the second favour is asked).
-  pay(i) { const st = this.state(i), p = this.people[i]; return st.b == null ? 0 : payFor(taskOf(p, st.a), task2Of(p, st.b)); }
+  pay(i) { const st = this.state(i), p = this.people[i]; return st.b == null ? 0 : payFor(taskOf(p, st.a), task2Of(p, st.a, st.b)); }
   // Back with the first favour done, you picked answer b (0..2) to their
   // second question: the second favour starts.
   answer2(i, b, held = null) {
     const st = this.state(i);
-    if (st.b != null || !this.ready(i, held) || !task2Of(this.people[i], b)) return null;
+    if (st.b != null || !this.ready(i, held) || !task2Of(this.people[i], st.a, b)) return null;
     this._set(i, { st: 1, a: st.a, b, n: 0 });
-    return task2Of(this.people[i], b);
+    return task2Of(this.people[i], st.a, b);
   }
   // Is the favour done? held: what is in your hand ('food', 'coffee', ...).
   ready(i, held = null) {
