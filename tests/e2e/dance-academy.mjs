@@ -63,7 +63,7 @@ try {
   if (shotDir) await page.screenshot({ path: `${shotDir}/dance-wheel.png` });
   await page.click('#emotes .emote-dance-open');
   await page.waitForSelector('#emotes button[aria-label="dn-step"]:not([hidden])', { timeout: 5000 });
-  if (await page.isVisible('#emotes button[aria-label="laugh"]')) throw new Error('emotes still showing with the dances');
+  if (await page.isVisible('#emotes button[aria-label="wave"]')) throw new Error('emotes still showing with the dances');
   if (shotDir) await page.screenshot({ path: `${shotDir}/dance-wheel-open.png` });
   await page.click('#emotes button[aria-label="dn-step"]');
   await page.waitForTimeout(1200);

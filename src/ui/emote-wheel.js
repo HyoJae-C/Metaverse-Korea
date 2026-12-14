@@ -15,8 +15,9 @@ export function createEmoteWheel(game) {
   const { $, missionEvent, myLabel } = game;
   const emoteBar = $('emotes');
   const emoteList = ownedPacks().flatMap((pack) => pack.emotes);
-  $('keys-emote-range').textContent = `1–${Math.min(9, emoteList.length)}`;
-  $('keys-emote-range').closest('li').hidden = !emoteList.length;
+  const onWheel = emoteList.filter((em) => !em.off).length;
+  $('keys-emote-range').textContent = `1–${Math.min(9, onWheel)}`;
+  $('keys-emote-range').closest('li').hidden = !onWheel;
   onDanceSlots(() => { if (wheelOpen) openWheel(); });
   const here = (em) => (em.dance ? em : emoteIn(game.room?.(), em));
   function sendEmote(slot) {
@@ -37,7 +38,6 @@ export function createEmoteWheel(game) {
     b.setAttribute('aria-label', em.id);
     // Fan out in a quarter circle above and to the left of the main button.
     // Rings of 3, 4 and 5 petals so up to 12 fit without overlapping.
-    place(b, i, emoteList.length);
     b.onclick = (e) => { e.stopPropagation(); sendEmote(em); closeWheel(); };
     emoteBar.appendChild(b);
     return b;
@@ -76,11 +76,13 @@ export function createEmoteWheel(game) {
     const mine = ROOM_EMOTES[game.room?.()] ? [] : learnedDances(); // (no dancing in the cathedral, the dharma halls, the cemetery)
     if (!mine.length) dancing = false;
     petals.forEach((b, i) => { const em = here(emoteList[i]); b.hidden = dancing || !em; if (em) { b.textContent = em.emoji; b.setAttribute('aria-label', em.id); } });
-    const open = !dancing && mine.length > 0 && emoteList.length < 12;
+    // The petals shown here, side by side with no gaps (some are off the wheel or hidden in this room).
+    const showing = petals.filter((b, i) => here(emoteList[i]));
+    const open = !dancing && mine.length > 0 && showing.length < 12;
     danceBtn.hidden = !open;
     if (!dancing) {
-      petals.forEach((b, i) => place(b, i, emoteList.length + (open ? 1 : 0)));
-      if (open) place(danceBtn, emoteList.length, emoteList.length + 1);
+      showing.forEach((b, i) => place(b, i, showing.length + (open ? 1 : 0)));
+      if (open) place(danceBtn, showing.length, showing.length + 1);
     }
     const shown = dancePetals.filter((b) => dancing && mine.includes(b.dataset.move));
     dancePetals.forEach((b) => { b.hidden = !shown.includes(b); });
@@ -127,7 +129,8 @@ export function createEmoteWheel(game) {
   addEventListener('keydown', (e) => {
     if (e.target instanceof HTMLInputElement) return;
     const n = Number(e.key);
-    if (n >= 1 && n <= emoteList.length) sendEmote(emoteList[n - 1]);
+    const shown = emoteList.filter((em) => here(em));
+    if (n >= 1 && n <= shown.length) sendEmote(shown[n - 1]);
   });
   return { get wheelOpen() { return wheelOpen; }, closeWheel };
 }
