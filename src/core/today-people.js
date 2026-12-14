@@ -132,6 +132,16 @@ export const STORIES = [
   { id: 'cabbie', who: ['mid', 'm'], wear: { model: 'jacket-olive' }, tasks: [{ t: 'with', w: 'eat' }, { t: 'bike' }, { t: 'bring', k: 'coffee' }], tasks2: [[{ t: 'with', w: 'walk' }, { t: 'fish', n: 10 }, { t: 'sit' }], [{ t: 'subway' }, { t: 'with', w: 'fish', n: 5 }, { t: 'job' }], [{ t: 'with', w: 'cafe' }, { t: 'talk', n: 5 }, { t: 'visit', c: 'market' }]] },
   { id: 'trainee', who: ['young', 'f'], wear: { model: 'hoodie-wine' }, spots: ['E-1', 'E-2', 'D-1', 'A-1', 'A-3', 'G-2', 'J-1'], tasks: [{ t: 'with', w: 'emote', n: 5 }, { t: 'bring', k: 'food' }, { t: 'talk', n: 5 }], tasks2: [[{ t: 'with', w: 'salon' }, { t: 'bike' }, { t: 'sit' }], [{ t: 'with', w: 'eat' }, { t: 'cook' }, { t: 'pet' }], [{ t: 'with', w: 'shop' }, { t: 'subway' }, { t: 'visit', c: 'cafe' }]] },
   { id: 'film', who: ['mid', 'm'], wear: { model: 'knit-navy', head: 'cap-black' }, tasks: [{ t: 'sit' }, { t: 'with', w: 'walk' }, { t: 'pet' }], tasks2: [[{ t: 'with', w: 'emote', n: 5 }, { t: 'visit', c: 'cafe' }, { t: 'bike' }], [{ t: 'with', w: 'cafe' }, { t: 'fish', n: 10 }, { t: 'talk', n: 5 }], [{ t: 'with', w: 'fish', n: 5 }, { t: 'visit', c: 'market' }, { t: 'bring', k: 'coffee' }]] },
+  { id: 'novel', who: ['mid', 'f'], wear: { model: 'knit-grey', face: 'glasses' }, tasks: [{ t: 'with', w: 'cafe' }, { t: 'bring', k: 'coffee' }, { t: 'talk', n: 5 }], tasks2: [[{ t: 'with', w: 'walk' }, { t: 'pet' }, { t: 'sit' }], [{ t: 'with', w: 'eat' }, { t: 'bike' }, { t: 'visit', c: 'market' }], [{ t: 'with', w: 'emote', n: 5 }, { t: 'with', w: 'shop' }, { t: 'fish', n: 10 }]] },
+  { id: 'cook', who: ['kid', 'f'], tasks: [{ t: 'bring', k: 'food' }, { t: 'with', w: 'walk' }, { t: 'cook' }], tasks2: [[{ t: 'with', w: 'emote', n: 5 }, { t: 'visit', c: 'market' }, { t: 'eat' }], [{ t: 'with', w: 'shop' }, { t: 'pet' }, { t: 'sit' }], [{ t: 'with', w: 'eat' }, { t: 'bring', k: 'food' }, { t: 'talk', n: 5 }]] },
+  { id: 'gamer', who: ['young', 'm'], wear: { model: 'hoodie-black' }, tasks: [{ t: 'with', w: 'emote', n: 5 }, { t: 'with', w: 'walk' }, { t: 'fish', n: 10 }], tasks2: [[{ t: 'with', w: 'cafe' }, { t: 'bike' }, { t: 'talk', n: 5 }], [{ t: 'with', w: 'eat' }, { t: 'sit' }, { t: 'pet' }], [{ t: 'with', w: 'fish', n: 5 }, { t: 'job' }, { t: 'with', w: 'shop' }]] },
+  { id: 'fortune', who: ['old', 'm'], wear: { model: 'vest-padded', face: 'glasses' }, tasks: [{ t: 'job' }, { t: 'with', w: 'walk' }, { t: 'bring', k: 'coffee' }], tasks2: [[{ t: 'with', w: 'eat' }, { t: 'visit', c: 'market' }, { t: 'fish', n: 10 }], [{ t: 'with', w: 'cafe' }, { t: 'sit' }, { t: 'talk', n: 5 }], [{ t: 'with', w: 'emote', n: 5 }, { t: 'pet' }, { t: 'subway' }]] },
+  { id: 'florist', who: ['mid', 'f'], wear: { model: 'coat-camel' }, tasks: [{ t: 'with', w: 'walk' }, { t: 'emote', n: 5 }, { t: 'talk', n: 5 }], tasks2: [[{ t: 'with', w: 'cafe' }, { t: 'visit', c: 'market' }, { t: 'sit' }], [{ t: 'with', w: 'emote', n: 5 }, { t: 'pet' }, { t: 'bike' }], [{ t: 'with', w: 'eat' }, { t: 'bring', k: 'coffee' }, { t: 'with', w: 'shop' }]] },
+  { id: 'soldier', who: ['young', 'm'], wear: { model: 'shirt-denim', head: 'cap-black' }, tasks: [{ t: 'with', w: 'eat' }, { t: 'with', w: 'emote', n: 5 }, { t: 'bring', k: 'food' }], tasks2: [[{ t: 'with', w: 'salon' }, { t: 'with', w: 'cafe' }, { t: 'bike' }], [{ t: 'with', w: 'walk' }, { t: 'sit' }, { t: 'talk', n: 5 }], [{ t: 'with', w: 'shop' }, { t: 'eat' }, { t: 'subway' }]] },
+  { id: 'runner', who: ['mid', 'm'], wear: { model: 'track-blue' }, spots: ['A-7', 'F-1', 'F-2', 'K-1', 'E-2'], tasks: [{ t: 'sit' }, { t: 'with', w: 'walk' }, { t: 'bring', k: 'coffee' }], tasks2: [[{ t: 'with', w: 'eat' }, { t: 'pet' }, { t: 'with', w: 'emote', n: 5 }], [{ t: 'with', w: 'cafe' }, { t: 'bike' }, { t: 'fish', n: 10 }], [{ t: 'with', w: 'shop' }, { t: 'talk', n: 5 }, { t: 'cook' }]] },
+  { id: 'knit', who: ['old', 'f'], wear: { model: 'knit-cream', face: 'glasses-gold' }, tasks: [{ t: 'sit' }, { t: 'with', w: 'walk' }, { t: 'talk', n: 5 }], tasks2: [[{ t: 'with', w: 'cafe' }, { t: 'bring', k: 'coffee' }, { t: 'pet' }], [{ t: 'with', w: 'shop' }, { t: 'bike' }, { t: 'visit', c: 'market' }], [{ t: 'with', w: 'emote', n: 5 }, { t: 'with', w: 'eat' }, { t: 'subway' }]] },
+  { id: 'newbie', who: ['young', 'f'], wear: { model: 'jacket-cocoa' }, tasks: [{ t: 'bring', k: 'coffee' }, { t: 'with', w: 'walk' }, { t: 'emote', n: 5 }], tasks2: [[{ t: 'with', w: 'eat' }, { t: 'job' }, { t: 'talk', n: 5 }], [{ t: 'with', w: 'cafe' }, { t: 'sit' }, { t: 'subway' }], [{ t: 'with', w: 'emote', n: 5 }, { t: 'with', w: 'shop' }, { t: 'pet' }]] },
+  { id: 'coin', who: ['kid', 'm'], tasks: [{ t: 'with', w: 'walk' }, { t: 'talk', n: 5 }, { t: 'bring', k: 'food' }], tasks2: [[{ t: 'with', w: 'fish', n: 5 }, { t: 'sit' }, { t: 'visit', c: 'market' }], [{ t: 'with', w: 'emote', n: 5 }, { t: 'pet' }, { t: 'bike' }], [{ t: 'with', w: 'shop' }, { t: 'eat' }, { t: 'subway' }]] },
 ];
 // Meeting zones nobody stands in (a ride, not a place).
 const NO_SPOT = new Set(['K-2']);
@@ -163,25 +173,20 @@ export function peopleFor(day, zones) {
   const r = seededRandom('people-' + day);
   const left = STORIES.slice();
   // A real date: the stories go round in a shuffled order, so one you met
-  // comes back only after all the others had their day (three a
-  // day: every fourth day at the soonest, not two days running by luck).
+  // comes back only after the others had their day. The stories are in two
+  // fixed halves; a round plays the first half, then the second, each
+  // shuffled anew, so nobody returns sooner than about half a round later.
   const date = /^(\d{4})-(\d\d)-(\d\d)$/.exec(day);
   let turn = null;
   if (date) {
     const n = Math.floor(Date.UTC(+date[1], date[2] - 1, +date[3]) / 864e5), span = Math.max(1, Math.floor(STORIES.length / PEOPLE_PER_DAY));
-    const shuffled = (round) => {
-      const rr = seededRandom('people-round-' + round), o = STORIES.slice();
+    const shuffled = (list, seed) => {
+      const rr = seededRandom('people-round-' + seed), o = list.slice();
       for (let k = o.length - 1; k > 0; k--) { const j = Math.floor(rr() * (k + 1)); [o[k], o[j]] = [o[j], o[k]]; }
       return o;
     };
-    const round = Math.floor(n / span), order = shuffled(round);
-    // (A round's first day never repeats the day before, the last of the
-    // round before: those swap with someone from the middle of the round.)
-    const before = shuffled(round - 1).slice((span - 1) * PEOPLE_PER_DAY, span * PEOPLE_PER_DAY), last = (span - 1) * PEOPLE_PER_DAY;
-    for (let k = 0; k < PEOPLE_PER_DAY; k++) {
-      if (!before.includes(order[k])) continue;
-      for (let j = PEOPLE_PER_DAY; j < last; j++) if (!before.includes(order[j])) { [order[k], order[j]] = [order[j], order[k]]; break; }
-    }
+    const all = shuffled(STORIES, 'halves'), half = Math.ceil(all.length / 2), round = Math.floor(n / span);
+    const order = [...shuffled(all.slice(0, half), round + 'a'), ...shuffled(all.slice(half), round + 'b')];
     turn = order.slice((n % span) * PEOPLE_PER_DAY, (n % span + 1) * PEOPLE_PER_DAY);
   }
   const used = new Set(), usedZones = new Set();

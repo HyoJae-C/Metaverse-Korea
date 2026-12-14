@@ -33,6 +33,14 @@ test('the stories take turns: none comes back before the others had their day', 
     const a = day(d), b = day(d + 1);
     assert.ok(!a.some((s) => b.includes(s)), 'nobody two days running, day ' + d);
   }
+  // Nobody comes back sooner than about half a round.
+  const lastSeen = new Map(), gap = Math.floor(span / 2);
+  for (let d = 0; d < 400; d++) {
+    for (const p of peopleFor(new Date((start + d) * 864e5).toISOString().slice(0, 10), ZONES)) {
+      if (lastSeen.has(p.story)) assert.ok(d - lastSeen.get(p.story) >= gap, `${p.story} again after ${d - lastSeen.get(p.story)} days (day ${d})`);
+      lastSeen.set(p.story, d);
+    }
+  }
 });
 
 test('names: a common surname and a given name of their age, never a famous one, nobody on the balloon', () => {
@@ -60,7 +68,7 @@ test('names: a common surname and a given name of their age, never a famous one,
   for (let i = 0; i < 2000; i++) assert.ok(!FAMOUS.has(nameFor(r, 'mid', 'm').ko));
 });
 
-test('every story has three favours and all its words in every language', async () => {
+test('every story has three favours and all its words (four languages; the rest whole or in English)', async () => {
   const packs = Object.fromEntries(await Promise.all(LANGS.map(async (l) => [l, (await import(`../src/i18n/people/${l}.js`)).default])));
   const keys = Object.keys(packs.en);
   for (const s of STORIES) {
@@ -74,9 +82,18 @@ test('every story has three favours and all its words in every language', async 
       assert.ok(packs.en[key], key);
     }
   }
+  // Every story is written in Korean, English, Japanese and Chinese. The
+  // other languages have all the words around a story, and a story either
+  // whole or not at all (it then reads in English).
+  const FULL = ['en', 'ko', 'ja', 'zh'];
+  const storyOfKey = (k) => STORIES.find((s) => k.startsWith(`people.${s.id}.`))?.id;
   for (const l of LANGS) {
-    assert.deepEqual(Object.keys(packs[l]).sort(), keys.slice().sort(), l);
+    const mine = Object.keys(packs[l]), told = new Set(mine.map(storyOfKey).filter(Boolean));
+    for (const k of mine) assert.ok(k in packs.en, `${l} ${k} is not in English`);
+    if (FULL.includes(l)) assert.equal(told.size, STORIES.length, `${l} has every story`);
     for (const k of keys) {
+      const id = storyOfKey(k);
+      if (id && !told.has(id)) continue;
       assert.ok(packs[l][k], `${l} ${k}`);
       assert.deepEqual((packs[l][k].match(/\{\w+\}/g) || []).sort(), (packs.en[k].match(/\{\w+\}/g) || []).sort(), `${l} ${k}`);
     }
