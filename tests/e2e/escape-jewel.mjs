@@ -75,7 +75,9 @@ try {
   if (!await page.$('.jw-go')) throw new Error('no lasting "go outside" on the screen');
   await shot('street-mark', true);
   await page.evaluate(([x, z]) => __mk.place(x, z), mark);
-  await page.waitForFunction(() => /🚐 (?!…)/.test(__mk.action() || ''), null, { timeout: 8000 }).catch(() => { throw new Error('the van never came'); });
+  // (The van drives 2.6 s of game time, and a frame counts at most 0.05 s: on
+  // CI's software GPU the street draws a few frames a second, so allow 30 s.)
+  await page.waitForFunction(() => /🚐 (?!…)/.test(__mk.action() || ''), null, { timeout: 30000 }).catch(() => { throw new Error('the van never came'); });
   await shot('street-van', true);
   await page.evaluate(() => __mk.act());
   await page.waitForFunction(() => __mk.escape.ui.boarded && !__mk.escape.away && !document.querySelector('.jw-ride'), null, { timeout: 12000 }).catch(() => { throw new Error('not taken into the van'); });
