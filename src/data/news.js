@@ -17,6 +17,7 @@ export const NEWS = [
     vi: "Biểu cảm gọn hơn: 👋 😠 🤷 👏 😢 📸. Đập tay vẫn còn: đứng cạnh ai đó",
     pt: "Emotes mais simples: 👋 😠 🤷 👏 😢 📸. O high five continua: fique ao lado de alguém",
     ar: "تعبيرات أبسط: 👋 😠 🤷 👏 😢 📸. التصفيق باليد باقٍ: قف بجانب أحدهم",
+  } },
   { d: '2026-12-15', e: '🔎', t: {
     en: "New daily missions: Today's People. Find three people from clues, pick a funny answer, do a favour",
     ko: "일일 미션이 「오늘의 사람 찾기」로 바뀌었어요: 단서로 세 명을 찾고, 엉뚱한 대답을 고르고, 작은 부탁 들어주기",
