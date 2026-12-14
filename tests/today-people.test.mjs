@@ -50,7 +50,7 @@ test('every story has three favours and all its words in every language', async 
   const keys = Object.keys(packs.en);
   for (const s of STORIES) {
     assert.equal(s.tasks.length, 3, s.id);
-    for (const k of ['clue', 'trait', 'q', 'a0', 'a1', 'a2', 'r0', 'r1', 'r2', 'done', ...[0, 1, 2].flatMap((a) => ['q2' + a, ...[0, 1, 2].flatMap((b) => [`b${a}${b}`, `s${a}${b}`])]), 'f0', 'f1', 'f2', 'e0', 'e1', 'e2']) assert.ok(packs.en[`people.${s.id}.${k}`], `${s.id}.${k}`);
+    for (const k of ['clue', 'trait', 'q', 'a0', 'a1', 'a2', 'r0', 'r1', 'r2', 'done', ...[0, 1, 2].flatMap((a) => ['q2' + a, ...[0, 1, 2].flatMap((b) => [`b${a}${b}`, `s${a}${b}`, `f${a}${b}`, `e${a}${b}`])])]) assert.ok(packs.en[`people.${s.id}.${k}`], `${s.id}.${k}`);
     assert.match(packs.en[`people.${s.id}.clue`], /\{place\}/);
     assert.equal(s.tasks2.length, 3, s.id);
     s.tasks2.forEach((row, a) => { assert.equal(row.length, 3, s.id); for (const t2 of row) assert.notDeepEqual(t2, s.tasks[a], `${s.id}: the second favour is not the first again`); });

@@ -216,12 +216,12 @@ export async function createTodayPeople(game) {
           game.refresh();
         }]));
       } else if (quest.ready(p.i, heldKind())) {
-        show(p, t(id + '.done'), [0, 1, 2].map((f) => [t(`${id}.f${f}`), () => {
+        show(p, t(id + '.done'), [0, 1, 2].map((f) => [t(`${id}.f${st.a}${f}`), () => {
           const held = heldKind();
           const coins = quest.finish(p.i, f, held);
           if (!coins) return;
           if (task.t === 'bring') game.takeHeld(); // they take the snack or the drink
-          show(p, t(`${id}.e${f}`), [[close[0](), close[1], 'primary']], `+${coins.toLocaleString()} 🪙`);
+          show(p, t(`${id}.e${st.a}${f}`), [[close[0](), close[1], 'primary']], `+${coins.toLocaleString()} 🪙`);
           game.toast(t('people.thanks', { name: label(p), n: coins.toLocaleString() }));
           game.wave();
           refreshTags();
