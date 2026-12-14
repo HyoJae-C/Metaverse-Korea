@@ -10,6 +10,20 @@ export function createDaily(game) {
     npcs: npcs.list.map((o) => o.name), // one person each (data/npc-names.js)
     stores: storefronts.items.map((i) => i.store).filter((st) => st.category !== 'home' && !placeClosed(st)), // (a closed place: game/live-stage.js)
   }, undefined, { quiet: true });
+  // Ask the server which of today's check-in and missions it already paid
+  // (another device, or this device's save was behind), so the card never
+  // offers them again. Resolves true when it could ask. Never throws.
+  async function syncFromServer(timeoutMs = 4000) {
+    const client = wallet.client, uid = wallet.s?.uid;
+    if (!client || !uid) return false;
+    const ids = game.daily.paidIds();
+    const ask = client.from('coin_ledger').select('op_id').eq('user_id', uid).in('op_id', [ids.checkIn, ...ids.missions]);
+    let res;
+    try { res = await Promise.race([ask, new Promise((r) => setTimeout(() => r({ error: 'timeout' }), timeoutMs))]); } catch (e) { res = { error: e }; }
+    if (res?.error || !Array.isArray(res?.data)) return false;
+    game.daily.fromServer(new Set(res.data.map((row) => String(row.op_id))));
+    return true;
+  }
   function renderDaily() {
     const wd = game.daily.weekDay(), done = game.daily.checkedInToday();
     $('daily-week').replaceChildren(...Array.from({ length: 7 }, (_, i) => {
@@ -38,6 +52,6 @@ export function createDaily(game) {
     }
     $('daily-dot').hidden = !game.daily.hasNews();
   }
-  const api = { renderDaily, people: null };
+  const api = { renderDaily, syncFromServer, people: null };
   return api;
 }

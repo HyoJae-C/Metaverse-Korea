@@ -11,6 +11,7 @@
 // the same day. Progress lives in this browser for now (like the wallet);
 // before rewards are worth anything, move it to the server.
 import { seededRandom } from './geom.js';
+import { onceId } from './wallet.js';
 
 const KEY = 'mk.daily';
 // Won. The daily check-in is the day's travel support money (여행지원금):
@@ -184,6 +185,33 @@ export class Daily {
     if (!this.quiet) this.wallet.add(coins, { k: 'ledger.mission' }, { r: 'mission', once: 'mission:' + this.s.day + ':' + this.s.missions.indexOf(m) });
     this._emit();
     return { mission: m, coins, bonus };
+  }
+
+  // The fixed op ids today's check-in and missions are paid with
+  // (see checkIn and record): the server pays each once.
+  paidIds() {
+    const today = this._roll();
+    return { checkIn: onceId('checkin:' + today), missions: this.s.missions.map((_, i) => onceId('mission:' + today + ':' + i)) };
+  }
+  // What the server already paid today (op ids, from another device or
+  // before this device's copy of the save caught up): count those as done
+  // here, so the game never pays them again on screen only to take the
+  // money back when the server says no (쀼쀼 2026-12-14: +70,000, then
+  // -70,000 "balance matched"). Returns true if anything changed.
+  fromServer(paid) {
+    const ids = this.paidIds(), today = this._roll();
+    let changed = false;
+    if (paid.has(ids.checkIn) && this.s.last !== today) {
+      this.s.streak = this.s.last === prevDay(today) ? (this.s.streak || 0) + 1 : 1;
+      this.s.last = today;
+      this.s.total = (this.s.total || 0) + 1;
+      changed = true;
+    }
+    this.s.missions.forEach((m, i) => {
+      if (m.n < m.need && paid.has(ids.missions[i])) { m.n = m.need; changed = true; }
+    });
+    if (changed) { write(this.s); this._emit(); }
+    return changed;
   }
 
   onChange(f) { this.listeners.push(f); }

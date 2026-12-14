@@ -6986,7 +6986,7 @@ $('ad-btn').onclick = async () => {
 const dailyGame = createDaily({
   get daily() { return daily; }, set daily(v) { daily = v; }, $, npcs, storefronts, wallet,
 });
-const { renderDaily } = dailyGame;
+const { renderDaily, syncFromServer: syncDaily } = dailyGame;
 // Square missions: what the guide can check on the spot, the HUD chip, and
 // talking to the guide (take an errand, see it again, or report back).
 // A function declaration (not a const): setHeld() runs during startup,
@@ -7166,11 +7166,21 @@ renderDaily();
 $('daily-btn').onclick = () => { renderDaily(); $('daily-panel').hidden = false; };
 $('daily-close').onclick = () => { $('daily-panel').hidden = true; };
 // Once a day, open the check-in card shortly after arriving.
-if (daily.hasNews() && onboard >= 2) setTimeout(() => { renderDaily(); $('daily-panel').hidden = false; }, 1200); // not in a new player's first minute
+// (after asking the server what it already paid today: this device's copy
+// may be behind another device's, 쀼쀼 2026-12-14)
+const dailySynced = walletReady.then(() => syncDaily()).catch(() => false);
+if (daily.hasNews() && onboard >= 2) setTimeout(async () => { await dailySynced; if (daily.hasNews()) { renderDaily(); $('daily-panel').hidden = false; } }, 1200); // not in a new player's first minute
 // Already checked in today (before the check-in gave seasoning, or on another device): today's 🧂 5 too.
 // (twice: the cloud sign-in may still be on its way the first time; the server gives it once a day)
 if (daily.checkedInToday()) for (const ms of [8000, 30000]) setTimeout(() => dishUpgrade.daily(), ms);
-$('checkin-btn').onclick = () => {
+$('checkin-btn').onclick = async () => {
+  const btn = $('checkin-btn');
+  if (btn.disabled) return;
+  btn.disabled = true; // (renderDaily sets it again)
+  // Paid already today on the server (another device): show it as done.
+  if (!(await syncDaily())) await dailySynced;
+  renderDaily();
+  if (daily.checkedInToday()) return;
   const n = daily.checkIn();
   if (n) shop.toast(t('daily.checked', { n }));
   if (n) dishUpgrade.daily(); // 🧂 5 seasoning with the check-in
