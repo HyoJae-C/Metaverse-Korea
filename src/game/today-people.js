@@ -13,7 +13,8 @@ import * as THREE from 'three';
 import { createCharacter } from '../core/character.js';
 import { addStrings, getLanguage, localName, onLanguageChange, t } from '../core/i18n.js';
 import { makeNpc, placeLabels } from '../core/npcs.js';
-import { PEOPLE_PAY, PEOPLE_PAY_MIN, TodayPeople, outfitsFor, taskNeed } from '../core/today-people.js';
+import { makeAnimal } from '../core/pets.js';
+import { FAR_PAY, PEOPLE_PAY, PEOPLE_PAY_MIN, TodayPeople, outfitsFor, taskNeed } from '../core/today-people.js';
 import { WEARABLES } from '../data/wearables.js';
 import '../ui/today-people.css';
 
@@ -34,13 +35,75 @@ const iconOf = (task) => (task.t === 'with' ? WITH_ICON[task.w] : TASK_ICON[task
 export async function createTodayPeople(game) {
   await loadWords(getLanguage());
   const zoneOf = (id) => game.zones.items.find((z) => z.zone.id === id);
-  const quest = new TodayPeople(game.wallet, game.zones.items.map((z) => z.zone.id), game.today);
+  // The kind of place a favour needs (null: anywhere, or beside the person).
+  const COOK = new Set(['kimchi', 'japchae', 'kimbap', 'tteok', 'bibimbap', 'grill']);
+  const WITH_PLACE = { salon: 'salon', eat: 'restaurant', shop: 'fashion', cafe: 'cafe', fish: 'water' };
+  const kindOf = (task) => (!task ? null : task.t === 'with' ? WITH_PLACE[task.w] || null
+    : task.t === 'bring' ? (task.k === 'coffee' ? 'cafe' : 'restaurant') : task.t === 'eat' ? 'restaurant' : task.t === 'visit' ? task.c
+      : task.t === 'fish' ? 'water' : ['cook', 'job', 'subway'].includes(task.t) ? task.t : null);
+  const isKind = (kind, store) => (kind === 'salon' ? store.workshop === 'salon' && store.hairStyles?.length > 0
+    : kind === 'water' ? !!store.hanpark : kind === 'cook' ? COOK.has(store.workshop) || (!!store.hanpark && !!store.kiosk)
+      : kind === 'job' ? ['delivery', 'mart', 'serving'].includes(store.job) : store.category === kind);
+  // (a shop they come into with you)
+  const fits = (task, store) => task.t === 'with' && task.w !== 'fish' && !!WITH_PLACE[task.w] && isKind(WITH_PLACE[task.w], store);
+  // The nearest place of a kind to (x, z): { x, z, d, label, store }.
+  function nearestKind(kind, x, z) {
+    if (!kind) return null;
+    let best = null;
+    if (kind === 'subway') {
+      for (const st of game.stations?.() || []) {
+        for (const e of st.exits || []) {
+          const d = Math.hypot(e.at[0] - x, e.at[1] - z);
+          if (!best || d < best.d) best = { x: e.at[0], z: e.at[1], d, name: st.name };
+        }
+      }
+    } else {
+      for (const it of game.storefronts.items) {
+        if (!it.door || !isKind(kind, it.store)) continue;
+        const at = it.go || it.door, d = Math.hypot(at.x - x, at.z - z);
+        if (!best || d < best.d) best = { x: at.x, z: at.z, d, name: it.store.name, store: it.store.id };
+      }
+    }
+    return best;
+  }
+  const nearestFor = (task, me) => nearestKind(kindOf(task), me.x, me.z);
+  // How far a favour's place is from a zone, in metres (0: anywhere does).
+  // core peopleFor keeps people mostly where their favours are near (Yozi
+  // 2026-12-15), and a far favour pays a little more.
+  const farMemo = new Map();
+  function farOf(zoneId, task) {
+    const kind = kindOf(task);
+    if (!kind) return 0;
+    const key = zoneId + '/' + kind;
+    if (!farMemo.has(key)) { const z = zoneOf(zoneId); farMemo.set(key, z ? nearestKind(kind, z.x, z.z)?.d ?? 1e6 : 0); }
+    return farMemo.get(key);
+  }
+  const quest = new TodayPeople(game.wallet, game.zones.items.map((z) => z.zone.id), game.today, undefined, farOf);
   const npcs = new Map(); // person index -> npc (built when you come near)
   let builtDay = null;
 
   const label = (p) => (getLanguage() === 'ko' ? p.name : `${p.name} ${p.roman}`);
   const full = (p) => `${label(p)} · ${t('people.age', { n: p.age })}`;
   const heldKind = () => game.held()?.kind || null;
+  // What a favour cost you comes back when you return (Yozi 2026-12-15):
+  // the snack or drink you bought and handed over, the meal you were asked
+  // to eat. `bought`: the payment behind what is in your hand now;
+  // `lastSpend`: the last payment (a meal is paid when it is ordered).
+  let lastSpend = null, bought = null;
+  game.wallet.onSpend?.((paid, n) => {
+    const op = game.wallet.lastOp || 'local', before = game.held();
+    if (!paid || !(n > 0) || !op) return;
+    lastSpend = { op, n, at: Date.now() };
+    setTimeout(() => { const h = game.held(); if (h && h !== before && (h.kind === 'food' || h.kind === 'coffee' || h.kind === 'glass')) bought = { op, n, name: h.name }; }, 0);
+  });
+  // Handing over what you brought: its price goes on the favour.
+  function handOver(p, task) {
+    if (task.t !== 'bring') return;
+    if (bought && game.held()?.name === bought.name) quest.spent(p.i, bought.op, bought.n);
+    bought = null;
+  }
+  const backNote = () => (quest.back ? ' · ' + t('people.cost', { n: quest.back.toLocaleString() }) : '');
+  const costHint = (task) => (task.t === 'bring' || task.t === 'eat' ? ' · ' + t('people.cost.hint') : '');
   function taskText(task, p = null) {
     const key = task.t === 'bring' ? 'people.task.bring.' + task.k : task.t === 'visit' ? 'people.task.visit.' + task.c : task.t === 'with' ? 'people.task.with.' + task.w : 'people.task.' + task.t;
     return t(key, { n: taskNeed(task), place: task.w === 'walk' ? placeName(walkGoal(p)) : '' });
@@ -77,10 +140,49 @@ export async function createTodayPeople(game) {
     return p.spot;
   }
   function clearNpcs() {
-    for (const n of npcs.values()) { n.ch.root.parent?.remove(n.ch.root); n.tag.remove(); n.bubble?.remove(); }
+    for (const n of npcs.values()) { n.ch.root.parent?.remove(n.ch.root); n.tag.remove(); n.bubble?.remove(); n.pet?.root.parent?.remove(n.pet.root); }
     npcs.clear();
   }
-  function tagText(p) { return (quest.done(p.i) ? '✓ ' : '💬 ') + label(p); }
+  // A favour to pat an animal: one waits beside them (Yozi 2026-12-15: no
+  // animal café may be near, "그 사람한테 고양이를 주던가 해야지"). A cat or
+  // a dog, the same all day; not a dog by the granny who lost hers, not a
+  // cat by the one looking for her cat.
+  const PETS = [['cat', '#f2b56b', '#fff6ea'], ['dog', '#c99a6b', '#fff3e6'], ['cat', '#8d8f96', '#f3efe9'], ['dog', '#f8f6f2', '#ffffff'], ['cat', '#3b3b40', '#f3efe9']];
+  // (the words of some favours say a dog or a cat; the granny who lost her dog gets a cat, the one looking for her cat a dog)
+  const PET_DOG = new Set(['gift', 'office', 'brag', 'coin', 'dad', 'catmom']), PET_CAT = new Set(['angler', 'poet', 'novel', 'dance', 'dog']);
+  const petLook = (p) => { const k = dayPick(p, PETS.length); return PET_DOG.has(p.story) ? PETS[k % 2 ? 1 : 3] : PET_CAT.has(p.story) ? PETS[[0, 2, 4][k % 3]] : PETS[k]; };
+  const wantsPet = (p) => { const st = quest.state(p.i); return st.st === 1 && quest.task(p.i)?.t === 'pet'; };
+  function petBeside(n, dt) {
+    const want = wantsPet(n.person) && !n.room;
+    if (!want) { if (n.pet) { n.pet.root.parent?.remove(n.pet.root); n.pet = null; } return; }
+    if (!n.pet) {
+      const [kind, color, accent] = petLook(n.person);
+      n.pet = makeAnimal(kind, color, accent, kind === 'dog' ? 1.05 : 0.95);
+      const at = n.ch.root.position, ry = n.ch.root.rotation.y + 1.3;
+      const [x, z] = game.findFreeSpot(at.x + Math.sin(ry) * 0.95, at.z + Math.cos(ry) * 0.95);
+      n.pet.root.position.set(x, 0, z);
+      n.pet.root.rotation.y = n.ch.root.rotation.y;
+      n.pet.t = 0; n.pet.hop = 0;
+      game.scene.add(n.pet.root);
+    }
+    const a = n.pet;
+    a.t += dt;
+    a.hop = Math.max(0, a.hop - dt);
+    a.body.position.y = a.hop > 0 ? Math.abs(Math.sin(a.hop * 9)) * 0.16 : 0;
+    a.tail.rotation.z = Math.sin(a.t * (a.hop > 0 ? 14 : 3)) * (a.hop > 0 ? 0.7 : 0.25);
+    a.head.rotation.z = Math.sin(a.t * 0.9) * 0.08;
+  }
+  function pat(n) {
+    const me = game.me(), a = n.pet;
+    if (!a) return;
+    a.hop = 1.6;
+    a.root.rotation.y = Math.atan2(me.x - a.root.position.x, me.z - a.root.position.z);
+    n.ch.play?.('cheer');
+    game.wave();
+    api.record('pet');
+    game.refresh();
+  }
+  function tagText(p) { return quest.going(p.i) ? `🚶 ${label(p)} · ${t('people.along')}` : (quest.done(p.i) ? '✓ ' : quest.gaveUp(p.i) ? '✕ ' : '💬 ') + label(p); } // (why they walk after you)
   function build(p) {
     const [x, z] = spotOf(p);
     const cut = quest.state(p.i).h; // (the cut you picked for them at the salon)
@@ -99,6 +201,7 @@ export async function createTodayPeople(game) {
     return n;
   }
   function refreshTags() { for (const n of npcs.values()) n.tag.textContent = tagText(n.person); }
+  quest.onChange(refreshTags);
 
   // Their picture for the talk screen: the same look, drawn once off screen
   // with the game's renderer (as game/face-portrait.js draws a profile face),
@@ -206,7 +309,8 @@ export async function createTodayPeople(game) {
     buttons.forEach(([text, run, cls], k) => {
       const b = el('button', cls || 'people-pick');
       if (!cls) b.append(el('span', 'people-num', String(k + 1)));
-      b.append(el('span', '', text));
+      b.append(el('span', 'people-say', text));
+      if (!cls) { b.classList.add('pk' + (k % 3)); b.style.setProperty('--k', k); b.append(el('span', 'people-arrow', '›')); }
       b.onclick = run;
       row.append(b);
     });
@@ -230,7 +334,7 @@ export async function createTodayPeople(game) {
       show(p, t(id + '.q'), [0, 1, 2].map((a) => [t(`${id}.a${a}`), () => {
         const task = quest.answer(p.i, a);
         if (!task) return;
-        show(p, t(`${id}.r${a}`), [[t('people.ok'), close[1], 'primary']], `${iconOf(task)} ${taskText(task, p)}`);
+        show(p, t(`${id}.r${a}`), [[t('people.ok'), close[1], 'primary']], `${iconOf(task)} ${taskText(task, p)}${costHint(task)}`);
       }]));
     } else if (st.st === 1) {
       const task = quest.task(p.i);
@@ -239,27 +343,40 @@ export async function createTodayPeople(game) {
         // first answer (Yozi 2026-12-15), and each answer
         // asks one more favour. The pay shows now (it goes by both favours).
         show(p, t(`${id}.q2${st.a}`), [0, 1, 2].map((b) => [t(`${id}.b${st.a}${b}`), () => {
+          handOver(p, task);
           const next = quest.answer2(p.i, b, heldKind());
           if (!next) return;
           if (task.t === 'bring') game.takeHeld(); // they take the snack or the drink
-          show(p, t(`${id}.s${st.a}${b}`), [[t('people.ok'), close[1], 'primary']], `${iconOf(next)} ${taskText(next, p)} · +${quest.pay(p.i).toLocaleString()} 🪙`);
+          if (quest.back) game.toast(t('people.cost', { n: quest.back.toLocaleString() }));
+          show(p, t(`${id}.s${st.a}${b}`), [[t('people.ok'), close[1], 'primary']], `${iconOf(next)} ${taskText(next, p)}${costHint(next)} · +${quest.pay(p.i).toLocaleString()} 🪙`);
           game.refresh();
         }]));
       } else if (quest.ready(p.i, heldKind())) {
         show(p, t(id + '.done'), [0, 1, 2].map((f) => [t(`${id}.f${st.a}${f}`), () => {
           const held = heldKind();
+          handOver(p, task);
           const coins = quest.finish(p.i, f, held);
           if (!coins) return;
           if (task.t === 'bring') game.takeHeld(); // they take the snack or the drink
-          show(p, t(`${id}.e${st.a}${f}`), [[close[0](), close[1], 'primary']], `+${coins.toLocaleString()} 🪙`);
+          show(p, t(`${id}.e${st.a}${f}`), [[close[0](), close[1], 'primary']], `+${coins.toLocaleString()} 🪙${backNote()}`);
           game.toast(t('people.thanks', { name: label(p), n: coins.toLocaleString() }));
           game.wave();
           refreshTags();
           game.onDone(quest.allDone());
         }]));
       } else {
-        show(p, t(task.t === 'bring' ? 'people.empty' : task.t === 'with' ? 'people.with.follow' : 'people.notYet'), [[close[0](), close[1], 'primary']], `${iconOf(task)} ${taskText(task, p)}${taskNeed(task) > 1 ? ` (${st.n}/${taskNeed(task)})` : ''}`);
+        // (Not done yet: keep going, or give up on them for today.)
+        const quit = () => show(p, t('people.quit.ask'), [[t('people.quit.no'), close[1], 'primary'], [t('people.quit.yes'), () => {
+          if (!quest.giveUp(p.i)) return;
+          stopEating(false);
+          show(p, t('people.quit.bye'), [[close[0](), close[1], 'primary']]);
+          refreshTags();
+          game.refresh();
+        }, 'people-quit']]);
+        show(p, t(task.t === 'bring' ? 'people.empty' : task.t === 'with' ? 'people.with.follow' : 'people.notYet'), [[close[0](), close[1], 'primary'], [t('people.quit'), quit, 'people-quit']], `${iconOf(task)} ${taskText(task, p)}${taskNeed(task) > 1 ? ` (${st.n}/${taskNeed(task)})` : ''}`);
       }
+    } else if (st.st === 3) {
+      show(p, t('people.quit.again'), [[close[0](), close[1], 'primary']]);
     } else {
       show(p, t('people.again'), [[close[0](), close[1], 'primary']]);
     }
@@ -355,17 +472,6 @@ export async function createTodayPeople(game) {
     n.ch.root.position.set(me.x + 0.9, 0, me.z + 0.7);
     n.ch.root.rotation.y = Math.PI;
   }
-  const fits = (task, store) => (task.w === 'salon' ? store.workshop === 'salon' && store.hairStyles?.length > 0 : task.w === 'eat' ? store.category === 'restaurant' : task.w === 'shop' ? store.category === 'fashion' : task.w === 'cafe' ? store.category === 'cafe' : false);
-  // The nearest place that fits a together favour (the list's 🧭).
-  function nearestFor(task, me) {
-    let best = null, bd = Infinity;
-    for (const it of game.storefronts.items) {
-      if (!fits(task, it.store) || !it.door) continue;
-      const d = Math.hypot(it.door.x - me.x, it.door.z - me.z);
-      if (d < bd) { bd = d; best = it; }
-    }
-    return best;
-  }
   // You walked into a shop: is someone with you for it?
   function arrived(storeId) {
     const store = storeOf(storeId);
@@ -425,42 +531,37 @@ export async function createTodayPeople(game) {
     const people = quest.people;
     ul.replaceChildren(...people.map((p) => {
       const st = quest.state(p.i), task = quest.task(p.i);
-      const li = el('li', st.st === 2 ? 'done people-row' : 'people-row');
+      const li = el('li', st.st >= 2 ? 'done people-row' : 'people-row');
       const ready = st.st === 1 && quest.ready(p.i, heldKind());
-      li.append(el('span', 'tick', st.st === 2 ? '✓' : st.st === 0 ? '🔎' : ready ? '💬' : iconOf(task)));
+      li.append(el('span', 'tick', st.st === 3 ? '✕' : st.st === 2 ? '✓' : st.st === 0 ? '🔎' : ready ? '💬' : iconOf(task)));
       const text = el('span', 'm-text');
       text.append(el('b', '', full(p)));
       const z = zoneOf(p.zone);
       const place = z ? localName(z.zone.name, getLanguage()) : '';
       const line = st.st === 0 ? t(`people.${p.story}.clue`, { place })
-        : st.st === 2 ? '' : ready ? t('people.back', { name: label(p) })
+        : st.st === 3 ? t('people.quit.row') : st.st === 2 ? '' : ready ? t('people.back', { name: label(p) })
           : taskText(task, p) + (taskNeed(task) > 1 ? ` (${st.n}/${taskNeed(task)})` : '') + (task.t === 'bring' ? ' → ' + t('people.back', { name: label(p) }) : '');
       if (line) text.append(el('small', '', line));
       li.append(text);
-      const together = st.st === 1 && !ready && task.t === 'with' && (task.w === 'walk' || nearestFor(task, game.me()));
-      if (together) {
-        const go = el('button', 'm-go', '🧭 ' + t('people.go'));
-        go.onclick = () => {
-          game.closePanel();
-          if (game.mode() === 'store') game.leaveStore();
-          const goal = task.w === 'walk' ? walkGoal(p) : null, it = goal ? null : nearestFor(task, game.me());
-          if (goal) game.setGuide({ kind: 'people', id: p.i, x: goal.x, z: goal.z, label: placeName(goal) });
-          else if (it) game.setGuide({ kind: 'store', id: it.store.id, x: (it.go || it.door).x, z: (it.go || it.door).z, label: localName(it.store.name, getLanguage()) });
-        };
-        li.append(go);
-        return li;
-      }
-      if (st.st !== 2 && z && (st.st === 0 || ready || task.t === 'bring')) {
-        const go = el('button', 'm-go', '🧭 ' + t('people.go'));
-        go.onclick = () => {
-          game.closePanel();
-          if (game.mode() === 'store') game.leaveStore();
-          const at = npcs.get(p.i)?.ch.root.position;
-          const spot = st.st === 0 ? [z.x, z.z] : at ? [at.x, at.z] : spotOf(p);
-          game.setGuide({ kind: 'people', id: p.i, x: spot[0], z: spot[1], label: st.st === 0 ? place : label(p) });
-        };
-        li.append(go);
-      }
+      if (st.st >= 2 || !z) return li;
+      // 🧭: to the person (not met yet, or back with the favour done), or
+      // to where the favour is done: the place you walk them to, the
+      // nearest shop, water or station of its kind.
+      const todo = st.st === 1 && !ready;
+      const goal = todo && task.w === 'walk' ? walkGoal(p) : null, it = todo && !goal ? nearestFor(task, game.me()) : null;
+      if (it) text.append(el('small', 'people-near', `📍 ${localName(it.name, getLanguage())} · ${Math.round(it.d / 10) * 10} m`));
+      if (todo && quest.isFar(p.i)) text.append(el('small', 'people-far', '🚇 ' + t('people.far', { n: FAR_PAY.toLocaleString() })));
+      const go = el('button', 'm-go', '🧭 ' + t('people.go'));
+      go.onclick = () => {
+        game.closePanel();
+        if (game.mode() === 'store') game.leaveStore();
+        if (goal) return game.setGuide({ kind: 'people', id: p.i, x: goal.x, z: goal.z, label: placeName(goal) });
+        if (it) return game.setGuide({ kind: it.store ? 'store' : 'people', id: it.store || p.i, x: it.x, z: it.z, label: localName(it.name, getLanguage()) });
+        const at = npcs.get(p.i)?.ch.root.position;
+        const spot = st.st === 0 ? [z.x, z.z] : at ? [at.x, at.z] : spotOf(p);
+        game.setGuide({ kind: 'people', id: p.i, x: spot[0], z: spot[1], label: st.st === 0 ? place : label(p) });
+      };
+      if (st.st === 0 || ready || goal || it || task.t === 'pet' || task.t === 'bring') li.append(go);
       return li;
     }));
     sub.textContent = quest.allDone() ? t('people.allDone') : `${t('people.sub')} ${t('people.pay', { n: `${PEOPLE_PAY_MIN.toLocaleString()}~${PEOPLE_PAY.toLocaleString()}` })}`;
@@ -469,8 +570,9 @@ export async function createTodayPeople(game) {
 
   onLanguageChange(() => { loadWords(getLanguage()).then(() => { refreshTags(); game.refresh(); }); });
 
-  return {
-    quest,
+  const api = {
+    quest, nearestKind,
+    debug: (i) => { const n = npcs.get(i); return n && { on: n.ch.root.visible, room: n.room || null, at: [n.ch.root.position.x, n.ch.root.position.z], tag: n.tag.textContent, pet: n.pet && [n.pet.root.position.x, n.pet.root.position.z] }; }, // (tests)
     title: () => t('people.title'),
     renderList,
     // Every frame on the street: p is where you are.
@@ -503,7 +605,9 @@ export async function createTodayPeople(game) {
         }
         const here = n.ch.root.position, on = along || Math.hypot(here.x - p.x, here.z - p.z) < NEAR;
         if (n.ch.root.visible !== on) { n.ch.root.visible = on; if (!on) { n.tag.style.display = 'none'; if (n.bubble) n.bubble.style.display = 'none'; } }
+        if (n.pet) n.pet.root.visible = on;
         if (!on) continue;
+        petBeside(n, dt);
         n.ch.animate(dt, speed);
         placeLabels(n, camera, w, h);
       }
@@ -521,8 +625,13 @@ export async function createTodayPeople(game) {
       }
     },
     // Off the street (the map up, a room nobody came into): nobody is drawn.
-    hide() { for (const n of npcs.values()) { n.ch.root.visible = false; n.tag.style.display = 'none'; if (n.bubble) n.bubble.style.display = 'none'; } },
+    hide() { for (const n of npcs.values()) { n.ch.root.visible = false; if (n.pet) n.pet.root.visible = false; n.tag.style.display = 'none'; if (n.bubble) n.bubble.style.display = 'none'; } },
     nearest(x, z) {
+      // (The animal beside them, until you have patted it.)
+      for (const n of npcs.values()) {
+        if (!n.pet?.root.visible || quest.ready(n.person.i)) continue;
+        if (Math.hypot(n.pet.root.position.x - x, n.pet.root.position.z - z) < 1.7) return { act: () => ({ key: 'people-pet:' + n.person.i, label: '🐾 ' + t('people.pet.pat'), run: () => pat(n) }) };
+      }
       let best = null, bd = TALK;
       for (const n of npcs.values()) {
         if (!n.ch.root.visible) continue;
@@ -544,6 +653,10 @@ export async function createTodayPeople(game) {
         }
       }
       const finished = quest.record(type, cat);
+      // (A meal they asked you to eat: its price, paid at the order, comes back with you.)
+      if (type === 'eat' && lastSpend && Date.now() - lastSpend.at < 20 * 60e3 && lastSpend.op !== bought?.op) {
+        for (const p of finished) if (quest.task(p.i)?.t === 'eat' && quest.spent(p.i, lastSpend.op, lastSpend.n)) { lastSpend = null; break; }
+      }
       if (type === 'visit') arrived(target);
       for (const p of finished) game.toast('✓ ' + t('people.back', { name: label(p) }));
       return finished.length > 0;
@@ -553,4 +666,5 @@ export async function createTodayPeople(game) {
     get open() { return !box.hidden; },
     close: hideTalk,
   };
+  return api;
 }

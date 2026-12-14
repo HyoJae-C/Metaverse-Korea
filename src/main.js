@@ -7153,12 +7153,12 @@ function missionEvent(type, target) {
 // the people to find each Korean day, in place of the old five daily missions.
 let todayPeople = null;
 import('./game/today-people.js').then(({ createTodayPeople }) => createTodayPeople({
-  scene, renderer, labels: $('labels'), panelHost: $('daily-panel').parentElement, zones, storefronts, wallet, randomLook, findFreeSpot,
+  scene, renderer, labels: $('labels'), panelHost: $('daily-panel').parentElement, zones, storefronts, stations: () => subwayStations, wallet, randomLook, findFreeSpot,
   toast: (m) => shop.toast(m), setGuide, leaveStore, closePanel: () => { $('daily-panel').hidden = true; },
   held: () => held, takeHeld: () => setHeld(null), today: () => kstDay(), mode: () => mode, storeId: () => interior?.store.id || null, roomScene: () => interior?.scene || null, seats: () => interior?.seats || null,
   me: () => me.root.position, wave: () => me.play?.('cheer'),
   refresh: () => { renderDaily(); action = STALE; },
-  onDone: () => { renderDaily(); action = STALE; dishUpgrade.mission(); }, // 🧂 3 seasoning for the day's missions (the server gives it once a day)
+  onDone: () => { renderDaily(); action = STALE; dishUpgrade.mission(); }, // 🧂 1 seasoning for each person finished, 3 a day (the server counts, 140_mission_seasoning_each.sql)
 })).then((tp) => { todayPeople = tp; dailyGame.people = tp; tp.quest.onChange(renderDaily); renderDaily(); }, (e) => console.warn('today-people', e));
 daily.onChange(renderDaily);
 onLanguageChange(renderDaily);
