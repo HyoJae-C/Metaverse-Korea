@@ -15,6 +15,10 @@ import { seededRandom } from './geom.js';
 // a day", so the stories last longer).
 export const PEOPLE_PER_DAY = 3;
 export const PEOPLE_PAY = 45000; // each: the most the server's rule 'mission' pays at once (6 a day, 45k each)
+export const NEAR_M = 400; // a favour's place is near within this of where they stand
+export const NEAR_WATER_M = 700; // (fishing is a trip to the river anyway)
+export const FAR_PAY = 5000; // more for a favour over twice as far as near (inside PEOPLE_PAY)
+export const EXPENSE_MAX = 20000; // the most a favour's cost is given back
 export const PEOPLE_PAY_MIN = 30000; // two easy favours (payFor below)
 const KEY = 'mk.people';
 
@@ -177,9 +181,15 @@ export function nameFor(r, band, g, used = new Set()) {
   return { ko: '김민지', roman: 'Kim Minji' }; // (never reached)
 }
 
+// How far a favour is from a zone, in "nears": 1 is just near (NEAR_M, or
+// NEAR_WATER_M for fishing). far(zone, task): metres, 0 where any place does.
+const nearOf = (task) => (task.t === 'fish' || task.w === 'fish' ? NEAR_WATER_M : NEAR_M);
+export const stretchOf = (far, zone, task) => (far && task ? (far(zone, task) || 0) / nearOf(task) : 0);
+const stretch = (far, zone, s) => Math.max(0, ...[...s.tasks, ...s.tasks2.flat()].map((task) => stretchOf(far, zone, task)));
+
 // day: 'YYYY-MM-DD' (Korean date). zones: ids of the meeting zones there are.
 // Returns the day's people: { i, story, name, roman, age, g, zone, off: [dx, dz], hairStyle, hair, look }.
-export function peopleFor(day, zones) {
+export function peopleFor(day, zones, far = null) {
   const r = seededRandom('people-' + day);
   const left = STORIES.slice();
   // A real date: the stories go round in a shuffled order, so one you met
@@ -215,7 +225,19 @@ export function peopleFor(day, zones) {
     const free = fits.filter((z) => !usedZones.has(z));
     const spread = free.filter((z) => !crowded(z));
     const pool = spread.length ? spread : free.length ? free : fits.length ? fits : open;
-    const zone = pool[Math.floor(r() * pool.length)] || null;
+    // Where their favours are near, mostly (far(zone, task): metres from
+    // the zone to the nearest place the favour can be done). A zone a
+    // favour of theirs is far from is picked less often, not never: a long
+    // trip now and then is fun too (Yozi 2026-12-15), and the list says how
+    // far each favour is.
+    const k = r();
+    let zone = pool[Math.floor(k * pool.length)] || null;
+    if (far && pool.length) {
+      const w = pool.map((z) => { const x = stretch(far, z, s); return x <= 1 ? 1 : x <= 2 ? 0.3 : 0.1; });
+      let at = k * w.reduce((a, x) => a + x, 0);
+      zone = pool[pool.length - 1];
+      for (let j = 0; j < pool.length; j++) { if ((at -= w[j]) < 0) { zone = pool[j]; break; } }
+    }
     usedZones.add(zone);
     const ang = r() * Math.PI * 2, dist = 12 + r() * 16; // off the zone's middle: to be looked for (their name tag shows from 30 m)
     const hairStyle = HAIR[band][g][Math.floor(r() * HAIR[band][g].length)], hair = HAIR_COLOR[band][Math.floor(r() * HAIR_COLOR[band].length)];
@@ -244,12 +266,13 @@ export const taskNeed = (task) => task?.n || 1;
 
 // The day's progress, kept in this browser (the pay is on the server, once
 // per day and person: wallet op 'people:<day>:<i>').
-// Each person: { st: 0 not met | 1 a favour asked | 2 done, a: first answer,
+// Each person: { st: 0 not met | 1 a favour asked | 2 done | 3 given up, a: first answer,
 // b: second answer (set once the second favour is asked), n: count for the
 // favour asked now, f: goodbye }.
 export class TodayPeople {
   // wallet: { add(n, note, opt) }; zones: meeting zone ids; today(): Korean date
-  constructor(wallet, zones, today, store = globalThis.localStorage) {
+  constructor(wallet, zones, today, store = globalThis.localStorage, far = null) {
+    this.far = far;
     this.wallet = wallet;
     this.zones = zones;
     this.today = today;
@@ -266,7 +289,7 @@ export class TodayPeople {
     const day = this.today();
     if (this.s.day !== day || !Array.isArray(this.s.p) || !this.list || this.list.day !== day) {
       if (this.s.day !== day || !Array.isArray(this.s.p)) { this.s = { day, p: [] }; this._write(); }
-      this.list = peopleFor(day, this.zones);
+      this.list = peopleFor(day, this.zones, this.far);
       this.list.day = day;
     }
     return day;
@@ -290,14 +313,40 @@ export class TodayPeople {
   // 1 or 2: which favour is asked (0: none yet).
   step(i) { const st = this.state(i); return st.st < 1 ? 0 : st.b != null ? 2 : 1; }
   // What they pay at the end (known once the second favour is asked).
-  pay(i) { const st = this.state(i), p = this.people[i]; return st.b == null ? 0 : payFor(taskOf(p, st.a), task2Of(p, st.a, st.b)); }
+  pay(i) {
+    const st = this.state(i), p = this.people[i];
+    if (st.b == null) return 0;
+    const t1 = taskOf(p, st.a), t2 = task2Of(p, st.a, st.b);
+    return Math.min(PEOPLE_PAY, payFor(t1, t2) + FAR_PAY * [t1, t2].filter((task) => this.isFar(i, task)).length);
+  }
+  // A long trip: the favour's place is over twice "near" from where they stand.
+  isFar(i, task = this.task(i)) { return stretchOf(this.far, this.people[i]?.zone, task) > 2; }
   // Back with the first favour done, you picked answer b (0..2) to their
   // second question: the second favour starts.
   answer2(i, b, held = null) {
     const st = this.state(i);
     if (st.b != null || !this.ready(i, held) || !task2Of(this.people[i], st.a, b)) return null;
+    this._giveBack(st);
     this._set(i, { st: 1, a: st.a, b, n: 0, ...(st.h ? { h: st.h } : {}), ...(st.o ? { o: st.o } : {}) });
     return task2Of(this.people[i], st.a, b);
+  }
+  // What the favour cost you (Yozi 2026-12-15: "그 음식비용 같은 건 줘야
+  // 되고"): the snack you brought them, the meal, the fare. spent(i, op, n):
+  // the payment (the wallet's op id) and its price; they give it back when
+  // you return, as a refund of that payment: the server gives back no more
+  // than was paid, once (015_wallet.sql), and the game asks for EXPENSE_MAX
+  // at most. back: what the last return gave back.
+  spent(i, op, n) {
+    const st = this.state(i);
+    if (st.st !== 1 || !op || !(n > 0)) return false;
+    this._set(i, { ...st, x: [op, Math.min(EXPENSE_MAX, Math.round(n))] });
+    return true;
+  }
+  _giveBack(st) {
+    this.back = 0;
+    if (!st.x || !this.wallet.refund) return;
+    this.wallet.refund(st.x[1], st.x[0], { k: 'ledger.mission' });
+    this.back = st.x[1];
   }
   // Is the favour done? held: what is in your hand ('food', 'coffee', ...).
   ready(i, held = null) {
@@ -339,13 +388,24 @@ export class TodayPeople {
     return finished;
   }
 
+  // Give up on someone (Yozi 2026-12-15): their favours end for the day,
+  // with no pay (st 3; not "done", so the day is not all done either).
+  giveUp(i) {
+    const st = this.state(i);
+    if (st.st !== 1) return false;
+    this._set(i, { st: 3, a: st.a, ...(st.b != null ? { b: st.b } : {}), n: 0, ...(st.h ? { h: st.h } : {}), ...(st.o ? { o: st.o } : {}) });
+    return true;
+  }
+  gaveUp(i) { return this.state(i).st === 3; }
+
   // You came back with the second favour done and picked goodbye f: they pay.
   // Returns the coins (0 if not ready or already paid).
   finish(i, f, held = null) {
     const st = this.state(i);
     if (st.b == null || !this.ready(i, held)) return 0;
     const coins = this.pay(i);
-    this._set(i, { ...st, st: 2, f });
+    this._giveBack(st);
+    this._set(i, { a: st.a, b: st.b, n: st.n, ...(st.h ? { h: st.h } : {}), ...(st.o ? { o: st.o } : {}), st: 2, f });
     this.wallet.add(coins, { k: 'ledger.mission' }, { r: 'mission', once: 'people:' + this.s.day + ':' + i });
     return coins;
   }
