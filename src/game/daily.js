@@ -1,4 +1,4 @@
-// Daily check-in (core/daily.js) and the day's missions: today's five
+// Daily check-in (core/daily.js) and the day's missions: today's
 // people (game/today-people.js).
 import { Daily, REWARD, checkInPay } from '../core/daily.js';
 import { t } from '../core/i18n.js';
@@ -25,7 +25,7 @@ export function createDaily(game) {
     btn.disabled = done;
     btn.textContent = done ? t('daily.done') : t('daily.checkIn', { n: checkInPay(wd) });
     $('daily-streak').textContent = t('daily.streak', { n: done ? game.daily.streak : Math.max(0, wd - 1), w: REWARD.week });
-    // The day's missions: today's five people (game/today-people.js, which
+    // The day's missions: today's people (game/today-people.js, which
     // arrives a moment after the game starts; `people` is set then).
     const people = api.people;
     if (people) {

@@ -1,5 +1,5 @@
 // 「오늘의 사람 찾기」 on the street (core/today-people.js has the rules):
-// the day's five people stand near their meeting zones, each with a name
+// the day's people (three a day) stand near their meeting zones, each with a name
 // tag. Talking opens a small window: their question and three answers, the
 // favour that answer leads to, and, back with the favour done, three
 // goodbyes. The list in the 📅 panel shows each person's clue or favour.

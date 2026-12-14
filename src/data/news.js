@@ -6,17 +6,17 @@
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
   { d: '2026-12-15', e: '🔎', t: {
-    en: "New daily missions: Today's People. Find five people from clues, pick a funny answer, do a favour",
-    ko: "일일 미션이 「오늘의 사람 찾기」로 바뀌었어요: 단서로 다섯 명을 찾고, 엉뚱한 대답을 고르고, 작은 부탁 들어주기",
-    ja: "デイリーミッションが「今日の人さがし」に：手がかりで5人を探し、おもしろい返事を選んで小さなお願いをきこう",
-    zh: "每日任务变成「今日寻人」：根据线索找到五个人，选一个有趣的回答，帮个小忙",
-    es: "Misiones nuevas: La gente de hoy. Encuentra a cinco personas, elige una respuesta divertida, hazles un favor",
-    fr: "Nouvelles missions : Les gens du jour. Trouvez cinq personnes, choisissez une réponse drôle, rendez service",
-    id: "Misi harian baru: Orang Hari Ini. Temukan lima orang dari petunjuk, pilih jawaban lucu, bantu hal kecil",
-    th: "ภารกิจประจำวันใหม่: ตามหาคนของวันนี้ หาห้าคนจากคำใบ้ เลือกคำตอบฮา ๆ แล้วช่วยเรื่องเล็ก ๆ",
-    vi: "Nhiệm vụ mới: Người của hôm nay. Tìm năm người theo manh mối, chọn câu trả lời vui, giúp một việc nhỏ",
-    pt: "Missões novas: As pessoas de hoje. Encontre cinco pessoas, escolha uma resposta divertida, faça um favor",
-    ar: "مهام يومية جديدة: أشخاص اليوم. اعثر على خمسة أشخاص من الدلائل، اختر جوابًا طريفًا وقدّم خدمة صغيرة",
+    en: "New daily missions: Today's People. Find three people from clues, pick a funny answer, do a favour",
+    ko: "일일 미션이 「오늘의 사람 찾기」로 바뀌었어요: 단서로 세 명을 찾고, 엉뚱한 대답을 고르고, 작은 부탁 들어주기",
+    ja: "デイリーミッションが「今日の人さがし」に：手がかりで3人を探し、おもしろい返事を選んで小さなお願いをきこう",
+    zh: "每日任务变成「今日寻人」：根据线索找到三个人，选一个有趣的回答，帮个小忙",
+    es: "Misiones nuevas: La gente de hoy. Encuentra a tres personas, elige una respuesta divertida, hazles un favor",
+    fr: "Nouvelles missions : Les gens du jour. Trouvez trois personnes, choisissez une réponse drôle, rendez service",
+    id: "Misi harian baru: Orang Hari Ini. Temukan tiga orang dari petunjuk, pilih jawaban lucu, bantu hal kecil",
+    th: "ภารกิจประจำวันใหม่: ตามหาคนของวันนี้ หาสามคนจากคำใบ้ เลือกคำตอบฮา ๆ แล้วช่วยเรื่องเล็ก ๆ",
+    vi: "Nhiệm vụ mới: Người của hôm nay. Tìm ba người theo manh mối, chọn câu trả lời vui, giúp một việc nhỏ",
+    pt: "Missões novas: As pessoas de hoje. Encontre três pessoas, escolha uma resposta divertida, faça um favor",
+    ar: "مهام يومية جديدة: أشخاص اليوم. اعثر على ثلاثة أشخاص من الدلائل، اختر جوابًا طريفًا وقدّم خدمة صغيرة",
   } },
   { d: '2026-12-14', e: '🕯️', t: {
     en: "Bukchon horror escape room: Night at the Shrine. Very hard, 35 min, needs Korean and easy Hanja",

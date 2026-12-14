@@ -1,17 +1,19 @@
-// 「오늘의 사람 찾기」 (Today's people): the day's five missions (Yozi
+// 「오늘의 사람 찾기」 (Today's people): the day's missions (Yozi
 // 2026-12-14, in place of the five repeated missions of core/daily.js).
-// Each Korean day (kstDay) five people are somewhere in town, the same five
+// Each Korean day (kstDay) three people are somewhere in town, the same three
 // for everyone: a real-sounding Korean name (a common surname and a given
 // name that fits their age), a place and a clue. Find them, talk, pick one
 // of three funny answers to their question; each answer leads to a
-// different small favour (a snack, three emotes, a fish, ...). Come back,
-// pick a goodbye, and they pay ₩30,000 (reward 'mission', like the old
+// different small favour (a snack, five emotes, twenty fish, ...). Come back,
+// pick a goodbye, and they pay ₩45,000 (reward 'mission', like the old
 // missions). No wrong answers. No DOM, so it can be unit-tested; the words
 // are in i18n/people/<lang>.js, the street side is game/today-people.js.
 import { seededRandom } from './geom.js';
 
-export const PEOPLE_PER_DAY = 5;
-export const PEOPLE_PAY = 30000; // each, as one old daily mission (server rule 'mission': 6 a day, 45k each)
+// Three a day, each a bit of work (Yozi 2026-12-15: "a little harder, three
+// a day", so twelve stories last four days, not three).
+export const PEOPLE_PER_DAY = 3;
+export const PEOPLE_PAY = 45000; // each: the most the server's rule 'mission' pays at once (6 a day, 45k each)
 const KEY = 'mk.people';
 
 // Common surnames, roughly as often as in Korea (weights out of 100).
@@ -77,15 +79,15 @@ export const FAMOUS = new Set([
 //   job         a part-time shift    subway   ride the subway
 //   visit c     go into a shop of category c
 export const STORIES = [
-  { id: 'mom', who: ['kid', null], tasks: [{ t: 'bring', k: 'food' }, { t: 'emote', n: 3 }, { t: 'bike' }] },
+  { id: 'mom', who: ['kid', null], tasks: [{ t: 'bring', k: 'food' }, { t: 'emote', n: 5 }, { t: 'bike' }] },
   { id: 'gift', who: ['old', 'm'], tasks: [{ t: 'visit', c: 'fashion' }, { t: 'bring', k: 'coffee' }, { t: 'sit' }] },
-  { id: 'busker', who: ['young', 'm'], spots: ['E-1', 'E-2', 'D-1', 'A-1', 'A-3', 'G-2', 'C-1'], tasks: [{ t: 'talk', n: 3 }, { t: 'emote', n: 3 }, { t: 'bring', k: 'coffee' }] },
-  { id: 'dog', who: ['old', 'f'], spots: ['A-4', 'B-3', 'E-2', 'E-3', 'A-2', 'B-5'], tasks: [{ t: 'pet' }, { t: 'talk', n: 3 }, { t: 'emote', n: 3 }] },
+  { id: 'busker', who: ['young', 'm'], spots: ['E-1', 'E-2', 'D-1', 'A-1', 'A-3', 'G-2', 'C-1'], tasks: [{ t: 'talk', n: 5 }, { t: 'emote', n: 5 }, { t: 'bring', k: 'coffee' }] },
+  { id: 'dog', who: ['old', 'f'], spots: ['A-4', 'B-3', 'E-2', 'E-3', 'A-2', 'B-5'], tasks: [{ t: 'pet' }, { t: 'talk', n: 5 }, { t: 'emote', n: 5 }] },
   { id: 'office', who: ['mid', 'm'], spots: ['B-1', 'B-2', 'G-1', 'G-3', 'J-1', 'K-1', 'A-6'], tasks: [{ t: 'eat' }, { t: 'bring', k: 'coffee' }, { t: 'job' }] },
-  { id: 'workout', who: ['mid', 'f'], spots: ['A-7', 'F-1', 'F-2', 'K-1', 'E-2'], tasks: [{ t: 'bike' }, { t: 'emote', n: 3 }, { t: 'bring', k: 'food' }] },
-  { id: 'exam', who: ['young', 'f'], tasks: [{ t: 'bring', k: 'food' }, { t: 'emote', n: 3 }, { t: 'sit' }] },
-  { id: 'angler', who: ['old', 'm'], spots: ['K-1', 'F-2', 'A-7'], tasks: [{ t: 'fish', n: 5 }, { t: 'fish', n: 10 }, { t: 'bring', k: 'food' }] },
-  { id: 'creator', who: ['young', 'f'], spots: ['A-1', 'A-3', 'A-5', 'E-1', 'G-2', 'C-1', 'J-1'], tasks: [{ t: 'emote', n: 3 }, { t: 'visit', c: 'cafe' }, { t: 'bring', k: 'coffee' }] },
+  { id: 'workout', who: ['mid', 'f'], spots: ['A-7', 'F-1', 'F-2', 'K-1', 'E-2'], tasks: [{ t: 'bike' }, { t: 'emote', n: 5 }, { t: 'bring', k: 'food' }] },
+  { id: 'exam', who: ['young', 'f'], tasks: [{ t: 'bring', k: 'food' }, { t: 'emote', n: 5 }, { t: 'sit' }] },
+  { id: 'angler', who: ['old', 'm'], spots: ['K-1', 'F-2', 'A-7'], tasks: [{ t: 'fish', n: 10 }, { t: 'fish', n: 20 }, { t: 'bring', k: 'food' }] },
+  { id: 'creator', who: ['young', 'f'], spots: ['A-1', 'A-3', 'A-5', 'E-1', 'G-2', 'C-1', 'J-1'], tasks: [{ t: 'emote', n: 5 }, { t: 'visit', c: 'cafe' }, { t: 'bring', k: 'coffee' }] },
   { id: 'granny', who: ['old', 'f'], spots: ['G-3', 'B-1', 'B-2', 'B-4', 'G-1', 'G-2'], tasks: [{ t: 'subway' }, { t: 'visit', c: 'fashion' }, { t: 'sit' }] },
   { id: 'chef', who: ['mid', 'm'], tasks: [{ t: 'cook' }, { t: 'eat' }, { t: 'visit', c: 'market' }] },
   { id: 'rider', who: ['young', 'm'], tasks: [{ t: 'job' }, { t: 'bike' }, { t: 'sit' }] },
@@ -115,7 +117,7 @@ export function nameFor(r, band, g, used = new Set()) {
 }
 
 // day: 'YYYY-MM-DD' (Korean date). zones: ids of the meeting zones there are.
-// Returns the day's five people: { i, story, name, roman, age, g, zone, off: [dx, dz], hairStyle, hair }.
+// Returns the day's people: { i, story, name, roman, age, g, zone, off: [dx, dz], hairStyle, hair }.
 export function peopleFor(day, zones) {
   const r = seededRandom('people-' + day);
   const left = STORIES.slice();
@@ -137,7 +139,7 @@ export function peopleFor(day, zones) {
     const pool = spread.length ? spread : free.length ? free : fits.length ? fits : open;
     const zone = pool[Math.floor(r() * pool.length)] || null;
     usedZones.add(zone);
-    const ang = r() * Math.PI * 2, dist = 4 + r() * 8; // a few steps off the zone's middle
+    const ang = r() * Math.PI * 2, dist = 12 + r() * 16; // off the zone's middle: to be looked for (their name tag shows from 30 m)
     const hairStyle = HAIR[band][g][Math.floor(r() * HAIR[band][g].length)], hair = HAIR_COLOR[band][Math.floor(r() * HAIR_COLOR[band].length)];
     out.push({ i, story: s.id, name: ko, roman, age, g, zone, off: [Math.cos(ang) * dist, Math.sin(ang) * dist], hairStyle, hair });
   }

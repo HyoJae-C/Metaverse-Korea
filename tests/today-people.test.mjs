@@ -9,14 +9,14 @@ const LANGS = ['en', 'ko', 'ja', 'zh', 'es', 'fr', 'id', 'th', 'vi', 'pt', 'ar']
 const store = () => { const s = {}; return { getItem: (k) => s[k] ?? null, setItem: (k, v) => { s[k] = String(v); } }; };
 const wallet = () => ({ coins: 0, ops: [], add(n, _note, opt) { this.coins += n; this.ops.push(opt); } });
 
-test('each day has five people, the same for everyone, different the next day', () => {
+test('each day has three people, the same for everyone, different the next day', () => {
   const a = peopleFor('2026-12-15', ZONES), b = peopleFor('2026-12-15', ZONES);
   assert.deepEqual(a, b);
   assert.equal(a.length, PEOPLE_PER_DAY);
-  assert.equal(new Set(a.map((p) => p.story)).size, 5, 'five different stories');
-  assert.equal(new Set(a.map((p) => p.name)).size, 5, 'five different names');
-  for (let d = 1; d <= 200; d++) { const day = peopleFor('n' + d, ZONES); assert.equal(new Set(day.map((p) => p.name.slice(1))).size, 5, 'no given name twice a day'); assert.equal(new Set(day.map((p) => p.name[0])).size, 5, 'no surname twice a day'); }
-  assert.equal(new Set(a.map((p) => p.zone)).size, 5, 'five different places');
+  assert.equal(new Set(a.map((p) => p.story)).size, PEOPLE_PER_DAY, 'five different stories');
+  assert.equal(new Set(a.map((p) => p.name)).size, PEOPLE_PER_DAY, 'five different names');
+  for (let d = 1; d <= 200; d++) { const day = peopleFor('n' + d, ZONES); assert.equal(new Set(day.map((p) => p.name.slice(1))).size, PEOPLE_PER_DAY, 'no given name twice a day'); assert.equal(new Set(day.map((p) => p.name[0])).size, PEOPLE_PER_DAY, 'no surname twice a day'); }
+  assert.equal(new Set(a.map((p) => p.zone)).size, PEOPLE_PER_DAY, 'five different places');
   assert.notDeepEqual(peopleFor('2026-12-16', ZONES).map((p) => p.name), a.map((p) => p.name));
 });
 
@@ -82,7 +82,7 @@ test('find, answer, do the favour, say goodbye: paid once, on the mission reward
     }
     assert.equal(q.finish(p.i, 1, task.k), 0, 'once');
   }
-  assert.equal(w.coins, PEOPLE_PAY * 5);
+  assert.equal(w.coins, PEOPLE_PAY * PEOPLE_PER_DAY);
   assert.ok(q.allDone());
   assert.deepEqual(w.ops[0], { r: 'mission', once: 'people:2026-12-15:0' });
   // The same browser later that day: still done. The next day: five new people.

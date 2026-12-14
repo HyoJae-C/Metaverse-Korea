@@ -89,7 +89,7 @@ function write(s) {
 
 export class Daily {
   // wallet: { add(n) }; pool: see missionsFor; opts.quiet: missions are
-  // counted but pay nothing (the game's missions are now today's five
+  // counted but pay nothing (the game's missions are now today's
   // people, core/today-people.js, which pay in their place; the counting
   // stays for the checks that walking into a place is a visit).
   constructor(wallet, pool, now = () => new Date(), opts = {}) {
