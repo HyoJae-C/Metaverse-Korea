@@ -10,21 +10,33 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the PR's base, for scripts/ci-scope.mjs
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
       - run: npm ci
+      # A PR that touches only one escape room's own files skips the long e2e
+      # step and runs that room's e2e instead (scripts/ci-scope.mjs). Pushes
+      # to main always run everything.
+      - name: What to test
+        id: scope
+        run: node scripts/ci-scope.mjs ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || '' }} >> "$GITHUB_OUTPUT"
       - run: npm run lint
       - run: npm test
       - run: npm run build
       - name: First-visit download budget
         run: node scripts/check-size.mjs
-      - name: Multiplayer end-to-end test
+      - name: Browser for end-to-end tests
+        if: steps.scope.outputs.full == 'true' || steps.scope.outputs.rooms != ''
         run: |
           # The runner image already has Chromium's libraries; when apt can't
           # reach Ubuntu's mirror (as on 2026-11-11), carry on without them.
           npx playwright install --with-deps chromium || npx playwright install chromium
+      - name: Multiplayer end-to-end test
+        if: steps.scope.outputs.full == 'true'
+        run: |
           npx vite preview --port 4173 &
           sleep 3
           # Realtime runs on a fake server inside each script (tests/e2e/fake-realtime.mjs),
@@ -47,6 +59,18 @@ jobs:
           node tests/e2e/saved-start.mjs http://localhost:4173/
           # A first visit opens on the character screen (no Next step before it).
           node tests/e2e/first-screen.mjs http://localhost:4173/
+      - name: Escape room end-to-end test
+        if: steps.scope.outputs.rooms != ''
+        run: |
+          npx vite preview --port 4174 &
+          sleep 3
+          # Each room alone and with no server (the game's own keeper), every
+          # step by hand. Only the rooms this PR changed.
+          for room in ${{ steps.scope.outputs.rooms }}; do
+            echo "::group::$room"
+            node "tests/e2e/$room.mjs" http://localhost:4174/
+            echo "::endgroup::"
+          done
       - uses: actions/upload-artifact@v4
         if: always()
         with:

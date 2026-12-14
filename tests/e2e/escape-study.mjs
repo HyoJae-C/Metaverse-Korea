@@ -6,6 +6,7 @@
 // three pages, and bring the doctor home.
 //   npm run build && npx vite preview --port 4173 &
 //   node tests/e2e/escape-study.mjs http://localhost:4173/ [screenshot dir]
+// CI runs it when a PR changes this room's files (scripts/ci-scope.mjs).
 import { chromium } from 'playwright';
 
 const url = process.argv[2] || 'http://localhost:4173/';
