@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { AGES, FAMOUS, GIVEN, PEOPLE_PAY, PEOPLE_PER_DAY, STORIES, SURNAMES, TodayPeople, nameFor, peopleFor, taskNeed } from '../src/core/today-people.js';
+import { AGES, FAMOUS, GIVEN, PEOPLE_PAY, PEOPLE_PAY_MIN, PEOPLE_PER_DAY, STORIES, SURNAMES, TodayPeople, nameFor, payFor, peopleFor, taskNeed } from '../src/core/today-people.js';
 import { seededRandom } from '../src/core/geom.js';
 import { HAIR_STYLES, PALETTES } from '../src/data/appearance.js';
 
@@ -46,9 +46,10 @@ test('every story has three favours and all its words in every language', async 
   const keys = Object.keys(packs.en);
   for (const s of STORIES) {
     assert.equal(s.tasks.length, 3, s.id);
-    for (const k of ['clue', 'q', 'a0', 'a1', 'a2', 'r0', 'r1', 'r2', 'done', 'f0', 'f1', 'f2', 'e0', 'e1', 'e2']) assert.ok(packs.en[`people.${s.id}.${k}`], `${s.id}.${k}`);
+    for (const k of ['clue', 'trait', 'q', 'a0', 'a1', 'a2', 'r0', 'r1', 'r2', 'done', 'q2', 'b0', 'b1', 'b2', 's0', 's1', 's2', 'f0', 'f1', 'f2', 'e0', 'e1', 'e2']) assert.ok(packs.en[`people.${s.id}.${k}`], `${s.id}.${k}`);
     assert.match(packs.en[`people.${s.id}.clue`], /\{place\}/);
-    for (const task of s.tasks) {
+    assert.equal(s.tasks2.length, 3, s.id);
+    for (const task of [...s.tasks, ...s.tasks2]) {
       const key = task.t === 'bring' ? 'people.task.bring.' + task.k : task.t === 'visit' ? 'people.task.visit.' + task.c : 'people.task.' + task.t;
       assert.ok(packs.en[key], key);
     }
@@ -62,34 +63,55 @@ test('every story has three favours and all its words in every language', async 
   }
 });
 
-test('find, answer, do the favour, say goodbye: paid once, on the mission reward', () => {
+test('find, answer, a favour, a second answer, a second favour, goodbye: paid once, by how hard', () => {
   const w = wallet(), st = store();
   const q = new TodayPeople(w, ZONES, () => '2026-12-15', st);
+  const doIt = (p, task) => { if (task.t !== 'bring') for (let k = 0; k < taskNeed(task); k++) q.record(task.t, task.c || null); };
+  let sum = 0;
   for (const p of q.people) {
     const s = STORIES.find((x) => x.id === p.story);
-    const a = p.i % 3, task = s.tasks[a];
+    const a = p.i % 3, b = (p.i + 1) % 3, task = s.tasks[a], task2 = s.tasks2[b];
     assert.equal(q.finish(p.i, 0), 0, 'nothing before the favour');
+    assert.equal(q.answer2(p.i, b), null, 'no second question before the first');
     assert.deepEqual(q.answer(p.i, a), task);
     assert.equal(q.answer(p.i, (a + 1) % 3), null, 'one answer only');
     assert.equal(q.ready(p.i), false);
-    if (task.t === 'bring') {
-      assert.equal(q.ready(p.i, 'book'), false);
-      assert.equal(q.finish(p.i, 1, task.k), PEOPLE_PAY);
-    } else {
-      for (let k = 0; k < taskNeed(task); k++) q.record(task.t, task.c || null);
-      assert.equal(q.ready(p.i), true, `${s.id} ${task.t}`);
-      assert.equal(q.finish(p.i, 1), PEOPLE_PAY);
-    }
-    assert.equal(q.finish(p.i, 1, task.k), 0, 'once');
+    assert.equal(q.answer2(p.i, b), null, 'the first favour first');
+    if (task.t === 'bring') assert.equal(q.ready(p.i, 'book'), false);
+    doIt(p, task);
+    assert.equal(q.ready(p.i, task.k), true, `${s.id} ${task.t}`);
+    assert.equal(q.finish(p.i, 1, task.k), 0, 'no pay after one favour');
+    assert.equal(q.step(p.i), 1);
+    assert.deepEqual(q.answer2(p.i, b, task.k), task2);
+    assert.equal(q.step(p.i), 2);
+    assert.equal(q.answer2(p.i, (b + 1) % 3, task.k), null, 'one second answer only');
+    assert.equal(q.ready(p.i, task2.t === 'bring' ? 'book' : null), false, 'the count starts again');
+    doIt(p, task2);
+    const pay = payFor(task, task2);
+    assert.equal(q.pay(p.i), pay);
+    assert.equal(q.finish(p.i, 1, task2.k), pay);
+    assert.equal(q.finish(p.i, 1, task2.k), 0, 'once');
+    sum += pay;
   }
-  assert.equal(w.coins, PEOPLE_PAY * PEOPLE_PER_DAY);
+  assert.equal(w.coins, sum);
   assert.ok(q.allDone());
   assert.deepEqual(w.ops[0], { r: 'mission', once: 'people:2026-12-15:0' });
-  // The same browser later that day: still done. The next day: five new people.
+  // The same browser later that day: still done. The next day: new people.
   const again = new TodayPeople(w, ZONES, () => '2026-12-15', st);
   assert.ok(again.allDone());
   const next = new TodayPeople(w, ZONES, () => '2026-12-16', st);
   assert.equal(next.doneCount(), 0);
+});
+
+test('pay goes by how hard the two favours are, never over the server\'s most', () => {
+  assert.equal(payFor({ t: 'sit' }, { t: 'pet' }), PEOPLE_PAY_MIN);
+  assert.equal(payFor({ t: 'emote', n: 5 }, { t: 'sit' }), PEOPLE_PAY_MIN + 5000);
+  assert.equal(payFor({ t: 'fish', n: 20 }, { t: 'cook' }), PEOPLE_PAY);
+  for (const s of STORIES) for (const t1 of s.tasks) for (const t2 of s.tasks2) {
+    const n = payFor(t1, t2);
+    assert.ok(n >= PEOPLE_PAY_MIN && n <= PEOPLE_PAY, s.id);
+  }
+  assert.ok(PEOPLE_PAY <= 45000 && PEOPLE_PAY * PEOPLE_PER_DAY <= 200000, "the server's rule 'mission' (supabase/069)");
 });
 
 test('a visit counts only in the right kind of shop, a delivery is a shift', () => {

@@ -9,9 +9,11 @@
 // game: { scene, labels, panelHost, zones, storefronts, wallet, randomLook(),
 // findFreeSpot(x, z), toast(msg), setGuide(g), leaveStore(), closePanel(),
 // held(), takeHeld(), today(), mode(), me(), wave(), refresh(), onDone() }
+import * as THREE from 'three';
+import { createCharacter } from '../core/character.js';
 import { addStrings, getLanguage, localName, onLanguageChange, t } from '../core/i18n.js';
 import { makeNpc, placeLabels } from '../core/npcs.js';
-import { PEOPLE_PAY, TodayPeople, taskNeed } from '../core/today-people.js';
+import { PEOPLE_PAY, PEOPLE_PAY_MIN, TodayPeople, taskNeed } from '../core/today-people.js';
 import '../ui/today-people.css';
 
 const LANGS = ['en', 'ko', 'ja', 'zh', 'es', 'fr', 'id', 'th', 'vi', 'pt', 'ar'];
@@ -53,7 +55,9 @@ export async function createTodayPeople(game) {
   function tagText(p) { return (quest.done(p.i) ? '✓ ' : '💬 ') + label(p); }
   function build(p) {
     const [x, z] = spotOf(p);
-    const n = makeNpc(game.labels, tagText(p), { ...game.randomLook(), hair: p.hair, hairStyle: p.hairStyle });
+    const look = { ...game.randomLook(), hair: p.hair, hairStyle: p.hairStyle };
+    const n = makeNpc(game.labels, tagText(p), look);
+    n.look = look;
     n.tag.classList.add('people-tag');
     n.person = p;
     if (p.age < 13) { n.ch.root.scale.setScalar(0.74); n.labelY = 1.2; }
@@ -66,32 +70,127 @@ export async function createTodayPeople(game) {
   }
   function refreshTags() { for (const n of npcs.values()) n.tag.textContent = tagText(n.person); }
 
-  // The talk window.
+  // Their picture for the talk screen: the same look, drawn once off screen
+  // with the game's renderer (as game/face-portrait.js draws a profile face),
+  // from the waist up, and kept while they stand there.
+  const PW = 576, PH = 768; // (shown at about half that: smooth edges)
+  let shot = null; // { scene, cam }
+  async function portrait(n) {
+    if (n.face !== undefined) return n.face;
+    n.face = null;
+    const renderer = game.renderer;
+    if (!renderer || !n.look) return null;
+    if (!shot) {
+      const scene = new THREE.Scene();
+      scene.add(new THREE.HemisphereLight(0xffffff, 0xd8cfc0, 2.4));
+      const sun = new THREE.DirectionalLight(0xffffff, 1.5);
+      sun.position.set(1.2, 2, 3);
+      scene.add(sun);
+      shot = { scene, cam: new THREE.PerspectiveCamera(24, PW / PH, 0.1, 10) };
+    }
+    const ch = createCharacter(n.look);
+    ch.shadow.visible = false;
+    ch.root.userData.noSnow = true;
+    ch.root.rotation.y = 0.22;
+    shot.scene.add(ch.root);
+    try {
+      const on = await Promise.race([ch.ready.then(() => true), new Promise((r) => setTimeout(() => r(false), 10000))]);
+      if (!on) return null;
+      ch.shadow.visible = false;
+      ch.animate?.(0.016, 0);
+      ch.root.updateMatrixWorld(true);
+      const head = ch.head.getWorldPosition(new THREE.Vector3());
+      shot.cam.position.set(head.x, head.y - 0.06, head.z + 2.5);
+      shot.cam.lookAt(head.x, head.y - 0.2, head.z);
+      const rt = new THREE.WebGLRenderTarget(PW, PH, { colorSpace: THREE.SRGBColorSpace });
+      const clear = renderer.getClearColor(new THREE.Color()), alpha = renderer.getClearAlpha();
+      const px = new Uint8Array(PW * PH * 4);
+      try {
+        renderer.setRenderTarget(rt);
+        renderer.setClearColor(0x000000, 0);
+        renderer.clear();
+        renderer.render(shot.scene, shot.cam);
+        renderer.readRenderTargetPixels(rt, 0, 0, PW, PH, px);
+      } finally {
+        renderer.setRenderTarget(null);
+        renderer.setClearColor(clear, alpha);
+        rt.dispose();
+      }
+      const c = document.createElement('canvas');
+      c.width = PW; c.height = PH;
+      const g = c.getContext('2d'), img = g.createImageData(PW, PH);
+      for (let y = 0; y < PH; y++) img.data.set(px.subarray((PH - 1 - y) * PW * 4, (PH - y) * PW * 4), y * PW * 4); // (rows come bottom first)
+      g.putImageData(img, 0, 0);
+      n.face = c.toDataURL('image/png');
+      c.width = c.height = 0; // (iPhone: give the canvas memory back now)
+      return n.face;
+    } catch {
+      return null;
+    } finally {
+      shot.scene.remove(ch.root);
+    }
+  }
+
+  // The talk screen (Yozi 2026-12-15: like a story game): the person large
+  // over the street, a name plate with their age and what they are like,
+  // their line typed out below, and the answers as buttons under it.
   const box = document.createElement('div');
-  box.className = 'sheet people-talk';
+  box.className = 'people-talk';
   box.hidden = true;
   game.panelHost.appendChild(box);
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const faceImg = el('img', 'people-face');
+  faceImg.alt = '';
+  let typing = 0, shownFor = null;
+  function typeOut(node, text, then) {
+    clearInterval(typing);
+    const chars = [...text];
+    const t0 = performance.now();
+    const end = () => { clearInterval(typing); typing = 0; node.textContent = text; node.onclick = null; then(); };
+    if (globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches || chars.length < 2) return end();
+    node.textContent = '';
+    node.onclick = end; // a tap shows the whole line
+    // (by the clock, so a slow phone types as fast as a quick one)
+    typing = setInterval(() => { const k = Math.floor((performance.now() - t0) / 26) + 1; if (k >= chars.length) end(); else node.textContent = chars.slice(0, k).join(''); }, 26);
+  }
+  function hideTalk() { clearInterval(typing); typing = 0; box.hidden = true; }
   function show(p, line, buttons, note) {
+    const n = npcs.get(p.i);
+    if (shownFor !== p.i || !faceImg.src) {
+      shownFor = p.i;
+      faceImg.removeAttribute('src');
+      faceImg.hidden = true;
+      if (n) portrait(n).then((url) => { if (url && shownFor === p.i) { faceImg.src = url; faceImg.hidden = false; } });
+    }
+    faceImg.classList.toggle('kid', p.age < 13);
     const x = el('button', 'sheet-x', '✕');
     x.setAttribute('aria-label', t('people.close'));
-    x.onclick = () => { box.hidden = true; };
-    const who = el('strong', 'people-who', full(p));
-    const say = el('p', 'people-line', line);
-    box.replaceChildren(x, who, say);
-    if (note) box.append(el('p', 'people-note', note));
+    x.onclick = hideTalk;
+    const plate = el('div', 'people-plate');
+    plate.append(el('strong', 'people-who', label(p)), el('span', 'people-trait', `${t('people.age', { n: p.age })} · ${t(`people.${p.story}.trait`)}`));
+    const say = el('p', 'people-line');
+    const card = el('div', 'people-body');
+    card.append(say);
+    const noteEl = note ? el('p', 'people-note', note) : null;
     const row = el('div', 'people-answers');
-    for (const [text, run, cls] of buttons) {
-      const b = el('button', cls || 'chip', text);
+    buttons.forEach(([text, run, cls], k) => {
+      const b = el('button', cls || 'people-pick');
+      if (!cls) b.append(el('span', 'people-num', String(k + 1)));
+      b.append(el('span', '', text));
       b.onclick = run;
       row.append(b);
-    }
-    box.append(row);
+    });
+    row.classList.add('wait');
+    if (noteEl) { noteEl.classList.add('wait'); card.append(noteEl); }
+    card.append(row);
+    const frame = el('div', 'people-card');
+    frame.append(x, plate, card);
+    box.replaceChildren(faceImg, frame);
     box.hidden = false;
-    const n = npcs.get(p.i);
+    typeOut(say, line, () => { row.classList.remove('wait'); noteEl?.classList.remove('wait'); });
     if (n) n.ch.wave();
   }
-  const close = [() => t('people.close'), () => { box.hidden = true; }];
+  const close = [() => t('people.close'), hideTalk];
   function talk(p) {
     const id = 'people.' + p.story, st = quest.state(p.i);
     const me = game.me();
@@ -105,7 +204,17 @@ export async function createTodayPeople(game) {
       }]));
     } else if (st.st === 1) {
       const task = quest.task(p.i);
-      if (quest.ready(p.i, heldKind())) {
+      if (quest.ready(p.i, heldKind()) && quest.step(p.i) === 1) {
+        // Back with the first favour: a second question, and each answer
+        // asks one more favour. The pay shows now (it goes by both favours).
+        show(p, t(id + '.q2'), [0, 1, 2].map((b) => [t(`${id}.b${b}`), () => {
+          const next = quest.answer2(p.i, b, heldKind());
+          if (!next) return;
+          if (task.t === 'bring') game.takeHeld(); // they take the snack or the drink
+          show(p, t(`${id}.s${b}`), [[t('people.ok'), close[1], 'primary']], `${TASK_ICON[next.t] || '⭐'} ${taskText(next)} · +${quest.pay(p.i).toLocaleString()} 🪙`);
+          game.refresh();
+        }]));
+      } else if (quest.ready(p.i, heldKind())) {
         show(p, t(id + '.done'), [0, 1, 2].map((f) => [t(`${id}.f${f}`), () => {
           const held = heldKind();
           const coins = quest.finish(p.i, f, held);
@@ -154,7 +263,7 @@ export async function createTodayPeople(game) {
       }
       return li;
     }));
-    sub.textContent = quest.allDone() ? t('people.allDone') : `${t('people.sub')} ${t('people.pay', { n: PEOPLE_PAY.toLocaleString() })}`;
+    sub.textContent = quest.allDone() ? t('people.allDone') : `${t('people.sub')} ${t('people.pay', { n: `${PEOPLE_PAY_MIN.toLocaleString()}~${PEOPLE_PAY.toLocaleString()}` })}`;
     count.textContent = `${quest.doneCount()}/${people.length}`;
   }
 
@@ -167,7 +276,7 @@ export async function createTodayPeople(game) {
     // Every frame on the street: p is where you are.
     update(p, dt, camera, w, h) {
       const people = quest.people;
-      if (builtDay !== people.day) { clearNpcs(); builtDay = people.day; box.hidden = true; }
+      if (builtDay !== people.day) { clearNpcs(); builtDay = people.day; hideTalk(); }
       for (const person of people) {
         const spot = spotOf(person);
         if (!spot) continue;
@@ -201,6 +310,6 @@ export async function createTodayPeople(game) {
     },
     talk,
     get open() { return !box.hidden; },
-    close() { box.hidden = true; },
+    close: hideTalk,
   };
 }

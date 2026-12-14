@@ -7150,10 +7150,10 @@ function missionEvent(type, target) {
   if (todayPeople?.record(type, target)) renderDaily();
 }
 // Today's people (game/today-people.js), downloaded once the game is up:
-// the five to find each Korean day, in place of the old five daily missions.
+// the people to find each Korean day, in place of the old five daily missions.
 let todayPeople = null;
 import('./game/today-people.js').then(({ createTodayPeople }) => createTodayPeople({
-  scene, labels: $('labels'), panelHost: $('daily-panel').parentElement, zones, storefronts, wallet, randomLook, findFreeSpot,
+  scene, renderer, labels: $('labels'), panelHost: $('daily-panel').parentElement, zones, storefronts, wallet, randomLook, findFreeSpot,
   toast: (m) => shop.toast(m), setGuide, leaveStore, closePanel: () => { $('daily-panel').hidden = true; },
   held: () => held, takeHeld: () => setHeld(null), today: () => kstDay(), mode: () => mode,
   me: () => me.root.position, wave: () => me.play?.('cheer'),
@@ -8321,7 +8321,7 @@ renderer.setAnimationLoop((now) => {
   squareTree?.update(dt, p, mode === 'street', camera, w, h); // the square's tree everyone decorates (and its names)
   if (mode === 'street') for (const o of [...farm.staffNear(), ...seedShop.staffNear()]) placeLabels(o, camera, w, h); // (the farm stand's farmer, the seed shop's keeper)
   if (mode === 'street') for (const o of botanic.staffNear()) placeLabels(o, camera, w, h); // (the greenhouse's gardeners)
-  if (mode === 'street' && !mapUp) todayPeople?.update(p, dt, camera, w, h); else todayPeople?.hide(); // today's five people (game/today-people.js)
+  if (mode === 'street' && !mapUp) todayPeople?.update(p, dt, camera, w, h); else todayPeople?.hide(); // today's people (game/today-people.js)
   if (mode === 'street') { loadPalaceShow(p); updateEnclosures(p, dt); palaceShow?.update(dt, p, camera, w, h, placeLabels); jongmyoShow?.update(dt, p, camera, w, h, placeLabels); pungmul?.update(dt, p, camera); updateJongmyo(p, dt); updateBosingak(p, dt, w, h); if (!mapUp) { npcs.update(dt, camera, w, h); hanbokNpcs?.update(dt, camera, w, h); } gyeongnidan.update(p, dt, camera, w, h); naksan.update(p, dt, camera, w, h); neonAlley.update(p, dt, camera, w, h); cityHall.update(p, dt, camera, w, h); northWall.update(p); namsanWalk.update(p); nanji.update(p, dt); oksu.update(p, dt); hyeonchungwon.update(p, dt); bukhan.update(p, dt); mokdong.update(p); gimpo.update(p, dt); potatoMarket.update(p, dt); lanternParade.update(p, dt); templeLanterns.update(p, dt, camera, w, h); templeMonks.update(p, dt); folkYard.tick(dt, p, camera, w, h, placeLabels); if (busking.update(dt, p, camera, w, h, placeLabels) === 'tip') buskTip(); }
   else {
     templeLanterns.painter?.hideTags(); // (indoors: no lantern names over the room)
@@ -8741,7 +8741,7 @@ const SECTORS = { semi: [68400, 41250], ai: [135500, 52300], kpop: [58700, 17850
       return [it.store.id, bad, worst, ms, poly.length];
     }),
     missions: () => daily.missions.map((m) => ({ ...m })),
-    people: () => todayPeople, // today's five people (game/today-people.js)
+    people: () => todayPeople, // today's people (game/today-people.js)
     garage: () => garage,
     bikeShop: (id) => openBikeShop(id || 'pedal'),
     ride: (k) => setRiding(k),

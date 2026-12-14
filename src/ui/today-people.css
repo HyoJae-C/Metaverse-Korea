@@ -1,12 +1,28 @@
 /* 「오늘의 사람 찾기」: the talk window and the rows in the 📅 panel
    (game/today-people.js). Comes with that module, not the first download. */
-.people-talk { display: grid; gap: 10px; z-index: 7; background: #fffaf2; max-height: min(70vh, 520px); overflow-y: auto; }
-.people-who { font-size: 15px; color: var(--accent-dark); padding-right: 36px; }
-.people-line { margin: 0; font-size: 17px; font-weight: 700; line-height: 1.45; color: var(--ink); background: #fff; border-radius: 16px; padding: 12px 14px; }
-.people-note { margin: 0; font-size: 14px; font-weight: 800; color: var(--ink-soft); text-align: center; }
-.people-answers { display: grid; gap: 8px; }
-.people-answers .chip { background: #fff; padding: 12px 14px; height: auto; min-height: 44px; white-space: normal; text-align: start; font-size: 15px; line-height: 1.35; border-radius: 16px; justify-content: flex-start; }
-.people-answers .chip:active { background: #d5eee7; }
+.people-talk { position: fixed; inset: 0; z-index: 7; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding: 0 12px max(14px, calc(env(safe-area-inset-bottom) + 10px)); background: linear-gradient(to bottom, rgba(24, 18, 40, 0) 25%, rgba(24, 18, 40, 0.5) 100%); }
+.people-talk[hidden] { display: none; }
+.people-face { height: min(50vh, 440px); width: auto; margin-bottom: -34px; pointer-events: none; filter: drop-shadow(0 8px 14px rgba(40, 20, 60, 0.3)); animation: people-in 0.35s ease-out, people-breathe 3.6s ease-in-out 0.35s infinite; transform-origin: 50% 100%; }
+.people-face.kid { height: min(40vh, 350px); }
+.people-face[hidden] { display: none; }
+@keyframes people-in { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+@keyframes people-breathe { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(1.012); } }
+.people-card { position: relative; width: min(460px, 100%); padding: 26px 16px 14px; border-radius: 24px; background: rgba(255, 252, 247, 0.95); border: 2px solid #ffd9e4; box-shadow: 0 10px 28px rgba(60, 30, 80, 0.28); }
+.people-body { display: grid; gap: 10px; max-height: 50vh; overflow-y: auto; }
+.people-card .sheet-x { top: 8px; right: 8px; }
+.people-plate { position: absolute; top: -16px; left: 14px; display: flex; align-items: baseline; gap: 8px; max-width: calc(100% - 70px); padding: 6px 14px; border-radius: 999px; background: linear-gradient(135deg, #ff9db8, #ff7fa3); color: #fff; box-shadow: 0 3px 8px rgba(255, 110, 150, 0.35); }
+.people-who { font-size: 15px; white-space: nowrap; }
+.people-trait { font-size: 12px; font-weight: 700; opacity: 0.95; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.people-line { margin: 0; min-height: 2.9em; font-size: 17px; font-weight: 700; line-height: 1.45; color: var(--ink); padding: 4px 30px 0 4px; }
+.people-note { margin: 0; font-size: 14px; font-weight: 800; color: #b5476a; text-align: center; background: #fff0f4; border-radius: 12px; padding: 8px 10px; }
+.people-answers { display: grid; gap: 8px; transition: opacity 0.2s; }
+.people-answers.wait, .people-note.wait { opacity: 0; pointer-events: none; }
+.people-pick { display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 10px 14px; border-radius: 16px; background: #fff; border: 1.5px solid #f3dfe6; font-size: 15px; font-weight: 700; line-height: 1.35; text-align: start; color: var(--ink); box-shadow: 0 2px 0 #f3dfe6; }
+.people-pick:hover { border-color: #ff9db8; background: #fff7fa; }
+.people-pick:active { transform: translateY(2px); box-shadow: none; background: #ffe9f0; }
+.people-num { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: #ffe3ec; color: #d9507c; font-size: 13px; font-weight: 800; }
+.people-answers .primary { min-height: 46px; border-radius: 16px; }
+@media (prefers-reduced-motion: reduce) { .people-face { animation: none; } }
 .missions li.people-row .m-text { display: grid; gap: 2px; }
 .missions li.people-row .m-text b { font-size: 14px; }
 .missions li.people-row .m-text small { font-size: 12px; font-weight: 700; color: var(--ink-soft); line-height: 1.35; }

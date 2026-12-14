@@ -14,6 +14,7 @@ import { seededRandom } from './geom.js';
 // a day", so twelve stories last four days, not three).
 export const PEOPLE_PER_DAY = 3;
 export const PEOPLE_PAY = 45000; // each: the most the server's rule 'mission' pays at once (6 a day, 45k each)
+export const PEOPLE_PAY_MIN = 30000; // two easy favours (payFor below)
 const KEY = 'mk.people';
 
 // Common surnames, roughly as often as in Korea (weights out of 100).
@@ -79,18 +80,18 @@ export const FAMOUS = new Set([
 //   job         a part-time shift    subway   ride the subway
 //   visit c     go into a shop of category c
 export const STORIES = [
-  { id: 'mom', who: ['kid', null], tasks: [{ t: 'bring', k: 'food' }, { t: 'emote', n: 5 }, { t: 'bike' }] },
-  { id: 'gift', who: ['old', 'm'], tasks: [{ t: 'visit', c: 'fashion' }, { t: 'bring', k: 'coffee' }, { t: 'sit' }] },
-  { id: 'busker', who: ['young', 'm'], spots: ['E-1', 'E-2', 'D-1', 'A-1', 'A-3', 'G-2', 'C-1'], tasks: [{ t: 'talk', n: 5 }, { t: 'emote', n: 5 }, { t: 'bring', k: 'coffee' }] },
-  { id: 'dog', who: ['old', 'f'], spots: ['A-4', 'B-3', 'E-2', 'E-3', 'A-2', 'B-5'], tasks: [{ t: 'pet' }, { t: 'talk', n: 5 }, { t: 'emote', n: 5 }] },
-  { id: 'office', who: ['mid', 'm'], spots: ['B-1', 'B-2', 'G-1', 'G-3', 'J-1', 'K-1', 'A-6'], tasks: [{ t: 'eat' }, { t: 'bring', k: 'coffee' }, { t: 'job' }] },
-  { id: 'workout', who: ['mid', 'f'], spots: ['A-7', 'F-1', 'F-2', 'K-1', 'E-2'], tasks: [{ t: 'bike' }, { t: 'emote', n: 5 }, { t: 'bring', k: 'food' }] },
-  { id: 'exam', who: ['young', 'f'], tasks: [{ t: 'bring', k: 'food' }, { t: 'emote', n: 5 }, { t: 'sit' }] },
-  { id: 'angler', who: ['old', 'm'], spots: ['K-1', 'F-2', 'A-7'], tasks: [{ t: 'fish', n: 10 }, { t: 'fish', n: 20 }, { t: 'bring', k: 'food' }] },
-  { id: 'creator', who: ['young', 'f'], spots: ['A-1', 'A-3', 'A-5', 'E-1', 'G-2', 'C-1', 'J-1'], tasks: [{ t: 'emote', n: 5 }, { t: 'visit', c: 'cafe' }, { t: 'bring', k: 'coffee' }] },
-  { id: 'granny', who: ['old', 'f'], spots: ['G-3', 'B-1', 'B-2', 'B-4', 'G-1', 'G-2'], tasks: [{ t: 'subway' }, { t: 'visit', c: 'fashion' }, { t: 'sit' }] },
-  { id: 'chef', who: ['mid', 'm'], tasks: [{ t: 'cook' }, { t: 'eat' }, { t: 'visit', c: 'market' }] },
-  { id: 'rider', who: ['young', 'm'], tasks: [{ t: 'job' }, { t: 'bike' }, { t: 'sit' }] },
+  { id: 'mom', who: ['kid', null], tasks: [{ t: 'bring', k: 'food' }, { t: 'emote', n: 5 }, { t: 'bike' }], tasks2: [{ t: 'visit', c: 'cafe' }, { t: 'talk', n: 5 }, { t: 'bring', k: 'coffee' }] },
+  { id: 'gift', who: ['old', 'm'], tasks: [{ t: 'visit', c: 'fashion' }, { t: 'bring', k: 'coffee' }, { t: 'sit' }], tasks2: [{ t: 'emote', n: 5 }, { t: 'subway' }, { t: 'eat' }] },
+  { id: 'busker', who: ['young', 'm'], spots: ['E-1', 'E-2', 'D-1', 'A-1', 'A-3', 'G-2', 'C-1'], tasks: [{ t: 'talk', n: 5 }, { t: 'emote', n: 5 }, { t: 'bring', k: 'coffee' }], tasks2: [{ t: 'bike' }, { t: 'sit' }, { t: 'bring', k: 'food' }] },
+  { id: 'dog', who: ['old', 'f'], spots: ['A-4', 'B-3', 'E-2', 'E-3', 'A-2', 'B-5'], tasks: [{ t: 'pet' }, { t: 'talk', n: 5 }, { t: 'emote', n: 5 }], tasks2: [{ t: 'visit', c: 'market' }, { t: 'bike' }, { t: 'bring', k: 'food' }] },
+  { id: 'office', who: ['mid', 'm'], spots: ['B-1', 'B-2', 'G-1', 'G-3', 'J-1', 'K-1', 'A-6'], tasks: [{ t: 'eat' }, { t: 'bring', k: 'coffee' }, { t: 'job' }], tasks2: [{ t: 'visit', c: 'cafe' }, { t: 'subway' }, { t: 'sit' }] },
+  { id: 'workout', who: ['mid', 'f'], spots: ['A-7', 'F-1', 'F-2', 'K-1', 'E-2'], tasks: [{ t: 'bike' }, { t: 'emote', n: 5 }, { t: 'bring', k: 'food' }], tasks2: [{ t: 'fish', n: 10 }, { t: 'talk', n: 5 }, { t: 'bring', k: 'coffee' }] },
+  { id: 'exam', who: ['young', 'f'], tasks: [{ t: 'bring', k: 'food' }, { t: 'emote', n: 5 }, { t: 'sit' }], tasks2: [{ t: 'visit', c: 'cafe' }, { t: 'job' }, { t: 'pet' }] },
+  { id: 'angler', who: ['old', 'm'], spots: ['K-1', 'F-2', 'A-7'], tasks: [{ t: 'fish', n: 10 }, { t: 'fish', n: 20 }, { t: 'bring', k: 'food' }], tasks2: [{ t: 'cook' }, { t: 'eat' }, { t: 'visit', c: 'market' }] },
+  { id: 'creator', who: ['young', 'f'], spots: ['A-1', 'A-3', 'A-5', 'E-1', 'G-2', 'C-1', 'J-1'], tasks: [{ t: 'emote', n: 5 }, { t: 'visit', c: 'cafe' }, { t: 'bring', k: 'coffee' }], tasks2: [{ t: 'bike' }, { t: 'bring', k: 'food' }, { t: 'talk', n: 5 }] },
+  { id: 'granny', who: ['old', 'f'], spots: ['G-3', 'B-1', 'B-2', 'B-4', 'G-1', 'G-2'], tasks: [{ t: 'subway' }, { t: 'visit', c: 'fashion' }, { t: 'sit' }], tasks2: [{ t: 'cook' }, { t: 'visit', c: 'market' }, { t: 'bring', k: 'food' }] },
+  { id: 'chef', who: ['mid', 'm'], tasks: [{ t: 'cook' }, { t: 'eat' }, { t: 'visit', c: 'market' }], tasks2: [{ t: 'fish', n: 10 }, { t: 'bring', k: 'coffee' }, { t: 'talk', n: 5 }] },
+  { id: 'rider', who: ['young', 'm'], tasks: [{ t: 'job' }, { t: 'bike' }, { t: 'sit' }], tasks2: [{ t: 'eat' }, { t: 'bring', k: 'coffee' }, { t: 'emote', n: 5 }] },
 ];
 // Meeting zones nobody stands in (a ride, not a place).
 const NO_SPOT = new Set(['K-2']);
@@ -148,12 +149,23 @@ export function peopleFor(day, zones) {
 
 export const storyOf = (id) => STORIES.find((s) => s.id === id);
 export const taskOf = (p, answer) => storyOf(p.story)?.tasks[answer] || null;
+// The second favour, after answer b to their second question.
+export const task2Of = (p, b) => storyOf(p.story)?.tasks2[b] || null;
+// How hard a favour is: 1 (go somewhere, bring something), 2 (five of
+// something, a shift, a dish, ten fish), 3 (twenty fish).
+export const taskWeight = (task) => (!task ? 1 : task.t === 'fish' ? (task.n >= 20 ? 3 : 2) : (task.n > 1 || task.t === 'job' || task.t === 'cook') ? 2 : 1);
+// What a person pays for their two favours (Yozi 2026-12-15: by how hard):
+// ₩30,000 for two easy ones, ₩5,000 more for each step harder, at most
+// PEOPLE_PAY (the server's most for one 'mission' payment).
+export const payFor = (t1, t2) => Math.min(PEOPLE_PAY, PEOPLE_PAY_MIN + 5000 * (taskWeight(t1) + taskWeight(t2) - 2));
 // How many times the task must happen (bring: once, when you come back).
 export const taskNeed = (task) => task?.n || 1;
 
 // The day's progress, kept in this browser (the pay is on the server, once
 // per day and person: wallet op 'people:<day>:<i>').
-// Each person: { st: 0 not met | 1 favour asked | 2 done, a: answer, n: count, f: goodbye }.
+// Each person: { st: 0 not met | 1 a favour asked | 2 done, a: first answer,
+// b: second answer (set once the second favour is asked), n: count for the
+// favour asked now, f: goodbye }.
 export class TodayPeople {
   // wallet: { add(n, note, opt) }; zones: meeting zone ids; today(): Korean date
   constructor(wallet, zones, today, store = globalThis.localStorage) {
@@ -192,7 +204,20 @@ export class TodayPeople {
     this._set(i, { st: 1, a, n: 0 });
     return taskOf(this.people[i], a);
   }
-  task(i) { const st = this.state(i); return st.st >= 1 ? taskOf(this.people[i], st.a) : null; }
+  // The favour asked now (the second one once you answered again).
+  task(i) { const st = this.state(i); return st.st < 1 ? null : st.b != null ? task2Of(this.people[i], st.b) : taskOf(this.people[i], st.a); }
+  // 1 or 2: which favour is asked (0: none yet).
+  step(i) { const st = this.state(i); return st.st < 1 ? 0 : st.b != null ? 2 : 1; }
+  // What they pay at the end (known once the second favour is asked).
+  pay(i) { const st = this.state(i), p = this.people[i]; return st.b == null ? 0 : payFor(taskOf(p, st.a), task2Of(p, st.b)); }
+  // Back with the first favour done, you picked answer b (0..2) to their
+  // second question: the second favour starts.
+  answer2(i, b, held = null) {
+    const st = this.state(i);
+    if (st.b != null || !this.ready(i, held) || !task2Of(this.people[i], b)) return null;
+    this._set(i, { st: 1, a: st.a, b, n: 0 });
+    return task2Of(this.people[i], b);
+  }
   // Is the favour done? held: what is in your hand ('food', 'coffee', ...).
   ready(i, held = null) {
     const st = this.state(i), task = this.task(i);
@@ -208,7 +233,7 @@ export class TodayPeople {
     const types = ALIAS[type] ? [type, ALIAS[type]] : [type];
     const finished = [];
     for (const p of this.list) {
-      const st = this.s.p[p.i], task = st?.st === 1 && taskOf(p, st.a);
+      const st = this.s.p[p.i], task = st?.st === 1 && this.task(p.i);
       if (!task || task.t === 'bring' || !types.includes(task.t) || st.n >= taskNeed(task)) continue;
       if (task.t === 'visit' && task.c !== cat) continue;
       st.n += 1;
@@ -218,14 +243,15 @@ export class TodayPeople {
     return finished;
   }
 
-  // You came back with the favour done and picked goodbye f: they pay.
+  // You came back with the second favour done and picked goodbye f: they pay.
   // Returns the coins (0 if not ready or already paid).
   finish(i, f, held = null) {
-    if (!this.ready(i, held)) return 0;
     const st = this.state(i);
+    if (st.b == null || !this.ready(i, held)) return 0;
+    const coins = this.pay(i);
     this._set(i, { ...st, st: 2, f });
-    this.wallet.add(PEOPLE_PAY, { k: 'ledger.mission' }, { r: 'mission', once: 'people:' + this.s.day + ':' + i });
-    return PEOPLE_PAY;
+    this.wallet.add(coins, { k: 'ledger.mission' }, { r: 'mission', once: 'people:' + this.s.day + ':' + i });
+    return coins;
   }
 
   onChange(f) { this.listeners.push(f); }
