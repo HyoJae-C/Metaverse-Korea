@@ -7,12 +7,14 @@
 //   npm run build && npx vite preview --port 4173 &
 //   node tests/e2e/escape-jewel.mjs http://localhost:4173/ [screenshot dir]
 import { chromium } from 'playwright';
-import { GRID, TOP, START, GOAL, WEIGHTS, crossed, leavesAt, hhmm } from '../../src/core/escape-jewel-rules.js';
+import { noServer } from './no-server.mjs';
+import { GRID, TOP, START, GOAL, WEIGHTS, crossed, CRANKS } from '../../src/core/escape-jewel-rules.js';
 
 const url = process.argv[2] || 'http://localhost:4173/';
 const shotDir = process.argv[3] || null;
 const browser = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const page = await browser.newPage({ viewport: { width: 900, height: 640 } });
+await noServer(page); // the game's own keeper, also in CI (no-server.mjs)
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
 const shot = async (name, world = false) => {
@@ -39,6 +41,7 @@ try {
   await page.waitForFunction(() => __mk.escape.loaded && !!__mk.escape.layout && __mk.escape.roomId === 'jewel', null, { timeout: 20000 });
   await shot('lobby');
   const L = await page.evaluate(() => __mk.escape.layout);
+  if (!await page.evaluate(([x, z]) => __mk.escape.blocked(x, z), [L.doors.entry.x, L.doors.entry.z])) throw new Error('the door from the ticket desk is open before the game');
   await actAt(L.desk.x - 2.4, L.desk.z, '🗝️');
   await page.click('.esc-panel .primary', { timeout: 15000 });
   await page.waitForSelector('.esc-team', { timeout: 10000 });
@@ -47,12 +50,41 @@ try {
   await page.waitForTimeout(300);
   if (await page.isVisible('.spend-ask .primary').catch(() => false)) await page.click('.spend-ask .primary');
   await page.waitForSelector('.esc-hud:not([hidden])', { timeout: 10000 });
-  if (await page.locator('.esc-hud .dots i').count() !== 11) throw new Error('the hud does not show eleven puzzles');
+  if (await page.locator('.esc-hud .dots i').count() !== 12) throw new Error('the hud does not show twelve puzzles');
   await page.waitForFunction(() => !document.querySelector('.esc-splash'), null, { timeout: 9000 });
   const mins = await page.evaluate(() => Math.round((__mk.escape.state.run.ends_at - Date.now()) / 60000));
   if (mins !== 30) throw new Error('the game should last 30 minutes, not ' + mins);
   const me = await page.evaluate(() => __mk.me());
-  if (Math.hypot(me[0] - L.in.x, me[1] - L.in.z) > 1.5) throw new Error('not set down in the van: ' + me);
+  if (Math.hypot(me[0] - L.in.x, me[1] - L.in.z) > 1.5) throw new Error('not set down by the street door: ' + me);
+  // Where I am set down, and a step each way, is free (a player was stuck at the old spot, by a seat).
+  const blk = (x, z) => page.evaluate(([px, pz]) => __mk.escape.blocked(px, pz), [x, z]);
+  for (const [dx, dz] of [[0, 0], [0.5, 0], [-0.5, 0], [0, 0.5], [0, -0.5]]) if (await blk(L.in.x + dx, L.in.z + dz)) throw new Error('set down against something: ' + [dx, dz]);
+  if (!await blk(L.doors.van.x, L.doors.van.z)) throw new Error('the van room is open to the gallery');
+  for (const q of [L.vanIn, L.alleyAt, L.start]) if (await blk(q.x, q.z)) throw new Error('a landing spot is blocked: ' + JSON.stringify(q));
+  // The other way to the van, walked (no teleport): through the staff room and its side door to the alley.
+  for (const [[ax, az], [bx, bz]] of [[[L.in.x, L.in.z], [0, L.in.z]], [[0, L.in.z], [0, 12.5]], [[0, 12.5], [-8.6, 12.5]], [[-8.6, 12.5], [-8.6, 14.1]], [[-8.6, 14.1], [-11.2, 14.1]], [[-11.2, 14.1], [L.alleyAt.x, L.alleyAt.z]], [[L.alleyAt.x, L.alleyAt.z], [L.vanOut.x, L.vanOut.z]]]) {
+    const n = Math.ceil(Math.hypot(bx - ax, bz - az) / 0.25);
+    for (let i = 0; i <= n; i++) { const x = ax + (bx - ax) * i / n, z = az + (bz - az) * i / n; if (await blk(x, z)) throw new Error(`the way to the alley is blocked at ${x.toFixed(2)}, ${z.toFixed(2)}`); }
+  }
+  // Out by the street door: the game comes along, the van pulls up at the yellow mark and takes me in.
+  await page.evaluate(() => __mk.leave());
+  await page.waitForTimeout(400);
+  if (!await page.evaluate(() => __mk.escape.away)) throw new Error('walking out to the street ended the game');
+  const mark = await page.evaluate(() => __mk.escape.ui.streetMark);
+  if (!mark) throw new Error('no yellow mark on the street');
+  if (!await page.$('.jw-go')) throw new Error('no lasting "go outside" on the screen');
+  await shot('street-mark', true);
+  await page.evaluate(([x, z]) => __mk.place(x, z), mark);
+  // (The van drives 2.6 s of game time, and a frame counts at most 0.05 s: on
+  // CI's software GPU the street draws a few frames a second, so allow 30 s.)
+  await page.waitForFunction(() => /🚐 (?!…)/.test(__mk.action() || ''), null, { timeout: 30000 }).catch(() => { throw new Error('the van never came'); });
+  await shot('street-van', true);
+  await page.evaluate(() => __mk.act());
+  await page.waitForFunction(() => __mk.escape.ui.boarded && !__mk.escape.away && !document.querySelector('.jw-ride'), null, { timeout: 12000 }).catch(() => { throw new Error('not taken into the van'); });
+  await page.waitForTimeout(1500);
+  const inVan = await page.evaluate(() => __mk.me());
+  if (Math.hypot(inVan[0] - L.vanIn.x, inVan[1] - L.vanIn.z) > 0.6) throw new Error('not in the van: ' + inVan);
+  await shot('van-inside');
 
   const clue = () => page.evaluate(() => __mk.escape.state.run.clue);
   const until = (bit) => page.waitForFunction((b) => (__mk.escape.state.run.done & b) === b, bit, { timeout: 10000 });
@@ -80,11 +112,19 @@ try {
   const shut = (d) => page.evaluate(([x, z]) => __mk.escape.blocked(x, z), [d.x, d.z]);
   const opens = async (d, name) => { await page.waitForFunction(([x, z]) => !__mk.escape.blocked(x, z), [d.x, d.z], { timeout: 5000 }).catch(() => { throw new Error(`the ${name} door stays shut`); }); };
   for (const k of ['staff', 'security', 'lobby', 'hall', 'dock']) if (!await shut(D[k])) throw new Error(`the ${k} door is open before its puzzle`);
-  await opens(D.van, 'van');
 
   let c = await clue();
   if (c.role !== 'both') throw new Error('alone I should be both sides, not ' + c.role);
   // The van: every seat has something to show.
+  // The van's door lets the tiger (me, alone) off at the gallery; then back in for the magpies' side.
+  await page.evaluate(([x, z]) => __mk.place(x, z), [D.van.x + 0.9, D.van.z]);
+  await page.waitForTimeout(150);
+  if (!/🐯/.test(await page.evaluate(() => __mk.action() || ''))) throw new Error('the van does not let the tiger off');
+  await page.evaluate(() => __mk.act());
+  await page.waitForTimeout(1500);
+  const off = await page.evaluate(() => __mk.me());
+  if (Math.hypot(off[0] - L.alleyAt.x, off[1] - L.alleyAt.z) > 0.6) throw new Error('not let off at the side door: ' + off);
+  await page.evaluate(([x, z]) => __mk.place(x, z), [L.vanIn.x, L.vanIn.z]);
   for (const id of ['mask', 'terminal', 'book', 'monitors', 'plan', 'winch', 'scope']) { await look(id); if (id === 'terminal' || id === 'book') await shot('van-' + id); }
   await look('terminal');
   await page.fill('.jw-term input', 'help'); await page.press('.jw-term input', 'Enter');
@@ -152,6 +192,7 @@ try {
   c = await clue();
   if (!await shut(D.cur)) throw new Error('the curator\'s door is open before its puzzle');
   await look('rail'); await shot('rail-tiles');
+  await page.evaluate(() => { __mk.escape.close(); __mk.place(-1.3, -3.6); __mk.cam?.({ dist: 3.4, pitch: 1.05, yaw: Math.PI }); }); await page.waitForTimeout(500); await shot('world-rail', true); await look('rail');
   await look('curdoor');
   for (const cell of c.cells) await press({ u: '⬆', r: '➡', d: '⬇', l: '⬅' }[c.arrows[cell]]);
   await open();
@@ -217,6 +258,8 @@ try {
   await page.evaluate(() => __mk.act());
   await page.waitForSelector('.jw-pad', { timeout: 5000 });
   await shot('gauge');
+  await page.click('.esc-panel button.primary:has-text("🔦")');
+  await page.waitForFunction(() => { const c = __mk.escape.state.run.clue; return (c.map || []).some((x) => x.h != null) || !(c.map || []).some((x) => Math.abs(+x.line[1] - (x.line[0] === 'r' ? c.w.z : c.w.x)) <= 1); }, null, { timeout: 5000 }).catch(() => { throw new Error('the torch found no beam for the plan'); });
   let step = 0;
   for (const d of path) {
     const before = await page.evaluate(() => JSON.stringify(__mk.escape.state.run.clue.w));
@@ -243,6 +286,9 @@ try {
   await until(256);
 
   // 9 The swap while the guard is away, inside three seconds; then the scroll.
+  // (while the guard is away, the seconds he stays away are counted down on the screen)
+  await page.waitForFunction(() => /📞 \d+s/.test(document.querySelector('.jw-chips')?.textContent || ''), null, { timeout: 30000 }).catch(() => { throw new Error('no countdown while the guard is away'); });
+  await shot('lure-count');
   // (the guard's being away is read from the last poll, so it can end under my hand: caught costs 30 s, then again)
   for (let go = 0; ; go++) {
     await page.waitForFunction(() => { const r = __mk.escape.state.run; return r.clue.lured && (Date.now() % 10000) < 4000; }, null, { timeout: 60000 });
@@ -256,7 +302,14 @@ try {
   await hold('scroll');
   await page.evaluate(() => { __mk.escape.close(); __mk.act(); });
   await primary('📜');
+  if (await page.evaluate(() => __mk.escape.state.run.done & 512)) throw new Error('the scroll alone told the server');
+  await primary('⬆');
   await until(512);
+  // The alarm: the camera's loop runs out (three seconds), then red light and five minutes on the clock.
+  await page.waitForFunction(() => __mk.escape.ui.cuts === 1, null, { timeout: 6000 }).catch(() => { throw new Error('no scene of the camera after the scroll'); });
+  if (await page.$('.jw-cut')) { await page.waitForTimeout(1500); await shot('alarm-cut'); }
+  await page.waitForFunction(() => __mk.escape.ui.alarm && !document.querySelector('.jw-cut'), null, { timeout: 8000 }).catch(() => { throw new Error('no alarm after the scroll'); });
+  { const left = await page.evaluate(() => __mk.escape.state.run.ends_at - Date.now()); if (left > 5 * 60000 + 2000 || left < 4 * 60000) throw new Error('the clock does not read five minutes after the alarm: ' + left); }
   await page.waitForFunction(() => __mk.escape.ui.level === 2 && __mk.escape.y > 3, null, { timeout: 5000 }).catch(() => { throw new Error('not reeled back up to the balcony'); });
   await shot('world-scroll', true);
 
@@ -265,12 +318,37 @@ try {
   await actAt(L.lift[1].x, L.lift[1].z, '🛗');
   await page.waitForFunction(() => __mk.escape.ui.level === 1 && __mk.escape.y < 1, null, { timeout: 5000 });
   await opens(D.dock, 'dock');
+  for (const k of ['staff', 'security', 'hall']) if (!await shut(D[k])) throw new Error(`the ${k} door is open after the alarm`);
   c = await clue();
+  if (!await page.evaluate(() => __mk.escape.blocked(9.95, 0.2))) throw new Error('the shutter is open before its code');
   await look('shutter');
   await shot('shutter');
-  for (const d of hhmm(leavesAt(c.log[2], c.clock))) await press(d);
-  await open();
+  if (c.marks?.length !== 4 || c.gcode?.length !== 8) throw new Error('no marks on the shutter, or no code table');
+  await page.fill('input[data-shut]', c.marks.map((g) => c.gcode[g]).join(''));
+  await page.click('.esc-panel button:has-text("shutter open")');
+  await page.waitForFunction(() => __mk.escape.state.run.clue.unlocked, null, { timeout: 6000 }).catch(() => { throw new Error('the shutter\'s lock is not released'); });
+  if (!await page.evaluate(() => __mk.escape.blocked(9.95, 0.2))) throw new Error('the shutter is open before it is cranked');
+  await page.waitForSelector('button[data-crank]', { timeout: 5000 });
+  await shot('shutter-crank');
+  // (three lifts, each latched; left alone it slips back, but not below a latch)
+  for (let i = 0; i < CRANKS; i++) { await page.click('button[data-crank="turn"]'); await page.waitForTimeout(60); }
+  await page.click('button[data-crank="latch"]');
+  for (let i = 0; i < 3; i++) { await page.click('button[data-crank="turn"]'); await page.waitForTimeout(60); }
+  await page.waitForTimeout(3500);
+  if (!/2 \/ 3 · 0 \/ 8/.test(await page.textContent('.jw-left'))) throw new Error('the crank did not slip back to its latch: ' + await page.textContent('.jw-left'));
+  if (!await page.evaluate(() => __mk.escape.blocked(9.95, 0.2))) throw new Error('the shutter is a way through after one lift');
+  for (let k = 1; k < 3; k++) { for (let i = 0; i < CRANKS; i++) { await page.click('button[data-crank="turn"]'); await page.waitForTimeout(60); } await page.click('button[data-crank="latch"]'); }
+  await until(1024);
+  // The way out: under the shutter (walked, not jumped), to the yellow mark, into the van; then the news.
+  await page.waitForFunction(() => !__mk.escape.blocked(9.95, 0.2), null, { timeout: 8000 }).catch(() => { throw new Error('the shutter stays shut'); });
+  for (let i = 0; i <= 16; i++) { const x = 8.4 + (L.getaway.x - 8.4) * i / 16; if (await page.evaluate(([px, pz]) => __mk.escape.blocked(px, pz), [x, L.getaway.z])) throw new Error('the way out to the van is blocked at x ' + x.toFixed(2)); }
+  await page.waitForTimeout(1500);
+  if (await page.$('.jw-news') || await page.evaluate(() => __mk.escape.state.run.state) !== 'playing') throw new Error('out before the tiger was in the van');
+  await page.evaluate(([x, z]) => __mk.place(x - 2, z), [L.getaway.x, L.getaway.z]);
+  await shot('getaway', true);
+  await page.evaluate(([x, z]) => __mk.place(x, z), [L.getaway.x, L.getaway.z]);
   await page.waitForSelector('.jw-news', { timeout: 10000 });
+  if (!await page.evaluate(() => __mk.escape.ui.inVan)) throw new Error('the news came on without the tiger in the van');
   await shot('news');
   await page.click('.jw-news');
   await page.waitForSelector('.esc-splash.end', { timeout: 10000 });

@@ -5,12 +5,14 @@
 //   npm run build && npx vite preview --port 4173 &
 //   node tests/e2e/escape-hongdae.mjs http://localhost:4173/ [screenshot dir]
 import { chromium } from 'playwright';
+import { noServer } from './no-server.mjs';
 import { lightsFor } from '../../src/core/escape-hongdae-rules.js';
 
 const url = process.argv[2] || 'http://localhost:4173/';
 const shotDir = process.argv[3] || null;
 const browser = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const page = await browser.newPage({ viewport: { width: 900, height: 640 } });
+await noServer(page); // the game's own keeper, also in CI (no-server.mjs)
 const errors = [];
 page.on('pageerror', (e) => { if (!errors.length) console.error(e.stack); errors.push(e.message); });
 const shot = async (name) => { if (shotDir) { await page.waitForTimeout(900); await page.screenshot({ path: `${shotDir}/hongdae-${name}.png` }); } };

@@ -1864,6 +1864,7 @@ export const EN = {
   "escape.seongsu.title": "The Night Before the Pop-up",
   "escape.gangnam.title": "Gangnam Gallery",
   "escape.jewel.title": "The Moon of Seoul",
+  "escape.study.title": "Dr. Geum's Secret Study",
   "ledger.screenGolf": "Screen golf",
   "golf.open": "Screen golf",
   "golf.title": "Modu Screen Golf",

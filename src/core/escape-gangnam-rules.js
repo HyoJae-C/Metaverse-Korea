@@ -30,8 +30,8 @@ export const GANGNAM = {
 export const NEED = [0, 0, 1, 2, 1, 2, 4 + 8 + 16, 64, 32, 32 + 128, 64 + 256 + 512];
 // The number locks (the rest are moves: rules.act).
 export const LOCKS = [0, 4, 5, 9];
-// Done together in a team (two spots within 3 s, by two people; alone,
-// within 15 s): 1 the two dials at either end of the vault door, 6 the
+// Two spots to press, by any hand, in any order, with no seconds to beat
+// (HOLD_MS): 1 the two dials at either end of the vault door, 6 the
 // rack's two handles, 10 lifting the crate onto the stage.
 
 export const FRAME_COLORS = ['red', 'blue', 'green', 'yellow'];
@@ -120,6 +120,9 @@ function makeBoard(rnd) {
   throw new Error('no board');
 }
 
+// A pressed side stays pressed: no seconds to beat (Yozi 2026-12-12: "no time limits"; a day, so an old game's press is not kept for ever).
+export const HOLD_MS = 86400000;
+
 // --- A team's answers -----------------------------------------------------
 export function makePuzzle(rnd = Math.random) {
   // 0: the four small paintings.
@@ -198,8 +201,8 @@ export function makePuzzle(rnd = Math.random) {
 // --- My pieces of the clues of every puzzle reached ------------------------
 // Member `me` of n (away: members whose pieces everyone sees). Pieces that are
 // not mine are null; things everyone can see in the room are not dealt.
-export function cluesFor(p, done, me, n, { away = [], extra = {} } = {}) {
-  const mine = (i) => i % n === me || away.includes(i % n);
+export function cluesFor(p, done, me, _n, { extra = {} } = {}) {
+  const mine = () => true; // (Yozi 2026-12-12: nothing is dealt out any more; a team sees what one alone sees)
   const deal = (a) => a.map((x, i) => (mine(i) ? x : null));
   const real = p.paintings.find((x) => x.real);
   const out = {
@@ -242,11 +245,12 @@ export const check = (p, k, answer) => ({ right: LOCKS.includes(k) && String(ans
 // Every other move. g = { done, extra, me, n, now }; nothing is changed
 // here: the answer says what to keep (extra, set_done) and what it costs.
 export function act(p, g, what, arg = {}) {
-  const { done, me, n, now } = g;
+  const { done, me, now } = g;
+  const n = 1; // (Yozi 2026-12-12: no move needs a second person; a team plays as one alone does)
   const extra = g.extra || {};
   const stage = (k) => (ready(done, k) ? null : { status: 'stage' });
   const wrong = (more = {}) => ({ wrong: true, right: false, ...more });
-  const press = (key, k, spot) => together(extra, key, spot, me, n, 2, 3000, 15000, now);
+  const press = (key, k, spot) => together(extra, key, spot, me, n, 2, HOLD_MS, HOLD_MS, now);
   switch (what) {
     case 'dial': { // 1: a dial set and pressed; both pressed together → judged
       const spot = Number(arg.spot), value = Number(arg.value);

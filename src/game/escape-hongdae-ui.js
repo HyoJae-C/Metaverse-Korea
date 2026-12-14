@@ -95,12 +95,7 @@ export function createUi(api) {
     document.head.append(s);
   }
   const clue = () => api.run()?.clue || {};
-  const me = () => api.run()?.me ?? 0;
-  const team = () => (clue().n || 1) > 1;
-  const wearing = (item) => clue().hold?.[item] === me();
-  const nameOf = (i) => api.run()?.names?.[i] || '?';
   const row = (cls, kids) => { const d = el('div', cls); d.append(...kids); return d; };
-  const notMine = () => hint('👀 ' + T('notMine'));
 
   // --- Sound ----------------------------------------------------------------
   let ac = null;
@@ -215,28 +210,24 @@ export function createUi(api) {
     const b = bars(seq, max);
     return [b.node, button('primary', '▶ ' + label, () => playSeq(seq, sound, b.list))];
   };
-  // The walkman / the in-ear: put it on (a team), then listen.
+  // The walkman / the in-ear: listen (everyone in a team hears it: Yozi 2026-12-12).
   function earpiece(item, seq, sound, max) {
-    const out = [];
-    if (team() && !wearing(item)) {
-      const who = clue().hold?.[item];
-      if (who != null) out.push(hint('🎧 ' + T('worn', { name: nameOf(who) })));
-      out.push(button('primary', '🎧 ' + T('wear'), async () => { ctx(); await api.act('take', { item }); api.redraw(); }));
-      return out;
-    }
-    if (seq) out.push(...listenBtn(T('listen'), seq, sound, max));
-    if (team()) out.push(hint('🎧 ' + T('wearing')));
-    return out;
+    return seq ? listenBtn(T('listen'), seq, sound, max) : [];
   }
-  const held = (d) => { if (d?.why === 'held') api.toast('🎧 ' + T('held')); };
-  const wrongToast = (d) => { if (d?.wrong) api.toast('✖ ' + T('wrong')); };
+  // A wrong answer jams the thing for a few seconds: say how many, and say so
+  // again if it is tried while still jammed (no limit the player cannot see).
+  const secs = (d) => Math.max(1, Math.ceil((d?.wait_ms || d?.lock_ms || 1000) / 1000));
+  const wrongToast = (d) => {
+    if (d?.wrong) api.toast('✖ ' + t('escape.wrong', { n: secs(d) }));
+    else if (d?.error === 'wait') api.toast('⏳ ' + t('escape.wait', { n: secs(d) }));
+  };
 
   // Draft answers, kept while the panel is redrawn.
   const draft = { notes: [], knobs: [5, 5, 5, 5], faders: [false, false, false, false, false, false], cues: [], hits: [], rgb: [0, 0, 0, 0] };
   let lit = null; // the lights as last switched on right (shown to everyone in the room)
   // The close-ups (game/escape-hongdae-models.js): struck by hand there, held by the panel here.
   const live = {};
-  const canListen = (item) => !team() || wearing(item);
+  const canListen = () => true;
   const io = {
     live, note: (n) => note(n), drum: (i) => drum(i), keyColor: KEY_COLOR, mix: MIX, knobColors: KNOBS.map((k) => COLOR[k]),
     first: () => clue().first,
@@ -286,13 +277,13 @@ export function createUi(api) {
       const typed = el('div', 'hd-typed', draft.notes.join(' ') || '·');
       live.typeKey = (n) => { if (draft.notes.length < 5) draft.notes.push(n); typed.textContent = draft.notes.join(' '); };
       const out = [hint('🎹 ' + T('fiveNotes')), keyboard((n) => live.typeKey(n), clue().first), typed];
-      if ((!team() || wearing('walkman')) && clue().melody) out.push(...listenBtn(T('listen'), clue().melody, note, 8));
+      if (clue().melody) out.push(...listenBtn(T('listen'), clue().melody, note, 8));
       out.push(row('esc-btns', [
         button('', '↺', () => { draft.notes = []; typed.textContent = '·'; }),
         button('primary', '✔ ' + T('play'), async () => {
           if (draft.notes.length !== 5) { api.toast(T('fiveNotes')); return; }
           const d = await api.act('keys', { notes: draft.notes });
-          held(d); wrongToast(d);
+          wrongToast(d);
           draft.notes = [];
           api.redraw();
         }),
@@ -314,12 +305,12 @@ export function createUi(api) {
     patch() {
       if (!has(api.run().done, 1)) return [];
       const p = clue().patch;
-      return p ? [patchDrawing(p)] : [notMine()];
+      return p ? [patchDrawing(p)] : [];
     },
     cueboard() {
       if (!has(api.run().done, 1)) return [];
       const w = clue().want;
-      return w ? [hint('📝 ' + T('want')), row('hd-icons', w.map((i) => el('div', 'hd-pad', INST[INSTRUMENTS[i]])))] : [notMine()];
+      return w ? [hint('📝 ' + T('want')), row('hd-icons', w.map((i) => el('div', 'hd-pad', INST[INSTRUMENTS[i]])))] : [];
     },
     mixer() {
       if (!api.ready(3)) return has(api.run().done, 3) ? [el('div', 'hd-big', '🎚️ ' + (clue().digits?.[1] ?? '?'))] : [];
@@ -376,7 +367,7 @@ export function createUi(api) {
     stickbag() {
       if (!has(api.run().done, 5)) return [];
       const b = clue().back;
-      if (b == null) return [hint('🎧 ' + T(wearing('iem') ? 'cantSee' : 'notMine'))];
+      if (b == null) return [];
       return [hint('🥢 ' + T('stick')), el('div', 'hd-arrow', b ? '◀' : '▶')];
     },
     drums() {
@@ -389,13 +380,13 @@ export function createUi(api) {
           return b;
         }));
         const out = [hint('🥁 ' + T('sixHits')), pads, typed];
-        if (!team() && clue().beat) out.push(...listenBtn(T('listen'), clue().beat, (v, at) => drum(v, at), 4));
+        if (clue().beat) out.push(...listenBtn(T('listen'), clue().beat, (v, at) => drum(v, at), 4));
         out.push(row('esc-btns', [
           button('', '↺', () => { draft.hits = []; typed.textContent = '·'; }),
           button('primary', '✔ ' + T('play'), async () => {
             if (draft.hits.length !== 6) { api.toast(T('sixHits')); return; }
             const d = await api.act('drums', { hits: draft.hits });
-            held(d); wrongToast(d);
+            wrongToast(d);
             draft.hits = [];
             api.redraw();
           }),
@@ -407,7 +398,7 @@ export function createUi(api) {
     plot() {
       if (!has(api.run().done, 5)) return [];
       const p = clue().plot;
-      if (!p) return [notMine()];
+      if (!p) return [];
       const d = el('div', 'hd-plot');
       d.append(hint('🗺️ ' + T('plotFrom')), row('spots', p.map((m) => el('div', null, MEMBER[m]))), el('div', 'crowd', '👥👥👥👥👥'));
       return [d];
@@ -436,14 +427,14 @@ export function createUi(api) {
     keys: () => encore(0), guitar: () => encore(2), mic: () => encore(3),
     ...Object.fromEntries(Array.from({ length: MONITORS }, (_, i) => ['mon' + i, () => (api.ready(8) ? [button('primary', '🔉 ' + T('mute'), async () => {
       const d = await api.act('mute', { i });
-      if (d.wrong) api.toast('🔇 ' + T('notThis'));
+      if (d.wrong) api.toast('🔇 ' + T('notThis') + ' ⏳ ' + secs(d) + 's'); else wrongToast(d);
       api.redraw();
     })] : [])])),
   };
   function tapeOf(i) {
     if (!has(api.run().done, 1)) return [];
     const v = clue().tapes?.[i];
-    if (v == null) return [notMine()];
+    if (v == null) return [];
     const tp = el('div', 'hd-tape');
     tp.style.background = COLOR[KNOBS[i]];
     const five = Math.floor(v / 5), rest = v % 5;
@@ -482,6 +473,7 @@ export function createUi(api) {
       return cell;
     })])));
   }
+  const struck = new Set(); // (the chord's places this player has struck)
   // The encore at one of its four places: the score one hit at a time, then the last chord.
   function encore(part) {
     if (!api.ready(9)) return [];
@@ -493,12 +485,21 @@ export function createUi(api) {
       if (d.miss) api.toast('↺ ' + T('again'));
       api.redraw();
     }));
-    else out.push(hint('💥 ' + T(team() ? 'chordTeam' : 'chordSolo')), button('primary', '💥 ' + T('chord'), async () => {
-      playPart(part);
-      const d = await api.act('chord', { part });
-      if (d.open) cheer();
-      api.redraw();
-    }));
+    else {
+      // Which places are struck (the chord is done when all four are, in any order).
+      const n = Math.min(PARTS.length, c.chord || 0);
+      out.push(hint('💥 ' + T('chordSolo')), row('hd-icons', PARTS.map((k, j) => {
+        const d = el('div', 'hd-pad' + (struck.has(j) ? '' : ' used'), PART[k]);
+        if (struck.has(j)) d.style.background = PART_COLOR[j];
+        return d;
+      })), el('div', 'hd-big', n + ' / ' + PARTS.length), button('primary', '💥 ' + T('chord'), async () => {
+        playPart(part);
+        const d = await api.act('chord', { part });
+        if (d && d.status !== 'stage' && d.status !== 'bad' && !d.error) struck.add(part);
+        if (d?.open) cheer();
+        api.redraw();
+      }));
+    }
     return out;
   }
   function playPart(part) {
@@ -513,13 +514,13 @@ export function createUi(api) {
     const c = r.clue || {}, D = r.done;
     item('📸', 'polaroids', corners());
     if (has(D, 0)) item('🥢', 'sticks', ...(c.back != null && has(D, 5) ? [el('div', 'hd-arrow', c.back ? '◀' : '▶')] : []));
-    if (has(D, 0) && !has(D, 1)) item('📼', 'walkman', ...(c.hold?.walkman != null ? [hint('🎧 ' + nameOf(c.hold.walkman))] : []));
+    if (has(D, 0) && !has(D, 1)) item('📼', 'walkman');
     if (has(D, 1)) item('🎫', 'pass', row('hd-icons', (c.pass || []).map((i) => {
       const d = el('div', 'hd-pad'); d.style.fontSize = '22px';
       d.append(el('div', null, PASS_ICON[PASS[i]]), el('b', null, i !== 3 && c.digits?.[i] != null ? String(c.digits[i]) : '·'));
       return d;
     })));
-    if (has(D, 1) && !has(D, 4)) item('📃', 'setlist', row('hd-icons', (c.icons || []).map((ic) => el('div', 'hd-pad', ICON[ic]))), ...(c.slowFirst != null ? [el('div', 'hd-big', c.slowFirst ? '🐢 ➜ 🐇' : '🐇 ➜ 🐢')] : [notMine()]));
+    if (has(D, 1) && !has(D, 4)) item('📃', 'setlist', row('hd-icons', (c.icons || []).map((ic) => el('div', 'hd-pad', ICON[ic]))), ...(c.slowFirst != null ? [el('div', 'hd-big', c.slowFirst ? '🐢 ➜ 🐇' : '🐇 ➜ 🐢')] : []));
     if (has(D, 5)) item('🖼️', 'band', bandPhoto());
     if (has(D, 8)) item('🎼', 'score', scoreView());
     return true;

@@ -312,7 +312,7 @@ begin
   when 'dial' then
     if coalesce(arg ->> 'value', '') !~ '^-?[0-9]{1,3}$' then return jsonb_build_object('status', 'bad'); end if;
     dials := coalesce(x -> 'dials', '{}'::jsonb) || jsonb_build_object(spot::text, (arg ->> 'value')::int);
-    t := public.escape_together(x, 'p1', spot, me, n, 2, 3000, 15000);
+    t := public.escape_together(x, 'p1', spot, me, n, 2, 86400000, 86400000); -- (no seconds to beat: a pressed side stays pressed, Yozi 2026-12-12)
     if not (t ->> 'open')::boolean then return jsonb_build_object('extra', (t -> 'extra') || jsonb_build_object('dials', dials), 'open', false); end if;
     if (dials ->> '0') = substr(p -> 'ans' ->> 1, 1, 2) and (dials ->> '1') = substr(p -> 'ans' ->> 1, 3) then
       return jsonb_build_object('extra', (t -> 'extra') || jsonb_build_object('dials', dials), 'set_done', 2, 'open', true, 'right', true);
@@ -332,7 +332,7 @@ begin
     hit := (public.escape_gn_trace(p -> 'board', turns) ->> 'hit')::boolean;
     return jsonb_build_object('extra', x || jsonb_build_object('turns', turns), 'set_done', case when hit then 8 else 0 end, 'right', hit);
   when 'handle' then
-    t := public.escape_together(x, 'p6', spot, me, n, 2, 3000, 15000);
+    t := public.escape_together(x, 'p6', spot, me, n, 2, 86400000, 86400000); -- (no seconds to beat: a pressed side stays pressed, Yozi 2026-12-12)
     return jsonb_build_object('extra', (t -> 'extra') || jsonb_build_object('rackOpen', coalesce((x ->> 'rackOpen')::boolean, false) or (t ->> 'open')::boolean), 'open', t -> 'open');
   when 'pick' then
     if not coalesce((x ->> 'rackOpen')::boolean, false) then return jsonb_build_object('status', 'stage'); end if;
@@ -353,7 +353,7 @@ begin
     return jsonb_build_object('extra', x || '{"packed": true}'::jsonb);
   when 'lift' then
     if not coalesce((x ->> 'packed')::boolean, false) then return jsonb_build_object('status', 'stage'); end if;
-    t := public.escape_together(x, 'p10', spot, me, n, 2, 3000, 15000);
+    t := public.escape_together(x, 'p10', spot, me, n, 2, 86400000, 86400000); -- (no seconds to beat: a pressed side stays pressed, Yozi 2026-12-12)
     return jsonb_build_object('extra', (t -> 'extra') || jsonb_build_object('onStage', coalesce((x ->> 'onStage')::boolean, false) or (t ->> 'open')::boolean), 'open', t -> 'open');
   when 'strike' then
     if not coalesce((x ->> 'onStage')::boolean, false) then return jsonb_build_object('status', 'stage'); end if;

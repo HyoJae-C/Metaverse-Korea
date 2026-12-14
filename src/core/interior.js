@@ -36,6 +36,7 @@ import { buildEscapeHongdae, ROOM_ESCAPE_HONGDAE } from './escape-hongdae.js';
 import { buildEscapeSeongsu, ROOM_ESCAPE_SEONGSU } from './escape-seongsu.js';
 import { buildEscapeGangnam, ROOM_ESCAPE_GANGNAM } from './escape-gangnam.js';
 import { buildEscapeJewel, ROOM_ESCAPE_JEWEL } from './escape-jewel.js';
+import { buildEscapeStudy, ROOM_ESCAPE_STUDY } from './escape-study.js';
 import { createHomeView } from './home-view.js';
 import { buildAquarium, AQUA_ROOM } from './aquarium.js';
 import { SEA_ROOM, ZOO_PARK_ROOM, ZOO_PARK_EXIT } from './zoo-rooms.js';
@@ -104,10 +105,11 @@ export const ROOM_SIZES = {
   'escape-seongsu': ROOM_ESCAPE_SEONGSU, // the Seongsu pop-up escape room (see escape-seongsu.js)
   'escape-gangnam': ROOM_ESCAPE_GANGNAM, // the Gangnam gallery escape room (see escape-gangnam.js)
   'escape-jewel': ROOM_ESCAPE_JEWEL, // the gallery's second hall: the Moon of Seoul (see escape-jewel.js)
+  'escape-study': ROOM_ESCAPE_STUDY, // Dr. Geum's secret study, Myeongdong: a house and four books to walk in (see escape-study.js)
 };
 // Escape rooms after the first, by the store's escapeRoom: its builder (as buildEscapePress: the
 // built room has .escape = { layout, set(state) }). Its size goes in ROOM_SIZES above.
-const ESCAPE_BUILD = { shaman: buildEscapeShaman, hongdae: buildEscapeHongdae, seongsu: buildEscapeSeongsu, gangnam: buildEscapeGangnam, jewel: buildEscapeJewel };
+const ESCAPE_BUILD = { shaman: buildEscapeShaman, hongdae: buildEscapeHongdae, seongsu: buildEscapeSeongsu, gangnam: buildEscapeGangnam, jewel: buildEscapeJewel, study: buildEscapeStudy };
 export const roomOf = (store) => store.roomDims || ROOM_SIZES[store.size] || ROOM_SIZES.medium; // (roomDims: a home's size by its level, core/home-stages.js)
 export const exitOf = (room) => ({ x: 0, z: (room.z1 ?? room.d / 2) - 0.9 });
 // A room's walkable box (most rooms are centred on 0).

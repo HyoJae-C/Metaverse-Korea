@@ -199,7 +199,7 @@ import { Music, Sfx } from './core/music.js';
 import { MotionSound, honkKind, honkMsg, parseHonk, hearGain } from './core/motion-sound.js';
 import { SoundFiles } from './core/sound-files.js';
 import { Garage, BODY_SKINS, BIKE_MODELS, RIDE_ICON as VEHICLE_ICON, rideCode } from './core/bike-garage.js';
-import { Wallet, demoAd, opIdFor, newOpId } from './core/wallet.js';
+import { Wallet, demoAd, kstDay, opIdFor, newOpId } from './core/wallet.js';
 import { PROMOS } from './data/promos.js';
 import { won } from './core/money.js';
 import { loadH5Ads, rewardedShow } from './core/h5-ads.js';
@@ -3144,6 +3144,7 @@ const escapeRoom = lazyPanel(() => import('./game/escape-room.js').then(({ creat
   get interior() { return interior; }, get wallet() { return wallet; }, get sfx() { return sfx; }, get music() { return music; }, get cam() { return cam; }, get me() { return me; }, get clerk() { return clerk; },
   cloud, refreshWallet, toast: (msg) => shop.toast(msg), isOp: () => onlineOp || !!testRoom,
   get myLook() { return myLook; }, get currentLook() { return currentLook; }, setLook: (l) => setLook(l),
+  get streetScene() { return scene; }, storefront: (id) => storefronts.get(id), enterStoreById: (id) => { const it = storefronts.get(id); if (it && mode === 'street') enterStore(it); }, // (a room that goes out to the street: the Moon of Seoul's van)
   give: (id) => givePrize(id), has: (id) => inventory.has(id), warp: (x, z, ry) => moveMeTo(activeScene, x, z, ry),
   peers: () => [...others.players.values()].filter((o) => !o.hidden).map((o) => ({ name: o.name, x: o.ch.root.position.x, z: o.ch.root.position.z })),
   // Who I see in there: everyone at the desk, only my own team (key) once a game runs.
@@ -4177,7 +4178,7 @@ const mapView = lazyPanel(async () => new (await import('./ui/map-view.js')).Map
     setGuide(g);
   },
   onTaxi: (dest) => rideTaxi(dest),
-  noTaxi: () => { const no = taxiCantCome(); if (no) shop.toast(no); return !!no; }, // (inside a shop, or far from any road a car can use)
+  noTaxi: () => taxiCantCome(), // why not, in words (inside a shop, or far from any road a car can use): the map says it
 }), { hide: () => {}, tick: () => {}, _guAt: undefined });
 
 // Minimap in the street's top-left corner; tap it for the full map. (game/minimap.js)
@@ -6983,10 +6984,9 @@ $('ad-btn').onclick = async () => {
 
 // Daily check-in and today's three missions. (game/daily.js)
 const dailyGame = createDaily({
-  get daily() { return daily; }, set daily(v) { daily = v; }, get mode() { return mode; }, $, leaveStore,
-  npcs, setGuide, storefronts, wallet, zones,
+  get daily() { return daily; }, set daily(v) { daily = v; }, $, npcs, storefronts, wallet,
 });
-const { renderDaily } = dailyGame;
+const { renderDaily, syncFromServer: syncDaily } = dailyGame;
 // Square missions: what the guide can check on the spot, the HUD chip, and
 // talking to the guide (take an errand, see it again, or report back).
 // A function declaration (not a const): setHeld() runs during startup,
@@ -7145,22 +7145,42 @@ function missionEvent(type, target) {
     if (quests.active?.kind === 'trip') onTripStep();
     if (quests.ready(questCtx())) shop.toast(t('quest.goBack'));
   }
-  const r = daily?.record(type, target);
-  if (!r) return;
-  shop.toast(t('daily.complete', { n: r.coins }));
-  dishUpgrade.mission(); // 🧂 3 seasoning for the day's missions
+  daily?.record(type, target); // (counted quietly: core/daily.js)
+  // The day's missions are today's five people: the event may be a favour one asked for.
+  if (todayPeople?.record(type, target)) renderDaily();
 }
+// Today's people (game/today-people.js), downloaded once the game is up:
+// the people to find each Korean day, in place of the old five daily missions.
+let todayPeople = null;
+import('./game/today-people.js').then(({ createTodayPeople }) => createTodayPeople({
+  scene, renderer, labels: $('labels'), panelHost: $('daily-panel').parentElement, zones, storefronts, wallet, randomLook, findFreeSpot,
+  toast: (m) => shop.toast(m), setGuide, leaveStore, closePanel: () => { $('daily-panel').hidden = true; },
+  held: () => held, takeHeld: () => setHeld(null), today: () => kstDay(), mode: () => mode, storeId: () => interior?.store.id || null, roomScene: () => interior?.scene || null, seats: () => interior?.seats || null,
+  me: () => me.root.position, wave: () => me.play?.('cheer'),
+  refresh: () => { renderDaily(); action = STALE; },
+  onDone: () => { renderDaily(); action = STALE; dishUpgrade.mission(); }, // 🧂 3 seasoning for the day's missions (the server gives it once a day)
+})).then((tp) => { todayPeople = tp; dailyGame.people = tp; tp.quest.onChange(renderDaily); renderDaily(); }, (e) => console.warn('today-people', e));
 daily.onChange(renderDaily);
 onLanguageChange(renderDaily);
 renderDaily();
 $('daily-btn').onclick = () => { renderDaily(); $('daily-panel').hidden = false; };
 $('daily-close').onclick = () => { $('daily-panel').hidden = true; };
 // Once a day, open the check-in card shortly after arriving.
-if (daily.hasNews() && onboard >= 2) setTimeout(() => { renderDaily(); $('daily-panel').hidden = false; }, 1200); // not in a new player's first minute
+// (after asking the server what it already paid today: this device's copy
+// may be behind another device's, 쀼쀼 2026-12-14)
+const dailySynced = walletReady.then(() => syncDaily()).catch(() => false);
+if (daily.hasNews() && onboard >= 2) setTimeout(async () => { await dailySynced; if (daily.hasNews()) { renderDaily(); $('daily-panel').hidden = false; } }, 1200); // not in a new player's first minute
 // Already checked in today (before the check-in gave seasoning, or on another device): today's 🧂 5 too.
 // (twice: the cloud sign-in may still be on its way the first time; the server gives it once a day)
 if (daily.checkedInToday()) for (const ms of [8000, 30000]) setTimeout(() => dishUpgrade.daily(), ms);
-$('checkin-btn').onclick = () => {
+$('checkin-btn').onclick = async () => {
+  const btn = $('checkin-btn');
+  if (btn.disabled) return;
+  btn.disabled = true; // (renderDaily sets it again)
+  // Paid already today on the server (another device): show it as done.
+  if (!(await syncDaily())) await dailySynced;
+  renderDaily();
+  if (daily.checkedInToday()) return;
   const n = daily.checkIn();
   if (n) shop.toast(t('daily.checked', { n }));
   if (n) dishUpgrade.daily(); // 🧂 5 seasoning with the check-in
@@ -7312,6 +7332,7 @@ function moreActions(p, door) {
     if (!seated) out.push(...fishContest.acts(p)); // a fishing contest with a friend in the park
     if (!seated) out.push(...nightCarts.actions(p)); // a night food cart's counter
     if (!seated) out.push(...bungeoTruck.actions(p)); // the bungeoppang truck's
+    if (!seated && escapeRoom.loaded && escapeRoom.streetAction(p)) out.push(escapeRoom.streetAction(p)); // an escape game out on the street (the Moon of Seoul's van)
     if (!seated) out.push(...xmasMarket.actions(p)); // a Christmas market booth
     if (!seated) out.push(...(squareTree?.acts(p) || [])); // the square's tree everyone decorates
     if (!seated) out.push(...botanic.actions(p)); // a pot stand in Seoul Botanic Park's greenhouse
@@ -7325,7 +7346,7 @@ function moreActions(p, door) {
     if (muralSpot(p)) out.push(muralAct());
     if (wishSpot(p)) out.push(wishAct());
     const bk = busking.nearBusker(p.x, p.z); if (bk) out.push(buskerAct(bk));
-    const n = npcs.nearest(p.x, p.z) || hanbokNpcs?.nearest(p.x, p.z) || gyeongnidan.nearest(p.x, p.z) || naksan.nearest(p.x, p.z) || neonAlley.nearest(p.x, p.z) || cityHall.nearest(p.x, p.z); if (n) out.push(npcAct(n, p));
+    const n = todayPeople?.nearest(p.x, p.z) || npcs.nearest(p.x, p.z) || hanbokNpcs?.nearest(p.x, p.z) || gyeongnidan.nearest(p.x, p.z) || naksan.nearest(p.x, p.z) || neonAlley.nearest(p.x, p.z) || cityHall.nearest(p.x, p.z); if (n) out.push(npcAct(n, p));
     return out;
   }
   if (seated?.dome) return ballparkCams.more(); // ("no thanks" next to the Kiss Cam's kiss, 📊 Scoreboard)
@@ -7423,6 +7444,7 @@ function updateAction(p, tSec) {
     else if (!riding && templeLanterns.acts(p).length) next = templeLanterns.acts(p)[0]; // my lantern on Jogyesa's canopy
     else if (!riding && !seated && hanParks.actions(p).length) next = hanParks.actions(p)[0]; // a Han River park: the kiosk, fishing, the boats
     else if (!riding && !seated && nightCarts.actions(p).length) next = nightCarts.actions(p)[0]; // a night food cart
+    else if (!riding && !seated && escapeRoom.loaded && escapeRoom.streetAction(p)) next = escapeRoom.streetAction(p); // an escape game out on the street
     else if (!riding && !seated && bungeoTruck.actions(p).length) next = bungeoTruck.actions(p)[0]; // the bungeoppang truck
     else if (!riding && !seated && xmasMarket.actions(p).length) next = xmasMarket.actions(p)[0]; // a Christmas market booth
     else if (!riding && !seated && squareTree?.acts(p).length) next = squareTree.acts(p)[0]; // the square's tree: hang an ornament
@@ -7450,7 +7472,7 @@ function updateAction(p, tSec) {
       const g = palaceShow.nearGuard(p.x, p.z);
       next = { key: 'guard:' + g.home.x, label: '👋 ' + t('npc.hi', { name: '수문장' }), run: () => palaceShow.greet(g, p.x, p.z) };
     } else {
-      const n = npcs.nearest(p.x, p.z) || hanbokNpcs?.nearest(p.x, p.z) || gyeongnidan.nearest(p.x, p.z) || naksan.nearest(p.x, p.z) || neonAlley.nearest(p.x, p.z) || cityHall.nearest(p.x, p.z);
+      const n = todayPeople?.nearest(p.x, p.z) || npcs.nearest(p.x, p.z) || hanbokNpcs?.nearest(p.x, p.z) || gyeongnidan.nearest(p.x, p.z) || naksan.nearest(p.x, p.z) || neonAlley.nearest(p.x, p.z) || cityHall.nearest(p.x, p.z);
       if (n) next = npcAct(n, p);
     }
   } else {
@@ -7970,6 +7992,7 @@ renderer.setAnimationLoop((now) => {
   if (mode === 'street') hanParks.update(dt, p); // Han River parks laid on the street
   if (mode === 'street') nightCarts.update(dt, p); // the night food carts (Myeongdong)
   if (mode === 'street') bungeoTruck.update(dt, p); // the bungeoppang truck, in the snow
+  if (mode === 'street' && escapeRoom.loaded) escapeRoom.streetUpdate(dt, p); // an escape game out on the street
   if (mode === 'street') xmasMarket.update(dt, p); // the Christmas markets, in December
   if (mode === 'street') botanic.update(p, dt); // Seoul Botanic Park: the greenhouse and its gardeners
   if (mode === 'street') royalTombs.update(p, dt); // Seonjeongneung: its visitors
@@ -8298,6 +8321,7 @@ renderer.setAnimationLoop((now) => {
   squareTree?.update(dt, p, mode === 'street', camera, w, h); // the square's tree everyone decorates (and its names)
   if (mode === 'street') for (const o of [...farm.staffNear(), ...seedShop.staffNear()]) placeLabels(o, camera, w, h); // (the farm stand's farmer, the seed shop's keeper)
   if (mode === 'street') for (const o of botanic.staffNear()) placeLabels(o, camera, w, h); // (the greenhouse's gardeners)
+  if (mode === 'street' && !mapUp) todayPeople?.update(p, dt, camera, w, h); else if (mode === 'store' && interior) todayPeople?.inside(interior.store.id, p, dt, camera, w, h); else todayPeople?.hide(); // today's people (game/today-people.js)
   if (mode === 'street') { loadPalaceShow(p); updateEnclosures(p, dt); palaceShow?.update(dt, p, camera, w, h, placeLabels); jongmyoShow?.update(dt, p, camera, w, h, placeLabels); pungmul?.update(dt, p, camera); updateJongmyo(p, dt); updateBosingak(p, dt, w, h); if (!mapUp) { npcs.update(dt, camera, w, h); hanbokNpcs?.update(dt, camera, w, h); } gyeongnidan.update(p, dt, camera, w, h); naksan.update(p, dt, camera, w, h); neonAlley.update(p, dt, camera, w, h); cityHall.update(p, dt, camera, w, h); northWall.update(p); namsanWalk.update(p); nanji.update(p, dt); oksu.update(p, dt); hyeonchungwon.update(p, dt); bukhan.update(p, dt); mokdong.update(p); gimpo.update(p, dt); potatoMarket.update(p, dt); lanternParade.update(p, dt); templeLanterns.update(p, dt, camera, w, h); templeMonks.update(p, dt); folkYard.tick(dt, p, camera, w, h, placeLabels); if (busking.update(dt, p, camera, w, h, placeLabels) === 'tip') buskTip(); }
   else {
     templeLanterns.painter?.hideTags(); // (indoors: no lantern names over the room)
@@ -8717,6 +8741,7 @@ const SECTORS = { semi: [68400, 41250], ai: [135500, 52300], kpop: [58700, 17850
       return [it.store.id, bad, worst, ms, poly.length];
     }),
     missions: () => daily.missions.map((m) => ({ ...m })),
+    people: () => todayPeople, // today's people (game/today-people.js)
     garage: () => garage,
     bikeShop: (id) => openBikeShop(id || 'pedal'),
     ride: (k) => setRiding(k),

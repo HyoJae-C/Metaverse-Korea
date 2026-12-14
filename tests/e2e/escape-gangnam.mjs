@@ -8,12 +8,14 @@
 //   npm run build && npx vite preview --port 4173 &
 //   node tests/e2e/escape-gangnam.mjs http://localhost:4173/ [screenshot dir]
 import { chromium } from 'playwright';
+import { noServer } from './no-server.mjs';
 import { traceLight } from '../../src/core/escape-gangnam-rules.js';
 
 const url = process.argv[2] || 'http://localhost:4173/';
 const shotDir = process.argv[3] || null;
 const browser = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const page = await browser.newPage({ viewport: { width: 900, height: 640 } });
+await noServer(page); // the game's own keeper, also in CI (no-server.mjs)
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
 const shot = async (name) => { if (shotDir) { await page.waitForTimeout(900); await page.screenshot({ path: `${shotDir}/gangnam-${name}.png` }); } };
@@ -100,6 +102,10 @@ try {
   const shut = (d) => page.evaluate(([x, z]) => __mk.escape.blocked(x, z), [d.x, d.z]);
   const opens = async (d, name) => { await page.waitForFunction(([x, z]) => !__mk.escape.blocked(x, z), [d.x, d.z], { timeout: 5000 }).catch(() => { throw new Error(`the ${name} door stays shut`); }); };
   for (const k of ['vault', 'lab', 'stage']) if (!await shut(D[k])) throw new Error(`the ${k} door is open before its puzzle`);
+  // The show room: each picture and the bench can be looked at (Yozi 2026-12-14: only the peonies behind the wall answered there).
+  for (const id of ['show-day', 'show-moon', 'show-dawn', 'show-night', 'show-abs1', 'show-abs2', 'show-abs3', 'show-bench']) await look(id);
+  await shot('show-room');
+  await page.evaluate(() => __mk.escape.close());
   // 0 The office: count what is in each small painting, in the sticky notes' order.
   let c = await clue();
   await look('paintings');
@@ -116,6 +122,8 @@ try {
   await look('dial-temp');
   for (let v = 18; v < crate.temp; v++) await page.click('.esc-panel .esc-btns button:text-is("▶")');
   await page.click('.esc-panel .esc-btns .primary');
+  // (no seconds to beat: the pressed dial stays pressed while I walk to the other and set it)
+  await page.waitForTimeout(16500);
   await look('dial-hum');
   for (let v = 40; v < c.hum; v += 5) await page.click('.esc-panel .esc-btns button:text-is("▶")');
   await page.click('.esc-panel .esc-btns .primary');

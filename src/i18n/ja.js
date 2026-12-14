@@ -1865,6 +1865,7 @@ export const JA = {
   "escape.seongsu.title": "ポップアップ前夜",
   "escape.gangnam.title": "江南ギャラリー",
   "escape.jewel.title": "ソウルの月",
+  "escape.study.title": "クム博士の秘密の書斎",
   "ledger.screenGolf": "スクリーンゴルフ",
   "golf.open": "スクリーンゴルフ",
   "golf.title": "モドゥ スクリーンゴルフ",

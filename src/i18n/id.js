@@ -1862,6 +1862,7 @@ export const ID = {
   "escape.seongsu.title": "Malam Sebelum Pop-up",
   "escape.gangnam.title": "Galeri Gangnam",
   "escape.jewel.title": "Bulan Seoul",
+  "escape.study.title": "Ruang Baca Rahasia Dr. Geum",
   "ledger.screenGolf": "Golf layar",
   "golf.open": "Golf layar",
   "golf.title": "Modu Screen Golf",
