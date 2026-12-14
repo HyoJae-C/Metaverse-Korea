@@ -23,7 +23,7 @@ export function createEmoteWheel(game) {
   function sendEmote(slot) {
     const em = here(slot);
     if (!em) return; // (hidden in this room)
-    missionEvent('emote');
+    missionEvent('emote', em.anim || null); // (its move: someone with you copies it, game/today-people.js)
     if (game.onSquare()) missionEvent('squareEmote');
     // A dance still being learned: only as far as it's learned (core/dance-moves.js learnedBeats).
     const beats = em.dance ? learnedBeats(em.dance, danceProgress()[em.dance] || 0) : 0;
