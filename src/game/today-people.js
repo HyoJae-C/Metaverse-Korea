@@ -8,7 +8,7 @@
 //
 // game: { scene, labels, panelHost, zones, storefronts, wallet, randomLook(),
 // findFreeSpot(x, z), toast(msg), setGuide(g), leaveStore(), closePanel(),
-// held(), takeHeld(), today(), mode(), me(), wave(), refresh(), onDone() }
+// held(), takeHeld(), today(), mode(), storeId(), me(), wave(), refresh(), onDone() }
 import * as THREE from 'three';
 import { createCharacter } from '../core/character.js';
 import { addStrings, getLanguage, localName, onLanguageChange, t } from '../core/i18n.js';
@@ -25,7 +25,7 @@ function loadWords(lang) {
   const get = (x) => import(`../i18n/people/${x}.js`).then((m) => m.default, () => ({}));
   return Promise.all([get('en'), l !== 'en' && LANGS.includes(l) ? get(l) : null]).then(([en, mine]) => addStrings(mine ? { en, [l]: mine } : { en }));
 }
-const TASK_ICON = { bring: '🎁', emote: '😊', talk: '👋', sit: '🪑', bike: '🚲', eat: '🍚', pet: '🐾', fish: '🎣', cook: '🍳', job: '🧑‍🍳', subway: '🚇', visit: '🛍️' };
+const TASK_ICON = { bring: '🎁', emote: '😊', talk: '👋', sit: '🪑', bike: '🚲', eat: '🍚', pet: '🐾', fish: '🎣', cook: '🍳', job: '🧑‍🍳', subway: '🚇', visit: '🛍️', with: '🤝' };
 
 export async function createTodayPeople(game) {
   await loadWords(getLanguage());
@@ -38,7 +38,7 @@ export async function createTodayPeople(game) {
   const full = (p) => `${label(p)} · ${t('people.age', { n: p.age })}`;
   const heldKind = () => game.held()?.kind || null;
   function taskText(task) {
-    const key = task.t === 'bring' ? 'people.task.bring.' + task.k : task.t === 'visit' ? 'people.task.visit.' + task.c : 'people.task.' + task.t;
+    const key = task.t === 'bring' ? 'people.task.bring.' + task.k : task.t === 'visit' ? 'people.task.visit.' + task.c : task.t === 'with' ? 'people.task.with.' + task.w : 'people.task.' + task.t;
     return t(key, { n: taskNeed(task) });
   }
   // Where they stand: a few steps off their zone's middle, on free ground.
@@ -49,13 +49,14 @@ export async function createTodayPeople(game) {
     return p.spot;
   }
   function clearNpcs() {
-    for (const n of npcs.values()) { game.scene.remove(n.ch.root); n.tag.remove(); n.bubble?.remove(); }
+    for (const n of npcs.values()) { n.ch.root.parent?.remove(n.ch.root); n.tag.remove(); n.bubble?.remove(); }
     npcs.clear();
   }
   function tagText(p) { return (quest.done(p.i) ? '✓ ' : '💬 ') + label(p); }
   function build(p) {
     const [x, z] = spotOf(p);
-    const look = { ...game.randomLook(), ...p.look };
+    const cut = quest.state(p.i).h; // (the cut you picked for them at the salon)
+    const look = { ...game.randomLook(), ...p.look, ...(cut ? { hairStyle: cut } : {}) };
     const n = makeNpc(game.labels, tagText(p), look);
     n.look = look;
     n.tag.classList.add('people-tag');
@@ -228,10 +229,128 @@ export async function createTodayPeople(game) {
           game.onDone(quest.allDone());
         }]));
       } else {
-        show(p, t(task.t === 'bring' ? 'people.empty' : 'people.notYet'), [[close[0](), close[1], 'primary']], `${TASK_ICON[task.t] || '⭐'} ${taskText(task)}${taskNeed(task) > 1 ? ` (${st.n}/${taskNeed(task)})` : ''}`);
+        show(p, t(task.t === 'bring' ? 'people.empty' : task.t === 'with' ? 'people.with.follow' : 'people.notYet'), [[close[0](), close[1], 'primary']], `${TASK_ICON[task.t] || '⭐'} ${taskText(task)}${taskNeed(task) > 1 ? ` (${st.n}/${taskNeed(task)})` : ''}`);
       }
     } else {
       show(p, t('people.again'), [[close[0](), close[1], 'primary']]);
+    }
+  }
+
+  // Favours done together (task 'with', Yozi 2026-12-15: "go to the hair
+  // salon together and pick their cut", "wait in the restaurant while they
+  // eat"). While one is asked, the person walks after you on the street.
+  // Walk into a hair salon: they ask which of its three cuts suits them,
+  // and wear the one you pick. Walk into a restaurant: they eat for a while;
+  // stay inside until they are done (leaving early, they stop and you come
+  // back in to start again).
+  const FOLLOW = 2.4, FAR = 45, EAT_S = 40;
+  const storeOf = (id) => game.storefronts.items.find((i) => i.store.id === id)?.store;
+  function follow(n, me, dt, gap = FOLLOW) {
+    const pos = n.ch.root.position, dx = me.x - pos.x, dz = me.z - pos.z, d = Math.hypot(dx, dz);
+    if (d > FAR) { // (a taxi, the subway, a new day's start: they catch up)
+      const [x, z] = n.room ? [me.x + 0.9, me.z + 0.6] : game.findFreeSpot(me.x + 1.6, me.z + 1.6);
+      pos.set(x, 0, z);
+      return 0;
+    }
+    if (d < gap) return 0;
+    const speed = Math.min(6.5, 1.5 + (d - gap) * 1.6), step = Math.min(speed * dt, d - gap);
+    pos.x += (dx / d) * step;
+    pos.z += (dz / d) * step;
+    n.ch.root.rotation.y = Math.atan2(dx, dz);
+    return speed;
+  }
+  function redraw(p) { // (a new cut: the same person, drawn again where they stand)
+    const old = npcs.get(p.i);
+    if (!old) return;
+    const at = old.ch.root.position.clone(), ry = old.ch.root.rotation.y, on = old.ch.root.visible, parent = old.ch.root.parent;
+    old.ch.root.parent?.remove(old.ch.root); old.tag.remove(); old.bubble?.remove();
+    npcs.delete(p.i);
+    const n = build(p);
+    if (parent && parent !== game.scene) { parent.add(n.ch.root); n.room = old.room; }
+    n.ch.root.position.copy(at);
+    n.ch.root.rotation.y = ry;
+    n.ch.root.visible = on;
+    if (!on) n.tag.style.display = 'none';
+    shownFor = null; // (their picture too)
+  }
+  let eating = null; // { i, store, left } while someone eats and you wait
+  const chip = el('div', 'people-wait');
+  chip.hidden = true;
+  game.panelHost.appendChild(chip);
+  function stopEating(done) {
+    if (!eating) return;
+    const p = quest.people[eating.i];
+    clearInterval(eating.timer);
+    eating = null;
+    const who = npcs.get(p?.i);
+    if (who) who.seat = null; // (up from the table)
+    chip.hidden = true;
+    if (!p) return;
+    if (done && quest.went(p.i)) { show(p, t('people.with.eat.r'), [[t('people.ok'), close[1], 'primary']]); game.refresh(); } else if (!done) game.toast(t('people.with.eat.left', { name: label(p) }));
+  }
+  function startEating(p, storeId) {
+    stopEating(false);
+    eating = { i: p.i, store: storeId, left: EAT_S, timer: 0 };
+    const n = npcs.get(p.i), me = game.me();
+    if (n?.room) { // (they take the nearest free chair, if the place has chairs)
+      const at = n.ch.root.position;
+      let best = null, bd = 12;
+      for (const s of game.seats() || []) {
+        if (s.lie || Math.hypot(s.x - me.x, s.z - me.z) < 0.3) continue;
+        const d = Math.hypot(s.x - at.x, s.z - at.z);
+        if (d < bd) { bd = d; best = s; }
+      }
+      if (best) { n.seat = best; at.set(best.x, best.y || 0, best.z); n.ch.root.rotation.y = best.ry || 0; }
+    }
+    const paint = () => { chip.textContent = '🍚 ' + t('people.with.eat.wait', { name: label(p), s: eating.left }); chip.hidden = false; };
+    paint();
+    eating.timer = setInterval(() => {
+      if (!eating) return;
+      if (game.mode() !== 'store' || game.storeId() !== eating.store || !quest.going(p.i)) return stopEating(false);
+      eating.left -= 1;
+      if (eating.left <= 0) stopEating(true); else paint();
+    }, 1000);
+  }
+  // They come in with you: out of the street's scene, into the room's, a
+  // step behind you at the door.
+  function comeIn(p, storeId) {
+    const room = game.roomScene(), me = game.me();
+    if (!room) return;
+    const n = npcs.get(p.i) || build(p);
+    n.room = storeId;
+    n.seat = null;
+    room.add(n.ch.root);
+    n.ch.root.position.set(me.x + 0.9, 0, me.z + 0.7);
+    n.ch.root.rotation.y = Math.PI;
+  }
+  // You walked into a shop: is someone with you for it?
+  function arrived(storeId) {
+    const store = storeOf(storeId);
+    if (!store) return;
+    for (const p of quest.people) {
+      const task = quest.going(p.i);
+      if (!task) continue;
+      if ((task.w === 'salon' && store.workshop === 'salon' && store.hairStyles?.length) || (task.w === 'eat' && store.category === 'restaurant')) comeIn(p, storeId);
+      if (task.w === 'salon' && store.workshop === 'salon' && store.hairStyles?.length) {
+        const cuts = store.hairStyles.slice(0, 3);
+        setTimeout(() => {
+          if (!quest.going(p.i) || game.storeId() !== storeId) return;
+          show(p, t('people.with.salon.q'), cuts.map((h) => [t('hair.' + h), () => {
+            if (!quest.went(p.i, h)) return;
+            redraw(p);
+            show(p, t('people.with.salon.r', { cut: t('hair.' + h) }), [[t('people.ok'), close[1], 'primary']]);
+            game.refresh();
+          }]));
+        }, 900);
+        return;
+      }
+      if (task.w === 'eat' && store.category === 'restaurant') {
+        setTimeout(() => {
+          if (!quest.going(p.i) || game.storeId() !== storeId) return;
+          show(p, t('people.with.eat.q'), [[t('people.ok'), () => { hideTalk(); startEating(p, storeId); }, 'primary']]);
+        }, 900);
+        return;
+      }
     }
   }
 
@@ -257,7 +376,8 @@ export async function createTodayPeople(game) {
         go.onclick = () => {
           game.closePanel();
           if (game.mode() === 'store') game.leaveStore();
-          const spot = st.st === 0 ? [z.x, z.z] : spotOf(p);
+          const at = npcs.get(p.i)?.ch.root.position;
+          const spot = st.st === 0 ? [z.x, z.z] : at ? [at.x, at.z] : spotOf(p);
           game.setGuide({ kind: 'people', id: p.i, x: spot[0], z: spot[1], label: st.st === 0 ? place : label(p) });
         };
         li.append(go);
@@ -283,15 +403,36 @@ export async function createTodayPeople(game) {
         if (!spot) continue;
         const d = Math.hypot(spot[0] - p.x, spot[1] - p.z);
         let n = npcs.get(person.i);
-        if (!n) { if (d > NEAR) continue; n = build(person); }
-        const on = d < NEAR;
+        if (n?.room) { // (back out of the shop with you: they wait by its door)
+          const [x, z] = game.findFreeSpot(p.x + 1.2, p.z + 1.2);
+          game.scene.add(n.ch.root);
+          n.ch.root.position.set(x, 0, z);
+          n.room = null; n.seat = null;
+        }
+        const along = !!quest.going(person.i); // (walking with you to a salon or a restaurant)
+        if (!n) { if (d > NEAR && !along) continue; n = build(person); }
+        let speed = 0;
+        if (along) speed = follow(n, p, dt);
+        const here = n.ch.root.position, on = along || Math.hypot(here.x - p.x, here.z - p.z) < NEAR;
         if (n.ch.root.visible !== on) { n.ch.root.visible = on; if (!on) { n.tag.style.display = 'none'; if (n.bubble) n.bubble.style.display = 'none'; } }
         if (!on) continue;
-        n.ch.animate(dt, 0);
+        n.ch.animate(dt, speed);
         placeLabels(n, camera, w, h);
       }
     },
-    // Off the street (inside a shop, the map up): nobody is drawn.
+    // Inside a shop: only someone who came in with you is drawn. They keep
+    // a step behind you, or sit at a table while they eat.
+    inside(storeId, p, dt, camera, w, h) {
+      for (const n of npcs.values()) {
+        const on = n.room === storeId;
+        if (n.ch.root.visible !== on) { n.ch.root.visible = on; if (!on) { n.tag.style.display = 'none'; if (n.bubble) n.bubble.style.display = 'none'; } }
+        if (!on) continue;
+        const sat = !!n.seat && eating?.i === n.person.i;
+        n.ch.animate(dt, sat ? 0 : follow(n, p, dt, 1.5), sat);
+        placeLabels(n, camera, w, h);
+      }
+    },
+    // Off the street (the map up, a room nobody came into): nobody is drawn.
     hide() { for (const n of npcs.values()) { n.ch.root.visible = false; n.tag.style.display = 'none'; if (n.bubble) n.bubble.style.display = 'none'; } },
     nearest(x, z) {
       let best = null, bd = TALK;
@@ -306,6 +447,7 @@ export async function createTodayPeople(game) {
     record(type, target) {
       const cat = type === 'visit' ? game.storefronts.items.find((i) => i.store.id === target)?.store.category || null : null;
       const finished = quest.record(type, cat);
+      if (type === 'visit') arrived(target);
       for (const p of finished) game.toast('✓ ' + t('people.back', { name: label(p) }));
       return finished.length > 0;
     },

@@ -20,6 +20,20 @@ test('each day has three people, the same for everyone, different the next day',
   assert.notDeepEqual(peopleFor('2026-12-16', ZONES).map((p) => p.name), a.map((p) => p.name));
 });
 
+test('the stories take turns: none comes back before the others had their day', () => {
+  const span = Math.floor(STORIES.length / PEOPLE_PER_DAY), start = Math.ceil(Date.UTC(2026, 11, 15) / 864e5 / span) * span;
+  for (let round = 0; round < 30; round++) {
+    const seen = new Set();
+    for (let d = 0; d < span; d++) for (const p of peopleFor(new Date((start + round * span + d) * 864e5).toISOString().slice(0, 10), ZONES)) seen.add(p.story);
+    assert.equal(seen.size, span * PEOPLE_PER_DAY, 'round ' + round);
+  }
+  for (let d = 0; d < 400; d++) {
+    const day = (k) => peopleFor(new Date((start + k) * 864e5).toISOString().slice(0, 10), ZONES).map((p) => p.story);
+    const a = day(d), b = day(d + 1);
+    assert.ok(!a.some((s) => b.includes(s)), 'nobody two days running, day ' + d);
+  }
+});
+
 test('names: a common surname and a given name of their age, never a famous one, nobody on the balloon', () => {
   const surnames = new Set(SURNAMES.map((s) => s[0]));
   for (let d = 1; d <= 400; d++) {
@@ -55,7 +69,7 @@ test('every story has three favours and all its words in every language', async 
     assert.equal(s.tasks2.length, 3, s.id);
     s.tasks2.forEach((row, a) => { assert.equal(row.length, 3, s.id); for (const t2 of row) assert.notDeepEqual(t2, s.tasks[a], `${s.id}: the second favour is not the first again`); });
     for (const task of [...s.tasks, ...s.tasks2.flat()]) {
-      const key = task.t === 'bring' ? 'people.task.bring.' + task.k : task.t === 'visit' ? 'people.task.visit.' + task.c : 'people.task.' + task.t;
+      const key = task.t === 'bring' ? 'people.task.bring.' + task.k : task.t === 'visit' ? 'people.task.visit.' + task.c : task.t === 'with' ? 'people.task.with.' + task.w : 'people.task.' + task.t;
       assert.ok(packs.en[key], key);
     }
   }
@@ -71,7 +85,7 @@ test('every story has three favours and all its words in every language', async 
 test('find, answer, a favour, a second answer, a second favour, goodbye: paid once, by how hard', () => {
   const w = wallet(), st = store();
   const q = new TodayPeople(w, ZONES, () => '2026-12-15', st);
-  const doIt = (p, task) => { if (task.t !== 'bring') for (let k = 0; k < taskNeed(task); k++) q.record(task.t, task.c || null); };
+  const doIt = (p, task) => { if (task.t === 'with') { q.record('visit', 'beauty'); assert.equal(q.ready(p.i), false, 'only going there together counts'); assert.ok(q.went(p.i, 'bob')); } else if (task.t !== 'bring') for (let k = 0; k < taskNeed(task); k++) q.record(task.t, task.c || null); };
   let sum = 0;
   for (const p of q.people) {
     const s = STORIES.find((x) => x.id === p.story);

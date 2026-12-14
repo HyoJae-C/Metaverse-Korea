@@ -28,3 +28,5 @@
 .missions li.people-row .m-text small { font-size: 12px; font-weight: 700; color: var(--ink-soft); line-height: 1.35; }
 .missions li.people-row.done .m-text b { font-weight: 700; }
 .nametag.npc.people-tag { background: #fff3c4; color: #5a4300; font-weight: 800; }
+.people-wait { position: fixed; top: max(74px, calc(env(safe-area-inset-top) + 66px)); left: 50%; transform: translateX(-50%); z-index: 6; padding: 8px 16px; border-radius: 999px; background: linear-gradient(135deg, #ff9db8, #ff7fa3); color: #fff; font-size: 14px; font-weight: 800; box-shadow: 0 4px 12px rgba(255, 110, 150, 0.35); white-space: nowrap; }
+.people-wait[hidden] { display: none; }
