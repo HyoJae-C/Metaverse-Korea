@@ -17,7 +17,6 @@ export const PHRASES = {
     ['안녕하세요!', 'annyeonghaseyo', 'Hello!'],
     ['반가워요!', 'bangawoyo', 'Nice to meet you!'],
     ['좋은 하루 보내세요!', 'joeun haru bonaeseyo', 'Have a nice day!'],
-    ['성수동 처음이에요?', 'seongsudong cheoeumieyo?', 'Is this your first time in Seongsu?'],
     ['날씨 좋네요!', 'nalssi jonneyo!', 'Nice weather, isn’t it?'],
   ],
   welcome: [['어서 오세요!', 'eoseo oseyo', 'Welcome!']],
@@ -105,7 +104,11 @@ export class StreetNpcs {
   // opts.who(i): { name, look } for the i-th NPC (default: the zone's name);
   // opts.keepIn(x, z): streets they may walk (e.g. Bukchon's hill village);
   // opts.phrases: what they say when greeted; opts.groundY(x, z): the street's
-  // height where it is not flat (Bukchon's hill).
+  // height where it is not flat (Bukchon's hill). A home's `n` overrides
+  // perHome (Seongsu's seven zones are close together: one each, 12-15).
+  // opts.zoneLines: greet with a line about their own zone (data/npc-lines.js,
+  // loaded on the first greeting). hint(o): a line someone else may set
+  // (e.g. a clue), said instead now and then; null when there is none.
   constructor(scene, layer, graph, homes, perHome = PER_ZONE, opts = {}) {
     this.layer = layer;
     this.graph = graph;
@@ -113,10 +116,12 @@ export class StreetNpcs {
     this.keepIn = opts.keepIn || null;
     this.phrases = opts.phrases || PHRASES.street;
     this.groundY = opts.groundY || null; // (x, z) => height of the street (a hill)
+    this.zoneLines = opts.zoneLines ? null : false; // null: not loaded yet
+    this.hint = null;
     if (!graph.nodes.length) return;
     let i = 0;
-    for (const { id, names = id, x: hx, z: hz } of homes) {
-      for (let k = 0; k < perHome; k++) {
+    for (const { id, names = id, x: hx, z: hz, n = perHome } of homes) {
+      for (let k = 0; k < n; k++) {
         const who = opts.who ? opts.who(i++) : { name: npcName(names, k) };
         const o = makeNpc(layer, who.name, who.look);
         o.owner = this;
@@ -164,7 +169,19 @@ export class StreetNpcs {
     o.talkT = 5;
     o.faceX = x; o.faceZ = z;
     o.ch.wave();
-    say(o, this.layer, pick(this.phrases));
+    const clue = this.hint?.(o);
+    if (clue) { say(o, this.layer, clue); return; }
+    if (this.zoneLines === null) {
+      this.zoneLines = import('../data/npc-lines.js').then((m) => { this.zoneLines = m.ZONE_LINES; }, () => { this.zoneLines = false; });
+    }
+    if (this.zoneLines instanceof Promise) { this.zoneLines.then(() => { if (o.talkT > 0) say(o, this.layer, this._line(o)); }); return; }
+    say(o, this.layer, this._line(o));
+  }
+
+  // Mostly a line about their part of town, sometimes just a hello.
+  _line(o) {
+    const own = this.zoneLines?.[o.zone];
+    return own && Math.random() < 0.75 ? pick(own) : pick(this.phrases);
   }
 
   setVisible(on) {
