@@ -3,7 +3,7 @@ export default {
   'people.title': 'Người của hôm nay',
   'people.sub': 'Có người đang đợi đâu đó ở Seoul. Tìm theo gợi ý rồi chào họ nhé.',
   'people.age': '{n} tuổi',
-  'people.go': 'Đi tới gần',
+  'people.go': 'Xem trên bản đồ',
   'people.talk': 'Nói chuyện với {name}',
   'people.back': 'Xong rồi? Quay lại chỗ {name}',
   'people.notYet': 'Chưa xong à? Mình đợi ở đây nhé!',

@@ -596,19 +596,29 @@ export async function createTodayPeople(game) {
       // nearest shop, water or station of its kind.
       const todo = st.st === 1 && !ready;
       const goal = todo && task.w === 'walk' ? walkGoal(p) : null, it = todo && !goal ? nearestFor(task, game.me()) : null;
-      if (it) text.append(el('small', 'people-near', `📍 ${localName(it.name, getLanguage())} · ${Math.round(it.d / 10) * 10} m`));
+      if (it) text.append(el('small', 'people-near', `📍 ${localName(it.name, getLanguage())}`));
       if (todo && quest.isFar(p.i)) text.append(el('small', 'people-far', '🚇 ' + t('people.far', { n: FAR_PAY.toLocaleString() })));
-      const go = el('button', 'm-go', '🧭 ' + t('people.go'));
+      // 🗺️: where to go, shown on the map with its gu and how far, and from
+      // there walk, taxi or subway (Yozi 2026-12-15: "최소한 어느 구에 있는지",
+      // "택시나 지하철 타고 싶은 사람도").
+      const at = npcs.get(p.i)?.ch.root.position;
+      const spot = st.st === 0 ? [z.x, z.z] : at ? [at.x, at.z] : spotOf(p);
+      const dest = goal ? { kind: 'people', id: p.i, x: goal.x, z: goal.z, label: placeName(goal) }
+        : it ? { kind: it.store ? 'store' : 'people', id: it.store || p.i, x: it.x, z: it.z, label: localName(it.name, getLanguage()) }
+          : { kind: 'people', id: p.i, x: spot[0], z: spot[1], label: st.st === 0 ? `${label(p)} · ${place}` : label(p) };
+      const shown = st.st === 0 || ready || goal || it || task.t === 'pet' || task.t === 'bring';
+      if (shown) { // (which gu, and how far: the place's own name is in the line above)
+        const me = game.me(), far = Math.hypot(dest.x - me.x, dest.z - me.z), gu = game.guAt?.(dest.x, dest.z);
+        text.append(el('small', 'people-where', `🗺️ ${[gu, it || goal || st.st === 0 ? '' : place, far < 1000 ? `${Math.round(far / 10) * 10} m` : `${(far / 1000).toFixed(1)} km`].filter(Boolean).join(' · ')}`));
+      }
+      const go = el('button', 'm-go', '🗺️ ' + t('people.go'));
       go.onclick = () => {
         game.closePanel();
+        if (game.showOnMap) return game.showOnMap(dest, goal || it ? '📍' : '🔎');
         if (game.mode() === 'store') game.leaveStore();
-        if (goal) return game.setGuide({ kind: 'people', id: p.i, x: goal.x, z: goal.z, label: placeName(goal) });
-        if (it) return game.setGuide({ kind: it.store ? 'store' : 'people', id: it.store || p.i, x: it.x, z: it.z, label: localName(it.name, getLanguage()) });
-        const at = npcs.get(p.i)?.ch.root.position;
-        const spot = st.st === 0 ? [z.x, z.z] : at ? [at.x, at.z] : spotOf(p);
-        game.setGuide({ kind: 'people', id: p.i, x: spot[0], z: spot[1], label: st.st === 0 ? place : label(p) });
+        game.setGuide(dest);
       };
-      if (st.st === 0 || ready || goal || it || task.t === 'pet' || task.t === 'bring') li.append(go);
+      if (shown) li.append(go);
       return li;
     }
     sub.textContent = quest.allDone() ? t('people.allDone') : `${t('people.sub')} ${t('people.pay', { n: `${PEOPLE_PAY_MIN.toLocaleString()}~${PEOPLE_PAY.toLocaleString()}` })}`;

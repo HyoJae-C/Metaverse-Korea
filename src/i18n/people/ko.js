@@ -3,7 +3,7 @@ export default {
   'people.title': '오늘의 사람 찾기',
   'people.sub': '사람들이 서울 어딘가에서 기다려요. 단서를 보고 찾아가 말을 걸어 보세요.',
   'people.age': '{n}세',
-  'people.go': '근처로 가기',
+  'people.go': '지도에서 보기',
   'people.talk': '{name}에게 말 걸기',
   'people.back': '다 했으면 {name}에게 돌아가기',
   'people.notYet': '아직이에요? 여기서 기다릴게요!',

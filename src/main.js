@@ -131,6 +131,7 @@ import { GiftUI, GIFT_TEXT } from './ui/gift-ui.js';
 import { ML as MARKET_L } from './ui/kimchi-sell-ui.js';
 import { BOSS_LINES } from './ui/market-text.js';
 import { lazyPanel } from './core/lazy-panel.js'; // panels downloaded on first use
+import { inPoly } from './core/geom.js'; // (which gu a point is in: a quest person's place)
 // (The classes' long texts load with the class: game/cooking-classes.js.)
 import { KIMCHI_LABELS as KIMCHI_TEXT, JAPCHAE_LABELS as JAPCHAE_TEXT, KIMBAP_LABELS as KIMBAP_TEXT, TTEOK_LABELS as TTEOK_TEXT, BIBIMBAP_LABELS as BIBIMBAP_TEXT } from './ui/cooking-labels.js';
 import { PochaUI, L, fmt } from './ui/pocha-ui.js';
@@ -630,6 +631,8 @@ const storesPromise = optionalJson('stores.json');
 const homesPromise = optionalJson('homes.json');
 const zonesPromise = optionalJson('zones.json');
 const seoulPromise = optionalJson('seoul.json'); // the gu overview on the map (scripts/build-seoul.mjs)
+let seoulGu = null; // (its gu outlines once loaded: a quest's person says which gu they are in)
+seoulPromise.then((s) => { seoulGu = s?.gu || null; });
 
 // A new player may name the friend who invited them (optional): the server
 // pays that friend (supabase/025_referrals.sql). True once it was taken.
@@ -4132,8 +4135,10 @@ function setAutoWalk(on) {
   if (autoWalk) { routeTimer = 0; manualCamT = 0; }
 }
 $('guide-auto').onclick = () => setAutoWalk(!autoWalk);
+let afterSubway = null; // where the guide goes on to once you get off the subway (the map's 🚇 way, ui/map-view.js)
 function setGuide(g) {
   guide = g;
+  afterSubway = g?.next || null;
   if (onboard >= 2) $('info-hint').hidden = true; // a way is chosen: the info centre card would cover the guide bar
   routePoly = null; // plan a new route
   $('guide').hidden = mode !== 'street';
@@ -4366,6 +4371,7 @@ setInterval(tripTick, 500);
 function subwayArrived(k) {
   const id = stationStores[k].subway?.id;
   missionEvent('subway', id);
+  if (afterSubway) setGuide(afterSubway);
   const want = quests.active?.kind === 'trip' && tripOf(quests.active)[quests.active.stage | 0];
   const stop = want?.on === 'subway' && want.target !== id && stationStores.find((st) => st.subway?.id === want.target);
   if (stop) shop.toast(fmt(L(TRIP_CARD.wrongStop), { name: localName(stationStores[k].name, getLanguage()), stop: localName(stop.name, getLanguage()) }));
@@ -7163,7 +7169,11 @@ function missionEvent(type, target) {
 let todayPeople = null;
 import('./game/today-people.js').then(({ createTodayPeople }) => createTodayPeople({
   scene, renderer, labels: $('labels'), panelHost: $('daily-panel').parentElement, zones, storefronts, stations: () => subwayStations, guideSpot: () => squareNpc?.ch.root.position, wallet, randomLook, findFreeSpot,
-  toast: (m) => shop.toast(m), setGuide, leaveStore, closePanel: () => { $('daily-panel').hidden = true; },
+  toast: (m) => shop.toast(m), setGuide, leaveStore,
+  // (a person's or a favour's place on the map: its gu, how far, and walk / taxi / subway)
+  showOnMap: (g, icon) => { const pos = myPlace(); mapView.show(pos.x, pos.z); mapView.peekAt(g, icon); },
+  guAt: (x, z) => { const d = seoulGu?.find((k) => inPoly(x, z, k.p)); return d ? localName(d.name, getLanguage()) : ''; },
+  closePanel: () => { $('daily-panel').hidden = true; },
   held: () => held, takeHeld: () => setHeld(null), today: () => kstDay(), mode: () => mode, storeId: () => interior?.store.id || null, roomScene: () => interior?.scene || null, seats: () => interior?.seats || null,
   me: () => me.root.position, wave: () => me.play?.('cheer'),
   refresh: () => { renderDaily(); action = STALE; },

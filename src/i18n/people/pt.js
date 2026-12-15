@@ -3,7 +3,7 @@ export default {
   'people.title': 'As pessoas de hoje',
   'people.sub': 'Há pessoas esperando em algum lugar de Seul. Encontre-as pela pista e diga oi.',
   'people.age': '{n} anos',
-  'people.go': 'Ir para perto',
+  'people.go': 'Ver no mapa',
   'people.talk': 'Falar com {name}',
   'people.back': 'Pronto? Volte até {name}',
   'people.notYet': 'Ainda não? Espero aqui!',

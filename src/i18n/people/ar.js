@@ -3,7 +3,7 @@ export default {
   'people.title': 'أشخاص اليوم',
   'people.sub': 'هناك أشخاص ينتظرون في مكان ما في سيول. ابحث عنهم من الدليل وسلّم عليهم.',
   'people.age': '{n} سنة',
-  'people.go': 'اذهب إلى القرب',
+  'people.go': 'عرض على الخريطة',
   'people.talk': 'تحدث مع {name}',
   'people.back': 'انتهيت؟ عُد إلى {name}',
   'people.notYet': 'ليس بعد؟ سأنتظرك هنا!',
