@@ -29,6 +29,10 @@ import { heightGrid } from '../core/height-grid.js';
 export const OKSU_PARK = {
   cell: 2, // m: the hill's ground grid
   sink: 0.1, // the grid is drawn this much lower (you walk on the true height)
+  sinkWay: 0.4, // and this much beside a way up, so a 2 m cell never covers the path
+  lift: 0.05, // m: paths and their pads over the height you walk at
+  drape: 0.6, // m: paths cut this often to lie on the ground
+  riser: 0.18, // m: one step's height
   hide: 700, // m: past this it is not drawn
   trees: 300, // in the wood (lowSpec: 170)
   treeClear: 2.6, // m from a way up's middle
@@ -93,6 +97,9 @@ export function buildOksuPark({ scene, l, y, lowSpec = false }) {
   const trails = l.trails.map((t) => ({ ...t, p: t.p.map(([x, z, yy]) => [l.x + x, l.z + z, yy]) }));
   const islands = (l.islands || []).map((i) => ({ ...i, ring: islandRing(i).map(W) }));
   const gazebos = (l.gazebos || []).map((g) => ({ ...g, at: W(g.at) }));
+  // (a way wholly off the hill at street level, like the stairs by the
+  // Ttukseom-ro underpass in OSM, is the street's: not drawn here)
+  const drawn = trails.filter((t) => t.p.some(([x, z, yy]) => yy > 0.05 || inPoly(x, z, foot)));
   const nearTrail = (x, z, m, except = null) => trails.some((t) => t !== except && trailNear(t, x, z).d < m);
   const onIsland = (x, z, m = 0) => islands.some((i) => inPoly(x, z, i.ring) || (m && i.ring.some((q, k) => segD(x, z, q, i.ring[(k + 1) % 4]) < m)));
 
@@ -100,7 +107,8 @@ export function buildOksuPark({ scene, l, y, lowSpec = false }) {
     const [bx0, bz0, bx1, bz1] = dalmajiBox(l);
     const pos = [], col = [], c = P.cell;
     const shades = ['#6f8f4f', '#7a9a55', '#647f47', '#82995c'].map((h) => new THREE.Color(h));
-    const hg = heightGrid(l.x + bx0, l.z + bz0, l.x + bx1, l.z + bz1, c, y); // (each corner's height once, not once per cell)
+    const by = (x, z) => y(x, z) - (nearTrail(x, z, 1.2 + c * 1.5) ? P.sinkWay - P.sink : 0); // (a little lower beside the ways)
+    const hg = heightGrid(l.x + bx0, l.z + bz0, l.x + bx1, l.z + bz1, c, by); // (each corner's height once, not once per cell)
     for (let j = 0; j < hg.zs.length - 1; j++) for (let i = 0; i < hg.xs.length - 1; i++) {
       const x = hg.xs[i], z = hg.zs[j], x2 = hg.xs[i + 1], z2 = hg.zs[j + 1];
       const q = [[x, hg.y(i, j), z], [x2, hg.y(i + 1, j), z], [x2, hg.y(i + 1, j + 1), z2], [x, hg.y(i, j + 1), z2]];
@@ -118,42 +126,88 @@ export function buildOksuPark({ scene, l, y, lowSpec = false }) {
     group.add(ground);
   }
 
-  { // The ways up: decks and paths as ribbons, the stairs as steps.
-    const deck = [], paved = [];
-    const ribbon = (out, p, w, lift) => {
-      for (let i = 1; i < p.length; i++) {
-        const a = p[i - 1], b = p[i], len = Math.hypot(b[0] - a[0], b[1] - a[1]);
-        if (len < 0.01) continue;
-        const nx = (-(b[1] - a[1]) / len) * w / 2, nz = ((b[0] - a[0]) / len) * w / 2, ya = a[2] + lift, yb = b[2] + lift;
-        out.push(a[0] + nx, ya, a[1] + nz, b[0] + nx, yb, b[1] + nz, b[0] - nx, yb, b[1] - nz, a[0] + nx, ya, a[1] + nz, b[0] - nx, yb, b[1] - nz, a[0] - nx, ya, a[1] - nz);
+  { // The ways up. Everything is laid on the height you walk at (y(), which
+    // eases where two ways meet), so a path never floats over or sinks under
+    // its stairs: paths as ribbons with a round pad at every bend and end, so
+    // bends and forks join with no gaps or corners sticking out; the stairs as
+    // steps on the walking height, a level pad at every bend so two
+    // flights at an angle meet without a gap (Yozi 2026-12-15: "계단이나 길연결이 엉망").
+    const deck = [], paved = [], steps = [], bends = [];
+    const UP = P.lift;
+    const quad = (out, q) => { for (const k of [0, 1, 2, 0, 2, 3]) out.push(q[k][0], q[k][1], q[k][2]); };
+    const at = (x, z, lift) => [x, y(x, z) + lift, z];
+    // a strip along a - b, w wide, cut every P.drape m, each corner on the ground
+    const strip = (out, a, b, w, lift) => {
+      const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      if (len < 0.01) return;
+      const ux = (b[0] - a[0]) / len, uz = (b[1] - a[1]) / len, nx = -uz * w / 2, nz = ux * w / 2, n = Math.max(1, Math.ceil(len / P.drape));
+      for (let k = 0; k < n; k++) {
+        const s0 = (len * k) / n, s1 = (len * (k + 1)) / n, x0 = a[0] + ux * s0, z0 = a[1] + uz * s0, x1 = a[0] + ux * s1, z1 = a[1] + uz * s1;
+        quad(out, [at(x0 + nx, z0 + nz, lift), at(x1 + nx, z1 + nz, lift), at(x1 - nx, z1 - nz, lift), at(x0 - nx, z0 - nz, lift)]);
       }
     };
-    for (const t of trails) if (!t.steps) ribbon(t.deck ? deck : paved, t.p, t.w, 0.06);
-    for (const i of islands) { const r = i.ring; for (const k of [0, 1, 2, 0, 2, 3]) deck.push(r[k][0], i.y + 0.08, r[k][1]); }
+    const pad = (out, x, z, r, lift) => { // (a round pad, its edge on the ground)
+      const c = at(x, z, lift);
+      for (let k = 0; k < 12; k++) {
+        const a0 = (k / 12) * Math.PI * 2, a1 = ((k + 1) / 12) * Math.PI * 2;
+        out.push(...c, ...at(x + Math.sin(a1) * r, z + Math.cos(a1) * r, lift), ...at(x + Math.sin(a0) * r, z + Math.cos(a0) * r, lift));
+      }
+    };
+    for (const t of drawn) {
+      if (t.steps) continue;
+      const out = t.deck ? deck : paved;
+      for (let i = 1; i < t.p.length; i++) strip(out, t.p[i - 1], t.p[i], t.w, UP);
+      for (const q of t.p) pad(out, q[0], q[1], t.w / 2, UP);
+    }
+    const paths = drawn.filter((t) => !t.steps);
+    for (const t of drawn) {
+      if (!t.steps) continue;
+      // Down the flight in small moves: a step ends where the way has climbed
+      // a riser's height (or at a bend), its tread at the height you stand at
+      // in its middle, so a flight that bends or levels out stays one flight.
+      for (let i = 1; i < t.p.length; i++) {
+        const a = t.p[i - 1], b = t.p[i], len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        if (len < 0.01) continue;
+        const ux = (b[0] - a[0]) / len, uz = (b[1] - a[1]) / len, ry = Math.atan2(ux, uz);
+        const yAt = (s) => y(a[0] + ux * s, a[1] + uz * s);
+        const tread = (s0, s1) => {
+          const m = (s0 + s1) / 2, x = a[0] + ux * m, z = a[1] + uz * m, drop = Math.abs(yAt(s1) - yAt(s0));
+          // (where a path or another flight is already here, it is that: at 1/4 two
+          // ways a few metres apart overlap, and steps across them looked like fins)
+          if (paths.some((o) => trailNear(o, x, z).d < o.w / 2) || steps.some((q) => q.t !== t && Math.hypot(q[0] - x, q[2] - z) < t.w * 0.45)) return;
+          steps.push(Object.assign([x, y(x, z) + 0.03, z, ry, t.w, 1 + (drop + 0.2) / 0.4, s1 - s0 + 0.04], { t }));
+        };
+        let s0 = 0, h0 = yAt(0);
+        for (let s = 0.05; s < len; s += 0.05) if (Math.abs(yAt(s) - h0) >= P.riser) { tread(s0, s); s0 = s; h0 = yAt(s); }
+        if (len - s0 > 0.05) tread(s0, len);
+        if (i < t.p.length - 1) { // (a bend: a level pad at its height fills the outside corner)
+          const c = t.p[i + 1], turn = Math.abs(Math.atan2(c[0] - b[0], c[1] - b[1]) - ry) % (Math.PI * 2);
+          if (Math.min(turn, Math.PI * 2 - turn) > 0.15 && !paths.some((o) => trailNear(o, b[0], b[1]).d < o.w / 2)) bends.push([b[0], y(b[0], b[1]) + 0.03, b[1], 0, t.w / 2, 1, t.w / 2]);
+        }
+      }
+    }
     const mesh = (pos, color, name) => {
       const geo = new THREE.BufferGeometry();
+      for (let k = 0; k < pos.length; k += 9) { // (every triangle facing up, so both sides light the same)
+        const ax = pos[k + 3] - pos[k], az = pos[k + 5] - pos[k + 2], bx = pos[k + 6] - pos[k], bz = pos[k + 8] - pos[k + 2];
+        if (az * bx - ax * bz < 0) for (let c = 0; c < 3; c++) [pos[k + 3 + c], pos[k + 6 + c]] = [pos[k + 6 + c], pos[k + 3 + c]];
+      }
       geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-      geo.computeVertexNormals();
+      geo.setAttribute('normal', new THREE.Float32BufferAttribute(new Float32Array(pos.length).map((_, k) => (k % 3 === 1 ? 1 : 0)), 3)); // (lit as flat ground: the pads over the strips don't show)
       const m = new THREE.Mesh(geo, addSnowCover(new THREE.MeshLambertMaterial({ color, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 })));
       m.name = name;
       m.receiveShadow = true;
       group.add(m);
     };
+    for (const i of islands) { const r = i.ring; for (const k of [0, 1, 2, 0, 2, 3]) deck.push(r[k][0], i.y + 0.08, r[k][1]); }
     mesh(deck, 0x8d8579, 'dalmaji-decks'); // (weathered wood, grey-brown, like the photos)
     mesh(paved, 0xc8bba2, 'dalmaji-paths');
-    const steps = [];
-    for (const t of trails) if (t.steps) {
-      for (let i = 1; i < t.p.length; i++) {
-        const a = t.p[i - 1], b = t.p[i], len = Math.hypot(b[0] - a[0], b[1] - a[1]), rise = b[2] - a[2];
-        if (len < 0.01) continue;
-        const n = Math.max(1, Math.round(Math.abs(rise) / 0.18)), ry = Math.atan2(b[0] - a[0], b[1] - a[1]);
-        for (let k = 0; k < n; k++) { const f = (k + 0.5) / n; steps.push([a[0] + (b[0] - a[0]) * f, a[2] + rise * f + 0.02, a[1] + (b[1] - a[1]) * f, ry, t.w, 1, Math.max(len / n, 0.3) + 0.05]); }
-      }
-    }
     const block = new THREE.BoxGeometry(1, 0.4, 1).translate(0, -0.2, 0);
-    const st = instanced(block, new THREE.MeshLambertMaterial({ color: 0x7f776c }), steps, 'dalmaji-steps');
+    const stone = new THREE.MeshLambertMaterial({ color: 0x7f776c });
+    const st = instanced(block, stone, steps, 'dalmaji-steps');
     st.receiveShadow = true;
-    group.add(st);
+    group.add(st, instanced(new THREE.CylinderGeometry(1, 1, 0.4, 12).translate(0, -0.2, 0), stone, bends, 'dalmaji-stair-bends'));
+    group.userData.ways = { steps: steps.length, pads: drawn.reduce((s, t) => s + t.p.length, 0) };
   }
 
   { // Railings both sides of the decks and stairs, and round the photo
@@ -165,16 +219,17 @@ export function buildOksuPark({ scene, l, y, lowSpec = false }) {
       rails.push([(ax + bx) / 2, (ay + by) / 2 + P.railH, (az + bz) / 2, Math.atan2(bx - ax, bz - az), 1, 1, Math.hypot(len, by - ay)]);
       const tilt = rails[rails.length - 1]; tilt.push(Math.atan2(by - ay, len)); // (pitch, set below)
     };
-    for (const t of trails) {
+    for (const t of drawn) {
       if (!(t.deck || t.steps)) continue;
       for (const side of [1, -1]) {
         let last = null;
         along(t.p, P.post, (x, z, yy, ux, uz) => {
           const px = x - uz * side * (t.w / 2 + 0.05), pz = z + ux * side * (t.w / 2 + 0.05);
           if (nearTrail(px, pz, t.w / 2 + 0.6, t) || onIsland(px, pz, 0.8)) { last = null; return; } // (open where another way or a photo island joins)
-          posts.push([px, yy, pz]);
-          if (last) rail(last[0], last[1], last[2], px, yy, pz);
-          last = [px, yy, pz];
+          const py = y(x, z); // (the height you walk at beside it)
+          posts.push([px, py, pz]);
+          if (last) rail(last[0], last[1], last[2], px, py, pz);
+          last = [px, py, pz];
         }, 0.3);
       }
     }
@@ -294,7 +349,7 @@ export function buildOksuPark({ scene, l, y, lowSpec = false }) {
     const floor = new THREE.BoxGeometry(3.2, 0.15, 3.2), post = new THREE.CylinderGeometry(0.1, 0.1, 2.5, 6).translate(0, 1.25, 0);
     const roof = new THREE.ConeGeometry(2.7, 1.2, 4).rotateY(Math.PI / 4).translate(0, 3.1, 0);
     for (const g of gazebos) {
-      const [x, z] = g.at, base = Math.max(g.y, y(x, z)) + 0.45, low = Math.min(...[[-1.4, -1.4], [1.4, -1.4], [-1.4, 1.4], [1.4, 1.4]].map(([a, b]) => y(x + a, z + b)));
+      const [x, z] = g.at, base = Math.max(...[[0, 0], [-1.4, -1.4], [1.4, -1.4], [-1.4, 1.4], [1.4, 1.4]].map(([a, b]) => y(x + a, z + b))) + 0.45, low = Math.min(...[[-1.4, -1.4], [1.4, -1.4], [-1.4, 1.4], [1.4, 1.4]].map(([a, b]) => y(x + a, z + b)));
       const grp = new THREE.Group();
       grp.position.set(x, base, z);
       const f = new THREE.Mesh(floor, wood); grp.add(f);
