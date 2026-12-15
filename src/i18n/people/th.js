@@ -3,7 +3,7 @@ export default {
   'people.title': 'ตามหาคนของวันนี้',
   'people.sub': 'มีคนรออยู่ที่ไหนสักแห่งในโซล ดูคำใบ้แล้วไปทักทายกัน',
   'people.age': '{n} ปี',
-  'people.go': 'ไปใกล้ ๆ',
+  'people.go': 'ดูบนแผนที่',
   'people.talk': 'คุยกับ {name}',
   'people.back': 'เสร็จแล้ว? กลับไปหา {name}',
   'people.notYet': 'ยังไม่เสร็จเหรอ? รออยู่ตรงนี้นะ!',

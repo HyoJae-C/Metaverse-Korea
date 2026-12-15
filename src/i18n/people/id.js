@@ -3,7 +3,7 @@ export default {
   'people.title': 'Orang Hari Ini',
   'people.sub': 'Ada orang menunggu di suatu tempat di Seoul. Cari dari petunjuk dan sapa mereka.',
   'people.age': '{n} th',
-  'people.go': 'Pergi ke dekat',
+  'people.go': 'Lihat di peta',
   'people.talk': 'Bicara dengan {name}',
   'people.back': 'Sudah? Kembali ke {name}',
   'people.notYet': 'Belum? Aku tunggu di sini!',

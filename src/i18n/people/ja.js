@@ -3,7 +3,7 @@ export default {
   'people.title': '今日の人さがし',
   'people.sub': 'ソウルのどこかで人が待っています。手がかりを見て探し、声をかけてみよう。',
   'people.age': '{n}歳',
-  'people.go': '近くへ行く',
+  'people.go': '地図で見る',
   'people.talk': '{name}に話しかける',
   'people.back': '終わったら{name}のところへ戻る',
   'people.notYet': 'まだですか？ここで待ってますね！',

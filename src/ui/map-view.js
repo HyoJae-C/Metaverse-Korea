@@ -284,6 +284,13 @@ export class MapView {
     taxi.hidden = !this.onTaxi;
     taxi.textContent = `🚕 ${t('taxi.mode')}`;
     card.classList.toggle('taxi-first', !!this.taxi);
+    // 🚇: when the place is far and by another station than the one near
+    // you, the way to your station; getting off, the guide goes on to the
+    // place (g.next, main.js). (Yozi 2026-12-15: not everyone wants to walk.)
+    const sub = card.querySelector('.map-peek-sub'), trip = this._subwayTrip(me, g);
+    this.peek.trip = trip;
+    sub.hidden = !trip;
+    if (trip) sub.textContent = `🚇 → ${trip.to.group()}`;
     // Phones: out of search mode and the sheet folded, so the map shows.
     if (document.activeElement === this.search) this.search.blur();
     this._setSearching(false);
@@ -294,6 +301,20 @@ export class MapView {
     const dx = Math.abs(g.x - me.x) || 1, dz = Math.abs(g.z - me.z) || 1;
     this.view.scale = Math.max(0.04 * dpr, Math.min(this._homeScale(), (W * 0.6) / dx, (H * 0.5) / dz));
     this.goTo((g.x + me.x) / 2, (g.z + me.z) / 2 + (45 * dpr) / this.view.scale);
+  }
+
+  // Show a place from outside the map (a quest's person, say): the pin and
+  // the card with its gu, how far, and the ways to go.
+  peekAt(g, icon = '📍') { this._peek(g, icon); this.draw(); }
+
+  // The subway ride that helps towards g: { from, to } (exits, this.marks),
+  // or null when the place is near or both are by the same station.
+  _subwayTrip(me, g) {
+    if (g.kind === 'station' || Math.hypot(g.x - me.x, g.z - me.z) < 600) return null;
+    const near = (p) => { let best = null, bd = Infinity; for (const m of this.marks || []) { if (m.station == null) continue; const d = Math.hypot(m.x - p.x, m.z - p.z); if (d < bd) { bd = d; best = m; } } return best && { m: best, d: bd }; };
+    const a = near(me), b = near(g);
+    if (!a || !b || a.m.station === b.m.station || a.d + b.d > Math.hypot(g.x - me.x, g.z - me.z)) return null;
+    return { from: a.m, to: b.m };
   }
 
   // No taxi can come for me here (noTaxi() gives the reason in words): say
@@ -328,13 +349,20 @@ export class MapView {
     const el = document.createElement('div');
     el.className = 'map-peek';
     el.hidden = true;
-    el.innerHTML = '<span class="map-peek-icon"></span><span class="map-peek-text"><strong></strong><small></small></span><button type="button" class="map-peek-x" aria-label="Close">✕</button><span class="map-peek-btns"><button type="button" class="map-peek-go"></button><button type="button" class="map-peek-taxi"></button></span>';
+    el.innerHTML = '<span class="map-peek-icon"></span><span class="map-peek-text"><strong></strong><small></small></span><button type="button" class="map-peek-x" aria-label="Close">✕</button><span class="map-peek-btns"><button type="button" class="map-peek-go"></button><button type="button" class="map-peek-taxi"></button><button type="button" class="map-peek-sub"></button></span>';
     el.querySelector('.map-peek-x').onclick = () => { this._peek(null); this.draw(); };
     el.querySelector('.map-peek-go').onclick = () => { const g = this.peek; if (g) { this.onGuide(g); this.hide(); } };
     el.querySelector('.map-peek-taxi').onclick = () => {
       const g = this.peek;
       if (!g || this._noTaxi()) return; // (inside a shop, or no road near: says so)
       this.onTaxi({ ...g, guide: g });
+      this.hide();
+    };
+    el.querySelector('.map-peek-sub').onclick = () => {
+      const g = this.peek, trip = g?.trip;
+      if (!trip) return;
+      const p = trip.from.go || trip.from;
+      this.onGuide({ kind: 'station', id: trip.from.station, x: p.x, z: p.z, label: `🚇 ${trip.from.group()} → ${trip.to.group()}`, next: { kind: g.kind, id: g.id, x: g.x, z: g.z, label: g.label } });
       this.hide();
     };
     body.appendChild(el);

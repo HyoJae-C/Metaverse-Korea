@@ -3,7 +3,7 @@ export default {
   'people.title': '今日寻人',
   'people.sub': '有人在首尔的某处等着。看线索找到他们，打个招呼吧。',
   'people.age': '{n}岁',
-  'people.go': '去附近',
+  'people.go': '在地图上看',
   'people.talk': '和{name}说话',
   'people.back': '完成后回去找{name}',
   'people.notYet': '还没好吗？我就在这儿等你！',

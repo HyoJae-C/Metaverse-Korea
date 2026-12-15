@@ -6,7 +6,7 @@ export default {
   'people.title': "Today's People",
   'people.sub': 'People wait somewhere in Seoul. Find them from the clue and say hi.',
   'people.age': '{n}',
-  'people.go': 'Go near',
+  'people.go': 'Show on map',
   'people.talk': 'Talk to {name}',
   'people.back': 'Done? Go back to {name}',
   'people.notYet': 'Not yet? I’ll wait right here!',

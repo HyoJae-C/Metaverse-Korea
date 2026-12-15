@@ -3,7 +3,7 @@ export default {
   'people.title': 'Les gens du jour',
   'people.sub': 'Des gens attendent quelque part dans Séoul. Trouvez-les grâce à l’indice et saluez-les.',
   'people.age': '{n} ans',
-  'people.go': 'Aller près',
+  'people.go': 'Voir sur la carte',
   'people.talk': 'Parler à {name}',
   'people.back': 'Fini ? Retournez voir {name}',
   'people.notYet': 'Pas encore ? Je t’attends ici !',
