@@ -24,16 +24,10 @@
 // They don't count towards the daily limit and pay a bit more.
 export const QUEST_REWARD = 10000;
 export const STARTER_REWARD = 20000;
+// Since the 「서울 첫걸음」 people (core/first-steps.js) teach the rest one by
+// one, only the little tour is left here.
 export const STARTER = [
   { kind: 'trip', tip: 'trip' }, // a little tour first: Seoul is bigger than the square (TRIP)
-  { kind: 'visit', target: 'nyang-cat-cafe', tip: 'map' }, // the map: tap a place, walk there by itself; or ride a bike
-  { kind: 'coffee', target: 'meta-coffee', tip: 'coffee' }, // order from the staff
-  { kind: 'eat', target: 'ddeok-bunsik', tip: 'eat' }, // sit down and order
-  { kind: 'talk', need: 3, tip: 'talk' },
-  { kind: 'dance', need: 3, tip: 'dance' },
-  { kind: 'visit', target: 'gawison-hair', tip: 'hair' },
-  { kind: 'visit', target: 'name-studio', tip: 'name' },
-  { kind: 'pat', target: 'nyang-cat-cafe', tip: 'pat' },
 ];
 // The first errand's steps, in order. Each is done by one game event (on,
 // and target when given): take out the bike, ride to Seongsu Station, get off

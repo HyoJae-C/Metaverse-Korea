@@ -43,3 +43,6 @@
 .nametag.npc.people-tag { background: #fff3c4; color: #5a4300; font-weight: 800; }
 .people-wait { position: fixed; top: max(74px, calc(env(safe-area-inset-top) + 66px)); left: 50%; transform: translateX(-50%); z-index: 6; padding: 8px 16px; border-radius: 999px; background: linear-gradient(135deg, #ff9db8, #ff7fa3); color: #fff; font-size: 14px; font-weight: 800; box-shadow: 0 4px 12px rgba(255, 110, 150, 0.35); white-space: nowrap; }
 .people-wait[hidden] { display: none; }
+.missions li.people-head { display: block; min-height: 0; padding: 8px 4px 0; background: none; border: 0; box-shadow: none; font-size: 13px; font-weight: 900; color: #b5476a; }
+.missions li.people-head:first-child { padding-top: 0; }
+.missions li.people-due { background: linear-gradient(135deg, #fff8e1, #ffeec2); border-color: #ffd98a; }

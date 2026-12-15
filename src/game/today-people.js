@@ -27,7 +27,7 @@ function loadWords(lang) {
   const get = (x) => import(`../i18n/people/${x}.js`).then((m) => m.default, () => ({}));
   return Promise.all([get('en'), l !== 'en' && LANGS.includes(l) ? get(l) : null]).then(([en, mine]) => addStrings(mine ? { en, [l]: mine } : { en }));
 }
-const TASK_ICON = { bring: '🎁', emote: '😊', talk: '👋', sit: '🪑', bike: '🚲', eat: '🍚', pet: '🐾', fish: '🎣', cook: '🍳', job: '🧑‍🍳', subway: '🚇', visit: '🛍️', with: '🤝' };
+const TASK_ICON = { bring: '🎁', emote: '😊', talk: '👋', sit: '🪑', bike: '🚲', eat: '🍚', pet: '🐾', fish: '🎣', cook: '🍳', job: '🧑‍🍳', subway: '🚇', visit: '🛍️', with: '🤝', taxi: '🚕', ride: '⛴️' };
 
 const WITH_ICON = { salon: '💇', eat: '🍚', shop: '👕', cafe: '☕', walk: '🚶', fish: '🎣', emote: '🕺' };
 const iconOf = (task) => (task.t === 'with' ? WITH_ICON[task.w] : TASK_ICON[task.t]) || '⭐';
@@ -39,10 +39,10 @@ export async function createTodayPeople(game) {
   const COOK = new Set(['kimchi', 'japchae', 'kimbap', 'tteok', 'bibimbap', 'grill']);
   const WITH_PLACE = { salon: 'salon', eat: 'restaurant', shop: 'fashion', cafe: 'cafe', fish: 'water' };
   const kindOf = (task) => (!task ? null : task.t === 'with' ? WITH_PLACE[task.w] || null
-    : task.t === 'bring' ? (task.k === 'coffee' ? 'cafe' : 'restaurant') : task.t === 'eat' ? 'restaurant' : task.t === 'visit' ? task.c
+    : task.t === 'bring' ? (task.k === 'coffee' ? 'cafe' : 'restaurant') : task.t === 'eat' ? 'restaurant' : task.t === 'visit' ? (task.s ? 'store:' + task.s : task.c)
       : task.t === 'fish' ? 'water' : ['cook', 'job', 'subway'].includes(task.t) ? task.t : null);
   const isKind = (kind, store) => (kind === 'salon' ? store.workshop === 'salon' && store.hairStyles?.length > 0
-    : kind === 'water' ? !!store.hanpark : kind === 'cook' ? COOK.has(store.workshop) || (!!store.hanpark && !!store.kiosk)
+    : kind.startsWith('store:') ? store.id === kind.slice(6) : kind === 'water' ? !!store.hanpark : kind === 'cook' ? COOK.has(store.workshop) || (!!store.hanpark && !!store.kiosk)
       : kind === 'job' ? ['delivery', 'mart', 'serving'].includes(store.job) : store.category === kind);
   // (a shop they come into with you)
   const fits = (task, store) => task.t === 'with' && task.w !== 'fish' && !!WITH_PLACE[task.w] && isKind(WITH_PLACE[task.w], store);
@@ -105,10 +105,22 @@ export async function createTodayPeople(game) {
   const backNote = () => (quest.back ? ' · ' + t('people.cost', { n: quest.back.toLocaleString() }) : '');
   const costHint = (task) => (task.t === 'bring' || task.t === 'eat' ? ' · ' + t('people.cost.hint') : '');
   function taskText(task, p = null) {
-    const key = task.t === 'bring' ? 'people.task.bring.' + task.k : task.t === 'visit' ? 'people.task.visit.' + task.c : task.t === 'with' ? 'people.task.with.' + task.w : 'people.task.' + task.t;
-    return t(key, { n: taskNeed(task), place: task.w === 'walk' ? placeName(walkGoal(p)) : '' });
+    const key = task.t === 'bring' ? 'people.task.bring.' + task.k : task.t === 'visit' ? 'people.task.visit.' + (task.s ? 'store' : task.c) : task.t === 'with' ? 'people.task.with.' + task.w : 'people.task.' + task.t;
+    const trip = task.t === 'subway' ? subwayTrip(p) : null, stop = (st) => localName(st?.name || {}, getLanguage());
+    if (task.t === 'subway' && !trip) return t('people.task.subway.any');
+    return t(key, { n: taskNeed(task), from: stop(trip?.from), place: trip ? stop(trip.to) : task.w === 'walk' ? placeName(walkGoal(p)) : task.s ? localName(game.storefronts.items.find((i) => i.store.id === task.s)?.store.name || {}, getLanguage()) : '' });
   }
   const placeName = (g) => g?.label || '';
+  // "Ride the subway" names its stops (Yozi 2026-12-15: say what to do):
+  // from the station nearest to them to one of the next three nearest, the
+  // same as long as they wait. { from, to } (stations) or null.
+  function subwayTrip(p) {
+    const z = p && zoneOf(p.zone), all = game.stations?.() || [];
+    if (!z || all.length < 2) return null;
+    const d = (st) => Math.min(...st.exits.map((e) => Math.hypot(e.at[0] - z.x, e.at[1] - z.z)));
+    const near = all.slice().sort((a, b) => d(a) - d(b)), rest = near.slice(1, 4);
+    return { from: near[0], to: rest[dayPick(p, rest.length)] };
+  }
   // "Walk me to …": a meeting place a good walk from where they stand (100
   // to 500 m), or where none is that near (Itaewon, Conext) a shop 150 to
   // 350 m away; the same all day. { x, z, label }
@@ -131,7 +143,7 @@ export async function createTodayPeople(game) {
     return goal;
   }
   const outfitName = (m) => localName(WEARABLES['outfit-' + m]?.name || { en: m }, getLanguage());
-  const dayPick = (p, n) => ([...quest.people.day || ''].reduce((s, c) => s + c.charCodeAt(0), 0) + p.i * 7 + p.age) % n;
+  const dayPick = (p, n) => ([...p.story].reduce((s, c) => s + c.charCodeAt(0), 0) + p.age) % n; // (the same for a person as long as they wait)
   // Where they stand: a few steps off their zone's middle, on free ground.
   function spotOf(p) {
     const z = zoneOf(p.zone);
@@ -327,6 +339,7 @@ export async function createTodayPeople(game) {
   const close = [() => t('people.close'), hideTalk];
   function talk(p) {
     const id = 'people.' + p.story, st = quest.state(p.i);
+    const A = p.first ? '' : st.a; // (a first step's second half is the same whatever you answered first)
     const me = game.me();
     const n = npcs.get(p.i);
     if (n && me) n.ch.root.rotation.y = Math.atan2(me.x - n.ch.root.position.x, me.z - n.ch.root.position.z);
@@ -342,24 +355,25 @@ export async function createTodayPeople(game) {
         // Back with the first favour: a second question that goes by your
         // first answer (Yozi 2026-12-15), and each answer
         // asks one more favour. The pay shows now (it goes by both favours).
-        show(p, t(`${id}.q2${st.a}`), [0, 1, 2].map((b) => [t(`${id}.b${st.a}${b}`), () => {
+        show(p, t(`${id}.q2${A}`), [0, 1, 2].map((b) => [t(`${id}.b${A}${b}`), () => {
           handOver(p, task);
           const next = quest.answer2(p.i, b, heldKind());
           if (!next) return;
           if (task.t === 'bring') game.takeHeld(); // they take the snack or the drink
           if (quest.back) game.toast(t('people.cost', { n: quest.back.toLocaleString() }));
-          show(p, t(`${id}.s${st.a}${b}`), [[t('people.ok'), close[1], 'primary']], `${iconOf(next)} ${taskText(next, p)}${costHint(next)} · +${quest.pay(p.i).toLocaleString()} 🪙`);
+          show(p, t(`${id}.s${A}${b}`), [[t('people.ok'), close[1], 'primary']], `${iconOf(next)} ${taskText(next, p)}${costHint(next)} · +${quest.pay(p.i).toLocaleString()} 🪙`);
           game.refresh();
         }]));
       } else if (quest.ready(p.i, heldKind())) {
-        show(p, t(id + '.done'), [0, 1, 2].map((f) => [t(`${id}.f${st.a}${f}`), () => {
+        show(p, t(id + '.done'), [0, 1, 2].map((f) => [t(`${id}.f${A}${f}`), () => {
           const held = heldKind();
           handOver(p, task);
+          const guide = quest.atGuide(p.i); // (today's people leave their pay with the square guide)
           const coins = quest.finish(p.i, f, held);
           if (!coins) return;
           if (task.t === 'bring') game.takeHeld(); // they take the snack or the drink
-          show(p, t(`${id}.e${st.a}${f}`), [[close[0](), close[1], 'primary']], `+${coins.toLocaleString()} 🪙${backNote()}`);
-          game.toast(t('people.thanks', { name: label(p), n: coins.toLocaleString() }));
+          show(p, t(`${id}.e${A}${f}`), [[close[0](), close[1], 'primary']], guide ? `🎁 ${t('people.atGuide', { n: coins.toLocaleString() })}${backNote()}` : `+${coins.toLocaleString()} 🪙${backNote()}`);
+          game.toast(guide ? t('people.atGuide', { n: coins.toLocaleString() }) : t('people.thanks', { name: label(p), n: coins.toLocaleString() }));
           game.wave();
           refreshTags();
           game.onDone(quest.allDone());
@@ -529,7 +543,27 @@ export async function createTodayPeople(game) {
   // One row of the 📅 panel's list for each person.
   function renderList(ul, sub, count) {
     const people = quest.people;
-    ul.replaceChildren(...people.map((p) => {
+    const head = (text, cls = '') => el('li', 'people-head ' + cls, text);
+    const rows = [];
+    // Pay waiting at the square guide: one row, with the way there.
+    if (quest.due.length) {
+      const li = el('li', 'people-row people-due');
+      li.append(el('span', 'tick', '🎁'));
+      const text = el('span', 'm-text');
+      text.append(el('b', '', t('people.due', { n: quest.due.length, coins: quest.dueCoins().toLocaleString() })), el('small', '', t('people.due.how')));
+      const go = el('button', 'm-go', '🧭 ' + t('people.go'));
+      go.onclick = () => { game.closePanel(); if (game.mode() === 'store') game.leaveStore(); const g = game.guideSpot?.(); if (g) game.setGuide({ kind: 'people', id: -1, x: g.x, z: g.z, label: t('people.due.guide') }); };
+      li.append(text, go);
+      rows.push(li);
+    }
+    const firsts = people.filter((p) => p.first), firstN = quest.firstCount();
+    if (firsts.length) rows.push(head(`🌱 ${t('people.first.title')} · ${firstN[0]}/${firstN[1]}`));
+    people.forEach((p, k) => {
+      if (!p.first && k > 0 && people[k - 1].first) rows.push(head('🔎 ' + t('people.title')));
+      rows.push(row(p));
+    });
+    ul.replaceChildren(...rows);
+    function row(p) {
       const st = quest.state(p.i), task = quest.task(p.i);
       const li = el('li', st.st >= 2 ? 'done people-row' : 'people-row');
       const ready = st.st === 1 && quest.ready(p.i, heldKind());
@@ -539,9 +573,10 @@ export async function createTodayPeople(game) {
       const z = zoneOf(p.zone);
       const place = z ? localName(z.zone.name, getLanguage()) : '';
       const line = st.st === 0 ? t(`people.${p.story}.clue`, { place })
-        : st.st === 3 ? t('people.quit.row') : st.st === 2 ? '' : ready ? t('people.back', { name: label(p) })
+        : st.st === 3 ? t('people.quit.row') : st.st === 2 ? '' : ready ? '✓ ' + taskText(task, p) // (what they asked stays in view once it is done)
           : taskText(task, p) + (taskNeed(task) > 1 ? ` (${st.n}/${taskNeed(task)})` : '') + (task.t === 'bring' ? ' → ' + t('people.back', { name: label(p) }) : '');
       if (line) text.append(el('small', '', line));
+      if (ready) text.append(el('small', 'people-near', '💬 ' + t('people.back', { name: label(p) })));
       li.append(text);
       if (st.st >= 2 || !z) return li;
       // 🧭: to the person (not met yet, or back with the favour done), or
@@ -563,15 +598,21 @@ export async function createTodayPeople(game) {
       };
       if (st.st === 0 || ready || goal || it || task.t === 'pet' || task.t === 'bring') li.append(go);
       return li;
-    }));
+    }
     sub.textContent = quest.allDone() ? t('people.allDone') : `${t('people.sub')} ${t('people.pay', { n: `${PEOPLE_PAY_MIN.toLocaleString()}~${PEOPLE_PAY.toLocaleString()}` })}`;
     count.textContent = `${quest.doneCount()}/${people.length}`;
   }
 
   onLanguageChange(() => { loadWords(getLanguage()).then(() => { refreshTags(); game.refresh(); }); });
 
+  quest.accept = (p, task, target) => task.t !== 'subway' || !subwayTrip(p) || subwayTrip(p).to.id === target;
   const api = {
-    quest, nearestKind,
+    quest, nearestKind, zoneXZ: (id) => { const z = zoneOf(id); return [z.x, z.z]; }, guideSpot: () => game.guideSpot?.(), // (tests)
+    // The square guide hands over the pay that waits there: { n, coins } (main.js talkToGuide).
+    collect() { const got = quest.collect(); if (got.n) game.refresh(); return got; },
+    // The guide's button while pay waits there (and today's six aren't used up): '' otherwise.
+    dueLabel() { const n = Math.min(quest.due.length, quest.claimsLeft()); return n ? `🎁 ${t('people.due', { n, coins: quest.dueCoins(n).toLocaleString() })}` : ''; },
+    collectText: (got) => t('people.collected', { n: got.n, coins: got.coins.toLocaleString() }) + (quest.due.length ? ' ' + t('people.due.left', { n: quest.due.length }) : ''),
     debug: (i) => { const n = npcs.get(i); return n && { on: n.ch.root.visible, room: n.room || null, at: [n.ch.root.position.x, n.ch.root.position.z], tag: n.tag.textContent, pet: n.pet && [n.pet.root.position.x, n.pet.root.position.z] }; }, // (tests)
     title: () => t('people.title'),
     renderList,
@@ -652,7 +693,7 @@ export async function createTodayPeople(game) {
           setTimeout(() => n.ch.play?.(type === 'emote' ? target || 'cheer' : 'cheer'), type === 'emote' ? 600 : 200);
         }
       }
-      const finished = quest.record(type, cat);
+      const finished = quest.record(type, cat, target);
       // (A meal they asked you to eat: its price, paid at the order, comes back with you.)
       if (type === 'eat' && lastSpend && Date.now() - lastSpend.at < 20 * 60e3 && lastSpend.op !== bought?.op) {
         for (const p of finished) if (quest.task(p.i)?.t === 'eat' && quest.spent(p.i, lastSpend.op, lastSpend.n)) { lastSpend = null; break; }

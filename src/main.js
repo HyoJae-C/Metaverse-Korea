@@ -7034,6 +7034,15 @@ function talkToGuide(npc = squareNpc) {
   const atSquare = npc === squareNpc, here = interior;
   const visible = () => (atSquare ? mode === 'street' : interior === here);
   npc.ch.wave();
+  // Today's people leave their pay with the square guide (game/today-people.js): handed over first.
+  const due = atSquare && todayPeople?.collect();
+  if (due?.n) {
+    me.play('cheer');
+    say(npc, $('labels'), ['맡아 둔 보상이에요!', 'mata dun bosang-ieyo!', todayPeople.collectText(due)]);
+    shop.toast(todayPeople.collectText(due));
+    refreshQuestChip();
+    return;
+  }
   const q = quests.active;
   if (q && quests.ready(questCtx())) {
     const starterQuest = q.starter != null;
@@ -7153,7 +7162,7 @@ function missionEvent(type, target) {
 // the people to find each Korean day, in place of the old five daily missions.
 let todayPeople = null;
 import('./game/today-people.js').then(({ createTodayPeople }) => createTodayPeople({
-  scene, renderer, labels: $('labels'), panelHost: $('daily-panel').parentElement, zones, storefronts, stations: () => subwayStations, wallet, randomLook, findFreeSpot,
+  scene, renderer, labels: $('labels'), panelHost: $('daily-panel').parentElement, zones, storefronts, stations: () => subwayStations, guideSpot: () => squareNpc?.ch.root.position, wallet, randomLook, findFreeSpot,
   toast: (m) => shop.toast(m), setGuide, leaveStore, closePanel: () => { $('daily-panel').hidden = true; },
   held: () => held, takeHeld: () => setHeld(null), today: () => kstDay(), mode: () => mode, storeId: () => interior?.store.id || null, roomScene: () => interior?.scene || null, seats: () => interior?.seats || null,
   me: () => me.root.position, wave: () => me.play?.('cheer'),
@@ -7299,6 +7308,8 @@ function guideAct(p) {
       setTimeout(() => talkToGuide(npc), 700); // report straight away
     } };
   }
+  const pay = npc === squareNpc && todayPeople?.dueLabel(); // today's people left their pay here
+  if (pay) return { key: 'people-pay:' + pay, label: pay, run: () => talkToGuide(npc) };
   const label = q ? (quests.ready(questCtx()) ? '🎁 ' + t('quest.report') : '📜 ' + t('quest.check')) : quests.left ? '❗ ' + t('quest.take') : '👋 ' + t('npc.hi', { name: t('quest.guide') });
   return { key: 'quest:' + (q?.kind || '') + quests.left + (q && quests.ready(questCtx())), label, run: () => talkToGuide(npc) };
 }

@@ -10,6 +10,8 @@
 // missions). No wrong answers. No DOM, so it can be unit-tested; the words
 // are in i18n/people/<lang>.js, the street side is game/today-people.js.
 import { seededRandom } from './geom.js';
+import { FIRST } from './first-steps.js';
+export { FIRST };
 
 // Three a day, each a bit of work (Yozi 2026-12-15: "a little harder, three
 // a day", so the stories last longer).
@@ -249,7 +251,56 @@ export function peopleFor(day, zones, far = null) {
   return out;
 }
 
-export const storyOf = (id) => STORIES.find((s) => s.id === id);
+// Since 2026-12-15 (Yozi: "someone who skipped a day throws those people
+// away") a person no longer belongs to a date: each story's person is the
+// same for everyone and always (name, age, look), and waits in the
+// player's own line until their favours are done (TodayPeople below).
+let fixed = null;
+export function fixedPeople() {
+  if (fixed) return fixed;
+  fixed = new Map();
+  const full = new Set(), given = new Set();
+  for (const s of [...FIRST, ...STORIES]) {
+    const r = seededRandom('person-' + s.id);
+    const band = s.who[0], g = s.who[1] || (r() < 0.5 ? 'm' : 'f');
+    let nm = null;
+    for (let k = 0; k < 300 && !nm; k++) { const c = nameFor(r, band, g); if (!full.has(c.ko) && (k > 80 || !given.has(c.ko.slice(1)))) nm = c; }
+    nm ||= nameFor(r, band, g);
+    full.add(nm.ko); given.add(nm.ko.slice(1));
+    const [a, b] = AGES[band];
+    const age = a + Math.floor(r() * (b - a + 1));
+    const hairStyle = HAIR[band][g][Math.floor(r() * HAIR[band][g].length)], hair = HAIR_COLOR[band][Math.floor(r() * HAIR_COLOR[band].length)];
+    const w = WEAR[band][g], one = (list) => (list ? list[Math.floor(r() * list.length)] : null);
+    const look = { model: one(w.model), shirt: one(w.shirt) || 'cream', pants: one(w.pants), skin: one(SKIN), dye: one(w.dye), face: one(w.face), lip: one(w.lip), blush: one(w.blush), head: null, hair, hairStyle, ...s.wear };
+    fixed.set(s.id, { story: s.id, name: nm.ko, roman: nm.roman, age, g, hairStyle, hair, look, first: !!s.first });
+  }
+  return fixed;
+}
+// Where someone stands while they wait: a zone that fits them, not one
+// another waiting person has, mostly where their favours are near (as
+// peopleFor). Returns [zone, off].
+function standFor(s, r, zones, usedZones, far, crowd = usedZones) {
+  const open = zones.filter((z) => !NO_SPOT.has(z));
+  const fits = (s.spots || open).filter((z) => open.includes(z));
+  const crowded = (z) => [...crowd].filter((u) => u && u[0] === z[0]).length >= 2;
+  const free = fits.filter((z) => !usedZones.has(z));
+  const spread = free.filter((z) => !crowded(z));
+  const pool = s.at && open.includes(s.at) ? [s.at] : spread.length ? spread : free.length ? free : fits.length ? fits : open;
+  const k = r();
+  let zone = pool[Math.floor(k * pool.length)] || null;
+  if (far && pool.length > 1) {
+    const w = pool.map((z) => { const x = stretch(far, z, s); return x <= 1 ? 1 : x <= 2 ? 0.3 : 0.1; });
+    let at = k * w.reduce((a, x) => a + x, 0);
+    zone = pool[pool.length - 1];
+    for (let j = 0; j < pool.length; j++) { if ((at -= w[j]) < 0) { zone = pool[j]; break; } }
+  }
+  const ang = r() * Math.PI * 2, dist = 12 + r() * 16;
+  return [zone, [Math.round(Math.cos(ang) * dist * 10) / 10, Math.round(Math.sin(ang) * dist * 10) / 10]];
+}
+export const FIRST_PER_DAY = 2; // of Seoul's first steps (core/first-steps.js)
+export const CLAIMS_PER_DAY = 6; // pays the guide hands over a day (the server's 'mission' rule)
+
+export const storyOf = (id) => STORIES.find((s) => s.id === id) || FIRST.find((s) => s.id === id);
 export const taskOf = (p, answer) => storyOf(p.story)?.tasks[answer] || null;
 // The second favour: the first answer a decides the second question, and
 // answer b to that decides the favour.
@@ -264,11 +315,22 @@ export const payFor = (t1, t2) => Math.min(PEOPLE_PAY, PEOPLE_PAY_MIN + 5000 * (
 // How many times the task must happen (bring: once, when you come back).
 export const taskNeed = (task) => task?.n || 1;
 
-// The day's progress, kept in this browser (the pay is on the server, once
-// per day and person: wallet op 'people:<day>:<i>').
-// Each person: { st: 0 not met | 1 a favour asked | 2 done | 3 given up, a: first answer,
-// b: second answer (set once the second favour is asked), n: count for the
-// favour asked now, f: goodbye }.
+// The player's own line of people, kept in this browser and the cloud
+// save (mk.people). Nobody is lost to the calendar:
+//   Today's people (STORIES): the stories in an order shuffled for this
+//     player; up to PEOPLE_PER_DAY wait at a time. A new day takes away
+//     those you finished and lets the next ones in; an unfinished one
+//     stays. Giving up sends them to the back of the line. After the last
+//     story the line is shuffled anew (round 2), and a story added later
+//     goes to the front.
+//   Seoul's first steps (FIRST): the same order for everyone, FIRST_PER_DAY
+//     at a time, each teaching one thing the city has.
+// s: { v: 2, seed, day, round, q: [story ids to come], f: how many FIRST
+//   were let in, open: [entry], due: [{ once, n }] pay waiting at the
+//   square guide, paid: { day, n } }.
+// entry: { id, r: round, z: zone, off, st: 0 not met | 1 a favour asked |
+//   2 done | 3 given up, a: first answer, b: second answer (set once the
+//   second favour is asked), n: count for the favour asked now, f: goodbye }.
 export class TodayPeople {
   // wallet: { add(n, note, opt) }; zones: meeting zone ids; today(): Korean date
   constructor(wallet, zones, today, store = globalThis.localStorage, far = null) {
@@ -285,21 +347,103 @@ export class TodayPeople {
     try { const s = JSON.parse(this.store?.getItem(KEY) || '{}'); return s && typeof s === 'object' && !Array.isArray(s) ? s : {}; } catch { return {}; }
   }
   _write() { try { this.store?.setItem(KEY, JSON.stringify(this.s)); } catch { /* storage blocked */ } }
+  _shuffled(ids, key) {
+    const r = seededRandom('people-line-' + this.s.seed + '-' + key), o = ids.slice();
+    for (let k = o.length - 1; k > 0; k--) { const j = Math.floor(r() * (k + 1)); [o[k], o[j]] = [o[j], o[k]]; }
+    return o;
+  }
+  // The save from before the line (2026-12-15: { day, p: [state] } for the
+  // date's three people): today's three keep their place and progress.
+  _fromDates(old, day) {
+    const s = { v: 2, seed: Math.random().toString(36).slice(2, 10), day: null, round: 0, q: [], f: 0, open: [], due: [], paid: { day, n: 0 } };
+    if (old?.day === day && Array.isArray(old.p)) {
+      for (const p of peopleFor(day, this.zones, this.far)) s.open.push({ id: p.story, r: 0, z: p.zone, off: p.off, st: 0, n: 0, ...(old.p[p.i] || {}), old: p.i });
+    }
+    return s;
+  }
   _roll() {
     const day = this.today();
-    if (this.s.day !== day || !Array.isArray(this.s.p) || !this.list || this.list.day !== day) {
-      if (this.s.day !== day || !Array.isArray(this.s.p)) { this.s = { day, p: [] }; this._write(); }
-      this.list = peopleFor(day, this.zones, this.far);
-      this.list.day = day;
+    if (this.s.v !== 2 || !Array.isArray(this.s.open)) { this.s = this._fromDates(this.s, day); this.list = null; }
+    const s = this.s;
+    if (s.day !== day) {
+      // A new day: those you finished leave, one you gave up on goes to the
+      // back of the line (a first step: asks again), and the next come in.
+      const stay = [], moved = s.day == null && s.open.some((e) => e.old != null); // (just moved from the dates: today's finished stay today)
+      for (const e of s.open) {
+        const first = !!storyOf(e.id)?.first;
+        if (moved) { stay.push(e); continue; }
+        if (!storyOf(e.id) || e.st === 2) continue;
+        if (e.st === 3 && !first) { s.q.push(e.id); continue; }
+        stay.push(e.st === 3 ? { id: e.id, r: e.r, z: e.z, off: e.off, st: 0, n: 0 } : e);
+      }
+      s.open = stay;
+      const used = () => new Set(s.open.map((e) => e.z));
+      // (the first steps' people, mostly in Seongsu, do not crowd the others out of it)
+      const letIn = (story) => { const [z, off] = standFor(story, seededRandom('people-stand-' + s.seed + '-' + story.id + '-' + s.round), this.zones, used(), this.far, new Set(s.open.filter((e) => !storyOf(e.id)?.first).map((e) => e.z))); s.open.push({ id: story.id, r: s.round, z, off, st: 0, n: 0 }); };
+      const count = (first) => s.open.filter((e) => !!storyOf(e.id)?.first === first).length;
+      while (count(true) < FIRST_PER_DAY && s.f < FIRST.length) letIn(FIRST[s.f++]);
+      // The line: at first every story, shuffled for this player; a story
+      // added to the game since goes to the front; when the line is empty a
+      // new round starts, shuffled anew.
+      const all = STORIES.map((x) => x.id), here = () => new Set(s.open.map((e) => e.id));
+      s.q = (s.q || []).filter((id) => all.includes(id) && !here().has(id));
+      s.got ||= [];
+      const known = new Set([...s.q, ...here(), ...s.got]), fresh = all.filter((id) => !known.has(id));
+      if (s.on) s.q.unshift(...fresh); else { s.q = this._shuffled(fresh, 0); s.on = 1; }
+      while (count(false) < PEOPLE_PER_DAY) {
+        if (!s.q.length) {
+          const next = all.filter((id) => !here().has(id));
+          if (!next.length) break;
+          s.round += 1;
+          s.got = [];
+          s.q = this._shuffled(next, s.round);
+        }
+        letIn(storyOf(s.q.shift()));
+      }
+      s.open.sort((a, b) => (storyOf(b.id)?.first ? 1 : 0) - (storyOf(a.id)?.first ? 1 : 0));
+      s.day = day;
+      this._write();
+      this.list = null;
+    }
+    const token = day + '#' + s.open.map((e) => e.id).join(',');
+    if (!this.list || this.list.day !== token) {
+      const all = fixedPeople();
+      this.list = s.open.map((e, i) => ({ ...all.get(e.id), i, zone: e.z, off: e.off }));
+      this.list.day = token;
     }
     return day;
   }
   get people() { this._roll(); return this.list; }
-  state(i) { this._roll(); return this.s.p[i] || { st: 0, n: 0 }; }
-  _set(i, v) { this.s.p[i] = v; this._write(); this._emit(); }
+  state(i) { this._roll(); return this.s.open[i] || { st: 0, n: 0 }; }
+  _set(i, v) {
+    const e = this.s.open[i];
+    if (!e) return;
+    this.s.open[i] = { id: e.id, r: e.r, z: e.z, off: e.off, ...(e.old != null ? { old: e.old } : {}), ...v };
+    this._write(); this._emit();
+  }
   done(i) { return this.state(i).st === 2; }
   doneCount() { return this.people.filter((p) => this.done(p.i)).length; }
   allDone() { return this.doneCount() === this.people.length; }
+  // Pay waiting at the square guide (Yozi 2026-12-15: today's people pay
+  // there, "한 장소에 모이게"): how many, and the coins.
+  get due() { this._roll(); return this.s.due || []; }
+  dueCoins(n = Infinity) { return this.due.slice(0, n).reduce((a, d) => a + d.n, 0); }
+  // How many pays the guide can still hand over today.
+  claimsLeft() { const day = this._roll(), p = this.s.paid; return CLAIMS_PER_DAY - (p?.day === day ? p.n : 0); }
+  // The guide hands it over: up to CLAIMS_PER_DAY pays a Korean day (the
+  // server's rule gives no more); the rest waits. Returns { n, coins }.
+  collect() {
+    const day = this._roll(), s = this.s;
+    if (s.paid?.day !== day) s.paid = { day, n: 0 };
+    let n = 0, coins = 0;
+    while (s.due?.length && s.paid.n < CLAIMS_PER_DAY) {
+      const d = s.due.shift();
+      this.wallet.add(d.n, { k: 'ledger.mission' }, { r: 'mission', once: d.once });
+      s.paid.n++; n++; coins += d.n;
+    }
+    if (n) { this._write(); this._emit(); }
+    return { n, coins };
+  }
 
   // You picked answer a (0..2) to their question: their favour starts.
   answer(i, a) {
@@ -372,15 +516,16 @@ export class TodayPeople {
 
   // Something happened in the game (the old missions' events); `cat` is the
   // shop's category for a visit. Returns the people whose favour it finished.
-  record(type, cat = null) {
+  record(type, cat = null, target = null) {
     this._roll();
     const types = ALIAS[type] ? [type, ALIAS[type]] : [type];
     const finished = [];
     for (const p of this.list) {
-      const st = this.s.p[p.i], task = st?.st === 1 && this.task(p.i);
+      const st = this.s.open[p.i], task = st?.st === 1 && this.task(p.i);
       const kind = task && (task.t === 'with' ? WITH_COUNTS[task.w] : task.t);
       if (!task || task.t === 'bring' || !kind || !types.includes(kind) || st.n >= taskNeed(task)) continue;
-      if (task.t === 'visit' && task.c !== cat) continue;
+      if (task.t === 'visit' && (task.s ? task.s !== target : task.c !== cat)) continue;
+      if (this.accept && this.accept(p, task, target) === false) continue; // (the game's own say: the stop a ride must end at)
       st.n += 1;
       if (st.n >= taskNeed(task)) finished.push(p);
     }
@@ -406,10 +551,21 @@ export class TodayPeople {
     const coins = this.pay(i);
     this._giveBack(st);
     this._set(i, { a: st.a, b: st.b, n: st.n, ...(st.h ? { h: st.h } : {}), ...(st.o ? { o: st.o } : {}), st: 2, f });
-    this.wallet.add(coins, { k: 'ledger.mission' }, { r: 'mission', once: 'people:' + this.s.day + ':' + i });
+    const e = this.s.open[i], s = this.s;
+    if (e.old != null) this.wallet.add(coins, { k: 'ledger.mission' }, { r: 'mission', once: 'people:' + s.day + ':' + e.old }); // (met before the line: paid as that day's)
+    else if (storyOf(e.id)?.first) {
+      if (s.paid?.day !== s.day) s.paid = { day: s.day, n: 0 };
+      s.paid.n++;
+      this.wallet.add(coins, { k: 'ledger.mission' }, { r: 'mission', once: 'people:first:' + e.id });
+    } else { (s.due ||= []).push({ once: 'people:' + e.id + ':' + e.r, n: coins }); (s.got ||= []).push(e.id); }
+    this._write();
     return coins;
   }
 
+  // Is their pay handed over by the square guide (today's people) or by themselves?
+  atGuide(i) { const e = this.s.open[i]; return !!e && e.old == null && !storyOf(e.id)?.first; }
+  // Seoul's first steps: [finished, all].
+  firstCount() { this._roll(); return [Math.max(0, this.s.f - this.s.open.filter((e) => storyOf(e.id)?.first && e.st !== 2).length), FIRST.length]; }
   onChange(f) { this.listeners.push(f); }
   _emit() { this.listeners.forEach((f) => f()); }
 }
