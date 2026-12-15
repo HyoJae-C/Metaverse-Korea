@@ -83,7 +83,6 @@ export async function createTodayPeople(game) {
   let builtDay = null;
 
   const label = (p) => (getLanguage() === 'ko' ? p.name : `${p.name} ${p.roman}`);
-  const full = (p) => `${label(p)} · ${t('people.age', { n: p.age })}`;
   const heldKind = () => game.held()?.kind || null;
   // What a favour cost you comes back when you return (Yozi 2026-12-15):
   // the snack or drink you bought and handed over, the meal you were asked
@@ -557,9 +556,14 @@ export async function createTodayPeople(game) {
       rows.push(li);
     }
     const firsts = people.filter((p) => p.first), firstN = quest.firstCount();
-    if (firsts.length) rows.push(head(`🌱 ${t('people.first.title')} · ${firstN[0]}/${firstN[1]}`));
+    if (firsts.length) { // (a ribbon with how far along the first steps are)
+      const h = el('li', 'people-head first');
+      const bar = el('span', 'people-bar'); bar.append(el('i')); bar.firstChild.style.width = `${Math.round((firstN[0] / firstN[1]) * 100)}%`;
+      h.append(el('span', 'people-ribbon', `🌱 ${t('people.first.title')}`), bar, el('span', 'people-of', `${firstN[0]}/${firstN[1]}`));
+      rows.push(h);
+    }
     people.forEach((p, k) => {
-      if (!p.first && k > 0 && people[k - 1].first) rows.push(head('🔎 ' + t('people.title')));
+      if (!p.first && k > 0 && people[k - 1].first) { const h = head(''); h.append(el('span', 'people-ribbon', '🔎 ' + t('people.title'))); rows.push(h); }
       rows.push(row(p));
     });
     ul.replaceChildren(...rows);
@@ -567,15 +571,20 @@ export async function createTodayPeople(game) {
       const st = quest.state(p.i), task = quest.task(p.i);
       const li = el('li', st.st >= 2 ? 'done people-row' : 'people-row');
       const ready = st.st === 1 && quest.ready(p.i, heldKind());
-      li.append(el('span', 'tick', st.st === 3 ? '✕' : st.st === 2 ? '✓' : st.st === 0 ? '🔎' : ready ? '💬' : iconOf(task)));
+      // (the card's colour goes by their age, like the talk box's answers; its state by what is left to do)
+      li.classList.add(p.age < 14 ? 'kid' : p.age < 30 ? 'young' : p.age < 55 ? 'mid' : 'old', st.st === 0 ? 'new' : st.st === 3 ? 'quit' : ready ? 'ready' : st.st === 1 ? 'going' : 'over');
+      li.append(el('span', 'tick people-ava', st.st === 3 ? '✕' : st.st === 2 ? '✓' : st.st === 0 ? '🔎' : ready ? '💬' : iconOf(task)));
       const text = el('span', 'm-text');
-      text.append(el('b', '', full(p)));
+      const name = el('b', 'people-name', label(p));
+      name.append(el('span', 'people-age', t('people.age', { n: p.age })));
+      if (st.st === 1) { const dots = el('span', 'people-steps'); dots.append(el('i', quest.step(p.i) > 1 || ready ? 'on' : 'now'), el('i', quest.step(p.i) > 1 ? (ready ? 'on' : 'now') : '')); name.append(dots); }
+      text.append(name);
       const z = zoneOf(p.zone);
       const place = z ? localName(z.zone.name, getLanguage()) : '';
       const line = st.st === 0 ? t(`people.${p.story}.clue`, { place })
         : st.st === 3 ? t('people.quit.row') : st.st === 2 ? '' : ready ? '✓ ' + taskText(task, p) // (what they asked stays in view once it is done)
           : taskText(task, p) + (taskNeed(task) > 1 ? ` (${st.n}/${taskNeed(task)})` : '') + (task.t === 'bring' ? ' → ' + t('people.back', { name: label(p) }) : '');
-      if (line) text.append(el('small', '', line));
+      if (line) text.append(el('small', st.st === 0 ? 'people-clue' : st.st === 1 ? 'people-task' : '', line));
       if (ready) text.append(el('small', 'people-near', '💬 ' + t('people.back', { name: label(p) })));
       li.append(text);
       if (st.st >= 2 || !z) return li;
