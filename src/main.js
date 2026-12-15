@@ -4183,6 +4183,9 @@ const mapView = lazyPanel(async () => new (await import('./ui/map-view.js')).Map
     setGuide(g);
   },
   onTaxi: (dest) => rideTaxi(dest),
+  // 🚲 on the place card: guided there on your own bike (on it already: as you are)
+  onBike: (g) => { if (mode === 'store') leaveStore(); setGuide(g); if (!riding) setRiding(true); },
+  bikeSpeed: () => garage.speed(), // (the card's bike time: core/trip-times.js)
   noTaxi: () => taxiCantCome(), // why not, in words (inside a shop, or far from any road a car can use): the map says it
 }), { hide: () => {}, tick: () => {}, _guAt: undefined });
 

@@ -1910,8 +1910,11 @@ body:has(#gym-panel:not([hidden])) :is(#notice-pin, #action-btn, #action-menu) {
 .map-peek-text strong { font-size: 15px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .map-peek-text small { font-size: 13px; color: var(--ink-soft); font-weight: 700; }
 .map-peek-x { width: 32px; height: 32px; border-radius: 50%; background: #f3ecdc; color: var(--ink-soft); font-size: 14px; padding: 0; }
-.map-peek-btns { grid-column: 1 / -1; display: flex; gap: 8px; }
-.map-peek-btns button { flex: 1; min-height: 40px; border-radius: 12px; font: inherit; font-size: 14px; font-weight: 800; background: #fff; border: 2px solid #eadfcd; color: var(--ink); }
+.map-peek-btns { grid-column: 1 / -1; display: flex; gap: 6px; }
+.map-peek-btns button { flex: 1 1 0; min-width: 0; min-height: 46px; padding: 4px 2px; display: grid; place-content: center; gap: 1px; border-radius: 12px; font: inherit; font-size: 14px; font-weight: 800; background: #fff; border: 2px solid #eadfcd; color: var(--ink); }
+.map-peek-btns button[hidden] { display: none; }
+.map-peek-way { white-space: nowrap; }
+.map-peek-btns small { font-size: 12px; font-weight: 700; opacity: 0.75; white-space: nowrap; } /* (how long, then what it costs: core/trip-times.js) */
 .map-peek-btns .map-peek-go, .map-peek.taxi-first .map-peek-taxi { background: var(--accent); border-color: var(--accent); color: #fff; }
 .map-peek.taxi-first .map-peek-taxi { order: -1; }
 .map-peek.taxi-first .map-peek-go { background: #fff; border-color: #eadfcd; color: var(--ink); }
