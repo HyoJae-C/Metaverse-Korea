@@ -274,7 +274,7 @@ export class MapView {
     const card = this._peekCard();
     if (!card) return;
     card.hidden = !g;
-    if (!g) return;
+    if (!g) { this.root.classList.remove('map-peeking'); return; }
     const { me } = this.getPlayers();
     const far = Math.hypot(g.x - me.x, g.z - me.z);
     const where = placeArea(this, g.x, g.z, getLanguage());
@@ -282,6 +282,7 @@ export class MapView {
     card.querySelector('strong').textContent = g.label;
     card.querySelector('small').textContent = [where, far < 1000 ? `${Math.round(far)} m` : `${(far / 1000).toFixed(1)} km`].filter(Boolean).join(' · ');
     card.classList.toggle('taxi-first', !!this.taxi);
+    this.root.classList.toggle('map-peeking', !!g);
     // 🚇: when the place is far and by another station than the one near
     // you, the way to your station; getting off, the guide goes on to the
     // place (g.next, main.js). (Yozi 2026-12-15: not everyone wants to walk.)
@@ -297,11 +298,12 @@ export class MapView {
       const c = tripClock(tm.s);
       const clock = c.min == null ? t('map.tripSec', { n: c.sec }) : c.sec ? t('map.tripMinSec', { m: c.min, s: c.sec }) : t('map.tripMin', { n: c.min });
       const cost = tm.won ? `🪙 ${tm.won.toLocaleString()}` : t('map.tripFree');
-      const span = document.createElement('span'), small = document.createElement('small');
-      span.className = 'map-peek-way';
-      span.textContent = `${icon} ${clock}`;
+      const ic = document.createElement('span'), tm2 = document.createElement('b'), small = document.createElement('small');
+      ic.className = 'map-peek-way';
+      ic.textContent = icon;
+      tm2.textContent = clock;
       small.textContent = cost;
-      b.replaceChildren(span, small);
+      b.replaceChildren(ic, tm2, small);
       b.title = name;
       b.setAttribute('aria-label', `${name}: ${clock}, ${cost}`);
     };
@@ -313,6 +315,8 @@ export class MapView {
     if (document.activeElement === this.search) this.search.blur();
     this._setSearching(false);
     if (this.sheetOpen) this.setSheet(false);
+    // Phones: the card spans the map, so ◎ sits just above it (Yozi 2026-12-16).
+    this.root.style.setProperty('--peek-h', `${card.offsetHeight}px`);
     // Fit you and the place on screen (all of Seoul if it is far), the
     // place a little above the card.
     const W = this.canvas.width, H = this.canvas.height, dpr = this.dpr;
