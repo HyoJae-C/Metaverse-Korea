@@ -297,7 +297,7 @@ function standFor(s, r, zones, usedZones, far, crowd = usedZones) {
   const ang = r() * Math.PI * 2, dist = 12 + r() * 16;
   return [zone, [Math.round(Math.cos(ang) * dist * 10) / 10, Math.round(Math.sin(ang) * dist * 10) / 10]];
 }
-export const FIRST_PER_DAY = 2; // of Seoul's first steps (core/first-steps.js)
+export const FIRST_OPEN = 2; // of Seoul's first steps (core/first-steps.js) waiting at a time
 export const CLAIMS_PER_DAY = 6; // pays the guide hands over a day (the server's 'mission' rule)
 
 export const storyOf = (id) => STORIES.find((s) => s.id === id) || FIRST.find((s) => s.id === id);
@@ -323,7 +323,7 @@ export const taskNeed = (task) => task?.n || 1;
 //     stays. Giving up sends them to the back of the line. After the last
 //     story the line is shuffled anew (round 2), and a story added later
 //     goes to the front.
-//   Seoul's first steps (FIRST): the same order for everyone, FIRST_PER_DAY
+//   Seoul's first steps (FIRST): the same order for everyone, FIRST_OPEN
 //     at a time, each teaching one thing the city has.
 // s: { v: 2, seed, day, round, q: [story ids to come], f: how many FIRST
 //   were let in, open: [entry], due: [{ once, n }] pay waiting at the
@@ -361,6 +361,22 @@ export class TodayPeople {
     }
     return s;
   }
+  // Someone joins the open people, at a free spot of a zone that suits them.
+  // (the first steps' people, mostly in Seongsu, do not crowd the others out of it)
+  _letIn(story) {
+    const s = this.s;
+    const [z, off] = standFor(story, seededRandom('people-stand-' + s.seed + '-' + story.id + '-' + s.round), this.zones, new Set(s.open.map((e) => e.z)), this.far, new Set(s.open.filter((e) => !storyOf(e.id)?.first).map((e) => e.z)));
+    s.open.push({ id: story.id, r: s.round, z, off, st: 0, n: 0 });
+  }
+  // Seoul's first steps: FIRST_OPEN of them wait at a time, and the next
+  // comes as soon as one is finished (Yozi 2026-12-15: "no need for only
+  // two a day"), at the end of the list so nobody's place in it moves.
+  _firsts() {
+    const s = this.s, waiting = () => s.open.filter((e) => storyOf(e.id)?.first && e.st !== 2).length;
+    let n = 0;
+    while (waiting() < FIRST_OPEN && s.f < FIRST.length) { this._letIn(FIRST[s.f++]); n++; }
+    return n;
+  }
   _roll() {
     const day = this.today();
     if (this.s.v !== 2 || !Array.isArray(this.s.open)) { this.s = this._fromDates(this.s, day); this.list = null; }
@@ -377,11 +393,9 @@ export class TodayPeople {
         stay.push(e.st === 3 ? { id: e.id, r: e.r, z: e.z, off: e.off, st: 0, n: 0 } : e);
       }
       s.open = stay;
-      const used = () => new Set(s.open.map((e) => e.z));
-      // (the first steps' people, mostly in Seongsu, do not crowd the others out of it)
-      const letIn = (story) => { const [z, off] = standFor(story, seededRandom('people-stand-' + s.seed + '-' + story.id + '-' + s.round), this.zones, used(), this.far, new Set(s.open.filter((e) => !storyOf(e.id)?.first).map((e) => e.z))); s.open.push({ id: story.id, r: s.round, z, off, st: 0, n: 0 }); };
+      const letIn = (story) => this._letIn(story);
       const count = (first) => s.open.filter((e) => !!storyOf(e.id)?.first === first).length;
-      while (count(true) < FIRST_PER_DAY && s.f < FIRST.length) letIn(FIRST[s.f++]);
+      this._firsts();
       // The line: at first every story, shuffled for this player; a story
       // added to the game since goes to the front; when the line is empty a
       // new round starts, shuffled anew.
@@ -554,11 +568,13 @@ export class TodayPeople {
     const e = this.s.open[i], s = this.s;
     if (e.old != null) this.wallet.add(coins, { k: 'ledger.mission' }, { r: 'mission', once: 'people:' + s.day + ':' + e.old }); // (met before the line: paid as that day's)
     else if (storyOf(e.id)?.first) {
-      if (s.paid?.day !== s.day) s.paid = { day: s.day, n: 0 };
-      s.paid.n++;
-      this.wallet.add(coins, { k: 'ledger.mission' }, { r: 'mission', once: 'people:first:' + e.id });
+      // (a guide to the game, not a daily mission, Yozi 2026-12-15: paid on the spot every time,
+      // under its own server rule 'first', each person once per account, outside the day's six pays)
+      this.wallet.add(coins, { k: 'ledger.mission' }, { r: 'first', once: 'people:first:' + e.id });
+      if (this._firsts()) this.list = null; // the next one comes right away
     } else { (s.due ||= []).push({ once: 'people:' + e.id + ':' + e.r, n: coins }); (s.got ||= []).push(e.id); }
     this._write();
+    this._emit();
     return coins;
   }
 

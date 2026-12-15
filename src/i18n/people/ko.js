@@ -2151,6 +2151,7 @@ export default {
   'people.quit.row': '오늘은 포기했어요',
   'people.quit.again': '오늘은 여기까지예요. 다음에 또 봐요!',
   'people.first.title': '서울 첫걸음',
+  'people.first.next': '🌱 서울 첫걸음: 다음 사람이 기다려요',
   'people.due': '받을 보상 {n}개 · 🪙 {coins}',
   'people.due.how': '성수 광장 안내원이 맡아 두고 있어요. 아무 날이나 받으면 돼요.',
   'people.due.guide': '광장 안내원',

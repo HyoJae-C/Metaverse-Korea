@@ -1171,6 +1171,7 @@ export default {
   'people.quit.row': 'Hari ini menyerah',
   'people.quit.again': 'Cukup untuk hari ini. Sampai jumpa lain hari!',
   'people.first.title': 'Langkah pertama di Seoul',
+  'people.first.next': '🌱 Langkah Pertama di Seoul: orang berikutnya menunggu',
   'people.due': '{n} hadiah menunggu · 🪙 {coins}',
   'people.due.how': 'Pemandu di Alun-alun Seongsu menyimpannya. Ambil kapan saja.',
   'people.due.guide': 'pemandu alun-alun',

@@ -1171,6 +1171,7 @@ export default {
   'people.quit.row': 'استسلمت اليوم',
   'people.quit.again': 'هذا كل شيء اليوم. نلتقي في يوم آخر!',
   'people.first.title': 'خطواتك الأولى في سيول',
+  'people.first.next': '🌱 الخطوات الأولى في سيول: الشخص التالي بانتظارك',
   'people.due': '{n} مكافآت بانتظارك · 🪙 {coins}',
   'people.due.how': 'مرشد ساحة سونغسو يحتفظ بها لك. استلمها في أي يوم.',
   'people.due.guide': 'مرشد الساحة',

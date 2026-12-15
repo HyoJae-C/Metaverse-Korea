@@ -1171,6 +1171,7 @@ export default {
   'people.quit.row': 'Você desistiu por hoje',
   'people.quit.again': 'Por hoje é só. Até outro dia!',
   'people.first.title': 'Primeiros passos em Seul',
+  'people.first.next': '🌱 Primeiros passos em Seul: a próxima pessoa está esperando',
   'people.due': '{n} pagamentos esperando · 🪙 {coins}',
   'people.due.how': 'O guia da praça de Seongsu guarda para você. Pegue quando quiser.',
   'people.due.guide': 'o guia da praça',

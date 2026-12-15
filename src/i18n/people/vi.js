@@ -1171,6 +1171,7 @@ export default {
   'people.quit.row': 'Hôm nay đã bỏ cuộc',
   'people.quit.again': 'Hôm nay đến đây thôi. Hẹn gặp hôm khác!',
   'people.first.title': 'Bước đầu ở Seoul',
+  'people.first.next': '🌱 Bước đầu ở Seoul: người tiếp theo đang đợi',
   'people.due': '{n} phần thưởng đang chờ · 🪙 {coins}',
   'people.due.how': 'Hướng dẫn viên ở Quảng trường Seongsu giữ giúp bạn. Nhận ngày nào cũng được.',
   'people.due.guide': 'hướng dẫn viên quảng trường',
