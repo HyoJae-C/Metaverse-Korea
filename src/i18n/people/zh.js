@@ -2151,6 +2151,7 @@ export default {
   'people.quit.row': '今天放弃了',
   'people.quit.again': '今天就到这里，下次再见！',
   'people.first.title': '首尔第一步',
+  'people.first.next': '🌱 首尔第一步：下一个人在等你',
   'people.due': '待领取的奖励 {n}份 · 🪙 {coins}',
   'people.due.how': '圣水广场的向导替你保管着，哪天来领都行。',
   'people.due.guide': '广场向导',

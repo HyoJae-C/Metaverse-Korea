@@ -368,8 +368,10 @@ export async function createTodayPeople(game) {
           const held = heldKind();
           handOver(p, task);
           const guide = quest.atGuide(p.i); // (today's people leave their pay with the square guide)
+          const before = quest.people.length;
           const coins = quest.finish(p.i, f, held);
           if (!coins) return;
+          if (quest.people.length > before) setTimeout(() => game.toast(t('people.first.next')), 2600); // (the next first step came in)
           if (task.t === 'bring') game.takeHeld(); // they take the snack or the drink
           show(p, t(`${id}.e${A}${f}`), [[close[0](), close[1], 'primary']], guide ? `🎁 ${t('people.atGuide', { n: coins.toLocaleString() })}${backNote()}` : `+${coins.toLocaleString()} 🪙${backNote()}`);
           game.toast(guide ? t('people.atGuide', { n: coins.toLocaleString() }) : t('people.thanks', { name: label(p), n: coins.toLocaleString() }));
@@ -541,7 +543,8 @@ export async function createTodayPeople(game) {
 
   // One row of the 📅 panel's list for each person.
   function renderList(ul, sub, count) {
-    const people = quest.people;
+    // (the first steps first; those finished today only count in the bar)
+    const everyone = quest.people, people = [...everyone.filter((p) => p.first && !quest.done(p.i)), ...everyone.filter((p) => !p.first)];
     const head = (text, cls = '') => el('li', 'people-head ' + cls, text);
     const rows = [];
     // Pay waiting at the square guide: one row, with the way there.
@@ -609,7 +612,8 @@ export async function createTodayPeople(game) {
       return li;
     }
     sub.textContent = quest.allDone() ? t('people.allDone') : `${t('people.sub')} ${t('people.pay', { n: `${PEOPLE_PAY_MIN.toLocaleString()}~${PEOPLE_PAY.toLocaleString()}` })}`;
-    count.textContent = `${quest.doneCount()}/${people.length}`;
+    const daily = everyone.filter((p) => !p.first);
+    count.textContent = `${daily.filter((p) => quest.done(p.i)).length}/${daily.length}`;
   }
 
   onLanguageChange(() => { loadWords(getLanguage()).then(() => { refreshTags(); game.refresh(); }); });
@@ -628,7 +632,8 @@ export async function createTodayPeople(game) {
     // Every frame on the street: p is where you are.
     update(p, dt, camera, w, h) {
       const people = quest.people;
-      if (builtDay !== people.day) { clearNpcs(); builtDay = people.day; hideTalk(); }
+      // (a first step finished lets the next one in at the end of the list: nobody else moves, and the goodbye stays up)
+      if (builtDay !== people.day) { if (!builtDay || !people.day.startsWith(builtDay + ',')) { clearNpcs(); hideTalk(); } builtDay = people.day; }
       for (const person of people) {
         const spot = spotOf(person);
         if (!spot) continue;

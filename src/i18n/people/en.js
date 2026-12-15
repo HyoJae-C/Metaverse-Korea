@@ -2154,6 +2154,7 @@ export default {
   'people.quit.row': 'Given up for today',
   'people.quit.again': 'That’s it for today. See you another day!',
   'people.first.title': 'Seoul’s first steps',
+  'people.first.next': '🌱 Seoul First Steps: the next person is waiting',
   'people.due': '{n} pay waiting · 🪙 {coins}',
   'people.due.how': 'The guide on Seongsu Square keeps it for you. Collect any day.',
   'people.due.guide': 'the square guide',

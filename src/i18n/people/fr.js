@@ -1171,6 +1171,7 @@ export default {
   'people.quit.row': 'Abandonné pour aujourd’hui',
   'people.quit.again': 'C’est tout pour aujourd’hui. À un autre jour !',
   'people.first.title': 'Premiers pas à Séoul',
+  'people.first.next': '🌱 Premiers pas à Séoul : la personne suivante vous attend',
   'people.due': '{n} récompenses en attente · 🪙 {coins}',
   'people.due.how': 'Le guide de la place de Seongsu les garde pour vous. Passez quand vous voulez.',
   'people.due.guide': 'le guide de la place',

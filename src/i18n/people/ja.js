@@ -2151,6 +2151,7 @@ export default {
   'people.quit.row': '今日はあきらめました',
   'people.quit.again': '今日はここまでです。また今度！',
   'people.first.title': 'ソウルはじめの一歩',
+  'people.first.next': '🌱 ソウルはじめの一歩：次の人が待っています',
   'people.due': '受け取れる報酬 {n}件 · 🪙 {coins}',
   'people.due.how': '聖水広場の案内員が預かっています。いつ受け取ってもOK。',
   'people.due.guide': '広場の案内員',

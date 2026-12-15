@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { OUTFITS, outfitsFor } from '../src/core/today-people.js';
-import { AGES, CLAIMS_PER_DAY, EXPENSE_MAX, FAMOUS, FIRST, FIRST_PER_DAY, GIVEN, fixedPeople, PEOPLE_PAY, PEOPLE_PAY_MIN, PEOPLE_PER_DAY, STORIES, SURNAMES, TodayPeople, nameFor, payFor, peopleFor, taskNeed } from '../src/core/today-people.js';
+import { AGES, CLAIMS_PER_DAY, EXPENSE_MAX, FAMOUS, FIRST, FIRST_OPEN, GIVEN, fixedPeople, PEOPLE_PAY, PEOPLE_PAY_MIN, PEOPLE_PER_DAY, STORIES, SURNAMES, TodayPeople, nameFor, payFor, peopleFor, taskNeed } from '../src/core/today-people.js';
 import { seededRandom } from '../src/core/geom.js';
 import { HAIR_STYLES, MODELS, PALETTES, sanitizeLook } from '../src/data/appearance.js';
 
@@ -231,13 +231,13 @@ test('the same person always: a fixed name, age and look for each story, no name
   assert.equal(a.people[0].name, b.people[0].name);
 });
 
-test("Seoul's first steps: the same order for everyone, two a day, paid by the person, never lost", () => {
+test("Seoul's first steps: the same order for everyone, one after another, paid by the person, never lost", () => {
   const w = wallet(), st = store();
   let day = '2026-12-15';
   const q = new TodayPeople(w, ZONES.concat(['A-5', 'A-6']), () => day, st);
   const firsts = () => q.people.filter((p) => p.first);
-  assert.deepEqual(firsts().map((p) => p.story), FIRST.slice(0, FIRST_PER_DAY).map((s) => s.id));
-  assert.equal(q.people.length, FIRST_PER_DAY + PEOPLE_PER_DAY);
+  assert.deepEqual(firsts().map((p) => p.story), FIRST.slice(0, FIRST_OPEN).map((s) => s.id));
+  assert.equal(q.people.length, FIRST_OPEN + PEOPLE_PER_DAY);
   assert.equal(q.people[0].zone, FIRST[0].at);
   assert.deepEqual(q.firstCount(), [0, FIRST.length]);
   const p = firsts()[0], s = FIRST[0];
@@ -250,8 +250,23 @@ test("Seoul's first steps: the same order for everyone, two a day, paid by the p
   assert.equal(w.coins, pay, 'paid at once');
   assert.deepEqual(w.ops[0], { r: 'mission', once: 'people:first:' + s.id });
   assert.deepEqual(q.firstCount(), [1, FIRST.length]);
+  // The next one comes at once, at the end of the list: nobody's place moves.
+  const waiting = () => firsts().filter((x) => !q.done(x.i)).map((x) => x.story);
+  assert.deepEqual(waiting(), [FIRST[1].id, FIRST[2].id], 'no waiting for tomorrow');
+  assert.equal(q.people[q.people.length - 1].story, FIRST[2].id);
+  assert.equal(q.people[p.i].story, s.id);
+  // One after another, the same day: the day's six pays on the spot, the rest wait with the square guide.
+  const go = (x) => { const f = FIRST.find((k) => k.id === x.story); q.answer(x.i, 0); doIt(q, x, f.tasks[0]); q.answer2(x.i, 0, f.tasks[0].k); doIt(q, x, f.tasks2[0][0]); const g = q.atGuide(x.i); const n = q.finish(x.i, 0, f.tasks2[0][0].k); assert.ok(n > 0, x.story); return g; };
+  const at = [];
+  for (let k = 1; k < 9; k++) at.push(go(firsts().find((x) => x.story === FIRST[k].id)));
+  assert.deepEqual(at, [false, false, false, false, false, true, true, true]);
+  assert.equal(w.ops.length, CLAIMS_PER_DAY);
+  assert.equal(q.due.length, 3);
+  assert.deepEqual(q.firstCount(), [9, FIRST.length]);
+  assert.equal(q.collect().n, 0, 'today is used up');
   day = '2026-12-25';
-  assert.deepEqual(firsts().map((x) => x.story), [FIRST[1].id, FIRST[2].id], 'the unmet one stays, one more comes');
+  assert.equal(q.collect().n, 3, 'the guide hands the rest over another day');
+  assert.deepEqual(firsts().map((x) => x.story), [FIRST[9].id, FIRST[10].id], 'those finished are gone, the two waiting stay');
 });
 
 test('a save from before the line: today\'s three keep their place and progress', () => {
@@ -274,7 +289,7 @@ test('pay goes by how hard the two favours are, never over the server\'s most', 
     const n = payFor(t1, t2);
     assert.ok(n >= PEOPLE_PAY_MIN && n <= PEOPLE_PAY, s.id);
   }
-  assert.ok(PEOPLE_PAY <= 45000 && FIRST_PER_DAY + PEOPLE_PER_DAY <= CLAIMS_PER_DAY && CLAIMS_PER_DAY <= 6, "the server's rule 'mission': 45,000 at most, 6 a day (supabase/069)");
+  assert.ok(PEOPLE_PAY <= 45000 && FIRST_OPEN + PEOPLE_PER_DAY <= CLAIMS_PER_DAY && CLAIMS_PER_DAY <= 6, "the server's rule 'mission': 45,000 at most, 6 a day (supabase/069)");
 });
 
 test('a visit counts only in the right kind of shop or the very shop, a delivery is a shift', () => {

@@ -1171,6 +1171,7 @@ export default {
   'people.quit.row': 'วันนี้ยอมแพ้แล้ว',
   'people.quit.again': 'วันนี้พอแค่นี้ ไว้เจอกันวันอื่นนะ!',
   'people.first.title': 'ก้าวแรกในโซล',
+  'people.first.next': '🌱 ก้าวแรกในโซล: คนถัดไปกำลังรออยู่',
   'people.due': 'รางวัลรอรับ {n} รายการ · 🪙 {coins}',
   'people.due.how': 'ไกด์ที่ลานซองซูเก็บไว้ให้ มารับวันไหนก็ได้',
   'people.due.guide': 'ไกด์ที่ลาน',
