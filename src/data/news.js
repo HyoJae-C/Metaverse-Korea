@@ -7,7 +7,7 @@
 export const NEWS = [
   { d: '2026-12-15', e: '🌱', t: {
     en: "Seoul First Steps: new people teach the city. Nobody leaves at midnight; the square guide keeps your pay",
-    ko: "「서울 첫걸음」 시작: 새 사람들이 서울을 하나씩 알려 줘요. 이제 날이 바뀌어도 사람이 안 사라지고, 보상은 성수 광장 안내원이 맡아 둬요",
+    ko: "「서울 첫걸음」 시작: 서울 곳곳의 41명이 할 거리를 하나씩 알려 줘요. 이제 날이 바뀌어도 사람이 안 사라지고, 보상은 성수 광장 안내원이 맡아 둬요",
     ja: "「ソウルはじめの一歩」スタート：日付が変わっても人は消えません。ごほうびは聖水広場の案内員が預かります",
     zh: "「首尔第一步」开始：过了零点人也不会消失，奖励由圣水广场的向导保管",
     es: "Primeros pasos en Seúl: ya nadie se va a medianoche y el guía de la plaza guarda tu paga",

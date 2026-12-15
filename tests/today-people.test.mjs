@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { OUTFITS, outfitsFor } from '../src/core/today-people.js';
@@ -83,10 +84,12 @@ test('every story has three favours and all its words (four languages; the rest 
     }
   }
   // Seoul's first steps: their favours are theirs whatever you answer, so fewer lines.
+  const REAL_ZONES = JSON.parse(readFileSync(new URL('../public/regions/another-seoul/zones.json', import.meta.url), 'utf8')).zones.map((z) => z.id);
+  assert.ok(new Set(FIRST.map((x) => x.at[0])).size >= 8, 'the first steps lead all over Seoul, not only Seongsu');
   for (const s of FIRST) {
     for (const k of ['clue', 'trait', 'q', 'a0', 'a1', 'a2', 'r0', 'r1', 'r2', 'q2', 'b0', 'b1', 'b2', 's0', 's1', 's2', 'done', 'f0', 'f1', 'f2', 'e0', 'e1', 'e2']) for (const l of ['en', 'ko', 'ja', 'zh']) assert.ok(packs[l][`people.${s.id}.${k}`], `${l} ${s.id} ${k}`);
     assert.match(packs.en[`people.${s.id}.clue`], /\{place\}/);
-    assert.ok(ZONES.concat(['A-5', 'A-6']).includes(s.at), s.id);
+    assert.ok(REAL_ZONES.includes(s.at), s.id); // (a meeting zone of the map)
     for (const task of [s.tasks[0], s.tasks2[0][0]]) {
       const key = task.t === 'bring' ? 'people.task.bring.' + task.k : task.t === 'visit' ? 'people.task.visit.' + (task.s ? 'store' : task.c) : task.t === 'with' ? 'people.task.with.' + task.w : 'people.task.' + task.t;
       assert.ok(packs.en[key], key);
