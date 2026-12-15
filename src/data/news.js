@@ -5,6 +5,19 @@
 // language (繁體中文 is made from zh; a language left out reads the English).
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
+  { d: '2026-12-15', e: '🌱', t: {
+    en: "Seoul First Steps: new people teach the city. Nobody leaves at midnight; the square guide keeps your pay",
+    ko: "「서울 첫걸음」 시작: 새 사람들이 서울을 하나씩 알려 줘요. 이제 날이 바뀌어도 사람이 안 사라지고, 보상은 성수 광장 안내원이 맡아 둬요",
+    ja: "「ソウルはじめの一歩」スタート：日付が変わっても人は消えません。ごほうびは聖水広場の案内員が預かります",
+    zh: "「首尔第一步」开始：过了零点人也不会消失，奖励由圣水广场的向导保管",
+    es: "Primeros pasos en Seúl: ya nadie se va a medianoche y el guía de la plaza guarda tu paga",
+    fr: "Premiers pas à Séoul : plus personne ne part à minuit, le guide de la place garde votre paie",
+    pt: "Primeiros passos em Seul: ninguém some à meia-noite e o guia da praça guarda seu pagamento",
+    id: "Langkah Pertama di Seoul: tak ada yang hilang tengah malam, pemandu alun-alun menyimpan upahmu",
+    th: "ก้าวแรกในโซล: ข้ามวันแล้วคนก็ไม่หายไป ไกด์ที่ลานซองซูเก็บรางวัลไว้ให้",
+    vi: "Bước đầu ở Seoul: qua nửa đêm không ai biến mất, hướng dẫn viên quảng trường giữ thưởng cho bạn",
+    ar: "الخطوات الأولى في سيول: لا أحد يختفي عند منتصف الليل، ومرشد الساحة يحتفظ بمكافأتك",
+  } },
   { d: '2026-12-15', e: '🔎', t: {
     en: "New daily missions: Today's People. Find three people from clues, pick a funny answer, do a favour",
     ko: "일일 미션이 「오늘의 사람 찾기」로 바뀌었어요: 단서로 세 명을 찾고, 엉뚱한 대답을 고르고, 작은 부탁 들어주기",
@@ -147,18 +160,5 @@ export const NEWS = [
     vi: "Vuốt ve và trò của thú cưng gộp vào một nút, mèo lăn trên sàn chứ không xuyên sàn",
     pt: "Carinho e truques do pet num só botão, e o gato rola sobre o chão, não dentro dele",
     ar: "المداعبة وحيل حيوانك الأليف الآن في زر واحد، والقطة تتدحرج فوق الأرض لا داخلها",
-  } },
-  { d: '2026-12-11', e: '☀️', t: {
-    en: "Longer days in Seoul: a game day is now 4 hours, with the same 1-hour night. Lantern parade at 19:10 KST",
-    ko: "서울의 낮이 길어졌어요: 게임 속 하루가 4시간, 밤은 그대로 1시간이에요. 연등행렬은 한국시간 19:10에 시작해요",
-    ja: "ソウルの昼が長くなりました：ゲームの1日は4時間、夜は1時間のまま。燃灯行列は韓国時間19:10から",
-    zh: "首尔的白天变长了：游戏里一天现在是4小时，夜晚还是1小时。燃灯游行改在韩国时间19:10开始",
-    es: "Días más largos en Seúl: el día del juego dura 4 horas, la noche sigue en 1 hora. Faroles a las 19:10 (Corea)",
-    fr: "Journées plus longues à Séoul : 4 heures par jour de jeu, toujours 1 h de nuit. Lanternes à 19 h 10 (Corée)",
-    id: "Siang di Seoul lebih panjang: sehari di game kini 4 jam, malam tetap 1 jam. Parade lentera 19:10 waktu Korea",
-    th: "กลางวันในโซลยาวขึ้น: หนึ่งวันในเกมตอนนี้ยาว 4 ชั่วโมง กลางคืนยังคง 1 ชั่วโมง ขบวนแห่โคมเริ่ม 19:10 เวลาเกาหลี",
-    vi: "Ngày ở Seoul dài hơn: một ngày trong game là 4 tiếng, đêm vẫn 1 tiếng. Diễu hành đèn lồng lúc 19:10 giờ Hàn",
-    pt: "Dias mais longos em Seul: o dia do jogo tem 4 horas, a noite segue com 1 hora. Lanternas às 19:10 (Coreia)",
-    ar: "نهار أطول في سيول: يوم اللعبة 4 ساعات والليل ساعة واحدة كما هو. موكب الفوانيس 19:10 بتوقيت كوريا",
   } },
 ];

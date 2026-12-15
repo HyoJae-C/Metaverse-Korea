@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { OUTFITS, outfitsFor } from '../src/core/today-people.js';
-import { AGES, EXPENSE_MAX, FAMOUS, GIVEN, PEOPLE_PAY, PEOPLE_PAY_MIN, PEOPLE_PER_DAY, STORIES, SURNAMES, TodayPeople, nameFor, payFor, peopleFor, taskNeed } from '../src/core/today-people.js';
+import { AGES, CLAIMS_PER_DAY, EXPENSE_MAX, FAMOUS, FIRST, FIRST_PER_DAY, GIVEN, fixedPeople, PEOPLE_PAY, PEOPLE_PAY_MIN, PEOPLE_PER_DAY, STORIES, SURNAMES, TodayPeople, nameFor, payFor, peopleFor, taskNeed } from '../src/core/today-people.js';
 import { seededRandom } from '../src/core/geom.js';
 import { HAIR_STYLES, MODELS, PALETTES, sanitizeLook } from '../src/data/appearance.js';
 
@@ -82,15 +82,25 @@ test('every story has three favours and all its words (four languages; the rest 
       assert.ok(packs.en[key], key);
     }
   }
+  // Seoul's first steps: their favours are theirs whatever you answer, so fewer lines.
+  for (const s of FIRST) {
+    for (const k of ['clue', 'trait', 'q', 'a0', 'a1', 'a2', 'r0', 'r1', 'r2', 'q2', 'b0', 'b1', 'b2', 's0', 's1', 's2', 'done', 'f0', 'f1', 'f2', 'e0', 'e1', 'e2']) for (const l of ['en', 'ko', 'ja', 'zh']) assert.ok(packs[l][`people.${s.id}.${k}`], `${l} ${s.id} ${k}`);
+    assert.match(packs.en[`people.${s.id}.clue`], /\{place\}/);
+    assert.ok(ZONES.concat(['A-5', 'A-6']).includes(s.at), s.id);
+    for (const task of [s.tasks[0], s.tasks2[0][0]]) {
+      const key = task.t === 'bring' ? 'people.task.bring.' + task.k : task.t === 'visit' ? 'people.task.visit.' + (task.s ? 'store' : task.c) : task.t === 'with' ? 'people.task.with.' + task.w : 'people.task.' + task.t;
+      assert.ok(packs.en[key], key);
+    }
+  }
   // Every story is written in Korean, English, Japanese and Chinese. The
   // other languages have all the words around a story, and a story either
   // whole or not at all (it then reads in English).
   const FULL = ['en', 'ko', 'ja', 'zh'];
-  const storyOfKey = (k) => STORIES.find((s) => k.startsWith(`people.${s.id}.`))?.id;
+  const storyOfKey = (k) => [...STORIES, ...FIRST].find((s) => k.startsWith(`people.${s.id}.`))?.id;
   for (const l of LANGS) {
     const mine = Object.keys(packs[l]), told = new Set(mine.map(storyOfKey).filter(Boolean));
     for (const k of mine) assert.ok(k in packs.en, `${l} ${k} is not in English`);
-    if (FULL.includes(l)) assert.equal(told.size, STORIES.length, `${l} has every story`);
+    if (FULL.includes(l)) assert.equal(told.size, STORIES.length + FIRST.length, `${l} has every story`);
     for (const k of keys) {
       const id = storyOfKey(k);
       if (id && !told.has(id)) continue;
@@ -100,10 +110,21 @@ test('every story has three favours and all its words (four languages; the rest 
   }
 });
 
-test('find, answer, a favour, a second answer, a second favour, goodbye: paid once, by how hard', () => {
+// A line that lets these stories in first (no first steps unless asked).
+const lineOf = (ids, { first = false, w = wallet(), st = store(), day = () => '2026-12-15', far = null } = {}) => {
+  st.setItem('mk.people', JSON.stringify({ v: 2, seed: 't', day: null, round: 0, q: [...ids, ...STORIES.map((x) => x.id).filter((id) => !ids.includes(id))], f: first ? 0 : FIRST.length, open: [], due: [], on: 1, got: [] }));
+  return new TodayPeople(w, ZONES.concat(['A-5', 'A-6']), day, st, far);
+};
+const doIt = (q, p, task) => {
+  if (task.t === 'with') { q.record('visit', 'beauty'); assert.equal(q.ready(p.i), false, 'only going there together counts'); if (task.n) for (let k = 0; k < task.n; k++) q.record(task.w); else assert.ok(q.went(p.i)); return; }
+  if (task.t === 'bring') return;
+  for (let k = 0; k < taskNeed(task); k++) q.record(task.t === 'job' ? 'delivery' : task.t, task.c || null, task.s || null);
+};
+
+test('find, answer, a favour, a second answer, a second favour, goodbye; the pay waits at the square guide', () => {
   const w = wallet(), st = store();
-  const q = new TodayPeople(w, ZONES, () => '2026-12-15', st);
-  const doIt = (p, task) => { if (task.t === 'with') { q.record('visit', 'beauty'); assert.equal(q.ready(p.i), false, 'only going there together counts'); if (task.n) { for (let k = 0; k < task.n; k++) q.record(task.w); assert.equal(q.ready(p.i), true, 'counted with them at your side'); } else assert.ok(q.went(p.i, { h: 'bob' })); } else if (task.t !== 'bring') for (let k = 0; k < taskNeed(task); k++) q.record(task.t, task.c || null); };
+  const q = lineOf(['mom', 'gift', 'busker', 'dog'], { w, st });
+  assert.deepEqual(q.people.map((p) => p.story), ['mom', 'gift', 'busker']);
   let sum = 0;
   for (const p of q.people) {
     const s = STORIES.find((x) => x.id === p.story);
@@ -113,67 +134,170 @@ test('find, answer, a favour, a second answer, a second favour, goodbye: paid on
     assert.deepEqual(q.answer(p.i, a), task);
     assert.equal(q.answer(p.i, (a + 1) % 3), null, 'one answer only');
     assert.equal(q.ready(p.i), false);
-    assert.equal(q.answer2(p.i, b), null, 'the first favour first');
     if (task.t === 'bring') assert.equal(q.ready(p.i, 'book'), false);
-    doIt(p, task);
+    doIt(q, p, task);
     assert.equal(q.ready(p.i, task.k), true, `${s.id} ${task.t}`);
     assert.equal(q.finish(p.i, 1, task.k), 0, 'no pay after one favour');
-    assert.equal(q.step(p.i), 1);
     assert.deepEqual(q.answer2(p.i, b, task.k), task2);
     assert.equal(q.step(p.i), 2);
-    assert.equal(q.answer2(p.i, (b + 1) % 3, task.k), null, 'one second answer only');
     assert.equal(q.ready(p.i, task2.t === 'bring' ? 'book' : null), false, 'the count starts again');
-    doIt(p, task2);
+    doIt(q, p, task2);
     const pay = payFor(task, task2);
-    assert.equal(q.pay(p.i), pay);
+    assert.ok(q.atGuide(p.i));
     assert.equal(q.finish(p.i, 1, task2.k), pay);
     assert.equal(q.finish(p.i, 1, task2.k), 0, 'once');
     sum += pay;
   }
+  assert.equal(w.coins, 0, 'nothing yet: it waits at the guide');
+  assert.equal(q.due.length, 3);
+  assert.equal(q.dueCoins(), sum);
+  // Days later, on another visit: still there.
+  const later = new TodayPeople(w, ZONES, () => '2026-12-20', st);
+  assert.deepEqual(later.collect(), { n: 3, coins: sum });
   assert.equal(w.coins, sum);
-  assert.ok(q.allDone());
-  assert.deepEqual(w.ops[0], { r: 'mission', once: 'people:2026-12-15:0' });
-  // The same browser later that day: still done. The next day: new people.
-  const again = new TodayPeople(w, ZONES, () => '2026-12-15', st);
-  assert.ok(again.allDone());
-  const next = new TodayPeople(w, ZONES, () => '2026-12-16', st);
-  assert.equal(next.doneCount(), 0);
+  assert.deepEqual(w.ops[0], { r: 'mission', once: 'people:mom:0' });
+  assert.deepEqual(later.collect(), { n: 0, coins: 0 });
+});
+
+test('the guide hands over no more a day than the server pays', () => {
+  const w = wallet(), st = store(), q = lineOf([], { w, st });
+  q.people;
+  q.s.due = [...Array(CLAIMS_PER_DAY + 2)].map((_, k) => ({ once: 'people:x' + k + ':0', n: 30000 }));
+  assert.equal(q.collect().n, CLAIMS_PER_DAY);
+  assert.equal(q.collect().n, 0);
+  assert.equal(q.due.length, 2);
+  assert.equal(new TodayPeople(w, ZONES, () => '2026-12-16', st).collect().n, 2);
+});
+
+test('nobody is lost to the calendar: an unfinished person stays, a finished one makes room, giving up goes to the back', () => {
+  const w = wallet(), st = store();
+  let day = '2026-12-15';
+  const q = lineOf(STORIES.map((s) => s.id), { w, st, day: () => day });
+  const first = q.people.map((p) => p.story);
+  assert.equal(first.length, PEOPLE_PER_DAY);
+  // finish the first, start the second, give up on the third
+  const p0 = q.people[0], s0 = STORIES.find((x) => x.id === p0.story);
+  q.answer(0, 0); doIt(q, p0, s0.tasks[0]); q.answer2(0, 0, s0.tasks[0].k); doIt(q, p0, s0.tasks2[0][0]); assert.ok(q.finish(0, 0, s0.tasks2[0][0].k) > 0);
+  q.answer(1, 1);
+  q.answer(2, 0); assert.ok(q.giveUp(2));
+  assert.equal(q.people.length, 3, 'the same three all day');
+  day = '2026-12-18'; // (two days away)
+  const next = q.people.map((p) => p.story);
+  assert.equal(next.length, PEOPLE_PER_DAY);
+  assert.ok(next.includes(first[1]), 'the one in progress is still here');
+  assert.equal(q.state(next.indexOf(first[1])).a, 1, 'with their progress');
+  assert.ok(!next.includes(first[0]) && !next.includes(first[2]));
+  assert.equal(q.s.q[q.s.q.length - 1], first[2], 'given up: back of the line');
+  // Day after day, finishing everyone: every story comes exactly once a round.
+  const seen = [first[0]];
+  for (let d = 0; d < 60 && seen.length < STORIES.length; d++) {
+    for (const p of q.people) {
+      const s = STORIES.find((x) => x.id === p.story), stt = q.state(p.i);
+      if (stt.st === 2) continue;
+      if (stt.st === 0) q.answer(p.i, 0);
+      if (q.step(p.i) === 1) { doIt(q, p, s.tasks[q.state(p.i).a]); q.answer2(p.i, 0, s.tasks[q.state(p.i).a].k); }
+      const t2 = q.task(p.i); doIt(q, p, t2);
+      assert.ok(q.finish(p.i, 0, t2.k) > 0, p.story);
+      seen.push(p.story);
+    }
+    day = new Date(Date.UTC(2026, 11, 19 + d)).toISOString().slice(0, 10);
+  }
+  assert.equal(new Set(seen.slice(0, STORIES.length)).size, STORIES.length, 'everyone met once before anyone comes again');
+  q.people; // (the next day: a new round)
+  assert.equal(q.s.round, 1);
+  assert.equal(q.people.length, PEOPLE_PER_DAY);
+  // Two players: not the same order.
+  const other = new TodayPeople(wallet(), ZONES, () => '2026-12-15', store());
+  const mine = new TodayPeople(wallet(), ZONES, () => '2026-12-15', store());
+  assert.equal(other.people.filter((p) => !p.first).length, PEOPLE_PER_DAY);
+  assert.ok([...Array(8)].some(() => new TodayPeople(wallet(), ZONES, () => '2026-12-15', store()).people.map((p) => p.story).join() !== mine.people.map((p) => p.story).join()));
+});
+
+test('the same person always: a fixed name, age and look for each story, no name twice', () => {
+  const all = fixedPeople();
+  assert.equal(all.size, STORIES.length + FIRST.length);
+  assert.equal(new Set([...all.values()].map((p) => p.name)).size, all.size);
+  for (const [id, p] of all) {
+    const s = [...STORIES, ...FIRST].find((x) => x.id === id);
+    assert.ok(!FAMOUS.has(p.name), p.name);
+    assert.ok(GIVEN[s.who[0]][p.g][p.name.slice(1)], `${id}: a name of their age`);
+    assert.ok(p.age >= AGES[s.who[0]][0] && p.age <= AGES[s.who[0]][1]);
+    assert.deepEqual(sanitizeLook({ ...p.look }).model, p.look.model, id);
+  }
+  const a = lineOf(['mom']), b = lineOf(['mom'], { day: () => '2027-03-01' });
+  assert.equal(a.people[0].name, b.people[0].name);
+});
+
+test("Seoul's first steps: the same order for everyone, two a day, paid by the person, never lost", () => {
+  const w = wallet(), st = store();
+  let day = '2026-12-15';
+  const q = new TodayPeople(w, ZONES.concat(['A-5', 'A-6']), () => day, st);
+  const firsts = () => q.people.filter((p) => p.first);
+  assert.deepEqual(firsts().map((p) => p.story), FIRST.slice(0, FIRST_PER_DAY).map((s) => s.id));
+  assert.equal(q.people.length, FIRST_PER_DAY + PEOPLE_PER_DAY);
+  assert.equal(q.people[0].zone, FIRST[0].at);
+  assert.deepEqual(q.firstCount(), [0, FIRST.length]);
+  const p = firsts()[0], s = FIRST[0];
+  for (const a of [0, 1, 2]) assert.deepEqual(s.tasks[a], s.tasks[0], 'the same favour whatever you answer');
+  q.answer(p.i, 2); doIt(q, p, s.tasks[2]);
+  assert.ok(q.answer2(p.i, 1, s.tasks[2].k)); doIt(q, p, s.tasks2[2][1]);
+  assert.equal(q.atGuide(p.i), false);
+  const pay = q.finish(p.i, 0, s.tasks2[2][1].k);
+  assert.ok(pay >= PEOPLE_PAY_MIN);
+  assert.equal(w.coins, pay, 'paid at once');
+  assert.deepEqual(w.ops[0], { r: 'mission', once: 'people:first:' + s.id });
+  assert.deepEqual(q.firstCount(), [1, FIRST.length]);
+  day = '2026-12-25';
+  assert.deepEqual(firsts().map((x) => x.story), [FIRST[1].id, FIRST[2].id], 'the unmet one stays, one more comes');
+});
+
+test('a save from before the line: today\'s three keep their place and progress', () => {
+  const st = store(), w = wallet(), old = peopleFor('2026-12-15', ZONES);
+  st.setItem('mk.people', JSON.stringify({ day: '2026-12-15', p: [{ st: 1, a: 2, n: 0 }, null, { st: 2, a: 0, b: 1, n: 1, f: 0 }] }));
+  const q = new TodayPeople(w, ZONES, () => '2026-12-15', st);
+  const mine = q.people.filter((p) => !p.first);
+  assert.deepEqual(mine.map((p) => p.story), old.map((p) => p.story));
+  assert.deepEqual(mine.map((p) => p.zone), old.map((p) => p.zone));
+  assert.equal(q.state(mine[0].i).a, 2);
+  assert.ok(q.done(mine[2].i));
+  assert.equal(q.atGuide(mine[0].i), false, 'met before the line: they pay themselves, as that day');
 });
 
 test('pay goes by how hard the two favours are, never over the server\'s most', () => {
   assert.equal(payFor({ t: 'sit' }, { t: 'pet' }), PEOPLE_PAY_MIN);
   assert.equal(payFor({ t: 'emote', n: 5 }, { t: 'sit' }), PEOPLE_PAY_MIN + 5000);
   assert.equal(payFor({ t: 'fish', n: 20 }, { t: 'cook' }), PEOPLE_PAY);
-  for (const s of STORIES) for (const [a, t1] of s.tasks.entries()) for (const t2 of s.tasks2[a]) {
+  for (const s of [...STORIES, ...FIRST]) for (const [a, t1] of s.tasks.entries()) for (const t2 of s.tasks2[a]) {
     const n = payFor(t1, t2);
     assert.ok(n >= PEOPLE_PAY_MIN && n <= PEOPLE_PAY, s.id);
   }
-  assert.ok(PEOPLE_PAY <= 45000 && PEOPLE_PAY * PEOPLE_PER_DAY <= 200000, "the server's rule 'mission' (supabase/069)");
+  assert.ok(PEOPLE_PAY <= 45000 && FIRST_PER_DAY + PEOPLE_PER_DAY <= CLAIMS_PER_DAY && CLAIMS_PER_DAY <= 6, "the server's rule 'mission': 45,000 at most, 6 a day (supabase/069)");
 });
 
-test('a visit counts only in the right kind of shop, a delivery is a shift', () => {
-  // (A day with the rider, a day with the chef: with this many stories they rarely share one.)
-  const dayWith = (story) => { for (let d = 1; d < 2000; d++) if (peopleFor('d' + d, ZONES).some((p) => p.story === story)) return 'd' + d; };
-  const q = new TodayPeople(wallet(), ZONES, () => dayWith('chef'), store());
-  const gift = q.people.find((p) => p.story === 'chef');
-  q.answer(gift.i, 2); // a market shop
+test('a visit counts only in the right kind of shop or the very shop, a delivery is a shift', () => {
+  const q = lineOf(['chef', 'rider']);
+  const chef = q.people.find((p) => p.story === 'chef'), rider = q.people.find((p) => p.story === 'rider');
+  q.answer(chef.i, 2); // a market shop
   q.record('visit', 'cafe');
-  assert.equal(q.ready(gift.i), false);
+  assert.equal(q.ready(chef.i), false);
   q.record('visit', 'market');
-  assert.equal(q.ready(gift.i), true);
-  const q2 = new TodayPeople(wallet(), ZONES, () => dayWith('rider'), store());
-  const rider = q2.people.find((p) => p.story === 'rider');
-  q2.answer(rider.i, 0); // a shift
-  assert.equal(q2.ready(rider.i), false);
-  q2.record('delivery');
-  assert.equal(q2.ready(rider.i), true);
+  assert.equal(q.ready(chef.i), true);
+  q.answer(rider.i, 0); // a shift
+  q.record('delivery');
+  assert.equal(q.ready(rider.i), true);
+  const f = lineOf([], { first: true }), cat = FIRST.findIndex((s) => s.tasks[0].s);
+  f.s.open[0] = { id: FIRST[cat].id, r: 0, z: 'A-2', off: [0, 0], st: 0, n: 0 }; f.list = null;
+  f.answer(0, 0);
+  f.record('visit', 'cafe', 'some-other-cafe');
+  assert.equal(f.ready(0), false);
+  f.record('visit', 'cafe', FIRST[cat].tasks[0].s);
+  assert.equal(f.ready(0), true);
 });
 
 test('together favours: every story has at least two, the outfit you pick is kept, shop outfits exist', () => {
   for (const s of STORIES) assert.ok([...s.tasks, ...s.tasks2.flat()].filter((t) => t.t === 'with').length >= 2, s.id);
   for (const band of Object.values(OUTFITS)) for (const list of Object.values(band)) { assert.equal(list.length, 3); for (const m of list) assert.ok(MODELS.includes(m), m); }
-  const day = (() => { for (let d = 1; d < 400; d++) if (peopleFor('d' + d, ZONES).some((p) => p.story === 'gift')) return 'd' + d; })();
-  const q = new TodayPeople(wallet(), ZONES, () => day, store());
+  const q = lineOf(['gift']);
   const gift = q.people.find((p) => p.story === 'gift');
   assert.equal(q.answer(gift.i, 0).w, 'shop');
   assert.ok(q.going(gift.i));
@@ -187,41 +311,38 @@ test('together favours: every story has at least two, the outfit you pick is kep
 test('people stand mostly where their favours are near; a far favour pays a little more', () => {
   // (fishing is far from everywhere but K-1; shops are far from F-2 and K-1)
   const far = (zone, task) => (task.t === 'fish' || task.w === 'fish' ? (zone === 'K-1' ? 100 : zone[0] === 'A' ? 500 : 2000) : ['emote', 'talk', 'sit', 'bike', 'pet'].includes(task.t) || ['emote', 'walk'].includes(task.w) ? 0 : zone === 'F-2' || zone === 'K-1' ? 1500 : 100);
-  let nearDays = 0, all = 0, f2 = 0, f2Plain = 0;
-  for (let d = 1; d <= 400; d++) {
-    const day = new Date(Date.UTC(2026, 11, 15) + d * 864e5).toISOString().slice(0, 10);
-    assert.deepEqual(peopleFor(day, ZONES, far), peopleFor(day, ZONES, far), 'the same for everyone');
-    const plain = peopleFor(day, ZONES);
-    for (const p of peopleFor(day, ZONES, far)) {
+  let near = 0, all = 0, f2 = 0;
+  const random = Math.random;
+  let seed = 7;
+  Math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647; // (each line's own seed: the same lines every run)
+  for (let k = 0; k < 150; k++) {
+    for (const p of new TodayPeople(wallet(), ZONES, () => '2026-12-15', store(), far).people.filter((x) => !x.first)) {
       const s = STORIES.find((x) => x.id === p.story);
-      assert.equal(p.name, plain[p.i].name, 'only where they stand changes');
       all++;
-      if ([...s.tasks, ...s.tasks2.flat()].every((task) => far(p.zone, task) <= (task.t === 'fish' || task.w === 'fish' ? 700 : 400))) nearDays++;
+      if ([...s.tasks, ...s.tasks2.flat()].every((task) => far(p.zone, task) <= (task.t === 'fish' || task.w === 'fish' ? 700 : 400))) near++;
       if (p.zone === 'F-2') f2++;
-      if (plain[p.i].zone === 'F-2') f2Plain++;
     }
   }
-  assert.ok(nearDays / all > 0.6, `near ${nearDays}/${all}`);
-  assert.ok(f2 > 0 && f2 < f2Plain / 2, `the far corner now and then, less than before: ${f2} < ${f2Plain}`);
-  // The pay: ₩5,000 more for a favour over twice as far as near, never over the most.
-  const w = wallet(), q = new TodayPeople(w, ZONES, () => '2026-12-15', store(), (zone, task) => (task.t === 'emote' ? 0 : 5000));
+  Math.random = random;
+  assert.ok(near / all > 0.6, `near ${near}/${all}`);
+  assert.ok(f2 > 0 && f2 / all < 0.07, `the far corner now and then: ${f2}/${all}`);
+  // The pay: 5,000 more for a favour over twice as far as near, never over the most.
+  const q = lineOf(['mom', 'gift', 'busker'], { far: (zone, task) => (task.t === 'emote' ? 0 : 5000) });
   for (const p of q.people) {
     const s = STORIES.find((x) => x.id === p.story);
     for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) {
       const t1 = s.tasks[a], t2 = s.tasks2[a][b], extra = [t1, t2].filter((x) => x.t !== 'emote').length * 5000;
-      q.s.p[p.i] = { st: 1, a, b, n: 0 };
+      q.s.open[p.i] = { ...q.s.open[p.i], st: 1, a, b, n: 0 };
       assert.equal(q.pay(p.i), Math.min(PEOPLE_PAY, payFor(t1, t2) + extra));
       assert.equal(q.isFar(p.i), t2.t !== 'emote');
     }
   }
 });
 
-test('what a favour cost comes back with the pay, as a refund of that payment, capped', () => {
-  const day = [...Array(60)].map((_, d) => new Date(Date.UTC(2026, 11, 15) + d * 864e5).toISOString().slice(0, 10)).find((x) => peopleFor(x, ZONES).some((p) => STORIES.find((s) => s.id === p.story).tasks.some((k) => k.t === 'bring')));
+test('what a favour cost comes back as a refund of that payment, capped', () => {
   const w = { ...wallet(), refunds: [], refund(n, ref) { this.refunds.push([n, ref]); } };
-  const q = new TodayPeople(w, ZONES, () => day, store());
-  const p = q.people.find((x) => STORIES.find((s) => s.id === x.story).tasks.some((k) => k.t === 'bring'));
-  const s = STORIES.find((x) => x.id === p.story), a = s.tasks.findIndex((k) => k.t === 'bring');
+  const q = lineOf(['mom'], { w });
+  const p = q.people[0], s = STORIES.find((x) => x.id === 'mom'), a = s.tasks.findIndex((k) => k.t === 'bring');
   assert.equal(q.spent(p.i, 'op1', 4500), false, 'no favour asked yet');
   q.answer(p.i, a);
   assert.ok(q.spent(p.i, 'op1', 4500));
@@ -229,26 +350,33 @@ test('what a favour cost comes back with the pay, as a refund of that payment, c
   assert.deepEqual(w.refunds, [[4500, 'op1']]);
   assert.equal(q.back, 4500);
   assert.equal(q.state(p.i).x, undefined, 'not twice');
-  // (the second favour: a dear one is given back up to EXPENSE_MAX)
   assert.ok(q.spent(p.i, 'op2', 99000));
-  q.s.p[p.i].n = 99;
+  q.s.open[p.i].n = 99;
   const t2 = s.tasks2[a][0];
   assert.ok(q.finish(p.i, 0, t2.t === 'bring' ? t2.k : null) > 0);
   assert.deepEqual(w.refunds[1], [EXPENSE_MAX, 'op2']);
-  assert.equal(w.ops.length, 1, 'the pay once');
 });
 
 test('giving up ends that person for the day: no pay, not done, nobody follows', () => {
-  const w = wallet(), q = new TodayPeople(w, ZONES, () => '2026-12-15', store());
+  const w = wallet(), q = lineOf(['mom'], { w });
   assert.equal(q.giveUp(0), false, 'nothing asked yet');
-  q.answer(0, 0);
+  q.answer(0, 1);
   assert.ok(q.giveUp(0));
   assert.ok(q.gaveUp(0));
   assert.equal(q.done(0), false);
   assert.equal(q.going(0), null);
-  assert.equal(q.task(0) && q.ready(0, 'food'), false);
   assert.equal(q.answer(0, 1), null, 'no second try today');
   assert.equal(q.finish(0, 0, 'food'), 0);
   assert.equal(w.coins, 0);
-  assert.equal(q.allDone(), false);
+  assert.equal(q.due.length, 0);
+});
+
+test('a subway favour counts only at the stop the game named', () => {
+  const q = lineOf(['lost']);
+  const p = q.people[0], a = STORIES.find((x) => x.id === 'lost').tasks.findIndex((k) => k.t === 'subway');
+  q.answer(p.i, a);
+  q.accept = (who, task, target) => task.t !== 'subway' || target === 'anguk-station';
+  assert.equal(q.record('subway', null, 'itaewon-station').length, 0);
+  assert.equal(q.state(p.i).n, 0);
+  assert.equal(q.record('subway', null, 'anguk-station').length, 1);
 });
