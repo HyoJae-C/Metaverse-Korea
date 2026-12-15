@@ -5,6 +5,19 @@
 // language (繁體中文 is made from zh; a language left out reads the English).
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
+  { d: '2026-12-15', e: '🧭', t: {
+    en: "The map's place card now shows how long it takes and what it costs on foot, by bike, by subway and by taxi",
+    ko: "지도 장소 카드에 걸어서·자전거·지하철·택시로 가면 걸리는 시간과 요금이 나와요",
+    ja: "地図の場所カードに、徒歩・自転車・地下鉄・タクシーの所要時間と料金が出ます",
+    zh: "地图的地点卡片会显示步行、骑车、地铁和出租车所需的时间和费用",
+    es: "La tarjeta del mapa ya muestra cuánto tardas y cuánto cuesta a pie, en bici, en metro y en taxi",
+    fr: "La fiche du lieu sur la carte indique le temps et le prix à pied, à vélo, en métro et en taxi",
+    pt: "O cartão do lugar no mapa mostra o tempo e o custo a pé, de bicicleta, de metrô e de táxi",
+    id: "Kartu tempat di peta kini menampilkan waktu dan biaya jalan kaki, sepeda, kereta, dan taksi",
+    th: "การ์ดสถานที่บนแผนที่บอกเวลาและค่าใช้จ่ายเมื่อเดิน ปั่นจักรยาน นั่งรถไฟใต้ดิน และแท็กซี่",
+    vi: "Thẻ địa điểm trên bản đồ giờ cho biết thời gian và chi phí khi đi bộ, đạp xe, tàu điện ngầm và taxi",
+    ar: "بطاقة المكان على الخريطة تعرض الآن الوقت والتكلفة سيرًا وبالدراجة وبالمترو وبالتاكسي",
+  } },
   { d: '2026-12-15', e: '🌱', t: {
     en: "Seoul First Steps: new people teach the city. Nobody leaves at midnight; the square guide keeps your pay",
     ko: "「서울 첫걸음」 시작: 서울 곳곳의 41명이 할 거리를 하나씩 알려 줘요. 이제 날이 바뀌어도 사람이 안 사라지고, 보상은 성수 광장 안내원이 맡아 둬요",
@@ -147,18 +160,5 @@ export const NEWS = [
     vi: "Tìm trên bản đồ: chạm vào một nơi để xem nó ở đâu trước, rồi đi bộ hoặc đi taxi",
     pt: "Busca no mapa: toque num lugar para ver primeiro onde fica, depois vá a pé ou de táxi",
     ar: "البحث في الخريطة: اضغط على مكان لترى أين هو أولًا، ثم امشِ أو خذ سيارة أجرة",
-  } },
-  { d: '2026-12-11', e: '🐾', t: {
-    en: "Your pet's pat and tricks are now one button that opens them all, and a cat rolls over on the floor",
-    ko: "반려동물 쓰다듬기와 묘기가 버튼 하나로 모였어요. 누르면 전부 펼쳐져요. 고양이도 이제 바닥 위에서 뒹굴어요",
-    ja: "ペットのなでる・芸がボタンひとつにまとまりました。押すと全部出ます。猫も床の上で転がるように",
-    zh: "宠物的抚摸和才艺合成一个按钮，点一下全部展开；猫咪打滚也不会再钻进地板了",
-    es: "Caricias y trucos de tu mascota en un solo botón, y el gato rueda sobre el suelo, no dentro",
-    fr: "Caresses et tours de votre animal sous un seul bouton, et le chat roule sur le sol, plus dedans",
-    id: "Elus dan trik hewanmu kini satu tombol, dan kucing berguling di atas lantai, tak menembusnya",
-    th: "ลูบและกลของสัตว์เลี้ยงรวมไว้ในปุ่มเดียว กดแล้วเห็นทั้งหมด แมวก็กลิ้งบนพื้นแล้ว ไม่จมลงไป",
-    vi: "Vuốt ve và trò của thú cưng gộp vào một nút, mèo lăn trên sàn chứ không xuyên sàn",
-    pt: "Carinho e truques do pet num só botão, e o gato rola sobre o chão, não dentro dele",
-    ar: "المداعبة وحيل حيوانك الأليف الآن في زر واحد، والقطة تتدحرج فوق الأرض لا داخلها",
   } },
 ];
