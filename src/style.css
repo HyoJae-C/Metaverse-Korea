@@ -1423,6 +1423,9 @@ body.beauty-mode #store-banner, body.beauty-mode #action-btn, body.beauty-mode #
   flex: none; padding: 7px 12px; border-radius: 999px; background: var(--ink); color: var(--cream);
   font-size: 13px; font-weight: 800; box-shadow: var(--shadow); white-space: nowrap;
 }
+/* The 📜 errand under the notices: a card with a lavender edge, like the 📅 panel. */
+.quest-bar .quest-chip { background: #fff; color: #3f3655; border: 2px solid #ddd3fa; box-shadow: 0 4px 0 #ddd3fa, 0 8px 18px rgba(106, 88, 184, 0.14); padding: 8px 14px; }
+.quest-bar .quest-go { background: linear-gradient(180deg, #a08ee6, #8b78d8); color: #fff; box-shadow: 0 3px 0 #6a58b8; }
 .in-store .quest-bar { display: none; }
 
 /* K-POP café: the video on the wall screen (a box over the canvas), and a
