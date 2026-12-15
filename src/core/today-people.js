@@ -568,9 +568,9 @@ export class TodayPeople {
     const e = this.s.open[i], s = this.s;
     if (e.old != null) this.wallet.add(coins, { k: 'ledger.mission' }, { r: 'mission', once: 'people:' + s.day + ':' + e.old }); // (met before the line: paid as that day's)
     else if (storyOf(e.id)?.first) {
-      // (paid on the spot, up to the day's six pays: past that the square guide keeps it, like a daily person's)
-      if (s.paid?.day !== s.day) s.paid = { day: s.day, n: 0 };
-      if (s.paid.n < CLAIMS_PER_DAY) { s.paid.n++; e.g = 0; this.wallet.add(coins, { k: 'ledger.mission' }, { r: 'mission', once: 'people:first:' + e.id }); } else { e.g = 1; (s.due ||= []).push({ once: 'people:first:' + e.id, n: coins }); }
+      // (a guide to the game, not a daily mission, Yozi 2026-12-15: paid on the spot every time,
+      // under its own server rule 'first', each person once per account, outside the day's six pays)
+      this.wallet.add(coins, { k: 'ledger.mission' }, { r: 'first', once: 'people:first:' + e.id });
       if (this._firsts()) this.list = null; // the next one comes right away
     } else { (s.due ||= []).push({ once: 'people:' + e.id + ':' + e.r, n: coins }); (s.got ||= []).push(e.id); }
     this._write();
@@ -579,7 +579,7 @@ export class TodayPeople {
   }
 
   // Is their pay handed over by the square guide (today's people) or by themselves?
-  atGuide(i) { const e = this.s.open[i]; return !!e && e.old == null && (storyOf(e.id)?.first ? (e.g != null ? !!e.g : this.claimsLeft() <= 0) : true); }
+  atGuide(i) { const e = this.s.open[i]; return !!e && e.old == null && !storyOf(e.id)?.first; }
   // Seoul's first steps: [finished, all].
   firstCount() { this._roll(); return [Math.max(0, this.s.f - this.s.open.filter((e) => storyOf(e.id)?.first && e.st !== 2).length), FIRST.length]; }
   onChange(f) { this.listeners.push(f); }

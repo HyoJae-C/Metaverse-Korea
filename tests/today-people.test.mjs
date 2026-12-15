@@ -248,24 +248,23 @@ test("Seoul's first steps: the same order for everyone, one after another, paid 
   const pay = q.finish(p.i, 0, s.tasks2[2][1].k);
   assert.ok(pay >= PEOPLE_PAY_MIN);
   assert.equal(w.coins, pay, 'paid at once');
-  assert.deepEqual(w.ops[0], { r: 'mission', once: 'people:first:' + s.id });
+  assert.deepEqual(w.ops[0], { r: 'first', once: 'people:first:' + s.id });
   assert.deepEqual(q.firstCount(), [1, FIRST.length]);
   // The next one comes at once, at the end of the list: nobody's place moves.
   const waiting = () => firsts().filter((x) => !q.done(x.i)).map((x) => x.story);
   assert.deepEqual(waiting(), [FIRST[1].id, FIRST[2].id], 'no waiting for tomorrow');
   assert.equal(q.people[q.people.length - 1].story, FIRST[2].id);
   assert.equal(q.people[p.i].story, s.id);
-  // One after another, the same day: the day's six pays on the spot, the rest wait with the square guide.
+  // One after another, the same day: each pays on the spot under its own rule, however many
+  // (a guide to the game, not a daily mission: outside the day's six pays, Yozi 2026-12-15).
   const go = (x) => { const f = FIRST.find((k) => k.id === x.story); q.answer(x.i, 0); doIt(q, x, f.tasks[0]); q.answer2(x.i, 0, f.tasks[0].k); doIt(q, x, f.tasks2[0][0]); const g = q.atGuide(x.i); const n = q.finish(x.i, 0, f.tasks2[0][0].k); assert.ok(n > 0, x.story); return g; };
-  const at = [];
-  for (let k = 1; k < 9; k++) at.push(go(firsts().find((x) => x.story === FIRST[k].id)));
-  assert.deepEqual(at, [false, false, false, false, false, true, true, true]);
-  assert.equal(w.ops.length, CLAIMS_PER_DAY);
-  assert.equal(q.due.length, 3);
+  for (let k = 1; k < 9; k++) assert.equal(go(firsts().find((x) => x.story === FIRST[k].id)), false);
+  assert.equal(w.ops.length, 9);
+  assert.ok(w.ops.every((o, k) => o.r === 'first' && o.once === 'people:first:' + FIRST[k].id));
+  assert.equal(q.due.length, 0);
+  assert.equal(q.claimsLeft(), CLAIMS_PER_DAY, "the daily people's six pays are untouched");
   assert.deepEqual(q.firstCount(), [9, FIRST.length]);
-  assert.equal(q.collect().n, 0, 'today is used up');
   day = '2026-12-25';
-  assert.equal(q.collect().n, 3, 'the guide hands the rest over another day');
   assert.deepEqual(firsts().map((x) => x.story), [FIRST[9].id, FIRST[10].id], 'those finished are gone, the two waiting stay');
 });
 
