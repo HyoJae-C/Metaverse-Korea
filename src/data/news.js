@@ -5,6 +5,19 @@
 // language (繁體中文 is made from zh; a language left out reads the English).
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
+  { d: '2026-12-16', e: '🎣', t: {
+    en: "The books in your notebook now fill the screen, and the fish book has a fresh Han River blue look",
+    ko: "노트 속 도감들이 화면을 꽉 채워요. 낚시 도감은 한강처럼 파란색으로 새로 꾸몄어요",
+    ja: "ノートの図鑑が画面いっぱいに。釣り図鑑は漢江のような青で新しくなりました",
+    zh: "笔记本里的图鉴现在铺满全屏，钓鱼图鉴换上了汉江般的蓝色",
+    es: "Los libros de tu cuaderno ahora llenan la pantalla y el libro de peces luce un nuevo azul del río Han",
+    fr: "Les carnets de votre cahier remplissent l'écran, et le livre des poissons prend le bleu du fleuve Han",
+    pt: "Os livros do seu caderno agora ocupam a tela toda e o livro de peixes ganhou o azul do rio Han",
+    id: "Buku di catatanmu kini memenuhi layar, dan buku ikan tampil baru dengan biru Sungai Han",
+    th: "สมุดในโน้ตของคุณเต็มจอแล้ว และสมุดปลาได้โฉมใหม่สีฟ้าแบบแม่น้ำฮัน",
+    vi: "Các cuốn sổ trong sổ tay giờ phủ kín màn hình, sổ cá có màu xanh sông Hàn mới",
+    ar: "كتب دفترك تملأ الشاشة الآن، وكتاب الأسماك بحلّة زرقاء جديدة بلون نهر هان",
+  } },
   { d: '2026-12-15', e: '🧭', t: {
     en: "The map's place card now shows how long it takes and what it costs on foot, by bike, by subway and by taxi",
     ko: "지도 장소 카드에 걸어서·자전거·지하철·택시로 가면 걸리는 시간과 요금이 나와요",
@@ -147,18 +160,5 @@ export const NEWS = [
     vi: "Modu Screen Golf ở Gangnam: chín hố ảo, thanh lực đánh và camera bám theo bóng",
     pt: "Modu Screen Golf em Gangnam: nove buracos virtuais, medidor de tacada e uma câmera que segue a bola",
     ar: "Modu Screen Golf في غانغنام: تسع حفر افتراضية، مقياس للضربة وكاميرا تتبع الكرة",
-  } },
-  { d: '2026-12-11', e: '📍', t: {
-    en: "Map search: tap a place to see where it is first, then walk or take a taxi",
-    ko: "지도 검색: 장소를 누르면 어디 있는지 먼저 보여 줘요. 그다음 걸어가기나 택시를 고르세요",
-    ja: "地図検索：場所をタップすると、まずどこにあるか表示。そのあと歩くかタクシーを選べます",
-    zh: "地图搜索：点一个地点会先显示它在哪里，再选择步行或打车",
-    es: "Búsqueda en el mapa: toca un lugar y verás primero dónde está; luego ve a pie o en taxi",
-    fr: "Recherche sur la carte : touchez un lieu pour voir d'abord où il est, puis allez-y à pied ou en taxi",
-    id: "Cari di peta: ketuk tempat untuk melihat lokasinya dulu, lalu jalan kaki atau naik taksi",
-    th: "ค้นหาบนแผนที่: แตะสถานที่เพื่อดูก่อนว่าอยู่ตรงไหน แล้วค่อยเลือกเดินหรือนั่งแท็กซี่",
-    vi: "Tìm trên bản đồ: chạm vào một nơi để xem nó ở đâu trước, rồi đi bộ hoặc đi taxi",
-    pt: "Busca no mapa: toque num lugar para ver primeiro onde fica, depois vá a pé ou de táxi",
-    ar: "البحث في الخريطة: اضغط على مكان لترى أين هو أولًا، ثم امشِ أو خذ سيارة أجرة",
   } },
 ];
