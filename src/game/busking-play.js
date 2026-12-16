@@ -46,6 +46,7 @@ export function createBuskingPlay(game) {
     if (z) {
       buskMusic = { track: music.track.id === 'busking' ? 'lofi' : music.track.id };
       music.setTrack('busking'); // (heard only with music on)
+      game.musicOffNote?.('busking', () => busking.inside === z);
     } else if (buskMusic) {
       const { track } = buskMusic;
       buskMusic = null;
