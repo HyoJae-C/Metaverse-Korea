@@ -314,6 +314,10 @@ export const taskWeight = (task) => (!task ? 1 : task.t === 'fish' ? (task.n >= 
 export const payFor = (t1, t2) => Math.min(PEOPLE_PAY, PEOPLE_PAY_MIN + 5000 * (taskWeight(t1) + taskWeight(t2) - 2));
 // How many times the task must happen (bring: once, when you come back).
 export const taskNeed = (task) => task?.n || 1;
+// A favour with a condition ({ if: { park, star, night, … } }) counts an
+// event only when what the game says about it fits: star is "at least",
+// the rest must be the same (night: true = only at night).
+export const fits = (cond, info) => Object.entries(cond).every(([k, v]) => (k === 'star' ? (info?.star || 0) >= v : info?.[k] === v));
 
 // The player's own line of people, kept in this browser and the cloud
 // save (mk.people). Nobody is lost to the calendar:
@@ -540,7 +544,7 @@ export class TodayPeople {
 
   // Something happened in the game (the old missions' events); `cat` is the
   // shop's category for a visit. Returns the people whose favour it finished.
-  record(type, cat = null, target = null) {
+  record(type, cat = null, target = null, info = null) {
     this._roll();
     const types = ALIAS[type] ? [type, ALIAS[type]] : [type];
     const finished = [];
@@ -549,6 +553,7 @@ export class TodayPeople {
       const kind = task && (task.t === 'with' ? WITH_COUNTS[task.w] : task.t === 'did' ? task.e : task.t);
       if (!task || task.t === 'bring' || !kind || !types.includes(kind) || st.n >= taskNeed(task)) continue;
       if (task.t === 'visit' && (task.s ? task.s !== target : task.c !== cat)) continue;
+      if (task.if && !fits(task.if, info)) continue; // (only where, when or what they said: core/first-steps.js)
       if (this.accept && this.accept(p, task, target) === false) continue; // (the game's own say: the stop a ride must end at)
       st.n += 1;
       if (st.n >= taskNeed(task)) finished.push(p);

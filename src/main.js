@@ -308,6 +308,7 @@ import { sunsetNote } from './game/sunset-spot.js';
 import { createSeatFit } from './game/seat-fit.js';
 import { askMyServerName } from './game/my-server-name.js';
 import { onDid } from './core/did.js';
+import { cycleMs, NIGHT_FROM } from './core/show-clock.js';
 
 const BASE = import.meta.env.BASE_URL;
 const DEBUG_TOP = Number(new URLSearchParams(location.search).get('top')) || 0;
@@ -4818,6 +4819,7 @@ const fishingUi = lazyPanel(() => fishPanels().then(({ FishingUI }) => new Fishi
       sfx.reveal(true);
     }
     missionEvent('fish', f.id);
+    missionEvent('catch', f.id, { park: (hanPark() || interior)?.store?.id || null, star: f.rarity, night: isNightNow() }); // (Seoul Outing: "ten at Ttukseom", "a two-star one", "at night")
     weeklyTitles.landed(f.rarity, fishingUi.state === 'auto'); // 취미는 낚시 · 낚시꾼 (game/weekly-titles.js)
   },
   onEscape: () => showBubble(myLabel, $('labels'), '💨'),
@@ -7181,7 +7183,8 @@ function hi5Done(id, { coins, who, day, full }) {
   missionEvent('highfive');
 }
 
-function missionEvent(type, target) {
+const isNightNow = () => cycleMs(Date.now()) >= NIGHT_FROM; // (the game's night: core/show-clock.js)
+function missionEvent(type, target, info = null) {
   if (quests.event(type, target)) {
     refreshQuestChip();
     if (quests.active?.kind === 'trip') onTripStep();
@@ -7189,12 +7192,12 @@ function missionEvent(type, target) {
   }
   daily?.record(type, target); // (counted quietly: core/daily.js)
   // The day's missions are today's five people: the event may be a favour one asked for.
-  if (todayPeople?.record(type, target)) renderDaily();
+  if (todayPeople?.record(type, target, info)) renderDaily();
 }
 // Today's people (game/today-people.js), downloaded once the game is up:
 // the people to find each Korean day, in place of the old five daily missions.
 let todayPeople = null;
-onDid((e, target) => missionEvent(e, target)); // (rooms and panels that load later: core/did.js)
+onDid((e, target, info) => missionEvent(e, target, info)); // (rooms and panels that load later: core/did.js)
 // My traveller level, for Seoul Outing's "from Lv N" people: the server's
 // my_level() ({ lv, … }). null until the server has levels (then nobody is
 // held back and people come in order); asked again at most once a minute.

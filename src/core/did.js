@@ -3,6 +3,6 @@
 // { t: 'did', e }) without being handed the game. main.js listens.
 let hear = null;
 export const onDid = (fn) => { hear = fn; };
-export function did(e, target) {
-  try { hear?.(e, target); } catch { /* a favour never breaks what was being done */ }
+export function did(e, target, info) {
+  try { hear?.(e, target, info); } catch { /* a favour never breaks what was being done */ }
 }

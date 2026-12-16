@@ -814,7 +814,7 @@ export async function createTodayPeople(game) {
       return best;
     },
     // A game event (the missions' events); storeId for a visit.
-    record(type, target) {
+    record(type, target, info = null) {
       const cat = type === 'visit' ? game.storefronts.items.find((i) => i.store.id === target)?.store.category || null : null;
       // (Fishing or emoting with someone at your side: they cheer each
       // catch, and copy your move a beat later.)
@@ -825,7 +825,7 @@ export async function createTodayPeople(game) {
           setTimeout(() => n.ch.play?.(type === 'emote' ? target || 'cheer' : 'cheer'), type === 'emote' ? 600 : 200);
         }
       }
-      const finished = quest.record(type, cat, target);
+      const finished = quest.record(type, cat, target, info);
       // (A meal they asked you to eat: its price, paid at the order, comes back with you.)
       if (type === 'eat' && lastSpend && Date.now() - lastSpend.at < 20 * 60e3 && lastSpend.op !== bought?.op) {
         for (const p of finished) if (quest.task(p.i)?.t === 'eat' && quest.spent(p.i, lastSpend.op, lastSpend.n)) { lastSpend = null; break; }

@@ -469,3 +469,13 @@ test('a subway favour counts only at the stop the game named', () => {
   assert.equal(q.state(p.i).n, 0);
   assert.equal(q.record('subway', null, 'anguk-station').length, 1);
 });
+
+test('a favour with a condition counts only what fits: the park, the stars, the night', async () => {
+  const { fits } = await import('../src/core/today-people.js');
+  assert.equal(fits({ park: 'ttukseom-hangang' }, { park: 'ttukseom-hangang', star: 1, night: false }), true);
+  assert.equal(fits({ park: 'ttukseom-hangang' }, { park: 'banpo-hangang', star: 5 }), false);
+  assert.equal(fits({ star: 2 }, { star: 3 }), true, 'at least');
+  assert.equal(fits({ star: 2 }, { star: 1 }), false);
+  assert.equal(fits({ night: true, park: 'banpo-hangang' }, { night: false, park: 'banpo-hangang' }), false);
+  assert.equal(fits({ star: 2 }, null), false, 'an event that says nothing does not count');
+});
