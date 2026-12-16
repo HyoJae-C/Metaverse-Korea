@@ -7,7 +7,6 @@ import { trailProgress } from '../core/trails.js';
 
 export const STAMP_TEXT = {
   title: { en: 'Seoul stamp note', ko: '서울 스탬프 노트', ja: 'ソウル スタンプノート', zh: '首尔印章本' },
-  kicker: { en: 'SEOUL STAMP TOUR', ko: 'SEOUL STAMP TOUR', ja: 'SEOUL STAMP TOUR', zh: 'SEOUL STAMP TOUR' },
   progress: { en: '{n} / {all} stamps', ko: '스탬프 {n} / {all}', ja: 'スタンプ {n} / {all}', zh: '印章 {n} / {all}' },
   how: { en: 'Find the stamp stand at each place and press it. Each new stamp gives 🪙{c}. More places are coming.', ko: '장소마다 있는 스탬프대에서 찍어요. 새 스탬프 하나에 🪙{c}. 장소는 계속 늘어나요.', ja: '各スポットのスタンプ台で押してね。新しいスタンプ1つで🪙{c}。スポットはこれからも増えます。', zh: '在每个地点的印章台盖章。每个新印章🪙{c}。地点还会增加。' },
   notYet: { en: 'Not yet', ko: '아직', ja: 'まだ', zh: '还没有' },
@@ -72,7 +71,7 @@ export class StampUI {
     const fill = el('i');
     fill.style.width = (list.length ? (100 * n) / list.length : 0) + '%';
     bar.append(fill);
-    head.append(el('small', 'stamp-kicker', tt('kicker')), el('h3', null, '🔖 ' + tt('title')), bar, el('p', 'stamp-count', tt('progress', { n, all: list.length })));
+    head.append(el('h3', null, '🔖 ' + tt('title')), bar, el('p', 'stamp-count', tt('progress', { n, all: list.length })));
     const pages = stampPages(list.length);
     const at = fresh ? list.findIndex((s) => s.id === fresh) : -1;
     if (at >= 0) this.page = Math.floor(at / STAMPS_PER_PAGE);
