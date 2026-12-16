@@ -8732,7 +8732,8 @@ const SECTORS = { semi: [68400, 41250], ai: [135500, 52300], kpop: [58700, 17850
     product: (i) => shop.openProduct(interior.products[i].product),
     held: () => held && { ...held },
     perfumeIds: () => [...perfumes.keys()],
-    ginkgo: () => ginkgo, xmasTrees: () => xmasTrees?.state(), squareTree: () => squareTree?.state(), scentNow: () => myScent, // (tests/e2e/ginkgo.mjs)
+    ginkgo: () => ginkgo, xmasTrees: () => xmasTrees?.state(), squareTree: () => squareTree?.state(), boardShow: (b) => boardUi.show(b), // (tests/e2e/report-posts.mjs)
+    scentNow: () => myScent, // (tests/e2e/ginkgo.mjs)
     holdNew: (h) => holdNew(h),
     takeout: (i = 0) => orderFood(interior.store.products[i], true),
     giveCoins: (n) => { wallet.add(n, { k: 'ledger.gift' }, { r: 'test' }); refreshWallet(); },

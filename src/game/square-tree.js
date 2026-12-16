@@ -191,15 +191,72 @@ export function createSquareTree(game) {
     paint();
   }
 
-  // The panel: pick a shape, a colour and a message, and hang it.
+  // The panel: pick a shape, a colour and a message, and hang it; or, once
+  // today's is up, see that. Either way 🚩 reports someone's ornament.
   let sheet = null, pick = { shape: 0, color: 0, wish: 0 }, busy = false, requestId = newRequestId();
+  let reporting = false, asking = null, lastP = null; // asking: the ornament row picked to report
   function close() { if (sheet && !busy) sheet.hidden = true; }
+  const reportBtn = () => {
+    const b = el('button', 'chip sqtree-report', '🚩 ' + t('sqtree.report'));
+    b.type = 'button';
+    b.onclick = () => { reporting = true; asking = null; render(); };
+    return b;
+  };
+  // Others' ornaments on the tree, the nearest to me first.
+  function others() {
+    const p = lastP || { x: TX, z: TZ };
+    return shown().filter((r) => !r.mine).map((r) => { const [x, y, z] = slots[r.slot]; return { r, d: Math.hypot(TX + x - p.x, y - 1.4, TZ + z - p.z) }; })
+      .sort((a, b) => a.d - b.d).slice(0, 12).map((o) => o.r);
+  }
+  function renderReport(parts) {
+    parts.push(el('p', 'fine', t('sqtree.reportWho')));
+    const list = others();
+    if (!list.length) parts.push(el('p', 'board-empty', t('sqtree.noOthers')));
+    const box = el('div', 'wish-list sqtree-report-list');
+    for (const r of list) {
+      const b = el('button', 'wish-item' + (asking?.id === r.id ? ' on' : ''), `${SHAPE_EMOJI[r.shape]} ${r.name} · ${localName(WISHES[r.wish] || WISHES[0])}`);
+      b.type = 'button';
+      b.onclick = () => { asking = asking?.id === r.id ? null : r; render(); };
+      box.append(b);
+    }
+    parts.push(box);
+    if (asking) {
+      parts.push(el('p', 'fine', t('report.treeAsk', { name: asking.name })));
+      const go = el('button', 'chip report-go', busy ? '…' : '🚩 ' + t('report.btn'));
+      go.type = 'button';
+      go.disabled = busy;
+      go.onclick = sendReport;
+      parts.push(go);
+    }
+    const back = el('button', 'chip', t('report.back'));
+    back.type = 'button';
+    back.onclick = () => { reporting = false; asking = null; render(); };
+    parts.push(back);
+  }
+  async function sendReport() {
+    const r = asking;
+    if (!r || busy) return;
+    busy = true;
+    render();
+    const res = await store().report(r.id);
+    busy = false;
+    asking = null;
+    reporting = false;
+    game.toast(t(res === 'ok' || res === 'invalid' ? 'report.done' : res === 'rate' ? 'report.rate' : res === 'missing' ? 'report.missing' : 'report.network'));
+    render();
+  }
   function render() {
     const st = store();
     const x = el('button', 'sheet-x', '✕');
     x.type = 'button'; x.setAttribute('aria-label', 'Close'); x.onclick = close;
-    const parts = [x, el('strong', 'wallet-title', '🎄 ' + t('sqtree.hang'))];
+    const parts = [x, el('strong', 'wallet-title', '🎄 ' + t(reporting ? 'sqtree.report' : today ? 'sqtree.mine' : 'sqtree.hang'))];
     if (st.missing) { parts.push(el('p', 'board-empty', t('sqtree.missing'))); sheet.replaceChildren(...parts); return; }
+    if (reporting) { renderReport(parts); sheet.replaceChildren(...parts); return; }
+    if (today) {
+      parts.push(el('p', 'fine', t('sqtree.limit')), el('small', 'fine', t('sqtree.count', { n: shown().length })), reportBtn());
+      sheet.replaceChildren(...parts);
+      return;
+    }
     parts.push(el('p', 'fine', t('sqtree.how')));
     if (!st.shared) parts.push(el('p', 'fine board-warn', t('sqtree.local')));
     const radio = (cls, list, key, make) => {
@@ -228,9 +285,12 @@ export function createSquareTree(game) {
     go.onclick = hang;
     parts.push(go);
     parts.push(el('small', 'fine', t('sqtree.count', { n: shown().length })));
+    parts.push(reportBtn());
     sheet.replaceChildren(...parts);
   }
   function open() {
+    reporting = false;
+    asking = null;
     if (!sheet) {
       sheet = el('div', 'sheet board-panel love-lock-panel wish-panel sqtree-panel');
       sheet.setAttribute('role', 'dialog');
@@ -270,7 +330,8 @@ export function createSquareTree(game) {
     close,
     acts(p) {
       if (!built || !built.group.visible || !near(p, tr + REACH)) return [];
-      if (today) return [{ key: 'sqtree-mine', label: '🎄 ' + t('sqtree.mine'), run: () => { game.toast(t('sqtree.limit')); sparkleT = 3; } }];
+      lastP = { x: p.x, z: p.z };
+      if (today) return [{ key: 'sqtree-mine', label: '🎄 ' + t('sqtree.mine'), run: () => { sparkleT = 3; open(); } }];
       return [{ key: 'sqtree-hang', label: '🎄 ' + t('sqtree.hang'), run: open }];
     },
     // Each frame on the street (on: walking the street, not in a room).

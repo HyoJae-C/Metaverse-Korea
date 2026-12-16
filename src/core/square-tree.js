@@ -6,13 +6,16 @@
 // newest ornaments take the oldest ones' places.
 //
 // The wishes come from a fixed list (sent as a number, shown in each
-// viewer's language), so there is nothing to moderate. Nothing is paid and
+// viewer's language), so only the names can be rude: players can 🚩
+// report someone's ornament (supabase/142_report_posts.sql). Nothing is paid and
 // nothing is won: it is decoration only.
 //
 // On the server (supabase/107_square_tree.sql) one function checks the
 // day's limit and hangs the ornament; a request id per ornament makes a
 // double tap hang one. Without the server (local play, tests) the ornaments
 // stay in this browser.
+
+import { reportContent } from './board.js';
 
 // The weeks the tree stands: 1 to 31 December, Korean time.
 export const TREE_SEASON = { from: '12-01', until: '12-31' };
@@ -112,6 +115,7 @@ export class LocalSquareTree {
   }
   async list(now = Date.now()) { const from = seasonStart(now); return { rows: this._all().filter((o) => Date.parse(o.created_at) >= from) }; }
   async hungToday(now = Date.now()) { return this._all().some((o) => kstDay(Date.parse(o.created_at)) === kstDay(now)); }
+  async report(id) { return this._all().some((o) => o.id === id && !o.mine) ? 'ok' : 'invalid'; } // (no operators in local play)
 }
 
 // In Supabase (shared with everyone). cloud: the game's CloudSave (signed in).
@@ -155,4 +159,6 @@ export class SupabaseSquareTree {
     return { rows: data.map((r) => (this.mine.has(r.id) ? { ...r, mine: true } : r)) };
   }
   async hungToday() { return this.today; }
+  // 🚩 Report someone else's ornament (its name): see core/board.js reportContent.
+  async report(id) { return this.mine.has(Number(id)) ? 'invalid' : reportContent(this.client, 'tree', id); }
 }
