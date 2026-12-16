@@ -7,7 +7,7 @@
 // the words of the language in use (i18n/people/<lang>.js).
 //
 // game: { scene, labels, panelHost, zones, storefronts, wallet, randomLook(),
-// findFreeSpot(x, z), toast(msg), setGuide(g), leaveStore(), closePanel(),
+// findFreeSpot(x, z), inPark(x, z, margin), toast(msg), setGuide(g), leaveStore(), closePanel(),
 // held(), takeHeld(), today(), mode(), storeId(), me(), wave(), refresh(), onDone() }
 import * as THREE from 'three';
 import { createCharacter } from '../core/character.js';
@@ -143,11 +143,27 @@ export async function createTodayPeople(game) {
   }
   const outfitName = (m) => localName(WEARABLES['outfit-' + m]?.name || { en: m }, getLanguage());
   const dayPick = (p, n) => ([...p.story].reduce((s, c) => s + c.charCodeAt(0), 0) + p.age) % n; // (the same for a person as long as they wait)
-  // Where they stand: a few steps off their zone's middle, on free ground.
+  // Where they stand: a few steps off their zone's middle, on free ground,
+  // and never on an open park's lawn (Modu Land's island by Seokchon
+  // Lakeside): stepping onto it takes you into the park, where only someone
+  // who came in with you is drawn, so a person there could not be talked to
+  // (정재훈, 2026-12-16).
+  function standSpot(x, z) {
+    const ok = ([a, b]) => !game.inPark?.(a, b, TALK + 0.5);
+    const s = game.findFreeSpot(x, z);
+    if (ok(s)) return s;
+    for (let r = 4; r <= 160; r += 4) {
+      for (let k = 0; k < 24; k++) {
+        const g = (k / 24) * Math.PI * 2, c = game.findFreeSpot(x + Math.cos(g) * r, z + Math.sin(g) * r);
+        if (ok(c)) return c;
+      }
+    }
+    return s;
+  }
   function spotOf(p) {
     const z = zoneOf(p.zone);
     if (!z) return null;
-    if (!p.spot) p.spot = game.findFreeSpot(z.x + p.off[0], z.z + p.off[1]);
+    if (!p.spot) p.spot = standSpot(z.x + p.off[0], z.z + p.off[1]);
     return p.spot;
   }
   function clearNpcs() {
@@ -630,7 +646,7 @@ export async function createTodayPeople(game) {
 
   quest.accept = (p, task, target) => task.t !== 'subway' || !subwayTrip(p) || subwayTrip(p).to.id === target;
   const api = {
-    quest, nearestKind, zoneXZ: (id) => { const z = zoneOf(id); return [z.x, z.z]; }, guideSpot: () => game.guideSpot?.(), // (tests)
+    quest, nearestKind, zoneXZ: (id) => { const z = zoneOf(id); return [z.x, z.z]; }, standSpot, inPark: (x, z) => !!game.inPark?.(x, z), guideSpot: () => game.guideSpot?.(), // (tests)
     // The square guide hands over the pay that waits there: { n, coins } (main.js talkToGuide).
     collect() { const got = quest.collect(); if (got.n) game.refresh(); return got; },
     // The guide's button while pay waits there (and today's six aren't used up): '' otherwise.
