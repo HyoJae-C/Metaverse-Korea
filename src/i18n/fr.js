@@ -481,6 +481,7 @@ export const FR = {
   'install.iosSave': 'Sur iPhone et iPad, l\'appli de l\'écran d\'accueil a sa propre sauvegarde. Pour garder ta progression, lie d\'abord ton compte Google dans les Réglages, puis connecte-toi avec dans l\'appli.',
   'hud.musicOn': 'Musique activée',
   'hud.musicOff': 'Musique coupée',
+  'hud.musicOffHere': '🔇 La musique est coupée. Active 🎵 Musique dans ⚙️ Réglages pour entendre celle de ce lieu.',
   'hud.signsOff': 'Enseignes en coréen',
   'hud.bike': 'Véhicule',
   'stairs.noBike': "🚲 Pas de véhicule dans l'escalier. Touche Véhicule pour descendre, puis va à pied.",

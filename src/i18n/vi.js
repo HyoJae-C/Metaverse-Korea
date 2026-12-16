@@ -483,6 +483,7 @@ export const VI = {
   'install.iosSave': 'Trên iPhone và iPad, ứng dụng ở màn hình chính lưu tiến trình riêng. Để mang tiến trình theo, trước tiên hãy liên kết tài khoản Google trong Cài đặt, rồi đăng nhập bằng tài khoản đó trong ứng dụng.',
   'hud.musicOn': 'Bật nhạc',
   'hud.musicOff': 'Tắt nhạc',
+  'hud.musicOffHere': '🔇 Nhạc đang tắt. Bật 🎵 Nhạc trong ⚙️ Cài đặt để nghe nhạc ở đây.',
   'hud.signsOff': 'Biển hiệu tiếng Hàn',
   'hud.bike': 'Phương tiện',
   'stairs.noBike': "🚲 Không đi xe xuống cầu thang được. Bấm Phương tiện để xuống xe rồi đi bộ xuống.",

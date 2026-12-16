@@ -482,6 +482,7 @@ export const EN = {
   'install.iosSave': 'On iPhone and iPad, the home screen app keeps its own save. To bring your progress along, link your Google account in Settings first, then sign in with it in the app.',
   'hud.musicOn': 'Music on',
   'hud.musicOff': 'Music off',
+  'hud.musicOffHere': '🔇 Music is off. Turn on 🎵 Music in ⚙️ Settings to hear this place\'s music.',
   'hud.signsOff': 'Signs in Korean',
   'hud.bike': 'Vehicle',
   'stairs.noBike': "🚲 No bikes on the stairs. Tap Vehicle to get off, then walk down.",

@@ -280,6 +280,7 @@ export class MapView {
     const where = placeArea(this, g.x, g.z, getLanguage());
     card.querySelector('.map-peek-icon').textContent = icon;
     card.querySelector('strong').textContent = g.label;
+    card.querySelector('.map-peek-code').textContent = g.code || '';
     card.querySelector('small').textContent = [where, far < 1000 ? `${Math.round(far)} m` : `${(far / 1000).toFixed(1)} km`].filter(Boolean).join(' · ');
     card.classList.toggle('taxi-first', !!this.taxi);
     this.root.classList.toggle('map-peeking', !!g);
@@ -378,7 +379,7 @@ export class MapView {
     const el = document.createElement('div');
     el.className = 'map-peek';
     el.hidden = true;
-    el.innerHTML = '<span class="map-peek-icon"></span><span class="map-peek-text"><strong></strong><small></small></span><button type="button" class="map-peek-x" aria-label="Close">✕</button><span class="map-peek-btns"><button type="button" class="map-peek-go"></button><button type="button" class="map-peek-bike"></button><button type="button" class="map-peek-sub"></button><button type="button" class="map-peek-taxi"></button></span>';
+    el.innerHTML = '<span class="map-peek-icon"></span><span class="map-peek-text"><strong></strong><small></small></span><button type="button" class="map-peek-x" aria-label="Close">✕</button><span class="map-peek-code"></span><span class="map-peek-btns"><button type="button" class="map-peek-go"></button><button type="button" class="map-peek-bike"></button><button type="button" class="map-peek-sub"></button><button type="button" class="map-peek-taxi"></button></span>';
     el.querySelector('.map-peek-x').onclick = () => { this._peek(null); this.draw(); };
     el.querySelector('.map-peek-go').onclick = () => { const g = this.peek; if (g) { this.onGuide(g); this.hide(); } };
     el.querySelector('.map-peek-bike').onclick = () => { const g = this.peek; if (g) { this.onBike(g); this.hide(); } };
@@ -1264,7 +1265,7 @@ export class MapView {
     if (zones.length) head('map.zones');
     for (const z of zones) {
       row(z.zone.id, z.zone.color, localName(z.zone.name, lang), dist(z.x, z.z), () => {
-        this._peek({ kind: 'zone', id: z.zone.id, x: z.x, z: z.z, label: `${z.zone.id} · ${localName(z.zone.name, lang)}` }, '🤝');
+        this._peek({ kind: 'zone', id: z.zone.id, x: z.x, z: z.z, label: localName(z.zone.name, lang), code: z.zone.id }, '🤝'); // (the code, our own shorthand, goes small in the corner: Yozi 2026-12-16)
       }, this._favBtn({ kind: 'zone', id: z.zone.id, x: z.x, z: z.z, icon: '🤝' }));
     }
     // Subway stations in every district: guide to the nearest exit.

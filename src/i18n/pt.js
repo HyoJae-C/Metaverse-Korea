@@ -483,6 +483,7 @@ export const PT = {
   "install.iosSave": "No iPhone e no iPad, o app da tela inicial tem seu próprio progresso salvo. Para levar seu progresso junto, vincule sua conta Google nas Configurações antes e depois entre com ela no app.",
   "hud.musicOn": "Música ligada",
   "hud.musicOff": "Música desligada",
+  "hud.musicOffHere": "🔇 A música está desligada. Ligue 🎵 Música em ⚙️ Configurações para ouvir a deste lugar.",
   "hud.signsOff": "Placas em coreano",
   "hud.bike": "Veículo",
   "stairs.noBike": "🚲 Nada de bicicleta na escada. Toque em Veículo para descer e depois desça a pé.",

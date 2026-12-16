@@ -483,6 +483,7 @@ export const ZH = {
   'install.iosSave': '在 iPhone 和 iPad 上，主屏幕应用会单独保存进度。要继续当前进度，请先在设置中关联 Google 账号，然后在应用中用该账号登录。',
   'hud.musicOn': '音乐已开',
   'hud.musicOff': '音乐已关',
+  'hud.musicOffHere': '🔇 音乐已关闭。在 ⚙️ 设置中打开 🎵 音乐，就能听到这里的音乐。',
   'hud.signsOff': '显示韩语招牌',
   'hud.bike': '交通工具',
   'stairs.noBike': "🚲 楼梯上不能骑车。点“交通工具”下车，再走下去。",

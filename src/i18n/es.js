@@ -482,6 +482,7 @@ export const ES = {
   'install.iosSave': 'En iPhone y iPad, la app de la pantalla de inicio guarda su propia partida. Para llevar tu progreso, vincula primero tu cuenta de Google en Ajustes y luego inicia sesión con ella en la app.',
   'hud.musicOn': 'Música activada',
   'hud.musicOff': 'Música desactivada',
+  'hud.musicOffHere': '🔇 La música está desactivada. Activa 🎵 Música en ⚙️ Ajustes para oír la de este lugar.',
   'hud.signsOff': 'Letreros en coreano',
   'hud.bike': 'Vehículo',
   'stairs.noBike': "🚲 No se puede bajar las escaleras en vehículo. Toca Vehículo para bajarte y baja a pie.",

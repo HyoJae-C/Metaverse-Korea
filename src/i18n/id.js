@@ -483,6 +483,7 @@ export const ID = {
   'install.iosSave': 'Di iPhone dan iPad, aplikasi layar utama menyimpan datanya sendiri. Agar progresmu ikut, tautkan akun Google di Pengaturan dulu, lalu masuk dengan akun itu di aplikasi.',
   'hud.musicOn': 'Musik nyala',
   'hud.musicOff': 'Musik mati',
+  'hud.musicOffHere': '🔇 Musik mati. Nyalakan 🎵 Musik di ⚙️ Pengaturan untuk mendengar musik tempat ini.',
   'hud.signsOff': 'Papan nama dalam bahasa Korea',
   'hud.bike': 'Kendaraan',
   'stairs.noBike': "🚲 Kendaraan tidak bisa lewat tangga. Ketuk Kendaraan untuk turun, lalu jalan kaki ke bawah.",
