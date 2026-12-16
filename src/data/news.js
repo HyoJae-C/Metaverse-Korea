@@ -5,6 +5,19 @@
 // language (繁體中文 is made from zh; a language left out reads the English).
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
+  { d: '2026-12-16', e: '🚩', t: {
+    en: "You can now report a free-board post or a Christmas-tree ornament with 🚩. Operators check every report",
+    ko: "자유게시판 글과 성수 광장 트리 장식을 🚩로 신고할 수 있어요. 운영자가 하나하나 확인해요",
+    ja: "自由掲示板の投稿と聖水広場のツリーの飾りを🚩で通報できます。運営がすべて確認します",
+    zh: "现在可以用🚩举报自由留言板的帖子和圣水广场圣诞树上的装饰，管理员会逐一查看",
+    es: "Ya puedes denunciar con 🚩 una publicación del tablón libre o un adorno del árbol. Los moderadores revisan cada aviso",
+    fr: "Tu peux signaler avec 🚩 un message du tableau libre ou une décoration du sapin. Les modérateurs vérifient chaque signalement",
+    pt: "Agora dá para denunciar com 🚩 um post do mural livre ou um enfeite da árvore. Os moderadores verificam cada denúncia",
+    id: "Kini kamu bisa melaporkan postingan papan bebas atau hiasan pohon Natal dengan 🚩. Operator memeriksa setiap laporan",
+    th: "รายงานโพสต์ในกระดานอิสระหรือของตกแต่งต้นคริสต์มาสได้ด้วย 🚩 ผู้ดูแลจะตรวจทุกรายงาน",
+    vi: "Giờ bạn có thể báo cáo bài trên bảng tự do hoặc đồ trang trí cây thông bằng 🚩. Quản trị viên kiểm tra từng báo cáo",
+    ar: "يمكنك الآن الإبلاغ بـ🚩 عن منشور في اللوحة الحرة أو زينة على شجرة الميلاد. يراجع المشرفون كل بلاغ",
+  } },
   { d: '2026-12-15', e: '🧭', t: {
     en: "The map's place card now shows how long it takes and what it costs on foot, by bike, by subway and by taxi",
     ko: "지도 장소 카드에 걸어서·자전거·지하철·택시로 가면 걸리는 시간과 요금이 나와요",
@@ -147,18 +160,5 @@ export const NEWS = [
     vi: "Modu Screen Golf ở Gangnam: chín hố ảo, thanh lực đánh và camera bám theo bóng",
     pt: "Modu Screen Golf em Gangnam: nove buracos virtuais, medidor de tacada e uma câmera que segue a bola",
     ar: "Modu Screen Golf في غانغنام: تسع حفر افتراضية، مقياس للضربة وكاميرا تتبع الكرة",
-  } },
-  { d: '2026-12-11', e: '📍', t: {
-    en: "Map search: tap a place to see where it is first, then walk or take a taxi",
-    ko: "지도 검색: 장소를 누르면 어디 있는지 먼저 보여 줘요. 그다음 걸어가기나 택시를 고르세요",
-    ja: "地図検索：場所をタップすると、まずどこにあるか表示。そのあと歩くかタクシーを選べます",
-    zh: "地图搜索：点一个地点会先显示它在哪里，再选择步行或打车",
-    es: "Búsqueda en el mapa: toca un lugar y verás primero dónde está; luego ve a pie o en taxi",
-    fr: "Recherche sur la carte : touchez un lieu pour voir d'abord où il est, puis allez-y à pied ou en taxi",
-    id: "Cari di peta: ketuk tempat untuk melihat lokasinya dulu, lalu jalan kaki atau naik taksi",
-    th: "ค้นหาบนแผนที่: แตะสถานที่เพื่อดูก่อนว่าอยู่ตรงไหน แล้วค่อยเลือกเดินหรือนั่งแท็กซี่",
-    vi: "Tìm trên bản đồ: chạm vào một nơi để xem nó ở đâu trước, rồi đi bộ hoặc đi taxi",
-    pt: "Busca no mapa: toque num lugar para ver primeiro onde fica, depois vá a pé ou de táxi",
-    ar: "البحث في الخريطة: اضغط على مكان لترى أين هو أولًا، ثم امشِ أو خذ سيارة أجرة",
   } },
 ];
