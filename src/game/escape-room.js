@@ -38,10 +38,14 @@ const STYLE = `
 .esc-splash.out { opacity: 0; transition: opacity .3s; }
 .esc-dark { position: fixed; inset: 0; z-index: 3990; background: #000; animation: esc-in .4s ease-out; }
 .esc-dark.out { opacity: 0; transition: opacity .45s; }
-.esc-brief { position: absolute; left: 50%; top: max(118px, calc(env(safe-area-inset-top) + 112px)); transform: translateX(-50%); z-index: 7; width: min(92vw, 460px); padding: 12px 16px 10px; border-radius: 16px; border: 3px solid #000; background: #fbf6e6; color: #221a05; box-shadow: 0 6px 0 rgba(0, 0, 0, .35); cursor: pointer; animation: esc-pop .25s ease-out; }
-.esc-brief b { display: block; font-size: 15px; margin-bottom: 4px; }
-.esc-brief p { margin: 0; font-size: 15px; line-height: 1.5; }
-.esc-brief small { position: absolute; right: 12px; top: 8px; font-weight: 900; opacity: .6; }
+.esc-brief { position: absolute; left: 50%; top: max(112px, calc(env(safe-area-inset-top) + 106px)); transform: translateX(-50%); z-index: 6; max-width: min(92vw, 460px); padding: 5px 14px; border-radius: 16px; border: 2px solid #000; background: #fbf6e6; color: #221a05; font: inherit; text-align: left; cursor: pointer; box-shadow: 0 3px 0 rgba(0, 0, 0, .35); }
+.esc-brief b { font-size: 13px; white-space: nowrap; }
+.esc-brief i { display: inline-block; font-style: normal; margin-left: 6px; opacity: .6; }
+.esc-brief p { display: none; margin: 6px 0 4px; font-size: 15px; line-height: 1.5; font-weight: 500; white-space: normal; }
+.esc-brief.open { width: min(92vw, 460px); padding: 10px 16px; animation: esc-pop .25s ease-out; }
+.esc-brief.open p { display: block; }
+.esc-brief.open i { transform: rotate(180deg); }
+.esc-panel:not([hidden]) ~ .esc-brief { display: none; }
 .esc-count { position: fixed; left: 50%; top: 22%; transform: translateX(-50%); z-index: 3000; padding: 6px 22px; border-radius: 999px; border: 3px solid #000; background: #f5c518; color: #221a05; font-weight: 900; font-size: clamp(28px, 8vmin, 54px); box-shadow: 0 5px 0 #000; pointer-events: none; }
 .esc-splash.end .esc-stars { font-size: clamp(44px, 12vmin, 84px); letter-spacing: .12em; margin: 4px 0 12px; }
 .esc-splash.end .esc-stars span { display: inline-block; color: #f5c518; text-shadow: 0 4px 0 #8a5a00, 0 5px 0 #000; animation: esc-pop .5s cubic-bezier(.2, 1.6, .4, 1) both; }
@@ -203,7 +207,7 @@ export function createEscapeRoom(game) {
     x.onclick = close;
     panel.replaceChildren(x, el('h3', null, title));
     if (playing()) { const m = el('button', 'esc-memo-btn', '📝'); m.title = t('escape.memo'); m.onclick = toggleMemo; panel.append(m); }
-    panel.hidden = false; hideBrief();
+    panel.hidden = false; foldBrief(false);
     panel.scrollTop = 0;
   }
   function close() { panel.hidden = true; view = null; zoomOut(); }
@@ -241,20 +245,32 @@ export function createEscapeRoom(game) {
   // Where we are and what is to be done, told as the game starts (Yozi
   // 2026-12-12: "give enough of the background: 'It is 9:40! Find the doll
   // before 10 and open the shop': then one can reason"). A card over the
-  // room, shut by a tap or after a while; it can be read again from 💡. A
+  // room, folded by a tap or after a while; it stays under the clock (and in 💡). A
   // room has one if it has the words (escape.<id>.brief).
-  let briefEl = null;
+  let briefEl = null, briefTimer = 0;
   const briefText = () => { const k = tk('brief'), s = t(k); return s === k ? '' : s; };
-  function hideBrief() { briefEl?.remove(); briefEl = null; }
-  function showBrief() {
+  function hideBrief() { clearTimeout(briefTimer); briefEl?.remove(); briefEl = null; }
+  function foldBrief(open) {
+    if (!briefEl) return;
+    clearTimeout(briefTimer);
+    briefEl.classList.toggle('open', open);
+    briefEl.setAttribute('aria-expanded', String(open));
+  }
+  // Under the clock for the whole game (Yozi 2026-12-15: "open and fold it
+  // under the clock"): folded to its title, opened by a tap. open: unfolded
+  // now, folding itself after a while.
+  function showBrief(open = true) {
     const text = briefText();
-    hideBrief();
-    if (!text) return false;
-    const b = (briefEl = el('div', 'esc-brief'));
-    b.append(el('b', null, '📜 ' + t('escape.brief.title')), el('p', null, text), el('small', null, '✕'));
-    b.onclick = hideBrief;
-    root.append(b);
-    setTimeout(() => { if (briefEl === b) hideBrief(); }, 20000);
+    if (!text) { hideBrief(); return false; }
+    if (!briefEl) {
+      const b = (briefEl = el('button', 'esc-brief'));
+      b.type = 'button';
+      b.append(el('b', null, '📜 ' + t('escape.brief.title')), el('i', null, '▾'), el('p', null, text));
+      b.onclick = () => foldBrief(!b.classList.contains('open'));
+      root.append(b);
+    }
+    foldBrief(open);
+    if (open) briefTimer = setTimeout(() => foldBrief(false), 20000);
     return true;
   }
   function splash(go = false, then = null) {
@@ -393,6 +409,7 @@ export function createEscapeRoom(game) {
     tune(on);
     costume(on);
     hud.hidden = !on;
+    if (!on) hideBrief(); else if (!briefEl) showBrief(false); // (whoever is in the game has it: the one who opened the door, a friend who came in after, a page loaded again)
     masterBtn.hidden = !on || !game.isOp?.();
     if (!on) return;
     const ms = leftMs(), r = run();
@@ -765,8 +782,8 @@ export function createEscapeRoom(game) {
     const d = await call((k) => k.lever(r.id, i));
     if (d.error) { if (d.error !== 'stage') oops(d.error); refresh(); return; }
     if (d.open) { endCount(); refresh(); return true; }
-    game.toast(t('escape.leverSolo', { n: Math.round((d.ms || 3000) / 1000) }));
-    countdown(d.ms || 3000);
+    game.toast(t('escape.leverSolo'));
+    if ((d.ms || 3000) < NO_HURRY_MS) countdown(d.ms || 3000); // (a real limit is always counted down on the screen)
     return true;
   }
   // A step of running the press: done by hand on the thing's close-up
@@ -795,9 +812,12 @@ export function createEscapeRoom(game) {
     else loadCloseup();
     const btns = el('div', 'esc-btns');
     if (!down) btns.append(button('primary', '🕹️ ' + t('escape.lever'), go));
-    panel.append(hint(t('escape.leverHow1', { n: Math.round(ESCAPE.soloLeverMs / 1000) })), btns);
+    panel.append(hint(t('escape.leverHow1')), btns);
   }
-  // The seconds left to pull the other lever, large over the room.
+  // The seconds left to pull the other lever, large over the room. The levers
+  // are not timed any more (Yozi 2026-12-12: no limits in seconds): the
+  // server's window is minutes long, and such a window is not counted.
+  const NO_HURRY_MS = 60000;
   let countEl = null, countTimer = 0;
   function countdown(ms) {
     endCount();
@@ -1414,6 +1434,7 @@ export function createEscapeRoom(game) {
       tune(false);
       costume(false);
       hud.hidden = true;
+      hideBrief();
       clearInterval(pollTimer); clearInterval(clockTimer);
       pollTimer = clockTimer = 0;
     },
@@ -1429,6 +1450,7 @@ export function createEscapeRoom(game) {
     haul: () => !!closeup?.haul(), get count() { return countEl?.textContent || null; },
     turn: (i, dir) => !!closeup?.turn(i, dir), get dial() { return view?.dial ? view.dial.digits.join('') : null; }, get dialNear() { return !!closeup?.near; },
     get net() { return netKey; }, setNet(k) { netKey = k; game.netRoom?.(k); }, // (tests: the team's own room)
+    get brief() { return briefEl ? (briefEl.classList.contains('open') ? 'open' : 'folded') : null; },
     get splash() { return splashEl ? (splashEl.classList.contains('go') ? 'go' : splashEl.classList.contains('end') ? 'end' : 'title') : null; },
     get tune() { return game.music?.track?.id; },
     get worn() { return wornPatch; },
