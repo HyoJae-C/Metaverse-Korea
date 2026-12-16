@@ -1745,7 +1745,7 @@ kpopVideo.className = 'kpop-video';
 kpopLayer.append(kpopVideo);
 document.getElementById('scene').before(kpopLayer); // behind the canvas
 const kpop = new KpopRoom({ video: kpopVideo, tv: $('kpop-tv'), panel: $('kpop-panel'), send: (m) => net.sendEmote(m), toast: (x) => shop.toast(x) });
-$('kpop-tv').querySelector('.kpop-unmute').onclick = () => kpop.unmute();
+$('kpop-tv').querySelector('.kpop-unmute').onclick = () => { if (musicCafe.kpopSound.here()) setMusic(true); else kpop.unmute(); };
 const SOLO = { sendState() {}, sendEmote() {}, sendLook() {}, disconnect() {} };
 let idleTimer = 0, sendTimer = 0;
 let teleports = 0; // how many times we jumped (taxi, map, warp), sent as st.tp
@@ -3867,15 +3867,24 @@ $('haptics-btn').onclick = () => {
 // Background music (off by default; the choice is remembered on this device).
 const music = new Music();
 const MUSIC_KEY = 'mk.music';
+// Rooms with a sound of their own (a club, the K-POP café's video) follow
+// the music switch: inside one, the switch turns that sound on or off.
+// Each: { here(), on(), set(on) }.
+const roomSounds = [];
+const roomSound = () => roomSounds.find((r) => r.here());
 const applyMusicBtn = () => {
-  $('music-btn').setAttribute('aria-pressed', String(music.on));
-  $('music-btn').title = t(music.on ? 'hud.musicOn' : 'hud.musicOff');
+  const on = roomSound()?.on() ?? music.on;
+  $('music-btn').setAttribute('aria-pressed', String(on));
+  $('music-btn').title = t(on ? 'hud.musicOn' : 'hud.musicOff');
 };
-$('music-btn').onclick = async () => {
-  await music.setOn(!music.on);
-  try { localStorage.setItem(MUSIC_KEY, music.on ? '1' : '0'); } catch { /* ignore */ }
+const setMusic = async (on) => {
+  const room = roomSound();
+  if (room) room.set(on);
+  else await music.setOn(on);
+  try { localStorage.setItem(MUSIC_KEY, (room ? on : music.on) ? '1' : '0'); } catch { /* ignore */ }
   applyMusicBtn();
 };
+$('music-btn').onclick = () => setMusic(!(roomSound()?.on() ?? music.on));
 applyMusicBtn();
 onLanguageChange(applyMusicBtn);
 
@@ -4105,8 +4114,9 @@ function openMenu() {
 
 // Itaewon clubs: genre playlists on a shared clock. (game/clubs.js)
 const clubs = createClubs({
-  $, applyMusicBtn, music, shop,
+  $, applyMusicBtn, music, shop, setMusic,
 });
+roomSounds.push(clubs.sound, musicCafe.kpopSound);
 const { enterClub, leaveClub, CLUB_TEXT, openClubPanel, clubPulse } = clubs;
 let musicWanted = false;
 try { musicWanted = localStorage.getItem(MUSIC_KEY) === '1'; } catch { /* ignore */ }
@@ -4115,7 +4125,7 @@ if (musicWanted) {
   const resume = async () => {
     removeEventListener('pointerdown', resume);
     removeEventListener('keydown', resume);
-    if (!music.on) { await music.setOn(true); applyMusicBtn(); }
+    if (!music.on && !roomSound()) { await music.setOn(true); applyMusicBtn(); } // (a club or the K-POP café has its own)
   };
   addEventListener('pointerdown', resume);
   addEventListener('keydown', resume);
