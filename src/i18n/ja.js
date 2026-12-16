@@ -483,6 +483,7 @@ export const JA = {
   'install.iosSave': 'iPhoneとiPadでは、ホーム画面のアプリは別にデータを保存します。進行状況を引き継ぐには、先に設定でGoogleアカウントを連携し、アプリでそのアカウントにログインしてください。',
   'hud.musicOn': '音楽オン',
   'hud.musicOff': '音楽オフ',
+  'hud.musicOffHere': '🔇 音楽がオフです。⚙️ 設定の 🎵 音楽をオンにすると、ここの音楽が聴こえます。',
   'hud.signsOff': '看板を韓国語で表示',
   'hud.bike': '乗り物',
   'stairs.noBike': "🚲 階段は乗り物では通れないよ。「乗り物」ボタンで降りて歩いて下りよう。",

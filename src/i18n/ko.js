@@ -483,6 +483,7 @@ export const KO = {
   'install.iosSave': 'iPhone과 iPad에서는 홈 화면 앱이 따로 저장돼요. 진행 상황을 이어 가려면 먼저 설정에서 Google 계정을 연결하고, 앱에서 그 계정으로 로그인하세요.',
   'hud.musicOn': '음악 켜짐',
   'hud.musicOff': '음악 꺼짐',
+  'hud.musicOffHere': '🔇 음악이 꺼져 있어요. ⚙️ 설정에서 🎵 음악을 켜면 이곳 음악이 들려요.',
   'hud.signsOff': '간판 한국어로 보기',
   'hud.bike': '탈것',
   'stairs.noBike': "🚲 계단은 탈것으로 못 내려가요. 탈것 버튼을 눌러 내린 뒤 걸어 내려가요.",

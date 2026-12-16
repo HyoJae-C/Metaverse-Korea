@@ -3482,6 +3482,7 @@ function enterStore(item, walkIn = null) {
   if (built.massNpcs) { enterMusicCafe('organ'); shop.toast(L(roomKit().CATHEDRAL_TEXT.welcome)); } // the cathedral: its organ, softly
   if (built.stageShow) { enterMusicCafe('concert'); built.stageShow.enter(); document.body.classList.add('in-show'); } // the Opera Theater: only the orchestra plays
   if (store.genre) enterClub(store.genre);
+  if (store.music || store.kpop || store.category === 'bar' || built.massNpcs || built.stageShow || store.genre) musicOffNote(store.id, () => interior?.store === store);
   if (store.workshop === 'dance') danceAcademy.enter();
   if (store.workshop === 'escape') escapeRoom.enter();
   if (store.workshop === 'golf') screenGolf.ready();
@@ -3885,6 +3886,15 @@ const setMusic = async (on) => {
   applyMusicBtn();
 };
 $('music-btn').onclick = () => setMusic(!(roomSound()?.on() ?? music.on));
+// Walking into a place with music of its own while music is off: say so,
+// once per place per visit to the game.
+const musicOffSaid = new Set();
+// (A moment after walking in, after the door's own greeting; still there.)
+const musicOffNote = (place, still = () => true) => {
+  if ((roomSound()?.on() ?? music.on) || musicOffSaid.has(place)) return;
+  musicOffSaid.add(place);
+  setTimeout(() => { if (still() && !(roomSound()?.on() ?? music.on)) shop.toast(t('hud.musicOffHere'), 5000); }, 2000);
+};
 applyMusicBtn();
 onLanguageChange(applyMusicBtn);
 
@@ -5326,7 +5336,7 @@ const poolCtx = {
 // Playing at a busking zone: start/stop, tips and the busking song. (game/busking-play.js)
 const buskPlay = createBuskingPlay({
   get me() { return me; }, get mode() { return mode; }, get action() { return action; }, set action(v) { action = v; },
-  busking, myLabel, musicCafe, music, applyMusicBtn, sfx, shop, $, STALE,
+  busking, myLabel, musicCafe, music, applyMusicBtn, musicOffNote, sfx, shop, $, STALE,
 });
 const { stopBusking, buskTip, updateBuskMusic, buskerAct } = buskPlay;
 // Name tag studio: emblems and name colours (a place to spend coins).
