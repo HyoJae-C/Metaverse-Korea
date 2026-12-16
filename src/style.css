@@ -2418,9 +2418,9 @@ html:is(:lang(ja), :lang(zh)) :is(h1, h2, .wallet-title, .primary, .daily-sub st
   /* The words stay for screen readers only. */
   .tools .tool small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .tools .tool[aria-pressed='true'] { background: var(--mint); }
-  /* iPhones upright: the 👣 / 🟢 count and the 📅 check-in sit in the bottom
-     left, under the joystick (Yozi 2026-12-10), out of the crowded top line
-     (screen-layout.js moves them). */
+  /* iPhones upright: the 👣 / 🟢 count sits in the bottom left, under the
+     joystick (Yozi 2026-12-10); the 📅 check-in joins it only while a very
+     long wallet leaves it no room beside the coins (screen-layout.js). */
   .corner-stats {
     position: absolute; z-index: 4; display: flex; gap: 6px; align-items: center;
     left: max(14px, env(safe-area-inset-left, 0px)); bottom: max(6px, env(safe-area-inset-bottom, 0px));
