@@ -3,7 +3,7 @@
 --
 -- Seoul's First Steps (141) becomes Seoul Outing: 30 people in a fixed order,
 -- no answers to pick. They pay under the same rule 'first' (once per account
--- each, no daily limit, 142), with new ids (n-…), so this adds their op ids
+-- each, no daily limit, 144), with new ids (n-…), so this adds their op ids
 -- to the list the server pays from (075). The 41 old rows (f-…) stay: the
 -- game no longer sends them, and a pay already made keeps its receipt.
 --

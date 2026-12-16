@@ -1,4 +1,5 @@
--- 142: Seoul's First Steps pay outside the day's 1,000,000 total (Yozi 2026-12-16).
+-- 144 (run on the server 2026-12-16 as "142", before 142_report_posts.sql took that number):
+-- Seoul's First Steps pay outside the day's 1,000,000 total (Yozi 2026-12-16).
 -- Run once, after 141_first_steps_pay.sql. Safe to run again.
 --
 -- 141 gave the first steps their own rule, but every earning still shared
