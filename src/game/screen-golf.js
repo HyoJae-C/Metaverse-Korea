@@ -21,6 +21,7 @@ import { t } from '../core/i18n.js';
 import { won } from '../core/money.js';
 import { CLUBS, SURFACES, BALL_R, CUP_R, clubById, surfaceAt, distToPin, pickClub, powerFor, simulateShot, scoreName, maxStrokes, heightAt, slopeAt, pullAt } from '../core/golf-physics.js';
 import { screenCourse, coursePar, windFor } from '../core/golf-holes.js';
+import { did } from '../core/did.js';
 
 export const GOLF_FEE = 8000;
 const NOTE = { k: 'ledger.screenGolf' };
@@ -185,6 +186,7 @@ export function createScreenGolf(game) {
     game.wallet.confirm(GOLF_FEE, NOTE, () => {
       if (!game.wallet.spend(GOLF_FEE, NOTE, { ask: false })) return;
       game.sfx?.tock?.(0.6, 1200);
+      did('golf');
       round = { seed: (Date.now() % 2147483647) | 0, op: game.wallet.lastOp || null, i: 0, scores: [], shots: [[]], at: null, strokes: 0 };
       close();
       play();
