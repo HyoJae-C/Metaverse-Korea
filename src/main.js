@@ -4914,6 +4914,10 @@ giftSync.then(() => { // (after it: a gift's receipt is in first)
 walletReady.then(() => setTimeout(() => {
   if (wallet.server) import('./game/player-notices.js').then((m) => m.runPlayerNotices({ wallet, refreshWallet, t, lang: getLanguage })).catch(() => {});
 }, 6000));
+// The traveler level chip next to the money (game/player-level.js, 150).
+walletReady.then(() => {
+  if (wallet.server) import('./game/player-level.js').then((m) => m.createPlayerLevel({ wallet, t, toast: (s) => shop.toast(s), before: $('coin-btn') })).catch(() => {});
+});
 const resaleUi = lazyPanel(() => import('./ui/resale-ui.js').then(({ ResaleUI }) => new ResaleUI({
   root: $('resale-panel'),
   pct: () => wallet.resellPct,

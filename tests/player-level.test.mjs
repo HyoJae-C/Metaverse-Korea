@@ -1,0 +1,40 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { LEVEL_XP, TOP_LEVEL, bandOf, levelOf, nextTitle, readLevel, xpNeed } from '../src/core/player-level.js';
+
+test('the curve matches the server (supabase/150_player_level.sql, checked in Postgres)', () => {
+  // Totals the SQL gave for these levels.
+  const want = { 2: 20, 5: 150, 8: 420, 10: 700, 17: 2550, 36: 17160, 57: 56340, 60: 64360, 61: 67180, 100: 212260, 200: 897010 };
+  for (const [lv, xp] of Object.entries(want)) assert.equal(LEVEL_XP[lv], xp, 'Lv ' + lv);
+  assert.equal(xpNeed(60), 2820);
+  assert.equal(xpNeed(61), 2865);
+  assert.equal(TOP_LEVEL, 200);
+  const sql = readFileSync(new URL('../supabase/150_player_level.sql', import.meta.url), 'utf8');
+  assert.match(sql, /20 \+ 4 \* power\(l::numeric, 1\.6\)/);
+  assert.match(sql, /\+ 45 \* \(l - 60\)/);
+  assert.match(sql, /generate_series\(1, 200\)/);
+});
+
+test('levels from XP', () => {
+  assert.deepEqual(levelOf(0), { lv: 1, xp: 0, into: 0, need: 20 });
+  assert.deepEqual(levelOf(423), { lv: 8, xp: 423, into: 3, need: 130 }); // what my_level() answered
+  assert.equal(levelOf(1e9).lv, TOP_LEVEL);
+  assert.equal(levelOf(1e9).need, 0);
+  assert.equal(levelOf(-5).lv, 1);
+});
+
+test('the server answer is checked', () => {
+  assert.equal(readLevel(null), null);
+  assert.equal(readLevel({ lv: 'x' }), null);
+  assert.deepEqual(readLevel({ lv: 8, xp: 423, into: 3, need: 130, top: 200 }), { lv: 8, xp: 423, into: 3, need: 130 });
+});
+
+test('bands and titles', () => {
+  assert.equal(bandOf(9).lv, 1);
+  assert.equal(bandOf(10).lv, 10);
+  assert.equal(bandOf(200).lv, 200);
+  assert.equal(nextTitle(1).id, 'traveler');
+  assert.equal(nextTitle(199).id, 'legend');
+  assert.equal(nextTitle(200), null);
+});

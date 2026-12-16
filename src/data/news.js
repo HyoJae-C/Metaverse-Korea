@@ -5,6 +5,19 @@
 // language (繁體中文 is made from zh; a language left out reads the English).
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
+  { d: '2026-12-17', e: '⭐', t: {
+    en: "Traveler levels are here: fishing, jobs, the farm, words and the people of the day raise your Lv, up to 200",
+    ko: "여행자 레벨이 생겼어요: 낚시, 알바, 농장, 단어, 오늘의 사람 등으로 Lv이 올라요. 최고 Lv 200",
+    ja: "旅行者レベル登場：釣り、アルバイト、農園、単語、今日の人などでLvが上がります。最高Lv 200",
+    zh: "旅行者等级上线：钓鱼、打工、农场、单词、今天的人等都能提升 Lv，最高 Lv 200",
+    es: "Llegan los niveles de viajero: pescar, trabajar, la granja y la gente del día suben tu Nv, hasta 200",
+    fr: "Voici les niveaux de voyageur : pêche, boulots, potager et gens du jour font monter votre Nv, jusqu'à 200",
+    pt: "Chegaram os níveis de viajante: pesca, bicos, horta, palavras e as pessoas do dia sobem seu Nv, até 200",
+    id: "Level pelancong hadir: memancing, kerja, kebun, kosakata, orang hari ini menaikkan Lv-mu, sampai 200",
+    th: "เลเวลนักเดินทางมาแล้ว: ตกปลา ทำงาน ฟาร์ม คำศัพท์ คนของวันนี้ และอื่น ๆ ช่วยเพิ่ม Lv สูงสุด 200",
+    vi: "Cấp lữ khách đã có: câu cá, làm thêm, nông trại, từ vựng, người của hôm nay… đều nâng Lv, tối đa 200",
+    ar: "وصلت مستويات المسافر: الصيد والعمل والمزرعة والكلمات وأشخاص اليوم ترفع مستواك حتى 200",
+  } },
   { d: '2026-12-16', e: '🎣', t: {
     en: "The books in your notebook now fill the screen, and the fish book has a fresh Han River blue look",
     ko: "노트 속 도감들이 화면을 꽉 채워요. 낚시 도감은 한강처럼 파란색으로 새로 꾸몄어요",
@@ -147,18 +160,5 @@ export const NEWS = [
     vi: "Tin chứng khoán trên máy tính ở nhà: mỗi ngày một trang, chạm ngày hoặc ◀ ▶ để lật, xem rộng trên PC",
     pt: "Notícias da bolsa no computador de casa: um dia por página, toque numa data ou ◀ ▶, e visão larga no PC",
     ar: "أخبار الأسهم على كمبيوتر المنزل: يوم لكل صفحة، اضغط تاريخًا أو ◀ ▶ للتقليب، وعرض واسع على الكمبيوتر",
-  } },
-  { d: '2026-12-11', e: '⛳', t: {
-    en: "Modu Screen Golf in Gangnam: nine virtual holes, a swing gauge and a camera that follows the ball",
-    ko: "강남에 모두 스크린골프 오픈: 가상 9홀, 스윙 게이지, 공을 따라가는 카메라",
-    ja: "江南にモドゥ スクリーンゴルフ開店：バーチャル9ホール、スイングゲージ、ボールを追うカメラ",
-    zh: "江南MODU室内高尔夫开业：虚拟9洞、挥杆力度条、跟着球飞的镜头",
-    es: "Modu Screen Golf en Gangnam: nueve hoyos virtuales, barra de swing y una cámara que sigue la bola",
-    fr: "Modu Screen Golf à Gangnam : neuf trous virtuels, une jauge de swing et une caméra qui suit la balle",
-    id: "Modu Screen Golf di Gangnam: sembilan hole virtual, meteran ayunan, dan kamera yang mengikuti bola",
-    th: "Modu Screen Golf ที่คังนัม: 9 หลุมเสมือน เกจสวิง และกล้องที่ตามลูก",
-    vi: "Modu Screen Golf ở Gangnam: chín hố ảo, thanh lực đánh và camera bám theo bóng",
-    pt: "Modu Screen Golf em Gangnam: nove buracos virtuais, medidor de tacada e uma câmera que segue a bola",
-    ar: "Modu Screen Golf في غانغنام: تسع حفر افتراضية، مقياس للضربة وكاميرا تتبع الكرة",
   } },
 ];

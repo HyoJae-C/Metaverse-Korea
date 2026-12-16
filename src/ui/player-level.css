@@ -1,0 +1,28 @@
+/* The traveler level chip, card and level-up burst (game/player-level.js). */
+.level-chip { font-weight: 800; letter-spacing: .02em; }
+.level-card {
+  position: fixed; z-index: 55; top: calc(env(safe-area-inset-top, 0px) + 56px); right: 12px;
+  width: min(300px, calc(100vw - 24px)); padding: 14px 16px 12px; border-radius: 16px;
+  background: #fffdf7; color: #2b2b2b; box-shadow: 0 10px 30px rgba(0,0,0,.25); text-align: start;
+}
+.level-card .sheet-x { position: absolute; top: 6px; right: 8px; z-index: 1; }
+.level-card .lv-head { display: block; opacity: .7; font-weight: 700; padding-inline-end: 32px; }
+.level-card .lv-big { display: block; font-size: 30px; margin: 2px 0 8px; }
+.level-card .lv-bar { height: 10px; border-radius: 6px; background: #ece6d8; overflow: hidden; }
+.level-card .lv-bar i { display: block; height: 100%; background: linear-gradient(90deg, #7bd88f, #4dabf7); border-radius: 6px; transition: width .4s; }
+.level-card p { margin: 8px 0 0; font-size: 13px; line-height: 1.4; }
+.level-card .lv-next { font-weight: 700; color: #8a5a00; }
+.level-card .lv-how { opacity: .75; }
+.level-up {
+  position: fixed; inset: 0; z-index: 70; pointer-events: none;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+  animation: level-up-fade 2.8s ease forwards;
+}
+.level-up span { font-size: 18px; font-weight: 800; color: #fff; text-shadow: 0 2px 8px rgba(0,0,0,.6); letter-spacing: .08em; }
+.level-up b {
+  font-size: 54px; font-weight: 900; padding: 6px 26px; border-radius: 999px;
+  box-shadow: 0 0 0 4px rgba(255,255,255,.8), 0 0 40px 10px rgba(255,214,90,.7);
+  animation: level-up-pop .6s cubic-bezier(.2,1.6,.4,1) both;
+}
+@keyframes level-up-pop { from { transform: scale(.3); } to { transform: scale(1); } }
+@keyframes level-up-fade { 0%, 80% { opacity: 1; } 100% { opacity: 0; } }
