@@ -7192,6 +7192,8 @@ function missionEvent(type, target) {
 let todayPeople = null;
 import('./game/today-people.js').then(({ createTodayPeople }) => createTodayPeople({
   scene, renderer, labels: $('labels'), panelHost: $('daily-panel').parentElement, zones, storefronts, stations: () => subwayStations, guideSpot: () => squareNpc?.ch.root.position, wallet, randomLook, findFreeSpot,
+  // (on an open park's lawn, or within m of it: walking there takes you into the park)
+  inPark: (x, z, m = 0) => openParks.some((o) => [[0, 0], [m, 0], [-m, 0], [0, m], [0, -m]].some(([dx, dz]) => { const [lx, lz] = parkLocal(o, x + dx, z + dz); return o.lawn ? pointInPoly(lx, lz, o.lawn) : Math.abs(lx) < PARK_IN.x && lz > PARK_IN.z0 && lz < PARK_IN.z1; })),
   toast: (m) => shop.toast(m), setGuide, leaveStore,
   // (a person's or a favour's place on the map: its gu, how far, and walk / taxi / subway)
   showOnMap: (g, icon) => { const pos = myPlace(); mapView.show(pos.x, pos.z); mapView.peekAt(g, icon); },
