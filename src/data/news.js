@@ -5,6 +5,19 @@
 // language (繁體中文 is made from zh; a language left out reads the English).
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
+  { d: '2026-12-16', e: '🚩', t: {
+    en: "You can now report a free-board post or a Christmas-tree ornament with 🚩. Operators check every report",
+    ko: "자유게시판 글과 성수 광장 트리 장식을 🚩로 신고할 수 있어요. 운영자가 하나하나 확인해요",
+    ja: "自由掲示板の投稿と聖水広場のツリーの飾りを🚩で通報できます。運営がすべて確認します",
+    zh: "现在可以用🚩举报自由留言板的帖子和圣水广场圣诞树上的装饰，管理员会逐一查看",
+    es: "Ya puedes denunciar con 🚩 publicaciones del tablón libre y adornos del árbol. Los moderadores lo revisan",
+    fr: "Signale avec 🚩 un message du tableau libre ou une décoration du sapin. Les modérateurs vérifient",
+    pt: "Agora dá para denunciar com 🚩 posts do mural livre e enfeites da árvore. Os moderadores verificam",
+    id: "Kini kamu bisa melaporkan postingan papan bebas atau hiasan pohon Natal dengan 🚩. Operator memeriksanya",
+    th: "รายงานโพสต์ในกระดานอิสระหรือของตกแต่งต้นคริสต์มาสได้ด้วย 🚩 ผู้ดูแลจะตรวจทุกรายงาน",
+    vi: "Giờ có thể báo cáo bài trên bảng tự do hoặc đồ trang trí cây thông bằng 🚩. Quản trị viên sẽ kiểm tra",
+    ar: "يمكنك الآن الإبلاغ بـ🚩 عن منشور في اللوحة الحرة أو زينة على شجرة الميلاد. يراجع المشرفون كل بلاغ",
+  } },
   { d: '2026-12-16', e: '🎣', t: {
     en: "The books in your notebook now fill the screen, and the fish book has a fresh Han River blue look",
     ko: "노트 속 도감들이 화면을 꽉 채워요. 낚시 도감은 한강처럼 파란색으로 새로 꾸몄어요",
@@ -147,18 +160,5 @@ export const NEWS = [
     vi: "Tin chứng khoán trên máy tính ở nhà: mỗi ngày một trang, chạm ngày hoặc ◀ ▶ để lật, xem rộng trên PC",
     pt: "Notícias da bolsa no computador de casa: um dia por página, toque numa data ou ◀ ▶, e visão larga no PC",
     ar: "أخبار الأسهم على كمبيوتر المنزل: يوم لكل صفحة، اضغط تاريخًا أو ◀ ▶ للتقليب، وعرض واسع على الكمبيوتر",
-  } },
-  { d: '2026-12-11', e: '⛳', t: {
-    en: "Modu Screen Golf in Gangnam: nine virtual holes, a swing gauge and a camera that follows the ball",
-    ko: "강남에 모두 스크린골프 오픈: 가상 9홀, 스윙 게이지, 공을 따라가는 카메라",
-    ja: "江南にモドゥ スクリーンゴルフ開店：バーチャル9ホール、スイングゲージ、ボールを追うカメラ",
-    zh: "江南MODU室内高尔夫开业：虚拟9洞、挥杆力度条、跟着球飞的镜头",
-    es: "Modu Screen Golf en Gangnam: nueve hoyos virtuales, barra de swing y una cámara que sigue la bola",
-    fr: "Modu Screen Golf à Gangnam : neuf trous virtuels, une jauge de swing et une caméra qui suit la balle",
-    id: "Modu Screen Golf di Gangnam: sembilan hole virtual, meteran ayunan, dan kamera yang mengikuti bola",
-    th: "Modu Screen Golf ที่คังนัม: 9 หลุมเสมือน เกจสวิง และกล้องที่ตามลูก",
-    vi: "Modu Screen Golf ở Gangnam: chín hố ảo, thanh lực đánh và camera bám theo bóng",
-    pt: "Modu Screen Golf em Gangnam: nove buracos virtuais, medidor de tacada e uma câmera que segue a bola",
-    ar: "Modu Screen Golf في غانغنام: تسع حفر افتراضية، مقياس للضربة وكاميرا تتبع الكرة",
   } },
 ];

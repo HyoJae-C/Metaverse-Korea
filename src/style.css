@@ -1683,6 +1683,10 @@ body:has(#gym-panel:not([hidden])) :is(#notice-pin, #action-btn, #action-menu) {
 .board-head { display: flex; align-items: baseline; gap: 8px; }
 .board-head small { color: var(--ink-soft); font-size: 12px; }
 .board-del { margin-left: auto; padding: 2px 10px; font-size: 12px; }
+.board-report { padding: 2px 8px; opacity: 0.7; }
+.board-ask { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; padding-top: 8px; border-top: 1px dashed #f1e8dc; }
+.board-ask .fine { flex: 1 1 100%; margin: 0; }
+.chip.report-go { background: #e2557f; color: #fff; }
 .board-body { margin: 6px 0 0; white-space: pre-wrap; word-break: break-word; font-size: 14px; line-height: 1.5; }
 .board-empty { text-align: center; color: var(--ink-soft); padding: 12px 0; margin: 0; }
 /* Love locks (Namsan summit): lock picker, memo paper, list */
