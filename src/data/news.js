@@ -5,6 +5,19 @@
 // language (繁體中文 is made from zh; a language left out reads the English).
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
+  { d: '2026-12-17', e: '🚕', t: {
+    en: "Taxis now run on Seoul's real meter: ₩4,800 for the first 1.6 km, then ₩100 every 131 m",
+    ko: "택시 요금이 실제 서울 미터기와 같아졌어요. 1.6 km까지 4,800원, 그 뒤 131 m마다 100원",
+    ja: "タクシー料金がソウルの本物のメーターと同じに。1.6 kmまで4,800ウォン、以降131 mごとに100ウォン",
+    zh: "出租车改用首尔真实计价：1.6 公里内 4,800 韩元，之后每 131 米 100 韩元",
+    es: "Los taxis usan el taxímetro real de Seúl: ₩4.800 los primeros 1,6 km y ₩100 cada 131 m",
+    fr: "Les taxis suivent le vrai compteur de Séoul : 4 800 ₩ pour 1,6 km, puis 100 ₩ tous les 131 m",
+    pt: "Os táxis seguem o taxímetro real de Seul: ₩4.800 até 1,6 km e depois ₩100 a cada 131 m",
+    id: "Taksi kini pakai argo asli Seoul: ₩4.800 untuk 1,6 km pertama, lalu ₩100 tiap 131 m",
+    th: "แท็กซี่ใช้มิเตอร์จริงของโซลแล้ว 4,800 วอนสำหรับ 1.6 กม. แรก จากนั้น 100 วอนทุก 131 ม.",
+    vi: "Taxi giờ tính theo đồng hồ thật của Seoul: ₩4.800 cho 1,6 km đầu, sau đó ₩100 mỗi 131 m",
+    ar: "التاكسي الآن بعدّاد سيول الحقيقي: 4,800 وون لأول 1.6 كم، ثم 100 وون لكل 131 م",
+  } },
   { d: '2026-12-16', e: '🎣', t: {
     en: "The books in your notebook now fill the screen, and the fish book has a fresh Han River blue look",
     ko: "노트 속 도감들이 화면을 꽉 채워요. 낚시 도감은 한강처럼 파란색으로 새로 꾸몄어요",
@@ -147,18 +160,5 @@ export const NEWS = [
     vi: "Tin chứng khoán trên máy tính ở nhà: mỗi ngày một trang, chạm ngày hoặc ◀ ▶ để lật, xem rộng trên PC",
     pt: "Notícias da bolsa no computador de casa: um dia por página, toque numa data ou ◀ ▶, e visão larga no PC",
     ar: "أخبار الأسهم على كمبيوتر المنزل: يوم لكل صفحة، اضغط تاريخًا أو ◀ ▶ للتقليب، وعرض واسع على الكمبيوتر",
-  } },
-  { d: '2026-12-11', e: '⛳', t: {
-    en: "Modu Screen Golf in Gangnam: nine virtual holes, a swing gauge and a camera that follows the ball",
-    ko: "강남에 모두 스크린골프 오픈: 가상 9홀, 스윙 게이지, 공을 따라가는 카메라",
-    ja: "江南にモドゥ スクリーンゴルフ開店：バーチャル9ホール、スイングゲージ、ボールを追うカメラ",
-    zh: "江南MODU室内高尔夫开业：虚拟9洞、挥杆力度条、跟着球飞的镜头",
-    es: "Modu Screen Golf en Gangnam: nueve hoyos virtuales, barra de swing y una cámara que sigue la bola",
-    fr: "Modu Screen Golf à Gangnam : neuf trous virtuels, une jauge de swing et une caméra qui suit la balle",
-    id: "Modu Screen Golf di Gangnam: sembilan hole virtual, meteran ayunan, dan kamera yang mengikuti bola",
-    th: "Modu Screen Golf ที่คังนัม: 9 หลุมเสมือน เกจสวิง และกล้องที่ตามลูก",
-    vi: "Modu Screen Golf ở Gangnam: chín hố ảo, thanh lực đánh và camera bám theo bóng",
-    pt: "Modu Screen Golf em Gangnam: nove buracos virtuais, medidor de tacada e uma câmera que segue a bola",
-    ar: "Modu Screen Golf في غانغنام: تسع حفر افتراضية، مقياس للضربة وكاميرا تتبع الكرة",
   } },
 ];

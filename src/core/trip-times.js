@@ -1,12 +1,12 @@
 // How long a trip takes in the game, and what it costs, by each way to go:
 // the map's place card shows them side by side, like a maps app's route
 // tabs (Yozi 2026-12-15). Times are the player's own seconds at the game's
-// speeds, not real Seoul's; fares are the game's own (core/taxi.js,
+// speeds, not real Seoul's; fares are real Seoul's (core/taxi.js,
 // core/subway.js). A rough guess, so the card says "about".
-import { taxiFare } from './taxi.js';
+import { taxiFare, ROUTE_K } from './taxi.js';
 import { FARE as SUBWAY_FARE, HEADWAY, STOP_SECONDS, stopsBetween } from './subway.js';
 
-export const ROUTE_K = 1.3; // streets are about 1.3 × the straight line (as the taxi meter guesses)
+export { ROUTE_K }; // streets are about 1.3 × the straight line (as the taxi meter guesses)
 export const WALK_MS = 6.5; // m/s, main.js WALK
 export const BIKE_MS = 13.5; // m/s, the basic bike (main.js passes your own bike's speed)
 // The taxi: it drives up, you get in, it pulls away (game/taxi-car.js), the

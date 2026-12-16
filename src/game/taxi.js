@@ -206,9 +206,10 @@ export function createTaxi(game) {
     // Drop-off: the nearest point on a road a car can use, on free ground.
     const [rx, rz] = taxiDropOff(dest.x, dest.z);
     const [fx, fz] = findFreeSpot(rx, rz);
-    // The fare grows with the distance (core/taxi.js).
+    // The fare grows with the distance (core/taxi.js), to the place itself,
+    // as the map's place card works it out, so the two always agree.
     const from = game.place ? game.place() : game.mode === 'street' ? game.me.root.position : game.interior.front.door; // (place: a Han River park's lawn is outdoors, where you stand)
-    const fare = taxiFare(from.x, from.z, fx, fz);
+    const fare = taxiFare(from.x, from.z, dest.x, dest.z);
     const near = (game.outdoors ? game.outdoors() : game.mode === 'street') && !guest ? (game.others?.nearbyFree(from.x, from.z, SHARE_RADIUS) || []).filter((p) => !game.safety?.isBlocked(p.id, p.name)) : [];
     if (!near.length) { goAlone(dest, fx, fz, fare); return; }
     const p = panel();

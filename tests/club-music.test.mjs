@@ -53,6 +53,16 @@ test('song patterns come from the seed, so every player hears the same notes', (
 
 test('taxi fare grows with distance', () => {
   assert.equal(taxiFare(0, 0, 10, 0), TAXI_BASE);
-  const near = taxiFare(0, 0, 300, 0), far = taxiFare(0, 0, 1300, 0);
+  const near = taxiFare(0, 0, 500, 0), far = taxiFare(0, 0, 1300, 0);
   assert.ok(near > TAXI_BASE && far > near);
+});
+
+test("taxi fare is Seoul's real meter on the 1/4 map", () => {
+  // 1.6 real km (game 400 m along the streets) is the base fare
+  assert.equal(taxiFare(0, 0, 1600 / 4 / 1.3, 0), 4800);
+  // one full 131 m more: +100; not quite: still the base
+  assert.equal(taxiFare(0, 0, (1600 + 131) / 4 / 1.3 + 0.01, 0), 4900);
+  assert.equal(taxiFare(0, 0, (1600 + 130) / 4 / 1.3, 0), 4800);
+  // 10 real km along the streets: 4,800 + 64 × 100
+  assert.equal(taxiFare(0, 0, 10000 / 4 / 1.3, 0), 11200);
 });
