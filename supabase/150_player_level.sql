@@ -14,9 +14,9 @@
 -- written: a fish landed (title_fish), a shift paid, a word learned, a
 -- mission, a stamp, a medal (coin_ledger), a bed watered (farm_beds), a crop
 -- picked (farm_barn), a dish upgrade tried, an escape room cleared for the
--- first time, pet bond points, steps and bike metres (title_move). Other
--- server functions add theirs with xp_grant() (Seoul Outing people:
--- kind 'first_step', ref '<npc id>' or '<npc id>:<step>').
+-- first time, pet bond points, steps and bike metres (title_move), a Seoul
+-- Outing person paid (r 'first': kind 'first_step', 40/60/100 by level).
+-- Other server functions add theirs with xp_grant().
 --
 -- Levels 1..200. Points from one level to the next: 20 + 4 x L^1.6 rounded to
 -- tens below level 60, then that of 60 plus 45 for every level past 60
@@ -235,6 +235,12 @@ begin
     when new.r = 'cook' then 'together'
     else null end;
   if k is not null then perform public.xp_grant(new.user_id, k, new.op_id::text); end if;
+  -- A Seoul Outing person (r 'first', a fixed op id per person, 141/143):
+  -- 40 XP up to Lv 20, 60 up to Lv 40, 100 after (the quest thread's numbers).
+  if new.kind = 'earn' and new.r = 'first' then
+    perform public.xp_grant(new.user_id, 'first_step', new.op_id::text,
+      case when public.xp_level(new.user_id) <= 20 then 40 when public.xp_level(new.user_id) <= 40 then 60 else 100 end);
+  end if;
   return new;
 end $$;
 drop trigger if exists xp_on_ledger on public.coin_ledger;
@@ -369,6 +375,7 @@ begin
       when l.r in ('stamp', 'view', 'order', 'kimchi') then 30
       when l.r = 'academy' then 20
       when l.r = 'trail' then 100
+      when l.r = 'first' then 40
       else 0 end) xp
     from public.coin_ledger l
     where l.status = 'ok' and l.n > 0
