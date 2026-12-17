@@ -3,6 +3,7 @@
 // screen, so you can watch yourself walk; main.js moves the character from
 // walkState() and plays the poses (onPose).
 import { Music } from '../core/music.js';
+import { xpPlay } from '../core/xp-play.js';
 import { trackById } from '../data/tracks.js';
 import { Medals, medalFor, medalIcon } from '../core/grill-game.js';
 import { RUNWAY_GAME, RUNWAY_TRACK, POSES, SHOW_BEATS, runwayChart, judgeTap, runwayScore, walkAt } from '../core/runway-game.js';
@@ -261,6 +262,7 @@ export class RunwayUI {
 
   finish(g) {
     const score = runwayScore(g.points, g.notes);
+    xpPlay('runway');
     this.onFinish?.(score);
     this._frame();
     const medal = medalFor(score);

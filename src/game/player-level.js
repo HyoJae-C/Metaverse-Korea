@@ -1,0 +1,113 @@
+// The traveler level on screen (core/player-level.js has the numbers; the
+// server keeps the XP, supabase/150_player_level.sql): a "Lv 8" chip next to
+// the money, a small card when tapped (progress to the next level, the next
+// title, how XP comes), and a burst when the level goes up. Asks the server
+// a little after money moves (most XP comes with a receipt) and once a
+// minute while the page is shown (fish and steps give XP without money).
+//
+// Downloaded after the wallet opens, only with a server wallet.
+//   createPlayerLevel({ wallet, t, toast, before }) → { refresh(), gained(xp), level() }
+import { bandOf, levelOf, nextTitle, readLevel, titleOf } from '../core/player-level.js';
+import '../ui/player-level.css';
+
+const POLL_MS = 60000, AFTER_MONEY_MS = 2500, TIMEOUT_MS = 8000;
+
+export function createPlayerLevel(game) {
+  const { wallet, t } = game;
+  let cur = null, busy = false, soon = 0, card = null;
+
+  const chip = document.createElement('button');
+  chip.className = 'online coin-chip level-chip';
+  chip.id = 'level-chip';
+  chip.hidden = true;
+  chip.setAttribute('aria-label', t('level.title'));
+  game.before?.parentNode?.insertBefore(chip, game.before);
+  chip.onclick = () => (card ? closeCard() : openCard());
+
+  function paint() {
+    if (!cur) return;
+    const b = bandOf(cur.lv);
+    chip.hidden = false;
+    chip.textContent = 'Lv ' + cur.lv;
+    chip.style.background = b.c;
+    chip.style.color = b.ink;
+    if (card) fillCard();
+  }
+
+  async function refresh() {
+    if (busy || !wallet?.client) return cur;
+    busy = true;
+    try {
+      const res = await Promise.race([wallet.client.rpc('my_level'), new Promise((r) => setTimeout(() => r({ error: 'timeout' }), TIMEOUT_MS))]);
+      const got = res?.error ? null : readLevel(res?.data);
+      if (got) {
+        const was = cur;
+        cur = got;
+        paint();
+        if (was && got.lv > was.lv) burst(got.lv);
+      }
+    } catch { /* offline: try again later */ }
+    busy = false;
+    return cur;
+  }
+
+  function burst(lv) {
+    const el = document.createElement('div');
+    el.className = 'level-up';
+    const b = bandOf(lv);
+    const big = document.createElement('b');
+    big.textContent = 'Lv ' + lv;
+    big.style.background = b.c;
+    big.style.color = b.ink;
+    const s = document.createElement('span');
+    s.textContent = t('level.up');
+    el.append(s, big);
+    document.body.append(el);
+    setTimeout(() => el.remove(), 2800);
+    const nt = nextTitle(lv - 1);
+    if (nt && nt.lv === lv) game.toast?.(t('level.gotTitle', { title: t('level.rank.' + nt.id) }));
+  }
+
+  function fillCard() {
+    const lv = cur || levelOf(0);
+    card.querySelector('.lv-big').textContent = 'Lv ' + lv.lv;
+    card.querySelector('.lv-rank').textContent = t('level.rank.' + titleOf(lv.lv).id);
+    const pct = lv.need ? Math.min(100, Math.round((lv.into / lv.need) * 100)) : 100;
+    card.querySelector('.lv-bar i').style.width = pct + '%';
+    card.querySelector('.lv-num').textContent = lv.need ? t('level.toNext', { n: (lv.need - lv.into).toLocaleString(), lv: lv.lv + 1 }) : t('level.top');
+    const nt = nextTitle(lv.lv);
+    const nx = card.querySelector('.lv-next');
+    nx.hidden = !nt;
+    if (nt) nx.textContent = t('level.nextTitle', { lv: nt.lv, title: t('level.rank.' + nt.id) });
+  }
+
+  function openCard() {
+    card = document.createElement('div');
+    card.className = 'level-card';
+    card.innerHTML = '<button class="sheet-x" aria-label="Close">✕</button><small class="lv-head"></small><b class="lv-big"></b><span class="lv-rank"></span>'
+      + '<div class="lv-bar"><i></i></div><p class="lv-num"></p><p class="lv-next"></p><p class="lv-how"></p>';
+    card.querySelector('.lv-head').textContent = t('level.title');
+    card.querySelector('.lv-how').textContent = t('level.how');
+    card.querySelector('.sheet-x').onclick = closeCard;
+    document.body.append(card);
+    fillCard();
+    refresh();
+  }
+  function closeCard() { card?.remove(); card = null; }
+
+  wallet.onChange?.(() => { clearTimeout(soon); soon = setTimeout(refresh, AFTER_MONEY_MS); });
+  setInterval(() => { if (document.visibilityState === 'visible') refresh(); }, POLL_MS);
+  refresh();
+  // A game round gave XP (core/xp-play.js): "+25 XP" rising from the chip, then the new level.
+  function gained(xp) {
+    const r = chip.getBoundingClientRect();
+    const f = document.createElement('div');
+    f.className = 'xp-float';
+    f.textContent = '+' + xp + ' XP';
+    if (!chip.hidden) { f.style.left = r.left + r.width / 2 + 'px'; f.style.top = r.bottom + 4 + 'px'; }
+    document.body.append(f);
+    setTimeout(() => f.remove(), 1600);
+    refresh();
+  }
+  return { refresh, gained, level: () => cur };
+}

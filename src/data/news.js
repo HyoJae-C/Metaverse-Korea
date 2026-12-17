@@ -8,6 +8,19 @@
 // in src/data/news-next/ (see the README there), and
 // `node scripts/news-gather.mjs` later moves the queue here in one news PR.
 export const NEWS = [
+  { d: '2026-12-17', e: '⭐', t: {
+    en: "Traveler levels: games, jobs, fishing and more raise your Lv to 200. Tap someone to see their profile card",
+    ko: "여행자 레벨: 놀이·알바·낚시 등으로 Lv 200까지, 조선 벼슬도 올라요. 다른 사람을 누르면 프로필 카드",
+    ja: "旅行者レベル登場：遊び・バイト・釣りなどでLv 200まで。ほかの人をタップするとプロフィールカード",
+    zh: "旅行者等级上线：游戏、打工、钓鱼等可升到 Lv 200。点一下别人就能看资料卡",
+    es: "Niveles de viajero: juegos, trabajos y pesca suben tu Nv hasta 200. Toca a alguien para ver su perfil",
+    fr: "Niveaux de voyageur : jeux, boulots et pêche montent votre Nv jusqu'à 200. Touchez quelqu'un : son profil",
+    pt: "Níveis de viajante: jogos, bicos e pesca sobem seu Nv até 200. Toque em alguém para ver o perfil",
+    id: "Level pelancong: main, kerja, memancing menaikkan Lv sampai 200. Ketuk orang lain untuk kartu profilnya",
+    th: "เลเวลนักเดินทาง: เล่นเกม ทำงาน ตกปลา เพิ่ม Lv ถึง 200 แตะคนอื่นเพื่อดูการ์ดโปรไฟล์",
+    vi: "Cấp lữ khách: chơi, làm thêm, câu cá nâng Lv tới 200. Chạm vào người khác để xem thẻ hồ sơ",
+    ar: "مستويات المسافر: الألعاب والعمل والصيد ترفع مستواك حتى 200. المس لاعبًا لترى بطاقته",
+  } },
   { d: '2026-12-17', e: '🌱', t: {
     en: "Seoul's First Steps is now Seoul Outing: 30 new people, some inside shops, and no answers to pick",
     ko: "서울 첫걸음이 「서울 나들이」로 바뀌었어요. 새 사람 30명이 길과 가게 안에서 기다려요. 대답은 안 골라도 돼요",
@@ -150,18 +163,5 @@ export const NEWS = [
     vi: "Hai phòng thoát hiểm mới: buổi diễn cuối ở Hongdae và đêm trước phiên đấu giá ở Gangnam",
     pt: "Duas salas de escape novas: o último show em Hongdae e a véspera do leilão em Gangnam",
     ar: "غرفتا هروب جديدتان: الحفل الأخير في هونغداي وليلة ما قبل المزاد في غانغنام",
-  } },
-  { d: '2026-12-11', e: '📜', t: {
-    en: "Phones: missions show in full, and the guide ❓ is now in ⚙️ Settings",
-    ko: "폰에서 미션 글이 끝까지 보여요. ❓ 가이드는 ⚙️ 설정 안으로",
-    ja: "スマホでミッションが全文表示に。❓ガイドは⚙️設定の中へ",
-    zh: "手机上任务文字能完整显示了，❓指南移到⚙️设置里",
-    es: "Móvil: las misiones se ven enteras y la guía ❓ está en ⚙️ Ajustes",
-    fr: "Mobile : missions affichées en entier, le guide ❓ est dans ⚙️ Réglages",
-    id: "HP: misi tampil utuh, panduan ❓ kini di ⚙️ Pengaturan",
-    th: "มือถือ: ข้อความภารกิจแสดงครบ คู่มือ ❓ ย้ายไปใน ⚙️ ตั้งค่า",
-    vi: "Điện thoại: nhiệm vụ hiện đầy đủ, hướng dẫn ❓ nay trong ⚙️ Cài đặt",
-    pt: "Celular: missões aparecem inteiras e o guia ❓ agora fica em ⚙️ Configurações",
-    ar: "الهاتف: المهام تظهر كاملة، ودليل ❓ صار في ⚙️ الإعدادات",
   } },
 ];

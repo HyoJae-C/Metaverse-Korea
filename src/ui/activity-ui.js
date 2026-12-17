@@ -7,6 +7,7 @@ import {
   AIM_SECONDS, aimLife, aimRadius, aimPoints, AIM_MISS, aimTier, accuracy,
   loadActivity, saveActivity, BOWL_MAX_PLAYERS, bowlThrowMsg, bowlLaneMsg, bowlToMsg, bowlGoMsg, parseBowl, bowlTurnOf,
 } from '../core/activities.js';
+import { xpPlay } from '../core/xp-play.js';
 import { rackFor, leftAfter } from '../game/bowling-lanes.js';
 import { L, fmt } from './pocha-ui.js';
 import { simulateRoll, throwFrom, rackSpot, seeded, LANE_HALF, LANE_LEN, BOARD, BALL_R, PIN_H, PIN_GAP } from '../core/bowling-physics.js';
@@ -561,6 +562,7 @@ export class BowlingUI extends Panel {
   finish() {
     const g = this.game;
     const total = (p) => bowlingScores(p.rolls).at(-1) ?? 0;
+    xpPlay('bowling');
     const mine = total(g.players[g.me]);
     const rec = saveActivity(this.store, BOWL_KEY, mine);
     let note = tt('bDone', { n: mine });
@@ -813,6 +815,7 @@ export class ClimbUI extends Panel {
     g.over = true;
     const s = Math.round((now() - g.start) * 10) / 10;
     const rec = saveActivity(this.store, 'climb', s, g.route.id);
+    xpPlay('climb');
     if (g.live) this.view.top(() => this.onTop?.(g.route)); // (the cheer once you are down on the mat)
     else this.onTop?.(g.route);
     this.timer = setTimeout(() => this.renderStart(tt('topped', { g: g.route.grade, s }) + (rec ? '  ' + tt('record') : '')), g.live ? 2200 : 900);
@@ -944,6 +947,7 @@ export class AimUI extends Panel {
     g.over = true;
     const tier = aimTier(g.score);
     const rec = saveActivity(this.store, 'aim', g.score);
+    xpPlay('aim');
     const note = `${tt('aDone', { n: g.score, hits: g.hits, acc: accuracy(g.hits, g.misses) })}  ${tier.icon} ${tt('aRank', { tier: tt(tier.id) })}` + (rec && g.score > 0 ? '  ' + tt('record') : '');
     this._end(note, () => this.play());
   }

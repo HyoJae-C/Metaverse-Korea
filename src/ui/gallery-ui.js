@@ -6,6 +6,7 @@
 // (HAUNT_THEME): same rules, its own look, words and record.
 // Loaded on first use (see openArcade in main.js).
 import { Gallery, GALLERY_SHOTS, GALLERY_SECONDS, GALLERY_ROWS, GALLERY_MEDALS, GALLERY_GOLD_PRIZE, TARGETS, galleryMedal, galleryMedalIcon, loadRecords, saveRecord } from '../core/arcade.js';
+import { xpPlay } from '../core/xp-play.js';
 import { L, fmt } from './pocha-ui.js';
 import { startGalleryFps } from './gallery-fps.js';
 import './panels.css'; // (its styles: they load with it, not with the start screen)
@@ -200,6 +201,7 @@ export class GalleryUI {
 
   finish() {
     const gal = this.game.gal;
+    xpPlay('gallery');
     const rec = saveRecord(this.store, this.theme.record, gal.score) && gal.score > 0;
     let note = this.tt('done', { p: gal.score, h: gal.hits, n: GALLERY_SHOTS }) + (rec ? '  ' + this.tt('record') : '');
     const medal = this.theme.prize ? galleryMedal(gal.score) : null;
