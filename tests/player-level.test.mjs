@@ -84,7 +84,7 @@ test('the hopae on the profile card: one plate per post, and any name fits', asy
 });
 
 test('the level ranking: its own server function, asked from the ranking board', () => {
-  const sql = readFileSync(new URL('../supabase/152_level_board.sql', import.meta.url), 'utf8');
+  const sql = readFileSync(new URL('../supabase/154_level_board.sql', import.meta.url), 'utf8');
   assert.match(sql, /create or replace function public\.level_board\(\) returns jsonb/);
   assert.match(sql, /revoke all on function public\.level_board\(\) from public, anon;/);
   assert.match(sql, /public\.operators/); // operators stay off the board

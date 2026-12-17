@@ -121,7 +121,7 @@ export class TitlesUI {
     this.render();
   }
 
-  // The level tab's own question (supabase/152_level_board.sql).
+  // The level tab's own question (supabase/154_level_board.sql).
   async askLevels() {
     if (this.lv || !this.levels) return;
     const my = this.asking;
