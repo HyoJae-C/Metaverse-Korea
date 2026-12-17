@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import { buzz } from '../core/haptics.js';
 import { t } from '../core/i18n.js';
 import { lazyPanel } from '../core/lazy-panel.js';
+import { did } from '../core/did.js';
 
 export function createBasketball(game) {
   const { $, STALE, scene, setAutoWalk, sfx, shop, wallet } = game;
@@ -52,7 +53,7 @@ export function createBasketball(game) {
       root: $('basket-panel'),
       wallet,
       onShot: ({ shot, tier }) => startBasketShot(shot, tier),
-      onMedal: (medal, coins) => { if (coins) shop.toast(t('grill.medalToast', { coins })); game.me.play(medal ? 'cheer' : 'wave'); },
+      onMedal: (medal, coins) => { if (coins) shop.toast(t('grill.medalToast', { coins })); game.me.play(medal ? 'cheer' : 'wave'); did('hoop'); },
       onClose: () => { game.action = STALE; },
     });
   });

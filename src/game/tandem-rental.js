@@ -8,6 +8,7 @@ import { mergeStatic } from '../core/merge-static.js';
 import { won } from '../core/money.js';
 import { t } from '../core/i18n.js';
 import { BASE, BASE_MIN, PER_MIN, SEEN_EVERY, TOGETHER, forestAreas, inForest, owed, rentCost, saveRent } from '../core/tandem-rental.js';
+import { did } from '../core/did.js';
 
 const NEAR = 4; // m from the booth's counter: the rent button
 const EDGE_TOAST_EVERY = 5000; // ms
@@ -88,6 +89,7 @@ export function createTandemRental(game) {
     game.sfx?.pop?.();
     rent = { start: now(), seen: now() };
     saveRent(rent);
+    did('tandem');
     game.toast(t('tandemRent.rented', { min: BASE_MIN, n: won(PER_MIN) }));
   }
   // Back to the booth (wherever you are: it rides itself home): pay the rest.

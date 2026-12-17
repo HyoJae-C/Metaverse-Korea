@@ -2,6 +2,7 @@
 // Korean, you pick the spice and toppings and serve. The start screen also
 // offers a delivery run (core/delivery.js, driven from main.js).
 import { getLanguage, localName } from '../core/i18n.js';
+import { xpPlay } from '../core/xp-play.js';
 import { Medals, medalFor, medalIcon } from '../core/grill-game.js';
 import { POCHA_GAME, CUSTOMERS, PATIENCE, SPICE, TOPPINGS, makeOrder, orderLine, rightBowl, servePoints } from '../core/pocha-game.js';
 
@@ -176,6 +177,7 @@ export class PochaUI {
     const actions = el('div', 'order-actions');
     actions.append(again);
     this.root.append(res, actions);
+    xpPlay('cook_game');
     this.onMedal?.(medal);
   }
 }

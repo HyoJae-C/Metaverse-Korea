@@ -2,6 +2,8 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { OUTFITS, outfitsFor } from '../src/core/today-people.js';
+import { AGAIN } from '../src/core/first-steps.js';
+import { storyPay } from '../src/core/today-people.js';
 import { AGES, CLAIMS_PER_DAY, EXPENSE_MAX, FAMOUS, FIRST, FIRST_OPEN, GIVEN, fixedPeople, PEOPLE_PAY, PEOPLE_PAY_MIN, PEOPLE_PER_DAY, STORIES, SURNAMES, TodayPeople, nameFor, payFor, peopleFor, taskNeed } from '../src/core/today-people.js';
 import { seededRandom } from '../src/core/geom.js';
 import { HAIR_STYLES, MODELS, PALETTES, sanitizeLook } from '../src/data/appearance.js';
@@ -83,27 +85,42 @@ test('every story has three favours and all its words (four languages; the rest 
       assert.ok(packs.en[key], key);
     }
   }
-  // Seoul's first steps: their favours are theirs whatever you answer, so fewer lines.
+  // Seoul Outing: no answers to pick, so a person has what they ask (once or twice) and a goodbye.
   const REAL_ZONES = JSON.parse(readFileSync(new URL('../public/regions/another-seoul/zones.json', import.meta.url), 'utf8')).zones.map((z) => z.id);
-  assert.ok(new Set(FIRST.map((x) => x.at[0])).size >= 8, 'the first steps lead all over Seoul, not only Seongsu');
+  const SHOPS = new Set(JSON.parse(readFileSync(new URL('../public/regions/another-seoul/stores.json', import.meta.url), 'utf8')).stores.map((x) => x.id));
+  assert.ok(new Set(FIRST.map((x) => x.at[0])).size >= 8, 'the story line leads all over Seoul, not only Seongsu');
   for (const s of FIRST) {
-    for (const k of ['clue', 'trait', 'q', 'a0', 'a1', 'a2', 'r0', 'r1', 'r2', 'q2', 'b0', 'b1', 'b2', 's0', 's1', 's2', 'done', 'f0', 'f1', 'f2', 'e0', 'e1', 'e2']) for (const l of ['en', 'ko', 'ja', 'zh']) assert.ok(packs[l][`people.${s.id}.${k}`], `${l} ${s.id} ${k}`);
-    assert.match(packs.en[`people.${s.id}.clue`], /\{place\}/);
+    const asks = [s.tasks[0], ...(s.tasks2 ? [s.tasks2[0][0]] : []), ...(s.more || [])];
+    for (const k of ['clue', 'trait', 'q', 'done', ...(s.tasks2 ? ['q2'] : []), ...(s.more || []).map((_, i) => 'q' + (i + 3))]) for (const l of ['en', 'ko', 'ja', 'zh']) assert.ok(packs[l][`people.${s.id}.${k}`], `${l} ${s.id} ${k}`);
+    for (const k of ['a0', 'r0', 'b0', 's0', 'f0', 'e0']) assert.ok(!packs.en[`people.${s.id}.${k}`], `${s.id} ${k}: nothing to pick in the story line`);
+    if (!s.in && !s.near && !s.by) assert.match(packs.en[`people.${s.id}.clue`], /\{place\}/); // (in a shop or by a landmark: the clue names it)
     assert.ok(REAL_ZONES.includes(s.at), s.id); // (a meeting zone of the map)
-    for (const task of [s.tasks[0], s.tasks2[0][0]]) {
-      const key = task.t === 'bring' ? 'people.task.bring.' + task.k : task.t === 'visit' ? 'people.task.visit.' + (task.s ? 'store' : task.c) : task.t === 'with' ? 'people.task.with.' + task.w : 'people.task.' + task.t;
-      assert.ok(packs.en[key], key);
+    if (s.at2) assert.ok(REAL_ZONES.includes(s.at2), s.id);
+    if (s.in) assert.ok(SHOPS.has(s.in), `${s.id} waits in a real shop`);
+    assert.ok(s.plain && s.lv >= 1 && s.lv <= 60, s.id);
+    if (s.by) assert.ok(SHOPS.has(s.by), `${s.id} waits by a real place`);
+    for (const task of asks) {
+      if (task.s) assert.ok(SHOPS.has(task.s), `${s.id} ${task.s}`);
+      if (task.to?.store) assert.ok(SHOPS.has(task.to.store), `${s.id} ${task.to.store}`);
+      if (task.to?.zone) assert.ok(REAL_ZONES.includes(task.to.zone), `${s.id} ${task.to.zone}`);
+      if (task.if?.park) assert.ok(SHOPS.has(task.if.park), `${s.id} ${task.if.park}`);
+      const base = task.key ? 'people.task.' + task.key : task.t === 'did' ? 'people.task.did.' + task.e : task.t === 'bring' ? 'people.task.bring.' + task.k : task.t === 'visit' ? 'people.task.visit.' + (task.s ? 'store' : task.c) : task.t === 'with' ? 'people.task.with.' + task.w : 'people.task.' + task.t;
+      const key = !task.key && task.n > 1 && packs.en[base + '.n'] ? base + '.n' : base;
+      if (task.n > 1) assert.match(packs.en[key], /\{n\}/, `${key} says how many`);
+      for (const l of ['en', 'ko', 'ja', 'zh']) assert.ok(packs[l][key], `${l} ${key}`);
     }
   }
+  assert.deepEqual(FIRST.map((x) => x.lv), [...FIRST.map((x) => x.lv)].sort((a, b) => a - b), 'in the order of their levels');
+  assert.equal(FIRST.filter((x) => x.lv === 1).length, 4, 'four from the start (Lv 1~5 by the story alone)');
   // Every story is written in Korean, English, Japanese and Chinese. The
   // other languages have all the words around a story, and a story either
   // whole or not at all (it then reads in English).
   const FULL = ['en', 'ko', 'ja', 'zh'];
-  const storyOfKey = (k) => [...STORIES, ...FIRST].find((s) => k.startsWith(`people.${s.id}.`))?.id;
+  const storyOfKey = (k) => [...STORIES, ...FIRST, ...AGAIN].find((s) => k.startsWith(`people.${s.id}.`))?.id;
   for (const l of LANGS) {
     const mine = Object.keys(packs[l]), told = new Set(mine.map(storyOfKey).filter(Boolean));
     for (const k of mine) assert.ok(k in packs.en, `${l} ${k} is not in English`);
-    if (FULL.includes(l)) assert.equal(told.size, STORIES.length + FIRST.length, `${l} has every story`);
+    if (FULL.includes(l)) assert.equal(told.size, STORIES.length + FIRST.length + AGAIN.length, `${l} has every story`);
     for (const k of keys) {
       const id = storyOfKey(k);
       if (id && !told.has(id)) continue;
@@ -115,7 +132,7 @@ test('every story has three favours and all its words (four languages; the rest 
 
 // A line that lets these stories in first (no first steps unless asked).
 const lineOf = (ids, { first = false, w = wallet(), st = store(), day = () => '2026-12-15', far = null } = {}) => {
-  st.setItem('mk.people', JSON.stringify({ v: 2, seed: 't', day: null, round: 0, q: [...ids, ...STORIES.map((x) => x.id).filter((id) => !ids.includes(id))], f: first ? 0 : FIRST.length, open: [], due: [], on: 1, got: [] }));
+  st.setItem('mk.people', JSON.stringify({ v: 2, seed: 't', day: null, round: 0, q: [...ids, ...STORIES.map((x) => x.id).filter((id) => !ids.includes(id))], f: first ? 0 : FIRST.length, open: [], due: [], on: 1, got: [], fv: 2 }));
   return new TodayPeople(w, ZONES.concat(['A-5', 'A-6']), day, st, far);
 };
 const doIt = (q, p, task) => {
@@ -218,20 +235,41 @@ test('nobody is lost to the calendar: an unfinished person stays, a finished one
 
 test('the same person always: a fixed name, age and look for each story, no name twice', () => {
   const all = fixedPeople();
-  assert.equal(all.size, STORIES.length + FIRST.length);
-  assert.equal(new Set([...all.values()].map((p) => p.name)).size, all.size);
+  assert.equal(all.size, STORIES.length + FIRST.length + AGAIN.length);
+  assert.equal(new Set([...all.values()].map((p) => p.name)).size, all.size - 2 - AGAIN.length, 'only the square guide (three times) and those who come back (AGAIN) are there twice');
   for (const [id, p] of all) {
-    const s = [...STORIES, ...FIRST].find((x) => x.id === id);
+    const s = [...STORIES, ...FIRST, ...AGAIN].find((x) => x.id === id);
     assert.ok(!FAMOUS.has(p.name), p.name);
-    assert.ok(GIVEN[s.who[0]][p.g][p.name.slice(1)], `${id}: a name of their age`);
-    assert.ok(p.age >= AGES[s.who[0]][0] && p.age <= AGES[s.who[0]][1]);
+    if (!s.name) assert.ok(GIVEN[s.who[0]][p.g][p.name.slice(1)], `${id}: a name of their age`); // (the story line's people have their own names)
+    if (!s.age) assert.ok(p.age >= AGES[s.who[0]][0] && p.age <= AGES[s.who[0]][1]);
     assert.deepEqual(sanitizeLook({ ...p.look }).model, p.look.model, id);
   }
   const a = lineOf(['mom']), b = lineOf(['mom'], { day: () => '2027-03-01' });
   assert.equal(a.people[0].name, b.people[0].name);
 });
 
-test("Seoul's first steps: the same order for everyone, one after another, paid by the person, never lost", () => {
+// Do what a story-line person asked (the game's events).
+const doAsk = (q, p, task) => {
+  if (task.t === 'bring') return task.k;
+  if (task.t === 'with' && !task.n) { assert.ok(q.went(p.i)); return null; }
+  for (let k = 0; k < taskNeed(task); k++) q.record(task.t === 'did' ? task.e : task.t === 'with' ? task.w : task.t, task.c || null, task.s || null);
+  return null;
+};
+const walkLine = (q, upTo) => {
+  for (let k = 0; k < upTo; k++) {
+    const f = FIRST[k], x = q.people.find((p) => p.story === f.id);
+    assert.ok(x, f.id + ' is waiting');
+    const t1 = q.answer(x.i, 0);
+    assert.deepEqual(t1, f.tasks[0]);
+    assert.equal(q.finish(x.i, 0), 0, 'nothing before the favour');
+    let held = doAsk(q, x, t1);
+    if (t1.e === 'meet') q.answer(q.people.find((p) => !p.first).i, 0); // (talking to one of today's people)
+    if (f.tasks2) { const t2 = q.answer2(x.i, 0, held); assert.deepEqual(t2, f.tasks2[0][0], f.id); held = doAsk(q, x, t2); }
+    assert.ok(q.finish(x.i, 0, held) >= PEOPLE_PAY_MIN, f.id);
+  }
+};
+
+test('Seoul Outing: the same order for everyone, one after another, nothing to pick, paid by the person', () => {
   const w = wallet(), st = store();
   let day = '2026-12-15';
   const q = new TodayPeople(w, ZONES.concat(['A-5', 'A-6']), () => day, st);
@@ -240,32 +278,144 @@ test("Seoul's first steps: the same order for everyone, one after another, paid 
   assert.equal(q.people.length, FIRST_OPEN + PEOPLE_PER_DAY);
   assert.equal(q.people[0].zone, FIRST[0].at);
   assert.deepEqual(q.firstCount(), [0, FIRST.length]);
-  const p = firsts()[0], s = FIRST[0];
-  for (const a of [0, 1, 2]) assert.deepEqual(s.tasks[a], s.tasks[0], 'the same favour whatever you answer');
-  q.answer(p.i, 2); doIt(q, p, s.tasks[2]);
-  assert.ok(q.answer2(p.i, 1, s.tasks[2].k)); doIt(q, p, s.tasks2[2][1]);
-  assert.equal(q.atGuide(p.i), false);
-  const pay = q.finish(p.i, 0, s.tasks2[2][1].k);
-  assert.ok(pay >= PEOPLE_PAY_MIN);
-  assert.equal(w.coins, pay, 'paid at once');
-  assert.deepEqual(w.ops[0], { r: 'first', once: 'people:first:' + s.id });
-  assert.deepEqual(q.firstCount(), [1, FIRST.length]);
-  // The next one comes at once, at the end of the list: nobody's place moves.
-  const waiting = () => firsts().filter((x) => !q.done(x.i)).map((x) => x.story);
-  assert.deepEqual(waiting(), [FIRST[1].id, FIRST[2].id], 'no waiting for tomorrow');
-  assert.equal(q.people[q.people.length - 1].story, FIRST[2].id);
-  assert.equal(q.people[p.i].story, s.id);
-  // One after another, the same day: each pays on the spot under its own rule, however many
-  // (a guide to the game, not a daily mission: outside the day's six pays, Yozi 2026-12-15).
-  const go = (x) => { const f = FIRST.find((k) => k.id === x.story); q.answer(x.i, 0); doIt(q, x, f.tasks[0]); q.answer2(x.i, 0, f.tasks[0].k); doIt(q, x, f.tasks2[0][0]); const g = q.atGuide(x.i); const n = q.finish(x.i, 0, f.tasks2[0][0].k); assert.ok(n > 0, x.story); return g; };
-  for (let k = 1; k < 9; k++) assert.equal(go(firsts().find((x) => x.story === FIRST[k].id)), false);
-  assert.equal(w.ops.length, 9);
+  const p = firsts()[0];
+  assert.ok(p.plain && q.single(p.i), 'the first four ask one thing');
+  walkLine(q, 1);
+  assert.equal(w.coins, PEOPLE_PAY_MIN, 'paid at once');
+  assert.deepEqual(w.ops[0], { r: 'first', once: 'people:first:' + FIRST[0].id });
+  assert.deepEqual(firsts().filter((x) => !q.done(x.i)).map((x) => x.story), [FIRST[1].id, FIRST[2].id], 'the next comes at once');
+  // The rest of the line the same day: each pays on the spot under its own
+  // rule (a guide to the game, outside the day's six pays, Yozi 2026-12-15).
+  const again = FIRST.findIndex((f) => f.tasks[0].e === 'greet');
+  for (let k = 1; k < again; k++) { const before = w.ops.length; const f = FIRST[k], x = q.people.find((y) => y.story === f.id); const t1 = q.answer(x.i, 0); let held = doAsk(q, x, t1); if (t1.e === 'meet') q.answer(q.people.find((y) => !y.first && q.state(y.i).st === 0).i, 0); if (f.tasks2) held = doAsk(q, x, q.answer2(x.i, 0, held)); assert.ok(q.finish(x.i, 0, held) > 0, f.id); assert.equal(w.ops.length, before + 1); }
   assert.ok(w.ops.every((o, k) => o.r === 'first' && o.once === 'people:first:' + FIRST[k].id));
   assert.equal(q.due.length, 0);
   assert.equal(q.claimsLeft(), CLAIMS_PER_DAY, "the daily people's six pays are untouched");
-  assert.deepEqual(q.firstCount(), [9, FIRST.length]);
-  day = '2026-12-25';
-  assert.deepEqual(firsts().map((x) => x.story), [FIRST[9].id, FIRST[10].id], 'those finished are gone, the two waiting stay');
+  // The last one: say hello again to three you met. They stand where they were, with nothing to ask.
+  const last = q.people.find((x) => x.story === FIRST[again].id);
+  q.answer(last.i, 0);
+  const back = q.people.filter((x) => q.state(x.i).back);
+  assert.ok(back.length >= 3, 'earlier people are back on the street');
+  assert.ok(back.every((x) => q.done(x.i) && x.name !== last.name));
+  assert.equal(q.greet(back[0].story), true);
+  assert.equal(q.greet(back[0].story), false, 'each person once');
+  q.greet(back[1].story);
+  assert.equal(q.ready(last.i), false);
+  day = '2026-12-16';
+  assert.ok(q.people.some((x) => x.story === back[2].story), 'still there the next day while the ask is open');
+  q.greet(back[2].story);
+  assert.ok(q.finish(q.people.find((x) => x.story === FIRST[again].id).i, 0) > 0);
+  assert.deepEqual(q.firstCount(), [again + 1, FIRST.length]);
+  assert.deepEqual(firsts().filter((x) => !q.done(x.i)).map((x) => x.story), [FIRST[again + 1].id, FIRST[again + 2].id], 'the line goes on past Lv 20');
+});
+
+test('Seoul Outing: some ask three or four in a row (each paid), some come back at a higher level, some send you somewhere', async () => {
+  const st = store(), w = wallet();
+  const at = (id) => FIRST.findIndex((f) => f.id === id);
+  st.setItem('mk.people', JSON.stringify({ v: 2, seed: 't', day: null, round: 0, q: STORIES.map((x) => x.id), f: at('n-angler'), open: [], due: [], on: 1, got: [], fv: 2 }));
+  let day = '2026-12-17';
+  const q = new TodayPeople(w, ZONES.concat(['A-5', 'A-6']), () => day, st, null);
+  let lv = 30;
+  q.level = () => lv;
+  q.sync();
+  const man = () => q.people.find((x) => x.story === 'n-angler');
+  assert.equal(q.steps(man().i), 3);
+  // 1: ten at Ttukseom (elsewhere doesn't count)
+  assert.equal(q.answer(man().i, 0).if.park, 'ttukseom-hangang');
+  for (let k = 0; k < 10; k++) q.record('catch', null, 'carp', { park: 'banpo-hangang', star: 1, night: false });
+  assert.equal(q.ready(man().i), false);
+  for (let k = 0; k < 10; k++) q.record('catch', null, 'carp', { park: 'ttukseom-hangang', star: 1, night: false });
+  assert.ok(q.ready(man().i));
+  // 2: a two-star one
+  assert.equal(q.answer2(man().i, 0).if.star, 2);
+  q.record('catch', null, 'carp', { park: null, star: 1, night: false });
+  assert.equal(q.ready(man().i), false);
+  q.record('catch', null, 'eel', { park: null, star: 3, night: true });
+  assert.ok(q.ready(man().i));
+  // 3: the chain's third is asked on the spot, and the second is paid there
+  assert.ok(q.more(man().i));
+  assert.equal(q.finish(man().i, 0), 0, 'not finished while there is more to ask');
+  const r = q.next(man().i);
+  assert.equal(r.task.e, 'sell');
+  assert.ok(r.coins > 0);
+  assert.deepEqual(w.ops.at(-1), { r: 'first', once: 'people:first:n-angler' });
+  assert.equal(q.step(man().i), 3);
+  assert.equal(q.ready(man().i), false);
+  q.record('sell');
+  assert.ok(q.finish(man().i, 0) > 0);
+  assert.deepEqual(w.ops.at(-1), { r: 'first', once: 'people:first:n-angler:3' });
+  // Back at Lv 45 with one more ask, paid under their own id.
+  assert.ok(!q.people.some((x) => x.story === 'n-angler-2'), 'not before their level');
+  lv = 45;
+  q.sync();
+  assert.ok(!q.people.some((x) => x.story === 'n-angler-2'), 'not while they still stand there, thanked');
+  day = '2026-12-18';
+  q.sync();
+  const back = q.people.find((x) => x.story === 'n-angler-2');
+  assert.ok(back, 'back at Lv 45');
+  assert.equal(back.name, fixedPeople().get('n-angler').name);
+  assert.equal(q.answer(back.i, 0).if.star, 3);
+  q.record('catch', null, 'eel', { park: null, star: 3, night: false });
+  assert.ok(q.finish(back.i, 0) > 0);
+  assert.deepEqual(w.ops.at(-1), { r: 'first', once: 'people:first:n-angler-2' });
+  day = '2026-12-19';
+  q.sync();
+  assert.ok(!q.people.some((x) => x.story === 'n-angler-2'), 'once only');
+  // More pay the higher the person's level (the server's rule 'first' allows up to twice PEOPLE_PAY, 146).
+  assert.equal(storyPay(FIRST[0]), 1);
+  assert.equal(storyPay(FIRST.find((f) => f.id === 'n-angler')), 1.5);
+  assert.equal(storyPay(FIRST.find((f) => f.id === 'n-finale')), 2);
+  assert.equal(storyPay(STORIES[0]), 1, "today's people are paid as before");
+  assert.equal(w.ops.length, 3);
+  // "Come here at night": only their own arrival counts.
+  const moon = FIRST.find((f) => f.id === 'n-moon');
+  assert.deepEqual(moon.tasks[0].if, { night: true });
+  // Every chain step and every return has its words.
+  const packs = Object.fromEntries(await Promise.all(['en', 'ko', 'ja', 'zh'].map(async (l) => [l, (await import(`../src/i18n/people/${l}.js`)).default])));
+  for (const a of AGAIN) {
+    assert.ok(FIRST.some((f) => f.id === a.base && f.lv < a.lv), a.id);
+    for (const l of ['en', 'ko', 'ja', 'zh']) for (const k of ['q', 'done']) assert.ok(packs[l][`people.${a.id}.${k}`], `${l} ${a.id} ${k}`);
+  }
+  const counts = FIRST.filter((f) => f.lv > 20).map((f) => 1 + (f.tasks2 ? 1 : 0) + (f.more?.length || 0));
+  for (const n of [1, 2, 3, 4]) assert.ok(counts.filter((c) => c === n).length >= 5, `people who ask ${n} (Yozi: mix them)`);
+});
+
+test('Seoul Outing: from Lv 5 a person asks only at their level; with no level server nobody is held back', () => {
+  const q = lineOf([], { first: true });
+  let lv = 1;
+  q.level = () => lv;
+  walkLine(q, 4);
+  const next = q.people.find((p) => p.story === FIRST[4].id);
+  assert.equal(next.lv, 5);
+  assert.equal(q.locked(next.i), true);
+  assert.equal(q.answer(next.i, 0), null, 'not yet');
+  lv = 5;
+  assert.equal(q.locked(next.i), false);
+  assert.ok(q.answer(next.i, 0));
+  lv = 1;
+  assert.equal(q.locked(next.i), false, 'asked already: never taken back');
+  q.level = () => null;
+  assert.ok(q.people.filter((p) => p.first).every((p) => !q.locked(p.i)));
+});
+
+test('Seoul Outing: someone who asks you to come along waits at the other end once the first ask is done', () => {
+  const q = lineOf([], { first: true });
+  const k = FIRST.findIndex((f) => f.at2 && f.at2 !== f.at);
+  walkLine(q, k);
+  const f = FIRST[k], p = q.people.find((x) => x.story === f.id);
+  assert.equal(q.where(p.i).zone, f.at);
+  doAsk(q, p, q.answer(p.i, 0));
+  assert.equal(q.where(p.i).zone, f.at2, 'no walking back to where you met');
+});
+
+test("Seoul Outing: a save from Seoul's First Steps starts the new line, today's people stay", () => {
+  const st = store();
+  st.setItem('mk.people', JSON.stringify({ v: 2, seed: 't', day: '2026-12-15', round: 0, q: STORIES.map((x) => x.id), f: 12, open: [{ id: 'f-bank', r: 0, z: 'A-6', off: [1, 1], st: 1, a: 0, n: 0 }, { id: 'mom', r: 0, z: 'A-1', off: [1, 1], st: 1, a: 1, n: 0 }], due: [] }));
+  const q = new TodayPeople(wallet(), ZONES.concat(['A-5', 'A-6']), () => '2026-12-15', st);
+  assert.deepEqual(q.people.filter((p) => p.first).map((p) => p.story), FIRST.slice(0, FIRST_OPEN).map((s) => s.id));
+  const mom = q.people.find((p) => p.story === 'mom');
+  assert.ok(mom && q.state(mom.i).a === 1, 'a daily person keeps their place and progress');
+  assert.deepEqual(q.firstCount(), [0, FIRST.length]);
 });
 
 test('a save from before the line: today\'s three keep their place and progress', () => {
@@ -284,7 +434,7 @@ test('pay goes by how hard the two favours are, never over the server\'s most', 
   assert.equal(payFor({ t: 'sit' }, { t: 'pet' }), PEOPLE_PAY_MIN);
   assert.equal(payFor({ t: 'emote', n: 5 }, { t: 'sit' }), PEOPLE_PAY_MIN + 5000);
   assert.equal(payFor({ t: 'fish', n: 20 }, { t: 'cook' }), PEOPLE_PAY);
-  for (const s of [...STORIES, ...FIRST]) for (const [a, t1] of s.tasks.entries()) for (const t2 of s.tasks2[a]) {
+  for (const s of [...STORIES, ...FIRST.filter((f) => f.tasks2)]) for (const [a, t1] of s.tasks.entries()) for (const t2 of s.tasks2[a]) {
     const n = payFor(t1, t2);
     assert.ok(n >= PEOPLE_PAY_MIN && n <= PEOPLE_PAY, s.id);
   }
@@ -396,4 +546,14 @@ test('a subway favour counts only at the stop the game named', () => {
   assert.equal(q.record('subway', null, 'itaewon-station').length, 0);
   assert.equal(q.state(p.i).n, 0);
   assert.equal(q.record('subway', null, 'anguk-station').length, 1);
+});
+
+test('a favour with a condition counts only what fits: the park, the stars, the night', async () => {
+  const { fits } = await import('../src/core/today-people.js');
+  assert.equal(fits({ park: 'ttukseom-hangang' }, { park: 'ttukseom-hangang', star: 1, night: false }), true);
+  assert.equal(fits({ park: 'ttukseom-hangang' }, { park: 'banpo-hangang', star: 5 }), false);
+  assert.equal(fits({ star: 2 }, { star: 3 }), true, 'at least');
+  assert.equal(fits({ star: 2 }, { star: 1 }), false);
+  assert.equal(fits({ night: true, park: 'banpo-hangang' }, { night: false, park: 'banpo-hangang' }), false);
+  assert.equal(fits({ star: 2 }, null), false, 'an event that says nothing does not count');
 });

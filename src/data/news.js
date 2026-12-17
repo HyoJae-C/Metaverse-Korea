@@ -1,22 +1,51 @@
 // MODU NEWS: what the TVs at home show (game/tv.js). The game's own update
-// news, newest first; add a line at the top when something new is live and
-// drop old ones from the bottom (at most 12, the test checks: each shows for a few
+// news, newest first, at most 12 (the test checks: each shows for a few
 // seconds). d: the day it went live; e: the picture; t: the headline in each
 // language (繁體中文 is made from zh; a language left out reads the English).
 // Loaded with the first TV switched on, never with the game.
+//
+// A feature PR does not edit this file: it adds its line as a file of its own
+// in src/data/news-next/ (see the README there), and
+// `node scripts/news-gather.mjs` later moves the queue here in one news PR.
 export const NEWS = [
-  { d: '2026-12-17', e: '🚕', t: {
-    en: "Taxis now run on Seoul's real meter: ₩4,800 for the first 1.6 km, then ₩100 every 131 m (+10% at night)",
-    ko: "택시 요금이 실제 서울 미터기와 같아졌어요. 1.6 km까지 4,800원, 그 뒤 131 m마다 100원 (밤엔 10% 더)",
-    ja: "タクシー料金がソウルの本物のメーターと同じに。1.6 kmまで4,800ウォン、以降131 mごとに100ウォン（夜は10%増し）",
-    zh: "出租车改用首尔真实计价：1.6 公里内 4,800 韩元，之后每 131 米 100 韩元（夜间加 10%）",
-    es: "Los taxis usan el taxímetro real de Seúl: ₩4.800 los primeros 1,6 km y ₩100 cada 131 m (+10 % de noche)",
-    fr: "Les taxis suivent le vrai compteur de Séoul : 4 800 ₩ pour 1,6 km, puis 100 ₩ tous les 131 m (+10 % la nuit)",
-    pt: "Os táxis seguem o taxímetro real de Seul: ₩4.800 até 1,6 km e depois ₩100 a cada 131 m (+10% à noite)",
-    id: "Taksi kini pakai argo asli Seoul: ₩4.800 untuk 1,6 km pertama, lalu ₩100 tiap 131 m (+10% malam hari)",
-    th: "แท็กซี่ใช้มิเตอร์จริงของโซลแล้ว 4,800 วอนสำหรับ 1.6 กม. แรก จากนั้น 100 วอนทุก 131 ม. (กลางคืน +10%)",
-    vi: "Taxi giờ tính theo đồng hồ thật của Seoul: ₩4.800 cho 1,6 km đầu, sau đó ₩100 mỗi 131 m (ban đêm +10%)",
-    ar: "التاكسي الآن بعدّاد سيول الحقيقي: 4,800 وون لأول 1.6 كم، ثم 100 وون لكل 131 م (+10% ليلًا)",
+  { d: '2026-12-17', e: '⭐', t: {
+    en: "Traveler levels: games, jobs, fishing and more raise your Lv to 200. Tap someone to see their profile card",
+    ko: "여행자 레벨: 놀이·알바·낚시 등으로 Lv 200까지, 조선 벼슬도 올라요. 다른 사람을 누르면 프로필 카드",
+    ja: "旅行者レベル登場：遊び・バイト・釣りなどでLv 200まで。ほかの人をタップするとプロフィールカード",
+    zh: "旅行者等级上线：游戏、打工、钓鱼等可升到 Lv 200。点一下别人就能看资料卡",
+    es: "Niveles de viajero: juegos, trabajos y pesca suben tu Nv hasta 200. Toca a alguien para ver su perfil",
+    fr: "Niveaux de voyageur : jeux, boulots et pêche montent votre Nv jusqu'à 200. Touchez quelqu'un : son profil",
+    pt: "Níveis de viajante: jogos, bicos e pesca sobem seu Nv até 200. Toque em alguém para ver o perfil",
+    id: "Level pelancong: main, kerja, memancing menaikkan Lv sampai 200. Ketuk orang lain untuk kartu profilnya",
+    th: "เลเวลนักเดินทาง: เล่นเกม ทำงาน ตกปลา เพิ่ม Lv ถึง 200 แตะคนอื่นเพื่อดูการ์ดโปรไฟล์",
+    vi: "Cấp lữ khách: chơi, làm thêm, câu cá nâng Lv tới 200. Chạm vào người khác để xem thẻ hồ sơ",
+    ar: "مستويات المسافر: الألعاب والعمل والصيد ترفع مستواك حتى 200. المس لاعبًا لترى بطاقته",
+  } },
+  { d: '2026-12-17', e: '🌱', t: {
+    en: "Seoul's First Steps is now Seoul Outing: 30 new people, some inside shops, and no answers to pick",
+    ko: "서울 첫걸음이 「서울 나들이」로 바뀌었어요. 새 사람 30명이 길과 가게 안에서 기다려요. 대답은 안 골라도 돼요",
+    ja: "「ソウルの第一歩」が「ソウルおでかけ」に。新しい30人が道やお店の中で待っています。答え選びはありません",
+    zh: "“首尔第一步”变成了“首尔出游”：30位新人物在街上和店里等你，不用选回答",
+    es: "Primeros pasos en Seúl ahora es Paseo por Seúl: 30 personas nuevas, algunas en tiendas, sin elegir respuestas",
+    fr: "Premiers pas à Séoul devient Balade à Séoul : 30 nouvelles personnes, certaines en boutique, sans réponse",
+    pt: "Primeiros passos em Seul agora é Passeio por Seul: 30 pessoas novas, algumas em lojas, sem escolher respostas",
+    id: "Langkah Pertama di Seoul kini Jalan-jalan di Seoul: 30 orang baru, sebagian di toko, tanpa pilihan jawaban",
+    th: "ก้าวแรกในโซลเปลี่ยนเป็น เที่ยวเล่นในโซล: คนใหม่ 30 คน บางคนรออยู่ในร้าน ไม่ต้องเลือกคำตอบ",
+    vi: "Những bước đầu ở Seoul nay là Dạo chơi Seoul: 30 người mới, có người đợi trong tiệm, không cần chọn trả lời",
+    ar: "«الخطوات الأولى في سيول» صارت «نزهة في سيول»: 30 شخصًا جديدًا، بعضهم داخل المتاجر، ومن دون إجابات تختارها",
+  } },
+  { d: '2026-12-16', e: '🚩', t: {
+    en: "You can now report a free-board post or a Christmas-tree ornament with 🚩. Operators check every report",
+    ko: "자유게시판 글과 성수 광장 트리 장식을 🚩로 신고할 수 있어요. 운영자가 하나하나 확인해요",
+    ja: "自由掲示板の投稿と聖水広場のツリーの飾りを🚩で通報できます。運営がすべて確認します",
+    zh: "现在可以用🚩举报自由留言板的帖子和圣水广场圣诞树上的装饰，管理员会逐一查看",
+    es: "Ya puedes denunciar con 🚩 publicaciones del tablón libre y adornos del árbol. Los moderadores lo revisan",
+    fr: "Signale avec 🚩 un message du tableau libre ou une décoration du sapin. Les modérateurs vérifient",
+    pt: "Agora dá para denunciar com 🚩 posts do mural livre e enfeites da árvore. Os moderadores verificam",
+    id: "Kini kamu bisa melaporkan postingan papan bebas atau hiasan pohon Natal dengan 🚩. Operator memeriksanya",
+    th: "รายงานโพสต์ในกระดานอิสระหรือของตกแต่งต้นคริสต์มาสได้ด้วย 🚩 ผู้ดูแลจะตรวจทุกรายงาน",
+    vi: "Giờ có thể báo cáo bài trên bảng tự do hoặc đồ trang trí cây thông bằng 🚩. Quản trị viên sẽ kiểm tra",
+    ar: "يمكنك الآن الإبلاغ بـ🚩 عن منشور في اللوحة الحرة أو زينة على شجرة الميلاد. يراجع المشرفون كل بلاغ",
   } },
   { d: '2026-12-16', e: '🎣', t: {
     en: "The books in your notebook now fill the screen, and the fish book has a fresh Han River blue look",
@@ -134,31 +163,5 @@ export const NEWS = [
     vi: "Hai phòng thoát hiểm mới: buổi diễn cuối ở Hongdae và đêm trước phiên đấu giá ở Gangnam",
     pt: "Duas salas de escape novas: o último show em Hongdae e a véspera do leilão em Gangnam",
     ar: "غرفتا هروب جديدتان: الحفل الأخير في هونغداي وليلة ما قبل المزاد في غانغنام",
-  } },
-  { d: '2026-12-11', e: '📜', t: {
-    en: "Phones: missions show in full, and the guide ❓ is now in ⚙️ Settings",
-    ko: "폰에서 미션 글이 끝까지 보여요. ❓ 가이드는 ⚙️ 설정 안으로",
-    ja: "スマホでミッションが全文表示に。❓ガイドは⚙️設定の中へ",
-    zh: "手机上任务文字能完整显示了，❓指南移到⚙️设置里",
-    es: "Móvil: las misiones se ven enteras y la guía ❓ está en ⚙️ Ajustes",
-    fr: "Mobile : missions affichées en entier, le guide ❓ est dans ⚙️ Réglages",
-    id: "HP: misi tampil utuh, panduan ❓ kini di ⚙️ Pengaturan",
-    th: "มือถือ: ข้อความภารกิจแสดงครบ คู่มือ ❓ ย้ายไปใน ⚙️ ตั้งค่า",
-    vi: "Điện thoại: nhiệm vụ hiện đầy đủ, hướng dẫn ❓ nay trong ⚙️ Cài đặt",
-    pt: "Celular: missões aparecem inteiras e o guia ❓ agora fica em ⚙️ Configurações",
-    ar: "الهاتف: المهام تظهر كاملة، ودليل ❓ صار في ⚙️ الإعدادات",
-  } },
-  { d: '2026-12-11', e: '📰', t: {
-    en: "Stock news on the home computer: one day per page, tap a date or ◀ ▶ to turn, and a wide view on PC",
-    ko: "집 컴퓨터 주식 뉴스가 날짜별 한 장씩 넘겨 봐요. 날짜를 누르거나 ◀ ▶, PC에선 넓게 두 줄로",
-    ja: "家のパソコンの株ニュースが日付ごとに1ページに。日付か ◀ ▶ でめくれて、PCでは広く表示",
-    zh: "家里电脑的股票新闻改为每天一页：点日期或 ◀ ▶ 翻页，电脑上宽屏显示",
-    es: "Noticias de bolsa en el ordenador de casa: un día por página, toca una fecha o ◀ ▶, y vista ancha en PC",
-    fr: "Infos boursières sur l'ordinateur de la maison : un jour par page, touchez une date ou ◀ ▶, vue large sur PC",
-    id: "Berita saham di komputer rumah: satu hari per halaman, ketuk tanggal atau ◀ ▶, tampilan lebar di PC",
-    th: "ข่าวหุ้นในคอมที่บ้าน: วันละหน้า แตะวันที่หรือ ◀ ▶ เพื่อพลิก และจอกว้างบน PC",
-    vi: "Tin chứng khoán trên máy tính ở nhà: mỗi ngày một trang, chạm ngày hoặc ◀ ▶ để lật, xem rộng trên PC",
-    pt: "Notícias da bolsa no computador de casa: um dia por página, toque numa data ou ◀ ▶, e visão larga no PC",
-    ar: "أخبار الأسهم على كمبيوتر المنزل: يوم لكل صفحة، اضغط تاريخًا أو ◀ ▶ للتقليب، وعرض واسع على الكمبيوتر",
   } },
 ];

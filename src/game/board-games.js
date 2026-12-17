@@ -10,6 +10,7 @@ import { createCharacter } from '../core/character.js';
 import { furnitureById } from '../core/furniture.js';
 import { BOARD_SETS_ON_SALE } from '../core/board-game-sets.js';
 import { BOARD_PASS, passLeft, startPass } from '../core/board-pass.js';
+import { did } from '../core/did.js';
 
 const L = (o) => localName(o, getLanguage());
 export const BOARD_GAMES_OPEN = { en: 'Board games', ko: '보드게임', ja: 'ボードゲーム', zh: '桌游', es: 'Juegos de mesa', id: 'Permainan papan', vi: 'Board game', fr: 'Jeux de société', pt: "Jogos de tabuleiro", th: 'บอร์ดเกม', ar: 'ألعاب لوحية' };
@@ -139,6 +140,7 @@ export function createBoardGames(game) {
       },
       onEvent: (k, id, info) => {
         if (k === 'win') game.me.play('cheer');
+        if (k === 'win' || k === 'lose') did('board');
         playBoardSound(game.sfx, k, id, info);
       },
     });

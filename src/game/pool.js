@@ -7,6 +7,7 @@
 // somersaults. Records stay on this device. Races pay nothing: a day pass
 // at the door pays for the pool (core/day-pass.js).
 import { COMP, COUNTDOWN, FLIP_TIME, LOBBY, PoolLog, RACE_LEN, Race, SWIM_Y, WATER_Y, boardById, diveHeight, laneZ, maxFlips, pickLane, raceMsg, rankTimes, rivalLanes, rivalPaces, scoreDive, waterAt } from '../core/pool.js';
+import { xpPlay } from '../core/xp-play.js';
 import { L, fmt } from '../ui/pocha-ui.js';
 import { MEDALS, POOL_TEXT, RIVAL_LOOKS, RIVAL_NAMES, SWIMSUITS } from '../data/pool-text.js';
 import { buzz } from '../core/haptics.js';
@@ -239,6 +240,7 @@ export function createPool(game) {
   }
   function finishRace() {
     const m = pool.mode, r = m.race, { time } = r.done;
+    xpPlay('pool');
     // With friends: your place among those already in (anyone faster has
     // touched the wall before you, so their time is here already).
     const place = m.mates.size ? 1 + [...m.mates.values()].filter((x) => x.time != null && x.time < time).length : r.done.place;

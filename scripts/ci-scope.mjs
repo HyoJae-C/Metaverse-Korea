@@ -10,6 +10,11 @@
 // tests/e2e/escape-smoke.mjs (about 20 s: every room walked into, a shop
 // still opens) whenever an escape room file changed.
 //
+// Files no end-to-end test can see skip it too (`harmless` below): notes,
+// SQL (CI never applies it; Yozi runs it by hand), unit tests (npm test runs
+// them anyway), the queued TV news, and UI string files whose diff only adds
+// lines (a new key changes no text a test already waits for).
+//
 // Anything else runs the whole suite: a file outside the escape rooms, or a
 // file every room shares (SHARED below).
 import { execFileSync } from 'node:child_process';
@@ -39,13 +44,23 @@ export function roomOf(path) {
   return null;
 }
 
-// Files that change nothing a test can see: the TV news lines and notes.
-const harmless = (path) => path === 'src/data/news.js' || /^docs\/.*\.md$/.test(path);
+// UI string files: src/i18n/<lang>.js and src/i18n/<topic>/<lang>.js.
+export const isStrings = (path) => /^src\/i18n\/(?:[a-z-]+\/)*(?:en|ko|ja|zh|es|fr|pt|id|th|vi|ar)\.js$/.test(path);
 
-export function scope(files) {
+// Files that change nothing an end-to-end test can see. `addOnly` holds the
+// changed files whose diff removes no line.
+export function harmless(path, addOnly = new Set()) {
+  if (path === 'src/data/news.js' || path.startsWith('src/data/news-next/')) return true;
+  if (path.endsWith('.md')) return true;
+  if (/^supabase\/[^/]+\.sql$/.test(path)) return true;
+  if (/^tests\/[^/]+\.test\.mjs$/.test(path)) return true;
+  return isStrings(path) && addOnly.has(path);
+}
+
+export function scope(files, addOnly = new Set()) {
   let full = files.length === 0, escape = false;
   for (const f of files) {
-    if (harmless(f)) continue;
+    if (harmless(f, addOnly)) continue;
     if (SHARED.has(f) || f === 'tests/e2e/no-server.mjs') escape = true;
     const room = roomOf(f);
     if (room === null) full = true;
@@ -57,14 +72,20 @@ export function scope(files) {
 if (import.meta.url === `file://${process.argv[1]}`) {
   const base = process.argv[2];
   let files = [];
+  const addOnly = new Set();
   if (base) {
     try {
       files = execFileSync('git', ['diff', '--name-only', `${base}...HEAD`], { encoding: 'utf8' }).split('\n').filter(Boolean);
+      for (const f of files.filter(isStrings)) {
+        const diff = execFileSync('git', ['diff', '-U0', `${base}...HEAD`, '--', f], { encoding: 'utf8' });
+        if (!diff.split('\n').some((l) => l.startsWith('-') && !l.startsWith('---'))) addOnly.add(f);
+      }
     } catch (e) {
+      files = [];
       console.error(`ci-scope: no diff against ${base} (${e.message.split('\n')[0]}); running everything`);
     }
   }
-  const { full, escape } = scope(files);
+  const { full, escape } = scope(files, addOnly);
   console.error(`ci-scope: ${files.length} files changed → ${full ? 'whole suite' : 'escape rooms only'}${escape ? ', escape rooms walked into' : ''}`);
   console.log(`full=${full}`);
   console.log(`escape=${escape}`);

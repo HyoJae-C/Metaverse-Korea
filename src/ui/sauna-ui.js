@@ -1,6 +1,7 @@
 // Jjimjilbang panel (rules in core/sauna.js): sit out the hot kiln or the
 // ice room while a meter fills. Also the sheep-towel hat (양머리), free.
 import { HOT_SECONDS, ICE_SECONDS, COMBO_WINDOW } from '../core/sauna.js';
+import { xpPlay } from '../core/xp-play.js';
 import { L, fmt } from './pocha-ui.js';
 import './panels.css'; // (its styles: they load with it, not with the start screen)
 
@@ -99,6 +100,7 @@ export class SaunaUI {
 
   finish() {
     this._stop(true);
+    xpPlay('sauna');
     let note;
     if (this.kind === 'hot') {
       this.log.finishHot();

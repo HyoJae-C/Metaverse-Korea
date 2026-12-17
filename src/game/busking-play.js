@@ -8,6 +8,7 @@ import { dayKey } from '../core/daily.js';
 import { showBubble } from '../core/players.js';
 import { L } from '../ui/pocha-ui.js';
 import { BUSK_TEXT } from '../i18n/game-text.js';
+import { did } from '../core/did.js';
 
 export function createBuskingPlay(game) {
   const { busking, $, STALE } = game;
@@ -21,6 +22,7 @@ export function createBuskingPlay(game) {
     game.me.root.rotation.y = FACE_AUDIENCE; // face the crowd on the bank
     showBubble(game.myLabel, $('labels'), '🎤🎶', 3000);
     game.shop.toast(L(BUSK_TEXT.begin));
+    did('busk');
     game.action = STALE;
   }
   function stopBusking() {
