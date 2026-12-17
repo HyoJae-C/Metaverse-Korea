@@ -1,5 +1,5 @@
 export default { d: '2026-12-17', e: '🧭', t: {
-  en: "Seoul Outing now runs to Lv 60: 100 more people, favours in the rain, at night and over days, more pay higher up",
+  en: "Seoul Outing now runs to Lv 60: 100 more people, favours in the rain, at night and over days, and more pay",
   ko: "서울 나들이가 Lv 60까지 이어져요. 100명이 더 기다리고, 비 오는 날·밤·며칠짜리 부탁에 보상도 레벨만큼 커져요",
   ja: "ソウルおでかけがLv 60まで続きます。新たに100人、雨の日・夜・数日がかりの頼みごと、報酬もレベルに応じて増えます",
   zh: "首尔出游延续到Lv 60：新增100位路人，雨天、夜晚和需要几天的请求，等级越高报酬越多",
