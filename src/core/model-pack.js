@@ -17,7 +17,7 @@ import { buildBlush, buildGlow, buildHair, buildLips, jawMove, isScalpHair, EYE_
 import { buildOutfit } from './outfit-mesh.js';
 import { addSkirt, printMaterial } from './skirt-mesh.js';
 import { makeEars } from './animal-wear.js';
-import { makeAntlers } from './xmas-wear.js';
+import { makeAntlers, makeHoodTopHat } from './xmas-wear.js';
 import { skirtById } from '../data/skirts.js';
 import { HUGS, pillowMesh, PILLOW_R } from './body-pillow.js';
 
@@ -881,6 +881,7 @@ export async function attachModel(look, { root, body, headAcc, bodyAcc }) {
       const c = PACK.models[id].wear?.colors || {};
       const g = ears === 'antlers' // a Rudolph onesie (core/xmas-wear.js)
         ? makeAntlers({ color: 0x6b4428, ear: c.top, hood: true })
+        : ears === 'tophat' ? makeHoodTopHat({ band: c.accent }) // a snowman onesie
         : makeEars({ animal: ears, color: c.top, inner: c.accent ?? c.top, hood: true });
       g.name = 'hoodEars';
       headAcc.add(g);

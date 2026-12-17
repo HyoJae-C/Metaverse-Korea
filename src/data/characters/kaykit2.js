@@ -95,11 +95,18 @@ const DRESSES = {
 // (the model's "ears", core/animal-wear.js), a tummy patch and a tail.
 // accent: the inside of the ears, the tummy and the spikes.
 const ONESIE = { hem: 0.6, sleeve: 0.84, cuff: 'top', collar: 'top', zip: 'accent2', bulk: 0.03, cut: 'wide' };
+const SNOWMAN = { ...ONESIE, bulk: 0.06, zip: null, scarf: 'accent', buttons: { role: 'stitch', n: 3, x: 0, top: 1.0, gap: 0.14, size: 0.065 } };
+const SNOW = { top: 0xf4f7fb, bottom: 0xf4f7fb, stitch: 0x222226, shoes: 0x2b2b30, sole: 0x161619 };
 const ONESIES = {
   'onesie-bear': { ears: 'bear', outfit: { ...ONESIE, belly: 'accent', tail: 'pom' }, colors: { top: 0xc08a5a, bottom: 0xc08a5a, accent: 0xf2dcb8, accent2: 0x9a6a44 } },
   'onesie-bunny': { ears: 'bunny', outfit: { ...ONESIE, tail: 'pom' }, colors: { top: 0xf6f1ea, bottom: 0xf6f1ea, accent: 0xf7b6c8, accent2: 0xe2dbd0 } },
   // Rudolph: dark brown hooves for shoes (Yozi 2026-12-06).
   'onesie-rudolph': { ears: 'antlers', outfit: { ...ONESIE, belly: 'accent', tail: 'pom', hoof: true }, colors: { top: 0x9a6a44, bottom: 0x9a6a44, accent: 0xefdcbc, accent2: 0x7a5234, shoes: 0x6a4a34, sole: 0x1e130c } },
+  // Snowman (Yozi 2026-12-17): snow white with three coal buttons down the
+  // front, a knit scarf round the neck (accent) and a little black top hat
+  // on the hood (core/xmas-wear.js makeHoodTopHat), its band in the scarf's colour.
+  'onesie-snowman-red': { ears: 'tophat', outfit: SNOWMAN, colors: { ...SNOW, accent: 0xd7262e, accent2: 0xa81c24 } },
+  'onesie-snowman-green': { ears: 'tophat', outfit: SNOWMAN, colors: { ...SNOW, accent: 0x2f7d4f, accent2: 0x225f3b } },
   'onesie-dino': { ears: 'dino', outfit: { ...ONESIE, belly: 'accent', tail: 'dino', spikes: 'accent' }, colors: { top: 0x7cc36a, bottom: 0x7cc36a, accent: 0xf2d36b, accent2: 0x5f9e50 } },
 };
 // Fruit pajamas (과일 파자마, Kkuljam Pajamas, Yozi 2026-12-10): a long-sleeved
