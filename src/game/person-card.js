@@ -26,9 +26,9 @@ export function fillPersonCard(id, name, game, portrait) {
   const plate = (lv) => {
     const h = hopaeOf(lv);
     const img = hopae.querySelector('img');
-    hopae.className = 'pc-plate' + (h.dark ? ' dark' : '') + (h.mark ? ' mark' : '');
+    hopae.className = 'pc-plate' + (h.dark ? ' dark' : '');
     $('person-hname').textContent = name;
-    $('person-hname').style.fontSize = hopaeFont(name, h.mark) + 'cqw';
+    $('person-hname').style.fontSize = hopaeFont(name) + 'cqw';
     img.onload = () => { if (n === shown) hopae.classList.add('on'); };
     if (img.getAttribute('src') === h.src && img.complete) hopae.classList.add('on');
     else img.src = h.src;

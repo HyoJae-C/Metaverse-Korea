@@ -77,9 +77,8 @@ test('the hopae on the profile card: one plate per post, and any name fits', asy
   });
   assert.deepEqual([1, 9, 19, 29, 199, 200, 999].map((l) => hopaeOf(l).step), [1, 1, 2, 3, 20, 21, 21]);
   assert.deepEqual([1, 4, 7, 10, 13, 16, 19].map((s) => hopaeOf(s === 1 ? 1 : (s - 1) * 10).dark), [false, true, false, true, true, true, false]);
-  assert.equal(hopaeOf(20).mark, true);
-  assert.equal(hopaeFont('종'), 7.5);
+  assert.equal(hopaeFont('종'), 7);
   for (const n of ['모두서울여행자입니다', '가나다라마바사아자차카타파하가나', 'SeoulLover2026ab']) {
-    for (const mark of [false, true]) assert.ok(hopaeFont(n, mark) >= 3.2 && hopaeFont(n, mark) <= 7.5, n);
+    assert.ok(hopaeFont(n) >= 3.2 && hopaeFont(n) <= 7, n);
   }
 });
