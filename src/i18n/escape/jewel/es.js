@@ -2,6 +2,7 @@
 export default {
   "escape.jewel.intro.name": "La Luna de Seúl",
   "escape.jewel.intro.line": "Mañana la galería muestra su diamante, la Luna de Seúl. Esta noche se va con nosotros. Solo equipos de 2 a 4: un tigre entra, las urracas se quedan en la furgoneta.",
+  "escape.jewel.started": "¡Tu equipo ha empezado! Paga en la puerta de la calle (o en la interior) y sal con ellos.",
   "escape.jewel.brief": "Son las 2 de la madrugada. A las 10, la segunda sala de la galería enseña por primera vez la mejor joya de Seúl, la Luna de Seúl; esta noche es la única ocasión. Un guardia recorre las salas con una linterna. El tigre entra solo, saca la piedra y deja en su lugar el rollo de la urraca y el tigre. Las urracas se quedan fuera, en la furgoneta, descifrando códigos y abriendo cámaras y el ascensor. Volved a la furgoneta con la piedra antes de que pase el guardia. Solo equipos de 2 a 4.",
   "escape.jewel.story": "Una urraca y un tigre, como en la vieja pintura. En la vitrina cuelga ahora un rollo pintado, y la Luna de Seúl va camino de casa.",
   "escape.jewel.team": "Este trabajo necesita un equipo de 2 a 4.",
