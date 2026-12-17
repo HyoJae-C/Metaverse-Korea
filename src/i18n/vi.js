@@ -1972,5 +1972,5 @@ export const VI = {
   "level.rank.jwachanseong": "Jwachanseong · phẩm 1B",
   "level.rank.uuijeong": "Uuijeong · phẩm 1A",
   "level.rank.yeonguijeong": "Yeonguijeong · phẩm 1A",
-  "level.how": "XP đến từ việc bạn làm đi làm lại: câu cá, làm thêm, nông trại, từ vựng ở học viện, người của hôm nay, phòng thoát hiểm, đi bộ. Mua sắm không có XP.",
+  "level.how": "XP đến từ việc bạn làm đi làm lại: câu cá, làm thêm, nông trại, từ vựng ở học viện, người của hôm nay, phòng thoát hiểm, minigame và board game. Mua sắm không có XP.",
 };

@@ -1972,5 +1972,5 @@ export const ID = {
   "level.rank.jwachanseong": "Jwachanseong · pangkat 1B",
   "level.rank.uuijeong": "Uuijeong · pangkat 1A",
   "level.rank.yeonguijeong": "Yeonguijeong · pangkat 1A",
-  "level.how": "XP datang dari hal yang kamu lakukan berulang: memancing, kerja paruh waktu, kebun, kosakata di akademi, orang hari ini, ruang pelarian, jalan kaki. Belanja tidak memberi XP.",
+  "level.how": "XP datang dari hal yang kamu lakukan berulang: memancing, kerja paruh waktu, kebun, kosakata di akademi, orang hari ini, ruang pelarian, minigame dan board game. Belanja tidak memberi XP.",
 };

@@ -14,7 +14,7 @@
 -- written: a fish landed (title_fish), a shift paid, a word learned, a
 -- mission, a stamp, a medal (coin_ledger), a bed watered (farm_beds), a crop
 -- picked (farm_barn), a dish upgrade tried, an escape room cleared for the
--- first time, pet bond points, steps and bike metres (title_move), a Seoul
+-- first time, a Seoul
 -- Outing person paid (r 'first': kind 'first_step', 40/60/100 by level).
 -- Other server functions add theirs with xp_grant(). Games with no server
 -- record (minigames, board games, workouts) call xp_play(kind) when a round
@@ -59,8 +59,8 @@ insert into public.xp_rules (kind, xp, capped, what) values
   ('farm_fresh',   10, true,  'extra for a fresh crop'),
   ('upgrade',       5, true,  'a dish upgrade tried'),
   ('kimchi',       30, true,  'kimchi made and sold'),
-  ('walk',          3, true,  'every 250 game metres on foot or by bike (1 real km)'),
-  ('pet',           1, true,  'a pet bond point'),
+  ('walk',          0, true,  'off (Yozi 2026-12-17: walking gives no XP); was 3 per 250 game metres'),
+  ('pet',           0, true,  'off (Yozi 2026-12-17: the bond is its own thing, not XP); was 1 a bond point'),
   ('mission',     100, false, 'a person of the day finished'),
   ('mission_old',  50, false, 'an old daily mission (before 2026-12-15 04:14 KST), start level only'),
   ('first_step',   40, false, 'a Seoul Outing person (the caller names the amount)'),
@@ -79,6 +79,12 @@ insert into public.xp_rules (kind, xp, capped, what) values
   ('start',         0, false, 'start level from the records before 150 (the amount is computed)')
 on conflict (kind) do update set what = excluded.what, capped = excluded.capped;
 -- (xp itself is not overwritten on a second run, so a value tuned later stays)
+-- Walking and biking give no XP (Yozi 2026-12-17 "빼줘"; set on the server the same day).
+-- The start levels below leave steps and pet bond out too (those parts of each start
+-- line were taken off on the server that day).
+update public.xp_rules set xp = 0 where kind = 'walk';
+-- A pet's bond gives none either (Yozi 2026-12-17 "친밀도는 경험치랑 다른 영역으로 해 줘").
+update public.xp_rules set xp = 0 where kind = 'pet';
 
 -- Flames of each escape room (the rooms' rules in src/core/escape-*-rules.js).
 create table if not exists public.xp_escape_fire (
@@ -510,16 +516,11 @@ begin
     from (select distinct user_id, room from public.escape_clears) c
     left join public.xp_escape_fire f on f.room = c.room
     group by c.user_id
-  ), pet as (
-    select user_id, sum(pts) xp from public.pet_bond group by user_id
-  ), mv as (
-    select user_id, sum(floor(m / 250) * 3) xp from public.title_move group by user_id
   ), up as (
     select user_id, count(*) * 5 xp from public.upgrade_tries group by user_id
   ), al as (
     select user_id, sum(xp)::bigint xp from (
-      select * from led union all select * from esc union all select * from pet
-      union all select * from mv union all select * from up) s
+      select * from led union all select * from esc union all select * from up) s
     group by user_id
   ), ins as (
     insert into public.xp_log (user_id, kind, ref, xp)
