@@ -2,15 +2,15 @@
 -- more pay the higher the level (Yozi 2026-12-17: "금액도 레벨별로 차등").
 -- Run once, before the game with these people is live. Safe to run again.
 --
--- 1) The rule 'first' may pay up to 135,000 at once (was 45,000): people of
---    Lv 21~40 pay twice the old amount (60k..90k), Lv 41~60 three times
---    (90k..135k). Its own day's most goes from 2,000,000 to 6,000,000 so the
+-- 1) The rule 'first' may pay up to 90,000 at once (was 45,000): people of
+--    Lv 21~40 pay 1.5 times the old amount (45k..67.5k), Lv 41~60 twice
+--    (60k..90k). Its own day's most goes from 2,000,000 to 4,000,000 so the
 --    bigger pays don't run into it (it stays outside the day's total, 144).
 -- 2) 76 rows: 50 people and the third and fourth favours of those who ask
 --    three or four in a row ('<id>-s3', '<id>-s4').
 
-update public.reward_rules set op_max = 135000, day_max = 6000000,
-  what = 'Seoul Outing: 30k..135k a favour by level, each once per account, no daily limit'
+update public.reward_rules set op_max = 90000, day_max = 4000000,
+  what = 'Seoul Outing: 30k..90k a favour by level, each once per account, no daily limit'
 where r = 'first';
 
 insert into public.reward_once_ids (r, what, op_id) values
