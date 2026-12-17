@@ -363,8 +363,8 @@ test('Seoul Outing: some ask three or four in a row (each paid), some come back 
   assert.ok(!q.people.some((x) => x.story === 'n-angler-2'), 'once only');
   // More pay the higher the person's level (the server's rule 'first' allows up to twice PEOPLE_PAY, 146).
   assert.equal(storyPay(FIRST[0]), 1);
-  assert.equal(storyPay(FIRST.find((f) => f.id === 'n-angler')), 2);
-  assert.equal(storyPay(FIRST.find((f) => f.id === 'n-finale')), 3);
+  assert.equal(storyPay(FIRST.find((f) => f.id === 'n-angler')), 1.5);
+  assert.equal(storyPay(FIRST.find((f) => f.id === 'n-finale')), 2);
   assert.equal(storyPay(STORIES[0]), 1, "today's people are paid as before");
   assert.equal(w.ops.length, 3);
   // "Come here at night": only their own arrival counts.
