@@ -202,6 +202,21 @@ try {
   await look('diary');
   await shot('diary');
   const hanja = c.diary.pages.slice(0, 2).join('');
+  // The diary says how the grandmother rang for the child; ringing so brings her shadow, who writes the name.
+  const ring = await page.evaluate(() => { const KO = { 한: 1, 두: 2, 세: 3, 네: 4 }; const m = [...document.querySelectorAll('.shm-diary')].map((d) => d.textContent).join(' ').match(/방울을 (.) 번 흔들고.*다시 (.) 번/); return m && [KO[m[1]], KO[m[2]]]; });
+  if (!ring) throw new Error('the diary does not say how to ring');
+  for (let i = 0; i < ring[0]; i++) await page.click('.shm-bell');
+  await page.click('.shm-counts + div button:nth-child(1)');
+  for (let i = 0; i < ring[1]; i++) await page.click('.shm-bell');
+  await page.click('.shm-counts + div button:nth-child(3)');
+  await page.waitForSelector('.shm-cut', { timeout: 5000 });
+  await page.waitForTimeout(8200);
+  await shot('granny');
+  await page.click('.shm-cut');
+  await page.waitForSelector('.shm-cut', { state: 'detached', timeout: 5000 });
+  await look('diary');
+  if (!(await page.evaluate((h) => [...document.querySelectorAll('.shm-diary')].some((d) => [...h].every((ch) => d.textContent.includes(ch))), hanja))) throw new Error('the name is not left on the paper door');
+  await shot('diary-after');
   const want = NAMES[hanja], split = SPLIT[hanja];
   // Board 화 seals the tablet: 禍 = altar 礻 + pouting mouth 咼 (the page of radicals in the cabinet).
   await look('jagae');

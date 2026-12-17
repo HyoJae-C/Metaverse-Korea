@@ -21,7 +21,7 @@ export default {
   "escape.shaman.hint.how.5": "Month, day, then the hour the 時 starts (the book has the table). Two digits each: six digits for the chest.",
   "escape.shaman.hint.how.6": "Board 길: put together the meaning of two pictures to make 吉. Then fold the fan: four Hanja numbers. Ring the bell that many times for each, resting between.",
   "escape.shaman.hint.how.7": "Board 흉: lay the shapes of two pictures over each other to make 凶. Then: three clients and the grandmother, four pairs. Count the shoes on the step and look into the pair that should not be there.",
-  "escape.shaman.hint.how.8": "Board 화: 禍 is 礻 + 咼; the book of radicals says what each means. Then the diary tells each Hanja of the name in words: read them in Hangul and set the name in jamo blocks on the tablet.",
+  "escape.shaman.hint.how.8": "Board 화: 禍 is 礻 + 咼; the book of radicals says what each means. Then the diary says how the old woman rang her bell to call the child: ring it the same way and two Hanja appear on the paper door. Read them in Hangul and set the name in jamo blocks on the tablet.",
   "escape.shaman.hint.how.9": "Born on a weekday whose Hanja is one of the five elements: light that candle first, then follow 木→火→土→金→水 round. Then write 福 (礻 + 一口田) on the paper with the ink blocks, and step on the circle.",
   "escape.shaman.pull": "Pull the sticks ({n}/3)",
   "escape.shaman.wrongSticks": "The sticks rattle back into the tube.",

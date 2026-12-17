@@ -21,7 +21,7 @@ export default {
   "escape.shaman.hint.how.5": "Bulan, tanggal, lalu jam mulainya 時 itu (tabel di buku). Masing-masing dua digit: enam digit untuk peti.",
   "escape.shaman.hint.how.6": "Papan 길: gabungkan makna dua gambar menjadi 吉. Lalu lipat kipas: empat angka Hanja. Bunyikan lonceng sebanyak itu, dengan jeda.",
   "escape.shaman.hint.how.7": "Papan 흉: tumpuk bentuk dua gambar menjadi 凶. Lalu: tiga tamu dan nenek, empat pasang. Hitung sepatu di undakan dan periksa pasangan yang tak seharusnya ada.",
-  "escape.shaman.hint.how.8": "Papan 화: 禍 = 礻 + 咼; kamus radikal menjelaskan maknanya. Lalu buku harian menguraikan tiap Hanja nama: baca dalam Hangul dan susun nama dengan balok jamo di papan nama.",
+  "escape.shaman.hint.how.8": "Papan 화: 禍 = 礻 + 咼; kamus radikal menjelaskan maknanya. Lalu buku harian menulis cara nenek membunyikan lonceng untuk memanggil anak itu: bunyikan dengan cara yang sama dan dua Hanja muncul di pintu kertas. Baca dalam Hangul dan susun nama dengan balok jamo di papan nama.",
   "escape.shaman.hint.how.9": "Hari lahirnya punya Hanja salah satu lima unsur: nyalakan lilin itu dulu, lalu 木→火→土→金→水. Lalu cap 福 (礻 + 一口田) dengan balok tinta dan berdiri di lingkaran.",
   "escape.shaman.pull": "Cabut tongkat ({n}/3)",
   "escape.shaman.wrongSticks": "Tongkat jatuh kembali ke tabung.",

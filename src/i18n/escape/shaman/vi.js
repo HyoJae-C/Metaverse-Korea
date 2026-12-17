@@ -21,7 +21,7 @@ export default {
   "escape.shaman.hint.how.5": "Tháng, ngày, rồi giờ bắt đầu của 時 đó (bảng trong sách). Mỗi cái hai chữ số: sáu số mở rương.",
   "escape.shaman.hint.how.6": "Bảng 길: ghép nghĩa của hai hình thành 吉. Rồi gập quạt: bốn số Hán tự. Lắc chuông đúng số lần, nghỉ giữa các lượt.",
   "escape.shaman.hint.how.7": "Bảng 흉: chồng hình dạng của hai hình thành 凶. Rồi: ba khách và bà, bốn đôi. Đếm giày trên bậc và xem đôi thừa.",
-  "escape.shaman.hint.how.8": "Bảng 화: 禍 = 礻 + 咼; tự điển bộ thủ nói nghĩa từng phần. Rồi nhật ký mô tả từng Hán tự của tên: đọc bằng Hangul và ghép tên bằng khối chữ trên bài vị.",
+  "escape.shaman.hint.how.8": "Bảng 화: 禍 = 礻 + 咼; tự điển bộ thủ nói nghĩa từng phần. Rồi nhật ký ghi cách bà lắc chuông gọi đứa trẻ: lắc đúng như vậy và hai Hán tự hiện trên cửa giấy. Đọc bằng Hangul và ghép tên bằng khối chữ trên bài vị.",
   "escape.shaman.hint.how.9": "Thứ sinh có Hán tự thuộc ngũ hành: thắp nến đó trước rồi theo 木→火→土→金→水. Rồi in 福 (礻 + 一口田) bằng khối mực và đứng lên vòng tròn.",
   "escape.shaman.pull": "Rút que ({n}/3)",
   "escape.shaman.wrongSticks": "Que rơi lại vào ống.",

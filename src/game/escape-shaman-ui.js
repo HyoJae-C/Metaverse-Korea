@@ -17,13 +17,6 @@ const ANIMAL_KO = ['쥐', '소', '범', '토끼', '용', '뱀', '말', '양', '�
 const ANIMAL_ICON = ['🐀', '🐂', '🐅', '🐇', '🐉', '🐍', '🐎', '🐐', '🐒', '🐓', '🐕', '🐖'];
 const COLOR_KO = { blue: '청', red: '적', yellow: '황', white: '백', black: '흑' };
 // The diary's riddles: each easy Hanja told in words, never named.
-const RIDDLE = {
-  明: '해와 달을 나란히 놓은 글자',
-  月: '보름마다 둥글어지는 것',
-  金: '쇠붙이, 그리고 흙이 낳는 것',
-  玉: '임금 왕(王)에 점 하나를 찍은 글자',
-  水: '흐르는 것, 그리고 쇠가 낳는 것',
-};
 const STORY_PAGE = '그날 밤 굿을 끝내지 못했다. 아이는 아직 마루 끝에 신을 벗어 두고 서 있다. 누가 그 아이 이름을 불러 줄까.';
 // The cycle of generation, one line each (the torn page of the book).
 const CYCLE = ['木生火', '火生土', '土生金', '金生水', '水生木'];
@@ -149,7 +142,7 @@ export function createUi(api) {
   const T = (key, vars) => t('escape.shaman.' + key, vars);
   const row = (...kids) => { const d = el('div', 'esc-btns'); d.append(...kids); return d; };
   // What my hands are doing, kept while the panel is redrawn.
-  const local = { pull: [], turns: null, flag: null, counts: [], fanOpen: true, tile: null, blocks: [[null, null, null], [null, null, null]], candles: [], board: { gil: [], hyung: [], hwa: [] }, bok: null, darkUntil: 0, scared: false, lastDone: -1, shoeAt: 0, gateAt: 0 };
+  const local = { pull: [], turns: null, flag: null, counts: [], call: [], called: false, fanOpen: true, tile: null, blocks: [[null, null, null], [null, null, null]], candles: [], board: { gil: [], hyung: [], hwa: [] }, bok: null, darkUntil: 0, scared: false, lastDone: -1, shoeAt: 0, gateAt: 0 };
   const act = async (what, arg) => { const d = await api.act(what, arg); api.redraw(); return d; };
 
   // --- What each thing shows --------------------------------------------------
@@ -341,13 +334,47 @@ export function createUi(api) {
     go.disabled = local.counts.length !== 4 || local.counts.at(-1) === 0;
     return [hint('🔔 ' + T('bellHow')), b, counts, row(next, again, go)];
   }
+  // How the grandmother called the child: two runs of the bell, different every game
+  // (from the name's tiles, so the whole team reads the same line). Ringing it so
+  // brings her shadow to the paper door, where she writes the name's two Hanja
+  // (game/escape-shaman-cut.js). It only shows what the diary's pages already hold.
+  const callOf = (c) => { const n = [...c.diary.tiles.join('')].reduce((a, ch) => (a * 31 + ch.codePointAt(0)) % 9973, 7); return [2 + (n % 3), 1 + ((n >> 3) % 3)]; };
+  const calledKey = (c) => 'mk.shm.called.' + c.diary.tiles.join('');
+  const called = (c) => { try { return sessionStorage.getItem(calledKey(c)) === '1'; } catch { return local.called; } };
   function diary(c) {
     if (!c.diary) return [];
-    const out = [];
-    c.diary.pages.forEach((p, i) => {
-      if (p === 'story') out.push(el('div', 'shm-diary', STORY_PAGE));
-      else out.push(el('div', 'shm-diary', `그 아이 이름의 ${i ? '둘째' : '첫'} 글자는 ${RIDDLE[p]}에서 따왔다.`));
-    });
+    const out = [el('div', 'shm-diary', STORY_PAGE)];
+    const [a, b] = callOf(c), KO = ['', '한', '두', '세', '네'];
+    out.push(el('div', 'shm-diary', `그 아이를 부를 때면 나는 방울을 ${KO[a]} 번 흔들고, 숨을 한 번 쉬고, 다시 ${KO[b]} 번 흔들었다. 그러면 어디서든 달려왔다.`));
+    const hanja = c.diary.pages.filter((p) => p !== 'story');
+    if (called(c) || local.called) {
+      out.push(el('div', 'shm-diary', `창호지에 젖은 손가락으로 쓴 두 글자가 남아 있다.  ${hanja.join(' ')}`));
+    } else {
+      const bell = el('div', 'shm-bell', '🔔');
+      if (local.call.length === 0) local.call = [0];
+      bell.onclick = () => {
+        local.call[local.call.length - 1] += 1;
+        bell.classList.remove('ring'); void bell.offsetWidth; bell.classList.add('ring');
+        api.game.sfx?.tock?.();
+        api.redraw();
+      };
+      const counts = el('div', 'shm-counts');
+      for (let i = 0; i < 2; i++) counts.append(el('span', i === local.call.length - 1 ? 'now' : null, local.call[i] != null ? String(local.call[i]) : '·'));
+      const next = button(null, T('rest'), () => { if (local.call.length < 2 && local.call.at(-1) > 0) { local.call.push(0); api.redraw(); } });
+      const again = button(null, T('again'), () => { local.call = [0]; api.redraw(); });
+      const go = button('primary', T('ringDone'), async () => {
+        const ok = local.call[0] === a && local.call[1] === b;
+        local.call = [0];
+        if (!ok) { api.toast('🔕 …'); api.redraw(); return; }
+        local.called = true;
+        try { sessionStorage.setItem(calledKey(c), '1'); } catch { /* private mode */ }
+        api.close?.();
+        const { playGranny } = await import('./escape-shaman-cut.js');
+        playGranny(hanja, '할머니가 그 아이의 이름을 적어 주었다.', api.game.sfx, () => api.redraw());
+      });
+      go.disabled = local.call.length !== 2 || local.call.at(-1) === 0;
+      out.push(hint('🔔 방울을 들고 할머니처럼 흔들어 본다.'), bell, counts, row(next, again, go));
+    }
     if (c.born) out.push(el('div', 'shm-diary', `그 아이는 ${DAYS[c.born.day]}요일에 태어났다.`));
     return out;
   }

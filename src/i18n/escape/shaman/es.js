@@ -21,7 +21,7 @@ export default {
   "escape.shaman.hint.how.5": "Mes, día y la hora en que empieza ese 時 (tabla en el libro). Dos dígitos cada uno: seis para el arcón.",
   "escape.shaman.hint.how.6": "Tablero 길: une el significado de dos dibujos para formar 吉. Luego cierra el abanico: cuatro números en Hanja. Toca la campana esas veces, con pausas.",
   "escape.shaman.hint.how.7": "Tablero 흉: superpone la forma de dos dibujos para formar 凶. Luego: tres clientes y la abuela, cuatro pares. Cuenta los zapatos y mira el par que sobra.",
-  "escape.shaman.hint.how.8": "Tablero 화: 禍 es 礻 + 咼; el diccionario dice qué significa cada parte. Luego el diario describe cada Hanja del nombre: léelos en hangul y forma el nombre con bloques en la tablilla.",
+  "escape.shaman.hint.how.8": "Tablero 화: 禍 es 礻 + 咼; el diccionario dice qué significa cada parte. Luego el diario dice cómo la abuela tocaba la campanilla para llamar a la niña: tócala igual y dos Hanja aparecen en la puerta de papel. Léelos en hangul y forma el nombre con bloques en la tablilla.",
   "escape.shaman.hint.how.9": "El día en que nació tiene un Hanja de los cinco elementos: enciende esa vela primero y sigue 木→火→土→金→水. Luego escribe 福 (礻 + 一口田) con los bloques y pisa el círculo.",
   "escape.shaman.pull": "Sacar palillos ({n}/3)",
   "escape.shaman.wrongSticks": "Los palillos vuelven al tubo.",

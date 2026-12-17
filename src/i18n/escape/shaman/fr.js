@@ -21,7 +21,7 @@ export default {
   "escape.shaman.hint.how.5": "Mois, jour, puis l'heure où commence ce 時 (table dans le livre). Deux chiffres chacun : six pour le coffre.",
   "escape.shaman.hint.how.6": "Tableau 길 : assemblez le sens de deux images pour faire 吉. Puis repliez l'éventail : quatre chiffres en Hanja. Sonnez autant de fois, avec des pauses.",
   "escape.shaman.hint.how.7": "Tableau 흉 : superposez la forme de deux images pour faire 凶. Puis : trois clients et la grand-mère, quatre paires. Comptez et examinez la paire en trop.",
-  "escape.shaman.hint.how.8": "Tableau 화 : 禍 = 礻 + 咼 ; le dictionnaire donne le sens de chaque partie. Puis le journal décrit chaque Hanja du nom : lisez-les en hangeul et composez le nom en blocs sur la tablette.",
+  "escape.shaman.hint.how.8": "Tableau 화 : 禍 = 礻 + 咼 ; le dictionnaire donne le sens de chaque partie. Puis le journal dit comment la grand-mère agitait sa clochette pour appeler l’enfant : agitez-la de même et deux Hanja apparaissent sur la porte de papier. Lisez-les en hangeul et composez le nom en blocs sur la tablette.",
   "escape.shaman.hint.how.9": "Le jour de naissance porte le Hanja d'un élément : allumez cette bougie puis suivez 木→火→土→金→水. Ensuite écrivez 福 (礻 + 一口田) avec les blocs et montez sur le cercle.",
   "escape.shaman.pull": "Tirer les baguettes ({n}/3)",
   "escape.shaman.wrongSticks": "Les baguettes retombent dans le tube.",

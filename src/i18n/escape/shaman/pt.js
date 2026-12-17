@@ -21,7 +21,7 @@ export default {
   "escape.shaman.hint.how.5": "Mês, dia e a hora em que começa esse 時 (tabela no livro). Dois dígitos cada: seis para o baú.",
   "escape.shaman.hint.how.6": "Tabuleiro 길: junte o sentido de duas figuras para formar 吉. Depois feche o leque: quatro números em Hanja. Toque o sino essas vezes, com pausas.",
   "escape.shaman.hint.how.7": "Tabuleiro 흉: sobreponha a forma de duas figuras para formar 凶. Depois: três clientes e a avó, quatro pares. Conte os sapatos e examine o par que sobra.",
-  "escape.shaman.hint.how.8": "Tabuleiro 화: 禍 = 礻 + 咼; o dicionário diz o que cada parte significa. Depois o diário descreve cada Hanja do nome: leia em hangul e monte o nome com blocos na tabuleta.",
+  "escape.shaman.hint.how.8": "Tabuleiro 화: 禍 = 礻 + 咼; o dicionário diz o que cada parte significa. Depois o diário diz como a avó tocava o sino para chamar a criança: toque igual e dois Hanja aparecem na porta de papel. Leia em hangul e monte o nome com blocos na tabuleta.",
   "escape.shaman.hint.how.9": "O dia em que nasceu tem o Hanja de um elemento: acenda essa vela e siga 木→火→土→金→水. Depois escreva 福 (礻 + 一口田) com os blocos e pise no círculo.",
   "escape.shaman.pull": "Puxar palitos ({n}/3)",
   "escape.shaman.wrongSticks": "Os palitos voltam ao tubo.",
