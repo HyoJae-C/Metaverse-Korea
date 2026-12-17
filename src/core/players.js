@@ -34,7 +34,8 @@ export class RemotePlayers {
   // flying costumes, game/sky-flight.js).
   // boardGame() → the id of the board game I am playing, or null: people in
   // another game (or none) get a 🎲 bubble over their heads (game/board-games.js).
-  constructor(scene, labelLayer, { isOperator, titleOf, coasterSeat, tick, boardGame, groundAt } = {}) {
+  constructor(scene, labelLayer, { isOperator, titleOf, coasterSeat, tick, boardGame, groundAt, onTap } = {}) {
+    this.onTap = onTap || null; // (id, name): their name tag or body was tapped (the profile card)
     this.groundAt = groundAt || null; // (x, z) → the ground's height on a steep hill (0: none)
     this.coasterSeat = coasterSeat || null;
     this.boardGame = boardGame || (() => null);
@@ -80,8 +81,9 @@ export class RemotePlayers {
     ch.root.visible = false;
     this.scene.add(ch.root);
     const tag = document.createElement('div');
-    tag.className = 'nametag';
+    tag.className = 'nametag other';
     tag.style.display = 'none';
+    tag.onclick = () => { const q = this.players.get(peer.id); if (q) this.onTap?.(q.id, q.name); };
     const name = String(peer.name || 'Traveler').slice(0, 16);
     this.layer.appendChild(tag);
     const p = {
@@ -232,6 +234,25 @@ export class RemotePlayers {
   // Where another player is right now (x, z), or null.
   // Where someone is, by their latest update (not where the smoothed
   // character has got to yet: after a jump that can lag by many metres).
+  // Who is under a tap at (x, y) on screen, nearest the camera first: their
+  // body, from the feet to a little over the head. null: nobody.
+  pickAt(x, y, camera, width, height) {
+    let best = null, bestD = Infinity;
+    const v = this._pickV ||= new THREE.Vector3();
+    const screen = (px, py, pz) => { v.set(px, py, pz).project(camera); return v.z < 1 ? [(v.x + 1) / 2 * width, (1 - v.y) / 2 * height] : null; };
+    for (const p of this.players.values()) {
+      const r = p.ch.root;
+      if (!r.visible || p.tag.style.display === 'none') continue;
+      const feet = screen(r.position.x, r.position.y, r.position.z), head = screen(r.position.x, r.position.y + 1.9, r.position.z);
+      if (!feet || !head) continue;
+      const h = feet[1] - head[1], half = Math.max(18, h * 0.28);
+      if (Math.abs(x - feet[0]) > half || y > feet[1] + 6 || y < head[1] - 10) continue;
+      const d = camera.position.distanceToSquared(r.position);
+      if (d < bestD) { bestD = d; best = p; }
+    }
+    return best ? { id: best.id, name: best.name } : null;
+  }
+
   positionOf(id) {
     const p = this.players.get(id);
     return p ? (p.target || p.ch.root.position) : null;

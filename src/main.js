@@ -301,6 +301,7 @@ import { createClimbWallNear } from './game/climb-wall-near.js';
 import { createFarmNear } from './game/farm-near.js';
 import { createSeedShopNear } from './game/seed-shop-near.js';
 import { FarmJournal } from './core/farm-journal.js';
+import { setXpPlay, xpPlay } from './core/xp-play.js';
 import { createLanternParadeNear } from './game/lantern-parade-near.js';
 import { createTempleLanterns } from './game/temple-lanterns-near.js';
 import { createTempleMonksNear } from './game/temple-monks-near.js';
@@ -1660,6 +1661,7 @@ const remoteOpts = { isOperator: isOperatorName, titleOf: (name, id) => weeklyTi
   if (q.target.wc) chairRoll.ready().catch(() => {}); chairRoll.peer(q, dt);
 }, boardGame: () => boardGames.playing,
   groundAt: (x, z) => (mode === 'street' ? bukhan.y(x, z) : 0), // (on Bukhansan's steep way they stand on the ground where you see them: core/players.js)
+  onTap: (id, name) => chat.openPersonMenu(id, name), // (their profile card)
 };
 let others = new RemotePlayers(scene, $('labels'), remoteOpts);
 // Everyone online on the whole map (net/online.js); without a server that
@@ -2159,8 +2161,23 @@ const chat = createChat({
   streetPos: () => myPlace(),
   onFriendLetter: (name, body) => wrapGifts?.onLetter(name, body), // a wrapped gift's letter (game/wrap-gifts.js)
   renderer, // ("my character" profile faces are drawn with it, game/face-portrait.js)
+  hi5: (o) => pressHi5(o), // (the profile card's high five: game/person-card.js)
+  hi5Near: (id) => { const q = others.positionOf(id); return !!q && !riding && !seated && Math.hypot(q.x - me.root.position.x, q.z - me.root.position.z) <= 2.5; },
 });
 const { cleanChat, addChatLine } = chat;
+// Tap someone (their body; name tags are tapped in core/players.js): their profile card.
+{
+  let down = null;
+  canvas.addEventListener('pointerdown', (e) => { down = e.isPrimary ? { x: e.clientX, y: e.clientY, at: performance.now() } : null; });
+  canvas.addEventListener('pointerup', (e) => {
+    const d = down;
+    down = null;
+    if (!d || performance.now() - d.at > 450 || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 8) return;
+    const r = canvas.getBoundingClientRect();
+    const who = others.pickAt(e.clientX - r.left, e.clientY - r.top, streetCam(), r.width, r.height);
+    if (who) chat.openPersonMenu(who.id, who.name);
+  });
+}
 streetFriend = (name) => chat.friendStatus(name) === 'friend';
 
 // ---------- Stores, zones, map, guide ----------
@@ -4917,6 +4934,14 @@ giftSync.then(() => { // (after it: a gift's receipt is in first)
 walletReady.then(() => setTimeout(() => {
   if (wallet.server) import('./game/player-notices.js').then((m) => m.runPlayerNotices({ wallet, refreshWallet, t, lang: getLanguage })).catch(() => {});
 }, 6000));
+// The traveler level chip next to the money (game/player-level.js, 150).
+walletReady.then(() => {
+  if (!wallet.server) return;
+  import('./game/player-level.js').then((m) => {
+    const lvl = m.createPlayerLevel({ wallet, t, toast: (s) => shop.toast(s), before: $('coin-btn') });
+    setXpPlay(wallet.client, (xp) => lvl.gained(xp)); // (games with no server record: core/xp-play.js)
+  }).catch(() => {});
+});
 const resaleUi = lazyPanel(() => import('./ui/resale-ui.js').then(({ ResaleUI }) => new ResaleUI({
   root: $('resale-panel'),
   pct: () => wallet.resellPct,
@@ -6209,6 +6234,7 @@ function boardRide(st) {
 }
 function endRide() {
   if (!ride) return;
+  xpPlay('ride');
   if (ride.kind === 'coaster') endCoaster();
   else {
     me.root.rotation.order = 'XYZ';

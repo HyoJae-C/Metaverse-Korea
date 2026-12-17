@@ -26,6 +26,7 @@
 // game: { interior, seated, me, others, camera, canvas, wallet, sfx, t,
 //   say(line), toast(text), openMenu(), menuLabel(), onMedal(medal, coins), resend() } (getters)
 import * as THREE from 'three';
+import { xpPlay } from '../core/xp-play.js';
 import { getLanguage, localName } from '../core/i18n.js';
 import { Grill, Medals, medalFor, medalIcon, grillSync, parseGrillSync, stageOf, BURNT, STRIPS, PIECES, SLICES } from '../core/grill-game.js';
 
@@ -474,6 +475,7 @@ export function createGrillTable(game) {
     const row = el('div', 'gs-actions');
     row.append(again);
     strip.append(row);
+    xpPlay('grill');
     game.onMedal(medal, coins);
   }
 

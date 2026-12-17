@@ -7,6 +7,7 @@
 // What travels in my state: bc (my car, 1..6), br (the round's go time),
 // bh (how many times I rammed someone), bq (my number in line).
 import * as THREE from 'three';
+import { xpPlay } from '../core/xp-play.js';
 import { L, fmt } from '../ui/pocha-ui.js';
 import { t } from '../core/i18n.js';
 import { buzz, shake } from '../core/haptics.js';
@@ -158,6 +159,7 @@ export function createBumper(game) {
     const mine = hits;
     const list = board.length ? board : [{ id: myId, hits: mine }];
     const best = ranking(list)[0];
+    xpPlay('bumper');
     game.standUp();
     let msg = fmt(L(BUMPER_TEXT.over), { h: mine });
     if (list.length > 1 && best.hits > 0) {
