@@ -5,6 +5,7 @@
 // go; the locals take their turns on their own. Wins are kept on this
 // device; a win pays coins through onWin.
 import { YutGame, throwSticks, chooseMove, THROW_KO, STEPS, SPOT_XY, isBig, HOME, OUT } from '../core/yut-game.js';
+import { xpPlay } from '../core/xp-play.js';
 import { YUT_BOT, yutInvite, yutReply, yutGo, yutAct, yutKick, yutClose, yutRng, gaugeAt } from '../core/yut-net.js';
 import { FL, lineText } from './folk-text.js';
 import './panels.css'; // (its styles: they load with it, not with the start screen)
@@ -505,6 +506,7 @@ export class YutUI {
 
   _over() {
     const g = this.game, s = this.seats;
+    xpPlay('yut');
     clearTimeout(this.timer);
     clearTimeout(this.idleTimer);
     let note;

@@ -26,3 +26,9 @@
 }
 @keyframes level-up-pop { from { transform: scale(.3); } to { transform: scale(1); } }
 @keyframes level-up-fade { 0%, 80% { opacity: 1; } 100% { opacity: 0; } }
+.xp-float {
+  position: fixed; left: 50%; top: 64px; z-index: 40; pointer-events: none; transform: translateX(-50%);
+  font: 800 14px system-ui, sans-serif; color: #fff; background: rgba(74, 143, 231, .92); border-radius: 10px; padding: 2px 8px;
+  animation: xp-rise 1.6s ease-out forwards;
+}
+@keyframes xp-rise { from { opacity: 0; translate: 0 6px; } 15% { opacity: 1; translate: 0 0; } 75% { opacity: 1; } to { opacity: 0; translate: 0 -18px; } }

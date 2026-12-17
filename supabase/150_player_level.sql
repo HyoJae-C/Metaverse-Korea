@@ -16,7 +16,9 @@
 -- picked (farm_barn), a dish upgrade tried, an escape room cleared for the
 -- first time, pet bond points, steps and bike metres (title_move), a Seoul
 -- Outing person paid (r 'first': kind 'first_step', 40/60/100 by level).
--- Other server functions add theirs with xp_grant().
+-- Other server functions add theirs with xp_grant(). Games with no server
+-- record (minigames, board games, workouts) call xp_play(kind) when a round
+-- is over: a fixed amount per finished play (xp_play_kinds).
 --
 -- Levels 1..200. Points from one level to the next: 20 + 4 x L^1.6 rounded to
 -- tens below level 60, then that of 60 plus 45 for every level past 60
@@ -30,6 +32,7 @@
 --
 -- Operator:
 --   What each action gives:     select * from public.xp_rules order by kind;
+--   What each game gives:       select * from public.xp_play_kinds order by xp;
 --   Change one:                 update public.xp_rules set xp = 12 where kind = 'job_delivery';
 --   A player's level:           select public.xp_level('<user id>');
 --   Top levels:                 select user_id, xp, lv from public.xp_totals order by xp desc limit 20;
@@ -72,6 +75,7 @@ insert into public.xp_rules (kind, xp, capped, what) values
   ('academy',      20, false, 'a Korean lesson passed the first time'),
   ('academy_cert', 50, false, 'a Korean lesson certificate'),
   ('escape',       60, false, 'an escape room cleared the first time: this x its flames'),
+  ('play',          0, true,  'a game or workout finished (xp_play_kinds names the amount)'),
   ('start',         0, false, 'start level from the records before 150 (the amount is computed)')
 on conflict (kind) do update set what = excluded.what, capped = excluded.capped;
 -- (xp itself is not overwritten on a second run, so a value tuned later stays)
@@ -357,6 +361,92 @@ end $$;
 drop trigger if exists xp_on_move on public.title_move;
 create trigger xp_on_move after insert or update of m on public.title_move
   for each row execute function public.xp_on_move();
+
+-- ---------- games and workouts with no server record: xp_play(kind) ----------
+-- The game calls xp_play('<kind>') when a round is over (a minigame, a board
+-- game, a lane of bowling, nine holes of golf, a set at the gym...). Each
+-- finished play gives the same fixed amount, however long it took ("초당으로
+-- 돈을 주는 건 말이 안 돼"); the amounts are about 10 XP for each minute such a
+-- round usually lasts. A kind gives again only after gap_sec, a bit over half
+-- a usual round, so tapping "again" at once gives nothing; the hourly cap
+-- (xp_settings.hour_max) holds over all of them.
+create table if not exists public.xp_play_kinds (
+  kind text primary key,
+  xp int not null check (xp between 0 and 1000),
+  gap_sec int not null check (gap_sec >= 5),
+  what text
+);
+alter table public.xp_play_kinds enable row level security;
+revoke all on public.xp_play_kinds from anon, authenticated;
+
+insert into public.xp_play_kinds (kind, xp, gap_sec, what) values
+  ('cook_game',   25,  75, 'kimbap, japchae, pocha, ramen minigame'),
+  ('cook_class',  40, 120, 'a cooking class dish'),
+  ('grill',       40, 120, 'samgyeopsal grilled at the table'),
+  ('jegi',        20,  40, 'jegi kicking'),
+  ('tuho',        20,  40, 'tuho throwing'),
+  ('neol',        20,  40, 'neolttwigi'),
+  ('yut',         40, 120, 'a game of yut'),
+  ('karaoke',     30,  90, 'a karaoke song'),
+  ('runway',      20,  60, 'a runway walk'),
+  ('basketball',  20,  45, 'a basketball round'),
+  ('batting',     10,  25, 'a batting round'),
+  ('darts',       10,  25, 'a game of darts'),
+  ('climb',       10,  25, 'a climbing problem topped'),
+  ('aim',          5,  15, 'an aim round'),
+  ('gallery',      5,  15, 'a shooting gallery round'),
+  ('strike',      50, 150, 'a Neon Strike match'),
+  ('bowling',     50, 150, 'a game of bowling'),
+  ('golf',       110, 330, 'nine holes of screen golf'),
+  ('omok',        40, 120, 'a board game: omok'),
+  ('onecard',     40, 120, 'a board game: one card'),
+  ('croc',        15,  40, 'a board game: crocodile teeth'),
+  ('pirate',      15,  40, 'a board game: pirate in a barrel'),
+  ('bulldog',     15,  40, 'a board game: sleepy bulldog'),
+  ('tower',       15,  40, 'a board game: block tower'),
+  ('thief',       40, 120, 'a board game: skull thief'),
+  ('fruitbell',   40, 120, 'a board game: fruit bell'),
+  ('bingo',       60, 180, 'a board game: bingo'),
+  ('gimbap',      60, 180, 'a board game: gimbap master'),
+  ('ladders',     60, 180, 'a board game: snakes and ladders'),
+  ('mafia',      100, 300, 'a board game: mafia'),
+  ('yoga',        30,  90, 'a yoga or pilates flow'),
+  ('gym',         10,  30, 'a set at the gym'),
+  ('sauna',       20,  60, 'a sauna or ice room finished'),
+  ('pool',        10,  30, 'a swimming race'),
+  ('bumper',      15,  45, 'a bumper car round'),
+  ('ride',        15,  45, 'a theme park ride')
+on conflict (kind) do update set what = excluded.what;
+-- (xp and gap_sec are not overwritten on a second run, so tuned values stay)
+
+create table if not exists public.xp_play_last (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  kind text not null,
+  at timestamptz not null default now(),
+  primary key (user_id, kind)
+);
+alter table public.xp_play_last enable row level security;
+revoke all on public.xp_play_last from anon, authenticated;
+
+-- Returns the XP given (0: unknown kind, too soon after the last one, or over the hourly cap).
+create or replace function public.xp_play(p_kind text) returns int
+language plpgsql security definer set search_path = public as $$
+declare
+  uid uuid := auth.uid();
+  k public.xp_play_kinds;
+  v_at timestamptz;
+begin
+  if uid is null then return 0; end if;
+  select * into k from public.xp_play_kinds where kind = p_kind;
+  if not found or k.xp <= 0 then return 0; end if;
+  select at into v_at from public.xp_play_last where user_id = uid and kind = p_kind for update;
+  if v_at is not null and v_at > now() - make_interval(secs => k.gap_sec) then return 0; end if;
+  insert into public.xp_play_last (user_id, kind, at) values (uid, p_kind, now())
+    on conflict (user_id, kind) do update set at = excluded.at;
+  return public.xp_grant(uid, 'play', p_kind || ':' || gen_random_uuid()::text, k.xp);
+end $$;
+revoke all on function public.xp_play(text) from public, anon;
+grant execute on function public.xp_play(text) to authenticated;
 
 -- ---------- start levels from the records before this file ----------
 do $$

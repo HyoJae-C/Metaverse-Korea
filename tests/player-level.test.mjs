@@ -38,3 +38,19 @@ test('bands and titles', () => {
   assert.equal(nextTitle(199).id, 'legend');
   assert.equal(nextTitle(200), null);
 });
+
+test('every game round that asks for XP names a kind the server knows (xp_play_kinds)', async () => {
+  const { readdirSync, statSync } = await import('node:fs');
+  const { join } = await import('node:path');
+  const sql = readFileSync(new URL('../supabase/150_player_level.sql', import.meta.url), 'utf8');
+  const table = sql.slice(sql.indexOf('insert into public.xp_play_kinds'), sql.indexOf('create table if not exists public.xp_play_last'));
+  const kinds = new Set([...table.matchAll(/^\s*\('([a-z_]+)',\s*(\d+),\s*(\d+),/gm)].map((m) => m[1]));
+  const walk = (d) => readdirSync(d).flatMap((f) => { const p = join(d, f); return statSync(p).isDirectory() ? walk(p) : p.endsWith('.js') ? [p] : []; });
+  const used = new Set();
+  for (const f of walk(new URL('../src', import.meta.url).pathname)) for (const m of readFileSync(f, 'utf8').matchAll(/xpPlay\('([a-z_]+)'\)/g)) used.add(m[1]);
+  assert.ok(used.size >= 20, 'found the games: ' + used.size);
+  for (const k of used) assert.ok(kinds.has(k), k);
+  // board games pass their game id (p.game)
+  const { GAMES } = await import('../src/core/board-games.js');
+  for (const g of Object.keys(GAMES)) assert.ok(kinds.has(g), g);
+});

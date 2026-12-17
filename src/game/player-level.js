@@ -6,7 +6,7 @@
 // minute while the page is shown (fish and steps give XP without money).
 //
 // Downloaded after the wallet opens, only with a server wallet.
-//   createPlayerLevel({ wallet, t, toast, before }) → { refresh(), level() }
+//   createPlayerLevel({ wallet, t, toast, before }) → { refresh(), gained(xp), level() }
 import { bandOf, levelOf, nextTitle, readLevel } from '../core/player-level.js';
 import '../ui/player-level.css';
 
@@ -97,5 +97,16 @@ export function createPlayerLevel(game) {
   wallet.onChange?.(() => { clearTimeout(soon); soon = setTimeout(refresh, AFTER_MONEY_MS); });
   setInterval(() => { if (document.visibilityState === 'visible') refresh(); }, POLL_MS);
   refresh();
-  return { refresh, level: () => cur };
+  // A game round gave XP (core/xp-play.js): "+25 XP" rising from the chip, then the new level.
+  function gained(xp) {
+    const r = chip.getBoundingClientRect();
+    const f = document.createElement('div');
+    f.className = 'xp-float';
+    f.textContent = '+' + xp + ' XP';
+    if (!chip.hidden) { f.style.left = r.left + r.width / 2 + 'px'; f.style.top = r.bottom + 4 + 'px'; }
+    document.body.append(f);
+    setTimeout(() => f.remove(), 1600);
+    refresh();
+  }
+  return { refresh, gained, level: () => cur };
 }

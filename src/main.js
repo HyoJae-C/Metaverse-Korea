@@ -301,6 +301,7 @@ import { createClimbWallNear } from './game/climb-wall-near.js';
 import { createFarmNear } from './game/farm-near.js';
 import { createSeedShopNear } from './game/seed-shop-near.js';
 import { FarmJournal } from './core/farm-journal.js';
+import { setXpPlay, xpPlay } from './core/xp-play.js';
 import { createLanternParadeNear } from './game/lantern-parade-near.js';
 import { createTempleLanterns } from './game/temple-lanterns-near.js';
 import { createTempleMonksNear } from './game/temple-monks-near.js';
@@ -4916,7 +4917,11 @@ walletReady.then(() => setTimeout(() => {
 }, 6000));
 // The traveler level chip next to the money (game/player-level.js, 150).
 walletReady.then(() => {
-  if (wallet.server) import('./game/player-level.js').then((m) => m.createPlayerLevel({ wallet, t, toast: (s) => shop.toast(s), before: $('coin-btn') })).catch(() => {});
+  if (!wallet.server) return;
+  import('./game/player-level.js').then((m) => {
+    const lvl = m.createPlayerLevel({ wallet, t, toast: (s) => shop.toast(s), before: $('coin-btn') });
+    setXpPlay(wallet.client, (xp) => lvl.gained(xp)); // (games with no server record: core/xp-play.js)
+  }).catch(() => {});
 });
 const resaleUi = lazyPanel(() => import('./ui/resale-ui.js').then(({ ResaleUI }) => new ResaleUI({
   root: $('resale-panel'),
@@ -6207,6 +6212,7 @@ function boardRide(st) {
 }
 function endRide() {
   if (!ride) return;
+  xpPlay('ride');
   if (ride.kind === 'coaster') endCoaster();
   else {
     me.root.rotation.order = 'XYZ';
