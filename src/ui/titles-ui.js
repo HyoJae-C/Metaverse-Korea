@@ -5,6 +5,7 @@ import { styleNameTag } from '../core/emblems.js';
 import { L, fmt } from './pocha-ui.js';
 import { t } from '../core/i18n.js';
 import { won } from '../core/money.js';
+import { bandOf, titleOf } from '../core/player-level.js';
 import './titles.css';
 
 const KINGS = ['job', 'delivery', 'saver', 'rich', 'fund', 'bike']; // the week's top three: 🥇🥈🥉 (title_settings.king_n)
@@ -12,6 +13,11 @@ const GOALS = ['student', 'walk', 'errand', 'hobby', 'angler']; // anyone who re
 const T = {
   kings: { en: '🏆 Top three this week', ko: '🏆 이번 주 1~3등', ja: '🏆 今週の1〜3位', zh: '🏆 本周前三名' },
   goals: { en: '🎖️ Reached this week', ko: '🎖️ 이번 주 달성', ja: '🎖️ 今週の達成', zh: '🎖️ 本周达成' },
+  level: { en: '⭐ Level', ko: '⭐ 레벨', ja: '⭐ レベル', zh: '⭐ 等级' },
+  levelTab: { en: 'Level ranking', ko: '레벨 순위', ja: 'レベル順位', zh: '等级排行' },
+  levelHow: { en: 'The ten highest levels of all. This one adds up for good: it doesn’t reset on Wednesday and gives no weekly title.', ko: '레벨이 가장 높은 열 명이에요. 레벨은 계속 쌓여서 수요일에 초기화되지 않고, 주간 칭호도 없어요.', ja: 'レベルが最も高い10人です。レベルは積み重なるので水曜日にリセットされず、週間称号もありません。', zh: '等级最高的十个人。等级一直累积，周三不会重置，也没有每周称号。' },
+  levelMe: { en: 'Me: Lv {lv} · #{rank}', ko: '나: Lv {lv} · {rank}위', ja: '自分: Lv {lv} · {rank}位', zh: '我：Lv {lv} · 第{rank}名' },
+  levelMeNone: { en: 'Me: Lv {lv}', ko: '나: Lv {lv}', ja: '自分: Lv {lv}', zh: '我：Lv {lv}' },
   board: { en: 'Weekly Ranking', ko: '주간 랭킹', ja: '週間ランキング', zh: '每周排行' },
   reset: { en: 'Resets Wednesday 06:00 (Korea) · {left} left', ko: '수요일 06:00 초기화 · {left} 남음', ja: '水曜06:00（韓国）にリセット · 残り{left}', zh: '周三06:00（韩国）重置 · 剩{left}' },
   dh: { en: '{d}d {h}h', ko: '{d}일 {h}시간', ja: '{d}日{h}時間', zh: '{d}天{h}小时' },
@@ -76,7 +82,8 @@ function leftText(ms) {
 }
 
 export class TitlesUI {
-  // board() → Promise<the server's title_board() answer | null>; mine() → Set
+  // board() → Promise<the server's title_board() answer | null>; levels() →
+  // Promise<the server's level_board() answer | null> (asked when its tab opens); mine() → Set
   // of titles I hold; worn() → the one I wear; name() → my name; wear(id|null);
   // titleText(id, place?, plain?) → '🥈 …' / '📚 …'; place(id) → my place in a king I hold (0: none)
   constructor(opts) {
@@ -104,12 +111,24 @@ export class TitlesUI {
     this.view = 'board';
     this.root.hidden = false;
     this.data = null;
+    this.lv = null;
     this.render();
+    if (this.kind === 'level') this.askLevels();
     const my = ++this.asking;
     const d = await this.board().catch(() => null);
     if (my !== this.asking) return;
     this.data = d || { status: 'error' };
     this.render();
+  }
+
+  // The level tab's own question (supabase/152_level_board.sql).
+  async askLevels() {
+    if (this.lv || !this.levels) return;
+    const my = this.asking;
+    const d = await this.levels().catch(() => null);
+    if (my !== this.asking && this.lv) return;
+    this.lv = d || { status: 'error' };
+    if (this.open && this.view === 'board') this.render();
   }
 
   render() {
@@ -130,12 +149,42 @@ export class TitlesUI {
       }
       parts.push(el('b', 'rank-group', tt(head)), tabs);
     }
+    const lvTabs = el('div', 'bag-tabs');
+    const lvChip = el('button', 'chip' + (this.kind === 'level' ? ' on' : ''), tt('levelTab'));
+    lvChip.onclick = () => { this.kind = 'level'; this.render(); this.askLevels(); };
+    lvTabs.append(lvChip);
+    parts.push(el('b', 'rank-group', tt('level')), lvTabs);
+    if (this.kind === 'level') { parts.push(...this.levelBody()); this.root.replaceChildren(...parts); return; }
     if (!d) parts.push(el('p', 'fine', tt('loading')));
     else if (d.status !== 'ok') parts.push(el('p', 'board-empty', tt(d.status === 'missing' ? 'missing' : d.status === 'signin' ? 'signin' : 'error')));
     else if (this.kind === 'student') parts.push(...this.studentBody(d));
     else if (GOALS.includes(this.kind)) parts.push(...this.goalBody(d, this.kind));
     else parts.push(...this.kingBody(d, this.kind));
     this.root.replaceChildren(...parts);
+  }
+
+  // ⭐ Level: the ten highest levels, each with its post, and my own place.
+  levelBody() {
+    const d = this.lv;
+    const out = [el('p', 'fine', tt('levelHow'))];
+    if (!d) { out.push(el('p', 'fine', tt('loading'))); return out; }
+    if (d.status !== 'ok') { out.push(el('p', 'board-empty', tt(d.status === 'missing' ? 'missing' : d.status === 'signin' ? 'signin' : 'error'))); return out; }
+    const list = el('ol', 'rank-list');
+    const top = Array.isArray(d.top) ? d.top : [];
+    if (!top.length) list.append(el('li', 'board-empty', tt('empty')));
+    top.forEach((r, i) => {
+      const lv = Math.max(1, Math.floor(Number(r.lv)) || 1), b = bandOf(lv);
+      const li = el('li', 'rank-row' + (r.name === this.name() ? ' me' : ''));
+      const chip = el('span', 'rank-lv', 'Lv ' + lv);
+      chip.style.background = b.c;
+      chip.style.color = b.ink;
+      li.append(el('span', 'rank-no', MEDALS[i] || String(i + 1)), el('b', 'rank-name', r.name), el('span', 'rank-n rank-post', t('level.rank.' + titleOf(lv).id)), chip);
+      list.append(li);
+    });
+    out.push(list);
+    const me = d.me || {};
+    out.push(el('p', 'rank-me', me.rank > 0 ? tt('levelMe', { lv: me.lv, rank: me.rank }) : tt('levelMeNone', { lv: me.lv || 1 })));
+    return out;
   }
 
   kingBody(d, id) {
