@@ -1975,5 +1975,5 @@ export const ZH = {
   "level.rank.jwachanseong": "从一品 左赞成",
   "level.rank.uuijeong": "正一品 右议政",
   "level.rank.yeonguijeong": "正一品 领议政",
-  "level.how": "经验值来自反复做的事：钓鱼、打工、周末农场、语学堂单词、今天的人、密室逃脱、散步。买东西不给经验值。",
+  "level.how": "经验值来自反复做的事：钓鱼、打工、周末农场、语学堂单词、今天的人、密室逃脱、小游戏和桌游。买东西不给经验值。",
 };

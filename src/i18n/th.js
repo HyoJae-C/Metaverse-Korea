@@ -1972,5 +1972,5 @@ export const TH = {
   "level.rank.jwachanseong": "Jwachanseong · ขั้น 1B",
   "level.rank.uuijeong": "Uuijeong · ขั้น 1A",
   "level.rank.yeonguijeong": "Yeonguijeong · ขั้น 1A",
-  "level.how": "XP ได้จากสิ่งที่ทำซ้ำ ๆ: ตกปลา งานพาร์ทไทม์ ฟาร์ม คำศัพท์ที่สถาบันภาษา คนของวันนี้ ห้องปริศนา การเดิน การซื้อของไม่ได้ XP",
+  "level.how": "XP ได้จากสิ่งที่ทำซ้ำ ๆ: ตกปลา งานพาร์ทไทม์ ฟาร์ม คำศัพท์ที่สถาบันภาษา คนของวันนี้ ห้องปริศนา มินิเกมและบอร์ดเกม การซื้อของไม่ได้ XP",
 };

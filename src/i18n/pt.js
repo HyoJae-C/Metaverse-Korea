@@ -1964,5 +1964,5 @@ export const PT = {
   "level.rank.jwachanseong": "Jwachanseong · grau 1B",
   "level.rank.uuijeong": "Uuijeong · grau 1A",
   "level.rank.yeonguijeong": "Yeonguijeong · grau 1A",
-  "level.how": "A XP vem do que você faz de novo e de novo: pescar, bicos, a horta, palavras na academia, as pessoas do dia, escape rooms, caminhar. Comprar não dá XP.",
+  "level.how": "A XP vem do que você faz de novo e de novo: pescar, bicos, a horta, palavras na academia, as pessoas do dia, escape rooms, minijogos e jogos de tabuleiro. Comprar não dá XP.",
 };

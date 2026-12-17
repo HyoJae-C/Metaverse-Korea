@@ -14,7 +14,7 @@
 -- written: a fish landed (title_fish), a shift paid, a word learned, a
 -- mission, a stamp, a medal (coin_ledger), a bed watered (farm_beds), a crop
 -- picked (farm_barn), a dish upgrade tried, an escape room cleared for the
--- first time, pet bond points, steps and bike metres (title_move), a Seoul
+-- first time, pet bond points, a Seoul
 -- Outing person paid (r 'first': kind 'first_step', 40/60/100 by level).
 -- Other server functions add theirs with xp_grant(). Games with no server
 -- record (minigames, board games, workouts) call xp_play(kind) when a round
@@ -59,7 +59,7 @@ insert into public.xp_rules (kind, xp, capped, what) values
   ('farm_fresh',   10, true,  'extra for a fresh crop'),
   ('upgrade',       5, true,  'a dish upgrade tried'),
   ('kimchi',       30, true,  'kimchi made and sold'),
-  ('walk',          3, true,  'every 250 game metres on foot or by bike (1 real km)'),
+  ('walk',          0, true,  'off (Yozi 2026-12-17: walking gives no XP); was 3 per 250 game metres'),
   ('pet',           1, true,  'a pet bond point'),
   ('mission',     100, false, 'a person of the day finished'),
   ('mission_old',  50, false, 'an old daily mission (before 2026-12-15 04:14 KST), start level only'),
@@ -79,6 +79,9 @@ insert into public.xp_rules (kind, xp, capped, what) values
   ('start',         0, false, 'start level from the records before 150 (the amount is computed)')
 on conflict (kind) do update set what = excluded.what, capped = excluded.capped;
 -- (xp itself is not overwritten on a second run, so a value tuned later stays)
+-- Walking and biking give no XP (Yozi 2026-12-17 "빼줘"; set on the server the same day).
+-- The start levels below still count the steps before that day.
+update public.xp_rules set xp = 0 where kind = 'walk';
 
 -- Flames of each escape room (the rooms' rules in src/core/escape-*-rules.js).
 create table if not exists public.xp_escape_fire (

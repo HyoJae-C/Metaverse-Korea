@@ -1974,5 +1974,5 @@ export const EN = {
   "level.rank.jwachanseong": "Jwachanseong · rank 1B",
   "level.rank.uuijeong": "Uuijeong · rank 1A",
   "level.rank.yeonguijeong": "Yeonguijeong · rank 1A",
-  "level.how": "XP comes from what you do again and again: fishing, part-time jobs, the farm, words at the academy, the people of the day, escape rooms, walking. Buying things gives none.",
+  "level.how": "XP comes from what you do again and again: fishing, part-time jobs, the farm, words at the academy, the people of the day, escape rooms, minigames and board games. Buying things gives none.",
 };

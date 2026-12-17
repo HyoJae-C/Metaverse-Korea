@@ -1972,5 +1972,5 @@ export const FR = {
   "level.rank.jwachanseong": "Jwachanseong · rang 1B",
   "level.rank.uuijeong": "Uuijeong · rang 1A",
   "level.rank.yeonguijeong": "Yeonguijeong · rang 1A",
-  "level.how": "L'XP vient de ce que vous refaites : pêche, petits boulots, potager, mots de l'académie, les gens du jour, escape games, marche. Acheter ne donne rien.",
+  "level.how": "L'XP vient de ce que vous refaites : pêche, petits boulots, potager, mots de l'académie, les gens du jour, escape games, mini-jeux et jeux de société. Acheter ne donne rien.",
 };

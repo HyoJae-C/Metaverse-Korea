@@ -1971,5 +1971,5 @@ export const ES = {
   "level.rank.jwachanseong": "Jwachanseong · rango 1B",
   "level.rank.uuijeong": "Uuijeong · rango 1A",
   "level.rank.yeonguijeong": "Yeonguijeong · rango 1A",
-  "level.how": "La XP sale de lo que haces una y otra vez: pescar, trabajos, la granja, palabras en la academia, la gente del día, escape rooms, caminar. Comprar no da XP.",
+  "level.how": "La XP sale de lo que haces una y otra vez: pescar, trabajos, la granja, palabras en la academia, la gente del día, escape rooms, minijuegos y juegos de mesa. Comprar no da XP.",
 };
