@@ -65,3 +65,29 @@ test('every game round that asks for XP names a kind the server knows (xp_play_k
   const { GAMES } = await import('../src/core/board-games.js');
   for (const g of Object.keys(GAMES)) assert.ok(kinds.has(g), g);
 });
+
+test('the hopae on the profile card: one plate per post, and any name fits', async () => {
+  const { hopaeOf, hopaeFont, HOPAE_STEPS } = await import('../src/core/player-level.js');
+  const { existsSync } = await import('node:fs');
+  assert.equal(HOPAE_STEPS, LEVEL_TITLES.length);
+  LEVEL_TITLES.forEach((x, i) => {
+    const h = hopaeOf(x.lv);
+    assert.equal(h.step, i + 1, 'Lv ' + x.lv);
+    assert.ok(existsSync(new URL('../public' + h.src, import.meta.url)), h.src);
+  });
+  assert.deepEqual([1, 9, 19, 29, 199, 200, 999].map((l) => hopaeOf(l).step), [1, 1, 2, 3, 20, 21, 21]);
+  assert.deepEqual([1, 4, 7, 10, 13, 16, 19].map((s) => hopaeOf(s === 1 ? 1 : (s - 1) * 10).dark), [false, true, false, true, true, true, false]);
+  assert.equal(hopaeFont('종'), 7);
+  for (const n of ['모두서울여행자입니다', '가나다라마바사아자차카타파하가나', 'SeoulLover2026ab']) {
+    assert.ok(hopaeFont(n) >= 3.2 && hopaeFont(n) <= 7, n);
+  }
+});
+
+test('the level ranking: its own server function, asked from the ranking board', () => {
+  const sql = readFileSync(new URL('../supabase/154_level_board.sql', import.meta.url), 'utf8');
+  assert.match(sql, /create or replace function public\.level_board\(\) returns jsonb/);
+  assert.match(sql, /revoke all on function public\.level_board\(\) from public, anon;/);
+  assert.match(sql, /public\.operators/); // operators stay off the board
+  assert.doesNotMatch(sql, /'xp',/); // XP numbers never leave the server
+  assert.match(readFileSync(new URL('../src/game/weekly-titles.js', import.meta.url), 'utf8'), /call\('level_board'\)/);
+});
