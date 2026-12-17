@@ -13,6 +13,7 @@ import { CROPS, barnCount, barnWorth, bedAct, bedState, cropById, cropDays, time
 import { BED, BED_SPOTS, FARM_HOUSE, STALL, STALL_STAND, bedNear, farmToLocal, farmToWorld } from '../core/farm-site.js';
 import { LocalFarm, SupabaseFarm, newRequestId } from '../core/farm-till.js';
 import { DEFAULT_LOOK } from '../data/appearance.js';
+import { did } from '../core/did.js';
 
 const STALL_NEAR = 3; // m from the stall's counter: its button
 const SHOW = 140; // m: the glasshouse is drawn
@@ -269,7 +270,7 @@ export function createFarm(game) {
       }
       busy = false; drawn = '';
       game.refreshWallet();
-      if (done) { game.sfx?.pop?.(); game.me?.play?.('clap'); game.toast(t(done > 1 ? 'farm.plantedN' : 'farm.planted', { name: name(c), n: done, time: time(c.grow * 60e3) })); }
+      if (done) { did('plant'); game.sfx?.pop?.(); game.me?.play?.('clap'); game.toast(t(done > 1 ? 'farm.plantedN' : 'farm.planted', { name: name(c), n: done, time: time(c.grow * 60e3) })); }
       if (err) { game.toast(whyNot(err.error, { n: won(err.price ?? total) })); await ask(); }
       if (done) ui.close(); else ui.refresh();
     };

@@ -573,6 +573,7 @@ export class BowlingUI extends Panel {
       note += '  ·  ' + g.players.map((p) => `${p.name} ${total(p)}`).join(' · ');
     }
     this.screen(); // (the final score stays up on the lane until you leave)
+    this.onDone?.(mine);
     this._end(note + (rec && mine > 0 ? '  ' + tt('record') : ''), () => this.play());
   }
   draw(t) {
