@@ -1942,6 +1942,8 @@ export const ES = {
   "golf.s.bogey": "Bogey",
   "golf.s.double": "Doble bogey",
   "golf.s.over": "Sobre par",
+  "pc.hi5": "Chocar los cinco",
+  "pc.closer": "Acércate a {name} y púlsalo",
   "level.title": "Nivel de viajero",
   "level.up": "¡SUBES DE NIVEL!",
   "level.toNext": "{n} XP para Nv {lv}",

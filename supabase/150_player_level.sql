@@ -448,6 +448,41 @@ end $$;
 revoke all on function public.xp_play(text) from public, anon;
 grant execute on function public.xp_play(text) to authenticated;
 
+-- ---------- the profile card: what anyone sees when they tap a player ----------
+-- (Yozi 2026-12-17: no level on name tags; tap someone and a card shows it.)
+-- By the name the server knows them by: { lv, face, look (only for the 'me'
+-- face), rel ('me' | 'friend' | 'out' I asked | 'in' they asked | 'none'),
+-- status (only to their friends, as in MODUTALK) }, or null for no such name.
+-- No XP numbers: only the level.
+create or replace function public.player_card(p_name text) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare
+  me uuid := auth.uid();
+  them uuid;
+  f public.player_faces;
+  v_rel text;
+begin
+  if me is null or p_name is null then return null; end if;
+  select n.user_id into them from public.player_names n where n.name_key = public.name_key(left(p_name, 16));
+  if them is null then return null; end if;
+  select * into f from public.player_faces where user_id = them;
+  v_rel := case
+    when them = me then 'me'
+    when exists (select 1 from public.friends where user_id = me and friend_id = them)
+     and exists (select 1 from public.friends where user_id = them and friend_id = me) then 'friend'
+    when exists (select 1 from public.friends where user_id = me and friend_id = them) then 'out'
+    when exists (select 1 from public.friends where user_id = them and friend_id = me) then 'in'
+    else 'none' end;
+  return jsonb_build_object(
+    'lv', public.xp_level(them),
+    'face', f.face,
+    'look', case when f.face = 'me' then f.look end,
+    'rel', v_rel,
+    'status', case when v_rel in ('me', 'friend') then f.status end);
+end $$;
+revoke all on function public.player_card(text) from public, anon;
+grant execute on function public.player_card(text) to authenticated;
+
 -- ---------- start levels from the records before this file ----------
 do $$
 begin

@@ -1659,6 +1659,7 @@ const remoteOpts = { isOperator: isOperatorName, titleOf: (name, id) => weeklyTi
   if (q.target.wc) chairRoll.ready().catch(() => {}); chairRoll.peer(q, dt);
 }, boardGame: () => boardGames.playing,
   groundAt: (x, z) => (mode === 'street' ? bukhan.y(x, z) : 0), // (on Bukhansan's steep way they stand on the ground where you see them: core/players.js)
+  onTap: (id, name) => chat.openPersonMenu(id, name), // (their profile card)
 };
 let others = new RemotePlayers(scene, $('labels'), remoteOpts);
 // Everyone online on the whole map (net/online.js); without a server that
@@ -2158,8 +2159,23 @@ const chat = createChat({
   streetPos: () => myPlace(),
   onFriendLetter: (name, body) => wrapGifts?.onLetter(name, body), // a wrapped gift's letter (game/wrap-gifts.js)
   renderer, // ("my character" profile faces are drawn with it, game/face-portrait.js)
+  hi5: (o) => pressHi5(o), // (the profile card's high five: game/person-card.js)
+  hi5Near: (id) => { const q = others.positionOf(id); return !!q && !riding && !seated && Math.hypot(q.x - me.root.position.x, q.z - me.root.position.z) <= 2.5; },
 });
 const { cleanChat, addChatLine } = chat;
+// Tap someone (their body; name tags are tapped in core/players.js): their profile card.
+{
+  let down = null;
+  canvas.addEventListener('pointerdown', (e) => { down = e.isPrimary ? { x: e.clientX, y: e.clientY, at: performance.now() } : null; });
+  canvas.addEventListener('pointerup', (e) => {
+    const d = down;
+    down = null;
+    if (!d || performance.now() - d.at > 450 || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 8) return;
+    const r = canvas.getBoundingClientRect();
+    const who = others.pickAt(e.clientX - r.left, e.clientY - r.top, streetCam(), r.width, r.height);
+    if (who) chat.openPersonMenu(who.id, who.name);
+  });
+}
 streetFriend = (name) => chat.friendStatus(name) === 'friend';
 
 // ---------- Stores, zones, map, guide ----------

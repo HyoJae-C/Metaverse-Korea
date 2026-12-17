@@ -1943,6 +1943,8 @@ export const VI = {
   "golf.s.bogey": "Bogey",
   "golf.s.double": "Double bogey",
   "golf.s.over": "Trên par",
+  "pc.hi5": "Đập tay",
+  "pc.closer": "Đến sát bên {name} rồi bấm",
   "level.title": "Cấp lữ khách",
   "level.up": "LÊN CẤP",
   "level.toNext": "Còn {n} XP đến Lv {lv}",

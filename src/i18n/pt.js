@@ -1935,6 +1935,8 @@ export const PT = {
   "golf.s.bogey": "Bogey",
   "golf.s.double": "Duplo bogey",
   "golf.s.over": "Acima do par",
+  "pc.hi5": "Toca aqui",
+  "pc.closer": "Chegue bem perto de {name} e toque",
   "level.title": "Nível de viajante",
   "level.up": "SUBIU DE NÍVEL",
   "level.toNext": "{n} XP para o Nv {lv}",

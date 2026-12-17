@@ -1946,6 +1946,8 @@ export const JA = {
   "golf.s.bogey": "ボギー",
   "golf.s.double": "ダブルボギー",
   "golf.s.over": "オーバーパー",
+  "pc.hi5": "ハイタッチ",
+  "pc.closer": "{name}さんのすぐそばで押してね",
   "level.title": "旅行者レベル",
   "level.up": "レベルアップ",
   "level.toNext": "Lv {lv}まであと {n} XP",

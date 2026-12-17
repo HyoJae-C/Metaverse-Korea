@@ -1946,6 +1946,8 @@ export const KO = {
   "golf.s.bogey": "보기",
   "golf.s.double": "더블 보기",
   "golf.s.over": "오버 파",
+  "pc.hi5": "하이파이브",
+  "pc.closer": "{name}님 바로 옆에 가서 눌러 주세요",
   "level.title": "여행자 레벨",
   "level.up": "레벨 업",
   "level.toNext": "Lv {lv}까지 {n} XP",

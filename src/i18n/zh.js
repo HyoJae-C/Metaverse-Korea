@@ -1946,6 +1946,8 @@ export const ZH = {
   "golf.s.bogey": "柏忌",
   "golf.s.double": "双柏忌",
   "golf.s.over": "超过标准杆",
+  "pc.hi5": "击掌",
+  "pc.closer": "走到{name}身边再按",
   "level.title": "旅行者等级",
   "level.up": "升级了",
   "level.toNext": "距 Lv {lv} 还差 {n} XP",

@@ -1943,6 +1943,8 @@ export const AR = {
   "golf.s.bogey": "بوغي",
   "golf.s.double": "دبل بوغي",
   "golf.s.over": "فوق البار",
+  "pc.hi5": "كفّك",
+  "pc.closer": "اقترب من {name} ثم اضغط",
   "level.title": "مستوى المسافر",
   "level.up": "ارتفع المستوى",
   "level.toNext": "{n} XP حتى Lv {lv}",

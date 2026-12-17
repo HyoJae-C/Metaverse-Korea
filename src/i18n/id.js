@@ -1943,6 +1943,8 @@ export const ID = {
   "golf.s.bogey": "Bogey",
   "golf.s.double": "Double bogey",
   "golf.s.over": "Di atas par",
+  "pc.hi5": "Tos",
+  "pc.closer": "Dekati {name} dulu, lalu tekan",
   "level.title": "Level pelancong",
   "level.up": "NAIK LEVEL",
   "level.toNext": "{n} XP lagi ke Lv {lv}",

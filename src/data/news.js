@@ -6,17 +6,17 @@
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
   { d: '2026-12-17', e: '⭐', t: {
-    en: "Traveler levels are here: fishing, jobs, the farm, words and the people of the day raise your Lv, up to 200",
-    ko: "여행자 레벨이 생겼어요: 낚시, 알바, 농장, 단어, 오늘의 사람 등으로 Lv이 올라요. 최고 Lv 200",
-    ja: "旅行者レベル登場：釣り、アルバイト、農園、単語、今日の人などでLvが上がります。最高Lv 200",
-    zh: "旅行者等级上线：钓鱼、打工、农场、单词、今天的人等都能提升 Lv，最高 Lv 200",
-    es: "Llegan los niveles de viajero: pescar, trabajar, la granja y la gente del día suben tu Nv, hasta 200",
-    fr: "Voici les niveaux de voyageur : pêche, boulots, potager et gens du jour font monter votre Nv, jusqu'à 200",
-    pt: "Chegaram os níveis de viajante: pesca, bicos, horta, palavras e as pessoas do dia sobem seu Nv, até 200",
-    id: "Level pelancong hadir: memancing, kerja, kebun, kosakata, orang hari ini menaikkan Lv-mu, sampai 200",
-    th: "เลเวลนักเดินทางมาแล้ว: ตกปลา ทำงาน ฟาร์ม คำศัพท์ คนของวันนี้ และอื่น ๆ ช่วยเพิ่ม Lv สูงสุด 200",
-    vi: "Cấp lữ khách đã có: câu cá, làm thêm, nông trại, từ vựng, người của hôm nay… đều nâng Lv, tối đa 200",
-    ar: "وصلت مستويات المسافر: الصيد والعمل والمزرعة والكلمات وأشخاص اليوم ترفع مستواك حتى 200",
+    en: "Traveler levels: games, jobs, fishing and more raise your Lv to 200. Tap someone to see their profile card",
+    ko: "여행자 레벨: 놀이·알바·낚시 등으로 Lv 200까지, 조선 벼슬도 올라요. 다른 사람을 누르면 프로필 카드",
+    ja: "旅行者レベル登場：遊び・バイト・釣りなどでLv 200まで。ほかの人をタップするとプロフィールカード",
+    zh: "旅行者等级上线：游戏、打工、钓鱼等可升到 Lv 200。点一下别人就能看资料卡",
+    es: "Niveles de viajero: juegos, trabajos y pesca suben tu Nv hasta 200. Toca a alguien para ver su perfil",
+    fr: "Niveaux de voyageur : jeux, boulots et pêche montent votre Nv jusqu'à 200. Touchez quelqu'un : son profil",
+    pt: "Níveis de viajante: jogos, bicos e pesca sobem seu Nv até 200. Toque em alguém para ver o perfil",
+    id: "Level pelancong: main, kerja, memancing menaikkan Lv sampai 200. Ketuk orang lain untuk kartu profilnya",
+    th: "เลเวลนักเดินทาง: เล่นเกม ทำงาน ตกปลา เพิ่ม Lv ถึง 200 แตะคนอื่นเพื่อดูการ์ดโปรไฟล์",
+    vi: "Cấp lữ khách: chơi, làm thêm, câu cá nâng Lv tới 200. Chạm vào người khác để xem thẻ hồ sơ",
+    ar: "مستويات المسافر: الألعاب والعمل والصيد ترفع مستواك حتى 200. المس لاعبًا لترى بطاقته",
   } },
   { d: '2026-12-16', e: '🚩', t: {
     en: "You can now report a free-board post or a Christmas-tree ornament with 🚩. Operators check every report",

@@ -1943,6 +1943,8 @@ export const TH = {
   "golf.s.bogey": "โบกี้",
   "golf.s.double": "ดับเบิลโบกี้",
   "golf.s.over": "เกินพาร์",
+  "pc.hi5": "ไฮไฟว์",
+  "pc.closer": "เดินไปข้าง {name} ก่อนแล้วค่อยกด",
   "level.title": "เลเวลนักเดินทาง",
   "level.up": "เลเวลอัป",
   "level.toNext": "อีก {n} XP ถึง Lv {lv}",
