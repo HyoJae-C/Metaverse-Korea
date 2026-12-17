@@ -14,7 +14,8 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { t, localName } from '../core/i18n.js';
-import { TREE, SHAPES, SHAPE_EMOJI, COLORS, WISHES, treeSeason, treeSlots, slotOf, newRequestId, LocalSquareTree, SupabaseSquareTree } from '../core/square-tree.js';
+import { filterText } from '../core/safety.js';
+import { TREE, SHAPES, SHAPE_EMOJI, COLORS, WISHES, cleanNote, treeSeason, treeSlots, slotOf, newRequestId, LocalSquareTree, SupabaseSquareTree } from '../core/square-tree.js';
 import '../ui/panels.css';
 
 const BUILD_NEAR = 160; // m: built from this far off
@@ -26,6 +27,9 @@ const REACH = 2.4; // m beyond the green's foot: close enough to hang one
 
 const lambert = (color, o = {}) => new THREE.MeshLambertMaterial({ color, ...o });
 const el = (tag, cls = '', text = '') => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
+// What an ornament says: its owner's own message (rude words, links and
+// numbers masked) or the picked wish in my language.
+const says = (r) => (r.note ? filterText(r.note) : localName(WISHES[r.wish] || WISHES[0]));
 
 // One ornament of each shape, about 30 cm across, its back to the tree
 // (+z faces out).
@@ -193,7 +197,7 @@ export function createSquareTree(game) {
 
   // The panel: pick a shape, a colour and a message, and hang it; or, once
   // today's is up, see that. Either way 🚩 reports someone's ornament.
-  let sheet = null, pick = { shape: 0, color: 0, wish: 0 }, busy = false, requestId = newRequestId();
+  let sheet = null, pick = { shape: 0, color: 0, wish: 0 }, own = false, note = '', busy = false, requestId = newRequestId();
   let reporting = false, asking = null, lastP = null; // asking: the ornament row picked to report
   function close() { if (sheet && !busy) sheet.hidden = true; }
   const reportBtn = () => {
@@ -214,7 +218,7 @@ export function createSquareTree(game) {
     if (!list.length) parts.push(el('p', 'board-empty', t('sqtree.noOthers')));
     const box = el('div', 'wish-list sqtree-report-list');
     for (const r of list) {
-      const b = el('button', 'wish-item' + (asking?.id === r.id ? ' on' : ''), `${SHAPE_EMOJI[r.shape]} ${r.name} · ${localName(WISHES[r.wish] || WISHES[0])}`);
+      const b = el('button', 'wish-item' + (asking?.id === r.id ? ' on' : ''), `${SHAPE_EMOJI[r.shape]} ${r.name} · ${says(r)}`);
       b.type = 'button';
       b.onclick = () => { asking = asking?.id === r.id ? null : r; render(); };
       box.append(b);
@@ -278,7 +282,30 @@ export function createSquareTree(game) {
     parts.push(el('b', 'lock-sub', t('sqtree.color')));
     parts.push(radio('wish-colors', COLORS, 'color', (c) => { const b = el('button', 'wish-color'); b.style.setProperty('--c', c); b.setAttribute('aria-label', c); return b; }));
     parts.push(el('b', 'lock-sub', t('sqtree.wish')));
-    parts.push(radio('wish-list', WISHES, 'wish', (w) => el('button', 'wish-item', localName(w))));
+    const wishes = radio('wish-list', WISHES, 'wish', (w) => el('button', 'wish-item', localName(w)));
+    if (own) for (const b of wishes.children) { b.classList.remove('on'); b.setAttribute('aria-checked', 'false'); }
+    for (const b of wishes.children) b.addEventListener('click', () => { own = false; render(); });
+    if (st.notes) {
+      // Or a message of my own (Yozi 2026-12-17).
+      const w = el('button', 'wish-item sqtree-own' + (own ? ' on' : ''), '✏️ ' + t('sqtree.write'));
+      w.type = 'button';
+      w.setAttribute('role', 'radio');
+      w.setAttribute('aria-checked', String(own));
+      w.onclick = () => { own = true; render(); sheet.querySelector('.sqtree-note')?.focus(); };
+      wishes.append(w);
+    }
+    parts.push(wishes);
+    if (own && st.notes) {
+      const box = el('input', 'sqtree-note');
+      box.type = 'text';
+      box.maxLength = TREE.maxNote * 2; // (emoji count twice here; cleanNote cuts by character)
+      box.value = note;
+      box.placeholder = t('sqtree.notePh', { n: TREE.maxNote });
+      box.setAttribute('aria-label', t('sqtree.write'));
+      box.oninput = () => { note = box.value; };
+      box.onkeydown = (e) => { if (e.key === 'Enter') hang(); };
+      parts.push(box, el('small', 'fine', t('sqtree.noteRule')));
+    }
     const go = el('button', 'primary', busy ? '…' : SHAPE_EMOJI[pick.shape] + ' ' + t('sqtree.go'));
     go.type = 'button';
     go.disabled = busy;
@@ -304,15 +331,19 @@ export function createSquareTree(game) {
     if (busy) return;
     busy = true;
     render();
-    const r = await store().hang({ requestId, ...pick, name: game.name() });
+    const text = own ? cleanNote(note) : '';
+    if (own && !text) { game.toast(t('sqtree.notePh', { n: TREE.maxNote })); busy = false; render(); return; }
+    const r = await store().hang({ requestId, ...pick, note: text, name: game.name() });
     busy = false;
     if (r.error) {
       if (r.error === 'limit') today = true;
-      game.toast(t({ limit: 'sqtree.limit', missing: 'sqtree.missing' }[r.error] || 'sqtree.network'));
+      game.toast(t({ limit: 'sqtree.limit', missing: 'sqtree.missing', chat: 'sqtree.noChat' }[r.error] || 'sqtree.network'));
       if (r.error === 'limit') close(); else render();
       return;
     }
     requestId = newRequestId();
+    note = '';
+    own = false;
     today = true;
     rows = [...rows.filter((o) => o.id !== r.ornament.id), r.ornament];
     paint();
@@ -360,7 +391,7 @@ export function createSquareTree(game) {
         if (!o) { tag.style.display = 'none'; return; }
         v.set(o.x, o.y + 0.25, o.z).project(camera);
         if (v.z > 1 || Math.abs(v.x) > 1.1 || Math.abs(v.y) > 1.1) { tag.style.display = 'none'; return; }
-        const text = `${SHAPE_EMOJI[o.r.shape]} ${o.r.name} · ${localName(WISHES[o.r.wish] || WISHES[0])}`;
+        const text = `${SHAPE_EMOJI[o.r.shape]} ${o.r.name} · ${says(o.r)}`;
         if (tag.textContent !== text) tag.textContent = text;
         tag.classList.toggle('mine', !!o.r.mine);
         tag.style.display = '';

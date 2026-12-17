@@ -25,8 +25,9 @@ const ALL_SETUP = 'Run <code>supabase/043_ops_all_chat.sql</code> once in the Su
 // The "Show" menu: which text the tab lists. 'room' is public chat (live
 // and the log); the rest come from ops_all_chat.
 const EMPTY_ROOM = 'No chat yet. Public chat shows up here the moment it is sent. Use "Show" for friend chat, love-lock notes and board posts.';
-export const KINDS = { room: 'Public chat', friend: 'Friend chat', lock: 'Love-lock notes', board: 'Board posts', all: 'Everything', report: 'Reports', status: 'Status messages', group: 'Group chats' };
+export const KINDS = { room: 'Public chat', friend: 'Friend chat', lock: 'Love-lock notes', board: 'Board posts', all: 'Everything', report: 'Reports', status: 'Status messages', group: 'Group chats', tree: 'Tree messages' };
 const GROUP_SETUP = 'Run <code>supabase/113_group_rooms.sql</code> once in the Supabase dashboard to see group chats here (MODUTALK\'s group rooms).';
+const TREE_SETUP = 'Run <code>supabase/152_square_tree_notes.sql</code> once in the Supabase dashboard to see the messages players write on the Seongsu Square tree here.';
 const STATUS_SETUP = 'Run <code>supabase/112_status_messages.sql</code> once in the Supabase dashboard to see status messages here (MODUTALK\'s Friends tab).';
 // What a report is about, by its place (player_reports.kind): chat reports
 // say nothing more; posts and ornaments (supabase/142_report_posts.sql) say
@@ -99,6 +100,7 @@ export function placeLabel(l, describePlace = (p) => p) {
   if (l.kind === 'status') return '💬 status message';
   if (l.kind === 'group') return '💬 ' + (l.place || '?') + (l.state === 'closed' ? ' (closed)' : '') + (l.toName ? ' · ' + l.toName : '');
   if (l.kind === 'lock') return '🔒 Love lock';
+  if (l.kind === 'tree') return '🎄 Tree ornament';
   if (l.kind === 'board') return l.place === 'ask' ? '📮 Inquiry board' : '📋 Free board';
   return l.place === 'street' ? '🚶 Street' : '🏠 ' + describePlace(l.place).replace(/^In /, '');
 }
@@ -175,6 +177,16 @@ export function createChatPanel({ client, region, $, describePlace, badge, setSt
     render();
   }
 
+  async function hideTree(l, btn) {
+    btn.disabled = true;
+    const on = l.state !== 'hidden';
+    const { error } = await client.rpc('ops_set_tree_hidden', { ornament_id: l.ref, on_off: on });
+    if (error) { setStatus('Could not change the ornament: ' + error.message); btn.disabled = false; return; }
+    l.state = on ? 'hidden' : '';
+    setStatus(on ? 'Ornament taken off the tree.' : 'Ornament back on the tree.');
+    render();
+  }
+
   async function hideLock(l, btn) {
     btn.disabled = true;
     const on = l.state !== 'hidden';
@@ -209,6 +221,11 @@ export function createChatPanel({ client, region, $, describePlace, badge, setSt
     if (l.kind === 'report' && REPORTED[l.place]) {
       const h = Object.assign(document.createElement('button'), { type: 'button', textContent: l.state === 'hidden' ? 'Show' : 'Hide', title: 'Hide this post or ornament from everyone' });
       h.onclick = () => hideReported(l, h);
+      act.append(h, ' ');
+    }
+    if (l.kind === 'tree') {
+      const h = Object.assign(document.createElement('button'), { type: 'button', textContent: l.state === 'hidden' ? 'Show' : 'Hide', title: 'Take this ornament off the tree' });
+      h.onclick = () => hideTree(l, h);
       act.append(h, ' ');
     }
     if (l.kind === 'lock') {
@@ -287,14 +304,15 @@ export function createChatPanel({ client, region, $, describePlace, badge, setSt
   async function loadAll({ older = false, q = '' } = {}) {
     const asked = kind;
     const before = older ? (found || [])[0]?.atRaw ?? null : null;
-    // (111 reports and 112 status messages: newest first; the search box filters them on the page)
+    // (111 reports, 112 status messages, 113 groups and 152 tree messages: newest first; the search box filters them on the page)
     const { data, error } = asked === 'report' ? await client.rpc('ops_reports', { before_at: before, lim: PAGE })
       : asked === 'status' ? await client.rpc('ops_statuses', { before_at: before, lim: PAGE })
       : asked === 'group' ? await client.rpc('ops_group_chat', { before_at: before, lim: PAGE })
+      : asked === 'tree' ? await client.rpc('ops_tree_notes', { before_at: before, lim: PAGE })
       : await client.rpc('ops_all_chat', { which: asked, q, before_at: before, lim: PAGE });
     if (asked !== kind) return false; // the menu changed meanwhile
     if (error) {
-      if (error.code === 'PGRST202' || error.code === '42883') { noteEl.innerHTML = asked === 'report' ? REPORT_SETUP : asked === 'status' ? STATUS_SETUP : asked === 'group' ? GROUP_SETUP : ALL_SETUP; noteEl.hidden = false; found = []; logDone = true; return true; }
+      if (error.code === 'PGRST202' || error.code === '42883') { noteEl.innerHTML = asked === 'report' ? REPORT_SETUP : asked === 'status' ? STATUS_SETUP : asked === 'group' ? GROUP_SETUP : asked === 'tree' ? TREE_SETUP : ALL_SETUP; noteEl.hidden = false; found = []; logDone = true; return true; }
       setStatus('Chat: ' + error.message);
       return false;
     }

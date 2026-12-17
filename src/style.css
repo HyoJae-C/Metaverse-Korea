@@ -1716,6 +1716,7 @@ body:has(#gym-panel:not([hidden])) :is(#notice-pin, #action-btn, #action-menu) {
 .wish-list { display: grid; gap: 6px; }
 .wish-item { text-align: left; padding: 9px 12px; border-radius: 12px; background: #fff; box-shadow: inset 0 0 0 1.5px #f1e8dc; font-weight: 700; font-size: 14px; }
 .wish-item.on { box-shadow: inset 0 0 0 2.5px #e2557f; background: #fff3f7; }
+.sqtree-note { width: 100%; box-sizing: border-box; padding: 9px 12px; border-radius: 12px; border: 0; box-shadow: inset 0 0 0 2.5px #e2557f; background: #fff; font: inherit; font-size: 16px; /* (16px: iPhone does not zoom in) */ }
 .temple-see { text-align: center; }
 .wish-grid { grid-template-columns: repeat(5, 1fr); }
 .wish-grid .wish-item { display: flex; flex-direction: column; align-items: center; padding: 6px 2px; text-align: center; }
