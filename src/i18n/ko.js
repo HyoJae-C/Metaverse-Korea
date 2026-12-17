@@ -2009,4 +2009,7 @@ export const KO = {
   "archery.molgi": "몰기! 5시 5중",
   "archery.shoot": "활쏘기",
   "ledger.archery": "국궁 활쏘기",
+  "archery.molgiOther": "{name} 몰기! 다섯 발 모두 관중",
+  "archery.npc.master": "사범 궁사",
+  "archery.npc.regular": "단골 궁사",
 };

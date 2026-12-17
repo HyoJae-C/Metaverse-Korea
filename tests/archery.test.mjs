@@ -64,3 +64,21 @@ test('a round is five arrows; wind is replayable; five hits is 몰기', () => {
   assert.deepEqual(roundResult([1, 1, 1, 1, 1]), { hits: 5, molgi: true });
   assert.equal(toGameM(RANGE), RANGE * SCALE);
 });
+
+test('arch: messages carry the same arrow to the others', async () => {
+  const { archMsg, parseArch } = await import('../src/game/archery-range.js');
+  assert.deepEqual(parseArch(archMsg.begin(2)), { k: 'b', lane: 2 });
+  const a = { pitch: 0.28791, yaw: -0.01234, draw: 0.987, wind: -2.3 };
+  const m = parseArch(archMsg.shot(1, a));
+  assert.equal(m.k, 's'); assert.equal(m.lane, 1);
+  for (const k of Object.keys(a)) assert.ok(Math.abs(m[k] - a[k]) < 1e-4, k);
+  assert.deepEqual(parseArch(archMsg.end(5)), { k: 'e', hits: 5 });
+  assert.deepEqual(parseArch(archMsg.end(null)), { k: 'e', hits: null });
+  // Junk and out-of-range values from someone else's screen.
+  assert.equal(parseArch('arch:s:1:x:2:3:4'), null);
+  assert.equal(parseArch('dart:1'), null);
+  assert.equal(parseArch('arch:b:99').lane, 2);
+  assert.equal(parseArch('arch:s:0:1:1:5000:999').draw, 1);
+  assert.equal(parseArch('arch:s:0:1:1:5000:999').wind, 6);
+  assert.equal(parseArch('arch:e:42').hits, 5);
+});

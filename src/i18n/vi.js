@@ -2006,4 +2006,7 @@ export const VI = {
   "archery.molgi": "Molgi! 5/5",
   "archery.shoot": "Bắn cung",
   "ledger.archery": "Bắn cung",
+  "archery.molgiOther": "{name}: molgi, cả năm mũi đều trúng!",
+  "archery.npc.master": "Cung thủ lão luyện",
+  "archery.npc.regular": "Cung thủ quen",
 };

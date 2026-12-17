@@ -1880,6 +1880,7 @@ async function joinRoom(room, roomScene, area = null) {
       if (arcadeGame.onBowlMsg(id, e)) return; // bowling: the others' balls, lane screens, games with friends (game/arcade.js)
       if (parseDarts(e)) { const m = parseDarts(e); if (m.to === myId) onDartsMsg(id, m); return; }
       if (parseDartsGo(e)) { const m = parseDartsGo(e); if (m.to === myId && !safety.isBlocked(id, others.nameOf(id))) arcade.darts?.go(id, m); return; }
+      if (typeof e === 'string' && e.startsWith('arch:')) { if (!safety.isBlocked(id, others.nameOf(id))) archery.hear(id, e, others.nameOf(id), others.charOf(id)); return; } // 국궁 at Modu Archery Range (game/archery-near.js)
       if (parseDartPin(e)) { const m = parseDartPin(e); if (!safety.isBlocked(id, others.nameOf(id))) interior?.dartPins?.add(id, m.board, m.color, m.x, m.y); return; }
       if (parseHonk(e)) {
         const at = others.positionOf(id);
@@ -4894,7 +4895,8 @@ const tandemRent = createTandemRentalNear({ spot: map.landmarks.find((l) => l.ty
 const climbWall = createClimbWallNear({ spot: map.landmarks.find((l) => l.type === 'climbwall'), scene, collision, mode: () => mode, toast: (m) => shop.toast(m) });
 // Modu Archery Range at the foot of Inwangsan: a round of 국궁 (game/archery-near.js).
 const archery = createArcheryNear({ spot: map.landmarks.find((l) => l.type === 'archery'), scene, collision, camera, wallet, get me() { return me; }, get sfx() { return sfx; },
-  cloud: () => wallet.client || null, mode: () => mode, toast: (m) => shop.toast(m) });
+  cloud: () => wallet.client || null, mode: () => mode, toast: (m) => shop.toast(m),
+  send: (m) => net.sendEmote(m), makeNpc: (name, look) => makeNpc($('labels'), name, look) });
 // The weekend farm at Yongsan Family Park (game/farm-near.js).
 // The farmer's journal in the notebook: a stamp for each crop you harvested.
 const farmJournal = new FarmJournal();

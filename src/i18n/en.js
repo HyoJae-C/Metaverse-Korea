@@ -2008,4 +2008,7 @@ export const EN = {
   "archery.molgi": "Molgi! 5 of 5",
   "archery.shoot": "Shoot arrows",
   "ledger.archery": "Archery",
+  "archery.molgiOther": "{name}: molgi, all five on the target!",
+  "archery.npc.master": "Old archer",
+  "archery.npc.regular": "Regular archer",
 };

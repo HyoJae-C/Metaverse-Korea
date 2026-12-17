@@ -5,7 +5,8 @@
 const LOAD = 260; // m: build it
 
 // game: { scene, collision, spot: the map's 'archery' landmark { x, z, ry },
-//   camera, me, wallet, sfx, cloud(), mode(), toast(m) }.
+//   camera, me, wallet, sfx, cloud(), mode(), toast(m), send(m): a net
+//   emote to everyone, makeNpc(name, look) }.
 export function createArcheryNear(game) {
   const s = game.spot;
   let range = null, loading = null;
@@ -23,6 +24,13 @@ export function createArcheryNear(game) {
     camera(dt) { range?.camera(dt); },
     get playing() { return !!range?.playing; },
     state: () => range?.state() || null,
+    // Someone's arch: emote (their round, their arrows). Unheard until the
+    // range is built: far away nobody sees those arrows anyway.
+    hear(id, e, name, ch) {
+      if (typeof e !== 'string' || !e.startsWith('arch:')) return false;
+      range?.hear(id, e, name, ch);
+      return true;
+    },
     act(p) { return range && game.mode() === 'street' ? range.act(p) : null; },
   };
 }

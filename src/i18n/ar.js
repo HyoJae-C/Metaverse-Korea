@@ -2006,4 +2006,7 @@ export const AR = {
   "archery.molgi": "مولغي! 5 من 5",
   "archery.shoot": "ارمِ بالقوس",
   "ledger.archery": "الرماية",
+  "archery.molgiOther": "{name}: مولغي، الخمسة كلها على الهدف!",
+  "archery.npc.master": "رامٍ مخضرم",
+  "archery.npc.regular": "رامٍ دائم",
 };

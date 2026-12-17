@@ -17,6 +17,13 @@
 // No prizes: your hits, your best round and how many 몰기 you shot, kept on
 // the server (supabase/155_archery.sql), and the XP every finished round
 // gives (xp_play 'archery').
+//
+// Together (Yozi 2026-12-18: "친구랑 멀티도"): everyone at the range sees
+// everyone's arrows. A round tells the others (archMsg below) when it
+// starts, every arrow loosed (its aim, draw and wind, so their screens fly
+// the very same arrow) and when it ends; while you shoot, the others on the
+// line are listed with their hits. Two archers from the range (NPCs) shoot
+// from lanes nobody is using, and step back to the pavilion when one is.
 import * as THREE from 'three';
 import { t } from '../core/i18n.js';
 import { won } from '../core/money.js';
@@ -24,6 +31,34 @@ import { xpPlay } from '../core/xp-play.js';
 import { curvedRoof } from '../core/hanok.js';
 import { fly, pitchForCentre, shake, releaseKick, roundWind, roundResult, ARROWS, RANGE, SCALE, EYE, HOLD_EASY } from '../core/archery.js';
 import { TARGET_Z, FACE, PAVILION, BANK, FLAGS, LANES, SHOOT_R, laneX } from '../core/archery-site.js';
+import { DEFAULT_LOOK } from '../data/appearance.js';
+
+// What a round says to the others at the range (net emotes):
+//   arch:b:<lane>                     I started a round at this lane
+//   arch:s:<lane>:<pitch>:<yaw>:<draw>:<wind>   an arrow (1e-5 rad, 1e-3, 0.1 m/s)
+//   arch:e:<hits>                     my round ended (x: put the bow down early)
+export const archMsg = {
+  begin: (lane) => `arch:b:${lane | 0}`,
+  shot: (lane, a) => `arch:s:${lane | 0}:${Math.round(a.pitch * 1e5)}:${Math.round(a.yaw * 1e5)}:${Math.round(a.draw * 1000)}:${Math.round(a.wind * 10)}`,
+  end: (hits) => `arch:e:${hits == null ? 'x' : hits | 0}`,
+};
+export function parseArch(e) {
+  if (typeof e !== 'string' || !e.startsWith('arch:')) return null;
+  const [, k, ...v] = e.split(':');
+  const lane = Math.max(0, Math.min(LANES - 1, +v[0] | 0));
+  if (k === 'b') return { k, lane };
+  if (k === 's' && v.length === 5 && v.every((x) => Number.isFinite(+x))) return { k, lane, pitch: +v[1] / 1e5, yaw: +v[2] / 1e5, draw: Math.max(0, Math.min(1, +v[3] / 1000)), wind: Math.max(-6, Math.min(6, +v[4] / 10)) };
+  if (k === 'e') return { k, hits: v[0] === 'x' ? null : Math.max(0, Math.min(ARROWS, +v[0] | 0)) };
+  return null;
+}
+// An archer at full draw (bone offsets, as core/dance-moves.js): the bow arm
+// straight out at the target, the string hand pulled back to the cheek. k:
+// how far drawn (0..1).
+export const archerPose = (k) => ({ turn: 0.25, armL: [-1.5, -0.12, 0], foreL: [-0.05, 0, 0], armR: [-1.35, 0.35 + 0.55 * k, 0], foreR: [-0.5 - 1.8 * k, 0, 0], head: [0, 0.25, 0] });
+const NPC_LOOKS = [
+  { ...DEFAULT_LOOK, model: 'hanbok-baji-ivory', skirt: null, tee: null },
+  { ...DEFAULT_LOOK, model: 'hanbok-durumagi-navy', skirt: null, tee: null },
+];
 
 export const ARCHERY_FEE = 2000;
 const NOTE = { k: 'ledger.archery' };
@@ -48,6 +83,7 @@ const STYLE = `
 .arch-box { position: absolute; padding: 8px 12px; border-radius: 12px; background: rgba(12, 20, 28, 0.62); font-size: 14px; line-height: 1.35; pointer-events: none; }
 .arch-info { left: max(10px, env(safe-area-inset-left)); top: max(10px, env(safe-area-inset-top)); }
 .arch-info .dots { font-size: 18px; letter-spacing: 3px; }
+.arch-info .who { font-size: 13px; font-weight: 700; opacity: 0.9; margin-top: 2px; }
 .arch-wind { right: max(56px, calc(env(safe-area-inset-right) + 56px)); top: max(10px, env(safe-area-inset-top)); text-align: center; }
 .arch-wind i { display: inline-block; font-style: normal; font-size: 22px; transition: transform 0.3s; }
 .arch-x { position: absolute; right: max(10px, env(safe-area-inset-right)); top: max(10px, env(safe-area-inset-top)); width: 38px; height: 38px; border-radius: 50%; background: rgba(12, 20, 28, 0.62); color: #fff; font-size: 16px; }
@@ -112,6 +148,18 @@ function arrowMesh() {
     a.add(f);
   }
   return a;
+}
+
+// A bow (각궁) held upright in the left hand: a reflex curve and its string. Game size.
+function bowMesh() {
+  const g = new THREE.Group();
+  const pts = [];
+  for (let i = 0; i <= 16; i++) { const v = i / 16 * 2 - 1; pts.push(new THREE.Vector3(0, v * 0.55, -0.1 * (1 - v * v) + 0.06 * Math.pow(Math.abs(v), 6))); }
+  g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, 0.014, 5), mat(0x3a2414)));
+  const str = new THREE.Mesh(new THREE.CylinderGeometry(0.003, 0.003, 1.08, 3), mat(0xefe6cf));
+  str.position.z = 0.04;
+  g.add(str);
+  return g;
 }
 
 function buildRange(root) {
@@ -256,6 +304,10 @@ export function createArcheryRange(game) {
   let fov0 = null, clock = 0, callUntil = 0, camPos = null;
   const sfx = () => game.sfx;
   const stats = { best: null, molgi: null }; // from the server
+  const archers = new Map(); // id → { name, lane, hits: [], at, ch, bow } the others shooting here
+  const flights = []; // the others' and the NPCs' arrows in the air: { res, t, arrow, lane, done }
+  const strayArrows = []; // theirs, left in the targets for a while
+  const send = (m) => { try { game.send?.(m); } catch { /* offline */ } };
 
   function frame(title) {
     const x = el('button', 'sheet-x', '✕');
@@ -299,6 +351,7 @@ export function createArcheryRange(game) {
     fov0 = game.camera.fov;
     document.body.classList.add('in-archery');
     hud.hidden = false;
+    send(archMsg.begin(lane));
     nextArrow();
   }
   function nextArrow() {
@@ -308,6 +361,7 @@ export function createArcheryRange(game) {
   }
   function end(early = false) {
     const r = round;
+    if (r) send(archMsg.end(early ? null : r.hits.filter(Boolean).length));
     round = null; shot = null; flight = null;
     hud.hidden = true;
     document.body.classList.remove('in-archery');
@@ -350,6 +404,7 @@ export function createArcheryRange(game) {
     if (!round) return;
     const dots = Array.from({ length: ARROWS }, (_, i) => (i < round.hits.length ? (round.hits[i] ? '●' : '○') : '·')).join('');
     info.replaceChildren(el('div', null, t('archery.arrow', { n: Math.min(round.i + 1, ARROWS), of: ARROWS })), el('div', 'dots', dots));
+    for (const a of archers.values()) info.append(el('div', 'who', `${a.name} ${a.hits.map((h) => (h ? '●' : '○')).join('')}`)); // (the others on the line)
     const w = round.winds[Math.min(round.i, ARROWS - 1)];
     const strength = Math.abs(w) < 0.6 ? 'calm' : Math.abs(w) < 1.8 ? 'light' : Math.abs(w) < 3 ? 'fair' : 'strong';
     const arrow = el('i', null, Math.abs(w) < 0.6 ? '·' : w > 0 ? '➡' : '⬅');
@@ -412,7 +467,9 @@ export function createArcheryRange(game) {
   function loose(jerk) {
     const a = aimNow(), draw = drawNow();
     const wind = round.winds[round.i];
-    const res = fly({ pitch: P0 + a.y, yaw: a.x + releaseKick(jerk), draw, wind }, 6);
+    const aim = { pitch: P0 + a.y, yaw: a.x + releaseKick(jerk), draw, wind };
+    const res = fly(aim, 6);
+    send(archMsg.shot(round.lane, aim));
     const s = sfx();
     if (s?._ctx?.()) { s._tone(140, 0, 0.22, 0.14, 'sawtooth', 70); s._hiss(0.02, 0.5, 0.05, 2600, 900); } // the string's twang and the arrow leaving
     shot.phase = 'flying';
@@ -451,6 +508,106 @@ export function createArcheryRange(game) {
     flight.doneAt = clock;
   }
 
+  // ---- The others' arrows and the range's own archers ----
+  // An arrow someone else loosed: the same flight as on their screen.
+  function flyOther(lane, aim, onDone) {
+    const arrow = arrowMesh();
+    root.add(arrow);
+    flights.push({ res: fly(aim, 6), t: 0, arrow, lane, onDone });
+  }
+  function stepFlights(dt) {
+    for (let i = flights.length - 1; i >= 0; i--) {
+      const f = flights[i];
+      f.t += dt;
+      const P = f.res.path, n = P.length - 1, u = Math.min(1, f.t / f.res.t) * n, j = Math.min(n - 1, Math.floor(u));
+      const a = toLocal(P[j], f.lane), b = toLocal(P[j + 1], f.lane), p = a.clone().lerp(b, u - j), dir = b.clone().sub(a).normalize();
+      f.arrow.position.copy(p);
+      f.arrow.lookAt(root.localToWorld(p.clone().sub(dir)));
+      if (f.t < f.res.t) continue;
+      flights.splice(i, 1);
+      if (near && f.res.hit) { sfx()?.tock?.(0.35, 260); const s = sfx(); if (s?._ctx?.()) s._tone(70, 0.3, 0.45, 0.14, 'sine', 45); } // (quieter: someone else's hit)
+      strayArrows.push({ arrow: f.arrow, at: clock });
+      if (strayArrows.length > 18) strayArrows.shift().arrow.removeFromParent();
+      f.onDone?.(f.res.hit);
+    }
+    while (strayArrows.length && clock - strayArrows[0].at > 40) strayArrows.shift().arrow.removeFromParent(); // (fetched from the targets now and then)
+  }
+  // A message from someone at the range (main.js passes every arch: emote).
+  function heard(id, m, name, ch) {
+    let a = archers.get(id);
+    if (m.k === 'b') {
+      if (a?.bow) a.bow.removeFromParent();
+      a = { name: name || '?', lane: m.lane, hits: [], at: clock, ch, bow: null };
+      archers.set(id, a);
+      if (ch) { ch.setMoves?.(() => archerPose(1)); a.bow = bowMesh(); a.bow.position.set(-0.28, 0.95, 0.35); ch.root.add(a.bow); }
+    } else if (m.k === 's') {
+      if (!a) { a = { name: name || '?', lane: m.lane, hits: [], at: clock, ch, bow: null }; archers.set(id, a); }
+      a.at = clock; a.lane = m.lane;
+      if (a.hits.length >= ARROWS) a.hits = [];
+      if (near || round) { const rec = a; flyOther(m.lane, m, (hit) => { rec.hits.push(hit); showInfo(); }); } else a.hits.push(false);
+    } else if (m.k === 'e') {
+      drop(id);
+      if (round && m.hits === ARROWS) say('🥁 ' + t('archery.molgiOther', { name: name || '?' }), false, 2200); // someone else's 몰기
+    }
+    showInfo();
+  }
+  function drop(id) {
+    const a = archers.get(id);
+    if (!a) return;
+    a.ch?.setMoves?.(null);
+    a.bow?.removeFromParent();
+    archers.delete(id);
+  }
+
+  // The range's own two archers: one shoots from each end lane while nobody
+  // else uses it (an arrow every 10 to 18 s), and waits by the pavilion when
+  // someone does. They read the wind well and hit about two arrows in three.
+  let npcs = null;
+  const laneBusy = (lane) => (round && round.lane === lane) || [...archers.values()].some((a) => a.lane === lane && clock - a.at < 45);
+  function makeNpcs() {
+    if (!game.makeNpc) return [];
+    return [0, LANES - 1].map((lane, i) => {
+      const o = game.makeNpc('🏹 ' + t(i ? 'archery.npc.regular' : 'archery.npc.master'), NPC_LOOKS[i]);
+      o.tag.style.display = 'none';
+      game.scene.add(o.ch.root);
+      const bow = bowMesh();
+      bow.position.set(-0.28, 0.95, 0.35);
+      o.ch.root.add(bow);
+      return { o, lane, bow, next: clock + 4 + i * 5, draw: -1, away: false, rest: [PAVILION.x - PAVILION.w / 2 - 0.9 - i * 0.8, PAVILION.z - 0.6] };
+    });
+  }
+  function placeNpc(n) {
+    const [x, z] = n.away ? n.rest : [laneX(n.lane), 0.5];
+    const [wx, wz] = W(x, z);
+    n.o.ch.root.position.set(wx, 0, wz);
+    n.o.ch.root.rotation.y = (S.ry || 0) + Math.PI; // facing the targets
+  }
+  function stepNpcs(dt, breeze) {
+    if (!near) { if (npcs) for (const n of npcs) n.o.ch.root.visible = false; return; }
+    npcs ||= makeNpcs();
+    for (const n of npcs) {
+      n.o.ch.root.visible = true;
+      const busy = laneBusy(n.lane);
+      if (busy !== n.away) { n.away = busy; n.draw = -1; n.o.ch.setMoves?.(null); n.bow.visible = !busy; placeNpc(n); n.next = clock + 6 + Math.random() * 6; }
+      if (!n.placed) { placeNpc(n); n.placed = true; }
+      n.o.ch.animate(dt, 0);
+      if (n.away) continue;
+      if (n.draw < 0 && clock > n.next) { n.draw = 0; }
+      if (n.draw >= 0) {
+        n.draw += dt;
+        const k = Math.min(1, n.draw / 1.4);
+        n.o.ch.setMoves?.(() => archerPose(k));
+        if (n.draw > 3) { // loose: a practised aim, into the wind
+          const aim = { pitch: P0 + (Math.random() - 0.5) * 0.012, yaw: -breeze * 0.0051 + (Math.random() - 0.5) * 0.016, draw: 1, wind: breeze };
+          flyOther(n.lane, aim);
+          const s = sfx(); if (s?._ctx?.() && !round) s._tone(140, 0, 0.18, 0.05, 'sawtooth', 70);
+          n.draw = -1; n.next = clock + 10 + Math.random() * 8;
+          setTimeout(() => n.o.ch.setMoves?.(null), 500);
+        }
+      }
+    }
+  }
+
   // ---- Every frame ----
   let near = false;
   function update(d, dt) {
@@ -466,6 +623,9 @@ export function createArcheryRange(game) {
       f.scale.y = 1 + 0.08 * Math.sin(clock * 9 + i);
     }
     if (!call.hidden && clock > callUntil) call.hidden = true;
+    stepFlights(dt);
+    stepNpcs(dt, round ? 0 : w);
+    for (const [id, a] of archers) if (clock - a.at > 90) drop(id); // (left without a word)
     if (!round) return;
     if (game.mode?.() !== 'street') { end(true); return; }
     if (shot?.phase === 'full') { shot.held += dt; if (shot.held > HOLD_EASY + 0.6 && Math.floor(shot.held * 2) !== Math.floor((shot.held - dt) * 2)) tip.textContent = t('archery.tip.shake'); }
@@ -558,7 +718,9 @@ export function createArcheryRange(game) {
     update,
     camera,
     get playing() { return !!round; },
-    state: () => ({ playing: !!round, phase: flight ? 'flying' : shot?.phase || null, arrow: round?.i ?? null, hits: round?.hits.slice() ?? null }), // (for tests)
+    // An arch: emote from someone (main.js); false when it isn't one.
+    hear(id, e, name, ch) { const m = parseArch(e); if (!m) return false; heard(id, m, name, ch); return true; },
+    state: () => ({ playing: !!round, archers: archers.size, npcs: npcs?.filter((n) => !n.away).length ?? 0, flights: flights.length, phase: flight ? 'flying' : shot?.phase || null, arrow: round?.i ?? null, hits: round?.hits.slice() ?? null }), // (for tests)
     // The 🏹 button at a lane's spot on the line.
     act(p) {
       if (round || !near) return null;

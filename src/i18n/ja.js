@@ -2009,4 +2009,7 @@ export const JA = {
   "archery.molgi": "皆中！5射5中",
   "archery.shoot": "弓を射る",
   "ledger.archery": "弓道",
+  "archery.molgiOther": "{name}さん皆中（モルギ）！5本すべて的中",
+  "archery.npc.master": "師範の射手",
+  "archery.npc.regular": "常連の射手",
 };

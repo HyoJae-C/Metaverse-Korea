@@ -2006,4 +2006,7 @@ export const ID = {
   "archery.molgi": "Molgi! 5 dari 5",
   "archery.shoot": "Memanah",
   "ledger.archery": "Panahan",
+  "archery.molgiOther": "{name}: molgi, kelima panah kena!",
+  "archery.npc.master": "Pemanah senior",
+  "archery.npc.regular": "Pemanah langganan",
 };

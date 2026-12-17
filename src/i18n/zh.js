@@ -2009,4 +2009,7 @@ export const ZH = {
   "archery.molgi": "Molgi！5箭全中",
   "archery.shoot": "射箭",
   "ledger.archery": "射箭",
+  "archery.molgiOther": "{name} 五箭全中，molgi！",
+  "archery.npc.master": "老射手",
+  "archery.npc.regular": "常客射手",
 };

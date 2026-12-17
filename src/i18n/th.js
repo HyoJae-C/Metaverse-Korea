@@ -2006,4 +2006,7 @@ export const TH = {
   "archery.molgi": "มลกี! 5 จาก 5",
   "archery.shoot": "ยิงธนู",
   "ledger.archery": "ยิงธนู",
+  "archery.molgiOther": "{name} มลกี! เข้าเป้าครบ 5 ดอก",
+  "archery.npc.master": "นักธนูอาวุโส",
+  "archery.npc.regular": "นักธนูขาประจำ",
 };

@@ -2006,4 +2006,7 @@ export const FR = {
   "archery.molgi": "Molgi ! 5 sur 5",
   "archery.shoot": "Tirer à l’arc",
   "ledger.archery": "Tir à l’arc",
+  "archery.molgiOther": "{name} : molgi, les cinq sur la cible !",
+  "archery.npc.master": "Vieil archer",
+  "archery.npc.regular": "Archer habitué",
 };
