@@ -10,13 +10,14 @@
 // Downloaded after the wallet opens, only with a server wallet.
 //   createPlayerLevel({ wallet, t, toast, before, name() }) → { refresh(), gained(xp), level() }
 import { bandOf, hopaeFont, hopaeOf, levelOf, nextTitle, readLevel, titleOf } from '../core/player-level.js';
+import { localName } from '../core/i18n.js';
 import '../ui/player-level.css';
 
 const POLL_MS = 60000, AFTER_MONEY_MS = 2500, TIMEOUT_MS = 8000;
 
 export function createPlayerLevel(game) {
   const { wallet, t } = game;
-  let cur = null, busy = false, soon = 0, card = null;
+  let cur = null, busy = false, soon = 0, card = null, back = null, notes = null;
 
   const chip = document.createElement('button');
   chip.className = 'online coin-chip level-chip';
@@ -80,12 +81,15 @@ export function createPlayerLevel(game) {
     my.lastChild.style.fontSize = hopaeFont(name) + 'cqw';
     card.querySelector('.lv-big').textContent = 'Lv ' + lv.lv;
     card.querySelector('.lv-rank').textContent = t('level.rank.' + titleOf(lv.lv).id);
+    const note = card.querySelector('.lv-note'), words = notes?.[titleOf(lv.lv).id];
+    note.hidden = !words;
+    if (words) note.textContent = localName(words);
     const pct = lv.need ? Math.min(100, Math.round((lv.into / lv.need) * 100)) : 100;
     card.querySelector('.lv-bar i').style.width = pct + '%';
     card.querySelector('.lv-num').textContent = lv.need ? t('level.toNext', { n: (lv.need - lv.into).toLocaleString(), lv: lv.lv + 1 }) : t('level.top');
     const nt = nextTitle(lv.lv);
     const nx = card.querySelector('.lv-next');
-    nx.hidden = !nt;
+    card.querySelector('.lv-nextbox').hidden = !nt;
     if (nt) nx.textContent = t('level.nextTitle', { lv: nt.lv, title: t('level.rank.' + nt.id) });
     // The plate that post brings, small and a little faded.
     const np = card.querySelector('.lv-nplate');
@@ -93,20 +97,31 @@ export function createPlayerLevel(game) {
     if (nt && np.getAttribute('src') !== hopaeOf(nt.lv).src) np.src = hopaeOf(nt.lv).src;
   }
 
+  // The window opens in the middle of the screen over a dim ground (tap the
+  // ground to close). The plate sits alone on a bright stage at the top so it
+  // is the first thing seen (Yozi: "명찰이 묻히면 안 되게").
   function openCard() {
+    back = document.createElement('div');
+    back.className = 'level-back';
+    back.onclick = (e) => { if (e.target === back) closeCard(); };
     card = document.createElement('div');
     card.className = 'level-card';
+    card.setAttribute('role', 'dialog');
     card.innerHTML = '<button class="sheet-x" aria-label="Close">✕</button><small class="lv-head"></small>'
-      + '<div class="pc-plate lv-plate"><img alt="" width="364" height="88" /><span></span></div><b class="lv-big"></b><span class="lv-rank"></span>'
-      + '<div class="lv-bar"><i></i></div><p class="lv-num"></p><p class="lv-next"></p><img class="lv-nplate" alt="" width="364" height="88" hidden /><p class="lv-how"></p>';
+      + '<div class="lv-stage"><div class="pc-plate lv-plate"><img alt="" width="364" height="88" /><span></span></div></div>'
+      + '<div class="lv-line"><b class="lv-big"></b><span class="lv-rank"></span></div><p class="lv-note" hidden></p>'
+      + '<div class="lv-bar"><i></i></div><p class="lv-num"></p>'
+      + '<div class="lv-nextbox"><p class="lv-next"></p><img class="lv-nplate" alt="" width="364" height="88" hidden /></div><p class="lv-how"></p>';
     card.querySelector('.lv-head').textContent = t('level.title');
     card.querySelector('.lv-how').textContent = t('level.how');
     card.querySelector('.sheet-x').onclick = closeCard;
-    document.body.append(card);
+    back.append(card);
+    document.body.append(back);
     fillCard();
     refresh();
+    if (!notes) import('../data/rank-notes.js').then((m) => { notes = m.RANK_NOTES; if (card) fillCard(); }).catch(() => {});
   }
-  function closeCard() { card?.remove(); card = null; }
+  function closeCard() { back?.remove(); back = null; card = null; }
 
   wallet.onChange?.(() => { clearTimeout(soon); soon = setTimeout(refresh, AFTER_MONEY_MS); });
   setInterval(() => { if (document.visibilityState === 'visible') refresh(); }, POLL_MS);

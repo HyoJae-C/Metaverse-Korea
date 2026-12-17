@@ -6,7 +6,7 @@
 // block and report kept small at the bottom. The server answers what only it
 // knows (supabase/150_player_level.sql, player_card): level, face, status.
 // Loaded the first time a card opens (game/chat.js).
-import { t } from '../core/i18n.js';
+import { t, localName } from '../core/i18n.js';
 import { styleNameTag } from '../core/emblems.js';
 import { sanitizeLook } from '../data/appearance.js';
 import { FACES, ME, faceOf } from '../core/friends.js';
@@ -40,6 +40,8 @@ export function fillPersonCard(id, name, game, portrait) {
   status.hidden = true;
   const lv = $('person-lv');
   lv.hidden = true;
+  const note = $('person-note');
+  note.hidden = true;
   // This week's title, as their name tag shows it (only once the server said they have it).
   const chips = $('person-chips');
   const ttl = p?.tag?.querySelector('.tag-title')?.textContent;
@@ -82,6 +84,13 @@ export function fillPersonCard(id, name, game, portrait) {
       big.style.color = b.ink;
       lv.querySelector('span').textContent = t('level.rank.' + titleOf(l).id);
       lv.hidden = false;
+      // What that post was, in a line (data/rank-notes.js).
+      import('../data/rank-notes.js').then((m) => {
+        const words = m.RANK_NOTES[titleOf(l).id];
+        if (n !== shown || !words) return;
+        note.textContent = localName(words);
+        note.hidden = false;
+      }).catch(() => {});
     } else plate(1);
   }).catch(() => { if (n === shown) plate(1); });
 }

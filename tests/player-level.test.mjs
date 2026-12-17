@@ -97,3 +97,11 @@ test('the level ranking: its own server function, asked from the ranking board',
   assert.doesNotMatch(sql, /'xp',/); // XP numbers never leave the server
   assert.match(readFileSync(new URL('../src/game/weekly-titles.js', import.meta.url), 'utf8'), /call\('level_board'\)/);
 });
+
+test('every level post has a one-line note in the four written languages', async () => {
+  const { RANK_NOTES } = await import('../src/data/rank-notes.js');
+  assert.deepEqual(Object.keys(RANK_NOTES), LEVEL_TITLES.map((x) => x.id));
+  for (const [id, w] of Object.entries(RANK_NOTES)) {
+    for (const l of ['ko', 'en', 'ja', 'zh']) assert.ok(typeof w[l] === 'string' && w[l].length >= 8 && w[l].length <= 90, id + ' ' + l);
+  }
+});
