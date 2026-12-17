@@ -1,12 +1,12 @@
 // How long a trip takes in the game, and what it costs, by each way to go:
 // the map's place card shows them side by side, like a maps app's route
 // tabs (Yozi 2026-12-15). Times are the player's own seconds at the game's
-// speeds, not real Seoul's; fares are the game's own (core/taxi.js,
+// speeds, not real Seoul's; fares are real Seoul's (core/taxi.js,
 // core/subway.js). A rough guess, so the card says "about".
-import { taxiFare } from './taxi.js';
+import { taxiFare, ROUTE_K } from './taxi.js';
 import { FARE as SUBWAY_FARE, HEADWAY, STOP_SECONDS, stopsBetween } from './subway.js';
 
-export const ROUTE_K = 1.3; // streets are about 1.3 × the straight line (as the taxi meter guesses)
+export { ROUTE_K }; // streets are about 1.3 × the straight line (as the taxi meter guesses)
 export const WALK_MS = 6.5; // m/s, main.js WALK
 export const BIKE_MS = 13.5; // m/s, the basic bike (main.js passes your own bike's speed)
 // The taxi: it drives up, you get in, it pulls away (game/taxi-car.js), the
@@ -23,12 +23,12 @@ const walkS = (m) => (m * ROUTE_K) / WALK_MS;
 // (ax, az) to (bx, bz); each { s, won }. subway only when trip is given:
 // { a, b, n } = metres to your station, metres from the other station to the
 // place, and the stops (from, to, count of stations on the loop).
-export function tripTimes(ax, az, bx, bz, { bike = BIKE_MS, trip = null } = {}) {
+export function tripTimes(ax, az, bx, bz, { bike = BIKE_MS, trip = null, night = false } = {}) {
   const m = Math.hypot(bx - ax, bz - az);
   const out = {
     walk: { s: walkS(m), won: 0 },
     bike: { s: (m * ROUTE_K) / bike, won: 0 },
-    taxi: { s: TAXI_S, won: taxiFare(ax, az, bx, bz) },
+    taxi: { s: TAXI_S, won: taxiFare(ax, az, bx, bz, night) },
   };
   if (trip) {
     const { from, to, n } = trip.stops;

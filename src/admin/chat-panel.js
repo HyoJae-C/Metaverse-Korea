@@ -28,7 +28,11 @@ const EMPTY_ROOM = 'No chat yet. Public chat shows up here the moment it is sent
 export const KINDS = { room: 'Public chat', friend: 'Friend chat', lock: 'Love-lock notes', board: 'Board posts', all: 'Everything', report: 'Reports', status: 'Status messages', group: 'Group chats' };
 const GROUP_SETUP = 'Run <code>supabase/113_group_rooms.sql</code> once in the Supabase dashboard to see group chats here (MODUTALK\'s group rooms).';
 const STATUS_SETUP = 'Run <code>supabase/112_status_messages.sql</code> once in the Supabase dashboard to see status messages here (MODUTALK\'s Friends tab).';
-const REPORT_SETUP = 'Run <code>supabase/111_player_reports.sql</code> once in the Supabase dashboard to see reports here (🚩 Report in a friend chat).';
+// What a report is about, by its place (player_reports.kind): chat reports
+// say nothing more; posts and ornaments (supabase/142_report_posts.sql) say
+// which, and their rows get a Hide button.
+const REPORTED = { board: '📋 Free board post', tree: '🎄 Tree ornament' };
+const REPORT_SETUP = 'Run <code>supabase/111_player_reports.sql</code> once in the Supabase dashboard to see reports here (🚩 Report in a friend chat; run <code>142_report_posts.sql</code> too for free-board posts and tree ornaments).';
 
 // The rooms to listen to: the street, then shops with people in them
 // (places from ops_where), most recently needed first, at most MAX_ROOMS.
@@ -91,7 +95,7 @@ export function allLine(region, r) {
 // Where a line was written, for the second column.
 export function placeLabel(l, describePlace = (p) => p) {
   if (l.kind === 'friend') return '👥 → ' + (l.toUid ? l.toName || '?' : 'All friends');
-  if (l.kind === 'report') return '🚩 reported by ' + (l.toName || '?');
+  if (l.kind === 'report') return '🚩 reported by ' + (l.toName || '?') + (REPORTED[l.place] ? ' · ' + REPORTED[l.place] : '');
   if (l.kind === 'status') return '💬 status message';
   if (l.kind === 'group') return '💬 ' + (l.place || '?') + (l.state === 'closed' ? ' (closed)' : '') + (l.toName ? ' · ' + l.toName : '');
   if (l.kind === 'lock') return '🔒 Love lock';
@@ -161,6 +165,16 @@ export function createChatPanel({ client, region, $, describePlace, badge, setSt
     render();
   }
 
+  async function hideReported(l, btn) {
+    btn.disabled = true;
+    const on = l.state !== 'hidden';
+    const { error } = await client.rpc('ops_set_reported_hidden', { report_id: l.ref, on_off: on });
+    if (error) { setStatus('Could not change it: ' + error.message + (error.code === 'PGRST202' ? ' (run supabase/142_report_posts.sql)' : '')); btn.disabled = false; return; }
+    l.state = on ? 'hidden' : ''; // (other reports of the same one update on the next load)
+    setStatus(on ? 'Hidden from everyone.' : 'Shown again.');
+    render();
+  }
+
   async function hideLock(l, btn) {
     btn.disabled = true;
     const on = l.state !== 'hidden';
@@ -191,6 +205,11 @@ export function createChatPanel({ client, region, $, describePlace, badge, setSt
         c.textContent = 'Cleared';
       };
       act.append(c, ' ');
+    }
+    if (l.kind === 'report' && REPORTED[l.place]) {
+      const h = Object.assign(document.createElement('button'), { type: 'button', textContent: l.state === 'hidden' ? 'Show' : 'Hide', title: 'Hide this post or ornament from everyone' });
+      h.onclick = () => hideReported(l, h);
+      act.append(h, ' ');
     }
     if (l.kind === 'lock') {
       const h = Object.assign(document.createElement('button'), { type: 'button', textContent: l.state === 'hidden' ? 'Show' : 'Hide', title: 'Hide this note from the wall' });

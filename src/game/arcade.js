@@ -5,6 +5,7 @@ import { L, fmt } from '../ui/pocha-ui.js';
 import { DART_COLORS, dartColorOf, dartPack, dartPinMsg, dartsGoMsg, dartsMsg, pickDartColor } from '../core/arcade.js';
 import { WordFx } from '../core/runway-fx.js';
 import { createVersusTally } from '../core/brawl-room.js';
+import { did } from '../core/did.js';
 
 const INVITE_MS = 28000; // a little under the host's 30 s wait (ui/darts-ui.js)
 const ASK_CSS = 'position:fixed;left:50%;bottom:150px;transform:translateX(-50%);z-index:40;background:rgba(255,255,255,.96);border-radius:16px;padding:12px 14px;box-shadow:0 6px 24px rgba(0,0,0,.2);font:600 15px system-ui,sans-serif;color:#2b2230;display:flex;flex-direction:column;gap:8px;max-width:calc(100vw - 32px)';
@@ -259,7 +260,7 @@ export function createArcade(game) {
         ui = new BattingUI({
           root: $('batting-panel'), store: localStorage,
           onResult: (r) => {
-            if (r === 'homerun' || r === 'hit') sfx.tock(1, r === 'homerun' ? 1200 : 900);
+            if (r === 'homerun' || r === 'hit') { sfx.tock(1, r === 'homerun' ? 1200 : 900); did('bat'); }
             if (r === 'homerun') game.me.play('cheer');
           },
         });
@@ -271,7 +272,7 @@ export function createArcade(game) {
           const lanes = await loadBowlLanes();
           ui = new BowlingUI({
             root: $('bowling-panel'), store: localStorage, view: bowlView,
-            onHit: () => sfx.tock(1, 260), onRoll: (n, k) => { sfx.tock(0.8, 500 + n * 60); if (k === 'strike') game.me.play('cheer'); },
+            onDone: () => did('bowl'), onHit: () => sfx.tock(1, 260), onRoll: (n, k) => { sfx.tock(0.8, 500 + n * 60); if (k === 'strike') game.me.play('cheer'); },
             // With the others in the room (core/activities.js, bowling messages).
             net: {
               myId, myName: () => game.nickname, nameOf: (id) => game.others.nameOf(id),
@@ -287,7 +288,7 @@ export function createArcade(game) {
           climbView = createClimbView(game, () => climbWall);
           ui = new ClimbUI({ root: $('climb-panel'), store: localStorage, view: climbView, onTop: () => game.me.play('cheer'), onFall: () => sfx.tock(0.6, 300) });
         }
-        else ui = new AimUI({ root: $('aim-panel'), store: localStorage, onHit: () => sfx.tock(0.5, 1400) });
+        else ui = new AimUI({ root: $('aim-panel'), store: localStorage, onDone: () => did('aim'), onHit: () => sfx.tock(0.5, 1400) });
       } else if (kind === 'gallery') {
         const { GalleryUI } = await import('../ui/gallery-ui.js');
         ui = new GalleryUI({

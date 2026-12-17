@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { onceId } from '../src/core/wallet.js';
 import { STAMPS } from '../src/data/stamps.js';
 import { TRAILS } from '../src/data/trails.js';
-import { FIRST } from '../src/core/first-steps.js';
+import { AGAIN, FIRST } from '../src/core/first-steps.js';
 
 // Stamps and courses pay once each, and the server pays only the op ids it
 // keeps in reward_once_ids (075_real_stamps_only.sql): a made-up id gets
@@ -35,8 +35,10 @@ test('the newest wallet_apply still checks the list', () => {
 
 // Seoul's First Steps pay once each under the rule 'first' (141): the same list.
 test("every first-step person's pay is on the server list", () => {
-  for (const f of FIRST) {
-    const op = onceId('people:first:' + f.id);
-    assert.equal(kept.get(op), 'first', `add to a new supabase file: insert into public.reward_once_ids (r, what, op_id) values ('first', '${f.id}', '${op}');`);
+  // (a chain's third and fourth favour pay on their own: '<id>:3', '<id>:4'; those who come back: '<id>-2')
+  const ids = [...FIRST.flatMap((f) => [f.id, ...(f.more || []).map((_, k) => f.id + ':' + (k + 3))]), ...AGAIN.map((a) => a.id)];
+  for (const id of ids) {
+    const op = onceId('people:first:' + id);
+    assert.equal(kept.get(op), 'first', `add to a new supabase file: insert into public.reward_once_ids (r, what, op_id) values ('first', '${id.replace(':', '-s')}', '${op}');`);
   }
 });

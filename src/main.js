@@ -301,12 +301,15 @@ import { createClimbWallNear } from './game/climb-wall-near.js';
 import { createFarmNear } from './game/farm-near.js';
 import { createSeedShopNear } from './game/seed-shop-near.js';
 import { FarmJournal } from './core/farm-journal.js';
+import { setXpPlay, xpPlay } from './core/xp-play.js';
 import { createLanternParadeNear } from './game/lantern-parade-near.js';
 import { createTempleLanterns } from './game/temple-lanterns-near.js';
 import { createTempleMonksNear } from './game/temple-monks-near.js';
 import { sunsetNote } from './game/sunset-spot.js';
 import { createSeatFit } from './game/seat-fit.js';
 import { askMyServerName } from './game/my-server-name.js';
+import { onDid } from './core/did.js';
+import { cycleMs, NIGHT_FROM } from './core/show-clock.js';
 
 const BASE = import.meta.env.BASE_URL;
 const DEBUG_TOP = Number(new URLSearchParams(location.search).get('top')) || 0;
@@ -1658,6 +1661,7 @@ const remoteOpts = { isOperator: isOperatorName, titleOf: (name, id) => weeklyTi
   if (q.target.wc) chairRoll.ready().catch(() => {}); chairRoll.peer(q, dt);
 }, boardGame: () => boardGames.playing,
   groundAt: (x, z) => (mode === 'street' ? bukhan.y(x, z) : 0), // (on Bukhansan's steep way they stand on the ground where you see them: core/players.js)
+  onTap: (id, name) => chat.openPersonMenu(id, name), // (their profile card)
 };
 let others = new RemotePlayers(scene, $('labels'), remoteOpts);
 // Everyone online on the whole map (net/online.js); without a server that
@@ -1745,7 +1749,7 @@ kpopVideo.className = 'kpop-video';
 kpopLayer.append(kpopVideo);
 document.getElementById('scene').before(kpopLayer); // behind the canvas
 const kpop = new KpopRoom({ video: kpopVideo, tv: $('kpop-tv'), panel: $('kpop-panel'), send: (m) => net.sendEmote(m), toast: (x) => shop.toast(x) });
-$('kpop-tv').querySelector('.kpop-unmute').onclick = () => kpop.unmute();
+$('kpop-tv').querySelector('.kpop-unmute').onclick = () => { if (musicCafe.kpopSound.here()) setMusic(true); else kpop.unmute(); };
 const SOLO = { sendState() {}, sendEmote() {}, sendLook() {}, disconnect() {} };
 let idleTimer = 0, sendTimer = 0;
 let teleports = 0; // how many times we jumped (taxi, map, warp), sent as st.tp
@@ -2157,8 +2161,23 @@ const chat = createChat({
   streetPos: () => myPlace(),
   onFriendLetter: (name, body) => wrapGifts?.onLetter(name, body), // a wrapped gift's letter (game/wrap-gifts.js)
   renderer, // ("my character" profile faces are drawn with it, game/face-portrait.js)
+  hi5: (o) => pressHi5(o), // (the profile card's high five: game/person-card.js)
+  hi5Near: (id) => { const q = others.positionOf(id); return !!q && !riding && !seated && Math.hypot(q.x - me.root.position.x, q.z - me.root.position.z) <= 2.5; },
 });
 const { cleanChat, addChatLine } = chat;
+// Tap someone (their body; name tags are tapped in core/players.js): their profile card.
+{
+  let down = null;
+  canvas.addEventListener('pointerdown', (e) => { down = e.isPrimary ? { x: e.clientX, y: e.clientY, at: performance.now() } : null; });
+  canvas.addEventListener('pointerup', (e) => {
+    const d = down;
+    down = null;
+    if (!d || performance.now() - d.at > 450 || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 8) return;
+    const r = canvas.getBoundingClientRect();
+    const who = others.pickAt(e.clientX - r.left, e.clientY - r.top, streetCam(), r.width, r.height);
+    if (who) chat.openPersonMenu(who.id, who.name);
+  });
+}
 streetFriend = (name) => chat.friendStatus(name) === 'friend';
 
 // ---------- Stores, zones, map, guide ----------
@@ -2181,6 +2200,7 @@ const foodDex = new FoodDex();
 function recordFood(store, product, quiet = false) {
   if (!isFood(store, product)) return false;
   const isNew = foodDex.add(store, product);
+  missionEvent('food', null, { fresh: !!isNew }); // (Seoul Outing: "try ten foods you never had")
   const all = allFoods(storeData).length;
   if (!quiet) shop.toast(!FOOD_DEX_OPEN ? t('shop.added') : isNew ? `📖 ${L(DEX_NEW)} ${localName(product.name, getLanguage())} (${foodDex.kinds}/${all})` : `${t('shop.added')} · 🍽️ ${foodDex.kinds}/${all}`);
   refreshDexBtn();
@@ -3482,6 +3502,7 @@ function enterStore(item, walkIn = null) {
   if (built.massNpcs) { enterMusicCafe('organ'); shop.toast(L(roomKit().CATHEDRAL_TEXT.welcome)); } // the cathedral: its organ, softly
   if (built.stageShow) { enterMusicCafe('concert'); built.stageShow.enter(); document.body.classList.add('in-show'); } // the Opera Theater: only the orchestra plays
   if (store.genre) enterClub(store.genre);
+  if (store.music || store.kpop || store.category === 'bar' || built.massNpcs || built.stageShow || store.genre) musicOffNote(store.id, () => interior?.store === store);
   if (store.workshop === 'dance') danceAcademy.enter();
   if (store.workshop === 'escape') escapeRoom.enter();
   if (store.workshop === 'golf') screenGolf.ready();
@@ -3867,14 +3888,32 @@ $('haptics-btn').onclick = () => {
 // Background music (off by default; the choice is remembered on this device).
 const music = new Music();
 const MUSIC_KEY = 'mk.music';
+// Rooms with a sound of their own (a club, the K-POP café's video) follow
+// the music switch: inside one, the switch turns that sound on or off.
+// Each: { here(), on(), set(on) }.
+const roomSounds = [];
+const roomSound = () => roomSounds.find((r) => r.here());
 const applyMusicBtn = () => {
-  $('music-btn').setAttribute('aria-pressed', String(music.on));
-  $('music-btn').title = t(music.on ? 'hud.musicOn' : 'hud.musicOff');
+  const on = roomSound()?.on() ?? music.on;
+  $('music-btn').setAttribute('aria-pressed', String(on));
+  $('music-btn').title = t(on ? 'hud.musicOn' : 'hud.musicOff');
 };
-$('music-btn').onclick = async () => {
-  await music.setOn(!music.on);
-  try { localStorage.setItem(MUSIC_KEY, music.on ? '1' : '0'); } catch { /* ignore */ }
+const setMusic = async (on) => {
+  const room = roomSound();
+  if (room) room.set(on);
+  else await music.setOn(on);
+  try { localStorage.setItem(MUSIC_KEY, (room ? on : music.on) ? '1' : '0'); } catch { /* ignore */ }
   applyMusicBtn();
+};
+$('music-btn').onclick = () => setMusic(!(roomSound()?.on() ?? music.on));
+// Walking into a place with music of its own while music is off: say so,
+// once per place per visit to the game.
+const musicOffSaid = new Set();
+// (A moment after walking in, after the door's own greeting; still there.)
+const musicOffNote = (place, still = () => true) => {
+  if ((roomSound()?.on() ?? music.on) || musicOffSaid.has(place)) return;
+  musicOffSaid.add(place);
+  setTimeout(() => { if (still() && !(roomSound()?.on() ?? music.on)) shop.toast(t('hud.musicOffHere'), 5000); }, 2000);
 };
 applyMusicBtn();
 onLanguageChange(applyMusicBtn);
@@ -4105,8 +4144,9 @@ function openMenu() {
 
 // Itaewon clubs: genre playlists on a shared clock. (game/clubs.js)
 const clubs = createClubs({
-  $, applyMusicBtn, music, shop,
+  $, applyMusicBtn, music, shop, setMusic,
 });
+roomSounds.push(clubs.sound, musicCafe.kpopSound);
 const { enterClub, leaveClub, CLUB_TEXT, openClubPanel, clubPulse } = clubs;
 let musicWanted = false;
 try { musicWanted = localStorage.getItem(MUSIC_KEY) === '1'; } catch { /* ignore */ }
@@ -4115,7 +4155,7 @@ if (musicWanted) {
   const resume = async () => {
     removeEventListener('pointerdown', resume);
     removeEventListener('keydown', resume);
-    if (!music.on) { await music.setOn(true); applyMusicBtn(); }
+    if (!music.on && !roomSound()) { await music.setOn(true); applyMusicBtn(); } // (a club or the K-POP café has its own)
   };
   addEventListener('pointerdown', resume);
   addEventListener('keydown', resume);
@@ -4797,6 +4837,7 @@ const fishingUi = lazyPanel(() => fishPanels().then(({ FishingUI }) => new Fishi
       sfx.reveal(true);
     }
     missionEvent('fish', f.id);
+    missionEvent('catch', f.id, { park: (hanPark() || interior)?.store?.id || null, star: f.rarity, night: isNightNow(), wet: WET.has(weather.kind) }); // (Seoul Outing: "ten at Ttukseom", "a two-star one", "at night")
     weeklyTitles.landed(f.rarity, fishingUi.state === 'auto'); // 취미는 낚시 · 낚시꾼 (game/weekly-titles.js)
   },
   onEscape: () => showBubble(myLabel, $('labels'), '💨'),
@@ -4894,6 +4935,14 @@ giftSync.then(() => { // (after it: a gift's receipt is in first)
 walletReady.then(() => setTimeout(() => {
   if (wallet.server) import('./game/player-notices.js').then((m) => m.runPlayerNotices({ wallet, refreshWallet, t, lang: getLanguage })).catch(() => {});
 }, 6000));
+// The traveler level chip next to the money (game/player-level.js, 150).
+walletReady.then(() => {
+  if (!wallet.server) return;
+  import('./game/player-level.js').then((m) => {
+    const lvl = m.createPlayerLevel({ wallet, t, toast: (s) => shop.toast(s), before: $('coin-btn') });
+    setXpPlay(wallet.client, (xp) => lvl.gained(xp)); // (games with no server record: core/xp-play.js)
+  }).catch(() => {});
+});
 const resaleUi = lazyPanel(() => import('./ui/resale-ui.js').then(({ ResaleUI }) => new ResaleUI({
   root: $('resale-panel'),
   pct: () => wallet.resellPct,
@@ -4959,6 +5008,7 @@ const marketUi = lazyPanel(() => fishPanels().then(({ FishMarketUI }) => new Fis
   onShort: (s) => shop.toast(t('fish.rodShort', { name: localName(s.name) })),
   onSold: (coins) => {
     if (!coins) return;
+    missionEvent('sell');
     shop.toast(t('fish.sold', { coins }));
     if (hanPark()?.fishBuy) return; // the park's stand has no clerk (DAILY MART's is across the lawn)
     clerk && say(clerk, $('labels'), ['싱싱하네요! 잘 팔았어요!', 'singsinghaneyo! jal parasseoyo!', t('fish.fresh')]);
@@ -5044,7 +5094,7 @@ const karaokeUi = lazyPanel(() => import('./ui/karaoke-ui.js').then(({ KaraokeUI
   wallet,
   onStart: () => { karaokeMusic = music.on; if (music.on) { music.setOn(false); applyMusicBtn(); } },
   onEnd: () => { if (karaokeMusic && !music.on) { music.setOn(true); applyMusicBtn(); } karaokeMusic = false; },
-  onScore: (n) => net.sendEmote(karaokeMsg(n)),
+  onScore: (n) => { net.sendEmote(karaokeMsg(n)); missionEvent('sing'); },
   onMedal: (medal, coins) => { if (coins) shop.toast(t('grill.medalToast', { coins })); me.play(medal ? 'cheer' : 'wave'); },
 })));
 let karaokeMusic = false;
@@ -5162,6 +5212,7 @@ const photoUi = lazyPanel(() => import('./ui/photo-ui.js').then(({ PhotoUI }) =>
   onShoot: (on) => {
     document.body.classList.toggle('shooting', on);
     if (on) {
+      missionEvent('photo');
       const st = nearestBooth(me.root.position);
       photoCam = { ...cam };
       if (st) { const [x, z] = boothSpot(st); me.root.position.set(x, 0, z); lastSent = null; }
@@ -5316,7 +5367,7 @@ const poolCtx = {
 // Playing at a busking zone: start/stop, tips and the busking song. (game/busking-play.js)
 const buskPlay = createBuskingPlay({
   get me() { return me; }, get mode() { return mode; }, get action() { return action; }, set action(v) { action = v; },
-  busking, myLabel, musicCafe, music, applyMusicBtn, sfx, shop, $, STALE,
+  busking, myLabel, musicCafe, music, applyMusicBtn, musicOffNote, sfx, shop, $, STALE,
 });
 const { stopBusking, buskTip, updateBuskMusic, buskerAct } = buskPlay;
 // Name tag studio: emblems and name colours (a place to spend coins).
@@ -5570,7 +5621,7 @@ const gymUi = lazyPanel(() => import('./ui/gym-ui.js').then(({ GymUI }) => new G
   root: $('gym-panel'),
   log: gymLog,
   onRep: () => { if (!gymUi.pose) me.play('cheer'); },
-  onSet: (boost, kind) => { showBubble(myLabel, $('labels'), kind === 'yoga' ? '🧘' : kind === 'reformer' ? '✨' : '💪'); sfx.pop?.(); },
+  onSet: (boost, kind) => { missionEvent('workout'); showBubble(myLabel, $('labels'), kind === 'yoga' ? '🧘' : kind === 'reformer' ? '✨' : '💪'); sfx.pop?.(); },
 })), { pose: null, kind: null });
 // The studio's free mats and reformers (the ones nobody is on).
 const STUDIO_ACT = {
@@ -6087,6 +6138,7 @@ onLanguageChange(refreshStampBtn);
 function pressStamp(it) {
   const s = it.stamp;
   stampStands.press(it);
+  missionEvent('stamp', s.id); // (Seoul Outing: "press the stamp at …", new to me or not)
   me.play('bow');
   sfx.pop?.();
   if (stampBook.stamp(s.id)) {
@@ -6179,10 +6231,12 @@ function boardRide(st) {
   shop.toast(t(st.kind === 'wheel' ? 'ride.wheelOn' : 'ride.seated'));
   sendTimer = 0;
   missionEvent('ride');
+  missionEvent('parkride');
   action = STALE;
 }
 function endRide() {
   if (!ride) return;
+  xpPlay('ride');
   if (ride.kind === 'coaster') endCoaster();
   else {
     me.root.rotation.order = 'XYZ';
@@ -7157,7 +7211,8 @@ function hi5Done(id, { coins, who, day, full }) {
   missionEvent('highfive');
 }
 
-function missionEvent(type, target) {
+const isNightNow = () => cycleMs(Date.now()) >= NIGHT_FROM; // (the game's night: core/show-clock.js)
+function missionEvent(type, target, info = null) {
   if (quests.event(type, target)) {
     refreshQuestChip();
     if (quests.active?.kind === 'trip') onTripStep();
@@ -7165,13 +7220,30 @@ function missionEvent(type, target) {
   }
   daily?.record(type, target); // (counted quietly: core/daily.js)
   // The day's missions are today's five people: the event may be a favour one asked for.
-  if (todayPeople?.record(type, target)) renderDaily();
+  if (todayPeople?.record(type, target, info)) renderDaily();
 }
 // Today's people (game/today-people.js), downloaded once the game is up:
 // the people to find each Korean day, in place of the old five daily missions.
 let todayPeople = null;
+onDid((e, target, info) => missionEvent(e, target, info)); // (rooms and panels that load later: core/did.js)
+// My traveller level, for Seoul Outing's "from Lv N" people: the server's
+// my_level() ({ lv, … }). null until the server has levels (then nobody is
+// held back and people come in order); asked again at most once a minute.
+let storyLevel = null, storyLevelAt = 0, storyLevelOff = false;
+function askStoryLevel() {
+  if (storyLevelOff || !cloud.client || performance.now() - storyLevelAt < 60e3) return;
+  storyLevelAt = performance.now();
+  Promise.resolve(cloud.client.rpc('my_level')).then(({ data, error }) => {
+    if (error) { storyLevelOff = true; return; } // (no such function yet)
+    const lv = Number(data?.lv);
+    if (Number.isFinite(lv) && lv !== storyLevel) { storyLevel = lv; todayPeople?.quest.sync(); renderDaily(); } // (someone may be back with one more ask)
+  }, () => { storyLevelOff = true; });
+}
 import('./game/today-people.js').then(({ createTodayPeople }) => createTodayPeople({
+  landmark: (type) => map.landmarks.find((l) => l.type === type), night: () => isNightNow(), riding: () => riding, wet: () => WET.has(weather.kind), stampName: (id) => L(tourStamps.find((s) => s.id === id)?.name || {}), checkedIn: () => daily.checkedInToday(), level: () => storyLevel,
   scene, renderer, labels: $('labels'), panelHost: $('daily-panel').parentElement, zones, storefronts, stations: () => subwayStations, guideSpot: () => squareNpc?.ch.root.position, wallet, randomLook, findFreeSpot,
+  // (on an open park's lawn, or within m of it: walking there takes you into the park)
+  inPark: (x, z, m = 0) => openParks.some((o) => [[0, 0], [m, 0], [-m, 0], [0, m], [0, -m]].some(([dx, dz]) => { const [lx, lz] = parkLocal(o, x + dx, z + dz); return o.lawn ? pointInPoly(lx, lz, o.lawn) : Math.abs(lx) < PARK_IN.x && lz > PARK_IN.z0 && lz < PARK_IN.z1; })),
   toast: (m) => shop.toast(m), setGuide, leaveStore,
   // (a person's or a favour's place on the map: its gu, how far, and walk / taxi / subway)
   showOnMap: (g, icon) => { const pos = myPlace(); mapView.show(pos.x, pos.z); mapView.peekAt(g, icon); },
@@ -7180,17 +7252,18 @@ import('./game/today-people.js').then(({ createTodayPeople }) => createTodayPeop
   held: () => held, takeHeld: () => setHeld(null), today: () => kstDay(), mode: () => mode, storeId: () => interior?.store.id || null, roomScene: () => interior?.scene || null, seats: () => interior?.seats || null,
   me: () => me.root.position, wave: () => me.play?.('cheer'),
   refresh: () => { renderDaily(); action = STALE; },
-  onDone: () => { renderDaily(); action = STALE; dishUpgrade.mission(); }, // 🧂 1 seasoning for each person finished, 3 a day (the server counts, 140_mission_seasoning_each.sql)
+  onDone: () => { renderDaily(); action = STALE; dishUpgrade.mission(); storyLevelAt = 0; askStoryLevel(); }, // 🧂 1 seasoning for each person finished, 3 a day (the server counts, 140_mission_seasoning_each.sql)
 })).then((tp) => { todayPeople = tp; dailyGame.people = tp; tp.quest.onChange(renderDaily); renderDaily(); }, (e) => console.warn('today-people', e));
 daily.onChange(renderDaily);
 onLanguageChange(renderDaily);
 renderDaily();
-$('daily-btn').onclick = () => { renderDaily(); $('daily-panel').hidden = false; };
+$('daily-btn').onclick = () => { askStoryLevel(); renderDaily(); $('daily-panel').hidden = false; };
 $('daily-close').onclick = () => { $('daily-panel').hidden = true; };
 // Once a day, open the check-in card shortly after arriving.
 // (after asking the server what it already paid today: this device's copy
 // may be behind another device's, 쀼쀼 2026-12-14)
 const dailySynced = walletReady.then(() => syncDaily()).catch(() => false);
+walletReady.then(askStoryLevel, () => {});
 if (daily.hasNews() && onboard >= 2) setTimeout(async () => { await dailySynced; if (daily.hasNews()) { renderDaily(); $('daily-panel').hidden = false; } }, 1200); // not in a new player's first minute
 // Already checked in today (before the check-in gave seasoning, or on another device): today's 🧂 5 too.
 // (twice: the cloud sign-in may still be on its way the first time; the server gives it once a day)
@@ -7205,6 +7278,7 @@ $('checkin-btn').onclick = async () => {
   if (daily.checkedInToday()) return;
   const n = daily.checkIn();
   if (n) shop.toast(t('daily.checked', { n }));
+  if (n) missionEvent('checkin');
   if (n) dishUpgrade.daily(); // 🧂 5 seasoning with the check-in
 };
 
@@ -7503,8 +7577,13 @@ function updateAction(p, tSec) {
     const ex = interior.exit;
     const seat = !seated && nearestSeat(p);
     const tarotNext = interior.store?.workshop === 'tarot' && !seated?.tarot ? tarot.tarotAction(p, seat) : null;
+    // (someone of Seoul Outing who stands in this shop, by its door: talk to them, unless the way out is nearer)
+    const pn = !seated && todayPeople?.nearest(p.x, p.z), exD = ex && !interior.noExit ? Math.hypot(p.x - ex.x, p.z - ex.z) : 9;
+    const inPerson = pn?.home && (exD >= 1.6 || Math.hypot(p.x - pn.ch.root.position.x, p.z - pn.ch.root.position.z) < exD) ? pn : null;
     if (beauty.surgery) {
       next = null;
+    } else if (inPerson) {
+      next = npcAct(inPerson, p);
     } else if (interior.train && subway.villainAction(p)) {
       next = subway.villainAction(p); // 🤫 ask the noisy passenger to keep it down
     } else if (interior.subway && !seated && p.x > GATE_X + 0.5 && Math.abs(p.z) > DOOR_Z - 2.6 && interior.subway.doorsOpen(p.z >= 0 ? 0 : 1) && stationStores.length > 1) {
@@ -8689,7 +8768,8 @@ const SECTORS = { semi: [68400, 41250], ai: [135500, 52300], kpop: [58700, 17850
     product: (i) => shop.openProduct(interior.products[i].product),
     held: () => held && { ...held },
     perfumeIds: () => [...perfumes.keys()],
-    ginkgo: () => ginkgo, xmasTrees: () => xmasTrees?.state(), squareTree: () => squareTree?.state(), scentNow: () => myScent, // (tests/e2e/ginkgo.mjs)
+    ginkgo: () => ginkgo, xmasTrees: () => xmasTrees?.state(), squareTree: () => squareTree?.state(), boardShow: (b) => boardUi.show(b), // (tests/e2e/report-posts.mjs)
+    scentNow: () => myScent, // (tests/e2e/ginkgo.mjs)
     holdNew: (h) => holdNew(h),
     takeout: (i = 0) => orderFood(interior.store.products[i], true),
     giveCoins: (n) => { wallet.add(n, { k: 'ledger.gift' }, { r: 'test' }); refreshWallet(); },

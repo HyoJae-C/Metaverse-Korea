@@ -1094,11 +1094,28 @@ button.fr-row { all: unset; box-sizing: border-box; display: flex; align-items: 
 .person-menu {
   position: absolute; left: 50%; transform: translateX(-50%);
   bottom: calc(env(safe-area-inset-bottom, 0px) + 150px);
-  display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: center;
-  width: max-content; max-width: calc(100vw - 24px);
-  background: var(--panel); border-radius: 20px; padding: 10px 44px 10px 14px; box-shadow: var(--shadow); z-index: 6;
+  display: flex; flex-direction: column; gap: 10px;
+  width: min(320px, calc(100vw - 24px));
+  background: #fffaf2; border-radius: 20px; padding: 14px; box-shadow: var(--shadow); z-index: 9;
 }
-.person-menu .sheet-x { top: 50%; transform: translateY(-50%); }
+.person-menu .sheet-x { top: 10px; right: 10px; }
+.nametag.other { pointer-events: auto; cursor: pointer; } /* (tap: their profile card) */
+.pc-top { display: flex; gap: 12px; align-items: center; padding-inline-end: 30px; }
+.pc-face { flex: none; width: 56px; height: 56px; border-radius: 16px; background: #ffe7ef; border: 3px solid #fff; font-size: 32px; display: grid; place-items: center; overflow: hidden; }
+.pc-face img { width: 100%; height: 100%; object-fit: cover; }
+.pc-who { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pc-who strong { display: flex; align-items: center; gap: 4px; font-size: 18px; overflow-wrap: anywhere; }
+.pc-who small { color: #7a6f66; font-size: 12px; }
+.pc-lv { display: flex; align-items: center; gap: 8px; margin: 0; font-weight: 800; }
+.pc-lv b { border-radius: 10px; padding: 3px 10px; font-size: 15px; }
+.pc-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.pc-chips span { background: #f1eefb; border-radius: 10px; padding: 3px 9px; font-size: 12px; font-weight: 700; }
+.pc-btns { display: flex; gap: 8px; }
+.pc-btns .chip { flex: 1; justify-content: center; padding: 10px 6px; font-weight: 800; }
+.pc-btns #person-hi5 { background: #ffd6e2; }
+.pc-btns #person-friend { background: #c8f0e2; }
+.pc-safety { display: flex; gap: 6px; justify-content: flex-end; }
+.pc-safety .chip { font-size: 11px; padding: 3px 8px; opacity: .8; }
 #unblock-btn:disabled { opacity: 0.5; }
 
 /* Narrow phones: the top-right chips wrap onto a second row instead of
@@ -1683,6 +1700,10 @@ body:has(#gym-panel:not([hidden])) :is(#notice-pin, #action-btn, #action-menu) {
 .board-head { display: flex; align-items: baseline; gap: 8px; }
 .board-head small { color: var(--ink-soft); font-size: 12px; }
 .board-del { margin-left: auto; padding: 2px 10px; font-size: 12px; }
+.board-report { padding: 2px 8px; opacity: 0.7; }
+.board-ask { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; padding-top: 8px; border-top: 1px dashed #f1e8dc; }
+.board-ask .fine { flex: 1 1 100%; margin: 0; }
+.chip.report-go { background: #e2557f; color: #fff; }
 .board-body { margin: 6px 0 0; white-space: pre-wrap; word-break: break-word; font-size: 14px; line-height: 1.5; }
 .board-empty { text-align: center; color: var(--ink-soft); padding: 12px 0; margin: 0; }
 /* Love locks (Namsan summit): lock picker, memo paper, list */
@@ -2136,7 +2157,6 @@ html[lang='ar'] .gift-cards, html[lang='ar'] .gift-panel { direction: rtl; }
 
 /* Fishing journal: nine stamps per page, with a four-stamp finale. */
 .fish-book { background: #faf4e8; color: #4c3b32; padding: 16px; border: 1px solid #dfcfb8; box-shadow: inset 5px 0 #eadcc8; }
-.fish-book-title { display: block; font-size: 22px; margin: 5px 0; }
 .fish-book .stamp-head { color: #654d40; }
 .fish-book .stamp-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); max-height: none; overflow: visible; gap: 8px; }
 .fish-book .fish-special-page { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -2154,6 +2174,41 @@ html[lang='ar'] .gift-cards, html[lang='ar'] .gift-panel { direction: rtl; }
 .fish-book-detail p { margin: 4px 0; }
 @media (max-width: 380px) { .fish-book { padding: 10px; } .fish-book .stamp-grid { gap: 5px; } .fish-book .fish-stamp-fish { font-size: 26px; } }
 @media (prefers-reduced-motion: reduce) { .fish-cell.fresh .fish-stamp { animation: none; } }
+/* The fish book in Han River blues (Yozi 2026-12-16: "add blue to make it
+   pretty"): a water-blue page, white cards with a blue edge, blue-ink stamps.
+   One title with the count beside it. */
+.fish-book { background: transparent; color: #1f3f63; border: 1px solid #bcd9ef; box-shadow: inset 5px 0 #cfe5f6; }
+.fish-book .stamp-head { color: #1f3f63; gap: 8px; }
+.fish-book-title { display: flex; align-items: center; gap: 10px; margin: 0; padding-right: 44px; }
+.fish-book-title strong { font-size: 20px; }
+.fish-book-count { margin-left: auto; padding: 2px 10px; border-radius: 999px; background: #2f74c0; color: #fff; font-size: 13px; white-space: nowrap; }
+.fish-book .stamp-bar { background: #d3e6f5; }
+.fish-book .stamp-bar i { background: linear-gradient(90deg, #4aa3e8, #2f74c0); }
+.fish-book .fish-cell { background: #fff; color: #2b4a6b; border-color: #c9e0f2; }
+.fish-book .fish-cell:hover { background: #eaf4fc; }
+.fish-book .fish-cell:focus-visible { outline-color: #2f74c0; }
+.fish-book .fish-stamp { --ink: #2f6fb6; background: radial-gradient(circle, rgba(47, 111, 182, 0.05), rgba(47, 111, 182, 0.13)); }
+.fish-book .fish-stamp.empty { border-color: #b7d2ea; color: #7f9bb8; background: none; }
+.fish-book .fish-cell.empty .fish-stars { color: #a9bfd4; }
+.fish-book .fish-book-nav .chip { background: #fff; border-color: #2f74c0; color: #1f4f86; }
+.fish-book-detail { border-top-color: #b7d2ea; }
+.fish-book-detail strong { color: #1f4f86; }
+/* The books in the 📒 notebook (fish book, stamps, food dex, recipes, farm
+   journal) fill the screen like the bag, nothing of the street behind on a
+   phone, and the view behind stands still (game/screen-covered.js SHEETS)
+   (Yozi 2026-12-16). */
+:is(#fishbook-panel, #stamp-panel, #dex-panel, #recipe-panel, #farmlog-panel, #escbook-panel) {
+  position: fixed; top: max(12px, env(safe-area-inset-top)); bottom: max(12px, env(safe-area-inset-bottom));
+  left: 50%; transform: translateX(-50%); width: min(520px, calc(100vw - 24px)); max-height: none; z-index: 30;
+  align-content: start; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain;
+  box-shadow: 0 0 0 100vmax rgba(20, 22, 30, 0.5), var(--shadow);
+}
+#fishbook-panel { background: linear-gradient(180deg, #d9ecfa, #eef6fc 220px); padding: 12px; }
+#farmlog-panel .farm-log-grid { max-height: none; overflow: visible; } /* (the whole page scrolls now) */
+#fishbook-panel > .fish-book { border: 0; box-shadow: none; padding: 6px 4px 4px; }
+@media (max-width: 600px) {
+  :is(#fishbook-panel, #stamp-panel, #dex-panel, #recipe-panel, #farmlog-panel, #escbook-panel) { top: 0; bottom: 0; left: 0; right: 0; transform: none; width: auto; border: 0; border-radius: 0; padding-top: calc(16px + env(safe-area-inset-top)); padding-bottom: max(16px, env(safe-area-inset-bottom)); box-shadow: none; }
+}
 
 /* A ★3–★5 catch over the angler's head (everyone nearby sees it). */
 .bubble.trophy { font-size: 14px; padding: 6px 12px 8px; border-radius: 18px; background: linear-gradient(#fffdf2, #ffe9a8); box-shadow: 0 0 0 2px #ffd166, 0 0 24px 6px rgba(255, 209, 102, .75); animation: trophy-in .6s cubic-bezier(.2, 1.6, .4, 1) both, trophy-glow 1.2s ease-in-out .6s infinite; }

@@ -2,6 +2,7 @@
 // two taps each (direction, then power), seen from the throwing line.
 // Medals as at the grill; each new tier pays once (onMedal).
 import { t } from '../core/i18n.js';
+import { xpPlay } from '../core/xp-play.js';
 import { Medals, medalIcon } from '../core/grill-game.js';
 import { TUHO_GAME, ARROWS, JAR_AT, NEAR, FAR, SPREAD, MOUTH_R, EAR_X, EAR_R, aimAt, powerAt, toss, tuhoMedal, TuhoRound } from '../core/tuho-game.js';
 import { FL, lineText } from './folk-text.js';
@@ -120,6 +121,7 @@ export class TuhoUI {
     const r = this.round, score = r.score, inJar = r.inJar;
     const medal = tuhoMedal(score);
     const coins = medal ? this.medals.add(TUHO_GAME, medal) : 0;
+    xpPlay('tuho');
     this.onMedal?.(medal, coins);
     const note = FL('tuho.score', { score, n: inJar }) + (medal ? '  ' + medalIcon(medal) + ' ' + t('grill.' + medal) : '') + (coins ? '  🪙 +' + coins : '');
     this._frame();

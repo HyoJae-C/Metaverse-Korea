@@ -3,6 +3,7 @@
 // counted out in native Korean numbers (하나, 둘, 셋…). Medals as at the
 // grill (onMedal); the best count is kept on this device.
 import { t } from '../core/i18n.js';
+import { xpPlay } from '../core/xp-play.js';
 import { Medals, medalIcon } from '../core/grill-game.js';
 import { JEGI_GAME, JegiRound, jegiMedal, KICK_TOP, SWEET, REACH, FLOOR } from '../core/jegi-game.js';
 import { FL, lineText, koCount } from './folk-text.js';
@@ -110,6 +111,7 @@ export class JegiUI {
     if (kicks > this.best) { try { this.store?.setItem(BEST_KEY, String(kicks)); } catch { /* storage blocked */ } }
     const medal = jegiMedal(kicks);
     const coins = medal ? this.medals.add(JEGI_GAME, medal) : 0;
+    xpPlay('jegi');
     this.onMedal?.(medal, coins);
     const [ko, rom] = koCount(kicks);
     const note = FL('jegi.fell', { n: kicks }) + (kicks ? ` (${ko}, ${rom})` : '') + ' · ' + FL('jegi.perfects', { n: perfects }) + (medal ? '  ' + medalIcon(medal) + ' ' + t('grill.' + medal) : '') + (coins ? '  🪙 +' + coins : '');

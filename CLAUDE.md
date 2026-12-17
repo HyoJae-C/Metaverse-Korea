@@ -23,11 +23,13 @@ Read `docs/PERFORMANCE.md` before adding a feature. In short:
 ## MODU NEWS
 
 The TVs at home show the game's own update news (`src/data/news.js`). A PR
-that adds or changes something players can see adds its line at the top of
-that file in the same PR, so the news goes live with the merge. Skip fixes,
-operator-only tools and features behind a switch that is still off (add the
-line when the switch opens). Keep at most 12 lines; drop old ones from the
-bottom.
+that adds or changes something players can see adds its line as a new file in
+`src/data/news-next/` (see the README there), never by editing `news.js`:
+every PR used to add a line at the same top spot and clashed with every other
+open PR. `node scripts/news-gather.mjs` later moves the queue onto the TVs in
+one small news PR (Yozi 2026-12-17: the news may be gathered, not shipped with
+each PR). Skip fixes, operator-only tools and features behind a switch that is
+still off (add the line when the switch opens). The TVs keep 12 lines.
 
 ## Translations
 

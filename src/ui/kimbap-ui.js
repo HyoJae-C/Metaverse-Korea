@@ -5,6 +5,7 @@
 // stays hidden: the teacher only reacts in words. Styles are shared with the
 // kimchi and japchae classes.
 import { t, getLanguage, localName } from '../core/i18n.js';
+import { xpPlay } from '../core/xp-play.js';
 import { Medals, medalFor, medalIcon } from '../core/grill-game.js';
 import {
   KIMBAP_GAME, STEPS, RICE, MAX_SPOONS, riceScore, riceNote, FILLINGS, MIN_FILL, MAX_FILL, CLASSIC,
@@ -370,6 +371,7 @@ export class KimbapUI {
     const actions = el('div', 'order-actions');
     actions.append(chip(L('quit'), () => this.close()), chip(L('again'), () => this.begin(), 'primary'));
     this.root.append(res, el('p', 'order-hint', boxed ? L('gift') : L('bagFull')), boxed ? el('p', 'order-hint', L('canSell')) : '', table, words, el('p', 'kimchi-fact', '🎉 ' + L('share')), actions);
+    xpPlay('cook_game');
     this.onMedal?.(medal, coins);
   }
 }

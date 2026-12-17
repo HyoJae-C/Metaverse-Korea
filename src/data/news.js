@@ -1,22 +1,64 @@
 // MODU NEWS: what the TVs at home show (game/tv.js). The game's own update
-// news, newest first; add a line at the top when something new is live and
-// drop old ones from the bottom (at most 12, the test checks: each shows for a few
+// news, newest first, at most 12 (the test checks: each shows for a few
 // seconds). d: the day it went live; e: the picture; t: the headline in each
 // language (繁體中文 is made from zh; a language left out reads the English).
 // Loaded with the first TV switched on, never with the game.
+//
+// A feature PR does not edit this file: it adds its line as a file of its own
+// in src/data/news-next/ (see the README there), and
+// `node scripts/news-gather.mjs` later moves the queue here in one news PR.
 export const NEWS = [
-  { d: '2026-12-16', e: '📅', t: {
-    en: "On iPhone the 📅 check-in and today's people are back beside your wallet at the top",
-    ko: "아이폰에서 📅 출석·오늘의 사람 버튼이 다시 위쪽 지갑 옆으로 돌아왔어요",
-    ja: "iPhoneで📅出席・今日の人ボタンが上の財布の横に戻りました",
-    zh: "iPhone上📅签到和今日人物按钮回到了上方钱包旁边",
-    es: "En iPhone, el botón 📅 de asistencia y la gente de hoy vuelve junto a tu cartera arriba",
-    fr: "Sur iPhone, le bouton 📅 de présence et des gens du jour revient à côté du porte-monnaie en haut",
-    pt: "No iPhone, o botão 📅 de presença e das pessoas de hoje voltou para o lado da carteira, no alto",
-    id: "Di iPhone, tombol 📅 absen dan orang hari ini kembali ke samping dompet di atas",
-    th: "บน iPhone ปุ่ม 📅 เช็กอินและคนของวันนี้กลับมาอยู่ข้างกระเป๋าเงินด้านบนแล้ว",
-    vi: "Trên iPhone, nút 📅 điểm danh và người hôm nay đã về lại cạnh ví ở phía trên",
-    ar: "على آيفون عاد زر 📅 الحضور وأشخاص اليوم إلى جانب المحفظة في الأعلى",
+  { d: '2026-12-17', e: '⭐', t: {
+    en: "Traveler levels: games, jobs, fishing and more raise your Lv to 200. Tap someone to see their profile card",
+    ko: "여행자 레벨: 놀이·알바·낚시 등으로 Lv 200까지, 조선 벼슬도 올라요. 다른 사람을 누르면 프로필 카드",
+    ja: "旅行者レベル登場：遊び・バイト・釣りなどでLv 200まで。ほかの人をタップするとプロフィールカード",
+    zh: "旅行者等级上线：游戏、打工、钓鱼等可升到 Lv 200。点一下别人就能看资料卡",
+    es: "Niveles de viajero: juegos, trabajos y pesca suben tu Nv hasta 200. Toca a alguien para ver su perfil",
+    fr: "Niveaux de voyageur : jeux, boulots et pêche montent votre Nv jusqu'à 200. Touchez quelqu'un : son profil",
+    pt: "Níveis de viajante: jogos, bicos e pesca sobem seu Nv até 200. Toque em alguém para ver o perfil",
+    id: "Level pelancong: main, kerja, memancing menaikkan Lv sampai 200. Ketuk orang lain untuk kartu profilnya",
+    th: "เลเวลนักเดินทาง: เล่นเกม ทำงาน ตกปลา เพิ่ม Lv ถึง 200 แตะคนอื่นเพื่อดูการ์ดโปรไฟล์",
+    vi: "Cấp lữ khách: chơi, làm thêm, câu cá nâng Lv tới 200. Chạm vào người khác để xem thẻ hồ sơ",
+    ar: "مستويات المسافر: الألعاب والعمل والصيد ترفع مستواك حتى 200. المس لاعبًا لترى بطاقته",
+  } },
+  { d: '2026-12-17', e: '🌱', t: {
+    en: "Seoul's First Steps is now Seoul Outing: 30 new people, some inside shops, and no answers to pick",
+    ko: "서울 첫걸음이 「서울 나들이」로 바뀌었어요. 새 사람 30명이 길과 가게 안에서 기다려요. 대답은 안 골라도 돼요",
+    ja: "「ソウルの第一歩」が「ソウルおでかけ」に。新しい30人が道やお店の中で待っています。答え選びはありません",
+    zh: "“首尔第一步”变成了“首尔出游”：30位新人物在街上和店里等你，不用选回答",
+    es: "Primeros pasos en Seúl ahora es Paseo por Seúl: 30 personas nuevas, algunas en tiendas, sin elegir respuestas",
+    fr: "Premiers pas à Séoul devient Balade à Séoul : 30 nouvelles personnes, certaines en boutique, sans réponse",
+    pt: "Primeiros passos em Seul agora é Passeio por Seul: 30 pessoas novas, algumas em lojas, sem escolher respostas",
+    id: "Langkah Pertama di Seoul kini Jalan-jalan di Seoul: 30 orang baru, sebagian di toko, tanpa pilihan jawaban",
+    th: "ก้าวแรกในโซลเปลี่ยนเป็น เที่ยวเล่นในโซล: คนใหม่ 30 คน บางคนรออยู่ในร้าน ไม่ต้องเลือกคำตอบ",
+    vi: "Những bước đầu ở Seoul nay là Dạo chơi Seoul: 30 người mới, có người đợi trong tiệm, không cần chọn trả lời",
+    ar: "«الخطوات الأولى في سيول» صارت «نزهة في سيول»: 30 شخصًا جديدًا، بعضهم داخل المتاجر، ومن دون إجابات تختارها",
+  } },
+  { d: '2026-12-16', e: '🚩', t: {
+    en: "You can now report a free-board post or a Christmas-tree ornament with 🚩. Operators check every report",
+    ko: "자유게시판 글과 성수 광장 트리 장식을 🚩로 신고할 수 있어요. 운영자가 하나하나 확인해요",
+    ja: "自由掲示板の投稿と聖水広場のツリーの飾りを🚩で通報できます。運営がすべて確認します",
+    zh: "现在可以用🚩举报自由留言板的帖子和圣水广场圣诞树上的装饰，管理员会逐一查看",
+    es: "Ya puedes denunciar con 🚩 publicaciones del tablón libre y adornos del árbol. Los moderadores lo revisan",
+    fr: "Signale avec 🚩 un message du tableau libre ou une décoration du sapin. Les modérateurs vérifient",
+    pt: "Agora dá para denunciar com 🚩 posts do mural livre e enfeites da árvore. Os moderadores verificam",
+    id: "Kini kamu bisa melaporkan postingan papan bebas atau hiasan pohon Natal dengan 🚩. Operator memeriksanya",
+    th: "รายงานโพสต์ในกระดานอิสระหรือของตกแต่งต้นคริสต์มาสได้ด้วย 🚩 ผู้ดูแลจะตรวจทุกรายงาน",
+    vi: "Giờ có thể báo cáo bài trên bảng tự do hoặc đồ trang trí cây thông bằng 🚩. Quản trị viên sẽ kiểm tra",
+    ar: "يمكنك الآن الإبلاغ بـ🚩 عن منشور في اللوحة الحرة أو زينة على شجرة الميلاد. يراجع المشرفون كل بلاغ",
+  } },
+  { d: '2026-12-16', e: '🎣', t: {
+    en: "The books in your notebook now fill the screen, and the fish book has a fresh Han River blue look",
+    ko: "노트 속 도감들이 화면을 꽉 채워요. 낚시 도감은 한강처럼 파란색으로 새로 꾸몄어요",
+    ja: "ノートの図鑑が画面いっぱいに。釣り図鑑は漢江のような青で新しくなりました",
+    zh: "笔记本里的图鉴现在铺满全屏，钓鱼图鉴换上了汉江般的蓝色",
+    es: "Los libros de tu cuaderno ahora llenan la pantalla y el libro de peces luce un nuevo azul del río Han",
+    fr: "Les carnets de votre cahier remplissent l'écran, et le livre des poissons prend le bleu du fleuve Han",
+    pt: "Os livros do seu caderno agora ocupam a tela toda e o livro de peixes ganhou o azul do rio Han",
+    id: "Buku di catatanmu kini memenuhi layar, dan buku ikan tampil baru dengan biru Sungai Han",
+    th: "สมุดในโน้ตของคุณเต็มจอแล้ว และสมุดปลาได้โฉมใหม่สีฟ้าแบบแม่น้ำฮัน",
+    vi: "Các cuốn sổ trong sổ tay giờ phủ kín màn hình, sổ cá có màu xanh sông Hàn mới",
+    ar: "كتب دفترك تملأ الشاشة الآن، وكتاب الأسماك بحلّة زرقاء جديدة بلون نهر هان",
   } },
   { d: '2026-12-15', e: '🧭', t: {
     en: "The map's place card now shows how long it takes and what it costs on foot, by bike, by subway and by taxi",
@@ -121,44 +163,5 @@ export const NEWS = [
     vi: "Hai phòng thoát hiểm mới: buổi diễn cuối ở Hongdae và đêm trước phiên đấu giá ở Gangnam",
     pt: "Duas salas de escape novas: o último show em Hongdae e a véspera do leilão em Gangnam",
     ar: "غرفتا هروب جديدتان: الحفل الأخير في هونغداي وليلة ما قبل المزاد في غانغنام",
-  } },
-  { d: '2026-12-11', e: '📜', t: {
-    en: "Phones: missions show in full, and the guide ❓ is now in ⚙️ Settings",
-    ko: "폰에서 미션 글이 끝까지 보여요. ❓ 가이드는 ⚙️ 설정 안으로",
-    ja: "スマホでミッションが全文表示に。❓ガイドは⚙️設定の中へ",
-    zh: "手机上任务文字能完整显示了，❓指南移到⚙️设置里",
-    es: "Móvil: las misiones se ven enteras y la guía ❓ está en ⚙️ Ajustes",
-    fr: "Mobile : missions affichées en entier, le guide ❓ est dans ⚙️ Réglages",
-    id: "HP: misi tampil utuh, panduan ❓ kini di ⚙️ Pengaturan",
-    th: "มือถือ: ข้อความภารกิจแสดงครบ คู่มือ ❓ ย้ายไปใน ⚙️ ตั้งค่า",
-    vi: "Điện thoại: nhiệm vụ hiện đầy đủ, hướng dẫn ❓ nay trong ⚙️ Cài đặt",
-    pt: "Celular: missões aparecem inteiras e o guia ❓ agora fica em ⚙️ Configurações",
-    ar: "الهاتف: المهام تظهر كاملة، ودليل ❓ صار في ⚙️ الإعدادات",
-  } },
-  { d: '2026-12-11', e: '📰', t: {
-    en: "Stock news on the home computer: one day per page, tap a date or ◀ ▶ to turn, and a wide view on PC",
-    ko: "집 컴퓨터 주식 뉴스가 날짜별 한 장씩 넘겨 봐요. 날짜를 누르거나 ◀ ▶, PC에선 넓게 두 줄로",
-    ja: "家のパソコンの株ニュースが日付ごとに1ページに。日付か ◀ ▶ でめくれて、PCでは広く表示",
-    zh: "家里电脑的股票新闻改为每天一页：点日期或 ◀ ▶ 翻页，电脑上宽屏显示",
-    es: "Noticias de bolsa en el ordenador de casa: un día por página, toca una fecha o ◀ ▶, y vista ancha en PC",
-    fr: "Infos boursières sur l'ordinateur de la maison : un jour par page, touchez une date ou ◀ ▶, vue large sur PC",
-    id: "Berita saham di komputer rumah: satu hari per halaman, ketuk tanggal atau ◀ ▶, tampilan lebar di PC",
-    th: "ข่าวหุ้นในคอมที่บ้าน: วันละหน้า แตะวันที่หรือ ◀ ▶ เพื่อพลิก และจอกว้างบน PC",
-    vi: "Tin chứng khoán trên máy tính ở nhà: mỗi ngày một trang, chạm ngày hoặc ◀ ▶ để lật, xem rộng trên PC",
-    pt: "Notícias da bolsa no computador de casa: um dia por página, toque numa data ou ◀ ▶, e visão larga no PC",
-    ar: "أخبار الأسهم على كمبيوتر المنزل: يوم لكل صفحة، اضغط تاريخًا أو ◀ ▶ للتقليب، وعرض واسع على الكمبيوتر",
-  } },
-  { d: '2026-12-11', e: '⛳', t: {
-    en: "Modu Screen Golf in Gangnam: nine virtual holes, a swing gauge and a camera that follows the ball",
-    ko: "강남에 모두 스크린골프 오픈: 가상 9홀, 스윙 게이지, 공을 따라가는 카메라",
-    ja: "江南にモドゥ スクリーンゴルフ開店：バーチャル9ホール、スイングゲージ、ボールを追うカメラ",
-    zh: "江南MODU室内高尔夫开业：虚拟9洞、挥杆力度条、跟着球飞的镜头",
-    es: "Modu Screen Golf en Gangnam: nueve hoyos virtuales, barra de swing y una cámara que sigue la bola",
-    fr: "Modu Screen Golf à Gangnam : neuf trous virtuels, une jauge de swing et une caméra qui suit la balle",
-    id: "Modu Screen Golf di Gangnam: sembilan hole virtual, meteran ayunan, dan kamera yang mengikuti bola",
-    th: "Modu Screen Golf ที่คังนัม: 9 หลุมเสมือน เกจสวิง และกล้องที่ตามลูก",
-    vi: "Modu Screen Golf ở Gangnam: chín hố ảo, thanh lực đánh và camera bám theo bóng",
-    pt: "Modu Screen Golf em Gangnam: nove buracos virtuais, medidor de tacada e uma câmera que segue a bola",
-    ar: "Modu Screen Golf في غانغنام: تسع حفر افتراضية، مقياس للضربة وكاميرا تتبع الكرة",
   } },
 ];

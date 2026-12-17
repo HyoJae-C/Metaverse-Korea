@@ -14,6 +14,7 @@ const TITLE = { press: 'escape.title' }; // (a room's name)
 // game: { cloud, after: the panel to stand next to }.
 export function createEscapeBook(game) {
   const root = el('div', 'sheet order-panel game-panel stamp-panel');
+  root.id = 'escbook-panel'; // (fills the screen like the other books: style.css)
   root.hidden = true;
   game.after.after(root);
   let book = null, askedAt = 0;
