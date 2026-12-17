@@ -23,12 +23,12 @@ const walkS = (m) => (m * ROUTE_K) / WALK_MS;
 // (ax, az) to (bx, bz); each { s, won }. subway only when trip is given:
 // { a, b, n } = metres to your station, metres from the other station to the
 // place, and the stops (from, to, count of stations on the loop).
-export function tripTimes(ax, az, bx, bz, { bike = BIKE_MS, trip = null } = {}) {
+export function tripTimes(ax, az, bx, bz, { bike = BIKE_MS, trip = null, night = false } = {}) {
   const m = Math.hypot(bx - ax, bz - az);
   const out = {
     walk: { s: walkS(m), won: 0 },
     bike: { s: (m * ROUTE_K) / bike, won: 0 },
-    taxi: { s: TAXI_S, won: taxiFare(ax, az, bx, bz) },
+    taxi: { s: TAXI_S, won: taxiFare(ax, az, bx, bz, night) },
   };
   if (trip) {
     const { from, to, n } = trip.stops;

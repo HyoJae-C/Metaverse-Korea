@@ -65,4 +65,7 @@ test("taxi fare is Seoul's real meter on the 1/4 map", () => {
   assert.equal(taxiFare(0, 0, (1600 + 130) / 4 / 1.3, 0), 4800);
   // 10 real km along the streets: 4,800 + 64 × 100
   assert.equal(taxiFare(0, 0, 10000 / 4 / 1.3, 0), 11200);
+  // the game's night: a flat 10%, to the nearest 10 won
+  assert.equal(taxiFare(0, 0, 10, 0, true), 5280);
+  assert.equal(taxiFare(0, 0, 10000 / 4 / 1.3, 0, true), 12320);
 });

@@ -8,6 +8,7 @@ import { DISTRICT_NAME } from './district-names.js';
 import { landmarkPlaces, landmarkMatches } from '../game/landmark-search.js';
 import { loadFavs, saveFavs, hasFav, toggleFav, addSpot, removeFav } from './map-favs.js';
 import { tripTimes, tripClock } from '../core/trip-times.js';
+import { isGameNight } from '../core/show-clock.js';
 
 export { CATEGORY_ICON, DISTRICT_NAME };
 
@@ -291,7 +292,7 @@ export class MapView {
     this.peek.trip = trip;
     // Each way with how long it takes and what it costs, like a maps app's
     // route tabs (Yozi 2026-12-15; core/trip-times.js).
-    const times = tripTimes(me.x, me.z, g.x, g.z, { bike: this.bikeSpeed?.() || undefined, trip: trip && { a: trip.a, b: trip.b, stops: { from: trip.from.station, to: trip.to.station, n: this._stationCount() } } });
+    const times = tripTimes(me.x, me.z, g.x, g.z, { bike: this.bikeSpeed?.() || undefined, night: isGameNight(Date.now()), trip: trip && { a: trip.a, b: trip.b, stops: { from: trip.from.station, to: trip.to.station, n: this._stationCount() } } });
     const way = (sel, icon, name, tm, show = true) => {
       const b = card.querySelector(sel);
       b.hidden = !show || !tm;
