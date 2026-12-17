@@ -7577,8 +7577,13 @@ function updateAction(p, tSec) {
     const ex = interior.exit;
     const seat = !seated && nearestSeat(p);
     const tarotNext = interior.store?.workshop === 'tarot' && !seated?.tarot ? tarot.tarotAction(p, seat) : null;
+    // (someone of Seoul Outing who stands in this shop, by its door: talk to them, unless the way out is nearer)
+    const pn = !seated && todayPeople?.nearest(p.x, p.z), exD = ex && !interior.noExit ? Math.hypot(p.x - ex.x, p.z - ex.z) : 9;
+    const inPerson = pn?.home && (exD >= 1.6 || Math.hypot(p.x - pn.ch.root.position.x, p.z - pn.ch.root.position.z) < exD) ? pn : null;
     if (beauty.surgery) {
       next = null;
+    } else if (inPerson) {
+      next = npcAct(inPerson, p);
     } else if (interior.train && subway.villainAction(p)) {
       next = subway.villainAction(p); // 🤫 ask the noisy passenger to keep it down
     } else if (interior.subway && !seated && p.x > GATE_X + 0.5 && Math.abs(p.z) > DOOR_Z - 2.6 && interior.subway.doorsOpen(p.z >= 0 ? 0 : 1) && stationStores.length > 1) {
