@@ -3,7 +3,8 @@
 // archives/1659, fares since 2023-02-01): 4,800 won for the first 1.6 km,
 // then 100 won for every 131 m. The map is real Seoul at 1/4, so a game metre
 // is 4 real metres; the streets the taxi drives are the straight line × 1.3.
-// No time fare (game taxis never sit in traffic) and no night surcharge yet.
+// No time fare (game taxis never sit in traffic) and no night surcharge:
+// some players can only play at night (Yozi 2026-12-17).
 
 export const MAP_SCALE = 4; // real metres per game metre (map rule: 1/4)
 export const ROUTE_K = 1.3; // streets ≈ 1.3 × the straight line
