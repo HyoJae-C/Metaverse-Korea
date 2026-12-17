@@ -49,6 +49,18 @@ export const BANDS = [
   { lv: 160, c: 'linear-gradient(90deg,#ff6b6b,#ffd43b,#69db7c,#4dabf7,#b197fc)', ink: '#222' },
   { lv: 200, c: 'linear-gradient(135deg,#fff3bf,#fcc419,#f08c00)', ink: '#3d2600' },
 ];
+// The hopae (name tag) on the profile card changes with the post (Yozi
+// 2026-12-17: "호패마다 디자인 다르면 좋겠네"): 0 plain wood (나그네), 1 boxwood
+// (유생), 2~4 black horn with a green, blue or red cord (9~7품, 6~종3품, 정3품),
+// 5 ivory (2~1품), 6 ivory with a gold rim (영의정). Looks: style.css .hopae.hp-N.
+export const hopaeOf = (lv) => (lv >= 200 ? 6 : lv >= 160 ? 5 : lv >= 150 ? 4 : lv >= 80 ? 3 : lv >= 20 ? 2 : lv >= 10 ? 1 : 0);
+// How big the name is written down the hopae so any name (up to 16 letters)
+// fits its 84 px: one column up to four Hangul, two columns past that. Latin
+// letters are narrower.
+export function hopaeFont(name) {
+  const w = [...String(name)].reduce((n, c) => n + (c.codePointAt(0) < 0x2e80 ? 0.6 : 1.05), 0) || 1;
+  return Math.max(8, Math.min(22, Math.floor(84 / (w <= 4.2 ? w : w / 2 + 1.05))));
+}
 export const bandOf = (lv) => BANDS.reduce((b, x) => (lv >= x.lv ? x : b), BANDS[0]);
 
 // The title of each level: a Joseon government post, one step every ten

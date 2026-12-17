@@ -1100,16 +1100,33 @@ button.fr-row { all: unset; box-sizing: border-box; display: flex; align-items: 
 }
 .person-menu .sheet-x { top: 10px; right: 10px; }
 .nametag.other { pointer-events: auto; cursor: pointer; } /* (tap: their profile card) */
-.pc-top { display: flex; gap: 12px; align-items: center; padding-inline-end: 30px; }
-.pc-face { flex: none; width: 56px; height: 56px; border-radius: 16px; background: #ffe7ef; border: 3px solid #fff; font-size: 32px; display: grid; place-items: center; overflow: hidden; }
+.pc-top { display: flex; gap: 14px; align-items: stretch; padding-inline-end: 26px; }
+.pc-info { display: flex; flex-direction: column; gap: 6px; justify-content: center; align-items: flex-start; min-width: 0; }
+.pc-face { flex: none; width: 56px; height: 56px; border-radius: 50%; background: #ffe7ef; border: 3px solid #fff; box-shadow: 0 0 0 2px #e7c9a2; font-size: 32px; display: grid; place-items: center; overflow: hidden; }
 .pc-face img { width: 100%; height: 100%; object-fit: cover; }
 .pc-who { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.pc-who strong { display: flex; align-items: center; gap: 4px; font-size: 18px; overflow-wrap: anywhere; }
+.pc-who strong { display: flex; align-items: center; gap: 4px; font-size: 15px; overflow-wrap: anywhere; }
 .pc-who small { color: #7a6f66; font-size: 12px; }
-.pc-lv { display: flex; align-items: center; gap: 8px; margin: 0; font-weight: 800; }
-.pc-lv b { border-radius: 10px; padding: 3px 10px; font-size: 15px; }
+.pc-lv { margin: 0; font-weight: 900; font-size: 17px; font-family: "Noto Serif KR", "Nanum Myeongjo", "Batang", serif; }
 .pc-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .pc-chips span { background: #f1eefb; border-radius: 10px; padding: 3px 9px; font-size: 12px; font-weight: 700; }
+/* The hopae (a Joseon name tag) on the card: one look per stretch of posts (core/player-level.js hopaeOf). */
+.hopae { --wood: linear-gradient(90deg, #a87644, #c99a63 30%, #b98650 70%, #95622f); --rim: #7a5126; --ink: #2b1a0b; --cord: #b9a27a; --foot: #5f3d1b;
+  position: relative; flex: none; width: 70px; height: 158px; margin-top: 14px; padding: 24px 0 10px; box-sizing: border-box;
+  display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 6px;
+  background: var(--wood); border-radius: 6px 6px 10px 10px; box-shadow: inset 0 0 0 2px var(--rim), 0 4px 0 var(--foot); }
+.hopae::before { content: ""; position: absolute; top: 8px; width: 9px; height: 9px; border-radius: 50%; background: #0007; box-shadow: inset 0 2px 2px #0006; }
+.hopae::after { content: ""; position: absolute; top: -18px; width: 4px; height: 28px; border-radius: 2px; background: var(--cord); }
+.hopae-name { flex: none; writing-mode: vertical-rl; max-height: 84px; word-break: break-all; font-family: "Noto Serif KR", "Nanum Myeongjo", "Batang", serif; font-weight: 900; font-size: 22px; line-height: 1.1; color: var(--ink); }
+.hopae-seal { min-width: 30px; padding: 2px 3px; box-sizing: border-box; text-align: center; border: 2px solid #b3261e; border-radius: 4px; color: #b3261e; background: #f6e3c8cc; font-weight: 900; font-size: 9px; line-height: 1.1; }
+.hopae-seal b { display: block; font-size: 14px; }
+.hopae.hp-1 { --wood: linear-gradient(90deg, #d9b24a, #f0d67c 35%, #e3c05a 70%, #c79a34); --rim: #a37a1f; --foot: #8a6516; --cord: #3f7fc4; border-radius: 12px 12px 10px 10px; }
+.hopae.hp-2, .hopae.hp-3, .hopae.hp-4 { --wood: linear-gradient(90deg, #1f1b1b, #4a4040 30%, #2c2626 65%, #161313); --rim: #000; --foot: #000; --ink: #f1dfae; border-radius: 16px 16px 10px 10px; }
+.hopae.hp-2 { --cord: #3f9a55; }
+.hopae.hp-3 { --cord: #3f7fc4; }
+.hopae.hp-4 { --cord: #c0392b; }
+.hopae.hp-5, .hopae.hp-6 { --wood: linear-gradient(90deg, #efe4c8, #fffaf0 35%, #f6ecd4 70%, #e2d3b0); --rim: #cdbb93; --foot: #b3a077; --ink: #5a1a12; --cord: #c0392b; border-radius: 35px 35px 10px 10px; }
+.hopae.hp-6 { --rim: #e0a918; --foot: #b9860b; --cord: #e0a918; box-shadow: inset 0 0 0 3px var(--rim), inset 0 0 0 5px #fff6d0, 0 4px 0 var(--foot), 0 0 14px #ffd43b99; }
 .pc-btns { display: flex; gap: 8px; }
 .pc-btns .chip { flex: 1; justify-content: center; padding: 10px 6px; font-weight: 800; }
 .pc-btns #person-hi5 { background: #ffd6e2; }

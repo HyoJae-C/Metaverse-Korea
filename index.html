@@ -381,11 +381,14 @@
       <!-- A player's profile card: tap their name tag, body or chat name (game/person-card.js). -->
       <div class="person-menu" id="person-menu" role="dialog" hidden>
         <div class="pc-top">
-          <span class="pc-face" id="person-face">🙂</span>
-          <div class="pc-who"><strong id="person-name"></strong><small id="person-status" hidden></small></div>
+          <div class="hopae" id="person-hopae"><span class="hopae-name" id="person-hname"></span><span class="hopae-seal" id="person-seal" hidden>Lv<b></b></span></div>
+          <div class="pc-info">
+            <span class="pc-face" id="person-face">🙂</span>
+            <div class="pc-who"><strong id="person-name"></strong><small id="person-status" hidden></small></div>
+            <p class="pc-lv" id="person-lv" hidden></p>
+            <div class="pc-chips" id="person-chips" hidden></div>
+          </div>
         </div>
-        <p class="pc-lv" id="person-lv" hidden><b></b><span></span></p>
-        <div class="pc-chips" id="person-chips" hidden></div>
         <div class="pc-btns">
           <button class="chip" id="person-hi5" hidden></button>
           <button class="chip" id="person-friend" hidden></button>

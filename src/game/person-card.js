@@ -1,6 +1,7 @@
 // The profile card (Yozi 2026-12-17: no level on name tags; "프로필 카드 만드는
 // 것도 하고", the simple draft): tap someone's name tag, body or chat name and
-// the person menu shows their face, name tag, status message (friends only),
+// the person menu shows a hopae with their name (its look follows their post,
+// "호패마다 디자인 다르면"), their face, name tag, status message (friends only),
 // level and post, this week's title, a high-five and the friend button, with
 // block and report kept small at the bottom. The server answers what only it
 // knows (supabase/150_player_level.sql, player_card): level, face, status.
@@ -9,7 +10,7 @@ import { t } from '../core/i18n.js';
 import { styleNameTag } from '../core/emblems.js';
 import { sanitizeLook } from '../data/appearance.js';
 import { FACES, ME, faceOf } from '../core/friends.js';
-import { bandOf, titleOf } from '../core/player-level.js';
+import { hopaeOf, hopaeFont, titleOf } from '../core/player-level.js';
 
 const $ = (id) => document.getElementById(id);
 let shown = 0; // which opening the answers belong to (a later tap wins)
@@ -19,6 +20,11 @@ export function fillPersonCard(id, name, game, portrait) {
   const n = ++shown;
   const p = id ? game.others?.players?.get(id) : null;
   styleNameTag($('person-name'), name, sanitizeLook(p?.look || {}));
+  const hopae = $('person-hopae');
+  hopae.className = 'hopae';
+  $('person-hname').textContent = name;
+  $('person-hname').style.fontSize = hopaeFont(name) + 'px';
+  $('person-seal').hidden = true;
   const face = $('person-face');
   face.replaceChildren(faceOf(null));
   const status = $('person-status');
@@ -58,12 +64,10 @@ export function fillPersonCard(id, name, game, portrait) {
     if (typeof d.status === 'string' && d.status.trim()) { status.textContent = '“' + d.status.trim().slice(0, 20) + '”'; status.hidden = false; }
     const l = Math.floor(Number(d.lv));
     if (l >= 1 && l <= 1000) {
-      const b = bandOf(l);
-      const big = lv.querySelector('b');
-      big.textContent = 'Lv ' + l;
-      big.style.background = b.c;
-      big.style.color = b.ink;
-      lv.querySelector('span').textContent = t('level.rank.' + titleOf(l).id);
+      hopae.className = 'hopae hp-' + hopaeOf(l);
+      $('person-seal').querySelector('b').textContent = l;
+      $('person-seal').hidden = false;
+      lv.textContent = t('level.rank.' + titleOf(l).id);
       lv.hidden = false;
     }
   }).catch(() => {});
