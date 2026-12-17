@@ -1,9 +1,12 @@
 // MODU NEWS: what the TVs at home show (game/tv.js). The game's own update
-// news, newest first; add a line at the top when something new is live and
-// drop old ones from the bottom (at most 12, the test checks: each shows for a few
+// news, newest first, at most 12 (the test checks: each shows for a few
 // seconds). d: the day it went live; e: the picture; t: the headline in each
 // language (繁體中文 is made from zh; a language left out reads the English).
 // Loaded with the first TV switched on, never with the game.
+//
+// A feature PR does not edit this file: it adds its line as a file of its own
+// in src/data/news-next/ (see the README there), and
+// `node scripts/news-gather.mjs` later moves the queue here in one news PR.
 export const NEWS = [
   { d: '2026-12-17', e: '🌱', t: {
     en: "Seoul's First Steps is now Seoul Outing: 30 new people, some inside shops, and no answers to pick",

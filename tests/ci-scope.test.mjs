@@ -22,6 +22,21 @@ test('shared escape files and anything else run the whole suite', () => {
   assert.deepEqual(scope(['src/data/news.js']), { full: false, escape: false });
 });
 
+test('files no end-to-end test can see skip it', () => {
+  const none = { full: false, escape: false };
+  for (const f of ['src/data/news-next/player-level.js', 'docs/WORLD.md', 'src/data/news-next/README.md',
+    'supabase/150_player_level.sql', 'tests/player-level.test.mjs']) assert.deepEqual(scope([f]), none, f);
+  // UI strings: only new lines are harmless; a changed or removed line may be
+  // the text a test waits for.
+  const added = new Set(['src/i18n/en.js', 'src/i18n/ko.js', 'src/i18n/people/ja.js']);
+  assert.deepEqual(scope(['src/i18n/en.js', 'src/i18n/ko.js', 'src/i18n/people/ja.js'], added), none);
+  assert.deepEqual(scope(['src/i18n/en.js', 'src/i18n/fr.js'], added), { full: true, escape: false });
+  assert.deepEqual(scope(['src/i18n/languages.js'], new Set(['src/i18n/languages.js'])), { full: true, escape: false });
+  assert.deepEqual(scope(['src/i18n/en.js', 'src/game/escape-jewel-ui.js'], added), { full: false, escape: true });
+  // e2e scripts and anything that runs still count.
+  for (const f of ['tests/e2e/gifts.mjs', 'tests/css-stub.mjs', 'src/style.css']) assert.equal(scope([f]).full, true, f);
+});
+
 test('every escape file in src/ belongs to a room or is shared', () => {
   for (const dir of ['src/core', 'src/game']) {
     for (const f of readdirSync(dir).filter((n) => n.startsWith('escape-'))) {
