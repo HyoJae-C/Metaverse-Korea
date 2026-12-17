@@ -17,6 +17,7 @@
 //
 // Downloaded when you walk into the room.
 import * as THREE from 'three';
+import { xpPlay } from '../core/xp-play.js';
 import { t } from '../core/i18n.js';
 import { won } from '../core/money.js';
 import { CLUBS, SURFACES, BALL_R, CUP_R, clubById, surfaceAt, distToPin, pickClub, powerFor, simulateShot, scoreName, maxStrokes, heightAt, slopeAt, pullAt } from '../core/golf-physics.js';
@@ -193,6 +194,7 @@ export function createScreenGolf(game) {
     });
   }
   function showCard() {
+    xpPlay('golf');
     frame('⛳ ' + t('golf.card'));
     const table = el('table', 'golf-card');
     const row = (cells, tag = 'td') => { const tr = el('tr'); for (const c of cells) { const td = el(tag, c.cls, c.text ?? c); tr.append(td); } return tr; };

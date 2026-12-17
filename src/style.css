@@ -1094,11 +1094,28 @@ button.fr-row { all: unset; box-sizing: border-box; display: flex; align-items: 
 .person-menu {
   position: absolute; left: 50%; transform: translateX(-50%);
   bottom: calc(env(safe-area-inset-bottom, 0px) + 150px);
-  display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: center;
-  width: max-content; max-width: calc(100vw - 24px);
-  background: var(--panel); border-radius: 20px; padding: 10px 44px 10px 14px; box-shadow: var(--shadow); z-index: 6;
+  display: flex; flex-direction: column; gap: 10px;
+  width: min(320px, calc(100vw - 24px));
+  background: #fffaf2; border-radius: 20px; padding: 14px; box-shadow: var(--shadow); z-index: 9;
 }
-.person-menu .sheet-x { top: 50%; transform: translateY(-50%); }
+.person-menu .sheet-x { top: 10px; right: 10px; }
+.nametag.other { pointer-events: auto; cursor: pointer; } /* (tap: their profile card) */
+.pc-top { display: flex; gap: 12px; align-items: center; padding-inline-end: 30px; }
+.pc-face { flex: none; width: 56px; height: 56px; border-radius: 16px; background: #ffe7ef; border: 3px solid #fff; font-size: 32px; display: grid; place-items: center; overflow: hidden; }
+.pc-face img { width: 100%; height: 100%; object-fit: cover; }
+.pc-who { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pc-who strong { display: flex; align-items: center; gap: 4px; font-size: 18px; overflow-wrap: anywhere; }
+.pc-who small { color: #7a6f66; font-size: 12px; }
+.pc-lv { display: flex; align-items: center; gap: 8px; margin: 0; font-weight: 800; }
+.pc-lv b { border-radius: 10px; padding: 3px 10px; font-size: 15px; }
+.pc-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.pc-chips span { background: #f1eefb; border-radius: 10px; padding: 3px 9px; font-size: 12px; font-weight: 700; }
+.pc-btns { display: flex; gap: 8px; }
+.pc-btns .chip { flex: 1; justify-content: center; padding: 10px 6px; font-weight: 800; }
+.pc-btns #person-hi5 { background: #ffd6e2; }
+.pc-btns #person-friend { background: #c8f0e2; }
+.pc-safety { display: flex; gap: 6px; justify-content: flex-end; }
+.pc-safety .chip { font-size: 11px; padding: 3px 8px; opacity: .8; }
 #unblock-btn:disabled { opacity: 0.5; }
 
 /* Narrow phones: the top-right chips wrap onto a second row instead of

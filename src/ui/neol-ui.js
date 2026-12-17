@@ -3,6 +3,7 @@
 // to send her higher; she sends you back just as high. A hanok wall stands
 // behind, so a good jump lets you peek over it. Medals as at the grill.
 import { t } from '../core/i18n.js';
+import { xpPlay } from '../core/xp-play.js';
 import { Medals, medalIcon } from '../core/grill-game.js';
 import { NEOL_GAME, NeolRound, JUMPS, WINDOW, airTime, heightOf, neolMedal } from '../core/neol-game.js';
 import { FL, lineText } from './folk-text.js';
@@ -121,6 +122,7 @@ export class NeolUI {
     const metres = r.metres, best = r.best;
     const medal = neolMedal(metres);
     const coins = medal ? this.medals.add(NEOL_GAME, medal) : 0;
+    xpPlay('neol');
     this.onMedal?.(medal, coins);
     const note = FL('neol.total', { m: metres.toFixed(1), b: best.toFixed(1) }) + (medal ? '  ' + medalIcon(medal) + ' ' + t('grill.' + medal) : '') + (coins ? '  🪙 +' + coins : '');
     this._frame();
