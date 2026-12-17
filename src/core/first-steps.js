@@ -21,7 +21,9 @@ const step = (id, ko, roman, age, g, lv, where, wear, a, b = null, ...more) => (
 const did = (e, n = 1) => ({ t: 'did', e, n });
 // Catch n fish with a condition ({ park, star (at least), night }); key: its
 // own wording (people.task.catch.<key>), else by what the condition names.
-const caught = (n, cond, key) => ({ t: 'did', e: 'catch', n, if: cond, key: 'catch.' + (key || (cond.park ? 'park' : cond.star ? 'star' : 'anynight')) });
+const caught = (n, cond, key) => ({ t: 'did', e: 'catch', n, if: cond, key: 'catch.' + (key || (cond.park ? 'park' : cond.star ? 'star' : cond.wet ? 'wet' : 'anynight')) });
+// Press the stamp at this very stand (data/stamps.js).
+const stamp = (id) => ({ t: 'did', e: 'stamp', n: 1, id, key: 'stamp' });
 // Go there ({ store | zone | mark }), maybe on a condition ({ night, by: 0 = on foot }).
 const go = (to, cond = null, key = null) => ({ t: 'did', e: 'at', n: 1, to, ...(cond ? { if: cond } : {}), key: 'at.' + (key || (to.mark || 'place')) });
 export const FIRST = [
@@ -123,6 +125,65 @@ export const FIRST = [
   step('n-popup', '양하린', 'Yang Harin', 23, 'f', 39, { at: 'A-5' }, { model: 'hoodie-orange' }, { t: 'with', w: 'shop' }),
   step('n-nurse', '손미래', 'Son Mirae', 32, 'f', 39, { at: 'J-1' }, { model: 'shirt-white' }, did('workout', 3), { t: 'visit', s: 'onsaem-jjimjil' }),
   step('n-greeter', '금보라', 'Geum Bora', 26, 'f', 40, { at: 'A-1' }, { model: 'jacket-indigo' }, did('checkin'), { t: 'highfive', n: 3 }, { t: 'with', w: 'emote', n: 5 }, { t: 'talk', n: 5 }),
+  // ── Levels 41 to 60: 50 people in six rounds. Easy things with a condition
+  // (rain or snow, night), far places, and favours that take days (Yozi
+  // 2026-12-17: "조건이 있지만 쉬운 건 중간 레벨", "양이 많아도 된다").
+  // 14. Weather and hours (Lv 41~44)
+  step('n-rainwalk', '우상진', 'U Sangjin', 38, 'm', 41, { at: 'B-1' }, { model: 'suit-navy' }, go({ zone: 'B-2' }, { wet: true }, 'wet')),
+  step('n-snowfish', '갈태식', 'Gal Taesik', 62, 'm', 41, { at: 'K-1', by: 'yeouido-hangang' }, { model: 'vest-fishing' }, caught(5, { wet: true }, 'wet'), did('sell')),
+  step('n-nightrun', '여민정', 'Yeo Minjeong', 29, 'f', 42, { at: 'K-1' }, { model: 'track-blue' }, go({ zone: 'K-2' }, { night: true }, 'night'), go({ store: 'yeouido-hangang' }, { night: true }, 'night'), did('workout', 3)),
+  step('n-dusk', '옥분이', 'Ok Buni', 80, 'f', 42, { at: 'A-7' }, { model: 'vest-padded' }, go({ store: 'ttukseom-hangang' }, { night: true }, 'night')),
+  step('n-nightmarket', '강태윤', 'Kang Taeyun', 27, 'm', 42, { at: 'G-2' }, { model: 'hoodie-black' }, { t: 'eat', n: 3 }, go({ zone: 'G-2' }, { night: true }, 'night')),
+  step('n-rainbusk', '한소리', 'Han Sori', 24, 'f', 43, { at: 'E-1' }, { model: 'jacket-black' }, did('busk'), go({ zone: 'E-2' }, { wet: true }, 'wet')),
+  step('n-neon', '배진우', 'Bae Jinu', 33, 'm', 43, { at: 'G-1' }, { model: 'jacket-indigo', head: 'cap-black' }, go({ zone: 'G-1' }, { night: true }, 'night'), go({ zone: 'G-3' }, { night: true }, 'night'), go({ zone: 'B-2' }, { night: true }, 'night'), go({ zone: 'B-1' }, { night: true }, 'night')),
+  step('n-tower', '신가은', 'Sin Gaeun', 31, 'f', 43, { at: 'K-1' }, { model: 'jacket-cocoa' }, { t: 'visit', s: 'sky63-deck' }, { t: 'visit', s: 'modu-sky' }, { t: 'visit', s: 'namsan-deck' }),
+  step('n-wetcafe', '류다온', 'Ryu Daon', 26, 'f', 44, { at: 'A-2' }, { model: 'knit-cream' }, go({ zone: 'A-7' }, { wet: true }, 'wet'), { t: 'bring', k: 'coffee' }),
+  step('n-clock', '곽정남', 'Kwak Jeongnam', 73, 'm', 44, { at: 'B-4' }, { model: 'cardigan-brown', face: 'glasses-gold' }, go({ zone: 'B-4' }, { night: true }, 'night'), did('dal'), did('boattaxi', 2), caught(3, { night: true })),
+  // 15. Han River fishing (Lv 45~47)
+  step('n-five', '어영수', 'Eo Yeongsu', 65, 'm', 45, { at: 'A-7', by: 'ttukseom-hangang' }, { model: 'vest-fishing', head: 'cap-black' }, caught(10, { park: 'mangwon-hangang' }), caught(10, { park: 'banpo-hangang' }), caught(10, { park: 'jamwon-hangang' }), caught(10, { park: 'yeouido-hangang' })),
+  step('n-star2', '방소희', 'Bang Sohui', 34, 'f', 45, { at: 'E-3', by: 'mangwon-hangang' }, { model: 'hoodie-wine' }, caught(5, { star: 2 })),
+  step('n-bulk', '지동원', 'Ji Dongwon', 48, 'm', 45, { at: 'K-1', by: 'yeouido-hangang' }, { model: 'jacket-olive' }, { t: 'fish', n: 30 }, did('sell', 3)),
+  step('n-nightstar', '탁보름', 'Tak Boreum', 41, 'f', 46, { at: 'J-1', by: 'jamwon-hangang' }, { model: 'jacket-black' }, caught(20, { night: true }), caught(3, { star: 2, night: true }, 'starnight')),
+  step('n-wetfish', '모상구', 'Mo Sanggu', 69, 'm', 46, { at: 'J-1', by: 'banpo-hangang' }, { model: 'vest-fishing' }, caught(10, { wet: true }, 'wet')),
+  step('n-cookfish', '진미숙', 'Jin Misuk', 53, 'f', 46, { at: 'A-7', by: 'ttukseom-hangang' }, { model: 'knit-grey' }, { t: 'with', w: 'fish', n: 20 }, { t: 'cook', n: 3 }, { t: 'eat', n: 2 }),
+  step('n-three', '황금복', 'Hwang Geumbok', 71, 'm', 47, { at: 'K-1', by: 'yeouido-hangang' }, { model: 'vest-fishing', face: 'glasses' }, caught(1, { star: 3 })),
+  step('n-club', '남다정', 'Nam Dajeong', 36, 'f', 47, { at: 'E-3', by: 'mangwon-hangang' }, { model: 'track-blue' }, caught(10, { star: 2 }), did('sell', 5)),
+  // 16. Gates, hills and far places (Lv 48~51)
+  step('n-gates', '성기택', 'Seong Gitaek', 59, 'm', 48, { at: 'G-1' }, { model: 'jacket-olive', head: 'cap-black' }, stamp('heunginjimun'), stamp('igansumun'), stamp('sungnyemun')),
+  step('n-namsan', '차유리', 'Cha Yuri', 28, 'f', 48, { at: 'G-2' }, { model: 'hoodie-orange' }, { t: 'visit', s: 'namsan-sky-cable' }, stamp('namsan')),
+  step('n-wallguide', '민병호', 'Min Byeongho', 64, 'm', 48, { at: 'G-1' }, { model: 'vest-padded', face: 'glasses' }, stamp('ddp'), go({ zone: 'B-4' }, { by: 0 }, 'walk')),
+  step('n-palace', '예서린', 'Ye Seorin', 44, 'f', 49, { at: 'B-1' }, { model: 'coat-camel' }, stamp('gyeongbokgung'), stamp('bukchon'), stamp('jongmyo'), did('hanbok')),
+  step('n-temple', '도현승', 'Do Hyeonseung', 52, 'm', 49, { at: 'J-1' }, { model: 'knit-navy' }, stamp('bongeunsa'), { t: 'visit', s: 'bongeunsa-daeungjeon' }),
+  step('n-botanic', '마초록', 'Ma Chorok', 30, 'f', 50, { at: 'K-1', by: 'info-magok' }, { model: 'cardigan-brown' }, stamp('botanic'), { t: 'visit', s: 'seoul-botanic-greenhouse' }, { t: 'visit', s: 'botanic-cactus-house' }),
+  step('n-zoo', '피준호', 'Pi Junho', 12, 'm', 50, { at: 'H-1' }, null, stamp('grand-park'), { t: 'pet', n: 10 }),
+  step('n-hike', '봉순애', 'Bong Sunae', 67, 'f', 51, { at: 'B-1' }, { model: 'track-blue', head: 'cap-black' }, go({ store: 'info-bukhansan' })),
+  // 17. Things that take days (Lv 52~54)
+  step('n-wordmaster', '설하준', 'Seol Hajun', 45, 'm', 52, { at: 'D-1' }, { model: 'suit-navy', face: 'glasses-black' }, did('word', 60)),
+  step('n-farmer', '육덕희', 'Yuk Deokhui', 70, 'f', 52, { at: 'C-1', near: 'farm' }, { model: 'vest-padded' }, did('plant', 10), did('water', 30), did('harvest', 20)),
+  step('n-attend', '추민서', 'Chu Minseo', 21, 'f', 52, { at: 'A-1' }, { model: 'hoodie-orange' }, did('checkin', 3), did('meet', 5)),
+  step('n-saver', '금동수', 'Geum Dongsu', 56, 'm', 53, { at: 'J-1' }, { model: 'suit-navy' }, did('deposit', 3), did('invest', 5)),
+  step('n-shift', '석나윤', 'Seok Nayun', 23, 'f', 53, { at: 'A-6' }, { model: 'jacket-black' }, did('job', 15), did('delivery', 30)),
+  step('n-daily', '편도훈', 'Pyeon Dohun', 39, 'm', 53, { at: 'E-2' }, { model: 'knit-navy' }, did('meet', 9)),
+  step('n-regular', '엄지안', 'Eom Jian', 35, 'f', 54, { at: 'A-2' }, { model: 'cardigan-brown' }, { t: 'eat', n: 5 }, { t: 'bring', k: 'coffee' }, { t: 'cook', n: 5 }, did('job', 10)),
+  step('n-hello', '길만석', 'Gil Manseok', 75, 'm', 54, { at: 'B-2' }, { model: 'coat-charcoal' }, { t: 'talk', n: 30 }),
+  // 18. Collecting (Lv 55~57)
+  step('n-foodie', '소은채', 'So Eunchae', 25, 'f', 55, { at: 'E-3' }, { model: 'hoodie-wine' }, { t: 'did', e: 'food', n: 10, if: { fresh: true }, key: 'food.fresh' }),
+  step('n-stamper', '변규현', 'Byeon Gyuhyeon', 61, 'm', 55, { at: 'G-3' }, { model: 'coat-charcoal', face: 'glasses' }, stamp('museum'), stamp('war-memorial'), stamp('myeongdong-cathedral'), stamp('seoul-dal')),
+  step('n-catcher', '제갈순', 'Jegal Sun', 58, 'f', 56, { at: 'A-7', by: 'ttukseom-hangang' }, { model: 'vest-padded' }, { t: 'fish', n: 50 }, did('sell', 10)),
+  step('n-furn', '원태리', 'Won Taeri', 32, 'f', 56, { at: 'B-5' }, { model: 'shirt-denim' }, did('furnish', 15), did('potato', 3)),
+  step('n-snap', '맹서후', 'Maeng Seohu', 20, 'm', 56, { at: 'E-1' }, { model: 'hoodie-black' }, did('photo', 5), did('sing', 5)),
+  step('n-markets', '구판례', 'Gu Pallye', 77, 'f', 57, { at: 'E-3' }, { model: 'vest-padded' }, stamp('mangwon-market'), stamp('dongmyo-market'), did('potato')),
+  step('n-river', '하윤슬', 'Ha Yunseul', 27, 'f', 57, { at: 'K-1' }, { model: 'track-blue' }, stamp('hangang'), stamp('banpo-jamwon'), stamp('yeouido'), stamp('mangwon-pier')),
+  step('n-west', '탁현민', 'Tak Hyeonmin', 43, 'm', 57, { at: 'J-1' }, { model: 'jacket-indigo' }, stamp('konext'), stamp('another-dome')),
+  // 19. Body and stage (Lv 58~60)
+  step('n-trainer', '공다솜', 'Gong Dasom', 30, 'f', 58, { at: 'J-1' }, { model: 'track-blue' }, did('workout', 15)),
+  step('n-coach', '위성훈', 'Wi Seonghun', 50, 'm', 58, { at: 'F-1' }, { model: 'jacket-olive', head: 'cap-black' }, did('hoop', 5), did('bat', 30), did('bowl', 3)),
+  step('n-ice', '현아름', 'Hyeon Areum', 22, 'f', 58, { at: 'K-1', by: 'mokdong-ice-rink' }, { model: 'knit-cream' }, did('skate', 50)),
+  step('n-stage', '채도현', 'Chae Dohyeon', 28, 'm', 59, { at: 'E-1' }, { model: 'jacket-black' }, did('busk'), did('sing', 5), { t: 'dance' }, { t: 'emote', n: 10 }),
+  step('n-folkmaster', '함영달', 'Ham Yeongdal', 74, 'm', 59, { at: 'G-2' }, { model: 'coat-camel' }, did('folk', 6), did('hanbok')),
+  step('n-swim', '나수빈', 'Na Subin', 19, 'f', 59, { at: 'F-1' }, { model: 'hoodie-orange' }, { t: 'visit', s: 'olympic-park-pool' }, did('workout', 5)),
+  step('n-skynight', '옥하늘', 'Ok Haneul', 37, 'm', 60, { at: 'K-1' }, { model: 'jacket-cocoa' }, go({ zone: 'K-1' }, { night: true }, 'night'), did('dal')),
+  step('n-finale', '윤가람', 'Yun Garam', 27, 'f', 60, { at: 'A-1' }, { model: 'jacket-cocoa' }, did('checkin'), { t: 'highfive', n: 5 }, { t: 'talk', n: 20 }, go({ zone: 'A-1' }, { night: true }, 'night')),
 ];
 
 // Back with one more ask (「다시 만나면」): someone of the line above, once you

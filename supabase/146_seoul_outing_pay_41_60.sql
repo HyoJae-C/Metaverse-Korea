@@ -1,0 +1,93 @@
+-- 146: Seoul Outing (서울 나들이), Lv 41~60: the pay of the last 50 people, and
+-- more pay the higher the level (Yozi 2026-12-17: "금액도 레벨별로 차등").
+-- Run once, before the game with these people is live. Safe to run again.
+--
+-- 1) The rule 'first' may pay up to 135,000 at once (was 45,000): people of
+--    Lv 21~40 pay twice the old amount (60k..90k), Lv 41~60 three times
+--    (90k..135k). Its own day's most goes from 2,000,000 to 6,000,000 so the
+--    bigger pays don't run into it (it stays outside the day's total, 144).
+-- 2) 76 rows: 50 people and the third and fourth favours of those who ask
+--    three or four in a row ('<id>-s3', '<id>-s4').
+
+update public.reward_rules set op_max = 135000, day_max = 6000000,
+  what = 'Seoul Outing: 30k..135k a favour by level, each once per account, no daily limit'
+where r = 'first';
+
+insert into public.reward_once_ids (r, what, op_id) values
+  ('first', 'n-rainwalk', 'd3368e76-2a5c-48cf-9acf-b3cc8a0b9711'),
+  ('first', 'n-snowfish', '1d0fbc26-0ce0-499f-a25d-eace7e35b6aa'),
+  ('first', 'n-nightrun', 'eb3bce52-0adf-46db-8a40-b8e2729d840c'),
+  ('first', 'n-nightrun-s3', '9069bae9-0460-4fb0-a29c-5c997623a2ab'),
+  ('first', 'n-dusk', '8d935061-5c22-4a00-9214-b687d6956bdf'),
+  ('first', 'n-nightmarket', '32f838f6-7e3a-4be6-8271-c8c57a8e12d8'),
+  ('first', 'n-rainbusk', '35101b32-5a0a-475f-bace-daa882bb7c5d'),
+  ('first', 'n-neon', 'ac99d1f8-e23c-4a46-9ad5-d596d2f4d627'),
+  ('first', 'n-neon-s3', 'c35f5557-4006-400c-82de-f09ade0e4718'),
+  ('first', 'n-neon-s4', 'a267555c-d291-4284-8a33-319272762377'),
+  ('first', 'n-tower', '99ee0bf9-a696-4c9a-927a-86391af6bf11'),
+  ('first', 'n-tower-s3', '9ea9e4f5-7c72-49a5-baa4-8f30b6ffa4f3'),
+  ('first', 'n-wetcafe', '4d0e9a5a-1eaf-4096-b262-9d890a744d2e'),
+  ('first', 'n-clock', 'e2265320-9ead-43b5-9267-0a8baa2eb529'),
+  ('first', 'n-clock-s3', 'e12e4e73-f07e-4469-ba46-a019f63373a9'),
+  ('first', 'n-clock-s4', '74304e74-26a3-4a73-a23b-03ebba46428b'),
+  ('first', 'n-five', '9c0df458-d8a6-4f37-8231-9c3be62b1153'),
+  ('first', 'n-five-s3', 'b3cce698-7ab1-4876-9aa6-6b312a3163a8'),
+  ('first', 'n-five-s4', '92d4e69d-9815-4e46-92ad-cb13769c252f'),
+  ('first', 'n-star2', 'faf1045c-e482-46a7-9ae9-5a241ece379c'),
+  ('first', 'n-bulk', '40383e31-208b-443f-b243-b0a73e577b88'),
+  ('first', 'n-nightstar', 'b2bcae9a-76ab-47f8-b29d-ddb0925120c8'),
+  ('first', 'n-wetfish', '0a219431-5868-4f5f-aae6-77e9960da475'),
+  ('first', 'n-cookfish', '722de1bf-a28d-469f-ba46-8d787afabf97'),
+  ('first', 'n-cookfish-s3', '71008020-e433-4d84-b2a4-b0db4e62092e'),
+  ('first', 'n-three', '5cd05713-a626-46b6-82f6-7d915a4a0804'),
+  ('first', 'n-club', '48cba33b-f033-4d63-b2f7-6e1f6e5e2906'),
+  ('first', 'n-gates', '30d4f374-f4c7-4fe2-aa12-d48876ff781e'),
+  ('first', 'n-gates-s3', 'f76e221e-be6c-408c-a231-69ac0a177938'),
+  ('first', 'n-namsan', '62f2575d-f4e6-4978-828f-fd99b644422f'),
+  ('first', 'n-wallguide', '48e3dde0-ac81-4ffc-8aee-b383fec6594f'),
+  ('first', 'n-palace', 'a41a8e5e-0a82-4f18-9ac5-c61042617c26'),
+  ('first', 'n-palace-s3', 'abe933f9-c84f-4a52-8284-ea82ae5bf87c'),
+  ('first', 'n-palace-s4', '8af133fe-dab2-4fd6-8a22-a89a22c2da0a'),
+  ('first', 'n-temple', 'fd1adfc2-90a3-41c5-a255-2d6cb66fc599'),
+  ('first', 'n-botanic', 'b60d1e5c-463a-4f3b-b224-cbd712bdc03e'),
+  ('first', 'n-botanic-s3', 'f531e0f0-4091-4394-ba24-7ec926abea7e'),
+  ('first', 'n-zoo', '409c8a16-0ea5-4c16-a20c-f3551afa043f'),
+  ('first', 'n-hike', '430cee2a-a4a2-4f21-9260-1501a60507d2'),
+  ('first', 'n-wordmaster', 'aa10fcd3-b04b-43d4-8224-5c0fb6e09b9c'),
+  ('first', 'n-farmer', '3fdd82bd-3014-4bf5-a27b-b593be78c262'),
+  ('first', 'n-farmer-s3', '841d0b9d-b6a7-495d-aa15-e76f12135cf7'),
+  ('first', 'n-attend', '6cf3d72e-1e38-40e3-aa96-26e93aa1ebb3'),
+  ('first', 'n-saver', 'e91d90d4-4656-41f0-822b-9ebf32e2a7b5'),
+  ('first', 'n-shift', 'b0f2b98e-f884-4915-9a87-14a8ce5fead3'),
+  ('first', 'n-daily', 'adb56011-1cf9-4d56-8a73-fdc3fe0583c1'),
+  ('first', 'n-regular', 'b87c68d6-cee8-4249-9298-66a7d2fd66bf'),
+  ('first', 'n-regular-s3', '8fea34f0-3431-4543-aa51-368c1eac9665'),
+  ('first', 'n-regular-s4', 'd6e534ed-7e9d-40dd-a2b1-fcf7b299fc79'),
+  ('first', 'n-hello', '9430d4e7-4a29-4484-b24c-3259e2c62346'),
+  ('first', 'n-foodie', '32075db3-f439-4399-9229-92ba26a32681'),
+  ('first', 'n-stamper', 'a04b1b8a-ac1f-4636-8a71-494e568153b1'),
+  ('first', 'n-stamper-s3', '674b6d09-46f3-46dd-b25b-2652baae4b31'),
+  ('first', 'n-stamper-s4', 'ae466d06-ccbd-48c6-ba8e-8eaf46264d48'),
+  ('first', 'n-catcher', '585f8c00-9644-4288-9214-83427affa91e'),
+  ('first', 'n-furn', '5d5886f8-8671-4d66-8af8-655a92745fef'),
+  ('first', 'n-snap', '108c0a43-0c72-41c6-b283-29d95e10f331'),
+  ('first', 'n-markets', '05467305-3e33-4d65-92ee-c6725224f5d7'),
+  ('first', 'n-markets-s3', '3abe3f03-a41e-42a4-8ae9-89fdb6cfced2'),
+  ('first', 'n-river', '16780baf-ccd0-48ae-8ac1-c483f6fa5f2d'),
+  ('first', 'n-river-s3', '559251ee-1abf-4bf7-b288-f07642a5991e'),
+  ('first', 'n-river-s4', '508751e7-b491-4d92-ba2b-ff43361725e2'),
+  ('first', 'n-west', '3357dfa5-02e5-4ab4-8a91-49e962292d4d'),
+  ('first', 'n-trainer', 'c9b064bf-d2cf-483a-82e3-4469c29ac8ac'),
+  ('first', 'n-coach', 'e609b01a-d00f-42bb-8ab0-e76f26a4a717'),
+  ('first', 'n-coach-s3', '25019fa5-5e0e-4077-823f-b8289a823b00'),
+  ('first', 'n-ice', 'bb220000-5c25-408e-9ad6-59a64e4badb4'),
+  ('first', 'n-stage', 'f2ac24fb-32ae-49b8-a2d7-58ec0a2a2a85'),
+  ('first', 'n-stage-s3', 'f14bf298-f4e2-43f4-aa2b-cfe91ee77c42'),
+  ('first', 'n-stage-s4', '844df299-6a75-49ae-b255-189afa01e19a'),
+  ('first', 'n-folkmaster', '38fbf2a1-bed7-4286-9ac0-d49262391cb1'),
+  ('first', 'n-swim', '30a5fcbc-807a-4de1-b224-2ee75e966678'),
+  ('first', 'n-skynight', 'a58d2d8c-4066-4d6c-a2f2-8ad7e672d9fd'),
+  ('first', 'n-finale', 'bbd78e5e-ee56-4def-9a22-8a634a75bf8b'),
+  ('first', 'n-finale-s3', '60f24bbd-a827-4eb5-b293-29d9068e3f03'),
+  ('first', 'n-finale-s4', '65fd4bc4-bec5-484f-9a30-68c24a6956f5')
+on conflict (op_id) do nothing;

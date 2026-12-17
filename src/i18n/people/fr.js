@@ -1249,4 +1249,12 @@ export default {
   'people.task.at.walk': 'Marche jusqu\'à {place} (sans vélo ni taxi)',
   'people.task.at.deerpen': 'Va voir les cerfs de Seoul Forest',
   'people.task.at.hill': 'Monte sur Soft Cone Hill à Seoul Forest',
+  'people.task.stamp': 'Tamponne à {place}',
+  'people.task.food.fresh': 'Achète {n} plats que tu n\'as jamais goûtés',
+  'people.task.catch.wet': 'Pêche {n} poissons sous la pluie ou la neige',
+  'people.task.at.wet': 'Va à {place} sous la pluie ou la neige',
+  'people.task.did.checkin.n': 'Fais le 📅 pointage {n} jours',
+  'people.task.did.meet.n': 'Rencontre {n} personnes du jour et écoute leur demande',
+  'people.task.did.deposit.n': 'Fais {n} dépôts à la banque',
+  'people.task.did.potato.n': 'Achète {n} choses au Potato Market de Dongmyo',
 };
