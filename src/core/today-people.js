@@ -21,10 +21,11 @@ export const NEAR_M = 400; // a favour's place is near within this of where they
 export const NEAR_WATER_M = 700; // (fishing is a trip to the river anyway)
 export const FAR_PAY = 5000; // more for a favour over twice as far as near (inside PEOPLE_PAY)
 export const EXPENSE_MAX = 20000; // the most a favour's cost is given back
-// Seoul Outing by level (Yozi 2026-12-17: "금액도 레벨별로 차등"): people of
-// Lv 21~40 pay 1.5 times, Lv 41~60 twice (the server's rule 'first' allows
+// Seoul Outing by level (Yozi 2026-12-17: "금액도 레벨별로 차등", then "돈이
+// 조금 여유 있게": enough for clothes on the way and a bigger home): people of
+// Lv 21~40 pay twice, Lv 41~60 three times (the server's rule 'first' allows
 // up to PEOPLE_PAY times the most, supabase/146).
-export const STORY_PAY = [[41, 2], [21, 1.5]];
+export const STORY_PAY = [[41, 3], [21, 2]];
 export const storyPay = (s) => (s?.first ? STORY_PAY.find(([lv]) => s.lv >= lv)?.[1] || 1 : 1);
 export const PEOPLE_PAY_MIN = 30000; // two easy favours (payFor below)
 const KEY = 'mk.people';
