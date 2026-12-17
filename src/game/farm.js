@@ -261,7 +261,7 @@ export function createFarm(game) {
 
   // My farm as the keeper last said, and how far its clock is from mine.
   let beds = Array.from({ length: n }, () => null), barn = {}, seeds = {}, crops = null, skew = 0, known = false, problem = null;
-  let ploughed = new Set(), hands = false; // tilled empty beds; the server has the hoe and weeds (152)
+  let ploughed = new Set(), hands = false; // tilled empty beds; the server has the hoe and weeds (153)
   let busy = false, askedAt = -Infinity, drawn = '';
   const now = () => Date.now() + skew;
   const crop = (id) => { const c = cropById(id); return c && crops?.[id] ? { ...c, ...crops[id] } : c; };

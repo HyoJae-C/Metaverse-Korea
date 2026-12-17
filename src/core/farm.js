@@ -22,7 +22,7 @@
 //   'rare'  not sold (napa cabbage, ginseng): to be found some rare way
 //           later; until then nobody has them
 //
-// By hand (Yozi 2026-12-17, supabase/152_farm_care.sql): an empty bed can
+// By hand (Yozi 2026-12-17, supabase/153_farm_care.sql): an empty bed can
 // be tilled with the hoe; while a crop grows, weeds come up on some days
 // (the server decides which) and can be pulled. A crop that was tilled,
 // fresh and kept free of weeds is cared for ("정성") and sells for its fresh

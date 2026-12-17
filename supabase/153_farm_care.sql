@@ -1,4 +1,4 @@
--- 152: the weekend farm by hand (Yozi 2026-12-17: "밭을 갈거나 하는 걸로
+-- 153: the weekend farm by hand (Yozi 2026-12-17: "밭을 갈거나 하는 걸로
 -- 재밌게, 대신 보상을 조금 더", the bonus 1.25×).
 --   Till: an empty bed can be tilled with the hoe (farm_till). Planting in
 --     tilled soil marks the crop tilled; the soil is used up by the crop, so

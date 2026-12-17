@@ -162,7 +162,7 @@ export class SupabaseFarm {
     const crops = crops0();
     for (const [id, c] of Object.entries(d.crops || {})) if (crops[id]) crops[id] = { from: c.from || crops[id].from, grow: Number(c.grow) || crops[id].grow, seed: c.seed * f, sell: c.sell * f, fresh: (Number(c.fresh) || Math.round(c.sell * (Number(d.fresh) || 1.5))) * f };
     for (const [id, c] of Object.entries(d.crops || {})) if (crops[id]) crops[id].care = (Number(c.care) || careOf(crops[id].fresh / f)) * f;
-    return { now: Number(d.now) || Date.now(), beds, soil: Array.isArray(d.soil) ? d.soil.map(Number) : null, barn: { ...(d.barn || {}) }, seeds: { ...(d.seeds || {}) }, crops }; // (soil null: the server has no hoe yet, 152_farm_care.sql)
+    return { now: Number(d.now) || Date.now(), beds, soil: Array.isArray(d.soil) ? d.soil.map(Number) : null, barn: { ...(d.barn || {}) }, seeds: { ...(d.seeds || {}) }, crops }; // (soil null: the server has no hoe yet, 153_farm_care.sql)
   }
   async plant({ requestId, bed, crop, price }, note) {
     if (!cropById(crop)) return { error: 'crop' };

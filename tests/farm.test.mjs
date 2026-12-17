@@ -269,7 +269,7 @@ test('the seed shop (made up, marked so) stands on Jongno\'s kerb by Heunginjimu
   assert.ok(euljiro.pois.some((p) => p.name?.ko === '동대문 종묘상'), 'on the map by name');
 });
 
-// ---------- By hand: the hoe, the weeds, care (Yozi 2026-12-17, 152_farm_care.sql) ----------
+// ---------- By hand: the hoe, the weeds, care (Yozi 2026-12-17, 153_farm_care.sql) ----------
 test('a crop grown with care sells for fresh × 1.25, to the hundred (Yozi 2026-12-17)', () => {
   assert.equal(CARE, 1.25);
   assert.deepEqual(CROPS.map((c) => c.care), [5600, 12500, 19800, 27500, 37500, 46900, 56900, 69000, 93800, 159400, 225000, 356300]);
@@ -332,8 +332,8 @@ test('the local keeper by hand: till, plant, weed, water and pick with care', as
   assert.deepEqual(await farm.sell({ requestId: 's' }, null), { paid: 27500, sold: 1 });
 });
 
-test('the server has the hoe, the weeds and the care price (supabase/152_farm_care.sql)', () => {
-  const sql = readFileSync(new URL('../supabase/152_farm_care.sql', import.meta.url), 'utf8');
+test('the server has the hoe, the weeds and the care price (supabase/153_farm_care.sql)', () => {
+  const sql = readFileSync(new URL('../supabase/153_farm_care.sql', import.meta.url), 'utf8');
   assert.ok(sql.includes('coalesce(fresh_sell, sell) * 1.25 / 100) * 100'), 'care = fresh × 1.25 to the hundred');
   assert.ok(sql.includes('when h % 3 = 0 then 1 + (h / 3) % 3'), 'one day in three, 1 to 3 weeds');
   assert.ok(sql.includes('v_care := v_fresh and b.tilled and b.weeds_pulled >='), 'the server decides care');
