@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { OUTFITS, outfitsFor } from '../src/core/today-people.js';
+import { AGAIN } from '../src/core/first-steps.js';
 import { AGES, CLAIMS_PER_DAY, EXPENSE_MAX, FAMOUS, FIRST, FIRST_OPEN, GIVEN, fixedPeople, PEOPLE_PAY, PEOPLE_PAY_MIN, PEOPLE_PER_DAY, STORIES, SURNAMES, TodayPeople, nameFor, payFor, peopleFor, taskNeed } from '../src/core/today-people.js';
 import { seededRandom } from '../src/core/geom.js';
 import { HAIR_STYLES, MODELS, PALETTES, sanitizeLook } from '../src/data/appearance.js';
@@ -88,17 +89,23 @@ test('every story has three favours and all its words (four languages; the rest 
   const SHOPS = new Set(JSON.parse(readFileSync(new URL('../public/regions/another-seoul/stores.json', import.meta.url), 'utf8')).stores.map((x) => x.id));
   assert.ok(new Set(FIRST.map((x) => x.at[0])).size >= 8, 'the story line leads all over Seoul, not only Seongsu');
   for (const s of FIRST) {
-    const asks = [s.tasks[0], ...(s.tasks2 ? [s.tasks2[0][0]] : [])];
-    for (const k of ['clue', 'trait', 'q', 'done', ...(s.tasks2 ? ['q2'] : [])]) for (const l of ['en', 'ko', 'ja', 'zh']) assert.ok(packs[l][`people.${s.id}.${k}`], `${l} ${s.id} ${k}`);
+    const asks = [s.tasks[0], ...(s.tasks2 ? [s.tasks2[0][0]] : []), ...(s.more || [])];
+    for (const k of ['clue', 'trait', 'q', 'done', ...(s.tasks2 ? ['q2'] : []), ...(s.more || []).map((_, i) => 'q' + (i + 3))]) for (const l of ['en', 'ko', 'ja', 'zh']) assert.ok(packs[l][`people.${s.id}.${k}`], `${l} ${s.id} ${k}`);
     for (const k of ['a0', 'r0', 'b0', 's0', 'f0', 'e0']) assert.ok(!packs.en[`people.${s.id}.${k}`], `${s.id} ${k}: nothing to pick in the story line`);
-    if (!s.in && !s.near) assert.match(packs.en[`people.${s.id}.clue`], /\{place\}/); // (in a shop or by a landmark: the clue names it)
+    if (!s.in && !s.near && !s.by) assert.match(packs.en[`people.${s.id}.clue`], /\{place\}/); // (in a shop or by a landmark: the clue names it)
     assert.ok(REAL_ZONES.includes(s.at), s.id); // (a meeting zone of the map)
     if (s.at2) assert.ok(REAL_ZONES.includes(s.at2), s.id);
     if (s.in) assert.ok(SHOPS.has(s.in), `${s.id} waits in a real shop`);
-    assert.ok(s.plain && s.lv >= 1 && s.lv <= 20, s.id);
+    assert.ok(s.plain && s.lv >= 1 && s.lv <= 40, s.id);
+    if (s.by) assert.ok(SHOPS.has(s.by), `${s.id} waits by a real place`);
     for (const task of asks) {
       if (task.s) assert.ok(SHOPS.has(task.s), `${s.id} ${task.s}`);
-      const key = task.t === 'did' ? 'people.task.did.' + task.e : task.t === 'bring' ? 'people.task.bring.' + task.k : task.t === 'visit' ? 'people.task.visit.' + (task.s ? 'store' : task.c) : task.t === 'with' ? 'people.task.with.' + task.w : 'people.task.' + task.t;
+      if (task.to?.store) assert.ok(SHOPS.has(task.to.store), `${s.id} ${task.to.store}`);
+      if (task.to?.zone) assert.ok(REAL_ZONES.includes(task.to.zone), `${s.id} ${task.to.zone}`);
+      if (task.if?.park) assert.ok(SHOPS.has(task.if.park), `${s.id} ${task.if.park}`);
+      const base = task.key ? 'people.task.' + task.key : task.t === 'did' ? 'people.task.did.' + task.e : task.t === 'bring' ? 'people.task.bring.' + task.k : task.t === 'visit' ? 'people.task.visit.' + (task.s ? 'store' : task.c) : task.t === 'with' ? 'people.task.with.' + task.w : 'people.task.' + task.t;
+      const key = !task.key && task.n > 1 && packs.en[base + '.n'] ? base + '.n' : base;
+      if (task.n > 1) assert.match(packs.en[key], /\{n\}/, `${key} says how many`);
       for (const l of ['en', 'ko', 'ja', 'zh']) assert.ok(packs[l][key], `${l} ${key}`);
     }
   }
@@ -108,11 +115,11 @@ test('every story has three favours and all its words (four languages; the rest 
   // other languages have all the words around a story, and a story either
   // whole or not at all (it then reads in English).
   const FULL = ['en', 'ko', 'ja', 'zh'];
-  const storyOfKey = (k) => [...STORIES, ...FIRST].find((s) => k.startsWith(`people.${s.id}.`))?.id;
+  const storyOfKey = (k) => [...STORIES, ...FIRST, ...AGAIN].find((s) => k.startsWith(`people.${s.id}.`))?.id;
   for (const l of LANGS) {
     const mine = Object.keys(packs[l]), told = new Set(mine.map(storyOfKey).filter(Boolean));
     for (const k of mine) assert.ok(k in packs.en, `${l} ${k} is not in English`);
-    if (FULL.includes(l)) assert.equal(told.size, STORIES.length + FIRST.length, `${l} has every story`);
+    if (FULL.includes(l)) assert.equal(told.size, STORIES.length + FIRST.length + AGAIN.length, `${l} has every story`);
     for (const k of keys) {
       const id = storyOfKey(k);
       if (id && !told.has(id)) continue;
@@ -227,10 +234,10 @@ test('nobody is lost to the calendar: an unfinished person stays, a finished one
 
 test('the same person always: a fixed name, age and look for each story, no name twice', () => {
   const all = fixedPeople();
-  assert.equal(all.size, STORIES.length + FIRST.length);
-  assert.equal(new Set([...all.values()].map((p) => p.name)).size, all.size - 1, 'only the square guide comes twice (the story line\'s last ask)');
+  assert.equal(all.size, STORIES.length + FIRST.length + AGAIN.length);
+  assert.equal(new Set([...all.values()].map((p) => p.name)).size, all.size - 1 - AGAIN.length, 'only the square guide and those who come back (AGAIN) are there twice');
   for (const [id, p] of all) {
-    const s = [...STORIES, ...FIRST].find((x) => x.id === id);
+    const s = [...STORIES, ...FIRST, ...AGAIN].find((x) => x.id === id);
     assert.ok(!FAMOUS.has(p.name), p.name);
     if (!s.name) assert.ok(GIVEN[s.who[0]][p.g][p.name.slice(1)], `${id}: a name of their age`); // (the story line's people have their own names)
     if (!s.age) assert.ok(p.age >= AGES[s.who[0]][0] && p.age <= AGES[s.who[0]][1]);
@@ -297,9 +304,73 @@ test('Seoul Outing: the same order for everyone, one after another, nothing to p
   assert.ok(q.people.some((x) => x.story === back[2].story), 'still there the next day while the ask is open');
   q.greet(back[2].story);
   assert.ok(q.finish(q.people.find((x) => x.story === FIRST[again].id).i, 0) > 0);
-  assert.deepEqual(q.firstCount(), [FIRST.length, FIRST.length]);
-  day = '2026-12-25';
-  assert.equal(firsts().length, 0, 'all met: only today\'s people');
+  assert.deepEqual(q.firstCount(), [again + 1, FIRST.length]);
+  assert.deepEqual(firsts().filter((x) => !q.done(x.i)).map((x) => x.story), [FIRST[again + 1].id, FIRST[again + 2].id], 'the line goes on past Lv 20');
+});
+
+test('Seoul Outing: some ask three or four in a row (each paid), some come back at a higher level, some send you somewhere', async () => {
+  const st = store(), w = wallet();
+  const at = (id) => FIRST.findIndex((f) => f.id === id);
+  st.setItem('mk.people', JSON.stringify({ v: 2, seed: 't', day: null, round: 0, q: STORIES.map((x) => x.id), f: at('n-angler'), open: [], due: [], on: 1, got: [], fv: 2 }));
+  let day = '2026-12-17';
+  const q = new TodayPeople(w, ZONES.concat(['A-5', 'A-6']), () => day, st, null);
+  let lv = 30;
+  q.level = () => lv;
+  q.sync();
+  const man = () => q.people.find((x) => x.story === 'n-angler');
+  assert.equal(q.steps(man().i), 3);
+  // 1: ten at Ttukseom (elsewhere doesn't count)
+  assert.equal(q.answer(man().i, 0).if.park, 'ttukseom-hangang');
+  for (let k = 0; k < 10; k++) q.record('catch', null, 'carp', { park: 'banpo-hangang', star: 1, night: false });
+  assert.equal(q.ready(man().i), false);
+  for (let k = 0; k < 10; k++) q.record('catch', null, 'carp', { park: 'ttukseom-hangang', star: 1, night: false });
+  assert.ok(q.ready(man().i));
+  // 2: a two-star one
+  assert.equal(q.answer2(man().i, 0).if.star, 2);
+  q.record('catch', null, 'carp', { park: null, star: 1, night: false });
+  assert.equal(q.ready(man().i), false);
+  q.record('catch', null, 'eel', { park: null, star: 3, night: true });
+  assert.ok(q.ready(man().i));
+  // 3: the chain's third is asked on the spot, and the second is paid there
+  assert.ok(q.more(man().i));
+  assert.equal(q.finish(man().i, 0), 0, 'not finished while there is more to ask');
+  const r = q.next(man().i);
+  assert.equal(r.task.e, 'sell');
+  assert.ok(r.coins > 0);
+  assert.deepEqual(w.ops.at(-1), { r: 'first', once: 'people:first:n-angler' });
+  assert.equal(q.step(man().i), 3);
+  assert.equal(q.ready(man().i), false);
+  q.record('sell');
+  assert.ok(q.finish(man().i, 0) > 0);
+  assert.deepEqual(w.ops.at(-1), { r: 'first', once: 'people:first:n-angler:3' });
+  // Back at Lv 45 with one more ask, paid under their own id.
+  assert.ok(!q.people.some((x) => x.story === 'n-angler-2'), 'not before their level');
+  lv = 45;
+  q.sync();
+  assert.ok(!q.people.some((x) => x.story === 'n-angler-2'), 'not while they still stand there, thanked');
+  day = '2026-12-18';
+  q.sync();
+  const back = q.people.find((x) => x.story === 'n-angler-2');
+  assert.ok(back, 'back at Lv 45');
+  assert.equal(back.name, fixedPeople().get('n-angler').name);
+  assert.equal(q.answer(back.i, 0).if.star, 3);
+  q.record('catch', null, 'eel', { park: null, star: 3, night: false });
+  assert.ok(q.finish(back.i, 0) > 0);
+  assert.deepEqual(w.ops.at(-1), { r: 'first', once: 'people:first:n-angler-2' });
+  day = '2026-12-19';
+  q.sync();
+  assert.ok(!q.people.some((x) => x.story === 'n-angler-2'), 'once only');
+  // "Come here at night": only their own arrival counts.
+  const moon = FIRST.find((f) => f.id === 'n-moon');
+  assert.deepEqual(moon.tasks[0].if, { night: true });
+  // Every chain step and every return has its words.
+  const packs = Object.fromEntries(await Promise.all(['en', 'ko', 'ja', 'zh'].map(async (l) => [l, (await import(`../src/i18n/people/${l}.js`)).default])));
+  for (const a of AGAIN) {
+    assert.ok(FIRST.some((f) => f.id === a.base && f.lv < a.lv), a.id);
+    for (const l of ['en', 'ko', 'ja', 'zh']) for (const k of ['q', 'done']) assert.ok(packs[l][`people.${a.id}.${k}`], `${l} ${a.id} ${k}`);
+  }
+  const counts = FIRST.filter((f) => f.lv > 20).map((f) => 1 + (f.tasks2 ? 1 : 0) + (f.more?.length || 0));
+  for (const n of [1, 2, 3, 4]) assert.ok(counts.filter((c) => c === n).length >= 5, `people who ask ${n} (Yozi: mix them)`);
 });
 
 test('Seoul Outing: from Lv 5 a person asks only at their level; with no level server nobody is held back', () => {

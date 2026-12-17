@@ -260,7 +260,7 @@ export function createArcade(game) {
         ui = new BattingUI({
           root: $('batting-panel'), store: localStorage,
           onResult: (r) => {
-            if (r === 'homerun' || r === 'hit') sfx.tock(1, r === 'homerun' ? 1200 : 900);
+            if (r === 'homerun' || r === 'hit') { sfx.tock(1, r === 'homerun' ? 1200 : 900); did('bat'); }
             if (r === 'homerun') game.me.play('cheer');
           },
         });
@@ -288,7 +288,7 @@ export function createArcade(game) {
           climbView = createClimbView(game, () => climbWall);
           ui = new ClimbUI({ root: $('climb-panel'), store: localStorage, view: climbView, onTop: () => game.me.play('cheer'), onFall: () => sfx.tock(0.6, 300) });
         }
-        else ui = new AimUI({ root: $('aim-panel'), store: localStorage, onHit: () => sfx.tock(0.5, 1400) });
+        else ui = new AimUI({ root: $('aim-panel'), store: localStorage, onDone: () => did('aim'), onHit: () => sfx.tock(0.5, 1400) });
       } else if (kind === 'gallery') {
         const { GalleryUI } = await import('../ui/gallery-ui.js');
         ui = new GalleryUI({

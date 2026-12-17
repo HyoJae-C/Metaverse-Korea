@@ -10,7 +10,7 @@
 // missions). No wrong answers. No DOM, so it can be unit-tested; the words
 // are in i18n/people/<lang>.js, the street side is game/today-people.js.
 import { seededRandom } from './geom.js';
-import { FIRST } from './first-steps.js';
+import { AGAIN, FIRST } from './first-steps.js';
 export { FIRST };
 
 // Three a day, each a bit of work (Yozi 2026-12-15: "a little harder, three
@@ -274,6 +274,8 @@ export function fixedPeople() {
     const look = { model: one(w.model), shirt: one(w.shirt) || 'cream', pants: one(w.pants), skin: one(SKIN), dye: one(w.dye), face: one(w.face), lip: one(w.lip), blush: one(w.blush), head: null, hair, hairStyle, ...s.wear };
     fixed.set(s.id, { story: s.id, name: nm.ko, roman: nm.roman, age, g, hairStyle, hair, look, first: !!s.first, plain: !!s.plain, lv: s.lv || 0 });
   }
+  // (back at a higher level with one more ask: the same person, core/first-steps.js AGAIN)
+  for (const a of AGAIN) if (fixed.has(a.base)) fixed.set(a.id, { ...fixed.get(a.base), story: a.id, base: a.base, lv: a.lv });
   return fixed;
 }
 // Where someone stands while they wait: a zone that fits them, not one
@@ -300,7 +302,8 @@ function standFor(s, r, zones, usedZones, far, crowd = usedZones) {
 export const FIRST_OPEN = 2; // of Seoul's first steps (core/first-steps.js) waiting at a time
 export const CLAIMS_PER_DAY = 6; // pays the guide hands over a day (the server's 'mission' rule)
 
-export const storyOf = (id) => STORIES.find((s) => s.id === id) || FIRST.find((s) => s.id === id);
+export const storyOf = (id) => STORIES.find((s) => s.id === id) || FIRST.find((s) => s.id === id) || AGAIN.find((s) => s.id === id);
+export const AGAIN_OPEN = 3; // of the story line's people back with one more ask, at a time
 export const taskOf = (p, answer) => storyOf(p.story)?.tasks[answer] || null;
 // The second favour: the first answer a decides the second question, and
 // answer b to that decides the favour.
@@ -376,11 +379,29 @@ export class TodayPeople {
   // comes as soon as one is finished (Yozi 2026-12-15: "no need for only
   // two a day"), at the end of the list so nobody's place in it moves.
   _firsts() {
-    const s = this.s, waiting = () => s.open.filter((e) => storyOf(e.id)?.first && e.st !== 2).length;
+    const s = this.s, waiting = () => s.open.filter((e) => storyOf(e.id)?.first && !storyOf(e.id).again && e.st !== 2).length;
     let n = 0;
     while (waiting() < FIRST_OPEN && s.f < FIRST.length) { this._letIn(FIRST[s.f++]); n++; }
     return n;
   }
+  // Someone of the story line you finished with comes back with one more
+  // ask once your level is theirs (AGAIN): up to AGAIN_OPEN at a time, and
+  // only while the game knows your level.
+  _agains() {
+    const lv = this.level?.(), s = this.s;
+    if (lv == null) return 0;
+    s.ag ||= [];
+    let n = 0;
+    for (const a of AGAIN) {
+      if (s.open.filter((e) => storyOf(e.id)?.again && e.st !== 2).length >= AGAIN_OPEN) break;
+      if (a.lv > lv || s.ag.includes(a.id) || s.open.some((e) => e.id === a.id || e.id === a.base)) continue;
+      if (FIRST.findIndex((f) => f.id === a.base) >= s.f) continue; // (not met yet)
+      this._letIn(a); n++;
+    }
+    return n;
+  }
+  // The game learnt your level (or it went up): who is back?
+  sync() { this._roll(); if (this._agains()) { this.list = null; this._write(); this._emit(); } }
   _roll() {
     const day = this.today();
     if (this.s.v !== 2 || !Array.isArray(this.s.open)) { this.s = this._fromDates(this.s, day); this.list = null; }
@@ -408,6 +429,7 @@ export class TodayPeople {
       const letIn = (story) => this._letIn(story);
       const count = (first) => s.open.filter((e) => !!storyOf(e.id)?.first === first).length;
       this._firsts();
+      this._agains();
       // The line: at first every story, shuffled for this player; a story
       // added to the game since goes to the front; when the line is empty a
       // new round starts, shuffled anew.
@@ -481,12 +503,30 @@ export class TodayPeople {
     return taskOf(this.people[i], a);
   }
   // The favour asked now (the second one once you answered again).
-  task(i) { const st = this.state(i); return st.st < 1 ? null : st.b != null ? task2Of(this.people[i], st.a, st.b) : taskOf(this.people[i], st.a); }
+  task(i) { const st = this.state(i); return st.st < 1 ? null : st.k != null ? storyOf(this.people[i].story)?.more?.[st.k] || null : st.b != null ? task2Of(this.people[i], st.a, st.b) : taskOf(this.people[i], st.a); }
   // 1 or 2: which favour is asked (0: none yet).
-  step(i) { const st = this.state(i); return st.st < 1 ? 0 : st.b != null ? 2 : 1; }
+  step(i) { const st = this.state(i); return st.st < 1 ? 0 : st.k != null ? 3 + st.k : st.b != null ? 2 : 1; }
+  // How many favours they have in all (the story line: 1, 2, or a chain of 3 or 4).
+  steps(i) { const s = storyOf(this.people[i]?.story); return 1 + (s?.tasks2 ? 1 : 0) + (s?.more?.length || 0); }
+  // A chain (story.more): the favour after the one asked now, once the second is asked.
+  more(i) { const st = this.state(i), s = storyOf(this.people[i]?.story); return st.st === 1 && st.b != null ? s?.more?.[st.k == null ? 0 : st.k + 1] || null : null; }
+  // Back with a chain's favour done: they pay for it on the spot and ask
+  // the next (each favour of a chain is its own pay: the second closes the
+  // person's own pay, the third and fourth are '<id>:3' and '<id>:4').
+  // Returns { task, coins } or null.
+  next(i, held = null) {
+    const st = this.state(i), task = this.more(i), e = this.s.open[i];
+    if (!task || !e || !this.ready(i, held)) return null;
+    const coins = this.pay(i);
+    this._giveBack(st);
+    this.wallet.add(coins, { k: 'ledger.mission' }, { r: 'first', once: 'people:first:' + e.id + (st.k != null ? ':' + (st.k + 3) : '') });
+    this._set(i, { st: 1, a: st.a, b: st.b, k: st.k == null ? 0 : st.k + 1, n: 0, ...(st.h ? { h: st.h } : {}), ...(st.o ? { o: st.o } : {}) });
+    return { task, coins };
+  }
   // What they pay at the end (known once the second favour is asked).
   pay(i) {
     const st = this.state(i), p = this.people[i];
+    if (st.k != null) return PEOPLE_PAY_MIN; // (a chain's third or fourth favour)
     if (st.b == null) return this.single(i) && st.st >= 1 ? PEOPLE_PAY_MIN : 0;
     const t1 = taskOf(p, st.a), t2 = task2Of(p, st.a, st.b);
     return Math.min(PEOPLE_PAY, payFor(t1, t2) + FAR_PAY * [t1, t2].filter((task) => this.isFar(i, task)).length);
@@ -550,7 +590,7 @@ export class TodayPeople {
     const finished = [];
     for (const p of this.list) {
       const st = this.s.open[p.i], task = st?.st === 1 && this.task(p.i);
-      const kind = task && (task.t === 'with' ? WITH_COUNTS[task.w] : task.t === 'did' ? task.e : task.t);
+      const kind = task && (task.t === 'with' ? WITH_COUNTS[task.w] : task.t === 'did' ? (task.e === 'at' ? 'at:' + p.story : task.e) : task.t);
       if (!task || task.t === 'bring' || !kind || !types.includes(kind) || st.n >= taskNeed(task)) continue;
       if (task.t === 'visit' && (task.s ? task.s !== target : task.c !== cat)) continue;
       if (task.if && !fits(task.if, info)) continue; // (only where, when or what they said: core/first-steps.js)
@@ -576,17 +616,18 @@ export class TodayPeople {
   // Returns the coins (0 if not ready or already paid).
   finish(i, f, held = null) {
     const st = this.state(i);
-    if ((st.b == null && !this.single(i)) || !this.ready(i, held)) return 0;
+    if ((st.b == null && !this.single(i)) || !this.ready(i, held) || this.more(i)) return 0;
     const coins = this.pay(i);
     this._giveBack(st);
-    this._set(i, { a: st.a, ...(st.b != null ? { b: st.b } : {}), n: st.n, ...(st.h ? { h: st.h } : {}), ...(st.o ? { o: st.o } : {}), st: 2, f });
+    this._set(i, { a: st.a, ...(st.b != null ? { b: st.b } : {}), ...(st.k != null ? { k: st.k } : {}), n: st.n, ...(st.h ? { h: st.h } : {}), ...(st.o ? { o: st.o } : {}), st: 2, f });
     const e = this.s.open[i], s = this.s;
     if (e.old != null) this.wallet.add(coins, { k: 'ledger.mission' }, { r: 'mission', once: 'people:' + s.day + ':' + e.old }); // (met before the line: paid as that day's)
     else if (storyOf(e.id)?.first) {
       // (a guide to the game, not a daily mission, Yozi 2026-12-15: paid on the spot every time,
       // under its own server rule 'first', each person once per account, outside the day's six pays)
-      this.wallet.add(coins, { k: 'ledger.mission' }, { r: 'first', once: 'people:first:' + e.id });
-      if (this._firsts()) this.list = null; // the next one comes right away
+      this.wallet.add(coins, { k: 'ledger.mission' }, { r: 'first', once: 'people:first:' + e.id + (st.k != null ? ':' + (st.k + 3) : '') });
+      if (storyOf(e.id).again) (s.ag ||= []).push(e.id);
+      if (this._firsts() + this._agains()) this.list = null; // the next one comes right away
     } else { (s.due ||= []).push({ once: 'people:' + e.id + ':' + e.r, n: coins }); (s.got ||= []).push(e.id); }
     this._write();
     this._emit();
@@ -604,7 +645,7 @@ export class TodayPeople {
     if (!p || !e) return null;
     // (gone ahead as soon as the first favour is done: you meet them there)
     if (s?.at2 && (e.b != null || e.st === 2 || (e.st === 1 && e.n >= taskNeed(s.tasks[0])))) return { zone: s.at2, off: p.off };
-    return { zone: p.zone, off: p.off, in: s?.in || null, near: s?.near || null };
+    return { zone: p.zone, off: p.off, in: s?.in || null, near: s?.near || null, by: s?.by || null };
   }
   // Some of the story line's people you finished with stand at their places
   // again (done, nothing to ask), to be greeted.
@@ -640,7 +681,7 @@ export class TodayPeople {
   // Is their pay handed over by the square guide (today's people) or by themselves?
   atGuide(i) { const e = this.s.open[i]; return !!e && e.old == null && !storyOf(e.id)?.first; }
   // Seoul's first steps: [finished, all].
-  firstCount() { this._roll(); return [Math.max(0, this.s.f - this.s.open.filter((e) => storyOf(e.id)?.first && e.st !== 2).length), FIRST.length]; }
+  firstCount() { this._roll(); return [Math.max(0, this.s.f - this.s.open.filter((e) => storyOf(e.id)?.first && !storyOf(e.id).again && e.st !== 2).length), FIRST.length]; }
   onChange(f) { this.listeners.push(f); }
   _emit() { this.listeners.forEach((f) => f()); }
 }

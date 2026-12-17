@@ -15,6 +15,7 @@ import { MarketClient, MARKET, priceRange, sellerGets, clampPrice, listable, mat
 import { MY_MAT } from './potato-market-near.js';
 import { t } from '../core/i18n.js';
 import { L } from '../ui/pocha-ui.js';
+import { did } from '../core/did.js';
 
 const SHOW = 120; // m: mats drawn this close
 const PLAZA = 17; // m from the plaza's centre: "browse the market"
@@ -194,6 +195,7 @@ export function createPotatoMarket(game) {
     game.refreshWallet();
     game.sfx.pop?.();
     game.shop.toast(t('potato.bought') + ' ' + (it.emoji || '👕') + ' ' + L(it.name));
+    did('potato');
     game.refreshItems?.();
     await refresh();
     return t('potato.bought');

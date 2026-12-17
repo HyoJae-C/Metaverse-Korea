@@ -14,7 +14,7 @@ import { createCharacter } from '../core/character.js';
 import { addStrings, getLanguage, localName, onLanguageChange, t } from '../core/i18n.js';
 import { makeNpc, placeLabels } from '../core/npcs.js';
 import { makeAnimal } from '../core/pets.js';
-import { FAR_PAY, PEOPLE_PAY, PEOPLE_PAY_MIN, TodayPeople, outfitsFor, taskNeed } from '../core/today-people.js';
+import { FAR_PAY, PEOPLE_PAY, PEOPLE_PAY_MIN, TodayPeople, fits as fitsIf, outfitsFor, taskNeed } from '../core/today-people.js';
 import { WEARABLES } from '../data/wearables.js';
 import '../ui/today-people.css';
 
@@ -27,8 +27,8 @@ function loadWords(lang) {
   const get = (x) => import(`../i18n/people/${x}.js`).then((m) => m.default, () => ({}));
   return Promise.all([get('en'), l !== 'en' && LANGS.includes(l) ? get(l) : null]).then(([en, mine]) => addStrings(mine ? { en, [l]: mine } : { en }));
 }
-const DID_ICON = { delivery: '🛵', job: '🧑‍🍳', sell: '🐟', checkin: '📅', meet: '🔎', deposit: '🏦', plant: '🌱', seedshop: '🌰', tv: '📺', furnish: '🪑', bowl: '🎳', sing: '🎤', board: '🎲', tarot: '🔮', photo: '📸', parkride: '🎢', skate: '⛸️', golf: '⛳', word: '📖', workout: '🧘', greet: '👋' };
-const TASK_ICON = { bring: '🎁', emote: '😊', talk: '👋', sit: '🪑', bike: '🚲', eat: '🍚', pet: '🐾', fish: '🎣', cook: '🍳', job: '🧑‍🍳', subway: '🚇', visit: '🛍️', with: '🤝', taxi: '🚕', ride: '⛴️' };
+const DID_ICON = { delivery: '🛵', job: '🧑‍🍳', sell: '🐟', checkin: '📅', meet: '🔎', deposit: '🏦', plant: '🌱', seedshop: '🌰', tv: '📺', furnish: '🪑', bowl: '🎳', sing: '🎤', board: '🎲', tarot: '🔮', photo: '📸', parkride: '🎢', skate: '⛸️', golf: '⛳', word: '📖', workout: '🧘', greet: '👋', catch: '🎣', at: '📍', duck: '🦆', picnic: '🧺', dal: '🎈', boattaxi: '⛴️', tandem: '🚲', bat: '⚾', aim: '🎯', hoop: '🏀', bumper: '🚗', busk: '🎸', hanbok: '👘', folk: '🪁', water: '💧', harvest: '🥬', potato: '🥔', invest: '📈' };
+const TASK_ICON = { bring: '🎁', emote: '😊', talk: '👋', sit: '🪑', bike: '🚲', eat: '🍚', pet: '🐾', fish: '🎣', cook: '🍳', job: '🧑‍🍳', subway: '🚇', visit: '🛍️', with: '🤝', taxi: '🚕', ride: '⛴️', highfive: '🙌', dance: '💃' };
 
 const WITH_ICON = { salon: '💇', eat: '🍚', shop: '👕', cafe: '☕', walk: '🚶', fish: '🎣', emote: '🕺' };
 const iconOf = (task) => (task.t === 'with' ? WITH_ICON[task.w] : task.t === 'did' ? DID_ICON[task.e] : TASK_ICON[task.t]) || '⭐';
@@ -105,11 +105,36 @@ export async function createTodayPeople(game) {
   }
   const backNote = () => (quest.back ? ' · ' + t('people.cost', { n: quest.back.toLocaleString() }) : '');
   const costHint = (task) => (task.t === 'bring' || task.t === 'eat' ? ' · ' + t('people.cost.hint') : '');
+  // The place a favour names: a shop or a park (task.s, if.park, to.store) or a meeting zone (to.zone).
+  function placeOfTask(task) {
+    const sid = task.s || task.if?.park || task.to?.store, z = task.to?.zone && zoneOf(task.to.zone);
+    return sid ? localName(game.storefronts.items.find((i) => i.store.id === sid)?.store.name || {}, getLanguage()) : z ? localName(z.zone.name, getLanguage()) : '';
+  }
+  // "Go there" favours ({ t: 'did', e: 'at', to: { store | zone | mark }, r }): am I there now?
+  // (looked at twice a second, on the street only)
+  let atNext = 0;
+  function checkArrivals(me) {
+    const now = performance.now();
+    if (now < atNext) return;
+    atNext = now + 500;
+    for (const p of quest.people) {
+      const st = quest.state(p.i), task = st.st === 1 && quest.task(p.i);
+      if (!task || task.e !== 'at' || st.n >= taskNeed(task)) continue;
+      const to = task.to || {}, door = to.store && game.storefronts.items.find((i) => i.store.id === to.store)?.door, z = to.zone && zoneOf(to.zone), mark = to.mark && game.landmark?.(to.mark);
+      const g = door || z || mark;
+      if (!g || Math.hypot(me.x - g.x, me.z - g.z) > (task.r || 20)) continue;
+      if (task.if && !fitsIf(task.if, { night: !!game.night?.(), by: game.riding?.() || 0 })) continue;
+      quest.record('at:' + p.story);
+    }
+  }
+  // Favours whose wording says "once": asked for more than one, they use '<key>.n'.
+  const MANY = new Set(['eat', 'cook', 'pet', 'did.sell', 'did.job', 'did.delivery', 'did.sing', 'did.bowl', 'did.board', 'did.parkride', 'did.workout', 'did.photo', 'did.plant', 'did.furnish'].map((k) => 'people.task.' + k));
   function taskText(task, p = null) {
-    const key = task.t === 'bring' ? 'people.task.bring.' + task.k : task.t === 'visit' ? 'people.task.visit.' + (task.s ? 'store' : task.c) : task.t === 'with' ? 'people.task.with.' + task.w : task.t === 'did' ? 'people.task.did.' + task.e : 'people.task.' + task.t;
+    const base = task.key ? 'people.task.' + task.key : task.t === 'bring' ? 'people.task.bring.' + task.k : task.t === 'visit' ? 'people.task.visit.' + (task.s ? 'store' : task.c) : task.t === 'with' ? 'people.task.with.' + task.w : task.t === 'did' ? 'people.task.did.' + task.e : 'people.task.' + task.t;
+    const key = !task.key && taskNeed(task) > 1 && MANY.has(base) ? base + '.n' : base; // ("두 번", "열 건": its own wording)
     const trip = task.t === 'subway' ? subwayTrip(p, task) : null, stop = (st) => localName(st?.name || {}, getLanguage());
     if (task.t === 'subway' && !trip) return t('people.task.subway.any');
-    return t(key, { n: taskNeed(task), from: stop(trip?.from), place: trip ? stop(trip.to) : task.w === 'walk' ? placeName(walkGoal(p)) : task.s ? localName(game.storefronts.items.find((i) => i.store.id === task.s)?.store.name || {}, getLanguage()) : '' });
+    return t(key, { n: taskNeed(task), from: stop(trip?.from), star: task.if?.star || 0, place: trip ? stop(trip.to) : task.w === 'walk' ? placeName(walkGoal(p)) : placeOfTask(task) });
   }
   const placeName = (g) => g?.label || '';
   // "Ride the subway" names its stops (Yozi 2026-12-15: say what to do):
@@ -169,10 +194,11 @@ export async function createTodayPeople(game) {
   const whereOf = (p) => quest.where(p.i) || { zone: p.zone, off: p.off };
   const homeOf = (p) => whereOf(p).in || null; // the shop they stand inside
   function spotOf(p) {
-    const w = whereOf(p), key = `${w.zone}|${w.in || ''}|${w.near || ''}`;
+    const w = whereOf(p), key = `${w.zone}|${w.in || ''}|${w.near || ''}|${w.by || ''}`;
     if (p.spot && p.spotKey === key) return p.spot;
     const door = w.in && game.storefronts.items.find((i) => i.store.id === w.in)?.door, mark = w.near && game.landmark?.(w.near), z = zoneOf(w.zone);
-    const s = door ? [door.x, door.z] : mark ? standSpot(mark.x + 7, mark.z + 7) : z ? standSpot(z.x + w.off[0], z.z + w.off[1]) : null;
+    const out = w.by && game.storefronts.items.find((i) => i.store.id === w.by)?.door; // (outside, by a shop's or a park's way in)
+    const s = door ? [door.x, door.z] : out ? standSpot(out.x + 2.5, out.z + 2.5) : mark ? standSpot(mark.x + 7, mark.z + 7) : z ? standSpot(z.x + w.off[0], z.z + w.off[1]) : null;
     if (!s) return null;
     p.spot = s; p.spotKey = key;
     return s;
@@ -346,7 +372,7 @@ export async function createTodayPeople(game) {
     x.setAttribute('aria-label', t('people.close'));
     x.onclick = hideTalk;
     const plate = el('div', 'people-plate');
-    plate.append(el('strong', 'people-who', label(p)), el('span', 'people-trait', `${t('people.age', { n: p.age })} · ${t(`people.${p.story}.trait`)}`));
+    plate.append(el('strong', 'people-who', label(p)), el('span', 'people-trait', `${t('people.age', { n: p.age })} · ${t(`people.${p.base || p.story}.trait`)}`));
     const say = el('p', 'people-line');
     const card = el('div', 'people-body');
     card.append(say);
@@ -464,6 +490,15 @@ export async function createTodayPeople(game) {
         if (task.t === 'bring') game.takeHeld();
         if (quest.back) game.toast(t('people.cost', { n: quest.back.toLocaleString() }));
         show(p, t(id + '.q2'), ok(), asked(next, ` · +${quest.pay(p.i).toLocaleString()} 🪙`));
+        refreshTags(); game.refresh();
+        return;
+      }
+      if (quest.more(p.i)) { // (a chain: paid for this one on the spot, and the next is asked)
+        const k = quest.step(p.i) + 1, r = quest.next(p.i, held);
+        if (!r) return;
+        if (task.t === 'bring') game.takeHeld();
+        show(p, t(`${id}.q${k}`), ok(), `+${r.coins.toLocaleString()} 🪙 · ${asked(r.task)}`);
+        game.toast(t('people.thanks', { name: label(p), n: r.coins.toLocaleString() }));
         refreshTags(); game.refresh();
         return;
       }
@@ -668,12 +703,12 @@ export async function createTodayPeople(game) {
       const text = el('span', 'm-text');
       const name = el('b', 'people-name', label(p));
       name.append(el('span', 'people-age', t('people.age', { n: p.age })));
-      if (st.st === 1) { const dots = el('span', 'people-steps'); dots.append(el('i', quest.step(p.i) > 1 || ready ? 'on' : 'now'), el('i', quest.step(p.i) > 1 ? (ready ? 'on' : 'now') : '')); name.append(dots); }
+      if (st.st === 1) { const dots = el('span', 'people-steps'), at = quest.step(p.i), all = p.plain ? quest.steps(p.i) : 2; for (let k = 1; k <= all; k++) dots.append(el('i', k < at || (k === at && ready) ? 'on' : k === at ? 'now' : '')); name.append(dots); }
       text.append(name);
       const home = homeOf(p) && storeOf(homeOf(p)), z = zoneOf(whereOf(p).zone);
       const place = home ? t('people.inside', { place: localName(home.name, getLanguage()) }) : z ? localName(z.zone.name, getLanguage()) : '';
       if (quest.locked(p.i)) name.append(el('span', 'people-lv', `🔒 Lv ${p.lv}`));
-      const line = st.st === 0 ? t(`people.${p.story}.clue`, { place })
+      const line = st.st === 0 ? t(`people.${p.base || p.story}.clue`, { place })
         : st.st === 3 ? t('people.quit.row') : st.st === 2 ? '' : ready ? '✓ ' + taskText(task, p) // (what they asked stays in view once it is done)
           : taskText(task, p) + (taskNeed(task) > 1 ? ` (${st.n}/${taskNeed(task)})` : '') + (task.t === 'bring' ? ' → ' + t('people.back', { name: label(p) }) : '');
       if (line) text.append(el('small', st.st === 0 ? 'people-clue' : st.st === 1 ? 'people-task' : '', line));
@@ -726,11 +761,13 @@ export async function createTodayPeople(game) {
     dueLabel() { const n = Math.min(quest.due.length, quest.claimsLeft()); return n ? `🎁 ${t('people.due', { n, coins: quest.dueCoins(n).toLocaleString() })}` : ''; },
     collectText: (got) => t('people.collected', { n: got.n, coins: got.coins.toLocaleString() }) + (quest.due.length ? ' ' + t('people.due.left', { n: quest.due.length }) : ''),
     debug: (i) => { const n = npcs.get(i); return n && { on: n.ch.root.visible, room: n.room || null, at: [n.ch.root.position.x, n.ch.root.position.z], tag: n.tag.textContent, pet: n.pet && [n.pet.root.position.x, n.pet.root.position.z] }; }, // (tests)
+    spot: (i) => spotOf(quest.people[i]), say: (task, i) => taskText(task, quest.people[i]), // (tests)
     title: () => t('people.title'),
     renderList,
     // Every frame on the street: p is where you are.
     update(p, dt, camera, w, h) {
       const people = quest.people;
+      if (game.mode() === 'street') checkArrivals(p);
       // (a first step finished lets the next one in at the end of the list: nobody else moves, and the goodbye stays up)
       if (builtDay !== people.day) { if (!builtDay || !people.day.startsWith(builtDay + ',')) { clearNpcs(); hideTalk(); } builtDay = people.day; }
       for (const person of people) {
