@@ -10,7 +10,7 @@ import { t } from '../core/i18n.js';
 import { styleNameTag } from '../core/emblems.js';
 import { sanitizeLook } from '../data/appearance.js';
 import { FACES, ME, faceOf } from '../core/friends.js';
-import { hopaeOf, hopaeFont, titleOf } from '../core/player-level.js';
+import { bandOf, hopaeOf, hopaeFont, titleOf } from '../core/player-level.js';
 
 const $ = (id) => document.getElementById(id);
 let shown = 0; // which opening the answers belong to (a later tap wins)
@@ -20,11 +20,20 @@ export function fillPersonCard(id, name, game, portrait) {
   const n = ++shown;
   const p = id ? game.others?.players?.get(id) : null;
   styleNameTag($('person-name'), name, sanitizeLook(p?.look || {}));
+  // The hopae: the plate of their post with the name on it. Until the server
+  // says their level (or with no server) it is the first plate.
   const hopae = $('person-hopae');
-  hopae.className = 'hopae';
-  $('person-hname').textContent = name;
-  $('person-hname').style.fontSize = hopaeFont(name) + 'px';
-  $('person-seal').hidden = true;
+  const plate = (lv) => {
+    const h = hopaeOf(lv);
+    const img = hopae.querySelector('img');
+    hopae.className = 'pc-plate' + (h.dark ? ' dark' : '') + (h.mark ? ' mark' : '');
+    $('person-hname').textContent = name;
+    $('person-hname').style.fontSize = hopaeFont(name, h.mark) + 'cqw';
+    img.onload = () => { if (n === shown) hopae.classList.add('on'); };
+    if (img.getAttribute('src') === h.src && img.complete) hopae.classList.add('on');
+    else img.src = h.src;
+  };
+  hopae.className = 'pc-plate';
   const face = $('person-face');
   face.replaceChildren(faceOf(null));
   const status = $('person-status');
@@ -47,10 +56,11 @@ export function fillPersonCard(id, name, game, portrait) {
     game.hi5({ id, name });
   };
   const client = game.wallet?.server ? game.wallet.client : null;
-  if (!client) return;
+  if (!client) { plate(1); return; }
   Promise.resolve(client.rpc('player_card', { p_name: name })).then((res) => {
     const d = res?.error ? null : res?.data;
-    if (n !== shown || !d || typeof d !== 'object') return;
+    if (n !== shown) return;
+    if (!d || typeof d !== 'object') { plate(1); return; }
     if (Object.hasOwn(FACES, d.face)) face.replaceChildren(FACES[d.face]);
     else if (d.face === ME && d.look && portrait) {
       portrait(d.look).then((url) => {
@@ -64,11 +74,14 @@ export function fillPersonCard(id, name, game, portrait) {
     if (typeof d.status === 'string' && d.status.trim()) { status.textContent = '“' + d.status.trim().slice(0, 20) + '”'; status.hidden = false; }
     const l = Math.floor(Number(d.lv));
     if (l >= 1 && l <= 1000) {
-      hopae.className = 'hopae hp-' + hopaeOf(l);
-      $('person-seal').querySelector('b').textContent = l;
-      $('person-seal').hidden = false;
-      lv.textContent = t('level.rank.' + titleOf(l).id);
+      plate(l);
+      const b = bandOf(l);
+      const big = lv.querySelector('b');
+      big.textContent = 'Lv ' + l;
+      big.style.background = b.c;
+      big.style.color = b.ink;
+      lv.querySelector('span').textContent = t('level.rank.' + titleOf(l).id);
       lv.hidden = false;
-    }
-  }).catch(() => {});
+    } else plate(1);
+  }).catch(() => { if (n === shown) plate(1); });
 }

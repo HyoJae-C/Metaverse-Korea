@@ -66,15 +66,20 @@ test('every game round that asks for XP names a kind the server knows (xp_play_k
   for (const g of Object.keys(GAMES)) assert.ok(kinds.has(g), g);
 });
 
-test('the hopae on the profile card follows the post and fits any name', async () => {
-  const { hopaeOf, hopaeFont } = await import('../src/core/player-level.js');
-  assert.deepEqual([1, 9, 10, 19, 20, 79, 80, 149, 150, 159, 160, 199, 200].map(hopaeOf), [0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6]);
-  assert.equal(hopaeFont('종'), 22);
-  assert.equal(hopaeFont('모두서울'), 20);
+test('the hopae on the profile card: one plate per post, and any name fits', async () => {
+  const { hopaeOf, hopaeFont, HOPAE_STEPS } = await import('../src/core/player-level.js');
+  const { existsSync } = await import('node:fs');
+  assert.equal(HOPAE_STEPS, LEVEL_TITLES.length);
+  LEVEL_TITLES.forEach((x, i) => {
+    const h = hopaeOf(x.lv);
+    assert.equal(h.step, i + 1, 'Lv ' + x.lv);
+    assert.ok(existsSync(new URL('../public' + h.src, import.meta.url)), h.src);
+  });
+  assert.deepEqual([1, 9, 19, 29, 199, 200, 999].map((l) => hopaeOf(l).step), [1, 1, 2, 3, 20, 21, 21]);
+  assert.deepEqual([1, 4, 7, 10, 13, 16, 19].map((s) => hopaeOf(s === 1 ? 1 : (s - 1) * 10).dark), [false, true, false, true, true, true, false]);
+  assert.equal(hopaeOf(20).mark, true);
+  assert.equal(hopaeFont('종'), 7.5);
   for (const n of ['모두서울여행자입니다', '가나다라마바사아자차카타파하가나', 'SeoulLover2026ab']) {
-    const f = hopaeFont(n);
-    assert.ok(f >= 8 && f * 1.1 * 2 <= 56, n);
-    if (!/[a-z]/.test(n)) assert.ok(f * (Math.ceil([...n].length / 2) + 1) * 1.05 <= 84 + f, n);
+    for (const mark of [false, true]) assert.ok(hopaeFont(n, mark) >= 3.2 && hopaeFont(n, mark) <= 7.5, n);
   }
-  assert.equal(hopaeFont(''), 22);
 });
