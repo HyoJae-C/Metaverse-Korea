@@ -51,9 +51,16 @@ export const BANDS = [
 ];
 export const bandOf = (lv) => BANDS.reduce((b, x) => (lv >= x.lv ? x : b), BANDS[0]);
 
-// Lifetime titles at these levels (given in a later step; i18n 'level.title.<id>').
+// The title of each level: a Joseon government post, one step every ten
+// levels, the king left out (Yozi 2026-12-17: "레벨에 따라서 임금을 제외하고
+// 이걸 부여하는 건 어때?"). Lv 1 and 10 are before any post (나그네, 유생);
+// Lv 20 the lowest rank (종9품 참봉) up to 정1품 영의정 at Lv 200. Each rank
+// shows a typical post of it (the same post could sit at another rank in
+// another office or age); checked against the Encyclopedia of Korean Culture.
+// Words: i18n 'level.rank.<id>'.
 export const LEVEL_TITLES = [
-  { lv: 10, id: 'traveler' }, { lv: 30, id: 'regular' }, { lv: 50, id: 'local' },
-  { lv: 80, id: 'expert' }, { lv: 120, id: 'guardian' }, { lv: 160, id: 'citizen' }, { lv: 200, id: 'legend' },
-];
+  'wanderer', 'scholar', 'chambong', 'bubongsa', 'bongsa', 'jeojak', 'jikjang', 'baksa', 'hyeongam', 'jwarang', 'hyeollyeong',
+  'jeongnang', 'gunsu', 'sain', 'dohobusa', 'chamui', 'champan', 'panseo', 'jwachanseong', 'uuijeong', 'yeonguijeong',
+].map((id, i) => ({ lv: i ? i * 10 : 1, id }));
+export const titleOf = (lv) => LEVEL_TITLES.reduce((b, x) => (lv >= x.lv ? x : b), LEVEL_TITLES[0]);
 export const nextTitle = (lv) => LEVEL_TITLES.find((x) => x.lv > lv) || null;

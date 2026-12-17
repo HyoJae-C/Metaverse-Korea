@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { LEVEL_XP, TOP_LEVEL, bandOf, levelOf, nextTitle, readLevel, xpNeed } from '../src/core/player-level.js';
+import { LEVEL_TITLES, LEVEL_XP, TOP_LEVEL, bandOf, levelOf, nextTitle, readLevel, titleOf, xpNeed } from '../src/core/player-level.js';
 
 test('the curve matches the server (supabase/150_player_level.sql, checked in Postgres)', () => {
   // Totals the SQL gave for these levels.
@@ -34,9 +34,20 @@ test('bands and titles', () => {
   assert.equal(bandOf(9).lv, 1);
   assert.equal(bandOf(10).lv, 10);
   assert.equal(bandOf(200).lv, 200);
-  assert.equal(nextTitle(1).id, 'traveler');
-  assert.equal(nextTitle(199).id, 'legend');
+  assert.equal(LEVEL_TITLES.length, 21);
+  assert.equal(titleOf(1).id, 'wanderer');
+  assert.equal(titleOf(19).id, 'scholar');
+  assert.equal(titleOf(20).id, 'chambong');
+  assert.equal(titleOf(57).id, 'jeojak');
+  assert.equal(titleOf(200).id, 'yeonguijeong');
+  assert.equal(nextTitle(1).id, 'scholar');
+  assert.equal(nextTitle(199).id, 'yeonguijeong');
   assert.equal(nextTitle(200), null);
+  // every title has its words in every language
+  for (const lang of ['en', 'ko', 'ja', 'zh', 'es', 'fr', 'pt', 'id', 'th', 'vi', 'ar']) {
+    const src = readFileSync(new URL(`../src/i18n/${lang}.js`, import.meta.url), 'utf8');
+    for (const { id } of LEVEL_TITLES) assert.match(src, new RegExp(`"level\\.rank\\.${id}": "`), lang + ' ' + id);
+  }
 });
 
 test('every game round that asks for XP names a kind the server knows (xp_play_kinds)', async () => {

@@ -32,3 +32,4 @@
   animation: xp-rise 1.6s ease-out forwards;
 }
 @keyframes xp-rise { from { opacity: 0; translate: 0 6px; } 15% { opacity: 1; translate: 0 0; } 75% { opacity: 1; } to { opacity: 0; translate: 0 -18px; } }
+.level-card .lv-rank { display: block; font-size: 15px; font-weight: 800; margin: -4px 0 8px; opacity: .85; }

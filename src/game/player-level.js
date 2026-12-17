@@ -7,7 +7,7 @@
 //
 // Downloaded after the wallet opens, only with a server wallet.
 //   createPlayerLevel({ wallet, t, toast, before }) → { refresh(), gained(xp), level() }
-import { bandOf, levelOf, nextTitle, readLevel } from '../core/player-level.js';
+import { bandOf, levelOf, nextTitle, readLevel, titleOf } from '../core/player-level.js';
 import '../ui/player-level.css';
 
 const POLL_MS = 60000, AFTER_MONEY_MS = 2500, TIMEOUT_MS = 8000;
@@ -65,25 +65,26 @@ export function createPlayerLevel(game) {
     document.body.append(el);
     setTimeout(() => el.remove(), 2800);
     const nt = nextTitle(lv - 1);
-    if (nt && nt.lv === lv) game.toast?.(t('level.gotTitle', { title: t('level.title.' + nt.id) }));
+    if (nt && nt.lv === lv) game.toast?.(t('level.gotTitle', { title: t('level.rank.' + nt.id) }));
   }
 
   function fillCard() {
     const lv = cur || levelOf(0);
     card.querySelector('.lv-big').textContent = 'Lv ' + lv.lv;
+    card.querySelector('.lv-rank').textContent = t('level.rank.' + titleOf(lv.lv).id);
     const pct = lv.need ? Math.min(100, Math.round((lv.into / lv.need) * 100)) : 100;
     card.querySelector('.lv-bar i').style.width = pct + '%';
     card.querySelector('.lv-num').textContent = lv.need ? t('level.toNext', { n: (lv.need - lv.into).toLocaleString(), lv: lv.lv + 1 }) : t('level.top');
     const nt = nextTitle(lv.lv);
     const nx = card.querySelector('.lv-next');
     nx.hidden = !nt;
-    if (nt) nx.textContent = t('level.nextTitle', { lv: nt.lv, title: t('level.title.' + nt.id) });
+    if (nt) nx.textContent = t('level.nextTitle', { lv: nt.lv, title: t('level.rank.' + nt.id) });
   }
 
   function openCard() {
     card = document.createElement('div');
     card.className = 'level-card';
-    card.innerHTML = '<button class="sheet-x" aria-label="Close">✕</button><small class="lv-head"></small><b class="lv-big"></b>'
+    card.innerHTML = '<button class="sheet-x" aria-label="Close">✕</button><small class="lv-head"></small><b class="lv-big"></b><span class="lv-rank"></span>'
       + '<div class="lv-bar"><i></i></div><p class="lv-num"></p><p class="lv-next"></p><p class="lv-how"></p>';
     card.querySelector('.lv-head').textContent = t('level.title');
     card.querySelector('.lv-how').textContent = t('level.how');
