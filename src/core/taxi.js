@@ -1,15 +1,31 @@
-// Taxi fares: a base fare for the first stretch, then a little more for
-// every 50 m, like a real meter. Distance is the straight line × 1.3, a fair
-// guess at the streets the taxi drives along.
+// Taxi fares: real Seoul's mid-size taxi meter (Yozi 2026-12-17: "the same
+// as real Seoul"), read off the city's fare table (news.seoul.go.kr/traffic/
+// archives/1659, fares since 2023-02-01): 4,800 won for the first 1.6 km,
+// then 100 won for every 131 m. The map is real Seoul at 1/4, so a game metre
+// is 4 real metres; the streets the taxi drives are the straight line × 1.3.
+// No time fare (game taxis never sit in traffic). At the game's night (60
+// minutes of every 4 hours) a flat 10% more, not Seoul's 20–40%: everyone
+// meets day and night, and it stays gentle (Yozi 2026-12-17).
 
-export const TAXI_BASE = 4800; // won (Seoul's base fare), covers the first 200 m
-export const TAXI_BASE_M = 200;
+export const MAP_SCALE = 4; // real metres per game metre (map rule: 1/4)
+export const ROUTE_K = 1.3; // streets ≈ 1.3 × the straight line
+export const TAXI_BASE = 4800; // won, covers the first…
+export const TAXI_BASE_M = 1600; // …1.6 real km
 export const TAXI_STEP = 100; // won per…
-export const TAXI_STEP_M = 50; // …50 m after that
+export const TAXI_STEP_M = 131; // …131 real m after that
 
-export function taxiFare(ax, az, bx, bz) {
-  const m = Math.hypot(bx - ax, bz - az) * 1.3;
-  return TAXI_BASE + Math.ceil(Math.max(0, m - TAXI_BASE_M) / TAXI_STEP_M) * TAXI_STEP;
+// Real kilometres the meter runs for a trip between two map points.
+export const taxiKm = (ax, az, bx, bz) => (Math.hypot(bx - ax, bz - az) * ROUTE_K * MAP_SCALE) / 1000;
+
+export const NIGHT_PCT = 10;
+
+// night: the game's night (core/show-clock.js isGameNight). The meter's last
+// step, as in Seoul: rounded to the nearest 10 won.
+export function taxiFare(ax, az, bx, bz, night = false) {
+  const m = taxiKm(ax, az, bx, bz) * 1000;
+  // (the meter adds 100 won as each full 131 m is done, like a real one)
+  const day = TAXI_BASE + Math.floor(Math.max(0, m - TAXI_BASE_M) / TAXI_STEP_M + 1e-9) * TAXI_STEP;
+  return night ? Math.round((day * (100 + NIGHT_PCT)) / 1000) * 10 : day;
 }
 
 // No-taxi areas: a place that is closed off (a hoarding landmark with
