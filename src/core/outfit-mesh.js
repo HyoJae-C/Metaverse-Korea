@@ -261,6 +261,14 @@ function torso(out, o) {
     { c: [0, 0.6, 0.01], u: [1, 0, 0], v: [0, 0, 1], ru: 0.306 + bulk, rv: 0.234 + bulk, role: o.belt, w: chain(TORSO, 0.6) },
     { c: [0, 0.66, 0.01], u: [1, 0, 0], v: [0, 0, 1], ru: 0.306 + bulk, rv: 0.234 + bulk, role: o.belt, w: chain(TORSO, 0.66) },
   ], { power: 2.5 });
+  // A knit scarf (a snowman onesie): a thick roll round the neck over the
+  // collar, one end hanging down the chest with a fringe of a darker stripe.
+  if (o.scarf) {
+    const ring = (y, rx, rz, z = 0) => ({ c: [0, y, z], u: [1, 0, 0], v: [0, 0, 1], ru: rx, rv: rz, role: o.scarf, w: [['chest', 1]] });
+    sweep(out, [ring(1.08, 0.24, 0.2, 0.01), ring(1.11, 0.29, 0.255, 0.01), ring(1.2, 0.285, 0.25, 0.0), ring(1.24, 0.23, 0.2, -0.005)], { power: 2.2 });
+    plate(out, [[0.05, 1.1], [0.17, 1.1], [0.18, 0.82], [0.07, 0.82]], { z: front(0.03), depth: 0.035, role: o.scarf, w: chestW, lean: 0.14, pivot: 1.0 });
+    plate(out, [[0.07, 0.87], [0.18, 0.87], [0.18, 0.83], [0.07, 0.83]], { z: front(0.05), depth: 0.02, role: 'accent2', w: chestW, lean: 0.14, pivot: 1.0 });
+  }
   if (o.belt && o.buckle) box(out, [0, 0.63, front(0.014)], [0.08, 0.075, 0.016], o.buckle, chain(TORSO, 0.63)); // a square buckle on the front
   if (o.pocket) plate(out, [[-0.15, 0.64], [0.15, 0.64], [0.15, 0.7], [0.1, 0.79], [-0.1, 0.79], [-0.15, 0.7]], { z: front(-0.012), depth: 0.024, role: o.pocket, w: [['spine', 1]] });
   if (o.badge) box(out, [0.1, 0.98, front(-0.012)], [0.09, 0.09, 0.02], o.badge, [['chest', 1]]); // a chest logo or number
