@@ -4903,7 +4903,7 @@ $('escbook-btn').onclick = () => { $('notes-panel').hidden = true; escapeBook.sh
 refreshFarmLogBtn();
 onLanguageChange(refreshFarmLogBtn);
 const farm = createFarmNear({ journal: farmJournal, onJournal: () => refreshFarmLogBtn(), spot: map.landmarks.find((l) => l.type === 'farm'), scene, collision, root: $('farm-panel'), cloud, wallet, refreshWallet, toast: (m) => shop.toast(m),
-  get sfx() { return sfx; }, get me() { return me; }, mode: () => mode, makeNpc: (name, look) => makeNpc($('labels'), name, look), say: (o, phrase) => say(o, $('labels'), phrase) });
+  get sfx() { return sfx; }, get me() { return me; }, hand: (k) => me.setHeld(k || heldKind()), mode: () => mode, makeNpc: (name, look) => makeNpc($('labels'), name, look), say: (o, phrase) => say(o, $('labels'), phrase) });
 // The seed shop by Heunginjimun (game/seed-shop-near.js): the farm's seeds.
 const seedShop = createSeedShopNear({ spot: map.landmarks.find((l) => l.type === 'seedshop'), scene, collision, root: $('seed-panel'), cloud, wallet, refreshWallet, toast: (m) => shop.toast(m),
   get sfx() { return sfx; }, mode: () => mode, makeNpc: (name, look) => makeNpc($('labels'), name, look), say: (o, phrase) => say(o, $('labels'), phrase) });

@@ -141,10 +141,16 @@ function balloonLook(g, sub) {
   return g;
 }
 
+// Tools a place that loads later lends for a moment (the farm's hoe and
+// watering can, game/farm.js): kind → build(group). Not sent to others.
+const lent = {};
+export const lendHeld = (kind, build) => { lent[kind] = build; };
+
 // A META COFFEE takeaway cup: white cup, black sleeve, black lid.
 export function makeHeld(kind) {
   const g = new THREE.Group();
   g.name = 'held:' + kind;
+  if (lent[kind]) { lent[kind](g, THREE); return g; }
   const sub = String(kind).split(':')[1];
   const skin = rodSkin(sub);
   kind = heldBase(kind);

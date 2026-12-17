@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { CROPS, FARM_BEDS, barnCount, barnKey, barnWorth, bedAct, bedState, cropById, cropDays, daily, kstDayNo, sellPrice, timeLeft, waterings, SEED_PACK_MAX } from '../src/core/farm.js';
+import { CARE, CROPS, FARM_BEDS, barnCount, barnKey, barnSplit, barnWorth, bedAct, bedState, cropById, cropDays, daily, kstDayNo, localWeeds, sellPrice, timeLeft, waterings, SEED_PACK_MAX } from '../src/core/farm.js';
 import { FarmJournal } from '../src/core/farm-journal.js';
 
 const MIN = 60e3, H = 3600e3, DAY = 86400e3;
@@ -74,7 +74,8 @@ test('long crops forgive missed days: corn 9 of 10, ginseng 27 of 30', () => {
 
 test('what to do at a bed', () => {
   const at = T0;
-  assert.equal(bedAct(null), 'plant');
+  assert.equal(bedAct(null), 'till', 'hard soil: the hoe first');
+  assert.equal(bedAct(null, T0, true), 'plant', 'tilled');
   assert.equal(bedAct({ crop: 'lettuce', at }, at + 1), 'water');
   assert.equal(bedAct({ crop: 'lettuce', at, wet: at + 5, n: 1 }, at + H), null);
   assert.equal(bedAct({ crop: 'lettuce', at, wet: at + 5, n: 1 }, at + 20 * H), null, 'it has had all its water');
@@ -163,7 +164,7 @@ test('the local keeper: plant, water once a day, pick, sell', async () => {
   for (const d of [1, 2, 3]) assert.equal((await farm.water(0, t0 + d * DAY)).n, d + 1);
   assert.equal((await farm.water(1, t0 + DAY)).n, 1, 'bed 1 missed the first day');
   assert.equal((await farm.water(1, t0 + D + 1)).error, 'late');
-  assert.deepEqual(await farm.pick(0, t0 + D), { crop: 'strawberry', fresh: true, barn: { 'strawberry+': 1 } });
+  assert.deepEqual(await farm.pick(0, t0 + D), { crop: 'strawberry', fresh: true, care: false, barn: { 'strawberry+': 1 } }, 'not tilled: fresh, not cared for');
   assert.deepEqual((await farm.pick(1, t0 + D)).barn, { 'strawberry+': 1, strawberry: 1 });
   assert.equal((await farm.pick(1, t0 + D)).error, 'empty');
   assert.deepEqual(await farm.sell({ requestId: 's' }, { k: 'ledger.farmSell' }), { paid: 36000, sold: 2 });
@@ -266,4 +267,76 @@ test('the seed shop (made up, marked so) stands on Jongno\'s kerb by Heunginjimu
   assert.ok(lineD(farmToWorld(shop, ...SEED_STAND), jongno.p) < jongno.w / 2 + 4, 'a step from the kerb');
   for (const b of [...euljiro.buildings, ...euljiro.blockers]) for (const q of pts) assert.ok(!inPoly(q[0], q[1], b.p), 'not in a building');
   assert.ok(euljiro.pois.some((p) => p.name?.ko === '동대문 종묘상'), 'on the map by name');
+});
+
+// ---------- By hand: the hoe, the weeds, care (Yozi 2026-12-17, 152_farm_care.sql) ----------
+test('a crop grown with care sells for fresh × 1.25, to the hundred (Yozi 2026-12-17)', () => {
+  assert.equal(CARE, 1.25);
+  assert.deepEqual(CROPS.map((c) => c.care), [5600, 12500, 19800, 27500, 37500, 46900, 56900, 69000, 93800, 159400, 225000, 356300]);
+  for (const c of CROPS) assert.equal(sellPrice(c, true, true), c.care);
+  const day = (c) => ((c.care - c.seed) / cropDays(c)) * FARM_BEDS;
+  assert.equal(Math.round(day(cropById('pumpkin'))), 121520, 'twelve beds of pumpkins with care: about 121,500 a day');
+  assert.ok(Math.max(...CROPS.filter((c) => c.from !== 'rare').map(day)) < 150000, 'still under the daily missions (150,000)');
+});
+
+test('the barn keeps cared-for crops apart', () => {
+  assert.equal(barnKey('corn', true, true), 'corn*');
+  assert.deepEqual(barnSplit('corn*'), { id: 'corn', fresh: true, care: true });
+  assert.deepEqual(barnSplit('corn+'), { id: 'corn', fresh: true, care: false });
+  assert.deepEqual(barnSplit('corn'), { id: 'corn', fresh: false, care: false });
+  assert.equal(barnWorth({ 'pumpkin*': 2, 'pumpkin+': 1 }), 2 * 159400 + 127500);
+});
+
+test('what to do at a bed with weeds: water first; a grown crop that can be cared for is weeded first', () => {
+  const at = T0;
+  assert.equal(bedAct({ crop: 'lettuce', at, w: 2 }, at + 1), 'water');
+  assert.equal(bedAct({ crop: 'sprout', at, wet: at + 5, n: 1, w: 2 }, at + H), 'weed');
+  assert.equal(bedAct({ crop: 'lettuce', at, wet: at + 5, n: 1, tl: true, w: 1 }, at + DAY), 'weed', 'pull before picking: it can still be cared for');
+  assert.equal(bedAct({ crop: 'lettuce', at, wet: at + 5, n: 1, w: 1 }, at + DAY), 'pick', 'not tilled: no use weeding now');
+  const s = bedState({ crop: 'lettuce', at, tl: true, w: 0 }, at + 1);
+  assert.deepEqual([s.tilled, s.weeds, s.care], [true, 0, true]);
+});
+
+test('weeds come up on about one day in three, 1 to 3 at a time, only while the crop grows', () => {
+  let all = 0, beds = 0;
+  for (let i = 0; i < 400; i++) {
+    const bed = { crop: 'pumpkin', at: T0 + i * 7 * MIN };
+    const w = localWeeds(bed, i % 12, T0 + 40 * DAY);
+    assert.equal(w, localWeeds(bed, i % 12, T0 + 15 * DAY + i * 7 * MIN), 'none after it is grown');
+    assert.equal(localWeeds(bed, i % 12, bed.at), 0, 'none on the day it is planted');
+    all += w; beds++;
+  }
+  const avg = all / beds;
+  assert.ok(avg > 7 && avg < 13, `a 15-day crop gets about 10 weeds (${avg})`);
+});
+
+test('the local keeper by hand: till, plant, weed, water and pick with care', async () => {
+  const { farm } = localFarm();
+  const t0 = T0, D = 4 * DAY;
+  assert.deepEqual(await farm.till(3), {});
+  assert.equal((await farm.till(3)).error, 'done');
+  assert.deepEqual((await farm.info(t0)).soil, [3]);
+  await farm.plant({ requestId: 'a', bed: 3, crop: 'strawberry', price: 2000 }, null, t0);
+  assert.deepEqual((await farm.info(t0)).soil, [], 'the crop took the tilled soil');
+  assert.equal((await farm.till(3)).error, 'busy');
+  assert.equal((await farm.info(t0)).beds[3].tl, true);
+  for (const d of [0, 1, 2, 3]) {
+    await farm.water(3, t0 + d * DAY + 1);
+    const w = (await farm.info(t0 + d * DAY + 2)).beds[3].w;
+    if (w) assert.equal((await farm.weed(3, t0 + d * DAY + 2)).pulled, w); else assert.equal((await farm.weed(3, t0 + d * DAY + 2)).error, 'noweeds');
+  }
+  const left = (await farm.info(t0 + D)).beds[3].w;
+  if (left) await farm.weed(3, t0 + D);
+  const r = await farm.pick(3, t0 + D);
+  assert.deepEqual([r.fresh, r.care, r.barn], [true, true, { 'strawberry*': 1 }]);
+  assert.deepEqual(await farm.sell({ requestId: 's' }, null), { paid: 27500, sold: 1 });
+});
+
+test('the server has the hoe, the weeds and the care price (supabase/152_farm_care.sql)', () => {
+  const sql = readFileSync(new URL('../supabase/152_farm_care.sql', import.meta.url), 'utf8');
+  assert.ok(sql.includes('coalesce(fresh_sell, sell) * 1.25 / 100) * 100'), 'care = fresh × 1.25 to the hundred');
+  assert.ok(sql.includes('when h % 3 = 0 then 1 + (h / 3) % 3'), 'one day in three, 1 to 3 weeds');
+  assert.ok(sql.includes('v_care := v_fresh and b.tilled and b.weeds_pulled >='), 'the server decides care');
+  assert.ok(sql.includes('primary key (user_id, crop, fresh, care)'));
+  for (const f of ['farm_till', 'farm_weed', 'farm_pick', 'farm_sell', 'farm_info']) assert.ok(sql.includes(`grant execute on function public.${f}(`), f);
 });
