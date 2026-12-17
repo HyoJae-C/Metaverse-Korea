@@ -21,6 +21,11 @@ export const NEAR_M = 400; // a favour's place is near within this of where they
 export const NEAR_WATER_M = 700; // (fishing is a trip to the river anyway)
 export const FAR_PAY = 5000; // more for a favour over twice as far as near (inside PEOPLE_PAY)
 export const EXPENSE_MAX = 20000; // the most a favour's cost is given back
+// Seoul Outing by level (Yozi 2026-12-17: "금액도 레벨별로 차등"): people of
+// Lv 21~40 pay 1.5 times, Lv 41~60 twice (the server's rule 'first' allows
+// up to PEOPLE_PAY times the most, supabase/146).
+export const STORY_PAY = [[41, 2], [21, 1.5]];
+export const storyPay = (s) => (s?.first ? STORY_PAY.find(([lv]) => s.lv >= lv)?.[1] || 1 : 1);
 export const PEOPLE_PAY_MIN = 30000; // two easy favours (payFor below)
 const KEY = 'mk.people';
 
@@ -524,7 +529,9 @@ export class TodayPeople {
     return { task, coins };
   }
   // What they pay at the end (known once the second favour is asked).
-  pay(i) {
+  // (Seoul Outing pays more the higher the person's level: STORY_PAY)
+  pay(i) { return Math.round(this._pay(i) * storyPay(storyOf(this.people[i]?.story))); }
+  _pay(i) {
     const st = this.state(i), p = this.people[i];
     if (st.k != null) return PEOPLE_PAY_MIN; // (a chain's third or fourth favour)
     if (st.b == null) return this.single(i) && st.st >= 1 ? PEOPLE_PAY_MIN : 0;
@@ -593,6 +600,7 @@ export class TodayPeople {
       const kind = task && (task.t === 'with' ? WITH_COUNTS[task.w] : task.t === 'did' ? (task.e === 'at' ? 'at:' + p.story : task.e) : task.t);
       if (!task || task.t === 'bring' || !kind || !types.includes(kind) || st.n >= taskNeed(task)) continue;
       if (task.t === 'visit' && (task.s ? task.s !== target : task.c !== cat)) continue;
+      if (task.t === 'did' && task.id && task.id !== target) continue; // (this very one: a stamp stand)
       if (task.if && !fits(task.if, info)) continue; // (only where, when or what they said: core/first-steps.js)
       if (this.accept && this.accept(p, task, target) === false) continue; // (the game's own say: the stop a ride must end at)
       st.n += 1;

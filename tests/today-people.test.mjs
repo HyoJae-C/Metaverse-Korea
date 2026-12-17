@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { OUTFITS, outfitsFor } from '../src/core/today-people.js';
 import { AGAIN } from '../src/core/first-steps.js';
+import { storyPay } from '../src/core/today-people.js';
 import { AGES, CLAIMS_PER_DAY, EXPENSE_MAX, FAMOUS, FIRST, FIRST_OPEN, GIVEN, fixedPeople, PEOPLE_PAY, PEOPLE_PAY_MIN, PEOPLE_PER_DAY, STORIES, SURNAMES, TodayPeople, nameFor, payFor, peopleFor, taskNeed } from '../src/core/today-people.js';
 import { seededRandom } from '../src/core/geom.js';
 import { HAIR_STYLES, MODELS, PALETTES, sanitizeLook } from '../src/data/appearance.js';
@@ -96,7 +97,7 @@ test('every story has three favours and all its words (four languages; the rest 
     assert.ok(REAL_ZONES.includes(s.at), s.id); // (a meeting zone of the map)
     if (s.at2) assert.ok(REAL_ZONES.includes(s.at2), s.id);
     if (s.in) assert.ok(SHOPS.has(s.in), `${s.id} waits in a real shop`);
-    assert.ok(s.plain && s.lv >= 1 && s.lv <= 40, s.id);
+    assert.ok(s.plain && s.lv >= 1 && s.lv <= 60, s.id);
     if (s.by) assert.ok(SHOPS.has(s.by), `${s.id} waits by a real place`);
     for (const task of asks) {
       if (task.s) assert.ok(SHOPS.has(task.s), `${s.id} ${task.s}`);
@@ -235,7 +236,7 @@ test('nobody is lost to the calendar: an unfinished person stays, a finished one
 test('the same person always: a fixed name, age and look for each story, no name twice', () => {
   const all = fixedPeople();
   assert.equal(all.size, STORIES.length + FIRST.length + AGAIN.length);
-  assert.equal(new Set([...all.values()].map((p) => p.name)).size, all.size - 1 - AGAIN.length, 'only the square guide and those who come back (AGAIN) are there twice');
+  assert.equal(new Set([...all.values()].map((p) => p.name)).size, all.size - 2 - AGAIN.length, 'only the square guide (three times) and those who come back (AGAIN) are there twice');
   for (const [id, p] of all) {
     const s = [...STORIES, ...FIRST, ...AGAIN].find((x) => x.id === id);
     assert.ok(!FAMOUS.has(p.name), p.name);
@@ -360,6 +361,12 @@ test('Seoul Outing: some ask three or four in a row (each paid), some come back 
   day = '2026-12-19';
   q.sync();
   assert.ok(!q.people.some((x) => x.story === 'n-angler-2'), 'once only');
+  // More pay the higher the person's level (the server's rule 'first' allows up to twice PEOPLE_PAY, 146).
+  assert.equal(storyPay(FIRST[0]), 1);
+  assert.equal(storyPay(FIRST.find((f) => f.id === 'n-angler')), 1.5);
+  assert.equal(storyPay(FIRST.find((f) => f.id === 'n-finale')), 2);
+  assert.equal(storyPay(STORIES[0]), 1, "today's people are paid as before");
+  assert.equal(w.ops.length, 3);
   // "Come here at night": only their own arrival counts.
   const moon = FIRST.find((f) => f.id === 'n-moon');
   assert.deepEqual(moon.tasks[0].if, { night: true });

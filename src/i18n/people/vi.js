@@ -1249,4 +1249,12 @@ export default {
   'people.task.at.walk': 'Đi bộ đến {place} (không xe đạp, không taxi)',
   'people.task.at.deerpen': 'Đi xem hươu ở Seoul Forest',
   'people.task.at.hill': 'Leo lên đồi Soft Cone ở Seoul Forest',
+  'people.task.stamp': 'Đóng dấu ở {place}',
+  'people.task.food.fresh': 'Mua {n} món bạn chưa từng ăn',
+  'people.task.catch.wet': 'Câu {n} con cá khi trời mưa hoặc tuyết',
+  'people.task.at.wet': 'Đến {place} khi trời mưa hoặc tuyết',
+  'people.task.did.checkin.n': '📅 Điểm danh {n} ngày',
+  'people.task.did.meet.n': 'Gặp {n} người hôm nay và nghe họ nhờ',
+  'people.task.did.deposit.n': 'Gửi tiền ngân hàng {n} lần',
+  'people.task.did.potato.n': 'Mua {n} món ở Chợ Khoai Tây Dongmyo',
 };

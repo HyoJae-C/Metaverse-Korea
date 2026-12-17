@@ -1249,4 +1249,12 @@ export default {
   'people.task.at.walk': 'เดินไปถึง {place} (ไม่ใช้จักรยานหรือแท็กซี่)',
   'people.task.at.deerpen': 'ไปดูกวางที่โซลฟอเรสต์',
   'people.task.at.hill': 'ขึ้นเนินซอฟต์โคนที่โซลฟอเรสต์',
+  'people.task.stamp': 'ประทับตราที่ {place}',
+  'people.task.food.fresh': 'ซื้ออาหารที่ไม่เคยกิน {n} อย่าง',
+  'people.task.catch.wet': 'ตกปลา {n} ตัวตอนฝนหรือหิมะตก',
+  'people.task.at.wet': 'ไปที่ {place} ตอนฝนหรือหิมะตก',
+  'people.task.did.checkin.n': '📅 เช็กอิน {n} วัน',
+  'people.task.did.meet.n': 'พบคนประจำวัน {n} คนและฟังคำขอ',
+  'people.task.did.deposit.n': 'ฝากเงินที่ธนาคาร {n} ครั้ง',
+  'people.task.did.potato.n': 'ซื้อของ {n} ชิ้นที่ตลาดมันฝรั่งทงมโย',
 };

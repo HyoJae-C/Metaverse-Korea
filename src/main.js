@@ -2200,6 +2200,7 @@ const foodDex = new FoodDex();
 function recordFood(store, product, quiet = false) {
   if (!isFood(store, product)) return false;
   const isNew = foodDex.add(store, product);
+  missionEvent('food', null, { fresh: !!isNew }); // (Seoul Outing: "try ten foods you never had")
   const all = allFoods(storeData).length;
   if (!quiet) shop.toast(!FOOD_DEX_OPEN ? t('shop.added') : isNew ? `📖 ${L(DEX_NEW)} ${localName(product.name, getLanguage())} (${foodDex.kinds}/${all})` : `${t('shop.added')} · 🍽️ ${foodDex.kinds}/${all}`);
   refreshDexBtn();
@@ -4836,7 +4837,7 @@ const fishingUi = lazyPanel(() => fishPanels().then(({ FishingUI }) => new Fishi
       sfx.reveal(true);
     }
     missionEvent('fish', f.id);
-    missionEvent('catch', f.id, { park: (hanPark() || interior)?.store?.id || null, star: f.rarity, night: isNightNow() }); // (Seoul Outing: "ten at Ttukseom", "a two-star one", "at night")
+    missionEvent('catch', f.id, { park: (hanPark() || interior)?.store?.id || null, star: f.rarity, night: isNightNow(), wet: WET.has(weather.kind) }); // (Seoul Outing: "ten at Ttukseom", "a two-star one", "at night")
     weeklyTitles.landed(f.rarity, fishingUi.state === 'auto'); // 취미는 낚시 · 낚시꾼 (game/weekly-titles.js)
   },
   onEscape: () => showBubble(myLabel, $('labels'), '💨'),
@@ -6137,6 +6138,7 @@ onLanguageChange(refreshStampBtn);
 function pressStamp(it) {
   const s = it.stamp;
   stampStands.press(it);
+  missionEvent('stamp', s.id); // (Seoul Outing: "press the stamp at …", new to me or not)
   me.play('bow');
   sfx.pop?.();
   if (stampBook.stamp(s.id)) {
@@ -7238,7 +7240,7 @@ function askStoryLevel() {
   }, () => { storyLevelOff = true; });
 }
 import('./game/today-people.js').then(({ createTodayPeople }) => createTodayPeople({
-  landmark: (type) => map.landmarks.find((l) => l.type === type), night: () => isNightNow(), riding: () => riding, checkedIn: () => daily.checkedInToday(), level: () => storyLevel,
+  landmark: (type) => map.landmarks.find((l) => l.type === type), night: () => isNightNow(), riding: () => riding, wet: () => WET.has(weather.kind), stampName: (id) => L(tourStamps.find((s) => s.id === id)?.name || {}), checkedIn: () => daily.checkedInToday(), level: () => storyLevel,
   scene, renderer, labels: $('labels'), panelHost: $('daily-panel').parentElement, zones, storefronts, stations: () => subwayStations, guideSpot: () => squareNpc?.ch.root.position, wallet, randomLook, findFreeSpot,
   // (on an open park's lawn, or within m of it: walking there takes you into the park)
   inPark: (x, z, m = 0) => openParks.some((o) => [[0, 0], [m, 0], [-m, 0], [0, m], [0, -m]].some(([dx, dz]) => { const [lx, lz] = parkLocal(o, x + dx, z + dz); return o.lawn ? pointInPoly(lx, lz, o.lawn) : Math.abs(lx) < PARK_IN.x && lz > PARK_IN.z0 && lz < PARK_IN.z1; })),

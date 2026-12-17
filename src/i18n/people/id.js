@@ -1249,4 +1249,12 @@ export default {
   'people.task.at.walk': 'Jalan kaki sampai {place} (tanpa sepeda atau taksi)',
   'people.task.at.deerpen': 'Lihat rusa di Seoul Forest',
   'people.task.at.hill': 'Naik ke Soft Cone Hill di Seoul Forest',
+  'people.task.stamp': 'Cap stempel di {place}',
+  'people.task.food.fresh': 'Beli {n} makanan yang belum pernah kamu coba',
+  'people.task.catch.wet': 'Tangkap {n} ikan saat hujan atau salju',
+  'people.task.at.wet': 'Pergi ke {place} saat hujan atau salju',
+  'people.task.did.checkin.n': 'Lakukan 📅 absen harian {n} hari',
+  'people.task.did.meet.n': 'Temui {n} orang hari ini dan dengarkan permintaannya',
+  'people.task.did.deposit.n': 'Setor {n} kali di bank',
+  'people.task.did.potato.n': 'Beli {n} barang di Potato Market Dongmyo',
 };

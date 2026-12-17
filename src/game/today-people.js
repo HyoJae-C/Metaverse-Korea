@@ -27,7 +27,7 @@ function loadWords(lang) {
   const get = (x) => import(`../i18n/people/${x}.js`).then((m) => m.default, () => ({}));
   return Promise.all([get('en'), l !== 'en' && LANGS.includes(l) ? get(l) : null]).then(([en, mine]) => addStrings(mine ? { en, [l]: mine } : { en }));
 }
-const DID_ICON = { delivery: '🛵', job: '🧑‍🍳', sell: '🐟', checkin: '📅', meet: '🔎', deposit: '🏦', plant: '🌱', seedshop: '🌰', tv: '📺', furnish: '🪑', bowl: '🎳', sing: '🎤', board: '🎲', tarot: '🔮', photo: '📸', parkride: '🎢', skate: '⛸️', golf: '⛳', word: '📖', workout: '🧘', greet: '👋', catch: '🎣', at: '📍', duck: '🦆', picnic: '🧺', dal: '🎈', boattaxi: '⛴️', tandem: '🚲', bat: '⚾', aim: '🎯', hoop: '🏀', bumper: '🚗', busk: '🎸', hanbok: '👘', folk: '🪁', water: '💧', harvest: '🥬', potato: '🥔', invest: '📈' };
+const DID_ICON = { delivery: '🛵', job: '🧑‍🍳', sell: '🐟', checkin: '📅', meet: '🔎', deposit: '🏦', plant: '🌱', seedshop: '🌰', tv: '📺', furnish: '🪑', bowl: '🎳', sing: '🎤', board: '🎲', tarot: '🔮', photo: '📸', parkride: '🎢', skate: '⛸️', golf: '⛳', word: '📖', workout: '🧘', greet: '👋', catch: '🎣', at: '📍', duck: '🦆', picnic: '🧺', dal: '🎈', boattaxi: '⛴️', tandem: '🚲', bat: '⚾', aim: '🎯', hoop: '🏀', bumper: '🚗', busk: '🎸', hanbok: '👘', folk: '🪁', water: '💧', harvest: '🥬', potato: '🥔', invest: '📈', stamp: '🔖', food: '🍡' };
 const TASK_ICON = { bring: '🎁', emote: '😊', talk: '👋', sit: '🪑', bike: '🚲', eat: '🍚', pet: '🐾', fish: '🎣', cook: '🍳', job: '🧑‍🍳', subway: '🚇', visit: '🛍️', with: '🤝', taxi: '🚕', ride: '⛴️', highfive: '🙌', dance: '💃' };
 
 const WITH_ICON = { salon: '💇', eat: '🍚', shop: '👕', cafe: '☕', walk: '🚶', fish: '🎣', emote: '🕺' };
@@ -107,6 +107,7 @@ export async function createTodayPeople(game) {
   const costHint = (task) => (task.t === 'bring' || task.t === 'eat' ? ' · ' + t('people.cost.hint') : '');
   // The place a favour names: a shop or a park (task.s, if.park, to.store) or a meeting zone (to.zone).
   function placeOfTask(task) {
+    if (task.e === 'stamp' && task.id) return game.stampName?.(task.id) || '';
     const sid = task.s || task.if?.park || task.to?.store, z = task.to?.zone && zoneOf(task.to.zone);
     return sid ? localName(game.storefronts.items.find((i) => i.store.id === sid)?.store.name || {}, getLanguage()) : z ? localName(z.zone.name, getLanguage()) : '';
   }
@@ -123,12 +124,12 @@ export async function createTodayPeople(game) {
       const to = task.to || {}, door = to.store && game.storefronts.items.find((i) => i.store.id === to.store)?.door, z = to.zone && zoneOf(to.zone), mark = to.mark && game.landmark?.(to.mark);
       const g = door || z || mark;
       if (!g || Math.hypot(me.x - g.x, me.z - g.z) > (task.r || 20)) continue;
-      if (task.if && !fitsIf(task.if, { night: !!game.night?.(), by: game.riding?.() || 0 })) continue;
+      if (task.if && !fitsIf(task.if, { night: !!game.night?.(), by: game.riding?.() || 0, wet: !!game.wet?.() })) continue;
       quest.record('at:' + p.story);
     }
   }
   // Favours whose wording says "once": asked for more than one, they use '<key>.n'.
-  const MANY = new Set(['eat', 'cook', 'pet', 'did.sell', 'did.job', 'did.delivery', 'did.sing', 'did.bowl', 'did.board', 'did.parkride', 'did.workout', 'did.photo', 'did.plant', 'did.furnish'].map((k) => 'people.task.' + k));
+  const MANY = new Set(['eat', 'cook', 'pet', 'did.sell', 'did.job', 'did.delivery', 'did.sing', 'did.bowl', 'did.board', 'did.parkride', 'did.workout', 'did.photo', 'did.plant', 'did.furnish', 'did.checkin', 'did.meet', 'did.deposit', 'did.potato'].map((k) => 'people.task.' + k));
   function taskText(task, p = null) {
     const base = task.key ? 'people.task.' + task.key : task.t === 'bring' ? 'people.task.bring.' + task.k : task.t === 'visit' ? 'people.task.visit.' + (task.s ? 'store' : task.c) : task.t === 'with' ? 'people.task.with.' + task.w : task.t === 'did' ? 'people.task.did.' + task.e : 'people.task.' + task.t;
     const key = !task.key && taskNeed(task) > 1 && MANY.has(base) ? base + '.n' : base; // ("두 번", "열 건": its own wording)
@@ -472,7 +473,7 @@ export async function createTodayPeople(game) {
       show(p, t(id + '.q'), ok(), asked(task, quest.single(p.i) ? ` · +${quest.pay(p.i).toLocaleString()} 🪙` : ''));
       refreshTags(); game.refresh();
     } else if (st.st === 1) {
-      if (quest.task(p.i).e === 'checkin' && game.checkedIn?.()) quest.record('checkin'); // (checked in before they asked: today's counts)
+      if (quest.task(p.i).e === 'checkin' && st.n === 0 && game.checkedIn?.()) quest.record('checkin'); // (checked in before they asked: today's counts)
       const task = quest.task(p.i), held = heldKind();
       if (!quest.ready(p.i, held)) {
         const quit = () => show(p, t('people.quit.ask'), [[t('people.quit.no'), close[1], 'primary'], [t('people.quit.yes'), () => {

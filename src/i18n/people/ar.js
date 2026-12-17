@@ -1249,4 +1249,12 @@ export default {
   'people.task.at.walk': 'امشِ حتى {place} (بلا دراجة ولا تاكسي)',
   'people.task.at.deerpen': 'اذهب لرؤية الغزلان في غابة سيول',
   'people.task.at.hill': 'اصعد تلة سوفت كون في غابة سيول',
+  'people.task.stamp': 'اطبع ختم {place}',
+  'people.task.food.fresh': 'اشترِ {n} أطعمة لم تجربها من قبل',
+  'people.task.catch.wet': 'اصطد {n} سمكات أثناء المطر أو الثلج',
+  'people.task.at.wet': 'اذهب إلى {place} أثناء المطر أو الثلج',
+  'people.task.did.checkin.n': 'سجّل 📅 حضورك {n} أيام',
+  'people.task.did.meet.n': 'قابل {n} من أشخاص اليوم واسمع طلبهم',
+  'people.task.did.deposit.n': 'أودِع في البنك {n} مرات',
+  'people.task.did.potato.n': 'اشترِ {n} أشياء من سوق البطاطا في دونغميو',
 };
