@@ -5,6 +5,19 @@
 // language (繁體中文 is made from zh; a language left out reads the English).
 // Loaded with the first TV switched on, never with the game.
 export const NEWS = [
+  { d: '2026-12-17', e: '🌱', t: {
+    en: "Seoul's First Steps is now Seoul Outing: 30 new people, some inside shops, and no answers to pick",
+    ko: "서울 첫걸음이 「서울 나들이」로 바뀌었어요. 새 사람 30명이 길과 가게 안에서 기다려요. 대답은 안 골라도 돼요",
+    ja: "「ソウルの第一歩」が「ソウルおでかけ」に。新しい30人が道やお店の中で待っています。答え選びはありません",
+    zh: "“首尔第一步”变成了“首尔出游”：30位新人物在街上和店里等你，不用选回答",
+    es: "Primeros pasos en Seúl ahora es Paseo por Seúl: 30 personas nuevas, algunas en tiendas, sin elegir respuestas",
+    fr: "Premiers pas à Séoul devient Balade à Séoul : 30 nouvelles personnes, certaines en boutique, sans réponse",
+    pt: "Primeiros passos em Seul agora é Passeio por Seul: 30 pessoas novas, algumas em lojas, sem escolher respostas",
+    id: "Langkah Pertama di Seoul kini Jalan-jalan di Seoul: 30 orang baru, sebagian di toko, tanpa pilihan jawaban",
+    th: "ก้าวแรกในโซลเปลี่ยนเป็น เที่ยวเล่นในโซล: คนใหม่ 30 คน บางคนรออยู่ในร้าน ไม่ต้องเลือกคำตอบ",
+    vi: "Những bước đầu ở Seoul nay là Dạo chơi Seoul: 30 người mới, có người đợi trong tiệm, không cần chọn trả lời",
+    ar: "«الخطوات الأولى في سيول» صارت «نزهة في سيول»: 30 شخصًا جديدًا، بعضهم داخل المتاجر، ومن دون إجابات تختارها",
+  } },
   { d: '2026-12-16', e: '🚩', t: {
     en: "You can now report a free-board post or a Christmas-tree ornament with 🚩. Operators check every report",
     ko: "자유게시판 글과 성수 광장 트리 장식을 🚩로 신고할 수 있어요. 운영자가 하나하나 확인해요",
@@ -147,18 +160,5 @@ export const NEWS = [
     vi: "Điện thoại: nhiệm vụ hiện đầy đủ, hướng dẫn ❓ nay trong ⚙️ Cài đặt",
     pt: "Celular: missões aparecem inteiras e o guia ❓ agora fica em ⚙️ Configurações",
     ar: "الهاتف: المهام تظهر كاملة، ودليل ❓ صار في ⚙️ الإعدادات",
-  } },
-  { d: '2026-12-11', e: '📰', t: {
-    en: "Stock news on the home computer: one day per page, tap a date or ◀ ▶ to turn, and a wide view on PC",
-    ko: "집 컴퓨터 주식 뉴스가 날짜별 한 장씩 넘겨 봐요. 날짜를 누르거나 ◀ ▶, PC에선 넓게 두 줄로",
-    ja: "家のパソコンの株ニュースが日付ごとに1ページに。日付か ◀ ▶ でめくれて、PCでは広く表示",
-    zh: "家里电脑的股票新闻改为每天一页：点日期或 ◀ ▶ 翻页，电脑上宽屏显示",
-    es: "Noticias de bolsa en el ordenador de casa: un día por página, toca una fecha o ◀ ▶, y vista ancha en PC",
-    fr: "Infos boursières sur l'ordinateur de la maison : un jour par page, touchez une date ou ◀ ▶, vue large sur PC",
-    id: "Berita saham di komputer rumah: satu hari per halaman, ketuk tanggal atau ◀ ▶, tampilan lebar di PC",
-    th: "ข่าวหุ้นในคอมที่บ้าน: วันละหน้า แตะวันที่หรือ ◀ ▶ เพื่อพลิก และจอกว้างบน PC",
-    vi: "Tin chứng khoán trên máy tính ở nhà: mỗi ngày một trang, chạm ngày hoặc ◀ ▶ để lật, xem rộng trên PC",
-    pt: "Notícias da bolsa no computador de casa: um dia por página, toque numa data ou ◀ ▶, e visão larga no PC",
-    ar: "أخبار الأسهم على كمبيوتر المنزل: يوم لكل صفحة، اضغط تاريخًا أو ◀ ▶ للتقليب، وعرض واسع على الكمبيوتر",
   } },
 ];

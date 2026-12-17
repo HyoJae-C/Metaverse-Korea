@@ -307,6 +307,8 @@ import { createTempleMonksNear } from './game/temple-monks-near.js';
 import { sunsetNote } from './game/sunset-spot.js';
 import { createSeatFit } from './game/seat-fit.js';
 import { askMyServerName } from './game/my-server-name.js';
+import { onDid } from './core/did.js';
+import { cycleMs, NIGHT_FROM } from './core/show-clock.js';
 
 const BASE = import.meta.env.BASE_URL;
 const DEBUG_TOP = Number(new URLSearchParams(location.search).get('top')) || 0;
@@ -4817,6 +4819,7 @@ const fishingUi = lazyPanel(() => fishPanels().then(({ FishingUI }) => new Fishi
       sfx.reveal(true);
     }
     missionEvent('fish', f.id);
+    missionEvent('catch', f.id, { park: (hanPark() || interior)?.store?.id || null, star: f.rarity, night: isNightNow() }); // (Seoul Outing: "ten at Ttukseom", "a two-star one", "at night")
     weeklyTitles.landed(f.rarity, fishingUi.state === 'auto'); // 취미는 낚시 · 낚시꾼 (game/weekly-titles.js)
   },
   onEscape: () => showBubble(myLabel, $('labels'), '💨'),
@@ -4979,6 +4982,7 @@ const marketUi = lazyPanel(() => fishPanels().then(({ FishMarketUI }) => new Fis
   onShort: (s) => shop.toast(t('fish.rodShort', { name: localName(s.name) })),
   onSold: (coins) => {
     if (!coins) return;
+    missionEvent('sell');
     shop.toast(t('fish.sold', { coins }));
     if (hanPark()?.fishBuy) return; // the park's stand has no clerk (DAILY MART's is across the lawn)
     clerk && say(clerk, $('labels'), ['싱싱하네요! 잘 팔았어요!', 'singsinghaneyo! jal parasseoyo!', t('fish.fresh')]);
@@ -5064,7 +5068,7 @@ const karaokeUi = lazyPanel(() => import('./ui/karaoke-ui.js').then(({ KaraokeUI
   wallet,
   onStart: () => { karaokeMusic = music.on; if (music.on) { music.setOn(false); applyMusicBtn(); } },
   onEnd: () => { if (karaokeMusic && !music.on) { music.setOn(true); applyMusicBtn(); } karaokeMusic = false; },
-  onScore: (n) => net.sendEmote(karaokeMsg(n)),
+  onScore: (n) => { net.sendEmote(karaokeMsg(n)); missionEvent('sing'); },
   onMedal: (medal, coins) => { if (coins) shop.toast(t('grill.medalToast', { coins })); me.play(medal ? 'cheer' : 'wave'); },
 })));
 let karaokeMusic = false;
@@ -5182,6 +5186,7 @@ const photoUi = lazyPanel(() => import('./ui/photo-ui.js').then(({ PhotoUI }) =>
   onShoot: (on) => {
     document.body.classList.toggle('shooting', on);
     if (on) {
+      missionEvent('photo');
       const st = nearestBooth(me.root.position);
       photoCam = { ...cam };
       if (st) { const [x, z] = boothSpot(st); me.root.position.set(x, 0, z); lastSent = null; }
@@ -5590,7 +5595,7 @@ const gymUi = lazyPanel(() => import('./ui/gym-ui.js').then(({ GymUI }) => new G
   root: $('gym-panel'),
   log: gymLog,
   onRep: () => { if (!gymUi.pose) me.play('cheer'); },
-  onSet: (boost, kind) => { showBubble(myLabel, $('labels'), kind === 'yoga' ? '🧘' : kind === 'reformer' ? '✨' : '💪'); sfx.pop?.(); },
+  onSet: (boost, kind) => { missionEvent('workout'); showBubble(myLabel, $('labels'), kind === 'yoga' ? '🧘' : kind === 'reformer' ? '✨' : '💪'); sfx.pop?.(); },
 })), { pose: null, kind: null });
 // The studio's free mats and reformers (the ones nobody is on).
 const STUDIO_ACT = {
@@ -6199,6 +6204,7 @@ function boardRide(st) {
   shop.toast(t(st.kind === 'wheel' ? 'ride.wheelOn' : 'ride.seated'));
   sendTimer = 0;
   missionEvent('ride');
+  missionEvent('parkride');
   action = STALE;
 }
 function endRide() {
@@ -7177,7 +7183,8 @@ function hi5Done(id, { coins, who, day, full }) {
   missionEvent('highfive');
 }
 
-function missionEvent(type, target) {
+const isNightNow = () => cycleMs(Date.now()) >= NIGHT_FROM; // (the game's night: core/show-clock.js)
+function missionEvent(type, target, info = null) {
   if (quests.event(type, target)) {
     refreshQuestChip();
     if (quests.active?.kind === 'trip') onTripStep();
@@ -7185,12 +7192,27 @@ function missionEvent(type, target) {
   }
   daily?.record(type, target); // (counted quietly: core/daily.js)
   // The day's missions are today's five people: the event may be a favour one asked for.
-  if (todayPeople?.record(type, target)) renderDaily();
+  if (todayPeople?.record(type, target, info)) renderDaily();
 }
 // Today's people (game/today-people.js), downloaded once the game is up:
 // the people to find each Korean day, in place of the old five daily missions.
 let todayPeople = null;
+onDid((e, target, info) => missionEvent(e, target, info)); // (rooms and panels that load later: core/did.js)
+// My traveller level, for Seoul Outing's "from Lv N" people: the server's
+// my_level() ({ lv, … }). null until the server has levels (then nobody is
+// held back and people come in order); asked again at most once a minute.
+let storyLevel = null, storyLevelAt = 0, storyLevelOff = false;
+function askStoryLevel() {
+  if (storyLevelOff || !cloud.client || performance.now() - storyLevelAt < 60e3) return;
+  storyLevelAt = performance.now();
+  Promise.resolve(cloud.client.rpc('my_level')).then(({ data, error }) => {
+    if (error) { storyLevelOff = true; return; } // (no such function yet)
+    const lv = Number(data?.lv);
+    if (Number.isFinite(lv) && lv !== storyLevel) { storyLevel = lv; renderDaily(); }
+  }, () => { storyLevelOff = true; });
+}
 import('./game/today-people.js').then(({ createTodayPeople }) => createTodayPeople({
+  landmark: (type) => map.landmarks.find((l) => l.type === type), checkedIn: () => daily.checkedInToday(), level: () => storyLevel,
   scene, renderer, labels: $('labels'), panelHost: $('daily-panel').parentElement, zones, storefronts, stations: () => subwayStations, guideSpot: () => squareNpc?.ch.root.position, wallet, randomLook, findFreeSpot,
   // (on an open park's lawn, or within m of it: walking there takes you into the park)
   inPark: (x, z, m = 0) => openParks.some((o) => [[0, 0], [m, 0], [-m, 0], [0, m], [0, -m]].some(([dx, dz]) => { const [lx, lz] = parkLocal(o, x + dx, z + dz); return o.lawn ? pointInPoly(lx, lz, o.lawn) : Math.abs(lx) < PARK_IN.x && lz > PARK_IN.z0 && lz < PARK_IN.z1; })),
@@ -7202,17 +7224,18 @@ import('./game/today-people.js').then(({ createTodayPeople }) => createTodayPeop
   held: () => held, takeHeld: () => setHeld(null), today: () => kstDay(), mode: () => mode, storeId: () => interior?.store.id || null, roomScene: () => interior?.scene || null, seats: () => interior?.seats || null,
   me: () => me.root.position, wave: () => me.play?.('cheer'),
   refresh: () => { renderDaily(); action = STALE; },
-  onDone: () => { renderDaily(); action = STALE; dishUpgrade.mission(); }, // 🧂 1 seasoning for each person finished, 3 a day (the server counts, 140_mission_seasoning_each.sql)
+  onDone: () => { renderDaily(); action = STALE; dishUpgrade.mission(); storyLevelAt = 0; askStoryLevel(); }, // 🧂 1 seasoning for each person finished, 3 a day (the server counts, 140_mission_seasoning_each.sql)
 })).then((tp) => { todayPeople = tp; dailyGame.people = tp; tp.quest.onChange(renderDaily); renderDaily(); }, (e) => console.warn('today-people', e));
 daily.onChange(renderDaily);
 onLanguageChange(renderDaily);
 renderDaily();
-$('daily-btn').onclick = () => { renderDaily(); $('daily-panel').hidden = false; };
+$('daily-btn').onclick = () => { askStoryLevel(); renderDaily(); $('daily-panel').hidden = false; };
 $('daily-close').onclick = () => { $('daily-panel').hidden = true; };
 // Once a day, open the check-in card shortly after arriving.
 // (after asking the server what it already paid today: this device's copy
 // may be behind another device's, 쀼쀼 2026-12-14)
 const dailySynced = walletReady.then(() => syncDaily()).catch(() => false);
+walletReady.then(askStoryLevel, () => {});
 if (daily.hasNews() && onboard >= 2) setTimeout(async () => { await dailySynced; if (daily.hasNews()) { renderDaily(); $('daily-panel').hidden = false; } }, 1200); // not in a new player's first minute
 // Already checked in today (before the check-in gave seasoning, or on another device): today's 🧂 5 too.
 // (twice: the cloud sign-in may still be on its way the first time; the server gives it once a day)
@@ -7227,6 +7250,7 @@ $('checkin-btn').onclick = async () => {
   if (daily.checkedInToday()) return;
   const n = daily.checkIn();
   if (n) shop.toast(t('daily.checked', { n }));
+  if (n) missionEvent('checkin');
   if (n) dishUpgrade.daily(); // 🧂 5 seasoning with the check-in
 };
 

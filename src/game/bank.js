@@ -9,6 +9,7 @@ import { checkSend, parseAmount, sendCap } from '../core/bank.js';
 import { localName, getLanguage } from '../core/i18n.js';
 import { newOpId } from '../core/wallet.js';
 import { won } from '../core/money.js';
+import { did } from '../core/did.js';
 
 // The teller's name and the walk-up button: shown before the window's code
 // (ui/bank-ui.js, with every message) is loaded on first use.
@@ -75,6 +76,7 @@ export function createBank(game) {
         if (r.status !== 'ok') return K.whyText(r.status);
         const rate = sv.rates.find(([w]) => w === weeks)?.[1] || 0;
         game.sfx?.pop?.();
+        did('deposit');
         shop.toast(K.fmt(L(K.BANK_TEXT.depOk), { n: won(n), term: K.termText(weeks), i: won(K.depositInterest(n, rate, weeks)) }));
         depositWindow(await refresh(sv), st);
         return '';
