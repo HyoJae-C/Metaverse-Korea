@@ -20,9 +20,9 @@ const COLOR_KO = { blue: '청', red: '적', yellow: '황', white: '백', black: 
 const RIDDLE = {
   明: '해와 달을 나란히 놓은 글자',
   月: '보름마다 둥글어지는 것',
-  金: '쇠붙이, 그리고 한 주의 여섯째 날',
+  金: '쇠붙이, 그리고 흙이 낳는 것',
   玉: '임금 왕(王)에 점 하나를 찍은 글자',
-  水: '흐르는 것, 그리고 한 주의 넷째 날',
+  水: '흐르는 것, 그리고 쇠가 낳는 것',
 };
 const STORY_PAGE = '그날 밤 굿을 끝내지 못했다. 아이는 아직 마루 끝에 신을 벗어 두고 서 있다. 누가 그 아이 이름을 불러 줄까.';
 // The cycle of generation, one line each (the torn page of the book).
