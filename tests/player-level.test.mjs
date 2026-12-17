@@ -53,9 +53,15 @@ test('bands and titles', () => {
 test('every game round that asks for XP names a kind the server knows (xp_play_kinds)', async () => {
   const { readdirSync, statSync } = await import('node:fs');
   const { join } = await import('node:path');
-  const sql = readFileSync(new URL('../supabase/150_player_level.sql', import.meta.url), 'utf8');
-  const table = sql.slice(sql.indexOf('insert into public.xp_play_kinds'), sql.indexOf('create table if not exists public.xp_play_last'));
-  const kinds = new Set([...table.matchAll(/^\s*\('([a-z_]+)',\s*(\d+),\s*(\d+),/gm)].map((m) => m[1]));
+  // (150 made the table; a later file can add a kind: 155 archery)
+  const kinds = new Set();
+  for (const f of readdirSync(new URL('../supabase/', import.meta.url)).filter((f) => /^\d+.*\.sql$/.test(f) && +f.slice(0, 3) >= 150)) {
+    const sql = readFileSync(new URL('../supabase/' + f, import.meta.url), 'utf8');
+    for (const part of sql.split('insert into public.xp_play_kinds').slice(1)) {
+      const table = part.slice(0, part.indexOf(';'));
+      for (const m of table.matchAll(/^\s*\('([a-z_]+)',\s*(\d+),\s*(\d+),/gm)) kinds.add(m[1]);
+    }
+  }
   const walk = (d) => readdirSync(d).flatMap((f) => { const p = join(d, f); return statSync(p).isDirectory() ? walk(p) : p.endsWith('.js') ? [p] : []; });
   const used = new Set();
   for (const f of walk(new URL('../src', import.meta.url).pathname)) for (const m of readFileSync(f, 'utf8').matchAll(/xpPlay\('([a-z_]+)'\)/g)) used.add(m[1]);
