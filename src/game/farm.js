@@ -283,6 +283,7 @@ export function createFarm(game) {
     busy = false;
     if (r.error) { game.toast(whyNot(r.error)); ask(); return; }
     beds[i] = { ...beds[i], wet: r.wet, n: r.n }; drawn = '';
+    did('water');
     game.sfx?.pop?.();
     const need = bedState(beds[i], now()).need;
     game.toast(t(r.n >= need ? 'farm.wateredAll' : 'farm.watered', { n: r.n, all: need }));
@@ -294,6 +295,7 @@ export function createFarm(game) {
     busy = false;
     if (r.error) { game.toast(whyNot(r.error)); ask(); return; }
     beds[i] = null; barn = r.barn; drawn = '';
+    did('harvest');
     game.sfx?.pop?.(); game.me?.play?.('clap');
     const c = crop(r.crop);
     game.toast(t(r.fresh ? 'farm.pickedFresh' : 'farm.picked', { name: c ? name(c) : '', n: barnCount(barn) }));

@@ -897,9 +897,9 @@ export class ClimbUI extends Panel {
 // ── Aim (PC방) ───────────────────────────────────────────────────────────
 export class AimUI extends Panel {
   // onHit() for each target hit.
-  constructor({ root, store, onHit, rand = Math.random }) {
+  constructor({ root, store, onHit, onDone, rand = Math.random }) {
     super({ root, store, icon: '🎮', title: 'aTitle' });
-    Object.assign(this, { onHit, rand });
+    Object.assign(this, { onHit, onDone, rand });
   }
   renderStart(note) {
     this._frame();
@@ -944,6 +944,7 @@ export class AimUI extends Panel {
     g.over = true;
     const tier = aimTier(g.score);
     const rec = saveActivity(this.store, 'aim', g.score);
+    this.onDone?.();
     const note = `${tt('aDone', { n: g.score, hits: g.hits, acc: accuracy(g.hits, g.misses) })}  ${tier.icon} ${tt('aRank', { tier: tt(tier.id) })}` + (rec && g.score > 0 ? '  ' + tt('record') : '');
     this._end(note, () => this.play());
   }

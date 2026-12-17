@@ -11,6 +11,7 @@
 import { localName, getLanguage } from '../core/i18n.js';
 import { newOpId } from '../core/wallet.js';
 import { parseTrendCommand, pctText, THEME_ICON, sectorOf, liveQuote, priceText, BOARD_LINES } from '../core/invest.js';
+import { did } from '../core/did.js';
 const NEWS_LINES = 5; // (core/invest-hall.js NEWS_LINES: the room's code loads with the room)
 
 // The desk's name and walk-up button: shown before the window's code loads.
@@ -203,8 +204,8 @@ export function createInvest(game) {
         if (fee) game.wallet.charged(fee, r, { k: 'ledger.investFee' });
         refreshWallet();
         shop.toast('📈 ' + K.fmt(K.L(K.INVEST_TEXT.filledSell), { n: K.won(got - fee) }));
-      } else shop.toast('📈 ' + K.fmt(K.L(K.INVEST_TEXT.filledBuy), { u: K.unitsText(r.units), p: K.cost(id, r.price) }));
-    } else shop.toast(K.fmt(K.L(K.INVEST_TEXT.ordered), { day: K.dayText(r.at || r.day) }));
+      } else { did('invest'); shop.toast('📈 ' + K.fmt(K.L(K.INVEST_TEXT.filledBuy), { u: K.unitsText(r.units), p: K.cost(id, r.price) })); }
+    } else { if (side !== 'sell') did('invest'); shop.toast(K.fmt(K.L(K.INVEST_TEXT.ordered), { day: K.dayText(r.at || r.day) })); }
     await load();
     if (ui.open && atDesk()) theme(id);
     return '';

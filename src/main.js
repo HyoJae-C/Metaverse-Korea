@@ -7208,11 +7208,11 @@ function askStoryLevel() {
   Promise.resolve(cloud.client.rpc('my_level')).then(({ data, error }) => {
     if (error) { storyLevelOff = true; return; } // (no such function yet)
     const lv = Number(data?.lv);
-    if (Number.isFinite(lv) && lv !== storyLevel) { storyLevel = lv; renderDaily(); }
+    if (Number.isFinite(lv) && lv !== storyLevel) { storyLevel = lv; todayPeople?.quest.sync(); renderDaily(); } // (someone may be back with one more ask)
   }, () => { storyLevelOff = true; });
 }
 import('./game/today-people.js').then(({ createTodayPeople }) => createTodayPeople({
-  landmark: (type) => map.landmarks.find((l) => l.type === type), checkedIn: () => daily.checkedInToday(), level: () => storyLevel,
+  landmark: (type) => map.landmarks.find((l) => l.type === type), night: () => isNightNow(), riding: () => riding, checkedIn: () => daily.checkedInToday(), level: () => storyLevel,
   scene, renderer, labels: $('labels'), panelHost: $('daily-panel').parentElement, zones, storefronts, stations: () => subwayStations, guideSpot: () => squareNpc?.ch.root.position, wallet, randomLook, findFreeSpot,
   // (on an open park's lawn, or within m of it: walking there takes you into the park)
   inPark: (x, z, m = 0) => openParks.some((o) => [[0, 0], [m, 0], [-m, 0], [0, m], [0, -m]].some(([dx, dz]) => { const [lx, lz] = parkLocal(o, x + dx, z + dz); return o.lawn ? pointInPoly(lx, lz, o.lawn) : Math.abs(lx) < PARK_IN.x && lz > PARK_IN.z0 && lz < PARK_IN.z1; })),

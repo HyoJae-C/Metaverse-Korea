@@ -12,6 +12,7 @@ import { t } from '../core/i18n.js';
 import { buzz, shake } from '../core/haptics.js';
 import { Contacts, touching, wobble } from '../core/bump.js';
 import { TarotQueue } from '../core/tarot-queue.js';
+import { did } from '../core/did.js';
 import {
   BumperCar, BUMPER_BUMP, BUMPER_COST, CAR_R, BOARD_MS, GATE, HOMES, SEATS, TURN_MS,
   MIN_DRIVERS, phaseOf, roundGo, freeSlot, settleSlot, mayBoard, freeForLine, rammedBy, ranking, tooFew,
@@ -126,6 +127,7 @@ export function createBumper(game) {
     game.sitDown({ x: h.x, z: h.z, y: FLOOR_Y, ry: h.ry, stand: [GATE.x - 0.5, GATE.z + (slot - 2.5) * 0.6], bumper: slot });
     cam.pitch = Math.min(cam.pitch, 0.55); cam.dist = Math.max(cam.dist, 7.5); // see the whole rink
     game.missionEvent?.('ride');
+    did('bumper');
     shop.toast(L(BUMPER_TEXT.wait));
     sfx.doorOpen?.();
     game.action = STALE;
