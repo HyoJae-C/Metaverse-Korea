@@ -80,7 +80,8 @@ insert into public.xp_rules (kind, xp, capped, what) values
 on conflict (kind) do update set what = excluded.what, capped = excluded.capped;
 -- (xp itself is not overwritten on a second run, so a value tuned later stays)
 -- Walking and biking give no XP (Yozi 2026-12-17 "빼줘"; set on the server the same day).
--- The start levels below still count the steps before that day.
+-- The start levels below leave steps out too (the walking part of each start line was
+-- taken off on the server that day).
 update public.xp_rules set xp = 0 where kind = 'walk';
 
 -- Flames of each escape room (the rooms' rules in src/core/escape-*-rules.js).
@@ -515,14 +516,12 @@ begin
     group by c.user_id
   ), pet as (
     select user_id, sum(pts) xp from public.pet_bond group by user_id
-  ), mv as (
-    select user_id, sum(floor(m / 250) * 3) xp from public.title_move group by user_id
   ), up as (
     select user_id, count(*) * 5 xp from public.upgrade_tries group by user_id
   ), al as (
     select user_id, sum(xp)::bigint xp from (
       select * from led union all select * from esc union all select * from pet
-      union all select * from mv union all select * from up) s
+      union all select * from up) s
     group by user_id
   ), ins as (
     insert into public.xp_log (user_id, kind, ref, xp)
