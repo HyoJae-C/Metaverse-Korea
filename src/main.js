@@ -7279,7 +7279,7 @@ import('./game/today-people.js').then(({ createTodayPeople }) => createTodayPeop
   me: () => me.root.position, wave: () => me.play?.('cheer'),
   refresh: () => { renderDaily(); action = STALE; },
   onDone: () => { renderDaily(); action = STALE; dishUpgrade.mission(); storyLevelAt = 0; askStoryLevel(); }, // 🧂 1 seasoning for each person finished, 3 a day (the server counts, 140_mission_seasoning_each.sql)
-})).then((tp) => { todayPeople = tp; dailyGame.people = tp; tp.quest.onChange(renderDaily); renderDaily(); }, (e) => console.warn('today-people', e));
+})).then((tp) => { todayPeople = tp; dailyGame.people = tp; npcs.hint = (o) => tp.streetClue(o); tp.quest.onChange(renderDaily); renderDaily(); }, (e) => console.warn('today-people', e));
 daily.onChange(renderDaily);
 onLanguageChange(renderDaily);
 renderDaily();

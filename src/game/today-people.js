@@ -790,6 +790,19 @@ export async function createTodayPeople(game) {
   quest.accept = (p, task, target) => task.t !== 'subway' || !subwayTrip(p, task) || subwayTrip(p, task).to.id === target;
   const api = {
     quest, nearestKind, zoneXZ: (id) => { const z = zoneOf(id); return [z.x, z.z]; }, standSpot, spotOf, placeFor, inPark: (x, z) => !!game.inPark?.(x, z), guideSpot: () => game.guideSpot?.(), // (tests)
+    // A passer-by's line now and then (core/npcs.js hint): where they saw one
+    // of today's people you haven't met yet, so the crowd helps the search
+    // (Yozi 2026-12-15: street NPCs had nothing to say). [ko, rom, en].
+    streetClue(o) {
+      if (Math.random() > 0.35) return null;
+      const open = quest.people.filter((p) => quest.state(p.i).st === 0 && !quest.locked(p.i) && whereOf(p).zone !== o.zone);
+      const p = open[Math.floor(Math.random() * open.length)];
+      const w = p && whereOf(p), home = w && (homeOf(p) || w.by) && storeOf(homeOf(p) || w.by), z = w && zoneOf(w.zone);
+      const name = home?.name || z?.zone.name;
+      if (!name) return null;
+      const ko = localName(name, 'ko'), en = localName(name, 'en');
+      return [`${p.name} 씨요? 아까 ${ko} 쪽에서 봤어요.`, `${p.roman} ssiyo? akka ${en} jjogeseo bwasseoyo.`, `${p.roman}? I saw them near ${en} a little while ago.`];
+    },
     // The square guide hands over the pay that waits there: { n, coins } (main.js talkToGuide).
     collect() { const got = quest.collect(); if (got.n) game.refresh(); return got; },
     // The guide's button while pay waits there (and today's six aren't used up): '' otherwise.
