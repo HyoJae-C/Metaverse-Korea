@@ -410,7 +410,7 @@ export function createEscapeRoom(game) {
     const r = run();
     if (r) runId = r.id;
     const item = ESCAPE_ROOMS[roomId].item;
-    if (st.cleared && !game.has(item) && game.give(item)) game.toast('📜 ' + t('escape.keepsake'));
+    if (st.cleared && item && !game.has(item) && game.give(item)) game.toast('📜 ' + t('escape.keepsake'));
     dress();
     drawHud();
     const state = r?.state || null;

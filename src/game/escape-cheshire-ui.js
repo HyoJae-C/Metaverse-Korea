@@ -1,0 +1,339 @@
+// 「웃음이 남은 자리」's play: the chair that is carried, the little door held
+// by hand, growing small and large, the bowls carried to the tray, the cord,
+// the cat's two visits and the ending. The frame (game/escape-room.js) gives
+// api (see roomApi there); the rules: core/escape-cheshire-rules.js; the
+// rooms and how they move: core/escape-cheshire.js. Loaded on walking in.
+//
+// Nothing here opens by itself, and a thing that is shut says only what is
+// seen of it; the 💡 button gives the way.
+import { cheshireModels } from './escape-cheshire-models.js';
+import { BOWLS } from '../core/escape-cheshire-rules.js';
+
+const BOWL_IDS = Object.keys(BOWLS);
+// The change of size: the dark closes in a ring on me and opens again on a
+// place of another size. (A ring of shadow round a round hole.)
+const CSS = `
+.ch-iris { position: fixed; inset: 0; z-index: 3990; overflow: hidden; pointer-events: none; }
+.ch-iris i { position: absolute; left: 50%; top: 54%; width: 10px; height: 10px; margin: -5px; border-radius: 50%; box-shadow: 0 0 0 200vmax #0b0705, inset 0 0 0 1px #ffd98a; transition: width .62s cubic-bezier(.6, 0, .8, .4), height .62s cubic-bezier(.6, 0, .8, .4), margin .62s cubic-bezier(.6, 0, .8, .4); }
+.ch-iris.wide i { width: 260vmax; height: 260vmax; margin: -130vmax; }
+.ch-iris.open i { transition-duration: .95s; transition-timing-function: cubic-bezier(.1, .6, .3, 1); }
+.ch-iris.shut i { width: 0; height: 0; margin: 0; }
+.ch-cap { position: fixed; left: 50%; bottom: 132px; transform: translateX(-50%); z-index: 6; width: max-content; max-width: min(88vw, 560px); box-sizing: border-box; padding: 10px 18px; border-radius: 12px; background: rgba(20, 13, 9, .82); color: #ffeccb; font-weight: 700; font-size: 16px; line-height: 1.45; text-align: center; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .ch-iris i { transition: none; } }
+`;
+
+export function createUi(api) {
+  const { el, button, hint, has } = api;
+  const T = (k, o) => api.t('escape.cheshire.' + k, o);
+  const clue = () => api.run()?.clue || {};
+  const done = () => api.run()?.done || 0;
+  const B = () => { const b = api.built(); return b?.escape || b || null; };
+  const sfx = (name, ...a) => api.game.sfx?.[name]?.(...a);
+  const me = () => api.game.me.root;
+  const dist = (p, q) => Math.hypot(p.x - q.x, p.z - q.z);
+  const say = (k, o) => api.toast(T(k, o));
+  if (!document.getElementById('ch-css')) { const s = el('style'); s.id = 'ch-css'; s.textContent = CSS; document.head.append(s); }
+  // What the cat does is told low on the screen, as a film's caption: a toast would lie over the cat.
+  let cap = null, capOff = 0;
+  function caption(k, ms = 4200) {
+    cap?.remove(); clearTimeout(capOff);
+    cap = el('div', 'ch-cap', T(k));
+    document.body.append(cap);
+    capOff = setTimeout(() => { cap?.remove(); cap = null; }, ms);
+  }
+  const row = (...kids) => { const r = el('div', 'esc-btns'); r.append(...kids.filter(Boolean)); return r; };
+
+  // This game's own: what size I am, and what I have seen.
+  let draft = null;
+  function D() {
+    const id = api.run()?.id || null;
+    if (!draft || draft.id !== id) draft = { id, small: false, smile1: false, smile2: false, demo: false, told: false, crossing: 0 };
+    return draft;
+  }
+  let sceneRun = null, turning = false, held = null;
+  const live = {};
+
+  const look = (x, z) => { const c = api.game.cam, p = me().position; if (c) c.yaw = Math.atan2(p.x - x, p.z - z); };
+  // Small, or large again: I shrink (or grow), the dark closes and opens, and the same place is another size.
+  function turn(small, x, z, ry, { before, then } = {}) {
+    if (turning) return;
+    const b = api.built(), root = me(), from = root.scale.x, cam = api.game.cam, yaw = cam?.yaw || 0, far = cam?.dist, t0 = performance.now();
+    // (shrinking: I dwindle as the view swings round me; growing: I swell. Then, in the other place, the view draws back from close by)
+    const to = small ? from * 0.1 : from * 2.1;
+    turning = true;
+    api.close();
+    sfx('ghostly');
+    const timer = setInterval(() => { const u = Math.min(1, (performance.now() - t0) / 620); root.scale.setScalar(from + (to - from) * (small ? 1 - (1 - u) ** 2 : u * u)); if (cam) cam.yaw = yaw + (small ? 1 : -1) * u * u * 0.9; }, 16);
+    const iris = el('div', 'ch-iris wide');
+    iris.append(el('i'));
+    document.body.append(iris);
+    setTimeout(() => iris.classList.remove('wide'), 180);
+    setTimeout(() => iris.classList.add('shut'), 820);
+    setTimeout(() => {
+      clearInterval(timer);
+      root.scale.setScalar(from);
+      turning = false;
+      if (api.built() === b && api.playing()) {
+        D().small = small;
+        before?.();
+        api.game.warp(x, z, ry);
+        if (cam) {
+          cam.yaw = ry - Math.PI;
+          cam.pitch = small ? 0.17 : 0.34; // (small: looking up at everything)
+          const t1 = performance.now(), near = small ? 4 : 8.5, want = small ? 6.5 : Math.min(7, Math.max(5, far || 6));
+          const back = setInterval(() => { const u = Math.min(1, (performance.now() - t1) / 1500), e = 1 - (1 - u) ** 3; cam.dist = near + (want - near) * e; if (u >= 1) clearInterval(back); }, 16);
+        }
+        then?.();
+      } else if (cam) cam.yaw = yaw;
+      setTimeout(() => { sfx(small ? 'reveal' : 'pop'); iris.className = 'ch-iris open'; void iris.offsetWidth; iris.classList.add('wide'); }, 140);
+      setTimeout(() => iris.remove(), 1250);
+    }, 1000);
+  }
+  const view = (dist, pitch) => { const c = api.game.cam; if (!c) return; c.dist = dist; c.pitch = pitch; };
+  const eat = () => { // (a dasik: large again, beside wherever this is)
+    const L = api.layout(), b = B();
+    sfx('pop');
+    if (b.zone === 'shelf') turn(false, L.chair.x, L.chair.z, Math.PI, { before: () => { b.S.climbed = true; } });
+    else turn(false, L.partyIn.x, L.partyIn.z, Math.PI);
+  };
+  const drink = () => {
+    const L = api.layout(), b = B();
+    b.carry(null); b.S.door = 'ajar'; held = null;
+    sfx('splash');
+    if (b.zone === 'tea') turn(true, L.shelfIn.x, L.shelfIn.z, Math.PI, { then: () => say('ui.small') });
+    else turn(true, L.tableIn.x, L.tableIn.z, Math.PI);
+  };
+  const toTable = () => { const L = api.layout(); turn(true, L.tableIn.x, L.tableIn.z, Math.PI); };
+
+  // --- the chair ----------------------------------------------------------------------
+  const atMarks = (b, L) => Math.hypot(b.S.chairX - L.chair.x, b.S.chairZ - L.chair.z) < 0.06;
+  const put = (b, q, ry) => { b.drop(); Object.assign(b.S, { chairX: q.x, chairZ: q.z, chairRy: ry }); sfx('tock', true); };
+  async function tidy() {
+    const b = B(), L = api.layout();
+    put(b, L.slotIn, -Math.PI / 2);
+    b.S.tucked = true;
+    const d = await api.act('tidy');
+    if (d.error) return;
+    api.toast('🧓 ' + T('ui.thanks'));
+    setTimeout(() => { if (B() === b && api.playing()) firstVisit(b, L); }, 2600);
+  }
+  function firstVisit(b, L) {
+    if (D().smile1 || b.catOn) return;
+    b.catTea({ tell: (ev) => {
+      if (ev === 'seen') { sfx('ghostly'); look(5.5, 47.4); view(5.2, 0.26); caption('ui.cat1'); }
+      if (ev === 'stops') { look(L.chair.x, L.chair.z - 0.6); caption('ui.cat2'); }
+      if (ev === 'bites') { D().smile1 = true; sfx('reveal'); caption('ui.cat3'); }
+    } });
+  }
+  async function climb() {
+    const b = B(), L = api.layout();
+    b.S.climbed = true;
+    api.game.warp(L.chair.x, L.chair.z, Math.PI);
+    if (api.game.cam) api.game.cam.yaw = 0;
+    view(4.6, 0.3);
+    sfx('tock', true);
+    if (!has(done(), 0)) await api.act('climb');
+  }
+  function teaAction(p, b, L) {
+    const S = b.S, c = clue(), chair = { x: S.chairX, z: S.chairZ };
+    if (S.held) {
+      if (!c.tidy && dist(chair, L.slot) < 0.85) return { key: 'ch-in', label: '🪑 ' + T('ui.pushIn'), run: tidy };
+      if (c.tidy && dist(chair, L.chair) < 0.6) return { key: 'ch-back', label: '🪑 ' + T('ui.onMarks'), run: () => { put(b, L.chair, Math.PI); say('ui.fits'); } };
+      return { key: 'ch-drop', label: '🪑 ' + T('ui.drop'), run: () => { b.drop(); sfx('tock'); } };
+    }
+    if (S.climbed) return { key: 'ch-shelf', label: '🔍 ' + T('ui.shelf'), run: () => { news = null; api.show({ id: 'shelf', x: L.chair.x + 0.4, z: 43.1 }); } };
+    if (dist(p, chair) < 1.2 && !b.catOn) {
+      if (c.tidy && atMarks(b, L) && D().smile1) return { key: 'ch-up', label: '🪑 ' + T('ui.climb'), run: climb };
+      if (!(c.tidy && atMarks(b, L))) return { key: 'ch-grab', label: '🪑 ' + T('ui.grab'), run: () => { b.follow(me()); b.grab(); sfx('tock', true); } };
+    }
+    return api.inspect(p, (q) => (q.id === 'smile1' ? D().smile1 && !c.prop && !b.catOn : q.id !== 'snack' && q.id !== 'smile2' && (q.id !== 'marks' || !atMarks(b, L))));
+  }
+
+  // --- the shelf: seen from the chair (its close-up), and stood on -----------------------------
+  // What just happened at the shelf is told in its own panel, not over it.
+  let news = null;
+  const tell = (k) => { news = k; api.redraw(); };
+  const io = {
+    live, BOWL_IDS,
+    shelf: () => ({ door: B()?.S.door || 'ajar', prop: !!clue().prop, smile: D().smile1 && !clue().prop }),
+    say: (k) => tell('ui.' + k),
+    door() {
+      const S = B()?.S;
+      if (!S) return;
+      if (clue().prop) { sfx('bump'); tell('ui.shoulders'); return; }
+      S.door = S.door === 'wide' ? 'ajar' : 'wide';
+      sfx(S.door === 'wide' ? 'door' : 'bump');
+      news = S.door === 'ajar' ? 'ui.springs' : null;
+      live.shelf?.(); api.redraw();
+    },
+    async put(thing) {
+      const S = B()?.S;
+      if (!S || clue().prop || held) { sfx('tock'); return; }
+      if (S.door !== 'wide') { sfx('bump'); tell('ui.noGap'); return; }
+      held = thing;
+      const d = await api.act('prop', { thing });
+      held = null;
+      S.door = 'ajar';
+      if (d.right) { sfx('reveal'); news = 'ui.cupHolds'; } else if (!d.error) { sfx('bump'); news = 'ui.saucer'; }
+      live.shelf?.(); api.redraw();
+    },
+    drink,
+    onRack: (id) => { const b = B(); return !!b && b.S.bowl !== id && b.carrying !== id; },
+    take(id) {
+      const b = B();
+      b.carry(id);
+      sfx('pop');
+      api.close();
+      api.toast('✋ ' + T('bowl.' + id));
+    },
+  };
+  const shelfView = () => {
+    const d = io.shelf(), wide = d.door === 'wide';
+    if (d.prop) return [hint(T(news || 'ui.shelfHeld')), row(button('primary', '🍵 ' + T('ui.drink'), drink))];
+    return [hint(T(news || (wide ? 'ui.shelfWide' : 'ui.shelfAjar'))),
+      row(button('chip', (wide ? '✋ ' : '🚪 ') + T(wide ? 'ui.letGo' : 'ui.push'), io.door), button('chip', '☕ ' + T('ui.putCup'), () => io.put('cup')), button('chip', '🍽️ ' + T('ui.putSaucer'), () => io.put('saucer')), button('chip', '🍵 ' + T('ui.drink'), drink))];
+  };
+  function shelfAction(p, b, L) {
+    if (dist(p, L.shelfTea) < 2.3) return { key: 'ch-eat', label: '🍘 ' + T('ui.eat'), run: eat };
+    if (dist(p, L.door) < 2.1) {
+      if (!clue().prop) return { key: 'ch-push', label: '🚪 ' + T('ui.push'), run: () => { sfx('bump'); say('ui.tooHeavy'); } };
+      return { key: 'ch-through', label: '🚪 ' + T('ui.through'), run: () => api.act('through', { small: true }) };
+    }
+    return api.inspect(p, (q) => q.id === 'tin2');
+  }
+
+  // --- the tray --------------------------------------------------------------------------------
+  async function pull(b) { b.pour(); sfx('splash'); await api.act('pull'); }
+  async function setBowl(b) {
+    const id = b.carrying;
+    b.carry(null);
+    Object.assign(b.S, { bowl: id, w: 0, open: 0 });
+    sfx('tock', true);
+    const d = await api.act('bowl', { id });
+    if (!d.error) api.toast('🥣 ' + T('bowl.' + id));
+  }
+  function partyAction(p, b, L) {
+    const S = b.S, reach = 1.5, spots = [];
+    if (dist(p, L.realTea) < reach) spots.push([dist(p, L.realTea), { key: 'ch-drink', label: '🍵 ' + T('ui.drink'), run: drink }]);
+    if (dist(p, L.bowl) < reach) {
+      const what = b.carrying ? { key: 'ch-set', label: '🥣 ' + T('ui.setBowl'), run: () => setBowl(b) }
+        : S.w > 0.05 ? { key: 'ch-empty', label: '🥣 ' + T('ui.empty'), run: () => { Object.assign(S, { w: 0, open: 0 }); sfx('splash'); api.act('empty'); } } : null;
+      if (what) spots.push([dist(p, L.bowl) - (b.carrying ? 0.6 : 0), what]);
+    }
+    if (dist(p, L.realCord) < reach && !b.carrying) spots.push([dist(p, L.realCord), { key: 'ch-cord', label: '🪢 ' + T('ui.pull'), run: () => pull(b) }]);
+    spots.sort((x, y) => x[0] - y[0]);
+    return spots[0]?.[1] || api.inspect(p, (q) => ['rack', 'screen', 'curtain'].includes(q.id));
+  }
+  function tableAction(p, b, L) {
+    if (b.busy) return null;
+    if (dist(p, L.tableTea) < 2.6) return { key: 'ch-eat', label: '🍘 ' + T('ui.eat'), run: eat };
+    if (b.S.onTray) return Math.abs(p.z - L.cord.z) < 1.6 ? { key: 'ch-cord', label: '🪢 ' + T('ui.pull'), run: () => pull(b) } : null;
+    return api.inspect(p, (q) => q.id === 'smile2' && D().smile2 && b.S.bowl === 'cracked' && b.S.w < 0.05);
+  }
+  function secondVisit(b, again = false) {
+    b.catTable({ ghost: again, tell: (ev) => {
+      if (ev === 'light') caption('ui.cat4');
+      if (ev === 'bat') { D().smile2 = true; sfx('splash'); caption('ui.cat5'); }
+      if (ev === 'leaps') caption('ui.cat6');
+    } });
+  }
+  async function crossed(b) {
+    const d = D();
+    if (d.crossing > Date.now()) return;
+    d.crossing = Date.now() + 1500;
+    b.smileAt('table', false);
+    await api.act('cross', { small: true });
+  }
+
+  const HOLDS = {
+    shelf: shelfView,
+    rack: () => { const b = B(); return [hint(T(b.carrying ? 'ui.rackFull' : 'ui.rack')), row(...BOWL_IDS.filter(io.onRack).map((id) => { const x = button('chip', '🥣 ' + T('bowl.' + id), () => io.take(id)); x.dataset.bowl = id; return x; })), b.carrying ? row(button('primary', T('ui.putBack'), () => { b.carry(null); sfx('tock'); api.redraw(); })) : null].filter(Boolean); },
+    kitchen: () => [hint(T(clue().tidy ? 'ui.kitchenDark' : 'ui.kitchenAsk'))],
+    clock: () => [hint(T(clue().tidy ? 'ui.clockStopped' : 'ui.clockRuns'))],
+    smile1: () => [row(button('primary', '🐾 ' + T('ui.again'), () => { api.close(); B().catTea({ ghost: true, tell: (ev) => { if (ev === 'stops') look(-2.2, 43.7); } }); look(0, 45.5); }))],
+    smile2: () => [row(button('primary', '🐾 ' + T('ui.again'), () => { api.close(); secondVisit(B(), true); look(0, api.layout().cord.z); }))],
+  };
+
+  const tune = {
+    id: 'escape-cheshire', bpm: 84, swing: 1.15,
+    chords: [[50, 57, 62, 64], [48, 55, 60, 64], [45, 52, 57, 62], [43, 50, 57, 59]], pad: true,
+    bass: [38, 36, 33, 31], bassHits: [[0, 0, 2.6]], kick: [], snare: [], rim: [3, 6], hat: null,
+    scale: [62, 64, 67, 69, 71, 74, 76], melodyFrom: 4, melody: 0.36, lead: 'bell',
+  };
+
+  return {
+    models: cheshireModels(io), tune, rush: { ...tune, id: 'escape-cheshire-rush', bpm: 120, melody: 0.46 },
+    ownInspect: true,
+    closeup(id) {
+      const c = clue(), b = B();
+      if (id === 'clock') return { data: { out: !!c.tidy } };
+      if (id === 'rack') return { data: { on: b?.S.bowl, hand: b?.carrying } };
+      if (id === 'shelf') return { data: { run: api.run()?.id || 0 } };
+      return {};
+    },
+    holds: (id) => (HOLDS[id] ? HOLDS[id]() : []),
+    bag(r, item) {
+      const b = B();
+      if (!b?.carrying) return false;
+      item('🥣', 'bowl', el('div', 'esc-big', T('bowl.' + b.carrying)), hint(T('item.bowl.text')));
+      return true;
+    },
+    action(p, r, L) {
+      const b = B();
+      if (!b || turning) return null;
+      return { tea: teaAction, shelf: shelfAction, party: partyAction, table: tableAction }[b.zone]?.(p, b, L) || null;
+    },
+    dress(built, r, { playing }) {
+      const b = built.escape || built;
+      if (!playing) {
+        if (r?.state !== 'clear') { cap?.remove(); cap = null; }
+        if (r?.state !== 'clear' && sceneRun) { sceneRun = null; draft = null; b.reset(); }
+        return;
+      }
+      if (sceneRun !== r.id || b.sceneOf !== r.id) { sceneRun = b.sceneOf = r.id; b.reset(); b.follow(me()); }
+      const c = r.clue || {}, d = D(), S = b.S;
+      Object.assign(S, { out: !!c.tidy, prop: !!c.prop });
+      if (!b.catOn) b.smileAt('tea', d.smile1 && !c.prop);
+      if (b.zone !== 'tea' || api.viewing() !== 'shelf') { if (S.door === 'wide' && !held) S.door = 'ajar'; } // (walked away: the hand is off the door)
+      if (b.zone === 'table' && !turning) {
+        if (!d.demo) { d.demo = true; setTimeout(() => { if (B() === b && b.zone === 'table' && api.playing()) secondVisit(b); }, 900); }
+        if (!b.busy && !S.onTray && api.atMe().z < api.layout().cord.z - 7.6) crossed(b);
+      }
+    },
+    solved(k) {
+      const b = B(), L = api.layout();
+      if (!b || !L) return true;
+      sfx(k === 1 ? 'door' : 'reveal');
+      if (k === 0 && !b.S.climbed) { // (by the operators' key: as if it had been done)
+        D().smile1 = true; put(b, L.chair, Math.PI); climb();
+      }
+      if (k === 1) { D().smile1 = true; toTable(); }
+      if (k < 2) setTimeout(() => say('next.' + k), k ? 1300 : 0);
+      return true;
+    },
+    // Over: the smile goes out, and what was lent comes back to its owner.
+    finale(finish) {
+      const b = B(), L = api.layout(), built = api.built();
+      api.close();
+      if (!b || !L) { finish(); return; }
+      b.smileAt('table', false);
+      const go = () => {
+        sfx('reveal', true);
+        look(0, L.cord.z - 17);
+        b.catEnd({ tell: (ev) => { if (ev === 'says') { sfx('ghostly'); caption('ui.cat7', 5000); } } });
+        setTimeout(() => { if (api.built() !== built) return; sceneRun = null; draft = null; b.reset(); b.follow(null); api.game.warp(L.out.x, L.out.z, 0); finish(); }, 9500);
+      };
+      if (b.zone === 'table' && api.atMe().z < L.cord.z - 5) go();
+      else { api.game.warp(0.6, L.cord.z - 9, Math.PI); setTimeout(go, 400); }
+    },
+    hintProps: (k) => {
+      const z = B()?.zone;
+      if (k === 0) return clue().tidy ? ['marks'] : ['kitchen'];
+      if (k === 1) return z === 'tea' ? ['marks'] : [];
+      return z === 'party' ? ['rack'] : z === 'table' ? ['snack'] : [];
+    },
+    hintWhere: (k) => T(`where.${k}${k === 0 && !clue().tidy ? 'a' : ''}`),
+    reveal: (k) => el('p', 'esc-story', T('reveal.' + k)),
+    get draft() { return draft; }, get scene() { return B(); }, // (tests)
+  };
+}

@@ -8886,3 +8886,7 @@ const SECTORS = { semi: [68400, 41250], ai: [135500, 52300], kpop: [58700, 17850
     lockPair: (from, name, m) => loveLockUi.onPair(from, name, m), // (e2e: a friend's message about a lock for two)
   };
 }
+// A trial room nobody can walk into yet: in a test room, &escape=cheshire sets me down in it at once (game/escape-cheshire-entry.js).
+if (testRoom && new URLSearchParams(location.search).get('escape') === 'cheshire') {
+  import('./game/escape-cheshire-entry.js').then((m) => enterStore({ ...(spawnStore || storefronts.items[0]), store: m.CHESHIRE_STORE }));
+}

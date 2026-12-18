@@ -1,0 +1,729 @@
+// 「웃음이 남은 자리」's rooms (first playable part; rules: escape-cheshire-rules.js).
+// One scene, five places along z, only one of them drawn at a time:
+//   hall    the tea house's front, where a team is made
+//   tea     the tea room: the chair, the cabinet, the cat's marks
+//   shelf   the cabinet's upper shelf as a small body sees it (eight times as large)
+//   party   the back room, with the long table, the tray, the kettle and the bowls
+//   table   the same table as a small body walks on it
+// A small body is never drawn smaller: the place is built larger. The table
+// is made by one function and put down twice, so what is done to it with a
+// big body is there for the small one.
+//
+// The cat is our own: a Korean street tabby. It loses its stripes and its
+// tail to the places it holds open, and gets them back one by one.
+import * as THREE from 'three';
+import { Batch } from './cathedral-hall.js';
+import { COUNTER_H } from './counter-face.js';
+import { SCALE, TRAY, BOWLS, POUR, angleOf, trayY, flow } from './escape-cheshire-rules.js';
+
+export const ROOM_ESCAPE_CHESHIRE = { w: 24, d: 132, h: 3.4 };
+
+const Z0 = 66, H = 3.3, HW = 6;
+const TZ = -42; // the small body's table: the tray's middle (x 0)
+const RZ = -6.4, RY = 0.72; // the back room's table: its middle, and its top
+const SZ = 18.5; // the shelf's back wall
+const CX = -2.2, SHELF_Y = 1.5; // the cabinet's middle, and its shelf
+export const CHESHIRE_LAYOUT = {
+  walls: [56],
+  zones: { hall: [-6, 6, 56, 66], tea: [-6, 6, 43, 56], shelf: [-9, 9, 14, 40], party: [-6, 6, -12, 0], table: [-9, 9, -66, -15] },
+  desk: { x: 4.2, z: 61 },
+  out: { x: 0, z: 58.5 },
+  in: { x: 0.6, z: 53.6 },
+  chair: { x: CX, z: 44.35 }, // where it stands at first: the four marks in the dust
+  slot: { x: 0.92, z: 49.2 }, slotIn: { x: 1.28, z: 49.2 }, // its place at the table
+  shelfIn: { x: -4, z: 21.6 }, door: { x: 4.5, z: 19.6 }, shelfTea: { x: -6.2, z: 20.8 },
+  partyIn: { x: -1.6, z: -3.9 }, tableIn: { x: 0.6, z: TZ + 17.6 }, tableTea: { x: 3.9, z: TZ + 11 },
+  cord: { x: 0, z: TZ }, bowl: { x: 6 / SCALE, z: RZ + 2.9 / SCALE }, realCord: { x: 0, z: RZ + 0.3 }, realTea: { x: -11 / SCALE, z: RZ + 3.9 / SCALE },
+  rack: { x: -5.3, z: -5 }, basin: { x: 3.6, z: -2.2 },
+  props: [
+    { id: 'board', x: -5.6, z: 62 }, { id: 'menu', x: 5.6, z: 64.4 }, { id: 'shoes', x: -4.6, z: 57.2 },
+    { id: 'clock', x: 2.4, z: 43.5 }, { id: 'window', x: 5.6, z: 49 }, { id: 'kitchen', x: -5.6, z: 51.6 }, { id: 'tins', x: 5.2, z: 44 }, { id: 'chest', x: -4.7, z: 43.6 },
+    { id: 'marks', x: CX, z: 44.35 }, { id: 'smile1', x: -0.75, z: 43.9 }, { id: 'tin2', x: -1.2, z: 19.8 }, { id: 'rack', x: -5.4, z: -5 }, { id: 'snack', x: 3.9, z: TZ + 11 }, { id: 'smile2', x: -2.4, z: TZ + 7.4 }, { id: 'screen', x: 3.6, z: -11.2 }, { id: 'curtain', x: -3.4, z: -11.4 },
+  ],
+};
+
+const C = {
+  wood: '#8a5a38', woodDark: '#4f3220', woodLight: '#b98353', floor: '#9b6b45', floor2: '#8d5f3c', wall: '#d9c6a2', wallLow: '#6f4a30', ceil: '#3a281d',
+  paper: '#f4ead0', paperLit: '#ffe9b4', brass: '#cf9d3c', brassDark: '#8f6a24', celadon: '#a9c9b4', celadonDark: '#7ea38d', white: '#f3efe6', tea: '#b9773a', water: '#9fd3e6',
+  red: '#b5452f', navy: '#26364d', green: '#587a4f', black: '#231b17', bamboo: '#c9b06a', night: '#16223a', moon: '#fdf3c8', dust: '#c7a67e', iron: '#4a4340', straw: '#d3b06c',
+  pink: '#e7a3a0', dasik: ['#d9a441', '#5f8a55', '#8c4a3c', '#e9cfa0'],
+};
+
+// --- The smile, and the cat ------------------------------------------------------
+let smileTex = null;
+export function smileTexture() {
+  if (smileTex) return smileTex;
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 128;
+  const g = c.getContext('2d');
+  const arc = (dip) => { g.beginPath(); g.moveTo(12, 22); g.quadraticCurveTo(128, dip, 244, 22); g.quadraticCurveTo(128, 88, 12, 22); g.closePath(); };
+  g.shadowColor = '#ffd98a'; g.shadowBlur = 14;
+  arc(190); g.fillStyle = '#4a1f2a'; g.fill();
+  g.shadowBlur = 0;
+  g.save(); arc(178); g.clip();
+  g.fillStyle = '#fffaf0'; g.fillRect(0, 0, 256, 128);
+  g.strokeStyle = '#c9b7a4'; g.lineWidth = 3;
+  for (let i = 1; i < 12; i++) { g.beginPath(); g.moveTo(12 + i * 19.4, 10); g.lineTo(20 + i * 18, 128); g.stroke(); }
+  g.restore();
+  arc(190); g.strokeStyle = '#4a1f2a'; g.lineWidth = 6; g.stroke();
+  smileTex = new THREE.CanvasTexture(c);
+  smileTex.colorSpace = THREE.SRGBColorSpace;
+  return smileTex;
+}
+function makeSmile(w) {
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: smileTexture(), transparent: true, depthWrite: false }));
+  s.scale.set(w, w / 2, 1);
+  s.userData = { w, on: 0, want: 0 };
+  s.visible = false;
+  return s;
+}
+
+// The cat, about half a metre long, its feet at y 0, facing +z.
+function makeCat() {
+  const root = new THREE.Group(), tilt = new THREE.Group();
+  root.add(tilt);
+  const mats = {};
+  const m = (color, basic) => (mats[color] ||= new (basic ? THREE.MeshBasicMaterial : THREE.MeshLambertMaterial)({ color, transparent: true }));
+  const fur = '#a0958a', dark = '#4b443d', cream = '#f2e8d8';
+  const put = (geo, color, x, y, z, parent = tilt, o = {}) => {
+    const q = new THREE.Mesh(geo, m(color, o.basic));
+    q.position.set(x, y, z);
+    if (o.s) q.scale.set(...o.s);
+    if (o.r) q.rotation.set(...o.r);
+    parent.add(q);
+    return q;
+  };
+  const ball = new THREE.SphereGeometry(1, 18, 12);
+  put(ball, fur, 0, 0.22, -0.02, tilt, { s: [0.12, 0.115, 0.235] });
+  put(ball, cream, 0, 0.2, 0.12, tilt, { s: [0.085, 0.09, 0.1] });
+  const head = new THREE.Group();
+  head.position.set(0, 0.35, 0.22);
+  tilt.add(head);
+  put(ball, fur, 0, 0, 0, head, { s: [0.13, 0.112, 0.112] });
+  put(ball, cream, 0, -0.035, 0.07, head, { s: [0.075, 0.052, 0.055] });
+  put(ball, '#c9736f', 0, -0.006, 0.122, head, { s: [0.014, 0.01, 0.01] });
+  for (const s of [-1, 1]) {
+    put(new THREE.ConeGeometry(0.05, 0.095, 4), fur, s * 0.076, 0.115, 0, head, { r: [0, Math.PI / 4, -s * 0.22] });
+    put(new THREE.ConeGeometry(0.028, 0.06, 4), '#d99a94', s * 0.075, 0.108, 0.018, head, { r: [0, Math.PI / 4, -s * 0.22] });
+    put(ball, '#e6d04f', s * 0.052, 0.022, 0.096, head, { s: [0.026, 0.029, 0.014], basic: true });
+    put(ball, '#1d1a17', s * 0.052, 0.022, 0.108, head, { s: [0.009, 0.024, 0.008], basic: true });
+  }
+  const grin = new THREE.Mesh(new THREE.PlaneGeometry(0.12, 0.06), new THREE.MeshBasicMaterial({ map: smileTexture(), transparent: true, depthWrite: false }));
+  grin.position.set(0, -0.052, 0.132);
+  head.add(grin);
+  const legs = [[-1, 1], [1, 1], [-1, -1], [1, -1]].map(([sx, sz]) => {
+    const g = new THREE.Group();
+    g.position.set(sx * 0.066, 0.18, sz > 0 ? 0.14 : -0.15);
+    put(new THREE.CylinderGeometry(0.031, 0.026, 0.17, 8), fur, 0, -0.085, 0, g);
+    put(ball, cream, 0, -0.163, 0.012, g, { s: [0.033, 0.02, 0.042] });
+    tilt.add(g);
+    return g;
+  });
+  // What it leaves behind: the stripes and the tail.
+  const stripes = new THREE.Group(), tail = new THREE.Group();
+  for (const [z, r] of [[-0.15, 0.094], [-0.07, 0.113], [0.01, 0.118], [0.09, 0.108]]) {
+    put(new THREE.TorusGeometry(r, 0.012, 6, 20, Math.PI), dark, 0, 0.222, z, stripes, { s: [1.03, 0.98, 1.3] });
+  }
+  for (const dx of [-0.035, 0, 0.035]) put(ball, dark, dx, 0.43, 0.262, stripes, { s: [0.008, 0.034, 0.05], r: [0.6, 0, 0] });
+  tail.position.set(0, 0.25, -0.24);
+  const bones = [];
+  let at = tail;
+  for (let i = 0; i < 7; i++) {
+    const b = new THREE.Group();
+    b.position.z = i ? -0.058 : 0;
+    put(ball, i % 2 ? dark : fur, 0, 0, -0.03, b, { s: [0.028 - i * 0.001, 0.028 - i * 0.001, 0.042] });
+    at.add(b); bones.push(b); at = b;
+  }
+  tilt.add(stripes, tail);
+  let phase = 0, t = 0;
+  return {
+    root, grin,
+    wear(s, l) { stripes.visible = s; tail.visible = l; },
+    fade(o) { for (const x of Object.values(mats)) { x.opacity = o; x.depthWrite = o > 0.6; } grin.material.opacity = o; root.visible = o > 0.01; },
+    pose(dt, how, speed = 0) {
+      t += dt;
+      phase += dt * (how === 'walk' ? 4 + speed * 9 : 0);
+      const k = Math.min(1, dt * 9), sit = how === 'sit' || how === 'reach' || how === 'up';
+      tilt.rotation.x += ((sit ? (how === 'reach' ? -0.85 : -0.55) : how === 'leap' ? -0.35 : 0) - tilt.rotation.x) * k;
+      tilt.position.y += ((sit ? 0.03 : 0) - tilt.position.y) * k;
+      tilt.position.z += ((sit ? -0.04 : 0) - tilt.position.z) * k;
+      head.rotation.x += ((how === 'up' ? -0.35 : sit ? 0.45 : 0) - head.rotation.x) * k;
+      legs.forEach((g, i) => {
+        const swing = how === 'walk' ? Math.sin(phase + (i === 0 || i === 3 ? 0 : Math.PI)) * 0.6 : how === 'leap' ? (i < 2 ? -0.9 : 0.9) : sit ? (i < 2 ? (how === 'reach' && i === 1 ? -1.5 + Math.sin(t * 9) * 0.35 : 0.5) : -0.7) : 0;
+        g.rotation.x += (swing - g.rotation.x) * Math.min(1, dt * 16);
+      });
+      bones.forEach((b, i) => { b.rotation.x = 0.28 + (i > 3 ? -0.1 : 0); b.rotation.y = Math.sin(t * 2.2 - i * 0.5) * 0.16; });
+    },
+  };
+}
+
+// A cat's way: steps one after another.
+//   { go: [x, y | null, z], t, hop }   walk (or leap) there; y null: the floor given by yAt
+//   { wait: t, pose, face, ev }        stay so; ev is told as it starts
+//   { until: fn, pose, face }          stay so until fn() is true
+//   { fade: t, ev }                    go, leaving the smile
+function runCat(cat, from, steps, { yAt = () => 0, ghost = false, tell = () => {}, done = () => {} } = {}) {
+  let i = -1, s = null, t = 0, x = from[0], y = from[1] ?? yAt(from[0]), z = from[2], sx = x, sy = y, sz = z, ry = from[3] ?? cat.root.rotation.y, over = false;
+  const full = ghost ? 0.45 : 1;
+  const next = () => {
+    s = steps[++i]; t = 0; sx = x; sy = y; sz = z;
+    if (!s) { over = true; cat.fade(0); done(); return; }
+    if (s.ev) tell(s.ev);
+  };
+  cat.fade(full);
+  cat.root.rotation.y = ry;
+  next();
+  return {
+    get over() { return over; },
+    stop() { if (!over) { over = true; cat.fade(0); } },
+    tick(dt) {
+      if (over) return;
+      t += dt;
+      let how = s.pose || 'stand', want = s.face, speed = 0;
+      if (s.go) {
+        const u = Math.min(1, t / s.t), [gx, gy, gz] = s.go, ty = gy ?? yAt(gx);
+        x = sx + (gx - sx) * u; z = sz + (gz - sz) * u;
+        y = gy == null && !s.hop ? yAt(x) : sy + (ty - sy) * u + (s.hop ? Math.sin(Math.PI * u) * s.hop : 0);
+        want = Math.atan2(gx - sx, gz - sz);
+        speed = Math.hypot(gx - sx, gz - sz) / s.t / (cat.root.scale.x || 1);
+        how = s.hop ? 'leap' : 'walk';
+        if (u >= 1) next();
+      } else {
+        if (sy != null && s.ride) y = yAt(x);
+        if (s.fade) cat.fade(full * Math.max(0, 1 - t / s.fade));
+        if (s.until ? s.until() || t > 12 : t >= (s.fade || s.wait)) next();
+      }
+      if (over) return;
+      if (want != null) { const d = Math.atan2(Math.sin(want - ry), Math.cos(want - ry)); ry += d * Math.min(1, dt * 8); }
+      cat.root.position.set(x, y, z);
+      cat.root.rotation.y = ry;
+      cat.pose(dt, how, speed);
+    },
+  };
+}
+
+// --- The bowls -------------------------------------------------------------------
+// About two metres across for a small body; `s` is its size in the room it is put in.
+export function makeBowl(id) {
+  const g = new THREE.Group();
+  const L = (color, o) => new THREE.MeshLambertMaterial({ color, side: THREE.DoubleSide, ...o });
+  const turn = (pts, mat) => { const q = new THREE.Mesh(new THREE.LatheGeometry(pts.map(([r, h]) => new THREE.Vector2(r, h)), 28), mat); g.add(q); return q; };
+  if (id === 'cracked') {
+    turn([[0, 0.08], [0.42, 0.08], [0.42, 0], [0.5, 0], [0.52, 0.1], [0.86, 0.42], [1.02, 0.9], [0.96, 0.9], [0.8, 0.46], [0.4, 0.16], [0, 0.14]], L(C.celadon));
+    // the crack: from the rim half way down, on the side people see
+    const pts = [[0.02, 0.9], [-0.05, 0.78], [0.05, 0.67], [-0.04, 0.56], [0.03, 0.47]];
+    for (let i = 1; i < pts.length; i++) {
+      const [x1, y1] = pts[i - 1], [x2, y2] = pts[i], r = (y) => 0.5 + y * 0.585 + 0.02;
+      const q = new THREE.Mesh(new THREE.BoxGeometry(0.035, Math.hypot(x2 - x1, y2 - y1) + 0.02, 0.05), new THREE.MeshBasicMaterial({ color: '#2d3a33' }));
+      q.position.set((x1 + x2) / 2, (y1 + y2) / 2, r((y1 + y2) / 2));
+      q.rotation.set(0.5, 0, -Math.atan2(x2 - x1, y2 - y1) + Math.PI);
+      g.add(q);
+    }
+  } else if (id === 'cup') {
+    turn([[0, 0.05], [0.2, 0.05], [0.24, 0], [0.28, 0.06], [0.42, 0.3], [0.46, 0.55], [0.41, 0.55], [0.36, 0.3], [0, 0.12]], L(C.white));
+    for (const y of [0.42, 0.48]) { const q = new THREE.Mesh(new THREE.TorusGeometry(0.44 + (y - 0.42) * 0.2, 0.012, 6, 24).rotateX(Math.PI / 2), L(C.navy)); q.position.y = y; g.add(q); }
+  } else if (id === 'basket') {
+    const mat = L(C.straw);
+    for (let i = 0; i < 6; i++) { const q = new THREE.Mesh(new THREE.TorusGeometry(0.5 + i * 0.1, 0.032, 6, 28).rotateX(Math.PI / 2), mat); q.position.y = 0.05 + i * 0.13; g.add(q); }
+    for (let i = 0; i < 20; i++) { const a = (i / 20) * Math.PI * 2, q = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.86, 0.03), mat); q.position.set(Math.cos(a) * 0.76, 0.38, Math.sin(a) * 0.76); q.rotation.set(0, -a + Math.PI / 2, 0); q.rotateX(-0.6); g.add(q); }
+    for (let i = -3; i <= 3; i++) { const q = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.02, 0.9), mat); q.position.set(i * 0.14, 0.04, 0); g.add(q); }
+  } else {
+    turn([[0, 0.02], [0.72, 0.02], [0.78, 0], [1.06, 0.86], [1.2, 0.92], [1.2, 0.97], [1.02, 0.92], [0.72, 0.1], [0, 0.08]], L(C.brass, { emissive: '#3a2604' }));
+    for (const y of [0.3, 0.55]) { const q = new THREE.Mesh(new THREE.TorusGeometry(0.79 + y * 0.31, 0.014, 6, 28).rotateX(Math.PI / 2), L(C.brassDark)); q.position.y = y; g.add(q); }
+  }
+  const water = new THREE.Mesh(new THREE.CircleGeometry(1, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: C.water, transparent: true, opacity: 0.85 }));
+  water.visible = false;
+  g.add(water);
+  g.userData.water = (w) => { // (how full it looks: the bowl's own rim, not its weight)
+    const k = { cracked: w, cup: w / 0.12, basket: 0, brass: w }[id];
+    water.visible = k > 0.02;
+    const [r0, r1, y1] = { cracked: [0.4, 0.96, 0.84], cup: [0.2, 0.4, 0.53], basket: [0, 0, 0], brass: [0.7, 1.0, 0.86] }[id];
+    water.scale.setScalar(r0 + (r1 - r0) * k);
+    water.position.y = 0.12 + (y1 - 0.12) * k;
+  };
+  return g;
+}
+
+// --- The long table, once for each size of body ------------------------------------
+// In the small body's metres: x along the way, the tables' tops at y 0.
+function longTable(root, floorY) {
+  const b = new Batch();
+  for (const s of [-1, 1]) {
+    const x = s * (TRAY.gap + TRAY.table / 2);
+    b.box(TRAY.table, 0.8, TRAY.depth, x, -0.41, 0, C.wood);
+    b.box(TRAY.table + 0.1, 0.22, TRAY.depth + 0.1, x, -0.72, 0, C.woodDark);
+    for (let i = -2; i <= 2; i++) b.box(TRAY.table, 0.012, 0.05, x, 0, i * 2.4, C.woodDark);
+    for (const dx of [-6.6, 6.6]) for (const dz of [-4.8, 4.8]) b.box(0.9, -floorY - 0.8, 0.9, x + dx, (floorY - 0.8) / 2, dz, C.woodDark);
+  }
+  // A patchwork cloth under the tea things, on the first table.
+  const patch = ['#d8c3a5', '#a9b9a6', '#c98f7a', '#e6d9b8', '#8fa3b5', '#b9a1b8'];
+  for (let i = 0; i < 5; i++) for (let j = 0; j < 4; j++) b.box(1.5, 0.03, 1.1, -13.6 + i * 1.52, 0.02, 2.3 + j * 1.12, patch[(i * 2 + j * 3) % 6]);
+  // The cold tea and the plate of dasik.
+  b.add(new THREE.CylinderGeometry(1.3, 0.9, 0.16, 24), C.white, -11.9, 0.14, 4.2);
+  b.add(new THREE.CylinderGeometry(0.72, 0.42, 0.95, 20, 1, true), C.celadonDark, -9.7, 0.52, 4.4);
+  b.add(new THREE.CylinderGeometry(0.69, 0.69, 0.02, 20), C.tea, -9.7, 0.82, 4.4, { basic: true });
+  [[-12.3, 4.0], [-11.5, 3.8], [-11.9, 4.7], [-11.2, 4.5]].forEach(([x, z], i) => {
+    b.add(new THREE.CylinderGeometry(0.34, 0.34, 0.2, 16), C.dasik[i], x, 0.32, z);
+    for (let k = 0; k < 6; k++) b.add(new THREE.SphereGeometry(0.07, 8, 6), C.paper, x + Math.cos(k * 1.05) * 0.19, 0.42, z + Math.sin(k * 1.05) * 0.19, { sy: 0.4 });
+  });
+  // A spoon and chopsticks laid along the other side; a folded napkin.
+  for (const dz of [0, 0.45]) b.add(new THREE.CylinderGeometry(0.11, 0.07, 8.5, 8).rotateZ(Math.PI / 2), C.brass, -13.4, 0.12, -4.2 - dz);
+  b.add(new THREE.CylinderGeometry(0.12, 0.09, 6.2, 8).rotateZ(Math.PI / 2), C.brass, -12.6, 0.13, -3.3); b.add(new THREE.SphereGeometry(0.62, 16, 10), C.brass, -16.1, 0.16, -3.3, { sy: 0.22, sx: 1.35 });
+  // On the second table: a lamp under a paper shade, and the painted screen, folded.
+  b.add(new THREE.CylinderGeometry(0.9, 1.1, 0.3, 20), C.woodDark, 15.5, 0.16, -4.1); b.add(new THREE.CylinderGeometry(0.1, 0.1, 2.2, 8), C.brassDark, 15.5, 1.3, -4.1);
+  b.add(new THREE.CylinderGeometry(0.75, 1.0, 1.7, 12, 1, true), C.paperLit, 15.5, 2.9, -4.1, { basic: true });
+  for (let i = 0; i < 4; i++) {
+    const z = -2.4 + i * 1.6, a = i % 2 ? 0.75 : -0.75;
+    b.box(0.16, 5.4, 2.1, 19, 2.75, z, C.woodDark, { ry: a }); b.box(0.2, 4.8, 1.75, 19, 2.8, z, C.paper, { ry: a });
+    b.box(0.24, 0.16, 1.7, 19, 1.3 + (i % 3) * 0.5, z, C.green, { ry: a, rx: i % 2 ? 0.2 : -0.16 });
+  }
+  // The foot the tray rocks on, from the floor between the tables.
+  b.add(new THREE.CylinderGeometry(0.34, 0.95, TRAY.pivot - floorY - 0.2, 14), C.brassDark, 0, (TRAY.pivot + floorY - 0.2) / 2, 0);
+  b.add(new THREE.CylinderGeometry(0.32, 0.32, 3.2, 12).rotateX(Math.PI / 2), C.brass, 0, TRAY.pivot - 0.3, 0);
+  // The kettle on its bamboo post; the cord runs along the arm and hangs over the tray's middle.
+  b.add(new THREE.CylinderGeometry(0.24, 0.28, 9.6, 10), C.bamboo, 8.9, 4.8, 2.9); b.add(new THREE.CylinderGeometry(1.0, 1.1, 0.3, 18), C.woodDark, 8.9, 0.15, 2.9);
+  b.add(new THREE.CylinderGeometry(0.17, 0.17, 10.1, 10).rotateZ(Math.PI / 2), C.bamboo, 4.3, 9.3, 2.9); b.add(new THREE.CylinderGeometry(0.15, 0.15, 3.3, 10).rotateX(Math.PI / 2), C.bamboo, 0, 9.3, 1.4);
+  for (const y of [1.7, 3.6, 5.5, 7.4]) b.add(new THREE.CylinderGeometry(0.31, 0.31, 0.12, 10), '#a88f4c', 8.9, y, 2.9);
+  b.add(new THREE.SphereGeometry(1.25, 22, 14), C.iron, 6, 7.5, 2.9, { sy: 0.78 }); b.add(new THREE.CylinderGeometry(0.5, 0.6, 0.24, 18), C.iron, 6, 8.5, 2.9); b.add(new THREE.SphereGeometry(0.14, 10, 8), C.brass, 6, 8.7, 2.9);
+  for (const dx of [-0.8, 0.8]) b.add(new THREE.CylinderGeometry(0.05, 0.05, 1.5, 6), C.brassDark, 6 + dx, 8.7, 2.9, { rz: dx * 0.5 });
+  b.add(new THREE.CylinderGeometry(0.17, 0.2, 0.5, 12), C.brass, 6, 6.35, 2.9); b.box(0.12, 0.12, 0.9, 6, 6.5, 3.3, C.brass);
+  b.box(6, 0.035, 0.035, 3, 9.08, 2.9, C.red); b.box(0.035, 0.035, 2.9, 0, 9.08, 1.45, C.red); b.box(0.035, 2.6, 0.035, 6, 7.8, 3.72, C.red);
+  b.flush(root);
+
+  // The tray: a long board with a rail, a weight under its near end, the bowl's arm at the far one.
+  const tray = new THREE.Group(), tb = new Batch();
+  tray.position.y = TRAY.pivot;
+  tb.box(TRAY.half * 2, 0.2, TRAY.width * 2, 0, -0.1, 0, C.woodLight);
+  for (const s of [-1, 1]) tb.box(TRAY.half * 2, 0.34, 0.14, 0, 0.1, s * TRAY.width, C.woodDark);
+  for (let i = -6; i <= 6; i++) tb.box(0.04, 0.012, TRAY.width * 2 - 0.2, i, 0.005, 0, C.wood);
+  for (const s of [-1, 1]) tb.box(0.3, 0.26, TRAY.width * 2 + 0.06, s * (TRAY.half - 0.14), -0.1, 0, C.brass);
+  for (const s of [-1, 1]) { tb.add(new THREE.CylinderGeometry(0.42, 0.5, 0.8, 16), C.iron, -5.9, 0.3, s * 2.35); tb.box(0.5, 0.14, 0.9, -5.9, -0.05, s * 1.95, C.iron); tb.add(new THREE.TorusGeometry(0.2, 0.05, 6, 14), C.iron, -5.9, 0.8, s * 2.35); }
+  tb.box(0.3, 0.14, 1.6, 6, -0.08, 2.1, C.brass); tb.add(new THREE.CylinderGeometry(1.0, 0.9, 0.1, 24), C.brass, 6, -0.04, 2.9);
+  tb.flush(tray);
+  root.add(tray);
+  const bowls = {};
+  for (const id of Object.keys(BOWLS)) { const q = makeBowl(id); q.position.set(6, 0.02, 2.9); q.visible = false; tray.add(q); bowls[id] = q; }
+
+  const cord = new THREE.Group(), red = new THREE.MeshLambertMaterial({ color: C.red });
+  const line = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 5.4, 6), red); line.position.y = -2.7;
+  const knot = new THREE.Mesh(new THREE.OctahedronGeometry(0.24), red); knot.position.y = -5.45;
+  const tassel = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.75, 10), red); tassel.position.y = -5.95;
+  cord.add(line, knot, tassel); cord.position.set(0, 9.2, 0);
+  root.add(cord);
+  const wet = new THREE.MeshBasicMaterial({ color: C.water, transparent: true, opacity: 0.8 });
+  const stream = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.07, 1, 8), wet), spill = [0, 1, 2, 3, 4].map(() => new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.03, 1, 6), wet)), drops = [0, 1, 2].map(() => new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), wet));
+  root.add(stream, ...spill, ...drops);
+  const smile = makeSmile(1.5);
+  smile.position.set(0, 3.4, 0.45);
+  root.add(smile);
+  let t = 0, swing = 0;
+  return {
+    smile, tray,
+    pull() { swing = 1; },
+    show(S, dt) {
+      t += dt;
+      swing = Math.max(0, swing - dt * 0.6);
+      cord.rotation.z = Math.sin(t * 7) * 0.09 * swing + Math.sin(t * 1.3) * 0.012;
+      cord.position.y = 9.2 - (S.open > 0 ? 0.35 : 0);
+      tray.rotation.z = S.angle;
+      for (const id in bowls) { bowls[id].visible = id === S.bowl; }
+      const q = bowls[S.bowl];
+      q?.userData.water(S.w);
+      const ca = Math.cos(S.angle), top = TRAY.pivot + 6 * Math.sin(S.angle), x = 6 * ca;
+      stream.visible = S.open > 0;
+      const low = S.bowl === 'basket' || !S.bowl ? top - 1.6 : top + 0.25;
+      stream.scale.y = 6.1 - low; stream.position.set(6, (6.1 + low) / 2, 2.9);
+      const over = S.open > 0 && (S.bowl === 'basket' || (S.bowl === 'cup' && S.w >= 0.11));
+      spill.forEach((m, i) => { const a = i * 1.26 + 0.4, r = S.bowl === 'cup' ? 0.48 : 0.55; m.visible = over; m.scale.y = top + 0.3; m.position.set(x + Math.cos(a) * r, (top + 0.3) / 2, 2.9 + Math.sin(a) * r); });
+      const leaks = S.bowl === 'cracked' && S.w > 0.01;
+      drops.forEach((m, i) => { const u = (t * 1.1 + i / 3) % 1; m.visible = leaks; m.position.set(x, (top + 0.45) * (1 - u * u), 3.85); });
+    },
+  };
+}
+
+export function buildEscapeCheshire(store, ROOM, EXIT) {
+  const L = { ...CHESHIRE_LAYOUT, props: CHESHIRE_LAYOUT.props.map((q) => ({ ...q })) };
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color('#1a120e');
+  const hemi = new THREE.HemisphereLight(0xfff0d8, 0x4a382c, 1.5), amb = new THREE.AmbientLight(0xffe6c4, 0.45);
+  const lampA = new THREE.PointLight(0xffd9a0, 12, 18), lampB = new THREE.PointLight(0x9fc0ff, 5, 16); // (two lamps, moved to the place I am in)
+  scene.add(hemi, amb, lampA, lampB);
+  const colliders = [], teaRects = [];
+  const block = (x, z, sx, sz) => {
+    colliders.push({ p: [[x - sx / 2, z - sz / 2], [x + sx / 2, z - sz / 2], [x + sx / 2, z + sz / 2], [x - sx / 2, z + sz / 2]] });
+    if (z > 42 && z < 57) teaRects.push([x - sx / 2, x + sx / 2, z - sz / 2, z + sz / 2]);
+  };
+  const places = {};
+  for (const id of Object.keys(L.zones)) { places[id] = new THREE.Group(); scene.add(places[id]); }
+
+  // A room of the house: floor boards, plaster over a wooden dado, posts, a ceiling.
+  function room(b, z1, z2) {
+    const zc = (z1 + z2) / 2, len = z2 - z1;
+    for (let i = 0; i < 12; i++) b.box(0.985, 0.04, len, -5.5 + i, -0.02, zc, i % 2 ? C.floor : C.floor2);
+    b.add(new THREE.PlaneGeometry(HW * 2, len).rotateX(Math.PI / 2), C.ceil, 0, H, zc);
+    for (const s of [-1, 1]) {
+      b.add(new THREE.PlaneGeometry(len, H), C.wall, s * HW, H / 2, zc, { ry: -s * Math.PI / 2 });
+      b.box(0.05, 0.9, len, s * (HW - 0.02), 0.45, zc, C.wallLow); b.box(0.09, 0.07, len, s * (HW - 0.04), 0.93, zc, C.woodDark);
+      for (let z = z1; z <= z2 + 0.01; z += len / 4) b.box(0.16, H, 0.2, s * (HW - 0.06), H / 2, Math.min(z2 - 0.1, Math.max(z1 + 0.1, z)), C.woodDark);
+      block(s * (HW + 0.25), zc, 0.6, len);
+    }
+    for (const [z, ry] of [[z1, 0], [z2, Math.PI]]) {
+      const s = ry ? -1 : 1;
+      b.add(new THREE.PlaneGeometry(HW * 2, H), C.wall, 0, H / 2, z, { ry });
+      b.box(HW * 2, 0.9, 0.05, 0, 0.45, z + s * 0.02, C.wallLow); b.box(HW * 2, 0.07, 0.09, 0, 0.93, z + s * 0.04, C.woodDark);
+      block(0, z, HW * 2, 0.4);
+    }
+  }
+  // A paper lantern on the wall.
+  const lantern = (b, x, z) => { b.box(0.3, 0.04, 0.04, x + Math.sign(x) * 0.08, 2.36, z, C.woodDark); b.add(new THREE.SphereGeometry(0.17, 14, 10), C.paperLit, x, 2.1, z, { basic: true, sy: 1.25 }); for (const y of [1.89, 2.31]) b.add(new THREE.CylinderGeometry(0.08, 0.08, 0.04, 12), C.woodDark, x, y, z); };
+  // A lattice window or door of paper: w × h, its middle at (x, y, z), facing ry.
+  function lattice(b, x, y, z, w, h, ry, lit = C.paperLit, cols = 4, rows = 5) {
+    const cos = Math.cos(ry), sin = Math.sin(ry), at = (dx, dz) => [x + dx * cos + dz * sin, z - dx * sin + dz * cos];
+    const bar = (bw, bh, d, dx, dy, dz, color, o) => { const [px, pz] = at(dx, dz); b.box(bw, bh, d, px, y + dy, pz, color, { ry, ...o }); };
+    bar(w, h, 0.03, 0, 0, 0, lit, { basic: true });
+    for (const s of [-1, 1]) { bar(0.09, h + 0.18, 0.1, s * (w / 2 + 0.04), 0, 0.02, C.woodDark); bar(w + 0.18, 0.09, 0.1, 0, s * (h / 2 + 0.04), 0.02, C.woodDark); }
+    for (let i = 1; i < cols; i++) bar(0.03, h, 0.04, -w / 2 + (w * i) / cols, 0, 0.025, C.wood);
+    for (let i = 1; i < rows; i++) bar(w, 0.03, 0.04, 0, -h / 2 + (h * i) / rows, 0.025, C.wood);
+  }
+
+  // --- The front: where a team is made ------------------------------------------------
+  {
+    const b = new Batch();
+    room(b, 56, Z0);
+    lattice(b, 0, 1.15, 56.12, 1.6, 2.2, 0); // the tea room's door
+    b.box(2.1, 2.35, 0.05, EXIT.x, 1.18, Z0 - 0.04, C.woodDark); b.box(1.8, 2.1, 0.06, EXIT.x, 1.1, Z0 - 0.06, C.night, { basic: true }); // out to the alley
+    b.box(0.7, COUNTER_H - 0.05, 3.2, L.desk.x - 0.9, (COUNTER_H - 0.05) / 2, L.desk.z, C.wood); b.box(0.86, 0.06, 3.4, L.desk.x - 0.9, COUNTER_H - 0.03, L.desk.z, C.woodDark);
+    block(L.desk.x - 0.9, L.desk.z, 0.9, 3.4);
+    for (const [dz, c] of [[-1.1, C.celadon], [-0.75, C.white], [1.1, C.celadonDark]]) b.add(new THREE.CylinderGeometry(0.1, 0.06, 0.13, 14), c, L.desk.x - 0.9, COUNTER_H + 0.06, L.desk.z + dz);
+    for (let i = 0; i < 3; i++) { b.box(0.32, 0.05, 3.4, 5.8, 1.15 + i * 0.5, 61, C.woodDark); for (let k = 0; k < 8; k++) b.add(new THREE.CylinderGeometry(0.09, 0.09, 0.26, 12), [C.red, C.navy, C.green, C.brass, C.white][(i * 3 + k) % 5], 5.76, 1.31 + i * 0.5, 59.6 + k * 0.4); }
+    b.box(0.05, 1.2, 1.7, -HW + 0.05, 1.7, 62, C.woodDark); b.box(0.05, 1.06, 1.56, -HW + 0.07, 1.7, 62, '#2c3a30'); // the fastest teams
+    for (let i = 0; i < 4; i++) b.box(0.012, 0.05, 1.1 - i * 0.17, -HW + 0.1, 2.0 - i * 0.2, 62, i ? C.paper : C.brass, { basic: true });
+    b.box(0.03, 0.9, 0.62, HW - 0.04, 1.6, 64.4, C.paper); for (let i = 0; i < 5; i++) b.box(0.012, 0.03, 0.4, HW - 0.06, 1.85 - i * 0.12, 64.4, C.black);
+    b.box(0.9, 0.42, 0.4, -5.2, 0.21, 57.1, C.wood); block(-5.2, 57.1, 0.95, 0.5); for (const dx of [-0.2, 0.2]) b.box(0.13, 0.09, 0.28, -5.2 + dx, 0.47, 57.1, C.navy);
+    b.box(1.6, 0.1, 0.5, -2.8, 0.42, 64.9, C.wood); b.box(1.4, 0.36, 0.1, -2.8, 0.18, 64.9, C.woodDark); block(-2.8, 64.9, 1.7, 0.6);
+    for (const s of [-1, 1]) lantern(b, s * (HW - 0.22), 58.6);
+    b.flush(places.hall);
+  }
+
+  // --- The tea room ----------------------------------------------------------------------
+  const tea = places.tea;
+  {
+    const b = new Batch();
+    room(b, 43, 56);
+    lattice(b, 0, 1.15, 55.88, 1.6, 2.2, Math.PI, '#cbb68c');
+    for (const z of [47.8, 50.2]) lattice(b, HW - 0.06, 1.75, z, 1.9, 1.3, -Math.PI / 2, '#31466e', 5, 4);
+    b.add(new THREE.SphereGeometry(0.26, 18, 12), C.moon, HW - 0.1, 2.05, 48.2, { basic: true, sx: 0.1 });
+    b.box(0.36, 0.08, 4.9, HW - 0.2, 1.04, 49, C.wood); // the sill
+    // The kitchen's door: a cloth over a lit opening (its light is a thing of its own, below).
+    b.box(0.12, 2.3, 0.12, -HW + 0.07, 1.15, 50.75, C.woodDark); b.box(0.12, 2.3, 0.12, -HW + 0.07, 1.15, 52.45, C.woodDark); b.box(0.14, 0.12, 1.85, -HW + 0.08, 2.32, 51.6, C.woodDark);
+    for (let i = 0; i < 4; i++) b.box(0.03, 0.75, 0.38, -HW + 0.14, 1.88, 50.98 + i * 0.41, i % 2 ? C.navy : '#33465f');
+    // The table, its other chairs pushed in.
+    b.box(2.3, 0.09, 1.2, 2.7, 0.74, 49.2, C.wood); b.box(2.1, 0.12, 1.0, 2.7, 0.64, 49.2, C.woodDark);
+    for (const dx of [-1, 1]) for (const dz of [-0.46, 0.46]) b.box(0.1, 0.7, 0.1, 2.7 + dx, 0.35, 49.2 + dz, C.woodDark);
+    block(2.7, 49.2, 2.3, 1.2);
+    for (const [x, z, s] of [[2.15, 48.45, -1], [3.2, 48.45, -1], [2.15, 49.95, 1], [3.2, 49.95, 1]]) {
+      b.box(0.46, 0.06, 0.44, x, 0.44, z, C.woodLight); b.box(0.46, 0.5, 0.06, x, 0.72, z + s * 0.2, C.wood);
+      for (const dx of [-0.19, 0.19]) for (const dz of [-0.18, 0.18]) b.box(0.05, 0.42, 0.05, x + dx, 0.21, z + dz, C.woodDark);
+      block(x, z + s * 0.1, 0.5, 0.45);
+    }
+    b.add(new THREE.CylinderGeometry(0.16, 0.12, 0.18, 16), C.iron, 2.9, 0.87, 49.1); b.add(new THREE.SphereGeometry(0.03, 8, 6), C.brass, 2.9, 0.98, 49.1); for (const [x, z] of [[2.2, 49.4], [3.3, 48.9], [2.5, 48.9]]) b.add(new THREE.CylinderGeometry(0.07, 0.045, 0.08, 14), C.celadon, x, 0.83, z);
+    // The cabinet: drawers and doors below, the open shelf above.
+    const z = 43.38;
+    b.box(2.5, SHELF_Y - 0.04, 0.72, CX, (SHELF_Y - 0.04) / 2, z, C.woodDark); b.box(2.56, 0.07, 0.8, CX, SHELF_Y - 0.035, z, C.wood);
+    for (const dx of [-0.82, 0, 0.82]) { b.box(0.76, 0.92, 0.03, CX + dx, 0.56, z + 0.37, C.wood); b.box(0.6, 0.76, 0.02, CX + dx, 0.56, z + 0.39, C.woodLight); b.box(0.76, 0.26, 0.03, CX + dx, 1.2, z + 0.37, C.wood); b.add(new THREE.TorusGeometry(0.045, 0.012, 6, 14), C.brass, CX + dx, 1.18, z + 0.4); b.add(new THREE.CylinderGeometry(0.05, 0.05, 0.02, 12).rotateX(Math.PI / 2), C.brass, CX + dx + 0.28, 0.6, z + 0.41); }
+    for (const s of [-1, 1]) b.box(0.07, 0.86, 0.7, CX + s * 1.2, SHELF_Y + 0.43, z, C.woodDark);
+    b.box(2.5, 0.86, 0.05, CX, SHELF_Y + 0.43, 43.06, C.wood); b.box(2.64, 0.12, 0.82, CX, SHELF_Y + 0.9, z, C.woodDark);
+    block(CX, z, 2.5, 0.75);
+    for (const [dx, r, h, c] of [[-0.18, 0.08, 0.14, C.white], [0.08, 0.08, 0.14, C.celadon], [0.95, 0.09, 0.28, C.red], [-0.4, 0.1, 0.36, C.navy]]) b.add(new THREE.CylinderGeometry(r, r * 0.75, h, 14), c, CX + dx, SHELF_Y + h / 2, 43.25);
+    b.add(new THREE.CylinderGeometry(0.13, 0.1, 0.02, 18), C.white, CX - 0.95, SHELF_Y + 0.02, 43.42); b.add(new THREE.CylinderGeometry(0.07, 0.05, 0.1, 14), C.celadonDark, CX - 0.68, SHELF_Y + 0.05, 43.46);
+    for (let i = 0; i < 3; i++) b.add(new THREE.CylinderGeometry(0.035, 0.035, 0.02, 10), C.dasik[i], CX - 1.0 + i * 0.06, SHELF_Y + 0.045, 43.4 + (i % 2) * 0.05);
+    b.box(0.22, 0.32, 0.015, CX + 0.56, SHELF_Y + 0.16, 43.09, C.black);
+    // The dust in front of it: four clean squares, and a cat's steps up the door from the height of a seat.
+    b.box(1.5, 0.006, 1.1, CX, 0.006, 44.35, C.dust);
+    for (const dx of [-0.2, 0.2]) for (const dz of [-0.2, 0.2]) b.box(0.1, 0.004, 0.1, CX + dx, 0.011, 44.35 + dz, C.black);
+    [[-0.12, 0.56], [0.06, 0.74], [-0.1, 0.94], [0.08, 1.14], [-0.06, 1.34]].forEach(([dx, y]) => { b.box(0.06, 0.05, 0.012, CX + dx, y, z + 0.405, '#e9d8b8'); for (const k of [-1, 0, 1]) b.box(0.02, 0.025, 0.012, CX + dx + k * 0.027, y + 0.045, z + 0.405, '#e9d8b8'); });
+    // The long way round: a chest, a wall shelf.
+    b.box(1.3, 0.8, 0.6, -4.95, 0.4, 43.4, C.wood); b.box(1.34, 0.06, 0.64, -4.95, 0.82, 43.4, C.woodDark); for (const dx of [-0.5, 0, 0.5]) b.box(0.1, 0.8, 0.02, -4.95 + dx, 0.4, 43.71, C.brassDark); b.add(new THREE.CylinderGeometry(0.1, 0.1, 0.03, 16).rotateX(Math.PI / 2), C.brass, -4.95, 0.5, 43.73);
+    block(-4.95, 43.4, 1.35, 0.65);
+    b.box(0.75, 0.05, 0.36, -3.95, 1.95, 43.26, C.woodDark);
+    // Tea tins, a pot of bamboo, the clock, the lamp over the table, a mat.
+    b.box(1.5, 0.9, 0.5, 5.1, 0.45, 43.35, C.wood); block(5.1, 43.35, 1.5, 0.55); for (let i = 0; i < 6; i++) b.add(new THREE.CylinderGeometry(0.1, 0.1, 0.28, 14), [C.red, C.navy, C.green, C.brass, C.white, C.celadonDark][i], 4.5 + i * 0.24, 1.04, 43.35);
+    b.add(new THREE.CylinderGeometry(0.28, 0.2, 0.5, 16), C.navy, 5.2, 0.25, 54.8); for (let i = 0; i < 5; i++) b.add(new THREE.CylinderGeometry(0.025, 0.03, 1.7 + i * 0.1, 6), C.green, 5.2 + Math.cos(i * 1.3) * 0.12, 1.2, 54.8 + Math.sin(i * 1.3) * 0.12, { rz: 0.05 * (i - 2) }); block(5.2, 54.8, 0.6, 0.6);
+    b.add(new THREE.CylinderGeometry(0.34, 0.34, 0.08, 24).rotateX(Math.PI / 2), C.woodDark, 2.4, 2.25, 43.1); b.add(new THREE.CylinderGeometry(0.28, 0.28, 0.09, 24).rotateX(Math.PI / 2), C.paper, 2.4, 2.25, 43.11, { basic: true });
+    for (let i = 0; i < 12; i++) b.box(0.015, 0.05, 0.01, 2.4 + Math.sin(i * Math.PI / 6) * 0.23, 2.25 + Math.cos(i * Math.PI / 6) * 0.23, 43.165, C.black, { rz: -i * Math.PI / 6 });
+    b.box(0.03, 0.15, 0.01, 2.33, 2.3, 43.17, C.black, { rz: 0.9 }); b.box(0.022, 0.21, 0.01, 2.4, 2.35, 43.175, C.red);
+    b.flush(tea);
+  }
+  const glowMat = new THREE.MeshBasicMaterial({ color: '#ffd68a' }), shadeMat = new THREE.MeshBasicMaterial({ color: C.paperLit });
+  const kitchen = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 2.2), glowMat); kitchen.position.set(-HW + 0.06, 1.12, 51.6); kitchen.rotation.y = Math.PI / 2;
+  const shade = new THREE.Mesh(new THREE.SphereGeometry(0.17, 14, 10).scale(1, 1.25, 1), shadeMat); shade.position.set(HW - 0.22, 2.1, 46.1); // (a lantern by the window: the owner puts it out)
+  tea.add(kitchen, shade);
+  // The chair: its back against what it is pushed to.
+  const chair = new THREE.Group();
+  {
+    const b = new Batch();
+    b.box(0.5, 0.06, 0.48, 0, 0.44, 0, C.red); b.box(0.5, 0.05, 0.06, 0, 1.02, -0.21, C.wood); b.box(0.42, 0.06, 0.04, 0, 0.78, -0.21, C.wood); for (const dx of [-0.2, 0, 0.2]) b.box(0.05, 0.56, 0.05, dx, 0.74, -0.21, C.woodLight);
+    for (const dx of [-0.2, 0.2]) for (const dz of [-0.2, 0.2]) b.box(0.055, 0.42, 0.055, dx, 0.21, dz, C.woodDark);
+    b.flush(chair); tea.add(chair);
+  }
+  // The little door on the shelf, and the cup that can stand in it; again large on the shelf itself.
+  const little = new THREE.Group(), leaf = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.3, 0.015), new THREE.MeshLambertMaterial({ color: C.green }));
+  leaf.position.set(0.1, 0.15, 0); little.add(leaf); little.position.set(CX + 0.46, SHELF_Y, 43.1);
+  const sillCup = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.045, 0.11, 14), new THREE.MeshLambertMaterial({ color: C.white })); sillCup.position.set(CX + 0.57, SHELF_Y + 0.055, 43.27);
+  const teaSmile = makeSmile(0.26); teaSmile.position.set(CX + 0.66, SHELF_Y + 0.27, 43.24);
+  tea.add(little, sillCup, teaSmile);
+
+  // --- The shelf, large -------------------------------------------------------------------------
+  const shelf = places.shelf;
+  {
+    const b = new Batch();
+    b.box(18, 0.5, 5.6, 0, -0.26, SZ + 2.8, C.wood); b.box(18, 0.5, 0.3, 0, -0.3, SZ + 5.6, C.woodDark);
+    for (let i = -1; i <= 1; i++) b.box(18, 0.012, 0.04, 0, 0.002, SZ + 2.8 + i * 1.4, C.woodDark);
+    const wallX = [[-9, 3.7], [5.3, 9]];
+    for (const [x1, x2] of wallX) b.box(x2 - x1, 7, 0.3, (x1 + x2) / 2, 3.5, SZ - 0.15, C.woodLight);
+    b.box(1.6, 4.6, 0.3, 4.5, 4.7, SZ - 0.15, C.woodLight); b.box(2.2, 3, 0.1, 4.5, 1.5, SZ - 0.5, C.black, { basic: true });
+    for (const dx of [-0.95, 0.95]) b.box(0.24, 2.6, 0.2, 4.5 + dx, 1.25, SZ + 0.06, C.woodDark); b.box(2.14, 0.24, 0.2, 4.5, 2.5, SZ + 0.06, C.woodDark);
+    for (const x of [-9, -4.5, 0, 9]) b.box(0.3, 7, 0.24, x, 3.5, SZ + 0.05, C.woodDark);
+    for (const s of [-1, 1]) b.box(0.5, 7.2, 5.6, s * 9.2, 3.4, SZ + 2.8, C.woodDark); b.box(19, 0.5, 4.2, 0, 7.1, SZ + 2.1, C.woodDark);
+    // The same cups and tins, as tall as I am or taller.
+    const cup = (x, z, r, h, c, rim) => { b.add(new THREE.CylinderGeometry(r, r * 0.66, h, 26, 1, true), c, x, h / 2, z); b.add(new THREE.TorusGeometry(r, 0.06, 8, 28).rotateX(Math.PI / 2), rim, x, h, z); b.add(new THREE.CylinderGeometry(r * 0.66, r * 0.7, 0.14, 24), rim, x, 0.07, z); b.add(new THREE.CylinderGeometry(r * 0.93, r * 0.93, 0.02, 24), C.woodDark, x, h * 0.86, z); block(x, z, r * 1.5, r * 1.5); };
+    cup(-1.5, SZ + 1.5, 0.95, 1.5, C.white, C.navy); cup(0.9, SZ + 1.5, 0.95, 1.5, C.celadon, C.celadonDark);
+    b.add(new THREE.CylinderGeometry(0.85, 0.85, 3, 26), C.navy, -3.4, 1.5, SZ + 1.3); b.add(new THREE.CylinderGeometry(0.9, 0.9, 0.5, 26), C.brass, -3.4, 3.2, SZ + 1.3); b.box(0.9, 1.0, 0.05, -3.4, 1.6, SZ + 2.14, C.paper); block(-3.4, SZ + 1.3, 1.5, 1.5);
+    b.add(new THREE.CylinderGeometry(0.8, 0.8, 2.3, 26), C.red, 7.5, 1.15, SZ + 1.2); b.add(new THREE.CylinderGeometry(0.85, 0.85, 0.4, 26), C.brass, 7.5, 2.45, SZ + 1.2); block(7.5, SZ + 1.2, 1.5, 1.5);
+    b.add(new THREE.CylinderGeometry(1.15, 0.8, 0.16, 26), C.white, -7.5, 0.1, SZ + 2.7); [[-7.9, 2.5], [-7.2, 2.3], [-7.4, 3.2]].forEach(([x, z], i) => b.add(new THREE.CylinderGeometry(0.32, 0.32, 0.2, 16), C.dasik[i], x, 0.28, SZ + z)); block(-7.5, SZ + 2.7, 1.4, 1.4);
+    b.add(new THREE.CylinderGeometry(0.6, 0.38, 0.85, 22, 1, true), C.celadonDark, -5.4, 0.43, SZ + 3.3); b.add(new THREE.CylinderGeometry(0.57, 0.57, 0.02, 22), C.tea, -5.4, 0.7, SZ + 3.3, { basic: true }); block(-5.4, SZ + 3.3, 0.9, 0.9);
+    // Far below, the room.
+    b.add(new THREE.PlaneGeometry(90, 60).rotateX(-Math.PI / 2), '#2b1d15', 0, -12, SZ + 30); b.box(16, 1, 9, 22, -6.4, SZ + 46, '#3a281d');
+    b.flush(shelf);
+    block(-9, SZ + 2.8, 0.6, 6); block(9, SZ + 2.8, 0.6, 6); block(0, SZ, 18, 0.5); block(0, SZ + 5.7, 18, 0.4);
+  }
+  const bigDoor = new THREE.Group();
+  {
+    const b = new Batch();
+    b.box(1.6, 2.4, 0.12, 0.8, 1.2, 0, C.green); for (const y of [0.65, 1.75]) b.box(1.2, 0.8, 0.14, 0.8, y, 0, '#6f9466'); b.add(new THREE.SphereGeometry(0.1, 12, 8), C.brass, 1.4, 1.2, 0.12);
+    b.flush(bigDoor); bigDoor.position.set(3.7, 0, SZ + 0.14); shelf.add(bigDoor);
+  }
+  const bigCup = makeBowl('cup'); bigCup.position.set(4.75, 0, SZ + 1.35); bigCup.scale.setScalar(1.25);
+  const shelfSmile = makeSmile(1.3); shelfSmile.position.set(5.35, 2.05, SZ + 0.75);
+  shelf.add(bigCup, shelfSmile);
+
+  // --- The back room ------------------------------------------------------------------------------
+  const party = places.party;
+  const small = new THREE.Group(); // the table, as a big body sees it
+  small.position.set(0, RY, RZ); small.scale.setScalar(1 / SCALE);
+  party.add(small);
+  const tableR = longTable(small, -RY * SCALE);
+  {
+    const b = new Batch();
+    room(b, -12, 0);
+    for (const x of [-4.4, 0, 4.4]) lattice(b, x, 1.75, -11.9, 1.7, 1.5, 0, '#31466e', 4, 4);
+    for (const s of [-1, 1]) block(s * (13 / SCALE), RZ, TRAY.table / SCALE, TRAY.depth / SCALE);
+    block(0, RZ, (TRAY.gap * 2) / SCALE, 0.5);
+    // The rack of bowls on the west wall, the basin for what is poured away.
+    b.box(0.5, 0.9, 2.2, -5.72, 0.45, -5, C.wood); b.box(0.56, 0.05, 2.3, -5.7, 0.92, -5, C.woodDark); b.box(0.06, 0.7, 2.2, -5.95, 1.3, -5, C.woodDark); block(-5.72, -5, 0.6, 2.2);
+    b.add(new THREE.CylinderGeometry(0.36, 0.28, 0.34, 24, 1, true), C.navy, 3.6, 0.5, -2.2); b.add(new THREE.CylinderGeometry(0.33, 0.33, 0.02, 24), '#3c4f63', 3.6, 0.6, -2.2); b.box(0.6, 0.34, 0.6, 3.6, 0.17, -2.2, C.woodDark); block(3.6, -2.2, 0.75, 0.75);
+    // Cushions round the table, the folded screens by the wall, a curtain, lamps.
+    [[-2.2, -5.0], [-1.0, -4.9], [1.2, -8.2], [2.3, -8.1], [-1.9, -8.1]].forEach(([x, z], i) => b.add(new THREE.CylinderGeometry(0.34, 0.36, 0.12, 20), [C.red, C.navy, C.green, '#b98a3a', '#7d5a75'][i], x, 0.06, z));
+    for (let i = 0; i < 4; i++) { const a = i % 2 ? 0.7 : -0.7; b.box(0.5, 1.7, 0.04, 3.0 + i * 0.36, 0.87, -11.3, C.woodDark, { ry: a }); b.box(0.42, 1.5, 0.05, 3.0 + i * 0.36, 0.9, -11.29, C.paper, { ry: a }); } block(3.6, -11.3, 1.9, 0.5);
+    for (let i = 0; i < 5; i++) b.box(0.3, 2.2, 0.06, -4.0 + i * 0.3, 1.1, -11.6 + (i % 2) * 0.05, i % 2 ? '#6c3a3a' : '#7d4545');
+    lantern(b, -HW + 0.22, -8.6); lantern(b, HW - 0.22, -8.6); lantern(b, HW - 0.22, -3.4);
+    b.flush(party);
+  }
+  const racked = Object.keys(BOWLS).map((id, i) => { const q = makeBowl(id); q.scale.setScalar(1 / SCALE); q.position.set(-5.66, 0.95, -5.8 + i * 0.52); party.add(q); return [id, q]; });
+
+  // --- The same table, large -------------------------------------------------------------------------
+  const table = places.table;
+  const big = new THREE.Group();
+  big.position.set(0, 0, TZ); big.rotation.y = Math.PI / 2; // (its x runs to -z, away from where I start)
+  table.add(big);
+  const tableS = longTable(big, -RY * SCALE);
+  {
+    const b = new Batch();
+    b.add(new THREE.PlaneGeometry(120, 120).rotateX(-Math.PI / 2), '#3d2a1e', 0, -RY * SCALE, TZ);
+    for (let i = -6; i <= 6; i++) b.box(0.2, 0.02, 120, i * 8, -RY * SCALE + 0.02, TZ, '#2f2017');
+    b.box(96, 27, 1, 0, 7.5, TZ - 45, '#8c7553'); b.box(96, 7.2, 1.2, 0, -2.2, TZ - 45, '#4c3221');
+    for (const s of [-1, 1]) { b.box(1, 27, 96, s * 48, 7.5, TZ, '#8c7553'); b.box(1.2, 7.2, 96, s * 48, -2.2, TZ, '#4c3221'); }
+    for (const x of [-35, 0, 35]) lattice(b, x, 8.5, TZ - 44.3, 13, 12, 0, '#31466e', 4, 4);
+    for (const s of [-1, 1]) b.add(new THREE.SphereGeometry(2.2, 18, 12), C.paperLit, s * 26, 15.5, TZ - 8, { basic: true, sy: 0.85 });
+    [[-7, 9, C.red], [8, 18, C.navy], [10, -12, C.green]].forEach(([x, z, c]) => b.add(new THREE.CylinderGeometry(2.8, 2.9, 1, 24), c, x * 1.6, -RY * SCALE + 0.5, TZ + z));
+    b.flush(table);
+    const len = (TRAY.gap + TRAY.table) * 2, gx = TRAY.width + 0.05, side = TRAY.depth / 2 - gx;
+    for (const s of [-1, 1]) {
+      block(s * (TRAY.depth / 2 + 0.2), TZ, 0.6, len + 1); block(0, TZ + s * (len / 2 + 0.2), TRAY.depth, 0.6);
+      block(s * (gx + side / 2), TZ, side, TRAY.gap * 2 - 0.5); // (the gap, either side of the tray)
+    }
+    block(2.9, TZ - 8.9, 1.6, 1.6); block(-4.1, TZ - 15.5, 1.6, 1.6); block(2.4, TZ - 19, 1, 6); block(-2.6, TZ - 19, 1, 1); // the post, the lamp, the screen
+    block(4.2, TZ + 11.9, 2, 2); block(4.4, TZ + 9.7, 1.1, 1.1); // the plate, the tea
+  }
+
+  // --- What changes ------------------------------------------------------------------------------------
+  const S = {
+    lit: 1, out: false, // (out: the teahouse shut for the night)
+    chairX: L.chair.x, chairZ: L.chair.z, chairRy: Math.PI, held: false, climbed: false, tucked: false,
+    door: 'ajar', prop: false, saucer: 0,
+    bowl: 'cracked', w: 0, open: 0, angle: TRAY.tilt, onTray: false, demo: false, hand: null,
+  };
+  let zone = 'hall', who = null, t = 0, hold = null, lastX = 0, lastZ = 0, reach = 0.78, doorA = 0.3, dragged = 0, moved = 0;
+  const low = (s) => trayY(s * 6.8, S.angle) < 0.8;
+  // The ends of the tray: closed to walk on while that end is up; and no stepping off a high end.
+  const gate = (x, z, sx, sz, off) => colliders.push({ p: [[x - sx / 2, z - sz / 2], [x + sx / 2, z - sz / 2], [x + sx / 2, z + sz / 2], [x - sx / 2, z + sz / 2]], off });
+  for (const s of [-1, 1]) {
+    const zAt = (x) => TZ - s * x;
+    gate(0, zAt(4.6), TRAY.width * 2 + 0.2, 0.8, () => S.onTray || low(s));
+    gate(0, zAt(6.45), TRAY.width * 2 + 0.6, 0.5, () => !S.onTray || low(s));
+    for (const q of [-1, 1]) gate(q * (TRAY.width + 0.25), zAt(5.9), 0.4, 1.8, () => !S.onTray || low(s));
+  }
+  gate(0, TZ + 7.6, TRAY.width * 2 + 1, 0.3, () => !S.demo); // (while the cat is on it)
+
+  const catT = makeCat(), catB = makeCat();
+  tea.add(catT.root); big.add(catB.root); catB.root.scale.setScalar(SCALE * 0.8);
+  for (const c of [catT, catB]) { c.fade(0); c.wear(false, false); }
+  let runT = null, runB = null, demoRun = false;
+  const held = new THREE.Group(); // what I carry, before me
+  scene.add(held);
+  const holding = { id: null };
+  function carry(id) {
+    if (holding.id === id) return;
+    holding.id = id; held.clear();
+    if (id) { const q = makeBowl(id); q.scale.setScalar(1 / SCALE); q.position.y = 0; held.add(q); }
+  }
+
+  const FLOOR_OF = (x, z) => {
+    const id = zoneOf(z);
+    if (id === 'tea') return S.climbed && Math.hypot(x - S.chairX, z - S.chairZ) < 0.45 ? 0.47 : 0;
+    if (id !== 'table') return 0;
+    const lx = TZ - z;
+    return S.onTray && Math.abs(lx) <= TRAY.half - 0.05 && Math.abs(x) <= TRAY.width + 0.1 ? Math.max(0, trayY(lx, S.angle)) : 0;
+  };
+  function zoneOf(z) { for (const id in L.zones) if (z >= L.zones[id][2] && z < L.zones[id][3] + (id === 'hall' ? 1 : 0)) return id; return zone; }
+  const hitsTea = (x, z, r) => teaRects.some(([x1, x2, z1, z2]) => x + r > x1 && x - r < x2 && z + r > z1 && z - r < z2);
+  const LOOKS = {
+    hall: ['#1a120e', [0, 2.7, 61], 13, [-4, 2.2, 64]], tea: ['#120d0b', [2.4, 2.6, 48.6], 12, [4.6, 2, 48.5]], shelf: ['#1b120d', [-1, 6, 25], 26, [5, 4, 24]],
+    party: ['#120d0b', [0.4, 2.9, -5], 13, [4, 2.2, -10]], table: ['#1d1510', [0, 13, TZ + 2], 75, [-8, 9, TZ - 22]],
+  };
+
+  function tick(dt, pos) {
+    t += dt;
+    if (pos) {
+      zone = zoneOf(pos.z);
+      for (const id in places) places[id].visible = id === zone;
+      const [bg, a, power, q] = LOOKS[zone], dim = zone === 'tea' ? 0.35 + 0.65 * S.lit : 1;
+      scene.background.set(bg);
+      lampA.position.set(...a); lampA.intensity = power * dim; lampA.distance = zone === 'table' ? 70 : zone === 'shelf' ? 40 : 18;
+      lampB.position.set(...q); lampB.intensity = zone === 'table' ? 30 : zone === 'shelf' ? 8 : 5;
+      hemi.intensity = 1.5 * (0.6 + 0.4 * dim); amb.intensity = 0.45 * dim;
+      if (zone === 'tea') teaTick(dt, pos);
+      if (zone === 'table') tableTick(pos);
+      lastX = pos.x; lastZ = pos.z;
+      held.visible = !!holding.id && zone === 'party';
+      if (who && held.visible) { const r = who.rotation.y; held.position.set(pos.x + Math.sin(r) * 0.42, 0.62, pos.z + Math.cos(r) * 0.42); held.rotation.y = r; }
+    }
+    S.lit += ((S.out ? 0 : 1) - S.lit) * Math.min(1, dt * 2);
+    glowMat.color.set('#ffd68a').lerp(new THREE.Color('#1b1410'), 1 - S.lit);
+    shadeMat.color.set(C.paperLit).lerp(new THREE.Color('#8d7a5a'), 1 - S.lit);
+    // The little door: as far as the smile holds it; wide while a hand does, or with the cup in it.
+    const wantA = S.prop ? 1.15 : S.door === 'wide' ? 1.35 : 0.3;
+    doorA += (wantA - doorA) * Math.min(1, dt * (wantA < doorA ? 3 : 9));
+    little.rotation.y = bigDoor.rotation.y = -doorA;
+    sillCup.visible = bigCup.visible = S.prop;
+    // Water, then weight, then the tray.
+    Object.assign(S, flow(S, dt));
+    const want = angleOf(S.w);
+    S.angle += (want - S.angle) * Math.min(1, dt * 2.2);
+    if (zone === 'table') tableS.show(S, dt); else if (zone === 'party') tableR.show(S, dt);
+    for (const [id, q] of racked) q.visible = id !== S.bowl && id !== holding.id;
+    for (const m of [teaSmile, shelfSmile, tableR.smile, tableS.smile]) {
+      const u = m.userData;
+      u.on += (u.want - u.on) * Math.min(1, dt * 2.5);
+      m.visible = u.on > 0.02;
+      m.material.opacity = u.on * (0.86 + Math.sin(t * 2.4) * 0.14);
+    }
+    runT?.tick(dt); runB?.tick(dt);
+  }
+  function teaTick(dt, pos) {
+    if (S.climbed && Math.hypot(pos.x - S.chairX, pos.z - S.chairZ) > 0.42) S.climbed = false; // (stepped down)
+    if (S.held && who) {
+      // The chair goes where I go, before me, and neither of us through a wall.
+      const r = who.rotation.y, turn = Math.atan2(Math.sin(r - hold), Math.cos(r - hold)), next = hold + turn * Math.min(1, dt * 5);
+      const near = reach + (0.78 - reach) * Math.min(1, dt * 4);
+      let a = next, d = near, cx = pos.x + Math.sin(a) * d, cz = pos.z + Math.cos(a) * d;
+      if (hitsTea(cx, cz, 0.26)) { a = hold; d = reach; cx = pos.x + Math.sin(a) * d; cz = pos.z + Math.cos(a) * d; }
+      if (hitsTea(cx, cz, 0.26)) { pos.x = lastX; pos.z = lastZ; cx = pos.x + Math.sin(a) * d; cz = pos.z + Math.cos(a) * d; }
+      if (!hitsTea(cx, cz, 0.255)) { hold = a; reach = d; moved = Math.hypot(cx - S.chairX, cz - S.chairZ); dragged += moved; S.chairX = cx; S.chairZ = cz; S.chairRy = a + Math.PI; }
+    } else if (!S.climbed) {
+      const dx = pos.x - S.chairX, dz = pos.z - S.chairZ, d = Math.hypot(dx, dz) || 1;
+      if (d < 0.6) { pos.x = S.chairX + (dx / d) * 0.6; pos.z = S.chairZ + (dz / d) * 0.6; }
+    }
+    chair.position.x += (S.chairX - chair.position.x) * Math.min(1, dt * 14); chair.position.z += (S.chairZ - chair.position.z) * Math.min(1, dt * 14);
+    const da = Math.atan2(Math.sin(S.chairRy - chair.rotation.y), Math.cos(S.chairRy - chair.rotation.y));
+    chair.rotation.y += da * Math.min(1, dt * 10);
+  }
+  function tableTick(pos) {
+    const lx = TZ - pos.z, on = Math.abs(lx) <= TRAY.half - 0.05 && Math.abs(pos.x) <= TRAY.width + 0.1, y = trayY(lx, S.angle);
+    S.onTray = on && (S.onTray ? true : y - pos.y < 0.75 && y - pos.y > -0.9);
+    // (the end I stand on has gone up: back from its edge, onto the board)
+    if (S.onTray) for (const s of [-1, 1]) if (!low(s) && lx * s > 5.82) pos.z = TZ - s * 5.8;
+    if (!on && Math.abs(lx) < 4.2) pos.z = TZ - Math.sign(lx || -1) * 5.6; // (never over the gap)
+  }
+  chair.position.set(S.chairX, 0, S.chairZ);
+
+  // --- The cat's two ways ----------------------------------------------------------------------------------
+  // Over the marks where its step stood, the long way round, and in at the little door.
+  function catTea(opts = {}) {
+    runT?.stop();
+    catT.wear(false, false);
+    runT = runCat(catT, [5.5, 1.08, 47.4, -2.4], [
+      { wait: 1.1, pose: 'sit', ev: opts.ghost ? null : 'seen' }, { go: [4.4, 0, 46.2], t: 0.7, hop: 0.5 }, { go: [0.2, 0, 45.4], t: 2.2 }, { go: [CX + 0.05, 0, 44.5], t: 1.4 },
+      { wait: 1.5, pose: 'up', face: Math.PI, ev: opts.ghost ? null : 'stops' }, { wait: 1.5, pose: 'reach', face: Math.PI }, { wait: 0.7, pose: 'stand', face: Math.PI / 2 + 0.2 },
+      { go: [-4.7, 0, 44.9], t: 1.8 }, { go: [-4.8, 0.85, 43.5], t: 0.6, hop: 0.5 }, { wait: 0.35 }, { go: [-3.95, 1.98, 43.3], t: 0.6, hop: 0.45 }, { go: [CX - 0.4, SHELF_Y, 43.45], t: 0.55, hop: 0.25 }, { go: [CX + 0.5, SHELF_Y, 43.4], t: 0.9 },
+      { wait: 0.6, pose: 'reach', face: Math.PI, ev: 'bites' }, { fade: 1.1 },
+    ], { ...opts, tell: (ev) => { if (ev === 'bites') smileAt('tea', true); if (ev) opts.tell?.(ev); } });
+    return runT;
+  }
+  // Up the low end; alone it is too light; the cord; the water; down and across.
+  function catTable(opts = {}) {
+    runB?.stop();
+    const ghost = !!opts.ghost, yAt = (x) => (Math.abs(x) < TRAY.half - 0.1 ? Math.max(0, trayY(x, S.angle)) : 0);
+    catB.wear(true, false);
+    S.demo = true; demoRun = true;
+    runB = runCat(catB, [-9.5, 0, -0.4, -Math.PI / 2], [
+      { wait: 1.6, pose: 'sit', face: -Math.PI / 2 }, { go: [-6.5, null, 0], t: 0.9 }, { go: [3.9, null, 0], t: 2.8 }, { wait: 1.1, pose: 'up', face: Math.PI / 2, ev: 'light', ride: true }, { go: [-0.9, null, 0], t: 1.5 },
+      { wait: 0.8, pose: 'up', face: Math.PI / 2, ride: true }, { wait: 1.0, pose: 'reach', face: Math.PI / 2, ev: 'bat', ride: true }, { until: () => S.angle < 0.035, pose: 'sit', face: Math.PI / 2, ride: true },
+      { go: [6.2, null, 0], t: 1.2 }, { go: [10.4, 0, 0], t: 0.75, hop: 1.1, ev: 'leaps' }, { wait: 0.8, pose: 'stand', face: Math.PI / 2 }, { go: [15, 0, 0.4], t: 1.6 }, { fade: 1.2 },
+    ], { ...opts, yAt, ghost, tell: (ev) => { if (ev === 'bat') { pour(); smileAt('table', true); } if (ev) opts.tell?.(ev); }, done: () => { S.demo = false; demoRun = false; opts.done?.(); } });
+    return runB;
+  }
+  // Out at the far side, with what it left behind.
+  function catEnd(opts = {}) {
+    runB?.stop();
+    catB.wear(true, true);
+    runB = runCat(catB, [17.2, 0, 1.6, -Math.PI / 2], [{ wait: 1.2, pose: 'sit', face: -Math.PI / 2 }, { go: [13.6, 0, 0.8], t: 1.5 }, { wait: 3.6, pose: 'sit', face: -Math.PI / 2, ev: 'says' }, { go: [17, 0, 1.8], t: 1.6 }, { fade: 0.9 }], { ...opts, tell: opts.tell });
+    return runB;
+  }
+  function smileAt(id, on) { for (const m of id === 'tea' ? [teaSmile, shelfSmile] : [tableR.smile, tableS.smile]) m.userData.want = on ? 1 : 0; }
+  function pour() { S.open = POUR.secs; tableS.pull(); tableR.pull(); }
+
+  function reset() {
+    runT?.stop(); runB?.stop(); runT = runB = null; demoRun = false; carry(null);
+    Object.assign(S, { out: false, lit: 1, chairX: L.chair.x, chairZ: L.chair.z, chairRy: Math.PI, held: false, climbed: false, tucked: false, door: 'ajar', prop: false, bowl: 'cracked', w: 0, open: 0, angle: TRAY.tilt, onTray: false, demo: false });
+    smileAt('tea', false); smileAt('table', false);
+  }
+  tick(1, { x: 0, z: 62, y: 0 });
+
+  return {
+    scene, products: [], colliders, turntable: null, room: ROOM, exit: EXIT, seats: [],
+    camBlocked: (x, z) => { const [x1, x2, z1, z2] = L.zones[zone], m = zone === 'table' || zone === 'shelf' ? -1 : 0.3; return x < x1 + m || x > x2 - m || z < z1 + m || z > z2 - m; },
+    clerk: { x: L.desk.x, z: L.desk.z, ry: -Math.PI / 2 },
+    floorAt: FLOOR_OF,
+    tick,
+    escape: {
+      layout: L, S, reset, carry, pour, smileAt, catTea, catTable, catEnd,
+      set(next) { Object.assign(S, next); },
+      follow(root) { who = root; },
+      get zone() { return zone; }, get carrying() { return holding.id; }, get busy() { return demoRun; }, get catOn() { return (!!runT && !runT.over) || (!!runB && !runB.over); }, get dragged() { return dragged; },
+      grab() { const p = who.position; hold = Math.atan2(S.chairX - p.x, S.chairZ - p.z); reach = Math.max(0.6, Math.hypot(S.chairX - p.x, S.chairZ - p.z)); S.held = true; S.tucked = false; },
+      drop() { S.held = false; },
+      high: (s) => !low(s),
+    },
+  };
+}
