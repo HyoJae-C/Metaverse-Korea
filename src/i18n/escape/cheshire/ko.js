@@ -2,10 +2,10 @@
 export default {
   "escape.cheshire.title": "웃음이 남은 자리",
   "escape.cheshire.intro.name": "문 닫는 시간의 찻집",
-  "escape.cheshire.intro.line": "마지막 손님인 줄 알았는데, 하나가 더 있다. 들어온 적도 나간 적도 없는 고양이다. 나갈 때마다 무언가를 조금씩 두고 간다. 첫 부분, 3단계.",
+  "escape.cheshire.intro.line": "마지막 손님인 줄 알았는데, 하나가 더 있다. 들어온 적도 나간 적도 없는 고양이다. 나갈 때마다 무언가를 조금씩 두고 간다. 1장, 3단계.",
   "escape.cheshire.brief": "골목 끝 찻집, 문 닫을 시간. 차를 다 마시고 일어서는데 부엌에서 주인이 말한다.\n\n“나가시는 길에 찬장 앞 의자 좀 식탁에 넣어 주실래요? 자꾸 거기 가 있네.”",
-  "escape.cheshire.local": "시범판: 지금은 혼자만 할 수 있고 기록과 기념품은 남지 않아요.",
-  "escape.cheshire.story": "고양이가 잃었던 줄무늬를 두르고, 꼬리를 한 번 저었다. 병풍 뒤에서 풀 냄새가 난다. 다음은 정원이다. (시범판은 여기까지)",
+  "escape.cheshire.local": "1장은 혼자 하는 이야기예요. 기록과 기념품은 아직 남지 않아요.",
+  "escape.cheshire.story": "고양이가 잃었던 줄무늬를 두르고, 꼬리를 한 번 저었다. 병풍 뒤에서 풀 냄새가 난다. 다음은 정원이다. (1장 끝)",
   "escape.cheshire.failText": "찻집의 시계가 다시 간다. 주인이 불을 켜고 묻는다. “아직 계셨어요?”",
   "escape.cheshire.puz.0": "치운 발판",
   "escape.cheshire.puz.1": "닫히는 문",

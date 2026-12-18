@@ -4,10 +4,10 @@
 export default {
   "escape.cheshire.title": "The Place a Smile Was Left",
   "escape.cheshire.intro.name": "A tea house at closing time",
-  "escape.cheshire.intro.line": "You thought you were the last guest. There is one more: a cat that never came in and never goes out, and leaves a little of itself behind each time. First part, 3 steps.",
+  "escape.cheshire.intro.line": "You thought you were the last guest. There is one more: a cat that never came in and never goes out, and leaves a little of itself behind each time. Chapter 1, 3 steps.",
   "escape.cheshire.brief": "The tea house at the end of the alley, closing time. You finish your tea and stand up. The owner calls from the kitchen.\n\n\"On your way out, could you push in that chair by the cabinet? It keeps ending up there.\"",
-  "escape.cheshire.local": "A trial: for one player so far, and no record or keepsake is kept.",
-  "escape.cheshire.story": "The cat puts its lost stripes back on and swings its tail, once. From behind the folding screen comes the smell of grass. The garden is next. (The trial version ends here.)",
+  "escape.cheshire.local": "Chapter 1 is for one player, and no record or keepsake is kept yet.",
+  "escape.cheshire.story": "The cat puts its lost stripes back on and swings its tail, once. From behind the folding screen comes the smell of grass. The garden is next. (End of chapter 1)",
   "escape.cheshire.failText": "The tea house clock starts again. The owner turns on the light. \"Oh, are you still here?\"",
   "escape.cheshire.puz.0": "The step I put away",
   "escape.cheshire.puz.1": "The door that shuts",

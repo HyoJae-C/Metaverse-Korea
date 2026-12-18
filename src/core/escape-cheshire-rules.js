@@ -13,7 +13,7 @@
 //     A bowl that does not leak, set with a big body; then small, up the low
 //     end, and the cord pulled from the middle
 //
-// This part is a trial, open to all in Bukchon: it runs on this device only
+// This part is chapter 1, open to all in Bukchon: it runs on this device only
 // (rules.local: LocalRoomEscape, signed in or not), alone and free, with no
 // record or keepsake. There is no server function for it yet.
 
