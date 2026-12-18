@@ -72,11 +72,11 @@ export const BOARDS = {
 };
 export const BOARD_LOCK_MS = 20000;
 // Board 복 (Yozi 2026-12-18, after trying the grid of ink blocks: "let's make it picture cards:
-// the left a magpie on a branch"): two cards of sixteen, like the other boards. 福 = 礻 by shape
+// the left a magpie on a branch"): two cards of twenty-four (twelve animals, twelve people; the other boards have sixteen). 福 = 礻 by shape
 // (a magpie on a branch that runs right, falls away down-left, with the trunk under it and a twig
 // on the right: the magpie is the dot) + 畐 by meaning (가득할 복, "full": a man with a full belly;
 // the page of radicals says so).
-export const BOK = { cards: ['magpie', 'crow', 'owl', 'crane', 'sparrows', 'rooster', 'squirrel', 'monkey', 'cat', 'snake', 'full', 'thin', 'sleeper', 'strong', 'elder', 'dancer'], ans: ['magpie', 'full'] };
+export const BOK = { cards: ['magpie', 'tiger', 'owl', 'crane', 'sparrows', 'rabbit', 'squirrel', 'monkey', 'cat', 'snake', 'deer', 'turtle', 'full', 'thin', 'sleeper', 'strong', 'elder', 'dancer', 'eater', 'baby', 'fisher', 'carrier', 'kite', 'reader'], ans: ['magpie', 'full'] };
 export const MOVE_PROPS = ['incense', 'fruit', 'riceCakes', 'gong', 'knives', 'drum', 'janggu', 'hanji', 'radio', 'candleBox', 'bowl', 'mat'];
 export const SHOE_SPOTS = ['step0', 'step1', 'step2', 'step3', 'step4', 'step5'];
 // Names made only of easy Hanja, each with its riddle (game/escape-shaman-ui.js has the words).
