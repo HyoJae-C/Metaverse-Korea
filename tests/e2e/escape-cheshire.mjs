@@ -60,6 +60,10 @@ try {
 
   step = 'dressed for the game';
   await page.waitForFunction(() => __mk.look().model === 'dress-teahouse' && __mk.look().dye === 'team-yellow', null, { timeout: 5000 });
+  step = 'the rabbit';
+  await page.waitForFunction(() => __mk.escape.ui.scene.rabbitOn, null, { timeout: 8000 });
+  await shot('rabbit', 2300);
+  await page.waitForFunction(() => !__mk.escape.ui.scene.rabbitOn, null, { timeout: 15000 });
   step = 'the chair is asked for';
   await at(L.chair.x + 0.9, L.chair.z + 0.4, '🪑');
   await page.waitForFunction(() => __mk.escape.ui.scene.S.held, null, { timeout: 4000 });
@@ -160,6 +164,8 @@ try {
   await at(L.tableTea.x - 1.8, L.tableTea.z + 1, W('eat'));
   await zone('party');
   await shot('party', 1300);
+  await at(L.hatter.x + 0.5, L.hatter.z + 2.2, W('talk'));
+  await shot('hatter', 900);
   await at(L.rack.x + 1.1, L.rack.z, '🔍');
   await shot('rack', 1200);
   await page.click('.esc-panel button[data-bowl="brass"]');
@@ -192,6 +198,7 @@ try {
   await page.waitForFunction(() => __mk.escape.state.run?.state === 'clear', null, { timeout: 4000 });
   await shot('finale', 4200);
   if (await page.evaluate(() => __mk.look().model !== 'dress-teahouse')) throw new Error('undressed before the ending');
+  await shot('rabbit-end', 5600);
   await page.waitForFunction(() => __mk.escape.splash === 'end', null, { timeout: 20000 });
   await shot('end', 1500);
   step = 'my own clothes again';

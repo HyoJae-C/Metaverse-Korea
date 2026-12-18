@@ -19,6 +19,7 @@ export const TEAM_LOOKS = ['team-yellow', 'team-green', 'team-pink', 'team-blue'
 // The change of size: the dark closes in a ring on me and opens again on a
 // place of another size. (A ring of shadow round a round hole.)
 const CSS = `
+.ch-cap.high { bottom: 204px; }
 .ch-iris { position: fixed; inset: 0; z-index: 3990; overflow: hidden; pointer-events: none; }
 .ch-iris i { position: absolute; left: 50%; top: 54%; width: 10px; height: 10px; margin: -5px; border-radius: 50%; box-shadow: 0 0 0 200vmax #0b0705, inset 0 0 0 1px #ffd98a; transition: width .62s cubic-bezier(.6, 0, .8, .4), height .62s cubic-bezier(.6, 0, .8, .4), margin .62s cubic-bezier(.6, 0, .8, .4); }
 .ch-iris.wide i { width: 260vmax; height: 260vmax; margin: -130vmax; }
@@ -41,9 +42,9 @@ export function createUi(api) {
   if (!document.getElementById('ch-css')) { const s = el('style'); s.id = 'ch-css'; s.textContent = CSS; document.head.append(s); }
   // What the cat does is told low on the screen, as a film's caption: a toast would lie over the cat.
   let cap = null, capOff = 0;
-  function caption(k, ms = 4200) {
+  function caption(k, ms = 4200, high = false) { // (high: over the action button, when there is one)
     cap?.remove(); clearTimeout(capOff);
-    cap = el('div', 'ch-cap', T(k));
+    cap = el('div', 'ch-cap' + (high ? ' high' : ''), T(k));
     document.body.append(cap);
     capOff = setTimeout(() => { cap?.remove(); cap = null; }, ms);
   }
@@ -53,7 +54,7 @@ export function createUi(api) {
   let draft = null;
   function D() {
     const id = api.run()?.id || null;
-    if (!draft || draft.id !== id) draft = { id, small: false, smile1: false, smile2: false, demo: false, told: false, crossing: 0 };
+    if (!draft || draft.id !== id) draft = { id, small: false, smile1: false, smile2: false, demo: false, rabbit: false, hat: 0, told: false, crossing: 0 };
     return draft;
   }
   let sceneRun = null, turning = false, held = null;
@@ -228,8 +229,10 @@ export function createUi(api) {
     }
     if (dist(p, L.realCord) < reach && !b.carrying) spots.push([dist(p, L.realCord), { key: 'ch-cord', label: '🪢 ' + T('ui.pull'), run: () => pull(b) }]);
     spots.sort((x, y) => x[0] - y[0]);
-    return spots[0]?.[1] || api.inspect(p, (q) => ['rack', 'screen', 'curtain'].includes(q.id));
+    return spots[0]?.[1] || api.inspect(p, (q) => ['rack', 'screen', 'curtain'].includes(q.id)) || (dist(p, L.hatter) < 2.6 ? { key: 'ch-hat', label: '🎩 ' + T('ui.talk'), run: () => hatSays(b) } : null);
   }
+  // The hatter's talk: one line at a time, round and round, as his tea is.
+  function hatSays(b) { b.nod(); sfx('pop'); caption('ui.hat' + (D().hat++ % 4 + 1), 5200, true); }
   function tableAction(p, b, L) {
     if (b.busy) return null;
     if (dist(p, L.tableTea) < 2.6) return { key: 'ch-eat', label: '🍘 ' + T('ui.eat'), run: eat };
@@ -301,10 +304,15 @@ export function createUi(api) {
       if (sceneRun !== r.id || b.sceneOf !== r.id) { sceneRun = b.sceneOf = r.id; b.reset(); b.follow(me()); }
       const c = r.clue || {}, d = D(), S = b.S;
       Object.assign(S, { out: !!c.tidy, prop: !!c.prop });
+      // The rabbit runs by once the first words have been read.
+      if (!d.rabbit && b.zone === 'tea' && !api.viewing() && !document.querySelector('.esc-splash, .esc-brief')) {
+        d.rabbit = true;
+        if (!c.tidy) setTimeout(() => { if (B() !== b || b.zone !== 'tea' || !api.playing()) return; if (innerWidth < innerHeight) look(-0.25, 50.4); else look(0.9, 47); b.rabbitTea({ tell: (ev) => { if (ev === 'watch') { sfx('tock'); caption('ui.rabbit1', 3600); } } }); }, 500);
+      }
       if (!b.catOn) b.smileAt('tea', d.smile1 && !c.prop);
       if (b.zone !== 'tea' || api.viewing() !== 'shelf') { if (S.door === 'wide' && !held) S.door = 'ajar'; } // (walked away: the hand is off the door)
       if (b.zone === 'table' && !turning) {
-        if (!d.demo) { d.demo = true; setTimeout(() => { if (B() === b && b.zone === 'table' && api.playing()) secondVisit(b); }, 900); }
+        if (!d.demo) { d.demo = true; b.nod(); caption('ui.hatSmall', 3600); setTimeout(() => { if (B() === b && b.zone === 'table' && api.playing()) secondVisit(b); }, 900); }
         if (!b.busy && !S.onTray && api.atMe().z < api.layout().cord.z - 7.6) crossed(b);
       }
     },
@@ -329,7 +337,8 @@ export function createUi(api) {
         sfx('reveal', true);
         look(0, L.cord.z - 17);
         b.catEnd({ tell: (ev) => { if (ev === 'says') { sfx('ghostly'); caption('ui.cat7', 5000); } } });
-        setTimeout(() => { if (api.built() !== built) return; sceneRun = null; draft = null; b.reset(); b.follow(null); api.game.warp(L.out.x, L.out.z, 0); finish(); }, 9500);
+        setTimeout(() => { if (api.built() === built) b.rabbitEnd({ tell: (ev) => { if (ev === 'late') { sfx('tock'); caption('ui.rabbit2', 3000); } } }); }, 8400);
+        setTimeout(() => { if (api.built() !== built) return; sceneRun = null; draft = null; b.reset(); b.follow(null); api.game.warp(L.out.x, L.out.z, 0); finish(); }, 13000);
       };
       if (b.zone === 'table' && api.atMe().z < L.cord.z - 5) go();
       else { api.game.warp(0.6, L.cord.z - 9, Math.PI); setTimeout(go, 400); }
