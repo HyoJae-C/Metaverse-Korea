@@ -67,7 +67,17 @@ export async function createTodayPeople(game) {
     }
     return best;
   }
-  const nearestFor = (task, me) => nearestKind(kindOf(task), me.x, me.z);
+  // A favour that names its place (fish at Ttukseom, go to the bell at
+  // night) is shown there; any other by the nearest place of its kind.
+  function placeFor(task) {
+    const sid = task.s || task.if?.park || task.to?.store, it = sid && game.storefronts.items.find((i) => i.store.id === sid);
+    if (it?.door) { const at = it.go || it.door; return { x: at.x, z: at.z, name: it.store.name, store: sid }; }
+    const z = task.to?.zone && zoneOf(task.to.zone);
+    if (z) return { x: z.x, z: z.z, name: z.zone.name };
+    const m = task.to?.mark && game.landmark?.(task.to.mark);
+    return m ? { x: m.x, z: m.z, name: null } : null; // (a landmark has no name of its own: the favour's words say it)
+  }
+  const nearestFor = (task, me) => (task.t === 'did' ? placeFor(task) : null) || nearestKind(kindOf(task), me.x, me.z);
   // How far a favour's place is from a zone, in metres (0: anywhere does).
   // core peopleFor keeps people mostly where their favours are near (Yozi
   // 2026-12-15), and a far favour pays a little more.
@@ -194,12 +204,33 @@ export async function createTodayPeople(game) {
   // by a landmark, or have gone ahead after the first favour).
   const whereOf = (p) => quest.where(p.i) || { zone: p.zone, off: p.off };
   const homeOf = (p) => whereOf(p).in || null; // the shop they stand inside
+  const byDoor = (w) => (w.by && game.storefronts.items.find((i) => i.store.id === w.by)?.door) || null;
+  const byStore = (p) => { const w = whereOf(p); return (w.by && storeOf(w.by)) || null; }; // (the park or shop they wait by)
+  // Two people never share a spot: several of the story line wait by the
+  // same park's way in (seven by Ttukseom's), and two on one spot could not
+  // both be talked to, the nearest one always answered (황보철 and 피영숙,
+  // 2026-12-18). Someone already standing keeps their spot; the next one
+  // takes free ground a few steps around it.
+  const APART = 4; // m between two people's spots (more than TALK, so you reach each alone)
+  const crowded = (s, p) => quest.people.some((o) => o !== p && o.spot && !homeOf(o) && Math.hypot(o.spot[0] - s[0], o.spot[1] - s[1]) < APART);
+  function spotNear(x, z, p) {
+    const s = standSpot(x, z);
+    if (!crowded(s, p)) return s;
+    for (let r = APART; r <= APART * 5; r += APART) {
+      for (let k = 0; k < 10; k++) {
+        const g = (k / 10) * Math.PI * 2, c = standSpot(x + Math.cos(g) * r, z + Math.sin(g) * r);
+        if (!crowded(c, p)) return c;
+      }
+    }
+    return s;
+  }
   function spotOf(p) {
     const w = whereOf(p), key = `${w.zone}|${w.in || ''}|${w.near || ''}|${w.by || ''}`;
     if (p.spot && p.spotKey === key) return p.spot;
     const door = w.in && game.storefronts.items.find((i) => i.store.id === w.in)?.door, mark = w.near && game.landmark?.(w.near), z = zoneOf(w.zone);
-    const out = w.by && game.storefronts.items.find((i) => i.store.id === w.by)?.door; // (outside, by a shop's or a park's way in)
-    const s = door ? [door.x, door.z] : out ? standSpot(out.x + 2.5, out.z + 2.5) : mark ? standSpot(mark.x + 7, mark.z + 7) : z ? standSpot(z.x + w.off[0], z.z + w.off[1]) : null;
+    const out = byDoor(w); // (outside, by a shop's or a park's way in)
+    p.spot = null; // (their old spot is not in the way of their new one)
+    const s = door ? [door.x, door.z] : out ? spotNear(out.x + 2.5, out.z + 2.5, p) : mark ? spotNear(mark.x + 7, mark.z + 7, p) : z ? spotNear(z.x + w.off[0], z.z + w.off[1], p) : null;
     if (!s) return null;
     p.spot = s; p.spotKey = key;
     return s;
@@ -706,8 +737,8 @@ export async function createTodayPeople(game) {
       name.append(el('span', 'people-age', t('people.age', { n: p.age })));
       if (st.st === 1) { const dots = el('span', 'people-steps'), at = quest.step(p.i), all = p.plain ? quest.steps(p.i) : 2; for (let k = 1; k <= all; k++) dots.append(el('i', k < at || (k === at && ready) ? 'on' : k === at ? 'now' : '')); name.append(dots); }
       text.append(name);
-      const home = homeOf(p) && storeOf(homeOf(p)), z = zoneOf(whereOf(p).zone);
-      const place = home ? t('people.inside', { place: localName(home.name, getLanguage()) }) : z ? localName(z.zone.name, getLanguage()) : '';
+      const home = homeOf(p) && storeOf(homeOf(p)), by = byStore(p), z = zoneOf(whereOf(p).zone);
+      const place = home ? t('people.inside', { place: localName(home.name, getLanguage()) }) : by ? localName(by.name, getLanguage()) : z ? localName(z.zone.name, getLanguage()) : '';
       if (quest.locked(p.i)) name.append(el('span', 'people-lv', `🔒 Lv ${p.lv}`));
       const line = st.st === 0 ? t(`people.${p.base || p.story}.clue`, { place })
         : st.st === 3 ? t('people.quit.row') : st.st === 2 ? '' : ready ? '✓ ' + taskText(task, p) // (what they asked stays in view once it is done)
@@ -721,15 +752,18 @@ export async function createTodayPeople(game) {
       // nearest shop, water or station of its kind.
       const todo = st.st === 1 && !ready;
       const goal = todo && task.w === 'walk' ? walkGoal(p) : null, it = todo && !goal ? nearestFor(task, game.me()) : null;
-      if (it) text.append(el('small', 'people-near', `📍 ${localName(it.name, getLanguage())}`));
+      if (it?.name) text.append(el('small', 'people-near', `📍 ${localName(it.name, getLanguage())}`));
       if (todo && quest.isFar(p.i)) text.append(el('small', 'people-far', '🚇 ' + t('people.far', { n: FAR_PAY.toLocaleString() })));
       // 🗺️: where to go, shown on the map with its gu and how far, and from
       // there walk, taxi or subway (Yozi 2026-12-15: "최소한 어느 구에 있는지",
       // "택시나 지하철 타고 싶은 사람도").
       const at = npcs.get(p.i)?.ch.root.position;
-      const spot = home || whereOf(p).near ? spotOf(p) : st.st === 0 ? [z.x, z.z] : at ? [at.x, at.z] : spotOf(p);
+      // (someone by a park's way in or a landmark is shown where they stand,
+      // not at their meeting zone's middle: Ttukseom's people are not in
+      // Seoul Forest, 2026-12-18)
+      const spot = home || by || whereOf(p).near ? spotOf(p) : st.st === 0 ? [z.x, z.z] : at ? [at.x, at.z] : spotOf(p);
       const dest = goal ? { kind: 'people', id: p.i, x: goal.x, z: goal.z, label: placeName(goal) }
-        : it ? { kind: it.store ? 'store' : 'people', id: it.store || p.i, x: it.x, z: it.z, label: localName(it.name, getLanguage()) }
+        : it ? { kind: it.store ? 'store' : 'people', id: it.store || p.i, x: it.x, z: it.z, label: it.name ? localName(it.name, getLanguage()) : taskText(task, p) }
           : { kind: 'people', id: p.i, x: spot[0], z: spot[1], label: st.st === 0 ? `${label(p)} · ${place}` : label(p) };
       const shown = st.st === 0 || ready || goal || it || task.t === 'pet' || task.t === 'bring';
       if (shown) { // (which gu, and how far: the place's own name is in the line above)
@@ -755,7 +789,7 @@ export async function createTodayPeople(game) {
 
   quest.accept = (p, task, target) => task.t !== 'subway' || !subwayTrip(p, task) || subwayTrip(p, task).to.id === target;
   const api = {
-    quest, nearestKind, zoneXZ: (id) => { const z = zoneOf(id); return [z.x, z.z]; }, standSpot, inPark: (x, z) => !!game.inPark?.(x, z), guideSpot: () => game.guideSpot?.(), // (tests)
+    quest, nearestKind, zoneXZ: (id) => { const z = zoneOf(id); return [z.x, z.z]; }, standSpot, spotOf, placeFor, inPark: (x, z) => !!game.inPark?.(x, z), guideSpot: () => game.guideSpot?.(), // (tests)
     // The square guide hands over the pay that waits there: { n, coins } (main.js talkToGuide).
     collect() { const got = quest.collect(); if (got.n) game.refresh(); return got; },
     // The guide's button while pay waits there (and today's six aren't used up): '' otherwise.

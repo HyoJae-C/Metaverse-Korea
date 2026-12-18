@@ -6367,6 +6367,7 @@ function boardCoaster() {
   sfx.tock?.(0.6, 500);
   sendTimer = 0;
   missionEvent('ride');
+  missionEvent('parkride'); // (Modu Land's biggest ride counts for "ride one in Modu Land" too, 2026-12-18)
   action = STALE;
 }
 function endCoaster() {

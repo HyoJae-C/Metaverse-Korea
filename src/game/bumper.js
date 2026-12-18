@@ -128,6 +128,7 @@ export function createBumper(game) {
     game.sitDown({ x: h.x, z: h.z, y: FLOOR_Y, ry: h.ry, stand: [GATE.x - 0.5, GATE.z + (slot - 2.5) * 0.6], bumper: slot });
     cam.pitch = Math.min(cam.pitch, 0.55); cam.dist = Math.max(cam.dist, 7.5); // see the whole rink
     game.missionEvent?.('ride');
+    game.missionEvent?.('parkride'); // (a Modu Land ride like the others, 2026-12-18)
     did('bumper');
     shop.toast(L(BUMPER_TEXT.wait));
     sfx.doorOpen?.();
