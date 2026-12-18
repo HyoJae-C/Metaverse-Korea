@@ -234,9 +234,10 @@ export class BowlingUI extends Panel {
   // nameOf(id), friends() (people near you), send(msg) to the room,
   // invite() (who invited you, or null), clearInvite(), lane(i) to bowl on
   // lane i, screen(lane, rows, turn) for your lane's screen (null: let go) }.
-  constructor({ root, store, onRoll, onHit, view = null, net = null, rand = Math.random }) {
+  // onDone(score) when your game is over (Seoul Outing's bowling favours).
+  constructor({ root, store, onRoll, onHit, onDone, view = null, net = null, rand = Math.random }) {
     super({ root, store, icon: '🎳', title: 'bTitle' });
-    Object.assign(this, { onRoll, onHit, view, net, rand });
+    Object.assign(this, { onRoll, onHit, onDone, view, net, rand });
     this.stance = 0; this.spin = 0;
     this.lobby = null; // before a game with friends: { invited: Set, joined: [ids], host }
     const tapKey = this.onKey;
