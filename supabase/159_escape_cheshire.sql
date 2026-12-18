@@ -5,14 +5,14 @@
 --   make: nothing is drawn by lot; only what the last hint names
 --   clue: what the team may see now (everyone the same: 132)
 --   act:  every move (there are no number locks)
--- 50 minutes, three steps, free; one to four at once, nothing that needs two
+-- 50 minutes, three steps, 20,000 won of game money each; one to four at once, nothing that needs two
 -- people. Open to everyone, as the room already is when played alone; the
 -- game plays alone on the device until this has been run.
 -- Run once, after 132: Supabase → SQL Editor → paste → Run. Safe to run again
 -- (it keeps open/ops_only as they are then).
 
 insert into public.escape_room_defs (room, puzzles, need, locks, mins, mins_solo, hints, fee, open, ops_only)
-  values ('cheshire', 3, array[0, 1, 3], array[]::int[], 50, 50, 6, 0, true, false)
+  values ('cheshire', 3, array[0, 1, 3], array[]::int[], 50, 50, 6, 20000, true, false)
   on conflict (room) do update set puzzles = excluded.puzzles, need = excluded.need, locks = excluded.locks,
     mins = excluded.mins, mins_solo = excluded.mins_solo, hints = excluded.hints, fee = excluded.fee;
 

@@ -35,9 +35,9 @@ test('weight first lifts the near end out of reach', () => {
 });
 
 test('played through, and no step can be skipped', async () => {
-  const g = new LocalRoomEscape({ coins: 0, take() {} }, rules);
+  const g = new LocalRoomEscape({ coins: 20000, take(n) { this.coins -= n; } }, rules);
   await g.open('cheshire');
-  assert.ok(!(await g.begin('op', 'local')).error);
+  assert.equal((await g.begin('op', 'local')).price, 20000);
   const go = (what, arg) => g.act('local', what, arg);
   assert.equal((await go('climb')).error, 'stage'); // the chair is asked for first
   await go('tidy');

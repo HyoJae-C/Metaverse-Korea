@@ -13,7 +13,7 @@
 //     A bowl that does not leak, set with a big body; then small, up the low
 //     end, and the cord pulled from the middle
 //
-// This part is chapter 1, open to all in Sinchon, free. One to four play it
+// This part is chapter 1, open to all in Sinchon, for ₩20,000 of game money (Yozi 2026-12-19). One to four play it
 // at once, sharing one game and one clock; nothing needs two people (Yozi
 // 2026-12-19: "not together, just at the same time"). The server's copy of
 // these rules is supabase/159_escape_cheshire.sql: keep the two alike. Where
@@ -91,4 +91,4 @@ export function act(p, g, what, arg = {}) {
   }
 }
 
-export const rules = { id: 'cheshire', puzzles: PUZZLES, need: NEED, locks: [], mins: 50, fee: 0, local: true, hints: 6, fire: 2, art: { title: 'cheshire-title', end: 'cheshire-end' }, makePuzzle, cluesFor, check, act };
+export const rules = { id: 'cheshire', puzzles: PUZZLES, need: NEED, locks: [], mins: 50, fee: 20000, local: true, hints: 6, fire: 2, art: { title: 'cheshire-title', end: 'cheshire-end' }, makePuzzle, cluesFor, check, act };
