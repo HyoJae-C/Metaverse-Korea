@@ -133,8 +133,15 @@ export function createSubway(stations, game) {
   };
   let metro = null; // { from, t, dir, leaveAt, dest, arriveAt, chimed }
   const CHIME_LEAD = 2; // seconds before arrival
+  // Now and then a train has one more stop, in no timetable: its sign blinks
+  // 00:17 and "？？？" is last in the list. It is the way into Seoul Station's
+  // escape room (game/last-train-entry.js). The same train for everyone in
+  // the car (by the timetable's cycle, as the noisy passenger is).
+  const GHOST = -1, GHOST_EVERY = 10, GHOST_STOPS = 3;
+  let forcedGhost; // (?debug tests: true or false; undefined: the timetable's)
+  const ghostTrain = (from, t, cycle) => !!game.ghostStopOk?.() && (forcedGhost ?? ((cycle * 31 + from * 7 + t) % GHOST_EVERY === 0));
   const stationIndex = () => stationStores.indexOf(game.interior?.store);
-  const stationName = (k) => localName(stationStores[k].name, getLanguage());
+  const stationName = (k) => (k === GHOST ? '00:17' : localName(stationStores[k].name, getLanguage()));
   function boardTrain(t, left) {
     const from = stationIndex();
     if (from < 0 || stationStores.length < 2) return;
@@ -151,6 +158,7 @@ export function createSubway(stations, game) {
     // else in the hall: nobody can be on this train, so stay off the server.
     const company = (game.others?.players?.size || 0) > 0;
     const cycle = trainCycle(t, Date.now());
+    metro.ghost = ghostTrain(from, t, cycle);
     const store = company ? { ...TRAIN_STORE, netRoom: `subway-train-${from}-${t}-${cycle}` } : TRAIN_STORE;
     game.enterStore({ ...front, store });
     game.interior.front = front; // the map shows you at the station you left
@@ -243,6 +251,17 @@ export function createSubway(stations, game) {
     b.onclick = () => pickStop(k);
     return b;
   }
+  function ghostChip() {
+    const b = document.createElement('button');
+    b.className = 'train-stop ' + (metro.dest === GHOST ? 'primary' : 'chip');
+    b.id = 'train-ghost-stop';
+    const name = document.createElement('b'), stops = document.createElement('small');
+    name.textContent = '？？？';
+    stops.textContent = '00:17';
+    b.append(name, stops);
+    b.onclick = () => pickStop(GHOST);
+    return b;
+  }
   function renderMetro() {
     if (!metro) return;
     const n = stationStores.length;
@@ -296,7 +315,7 @@ export function createSubway(stations, game) {
     } else {
       const shown = searching ? ahead.filter((k) => stationMatches(stations[k].name, metroQuery))
         : metroTab === 'all' ? ahead : ahead.filter((k) => STATION_THEMES[stationId(k)]?.includes(metroTab));
-      if (shown.length) opts.replaceChildren(...shown.map(stopChip));
+      if (shown.length) opts.replaceChildren(...shown.map(stopChip), ...(metro.ghost && !searching && metroTab === 'all' ? [ghostChip()] : []));
       else {
         const none = document.createElement('p');
         none.className = 'fine train-none';
@@ -318,7 +337,8 @@ export function createSubway(stations, game) {
     if (!metro || metro.arriveAt && Date.now() > metro.arriveAt - 500) return;
     metro.dest = k;
     metro.chimed = false;
-    const stops = stopsBetween(metro.from, k, metro.dir, stationStores.length);
+    if (k === GHOST && !metro.ghost) return;
+    const stops = k === GHOST ? GHOST_STOPS : stopsBetween(metro.from, k, metro.dir, stationStores.length);
     metro.rideFrom = Math.max(Date.now(), metro.leaveAt);
     metro.arriveAt = metro.rideFrom + stops * STOP_SECONDS * 1000;
     metro.shown = null;
@@ -392,9 +412,13 @@ export function createSubway(stations, game) {
       $('train-status').textContent = led;
       renderMetro();
     }
+    // (that train's sign: 00:17 for a blink, now and then)
+    const flick = !!metro.ghost && metro.dest !== GHOST && Math.floor(now / 600) % 7 === 0;
+    if (flick !== !!metro.flick) { metro.flick = flick; game.interior.train.setLed(flick ? '00:17' : metro.led); }
     if (metro.dest != null && now >= metro.arriveAt) {
-      const { dest, t } = metro;
+      const { dest, t, from } = metro;
       endMetro();
+      if (dest === GHOST) { game.onGhostStop?.(exitFront(from, 0)); return; } // (its way back is the station I left)
       rememberRecent(dest);
       arriveOnPlatform(dest, t);
       game.onArrive?.(dest); // rode to another station
@@ -432,6 +456,7 @@ export function createSubway(stations, game) {
     get metro() { return metro; },
     get villain() { return villain; }, villainAction,
     set forceVillain(k) { forcedVillain = k; },
+    set forceGhost(v) { forcedGhost = v; },
     stationIndex, boardTrain, trainRoom, pickStop, metroGetOff, endMetro, passGate, gateFree, updateSubway,
   };
 }

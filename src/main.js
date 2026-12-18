@@ -298,6 +298,7 @@ import { createBoatTaxiNear } from './game/boat-taxi-near.js';
 import { createPotatoMarketNear } from './game/potato-market-near.js';
 import { createTandemRentalNear } from './game/tandem-rental-near.js';
 import { createClimbWallNear } from './game/climb-wall-near.js';
+import { createArcheryNear } from './game/archery-near.js';
 import { createFarmNear } from './game/farm-near.js';
 import { createSeedShopNear } from './game/seed-shop-near.js';
 import { FarmJournal } from './core/farm-journal.js';
@@ -1879,6 +1880,7 @@ async function joinRoom(room, roomScene, area = null) {
       if (arcadeGame.onBowlMsg(id, e)) return; // bowling: the others' balls, lane screens, games with friends (game/arcade.js)
       if (parseDarts(e)) { const m = parseDarts(e); if (m.to === myId) onDartsMsg(id, m); return; }
       if (parseDartsGo(e)) { const m = parseDartsGo(e); if (m.to === myId && !safety.isBlocked(id, others.nameOf(id))) arcade.darts?.go(id, m); return; }
+      if (typeof e === 'string' && e.startsWith('arch:')) { if (!safety.isBlocked(id, others.nameOf(id))) archery.hear(id, e, others.nameOf(id), others.charOf(id)); return; } // 국궁 at Modu Archery Range (game/archery-near.js)
       if (parseDartPin(e)) { const m = parseDartPin(e); if (!safety.isBlocked(id, others.nameOf(id))) interior?.dartPins?.add(id, m.board, m.color, m.x, m.y); return; }
       if (parseHonk(e)) {
         const at = others.positionOf(id);
@@ -3294,7 +3296,7 @@ function enterStore(item, walkIn = null) {
   $('guide').hidden = true;
   if (guide?.kind === 'store' && guide.id === store.id) clearGuide();
   if (built.clerk && !built.clerkNpc) {
-    built.clerkNpc = makeNpc($('labels'), store.category === 'school' ? teacherLabel() : store.workshop === 'tarot' ? '🔮 ' + L(tarotGame().TAROT_TEXT.reader) : store.workshop === 'kimchi' ? '👵 ' + L(KIMCHI_TEXT.teacher) : store.workshop === 'kimchi-buy' ? '👵 ' + MARKET_L('boss') : ['japchae', 'kimbap', 'tteok', 'bibimbap'].includes(store.workshop) ? '👨‍🍳 ' + L(JAPCHAE_TEXT.teacher) : store.category === 'club' ? 'DJ' : store.category === 'bar' ? L(BARTENDER) : store.workshop === 'info' ? '🎮 ' + L(INFO_TEXT.gameGuide) : store.category === 'memorial' ? 'ℹ️ ' + L(roomKit().MEMORIAL_TEXT.guide) : store.workshop === 'pool' ? '🛟 ' + L(roomKit().POOL_TEXT.lifeguard) : store.workshop === 'bank' ? bankGame.tellerLabel() : store.workshop === 'invest' ? invest.clerkLabel() : store.workshop === 'dance' ? '💃 ' + t('dance.teacher') : store.workshop === 'escape' ? '🗝️ ' + t('escape.owner') : CRAFT[store.craft] ? '🛠️ ' + L(BK_TEXT.master) : t('npc.clerk'), store.category === 'memorial' ? roomKit().GUIDE_LOOK : store.workshop === 'pool' ? roomKit().LIFEGUARD_LOOK : store.workshop === 'themepark' ? { ...randomLook(), ...PARK_UNIFORM } : undefined);
+    built.clerkNpc = makeNpc($('labels'), store.category === 'school' ? teacherLabel() : store.workshop === 'tarot' ? '🔮 ' + L(tarotGame().TAROT_TEXT.reader) : store.workshop === 'kimchi' ? '👵 ' + L(KIMCHI_TEXT.teacher) : store.workshop === 'kimchi-buy' ? '👵 ' + MARKET_L('boss') : ['japchae', 'kimbap', 'tteok', 'bibimbap'].includes(store.workshop) ? '👨‍🍳 ' + L(JAPCHAE_TEXT.teacher) : store.category === 'club' ? 'DJ' : store.category === 'bar' ? L(BARTENDER) : store.workshop === 'info' ? '🎮 ' + L(INFO_TEXT.gameGuide) : store.category === 'memorial' ? 'ℹ️ ' + L(roomKit().MEMORIAL_TEXT.guide) : store.workshop === 'pool' ? '🛟 ' + L(roomKit().POOL_TEXT.lifeguard) : store.workshop === 'bank' ? bankGame.tellerLabel() : store.workshop === 'invest' ? invest.clerkLabel() : store.workshop === 'dance' ? '💃 ' + t('dance.teacher') : store.workshop === 'escape' ? '🗝️ ' + (store.clerkName ? L(store.clerkName) : t('escape.owner')) : CRAFT[store.craft] ? '🛠️ ' + L(BK_TEXT.master) : t('npc.clerk'), store.category === 'memorial' ? roomKit().GUIDE_LOOK : store.workshop === 'pool' ? roomKit().LIFEGUARD_LOOK : store.workshop === 'themepark' ? { ...randomLook(), ...PARK_UNIFORM } : store.clerkLook);
     built.clerkNpc.ch.root.position.set(built.clerk.x, built.clerk.y || 0, built.clerk.z);
     // A roaming clerk starts on the shop floor, in front of the counter (all
     // the displays are on that side, so the walk never cuts through it).
@@ -3596,6 +3598,7 @@ function backToPark() {
   const fromRunway = interior.store.workshop === 'runway';
   if (fromRunway) { leaveRunwayLine(); runwayLine.clear(); }
   const fromConfession = !!interior.confession;
+  if (escapeRoom.loaded && interior.store.workshop === 'escape') escapeRoom.leave();
   if (fromConfession) { interior.confession.reset(); hideConfession(); }
   enterStore(park);
   if (fromConfession) {
@@ -3610,6 +3613,10 @@ function backToPark() {
     // Out of the Sea Animals hall's door onto the zoo's path, facing away from it.
     const d = interior.stations.seaDoor[0];
     moveMeTo(interior.scene, d.x, d.z, d.ry);
+  } else if (interior.subway) {
+    // Out of the escape room: beside the station's route map.
+    const d = interior.subway.routeMap;
+    moveMeTo(interior.scene, d.x + 1.3, d.z + 0.6, -Math.PI / 2); // (facing the map: the camera stays clear of the pillar)
   } else {
     moveMeTo(interior.scene, roomKit().HAUNT_SPOT.x, roomKit().HAUNT_SPOT.z, roomKit().HAUNT_SPOT.ry); // out in front of the door
   }
@@ -3808,6 +3815,8 @@ const subway = createSubway(subwayStations, {
   get wallet() { return wallet; }, get shop() { return shop; }, get sfx() { return sfx; }, get others() { return others; },
   enterStore, leaveStore, moveMeTo, findFreeSpot, goSolo, clearAction: () => { action = STALE; },
   onArrive: (k) => subwayArrived(k),
+  ghostStopOk: () => onlineOp || !!testRoom, // (the stop in no timetable: operators only for now, as the route map's button)
+  onGhostStop: (front) => import('./game/last-train-entry.js').then((m) => { enterStore({ ...front, store: m.TRAIN_STORE, parkFront: front }); hauntFade(); }, () => enterStore(front)),
   onNoBikeStairs: noBikeStairs,
   streetY: (p, px0, pz0) => { const y = updateStream(p, px0, pz0); return y || skateY || basketball.basketY || hillY(map.landmarks, p.x, p.z) || yardY(map.landmarks, p.x, p.z) || terraceY(map.landmarks, p.x, p.z) || buskingGroundY(map.landmarks, p.x, p.z) || bukchonY(p.x, p.z) || slopeY(p.x, p.z) || namsanWalk.y(p.x, p.z) || naksanY(p.x, p.z) || northY(p.x, p.z) || nanji.y(p.x, p.z) || oksu.y(p.x, p.z) || hyeonchungwon.y(p.x, p.z) || bukhan.y(p.x, p.z) || gimpo.y(p.x, p.z) || hanBridges.y(p.x, p.z) || hanParkGround.y(p.x, p.z); }, // down by a stream, in the skate park, up a park hill, Myeongdong Cathedral's hill, Bongeunsa's Buddha terrace, the busking bank, Bukchon's hill, Gyeongnidan-gil, the Namsan trail, Naksan, Bugaksan/Inwangsan, Haneul Park, Dalmaji Park, the National Cemetery or a Han bridge
 });
@@ -4107,6 +4116,18 @@ function openRouteMap() {
   wrap.className = 'route-scroll';
   wrap.append(img);
   root.replaceChildren(x, title, wrap);
+  // Seoul Station: the way into its escape room, its own interior behind the station (as enterHaunted).
+  // Operators only for now (as the server says for the signed-in game: escape_room_defs.ops_only, supabase/158).
+  if (interior.store.subway?.id === 'seoul-station' && (onlineOp || testRoom)) import('./game/last-train-entry.js').then((m) => m.addEntry(root, wrap, { t, enter: (store) => {
+    if (mode !== 'store' || interior?.store.subway?.id !== 'seoul-station' || performance.now() < hauntSwitching) return;
+    hauntSwitching = performance.now() + 700;
+    root.hidden = true;
+    const front = interior.front;
+    standUp();
+    for (const o of [clerk, ...(interior.patronNpcs || []), ...(interior.visitorNpcs || [])]) if (o) { o.tag.style.display = 'none'; o.bubble?.remove(); o.bubble = null; }
+    enterStore({ ...front, store, parkFront: front });
+    hauntFade();
+  } }), () => {});
   root.hidden = false;
   const fit = () => { if (rm.here && wrap.scrollHeight > wrap.clientHeight) wrap.scrollTop = rm.here[1] / rm.canvas.height * img.clientHeight - wrap.clientHeight / 2; };
   if (img.complete) fit(); else img.onload = fit;
@@ -4891,6 +4912,10 @@ const tandemRent = createTandemRentalNear({ spot: map.landmarks.find((l) => l.ty
   riding: () => riding, setRiding, mode: () => mode, passengers: () => passengers.size, driverKind: () => (riding === 3 ? others.kindOf(tandemDriver) : 0) });
 // Ttukseom's outdoor climbing wall, to look at for now (game/climb-wall-near.js).
 const climbWall = createClimbWallNear({ spot: map.landmarks.find((l) => l.type === 'climbwall'), scene, collision, mode: () => mode, toast: (m) => shop.toast(m) });
+// Modu Archery Range at the foot of Inwangsan: a round of 국궁 (game/archery-near.js).
+const archery = createArcheryNear({ spot: map.landmarks.find((l) => l.type === 'archery'), scene, collision, camera, wallet, get me() { return me; }, get sfx() { return sfx; },
+  cloud: () => wallet.client || null, mode: () => mode, toast: (m) => shop.toast(m),
+  send: (m) => net.sendEmote(m), makeNpc: (name, look) => makeNpc($('labels'), name, look) });
 // The weekend farm at Yongsan Family Park (game/farm-near.js).
 // The farmer's journal in the notebook: a stamp for each crop you harvested.
 const farmJournal = new FarmJournal();
@@ -4939,7 +4964,7 @@ walletReady.then(() => setTimeout(() => {
 walletReady.then(() => {
   if (!wallet.server) return;
   import('./game/player-level.js').then((m) => {
-    const lvl = m.createPlayerLevel({ wallet, t, toast: (s) => shop.toast(s), before: $('coin-btn') });
+    const lvl = m.createPlayerLevel({ wallet, t, toast: (s) => shop.toast(s), before: $('coin-btn'), name: () => nickname });
     setXpPlay(wallet.client, (xp) => lvl.gained(xp)); // (games with no server record: core/xp-play.js)
   }).catch(() => {});
 });
@@ -7421,6 +7446,7 @@ function moreActions(p, door) {
     const ptm = !seated && potatoMarket.act(p); if (ptm) out.push(ptm);
     const tdr = !seated && tandemRent.act(p); if (tdr) out.push(tdr);
     const cwl = !seated && climbWall.act(p); if (cwl) out.push(cwl);
+    const arc = !seated && !riding && archery.act(p); if (arc) out.push(arc);
     const frm = !seated && !riding && (farm.act(p) || seedShop.act(p)); if (frm) out.push(frm);
     const bsg = bosingakAct(p); if (bsg) out.push(bsg, bosingakAboutAct());
     if (namsanWalk.nearHeart(p)) out.push(...loveLockActs());
@@ -7560,6 +7586,7 @@ function updateAction(p, tSec) {
     else if (!riding && !seated && potatoMarket.act(p)) next = potatoMarket.act(p); // Potato Market's mats
     else if (!riding && !seated && tandemRent.act(p)) next = tandemRent.act(p); // Seoul Forest's tandem rental
     else if (!riding && !seated && climbWall.act(p)) next = climbWall.act(p); // Ttukseom's climbing wall (not open yet)
+    else if (!riding && !seated && archery.act(p)) next = archery.act(p); // Modu Archery Range: a round of 국궁
     else if (!riding && !seated && farm.act(p)) next = farm.act(p); // the weekend farm's beds and stall
     else if (!riding && !seated && seedShop.act(p)) next = seedShop.act(p); // the seed shop by Heunginjimun
     else if (guideAct(p)) next = guideAct(p);
@@ -7577,8 +7604,13 @@ function updateAction(p, tSec) {
     const ex = interior.exit;
     const seat = !seated && nearestSeat(p);
     const tarotNext = interior.store?.workshop === 'tarot' && !seated?.tarot ? tarot.tarotAction(p, seat) : null;
+    // (someone of Seoul Outing who stands in this shop, by its door: talk to them, unless the way out is nearer)
+    const pn = !seated && todayPeople?.nearest(p.x, p.z), exD = ex && !interior.noExit ? Math.hypot(p.x - ex.x, p.z - ex.z) : 9;
+    const inPerson = pn?.home && (exD >= 1.6 || Math.hypot(p.x - pn.ch.root.position.x, p.z - pn.ch.root.position.z) < exD) ? pn : null;
     if (beauty.surgery) {
       next = null;
+    } else if (inPerson) {
+      next = npcAct(inPerson, p);
     } else if (interior.train && subway.villainAction(p)) {
       next = subway.villainAction(p); // 🤫 ask the noisy passenger to keep it down
     } else if (interior.subway && !seated && p.x > GATE_X + 0.5 && Math.abs(p.z) > DOOR_Z - 2.6 && interior.subway.doorsOpen(p.z >= 0 ? 0 : 1) && stationStores.length > 1) {
@@ -7596,7 +7628,7 @@ function updateAction(p, tSec) {
           ? { key: 'gate-in-free:' + gateFree(), label: '🎫 ' + t('gate.freeAgain', { t: `${Math.floor(gateFree() / 60)}:${String(gateFree() % 60).padStart(2, '0')}` }), run: () => passGate(g, true) }
           : { key: 'gate-in', label: `🎫 ${L(GATE_TEXT.in)} · 🪙 ${FARE}`, run: () => passGate(g, true) };
     } else if (!interior.noExit && interior.front?.parkFront && Math.hypot(p.x - ex.x, p.z - ex.z) < 1.6) {
-      next = { key: 'haunt-out', label: '🚪 ' + L(interior.store.workshop === 'runway' ? roomKit().RUNWAY_TEXT.toHall : interior.confession ? roomKit().CONFESSION_TEXT.back : HAUNT_TEXT.back), run: () => backToPark() };
+      next = { key: 'haunt-out', label: '🚪 ' + L(interior.store.back || (interior.store.workshop === 'runway' ? roomKit().RUNWAY_TEXT.toHall : interior.confession ? roomKit().CONFESSION_TEXT.back : HAUNT_TEXT.back)), run: () => backToPark() };
     } else if (!interior.noExit && !interior.store.open && Math.hypot(p.x - ex.x, p.z - ex.z) < 1.6) { // (an open park: walk off the lawn)
       next = { key: 'exit', label: '🚪 ' + t('shop.leave'), run: () => leaveStore() };
     } else if (interior.iceRink && iceRink.action()) {
@@ -7995,7 +8027,7 @@ let snowCoverAt = 0;
 // First-person view (game/first-person.js): V or Settings only.
 const firstPerson = createFirstPerson({
   camera, canvas, cam, me, t, toast: (s) => shop.toast(s),
-  canUse: () => !arcadeGame.camOn() && !ride && !namsanCable.busy && !boatTaxi.busy && !sky.busy && !heli.busy && !beauty.beautyCam && !hatWorkshop.hatDraft && !fishCam && !runwayCam && !DEBUG_TOP,
+  canUse: () => !arcadeGame.camOn() && !archery.playing && !ride && !namsanCable.busy && !boatTaxi.busy && !sky.busy && !heli.busy && !beauty.beautyCam && !hatWorkshop.hatDraft && !fishCam && !runwayCam && !DEBUG_TOP,
 });
 // Phones: the stick turns the view as you walk (game/touch-steer.js).
 const touchSteer = createTouchSteer({ input, cam, t, toast: (s) => shop.toast(s) });
@@ -8034,7 +8066,7 @@ renderer.setAnimationLoop((now) => {
   // direction we keep the camera angle from when it was pushed, so the
   // character walks in a straight line while the camera swings round behind
   // (instead of circling). A new direction uses the current camera angle.
-  const { x: mx, y: my } = screenCovered.sheet ? { x: 0, y: 0 } : input.move; // (the bag, 🪞 Style or MODUTALK open: stand still, game/screen-covered.js)
+  const { x: mx, y: my } = screenCovered.sheet || archery.playing ? { x: 0, y: 0 } : input.move; // (the bag, 🪞 Style or MODUTALK open: stand still, game/screen-covered.js)
   const mag = Math.hypot(mx, my);
   if (mag > 0.05) {
     const sa = Math.atan2(mx, my);
@@ -8044,7 +8076,7 @@ renderer.setAnimationLoop((now) => {
     }
   } else moveRef.stick = null;
   if (manualCamT > 0) moveRef.yaw = cam.yaw; // the player is steering the view
-  const canSteer = !seated && !screenGolf.playing && !arcadeGame.camOn() && !ride && !namsanCable.busy && !boatTaxi.busy && !sky.busy && !heli.busy && riding !== 3 && !firstPerson.active() && !beauty.beautyCam && !hatWorkshop.hatDraft && !fishCam && !runwayCam && !(runwayUi.walking && mode === 'store');
+  const canSteer = !seated && !screenGolf.playing && !archery.playing && !arcadeGame.camOn() && !ride && !namsanCable.busy && !boatTaxi.busy && !sky.busy && !heli.busy && riding !== 3 && !firstPerson.active() && !beauty.beautyCam && !hatWorkshop.hatDraft && !fishCam && !runwayCam && !(runwayUi.walking && mode === 'store');
   const stickTurning = touchSteer.turn(dt, mx, my, canSteer);
   if (stickTurning) moveRef.yaw = cam.yaw; // (walk where the turning view faces)
   firstPerson.steer(moveRef); // (first person: always where you look)
@@ -8084,6 +8116,7 @@ renderer.setAnimationLoop((now) => {
   boatTaxi.update(p, dt); // (carries me down the river on the boat)
   tandemRent.update(p, dt); // (the rented tandem's meter; given back on getting off)
   climbWall.update(p);
+  archery.update(p, dt); // (the archery range: loads when near; a round in play)
   farm.update(p, dt); // (the weekend farm: loads when near, the crops grow)
   seedShop.update(p, dt);
   updateOpenParks(dt);
@@ -8245,6 +8278,7 @@ renderer.setAnimationLoop((now) => {
   grillTable.camera(dt); // (grilling: looking down over the table)
   arcadeGame.camera(dt); // (playing darts or bowling: at the throw line or behind the ball)
   if (screenGolf.playing) screenGolf.camera(dt); // (screen golf: behind the ball on the virtual hole)
+  if (archery.playing) archery.camera(dt); // (archery: at your eye on the line, then behind the arrow)
   surgeryView(); // (on the operating table: in your eyes, looking up at the team)
   if (ride?.kind === 'coaster') coasterCamera(dt); // (its own view: behind you on the track, or your seat)
   else if (ride?.pose) {
@@ -8594,6 +8628,7 @@ if (new URLSearchParams(location.search).has('debug')) {
     netRoomName: () => lastJoin?.[0] ?? null,
     escape: escapeRoom, escapeBook, // the escape room (game/escape-room.js) and its notebook page, for tests
     golf: screenGolf, // screen golf (game/screen-golf.js), for tests
+    archery: () => ({ spot: map.landmarks.find((l) => l.type === 'archery'), playing: archery.playing, ...archery.state() }), // the archery range (game/archery-near.js), for tests
     openBeauty: (kind) => openBeauty(kind), // (the mirror panel without walking to the chair)
     seoulDal: () => ({ busy: seoulDal.busy, y: +me.root.position.y.toFixed(2), at: [+me.root.position.x.toFixed(1), +me.root.position.z.toFixed(1)], coins: wallet.coins }),
     usedRack, // the second-hand rack (game/used-rack.js), for tests
@@ -8663,7 +8698,8 @@ const SECTORS = { semi: [68400, 41250], ai: [135500, 52300], kpop: [58700, 17850
     pickStop: (k) => pickStop(k),
     board: (t) => boardTrain(t, interior?.subway?.doorsOpen(t) || 0.5), // (tests/e2e/subway-ride-mp.mjs)
     trainNpcs: () => (interior?.train ? (interior.patronNpcs || []).length : null),
-    forceVillain: (k) => { subway.forceVillain = k; }, // (undefined: back to the timetable's)
+    forceVillain: (k) => { subway.forceVillain = k; },
+    ghostTrain: (v) => { subway.forceGhost = v; }, // (tests/e2e/escape-train.mjs) // (undefined: back to the timetable's)
     villain: () => { const v = subway.villain; return v && { kind: v.kind, quiet: v.quiet, x: v.npc.ch.root.position.x, z: v.npc.ch.root.position.z }; },
     leave: () => leaveStore(),
     live: () => liveStage.voice?.debug() ?? null, liveVoice: () => liveStage.voice, // the live café's voice (game/live-voice.js)

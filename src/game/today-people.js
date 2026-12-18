@@ -761,7 +761,7 @@ export async function createTodayPeople(game) {
     // The guide's button while pay waits there (and today's six aren't used up): '' otherwise.
     dueLabel() { const n = Math.min(quest.due.length, quest.claimsLeft()); return n ? `🎁 ${t('people.due', { n, coins: quest.dueCoins(n).toLocaleString() })}` : ''; },
     collectText: (got) => t('people.collected', { n: got.n, coins: got.coins.toLocaleString() }) + (quest.due.length ? ' ' + t('people.due.left', { n: quest.due.length }) : ''),
-    debug: (i) => { const n = npcs.get(i); return n && { on: n.ch.root.visible, room: n.room || null, at: [n.ch.root.position.x, n.ch.root.position.z], tag: n.tag.textContent, pet: n.pet && [n.pet.root.position.x, n.pet.root.position.z] }; }, // (tests)
+    debug: (i) => { const n = npcs.get(i); return n && { on: n.ch.root.visible, room: n.room || null, here: n.ch.root.parent === (game.roomScene() || game.scene), at: [n.ch.root.position.x, n.ch.root.position.z], tag: n.tag.textContent, pet: n.pet && [n.pet.root.position.x, n.pet.root.position.z] }; }, // (tests)
     spot: (i) => spotOf(quest.people[i]), say: (task, i) => taskText(task, quest.people[i]), // (tests)
     title: () => t('people.title'),
     renderList,

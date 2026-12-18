@@ -54,6 +54,9 @@ const DRONE_SLOTS = [...Array(PERIOD).keys()].filter((r) => showOf(r) === DRONES
 // pattern, act 3) and the next regular show still gets its own turn.
 export const droneNumber = (n) => Math.floor(n / PERIOD) * DRONE_SLOTS.length + DRONE_SLOTS.filter((r) => r <= mod(n, PERIOD)).length - 1;
 
+// Is it the game's night (the last CYCLE.night minutes of each cycle)?
+export const isGameNight = (now) => cycleMs(now) >= (CYCLE.morning + CYCLE.day + CYCLE.sunset) * MIN;
+
 // The game's clock as an hour of a 24-hour day (sunrise 6:00, sunset
 // 18:00, the sky's colours in weather.js): morning runs 5:18–8:00, day
 // 8:00–16:30, sunset 16:30–18:42, night 18:42–5:18.
