@@ -82,10 +82,11 @@ export function fishBook(dex, fresh = null) {
   const wrap = el('div', 'fish-book');
   const head = el('div', 'stamp-head');
   const available = AVAILABLE_FISH.filter(f => dex.has(f.id)).length;
-  head.append(el('span', 'stamp-kicker', 'MODU SEOUL · FISHING JOURNAL'),
-    el('strong', 'fish-book-title', text('나의 낚시 도감', 'My fishing journal')),
-    el('p', 'dex-summary', text(`공개된 ${AVAILABLE_FISH.length}종 중 `, 'Available collection ') + available + '/' + AVAILABLE_FISH.length),
-    el('small', null, text('전체 49종 · 새 친구들이 차례로 찾아와요', '49 species planned · more friends to come')));
+  // One title and one count (Yozi 2026-12-16: the same name said three times
+  // over, and a stale "49 planned" line under "0/56", was hard to read).
+  const title = el('div', 'fish-book-title');
+  title.append(el('strong', null, '🎣 ' + t('fish.book')), el('b', 'fish-book-count', available + ' / ' + AVAILABLE_FISH.length));
+  head.append(title);
   const bar = el('div', 'stamp-bar'), fill = el('i');
   fill.style.width = available / AVAILABLE_FISH.length * 100 + '%';
   bar.append(fill); head.append(bar);

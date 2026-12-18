@@ -474,6 +474,6 @@ export class FishBookUI {
     const x = el('button', 'sheet-x', '✕');
     x.setAttribute('aria-label', t('order.close'));
     x.onclick = () => this.close();
-    this.root.replaceChildren(x, el('h3', null, '📖 ' + t('fish.book')), fishBook(this.dex));
+    this.root.replaceChildren(x, fishBook(this.dex)); // (the book has its own title)
   }
 }

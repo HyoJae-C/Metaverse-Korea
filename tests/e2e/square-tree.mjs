@@ -1,7 +1,7 @@
 // End-to-end check: the big tree on Seongsu Square that everyone decorates
 // (?xmas=1 puts it out whatever the date). It stands on the square, beside it
 // the button hangs an ornament (offline here: it stays in this browser), the
-// ornament shows on the tree with my name, and a second one the same day is
+// ornament shows on the tree with my name and my own message, and a second one the same day is
 // refused.
 //   npm run build && npx vite preview --port 4173 &
 //   node tests/e2e/square-tree.mjs http://localhost:4173/ [screenshot dir]
@@ -46,6 +46,9 @@ await page.waitForSelector('.sqtree-panel:not([hidden])', { timeout: 10000 });
 await page.click('.sqtree-panel .xtree-row button:nth-child(2)'); // ⭐
 await page.click('.sqtree-panel .wish-colors button:nth-child(4)'); // blue
 await page.click('.sqtree-panel .wish-list button:nth-child(3)');
+// Or a message of my own (152): the box opens under the list.
+await page.click('.sqtree-panel .sqtree-own');
+await page.fill('.sqtree-panel .sqtree-note', 'Hello Seoul! www.spam.com');
 await wait(300);
 await shot('2-panel');
 await page.click('.sqtree-panel button.primary');
@@ -56,6 +59,7 @@ assert(await page.isHidden('.sqtree-panel'), 'the panel closed');
 await wait(800);
 const tags = await page.$$eval('.temple-tag', (ds) => ds.filter((d) => d.style.display !== 'none').map((d) => d.textContent));
 assert(tags.some((s) => s.includes('Tester') && s.includes('⭐')), `my name shows on it: ${JSON.stringify(tags)}`);
+assert(tags.some((s) => s.includes('Hello Seoul!') && s.includes('***') && !s.includes('spam')), `my own message shows, the link masked: ${JSON.stringify(tags)}`);
 await page.evaluate(() => __mk.cam({ pitch: 0.3, dist: 6 }));
 await wait(800);
 await shot('3-hung');

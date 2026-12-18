@@ -20,6 +20,7 @@ import { NEOL_GAME } from '../core/neol-game.js';
 import { makeNpc, say } from '../core/npcs.js';
 import { t } from '../core/i18n.js';
 import { parseYut, yutReply } from '../core/yut-net.js';
+import { did } from '../core/did.js';
 
 const NEAR = 60; // metres: closer than this, the locals are drawn
 const YUT_PAID_KEY = 'mk.folk.yutPaid';
@@ -93,6 +94,7 @@ export function createFolkYard(game) {
 
   const speak = (game) => (line) => { const o = people[FOLK_YARD.speaker[game]]; if (o) { o.talkT = 4; say(o, layer, line); } };
   const payMedal = (id) => (medal, coins) => {
+    did('folk');
     if (coins) {
       wallet.add(coins, undefined, { r: 'medal', once: 'medal:' + id + ':' + medal });
       game.refreshWallet?.();

@@ -378,11 +378,26 @@
       <div class="notice-pin" id="notice-pin" role="status" hidden></div>
       <div class="chat-log" id="chat-log" aria-live="polite"></div>
       <button class="chat-fold" id="chat-fold" type="button" aria-label="Hide chat">◂</button>
-      <div class="person-menu" id="person-menu" hidden>
-        <strong id="person-name"></strong>
-        <button class="chip" id="person-block">🚫 <span data-i18n="safety.block"></span></button>
-        <button class="chip" id="person-report">🚩 <span data-i18n="safety.report"></span></button>
-        <button class="chip" id="person-friend" hidden></button>
+      <!-- A player's profile card: tap their name tag, body or chat name (game/person-card.js). -->
+      <div class="person-menu" id="person-menu" role="dialog" hidden>
+        <div class="pc-plate" id="person-hopae"><img alt="" width="364" height="88" /><span id="person-hname"></span></div>
+        <div class="pc-top">
+          <span class="pc-face" id="person-face">🙂</span>
+          <div class="pc-who">
+            <strong id="person-name"></strong><small id="person-status" hidden></small>
+            <p class="pc-lv" id="person-lv" hidden><b></b><span></span></p>
+            <small class="pc-note" id="person-note" hidden></small>
+          </div>
+        </div>
+        <div class="pc-chips" id="person-chips" hidden></div>
+        <div class="pc-btns">
+          <button class="chip" id="person-hi5" hidden></button>
+          <button class="chip" id="person-friend" hidden></button>
+        </div>
+        <div class="pc-safety">
+          <button class="chip" id="person-block">🚫 <span data-i18n="safety.block"></span></button>
+          <button class="chip" id="person-report">🚩 <span data-i18n="safety.report"></span></button>
+        </div>
         <button class="sheet-x" id="person-close" aria-label="Close">✕</button>
       </div>
       <form class="chat-bar" id="chat-bar" hidden>

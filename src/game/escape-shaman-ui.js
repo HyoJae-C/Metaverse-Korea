@@ -17,13 +17,6 @@ const ANIMAL_KO = ['쥐', '소', '범', '토끼', '용', '뱀', '말', '양', '�
 const ANIMAL_ICON = ['🐀', '🐂', '🐅', '🐇', '🐉', '🐍', '🐎', '🐐', '🐒', '🐓', '🐕', '🐖'];
 const COLOR_KO = { blue: '청', red: '적', yellow: '황', white: '백', black: '흑' };
 // The diary's riddles: each easy Hanja told in words, never named.
-const RIDDLE = {
-  明: '해와 달을 나란히 놓은 글자',
-  月: '보름마다 둥글어지는 것',
-  金: '쇠붙이, 그리고 한 주의 여섯째 날',
-  玉: '임금 왕(王)에 점 하나를 찍은 글자',
-  水: '흐르는 것, 그리고 한 주의 넷째 날',
-};
 const STORY_PAGE = '그날 밤 굿을 끝내지 못했다. 아이는 아직 마루 끝에 신을 벗어 두고 서 있다. 누가 그 아이 이름을 불러 줄까.';
 // The cycle of generation, one line each (the torn page of the book).
 const CYCLE = ['木生火', '火生土', '土生金', '金生水', '水生木'];
@@ -109,6 +102,7 @@ const STYLE = `
 .shm-grid i { border: 1px solid rgba(138, 118, 80, .45); }
 .shm-grid i.ink { background: #1f1a17; }
 .shm-grid i.on { background: #b3261e; }
+.shm-grid i.on.ink { background: #1f1a17; box-shadow: inset 0 0 0 3px #b3261e; }
 .shm-grid i.hot { background: rgba(179, 38, 30, .35); }
 .shm-tray { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; align-items: center; padding: 10px; margin: 6px 0; border-radius: 10px; background: #2a1f17; touch-action: none; }
 .shm-piece { display: grid; gap: 1px; padding: 4px; border-radius: 6px; cursor: grab; touch-action: none; }
@@ -149,7 +143,7 @@ export function createUi(api) {
   const T = (key, vars) => t('escape.shaman.' + key, vars);
   const row = (...kids) => { const d = el('div', 'esc-btns'); d.append(...kids); return d; };
   // What my hands are doing, kept while the panel is redrawn.
-  const local = { pull: [], turns: null, flag: null, counts: [], fanOpen: true, tile: null, blocks: [[null, null, null], [null, null, null]], candles: [], board: { gil: [], hyung: [], hwa: [] }, bok: null, darkUntil: 0, scared: false, lastDone: -1, shoeAt: 0, gateAt: 0 };
+  const local = { pull: [], turns: null, flag: null, counts: [], call: [], called: false, fanOpen: true, tile: null, blocks: [[null, null, null], [null, null, null]], candles: [], board: { gil: [], hyung: [], hwa: [], bok: [] }, darkUntil: 0, scared: false, lastDone: -1, shoeAt: 0, gateAt: 0 };
   const act = async (what, arg) => { const d = await api.act(what, arg); api.redraw(); return d; };
 
   // --- What each thing shows --------------------------------------------------
@@ -341,13 +335,47 @@ export function createUi(api) {
     go.disabled = local.counts.length !== 4 || local.counts.at(-1) === 0;
     return [hint('🔔 ' + T('bellHow')), b, counts, row(next, again, go)];
   }
+  // How the grandmother called the child: two runs of the bell, different every game
+  // (from the name's tiles, so the whole team reads the same line). Ringing it so
+  // brings her shadow to the paper door, where she writes the name's two Hanja
+  // (game/escape-shaman-cut.js). It only shows what the diary's pages already hold.
+  const callOf = (c) => { const n = [...c.diary.tiles.join('')].reduce((a, ch) => (a * 31 + ch.codePointAt(0)) % 9973, 7); return [2 + (n % 3), 1 + ((n >> 3) % 3)]; };
+  const calledKey = (c) => 'mk.shm.called.' + c.diary.tiles.join('');
+  const called = (c) => { try { return sessionStorage.getItem(calledKey(c)) === '1'; } catch { return local.called; } };
   function diary(c) {
     if (!c.diary) return [];
-    const out = [];
-    c.diary.pages.forEach((p, i) => {
-      if (p === 'story') out.push(el('div', 'shm-diary', STORY_PAGE));
-      else out.push(el('div', 'shm-diary', `그 아이 이름의 ${i ? '둘째' : '첫'} 글자는 ${RIDDLE[p]}에서 따왔다.`));
-    });
+    const out = [el('div', 'shm-diary', STORY_PAGE)];
+    const [a, b] = callOf(c), KO = ['', '한', '두', '세', '네'];
+    out.push(el('div', 'shm-diary', `그 아이를 부를 때면 나는 방울을 ${KO[a]} 번 흔들고, 숨을 한 번 쉬고, 다시 ${KO[b]} 번 흔들었다. 그러면 어디서든 달려왔다.`));
+    const hanja = c.diary.pages.filter((p) => p !== 'story');
+    if (called(c) || local.called) {
+      out.push(el('div', 'shm-diary', `창호지에 젖은 손가락으로 쓴 두 글자가 남아 있다.  ${hanja.join(' ')}`));
+    } else {
+      const bell = el('div', 'shm-bell', '🔔');
+      if (local.call.length === 0) local.call = [0];
+      bell.onclick = () => {
+        local.call[local.call.length - 1] += 1;
+        bell.classList.remove('ring'); void bell.offsetWidth; bell.classList.add('ring');
+        api.game.sfx?.tock?.();
+        api.redraw();
+      };
+      const counts = el('div', 'shm-counts');
+      for (let i = 0; i < 2; i++) counts.append(el('span', i === local.call.length - 1 ? 'now' : null, local.call[i] != null ? String(local.call[i]) : '·'));
+      const next = button(null, T('rest'), () => { if (local.call.length < 2 && local.call.at(-1) > 0) { local.call.push(0); api.redraw(); } });
+      const again = button(null, T('again'), () => { local.call = [0]; api.redraw(); });
+      const go = button('primary', T('ringDone'), async () => {
+        const ok = local.call[0] === a && local.call[1] === b;
+        local.call = [0];
+        if (!ok) { api.toast('🔕 …'); api.redraw(); return; }
+        local.called = true;
+        try { sessionStorage.setItem(calledKey(c), '1'); } catch { /* private mode */ }
+        api.close?.();
+        const { playGranny } = await import('./escape-shaman-cut.js');
+        playGranny(hanja, '할머니가 그 아이의 이름을 적어 주었다.', api.game.sfx, () => api.redraw());
+      });
+      go.disabled = local.call.length !== 2 || local.call.at(-1) === 0;
+      out.push(hint('🔔 방울을 들고 할머니처럼 흔들어 본다.'), bell, counts, row(next, again, go));
+    }
     if (c.born) out.push(el('div', 'shm-diary', `그 아이는 ${DAYS[c.born.day]}요일에 태어났다.`));
     return out;
   }
@@ -429,9 +457,9 @@ export function createUi(api) {
     return b;
   };
   function fortune(id) {
-    const B = BOARDS[id], on = local.board[id];
+    const B = id === 'bok' ? BOK : BOARDS[id], on = local.board[id];
     const top = el('div', 'shm-board');
-    top.append(el('b', null, { gil: '길', hyung: '흉', hwa: '화' }[id]));
+    top.append(el('b', null, { gil: '길', hyung: '흉', hwa: '화', bok: '복' }[id]));
     for (let i = 0; i < 2; i++) {
       const c = on[i];
       const s = c ? button('shm-card', '', () => { on.splice(i, 1); api.redraw(); }) : el('button');
@@ -451,106 +479,26 @@ export function createUi(api) {
       g.append(b);
     }
     const go = button('primary', T('boardGo'), async () => {
-      const d = await act('board', { board: id, cards: [...on] });
+      const d = id === 'bok' ? await act('bok', { cards: [...on] }) : await act('board', { board: id, cards: [...on] });
       local.board[id] = [];
       if (d?.error === 'wait') api.toast('⏳ ' + T('boardWait'));
       else if (d?.wrong) api.toast('🌀 ' + T('boardWrong'));
-      else if (d?.got) { api.game.sfx?.reveal?.(); api.toast({ gil: '🪭 ' + T('altarFan'), hyung: '🚪 ' + T('innerOpen'), hwa: '🪧 ' + T('tabletFree') }[id]); }
+      else if (d?.got) { api.game.sfx?.reveal?.(); api.toast({ gil: '🪭 ' + T('altarFan'), hyung: '🚪 ' + T('innerOpen'), hwa: '🪧 ' + T('tabletFree'), bok: '📜 ' + T('bokDone') }[id]); }
       api.redraw();
     });
     go.disabled = on.length !== 2;
     return [hint('🎴 ' + T('boardHow')), top, g, row(go)];
   }
   // The page of a book of radicals in the mother-of-pearl cabinet: twenty parts, three of them 禍福's.
-  const RADICALS = [['夋', '천천히 걸을 준', '俊 峻'], ['礻 (示)', '보일 시 · 신에게 올리는 제단 모양', '神 祭 福'], ['攸', '바 유', '修 悠'], ['冓', '얽을 구', '構 講'], ['堇', '진흙 근', '勤 謹'],
+  const RADICALS = [['夋', '천천히 걸을 준', '俊 峻'], ['礻 (示)', '보일 시 · 신에게 올리는 제단 모양. 礻은 점 하나, 꺾여 내려오는 획, 줄기, 작은 점', '神 祭 福'], ['攸', '바 유', '修 悠'], ['冓', '얽을 구', '構 講'], ['堇', '진흙 근', '勤 謹'],
     ['咼', '입 비뚤어질 와 · 입이 한쪽으로 삐뚤어짐', '禍 過 鍋'], ['侖', '둥글 륜', '論 輪'], ['屰', '거스를 역', '逆'], ['甬', '길 용', '通 勇'], ['戔', '쌓일 전', '錢 殘'],
-    ['襄', '도울 양', '讓 壤'], ['畐', '가득할 복 · 배 불룩한 술독 모양', '福 富 副'], ['睘', '놀라서 볼 경', '環 還'], ['夌', '언덕 릉', '陵'], ['叚', '빌 가', '假 暇'],
+    ['襄', '도울 양', '讓 壤'], ['畐', '가득할 복 · 가득 차서 배가 불룩함', '福 富 副'], ['睘', '놀라서 볼 경', '環 還'], ['夌', '언덕 릉', '陵'], ['叚', '빌 가', '假 暇'],
     ['肙', '장구벌레 연', '絹 捐'], ['嗇', '아낄 색', '牆'], ['臽', '함정 함', '陷'], ['啇', '밑동 적', '適 敵'], ['彖', '판단할 단', '緣']];
   const okpyeon = () => {
     const d = el('div', 'esc-table');
     for (const [h, m, e] of RADICALS) { const r = el('div'); r.append(el('span', null, `${h}  ${m}  (${e})`)); d.append(r); }
     return d;
   };
-  // Board 복: ink blocks dragged up onto the grid (or tapped, then a cell tapped); a tap turns a block.
-  const line = (n, v) => Array.from({ length: n }, (_, i) => (v ? [0, i] : [i, 0]));
-  const frame = (w, h, mx, my) => { const o = []; for (let x = 0; x < w; x++) for (let y = 0; y < h; y++) if (!x || !y || x === w - 1 || y === h - 1 || x === mx || y === my) o.push([x, y]); return o; };
-  const PIECES = [line(7), line(7), line(8, true), [[0, 0]], [[0, 0]], line(2, true), line(2, true), line(7), frame(7, 3), frame(7, 5, 3, 2),
-    frame(5, 5, -1, 2), [[1, 0], [0, 1], [1, 1], [2, 1], [1, 2]], line(9), [[0, 0], [1, 0], [2, 0], [2, 1], [2, 2]], [...frame(4, 7, -1, 2), [1, 4], [2, 4]]]; // (the last five are decoys: 日 十 a long bar ㄱ 目)
-  const turn = (cells, r) => {
-    let c = cells;
-    for (let i = 0; i < r; i++) c = c.map(([x, y]) => [-y, x]);
-    const mx = Math.min(...c.map((q) => q[0])), my = Math.min(...c.map((q) => q[1]));
-    return c.map(([x, y]) => [x - mx, y - my]);
-  };
-  function bok() {
-    const B = (local.bok ||= { rot: PIECES.map((p) => (p.length > 1 ? Math.floor(Math.random() * 4) : 0)), order: PIECES.map((_, i) => i).sort(() => Math.random() - 0.5), at: {}, sel: null });
-    const cellsOf = (i, [ax, ay]) => turn(PIECES[i], B.rot[i]).map(([x, y]) => [x + ax, y + ay]);
-    const owner = new Map();
-    for (const [i, at] of Object.entries(B.at)) for (const [x, y] of cellsOf(+i, at)) owner.set(x + ',' + y, +i);
-    const fits = (i, at) => cellsOf(i, at).every(([x, y]) => x >= 0 && y >= 0 && x < BOK.w && y < BOK.h && (!owner.has(x + ',' + y) || owner.get(x + ',' + y) === i));
-    const place = (i, at) => { if (!fits(i, at)) { api.toast(T('bokNoRoom')); return; } B.at[i] = at; B.sel = null; api.game.sfx?.tock?.(); api.redraw(); };
-    const grid = el('div', 'shm-grid');
-    for (let y = 0; y < BOK.h; y++) for (let x = 0; x < BOK.w; x++) {
-      const k = x + ',' + y;
-      const c = el('i', owner.has(k) ? 'on' : BOK.inked.includes(k) ? 'ink' : null);
-      c.dataset.cell = k;
-      c.onclick = () => {
-        if (owner.has(k)) { delete B.at[owner.get(k)]; api.redraw(); } // (a placed block back to the tray)
-        else if (B.sel != null) place(B.sel, [x, y]);
-      };
-      grid.append(c);
-    }
-    const cellAt = (cx, cy) => {
-      const r = grid.getBoundingClientRect();
-      return [Math.floor(((cx - r.left) / r.width) * BOK.w), Math.floor(((cy - r.top) / r.height) * BOK.h)];
-    };
-    const tray = el('div', 'shm-tray');
-    for (const i of B.order) {
-      const cells = turn(PIECES[i], B.rot[i]);
-      const w = Math.max(...cells.map((q) => q[0])) + 1, h = Math.max(...cells.map((q) => q[1])) + 1;
-      const d = el('div', 'shm-piece' + (B.sel === i ? ' sel' : '') + (B.at[i] ? ' gone' : ''));
-      d.dataset.piece = i;
-      d.dataset.rot = B.rot[i];
-      d.style.gridTemplateColumns = `repeat(${w}, 12px)`;
-      const set = new Set(cells.map(([x, y]) => x + ',' + y));
-      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) d.append(el(set.has(x + ',' + y) ? 'u' : 's'));
-      // A tap turns it (and picks it); a drag carries it onto the grid.
-      d.onpointerdown = (e) => {
-        e.preventDefault();
-        const r0 = d.getBoundingClientRect();
-        const grab = [Math.floor((e.clientX - r0.left - 4) / 13), Math.floor((e.clientY - r0.top - 4) / 13)];
-        let ghost = null;
-        const move = (m) => {
-          if (!ghost && Math.hypot(m.clientX - e.clientX, m.clientY - e.clientY) < 8) return;
-          if (!ghost) { ghost = d.cloneNode(true); ghost.classList.add('shm-ghost'); document.body.append(ghost); }
-          ghost.style.left = m.clientX - (e.clientX - r0.left) + 'px';
-          ghost.style.top = m.clientY - (e.clientY - r0.top) + 'px';
-        };
-        const up = (u) => {
-          removeEventListener('pointermove', move);
-          removeEventListener('pointerup', up);
-          if (!ghost) { if (B.sel === i && PIECES[i].length > 1) B.rot[i] = (B.rot[i] + 1) % 4; B.sel = i; api.redraw(); return; }
-          ghost.remove();
-          const [cx, cy] = cellAt(u.clientX, u.clientY);
-          if (cx >= 0 && cy >= 0 && cx < BOK.w && cy < BOK.h) place(i, [cx - grab[0], cy - grab[1]]);
-        };
-        addEventListener('pointermove', move);
-        addEventListener('pointerup', up);
-      };
-      tray.append(d);
-    }
-    const top = el('div', 'shm-bok');
-    top.append(el('b', null, '복'), grid);
-    const go = button('primary', T('bokGo'), async () => {
-      const d = await act('bok', { cells: [...owner.keys()] });
-      if (d?.error === 'wait') api.toast('⏳ ' + T('boardWait'));
-      else if (d?.wrong) { api.toast('🌀 ' + T('bokWrong')); B.at = {}; }
-      else if (d?.got) { api.game.sfx?.reveal?.(); api.toast('📜 ' + T('bokDone')); }
-      api.redraw();
-    });
-    go.disabled = !owner.size;
-    return [hint('📜 ' + T('bokPaper')), hint('🧱 ' + T('bokHow')), top, tray, row(button(null, T('again'), () => { B.at = {}; B.sel = null; api.redraw(); }), go)];
-  }
   function scare() {
     if (local.scared) return;
     local.scared = true;
@@ -601,7 +549,7 @@ export function createUi(api) {
       case 'jagae': return [hint('📖 ' + T('okpyeon')), okpyeon()];
       case 'circle':
         if (!has(D, 8)) return [];
-        if (c.born?.lit && !c.used?.bok) return bok();
+        if (c.born?.lit && !c.used?.bok) return [hint('📜 ' + T('bokPaper')), ...fortune('bok')];
         return [hint('⭕ ' + T('circleHow'))];
       default: return [];
     }

@@ -24,8 +24,8 @@
 // In the grandmother's room two more (禍福, Yozi 2026-12-12): after the diary's key, the
 // tablet is sealed by board 화 (禍 by meaning: altar 礻 + pouting mouth 咼 "입 비뚤어질 와",
 // the page of radicals in the mother-of-pearl cabinet tells what each part means); after the
-// candles, the paper is sealed by board 복: drag the ink blocks up onto a grid to write 福
-// (by shape: 礻 + 一口田), six cells inked already to set its size.
+// candles, the paper is sealed by board 복 (福: a magpie on a branch shaped like 礻 + a man
+// with a full belly, 畐 "full").
 //   7 one pair of shoes too many: the child's → the diary's key
 //   8 the diary's riddles (日+月 = 明 …) → the child's name, set in jamo
 //   9 light the five candles in the order of mutual generation (木→火→土→金→水),
@@ -71,19 +71,12 @@ export const BOARDS = {
   hyung: { after: 6, opens: 'inner', cards: ['cup', 'bowlDown', 'boxSide', 'jar', 'kettle', 'spoon', 'cross', 'signpost', 'triangle', 'circle', 'peak', 'wave', 'bolt', 'drops', 'tree', 'cloud'], ans: ['cup', 'cross'] },
 };
 export const BOARD_LOCK_MS = 20000;
-// Board 복: a 15 × 11 grid; 福 is these cells ("x,y"), six of them inked from the start.
-export const BOK = (() => {
-  const c = new Set();
-  const add = (x, y) => c.add(x + ',' + y);
-  for (let x = 0; x <= 6; x++) { add(x, 0); add(x, 2); } // 示: two strokes of seven
-  for (let y = 3; y <= 10; y++) add(3, y); // its stem
-  [[1, 5], [0, 6], [0, 7], [5, 5], [6, 6], [6, 7]].forEach(([x, y]) => add(x, y)); // its feet
-  for (let x = 8; x < 15; x++) { add(x, 0); add(x, 2); add(x, 4); add(x, 6); add(x, 8); add(x, 10); } // 一, 口, 田
-  add(8, 3); add(14, 3);
-  for (let y = 6; y <= 10; y++) { add(8, y); add(11, y); add(14, y); }
-  return { w: 15, h: 11, cells: [...c], inked: ['2,0', '6,7', '8,0', '14,4', '8,10', '14,6'] };
-})();
-const cellKey = (a) => (Array.isArray(a) ? [...new Set(a.map(String))].sort().join(';') : '');
+// Board 복 (Yozi 2026-12-18, after trying the grid of ink blocks: "let's make it picture cards:
+// the left a magpie on a branch"): two cards of twenty-four (twelve animals, twelve people; the other boards have sixteen). 福 = 礻 by shape
+// (a magpie on a branch that runs right, falls away down-left, with the trunk under it and a twig
+// on the right: the magpie is the dot) + 畐 by meaning (가득할 복, "full": a man with a full belly;
+// the page of radicals says so).
+export const BOK = { cards: ['magpie', 'tiger', 'owl', 'crane', 'sparrows', 'rabbit', 'squirrel', 'monkey', 'cat', 'snake', 'deer', 'turtle', 'full', 'thin', 'sleeper', 'strong', 'elder', 'dancer', 'eater', 'baby', 'fisher', 'carrier', 'kite', 'reader'], ans: ['magpie', 'full'] };
 export const MOVE_PROPS = ['incense', 'fruit', 'riceCakes', 'gong', 'knives', 'drum', 'janggu', 'hanji', 'radio', 'candleBox', 'bowl', 'mat'];
 export const SHOE_SPOTS = ['step0', 'step1', 'step2', 'step3', 'step4', 'step5'];
 // Names made only of easy Hanja, each with its riddle (game/escape-shaman-ui.js has the words).
@@ -264,11 +257,12 @@ export function act(p, { done, extra = {}, now = Date.now() }, what, arg = {}) {
     case 'shoe': // the shoes came one step closer (nobody was looking)
       if (!has(done, 6) || has(done, 7)) return stage;
       return { extra: { ...extra, shoeStep: Math.min(6, (extra.shoeStep || 0) + 1) } };
-    case 'bok': { // board 복: the inked cells on the grid
+    case 'bok': { // board 복: two cards on the blank paper
       if (!ready(done, 9) || !extra.lit || (extra.used || {}).bok) return stage;
-      if (!Array.isArray(arg.cells) || arg.cells.length > BOK.w * BOK.h) return null;
+      const cards = Array.isArray(arg.cards) ? arg.cards.map(String) : [];
+      if (cards.length !== 2 || cards.some((c) => !BOK.cards.includes(c))) return null;
       if (now < (extra.boardUntil || 0)) return { status: 'wait', wait_ms: extra.boardUntil - now };
-      return cellKey(arg.cells) === cellKey(BOK.cells)
+      return [...cards].sort().join() === [...BOK.ans].sort().join()
         ? { extra: { ...extra, used: { ...(extra.used || {}), bok: true } }, got: true }
         : { right: false, wrong: true, extra: { ...extra, boardUntil: now + BOARD_LOCK_MS }, wait_ms: BOARD_LOCK_MS };
     }

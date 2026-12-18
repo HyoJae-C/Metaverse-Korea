@@ -4,7 +4,7 @@
 //   whatever is open stay, so you can still walk and go into shops. The eye
 //   button in the top-left corner (or the U key) hides and shows them; the
 //   map button sits beside it and stays; the 📷 shows under it then. On
-//   iPhones held upright the 📅 check-in joins the bag's row.
+//   iPhones held upright the 👣 / 🟢 count sits under the joystick.
 // - Minimap: shown while you are being guided somewhere (its route line is
 //   what the guide arrow lacks), or always with a switch here.
 // - Joystick (phones): "Fixed" (bottom left, as before), "Under your thumb"
@@ -61,26 +61,46 @@ export function createScreenLayout(game) {
   // the right (Yozi). Either way it stays when the rest is hidden.
   const corner = $('map-btn');
   if (corner && game.isTouch) { corner.classList.add('corner-map'); game.hud.append(corner); }
-  // iPhones held upright (tools at the top, 📒 beside the map): the 📅
-  // check-in and the 👣 / 🟢 count leave the top chips for the bottom left,
-  // under the joystick (Yozi 2026-12-10: a long wallet pushed them under the
-  // 📒, and the errand bar needs the room). Back with the chips when the
-  // phone turns.
+  // iPhones held upright (tools at the top, 📒 beside the map): the 👣 / 🟢
+  // count sits in the bottom left, under the joystick (Yozi 2026-12-10). The
+  // 📅 check-in stays beside the wallet (Yozi 2026-12-16: the top line has
+  // room again) and only goes down there too while a very long wallet would
+  // push it onto the 📒. Back with the chips when the phone turns.
   const daily = $('daily-btn'), online = $('online'), chips = $('coin-btn')?.parentElement;
+  const notes = $('notes-btn');
   const stats = document.createElement('div');
   stats.className = 'corner-stats';
   const upright = typeof matchMedia === 'function' ? matchMedia('(max-width: 700px) and (orientation: portrait)') : null;
+  const toChips = () => { if (daily.parentElement !== chips) $('coin-btn').before(daily); };
+  const toCorner = (el) => {
+    if (!stats.isConnected) game.hud.append(stats);
+    if (el && el.parentElement !== stats) el === online ? stats.prepend(el) : stats.append(el);
+  };
+  // Would the 📅 beside the wallet touch the 📒? (measured; 6 px apart)
+  const crowded = () => {
+    if (!notes) return false;
+    const n = notes.getBoundingClientRect();
+    if (!n.width) return false;
+    toChips();
+    const d = daily.getBoundingClientRect();
+    return !!d.width && d.left < n.right + 6 && d.top < n.bottom && d.bottom > n.top;
+  };
   const placeDaily = () => {
     if (!daily || !chips || !game.isTouch) return;
     const row = upright?.matches && !root.classList.contains('android');
-    if (row && daily.parentElement !== stats) {
-      if (!stats.isConnected) game.hud.append(stats);
-      stats.append(...[online, daily].filter(Boolean));
-    } else if (!row && daily.parentElement !== chips) {
-      $('coin-btn').before(daily);
-      if (online) chips.prepend(online);
+    if (row) {
+      toCorner(online);
+      if (crowded()) toCorner(daily); else toChips();
+    } else {
+      toChips();
+      if (online && online.parentElement !== chips) chips.prepend(online);
     }
   };
+  const coins = $('coin-count');
+  if (coins && typeof MutationObserver === 'function') {
+    new MutationObserver(() => placeDaily()).observe(coins, { childList: true, characterData: true, subtree: true });
+  }
+  addEventListener('resize', placeDaily);
   placeDaily();
   upright?.addEventListener?.('change', placeDaily);
   const mapBtn = $('minimap-btn');
