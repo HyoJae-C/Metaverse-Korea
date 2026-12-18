@@ -568,7 +568,6 @@ export function createArcheryRange(game) {
     if (!game.makeNpc) return [];
     return [0, LANES - 1].map((lane, i) => {
       const o = game.makeNpc('🏹 ' + t(i ? 'archery.npc.regular' : 'archery.npc.master'), NPC_LOOKS[i]);
-      o.tag.style.display = 'none';
       game.scene.add(o.ch.root);
       const bow = bowMesh();
       bow.position.set(-0.28, 0.95, 0.35);
@@ -583,7 +582,7 @@ export function createArcheryRange(game) {
     n.o.ch.root.rotation.y = (S.ry || 0) + Math.PI; // facing the targets
   }
   function stepNpcs(dt, breeze) {
-    if (!near) { if (npcs) for (const n of npcs) n.o.ch.root.visible = false; return; }
+    if (!near) { if (npcs) for (const n of npcs) { n.o.ch.root.visible = false; n.o.tag.style.display = 'none'; } return; }
     npcs ||= makeNpcs();
     for (const n of npcs) {
       n.o.ch.root.visible = true;
@@ -718,6 +717,8 @@ export function createArcheryRange(game) {
     update,
     camera,
     get playing() { return !!round; },
+    // The range's archers near you, for their name tags (main.js placeLabels).
+    staffNear: () => (near && npcs ? npcs.map((n) => n.o) : []),
     // An arch: emote from someone (main.js); false when it isn't one.
     hear(id, e, name, ch) { const m = parseArch(e); if (!m) return false; heard(id, m, name, ch); return true; },
     state: () => ({ playing: !!round, archers: archers.size, npcs: npcs?.filter((n) => !n.away).length ?? 0, flights: flights.length, phase: flight ? 'flying' : shot?.phase || null, arrow: round?.i ?? null, hits: round?.hits.slice() ?? null }), // (for tests)

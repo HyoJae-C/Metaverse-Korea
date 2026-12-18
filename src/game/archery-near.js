@@ -31,6 +31,7 @@ export function createArcheryNear(game) {
       range?.hear(id, e, name, ch);
       return true;
     },
+    staffNear: () => range?.staffNear() || [],
     act(p) { return range && game.mode() === 'street' ? range.act(p) : null; },
   };
 }
