@@ -13,7 +13,7 @@ test('inside the cathedral: a book, praying hands and a dove instead of crying, 
   assert.equal(emoteIn('cathedral', basic.angry).emoji, '🙏');
   assert.equal(emoteIn('cathedral', basic.laugh).emoji, '🕊️');
   assert.equal(emoteIn('cathedral', basic.wave), basic.wave, 'the rest stay');
-  for (const e of Object.values(basic)) assert.equal(emoteIn(null, e), e, 'outside nothing changes');
+  for (const e of Object.values(basic)) assert.equal(emoteIn(null, e), e.off ? null : e, 'outside nothing changes');
   const store = JSON.parse(readFileSync(new URL('../public/regions/another-seoul/stores.json', import.meta.url))).stores.find((s) => s.id === 'myeongdong-cathedral');
   assert.ok(ROOM_EMOTES[store.workshop], 'keyed by the cathedral room');
 });
@@ -34,4 +34,14 @@ test('the silent dharma hall: only the praying hands (Yozi 2026-11-15)', () => {
   assert.equal(shown.length, 1);
   assert.equal(shown[0].emoji, '🙏');
   assert.equal(emoteIn(null, basic.wave), basic.wave, 'outside, nothing changes');
+});
+
+test('taken off the wheel (Yozi 2026-12-14): 😂 😊 🙌 💖 🙇 hidden outside, still known to older games', () => {
+  for (const id of ['laugh', 'smile', 'cheer', 'heart', 'bow']) {
+    assert.equal(emoteIn(null, basic[id]), null, id);
+    assert.equal(getEmote(id).emoji, basic[id].emoji, `${id} still shows when someone sends it`);
+  }
+  const wheel = Object.values(basic).map((e) => emoteIn(null, e)).filter(Boolean).map((e) => e.emoji);
+  assert.deepEqual(wheel, ['👋', '😠', '🤷', '👏', '😢', '📸']);
+  assert.equal(emoteIn('cathedral', basic.laugh).emoji, '🕊️', 'a room can still put its own in that slot');
 });

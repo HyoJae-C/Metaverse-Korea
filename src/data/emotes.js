@@ -5,6 +5,9 @@ import { DANCE_IDS, DANCE_EMOJI } from '../core/dance-moves.js';
 //
 // An emote's `id` is what goes over the network, so keep ids stable and
 // globally unique (prefix with the pack id for non-basic packs).
+// `off: true`: taken off the wheel (Yozi 2026-12-14: 😂 😊 🙌 💖 🙇), kept here
+// so other players' older games can still send it and so a room's swap in
+// that slot (the cathedral's dove, the dharma halls' praying hands) stays.
 
 export const EMOTE_PACKS = [
   {
@@ -13,15 +16,15 @@ export const EMOTE_PACKS = [
     price: 0,
     emotes: [
       { id: 'wave', emoji: '👋', anim: 'wave' },
-      { id: 'bow', emoji: '🙇', anim: 'bow' },
-      { id: 'laugh', emoji: '😂', anim: 'laugh' },
+      { id: 'bow', emoji: '🙇', anim: 'bow', off: true },
+      { id: 'laugh', emoji: '😂', anim: 'laugh', off: true },
       { id: 'angry', emoji: '😠', anim: 'angry' },
       { id: 'shrug', emoji: '🤷', anim: 'shrug' },
-      { id: 'cheer', emoji: '🙌', anim: 'cheer' },
+      { id: 'cheer', emoji: '🙌', anim: 'cheer', off: true },
       { id: 'clap', emoji: '👏', anim: 'clap' },
       { id: 'cry', emoji: '😢', anim: 'cry' },
-      { id: 'smile', emoji: '😊' },
-      { id: 'heart', emoji: '💖' },
+      { id: 'smile', emoji: '😊', off: true },
+      { id: 'heart', emoji: '💖', off: true },
       { id: 'photo', emoji: '📸' },
     ],
   },
@@ -53,9 +56,11 @@ export const ROOM_EMOTES = {
 
 // The emote in that slot in this room (the basic one where nothing is
 // swapped), or null where the room hides it.
+// An emote taken off the wheel is hidden unless the room swaps in its own.
 export function emoteIn(room, em) {
   const r = ROOM_EMOTES[room];
   if (r && em.id in r) return r[em.id];
+  if (em.off) return null;
   return r && '*' in r ? r['*'] : em;
 }
 
