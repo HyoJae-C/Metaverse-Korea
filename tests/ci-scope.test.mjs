@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync } from 'node:fs';
-import { scope, roomOf, SHARED } from '../scripts/ci-scope.mjs';
+import { scope, roomOf, onlyEscapeStores, SHARED } from '../scripts/ci-scope.mjs';
 
 test('escape rooms\' own files skip the long e2e and walk into the rooms', () => {
   assert.deepEqual(scope([
@@ -14,10 +14,24 @@ test('escape rooms\' own files skip the long e2e and walk into the rooms', () =>
   assert.deepEqual(scope(['tests/e2e/escape-smoke.mjs']), { full: false, escape: true });
 });
 
-test('shared escape files and anything else run the whole suite', () => {
-  for (const f of SHARED) assert.deepEqual(scope([f]), { full: true, escape: true }, f);
+test('the files all rooms share walk into the rooms, without the long e2e', () => {
+  for (const f of SHARED) assert.deepEqual(scope([f]), { full: false, escape: true }, f);
+});
+
+test('a shop list counts as the escape rooms\' only when no other shop changed', () => {
+  const f = 'public/regions/another-seoul/stores.json', list = (...stores) => JSON.stringify({ region: 'x', stores });
+  const room = { id: 'a', escapeRoom: 'cheshire' }, shop = { id: 'b', at: [1, 2] };
+  assert.ok(onlyEscapeStores(list(room, shop), list({ ...room, at: [3, 4] }, shop)));
+  assert.ok(onlyEscapeStores(list(shop), list(room, shop)));
+  assert.ok(!onlyEscapeStores(list(room, shop), list(room, { ...shop, at: [1, 3] })));
+  assert.ok(!onlyEscapeStores(list(room, shop), list(room)));
+  assert.deepEqual(scope([f], new Set(), new Set([f])), { full: false, escape: true });
+  assert.equal(scope([f]).full, true);
+});
+
+test('anything else runs the whole suite', () => {
   assert.deepEqual(scope(['src/game/escape-study-ui.js', 'src/core/interior.js']), { full: true, escape: true });
-  for (const f of ['src/main.js', 'src/i18n/ko.js', 'package.json', '.github/workflows/ci.yml', 'scripts/ci-scope.mjs']) assert.deepEqual(scope([f]), { full: true, escape: false }, f);
+  for (const f of ['src/main.js', 'src/i18n/ko.js', 'package.json', '.github/workflows/ci.yml']) assert.deepEqual(scope([f]), { full: true, escape: false }, f);
   assert.equal(scope([]).full, true);
   assert.deepEqual(scope(['src/data/news.js']), { full: false, escape: false });
 });
