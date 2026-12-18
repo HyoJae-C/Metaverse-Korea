@@ -54,7 +54,7 @@ export function createUi(api) {
   let draft = null;
   function D() {
     const id = api.run()?.id || null;
-    if (!draft || draft.id !== id) draft = { id, small: false, smile1: false, smile2: false, demo: false, rabbit: false, hat: 0, told: false, crossing: 0 };
+    if (!draft || draft.id !== id) draft = { id, small: false, smile1: false, smile2: false, demo: false, rabbit: false, talk: 0, sleep: 0, told: false, crossing: 0 };
     return draft;
   }
   let sceneRun = null, turning = false, held = null;
@@ -229,14 +229,17 @@ export function createUi(api) {
     }
     if (dist(p, L.realCord) < reach && !b.carrying) spots.push([dist(p, L.realCord), { key: 'ch-cord', label: '🪢 ' + T('ui.pull'), run: () => pull(b) }]);
     spots.sort((x, y) => x[0] - y[0]);
-    return spots[0]?.[1] || api.inspect(p, (q) => ['rack', 'screen', 'curtain'].includes(q.id)) || (dist(p, L.hatter) < 2.6 ? { key: 'ch-hat', label: '🎩 ' + T('ui.talk'), run: () => hatSays(b) } : null);
+    return spots[0]?.[1] || api.inspect(p, (q) => ['rack', 'screen', 'curtain'].includes(q.id)) || (Math.min(dist(p, L.hatter), dist(p, L.hare)) < 2.6 ? { key: 'ch-hat', label: '🎩 ' + T('ui.talk'), run: () => hatSays(b) } : null);
   }
-  // The hatter's talk: one line at a time, round and round, as his tea is.
-  function hatSays(b) { b.nod(); sfx('pop'); caption('ui.hat' + (D().hat++ % 4 + 1), 5200, true); }
+  // The talk at the tea: the hatter and the hare by turns, round and round, as their tea is.
+  const TALK = ['hat1', 'hare1', 'hat2', 'hare2', 'hat3', 'hare3', 'hat4', 'hat5'];
+  function hatSays(b) { const k = TALK[D().talk++ % TALK.length]; if (k.startsWith('hare')) b.bob(); else b.nod(); sfx('pop'); caption('ui.' + k, 5200, true); }
+  function mouseSays(b) { b.wake(); sfx('pop'); caption('ui.mouse' + (D().sleep++ % 3 + 1), 5200, true); }
   function tableAction(p, b, L) {
     if (b.busy) return null;
     if (dist(p, L.tableTea) < 2.6) return { key: 'ch-eat', label: '🍘 ' + T('ui.eat'), run: eat };
     if (b.S.onTray) return Math.abs(p.z - L.cord.z) < 1.6 ? { key: 'ch-cord', label: '🪢 ' + T('ui.pull'), run: () => pull(b) } : null;
+    if (dist(p, L.mouse) < 2.5) return { key: 'ch-mouse', label: '🐭 ' + T('ui.wake'), run: () => mouseSays(b) };
     return api.inspect(p, (q) => q.id === 'smile2' && D().smile2 && b.S.bowl === 'cracked' && b.S.w < 0.05);
   }
   function secondVisit(b, again = false) {

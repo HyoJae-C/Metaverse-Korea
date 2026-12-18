@@ -36,7 +36,7 @@ export const CHESHIRE_LAYOUT = {
   shelfIn: { x: -4, z: 21.6 }, door: { x: 4.5, z: 19.6 }, shelfTea: { x: -6.2, z: 20.8 },
   partyIn: { x: -1.6, z: -3.9 }, tableIn: { x: 0.6, z: TZ + 17.6 }, tableTea: { x: 3.9, z: TZ + 11 },
   cord: { x: 0, z: TZ }, bowl: { x: 6 / SCALE, z: RZ + 2.9 / SCALE }, realCord: { x: 0, z: RZ + 0.3 }, realTea: { x: -11 / SCALE, z: RZ + 3.9 / SCALE },
-  hatter: { x: 11 / SCALE, z: RZ - 9.2 / SCALE },
+  hatter: { x: 11 / SCALE, z: RZ - 9.2 / SCALE }, hare: { x: -6 / SCALE, z: RZ - 9.6 / SCALE }, mouse: { x: 4.7, z: TZ + 6.9 },
   rack: { x: -5.3, z: -5 }, basin: { x: 3.6, z: -2.2 },
   props: [
     { id: 'board', x: -5.6, z: 62 }, { id: 'menu', x: 5.6, z: 64.4 }, { id: 'shoes', x: -4.6, z: 57.2 },
@@ -163,7 +163,9 @@ function makeCat() {
 // The white rabbit, three quarters of a metre to the tips of its ears, on its
 // hind legs: a navy vest with a red edge, and a watch on a chain. Always late.
 // It moves as the cat does (runCat): 'walk' is a hop, 'up' a look at the watch.
-function makeRabbit() {
+// The March hare is made the same way: brown, a wisp of straw on its head, a
+// mustard vest, and a teacup for the watch ('tea': it drinks).
+function makeRabbit({ fur = '#fbf8f2', vest = '#2f4468', trim = C.red, hare = false } = {}) {
   const root = new THREE.Group(), tilt = new THREE.Group(), mats = {};
   root.add(tilt);
   const m = (color) => (mats[color] ||= new THREE.MeshLambertMaterial({ color, transparent: true }));
@@ -176,11 +178,11 @@ function makeRabbit() {
     parent.add(q);
     return q;
   };
-  const fur = '#fbf8f2', pink = '#eeb0ae', vest = '#2f4468';
+  const pink = hare ? '#d99a86' : '#eeb0ae';
   put(ball, fur, 0, 0.2, 0, tilt, [0.105, 0.12, 0.1]);
   put(new THREE.CylinderGeometry(0.094, 0.126, 0.17, 18), vest, 0, 0.25, 0, tilt);
-  put(new THREE.TorusGeometry(0.125, 0.009, 6, 22).rotateX(Math.PI / 2), C.red, 0, 0.168, 0, tilt);
-  put(new THREE.BoxGeometry(0.014, 0.15, 0.012), C.red, 0, 0.25, 0.113, tilt, null, [-0.18, 0, 0]);
+  put(new THREE.TorusGeometry(0.125, 0.009, 6, 22).rotateX(Math.PI / 2), trim, 0, 0.168, 0, tilt);
+  put(new THREE.BoxGeometry(0.014, 0.15, 0.012), trim, 0, 0.25, 0.113, tilt, null, [-0.18, 0, 0]);
   for (const y of [0.22, 0.28]) put(ball, C.brass, 0.026, y, 0.12 - (y - 0.22) * 0.2, tilt, [0.009, 0.009, 0.006]);
   put(ball, fur, 0, 0.17, -0.11, tilt, [0.045, 0.045, 0.045]);
   const head = new THREE.Group();
@@ -203,8 +205,11 @@ function makeRabbit() {
   const legs = [-1, 1].map((s) => limb(s * 0.056, 0.13, 0, 0.11, 0.034, true)), arms = [-1, 1].map((s) => limb(s * 0.108, 0.31, 0.01, 0.12, 0.022));
   const watch = new THREE.Group();
   watch.position.set(0, -0.135, 0.02);
-  put(new THREE.CylinderGeometry(0.04, 0.04, 0.014, 20), C.brass, 0, 0, 0, watch); put(new THREE.CylinderGeometry(0.032, 0.032, 0.016, 20), C.white, 0, -0.001, 0, watch);
-  put(new THREE.BoxGeometry(0.004, 0.004, 0.024), C.black, 0, -0.01, 0.008, watch); put(new THREE.BoxGeometry(0.018, 0.004, 0.004), C.black, 0.007, -0.01, 0, watch);
+  if (hare) {
+    put(new THREE.CylinderGeometry(0.045, 0.028, 0.055, 16), C.white, 0, -0.02, 0.03, watch, null, [Math.PI / 2, 0, 0]); put(new THREE.CylinderGeometry(0.04, 0.04, 0.004, 16), C.tea, 0, -0.02, 0.056, watch, null, [Math.PI / 2, 0, 0]);
+    for (let i = 0; i < 7; i++) put(new THREE.CylinderGeometry(0.004, 0.004, 0.13, 5), C.straw, (i - 3) * 0.012, 0.1, 0.02, head, null, [0.5 + (i % 3) * 0.2, 0, (i - 3) * 0.32]);
+  } else { put(new THREE.CylinderGeometry(0.04, 0.04, 0.014, 20), C.brass, 0, 0, 0, watch); put(new THREE.CylinderGeometry(0.032, 0.032, 0.016, 20), C.white, 0, -0.001, 0, watch);
+  put(new THREE.BoxGeometry(0.004, 0.004, 0.024), C.black, 0, -0.01, 0.008, watch); put(new THREE.BoxGeometry(0.018, 0.004, 0.004), C.black, 0.007, -0.01, 0, watch); }
   arms[1].add(watch);
   let t = 0, hop = 0;
   return {
@@ -212,20 +217,72 @@ function makeRabbit() {
     fade(o) { for (const x of Object.values(mats)) { x.opacity = o; x.depthWrite = o > 0.6; } root.visible = o > 0.01; },
     pose(dt, how) {
       t += dt;
-      const k = Math.min(1, dt * 12), run = how === 'walk' || how === 'leap', up = how === 'up';
+      const k = Math.min(1, dt * 12), run = how === 'walk' || how === 'leap', up = how === 'up', sip = how === 'tea' ? Math.max(0, Math.sin(t * 0.8)) : 0;
       hop = run ? hop + dt * 10 : 0;
       const air = run ? Math.abs(Math.sin(hop)) : 0, glance = up && Math.sin(t * 2.6) > 0; // (at the watch, at the clock, at the watch)
       tilt.position.y += (air * 0.13 - tilt.position.y) * Math.min(1, dt * 20);
       tilt.rotation.x += ((run ? 0.3 - air * 0.16 : 0) - tilt.rotation.x) * k;
-      head.rotation.x += ((up ? (glance ? -0.42 : 0.36) : run ? -0.22 : 0) - head.rotation.x) * k;
+      head.rotation.x += ((up ? (glance ? -0.42 : 0.36) : run ? -0.22 : sip * -0.14) - head.rotation.x) * k;
       head.rotation.y += ((up && !glance ? -0.3 : 0) - head.rotation.y) * k;
       legs.forEach((g) => { g.rotation.x += ((run ? 0.9 - air * 1.7 : 0) - g.rotation.x) * k; });
       arms[0].rotation.x += ((run ? -0.9 + air : 0.1) - arms[0].rotation.x) * k;
-      arms[1].rotation.x += ((up ? -1.65 + Math.sin(t * 16) * 0.05 : run ? -1.1 : -0.2) - arms[1].rotation.x) * k;
-      arms[1].rotation.z += ((up ? -0.5 : 0) - arms[1].rotation.z) * k;
+      arms[1].rotation.x += ((up ? -1.65 + Math.sin(t * 16) * 0.05 : run ? -1.1 : how === 'tea' ? -1.2 - sip * 0.75 : -0.2) - arms[1].rotation.x) * k;
+      arms[1].rotation.z += ((up ? -0.5 : sip * -0.55) - arms[1].rotation.z) * k;
       ears.forEach((e, i) => { e.rotation.x += ((run ? -0.75 + air * 0.4 : Math.sin(t * 3 + i * 2) * 0.06) - e.rotation.x) * k; });
     },
   };
+}
+
+// The dormouse, asleep in a teacup with its chin on the rim: as large as a
+// small body, so the two can talk. It opens its eyes a moment when spoken to.
+function makeDormouse() {
+  const root = new THREE.Group(), body = new THREE.Group(), L = (color) => new THREE.MeshLambertMaterial({ color, side: THREE.DoubleSide });
+  const ball = new THREE.SphereGeometry(1, 18, 12), fur = L('#c08c5a'), cream = L('#f0dcc0'), dark = L('#2a1c16'), pink = L('#dca08e'), cup = L(C.celadon);
+  const put = (geo, mat, x, y, z, parent, s, r) => { const q = new THREE.Mesh(geo, mat); q.position.set(x, y, z); if (s) q.scale.set(...s); if (r) q.rotation.set(...r); parent.add(q); return q; };
+  put(new THREE.LatheGeometry([[0, 0.12], [0.5, 0.12], [0.5, 0], [0.62, 0], [0.64, 0.12], [0.98, 0.6], [1.08, 1.1], [1.0, 1.1], [0.9, 0.64], [0, 0.24]].map(([x, y]) => new THREE.Vector2(x, y)), 28), cup, 0, 0, 0, root);
+  put(ball, fur, 0, 0.78, -0.1, body, [0.72, 0.62, 0.66]);
+  const head = new THREE.Group();
+  head.position.set(0, 1.42, 0.5); body.add(head);
+  put(ball, fur, 0, 0, 0, head, [0.5, 0.43, 0.47]); put(ball, cream, 0, -0.13, 0.28, head, [0.27, 0.2, 0.24]); put(ball, pink, 0, -0.04, 0.52, head, [0.06, 0.045, 0.04]);
+  const shut = [], wide = [];
+  for (const s of [-1, 1]) {
+    put(ball, fur, s * 0.36, 0.34, -0.06, head, [0.2, 0.22, 0.07]); put(ball, pink, s * 0.36, 0.34, 0.0, head, [0.13, 0.15, 0.04]);
+    shut.push(put(new THREE.TorusGeometry(0.085, 0.017, 6, 12, Math.PI), dark, s * 0.2, 0.07, 0.425, head, null, [0, s * 0.42, Math.PI]));
+    wide.push(put(ball, dark, s * 0.2, 0.06, 0.41, head, [0.075, 0.1, 0.05]));
+    put(ball, cream, s * 0.42, 1.12, 0.92, body, [0.15, 0.1, 0.16]);
+    for (const k of [-1, 1]) put(new THREE.CylinderGeometry(0.008, 0.008, 0.42, 4), dark, s * 0.36, -0.1 + k * 0.05, 0.42, head, null, [0, 0, Math.PI / 2 + s * k * 0.14]);
+  }
+  root.add(body);
+  let t = 0, awake = 0;
+  return {
+    root,
+    wake() { awake = 3.2; },
+    tick(dt) {
+      t += dt; awake = Math.max(0, awake - dt);
+      const up = awake > 0;
+      for (const m of shut) m.visible = !up;
+      for (const m of wide) m.visible = up;
+      body.scale.set(1, 1 + Math.sin(t * 1.5) * 0.02, 1);
+      head.rotation.x += ((up ? -0.12 : 0.24 + Math.sin(t * 1.5) * 0.05) - head.rotation.x) * Math.min(1, dt * 5);
+      head.rotation.z += ((up ? 0 : 0.2) - head.rotation.z) * Math.min(1, dt * 5);
+    },
+  };
+}
+
+// The hatter's watch: it tells the day of the month, and nothing else.
+function makeDayWatch() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const g = c.getContext('2d');
+  g.fillStyle = '#fbf6ea'; g.fillRect(0, 0, 128, 128);
+  g.fillStyle = '#231b17'; g.font = 'bold 72px serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(new Date().getDate()), 64, 70);
+  const face = new THREE.CanvasTexture(c);
+  face.colorSpace = THREE.SRGBColorSpace;
+  const root = new THREE.Group(), brass = new THREE.MeshLambertMaterial({ color: C.brass });
+  const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.95, 0.22, 28).rotateX(Math.PI / 2), brass), dial = new THREE.Mesh(new THREE.CircleGeometry(0.82, 28), new THREE.MeshBasicMaterial({ map: face })), ring = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.05, 8, 16), brass);
+  dial.position.z = 0.12; ring.position.y = 1.12;
+  root.add(rim, dial, ring);
+  return root;
 }
 
 // The hatter, one of our own people: a seller of gats (the horsehair hats)
@@ -361,6 +418,7 @@ function longTable(root, floorY) {
   b.add(new THREE.CylinderGeometry(0.12, 0.09, 6.2, 8).rotateZ(Math.PI / 2), C.brass, -12.6, 0.13, -3.3); b.add(new THREE.SphereGeometry(0.62, 16, 10), C.brass, -16.1, 0.16, -3.3, { sy: 0.22, sx: 1.35 });
   // The hatter's stool, his tea and the pot he never puts down for long.
   b.add(new THREE.CylinderGeometry(1.5, 1.7, 2.9, 20), C.wood, 11, floorY + 1.45, -9.4); b.add(new THREE.CylinderGeometry(1.62, 1.62, 0.22, 20), C.red, 11, floorY + 2.95, -9.4);
+  b.add(new THREE.CylinderGeometry(1.4, 1.6, 3.1, 20), C.wood, -6, floorY + 1.55, -9.6); b.add(new THREE.CylinderGeometry(1.5, 1.5, 0.2, 20), C.navy, -6, floorY + 3.1, -9.6); // (the hare's)
   b.add(new THREE.CylinderGeometry(0.62, 0.4, 0.72, 20, 1, true), C.celadon, 9.6, 0.38, -4.6); b.add(new THREE.CylinderGeometry(0.58, 0.58, 0.02, 20), C.tea, 9.6, 0.62, -4.6, { basic: true });
   b.add(new THREE.SphereGeometry(0.95, 20, 14), C.white, 12.6, 0.72, -4.7, { sy: 0.8 }); b.add(new THREE.SphereGeometry(0.16, 10, 8), C.navy, 12.6, 1.55, -4.7); b.add(new THREE.CylinderGeometry(0.1, 0.2, 1.0, 10), C.white, 11.55, 0.95, -4.7, { rz: 0.8 }); b.add(new THREE.TorusGeometry(0.42, 0.09, 8, 18), C.white, 13.6, 0.8, -4.7);
   // On the second table: a lamp under a paper shade, and the painted screen, folded.
@@ -620,7 +678,7 @@ export function buildEscapeCheshire(store, ROOM, EXIT) {
     [[-2.2, -5.0], [-1.0, -4.9], [0.1, -8.4], [2.6, -8.1], [-1.9, -8.1]].forEach(([x, z], i) => b.add(new THREE.CylinderGeometry(0.34, 0.36, 0.12, 20), [C.red, C.navy, C.green, '#b98a3a', '#7d5a75'][i], x, 0.06, z));
     for (let i = 0; i < 4; i++) { const a = i % 2 ? 0.7 : -0.7; b.box(0.5, 1.7, 0.04, 3.0 + i * 0.36, 0.87, -11.3, C.woodDark, { ry: a }); b.box(0.42, 1.5, 0.05, 3.0 + i * 0.36, 0.9, -11.29, C.paper, { ry: a }); } block(3.6, -11.3, 1.9, 0.5);
     for (let i = 0; i < 5; i++) b.box(0.3, 2.2, 0.06, -4.0 + i * 0.3, 1.1, -11.6 + (i % 2) * 0.05, i % 2 ? '#6c3a3a' : '#7d4545');
-    block(L.hatter.x, L.hatter.z - 0.05, 0.55, 0.6);
+    block(L.hatter.x, L.hatter.z - 0.05, 0.55, 0.6); block(L.hare.x, L.hare.z - 0.05, 0.5, 0.6);
     lantern(b, -HW + 0.22, -8.6); lantern(b, HW - 0.22, -8.6); lantern(b, HW - 0.22, -3.4);
     b.flush(party);
   }
@@ -648,6 +706,7 @@ export function buildEscapeCheshire(store, ROOM, EXIT) {
       block(s * (gx + side / 2), TZ, side, TRAY.gap * 2 - 0.5); // (the gap, either side of the tray)
     }
     block(2.9, TZ - 8.9, 1.6, 1.6); block(-4.1, TZ - 15.5, 1.6, 1.6); block(2.4, TZ - 19, 1, 6); block(-2.6, TZ - 19, 1, 1); // the post, the lamp, the screen
+    block(L.mouse.x, L.mouse.z, 1.9, 1.9);
     block(4.2, TZ + 11.9, 2, 2); block(4.4, TZ + 9.7, 1.1, 1.1); // the plate, the tea
   }
 
@@ -678,7 +737,16 @@ export function buildEscapeCheshire(store, ROOM, EXIT) {
   rabT.fade(0); rabB.fade(0);
   const hatters = { party: makeHatter(), table: makeHatter() };
   small.add(hatters.party.root); big.add(hatters.table.root);
-  let runT = null, runB = null, runR = null, demoRun = false, nod = 0;
+  // (in the table's own metres, for each size of table: the hare on its stool, the dormouse, the watch)
+  const guests = Object.fromEntries([['party', small], ['table', big]].map(([id, to]) => {
+    const hare = makeRabbit({ fur: '#a9794c', vest: '#c99a2e', trim: C.green, hare: true }), mouse = makeDormouse(), day = makeDayWatch();
+    hare.root.scale.setScalar(12); hare.root.position.set(-6, -RY * SCALE + 3.2, -9.6);
+    mouse.root.position.set(-6.9, 0.04, 4.7); mouse.root.rotation.y = -Math.PI / 2 - 0.35;
+    day.position.set(8.1, 0.95, -3.7); day.rotation.y = -0.75; day.rotation.x = -0.08;
+    to.add(hare.root, mouse.root, day);
+    return [id, { hare, mouse }];
+  }));
+  let runT = null, runB = null, runR = null, demoRun = false, nod = 0, bob = 0;
   const held = new THREE.Group(); // what I carry, before me
   scene.add(held);
   const holding = { id: null };
@@ -747,6 +815,12 @@ export function buildEscapeCheshire(store, ROOM, EXIT) {
       nod = Math.max(0, nod - dt);
       hat.root.rotation.x = Math.sin(nod * 9) * 0.035 * Math.min(1, nod);
       hat.animate(dt, 0, true);
+      const { hare, mouse } = guests[zone], turnTo = Math.max(-0.9, Math.min(0.9, Math.atan2(lx + 6, lz + 9.6)));
+      bob = Math.max(0, bob - dt);
+      hare.pose(dt, 'tea');
+      hare.root.rotation.y += (turnTo - hare.root.rotation.y) * Math.min(1, dt * 2.6);
+      hare.root.position.y = -RY * SCALE + 3.2 + Math.abs(Math.sin(bob * 7)) * 0.5 * Math.min(1, bob);
+      mouse.tick(dt);
     }
   }
   function teaTick(dt, pos) {
@@ -840,7 +914,7 @@ export function buildEscapeCheshire(store, ROOM, EXIT) {
     tick,
     escape: {
       layout: L, S, reset, carry, pour, smileAt, catTea, catTable, catEnd, rabbitTea, rabbitEnd,
-      nod() { nod = 2.4; }, get rabbitOn() { return !!runR && !runR.over; },
+      nod() { nod = 2.4; }, bob() { bob = 1.8; }, wake() { guests.table.mouse.wake(); }, get rabbitOn() { return !!runR && !runR.over; },
       set(next) { Object.assign(S, next); },
       follow(root) { who = root; },
       get zone() { return zone; }, get carrying() { return holding.id; }, get busy() { return demoRun; }, get catOn() { return (!!runT && !runT.over) || (!!runB && !runB.over); }, get dragged() { return dragged; },

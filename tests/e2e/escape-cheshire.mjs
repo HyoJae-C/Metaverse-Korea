@@ -146,6 +146,9 @@ try {
   await page.waitForFunction(() => !__mk.escape.ui.scene.busy, null, { timeout: 30000 });
   await shot('table-after', 300);
 
+  step = 'the dormouse';
+  await at(L.mouse.x - 2.1, L.mouse.z, W('wake'));
+  await shot('mouse', 900);
   step = 'the cracked bowl';
   const upTray = async () => {
     await page.evaluate((z) => __mk.goto(0, z, Math.PI), L.cord.z + 8.6);
@@ -166,6 +169,8 @@ try {
   await shot('party', 1300);
   await at(L.hatter.x + 0.5, L.hatter.z + 2.2, W('talk'));
   await shot('hatter', 900);
+  await page.evaluate(() => __mk.act());
+  await shot('hare', 700);
   await at(L.rack.x + 1.1, L.rack.z, '🔍');
   await shot('rack', 1200);
   await page.click('.esc-panel button[data-bowl="brass"]');
