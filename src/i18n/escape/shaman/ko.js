@@ -185,10 +185,10 @@ export default {
   "escape.shaman.tabletBoard": "위패가 '화'라고 쓰인 점괘판으로 봉해져 있다. 그림 카드 한 묶음. 자개장에 낡은 옥편이 있다.",
   "escape.shaman.tabletFree": "위패의 봉인이 떨어졌다. 이름 자리는 아직 비어 있다.",
   "escape.shaman.okpyeon": "낡은 옥편에서 뜯긴 한 쪽: 부수와 조각마다 뜻과, 그것이 들어가는 글자.",
-  "escape.shaman.bokPaper": "원 가운데 빈 소지 한 장과 먹 블록 상자. 종이는 '복' 자를 기다린다.",
-  "escape.shaman.bokHow": "블록을 끌어 올려 칸에 놓아(눌러서 고르고 칸을 눌러도 돼). 한 번 더 누르면 돌아가고, 판 위 블록을 누르면 내려와. 검은 칸은 이미 먹이 묻은 칸이야.",
+  "escape.shaman.bokPaper": "원 가운데 빈 소지 한 장과 동물 조각 상자: 뱀, 용, 토끼, 양 떼. 종이는 '복' 자를 기다린다.",
+  "escape.shaman.bokHow": "동물을 끌어 올려 칸에 놓아(눌러서 고르고 칸을 눌러도 돼). 한 번 더 누르면 돌아가고, 판 위 동물을 누르면 내려와. 검은 칸은 이미 먹이 묻은 칸이야. 틀려도 획 위에 놓인 동물은 남아.",
   "escape.shaman.bokGo": "소지에 찍기",
-  "escape.shaman.bokWrong": "먹이 번졌다: 그 글자가 아니야. 새 종이까지 20초 기다려.",
+  "escape.shaman.bokWrong": "그 글자가 아니야. 획 위에 놓인 동물은 남았어. 새 종이까지 20초 기다려.",
   "escape.shaman.bokDone": "종이에 글자가 찍혔다. 원 위에 서.",
   "escape.shaman.bokNoRoom": "거기엔 안 들어가.",
 };

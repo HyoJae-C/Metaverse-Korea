@@ -185,10 +185,10 @@ export default {
   "escape.shaman.tabletBoard": "Bài vị bị niêm bằng bảng quẻ ghi 화, kèm một xấp bài hình. Tủ khảm xà cừ có một cuốn tự điển bộ thủ cũ.",
   "escape.shaman.tabletFree": "Niêm phong rơi khỏi bài vị. Chỗ ghi tên vẫn trống.",
   "escape.shaman.okpyeon": "Một trang xé từ cuốn tự điển bộ thủ cũ (tiếng Hàn): mỗi bộ phận, nghĩa của nó và chữ có nó.",
-  "escape.shaman.bokPaper": "Giữa vòng tròn: một tờ giấy trắng để đốt và hộp khối mực. Tờ giấy chờ chữ 복.",
-  "escape.shaman.bokHow": "Kéo khối lên lưới (hoặc chạm chọn rồi chạm ô). Chạm lần nữa để xoay; chạm khối trên lưới để lấy lại. Ô đen đã có mực.",
+  "escape.shaman.bokPaper": "Một tờ sớ trắng giữa vòng tròn và hộp quân hình con vật: rắn, rồng, thỏ, đàn cừu. Tờ giấy chờ chữ 복.",
+  "escape.shaman.bokHow": "Kéo con vật lên các ô (hoặc chạm nó rồi chạm ô). Chạm lần nữa để xoay; chạm con trên giấy để lấy lại. Ô đen đã có mực. Nếu sai, những con nằm trên nét chữ vẫn ở lại.",
   "escape.shaman.bokGo": "In lên giấy",
-  "escape.shaman.bokWrong": "Mực nhòe: không phải chữ đó. Chờ 20 giây để có tờ mới.",
+  "escape.shaman.bokWrong": "Không phải chữ đó. Những con nằm trên nét vẫn ở lại; 20 giây nữa có giấy mới.",
   "escape.shaman.bokDone": "Chữ đã in lên giấy. Đứng lên vòng tròn.",
   "escape.shaman.bokNoRoom": "Không vừa chỗ đó.",
 };

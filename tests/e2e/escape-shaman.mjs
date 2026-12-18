@@ -246,9 +246,9 @@ try {
   await shot('candles');
   await open();
   await page.waitForFunction(() => __mk.escape.state.run.clue?.born?.lit, null, { timeout: 5000 });
-  // Board 복 on the paper: the ink blocks, each turned upright, set where 福's strokes go.
+  // Board 복 on the paper: the animals, each turned upright, set where 福's strokes go.
   await look('circle');
-  const AT = [[0, 0], [0, 2], [3, 3], [1, 5], [5, 5], [0, 6], [6, 6], [8, 0], [8, 2], [8, 6]];
+  const AT = [[2, 0], [0, 2], [3, 3], [1, 5], [5, 6], [8, 0], [9, 2], [8, 6]]; // (the right rabbit a row low: the side strokes have leeway)
   for (const [i, [x, y]] of AT.entries()) {
     const piece = () => page.locator(`.esc-panel .shm-piece[data-piece="${i}"]`);
     await piece().click();

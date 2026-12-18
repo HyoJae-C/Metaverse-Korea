@@ -185,10 +185,10 @@ export default {
   "escape.shaman.tabletBoard": "The tablet is sealed by a fortune board marked 화, with a bundle of picture cards. The mother-of-pearl cabinet holds an old book of radicals.",
   "escape.shaman.tabletFree": "The seal fell from the tablet. Its name is still empty.",
   "escape.shaman.okpyeon": "A page torn from an old book of radicals (in Korean): each part, what it means, and characters it is in.",
-  "escape.shaman.bokPaper": "In the middle of the circle: a blank sheet for burning, and a box of ink blocks. The paper waits for the word marked 복.",
-  "escape.shaman.bokHow": "Drag a block up onto the grid (or tap it, then tap a cell). Tap a block again to turn it; tap a block on the grid to take it back. The black cells are already inked.",
+  "escape.shaman.bokPaper": "A blank prayer paper in the circle and a box of animal pieces: snakes, a dragon, rabbits, sheep. The paper waits for the character 복.",
+  "escape.shaman.bokHow": "Drag an animal up onto the squares (or tap it, then a square). Tap it again to turn it; tap one on the paper to take it back. Black squares already hold ink. After a wrong try, the ones lying on a stroke stay.",
   "escape.shaman.bokGo": "Stamp the paper",
-  "escape.shaman.bokWrong": "The ink runs: not the word. Wait 20 seconds for a fresh sheet.",
+  "escape.shaman.bokWrong": "That is not the character. Those on a stroke stay; new paper in 20 seconds.",
   "escape.shaman.bokDone": "The word is on the paper. Step on the circle.",
   "escape.shaman.bokNoRoom": "It does not fit there.",
 };

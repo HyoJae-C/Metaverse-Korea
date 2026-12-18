@@ -185,10 +185,10 @@ export default {
   "escape.shaman.tabletBoard": "Papan nama arwah disegel papan ramalan bertanda 화, dengan seikat kartu. Lemari mutiara menyimpan kamus radikal tua.",
   "escape.shaman.tabletFree": "Segel jatuh dari papan nama. Namanya masih kosong.",
   "escape.shaman.okpyeon": "Selembar dari kamus radikal tua (bahasa Korea): tiap bagian, maknanya, dan aksara yang memuatnya.",
-  "escape.shaman.bokPaper": "Di tengah lingkaran: selembar kertas kosong untuk dibakar dan sekotak balok tinta. Kertas menunggu kata 복.",
-  "escape.shaman.bokHow": "Seret balok ke kisi (atau ketuk lalu ketuk sel). Ketuk lagi untuk memutar; ketuk balok di kisi untuk mengambilnya. Sel hitam sudah bertinta.",
+  "escape.shaman.bokPaper": "Selembar kertas doa kosong di lingkaran dan sekotak keping hewan: ular, naga, kelinci, domba. Kertas menunggu aksara 복.",
+  "escape.shaman.bokHow": "Seret hewan ke kotak (atau ketuk hewan, lalu kotak). Ketuk lagi untuk memutar; ketuk yang di kertas untuk mengambilnya kembali. Kotak hitam sudah bertinta. Jika salah, yang berada di atas goresan tetap tinggal.",
   "escape.shaman.bokGo": "Cap ke kertas",
-  "escape.shaman.bokWrong": "Tinta luntur: bukan kata itu. Tunggu 20 detik untuk kertas baru.",
+  "escape.shaman.bokWrong": "Bukan aksara itu. Yang di atas goresan tetap; kertas baru dalam 20 detik.",
   "escape.shaman.bokDone": "Kata sudah di kertas. Berdirilah di lingkaran.",
   "escape.shaman.bokNoRoom": "Tidak muat di situ.",
 };

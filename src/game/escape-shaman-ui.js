@@ -7,7 +7,8 @@
 // diary) is in Korean and Hanja on purpose: the room is for players who read
 // them (Yozi 2026-12-11). Buttons, hints and the story are translated
 // (escape.shaman.* in src/i18n).
-import { DAYS, NUMS, ANIMALS, BRANCHES, STEMS, FIVE, SLOTS, CHARM_PROPS, MOVE_PROPS, SHOE_SPOTS, BOARDS, BOK, compose, jamo } from '../core/escape-shaman-rules.js';
+import { animal } from './escape-shaman-animals.js';
+import { DAYS, NUMS, ANIMALS, BRANCHES, STEMS, FIVE, SLOTS, CHARM_PROPS, MOVE_PROPS, SHOE_SPOTS, BOARDS, BOK, bokOnStroke, compose, jamo } from '../core/escape-shaman-rules.js';
 import { FLAG_HEX } from '../core/escape-shaman.js';
 import { MODELS } from './escape-shaman-closeup.js';
 import { CARD_ART } from './escape-shaman-cards.js';
@@ -101,15 +102,15 @@ const STYLE = `
 .shm-grid { position: relative; display: grid; grid-template-columns: repeat(15, 1fr); width: min(100%, 360px); aspect-ratio: 15 / 11; background: #f4ead2; border: 3px solid #2a1712; touch-action: none; }
 .shm-grid i { border: 1px solid rgba(138, 118, 80, .45); }
 .shm-grid i.ink { background: #1f1a17; }
-.shm-grid i.on { background: #b3261e; }
-.shm-grid i.on.ink { background: #1f1a17; box-shadow: inset 0 0 0 3px #b3261e; }
+.shm-grid i.on { background: rgba(179, 38, 30, .16); }
+.shm-grid i.on.ink { background: #1f1a17; }
+.shm-grid svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .shm-grid i.hot { background: rgba(179, 38, 30, .35); }
 .shm-tray { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; align-items: center; padding: 10px; margin: 6px 0; border-radius: 10px; background: #2a1f17; touch-action: none; }
-.shm-piece { display: grid; gap: 1px; padding: 4px; border-radius: 6px; cursor: grab; touch-action: none; }
+.shm-piece { padding: 4px; border-radius: 6px; background: #f4ead2; cursor: grab; touch-action: none; }
+.shm-piece svg { display: block; pointer-events: none; }
 .shm-piece.sel { outline: 3px solid #e9c75a; }
 .shm-piece.gone { display: none; }
-.shm-piece u { width: 12px; height: 12px; background: #b3261e; border: 1px solid #5a1410; }
-.shm-piece s { width: 12px; height: 12px; }
 .shm-ghost { position: fixed; z-index: 60; pointer-events: none; opacity: .85; }
 .shm-scare { position: fixed; inset: 0; z-index: 50; background: #000; display: grid; place-items: center; pointer-events: none; animation: shm-scare 1.6s forwards; }
 .shm-scare canvas { width: min(70vw, 360px); height: auto; }
@@ -502,8 +503,12 @@ export function createUi(api) {
   // Board 복: ink blocks dragged up onto the grid (or tapped, then a cell tapped); a tap turns a block.
   const line = (n, v) => Array.from({ length: n }, (_, i) => (v ? [0, i] : [i, 0]));
   const frame = (w, h, mx, my) => { const o = []; for (let x = 0; x < w; x++) for (let y = 0; y < h; y++) if (!x || !y || x === w - 1 || y === h - 1 || x === mx || y === my) o.push([x, y]); return o; };
-  const PIECES = [line(7), line(7), line(8, true), [[0, 0]], [[0, 0]], line(2, true), line(2, true), line(7), frame(7, 3), frame(7, 5, 3, 2),
-    frame(5, 5, -1, 2), [[1, 0], [0, 1], [1, 1], [2, 1], [1, 2]], line(9), [[0, 0], [1, 0], [2, 0], [2, 1], [2, 2]], [...frame(4, 7, -1, 2), [1, 4], [2, 4]]]; // (the last five are decoys: 日 十 a long bar ㄱ 目)
+  const PIECES = [line(3), line(7), line(8, true), line(2, true), line(2, true), line(7), frame(5, 3), frame(7, 5, 3, 2),
+    frame(7, 3), frame(5, 5, -1, 2), [[1, 0], [0, 1], [1, 1], [2, 1], [1, 2]], line(9), [[0, 0], [1, 0], [2, 0], [2, 1], [2, 2]], [[0, 0]], line(5)]; // (the last seven are decoys: a wide 口, 日, 十, a long bar, ㄱ, a dot, a bar of five)
+  // Each piece is an animal of the twelve (game/escape-shaman-animals.js); the frames are flocks of sheep.
+  const KIND = ['snake', 'snake', 'dragon', 'rabbit', 'rabbit', 'snake', 'pen', 'pen', 'pen', 'pen', 'rooster', 'snake', 'monkey', 'mouse', 'snake'];
+  const HUE = ['#7a9a2e', '#4f8a3c', '#2f6fa8', '', '', '#3c7a6a', '', '', '', '', '', '#8a5a3c', '#9a6a34', '', '#5a7a8a'];
+  const PX = 16; // (a cell of a piece in the tray)
   const turn = (cells, r) => {
     let c = cells;
     for (let i = 0; i < r; i++) c = c.map(([x, y]) => [-y, x]);
@@ -528,6 +533,7 @@ export function createUi(api) {
       };
       grid.append(c);
     }
+    grid.insertAdjacentHTML('beforeend', `<svg viewBox="0 0 ${BOK.w} ${BOK.h}">${Object.entries(B.at).map(([i, at]) => animal(KIND[i], HUE[i], cellsOf(+i, at))).join('')}</svg>`);
     const cellAt = (cx, cy) => {
       const r = grid.getBoundingClientRect();
       return [Math.floor(((cx - r.left) / r.width) * BOK.w), Math.floor(((cy - r.top) / r.height) * BOK.h)];
@@ -539,14 +545,12 @@ export function createUi(api) {
       const d = el('div', 'shm-piece' + (B.sel === i ? ' sel' : '') + (B.at[i] ? ' gone' : ''));
       d.dataset.piece = i;
       d.dataset.rot = B.rot[i];
-      d.style.gridTemplateColumns = `repeat(${w}, 12px)`;
-      const set = new Set(cells.map(([x, y]) => x + ',' + y));
-      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) d.append(el(set.has(x + ',' + y) ? 'u' : 's'));
+      d.innerHTML = `<svg viewBox="0 0 ${w} ${h}" width="${w * PX}" height="${h * PX}">${animal(KIND[i], HUE[i], cells)}</svg>`;
       // A tap turns it (and picks it); a drag carries it onto the grid.
       d.onpointerdown = (e) => {
         e.preventDefault();
         const r0 = d.getBoundingClientRect();
-        const grab = [Math.floor((e.clientX - r0.left - 4) / 13), Math.floor((e.clientY - r0.top - 4) / 13)];
+        const grab = [Math.floor((e.clientX - r0.left - 4) / PX), Math.floor((e.clientY - r0.top - 4) / PX)];
         let ghost = null;
         const move = (m) => {
           if (!ghost && Math.hypot(m.clientX - e.clientX, m.clientY - e.clientY) < 8) return;
@@ -572,7 +576,10 @@ export function createUi(api) {
     const go = button('primary', T('bokGo'), async () => {
       const d = await act('bok', { cells: [...owner.keys()] });
       if (d?.error === 'wait') api.toast('⏳ ' + T('boardWait'));
-      else if (d?.wrong) { api.toast('🌀 ' + T('bokWrong')); B.at = {}; }
+      else if (d?.wrong) { // (pieces lying on a stroke stay; the rest go back to the box)
+        for (const [i, at] of Object.entries(B.at)) if (!bokOnStroke(cellsOf(+i, at).map(([x, y]) => x + ',' + y))) delete B.at[i];
+        api.toast('🌀 ' + T('bokWrong'));
+      }
       else if (d?.got) { api.game.sfx?.reveal?.(); api.toast('📜 ' + T('bokDone')); }
       api.redraw();
     });

@@ -185,10 +185,10 @@ export default {
   "escape.shaman.tabletBoard": "La tablilla está sellada por un tablero marcado 화, con un mazo de cartas. El mueble de nácar guarda un viejo diccionario de radicales.",
   "escape.shaman.tabletFree": "El sello cayó de la tablilla. El nombre sigue en blanco.",
   "escape.shaman.okpyeon": "Una página de un viejo diccionario de radicales (en coreano): cada parte, su significado y caracteres que la llevan.",
-  "escape.shaman.bokPaper": "En medio del círculo: una hoja en blanco para quemar y una caja de bloques de tinta. El papel espera la palabra 복.",
-  "escape.shaman.bokHow": "Arrastra un bloque a la cuadrícula (o tócalo y luego una casilla). Tócalo otra vez para girarlo; toca uno de la cuadrícula para quitarlo. Las casillas negras ya tienen tinta.",
+  "escape.shaman.bokPaper": "Un papel de plegaria en blanco en el círculo y una caja de animales: serpientes, un dragón, conejos, ovejas. El papel espera el carácter 복.",
+  "escape.shaman.bokHow": "Arrastra un animal a las casillas (o tócalo y luego una casilla). Tócalo otra vez para girarlo; toca uno del papel para retirarlo. Las casillas negras ya tienen tinta. Si fallas, los que están sobre un trazo se quedan.",
   "escape.shaman.bokGo": "Estampar el papel",
-  "escape.shaman.bokWrong": "La tinta se corre: no es la palabra. Espera 20 segundos por otra hoja.",
+  "escape.shaman.bokWrong": "Ese no es el carácter. Los que están sobre un trazo se quedan; papel nuevo en 20 segundos.",
   "escape.shaman.bokDone": "La palabra está en el papel. Pisa el círculo.",
   "escape.shaman.bokNoRoom": "No cabe ahí.",
 };

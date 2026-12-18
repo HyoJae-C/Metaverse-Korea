@@ -72,18 +72,34 @@ export const BOARDS = {
 };
 export const BOARD_LOCK_MS = 20000;
 // Board 복: a 15 × 11 grid; 福 is these cells ("x,y"), six of them inked from the start.
+// 福 in its real proportions (Yozi 2026-12-18: "the equal lengths are wrong"): 礻 = a short top
+// stroke, a long one, the stem and a short stroke on each side; 畐 = 一 over a narrow 口 over a wide 田.
+// The two side strokes may sit a little higher or lower (Yozi: "more leeway up and down"):
+// two cells, one above the other, anywhere in rows 4…8 of their column.
 export const BOK = (() => {
   const c = new Set();
   const add = (x, y) => c.add(x + ',' + y);
-  for (let x = 0; x <= 6; x++) { add(x, 0); add(x, 2); } // 示: two strokes of seven
+  for (let x = 2; x <= 4; x++) add(x, 0); // 示: the short stroke
+  for (let x = 0; x <= 6; x++) add(x, 2); // the long one
   for (let y = 3; y <= 10; y++) add(3, y); // its stem
-  [[1, 5], [0, 6], [0, 7], [5, 5], [6, 6], [6, 7]].forEach(([x, y]) => add(x, y)); // its feet
-  for (let x = 8; x < 15; x++) { add(x, 0); add(x, 2); add(x, 4); add(x, 6); add(x, 8); add(x, 10); } // 一, 口, 田
-  add(8, 3); add(14, 3);
+  [[1, 5], [1, 6], [5, 5], [5, 6]].forEach(([x, y]) => add(x, y)); // its side strokes (where they sit best)
+  for (let x = 8; x < 15; x++) for (const y of [0, 6, 8, 10]) add(x, y); // 一 and 田's three bars
+  for (let x = 9; x <= 13; x++) { add(x, 2); add(x, 4); } // 口, narrower
+  add(9, 3); add(13, 3);
   for (let y = 6; y <= 10; y++) { add(8, y); add(11, y); add(14, y); }
-  return { w: 15, h: 11, cells: [...c], inked: ['2,0', '6,7', '8,0', '14,4', '8,10', '14,6'] };
+  return { w: 15, h: 11, cells: [...c], inked: ['3,0', '0,2', '3,10', '8,0', '13,4', '8,10', '14,6'], side: { cols: [1, 5], from: 4, to: 8 } };
 })();
-const cellKey = (a) => (Array.isArray(a) ? [...new Set(a.map(String))].sort().join(';') : '');
+const bokSide = (k) => { const [x, y] = String(k).split(',').map(Number); return BOK.side.cols.includes(x) && y >= BOK.side.from && y <= BOK.side.to; };
+// A piece may stay on the paper after a wrong try when every cell of it lies on a stroke.
+export const bokOnStroke = (cells) => { const at = new Set(BOK.cells); return cells.every((k) => at.has(String(k)) || bokSide(k)); };
+// Is this 福? Everything but the side strokes exactly; each side stroke two cells, touching, in its column.
+export const bokRight = (cells) => {
+  if (!Array.isArray(cells)) return false;
+  const all = [...new Set(cells.map(String))];
+  const rest = (a) => a.filter((k) => !bokSide(k)).sort().join(';');
+  const side = (x) => { const ys = all.filter((k) => bokSide(k) && k.startsWith(x + ',')).map((k) => +k.split(',')[1]).sort((p, q) => p - q); return ys.length === 2 && ys[1] === ys[0] + 1; };
+  return rest(all) === rest(BOK.cells) && BOK.side.cols.every(side);
+};
 export const MOVE_PROPS = ['incense', 'fruit', 'riceCakes', 'gong', 'knives', 'drum', 'janggu', 'hanji', 'radio', 'candleBox', 'bowl', 'mat'];
 export const SHOE_SPOTS = ['step0', 'step1', 'step2', 'step3', 'step4', 'step5'];
 // Names made only of easy Hanja, each with its riddle (game/escape-shaman-ui.js has the words).
@@ -268,7 +284,7 @@ export function act(p, { done, extra = {}, now = Date.now() }, what, arg = {}) {
       if (!ready(done, 9) || !extra.lit || (extra.used || {}).bok) return stage;
       if (!Array.isArray(arg.cells) || arg.cells.length > BOK.w * BOK.h) return null;
       if (now < (extra.boardUntil || 0)) return { status: 'wait', wait_ms: extra.boardUntil - now };
-      return cellKey(arg.cells) === cellKey(BOK.cells)
+      return bokRight(arg.cells)
         ? { extra: { ...extra, used: { ...(extra.used || {}), bok: true } }, got: true }
         : { right: false, wrong: true, extra: { ...extra, boardUntil: now + BOARD_LOCK_MS }, wait_ms: BOARD_LOCK_MS };
     }
