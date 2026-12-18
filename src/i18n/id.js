@@ -1181,6 +1181,7 @@ export const ID = {
   "sqtree.reportWho": "Yang mana? Yang terdekat lebih dulu.",
   "sqtree.noOthers": "Belum ada hiasan orang lain di dekatmu.",
   "report.back": "Kembali",
+  "board.rules": "Dilarang menulis soal diskriminasi, agama, atau politik. Tulisan seperti itu bisa dihapus tanpa pemberitahuan, dan penulisnya bisa mendapat peringatan atau pembatasan.",
   "sqtree.missing": "Pohonnya masih disiapkan. Datang lagi nanti!",
   "sqtree.local": "Belum terhubung ke server: hiasanmu hanya tersimpan di perangkat ini.",
   "sqtree.count": "{n} hiasan di pohon",

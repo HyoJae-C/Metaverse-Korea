@@ -1187,6 +1187,7 @@ export const KO = {
   "sqtree.reportWho": "어떤 장식인가요? 가까운 것부터 보여요.",
   "sqtree.noOthers": "근처에 다른 사람 장식이 아직 없어요.",
   "report.back": "뒤로",
+  "board.rules": "차별·종교·정치 글은 올리지 마세요. 이런 글은 알림 없이 삭제되고, 경고나 이용 제한을 받을 수 있어요.",
   "sqtree.missing": "트리를 아직 준비하고 있어요. 곧 다시 와요!",
   "sqtree.local": "아직 서버에 연결되지 않아서 장식은 이 기기에만 남아요.",
   "sqtree.count": "트리에 장식 {n}개",

@@ -1701,6 +1701,7 @@ body:has(#gym-panel:not([hidden])) :is(#notice-pin, #action-btn, #action-menu) {
 .board-panel .wallet-title { padding-right: 36px; }
 .board-panel .fine { margin: 0; text-align: left; }
 .board-warn { color: #b0642a; }
+.board-rules { margin: 6px 0 0; padding: 6px 10px; border-radius: 10px; background: #fff1e6; color: #a2401f; font-weight: 700; text-align: left; }
 .board-reply { margin-top: 6px; padding: 8px 10px; border-radius: 12px; background: #eef4ff; border-left: 3px solid #2f6fde; }
 .board-reply .board-body { margin: 4px 0 0; }
 .board-form { display: grid; gap: 6px; }

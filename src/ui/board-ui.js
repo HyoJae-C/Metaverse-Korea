@@ -73,6 +73,8 @@ export class BoardUI {
     x.onclick = () => this.close();
     const title = el('strong', 'wallet-title', (this.board === 'ask' ? '📮 ' : '📋 ') + L(BOARD_TEXT[this.board]));
     const notes = [el('p', 'fine', L(this.board === 'ask' ? BOARD_TEXT.askNote : BOARD_TEXT.freeNote))];
+    // The free board's rules, shown every time above the writing box.
+    if (this.board === 'free') notes.push(el('p', 'fine board-rules', '⚠️ ' + t('board.rules')));
     if (!st.shared) notes.push(el('p', 'fine board-warn', L(BOARD_TEXT.local)));
     const parts = [x, title, ...notes];
     if (st.missing || this.posts?.error === 'missing') {

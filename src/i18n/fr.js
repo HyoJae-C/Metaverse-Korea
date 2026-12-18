@@ -1181,6 +1181,7 @@ export const FR = {
   "sqtree.reportWho": "Laquelle ? Les plus proches d'abord.",
   "sqtree.noOthers": "Pas encore de décorations d'autres joueurs près de toi.",
   "report.back": "Retour",
+  "board.rules": "Pas de discrimination, de religion ni de politique. Ces messages peuvent être supprimés sans préavis, et leur auteur peut recevoir un avertissement ou une restriction.",
   "sqtree.missing": "Le sapin est encore en préparation. Reviens bientôt !",
   "sqtree.local": "Pas encore connecté au serveur : ta décoration reste sur cet appareil.",
   "sqtree.count": "{n} décorations sur le sapin",

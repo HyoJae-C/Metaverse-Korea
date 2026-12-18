@@ -1180,6 +1180,7 @@ export const ES = {
   "sqtree.reportWho": "¿Cuál? Los más cercanos primero.",
   "sqtree.noOthers": "Todavía no hay adornos de otras personas cerca.",
   "report.back": "Volver",
+  "board.rules": "Nada de discriminación, religión ni política. Esas publicaciones pueden borrarse sin aviso, y su autor puede recibir una advertencia o una restricción.",
   "sqtree.missing": "El árbol aún se está preparando. ¡Vuelve pronto!",
   "sqtree.local": "Aún sin conexión con el servidor: tu adorno se queda en este dispositivo.",
   "sqtree.count": "{n} adornos en el árbol",
