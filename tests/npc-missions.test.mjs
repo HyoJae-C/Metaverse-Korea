@@ -17,7 +17,7 @@ const R = new URL('../public/regions/another-seoul/', import.meta.url);
 const json = (f) => JSON.parse(readFileSync(new URL(f, R), 'utf8'));
 const zones = json('zones.json').zones;
 const stores = [...json('stores.json').stores, ...(json('homes.json').homes || [])];
-const npcList = zones.flatMap((z) => Array.from({ length: PER_ZONE }, (_, k) => ({ name: npcName(z.npc, k), zone: z })));
+const npcList = zones.flatMap((z) => Array.from({ length: z.npcs ?? PER_ZONE }, (_, k) => ({ name: npcName(z.npc, k), zone: z })));
 const pool = { npcs: npcList.map((n) => n.name), stores: stores.filter((s) => s.category !== 'home') };
 
 test('every passer-by name is one person, with a romanization', () => {
@@ -26,6 +26,20 @@ test('every passer-by name is one person, with a romanization', () => {
   for (const n of NAMES) assert.ok(NAME_ROMAN[n], `${n} has a romanization`);
   // The first zones keep the names they always had.
   assert.deepEqual([npcName('A', 0), npcName('A', 1), npcName('D', 0), npcName('F', 1)], ['민지', '지훈', '지아', '시우']);
+});
+
+test('every zone\'s passers-by have something of their own to say', async () => {
+  const { ZONE_LINES } = await import('../src/data/npc-lines.js');
+  for (const z of zones) {
+    const lines = ZONE_LINES[z.id];
+    assert.ok(lines?.length >= 2, `zone ${z.id} (${z.name.en}) has lines in data/npc-lines.js`);
+    for (const l of lines) {
+      assert.equal(l.length, 3, `${z.id}: [Korean, romanization, English]`);
+      assert.match(l[0], /[가-힣]/, `${z.id}: Korean first`);
+      assert.match(l[1], /^[\x20-\x7e]+$/, `${z.id}: "${l[1]}" is plain Latin letters`);
+    }
+  }
+  for (const id of Object.keys(ZONE_LINES)) assert.ok(zones.some((z) => z.id === id), `${id} in data/npc-lines.js is a zone`);
 });
 
 test('zone names never repeat and don\'t depend on the order of zones.json', () => {
