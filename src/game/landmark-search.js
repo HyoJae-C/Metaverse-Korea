@@ -62,6 +62,10 @@ export const LANDMARK_SEARCH = [
   { type: 'seedshop', icon: '🌰', go: [2.1, 0], // in front of its counter
     name: { en: 'Dongdaemun Seed Shop', ko: '동대문 종묘상', ja: '東大門 種苗店', zh: '东大门种苗店' },
     also: ['Seed Shop', 'Seeds', '종묘상', '씨앗', '씨앗 가게', '種', '种子'] },
+  // Modu Archery Field in Ttukseom Han River Park: just behind its shooting line.
+  { type: 'recurve', icon: '🎯', go: [-2.5, -0.4],
+    name: { en: 'Modu Archery Field (Ttukseom)', ko: '모두 양궁장 (뚝섬)', ja: 'モドゥアーチェリー場（トゥクソム）', zh: '模度射箭场（纛岛）' },
+    also: ['Archery', 'Olympic archery', 'Recurve', '양궁', '양궁장', '활쏘기', 'アーチェリー', '射箭'] },
 ];
 
 const norm = (v) => String(v ?? '').normalize('NFKC').toLocaleLowerCase().replace(/[\s\-_'·.()（）]+/g, '');

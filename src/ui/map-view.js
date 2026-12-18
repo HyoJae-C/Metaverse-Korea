@@ -115,7 +115,7 @@ const overlaps = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h
 // Labels that would cover another label or a marker are left out; each label
 // tries below its marker first, then right, above and left. `taken` holds the
 // boxes already in use ({ x, y, w, h }) and grows as labels are placed.
-const PARK_ICON = { flowergarden: '🌷', hill: '🍦', greenhouse: '🦋', rosegarden: '🌹', skatepark: '🛹', bongeunsa: '🪷', farm: '🌱', seedshop: '🌰' };
+const PARK_ICON = { flowergarden: '🌷', hill: '🍦', greenhouse: '🦋', rosegarden: '🌹', skatepark: '🛹', bongeunsa: '🪷', farm: '🌱', seedshop: '🌰', recurve: '🎯' };
 // Places you come back to every day show their name from further out than a park's corners do (Yozi 2026-11-21).
 const FAR_LABEL = new Set(['farm', 'seedshop']);
 export function placeLabel(taken, { sx, sy, w, h, gap }, bounds) {
