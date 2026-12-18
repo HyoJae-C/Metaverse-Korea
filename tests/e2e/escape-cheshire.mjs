@@ -58,6 +58,8 @@ try {
   await page.evaluate(() => document.querySelector('.esc-brief')?.click());
   await shot('tea2');
 
+  step = 'dressed for the game';
+  await page.waitForFunction(() => __mk.look().model === 'dress-teahouse' && __mk.look().dye === 'team-yellow', null, { timeout: 5000 });
   step = 'the chair is asked for';
   await at(L.chair.x + 0.9, L.chair.z + 0.4, '🪑');
   await page.waitForFunction(() => __mk.escape.ui.scene.S.held, null, { timeout: 4000 });
@@ -189,8 +191,11 @@ try {
   await walk('ArrowUp', () => __mk.escape.state.run?.state === 'clear', 10000);
   await page.waitForFunction(() => __mk.escape.state.run?.state === 'clear', null, { timeout: 4000 });
   await shot('finale', 4200);
+  if (await page.evaluate(() => __mk.look().model !== 'dress-teahouse')) throw new Error('undressed before the ending');
   await page.waitForFunction(() => __mk.escape.splash === 'end', null, { timeout: 20000 });
   await shot('end', 1500);
+  step = 'my own clothes again';
+  await page.waitForFunction(() => __mk.look().model !== 'dress-teahouse' && __mk.look().dye !== 'team-yellow', null, { timeout: 5000 });
   step = 'again';
   await page.click('.esc-splash button');
   await at(L.desk.x - 2.4, L.desk.z, '🗝️');

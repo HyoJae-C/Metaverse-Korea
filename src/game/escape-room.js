@@ -391,7 +391,7 @@ export function createEscapeRoom(game) {
   function drawHud() {
     const on = playing();
     tune(on);
-    costume(on);
+    costume(on || !!X?.dressed?.(run())); // (dressed: still worn in the ending's scene)
     hud.hidden = !on;
     masterBtn.hidden = !on || !game.isOp?.();
     if (!on) return;
@@ -1201,7 +1201,7 @@ export function createEscapeRoom(game) {
   };
   function finale() {
     close();
-    if (X) { if (X.finale) X.finale(() => { if (inside() && run()?.state === 'clear') showResult(); }); else showResult(); return; }
+    if (X) { if (X.finale) X.finale(() => { costume(false); if (inside() && run()?.state === 'clear') showResult(); }); else showResult(); return; }
     game.sfx?.door?.();
     game.toast('🚪 ' + t('escape.wayOut'));
     leaving = setTimeout(walkOut, 30000);

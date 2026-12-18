@@ -12,7 +12,7 @@ import { SKATE_LIFT, RIDE_CLEAR } from './rides.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { PACK } from '../data/characters/index.js';
-import { PALETTES, PANTS_CUT, LOAFERS, accessory, shapeOf } from '../data/appearance.js';
+import { PALETTES, dyeColor, PANTS_CUT, LOAFERS, accessory, shapeOf } from '../data/appearance.js';
 import { buildBlush, buildGlow, buildHair, buildLips, jawMove, isScalpHair, EYE_TRANSFORM, NOSE_TRANSFORM } from './hair-styles.js';
 import { buildOutfit } from './outfit-mesh.js';
 import { addSkirt, printMaterial } from './skirt-mesh.js';
@@ -296,7 +296,7 @@ const dyed = new Map();
 export const DYE_SIZE = 256; // px, the longer side of a dyed colour atlas
 function dyedMaterial(id, src, look) {
   const A = PACK.atlas;
-  const paint = [['hair', PALETTES.dye[look.dye]], ['eyes', PALETTES.eyes[look.eyes]], ['skin', PALETTES.skin[look.tone]]]
+  const paint = [['hair', dyeColor(look.dye)], ['eyes', PALETTES.eyes[look.eyes]], ['skin', PALETTES.skin[look.tone]]]
     .filter(([cell, c]) => A?.[cell] && c != null);
   const shirtRule = PACK.models[id]?.shirt;
   const shirt = shirtRule && PALETTES.shirt[look.shirt];
@@ -568,7 +568,7 @@ const TUBE_SIT = { y: 0.3, z: 0.05 };
 // (the knee up through the front, the heel kicked up through the back), so
 // their leg bones keep only this much of the clip's turn away from rest:
 // shorter, closer steps, the narrower the skirt's hem the more.
-const SKIRT_STRIDE = { mini: 0.4, long: 0.3, chima: 0.3 };
+const SKIRT_STRIDE = { mini: 0.4, long: 0.3, chima: 0.3, midi: 0.35 };
 const SKIRT_LEGS = ['upperlegl', 'upperlegr', 'lowerlegl', 'lowerlegr'];
 // ...away from standing still: each leg bone's turn in the idle clip's first
 // frame (the rig's bind pose has the legs apart, so not that).

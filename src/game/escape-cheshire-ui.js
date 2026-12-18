@@ -10,6 +10,12 @@ import { cheshireModels } from './escape-cheshire-models.js';
 import { BOWLS } from '../core/escape-cheshire-rules.js';
 
 const BOWL_IDS = Object.keys(BOWLS);
+// Everyone wears the tea house's apron dress and the same bob; its
+// colour says who is who, in the order they came into the team (Yozi 2026-12-19).
+export const TEAM_LOOKS = ['team-yellow', 'team-green', 'team-pink', 'team-blue'].map((dye) => ({
+  model: 'dress-teahouse', hairStyle: 'bob', dye, shoes: null,
+  skirt: null, tee: null, head: null, neck: null, back: null, hand: null, hatPatch: null,
+}));
 // The change of size: the dark closes in a ring on me and opens again on a
 // place of another size. (A ring of shadow round a round hole.)
 const CSS = `
@@ -262,6 +268,8 @@ export function createUi(api) {
   };
 
   return {
+    dressed: (r) => r?.state === 'clear' && sceneRun === r.id, // (till the cat has said its word: finale)
+    wear: (r) => TEAM_LOOKS[(r?.me || 0) % TEAM_LOOKS.length],
     models: cheshireModels(io), tune, rush: { ...tune, id: 'escape-cheshire-rush', bpm: 120, melody: 0.46 },
     ownInspect: true,
     closeup(id) {

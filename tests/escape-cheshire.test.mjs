@@ -2,6 +2,8 @@
 // the way through, and every wrong way that must not work.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { TEAM_LOOKS } from '../src/game/escape-cheshire-ui.js';
+import { sanitizeLook, PALETTES } from '../src/data/appearance.js';
 import { rules, act, flow, angleOf, trayY, BOWLS, TRAY, POUR } from '../src/core/escape-cheshire-rules.js';
 import { LocalRoomEscape } from '../src/core/escape-rules.js';
 
@@ -62,4 +64,15 @@ test('played through, and no step can be skipped', async () => {
 
 test('a move of no name is refused', () => {
   assert.equal(act(rules.makePuzzle(), { done: 0, extra: {} }, 'fly'), null);
+});
+
+test('a team wears one dress and hair of four colours, in the order they came', () => {
+  assert.deepEqual(TEAM_LOOKS.map((l) => l.dye), ['team-yellow', 'team-green', 'team-pink', 'team-blue']);
+  for (const l of TEAM_LOOKS) { // (what the others are sent keeps it)
+    const s = sanitizeLook({ ...l });
+    assert.equal(s.model, 'dress-teahouse');
+    assert.equal(s.dye, l.dye);
+    assert.equal(s.hairStyle, 'bob');
+    assert.ok(!Object.hasOwn(PALETTES.dye, l.dye), 'the salon does not sell it');
+  }
 });
