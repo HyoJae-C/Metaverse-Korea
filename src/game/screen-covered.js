@@ -14,7 +14,9 @@
 //   if (covered(dt)) skip drawing;
 //   covered.sheet: a sheet (bag, MODUTALK) is up: don't walk.
 export const COVERS = '#book-panel.book-full:not([hidden]), .gallery-fps';
-export const SHEETS = '#bag-panel:not([hidden]), #style-panel:not([hidden]), #friends-panel.phone-look:not([hidden])';
+// The notebook's books fill the screen too (Yozi 2026-12-16).
+export const BOOKS = ['fishbook', 'stamp', 'dex', 'recipe', 'farmlog', 'escbook'].map((id) => `#${id}-panel:not([hidden])`).join(', ');
+export const SHEETS = '#bag-panel:not([hidden]), #style-panel:not([hidden]), #friends-panel.phone-look:not([hidden]), ' + BOOKS;
 
 export function createScreenCovered({ doc = globalThis.document, every = 0.25 } = {}) {
   let t = 0, on = false;

@@ -9,10 +9,12 @@ import { mergeStatic } from '../core/merge-static.js';
 import { lazyPanel } from '../core/lazy-panel.js';
 import { t } from '../core/i18n.js';
 import { won } from '../core/money.js';
-import { CROPS, barnCount, barnWorth, bedAct, bedState, cropById, cropDays, timeLeft } from '../core/farm.js';
+import { CROPS, barnCount, barnSplit, barnWorth, bedAct, bedState, cropById, cropDays, sellPrice, timeLeft } from '../core/farm.js';
+import { lendHeld } from '../core/held.js';
 import { BED, BED_SPOTS, FARM_HOUSE, STALL, STALL_STAND, bedNear, farmToLocal, farmToWorld } from '../core/farm-site.js';
 import { LocalFarm, SupabaseFarm, newRequestId } from '../core/farm-till.js';
 import { DEFAULT_LOOK } from '../data/appearance.js';
+import { did } from '../core/did.js';
 
 const STALL_NEAR = 3; // m from the stall's counter: its button
 const SHOW = 140; // m: the glasshouse is drawn
@@ -23,6 +25,65 @@ const FARMER_LINES = [
   ['오늘 딴 채소가 제일 맛있죠!', 'oneul ttan chaesoga jeil masitjyo!', 'farm.hi2'],
 ];
 const SOIL_TOP = 0.34;
+const RIDGES = [-0.36, 0.36]; // tilled soil: two raised rows (두둑), the plants sit on them
+const WEED_AT = [[0, -0.62], [0.04, 0.05], [-0.04, 0.7], [0.03, -0.3], [-0.03, 0.38]]; // weeds come up between the rows (5 shown at most)
+// The tools lent to your hand for a moment: a hoe (괭이), a watering can.
+// In the tool's own frame +y runs along the handle (or up the can) and +z
+// is where the blade (or the spout) faces; work() turns it in the world.
+// Sizes are /1.8: the hand scales what it holds up 1.8x.
+const H8 = 1 / 1.8;
+lendHeld('farm-hoe', (g) => {
+  const wood = new THREE.MeshLambertMaterial({ color: '#a8794e' }), iron = new THREE.MeshLambertMaterial({ color: '#6d7175' });
+  const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.02 * H8, 0.02 * H8, 1.1 * H8, 6), wood);
+  stick.position.y = 0.35 * H8;
+  const blade = new THREE.Mesh(new THREE.BoxGeometry(0.17 * H8, 0.22 * H8, 0.025 * H8), iron);
+  blade.position.set(0, 0.8 * H8, 0.1 * H8);
+  blade.rotation.x = -1.2;
+  g.add(stick, blade);
+});
+lendHeld('farm-can', (g) => {
+  const green = new THREE.MeshLambertMaterial({ color: '#3f9a5c' });
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.09 * H8, 0.1 * H8, 0.2 * H8, 10), green);
+  body.position.set(0, -0.12 * H8, 0.06 * H8);
+  const spout = new THREE.Mesh(new THREE.CylinderGeometry(0.014 * H8, 0.024 * H8, 0.3 * H8, 6), green);
+  spout.position.set(0, -0.06 * H8, 0.24 * H8);
+  spout.rotation.x = 1.1;
+  const rose = new THREE.Mesh(new THREE.CylinderGeometry(0.04 * H8, 0.024 * H8, 0.035 * H8, 8), green);
+  rose.position.set(0, 0.0, 0.37 * H8);
+  rose.rotation.x = 1.1;
+  const grip = new THREE.Mesh(new THREE.TorusGeometry(0.07 * H8, 0.014 * H8, 5, 10, Math.PI), green);
+  grip.position.set(0, -0.02 * H8, 0.04 * H8);
+  grip.rotation.y = Math.PI / 2;
+  g.add(body, spout, rose, grip);
+});
+// How you work a bed (bone offsets as core/dance-moves.js): t in seconds.
+const ease = (k) => k * k * (3 - 2 * k);
+const clamp01 = (k) => Math.max(0, Math.min(1, k));
+const crouch = (k, extra = {}) => ({ bob: -0.22 * k, spine: [0.45 * k, 0, 0], head: [0.2 * k, 0, 0], legL: [-1.0 * k, 0, 0], legR: [-1.0 * k, 0, 0], kneeL: [1.5 * k, 0, 0], kneeR: [1.5 * k, 0, 0], ...extra });
+const SWING = 0.7; // s: one stroke of the hoe; three strokes till a bed
+const strokeLift = (t) => { const ph = (Math.min(t, SWING * 3 - 0.01) % SWING) / SWING; return ph < 0.6 ? ease(ph / 0.6) : ph < 0.8 ? 1 - (ph - 0.6) / 0.2 : 0; };
+// tilt(t): how far the tool leans from straight up towards where you face
+// (radians; the hoe over the shoulder at -0.5, its blade in the soil at 1.8).
+const MOVES = {
+  till: { dur: SWING * 3 + 0.2, hits: [0, 1, 2].map((n) => n * SWING + 0.56), tilt: (t) => 1.8 - 2.3 * strokeLift(t), pose(t) {
+    const lift = strokeLift(t);
+    return { bob: -0.04, spine: [0.4 - 0.35 * lift, 0, 0], head: [0.15 - 0.25 * lift, 0, 0], armR: [-0.55 - 2.0 * lift, 0.12, 0], armL: [-0.55 - 2.0 * lift, -0.12, 0], foreR: [-0.35, 0, 0], foreL: [-0.35, 0, 0], kneeL: [0.25, 0, 0], kneeR: [0.25, 0, 0], legL: [-0.2, 0, 0] };
+  } },
+  weed: { dur: 1.9, hits: [0.75, 1.2], pose(t) {
+    const k = ease(clamp01(t / 0.35)) * (1 - ease(clamp01((t - 1.55) / 0.35)));
+    const yank = Math.max(Math.exp(-(((t - 0.8) / 0.09) ** 2)), Math.exp(-(((t - 1.25) / 0.09) ** 2)));
+    return crouch(k, { armR: [-0.9 * k + 0.6 * yank, 0.25, 0], armL: [-0.7 * k, -0.2, 0], foreR: [-0.5 - 0.6 * yank, 0, 0], foreL: [-0.4, 0, 0], spine: [0.45 * k - 0.15 * yank, 0, 0] });
+  } },
+  water: { dur: 1.9, hits: [0.5, 0.9, 1.3], tilt: (t) => 0.7 * ease(clamp01(t / 0.35)) * (1 - ease(clamp01((t - 1.5) / 0.3))) + Math.sin(t * 9) * 0.05, pose(t) {
+    const k = ease(clamp01(t / 0.3)) * (1 - ease(clamp01((t - 1.6) / 0.3))), tip = Math.sin(t * 9) * 0.08;
+    return { spine: [0.18 * k, 0, 0], head: [0.25 * k, 0, 0], armR: [-1.05 * k + tip, 0.15, 0], foreR: [-0.25 * k, 0, 0], armL: [-0.2, -0.1, 0] };
+  } },
+  pick: { dur: 1.5, hits: [0.85], pose(t) {
+    const k = ease(clamp01(t / 0.35)) * (1 - ease(clamp01((t - 0.75) / 0.25)));
+    const up = ease(clamp01((t - 0.8) / 0.3)) * (1 - ease(clamp01((t - 1.25) / 0.25)));
+    return { ...crouch(k), armR: [-0.9 * k - 2.3 * up, 0.3, 0], armL: [-0.9 * k - 2.3 * up, -0.3, 0], foreR: [-0.4 * k, 0, 0], foreL: [-0.4 * k, 0, 0] };
+  } },
+};
 const PLANTS = [[-0.36, -0.42], [0.36, -0.42], [-0.36, 0.42], [0.36, 0.42]]; // four in a bed
 // How each crop looks: its leaves (a squashed ball: half sizes when grown,
 // colour) and its fruit (when it shows, where, sizes, colour unripe → ripe).
@@ -180,7 +241,14 @@ export function createFarm(game) {
   const soil = new THREE.InstancedMesh(new THREE.BoxGeometry(BED.w, 0.04, BED.l), new THREE.MeshLambertMaterial({ color: '#ffffff' }), n);
   const leaves = new THREE.InstancedMesh(ball, new THREE.MeshLambertMaterial({ color: '#ffffff' }), n * PLANTS.length);
   const fruits = new THREE.InstancedMesh(ball, new THREE.MeshLambertMaterial({ color: '#ffffff' }), n * PLANTS.length);
-  for (const im of [soil, leaves, fruits]) { im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.frustumCulled = false; group.add(im); }
+  const ridges = new THREE.InstancedMesh(new THREE.BoxGeometry(0.3, 0.07, BED.l * 0.92), new THREE.MeshLambertMaterial({ color: '#ffffff' }), n * RIDGES.length);
+  const blade = (rz, ry) => new THREE.ConeGeometry(0.045, 0.32, 4).translate(0, 0.16, 0).rotateZ(rz).rotateY(ry);
+  const weeds = new THREE.InstancedMesh(mergeGeometries([blade(0.25, 0), blade(-0.3, 0.6), blade(0.1, 2.2), blade(-0.15, 4)]), new THREE.MeshLambertMaterial({ color: '#ffffff' }), n * WEED_AT.length);
+  for (const im of [soil, leaves, fruits, ridges, weeds]) { im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.frustumCulled = false; group.add(im); }
+  // Clods of earth and drops of water that fly while you work.
+  const BITS = 14, bits = new THREE.InstancedMesh(new THREE.BoxGeometry(0.05, 0.05, 0.05), new THREE.MeshLambertMaterial({ color: '#ffffff' }), BITS);
+  bits.instanceMatrix.setUsage(THREE.DynamicDrawUsage); bits.frustumCulled = false; bits.count = 0; group.add(bits);
+  const flying = []; // { x, y, z, vx, vy, vz, life, c }
   const TEX = { water: emojiTexture('💧'), pick: emojiTexture('🧺') };
   const marks = BED_SPOTS.map(([bx, bz]) => {
     const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: TEX.water, depthTest: false }));
@@ -193,6 +261,7 @@ export function createFarm(game) {
 
   // My farm as the keeper last said, and how far its clock is from mine.
   let beds = Array.from({ length: n }, () => null), barn = {}, seeds = {}, crops = null, skew = 0, known = false, problem = null;
+  let ploughed = new Set(), hands = false; // tilled empty beds; the server has the hoe and weeds (153)
   let busy = false, askedAt = -Infinity, drawn = '';
   const now = () => Date.now() + skew;
   const crop = (id) => { const c = cropById(id); return c && crops?.[id] ? { ...c, ...crops[id] } : c; };
@@ -214,21 +283,25 @@ export function createFarm(game) {
     skew = r.now - Date.now();
     beds = Array.from({ length: n }, (_, i) => r.beds[i] || null);
     barn = r.barn; seeds = r.seeds || {}; crops = r.crops;
+    hands = Array.isArray(r.soil); ploughed = new Set(r.soil || []);
     drawn = '';
     if (ui.open) ui.refresh();
   }
-  const whyNot = (e, v = {}) => t({ coins: 'farm.poor', price: 'farm.price', busy: 'farm.busy', missing: 'farm.missing', noseed: 'farm.noseed', late: 'farm.late', wet: 'farm.wetAlready', unripe: 'farm.unripe', none: 'farm.barnEmpty' }[e] || 'farm.network', v);
+  const whyNot = (e, v = {}) => t({ coins: 'farm.poor', price: 'farm.price', busy: 'farm.busy', missing: 'farm.missing', noseed: 'farm.noseed', late: 'farm.late', wet: 'farm.wetAlready', unripe: 'farm.unripe', none: 'farm.barnEmpty', done: 'farm.tillDone', noweeds: 'farm.noWeeds' }[e] || 'farm.network', v);
 
   // Draw the beds as they stand now (only when something changed).
   function draw() {
     const t0 = now();
     const states = beds.map((b) => bedState(b, t0));
-    const key = states.map((s, i) => (s.crop ? `${beds[i].crop}${s.stage[0]}${s.n}${Math.round(s.t * 40)}` : '-')).join('|');
+    const key = states.map((s, i) => (s.crop ? `${beds[i].crop}${s.stage[0]}${s.n}${Math.round(s.t * 40)}${s.tilled ? 't' : ''}${s.weeds}` : ploughed.has(i) || !hands ? '~' : '-')).join('|');
     if (key === drawn) return;
     drawn = key;
     states.forEach((s, i) => {
       const [bx, bz] = BED_SPOTS[i];
-      put(soil, i, bx, SOIL_TOP - 0.02, bz, 1, 1, 1, col.set(s.crop && s.stage === 'growing' ? '#4a3222' : '#6e4d35')); // (dark: watered today)
+      const tilled = s.crop ? s.tilled : ploughed.has(i) || !hands, hard = !s.crop && !tilled;
+      put(soil, i, bx, SOIL_TOP - 0.02, bz, 1, 1, 1, col.set(s.crop && s.stage === 'growing' ? '#4a3222' : hard ? '#9a7b5c' : '#6e4d35')); // (dark: watered today; pale: hard, not tilled)
+      RIDGES.forEach((rx, k) => { const j = i * RIDGES.length + k; if (tilled && hands) put(ridges, j, bx + rx, SOIL_TOP, bz, 1, 1, 1, col.set(s.crop && s.stage === 'growing' ? '#432d1f' : '#634330')); else put(ridges, j, bx, -5, bz, 0, 0, 0, col); });
+      WEED_AT.forEach(([wx, wz], k) => { const j = i * WEED_AT.length + k; if (k < s.weeds) put(weeds, j, bx + wx, SOIL_TOP, bz + wz, 1 + 0.2 * (k % 2), 1 - 0.15 * k, 1, col.set(k % 2 ? '#a5cf3c' : '#86b82e')); else put(weeds, j, bx, -5, bz, 0, 0, 0, col); });
       const look = s.crop && LOOKS[s.crop.id];
       PLANTS.forEach(([px, pz], k) => {
         const j = i * PLANTS.length + k;
@@ -241,12 +314,83 @@ export function createFarm(game) {
         put(fruits, j, bx + px + f.at[0], SOIL_TOP + Math.max(0.06, f.at[1] * gr), bz + pz + f.at[2], f.s[0] * fg, f.s[1] * fg, f.s[2] * fg, col);
       });
       const act = s.stage === 'thirsty' ? 'water' : s.stage === 'ripe' ? 'pick' : null;
-      marks[i].visible = !!act;
+      marks[i].visible = !!act && !working;
       if (act) marks[i].material.map = TEX[act];
     });
-    for (const im of [soil, leaves, fruits]) { im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; }
+    for (const im of [soil, leaves, fruits, ridges, weeds]) { im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; }
   }
+  let working = false;
   draw();
+
+  // ---------- Working a bed by hand ----------
+  // Play the move (with its tool in hand) while the keeper is asked; the
+  // answer shows when the move is done. Clods or drops fly at each hit.
+  function spray(i, kind) {
+    const [bx, bz] = BED_SPOTS[i], wet = kind === 'water';
+    for (let k = 0; k < (wet ? 4 : 5); k++) {
+      if (flying.length >= BITS) flying.shift();
+      const a = Math.random() * Math.PI * 2, sp = wet ? 0.3 : 0.6 + Math.random() * 0.6;
+      flying.push({ x: bx + (Math.random() - 0.5) * 0.6, y: wet ? 1.1 : SOIL_TOP + 0.05, z: bz + (Math.random() - 0.5) * 0.9, vx: Math.cos(a) * sp, vy: wet ? -0.5 : 1.6 + Math.random(), vz: Math.sin(a) * sp, life: wet ? 0.6 : 0.8,
+        c: wet ? '#8fd3f5' : kind === 'weed' ? '#6aa63a' : '#5a3c28' });
+    }
+  }
+  function stepBits(dt) {
+    if (!flying.length && !bits.count) return;
+    for (const b of flying) { b.life -= dt; b.vy -= 6 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; if (b.y < SOIL_TOP) { b.y = SOIL_TOP; b.vx = b.vz = 0; } }
+    for (let k = flying.length - 1; k >= 0; k--) if (flying[k].life <= 0) flying.splice(k, 1);
+    flying.forEach((b, k) => put(bits, k, b.x, b.y, b.z, 1, b.c === '#8fd3f5' ? 1.6 : 1, 1, col.set(b.c)));
+    bits.count = flying.length;
+    bits.instanceMatrix.needsUpdate = true; if (bits.instanceColor) bits.instanceColor.needsUpdate = true;
+  }
+  const TOOL = { till: 'farm-hoe', water: 'farm-can' };
+  // Lean the tool in the hand as the move says (the hand keeps held things
+  // upright to the body, core/character.js; userData.lean turns them from
+  // there): about the body's side axis, + towards where you face.
+  let swing = null;
+  const X = new THREE.Vector3(1, 0, 0);
+  function holdTool(dt) {
+    const obj = game.me?.heldObject;
+    if (!swing || !obj) return;
+    swing.t += dt;
+    (obj.userData.lean ||= new THREE.Quaternion()).setFromAxisAngle(X, swing.m.tilt(swing.t));
+  }
+  function work(i, kind, call) {
+    const m = MOVES[kind];
+    busy = working = true; drawn = '';
+    const root = game.me?.root, [wx, wz] = W(...BED_SPOTS[i]);
+    if (root) root.rotation.y = Math.atan2(wx - root.position.x, wz - root.position.z); // (face the bed)
+    game.hand?.(TOOL[kind] || null);
+    game.me?.playMoves?.(m.pose, m.dur);
+    swing = m.tilt ? { m, t: 0 } : null;
+    const ask0 = call();
+    const timers = m.hits.map((at) => setTimeout(() => {
+      spray(i, kind);
+      if (kind === 'water') game.sfx?.splash?.(0.15); else game.sfx?.tock?.(kind === 'till' ? 0.8 : 0.5, kind === 'till' ? 260 : 520);
+    }, at * 1000));
+    return Promise.all([ask0, new Promise((ok) => setTimeout(ok, m.dur * 1000))]).then(([r]) => {
+      timers.forEach(clearTimeout);
+      swing = null;
+      game.hand?.(null);
+      busy = working = false; drawn = '';
+      return r;
+    });
+  }
+  async function tillBed(i) {
+    if (busy) return;
+    const r = await work(i, 'till', () => store().till(i));
+    if (r.error && r.error !== 'done') { game.toast(whyNot(r.error)); ask(); return; }
+    ploughed.add(i); drawn = '';
+    did('till');
+    game.toast(t('farm.tilled'));
+  }
+  async function weedBed(i) {
+    if (busy) return;
+    const r = await work(i, 'weed', () => store().weed(i));
+    if (r.error) { game.toast(whyNot(r.error)); ask(); return; }
+    beds[i] = { ...beds[i], w: 0 }; drawn = '';
+    did('weed');
+    game.toast(t('farm.weeded', { n: r.pulled }));
+  }
 
   // ---------- What you do ----------
   const empties = () => beds.map((b, i) => (b ? -1 : i)).filter((i) => i >= 0);
@@ -265,11 +409,11 @@ export function createFarm(game) {
         const r = await store().plant({ requestId: newRequestId(), bed, crop: c.id, price: paid ? c.seed : 0 }, { k: 'ledger.farmSeed' });
         if (r.error) { err = r; if (r.error !== 'busy') break; continue; }
         if (r.seeds) seeds = r.seeds;
-        if (r.bed) { beds[bed] = r.bed; done++; }
+        if (r.bed) { beds[bed] = { tl: ploughed.has(bed) || !hands, w: 0, ...r.bed }; ploughed.delete(bed); done++; }
       }
       busy = false; drawn = '';
       game.refreshWallet();
-      if (done) { game.sfx?.pop?.(); game.me?.play?.('clap'); game.toast(t(done > 1 ? 'farm.plantedN' : 'farm.planted', { name: name(c), n: done, time: time(c.grow * 60e3) })); }
+      if (done) { did('plant'); game.sfx?.pop?.(); game.me?.play?.('clap'); game.toast(t(done > 1 ? 'farm.plantedN' : 'farm.planted', { name: name(c), n: done, time: time(c.grow * 60e3) })); }
       if (err) { game.toast(whyNot(err.error, { n: won(err.price ?? total) })); await ask(); }
       if (done) ui.close(); else ui.refresh();
     };
@@ -277,25 +421,23 @@ export function createFarm(game) {
   }
   async function water(i) {
     if (busy) return;
-    busy = true;
-    const r = await store().water(i);
-    busy = false;
+    const r = await work(i, 'water', () => store().water(i));
     if (r.error) { game.toast(whyNot(r.error)); ask(); return; }
     beds[i] = { ...beds[i], wet: r.wet, n: r.n }; drawn = '';
+    did('water');
     game.sfx?.pop?.();
     const need = bedState(beds[i], now()).need;
     game.toast(t(r.n >= need ? 'farm.wateredAll' : 'farm.watered', { n: r.n, all: need }));
   }
   async function pick(i) {
     if (busy) return;
-    busy = true;
-    const r = await store().pick(i);
-    busy = false;
+    const r = await work(i, 'pick', () => store().pick(i));
     if (r.error) { game.toast(whyNot(r.error)); ask(); return; }
     beds[i] = null; barn = r.barn; drawn = '';
+    did('harvest');
     game.sfx?.pop?.(); game.me?.play?.('clap');
     const c = crop(r.crop);
-    game.toast(t(r.fresh ? 'farm.pickedFresh' : 'farm.picked', { name: c ? name(c) : '', n: barnCount(barn) }));
+    game.toast(t(r.care ? 'farm.pickedCare' : r.fresh ? 'farm.pickedFresh' : 'farm.picked', { name: c ? name(c) : '', n: barnCount(barn) }));
     // The farmer's journal: a stamp for every kind you harvested yourself.
     if (c && game.journal?.add(c.id, r.fresh)) setTimeout(() => game.toast(t('farm.logNew', { name: name(c), k: game.journal.kinds, all: CROPS.length })), 2600);
     game.onJournal?.();
@@ -320,7 +462,7 @@ export function createFarm(game) {
     get busy() { return busy; }, get known() { return known; }, get problem() { return problem; }, get local() { return !store().shared; },
     get barn() { return barn; }, get coins() { return game.wallet.coins; }, get empty() { return empties().length; },
     crops: () => CROPS.map((c) => crop(c.id)), name, time, get seeds() { return seeds; }, days: cropDays,
-    worth: () => Object.entries(barn).reduce((s, [k, v]) => { const f = k.endsWith('+'), c = crop(f ? k.slice(0, -1) : k); return s + (c && v > 0 ? (f ? c.fresh : c.sell) * v : 0); }, 0) || barnWorth(barn),
+    worth: () => Object.entries(barn).reduce((s, [k, v]) => { const b = barnSplit(k), c = crop(b.id); return s + (c && v > 0 ? sellPrice(c, b.fresh, b.care) * v : 0); }, 0) || barnWorth(barn),
     plantOne: (bed, c) => plant([bed], c), plantAll: (c) => plant(empties(), c), sell,
   };
   const ui = lazyPanel(() => import('../ui/farm-ui.js').then(({ FarmUI }) => new FarmUI({ root: game.root, view })), { refresh: () => {} });
@@ -337,6 +479,8 @@ export function createFarm(game) {
       if (!close) { seen = false; return; }
       if (!seen || performance.now() - askedAt > ASK_EVERY) { seen = true; if (!busy) ask(); }
       if ((tick -= dt) <= 0) { tick = 1; draw(); }
+      stepBits(dt);
+      holdTool(dt);
       const bob = 1.45 + Math.sin(performance.now() / 300) * 0.06;
       for (const s of marks) if (s.visible) s.position.y = bob;
     },
@@ -353,11 +497,14 @@ export function createFarm(game) {
       if (i < 0) return null;
       if (problem === 'missing') return { key: 'farm-soon', label: '🌱 ' + t('farm.plant'), run: () => game.toast(t('farm.missing')) };
       if (!known) return null;
-      const s = bedState(beds[i], now()), a = bedAct(beds[i], now());
+      if (working) return { key: 'farm-busy:' + i, label: '…', run: () => {} };
+      const s = bedState(beds[i], now()), a = bedAct(beds[i], now(), ploughed.has(i) || !hands);
+      if (a === 'till') return { key: 'farm-till:' + i, label: '⛏️ ' + t('farm.till'), run: () => tillBed(i) };
+      if (a === 'weed') return { key: 'farm-weed:' + i, label: '🌿 ' + t('farm.weed', { n: s.weeds }), run: () => weedBed(i) };
       if (a === 'plant') return { key: 'farm-plant:' + i, label: '🌱 ' + t('farm.plant'), run: () => ui.showSeeds(i) };
       if (a === 'water') return { key: 'farm-water:' + i, label: `💧 ${t('farm.water')} ${s.n + 1}/${s.need}`, run: () => water(i) };
       if (a === 'pick') return { key: 'farm-pick:' + i, label: '🧺 ' + t('farm.pick', { name: name(s.crop) }), run: () => pick(i) };
-      return { key: 'farm-wait:' + i, label: `${s.crop.emoji} ${time(s.left)}`, run: () => game.toast(t(s.fresh ? 'farm.growingWet' : 'farm.growing', { name: name(s.crop), time: time(s.left), n: s.n, all: s.need })) };
+      return { key: 'farm-wait:' + i, label: `${s.crop.emoji} ${time(s.left)}`, run: () => game.toast(t(s.fresh ? 'farm.growingWet' : 'farm.growing', { name: name(s.crop), time: time(s.left), n: s.n, all: s.need }) + (hands ? ' ' + t(s.tilled ? 'farm.careOn' : 'farm.careOff') : '')) };
     },
   };
 }

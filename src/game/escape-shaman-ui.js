@@ -7,22 +7,16 @@
 // diary) is in Korean and Hanja on purpose: the room is for players who read
 // them (Yozi 2026-12-11). Buttons, hints and the story are translated
 // (escape.shaman.* in src/i18n).
-import { DAYS, NUMS, ANIMALS, BRANCHES, STEMS, FIVE, SLOTS, CHARM_PROPS, MOVE_PROPS, SHOE_SPOTS, FLAG_MS, compose, jamo } from '../core/escape-shaman-rules.js';
+import { DAYS, NUMS, ANIMALS, BRANCHES, STEMS, FIVE, SLOTS, CHARM_PROPS, MOVE_PROPS, SHOE_SPOTS, BOARDS, BOK, compose, jamo } from '../core/escape-shaman-rules.js';
 import { FLAG_HEX } from '../core/escape-shaman.js';
 import { MODELS } from './escape-shaman-closeup.js';
+import { CARD_ART } from './escape-shaman-cards.js';
 
 const ORD = ['첫째', '둘째', '셋째', '넷째'];
 const ANIMAL_KO = ['쥐', '소', '범', '토끼', '용', '뱀', '말', '양', '원숭이', '닭', '개', '돼지'];
 const ANIMAL_ICON = ['🐀', '🐂', '🐅', '🐇', '🐉', '🐍', '🐎', '🐐', '🐒', '🐓', '🐕', '🐖'];
 const COLOR_KO = { blue: '청', red: '적', yellow: '황', white: '백', black: '흑' };
 // The diary's riddles: each easy Hanja told in words, never named.
-const RIDDLE = {
-  明: '해와 달을 나란히 놓은 글자',
-  月: '보름마다 둥글어지는 것',
-  金: '쇠붙이, 그리고 한 주의 여섯째 날',
-  玉: '임금 왕(王)에 점 하나를 찍은 글자',
-  水: '흐르는 것, 그리고 한 주의 넷째 날',
-};
 const STORY_PAGE = '그날 밤 굿을 끝내지 못했다. 아이는 아직 마루 끝에 신을 벗어 두고 서 있다. 누가 그 아이 이름을 불러 줄까.';
 // The cycle of generation, one line each (the torn page of the book).
 const CYCLE = ['木生火', '火生土', '土生金', '金生水', '水生木'];
@@ -40,6 +34,9 @@ const STYLE = `
 .shm-cal b:first-child { color: #ff8a80; }
 .shm-cal span { padding: 5px 0; background: #efe6cf; color: #4a3520; border-radius: 4px; font-variant-numeric: tabular-nums; }
 .shm-note { display: inline-block; margin: 4px; padding: 8px 12px; background: #fff7d6; border-radius: 4px; box-shadow: 0 2px 0 rgba(0,0,0,.15); font-weight: 900; font-size: 18px; transform: rotate(-2deg); }
+.shm-gen { display: flex; gap: 5px; justify-content: center; margin: 8px 0; padding: 8px 6px; background: #4a5e7a; border-radius: 6px; }
+.shm-gen i { flex: 1 1 0; max-width: 84px; padding: 3px; border-radius: 4px; }
+.shm-gen svg { display: block; width: 100%; height: auto; border-radius: 2px; }
 .shm-note.off { background: #ddd; color: #888; font-weight: 600; font-size: 14px; }
 .shm-ring { position: relative; width: 230px; height: 230px; margin: 8px auto; border-radius: 50%; background: radial-gradient(circle closest-side, #efe6cf 93%, #4e351f 94%); }
 .shm-ring span { position: absolute; width: 44px; margin: -22px 0 0 -22px; text-align: center; font-size: 13px; line-height: 1.1; font-weight: 800; color: #4a3520; }
@@ -88,6 +85,32 @@ const STYLE = `
 .shm-candles { display: flex; justify-content: center; gap: 10px; margin: 10px 0; }
 .shm-candles button { width: 40px; height: 90px; border-radius: 6px 6px 3px 3px; border: 2px solid rgba(0,0,0,.2); position: relative; font: 900 14px serif; padding-top: 50px; }
 .shm-candles button.lit::before { content: ''; position: absolute; top: -18px; left: 50%; margin-left: -7px; width: 14px; height: 22px; border-radius: 50% 50% 40% 40%; background: radial-gradient(#fff6c8, #ffb347); }
+.shm-board { display: flex; justify-content: center; align-items: center; gap: 10px; margin: 8px 0; }
+.shm-board b { font: 900 34px serif; color: #e9c75a; text-shadow: 0 2px 0 #2a1712; }
+.shm-board button { width: 64px; height: 80px; border-radius: 8px; border: 3px dashed #c9b98a; background: #2a1f17; padding: 0; }
+.shm-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 72px)); gap: 6px; justify-content: center; margin: 6px 0; }
+.shm-card { aspect-ratio: 104 / 128; border-radius: 8px; border: 0; padding: 4px; background: linear-gradient(#8a3b32, #5a2420); box-shadow: 0 2px 0 #2a1712; touch-action: manipulation; }
+.shm-card i { display: grid; place-items: center; height: 100%; border-radius: 5px; border: 2px solid #e9c75a; background: radial-gradient(circle at 50% 40%, #fbf3df, #e8d9b5); }
+.shm-card svg { width: 88%; height: auto; }
+.shm-card .shm-pic { width: 100%; aspect-ratio: 240 / 228; background-size: 400% 400%; }
+.shm-card i:has(.shm-pic) { background: #f7ebce; }
+.shm-card.used { opacity: .3; }
+.shm-board .shm-card { width: 64px; height: 80px; border-style: solid; }
+.shm-bok { display: flex; flex-direction: column; gap: 4px; align-items: center; justify-content: center; margin: 6px 0; }
+.shm-bok > b { font: 900 34px serif; color: #e9c75a; text-shadow: 0 2px 0 #2a1712; }
+.shm-grid { position: relative; display: grid; grid-template-columns: repeat(15, 1fr); width: min(100%, 360px); aspect-ratio: 15 / 11; background: #f4ead2; border: 3px solid #2a1712; touch-action: none; }
+.shm-grid i { border: 1px solid rgba(138, 118, 80, .45); }
+.shm-grid i.ink { background: #1f1a17; }
+.shm-grid i.on { background: #b3261e; }
+.shm-grid i.on.ink { background: #1f1a17; box-shadow: inset 0 0 0 3px #b3261e; }
+.shm-grid i.hot { background: rgba(179, 38, 30, .35); }
+.shm-tray { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; align-items: center; padding: 10px; margin: 6px 0; border-radius: 10px; background: #2a1f17; touch-action: none; }
+.shm-piece { display: grid; gap: 1px; padding: 4px; border-radius: 6px; cursor: grab; touch-action: none; }
+.shm-piece.sel { outline: 3px solid #e9c75a; }
+.shm-piece.gone { display: none; }
+.shm-piece u { width: 12px; height: 12px; background: #b3261e; border: 1px solid #5a1410; }
+.shm-piece s { width: 12px; height: 12px; }
+.shm-ghost { position: fixed; z-index: 60; pointer-events: none; opacity: .85; }
 .shm-scare { position: fixed; inset: 0; z-index: 50; background: #000; display: grid; place-items: center; pointer-events: none; animation: shm-scare 1.6s forwards; }
 .shm-scare canvas { width: min(70vw, 360px); height: auto; }
 @keyframes shm-scare { 0% { opacity: 0; } 8% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; } }
@@ -120,7 +143,7 @@ export function createUi(api) {
   const T = (key, vars) => t('escape.shaman.' + key, vars);
   const row = (...kids) => { const d = el('div', 'esc-btns'); d.append(...kids); return d; };
   // What my hands are doing, kept while the panel is redrawn.
-  const local = { pull: [], turns: null, flag: null, counts: [], fanOpen: true, tile: null, blocks: [[null, null, null], [null, null, null]], candles: [], darkUntil: 0, scared: false, lastDone: -1, shoeAt: 0, gateAt: 0 };
+  const local = { pull: [], turns: null, flag: null, counts: [], call: [], called: false, fanOpen: true, tile: null, blocks: [[null, null, null], [null, null, null]], candles: [], board: { gil: [], hyung: [], hwa: [], bok: [] }, darkUntil: 0, scared: false, lastDone: -1, shoeAt: 0, gateAt: 0 };
   const act = async (what, arg) => { const d = await api.act(what, arg); api.redraw(); return d; };
 
   // --- What each thing shows --------------------------------------------------
@@ -134,7 +157,7 @@ export function createUi(api) {
   const notes = (c) => {
     const d = el('div');
     d.style.textAlign = 'center';
-    for (const n of c.notes) d.append(n ? el('span', 'shm-note', `${ORD[n.nth - 1]} ${DAYS[n.wd]}`) : el('span', 'shm-note off', T('notMine')));
+    for (const n of c.notes) d.append(el('span', 'shm-note', `${ORD[n.nth - 1]} ${DAYS[n.wd]}`));
     return d;
   };
   const ring = () => {
@@ -191,7 +214,7 @@ export function createUi(api) {
     return [hint('🧩 ' + T(done ? 'charmDone' : 'charmTurn')), g];
   }
   function compass(c) {
-    if (c.shrine?.north == null) return [hint('🧭 ' + T('notMineHere'))];
+    if (c.shrine?.north == null) return [];
     const p = el('div', 'shm-plan');
     p.append(el('div', 'door'));
     const n = el('div', 'needle');
@@ -199,20 +222,35 @@ export function createUi(api) {
     p.append(n);
     return [hint('🧭 ' + T('compassHow')), p];
   }
+  // The generals' painting: five panels, each general in his colour before his own sky or
+  // ground (Yozi 2026-12-14: characters that name the direction are "an instruction sheet"):
+  // a rooster and the rising sun (east), the sun at its highest over a short shadow (south),
+  // the sun going down under a thin moon (west), the Big Dipper (north), a crossroads seen
+  // from above (the middle). Nothing written.
+  const SKY = {
+    E: '<rect width="80" height="62" fill="#f6d9a8"/><circle cx="40" cy="50" r="15" fill="#f08a3a"/><g stroke="#f08a3a" stroke-width="2" stroke-linecap="round"><path d="M40 28V20M22 36l-6-6M58 36l6-6M15 50H8M65 50h7"/></g><path d="M0 62V48l18-14 14 12 12-16 18 18 18-10v24Z" fill="#6f8f5a"/><path d="M12 58q2-8 8-8l-2-4 4 2 1-4 2 4 4-1-3 4q5 3 3 9Z" fill="#fff" stroke="#3a2418" stroke-width="1.2"/><path d="M20 47l3-2 1 3Z" fill="#c0392b"/><path d="M26 51l4 1-4 1Z" fill="#e2b93b"/>',
+    S: '<rect width="80" height="62" fill="#cfe6f2"/><circle cx="40" cy="14" r="9" fill="#f5c518"/><g stroke="#f5c518" stroke-width="2" stroke-linecap="round"><path d="M40 1v-2M24 14h-5M56 14h5M29 4l-3-3M51 4l3-3M29 24l-3 3M51 24l3 3M40 27v4"/></g><rect y="50" width="80" height="12" fill="#d8c08a"/><path d="M40 50V36" stroke="#6e4a2c" stroke-width="3"/><circle cx="40" cy="33" r="8" fill="#5f8f4a"/><ellipse cx="40" cy="52" rx="7" ry="2" fill="#8a7a55"/>',
+    W: '<rect width="80" height="62" fill="#e88a5a"/><rect y="20" width="80" height="14" fill="#d9683f"/><rect y="34" width="80" height="12" fill="#b84a34"/><path d="M24 46a16 16 0 0 1 32 0Z" fill="#ffd36b"/><rect y="46" width="80" height="16" fill="#3a2f4a"/><path d="M30 50h20M34 54h12M37 58h6" stroke="#ffd36b" stroke-width="1.5" stroke-linecap="round"/><path d="M64 8a8 8 0 1 0 6 13a6.5 6.5 0 1 1-6-13Z" fill="#fff7d6"/><path d="M10 14q3-3 6 0q3-3 6 0M16 24q2-2 4 0q2-2 4 0" fill="none" stroke="#3a2418" stroke-width="1.3"/>',
+    N: '<rect width="80" height="62" fill="#1b2140"/><g fill="#fff7d6"><circle cx="10" cy="20" r="2.2"/><circle cx="22" cy="14" r="2.2"/><circle cx="34" cy="18" r="2.2"/><circle cx="45" cy="26" r="2.2"/><circle cx="47" cy="40" r="2.2"/><circle cx="64" cy="42" r="2.2"/><circle cx="66" cy="27" r="2.2"/></g><path d="M10 20L22 14 34 18 45 26 47 40 64 42 66 27 45 26" fill="none" stroke="#8fa0d8" stroke-width="1"/><g fill="#8fa0d8"><circle cx="70" cy="8" r="1"/><circle cx="6" cy="44" r="1"/><circle cx="28" cy="50" r="1"/><circle cx="56" cy="10" r="1"/></g><path d="M0 62V56l20-6 22 5 20-6 18 5v6Z" fill="#0d1124"/>',
+    C: '<rect width="80" height="62" fill="#7f9a5c"/><rect x="31" width="18" height="62" fill="#d8c08a"/><rect y="22" width="80" height="18" fill="#d8c08a"/><circle cx="40" cy="31" r="10" fill="#e2b93b" stroke="#8a6a22" stroke-width="1.5"/><circle cx="40" cy="31" r="3" fill="#8a6a22"/><g fill="#5f7a44"><circle cx="12" cy="10" r="5"/><circle cx="68" cy="10" r="5"/><circle cx="12" cy="52" r="5"/><circle cx="68" cy="52" r="5"/></g>',
+  };
   function generals(c) {
-    if (!c.shrine?.generals) return [hint('🖼️ ' + T('notMineHere'))];
-    const d = el('div', 'shm-flags');
+    if (!c.shrine?.generals) return [];
+    const d = el('div', 'shm-gen');
     for (const f of FIVE) {
-      const s = el('span', 'shm-note', c.shrine.generals[f.dir]);
-      s.style.background = FLAG_HEX[f.color];
-      s.style.color = f.color === 'white' || f.color === 'yellow' ? '#2a1712' : '#fff';
-      s.style.writingMode = 'vertical-rl';
+      const hex = FLAG_HEX[f.color], line = f.color === 'black' ? '#8a8f99' : '#3a2418';
+      const s = el('i');
+      s.style.background = hex;
+      s.innerHTML = `<svg viewBox="0 0 80 124" aria-hidden="true"><rect width="80" height="124" fill="#efe6cf"/>${SKY[f.dir]}<path d="M0 62H80" stroke="#3a2418" stroke-width="1.5"/>`
+        + `<path d="M18 124Q18 88 40 86Q62 88 62 124Z" fill="${hex}" stroke="${line}" stroke-width="2"/><path d="M40 88V124" stroke="${line}" stroke-width="1.2"/>`
+        + `<circle cx="40" cy="78" r="10" fill="#f2c9a0" stroke="#3a2418" stroke-width="2"/><path d="M29 73Q40 60 51 73Z" fill="${hex}" stroke="${line}" stroke-width="2"/><circle cx="40" cy="64" r="2.5" fill="#c0392b"/>`
+        + `<circle cx="36.500" cy="78" r="1.2" fill="#3a2418"/><circle cx="43.500" cy="78" r="1.2" fill="#3a2418"/><path d="M34 83Q40 87 46 83" fill="none" stroke="#3a2418" stroke-width="1.2"/><path d="M66 124V84" stroke="#6e4a2c" stroke-width="2.5"/><path d="M66 78l-3 8h6Z" fill="#9aa0a6" stroke="#3a2418"/></svg>`;
       d.append(s);
     }
     return [d];
   }
   const SLOT_POS = [[50, 84], [16, 50], [50, 16], [84, 50], [50, 50]]; // (% left, % top on the plan: a cross like the holes in the floor, the door's wall at the bottom)
-  function flags(c, r) {
+  function flags(c) {
     const p = el('div', 'shm-plan');
     p.append(el('div', 'door'));
     const planted = c.shrine?.flags || {};
@@ -237,8 +275,7 @@ export function createUi(api) {
       b.style.color = f.color === 'white' || f.color === 'yellow' ? '#2a1712' : '#fff';
       pick.append(b);
     });
-    const secs = Math.round((r.n > 1 ? FLAG_MS.team : FLAG_MS.solo) / 1000);
-    return [hint('🚩 ' + T(r.n > 1 ? 'flagsHowTeam' : 'flagsHow', { n: secs })), pick, p];
+    return [hint('🚩 ' + T('flagsHow')), pick, p];
   }
   // The photo she took of the shrine: three parts, what stood where.
   const PART = (x) => (x < -2 ? 0 : x < 2 ? 1 : 2);
@@ -273,7 +310,7 @@ export function createUi(api) {
     return d;
   };
   function fan(c) {
-    if (!c.fan) return [hint('🪭 ' + T('fanNotMine'))];
+    if (!c.fan) return [];
     const f = el('div', 'shm-fan' + (local.fanOpen ? '' : ' folded'), local.fanOpen ? '🌸' : c.fan.map((n) => NUMS[n - 1]).join(''));
     return [f, row(button(null, local.fanOpen ? T('fold') : T('unfold'), () => { local.fanOpen = !local.fanOpen; api.redraw(); }))];
   }
@@ -298,14 +335,47 @@ export function createUi(api) {
     go.disabled = local.counts.length !== 4 || local.counts.at(-1) === 0;
     return [hint('🔔 ' + T('bellHow')), b, counts, row(next, again, go)];
   }
+  // How the grandmother called the child: two runs of the bell, different every game
+  // (from the name's tiles, so the whole team reads the same line). Ringing it so
+  // brings her shadow to the paper door, where she writes the name's two Hanja
+  // (game/escape-shaman-cut.js). It only shows what the diary's pages already hold.
+  const callOf = (c) => { const n = [...c.diary.tiles.join('')].reduce((a, ch) => (a * 31 + ch.codePointAt(0)) % 9973, 7); return [2 + (n % 3), 1 + ((n >> 3) % 3)]; };
+  const calledKey = (c) => 'mk.shm.called.' + c.diary.tiles.join('');
+  const called = (c) => { try { return sessionStorage.getItem(calledKey(c)) === '1'; } catch { return local.called; } };
   function diary(c) {
     if (!c.diary) return [];
-    const out = [];
-    c.diary.pages.forEach((p, i) => {
-      if (p == null) out.push(el('div', 'shm-diary off', T('pageNotMine')));
-      else if (p === 'story') out.push(el('div', 'shm-diary', STORY_PAGE));
-      else out.push(el('div', 'shm-diary', `그 아이 이름의 ${i ? '둘째' : '첫'} 글자는 ${RIDDLE[p]}에서 따왔다.`));
-    });
+    const out = [el('div', 'shm-diary', STORY_PAGE)];
+    const [a, b] = callOf(c), KO = ['', '한', '두', '세', '네'];
+    out.push(el('div', 'shm-diary', `그 아이를 부를 때면 나는 방울을 ${KO[a]} 번 흔들고, 숨을 한 번 쉬고, 다시 ${KO[b]} 번 흔들었다. 그러면 어디서든 달려왔다.`));
+    const hanja = c.diary.pages.filter((p) => p !== 'story');
+    if (called(c) || local.called) {
+      out.push(el('div', 'shm-diary', `창호지에 젖은 손가락으로 쓴 두 글자가 남아 있다.  ${hanja.join(' ')}`));
+    } else {
+      const bell = el('div', 'shm-bell', '🔔');
+      if (local.call.length === 0) local.call = [0];
+      bell.onclick = () => {
+        local.call[local.call.length - 1] += 1;
+        bell.classList.remove('ring'); void bell.offsetWidth; bell.classList.add('ring');
+        api.game.sfx?.tock?.();
+        api.redraw();
+      };
+      const counts = el('div', 'shm-counts');
+      for (let i = 0; i < 2; i++) counts.append(el('span', i === local.call.length - 1 ? 'now' : null, local.call[i] != null ? String(local.call[i]) : '·'));
+      const next = button(null, T('rest'), () => { if (local.call.length < 2 && local.call.at(-1) > 0) { local.call.push(0); api.redraw(); } });
+      const again = button(null, T('again'), () => { local.call = [0]; api.redraw(); });
+      const go = button('primary', T('ringDone'), async () => {
+        const ok = local.call[0] === a && local.call[1] === b;
+        local.call = [0];
+        if (!ok) { api.toast('🔕 …'); api.redraw(); return; }
+        local.called = true;
+        try { sessionStorage.setItem(calledKey(c), '1'); } catch { /* private mode */ }
+        api.close?.();
+        const { playGranny } = await import('./escape-shaman-cut.js');
+        playGranny(hanja, '할머니가 그 아이의 이름을 적어 주었다.', api.game.sfx, () => api.redraw());
+      });
+      go.disabled = local.call.length !== 2 || local.call.at(-1) === 0;
+      out.push(hint('🔔 방울을 들고 할머니처럼 흔들어 본다.'), bell, counts, row(next, again, go));
+    }
     if (c.born) out.push(el('div', 'shm-diary', `그 아이는 ${DAYS[c.born.day]}요일에 태어났다.`));
     return out;
   }
@@ -370,6 +440,65 @@ export function createUi(api) {
     c.born.lines.forEach((x) => { const r = el('div'); r.append(el('span', null, x == null ? '……' : CYCLE[x])); d.append(r); });
     return [hint('📖 ' + T('tornPage')), d];
   }
+  // A fortune board (길 or 흉): sixteen picture cards, two places on the board.
+  // Board 길's cards are painted pictures (Yozi 2026-12-13): one 4×4 sheet in public/assets/escape,
+  // fetched the first time the board opens.
+  const PICS = BOARDS.gil.cards;
+  const PIC_URL = (import.meta.env.BASE_URL || '/') + 'assets/escape/shaman-gil.webp';
+  const cardFace = (id) => {
+    const b = el('i');
+    const n = PICS.indexOf(id);
+    if (n >= 0) {
+      const p = el('span', 'shm-pic');
+      p.style.backgroundImage = `url(${PIC_URL})`;
+      p.style.backgroundPosition = `${(n % 4) * 100 / 3}% ${Math.floor(n / 4) * 100 / 3}%`;
+      b.append(p);
+    } else b.innerHTML = `<svg viewBox="0 0 100 106" aria-hidden="true">${CARD_ART[id]}</svg>`;
+    return b;
+  };
+  function fortune(id) {
+    const B = id === 'bok' ? BOK : BOARDS[id], on = local.board[id];
+    const top = el('div', 'shm-board');
+    top.append(el('b', null, { gil: '길', hyung: '흉', hwa: '화', bok: '복' }[id]));
+    for (let i = 0; i < 2; i++) {
+      const c = on[i];
+      const s = c ? button('shm-card', '', () => { on.splice(i, 1); api.redraw(); }) : el('button');
+      if (c) { s.replaceChildren(cardFace(c)); s.ariaLabel = c; }
+      top.append(s);
+    }
+    const g = el('div', 'shm-cards');
+    for (const c of B.cards) {
+      const b = button('shm-card' + (on.includes(c) ? ' used' : ''), '', () => {
+        if (on.includes(c) || on.length >= 2) return;
+        on.push(c);
+        api.game.sfx?.tock?.();
+        api.redraw();
+      });
+      b.replaceChildren(cardFace(c));
+      b.ariaLabel = c;
+      g.append(b);
+    }
+    const go = button('primary', T('boardGo'), async () => {
+      const d = id === 'bok' ? await act('bok', { cards: [...on] }) : await act('board', { board: id, cards: [...on] });
+      local.board[id] = [];
+      if (d?.error === 'wait') api.toast('⏳ ' + T('boardWait'));
+      else if (d?.wrong) api.toast('🌀 ' + T('boardWrong'));
+      else if (d?.got) { api.game.sfx?.reveal?.(); api.toast({ gil: '🪭 ' + T('altarFan'), hyung: '🚪 ' + T('innerOpen'), hwa: '🪧 ' + T('tabletFree'), bok: '📜 ' + T('bokDone') }[id]); }
+      api.redraw();
+    });
+    go.disabled = on.length !== 2;
+    return [hint('🎴 ' + T('boardHow')), top, g, row(go)];
+  }
+  // The page of a book of radicals in the mother-of-pearl cabinet: twenty parts, three of them 禍福's.
+  const RADICALS = [['夋', '천천히 걸을 준', '俊 峻'], ['礻 (示)', '보일 시 · 신에게 올리는 제단 모양. 礻은 점 하나, 꺾여 내려오는 획, 줄기, 작은 점', '神 祭 福'], ['攸', '바 유', '修 悠'], ['冓', '얽을 구', '構 講'], ['堇', '진흙 근', '勤 謹'],
+    ['咼', '입 비뚤어질 와 · 입이 한쪽으로 삐뚤어짐', '禍 過 鍋'], ['侖', '둥글 륜', '論 輪'], ['屰', '거스를 역', '逆'], ['甬', '길 용', '通 勇'], ['戔', '쌓일 전', '錢 殘'],
+    ['襄', '도울 양', '讓 壤'], ['畐', '가득할 복 · 가득 차서 배가 불룩함', '福 富 副'], ['睘', '놀라서 볼 경', '環 還'], ['夌', '언덕 릉', '陵'], ['叚', '빌 가', '假 暇'],
+    ['肙', '장구벌레 연', '絹 捐'], ['嗇', '아낄 색', '牆'], ['臽', '함정 함', '陷'], ['啇', '밑동 적', '適 敵'], ['彖', '판단할 단', '緣']];
+  const okpyeon = () => {
+    const d = el('div', 'esc-table');
+    for (const [h, m, e] of RADICALS) { const r = el('div'); r.append(el('span', null, `${h}  ${m}  (${e})`)); d.append(r); }
+    return d;
+  };
   function scare() {
     if (local.scared) return;
     local.scared = true;
@@ -400,15 +529,28 @@ export function createUi(api) {
         return ready(2) ? [hint('🔒 ' + T('doorDial')), ...api.lock({ k: 2, min: 3, max: 3, keys: NUMS.slice(0, 9).map((h, i) => [String(i + 1), h]) })] : [hint('✓')];
       case 'generals': return generals(c);
       case 'compass': return compass(c);
-      case 'flags': return ready(3) ? flags(c, r) : has(D, 3) ? [hint('✓ ' + T('flagsStand'))] : [];
+      case 'flags': return ready(3) ? flags(c) : has(D, 3) ? [hint('✓ ' + T('flagsStand'))] : [];
       case 'book': return [hourTable(), ...cycleLines(c)];
       case 'chest': return ready(5) ? [hint('🔒 ' + T('chestLock')), ...api.lock({ k: 5, min: 6, max: 6 })] : has(D, 5) ? [hint('✓ ' + T('chestOpen'))] : [hint('🔒 ' + T('chestLock'))];
       case 'bell': return ready(6) ? bell() : has(D, 6) ? [hint('✓ ' + T('bellDone'))] : [];
-      case 'altar': return ready(9) || has(D, 8) ? candles(c) : has(D, 3) ? [hint('✓ ' + T('altarDrawer'))] : [];
+      case 'altar':
+        if (ready(9) || has(D, 8)) return candles(c);
+        if (!has(D, 3)) return [];
+        return c.used?.altar ? [hint('✓ ' + T('altarDrawer'))] : [hint('🎴 ' + T('altarBoard')), ...fortune('gil')];
+      case 'innerBoard':
+        if (c.used?.inner) return [hint('✓ ' + T('innerOpen'))];
+        return has(D, 6) ? fortune('hyung') : [hint('🔒 ' + T('door2Shut'))];
       case 'mirror': return has(D, 8) ? [hint('🪞 ' + T('mirrorAfter'))] : [];
       case 'diary': return has(D, 7) ? diary(c) : has(D, 5) ? [hint('🔒 ' + T('diaryLocked'))] : [];
-      case 'tablet': return ready(8) && c.diary ? nameBoard(c) : has(D, 8) ? [hint('🪧 ' + T('nameSet'))] : [];
-      case 'circle': return has(D, 8) ? [hint('⭕ ' + T('circleHow'))] : [];
+      case 'tablet':
+        if (has(D, 8)) return [hint('🪧 ' + T('nameSet'))];
+        if (!ready(8) || !c.diary) return [];
+        return c.used?.hwa ? nameBoard(c) : [hint('🎴 ' + T('tabletBoard')), ...fortune('hwa')];
+      case 'jagae': return [hint('📖 ' + T('okpyeon')), okpyeon()];
+      case 'circle':
+        if (!has(D, 8)) return [];
+        if (c.born?.lit && !c.used?.bok) return [hint('📜 ' + T('bokPaper')), ...fortune('bok')];
+        return [hint('⭕ ' + T('circleHow'))];
       default: return [];
     }
   };
@@ -437,8 +579,7 @@ export function createUi(api) {
     if (has(D, 1) && !c.used?.wardrobe) add('🗝️', 'potKey', hint(T('potKey')));
     if (c.charm?.pieces && !has(D, 2)) add('🧧', 'charm', ...charm(c));
     if (c.used?.wardrobe) add('🔥', 'matches', hint(T('matches')));
-    if (has(D, 3)) add('🪭', 'fan', ...fan(c));
-    if (has(D, 6) && !c.used?.inner) add('🗝️', 'bellKey', hint(T('bellKey')));
+    if (c.used?.altar) add('🪭', 'fan', ...fan(c));
     if (has(D, 3) && !has(D, 5)) add('📜', 'slip', slip(c));
     if (has(D, 5)) add('📕', 'diary', ...(has(D, 7) ? diary(c) : [hint('🔒 ' + T('diaryLocked'))]));
     if (has(D, 5) && !has(D, 8)) add('📜', 'slip', slip(c));
@@ -453,15 +594,11 @@ export function createUi(api) {
     const front = (z) => Math.abs(p.x) < 0.9 && near(p, { x: 0, z }, 1.6);
     if (!has(D, 2) && p.z > L.walls[1] && front(L.walls[1])) return { key: 'shm-door1', label: '🔒 ' + T('doorShut'), run: () => api.toast(T('doorLockSide')) };
     if (p.z > L.walls[2] && p.z < L.walls[1] && front(L.walls[2])) {
-      if (has(D, 6) && !c?.used?.inner) return { key: 'shm-door2-key', label: '🗝️ ' + T('useKey'), run: () => api.act('use', { what: 'inner' }).then((d) => d?.got && api.toast('🚪 ' + T('innerOpen'))) };
+      if (has(D, 6) && !c?.used?.inner) return { key: 'shm-door2-board', label: '🎴 ' + T('innerBoard'), run: () => api.show({ id: 'innerBoard', x: 0, z: L.walls[2] }) };
       if (!has(D, 6)) return { key: 'shm-door2', label: '🔒 ' + T('doorShut'), run: () => api.toast(T('door2Shut')) };
     }
-    if (ready(9) && r.clue?.born?.lit && near(p, L.circle, L.circle.r)) {
-      const standing = r.clue.born.standing || [];
-      return { key: 'shm-stand-' + standing.length, label: '⭕ ' + T('stand'), run: async () => {
-        const d = await api.act('stand');
-        if (!d.open) api.toast(T(r.n > 1 ? 'standWait' : 'standHold'));
-      } };
+    if (ready(9) && r.clue?.born?.lit && r.clue?.used?.bok && near(p, L.circle, L.circle.r)) {
+      return { key: 'shm-stand', label: '⭕ ' + T('stand'), run: () => api.act('stand') };
     }
     return null;
   };
@@ -508,7 +645,10 @@ export function createUi(api) {
     if (k === 2) return [...left(CHARM_PROPS, r), ...(r.clue?.used?.wardrobe ? [] : ['wardrobe']), ...(r.clue?.charm?.digits ? ['shrineDoor'] : [])];
     if (k === 4) return left(r.clue?.movedIds || [], r);
     if (k === 5) return ['book', 'chest', ...(r.clue?.slip && Object.values(r.clue.slip).some((v) => v == null) ? left(r.clue?.movedIds || [], r) : [])];
-    if (k === 7) return [r.clue?.shoes?.spot].filter(Boolean);
+    if (k === 6 && !r.clue?.used?.altar) return ['altar'];
+    if (k === 8 && !r.clue?.used?.hwa && has(r.done, 7)) return ['tablet', 'jagae'];
+    if (k === 9 && r.clue?.born?.lit && !r.clue?.used?.bok) return ['circle'];
+    if (k === 7) return r.clue?.used?.inner ? [r.clue?.shoes?.spot].filter(Boolean) : [];
     return HINT_AT[k] || [];
   };
   const hintWhere = (k, r) => {
@@ -563,6 +703,8 @@ export function createUi(api) {
       case 'bell': return { open: has(D, 6) };
       case 'mirror': return { open: has(D, 8) };
       case 'altar': return { open: !!r?.clue?.born?.lit || has(D, 9) };
+      case 'wardrobe': return { open: !!r?.clue?.used?.wardrobe };
+      case 'tablet': return { open: has(D, 8) };
       default: return {};
     }
   };

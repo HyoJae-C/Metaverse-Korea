@@ -115,6 +115,8 @@ export function createChat(game) {
     $('person-name').textContent = name;
     refreshPersonFriend();
     $('person-menu').hidden = false;
+    // The profile card's face, level, status and high five (game/person-card.js).
+    import('./person-card.js').then((m) => { if (personFor?.name === name) m.fillPersonCard(id, name, game, (look) => portraits().then(({ kit }) => kit.get(look))); }).catch(() => {});
     if (friendBackend) refreshFriends(); // (the Add / Accept button follows the newest list)
   }
   function blockPerson(report) {

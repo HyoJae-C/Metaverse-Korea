@@ -7,6 +7,7 @@ import { lazyPanel } from '../core/lazy-panel.js';
 import { say } from '../core/npcs.js';
 import { showBubble } from '../core/players.js';
 import { t } from '../core/i18n.js';
+import { did } from '../core/did.js';
 
 export function createTarot(game) {
   const { $, STALE, myId, myLabel, refreshWallet, safety, sfx, shop, sitDown, standUp, wallet } = game;
@@ -44,6 +45,7 @@ export function createTarot(game) {
     onTension: (last) => sfx.heartbeat?.(last ? 5 : 3),
     onReveal: (last) => sfx.reveal?.(last),
     onRead: (cards) => {
+      did('tarot');
       refreshWallet();
       const r = tarotReader();
       if (r) { r.ch.wave(); say(r, $('labels'), TAROT_LINES[1]); }

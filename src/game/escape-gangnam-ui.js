@@ -17,7 +17,8 @@ const STYLE = `
 .gn-card small { display: block; font-size: 12px; color: #6a6560; font-weight: 700; }
 .gn-note { width: 46px; height: 46px; border-radius: 6px; box-shadow: 2px 3px 0 rgba(0,0,0,.18); display: grid; place-items: center; font-weight: 900; color: rgba(0,0,0,.35); }
 .gn-frame { padding: 7px; border-radius: 6px; }
-.gn-frame div { width: 92px; height: 70px; background: #e9e1cc; display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 2px; font-size: 16px; line-height: 1; }
+.gn-frame div { width: 92px; height: 70px; background: #e9e1cc; display: grid; grid-template-columns: repeat(3, 20px); place-content: center; place-items: center; gap: 2px 4px; font-size: 16px; line-height: 1; overflow: hidden; }
+.gn-frame div span { width: 20px; text-align: center; }
 .gn-grid { display: grid; gap: 3px; margin: 10px auto; width: max-content; padding: 10px 26px; background: #2e333a; border-radius: 12px; position: relative; }
 .gn-grid button, .gn-grid span { width: 46px; height: 46px; border-radius: 8px; border: 0; font: inherit; font-size: 28px; font-weight: 900; display: grid; place-items: center; background: #444b55; color: #cfe6ee; padding: 0; }
 .gn-grid button { background: #b8923a; color: #fff; box-shadow: 0 3px 0 #6b5220; cursor: pointer; }
@@ -219,7 +220,8 @@ export function createUi(api) {
     catalog: (r) => (clue(r).star != null ? [row(card('★', null), card(`#${clue(r).star}`, null))] : [mineNot()]),
     badges: (r) => [row(...clue(r).badges.map((b) => (b ? (() => { const d = card(`🏷️ ${b.paddle}`, `${hhmm(b.in)} – ${hhmm(b.out)}`); lanyard(d, b.color, 5); return d; })() : card('🂠', null, 'off'))))],
     // --- the office
-    paintings: (r) => [row(...clue(r).frames.map((f, i) => { const d = el('div', 'gn-frame'); d.style.background = COLOR[f.color]; const inner = el('div'); inner.textContent = THING[i].repeat(f.count); d.append(inner); return d; }))],
+    // (what is in a frame: one span each, three to a row. A run of emoji in one piece of text does not wrap on a phone.)
+    paintings: (r) => [row(...clue(r).frames.map((f, i) => { const d = el('div', 'gn-frame'); d.style.background = COLOR[f.color]; const inner = el('div'); for (let k = 0; k < f.count; k++) inner.append(el('span', '', THING[i])); d.append(inner); return d; }))],
     desk: (r) => {
       const c = clue(r);
       const notes = row(...c.notes.map((n) => { const d = el('div', 'gn-note', n ? '' : '?'); d.style.background = n ? COLOR[n] : '#ddd'; return d; }));

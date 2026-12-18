@@ -1303,10 +1303,23 @@ export function createEscapeRoom(game) {
     return feet;
   }
   const REACH = 1.7, EDGE = 1.1; // from a thing's point; from a big thing's edge
+  // The room a spot is in: one of the layout's zones, else the stretch between
+  // its walls across. Only what is in the room I stand in answers (Yozi
+  // 2026-12-14: "the next room's things keep getting caught", through the wall).
+  const roomAt = (L, x, z) => {
+    if (!L.zones) return (L.walls || []).filter((w) => z < w).length;
+    for (const k in L.zones) { const [x1, x2, z1, z2] = L.zones[k]; if (x >= x1 && x <= x2 && z >= Math.min(z1, z2) && z <= Math.max(z1, z2)) return k; }
+    return null;
+  };
+  let roomsOf = null, roomOf = null;
   function inspect(p, L) {
     const f = footprints(L);
+    if (roomsOf !== L) { roomsOf = L; roomOf = new Map(L.props.map((q) => [q, roomAt(L, q.x, q.z)])); }
+    const mine = roomAt(L, p.x, p.z);
     let best = null, bd = REACH;
     for (const q of L.props) {
+      const its = roomOf.get(q);
+      if (mine != null && its != null && its !== mine) continue;
       let d = Math.hypot(p.x - q.x, p.z - q.z);
       const r = f.get(q.id);
       if (r) d = Math.min(d, Math.hypot(Math.max(r.x1 - p.x, 0, p.x - r.x2), Math.max(r.z1 - p.z, 0, p.z - r.z2)) + REACH - EDGE);

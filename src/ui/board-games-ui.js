@@ -19,6 +19,7 @@
 // the card has the last few chat lines and a box to type in at the bottom
 // (it sends through the game's own chat bar, so the same rules apply).
 import { suitArt } from './board-card-suits.js';
+import { xpPlay } from '../core/xp-play.js';
 import {
   GAMES, TOYS, FACES, MAFIA_TALK, GIMBAP_GOAL, BINGO_SIZES, BINGO_SETUP_S, bingoCode, OMOK_SIZE, FRUIT_EMOJI, LADDERS_SIZE, LADDERS_END, LADDERS_ROLLS, laddersOpt, newGame, applyAction,
   bgInvite, bgReply, bgGo, bgMove, bgPass, bgClose, bgAway, turnOf, parseBg,
@@ -678,6 +679,7 @@ export class BoardGamesUI {
       if (p.stepSeen !== g.step) { p.stepSeen = g.step; p.phaseAt = performance.now(); this.onEvent('move', p.game); }
       if (g.over && !p.done) {
         p.done = true;
+        if (p.seat >= 0) xpPlay(p.game);
         const won = (g.roles[p.seat] === 'mafia') === (g.winner === 'mafia');
         this.onEvent(won ? 'win' : 'lose', p.game);
         if (won) p.party = true;
@@ -745,6 +747,7 @@ export class BoardGamesUI {
     else if (act[0] !== 'l' && !g.last?.bang) this.onEvent('move', p.game);
     if (g.over && !p.done) {
       p.done = true;
+      if (p.seat >= 0) xpPlay(p.game);
       // Who is glad about it: the winner, or everyone but the one who lost.
       const lostIt = g.loser === p.seat || (g.winner >= 0 && g.winner !== p.seat), wonIt = !lostIt && p.seat >= 0 && (g.winner === p.seat || g.loser >= 0);
       if (g.last?.bang) this.onEvent('bang', p.game, { placing: !!g.last.placing });

@@ -115,3 +115,25 @@ test('today saved with the old three missions gets today\'s two challenges added
   assert.equal(d.missions[0].n, d.missions[0].need, 'progress kept');
   assert.equal(d.missions.filter((m) => m.hard).length, 2);
 });
+
+test('what the server already paid today counts as done here (another device)', async () => {
+  for (const k of Object.keys(store)) delete store[k];
+  const { onceId } = await import('../src/core/wallet.js');
+  const w = wallet();
+  let now = at(2026, 12, 13);
+  const d = new Daily(w, pool, () => now());
+  d.checkIn(); // this device: yesterday
+  now = at(2026, 12, 14);
+  const ids = d.paidIds();
+  assert.equal(ids.checkIn, onceId('checkin:2026-12-14'), 'the same op id checkIn pays with');
+  assert.equal(ids.missions[1], onceId('mission:2026-12-14:1'));
+  // The phone checked in and did the second mission this morning.
+  assert.equal(d.fromServer(new Set([ids.checkIn, ids.missions[1]])), true);
+  assert.equal(d.checkedInToday(), true);
+  assert.equal(d.streak, 2, 'the streak goes on as if checked in here');
+  assert.equal(d.missions[1].n, d.missions[1].need);
+  assert.equal(d.missions[0].n, 0);
+  assert.equal(d.checkIn(), 0, 'not paid again on screen');
+  assert.equal(w.coins, CHECK_IN[0]);
+  assert.equal(d.fromServer(new Set([ids.checkIn])), false, 'nothing new');
+});

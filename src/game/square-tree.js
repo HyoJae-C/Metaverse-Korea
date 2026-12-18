@@ -14,7 +14,8 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { t, localName } from '../core/i18n.js';
-import { TREE, SHAPES, SHAPE_EMOJI, COLORS, WISHES, treeSeason, treeSlots, slotOf, newRequestId, LocalSquareTree, SupabaseSquareTree } from '../core/square-tree.js';
+import { filterText } from '../core/safety.js';
+import { TREE, SHAPES, SHAPE_EMOJI, COLORS, WISHES, cleanNote, treeSeason, treeSlots, slotOf, newRequestId, LocalSquareTree, SupabaseSquareTree } from '../core/square-tree.js';
 import '../ui/panels.css';
 
 const BUILD_NEAR = 160; // m: built from this far off
@@ -26,6 +27,9 @@ const REACH = 2.4; // m beyond the green's foot: close enough to hang one
 
 const lambert = (color, o = {}) => new THREE.MeshLambertMaterial({ color, ...o });
 const el = (tag, cls = '', text = '') => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
+// What an ornament says: its owner's own message (rude words, links and
+// numbers masked) or the picked wish in my language.
+const says = (r) => (r.note ? filterText(r.note) : localName(WISHES[r.wish] || WISHES[0]));
 
 // One ornament of each shape, about 30 cm across, its back to the tree
 // (+z faces out).
@@ -191,15 +195,72 @@ export function createSquareTree(game) {
     paint();
   }
 
-  // The panel: pick a shape, a colour and a message, and hang it.
-  let sheet = null, pick = { shape: 0, color: 0, wish: 0 }, busy = false, requestId = newRequestId();
+  // The panel: pick a shape, a colour and a message, and hang it; or, once
+  // today's is up, see that. Either way 🚩 reports someone's ornament.
+  let sheet = null, pick = { shape: 0, color: 0, wish: 0 }, own = false, note = '', busy = false, requestId = newRequestId();
+  let reporting = false, asking = null, lastP = null; // asking: the ornament row picked to report
   function close() { if (sheet && !busy) sheet.hidden = true; }
+  const reportBtn = () => {
+    const b = el('button', 'chip sqtree-report', '🚩 ' + t('sqtree.report'));
+    b.type = 'button';
+    b.onclick = () => { reporting = true; asking = null; render(); };
+    return b;
+  };
+  // Others' ornaments on the tree, the nearest to me first.
+  function others() {
+    const p = lastP || { x: TX, z: TZ };
+    return shown().filter((r) => !r.mine).map((r) => { const [x, y, z] = slots[r.slot]; return { r, d: Math.hypot(TX + x - p.x, y - 1.4, TZ + z - p.z) }; })
+      .sort((a, b) => a.d - b.d).slice(0, 12).map((o) => o.r);
+  }
+  function renderReport(parts) {
+    parts.push(el('p', 'fine', t('sqtree.reportWho')));
+    const list = others();
+    if (!list.length) parts.push(el('p', 'board-empty', t('sqtree.noOthers')));
+    const box = el('div', 'wish-list sqtree-report-list');
+    for (const r of list) {
+      const b = el('button', 'wish-item' + (asking?.id === r.id ? ' on' : ''), `${SHAPE_EMOJI[r.shape]} ${r.name} · ${says(r)}`);
+      b.type = 'button';
+      b.onclick = () => { asking = asking?.id === r.id ? null : r; render(); };
+      box.append(b);
+    }
+    parts.push(box);
+    if (asking) {
+      parts.push(el('p', 'fine', t('report.treeAsk', { name: asking.name })));
+      const go = el('button', 'chip report-go', busy ? '…' : '🚩 ' + t('report.btn'));
+      go.type = 'button';
+      go.disabled = busy;
+      go.onclick = sendReport;
+      parts.push(go);
+    }
+    const back = el('button', 'chip', t('report.back'));
+    back.type = 'button';
+    back.onclick = () => { reporting = false; asking = null; render(); };
+    parts.push(back);
+  }
+  async function sendReport() {
+    const r = asking;
+    if (!r || busy) return;
+    busy = true;
+    render();
+    const res = await store().report(r.id);
+    busy = false;
+    asking = null;
+    reporting = false;
+    game.toast(t(res === 'ok' || res === 'invalid' ? 'report.done' : res === 'rate' ? 'report.rate' : res === 'missing' ? 'report.missing' : 'report.network'));
+    render();
+  }
   function render() {
     const st = store();
     const x = el('button', 'sheet-x', '✕');
     x.type = 'button'; x.setAttribute('aria-label', 'Close'); x.onclick = close;
-    const parts = [x, el('strong', 'wallet-title', '🎄 ' + t('sqtree.hang'))];
+    const parts = [x, el('strong', 'wallet-title', '🎄 ' + t(reporting ? 'sqtree.report' : today ? 'sqtree.mine' : 'sqtree.hang'))];
     if (st.missing) { parts.push(el('p', 'board-empty', t('sqtree.missing'))); sheet.replaceChildren(...parts); return; }
+    if (reporting) { renderReport(parts); sheet.replaceChildren(...parts); return; }
+    if (today) {
+      parts.push(el('p', 'fine', t('sqtree.limit')), el('small', 'fine', t('sqtree.count', { n: shown().length })), reportBtn());
+      sheet.replaceChildren(...parts);
+      return;
+    }
     parts.push(el('p', 'fine', t('sqtree.how')));
     if (!st.shared) parts.push(el('p', 'fine board-warn', t('sqtree.local')));
     const radio = (cls, list, key, make) => {
@@ -221,16 +282,42 @@ export function createSquareTree(game) {
     parts.push(el('b', 'lock-sub', t('sqtree.color')));
     parts.push(radio('wish-colors', COLORS, 'color', (c) => { const b = el('button', 'wish-color'); b.style.setProperty('--c', c); b.setAttribute('aria-label', c); return b; }));
     parts.push(el('b', 'lock-sub', t('sqtree.wish')));
-    parts.push(radio('wish-list', WISHES, 'wish', (w) => el('button', 'wish-item', localName(w))));
+    const wishes = radio('wish-list', WISHES, 'wish', (w) => el('button', 'wish-item', localName(w)));
+    if (own) for (const b of wishes.children) { b.classList.remove('on'); b.setAttribute('aria-checked', 'false'); }
+    for (const b of wishes.children) b.addEventListener('click', () => { own = false; render(); });
+    if (st.notes) {
+      // Or a message of my own (Yozi 2026-12-17).
+      const w = el('button', 'wish-item sqtree-own' + (own ? ' on' : ''), '✏️ ' + t('sqtree.write'));
+      w.type = 'button';
+      w.setAttribute('role', 'radio');
+      w.setAttribute('aria-checked', String(own));
+      w.onclick = () => { own = true; render(); sheet.querySelector('.sqtree-note')?.focus(); };
+      wishes.append(w);
+    }
+    parts.push(wishes);
+    if (own && st.notes) {
+      const box = el('input', 'sqtree-note');
+      box.type = 'text';
+      box.maxLength = TREE.maxNote * 2; // (emoji count twice here; cleanNote cuts by character)
+      box.value = note;
+      box.placeholder = t('sqtree.notePh', { n: TREE.maxNote });
+      box.setAttribute('aria-label', t('sqtree.write'));
+      box.oninput = () => { note = box.value; };
+      box.onkeydown = (e) => { if (e.key === 'Enter') hang(); };
+      parts.push(box, el('small', 'fine', t('sqtree.noteRule')));
+    }
     const go = el('button', 'primary', busy ? '…' : SHAPE_EMOJI[pick.shape] + ' ' + t('sqtree.go'));
     go.type = 'button';
     go.disabled = busy;
     go.onclick = hang;
     parts.push(go);
     parts.push(el('small', 'fine', t('sqtree.count', { n: shown().length })));
+    parts.push(reportBtn());
     sheet.replaceChildren(...parts);
   }
   function open() {
+    reporting = false;
+    asking = null;
     if (!sheet) {
       sheet = el('div', 'sheet board-panel love-lock-panel wish-panel sqtree-panel');
       sheet.setAttribute('role', 'dialog');
@@ -244,15 +331,19 @@ export function createSquareTree(game) {
     if (busy) return;
     busy = true;
     render();
-    const r = await store().hang({ requestId, ...pick, name: game.name() });
+    const text = own ? cleanNote(note) : '';
+    if (own && !text) { game.toast(t('sqtree.notePh', { n: TREE.maxNote })); busy = false; render(); return; }
+    const r = await store().hang({ requestId, ...pick, note: text, name: game.name() });
     busy = false;
     if (r.error) {
       if (r.error === 'limit') today = true;
-      game.toast(t({ limit: 'sqtree.limit', missing: 'sqtree.missing' }[r.error] || 'sqtree.network'));
+      game.toast(t({ limit: 'sqtree.limit', missing: 'sqtree.missing', chat: 'sqtree.noChat' }[r.error] || 'sqtree.network'));
       if (r.error === 'limit') close(); else render();
       return;
     }
     requestId = newRequestId();
+    note = '';
+    own = false;
     today = true;
     rows = [...rows.filter((o) => o.id !== r.ornament.id), r.ornament];
     paint();
@@ -270,7 +361,8 @@ export function createSquareTree(game) {
     close,
     acts(p) {
       if (!built || !built.group.visible || !near(p, tr + REACH)) return [];
-      if (today) return [{ key: 'sqtree-mine', label: '🎄 ' + t('sqtree.mine'), run: () => { game.toast(t('sqtree.limit')); sparkleT = 3; } }];
+      lastP = { x: p.x, z: p.z };
+      if (today) return [{ key: 'sqtree-mine', label: '🎄 ' + t('sqtree.mine'), run: () => { sparkleT = 3; open(); } }];
       return [{ key: 'sqtree-hang', label: '🎄 ' + t('sqtree.hang'), run: open }];
     },
     // Each frame on the street (on: walking the street, not in a room).
@@ -299,7 +391,7 @@ export function createSquareTree(game) {
         if (!o) { tag.style.display = 'none'; return; }
         v.set(o.x, o.y + 0.25, o.z).project(camera);
         if (v.z > 1 || Math.abs(v.x) > 1.1 || Math.abs(v.y) > 1.1) { tag.style.display = 'none'; return; }
-        const text = `${SHAPE_EMOJI[o.r.shape]} ${o.r.name} · ${localName(WISHES[o.r.wish] || WISHES[0])}`;
+        const text = `${SHAPE_EMOJI[o.r.shape]} ${o.r.name} · ${says(o.r)}`;
         if (tag.textContent !== text) tag.textContent = text;
         tag.classList.toggle('mine', !!o.r.mine);
         tag.style.display = '';

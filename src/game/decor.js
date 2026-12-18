@@ -20,6 +20,7 @@ import { TREE_ID, readDress, writeDress } from '../core/xmas-decor.js';
 import { TV_SWAP_FEE, hangOnWall, tvMount } from '../core/tv-pieces.js';
 import { coverKind, hangOnWindow } from '../core/window-covers.js';
 import { RECORD_PLAYERS, recordSong } from '../data/carol-records.js';
+import { did } from '../core/did.js';
 
 export function createDecor(game) {
   const { $, STALE, inventory, shop } = game;
@@ -435,6 +436,7 @@ export function createDecor(game) {
     if (decor.carry) settle(decor.carry);
     if (!force && decor.carry && (pieceBlocked(decor.carry, decor.items) || outsideRoom(decor.carry, game.interior.room.w, game.interior.room.d))) { shop.toast(t('home.blocked')); return false; }
     if (!force && decor.carry && shutsIn(decor.carry)) { shop.toast(t('home.dividerGap')); return false; }
+    if (decor.carry && !force) did('furnish');
     decor.carry = null;
     decor.riders = null;
     hideFootprint();

@@ -24,6 +24,7 @@ import { cleanNotice } from '../core/announce.js';
 import { createCharacter } from '../core/character.js';
 import { NEWS } from '../data/news.js';
 import { pctText, priceText, sectorOf, THEME_ICON } from '../core/invest.js';
+import { did } from '../core/did.js';
 
 const SLIDE_S = 7, VISIT_S = 3.5; // seconds a headline stays; seconds the installer works
 const WALK = 2.4; // m/s the installer walks
@@ -172,6 +173,7 @@ export function createTv(game, decor) {
       if (it.on === 2) anyEcon = true; else anyOn ||= !!it.on;
     }
     if ((anyOn && !was) || (anyEcon && !wasEcon)) {
+      did('tv');
       if (!was && !wasEcon) since = 0;
       if (anyOn) askNotices();
       if (anyEcon) askEcon();
