@@ -391,6 +391,16 @@ export function makeBowl(id) {
   return g;
 }
 
+// The folding screen's painting (Yozi's picture), a quarter of it on each of
+// its four leaves: one path runs through them all.
+let painting = null;
+function paintedLeaf(i, w, h) {
+  painting ||= new THREE.TextureLoader().load((import.meta.env?.BASE_URL || '/') + 'assets/escape/cheshire-screen.webp', (tx) => { tx.colorSpace = THREE.SRGBColorSpace; tx.needsUpdate = true; });
+  const geo = new THREE.PlaneGeometry(w, h), uv = geo.attributes.uv;
+  for (let k = 0; k < uv.count; k++) uv.setX(k, (i + uv.getX(k)) / 4);
+  return new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: painting }));
+}
+
 // --- The long table, once for each size of body ------------------------------------
 // In the small body's metres: x along the way, the tables' tops at y 0.
 function longTable(root, floorY) {
@@ -427,7 +437,8 @@ function longTable(root, floorY) {
   for (let i = 0; i < 4; i++) {
     const z = -2.4 + i * 1.6, a = i % 2 ? 0.75 : -0.75;
     b.box(0.16, 5.4, 2.1, 19, 2.75, z, C.woodDark, { ry: a }); b.box(0.2, 4.8, 1.75, 19, 2.8, z, C.paper, { ry: a });
-    b.box(0.24, 0.16, 1.7, 19, 1.3 + (i % 3) * 0.5, z, C.green, { ry: a, rx: i % 2 ? 0.2 : -0.16 });
+    const q = paintedLeaf(i, 1.75, 4.8);
+    q.position.set(19 - Math.cos(a) * 0.12, 2.8, z + Math.sin(a) * 0.12); q.rotation.y = a - Math.PI / 2; root.add(q);
   }
   // The foot the tray rocks on, from the floor between the tables.
   b.add(new THREE.CylinderGeometry(0.34, 0.95, TRAY.pivot - floorY - 0.2, 14), C.brassDark, 0, (TRAY.pivot + floorY - 0.2) / 2, 0);
@@ -676,7 +687,7 @@ export function buildEscapeCheshire(store, ROOM, EXIT) {
     b.add(new THREE.CylinderGeometry(0.36, 0.28, 0.34, 24, 1, true), C.navy, 3.6, 0.5, -2.2); b.add(new THREE.CylinderGeometry(0.33, 0.33, 0.02, 24), '#3c4f63', 3.6, 0.6, -2.2); b.box(0.6, 0.34, 0.6, 3.6, 0.17, -2.2, C.woodDark); block(3.6, -2.2, 0.75, 0.75);
     // Cushions round the table, the folded screens by the wall, a curtain, lamps.
     [[-2.2, -5.0], [-1.0, -4.9], [0.1, -8.4], [2.6, -8.1], [-1.9, -8.1]].forEach(([x, z], i) => b.add(new THREE.CylinderGeometry(0.34, 0.36, 0.12, 20), [C.red, C.navy, C.green, '#b98a3a', '#7d5a75'][i], x, 0.06, z));
-    for (let i = 0; i < 4; i++) { const a = i % 2 ? 0.7 : -0.7; b.box(0.5, 1.7, 0.04, 3.0 + i * 0.36, 0.87, -11.3, C.woodDark, { ry: a }); b.box(0.42, 1.5, 0.05, 3.0 + i * 0.36, 0.9, -11.29, C.paper, { ry: a }); } block(3.6, -11.3, 1.9, 0.5);
+    for (let i = 0; i < 4; i++) { const a = i % 2 ? 0.7 : -0.7; b.box(0.5, 1.7, 0.04, 3.0 + i * 0.36, 0.87, -11.3, C.woodDark, { ry: a }); b.box(0.42, 1.5, 0.05, 3.0 + i * 0.36, 0.9, -11.29, C.paper, { ry: a }); const q = paintedLeaf(i, 0.42, 1.5); q.position.set(3.0 + i * 0.36 + Math.sin(a) * 0.035, 0.9, -11.29 + Math.cos(a) * 0.035); q.rotation.y = a; party.add(q); } block(3.6, -11.3, 1.9, 0.5);
     for (let i = 0; i < 5; i++) b.box(0.3, 2.2, 0.06, -4.0 + i * 0.3, 1.1, -11.6 + (i % 2) * 0.05, i % 2 ? '#6c3a3a' : '#7d4545');
     block(L.hatter.x, L.hatter.z - 0.05, 0.55, 0.6); block(L.hare.x, L.hare.z - 0.05, 0.5, 0.6);
     lantern(b, -HW + 0.22, -8.6); lantern(b, HW - 0.22, -8.6); lantern(b, HW - 0.22, -3.4);

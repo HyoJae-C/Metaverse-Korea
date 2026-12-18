@@ -88,4 +88,4 @@ export function act(p, g, what, arg = {}) {
   }
 }
 
-export const rules = { id: 'cheshire', puzzles: PUZZLES, need: NEED, locks: [], mins: 50, fee: 0, hints: 6, fire: 2, makePuzzle, cluesFor, check, act };
+export const rules = { id: 'cheshire', puzzles: PUZZLES, need: NEED, locks: [], mins: 50, fee: 0, hints: 6, fire: 2, art: { title: 'cheshire-title', end: 'cheshire-end' }, makePuzzle, cluesFor, check, act };

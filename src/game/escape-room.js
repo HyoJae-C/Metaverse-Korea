@@ -33,6 +33,19 @@ const STYLE = `
 .esc-splash .facts span { background: rgba(0, 0, 0, .5); border: 2px solid #f5c518; border-radius: 999px; padding: 4px 12px; font-weight: 800; }
 .esc-splash .bar { width: min(320px, 70vw); height: 18px; margin: 0 auto 8px; border: 3px solid #000; border-radius: 999px; background: #3a2f1a; overflow: hidden; box-shadow: 0 4px 0 #000; }
 .esc-splash .bar i { display: block; height: 100%; width: 100%; background: repeating-linear-gradient(45deg, #ffe066 0 10px, #f5a623 10px 20px); transform-origin: left; animation: esc-load 2.4s ease-in-out both; }
+.esc-splash.art::before, .esc-splash.art::after { display: none; }
+.esc-splash > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.esc-splash.art { place-items: start center; }
+.esc-splash.art > div { padding-top: 6vh; text-shadow: 0 2px 6px rgba(0, 0, 0, .75); }
+.esc-splash.art .key { display: none; }
+.esc-splash.art.end { place-items: end center; }
+.esc-splash.art.end > div { width: 100%; max-width: none; box-sizing: border-box; padding: 60px 20px 24px; background: linear-gradient(transparent, rgba(20, 10, 4, .88) 34%); }
+@media (max-aspect-ratio: 1/1) {
+  .esc-splash.art > img { object-position: 12% 50%; }
+  .esc-splash.art.end > img { object-position: 62% 50%; }
+  .esc-splash.art { place-items: end center; }
+  .esc-splash.art > div { width: 100%; box-sizing: border-box; padding: 70px 20px 34px; background: linear-gradient(transparent, rgba(20, 10, 4, .88) 34%); }
+}
 .esc-splash.go { background: transparent; pointer-events: none; animation: esc-go 1.7s ease-out forwards; }
 .esc-splash.go::before { opacity: .55; }
 .esc-splash.out { opacity: 0; transition: opacity .3s; }
@@ -257,6 +270,16 @@ export function createEscapeRoom(game) {
     setTimeout(() => { if (briefEl === b) hideBrief(); }, 20000);
     return true;
   }
+  // A room may have a painted title and ending (rules.art: names in public/assets/escape).
+  function splashArt(s, name) {
+    if (!name) return;
+    const pic = el('img');
+    pic.alt = '';
+    pic.onload = () => s.classList.add('art'); // (no picture: the plain rays stay)
+    pic.onerror = () => pic.remove();
+    pic.src = (import.meta.env?.BASE_URL || '/') + 'assets/escape/' + name + '.webp';
+    s.prepend(pic);
+  }
   function splash(go = false, then = null) {
     endSplash(true);
     splashThen = then;
@@ -274,6 +297,7 @@ export function createEscapeRoom(game) {
       box.append(el('span', 'key', '🗝️'), el('small', null, 'ESCAPE ROOM'), el('h1', null, t(tk('title'))), el('h2', null, t(tk('intro.name'))), el('p', null, t(tk('intro.line'))), facts, bar, el('small', null, 'LOADING…'));
     }
     s.append(box);
+    if (!go) splashArt(s, RULES?.art?.title);
     document.body.append(s);
     if (!go) game.sfx?.door?.();
     else game.sfx?.reveal?.(true);
@@ -303,6 +327,7 @@ export function createEscapeRoom(game) {
     b.onclick = () => { endSplash(); leaveNow(); };
     box.append(b);
     s.append(box);
+    if (res) splashArt(s, RULES?.art?.end);
     document.body.append(s);
   }
   // My own notes for this game (Yozi 2026-12-10: "a memo pad"): kept in
