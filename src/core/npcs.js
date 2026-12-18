@@ -96,6 +96,8 @@ export function say(o, layer, phrase) {
   showBubble(o, layer, phraseText(phrase), 5000, 'chat npc-say');
 }
 
+const NPC_R = 0.25; // (their body, against walls)
+
 export class StreetNpcs {
   // homes: [{ id, names, x, z }, ...] spots the NPCs stroll around (the
   // meeting zones). Names come from the zone's fixed name letter (`names`,
@@ -109,8 +111,11 @@ export class StreetNpcs {
   // opts.zoneLines: greet with a line about their own zone (data/npc-lines.js,
   // loaded on the first greeting). hint(o): a line someone else may set
   // (e.g. a clue), said instead now and then; null when there is none.
+  // opts.blocked(x, z, r): the street's walls (core/collision.js): they only
+  // walk lines clear of them.
   constructor(scene, layer, graph, homes, perHome = PER_ZONE, opts = {}) {
     this.layer = layer;
+    this.blocked = opts.blocked || null;
     this.graph = graph;
     this.list = [];
     this.keepIn = opts.keepIn || null;
@@ -128,6 +133,7 @@ export class StreetNpcs {
         o.zone = id;
         o.home = [hx, hz];
         o.node = graph.nearest(hx + (Math.random() - 0.5) * 30, hz + (Math.random() - 0.5) * 30);
+        if (this.blocked?.(...graph.nodes[o.node], NPC_R)) o.node = this._nearestClear(...graph.nodes[o.node]) ?? o.node; // (not born inside a building)
         o.prev = -1;
         o.side = Math.random() < 0.5 ? -1.8 : 1.8; // keep to one side of the street
         o.speed = 1.5 + Math.random() * 0.8;
@@ -147,13 +153,52 @@ export class StreetNpcs {
     const ok = (n) => !this.keepIn || this.keepIn(g.nodes[n][0], g.nodes[n][1]);
     const nbs = g.adj[o.node].map(([n]) => n).filter((n) => n !== o.prev && ok(n));
     const options = nbs.length ? nbs : g.adj[o.node].map(([n]) => n).filter(ok);
-    if (!options.length) { o.target = null; return; }
+    // Only streets they can walk without going through a building (Yozi
+    // 2026-12-18: "an NPC walked through a building in front of Modu Foret"):
+    // 2.8% of the lines they walked, 4.3 km, were inside a footprint.
+    const sideOf = new Map();
+    let clear = options;
+    if (this.blocked) {
+      for (const n of options) { const sd = this._clearSide(o, n); if (sd !== null) sideOf.set(n, sd); }
+      clear = options.filter((n) => sideOf.has(n));
+      if (!clear.length) { // (a dead end with only blocked ways: back the way they came, if that is clear)
+        const back = g.adj[o.node].map(([n]) => n).filter((n) => ok(n) && !options.includes(n));
+        for (const n of back) { const sd = this._clearSide(o, n); if (sd !== null) sideOf.set(n, sd); }
+        clear = back.filter((n) => sideOf.has(n));
+      }
+      if (!clear.length) { o.target = null; o.pause = 2 + Math.random() * 3; return; } // (wait, then look again)
+    }
     const far = Math.hypot(g.nodes[o.node][0] - o.home[0], g.nodes[o.node][1] - o.home[1]) > 120;
-    let n = pick(options);
-    if (far) n = options.reduce((a, b) => (Math.hypot(g.nodes[a][0] - o.home[0], g.nodes[a][1] - o.home[1]) <
+    let n = pick(clear);
+    if (far) n = clear.reduce((a, b) => (Math.hypot(g.nodes[a][0] - o.home[0], g.nodes[a][1] - o.home[1]) <
       Math.hypot(g.nodes[b][0] - o.home[0], g.nodes[b][1] - o.home[1]) ? a : b));
     o.prev = o.node;
     o.target = n;
+    o.walkSide = sideOf.has(n) ? sideOf.get(n) : o.side;
+  }
+
+  // The nearest street node not inside a wall (a zone in land not built yet).
+  _nearestClear(x, z) {
+    let best = null, bd = Infinity;
+    this.graph.nodes.forEach(([nx, nz], i) => { const d = (nx - x) ** 2 + (nz - z) ** 2; if (d < bd && !this.blocked(nx, nz, NPC_R)) { bd = d; best = i; } });
+    return best;
+  }
+
+  // Their side of the street to node n (their own side first, then the
+  // other, then the middle) such that the line from where they stand clears
+  // every wall; null if none does.
+  _clearSide(o, n) {
+    const g = this.graph, [ax, az] = g.nodes[o.node], [bx, bz] = g.nodes[n];
+    const len = Math.hypot(bx - ax, bz - az) || 1;
+    const p = o.ch.root.position;
+    for (const side of [o.side, -o.side, 0]) {
+      const tx = bx + (-(bz - az) / len) * side, tz = bz + ((bx - ax) / len) * side;
+      const d = Math.hypot(tx - p.x, tz - p.z), steps = Math.max(1, Math.ceil(d / 0.5));
+      let hit = false;
+      for (let k = 1; k <= steps && !hit; k++) hit = this.blocked(p.x + (tx - p.x) * k / steps, p.z + (tz - p.z) * k / steps, NPC_R);
+      if (!hit) return side;
+    }
+    return null;
   }
 
   nearest(x, z, max = 2.4) {
@@ -216,11 +261,14 @@ export class StreetNpcs {
         turnTo(r, Math.atan2(o.faceX - r.position.x, o.faceZ - r.position.z), dt);
       } else if (o.pause > 0) {
         o.pause -= dt;
+      } else if (o.target == null && this.blocked) {
+        this._next(o); // (they waited at a dead end: look again)
       } else if (o.target != null) {
         const [ax, az] = g.nodes[o.node], [bx, bz] = g.nodes[o.target];
         const len = Math.hypot(bx - ax, bz - az) || 1;
         // Aim for the target node, shifted to our side of the street.
-        const tx = bx + (-(bz - az) / len) * o.side, tz = bz + ((bx - ax) / len) * o.side;
+        const side = o.walkSide ?? o.side;
+        const tx = bx + (-(bz - az) / len) * side, tz = bz + ((bx - ax) / len) * side;
         const dx = tx - r.position.x, dz = tz - r.position.z;
         const d = Math.hypot(dx, dz);
         if (d < 0.4) {
