@@ -63,42 +63,55 @@ export function createScreenLayout(game) {
   if (corner && game.isTouch) { corner.classList.add('corner-map'); game.hud.append(corner); }
   // iPhones held upright (tools at the top, 📒 beside the map): the 👣 / 🟢
   // count sits in the bottom left, under the joystick (Yozi 2026-12-10). The
-  // 📅 check-in stays beside the wallet (Yozi 2026-12-16: the top line has
-  // room again) and only goes down there too while a very long wallet would
-  // push it onto the 📒. Back with the chips when the phone turns.
+  // 📅 check-in stays beside the Lv + wallet chip (Yozi 2026-12-16: the top
+  // line has room again) and only goes down there too while the chips would
+  // reach the 📒; if even then they would (320 px phones, a very long
+  // wallet), the 📒 steps down into the second row, left of the 🎒. Measured
+  // whenever the chip row changes size (the Lv chip comes in late, after the
+  // wallet: Yozi 2026-12-19, its 📅 under the 📒). Back with the chips when
+  // the phone turns.
   const daily = $('daily-btn'), online = $('online'), chips = $('coin-btn')?.parentElement;
   const notes = $('notes-btn');
   const stats = document.createElement('div');
   stats.className = 'corner-stats';
   const upright = typeof matchMedia === 'function' ? matchMedia('(max-width: 700px) and (orientation: portrait)') : null;
-  const toChips = () => { if (daily.parentElement !== chips) $('coin-btn').before(daily); };
+  // (left of the Lv chip: Lv and money read as one chip)
+  const toChips = () => { if (daily.parentElement !== chips) ($('level-chip') || $('coin-btn')).before(daily); };
   const toCorner = (el) => {
     if (!stats.isConnected) game.hud.append(stats);
     if (el && el.parentElement !== stats) el === online ? stats.prepend(el) : stats.append(el);
   };
-  // Would the 📅 beside the wallet touch the 📒? (measured; 6 px apart)
+  // Does the chip row reach the 📒? (measured: its leftmost chip, 6 px apart)
   const crowded = () => {
     if (!notes) return false;
     const n = notes.getBoundingClientRect();
     if (!n.width) return false;
-    toChips();
-    const d = daily.getBoundingClientRect();
-    return !!d.width && d.left < n.right + 6 && d.top < n.bottom && d.bottom > n.top;
+    let left = Infinity, top = 0, bottom = 0;
+    for (const el of chips.children) {
+      const r = el.getBoundingClientRect();
+      if (r.width && r.left < left) ({ left, top, bottom } = r);
+    }
+    return left < n.right + 6 && top < n.bottom && bottom > n.top;
   };
+  let watch = null;
   const placeDaily = () => {
     if (!daily || !chips || !game.isTouch) return;
     const row = upright?.matches && !root.classList.contains('android');
+    root.classList.remove('notes-down');
+    toChips();
     if (row) {
       toCorner(online);
-      if (crowded()) toCorner(daily); else toChips();
-    } else {
-      toChips();
-      if (online && online.parentElement !== chips) chips.prepend(online);
-    }
+      if (crowded()) {
+        toCorner(daily);
+        if (crowded()) root.classList.add('notes-down');
+      }
+    } else if (online && online.parentElement !== chips) chips.prepend(online);
+    watch?.takeRecords(); // (our own moves: not a change to answer)
   };
-  const coins = $('coin-count');
-  if (coins && typeof MutationObserver === 'function') {
-    new MutationObserver(() => placeDaily()).observe(coins, { childList: true, characterData: true, subtree: true });
+  if (chips && typeof MutationObserver === 'function') {
+    // (the wallet's number, a chip shown, hidden or added: the Lv chip, a rental…)
+    watch = new MutationObserver(() => placeDaily());
+    watch.observe(chips, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['hidden'] });
   }
   addEventListener('resize', placeDaily);
   placeDaily();
