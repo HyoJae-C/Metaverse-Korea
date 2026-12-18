@@ -150,7 +150,7 @@ export const lendHeld = (kind, build) => { lent[kind] = build; };
 export function makeHeld(kind) {
   const g = new THREE.Group();
   g.name = 'held:' + kind;
-  if (lent[kind]) { lent[kind](g, THREE); return g; }
+  if (lent[kind]) { lent[kind](g); return g; }
   const sub = String(kind).split(':')[1];
   const skin = rodSkin(sub);
   kind = heldBase(kind);

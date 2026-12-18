@@ -32,26 +32,26 @@ const WEED_AT = [[0, -0.62], [0.04, 0.05], [-0.04, 0.7], [0.03, -0.3], [-0.03, 0
 // is where the blade (or the spout) faces; work() turns it in the world.
 // Sizes are /1.8: the hand scales what it holds up 1.8x.
 const H8 = 1 / 1.8;
-lendHeld('farm-hoe', (g, T) => {
-  const wood = new T.MeshLambertMaterial({ color: '#a8794e' }), iron = new T.MeshLambertMaterial({ color: '#6d7175' });
-  const stick = new T.Mesh(new T.CylinderGeometry(0.02 * H8, 0.02 * H8, 1.1 * H8, 6), wood);
+lendHeld('farm-hoe', (g) => {
+  const wood = new THREE.MeshLambertMaterial({ color: '#a8794e' }), iron = new THREE.MeshLambertMaterial({ color: '#6d7175' });
+  const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.02 * H8, 0.02 * H8, 1.1 * H8, 6), wood);
   stick.position.y = 0.35 * H8;
-  const blade = new T.Mesh(new T.BoxGeometry(0.17 * H8, 0.22 * H8, 0.025 * H8), iron);
+  const blade = new THREE.Mesh(new THREE.BoxGeometry(0.17 * H8, 0.22 * H8, 0.025 * H8), iron);
   blade.position.set(0, 0.8 * H8, 0.1 * H8);
   blade.rotation.x = -1.2;
   g.add(stick, blade);
 });
-lendHeld('farm-can', (g, T) => {
-  const green = new T.MeshLambertMaterial({ color: '#3f9a5c' });
-  const body = new T.Mesh(new T.CylinderGeometry(0.09 * H8, 0.1 * H8, 0.2 * H8, 10), green);
+lendHeld('farm-can', (g) => {
+  const green = new THREE.MeshLambertMaterial({ color: '#3f9a5c' });
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.09 * H8, 0.1 * H8, 0.2 * H8, 10), green);
   body.position.set(0, -0.12 * H8, 0.06 * H8);
-  const spout = new T.Mesh(new T.CylinderGeometry(0.014 * H8, 0.024 * H8, 0.3 * H8, 6), green);
+  const spout = new THREE.Mesh(new THREE.CylinderGeometry(0.014 * H8, 0.024 * H8, 0.3 * H8, 6), green);
   spout.position.set(0, -0.06 * H8, 0.24 * H8);
   spout.rotation.x = 1.1;
-  const rose = new T.Mesh(new T.CylinderGeometry(0.04 * H8, 0.024 * H8, 0.035 * H8, 8), green);
+  const rose = new THREE.Mesh(new THREE.CylinderGeometry(0.04 * H8, 0.024 * H8, 0.035 * H8, 8), green);
   rose.position.set(0, 0.0, 0.37 * H8);
   rose.rotation.x = 1.1;
-  const grip = new T.Mesh(new T.TorusGeometry(0.07 * H8, 0.014 * H8, 5, 10, Math.PI), green);
+  const grip = new THREE.Mesh(new THREE.TorusGeometry(0.07 * H8, 0.014 * H8, 5, 10, Math.PI), green);
   grip.position.set(0, -0.02 * H8, 0.04 * H8);
   grip.rotation.y = Math.PI / 2;
   g.add(body, spout, rose, grip);
