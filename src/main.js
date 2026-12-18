@@ -7271,6 +7271,7 @@ import('./game/today-people.js').then(({ createTodayPeople }) => createTodayPeop
   // (on an open park's lawn, or within m of it: walking there takes you into the park)
   inPark: (x, z, m = 0) => openParks.some((o) => [[0, 0], [m, 0], [-m, 0], [0, m], [0, -m]].some(([dx, dz]) => { const [lx, lz] = parkLocal(o, x + dx, z + dz); return o.lawn ? pointInPoly(lx, lz, o.lawn) : Math.abs(lx) < PARK_IN.x && lz > PARK_IN.z0 && lz < PARK_IN.z1; })),
   toast: (m) => shop.toast(m), setGuide, leaveStore,
+  blocked: (x, z, r = PLAYER_R) => collision.blocked(x, z, r), roads: map.roads, // (a person's spot must be ground you can walk to from a street)
   // (a person's or a favour's place on the map: its gu, how far, and walk / taxi / subway)
   showOnMap: (g, icon) => { const pos = myPlace(); mapView.show(pos.x, pos.z); mapView.peekAt(g, icon); },
   guAt: (x, z) => { const d = seoulGu?.find((k) => inPoly(x, z, k.p)); return d ? localName(d.name, getLanguage()) : ''; },

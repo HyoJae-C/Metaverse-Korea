@@ -2,8 +2,10 @@
 // as if all were waiting today. Each must stand on free street ground, off
 // any open park's lawn, near where the list says they are, at least a few
 // steps from everyone else (two on one spot: only the nearest could be
-// talked to, 황보철 and 피영숙 2026-12-18), and every place their favours
-// name must exist on the map.
+// talked to, 황보철 and 피영숙 2026-12-18), on ground you can walk to from a
+// street (not behind a fence, 임옥순 2026-12-18), and every place their
+// favours name must exist on the map. Today's people's spots round every
+// zone are checked the same way.
 //   npx vite --port 5173 &
 //   node tests/e2e/story-people-spots.mjs http://localhost:5173/
 import { chromium } from 'playwright';
@@ -36,6 +38,7 @@ try {
       if (!w.in) {
         if (window.__mk.blocked(sp[0], sp[1])) bad.push(`${p.name}: spot inside something (${sp.map(Math.round)})`);
         if (tp.inPark(sp[0], sp[1])) bad.push(`${p.name}: spot on a park lawn`);
+        if (!tp.walkable(sp[0], sp[1])) bad.push(`${p.name}: no way to walk there from a street (${sp.map(Math.round)})`);
         spots.push([p, sp]);
       }
       const [zx, zz] = tp.zoneXZ(w.zone), dz = Math.hypot(sp[0] - zx, sp[1] - zz);
@@ -51,6 +54,18 @@ try {
       for (let b = a + 1; b < spots.length; b++) {
         const d = Math.hypot(spots[a][1][0] - spots[b][1][0], spots[a][1][1] - spots[b][1][1]);
         if (d < 3.5) bad.push(`${spots[a][0].name} and ${spots[b][0].name}: ${d.toFixed(1)} m apart`);
+      }
+    }
+    // Today's people stand a few steps off a zone's middle (12 to 28 m, any
+    // way): from every zone, every such spot must be ground you can walk to
+    // (임옥순 inside the zoo's fence by Grand Park's gate, 2026-12-18).
+    for (const id of q.zones) {
+      const [zx, zz] = tp.zoneXZ(id);
+      for (let a = 0; a < 8; a++) {
+        for (const d of [14, 26]) {
+          const g = (a / 8) * Math.PI * 2, sp = tp.standSpot(zx + Math.cos(g) * d, zz + Math.sin(g) * d);
+          if (!tp.walkable(sp[0], sp[1])) bad.push(`zone ${id}: a spot nobody can walk to (${sp.map(Math.round)})`);
+        }
       }
     }
     return { n: people.length, bad };
