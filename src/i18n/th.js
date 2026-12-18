@@ -1881,6 +1881,7 @@ export const TH = {
   "escape.gangnam.title": "แกลเลอรีคังนัม",
   "escape.jewel.title": "จันทร์แห่งโซล",
   "escape.study.title": "ห้องหนังสือลับของ ดร.กึม",
+  "escape.train.title": "00:17 รถไฟที่ไม่มีอยู่จริง",
   "ledger.screenGolf": "สกรีนกอล์ฟ",
   "golf.open": "สกรีนกอล์ฟ",
   "golf.title": "Modu Screen Golf",

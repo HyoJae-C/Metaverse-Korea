@@ -1881,6 +1881,7 @@ export const FR = {
   "escape.gangnam.title": "Galerie de Gangnam",
   "escape.jewel.title": "La Lune de Séoul",
   "escape.study.title": "Le bureau secret du Dr Geum",
+  "escape.train.title": "00:17, le train qui n'existe pas",
   "ledger.screenGolf": "Golf sur écran",
   "golf.open": "Golf sur écran",
   "golf.title": "Modu Screen Golf",

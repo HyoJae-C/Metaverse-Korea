@@ -1873,6 +1873,7 @@ export const PT = {
   "escape.gangnam.title": "Galeria de Gangnam",
   "escape.jewel.title": "A Lua de Seul",
   "escape.study.title": "O estúdio secreto do Dr. Geum",
+  "escape.train.title": "00:17, o trem que não existe",
   "ledger.screenGolf": "Golfe de tela",
   "golf.open": "Golfe de tela",
   "golf.title": "Modu Screen Golf",

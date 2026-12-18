@@ -1884,6 +1884,7 @@ export const ZH = {
   "escape.gangnam.title": "江南画廊",
   "escape.jewel.title": "首尔之月",
   "escape.study.title": "琴博士的秘密书房",
+  "escape.train.title": "00:17，不存在的末班车",
   "ledger.screenGolf": "室内高尔夫",
   "golf.open": "室内高尔夫",
   "golf.title": "MODU 室内高尔夫",
