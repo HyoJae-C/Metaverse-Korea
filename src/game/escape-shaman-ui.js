@@ -102,6 +102,7 @@ const STYLE = `
 .shm-grid i { border: 1px solid rgba(138, 118, 80, .45); }
 .shm-grid i.ink { background: #1f1a17; }
 .shm-grid i.on { background: #b3261e; }
+.shm-grid i.on.ink { background: #1f1a17; box-shadow: inset 0 0 0 3px #b3261e; }
 .shm-grid i.hot { background: rgba(179, 38, 30, .35); }
 .shm-tray { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; align-items: center; padding: 10px; margin: 6px 0; border-radius: 10px; background: #2a1f17; touch-action: none; }
 .shm-piece { display: grid; gap: 1px; padding: 4px; border-radius: 6px; cursor: grab; touch-action: none; }
@@ -519,7 +520,7 @@ export function createUi(api) {
     const grid = el('div', 'shm-grid');
     for (let y = 0; y < BOK.h; y++) for (let x = 0; x < BOK.w; x++) {
       const k = x + ',' + y;
-      const c = el('i', owner.has(k) ? 'on' : BOK.inked.includes(k) ? 'ink' : null);
+      const c = el('i', [owner.has(k) && 'on', BOK.inked.includes(k) && 'ink'].filter(Boolean).join(' ') || null); // (a block over an inked cell keeps the ink showing, ringed)
       c.dataset.cell = k;
       c.onclick = () => {
         if (owner.has(k)) { delete B.at[owner.get(k)]; api.redraw(); } // (a placed block back to the tray)
