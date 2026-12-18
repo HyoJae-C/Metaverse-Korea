@@ -230,6 +230,31 @@ function drawPattern(g, n, s) {
       }
       break;
     }
+    case 'boa': { // boa fleece (양털 후리스, Yozi 2026-12-18 "보글보글"): soft
+      // curly bobbles scattered close, each a little lit on top and shaded
+      // under, faint enough to read as fluff rather than dots
+      let seed = 7;
+      const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+      g.fillStyle = 'rgba(0,0,0,0.07)';
+      g.fillRect(0, 0, n, n);
+      for (let b = 0; b < 150; b++) {
+        const x = rnd() * n, y = rnd() * n, k = n * (0.035 + rnd() * 0.025);
+        for (const dx of [-n, 0, n]) for (const dy of [-n, 0, n]) {
+          const cx = x + dx, cy = y + dy;
+          if (cx < -k || cx > n + k || cy < -k || cy > n + k) continue;
+          const gr = g.createRadialGradient(cx - k * 0.3, cy - k * 0.35, k * 0.1, cx, cy, k);
+          gr.addColorStop(0, 'rgba(255,255,255,0.22)');
+          gr.addColorStop(0.55, base);
+          gr.addColorStop(1, 'rgba(0,0,0,0.1)');
+          g.fillStyle = gr;
+          g.beginPath(); g.arc(cx, cy, k, 0, Math.PI * 2); g.fill();
+          g.strokeStyle = 'rgba(0,0,0,0.07)'; // a curl in each bobble
+          g.lineWidth = n / 256 * 1.2;
+          g.beginPath(); g.arc(cx, cy, k * 0.45, 0.4 + b, 4.0 + b); g.stroke();
+        }
+      }
+      break;
+    }
     case 'melon': // the red flesh: black seeds, teardrops pointing up
       g.fillStyle = acc;
       for (const [x, y] of [[0.15, 0.2], [0.55, 0.12], [0.85, 0.4], [0.35, 0.5], [0.7, 0.75], [0.12, 0.8], [0.45, 0.9]]) {

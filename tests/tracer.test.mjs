@@ -9,7 +9,7 @@ const stores = JSON.parse(readFileSync(new URL('../public/regions/another-seoul/
 const tracer = stores.find((s) => s.id === 'tracer');
 const wool = stores.find((s) => s.id === 'wool-boots');
 const COLORS = ['black', 'beige', 'brown', 'gray'];
-const PRICE = { crop: 250000, long: 350000, ugg: 150000, fleece: 120000 };
+const PRICE = { crop: 500000, long: 900000, ugg: 150000, fleece: 120000 };
 const onYmj = ([x, z]) => { const [a, b] = [[-138.6, 8], [163, 120.7]]; return Math.abs((x - a[0]) * (b[1] - a[1]) - (z - a[1]) * (b[0] - a[0])) / Math.hypot(b[0] - a[0], b[1] - a[1]); }; // from Yeonmujang-gil in map.json
 
 // Yozi 2026-12-18: a new shop, Tracer (트레이서), sells cropped and long

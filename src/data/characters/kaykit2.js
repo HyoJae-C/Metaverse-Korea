@@ -49,7 +49,7 @@ const TRENCH = { outfit: { hem: 0.6, coat: 0.2, sleeve: 0.84, cuff: 'top', panel
 // knees, the long one with a tie belt and fleece-edged pockets. Four colours each (Yozi's choice, an exception to two per shape);
 // like the trench coats the suede draws darker, so the colours are lighter.
 const MUSTANG_CROP = { outfit: { hem: 0.68, sleeve: 0.84, cuff: 'accent', rib: 'accent', panel: 'accent2', fur: 'accent', bulk: 0.03 } };
-const MUSTANG_LONG = { outfit: { hem: 0.6, coat: 0.2, sleeve: 0.84, cuff: 'accent', panel: 'accent2', fur: 'accent', belt: 'accent3', bulk: 0.03 } };
+const MUSTANG_LONG = { outfit: { hem: 0.6, coat: 0.2, sleeve: 0.84, cuff: 'accent', panel: 'accent2', fur: 'accent', belt: 'accent3', ties: true, bulk: 0.03 } };
 const MUSTANG_COLORS = {
   black: { top: 0x2b2b31, accent: 0xefe4cf, accent2: 0xf4f1ea },
   beige: { top: 0xdcc29e, accent: 0xf6eedf, accent2: 0x2b2b31 },
@@ -228,10 +228,9 @@ export default {
     }),
     ...variants('rogue', '🧥', MUSTANG_CROP, mustangs('crop')),
     ...variants('rogue', '🧥', MUSTANG_LONG, mustangs('long')),
-    ...variants('rogue', '🐑', BOA_FLEECE, {
-      'fleece-ivory': { top: 0xf1ebdd, accent: 0x6b4a32 },
-      'fleece-mocha': { top: 0xc29f80, accent: 0xf1ebdd },
-    }),
+    // the bobbly boa texture (data/skirts.js boa-*) printed on the cloth
+    ...variants('rogue', '🐑', { outfit: { ...BOA_FLEECE.outfit, print: 'boa-ivory' } }, { 'fleece-ivory': { top: 0xf1ebdd, accent: 0x6b4a32 } }),
+    ...variants('rogue', '🐑', { outfit: { ...BOA_FLEECE.outfit, print: 'boa-mocha' } }, { 'fleece-mocha': { top: 0xc29f80, accent: 0xf1ebdd } }),
     ...variants('rogue', '🧥', VARSITY, {
       'varsity-navy': { top: 0x44589a, accent: 0xf3ecdc, accent2: 0xf3ecdc },
       'varsity-black': { top: 0x22222a, accent: 0xf4f1ea, accent2: 0xf4f1ea },

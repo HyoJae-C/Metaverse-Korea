@@ -15,7 +15,9 @@ import * as THREE from 'three';
 // Each strip between two rings takes the first ring's role, so colours
 // change crisply (put two rings at the same spot to make a hem or cuff).
 const SEG = 18;
-function sweep(out, rings, { capStart = true, capEnd = true, power = 2.4 } = {}) {
+// open: leave a gap this many radians each side of the front (+v), for a
+// collar that parts at an open zip (no caps then).
+function sweep(out, rings, { capStart = true, capEnd = true, power = 2.4, open = 0 } = {}) {
   const pt = (r, k) => {
     const a = (k / SEG) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a);
     // A superellipse: rounder than a box, boxier than an ellipse.
@@ -28,6 +30,7 @@ function sweep(out, rings, { capStart = true, capEnd = true, power = 2.4 } = {})
   for (let i = 1; i < rings.length; i++) {
     const a = rings[i - 1], b = rings[i];
     for (let k = 0; k < SEG; k++) {
+      if (open && Math.abs(((k + 0.5) / SEG) * Math.PI * 2 - Math.PI / 2) < open) continue;
       const [p00, n00] = pt(a, k), [p01, n01] = pt(a, k + 1), [p10, n10] = pt(b, k), [p11, n11] = pt(b, k + 1);
       out.tri([p00, p10, p11], [n00, n10, n11], [a.w, b.w, b.w], a.role);
       out.tri([p00, p11, p01], [n00, n11, n01], [a.w, b.w, a.w], a.role);
@@ -42,8 +45,8 @@ function sweep(out, rings, { capStart = true, capEnd = true, power = 2.4 } = {})
       out.tri(tri, [axis, axis, axis], [r.w, r.w, r.w], r.role);
     }
   };
-  if (capStart) cap(rings[0], -1);
-  if (capEnd) cap(rings[rings.length - 1], 1);
+  if (capStart && !open) cap(rings[0], -1);
+  if (capEnd && !open) cap(rings[rings.length - 1], 1);
 }
 
 // A flat panel (pocket, placket, open-jacket front): a thin box.
@@ -239,7 +242,7 @@ function torso(out, o) {
       { c: [0, 1.27, -0.005], u: [1, 0, 0], v: [0, 0, 1], ru: 0.19, rv: 0.165, role: o.turtle, w: [['chest', 0.7], ['head', 0.3]] },
       { c: [0, 1.31, -0.01], u: [1, 0, 0], v: [0, 0, 1], ru: 0.15, rv: 0.13, role: o.turtle, w: [['chest', 0.6], ['head', 0.4]] },
     ], { power: 2.2 });
-  } else if (o.fur) { // a shearling jacket: a thick fleece collar standing up high round the neck (Yozi 2026-12-18)
+  } else if (o.fur) { // a shearling jacket: a thick fleece collar standing up high round the neck, open at the front (Yozi 2026-12-18)
     const ring = (y, rx, rz, z, w) => ({ c: [0, y, z], u: [1, 0, 0], v: [0, 0, 1], ru: rx, rv: rz, role: o.fur, w });
     sweep(out, [
       ring(1.1, 0.25 + bulk, 0.215 + bulk, 0.0, [['chest', 1]]),
@@ -247,7 +250,7 @@ function torso(out, o) {
       ring(1.26, 0.225 + bulk * 0.6, 0.21 + bulk * 0.6, 0.0, [['chest', 0.8], ['head', 0.2]]),
       ring(1.33, 0.205 + bulk * 0.4, 0.19 + bulk * 0.4, -0.004, [['chest', 0.6], ['head', 0.4]]),
       ring(1.36, 0.16, 0.145, -0.01, [['chest', 0.6], ['head', 0.4]]),
-    ], { power: 2.2 });
+    ], { power: 2.2, open: 0.42 }); // parted at the front, like the jacket under it
   } else if (o.collar) {
     sweep(out, [
       { c: [0, 1.17, 0.0], u: [1, 0, 0], v: [0, 0, 1], ru: 0.2, rv: 0.17, role: o.collar, w: [['chest', 1]] },
@@ -267,7 +270,8 @@ function torso(out, o) {
   if (o.placket) box(out, [0, 0.86, front(0.0)], [0.05, 0.42, 0.02], o.placket, [['spine', 0.5], ['chest', 0.5]]);
   const chestW = [['spine', 0.4], ['chest', 0.6]];
   if (o.panel) { // an open front: the shirt under it shows in a V at the neck
-    const bottom = o.coat ? 0.6 : o.hem + 0.01, vy = o.lapel ? 0.88 : 0.98;
+    // (o.closed: buttoned up, the shirt shows only in the V at the top)
+    const bottom = o.closed ? 0.9 : o.coat ? 0.6 : o.hem + 0.01, vy = o.closed ? 0.92 : o.lapel ? 0.88 : 0.98;
     plate(out, [[-0.05, bottom], [0.05, bottom], [0.05, vy], [0.11, 1.16], [-0.11, 1.16], [-0.05, vy]], { z: front(-0.012), depth: 0.02, role: o.panel, w: chestW, bend: hug(0.95) });
   }
   if (o.tie) { // a necktie down the shirt's V (a suit)
@@ -289,10 +293,26 @@ function torso(out, o) {
       plate(out, sx > 0 ? welt : mirror(welt), { z: 0.25 + bulk, depth: 0.022, role: o.fur, w: [['hips', 1]] });
     }
   }
-  // A shearling coat's own tie belt in darker suede, its two ends hanging
-  // down the front (the belt itself: o.belt).
-  if (o.fur && o.belt && !o.buckle) for (const [bx, len] of [[0.135, 0.16], [0.165, 0.12]]) {
+  // A tie belt's two ends hanging down the front (a shearling or a wrap
+  // coat; the belt itself: o.belt).
+  if (o.belt && o.ties) for (const [bx, len] of [[0.135, 0.16], [0.165, 0.12]]) {
     box(out, [bx, 0.6 - len / 2, (o.coat ? 0.27 : 0.24) + bulk + 0.02], [0.032, len, 0.014], o.belt, [['hips', 1]]);
+  }
+  if (o.shawl) for (const sx of [-1, 1]) { // a wrap coat's wide shawl collar, rolling from the neck down to the belt
+    const pts = [[0.035, 0.66], [0.11, 0.7], [0.2, 0.98], [0.215, 1.1], [0.15, 1.18], [0.08, 1.16]];
+    plate(out, sx > 0 ? pts : mirror(pts), { z: front(0.0), depth: 0.022, role: o.shawl, w: chestW, bend: hug(0.95) });
+  }
+  if (o.hood) { // a hood lying down on the back (a duffle coat), its rim in o.hood
+    const back = (y) => -(0.215 + bulk) + 0.01;
+    const ring = (y, rx, rz, dz, role) => ({ c: [0, y, back(y) + dz], u: [1, 0, 0], v: [0, 0, 1], ru: rx, rv: rz, role, w: [['chest', 1]] });
+    sweep(out, [ring(0.9, 0.08, 0.02, 0.0, 'top'), ring(0.96, 0.15, 0.05, -0.02, 'top'), ring(1.08, 0.19, 0.07, -0.03, 'top'), ring(1.18, 0.2, 0.07, -0.02, o.hood), ring(1.22, 0.18, 0.05, 0.0, o.hood)], { power: 2.2 });
+  }
+  if (o.toggles) for (let i = 0; i < 4; i++) { // a duffle coat's toggles: a wooden peg on a rope loop each, in rows down the front
+    const y = 1.0 - i * 0.12;
+    const w = y > 0.7 ? chestW : [['spine', 1]];
+    box(out, [0.0, y, front(0.014)], [0.075, 0.022, 0.018], o.toggles, w);
+    box(out, [0.06, y, front(0.006)], [0.06, 0.01, 0.01], 'stitch', w);
+    box(out, [-0.06, y, front(0.006)], [0.06, 0.01, 0.01], 'stitch', w);
   }
   if (o.buttons) { // buttons down the front (a coat, a cardigan, a suit)
     // double: two rows (a double-breasted trench coat)
