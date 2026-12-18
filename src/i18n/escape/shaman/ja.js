@@ -185,10 +185,10 @@ export default {
   "escape.shaman.tabletBoard": "位牌は「화」と書かれた占い板で封じられている。絵札がひと束。螺鈿のたんすに古い字典がある。",
   "escape.shaman.tabletFree": "位牌の封印が落ちた。名前の欄はまだ空だ。",
   "escape.shaman.okpyeon": "古い字典から破れた一枚（韓国語）：部品ごとの意味と、それが入る字。",
-  "escape.shaman.bokPaper": "円の中に白い焼紙が一枚と動物の駒の箱：蛇、龍、兎、羊の群れ。紙は「복」の字を待っている。",
-  "escape.shaman.bokHow": "動物を引き上げてマスに置く（選んでからマスを押してもいい）。もう一度押すと回り、紙の上の動物を押すと戻る。黒いマスはすでに墨がついている。間違えても画の上の動物は残る。",
+  "escape.shaman.bokPaper": "円の真ん中に白紙の焼き紙と墨のブロックの箱。紙は「복」の字を待っている。",
+  "escape.shaman.bokHow": "ブロックをマスへドラッグ（タップして選び、マスをタップでも可）。もう一度タップで回転、盤上のブロックをタップで戻す。黒いマスは墨が付いている。",
   "escape.shaman.bokGo": "紙に押す",
-  "escape.shaman.bokWrong": "その字ではない。画の上の動物は残った。新しい紙まで20秒。",
+  "escape.shaman.bokWrong": "墨がにじんだ：その字ではない。新しい紙まで20秒待って。",
   "escape.shaman.bokDone": "紙に字が押された。円の上に立とう。",
   "escape.shaman.bokNoRoom": "そこには入らない。",
 };

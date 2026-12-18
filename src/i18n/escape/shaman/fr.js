@@ -185,10 +185,10 @@ export default {
   "escape.shaman.tabletBoard": "La tablette est scellée par un tableau marqué 화, avec un paquet de cartes. L'armoire en nacre garde un vieux dictionnaire de clés.",
   "escape.shaman.tabletFree": "Le sceau est tombé de la tablette. Le nom est encore vide.",
   "escape.shaman.okpyeon": "Une page d'un vieux dictionnaire de clés (en coréen) : chaque partie, son sens et des caractères qui la contiennent.",
-  "escape.shaman.bokPaper": "Un papier de prière vierge dans le cercle et une boîte d’animaux : serpents, dragon, lapins, moutons. Le papier attend le caractère 복.",
-  "escape.shaman.bokHow": "Faites glisser un animal sur les cases (ou touchez-le, puis une case). Touchez-le encore pour le tourner ; touchez-en un sur le papier pour le reprendre. Les cases noires ont déjà de l’encre. Après une erreur, ceux posés sur un trait restent.",
+  "escape.shaman.bokPaper": "Au milieu du cercle : une feuille vierge à brûler et une boîte de blocs d'encre. Le papier attend le mot 복.",
+  "escape.shaman.bokHow": "Glissez un bloc sur la grille (ou touchez-le puis une case). Touchez-le encore pour le tourner ; touchez un bloc posé pour le reprendre. Les cases noires sont déjà encrées.",
   "escape.shaman.bokGo": "Imprimer le papier",
-  "escape.shaman.bokWrong": "Ce n’est pas ce caractère. Ceux posés sur un trait restent ; nouveau papier dans 20 secondes.",
+  "escape.shaman.bokWrong": "L'encre bave : ce n'est pas le mot. Attendez 20 secondes une feuille neuve.",
   "escape.shaman.bokDone": "Le mot est sur le papier. Montez sur le cercle.",
   "escape.shaman.bokNoRoom": "Ça ne rentre pas là.",
 };

@@ -1,11 +1,9 @@
--- 156: 「신당의 밤」 (shaman) board 복 in the character's real proportions (Yozi 2026-12-18:
--- "the equal lengths are wrong … the rabbits may have more leeway up and down").
--- 礻 = a short top stroke (3), a long one (7), the stem, a short stroke on each side;
--- 畐 = 一 over a narrow 口 (5 wide) over a wide 田. The side strokes may sit anywhere in
--- rows 4…8 of their column. Only escape_act_shaman changes (124 and 133 hold the same).
+-- 156: 「신당의 밤」 (shaman) board 복 is picture cards now, like the other three boards
+-- (Yozi 2026-12-18): two of sixteen, a magpie on a branch shaped like 礻 + a man with a
+-- full belly (畐 "full"). Only escape_act_shaman changes (124 and 133 hold the same).
 --
--- Run it right after the PR's merge, while no game is on: the old screen's answer no longer
--- passes once this runs, and the new screen's answer does not pass before it.
+-- Run it right after the PR's merge, while no game is on: the old screen sends the grid's
+-- cells and the new one two cards, so screen and server must change together.
 -- Supabase → SQL Editor → paste → Run. Safe to run again.
 
 create or replace function public.escape_act_shaman(r public.escape_runs, me int, what text, arg jsonb) returns jsonb
@@ -23,8 +21,6 @@ declare
   v_flags jsonb;
   v_board jsonb;
   v_cards text;
-  v_side1 int[];
-  v_side5 int[];
   v_now bigint;
   v_step int := least(6, coalesce((r.extra ->> 'shoeStep')::int, 0) + 1);
 begin
@@ -105,24 +101,16 @@ begin
     return jsonb_build_object('extra', x || jsonb_build_object('shoeStep', v_step));
   end if;
 
-  if what = 'bok' then -- board 복: the inked cells ("x,y") on the 15 × 11 grid must be 福
+  if what = 'bok' then -- board 복: two picture cards, a magpie on a 礻-shaped branch + a man with a full belly (畐)
     if d & 512 <> 0 or d & need[10] <> need[10] or not coalesce((x ->> 'lit')::boolean, false)
        or coalesce((x -> 'used' ->> 'bok')::boolean, false) then return jsonb_build_object('status', 'stage'); end if;
-    if jsonb_typeof(arg -> 'cells') is distinct from 'array' or jsonb_array_length(arg -> 'cells') > 165 then return jsonb_build_object('status', 'bad'); end if;
+    if jsonb_typeof(arg -> 'cards') is distinct from 'array' or jsonb_array_length(arg -> 'cards') <> 2 then return jsonb_build_object('status', 'bad'); end if;
     v_now := (extract(epoch from now()) * 1000)::bigint;
     if v_now < coalesce((x ->> 'boardUntil')::bigint, 0) then
       return jsonb_build_object('status', 'wait', 'wait_ms', (x ->> 'boardUntil')::bigint - v_now);
     end if;
-    -- 福 in its real proportions; the two side strokes (columns 1 and 5) may sit anywhere in rows 4…8:
-    -- two cells, one above the other (Yozi 2026-12-18). Everything else must match exactly.
-    select string_agg(c, ';' order by c collate "C") filter (where c !~ '^(1|5),[4-8]$'),
-           array_agg(right(c, 1)::int order by c) filter (where c ~ '^1,[4-8]$'),
-           array_agg(right(c, 1)::int order by c) filter (where c ~ '^5,[4-8]$')
-      into v_cards, v_side1, v_side5
-      from (select distinct c from jsonb_array_elements_text(arg -> 'cells') c) t;
-    if v_cards = '0,2;1,2;10,0;10,10;10,2;10,4;10,6;10,8;11,0;11,10;11,2;11,4;11,6;11,7;11,8;11,9;12,0;12,10;12,2;12,4;12,6;12,8;13,0;13,10;13,2;13,3;13,4;13,6;13,8;14,0;14,10;14,6;14,7;14,8;14,9;2,0;2,2;3,0;3,10;3,2;3,3;3,4;3,5;3,6;3,7;3,8;3,9;4,0;4,2;5,2;6,2;8,0;8,10;8,6;8,7;8,8;8,9;9,0;9,10;9,2;9,3;9,4;9,6;9,8'
-       and coalesce(array_length(v_side1, 1), 0) = 2 and v_side1[2] = v_side1[1] + 1
-       and coalesce(array_length(v_side5, 1), 0) = 2 and v_side5[2] = v_side5[1] + 1 then
+    select string_agg(c, ',' order by c collate "C") into v_cards from (select distinct c from jsonb_array_elements_text(arg -> 'cards') c) t;
+    if v_cards = 'full,magpie' then
       return jsonb_build_object('extra', jsonb_set(x, array['used'], coalesce(x -> 'used', '{}'::jsonb) || '{"bok": true}'::jsonb), 'got', true);
     end if;
     return jsonb_build_object('right', false, 'wrong', true, 'wait_ms', 20000, 'extra', x || jsonb_build_object('boardUntil', v_now + 20000));

@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as R from '../src/core/escape-shaman-rules.js';
@@ -93,9 +92,9 @@ test('shaman: alone, the whole room by its moves', async () => {
   assert.equal((await k.act('local', 'candles', { order: [...p.ans[9]].reverse() })).right, false);
   assert.equal((await k.act('local', 'candles', { order: p.ans[9] })).right, true);
   assert.equal((await k.act('local', 'stand')).error, 'stage', 'the paper is blank: board 복');
-  assert.equal((await k.act('local', 'bok', { cells: R.BOK.cells.slice(1) })).right, false);
+  assert.equal((await k.act('local', 'bok', { cards: ['owl', 'full'] })).right, false);
   now += R.BOARD_LOCK_MS;
-  assert.equal((await k.act('local', 'bok', { cells: [...R.BOK.cells].reverse() })).got, true);
+  assert.equal((await k.act('local', 'bok', { cards: ['full', 'magpie'] })).got, true);
   const end = await k.act('local', 'stand');
   assert.equal(end.open, true);
   assert.equal((await v()).state, 'clear');
@@ -117,22 +116,8 @@ test('shaman: a team plays as one: the same clues for every member, no move need
 });
 
 test('shaman: board 복 is 福 on the grid, the inked cells part of it', () => {
-  const at = new Set(R.BOK.cells);
-  assert.equal(at.size, R.BOK.cells.length);
-  for (const c of [...R.BOK.cells, ...R.BOK.inked]) { const [x, y] = c.split(',').map(Number); assert.ok(x >= 0 && y >= 0 && x < R.BOK.w && y < R.BOK.h, c); }
-  assert.ok(R.BOK.inked.every((c) => at.has(c)));
-  // The side strokes have leeway up and down, the rest none.
-  const move = (from, to) => R.BOK.cells.map((c) => (c === from[0] ? to[0] : c === from[1] ? to[1] : c));
-  assert.ok(R.bokRight(R.BOK.cells));
-  assert.ok(R.bokRight(move(['1,5', '1,6'], ['1,4', '1,5'])) && R.bokRight(move(['5,5', '5,6'], ['5,7', '5,8'])));
-  assert.ok(!R.bokRight(move(['1,5', '1,6'], ['1,3', '1,4'])), 'not up against the long stroke');
-  assert.ok(!R.bokRight(move(['1,5', '1,6'], ['1,8', '1,9'])) && !R.bokRight(move(['1,5', '1,6'], ['0,5', '0,6'])) && !R.bokRight(move(['1,5', '1,6'], ['1,4', '1,6'])));
-  assert.ok(!R.bokRight([...R.BOK.cells, '1,8']) && !R.bokRight(R.BOK.cells.slice(1)) && !R.bokRight([...R.BOK.cells, '7,7']));
-  assert.ok(R.bokOnStroke(['1,7', '1,8']) && !R.bokOnStroke(['7,7']));
-  // The server's copy (supabase/156) holds the same fixed part.
-  const sql156 = readFileSync(new URL('../supabase/156_escape_shaman_bok.sql', import.meta.url), 'utf8');
-  const fixed = R.BOK.cells.filter((c) => !/^(1|5),[4-8]$/.test(c)).sort().join(';');
-  assert.ok(sql156.includes(`'${fixed}'`));
+  assert.equal(new Set(R.BOK.cards).size, 16);
+  assert.ok(R.BOK.ans.every((c) => R.BOK.cards.includes(c)));
 });
 
 test('shaman: each fortune board has one right pair of its sixteen cards', () => {

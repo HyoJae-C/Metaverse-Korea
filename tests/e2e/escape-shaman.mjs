@@ -246,18 +246,9 @@ try {
   await shot('candles');
   await open();
   await page.waitForFunction(() => __mk.escape.state.run.clue?.born?.lit, null, { timeout: 5000 });
-  // Board 복 on the paper: the animals, each turned upright, set where 福's strokes go.
+  // Board 복 on the paper: the magpie on its branch (礻 by shape) and the man with a full belly (畐 "full").
   await look('circle');
-  const AT = [[2, 0], [0, 2], [3, 3], [1, 5], [5, 6], [8, 0], [9, 2], [8, 6]]; // (the right rabbit a row low: the side strokes have leeway)
-  for (const [i, [x, y]] of AT.entries()) {
-    const piece = () => page.locator(`.esc-panel .shm-piece[data-piece="${i}"]`);
-    await piece().click();
-    for (let n = 0; n < 4 && await piece().getAttribute('data-rot') !== '0'; n++) await piece().click();
-    await page.locator(`.esc-panel .shm-grid i[data-cell="${x},${y}"]`).click();
-  }
-  await page.evaluate(() => { const p = document.querySelector('.esc-panel'); p.scrollTop = 0; });
-  await shot('bok');
-  await open();
+  await board(['magpie', 'full']);
   await page.waitForFunction(() => __mk.escape.state.run?.clue?.used?.bok, null, { timeout: 10000 });
   await page.evaluate(() => __mk.escape.close());
   await actAt(L.circle.x, L.circle.z, '⭕');

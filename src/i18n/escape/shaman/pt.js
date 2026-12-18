@@ -185,10 +185,10 @@ export default {
   "escape.shaman.tabletBoard": "A tabuleta está selada por um tabuleiro marcado 화, com um maço de cartas. O armário de madrepérola guarda um velho dicionário de radicais.",
   "escape.shaman.tabletFree": "O selo caiu da tabuleta. O nome ainda está em branco.",
   "escape.shaman.okpyeon": "Uma página de um velho dicionário de radicais (em coreano): cada parte, o que significa e caracteres em que aparece.",
-  "escape.shaman.bokPaper": "Um papel de prece em branco no círculo e uma caixa de animais: cobras, um dragão, coelhos, ovelhas. O papel espera o caractere 복.",
-  "escape.shaman.bokHow": "Arraste um animal para as casas (ou toque nele e depois numa casa). Toque de novo para girar; toque num do papel para tirar. As casas pretas já têm tinta. Se errar, os que estão sobre um traço ficam.",
+  "escape.shaman.bokPaper": "No meio do círculo: uma folha em branco para queimar e uma caixa de blocos de tinta. O papel espera a palavra 복.",
+  "escape.shaman.bokHow": "Arraste um bloco para a grade (ou toque nele e depois numa casa). Toque de novo para girar; toque num bloco da grade para tirá-lo. As casas pretas já têm tinta.",
   "escape.shaman.bokGo": "Carimbar o papel",
-  "escape.shaman.bokWrong": "Não é esse caractere. Os que estão sobre um traço ficam; papel novo em 20 segundos.",
+  "escape.shaman.bokWrong": "A tinta borrou: não é a palavra. Espere 20 segundos por uma folha nova.",
   "escape.shaman.bokDone": "A palavra está no papel. Pise no círculo.",
   "escape.shaman.bokNoRoom": "Não cabe aí.",
 };

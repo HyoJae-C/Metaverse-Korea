@@ -185,10 +185,10 @@ export default {
   "escape.shaman.tabletBoard": "牌位被写着“화”的占卦板封住，旁边一叠图卡。螺钿柜里有一本旧字典。",
   "escape.shaman.tabletFree": "牌位上的封印掉了，名字那一栏还空着。",
   "escape.shaman.okpyeon": "从旧字典撕下的一页（韩语）：每个部件的意思和含有它的字。",
-  "escape.shaman.bokPaper": "圆圈中央有一张空白的烧纸和一盒动物棋子：蛇、龙、兔、羊群。纸在等“복”字。",
-  "escape.shaman.bokHow": "把动物拖到格子上（也可以先点选再点格子）。再点一次会旋转，点纸上的动物会收回。黑格已经有墨。答错时，压在笔画上的动物会留下。",
+  "escape.shaman.bokPaper": "圆圈中间有一张空白的纸和一盒墨块。纸在等一个“복”字。",
+  "escape.shaman.bokHow": "把墨块拖到格子上（或点选后再点格子）。再点一下会转，点格子上的墨块可以拿下。黑格已经有墨。",
   "escape.shaman.bokGo": "印到纸上",
-  "escape.shaman.bokWrong": "不是那个字。压在笔画上的留下了。等20秒换新纸。",
+  "escape.shaman.bokWrong": "墨晕开了：不是那个字。等20秒换新纸。",
   "escape.shaman.bokDone": "字印在纸上了。站到圆圈上。",
   "escape.shaman.bokNoRoom": "放不下。",
 };
