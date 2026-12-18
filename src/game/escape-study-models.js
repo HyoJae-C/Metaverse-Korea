@@ -359,7 +359,7 @@ export const STUDY_MODELS = {
     box(g, 0.32, 0.24, 0.006, P.walnut, 0, 0.29, 0.143);
     box(g, 0.54, 0.03, 0.31, P.walnutLight, 0, 0.515, 0);
     // The trunk: a glazed door, the pendulum and weights within.
-    box(g, 0.4, 0.92, 0.02, P.walnutDark, 0, 0.99, -0.1);
+    box(g, 0.4, 0.92, 0.02, P.walnutDark, 0, 0.99, -0.095);
     for (const sx of [-1, 1]) { box(g, 0.03, 0.92, 0.22, P.walnut, sx * 0.185, 0.99, 0); box(g, 0.05, 0.92, 0.03, P.walnut, sx * 0.175, 0.99, 0.11); cyl(g, 0.012, 0.9, P.walnutLight, sx * 0.21, 0.99, 0.115, 'y', 8); }
     box(g, 0.4, 0.05, 0.03, P.walnut, 0, 0.555, 0.11);
     box(g, 0.4, 0.05, 0.03, P.walnut, 0, 1.425, 0.11);
@@ -625,6 +625,7 @@ export const STUDY_MODELS = {
       box(f, 0.03 * k, 0.04 * k, 0.002, '#f7b04a', -0.055 * k, 0, 0, { rz: 0.3 });
       box(f, 0.02 * k, 0.02 * k, 0.002, '#f7b04a', 0, 0.03 * k, 0);
       ball(f, 0.004 * k, P.ink, 0.03 * k, 0.006 * k, 0.014 * k);
+      f.userData.part = 'fish' + fish.length; // (the room's copy hides a fish the water has left)
       fish.push(f);
       tapAll(f, () => { fx.tween(f.position, 'x', -f.position.x, 1400); f.rotation.y = f.position.x > 0 ? Math.PI : 0; });
     }
@@ -639,7 +640,7 @@ export const STUDY_MODELS = {
     top.userData.keep = 'sheen';
     t.add(top);
     const H = { h: levels[lv] };
-    const lay = () => { water.scale.y = H.h; water.position.y = 0.03 + H.h / 2; top.position.y = 0.03 + H.h; for (const f of fish) f.visible = f.position.y < 0.03 + H.h; };
+    const lay = () => { water.scale.y = H.h; water.position.y = 0.03 + H.h / 2; top.position.y = 0.03 + H.h + 0.004; for (const f of fish) f.visible = f.position.y < 0.03 + H.h; };
     lay();
     // (the level is eased by hand: fx.tween moves one number, and the box, the sheen and the fish follow it)
     const ease = (to) => { const from = H.h, t0 = performance.now(); const step = () => { const k = Math.min(1, (performance.now() - t0) / 1200); H.h = from + (to - from) * (1 - (1 - k) * (1 - k)); lay(); if (k < 1 && water.parent) requestAnimationFrame(step); }; step(); };
