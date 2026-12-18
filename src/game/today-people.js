@@ -14,6 +14,7 @@ import { createCharacter } from '../core/character.js';
 import { addStrings, getLanguage, localName, onLanguageChange, t } from '../core/i18n.js';
 import { makeNpc, placeLabels } from '../core/npcs.js';
 import { makeAnimal } from '../core/pets.js';
+import { canReach, nearestOnRoads } from '../core/reach.js';
 import { FAR_PAY, PEOPLE_PAY, PEOPLE_PAY_MIN, TodayPeople, fits as fitsIf, outfitsFor, taskNeed } from '../core/today-people.js';
 import { WEARABLES } from '../data/wearables.js';
 import '../ui/today-people.css';
@@ -188,8 +189,15 @@ export async function createTodayPeople(game) {
   // Lakeside): stepping onto it takes you into the park, where only someone
   // who came in with you is drawn, so a person there could not be talked to
   // (정재훈, 2026-12-16).
+  // Nor behind a fence or a wall, on ground nobody can walk to from the
+  // street (임옥순 in the zoo's fenced wood, 2026-12-18; core/reach.js).
+  const walkable = (a, b) => {
+    if (!game.blocked || !game.roads) return true;
+    const road = nearestOnRoads(game.roads, a, b);
+    return !road || canReach((x, z) => game.blocked(x, z, 0.6), a, b, road[0], road[1], { reach: road[2] / 2 + 2 });
+  };
   function standSpot(x, z) {
-    const ok = ([a, b]) => !game.inPark?.(a, b, TALK + 0.5);
+    const ok = ([a, b]) => !game.inPark?.(a, b, TALK + 0.5) && walkable(a, b);
     const s = game.findFreeSpot(x, z);
     if (ok(s)) return s;
     for (let r = 4; r <= 160; r += 4) {
@@ -789,7 +797,7 @@ export async function createTodayPeople(game) {
 
   quest.accept = (p, task, target) => task.t !== 'subway' || !subwayTrip(p, task) || subwayTrip(p, task).to.id === target;
   const api = {
-    quest, nearestKind, zoneXZ: (id) => { const z = zoneOf(id); return [z.x, z.z]; }, standSpot, spotOf, placeFor, inPark: (x, z) => !!game.inPark?.(x, z), guideSpot: () => game.guideSpot?.(), // (tests)
+    quest, nearestKind, zoneXZ: (id) => { const z = zoneOf(id); return [z.x, z.z]; }, standSpot, walkable, roadNear: (x, z) => nearestOnRoads(game.roads || [], x, z), wide: (x, z) => !!game.blocked?.(x, z, 0.6), spotOf, placeFor, inPark: (x, z) => !!game.inPark?.(x, z), guideSpot: () => game.guideSpot?.(), // (tests)
     // A passer-by's line now and then (core/npcs.js hint): where they saw one
     // of today's people you haven't met yet, so the crowd helps the search
     // (Yozi 2026-12-15: street NPCs had nothing to say). [ko, rom, en].
