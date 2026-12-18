@@ -11,6 +11,7 @@ test('escape rooms\' own files skip the long e2e and walk into the rooms', () =>
   ]), { full: false, escape: true });
   assert.deepEqual(scope(['src/core/escape-press.js']), { full: false, escape: true });
   assert.deepEqual(scope(['src/i18n/escape/gangnam.js', 'src/game/escape-seongsu-ui.js', 'supabase/132_escape_solo_way.sql']), { full: false, escape: true });
+  assert.deepEqual(scope(['tests/e2e/escape-cheshire-two.mjs']), { full: false, escape: true });
   assert.deepEqual(scope(['tests/e2e/escape-smoke.mjs']), { full: false, escape: true });
 });
 
