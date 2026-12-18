@@ -10,7 +10,7 @@ import { cheshireModels } from './escape-cheshire-models.js';
 import { BOWLS } from '../core/escape-cheshire-rules.js';
 
 const BOWL_IDS = Object.keys(BOWLS);
-// Everyone wears the tea house's apron dress and the same bob; its
+// Everyone wears the tea house's hanbok and apron and the same bob; its
 // colour says who is who, in the order they came into the team (Yozi 2026-12-19).
 export const TEAM_LOOKS = ['team-yellow', 'team-green', 'team-pink', 'team-blue'].map((dye) => ({
   model: 'dress-teahouse', hairStyle: 'bob', dye, shoes: null,

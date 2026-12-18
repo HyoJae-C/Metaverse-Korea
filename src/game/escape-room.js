@@ -38,13 +38,17 @@ const STYLE = `
 .esc-splash.art { place-items: start center; }
 .esc-splash.art > div { padding-top: 6vh; text-shadow: 0 2px 6px rgba(0, 0, 0, .75); }
 .esc-splash.art .key { display: none; }
-.esc-splash.art.end { place-items: end center; }
-.esc-splash.art.end > div { width: 100%; max-width: none; box-sizing: border-box; padding: 60px 20px 24px; background: linear-gradient(transparent, rgba(20, 10, 4, .88) 34%); }
+.esc-splash.art h2 { color: #ffe9b4; }
+.esc-splash.art.end { place-items: stretch start; }
+.esc-splash.art.end > img { object-position: 72% 50%; }
+.esc-splash.art.end > div { width: min(50vw, 600px); box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 20px 7vw 20px 24px; background: linear-gradient(90deg, rgba(20, 10, 4, .9) 62%, transparent); }
+.esc-splash.art.end h1 { font-size: clamp(30px, 5.4vw, 64px); }
+.esc-splash.art.end .esc-stars { font-size: clamp(38px, 6vw, 68px); }
 @media (max-aspect-ratio: 1/1) {
   .esc-splash.art > img { object-position: 12% 50%; }
   .esc-splash.art.end > img { object-position: 62% 50%; }
-  .esc-splash.art { place-items: end center; }
-  .esc-splash.art > div { width: 100%; box-sizing: border-box; padding: 70px 20px 34px; background: linear-gradient(transparent, rgba(20, 10, 4, .88) 34%); }
+  .esc-splash.art, .esc-splash.art.end { place-items: end center; }
+  .esc-splash.art > div, .esc-splash.art.end > div { width: 100%; box-sizing: border-box; padding: 70px 20px 34px; background: linear-gradient(transparent, rgba(20, 10, 4, .88) 34%); }
 }
 .esc-splash.go { background: transparent; pointer-events: none; animation: esc-go 1.7s ease-out forwards; }
 .esc-splash.go::before { opacity: .55; }

@@ -11,8 +11,6 @@ const WAIST_Y = 0.62; // tucked just under the top's hem
 const SHAPE = {
   mini: { hem: 0.3, rings: 7, waist: [0.293, 0.224], flare: [0.37, 0.31], repeat: [6, 1] },
   long: { hem: 0.13, rings: 11, waist: [0.293, 0.224], flare: [0.43, 0.36], repeat: [4, 1.5] },
-  // Below the knee and full: its pattern goes round once (an apron on the front).
-  midi: { hem: 0.2, rings: 10, waist: [0.293, 0.224], flare: [0.45, 0.39], repeat: [1, 1] },
   // A hanbok chima: tied high under the short jeogori, full, to the floor.
   chima: { top: 0.88, hem: 0.07, rings: 14, waist: [0.312, 0.242], flare: [0.5, 0.44], repeat: [6, 1.5] },
 };
@@ -221,29 +219,27 @@ function drawPattern(g, n, s) {
       g.fillRect(0, 0, n / 2, top - n / 18);
       break;
     }
-    case 'apron': { // once round the skirt: its folds, and an apron over the front (the tile's two sides) with a scalloped edge
-      for (let i = 0; i < 16; i++) {
-        const gr = g.createLinearGradient((i * n) / 16, 0, ((i + 1) * n) / 16, 0);
-        gr.addColorStop(0, 'rgba(255,255,255,0.1)');
-        gr.addColorStop(1, 'rgba(0,0,0,0.16)');
-        g.fillStyle = gr;
-        g.fillRect((i * n) / 16, 0, n / 16 + 1, n);
-      }
-      const w = n * 0.17, low = n * 0.8, R = n * 0.1;
-      const shape = (d, fill) => {
-        g.fillStyle = fill;
-        for (const x of [0, n]) { g.beginPath(); g.moveTo(x - w - d, -2); g.lineTo(x + w + d, -2); g.lineTo(x + w + d, low - R); g.quadraticCurveTo(x + w + d, low + d, x + w - R, low + d); g.lineTo(x - w + R, low + d); g.quadraticCurveTo(x - w - d, low + d, x - w - d, low - R); g.fill(); }
+    case 'apron': { // once round the skirt: its pleats, and a white work apron (haengju chima) over the front (the tile's two sides), its band going all round
+      const pleats = (x0, x1, count, dark) => {
+        const w = (x1 - x0) / count;
+        for (let i = 0; i < count; i++) {
+          const gr = g.createLinearGradient(x0 + i * w, 0, x0 + (i + 1) * w, 0);
+          gr.addColorStop(0, 'rgba(255,255,255,0.14)'); gr.addColorStop(0.5, 'rgba(0,0,0,0)'); gr.addColorStop(1, dark);
+          g.fillStyle = gr; g.fillRect(x0 + i * w, 0, w + 1, n);
+        }
       };
-      for (const x of [0, n]) for (const s of [-1, 1]) {
-        for (let y = n * 0.04; y < low - R * 0.5; y += n * 0.055) { g.fillStyle = acc; g.beginPath(); g.arc(x + s * w, y, n * 0.026, 0, Math.PI * 2); g.fill(); }
-        for (let k = 0; k < 4; k++) { g.beginPath(); g.arc(x + s * (n * 0.02 + k * n * 0.04), low - (k === 3 ? n * 0.012 : 0), n * 0.026, 0, Math.PI * 2); g.fill(); }
+      pleats(0, n, 24, 'rgba(0,0,0,0.2)');
+      const half = n * 0.2, low = n * 0.78;
+      for (const x of [0, n]) {
+        g.save();
+        g.beginPath(); g.rect(x - half, 0, half * 2, low); g.clip();
+        g.fillStyle = acc; g.fillRect(x - half, 0, half * 2, low);
+        pleats(x - half, x + half, 8, 'rgba(110,90,60,0.13)');
+        g.restore();
+        g.strokeStyle = 'rgba(120,95,70,0.3)'; g.lineWidth = n / 190; // the hem's stitches
+        g.beginPath(); g.moveTo(x - half, low - n * 0.03); g.lineTo(x + half, low - n * 0.03); g.stroke();
       }
-      shape(0, acc);
-      g.strokeStyle = 'rgba(120,95,70,0.35)'; // the hem's stitches, and a pocket
-      g.lineWidth = n / 170;
-      g.setLineDash([n / 64, n / 90]);
-      for (const x of [0, n]) { g.beginPath(); g.moveTo(x - w + n * 0.02, 0); g.lineTo(x - w + n * 0.02, low - R); g.quadraticCurveTo(x - w + n * 0.02, low - n * 0.02, x - w + R, low - n * 0.02); g.lineTo(x + w - R, low - n * 0.02); g.quadraticCurveTo(x + w - n * 0.02, low - n * 0.02, x + w - n * 0.02, low - R); g.lineTo(x + w - n * 0.02, 0); g.stroke(); }
-      g.setLineDash([]);
+      g.fillStyle = acc; g.fillRect(0, n * 0.05, n, n * 0.075);
       break;
     }
     // The fruit pajamas' prints (data/skirts.js PAJAMA_PRINTS): small fruit
@@ -293,7 +289,7 @@ export function skirtMaterial(id) {
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(...(SHAPE[s.length] || SHAPE.mini).repeat);
+  tex.repeat.set(...(s.pattern === 'apron' ? [1, 1] : (SHAPE[s.length] || SHAPE.mini).repeat)); // (an apron is drawn once round)
   tex.anisotropy = 4;
   const m = new THREE.MeshLambertMaterial({ map: tex, side: THREE.DoubleSide });
   mats.set(id, m);

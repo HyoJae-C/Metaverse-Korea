@@ -223,17 +223,14 @@ function torso(out, o) {
     const bottom = o.coat ? 0.6 : o.hem + 0.01, vy = o.lapel ? 0.88 : 0.98;
     plate(out, [[-0.05, bottom], [0.05, bottom], [0.05, vy], [0.11, 1.16], [-0.11, 1.16], [-0.05, vy]], { z: front(-0.012), depth: 0.02, role: o.panel, w: chestW, lean: 0.12, pivot: 0.95 });
   }
-  if (o.apron) { // an apron's bib, its straps over the shoulders, and the bow behind
-    plate(out, [[-0.13, 0.64], [0.13, 0.64], [0.145, 0.94], [0.12, 0.98], [-0.12, 0.98], [-0.145, 0.94]], { z: front(-0.012), depth: 0.02, role: o.apron, w: chestW, lean: 0.04, pivot: 0.8 });
+  if (o.ties) { // a work apron's strings, tied in a bow behind with two long ends
+    const z = -front(0.085), w = chain(TORSO, 0.8);
     for (const sx of [-1, 1]) {
-      const strap = [[0.085, 0.95], [0.135, 0.95], [0.195, 1.2], [0.14, 1.2]];
-      plate(out, sx > 0 ? strap : mirror(strap), { z: front(-0.008), depth: 0.02, role: o.apron, w: [['chest', 1]], lean: 0.2, pivot: 0.96 });
-      const back = [[0.02, 0.64], [0.075, 0.64], [0.19, 1.2], [0.135, 1.2]];
-      plate(out, sx > 0 ? back : mirror(back), { z: -front(-0.004), depth: 0.02, role: o.apron, w: chestW, lean: -0.08, pivot: 0.8 });
-      const loop = [[0, 0.63], [0.07, 0.7], [0.15, 0.71], [0.165, 0.63], [0.15, 0.56], [0.07, 0.57]];
-      plate(out, sx > 0 ? loop : mirror(loop), { z: -front(0.045), depth: 0.03, role: o.apron, w: chain(TORSO, 0.63) });
+      const loop = [[0, 0.8], [0.06, 0.865], [0.14, 0.87], [0.155, 0.8], [0.14, 0.735], [0.06, 0.74]], end = [[0.005, 0.79], [0.05, 0.79], [0.1, 0.44], [0.045, 0.43]];
+      plate(out, sx > 0 ? loop : mirror(loop), { z, depth: 0.03, role: o.ties, w });
+      plate(out, sx > 0 ? end : mirror(end), { z: z - 0.045, depth: 0.014, role: o.ties, w, lean: 0.16, pivot: 0.8 });
     }
-    box(out, [0, 0.635, -front(0.035)], [0.06, 0.07, 0.05], o.apron, chain(TORSO, 0.63));
+    box(out, [0, 0.8, z - 0.015], [0.06, 0.07, 0.05], o.ties, w);
   }
   if (o.tie) { // a necktie down the shirt's V (a suit)
     plate(out, [[-0.022, 1.12], [0.022, 1.12], [0.016, 1.08], [0.032, 0.9], [0, 0.86], [-0.032, 0.9], [-0.016, 1.08]], { z: front(0.002), depth: 0.012, role: o.tie, w: chestW, lean: 0.12, pivot: 0.95 });

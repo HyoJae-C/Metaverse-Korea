@@ -568,7 +568,7 @@ const TUBE_SIT = { y: 0.3, z: 0.05 };
 // (the knee up through the front, the heel kicked up through the back), so
 // their leg bones keep only this much of the clip's turn away from rest:
 // shorter, closer steps, the narrower the skirt's hem the more.
-const SKIRT_STRIDE = { mini: 0.4, long: 0.3, chima: 0.3, midi: 0.35 };
+const SKIRT_STRIDE = { mini: 0.4, long: 0.3, chima: 0.3 };
 const SKIRT_LEGS = ['upperlegl', 'upperlegr', 'lowerlegl', 'lowerlegr'];
 // ...away from standing still: each leg bone's turn in the idle clip's first
 // frame (the rig's bind pose has the legs apart, so not that).

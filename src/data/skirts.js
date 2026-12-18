@@ -141,8 +141,8 @@ export const DRESS_SKIRTS = {
   'dress-floral-yellow': sk('long', 'floral', null, 0xf2cf5b, 0xffffff),
   // Pop-up B's Santa dress: red, with a white fur hem.
   'dress-santa': sk('mini', 'furhem', null, 0xd7262e, 0xfbfaf6),
-  // The tea house's apron dress (game/escape-cheshire-ui.js), for the game only.
-  'dress-teahouse': sk('midi', 'apron', null, 0x2f6f70, 0xe9dfca),
+  // The tea house's chima and apron (game/escape-cheshire-ui.js), for the game only.
+  'dress-teahouse': sk('chima', 'apron', null, 0x2f7f7c, 0xf6f1e4),
 };
 
 // The prints of the fruit pajamas (data/characters/kaykit2.js, PAJAMAS):
