@@ -197,10 +197,12 @@ export function createEscapeRoom(game) {
   const pulled = [0, 0]; // (my own pulls, shown at once)
   const seen = new Set(); // (things looked at closely this visit)
   let pending = false; // (another room's part is still on its way)
+  let testCloud = null; // (tests: a pretend server)
+  let unserved = false; // (rules.local: the server does not know this room yet, so it is played alone on this device)
   const soloKey = 'solo' + Math.random().toString(36).slice(2, 12); // (a trial's game is nobody else's: its own place on the net)
   const store = () => {
-    const live = !RULES?.local && game.cloud?.status === 'cloud' && game.cloud.client && game.cloud.user; // (rules.local: a trial with no server part, signed in or not)
-    if (live && !(keeper instanceof SupabaseEscape)) keeper = new SupabaseEscape(game.cloud, game.wallet);
+    const cloud = testCloud || game.cloud, live = !unserved && cloud?.status === 'cloud' && cloud.client && cloud.user;
+    if (live && !(keeper instanceof SupabaseEscape)) keeper = new SupabaseEscape(cloud, game.wallet);
     if (!live && !keeper) keeper = RULES ? new LocalRoomEscape(game.wallet, RULES) : new LocalEscape(game.wallet);
     return keeper;
   };
@@ -214,8 +216,8 @@ export function createEscapeRoom(game) {
   const unlocked = (r) => has(r.done, 2) && r.unlocked !== false;
   const leftMs = () => (run() ? run().ends_at - (Date.now() + offset) : 0);
   const note = { k: 'ledger.escape' };
-  const sizes = () => { const a = RULES?.minTeam || 1, b = RULES?.maxTeam || ESCAPE.max; return a === b ? String(a) : `${a}–${b}`; }; // (how many may play)
-  const localText = () => t(RULES?.local ? tk('local') : 'escape.local');
+  const sizes = () => (unserved ? '1' : `${RULES?.minTeam || 1}–${ESCAPE.max}`); // (how many may play)
+  const localText = () => t(unserved ? tk('local') : 'escape.local');
 
   function frame(title) {
     const x = el('button', 'sheet-x', '✕');
@@ -463,7 +465,7 @@ export function createEscapeRoom(game) {
     // clock on the server, and from the start to the end of its game sees
     // only its own people, or the others would walk through my locked doors
     // and show where the clues are.
-    const key = r && state === 'playing' && (!st.local || RULES?.local) ? String(st.local ? soloKey : r.id).replace(/[^\w]/g, '').slice(0, 16) : null;
+    const key = r && state === 'playing' && (!st.local || unserved) ? String(st.local ? soloKey : r.id).replace(/[^\w]/g, '').slice(0, 16) : null;
     if (key !== netKey) { netKey = key; game.netRoom?.(key); }
     const sig = JSON.stringify([st.open, st.fee, st.lobbies, st.cleared, r && [r.state, r.names, r.paid, r.leader, r.quit]]);
     if (view?.kind === 'desk' && sig !== deskSig) drawDesk();
@@ -474,7 +476,11 @@ export function createEscapeRoom(game) {
   }
   async function refresh() {
     if (!inside() || pending) return;
-    const next = await store().state(roomId, runId);
+    let next = await store().state(roomId, runId);
+    if (RULES?.local && store().shared && (next.error === 'missing' || (!next.error && next.mins == null))) { // (no such room on the server)
+      unserved = true; keeper = null;
+      next = await store().state(roomId, runId);
+    }
     apply(next);
     // The desk could not be asked (the server's part is not there yet, or
     // the network): say so instead of waiting for ever.
@@ -1406,7 +1412,8 @@ export function createEscapeRoom(game) {
     get roomId() { return roomId; },
     get ready() { return !pending; },
     // (tests) play another room's part ({ rules, createUi }) in the room I stand in
-    useRoom(id, mod) { roomId = id; addStrings(mod.strings); RULES = mod.rules; X = mod.createUi(roomApi); keeper = st = runId = null; closeup = closeupLoad = null; ESCAPE_ROOMS[id] ||= { store: '-', item: ESCAPE_ROOMS.press.item }; setDots(); return refresh(); },
+    set testCloud(c) { testCloud = c; keeper = st = runId = null; unserved = false; },
+    useRoom(id, mod) { roomId = id; addStrings(mod.strings); RULES = mod.rules; X = mod.createUi(roomApi); keeper = st = runId = null; unserved = false; closeup = closeupLoad = null; ESCAPE_ROOMS[id] ||= { store: '-', item: ESCAPE_ROOMS.press.item }; setDots(); return refresh(); },
     close,
     action,
     // Walking in: a game I left is still running (or its keepsake is due).
@@ -1415,7 +1422,7 @@ export function createEscapeRoom(game) {
       clearTimeout(leaving); leaving = null;
       const sid = game.interior?.store?.id, id = Object.keys(ESCAPE_ROOMS).find((k) => ESCAPE_ROOMS[k].store === sid) || 'press';
       endAway(away && away.id !== id); // (back in from the street: the game goes on; into another room: that was giving up)
-      if (id !== roomId) { roomId = id; RULES = X = keeper = st = runId = null; closeup = closeupLoad = null; }
+      if (id !== roomId) { roomId = id; RULES = X = keeper = st = runId = null; unserved = false; closeup = closeupLoad = null; }
       const go = () => { if (!inside() || roomId !== id) return; setDots(); dress(); refresh(); };
       const load = ESCAPE_ROOMS[id].load;
       // Until the room's own part (and its text) is here, nothing can be done in it:

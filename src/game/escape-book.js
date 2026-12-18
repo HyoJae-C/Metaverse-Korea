@@ -8,7 +8,7 @@
 import { t } from '../core/i18n.js';
 import { ESCAPE, ESCAPE_ROOMS, clockText } from '../core/escape-rules.js';
 
-const LISTED = Object.keys(ESCAPE_ROOMS).filter((id) => !ESCAPE_ROOMS[id].trial); // (a trial keeps no record)
+const LISTED = Object.keys(ESCAPE_ROOMS).filter((id) => !ESCAPE_ROOMS[id].trial); // (a room still being written)
 
 const el = (tag, cls = '', text = '') => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
 const TITLE = { press: 'escape.title' }; // (a room's name)
@@ -59,7 +59,7 @@ export function createEscapeBook(game) {
     async offer(btn) {
       const b = await ask();
       btn.hidden = !b?.open;
-      if (b?.open) btn.querySelector('span').textContent = `${t('escape.book')} · ${b.rooms.length}/${LISTED.length}`;
+      if (b?.open) btn.querySelector('span').textContent = `${t('escape.book')} · ${b.rooms.filter((r) => LISTED.includes(r.room)).length}/${LISTED.length}`;
     },
     async show() { root.hidden = false; render(); await ask(); if (!root.hidden) render(); },
   };

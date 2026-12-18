@@ -2,6 +2,7 @@
 // the way through, and every wrong way that must not work.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { TEAM_LOOKS } from '../src/game/escape-cheshire-ui.js';
 import { sanitizeLook, PALETTES } from '../src/data/appearance.js';
 import { rules, act, flow, angleOf, trayY, BOWLS, TRAY, POUR } from '../src/core/escape-cheshire-rules.js';
@@ -75,4 +76,22 @@ test('a team wears one dress and hair of four colours, in the order they came', 
     assert.equal(s.hairStyle, 'bob');
     assert.ok(!Object.hasOwn(PALETTES.dye, l.dye), 'the salon does not sell it');
   }
+});
+
+test('the server file has the same numbers and knows every move and every clue', () => {
+  const sql = readFileSync(new URL('../supabase/159_escape_cheshire.sql', import.meta.url), 'utf8');
+  assert.ok(sql.includes(`values ('cheshire', ${rules.puzzles}, array[${rules.need.join(', ')}], array[]::int[], ${rules.mins}, ${rules.mins}, ${rules.hints}, ${rules.fee}, true, false)`));
+  for (const f of ['escape_make_cheshire()', 'escape_clue_cheshire(r public.escape_runs, me int, away int[])', 'escape_act_cheshire(r public.escape_runs, me int, what text, arg jsonb)']) assert.ok(sql.includes('function public.' + f), f);
+  for (const what of ['tidy', 'climb', 'prop', 'through', 'bowl', 'empty', 'pull', 'cross']) assert.ok(sql.includes(`when '${what}' then`), what);
+  for (const key of Object.keys(rules.cluesFor(rules.makePuzzle(), 0, 0, 1))) assert.ok(sql.includes(`'${key}', `), key);
+  assert.deepEqual(JSON.parse(/select '(\{"ans".*\})'::jsonb/.exec(sql)[1]), rules.makePuzzle());
+  for (const id of Object.keys(BOWLS)) assert.ok(sql.includes(`'${id}'`), id);
+});
+
+test('every pull of the cord is counted, so a teammate sees the kettle run', () => {
+  const p = rules.makePuzzle();
+  let extra = { tidy: true, prop: true };
+  for (const n of [1, 2, 3]) { extra = act(p, { done: 3, extra }, 'pull').extra; assert.equal(rules.cluesFor(p, 3, 0, 1, { extra }).pulls, n); }
+  extra = act(p, { done: 3, extra }, 'bowl', { id: 'brass' }).extra;
+  assert.equal(rules.cluesFor(p, 3, 0, 1, { extra }).full, false);
 });
