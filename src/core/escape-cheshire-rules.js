@@ -13,9 +13,9 @@
 //     A bowl that does not leak, set with a big body; then small, up the low
 //     end, and the cord pulled from the middle
 //
-// This part is a prototype: it runs on this device only (LocalRoomEscape),
-// there is no server function for it and no way in but the test link
-// (?debug&room=...&escape=cheshire, main.js).
+// This part is a trial, open to all in Bukchon: it runs on this device only
+// (rules.local: LocalRoomEscape, signed in or not), alone and free, with no
+// record or keepsake. There is no server function for it yet.
 
 // The table's measures, in the small body's metres (the room's own table is
 // an eighth of it). x runs along the way, from the first table to the second.
@@ -88,4 +88,4 @@ export function act(p, g, what, arg = {}) {
   }
 }
 
-export const rules = { id: 'cheshire', puzzles: PUZZLES, need: NEED, locks: [], mins: 50, fee: 0, hints: 6, fire: 2, art: { title: 'cheshire-title', end: 'cheshire-end' }, makePuzzle, cluesFor, check, act };
+export const rules = { id: 'cheshire', puzzles: PUZZLES, need: NEED, locks: [], mins: 50, fee: 0, local: true, maxTeam: 1, hints: 6, fire: 2, art: { title: 'cheshire-title', end: 'cheshire-end' }, makePuzzle, cluesFor, check, act };

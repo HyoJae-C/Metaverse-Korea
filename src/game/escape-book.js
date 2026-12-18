@@ -8,6 +8,8 @@
 import { t } from '../core/i18n.js';
 import { ESCAPE, ESCAPE_ROOMS, clockText } from '../core/escape-rules.js';
 
+const LISTED = Object.keys(ESCAPE_ROOMS).filter((id) => !ESCAPE_ROOMS[id].trial); // (a trial keeps no record)
+
 const el = (tag, cls = '', text = '') => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
 const TITLE = { press: 'escape.title' }; // (a room's name)
 
@@ -36,7 +38,7 @@ export function createEscapeBook(game) {
     x.onclick = () => { root.hidden = true; };
     root.replaceChildren(x, el('h3', null, '🗝️ ' + t('escape.book')));
     const mine = new Map((book?.rooms || []).map((r) => [r.room, r]));
-    for (const id of Object.keys(ESCAPE_ROOMS)) {
+    for (const id of LISTED) {
       const r = mine.get(id), card = el('div', 'esc-book-room' + (r ? ' out' : ''));
       card.style.cssText = 'margin:10px 0;padding:12px 14px;border-radius:14px;background:#fff;box-shadow:0 1px 0 rgba(0,0,0,.08)' + (r ? '' : ';opacity:.75');
       card.append(el('b', null, `${r ? '✅' : '🔒'} ${t(TITLE[id] || `escape.${id}.title`)}`));
@@ -57,7 +59,7 @@ export function createEscapeBook(game) {
     async offer(btn) {
       const b = await ask();
       btn.hidden = !b?.open;
-      if (b?.open) btn.querySelector('span').textContent = `${t('escape.book')} · ${b.rooms.length}/${Object.keys(ESCAPE_ROOMS).length}`;
+      if (b?.open) btn.querySelector('span').textContent = `${t('escape.book')} · ${b.rooms.length}/${LISTED.length}`;
     },
     async show() { root.hidden = false; render(); await ask(); if (!root.hidden) render(); },
   };

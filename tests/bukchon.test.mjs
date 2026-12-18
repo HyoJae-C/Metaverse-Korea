@@ -92,7 +92,7 @@ test('Bukchon shops stand in Bukchon, with hanok fronts', () => {
   // The hands-on rooms all stand in Bukchon at the foot of the hill (Gyedong-gil,
   // Bukchon-ro, Yunboseon-gil), each on a hanok's long front (on a short gable
   // end the shop front sticks out past the eaves).
-  const ids = ['info-bukchon', 'gahoe-hanbok', 'noeul-teahouse', 'giwa-photo', 'maeum-knot', 'saekji-paper', 'sonmat-kimchi', 'suragan-cooking', 'kimbap-class', 'tteok-class', 'bibimbap-class', 'matcha-garden'];
+  const ids = ['info-bukchon', 'gahoe-hanbok', 'noeul-teahouse', 'giwa-photo', 'maeum-knot', 'saekji-paper', 'sonmat-kimchi', 'suragan-cooking', 'kimbap-class', 'tteok-class', 'bibimbap-class', 'matcha-garden', 'cheshire-tea-escape'];
   const parts = region.districts.map((d) => ({ ...d, map: read(d.map) }));
   const boxes = districtBoxes(mergeDistricts(parts));
   for (const id of ids) {

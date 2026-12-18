@@ -68,8 +68,8 @@ export const ESCAPE_ROOMS = {
   jewel: { store: 'gangnam-gallery-jewel', item: 'escape-jewel-case', load: () => Promise.all([import('./escape-jewel-rules.js'), import('../game/escape-jewel-ui.js')]).then(([a, b]) => ({ rules: a.rules, createUi: b.createUi, strings: jewelWords })) },
   study: { store: 'myeongdong-study-escape', item: 'escape-study-bookcase', load: () => Promise.all([import('./escape-study-rules.js'), import('../game/escape-study-ui.js')]).then(([a, b]) => ({ rules: a.rules, createUi: b.createUi, strings: studyWords })) },
   train: { store: 'seoul-last-train-escape', item: 'escape-train-board', load: () => Promise.all([import('./escape-train-rules.js'), import('../game/escape-train-ui.js')]).then(([a, b]) => ({ rules: a.rules, createUi: b.createUi, strings: trainWords })) }, // (entered from the station's route map: game/last-train-entry.js)
-  // A trial of its first part, in test rooms only (game/escape-cheshire-entry.js): no keepsake of its own yet.
-  cheshire: { store: 'cheshire-tea-escape', item: null, load: () => Promise.all([import('./escape-cheshire-rules.js'), import('../game/escape-cheshire-ui.js')]).then(([a, b]) => ({ rules: a.rules, createUi: b.createUi, strings: cheshireWords })) },
+  // A trial of its first part, open to all: alone, on this device, no keepsake or record (rules.local), so not in the notebook's list.
+  cheshire: { store: 'cheshire-tea-escape', item: null, trial: true, load: () => Promise.all([import('./escape-cheshire-rules.js'), import('../game/escape-cheshire-ui.js')]).then(([a, b]) => ({ rules: a.rules, createUi: b.createUi, strings: cheshireWords })) },
 };
 export const PUZZLES = 10;
 export const NEED = [0, 1, 2, 4, 4, 4, 4, 56, 64, 384];

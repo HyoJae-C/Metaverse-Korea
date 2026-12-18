@@ -197,8 +197,9 @@ export function createEscapeRoom(game) {
   const pulled = [0, 0]; // (my own pulls, shown at once)
   const seen = new Set(); // (things looked at closely this visit)
   let pending = false; // (another room's part is still on its way)
+  const soloKey = 'solo' + Math.random().toString(36).slice(2, 12); // (a trial's game is nobody else's: its own place on the net)
   const store = () => {
-    const live = game.cloud?.status === 'cloud' && game.cloud.client && game.cloud.user;
+    const live = !RULES?.local && game.cloud?.status === 'cloud' && game.cloud.client && game.cloud.user; // (rules.local: a trial with no server part, signed in or not)
     if (live && !(keeper instanceof SupabaseEscape)) keeper = new SupabaseEscape(game.cloud, game.wallet);
     if (!live && !keeper) keeper = RULES ? new LocalRoomEscape(game.wallet, RULES) : new LocalEscape(game.wallet);
     return keeper;
@@ -213,6 +214,8 @@ export function createEscapeRoom(game) {
   const unlocked = (r) => has(r.done, 2) && r.unlocked !== false;
   const leftMs = () => (run() ? run().ends_at - (Date.now() + offset) : 0);
   const note = { k: 'ledger.escape' };
+  const sizes = () => { const a = RULES?.minTeam || 1, b = RULES?.maxTeam || ESCAPE.max; return a === b ? String(a) : `${a}–${b}`; }; // (how many may play)
+  const localText = () => t(RULES?.local ? tk('local') : 'escape.local');
 
   function frame(title) {
     const x = el('button', 'sheet-x', '✕');
@@ -292,7 +295,7 @@ export function createEscapeRoom(game) {
     if (go) box.append(el('h1', null, t('escape.intro.go')), el('h2', null, '⏱ ' + clockText(Math.max(0, leftMs()))));
     else {
       const facts = el('div', 'facts');
-      facts.append(el('span', null, `⏱ ${st?.mins || RULES?.mins || ESCAPE.mins}:00`), el('span', null, `🧩 ${P()}`), el('span', null, `👥 ${RULES?.minTeam || 1}–${ESCAPE.max}`));
+      facts.append(el('span', null, `⏱ ${st?.mins || RULES?.mins || ESCAPE.mins}:00`), el('span', null, `🧩 ${P()}`), el('span', null, `👥 ${sizes()}`));
       if (RULES?.fire) facts.append(el('span', null, '🔥'.repeat(RULES.fire)));
       // (No button to wait on: a friend may be waiting. It loads, then goes; a tap skips.)
       const bar = el('div', 'bar');
@@ -460,7 +463,7 @@ export function createEscapeRoom(game) {
     // clock on the server, and from the start to the end of its game sees
     // only its own people, or the others would walk through my locked doors
     // and show where the clues are.
-    const key = r && state === 'playing' && !st.local ? String(r.id).replace(/[^\w]/g, '').slice(0, 16) : null;
+    const key = r && state === 'playing' && (!st.local || RULES?.local) ? String(st.local ? soloKey : r.id).replace(/[^\w]/g, '').slice(0, 16) : null;
     if (key !== netKey) { netKey = key; game.netRoom?.(key); }
     const sig = JSON.stringify([st.open, st.fee, st.lobbies, st.cleared, r && [r.state, r.names, r.paid, r.leader, r.quit]]);
     if (view?.kind === 'desk' && sig !== deskSig) drawDesk();
@@ -512,12 +515,12 @@ export function createEscapeRoom(game) {
     const r = run();
     if (!st.open && !game.isOp?.()) { panel.append(hint(t('escape.soon'))); return; }
     const facts = el('div', 'esc-facts');
-    facts.append(el('span', null, `👥 ${RULES?.minTeam || 1}–4`), el('span', null, '⏱ ' + t('escape.mins', { n: st.mins })), el('span', null, '💰 ' + won(st.fee)));
+    facts.append(el('span', null, `👥 ${sizes()}`), el('span', null, '⏱ ' + t('escape.mins', { n: st.mins })), el('span', null, '💰 ' + won(st.fee)));
     if (st.best_ms != null) facts.append(el('span', null, '🏁 ' + clockText(st.best_ms)));
     if (st.cleared) facts.append(el('span', null, '📜 ✓'));
     if (!r || r.state === 'clear' || r.state === 'fail' || r.state === 'void') {
       panel.append(hint(t(X ? tk('intro.line') : 'escape.intro')), facts);
-      if (st.local) panel.append(hint(t('escape.local')));
+      if (st.local) panel.append(hint(localText()));
       for (const l of st.lobbies || []) {
         const row = button('esc-lobby', '👥 ' + t('escape.teamOf', { name: l.leader }), async () => {
           const d = await call((k) => k.join(l.id));
@@ -997,7 +1000,7 @@ export function createEscapeRoom(game) {
       row.append(el('b', null, (medal[x.rank - 1] || x.rank + '.') + ' ' + clockText(x.ms)), el('span', null, x.names.join(', ') || '···'), el('small', null, `👥${x.team} 💡${x.hints}`));
       box.append(row);
     }
-    if (!d.top.length) box.append(el('p', null, t(d.local ? 'escape.local' : 'escape.board.none')));
+    if (!d.top.length) box.append(el('p', null, d.local ? localText() : t('escape.board.none')));
     if (d.mine) box.append(el('p', null, '🙋 ' + t('escape.board.mine', { rank: d.mine.rank, n: d.teams, time: clockText(d.mine.ms) })));
     else if (d.ops) box.append(el('p', null, t('escape.board.ops')));
     else if (!d.local) box.append(el('p', null, t('escape.board.notYet')));
@@ -1257,7 +1260,7 @@ export function createEscapeRoom(game) {
     game.me.play?.('cheer');
     frame('🎉 ' + t('escape.out'));
     const lines = [[null, t(tk('story'))]];
-    if (st.local) lines.push(['note', t('escape.local')]);
+    if (st.local) lines.push(['note', localText()]);
     else if (res?.first) lines.push(['note', '📜 ' + t('escape.keepsake')]);
     endScreen(res || {}, lines, () => { close(); toDesk(); });
   }
