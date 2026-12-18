@@ -91,6 +91,7 @@ const plane = (tex, w, h, o = {}) => new THREE.Mesh(new THREE.PlaneGeometry(w, h
 // merged per material; a part named in the model (userData.part) keeps its
 // own group so the game can move it; a mesh marked keep stays as it is.
 const NO_FX = { trash: [], turns: [], pulls: [], sound() {}, tween() {}, pull() {} };
+const SIZE = new THREE.Box3(), V3 = new THREE.Vector3();
 function bake(id, open = false) {
   const src = new THREE.Group();
   STUDY_MODELS['study-' + id](src, { open }, NO_FX);
@@ -100,8 +101,10 @@ function bake(id, open = false) {
   const partOf = (m) => { for (let o = m; o; o = o.parent) if (o.userData.part) return o; return null; };
   const inv = new THREE.Matrix4();
   src.traverse((m) => {
-    if (!m.isMesh) return;
+    if (!m.isMesh || m.userData.backdrop) return; // (the close-up's own bit of wall: the room has its walls)
     const part = partOf(m);
+    // (parts thinner than a finger shimmer across a room on a phone's coarse screen: they stay in the close-up)
+    if (!m.userData.keep && !m.material.map) { const q = SIZE.setFromObject(m).getSize(V3); if ([q.x, q.y, q.z].sort((p0, p1) => p0 - p1)[1] < 0.011) return; }
     if (m.userData.keep || m.material.map || m.material.transparent) {
       // (a face with its own picture, glass, water: left whole)
       const c = new THREE.Mesh(m.geometry, m.material);
@@ -181,15 +184,30 @@ export function buildEscapeStudy(store, ROOM, EXIT) {
     kept: [], hour: 0, studio: false, post: false, marks: MARKS, window: null,
   };
   const b = new Batch();
-  const room = ([x1, x2, z1, z2], floor, wall, ceil, h = H) => {
+  // (holes: a doorway cut in the north or south wall, { n: [x from, x to, height] }: an opened door shows the
+  // next room, not this room's wall behind it)
+  // (a wall that two rooms share is drawn apart, `mine: { n: 'lobby' }`, and shown only from its own room: the
+  // camera behind me passes into the next room, and that room's side of the wall filled the screen)
+  const mineWalls = [];
+  const room = ([x1, x2, z1, z2], floor, wall, ceil, h = H, holes = {}, mine = {}) => {
     const w = x2 - x1, d = z2 - z1, cx = (x1 + x2) / 2, cz = (z1 + z2) / 2;
     b.add(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), floor, cx, 0, cz);
     if (ceil) b.add(new THREE.PlaneGeometry(w, d).rotateX(Math.PI / 2), ceil, cx, h, cz);
     if (wall) {
-      b.add(new THREE.PlaneGeometry(w, h), wall, cx, h / 2, z1);
-      b.add(new THREE.PlaneGeometry(w, h), wall, cx, h / 2, z2, { ry: Math.PI });
-      b.add(new THREE.PlaneGeometry(d, h), wall, x1, h / 2, cz, { ry: Math.PI / 2 });
-      b.add(new THREE.PlaneGeometry(d, h), wall, x2, h / 2, cz, { ry: -Math.PI / 2 });
+      const face = (side, pw, ph, x, y, z, ry) => {
+        if (!mine[side]) { b.add(new THREE.PlaneGeometry(pw, ph), wall, x, y, z, ry ? { ry } : undefined); return; }
+        const m = new THREE.Mesh(new THREE.PlaneGeometry(pw, ph), (mine.mat ||= new THREE.MeshLambertMaterial({ color: wall })));
+        m.position.set(x, y, z); m.rotation.y = ry; m.userData.zone = mine[side]; scene.add(m); mineWalls.push(m);
+      };
+      const across = (side, z, ry, hole) => {
+        if (!hole) { face(side, w, h, cx, h / 2, z, ry); return; }
+        const [a0, a1, top] = hole;
+        for (const [p0, p1, y0, y1] of [[x1, a0, 0, h], [a1, x2, 0, h], [a0, a1, top, h]]) face(side, p1 - p0, y1 - y0, (p0 + p1) / 2, (y0 + y1) / 2, z, ry);
+      };
+      across('n', z1, 0, holes.n);
+      across('s', z2, Math.PI, holes.s);
+      face('w', d, h, x1, h / 2, cz, Math.PI / 2);
+      face('e', d, h, x2, h / 2, cz, -Math.PI / 2);
     }
   };
   const C = {
@@ -199,19 +217,24 @@ export function buildEscapeStudy(store, ROOM, EXIT) {
   };
 
   // --- The house ---------------------------------------------------------------
-  room(ZONES.lobby, C.lobbyFloor, C.lobbyWall, C.ceil);
-  room(ZONES.study, C.floor, C.wall, C.ceil);
-  room(ZONES.reading, C.floorDark, '#4a3a4a', C.ceil);
-  room(ZONES.vault, '#4a4640', '#5d574e', C.ceil, 2.6);
+  const WAY_IN = [-DOOR_W / 2, DOOR_W / 2, DOOR_H], WAY_BOOKS = [-0.8, 0.8, 2.1]; // the door from the desk, the way the bookcase leaves
+  room(ZONES.lobby, C.lobbyFloor, C.lobbyWall, C.ceil, H, { n: WAY_IN }, { n: 'lobby' });
+  room(ZONES.study, C.floor, C.wall, C.ceil, H, { s: WAY_IN, n: WAY_BOOKS }, { s: 'study', n: 'study', w: 'study' });
+  room(ZONES.reading, C.floorDark, '#4a3a4a', C.ceil, H, { s: WAY_BOOKS }, { s: 'reading' });
+  room(ZONES.vault, '#4a4640', '#5d574e', C.ceil, 2.6, {}, { e: 'vault' });
   // Wainscot, floorboards, a cornice.
-  for (const [x1, x2, z1, z2] of [ZONES.study, ZONES.reading]) {
-    const w = x2 - x1, d = z2 - z1, cx = (x1 + x2) / 2, cz = (z1 + z2) / 2;
-    b.box(w, 0.9, 0.04, cx, 0.45, z1 + 0.02, C.wallLow); b.box(w, 0.9, 0.04, cx, 0.45, z2 - 0.02, C.wallLow);
-    b.box(0.04, 0.9, d, x1 + 0.02, 0.45, cz, C.wallLow); b.box(0.04, 0.9, d, x2 - 0.02, 0.45, cz, C.wallLow);
-    b.box(w, 0.05, 0.07, cx, 0.92, z1 + 0.035, C.woodLight); b.box(w, 0.05, 0.07, cx, 0.92, z2 - 0.035, C.woodLight);
-    b.box(0.07, 0.05, d, x1 + 0.035, 0.92, cz, C.woodLight); b.box(0.07, 0.05, d, x2 - 0.035, 0.92, cz, C.woodLight);
-    b.box(w, 0.12, 0.12, cx, H - 0.06, z1 + 0.06, C.cream); b.box(w, 0.12, 0.12, cx, H - 0.06, z2 - 0.06, C.cream);
-    for (let x = x1 + 0.6; x < x2; x += 0.6) b.box(0.012, 0.002, d, x, 0.002, cz, C.woodDark);
+  for (const [zone, ways] of [[ZONES.study, { n: WAY_BOOKS, s: [-DOOR_W / 2 - 0.1, DOOR_W / 2 + 0.1] }], [ZONES.reading, { s: WAY_BOOKS }]]) {
+    const [x1, x2, z1, z2] = zone, w = x2 - x1, d = z2 - z1, cx = (x1 + x2) / 2, cz = (z1 + z2) / 2;
+    // (each sits a finger off the wall: a back face in the wall's own plane flickers against the next room's wall,
+    // Yozi 2026-12-14; they stop short of the corners and of the doorways)
+    const G = 0.013;
+    const along = (hh, t, y, z, color, way) => { for (const [p0, p1] of way ? [[x1 + 0.03, way[0]], [way[1], x2 - 0.03]] : [[x1 + 0.03, x2 - 0.03]]) b.box(p1 - p0, hh, t, (p0 + p1) / 2, y, z, color); };
+    along(0.9, 0.04, 0.45, z1 + G + 0.02, C.wallLow, ways.n); along(0.9, 0.04, 0.45, z2 - G - 0.02, C.wallLow, ways.s);
+    b.box(0.04, 0.9, d - 0.06, x1 + G + 0.02, 0.45, cz, C.wallLow); b.box(0.04, 0.9, d - 0.06, x2 - G - 0.02, 0.45, cz, C.wallLow);
+    along(0.05, 0.07, 0.925, z1 + G + 0.035, C.woodLight, ways.n); along(0.05, 0.07, 0.925, z2 - G - 0.035, C.woodLight, ways.s);
+    b.box(0.07, 0.05, d - 0.06, x1 + G + 0.035, 0.925, cz, C.woodLight); b.box(0.07, 0.05, d - 0.06, x2 - G - 0.035, 0.925, cz, C.woodLight);
+    b.box(w - 0.06, 0.12, 0.12, cx, H - 0.06, z1 + G + 0.06, C.cream); b.box(w - 0.06, 0.12, 0.12, cx, H - 0.06, z2 - G - 0.06, C.cream);
+    for (let x = x1 + 0.6, n = 0; x < x2 - 0.01; x += 1.2, n++) b.add(new THREE.PlaneGeometry(0.6, d).rotateX(-Math.PI / 2), zone === ZONES.study ? '#644528' : '#543922', x + 0.3, 0.004, cz); // (boards by shade, not by hairlines, which break into dashes on a phone)
   }
   // The street door, the wall between the desk and the study, the hole the bookcase fills.
   b.add(new THREE.PlaneGeometry(2, 2.4), '#d9e8ef', EXIT.x, 1.2, Z0 - 0.03, { ry: Math.PI });
@@ -247,14 +270,48 @@ export function buildEscapeStudy(store, ROOM, EXIT) {
   }), 1.1, 1.65);
   poster.position.set(-3, 1.7, Z0 - 0.04); poster.rotation.y = Math.PI;
   scene.add(poster);
-  b.box(1.8, 0.38, 0.5, -4.6, 0.19, 16); block(-4.6, 16, 1.8, 0.5);
+  // A waiting bench of wood, a runner from the street door to the study's, a plant.
+  b.box(1.8, 0.06, 0.5, -4.6, 0.41, 16, C.woodLight); b.box(1.8, 0.5, 0.05, -4.6, 0.69, 15.78, C.wood);
+  for (const sx of [-0.8, 0.8]) b.box(0.07, 0.38, 0.44, -4.6 + sx, 0.19, 16, C.woodDark);
+  block(-4.6, 16, 1.8, 0.5);
+  b.add(new THREE.PlaneGeometry(1.7, 6.6).rotateX(-Math.PI / 2), C.rugEdge, 0, 0.006, 19.2);
+  b.add(new THREE.PlaneGeometry(1.5, 6.4).rotateX(-Math.PI / 2), C.rug, 0, 0.012, 19.2);
+  b.add(new THREE.CylinderGeometry(0.22, 0.16, 0.42, 10), C.wood, -5.3, 0.21, 22.3);
+  for (const [dx, dy, dz, r] of [[0, 0.95, 0, 0.42], [0.18, 0.7, 0.1, 0.3], [-0.16, 0.74, -0.12, 0.28]]) b.add(new THREE.IcosahedronGeometry(r, 1), C.wall, -5.3 + dx, dy, 22.3 + dz);
+  b.add(new THREE.CylinderGeometry(0.03, 0.03, 0.5, 6), C.woodDark, -5.3, 0.6, 22.3);
+  block(-5.3, 22.3, 0.5, 0.5);
+  // Tomorrow's sale is already half packed: crates with lot tags by the study's door, and the notice of the hour.
+  for (const [x, y, z, k, ry] of [[4.9, 0.4, 16.0, 0.8, 0.1], [4.0, 0.3, 15.9, 0.6, -0.15], [4.85, 1.05, 16.0, 0.5, 0.3], [5.1, 0.3, 17.0, 0.6, 0.05]]) {
+    b.box(k, k, k, x, y, z, C.woodLight, { ry });
+    b.box(k + 0.03, 0.07, k + 0.03, x, y + k * 0.28, z, C.wood, { ry }); b.box(k + 0.03, 0.07, k + 0.03, x, y - k * 0.28, z, C.wood, { ry });
+    b.box(0.16, 0.11, 0.012, x - Math.sin(ry) * 0 - 0.1, y, z + k / 2 + 0.03, C.cream, { ry });
+  }
+  block(4.6, 16.3, 1.9, 1.8);
+  const lot = plane(canvasTexture(256, 320, (g, w, h) => {
+    g.fillStyle = '#efe6cf'; g.fillRect(0, 0, w, h);
+    g.strokeStyle = '#3b2414'; g.lineWidth = 5; g.strokeRect(10, 10, w - 20, h - 20);
+    g.fillStyle = '#3b2414'; g.textAlign = 'center';
+    g.font = '700 44px serif'; g.fillText('LOT 1 – 214', w / 2, 84);
+    g.fillRect(40, 108, w - 80, 4);
+    g.font = '700 120px serif'; g.fillStyle = '#b5302a'; g.fillText('9:00', w / 2, 232);
+    g.fillStyle = '#3b2414'; g.fillRect(96, 262, 64, 22); g.fillRect(122, 250, 12, 46); g.fillRect(70, 292, 116, 8); // (a gavel)
+  }), 0.62, 0.78);
+  lot.position.set(2.1, 1.65, 15.03); scene.add(lot);
+  b.box(0.7, 0.86, 0.02, 2.1, 1.65, 15.014, C.woodDark);
+  // Pictures the doctor hung for callers: old book plates in dark frames.
+  for (const [z, col] of [[17.4, C.wall], [19.0, C.woodLight], [22.2, C.stone]]) {
+    b.box(0.03, 0.8, 0.62, 5.97, 1.75, z, C.woodDark); b.box(0.012, 0.64, 0.46, 5.95, 1.75, z, C.cream); b.box(0.012, 0.36, 0.28, 5.94, 1.78, z, col);
+  }
+  // A skirting board round the hall.
+  for (const sx of [-1, 1]) b.box(0.03, 0.14, 7.9, sx * 5.972, 0.07, 19, C.wood);
+  for (const [p0, p1] of [[-5.95, -DOOR_W / 2 - 0.12], [DOOR_W / 2 + 0.12, 5.95]]) b.box(p1 - p0, 0.14, 0.03, (p0 + p1) / 2, 0.07, 15.028, C.wood);
 
   // The study's furniture, from the close-ups.
   const put = (m, x, z, ry = 0, k = 1) => { m.root.position.set(x, 0, z); m.root.rotation.y = ry; m.root.scale.setScalar(k); scene.add(m.root); return m; };
   const bookcase = put(bake('bookcase'), 0, 1.24, 0, 1.2);
   const desk = put(bake('desk'), 0.4, 7.0, Math.PI, 0.92);
   const clock = put(bake('clock'), 5.72, 11, -Math.PI / 2, 1.0);
-  const fire = put(bake('fireplace'), -5.72, 7.5, Math.PI / 2, 1.0);
+  const fire = put(bake('fireplace'), -5.6, 7.5, Math.PI / 2, 1.0); // (its fireback a hand in front of the wall and the wainscot: in the wall's own plane it flickered, and its back stood out into the vault)
   const tank = put(bake('fishtank'), -3.4, 14.62, Math.PI, 0.9);
   const lectern = put(bake('lectern'), 0, -4.0, 0, 0.9);
   const globe = put(bake('globe'), -2.8, -5.0, 0.6, 0.85);
@@ -267,7 +324,7 @@ export function buildEscapeStudy(store, ROOM, EXIT) {
   const safeDoor = new THREE.Group();
   safeDoor.position.set(-9.85, 0.35, 7.9);
   const sd = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.6, 0.72), new THREE.MeshLambertMaterial({ color: '#26332b' }));
-  sd.position.set(0, 0, -0.36);
+  sd.position.set(0, 0, -0.365);
   const sw = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.018, 8, 20), new THREE.MeshLambertMaterial({ color: C.brass }));
   sw.rotation.y = Math.PI / 2; sw.position.set(0.04, 0, -0.36);
   safeDoor.add(sd, sw);
@@ -278,21 +335,43 @@ export function buildEscapeStudy(store, ROOM, EXIT) {
   b.box(0.42, 0.03, 0.3, -9.6, 0.98, 5.5, C.paper, { rx: 0.25 });
   block(-9.6, 5.5, 0.8, 0.6);
   for (const z of [5.2, 9.8]) b.add(new THREE.CylinderGeometry(0.05, 0.05, 5, 8).rotateZ(Math.PI / 2), '#6a7078', -8.5, 2.3, z);
+  // (a workroom nobody was meant to see: a steel rack of boxed notes, filing drawers, tubes of drawings, sheets pinned up, a bare bulb)
+  for (const sx of [-0.78, 0.78]) for (const dz of [-0.17, 0.17]) b.box(0.04, 1.9, 0.04, -7.6 + sx, 0.95, 5.32 + dz, '#6a7078');
+  for (let i = 0; i < 4; i++) {
+    b.box(1.6, 0.03, 0.38, -7.6, 0.25 + i * 0.5, 5.32, '#6a7078');
+    for (let k = 0; k < 4; k++) if ((i * 3 + k) % 5) b.box(0.3, 0.26 + ((i + k) % 2) * 0.08, 0.3, -8.2 + k * 0.4, 0.4 + ((i + k) % 2) * 0.04 + i * 0.5, 5.32, [C.stone, C.paperDark, C.woodLight, C.wood][(i + k * 2) % 4]);
+  }
+  block(-7.6, 5.32, 1.7, 0.5);
+  for (const x of [-7.1, -7.75]) {
+    b.box(0.6, 1.3, 0.5, x, 0.65, 9.7, C.woodDark);
+    for (let i = 0; i < 3; i++) { b.box(0.52, 0.36, 0.02, x, 0.24 + i * 0.42, 9.44, C.wood); b.box(0.16, 0.03, 0.03, x, 0.3 + i * 0.42, 9.42, C.brass); }
+  }
+  block(-7.42, 9.7, 1.3, 0.55);
+  b.add(new THREE.CylinderGeometry(0.2, 0.18, 0.5, 10), '#5a4a36', -8.6, 0.25, 9.6);
+  for (const [dx, dz, h] of [[0, 0, 1.0], [0.08, 0.06, 0.85], [-0.08, 0.03, 0.92], [0.02, -0.08, 0.78]]) b.add(new THREE.CylinderGeometry(0.035, 0.035, h, 6), C.paper, -8.6 + dx, 0.1 + h / 2, 9.6 + dz, { rx: dz * 1.5, rz: -dx * 1.5 });
+  block(-8.6, 9.6, 0.45, 0.45);
+  for (const [z, y, w, h, col] of [[6.3, 1.7, 0.5, 0.36, C.paper], [6.95, 1.55, 0.36, 0.5, C.cream], [8.6, 1.75, 0.6, 0.42, C.paperDark], [9.2, 1.4, 0.34, 0.26, C.paper]]) b.add(new THREE.PlaneGeometry(w, h), col, -10.985, y, z, { ry: Math.PI / 2 }); // (flat, seen from the room only: the camera behind the wall looks through them)
+  b.add(new THREE.CylinderGeometry(0.012, 0.012, 0.5, 4), C.woodDark, -8.5, 2.35, 7.5);
+  const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 8), new THREE.MeshBasicMaterial({ color: '#ffe2a0' }));
+  bulb.position.set(-8.5, 2.06, 7.5); scene.add(bulb);
   // Three plain bookcases (the little study in the hut has the same three), each on a rail.
   const CASES = [{ x: -3.5, z: 1.28, ry: 0, slide: [1, 0] }, { x: 3.5, z: 1.28, ry: 0, slide: [1, 0] }, { x: 5.72, z: 5, ry: -Math.PI / 2, slide: [0, -1] }];
   const caseGeo = (() => {
     const cb = new Batch();
-    cb.box(1.5, 2.2, 0.36, 0, 1.1, 0, C.wood);
-    cb.box(1.38, 2.0, 0.02, 0, 1.12, 0.17, C.woodDark);
-    for (let i = 0; i < 6; i++) cb.box(1.38, 0.03, 0.34, 0, 0.14 + i * 0.4, 0.02, C.woodLight);
+    // (open at the front: a back, two sides, boards and books each a finger behind the last; a solid box with a
+    // dark panel in its front face flickered, Yozi 2026-12-14)
+    cb.box(1.5, 2.2, 0.1, 0, 1.1, -0.13, C.wood);
+    for (const sx of [-1, 1]) cb.box(0.06, 2.2, 0.26, sx * 0.72, 1.1, 0.05, C.wood);
+    cb.box(1.38, 2.0, 0.01, 0, 1.12, -0.075, C.woodDark);
+    for (let i = 0; i < 6; i++) cb.box(1.38, 0.03, 0.24, 0, 0.14 + i * 0.4, 0.05, C.woodLight);
     const cols = Object.values(SPINE_HEX).concat(['#3a3a40', '#7a5a2a', '#2d4a3a', '#8a7a5a']);
     let n = 0;
     for (let r = 0; r < 5; r++) for (let x = -0.64; x < 0.62;) {
       const t = 0.04 + ((n * 7) % 5) * 0.012, h = 0.24 + ((n * 5) % 4) * 0.03;
-      cb.box(t, h, 0.2, x + t / 2, 0.155 + r * 0.4 + h / 2, 0.1, cols[n % cols.length]);
+      cb.box(t, h, 0.2, x + t / 2, 0.155 + r * 0.4 + h / 2, 0.06, cols[n % cols.length]);
       x += t + 0.004; n++;
     }
-    cb.box(1.6, 0.08, 0.42, 0, 2.24, 0, C.woodDark); cb.box(1.56, 0.1, 0.4, 0, 0.05, 0, C.woodDark);
+    cb.box(1.6, 0.08, 0.42, 0, 2.245, 0, C.woodDark); cb.box(1.56, 0.1, 0.4, 0, 0.045, 0, C.woodDark);
     const g = new THREE.Group();
     cb.flush(g);
     return g;
@@ -384,15 +463,16 @@ export function buildEscapeStudy(store, ROOM, EXIT) {
   // The walls are a collector's: built-in shelves to the ceiling on the west wall, framed plates, a wall map with pins, books in heaps.
   {
     const cols = Object.values(SPINE_HEX).concat(['#3a3a40', '#7a5a2a', '#2d4a3a', '#8a7a5a', '#5b2a2a']);
-    b.box(0.4, 3.1, 3.5, -5.8, 1.55, 3.85, C.wood); b.box(0.02, 2.9, 3.3, -5.61, 1.55, 3.85, C.woodDark);
+    b.box(0.1, 3.1, 3.5, -5.93, 1.55, 3.85, C.wood); b.box(0.01, 2.9, 3.3, -5.88, 1.55, 3.85, C.woodDark); // (a back, not a solid block: see the plain cases)
+    for (const z of [2.12, 5.58]) b.box(0.38, 3.1, 0.04, -5.795, 1.55, z, C.wood);
     b.box(0.46, 0.1, 3.6, -5.77, 3.12, 3.85, C.woodDark);
-    for (const z of [3.28, 4.42]) b.box(0.38, 2.9, 0.04, -5.79, 1.55, z, C.woodDark);
+    for (const z of [3.28, 4.42]) b.box(0.35, 2.9, 0.04, -5.8, 1.55, z, C.woodDark);
     let n = 0;
     for (let r = 0; r < 7; r++) {
-      b.box(0.36, 0.03, 3.3, -5.78, 0.14 + r * 0.42, 3.85, C.woodLight);
+      b.box(0.33, 0.03, 3.3, -5.8, 0.14 + r * 0.42, 3.85, C.woodLight);
       for (let z = 2.24; z < 5.44;) {
         const t = 0.04 + ((n * 7) % 5) * 0.012, h = 0.24 + ((n * 5) % 4) * 0.035, lean = n % 17 === 0;
-        if (n % 23 !== 5) b.box(0.2, h, t, -5.7, 0.155 + r * 0.42 + h / 2, z + t / 2, cols[n % cols.length], lean ? { rx: 0.18 } : undefined);
+        if (n % 23 !== 5) b.box(0.2, h, t, -5.75, 0.155 + r * 0.42 + h / 2, z + t / 2, cols[n % cols.length], lean ? { rx: 0.18 } : undefined);
         z += t + (lean ? 0.05 : 0.004); n++;
       }
     }
@@ -439,6 +519,18 @@ export function buildEscapeStudy(store, ROOM, EXIT) {
   b.add(new THREE.CylinderGeometry(0.02, 0.02, 0.7, 6), C.brass, 0, H - 0.35, 9.8);
   for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; b.add(new THREE.SphereGeometry(0.07, 10, 8), '#fff2c4', Math.sin(a) * 0.5, H - 0.72, 9.8 + Math.cos(a) * 0.5, { basic: true }); b.box(0.5, 0.02, 0.02, Math.sin(a) * 0.25, H - 0.74, 9.8 + Math.cos(a) * 0.25, C.brass, { ry: a + Math.PI / 2 }); }
   for (const [x, z, p] of [[0, 9.8, 16], [0, 4, 8], [0, -3.4, 9], [-8.5, 7.5, 6], [0, 19, 12]]) { const l = new THREE.PointLight(0xffe2b0, p, 13); l.position.set(x, H - 0.8, z); scene.add(l); }
+  // (a reader's room, not a bare one: a rug under the lectern, a standing lamp, plates on the walls, books in heaps)
+  b.add(new THREE.PlaneGeometry(3.2, 2.6).rotateX(-Math.PI / 2), C.rugEdge, 0, 0.008, -3.8);
+  b.add(new THREE.PlaneGeometry(3.0, 2.4).rotateX(-Math.PI / 2), C.rug, 0, 0.014, -3.8);
+  b.add(new THREE.PlaneGeometry(2.2, 1.6).rotateX(-Math.PI / 2), C.wall, 0, 0.02, -3.8);
+  b.add(new THREE.CylinderGeometry(0.16, 0.18, 0.04, 10), C.woodDark, 3.4, 0.02, -4.5); b.add(new THREE.CylinderGeometry(0.02, 0.02, 1.5, 6), C.brass, 3.4, 0.77, -4.5);
+  b.add(new THREE.CylinderGeometry(0.14, 0.24, 0.3, 10), C.cream, 3.4, 1.62, -4.5);
+  block(3.4, -4.5, 0.4, 0.4);
+  for (const [x, z, ry, col] of [[-3.955, -3.2, 0, C.wall], [-3.955, -4.4, 0, C.woodLight], [3.955, -5.6, 0, C.stone], [3.955, -3.6, 0, C.rug]]) {
+    const sx = Math.sign(x); void ry;
+    b.box(0.03, 0.7, 0.54, x, 1.9, z, C.woodDark); b.box(0.012, 0.56, 0.4, x - sx * 0.018, 1.9, z, C.cream); b.box(0.012, 0.3, 0.22, x - sx * 0.028, 1.93, z, col);
+  }
+  for (const [x, z, n] of [[1.5, -5.9, 4], [-1.6, -0.6, 3], [-3.3, -6.3, 5]]) for (let i = 0; i < n; i++) b.box(0.3 - (i % 2) * 0.04, 0.06, 0.22, x, 0.03 + i * 0.06, z, [C.rug, C.wall, C.brass, C.cream, C.woodLight][(i + n) % 5], { ry: i * 0.5 });
   // The reading room: a daybed, a map cabinet, the back door.
   b.box(0.8, 0.34, 1.9, 3.3, 0.17, -2.2, '#2f4f6a'); b.box(0.8, 0.5, 0.14, 3.3, 0.5, -3.1, '#2f4f6a'); block(3.3, -2.2, 0.9, 2);
   b.box(0.6, 1.0, 1.4, -3.6, 0.5, -1.2, C.wood); for (let i = 0; i < 5; i++) b.box(0.02, 0.14, 1.3, -3.29, 0.16 + i * 0.18, -1.2, C.woodLight); block(-3.6, -1.2, 0.7, 1.5);
@@ -448,13 +540,14 @@ export function buildEscapeStudy(store, ROOM, EXIT) {
   backDoor.position.set(0.5, 1.1, 0);
   backHinge.add(backDoor);
   scene.add(backHinge);
-  b.box(1.2, 2.36, 0.1, 2.6, 1.18, -6.99, C.woodLight);
+  b.box(1.2, 2.36, 0.08, 2.6, 1.18, -7.0, C.woodLight);
   const dawn = plane(canvasTexture(64, 128, (g, w, h) => { const s = g.createLinearGradient(0, 0, 0, h); s.addColorStop(0, '#9fd3ff'); s.addColorStop(1, '#ffe9c4'); g.fillStyle = s; g.fillRect(0, 0, w, h); }), 1.0, 2.2);
   dawn.position.set(2.6, 1.1, -6.985); dawn.visible = false; scene.add(dawn);
   // Lids over the hidden rooms' doorways (so nothing is seen through the wall before its time).
-  const lidRead = lid(1.6, H, 0, H / 2, 1.02, 0, '#141010');
-  const lidVault = lid(1.3, 1.2, -5.99, 0.6, 7.5, Math.PI / 2, '#0d0b09');
-  lidRead.visible = false; lidVault.visible = false; // (the bookcase and the fireback themselves cover them)
+  const lidRead = lid(1.6, 2.1, 0, 1.05, 1.0, 0, '#141010'); // (in the doorway behind the bookcase until it turns)
+  lid(0.62, 0.7, -6.02, 0.46, 7.5, -Math.PI / 2, '#0d0b09'); // (the vault's side of the way through the fireback)
+  const lidVault = lid(1.3, 1.2, -5.895, 0.6, 7.5, Math.PI / 2, '#0d0b09');
+  lidVault.visible = false; // (the fireback itself covers it)
   // The doctor (old, round glasses, a cardigan), unseen until the end.
   const doctor = createCharacter({ model: 'jacket-black', pants: 'black', shoes: 'black', hair: 'gray', hairStyle: 'short', skin: 'light' });
   doctor.root.position.set(-9.0, 0, 6.4); doctor.root.rotation.y = Math.PI / 2; doctor.root.visible = false;
@@ -473,7 +566,7 @@ export function buildEscapeStudy(store, ROOM, EXIT) {
       grey.box(0.4, hh, 3.0, x, hh / 2, z, GREY(v));
       grey.box(0.7, 0.14, 3.1, x - sx * 0.2, hh + 0.07, z, GREY(90)); // the eaves
       for (let k = 0; k < 2; k++) { grey.box(0.06, 0.8, 0.7, x - sx * 0.2, 1.9, z - 0.7 + k * 1.4, GREY(70)); grey.box(0.07, 0.06, 0.8, x - sx * 0.2, 1.46, z - 0.7 + k * 1.4, GREY(200)); }
-      if (i % 2 === (sx > 0 ? 0 : 1)) grey.box(0.06, 1.9, 0.9, x - sx * 0.2, 0.95, z, GREY(95)); // a door
+      if (i % 2 === (sx > 0 ? 0 : 1)) grey.box(0.05, 1.9, 0.66, x - sx * 0.2, 0.95, z, GREY(95)); // a door (between the windows, not under them)
     }
   }
   for (let z = 10; z > -11; z -= 1.4) grey.box(0.9, 0.006, 0.02, AX + ((z * 10) % 3) - 1, 0.004, z, GREY(100)); // paving joints
@@ -547,7 +640,7 @@ export function buildEscapeStudy(store, ROOM, EXIT) {
   fence(ZONES.atlas);
   // Far round it: the doctor's desk, enormous (a pencil like a felled tree, an ink bottle like a tower).
   const big = new Batch();
-  big.add(new THREE.PlaneGeometry(60, 40).rotateX(-Math.PI / 2), '#2f5a44', MX, -0.3, 0);
+  big.add(new THREE.PlaneGeometry(33, 40).rotateX(-Math.PI / 2), '#2f5a44', -29.25, -0.3, 0);
   big.add(new THREE.CylinderGeometry(0.5, 0.5, 14, 6).rotateZ(Math.PI / 2), '#d9a82e', MX, 0.2, -6.4, { ry: 0.08 });
   big.add(new THREE.ConeGeometry(0.5, 1.4, 6).rotateZ(-Math.PI / 2), '#e8d2a8', MX + 7.7, 0.2, -7.0, { ry: 0.08 });
   big.add(new THREE.CylinderGeometry(2.2, 2.2, 3.4, 10), '#1b2a44', MX + 13, 1.4, -3); big.add(new THREE.CylinderGeometry(1.0, 1.0, 1.2, 10), '#1b2a44', MX + 13, 3.6, -3);
@@ -589,7 +682,7 @@ export function buildEscapeStudy(store, ROOM, EXIT) {
     const g = new THREE.Group(), t = new Batch();
     t.add(new THREE.PlaneGeometry(GAP_W, 9.6).rotateX(-Math.PI / 2), GAP_COL[i], 0, 0.006, 0);
     if (i === 0) for (let k = 0; k < 7; k++) t.box(0.5, 0.004, 0.05, ((k * 3) % 5) * 0.1 - 0.2, 0.01, -4 + k * 1.3, '#9fd3ef');
-    if (i === 1) t.box(GAP_W * 0.8, 0.5, 9.6, 0, -0.25, 0, '#0d0b09');
+    if (i === 1) t.box(GAP_W * 0.8, 0.5, 9.6, 0, -0.26, 0, '#0d0b09');
     if (i === 2) for (let k = 0; k < 16; k++) t.add(new THREE.ConeGeometry(0.1, 0.5, 5), '#3d4a2a', ((k * 7) % 6) * 0.14 - 0.35, 0.25, -4.5 + k * 0.6, { rz: ((k % 3) - 1) * 0.4 });
     if (i === 3) for (let k = 0; k < 12; k++) t.add(new THREE.CylinderGeometry(0.004, 0.004, 0.5, 4), '#4a5a3a', ((k * 5) % 7) * 0.12 - 0.36, 0.25, -4.4 + k * 0.8);
     if (i === 4) t.box(GAP_W, 0.9, 7.8, 0, 0.45, -1.0, '#8c8576');
@@ -623,6 +716,18 @@ export function buildEscapeStudy(store, ROOM, EXIT) {
   for (let i = 0; i < 4; i++) b.add(new THREE.CylinderGeometry(0.08, 0.08, 2.4, 6), '#3a2c20', -30.6 + (i % 2) * 5.2, 1.2, -12.5 - Math.floor(i / 2) * 3.5);
   const underLamp = new THREE.PointLight(0xffd9a0, 6, 9); underLamp.position.set(-28, 1.9, -15); scene.add(underLamp);
   edge(-28, -11.1);
+  // (from the map this room is a great closed book lying beyond the paper's edge, not a shed without a roof;
+  // from inside, its own dark closes it in: the camera rides above its walls)
+  const underBook = new THREE.Group();
+  for (const [w, h, d, y, color] of [[7.4, 0.18, 8.4, 0.09, '#5a2620'], [6.9, 2.5, 8.0, 1.43, '#e2d5b2'], [7.4, 0.18, 8.4, 2.77, '#6a2f2a'], [0.5, 0.02, 8.4, 2.87, '#c9a23f']]) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshLambertMaterial({ color }));
+    m.position.set(-28 + (h === 0.02 ? -2.4 : 0), y, -14.5); underBook.add(m);
+  }
+  const spine = new THREE.Mesh(new THREE.BoxGeometry(0.25, 2.86, 8.4), new THREE.MeshLambertMaterial({ color: '#5a2620' }));
+  spine.position.set(-31.6, 1.43, -14.5); underBook.add(spine);
+  scene.add(underBook);
+  const underSky = new THREE.Mesh(new THREE.BoxGeometry(9.6, 16, 10.6), new THREE.MeshBasicMaterial({ color: '#1a1410', side: THREE.BackSide }));
+  underSky.position.set(-28, 5, -14.5); underSky.visible = false; scene.add(underSky);
 
   // --- The picture book: four pages ---------------------------------------------------
   const TX = 28;
@@ -733,15 +838,47 @@ export function buildEscapeStudy(store, ROOM, EXIT) {
   b.flush(scene);
 
   // --- What moves with the game -----------------------------------------------------
+  // Where the moving parts rest in their own models (a part's place is the model's, not the close-up group's:
+  // the fireback once stood up the chimney until "opened", and the water hung a hand above the tank's floor).
+  const PLATE_Y = fire.parts.plate ? fire.parts.plate.position.y : 0;
+  const TANK_Y = tank.kept.water ? tank.kept.water.position.y - tank.kept.water.scale.y / 2 : 0;
   let zone = 'lobby', doorA = 0, leafA = 0, plateA = 0, safeA = 0, backA = 0, t = 0, lastSign = -2, lastKept = '', lastPages = '', lastMarks = '';
   const zoneAt = (x, z) => Object.keys(ZONES).find((k) => { const [x1, x2, z1, z2] = ZONES[k]; return x >= x1 - 0.2 && x <= x2 + 0.2 && z >= z1 - 0.2 && z <= z2 + 0.2; }) || zone;
   const BG = { album: '#bdbdb8', studio: '#3a3a38', atlas: '#1f3a2e', under: '#1a1410', tale: '#f4ecd6', hut: '#2a1f18', sea: '#cfe8f4' };
-  // Each open book is closed in by its own sky (so no other book shows across the dark).
-  for (const [k, pad, h] of [['album', 14, 26], ['atlas', 16, 26], ['tale', 6, 30], ['sea', 14, 30]]) {
-    const [x1, x2, z1, z2] = ZONES[k], zz1 = k === 'album' ? ZONES.studio[2] : k === 'tale' ? ZONES.hut[2] : z1;
-    const m = new THREE.Mesh(new THREE.BoxGeometry(x2 - x1 + pad * 2, h, z2 - zz1 + pad * 2), new THREE.MeshBasicMaterial({ color: BG[k], side: THREE.BackSide }));
-    m.position.set((x1 + x2) / 2, h / 2 - 6, (zz1 + z2) / 2); scene.add(m);
+  // Each open book is closed in by its own sky, and the house by the dark: only the one I am in is shown, and
+  // none reaches into another place (the atlas's sky once stood as a wall across the study; Yozi 2026-12-14:
+  // "a wall appears in the middle", "against a wall I see across").
+  const WORLD = { lobby: 'house', study: 'house', reading: 'house', vault: 'house', album: 'album', studio: 'album', atlas: 'atlas', under: 'atlas', tale: 'tale', hut: 'tale', sea: 'sea' };
+  const skies = {};
+  for (const [k, x1, x2, z1, z2, h, color] of [['house', -12, 7, -8, 24, 40, '#1a1512'], ['album', -72, -46.5, -30, 25, 26, BG.album], ['atlas', -46, -12.5, -30, 21, 26, BG.atlas], ['tale', 14, 40, -34, 23, 30, BG.tale], ['sea', 41, 79, -26, 25, 30, BG.sea]]) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(x2 - x1, h, z2 - z1), new THREE.MeshBasicMaterial({ color, side: THREE.BackSide }));
+    m.position.set((x1 + x2) / 2, h / 2 - 6, (z1 + z2) / 2); m.visible = k === 'house'; scene.add(m); skies[k] = m;
   }
+  // (the rooms I am not in keep their ceilings: the camera rides above the walls)
+  const roofs = {};
+  for (const [k, h] of [['lobby', H], ['study', H], ['reading', H], ['vault', 2.6]]) {
+    const [x1, x2, z1, z2] = ZONES[k];
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(x2 - x1, z2 - z1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#1a1512' }));
+    m.position.set((x1 + x2) / 2, h + 0.02, (z1 + z2) / 2); m.visible = k !== 'lobby'; scene.add(m); roofs[k] = m;
+  }
+  // (and their outer walls, dark from outside: over the low vault's walls the hall's pictures showed)
+  const shells = {};
+  const shellMat = new THREE.MeshBasicMaterial({ color: '#1a1512' });
+  // [room, side, from, to, y0, y1]: only where no other room stands against the wall
+  for (const [k, side, a0, a1, y0, y1] of [
+    ['lobby', 'e', 15, 23, 0, H], ['lobby', 'w', 15, 23, 0, H], ['lobby', 's', -6, 6, 0, H],
+    ['study', 'e', 1, 15, 0, H], ['study', 'w', 1, 5, 0, H], ['study', 'w', 10, 15, 0, H], ['study', 'w', 5, 10, 2.6, H], ['study', 'n', -6, -4, 0, H], ['study', 'n', 4, 6, 0, H],
+    ['reading', 'e', -7, 1, 0, H], ['reading', 'w', -7, 1, 0, H], ['reading', 'n', -4, 4, 0, H],
+    ['vault', 'w', 5, 10, 0, 2.6], ['vault', 'n', -11, -6, 0, 2.6], ['vault', 's', -11, -6, 0, 2.6],
+  ]) {
+    const [x1, x2, z1, z2] = ZONES[k], G = 0.012;
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(a1 - a0, y1 - y0), shellMat);
+    if (side === 'e' || side === 'w') { m.position.set(side === 'e' ? x2 + G : x1 - G, (y0 + y1) / 2, (a0 + a1) / 2); m.rotation.y = side === 'e' ? Math.PI / 2 : -Math.PI / 2; }
+    else { m.position.set((a0 + a1) / 2, (y0 + y1) / 2, side === 's' ? z2 + G : z1 - G); m.rotation.y = side === 's' ? 0 : Math.PI; }
+    m.userData.zone = k; m.visible = k !== 'lobby'; scene.add(m); (shells[k] ||= []).push(m);
+  }
+  for (const m of mineWalls) m.visible = m.userData.zone === zone;
+  underBook.visible = false;
   const move = (L.props.filter((q) => q.moves)).reduce((o, q) => { o[q.moves] = q; return o; }, {});
   function arrange() {
     // The atlas: lands and gaps where the folds leave them; the marks on their lands; the X, the hole, the stairs.
@@ -778,12 +915,12 @@ export function buildEscapeStudy(store, ROOM, EXIT) {
     t += dt;
     if (pos) {
       const z = zoneAt(pos.x, pos.z);
-      if (z !== zone) { zone = z; scene.background.set(BG[z] || '#1a1512'); }
+      if (z !== zone) { zone = z; scene.background.set(BG[z] || '#1a1512'); for (const r in roofs) roofs[r].visible = r !== z; for (const r in shells) for (const m of shells[r]) m.visible = r !== z; for (const m of mineWalls) m.visible = m.userData.zone === z; for (const w in skies) skies[w].visible = w === WORLD[z]; underBook.visible = z === 'atlas'; underSky.visible = z === 'under'; }
     }
     const k = Math.min(1, dt * 3);
     doorA += ((state.open ? 1 : 0) - doorA) * k; inHinge.rotation.y = -doorA * 1.7;
     leafA += ((state.bookcase ? 1 : 0) - leafA) * Math.min(1, dt * 1.6); if (bookcase.parts.leaf) bookcase.parts.leaf.rotation.y = -leafA * 1.45;
-    plateA += ((state.plate ? 1 : 0) - plateA) * Math.min(1, dt * 1.4); if (fire.parts.plate) fire.parts.plate.position.y = 0.44 - plateA * 0.66;
+    plateA += ((state.plate ? 1 : 0) - plateA) * Math.min(1, dt * 1.4); if (fire.parts.plate) fire.parts.plate.position.y = PLATE_Y - plateA * 0.66;
     safeA += ((state.safe ? 1 : 0) - safeA) * k; safeDoor.rotation.y = safeA * 1.6;
     backA += ((state.back ? 1 : 0) - backA) * k; backHinge.rotation.y = backA * 1.5; dawn.visible = backA > 0.05;
     // The clock: its pendulum, its hands at the game's hour.
@@ -831,7 +968,7 @@ export function buildEscapeStudy(store, ROOM, EXIT) {
     // The tank and the sea, one water.
     const wy = waterY(state.tank);
     sea.position.y += (wy - sea.position.y) * Math.min(1, dt * 1.2);
-    if (tank.kept.water) { const hh = 0.12 + (state.tank / (LEVELS - 1)) * 0.38; tank.kept.water.scale.y += (hh - tank.kept.water.scale.y) * k; tank.kept.water.position.y = 0.03 + tank.kept.water.scale.y / 2; if (tank.kept.sheen) tank.kept.sheen.position.y = 0.03 + tank.kept.water.scale.y; }
+    if (tank.kept.water) { const hh = 0.12 + (state.tank / (LEVELS - 1)) * 0.38; tank.kept.water.scale.y += (hh - tank.kept.water.scale.y) * k; tank.kept.water.position.y = TANK_Y + tank.kept.water.scale.y / 2; if (tank.kept.sheen) tank.kept.sheen.position.y = TANK_Y + tank.kept.water.scale.y + 0.004; for (const f of [tank.parts.fish0, tank.parts.fish1]) if (f) f.visible = f.position.y < TANK_Y + tank.kept.water.scale.y - 0.02; }
     if (tank.parts.ship) tank.parts.ship.position.x += (([0.05, 0.3, -0.25][state.wreck] ?? 0.05) - tank.parts.ship.position.x) * k;
     tides.forEach((m, i) => m.material.color.set(i === state.stain ? '#3a2a1c' : '#c9c4b8'));
     const floats = wy > -0.3;
@@ -840,7 +977,7 @@ export function buildEscapeStudy(store, ROOM, EXIT) {
     boat.rotation.z = floats ? Math.sin(t * 1.1) * 0.04 : 0.25;
     for (const e of edges) e.material.opacity = 0.7 + Math.sin(t * 2.2) * 0.15;
     doctor.root.visible = state.doctor;
-    lidRead.visible = false; lidVault.visible = false;
+    lidRead.visible = !state.bookcase; lidVault.visible = false;
   }
   arrange();
   tick(1, null);
