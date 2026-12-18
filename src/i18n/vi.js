@@ -1881,6 +1881,7 @@ export const VI = {
   "escape.gangnam.title": "Phòng tranh Gangnam",
   "escape.jewel.title": "Vầng Trăng Seoul",
   "escape.study.title": "Thư phòng bí mật của Tiến sĩ Geum",
+  "escape.train.title": "00:17, chuyến tàu không tồn tại",
   "ledger.screenGolf": "Golf màn hình",
   "golf.open": "Golf màn hình",
   "golf.title": "Modu Screen Golf",

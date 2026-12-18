@@ -3296,7 +3296,7 @@ function enterStore(item, walkIn = null) {
   $('guide').hidden = true;
   if (guide?.kind === 'store' && guide.id === store.id) clearGuide();
   if (built.clerk && !built.clerkNpc) {
-    built.clerkNpc = makeNpc($('labels'), store.category === 'school' ? teacherLabel() : store.workshop === 'tarot' ? '🔮 ' + L(tarotGame().TAROT_TEXT.reader) : store.workshop === 'kimchi' ? '👵 ' + L(KIMCHI_TEXT.teacher) : store.workshop === 'kimchi-buy' ? '👵 ' + MARKET_L('boss') : ['japchae', 'kimbap', 'tteok', 'bibimbap'].includes(store.workshop) ? '👨‍🍳 ' + L(JAPCHAE_TEXT.teacher) : store.category === 'club' ? 'DJ' : store.category === 'bar' ? L(BARTENDER) : store.workshop === 'info' ? '🎮 ' + L(INFO_TEXT.gameGuide) : store.category === 'memorial' ? 'ℹ️ ' + L(roomKit().MEMORIAL_TEXT.guide) : store.workshop === 'pool' ? '🛟 ' + L(roomKit().POOL_TEXT.lifeguard) : store.workshop === 'bank' ? bankGame.tellerLabel() : store.workshop === 'invest' ? invest.clerkLabel() : store.workshop === 'dance' ? '💃 ' + t('dance.teacher') : store.workshop === 'escape' ? '🗝️ ' + t('escape.owner') : CRAFT[store.craft] ? '🛠️ ' + L(BK_TEXT.master) : t('npc.clerk'), store.category === 'memorial' ? roomKit().GUIDE_LOOK : store.workshop === 'pool' ? roomKit().LIFEGUARD_LOOK : store.workshop === 'themepark' ? { ...randomLook(), ...PARK_UNIFORM } : undefined);
+    built.clerkNpc = makeNpc($('labels'), store.category === 'school' ? teacherLabel() : store.workshop === 'tarot' ? '🔮 ' + L(tarotGame().TAROT_TEXT.reader) : store.workshop === 'kimchi' ? '👵 ' + L(KIMCHI_TEXT.teacher) : store.workshop === 'kimchi-buy' ? '👵 ' + MARKET_L('boss') : ['japchae', 'kimbap', 'tteok', 'bibimbap'].includes(store.workshop) ? '👨‍🍳 ' + L(JAPCHAE_TEXT.teacher) : store.category === 'club' ? 'DJ' : store.category === 'bar' ? L(BARTENDER) : store.workshop === 'info' ? '🎮 ' + L(INFO_TEXT.gameGuide) : store.category === 'memorial' ? 'ℹ️ ' + L(roomKit().MEMORIAL_TEXT.guide) : store.workshop === 'pool' ? '🛟 ' + L(roomKit().POOL_TEXT.lifeguard) : store.workshop === 'bank' ? bankGame.tellerLabel() : store.workshop === 'invest' ? invest.clerkLabel() : store.workshop === 'dance' ? '💃 ' + t('dance.teacher') : store.workshop === 'escape' ? '🗝️ ' + (store.clerkName ? L(store.clerkName) : t('escape.owner')) : CRAFT[store.craft] ? '🛠️ ' + L(BK_TEXT.master) : t('npc.clerk'), store.category === 'memorial' ? roomKit().GUIDE_LOOK : store.workshop === 'pool' ? roomKit().LIFEGUARD_LOOK : store.workshop === 'themepark' ? { ...randomLook(), ...PARK_UNIFORM } : store.clerkLook);
     built.clerkNpc.ch.root.position.set(built.clerk.x, built.clerk.y || 0, built.clerk.z);
     // A roaming clerk starts on the shop floor, in front of the counter (all
     // the displays are on that side, so the walk never cuts through it).
@@ -3598,6 +3598,7 @@ function backToPark() {
   const fromRunway = interior.store.workshop === 'runway';
   if (fromRunway) { leaveRunwayLine(); runwayLine.clear(); }
   const fromConfession = !!interior.confession;
+  if (escapeRoom.loaded && interior.store.workshop === 'escape') escapeRoom.leave();
   if (fromConfession) { interior.confession.reset(); hideConfession(); }
   enterStore(park);
   if (fromConfession) {
@@ -3612,6 +3613,10 @@ function backToPark() {
     // Out of the Sea Animals hall's door onto the zoo's path, facing away from it.
     const d = interior.stations.seaDoor[0];
     moveMeTo(interior.scene, d.x, d.z, d.ry);
+  } else if (interior.subway) {
+    // Out of the escape room: beside the station's route map.
+    const d = interior.subway.routeMap;
+    moveMeTo(interior.scene, d.x + 1.3, d.z + 0.6, -Math.PI / 2); // (facing the map: the camera stays clear of the pillar)
   } else {
     moveMeTo(interior.scene, roomKit().HAUNT_SPOT.x, roomKit().HAUNT_SPOT.z, roomKit().HAUNT_SPOT.ry); // out in front of the door
   }
@@ -3810,6 +3815,8 @@ const subway = createSubway(subwayStations, {
   get wallet() { return wallet; }, get shop() { return shop; }, get sfx() { return sfx; }, get others() { return others; },
   enterStore, leaveStore, moveMeTo, findFreeSpot, goSolo, clearAction: () => { action = STALE; },
   onArrive: (k) => subwayArrived(k),
+  ghostStopOk: () => onlineOp || !!testRoom, // (the stop in no timetable: operators only for now, as the route map's button)
+  onGhostStop: (front) => import('./game/last-train-entry.js').then((m) => { enterStore({ ...front, store: m.TRAIN_STORE, parkFront: front }); hauntFade(); }, () => enterStore(front)),
   onNoBikeStairs: noBikeStairs,
   streetY: (p, px0, pz0) => { const y = updateStream(p, px0, pz0); return y || skateY || basketball.basketY || hillY(map.landmarks, p.x, p.z) || yardY(map.landmarks, p.x, p.z) || terraceY(map.landmarks, p.x, p.z) || buskingGroundY(map.landmarks, p.x, p.z) || bukchonY(p.x, p.z) || slopeY(p.x, p.z) || namsanWalk.y(p.x, p.z) || naksanY(p.x, p.z) || northY(p.x, p.z) || nanji.y(p.x, p.z) || oksu.y(p.x, p.z) || hyeonchungwon.y(p.x, p.z) || bukhan.y(p.x, p.z) || gimpo.y(p.x, p.z) || hanBridges.y(p.x, p.z) || hanParkGround.y(p.x, p.z); }, // down by a stream, in the skate park, up a park hill, Myeongdong Cathedral's hill, Bongeunsa's Buddha terrace, the busking bank, Bukchon's hill, Gyeongnidan-gil, the Namsan trail, Naksan, Bugaksan/Inwangsan, Haneul Park, Dalmaji Park, the National Cemetery or a Han bridge
 });
@@ -4109,6 +4116,18 @@ function openRouteMap() {
   wrap.className = 'route-scroll';
   wrap.append(img);
   root.replaceChildren(x, title, wrap);
+  // Seoul Station: the way into its escape room, its own interior behind the station (as enterHaunted).
+  // Operators only for now (as the server says for the signed-in game: escape_room_defs.ops_only, supabase/158).
+  if (interior.store.subway?.id === 'seoul-station' && (onlineOp || testRoom)) import('./game/last-train-entry.js').then((m) => m.addEntry(root, wrap, { t, enter: (store) => {
+    if (mode !== 'store' || interior?.store.subway?.id !== 'seoul-station' || performance.now() < hauntSwitching) return;
+    hauntSwitching = performance.now() + 700;
+    root.hidden = true;
+    const front = interior.front;
+    standUp();
+    for (const o of [clerk, ...(interior.patronNpcs || []), ...(interior.visitorNpcs || [])]) if (o) { o.tag.style.display = 'none'; o.bubble?.remove(); o.bubble = null; }
+    enterStore({ ...front, store, parkFront: front });
+    hauntFade();
+  } }), () => {});
   root.hidden = false;
   const fit = () => { if (rm.here && wrap.scrollHeight > wrap.clientHeight) wrap.scrollTop = rm.here[1] / rm.canvas.height * img.clientHeight - wrap.clientHeight / 2; };
   if (img.complete) fit(); else img.onload = fit;
@@ -7609,7 +7628,7 @@ function updateAction(p, tSec) {
           ? { key: 'gate-in-free:' + gateFree(), label: '🎫 ' + t('gate.freeAgain', { t: `${Math.floor(gateFree() / 60)}:${String(gateFree() % 60).padStart(2, '0')}` }), run: () => passGate(g, true) }
           : { key: 'gate-in', label: `🎫 ${L(GATE_TEXT.in)} · 🪙 ${FARE}`, run: () => passGate(g, true) };
     } else if (!interior.noExit && interior.front?.parkFront && Math.hypot(p.x - ex.x, p.z - ex.z) < 1.6) {
-      next = { key: 'haunt-out', label: '🚪 ' + L(interior.store.workshop === 'runway' ? roomKit().RUNWAY_TEXT.toHall : interior.confession ? roomKit().CONFESSION_TEXT.back : HAUNT_TEXT.back), run: () => backToPark() };
+      next = { key: 'haunt-out', label: '🚪 ' + L(interior.store.back || (interior.store.workshop === 'runway' ? roomKit().RUNWAY_TEXT.toHall : interior.confession ? roomKit().CONFESSION_TEXT.back : HAUNT_TEXT.back)), run: () => backToPark() };
     } else if (!interior.noExit && !interior.store.open && Math.hypot(p.x - ex.x, p.z - ex.z) < 1.6) { // (an open park: walk off the lawn)
       next = { key: 'exit', label: '🚪 ' + t('shop.leave'), run: () => leaveStore() };
     } else if (interior.iceRink && iceRink.action()) {
@@ -8679,7 +8698,8 @@ const SECTORS = { semi: [68400, 41250], ai: [135500, 52300], kpop: [58700, 17850
     pickStop: (k) => pickStop(k),
     board: (t) => boardTrain(t, interior?.subway?.doorsOpen(t) || 0.5), // (tests/e2e/subway-ride-mp.mjs)
     trainNpcs: () => (interior?.train ? (interior.patronNpcs || []).length : null),
-    forceVillain: (k) => { subway.forceVillain = k; }, // (undefined: back to the timetable's)
+    forceVillain: (k) => { subway.forceVillain = k; },
+    ghostTrain: (v) => { subway.forceGhost = v; }, // (tests/e2e/escape-train.mjs) // (undefined: back to the timetable's)
     villain: () => { const v = subway.villain; return v && { kind: v.kind, quiet: v.quiet, x: v.npc.ch.root.position.x, z: v.npc.ch.root.position.z }; },
     leave: () => leaveStore(),
     live: () => liveStage.voice?.debug() ?? null, liveVoice: () => liveStage.voice, // the live café's voice (game/live-voice.js)

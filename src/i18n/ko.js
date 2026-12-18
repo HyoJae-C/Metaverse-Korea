@@ -1884,6 +1884,7 @@ export const KO = {
   "escape.gangnam.title": "강남 갤러리",
   "escape.jewel.title": "서울의 달",
   "escape.study.title": "금비밀 박사의 비밀서재",
+  "escape.train.title": "00:17, 없는 막차",
   "ledger.screenGolf": "스크린골프",
   "golf.open": "스크린골프",
   "golf.title": "모두 스크린골프",

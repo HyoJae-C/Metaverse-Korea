@@ -1884,6 +1884,7 @@ export const JA = {
   "escape.gangnam.title": "江南ギャラリー",
   "escape.jewel.title": "ソウルの月",
   "escape.study.title": "クム博士の秘密の書斎",
+  "escape.train.title": "00:17、ないはずの終電",
   "ledger.screenGolf": "スクリーンゴルフ",
   "golf.open": "スクリーンゴルフ",
   "golf.title": "モドゥ スクリーンゴルフ",
