@@ -170,3 +170,130 @@ test('the room\'s words come with it: every thing, puzzle and hint in every lang
   for (const l of Object.keys(STRINGS)) assert.ok(ALL[l]['escape.study.title'], `the title stays in the ${l} language file`);
   assert.equal(Object.keys(ALL.en).filter((k) => k.startsWith('escape.study.')).length, 1, 'only the title in the first download');
 });
+
+// --- The room as built (Yozi 2026-12-14, on a phone: "the wall flickers", "against a wall I see across",
+// "a wall appears in the middle", "the bookcase flickers") -----------------------------------------------------
+const ctx2d = new Proxy({}, { get: (o, k) => (k === 'measureText' ? () => ({ width: 100 }) : k === 'createLinearGradient' || k === 'createRadialGradient' ? () => ({ addColorStop() {} }) : k === 'getImageData' ? () => ({ data: new Uint8ClampedArray(4) }) : k in o ? o[k] : () => {}), set: (o, k, v) => { o[k] = v; return true; } });
+const buildStudy = async () => {
+  globalThis.document ||= { createElement: () => ({ width: 0, height: 0, style: {}, getContext: () => ctx2d }) };
+  const THREE = await import('three');
+  const M = await import('../src/core/escape-study.js');
+  const built = M.buildEscapeStudy({}, M.ROOM_ESCAPE_STUDY, { x: 0, z: 22 });
+  return { THREE, built, ...M };
+};
+
+test('no two faces of different colours lie in one plane (they flicker)', async () => {
+  const { THREE, built } = await buildStudy();
+  for (let i = 0; i < 30; i++) built.tick(0.1, { x: 0, z: 19 });
+  built.scene.updateMatrixWorld(true);
+  const shown = (o) => { for (let p = o; p; p = p.parent) if (!p.visible) return false; return true; };
+  const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), n = new THREE.Vector3(), e1 = new THREE.Vector3(), e2 = new THREE.Vector3();
+  const planes = new Map(); // plane and facing → its triangles
+  built.scene.traverse((m) => {
+    if (!m.isMesh || !shown(m)) return;
+    const mat = m.material, pos = m.geometry.attributes.position, idx = m.geometry.index;
+    if (mat.side === THREE.BackSide) return; // (the skies)
+    const col = mat.map ? 'picture' + mat.map.id : mat.color.getHexString();
+    for (let i = 0, cnt = idx ? idx.count : pos.count; i < cnt; i += 3) {
+      const at = (k) => (idx ? idx.getX(i + k) : i + k);
+      a.fromBufferAttribute(pos, at(0)).applyMatrix4(m.matrixWorld); b.fromBufferAttribute(pos, at(1)).applyMatrix4(m.matrixWorld); c.fromBufferAttribute(pos, at(2)).applyMatrix4(m.matrixWorld);
+      n.crossVectors(e1.subVectors(b, a), e2.subVectors(c, a));
+      if (n.length() < 4e-4) continue;
+      n.normalize();
+      if (n.y < -0.9) continue; // (undersides: never looked at from below)
+      for (const s of mat.side === THREE.DoubleSide ? [1, -1] : [1]) {
+        const key = [n.x, n.y, n.z].map((v) => Math.round(v * s * 200) / 200 + 0).join(',') + '|' + Math.round(n.dot(a) * s * 1000);
+        (planes.get(key) || planes.set(key, []).get(key)).push({ p: [a.toArray(), b.toArray(), c.toArray()], n: n.toArray(), col });
+      }
+    }
+  });
+  // The area two triangles in one plane share (the first cut by the second's three edges).
+  const shared = (subj, cut) => {
+    let out = subj;
+    const turn = Math.sign((cut[1][0] - cut[0][0]) * (cut[2][1] - cut[0][1]) - (cut[1][1] - cut[0][1]) * (cut[2][0] - cut[0][0])) || 1;
+    for (let i = 0; i < 3 && out.length; i++) {
+      const A = cut[i], B = cut[(i + 1) % 3], inp = out;
+      const side = (P) => turn * ((B[0] - A[0]) * (P[1] - A[1]) - (B[1] - A[1]) * (P[0] - A[0]));
+      out = [];
+      for (let j = 0; j < inp.length; j++) {
+        const P = inp[j], Q = inp[(j + 1) % inp.length], sp = side(P), sq = side(Q);
+        if (sp >= 0) out.push(P);
+        if ((sp >= 0) !== (sq >= 0)) out.push([P[0] + (Q[0] - P[0]) * sp / (sp - sq), P[1] + (Q[1] - P[1]) * sp / (sp - sq)]);
+      }
+    }
+    let ar = 0;
+    for (let j = 0; j < out.length; j++) ar += out[j][0] * out[(j + 1) % out.length][1] - out[(j + 1) % out.length][0] * out[j][1];
+    return Math.abs(ar) / 2;
+  };
+  const found = new Map();
+  for (const list of planes.values()) {
+    if (new Set(list.map((t) => t.col)).size < 2) continue;
+    const nn = new THREE.Vector3(...list[0].n), u = new THREE.Vector3(Math.abs(nn.y) < 0.9 ? 0 : 1, Math.abs(nn.y) < 0.9 ? 1 : 0, 0).cross(nn).normalize(), v = new THREE.Vector3().crossVectors(nn, u);
+    const flat = list.map((t) => t.p.map((q) => [q[0] * u.x + q[1] * u.y + q[2] * u.z, q[0] * v.x + q[1] * v.y + q[2] * v.z]));
+    const box = flat.map((p) => [Math.min(p[0][0], p[1][0], p[2][0]), Math.max(p[0][0], p[1][0], p[2][0]), Math.min(p[0][1], p[1][1], p[2][1]), Math.max(p[0][1], p[1][1], p[2][1])]);
+    for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
+      if (list[i].col === list[j].col || box[i][1] <= box[j][0] || box[j][1] <= box[i][0] || box[i][3] <= box[j][2] || box[j][3] <= box[i][2]) continue;
+      const ar = shared(flat[i], flat[j]);
+      if (ar < 4e-4) continue;
+      const at = list[i].p[0].map((x) => Math.round(x)).join(' '), key = [list[i].col, list[j].col].sort().join(' and ') + ' near ' + at;
+      found.set(key, (found.get(key) || 0) + ar);
+    }
+  }
+  // (a hand's breadth is let be: the back of the clock against its wall, a mantel's edge)
+  assert.deepEqual([...found].filter(([, ar]) => ar > 0.08).map(([k, ar]) => `${k}: ${ar.toFixed(2)} m²`), []);
+});
+
+test('each place shows its own sky only, and no sky stands across another place', async () => {
+  const { THREE, built, ZONES } = await buildStudy();
+  const skies = [];
+  built.scene.traverse((m) => { if (m.isMesh && m.material.side === THREE.BackSide && m.geometry.type === 'BoxGeometry' && m.geometry.parameters.width > 15) skies.push(m); });
+  assert.equal(skies.length, 5, 'the house and the four books');
+  const span = (m) => { const g = m.geometry.parameters; return [m.position.x - g.width / 2, m.position.x + g.width / 2, m.position.z - g.depth / 2, m.position.z + g.depth / 2]; };
+  for (const [k, [x1, x2, z1, z2]] of Object.entries(ZONES)) {
+    built.tick(0.1, { x: (x1 + x2) / 2, z: (z1 + z2) / 2 });
+    const on = skies.filter((m) => m.visible);
+    assert.equal(on.length, 1, k + ': one sky');
+    const [a0, a1, b0, b1] = span(on[0]);
+    assert.ok(a0 < x1 && a1 > x2 && b0 < z1 && b1 > z2, k + ' is inside its sky');
+    for (const [o, [p1, p2, q1, q2]] of Object.entries(ZONES)) {
+      const mine = a0 < p1 && a1 > p2 && b0 < q1 && b1 > q2, apart = a1 <= p1 || a0 >= p2 || b1 <= q1 || b0 >= q2;
+      assert.ok(mine || apart, `${k}'s sky cuts across ${o}`);
+    }
+  }
+});
+
+test('a wall two rooms share shows from its own room only (the camera behind me stands in the next room)', async () => {
+  const { built, ZONES } = await buildStudy();
+  const walls = [];
+  built.scene.traverse((m) => { if (m.isMesh && m.userData.zone && m.material.type === 'MeshLambertMaterial') walls.push(m); });
+  assert.ok(walls.length >= 8, 'the hall\'s, the study\'s, the reading room\'s and the vault\'s');
+  for (const k of ['lobby', 'study', 'reading', 'vault']) {
+    const [x1, x2, z1, z2] = ZONES[k];
+    built.tick(0.1, { x: (x1 + x2) / 2, z: (z1 + z2) / 2 });
+    for (const m of walls) assert.equal(m.visible, m.userData.zone === k, `${m.userData.zone}'s wall, from ${k}`);
+  }
+});
+
+test('every thing can be walked to, and no walk leaves its place', async () => {
+  const { built, STUDY_LAYOUT: L, ZONES } = await buildStudy();
+  const { CollisionMap } = await import('../src/core/collision.js');
+  const map = new CollisionMap(built.colliders.filter((c) => !c.off)), step = 0.1, key = (i, j) => i + ',' + j;
+  const walk = (sx, sz) => {
+    const seen = new Set(), todo = [];
+    if (!map.blocked(sx, sz, 0.3)) { seen.add(key(Math.round(sx / step), Math.round(sz / step))); todo.push([Math.round(sx / step), Math.round(sz / step)]); }
+    while (todo.length) {
+      const [i, j] = todo.pop();
+      assert.ok(Object.values(ZONES).some(([x1, x2, z1, z2]) => i * step >= x1 && i * step <= x2 && j * step >= z1 && j * step <= z2), `a walk leaves every place at ${i * step}, ${j * step}`);
+      for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (!seen.has(key(i + di, j + dj)) && !map.blocked((i + di) * step, (j + dj) * step, 0.3)) { seen.add(key(i + di, j + dj)); todo.push([i + di, j + dj]); }
+    }
+    return seen;
+  };
+  const walks = [walk(0, 21.6), ...Object.values(L.worlds).map((w) => walk(w.x, w.z))];
+  for (const w of walks) assert.ok(w.size > 500, 'a place to arrive and walk');
+  for (const q of L.props) {
+    if (q.x < -90) continue; // (set down when its puzzle places it)
+    let near = false;
+    for (let an = 0; an < 24 && !near; an++) for (const r of [0.6, 0.9, 1.2, 1.5]) if (walks.some((w) => w.has(key(Math.round((q.x + Math.cos(an * Math.PI / 12) * r) / step), Math.round((q.z + Math.sin(an * Math.PI / 12) * r) / step))))) { near = true; break; }
+    assert.ok(near, q.id + ' can be walked to');
+  }
+});

@@ -143,8 +143,8 @@ export const STUDY_MODELS = {
   'study-bookcase'(root, s, fx) {
     const W = 1.5, H = 1.9, D = 0.34;
     // The wall it stands in, and the dark way behind.
-    box(root, 2.3, 2.1, 0.04, '#6d5a48', 0, 0.02, -D / 2 - 0.05);
-    box(root, W - 0.12, H - 0.3, 0.02, P.soot, 0, 0, -D / 2 - 0.025);
+    box(root, 2.3, 2.1, 0.04, '#6d5a48', 0, 0.02, -D / 2 - 0.05).userData.backdrop = true; // (not in the room's own copy)
+    box(root, W - 0.12, H - 0.3, 0.02, P.soot, 0, 0, -D / 2 - 0.025).userData.backdrop = true;
     // The fixed frame: sides, plinth, cornice.
     for (const sx of [-1, 1]) {
       box(root, 0.08, H, D, P.walnut, sx * (W / 2 - 0.04), 0, 0);
@@ -359,7 +359,7 @@ export const STUDY_MODELS = {
     box(g, 0.32, 0.24, 0.006, P.walnut, 0, 0.29, 0.143);
     box(g, 0.54, 0.03, 0.31, P.walnutLight, 0, 0.515, 0);
     // The trunk: a glazed door, the pendulum and weights within.
-    box(g, 0.4, 0.92, 0.02, P.walnutDark, 0, 0.99, -0.1);
+    box(g, 0.4, 0.92, 0.02, P.walnutDark, 0, 0.99, -0.095);
     for (const sx of [-1, 1]) { box(g, 0.03, 0.92, 0.22, P.walnut, sx * 0.185, 0.99, 0); box(g, 0.05, 0.92, 0.03, P.walnut, sx * 0.175, 0.99, 0.11); cyl(g, 0.012, 0.9, P.walnutLight, sx * 0.21, 0.99, 0.115, 'y', 8); }
     box(g, 0.4, 0.05, 0.03, P.walnut, 0, 0.555, 0.11);
     box(g, 0.4, 0.05, 0.03, P.walnut, 0, 1.425, 0.11);
@@ -417,7 +417,7 @@ export const STUDY_MODELS = {
   // half-burnt logs on a bed of ash and embers, fire irons, a brass fender.
   'study-fireplace'(root, s, fx) {
     const g = group(root, 0, -0.75, 0);
-    box(g, 2.2, 1.9, 0.06, '#6d5a48', 0, 0.95, -0.34); // the wall and chimney breast
+    box(g, 2.2, 1.9, 0.06, '#6d5a48', 0, 0.95, -0.34).userData.backdrop = true; // the wall and chimney breast (not in the room's own copy)
     box(g, 1.5, 0.78, 0.22, '#77634f', 0, 1.5, -0.2);
     for (const sx of [-1, 1]) box(g, 0.24, 1.12, 0.22, '#77634f', sx * 0.63, 0.56, -0.2);
     box(g, 1.04, 0.9, 0.02, '#0d0b09', 0, 0.48, -0.3);
@@ -625,6 +625,7 @@ export const STUDY_MODELS = {
       box(f, 0.03 * k, 0.04 * k, 0.002, '#f7b04a', -0.055 * k, 0, 0, { rz: 0.3 });
       box(f, 0.02 * k, 0.02 * k, 0.002, '#f7b04a', 0, 0.03 * k, 0);
       ball(f, 0.004 * k, P.ink, 0.03 * k, 0.006 * k, 0.014 * k);
+      f.userData.part = 'fish' + fish.length; // (the room's copy hides a fish the water has left)
       fish.push(f);
       tapAll(f, () => { fx.tween(f.position, 'x', -f.position.x, 1400); f.rotation.y = f.position.x > 0 ? Math.PI : 0; });
     }
@@ -639,7 +640,7 @@ export const STUDY_MODELS = {
     top.userData.keep = 'sheen';
     t.add(top);
     const H = { h: levels[lv] };
-    const lay = () => { water.scale.y = H.h; water.position.y = 0.03 + H.h / 2; top.position.y = 0.03 + H.h; for (const f of fish) f.visible = f.position.y < 0.03 + H.h; };
+    const lay = () => { water.scale.y = H.h; water.position.y = 0.03 + H.h / 2; top.position.y = 0.03 + H.h + 0.004; for (const f of fish) f.visible = f.position.y < 0.03 + H.h; };
     lay();
     // (the level is eased by hand: fx.tween moves one number, and the box, the sheen and the fish follow it)
     const ease = (to) => { const from = H.h, t0 = performance.now(); const step = () => { const k = Math.min(1, (performance.now() - t0) / 1200); H.h = from + (to - from) * (1 - (1 - k) * (1 - k)); lay(); if (k < 1 && water.parent) requestAnimationFrame(step); }; step(); };

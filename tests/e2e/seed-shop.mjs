@@ -60,6 +60,8 @@ await page.evaluate(([x, z]) => __mk.goto(x, z, 0), farmToWorld(farm, 0, 12));
 await page.waitForTimeout(3000);
 await page.evaluate(([x, z]) => __mk.place(x, z), farmToWorld(farm, bx * 0.4, bz));
 await page.waitForTimeout(1500);
+await run('Till the soil'); // (hard soil: the hoe first, Yozi 2026-12-17)
+await page.waitForTimeout(2800);
 await run('Plant a seed');
 await page.waitForSelector('#farm-panel:not([hidden]) .farm-row', { timeout: 8000 });
 const rows = await page.locator('#farm-panel .farm-row').allTextContents();

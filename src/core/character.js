@@ -375,6 +375,7 @@ export function createCharacter(rawLook) {
           model.hand.getWorldQuaternion(qHand);
           rig.getWorldQuaternion(qRoot);
           held.quaternion.copy(qHand.invert().multiply(qRoot));
+          if (held.userData.lean) held.quaternion.multiply(held.userData.lean); // (a tool swung forward: the farm's hoe)
         } else if (held?.parent === rig && held.userData.floats && model.hand) {
           // A floating balloon bobs and sways, trails back a little while
           // walking, and its string runs from the hand up to the knot.

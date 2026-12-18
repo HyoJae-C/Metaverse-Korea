@@ -167,8 +167,13 @@ html[lang='ar'] :is(.panel, .overlay p, .overlay h2, .overlay h3, .toast, [id$='
   position: absolute;
   top: max(12px, env(safe-area-inset-top));
   right: 12px;
-  display: flex; gap: 8px; align-items: center;
+  --chip-gap: 8px;
+  display: flex; gap: var(--chip-gap); align-items: center;
 }
+/* Lv and the wallet read as one chip, Lv on its coloured left end (Yozi
+   2026-12-19: "레벨이랑 돈을 같이 표시"); each end still opens its own card. */
+.top-right .level-chip:not([hidden]) { border-radius: 999px 0 0 999px; padding-right: 7px; }
+.top-right .level-chip:not([hidden]) + #coin-btn { margin-left: calc(-1 * var(--chip-gap)); border-radius: 0 999px 999px 0; padding-left: 7px; }
 .online { background: var(--panel); border-radius: 999px; padding: 7px 12px; font-weight: 800; font-size: 13px; box-shadow: var(--shadow); }
 .emotes {
   position: absolute;
@@ -1130,7 +1135,7 @@ button.fr-row { all: unset; box-sizing: border-box; display: flex; align-items: 
 /* Narrow phones: the top-right chips wrap onto a second row instead of
    running over the street card. */
 @media (max-width: 480px) {
-  .top-right { max-width: calc(100vw - 196px); flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+  .top-right { max-width: calc(100vw - 196px); flex-wrap: wrap; justify-content: flex-end; --chip-gap: 6px; }
   .top-right .online { padding: 6px 9px; font-size: 12px; }
   .street-card { max-width: 168px; }
   /* Stay left of the chip row (it can be 100vw - 196px wide). */
@@ -1725,6 +1730,7 @@ body:has(#gym-panel:not([hidden])) :is(#notice-pin, #action-btn, #action-menu) {
 .wish-list { display: grid; gap: 6px; }
 .wish-item { text-align: left; padding: 9px 12px; border-radius: 12px; background: #fff; box-shadow: inset 0 0 0 1.5px #f1e8dc; font-weight: 700; font-size: 14px; }
 .wish-item.on { box-shadow: inset 0 0 0 2.5px #e2557f; background: #fff3f7; }
+.sqtree-note { width: 100%; box-sizing: border-box; padding: 9px 12px; border-radius: 12px; border: 0; box-shadow: inset 0 0 0 2.5px #e2557f; background: #fff; font: inherit; font-size: 16px; /* (16px: iPhone does not zoom in) */ }
 .temple-see { text-align: center; }
 .wish-grid { grid-template-columns: repeat(5, 1fr); }
 .wish-grid .wish-item { display: flex; flex-direction: column; align-items: center; padding: 6px 2px; text-align: center; }
@@ -2469,8 +2475,12 @@ html:is(:lang(ja), :lang(zh)) :is(h1, h2, .wallet-title, .primary, .daily-sub st
    status chips. The bottom left stays for the joystick and the middle of
    the screen stays clear. */
 @media (max-width: 700px) and (orientation: portrait) {
-  body:not(.in-store) .top-right { max-width: none; flex-wrap: nowrap; gap: 5px; right: 8px; }
-  .top-right .online { white-space: nowrap; }
+  body:not(.in-store) .top-right { max-width: none; flex-wrap: nowrap; --chip-gap: 4px; right: 6px; }
+  .top-right .online { white-space: nowrap; padding-inline: 8px; }
+  .top-right .daily-chip { padding-inline: 5px; font-size: 16px; line-height: 19px; }
+  .top-right .settings-chip { width: 36px; height: 36px; font-size: 18px; }
+  .top-right .level-chip:not([hidden]) { padding-right: 6px; }
+  .top-right .level-chip:not([hidden]) + #coin-btn { padding-left: 6px; }
   .tools {
     top: calc(max(12px, env(safe-area-inset-top)) + 52px); bottom: auto; right: 8px;
     flex-direction: row; gap: 8px;
@@ -2482,9 +2492,9 @@ html:is(:lang(ja), :lang(zh)) :is(h1, h2, .wallet-title, .primary, .daily-sub st
   /* The words stay for screen readers only. */
   .tools .tool small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .tools .tool[aria-pressed='true'] { background: var(--mint); }
-  /* iPhones upright: the 👣 / 🟢 count and the 📅 check-in sit in the bottom
-     left, under the joystick (Yozi 2026-12-10), out of the crowded top line
-     (screen-layout.js moves them). */
+  /* iPhones upright: the 👣 / 🟢 count sits in the bottom left, under the
+     joystick (Yozi 2026-12-10); the 📅 check-in joins it only while a very
+     long wallet leaves it no room beside the coins (screen-layout.js). */
   .corner-stats {
     position: absolute; z-index: 4; display: flex; gap: 6px; align-items: center;
     left: max(14px, env(safe-area-inset-left, 0px)); bottom: max(6px, env(safe-area-inset-bottom, 0px));
@@ -2498,12 +2508,16 @@ html:is(:lang(ja), :lang(zh)) :is(h1, h2, .wallet-title, .primary, .daily-sub st
   /* The 📒 notes button takes the free spot right of the map button (Yozi
      2026-11-21); the bag (and ☕ / 📥 while you hold something) stays in the
      row. While the minimap shows (no map button, the eye moves there) it goes
-     back to the row. */
-  html:not(.android) body:not(:has(.minimap:not([hidden]))) .tools #notes-btn {
+     back to the row, and so it does while the chips would reach it (narrow
+     phones, a very long wallet: html.notes-down, screen-layout.js), then
+     left of the 🎒. */
+  html.notes-down .tools #notes-btn { order: -1; }
+  html:not(.android):not(.notes-down) body:not(:has(.minimap:not([hidden]))) .tools #notes-btn {
     position: fixed; z-index: 5; top: max(10px, calc(env(safe-area-inset-top) - 2px));
     left: calc(max(12px, env(safe-area-inset-left, 0px)) + 106px);
+    width: 44px; height: 44px; /* (as big as the map button) */
   }
-  html:not(.android) body.in-store:not(:has(.minimap:not([hidden]))) .tools #notes-btn { left: calc(max(12px, env(safe-area-inset-left, 0px)) + 54px); }
+  html:not(.android):not(.notes-down) body.in-store:not(:has(.minimap:not([hidden]))) .tools #notes-btn { left: calc(max(12px, env(safe-area-inset-left, 0px)) + 54px); }
   /* The open emote wheel fans up over them. */
   #hud:has(.emote-wheel.open) :is(#bike-btn, #chat-btn) { opacity: 0; pointer-events: none; }
   /* Small phones (iPhone SE): the action button leans left, clear of ride. */
