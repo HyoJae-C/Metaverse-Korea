@@ -385,6 +385,9 @@ function arm(out, o, side) {
   const sleeve = o.sleeve ?? 0.42; // where the sleeve ends (x)
   const arms = o.arms || 'top'; // sleeves in their own colour (a varsity jacket)
   if (sleeve > 0.2) {
+    // A thick sleeve starts thin inside the body: its flat end showed as a
+    // straight line across the shoulder (the boa fleece, Yozi 2026-12-19).
+    if (bulk >= 0.02) add(0.1, 0.08, arms);
     add(0.16, 0.115 + bulk, arms);
     for (let x = 0.26; x < sleeve; x += 0.08) add(x, 0.105 + bulk, arms);
     add(sleeve, 0.1 + bulk, o.cuff || arms);
