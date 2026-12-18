@@ -230,27 +230,32 @@ function drawPattern(g, n, s) {
       }
       break;
     }
-    case 'boa': { // boa fleece (양털 후리스, Yozi 2026-12-18 "보글보글"): soft
-      // curly bobbles scattered close, each a little lit on top and shaded
-      // under, faint enough to read as fluff rather than dots
+    case 'boa': { // boa fleece (양털 후리스, Yozi 2026-12-18 "보글보글"): small
+      // even bumps in rows, each only a soft highlight on top and a faint
+      // shade under, all in the cloth's own colour (dark rims and uneven
+      // spots looked like mould: Yozi)
       let seed = 7;
       const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-      g.fillStyle = 'rgba(0,0,0,0.07)';
-      g.fillRect(0, 0, n, n);
-      for (let b = 0; b < 150; b++) {
-        const x = rnd() * n, y = rnd() * n, k = n * (0.035 + rnd() * 0.025);
-        for (const dx of [-n, 0, n]) for (const dy of [-n, 0, n]) {
-          const cx = x + dx, cy = y + dy;
-          if (cx < -k || cx > n + k || cy < -k || cy > n + k) continue;
-          const gr = g.createRadialGradient(cx - k * 0.3, cy - k * 0.35, k * 0.1, cx, cy, k);
-          gr.addColorStop(0, 'rgba(255,255,255,0.22)');
-          gr.addColorStop(0.55, base);
-          gr.addColorStop(1, 'rgba(0,0,0,0.1)');
-          g.fillStyle = gr;
-          g.beginPath(); g.arc(cx, cy, k, 0, Math.PI * 2); g.fill();
-          g.strokeStyle = 'rgba(0,0,0,0.07)'; // a curl in each bobble
-          g.lineWidth = n / 256 * 1.2;
-          g.beginPath(); g.arc(cx, cy, k * 0.45, 0.4 + b, 4.0 + b); g.stroke();
+      const per = 14, w = n / per;
+      for (let j = 0; j < per; j++) {
+        for (let i = 0; i < per; i++) {
+          const x = (i + (j % 2) * 0.5 + (rnd() - 0.5) * 0.15) * w;
+          const y = (j + 0.5 + (rnd() - 0.5) * 0.15) * w;
+          const k = w * 0.62;
+          for (const dx of [-n, 0, n]) for (const dy of [-n, 0, n]) {
+            const cx = x + dx, cy = y + dy;
+            if (cx < -k || cx > n + k || cy < -k || cy > n + k) continue;
+            const sh = g.createRadialGradient(cx, cy + k * 0.25, k * 0.4, cx, cy + k * 0.25, k);
+            sh.addColorStop(0, 'rgba(0,0,0,0.05)');
+            sh.addColorStop(1, 'rgba(0,0,0,0)');
+            g.fillStyle = sh;
+            g.beginPath(); g.arc(cx, cy + k * 0.25, k, 0, Math.PI * 2); g.fill();
+            const hi = g.createRadialGradient(cx - k * 0.2, cy - k * 0.25, 0, cx, cy, k * 0.8);
+            hi.addColorStop(0, 'rgba(255,255,255,0.2)');
+            hi.addColorStop(1, 'rgba(255,255,255,0)');
+            g.fillStyle = hi;
+            g.beginPath(); g.arc(cx, cy, k * 0.8, 0, Math.PI * 2); g.fill();
+          }
         }
       }
       break;
