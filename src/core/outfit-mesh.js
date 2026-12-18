@@ -188,7 +188,11 @@ function torso(out, o) {
   const hemY = o.hem;
   if (o.coat) { // a long coat: from the knees up, legs walk underneath
     rings.length = 0;
-    add(o.coat, 0.31 + bulk, 0.27 + bulk, 'top', 0.0);
+    if (o.fur) { // a shearling coat: a band of fleece round the hem
+      add(o.coat, 0.318 + bulk, 0.278 + bulk, o.fur, 0.0);
+      add(o.coat + 0.045, 0.316 + bulk, 0.276 + bulk, o.fur, 0.0);
+    }
+    add(o.coat + (o.fur ? 0.046 : 0), 0.31 + bulk, 0.27 + bulk, 'top', 0.0);
     for (let y = o.coat + 0.09; y < 0.62; y += 0.09) add(y, 0.3 + bulk - (y - o.coat) * 0.05, 0.25 + bulk, 'top', 0.0);
   } else if (o.rib) { // a ribbed band round the hem (knits, sweatshirts, hoodies)
     add(hemY, 0.296 + bulk, 0.224 + bulk, o.rib);
@@ -210,6 +214,12 @@ function torso(out, o) {
       { c: [0, 1.27, -0.005], u: [1, 0, 0], v: [0, 0, 1], ru: 0.19, rv: 0.165, role: o.turtle, w: [['chest', 0.7], ['head', 0.3]] },
       { c: [0, 1.31, -0.01], u: [1, 0, 0], v: [0, 0, 1], ru: 0.15, rv: 0.13, role: o.turtle, w: [['chest', 0.6], ['head', 0.4]] },
     ], { power: 2.2 });
+  } else if (o.fur) { // a shearling jacket: a thick fleece collar rolled round the back of the neck
+    sweep(out, [
+      { c: [0, 1.12, -0.01], u: [1, 0, 0], v: [0, 0, 1], ru: 0.25 + bulk, rv: 0.21 + bulk, role: o.fur, w: [['chest', 1]] },
+      { c: [0, 1.2, -0.02], u: [1, 0, 0], v: [0, 0, 1], ru: 0.235 + bulk, rv: 0.2 + bulk, role: o.fur, w: [['chest', 1]] },
+      { c: [0, 1.29, -0.04], u: [1, 0, 0], v: [0, 0, 1], ru: 0.18, rv: 0.15, role: o.fur, w: [['chest', 0.7], ['head', 0.3]] },
+    ], { power: 2.2 });
   } else if (o.collar) {
     sweep(out, [
       { c: [0, 1.17, 0.0], u: [1, 0, 0], v: [0, 0, 1], ru: 0.2, rv: 0.17, role: o.collar, w: [['chest', 1]] },
@@ -229,6 +239,13 @@ function torso(out, o) {
   if (o.lapel) for (const sx of [-1, 1]) { // a tailored jacket's notched lapels
     const pts = [[0.045, 0.88], [0.18, 1.04], [0.155, 1.09], [0.195, 1.11], [0.15, 1.19], [0.1, 1.17]];
     plate(out, sx > 0 ? pts : mirror(pts), { z: front(0.0), depth: 0.014, role: o.lapel, w: chestW, lean: 0.16, pivot: 0.95 });
+  }
+  if (o.fur) for (const sx of [-1, 1]) { // its wide fleece lapels, and the fleece facing down each side of the open front
+    const pts = [[0.04, 0.84], [0.22, 1.03], [0.225, 1.12], [0.17, 1.2], [0.08, 1.18]];
+    plate(out, sx > 0 ? pts : mirror(pts), { z: front(0.0), depth: 0.034, role: o.fur, w: chestW, lean: 0.16, pivot: 0.95 });
+    const lo = o.coat ? o.coat + 0.02 : o.hem + 0.01;
+    const edge = [[0.045, lo], [0.1, lo], [0.1, 0.86], [0.045, 0.86]];
+    plate(out, sx > 0 ? edge : mirror(edge), { z: front(-0.004), depth: 0.024, role: o.fur, w: o.coat ? [['spine', 1]] : chestW });
   }
   if (o.buttons) { // buttons down the front (a coat, a cardigan, a suit)
     // double: two rows (a double-breasted trench coat)
@@ -367,9 +384,11 @@ function leg(out, o, side, cut = 'jeans') {
   }
 }
 
-// Shoes: sneakers (laces, tongue, heel tab, a light rubber sole) or leather
-// loafers (lower and sleeker, a strap across, a dark sole).
-export const SHOE_KINDS = ['sneaker', 'loafer'];
+// Shoes: sneakers (laces, tongue, heel tab, a light rubber sole), leather
+// loafers (lower and sleeker, a strap across, a dark sole), or sheepskin
+// boots (어그 부츠: a round, soft toe, a wide shaft up the calf with a rim
+// of fleece turned over at the top, the trousers tucked in).
+export const SHOE_KINDS = ['sneaker', 'loafer', 'boot'];
 function shoes(out, o, side, kind = 'sneaker') {
   const s = side > 0 ? 'l' : 'r';
   const x = 0.171 * side;
@@ -393,6 +412,25 @@ function shoes(out, o, side, kind = 'sneaker') {
   const sAdd = (z, h, wd, role, y0 = 0) => shoe.push({ c: [x, y0 + h / 2, z], u: [1, 0, 0], v: [0, 1, 0], ru: wd, rv: h / 2, role, w: fw(z) });
   const sole = [];
   const lAdd = (z, wd, y, h, role) => sole.push({ c: [x, y, z], u: [1, 0, 0], v: [0, 1, 0], ru: wd, rv: h, role, w: fw(z) });
+  if (kind === 'boot') {
+    // The foot: rounder and taller than a sneaker, all suede.
+    sAdd(-0.11, 0.16, 0.098, 'shoes', 0.018);
+    sAdd(-0.07, 0.19, 0.112, 'shoes', 0.018);
+    sAdd(0.02, 0.165, 0.114, 'shoes', 0.018);
+    sAdd(0.11, 0.12, 0.108, 'shoes', 0.018);
+    sAdd(0.17, 0.09, 0.096, 'shoes', 0.018);
+    sAdd(0.205, 0.055, 0.075, 'shoes', 0.018);
+    sweep(out, shoe, { power: 2.6 });
+    lAdd(-0.122, 0.09, 0.012, 0.014, 'sole'); lAdd(-0.08, 0.116, 0.012, 0.014, 'sole'); lAdd(0.1, 0.118, 0.012, 0.014, 'sole'); lAdd(0.19, 0.094, 0.012, 0.014, 'sole'); lAdd(0.222, 0.056, 0.012, 0.014, 'sole');
+    sweep(out, sole, { power: 3 });
+    // The shaft round the calf, a little wider at the top, then the fleece rim.
+    const shaft = [];
+    const cAdd = (y, r, role, z = -0.01) => shaft.push({ c: [x, y, z], u: [1, 0, 0], v: [0, 0, 1], ru: r, rv: r * 1.04, role, w: y > 0.15 ? chain(LEG(s), -y) : fw(0) });
+    cAdd(0.1, 0.114, 'shoes'); cAdd(0.18, 0.122, 'shoes'); cAdd(0.27, 0.127, 'shoes'); cAdd(0.315, 0.13, 'shoes');
+    cAdd(0.315, 0.137, 'sole'); cAdd(0.35, 0.139, 'sole'); cAdd(0.362, 0.12, 'sole');
+    sweep(out, shaft, { power: 2.2 });
+    return;
+  }
   if (kind === 'loafer') {
     sAdd(-0.1, 0.1, 0.08, 'shoes', 0.012);
     sAdd(-0.07, 0.12, 0.092, 'shoes', 0.012);
