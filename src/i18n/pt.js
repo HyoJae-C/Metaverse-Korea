@@ -1176,6 +1176,7 @@ export const PT = {
   "sqtree.reportWho": "Qual? Os mais próximos primeiro.",
   "sqtree.noOthers": "Ainda não há enfeites de outras pessoas perto de você.",
   "report.back": "Voltar",
+  "board.rules": "Nada de discriminação, religião ou política. Essas postagens podem ser apagadas sem aviso, e o autor pode receber um aviso ou uma restrição.",
   "sqtree.missing": "A árvore ainda está sendo preparada. Volte logo!",
   "sqtree.local": "Ainda sem conexão com o servidor: seu enfeite fica neste aparelho.",
   "sqtree.count": "{n} enfeites na árvore",

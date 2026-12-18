@@ -1186,6 +1186,7 @@ export const EN = {
   "sqtree.reportWho": "Which one? Nearest first.",
   "sqtree.noOthers": "No one else's ornaments near you yet.",
   "report.back": "Back",
+  "board.rules": "No discrimination, religion or politics. Such posts may be removed without notice, and the writer may get a warning or be restricted.",
   "sqtree.missing": "The tree is still being set up. Come back soon!",
   "sqtree.local": "Not connected to the server yet: your ornament stays on this device.",
   "sqtree.count": "{n} ornaments on the tree",

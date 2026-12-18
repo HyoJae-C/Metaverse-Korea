@@ -1187,6 +1187,7 @@ export const ZH = {
   "sqtree.reportWho": "是哪一个？按距离由近到远显示。",
   "sqtree.noOthers": "附近还没有别人的装饰。",
   "report.back": "返回",
+  "board.rules": "禁止发布歧视、宗教、政治相关内容。此类帖子可能会被直接删除，发帖人可能会受到警告或限制。",
   "sqtree.missing": "圣诞树还在准备中，过会儿再来吧！",
   "sqtree.local": "还没连上服务器：你的装饰只留在这台设备上。",
   "sqtree.count": "树上有 {n} 个装饰",

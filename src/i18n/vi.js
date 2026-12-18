@@ -1181,6 +1181,7 @@ export const VI = {
   "sqtree.reportWho": "Cái nào? Gần nhất ở trước.",
   "sqtree.noOthers": "Gần bạn chưa có đồ trang trí của người khác.",
   "report.back": "Quay lại",
+  "board.rules": "Không đăng nội dung phân biệt đối xử, tôn giáo hay chính trị. Những bài như vậy có thể bị xóa mà không báo trước, và người viết có thể bị cảnh cáo hoặc hạn chế.",
   "sqtree.missing": "Cây vẫn đang được chuẩn bị. Quay lại sớm nhé!",
   "sqtree.local": "Chưa kết nối máy chủ: đồ trang trí chỉ lưu trên thiết bị này.",
   "sqtree.count": "{n} món trên cây",
