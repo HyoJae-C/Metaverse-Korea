@@ -92,7 +92,7 @@ test('shaman: alone, the whole room by its moves', async () => {
   assert.equal((await k.act('local', 'candles', { order: [...p.ans[9]].reverse() })).right, false);
   assert.equal((await k.act('local', 'candles', { order: p.ans[9] })).right, true);
   assert.equal((await k.act('local', 'stand')).error, 'stage', 'the paper is blank: board 복');
-  assert.equal((await k.act('local', 'bok', { cards: ['owl', 'full'] })).right, false);
+  assert.equal((await k.act('local', 'bok', { cards: ['crow', 'full'] })).right, false);
   now += R.BOARD_LOCK_MS;
   assert.equal((await k.act('local', 'bok', { cards: ['full', 'magpie'] })).got, true);
   const end = await k.act('local', 'stand');
