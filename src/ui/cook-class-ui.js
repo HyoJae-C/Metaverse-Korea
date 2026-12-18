@@ -5,6 +5,7 @@
 // result card are the same. Styles are shared with the kimchi, japchae and
 // kimbap classes.
 import { t, getLanguage, localName } from '../core/i18n.js';
+import { xpPlay } from '../core/xp-play.js';
 import { Medals, medalFor, medalIcon } from '../core/grill-game.js';
 import { amountsScore, amountsNote, pickScore, pickNote, meterScore, meterWord, choiceScore, checksScore, totalScore } from '../core/cook-class.js';
 import { CT, CLASS_LINES } from './cook-class-text.js';
@@ -313,6 +314,7 @@ export class CookClassUI {
     const actions = el('div', 'order-actions');
     actions.append(chip(this.L('quit'), () => this.close()), chip(this.L('again'), () => this.begin(), 'primary'));
     this.root.append(res, el('p', 'order-hint', boxed ? this.L('gift') : this.L('bagFull')), table, list, el('p', 'kimchi-fact', '🎉 ' + this.L('share')), actions);
+    xpPlay('cook_class');
     this.onMedal?.(medal, coins);
   }
 }

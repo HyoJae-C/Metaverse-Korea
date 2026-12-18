@@ -153,6 +153,9 @@ export const PAJAMA_PRINTS = {
   'pj-rind': sk('long', 'rind', null, 0x5cb85c, 0x2f7a35),
   'pj-banana': sk('long', 'banana', null, 0xfff4c2, 0xf6c629),
   'pj-apple': sk('long', 'apple', null, 0xd8f0e2, 0xd7262e),
+  // the boa fleece's bobbles (characters/kaykit2.js BOA_FLEECE)
+  'boa-ivory': sk('long', 'boa', null, 0xf7f2e6),
+  'boa-mocha': sk('long', 'boa', null, 0xc29f80),
 };
 
 const TABLES = [SKIRTS, CHIMAS, DANCER_CHIMAS, DRESS_SKIRTS, PAJAMA_PRINTS];

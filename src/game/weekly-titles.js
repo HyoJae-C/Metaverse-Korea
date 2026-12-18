@@ -45,6 +45,7 @@ export function createWeeklyTitles(game) {
   let kit = null;
   const loadKit = () => (kit ||= import('../ui/titles-ui.js').then((m) => new m.TitlesUI({
     board: () => call('title_board'),
+    levels: () => call('level_board'),
     mine: () => mine,
     worn: () => game.myLook?.ttl || null,
     name: () => game.nickname,

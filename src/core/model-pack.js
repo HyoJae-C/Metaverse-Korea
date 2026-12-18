@@ -12,12 +12,12 @@ import { SKATE_LIFT, RIDE_CLEAR } from './rides.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { PACK } from '../data/characters/index.js';
-import { PALETTES, PANTS_CUT, LOAFERS, accessory, shapeOf } from '../data/appearance.js';
+import { PALETTES, PANTS_CUT, LOAFERS, BOOTS, accessory, shapeOf } from '../data/appearance.js';
 import { buildBlush, buildGlow, buildHair, buildLips, jawMove, isScalpHair, EYE_TRANSFORM, NOSE_TRANSFORM } from './hair-styles.js';
 import { buildOutfit } from './outfit-mesh.js';
 import { addSkirt, printMaterial } from './skirt-mesh.js';
 import { makeEars } from './animal-wear.js';
-import { makeAntlers } from './xmas-wear.js';
+import { makeAntlers, makeHoodTopHat } from './xmas-wear.js';
 import { skirtById } from '../data/skirts.js';
 import { HUGS, pillowMesh, PILLOW_R } from './body-pillow.js';
 
@@ -813,8 +813,9 @@ export async function attachModel(look, { root, body, headAcc, bodyAcc }) {
   // A dress's own skirt (the model's "skirt") is worn like one; onesies
   // pick their own cut (outfit.cut).
   const skirtId = look.skirt || PACK.models[id].skirt || null;
-  const cut = skirtId || wearDef?.outfit?.dress ? 'slacks' : wearDef?.outfit?.cut || (wearDef?.colors?.bottom != null ? 'slacks' : PANTS_CUT[look.pants] || 'jeans');
-  const shoeKind = LOAFERS.has(look.shoes) || (!look.shoes && wearDef?.outfit?.dress) ? 'loafer' : 'sneaker';
+  const shoeKind = BOOTS.has(look.shoes) ? 'boot' : LOAFERS.has(look.shoes) || (!look.shoes && wearDef?.outfit?.dress) ? 'loafer' : 'sneaker';
+  // (in boots the trousers tuck in: slim, whatever their own cut)
+  const cut = skirtId || wearDef?.outfit?.dress || shoeKind === 'boot' ? 'slacks' : wearDef?.outfit?.cut || (wearDef?.colors?.bottom != null ? 'slacks' : PANTS_CUT[look.pants] || 'jeans');
   const picked = (name) => {
     const [, part, kind] = /^Outfit_(Legs|Shoes)_(\w+)$/.exec(name) || [];
     if (!part) return true;
@@ -881,6 +882,7 @@ export async function attachModel(look, { root, body, headAcc, bodyAcc }) {
       const c = PACK.models[id].wear?.colors || {};
       const g = ears === 'antlers' // a Rudolph onesie (core/xmas-wear.js)
         ? makeAntlers({ color: 0x6b4428, ear: c.top, hood: true })
+        : ears === 'tophat' ? makeHoodTopHat({ band: c.accent }) // a snowman onesie
         : makeEars({ animal: ears, color: c.top, inner: c.accent ?? c.top, hood: true });
       g.name = 'hoodEars';
       headAcc.add(g);

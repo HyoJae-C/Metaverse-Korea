@@ -7,6 +7,8 @@ import { inPoly } from '../core/geom.js';
 import { DISTRICT_NAME } from './district-names.js';
 import { landmarkPlaces, landmarkMatches } from '../game/landmark-search.js';
 import { loadFavs, saveFavs, hasFav, toggleFav, addSpot, removeFav } from './map-favs.js';
+import { tripTimes, tripClock } from '../core/trip-times.js';
+import { isGameNight } from '../core/show-clock.js';
 
 export { CATEGORY_ICON, DISTRICT_NAME };
 
@@ -171,8 +173,9 @@ export class MapView {
   // onTaxi({ x, z, label, guide }): ride a taxi there (optional).
   // seoul: the gu overview (seoul.json), drawn under the streets; zoom out
   // to see all of Seoul, open gu in colour, the rest "coming soon".
-  constructor({ root, map, seoul = null, zones, stores, marks = [], getPlayers, onGuide, onTaxi, noTaxi = null }) {
-    Object.assign(this, { root, map, seoul, zones, stores, marks, getPlayers, onGuide, onTaxi, noTaxi });
+  // onBike(g): guide there on your bike; bikeSpeed(): its m/s (both optional).
+  constructor({ root, map, seoul = null, zones, stores, marks = [], getPlayers, onGuide, onTaxi, noTaxi = null, onBike = null, bikeSpeed = null }) {
+    Object.assign(this, { root, map, seoul, zones, stores, marks, getPlayers, onGuide, onTaxi, noTaxi, onBike, bikeSpeed });
     this.taxi = false; // taxi mode: picking a place calls a taxi instead of guiding
     const taxiBtn = root.querySelector('.map-taxi');
     if (taxiBtn) {
@@ -272,28 +275,77 @@ export class MapView {
     const card = this._peekCard();
     if (!card) return;
     card.hidden = !g;
-    if (!g) return;
+    if (!g) { this.root.classList.remove('map-peeking'); return; }
     const { me } = this.getPlayers();
     const far = Math.hypot(g.x - me.x, g.z - me.z);
     const where = placeArea(this, g.x, g.z, getLanguage());
     card.querySelector('.map-peek-icon').textContent = icon;
     card.querySelector('strong').textContent = g.label;
+    card.querySelector('.map-peek-code').textContent = g.code || '';
     card.querySelector('small').textContent = [where, far < 1000 ? `${Math.round(far)} m` : `${(far / 1000).toFixed(1)} km`].filter(Boolean).join(' · ');
-    card.querySelector('.map-peek-go').textContent = `🚶 ${t('map.peekWalk')}`;
-    const taxi = card.querySelector('.map-peek-taxi');
-    taxi.hidden = !this.onTaxi;
-    taxi.textContent = `🚕 ${t('taxi.mode')}`;
     card.classList.toggle('taxi-first', !!this.taxi);
+    this.root.classList.toggle('map-peeking', !!g);
+    // 🚇: when the place is far and by another station than the one near
+    // you, the way to your station; getting off, the guide goes on to the
+    // place (g.next, main.js). (Yozi 2026-12-15: not everyone wants to walk.)
+    const trip = this._subwayTrip(me, g);
+    this.peek.trip = trip;
+    // Each way with how long it takes and what it costs, like a maps app's
+    // route tabs (Yozi 2026-12-15; core/trip-times.js).
+    const times = tripTimes(me.x, me.z, g.x, g.z, { bike: this.bikeSpeed?.() || undefined, night: isGameNight(Date.now()), trip: trip && { a: trip.a, b: trip.b, stops: { from: trip.from.station, to: trip.to.station, n: this._stationCount() } } });
+    const way = (sel, icon, name, tm, show = true) => {
+      const b = card.querySelector(sel);
+      b.hidden = !show || !tm;
+      if (b.hidden) return;
+      const c = tripClock(tm.s);
+      const clock = c.min == null ? t('map.tripSec', { n: c.sec }) : c.sec ? t('map.tripMinSec', { m: c.min, s: c.sec }) : t('map.tripMin', { n: c.min });
+      const cost = tm.won ? `🪙 ${tm.won.toLocaleString()}` : t('map.tripFree');
+      const ic = document.createElement('span'), tm2 = document.createElement('b'), small = document.createElement('small');
+      ic.className = 'map-peek-way';
+      ic.textContent = icon;
+      tm2.textContent = clock;
+      small.textContent = cost;
+      b.replaceChildren(ic, tm2, small);
+      b.title = name;
+      b.setAttribute('aria-label', `${name}: ${clock}, ${cost}`);
+    };
+    way('.map-peek-go', '🚶', t('map.peekWalk'), times.walk);
+    way('.map-peek-bike', '🚲', t('map.peekBike'), times.bike, !!this.onBike);
+    way('.map-peek-sub', '🚇', trip ? `${t('map.peekSubway')} → ${trip.to.group()}` : '', times.subway);
+    way('.map-peek-taxi', '🚕', t('taxi.mode'), times.taxi, !!this.onTaxi);
     // Phones: out of search mode and the sheet folded, so the map shows.
     if (document.activeElement === this.search) this.search.blur();
     this._setSearching(false);
     if (this.sheetOpen) this.setSheet(false);
+    // Phones: the card spans the map, so ◎ sits just above it (Yozi 2026-12-16).
+    this.root.style.setProperty('--peek-h', `${card.offsetHeight}px`);
     // Fit you and the place on screen (all of Seoul if it is far), the
     // place a little above the card.
     const W = this.canvas.width, H = this.canvas.height, dpr = this.dpr;
     const dx = Math.abs(g.x - me.x) || 1, dz = Math.abs(g.z - me.z) || 1;
     this.view.scale = Math.max(0.04 * dpr, Math.min(this._homeScale(), (W * 0.6) / dx, (H * 0.5) / dz));
     this.goTo((g.x + me.x) / 2, (g.z + me.z) / 2 + (45 * dpr) / this.view.scale);
+  }
+
+  // Show a place from outside the map (a quest's person, say): the pin and
+  // the card with its gu, how far, and the ways to go.
+  peekAt(g, icon = '📍') { this._peek(g, icon); this.draw(); }
+
+  // The subway ride that helps towards g: { from, to } (exits, this.marks),
+  // or null when the place is near or both are by the same station.
+  _subwayTrip(me, g) {
+    if (g.kind === 'station' || Math.hypot(g.x - me.x, g.z - me.z) < 600) return null;
+    const near = (p) => { let best = null, bd = Infinity; for (const m of this.marks || []) { if (m.station == null) continue; const d = Math.hypot(m.x - p.x, m.z - p.z); if (d < bd) { bd = d; best = m; } } return best && { m: best, d: bd }; };
+    const a = near(me), b = near(g);
+    if (!a || !b || a.m.station === b.m.station || a.d + b.d > Math.hypot(g.x - me.x, g.z - me.z)) return null;
+    return { from: a.m, to: b.m, a: a.d, b: b.d };
+  }
+
+  // Stations on the subway loop (marks carry their index in loop order).
+  _stationCount() {
+    let n = 0;
+    for (const m of this.marks || []) if (m.station != null && m.station >= n) n = m.station + 1;
+    return n;
   }
 
   // No taxi can come for me here (noTaxi() gives the reason in words): say
@@ -328,13 +380,21 @@ export class MapView {
     const el = document.createElement('div');
     el.className = 'map-peek';
     el.hidden = true;
-    el.innerHTML = '<span class="map-peek-icon"></span><span class="map-peek-text"><strong></strong><small></small></span><button type="button" class="map-peek-x" aria-label="Close">✕</button><span class="map-peek-btns"><button type="button" class="map-peek-go"></button><button type="button" class="map-peek-taxi"></button></span>';
+    el.innerHTML = '<span class="map-peek-icon"></span><span class="map-peek-text"><strong></strong><small></small></span><button type="button" class="map-peek-x" aria-label="Close">✕</button><span class="map-peek-code"></span><span class="map-peek-btns"><button type="button" class="map-peek-go"></button><button type="button" class="map-peek-bike"></button><button type="button" class="map-peek-sub"></button><button type="button" class="map-peek-taxi"></button></span>';
     el.querySelector('.map-peek-x').onclick = () => { this._peek(null); this.draw(); };
     el.querySelector('.map-peek-go').onclick = () => { const g = this.peek; if (g) { this.onGuide(g); this.hide(); } };
+    el.querySelector('.map-peek-bike').onclick = () => { const g = this.peek; if (g) { this.onBike(g); this.hide(); } };
     el.querySelector('.map-peek-taxi').onclick = () => {
       const g = this.peek;
       if (!g || this._noTaxi()) return; // (inside a shop, or no road near: says so)
       this.onTaxi({ ...g, guide: g });
+      this.hide();
+    };
+    el.querySelector('.map-peek-sub').onclick = () => {
+      const g = this.peek, trip = g?.trip;
+      if (!trip) return;
+      const p = trip.from.go || trip.from;
+      this.onGuide({ kind: 'station', id: trip.from.station, x: p.x, z: p.z, label: `🚇 ${trip.from.group()} → ${trip.to.group()}`, next: { kind: g.kind, id: g.id, x: g.x, z: g.z, label: g.label } });
       this.hide();
     };
     body.appendChild(el);
@@ -1206,7 +1266,7 @@ export class MapView {
     if (zones.length) head('map.zones');
     for (const z of zones) {
       row(z.zone.id, z.zone.color, localName(z.zone.name, lang), dist(z.x, z.z), () => {
-        this._peek({ kind: 'zone', id: z.zone.id, x: z.x, z: z.z, label: `${z.zone.id} · ${localName(z.zone.name, lang)}` }, '🤝');
+        this._peek({ kind: 'zone', id: z.zone.id, x: z.x, z: z.z, label: localName(z.zone.name, lang), code: z.zone.id }, '🤝'); // (the code, our own shorthand, goes small in the corner: Yozi 2026-12-16)
       }, this._favBtn({ kind: 'zone', id: z.zone.id, x: z.x, z: z.z, icon: '🤝' }));
     }
     // Subway stations in every district: guide to the nearest exit.

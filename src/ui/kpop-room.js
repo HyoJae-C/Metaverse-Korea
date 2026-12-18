@@ -61,8 +61,10 @@ export class KpopRoom {
 
   // kind: 'kpop' (the K-POP café) or 'cinema'; cinema: which one (the
   // store's "cinema" value, for its programme).
-  enter(kind = 'kpop', cinema = true) {
+  // quiet: play muted (music is switched off; 🔊 on the screen turns it on).
+  enter(kind = 'kpop', cinema = true, quiet = false) {
     this.show = kind === 'cinema' ? SHOWS.cinema(cinema) : SHOWS.kpop;
+    this.quiet = quiet;
     this.inside = true;
     this.song = null;
     this._render();
@@ -127,6 +129,7 @@ export class KpopRoom {
     if (!this.inside || this.song?.id !== id) return;
     const start = Math.floor(this.position);
     if (this.player?.loadVideoById) {
+      if (this.quiet) this.player.mute?.();
       this.player.loadVideoById({ videoId: id, startSeconds: start });
       return;
     }
@@ -134,9 +137,9 @@ export class KpopRoom {
     box.replaceChildren(el('div'));
     this.player = new YT.Player(box.firstChild, {
       videoId: id,
-      playerVars: { autoplay: 1, start, playsinline: 1, rel: 0, modestbranding: 1 },
+      playerVars: { autoplay: 1, start, playsinline: 1, rel: 0, modestbranding: 1, mute: this.quiet ? 1 : 0 },
       events: {
-        onReady: (e) => e.target.playVideo(),
+        onReady: (e) => { if (this.quiet) e.target.mute(); e.target.playVideo(); },
         // 101 / 150: the owner doesn't allow this video outside YouTube.
         onError: (e) => {
           if (e.data === 101 || e.data === 150) this.toast(this.show.blocked());
@@ -175,8 +178,15 @@ export class KpopRoom {
     setTimeout(() => { if (this.inside && this.song?.id === from) this._play(next.id, 0); }, 1500);
   }
 
+  // The music switch: quiet plays the video muted.
+  setQuiet(q) {
+    this.quiet = q;
+    if (q) { this.player?.mute?.(); if (this.song) this.tv.querySelector('.kpop-unmute').hidden = false; } else this.unmute();
+  }
+
   // Tap to hear (browsers may start a video muted).
   unmute() {
+    this.quiet = false;
     this.player?.unMute?.();
     this.player?.playVideo?.();
     this.tv.querySelector('.kpop-unmute').hidden = true;

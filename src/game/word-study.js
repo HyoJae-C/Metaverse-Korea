@@ -10,6 +10,7 @@ import { t, getLanguage } from '../core/i18n.js';
 import { won } from '../core/money.js';
 import { kstDay } from '../core/country.js';
 import { DONE_STEP, FLAG, LEVELS, PAY, LocalVocab, SIZES, SPEECH, SupabaseVocab, bookOf, hasBook, langOf, levelOf, loadWords, meaning, newRequestId, shown, studyChoices, tally } from '../core/vocab.js';
+import { did } from '../core/did.js';
 
 const STYLE = `
 .ws-lang { --course: #3a7bd5; }
@@ -220,6 +221,7 @@ export function createWordStudy({ root, cloud, wallet, refreshWallet, toast, sfx
         }
         opts.children[q.choices.indexOf(r.word)]?.classList.add('right');
         if (r.right) {
+          did('word');
           sfx?.();
           if (r.paid) {
             fb.textContent = '🎉 ' + t('words.memorised', { pay: won(r.paid) });

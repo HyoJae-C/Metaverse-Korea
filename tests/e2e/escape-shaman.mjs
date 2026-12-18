@@ -6,11 +6,13 @@
 //   npm run build && npx vite preview --port 4173 &
 //   node tests/e2e/escape-shaman.mjs http://localhost:4173/ [screenshot dir]
 import { chromium } from 'playwright';
+import { noServer } from './no-server.mjs';
 
 const url = process.argv[2] || 'http://localhost:4173/';
 const shotDir = process.argv[3] || null;
 const browser = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const page = await browser.newPage({ viewport: { width: 900, height: 640 } });
+await noServer(page); // the game's own keeper, also in CI (no-server.mjs)
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
 const shot = async (name) => { if (shotDir) { await page.waitForTimeout(900); await page.screenshot({ path: `${shotDir}/shaman-${name}.png` }); } };
@@ -163,6 +165,16 @@ try {
   await wheels(p2(c.slip.month) + p2(c.slip.day) + p2((23 + 2 * c.slip.si) % 24));
   await open();
   await until(32);
+  // Board 길 in the altar drawer: two picture cards that mean 吉 (scholar 士 + mouth 口) → the fan.
+  const board = async (cards) => {
+    for (const id of cards) await page.locator(`.esc-panel .shm-cards .shm-card[aria-label="${id}"]`).click();
+    await page.evaluate(() => { const p = document.querySelector('.esc-panel'); p.scrollTop = p.scrollHeight; });
+    await shot('board-' + cards.join('-'));
+    await open();
+  };
+  await look('altar');
+  await board(['scholar', 'mouth']);
+  await page.waitForFunction(() => __mk.escape.state.run?.clue?.used?.altar, null, { timeout: 10000 });
   // 6 The fan's numbers → ring the bell that many times, four times over.
   c = await clue();
   await look('bell');
@@ -174,9 +186,11 @@ try {
   await shot('bell');
   await open();
   await until(64);
-  // The bell dropped a key: it opens the inner house's door.
+  // The inner house's door: board 흉, two cards whose shapes make 凶 (cup 凵 + X).
   await page.evaluate(() => __mk.escape.close());
-  await actAt(0, -7.3, '🗝️');
+  await actAt(0, -7.3, '🎴');
+  await page.waitForFunction(() => __mk.escape.viewing === 'innerBoard', null, { timeout: 5000 });
+  await board(['cup', 'cross']);
   await page.waitForFunction(() => __mk.escape.state.run?.clue?.used?.inner, null, { timeout: 10000 });
   // 7 One pair of shoes too many: where the child's stand.
   c = await clue();
@@ -188,7 +202,28 @@ try {
   await look('diary');
   await shot('diary');
   const hanja = c.diary.pages.slice(0, 2).join('');
+  // The diary says how the grandmother rang for the child; ringing so brings her shadow, who writes the name.
+  const ring = await page.evaluate(() => { const KO = { 한: 1, 두: 2, 세: 3, 네: 4 }; const m = [...document.querySelectorAll('.shm-diary')].map((d) => d.textContent).join(' ').match(/방울을 (.) 번 흔들고.*다시 (.) 번/); return m && [KO[m[1]], KO[m[2]]]; });
+  if (!ring) throw new Error('the diary does not say how to ring');
+  for (let i = 0; i < ring[0]; i++) await page.click('.shm-bell');
+  await page.click('.shm-counts + div button:nth-child(1)');
+  for (let i = 0; i < ring[1]; i++) await page.click('.shm-bell');
+  await page.click('.shm-counts + div button:nth-child(3)');
+  await page.waitForSelector('.shm-cut', { timeout: 5000 });
+  await page.waitForTimeout(8200);
+  await shot('granny');
+  await page.click('.shm-cut');
+  await page.waitForSelector('.shm-cut', { state: 'detached', timeout: 5000 });
+  await look('diary');
+  if (!(await page.evaluate((h) => [...document.querySelectorAll('.shm-diary')].some((d) => [...h].every((ch) => d.textContent.includes(ch))), hanja))) throw new Error('the name is not left on the paper door');
+  await shot('diary-after');
   const want = NAMES[hanja], split = SPLIT[hanja];
+  // Board 화 seals the tablet: 禍 = altar 礻 + pouting mouth 咼 (the page of radicals in the cabinet).
+  await look('jagae');
+  await shot('okpyeon');
+  await look('tablet');
+  await board(['jesa', 'pout']);
+  await page.waitForFunction(() => __mk.escape.state.run?.clue?.used?.hwa, null, { timeout: 10000 });
   await look('tablet');
   const used = new Set();
   for (const [k, j] of want.entries()) {
@@ -202,7 +237,7 @@ try {
   await open();
   await until(256);
   await page.waitForTimeout(1800); // (the face in the mirror)
-  // 9 Born on a weekday: light the candles round the cycle from its element; everyone on the circle.
+  // 9 Born on a weekday: light the candles round the cycle from its element; then the circle.
   c = await clue();
   const from = [null, null, 1, 4, 0, 3, 2][c.born.day];
   await look('altar');
@@ -211,6 +246,10 @@ try {
   await shot('candles');
   await open();
   await page.waitForFunction(() => __mk.escape.state.run.clue?.born?.lit, null, { timeout: 5000 });
+  // Board 복 on the paper: the magpie on its branch (礻 by shape) and the man with a full belly (畐 "full").
+  await look('circle');
+  await board(['magpie', 'full']);
+  await page.waitForFunction(() => __mk.escape.state.run?.clue?.used?.bok, null, { timeout: 10000 });
   await page.evaluate(() => __mk.escape.close());
   await actAt(L.circle.x, L.circle.z, '⭕');
   // Out: the paper burns, the gate opens, then the result.

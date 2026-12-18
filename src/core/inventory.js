@@ -177,6 +177,28 @@ export const ITEMS = {
     },
   },
   // The second hall's keepsake (core/escape-jewel-rules.js). Never sold.
+  // The secret study's keepsake (game/escape-study-ui.js): the doctor's own
+  // bookcase, given by the server's record of getting out (supabase/138), never sold.
+  'escape-study-bookcase': {
+    emoji: '📚', furniture: true,
+    name: { en: 'Secret bookcase', ko: '비밀 책장', ja: '秘密の本棚', zh: '秘密书柜' },
+    desc: {
+      en: 'Dr. Geum\'s bookcase, with one book tied in gold thread. Only for those who got out of the Secret Study escape room. Put it in your home: Decorate, then pick it.',
+      ko: '금비밀 박사의 책장이에요. 책 한 권에 금색 실이 묶여 있어요. 비밀서재 방탈출을 탈출한 사람만 받아요. 내 집에서 "꾸미기"를 누르고 골라서 놓아요.',
+      ja: 'クム博士の本棚。一冊だけ金の糸が結ばれています。秘密の書斎の脱出ゲームをクリアした人だけがもらえます。家の「模様替え」で置けます。',
+      zh: '琴博士的书柜，其中一本书系着金线。只有逃出“秘密书房”密室的人才能得到。在家里点“装饰”就能摆放。',
+    } },
+  // Seoul Station's escape room's keepsake: the departure board at 00:17
+  // (core/escape-train-rules.js). Never sold.
+  'escape-train-board': {
+    emoji: '🚉', furniture: true,
+    name: { en: 'The 00:17 departure board', ko: '00:17 전광판', ja: '00:17の発車標', zh: '00:17发车牌' },
+    desc: {
+      en: 'A small departure board, lit at 00:17. Only for those who got out of the Seoul Station escape room. Put it in your home: Decorate, then pick it.',
+      ko: '00:17이 켜진 작은 전광판이에요. 서울역 방탈출을 탈출한 사람만 받아요. 내 집에서 "꾸미기"를 누르고 골라서 놓아요.',
+      ja: '「00:17」と光る小さな発車標。ソウル駅の脱出ゲームをクリアした人だけがもらえます。家の「模様替え」で置けます。',
+      zh: '亮着“00:17”的小发车牌。只有逃出首尔站密室的人才能得到。在家里点“装饰”就能摆放。',
+    } },
   'escape-jewel-case': {
     emoji: '💎', furniture: true,
     name: { en: 'The Moon of Seoul, in its case', ko: '「서울의 달」 유리 진열장', ja: '「ソウルの月」ガラスケース', zh: '《首尔之月》玻璃展柜' },
@@ -328,7 +350,7 @@ const COPIES = 'mk.itemN'; // { id: extra copies } for home pieces owned more th
 // fridge, washer or microwave (one store and one wash per home: game/appliances.js),
 // not the big TVs (one of each size: how it's mounted is kept per size,
 // core/tv-pieces.js), and not wallpaper or floors (one of each covers the room).
-const ONE_ONLY = new Set(['escape-press-proof', 'escape-shaman-charm', 'escape-hongdae-setlist', 'escape-golden-bori', 'escape-gangnam-frame', 'escape-jewel-case', ...TANK_IDS.map(([id]) => id), ...Object.keys(APPLIANCE_KIND), ...TV_IDS, ...XMAS_ITEMS.map(([id]) => id)]); // (and the limited-time Christmas pieces: buying one again adds days instead)
+const ONE_ONLY = new Set(['escape-press-proof', 'escape-shaman-charm', 'escape-hongdae-setlist', 'escape-golden-bori', 'escape-gangnam-frame', 'escape-jewel-case', 'escape-study-bookcase', 'escape-train-board', ...TANK_IDS.map(([id]) => id), ...Object.keys(APPLIANCE_KIND), ...TV_IDS, ...XMAS_ITEMS.map(([id]) => id)]); // (and the limited-time Christmas pieces: buying one again adds days instead)
 export const canHaveMany = (id) => !!(ITEMS[id]?.furniture || ITEMS[id]?.lamp) && !ONE_ONLY.has(id);
 const MAX_COPIES = 20; // of one piece (a home holds 60 pieces in all)
 

@@ -43,6 +43,24 @@ const OVERCOAT = { outfit: { hem: 0.6, coat: 0.2, sleeve: 0.84, cuff: 'top', pan
 // Its cloth draws darker and stronger than a hat, so the colours are lighter
 // and greyer than the caps' (data/appearance.js) to look the same (Yozi).
 const TRENCH = { outfit: { hem: 0.6, coat: 0.2, sleeve: 0.84, cuff: 'top', panel: 'accent', collar: 'top', lapel: 'accent3', belt: 'accent2', buttons: { role: 'stitch', n: 3, x: 0.07, top: 0.84, gap: 0.12, double: true }, bulk: 0.018 }, colors: { accent: 0xf4f1ea } };
+// Shearling jackets (무스탕, Tracer in Seongsu, Yozi 2026-12-18): suede
+// with fleece (fur) on a wide collar, down the open front, round the cuffs
+// and the hem, over a knit (panel). Cropped to the waist, or long to the
+// knees, the long one with a tie belt and fleece-edged pockets. Four colours each (Yozi's choice, an exception to two per shape);
+// like the trench coats the suede draws darker, so the colours are lighter.
+const MUSTANG_CROP = { outfit: { hem: 0.68, sleeve: 0.84, cuff: 'accent', rib: 'accent', panel: 'accent2', fur: 'accent', bulk: 0.03 } };
+const MUSTANG_LONG = { outfit: { hem: 0.6, coat: 0.2, sleeve: 0.84, cuff: 'accent', panel: 'accent2', fur: 'accent', belt: 'accent3', ties: true, bulk: 0.03 } };
+const MUSTANG_COLORS = {
+  black: { top: 0x2b2b31, accent: 0xefe4cf, accent2: 0xf4f1ea },
+  beige: { top: 0xdcc29e, accent: 0xf6eedf, accent2: 0x2b2b31 },
+  brown: { top: 0x82573d, accent: 0xefe4cf, accent2: 0xf4f1ea },
+  gray: { top: 0xa3a3a8, accent: 0xe8e6e1, accent2: 0x2b2b31 },
+};
+// Boa fleece zip jacket (양털 후리스, Yozi 2026-12-18): soft ridged boa
+// fleece (boa), a stand collar, a zip, binding at the cuffs and hem and a
+// smooth chest pocket with a flap (patch) in the trim colour (accent).
+const BOA_FLEECE = { outfit: { hem: 0.56, sleeve: 0.84, cuff: 'accent', rib: 'accent', collar: 'top', zip: 'accent', patch: 'accent', boa: true, bulk: 0.035 } };
+const mustangs = (cut) => Object.fromEntries(Object.entries(MUSTANG_COLORS).map(([c, colors]) => [`mustang-${cut}-${c}`, colors]));
 // A varsity jacket (과잠): wool body, sleeves in another colour (accent2),
 // ribbed collar, cuffs and snap placket (accent).
 const VARSITY = { outfit: { hem: 0.56, sleeve: 0.84, arms: 'accent2', cuff: 'accent', collar: 'accent', placket: 'accent', bulk: 0.016 } };
@@ -95,11 +113,18 @@ const DRESSES = {
 // (the model's "ears", core/animal-wear.js), a tummy patch and a tail.
 // accent: the inside of the ears, the tummy and the spikes.
 const ONESIE = { hem: 0.6, sleeve: 0.84, cuff: 'top', collar: 'top', zip: 'accent2', bulk: 0.03, cut: 'wide' };
+const SNOWMAN = { ...ONESIE, bulk: 0.06, zip: null, scarf: 'accent', buttons: { role: 'stitch', n: 3, x: 0, top: 1.0, gap: 0.14, size: 0.065 } };
+const SNOW = { top: 0xf4f7fb, bottom: 0xf4f7fb, stitch: 0x222226, shoes: 0x2b2b30, sole: 0x161619 };
 const ONESIES = {
   'onesie-bear': { ears: 'bear', outfit: { ...ONESIE, belly: 'accent', tail: 'pom' }, colors: { top: 0xc08a5a, bottom: 0xc08a5a, accent: 0xf2dcb8, accent2: 0x9a6a44 } },
   'onesie-bunny': { ears: 'bunny', outfit: { ...ONESIE, tail: 'pom' }, colors: { top: 0xf6f1ea, bottom: 0xf6f1ea, accent: 0xf7b6c8, accent2: 0xe2dbd0 } },
   // Rudolph: dark brown hooves for shoes (Yozi 2026-12-06).
   'onesie-rudolph': { ears: 'antlers', outfit: { ...ONESIE, belly: 'accent', tail: 'pom', hoof: true }, colors: { top: 0x9a6a44, bottom: 0x9a6a44, accent: 0xefdcbc, accent2: 0x7a5234, shoes: 0x6a4a34, sole: 0x1e130c } },
+  // Snowman (Yozi 2026-12-17): snow white with three coal buttons down the
+  // front, a knit scarf round the neck (accent) and a little black top hat
+  // on the hood (core/xmas-wear.js makeHoodTopHat), its band in the scarf's colour.
+  'onesie-snowman-red': { ears: 'tophat', outfit: SNOWMAN, colors: { ...SNOW, accent: 0xd7262e, accent2: 0xa81c24 } },
+  'onesie-snowman-green': { ears: 'tophat', outfit: SNOWMAN, colors: { ...SNOW, accent: 0x2f7d4f, accent2: 0x225f3b } },
   'onesie-dino': { ears: 'dino', outfit: { ...ONESIE, belly: 'accent', tail: 'dino', spikes: 'accent' }, colors: { top: 0x7cc36a, bottom: 0x7cc36a, accent: 0xf2d36b, accent2: 0x5f9e50 } },
 };
 // Fruit pajamas (과일 파자마, Kkuljam Pajamas, Yozi 2026-12-10): a long-sleeved
@@ -201,6 +226,11 @@ export default {
       'trench-brown': { top: 0x9c7c60, accent2: 0x86684e, stitch: 0x2e2118 },
       'trench-navy': { top: 0x4c5c8c, accent2: 0x404e78, stitch: 0x15192a },
     }),
+    ...variants('rogue', '🧥', MUSTANG_CROP, mustangs('crop')),
+    ...variants('rogue', '🧥', MUSTANG_LONG, mustangs('long')),
+    // the bobbly boa texture (data/skirts.js boa-*) printed on the cloth
+    ...variants('rogue', '🐑', { outfit: { ...BOA_FLEECE.outfit, print: 'boa-ivory' } }, { 'fleece-ivory': { top: 0xf1ebdd, accent: 0x6b4a32 } }),
+    ...variants('rogue', '🐑', { outfit: { ...BOA_FLEECE.outfit, print: 'boa-mocha' } }, { 'fleece-mocha': { top: 0xc29f80, accent: 0xf1ebdd } }),
     ...variants('rogue', '🧥', VARSITY, {
       'varsity-navy': { top: 0x44589a, accent: 0xf3ecdc, accent2: 0xf3ecdc },
       'varsity-black': { top: 0x22222a, accent: 0xf4f1ea, accent2: 0xf4f1ea },

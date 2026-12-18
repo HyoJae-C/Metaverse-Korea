@@ -307,6 +307,36 @@ export const FURNITURE = [
       box(g, 0.14, 0.02, 0.005, 0, 0.06, 0.168, '#fff6f8'); // a little plate: LIMITED
     } },
   // The gallery's second hall's keepsake: the stone on its cushion under glass, the scroll behind it.
+  // The secret study's keepsake: the doctor's bookcase (a cornice, brass finials, five shelves of books, one book out a finger and tied in gold thread). Never sold.
+  { id: 'escape-study-bookcase', emoji: '📚', item: 'escape-study-bookcase', size: [1.1, 0.4], name: { en: 'Secret bookcase', ko: '비밀 책장', ja: '秘密の本棚', zh: '秘密书柜' },
+    build(g) {
+      box(g, 1.1, 2.0, 0.1, 0, 1.0, -0.13, '#5a3a22'); box(g, 0.98, 1.78, 0.01, 0, 1.03, -0.075, '#2a1a0e'); // the case's back, dark inside
+      for (const sx of [-1, 1]) box(g, 0.06, 2.0, 0.26, sx * 0.52, 1.0, 0.05, '#5a3a22'); // its sides
+      box(g, 1.2, 0.07, 0.42, 0, 2.035, 0, '#3b2414'); box(g, 1.14, 0.04, 0.4, 0, 1.98, 0, '#7d5532'); box(g, 1.16, 0.12, 0.4, 0, 0.06, 0, '#3b2414'); // cornice, plinth
+      for (const sx of [-1, 1]) { box(g, 0.08, 1.8, 0.05, sx * 0.52, 1.03, 0.17, '#7d5532'); part(g, new THREE.SphereGeometry(0.035, 10, 8), '#c9a23f', sx * 0.52, 2.1, 0.16); }
+      const cols = ['#b5302a', '#2f4f9a', '#2f6a4a', '#d9a82e', '#d9742a', '#6a3f8a', '#3a3a40', '#7a5a2a'];
+      let n = 0, tied = false;
+      for (let r = 0; r < 5; r++) {
+        box(g, 0.98, 0.025, 0.25, 0, 0.16 + r * 0.36, 0.045, '#7d5532');
+        for (let x = -0.47; x < 0.44;) {
+          const t = 0.045 + ((n * 7) % 5) * 0.012, h = 0.22 + ((n * 5) % 4) * 0.028, secret = r === 2 && !tied && n % 9 === 4;
+          if (secret) tied = true;
+          box(g, t, h, 0.2, x + t / 2, 0.175 + r * 0.36 + h / 2, secret ? 0.09 : 0.05, secret ? '#efe6cf' : cols[n % cols.length]);
+          if (secret) { box(g, t + 0.006, 0.012, 0.206, x + t / 2, 0.175 + r * 0.36 + h * 0.6, 0.09, '#c9a23f'); part(g, new THREE.TorusGeometry(0.014, 0.005, 6, 10), '#c9a23f', x + t / 2, 0.175 + r * 0.36 + h * 0.6, 0.198); }
+          x += t + 0.004; n++;
+        }
+      }
+    } },
+  // The Seoul Station escape room's keepsake: the departure board, 00:17 in lit bars, four lamps for the four aboard. Never sold.
+  { id: 'escape-train-board', emoji: '🚉', item: 'escape-train-board', size: [0.5, 0.2], name: { en: 'The 00:17 departure board', ko: '00:17 전광판', ja: '00:17の発車標', zh: '00:17发车牌' },
+    build(g) {
+      box(g, 0.3, 0.02, 0.16, 0, 0.01, 0, '#3a3d42'); for (const x of [-0.1, 0.1]) box(g, 0.02, 0.08, 0.02, x, 0.06, 0, '#9aa0a6');
+      box(g, 0.5, 0.26, 0.07, 0, 0.23, 0, '#1f3350'); box(g, 0.46, 0.22, 0.006, 0, 0.23, 0.036, '#0b0d10');
+      const bars = ['abcdef', 'abcdef', 'bc', 'abc'], at = { a: [0, 0.05, 1], b: [0.025, 0.025, 0], c: [0.025, -0.025, 0], d: [0, -0.05, 1], e: [-0.025, -0.025, 0], f: [-0.025, 0.025, 0] };
+      bars.forEach((on, i) => { for (const s of on) { const [x, y, flat] = at[s]; box(g, flat ? 0.04 : 0.01, flat ? 0.01 : 0.04, 0.005, [-0.16, -0.08, 0.06, 0.14][i] + x, 0.26 + y, 0.041, '#ffb02e'); } });
+      for (const y of [0.24, 0.28]) box(g, 0.012, 0.012, 0.005, -0.01, y, 0.041, '#ffb02e');
+      for (let i = 0; i < 4; i++) part(g, new THREE.SphereGeometry(0.011, 10, 8), '#3fd07a', -0.06 + i * 0.04, 0.155, 0.04);
+    } },
   { id: 'escape-jewel-case', emoji: '💎', item: 'escape-jewel-case', size: [0.4, 0.4], name: { en: 'The Moon of Seoul, in its case', ko: '「서울의 달」 유리 진열장', ja: '「ソウルの月」ガラスケース', zh: '《首尔之月》玻璃展柜' },
     build(g) {
       box(g, 0.4, 0.5, 0.4, 0, 0.25, 0, '#141a2e'); // the plinth
@@ -525,7 +555,7 @@ export function buildFurniture(id, { off = false, dress = '' } = {}) {
 // Small things can stand on a table, desk or chest (Yozi 2026-11-16): the
 // tops (height in metres) and the pieces small enough to go on them.
 export const TOPS = { table: 0.65, desk: 0.71, 'f-wood-table': 0.755, 'f-tea-table': 0.32, 'f-bandaji': 0.7, 'f-low-table': 0.405 };
-const SMALL = new Set(['escape-press-proof', 'escape-shaman-charm', 'escape-hongdae-setlist', 'escape-golden-bori', 'escape-gangnam-frame', 'escape-jewel-case', 'lamp-lotus', 'lamp-moon', 'lamp-mushroom', 'lamp-star', 'lamp-neon-heart', 'lamp-neon-hi', 'lamp-desk', 'lamp-lava', 'lamp-bulb', 'lamp-candle',
+const SMALL = new Set(['escape-press-proof', 'escape-shaman-charm', 'escape-hongdae-setlist', 'escape-golden-bori', 'escape-gangnam-frame', 'escape-jewel-case', 'escape-train-board', 'lamp-lotus', 'lamp-moon', 'lamp-mushroom', 'lamp-star', 'lamp-neon-heart', 'lamp-neon-hi', 'lamp-desk', 'lamp-lava', 'lamp-bulb', 'lamp-candle',
   'plush-simurugi', 'plush-mongle', 'plush-bear', 'plush-mandu', 'plush-bear-small', 'f-radio', 'f-gyeongdae', 'plant-orchid', 'plant-flytrap', 'plant-succulents', 'plant-barrel', 'f-microwave']);
 export const isSmall = (id) => SMALL.has(id) || isBodyPillow(id) || !!photoOfFrame(id);
 // The piece's place in a surface's own frame (x right, z front).

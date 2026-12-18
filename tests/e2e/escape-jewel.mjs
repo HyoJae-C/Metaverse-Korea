@@ -7,12 +7,14 @@
 //   npm run build && npx vite preview --port 4173 &
 //   node tests/e2e/escape-jewel.mjs http://localhost:4173/ [screenshot dir]
 import { chromium } from 'playwright';
-import { GRID, TOP, START, GOAL, WEIGHTS, crossed, leavesAt, hhmm } from '../../src/core/escape-jewel-rules.js';
+import { noServer } from './no-server.mjs';
+import { GRID, TOP, START, GOAL, WEIGHTS, crossed, CRANKS } from '../../src/core/escape-jewel-rules.js';
 
 const url = process.argv[2] || 'http://localhost:4173/';
 const shotDir = process.argv[3] || null;
 const browser = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const page = await browser.newPage({ viewport: { width: 900, height: 640 } });
+await noServer(page); // the game's own keeper, also in CI (no-server.mjs)
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
 const shot = async (name, world = false) => {
@@ -70,9 +72,12 @@ try {
   if (!await page.evaluate(() => __mk.escape.away)) throw new Error('walking out to the street ended the game');
   const mark = await page.evaluate(() => __mk.escape.ui.streetMark);
   if (!mark) throw new Error('no yellow mark on the street');
+  if (!await page.$('.jw-go')) throw new Error('no lasting "go outside" on the screen');
   await shot('street-mark', true);
   await page.evaluate(([x, z]) => __mk.place(x, z), mark);
-  await page.waitForFunction(() => /🚐 (?!…)/.test(__mk.action() || ''), null, { timeout: 8000 }).catch(() => { throw new Error('the van never came'); });
+  // (The van drives 2.6 s of game time, and a frame counts at most 0.05 s: on
+  // CI's software GPU the street draws a few frames a second, so allow 30 s.)
+  await page.waitForFunction(() => /🚐 (?!…)/.test(__mk.action() || ''), null, { timeout: 30000 }).catch(() => { throw new Error('the van never came'); });
   await shot('street-van', true);
   await page.evaluate(() => __mk.act());
   await page.waitForFunction(() => __mk.escape.ui.boarded && !__mk.escape.away && !document.querySelector('.jw-ride'), null, { timeout: 12000 }).catch(() => { throw new Error('not taken into the van'); });
@@ -187,6 +192,7 @@ try {
   c = await clue();
   if (!await shut(D.cur)) throw new Error('the curator\'s door is open before its puzzle');
   await look('rail'); await shot('rail-tiles');
+  await page.evaluate(() => { __mk.escape.close(); __mk.place(-1.3, -3.6); __mk.cam?.({ dist: 3.4, pitch: 1.05, yaw: Math.PI }); }); await page.waitForTimeout(500); await shot('world-rail', true); await look('rail');
   await look('curdoor');
   for (const cell of c.cells) await press({ u: '⬆', r: '➡', d: '⬇', l: '⬅' }[c.arrows[cell]]);
   await open();
@@ -252,6 +258,8 @@ try {
   await page.evaluate(() => __mk.act());
   await page.waitForSelector('.jw-pad', { timeout: 5000 });
   await shot('gauge');
+  await page.click('.esc-panel button.primary:has-text("🔦")');
+  await page.waitForFunction(() => { const c = __mk.escape.state.run.clue; return (c.map || []).some((x) => x.h != null) || !(c.map || []).some((x) => Math.abs(+x.line[1] - (x.line[0] === 'r' ? c.w.z : c.w.x)) <= 1); }, null, { timeout: 5000 }).catch(() => { throw new Error('the torch found no beam for the plan'); });
   let step = 0;
   for (const d of path) {
     const before = await page.evaluate(() => JSON.stringify(__mk.escape.state.run.clue.w));
@@ -310,12 +318,27 @@ try {
   await actAt(L.lift[1].x, L.lift[1].z, '🛗');
   await page.waitForFunction(() => __mk.escape.ui.level === 1 && __mk.escape.y < 1, null, { timeout: 5000 });
   await opens(D.dock, 'dock');
+  for (const k of ['staff', 'security', 'hall']) if (!await shut(D[k])) throw new Error(`the ${k} door is open after the alarm`);
   c = await clue();
   if (!await page.evaluate(() => __mk.escape.blocked(9.95, 0.2))) throw new Error('the shutter is open before its code');
   await look('shutter');
   await shot('shutter');
-  for (const d of hhmm(leavesAt(c.log[2], c.clock))) await press(d);
-  await open();
+  if (c.marks?.length !== 4 || c.gcode?.length !== 8) throw new Error('no marks on the shutter, or no code table');
+  await page.fill('input[data-shut]', c.marks.map((g) => c.gcode[g]).join(''));
+  await page.click('.esc-panel button:has-text("shutter open")');
+  await page.waitForFunction(() => __mk.escape.state.run.clue.unlocked, null, { timeout: 6000 }).catch(() => { throw new Error('the shutter\'s lock is not released'); });
+  if (!await page.evaluate(() => __mk.escape.blocked(9.95, 0.2))) throw new Error('the shutter is open before it is cranked');
+  await page.waitForSelector('button[data-crank]', { timeout: 5000 });
+  await shot('shutter-crank');
+  // (three lifts, each latched; left alone it slips back, but not below a latch)
+  for (let i = 0; i < CRANKS; i++) { await page.click('button[data-crank="turn"]'); await page.waitForTimeout(60); }
+  await page.click('button[data-crank="latch"]');
+  for (let i = 0; i < 3; i++) { await page.click('button[data-crank="turn"]'); await page.waitForTimeout(60); }
+  await page.waitForTimeout(3500);
+  if (!/2 \/ 3 · 0 \/ 8/.test(await page.textContent('.jw-left'))) throw new Error('the crank did not slip back to its latch: ' + await page.textContent('.jw-left'));
+  if (!await page.evaluate(() => __mk.escape.blocked(9.95, 0.2))) throw new Error('the shutter is a way through after one lift');
+  for (let k = 1; k < 3; k++) { for (let i = 0; i < CRANKS; i++) { await page.click('button[data-crank="turn"]'); await page.waitForTimeout(60); } await page.click('button[data-crank="latch"]'); }
+  await until(1024);
   // The way out: under the shutter (walked, not jumped), to the yellow mark, into the van; then the news.
   await page.waitForFunction(() => !__mk.escape.blocked(9.95, 0.2), null, { timeout: 8000 }).catch(() => { throw new Error('the shutter stays shut'); });
   for (let i = 0; i <= 16; i++) { const x = 8.4 + (L.getaway.x - 8.4) * i / 16; if (await page.evaluate(([px, pz]) => __mk.escape.blocked(px, pz), [x, L.getaway.z])) throw new Error('the way out to the van is blocked at x ' + x.toFixed(2)); }

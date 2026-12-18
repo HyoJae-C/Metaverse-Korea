@@ -61,6 +61,9 @@ export const GANGNAM_LAYOUT = {
     { id: 'desk', x: -6, z: 5 }, { id: 'paintings', x: -9.75, z: 5 }, { id: 'trash', x: -4.1, z: 3.1 }, { id: 'carecard', x: -7.4, z: 1.2 },
     { id: 'bookshelf', x: -9.4, z: 2.2 }, { id: 'coat', x: -2.2, z: 8.4 }, { id: 'phone', x: -4.2, z: 7 }, { id: 'coffee', x: -8.9, z: 8.4 },
     { id: 'whiteboard', x: -5.6, z: 8.8 }, { id: 'blinds', x: -9.8, z: 7.6 }, { id: 'plant', x: -2.3, z: 1.6 }, { id: 'suitcase', x: -7.9, z: 2.9 },
+    // the show room (only to look at: Yozi 2026-12-14, "can only the peonies be looked at here?")
+    { id: 'show-day', x: 9.7, z: 2.2 }, { id: 'show-moon', x: 9.7, z: 4 }, { id: 'show-dawn', x: 9.7, z: 5.8 }, { id: 'show-night', x: 9.7, z: 7.6 },
+    { id: 'show-abs1', x: 3.6, z: 8.7 }, { id: 'show-abs2', x: 5.8, z: 8.7 }, { id: 'show-abs3', x: 8, z: 8.7 }, { id: 'show-bench', x: 5.8, z: 5 },
     // the hall
     { id: 'dial-temp', x: -1.4, z: 0.4 }, { id: 'dial-hum', x: -1.4, z: -6.4 }, { id: 'terminal', x: 1.3, z: -6.2 },
     // the vault

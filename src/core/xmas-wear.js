@@ -98,6 +98,25 @@ export function makeAntlers(a) {
   return g;
 }
 
+// A snowman onesie's hood: a little black top hat sewn on top, tipped a
+// touch to one side, a band round it in the scarf's colour (a.band).
+export function makeHoodTopHat(a) {
+  const g = new THREE.Group();
+  const black = mat(0x1e1e22);
+  const brim = new THREE.Mesh(geo('tophatBrim', () => new THREE.CylinderGeometry(0.2, 0.2, 0.025, 24)), black);
+  const crown = new THREE.Mesh(geo('tophatCrown', () => new THREE.CylinderGeometry(0.125, 0.13, 0.2, 22)), black);
+  crown.position.y = 0.11;
+  const band = new THREE.Mesh(geo('tophatBand', () => new THREE.CylinderGeometry(0.133, 0.133, 0.045, 22)), mat(a.band ?? 0xd7262e));
+  band.position.y = 0.04;
+  const hat = new THREE.Group();
+  hat.add(brim, crown, band);
+  hat.position.set(0.04, 0.33, -0.02);
+  hat.rotation.set(-0.12, 0, -0.18);
+  g.add(hat);
+  g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  return g;
+}
+
 // Where the middle of the face is (head-local): glasses sit at y -0.02,
 // z 0.27 (core/character.js GLASS_Z).
 const FACE_Y = -0.1, FACE_Z = 0.27;

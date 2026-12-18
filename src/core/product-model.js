@@ -37,6 +37,11 @@ export function productModel(kind, color, product = null) {
       add(new THREE.CapsuleGeometry(0.09, 0.2, 4, 8).rotateZ(Math.PI / 2), 0, 0.1);
       add(new THREE.BoxGeometry(0.38, 0.04, 0.16), 0, 0.03, 0, mat('#ffffff'));
       break;
+    case 'boot': // a sheepskin boot: a round foot, a wide shaft, a cream rim of fleece
+      add(new THREE.CapsuleGeometry(0.09, 0.16, 4, 8).rotateZ(Math.PI / 2), 0.04, 0.09);
+      add(new THREE.CylinderGeometry(0.1, 0.095, 0.3, 12), -0.06, 0.2);
+      add(new THREE.CylinderGeometry(0.108, 0.108, 0.05, 12), -0.06, 0.36, 0, mat('#f3ead8'));
+      break;
     case 'bottle':
       add(new THREE.CylinderGeometry(0.08, 0.08, 0.28, 12), 0, 0.14);
       add(new THREE.CylinderGeometry(0.04, 0.04, 0.08, 10), 0, 0.32, 0, mat('#ffffff'));

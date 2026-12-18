@@ -1094,11 +1094,37 @@ button.fr-row { all: unset; box-sizing: border-box; display: flex; align-items: 
 .person-menu {
   position: absolute; left: 50%; transform: translateX(-50%);
   bottom: calc(env(safe-area-inset-bottom, 0px) + 150px);
-  display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: center;
-  width: max-content; max-width: calc(100vw - 24px);
-  background: var(--panel); border-radius: 20px; padding: 10px 44px 10px 14px; box-shadow: var(--shadow); z-index: 6;
+  display: flex; flex-direction: column; gap: 10px;
+  width: min(320px, calc(100vw - 24px));
+  background: #fffaf2; border-radius: 20px; padding: 14px; box-shadow: var(--shadow); z-index: 9;
 }
-.person-menu .sheet-x { top: 50%; transform: translateY(-50%); }
+.person-menu .sheet-x { top: 10px; right: 10px; }
+.nametag.other { pointer-events: auto; cursor: pointer; } /* (tap: their profile card) */
+/* The hopae (name plate) across the top of the card: one picture per post, the name written on it (game/person-card.js). */
+.pc-plate { position: relative; aspect-ratio: 364 / 88; margin: 4px 30px 2px 0; container-type: inline-size; }
+.pc-plate img { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .15s; }
+.pc-plate.on img { opacity: 1; }
+.person-menu .pc-plate { filter: drop-shadow(0 4px 5px rgba(90, 60, 20, .3)); }
+.pc-note { color: #6d5c4a; font-size: 12px; line-height: 1.35; }
+.pc-plate span { position: absolute; left: 18%; right: 24%; top: 0; bottom: 0; display: none; align-items: center; justify-content: center; white-space: nowrap; font-weight: 900; letter-spacing: .5px; color: #3b2618; }
+.pc-plate.on span { display: flex; }
+.pc-plate.dark span { color: #fff4dc; text-shadow: 0 1px 0 #0006; }
+.pc-top { display: flex; gap: 12px; align-items: center; }
+.pc-face { flex: none; width: 56px; height: 56px; border-radius: 50%; background: #ffe7ef; border: 3px solid #fff; box-shadow: 0 0 0 2px #e7c9a2; font-size: 32px; display: grid; place-items: center; overflow: hidden; }
+.pc-face img { width: 100%; height: 100%; object-fit: cover; }
+.pc-who { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.pc-who strong { display: flex; align-items: center; gap: 4px; font-size: 15px; overflow-wrap: anywhere; }
+.pc-who small { color: #7a6f66; font-size: 12px; }
+.pc-lv { display: flex; align-items: center; gap: 8px; margin: 0; font-weight: 800; }
+.pc-lv b { border-radius: 10px; padding: 2px 9px; font-size: 14px; }
+.pc-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.pc-chips span { background: #f1eefb; border-radius: 10px; padding: 3px 9px; font-size: 12px; font-weight: 700; }
+.pc-btns { display: flex; gap: 8px; }
+.pc-btns .chip { flex: 1; justify-content: center; padding: 10px 6px; font-weight: 800; }
+.pc-btns #person-hi5 { background: #ffd6e2; }
+.pc-btns #person-friend { background: #c8f0e2; }
+.pc-safety { display: flex; gap: 6px; justify-content: flex-end; }
+.pc-safety .chip { font-size: 11px; padding: 3px 8px; opacity: .8; }
 #unblock-btn:disabled { opacity: 0.5; }
 
 /* Narrow phones: the top-right chips wrap onto a second row instead of
@@ -1423,6 +1449,9 @@ body.beauty-mode #store-banner, body.beauty-mode #action-btn, body.beauty-mode #
   flex: none; padding: 7px 12px; border-radius: 999px; background: var(--ink); color: var(--cream);
   font-size: 13px; font-weight: 800; box-shadow: var(--shadow); white-space: nowrap;
 }
+/* The 📜 errand under the notices: a card with a lavender edge, like the 📅 panel. */
+.quest-bar .quest-chip { background: #fff; color: #3f3655; border: 2px solid #ddd3fa; box-shadow: 0 4px 0 #ddd3fa, 0 8px 18px rgba(106, 88, 184, 0.14); padding: 8px 14px; }
+.quest-bar .quest-go { background: linear-gradient(180deg, #a08ee6, #8b78d8); color: #fff; box-shadow: 0 3px 0 #6a58b8; }
 .in-store .quest-bar { display: none; }
 
 /* K-POP café: the video on the wall screen (a box over the canvas), and a
@@ -1680,6 +1709,10 @@ body:has(#gym-panel:not([hidden])) :is(#notice-pin, #action-btn, #action-menu) {
 .board-head { display: flex; align-items: baseline; gap: 8px; }
 .board-head small { color: var(--ink-soft); font-size: 12px; }
 .board-del { margin-left: auto; padding: 2px 10px; font-size: 12px; }
+.board-report { padding: 2px 8px; opacity: 0.7; }
+.board-ask { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; padding-top: 8px; border-top: 1px dashed #f1e8dc; }
+.board-ask .fine { flex: 1 1 100%; margin: 0; }
+.chip.report-go { background: #e2557f; color: #fff; }
 .board-body { margin: 6px 0 0; white-space: pre-wrap; word-break: break-word; font-size: 14px; line-height: 1.5; }
 .board-empty { text-align: center; color: var(--ink-soft); padding: 12px 0; margin: 0; }
 /* Love locks (Namsan summit): lock picker, memo paper, list */
@@ -1692,6 +1725,7 @@ body:has(#gym-panel:not([hidden])) :is(#notice-pin, #action-btn, #action-menu) {
 .wish-list { display: grid; gap: 6px; }
 .wish-item { text-align: left; padding: 9px 12px; border-radius: 12px; background: #fff; box-shadow: inset 0 0 0 1.5px #f1e8dc; font-weight: 700; font-size: 14px; }
 .wish-item.on { box-shadow: inset 0 0 0 2.5px #e2557f; background: #fff3f7; }
+.sqtree-note { width: 100%; box-sizing: border-box; padding: 9px 12px; border-radius: 12px; border: 0; box-shadow: inset 0 0 0 2.5px #e2557f; background: #fff; font: inherit; font-size: 16px; /* (16px: iPhone does not zoom in) */ }
 .temple-see { text-align: center; }
 .wish-grid { grid-template-columns: repeat(5, 1fr); }
 .wish-grid .wish-item { display: flex; flex-direction: column; align-items: center; padding: 6px 2px; text-align: center; }
@@ -1897,23 +1931,34 @@ body:has(#gym-panel:not([hidden])) :is(#notice-pin, #action-btn, #action-menu) {
 .map-seoul { position: absolute; top: 8px; left: 8px; z-index: 1; min-height: 32px; padding: 0 12px; font-size: 13px; font-weight: 800; box-shadow: 0 2px 6px rgba(74, 63, 53, 0.2); }
 .map-seoul.on { background: #4a3f35; color: #fffaf0; }
 .map-soon { position: absolute; top: 48px; left: 50%; transform: translateX(-50%); z-index: 1; margin: 0; padding: 6px 14px; border-radius: 14px; background: rgba(74, 63, 53, 0.9); color: #fffaf0; font-size: 13px; font-weight: 700; white-space: nowrap; pointer-events: none; }
-/* A place picked from the search list: where it is, before going (map-view.js _peek). */
-.map-peek { position: absolute; left: 10px; right: calc(280px + 64px); bottom: 12px; z-index: 2; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 4px 10px; padding: 10px 10px 10px 12px; border-radius: 16px; background: #fffaf0; box-shadow: 0 4px 14px rgba(74, 63, 53, 0.3); max-width: 420px; }
+/* A place picked from the search list: where it is, before going, and each
+   way there with its time and cost like a maps app's route tabs (map-view.js _peek). */
+.map-peek { position: absolute; left: 10px; right: calc(280px + 10px); bottom: 12px; z-index: 2; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0 12px; padding: 14px 12px 0 14px; border-radius: 22px; overflow: hidden; background: linear-gradient(180deg, #e6f6e1, #d3eecd); border: 1px solid #bfe0b8; box-shadow: 0 10px 28px rgba(55, 84, 50, 0.22), 0 2px 6px rgba(55, 84, 50, 0.12); max-width: 460px; } /* green on top, yellow below (Yozi 2026-12-16) */
 .map-peek[hidden] { display: none; }
 .map-say { position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%); z-index: 5; margin: 0; background: var(--ink); color: var(--cream); padding: 10px 18px; border-radius: 22px; font-weight: 800; width: max-content; max-width: min(80%, 460px); text-align: center; pointer-events: none; }
 .map-say[hidden] { display: none; }
-.map-peek-icon { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-size: 19px; background: #ffe1db; }
-.map-peek-text { display: grid; min-width: 0; }
-.map-peek-text strong { font-size: 15px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.map-peek-text small { font-size: 13px; color: var(--ink-soft); font-weight: 700; }
-.map-peek-x { width: 32px; height: 32px; border-radius: 50%; background: #f3ecdc; color: var(--ink-soft); font-size: 14px; padding: 0; }
-.map-peek-btns { grid-column: 1 / -1; display: flex; gap: 8px; }
-.map-peek-btns button { flex: 1; min-height: 40px; border-radius: 12px; font: inherit; font-size: 14px; font-weight: 800; background: #fff; border: 2px solid #eadfcd; color: var(--ink); }
-.map-peek-btns .map-peek-go, .map-peek.taxi-first .map-peek-taxi { background: var(--accent); border-color: var(--accent); color: #fff; }
+.map-peek-icon { grid-row: 1 / 3; width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; font-size: 23px; background: #fff; box-shadow: 0 2px 6px rgba(55, 84, 50, 0.15); }
+.map-peek-text { grid-row: 1 / 3; display: grid; gap: 2px; min-width: 0; }
+.map-peek-text strong { font-size: 16px; font-weight: 900; color: #2f4a2c; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: -0.2px; }
+.map-peek-text small { font-size: 13px; color: #5d7658; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.map-peek-x { grid-column: 3; grid-row: 1; justify-self: end; width: 28px; height: 28px; border-radius: 50%; background: rgba(255, 255, 255, 0.7); color: #5d7658; font-size: 12px; padding: 0; box-shadow: none; }
+.map-peek-code { grid-column: 3; grid-row: 2; justify-self: end; align-self: end; font-size: 10px; font-weight: 700; color: #7f9a79; letter-spacing: 0.3px; } /* (a zone's code, our own shorthand: small, in the corner) */
+.map-peek-btns { grid-column: 1 / -1; display: flex; gap: 6px; margin: 12px -12px 0 -14px; padding: 12px 12px 12px 14px; background: linear-gradient(180deg, #fff6cf, #ffeaa6); border-top: 1px solid #ecd98d; }
+.map-peek-btns button { flex: 1 1 0; min-width: 0; min-height: 66px; padding: 6px 2px 7px; display: grid; justify-items: center; align-content: center; gap: 1px; border-radius: 14px; font: inherit; background: #fffdf5; border: 1.5px solid #efdc9a; color: var(--ink); box-shadow: 0 2px 0 #e9d382; transition: transform 0.1s; }
+.map-peek-btns button:active { transform: scale(0.96); }
+.map-peek-btns button[hidden] { display: none; }
+.map-peek-way { font-size: 19px; line-height: 1.1; }
+.map-peek-btns b { font-size: 14.5px; font-weight: 900; white-space: nowrap; letter-spacing: -0.3px; }
+.map-peek-btns small { font-size: 11.5px; font-weight: 700; color: #8a7a4a; white-space: nowrap; } /* (how long, then what it costs: core/trip-times.js) */
+.map-peek-btns .map-peek-go, .map-peek.taxi-first .map-peek-taxi { background: linear-gradient(180deg, #7ccb79, #4fa957); border-color: #3f8f47; box-shadow: 0 2px 0 #3f8f47; color: #fff; }
+.map-peek-btns .map-peek-go small, .map-peek.taxi-first .map-peek-taxi small { color: rgba(255, 255, 255, 0.92); }
 .map-peek.taxi-first .map-peek-taxi { order: -1; }
-.map-peek.taxi-first .map-peek-go { background: #fff; border-color: #eadfcd; color: var(--ink); }
+.map-peek.taxi-first .map-peek-go { background: #fffdf5; border-color: #efdc9a; box-shadow: 0 2px 0 #e9d382; color: var(--ink); }
+.map-peek.taxi-first .map-peek-go small { color: #8a7a4a; }
 @media (max-width: 700px) {
-  .map-peek { right: 64px; bottom: 62px; max-width: none; }
+  /* the card spans the map; ◎ moves up above it (map-view.js sets --peek-h) */
+  .map-peek { right: 10px; bottom: 62px; max-width: none; }
+  #map-panel.map-peeking:not(.map-sheet-open):not(.map-searching) .map-locate { bottom: calc(62px + var(--peek-h, 150px) + 10px); }
   .map-searching .map-peek, .map-sheet-open .map-peek { display: none; }
 }
 
@@ -2122,7 +2167,6 @@ html[lang='ar'] .gift-cards, html[lang='ar'] .gift-panel { direction: rtl; }
 
 /* Fishing journal: nine stamps per page, with a four-stamp finale. */
 .fish-book { background: #faf4e8; color: #4c3b32; padding: 16px; border: 1px solid #dfcfb8; box-shadow: inset 5px 0 #eadcc8; }
-.fish-book-title { display: block; font-size: 22px; margin: 5px 0; }
 .fish-book .stamp-head { color: #654d40; }
 .fish-book .stamp-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); max-height: none; overflow: visible; gap: 8px; }
 .fish-book .fish-special-page { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -2140,6 +2184,41 @@ html[lang='ar'] .gift-cards, html[lang='ar'] .gift-panel { direction: rtl; }
 .fish-book-detail p { margin: 4px 0; }
 @media (max-width: 380px) { .fish-book { padding: 10px; } .fish-book .stamp-grid { gap: 5px; } .fish-book .fish-stamp-fish { font-size: 26px; } }
 @media (prefers-reduced-motion: reduce) { .fish-cell.fresh .fish-stamp { animation: none; } }
+/* The fish book in Han River blues (Yozi 2026-12-16: "add blue to make it
+   pretty"): a water-blue page, white cards with a blue edge, blue-ink stamps.
+   One title with the count beside it. */
+.fish-book { background: transparent; color: #1f3f63; border: 1px solid #bcd9ef; box-shadow: inset 5px 0 #cfe5f6; }
+.fish-book .stamp-head { color: #1f3f63; gap: 8px; }
+.fish-book-title { display: flex; align-items: center; gap: 10px; margin: 0; padding-right: 44px; }
+.fish-book-title strong { font-size: 20px; }
+.fish-book-count { margin-left: auto; padding: 2px 10px; border-radius: 999px; background: #2f74c0; color: #fff; font-size: 13px; white-space: nowrap; }
+.fish-book .stamp-bar { background: #d3e6f5; }
+.fish-book .stamp-bar i { background: linear-gradient(90deg, #4aa3e8, #2f74c0); }
+.fish-book .fish-cell { background: #fff; color: #2b4a6b; border-color: #c9e0f2; }
+.fish-book .fish-cell:hover { background: #eaf4fc; }
+.fish-book .fish-cell:focus-visible { outline-color: #2f74c0; }
+.fish-book .fish-stamp { --ink: #2f6fb6; background: radial-gradient(circle, rgba(47, 111, 182, 0.05), rgba(47, 111, 182, 0.13)); }
+.fish-book .fish-stamp.empty { border-color: #b7d2ea; color: #7f9bb8; background: none; }
+.fish-book .fish-cell.empty .fish-stars { color: #a9bfd4; }
+.fish-book .fish-book-nav .chip { background: #fff; border-color: #2f74c0; color: #1f4f86; }
+.fish-book-detail { border-top-color: #b7d2ea; }
+.fish-book-detail strong { color: #1f4f86; }
+/* The books in the 📒 notebook (fish book, stamps, food dex, recipes, farm
+   journal) fill the screen like the bag, nothing of the street behind on a
+   phone, and the view behind stands still (game/screen-covered.js SHEETS)
+   (Yozi 2026-12-16). */
+:is(#fishbook-panel, #stamp-panel, #dex-panel, #recipe-panel, #farmlog-panel, #escbook-panel) {
+  position: fixed; top: max(12px, env(safe-area-inset-top)); bottom: max(12px, env(safe-area-inset-bottom));
+  left: 50%; transform: translateX(-50%); width: min(520px, calc(100vw - 24px)); max-height: none; z-index: 30;
+  align-content: start; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain;
+  box-shadow: 0 0 0 100vmax rgba(20, 22, 30, 0.5), var(--shadow);
+}
+#fishbook-panel { background: linear-gradient(180deg, #d9ecfa, #eef6fc 220px); padding: 12px; }
+#farmlog-panel .farm-log-grid { max-height: none; overflow: visible; } /* (the whole page scrolls now) */
+#fishbook-panel > .fish-book { border: 0; box-shadow: none; padding: 6px 4px 4px; }
+@media (max-width: 600px) {
+  :is(#fishbook-panel, #stamp-panel, #dex-panel, #recipe-panel, #farmlog-panel, #escbook-panel) { top: 0; bottom: 0; left: 0; right: 0; transform: none; width: auto; border: 0; border-radius: 0; padding-top: calc(16px + env(safe-area-inset-top)); padding-bottom: max(16px, env(safe-area-inset-bottom)); box-shadow: none; }
+}
 
 /* A ★3–★5 catch over the angler's head (everyone nearby sees it). */
 .bubble.trophy { font-size: 14px; padding: 6px 12px 8px; border-radius: 18px; background: linear-gradient(#fffdf2, #ffe9a8); box-shadow: 0 0 0 2px #ffd166, 0 0 24px 6px rgba(255, 209, 102, .75); animation: trophy-in .6s cubic-bezier(.2, 1.6, .4, 1) both, trophy-glow 1.2s ease-in-out .6s infinite; }
@@ -2404,9 +2483,9 @@ html:is(:lang(ja), :lang(zh)) :is(h1, h2, .wallet-title, .primary, .daily-sub st
   /* The words stay for screen readers only. */
   .tools .tool small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .tools .tool[aria-pressed='true'] { background: var(--mint); }
-  /* iPhones upright: the 👣 / 🟢 count and the 📅 check-in sit in the bottom
-     left, under the joystick (Yozi 2026-12-10), out of the crowded top line
-     (screen-layout.js moves them). */
+  /* iPhones upright: the 👣 / 🟢 count sits in the bottom left, under the
+     joystick (Yozi 2026-12-10); the 📅 check-in joins it only while a very
+     long wallet leaves it no room beside the coins (screen-layout.js). */
   .corner-stats {
     position: absolute; z-index: 4; display: flex; gap: 6px; align-items: center;
     left: max(14px, env(safe-area-inset-left, 0px)); bottom: max(6px, env(safe-area-inset-bottom, 0px));
