@@ -93,16 +93,16 @@ export const WEARABLES = {
   'outfit-trench-beige': item('🧥', 30, { model: 'trench-beige' }, { model: 'basic' }, WEAR_DESC.timed, { en: 'Beige trench coat', ko: '베이지 트렌치코트', ja: 'ベージュのトレンチコート', zh: '米色风衣' }, { outfit: 'trench-beige', secs: TIMED_SECS }),
   'outfit-trench-brown': item('🧥', 30, { model: 'trench-brown' }, { model: 'basic' }, WEAR_DESC.timed, { en: 'Brown trench coat', ko: '브라운 트렌치코트', ja: 'ブラウンのトレンチコート', zh: '棕色风衣' }, { outfit: 'trench-brown', secs: TIMED_SECS }),
   'outfit-trench-navy': item('🧥', 30, { model: 'trench-navy' }, { model: 'basic' }, WEAR_DESC.timed, { en: 'Navy trench coat', ko: '네이비 트렌치코트', ja: 'ネイビーのトレンチコート', zh: '藏青色风衣' }, { outfit: 'trench-navy', secs: TIMED_SECS }),
-  // The winter pop-up (Pop-up A, Seongsu, Yozi 2026-12-18): cropped and long
-  // shearling (무스탕) in four colours, limited-time like the trench coats.
-  'outfit-mustang-crop-black': item('🧥', 50, { model: 'mustang-crop-black' }, { model: 'basic' }, WEAR_DESC.timed, { en: 'Black cropped shearling jacket', ko: '블랙 크롭 무스탕', ja: 'ブラックのショートムートンジャケット', zh: '黑色短款羊羔毛皮夹克' }, { outfit: 'mustang-crop-black', secs: TIMED_SECS }),
-  'outfit-mustang-crop-beige': item('🧥', 50, { model: 'mustang-crop-beige' }, { model: 'basic' }, WEAR_DESC.timed, { en: 'Beige cropped shearling jacket', ko: '베이지 크롭 무스탕', ja: 'ベージュのショートムートンジャケット', zh: '米色短款羊羔毛皮夹克' }, { outfit: 'mustang-crop-beige', secs: TIMED_SECS }),
-  'outfit-mustang-crop-brown': item('🧥', 50, { model: 'mustang-crop-brown' }, { model: 'basic' }, WEAR_DESC.timed, { en: 'Dark brown cropped shearling jacket', ko: '진갈색 크롭 무스탕', ja: 'ダークブラウンのショートムートンジャケット', zh: '深棕色短款羊羔毛皮夹克' }, { outfit: 'mustang-crop-brown', secs: TIMED_SECS }),
-  'outfit-mustang-crop-gray': item('🧥', 50, { model: 'mustang-crop-gray' }, { model: 'basic' }, WEAR_DESC.timed, { en: 'Grey cropped shearling jacket', ko: '회색 크롭 무스탕', ja: 'グレーのショートムートンジャケット', zh: '灰色短款羊羔毛皮夹克' }, { outfit: 'mustang-crop-gray', secs: TIMED_SECS }),
-  'outfit-mustang-long-black': item('🧥', 60, { model: 'mustang-long-black' }, { model: 'basic' }, WEAR_DESC.timed, { en: 'Black long shearling coat', ko: '블랙 롱 무스탕', ja: 'ブラックのロングムートンコート', zh: '黑色长款羊羔毛大衣' }, { outfit: 'mustang-long-black', secs: TIMED_SECS }),
-  'outfit-mustang-long-beige': item('🧥', 60, { model: 'mustang-long-beige' }, { model: 'basic' }, WEAR_DESC.timed, { en: 'Beige long shearling coat', ko: '베이지 롱 무스탕', ja: 'ベージュのロングムートンコート', zh: '米色长款羊羔毛大衣' }, { outfit: 'mustang-long-beige', secs: TIMED_SECS }),
-  'outfit-mustang-long-brown': item('🧥', 60, { model: 'mustang-long-brown' }, { model: 'basic' }, WEAR_DESC.timed, { en: 'Dark brown long shearling coat', ko: '진갈색 롱 무스탕', ja: 'ダークブラウンのロングムートンコート', zh: '深棕色长款羊羔毛大衣' }, { outfit: 'mustang-long-brown', secs: TIMED_SECS }),
-  'outfit-mustang-long-gray': item('🧥', 60, { model: 'mustang-long-gray' }, { model: 'basic' }, WEAR_DESC.timed, { en: 'Grey long shearling coat', ko: '회색 롱 무스탕', ja: 'グレーのロングムートンコート', zh: '灰色长款羊羔毛大衣' }, { outfit: 'mustang-long-gray', secs: TIMED_SECS }),
+  // Tracer (트레이서, Seongsu, Yozi 2026-12-18): cropped and long shearling
+  // (무스탕) in four colours, made with more care and priced high on purpose.
+  'outfit-mustang-crop-black': item('🧥', 250, { model: 'mustang-crop-black' }, { model: 'basic' }, WEAR_DESC.clothes, { en: 'Black cropped shearling jacket', ko: '블랙 크롭 무스탕', ja: 'ブラックのショートムートンジャケット', zh: '黑色短款羊羔毛皮夹克' }, { outfit: 'mustang-crop-black' }),
+  'outfit-mustang-crop-beige': item('🧥', 250, { model: 'mustang-crop-beige' }, { model: 'basic' }, WEAR_DESC.clothes, { en: 'Beige cropped shearling jacket', ko: '베이지 크롭 무스탕', ja: 'ベージュのショートムートンジャケット', zh: '米色短款羊羔毛皮夹克' }, { outfit: 'mustang-crop-beige' }),
+  'outfit-mustang-crop-brown': item('🧥', 250, { model: 'mustang-crop-brown' }, { model: 'basic' }, WEAR_DESC.clothes, { en: 'Dark brown cropped shearling jacket', ko: '진갈색 크롭 무스탕', ja: 'ダークブラウンのショートムートンジャケット', zh: '深棕色短款羊羔毛皮夹克' }, { outfit: 'mustang-crop-brown' }),
+  'outfit-mustang-crop-gray': item('🧥', 250, { model: 'mustang-crop-gray' }, { model: 'basic' }, WEAR_DESC.clothes, { en: 'Grey cropped shearling jacket', ko: '회색 크롭 무스탕', ja: 'グレーのショートムートンジャケット', zh: '灰色短款羊羔毛皮夹克' }, { outfit: 'mustang-crop-gray' }),
+  'outfit-mustang-long-black': item('🧥', 350, { model: 'mustang-long-black' }, { model: 'basic' }, WEAR_DESC.clothes, { en: 'Black long shearling coat', ko: '블랙 롱 무스탕', ja: 'ブラックのロングムートンコート', zh: '黑色长款羊羔毛大衣' }, { outfit: 'mustang-long-black' }),
+  'outfit-mustang-long-beige': item('🧥', 350, { model: 'mustang-long-beige' }, { model: 'basic' }, WEAR_DESC.clothes, { en: 'Beige long shearling coat', ko: '베이지 롱 무스탕', ja: 'ベージュのロングムートンコート', zh: '米色长款羊羔毛大衣' }, { outfit: 'mustang-long-beige' }),
+  'outfit-mustang-long-brown': item('🧥', 350, { model: 'mustang-long-brown' }, { model: 'basic' }, WEAR_DESC.clothes, { en: 'Dark brown long shearling coat', ko: '진갈색 롱 무스탕', ja: 'ダークブラウンのロングムートンコート', zh: '深棕色长款羊羔毛大衣' }, { outfit: 'mustang-long-brown' }),
+  'outfit-mustang-long-gray': item('🧥', 350, { model: 'mustang-long-gray' }, { model: 'basic' }, WEAR_DESC.clothes, { en: 'Grey long shearling coat', ko: '회색 롱 무스탕', ja: 'グレーのロングムートンコート', zh: '灰色长款羊羔毛大衣' }, { outfit: 'mustang-long-gray' }),
   // Trousers (a colour of look.pants).
   'pants-indigo': item('👖', 40, pants('indigo'), null, WEAR_DESC.swap, { en: 'Indigo jeans', ko: '인디고 청바지', ja: 'インディゴジーンズ', zh: '靛蓝牛仔裤' }),
   'pants-lightwash': item('👖', 40, pants('lightwash'), null, WEAR_DESC.swap, { en: 'Light-wash jeans', ko: '연청바지', ja: 'ライトウォッシュジーンズ', zh: '浅色牛仔裤' }),
@@ -124,9 +124,13 @@ export const WEARABLES = {
   'shoes-brown': item('👞', 60, { shoes: 'brown' }, { shoes: null }, WEAR_DESC.shoes, { en: 'Brown leather loafers', ko: '브라운 가죽 로퍼', ja: 'ブラウンの革ローファー', zh: '棕色皮质乐福鞋' }),
   'shoes-tan': item('👞', 60, { shoes: 'tan' }, { shoes: null }, WEAR_DESC.shoes, { en: 'Tan leather loafers', ko: '탄 가죽 로퍼', ja: 'タンの革ローファー', zh: '浅棕色皮质乐福鞋' }),
   'shoes-burgundy': item('👞', 60, { shoes: 'burgundy' }, { shoes: null }, WEAR_DESC.shoes, { en: 'Burgundy leather shoes', ko: '버건디 가죽 구두', ja: 'バーガンディの革靴', zh: '酒红色皮鞋' }),
-  // The winter pop-up's sheepskin boots (어그 부츠): limited-time.
-  'shoes-ugg-beige': item('👢', 40, { shoes: 'ugg-beige' }, { shoes: null }, WEAR_DESC.timed, { en: 'Beige sheepskin boots', ko: '베이지 어그 부츠', ja: 'ベージュのムートンブーツ', zh: '米色雪地靴' }, { secs: TIMED_SECS }),
-  'shoes-ugg-gray': item('👢', 40, { shoes: 'ugg-gray' }, { shoes: null }, WEAR_DESC.timed, { en: 'Grey sheepskin boots', ko: '회색 어그 부츠', ja: 'グレーのムートンブーツ', zh: '灰色雪地靴' }, { secs: TIMED_SECS }),
+  // Wool & Boots (울앤부츠, Seongsu, Yozi 2026-12-18): boa fleece zip jackets
+  // sold with the sheepskin boots.
+  'outfit-fleece-ivory': item('🐑', 120, { model: 'fleece-ivory' }, { model: 'basic' }, WEAR_DESC.clothes, { en: 'Ivory boa fleece jacket', ko: '아이보리 양털 후리스', ja: 'アイボリーのボアフリース', zh: '象牙白羊羔绒外套' }, { outfit: 'fleece-ivory' }),
+  'outfit-fleece-mocha': item('🐑', 120, { model: 'fleece-mocha' }, { model: 'basic' }, WEAR_DESC.clothes, { en: 'Mocha boa fleece jacket', ko: '모카 양털 후리스', ja: 'モカのボアフリース', zh: '摩卡色羊羔绒外套' }, { outfit: 'fleece-mocha' }),
+  // Its sheepskin boots (어그 부츠).
+  'shoes-ugg-beige': item('👢', 150, { shoes: 'ugg-beige' }, { shoes: null }, WEAR_DESC.shoes, { en: 'Beige sheepskin boots', ko: '베이지 어그 부츠', ja: 'ベージュのムートンブーツ', zh: '米色雪地靴' }),
+  'shoes-ugg-gray': item('👢', 150, { shoes: 'ugg-gray' }, { shoes: null }, WEAR_DESC.shoes, { en: 'Grey sheepskin boots', ko: '회색 어그 부츠', ja: 'グレーのムートンブーツ', zh: '灰色雪地靴' }),
   // Accessories: one per slot (data/appearance.js ACCESSORIES).
   // Modu Ballpark's team shop: each team's jersey, cap and cheer towel.
   ...Object.fromEntries(TEAM_LIST.flatMap((t) => {

@@ -43,19 +43,23 @@ const OVERCOAT = { outfit: { hem: 0.6, coat: 0.2, sleeve: 0.84, cuff: 'top', pan
 // Its cloth draws darker and stronger than a hat, so the colours are lighter
 // and greyer than the caps' (data/appearance.js) to look the same (Yozi).
 const TRENCH = { outfit: { hem: 0.6, coat: 0.2, sleeve: 0.84, cuff: 'top', panel: 'accent', collar: 'top', lapel: 'accent3', belt: 'accent2', buttons: { role: 'stitch', n: 3, x: 0.07, top: 0.84, gap: 0.12, double: true }, bulk: 0.018 }, colors: { accent: 0xf4f1ea } };
-// Shearling jackets (무스탕, the winter pop-up, Yozi 2026-12-18): suede
+// Shearling jackets (무스탕, Tracer in Seongsu, Yozi 2026-12-18): suede
 // with fleece (fur) on a wide collar, down the open front, round the cuffs
 // and the hem, over a knit (panel). Cropped to the waist, or long to the
-// knees. Four colours each (Yozi's choice, an exception to two per shape);
+// knees, the long one with a tie belt and fleece-edged pockets. Four colours each (Yozi's choice, an exception to two per shape);
 // like the trench coats the suede draws darker, so the colours are lighter.
 const MUSTANG_CROP = { outfit: { hem: 0.68, sleeve: 0.84, cuff: 'accent', rib: 'accent', panel: 'accent2', fur: 'accent', bulk: 0.03 } };
-const MUSTANG_LONG = { outfit: { hem: 0.6, coat: 0.2, sleeve: 0.84, cuff: 'accent', panel: 'accent2', fur: 'accent', bulk: 0.03 } };
+const MUSTANG_LONG = { outfit: { hem: 0.6, coat: 0.2, sleeve: 0.84, cuff: 'accent', panel: 'accent2', fur: 'accent', belt: 'accent3', bulk: 0.03 } };
 const MUSTANG_COLORS = {
   black: { top: 0x2b2b31, accent: 0xefe4cf, accent2: 0xf4f1ea },
   beige: { top: 0xdcc29e, accent: 0xf6eedf, accent2: 0x2b2b31 },
   brown: { top: 0x82573d, accent: 0xefe4cf, accent2: 0xf4f1ea },
   gray: { top: 0xa3a3a8, accent: 0xe8e6e1, accent2: 0x2b2b31 },
 };
+// Boa fleece zip jacket (양털 후리스, Yozi 2026-12-18): soft ridged boa
+// fleece (boa), a stand collar, a zip, binding at the cuffs and hem and a
+// smooth chest pocket with a flap (patch) in the trim colour (accent).
+const BOA_FLEECE = { outfit: { hem: 0.56, sleeve: 0.84, cuff: 'accent', rib: 'accent', collar: 'top', zip: 'accent', patch: 'accent', boa: true, bulk: 0.035 } };
 const mustangs = (cut) => Object.fromEntries(Object.entries(MUSTANG_COLORS).map(([c, colors]) => [`mustang-${cut}-${c}`, colors]));
 // A varsity jacket (과잠): wool body, sleeves in another colour (accent2),
 // ribbed collar, cuffs and snap placket (accent).
@@ -224,6 +228,10 @@ export default {
     }),
     ...variants('rogue', '🧥', MUSTANG_CROP, mustangs('crop')),
     ...variants('rogue', '🧥', MUSTANG_LONG, mustangs('long')),
+    ...variants('rogue', '🐑', BOA_FLEECE, {
+      'fleece-ivory': { top: 0xf1ebdd, accent: 0x6b4a32 },
+      'fleece-mocha': { top: 0xc29f80, accent: 0xf1ebdd },
+    }),
     ...variants('rogue', '🧥', VARSITY, {
       'varsity-navy': { top: 0x44589a, accent: 0xf3ecdc, accent2: 0xf3ecdc },
       'varsity-black': { top: 0x22222a, accent: 0xf4f1ea, accent2: 0xf4f1ea },

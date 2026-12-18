@@ -58,7 +58,7 @@ export const PALETTES = {
   shoes: {
     white: 0xffffff, black: 0x2b2b31, pink: 0xff9bb3, sky: 0x86b8f0, butter: 0xffd36e,
     red: 0xe0402f, lime: 0xb5e04a, brown: 0x6b4a2f, tan: 0xc49a6c, burgundy: 0x7a2a3a,
-    // Sheepskin boots (어그 부츠) from the winter pop-up (BOOTS below).
+    // Sheepskin boots (어그 부츠) from Tracer (BOOTS below).
     'ugg-beige': 0xe6c99c, 'ugg-gray': 0xc2beb6,
   },
   hair: {
