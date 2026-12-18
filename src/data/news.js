@@ -8,19 +8,6 @@
 // in src/data/news-next/ (see the README there), and
 // `node scripts/news-gather.mjs` later moves the queue here in one news PR.
 export const NEWS = [
-  { d: '2026-12-19', e: '👋', t: {
-    en: "A simpler emote wheel: 👋 😠 🤷 👏 😢 📸. High fives stay: stand next to someone",
-    ko: "감정 표현이 간단해졌어요: 👋 😠 🤷 👏 😢 📸. 하이파이브는 그대로, 사람 옆에 서면 돼요",
-    ja: "エモートがシンプルに：👋 😠 🤷 👏 😢 📸。ハイタッチはそのまま、人の隣に立てばOK",
-    zh: "表情动作更简洁了：👋 😠 🤷 👏 😢 📸。击掌照旧，站到别人旁边就行",
-    es: "Gestos más simples: 👋 😠 🤷 👏 😢 📸. Chocar los cinco sigue: ponte al lado de alguien",
-    fr: "Des émotes plus simples : 👋 😠 🤷 👏 😢 📸. Le check reste : mettez-vous à côté de quelqu'un",
-    id: "Emote lebih simpel: 👋 😠 🤷 👏 😢 📸. Tos tetap ada: berdiri di samping seseorang",
-    th: "อีโมตเรียบง่ายขึ้น: 👋 😠 🤷 👏 😢 📸 ไฮไฟว์ยังอยู่ แค่ยืนข้างใครสักคน",
-    vi: "Biểu cảm gọn hơn: 👋 😠 🤷 👏 😢 📸. Đập tay vẫn còn: đứng cạnh ai đó",
-    pt: "Emotes mais simples: 👋 😠 🤷 👏 😢 📸. O high five continua: fique ao lado de alguém",
-    ar: "تعبيرات أبسط: 👋 😠 🤷 👏 😢 📸. التصفيق باليد باقٍ: قف بجانب أحدهم",
-  } },
   { d: '2026-12-17', e: '⭐', t: {
     en: "Traveler levels: games, jobs, fishing and more raise your Lv to 200. Tap someone to see their profile card",
     ko: "여행자 레벨: 놀이·알바·낚시 등으로 Lv 200까지, 조선 벼슬도 올라요. 다른 사람을 누르면 프로필 카드",
@@ -163,5 +150,18 @@ export const NEWS = [
     vi: "Phòng thoát hiểm Seongsu: 9:40, 10 giờ mở cửa mà BORI vàng biến mất! Dễ, 20 phút, 1–4 người",
     pt: "Sala de escape em Seongsu: 9h40, abre às 10 e a BORI dourada sumiu! Fácil, 20 min, de 1 a 4",
     ar: "غرفة هروب سونغسو: الساعة 9:40 والافتتاح في 10 وBORI الذهبي اختفى! سهلة، 20 دقيقة، من 1 إلى 4",
+  } },
+  { d: '2026-12-12', e: '🗝️', t: {
+    en: "Two new escape rooms: the last concert in Hongdae and the night before the auction in Gangnam",
+    ko: "새 방탈출 2곳: 홍대 마지막 공연, 강남 경매 전날 밤",
+    ja: "新しい脱出ゲーム2つ：弘大「最後のライブ」と江南「オークション前夜」",
+    zh: "两间新密室：弘大“最后的演出”和江南“拍卖前夜”",
+    es: "Dos salas de escape nuevas: el último concierto en Hongdae y la víspera de la subasta en Gangnam",
+    fr: "Deux nouveaux escape games : le dernier concert à Hongdae et la veille des enchères à Gangnam",
+    id: "Dua escape room baru: konser terakhir di Hongdae dan malam sebelum lelang di Gangnam",
+    th: "ห้องหนีใหม่ 2 ห้อง: คอนเสิร์ตสุดท้ายที่ฮงแด และคืนก่อนประมูลที่กังนัม",
+    vi: "Hai phòng thoát hiểm mới: buổi diễn cuối ở Hongdae và đêm trước phiên đấu giá ở Gangnam",
+    pt: "Duas salas de escape novas: o último show em Hongdae e a véspera do leilão em Gangnam",
+    ar: "غرفتا هروب جديدتان: الحفل الأخير في هونغداي وليلة ما قبل المزاد في غانغنام",
   } },
 ];
