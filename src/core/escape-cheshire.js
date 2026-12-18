@@ -9,7 +9,7 @@
 // is made by one function and put down twice, so what is done to it with a
 // big body is there for the small one.
 //
-// The cat is our own: a Korean street tabby. It loses its stripes and its
+// The cat is our own: a Korean street tabby in celadon green. It loses its stripes and its
 // tail to the places it holds open, and gets them back one by one.
 import * as THREE from 'three';
 import { Batch } from './cathedral-hall.js';
@@ -87,7 +87,7 @@ function makeCat() {
   root.add(tilt);
   const mats = {};
   const m = (color, basic) => (mats[color] ||= new (basic ? THREE.MeshBasicMaterial : THREE.MeshLambertMaterial)({ color, transparent: true }));
-  const fur = '#a0958a', dark = '#4b443d', cream = '#f2e8d8';
+  const fur = '#86b594', dark = '#2f5a48', cream = '#eef0dc'; // (celadon green)
   const put = (geo, color, x, y, z, parent = tilt, o = {}) => {
     const q = new THREE.Mesh(geo, m(color, o.basic));
     q.position.set(x, y, z);
