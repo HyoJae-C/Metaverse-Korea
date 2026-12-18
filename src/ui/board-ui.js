@@ -2,6 +2,7 @@
 // delete your own. One panel serves both boards.
 
 import { L, fmt } from './pocha-ui.js';
+import { t } from '../core/i18n.js';
 import { cleanBody, MAX_LINES, MAX_CHARS, DAILY_POSTS } from '../core/board.js';
 
 export const BOARD_TEXT = {
@@ -121,8 +122,18 @@ export class BoardUI {
           else this.show(this.board);
         };
         head.append(d);
+      } else if (this.board === 'free' && st.report) {
+        // 🚩 Report someone else's post (supabase/142_report_posts.sql):
+        // a first tap asks in the card, a second one sends.
+        const r = el('button', 'chip board-del board-report', '🚩');
+        r.type = 'button';
+        r.title = t('report.btn');
+        r.setAttribute('aria-label', t('report.btn'));
+        r.onclick = () => { this.asking = this.asking === p.id ? null : p.id; this.render(); };
+        head.append(r);
       }
       card.append(head, el('p', 'board-body', p.body));
+      if (this.asking === p.id) card.append(this._reportAsk(p));
       if (p.reply) {
         const r = el('div', 'board-reply');
         r.append(el('b', '', '🛡️ ' + L(BOARD_TEXT.reply)), el('small', '', p.replied_at ? ' · ' + ago(p.replied_at) : ''), el('p', 'board-body', p.reply));
@@ -132,6 +143,25 @@ export class BoardUI {
     }
     parts.push(list);
     this.root.replaceChildren(...parts);
+  }
+
+  // "Report this post?" with Report and Back, inside the post's card.
+  _reportAsk(p) {
+    const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+    const box = el('div', 'board-ask');
+    const go = el('button', 'chip report-go', '🚩 ' + t('report.btn'));
+    const back = el('button', 'chip', t('report.back'));
+    go.type = back.type = 'button';
+    back.onclick = () => { this.asking = null; this.render(); };
+    go.onclick = async () => {
+      go.disabled = true;
+      const r = await this.store().report(p.id);
+      this.asking = null;
+      this.toast(t(r === 'ok' ? 'report.done' : r === 'rate' ? 'report.rate' : r === 'missing' ? 'report.missing' : r === 'invalid' ? 'report.done' : 'report.network'));
+      this.render();
+    };
+    box.append(el('p', 'fine', t('report.postAsk')), go, back);
+    return box;
   }
 
   async _post(text) {

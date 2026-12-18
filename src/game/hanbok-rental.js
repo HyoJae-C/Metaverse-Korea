@@ -7,6 +7,7 @@ import { RENT_HOURS, hanbokById } from '../data/hanbok.js';
 import { checkRental, endRental, formatLeft, isRenting, loadRental, saveRental, startRental, timeLeft } from '../core/hanbok-rental.js';
 import { onLanguageChange, t } from '../core/i18n.js';
 import { saveLook } from '../core/look-editor.js';
+import { did } from '../core/did.js';
 
 export function createHanbokRental(game) {
   const { $, refreshWallet, setLook, shop } = game;
@@ -32,6 +33,7 @@ export function createHanbokRental(game) {
       game.myLook = r.look;
       rental = r.rental;
       shop.toast(fmt(L(RENT_TEXT.rented), { h: RENT_HOURS }));
+      did('hanbok');
     }
     $('revert-look').hidden = true;
     saveRental(rental);

@@ -92,7 +92,7 @@ export function itemSoon(store, product) {
 // Money is won: a thing costs its price tag (at least ₩100).
 export const coinsFor = (krw) => Math.max(100, Math.round(Number(krw) || 0));
 const MODEL_ICON = { samgak: '🍙', milk: '🍌', umbrella: '☂️', 'pet:dog': '🐶', 'pet:bird': '🦜', 'pet:cat': '🐱', 'pet:chinchilla': '🐭', 'pet:guineapig': '🐹',
-  tee: '👕', jeans: '👖', sneaker: '👟', bottle: '🧴', jar: '🫙', lipstick: '💄', cap: '🧢',
+  tee: '👕', jeans: '👖', sneaker: '👟', boot: '👢', bottle: '🧴', jar: '🫙', lipstick: '💄', cap: '🧢',
   hat: '👒', tote: '👜', plush: '🧸', notebook: '📓', pen: '🖊️', candle: '🕯️', bread: '🥐',
   cup: '🥤', scarf: '🧣', bowl: '🍲', roll: '🍙', glasses: '👓', sunglasses: '🕶️', earrings: '💎',
   backpack: '🎒', ears: '🐱', paws: '🐾', beanie: '🧶', beret: '🎨', newsboy: '🧢', flatcap: '🧢', ribbon: '🎀', skirt: '👗', skewer: '🍢', icecream: '🍦', churro: '🥖', hotdog: '🌭', bungeoppang: '🐟', ramyeon: '🍜', egg: '🥚', picnicmat: '🧺', frisbee: '🥏',

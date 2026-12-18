@@ -8,10 +8,11 @@ import { dayKey } from '../core/daily.js';
 import { showBubble } from '../core/players.js';
 import { L } from '../ui/pocha-ui.js';
 import { BUSK_TEXT } from '../i18n/game-text.js';
+import { did } from '../core/did.js';
 
 export function createBuskingPlay(game) {
   const { busking, $, STALE } = game;
-  let buskMusic = null; // { wasOn, track } while inside a busking zone
+  let buskMusic = null; // { track } while inside a busking zone
 
   function startBusking(s) {
     busking.start(s);
@@ -21,6 +22,7 @@ export function createBuskingPlay(game) {
     game.me.root.rotation.y = FACE_AUDIENCE; // face the crowd on the bank
     showBubble(game.myLabel, $('labels'), '🎤🎶', 3000);
     game.shop.toast(L(BUSK_TEXT.begin));
+    did('busk');
     game.action = STALE;
   }
   function stopBusking() {
@@ -36,23 +38,21 @@ export function createBuskingPlay(game) {
     game.sfx.pop?.();
     game.shop.toast(L(BUSK_TEXT.tip));
   }
-  // The busking song plays while you're in the zone (and the usual music after).
+  // The busking song plays while you're in the zone (and the usual music after),
+  // when music is on.
   function updateBuskMusic(p) {
     const { music } = game;
     const z = game.mode === 'street' ? busking.zoneAt(p.x, p.z) : null;
     if (z === busking.inside) return;
     busking.inside = z;
     if (z) {
-      buskMusic = { wasOn: music.on, track: music.track.id === 'busking' ? 'lofi' : music.track.id };
-      music.setTrack('busking');
-      if (!music.on) music.setOn(true).then(game.applyMusicBtn);
+      buskMusic = { track: music.track.id === 'busking' ? 'lofi' : music.track.id };
+      music.setTrack('busking'); // (heard only with music on)
+      game.musicOffNote?.('busking', () => busking.inside === z);
     } else if (buskMusic) {
-      const { wasOn, track } = buskMusic;
+      const { track } = buskMusic;
       buskMusic = null;
       if (music.track.id === 'busking') music.setTrack(track);
-      const cafe = game.musicCafe;
-      if (cafe.cafeMusic) cafe.cafeMusic.wasOn = wasOn; // walked straight into a music café or bar
-      else if (!wasOn && music.on) music.setOn(false).then(game.applyMusicBtn);
     }
   }
   const buskerAct = (s) => ({ key: 'busker', label: '👋 ' + L(BUSK_TEXT.hi), run: () => busking.greet(s) });

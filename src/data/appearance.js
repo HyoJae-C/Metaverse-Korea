@@ -58,6 +58,8 @@ export const PALETTES = {
   shoes: {
     white: 0xffffff, black: 0x2b2b31, pink: 0xff9bb3, sky: 0x86b8f0, butter: 0xffd36e,
     red: 0xe0402f, lime: 0xb5e04a, brown: 0x6b4a2f, tan: 0xc49a6c, burgundy: 0x7a2a3a,
+    // Sheepskin boots (어그 부츠) from Tracer (BOOTS below).
+    'ugg-beige': 0xe6c99c, 'ugg-gray': 0xc2beb6,
   },
   hair: {
     black: 0x1f1b1a, espresso: 0x3a2a22, chestnut: 0x7a4a2e, caramel: 0xc98b4f,
@@ -292,6 +294,7 @@ export const shapeOf = (a) => a?.shape || a?.id || null;
 // are jeans) and which shoe colours are leather loafers, not sneakers.
 export const PANTS_CUT = { navy: 'slacks', charcoal: 'slacks', cocoa: 'slacks', sand: 'wide', cream: 'wide', olive: 'cargo' };
 export const LOAFERS = new Set(['brown', 'tan', 'burgundy']);
+export const BOOTS = new Set(['ugg-beige', 'ugg-gray']); // sheepskin boots: the trousers tuck in (slim)
 
 export const DEFAULT_LOOK = {
   model: MODELS[0],

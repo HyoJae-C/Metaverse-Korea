@@ -904,6 +904,21 @@
         "zh": "彰义门路"
       },
       "cw": 1
+    },
+    {
+      "k": "walk",
+      "w": 3,
+      "p": [
+        [-261.7, 12],
+        [-261.7, -74.2]
+      ],
+      "ar": 1,
+      "n": {
+        "ko": "활터길",
+        "en": "Hwalteo-gil"
+      },
+      "approx": 1,
+      "why": "made up: the way up to the range"
     }
   ],
   "buildings": [
@@ -4608,6 +4623,16 @@
       "trees": true,
       "cw": 1,
       "why": "Cheong Wa Dae's grounds behind and beside the main hall: woods (what stands there is not drawn)"
+    },
+    {
+      "k": "grass",
+      "p": [
+        [-264.2, -118.45],
+        [-248.7, -118.45],
+        [-248.7, -68.10000000000001],
+        [-264.2, -68.10000000000001]
+      ],
+      "ar": 1
     }
   ],
   "blockers": [
@@ -10386,6 +10411,18 @@
         "zh": "青瓦台 舍廊房"
       },
       "cw": 1
+    },
+    {
+      "kind": "landmark",
+      "x": -258.2,
+      "z": -96.8,
+      "name": {
+        "ko": "모두 활터",
+        "en": "Modu Archery Range",
+        "ja": "モドゥ弓道場",
+        "zh": "模度射箭场"
+      },
+      "ar": 1
     }
   ],
   "landmarks": [
@@ -12032,6 +12069,22 @@
         "ja": "大統領が働く場所です。2022年から一般公開されていましたが、2025年12月に大統領室が戻り、今は保安施設のため中には入れません。正門の前から本館と北岳山を眺めてください。",
         "zh": "这里是总统办公的地方。2022年起曾向市民开放，2025年12月总统办公室迁回后，现在是安保设施，不能入内。请在正门前欣赏本馆和北岳山。"
       }
+    },
+    {
+      "type": "archery",
+      "x": -258.2,
+      "z": -75.2,
+      "ry": 0,
+      "clear": 4,
+      "label": {
+        "ko": "모두 활터",
+        "en": "Modu Archery Range",
+        "ja": "モドゥ弓道場",
+        "zh": "模度射箭场"
+      },
+      "ar": 1,
+      "why": "made up: a 국궁 range of our own near the real Hwanghakjeong (황학정, Sajik-dong), not a copy of it (Yozi 2026-12-18); flat ground at the foot of Inwangsan, shooting north (the city wall is close to the west)",
+      "real": [37.5786, 126.9651]
     }
   ],
   "streams": [

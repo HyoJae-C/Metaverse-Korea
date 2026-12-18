@@ -5,6 +5,7 @@
 // its floor and the game's camera goes there while you play (like the
 // fighting game, game/brawl.js). Loaded the first time you sit at a free PC.
 import * as THREE from 'three';
+import { xpPlay } from '../core/xp-play.js';
 import { createCharacter } from '../core/character.js';
 import { L, fmt } from '../ui/pocha-ui.js';
 import { TICK, HP, HB, GUNS, GUN_IDS, MAPS, MAP_IDS, BOT_NAMES, MATCH_SECS, createMatch, loadStrike, saveStrike, afterStrike, aimFrom, dirOf, rayWalls, damageOf, shotsToKill, solids } from '../core/strike.js';
@@ -635,6 +636,7 @@ export function createStrike(game, { practice } = {}) {
   function endMatch() { on.match = null; on.me = null; clearPeople(); on.hud.dead.style.display = 'none'; on.hud.tab.style.display = 'none'; }
   function result() {
     const m = on.match, won = m.winner === 0, rec = afterStrike(store, { won, kills: on.me.kills });
+    xpPlay('strike');
     if (won) game.me?.play?.('cheer');
     card((c) => {
       c.append(el('h3', null, tt('title')));

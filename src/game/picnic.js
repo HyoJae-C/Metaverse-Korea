@@ -9,6 +9,7 @@ import { MAT_COLORS, makeMat, matSpots, encodeMat, parseMat, canSpread, matInFro
 import { L } from '../ui/pocha-ui.js';
 import { t } from '../core/i18n.js';
 import { makeFood, encodeFood, parseFood, nextDish, foodInBag, needsTier, MEDAL_ICON } from '../core/picnic-food.js';
+import { did } from '../core/did.js';
 
 export const MAT_TEXT = {
   spread: { en: 'Spread picnic mat', ko: '돗자리 펴기', ja: 'レジャーシートを広げる', zh: '铺野餐垫', es: 'Extender la manta', id: 'Gelar tikar piknik', vi: 'Trải thảm picnic', fr: 'Étendre la nappe de pique-nique', pt: "Estender a toalha de piquenique", th: 'ปูเสื่อปิกนิก', ar: 'افرش حصيرة النزهة' },
@@ -140,6 +141,7 @@ export function createPicnic(game, street = null) {
     lastUsed = Date.now();
     game.me.play?.('cheer');
     game.shop.toast(L(MAT_TEXT.spreadDone));
+    did('picnic');
     game.resendState();
     game.clearAction();
     tick();

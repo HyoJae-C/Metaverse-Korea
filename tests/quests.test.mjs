@@ -85,8 +85,8 @@ test('new players get the first path in order, outside the daily limit', () => {
   assert.equal(new SquareQuests(store, () => 'd1').onStarter, false); // saved
 });
 
-test('the first path starts with a little trip, then eight errands near the square', () => {
-  assert.equal(STARTER.length, 9);
+test('the first path is the little trip (the first-steps people teach the rest)', () => {
+  assert.equal(STARTER.length, 1);
   assert.ok(!STARTER.some((s) => s.kind === 'taxi')); // (the trip ends with the taxi)
   assert.equal(STARTER[0].kind, 'trip');
   assert.ok(STARTER.every((s) => s.tip));
@@ -114,13 +114,14 @@ test('the trip goes one step at a time, in order; "Later" skips it without coins
   assert.equal(q.event('place', 'B-2'), true);
   assert.equal(q.ready(), true);
   assert.equal(q.claim({}), STARTER_REWARD);
-  assert.equal(q.start(pool).kind, STARTER[1].kind);
+  assert.equal(q.onStarter, false); // then the square's own errands
+  assert.equal(q.start(pool).starter, undefined);
   const r = new SquareQuests(memory(), () => 'd1');
   r.beginStarter();
   r.start(pool);
   assert.equal(r.skipStarter(), true);
   assert.equal(r.active, null);
-  assert.equal(r.start(pool).target, STARTER[1].target);
+  assert.equal(r.onStarter, false);
   r.drop();
   r.s.active = { kind: 'talk', need: 3, n: 0 }; // not a first-path errand: nothing to skip
   assert.equal(r.skipStarter(), false);
@@ -153,21 +154,15 @@ test('new players who start in Bukchon get the trip from there, ending at Seongs
   assert.equal(tripOf(r.start(pool)), TRIP);
 });
 
-test('a first-path step saved before the trip keeps its place', () => {
+test('an old first-path errand saved half done can still be reported, then the square errands', () => {
   const st = memory();
-  st.setItem('mk.quests', JSON.stringify({ day: 'd1', starter: 2, active: { kind: 'coffee', target: 'meta-coffee', need: 1, n: 0, starter: 2 } }));
+  st.setItem('mk.quests', JSON.stringify({ day: 'd1', v: 2, starter: 2, active: { kind: 'coffee', target: 'meta-coffee', need: 1, n: 0, starter: 2 } }));
   const q = new SquareQuests(st, () => 'd1');
-  assert.equal(STARTER[q.active.starter].kind, 'coffee');
-  assert.equal(q.starterStep, 2);
-  assert.equal(new SquareQuests(st, () => 'd1').starterStep, 2); // moved once, not on every load
-  assert.equal(STARTER[fromV1(0)].target, 'nyang-cat-cafe'); // the old first errand
-  assert.equal(STARTER[fromV1(1)].kind, 'coffee'); // the taxi, not taken yet: on to the coffee
-  // A taxi errand already taken is still reported, then the coffee.
-  const t = memory();
-  t.setItem('mk.quests', JSON.stringify({ day: 'd1', starter: 1, active: { kind: 'taxi', need: 1, n: 0, starter: 1 } }));
-  const r = new SquareQuests(t, () => 'd1');
-  assert.equal(r.active.kind, 'taxi');
-  r.event('taxi');
-  assert.equal(r.claim({}), STARTER_REWARD);
-  assert.equal(r.start(pool).kind, 'coffee');
+  assert.equal(q.active.kind, 'coffee');
+  q.event('coffee', 'meta-coffee');
+  assert.equal(q.ready({ held: 'coffee' }), true);
+  assert.equal(q.claim({ held: 'coffee' }), STARTER_REWARD);
+  assert.equal(q.onStarter, false);
+  assert.equal(q.start(pool).starter, undefined);
+  assert.equal(fromV1(0), 1);
 });

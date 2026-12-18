@@ -5,16 +5,19 @@ import { getLanguage, localName, t } from '../core/i18n.js';
 
 export function createMusicCafe(game) {
   const { $, applyMusicBtn, kpop, music, shop } = game;
-  let cafeMusic = null; // { wasOn } while inside a music café
+  let cafeMusic = null; // { track } while inside a music café
   // K-POP café: everyone in the room watches and hears the same music video
   // (ui/kpop-room.js). Our own background music pauses while inside.
   let kpopMusic = null;
   // The cinema works the same way, with its own films.
   // The black-and-white cinema shows the whole hall, its film and the people
   // in it in black and white (a filter on the 3D view and the video).
+  // The K-POP café's videos follow the music switch: with music off they
+  // play muted (🔊 on the screen, or the 🎵 switch, turns the sound on).
+  // The cinemas' films keep their sound.
   async function enterKpopCafe(kind = 'kpop', cinema = true) {
-    kpopMusic = { wasOn: music.on };
-    kpop.enter(kind, cinema);
+    kpopMusic = { wasOn: music.on, kind };
+    kpop.enter(kind, cinema, kind === 'kpop' && !music.on);
     document.body.classList.toggle('cinema-silver', cinema === 'silver');
     if (music.on) { await music.setOn(false); applyMusicBtn(); }
   }
@@ -26,18 +29,17 @@ export function createMusicCafe(game) {
     document.body.classList.remove('cinema-silver');
     if (wasOn && !music.on) { await music.setOn(true); applyMusicBtn(); }
   }
+  // The room's song (the LP café, a bar's jazz, the cathedral organ, the
+  // opera) takes the place of the street's, and is heard only with music on.
   async function enterMusicCafe(track = 'lofi') {
-    cafeMusic = { wasOn: music.on };
+    cafeMusic = { track };
     music.setTrack(track);
-    if (!music.on) { await music.setOn(true); applyMusicBtn(); } // the room's music plays on entering
   }
   async function leaveMusicCafe() {
     if (!cafeMusic) return;
-    const { wasOn } = cafeMusic;
     cafeMusic = null;
     $('lp-panel').hidden = true;
     music.setTrack('lofi');
-    if (!wasOn && music.on) { await music.setOn(false); applyMusicBtn(); }
   }
   function openLpPanel() {
     const root = $('lp-panel');
@@ -81,6 +83,12 @@ export function createMusicCafe(game) {
     root.replaceChildren(x, h, note, list, actions);
     root.hidden = false;
   }
-  return { enterMusicCafe, enterKpopCafe, leaveMusicCafe, leaveKpopCafe,
+  // The music switch in the K-POP café: the video's sound (game.roomSounds in main.js).
+  const kpopSound = {
+    here: () => kpopMusic?.kind === 'kpop',
+    on: () => !!kpopMusic?.wasOn,
+    set(on) { if (kpopMusic?.kind !== 'kpop') return; kpopMusic.wasOn = on; kpop.setQuiet(!on); },
+  };
+  return { enterMusicCafe, enterKpopCafe, leaveMusicCafe, leaveKpopCafe, kpopSound,
     get cafeMusic() { return cafeMusic; }, openLpPanel };
 }

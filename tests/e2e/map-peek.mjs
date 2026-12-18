@@ -1,6 +1,7 @@
 // End-to-end check: a place picked from the map's search list shows where it
 // is first (a pin, its neighbourhood and gu, how far) instead of setting off
-// at once; "Walk there" on the card then starts the guide.
+// at once, with each way to go (walk, bike, subway, taxi), how long and how
+// much; "Walk there" on the card then starts the guide.
 //   npm run build && npx vite preview --port 4173 &
 //   node tests/e2e/map-peek.mjs http://localhost:4173/ [screenshot dir] [query]
 import { chromium } from 'playwright';
@@ -37,9 +38,14 @@ for (const [name, ctx] of [...(process.env.ONLY === 'phone' ? [] : [['pc', { vie
   await page.waitForTimeout(800);
   assert(await page.isVisible('#map-panel'), `${name}: the map stays open after picking "${title}"`);
   assert(await page.isVisible('#map-panel .map-peek'), `${name}: the place card shows`);
-  const where = await page.locator('#map-panel .map-peek small').textContent();
+  const where = await page.locator('#map-panel .map-peek-text small').textContent();
   console.log(`${name}: card = ${title} / ${where}`);
   assert(/gu|구/i.test(where) && /m\b|km/.test(where), `${name}: the card says the gu and how far`);
+  // Each way says how long and what it costs (core/trip-times.js).
+  const ways = await page.$$eval('#map-panel .map-peek-btns button:not([hidden])', (bs) => bs.map((b) => b.textContent));
+  console.log(`${name}: ways = ${ways.join(' | ')}`);
+  assert(ways.length >= 3 && ways.every((w) => /\d/.test(w)), `${name}: walk, bike and taxi with times`);
+  assert(ways.some((w) => /🚕.*(🪙|₩)/.test(w)), `${name}: the taxi says its fare`);
   if (S) await page.screenshot({ path: `${S}/peek-${name}.png` });
   await page.click('#map-panel .map-peek-go');
   await page.waitForTimeout(400);

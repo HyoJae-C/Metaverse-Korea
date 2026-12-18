@@ -22,6 +22,7 @@ import { matCache, addBox, canvasTex } from '../core/three-kit.js';
 import { bakeColors } from '../core/merge-static.js';
 import { BOAT_TAXI, clock, lineLengths, timetable, boatAt, boatPoseOnRiver, nextBoat, rideTime, pierAt } from '../core/boat-taxi.js';
 import { getLanguage, localName, t } from '../core/i18n.js';
+import { did } from '../core/did.js';
 
 const mat = matCache();
 const box = (g, sx, sy, sz, x, y, z, c) => addBox(g, mat, sx, sy, sz, x, y, z, c);
@@ -312,6 +313,7 @@ export function createBoatTaxi(game, data) {
     if (!game.wallet.spend(BOAT_TAXI.fare, { k: 'ledger.boatTaxi' })) { game.shop.toast(t('ride.noCoins', { n: BOAT_TAXI.fare.toLocaleString() })); return; }
     ticket = { from: i, to: j, dir: j > i ? 1 : -1 };
     game.missionEvent('ride');
+    did('boattaxi');
     const nb = nextBoat(tt, i, ticket.dir, clock());
     game.shop.toast(t('boat.ticket', { pier: pierName(piers[j]), t: mmss(nb?.wait || 0) }));
     game.clearAction();

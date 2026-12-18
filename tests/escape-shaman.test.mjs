@@ -92,9 +92,9 @@ test('shaman: alone, the whole room by its moves', async () => {
   assert.equal((await k.act('local', 'candles', { order: [...p.ans[9]].reverse() })).right, false);
   assert.equal((await k.act('local', 'candles', { order: p.ans[9] })).right, true);
   assert.equal((await k.act('local', 'stand')).error, 'stage', 'the paper is blank: board 복');
-  assert.equal((await k.act('local', 'bok', { cells: R.BOK.cells.slice(1) })).right, false);
+  assert.equal((await k.act('local', 'bok', { cards: ['owl', 'full'] })).right, false);
   now += R.BOARD_LOCK_MS;
-  assert.equal((await k.act('local', 'bok', { cells: [...R.BOK.cells].reverse() })).got, true);
+  assert.equal((await k.act('local', 'bok', { cards: ['full', 'magpie'] })).got, true);
   const end = await k.act('local', 'stand');
   assert.equal(end.open, true);
   assert.equal((await v()).state, 'clear');
@@ -116,10 +116,8 @@ test('shaman: a team plays as one: the same clues for every member, no move need
 });
 
 test('shaman: board 복 is 福 on the grid, the inked cells part of it', () => {
-  const at = new Set(R.BOK.cells);
-  assert.equal(at.size, R.BOK.cells.length);
-  for (const c of [...R.BOK.cells, ...R.BOK.inked]) { const [x, y] = c.split(',').map(Number); assert.ok(x >= 0 && y >= 0 && x < R.BOK.w && y < R.BOK.h, c); }
-  assert.ok(R.BOK.inked.every((c) => at.has(c)));
+  assert.equal(new Set(R.BOK.cards).size, 24);
+  assert.ok(R.BOK.ans.every((c) => R.BOK.cards.includes(c)));
 });
 
 test('shaman: each fortune board has one right pair of its sixteen cards', () => {
