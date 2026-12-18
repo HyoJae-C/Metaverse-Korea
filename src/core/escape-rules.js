@@ -54,6 +54,11 @@ function trainWords(lang) {
   const get = (x) => import(`../i18n/escape/train/${x}.js`).then((m) => m.default, () => ({}));
   return Promise.all([get('en'), l !== 'en' && SEONGSU_LANGS.includes(l) ? get(l) : null]).then(([en, mine]) => (mine ? { en, [l]: mine } : { en }));
 }
+// The tea house's words, the same way (Korean and English so far).
+function cheshireWords(lang) {
+  const get = (x) => import(`../i18n/escape/cheshire/${x}.js`).then((m) => m.default, () => ({}));
+  return Promise.all([get('en'), lang === 'ko' ? get('ko') : null]).then(([en, ko]) => (ko ? { en, ko } : { en }));
+}
 export const ESCAPE_ROOMS = {
   press: { store: 'eulji-press-escape', item: 'escape-press-proof' },
   shaman: { store: 'bukchon-shrine-escape', item: 'escape-shaman-charm', load: () => Promise.all([import('./escape-shaman-rules.js'), import('../game/escape-shaman-ui.js')]).then(([a, b]) => ({ rules: a.rules, createUi: b.createUi, strings: a.strings })) },
@@ -63,6 +68,8 @@ export const ESCAPE_ROOMS = {
   jewel: { store: 'gangnam-gallery-jewel', item: 'escape-jewel-case', load: () => Promise.all([import('./escape-jewel-rules.js'), import('../game/escape-jewel-ui.js')]).then(([a, b]) => ({ rules: a.rules, createUi: b.createUi, strings: jewelWords })) },
   study: { store: 'myeongdong-study-escape', item: 'escape-study-bookcase', load: () => Promise.all([import('./escape-study-rules.js'), import('../game/escape-study-ui.js')]).then(([a, b]) => ({ rules: a.rules, createUi: b.createUi, strings: studyWords })) },
   train: { store: 'seoul-last-train-escape', item: 'escape-train-board', load: () => Promise.all([import('./escape-train-rules.js'), import('../game/escape-train-ui.js')]).then(([a, b]) => ({ rules: a.rules, createUi: b.createUi, strings: trainWords })) }, // (entered from the station's route map: game/last-train-entry.js)
+  // Chapter 1, open to all: alone, on this device, no keepsake or record (rules.local), so not in the notebook's list.
+  cheshire: { store: 'cheshire-tea-escape', item: null, trial: true, load: () => Promise.all([import('./escape-cheshire-rules.js'), import('../game/escape-cheshire-ui.js')]).then(([a, b]) => ({ rules: a.rules, createUi: b.createUi, strings: cheshireWords })) },
 };
 export const PUZZLES = 10;
 export const NEED = [0, 1, 2, 4, 4, 4, 4, 56, 64, 384];

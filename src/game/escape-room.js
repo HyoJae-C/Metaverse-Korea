@@ -33,6 +33,23 @@ const STYLE = `
 .esc-splash .facts span { background: rgba(0, 0, 0, .5); border: 2px solid #f5c518; border-radius: 999px; padding: 4px 12px; font-weight: 800; }
 .esc-splash .bar { width: min(320px, 70vw); height: 18px; margin: 0 auto 8px; border: 3px solid #000; border-radius: 999px; background: #3a2f1a; overflow: hidden; box-shadow: 0 4px 0 #000; }
 .esc-splash .bar i { display: block; height: 100%; width: 100%; background: repeating-linear-gradient(45deg, #ffe066 0 10px, #f5a623 10px 20px); transform-origin: left; animation: esc-load 2.4s ease-in-out both; }
+.esc-splash.art::before, .esc-splash.art::after { display: none; }
+.esc-splash > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.esc-splash.art { place-items: start center; }
+.esc-splash.art > div { padding-top: 6vh; text-shadow: 0 2px 6px rgba(0, 0, 0, .75); }
+.esc-splash.art .key { display: none; }
+.esc-splash.art h2 { color: #ffe9b4; }
+.esc-splash.art.end { place-items: stretch start; }
+.esc-splash.art.end > img { object-position: 72% 50%; }
+.esc-splash.art.end > div { width: min(50vw, 600px); box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 20px 7vw 20px 24px; background: linear-gradient(90deg, rgba(20, 10, 4, .9) 62%, transparent); }
+.esc-splash.art.end h1 { font-size: clamp(30px, 5.4vw, 64px); }
+.esc-splash.art.end .esc-stars { font-size: clamp(38px, 6vw, 68px); }
+@media (max-aspect-ratio: 1/1) {
+  .esc-splash.art > img { object-position: 12% 50%; }
+  .esc-splash.art.end > img { object-position: 62% 50%; }
+  .esc-splash.art, .esc-splash.art.end { place-items: end center; }
+  .esc-splash.art > div, .esc-splash.art.end > div { width: 100%; box-sizing: border-box; padding: 70px 20px 34px; background: linear-gradient(transparent, rgba(20, 10, 4, .88) 34%); }
+}
 .esc-splash.go { background: transparent; pointer-events: none; animation: esc-go 1.7s ease-out forwards; }
 .esc-splash.go::before { opacity: .55; }
 .esc-splash.out { opacity: 0; transition: opacity .3s; }
@@ -180,8 +197,9 @@ export function createEscapeRoom(game) {
   const pulled = [0, 0]; // (my own pulls, shown at once)
   const seen = new Set(); // (things looked at closely this visit)
   let pending = false; // (another room's part is still on its way)
+  const soloKey = 'solo' + Math.random().toString(36).slice(2, 12); // (a trial's game is nobody else's: its own place on the net)
   const store = () => {
-    const live = game.cloud?.status === 'cloud' && game.cloud.client && game.cloud.user;
+    const live = !RULES?.local && game.cloud?.status === 'cloud' && game.cloud.client && game.cloud.user; // (rules.local: a trial with no server part, signed in or not)
     if (live && !(keeper instanceof SupabaseEscape)) keeper = new SupabaseEscape(game.cloud, game.wallet);
     if (!live && !keeper) keeper = RULES ? new LocalRoomEscape(game.wallet, RULES) : new LocalEscape(game.wallet);
     return keeper;
@@ -196,6 +214,8 @@ export function createEscapeRoom(game) {
   const unlocked = (r) => has(r.done, 2) && r.unlocked !== false;
   const leftMs = () => (run() ? run().ends_at - (Date.now() + offset) : 0);
   const note = { k: 'ledger.escape' };
+  const sizes = () => { const a = RULES?.minTeam || 1, b = RULES?.maxTeam || ESCAPE.max; return a === b ? String(a) : `${a}–${b}`; }; // (how many may play)
+  const localText = () => t(RULES?.local ? tk('local') : 'escape.local');
 
   function frame(title) {
     const x = el('button', 'sheet-x', '✕');
@@ -257,6 +277,16 @@ export function createEscapeRoom(game) {
     setTimeout(() => { if (briefEl === b) hideBrief(); }, 20000);
     return true;
   }
+  // A room may have a painted title and ending (rules.art: names in public/assets/escape).
+  function splashArt(s, name) {
+    if (!name) return;
+    const pic = el('img');
+    pic.alt = '';
+    pic.onload = () => s.classList.add('art'); // (no picture: the plain rays stay)
+    pic.onerror = () => pic.remove();
+    pic.src = (import.meta.env?.BASE_URL || '/') + 'assets/escape/' + name + '.webp';
+    s.prepend(pic);
+  }
   function splash(go = false, then = null) {
     endSplash(true);
     splashThen = then;
@@ -265,7 +295,7 @@ export function createEscapeRoom(game) {
     if (go) box.append(el('h1', null, t('escape.intro.go')), el('h2', null, '⏱ ' + clockText(Math.max(0, leftMs()))));
     else {
       const facts = el('div', 'facts');
-      facts.append(el('span', null, `⏱ ${st?.mins || RULES?.mins || ESCAPE.mins}:00`), el('span', null, `🧩 ${P()}`), el('span', null, `👥 ${RULES?.minTeam || 1}–${ESCAPE.max}`));
+      facts.append(el('span', null, `⏱ ${st?.mins || RULES?.mins || ESCAPE.mins}:00`), el('span', null, `🧩 ${P()}`), el('span', null, `👥 ${sizes()}`));
       if (RULES?.fire) facts.append(el('span', null, '🔥'.repeat(RULES.fire)));
       // (No button to wait on: a friend may be waiting. It loads, then goes; a tap skips.)
       const bar = el('div', 'bar');
@@ -274,6 +304,7 @@ export function createEscapeRoom(game) {
       box.append(el('span', 'key', '🗝️'), el('small', null, 'ESCAPE ROOM'), el('h1', null, t(tk('title'))), el('h2', null, t(tk('intro.name'))), el('p', null, t(tk('intro.line'))), facts, bar, el('small', null, 'LOADING…'));
     }
     s.append(box);
+    if (!go) splashArt(s, RULES?.art?.title);
     document.body.append(s);
     if (!go) game.sfx?.door?.();
     else game.sfx?.reveal?.(true);
@@ -303,6 +334,7 @@ export function createEscapeRoom(game) {
     b.onclick = () => { endSplash(); leaveNow(); };
     box.append(b);
     s.append(box);
+    if (res) splashArt(s, RULES?.art?.end);
     document.body.append(s);
   }
   // My own notes for this game (Yozi 2026-12-10: "a memo pad"): kept in
@@ -391,7 +423,7 @@ export function createEscapeRoom(game) {
   function drawHud() {
     const on = playing();
     tune(on);
-    costume(on);
+    costume(on || !!X?.dressed?.(run())); // (dressed: still worn in the ending's scene)
     hud.hidden = !on;
     masterBtn.hidden = !on || !game.isOp?.();
     if (!on) return;
@@ -410,7 +442,7 @@ export function createEscapeRoom(game) {
     const r = run();
     if (r) runId = r.id;
     const item = ESCAPE_ROOMS[roomId].item;
-    if (st.cleared && !game.has(item) && game.give(item)) game.toast('📜 ' + t('escape.keepsake'));
+    if (st.cleared && item && !game.has(item) && game.give(item)) game.toast('📜 ' + t('escape.keepsake'));
     dress();
     drawHud();
     const state = r?.state || null;
@@ -431,7 +463,7 @@ export function createEscapeRoom(game) {
     // clock on the server, and from the start to the end of its game sees
     // only its own people, or the others would walk through my locked doors
     // and show where the clues are.
-    const key = r && state === 'playing' && !st.local ? String(r.id).replace(/[^\w]/g, '').slice(0, 16) : null;
+    const key = r && state === 'playing' && (!st.local || RULES?.local) ? String(st.local ? soloKey : r.id).replace(/[^\w]/g, '').slice(0, 16) : null;
     if (key !== netKey) { netKey = key; game.netRoom?.(key); }
     const sig = JSON.stringify([st.open, st.fee, st.lobbies, st.cleared, r && [r.state, r.names, r.paid, r.leader, r.quit]]);
     if (view?.kind === 'desk' && sig !== deskSig) drawDesk();
@@ -483,12 +515,12 @@ export function createEscapeRoom(game) {
     const r = run();
     if (!st.open && !game.isOp?.()) { panel.append(hint(t('escape.soon'))); return; }
     const facts = el('div', 'esc-facts');
-    facts.append(el('span', null, `👥 ${RULES?.minTeam || 1}–4`), el('span', null, '⏱ ' + t('escape.mins', { n: st.mins })), el('span', null, '💰 ' + won(st.fee)));
+    facts.append(el('span', null, `👥 ${sizes()}`), el('span', null, '⏱ ' + t('escape.mins', { n: st.mins })), el('span', null, '💰 ' + won(st.fee)));
     if (st.best_ms != null) facts.append(el('span', null, '🏁 ' + clockText(st.best_ms)));
     if (st.cleared) facts.append(el('span', null, '📜 ✓'));
     if (!r || r.state === 'clear' || r.state === 'fail' || r.state === 'void') {
       panel.append(hint(t(X ? tk('intro.line') : 'escape.intro')), facts);
-      if (st.local) panel.append(hint(t('escape.local')));
+      if (st.local) panel.append(hint(localText()));
       for (const l of st.lobbies || []) {
         const row = button('esc-lobby', '👥 ' + t('escape.teamOf', { name: l.leader }), async () => {
           const d = await call((k) => k.join(l.id));
@@ -968,7 +1000,7 @@ export function createEscapeRoom(game) {
       row.append(el('b', null, (medal[x.rank - 1] || x.rank + '.') + ' ' + clockText(x.ms)), el('span', null, x.names.join(', ') || '···'), el('small', null, `👥${x.team} 💡${x.hints}`));
       box.append(row);
     }
-    if (!d.top.length) box.append(el('p', null, t(d.local ? 'escape.local' : 'escape.board.none')));
+    if (!d.top.length) box.append(el('p', null, d.local ? localText() : t('escape.board.none')));
     if (d.mine) box.append(el('p', null, '🙋 ' + t('escape.board.mine', { rank: d.mine.rank, n: d.teams, time: clockText(d.mine.ms) })));
     else if (d.ops) box.append(el('p', null, t('escape.board.ops')));
     else if (!d.local) box.append(el('p', null, t('escape.board.notYet')));
@@ -1201,7 +1233,7 @@ export function createEscapeRoom(game) {
   };
   function finale() {
     close();
-    if (X) { if (X.finale) X.finale(() => { if (inside() && run()?.state === 'clear') showResult(); }); else showResult(); return; }
+    if (X) { if (X.finale) X.finale(() => { costume(false); if (inside() && run()?.state === 'clear') showResult(); }); else showResult(); return; }
     game.sfx?.door?.();
     game.toast('🚪 ' + t('escape.wayOut'));
     leaving = setTimeout(walkOut, 30000);
@@ -1228,7 +1260,7 @@ export function createEscapeRoom(game) {
     game.me.play?.('cheer');
     frame('🎉 ' + t('escape.out'));
     const lines = [[null, t(tk('story'))]];
-    if (st.local) lines.push(['note', t('escape.local')]);
+    if (st.local) lines.push(['note', localText()]);
     else if (res?.first) lines.push(['note', '📜 ' + t('escape.keepsake')]);
     endScreen(res || {}, lines, () => { close(); toDesk(); });
   }

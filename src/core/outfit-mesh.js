@@ -274,6 +274,15 @@ function torso(out, o) {
     const bottom = o.closed ? 0.9 : o.coat ? 0.6 : o.hem + 0.01, vy = o.closed ? 0.92 : o.lapel ? 0.88 : 0.98;
     plate(out, [[-0.05, bottom], [0.05, bottom], [0.05, vy], [0.11, 1.16], [-0.11, 1.16], [-0.05, vy]], { z: front(-0.012), depth: 0.02, role: o.panel, w: chestW, bend: hug(0.95) });
   }
+  if (o.ties) { // a work apron's strings, tied in a bow behind with two long ends
+    const z = -front(0.085), w = chain(TORSO, 0.8);
+    for (const sx of [-1, 1]) {
+      const loop = [[0, 0.8], [0.06, 0.865], [0.14, 0.87], [0.155, 0.8], [0.14, 0.735], [0.06, 0.74]], end = [[0.005, 0.79], [0.05, 0.79], [0.1, 0.44], [0.045, 0.43]];
+      plate(out, sx > 0 ? loop : mirror(loop), { z, depth: 0.03, role: o.ties, w });
+      plate(out, sx > 0 ? end : mirror(end), { z: z - 0.045, depth: 0.014, role: o.ties, w, lean: 0.16, pivot: 0.8 });
+    }
+    box(out, [0, 0.8, z - 0.015], [0.06, 0.07, 0.05], o.ties, w);
+  }
   if (o.tie) { // a necktie down the shirt's V (a suit)
     plate(out, [[-0.022, 1.12], [0.022, 1.12], [0.016, 1.08], [0.032, 0.9], [0, 0.86], [-0.032, 0.9], [-0.016, 1.08]], { z: front(0.002), depth: 0.012, role: o.tie, w: chestW, bend: hug(0.95) });
   }
@@ -389,7 +398,7 @@ function arm(out, o, side) {
     // straight line across the shoulder (the boa fleece, Yozi 2026-12-19).
     if (bulk >= 0.02) add(0.1, 0.08, arms);
     add(0.16, 0.115 + bulk, arms);
-    for (let x = 0.26; x < sleeve; x += 0.08) add(x, 0.105 + bulk, arms);
+    for (let x = 0.26; x < sleeve; x += 0.08) add(x, 0.105 + bulk + (o.puff || 0), arms); // (puff: gathered, full sleeves)
     add(sleeve, 0.1 + bulk, o.cuff || arms);
     if (o.cuff) add(sleeve + 0.03, 0.095 + bulk, arms);
     else add(sleeve, 0.068, 'skin');

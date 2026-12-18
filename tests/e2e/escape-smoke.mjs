@@ -10,7 +10,7 @@ import { chromium } from 'playwright';
 import { noServer } from './no-server.mjs';
 
 const url = process.argv[2] || 'http://localhost:4173/';
-const ROOMS = [['eulji-press-escape', 'press'], ['seongsu-popup-escape', 'seongsu'], ['hongdae-club-escape', 'hongdae'], ['gangnam-gallery-escape', 'gangnam'], ['bukchon-shrine-escape', 'shaman'], ['gangnam-gallery-jewel', 'jewel'], ['myeongdong-study-escape', 'study']];
+const ROOMS = [['eulji-press-escape', 'press'], ['seongsu-popup-escape', 'seongsu'], ['hongdae-club-escape', 'hongdae'], ['gangnam-gallery-escape', 'gangnam'], ['bukchon-shrine-escape', 'shaman'], ['gangnam-gallery-jewel', 'jewel'], ['myeongdong-study-escape', 'study'], ['cheshire-tea-escape', 'cheshire']];
 const browser = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const page = await browser.newPage({ viewport: { width: 900, height: 640 } });
 await noServer(page);

@@ -150,6 +150,12 @@ const XMAS_CLOTHES = {
 const XMAS_DRESSES = {
   'dress-santa': { def: { outfit: { hem: 0.6, sleeve: 0.84, cuff: 'accent', collar: 'accent', belt: 'accent2', buckle: 'stitch', buttons: { role: 'accent', n: 4, x: 0, top: 1.06, gap: 0.1, size: 0.045 }, bulk: 0.015 } }, colors: { top: 0xd7262e, accent: 0xfbfaf6, accent2: 0x1d1d22, stitch: 0xe2b33c, shoes: 0x1d1d22, sole: 0x111114 } },
 };
+// The tea house's clothes (「웃음이 남은 자리」, game/escape-cheshire-ui.js): a
+// jade jeogori over a deep teal chima, with a white work apron (haengju
+// chima) tied behind. Worn for the game only, never sold.
+const GAME_DRESSES = {
+  'dress-teahouse': { def: { outfit: { hem: 0.86, sleeve: 0.84, cuff: 'accent', collar: 'accent2', goreum: 'accent', ties: 'accent2', bulk: 0.006 } }, colors: { top: 0x9fdccb, accent: 0xc8473f, accent2: 0xffffff, shoes: 0xf3ecdc, sole: 0xb8433c } },
+};
 // A windbreaker with the hood up (on the hooded model).
 const WINDBREAKER = { outfit: { hem: 0.56, sleeve: 0.84, cuff: 'accent', collar: 'top', zip: 'accent', bulk: 0.02 }, colors: { top: 0xffc93c, accent: 0x2c3a6e }, rules: [['Head', '1,1', 'top']] };
 
@@ -242,7 +248,7 @@ export default {
     ...Object.fromEntries(Object.entries(TOPS).map(([id, def]) => [id, { url: 'models/kaykit2/rogue.glb', emoji: '👕', wear: wear(def) }])),
     ...Object.fromEntries(Object.entries(XMAS_CLOTHES).map(([id, def]) => [id, { url: 'models/kaykit2/rogue.glb', emoji: '🎅', wear: wear(def) }])),
     ...Object.fromEntries(Object.entries(PAJAMAS).map(([id, def]) => [id, { url: 'models/kaykit2/rogue.glb', emoji: def.emoji, wear: wear(def) }])),
-    ...Object.fromEntries(Object.entries({ ...DRESSES, ...XMAS_DRESSES }).map(([id, { def, colors }]) => [id,
+    ...Object.fromEntries(Object.entries({ ...DRESSES, ...XMAS_DRESSES, ...GAME_DRESSES }).map(([id, { def, colors }]) => [id,
       { url: 'models/kaykit2/rogue.glb', emoji: '👗', skirt: id, wear: wear({ ...def, colors }) }])),
     ...Object.fromEntries(Object.entries(ONESIES).map(([id, { ears, outfit, colors }]) => [id,
       { url: 'models/kaykit2/rogue_hooded.glb', emoji: '🧸', ears, hood: true, wear: wear({ outfit, colors, rules: [['Head', '1,1', 'top']] }) }])),

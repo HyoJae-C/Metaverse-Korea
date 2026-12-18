@@ -296,6 +296,11 @@ export const PANTS_CUT = { navy: 'slacks', charcoal: 'slacks', cocoa: 'slacks', 
 export const LOAFERS = new Set(['brown', 'tan', 'burgundy']);
 export const BOOTS = new Set(['ugg-beige', 'ugg-gray']); // sheepskin boots: the trousers tuck in (slim)
 
+// Hair colours worn for a game only (game/escape-cheshire-ui.js: who is who
+// in a team), so the salon never shows them.
+export const GAME_DYES = { 'team-yellow': 0xffe14a, 'team-green': 0x86e070, 'team-pink': 0xffb4d6, 'team-blue': 0x6cacff };
+export const dyeColor = (id) => PALETTES.dye[id] ?? GAME_DYES[id];
+
 export const DEFAULT_LOOK = {
   model: MODELS[0],
   shirt: 'coral', pants: 'denim', hair: 'espresso', skin: 'fair',
@@ -345,7 +350,7 @@ export function sanitizeLook(raw) {
   }
   if (typeof raw.hatColor === 'string' && Object.hasOwn(PALETTES.hat, raw.hatColor)) look.hatColor = raw.hatColor;
   if (typeof raw.hatPatch === 'string' && Object.hasOwn(PATCHES, raw.hatPatch)) look.hatPatch = raw.hatPatch;
-  if (typeof raw.dye === 'string' && Object.hasOwn(PALETTES.dye, raw.dye)) look.dye = raw.dye;
+  if (typeof raw.dye === 'string' && (Object.hasOwn(PALETTES.dye, raw.dye) || Object.hasOwn(GAME_DYES, raw.dye))) look.dye = raw.dye;
   if (typeof raw.hairStyle === 'string' && (HAIR_STYLES.includes(raw.hairStyle) || NPC_HAIR_STYLES.includes(raw.hairStyle))) look.hairStyle = raw.hairStyle;
   if (typeof raw.eyeShape === 'string' && EYE_SHAPE_IDS.includes(raw.eyeShape)) look.eyeShape = raw.eyeShape;
   if (typeof raw.nose === 'string' && NOSE_IDS.includes(raw.nose)) look.nose = raw.nose;

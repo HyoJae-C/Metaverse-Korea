@@ -219,6 +219,29 @@ function drawPattern(g, n, s) {
       g.fillRect(0, 0, n / 2, top - n / 18);
       break;
     }
+    case 'apron': { // once round the skirt: its pleats, and a white work apron (haengju chima) over the front (the tile's two sides), its band going all round
+      const pleats = (x0, x1, count, dark) => {
+        const w = (x1 - x0) / count;
+        for (let i = 0; i < count; i++) {
+          const gr = g.createLinearGradient(x0 + i * w, 0, x0 + (i + 1) * w, 0);
+          gr.addColorStop(0, 'rgba(255,255,255,0.14)'); gr.addColorStop(0.5, 'rgba(0,0,0,0)'); gr.addColorStop(1, dark);
+          g.fillStyle = gr; g.fillRect(x0 + i * w, 0, w + 1, n);
+        }
+      };
+      pleats(0, n, 24, 'rgba(0,0,0,0.2)');
+      const half = n * 0.2, low = n * 0.78;
+      for (const x of [0, n]) {
+        g.save();
+        g.beginPath(); g.rect(x - half, 0, half * 2, low); g.clip();
+        g.fillStyle = acc; g.fillRect(x - half, 0, half * 2, low);
+        pleats(x - half, x + half, 8, 'rgba(110,90,60,0.13)');
+        g.restore();
+        g.strokeStyle = 'rgba(120,95,70,0.3)'; g.lineWidth = n / 190; // the hem's stitches
+        g.beginPath(); g.moveTo(x - half, low - n * 0.03); g.lineTo(x + half, low - n * 0.03); g.stroke();
+      }
+      g.fillStyle = acc; g.fillRect(0, n * 0.05, n, n * 0.075);
+      break;
+    }
     // The fruit pajamas' prints (data/skirts.js PAJAMA_PRINTS): small fruit
     // scattered on the tile, every one drawn again a tile over so the
     // print runs on without a seam.
@@ -289,14 +312,14 @@ export function skirtMaterial(id) {
   if (mats.has(id)) return mats.get(id);
   const s = skirtById(id);
   if (!s || typeof document === 'undefined') return null;
-  const n = 256;
+  const n = s.pattern === 'apron' ? 512 : 256;
   const c = document.createElement('canvas');
   c.width = c.height = n;
   drawPattern(c.getContext('2d'), n, s);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(...(SHAPE[s.length] || SHAPE.mini).repeat);
+  tex.repeat.set(...(s.pattern === 'apron' ? [1, 1] : (SHAPE[s.length] || SHAPE.mini).repeat)); // (an apron is drawn once round)
   tex.anisotropy = 4;
   const m = new THREE.MeshLambertMaterial({ map: tex, side: THREE.DoubleSide });
   mats.set(id, m);

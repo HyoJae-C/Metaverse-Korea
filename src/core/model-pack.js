@@ -12,7 +12,7 @@ import { SKATE_LIFT, RIDE_CLEAR } from './rides.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { PACK } from '../data/characters/index.js';
-import { PALETTES, PANTS_CUT, LOAFERS, BOOTS, accessory, shapeOf } from '../data/appearance.js';
+import { PALETTES, dyeColor, PANTS_CUT, LOAFERS, BOOTS, accessory, shapeOf } from '../data/appearance.js';
 import { buildBlush, buildGlow, buildHair, buildLips, jawMove, isScalpHair, EYE_TRANSFORM, NOSE_TRANSFORM } from './hair-styles.js';
 import { buildOutfit } from './outfit-mesh.js';
 import { addSkirt, printMaterial } from './skirt-mesh.js';
@@ -296,7 +296,7 @@ const dyed = new Map();
 export const DYE_SIZE = 256; // px, the longer side of a dyed colour atlas
 function dyedMaterial(id, src, look) {
   const A = PACK.atlas;
-  const paint = [['hair', PALETTES.dye[look.dye]], ['eyes', PALETTES.eyes[look.eyes]], ['skin', PALETTES.skin[look.tone]]]
+  const paint = [['hair', dyeColor(look.dye)], ['eyes', PALETTES.eyes[look.eyes]], ['skin', PALETTES.skin[look.tone]]]
     .filter(([cell, c]) => A?.[cell] && c != null);
   const shirtRule = PACK.models[id]?.shirt;
   const shirt = shirtRule && PALETTES.shirt[look.shirt];

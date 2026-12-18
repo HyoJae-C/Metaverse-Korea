@@ -29,7 +29,7 @@ export const SHARED = new Set([
 
 // The rooms (the first one, the Euljiro press basement, has its tests named
 // escape-room).
-const ROOMS = ['press', 'gangnam', 'hongdae', 'jewel', 'seongsu', 'shaman', 'study', 'train'];
+const ROOMS = ['press', 'cheshire', 'gangnam', 'hongdae', 'jewel', 'seongsu', 'shaman', 'study', 'train'];
 
 // The room a file belongs to, '' for one of the escape rooms' files that
 // belongs to no single room (a SQL file for all of them), or null when the

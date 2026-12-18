@@ -8887,3 +8887,7 @@ const SECTORS = { semi: [68400, 41250], ai: [135500, 52300], kpop: [58700, 17850
     lockPair: (from, name, m) => loveLockUi.onPair(from, name, m), // (e2e: a friend's message about a lock for two)
   };
 }
+// In a test room, &escape=cheshire sets me down in the tea house at once.
+if (testRoom && new URLSearchParams(location.search).get('escape') === 'cheshire') {
+  enterStore(storefronts.get('cheshire-tea-escape'));
+}
