@@ -87,7 +87,7 @@ function makeCat() {
   root.add(tilt);
   const mats = {};
   const m = (color, basic) => (mats[color] ||= new (basic ? THREE.MeshBasicMaterial : THREE.MeshLambertMaterial)({ color, transparent: true }));
-  const fur = '#86b594', dark = '#2f5a48', cream = '#eef0dc'; // (celadon green)
+  const fur = '#b4d8bd', dark = '#2c5a49', cream = '#eef0dc'; // (celadon green)
   const put = (geo, color, x, y, z, parent = tilt, o = {}) => {
     const q = new THREE.Mesh(geo, m(color, o.basic));
     q.position.set(x, y, z);
@@ -127,7 +127,7 @@ function makeCat() {
   for (const [z, r] of [[-0.15, 0.094], [-0.07, 0.113], [0.01, 0.118], [0.09, 0.108]]) {
     put(new THREE.TorusGeometry(r, 0.012, 6, 20, Math.PI), dark, 0, 0.222, z, stripes, { s: [1.03, 0.98, 1.3] });
   }
-  for (const dx of [-0.035, 0, 0.035]) put(ball, dark, dx, 0.43, 0.262, stripes, { s: [0.008, 0.034, 0.05], r: [0.6, 0, 0] });
+  for (const dx of [-0.035, 0, 0.035]) put(ball, dark, dx, 0.43, 0.262, stripes, { s: [0.012, 0.038, 0.056], r: [0.6, 0, 0] });
   tail.position.set(0, 0.25, -0.24);
   const bones = [];
   let at = tail;
