@@ -54,7 +54,7 @@ export function createUi(api) {
   let draft = null;
   function D() {
     const id = api.run()?.id || null;
-    if (!draft || draft.id !== id) draft = { id, small: false, smile1: false, smile2: false, demo: false, rabbit: false, talk: 0, sleep: 0, told: false, crossing: 0 };
+    if (!draft || draft.id !== id) draft = { id, small: false, smile1: false, smile2: false, demo: false, rabbit: false, talk: 0, sleep: 0, told: false, crossing: 0, tidied: false, climbing: false, through: false, bowl: 'cracked', pulls: 0, full: false };
     return draft;
   }
   let sceneRun = null, turning = false, held = null;
@@ -117,10 +117,11 @@ export function createUi(api) {
   const put = (b, q, ry) => { b.drop(); Object.assign(b.S, { chairX: q.x, chairZ: q.z, chairRy: ry }); sfx('tock', true); };
   async function tidy() {
     const b = B(), L = api.layout();
+    D().tidied = true;
     put(b, L.slotIn, -Math.PI / 2);
     b.S.tucked = true;
     const d = await api.act('tidy');
-    if (d.error) return;
+    if (d.error) { D().tidied = false; return; }
     api.toast('🧓 ' + T('ui.thanks'));
     setTimeout(() => { if (B() === b && api.playing()) firstVisit(b, L); }, 2600);
   }
@@ -134,7 +135,7 @@ export function createUi(api) {
   }
   async function climb() {
     const b = B(), L = api.layout();
-    b.S.climbed = true;
+    b.S.climbed = D().climbing = true;
     api.game.warp(L.chair.x, L.chair.z, Math.PI);
     if (api.game.cam) api.game.cam.yaw = 0;
     view(4.6, 0.3);
@@ -204,19 +205,43 @@ export function createUi(api) {
     if (dist(p, L.shelfTea) < 2.3) return { key: 'ch-eat', label: '🍘 ' + T('ui.eat'), run: eat };
     if (dist(p, L.door) < 2.1) {
       if (!clue().prop) return { key: 'ch-push', label: '🚪 ' + T('ui.push'), run: () => { sfx('bump'); say('ui.tooHeavy'); } };
-      return { key: 'ch-through', label: '🚪 ' + T('ui.through'), run: () => api.act('through', { small: true }) };
+      return { key: 'ch-through', label: '🚪 ' + T('ui.through'), run: () => { D().through = true; if (has(done(), 1)) toTable(); else api.act('through', { small: true }); } }; // (a teammate may have gone before me)
     }
     return api.inspect(p, (q) => q.id === 'tin2');
   }
 
   // --- the tray --------------------------------------------------------------------------------
-  async function pull(b) { b.pour(); sfx('splash'); await api.act('pull'); }
+  async function pull(b) {
+    const d = D();
+    b.pour(); sfx('splash');
+    d.pulls += 1;
+    if ((await api.act('pull')).error) d.pulls -= 1;
+  }
+  // Teammates play the same game at the same time: what one of them did to
+  // the chair, the bowl and the cord is seen here too.
+  const alone = () => (api.run()?.names?.length || 1) < 2;
+  function mates(b, c, d) {
+    if (c.tidy && !d.tidied) {
+      d.tidied = true;
+      put(b, api.layout().slotIn, -Math.PI / 2);
+      b.S.tucked = true;
+      if (b.zone === 'tea') { caption('ui.mateTidy', 2400); setTimeout(() => { if (B() === b && b.zone === 'tea' && api.playing()) firstVisit(b, api.layout()); }, 2600); } else d.smile1 = true;
+    }
+    if (c.bowl !== d.bowl) {
+      d.bowl = c.bowl;
+      if (b.S.bowl !== c.bowl) { Object.assign(b.S, { bowl: c.bowl, w: 0, open: 0 }); sfx('tock', true); if (b.zone === 'table' || b.zone === 'party') say('ui.mateBowl'); }
+    }
+    if (c.pulls > d.pulls) { d.pulls = c.pulls; b.pour(); if (b.zone === 'table' || b.zone === 'party') sfx('splash'); }
+    if (d.full && !c.full && b.S.w > 0.9) Object.assign(b.S, { w: 0, open: 0 }); // (poured away)
+    d.full = !!c.full;
+  }
   async function setBowl(b) {
     const id = b.carrying;
     b.carry(null);
     Object.assign(b.S, { bowl: id, w: 0, open: 0 });
     sfx('tock', true);
     const d = await api.act('bowl', { id });
+    if (!d.error) D().bowl = id;
     if (!d.error) api.toast('🥣 ' + T('bowl.' + id));
   }
   function partyAction(p, b, L) {
@@ -307,6 +332,7 @@ export function createUi(api) {
       if (sceneRun !== r.id || b.sceneOf !== r.id) { sceneRun = b.sceneOf = r.id; b.reset(); b.follow(me()); }
       const c = r.clue || {}, d = D(), S = b.S;
       Object.assign(S, { out: !!c.tidy, prop: !!c.prop });
+      if (!alone()) mates(b, c, d);
       // The rabbit runs by once the first words have been read.
       if (!d.rabbit && b.zone === 'tea' && !api.viewing() && !document.querySelector('.esc-splash, .esc-brief')) {
         d.rabbit = true;
@@ -323,11 +349,13 @@ export function createUi(api) {
       const b = B(), L = api.layout();
       if (!b || !L) return true;
       sfx(k === 1 ? 'door' : 'reveal');
+      const mate = !alone() && !(k === 0 ? D().climbing : k === 1 ? D().through : true); // (a teammate did it: I stay where I am, and may follow)
       if (k === 0 && !b.S.climbed) { // (by the operators' key: as if it had been done)
-        D().smile1 = true; put(b, L.chair, Math.PI); climb();
+        D().smile1 = true; put(b, L.chair, Math.PI);
+        if (!mate) climb();
       }
-      if (k === 1) { D().smile1 = true; toTable(); }
-      if (k < 2) setTimeout(() => say('next.' + k), k ? 1300 : 0);
+      if (k === 1) { D().smile1 = true; if (!mate) toTable(); }
+      if (mate) { if (b.zone === 'tea' || b.zone === 'shelf') caption(k ? 'ui.mateThrough' : 'ui.mateUp', 4200, true); } else if (k < 2) setTimeout(() => say('next.' + k), k ? 1300 : 0);
       return true;
     },
     // Over: the smile goes out, and what was lent comes back to its owner.

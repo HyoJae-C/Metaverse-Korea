@@ -13,9 +13,12 @@
 //     A bowl that does not leak, set with a big body; then small, up the low
 //     end, and the cord pulled from the middle
 //
-// This part is chapter 1, open to all in Sinchon: it runs on this device only
-// (rules.local: LocalRoomEscape, signed in or not), alone and free, with no
-// record or keepsake. There is no server function for it yet.
+// This part is chapter 1, open to all in Sinchon, free. One to four play it
+// at once, sharing one game and one clock; nothing needs two people (Yozi
+// 2026-12-19: "not together, just at the same time"). The server's copy of
+// these rules is supabase/159_escape_cheshire.sql: keep the two alike. Where
+// the server has no such room yet (rules.local), it is played alone on this
+// device. No keepsake yet.
 
 // The table's measures, in the small body's metres (the room's own table is
 // an eighth of it). x runs along the way, from the first table to the second.
@@ -51,7 +54,7 @@ export function makePuzzle() {
 }
 export function cluesFor(p, done, me, n, { extra = {} } = {}) {
   const ex = extra || {};
-  return { n, tidy: !!ex.tidy, prop: !!ex.prop, bowl: ex.bowl || 'cracked', full: !!ex.full };
+  return { n, tidy: !!ex.tidy, prop: !!ex.prop, bowl: ex.bowl || 'cracked', full: !!ex.full, pulls: ex.pulls || 0 }; // (pulls: how often the cord was pulled, so a teammate's kettle runs too)
 }
 export const check = () => false; // (no number locks)
 
@@ -79,7 +82,7 @@ export function act(p, g, what, arg = {}) {
       return { extra: { ...ex, full: false } };
     case 'pull': // the cord: the kettle runs into whatever stands there
       if (!ready(done, 2)) return stage;
-      return { extra: { ...ex, full: BOWLS[ex.bowl || 'cracked'].max === 1 } };
+      return { extra: { ...ex, full: BOWLS[ex.bowl || 'cracked'].max === 1, pulls: (ex.pulls || 0) + 1 } };
     case 'cross': // off the far end, onto the second table
       if (!ready(done, 2) || !ex.full || !arg.small) return stage;
       return { right: true, set_done: 4 };
@@ -88,4 +91,4 @@ export function act(p, g, what, arg = {}) {
   }
 }
 
-export const rules = { id: 'cheshire', puzzles: PUZZLES, need: NEED, locks: [], mins: 50, fee: 0, local: true, maxTeam: 1, hints: 6, fire: 2, art: { title: 'cheshire-title', end: 'cheshire-end' }, makePuzzle, cluesFor, check, act };
+export const rules = { id: 'cheshire', puzzles: PUZZLES, need: NEED, locks: [], mins: 50, fee: 0, local: true, hints: 6, fire: 2, art: { title: 'cheshire-title', end: 'cheshire-end' }, makePuzzle, cluesFor, check, act };
