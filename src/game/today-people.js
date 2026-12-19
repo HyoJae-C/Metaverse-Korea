@@ -16,6 +16,7 @@ import { makeNpc, placeLabels } from '../core/npcs.js';
 import { makeAnimal } from '../core/pets.js';
 import { canReach, nearestOnRoads } from '../core/reach.js';
 import { CYCLE_MS, NIGHT_FROM, cycleMs } from '../core/show-clock.js';
+import { cartsOut } from './night-carts.js';
 import { FAR_PAY, PEOPLE_PAY, PEOPLE_PAY_MIN, TodayPeople, fits as fitsIf, outfitsFor, taskNeed } from '../core/today-people.js';
 import { WEARABLES } from '../data/wearables.js';
 import '../ui/today-people.css';
@@ -46,7 +47,8 @@ export async function createTodayPeople(game) {
       : task.t === 'fish' ? 'water' : ['cook', 'job', 'subway'].includes(task.t) ? task.t : null);
   const isKind = (kind, store) => (kind === 'salon' ? store.workshop === 'salon' && store.hairStyles?.length > 0
     : kind.startsWith('store:') ? store.id === kind.slice(6) : kind === 'water' ? !!store.hanpark : kind === 'cook' ? COOK.has(store.workshop) || (!!store.hanpark && !!store.kiosk)
-      : kind === 'job' ? ['delivery', 'mart', 'serving'].includes(store.job) : store.category === kind);
+      : kind === 'job' ? ['delivery', 'mart', 'serving'].includes(store.job) : store.category === kind && !store.carts && !store.movedTo && store.workshop !== 'livecafe');
+  // ("visit a market" never leads to the night carts, out only after dark, or the greenhouse's stalls: the nearest market a player near Myeongdong was sent to was nothing in the day)
   // (a shop they come into with you)
   const fits = (task, store) => task.t === 'with' && task.w !== 'fish' && !!WITH_PLACE[task.w] && isKind(WITH_PLACE[task.w], store);
   // The nearest place of a kind to (x, z): { x, z, d, label, store }.
@@ -156,6 +158,12 @@ export async function createTodayPeople(game) {
   // "At night" in the day: when the night comes, on this device's clock
   // (JH 2026-12-19 didn't know; the game's night is 60 minutes in every 4 hours).
   function nightFrom(task) {
+    if (task?.s === 'myeongdong-night-carts' && !cartsOut()) { // (the carts are out only from dusk)
+      const now = Date.now();
+      let m = 1;
+      while (m < 240 && !cartsOut(now + m * 60e3)) m++; // (out from dusk: game/night-carts.js)
+      return ' · 🌙 ' + t('people.carts.from', { time: clock(new Date(now + m * 60e3)) });
+    }
     if (!task?.if?.night || game.night?.()) return '';
     const now = Date.now(), at = new Date(now + ((NIGHT_FROM - cycleMs(now) + CYCLE_MS) % CYCLE_MS));
     return ' · 🌙 ' + t('people.night.from', { time: clock(at) });
@@ -232,7 +240,18 @@ export async function createTodayPeople(game) {
   // 2026-12-18). Someone already standing keeps their spot; the next one
   // takes free ground a few steps around it.
   const APART = 4; // m between two people's spots (more than TALK, so you reach each alone)
-  const crowded = (s, p) => quest.people.some((o) => o !== p && o.spot && !homeOf(o) && Math.hypot(o.spot[0] - s[0], o.spot[1] - s[1]) < APART);
+  // A spot is kept by the person (their story), not by the list's entry:
+  // the list is made anew whenever someone comes in, and a spot worked out
+  // again in another order gave the newcomer the spot of someone still
+  // drawn there (반지호 on 봉덕수, JH 2026-12-19: the 📅 list asked for the
+  // newcomer's spot first).
+  const spots = new Map(); // story id -> { s: [x, z], key }
+  const spotKeyOf = (p) => { const w = whereOf(p); return `${w.zone}|${w.in || ''}|${w.near || ''}|${w.by || ''}`; };
+  const spotNow = (o) => { const k = spots.get(o.story); return k && k.key === spotKeyOf(o) ? k.s : null; };
+  const crowded = (s, p) => quest.people.some((o) => {
+    const at = o.story !== p.story && !homeOf(o) && spotNow(o);
+    return !!at && Math.hypot(at[0] - s[0], at[1] - s[1]) < APART;
+  });
   function spotNear(x, z, p) {
     const s = standSpot(x, z);
     if (!crowded(s, p)) return s;
@@ -245,13 +264,15 @@ export async function createTodayPeople(game) {
     return s;
   }
   function spotOf(p) {
-    const w = whereOf(p), key = `${w.zone}|${w.in || ''}|${w.near || ''}|${w.by || ''}`;
-    if (p.spot && p.spotKey === key) return p.spot;
+    const w = whereOf(p), key = spotKeyOf(p);
+    const kept = spots.get(p.story);
+    if (kept && kept.key === key) { p.spot = kept.s; p.spotKey = key; return kept.s; }
     const door = w.in && game.storefronts.items.find((i) => i.store.id === w.in)?.door, mark = w.near && game.landmark?.(w.near), z = zoneOf(w.zone);
     const out = byDoor(w); // (outside, by a shop's or a park's way in)
-    p.spot = null; // (their old spot is not in the way of their new one)
+    spots.delete(p.story); p.spot = null; // (their old spot is not in the way of their new one)
     const s = door ? [door.x, door.z] : out ? spotNear(out.x + 2.5, out.z + 2.5, p) : mark ? spotNear(mark.x + 7, mark.z + 7, p) : z ? spotNear(z.x + w.off[0], z.z + w.off[1], p) : null;
     if (!s) return null;
+    spots.set(p.story, { s, key });
     p.spot = s; p.spotKey = key;
     return s;
   }
@@ -265,6 +286,7 @@ export async function createTodayPeople(game) {
   function clearNpcs() {
     for (const n of npcs.values()) { n.ch.root.parent?.remove(n.ch.root); n.tag.remove(); n.bubble?.remove(); n.pet?.root.parent?.remove(n.pet.root); }
     npcs.clear();
+    spots.clear(); // (a new day: everyone stands anew)
   }
   // A favour to pat an animal: one waits beside them (Yozi 2026-12-15: no
   // animal café may be near, "그 사람한테 고양이를 주던가 해야지"). A cat or

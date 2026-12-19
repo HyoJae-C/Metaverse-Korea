@@ -2372,6 +2372,7 @@ export default {
   'people.task.at.place': '去{place}',
   'people.task.at.night': '夜里来{place}',
   'people.night.from': '夜晚{time}开始',
+  'people.carts.from': '小推车{time}出摊',
   'people.task.at.walk': '步行走到{place}（不骑车不打车）',
   'people.task.at.deerpen': '去首尔林的梅花鹿放养场',
   'people.task.at.hill': '登上首尔林的甜筒山丘',

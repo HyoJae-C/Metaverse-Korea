@@ -68,8 +68,9 @@ jobs:
             scripts: board-games memory
           - group: people
             # Gifts between two players [126], two players in a hair salon
-            # [111], a first visit opens on the character screen [15].
-            scripts: gifts salon-peers first-screen
+            # [111], a first visit opens on the character screen [15],
+            # Seoul Outing's people never share a spot (story-people-apart).
+            scripts: gifts salon-peers first-screen story-people-apart
     name: e2e (${{ matrix.group }})
     steps:
       - uses: actions/checkout@v4

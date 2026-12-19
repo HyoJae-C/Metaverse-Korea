@@ -1247,6 +1247,7 @@ export default {
   'people.task.at.place': 'Pergi ke {place}',
   'people.task.at.night': 'Datang ke {place} saat malam',
   'people.night.from': 'malam mulai {time}',
+  'people.carts.from': 'gerobak buka mulai {time}',
   'people.task.at.walk': 'Jalan kaki sampai {place} (tanpa sepeda atau taksi)',
   'people.task.at.deerpen': 'Lihat rusa di Seoul Forest',
   'people.task.at.hill': 'Naik ke Soft Cone Hill di Seoul Forest',
