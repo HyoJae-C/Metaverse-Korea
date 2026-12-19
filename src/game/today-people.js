@@ -15,6 +15,7 @@ import { addStrings, getLanguage, localName, onLanguageChange, t } from '../core
 import { makeNpc, placeLabels } from '../core/npcs.js';
 import { makeAnimal } from '../core/pets.js';
 import { canReach, nearestOnRoads } from '../core/reach.js';
+import { CYCLE_MS, NIGHT_FROM, cycleMs } from '../core/show-clock.js';
 import { FAR_PAY, PEOPLE_PAY, PEOPLE_PAY_MIN, TodayPeople, fits as fitsIf, outfitsFor, taskNeed } from '../core/today-people.js';
 import { WEARABLES } from '../data/wearables.js';
 import '../ui/today-people.css';
@@ -92,6 +93,8 @@ export async function createTodayPeople(game) {
   }
   const quest = new TodayPeople(game.wallet, game.zones.items.map((z) => z.zone.id), game.today, undefined, farOf);
   quest.level = () => game.level?.() ?? null; // (Seoul Outing's "from Lv N": null while the server has no levels)
+  quest.night = () => !!game.night?.(); // (a favour "at night" doesn't hold its place in the day)
+  let tickAt = 0;
   const npcs = new Map(); // person index -> npc (built when you come near)
   let builtDay = null;
 
@@ -146,7 +149,15 @@ export async function createTodayPeople(game) {
     const key = !task.key && taskNeed(task) > 1 && MANY.has(base) ? base + '.n' : base; // ("두 번", "열 건": its own wording)
     const trip = task.t === 'subway' ? subwayTrip(p, task) : null, stop = (st) => localName(st?.name || {}, getLanguage());
     if (task.t === 'subway' && !trip) return t('people.task.subway.any');
-    return t(key, { n: taskNeed(task), from: stop(trip?.from), star: task.if?.star || 0, place: trip ? stop(trip.to) : task.w === 'walk' ? placeName(walkGoal(p)) : placeOfTask(task) });
+    return t(key, { n: taskNeed(task), from: stop(trip?.from), star: task.if?.star || 0, place: trip ? stop(trip.to) : task.w === 'walk' ? placeName(walkGoal(p)) : placeOfTask(task) }) + nightFrom(task);
+  }
+  const clock = (d) => { const l = getLanguage(); try { return d.toLocaleTimeString(l === 'zht' ? 'zh-TW' : l, { hour: '2-digit', minute: '2-digit' }); } catch { return d.toTimeString().slice(0, 5); } };
+  // "At night" in the day: when the night comes, on this device's clock
+  // (JH 2026-12-19 didn't know; the game's night is 60 minutes in every 4 hours).
+  function nightFrom(task) {
+    if (!task?.if?.night || game.night?.()) return '';
+    const now = Date.now(), at = new Date(now + ((NIGHT_FROM - cycleMs(now) + CYCLE_MS) % CYCLE_MS));
+    return ' · 🌙 ' + t('people.night.from', { time: clock(at) });
   }
   const placeName = (g) => g?.label || '';
   // "Ride the subway" names its stops (Yozi 2026-12-15: say what to do):
@@ -824,6 +835,7 @@ export async function createTodayPeople(game) {
     update(p, dt, camera, w, h) {
       const people = quest.people;
       if (game.mode() === 'street') checkArrivals(p);
+      if (performance.now() > tickAt) { tickAt = performance.now() + 10000; quest.tick(); }
       // (a first step finished lets the next one in at the end of the list: nobody else moves, and the goodbye stays up)
       if (builtDay !== people.day) { if (!builtDay || !people.day.startsWith(builtDay + ',')) { clearNpcs(); hideTalk(); } builtDay = people.day; }
       for (const person of people) {

@@ -1246,6 +1246,7 @@ export default {
   'people.task.catch.starnight': 'ตกปลา ★{star} ขึ้นไป {n} ตัวตอนกลางคืน',
   'people.task.at.place': 'ไปที่ {place}',
   'people.task.at.night': 'มาที่ {place} ตอนกลางคืน',
+  'people.night.from': 'กลางคืนเริ่ม {time}',
   'people.task.at.walk': 'เดินไปถึง {place} (ไม่ใช้จักรยานหรือแท็กซี่)',
   'people.task.at.deerpen': 'ไปดูกวางที่โซลฟอเรสต์',
   'people.task.at.hill': 'ขึ้นเนินซอฟต์โคนที่โซลฟอเรสต์',

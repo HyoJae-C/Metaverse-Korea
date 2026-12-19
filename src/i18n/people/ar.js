@@ -1246,6 +1246,7 @@ export default {
   'people.task.catch.starnight': 'اصطد {n} سمكات ★{star} أو أفضل ليلًا',
   'people.task.at.place': 'اذهب إلى {place}',
   'people.task.at.night': 'تعالَ إلى {place} ليلًا',
+  'people.night.from': 'يبدأ الليل {time}',
   'people.task.at.walk': 'امشِ حتى {place} (بلا دراجة ولا تاكسي)',
   'people.task.at.deerpen': 'اذهب لرؤية الغزلان في غابة سيول',
   'people.task.at.hill': 'اصعد تلة سوفت كون في غابة سيول',

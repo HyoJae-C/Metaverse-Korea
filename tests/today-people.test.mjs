@@ -557,3 +557,24 @@ test('a favour with a condition counts only what fits: the park, the stars, the 
   assert.equal(fits({ night: true, park: 'banpo-hangang' }, { night: false, park: 'banpo-hangang' }), false);
   assert.equal(fits({ star: 2 }, null), false, 'an event that says nothing does not count');
 });
+
+test('Seoul Outing: two waiting "at night" in the day hold no place: the next come in (JH 2026-12-19)', () => {
+  const st = store(), day = '2026-12-19';
+  st.setItem('mk.people', JSON.stringify({ v: 2, fv: 2, seed: 'night', day, round: 0, q: [], on: 1, f: 37, open: [
+    { id: 'n-fountain', r: 0, z: 'J-1', off: [0, 0], st: 1, a: 0, b: 0, n: 0 }, // (the second favour: Banpo at night)
+    { id: 'n-moon', r: 0, z: 'A-7', off: [0, 0], st: 1, a: 0, n: 0 }, // (Oksu at night)
+  ], due: [], paid: { day, n: 0 } }));
+  const q = new TodayPeople(wallet(), ZONES.concat(['A-5', 'A-6']), () => day, st);
+  let night = true;
+  q.night = () => night;
+  const firsts = () => q.people.filter((p) => p.first).map((p) => p.story);
+  q.tick();
+  assert.deepEqual(firsts(), ['n-fountain', 'n-moon'], 'at night they are what there is to do');
+  night = false;
+  q.tick();
+  assert.deepEqual(firsts(), ['n-fountain', 'n-moon', 'n-lawn', 'n-captain'], 'in the day the next two come in');
+  q.tick();
+  assert.equal(firsts().length, FIRST_OPEN + 2, 'and no more than two extra');
+  q.night = null;
+  assert.ok(!q.tick(), 'with no clock nothing changes');
+});
