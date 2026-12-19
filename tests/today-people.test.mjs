@@ -583,3 +583,23 @@ test('Seoul Outing: two waiting "at night" in the day hold no place: the next co
   assert.deepEqual(q.record('at:n-moon', null, null, { night: true, by: 0, wet: false }).map((p) => p.story), ['n-moon'], 'at night: done');
   assert.ok(q.ready(moon.i));
 });
+
+test('Seoul Outing: two waiting "in the rain" while it is dry hold no place either (Lv 41)', () => {
+  const st = store(), day = '2026-12-19';
+  const k = FIRST.findIndex((f) => f.id === 'n-rainwalk');
+  assert.ok(FIRST[k].tasks[0].if.wet && FIRST[k + 1].tasks[0].if.wet, 'two in a row ask for rain or snow');
+  st.setItem('mk.people', JSON.stringify({ v: 2, fv: 2, seed: 'wet', day, round: 0, q: [], on: 1, f: k + 2, open: [
+    { id: FIRST[k].id, r: 0, z: 'B-1', off: [0, 0], st: 1, a: 0, n: 0 },
+    { id: FIRST[k + 1].id, r: 0, z: 'K-1', off: [0, 0], st: 1, a: 0, n: 0 },
+  ], due: [], paid: { day, n: 0 } }));
+  const q = new TodayPeople(wallet(), ZONES.concat(['A-5', 'A-6', 'B-1', 'K-1']), () => day, st);
+  let wet = true;
+  q.night = () => false;
+  q.wet = () => wet;
+  const firsts = () => q.people.filter((p) => p.first).length;
+  q.tick();
+  assert.equal(firsts(), 2, 'in the rain they are what there is to do');
+  wet = false;
+  q.tick();
+  assert.equal(firsts(), FIRST_OPEN + 2, 'dry: the next two come in');
+});
