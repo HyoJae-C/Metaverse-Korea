@@ -118,11 +118,12 @@ export function createUi(api) {
     if (b.zone === 'tea') turn(true, L.shelfIn.x, L.shelfIn.z, Math.PI, { then: () => say('ui.small') });
     else turn(true, L.tableIn.x, L.tableIn.z, Math.PI);
   };
-  const tools = { api, T, B, D, has, done, clue, sfx, say, caption, look, turn, view, dist, button, row, hint, el, live, turning: () => turning, put: (...a) => put(...a) };
+  const tools = { api, T, B, D, has, done, clue, sfx, say, caption, look, turn, view, dist, button, row, hint, el, live, turning: () => turning, put: (...a) => put(...a), byTable: (...a) => byTable(...a) };
   const court = courtPlay(tools), garden = gardenPlay({ ...tools, eat: court.eat, next: court.enter.field });
   const toTable = () => { const L = api.layout(); turn(true, L.tableIn.x, L.tableIn.z, Math.PI); };
 
   // --- the chair ----------------------------------------------------------------------
+  const byTable = (q, [x1, x2, z1, z2]) => Math.hypot(Math.max(x1 - q.x, 0, q.x - x2), Math.max(z1 - q.z, 0, q.z - z2)) < 1.3; // (any side of it will do)
   const atMarks = (b, L) => Math.hypot(b.S.chairX - L.chair.x, b.S.chairZ - L.chair.z) < 0.06;
   const put = (b, q, ry) => { b.drop(); Object.assign(b.S, { chairX: q.x, chairZ: q.z, chairRy: ry }); sfx('tock', true); };
   async function tidy() {
@@ -156,8 +157,8 @@ export function createUi(api) {
     const S = b.S, c = clue(), chair = { x: S.chairX, z: S.chairZ };
     if (court.isNight()) return court.nightAction(p, b, L);
     if (S.held) {
-      if (!c.tidy && dist(chair, L.slot) < 0.85) return { key: 'ch-in', label: '🪑 ' + T('ui.pushIn'), run: tidy };
-      if (c.tidy && dist(chair, L.chair) < 0.6) return { key: 'ch-back', label: '🪑 ' + T('ui.drop'), run: () => { put(b, L.chair, Math.PI); say('ui.fits'); } };
+      if (!c.tidy && byTable(chair, L.tableAt)) return { key: 'ch-in', label: '🪑 ' + T('ui.pushIn'), run: tidy };
+      if (c.tidy && dist(chair, L.chair) < 0.9) return { key: 'ch-back', label: '🪑 ' + T('ui.drop'), run: () => { put(b, L.chair, Math.PI); say('ui.fits'); } };
       return { key: 'ch-drop', label: '🪑 ' + T('ui.drop'), run: () => { b.drop(); sfx('tock'); } };
     }
     if (S.climbed) return { key: 'ch-shelf', label: '🔍 ' + T('ui.shelf'), run: () => { news = inHand = null; api.show({ id: 'shelf', x: L.chair.x + 0.4, z: 43.1 }); } };

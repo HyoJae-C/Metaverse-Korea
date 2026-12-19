@@ -9,7 +9,7 @@ import { THINGS, ACCUSED, RULERS, CARDS, SLOTS, STEPS, FALLEN, TICKS, DRAWERS, S
 const WHERE = { 6: 'field', 7: 'shade', 8: 'pond', 9: 'court', 10: 'court', 11: 'stair' }; // (the rest: the tea room)
 
 export function courtPlay(x) {
-  const { api, T, B, D, has, done, clue, sfx, say, caption, look, turn, dist, button, row, hint, el, put } = x;
+  const { api, T, B, D, has, done, clue, sfx, say, caption, look, turn, dist, byTable, button, row, hint, el, put } = x;
   const L = () => api.layout();
   const N = Math.PI;
   const did = (k) => { (D().did ||= {})[k] = true; };
@@ -252,7 +252,7 @@ export function courtPlay(x) {
   function nightAction(p, b, l) {
     const S = b.S, N4 = b.T4, c = clue(), chair = { x: S.chairX, z: S.chairZ };
     if (S.held) return { key: 'ch-chair0', label: '🪑 ' + T('ui.drop'), run: async () => {
-      if (!now(15) || dist(chair, l.slot) > 1.3) { b.drop(); sfx('tock'); return; }
+      if (!now(15) || !byTable(chair, l.tableAt)) { b.drop(); sfx('tock'); return; }
       put(b, l.seat, N / 2); did(15);
       const r = await api.act('pullout'); if (!r.error && !r.right) caption('ui.chairOut', 4600, true);
     } };
