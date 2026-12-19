@@ -16,3 +16,21 @@ update public.escape_room_defs set hints = 6 where room = 'train';
 update public.escape_room_defs set hints = 8 where room = 'study';
 
 -- Check: select room, hints from public.escape_room_defs order by room; select hints from public.escape_settings;
+
+-- The notebook's escape page also says the fewest hints I used in each room,
+-- out of the room's hints now (Yozi 2026-12-19: "show in the record how many hints were used").
+create or replace function public.escape_book() returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare
+  uid uuid := auth.uid();
+begin
+  if uid is null then return jsonb_build_object('status', 'signin'); end if;
+  return jsonb_build_object('status', 'ok', 'open', (public.escape_is_open('press') or exists (select 1 from public.escape_room_defs d where public.escape_is_open(d.room))),
+    'rooms', (select coalesce(jsonb_agg(jsonb_build_object('room', x.room, 'clears', x.n, 'best_ms', x.best, 'stars', x.stars,
+                'least_hints', x.least, 'hint_max', (select d.hints from public.escape_def(x.room) d),
+                'first_at', (extract(epoch from x.first_at) * 1000)::bigint)), '[]'::jsonb)
+              from (select c.room, count(*) as n, min(c.ms) as best, max(c.stars) as stars, min(c.hints) as least, min(c.at) as first_at
+                    from public.escape_clears c where c.user_id = uid group by c.room) x));
+end $$;
+revoke all on function public.escape_book() from public, anon;
+grant execute on function public.escape_book() to authenticated;

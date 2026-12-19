@@ -328,7 +328,7 @@ export function createEscapeRoom(game) {
         star.style.animationDelay = 0.5 + i * 0.35 + 's';
         stars.append(star);
       }
-      facts.append(el('span', null, '⏱ ' + clockText(res.ms ?? 0)), el('span', null, '👥 ' + (res.team || 1)), el('span', null, '💡 ' + (res.hints || 0)), el('span', null, '❌ ' + (res.tries || 0)));
+      facts.append(el('span', null, '⏱ ' + clockText(res.ms ?? 0)), el('span', null, '👥 ' + (res.team || 1)), el('span', null, '💡 ' + (res.hints || 0) + (run()?.hint_max != null ? '/' + run().hint_max : '')), el('span', null, '❌ ' + (res.tries || 0)));
       box.append(stars, facts);
     }
     for (const [cls, text] of lines) box.append(el('p', cls, text));
@@ -997,13 +997,14 @@ export function createEscapeRoom(game) {
       if (view === v && !d.error) { v.board = d; drawProp(); }
     }
   }
+  const hintMax = () => run()?.hint_max ?? (X ? RULES?.hints : ESCAPE.hints) ?? ESCAPE.hints; // (the room's hints: each room has its own since 2026-12-19)
   function rankBoard(d) {
     const box = el('div', 'esc-rank');
     box.append(el('h3', null, '🏁 ' + t('escape.board.title')));
     const medal = ['🥇', '🥈', '🥉'];
     for (const x of d.top) {
       const row = el('div', 'row' + (x.mine ? ' me' : ''));
-      row.append(el('b', null, (medal[x.rank - 1] || x.rank + '.') + ' ' + clockText(x.ms)), el('span', null, x.names.join(', ') || '···'), el('small', null, `👥${x.team} 💡${x.hints}`));
+      row.append(el('b', null, (medal[x.rank - 1] || x.rank + '.') + ' ' + clockText(x.ms)), el('span', null, x.names.join(', ') || '···'), el('small', null, `👥${x.team} 💡${x.hints}` + (hintMax() != null ? '/' + hintMax() : '')));
       box.append(row);
     }
     if (!d.top.length) box.append(el('p', null, d.local ? localText() : t('escape.board.none')));
