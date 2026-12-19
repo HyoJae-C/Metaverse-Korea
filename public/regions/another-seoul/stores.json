@@ -1662,7 +1662,10 @@
         { "id": "korean-pear", "model": "bread", "color": "#e8c66a", "price": 4000, "name": { "en": "Korean pear (bae)", "ko": "배", "ja": "梨（ペ）", "zh": "韩国梨" }, "desc": { "en": "Big, round and very juicy. A popular gift for Chuseok.", "ko": "크고 둥글고 아주 달고 시원해요. 추석 선물로 인기예요." } },
         { "id": "persimmon", "model": "bread", "color": "#f28c28", "price": 2000, "name": { "en": "Sweet persimmon (dangam)", "ko": "단감", "ja": "甘柿", "zh": "甜柿子" }, "desc": { "en": "Crisp autumn persimmons, eaten like apples.", "ko": "사과처럼 아삭하게 먹는 가을 단감이에요." } },
         { "id": "tangerine", "model": "bread", "color": "#ff9f1c", "price": 3000, "name": { "en": "Mandarins (gyul)", "ko": "귤", "ja": "みかん", "zh": "橘子" }, "desc": { "en": "A winter favourite, eaten by the bagful.", "ko": "겨울이면 봉지째 사 먹는 귤이에요." } },
-        { "id": "napa-cabbage", "model": "bread", "color": "#b9d98a", "price": 4000, "name": { "en": "Napa cabbage", "ko": "배추", "ja": "白菜", "zh": "白菜" }, "desc": { "en": "The main vegetable for kimchi. Heavy ones are best.", "ko": "김치를 담그는 배추예요. 묵직한 게 좋아요." } }
+        { "id": "napa-cabbage", "model": "bread", "color": "#b9d98a", "price": 4000, "ingredient": "cabbage", "icon": "🥬", "name": { "en": "Napa cabbage", "ko": "배추", "ja": "白菜", "zh": "白菜" }, "desc": { "en": "The main vegetable for kimchi. Heavy ones are best. It goes in your bag: someone in Seoul Outing may ask you to bring a few.", "ko": "김치를 담그는 배추예요. 묵직한 게 좋아요. 가방에 들어가요. 서울 나들이에서 몇 개 사 와 달라는 사람이 있어요." } },
+        { "id": "carrot", "model": "bread", "color": "#f07f1d", "price": 1000, "ingredient": "carrot", "icon": "🥕", "name": { "en": "Carrot", "ko": "당근", "ja": "にんじん", "zh": "胡萝卜" }, "desc": { "en": "Sweet winter carrots, still with a little soil on. It goes in your bag: someone in Seoul Outing may ask you to bring a few.", "ko": "흙이 살짝 묻은 달큰한 겨울 당근이에요. 가방에 들어가요. 서울 나들이에서 몇 개 사 와 달라는 사람이 있어요." } },
+        { "id": "radish", "model": "bread", "color": "#eef2e6", "price": 2000, "ingredient": "radish", "icon": "🥬", "name": { "en": "Korean radish (mu)", "ko": "무", "ja": "大根（ム）", "zh": "白萝卜" }, "desc": { "en": "A fat white radish with green shoulders, for soup and kkakdugi. It goes in your bag: someone in Seoul Outing may ask you to bring a few.", "ko": "어깨가 푸른 통통한 무예요. 국이나 깍두기에 써요. 가방에 들어가요. 서울 나들이에서 몇 개 사 와 달라는 사람이 있어요." } },
+        { "id": "green-onion", "model": "bread", "color": "#7fbf5a", "price": 3000, "ingredient": "greenonion", "icon": "🌱", "name": { "en": "Green onions (daepa)", "ko": "대파 한 단", "ja": "長ねぎ一束", "zh": "大葱一捆" }, "desc": { "en": "A bunch of thick green onions; Korean cooking uses a lot of them. It goes in your bag: someone in Seoul Outing may ask you to bring a few.", "ko": "굵은 대파 한 단이에요. 한국 요리엔 대파가 많이 들어가요. 가방에 들어가요. 서울 나들이에서 몇 개 사 와 달라는 사람이 있어요." } }
       ]
     },
     {
@@ -1705,9 +1708,9 @@
       "colors": { "sign": "#2f5f8f", "awning": "#cfe4f2", "accent": "#f2f8fb" },
       "products": [
         { "id": "gim", "model": "notebook", "color": "#1f2a1f", "price": 6000, "name": { "en": "Roasted seaweed (gim)", "ko": "김", "ja": "韓国海苔", "zh": "烤紫菜" }, "desc": { "en": "Thin sheets of seaweed roasted with sesame oil and salt.", "ko": "참기름과 소금을 발라 구운 김이에요." } },
-        { "id": "dried-anchovy", "model": "jar", "color": "#c7d1d9", "price": 10000, "name": { "en": "Dried anchovies", "ko": "국물용 멸치", "ja": "だし用いりこ", "zh": "汤用鳀鱼干" }, "desc": { "en": "Big anchovies for making soup stock.", "ko": "국물을 낼 때 쓰는 큰 멸치예요." } },
+        { "id": "dried-anchovy", "model": "jar", "color": "#c7d1d9", "price": 10000, "ingredient": "anchovy", "icon": "🐟", "name": { "en": "Dried anchovies", "ko": "국물용 멸치", "ja": "だし用いりこ", "zh": "汤用鳀鱼干" }, "desc": { "en": "Big anchovies for making soup stock. It goes in your bag: someone in Seoul Outing may ask you to bring a few.", "ko": "국물을 낼 때 쓰는 큰 멸치예요. 가방에 들어가요. 서울 나들이에서 몇 개 사 와 달라는 사람이 있어요." } },
         { "id": "dried-squid", "model": "skewer", "color": "#e8c99a", "price": 8000, "name": { "en": "Dried squid", "ko": "마른오징어", "ja": "干しイカ", "zh": "鱿鱼干" }, "desc": { "en": "Toasted and torn into strips, a classic snack.", "ko": "구워서 찢어 먹는 간식이에요." } },
-        { "id": "miyeok", "model": "jar", "color": "#2f4f2f", "price": 5000, "name": { "en": "Dried seaweed (miyeok)", "ko": "미역", "ja": "わかめ", "zh": "海带" }, "desc": { "en": "For miyeokguk, the seaweed soup Koreans eat on birthdays.", "ko": "생일에 먹는 미역국을 끓일 때 써요." } }
+        { "id": "miyeok", "model": "jar", "color": "#2f4f2f", "price": 5000, "ingredient": "miyeok", "icon": "🌿", "name": { "en": "Dried seaweed (miyeok)", "ko": "미역", "ja": "わかめ", "zh": "海带" }, "desc": { "en": "For miyeokguk, the seaweed soup Koreans eat on birthdays. It goes in your bag: someone in Seoul Outing may ask you to bring a few.", "ko": "생일에 먹는 미역국을 끓일 때 써요. 가방에 들어가요. 서울 나들이에서 몇 개 사 와 달라는 사람이 있어요." } }
       ]
     },
     {
@@ -1721,7 +1724,7 @@
       "products": [
         { "id": "sesame-oil", "model": "bottle", "color": "#c9922a", "price": 15000, "name": { "en": "Sesame oil (chamgireum)", "ko": "참기름", "ja": "ごま油", "zh": "香油" }, "desc": { "en": "Roasted sesame seeds pressed into a nutty oil.", "ko": "볶은 참깨를 짜서 고소한 기름이에요." } },
         { "id": "perilla-oil", "model": "bottle", "color": "#8a7a2a", "price": 15000, "name": { "en": "Perilla oil (deulgireum)", "ko": "들기름", "ja": "えごま油", "zh": "紫苏油" }, "desc": { "en": "Made from perilla seeds; great on seasoned greens.", "ko": "들깨로 짠 기름이에요. 나물 무칠 때 좋아요." } },
-        { "id": "gochugaru", "model": "jar", "color": "#c0392b", "price": 12000, "name": { "en": "Red pepper flakes (gochugaru)", "ko": "고춧가루", "ja": "唐辛子粉", "zh": "辣椒粉" }, "desc": { "en": "Sun-dried chillies ground at the mill, for kimchi.", "ko": "햇볕에 말린 고추를 방앗간에서 빻았어요. 김치에 넣어요." } },
+        { "id": "gochugaru", "model": "jar", "color": "#c0392b", "price": 12000, "ingredient": "gochugaru", "icon": "🌶️", "name": { "en": "Red pepper flakes (gochugaru)", "ko": "고춧가루", "ja": "唐辛子粉", "zh": "辣椒粉" }, "desc": { "en": "Sun-dried chillies ground at the mill, for kimchi. It goes in your bag: someone in Seoul Outing may ask you to bring a few.", "ko": "햇볕에 말린 고추를 방앗간에서 빻았어요. 김치에 넣어요. 가방에 들어가요. 서울 나들이에서 몇 개 사 와 달라는 사람이 있어요." } },
         { "id": "misutgaru", "model": "cup", "color": "#d9c29a", "price": 3000, "name": { "en": "Misutgaru drink", "ko": "미숫가루", "ja": "ミスッカル", "zh": "五谷粉饮料" }, "desc": { "en": "Roasted grain powder shaken with milk or water.", "ko": "볶은 곡물 가루를 우유나 물에 타 마셔요." } }
       ]
     },

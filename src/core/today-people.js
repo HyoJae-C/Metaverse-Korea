@@ -115,6 +115,7 @@ export const FAMOUS = new Set([
 // zones (zones.json) that fit them (default any); tasks: what each of the
 // three answers asks for, in answer order.
 //   bring k     bring something in your hand (food | coffee): they take it
+//   give g n    hand over n of a market's produce from your bag (g: 'carrot'; s: the stall)
 //   emote n     do n emotes          talk n   say hi to n passers-by
 //   sit         sit down somewhere   bike     ride a bike
 //   eat         finish a meal        pet      pat an animal
@@ -587,8 +588,12 @@ export class TodayPeople {
     const st = this.state(i), task = this.task(i);
     if (st.st !== 1 || !task) return false;
     if (task.t === 'bring') return held === task.k || (task.k === 'coffee' && held === 'glass');
+    if (task.t === 'give') return this.got(i) >= taskNeed(task);
     return st.n >= taskNeed(task);
   }
+  // How far the favour asked now has come: its count, or for an errand
+  // ('give') how many of the things are in your bag (this.bag(g), the game's).
+  got(i) { const st = this.state(i), task = this.task(i); return task?.t === 'give' ? Math.min(taskNeed(task), this.bag?.(task.g) || 0) : st.n || 0; }
 
   // A favour done together (task 'with': you take them to a hair salon and
   // pick their cut, or to a restaurant and wait while they eat; the game
@@ -613,7 +618,7 @@ export class TodayPeople {
     for (const p of this.list) {
       const st = this.s.open[p.i], task = st?.st === 1 && this.task(p.i);
       const kind = task && (task.t === 'with' ? WITH_COUNTS[task.w] : task.t === 'did' ? (task.e === 'at' ? 'at:' + p.story : task.e) : task.t);
-      if (!task || task.t === 'bring' || !kind || !types.includes(kind) || st.n >= taskNeed(task)) continue;
+      if (!task || task.t === 'bring' || task.t === 'give' || !kind || !types.includes(kind) || st.n >= taskNeed(task)) continue;
       if (task.t === 'visit' && (task.s ? task.s !== target : task.c !== cat)) continue;
       if (task.t === 'did' && task.id && task.id !== target) continue; // (this very one: a stamp stand)
       if (task.if && !fits(task.if, info)) continue; // (only where, when or what they said: core/first-steps.js)

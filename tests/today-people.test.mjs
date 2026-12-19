@@ -104,7 +104,7 @@ test('every story has three favours and all its words (four languages; the rest 
       if (task.to?.store) assert.ok(SHOPS.has(task.to.store), `${s.id} ${task.to.store}`);
       if (task.to?.zone) assert.ok(REAL_ZONES.includes(task.to.zone), `${s.id} ${task.to.zone}`);
       if (task.if?.park) assert.ok(SHOPS.has(task.if.park), `${s.id} ${task.if.park}`);
-      const base = task.key ? 'people.task.' + task.key : task.t === 'did' ? 'people.task.did.' + task.e : task.t === 'bring' ? 'people.task.bring.' + task.k : task.t === 'visit' ? 'people.task.visit.' + (task.s ? 'store' : task.c) : task.t === 'with' ? 'people.task.with.' + task.w : 'people.task.' + task.t;
+      const base = task.key ? 'people.task.' + task.key : task.t === 'did' ? 'people.task.did.' + task.e : task.t === 'bring' ? 'people.task.bring.' + task.k : task.t === 'give' ? 'people.task.give.' + task.g : task.t === 'visit' ? 'people.task.visit.' + (task.s ? 'store' : task.c) : task.t === 'with' ? 'people.task.with.' + task.w : 'people.task.' + task.t;
       const key = !task.key && task.n > 1 && packs.en[base + '.n'] ? base + '.n' : base;
       if (task.n > 1) assert.match(packs.en[key], /\{n\}/, `${key} says how many`);
       for (const l of ['en', 'ko', 'ja', 'zh']) assert.ok(packs[l][key], `${l} ${key}`);
@@ -602,4 +602,39 @@ test('Seoul Outing: two waiting "in the rain" while it is dry hold no place eith
   wet = false;
   q.tick();
   assert.equal(firsts(), FIRST_OPEN + 2, 'dry: the next two come in');
+});
+
+test('Seoul Outing: a market errand counts the produce in your bag and takes it when you hand it over (Lv 73)', () => {
+  const stores = JSON.parse(readFileSync(new URL('../public/regions/another-seoul/stores.json', import.meta.url), 'utf8')).stores;
+  // Every errand's stall sells that very produce, and it goes in the bag (an ingredient).
+  for (const f of FIRST) {
+    for (const task of [f.tasks[0], ...(f.tasks2 ? [f.tasks2[0][0]] : []), ...(f.more || [])].filter((x) => x.t === 'give')) {
+      const shop = stores.find((s) => s.id === task.s);
+      assert.ok(shop?.products.some((p) => p.ingredient === task.g), `${f.id}: ${task.s} sells ${task.g}`);
+    }
+  }
+  const st = store(), day = '2026-12-20';
+  const k = FIRST.findIndex((f) => f.id === 'n-carrot');
+  st.setItem('mk.people', JSON.stringify({ v: 2, fv: 2, seed: 'give', day, round: 0, q: [], on: 1, f: k + 1, open: [
+    { id: 'n-carrot', r: 0, z: 'C-1', off: [0, 0], st: 1, a: 0, n: 0 },
+  ], due: [], paid: { day, n: 0 } }));
+  const q = new TodayPeople(wallet(), ZONES.concat(['C-1']), () => day, st);
+  const bag = { carrot: 0, greenonion: 0 };
+  q.bag = (g) => bag[g] || 0;
+  q.night = () => false;
+  const p = q.people.find((x) => x.story === 'n-carrot');
+  assert.equal(q.task(p.i).t, 'give');
+  q.record('visit', 'market', 'saebit-fruit');
+  assert.ok(!q.ready(p.i), 'going to the stall is not enough');
+  bag.carrot = 4;
+  assert.ok(!q.ready(p.i));
+  assert.equal(q.got(p.i), 4);
+  bag.carrot = 7;
+  assert.ok(q.ready(p.i), 'five carrots in the bag (more is fine)');
+  assert.equal(q.got(p.i), 5);
+  const next = q.answer2(p.i, 0);
+  assert.deepEqual([next.t, next.g, next.n], ['give', 'greenonion', 3]);
+  assert.ok(!q.ready(p.i), 'the carrots do not count for the green onions');
+  bag.greenonion = 3;
+  assert.ok(q.finish(p.i, 0) > 0, 'paid');
 });
