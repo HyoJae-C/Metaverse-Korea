@@ -9,10 +9,18 @@ import './core/phone-preview.js'; // operators' phone view (admin.html): before 
 import './core/domain-move.js'; // first: brings a save over from the old address
 import { setLanguage, getSavedLanguage, loadLanguage, detectLanguage } from './core/i18n.js';
 import { renderLangDropdown } from './ui/lang-picker.js';
+import { isIOS } from './core/install.js';
 
 const $ = (id) => document.getElementById(id);
-// Android phones get the tool buttons in a bar along the bottom (style.css).
-if (/Android/i.test(navigator.userAgent)) document.documentElement.classList.add('android');
+// Each phone gets its own tool tab, decided once here (style.css): Android a
+// bar along the bottom (also when Chrome hides "Android" from the user agent),
+// iPhone / iPad a column above the emote button.
+{
+  const nav = navigator;
+  const android = /Android/i.test(nav.userAgent) || nav.userAgentData?.platform === 'Android';
+  if (android) document.documentElement.classList.add('android');
+  else if (isIOS(nav.userAgent, nav.platform, nav.maxTouchPoints || 0)) document.documentElement.classList.add('ios');
+}
 
 const game = import('./main.js'); // start downloading now; main.js takes over when it runs
 $('next-btn').disabled = true;
