@@ -1,5 +1,33 @@
 /* The traveler level chip, card and level-up burst (game/player-level.js). */
 .level-chip { font-weight: 800; letter-spacing: .02em; }
+/* Lv + wallet on my post's hopae (game/player-level.js sets --plate, and
+   --pl/--pr: where the tassel end and the mark end are cut, in % of the
+   picture). The Lv chip draws the tassel end and the plate up to its middle,
+   the wallet the rest and the mark; the middles stretch to fit the words,
+   so the plate's own picture is never redrawn. --ph is the plate's height. */
+.top-right .level-chip.on-plate:not([hidden]),
+.top-right .level-chip.on-plate:not([hidden]) + #coin-btn.on-plate {
+  --ph: 40px;
+  display: inline-flex; align-items: center; box-sizing: border-box; height: var(--ph);
+  padding-block: 0 calc(var(--ph) * .1); border: 0; border-radius: 0; background: none; box-shadow: none;
+  color: #3b2618; text-shadow: 0 1px 0 #fff6; line-height: 1;
+  filter: drop-shadow(0 2px 2px rgba(70, 45, 15, .35));
+}
+.top-right .level-chip.on-plate:not([hidden]) {
+  border-image: var(--plate) 0 50% 0 calc(var(--pl) * 1%) fill / 0 0 0 calc(var(--pl) * var(--ph) * .0414) stretch;
+  padding-inline: calc(var(--pl) * var(--ph) * .0414 + 2px) 6px;
+}
+.top-right .level-chip.on-plate:not([hidden]) + #coin-btn.on-plate {
+  border-image: var(--plate) 0 calc(var(--pr) * 1%) 0 50% fill / 0 calc(var(--pr) * var(--ph) * .0414) 0 0 stretch;
+  padding-inline: 6px calc(var(--pr) * var(--ph) * .0414 + 8px);
+}
+/* a thin line between Lv and the money, like a cut on the plate */
+.top-right .level-chip.on-plate:not([hidden])::after { content: ''; width: 1px; height: 46%; margin-left: 8px; background: currentColor; opacity: .3; }
+.top-right .level-chip.on-plate.plate-dark:not([hidden]),
+.top-right .level-chip.on-plate:not([hidden]) + #coin-btn.on-plate.plate-dark { color: #fff4dc; text-shadow: 0 1px 1px #0008; }
+@media (max-width: 700px) and (orientation: portrait) {
+  .top-right .level-chip.on-plate:not([hidden]), .top-right .level-chip.on-plate:not([hidden]) + #coin-btn.on-plate { --ph: 34px; }
+}
 .level-back { position: fixed; inset: 0; z-index: 55; display: grid; place-items: center; padding: 16px; background: rgba(40, 30, 20, .38); animation: level-back-in .18s ease both; }
 @keyframes level-back-in { from { opacity: 0; } }
 .level-card {
