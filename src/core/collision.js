@@ -48,8 +48,12 @@ export class CollisionMap {
   // True if a circle at (x, z) with radius r overlaps any footprint (tall:
   // only the ones that would hide a camera, not low ones like a bench or a
   // railing, `low` when added).
-  blocked(x, z, r, tall = false) {
-    const seen = new Set();
+  blocked(x, z, r, tall = false) { return this._hit(x, z, r, tall, null); }
+
+  // The first footprint (its id) a circle at (x, z) overlaps, or -1; `skip`:
+  // ids that don't count. (blocked: any at all.)
+  _hit(x, z, r, tall, skip) {
+    const seen = new Set(skip || []);
     for (const d of this.decks) if (x >= d.minX && x <= d.maxX && z >= d.minZ && z <= d.maxZ && pointInPoly(x, z, d.p)) for (const id of d.skip) seen.add(id);
     for (let cx = Math.floor((x - r) / CELL); cx <= Math.floor((x + r) / CELL); cx++) {
       for (let cz = Math.floor((z - r) / CELL); cz <= Math.floor((z + r) / CELL); cz++) {
@@ -62,16 +66,31 @@ export class CollisionMap {
           if (tall && q.low) continue;
           if (q.off?.()) continue;
           if (x + r < q.minX || x - r > q.maxX || z + r < q.minZ || z - r > q.maxZ) continue;
-          if (circleHitsPoly(x, z, r, q.p)) return true;
+          if (circleHitsPoly(x, z, r, q.p)) return skip ? id : true;
         }
       }
     }
-    return false;
+    return skip ? -1 : false;
+  }
+
+  // Every footprint a circle at (x, z) overlaps, by id.
+  _hits(x, z, r) {
+    const ids = [];
+    for (let id = this._hit(x, z, r, false, ids); id >= 0; id = this._hit(x, z, r, false, ids)) ids.push(id);
+    return ids;
   }
 
   // Move from (x, z) by (dx, dz), sliding along walls. Returns [x, z].
+  // Already inside something that came while you stood there (the
+  // bungeoppang truck parking on you, a night food cart setting up: Yozi
+  // 2026-12-19, stuck by a station): you may walk out of it, but not into
+  // anything else.
   move(x, z, dx, dz, r) {
     if (!this.blocked(x + dx, z + dz, r)) return [x + dx, z + dz];
+    if (this.blocked(x, z, r)) {
+      const inside = this._hits(x, z, r);
+      if (this._hit(x + dx, z + dz, r, false, inside) < 0) return [x + dx, z + dz];
+    }
     if (!this.blocked(x + dx, z, r)) return [x + dx, z];
     if (!this.blocked(x, z + dz, r)) return [x, z + dz];
     return [x, z];
