@@ -32,7 +32,7 @@ const CX = -2.2, SHELF_Y = 1.5; // the cabinet's middle, and its shelf
 export const CHESHIRE_LAYOUT = {
   ...GARDEN_LAYOUT, ...COURT_LAYOUT,
   walls: [56],
-  zones: { hall: [-6, 6, 56, 66], tea: [-6, 6, 43, 56], shelf: [-9, 9, 14, 40], way: [-2.2, 2.2, 0.5, 13.5], party: [-6, 6, -12, 0], table: [-9, 9, -66, -12.5], ...GARDEN_LAYOUT.zones, ...COURT_LAYOUT.zones },
+  zones: { hall: [-6, 6, 56, 66], tea: [-6, 6, 43, 56], shelf: [-9, 9, 14, 40], way: [-2.2, 2.2, 0.5, 13.5], party: [-6, 6, -12, 0], table: [-9, 9, -66, -12.02], ...GARDEN_LAYOUT.zones, ...COURT_LAYOUT.zones },
   desk: { x: 4.2, z: 61 },
   out: { x: 0, z: 58.5 },
   in: { x: 0.6, z: 53.6 }, woke: { x: 1.9, z: 51.5 }, // (woke: at the table, where I had laid my head)
@@ -40,7 +40,7 @@ export const CHESHIRE_LAYOUT = {
   tableAt: [1.55, 3.85, 48.6, 49.8], slotIn: { x: 1.28, z: 49.2 }, // its place at the table
   shelfIn: { x: -4, z: 21.6 }, door: { x: 4.5, z: 19.6 }, shelfTea: { x: -6.2, z: 20.8 },
   wayIn: { x: 0, z: 11.6 }, wayOut: { x: 0, z: 1.3 }, // inside the cabinet, from the little door to the table
-  partyIn: { x: -1.6, z: -3.9 }, tableIn: { x: 0.6, z: TZ + 17.6 }, cameOut: { x: 0, z: TZ + 22.9 }, tableTea: { x: 3.9, z: TZ + 11 },
+  partyIn: { x: -1.6, z: -3.9 }, tableIn: { x: 0.6, z: TZ + 17.6 }, cameOut: { x: 0, z: TZ + 28.2 }, ladders: { down: { x: 0, z: TZ + 27.3 }, up: { x: 0, z: TZ + 22.4 } }, tableTea: { x: 3.9, z: TZ + 11 },
   cord: { x: 0, z: TZ }, bowl: { x: 6 / SCALE, z: RZ + 2.9 / SCALE }, realCord: { x: 0, z: RZ + 0.3 }, realTea: { x: -11 / SCALE, z: RZ + 3.9 / SCALE },
   hatter: { x: 11 / SCALE, z: RZ - 9.2 / SCALE }, hare: { x: -6 / SCALE, z: RZ - 9.6 / SCALE }, mouse: { x: 4.7, z: TZ + 6.9 },
   into: { x: 0.4, z: TZ - 17.2 }, // before the small painted screen, at the table's far end
@@ -410,12 +410,19 @@ function paintedLeaf(i, w, h) {
   return new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: painting }));
 }
 
-// The cabinet that stands against the table's first end, its shelf level with the table's top: the
-// little door in its back is the one a small body comes out by. (Same metres as the long table.)
+// The cabinet that stands across from the table's first end, its shelf as high as the table's top: the
+// little door in its back is the one a small body comes out by. A ladder leans on each of the two,
+// and a book lies either side of the floor between. (Same metres as the long table.)
 function endCabinet(root, floorY, behind) {
-  const b = new Batch(), X1 = -21.05, X0 = -24.4, xm = (X0 + X1) / 2, w = X1 - X0;
-  b.box(w, -floorY, 10, xm, floorY / 2, 0, C.wood); b.box(0.06, 0.5, 10.2, X1 + 0.02, -0.3, 0, C.woodDark);
-  for (const z of [-2.45, 2.45]) { b.box(0.08, -floorY - 1.4, 4.4, X1 + 0.03, floorY / 2 - 0.2, z, C.woodLight); }
+  const b = new Batch(), X1 = -26.45, X0 = -29.8, xm = (X0 + X1) / 2, w = X1 - X0;
+  if (behind) b.box(w, -floorY, 10, xm, floorY / 2, 0, C.wood);
+  else { b.add(new THREE.PlaneGeometry(10, -floorY).rotateY(Math.PI / 2), C.wood, X1, floorY / 2, 0); b.add(new THREE.PlaneGeometry(w, 10).rotateX(-Math.PI / 2), C.wood, xm, 0, 0); } // (nothing of it between the camera and me on the floor)
+  // (what stands on the cabinet's front is seen from the front only, for the same reason; a ladder's ends above the edge are whole)
+  const front = (wide, high, z, y, c, d) => b.add(new THREE.PlaneGeometry(wide, high).rotateY(Math.PI / 2), c, X1 + d, y, z);
+  for (const z of [-0.55, 0.55]) { front(0.13, -floorY, z, floorY / 2, C.bamboo, 0.2); b.box(0.13, 0.95, 0.13, X1 + 0.14, 0.475, z, C.bamboo); b.box(0.13, 0.95 - floorY, 0.13, -20.8, (floorY + 0.95) / 2, z, C.bamboo); }
+  for (let y = floorY + 0.5; y < 0.1; y += 0.52) { front(1.1, 0.11, 0, y, C.woodLight, 0.19); b.add(new THREE.CylinderGeometry(0.055, 0.055, 1.1, 8).rotateX(Math.PI / 2), C.woodLight, -20.82, y, 0); }
+  for (const s of [-1, 1]) { const c = s < 0 ? C.red : C.navy; b.box(4.9, 0.16, 3.3, -23.75, floorY + 0.08, s * 6.2, c); b.box(4.9, 0.16, 3.3, -23.75, floorY + 1.2, s * 6.2, c); b.box(4.7, 0.98, 3.1, -23.75, floorY + 0.64, s * 6.15, C.paper); b.box(4.9, 1.28, 0.14, -23.75, floorY + 0.64, s * 7.85, c); }
+  front(10.2, 0.5, 0, -0.3, C.woodDark, 0.05); for (const z of [-2.45, 2.45]) front(4.4, -floorY - 1.4, z, floorY / 2 - 0.2, C.woodLight, 0.03);
   for (let i = -1; i <= 1; i++) b.box(w, 0.012, 0.05, xm, 0.004, i * 2.4, C.woodDark);
   for (const s of [-1, 1]) b.box(w, 6, 0.4, xm, 3, s * 5, C.woodDark);
   b.box(w + 0.3, 0.4, 10.8, xm, 6.1, 0, C.woodDark);
@@ -748,7 +755,7 @@ export function buildEscapeCheshire(store, ROOM, EXIT) {
     room(b, -12, 0);
     for (const x of [-4.4, 0, 4.4]) lattice(b, x, 1.75, -11.9, 1.7, 1.5, 0, '#31466e', 4, 4);
     for (const s of [-1, 1]) block(s * (13 / SCALE), RZ, TRAY.table / SCALE, TRAY.depth / SCALE);
-    block(0, RZ, (TRAY.gap * 2) / SCALE, 0.5); block(-22.8 / SCALE, RZ, 3.7 / SCALE, 10.6 / SCALE);
+    block(0, RZ, (TRAY.gap * 2) / SCALE, 0.5); block(-25.5 / SCALE, RZ, 9.2 / SCALE, 12 / SCALE);
     // The rack of bowls on the west wall, the basin for what is poured away.
     b.box(0.5, 0.9, 2.2, -5.72, 0.45, -5, C.wood); b.box(0.56, 0.05, 2.3, -5.7, 0.92, -5, C.woodDark); b.box(0.06, 0.7, 2.2, -5.95, 1.3, -5, C.woodDark); block(-5.72, -5, 0.6, 2.2);
     b.add(new THREE.CylinderGeometry(0.36, 0.28, 0.34, 24, 1, true), C.navy, 3.6, 0.5, -2.2); b.add(new THREE.CylinderGeometry(0.33, 0.33, 0.02, 24), '#3c4f63', 3.6, 0.6, -2.2); b.box(0.6, 0.34, 0.6, 3.6, 0.17, -2.2, C.woodDark); block(3.6, -2.2, 0.75, 0.75);
@@ -787,7 +794,8 @@ export function buildEscapeCheshire(store, ROOM, EXIT) {
     block(2.9, TZ - 8.9, 1.6, 1.6); block(-4.1, TZ - 15.5, 1.6, 1.6); block(2.4, TZ - 19, 1, 6); block(-2.6, TZ - 19, 1, 1); // the post, the lamp, the screen
     block(L.mouse.x, L.mouse.z, 1.9, 1.9);
     // The cabinet's shelf at this end: open to the table, closed at its sides and its back.
-    for (const s of [-1, 1]) { block(s * 5.5, TZ + 21.2, 1.6, 0.6); block(s * 5, TZ + 22.8, 0.5, 3.8); block(s * 3.2, TZ + 23.5, 1.5, 1.5); } block(0, TZ + 24.7, 10.4, 0.5);
+    for (const s of [-1, 1]) { block(s * 5, TZ + 28.2, 0.5, 3.8); block(s * 3.2, TZ + 28.9, 1.5, 1.5); block(s * 6.2, TZ + 23.75, 3.3, 5.6); } block(0, TZ + 30.1, 10.4, 0.5);
+    block(0, TZ + 21, TRAY.depth + 1, 0.7); block(0, TZ + 26.5, 10.4, 0.6); // (the two edges: over them by the ladders only)
     block(4.2, TZ + 11.9, 2, 2); block(4.4, TZ + 9.7, 1.1, 1.1); // the plate, the tea
   }
 
@@ -843,6 +851,8 @@ export function buildEscapeCheshire(store, ROOM, EXIT) {
     const id = zoneOf(z);
     if (id === 'tea') return S.climbed && Math.hypot(x - S.chairX, z - S.chairZ) < 0.45 ? 0.47 : 0;
     if (id !== 'table') return part2.floorAt(id, x, z);
+    if (S.rung) return S.rung.y;
+    if (z > TZ + 21 && z < TZ + 26.5) return -RY * SCALE; // (the floor between the cabinet and the table)
     const lx = TZ - z;
     return S.onTray && Math.abs(lx) <= TRAY.half - 0.05 && Math.abs(x) <= TRAY.width + 0.1 ? Math.max(0, trayY(lx, S.angle)) : 0;
   };
@@ -868,7 +878,8 @@ export function buildEscapeCheshire(store, ROOM, EXIT) {
       lampB.position.set(...q); lampB.intensity = zone === 'table' ? 30 : zone === 'shelf' ? 8 : 5;
       hemi.intensity = 1.5 * (0.6 + 0.4 * dim) * (OUTDOORS[zone] || 1); amb.intensity = 0.45 * dim;
       if (zone === 'tea') teaTick(dt, pos);
-      if (zone === 'table') tableTick(pos);
+      if (S.rung && zone !== 'table') S.rung = null;
+      if (S.rung) climb(dt, pos); else if (zone === 'table') tableTick(pos);
       lastX = pos.x; lastZ = pos.z;
       held.visible = !!holding.id && zone === 'party';
       if (who && held.visible) { const r = who.rotation.y; held.position.set(pos.x + Math.sin(r) * 0.42, 0.62, pos.z + Math.cos(r) * 0.42); held.rotation.y = r; }
@@ -939,6 +950,24 @@ export function buildEscapeCheshire(store, ROOM, EXIT) {
     const da = Math.atan2(Math.sin(S.chairRy - chair.rotation.y), Math.cos(S.chairRy - chair.rotation.y));
     chair.rotation.y += da * Math.min(1, dt * 10);
   }
+  // A ladder: along its way by itself, rung by rung. (way: [seconds, z, y] one after another)
+  const D0 = -RY * SCALE, LADDERS = {
+    down: { ry: 0, way: [[0.3, TZ + 26, 0], [2.1, TZ + 25.85, D0], [0.35, TZ + 25, D0]] },
+    up: { ry: Math.PI, way: [[0.3, TZ + 21.65, D0], [2.1, TZ + 21.5, 0], [0.4, TZ + 19.8, 0]] },
+  };
+  function ladder(id, { step, done } = {}) {
+    if (S.rung || !who) return;
+    const l = LADDERS[id], p = who.position;
+    S.rung = { id, way: [[0, p.z, p.y], ...l.way], x0: p.x, i: 1, u: 0, y: p.y, n: 0, step, done };
+  }
+  function climb(dt, pos) {
+    const r = S.rung, l = LADDERS[r.id], [len, z, y] = r.way[r.i], [, zWas, yWas] = r.way[r.i - 1];
+    r.u = Math.min(1, r.u + dt / len);
+    pos.z = zWas + (z - zWas) * r.u; pos.x = r.i === 1 ? r.x0 * (1 - r.u) : 0; r.y = yWas + (y - yWas) * r.u; pos.y = r.y;
+    if (who) who.rotation.y = l.ry;
+    const n = Math.floor(Math.abs(r.y) / 0.72); if (r.i === 2 && n !== r.n) { r.n = n; r.step?.(); }
+    if (r.u >= 1) { r.u = 0; r.i += 1; if (r.i >= r.way.length) { S.rung = null; r.done?.(); } }
+  }
   function tableTick(pos) {
     const lx = TZ - pos.z, on = Math.abs(lx) <= TRAY.half - 0.05 && Math.abs(pos.x) <= TRAY.width + 0.1, y = trayY(lx, S.angle);
     S.onTray = on && (S.onTray ? true : y - pos.y < 0.75 && y - pos.y > -0.9);
@@ -999,7 +1028,7 @@ export function buildEscapeCheshire(store, ROOM, EXIT) {
 
   function reset() {
     runT?.stop(); runB?.stop(); runR?.stop(); runT = runB = runR = null; demoRun = false; carry(null);
-    Object.assign(S, { out: false, lit: 1, chairX: L.chair.x, chairZ: L.chair.z, chairRy: Math.PI, held: false, climbed: false, tucked: false, door: 'ajar', prop: false, bowl: 'cracked', w: 0, open: 0, angle: TRAY.tilt, onTray: false, demo: false });
+    Object.assign(S, { out: false, lit: 1, chairX: L.chair.x, chairZ: L.chair.z, chairRy: Math.PI, held: false, climbed: false, tucked: false, door: 'ajar', prop: false, bowl: 'cracked', w: 0, open: 0, angle: TRAY.tilt, onTray: false, demo: false, rung: null });
     smileAt('tea', false); smileAt('table', false);
     part2.reset(); part3.reset();
   }
@@ -1008,7 +1037,7 @@ export function buildEscapeCheshire(store, ROOM, EXIT) {
 
   return {
     scene, products: [], colliders, turntable: null, room: ROOM, exit: EXIT, seats: [],
-    camBlocked: (x, z) => { if (zone === 'way') return Math.abs(x) > 2.05 || z < 1 || z > 18.8; const [x1, x2, z1, z2] = L.zones[zone], m = { table: -1, shelf: -1, yard: 0.6, garden: 0.6, grass: -6, wall: -8, field: 0.6, shade: 0.6, pond: 0.6, court: 0.6, under: 2.3, stair: -3 }[zone] ?? 0.3; return x < x1 + m || x > x2 - m || z < z1 + m || z > z2 - m; },
+    camBlocked: (x, z) => { if (zone === 'way') return Math.abs(x) > 2.05 || z < 1 || z > 18.8; if (zone === 'table') return Math.abs(x) > 8 || z < -65 || z > -6.5; const [x1, x2, z1, z2] = L.zones[zone], m = { table: -1, shelf: -1, yard: 0.6, garden: 0.6, grass: -6, wall: -8, field: 0.6, shade: 0.6, pond: 0.6, court: 0.6, under: 2.3, stair: -3 }[zone] ?? 0.3; return x < x1 + m || x > x2 - m || z < z1 + m || z > z2 - m; },
     clerk: { x: L.desk.x, z: L.desk.z, ry: -Math.PI / 2 },
     floorAt: FLOOR_OF,
     tick,
@@ -1017,7 +1046,7 @@ export function buildEscapeCheshire(store, ROOM, EXIT) {
       get rolling() { return part3.rolling; }, get shadowOn() { return part3.shadowOn; }, get dancing() { return part3.dancing; },
       layout: L, S, S2: part2.S2, seats: part2.seats, knock: part2.knock, broken: part2.broken, catYard: part2.catYard, catWall: part2.catWall, catLast: part2.catLast, rabbitLast: part2.rabbitLast,
       smile: part2.smile, wash: part2.wash, shake: part2.shake, know: part2.know, paleAt: part2.paleAt, wakeMouse: part2.wakeMouse,
-      reset, carry, pour, smileAt, catTea, catTable, catEnd, rabbitTea, rabbitEnd,
+      reset, carry, pour, ladder, smileAt, catTea, catTable, catEnd, rabbitTea, rabbitEnd,
       nod() { nod = 2.4; }, bob() { bob = 1.8; }, wake() { guests.table.mouse.wake(); }, get rabbitOn() { return !!runR && !runR.over; },
       set(next) { Object.assign(S, next); },
       follow(root) { who = root; },
