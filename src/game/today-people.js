@@ -16,6 +16,7 @@ import { makeNpc, placeLabels } from '../core/npcs.js';
 import { makeAnimal } from '../core/pets.js';
 import { canReach, nearestOnRoads } from '../core/reach.js';
 import { CYCLE_MS, NIGHT_FROM, cycleMs } from '../core/show-clock.js';
+import { cartsOut } from './night-carts.js';
 import { FAR_PAY, PEOPLE_PAY, PEOPLE_PAY_MIN, TodayPeople, fits as fitsIf, outfitsFor, taskNeed } from '../core/today-people.js';
 import { WEARABLES } from '../data/wearables.js';
 import '../ui/today-people.css';
@@ -46,7 +47,8 @@ export async function createTodayPeople(game) {
       : task.t === 'fish' ? 'water' : ['cook', 'job', 'subway'].includes(task.t) ? task.t : null);
   const isKind = (kind, store) => (kind === 'salon' ? store.workshop === 'salon' && store.hairStyles?.length > 0
     : kind.startsWith('store:') ? store.id === kind.slice(6) : kind === 'water' ? !!store.hanpark : kind === 'cook' ? COOK.has(store.workshop) || (!!store.hanpark && !!store.kiosk)
-      : kind === 'job' ? ['delivery', 'mart', 'serving'].includes(store.job) : store.category === kind);
+      : kind === 'job' ? ['delivery', 'mart', 'serving'].includes(store.job) : store.category === kind && !store.carts && !store.movedTo && store.workshop !== 'livecafe');
+  // ("visit a market" never leads to the night carts, out only after dark, or the greenhouse's stalls: the nearest market a player near Myeongdong was sent to was nothing in the day)
   // (a shop they come into with you)
   const fits = (task, store) => task.t === 'with' && task.w !== 'fish' && !!WITH_PLACE[task.w] && isKind(WITH_PLACE[task.w], store);
   // The nearest place of a kind to (x, z): { x, z, d, label, store }.
@@ -156,6 +158,12 @@ export async function createTodayPeople(game) {
   // "At night" in the day: when the night comes, on this device's clock
   // (JH 2026-12-19 didn't know; the game's night is 60 minutes in every 4 hours).
   function nightFrom(task) {
+    if (task?.s === 'myeongdong-night-carts' && !cartsOut()) { // (the carts are out only from dusk)
+      const now = Date.now();
+      let m = 1;
+      while (m < 240 && !cartsOut(now + m * 60e3)) m++; // (out from dusk: game/night-carts.js)
+      return ' · 🌙 ' + t('people.carts.from', { time: clock(new Date(now + m * 60e3)) });
+    }
     if (!task?.if?.night || game.night?.()) return '';
     const now = Date.now(), at = new Date(now + ((NIGHT_FROM - cycleMs(now) + CYCLE_MS) % CYCLE_MS));
     return ' · 🌙 ' + t('people.night.from', { time: clock(at) });

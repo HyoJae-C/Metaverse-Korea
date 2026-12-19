@@ -1247,6 +1247,7 @@ export default {
   'people.task.at.place': 'Đi đến {place}',
   'people.task.at.night': 'Đến {place} vào ban đêm',
   'people.night.from': 'đêm bắt đầu lúc {time}',
+  'people.carts.from': 'xe đẩy ra từ {time}',
   'people.task.at.walk': 'Đi bộ đến {place} (không xe đạp, không taxi)',
   'people.task.at.deerpen': 'Đi xem hươu ở Seoul Forest',
   'people.task.at.hill': 'Leo lên đồi Soft Cone ở Seoul Forest',

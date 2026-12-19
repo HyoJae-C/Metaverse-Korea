@@ -2372,6 +2372,7 @@ export default {
   'people.task.at.place': '{place}まで行く',
   'people.task.at.night': '夜に{place}へ来る',
   'people.night.from': '夜は{time}から',
+  'people.carts.from': '屋台は{time}から',
   'people.task.at.walk': '{place}まで歩いて行く（自転車・タクシーなし）',
   'people.task.at.deerpen': 'ソウルの森のシカの放牧場まで行く',
   'people.task.at.hill': 'ソウルの森のソフトクリームの丘に登る',

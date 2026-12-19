@@ -2375,6 +2375,7 @@ export default {
   'people.task.at.place': 'Go to {place}',
   'people.task.at.night': 'Come to {place} at night',
   'people.night.from': 'night from {time}',
+  'people.carts.from': 'carts out from {time}',
   'people.task.at.walk': 'Walk all the way to {place} (no bike, no taxi)',
   'people.task.at.deerpen': 'Go and see the deer at Seoul Forest',
   'people.task.at.hill': 'Climb Soft Cone Hill in Seoul Forest',
