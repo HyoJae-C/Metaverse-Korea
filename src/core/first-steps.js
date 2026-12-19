@@ -26,6 +26,9 @@ const caught = (n, cond, key) => ({ t: 'did', e: 'catch', n, if: cond, key: 'cat
 const stamp = (id) => ({ t: 'did', e: 'stamp', n: 1, id, key: 'stamp' });
 // Go there ({ store | zone | mark }), maybe on a condition ({ night, by: 0 = on foot }).
 const go = (to, cond = null, key = null) => ({ t: 'did', e: 'at', n: 1, to, ...(cond ? { if: cond } : {}), key: 'at.' + (key || (to.mark || 'place')) });
+// Buy n of a market's produce (the stall s sells it; it goes in your bag)
+// and hand them over (core/today-people.js 'give').
+const give = (g, n, s) => ({ t: 'give', g, n, s });
 export const FIRST = [
   // 1. The first day in Seongsu
   step('n-coffee', '한소미', 'Han Somi', 31, 'f', 1, { at: 'A-2' }, { model: 'cardigan-brown' }, { t: 'bring', k: 'coffee' }),
@@ -207,6 +210,13 @@ export const FIRST = [
   step('n-fourgates', '문재기', 'Mun Jaegi', 63, 'm', 71, { at: 'G-3' }, { model: 'coat-charcoal', face: 'glasses' }, stamp('heunginjimun'), stamp('sungnyemun'), stamp('gyeongbokgung'), stamp('war-memorial')),
   step('n-stampline', '길나래', 'Gil Narae', 28, 'f', 72, { at: 'J-1' }, { model: 'hoodie-orange' }, stamp('seokchon'), stamp('grand-park'), stamp('seoul-forest'), stamp('hongdae')),
   step('n-riverstar', '한강수', 'Han Gangsu', 55, 'm', 72, { at: 'K-1', by: 'yeouido-hangang' }, { model: 'vest-fishing', head: 'cap-black' }, caught(1, { park: 'ttukseom-hangang', star: 2 }, 'parkstar'), caught(1, { park: 'mangwon-hangang', star: 2 }, 'parkstar'), caught(1, { park: 'banpo-hangang', star: 2 }, 'parkstar'), caught(1, { park: 'jamwon-hangang', star: 2 }, 'parkstar'), caught(1, { park: 'yeouido-hangang', star: 2 }, 'parkstar')),
+  // 23. Market errands at Yongmaru Market, Itaewon (Lv 73~76; Yozi 2026-12-19:
+  // "시장에 식재료를 넣어놓고 당근 몇 개 사 오라고", the real Yongmun Market later)
+  step('n-carrot', '추영자', 'Chu Yeongja', 64, 'f', 73, { at: 'C-1', by: 'saebit-fruit' }, { model: 'vest-padded' }, give('carrot', 5, 'saebit-fruit'), give('greenonion', 3, 'saebit-fruit')),
+  step('n-radish', '마순례', 'Ma Sunrye', 70, 'f', 73, { at: 'B-3', by: 'sonmat-kimchi' }, { model: 'cardigan-brown', face: 'glasses' }, give('radish', 2, 'saebit-fruit'), { t: 'cook', n: 2 }),
+  step('n-kimjang', '맹복순', 'Maeng Boksun', 68, 'f', 74, { at: 'C-1', by: 'jangdok-banchan' }, { model: 'vest-padded', face: 'glasses-gold' }, give('cabbage', 3, 'saebit-fruit'), give('gochugaru', 1, 'gosohan-mill'), { t: 'cook', n: 2 }),
+  step('n-broth', '탁만수', 'Tak Mansu', 61, 'm', 75, { at: 'A-7', by: 'ttukseom-hangang' }, { model: 'vest-fishing', head: 'cap-black' }, give('anchovy', 2, 'badabit-dried'), give('miyeok', 2, 'badabit-dried')),
+  step('n-errand', '제갈순이', 'Jegal Suni', 57, 'f', 76, { at: 'C-1', by: 'dalmaji-tteok' }, { model: 'coat-camel' }, give('radish', 3, 'saebit-fruit'), give('cabbage', 2, 'saebit-fruit'), give('greenonion', 5, 'saebit-fruit'), go({ store: 'banpo-hangang' }, { night: true }, 'night')),
 ];
 
 // Back with one more ask (「다시 만나면」): someone of the line above, once you

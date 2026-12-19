@@ -170,6 +170,17 @@ export class Bag {
     return e;
   }
 
+  // Shop bags of one kind of produce (a gift with g: 'carrot', from the
+  // market's stalls): how many, and handing n of them over (a Seoul Outing
+  // errand, core/today-people.js). takeGifts returns how many came out.
+  countGifts(g) { return this.items.reduce((n, e) => n + (e.kind === 'gift' && e.g === g ? 1 : 0), 0); }
+  takeGifts(g, n) {
+    let left = n;
+    this.items = this.items.filter((e) => !(left > 0 && e.kind === 'gift' && e.g === g && left-- > 0));
+    if (left < n) this._save();
+    return n - left;
+  }
+
   // Take out every entry of one kind (e.g. library books going back to the
   // shelf). Returns how many were removed.
   removeKind(kind) {

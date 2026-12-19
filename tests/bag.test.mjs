@@ -174,3 +174,16 @@ test('an old save with the same thing in many slots loads them into one', () => 
   assert.equal(b.list().length, 25);
   assert.equal(b.size, 1);
 });
+
+test('market produce: counted by kind and handed over a few at a time (a Seoul Outing errand)', () => {
+  const b = new Bag(mem());
+  for (let i = 0; i < 6; i++) b.add({ kind: 'gift', name: 'Carrot', icon: '🥕', g: 'carrot' });
+  b.add({ kind: 'gift', name: 'Korean radish (mu)', icon: '🥬', g: 'radish' });
+  b.add({ kind: 'gift', name: 'Soy candle', icon: '🕯️' });
+  assert.equal(b.countGifts('carrot'), 6);
+  assert.equal(b.countGifts('radish'), 1);
+  assert.equal(b.takeGifts('carrot', 5), 5);
+  assert.equal(b.countGifts('carrot'), 1);
+  assert.equal(b.takeGifts('radish', 3), 1, 'no more than there is');
+  assert.equal(b.items.length, 2, 'the candle and one carrot stay');
+});

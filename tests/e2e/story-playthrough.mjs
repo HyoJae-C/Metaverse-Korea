@@ -117,6 +117,18 @@ try {
       await page.evaluate((i) => window.__mk.people().quest.went(i), plan.i);
     } else if (task.t === 'bring') {
       await page.evaluate((k) => window.__mk.hold(k), task.k);
+    } else if (task.t === 'give') {
+      // An errand: into the stall, buy them one by one as its buy button does (into the bag), and out.
+      await page.evaluate(([sid, pl]) => { window.__mk.leave(); if (pl) window.__mk.goto(pl.x + 1, pl.z + 1); window.__mk.enter(sid); }, [task.s, plan.place]);
+      await sleep(1500);
+      const got = await page.evaluate(([g, n]) => {
+        const st = window.__mk.storeProducts?.() || [], p = st.find((x) => x.ingredient === g);
+        if (!p) return 'not sold here';
+        for (let k = 0; k < n; k++) if (!window.__mk.buy(p.id)) return 'could not buy ' + p.id;
+        return '';
+      }, [task.g, need]);
+      await page.evaluate(() => window.__mk.leave());
+      if (got) return { why: `${got}: ${JSON.stringify(task)}` };
     } else {
       // The event the favour counts, as the game sends it.
       const ev = task.t === 'did' ? task.e : task.t === 'with' ? task.w : task.t === 'visit' ? 'visit' : task.t;
