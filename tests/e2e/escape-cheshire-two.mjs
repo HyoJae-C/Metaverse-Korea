@@ -127,6 +127,8 @@ try {
   await panel(a, T('drink'));
   check('Ann is small', await zone(a, 'shelf'));
   await at(a, L.door.x, L.door.z + 0.9, T('through'));
+  check('Ann is inside the cabinet', await zone(a, 'way'));
+  await a.evaluate(([x, z]) => __mk.place(x, z), [L.wayOut.x, L.wayOut.z + 0.6]);
   check('Ann is on the table', await zone(a, 'table'));
   await b.waitForTimeout(2500);
   check('Ben is still in the tea house', (await S(b)).zone === 'tea', JSON.stringify(await S(b)));
@@ -139,6 +141,8 @@ try {
   await panel(b, T('drink'));
   check('Ben is small', await zone(b, 'shelf'));
   await at(b, L.door.x, L.door.z + 0.9, T('through'));
+  check('Ben is inside the cabinet', await zone(b, 'way'));
+  await b.evaluate(([x, z]) => __mk.place(x, z), [L.wayOut.x, L.wayOut.z + 0.6]);
   check('Ben is on the table', await zone(b, 'table'));
   for (const p of [a, b]) { await wait(p, () => __mk.escape.ui.draft.smile2, null, 40000); await wait(p, () => !__mk.escape.ui.scene.busy, null, 40000); }
 
