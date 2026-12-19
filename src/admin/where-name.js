@@ -32,6 +32,7 @@ export const PLACES = [
   { name: 'Seoul Forest', lm: 'avenue', r: 0 }, // (no spot of its own: inside the box above)
   { name: 'Ttukseom Climbing Wall', lm: 'climbwall', r: 25 },
   { name: 'Modu Archery Range', lm: 'archery', r: 50 }, // (Inwangsan, by Sajik-ro: scripts/build-archery.mjs)
+  { name: 'Modu Archery Field', lm: 'recurve', r: 20 }, // (Ttukseom Han River Park: scripts/build-seongsu.mjs)
   // Gyeongbokgung, Gwanghwamun, Cheonggyecheon, Jongno
   { name: 'Gwanghwamun Gate', lm: 'gwanghwamun', r: 25 },
   { name: 'Gwanghwamun Gate', lm: 'palacehalls', r: 0 }, { name: 'Gwanghwamun Gate', lm: 'cloister', r: 0 }, // (the palace's and Changdeokgung's halls: their own box/district names it)

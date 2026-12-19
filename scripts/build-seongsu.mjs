@@ -21,6 +21,7 @@ import path from 'node:path';
 import { readFileSync } from 'node:fs';
 import { apgujeongBank } from './bike-bank.mjs';
 import { toGame } from '../src/core/seoul-grid.js';
+import { PARK_SPOT as RECURVE_SPOT, FIELD as RECURVE_FIELD } from '../src/core/recurve-site.js';
 import { FORET_H, FORET_OUTLINE, FORET_TOWERS, FORET_DOOR, FORET_SITE, FORET_OFFICE, FORET_HALL, FORET_WALK, FORET_EXIT_WALKS, FORET_GATES, foretAt, foretHedges } from '../src/core/modu-foret-shape.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -659,6 +660,21 @@ export const CLIMB_WALL = { lat: 37.5322000488, lon: 127.0623844126, x: 147.4, z
 LANDMARKS.push({ type: 'climbwall', x: CLIMB_WALL.x, z: CLIMB_WALL.z, ry: CLIMB_WALL.ry, clear: 19, real: [CLIMB_WALL.lat, CLIMB_WALL.lon],
   label: name('뚝섬 인공암벽장', 'Ttukseom Climbing Wall', 'トゥクソム人工岩壁', '纛岛人工攀岩墙'),
   why: 'the wall and its plaza are 50% of real (the land round them 1/4), so the plaza reaches further towards the river than the real one' });
+// Modu Archery Field (모두 양궁장, game/recurve-near.js; core/recurve-site.js):
+// a made-up Olympic-style archery field on the park's grass between the Han
+// River path and the riverside walk, where the walk down from Seongsu comes
+// in (Yozi 2026-12-18 chose Ttukseom; no real field stands there). The line
+// at RECURVE_SPOT, shooting east along the park (its -X): ry turns the
+// field's -z that way. The length is the real 70 m at 1/4.
+{
+  const [rx, rz] = parkAt(RECURVE_SPOT.X, RECURVE_SPOT.Z);
+  const ry = Math.atan2(PC, -PS);
+  const mid = (RECURVE_FIELD.z0 + RECURVE_FIELD.z1) / 2; // (the field's middle, along it)
+  const at = (x, z) => [r1(rx + x * Math.cos(ry) + z * Math.sin(ry)), r1(rz - x * Math.sin(ry) + z * Math.cos(ry))];
+  LANDMARKS.push({ type: 'recurve', x: r1(rx), z: r1(rz), ry: +ry.toFixed(4), keepClear: [[...at(0, mid), 15]],
+    label: name('모두 양궁장', 'Modu Archery Field', 'モドゥアーチェリー場', '模度射箭场'),
+    why: 'made up: an Olympic-style archery field of our own in Ttukseom Han River Park (Yozi 2026-12-18); 70 m at 1/4, the targets, tent and benches people-sized' });
+}
 // The Han River path, and the riverside walk above Ttukseom Han River Park
 // (from the path at the park's west end to Jamsil Bridge) with its two ways
 // down and a way up to the road to Jamsil Bridge (region.json).
