@@ -233,6 +233,7 @@ export function createUi(api) {
       const c = clue(r);
       if (has(r.done, 2)) return photo(r);
       if (!api.ready(2)) return [hint('✂️ ' + T('ui.tooSmall'))]; // (the strips are tiny: the loupe from the desk first; said as what is seen, not what is needed: Yozi 2026-12-12)
+      if (!api.hand.used('loupe')) return [hint('✂️ ' + T('ui.tooSmall')), ...(api.hand.is('loupe') ? [api.hand.useButton(() => { api.hand.markUsed('loupe'); api.hand.drop(); api.redraw(); })] : [])]; // (the loupe works from the hand: Yozi 2026-12-19)
       return [hint('✂️ ' + T('ui.strips')), ...orderPicker(c.strips, strip, (order) => doing('strips', { order }))];
     },
     // --- the hall
@@ -288,7 +289,7 @@ export function createUi(api) {
     uv: (r) => {
       const c = clue(r);
       if (c.hands) return [row(...c.hands.map((h) => { const d = el('div', 'gn-card'); const cv = canvas('gn-clock'); drawClock(cv, h); d.append(cv); return d; }))];
-      if (has(r.done, 6)) return [button('primary', '🖼️ → 🟣 ' + T('ui.useUv'), () => doing('use', { item: 'painting', target: 'uv' }))];
+      if (has(r.done, 6) && api.hand.is('painting')) return [hint('🟣'), api.hand.useButton(() => { api.hand.drop(); doing('use', { item: 'painting', target: 'uv' }); })];
       return [hint('🟣')];
     },
     // --- behind the stage
@@ -357,14 +358,17 @@ export function createUi(api) {
   // What each puzzle gave, and where to go next ("check the bag").
   const SOLVED = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10'];
 
+  const labOpen = (r) => has(r?.done || 0, 0) && api.hand.used('keycard');
   return {
     holds: (id, r) => holds[id]?.(r) || [],
     bag(r, item) {
       const d = r.done;
       let any = false;
       const add = (k, icon, key) => { if (has(d, k)) { item(icon, key); any = true; } };
-      add(0, '🔍', 'loupe'); add(0, '🪪', 'keycard'); add(2, '📰', 'photo'); add(4, '🎞️', 'films');
-      if (has(d, 6) && !has(d, 10) && !clue(r).state?.packed) { item('🖼️', 'painting'); any = true; }
+      const held = (k, icon) => api.hand.holdButton(k, icon, T('item.' + k)); // (taken in hand, used where I think it goes)
+      if (has(d, 0)) { item('🔍', 'loupe', ...(api.hand.used('loupe') ? [] : [held('loupe', '🔍')])); item('🪪', 'keycard', ...(api.hand.used('keycard') ? [] : [held('keycard', '🪪')])); any = true; }
+      add(2, '📰', 'photo'); add(4, '🎞️', 'films');
+      if (has(d, 6) && !has(d, 10) && !clue(r).state?.packed) { item('🖼️', 'painting', ...(clue(r).hands ? [] : [held('painting', '🖼️')])); any = true; }
       add(8, '🔨', 'gavel'); add(9, '📜', 'certificate');
       return any;
     },
@@ -373,7 +377,11 @@ export function createUi(api) {
       const near = (q, d = 1.6) => Math.hypot(p.x - q.x, p.z - q.z) < d;
       const D = L.doors;
       if (near(D.vault) && !has(r.done, 1)) return { key: 'gn-vault', label: '🔒 ' + t('escape.locked'), run: () => api.toast('🚪 ' + T('ui.vaultLocked')) };
-      if (near(D.lab) && !has(r.done, 0)) return { key: 'gn-lab', label: '🔒 ' + t('escape.locked'), run: () => api.toast('🚪 ' + T('ui.labLocked')) };
+      if (near(D.lab) && !labOpen(r)) {
+        // (the keycard opens it only from my hand: the server keeps only that it was found)
+        if (has(r.done, 0) && api.hand.is('keycard')) return { key: 'gn-lab-use', label: '✋ 🪪 ' + t('escape.use'), run: () => { api.hand.markUsed('keycard'); api.hand.drop(); api.game.sfx?.door?.(); api.toast('🟢 ' + T('ui.labOpen')); } };
+        return { key: 'gn-lab', label: '🔒 ' + t('escape.locked'), run: () => api.toast('🚪 ' + T('ui.labLocked')) };
+      }
       if (near(D.stage) && !has(r.done, 5)) return { key: 'gn-stage', label: '🔒 ' + t('escape.locked'), run: () => api.toast('🔴 ' + T('ui.stageLocked')) };
       return null;
     },
@@ -384,7 +392,7 @@ export function createUi(api) {
       if (!playing || !r) { b.set({ open: { front: false, vault: false, lab: false, stage: false }, racks: false, board: null, safe: false, crate: false, out: false }); return; }
       const c = clue(r), d = r.done, me = api.atMe();
       b.set({
-        open: { front: me.z > b.layout.walls[0] - 0.9, vault: has(d, 1), lab: has(d, 0), stage: has(d, 5) },
+        open: { front: me.z > b.layout.walls[0] - 0.9, vault: has(d, 1), lab: labOpen(r), stage: has(d, 5) },
         racks: has(d, 3), board: c.board || null, turns: c.board ? c.board.mirrors.map((m) => m.m) : null,
         beam: true, safe: has(d, 9), crate: !!c.state?.onStage || has(d, 10), out: has(d, 10),
       });
@@ -446,6 +454,14 @@ export function createUi(api) {
       }
     },
     hintProps: (k, level) => (level >= 1 ? HINT_PROPS[k] || [] : []),
+    // The first hint's line while a thing found waits in the bag for my hand.
+    hintWhere(k, r) {
+      const D = r?.done || 0;
+      if (has(D, 0) && !api.hand.used('keycard')) return T('ui.whereCard');
+      if (k === 2 && api.ready(2) && !api.hand.used('loupe')) return T('ui.whereLoupe');
+      if (k === 7 && has(D, 6) && !clue(r).hands) return T('ui.whereUv');
+      return null;
+    },
     reveal: (k, a) => (k === 6 ? el('div', 'esc-read', SHAPE[a] || a) : null),
     shapes: SHAPES,
   };

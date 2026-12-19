@@ -520,7 +520,10 @@ export function createUi(api) {
       case 'wardrobe':
         if (c.used?.wardrobe) return [hint('✓ ' + T('wardrobeOpen'))];
         if (!has(D, 1)) return [hint('🔒 ' + T('wardrobeShut'))];
-        return [hint('🔒 ' + T('wardrobeKey')), row(button('primary', '🗝️ ' + T('useKey'), async () => {
+        // (the brass key works only from the hand; the lock says what is seen: Yozi 2026-12-19)
+        if (!api.hand.is('potKey')) return [hint('🔒 ' + T('wardrobeKey'))];
+        return [hint('🔒 ' + T('wardrobeKey')), row(api.hand.useButton(async () => {
+          api.hand.drop();
           const d = await act('use', { what: 'wardrobe' });
           if (d?.got) api.toast('🧧 ' + T('wardrobeGot') + ' ' + T('checkBag'));
         }))];
@@ -541,7 +544,7 @@ export function createUi(api) {
         if (c.used?.inner) return [hint('✓ ' + T('innerOpen'))];
         return has(D, 6) ? fortune('hyung') : [hint('🔒 ' + T('door2Shut'))];
       case 'mirror': return has(D, 8) ? [hint('🪞 ' + T('mirrorAfter'))] : [];
-      case 'diary': return has(D, 7) ? diary(c) : has(D, 5) ? [hint('🔒 ' + T('diaryLocked'))] : [];
+      case 'diary': return diaryOpen(D) ? diary(c) : has(D, 5) ? diaryShut(D) : [];
       case 'tablet':
         if (has(D, 8)) return [hint('🪧 ' + T('nameSet'))];
         if (!ready(8) || !c.diary) return [];
@@ -569,6 +572,10 @@ export function createUi(api) {
   };
 
   // --- The bag ------------------------------------------------------------------
+  // The diary opens by my hand: the small key from the shoe, held and used on it
+  // (the server keeps only that the key was found: done 7).
+  const diaryOpen = (D) => has(D, 7) && api.hand.used('smallKey');
+  const diaryShut = (D) => [hint('🔒 ' + T('diaryLocked')), ...(has(D, 7) && api.hand.is('smallKey') ? [api.hand.useButton(() => { api.hand.markUsed('smallKey'); api.hand.drop(); api.game.sfx?.reveal?.(); api.toast('📕 ' + T('diaryOpened')); api.redraw(); })] : [])];
   const bag = (r, item) => {
     const c = r.clue, D = r.done;
     if (!c) return false;
@@ -576,12 +583,13 @@ export function createUi(api) {
     const add = (...a) => { item(...a); any = true; };
     if (has(D, 0)) add('📒', 'clients', clients(c));
     if (has(D, 0)) add('📷', 'photo', ...(has(D, 3) ? [photo(c, api.layout()), hint(T('photoHow'))] : [hint(T('photoLater'))]));
-    if (has(D, 1) && !c.used?.wardrobe) add('🗝️', 'potKey', hint(T('potKey')));
+    if (has(D, 1) && !c.used?.wardrobe) add('🗝️', 'potKey', hint(T('potKey')), api.hand.holdButton('potKey', '🗝️', T('item.potKey')));
     if (c.charm?.pieces && !has(D, 2)) add('🧧', 'charm', ...charm(c));
     if (c.used?.wardrobe) add('🔥', 'matches', hint(T('matches')));
     if (c.used?.altar) add('🪭', 'fan', ...fan(c));
     if (has(D, 3) && !has(D, 5)) add('📜', 'slip', slip(c));
-    if (has(D, 5)) add('📕', 'diary', ...(has(D, 7) ? diary(c) : [hint('🔒 ' + T('diaryLocked'))]));
+    if (has(D, 7) && !diaryOpen(D)) add('🔑', 'smallKey', api.hand.holdButton('smallKey', '🔑', T('item.smallKey')));
+    if (has(D, 5)) add('📕', 'diary', ...(diaryOpen(D) ? diary(c) : diaryShut(D)));
     if (has(D, 5) && !has(D, 8)) add('📜', 'slip', slip(c));
     return any;
   };
@@ -652,6 +660,7 @@ export function createUi(api) {
     return HINT_AT[k] || [];
   };
   const hintWhere = (k, r) => {
+    if (k === 8 && has(r.done, 7) && !api.hand.used('smallKey')) return T('hint.where.key');
     const n = k === 2 ? r.clue?.charm?.pieces ?? 0 : k === 4 ? left(r.clue?.movedIds || [], r).length : 0;
     return T('hint.where.' + k).replace('{n}', n);
   };

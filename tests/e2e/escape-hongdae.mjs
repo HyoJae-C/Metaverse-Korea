@@ -115,7 +115,13 @@ try {
   if ((await page.textContent('.hd-typed')).trim() !== c.melody.join(' ')) throw new Error('the keys typed ' + await page.textContent('.hd-typed'));
   await ok1('✔');
   await until(2);
-  // The door to backstage opened.
+  // The door to backstage opens by the pass, held (Yozi 2026-12-19).
+  await page.evaluate(() => __mk.escape.close());
+  await page.click('#bag-btn');
+  await page.click('.esc-item [data-hand="pass"]');
+  await page.evaluate(([z]) => __mk.place(0, z + 0.8), [L.walls[1]]);
+  await page.waitForFunction(() => (__mk.action() || '').includes('✋'), null, { timeout: 10000 });
+  await page.evaluate(() => __mk.act());
   await page.evaluate(([z]) => __mk.goto(0, z - 2, Math.PI), [L.walls[1]]);
   await shot('backstage');
   c = await clue();
@@ -144,8 +150,11 @@ try {
   await ok1('✔');
   await until(16);
   // 5. The pass's four digits, the last off the drum pad.
+  await page.evaluate(() => __mk.escape.close());
+  await page.click('#bag-btn');
+  await page.click('.esc-item [data-hand="sticks"]');
   await look('drumpad');
-  await ok1('🥢');
+  await page.locator('.esc-panel button[data-use]').click();
   c = await clue();
   await page.click('#bag-btn');
   await page.waitForSelector('.esc-panel .hd-icons', { timeout: 5000 });

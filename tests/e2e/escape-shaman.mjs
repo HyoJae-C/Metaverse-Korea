@@ -115,8 +115,12 @@ try {
   await open();
   await until(2);
   // The pot gave a key: it opens the wardrobe (the sixth piece and the matches).
+  // (it works only from the hand: taken from the bag, then used on the wardrobe)
+  await page.evaluate(() => __mk.escape.close());
+  await page.click('#bag-btn');
+  await page.click('.esc-item [data-hand="potKey"]');
   await look('wardrobe');
-  await page.locator('.esc-panel button', { hasText: '🗝️' }).click();
+  await page.locator('.esc-panel button[data-use]').click();
   await page.waitForFunction(() => __mk.escape.state.run?.clue?.used?.wardrobe, null, { timeout: 10000 });
   // 2 The charm: its numbers open the shrine door.
   c = await clue();
@@ -199,7 +203,13 @@ try {
   await until(128);
   // 8 The diary's riddles give the name's Hanja; set it in jamo on the tablet.
   c = await clue();
+  // (the small key from the shoe, held, opens the diary)
+  await page.evaluate(() => __mk.escape.close());
+  await page.click('#bag-btn');
+  await page.click('.esc-item [data-hand="smallKey"]');
   await look('diary');
+  await page.locator('.esc-panel button[data-use]').click();
+  await page.waitForSelector('.shm-diary');
   await shot('diary');
   const hanja = c.diary.pages.slice(0, 2).join('');
   // The diary says how the grandmother rang for the child; ringing so brings her shadow, who writes the name.

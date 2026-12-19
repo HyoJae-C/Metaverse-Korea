@@ -100,6 +100,16 @@ try {
   // The doors really shut and open (walked through, not jumped: their colliders follow the game).
   const D = L.doors;
   const shut = (d) => page.evaluate(([x, z]) => __mk.escape.blocked(x, z), [d.x, d.z]);
+  // A thing from the bag, held (Yozi 2026-12-19: nothing is used by itself).
+  const hold = async (k) => { await page.evaluate(() => __mk.escape.close()); await page.click('#bag-btn'); await page.click(`.esc-item [data-hand="${k}"]`); await page.waitForSelector('.esc-hand'); };
+  const useAt = async (d) => {
+    for (const [dx, dz] of [[0, 0.8], [0, -0.8], [0.8, 0], [-0.8, 0]]) {
+      await page.evaluate(([px, pz]) => __mk.place(px, pz), [d.x + dx, d.z + dz]);
+      await page.waitForTimeout(150);
+      if ((await page.evaluate(() => __mk.action() || '')).includes('✋')) { await page.evaluate(() => __mk.act()); return; }
+    }
+    throw new Error('no ✋ at the door');
+  };
   const opens = async (d, name) => { await page.waitForFunction(([x, z]) => !__mk.escape.blocked(x, z), [d.x, d.z], { timeout: 5000 }).catch(() => { throw new Error(`the ${name} door stays shut`); }); };
   for (const k of ['vault', 'lab', 'stage']) if (!await shut(D[k])) throw new Error(`the ${k} door is open before its puzzle`);
   // The show room: each picture and the bench can be looked at (Yozi 2026-12-14: only the peonies behind the wall answered there).
@@ -115,6 +125,8 @@ try {
   await type(c.notes.map((n) => c.frames.find((f) => f.color === n).count).join(''));
   await open();
   await until(1);
+  await hold('keycard');
+  await useAt(D.lab);
   await opens(D.lab, 'lab');
   // 1 The vault door: tomorrow's crate (the ★ lot) and the care card's humidity, on the two dials.
   c = await clue();
@@ -132,7 +144,9 @@ try {
   await wshot('grid', 'vault'); await wshot('racks', 'racks-shut'); await wshot('cctv');
   // 2 The shredded page: each strip's right edge meets the next one's left; white at the ends.
   c = await clue();
+  await hold('loupe');
   await look('trash');
+  await page.locator('.esc-panel button[data-use]').click();
   await shot('strips');
   const order = [c.strips.find((s) => s.l === 'white')];
   while (order.length < 6) order.push(c.strips.find((s) => s.l === order.at(-1).r && !order.includes(s)));
@@ -202,8 +216,9 @@ try {
   await page.locator('.esc-panel .gn-paint').nth(real).locator('.primary').click();
   await until(64);
   // 7 Under the UV lamp.
+  await hold('painting');
   await look('uv');
-  await page.click('.esc-panel button:has-text("🟣")');
+  await page.locator('.esc-panel button[data-use]').click();
   await until(128);
   // 8 The lot cards, cheapest first.
   c = await clue();
