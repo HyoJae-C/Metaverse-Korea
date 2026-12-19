@@ -127,7 +127,12 @@ try {
         for (let k = 0; k < need; k++) window.__mk.mission(ev, target, info);
       }, [ev, task, need, plan.trip]);
     }
-    const n = await page.evaluate((story) => { const q = window.__mk.people().quest, p = q.people.find((x) => x.story === story); return q.ready(p.i, window.__mk.held()?.kind || null); }, story);
+    // (arrivals count on the game's own frames: give a slow machine 5 s)
+    let n = false;
+    for (let t = 0; t < 20 && !n; t++) {
+      if (t) await sleep(250);
+      n = await page.evaluate((story) => { const q = window.__mk.people().quest, p = q.people.find((x) => x.story === story); return q.ready(p.i, window.__mk.held()?.kind || null); }, story);
+    }
     await clock(false);
     await page.evaluate(() => window.__mk.weatherSet({}));
     return n ? { ok: true } : { why: `favour not counted: ${JSON.stringify(task)}` };
