@@ -124,7 +124,7 @@ export function createUi(api) {
   const tools = { api, T, B, D, has, done, clue, sfx, say, caption, look, turn, view, dist, button, row, hint, el, live, turning: () => turning, put: (...a) => put(...a), byTable: (...a) => byTable(...a) };
   const court = courtPlay(tools), garden = gardenPlay({ ...tools, eat: court.eat, next: court.enter.field });
   const toWay = () => { const L = api.layout(); turn(true, L.wayIn.x, L.wayIn.z, Math.PI, { pass: true, then: () => caption('ui.passage', 4600, true) }); };
-  const toTable = () => { const L = api.layout(); turn(true, L.cameOut.x, L.cameOut.z, Math.PI, { pass: true, then: () => { D().read = Date.now() + 2800; caption('next.1', 6000, true); } }); };
+  const toTable = () => { const L = api.layout(); turn(true, L.cameOut.x, L.cameOut.z, Math.PI, { pass: true, then: () => caption('next.1', 6000, true) }); };
 
   // --- the chair ----------------------------------------------------------------------
   const byTable = (q, [x1, x2, z1, z2]) => Math.hypot(Math.max(x1 - q.x, 0, q.x - x2), Math.max(z1 - q.z, 0, q.z - z2)) < 1.3; // (any side of it will do)
@@ -287,8 +287,19 @@ export function createUi(api) {
   const TALK = ['hat1', 'hare1', 'hat2', 'hare2', 'hat3', 'hare3', 'hat4', 'hat5'];
   function hatSays(b) { const k = TALK[D().talk++ % TALK.length]; if (k.startsWith('hare')) b.bob(); else b.nod(); sfx('pop'); caption('ui.' + k, 5200, true); }
   function mouseSays(b) { b.wake(); sfx('pop'); caption('ui.mouse' + (D().sleep++ % 3 + 1), 5200, true); }
+  // On a ladder I am seen from the side; at its end the view comes round behind me again.
+  function swing(yaw, pitch, ms = 700) {
+    const c = api.game.cam, b = B(); if (!c) return;
+    const y0 = Math.atan2(Math.sin(c.yaw), Math.cos(c.yaw)), p0 = c.pitch, t0 = performance.now();
+    const go = setInterval(() => { const u = Math.min(1, (performance.now() - t0) / ms), e = u * u * (3 - 2 * u); if (B() !== b || b.zone !== 'table') { clearInterval(go); return; } c.yaw = y0 + (yaw - y0) * e; c.pitch = p0 + (pitch - p0) * e; if (u >= 1) clearInterval(go); }, 16);
+  }
+  function climbDown(b) { sfx('tock'); swing(2.5, 0.2); b.ladder('down', { step: () => sfx('tock'), done: () => { swing(0, 0.04, 900); caption('ui.floor', 4600, true); } }); }
+  function climbUp(b) { sfx('tock'); swing(0.62, 0.1); b.ladder('up', { step: () => sfx('tock'), done: () => swing(0, 0.17) }); }
+  const onTop = () => api.atMe().z < api.layout().cord.z + 20.6; // (on the table; not on the cabinet's shelf, nor on the floor between)
   function tableAction(p, b, L) {
-    if (b.busy) return null;
+    if (b.busy || b.S.rung) return null;
+    if (dist(p, L.ladders.down) < 1.7) return { key: 'ch-ladder1', label: '🪜 ' + T('ui.ladderDown'), run: () => climbDown(b) };
+    if (dist(p, L.ladders.up) < 1.7) return { key: 'ch-ladder2', label: '🪜 ' + T('ui.ladderUp'), run: () => climbUp(b) };
     if (dist(p, L.tableTea) < 2.6) return { key: 'ch-eat', label: '🍘 ' + T('ui.eat'), run: eat };
     if (b.S.onTray) return Math.abs(p.z - L.cord.z) < 1.6 ? { key: 'ch-cord', label: '🪢 ' + T('ui.pull'), run: () => pull(b) } : null;
     if (has(done(), 2) && D().arrived && dist(p, L.into) < 2.6) return { key: 'ch-into', label: '🖼️ ' + T('ui.into'), run: garden.toYard };
@@ -385,7 +396,7 @@ export function createUi(api) {
       if (b.zone !== 'tea' || api.viewing() !== 'shelf') { if (S.door === 'wide' && !held) S.door = 'ajar'; } // (walked away: the hand is off the door)
       if (b.zone === 'way' && !turning && dist(api.atMe(), api.layout().wayOut) < 1.1) toTable(); // (walked out at the far end)
     if (b.zone === 'table' && !turning) {
-        if (!d.demo && !(Date.now() < d.read)) { // (the first words are read first)
+        if (!d.demo && onTop() && !S.rung) { // (once I stand on the table)
           d.demo = true; b.nod(); caption('ui.hatSmall', 3600); setTimeout(() => { if (B() === b && b.zone === 'table' && api.playing()) secondVisit(b); }, 900); }
         if (!b.busy && !d.arrived && !S.onTray && api.atMe().z < api.layout().cord.z - 7.6) crossed(b);
       }
@@ -407,7 +418,7 @@ export function createUi(api) {
         D().smile1 = true; put(b, L.chair, Math.PI);
         if (!mate) climb();
       }
-      if (k === 1) { D().smile1 = true; if (!mate) (D().through ? toWay : toTable)(); } // (by the operators' key: straight to the table)
+      if (k === 1) { D().smile1 = true; if (!mate) { if (D().through) toWay(); else turn(true, L.tableIn.x, L.tableIn.z, Math.PI); } } // (by the operators' key: straight to the table)
       if (mate) { if (b.zone === 'tea' || b.zone === 'shelf') caption(k ? 'ui.mateThrough' : 'ui.mateUp', 4200, true); } else if (!k) setTimeout(() => say('next.0'), 0);
       return true;
     },
