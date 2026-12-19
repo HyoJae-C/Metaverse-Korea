@@ -65,6 +65,17 @@ try {
     }, story);
     if (r.why) return r;
     await sleep(r.inside ? 1500 : 250);
+    // (a slow machine, like CI's, may draw them a few frames later: look
+    // again for up to 5 s before calling it stuck)
+    let got;
+    for (let t = 0; t < 20; t++) {
+      got = await look(story);
+      if (got.ok || !/nobody/.test(got.why)) return got;
+      await sleep(250);
+    }
+    return got;
+  }
+  function look(story) {
     return page.evaluate((story) => {
       const tp = window.__mk.people(), q = tp.quest, p = q.people.find((x) => x.story === story), me = window.__mk.me();
       const n = tp.nearest(me[0], me[1]);
