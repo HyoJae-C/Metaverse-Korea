@@ -75,7 +75,14 @@ try {
   const c1 = await S();
   if (Math.hypot(c1.chairX - L.chair.x, c1.chairZ - L.chair.z) < 2) throw new Error('the chair was not carried: ' + JSON.stringify([c1.chairX, c1.chairZ]));
   await shot('carry2');
-  await page.evaluate(() => __mk.goto(0.1, 49.2, Math.PI / 2));
+  // the opening words again, from the bar
+  await page.click('.esc-hud .esc-again');
+  await page.waitForSelector('.esc-brief', { timeout: 3000 });
+  await shot('brief-again', 300);
+  await page.click('.esc-hud .esc-again');
+  if (await page.locator('.esc-brief').count()) throw new Error('the opening words stay');
+  // any side of the table will do: here the near one, behind the other chairs
+  await page.evaluate(() => __mk.goto(2.7, 51.6, Math.PI));
   await page.waitForTimeout(700);
   await shot('slot');
   await actWhen(W('pushIn'));

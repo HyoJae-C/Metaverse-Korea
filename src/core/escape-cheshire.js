@@ -37,7 +37,7 @@ export const CHESHIRE_LAYOUT = {
   out: { x: 0, z: 58.5 },
   in: { x: 0.6, z: 53.6 },
   chair: { x: CX, z: 44.35 }, // where it stands at first: the four marks in the dust
-  slot: { x: 0.92, z: 49.2 }, slotIn: { x: 1.28, z: 49.2 }, // its place at the table
+  tableAt: [1.55, 3.85, 48.6, 49.8], slotIn: { x: 1.28, z: 49.2 }, // its place at the table
   shelfIn: { x: -4, z: 21.6 }, door: { x: 4.5, z: 19.6 }, shelfTea: { x: -6.2, z: 20.8 },
   partyIn: { x: -1.6, z: -3.9 }, tableIn: { x: 0.6, z: TZ + 17.6 }, tableTea: { x: 3.9, z: TZ + 11 },
   cord: { x: 0, z: TZ }, bowl: { x: 6 / SCALE, z: RZ + 2.9 / SCALE }, realCord: { x: 0, z: RZ + 0.3 }, realTea: { x: -11 / SCALE, z: RZ + 3.9 / SCALE },
@@ -637,6 +637,13 @@ export function buildEscapeCheshire(store, ROOM, EXIT) {
     for (const dx of [-0.2, 0.2]) for (const dz of [-0.2, 0.2]) b.box(0.055, 0.42, 0.055, dx, 0.21, dz, C.woodDark);
     b.flush(chair); tea.add(chair);
   }
+  // While I carry it and have not put it away: its empty place at the table, marked on the floor and from above.
+  const gap = new THREE.Group(), gapMat = new THREE.MeshBasicMaterial({ color: '#ffe27a', transparent: true, depthWrite: false, toneMapped: false });
+  {
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.3, 0.38, 4, 1, Math.PI / 4), gapMat), tip = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.24, 4), gapMat);
+    ring.rotation.x = -Math.PI / 2; ring.position.y = 0.025; tip.rotation.x = Math.PI; tip.name = 'tip';
+    gap.add(ring, tip); gap.position.set(L.slotIn.x - 0.2, 0, L.slotIn.z); gap.visible = false; tea.add(gap);
+  }
   // The little door on the shelf, and the cup that can stand in it; again large on the shelf itself.
   const little = new THREE.Group(), leaf = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.3, 0.015), new THREE.MeshLambertMaterial({ color: C.green }));
   leaf.position.set(0.1, 0.15, 0); little.add(leaf); little.position.set(CX + 0.46, SHELF_Y, 43.1);
@@ -856,13 +863,22 @@ export function buildEscapeCheshire(store, ROOM, EXIT) {
       const r = who.rotation.y, turn = Math.atan2(Math.sin(r - hold), Math.cos(r - hold)), next = hold + turn * Math.min(1, dt * 5);
       const near = reach + (0.78 - reach) * Math.min(1, dt * 4);
       let a = next, d = near, cx = pos.x + Math.sin(a) * d, cz = pos.z + Math.cos(a) * d;
-      if (hitsTea(cx, cz, 0.26)) { a = hold; d = reach; cx = pos.x + Math.sin(a) * d; cz = pos.z + Math.cos(a) * d; }
-      if (hitsTea(cx, cz, 0.26)) { pos.x = lastX; pos.z = lastZ; cx = pos.x + Math.sin(a) * d; cz = pos.z + Math.cos(a) * d; }
-      if (!hitsTea(cx, cz, 0.255)) { hold = a; reach = d; moved = Math.hypot(cx - S.chairX, cz - S.chairZ); dragged += moved; S.chairX = cx; S.chairZ = cz; S.chairRy = a + Math.PI; }
+      if (hitsTea(cx, cz, 0.22)) {
+        // (stopped one way, it slides along the other, so that I am not stuck at a corner)
+        const X = pos.x, Z = pos.z;
+        a = hold; d = reach;
+        for (const [x, z] of [[X, Z], [X, lastZ], [lastX, Z], [lastX, lastZ]]) {
+          pos.x = x; pos.z = z; cx = x + Math.sin(a) * d; cz = z + Math.cos(a) * d;
+          if (!hitsTea(cx, cz, 0.22)) break;
+        }
+      }
+      if (!hitsTea(cx, cz, 0.215)) { hold = a; reach = d; moved = Math.hypot(cx - S.chairX, cz - S.chairZ); dragged += moved; S.chairX = cx; S.chairZ = cz; S.chairRy = a + Math.PI; }
     } else if (!S.climbed) {
       const dx = pos.x - S.chairX, dz = pos.z - S.chairZ, d = Math.hypot(dx, dz) || 1;
       if (d < 0.6) { pos.x = S.chairX + (dx / d) * 0.6; pos.z = S.chairZ + (dz / d) * 0.6; }
     }
+    gap.visible = S.held && !S.out;
+    if (gap.visible) { gapMat.opacity = 0.8 + 0.2 * Math.sin(t * 4); gap.getObjectByName('tip').position.y = 1.35 + 0.08 * Math.sin(t * 4); }
     chair.position.x += (S.chairX - chair.position.x) * Math.min(1, dt * 14); chair.position.z += (S.chairZ - chair.position.z) * Math.min(1, dt * 14);
     const da = Math.atan2(Math.sin(S.chairRy - chair.rotation.y), Math.cos(S.chairRy - chair.rotation.y));
     chair.rotation.y += da * Math.min(1, dt * 10);
