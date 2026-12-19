@@ -279,6 +279,7 @@ export function buildGarden({ places, block, gate, tools }) {
     for (const s of [smile3, smile4, smile5]) s.userData.want = 0;
   }
   return {
+    kit: { stoneWall, far, pine }, // (for the places behind the wall: escape-cheshire-court-scene.js)
     S2, seats, knock, catYard, catWall, catLast, rabbitLast, reset,
     smiles: [smile3, smile4, smile5],
     smile(n, on) { for (const s of n === 3 ? [smile3] : [smile4, smile5]) s.userData.want = on ? 1 : 0; },

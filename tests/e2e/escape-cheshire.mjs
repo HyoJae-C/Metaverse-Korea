@@ -7,6 +7,7 @@
 import { chromium } from 'playwright';
 import { noServer } from './no-server.mjs';
 import { part2 } from './escape-cheshire-garden.mjs';
+import { part3 } from './escape-cheshire-court.mjs';
 import en from '../../src/i18n/escape/cheshire/en.js';
 import ko from '../../src/i18n/escape/cheshire/ko.js';
 
@@ -212,7 +213,7 @@ try {
   await walk('ArrowUp', () => __mk.escape.ui.draft?.arrived, 10000);
   await doneBit(2);
   await shot('over', 4200);
-  await part2({ page, W: (k) => (KO ? ko : en)['escape.cheshire.' + k], shot, say: (s) => { step = s; } });
+  for (const part of [part2, part3]) await part({ page, W: (k) => (KO ? ko : en)['escape.cheshire.' + k], shot, say: (s) => { step = s; } });
   await shot('end', 1500);
   step = 'my own clothes again';
   await page.waitForFunction(() => __mk.look().model !== 'dress-teahouse' && __mk.look().dye !== 'team-yellow', null, { timeout: 5000 });

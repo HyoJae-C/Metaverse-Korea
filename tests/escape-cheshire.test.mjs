@@ -81,14 +81,16 @@ test('a team wears one dress and hair of four colours, in the order they came', 
 });
 
 test('the server file has the same numbers and knows every move and every clue', () => {
-  const sql = readFileSync(new URL('../supabase/160_escape_cheshire_garden.sql', import.meta.url), 'utf8');
+  const sql = readFileSync(new URL('../supabase/160_escape_cheshire_chapters.sql', import.meta.url), 'utf8');
   assert.ok(sql.includes(`values ('cheshire', ${rules.puzzles}, array[${rules.need.join(', ')}], array[]::int[], ${rules.mins}, ${rules.mins}, ${rules.hints}, ${rules.fee}, true, false)`));
   for (const f of ['escape_make_cheshire()', 'escape_clue_cheshire(r public.escape_runs, me int, away int[])', 'escape_act_cheshire(r public.escape_runs, me int, what text, arg jsonb)']) assert.ok(sql.includes('function public.' + f), f);
-  for (const what of ['tidy', 'climb', 'prop', 'through', 'bowl', 'empty', 'pull', 'cross', 'ring', 'cup', 'putcup', 'wash', 'shove', 'gate']) assert.ok(sql.includes(`when '${what}' then`), what);
+  for (const what of ['tidy', 'climb', 'prop', 'through', 'bowl', 'empty', 'pull', 'cross', 'ring', 'cup', 'putcup', 'wash', 'shove', 'gate', 'strike', 'call', 'shade', 'dance', 'find', 'verdict', 'measure', 'stair', 'clock', 'drawers', 'sash', 'pullout', 'serve']) assert.ok(sql.includes(`when '${what}' then`), what);
   for (const key of Object.keys(rules.cluesFor(rules.makePuzzle(), 0, 0, 1))) assert.ok(sql.includes(`'${key}', `), key);
-  const { white, ...fixed } = rules.makePuzzle();
+  const { white, dance, watch, ...fixed } = rules.makePuzzle();
+  assert.equal(dance.length, 5);
+  assert.ok(watch >= 8 && watch <= 136);
   assert.ok(white >= 1 && white <= 3);
-  assert.deepEqual(JSON.parse(/select '(\{"ans".*\})'::jsonb/.exec(sql)[1]), fixed);
+  assert.deepEqual(JSON.parse(/return '(\{"ans".*\})'::jsonb/.exec(sql)[1]), fixed);
   for (const id of Object.keys(BOWLS)) assert.ok(sql.includes(`'${id}'`), id);
 });
 

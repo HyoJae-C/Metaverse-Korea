@@ -116,10 +116,10 @@ export async function part2({ page, W, shot, say = () => {}, also = async () => 
   await shot('p2-small', 1500);
   if (!await walk('ArrowUp', () => __mk.pose()[2] < __mk.escape.layout.gate.z + 2.5, null, 14000)) throw new Error('cannot walk along the wall: ' + JSON.stringify(await me()));
   await actWhen(W('ui.gate'));
-  await must('not cleared', () => __mk.escape.state.run?.state === 'clear');
-  await shot('p2-finale', 4500);
+  await must('not through', () => __mk.escape.state.run.done & 32);
+  await shot('p2-finale', 3500);
   await shot('p2-rabbit', 5500);
-  await wait(() => __mk.escape.splash === 'end', null, 25000);
+  await zone('field');
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

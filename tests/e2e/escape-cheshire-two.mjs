@@ -6,6 +6,7 @@
 import { chromium } from 'playwright';
 import { noServer } from './no-server.mjs';
 import { part2 } from './escape-cheshire-garden.mjs';
+import { part3 } from './escape-cheshire-court.mjs';
 import { rules, act } from '../../src/core/escape-cheshire-rules.js';
 
 const url = process.argv[2] || 'http://localhost:4173/', shotDir = process.argv[3] || null;
@@ -19,16 +20,16 @@ const view = (me) => {
   const g = game;
   if (!g || !g.in.includes(me)) return null;
   const on = g.state === 'playing';
-  return { id: g.id, room: 'cheshire', state: g.state, leader: me === 0, me: g.in.indexOf(me), quit: false, paid: !!g.paid[me], names: g.in.map((i) => NAMES[i]), n: g.in.length, done: g.done, tries: g.tries, hints: 0, hint_max: 6, hint_lv: [0, 0, 0, 0, 0, 0], lens: [null, null, null, null, null, null], wait_ms: 0, ends_at: g.ends,
+  return { id: g.id, room: 'cheshire', state: g.state, leader: me === 0, me: g.in.indexOf(me), quit: false, paid: !!g.paid[me], names: g.in.map((i) => NAMES[i]), n: g.in.length, done: g.done, tries: g.tries, hints: 0, hint_max: 6, hint_lv: Array(rules.puzzles).fill(0), lens: Array(rules.puzzles).fill(null), wait_ms: 0, ends_at: g.ends,
     clue: on && g.paid[me] ? rules.cluesFor(g.puz, g.done, 0, 1, { extra: g.extra }) : null, reveal: {}, result: g.state === 'clear' ? { ms: 60000, stars: 3, hints: 0, team: g.in.length, tries: g.tries, first: true } : null };
 };
 function rpc(me, fn, a) {
   const ok = (o = {}) => ({ status: 'ok', ...o });
   switch (fn) {
-    case 'escape_state': return ok({ open: true, op: false, fee: 0, mins: 50, now: Date.now(), cleared: false, best_ms: null, lobbies: game?.state === 'lobby' && !game.in.includes(me) ? [{ id: game.id, leader: NAMES[0], n: game.in.length }] : [], run: view(me) });
+    case 'escape_state': return ok({ open: true, op: false, fee: 0, mins: rules.mins, now: Date.now(), cleared: false, best_ms: null, lobbies: game?.state === 'lobby' && !game.in.includes(me) ? [{ id: game.id, leader: NAMES[0], n: game.in.length }] : [], run: view(me) });
     case 'escape_open': game = { id: 'run-1', state: 'lobby', in: [me], paid: {}, done: 0, tries: 0, extra: {}, puz: rules.makePuzzle() }; return ok({ run: game.id });
     case 'escape_join': game.in.push(me); return ok({ run: game.id });
-    case 'escape_begin': Object.assign(game, { state: 'playing', ends: Date.now() + 3e6 }); game.paid[me] = true; return ok({ run: game.id, price: 0 });
+    case 'escape_begin': Object.assign(game, { state: 'playing', ends: Date.now() + rules.mins * 60000 }); game.paid[me] = true; return ok({ run: game.id, price: 0 });
     case 'escape_enter': game.paid[me] = true; return ok({ price: 0 });
     case 'escape_act': {
       const { extra, set_done: bits = 0, status = 'ok', ...out } = act(game.puz, { done: game.done, extra: game.extra }, a.p_what, a.p_arg) || { status: 'bad' };
@@ -37,7 +38,7 @@ function rpc(me, fn, a) {
       if (out.wrong) game.tries += 1;
       if (out.penalty_ms) game.ends -= out.penalty_ms;
       game.done |= bits;
-      if (game.done === 63) game.state = 'clear';
+      if (game.done === 2 ** rules.puzzles - 1) game.state = 'clear';
       return ok({ ...out, done: game.done });
     }
     default: return { status: 'bad' };
@@ -182,6 +183,11 @@ try {
   await part2({ page: a, W: (k) => words['escape.cheshire.' + k], shot: (n, ms = 300) => a.waitForTimeout(ms).then(() => shot(a, n)), say: (s) => { step = 'Ann: ' + s; console.log('  ', step); }, also: async (s) => {
     if (s === 'folded') { check('the screen folds for Ben', await wait(b, () => (__mk.escape.state.run.done & 8) === 8) && (await S(b)).zone === 'yard'); await b.waitForTimeout(1500); await shot(b, 'mate-fold'); await at(b, 1.15, -82.15, T('pass')); check('Ben goes past it too', await zone(b, 'garden')); }
     if (s === 'pushed') { check('the peony is out of the way for Ben', await wait(b, () => (__mk.escape.state.run.done & 16) === 16)); await b.waitForTimeout(1500); await shot(b, 'mate-peony'); }
+  } });
+  step = 'chapters 3 and 4: Ann';
+  const follow = { hedgehog: [64, null], shadow: [128, null], dance: [256, null], verdict: [512, null] };
+  await part3({ page: a, W: (k) => words['escape.cheshire.' + k], shot: (n, ms = 300) => a.waitForTimeout(ms).then(() => shot(a, n)), say: (s) => { step = 'Ann: ' + s; console.log('  ', step); }, also: async (s) => {
+    check('Ben is told of the ' + s + ', and left where he was', await wait(b, (q) => (__mk.escape.state.run.done & q) === q, follow[s][0]) && (await S(b)).zone === 'garden', JSON.stringify(await S(b)));
   } });
   check('cleared for Ann', await wait(a, () => __mk.escape.state.run?.state === 'clear'));
   check('and for Ben', await wait(b, () => __mk.escape.state.run?.state === 'clear'));

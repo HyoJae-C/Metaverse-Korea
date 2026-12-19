@@ -107,6 +107,7 @@ export function gardenPlay(x) {
   function eat(side) {
     const b = B(), d = D(), l = L();
     api.close();
+    if (x.eat(side)) return; // (in the court: escape-cheshire-court-ui.js)
     if (!['garden', 'grass', 'wall'].includes(b.zone) || (b.zone === 'garden' && api.atMe().z > l.rowZ - 1)) { say('ui.keepIt'); return; }
     if ((side === 'left') === !!d.small) { sfx('pop'); say(d.small ? 'ui.smallEnough' : 'ui.largeEnough'); return; }
     sfx('pop');
@@ -138,7 +139,7 @@ export function gardenPlay(x) {
     if (!d.right && dist(p, l.stem) < 3.2) return { key: 'ch-right', label: '🍄 ' + T('ui.breakRight'), run: () => breakOff('right') };
     return null;
   }
-  function wallAction(p, b, l) { return p.z < l.gate.z + 3 && !b.catOn ? { key: 'ch-gate', label: '✨ ' + T('ui.gate'), run: () => api.act('gate', { small: true, wall: true }) } : null; }
+  function wallAction(p, b, l) { return p.z < l.gate.z + 3 && !b.catOn ? { key: 'ch-gate', label: '✨ ' + T('ui.gate'), run: () => { if (has(done(), 5)) x.next(); else { (D().did ||= {})[5] = true; api.act('gate', { small: true, wall: true }); } } } : null; }
 
   return {
     toYard,
@@ -177,18 +178,6 @@ export function gardenPlay(x) {
       const b = B();
       if (k === 3) { b.smile(3, false); if (b.zone === 'yard') { busy = false; b.seats({ ...tea(), leaf: 3 }); caption(mate ? 'ui.mateFold' : 'ui.foldOpen', 4200, true); } }
       if (k === 4) { b.know(clue().white, true); if (b.zone === 'garden') caption(mate && !D().shoved ? 'ui.matePeony' : 'ui.slides', 4600, true); }
-    },
-    finale(b, go) {
-      b.smile(4, false); b.S2.onWall = false;
-      const start = () => {
-        look(0, -168); sfx('reveal', true);
-        b.catLast({ tell: (ev) => { if (ev === 'says') { sfx('ghostly'); caption('ui.cat8', 5000); } } });
-        const built = api.built();
-        setTimeout(() => { if (api.built() === built) b.rabbitLast({ tell: (ev) => { if (ev === 'late') { sfx('tock'); caption('ui.rabbit3', 3200); } } }); }, 8600);
-        go(14000);
-      };
-      const q = L().gate;
-      if (b.zone === 'wall') { api.game.warp(0, q.z + 10, Math.PI); setTimeout(start, 150); } else { api.game.warp(0, q.z + 10, Math.PI); setTimeout(start, 500); }
     },
     hintProps(k) {
       const z = B()?.zone;

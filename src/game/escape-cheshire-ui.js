@@ -10,6 +10,7 @@
 // "holding it and wondering where it goes is the good part").
 import { cheshireModels } from './escape-cheshire-models.js';
 import { gardenPlay } from './escape-cheshire-garden-ui.js';
+import { courtPlay } from './escape-cheshire-court-ui.js';
 import { BOWLS } from '../core/escape-cheshire-rules.js';
 
 const BOWL_IDS = Object.keys(BOWLS);
@@ -23,12 +24,16 @@ export const TEAM_LOOKS = ['team-yellow', 'team-green', 'team-pink', 'team-blue'
 // place of another size. (A ring of shadow round a round hole.)
 const CSS = `
 .ch-cap.high { bottom: 204px; }
+body:has(.esc-panel:not([hidden])) .ch-cap { bottom: auto; top: 124px; z-index: 60; }
 .ch-iris { position: fixed; inset: 0; z-index: 3990; overflow: hidden; pointer-events: none; }
 .ch-iris i { position: absolute; left: 50%; top: 54%; width: 10px; height: 10px; margin: -5px; border-radius: 50%; box-shadow: 0 0 0 200vmax #0b0705, inset 0 0 0 1px #ffd98a; transition: width .62s cubic-bezier(.6, 0, .8, .4), height .62s cubic-bezier(.6, 0, .8, .4), margin .62s cubic-bezier(.6, 0, .8, .4); }
 .ch-iris.wide i { width: 260vmax; height: 260vmax; margin: -130vmax; }
 .ch-iris.open i { transition-duration: .95s; transition-timing-function: cubic-bezier(.1, .6, .3, 1); }
 .ch-iris.shut i { width: 0; height: 0; margin: 0; }
 .ch-cap { position: fixed; left: 50%; bottom: 132px; transform: translateX(-50%); z-index: 6; width: max-content; max-width: min(88vw, 560px); box-sizing: border-box; padding: 10px 18px; border-radius: 12px; background: rgba(20, 13, 9, .82); color: #ffeccb; font-weight: 700; font-size: 16px; line-height: 1.45; text-align: center; pointer-events: none; }
+.ch-card { min-width: 46px; min-height: 58px; }
+.ch-strokes { display: inline-flex; flex-direction: column-reverse; gap: 3px; align-items: center; }
+.ch-strokes i { width: 20px; height: 3px; border-radius: 2px; background: currentColor; transform: rotate(-9deg); }
 @media (prefers-reduced-motion: reduce) { .ch-iris i { transition: none; } }
 `;
 
@@ -113,7 +118,8 @@ export function createUi(api) {
     if (b.zone === 'tea') turn(true, L.shelfIn.x, L.shelfIn.z, Math.PI, { then: () => say('ui.small') });
     else turn(true, L.tableIn.x, L.tableIn.z, Math.PI);
   };
-  const garden = gardenPlay({ api, T, B, D, has, done, clue, sfx, say, caption, look, turn, view, dist, button, row, hint, turning: () => turning });
+  const tools = { api, T, B, D, has, done, clue, sfx, say, caption, look, turn, view, dist, button, row, hint, el, live, turning: () => turning, put: (...a) => put(...a) };
+  const court = courtPlay(tools), garden = gardenPlay({ ...tools, eat: court.eat, next: court.enter.field });
   const toTable = () => { const L = api.layout(); turn(true, L.tableIn.x, L.tableIn.z, Math.PI); };
 
   // --- the chair ----------------------------------------------------------------------
@@ -148,6 +154,7 @@ export function createUi(api) {
   }
   function teaAction(p, b, L) {
     const S = b.S, c = clue(), chair = { x: S.chairX, z: S.chairZ };
+    if (court.isNight()) return court.nightAction(p, b, L);
     if (S.held) {
       if (!c.tidy && dist(chair, L.slot) < 0.85) return { key: 'ch-in', label: '🪑 ' + T('ui.pushIn'), run: tidy };
       if (c.tidy && dist(chair, L.chair) < 0.6) return { key: 'ch-back', label: '🪑 ' + T('ui.drop'), run: () => { put(b, L.chair, Math.PI); say('ui.fits'); } };
@@ -158,7 +165,7 @@ export function createUi(api) {
       if (c.tidy && atMarks(b, L) && D().smile1) return { key: 'ch-up', label: '🪑 ' + T('ui.climb'), run: climb };
       if (!(c.tidy && atMarks(b, L))) return { key: 'ch-grab', label: '🪑 ' + T('ui.grab'), run: () => { b.follow(me()); b.grab(); sfx('tock', true); } };
     }
-    return api.inspect(p, (q) => (q.id === 'smile1' ? D().smile1 && !c.prop && !b.catOn : q.id !== 'snack' && q.id !== 'smile2' && (q.id !== 'marks' || !atMarks(b, L))));
+    return api.inspect(p, (q) => (q.id === 'smile1' ? D().smile1 && !c.prop && !b.catOn : q.id !== 'snack' && q.id !== 'smile2' && q.id !== 'watch' && (q.id !== 'marks' || !atMarks(b, L))));
   }
 
   // --- the shelf: seen from the chair (its close-up), and stood on -----------------------------
@@ -167,6 +174,7 @@ export function createUi(api) {
   const tell = (k) => { news = k; api.redraw(); };
   const io = {
     live, BOWL_IDS,
+    wall: () => court.wall(), wallSet: () => court.isNight(), pulled: () => court.order(), pull: (id) => court.pull(id), watch: () => clue().watch ?? 0,
     shelf: () => ({ door: B()?.S.door || 'ajar', prop: !!clue().prop, smile: D().smile1 && !clue().prop, hand: inHand }),
     say: (k) => tell('ui.' + k),
     door() {
@@ -313,9 +321,9 @@ export function createUi(api) {
     shelf: shelfView,
     rack: () => { const b = B(); return [hint(T(b.carrying ? 'ui.rackFull' : 'ui.rack')), row(...BOWL_IDS.filter(io.onRack).map((id) => { const x = button('chip', '🥣 ' + T('bowl.' + id), () => io.take(id)); x.dataset.bowl = id; return x; })), b.carrying ? row(button('primary', T('ui.putBack'), () => { b.carry(null); sfx('tock'); api.redraw(); })) : null].filter(Boolean); },
     kitchen: () => [hint(T(clue().tidy ? 'ui.kitchenDark' : 'ui.kitchenAsk'))],
-    clock: () => [hint(T(clue().tidy ? 'ui.clockStopped' : 'ui.clockRuns'))],
+    clock: () => court.clockHolds() || [hint(T(clue().tidy ? 'ui.clockStopped' : 'ui.clockRuns'))],
     smile1: () => [row(button('primary', '🐾 ' + T('ui.again'), () => { api.close(); B().catTea({ ghost: true, tell: (ev) => { if (ev === 'stops') look(-2.2, 43.7); } }); look(0, 45.5); }))],
-    ...garden.holds,
+    ...garden.holds, ...court.holds,
     smile2: () => [row(button('primary', '🐾 ' + T('ui.again'), () => { api.close(); secondVisit(B(), true); look(0, api.layout().cord.z); }))],
   };
 
@@ -333,7 +341,8 @@ export function createUi(api) {
     ownInspect: true,
     closeup(id) {
       const c = clue(), b = B();
-      if (id === 'clock') return { data: { out: !!c.tidy } };
+      if (id === 'clock') return { data: { out: !!c.tidy && !has(done(), 12), night: court.isNight(), goes: has(done(), 12) } };
+      if (id === 'chest') return { data: { open: has(done(), 13) } };
       if (id === 'rack') return { data: { on: b?.S.bowl, hand: b?.carrying } };
       if (id === 'shelf') return { data: { run: api.run()?.id || 0 } };
       return {};
@@ -341,7 +350,7 @@ export function createUi(api) {
     holds: (id) => (HOLDS[id] ? HOLDS[id]() : []),
     bag(r, item) {
       const b = B();
-      const pieces = garden.bag(item);
+      const pieces = [garden.bag(item), court.bag(item)].some(Boolean);
       if (!b?.carrying) return pieces;
       item('🥣', 'bowl', el('div', 'esc-big', T('bowl.' + b.carrying)), hint(T('item.bowl.text')));
       return true;
@@ -349,7 +358,7 @@ export function createUi(api) {
     action(p, r, L) {
       const b = B();
       if (!b || turning) return null;
-      return { tea: teaAction, shelf: shelfAction, party: partyAction, table: tableAction, ...garden.actions }[b.zone]?.(p, b, L) || null;
+      return { tea: teaAction, shelf: shelfAction, party: partyAction, table: tableAction, ...garden.actions, ...court.actions }[b.zone]?.(p, b, L) || null;
     },
     dress(built, r, { playing }) {
       const b = built.escape || built;
@@ -367,13 +376,14 @@ export function createUi(api) {
         d.rabbit = true;
         if (!c.tidy) setTimeout(() => { if (B() !== b || b.zone !== 'tea' || !api.playing()) return; if (innerWidth < innerHeight) look(-0.25, 50.4); else look(0.9, 47); b.rabbitTea({ tell: (ev) => { if (ev === 'watch') { sfx('tock'); caption('ui.rabbit1', 3600); } } }); }, 500);
       }
-      if (!b.catOn) b.smileAt('tea', d.smile1 && !c.prop);
+      if (!b.catOn) b.smileAt('tea', d.smile1 && !c.prop && !court.isNight());
       if (b.zone !== 'tea' || api.viewing() !== 'shelf') { if (S.door === 'wide' && !held) S.door = 'ajar'; } // (walked away: the hand is off the door)
       if (b.zone === 'table' && !turning) {
         if (!d.demo) { d.demo = true; b.nod(); caption('ui.hatSmall', 3600); setTimeout(() => { if (B() === b && b.zone === 'table' && api.playing()) secondVisit(b); }, 900); }
         if (!b.busy && !d.arrived && !S.onTray && api.atMe().z < api.layout().cord.z - 7.6) crossed(b);
       }
       garden.dress(b, c, d);
+      court.dress(b, c, d);
     },
     solved(k) {
       const b = B(), L = api.layout();
@@ -383,6 +393,7 @@ export function createUi(api) {
         if (b.zone === 'table' && api.atMe().z > L.cord.z - 7 && !(D().crossing > Date.now())) { if (alone()) api.game.warp(0.6, L.cord.z - 9, Math.PI); else caption('ui.mateCross', 4200, true); }
         return true;
       }
+      if (k > 4) { court.solved(k, !alone()); return true; }
       if (k > 2) { garden.solved(k, !alone()); return true; }
       const mate = !alone() && !(k === 0 ? D().climbing : D().through); // (a teammate did it: I stay where I am, and may follow)
       if (k === 0 && !b.S.climbed) { // (by the operators' key: as if it had been done)
@@ -393,12 +404,12 @@ export function createUi(api) {
       if (mate) { if (b.zone === 'tea' || b.zone === 'shelf') caption(k ? 'ui.mateThrough' : 'ui.mateUp', 4200, true); } else if (k < 2) setTimeout(() => say('next.' + k), k ? 1300 : 0);
       return true;
     },
-    // Over: through the hole in the wall, and the cat has the last word.
+    // Over: the cat comes in and sits down; then back to the front of the house.
     finale(finish) {
       const b = B(), L = api.layout(), built = api.built();
       api.close();
       if (!b || !L) { finish(); return; }
-      garden.finale(b, (ms) => {
+      court.finale(b, (ms) => {
         setTimeout(() => { if (api.built() !== built) return; sceneRun = null; draft = null; b.reset(); b.follow(null); api.game.warp(L.out.x, L.out.z, 0); finish(); }, ms);
       });
     },
@@ -406,6 +417,7 @@ export function createUi(api) {
       const z = B()?.zone;
       if (k === 0) return clue().tidy ? ['marks'] : ['kitchen'];
       if (k === 1) return z === 'tea' ? ['marks'] : [];
+      if (k > 5) return court.hintProps(k);
       if (k > 2) return garden.hintProps(k);
       return z === 'party' ? ['rack'] : z === 'table' ? ['snack'] : [];
     },
