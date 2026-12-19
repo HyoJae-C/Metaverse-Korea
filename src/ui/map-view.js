@@ -5,7 +5,7 @@ import { t, localName, getLanguage } from '../core/i18n.js';
 import { CATEGORY_ICON, storeIcon } from '../core/store-icons.js';
 import { inPoly } from '../core/geom.js';
 import { DISTRICT_NAME } from './district-names.js';
-import { landmarkPlaces, landmarkMatches } from '../game/landmark-search.js';
+import { landmarkPlaces, landmarkMatches, pierPlaces } from '../game/landmark-search.js';
 import { loadFavs, saveFavs, hasFav, toggleFav, addSpot, removeFav } from './map-favs.js';
 import { tripTimes, tripClock } from '../core/trip-times.js';
 import { isGameNight } from '../core/show-clock.js';
@@ -118,6 +118,9 @@ const overlaps = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h
 const PARK_ICON = { flowergarden: '🌷', hill: '🍦', greenhouse: '🦋', rosegarden: '🌹', skatepark: '🛹', bongeunsa: '🪷', farm: '🌱', seedshop: '🌰', recurve: '🎯' };
 // Places you come back to every day show their name from further out than a park's corners do (Yozi 2026-11-21).
 const FAR_LABEL = new Set(['farm', 'seedshop']);
+// A searchable place's name in the map's language: a pier says "Mangwon Pier"
+// in every language through boat.pier (game/landmark-search.js pierPlaces).
+const placeName = (l, lang) => (l.pier ? t('boat.pier', { pier: localName(l.pier, lang) }) : localName(l.name, lang));
 export function placeLabel(taken, { sx, sy, w, h, gap }, bounds) {
   const spots = [
     [sx - w / 2, sy + gap], // below
@@ -190,7 +193,8 @@ export class MapView {
     this.query = '';
     this.category = null;
     this.districts = districtCentres(map);
-    this.landmarkPlaces = landmarkPlaces(map?.landmarks); // gates, statues, towers (game/landmark-search.js)
+    this.piers = pierPlaces(map?.boatTaxi); // ⛴️ the Han River Boat Taxi's piers
+    this.landmarkPlaces = [...landmarkPlaces(map?.landmarks), ...this.piers]; // gates, statues, towers, piers (game/landmark-search.js)
     this.badges = []; // edge badges for districts off screen: { x, y, r, d }
     this.favs = loadFavs(); // ⭐ my places (ui/map-favs.js)
     this._bindInput();
@@ -685,6 +689,24 @@ export class MapView {
       if (text && this.view.scale > 0.5 * dpr) labels.push({ text, sx: c.sx, sy: c.sy, gap: 14 * dpr, weight: 700, size: 12, color: '#3b322a', pri: 2 });
     }
 
+    // ⛴️ Han River Boat Taxi piers, out on the water where the pier is.
+    for (const l of this.piers) {
+      const [sx, sy] = this.toScreen(l.px, l.pz);
+      if (!onScreen(sx, sy)) continue;
+      g.fillStyle = '#2f7fc1';
+      g.strokeStyle = '#fffaf0';
+      g.lineWidth = 2 * dpr;
+      g.beginPath();
+      g.roundRect(sx - 12 * dpr, sy - 12 * dpr, 24 * dpr, 24 * dpr, 6 * dpr);
+      g.fill();
+      g.stroke();
+      g.font = `${15 * dpr}px system-ui, sans-serif`;
+      g.fillText(l.icon, sx, sy + 1);
+      mark(sx, sy, 13 * dpr);
+      this.hits.push({ sx, sy, r: 16 * dpr, kind: 'pier', item: l });
+      if (this.view.scale > 0.3 * dpr) labels.push({ text: placeName(l, lang), sx, sy, gap: 14 * dpr, weight: 700, size: 12, color: '#1f5a8a', pri: 2 });
+    }
+
     // Named park spots (map landmarks with a label: Seoul Forest's gardens, hill…), when zoomed in.
     if (this.view.scale > 0.3 * dpr) {
       const near = this.view.scale > 0.9 * dpr;
@@ -986,7 +1008,7 @@ export class MapView {
       if (s) { const p = s.go || s.door; return { x: p.x, z: p.z, label: localName(s.store.name, lang), icon: storeIcon(s.store) }; }
     } else if (f.kind === 'landmark') {
       const l = this.landmarkPlaces.find((q) => q.key === f.id);
-      if (l) return { x: l.x, z: l.z, label: localName(l.name, lang), icon: l.icon };
+      if (l) return { x: l.x, z: l.z, label: placeName(l, lang), icon: l.icon };
     } else if (f.kind === 'zone') {
       const z = this.zones.find((q) => q.zone.id === f.id);
       if (z) return { x: z.x, z: z.z, label: `${z.zone.id} · ${localName(z.zone.name, lang)}`, icon: f.icon || '📍' };
@@ -1007,7 +1029,7 @@ export class MapView {
     }
     for (const l of this.landmarkPlaces) {
       const d = Math.hypot(l.x - x, l.z - z);
-      if (d < bd) { bd = d; best = l.name; }
+      if (d < bd) { bd = d; best = { [getLanguage()]: placeName(l, getLanguage()) }; }
     }
     return best && localName(best, getLanguage());
   }
@@ -1259,7 +1281,7 @@ export class MapView {
       .sort((a, b) => Math.hypot(a.x - me.x, a.z - me.z) - Math.hypot(b.x - me.x, b.z - me.z));
     if (sights.length) head('map.landmarks');
     for (const l of sights) {
-      const label = localName(l.name, lang);
+      const label = placeName(l, lang);
       row(l.icon, '#fffaf0', label, dist(l.x, l.z), () => this._peek({ kind: 'landmark', id: l.key, x: l.x, z: l.z, label }, l.icon),
         this._favBtn({ kind: 'landmark', id: l.key, x: l.x, z: l.z, icon: l.icon }));
     }
@@ -1378,6 +1400,9 @@ export class MapView {
         const first = hit.item[0], { me } = this.getPlayers();
         const ex = hit.item.length > 1 ? nearestExit(hit.item.filter((m) => m.station === first.station), me.x, me.z) : first;
         this._pickStation(ex, hit.item.length > 1 ? ex.group?.() : ex.label?.());
+      } else if (hit.kind === 'pier') { // ⛴️ to the pier's gangway
+        const l = hit.item;
+        this._pick({ kind: 'landmark', id: l.key, x: l.x, z: l.z, label: placeName(l, lang) });
       } else if (hit.kind === 'fav') {
         const { f, p } = hit.item;
         this._pick({ kind: f.kind, id: f.id, x: p.x, z: p.z, label: p.label });
