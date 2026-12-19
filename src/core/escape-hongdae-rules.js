@@ -241,6 +241,6 @@ export function act(p, g, what, arg = {}) {
 
 export const NEED = [0, 1, 2, 2, 2, 28, 32, 32, 32, 448];
 export const rules = {
-  id: 'hongdae', puzzles: 10, need: NEED, locks: [0, 5], mins: 25, fire: 3,
+  id: 'hongdae', puzzles: 10, need: NEED, locks: [0, 5], mins: 25, hints: 4, fire: 3,
   makePuzzle, cluesFor, act,
 };

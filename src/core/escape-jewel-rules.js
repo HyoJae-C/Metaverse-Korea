@@ -27,7 +27,7 @@
 // supabase/129_escape_jewel.sql). `rules` at the end is what the escape
 // room frame plays (core/escape-rules.js, LocalRoomEscape).
 
-export const JEWEL = { id: 'jewel', store: 'gangnam-gallery-jewel', item: 'escape-jewel-case', mins: 30, fire: 4, puzzles: 12, hints: 5, minTeam: 2, penaltyMs: 30000, lockMs: 10000 };
+export const JEWEL = { id: 'jewel', store: 'gangnam-gallery-jewel', item: 'escape-jewel-case', mins: 30, fire: 4, puzzles: 12, hints: 6, minTeam: 2, penaltyMs: 30000, lockMs: 10000 };
 export const NEED = [0, 1, 2, 2, 4 + 8, 16, 16, 32 + 64, 128, 256, 512, 1024];
 export const ALARM_MS = 300000; // (from the alarm to the police)
 export const LOCKS = [0, 4];

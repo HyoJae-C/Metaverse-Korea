@@ -285,7 +285,7 @@ export function act(p, { done, extra = {}, now = Date.now() }, what, arg = {}) {
 export const check = (p, k, answer) => LOCKS.includes(k) && String(answer ?? '') === p.ans[k];
 
 export const rules = {
-  id: 'shaman', puzzles: PUZZLES, need: NEED, locks: LOCKS, mins: 35, fire: 5,
+  id: 'shaman', puzzles: PUZZLES, need: NEED, locks: LOCKS, mins: 35, hints: 6, fire: 5,
   makePuzzle, cluesFor, check, act,
 };
 
