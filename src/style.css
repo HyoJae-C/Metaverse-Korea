@@ -1106,7 +1106,7 @@ button.fr-row { all: unset; box-sizing: border-box; display: flex; align-items: 
 .person-menu .sheet-x { top: 10px; right: 10px; }
 .nametag.other { pointer-events: auto; cursor: pointer; } /* (tap: their profile card) */
 /* The hopae (name plate) across the top of the card: one picture per post, the name written on it (game/person-card.js). */
-.pc-plate { position: relative; aspect-ratio: 364 / 88; margin: 4px 30px 2px 0; container-type: inline-size; }
+.pc-plate { position: relative; aspect-ratio: 372 / 96; margin: 4px 30px 2px 0; container-type: inline-size; }
 .pc-plate img { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .15s; }
 .pc-plate.on img { opacity: 1; }
 .person-menu .pc-plate { filter: drop-shadow(0 4px 5px rgba(90, 60, 20, .3)); }

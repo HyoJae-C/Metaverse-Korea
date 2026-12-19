@@ -119,10 +119,10 @@ export function createPlayerLevel(game) {
     card.className = 'level-card';
     card.setAttribute('role', 'dialog');
     card.innerHTML = '<button class="sheet-x" aria-label="Close">✕</button><small class="lv-head"></small>'
-      + '<div class="lv-stage"><div class="pc-plate lv-plate"><img alt="" width="364" height="88" /><span></span></div></div>'
+      + '<div class="lv-stage"><div class="pc-plate lv-plate"><img alt="" width="372" height="96" /><span></span></div></div>'
       + '<div class="lv-line"><b class="lv-big"></b><span class="lv-rank"></span></div><p class="lv-note" hidden></p>'
       + '<div class="lv-bar"><i></i></div><p class="lv-num"></p>'
-      + '<div class="lv-nextbox"><p class="lv-next"></p><img class="lv-nplate" alt="" width="364" height="88" hidden /></div><p class="lv-how"></p>';
+      + '<div class="lv-nextbox"><p class="lv-next"></p><img class="lv-nplate" alt="" width="372" height="96" hidden /></div><p class="lv-how"></p>';
     card.querySelector('.lv-head').textContent = t('level.title');
     card.querySelector('.lv-how').textContent = t('level.how');
     card.querySelector('.sheet-x').onclick = closeCard;
