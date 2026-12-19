@@ -147,7 +147,10 @@ try {
   await shot('on-shelf2', 1200);
   await at(L.door.x, L.door.z + 0.9, W('through'));
   await doneBit(1);
+  await page.waitForSelector('.ch-dark', { timeout: 5000 }); // (the way through the cabinet)
+  await shot('inside', 700);
   await zone('table');
+  await shot('came-out', 1300);
 
   step = 'the cat on the tray';
   await page.waitForFunction(() => __mk.escape.ui.scene.busy, null, { timeout: 5000 });

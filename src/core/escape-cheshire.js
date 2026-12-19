@@ -39,7 +39,7 @@ export const CHESHIRE_LAYOUT = {
   chair: { x: CX, z: 44.35 }, // where it stands at first: the four marks in the dust
   tableAt: [1.55, 3.85, 48.6, 49.8], slotIn: { x: 1.28, z: 49.2 }, // its place at the table
   shelfIn: { x: -4, z: 21.6 }, door: { x: 4.5, z: 19.6 }, shelfTea: { x: -6.2, z: 20.8 },
-  partyIn: { x: -1.6, z: -3.9 }, tableIn: { x: 0.6, z: TZ + 17.6 }, tableTea: { x: 3.9, z: TZ + 11 },
+  partyIn: { x: -1.6, z: -3.9 }, tableIn: { x: 0.6, z: TZ + 17.6 }, cameOut: { x: -4.3, z: TZ + 19.6 }, tableTea: { x: 3.9, z: TZ + 11 },
   cord: { x: 0, z: TZ }, bowl: { x: 6 / SCALE, z: RZ + 2.9 / SCALE }, realCord: { x: 0, z: RZ + 0.3 }, realTea: { x: -11 / SCALE, z: RZ + 3.9 / SCALE },
   hatter: { x: 11 / SCALE, z: RZ - 9.2 / SCALE }, hare: { x: -6 / SCALE, z: RZ - 9.6 / SCALE }, mouse: { x: 4.7, z: TZ + 6.9 },
   into: { x: 0.4, z: TZ - 17.2 }, // before the small painted screen, at the table's far end
@@ -733,6 +733,15 @@ export function buildEscapeCheshire(store, ROOM, EXIT) {
     }
     block(2.9, TZ - 8.9, 1.6, 1.6); block(-4.1, TZ - 15.5, 1.6, 1.6); block(2.4, TZ - 19, 1, 6); block(-2.6, TZ - 19, 1, 1); // the post, the lamp, the screen
     block(L.mouse.x, L.mouse.z, 1.9, 1.9);
+    // The door I came by, the other side of the cabinet's: it stands on the table by itself.
+    const way = new THREE.Group(), w = new Batch();
+    for (const s of [-1, 1]) w.box(0.18, 2.6, 0.26, s * 0.92, 1.3, 0, C.woodDark); w.box(2.2, 0.2, 0.34, 0, 2.66, 0, C.woodDark); w.box(2.1, 0.06, 0.4, 0, 0.03, 0, C.woodDark);
+    w.box(1.66, 2.5, 0.04, 0, 1.3, -0.08, C.black);
+    const hinge = new THREE.Group(), q = new Batch();
+    q.box(1.6, 2.4, 0.12, 0.8, 1.2, 0, C.green); for (const y of [0.65, 1.75]) q.box(1.2, 0.8, 0.14, 0.8, y, 0, '#6f9466'); q.add(new THREE.SphereGeometry(0.1, 12, 8), C.brass, 1.4, 1.2, 0.12);
+    q.flush(hinge); hinge.position.set(-0.82, 0, 0.12); hinge.rotation.y = -2.7;
+    w.flush(way); way.add(hinge); way.position.set(L.cameOut.x, 0, L.cameOut.z); way.rotation.y = 1.5; table.add(way);
+    block(L.cameOut.x, L.cameOut.z, 1.5, 1.5);
     block(4.2, TZ + 11.9, 2, 2); block(4.4, TZ + 9.7, 1.1, 1.1); // the plate, the tea
   }
 
