@@ -81,6 +81,13 @@ export function scope(files, addOnly = new Set(), escapeStores = new Set()) {
   return { full, escape };
 }
 
+// Files Seoul Outing's people lean on (who they are, where they stand, what
+// counts their favours, the map they stand on): a PR changing one also runs
+// tests/e2e/story-playthrough.mjs, a bot that plays all of them (about 9
+// minutes, its own job). Pushes to main and the nightly run always play it.
+export const isStory = (path) => /^src\/(?:core|game)\/(?:today-people|first-steps|reach|show-clock|night-carts)\.js$/.test(path)
+  || /^src\/i18n\/people\//.test(path) || /^public\/regions\/[a-z-]+\/(?:stores|zones|map)\.json$/.test(path) || path === 'tests/e2e/story-playthrough.mjs';
+
 if (import.meta.url === `file://${process.argv[1]}`) {
   const base = process.argv[2];
   let files = [];
@@ -105,4 +112,5 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   console.error(`ci-scope: ${files.length} files changed → ${full ? 'whole suite' : 'escape rooms only'}${escape ? ', escape rooms walked into' : ''}`);
   console.log(`full=${full}`);
   console.log(`escape=${escape}`);
+  console.log(`story=${!base || files.length === 0 || files.some(isStory)}`);
 }

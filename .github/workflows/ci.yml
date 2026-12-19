@@ -4,6 +4,8 @@ on:
   pull_request:
   push:
     branches: [main]
+  schedule:
+    - cron: '0 18 * * *' # 03:00 KST: the story bot plays everyone every night
 
 # Three kinds of jobs run side by side, so a PR waits for the slowest one
 # instead of all of them in a row (about 14 minutes in one job in December
@@ -12,6 +14,8 @@ on:
 #   checks  lint, unit tests, build, download budget: always
 #   e2e     the end-to-end scripts in three groups of about 4-5 minutes
 #   escape  every escape room walked into, when an escape room file changed
+#   story   a bot plays all of Seoul Outing's people (about 9 minutes), when
+#           their files or the map changed, on main and every night
 # A PR whose files no end-to-end test can see (escape rooms' own files, SQL,
 # notes, unit tests, queued news, new UI strings) skips e2e. Pushes to main
 # always run everything.
@@ -21,6 +25,7 @@ jobs:
     outputs:
       full: ${{ steps.scope.outputs.full }}
       escape: ${{ steps.scope.outputs.escape }}
+      story: ${{ steps.scope.outputs.story }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -127,3 +132,26 @@ jobs:
           # (about 20 s). The full play-throughs, tests/e2e/escape-<room>.mjs,
           # are run by hand: on CI's software GPU they time out at random.
           node tests/e2e/escape-smoke.mjs http://localhost:4174/
+
+  story:
+    needs: scope
+    if: needs.scope.outputs.story == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Browser for end-to-end tests
+        run: npx playwright install --with-deps chromium || npx playwright install chromium
+      - name: Seoul Outing played through
+        run: |
+          npx vite preview --port 4175 &
+          sleep 3
+          # Every person of the story line found, talked to, every favour
+          # done and paid (Yozi 2026-12-19: catch a stuck person before a
+          # player does).
+          node tests/e2e/story-playthrough.mjs http://localhost:4175/

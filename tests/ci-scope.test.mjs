@@ -60,3 +60,9 @@ test('every escape file in src/ belongs to a room or is shared', () => {
     }
   }
 });
+
+test('a PR touching Seoul Outing\'s people or the map they stand on plays the story bot', async () => {
+  const { isStory } = await import('../scripts/ci-scope.mjs');
+  for (const f of ['src/core/first-steps.js', 'src/game/today-people.js', 'src/i18n/people/ko.js', 'public/regions/another-seoul/stores.json', 'public/regions/another-seoul/zones.json']) assert.ok(isStory(f), f);
+  for (const f of ['src/game/escape-press.js', 'src/i18n/ko.js', 'src/data/news.js', 'README.md']) assert.ok(!isStory(f), f);
+});
