@@ -147,8 +147,11 @@ try {
   await shot('on-shelf2', 1200);
   await at(L.door.x, L.door.z + 0.9, W('through'));
   await doneBit(1);
-  await page.waitForSelector('.ch-dark', { timeout: 5000 }); // (the way through the cabinet)
-  await shot('inside', 700);
+  await zone('way');
+  await shot('inside', 1300);
+  await page.keyboard.down('w'); // (on foot, straight on to the light)
+  await shot('inside-far', 900);
+  await page.waitForFunction(() => __mk.escape.ui.scene.zone === 'table', null, { timeout: 15000 }).finally(() => page.keyboard.up('w'));
   await zone('table');
   await shot('came-out', 1300);
 

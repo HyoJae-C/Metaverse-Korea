@@ -23,7 +23,7 @@ export default {
   "escape.cheshire.reveal.1": "Keep the door pushed and set the teacup on the sill. Drink the tea to become small, and go in.",
   "escape.cheshire.reveal.2": "Eat a dasik to be large, and set the brass basin, empty, at the end of the tray. Drink the tea to be small, walk up from the low end, pull the cord in the middle, and when the tray tips, walk down the other side.",
   "escape.cheshire.next.0": "Now you can see into the cabinet. Behind the cups is a little door, and a smile has it between its teeth.",
-  "escape.cheshire.ui.passage": "Behind the door, a narrow way runs on inside the cabinet. You feel along the grain of the wood for a long while.\n\nAt the far end there is light, and the clink of teacups.",
+  "escape.cheshire.ui.passage": "Behind the door, a narrow way runs on inside the cabinet. At the far end there is light, and the clink of teacups.",
   "escape.cheshire.next.1": "The door lets you out on a wide wooden floor. No: on top of a long table. You are so small that the teacups stand like houses.",
   "escape.cheshire.next.2": "Across.",
   "escape.cheshire.item.bowl": "The bowl in my hands",

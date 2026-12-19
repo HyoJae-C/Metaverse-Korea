@@ -31,8 +31,6 @@ body:has(.esc-panel:not([hidden])) .ch-cap { bottom: auto; top: 124px; z-index: 
 .ch-iris.open i { transition-duration: .95s; transition-timing-function: cubic-bezier(.1, .6, .3, 1); }
 .ch-iris.shut i { width: 0; height: 0; margin: 0; }
 .ch-cap { position: fixed; left: 50%; bottom: 132px; transform: translateX(-50%); z-index: 6; width: max-content; max-width: min(88vw, 560px); box-sizing: border-box; padding: 10px 18px; border-radius: 12px; background: rgba(20, 13, 9, .82); color: #ffeccb; font-weight: 700; font-size: 16px; line-height: 1.45; text-align: center; pointer-events: none; }
-.ch-dark { position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%); width: min(84vw, 480px); margin: 0; color: #ffeccb; font-weight: 700; font-size: 17px; line-height: 1.7; text-align: center; white-space: pre-line; animation: ch-in .5s ease-out; }
-@keyframes ch-in { from { opacity: 0; } }
 .ch-card { min-width: 46px; min-height: 58px; }
 .ch-strokes { display: inline-flex; flex-direction: column-reverse; gap: 3px; align-items: center; }
 .ch-strokes i { width: 20px; height: 3px; border-radius: 2px; background: currentColor; transform: rotate(-9deg); }
@@ -72,7 +70,7 @@ export function createUi(api) {
 
   const look = (x, z) => { const c = api.game.cam, p = me().position; if (c) c.yaw = Math.atan2(p.x - x, p.z - z); };
   // Small, or large again: I shrink (or grow), the dark closes and opens, and the same place is another size.
-  // (pass: through a dark place, the words told there; my size stays)
+  // (pass: through a door; my size stays)
   function turn(small, x, z, ry, { before, then, pass } = {}) {
     if (turning) return;
     const b = api.built(), root = me(), from = root.scale.x, cam = api.game.cam, yaw = cam?.yaw || 0, far = cam?.dist, t0 = performance.now();
@@ -87,8 +85,6 @@ export function createUi(api) {
     document.body.append(iris);
     setTimeout(() => iris.classList.remove('wide'), 180);
     setTimeout(() => iris.classList.add('shut'), 820);
-    const stay = pass ? 3400 : 0;
-    if (pass) setTimeout(() => { iris.append(el('p', 'ch-dark', T(pass))); sfx('door'); }, 900);
     setTimeout(() => {
       clearInterval(timer);
       root.scale.setScalar(from);
@@ -105,9 +101,9 @@ export function createUi(api) {
         }
         then?.();
       } else if (cam) cam.yaw = yaw;
-      setTimeout(() => { sfx(small && !pass ? 'reveal' : 'pop'); iris.querySelector('.ch-dark')?.remove(); iris.className = 'ch-iris open'; void iris.offsetWidth; iris.classList.add('wide'); }, 140);
+      setTimeout(() => { sfx(pass ? 'door' : small ? 'reveal' : 'pop'); iris.className = 'ch-iris open'; void iris.offsetWidth; iris.classList.add('wide'); }, 140);
       setTimeout(() => iris.remove(), 1250);
-    }, 1000 + stay);
+    }, 1000);
   }
   const view = (dist, pitch) => { const c = api.game.cam; if (!c) return; c.dist = dist; c.pitch = pitch; };
   const eat = () => { // (a dasik: large again, beside wherever this is)
@@ -125,7 +121,8 @@ export function createUi(api) {
   };
   const tools = { api, T, B, D, has, done, clue, sfx, say, caption, look, turn, view, dist, button, row, hint, el, live, turning: () => turning, put: (...a) => put(...a), byTable: (...a) => byTable(...a) };
   const court = courtPlay(tools), garden = gardenPlay({ ...tools, eat: court.eat, next: court.enter.field });
-  const toTable = () => { const L = api.layout(); turn(true, L.cameOut.x + 3.2, L.cameOut.z - 1.4, Math.PI, D().through ? { pass: 'ui.passage' } : {}); };
+  const toWay = () => { const L = api.layout(); turn(true, L.wayIn.x, L.wayIn.z, Math.PI, { pass: true, then: () => caption('ui.passage', 4600, true) }); };
+  const toTable = () => { const L = api.layout(); turn(true, L.cameOut.x + 3.2, L.cameOut.z - 1.4, Math.PI, { pass: true, then: () => setTimeout(() => caption('next.1', 6000, true), 500) }); };
 
   // --- the chair ----------------------------------------------------------------------
   const byTable = (q, [x1, x2, z1, z2]) => Math.hypot(Math.max(x1 - q.x, 0, q.x - x2), Math.max(z1 - q.z, 0, q.z - z2)) < 1.3; // (any side of it will do)
@@ -232,7 +229,7 @@ export function createUi(api) {
     if (dist(p, L.shelfTea) < 2.3) return { key: 'ch-eat', label: '🍘 ' + T('ui.eat'), run: eat };
     if (dist(p, L.door) < 2.1) {
       if (!clue().prop) return { key: 'ch-push', label: '🚪 ' + T('ui.push'), run: () => { sfx('bump'); say('ui.tooHeavy'); } };
-      return { key: 'ch-through', label: '🚪 ' + T('ui.through'), run: () => { D().through = true; if (has(done(), 1)) toTable(); else api.act('through', { small: true }); } }; // (a teammate may have gone before me)
+      return { key: 'ch-through', label: '🚪 ' + T('ui.through'), run: () => { D().through = true; if (has(done(), 1)) toWay(); else api.act('through', { small: true }); } }; // (a teammate may have gone before me)
     }
     return api.inspect(p, (q) => q.id === 'tin2');
   }
@@ -384,7 +381,8 @@ export function createUi(api) {
       }
       if (!b.catOn) b.smileAt('tea', d.smile1 && !c.prop && !court.isNight());
       if (b.zone !== 'tea' || api.viewing() !== 'shelf') { if (S.door === 'wide' && !held) S.door = 'ajar'; } // (walked away: the hand is off the door)
-      if (b.zone === 'table' && !turning) {
+      if (b.zone === 'way' && !turning && dist(api.atMe(), api.layout().wayOut) < 1.1) toTable(); // (walked out at the far end)
+    if (b.zone === 'table' && !turning) {
         if (!d.demo) { d.demo = true; b.nod(); caption('ui.hatSmall', 3600); setTimeout(() => { if (B() === b && b.zone === 'table' && api.playing()) secondVisit(b); }, 900); }
         if (!b.busy && !d.arrived && !S.onTray && api.atMe().z < api.layout().cord.z - 7.6) crossed(b);
       }
@@ -406,8 +404,8 @@ export function createUi(api) {
         D().smile1 = true; put(b, L.chair, Math.PI);
         if (!mate) climb();
       }
-      if (k === 1) { D().smile1 = true; if (!mate) toTable(); }
-      if (mate) { if (b.zone === 'tea' || b.zone === 'shelf') caption(k ? 'ui.mateThrough' : 'ui.mateUp', 4200, true); } else if (k < 2) setTimeout(() => (k ? caption('next.1', 6000, true) : say('next.0')), k ? (D().through ? 4900 : 1300) : 0);
+      if (k === 1) { D().smile1 = true; if (!mate) (D().through ? toWay : toTable)(); } // (by the operators' key: straight to the table)
+      if (mate) { if (b.zone === 'tea' || b.zone === 'shelf') caption(k ? 'ui.mateThrough' : 'ui.mateUp', 4200, true); } else if (!k) setTimeout(() => say('next.0'), 0);
       return true;
     },
     // Over: the cat comes in and sits down; then back to the front of the house.

@@ -32,13 +32,14 @@ const CX = -2.2, SHELF_Y = 1.5; // the cabinet's middle, and its shelf
 export const CHESHIRE_LAYOUT = {
   ...GARDEN_LAYOUT, ...COURT_LAYOUT,
   walls: [56],
-  zones: { hall: [-6, 6, 56, 66], tea: [-6, 6, 43, 56], shelf: [-9, 9, 14, 40], party: [-6, 6, -12, 0], table: [-9, 9, -66, -15], ...GARDEN_LAYOUT.zones, ...COURT_LAYOUT.zones },
+  zones: { hall: [-6, 6, 56, 66], tea: [-6, 6, 43, 56], shelf: [-9, 9, 14, 40], way: [-2.2, 2.2, 0.5, 13.5], party: [-6, 6, -12, 0], table: [-9, 9, -66, -15], ...GARDEN_LAYOUT.zones, ...COURT_LAYOUT.zones },
   desk: { x: 4.2, z: 61 },
   out: { x: 0, z: 58.5 },
   in: { x: 0.6, z: 53.6 },
   chair: { x: CX, z: 44.35 }, // where it stands at first: the four marks in the dust
   tableAt: [1.55, 3.85, 48.6, 49.8], slotIn: { x: 1.28, z: 49.2 }, // its place at the table
   shelfIn: { x: -4, z: 21.6 }, door: { x: 4.5, z: 19.6 }, shelfTea: { x: -6.2, z: 20.8 },
+  wayIn: { x: 0, z: 11.6 }, wayOut: { x: 0, z: 1.3 }, // inside the cabinet, from the little door to the table
   partyIn: { x: -1.6, z: -3.9 }, tableIn: { x: 0.6, z: TZ + 17.6 }, cameOut: { x: -4.3, z: TZ + 19.6 }, tableTea: { x: 3.9, z: TZ + 11 },
   cord: { x: 0, z: TZ }, bowl: { x: 6 / SCALE, z: RZ + 2.9 / SCALE }, realCord: { x: 0, z: RZ + 0.3 }, realTea: { x: -11 / SCALE, z: RZ + 3.9 / SCALE },
   hatter: { x: 11 / SCALE, z: RZ - 9.2 / SCALE }, hare: { x: -6 / SCALE, z: RZ - 9.6 / SCALE }, mouse: { x: 4.7, z: TZ + 6.9 },
@@ -685,6 +686,36 @@ export function buildEscapeCheshire(store, ROOM, EXIT) {
   const shelfSmile = makeSmile(1.3); shelfSmile.position.set(5.35, 2.05, SZ + 0.75);
   shelf.add(bigCup, shelfSmile);
 
+  // --- Inside the cabinet: the way from the little door to the table ------------------------------
+  {
+    const way = places.way, b = new Batch(), N = 0.7, S0 = 13.2, mid = 9.5, len = 20;
+    b.box(4.6, 0.3, len, 0, -0.15, mid, C.woodDark);
+    for (let i = -1; i <= 1; i++) b.box(0.05, 0.012, len, i * 1.1, 0.004, mid, C.black);
+    for (const s of [-1, 1]) {
+      b.box(0.3, 6, len, s * 2.4, 3, mid, C.wallLow); block(s * 2.35, 7, 0.4, 14);
+      for (let z = 1.6; z < 19; z += 2.2) b.box(0.16, 6, 0.22, s * 2.2, 3, z, C.woodDark);
+      for (const [z, y] of s < 0 ? [[10, 2.4], [4.9, 1.7]] : [[7.6, 2], [2.9, 2.6]]) b.box(0.04, 1.5, 0.07, s * 2.24, y, z, C.paperLit, { basic: true }); // (light through the cracks)
+    }
+    for (let z = 2.7; z < 13; z += 3.3) b.box(4.6, 0.3, 0.36, 0, 4.3, z, C.woodDark);
+    // The far end: a frame, the light, the green door standing open.
+    for (const s of [-1, 1]) b.box(1.5, 6, 0.3, s * 1.6, 3, N - 0.1, C.wallLow); b.box(1.8, 3.4, 0.3, 0, 4.3, N - 0.1, C.wallLow);
+    b.box(1.7, 2.6, 0.05, 0, 1.3, N - 0.15, C.paperLit, { basic: true }); b.box(1.7, 0.02, 2.6, 0, 0.012, N + 1.4, '#a8743f');
+    for (const s of [-1, 1]) b.box(0.18, 2.7, 0.3, s * 0.94, 1.35, N + 0.1, C.woodDark); b.box(2.06, 0.2, 0.3, 0, 2.7, N + 0.1, C.woodDark);
+    b.box(0.12, 2.4, 1.5, -1.02, 1.25, N + 0.95, C.green); b.add(new THREE.SphereGeometry(0.1, 12, 8), C.brass, -0.92, 1.2, N + 1.55);
+    // Behind me, the door I came in by: painted on one side only, so that it never hides me from the camera.
+    const back = (w, h, x, y, c, d) => b.add(new THREE.PlaneGeometry(w, h).rotateY(Math.PI), c, x, y, S0 - d);
+    back(4.6, 6, 0, 3, C.wallLow, 0); back(2.1, 2.8, 0, 1.4, C.woodDark, 0.02); back(1.7, 2.5, 0, 1.25, C.green, 0.04); for (const y of [0.65, 1.75]) back(1.2, 0.8, 0, y, '#6f9466', 0.06);
+    // What has rolled in here over the years: a brass coin, a button, a needle, a reel of thread.
+    b.add(new THREE.TorusGeometry(0.55, 0.2, 8, 28), C.brass, 1.85, 0.72, 9.3, { ry: 1.2 });
+    b.add(new THREE.CylinderGeometry(0.42, 0.42, 0.1, 22), C.red, -1.6, 0.06, 8.1); for (const s of [-1, 1]) b.add(new THREE.CylinderGeometry(0.06, 0.06, 0.02, 10), C.black, -1.6 + s * 0.13, 0.12, 8.1);
+    b.add(new THREE.CylinderGeometry(0.035, 0.015, 3, 8), C.white, -1.85, 1.4, 5.6, { rz: 0.2 });
+    b.add(new THREE.CylinderGeometry(0.4, 0.4, 0.8, 20), C.navy, 1.65, 0.5, 4.4); for (const y of [0.05, 0.95]) b.add(new THREE.CylinderGeometry(0.52, 0.52, 0.1, 20), C.woodLight, 1.65, y, 4.4);
+    // A cat went this way.
+    for (let i = 0; i < 9; i++) b.add(new THREE.CylinderGeometry(0.11, 0.11, 0.01, 12), C.dust, i % 2 ? 0.2 : -0.2, 0.012, 11 - i * 0.95);
+    b.flush(way);
+    block(0, N - 0.1, 4.6, 0.3); block(0, S0 + 0.1, 4.6, 0.3); block(1.9, 9.3, 0.5, 1); block(1.7, 4.4, 0.9, 0.9);
+  }
+
   // --- The back room ------------------------------------------------------------------------------
   const party = places.party;
   const small = new THREE.Group(); // the table, as a big body sees it
@@ -804,6 +835,7 @@ export function buildEscapeCheshire(store, ROOM, EXIT) {
   const hitsTea = (x, z, r) => teaRects.some(([x1, x2, z1, z2]) => x + r > x1 && x - r < x2 && z + r > z1 && z - r < z2);
   const LOOKS = {
     hall: ['#1a120e', [0, 2.7, 61], 13, [-4, 2.2, 64]], tea: ['#120d0b', [2.4, 2.6, 48.6], 12, [4.6, 2, 48.5]], shelf: ['#1b120d', [-1, 6, 25], 26, [5, 4, 24]],
+    way: ['#0d0907', [0, 2.2, 2.4], 11, [0, 2.6, 10.5]],
     party: ['#120d0b', [0.4, 2.9, -5], 13, [4, 2.2, -10]], table: ['#1d1510', [0, 13, TZ + 2], 75, [-8, 9, TZ - 22]],
     yard: ['#f2c48d', [0, 5, -76], 14, [5, 3, -81]], garden: ['#f2c48d', [0, 6, -98], 16, [0, 4, -110]], grass: ['#dfe3a6', [2, 9, -126], 40, [-4, 5, -128]], wall: ['#f2c48d', [0, 8, -152], 40, [0, 4, -165]],
     field: ['#f2c48d', [0, 6, -186], 14, [0, 4, -195]], shade: ['#4a4468', [0, 1.5, -211.6], 22, [-4, 4, -218]], pond: ['#b9c7d8', [0, 6, -236], 14, [0, 4, -246]], court: ['#f2c48d', [0, 6, -262], 16, [0, 4, -270]], under: ['#3a1512', [0, 4.5, -290], 60, [0, 2, -297]], stair: ['#221a3e', [0, 8, -312], 60, [4, 6, -318]],
@@ -961,7 +993,7 @@ export function buildEscapeCheshire(store, ROOM, EXIT) {
 
   return {
     scene, products: [], colliders, turntable: null, room: ROOM, exit: EXIT, seats: [],
-    camBlocked: (x, z) => { const [x1, x2, z1, z2] = L.zones[zone], m = { table: -1, shelf: -1, yard: 0.6, garden: 0.6, grass: -6, wall: -8, field: 0.6, shade: 0.6, pond: 0.6, court: 0.6, under: 2.3, stair: -3 }[zone] ?? 0.3; return x < x1 + m || x > x2 - m || z < z1 + m || z > z2 - m; },
+    camBlocked: (x, z) => { if (zone === 'way') return Math.abs(x) > 2.05 || z < 1 || z > 18.8; const [x1, x2, z1, z2] = L.zones[zone], m = { table: -1, shelf: -1, yard: 0.6, garden: 0.6, grass: -6, wall: -8, field: 0.6, shade: 0.6, pond: 0.6, court: 0.6, under: 2.3, stair: -3 }[zone] ?? 0.3; return x < x1 + m || x > x2 - m || z < z1 + m || z > z2 - m; },
     clerk: { x: L.desk.x, z: L.desk.z, ry: -Math.PI / 2 },
     floorAt: FLOOR_OF,
     tick,
