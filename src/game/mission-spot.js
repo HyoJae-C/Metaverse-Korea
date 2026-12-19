@@ -80,8 +80,8 @@ export function createMissionSpot() {
     else if (pin.style.left || lastLift) { pin.style.left = ''; lastLift = 0; root.style.setProperty('--pin-lift', '0px'); }
     const map = $('map-btn');
     // (phones held upright: under the tab bar too, style.css)
-    // (held upright: the tab bar is at the bottom, only the minimap is up here)
-    const low = upright.matches;
+    // (Android held upright: the tab bar is at the bottom, only the minimap is up here)
+    const low = upright.matches && document.documentElement.classList.contains('android');
     const cornerEls = low ? [document.querySelector('.minimap')]
       : [document.querySelector('.ui-eye'), map?.classList.contains('corner-map') ? map : null, document.querySelector('.minimap'), upright.matches ? document.querySelector('.tools') : null];
     const tools = low ? [] : [...document.querySelectorAll('.tools > .tool:not(.corner-map)')].map(shownRect);

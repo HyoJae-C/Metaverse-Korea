@@ -1081,6 +1081,11 @@ button.fr-row { all: unset; box-sizing: border-box; display: flex; align-items: 
 #daily-streak { margin-top: 10px; font-size: 12.5px; color: var(--ink-soft); }
 .daily-sub { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 18px; font-size: 16px; color: var(--ink); }
 .daily-count { flex: none; padding: 3px 10px; border-radius: 999px; background: #f1e9dc; font-size: 13px; font-weight: 800; color: var(--ink-soft); }
+.daily-errand { margin-top: 10px; padding: 12px 14px; border-radius: 16px; background: #fff; border: 2px solid #e6defa; display: grid; gap: 10px; }
+.daily-errand p { margin: 0; font-size: 14px; font-weight: 700; color: var(--ink); line-height: 1.4; }
+.daily-errand .primary { margin: 0; padding: 9px 12px; font-size: 14px; }
+.daily-today { margin-top: 10px; padding: 10px 12px; border-radius: 16px; background: #fff7dc; display: grid; gap: 6px; font-size: 13px; line-height: 1.4; }
+.daily-today .notice-pin-row { margin: 0; }
 .missions { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 8px; }
 .missions li {
   display: flex; align-items: center; gap: 12px; min-height: 60px;
@@ -1128,6 +1133,12 @@ button.fr-row { all: unset; box-sizing: border-box; display: flex; align-items: 
 .pc-plate span { position: absolute; left: 18%; right: 24%; top: 0; bottom: 0; display: none; align-items: center; justify-content: center; white-space: nowrap; font-weight: 900; letter-spacing: .5px; color: #3b2618; }
 .pc-plate.on span { display: flex; }
 .pc-plate.dark span { color: #fff4dc; text-shadow: 0 1px 0 #0006; }
+/* The Lv chip: "Lv N" on the top chip; in the 📅 window (phones held
+   upright, .me-line) my hopae with my name over it (game/player-level.js). */
+.level-chip > .pc-plate { display: none; }
+.me-line > .level-chip { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 0; background: none !important; box-shadow: none; color: var(--ink) !important; }
+.me-line > .level-chip > .pc-plate { display: block; width: min(250px, 66vw); margin: 0; filter: drop-shadow(0 4px 5px rgba(90, 60, 20, .3)); }
+.me-line > .level-chip > b { font-size: 13px; padding: 2px 12px; border-radius: 999px; background: #efe7ff; color: #5a45a8; }
 .pc-top { display: flex; gap: 12px; align-items: center; }
 .pc-face { flex: none; width: 56px; height: 56px; border-radius: 50%; background: #ffe7ef; border: 3px solid #fff; box-shadow: 0 0 0 2px #e7c9a2; font-size: 32px; display: grid; place-items: center; overflow: hidden; }
 .pc-face img { width: 100%; height: 100%; object-fit: cover; }
@@ -2505,7 +2516,22 @@ html:is(:lang(ja), :lang(zh)) :is(h1, h2, .wallet-title, .primary, .daily-sub st
     background: #fffaf0; border-bottom: 1px solid var(--cell-line); box-shadow: 0 2px 6px rgba(74, 63, 53, 0.12);
   }
   html.ui-hidden .top-panel, body:has(#hud.chat-open) .top-panel, #hud:has(.game-panel:not([hidden])) .top-panel { display: none; }
+  /* Folded (‹): what stays keeps its cell, › · 🗺️ · 📷 in a short strip
+     (Yozi 2026-12-20: the old round buttons came back when folded). */
+  html.ui-hidden #hud :is(.ui-eye, .tool.corner-map, .ui-shot) {
+    top: var(--panel-top); width: var(--cw); height: var(--row); margin: 0;
+    border-radius: 0; background: #fffaf0; box-shadow: 0 2px 6px rgba(74, 63, 53, 0.12);
+  }
+  html.ui-hidden #hud .ui-eye { left: env(safe-area-inset-left, 0px); }
+  html.ui-hidden #hud .tool.corner-map { left: calc(env(safe-area-inset-left, 0px) + var(--cw)); border-left: 1px solid var(--cell-line); }
+  html.ui-hidden #hud .ui-shot { left: calc(env(safe-area-inset-left, 0px) + 2 * var(--cw)); border-left: 1px solid var(--cell-line); border-radius: 0 0 14px 0; }
+  html.ui-hidden #hud:has(.corner-map) .ui-shot { left: calc(env(safe-area-inset-left, 0px) + 2 * var(--cw)); }
+  html.ui-hidden #hud .ui-eye[aria-pressed='true'] { background: var(--mint); }
+  /* (in a shop too: the eye keeps the first cell) */
+  html:not(.ui-hidden) body.in-store #hud:not(:has(.sheet:not([hidden]), .overlay:not([hidden]))) .ui-eye { display: grid; }
   /* Eye and map in the first two cells (also in a shop) */
+  /* (the map cell stays while the minimap shows, e.g. on the way somewhere: Yozi 2026-12-20) */
+  html:not(.ui-hidden) #hud:not(:has(.sheet:not([hidden]), .overlay:not([hidden]), .game-panel:not([hidden]))) .tool.corner-map { display: grid; }
   html:not(.ui-hidden) :is(.ui-eye, body.in-show .ui-eye, html:not(.ui-hidden) body:has(.minimap:not([hidden])) .ui-eye) {
     left: env(safe-area-inset-left, 0px); top: var(--panel-top); width: var(--cw); height: var(--row);
     border-radius: 0; background: transparent; box-shadow: none; font-size: 21px;
@@ -2582,26 +2608,25 @@ html:is(:lang(ja), :lang(zh)) :is(h1, h2, .wallet-title, .primary, .daily-sub st
   /* A mini-game or a game panel fills the screen: no buttons over it. */
   #hud:has(.game-panel:not([hidden])) .tools { display: none; }
 }
-/* Held upright, the row of eight sits along the bottom (Yozi 2026-12-20:
-   "아이폰은 아래쪽", Android too). What sat at the bottom moves up by the
-   row, also while the buttons are hidden (the fold button stays in its cell
-   then). */
+/* Android held upright: the row of eight sits along the bottom instead
+   (Yozi 2026-12-20; iPhones keep it at the top, "아이폰은 조이스틱 때문에
+   위로": Safari's bottom bar would push the joystick up). What sat at the
+   bottom moves up by the row, also while the buttons are hidden (the fold
+   button stays in its cell then). */
 @media (max-width: 700px) and (orientation: portrait) {
-  :root {
+  html.android {
     --panel-top: calc(100dvh - env(safe-area-inset-bottom, 0px) - var(--row));
     --under-tabs: max(12px, env(safe-area-inset-top, 0px));
     --tool-bar: calc(var(--row) + env(safe-area-inset-bottom, 0px));
   }
-  .top-panel { top: var(--panel-top); height: var(--tool-bar); border-bottom: 0; border-top: 1px solid var(--cell-line); box-shadow: 0 -2px 6px rgba(74, 63, 53, 0.12); }
-  html:not(.ui-hidden) #hud > .top-right > .rent-chip:not([hidden]) { top: auto; bottom: calc(100% + 8px); }
-  :is(.joystick, .emote-wheel, .emotes, .action, .action-menu, .help, .revert, .honk-btn, .boost-btn,
+  html.android .top-panel { top: var(--panel-top); height: var(--tool-bar); border-bottom: 0; border-top: 1px solid var(--cell-line); box-shadow: 0 -2px 6px rgba(74, 63, 53, 0.12); }
+  html.android:not(.ui-hidden) #hud > .top-right > .rent-chip:not([hidden]) { top: auto; bottom: calc(100% + 8px); }
+  html.android :is(.joystick, .emote-wheel, .emotes, .action, .action-menu, .help, .revert, .honk-btn, .boost-btn,
     .stamina, .chat-log, .chat-fold, .kpop-tv, .decor-bar, .person-menu, .held-bar, .corner-stats, #notice-pin) {
     translate: 0 calc(-1 * var(--row));
   }
-  html.ui-hidden #hud .ui-eye {
-    left: env(safe-area-inset-left, 0px); top: var(--panel-top); width: var(--cw); height: var(--row);
-    border-radius: 0 14px 0 0; background: #fffaf0; box-shadow: 0 -2px 6px rgba(74, 63, 53, 0.12);
-  }
+  html.android.ui-hidden #hud :is(.ui-eye, .tool.corner-map, .ui-shot) { box-shadow: 0 -2px 6px rgba(74, 63, 53, 0.12); }
+  html.android.ui-hidden #hud .ui-shot { border-radius: 0 14px 0 0; }
 }
 /* The hide button: a fold arrow, ‹ folds the buttons away, › brings them back
    (Yozi 2026-12-20 "눈알 말고 > 펼치기 표시"). */

@@ -86,6 +86,8 @@ export function createScreenLayout(game) {
     return el;
   };
   const moneyLine = line($('notes-panel')?.querySelector('.wallet-title'));
+  // (the wallet opens in front: the notes close first)
+  coin?.addEventListener('click', () => { if (coin.parentElement === moneyLine) $('notes-panel').hidden = true; }, true);
   const lvLine = line($('daily-panel')?.querySelector('.daily-title'));
   const placeLv = () => {
     const lv = $('level-chip'); // (player-level.js adds it before the money later)
