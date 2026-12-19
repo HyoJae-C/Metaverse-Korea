@@ -98,6 +98,28 @@ export async function createTodayPeople(game) {
   quest.night = () => !!game.night?.(); // (a favour "at night" doesn't hold its place in the day)
   quest.wet = () => !!game.wet?.(); // (nor one "in the rain" while it is dry)
   let tickAt = 0;
+  let watchAt = 0, wasNear = new Set();
+  // Two people drawn on one spot (only the nearest can be talked to), or
+  // you standing on someone's spot with nobody there to talk to.
+  function watch(me) {
+    const drawn = [...npcs.values()].filter((n) => n.ch.root.visible && !n.room && !quest.going(n.person.i));
+    for (let a = 0; a < drawn.length; a++) {
+      for (let b = a + 1; b < drawn.length; b++) {
+        const pa = drawn[a].ch.root.position, pb = drawn[b].ch.root.position;
+        if (Math.hypot(pa.x - pb.x, pa.z - pb.z) < 1.5) report(`two on one spot ${drawn[a].person.story} ${drawn[b].person.story}`);
+      }
+    }
+    const near = new Set();
+    for (const p of quest.people) {
+      if (!p.first || homeOf(p) || quest.state(p.i).st === 2 || quest.locked(p.i) || quest.going(p.i)) continue;
+      const sp = spotOf(p);
+      if (!sp || Math.hypot(sp[0] - me.x, sp[1] - me.z) > 2.5) continue;
+      near.add(p.story);
+      const n = npcs.get(p.i);
+      if (wasNear.has(p.story) && (!n || !n.ch.root.visible || Math.hypot(n.ch.root.position.x - me.x, n.ch.root.position.z - me.z) > TALK)) report(`nobody at spot ${p.story}`);
+    }
+    wasNear = near; // (twice in a row: the first look may come before they are drawn)
+  }
   const npcs = new Map(); // person index -> npc (built when you come near)
   let builtDay = null;
 
@@ -472,6 +494,29 @@ export async function createTodayPeople(game) {
     if (n) n.ch.wave();
   }
   const close = [() => t('people.close'), hideTalk];
+  // Watching for a person you can't finish (Yozi 2026-12-19: four ways to be
+  // stuck reached players in two days, each found by a player first). What
+  // the game sees goes to the operator's error list (game.problem: no
+  // account id, a few a visit), so it shows before anyone has to say it.
+  const problems = []; // (what was reported this visit: tests)
+  const report = (m) => { if (problems.length < 50) problems.push(m); game.problem?.('people: ' + m); };
+  const asks = new Map(); // story -> { n: times told "not yet", at: first time, count: their count then }
+  function notYet(p, task) {
+    const st = quest.state(p.i), me = game.me();
+    // Standing where they asked, when they asked, and still not counted: count it now, and say so.
+    if (task.t === 'did' && task.e === 'at' && me) {
+      const pl = placeFor(task), r = task.r || 20;
+      const info = { night: !!game.night?.(), by: game.riding?.() || 0, wet: !!game.wet?.() };
+      if (pl && Math.hypot(me.x - pl.x, me.z - pl.z) < r && (!task.if || fitsIf(task.if, info))) {
+        report(`here but not counted ${p.story}`);
+        quest.record('at:' + p.story, null, null, info);
+      }
+    }
+    const a = asks.get(p.story);
+    if (!a || a.count !== st.n) { asks.set(p.story, { n: 1, at: Date.now(), count: st.n }); return; }
+    a.n++;
+    if (a.n >= 4 && Date.now() - a.at > 20 * 60e3) report(`no progress ${p.story} ${task.key || task.e || task.w || task.t}`);
+  }
   function talk(p) {
     const id = 'people.' + p.story, st = quest.state(p.i);
     const A = p.first ? '' : st.a; // (a first step's second half is the same whatever you answered first)
@@ -525,6 +570,7 @@ export async function createTodayPeople(game) {
           refreshTags();
           game.refresh();
         }, 'people-quit']]);
+        notYet(p, task);
         show(p, t(task.t === 'bring' ? 'people.empty' : task.t === 'with' ? 'people.with.follow' : 'people.notYet'), [[close[0](), close[1], 'primary'], [t('people.quit'), quit, 'people-quit']], `${iconOf(task)} ${taskText(task, p)}${taskNeed(task) > 1 ? ` (${st.n}/${taskNeed(task)})` : ''}`);
       }
     } else if (st.st === 3) {
@@ -556,6 +602,8 @@ export async function createTodayPeople(game) {
           show(p, t('people.quit.bye'), [[close[0](), close[1], 'primary']]);
           refreshTags(); game.refresh();
         }, 'people-quit']]);
+        notYet(p, task);
+        if (quest.ready(p.i, held)) return talkPlain(p); // (counted just now: on with the story)
         return show(p, t(task.t === 'bring' ? 'people.empty' : task.t === 'with' ? 'people.with.follow' : 'people.notYet'), [[close[0](), close[1], 'primary'], [t('people.quit'), quit, 'people-quit']], `${asked(task)}${taskNeed(task) > 1 ? ` (${st.n}/${taskNeed(task)})` : ''}`);
       }
       handOver(p, task);
@@ -836,7 +884,7 @@ export async function createTodayPeople(game) {
 
   quest.accept = (p, task, target) => task.t !== 'subway' || !subwayTrip(p, task) || subwayTrip(p, task).to.id === target;
   const api = {
-    quest, nearestKind, zoneXZ: (id) => { const z = zoneOf(id); return [z.x, z.z]; }, standSpot, walkable, roadNear: (x, z) => nearestOnRoads(game.roads || [], x, z), wide: (x, z) => !!game.blocked?.(x, z, 0.6), spotOf, placeFor, inPark: (x, z) => !!game.inPark?.(x, z), guideSpot: () => game.guideSpot?.(), // (tests)
+    quest, nearestKind, zoneXZ: (id) => { const z = zoneOf(id); return [z.x, z.z]; }, standSpot, walkable, roadNear: (x, z) => nearestOnRoads(game.roads || [], x, z), wide: (x, z) => !!game.blocked?.(x, z, 0.6), spotOf, placeFor, inPark: (x, z) => !!game.inPark?.(x, z), guideSpot: () => game.guideSpot?.(), trip: (i) => subwayTrip(quest.people[i]), problems, // (tests)
     // A passer-by's line now and then (core/npcs.js hint): where they saw one
     // of today's people you haven't met yet, so the crowd helps the search
     // (Yozi 2026-12-15: street NPCs had nothing to say). [ko, rom, en].
@@ -901,10 +949,12 @@ export async function createTodayPeople(game) {
         n.ch.animate(dt, speed);
         placeLabels(n, camera, w, h);
       }
+      if (performance.now() > watchAt) { watchAt = performance.now() + 3000; watch(p); } // (after everyone near is drawn)
     },
     // Inside a shop: only someone who came in with you is drawn. They keep
     // a step behind you, or sit at a table while they eat.
     inside(storeId, p, dt, camera, w, h) {
+      wasNear = new Set(); watchAt = performance.now() + 3000; // (back out on the street: look again once they are drawn)
       // (someone of the story line who stands in this shop: by the door, where you came in)
       for (const person of quest.people) {
         if (homeOf(person) !== storeId || quest.going(person.i)) continue;
@@ -931,7 +981,7 @@ export async function createTodayPeople(game) {
       }
     },
     // Off the street (the map up, a room nobody came into): nobody is drawn.
-    hide() { for (const n of npcs.values()) { n.ch.root.visible = false; if (n.pet) n.pet.root.visible = false; n.tag.style.display = 'none'; if (n.bubble) n.bubble.style.display = 'none'; } },
+    hide() { wasNear = new Set(); watchAt = performance.now() + 3000; for (const n of npcs.values()) { n.ch.root.visible = false; if (n.pet) n.pet.root.visible = false; n.tag.style.display = 'none'; if (n.bubble) n.bubble.style.display = 'none'; } },
     nearest(x, z) {
       // (The animal beside them, until you have patted it.)
       for (const n of npcs.values()) {

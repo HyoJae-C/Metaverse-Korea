@@ -704,6 +704,7 @@ export class TodayPeople {
   // Is their pay handed over by the square guide (today's people) or by themselves?
   atGuide(i) { const e = this.s.open[i]; return !!e && e.old == null && !storyOf(e.id)?.first; }
   // Seoul's first steps: [finished, all].
+  firstIds() { return FIRST.map((f) => f.id); } // (the story line in order: tests)
   firstCount() { this._roll(); return [Math.max(0, this.s.f - this.s.open.filter((e) => storyOf(e.id)?.first && !storyOf(e.id).again && e.st !== 2).length), FIRST.length]; }
   onChange(f) { this.listeners.push(f); }
   _emit() { this.listeners.forEach((f) => f()); }

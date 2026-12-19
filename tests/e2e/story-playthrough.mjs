@@ -1,0 +1,184 @@
+// A bot plays 「서울 나들이」 (core/first-steps.js) from the first person to
+// the last, the way a player does: it walks up to each person where they
+// stand, talks through the 💬 button (the nearest person must be them: two
+// on one spot or one out of reach shows here), does each favour, comes
+// back, and must be paid and see the next person come. Favours that name a
+// place are done by being there (at night, in rain or on foot when they say
+// so); the rest by the game event the favour counts (missionEvent), with
+// what the game would send. Done together with them ('with': the salon,
+// a meal, a walk...) is marked done as the game does when it ends.
+// (Yozi 2026-12-19: "다른 오류가 발생할 거 예측해서 막을 수 있는 법": four
+// different ways to be stuck reached players in two days.)
+//   npx vite preview --port 4173 &   (after npm run build)
+//   node tests/e2e/story-playthrough.mjs http://localhost:4173/ [first-id [last-id]]
+//   (from one person to another only: the line starts there)
+import { chromium } from 'playwright';
+
+const url = process.argv[2] || 'http://localhost:4173/';
+const [fromId, toId] = process.argv.slice(3);
+const browser = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const errors = [];
+const page = await (await browser.newContext({ viewport: { width: 800, height: 600 } })).newPage();
+page.on('pageerror', (e) => errors.push(e.message));
+let ok = false;
+const t0 = Date.now();
+try {
+  await page.goto(url + (url.includes('?') ? '&' : '?') + 'debug&room=e2e' + Math.random().toString(36).slice(2, 8));
+  await page.click('#next-btn');
+  await page.fill('#nickname', 'Story');
+  await page.click('#start-btn', { timeout: 120000 });
+  await page.waitForSelector('#hud:not([hidden])', { timeout: 120000 });
+  await page.waitForFunction(() => !!window.__mk.people?.(), null, { timeout: 60000 });
+  // The clock: shifted into the game's night or the middle of the day as a favour needs.
+  if (fromId) await page.evaluate(async (id) => { window.__from = Math.max(0, window.__mk.people().quest.firstIds().indexOf(id)); }, fromId);
+  await page.evaluate(() => {
+    const real = Date.now.bind(Date);
+    window.__shift = 0;
+    Date.now = () => real() + window.__shift;
+    window.__real = real;
+    const q = window.__mk.people().quest;
+    q.level = () => null; // (nobody held back by level)
+    q.s.open = []; q.s.f = window.__from || 0; q.s.paid = { day: q.s.day, n: 0 }; q.list = null;
+    q.tick(); // (the first two come in)
+  });
+  const sleep = (ms) => page.waitForTimeout(ms);
+  // Set the clock: night (true) or day (false).
+  const clock = (night) => page.evaluate(async (night) => {
+    const NIGHT_FROM = (22.5 + 135 + 22.5) * 60e3, CYCLE = 240 * 60e3, FROM = 7 * 3600e3; // (core/show-clock.js)
+    const into = (((window.__real() - FROM) % CYCLE) + CYCLE) % CYCLE;
+    const want = night ? NIGHT_FROM + 30 * 60e3 : 90 * 60e3;
+    window.__shift = (want - into + CYCLE) % CYCLE;
+  }, night);
+  // Walk up to someone (by their shop's door, inside, for one who waits in
+  // a shop) and press 💬: { ok, why }.
+  async function talkTo(story) {
+    const r = await page.evaluate((story) => {
+      const tp = window.__mk.people(), q = tp.quest, p = q.people.find((x) => x.story === story);
+      if (!p) return { why: 'not in the list' };
+      const w = q.where(p.i);
+      if (w.in) { window.__mk.enter(w.in); return { inside: w.in }; }
+      if (window.__mk.mode?.() !== 'street') window.__mk.leave();
+      const sp = tp.spotOf(p);
+      if (!sp) return { why: 'no spot' };
+      window.__mk.goto(sp[0] + 0.9, sp[1] + 0.9);
+      return { at: sp };
+    }, story);
+    if (r.why) return r;
+    await sleep(r.inside ? 1500 : 250);
+    // (a slow machine, like CI's, may draw them a few frames later: look
+    // again for up to 5 s before calling it stuck)
+    let got;
+    for (let t = 0; t < 20; t++) {
+      got = await look(story);
+      if (got.ok || !/nobody/.test(got.why)) return got;
+      await sleep(250);
+    }
+    return got;
+  }
+  function look(story) {
+    return page.evaluate((story) => {
+      const tp = window.__mk.people(), q = tp.quest, p = q.people.find((x) => x.story === story), me = window.__mk.me();
+      const n = tp.nearest(me[0], me[1]);
+      if (!n?.person) {
+        if (q.where(p.i).in) { tp.talk(p); tp.close(); return { ok: true }; } // (inside: drawn by the room; talked to there)
+        return { why: 'nobody to talk to beside their spot' };
+      }
+      if (n.person.story !== story) return { why: `the 💬 goes to ${n.person.name} (standing on their spot)` };
+      tp.talk(n.person);
+      tp.close();
+      return { ok: true };
+    }, story);
+  }
+  // Do the favour asked now: { ok, why }.
+  async function doFavour(story) {
+    const plan = await page.evaluate((story) => {
+      const tp = window.__mk.people(), q = tp.quest, p = q.people.find((x) => x.story === story), task = q.task(p.i);
+      return { task, i: p.i, place: tp.placeFor(task), trip: task.t === 'subway' ? tp.trip(p.i)?.to?.id || null : null };
+    }, story);
+    const task = plan.task;
+    if (!task) return { why: 'no favour asked' };
+    await clock(!!task.if?.night || task.s === 'myeongdong-night-carts');
+    await page.evaluate((wet) => window.__mk.weatherSet(wet ? { fixed: 'rain' } : {}), !!task.if?.wet);
+    const need = task.n || 1;
+    if (task.t === 'did' && task.e === 'at') {
+      await page.evaluate((pl) => { window.__mk.leave(); window.__mk.goto(pl.x + 1, pl.z + 1); }, plan.place);
+      await sleep(1100);
+    } else if (task.t === 'visit' && task.s) {
+      await page.evaluate(([sid, pl]) => {
+        window.__mk.leave();
+        if (sid === 'seoul-botanic-greenhouse') { const l = window.__mk.botanic.landmark; window.__mk.goto(l.x, l.z + 2); return; } // (walking in under the glass)
+        if (sid === 'myeongdong-night-carts') { const s = window.__mk.nightCarts()[0]; window.__mk.goto(s.spots[0][0] + 1, s.spots[0][1] + 1); return; }
+        if (pl) window.__mk.goto(pl.x + 1, pl.z + 1);
+        try { window.__mk.enter(sid); } catch { /* not a room */ }
+      }, [task.s, plan.place]);
+      await sleep(1500);
+      await page.evaluate(() => window.__mk.leave());
+    } else if (task.t === 'with' && !['fish', 'emote'].includes(task.w)) {
+      await page.evaluate((i) => window.__mk.people().quest.went(i), plan.i);
+    } else if (task.t === 'bring') {
+      await page.evaluate((k) => window.__mk.hold(k), task.k);
+    } else {
+      // The event the favour counts, as the game sends it.
+      const ev = task.t === 'did' ? task.e : task.t === 'with' ? task.w : task.t === 'visit' ? 'visit' : task.t;
+      await page.evaluate(([ev, task, need, trip]) => {
+        const tp = window.__mk.people(), me = window.__mk.me();
+        const target = task.t === 'visit' ? tp.nearestKind(task.c, me[0], me[1])?.store : task.id || trip || null;
+        const info = ev === 'catch' ? { park: task.if?.park || null, star: task.if?.star || 1, night: !!task.if?.night, wet: !!task.if?.wet } : ev === 'food' ? { fresh: true } : null;
+        for (let k = 0; k < need; k++) window.__mk.mission(ev, target, info);
+      }, [ev, task, need, plan.trip]);
+    }
+    // (arrivals count on the game's own frames: give a slow machine 5 s)
+    let n = false;
+    for (let t = 0; t < 20 && !n; t++) {
+      if (t) await sleep(250);
+      n = await page.evaluate((story) => { const q = window.__mk.people().quest, p = q.people.find((x) => x.story === story); return q.ready(p.i, window.__mk.held()?.kind || null); }, story);
+    }
+    await clock(false);
+    await page.evaluate(() => window.__mk.weatherSet({}));
+    return n ? { ok: true } : { why: `favour not counted: ${JSON.stringify(task)}` };
+  }
+  const bad = [];
+  let met = 0, favours = 0;
+  const done = new Set();
+  for (let guard = 0; guard < 400; guard++) {
+    const next = await page.evaluate(() => {
+      const q = window.__mk.people().quest;
+      const p = q.people.find((x) => x.first && q.state(x.i).st !== 2 && q.state(x.i).st !== 3);
+      return p ? { story: p.story, name: p.name, f: q.s.f } : null;
+    });
+    if (!next) break;
+    if (toId && done.has(toId)) break;
+    done.add(next.story);
+    met++;
+    const who = `${next.name} (${next.story})`;
+    let r = await talkTo(next.story);
+    if (!r.ok) { bad.push(`${who}: ${r.why}`); await page.evaluate((s) => { const q = window.__mk.people().quest; q.giveUp(q.people.find((x) => x.story === s).i); q.s.open.find((e) => e.id === s).st = 2; q._firsts(); q.list = null; }, next.story); continue; }
+    for (let step = 0; step < 6; step++) {
+      const st = await page.evaluate((s) => { const q = window.__mk.people().quest, p = q.people.find((x) => x.story === s); return p ? q.state(p.i).st : 2; }, next.story);
+      if (st === 2) break;
+      if (st !== 1) { bad.push(`${who}: did not ask anything (state ${st})`); break; }
+      r = await doFavour(next.story);
+      favours++;
+      if (!r.ok) { bad.push(`${who}: ${r.why}`); break; }
+      r = await talkTo(next.story);
+      if (!r.ok) { bad.push(`${who} (coming back): ${r.why}`); break; }
+      await page.evaluate(() => window.__mk.hold(null));
+    }
+    const end = await page.evaluate((s) => { const q = window.__mk.people().quest, e = q.s.open.find((x) => x.id === s); return e?.st; }, next.story);
+    if (end !== 2) {
+      if (!bad.some((b) => b.startsWith(who))) bad.push(`${who}: not finished after every favour`);
+      await page.evaluate((s) => { const q = window.__mk.people().quest; q.s.open.find((e) => e.id === s).st = 2; q._firsts(); q.list = null; }, next.story); // (on to the next)
+    }
+  }
+  const total = await page.evaluate(() => window.__mk.people().quest.firstCount()[1]);
+  console.log(`story-playthrough: ${met} of ${total} people met, ${favours} favours, ${Math.round((Date.now() - t0) / 1000)} s`);
+  if (!fromId && met < total) bad.push(`only ${met} of ${total} people came`);
+  // The game's own watch (game/today-people.js report) must have seen nothing wrong either.
+  for (const m of await page.evaluate(() => window.__mk.people().problems.slice())) bad.push(`the game reported: ${m}`);
+  if (bad.length) console.log('STUCK:\n' + bad.join('\n'));
+  else ok = true;
+  if (errors.length) { console.log('page errors:', errors.slice(0, 5)); ok = false; }
+} finally {
+  await browser.close();
+}
+process.exit(ok ? 0 : 1);

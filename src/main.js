@@ -7266,6 +7266,7 @@ function askStoryLevel() {
   }, () => { storyLevelOff = true; });
 }
 import('./game/today-people.js').then(({ createTodayPeople }) => createTodayPeople({
+  problem: createErrorSender((m) => cloud.reportError(m), 4), // (a person who can't be finished: the operator's error list)
   landmark: (type) => map.landmarks.find((l) => l.type === type), night: () => isNightNow(), riding: () => riding, wet: () => WET.has(weather.kind), stampName: (id) => L(tourStamps.find((s) => s.id === id)?.name || {}), checkedIn: () => daily.checkedInToday(), level: () => storyLevel,
   scene, renderer, labels: $('labels'), panelHost: $('daily-panel').parentElement, zones, storefronts, stations: () => subwayStations, guideSpot: () => squareNpc?.ch.root.position, wallet, randomLook, findFreeSpot,
   // (on an open park's lawn, or within m of it: walking there takes you into the park)
@@ -8882,7 +8883,8 @@ const SECTORS = { semi: [68400, 41250], ai: [135500, 52300], kpop: [58700, 17850
     garage: () => garage,
     bikeShop: (id) => openBikeShop(id || 'pedal'),
     ride: (k) => setRiding(k),
-    mission: (type, target) => missionEvent(type, target),
+    mission: (type, target, info) => missionEvent(type, target, info),
+    hold: (kind) => setHeld(kind ? { kind, sips: 3, name: 'Test' } : null), // (a coffee or a snack in hand: story-playthrough)
     arcade: () => arcade, brawl: () => arcadeGame.brawl(), strike: () => arcadeGame.strike(), watching: () => arcadeGame.watching(), brawlTv: () => arcadeGame.brawlTv()?.state ?? null, ballpark: () => (ballparkCams.loaded ? ballparkCams.state() : null), ballparkHit: (team) => ballparkCams.teamHit(team), ballparkSnap: () => (ballparkCams.loaded ? ballparkCams.snap() : null),
     loveLock: (view) => loveLockUi.show(view),
     lockPair: (from, name, m) => loveLockUi.onPair(from, name, m), // (e2e: a friend's message about a lock for two)
