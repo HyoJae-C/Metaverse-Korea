@@ -2966,7 +2966,7 @@
       "district": "seodaemun",
       "why": "Fictional: a small tea house on Myeongmul-gil in Sinchon (Yozi 2026-12-19: in Seodaemun, it need not be a hanok), on a free shop front.",
       "name": { "en": "The Place a Smile Was Left Escape Room", "ko": "웃음이 남은 자리 방탈출", "ja": "笑みの残る場所 脱出ゲーム", "zh": "笑容留下的地方 密室逃脱" },
-      "tagline": { "en": "Escape room, chapter 1: a tea house at closing time, and a cat that was never let in. 1 to 4 players, 3 steps", "ko": "방탈출 1장: 문 닫는 시간의 찻집, 들어온 적 없는 고양이. 1~4명, 3단계", "ja": "脱出ゲーム第1章：閉店時間の茶屋と、入れた覚えのない猫。1〜4人、3ステップ", "zh": "密室逃脱第一章：打烊时分的茶馆，和一只没人放进来的猫。1～4人，3步" },
+      "tagline": { "en": "Escape room, chapters 1 and 2: a tea house at closing time, and a cat that was never let in. 1 to 4 players, 6 steps", "ko": "방탈출 1~2장: 문 닫는 시간의 찻집, 들어온 적 없는 고양이. 1~4명, 6단계", "ja": "脱出ゲーム第1〜2章：閉店時間の茶屋と、入れた覚えのない猫。1〜4人、6ステップ", "zh": "密室逃脱第一、二章：打烊时分的茶馆，和一只没人放进来的猫。1～4人，6步" },
       "clerkName": { "en": "Tea house owner", "ko": "찻집 주인", "ja": "茶屋の主人", "zh": "茶馆老板" },
       "clerkLook": { "model": "jacket-indigo", "pants": "navy", "shoes": "black", "hair": "black", "hairStyle": "bun", "skin": "light" },
       "colors": { "sign": "#4f3220", "awning": "#587a4f", "accent": "#ffd68a", "seat": "#b5452f" },
