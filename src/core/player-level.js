@@ -57,6 +57,10 @@ export const BANDS = [
 // 2026-12-20, the sample writing on them taken off): seven colours, three
 // plates each, every plate with its own mark on the right. `dark` plates take light letters.
 export const HOPAE_STEPS = 21;
+// ?v=2: the service worker keeps anything under /assets/ for good (public/sw.js
+// cacheFirst), so phones that saw the first set kept showing it, cut by the
+// new set's sizes (Yozi 2026-12-20: "된 사람도 있고 아닌 사람도 있고"). Raise
+// the number whenever the pictures change.
 // Where the writing goes on each plate, in % of the picture from its left,
 // right, top and bottom: inside the inner frame, left of the mark, and on
 // the plate itself (the picture's lower part is shadow). Measured from the
@@ -69,7 +73,7 @@ export const hopaeOf = (lv) => {
   const step = Math.max(1, Math.min(HOPAE_STEPS, lv >= 10 ? Math.floor(lv / 10) + 1 : 1));
   const row = Math.ceil(step / 3);
   const [l, r, t, b] = HOPAE_BOX[step - 1];
-  return { step, src: '/assets/hopae/' + String(step).padStart(2, '0') + '.webp', dark: row === 2 || (row >= 4 && row <= 6), l, r, t, b, inset: `${t}% ${r}% ${b}% ${l}%` };
+  return { step, src: '/assets/hopae/' + String(step).padStart(2, '0') + '.webp?v=2', dark: row === 2 || (row >= 4 && row <= 6), l, r, t, b, inset: `${t}% ${r}% ${b}% ${l}%` };
 };
 // How big the name is written on the plate (share of the plate's width, in
 // cqw) so any name up to 16 letters fits beside the mark; Latin letters are narrower.
