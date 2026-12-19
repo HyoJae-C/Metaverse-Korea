@@ -80,7 +80,7 @@ try {
   const s0 = await S();
   check('a new game is set back', s0.zone === 'tea' && s0.bowl === 'cracked' && !s0.prop, JSON.stringify(s0));
   check('at the table again', await toTable(), JSON.stringify(await S()));
-  await page.evaluate(() => { const now = Date.now.bind(Date); Date.now = () => now() + 51 * 60000; });
+  await page.evaluate(() => { const now = Date.now.bind(Date); Date.now = () => now() + 71 * 60000; });
   check('time over is shown', await wait(() => !!document.querySelector('.esc-splash.fail'), null, 20000));
   await page.waitForTimeout(900);
   await shot('time-over');
@@ -95,11 +95,11 @@ try {
   await begin();
   check('table', await toTable(), JSON.stringify(await S()));
   await wait(() => !__mk.escape.ui.scene.busy, null, 30000);
-  check('third key', await key());
+  for (let n = 3; n <= 16; n++) { check('key ' + n, await key(), JSON.stringify(await S())); await page.waitForTimeout(n > 5 ? 2600 : 700); }
   check('cleared by the key', await wait(() => __mk.escape.state.run?.state === 'clear', null, 8000));
   await page.waitForTimeout(4000);
   await shot('key-end');
-  check('the ending comes', await wait(() => !!document.querySelector('.esc-splash.end'), null, 25000), JSON.stringify(await S()));
+  check('the ending comes', await wait(() => !!document.querySelector('.esc-splash.end'), null, 35000), JSON.stringify(await S()));
   await page.locator('.esc-splash button').click({ timeout: 5000 });
   await page.waitForTimeout(1500);
   check('key: my own clothes', await mine());

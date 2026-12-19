@@ -1,5 +1,7 @@
-// 「웃음이 남은 자리」's rooms (first playable part; rules: escape-cheshire-rules.js).
-// One scene, five places along z, only one of them drawn at a time:
+// 「웃음이 남은 자리」's rooms (rules: escape-cheshire-rules.js). One scene, fifteen
+// places along z, only one of them drawn at a time; chapter 2's four are in
+// escape-cheshire-scene.js, the six after them in escape-cheshire-court-scene.js,
+// chapter 1's five here:
 //   hall    the tea house's front, where a team is made
 //   tea     the tea room: the chair, the cabinet, the cat's marks
 //   shelf   the cabinet's upper shelf as a small body sees it (eight times as large)
@@ -17,8 +19,10 @@ import { COUNTER_H } from './counter-face.js';
 import { createCharacter } from './character.js';
 import { makeGat } from './pungmul-props.js';
 import { SCALE, TRAY, BOWLS, POUR, angleOf, trayY, flow } from './escape-cheshire-rules.js';
+import { buildGarden, GARDEN_LAYOUT } from './escape-cheshire-scene.js';
+import { buildCourt, COURT_LAYOUT } from './escape-cheshire-court-scene.js';
 
-export const ROOM_ESCAPE_CHESHIRE = { w: 24, d: 132, h: 3.4 };
+export const ROOM_ESCAPE_CHESHIRE = { w: 24, d: 132, h: 3.4, z0: -330 };
 
 const Z0 = 66, H = 3.3, HW = 6;
 const TZ = -42; // the small body's table: the tray's middle (x 0)
@@ -26,8 +30,9 @@ const RZ = -6.4, RY = 0.72; // the back room's table: its middle, and its top
 const SZ = 18.5; // the shelf's back wall
 const CX = -2.2, SHELF_Y = 1.5; // the cabinet's middle, and its shelf
 export const CHESHIRE_LAYOUT = {
+  ...GARDEN_LAYOUT, ...COURT_LAYOUT,
   walls: [56],
-  zones: { hall: [-6, 6, 56, 66], tea: [-6, 6, 43, 56], shelf: [-9, 9, 14, 40], party: [-6, 6, -12, 0], table: [-9, 9, -66, -15] },
+  zones: { hall: [-6, 6, 56, 66], tea: [-6, 6, 43, 56], shelf: [-9, 9, 14, 40], party: [-6, 6, -12, 0], table: [-9, 9, -66, -15], ...GARDEN_LAYOUT.zones, ...COURT_LAYOUT.zones },
   desk: { x: 4.2, z: 61 },
   out: { x: 0, z: 58.5 },
   in: { x: 0.6, z: 53.6 },
@@ -37,11 +42,13 @@ export const CHESHIRE_LAYOUT = {
   partyIn: { x: -1.6, z: -3.9 }, tableIn: { x: 0.6, z: TZ + 17.6 }, tableTea: { x: 3.9, z: TZ + 11 },
   cord: { x: 0, z: TZ }, bowl: { x: 6 / SCALE, z: RZ + 2.9 / SCALE }, realCord: { x: 0, z: RZ + 0.3 }, realTea: { x: -11 / SCALE, z: RZ + 3.9 / SCALE },
   hatter: { x: 11 / SCALE, z: RZ - 9.2 / SCALE }, hare: { x: -6 / SCALE, z: RZ - 9.6 / SCALE }, mouse: { x: 4.7, z: TZ + 6.9 },
+  into: { x: 0.4, z: TZ - 17.2 }, // before the small painted screen, at the table's far end
   rack: { x: -5.3, z: -5 }, basin: { x: 3.6, z: -2.2 },
   props: [
     { id: 'board', x: -5.6, z: 62 }, { id: 'menu', x: 5.6, z: 64.4 }, { id: 'shoes', x: -4.6, z: 57.2 },
     { id: 'clock', x: 2.4, z: 43.5 }, { id: 'window', x: 5.6, z: 49 }, { id: 'kitchen', x: -5.6, z: 51.6 }, { id: 'tins', x: 5.2, z: 44 }, { id: 'chest', x: -4.7, z: 43.6 },
     { id: 'marks', x: CX, z: 44.35 }, { id: 'smile1', x: -0.75, z: 43.9 }, { id: 'tin2', x: -1.2, z: 19.8 }, { id: 'rack', x: -5.4, z: -5 }, { id: 'snack', x: 3.9, z: TZ + 11 }, { id: 'smile2', x: -2.4, z: TZ + 7.4 }, { id: 'screen', x: 3.6, z: -11.2 }, { id: 'curtain', x: -3.4, z: -11.4 },
+    ...GARDEN_LAYOUT.props, ...COURT_LAYOUT.props,
   ],
 };
 
@@ -142,6 +149,7 @@ function makeCat() {
   return {
     root, grin,
     wear(s, l) { stripes.visible = s; tail.visible = l; },
+    only(on) { for (const q of tilt.children) q.visible = !on || q === head; }, // (its head, and nothing else)
     fade(o) { for (const x of Object.values(mats)) { x.opacity = o; x.depthWrite = o > 0.6; } grin.material.opacity = o; root.visible = o > 0.01; },
     pose(dt, how, speed = 0) {
       t += dt;
@@ -757,6 +765,8 @@ export function buildEscapeCheshire(store, ROOM, EXIT) {
     to.add(hare.root, mouse.root, day);
     return [id, { hare, mouse }];
   }));
+  const part2 = buildGarden({ places, block, gate, tools: { makeCat, makeRabbit, makeDormouse, makeHatter, makeSmile, runCat, paintedLeaf, lattice, SCALE } });
+  const part3 = buildCourt({ places, block, tools: { makeCat, makeSmile, makeRabbit, makeHatter, makeBowl, runCat, lattice, ...part2.kit } });
   let runT = null, runB = null, runR = null, demoRun = false, nod = 0, bob = 0;
   const held = new THREE.Group(); // what I carry, before me
   scene.add(held);
@@ -770,7 +780,7 @@ export function buildEscapeCheshire(store, ROOM, EXIT) {
   const FLOOR_OF = (x, z) => {
     const id = zoneOf(z);
     if (id === 'tea') return S.climbed && Math.hypot(x - S.chairX, z - S.chairZ) < 0.45 ? 0.47 : 0;
-    if (id !== 'table') return 0;
+    if (id !== 'table') return part2.floorAt(id, x, z);
     const lx = TZ - z;
     return S.onTray && Math.abs(lx) <= TRAY.half - 0.05 && Math.abs(x) <= TRAY.width + 0.1 ? Math.max(0, trayY(lx, S.angle)) : 0;
   };
@@ -779,7 +789,10 @@ export function buildEscapeCheshire(store, ROOM, EXIT) {
   const LOOKS = {
     hall: ['#1a120e', [0, 2.7, 61], 13, [-4, 2.2, 64]], tea: ['#120d0b', [2.4, 2.6, 48.6], 12, [4.6, 2, 48.5]], shelf: ['#1b120d', [-1, 6, 25], 26, [5, 4, 24]],
     party: ['#120d0b', [0.4, 2.9, -5], 13, [4, 2.2, -10]], table: ['#1d1510', [0, 13, TZ + 2], 75, [-8, 9, TZ - 22]],
+    yard: ['#f2c48d', [0, 5, -76], 14, [5, 3, -81]], garden: ['#f2c48d', [0, 6, -98], 16, [0, 4, -110]], grass: ['#dfe3a6', [2, 9, -126], 40, [-4, 5, -128]], wall: ['#f2c48d', [0, 8, -152], 40, [0, 4, -165]],
+    field: ['#f2c48d', [0, 6, -186], 14, [0, 4, -195]], shade: ['#4a4468', [0, 1.5, -211.6], 22, [-4, 4, -218]], pond: ['#b9c7d8', [0, 6, -236], 14, [0, 4, -246]], court: ['#f2c48d', [0, 6, -262], 16, [0, 4, -270]], under: ['#3a1512', [0, 4.5, -290], 60, [0, 2, -297]], stair: ['#221a3e', [0, 8, -312], 60, [4, 6, -318]],
   };
+  const OUTDOORS = { yard: 1.25, garden: 1.25, grass: 1.15, wall: 1.25, field: 1.25, shade: 0.8, pond: 1.2, court: 1.25, under: 0.9, stair: 1.1 };
 
   function tick(dt, pos) {
     t += dt;
@@ -788,9 +801,9 @@ export function buildEscapeCheshire(store, ROOM, EXIT) {
       for (const id in places) places[id].visible = id === zone;
       const [bg, a, power, q] = LOOKS[zone], dim = zone === 'tea' ? 0.35 + 0.65 * S.lit : 1;
       scene.background.set(bg);
-      lampA.position.set(...a); lampA.intensity = power * dim; lampA.distance = zone === 'table' ? 70 : zone === 'shelf' ? 40 : 18;
+      lampA.position.set(...a); lampA.intensity = power * dim; lampA.distance = zone === 'table' ? 70 : ['shelf', 'grass', 'wall', 'under', 'stair'].includes(zone) ? 40 : 18;
       lampB.position.set(...q); lampB.intensity = zone === 'table' ? 30 : zone === 'shelf' ? 8 : 5;
-      hemi.intensity = 1.5 * (0.6 + 0.4 * dim); amb.intensity = 0.45 * dim;
+      hemi.intensity = 1.5 * (0.6 + 0.4 * dim) * (OUTDOORS[zone] || 1); amb.intensity = 0.45 * dim;
       if (zone === 'tea') teaTick(dt, pos);
       if (zone === 'table') tableTick(pos);
       lastX = pos.x; lastZ = pos.z;
@@ -811,13 +824,15 @@ export function buildEscapeCheshire(store, ROOM, EXIT) {
     S.angle += (want - S.angle) * Math.min(1, dt * 2.2);
     if (zone === 'table') tableS.show(S, dt); else if (zone === 'party') tableR.show(S, dt);
     for (const [id, q] of racked) q.visible = id !== S.bowl && id !== holding.id;
-    for (const m of [teaSmile, shelfSmile, tableR.smile, tableS.smile]) {
+    for (const m of [teaSmile, shelfSmile, tableR.smile, tableS.smile, ...part2.smiles, ...part3.smiles]) {
       const u = m.userData;
       u.on += (u.want - u.on) * Math.min(1, dt * 2.5);
       m.visible = u.on > 0.02;
       m.material.opacity = u.on * (0.86 + Math.sin(t * 2.4) * 0.14);
     }
     runT?.tick(dt); runB?.tick(dt); runR?.tick(dt);
+    part2.tick(dt, zone, pos, who?.rotation.y || 0);
+    part3.tick(dt, zone, pos, who?.rotation.y || 0);
     const hat = hatters[zone];
     if (hat && pos) { // (he turns to whoever is there; a nod as he talks)
       const lx = zone === 'party' ? pos.x * SCALE : TZ - pos.z, lz = zone === 'party' ? (pos.z - RZ) * SCALE : pos.x;
@@ -914,21 +929,27 @@ export function buildEscapeCheshire(store, ROOM, EXIT) {
     runT?.stop(); runB?.stop(); runR?.stop(); runT = runB = runR = null; demoRun = false; carry(null);
     Object.assign(S, { out: false, lit: 1, chairX: L.chair.x, chairZ: L.chair.z, chairRy: Math.PI, held: false, climbed: false, tucked: false, door: 'ajar', prop: false, bowl: 'cracked', w: 0, open: 0, angle: TRAY.tilt, onTray: false, demo: false });
     smileAt('tea', false); smileAt('table', false);
+    part2.reset(); part3.reset();
   }
+  part2.reset();
   tick(1, { x: 0, z: 62, y: 0 });
 
   return {
     scene, products: [], colliders, turntable: null, room: ROOM, exit: EXIT, seats: [],
-    camBlocked: (x, z) => { const [x1, x2, z1, z2] = L.zones[zone], m = zone === 'table' || zone === 'shelf' ? -1 : 0.3; return x < x1 + m || x > x2 - m || z < z1 + m || z > z2 - m; },
+    camBlocked: (x, z) => { const [x1, x2, z1, z2] = L.zones[zone], m = { table: -1, shelf: -1, yard: 0.6, garden: 0.6, grass: -6, wall: -8, field: 0.6, shade: 0.6, pond: 0.6, court: 0.6, under: 2.3, stair: -3 }[zone] ?? 0.3; return x < x1 + m || x > x2 - m || z < z1 + m || z > z2 - m; },
     clerk: { x: L.desk.x, z: L.desk.z, ry: -Math.PI / 2 },
     floorAt: FLOOR_OF,
     tick,
     escape: {
-      layout: L, S, reset, carry, pour, smileAt, catTea, catTable, catEnd, rabbitTea, rabbitEnd,
+      ...Object.fromEntries(['S3', 'T4', 'D3', 'found', 'ballTo', 'aim', 'strikeAt', 'gates', 'setShadow', 'runShadow', 'showDance', 'padGlow', 'weep', 'bean', 'stair', 'kingNods', 'catSill', 'catHome'].map((k) => [k, part3[k]])),
+      get rolling() { return part3.rolling; }, get shadowOn() { return part3.shadowOn; }, get dancing() { return part3.dancing; },
+      layout: L, S, S2: part2.S2, seats: part2.seats, knock: part2.knock, broken: part2.broken, catYard: part2.catYard, catWall: part2.catWall, catLast: part2.catLast, rabbitLast: part2.rabbitLast,
+      smile: part2.smile, wash: part2.wash, shake: part2.shake, know: part2.know, paleAt: part2.paleAt, wakeMouse: part2.wakeMouse,
+      reset, carry, pour, smileAt, catTea, catTable, catEnd, rabbitTea, rabbitEnd,
       nod() { nod = 2.4; }, bob() { bob = 1.8; }, wake() { guests.table.mouse.wake(); }, get rabbitOn() { return !!runR && !runR.over; },
       set(next) { Object.assign(S, next); },
       follow(root) { who = root; },
-      get zone() { return zone; }, get carrying() { return holding.id; }, get busy() { return demoRun; }, get catOn() { return (!!runT && !runT.over) || (!!runB && !runB.over); }, get dragged() { return dragged; },
+      get zone() { return zone; }, get carrying() { return holding.id; }, get busy() { return demoRun; }, get catOn() { return (!!runT && !runT.over) || (!!runB && !runB.over) || part2.on || part3.on; }, get dragged() { return dragged; },
       grab() { const p = who.position; hold = Math.atan2(S.chairX - p.x, S.chairZ - p.z); reach = Math.max(0.6, Math.hypot(S.chairX - p.x, S.chairZ - p.z)); S.held = true; S.tucked = false; },
       drop() { S.held = false; },
       high: (s) => !low(s),

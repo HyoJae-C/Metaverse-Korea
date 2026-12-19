@@ -105,6 +105,7 @@ const STYLE = `
 .esc-hud .clock { font-size: 18px; font-variant-numeric: tabular-nums; min-width: 52px; }
 .esc-hud .clock.low { color: #ff8a80; }
 .esc-hud .dots { display: flex; gap: 3px; }
+@media (max-width: 520px) { .esc-hud .dots:has(i:nth-child(11)) { flex: 0 0 78px; flex-wrap: wrap; } } /* (a long game: two rows of eight) */
 .esc-hud .dots i { width: 7px; height: 7px; border-radius: 50%; background: rgba(255, 255, 255, 0.25); }
 .esc-hud .dots i.done { background: #3fd07a; }
 .esc-hud .dots i.now { background: #f5c518; }
