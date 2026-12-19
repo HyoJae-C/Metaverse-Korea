@@ -127,7 +127,13 @@ try {
   await panel(a, T('drink'));
   check('Ann is small', await zone(a, 'shelf'));
   await at(a, L.door.x, L.door.z + 0.9, T('through'));
-  check('Ann is on the table', await zone(a, 'table'));
+  check('Ann is inside the cabinet', await zone(a, 'way'));
+  await a.evaluate(([x, z]) => __mk.place(x, z), [L.wayOut.x, L.wayOut.z + 0.6]);
+  await zone(a, 'table');
+  await at(a, L.ladders.down.x, L.ladders.down.z, T('ladderDown'));
+  check('Ann is down on the floor', await wait(a, () => !__mk.escape.ui.scene.S.rung && __mk.escape.y < -5));
+  await at(a, L.ladders.up.x, L.ladders.up.z, T('ladderUp'));
+  check('Ann is on the table', await wait(a, () => !__mk.escape.ui.scene.S.rung && Math.abs(__mk.escape.y) < 0.1));
   await b.waitForTimeout(2500);
   check('Ben is still in the tea house', (await S(b)).zone === 'tea', JSON.stringify(await S(b)));
   await shot(b, 'mate-through');
@@ -139,7 +145,13 @@ try {
   await panel(b, T('drink'));
   check('Ben is small', await zone(b, 'shelf'));
   await at(b, L.door.x, L.door.z + 0.9, T('through'));
-  check('Ben is on the table', await zone(b, 'table'));
+  check('Ben is inside the cabinet', await zone(b, 'way'));
+  await b.evaluate(([x, z]) => __mk.place(x, z), [L.wayOut.x, L.wayOut.z + 0.6]);
+  await zone(b, 'table');
+  await at(b, L.ladders.down.x, L.ladders.down.z, T('ladderDown'));
+  check('Ben is down on the floor', await wait(b, () => !__mk.escape.ui.scene.S.rung && __mk.escape.y < -5));
+  await at(b, L.ladders.up.x, L.ladders.up.z, T('ladderUp'));
+  check('Ben is on the table', await wait(b, () => !__mk.escape.ui.scene.S.rung && Math.abs(__mk.escape.y) < 0.1));
   for (const p of [a, b]) { await wait(p, () => __mk.escape.ui.draft.smile2, null, 40000); await wait(p, () => !__mk.escape.ui.scene.busy, null, 40000); }
 
   step = 'the bowl: Ben, large';

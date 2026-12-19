@@ -82,6 +82,22 @@ export function landmarkPlaces(landmarks = []) {
   return out;
 }
 
+// The Han River Boat Taxi's piers (map.boatTaxi from scripts/build-boat-taxi.mjs,
+// Yozi 2026-12-20 "지도에 보트선착장도 표시"): drawn on the map as ⛴️ and found
+// by the search like a landmark. (x, z) is where the gangway meets the bank,
+// so guidance ends on the path, not out on the water; (px, pz) is the pier.
+// Names: the pier's own ("Mangwon") plus "… Pier" in the map's languages
+// (the same wording as boat.pier in src/i18n), and words for any pier.
+const PIER_WORDS = ['Pier', 'Boat', 'Boat Taxi', 'Ferry', 'Han River Boat Taxi', 'Water Taxi', '선착장', '보트', '보트택시', '한강보트택시', '한강버스', '수상택시', '船着場', '水上タクシー', '码头', '碼頭', '游船', 'Muelle', 'Embarcadère', 'Píer', 'Dermaga', 'ท่าเรือ', 'Bến', 'رصيف'];
+export function pierPlaces(boatTaxi) {
+  return (boatTaxi?.piers || []).filter((p) => p.name && Array.isArray(p.land) && Array.isArray(p.at)).map((p) => ({
+    key: `pier:${p.id}`, icon: '⛴️', pier: p.name,
+    name: { en: `${p.name.en} Pier`, ko: `${p.name.ko} 선착장`, ja: `${p.name.ja}船着場`, zh: `${p.name.zh}码头` },
+    also: [...Object.values(p.name), ...PIER_WORDS],
+    x: p.land[0], z: p.land[1], px: p.at[0], pz: p.at[1],
+  }));
+}
+
 // Does a landmark match the search text? Its names in any language, or one of
 // its other names, ignoring case, spaces and brackets.
 export function landmarkMatches(place, query) {

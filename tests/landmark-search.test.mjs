@@ -69,3 +69,23 @@ test('the weekend farm and the seed shop are named on the map and can be searche
   for (const q of ['주말농장', '텃밭', 'Weekend Farm']) assert.deepEqual(find(q), ['farm'], q);
   for (const q of ['종묘상', 'Seed Shop']) assert.deepEqual(find(q), ['seedshop'], q);
 });
+
+// Yozi 2026-12-20: "지도에 보트선착장도 표시". Every Han River Boat Taxi
+// pier is on the map and in the search, and guidance ends on open ground at
+// its gangway (not out on the water).
+test('the boat taxi piers are on the map, can be searched and are reached on land', async () => {
+  const { pierPlaces } = await import('../src/game/landmark-search.js');
+  const piers = pierPlaces(map.boatTaxi);
+  assert.equal(piers.length, map.boatTaxi.piers.length);
+  assert.ok(piers.length >= 7);
+  const solid = [...(map.blockers || []), ...map.buildings].filter((b) => b.p);
+  for (const p of piers) {
+    assert.ok(!solid.find((b) => inPoly(p.x, p.z, b.p)), `${p.key} ends inside a building or blocker`);
+    assert.ok(Math.hypot(p.x - p.px, p.z - p.pz) < 30, `${p.key}: guidance ends far from its pier`);
+  }
+  const find2 = (q) => piers.filter((p) => landmarkMatches(p, q)).map((p) => p.key);
+  assert.deepEqual(find2('망원 선착장'), ['pier:mangwon']);
+  assert.deepEqual(find2('Yeouido Pier'), ['pier:yeouido']);
+  assert.equal(find2('선착장').length, piers.length);
+  assert.equal(find2('boat taxi').length, piers.length);
+});

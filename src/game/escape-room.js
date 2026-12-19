@@ -105,7 +105,8 @@ const STYLE = `
 .esc-hud .clock { font-size: 18px; font-variant-numeric: tabular-nums; min-width: 52px; }
 .esc-hud .clock.low { color: #ff8a80; }
 .esc-hud .dots { display: flex; gap: 3px; }
-@media (max-width: 520px) { .esc-hud .dots:has(i:nth-child(11)) { flex: 0 0 78px; flex-wrap: wrap; } } /* (a long game: two rows of eight) */
+@media (max-width: 1100px) { .esc-hud { gap: 6px; padding-left: 10px; } .esc-hud button { padding: 6px 7px; } }
+@media (max-width: 520px) { .esc-hud { gap: 3px; padding-left: 8px; } .esc-hud .dots:has(i:nth-child(9)) { flex: 0 0 78px; flex-wrap: wrap; } } /* (a long game: rows of eight) */
 .esc-hud .dots i { width: 7px; height: 7px; border-radius: 50%; background: rgba(255, 255, 255, 0.25); }
 .esc-hud .dots i.done { background: #3fd07a; }
 .esc-hud .dots i.now { background: #f5c518; }
@@ -176,11 +177,11 @@ export function createEscapeRoom(game) {
   panel.hidden = true;
   const hud = el('div', 'esc-hud');
   hud.hidden = true;
-  const clock = el('span', 'clock'), dots = el('span', 'dots'), hintBtn = el('button', null, '💡'), memoBtn = el('button', null, '📝'), quitBtn = el('button', null, '🏳️');
+  const clock = el('span', 'clock'), dots = el('span', 'dots'), hintBtn = el('button', null, '💡'), memoBtn = el('button', null, '📝'), briefBtn = el('button', 'esc-again', '📜'), quitBtn = el('button', null, '🏳️');
   // Operators' master key (Yozi 2026-12-12): opens the next puzzle without its answer, to walk through a room. The server decides who may; such a game leaves no record.
   const masterBtn = el('button', 'esc-master', '🗝️');
   masterBtn.hidden = true;
-  hud.append(clock, dots, hintBtn, memoBtn, quitBtn, masterBtn);
+  hud.append(clock, dots, briefBtn, hintBtn, memoBtn, quitBtn, masterBtn);
   const root = document.getElementById('hud') || document.body;
   root.append(panel, hud);
 
@@ -264,12 +265,12 @@ export function createEscapeRoom(game) {
   // Where we are and what is to be done, told as the game starts (Yozi
   // 2026-12-12: "give enough of the background: 'It is 9:40! Find the doll
   // before 10 and open the shop': then one can reason"). A card over the
-  // room, shut by a tap or after a while; it can be read again from 💡. A
+  // room, shut by a tap or after a while; it can be read again from 📜 in the bar (and 💡). A
   // room has one if it has the words (escape.<id>.brief).
   let briefEl = null;
   const briefText = () => { const k = tk('brief'), s = t(k); return s === k ? '' : s; };
   function hideBrief() { briefEl?.remove(); briefEl = null; }
-  function showBrief() {
+  function showBrief(again = false) {
     const text = briefText();
     hideBrief();
     if (!text) return false;
@@ -277,9 +278,13 @@ export function createEscapeRoom(game) {
     b.append(el('b', null, '📜 ' + t('escape.brief.title')), el('p', null, text), el('small', null, '✕'));
     b.onclick = hideBrief;
     root.append(b);
-    setTimeout(() => { if (briefEl === b) hideBrief(); }, 20000);
+    if (!again) setTimeout(() => { if (briefEl === b) hideBrief(); }, 20000);
     return true;
   }
+  // (Yozi 2026-12-20: the opening words were gone for good once they were shut)
+  briefBtn.title = t('escape.brief.title');
+  briefBtn.setAttribute('aria-label', t('escape.brief.title'));
+  briefBtn.onclick = () => { if (briefEl) { hideBrief(); return; } close(); showBrief(true); };
   // A room may have a painted title and ending (rules.art: names in public/assets/escape).
   function splashArt(s, name) {
     if (!name) return;
@@ -428,6 +433,7 @@ export function createEscapeRoom(game) {
     tune(on);
     costume(on || !!X?.dressed?.(run())); // (dressed: still worn in the ending's scene)
     hud.hidden = !on;
+    briefBtn.hidden = !briefText();
     masterBtn.hidden = !on || !game.isOp?.();
     if (!on) return;
     const ms = leftMs(), r = run();
