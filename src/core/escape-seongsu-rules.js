@@ -189,6 +189,6 @@ export function act(p, g, what, arg = {}) {
 }
 
 export const rules = {
-  id: 'seongsu', puzzles: 9, need: NEED, locks: [1, 5], mins: 20, fee: 5000, hints: 6, fire: 2,
+  id: 'seongsu', puzzles: 9, need: NEED, locks: [1, 5], mins: 20, fee: 5000, hints: 3, fire: 2,
   makePuzzle, cluesFor, act,
 };

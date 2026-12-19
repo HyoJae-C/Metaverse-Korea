@@ -46,6 +46,7 @@ export function createEscapeBook(game) {
       line.style.cssText = 'margin-top:6px;display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px';
       if (r) {
         line.append(el('span', null, '★'.repeat(r.stars) + '☆'.repeat(Math.max(0, 3 - r.stars))), el('span', null, '🏁 ' + clockText(r.best_ms)),
+          ...(r.least_hints != null ? [el('span', null, '💡 ' + r.least_hints + (r.hint_max != null ? '/' + r.hint_max : ''))] : []), // (the fewest hints used, out of the room's: SQL 161)
           el('span', null, '🚪 ' + t('escape.book.times', { n: r.clears })), el('span', null, '📅 ' + new Date(r.first_at).toLocaleDateString()));
       } else line.append(el('span', null, t('escape.book.notYet', { n: ESCAPE.mins })));
       card.append(line);
