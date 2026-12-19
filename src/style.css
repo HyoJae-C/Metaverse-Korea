@@ -407,7 +407,6 @@ body.on-ride .nametag, body.on-ride .bubble { display: none !important; }
 .ico-cart { background-image: url("/assets/icons/cart.webp"); }
 .ico-daily { background-image: url("/assets/icons/daily.webp"); }
 .ico-settings { background-image: url("/assets/icons/settings.webp"); }
-.ico-eye { background-image: url("/assets/icons/eye.webp"); }
 .tool#drink-btn.cup span { background-image: url("/assets/icons/drink.webp"); }
 .tool[aria-pressed='true'] { background: var(--mint); }
 .badge {
@@ -2485,52 +2484,97 @@ html:is(:lang(ja), :lang(zh)) :is(h1, h2, .wallet-title, .primary, .daily-sub st
 .gallery-fps canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
 
 /* Phones held upright, iPhone and Android alike (Yozi 2026-12-20: "위쪽에
-   불투명 탭을 두고 사각으로 나눠"): the top line is the 👁️ / 🗺️ and the
-   status chips; right under it a solid tab bar across the screen, one
-   square per tool with its name (ride, chat, bag, notes, and ☕ / 📥 / 🛍️
-   while you hold or shop). Nothing is measured or moved: everything that
-   sits at the top starts under the bar. The bottom left stays for the
-   joystick, the bottom right for the emote button. */
+   불투명 탭을 두고 사각으로 나눠", then "한줄 8개"): one solid row of eight
+   cells at the top: 👁️ hide, 🗺️ map, 📅 to do, ride, chat, bag, notes, ⚙️
+   (Lv sits in the 📅 window, the money in the 📒 notes). What you hold or shop for (☕ drink, ☂️
+   umbrella, 📥 stow, 🛍️ cart) shows only then, in a small bar at the bottom right above the
+   emote button (.held-bar, screen-layout.js moves them there). Nothing is
+   measured: everything that sits at the top starts under the panel. The
+   bottom left stays for the joystick. */
 @media (max-width: 700px) and (orientation: portrait) {
-  :root { --tab-top: calc(max(12px, env(safe-area-inset-top)) + 48px); --tab-h: 46px; --under-tabs: calc(var(--tab-top) + var(--tab-h) + 8px); }
-  body:not(.in-store) .top-right { max-width: none; flex-wrap: nowrap; --chip-gap: 4px; right: 6px; }
-  .top-right .online { white-space: nowrap; padding-inline: 8px; }
-  .top-right .daily-chip { padding-inline: 5px; font-size: 16px; line-height: 19px; }
-  .top-right .settings-chip { width: 36px; height: 36px; font-size: 18px; }
-  .top-right .level-chip:not([hidden]) { padding-right: 6px; }
-  .top-right .level-chip:not([hidden]) + #coin-btn { padding-left: 6px; }
+  :root {
+    --panel-top: env(safe-area-inset-top, 0px); --row: 50px;
+    --cw: calc((100vw - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)) / 8);
+    --tab-top: var(--panel-top); --tab-h: var(--row);
+    --under-tabs: calc(var(--panel-top) + var(--row) + 8px);
+    --cell-line: #efe3d1;
+  }
+  .top-panel {
+    position: fixed; left: 0; right: 0; top: 0; z-index: 3; pointer-events: none;
+    height: calc(var(--panel-top) + var(--row));
+    background: #fffaf0; border-bottom: 1px solid var(--cell-line); box-shadow: 0 2px 6px rgba(74, 63, 53, 0.12);
+  }
+  html.ui-hidden .top-panel, body:has(#hud.chat-open) .top-panel, #hud:has(.game-panel:not([hidden])) .top-panel { display: none; }
+  /* Eye and map in the first two cells (also in a shop) */
+  html:not(.ui-hidden) :is(.ui-eye, body.in-show .ui-eye, html:not(.ui-hidden) body:has(.minimap:not([hidden])) .ui-eye) {
+    left: env(safe-area-inset-left, 0px); top: var(--panel-top); width: var(--cw); height: var(--row);
+    border-radius: 0; background: transparent; box-shadow: none; font-size: 21px;
+  }
+  html:not(.ui-hidden) :is(.tool.corner-map, .in-store .corner-map, body.in-store.in-show .tool.corner-map) {
+    left: calc(env(safe-area-inset-left, 0px) + var(--cw)); top: var(--panel-top); width: var(--cw); height: var(--row);
+    border-radius: 0; background: transparent; box-shadow: none; border-left: 1px solid var(--cell-line);
+  }
+  html:not(.ui-hidden) .ui-eye[aria-pressed='true'] { background: var(--mint); }
+  /* 📅 third, ⚙️ last; the four tools between them. The Lv chip moved into the 📅 window
+     and the money into the 📒 notes window (screen-layout.js); a rental or
+     contest chip hangs under the panel on the right. */
+  html:not(.ui-hidden) :is(.top-right, body:not(.in-store) .top-right) {
+    left: calc(env(safe-area-inset-left, 0px) + 2 * var(--cw)); right: env(safe-area-inset-right, 0px); top: var(--panel-top);
+    height: var(--row); max-width: none; flex-wrap: nowrap; gap: 0; --chip-gap: 0px; z-index: 5; pointer-events: none;
+  }
+  html:not(.ui-hidden) .top-right > :is(#daily-btn, #settings-btn) {
+    flex: 0 0 var(--cw); height: var(--row); margin: 0; padding: 0; pointer-events: auto;
+    display: grid; place-items: center; border-radius: 0; background: transparent; box-shadow: none;
+    border-left: 1px solid var(--cell-line); font-size: 21px; line-height: 1;
+  }
+  html:not(.ui-hidden) #hud > .top-right { pointer-events: none; } /* (the tools sit under its empty middle) */
+  html:not(.ui-hidden) .top-right > #daily-btn { order: -1; }
+  html:not(.ui-hidden) .top-right > #settings-btn { order: 9; margin-left: auto; }
+  html:not(.ui-hidden) .top-right > :is(#settings-btn, #daily-btn) .dot { top: 6px; right: calc(50% - 16px); }
+  html:not(.ui-hidden) .top-right > .rent-chip:not([hidden]) {
+    position: absolute; top: calc(100% + 8px); right: 8px; padding: 5px 9px; font-size: 12.5px; pointer-events: auto;
+  }
   :is(.tools, .in-store .tools) {
-    position: fixed; left: 0; right: 0; top: var(--tab-top); bottom: auto; z-index: 4;
-    flex-direction: row; gap: 0; padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left);
-    background: #fffaf0; border-block: 1px solid #efe3d1; box-shadow: 0 2px 6px rgba(74, 63, 53, 0.12);
+    position: fixed; left: calc(env(safe-area-inset-left, 0px) + 3 * var(--cw)); right: calc(env(safe-area-inset-right, 0px) + var(--cw)); top: var(--tab-top); bottom: auto; z-index: 4;
+    flex-direction: row; gap: 0; padding: 0;
   }
   .tools .tool {
     flex: 1 1 0; width: auto; height: var(--tab-h); gap: 2px;
     border-radius: 0; background: transparent; box-shadow: none;
   }
-  .tools .tool + .tool { border-left: 1px solid #efe3d1; }
-  .tools .tool span { font-size: 20px; }
-  .tools .tool span .note-ico { width: 22px; height: 22px; }
-  .tools .tool span.ico, .tools .tool#drink-btn.cup span { width: 24px; height: 24px; }
-  .tools .tool small { font-size: 10.5px; line-height: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
-  .tools .tool[aria-pressed='true'] { background: var(--mint); }
-  .tools .badge { top: 2px; right: calc(50% - 24px); }
+  .tools .tool { border-left: 1px solid var(--cell-line); }
+  /* icons only in the row (Yozi 2026-12-20 "글씨 빼고"); the words stay for screen readers */
+  .tools .tool small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .tools .tool span.ico { width: 28px !important; height: 28px !important; }
+  :is(.tools, .held-bar) .tool span { font-size: 20px; }
+  :is(.tools, .held-bar) .tool span.ico, :is(.tools, .held-bar) .tool#drink-btn.cup span { width: 24px; height: 24px; }
+  :is(.tools, .held-bar) .tool small { font-size: 10.5px; line-height: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  :is(.tools, .held-bar) .tool[aria-pressed='true'] { background: var(--mint); }
+  :is(.tools, .held-bar) .badge { top: 2px; right: calc(50% - 24px); }
+  /* What you hold: a small bar above the emote button, only while there is something in it. */
+  .held-bar {
+    position: fixed; z-index: 4; right: 12px; bottom: calc(max(44px, calc(env(safe-area-inset-bottom) + 36px)) + 70px);
+    display: flex; overflow: hidden; border-radius: 16px; background: #fffaf0; box-shadow: var(--shadow);
+  }
+  .held-bar:not(:has(.tool:not([hidden]))), html.ui-hidden .held-bar, #hud:has(.game-panel:not([hidden]), .emote-wheel.open) .held-bar { display: none; }
+  .held-bar .tool { width: 58px; height: 52px; gap: 2px; border-radius: 0; background: transparent; box-shadow: none; }
+  .held-bar .tool:not([hidden]) ~ .tool:not([hidden]) { border-left: 1px solid var(--cell-line); }
   /* What sat at the top-left or top-middle starts under the bar. */
   body .minimap { top: var(--under-tabs); }
-  html:not(.ui-hidden) body:has(.minimap:not([hidden])) .ui-eye { top: max(12px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left, 0px)); }
-  body.in-show .ui-eye, body.in-store.in-show .tool.corner-map, body.in-store.in-show .ui-shot { top: var(--under-tabs); }
+  body.in-store.in-show .ui-shot { top: var(--under-tabs); }
+  .store-banner { top: var(--under-tabs); }
   .install-nudge { top: var(--under-tabs); }
-  /* iPhones upright: the 👣 / 🟢 count sits in the bottom left, under the
-     joystick (Yozi 2026-12-10); the 📅 check-in joins it only while the
-     chips would reach the 🗺️ (320 px phones, a very long wallet:
-     screen-layout.js). */
+  /* The 👣 / 🟢 count sits in the bottom left, under the joystick (Yozi
+     2026-12-10; screen-layout.js). */
   .corner-stats {
     position: absolute; z-index: 4; display: flex; gap: 6px; align-items: center;
     left: max(14px, env(safe-area-inset-left, 0px)); bottom: max(6px, env(safe-area-inset-bottom, 0px));
   }
   .corner-stats > .online { white-space: nowrap; padding: 4px 9px; font-size: 12px; line-height: 20px; }
   .corner-stats > .online[hidden] { display: none; }
-  .corner-stats > .daily-chip { font-size: 15px; padding: 3px 9px; }
+  /* The money atop the 📒 notes, the Lv atop the 📅 window (screen-layout.js) */
+  .me-line { display: flex; justify-content: center; margin: 2px 0 10px; }
+  .me-line > .coin-chip { font-size: 15px; padding: 7px 16px; }
   /* Small phones (iPhone SE): the action button leans left. */
   @media (max-width: 360px) { :is(.action, .action-menu) { left: calc(50% - 26px); } }
   /* The online count: just "🟢 5" (the words are in its tooltip). */
@@ -2538,6 +2582,32 @@ html:is(:lang(ja), :lang(zh)) :is(h1, h2, .wallet-title, .primary, .daily-sub st
   /* A mini-game or a game panel fills the screen: no buttons over it. */
   #hud:has(.game-panel:not([hidden])) .tools { display: none; }
 }
+/* Held upright, the row of eight sits along the bottom (Yozi 2026-12-20:
+   "아이폰은 아래쪽", Android too). What sat at the bottom moves up by the
+   row, also while the buttons are hidden (the fold button stays in its cell
+   then). */
+@media (max-width: 700px) and (orientation: portrait) {
+  :root {
+    --panel-top: calc(100dvh - env(safe-area-inset-bottom, 0px) - var(--row));
+    --under-tabs: max(12px, env(safe-area-inset-top, 0px));
+    --tool-bar: calc(var(--row) + env(safe-area-inset-bottom, 0px));
+  }
+  .top-panel { top: var(--panel-top); height: var(--tool-bar); border-bottom: 0; border-top: 1px solid var(--cell-line); box-shadow: 0 -2px 6px rgba(74, 63, 53, 0.12); }
+  html:not(.ui-hidden) #hud > .top-right > .rent-chip:not([hidden]) { top: auto; bottom: calc(100% + 8px); }
+  :is(.joystick, .emote-wheel, .emotes, .action, .action-menu, .help, .revert, .honk-btn, .boost-btn,
+    .stamina, .chat-log, .chat-fold, .kpop-tv, .decor-bar, .person-menu, .held-bar, .corner-stats, #notice-pin) {
+    translate: 0 calc(-1 * var(--row));
+  }
+  html.ui-hidden #hud .ui-eye {
+    left: env(safe-area-inset-left, 0px); top: var(--panel-top); width: var(--cw); height: var(--row);
+    border-radius: 0 14px 0 0; background: #fffaf0; box-shadow: 0 -2px 6px rgba(74, 63, 53, 0.12);
+  }
+}
+/* The hide button: a fold arrow, ‹ folds the buttons away, › brings them back
+   (Yozi 2026-12-20 "눈알 말고 > 펼치기 표시"). */
+.ui-eye .fold { font: 900 24px/1 system-ui, sans-serif; color: var(--ink); translate: 0 -1px; }
+.ui-eye .fold::before { content: '‹'; }
+.ui-eye[aria-pressed='true'] .fold::before { content: '›'; }
 .online .on-short { display: none; }
 @media (max-width: 700px) and (orientation: portrait) { .online .on-short { display: inline; } }
 

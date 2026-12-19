@@ -80,8 +80,12 @@ export function createMissionSpot() {
     else if (pin.style.left || lastLift) { pin.style.left = ''; lastLift = 0; root.style.setProperty('--pin-lift', '0px'); }
     const map = $('map-btn');
     // (phones held upright: under the tab bar too, style.css)
-    const cornerEls = [document.querySelector('.ui-eye'), map?.classList.contains('corner-map') ? map : null, document.querySelector('.minimap'), upright.matches ? document.querySelector('.tools') : null];
-    const s = dock.matches ? cornerSpot(cornerEls.map(shownRect), window.innerWidth, EDGE + 52, [...document.querySelectorAll('.tools > .tool:not(.corner-map)')].map(shownRect)) : missionSpot(pinRect(), window.innerWidth, EDGE + 62);
+    // (held upright: the tab bar is at the bottom, only the minimap is up here)
+    const low = upright.matches;
+    const cornerEls = low ? [document.querySelector('.minimap')]
+      : [document.querySelector('.ui-eye'), map?.classList.contains('corner-map') ? map : null, document.querySelector('.minimap'), upright.matches ? document.querySelector('.tools') : null];
+    const tools = low ? [] : [...document.querySelectorAll('.tools > .tool:not(.corner-map)')].map(shownRect);
+    const s = dock.matches ? cornerSpot(cornerEls.map(shownRect), window.innerWidth, low ? EDGE : EDGE + 52, tools) : missionSpot(pinRect(), window.innerWidth, EDGE + 62);
     const dTop = s.top + (bar.hidden ? 0 : bar.offsetHeight + GAP);
     const showDelivery = delivery && !delivery.hidden;
     const bottom = showDelivery ? dTop + delivery.offsetHeight : bar.hidden ? s.top - GAP : dTop - GAP;
