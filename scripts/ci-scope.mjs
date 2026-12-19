@@ -27,6 +27,7 @@ export const SHARED = new Set([
   'src/game/escape-room.js', // the room frame; main.js imports it
   'src/game/escape-book.js', // the notebook page; main.js imports it
   'src/game/escape-closeup.js', // the close-up kit every room uses
+  'src/game/escape-hand.js', // the hand (bag → hold → use) the frame gives rooms without their own
   'src/core/escape-rules.js', // the rule book (ESCAPE_ROOMS) of every room
 ]);
 

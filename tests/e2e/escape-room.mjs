@@ -189,11 +189,15 @@ try {
   // The key is in the bag; it opens the workshop door when used at the door.
   if (await page.evaluate(() => __mk.escape.state.run.unlocked) !== false) throw new Error('the door opened without the key being used');
   await page.evaluate(() => __mk.escape.close());
+  // Not at the door with an empty hand (Yozi 2026-12-19: the key is held, then used).
+  await page.evaluate(([px, pz]) => __mk.place(px, pz), [0, L.walls[1] + 1.2]);
+  await page.waitForFunction(() => (__mk.action() || '').includes('🔒'), null, { timeout: 10000 });
   await page.click('#bag-btn');
-  await page.waitForSelector('.esc-item .primary');
+  await page.waitForSelector('.esc-item [data-hand="key"]');
   await shot('bag-key');
-  await page.evaluate(() => __mk.escape.close());
-  await actAt(0, L.walls[1] + 1.2, '🗝️');
+  await page.click('.esc-item [data-hand="key"]'); // (the bag closes: the key is in my hand)
+  await page.waitForSelector('.esc-hand');
+  await actAt(0, L.walls[1] + 1.2, '✋');
   await page.waitForFunction(() => __mk.escape.state.run.unlocked === true, null, { timeout: 5000 });
   // 3 The workshop: the proof against the order.
   await look('lighttable');

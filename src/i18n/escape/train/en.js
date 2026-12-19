@@ -67,7 +67,7 @@ export default {
   "escape.train.prop.mic": "The microphone for the whole station. A red button beside it.",
   "escape.train.prop.screendoor": "Screen doors, locked. The glass is cold.",
   "escape.train.prop.bench": "An empty bench. One work glove lies on it.",
-  "escape.train.item.key": "Signal room key",
+  "escape.train.item.key": "Old key",
   "escape.train.item.card": "Access card",
   "escape.train.item.record": "Printout from the terminal",
   "escape.train.item.record.text": "Unauthorised train, 0 aboard. Related items are on the lost property shelf.",

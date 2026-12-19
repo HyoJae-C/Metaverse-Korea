@@ -15,6 +15,7 @@ import { Group, Mesh, MeshBasicMaterial, OctahedronGeometry } from 'three';
 import { t, addStrings, getLanguage } from '../core/i18n.js';
 import { won } from '../core/money.js';
 import { newOpId } from '../core/wallet.js';
+import { createEscapeHand } from './escape-hand.js';
 import { ESCAPE, ESCAPE_ROOMS, INKS, INK_COLOR, KEY_PROPS, PIECE_PROPS, PUZZLES, LocalEscape, LocalRoomEscape, SupabaseEscape, clockText, has, ready, readyIn } from '../core/escape-rules.js';
 
 const POLL_MS = 2500;
@@ -227,14 +228,18 @@ export function createEscapeRoom(game) {
     if (playing()) { const m = el('button', 'esc-memo-btn', '📝'); m.title = t('escape.memo'); m.onclick = toggleMemo; panel.append(m); }
     panel.hidden = false; hideBrief();
     panel.scrollTop = 0;
+    hand.sync(); // (the hand's chip hides under an open panel)
   }
-  function close() { panel.hidden = true; view = null; zoomOut(); }
+  function close() { panel.hidden = true; view = null; zoomOut(); hand.sync(); }
   const hint = (text) => el('p', 'order-hint', text);
   function button(cls, text, fn) {
     const b = el('button', cls, text);
     b.onclick = fn;
     return b;
   }
+  // A thing from the bag, held in the hand and used where I think it goes
+  // (game/escape-hand.js): the first room's key, and the rooms without a hand of their own.
+  const hand = createEscapeHand({ button, t, toast: (m) => game.toast(m), sfx: (k) => game.sfx?.[k]?.(), runId: () => run()?.id ?? null, playing: () => playing(), close: () => close(), redraw: () => roomApi.redraw(), panelOpen: () => !panel.hidden });
 
   // What the room shows: doors [down, workshop, store room], levers, safe.
   function dress() {
@@ -487,6 +492,8 @@ export function createEscapeRoom(game) {
     if (next.error && view?.kind === 'desk' && !st) { frame('🗝️ ' + t(tk('title'))); panel.append(hint(errText(next.error))); }
   }
   function schedule() {
+    if (!X && hand.is('key') && run() && unlocked(run())) hand.drop(); // (a teammate opened it)
+    hand.sync();
     const want = inside() && (run()?.state === 'lobby' || run()?.state === 'playing' || view?.kind === 'desk');
     // (a room may ask to be told sooner while two people work on one thing: X.pollMs)
     const every = (playing() && X?.pollMs?.(run())) || POLL_MS;
@@ -860,7 +867,6 @@ export function createEscapeRoom(game) {
     if (view?.kind === 'bag') close();
     refresh();
   }
-  const atDoor = () => { const L = room()?.layout, p = game.me.root.position; return !!L && near(p, { x: 0, z: L.walls[1] }, 2.4); };
   function solved(k) {
     if (X) { if (!X.solved?.(k)) { game.sfx?.reveal?.(); game.toast('✓ ' + t(tk('puz.' + k))); } return; }
     game.sfx?.[k === 6 ? 'door' : 'reveal']?.();
@@ -1071,6 +1077,7 @@ export function createEscapeRoom(game) {
     if (found) { const p = el('p', 'esc-story'); p.append(found); panel.append(p); } // (a room may give a node: a drawn coin)
     if (view.board) panel.append(rankBoard(view.board));
     if (playing()) panel.append(...((X ? X.holds?.(q.id, run()) : holds(q.id, run())) || []));
+    if (playing() && hand.k && !panel.querySelector('[data-use]')) panel.append(hand.noUse()); // (held, and this is not where it goes)
     if (playing()) {
       const facts = el('div', 'esc-facts');
       facts.append(el('span', null, `🔍 ${seen.size}/${L.props.length}`));
@@ -1091,7 +1098,7 @@ export function createEscapeRoom(game) {
     if (has(D, 0)) item('📓', 'journal', stampsRow(c), say('journal'));
     if (has(D, 0) && !has(D, 1)) item('📐', 'pages', pagesTable(c));
     if (has(D, 1) && !has(D, 2)) item('📝', 'memo', el('div', 'esc-big', '🗝️ ▶ ' + MEMO_ICON[c.memo]), say('memo'));
-    if (has(D, 2)) item('🗝️', 'key', ...(unlocked(r) ? [] : [hint(t('escape.keyFor')), button('primary', t('escape.use'), () => (atDoor() ? useKey() : game.toast(t('escape.useFar'))))]));
+    if (has(D, 2)) item('🗝️', 'key', ...(unlocked(r) ? [] : [hint(t('escape.keyFor')), hand.holdButton('key', '🗝️', t('escape.item.key'))]));
     if (has(D, 2) && !has(D, 6)) item('🧩', 'slip', slipView(c));
     if (has(D, 6)) item('🧾', 'slip', el('div', 'esc-read', 'No. ' + c.slip.no.join('')), table([[`📦 ${c.order?.[0] ?? c.slip.qty ?? '?'}`, `📄 ${c.order?.[1] ?? c.slip.size ?? '?'}`]], (x) => x));
     if (has(D, 3) && !has(D, 7)) item('📖', 'manual', manualRow(c.manual));
@@ -1110,7 +1117,8 @@ export function createEscapeRoom(game) {
     const lv = r.hint_lv?.[k] || 0;
     view = { kind: 'hint', k };
     frame('💡 ' + t(tk('puz.' + k)));
-    if (lv >= 1) panel.append(hint('✨ ' + (X?.hintWhere?.(k, r) || t('escape.hint.glow')))); // (a room may say where in its own words)
+    const keyWait = !X && has(r.done, 2) && !unlocked(r); // (the key found, the door still shut: how a held key is used)
+    if (lv >= 1) panel.append(hint('✨ ' + (X?.hintWhere?.(k, r) || (keyWait ? t('escape.hint.key') : t('escape.hint.glow'))))); // (a room may say where in its own words)
     if (lv >= 2) panel.append(el('p', 'esc-story', t(tk('hint.how.' + k))));
     if (lv >= 3) {
       const a = r.reveal?.[k];
@@ -1303,7 +1311,8 @@ export function createEscapeRoom(game) {
     if (p.z < L.walls[0] && near(p, { x: 0, z: L.walls[0] }, 1.5)) return { key: 'esc-exit', label: '🚪 ' + t('escape.exit'), run: askQuit }; // (the door shut behind me)
     if (X) return X.action?.(p, r, L) || (X.ownInspect ? null : inspect(p, L)); // (ownInspect: a room on two floors picks its own things)
     if (!unlocked(r) && p.z > L.walls[1] && near(p, { x: 0, z: L.walls[1] }, 2.2)) {
-      return has(r.done, 2) ? { key: 'esc-unlock', label: '🗝️ ' + t('escape.useKey'), run: useKey }
+      // (the key works only from the hand: the door says what is seen, not that a key opens it)
+      return hand.is('key') ? { key: 'esc-unlock', label: '✋ 🗝️ ' + t('escape.use'), run: () => { hand.drop(); useKey(); } }
         : { key: 'esc-door1', label: '🔒 ' + t('escape.locked'), run: () => game.toast(t('escape.needKey')) };
     }
     if (ready(r.done, 7) && r.step >= 3) for (const i of [0, 1]) if (near(p, L.levers[i], 1.9)) return { key: 'esc-lever' + i, label: '🕹️ ' + t('escape.lever'), run: () => showLever(i) };
@@ -1383,6 +1392,7 @@ export function createEscapeRoom(game) {
   // Its words are escape.<room>.*: intro.name, intro.line, story, puz.<k>, hint.how.<k>, prop.<id>, item.<key>.
   const roomApi = {
     el, button, hint, t, game, has,
+    hand, // (a hand for a room without its own: game/escape-hand.js)
     run, playing, state: () => st, layout: () => room()?.layout || null, built: room,
     ready: (k) => !!run() && open(run().done, k),
     lock, // ({ k, min, max, keys? }) → nodes: a number pad (or keys [[value, label, color]]) judged by the server
@@ -1445,6 +1455,7 @@ export function createEscapeRoom(game) {
       if (playing() && X?.street?.out?.(run())) { away = { id: roomId, run: run().id }; X.street.begin(); } // (the room's own way out: the game comes along)
       else if (playing()) { const id = run().id; store().leave(id).catch(() => {}); st = { ...st, run: null }; runId = null; game.toast('🏳️ ' + t('escape.quit.left')); }
       close();
+      hand.drop(); // (nor does what I held)
       hideBrief(); // (the card does not follow me out to the street)
       hideMemo();
       endSplash();

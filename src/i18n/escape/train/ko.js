@@ -65,7 +65,7 @@ export default {
   "escape.train.prop.mic": "역 전체로 나가는 방송 마이크. 옆에 빨간 버튼이 있어요.",
   "escape.train.prop.screendoor": "잠긴 스크린도어. 유리가 차가워요.",
   "escape.train.prop.bench": "빈 의자. 작업용 장갑 한 짝이 놓여 있어요.",
-  "escape.train.item.key": "신호기계실 열쇠",
+  "escape.train.item.key": "낡은 열쇠",
   "escape.train.item.card": "출입 카드",
   "escape.train.item.record": "단말기 출력지",
   "escape.train.item.record.text": "미승인 열차, 탑승 0명. 관련 물품은 유실물 선반에 보관.",

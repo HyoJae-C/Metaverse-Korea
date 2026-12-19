@@ -376,7 +376,9 @@ export function createUi(api) {
     const c = r.clue, D = r.done, out = [];
     if (!c) return out;
     const on = (k) => ready(D, k), T_ = tig(c), M_ = mag(c);
-    const need = (it) => (hand === it ? null : hint('✋ ' + T('ui.holdIt', { item: ITEM_ICON[it] + ' ' + T('item.' + it) })));
+    // A thing that wants something from the bag says nothing of what (Yozi 2026-12-19: "hold it and think
+    // where it goes"): the right thing in hand gives the room's button; another, nothing happens; an empty hand, nothing.
+    const need = (it) => (hand === it ? null : hand ? button('primary', '✋ ' + ITEM_ICON[hand] + ' ' + api.t('escape.use'), () => api.toast(T('ui.wrong'))) : el('div'));
     // Wrong clothes for this: what is seen, and the change right here (Yozi 2026-12-12: "I can't tell when to change").
     const change = (text) => { const d = el('div'); d.append(hint(text), button('primary', '🧥 ' + (suit ? T('ui.toTights') : T('ui.putOn')), () => { setSuit(!suit); game.sfx?.pop?.(); api.redraw(); })); return d; };
     const actBtn = (label, what, arg, after) => button('primary', label, async () => { const d = await api.act(what, typeof arg === 'function' ? arg() : arg); after?.(d); api.redraw(); });
@@ -576,7 +578,7 @@ export function createUi(api) {
   function swap(c) {
     // (the scroll is hung here, on my screen; the way back up tells the server, and that is where it goes wrong)
     if (c.swapped && hung) return [story('ui.reelHow'), button('primary', '⬆ ' + T('ui.reelUp'), async () => { const d = await api.act('scroll', {}); if (d.right) api.close(); })];
-    if (c.swapped) return [story('ui.scrollHow'), hand === 'scroll' ? button('primary', '📜 ' + T('ui.hang'), () => { hung = true; game.sfx?.reveal?.(); api.built()?.set({ scroll: true }); api.redraw(); }) : hint('✋ ' + T('ui.holdIt', { item: '📜 ' + T('item.scroll') }))];
+    if (c.swapped) return [story('ui.scrollHow'), hand === 'scroll' ? button('primary', '📜 ' + T('ui.hang'), () => { hung = true; game.sfx?.reveal?.(); api.built()?.set({ scroll: true }); api.redraw(); }) : hand ? button('primary', '✋ ' + ITEM_ICON[hand] + ' ' + api.t('escape.use'), () => api.toast(T('ui.wrong'))) : el('div')];
     if (Date.now() < grabUntil) {
       const bar = el('div', 'jw-bar'), fill = el('i');
       bar.append(fill);

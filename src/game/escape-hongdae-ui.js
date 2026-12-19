@@ -225,6 +225,7 @@ export function createUi(api) {
   // Draft answers, kept while the panel is redrawn.
   const draft = { notes: [], knobs: [5, 5, 5, 5], faders: [false, false, false, false, false, false], cues: [], hits: [], rgb: [0, 0, 0, 0] };
   let lit = null; // the lights as last switched on right (shown to everyone in the room)
+  let padHit = null; // (the run whose drum pad I have hit: it keeps its number on)
   // The close-ups (game/escape-hongdae-models.js): struck by hand there, held by the panel here.
   const live = {};
   const canListen = () => true;
@@ -358,8 +359,11 @@ export function createUi(api) {
     },
     drumpad() {
       if (!has(api.run().done, 1)) return [];
-      const shown = el('div', 'hd-big', '🥁 ·');
-      return [hint('🥢 ' + T('pad')), button('primary', '🥢 ' + T('tap'), () => { drum(1); shown.textContent = '🥁 ' + clue().digits?.[3]; }), shown];
+      const shown = el('div', 'hd-big', padHit === api.run().id ? '🥁 ' + clue().digits?.[3] : '🥁 ·');
+      const hit = () => { drum(1); padHit = api.run().id; shown.textContent = '🥁 ' + clue().digits?.[3]; };
+      // (bare hands do nothing here: the sticks from the bag, held, wake it; Yozi 2026-12-19)
+      if (!api.hand.used('sticks')) return api.hand.is('sticks') ? [api.hand.useButton(() => { api.hand.markUsed('sticks'); api.hand.drop(); api.redraw(); hit(); })] : [];
+      return [hint('🥢 ' + T('pad')), button('primary', '🥢 ' + T('tap'), hit), shown];
     },
     stagedoor: () => (api.ready(5) ? [hint('🔒 ' + T('doorLock')), ...api.lock({ k: 5, min: 4, max: 4 })] : []),
     tape0: () => tapeOf(0), tape1: () => tapeOf(1), tape2: () => tapeOf(2), tape3: () => tapeOf(3),
@@ -513,13 +517,13 @@ export function createUi(api) {
   function bag(r, item) {
     const c = r.clue || {}, D = r.done;
     item('📸', 'polaroids', corners());
-    if (has(D, 0)) item('🥢', 'sticks', ...(c.back != null && has(D, 5) ? [el('div', 'hd-arrow', c.back ? '◀' : '▶')] : []));
+    if (has(D, 0)) item('🥢', 'sticks', ...(c.back != null && has(D, 5) ? [el('div', 'hd-arrow', c.back ? '◀' : '▶')] : []), ...(api.hand.used('sticks') ? [] : [api.hand.holdButton('sticks', '🥢', T('item.sticks'))]));
     if (has(D, 0) && !has(D, 1)) item('📼', 'walkman');
     if (has(D, 1)) item('🎫', 'pass', row('hd-icons', (c.pass || []).map((i) => {
       const d = el('div', 'hd-pad'); d.style.fontSize = '22px';
       d.append(el('div', null, PASS_ICON[PASS[i]]), el('b', null, i !== 3 && c.digits?.[i] != null ? String(c.digits[i]) : '·'));
       return d;
-    })));
+    })), ...(api.hand.used('pass') ? [] : [api.hand.holdButton('pass', '🎫', T('item.pass'))]));
     if (has(D, 1) && !has(D, 4)) item('📃', 'setlist', row('hd-icons', (c.icons || []).map((ic) => el('div', 'hd-pad', ICON[ic]))), ...(c.slowFirst != null ? [el('div', 'hd-big', c.slowFirst ? '🐢 ➜ 🐇' : '🐇 ➜ 🐢')] : []));
     if (has(D, 5)) item('🖼️', 'band', bandPhoto());
     if (has(D, 8)) item('🎼', 'score', scoreView());
@@ -527,9 +531,12 @@ export function createUi(api) {
   }
 
   // --- The doors and the room's look ------------------------------------------
+  const passed = (r) => has(r?.done || 0, 1) && api.hand.used('pass');
   function action(p, r, L) {
     if (!r || r.state !== 'playing') return null;
-    if (!has(r.done, 1) && p.z < L.walls[0] && Math.abs(p.z - L.walls[1]) < 1.6 && Math.abs(p.x) < 1.6) {
+    // The backstage door: the pass opens it only from my hand (the server keeps only that it was found).
+    if (!passed(r) && p.z < L.walls[0] && Math.abs(p.z - L.walls[1]) < 1.6 && Math.abs(p.x) < 1.6) {
+      if (has(r.done, 1) && api.hand.is('pass')) return { key: 'hd-door1-use', label: '✋ 🎫 ' + t('escape.use'), run: () => { api.hand.markUsed('pass'); api.hand.drop(); api.game.sfx?.door?.(); api.toast('🟢 ' + T('passIn')); dress(api.built(), api.run(), { playing: true }); } };
       return { key: 'hd-door1', label: '🔒 ' + t('escape.locked'), run: () => api.toast('🔴 ' + T('needPass')) };
     }
     return null;
@@ -542,7 +549,7 @@ export function createUi(api) {
     if (r?.state === 'clear') { b.set({ open: [true, true, true], amp: true, mixer: true, console: true, lights: lit || [7, 7, 7, 7], howl: -1, curtain: true, out: true }); return; }
     if (!playing) { b.set({ open: [false, false, false], posters: null, posterArt: null, amp: false, mixer: false, console: false, lights: [0, 0, 0, 0], howl: -1, curtain: false, out: false }); return; }
     b.set({
-      open: [p.z > L.walls[0] - 0.9, has(D, 1), has(D, 5)],
+      open: [p.z > L.walls[0] - 0.9, passed(r), has(D, 5)],
       posters: c.posters || null,
       posterArt: posterArt(c.posters),
       amp: has(D, 2), mixer: has(D, 3), console: has(D, 4),
@@ -612,6 +619,13 @@ export function createUi(api) {
     holds: (id) => holds[id]?.() || [],
     bag, action, dress, solved, reveal, tune, rush, finale, models, closeup,
     hintProps: (k) => HINT_PROPS[k] || [],
+    // The first hint's line while a thing found waits in the bag for my hand (the door, the pad).
+    hintWhere(k, r) {
+      const D = r?.done || 0;
+      if (has(D, 1) && !api.hand.used('pass')) return T('where.pass');
+      if (k === 5 && has(D, 1) && !api.hand.used('sticks')) return T('where.sticks');
+      return null;
+    },
     look: async () => { ctx(); return null; }, // (a tap: the sounds may start)
   };
 }
