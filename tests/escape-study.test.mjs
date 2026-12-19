@@ -274,6 +274,20 @@ test('a wall two rooms share shows from its own room only (the camera behind me 
   }
 });
 
+test('the hut\'s inside is covered from the pages and closed in from inside (it stood apart, open and roofless)', async () => {
+  const { built, ZONES } = await buildStudy();
+  const hide = built.scene.getObjectByName('hutHide'), dark = built.scene.getObjectByName('hutSky');
+  assert.ok(hide && dark, 'the cover and the dark');
+  const g = hide.geometry.parameters, [x1, x2, z1, z2] = ZONES.hut;
+  assert.ok(hide.position.x - g.width / 2 < x1 && hide.position.x + g.width / 2 > x2 && hide.position.z - g.depth / 2 < z1 && hide.position.z + g.depth / 2 > z2 - 0.1, 'the cover is over the whole room');
+  assert.ok(hide.position.y + g.height / 2 > 2.7, 'and over its stove pipe');
+  for (const [k, [a1, a2, b1, b2]] of Object.entries(ZONES)) {
+    built.tick(0.1, { x: (a1 + a2) / 2, z: (b1 + b2) / 2 });
+    assert.equal(hide.visible, k === 'tale', 'the cover, from ' + k);
+    assert.equal(dark.visible, k === 'hut', 'the dark, from ' + k);
+  }
+});
+
 test('every thing can be walked to, and no walk leaves its place', async () => {
   const { built, STUDY_LAYOUT: L, ZONES } = await buildStudy();
   const { CollisionMap } = await import('../src/core/collision.js');
