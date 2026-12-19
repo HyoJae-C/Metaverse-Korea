@@ -240,7 +240,18 @@ export async function createTodayPeople(game) {
   // 2026-12-18). Someone already standing keeps their spot; the next one
   // takes free ground a few steps around it.
   const APART = 4; // m between two people's spots (more than TALK, so you reach each alone)
-  const crowded = (s, p) => quest.people.some((o) => o !== p && o.spot && !homeOf(o) && Math.hypot(o.spot[0] - s[0], o.spot[1] - s[1]) < APART);
+  // A spot is kept by the person (their story), not by the list's entry:
+  // the list is made anew whenever someone comes in, and a spot worked out
+  // again in another order gave the newcomer the spot of someone still
+  // drawn there (반지호 on 봉덕수, JH 2026-12-19: the 📅 list asked for the
+  // newcomer's spot first).
+  const spots = new Map(); // story id -> { s: [x, z], key }
+  const spotKeyOf = (p) => { const w = whereOf(p); return `${w.zone}|${w.in || ''}|${w.near || ''}|${w.by || ''}`; };
+  const spotNow = (o) => { const k = spots.get(o.story); return k && k.key === spotKeyOf(o) ? k.s : null; };
+  const crowded = (s, p) => quest.people.some((o) => {
+    const at = o.story !== p.story && !homeOf(o) && spotNow(o);
+    return !!at && Math.hypot(at[0] - s[0], at[1] - s[1]) < APART;
+  });
   function spotNear(x, z, p) {
     const s = standSpot(x, z);
     if (!crowded(s, p)) return s;
@@ -253,13 +264,15 @@ export async function createTodayPeople(game) {
     return s;
   }
   function spotOf(p) {
-    const w = whereOf(p), key = `${w.zone}|${w.in || ''}|${w.near || ''}|${w.by || ''}`;
-    if (p.spot && p.spotKey === key) return p.spot;
+    const w = whereOf(p), key = spotKeyOf(p);
+    const kept = spots.get(p.story);
+    if (kept && kept.key === key) { p.spot = kept.s; p.spotKey = key; return kept.s; }
     const door = w.in && game.storefronts.items.find((i) => i.store.id === w.in)?.door, mark = w.near && game.landmark?.(w.near), z = zoneOf(w.zone);
     const out = byDoor(w); // (outside, by a shop's or a park's way in)
-    p.spot = null; // (their old spot is not in the way of their new one)
+    spots.delete(p.story); p.spot = null; // (their old spot is not in the way of their new one)
     const s = door ? [door.x, door.z] : out ? spotNear(out.x + 2.5, out.z + 2.5, p) : mark ? spotNear(mark.x + 7, mark.z + 7, p) : z ? spotNear(z.x + w.off[0], z.z + w.off[1], p) : null;
     if (!s) return null;
+    spots.set(p.story, { s, key });
     p.spot = s; p.spotKey = key;
     return s;
   }
@@ -273,6 +286,7 @@ export async function createTodayPeople(game) {
   function clearNpcs() {
     for (const n of npcs.values()) { n.ch.root.parent?.remove(n.ch.root); n.tag.remove(); n.bubble?.remove(); n.pet?.root.parent?.remove(n.pet.root); }
     npcs.clear();
+    spots.clear(); // (a new day: everyone stands anew)
   }
   // A favour to pat an animal: one waits beside them (Yozi 2026-12-15: no
   // animal café may be near, "그 사람한테 고양이를 주던가 해야지"). A cat or
