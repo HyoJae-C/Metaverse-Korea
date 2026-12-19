@@ -738,6 +738,9 @@ export function createChat(game) {
     const lang = getLanguage(), d = new Date(ms), o = { hour: 'numeric', minute: '2-digit' };
     try { return d.toLocaleTimeString(lang === 'zht' ? 'zh-TW' : lang, o); } catch { return d.toLocaleTimeString([], o); }
   };
+  const SOON_MS = 30 * 60e3;
+  const upright = typeof matchMedia === 'function' ? matchMedia('(max-width: 700px) and (orientation: portrait)') : { matches: false };
+  upright.addEventListener?.('change', () => renderPinned());
   let showLine = '';
   function renderPinned(list = pinned.list()) {
     const now = Date.now(), show = showNoticeText(nextShow(now), now, t, clock), sun = sunsetNoticeText(nextSunset(now), now, t, clock);
@@ -759,7 +762,15 @@ export function createChat(game) {
       r.append(b, document.createTextNode(' ' + body));
       return r;
     };
-    const rows = pinFolded ? [] : [...list.map((n) => row('📢 ' + L(NOTICE_LABEL), n.body)), row(show.label, show.text), row(sun.label, sun.text)];
+    // The shows always sit in the 📅 "to do today" window too. On phones held
+    // upright that is their place (Yozi 2026-12-20: one window, a clean
+    // screen); the pin then carries them only from 30 minutes before.
+    $('daily-today')?.replaceChildren(row(show.label, show.text), row(sun.label, sun.text));
+    const soon = (s) => s.on || s.start - now < SOON_MS;
+    const sched = upright.matches ? [soon(nextShow(now)) && row(show.label, show.text), soon(nextSunset(now)) && row(sun.label, sun.text)].filter(Boolean) : [row(show.label, show.text), row(sun.label, sun.text)];
+    if (upright.matches && !list.length && !sched.length) { pinBox.hidden = true; pinBox.replaceChildren(); return; }
+    if (upright.matches) fold.textContent = pinFolded ? '📢 ' + (list.length + sched.length) : '▴';
+    const rows = pinFolded ? [] : [...list.map((n) => row('📢 ' + L(NOTICE_LABEL), n.body)), ...sched];
     pinBox.replaceChildren(...rows, fold);
   }
   // The countdown: checked every 15 s, drawn again only when its words change.

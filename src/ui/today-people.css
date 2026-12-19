@@ -57,7 +57,7 @@
 #daily-panel .week span.today { color: var(--v-deep); box-shadow: 0 0 0 3px var(--v); }
 #daily-panel #checkin-btn:not(:disabled) { background: linear-gradient(180deg, #a08ee6, #8b78d8); box-shadow: 0 4px 0 var(--v-deep); }
 #daily-panel .daily-sub { margin-top: 20px; padding-top: 14px; border-top: 2px dashed var(--v-line); }
-#daily-panel .daily-sub strong::before { content: '💌 '; }
+#daily-panel .daily-sub strong#daily-missions-title::before { content: '💌 '; }
 #daily-panel .daily-count { background: linear-gradient(135deg, #a898ea, #8b78d8); color: #fff; box-shadow: 0 2px 0 var(--v-deep); }
 .missions li.people-head { display: flex; align-items: center; gap: 8px; padding: 10px 2px 0; }
 .missions li.people-head:empty { display: none; }

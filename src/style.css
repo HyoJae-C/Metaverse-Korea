@@ -1081,6 +1081,11 @@ button.fr-row { all: unset; box-sizing: border-box; display: flex; align-items: 
 #daily-streak { margin-top: 10px; font-size: 12.5px; color: var(--ink-soft); }
 .daily-sub { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 18px; font-size: 16px; color: var(--ink); }
 .daily-count { flex: none; padding: 3px 10px; border-radius: 999px; background: #f1e9dc; font-size: 13px; font-weight: 800; color: var(--ink-soft); }
+.daily-errand { margin-top: 10px; padding: 12px 14px; border-radius: 16px; background: #fff; border: 2px solid #e6defa; display: grid; gap: 10px; }
+.daily-errand p { margin: 0; font-size: 14px; font-weight: 700; color: var(--ink); line-height: 1.4; }
+.daily-errand .primary { margin: 0; padding: 9px 12px; font-size: 14px; }
+.daily-today { margin-top: 10px; padding: 10px 12px; border-radius: 16px; background: #fff7dc; display: grid; gap: 6px; font-size: 13px; line-height: 1.4; }
+.daily-today .notice-pin-row { margin: 0; }
 .missions { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 8px; }
 .missions li {
   display: flex; align-items: center; gap: 12px; min-height: 60px;

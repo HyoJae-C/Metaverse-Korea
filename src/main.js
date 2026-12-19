@@ -7115,6 +7115,17 @@ function refreshQuestChip() {
   if (!questChipReady) return; // (drawn once at the end of setting up, below)
   const q = quests.active;
   $('quest-bar').hidden = !q;
+  // The same errand in the 📅 "to do today" window, with its 🧭 (Yozi 2026-12-20: one window).
+  const box = $('daily-errand'), go = box.lastElementChild;
+  box.firstElementChild.textContent = q ? (quests.ready(questCtx()) ? '🎁 ' + t('quest.goBackShort') + ' ' : '') + questText(q) : quests.left ? t('daily.errandNone', { n: quests.left }) : t('daily.errandDone');
+  go.hidden = !q && !quests.left;
+  go.textContent = '🧭 ' + t('mission.go');
+  go.onclick = () => {
+    $('daily-panel').hidden = true;
+    if (quests.active) { $('quest-go').onclick(); return; }
+    if (interior) leaveStore();
+    if (squareNpc) setGuide({ kind: 'npc-guide', id: 'square-guide', x: squareNpc.ch.root.position.x, z: squareNpc.ch.root.position.z, label: t('quest.guide') });
+  };
   if (!q) return;
   const ready = quests.ready(questCtx());
   const place = questPlace(q, ready);
