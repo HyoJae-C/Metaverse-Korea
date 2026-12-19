@@ -306,6 +306,9 @@ function standFor(s, r, zones, usedZones, far, crowd = usedZones) {
   return [zone, [Math.round(Math.cos(ang) * dist * 10) / 10, Math.round(Math.sin(ang) * dist * 10) / 10]];
 }
 export const FIRST_OPEN = 2; // of Seoul's first steps (core/first-steps.js) waiting at a time
+export const FIRST_EXTRA = 2; // more of them let in while those waiting ask for the night and it is day
+// The favour an open entry asks now (before they are met: the one they will ask).
+const entryTask = (e) => { const p = { story: e.id }, s = storyOf(e.id); return e.st < 1 ? s?.tasks?.[0] || null : e.k != null ? s?.more?.[e.k] || null : e.b != null ? task2Of(p, e.a, e.b) : taskOf(p, e.a); };
 export const CLAIMS_PER_DAY = 6; // pays the guide hands over a day (the server's 'mission' rule)
 
 export const storyOf = (id) => STORIES.find((s) => s.id === id) || FIRST.find((s) => s.id === id) || AGAIN.find((s) => s.id === id);
@@ -384,12 +387,20 @@ export class TodayPeople {
   // Seoul's first steps: FIRST_OPEN of them wait at a time, and the next
   // comes as soon as one is finished (Yozi 2026-12-15: "no need for only
   // two a day"), at the end of the list so nobody's place in it moves.
+  // One whose favour now is "at night" doesn't hold a place while it is day
+  // (this.night(): is it the game's night; JH 2026-12-19 had both places
+  // asking for the night and nothing to do for hours): up to FIRST_EXTRA
+  // more come in meanwhile, and the night one stays for the night.
   _firsts() {
-    const s = this.s, waiting = () => s.open.filter((e) => storyOf(e.id)?.first && !storyOf(e.id).again && e.st !== 2).length;
+    const s = this.s, day = this.night ? !this.night() : false;
+    const open = () => s.open.filter((e) => storyOf(e.id)?.first && !storyOf(e.id).again && e.st !== 2);
+    const waits = (e) => !(day && e.st !== 3 && entryTask(e)?.if?.night);
     let n = 0;
-    while (waiting() < FIRST_OPEN && s.f < FIRST.length) { this._letIn(FIRST[s.f++]); n++; }
+    while (open().filter(waits).length < FIRST_OPEN && open().length < FIRST_OPEN + FIRST_EXTRA && s.f < FIRST.length) { this._letIn(FIRST[s.f++]); n++; }
     return n;
   }
+  // The clock moved on (the game asks now and then): someone new may come in.
+  tick() { this._roll(); if (this._firsts()) { this.list = null; this._write(); this._emit(); } }
   // Someone of the story line you finished with comes back with one more
   // ask once your level is theirs (AGAIN): up to AGAIN_OPEN at a time, and
   // only while the game knows your level.

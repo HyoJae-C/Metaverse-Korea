@@ -1246,6 +1246,7 @@ export default {
   'people.task.catch.starnight': 'Pêche {n} poissons ★{star} ou mieux la nuit',
   'people.task.at.place': 'Va à {place}',
   'people.task.at.night': 'Viens à {place} la nuit',
+  'people.night.from': 'la nuit commence à {time}',
   'people.task.at.walk': 'Marche jusqu\'à {place} (sans vélo ni taxi)',
   'people.task.at.deerpen': 'Va voir les cerfs de Seoul Forest',
   'people.task.at.hill': 'Monte sur Soft Cone Hill à Seoul Forest',

@@ -2371,6 +2371,7 @@ export default {
   'people.task.catch.starnight': '밤에 ★{star} 이상 물고기 {n}마리 잡기',
   'people.task.at.place': '{place}까지 가 보기',
   'people.task.at.night': '밤에 {place}에 와 보기',
+  'people.night.from': '밤은 {time}부터',
   'people.task.at.walk': '{place}까지 걸어서 가기 (자전거·택시 없이)',
   'people.task.at.deerpen': '서울숲 꽃사슴 방사장까지 가 보기',
   'people.task.at.hill': '서울숲 소프트콘언덕에 올라가기',
