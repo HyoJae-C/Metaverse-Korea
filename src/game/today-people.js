@@ -138,8 +138,9 @@ export async function createTodayPeople(game) {
       const to = task.to || {}, door = to.store && game.storefronts.items.find((i) => i.store.id === to.store)?.door, z = to.zone && zoneOf(to.zone), mark = to.mark && game.landmark?.(to.mark);
       const g = door || z || mark;
       if (!g || Math.hypot(me.x - g.x, me.z - g.z) > (task.r || 20)) continue;
-      if (task.if && !fitsIf(task.if, { night: !!game.night?.(), by: game.riding?.() || 0, wet: !!game.wet?.() })) continue;
-      quest.record('at:' + p.story);
+      const info = { night: !!game.night?.(), by: game.riding?.() || 0, wet: !!game.wet?.() };
+      if (task.if && !fitsIf(task.if, info)) continue;
+      quest.record('at:' + p.story, null, null, info); // (record looks at the condition again: without info "at night" never counted, JH 2026-12-19)
     }
   }
   // Favours whose wording says "once": asked for more than one, they use '<key>.n'.

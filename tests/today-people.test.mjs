@@ -577,4 +577,9 @@ test('Seoul Outing: two waiting "at night" in the day hold no place: the next co
   assert.equal(firsts().length, FIRST_OPEN + 2, 'and no more than two extra');
   q.night = null;
   assert.ok(!q.tick(), 'with no clock nothing changes');
+  // Coming there at night counts (the game passes what it saw; JH came at night and nothing happened).
+  const moon = q.people.find((p) => p.story === 'n-moon');
+  assert.equal(q.record('at:n-moon', null, null, { night: false, by: 0, wet: false }).length, 0, 'in the day: no');
+  assert.deepEqual(q.record('at:n-moon', null, null, { night: true, by: 0, wet: false }).map((p) => p.story), ['n-moon'], 'at night: done');
+  assert.ok(q.ready(moon.i));
 });
