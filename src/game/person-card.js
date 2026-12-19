@@ -29,6 +29,7 @@ export function fillPersonCard(id, name, game, portrait) {
     hopae.className = 'pc-plate' + (h.dark ? ' dark' : '');
     $('person-hname').textContent = name;
     $('person-hname').style.fontSize = hopaeFont(name) + 'cqw';
+    $('person-hname').style.inset = h.inset;
     img.onload = () => { if (n === shown) hopae.classList.add('on'); };
     if (img.getAttribute('src') === h.src && img.complete) hopae.classList.add('on');
     else img.src = h.src;

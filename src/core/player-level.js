@@ -56,10 +56,19 @@ export const BANDS = [
 // Pictures: public/assets/hopae/01…21.webp (seven colours, three plates each,
 // every plate with its own mark on the right). `dark` plates take light letters.
 export const HOPAE_STEPS = 21;
+// Where the writing goes on each plate, in % of the picture from its left,
+// right, top and bottom: inside the inner frame, left of the mark, and on
+// the plate itself (the picture's lower part is shadow). Measured from the
+// pictures, so the name sits in the middle of what is seen (Yozi
+// 2026-12-19: "글자가 정중앙도 아니고").
+const HOPAE_BOX = [[18, 17, 9, 22], [19, 18, 7, 19], [16, 18, 8, 19], [18, 17, 6, 19], [20, 18, 6, 19], [16, 21, 3, 17], [18, 18, 10, 11],
+  [18, 18, 10, 11], [16, 17, 10, 11], [18, 19, 2, 18], [18, 18, 2, 18], [16, 20, 2, 17], [18, 18, 5, 18], [18, 20, 6, 18], [15, 20, 6, 18],
+  [16, 18, 3, 19], [16, 21, 3, 17], [15, 26, 3, 17], [16, 24, 3, 16], [17, 24, 2, 14], [16, 23, 0, 15]];
 export const hopaeOf = (lv) => {
   const step = Math.max(1, Math.min(HOPAE_STEPS, lv >= 10 ? Math.floor(lv / 10) + 1 : 1));
   const row = Math.ceil(step / 3);
-  return { step, src: '/assets/hopae/' + String(step).padStart(2, '0') + '.webp', dark: row === 2 || (row >= 4 && row <= 6) };
+  const [l, r, t, b] = HOPAE_BOX[step - 1];
+  return { step, src: '/assets/hopae/' + String(step).padStart(2, '0') + '.webp', dark: row === 2 || (row >= 4 && row <= 6), l, r, t, b, inset: `${t}% ${r}% ${b}% ${l}%` };
 };
 // How big the name is written on the plate (share of the plate's width, in
 // cqw) so any name up to 16 letters fits beside the mark; Latin letters are narrower.

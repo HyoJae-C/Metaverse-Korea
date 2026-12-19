@@ -8,7 +8,7 @@
 // minute while the page is shown (fish and steps give XP without money).
 //
 // Downloaded after the wallet opens, only with a server wallet.
-//   createPlayerLevel({ wallet, t, toast, before, name() }) → { refresh(), gained(xp), level() }
+//   createPlayerLevel({ wallet, t, toast, before (the wallet chip), name() }) → { refresh(), gained(xp), level() }
 import { bandOf, hopaeFont, hopaeOf, levelOf, nextTitle, readLevel, titleOf } from '../core/player-level.js';
 import { localName } from '../core/i18n.js';
 import '../ui/player-level.css';
@@ -29,11 +29,21 @@ export function createPlayerLevel(game) {
 
   function paint() {
     if (!cur) return;
-    const b = bandOf(cur.lv);
     chip.hidden = false;
     chip.textContent = 'Lv ' + cur.lv;
-    chip.style.background = b.c;
-    chip.style.color = b.ink;
+    // Lv and the money sit on my own post's hopae: the Lv chip is its left
+    // end with the tassel, the wallet its right end with the mark, the plate
+    // stretched between them (Yozi 2026-12-19: "레벨이랑 돈 부분에 자기에
+    // 맞는 호패로"). The cut points follow each plate (player-level.css).
+    const h = hopaeOf(cur.lv);
+    for (const el of [chip, game.before]) {
+      if (!el) continue;
+      el.classList.add('on-plate');
+      el.classList.toggle('plate-dark', h.dark);
+      el.style.setProperty('--plate', `url(${h.src})`);
+      el.style.setProperty('--pl', h.l - 2);
+      el.style.setProperty('--pr', h.r - 1);
+    }
     if (card) fillCard();
   }
 
@@ -79,6 +89,7 @@ export function createPlayerLevel(game) {
     if (my.firstChild.getAttribute('src') !== mine.src) my.firstChild.src = mine.src;
     my.lastChild.textContent = name;
     my.lastChild.style.fontSize = hopaeFont(name) + 'cqw';
+    my.lastChild.style.inset = mine.inset;
     card.querySelector('.lv-big').textContent = 'Lv ' + lv.lv;
     card.querySelector('.lv-rank').textContent = t('level.rank.' + titleOf(lv.lv).id);
     const note = card.querySelector('.lv-note'), words = notes?.[titleOf(lv.lv).id];
