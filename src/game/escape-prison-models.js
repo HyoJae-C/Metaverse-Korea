@@ -137,6 +137,7 @@ export const PRISON_MODELS = {
       cyl(root, T * 0.48, 0.3, P.soilDark, x, -0.17, z, 'y', 4).rotation.y = Math.PI / 4; // the hole below
       box(root, T * 0.66, 0.02, T * 0.66, P.soil, x, -0.31, z);
       const t = group(root, x, 0.003, z);
+      t.userData.part = 'lid';
       box(t, T - 0.014, 0.02, T - 0.014, shade, 0, 0, 0);
       box(t, 0.04, 0.021, 0.04, P.tileDark, T / 2 - 0.03, 0.001, T / 2 - 0.03);
       if (s.open) { t.position.set(x + T * 0.55, 0.06, z); t.rotation.z = -0.5; }
