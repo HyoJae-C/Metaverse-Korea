@@ -233,7 +233,7 @@ html[lang='ar'] :is(.panel, .overlay p, .overlay h2, .overlay h3, .toast, [id$='
    button and anything open stay. The eye brings them back. */
 html.ui-hidden #hud :is(.street-card, .top-right, .corner-stats, .tools > :not(#map-btn), .emote-wheel, .minimap, .keys-panel,
   .quest-bar, .quest-chip, .chat-log, .chat-fold, .notice-pin, .install-nudge, .poop-chip, .help, .info-hint) { display: none !important; }
-html.android.ui-hidden #hud .tools { display: none !important; } /* (its bar; the map button is beside the eye) */
+@media (max-width: 700px) and (orientation: portrait) { html.ui-hidden #hud .tools { display: none !important; } } /* (the tab bar; the map button is beside the eye) */
 /* The eye: top left, where the minimap sits only while you are guided
    (then under it on wide screens, beside it on phones). */
 .ui-eye {
@@ -822,7 +822,6 @@ body:has(.sheet:not([hidden]):not(.person-menu)) .notice-pin, body:has(#map-pane
   #notice-pin:not(.folded) { bottom: calc(env(safe-area-inset-bottom, 0px) + 202px); left: max(12px, env(safe-area-inset-left, 0px)); max-width: calc(100vw - 96px); z-index: 3; } /* (under the action button, z 4: its tap always wins) */
   #notice-pin.folded .notice-pin-fold { height: 24px; padding: 0 9px; font-size: 12px; line-height: 20px; }
   .chat-log { bottom: calc(env(safe-area-inset-bottom, 0px) + 200px + var(--pin-lift, 0px)); }
-  html.android #notice-pin { translate: 0 calc(-1 * var(--tool-bar, 0px)); }
 }
 .chat-line .chat-tag { font-size: 11px; font-weight: 800; color: #3c6fd6; margin-right: 4px; }
 .chat-bar {
@@ -2469,36 +2468,41 @@ html:is(:lang(ja), :lang(zh)) :is(h1, h2, .wallet-title, .primary, .daily-sub st
 .gallery-fps { position: fixed; inset: 0; z-index: 60; background: #ff7a8a; touch-action: none; user-select: none; -webkit-user-select: none; cursor: none; }
 .gallery-fps canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
 
-/* Phones held upright. Each phone has its own tool tab, set once by
-   boot.js (html.ios / html.android) and never moved by measuring (Yozi
-   2026-12-19 "확실하고 효율적으로"):
-   - iPhone (and any other phone): the top line is only the 👁️ / 🗺️ and the
-     status chips; the tool buttons are one column of round icons right
-     above the emote button, under the right thumb: 📒, 🎒 (and ☕ / 📥 /
-     🛍️ while you hold or shop), 🛵, 💬 at the bottom.
-   - Android: a bar along the bottom (the block after this one).
-   The bottom left stays for the joystick and the middle stays clear. */
+/* Phones held upright, iPhone and Android alike (Yozi 2026-12-20: "위쪽에
+   불투명 탭을 두고 사각으로 나눠"): the top line is the 👁️ / 🗺️ and the
+   status chips; right under it a solid tab bar across the screen, one
+   square per tool with its name (ride, chat, bag, notes, and ☕ / 📥 / 🛍️
+   while you hold or shop). Nothing is measured or moved: everything that
+   sits at the top starts under the bar. The bottom left stays for the
+   joystick, the bottom right for the emote button. */
 @media (max-width: 700px) and (orientation: portrait) {
+  :root { --tab-top: calc(max(12px, env(safe-area-inset-top)) + 48px); --tab-h: 46px; --under-tabs: calc(var(--tab-top) + var(--tab-h) + 8px); }
   body:not(.in-store) .top-right { max-width: none; flex-wrap: nowrap; --chip-gap: 4px; right: 6px; }
   .top-right .online { white-space: nowrap; padding-inline: 8px; }
   .top-right .daily-chip { padding-inline: 5px; font-size: 16px; line-height: 19px; }
   .top-right .settings-chip { width: 36px; height: 36px; font-size: 18px; }
   .top-right .level-chip:not([hidden]) { padding-right: 6px; }
   .top-right .level-chip:not([hidden]) + #coin-btn { padding-left: 6px; }
-  html:not(.android) :is(.tools, .in-store .tools) {
-    position: fixed; top: auto; right: 21px; z-index: 4;
-    bottom: calc(max(44px, calc(env(safe-area-inset-bottom) + 36px)) + 72px);
-    flex-direction: column; gap: 8px;
+  :is(.tools, .in-store .tools) {
+    position: fixed; left: 0; right: 0; top: var(--tab-top); bottom: auto; z-index: 4;
+    flex-direction: row; gap: 0; padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left);
+    background: #fffaf0; border-block: 1px solid #efe3d1; box-shadow: 0 2px 6px rgba(74, 63, 53, 0.12);
   }
-  html:not(.android) .tools #notes-btn { order: -3; }
-  html:not(.android) .tools #bag-btn { order: -2; }
-  html:not(.android) .tools :is(#drink-btn, #umb-btn, #stow-btn, #cart-btn) { order: -1; }
-  .tools .tool { width: 46px; height: 46px; border-radius: 50%; background: rgba(255, 250, 240, 0.9); }
-  .tools .tool span { font-size: 22px; }
-  .tools .tool span .note-ico { width: 24px; height: 24px; }
-  /* The words stay for screen readers only. */
-  .tools .tool small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .tools .tool {
+    flex: 1 1 0; width: auto; height: var(--tab-h); gap: 2px;
+    border-radius: 0; background: transparent; box-shadow: none;
+  }
+  .tools .tool + .tool { border-left: 1px solid #efe3d1; }
+  .tools .tool span { font-size: 20px; }
+  .tools .tool span .note-ico { width: 22px; height: 22px; }
+  .tools .tool small { font-size: 10.5px; line-height: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
   .tools .tool[aria-pressed='true'] { background: var(--mint); }
+  .tools .badge { top: 2px; right: calc(50% - 24px); }
+  /* What sat at the top-left or top-middle starts under the bar. */
+  body .minimap { top: var(--under-tabs); }
+  html:not(.ui-hidden) body:has(.minimap:not([hidden])) .ui-eye { top: max(12px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left, 0px)); }
+  body.in-show .ui-eye, body.in-store.in-show .tool.corner-map, body.in-store.in-show .ui-shot { top: var(--under-tabs); }
+  .install-nudge { top: var(--under-tabs); }
   /* iPhones upright: the 👣 / 🟢 count sits in the bottom left, under the
      joystick (Yozi 2026-12-10); the 📅 check-in joins it only while the
      chips would reach the 🗺️ (320 px phones, a very long wallet:
@@ -2510,41 +2514,12 @@ html:is(:lang(ja), :lang(zh)) :is(h1, h2, .wallet-title, .primary, .daily-sub st
   .corner-stats > .online { white-space: nowrap; padding: 4px 9px; font-size: 12px; line-height: 20px; }
   .corner-stats > .online[hidden] { display: none; }
   .corner-stats > .daily-chip { font-size: 15px; padding: 3px 9px; }
-  /* The open emote wheel fans up over the column. */
-  html:not(.android) #hud:has(.emote-wheel.open) .tools { opacity: 0; pointer-events: none; }
-  /* Small phones (iPhone SE): the action button leans left, clear of ride. */
+  /* Small phones (iPhone SE): the action button leans left. */
   @media (max-width: 360px) { :is(.action, .action-menu) { left: calc(50% - 26px); } }
   /* The online count: just "🟢 5" (the words are in its tooltip). */
   .online .on-long { display: none; }
   /* A mini-game or a game panel fills the screen: no buttons over it. */
   #hud:has(.game-panel:not([hidden])) .tools { display: none; }
-}
-/* Android phones held upright: the tool buttons (map, ride, chat, bag,
-   notes) sit in a slim see-through bar along the bottom instead. Chrome on
-   Android keeps its address bar at the top, so the bottom is free; on an
-   iPhone, Safari's address bar can sit at the bottom and would push the
-   joystick up, so iPhones keep the layout above. Everything that sat at the
-   bottom moves up by the bar's height (the game view itself doesn't shrink). */
-@media (max-width: 700px) and (orientation: portrait) {
-  html.android { --tool-bar: 54px; }
-  html.android :is(.tools, .in-store .tools) {
-    position: fixed; left: 0; right: 0; top: auto; bottom: 0; z-index: 4;
-    flex-direction: row; justify-content: space-around; gap: 0;
-    padding: 0 max(6px, env(safe-area-inset-right)) env(safe-area-inset-bottom) max(6px, env(safe-area-inset-left));
-    background: rgba(255, 250, 240, 0.72);
-    -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
-    box-shadow: 0 -1px 0 rgba(74, 63, 53, 0.08);
-  }
-  html.android .tools .tool { position: relative; right: auto; bottom: auto; flex: 1 1 0; max-width: 84px; width: auto; height: var(--tool-bar); border-radius: 14px; background: transparent; box-shadow: none; }
-  html.android .tools .tool span { font-size: 21px; }
-  html.android .tools .tool small { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
-  html.android .tools .tool[aria-pressed='true'] { background: var(--mint); }
-  html.android .tools .badge { top: 2px; right: calc(50% - 24px); }
-  html.android :is(.joystick, .emote-wheel, .emotes, .action, .action-menu, .help, .revert, .honk-btn, .boost-btn,
-    .stamina, .chat-log, .chat-fold, .kpop-tv, .decor-bar, .person-menu) {
-    translate: 0 calc(-1 * var(--tool-bar));
-  }
-  @media (max-width: 360px) { html.android :is(.action, .action-menu) { left: 50%; } }
 }
 .online .on-short { display: none; }
 @media (max-width: 700px) and (orientation: portrait) { .online .on-short { display: inline; } }
@@ -2572,7 +2547,12 @@ html:is(:lang(ja), :lang(zh)) :is(h1, h2, .wallet-title, .primary, .daily-sub st
    right under the bar, where the keyboard can't cover it. */
 @media (pointer: coarse) {
   body:has(#hud.chat-open) :is(.top-right, .minimap, .street-card, .notice-pin, .quest-bar, .delivery-chip, .zone-line, .help, .ui-eye, .ui-shot, .corner-map) { visibility: hidden; }
-  html:not(.android) body:has(#hud.chat-open) .tools .tool:not(#chat-btn, #bike-btn) { visibility: hidden; }
+  /* (phones upright: only the 💬 square stays, to close the chat again) */
+  @media (max-width: 700px) and (orientation: portrait) {
+    body:has(#hud.chat-open) .tools { background: transparent; border-color: transparent; box-shadow: none; }
+    body:has(#hud.chat-open) .tools .tool:not(#chat-btn) { visibility: hidden; }
+    body:has(#hud.chat-open) .tools #chat-btn { background: #fffaf0; border-radius: 14px; box-shadow: var(--shadow); }
+  }
   #hud.chat-open .chat-log {
     top: calc(env(safe-area-inset-top, 0px) + 12px + var(--chat-bar-h, 52px) + 8px); bottom: auto;
     translate: none; max-height: min(172px, 26dvh);

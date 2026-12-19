@@ -4,7 +4,7 @@
 //   whatever is open stay, so you can still walk and go into shops. The eye
 //   button in the top-left corner (or the U key) hides and shows them; the
 //   map button sits beside it and stays; the 📷 shows under it then. On
-//   iPhones held upright the 👣 / 🟢 count sits under the joystick.
+//   phones held upright the 👣 / 🟢 count sits under the joystick.
 // - Minimap: shown while you are being guided somewhere (its route line is
 //   what the guide arrow lacks), or always with a switch here.
 // - Joystick (phones): "Fixed" (bottom left, as before), "Under your thumb"
@@ -61,14 +61,13 @@ export function createScreenLayout(game) {
   // the right (Yozi). Either way it stays when the rest is hidden.
   const corner = $('map-btn');
   if (corner && game.isTouch) { corner.classList.add('corner-map'); game.hud.append(corner); }
-  // iPhones held upright (the tools in a column above the emote button, the
+  // Phones held upright (the tools in the tab bar under the top line, the
   // top line only the 👁️ / 🗺️ and the chips): the 👣 / 🟢 count sits in the
   // bottom left, under the joystick (Yozi 2026-12-10). The 📅 check-in stays
   // beside the Lv + wallet chip and only goes down there too while the chips
   // would reach the 🗺️ (320 px phones, a very long wallet). Measured whenever
   // the chip row changes size (the Lv chip comes in late, after the wallet).
-  // Android keeps everything in the chips (its tools are a bottom bar). Back
-  // with the chips when the phone turns.
+  // Back with the chips when the phone turns.
   const daily = $('daily-btn'), online = $('online'), chips = $('coin-btn')?.parentElement;
   const stats = document.createElement('div');
   stats.className = 'corner-stats';
@@ -97,7 +96,7 @@ export function createScreenLayout(game) {
   let watch = null;
   const placeDaily = () => {
     if (!daily || !chips || !game.isTouch) return;
-    const row = upright?.matches && !root.classList.contains('android');
+    const row = upright?.matches;
     toChips();
     if (row) {
       toCorner(online);
