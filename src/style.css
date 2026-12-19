@@ -2511,6 +2511,19 @@ html:is(:lang(ja), :lang(zh)) :is(h1, h2, .wallet-title, .primary, .daily-sub st
     background: #fffaf0; border-bottom: 1px solid var(--cell-line); box-shadow: 0 2px 6px rgba(74, 63, 53, 0.12);
   }
   html.ui-hidden .top-panel, body:has(#hud.chat-open) .top-panel, #hud:has(.game-panel:not([hidden])) .top-panel { display: none; }
+  /* Folded (‹): what stays keeps its cell, › · 🗺️ · 📷 in a short strip
+     (Yozi 2026-12-20: the old round buttons came back when folded). */
+  html.ui-hidden #hud :is(.ui-eye, .tool.corner-map, .ui-shot) {
+    top: var(--panel-top); width: var(--cw); height: var(--row); margin: 0;
+    border-radius: 0; background: #fffaf0; box-shadow: 0 2px 6px rgba(74, 63, 53, 0.12);
+  }
+  html.ui-hidden #hud .ui-eye { left: env(safe-area-inset-left, 0px); }
+  html.ui-hidden #hud .tool.corner-map { left: calc(env(safe-area-inset-left, 0px) + var(--cw)); border-left: 1px solid var(--cell-line); }
+  html.ui-hidden #hud .ui-shot { left: calc(env(safe-area-inset-left, 0px) + 2 * var(--cw)); border-left: 1px solid var(--cell-line); border-radius: 0 0 14px 0; }
+  html.ui-hidden #hud:has(.corner-map) .ui-shot { left: calc(env(safe-area-inset-left, 0px) + 2 * var(--cw)); }
+  html.ui-hidden #hud .ui-eye[aria-pressed='true'] { background: var(--mint); }
+  /* (in a shop too: the eye keeps the first cell) */
+  html:not(.ui-hidden) body.in-store #hud:not(:has(.sheet:not([hidden]), .overlay:not([hidden]))) .ui-eye { display: grid; }
   /* Eye and map in the first two cells (also in a shop) */
   /* (the map cell stays while the minimap shows, e.g. on the way somewhere: Yozi 2026-12-20) */
   html:not(.ui-hidden) #hud:not(:has(.sheet:not([hidden]), .overlay:not([hidden]), .game-panel:not([hidden]))) .tool.corner-map { display: grid; }
@@ -2607,10 +2620,8 @@ html:is(:lang(ja), :lang(zh)) :is(h1, h2, .wallet-title, .primary, .daily-sub st
     .stamina, .chat-log, .chat-fold, .kpop-tv, .decor-bar, .person-menu, .held-bar, .corner-stats, #notice-pin) {
     translate: 0 calc(-1 * var(--row));
   }
-  html.android.ui-hidden #hud .ui-eye {
-    left: env(safe-area-inset-left, 0px); top: var(--panel-top); width: var(--cw); height: var(--row);
-    border-radius: 0 14px 0 0; background: #fffaf0; box-shadow: 0 -2px 6px rgba(74, 63, 53, 0.12);
-  }
+  html.android.ui-hidden #hud :is(.ui-eye, .tool.corner-map, .ui-shot) { box-shadow: 0 -2px 6px rgba(74, 63, 53, 0.12); }
+  html.android.ui-hidden #hud .ui-shot { border-radius: 0 14px 0 0; }
 }
 /* The hide button: a fold arrow, ‹ folds the buttons away, › brings them back
    (Yozi 2026-12-20 "눈알 말고 > 펼치기 표시"). */
