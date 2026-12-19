@@ -60,7 +60,9 @@ test('played through, and no step can be skipped', async () => {
   await go('pull');
   assert.equal((await go('cross', {})).error, 'stage');
   assert.ok((await go('cross', { small: true })).right);
-  assert.equal((await g.state()).run.state, 'clear');
+  const { run } = await g.state();
+  assert.equal(run.state, 'playing'); // (chapter 2 goes on in the same game: escape-cheshire-garden.test.mjs)
+  assert.equal(run.done, 7);
 });
 
 test('a move of no name is refused', () => {
@@ -79,12 +81,14 @@ test('a team wears one dress and hair of four colours, in the order they came', 
 });
 
 test('the server file has the same numbers and knows every move and every clue', () => {
-  const sql = readFileSync(new URL('../supabase/159_escape_cheshire.sql', import.meta.url), 'utf8');
+  const sql = readFileSync(new URL('../supabase/160_escape_cheshire_garden.sql', import.meta.url), 'utf8');
   assert.ok(sql.includes(`values ('cheshire', ${rules.puzzles}, array[${rules.need.join(', ')}], array[]::int[], ${rules.mins}, ${rules.mins}, ${rules.hints}, ${rules.fee}, true, false)`));
   for (const f of ['escape_make_cheshire()', 'escape_clue_cheshire(r public.escape_runs, me int, away int[])', 'escape_act_cheshire(r public.escape_runs, me int, what text, arg jsonb)']) assert.ok(sql.includes('function public.' + f), f);
-  for (const what of ['tidy', 'climb', 'prop', 'through', 'bowl', 'empty', 'pull', 'cross']) assert.ok(sql.includes(`when '${what}' then`), what);
+  for (const what of ['tidy', 'climb', 'prop', 'through', 'bowl', 'empty', 'pull', 'cross', 'ring', 'cup', 'putcup', 'wash', 'shove', 'gate']) assert.ok(sql.includes(`when '${what}' then`), what);
   for (const key of Object.keys(rules.cluesFor(rules.makePuzzle(), 0, 0, 1))) assert.ok(sql.includes(`'${key}', `), key);
-  assert.deepEqual(JSON.parse(/select '(\{"ans".*\})'::jsonb/.exec(sql)[1]), rules.makePuzzle());
+  const { white, ...fixed } = rules.makePuzzle();
+  assert.ok(white >= 1 && white <= 3);
+  assert.deepEqual(JSON.parse(/select '(\{"ans".*\})'::jsonb/.exec(sql)[1]), fixed);
   for (const id of Object.keys(BOWLS)) assert.ok(sql.includes(`'${id}'`), id);
 });
 

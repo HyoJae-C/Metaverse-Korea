@@ -1,4 +1,4 @@
-// End-to-end check: 「웃음이 남은 자리」's first part, alone and with no server,
+// End-to-end check: 「웃음이 남은 자리」 from end to end, alone and with no server,
 // played with what a player has: walking with the arrow keys, the action
 // button and the panels. The wrong ways are tried first.
 //   npm run build && npx vite preview --port 4173 &
@@ -6,6 +6,7 @@
 // VIEW=390x800 plays at a phone's size.
 import { chromium } from 'playwright';
 import { noServer } from './no-server.mjs';
+import { part2 } from './escape-cheshire-garden.mjs';
 import en from '../../src/i18n/escape/cheshire/en.js';
 import ko from '../../src/i18n/escape/cheshire/ko.js';
 
@@ -199,12 +200,10 @@ try {
   await actWhen(W('pull'));
   await page.waitForFunction(() => __mk.escape.ui.scene.S.angle < -0.17, null, { timeout: 12000 });
   await shot('tipped', 0);
-  await walk('ArrowUp', () => __mk.escape.state.run?.state === 'clear', 10000);
-  await page.waitForFunction(() => __mk.escape.state.run?.state === 'clear', null, { timeout: 4000 });
-  await shot('finale', 4200);
-  if (await page.evaluate(() => __mk.look().model !== 'dress-teahouse')) throw new Error('undressed before the ending');
-  await shot('rabbit-end', 5600);
-  await page.waitForFunction(() => __mk.escape.splash === 'end', null, { timeout: 20000 });
+  await walk('ArrowUp', () => __mk.escape.ui.draft?.arrived, 10000);
+  await doneBit(2);
+  await shot('over', 4200);
+  await part2({ page, W: (k) => (KO ? ko : en)['escape.cheshire.' + k], shot, say: (s) => { step = s; } });
   await shot('end', 1500);
   step = 'my own clothes again';
   await page.waitForFunction(() => __mk.look().model !== 'dress-teahouse' && __mk.look().dye !== 'team-yellow', null, { timeout: 5000 });

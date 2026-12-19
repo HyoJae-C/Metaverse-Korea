@@ -7,6 +7,7 @@
 // Nothing here opens by itself, and a thing that is shut says only what is
 // seen of it; the 💡 button gives the way.
 import { cheshireModels } from './escape-cheshire-models.js';
+import { gardenPlay } from './escape-cheshire-garden-ui.js';
 import { BOWLS } from '../core/escape-cheshire-rules.js';
 
 const BOWL_IDS = Object.keys(BOWLS);
@@ -110,6 +111,7 @@ export function createUi(api) {
     if (b.zone === 'tea') turn(true, L.shelfIn.x, L.shelfIn.z, Math.PI, { then: () => say('ui.small') });
     else turn(true, L.tableIn.x, L.tableIn.z, Math.PI);
   };
+  const garden = gardenPlay({ api, T, B, D, has, done, clue, sfx, say, caption, look, turn, view, dist, button, row, hint, turning: () => turning });
   const toTable = () => { const L = api.layout(); turn(true, L.tableIn.x, L.tableIn.z, Math.PI); };
 
   // --- the chair ----------------------------------------------------------------------
@@ -264,6 +266,7 @@ export function createUi(api) {
     if (b.busy) return null;
     if (dist(p, L.tableTea) < 2.6) return { key: 'ch-eat', label: '🍘 ' + T('ui.eat'), run: eat };
     if (b.S.onTray) return Math.abs(p.z - L.cord.z) < 1.6 ? { key: 'ch-cord', label: '🪢 ' + T('ui.pull'), run: () => pull(b) } : null;
+    if (has(done(), 2) && D().arrived && dist(p, L.into) < 2.6) return { key: 'ch-into', label: '🖼️ ' + T('ui.into'), run: garden.toYard };
     if (dist(p, L.mouse) < 2.5) return { key: 'ch-mouse', label: '🐭 ' + T('ui.wake'), run: () => mouseSays(b) };
     return api.inspect(p, (q) => q.id === 'smile2' && D().smile2 && b.S.bowl === 'cracked' && b.S.w < 0.05);
   }
@@ -279,7 +282,19 @@ export function createUi(api) {
     if (d.crossing > Date.now()) return;
     d.crossing = Date.now() + 1500;
     b.smileAt('table', false);
-    await api.act('cross', { small: true });
+    if (!has(done(), 2)) await api.act('cross', { small: true });
+    if (has(done(), 2)) arrive(b);
+  }
+  // Over the tray: the smile goes out, what was lent comes back to its owner,
+  // and the rabbit is off into the picture on the little screen.
+  function arrive(b) {
+    const d = D(), L = api.layout(), built = api.built();
+    if (d.arrived) return;
+    d.arrived = true;
+    sfx('reveal');
+    look(0, L.cord.z - 17);
+    b.catEnd({ tell: (ev) => { if (ev === 'says') { sfx('ghostly'); caption('ui.cat7', 5000, true); } } });
+    setTimeout(() => { if (api.built() === built && b.zone === 'table' && api.playing()) b.rabbitEnd({ tell: (ev) => { if (ev === 'late') { sfx('tock'); caption('ui.rabbit2', 3600, true); } } }); }, 8400);
   }
 
   const HOLDS = {
@@ -288,6 +303,7 @@ export function createUi(api) {
     kitchen: () => [hint(T(clue().tidy ? 'ui.kitchenDark' : 'ui.kitchenAsk'))],
     clock: () => [hint(T(clue().tidy ? 'ui.clockStopped' : 'ui.clockRuns'))],
     smile1: () => [row(button('primary', '🐾 ' + T('ui.again'), () => { api.close(); B().catTea({ ghost: true, tell: (ev) => { if (ev === 'stops') look(-2.2, 43.7); } }); look(0, 45.5); }))],
+    ...garden.holds,
     smile2: () => [row(button('primary', '🐾 ' + T('ui.again'), () => { api.close(); secondVisit(B(), true); look(0, api.layout().cord.z); }))],
   };
 
@@ -313,14 +329,15 @@ export function createUi(api) {
     holds: (id) => (HOLDS[id] ? HOLDS[id]() : []),
     bag(r, item) {
       const b = B();
-      if (!b?.carrying) return false;
+      const pieces = garden.bag(item);
+      if (!b?.carrying) return pieces;
       item('🥣', 'bowl', el('div', 'esc-big', T('bowl.' + b.carrying)), hint(T('item.bowl.text')));
       return true;
     },
     action(p, r, L) {
       const b = B();
       if (!b || turning) return null;
-      return { tea: teaAction, shelf: shelfAction, party: partyAction, table: tableAction }[b.zone]?.(p, b, L) || null;
+      return { tea: teaAction, shelf: shelfAction, party: partyAction, table: tableAction, ...garden.actions }[b.zone]?.(p, b, L) || null;
     },
     dress(built, r, { playing }) {
       const b = built.escape || built;
@@ -342,14 +359,20 @@ export function createUi(api) {
       if (b.zone !== 'tea' || api.viewing() !== 'shelf') { if (S.door === 'wide' && !held) S.door = 'ajar'; } // (walked away: the hand is off the door)
       if (b.zone === 'table' && !turning) {
         if (!d.demo) { d.demo = true; b.nod(); caption('ui.hatSmall', 3600); setTimeout(() => { if (B() === b && b.zone === 'table' && api.playing()) secondVisit(b); }, 900); }
-        if (!b.busy && !S.onTray && api.atMe().z < api.layout().cord.z - 7.6) crossed(b);
+        if (!b.busy && !d.arrived && !S.onTray && api.atMe().z < api.layout().cord.z - 7.6) crossed(b);
       }
+      garden.dress(b, c, d);
     },
     solved(k) {
       const b = B(), L = api.layout();
       if (!b || !L) return true;
       sfx(k === 1 ? 'door' : 'reveal');
-      const mate = !alone() && !(k === 0 ? D().climbing : k === 1 ? D().through : true); // (a teammate did it: I stay where I am, and may follow)
+      if (k === 2) { // (by the operators' key: set down on the far side)
+        if (b.zone === 'table' && api.atMe().z > L.cord.z - 7 && !(D().crossing > Date.now())) { if (alone()) api.game.warp(0.6, L.cord.z - 9, Math.PI); else caption('ui.mateCross', 4200, true); }
+        return true;
+      }
+      if (k > 2) { garden.solved(k, !alone()); return true; }
+      const mate = !alone() && !(k === 0 ? D().climbing : D().through); // (a teammate did it: I stay where I am, and may follow)
       if (k === 0 && !b.S.climbed) { // (by the operators' key: as if it had been done)
         D().smile1 = true; put(b, L.chair, Math.PI);
         if (!mate) climb();
@@ -358,26 +381,20 @@ export function createUi(api) {
       if (mate) { if (b.zone === 'tea' || b.zone === 'shelf') caption(k ? 'ui.mateThrough' : 'ui.mateUp', 4200, true); } else if (k < 2) setTimeout(() => say('next.' + k), k ? 1300 : 0);
       return true;
     },
-    // Over: the smile goes out, and what was lent comes back to its owner.
+    // Over: through the hole in the wall, and the cat has the last word.
     finale(finish) {
       const b = B(), L = api.layout(), built = api.built();
       api.close();
       if (!b || !L) { finish(); return; }
-      b.smileAt('table', false);
-      const go = () => {
-        sfx('reveal', true);
-        look(0, L.cord.z - 17);
-        b.catEnd({ tell: (ev) => { if (ev === 'says') { sfx('ghostly'); caption('ui.cat7', 5000); } } });
-        setTimeout(() => { if (api.built() === built) b.rabbitEnd({ tell: (ev) => { if (ev === 'late') { sfx('tock'); caption('ui.rabbit2', 3000); } } }); }, 8400);
-        setTimeout(() => { if (api.built() !== built) return; sceneRun = null; draft = null; b.reset(); b.follow(null); api.game.warp(L.out.x, L.out.z, 0); finish(); }, 13000);
-      };
-      if (b.zone === 'table' && api.atMe().z < L.cord.z - 5) go();
-      else { api.game.warp(0.6, L.cord.z - 9, Math.PI); setTimeout(go, 400); }
+      garden.finale(b, (ms) => {
+        setTimeout(() => { if (api.built() !== built) return; sceneRun = null; draft = null; b.reset(); b.follow(null); api.game.warp(L.out.x, L.out.z, 0); finish(); }, ms);
+      });
     },
     hintProps: (k) => {
       const z = B()?.zone;
       if (k === 0) return clue().tidy ? ['marks'] : ['kitchen'];
       if (k === 1) return z === 'tea' ? ['marks'] : [];
+      if (k > 2) return garden.hintProps(k);
       return z === 'party' ? ['rack'] : z === 'table' ? ['snack'] : [];
     },
     hintWhere: (k) => T(`where.${k}${k === 0 && !clue().tidy ? 'a' : ''}`),

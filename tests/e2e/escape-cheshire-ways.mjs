@@ -95,7 +95,7 @@ try {
   await begin();
   check('table', await toTable(), JSON.stringify(await S()));
   await wait(() => !__mk.escape.ui.scene.busy, null, 30000);
-  check('third key', await key());
+  for (const n of ['third', 'fourth', 'fifth', 'last']) { check(n + ' key', await key()); await page.waitForTimeout(700); }
   check('cleared by the key', await wait(() => __mk.escape.state.run?.state === 'clear', null, 8000));
   await page.waitForTimeout(4000);
   await shot('key-end');

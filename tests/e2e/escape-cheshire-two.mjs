@@ -5,6 +5,7 @@
 //   node tests/e2e/escape-cheshire-two.mjs http://localhost:4173/ [screenshot dir]
 import { chromium } from 'playwright';
 import { noServer } from './no-server.mjs';
+import { part2 } from './escape-cheshire-garden.mjs';
 import { rules, act } from '../../src/core/escape-cheshire-rules.js';
 
 const url = process.argv[2] || 'http://localhost:4173/', shotDir = process.argv[3] || null;
@@ -18,7 +19,7 @@ const view = (me) => {
   const g = game;
   if (!g || !g.in.includes(me)) return null;
   const on = g.state === 'playing';
-  return { id: g.id, room: 'cheshire', state: g.state, leader: me === 0, me: g.in.indexOf(me), quit: false, paid: !!g.paid[me], names: g.in.map((i) => NAMES[i]), n: g.in.length, done: g.done, tries: g.tries, hints: 0, hint_max: 6, hint_lv: [0, 0, 0], lens: [null, null, null], wait_ms: 0, ends_at: g.ends,
+  return { id: g.id, room: 'cheshire', state: g.state, leader: me === 0, me: g.in.indexOf(me), quit: false, paid: !!g.paid[me], names: g.in.map((i) => NAMES[i]), n: g.in.length, done: g.done, tries: g.tries, hints: 0, hint_max: 6, hint_lv: [0, 0, 0, 0, 0, 0], lens: [null, null, null, null, null, null], wait_ms: 0, ends_at: g.ends,
     clue: on && g.paid[me] ? rules.cluesFor(g.puz, g.done, 0, 1, { extra: g.extra }) : null, reveal: {}, result: g.state === 'clear' ? { ms: 60000, stars: 3, hints: 0, team: g.in.length, tries: g.tries, first: true } : null };
 };
 function rpc(me, fn, a) {
@@ -34,8 +35,9 @@ function rpc(me, fn, a) {
       if (status !== 'ok') return { ...out, status, done: game.done };
       if (extra) game.extra = extra;
       if (out.wrong) game.tries += 1;
+      if (out.penalty_ms) game.ends -= out.penalty_ms;
       game.done |= bits;
-      if (game.done === 7) game.state = 'clear';
+      if (game.done === 63) game.state = 'clear';
       return ok({ ...out, done: game.done });
     }
     default: return { status: 'bad' };
@@ -157,7 +159,28 @@ try {
   await at(b, -0.1, -5.5, T('pull'));
   check('the water runs for Ann', await wait(a, () => __mk.escape.ui.scene.S.angle < -0.17, null, 15000), JSON.stringify(await S(a)));
   await shot(a, 'mate-pull');
-  await walk(a, () => __mk.escape.state.run?.state === 'clear', 10000);
+  await walk(a, () => __mk.escape.ui.draft?.arrived, 10000);
+  check('Ann is across', await wait(a, () => __mk.escape.ui.draft.arrived));
+  check('Ben is told, and left where he was', await wait(b, () => (__mk.escape.state.run.done & 4) === 4) && (await S(b)).zone === 'party');
+  step = 'Ben crosses after her';
+  await at(b, L.bowl.x + 0.1, -5.1, T('empty'));
+  await b.waitForTimeout(800);
+  await at(b, L.realTea.x, -5.1, T('drink'));
+  await zone(b, 'table');
+  await b.evaluate((z) => __mk.goto(0, z, Math.PI), L.cord.z + 8.6);
+  await wait(b, () => __mk.escape.ui.scene.S.angle > 0.18);
+  await walk(b, () => Math.abs(__mk.pose()[2] - __mk.escape.layout.cord.z) < 0.6, 8000);
+  await press(b, T('pull'));
+  await wait(b, () => __mk.escape.ui.scene.S.angle < -0.17);
+  await walk(b, () => __mk.escape.ui.draft?.arrived, 10000);
+  check('Ben is across too', await wait(b, () => __mk.escape.ui.draft.arrived));
+  await at(b, L.into.x, L.into.z + 0.6, T('into'));
+  check('Ben is at the endless tea', await zone(b, 'yard'));
+  step = 'chapter 2: Ann';
+  await part2({ page: a, W: (k) => words['escape.cheshire.' + k], shot: (n, ms = 300) => a.waitForTimeout(ms).then(() => shot(a, n)), say: (s) => { step = 'Ann: ' + s; console.log('  ', step); }, also: async (s) => {
+    if (s === 'folded') { check('the screen folds for Ben', await wait(b, () => (__mk.escape.state.run.done & 8) === 8) && (await S(b)).zone === 'yard'); await b.waitForTimeout(1500); await shot(b, 'mate-fold'); await at(b, 1.15, -82.15, T('pass')); check('Ben goes past it too', await zone(b, 'garden')); }
+    if (s === 'pushed') { check('the peony is out of the way for Ben', await wait(b, () => (__mk.escape.state.run.done & 16) === 16)); await b.waitForTimeout(1500); await shot(b, 'mate-peony'); }
+  } });
   check('cleared for Ann', await wait(a, () => __mk.escape.state.run?.state === 'clear'));
   check('and for Ben', await wait(b, () => __mk.escape.state.run?.state === 'clear'));
   step = 'the ending';
