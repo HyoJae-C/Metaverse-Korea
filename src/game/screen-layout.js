@@ -4,7 +4,7 @@
 //   whatever is open stay, so you can still walk and go into shops. The eye
 //   button in the top-left corner (or the U key) hides and shows them; the
 //   map button sits beside it and stays; the 📷 shows under it then. On
-//   iPhones held upright the 👣 / 🟢 count sits under the joystick.
+//   phones held upright the 👣 / 🟢 count sits under the joystick.
 // - Minimap: shown while you are being guided somewhere (its route line is
 //   what the guide arrow lacks), or always with a switch here.
 // - Joystick (phones): "Fixed" (bottom left, as before), "Under your thumb"
@@ -38,7 +38,7 @@ export function createScreenLayout(game) {
   const eye = document.createElement('button');
   eye.type = 'button';
   eye.className = 'ui-eye';
-  eye.textContent = '👁️';
+  eye.innerHTML = '<b class="fold" aria-hidden="true"></b>';
   game.hud.append(eye);
   let hidden = false;
   const setHidden = (on, say) => {
@@ -61,61 +61,58 @@ export function createScreenLayout(game) {
   // the right (Yozi). Either way it stays when the rest is hidden.
   const corner = $('map-btn');
   if (corner && game.isTouch) { corner.classList.add('corner-map'); game.hud.append(corner); }
-  // iPhones held upright (tools at the top, 📒 beside the map): the 👣 / 🟢
-  // count sits in the bottom left, under the joystick (Yozi 2026-12-10). The
-  // 📅 check-in stays beside the Lv + wallet chip (Yozi 2026-12-16: the top
-  // line has room again) and only goes down there too while the chips would
-  // reach the 📒; if even then they would (320 px phones, a very long
-  // wallet), the 📒 steps down into the second row, left of the 🎒. Measured
-  // whenever the chip row changes size (the Lv chip comes in late, after the
-  // wallet: Yozi 2026-12-19, its 📅 under the 📒). Back with the chips when
-  // the phone turns.
-  const daily = $('daily-btn'), online = $('online'), chips = $('coin-btn')?.parentElement;
-  const notes = $('notes-btn');
+  // Phones held upright (style.css: one solid panel at the top, 👁️ 🗺️ 📅
+  // Lv+money ⚙️ over ride, chat, bag and notes; Yozi 2026-12-20): the 👣 /
+  // 🟢 count sits in the bottom left, under the joystick (Yozi 2026-12-10),
+  // and what you hold or shop for (☕ ☂️ 📥 🛍️) goes to a small bar above
+  // the emote button, shown only while one of them is. Nothing is measured;
+  // all of it goes back when the phone turns.
+  const online = $('online'), chips = $('coin-btn')?.parentElement;
   const stats = document.createElement('div');
   stats.className = 'corner-stats';
+  const panel = document.createElement('div');
+  panel.className = 'top-panel';
+  const heldBar = document.createElement('div');
+  heldBar.className = 'held-bar';
+  const tools = document.querySelector('.tools');
+  const held = ['drink-btn', 'umb-btn', 'stow-btn', 'cart-btn'].map($).filter(Boolean);
+  // The money goes atop the 📒 notes and the Lv atop the 📅 window (Yozi
+  // 2026-12-20 "레벨은 출첵창에 돈은 노트에"); they keep their own taps.
+  const coin = $('coin-btn'), settings = $('settings-btn');
+  const line = (after) => {
+    const el = document.createElement('div');
+    el.className = 'me-line';
+    after?.after(el);
+    return el;
+  };
+  const moneyLine = line($('notes-panel')?.querySelector('.wallet-title'));
+  const lvLine = line($('daily-panel')?.querySelector('.daily-title'));
+  const placeLv = () => {
+    const lv = $('level-chip'); // (player-level.js adds it before the money later)
+    if (!lv) return;
+    if (upright?.matches) { if (lv.parentElement !== lvLine) lvLine.append(lv); }
+    else if (lv.nextElementSibling !== coin) coin?.before(lv);
+  };
+  if (typeof MutationObserver === 'function') new MutationObserver(placeLv).observe(moneyLine, { childList: true });
   const upright = typeof matchMedia === 'function' ? matchMedia('(max-width: 700px) and (orientation: portrait)') : null;
-  // (left of the Lv chip: Lv and money read as one chip)
-  const toChips = () => { if (daily.parentElement !== chips) ($('level-chip') || $('coin-btn')).before(daily); };
-  const toCorner = (el) => {
-    if (!stats.isConnected) game.hud.append(stats);
-    if (el && el.parentElement !== stats) el === online ? stats.prepend(el) : stats.append(el);
-  };
-  // Does the chip row reach the 📒? (measured: its leftmost chip, 6 px apart)
-  const crowded = () => {
-    if (!notes) return false;
-    const n = notes.getBoundingClientRect();
-    if (!n.width) return false;
-    let left = Infinity, top = 0, bottom = 0;
-    for (const el of chips.children) {
-      const r = el.getBoundingClientRect();
-      if (r.width && r.left < left) ({ left, top, bottom } = r);
+  const placeUpright = () => {
+    if (!chips || !game.isTouch) return;
+    if (upright?.matches) {
+      if (!panel.isConnected) game.hud.prepend(panel);
+      if (!stats.isConnected) game.hud.append(stats);
+      if (!heldBar.isConnected) game.hud.append(heldBar);
+      if (online && online.parentElement !== stats) stats.prepend(online);
+      for (const el of held) if (el.parentElement !== heldBar) heldBar.append(el);
+      if (coin && coin.parentElement !== moneyLine) moneyLine.append(coin);
+    } else {
+      if (coin && coin.parentElement !== chips) settings?.before(coin);
+      if (online && online.parentElement !== chips) chips.prepend(online);
+      for (const el of held) if (el.parentElement !== tools) el.id === 'cart-btn' ? tools?.append(el) : $('bag-btn')?.before(el);
     }
-    return left < n.right + 6 && top < n.bottom && bottom > n.top;
+    placeLv();
   };
-  let watch = null;
-  const placeDaily = () => {
-    if (!daily || !chips || !game.isTouch) return;
-    const row = upright?.matches && !root.classList.contains('android');
-    root.classList.remove('notes-down');
-    toChips();
-    if (row) {
-      toCorner(online);
-      if (crowded()) {
-        toCorner(daily);
-        if (crowded()) root.classList.add('notes-down');
-      }
-    } else if (online && online.parentElement !== chips) chips.prepend(online);
-    watch?.takeRecords(); // (our own moves: not a change to answer)
-  };
-  if (chips && typeof MutationObserver === 'function') {
-    // (the wallet's number, a chip shown, hidden or added: the Lv chip, a rental…)
-    watch = new MutationObserver(() => placeDaily());
-    watch.observe(chips, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['hidden'] });
-  }
-  addEventListener('resize', placeDaily);
-  placeDaily();
-  upright?.addEventListener?.('change', placeDaily);
+  placeUpright();
+  upright?.addEventListener?.('change', placeUpright);
   const mapBtn = $('minimap-btn');
   const setMinimap = (on) => {
     mapBtn?.setAttribute('aria-pressed', String(on));

@@ -6,7 +6,8 @@
 // puts the bars just under it, lined up with its left edge.
 // Phones (Yozi 2026-11-21): the notices fold down by the chat tab in the
 // bottom left instead, so the bars go to the top-left corner, under the
-// 👁️ / 🗺️ buttons (or the minimap while you are guided); folded, the
+// 👁️ / 🗺️ buttons, the tab bar when held upright, or the minimap while you
+// are guided; folded, the
 // notices sit right of the chat tab, open just above it, and the chat lines
 // step up over them (--pin-lift).
 const GAP = 6;
@@ -58,6 +59,7 @@ export function createMissionSpot() {
   }
 
   const dock = typeof matchMedia === 'function' ? matchMedia(DOCK) : { matches: false };
+  const upright = typeof matchMedia === 'function' ? matchMedia('(max-width: 700px) and (orientation: portrait)') : { matches: false };
   const root = document.documentElement;
   const shownRect = (el) => (el && el.offsetParent && getComputedStyle(el).visibility !== 'hidden' ? el.getBoundingClientRect() : null);
   // Phones: the notices folded right of the chat tab; open (above it, CSS),
@@ -77,8 +79,13 @@ export function createMissionSpot() {
     if (dock.matches) dockPin();
     else if (pin.style.left || lastLift) { pin.style.left = ''; lastLift = 0; root.style.setProperty('--pin-lift', '0px'); }
     const map = $('map-btn');
-    const cornerEls = [document.querySelector('.ui-eye'), map?.classList.contains('corner-map') ? map : null, document.querySelector('.minimap'), $('notes-btn') && getComputedStyle($('notes-btn')).position === 'fixed' ? $('notes-btn') : null];
-    const s = dock.matches ? cornerSpot(cornerEls.map(shownRect), window.innerWidth, EDGE + 52, [...document.querySelectorAll('.tools > .tool:not(.corner-map)')].map(shownRect)) : missionSpot(pinRect(), window.innerWidth, EDGE + 62);
+    // (phones held upright: under the tab bar too, style.css)
+    // (held upright: the tab bar is at the bottom, only the minimap is up here)
+    const low = upright.matches;
+    const cornerEls = low ? [document.querySelector('.minimap')]
+      : [document.querySelector('.ui-eye'), map?.classList.contains('corner-map') ? map : null, document.querySelector('.minimap'), upright.matches ? document.querySelector('.tools') : null];
+    const tools = low ? [] : [...document.querySelectorAll('.tools > .tool:not(.corner-map)')].map(shownRect);
+    const s = dock.matches ? cornerSpot(cornerEls.map(shownRect), window.innerWidth, low ? EDGE : EDGE + 52, tools) : missionSpot(pinRect(), window.innerWidth, EDGE + 62);
     const dTop = s.top + (bar.hidden ? 0 : bar.offsetHeight + GAP);
     const showDelivery = delivery && !delivery.hidden;
     const bottom = showDelivery ? dTop + delivery.offsetHeight : bar.hidden ? s.top - GAP : dTop - GAP;
