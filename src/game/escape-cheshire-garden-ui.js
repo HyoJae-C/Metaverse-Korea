@@ -98,6 +98,7 @@ export function gardenPlay(x) {
       } };
     }
     if (S.dip === 'empty') return { key: 'ch-drop', label: '💧 ' + T('ui.dipDown'), run: () => { S.dip = null; sfx('tock'); } };
+    if (S.dip) return { key: 'ch-pour', label: '💧 ' + T('ui.wash'), run: () => { S.dip = 'empty'; sfx('splash'); say('ui.wetGround'); } }; // (poured wherever I stand)
     return api.inspect(p, (q) => ['prints', 'sign'].includes(q.id)) || (Math.abs(p.z - (l.rowZ + 1.25)) < 2.6 && Math.abs(p.x) < 4.4 ? { key: 'ch-card', label: '🖌️ ' + T('ui.talkCard'), run: () => { sfx('pop'); caption('ui.' + GARDENERS[D().card = ((D().card ?? -1) + 1) % 3], 5200, true); } } : null);
   }
 

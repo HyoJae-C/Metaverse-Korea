@@ -106,7 +106,7 @@ try {
   await press(a, T('grab'));
   await a.evaluate(() => __mk.goto(-2.2, 45.3, Math.PI));
   await a.waitForTimeout(900);
-  await press(a, T('onMarks'));
+  await press(a, T('drop'));
   await b.evaluate(() => __mk.place(2.5, 48.5));
   const was = await b.evaluate(() => __mk.pose().slice(1, 3));
   await press(a, T('climb'));
@@ -120,7 +120,7 @@ try {
   const panel = async (p, text) => p.locator('.esc-panel button', { hasText: text }).first().click({ timeout: 8000 });
   await press(a, T('shelf'));
   await a.waitForTimeout(1000);
-  await panel(a, T('push')); await panel(a, T('putCup'));
+  await panel(a, T('push')); await panel(a, T('liftCup')); await panel(a, T('at.sill'));
   await wait(a, () => __mk.escape.state.run.clue.prop);
   await a.waitForTimeout(700);
   await panel(a, T('drink'));
@@ -147,7 +147,9 @@ try {
   await at(b, L.rack.x + 1.1, L.rack.z, '🔍');
   await b.waitForTimeout(900);
   await b.click('.esc-panel button[data-bowl="brass"]');
-  await at(b, L.bowl.x + 0.1, -5.1, T('setBowl'));
+  await b.evaluate(([x, z]) => __mk.place(x, z), [L.bowl.x + 0.1, -5.1]);
+  await b.waitForTimeout(400); // (the same button is there everywhere)
+  await press(b, T('setBowl'));
   check('Ann sees the new bowl', await wait(a, () => __mk.escape.ui.scene.S.bowl === 'brass'));
   check('Ann is still small', (await S(a)).zone === 'table');
 

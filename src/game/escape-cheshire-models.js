@@ -30,7 +30,7 @@ export function cheshireModels(io) {
       const y0 = -0.45;
       box(root, 2.5, 0.08, 0.8, K.wood, 0, y0 - 0.04, 0.1); box(root, 2.5, 0.05, 0.82, K.dark, 0, y0 - 0.1, 0.1);
       for (const [x, w] of [[-0.46, 1.58], [0.96, 0.58]]) box(root, w, 1.0, 0.05, K.light, x, 0.05, -0.28);
-      box(root, 0.34, 0.5, 0.05, K.light, 0.5, 0.3, -0.28); box(root, 0.34, 0.5, 0.02, K.black, 0.5, -0.2, -0.36);
+      box(root, 0.34, 0.5, 0.05, K.light, 0.5, 0.3, -0.28); const gap = group(root, 0, 0, 0); box(gap, 0.34, 0.5, 0.02, K.black, 0.5, -0.2, -0.36); tapAll(gap, () => (io.shelf().hand ? io.put() : io.door()));
       for (const x of [0.32, 0.68]) box(root, 0.04, 0.56, 0.07, K.dark, x, -0.18, -0.25);
       box(root, 0.4, 0.04, 0.07, K.dark, 0.5, 0.1, -0.25); box(root, 0.32, 0.025, 0.1, K.dark, 0.5, y0 + 0.012, -0.24);
       for (const x of [-1.24, 1.24]) box(root, 0.07, 1.08, 0.8, K.dark, x, 0.04, 0.1); box(root, 2.6, 0.08, 0.86, K.dark, 0, 0.58, 0.1);
@@ -46,27 +46,24 @@ export function cheshireModels(io) {
       const tea = stand('tea', -0.62, 0.2); cyl(tea, 0.075, 0.13, K.celadon2, 0, 0.068, 0, 'y', 22, 0.05); cyl(tea, 0.068, 0.004, K.tea, 0, 0.128, 0, 'y', 22); ring(tea, 0.074, 0.006, K.celadon, 0, 0.133, 0);
       const plate = stand('plate', -0.95, 0.16); cyl(plate, 0.15, 0.02, K.white, 0, 0.012, 0, 'y', 26, 0.1);
       [[-0.06, 0.02], [0.05, -0.04], [0.04, 0.07]].forEach(([x, z], i) => { cyl(plate, 0.042, 0.03, DASIK[i], x, 0.037, z, 'y', 14); for (let k = 0; k < 5; k++) ball(plate, 0.008, K.paper, x + Math.cos(k * 1.26) * 0.022, 0.053, z + Math.sin(k * 1.26) * 0.022); });
-      const tin = stand('tin', 0.98, -0.02); cyl(tin, 0.1, 0.34, K.red, 0, 0.17, 0, 'y', 22); cyl(tin, 0.105, 0.06, K.brass, 0, 0.36, 0, 'y', 22); sign(fx, tin, 0.1, 0.12, lines(K.paper, ['작설']), 0, 0.18, 0.102); tapAll(tin, hop(fx, tin));
+      const tin = stand('tin', 0.98, -0.02); cyl(tin, 0.1, 0.34, K.red, 0, 0.17, 0, 'y', 22); cyl(tin, 0.105, 0.06, K.brass, 0, 0.36, 0, 'y', 22); sign(fx, tin, 0.1, 0.12, lines(K.paper, ['작설']), 0, 0.18, 0.102); const tinHop = hop(fx, tin); tapAll(tin, () => { if (!io.tryOn('tin')) tinHop(); });
       const smile = new Mesh(geo('chsmile', () => new PlaneGeometry(0.22, 0.11)), new MeshBasicMaterial({ map: smileTexture(), transparent: true, depthWrite: false }));
       fx.trash.push(smile.material); smile.position.set(0.63, 0.0, -0.13); root.add(smile);
       const sync = () => {
         const d = io.shelf();
         fx.tween(leaf.rotation, 'y', -(d.prop ? 1.15 : d.door === 'wide' ? 1.35 : 0.3), d.door === 'wide' ? 260 : 420);
-        if (d.prop) { cup.position.set(0.53, y0 + 0.02, -0.12); }
+        if (d.prop) cup.position.set(0.53, y0 + 0.02, -0.12);
+        else for (const [g, id, x, z] of [[cup, 'cup', -0.2, 0.14], [saucer, 'saucer', 0.12, 0.2]]) { const up = d.hand === id; fx.tween(g.position, 'x', x, 200); fx.tween(g.position, 'y', y0 + (up ? 0.24 : 0), 200); fx.tween(g.position, 'z', z + (up ? 0.24 : 0), 200); } // (in the hand: held up before the shelf)
         smile.visible = d.smile;
       };
       io.live.shelf = sync;
       const d = io.shelf();
       leaf.rotation.y = -(d.prop ? 1.15 : d.door === 'wide' ? 1.35 : 0.3);
       sync();
-      tapAll(leaf, () => io.door());
-      tapAll(cup, () => io.put('cup')); tapAll(saucer, () => {
-        if (io.shelf().door !== 'wide') { io.put('saucer'); return; }
-        fx.tween(saucer.position, 'x', 0.5, 220); fx.tween(saucer.position, 'z', -0.12, 220);
-        setTimeout(() => { io.put('saucer'); fx.tween(saucer.position, 'x', 0.12, 380); fx.tween(saucer.position, 'z', 0.2, 380); }, 420);
-      });
-      tapAll(tea, () => io.drink());
-      tapAll(plate, () => { fx.sound('tock'); io.say('full'); });
+      tapAll(leaf, () => { const q = io.shelf(); if (q.hand && q.door === 'wide') io.put(); else io.door(); });
+      tapAll(cup, () => io.lift('cup')); tapAll(saucer, () => io.lift('saucer'));
+      tapAll(tea, () => { if (!io.tryOn('tea')) io.drink(); });
+      tapAll(plate, () => { if (!io.tryOn('plate')) { fx.sound('tock'); io.say('full'); } });
       return { fit: 1.55, y: 0.02 };
     },
     // The bowls on their rack; the one on the tray is missing from it.

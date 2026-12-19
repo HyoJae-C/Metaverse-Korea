@@ -97,7 +97,7 @@ try {
   await at(0.5, 49.9, W('grab'));
   await page.evaluate(() => __mk.goto(-2.2, 45.3, Math.PI));
   await page.waitForTimeout(900);
-  await actWhen(W('onMarks'));
+  await actWhen(W('drop'));
   await actWhen(W('climb'));
   await doneBit(0);
   await page.waitForFunction(() => __mk.escape.y > 0.4, null, { timeout: 3000 }); // (up on it)
@@ -107,12 +107,15 @@ try {
   await actWhen(W('shelf'));
   await page.waitForTimeout(1200);
   await shot('shelf');
-  await panel(W('putCup')); // (no room: the door is not held)
+  await panel(W('liftCup')); await shot('shelf-hand', 500); await panel(W('at.tea')); // (tried on something else: nothing comes of it)
+  if (await page.evaluate(() => __mk.escape.state.run.clue.prop)) throw new Error('the cup in the tea held the door');
+  await panel(W('at.sill')); // (no room: the door is not held)
   await page.waitForTimeout(300);
   if (await page.evaluate(() => __mk.escape.state.run.clue.prop)) throw new Error('the cup went into a shut door');
   await panel(W('push'));
   await shot('shelf-wide', 700);
-  await panel(W('putSaucer'));
+  await panel(W('putBack'));
+  await panel(W('liftSaucer')); await panel(W('at.sill'));
   await page.waitForTimeout(500);
   if ((await S()).door !== 'ajar' || await page.evaluate(() => __mk.escape.state.run.clue.prop)) throw new Error('the saucer held the door');
   // small with the door shut: it cannot be pushed
@@ -128,7 +131,7 @@ try {
   await page.waitForFunction(() => __mk.escape.y > 0.4, null, { timeout: 3000 }); // (large again, on the chair)
   await actWhen(W('shelf'));
   await panel(W('push'));
-  await panel(W('putCup'));
+  await panel(W('liftCup')); await panel(W('at.sill'));
   await page.waitForFunction(() => __mk.escape.state.run.clue.prop, null, { timeout: 5000 });
   await shot('shelf-cup', 900);
   await panel(W('drink'));
@@ -176,7 +179,13 @@ try {
   await shot('rack', 1200);
   await page.click('.esc-panel button[data-bowl="brass"]');
   await shot('carry-bowl', 600);
-  await at(L.bowl.x + 0.1, -5.1, W('setBowl'));
+  await page.evaluate(() => __mk.place(0, 0));
+  await page.waitForTimeout(350);
+  if ((await page.evaluate(() => __mk.action() || '')).includes(W('setBowl'))) { await page.evaluate(() => __mk.act()); await page.waitForTimeout(300); }
+  if (await page.evaluate(() => __mk.escape.state.run.clue.bowl) !== 'cracked') throw new Error('the bowl was set down in the wrong place');
+  await page.evaluate(([x, z]) => __mk.place(x, z), [L.bowl.x + 0.1, -5.1]);
+  await page.waitForTimeout(350);
+  await actWhen(W('setBowl'));
   await page.waitForFunction(() => __mk.escape.state.run.clue.bowl === 'brass', null, { timeout: 5000 });
   await shot('bowl-set', 900);
   await at(-0.1, -5.5, W('pull'));

@@ -5,7 +5,9 @@
 // rooms and how they move: core/escape-cheshire.js. Loaded on walking in.
 //
 // Nothing here opens by itself, and a thing that is shut says only what is
-// seen of it; the 💡 button gives the way.
+// seen of it; the 💡 button gives the way. What is in the hand is set down
+// wherever the player says: no button names the right place (Yozi 2026-12-19:
+// "holding it and wondering where it goes is the good part").
 import { cheshireModels } from './escape-cheshire-models.js';
 import { gardenPlay } from './escape-cheshire-garden-ui.js';
 import { BOWLS } from '../core/escape-cheshire-rules.js';
@@ -106,7 +108,7 @@ export function createUi(api) {
   };
   const drink = () => {
     const L = api.layout(), b = B();
-    b.carry(null); b.S.door = 'ajar'; held = null;
+    b.carry(null); b.S.door = 'ajar'; held = inHand = null;
     sfx('splash');
     if (b.zone === 'tea') turn(true, L.shelfIn.x, L.shelfIn.z, Math.PI, { then: () => say('ui.small') });
     else turn(true, L.tableIn.x, L.tableIn.z, Math.PI);
@@ -148,10 +150,10 @@ export function createUi(api) {
     const S = b.S, c = clue(), chair = { x: S.chairX, z: S.chairZ };
     if (S.held) {
       if (!c.tidy && dist(chair, L.slot) < 0.85) return { key: 'ch-in', label: '🪑 ' + T('ui.pushIn'), run: tidy };
-      if (c.tidy && dist(chair, L.chair) < 0.6) return { key: 'ch-back', label: '🪑 ' + T('ui.onMarks'), run: () => { put(b, L.chair, Math.PI); say('ui.fits'); } };
+      if (c.tidy && dist(chair, L.chair) < 0.6) return { key: 'ch-back', label: '🪑 ' + T('ui.drop'), run: () => { put(b, L.chair, Math.PI); say('ui.fits'); } };
       return { key: 'ch-drop', label: '🪑 ' + T('ui.drop'), run: () => { b.drop(); sfx('tock'); } };
     }
-    if (S.climbed) return { key: 'ch-shelf', label: '🔍 ' + T('ui.shelf'), run: () => { news = null; api.show({ id: 'shelf', x: L.chair.x + 0.4, z: 43.1 }); } };
+    if (S.climbed) return { key: 'ch-shelf', label: '🔍 ' + T('ui.shelf'), run: () => { news = inHand = null; api.show({ id: 'shelf', x: L.chair.x + 0.4, z: 43.1 }); } };
     if (dist(p, chair) < 1.2 && !b.catOn) {
       if (c.tidy && atMarks(b, L) && D().smile1) return { key: 'ch-up', label: '🪑 ' + T('ui.climb'), run: climb };
       if (!(c.tidy && atMarks(b, L))) return { key: 'ch-grab', label: '🪑 ' + T('ui.grab'), run: () => { b.follow(me()); b.grab(); sfx('tock', true); } };
@@ -161,11 +163,11 @@ export function createUi(api) {
 
   // --- the shelf: seen from the chair (its close-up), and stood on -----------------------------
   // What just happened at the shelf is told in its own panel, not over it.
-  let news = null;
+  let news = null, inHand = null; // (inHand: the cup or the saucer, picked up off the shelf)
   const tell = (k) => { news = k; api.redraw(); };
   const io = {
     live, BOWL_IDS,
-    shelf: () => ({ door: B()?.S.door || 'ajar', prop: !!clue().prop, smile: D().smile1 && !clue().prop }),
+    shelf: () => ({ door: B()?.S.door || 'ajar', prop: !!clue().prop, smile: D().smile1 && !clue().prop, hand: inHand }),
     say: (k) => tell('ui.' + k),
     door() {
       const S = B()?.S;
@@ -176,13 +178,21 @@ export function createUi(api) {
       news = S.door === 'ajar' ? 'ui.springs' : null;
       live.shelf?.(); api.redraw();
     },
-    async put(thing) {
-      const S = B()?.S;
-      if (!S || clue().prop || held) { sfx('tock'); return; }
+    lift(thing) {
+      if (clue().prop || held) { sfx('tock'); return; }
+      inHand = inHand === thing ? null : thing;
+      sfx(inHand ? 'pop' : 'tock'); news = null;
+      live.shelf?.(); api.redraw();
+    },
+    // What is in the hand, tried on something else of the shelf.
+    tryOn(what) { if (!inHand) return false; sfx('tock'); tell('ui.on.' + what); return true; },
+    async put() {
+      const S = B()?.S, thing = inHand;
+      if (!S || !thing || clue().prop || held) { sfx('tock'); return; }
       if (S.door !== 'wide') { sfx('bump'); tell('ui.noGap'); return; }
       held = thing;
       const d = await api.act('prop', { thing });
-      held = null;
+      held = inHand = null;
       S.door = 'ajar';
       if (d.right) { sfx('reveal'); news = 'ui.cupHolds'; } else if (!d.error) { sfx('bump'); news = 'ui.saucer'; }
       live.shelf?.(); api.redraw();
@@ -201,7 +211,8 @@ export function createUi(api) {
     const d = io.shelf(), wide = d.door === 'wide';
     if (d.prop) return [hint(T(news || 'ui.shelfHeld')), row(button('primary', '🍵 ' + T('ui.drink'), drink))];
     return [hint(T(news || (wide ? 'ui.shelfWide' : 'ui.shelfAjar'))),
-      row(button('chip', (wide ? '✋ ' : '🚪 ') + T(wide ? 'ui.letGo' : 'ui.push'), io.door), button('chip', '☕ ' + T('ui.putCup'), () => io.put('cup')), button('chip', '🍽️ ' + T('ui.putSaucer'), () => io.put('saucer')), button('chip', '🍵 ' + T('ui.drink'), drink))];
+      row(button('chip', (wide ? '✋ ' : '🚪 ') + T(wide ? 'ui.letGo' : 'ui.push'), io.door), ...(inHand ? [] : [button('chip', '☕ ' + T('ui.liftCup'), () => io.lift('cup')), button('chip', '🍽️ ' + T('ui.liftSaucer'), () => io.lift('saucer')), button('chip', '🍵 ' + T('ui.drink'), drink)])),
+      ...(inHand ? [hint('✋ ' + T(inHand === 'cup' ? 'ui.handCup' : 'ui.handSaucer')), row(button('chip', T('ui.at.plate'), () => io.tryOn('plate')), button('chip', T('ui.at.tea'), () => io.tryOn('tea')), button('chip', T('ui.at.sill'), () => io.put()), button('chip', T('ui.at.tin'), () => io.tryOn('tin')), button('chip', T('ui.putBack'), () => io.lift(inHand)))] : [])];
   };
   function shelfAction(p, b, L) {
     if (dist(p, L.shelfTea) < 2.3) return { key: 'ch-eat', label: '🍘 ' + T('ui.eat'), run: eat };
@@ -256,7 +267,8 @@ export function createUi(api) {
     }
     if (dist(p, L.realCord) < reach && !b.carrying) spots.push([dist(p, L.realCord), { key: 'ch-cord', label: '🪢 ' + T('ui.pull'), run: () => pull(b) }]);
     spots.sort((x, y) => x[0] - y[0]);
-    return spots[0]?.[1] || api.inspect(p, (q) => ['rack', 'screen', 'curtain'].includes(q.id)) || (Math.min(dist(p, L.hatter), dist(p, L.hare)) < 2.6 ? { key: 'ch-hat', label: '🎩 ' + T('ui.talk'), run: () => hatSays(b) } : null);
+    const other = spots[0]?.[1] || api.inspect(p, (q) => ['rack', 'screen', 'curtain'].includes(q.id)) || (Math.min(dist(p, L.hatter), dist(p, L.hare)) < 2.6 ? { key: 'ch-hat', label: '🎩 ' + T('ui.talk'), run: () => hatSays(b) } : null);
+    return other || (b.carrying ? { key: 'ch-noset', label: '🥣 ' + T('ui.setBowl'), run: () => { sfx('tock'); say('ui.noPlace'); } } : null); // (the same button everywhere: it does not say where)
   }
   // The talk at the tea: the hatter and the hare by turns, round and round, as their tea is.
   const TALK = ['hat1', 'hare1', 'hat2', 'hare2', 'hat3', 'hare3', 'hat4', 'hat5'];
