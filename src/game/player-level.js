@@ -31,19 +31,12 @@ export function createPlayerLevel(game) {
     if (!cur) return;
     chip.hidden = false;
     chip.textContent = 'Lv ' + cur.lv;
-    // Lv and the money sit on my own post's hopae: the Lv chip is its left
-    // end with the tassel, the wallet its right end with the mark, the plate
-    // stretched between them (Yozi 2026-12-19: "레벨이랑 돈 부분에 자기에
-    // 맞는 호패로"). The cut points follow each plate (player-level.css).
-    const h = hopaeOf(cur.lv);
-    for (const el of [chip, game.before]) {
-      if (!el) continue;
-      el.classList.add('on-plate');
-      el.classList.toggle('plate-dark', h.dark);
-      el.style.setProperty('--plate', `url(${h.src})`);
-      el.style.setProperty('--pl', h.l - 2);
-      el.style.setProperty('--pr', h.r - 1);
-    }
+    // Lv and the money read as one chip in the Lv's colour band (Yozi
+    // 2026-12-20: the hopae plate behind them went back, the money needs the
+    // plain chip to stay easy to read and tap).
+    const b = bandOf(cur.lv);
+    chip.style.background = b.c;
+    chip.style.color = b.ink;
     if (card) fillCard();
   }
 
