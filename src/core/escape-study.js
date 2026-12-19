@@ -477,16 +477,16 @@ export function buildEscapeStudy(store, ROOM, EXIT) {
       }
     }
     block(-5.8, 3.85, 0.5, 3.6);
-    // framed plates (a beetle, a fern, a ship, a moth), drawn
+    // framed plates (a mushroom, a fern, a ship, a butterfly), drawn
     const plate = (kind, x, y, z, ry, w = 0.5, h = 0.64) => {
       const m = plane(canvasTexture(128, 164, (g, W, Hh) => {
         g.fillStyle = '#3b2414'; g.fillRect(0, 0, W, Hh); g.fillStyle = '#c9a23f'; g.fillRect(6, 6, W - 12, Hh - 12); g.fillStyle = '#efe6cf'; g.fillRect(12, 12, W - 24, Hh - 24);
         g.strokeStyle = '#5a4a30'; g.fillStyle = '#5a4a30'; g.lineWidth = 3; g.lineCap = 'round';
         const cx = W / 2, cy = Hh / 2 - 6;
-        if (kind === 0) { g.beginPath(); g.ellipse(cx, cy, 20, 30, 0, 0, 7); g.fill(); g.beginPath(); g.arc(cx, cy - 36, 10, 0, 7); g.fill(); for (const s of [-1, 1]) for (const k of [-16, 2, 20]) { g.beginPath(); g.moveTo(cx + s * 16, cy + k); g.lineTo(cx + s * 38, cy + k + 10); g.stroke(); } }
+        if (kind === 0) { g.fillStyle = '#b5482f'; g.beginPath(); g.ellipse(cx, cy - 8, 34, 24, 0, Math.PI, 0); g.fill(); g.fillStyle = '#efe6cf'; for (const [dx, dy] of [[-16, -18], [4, -24], [18, -14]]) { g.beginPath(); g.arc(cx + dx, cy + dy, 4, 0, 7); g.fill(); } g.fillStyle = '#d9c79a'; g.fillRect(cx - 7, cy - 8, 14, 40); g.strokeRect(cx - 7, cy - 8, 14, 40); } // (a mushroom; it was a beetle, and a player took it for a cockroach on the wall, Yozi 2026-12-19)
         if (kind === 1) { g.strokeStyle = '#3f6b3a'; g.beginPath(); g.moveTo(cx, cy + 50); g.lineTo(cx, cy - 46); g.stroke(); for (let i = 0; i < 8; i++) for (const s of [-1, 1]) { g.beginPath(); g.moveTo(cx, cy + 40 - i * 11); g.lineTo(cx + s * (30 - i * 3), cy + 30 - i * 11); g.stroke(); } }
         if (kind === 2) { g.beginPath(); g.moveTo(cx - 34, cy + 20); g.lineTo(cx + 34, cy + 20); g.lineTo(cx + 22, cy + 38); g.lineTo(cx - 22, cy + 38); g.closePath(); g.fill(); g.beginPath(); g.moveTo(cx, cy + 20); g.lineTo(cx, cy - 44); g.stroke(); g.fillStyle = '#b5482f'; g.beginPath(); g.moveTo(cx + 3, cy - 40); g.lineTo(cx + 30, cy + 10); g.lineTo(cx + 3, cy + 10); g.closePath(); g.fill(); }
-        if (kind === 3) { g.fillStyle = '#8a6a3a'; for (const s of [-1, 1]) { g.beginPath(); g.ellipse(cx + s * 22, cy - 8, 22, 16, s * 0.5, 0, 7); g.fill(); g.beginPath(); g.ellipse(cx + s * 16, cy + 18, 14, 11, -s * 0.5, 0, 7); g.fill(); } g.fillStyle = '#3b2414'; g.beginPath(); g.ellipse(cx, cy, 5, 26, 0, 0, 7); g.fill(); }
+        if (kind === 3) { g.fillStyle = '#6a8aa8'; /* (a blue butterfly, not a brown moth: nothing here should read as a pest) */ for (const s of [-1, 1]) { g.beginPath(); g.ellipse(cx + s * 22, cy - 8, 22, 16, s * 0.5, 0, 7); g.fill(); g.beginPath(); g.ellipse(cx + s * 16, cy + 18, 14, 11, -s * 0.5, 0, 7); g.fill(); } g.fillStyle = '#3b2414'; g.beginPath(); g.ellipse(cx, cy, 5, 26, 0, 0, 7); g.fill(); }
         g.fillStyle = '#8a7a5a'; g.fillRect(cx - 22, Hh - 30, 44, 3); g.fillRect(cx - 14, Hh - 24, 28, 2);
       }), w, h);
       m.position.set(x, y, z); m.rotation.y = ry; scene.add(m);
