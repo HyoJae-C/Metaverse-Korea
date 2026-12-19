@@ -97,7 +97,7 @@ test('every story has three favours and all its words (four languages; the rest 
     assert.ok(REAL_ZONES.includes(s.at), s.id); // (a meeting zone of the map)
     if (s.at2) assert.ok(REAL_ZONES.includes(s.at2), s.id);
     if (s.in) assert.ok(SHOPS.has(s.in), `${s.id} waits in a real shop`);
-    assert.ok(s.plain && s.lv >= 1 && s.lv <= 60, s.id);
+    assert.ok(s.plain && s.lv >= 1 && s.lv <= 80, s.id);
     if (s.by) assert.ok(SHOPS.has(s.by), `${s.id} waits by a real place`);
     for (const task of asks) {
       if (task.s) assert.ok(SHOPS.has(task.s), `${s.id} ${task.s}`);

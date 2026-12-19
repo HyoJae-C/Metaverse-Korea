@@ -388,13 +388,16 @@ export class TodayPeople {
   // comes as soon as one is finished (Yozi 2026-12-15: "no need for only
   // two a day"), at the end of the list so nobody's place in it moves.
   // One whose favour now is "at night" doesn't hold a place while it is day
+  // (nor one "in the rain" while it is dry)
   // (this.night(): is it the game's night; JH 2026-12-19 had both places
   // asking for the night and nothing to do for hours): up to FIRST_EXTRA
   // more come in meanwhile, and the night one stays for the night.
   _firsts() {
-    const s = this.s, day = this.night ? !this.night() : false;
+    const s = this.s, day = this.night ? !this.night() : false, dry = this.wet ? !this.wet() : false;
     const open = () => s.open.filter((e) => storyOf(e.id)?.first && !storyOf(e.id).again && e.st !== 2);
-    const waits = (e) => !(day && e.st !== 3 && entryTask(e)?.if?.night);
+    // (the same for "when it rains or snows" while it is dry: Lv 41 has two in a row)
+    const notNow = (c) => !!c && ((day && c.night) || (dry && c.wet));
+    const waits = (e) => !(e.st !== 3 && notNow(entryTask(e)?.if));
     let n = 0;
     while (open().filter(waits).length < FIRST_OPEN && open().length < FIRST_OPEN + FIRST_EXTRA && s.f < FIRST.length) { this._letIn(FIRST[s.f++]); n++; }
     return n;
