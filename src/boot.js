@@ -12,6 +12,10 @@ import { renderLangDropdown } from './ui/lang-picker.js';
 
 const $ = (id) => document.getElementById(id);
 
+// Android phones get the tab bar along the bottom (style.css): Chrome keeps
+// its address bar at the top there, Safari on an iPhone can sit at the bottom.
+if (/Android/i.test(navigator.userAgent) || navigator.userAgentData?.platform === 'Android') document.documentElement.classList.add('android');
+
 const game = import('./main.js'); // start downloading now; main.js takes over when it runs
 $('next-btn').disabled = true;
 

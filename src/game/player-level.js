@@ -30,7 +30,19 @@ export function createPlayerLevel(game) {
   function paint() {
     if (!cur) return;
     chip.hidden = false;
-    chip.textContent = 'Lv ' + cur.lv;
+    // My hopae with my name over the Lv: shown only where the chip sits in
+    // the 📅 window (phones held upright, screen-layout.js; Yozi 2026-12-20
+    // "레벨에 호패랑 이름이 보여야지"); the top chip on a PC stays "Lv N".
+    if (!chip.firstChild || chip.firstChild.nodeType !== 1) {
+      chip.innerHTML = '<span class="pc-plate on"><img alt="" loading="lazy"><span></span></span><b></b>';
+    }
+    const plate = chip.firstChild, mine = hopaeOf(cur.lv), name = game.name?.() || '';
+    plate.className = 'pc-plate on' + (mine.dark ? ' dark' : '');
+    if (plate.firstChild.getAttribute('src') !== mine.src) plate.firstChild.src = mine.src;
+    plate.lastChild.textContent = name;
+    plate.lastChild.style.fontSize = hopaeFont(name) + 'cqw';
+    plate.lastChild.style.inset = mine.inset;
+    chip.lastChild.textContent = 'Lv ' + cur.lv;
     // Lv and the money read as one chip in the Lv's colour band (Yozi
     // 2026-12-20: the hopae plate behind them went back, the money needs the
     // plain chip to stay easy to read and tap).
