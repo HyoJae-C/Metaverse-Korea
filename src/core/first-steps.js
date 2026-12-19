@@ -184,6 +184,29 @@ export const FIRST = [
   step('n-swim', '나수빈', 'Na Subin', 19, 'f', 59, { at: 'F-1' }, { model: 'hoodie-orange' }, { t: 'visit', s: 'olympic-park-pool' }, did('workout', 5)),
   step('n-skynight', '옥하늘', 'Ok Haneul', 37, 'm', 60, { at: 'K-1' }, { model: 'jacket-cocoa' }, go({ zone: 'K-1' }, { night: true }, 'night'), did('dal')),
   step('n-finale', '윤가람', 'Yun Garam', 27, 'f', 60, { at: 'A-1' }, { model: 'jacket-cocoa' }, did('checkin'), { t: 'highfive', n: 5 }, { t: 'talk', n: 20 }, go({ zone: 'A-1' }, { night: true }, 'night')),
+  // ── Levels 61 to 72: harder (Yozi 2026-12-19: "너무 쉬운 미션 말고 좀
+  // 어려운 것도"): two conditions at once, amounts that take days, and long
+  // ways on foot. Only the game's own signals; the market shopping and
+  // scores come after these (new people go at the end: a save counts
+  // people by their place in this list).
+  // 20. Two at once (Lv 61~64)
+  step('n-rainnight', '용춘자', 'Yong Chunja', 67, 'f', 61, { at: 'J-1', by: 'banpo-hangang' }, { model: 'vest-fishing' }, caught(3, { park: 'banpo-hangang', star: 2, night: true, wet: true }, 'wetnight')),
+  step('n-snowhill', '남궁혁', 'Namgung Hyeok', 46, 'm', 61, { at: 'G-2' }, { model: 'track-blue', head: 'cap-black' }, go({ store: 'namsan-deck' }, { wet: true, by: 0 }, 'wetwalk'), go({ zone: 'G-2' }, { night: true }, 'night')),
+  step('n-mangwonstar', '유채원', 'Yu Chaewon', 31, 'f', 62, { at: 'E-3', by: 'mangwon-hangang' }, { model: 'jacket-black' }, caught(10, { park: 'mangwon-hangang', star: 2, night: true }, 'parknightstar')),
+  step('n-nightwalk', '도한별', 'Do Hanbyeol', 35, 'm', 63, { at: 'A-1' }, { model: 'jacket-indigo' }, go({ store: 'ttukseom-hangang' }, { night: true, by: 0 }, 'nightwalk'), go({ store: 'info-oksu' }, { night: true, by: 0 }, 'nightwalk'), go({ zone: 'A-7' }, { night: true, by: 0 }, 'nightwalk')),
+  step('n-rainsong', '하보미', 'Ha Bomi', 22, 'f', 64, { at: 'E-1' }, { model: 'hoodie-wine' }, go({ zone: 'E-2' }, { wet: true, by: 0 }, 'wetwalk'), did('sing', 3)),
+  // 21. Days of it (Lv 65~68)
+  step('n-courier', '석두만', 'Seok Duman', 52, 'm', 65, { at: 'A-6' }, { model: 'jacket-black', head: 'cap-black' }, did('delivery', 50)),
+  step('n-rinkpro', '권세라', 'Gwon Sera', 24, 'f', 66, { at: 'K-1', by: 'mokdong-ice-rink' }, { model: 'knit-cream' }, did('skate', 100)),
+  step('n-bigfarm', '육만석', 'Yuk Manseok', 72, 'm', 66, { at: 'C-1', near: 'farm' }, { model: 'vest-padded', head: 'cap-black' }, did('plant', 20), did('water', 60), did('harvest', 60)),
+  step('n-wordlord', '연지수', 'Yeon Jisu', 50, 'f', 67, { at: 'D-1' }, { model: 'cardigan-brown', face: 'glasses-gold' }, did('word', 150)),
+  step('n-hundred', '어상팔', 'Eo Sangpal', 69, 'm', 68, { at: 'A-7', by: 'ttukseom-hangang' }, { model: 'vest-fishing', face: 'glasses' }, { t: 'fish', n: 80 }, did('sell', 20)),
+  // 22. End to end (Lv 69~72)
+  step('n-airport', '공한결', 'Gong Hangyeol', 41, 'm', 69, { at: 'K-1' }, { model: 'suit-navy' }, { ...go({ mark: 'gimpoairport' }, { by: 0 }, 'gimpo'), r: 40 }),
+  step('n-bukhan', '봉우리', 'Bong Uri', 58, 'f', 70, { at: 'B-1' }, { model: 'track-blue', head: 'cap-black' }, go({ store: 'info-bukhansan' }, { by: 0 }, 'walk'), go({ store: 'info-bukhansan' }, { night: true }, 'night')),
+  step('n-fourgates', '문재기', 'Mun Jaegi', 63, 'm', 71, { at: 'G-3' }, { model: 'coat-charcoal', face: 'glasses' }, stamp('heunginjimun'), stamp('sungnyemun'), stamp('gyeongbokgung'), stamp('war-memorial')),
+  step('n-stampline', '길나래', 'Gil Narae', 28, 'f', 72, { at: 'J-1' }, { model: 'hoodie-orange' }, stamp('seokchon'), stamp('grand-park'), stamp('seoul-forest'), stamp('hongdae')),
+  step('n-riverstar', '한강수', 'Han Gangsu', 55, 'm', 72, { at: 'K-1', by: 'yeouido-hangang' }, { model: 'vest-fishing', head: 'cap-black' }, caught(1, { park: 'ttukseom-hangang', star: 2 }, 'parkstar'), caught(1, { park: 'mangwon-hangang', star: 2 }, 'parkstar'), caught(1, { park: 'banpo-hangang', star: 2 }, 'parkstar'), caught(1, { park: 'jamwon-hangang', star: 2 }, 'parkstar'), caught(1, { park: 'yeouido-hangang', star: 2 }, 'parkstar')),
 ];
 
 // Back with one more ask (「다시 만나면」): someone of the line above, once you

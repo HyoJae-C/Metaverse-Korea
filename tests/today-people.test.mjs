@@ -97,7 +97,7 @@ test('every story has three favours and all its words (four languages; the rest 
     assert.ok(REAL_ZONES.includes(s.at), s.id); // (a meeting zone of the map)
     if (s.at2) assert.ok(REAL_ZONES.includes(s.at2), s.id);
     if (s.in) assert.ok(SHOPS.has(s.in), `${s.id} waits in a real shop`);
-    assert.ok(s.plain && s.lv >= 1 && s.lv <= 60, s.id);
+    assert.ok(s.plain && s.lv >= 1 && s.lv <= 80, s.id);
     if (s.by) assert.ok(SHOPS.has(s.by), `${s.id} waits by a real place`);
     for (const task of asks) {
       if (task.s) assert.ok(SHOPS.has(task.s), `${s.id} ${task.s}`);
@@ -582,4 +582,24 @@ test('Seoul Outing: two waiting "at night" in the day hold no place: the next co
   assert.equal(q.record('at:n-moon', null, null, { night: false, by: 0, wet: false }).length, 0, 'in the day: no');
   assert.deepEqual(q.record('at:n-moon', null, null, { night: true, by: 0, wet: false }).map((p) => p.story), ['n-moon'], 'at night: done');
   assert.ok(q.ready(moon.i));
+});
+
+test('Seoul Outing: two waiting "in the rain" while it is dry hold no place either (Lv 41)', () => {
+  const st = store(), day = '2026-12-19';
+  const k = FIRST.findIndex((f) => f.id === 'n-rainwalk');
+  assert.ok(FIRST[k].tasks[0].if.wet && FIRST[k + 1].tasks[0].if.wet, 'two in a row ask for rain or snow');
+  st.setItem('mk.people', JSON.stringify({ v: 2, fv: 2, seed: 'wet', day, round: 0, q: [], on: 1, f: k + 2, open: [
+    { id: FIRST[k].id, r: 0, z: 'B-1', off: [0, 0], st: 1, a: 0, n: 0 },
+    { id: FIRST[k + 1].id, r: 0, z: 'K-1', off: [0, 0], st: 1, a: 0, n: 0 },
+  ], due: [], paid: { day, n: 0 } }));
+  const q = new TodayPeople(wallet(), ZONES.concat(['A-5', 'A-6', 'B-1', 'K-1']), () => day, st);
+  let wet = true;
+  q.night = () => false;
+  q.wet = () => wet;
+  const firsts = () => q.people.filter((p) => p.first).length;
+  q.tick();
+  assert.equal(firsts(), 2, 'in the rain they are what there is to do');
+  wet = false;
+  q.tick();
+  assert.equal(firsts(), FIRST_OPEN + 2, 'dry: the next two come in');
 });

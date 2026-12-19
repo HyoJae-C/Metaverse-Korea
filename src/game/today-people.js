@@ -96,6 +96,7 @@ export async function createTodayPeople(game) {
   const quest = new TodayPeople(game.wallet, game.zones.items.map((z) => z.zone.id), game.today, undefined, farOf);
   quest.level = () => game.level?.() ?? null; // (Seoul Outing's "from Lv N": null while the server has no levels)
   quest.night = () => !!game.night?.(); // (a favour "at night" doesn't hold its place in the day)
+  quest.wet = () => !!game.wet?.(); // (nor one "in the rain" while it is dry)
   let tickAt = 0;
   const npcs = new Map(); // person index -> npc (built when you come near)
   let builtDay = null;
@@ -760,6 +761,10 @@ export async function createTodayPeople(game) {
       const h = el('li', 'people-head first');
       const bar = el('span', 'people-bar'); bar.append(el('i')); bar.firstChild.style.width = `${Math.round((firstN[0] / firstN[1]) * 100)}%`;
       h.append(el('span', 'people-ribbon', `🌱 ${t('people.first.title')}`), bar, el('span', 'people-of', `${firstN[0]}/${firstN[1]}`));
+      rows.push(h);
+    } else if (firstN[0] >= firstN[1]) { // (everyone met: say the story goes on, not nothing)
+      const h = el('li', 'people-head first');
+      h.append(el('span', 'people-ribbon', `🌱 ${t('people.first.title')}`), el('span', 'people-of', t('people.first.soon')));
       rows.push(h);
     }
     people.forEach((p, k) => {
