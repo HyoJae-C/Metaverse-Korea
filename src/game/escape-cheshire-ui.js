@@ -122,7 +122,7 @@ export function createUi(api) {
   const tools = { api, T, B, D, has, done, clue, sfx, say, caption, look, turn, view, dist, button, row, hint, el, live, turning: () => turning, put: (...a) => put(...a), byTable: (...a) => byTable(...a) };
   const court = courtPlay(tools), garden = gardenPlay({ ...tools, eat: court.eat, next: court.enter.field });
   const toWay = () => { const L = api.layout(); turn(true, L.wayIn.x, L.wayIn.z, Math.PI, { pass: true, then: () => caption('ui.passage', 4600, true) }); };
-  const toTable = () => { const L = api.layout(); turn(true, L.cameOut.x + 3.2, L.cameOut.z - 1.4, Math.PI, { pass: true, then: () => setTimeout(() => caption('next.1', 6000, true), 500) }); };
+  const toTable = () => { const L = api.layout(); turn(true, L.cameOut.x, L.cameOut.z, Math.PI, { pass: true, then: () => setTimeout(() => caption('next.1', 6000, true), 500) }); };
 
   // --- the chair ----------------------------------------------------------------------
   const byTable = (q, [x1, x2, z1, z2]) => Math.hypot(Math.max(x1 - q.x, 0, q.x - x2), Math.max(z1 - q.z, 0, q.z - z2)) < 1.3; // (any side of it will do)

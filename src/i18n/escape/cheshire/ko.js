@@ -21,7 +21,7 @@ export default {
   "escape.cheshire.reveal.1": "문을 민 채로 찻잔을 문턱에 놓는다. 찻물을 마셔 작아진 뒤 문으로 들어간다.",
   "escape.cheshire.reveal.2": "다식을 먹고 커져서, 선반의 놋양푼을 빈 채로 쟁반 끝에 올린다. 찻물을 마시고 작아져 낮은 쪽으로 쟁반에 올라, 가운데에서 끈을 당기고, 기울면 반대쪽으로 내려간다.",
   "escape.cheshire.next.0": "찬장 안이 보인다. 찻잔들 뒤에 작은 문이 있고, 웃음이 그 문을 물고 있다.",
-  "escape.cheshire.next.1": "문이 열린 곳은 넓은 마루, 아니, 기다란 식탁 위다. 작아진 나에게는 찻잔이 집채만 하다.",
+  "escape.cheshire.next.1": "문을 나서니 다른 찬장의 선반이다. 그 앞에 기다란 식탁이 이어져 있다. 작아진 나에게는 찻잔이 집채만 하다.",
   "escape.cheshire.ui.passage": "문 뒤는 찬장 속 좁은 통로다. 저 끝에서 불빛이 새고, 찻잔 부딪는 소리가 난다.",
   "escape.cheshire.next.2": "건넜다.",
   "escape.cheshire.item.bowl": "들고 있는 그릇",

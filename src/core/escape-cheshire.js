@@ -32,7 +32,7 @@ const CX = -2.2, SHELF_Y = 1.5; // the cabinet's middle, and its shelf
 export const CHESHIRE_LAYOUT = {
   ...GARDEN_LAYOUT, ...COURT_LAYOUT,
   walls: [56],
-  zones: { hall: [-6, 6, 56, 66], tea: [-6, 6, 43, 56], shelf: [-9, 9, 14, 40], way: [-2.2, 2.2, 0.5, 13.5], party: [-6, 6, -12, 0], table: [-9, 9, -66, -15], ...GARDEN_LAYOUT.zones, ...COURT_LAYOUT.zones },
+  zones: { hall: [-6, 6, 56, 66], tea: [-6, 6, 43, 56], shelf: [-9, 9, 14, 40], way: [-2.2, 2.2, 0.5, 13.5], party: [-6, 6, -12, 0], table: [-9, 9, -66, -12.5], ...GARDEN_LAYOUT.zones, ...COURT_LAYOUT.zones },
   desk: { x: 4.2, z: 61 },
   out: { x: 0, z: 58.5 },
   in: { x: 0.6, z: 53.6 },
@@ -40,7 +40,7 @@ export const CHESHIRE_LAYOUT = {
   tableAt: [1.55, 3.85, 48.6, 49.8], slotIn: { x: 1.28, z: 49.2 }, // its place at the table
   shelfIn: { x: -4, z: 21.6 }, door: { x: 4.5, z: 19.6 }, shelfTea: { x: -6.2, z: 20.8 },
   wayIn: { x: 0, z: 11.6 }, wayOut: { x: 0, z: 1.3 }, // inside the cabinet, from the little door to the table
-  partyIn: { x: -1.6, z: -3.9 }, tableIn: { x: 0.6, z: TZ + 17.6 }, cameOut: { x: -4.3, z: TZ + 19.6 }, tableTea: { x: 3.9, z: TZ + 11 },
+  partyIn: { x: -1.6, z: -3.9 }, tableIn: { x: 0.6, z: TZ + 17.6 }, cameOut: { x: 0, z: TZ + 22.9 }, tableTea: { x: 3.9, z: TZ + 11 },
   cord: { x: 0, z: TZ }, bowl: { x: 6 / SCALE, z: RZ + 2.9 / SCALE }, realCord: { x: 0, z: RZ + 0.3 }, realTea: { x: -11 / SCALE, z: RZ + 3.9 / SCALE },
   hatter: { x: 11 / SCALE, z: RZ - 9.2 / SCALE }, hare: { x: -6 / SCALE, z: RZ - 9.6 / SCALE }, mouse: { x: 4.7, z: TZ + 6.9 },
   into: { x: 0.4, z: TZ - 17.2 }, // before the small painted screen, at the table's far end
@@ -410,6 +410,26 @@ function paintedLeaf(i, w, h) {
   return new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: painting }));
 }
 
+// The cabinet that stands against the table's first end, its shelf level with the table's top: the
+// little door in its back is the one a small body comes out by. (Same metres as the long table.)
+function endCabinet(root, floorY, behind) {
+  const b = new Batch(), X1 = -21.05, X0 = -24.4, xm = (X0 + X1) / 2, w = X1 - X0;
+  b.box(w, -floorY, 10, xm, floorY / 2, 0, C.wood); b.box(0.06, 0.5, 10.2, X1 + 0.02, -0.3, 0, C.woodDark);
+  for (const z of [-2.45, 2.45]) { b.box(0.08, -floorY - 1.4, 4.4, X1 + 0.03, floorY / 2 - 0.2, z, C.woodLight); }
+  for (let i = -1; i <= 1; i++) b.box(w, 0.012, 0.05, xm, 0.004, i * 2.4, C.woodDark);
+  for (const s of [-1, 1]) b.box(w, 6, 0.4, xm, 3, s * 5, C.woodDark);
+  b.box(w + 0.3, 0.4, 10.8, xm, 6.1, 0, C.woodDark);
+  // Its back, seen from the front only, so that it never stands between the camera and me.
+  const face = (wide, high, z, y, c, d) => b.add(new THREE.PlaneGeometry(wide, high).rotateY(Math.PI / 2), c, X0 + d, y, z);
+  face(10, 6, 0, 3, C.woodLight, 0.01); face(2.2, 2.75, 0, 1.37, C.woodDark, 0.03); face(1.7, 2.5, 0, 1.25, C.black, 0.05);
+  face(1.6, 2.4, -2, 1.2, C.green, 0.07); for (const y of [0.65, 1.75]) face(1.2, 0.8, -2, y, '#6f9466', 0.09); b.add(new THREE.CircleGeometry(0.11, 16).rotateY(Math.PI / 2), C.brass, X0 + 0.12, 1.2, -2.65);
+  // A cup and a tin, either side of the door.
+  b.add(new THREE.CylinderGeometry(0.75, 0.5, 1.2, 24, 1, true), C.celadon, X0 + 0.9, 0.6, -3.5); b.add(new THREE.TorusGeometry(0.75, 0.05, 8, 26).rotateX(Math.PI / 2), C.celadonDark, X0 + 0.9, 1.2, -3.5); b.add(new THREE.CylinderGeometry(0.68, 0.68, 0.02, 22), C.woodDark, X0 + 0.9, 1.0, -3.5);
+  b.add(new THREE.CylinderGeometry(0.7, 0.7, 2.3, 24), C.navy, X0 + 0.9, 1.15, 3.2); b.add(new THREE.CylinderGeometry(0.75, 0.75, 0.4, 24), C.brass, X0 + 0.9, 2.4, 3.2);
+  if (behind) b.box(0.3, 6.2 - floorY, 10.4, X0 - 0.16, (6.2 + floorY) / 2, 0, C.woodDark);
+  b.flush(root);
+}
+
 // --- The long table, once for each size of body ------------------------------------
 // In the small body's metres: x along the way, the tables' tops at y 0.
 function longTable(root, floorY) {
@@ -722,12 +742,13 @@ export function buildEscapeCheshire(store, ROOM, EXIT) {
   small.position.set(0, RY, RZ); small.scale.setScalar(1 / SCALE);
   party.add(small);
   const tableR = longTable(small, -RY * SCALE);
+  endCabinet(small, -RY * SCALE, true);
   {
     const b = new Batch();
     room(b, -12, 0);
     for (const x of [-4.4, 0, 4.4]) lattice(b, x, 1.75, -11.9, 1.7, 1.5, 0, '#31466e', 4, 4);
     for (const s of [-1, 1]) block(s * (13 / SCALE), RZ, TRAY.table / SCALE, TRAY.depth / SCALE);
-    block(0, RZ, (TRAY.gap * 2) / SCALE, 0.5);
+    block(0, RZ, (TRAY.gap * 2) / SCALE, 0.5); block(-22.8 / SCALE, RZ, 3.7 / SCALE, 10.6 / SCALE);
     // The rack of bowls on the west wall, the basin for what is poured away.
     b.box(0.5, 0.9, 2.2, -5.72, 0.45, -5, C.wood); b.box(0.56, 0.05, 2.3, -5.7, 0.92, -5, C.woodDark); b.box(0.06, 0.7, 2.2, -5.95, 1.3, -5, C.woodDark); block(-5.72, -5, 0.6, 2.2);
     b.add(new THREE.CylinderGeometry(0.36, 0.28, 0.34, 24, 1, true), C.navy, 3.6, 0.5, -2.2); b.add(new THREE.CylinderGeometry(0.33, 0.33, 0.02, 24), '#3c4f63', 3.6, 0.6, -2.2); b.box(0.6, 0.34, 0.6, 3.6, 0.17, -2.2, C.woodDark); block(3.6, -2.2, 0.75, 0.75);
@@ -747,6 +768,7 @@ export function buildEscapeCheshire(store, ROOM, EXIT) {
   big.position.set(0, 0, TZ); big.rotation.y = Math.PI / 2; // (its x runs to -z, away from where I start)
   table.add(big);
   const tableS = longTable(big, -RY * SCALE);
+  endCabinet(big, -RY * SCALE);
   {
     const b = new Batch();
     b.add(new THREE.PlaneGeometry(120, 120).rotateX(-Math.PI / 2), '#3d2a1e', 0, -RY * SCALE, TZ);
@@ -759,20 +781,13 @@ export function buildEscapeCheshire(store, ROOM, EXIT) {
     b.flush(table);
     const len = (TRAY.gap + TRAY.table) * 2, gx = TRAY.width + 0.05, side = TRAY.depth / 2 - gx;
     for (const s of [-1, 1]) {
-      block(s * (TRAY.depth / 2 + 0.2), TZ, 0.6, len + 1); block(0, TZ + s * (len / 2 + 0.2), TRAY.depth, 0.6);
+      block(s * (TRAY.depth / 2 + 0.2), TZ, 0.6, len + 1); if (s < 0) block(0, TZ - len / 2 - 0.2, TRAY.depth, 0.6);
       block(s * (gx + side / 2), TZ, side, TRAY.gap * 2 - 0.5); // (the gap, either side of the tray)
     }
     block(2.9, TZ - 8.9, 1.6, 1.6); block(-4.1, TZ - 15.5, 1.6, 1.6); block(2.4, TZ - 19, 1, 6); block(-2.6, TZ - 19, 1, 1); // the post, the lamp, the screen
     block(L.mouse.x, L.mouse.z, 1.9, 1.9);
-    // The door I came by, the other side of the cabinet's: it stands on the table by itself.
-    const way = new THREE.Group(), w = new Batch();
-    for (const s of [-1, 1]) w.box(0.18, 2.6, 0.26, s * 0.92, 1.3, 0, C.woodDark); w.box(2.2, 0.2, 0.34, 0, 2.66, 0, C.woodDark); w.box(2.1, 0.06, 0.4, 0, 0.03, 0, C.woodDark);
-    w.box(1.66, 2.5, 0.04, 0, 1.3, -0.08, C.black);
-    const hinge = new THREE.Group(), q = new Batch();
-    q.box(1.6, 2.4, 0.12, 0.8, 1.2, 0, C.green); for (const y of [0.65, 1.75]) q.box(1.2, 0.8, 0.14, 0.8, y, 0, '#6f9466'); q.add(new THREE.SphereGeometry(0.1, 12, 8), C.brass, 1.4, 1.2, 0.12);
-    q.flush(hinge); hinge.position.set(-0.82, 0, 0.12); hinge.rotation.y = -2.7;
-    w.flush(way); way.add(hinge); way.position.set(L.cameOut.x, 0, L.cameOut.z); way.rotation.y = 1.5; table.add(way);
-    block(L.cameOut.x, L.cameOut.z, 1.5, 1.5);
+    // The cabinet's shelf at this end: open to the table, closed at its sides and its back.
+    for (const s of [-1, 1]) { block(s * 5.5, TZ + 21.2, 1.6, 0.6); block(s * 5, TZ + 22.8, 0.5, 3.8); block(s * 3.2, TZ + 23.5, 1.5, 1.5); } block(0, TZ + 24.7, 10.4, 0.5);
     block(4.2, TZ + 11.9, 2, 2); block(4.4, TZ + 9.7, 1.1, 1.1); // the plate, the tea
   }
 
