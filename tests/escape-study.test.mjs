@@ -288,6 +288,47 @@ test('the hut\'s inside is covered from the pages and closed in from inside (it 
   }
 });
 
+test('no wall reaches outside its own place, and every way that opens can be walked through (the hut could not be reached)', async () => {
+  const { built, STUDY_LAYOUT: L, ZONES } = await buildStudy();
+  const { CollisionMap } = await import('../src/core/collision.js');
+  // Each collider lies inside one place (a fence sits on its edge).
+  for (const c of built.colliders) {
+    const xs = c.p.map((q) => q[0]), zs = c.p.map((q) => q[1]), b = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)];
+    assert.ok(Object.values(ZONES).some(([x1, x2, z1, z2]) => b[0] >= x1 - 0.5 && b[1] <= x2 + 0.5 && b[2] >= z1 - 0.5 && b[3] <= z2 + 0.5), 'a wall outside every place: ' + b.map((v) => v.toFixed(1)).join(' '));
+  }
+  // With the game's own colliders, switched as the game switches them, and the player's own width.
+  const map = new CollisionMap(built.colliders), R = 0.35, step = 0.1;
+  const reach = (from, to) => {
+    const k = (i, j) => i + ',' + j, at = (v) => Math.round(v / step), seen = new Set([k(at(from.x), at(from.z))]), todo = [[at(from.x), at(from.z)]], goal = k(at(to.x), at(to.z));
+    assert.ok(!map.blocked(from.x, from.z, R), 'a free place to start');
+    while (todo.length) {
+      const [i, j] = todo.pop();
+      if (k(i, j) === goal) return true;
+      for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (!seen.has(k(i + di, j + dj)) && !map.blocked((i + di) * step, (j + dj) * step, R)) { seen.add(k(i + di, j + dj)); todo.push([i + di, j + dj]); }
+    }
+    return false;
+  };
+  const shut = { open: false, bookcase: false, plate: false, studio: false, bridge: false, lit: false, pages: ['dawn', 'noon', 'dusk', 'night'] };
+  const ways = [
+    ['the desk to the study', { open: true }, { x: 0, z: 21.6 }, { x: 0, z: 10 }],
+    ['the study to the reading room', { open: true, bookcase: true }, { x: 0, z: 10 }, L.worlds.study],
+    ['the study to the room behind the fire', { open: true, plate: true }, { x: 0, z: 10 }, { x: -8.5, z: 7.5 }],
+    ['the alley to the photo studio', { studio: true }, L.worlds.album, L.worlds.studio],
+    ['the picture book\'s edge to the hut', { bridge: true, lit: true }, L.worlds.tale, L.worlds.hut],
+  ];
+  for (const [name, on, from, to] of ways) {
+    built.escape.set(shut); built.tick(0.1, from);
+    assert.equal(reach(from, to), false, name + ': shut until it is opened');
+    built.escape.set({ ...shut, ...on }); built.tick(0.1, from);
+    assert.equal(reach(from, to), true, name + ': walked through once open');
+  }
+  // In every order of the pages, the whole of every page can be walked (but for the stream).
+  for (const pages of [['night', 'dusk', 'noon', 'dawn'], ['dusk', 'night', 'dawn', 'noon'], ['noon', 'dawn', 'night', 'dusk']]) {
+    built.escape.set({ ...shut, pages, bridge: true }); built.tick(0.1, L.worlds.tale);
+    assert.equal(reach(L.worlds.tale, { x: 28, z: -16 }), true, 'to the last page\'s far end, pages ' + pages.join());
+  }
+});
+
 test('every thing can be walked to, and no walk leaves its place', async () => {
   const { built, STUDY_LAYOUT: L, ZONES } = await buildStudy();
   const { CollisionMap } = await import('../src/core/collision.js');

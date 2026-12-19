@@ -169,7 +169,11 @@ export function buildEscapeStudy(store, ROOM, EXIT) {
     const run = (side) => {
       const along = side === 'n' || side === 's', a0 = along ? x1 : z1, a1 = along ? x2 : z2, at = side === 'n' ? z1 : side === 's' ? z2 : side === 'w' ? x1 : x2;
       let from = a0;
-      for (const [, g0, g1, off] of [...gaps.filter((g) => g[0] === side).sort((p, q) => p[1] - q[1]), [side, a1, a1]]) {
+      // (a gap is kept inside its own side: one written [n, 0, 0] once set the wall's start back to x = 0, and the
+      // sea's north wall ran 65 m west, unseen, across the picture book's last page: nobody could walk to the hut,
+      // Yozi 2026-12-20)
+      for (const [, q0, q1, off] of [...gaps.filter((g) => g[0] === side).sort((p, q) => p[1] - q[1]), [side, a1, a1]]) {
+        const g0 = Math.min(a1, Math.max(from, q0)), g1 = Math.min(a1, Math.max(g0, q1));
         if (g0 > from) { const mid = (from + g0) / 2, len = g0 - from; if (along) block(mid, at, len, 0.3); else block(at, mid, 0.3, len); }
         if (off && g1 > g0) { const mid = (g0 + g1) / 2, len = g1 - g0; if (along) block(mid, at, len, 0.3, off); else block(at, mid, 0.3, len, off); }
         from = g1;
@@ -811,7 +815,7 @@ export function buildEscapeStudy(store, ROOM, EXIT) {
   b.add(new THREE.PlaneGeometry(22, 9).rotateX(-Math.PI / 2), '#e6d3a0', SX, 0, 6.5);
   b.add(new THREE.PlaneGeometry(22, 15).rotateX(-Math.PI / 2), '#b9a878', SX, -0.7, -5);
   b.box(22, 0.7, 0.2, SX, -0.35, 2.05, '#cdb98a', { rx: 0.6 });
-  fence(ZONES.sea, [['n', 0, 0]]);
+  fence(ZONES.sea);
   block(SX, -5.2, 20, 14.2); // the sea: I do not walk into it (the boat takes me)
   const sea = new THREE.Mesh(new THREE.PlaneGeometry(22, 16), new THREE.MeshLambertMaterial({ color: '#2f7fb5', transparent: true, opacity: 0.78 }));
   sea.rotation.x = -Math.PI / 2; sea.position.set(SX, 0, -4.5);
