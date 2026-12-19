@@ -907,7 +907,6 @@ export async function createTodayPeople(game) {
       const people = quest.people;
       if (game.mode() === 'street') checkArrivals(p);
       if (performance.now() > tickAt) { tickAt = performance.now() + 10000; quest.tick(); }
-      if (performance.now() > watchAt) { watchAt = performance.now() + 3000; watch(p); }
       // (a first step finished lets the next one in at the end of the list: nobody else moves, and the goodbye stays up)
       if (builtDay !== people.day) { if (!builtDay || !people.day.startsWith(builtDay + ',')) { clearNpcs(); hideTalk(); } builtDay = people.day; }
       for (const person of people) {
@@ -945,10 +944,12 @@ export async function createTodayPeople(game) {
         n.ch.animate(dt, speed);
         placeLabels(n, camera, w, h);
       }
+      if (performance.now() > watchAt) { watchAt = performance.now() + 3000; watch(p); } // (after everyone near is drawn)
     },
     // Inside a shop: only someone who came in with you is drawn. They keep
     // a step behind you, or sit at a table while they eat.
     inside(storeId, p, dt, camera, w, h) {
+      wasNear = new Set(); watchAt = performance.now() + 3000; // (back out on the street: look again once they are drawn)
       // (someone of the story line who stands in this shop: by the door, where you came in)
       for (const person of quest.people) {
         if (homeOf(person) !== storeId || quest.going(person.i)) continue;
@@ -975,7 +976,7 @@ export async function createTodayPeople(game) {
       }
     },
     // Off the street (the map up, a room nobody came into): nobody is drawn.
-    hide() { for (const n of npcs.values()) { n.ch.root.visible = false; if (n.pet) n.pet.root.visible = false; n.tag.style.display = 'none'; if (n.bubble) n.bubble.style.display = 'none'; } },
+    hide() { wasNear = new Set(); watchAt = performance.now() + 3000; for (const n of npcs.values()) { n.ch.root.visible = false; if (n.pet) n.pet.root.visible = false; n.tag.style.display = 'none'; if (n.bubble) n.bubble.style.display = 'none'; } },
     nearest(x, z) {
       // (The animal beside them, until you have patted it.)
       for (const n of npcs.values()) {
