@@ -393,6 +393,22 @@ body.on-ride .nametag, body.on-ride .bubble { display: none !important; }
 .note-ico { width: 1em; height: 1em; display: inline-block; vertical-align: -0.15em; }
 .tool span .note-ico { width: 26px; height: 26px; display: block; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .18)); }
 .tool small { font-size: 10px; font-weight: 800; color: var(--ink-soft); }
+/* Drawn icons (public/assets/icons/, Yozi 2026-12-20) instead of emoji for
+   the tool buttons and the top chips; each is 72 px, shown at 20–28 px. */
+.ico { display: inline-block; width: 1.2em; height: 1.2em; vertical-align: -0.25em; background: center / contain no-repeat; }
+.tool span.ico, .tool#drink-btn.cup span { display: block; width: 28px; height: 28px; font-size: 0; background-position: center; background-size: contain; background-repeat: no-repeat; }
+.ico-ride { background-image: url("/assets/icons/ride.webp"); }
+.ico-chat { background-image: url("/assets/icons/chat.webp"); }
+.ico-bag { background-image: url("/assets/icons/bag.webp"); }
+.ico-notes { background-image: url("/assets/icons/notes.webp"); }
+.ico-map { background-image: url("/assets/icons/map.webp"); }
+.ico-umbrella { background-image: url("/assets/icons/umbrella.webp"); }
+.ico-stow { background-image: url("/assets/icons/stow.webp"); }
+.ico-cart { background-image: url("/assets/icons/cart.webp"); }
+.ico-daily { background-image: url("/assets/icons/daily.webp"); }
+.ico-settings { background-image: url("/assets/icons/settings.webp"); }
+.ico-eye { background-image: url("/assets/icons/eye.webp"); }
+.tool#drink-btn.cup span { background-image: url("/assets/icons/drink.webp"); }
 .tool[aria-pressed='true'] { background: var(--mint); }
 .badge {
   position: absolute; top: -4px; right: -4px; min-width: 20px; height: 20px; padding: 0 5px;
@@ -2495,6 +2511,7 @@ html:is(:lang(ja), :lang(zh)) :is(h1, h2, .wallet-title, .primary, .daily-sub st
   .tools .tool + .tool { border-left: 1px solid #efe3d1; }
   .tools .tool span { font-size: 20px; }
   .tools .tool span .note-ico { width: 22px; height: 22px; }
+  .tools .tool span.ico, .tools .tool#drink-btn.cup span { width: 24px; height: 24px; }
   .tools .tool small { font-size: 10.5px; line-height: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
   .tools .tool[aria-pressed='true'] { background: var(--mint); }
   .tools .badge { top: 2px; right: calc(50% - 24px); }

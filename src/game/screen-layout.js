@@ -38,7 +38,7 @@ export function createScreenLayout(game) {
   const eye = document.createElement('button');
   eye.type = 'button';
   eye.className = 'ui-eye';
-  eye.textContent = '👁️';
+  eye.innerHTML = '<i class="ico ico-eye" aria-hidden="true"></i>';
   game.hud.append(eye);
   let hidden = false;
   const setHidden = (on, say) => {
