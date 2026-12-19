@@ -293,8 +293,8 @@ export function createUi(api) {
     const y0 = Math.atan2(Math.sin(c.yaw), Math.cos(c.yaw)), p0 = c.pitch, t0 = performance.now();
     const go = setInterval(() => { const u = Math.min(1, (performance.now() - t0) / ms), e = u * u * (3 - 2 * u); if (B() !== b || b.zone !== 'table') { clearInterval(go); return; } c.yaw = y0 + (yaw - y0) * e; c.pitch = p0 + (pitch - p0) * e; if (u >= 1) clearInterval(go); }, 16);
   }
-  function climbDown(b) { sfx('tock'); swing(2.5, 0.2); b.ladder('down', { step: () => sfx('tock'), done: () => { swing(0, 0.04, 900); caption('ui.floor', 4600, true); } }); }
-  function climbUp(b) { sfx('tock'); swing(0.62, 0.1); b.ladder('up', { step: () => sfx('tock'), done: () => swing(0, 0.17) }); }
+  function climbDown(b) { b.follow(me()); sfx('tock'); swing(2.5, 0.2); b.ladder('down', { step: () => sfx('tock'), done: () => { swing(0, 0.04, 900); caption('ui.floor', 4600, true); } }); }
+  function climbUp(b) { b.follow(me()); sfx('tock'); swing(0.62, 0.1); b.ladder('up', { step: () => sfx('tock'), done: () => swing(0, 0.17) }); }
   const onTop = () => api.atMe().z < api.layout().cord.z + 20.6; // (on the table; not on the cabinet's shelf, nor on the floor between)
   function tableAction(p, b, L) {
     if (b.busy || b.S.rung) return null;
@@ -383,7 +383,8 @@ export function createUi(api) {
         if (r?.state !== 'clear' && sceneRun) { sceneRun = null; draft = null; b.reset(); }
         return;
       }
-      if (sceneRun !== r.id || b.sceneOf !== r.id) { sceneRun = b.sceneOf = r.id; b.reset(); b.follow(me()); }
+      if (sceneRun !== r.id || b.sceneOf !== r.id) { sceneRun = b.sceneOf = r.id; b.reset(); }
+      b.follow(me()); // (every time: the team's hanbok is put on after the first look, and that makes me a new body; the old one stays at the door)
       const c = r.clue || {}, d = D(), S = b.S;
       Object.assign(S, { out: !!c.tidy, prop: !!c.prop });
       if (!alone()) mates(b, c, d);
