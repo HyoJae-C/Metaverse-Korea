@@ -38,7 +38,7 @@ const K = {
 };
 
 export function buildCourt({ places, block, tools }) {
-  const { makeCat, makeSmile, makeBowl, runCat, stoneWall, far, pine, lattice } = tools;
+  const { makeCat, makeSmile, makeBowl, runCat, stoneWall, far, pine, lattice, cameBy } = tools;
   const L = COURT_LAYOUT, lam = (color, o) => new THREE.MeshLambertMaterial({ color, ...o }), flat = (color, o) => new THREE.MeshBasicMaterial({ color, ...o });
   const mesh = (geo, mat, x, y, z, to, r) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); if (r) m.rotation.set(...r); to.add(m); return m; };
   const ball = new THREE.SphereGeometry(1, 16, 12), orb = (mat, x, y, z, s, to) => { const m = mesh(ball, mat, x, y, z, to); m.scale.set(...(Array.isArray(s) ? s : [s, s, s])); return m; };
@@ -83,7 +83,7 @@ export function buildCourt({ places, block, tools }) {
   {
     const b = new Batch(), z2 = -178.4;
     b.box(18, 0.1, 22, 0, -0.05, -188, K.grass); b.box(70, 0.1, 70, 0, -0.16, -188, K.grass2); b.box(2.4, 0.02, 5, 0, 0.004, -181, K.sand);
-    walls(b, 9, -197, z2); for (const s of [-1, 1]) { stoneWall(b, s < 0 ? -9 : 1.3, s < 0 ? -1.3 : 9, -197, 1.9); block(s * 5.2, -197, 7.8, 0.7); } block(0, -197.3, 2.8, 0.5);
+    walls(b, 9, -197, z2); cameBy(b, 0, z2 + 3, K.lit, K.red, 0.5, 0.5); for (const s of [-1, 1]) { stoneWall(b, s < 0 ? -9 : 1.3, s < 0 ? -1.3 : 9, -197, 1.9); block(s * 5.2, -197, 7.8, 0.7); } block(0, -197.3, 2.8, 0.5);
     far(b, -188, 26); pine(b, -10.5, -193, 5); pine(b, 10.6, -186, 4.6);
     // The board: beaten earth, cells in chalk, and a low rope round it.
     const z0 = cellAt([0, 0]).z - CELL / 2, w = BOARD.w * CELL, d = BOARD.h * CELL;
@@ -171,7 +171,7 @@ export function buildCourt({ places, block, tools }) {
   {
     const b = new Batch();
     b.box(16, 0.1, 19, 0, -0.05, -214.5, '#b9a27c'); b.box(60, 0.1, 60, 0, -0.16, -214, '#54683f');
-    walls(b, 8, -221, -205.4); for (const [x1, x2] of [[-8, -3.4], [3.4, 4.7], [6.9, 8]]) { stoneWall(b, x1, x2, -221, 1.9); } block(0, -221.2, 16, 0.8);
+    walls(b, 8, -221, -205.4); cameBy(b, 0, -202.4, '#f2c48d', K.red); for (const [x1, x2] of [[-8, -3.4], [3.4, 4.7], [6.9, 8]]) { stoneWall(b, x1, x2, -221, 1.9); } block(0, -221.2, 16, 0.8);
     far(b, -214, 22, false); b.add(new THREE.CircleGeometry(1.3, 30), '#fdf3c8', -6, 8.6, -236, { basic: true });
     // The paper wall: one great sheet in a frame, lit from before.
     b.box(6.5, 3.5, 0.06, 0, 1.85, PAPER_Z, K.lit, { basic: true }); for (const s of [-1, 1]) b.box(0.2, 3.9, 0.24, s * 3.35, 1.95, PAPER_Z, K.dark); b.box(6.9, 0.2, 0.26, 0, 3.7, PAPER_Z, K.dark); b.box(6.9, 0.2, 0.26, 0, 0.1, PAPER_Z, K.dark);
@@ -221,7 +221,7 @@ export function buildCourt({ places, block, tools }) {
   {
     const b = new Batch();
     b.box(18, 0.1, 20, 0, -0.05, -240, '#c9bda2'); b.box(70, 0.1, 70, 0, -0.18, -240, K.grass2);
-    walls(b, 9, -249.6, -230.4);
+    walls(b, 9, -249.6, -230.4); cameBy(b, 0, -227.4, '#4a4468', K.red);
     b.box(17.4, 0.04, 8.2, 0, 0.02, -245.4, K.water); block(0, -241.4, 5, 0.3); block(4.2, -246, 9, 8.4); block(-1.7, -246, 3, 8.4); block(-8.2, -246, 2, 8.4); // (the water is not walked on; the path to the gate is, on the left)
     b.add(new THREE.CylinderGeometry(2.75, 2.9, 0.12, 40), K.stone, POND.x, 0.0, POND.z); b.add(new THREE.CylinderGeometry(2.5, 2.5, 0.02, 40), '#cfc3aa', POND.x, 0.06, POND.z);
     b.add(new THREE.CylinderGeometry(2.75, 2.95, 0.3, 40), K.stone, MATE.x, 0.06, MATE.z); b.add(new THREE.CylinderGeometry(2.5, 2.5, 0.02, 40), '#cfc3aa', MATE.x, 0.22, MATE.z);
@@ -274,7 +274,7 @@ export function buildCourt({ places, block, tools }) {
   {
     const b = new Batch(), z1 = -275, z2 = -254.4;
     for (let i = 0; i < 12; i++) for (let j = 0; j < 14; j++) b.box(1.46, 0.06, 1.46, -8.25 + i * 1.5, -0.03, -254.9 - j * 1.5, (i * 3 + j * 5) % 4 ? '#b9af9d' : '#a89d8b'); b.box(70, 0.1, 70, 0, -0.2, -264, K.grass2);
-    walls(b, 9, z1, z2); stoneWall(b, -9, 9, z1, 1.9); block(0, z1, 18, 0.7); far(b, -264, 26);
+    walls(b, 9, z1, z2); cameBy(b, 0, z2 + 3, '#b9c7d8', K.red); stoneWall(b, -9, 9, z1, 1.9); block(0, z1, 18, 0.7); far(b, -264, 26);
     // The dais, the screen of the sun, the moon and the five peaks, two seats.
     b.box(7, 0.5, 3.4, 0, 0.25, -272.6, K.deep); b.box(7.2, 0.08, 3.6, 0, 0.5, -272.6, K.gold); b.box(2.4, 0.25, 0.6, 0, 0.12, -270.7, K.stone); block(0, -272.5, 7.2, 3.7);
     b.box(6.6, 3.2, 0.1, 0, 2.2, -274.2, '#27506b'); for (const [x, h, w] of [[0, 2.3, 1.5], [-1.3, 1.8, 1.3], [1.3, 1.8, 1.3], [-2.4, 1.4, 1.1], [2.4, 1.4, 1.1]]) b.add(new THREE.ConeGeometry(w, h, 5), x ? '#3f7a5c' : '#2f6a70', x, 0.65 + h / 2, -274.1, { sz: 0.08 }); b.add(new THREE.CircleGeometry(0.34, 24), '#d8412f', 2.1, 3.2, -274.08, { basic: true }); b.add(new THREE.CircleGeometry(0.34, 24), '#f7f3e2', -2.1, 3.2, -274.08, { basic: true }); for (const s of [-1, 1]) b.box(0.14, 3.5, 0.2, s * 3.35, 2.25, -274.2, K.red); b.box(6.9, 0.16, 0.2, 0, 3.9, -274.2, K.red);

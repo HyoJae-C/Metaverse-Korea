@@ -35,7 +35,7 @@ export const CHESHIRE_LAYOUT = {
   zones: { hall: [-6, 6, 56, 66], tea: [-6, 6, 43, 56], shelf: [-9, 9, 14, 40], way: [-2.2, 2.2, 0.5, 13.5], party: [-6, 6, -12, 0], table: [-9, 9, -66, -12.5], ...GARDEN_LAYOUT.zones, ...COURT_LAYOUT.zones },
   desk: { x: 4.2, z: 61 },
   out: { x: 0, z: 58.5 },
-  in: { x: 0.6, z: 53.6 },
+  in: { x: 0.6, z: 53.6 }, woke: { x: 1.9, z: 51.5 }, // (woke: at the table, where I had laid my head)
   chair: { x: CX, z: 44.35 }, // where it stands at first: the four marks in the dust
   tableAt: [1.55, 3.85, 48.6, 49.8], slotIn: { x: 1.28, z: 49.2 }, // its place at the table
   shelfIn: { x: -4, z: 21.6 }, door: { x: 4.5, z: 19.6 }, shelfTea: { x: -6.2, z: 20.8 },

@@ -70,16 +70,17 @@ export function createUi(api) {
 
   const look = (x, z) => { const c = api.game.cam, p = me().position; if (c) c.yaw = Math.atan2(p.x - x, p.z - z); };
   // Small, or large again: I shrink (or grow), the dark closes and opens, and the same place is another size.
-  // (pass: through a door; my size stays)
+  // (pass: through a door. Where my size stays as it was, nothing of me swells or dwindles)
   function turn(small, x, z, ry, { before, then, pass } = {}) {
     if (turning) return;
     const b = api.built(), root = me(), from = root.scale.x, cam = api.game.cam, yaw = cam?.yaw || 0, far = cam?.dist, t0 = performance.now();
     // (shrinking: I dwindle as the view swings round me; growing: I swell. Then, in the other place, the view draws back from close by)
     const to = small ? from * 0.1 : from * 2.1;
+    const same = pass || !!D().small === small;
     turning = true;
     api.close();
-    sfx('ghostly');
-    const timer = setInterval(() => { if (pass) return; const u = Math.min(1, (performance.now() - t0) / 620); root.scale.setScalar(from + (to - from) * (small ? 1 - (1 - u) ** 2 : u * u)); if (cam) cam.yaw = yaw + (small ? 1 : -1) * u * u * 0.9; }, 16);
+    sfx(pass ? 'door' : 'ghostly');
+    const timer = setInterval(() => { if (same) return; const u = Math.min(1, (performance.now() - t0) / 620); root.scale.setScalar(from + (to - from) * (small ? 1 - (1 - u) ** 2 : u * u)); if (cam) cam.yaw = yaw + (small ? 1 : -1) * u * u * 0.9; }, 16);
     const iris = el('div', 'ch-iris wide');
     iris.append(el('i'));
     document.body.append(iris);
@@ -91,6 +92,7 @@ export function createUi(api) {
       turning = false;
       if (api.built() === b && api.playing()) {
         D().small = small;
+        cap?.remove(); // (words of the last place)
         before?.();
         api.game.warp(x, z, ry);
         if (cam) {
@@ -101,7 +103,7 @@ export function createUi(api) {
         }
         then?.();
       } else if (cam) cam.yaw = yaw;
-      setTimeout(() => { sfx(pass ? 'door' : small ? 'reveal' : 'pop'); iris.className = 'ch-iris open'; void iris.offsetWidth; iris.classList.add('wide'); }, 140);
+      setTimeout(() => { if (!pass) sfx(small || same ? 'reveal' : 'pop'); iris.className = 'ch-iris open'; void iris.offsetWidth; iris.classList.add('wide'); }, 140);
       setTimeout(() => iris.remove(), 1250);
     }, 1000);
   }
@@ -122,7 +124,7 @@ export function createUi(api) {
   const tools = { api, T, B, D, has, done, clue, sfx, say, caption, look, turn, view, dist, button, row, hint, el, live, turning: () => turning, put: (...a) => put(...a), byTable: (...a) => byTable(...a) };
   const court = courtPlay(tools), garden = gardenPlay({ ...tools, eat: court.eat, next: court.enter.field });
   const toWay = () => { const L = api.layout(); turn(true, L.wayIn.x, L.wayIn.z, Math.PI, { pass: true, then: () => caption('ui.passage', 4600, true) }); };
-  const toTable = () => { const L = api.layout(); turn(true, L.cameOut.x, L.cameOut.z, Math.PI, { pass: true, then: () => setTimeout(() => caption('next.1', 6000, true), 500) }); };
+  const toTable = () => { const L = api.layout(); turn(true, L.cameOut.x, L.cameOut.z, Math.PI, { pass: true, then: () => { D().read = Date.now() + 2800; caption('next.1', 6000, true); } }); };
 
   // --- the chair ----------------------------------------------------------------------
   const byTable = (q, [x1, x2, z1, z2]) => Math.hypot(Math.max(x1 - q.x, 0, q.x - x2), Math.max(z1 - q.z, 0, q.z - z2)) < 1.3; // (any side of it will do)
@@ -383,7 +385,8 @@ export function createUi(api) {
       if (b.zone !== 'tea' || api.viewing() !== 'shelf') { if (S.door === 'wide' && !held) S.door = 'ajar'; } // (walked away: the hand is off the door)
       if (b.zone === 'way' && !turning && dist(api.atMe(), api.layout().wayOut) < 1.1) toTable(); // (walked out at the far end)
     if (b.zone === 'table' && !turning) {
-        if (!d.demo) { d.demo = true; b.nod(); caption('ui.hatSmall', 3600); setTimeout(() => { if (B() === b && b.zone === 'table' && api.playing()) secondVisit(b); }, 900); }
+        if (!d.demo && !(Date.now() < d.read)) { // (the first words are read first)
+          d.demo = true; b.nod(); caption('ui.hatSmall', 3600); setTimeout(() => { if (B() === b && b.zone === 'table' && api.playing()) secondVisit(b); }, 900); }
         if (!b.busy && !d.arrived && !S.onTray && api.atMe().z < api.layout().cord.z - 7.6) crossed(b);
       }
       garden.dress(b, c, d);
