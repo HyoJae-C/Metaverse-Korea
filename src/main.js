@@ -8202,7 +8202,7 @@ renderer.setAnimationLoop((now) => {
     if (walkedFor > 0.8) dismissHelp();
     const inStore = mode === 'store' && !interior.store.open; // (an open-air park is the street's: its pace too, or you'd lurch at its edge)
     const walkPace = steady ? (inStore ? STORE_STEADY : STEADY) : (inStore ? STORE_WALK : WALK);
-    const speed = (riding ? rideSpeed() : (running ? (inStore ? STORE_RUN : RUN) : walkPace) * gymLog.boost) * Math.min(1, mag) * wxSpeed() * poolGame.pool.slow * snowman.speed * (mode === 'street' ? bukhan.pace(p) : 1); // (slower in the pool's water, rolling a big snowball, or up a steep mountain path)
+    const speed = (riding ? rideSpeed() : (running ? (inStore ? STORE_RUN : RUN) : walkPace) * gymLog.boost) * Math.min(1, mag) * wxSpeed() * poolGame.pool.slow * snowman.speed * (mode === 'street' ? bukhan.pace(p) : interior?.pace?.(p) ?? 1); // (slower in the pool's water, rolling a big snowball, up a steep mountain path, or crawling in a room's tunnel)
     const fx = -Math.sin(moveRef.yaw), fz = -Math.cos(moveRef.yaw); // forward
     const rx = Math.cos(moveRef.yaw), rz = -Math.sin(moveRef.yaw); // right
     const dx = (fx * my + rx * mx) * speed * dt;
