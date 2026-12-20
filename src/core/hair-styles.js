@@ -178,7 +178,8 @@ export function buildHair(style, material, atlas, ey) {
     const P = [], N = [];
     for (let i = 0; i <= n; i++) {
       const u = i / n, a = a0 + (a1 - a0) * Math.pow(u, bend), t = t0 + (t1 - t0) * u;
-      const r = r0 + lift * Math.sin(Math.PI * Math.min(1, u * 1.15)) + flick * u * u * u;
+      // (a long lock leaves the head at its widest, still a little lifted, so it falls on without a crease)
+      const r = r0 + lift * (drop > 0 ? Math.sin(Math.min(1, u * 1.6) * Math.PI / 2) * (1 - 0.6 * u) : Math.sin(Math.PI * Math.min(1, u * 1.15))) + flick * u * u * u;
       const o = new THREE.Vector3(Math.sin(a) * Math.sin(t) * 1.03, Math.cos(t), Math.cos(a) * Math.sin(t));
       P.push(o.clone().multiplyScalar(r).add(new THREE.Vector3(0, 0.02, -0.04)));
       N.push(o.normalize());
@@ -188,7 +189,7 @@ export function buildHair(style, material, atlas, ey) {
       const m = Math.max(6, Math.round(drop * 10));
       for (let i = 1; i <= m; i++) {
         const u = i / m;
-        P.push(end.clone().add(new THREE.Vector3(0, -drop * u, 0)).addScaledVector(out, spread * u).addScaledVector(side, Math.sin(u * waves * Math.PI) * wave));
+        P.push(end.clone().add(new THREE.Vector3(0, -drop * u, 0)).addScaledVector(out, spread * u * u).addScaledVector(side, Math.sin(u * waves * Math.PI) * wave));
         N.push(out.clone());
       }
     }
@@ -492,7 +493,7 @@ export function buildHair(style, material, atlas, ey) {
       const PI = Math.PI, part = -0.3; // the parting, off to one side
       for (let k = 0; k < 13; k++) { // all round the back from the parting, then hanging in waves (the face left clear)
         const a1 = 0.8 + k * ((PI * 2 - 1.6) / 12), a0 = part + 0.1 + (a1 - 0.8) * 0.9;
-        lock(a0, 0.06 * PI, a1, 0.56 * PI, { w: 0.55, h: 0.15, lift: 0.1, bend: 1.2, drop: 1.0 + 0.3 * Math.abs(Math.sin(a1 / 2)), wave: 0.13, waves: 2.5, spread: 0.12, tip: 0.3 });
+        lock(a0, 0.06 * PI, a1, 0.5 * PI, { w: 0.55, h: 0.15, lift: 0.1, bend: 1.2, drop: 1.15 + 0.3 * Math.abs(Math.sin(a1 / 2)), wave: 0.13, waves: 2.5, spread: 0.12, tip: 0.3 });
       }
       for (let k = 0; k < 3; k++) { // the front, swept over the forehead to the far temple
         lock(part + 0.05, (0.06 + k * 0.05) * PI, part + 1.1 + k * 0.15, (0.4 + k * 0.05) * PI, { w: 0.46, h: 0.13, lift: 0.08, bend: 0.7 });
@@ -540,11 +541,11 @@ export function buildHair(style, material, atlas, ey) {
       const PI = Math.PI;
       for (const s2 of [-1, 1]) {
         for (let k = 0; k < 3; k++) { // face-framing layers, stepping longer away from the face
-          lock(s2 * (0.05 + k * 0.08), 0.06 * PI, s2 * (0.88 + k * 0.18), (0.5 + k * 0.03) * PI, { w: 0.44, h: 0.13, lift: 0.07, bend: 1.5, drop: 0.5 + k * 0.35, spread: 0.06, tip: 0.35 });
+          lock(s2 * (0.05 + k * 0.08), 0.06 * PI, s2 * (0.88 + k * 0.18), 0.5 * PI, { w: 0.44, h: 0.13, lift: 0.07, bend: 1.5, drop: 0.55 + k * 0.35, spread: 0.06, tip: 0.35 });
         }
         for (let k = 0; k < 6; k++) { // the rest, long and straight, longest in the middle of the back
           const a1 = s2 * (1.45 + k * 0.3);
-          lock(s2 * (0.35 + k * 0.45), 0.06 * PI, a1, 0.6 * PI, { w: 0.55, h: 0.15, lift: 0.08, drop: 1.25 + k * 0.08, spread: 0.04, tip: 0.25 });
+          lock(s2 * (0.35 + k * 0.45), 0.06 * PI, a1, 0.5 * PI, { w: 0.55, h: 0.15, lift: 0.08, drop: 1.4 + k * 0.08, spread: 0.04, tip: 0.25 });
         }
       }
       break;
