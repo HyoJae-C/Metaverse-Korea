@@ -198,7 +198,7 @@ export function buildHair(style, material, atlas, ey) {
     for (let i = 0; i <= L; i++) {
       const T = P[Math.min(L, i + 1)].clone().sub(P[Math.max(0, i - 1)]).normalize();
       const B = new THREE.Vector3().crossVectors(T, N[i]).normalize();
-      const u = i / L, k = Math.pow(Math.min(1, (1 - u) / tip), 0.5) * Math.min(1, 0.55 + (i / n) * 3); // tapering to a point, a little narrower at the root
+      const u = i / L, k = Math.pow(Math.min(1, (1 - u) / tip), 0.5) * Math.min(1, 0.8 + (i / n) * 2); // tapering to a point, a little narrower at the root
       for (let j = 0; j < K; j++) {
         const q = (j / K) * Math.PI * 2;
         const v = P[i].clone().addScaledVector(B, Math.cos(q) * w * 0.5 * k + 1e-4).addScaledVector(N[i], Math.sin(q) * h * 0.5 * k);
@@ -471,7 +471,9 @@ export function buildHair(style, material, atlas, ey) {
       break;
     }
     case 'leaf': { // 리프컷: a full, textured top, the fringe parted near the middle and falling in two curves out to the sides, layered over the ears
-      cap(0.95, 0.5, -0.45);
+      shade = [0.6, 1.0]; // under the locks: set back off the forehead and dark, so it reads as the shadow between them
+      cap(0.95, 0.5, -0.95);
+      shade = [0.15, 0.8];
       const PI = Math.PI;
       for (const s2 of [-1, 1]) {
         for (let k = 0; k < 4; k++) { // the fringe: from the crown forward, then sweeping out like a leaf
@@ -489,14 +491,19 @@ export function buildHair(style, material, atlas, ey) {
     }
     case 'pinwave': { // 실핀 롱웨이브: long soft waves from a side parting, the front swept over and pinned with bright hairpins
       range = [-1.8, 1.05];
-      cap(0.94, 0.5, -0.8, 0.02, false); // (set well back: the locks make the hairline, no bowl edge on the forehead)
+      // (no cap underneath: the locks alone make the hair, so nothing smooth shows between them;
+      // only a small flat crown where they all start)
+      add(sphere(0.5, 16, 8, 0, Math.PI * 0.5), 0, 0.86, -0.08, 1.05, 0.5, 1.05, -0.12);
       const PI = Math.PI, part = -0.3; // the parting, off to one side
       for (let k = 0; k < 13; k++) { // all round the back from the parting, then hanging in waves (the face left clear)
         const a1 = 0.8 + k * ((PI * 2 - 1.6) / 12), a0 = part + 0.1 + (a1 - 0.8) * 0.9;
         lock(a0, 0.06 * PI, a1, 0.5 * PI, { w: 0.55, h: 0.15, lift: 0.1, bend: 1.2, drop: 1.15 + 0.3 * Math.abs(Math.sin(a1 / 2)), wave: 0.13, waves: 2.5, spread: 0.12, tip: 0.3 });
       }
+      for (let k = 0; k < 3; k++) { // the short side of the parting, down to the hairline
+        lock(part - 0.02, (0.05 + k * 0.05) * PI, part - 0.35 - k * 0.28, (0.4 + k * 0.04) * PI, { w: 0.5, h: 0.13, lift: 0.07, bend: 0.8 });
+      }
       for (let k = 0; k < 3; k++) { // the front, swept over the forehead to the far temple
-        lock(part + 0.05, (0.06 + k * 0.05) * PI, part + 1.1 + k * 0.15, (0.4 + k * 0.05) * PI, { w: 0.46, h: 0.13, lift: 0.08, bend: 0.7 });
+        lock(part + 0.02, (0.05 + k * 0.05) * PI, part + 1.1 + k * 0.15, (0.4 + k * 0.05) * PI, { w: 0.55, h: 0.13, lift: 0.08, bend: 0.7 });
       }
       // Bright hairpins lying flat on the hair: two over one temple, one over the other.
       for (const [hex, x, y, tilt] of [[0xff5fa2, 0.62, 0.5, 0.6], [0xffd23c, 0.68, 0.34, 0.6], [0xff5fa2, -0.6, 0.52, -0.8]]) {
@@ -510,12 +517,10 @@ export function buildHair(style, material, atlas, ey) {
       break;
     }
     case 'wet': { // 젖은 가르마: parted just off the middle, sleek and dark, three uneven wet strands falling over the forehead, the sides combed back neatly
-      shade = [0.35, 0.95]; // darker, as wet hair looks
       shade = [0.0, 0.12]; // clipped short underneath, round the back and over the ears (lighter: the scalp shows through)
       add(new THREE.SphereGeometry(0.94, 20, 8, Math.PI * 1.02, Math.PI * 0.96, Math.PI * 0.3, Math.PI * 0.45).scale(1.05, 1, 1.06).translate(0, 0.04, -0.06), 0, 0, 0);
       shade = [0.35, 0.95];
-      cap(0.95, 0.5, -0.45, 0.02, false);
-      add(new THREE.SphereGeometry(0.95, 20, 8, Math.PI * 1.1, Math.PI * 0.8, Math.PI * 0.3, Math.PI * 0.32).scale(1.04, 1, 1.05).translate(0, 0.02, -0.06), 0, 0, 0); // a short, neat back: cut above the nape
+      add(sphere(0.9, 20, 8, 0, Math.PI * 0.3), 0, 0.06, -0.1, 1.04, 1, 1.06, -0.2); // under the locks on top, kept low and hidden (no cap edge on the forehead)
       const PI = Math.PI;
       for (const s2 of [-1, 1]) {
         for (let k = 0; k < 3; k++) { // the fringe's base, from the parting to the hairline
@@ -537,15 +542,22 @@ export function buildHair(style, material, atlas, ey) {
     }
     case 'hug': { // 허그컷: long and straight from a middle parting, with layers framing the face from the chin down
       range = [-1.9, 1.05];
-      cap(0.94, 0.5, -0.8, 0.02, false); // (set well back: the locks make the hairline, no bowl edge on the forehead)
+      // (no cap underneath: the locks alone make the hair, so nothing smooth shows between them;
+      // only a small flat crown where they all start)
+      add(sphere(0.5, 16, 8, 0, Math.PI * 0.5), 0, 0.86, -0.08, 1.05, 0.5, 1.05, -0.12);
       const PI = Math.PI;
+      lock(0, 0.02 * PI, 0, 0.3 * PI, { w: 0.22, h: 0.1, lift: 0.1 }); // under the parting, so it doesn't open to the scalp
       for (const s2 of [-1, 1]) {
+        for (let k = 0; k < 2; k++) { // from the parting down to the hairline, so no scalp shows above the forehead
+          lock(-s2 * 0.06, (0.03 + k * 0.05) * PI, s2 * (0.32 + k * 0.2), (0.38 + k * 0.03) * PI, { w: 0.55, h: 0.12, lift: 0.06, bend: 0.8 });
+        }
         for (let k = 0; k < 3; k++) { // face-framing layers, stepping longer away from the face
           lock(s2 * (0.05 + k * 0.08), 0.06 * PI, s2 * (0.88 + k * 0.18), 0.5 * PI, { w: 0.44, h: 0.13, lift: 0.07, bend: 1.5, drop: 0.55 + k * 0.35, spread: 0.06, tip: 0.35 });
         }
+        lock(s2 * 0.7, 0.08 * PI, s2 * 1.2, 0.5 * PI, { w: 0.55, h: 0.15, lift: 0.08, drop: 1.3, spread: 0.04, tip: 0.25 }); // over the ear, closing the side
         for (let k = 0; k < 6; k++) { // the rest, long and straight, longest in the middle of the back
           const a1 = s2 * (1.45 + k * 0.3);
-          lock(s2 * (0.35 + k * 0.45), 0.06 * PI, a1, 0.5 * PI, { w: 0.55, h: 0.15, lift: 0.08, drop: 1.4 + k * 0.08, spread: 0.04, tip: 0.25 });
+          lock(s2 * (0.35 + k * 0.45), 0.06 * PI, a1, 0.5 * PI, { w: 0.72, h: 0.15, lift: 0.08, drop: 1.4 + k * 0.08, spread: 0.04, tip: 0.25 });
         }
       }
       break;
