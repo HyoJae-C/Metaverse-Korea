@@ -99,6 +99,11 @@ const TOPS = {
   'vest-fishing': { outfit: { hem: 0.56, sleeve: 0.84, vest: true, arms: 'accent2', cuff: 'accent2', zip: 'accent', pockets: 'stitch', collar: 'top', bulk: 0.02 }, colors: { top: 0x8f9188, accent: 0x3b3a40, stitch: 0x7a7c73, accent2: 0xe9e3d3 } },
   // A padded vest over a long-sleeved T-shirt.
   'vest-padded': { outfit: { hem: 0.54, sleeve: 0.84, vest: true, arms: 'accent2', cuff: 'accent2', quilt: true, zip: 'accent', collar: 'top', bulk: 0.035 }, colors: { top: 0x8cc4ec, accent: 0x6aa6d4, stitch: 0x6c9fc8, accent2: W } },
+  // Steel Prison (escape room, Yozi 2026-12-21: the Papillon stripes say "prisoner" at a
+  // glance; the guard's suit looked like an office suit): wide black stripes round body and arms,
+  'prison-stripe': { outfit: { hem: 0.62, sleeve: 0.84, cuff: 'top', collar: 'top', stripes: { step: 0.1, width: 0.045, role: 'accent' } }, colors: { top: 0xe8e4d8, accent: 0x2a2a30 } },
+  // and the guard's light-blue uniform shirt, dark collar and placket, a gold badge on the chest.
+  'guard-blue': { outfit: { hem: 0.6, sleeve: 0.84, cuff: 'top', collar: 'accent', points: 'accent', placket: 'accent', badge: 'accent2' }, colors: { top: 0x8aa6c8, accent: 0x2a3550, accent2: 0xd8b24a } },
 };
 // Floral dresses (원피스, Bomnal Dresses): a bodice with cap sleeves over
 // its own long skirt (the model's "skirt", data/skirts.js DRESS_SKIRTS),

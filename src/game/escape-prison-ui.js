@@ -23,7 +23,8 @@ const CSS = `
 .pr-tiles { display: flex; gap: 6px; justify-content: center; align-items: center; margin: 8px 0; }
 .pr-tiles button { width: 48px; height: 48px; border-radius: 4px; border: 2px dashed #6b6457; background: #c9c3b2; font: inherit; font-weight: 800; cursor: pointer; touch-action: manipulation; }
 .pr-tiles i { font-style: normal; font-size: 28px; }
-.pr-hand { position: fixed; left: 50%; bottom: 92px; transform: translateX(-50%); z-index: 6; background: #20324a; color: #fff; border-radius: 22px; padding: 6px 6px 6px 14px; font-size: 20px; display: flex; gap: 8px; align-items: center; box-shadow: 0 3px 10px rgba(0,0,0,.4); border: 1px solid #c9a23f; }
+.pr-hand { position: fixed; left: 50%; bottom: max(172px, calc(env(safe-area-inset-bottom) + 162px)); transform: translateX(-50%); z-index: 6; background: #20324a; color: #fff; border-radius: 22px; padding: 6px 6px 6px 14px; font-size: 20px; display: flex; gap: 8px; align-items: center; box-shadow: 0 3px 10px rgba(0,0,0,.4); border: 1px solid #c9a23f; }
+@media (pointer: coarse) { .pr-hand { bottom: max(258px, calc(env(safe-area-inset-bottom) + 248px)); } } /* (above the action button, never on it) */
 body:has(.esc-panel:not([hidden])) .pr-hand { display: none; } /* (an open panel has its own "use" button) */
 .pr-hand button { border: 0; border-radius: 50%; width: 44px; height: 44px; background: #fff; color: #20324a; font-size: 16px; cursor: pointer; }
 .pr-key { display: flex; gap: 4px; justify-content: center; align-items: flex-start; margin: 8px auto; padding: 8px; background: #e9d8a6; border-radius: 6px; width: max-content; }
@@ -208,8 +209,8 @@ export function createUi(api) {
     if (on) { me.setRock?.(1.25, 0.32, -0.42); me.setMoves?.(() => CRAWL_POSE); crawling = me; } else { crawling?.setRock?.(0, 0, 0); crawling?.setMoves?.(null); if (me !== crawling) { me.setRock?.(0, 0, 0); me.setMoves?.(null); } crawling = null; }
   }
 
-  const INMATE = { model: 'track-blue', pants: 'navy', shoes: 'white', skirt: null, tee: null, neck: null, ear: null, face: null, back: null, hand: null, hatPatch: null, head: null };
-  const GUARD = { ...INMATE, model: 'suit-navy', pants: 'navy', shoes: 'black' };
+  const INMATE = { model: 'prison-stripe', pants: 'cream', shoes: 'white', skirt: null, tee: null, neck: null, ear: null, face: null, back: null, hand: null, hatPatch: null, head: null };
+  const GUARD = { ...INMATE, model: 'guard-blue', pants: 'navy', shoes: 'black', head: 'cap-black' };
 
   const tune = {
     id: 'escape-prison', bpm: 66, swing: 1,
