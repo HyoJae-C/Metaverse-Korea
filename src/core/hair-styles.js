@@ -495,22 +495,30 @@ export function buildHair(style, material, atlas, ey) {
       }
       break;
     }
-    case 'wet': { // 젖은 가르마: parted in the middle, sleek and dark, wet strands falling over the forehead past the eyes, the sides combed back
+    case 'wet': { // 젖은 가르마: parted just off the middle, sleek and dark, three uneven wet strands falling over the forehead, the sides combed back neatly
       shade = [0.35, 0.95]; // darker, as wet hair looks
-      cap(0.95, 0.5, -0.45, 0.02);
+      shade = [0.0, 0.12]; // clipped short underneath, round the back and over the ears (lighter: the scalp shows through)
+      add(new THREE.SphereGeometry(0.94, 20, 8, Math.PI * 1.02, Math.PI * 0.96, Math.PI * 0.3, Math.PI * 0.45).scale(1.05, 1, 1.06).translate(0, 0.04, -0.06), 0, 0, 0);
+      shade = [0.35, 0.95];
+      cap(0.95, 0.5, -0.45, 0.02, false);
+      add(new THREE.SphereGeometry(0.95, 20, 8, Math.PI * 1.1, Math.PI * 0.8, Math.PI * 0.3, Math.PI * 0.32).scale(1.04, 1, 1.05).translate(0, 0.02, -0.06), 0, 0, 0); // a short, neat back: cut above the nape
       const PI = Math.PI;
       for (const s2 of [-1, 1]) {
-        for (let k = 0; k < 4; k++) { // from the parting down over the forehead, narrow and pointed, some crossing in
-          lock(s2 * (0.03 + k * 0.05), 0.08 * PI, s2 * (0.12 + k * 0.17 - (k === 1 ? 0.12 : 0)), [0.5, 0.56, 0.47, 0.52][k] * PI, { w: 0.26, h: 0.08, lift: 0.07, flick: -0.02, bend: 1.6, n: 16 });
+        for (let k = 0; k < 3; k++) { // the fringe's base, from the parting to the hairline
+          lock(0.1 + s2 * (0.04 + k * 0.08), 0.08 * PI, 0.1 + s2 * (0.18 + k * 0.22), 0.36 * PI, { w: 0.46, h: 0.08, lift: 0.06, bend: 1.4 });
         }
-        for (let k = 0; k < 4; k++) { // the sides, combed back over the ear
-          lock(s2 * (0.55 + k * 0.1), (0.2 + k * 0.04) * PI, s2 * (1.5 + k * 0.25), (0.46 + k * 0.04) * PI, { w: 0.48, h: 0.1, lift: 0.05, flick: 0.02 });
+        for (let k = 0; k < 5; k++) { // the sides, combed back flat and ending neatly above the ear
+          lock(s2 * (0.55 + k * 0.1), (0.2 + k * 0.03) * PI, s2 * (1.35 + k * 0.2), (0.4 + k * 0.025) * PI, { w: 0.46, h: 0.07, lift: 0.015, r0: 0.97 });
         }
-        for (let k = 0; k < 3; k++) { // the back, longish at the nape
-          lock(s2 * (1.9 + k * 0.42), 0.12 * PI, s2 * (2.0 + k * 0.42), 0.7 * PI, { w: 0.52, h: 0.1, lift: 0.06, flick: 0.04 });
+        for (let k = 0; k < 5; k++) { // the back, close to the head and tapering into the nape
+          lock(s2 * (1.75 + k * 0.33), 0.1 * PI, s2 * (1.8 + k * 0.33), (0.6 - k * 0.006) * PI, { w: 0.5, h: 0.07, lift: 0.02, r0: 0.97 });
         }
         lock(s2 * 0.25, 0.06 * PI, s2 * 0.9, 0.3 * PI, { w: 0.5, h: 0.1, lift: 0.04 }); // the top, from the parting
       }
+      // Three wet strands over the forehead, not even: a long one past one eye, two shorter on the other side.
+      lock(0.04, 0.1 * PI, -0.26, 0.56 * PI, { w: 0.3, h: 0.08, lift: 0.07, flick: -0.02, bend: 1.6, n: 16 });
+      lock(0.24, 0.1 * PI, 0.2, 0.5 * PI, { w: 0.26, h: 0.08, lift: 0.07, flick: -0.02, bend: 1.6, n: 16 });
+      lock(0.36, 0.1 * PI, 0.58, 0.45 * PI, { w: 0.26, h: 0.08, lift: 0.06, flick: -0.02, bend: 1.6, n: 16 });
       break;
     }
     case 'hug': { // 허그컷: long and straight, parted in the middle, with layers framing the face from the chin down
