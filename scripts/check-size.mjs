@@ -15,7 +15,7 @@ import { join } from 'node:path';
 // Budgets in KB (gzipped). Raise one only on purpose, in its own commit, and
 // say why in the message.
 export const BUDGET = {
-  start: 80, // ~50 KB on 2026-11-09 (the whole 1.3 MB before boot.js)
+  start: 81, // ~50 KB on 2026-11-09 (the whole 1.3 MB before boot.js); 80 → 81 on 2026-12-20: main sat at 80.49 KB and one escape-room title line in en.js (the notebook lists every room by name) tipped it over
   game: 1150, // 1,098 KB on 2026-11-09 (1,324 before languages and panels loaded on demand)
   chunk: 1000, // any single script (main.js's chunk was about 850 KB)
 };
