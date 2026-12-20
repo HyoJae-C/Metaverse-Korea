@@ -488,7 +488,7 @@ export function buildHair(style, material, atlas, ey) {
     }
     case 'pinwave': { // 실핀 롱웨이브: long soft waves from a side parting, the front swept over and pinned with bright hairpins
       range = [-1.8, 1.05];
-      cap(0.97, 0.55, -0.35, 0.04, false);
+      cap(0.94, 0.5, -0.8, 0.02, false); // (set well back: the locks make the hairline, no bowl edge on the forehead)
       const PI = Math.PI, part = -0.3; // the parting, off to one side
       for (let k = 0; k < 13; k++) { // all round the back from the parting, then hanging in waves (the face left clear)
         const a1 = 0.8 + k * ((PI * 2 - 1.6) / 12), a0 = part + 0.1 + (a1 - 0.8) * 0.9;
@@ -536,7 +536,7 @@ export function buildHair(style, material, atlas, ey) {
     }
     case 'hug': { // 허그컷: long and straight from a middle parting, with layers framing the face from the chin down
       range = [-1.9, 1.05];
-      cap(0.97, 0.55, -0.35, 0.04, false);
+      cap(0.94, 0.5, -0.8, 0.02, false); // (set well back: the locks make the hairline, no bowl edge on the forehead)
       const PI = Math.PI;
       for (const s2 of [-1, 1]) {
         for (let k = 0; k < 3; k++) { // face-framing layers, stepping longer away from the face
