@@ -47,6 +47,18 @@ function joinGeos(a, b) {
   out.setIndex([...a.index.array, ...Array.from(b.index.array, (i) => i + n)]);
   return out;
 }
+// One plain colour for the few hair ornaments that are not hair (ribbons,
+// pins, a headband), made from the head's material so it lights the same.
+const solids = new Map();
+function solid(material, hex) {
+  const k = (material?.uuid || '') + hex;
+  if (!solids.has(k)) {
+    const m = material ? material.clone() : new THREE.MeshLambertMaterial();
+    m.map = null; m.color = new THREE.Color(hex); m.needsUpdate = true;
+    solids.set(k, m);
+  }
+  return solids.get(k);
+}
 const sphere = (r, ws = 22, hs = 16, t0 = 0, tl = Math.PI) => new THREE.SphereGeometry(r, ws, hs, 0, Math.PI * 2, t0, tl);
 
 // The hair for one style, as a group in head units. ey: eye height.
@@ -404,6 +416,62 @@ export function buildHair(style, material, atlas, ey) {
       for (let i = 0; i < 9; i++) {
         const a = (i / 9) * Math.PI * 2, c = Math.cos(a), sn = Math.sin(a);
         tube([[0, 0.98, 0], [c * 0.08, 1.28, sn * 0.08], [c * 0.3, 1.42, sn * 0.3], [c * 0.52, 1.28, sn * 0.52], [c * 0.64, 1.0, sn * 0.64]], 0.075, 20);
+      }
+      break;
+    }
+    case 'leaf': { // 리프컷: a soft fringe parted just off centre, sloping out, the side hair curving out at the temples like leaves
+      cap(0.98, 0.5, -0.45);
+      for (const s2 of [-1, 1]) {
+        add(sphere(0.62, 16, 10, 0, Math.PI * 0.5), 0.36 * s2, 0.55, 0.18, 1, 0.8, 1.1, -0.3, 0, -0.3 * s2); // volume each side of the parting
+        const p = Math.PI / 2 + s2 * 0.06;
+        shell(Math.min(p, p + s2 * 0.9), Math.max(p, p + s2 * 0.9), Math.PI * 0.14, Math.PI * 0.47, 1.045, 0.26 * s2); // the fringe, sloping down to the side
+      }
+      break;
+    }
+    case 'pinwave': { // 실핀 롱웨이브: long soft waves from a side parting, the front pinned back with two bright hairpins
+      range = [-1.8, 1.05];
+      cap(0.99, 0.55, -0.4, 0.04, false);
+      curtain([[0.86, 0.52], [1.03, 0.18], [1.06, -0.3], [1.03, -0.55]], { thick: 0.12, phi0: Math.PI * 0.32, len: Math.PI * 1.36 });
+      add(sphere(0.86, 20, 12, 0, Math.PI * 0.45), 0.1, 0.3, 0.02, 1.08, 0.85, 1.14, -0.15, 0, -0.1); // the swept side
+      fringe(Math.PI / 2 - 0.2, 1.2, 5, (i) => Math.PI * (0.4 - i * 0.012), 1.04, () => -0.28); // soft side bangs
+      for (let i = 0; i < 9; i++) {
+        const a = Math.PI * (0.12 + (i / 8) * 0.76); // round the back
+        waveLock(Math.cos(a) * 0.92, -0.3, -Math.sin(a) * 0.82 - 0.06, -1.7, 0.16, 2, 0.21);
+      }
+      for (const s2 of [-1, 1]) waveLock(0.92 * s2, -0.2, 0.32, -1.5, 0.14, 2, 0.19); // in front of the shoulders
+      // Bright hairpins lying flat on the hair: two over one temple, one over the other.
+      for (const [hex, x, y, tilt] of [[0xff5fa2, 0.62, 0.5, 0.6], [0xffd23c, 0.68, 0.34, 0.6], [0xff5fa2, -0.6, 0.52, -0.8]]) {
+        const n = new THREE.Vector3(x, y, Math.sqrt(Math.max(0.05, 1 - x * x - y * y))).normalize();
+        const b = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.05, 0.04), solid(material, hex));
+        b.position.copy(n).multiplyScalar(1.1).add(new THREE.Vector3(0, 0.02, -0.02));
+        b.lookAt(n.clone().multiplyScalar(3));
+        b.rotateZ(tilt);
+        g.add(b);
+      }
+      break;
+    }
+    case 'wet': { // 젖은 가르마: parted in the middle, the long fringe falling in wet, pointed strands past the eyes
+      shade = [0.35, 0.95]; // darker, as wet hair looks
+      cap(0.97, 0.5, -0.46, 0.02);
+      for (const s2 of [-1, 1]) {
+        add(sphere(0.62, 16, 10, 0, Math.PI * 0.5), 0.36 * s2, 0.5, 0.14, 1, 0.7, 1.08, -0.3, 0, -0.3 * s2);
+        const c = Math.PI / 2 + s2 * 0.45;
+        fringe(c, 0.82, 5, (i) => Math.PI * [0.52, 0.45, 0.54, 0.47, 0.51][s2 > 0 ? i : 4 - i], 1.045, () => 0.2 * s2, Math.PI * 0.25, 0.07); // pointed, uneven strands
+      }
+      break;
+    }
+    case 'hug': { // 허그컷: long and straight, parted in the middle, with layers framing the face from the chin down
+      range = [-1.9, 1.05];
+      cap(0.99, 0.52, -0.42, 0.04, false);
+      curtain([[0.86, 0.5], [1.03, 0.15], [1.07, -0.35], [1.05, -0.8], [1.0, -0.95]], { thick: 0.13, phi0: Math.PI * 0.36, len: Math.PI * 1.28 });
+      curtain([[0.85, -0.5], [0.96, -0.8], [1.0, -1.1], [0.9, -1.5], [0.6, -1.9]], { thick: 0.28, phi0: Math.PI * 0.64, len: Math.PI * 0.72, z: 0.0, sx: 1.12 }); // down the back, coming to a soft V
+      for (const s2 of [-1, 1]) {
+        const p = Math.PI / 2 + s2 * 0.1;
+        shell(Math.min(p, p + s2 * 0.95), Math.max(p, p + s2 * 0.95), Math.PI * 0.12, Math.PI * 0.5, 1.04, 0.2 * s2); // the curtain from the parting
+        // layers in front of the shoulder, stepping down: each shorter piece sits outside a longer one
+        const ph = (a) => (s2 > 0 ? a : Math.PI * 2 - a - Math.PI * 0.2);
+        curtain([[1.04, 0.2], [1.1, -0.3], [1.08, -0.75], [1.0, -0.95]], { thick: 0.1, phi0: ph(Math.PI * 0.2), len: Math.PI * 0.2 });
+        curtain([[1.02, 0.0], [1.06, -0.6], [1.04, -1.15], [0.95, -1.4]], { thick: 0.12, phi0: ph(Math.PI * 0.24), len: Math.PI * 0.2 });
       }
       break;
     }

@@ -25,7 +25,8 @@ if (pv) { const [x, y, z] = pv.split(',').map(Number); const pc = new THREE.Pers
 const chars = ids.map((id, i) => {
   const [model, shirt = 'cream', pants = 'denim', shoes = null, hairStyle = null, hair = 'espresso', back = null, head = null, face = null] = id.split(':');
   const hand = id.split(":")[9] || null;
-  const c = createCharacter({ model, shirt, pants, shoes: shoes || null, hairStyle: hairStyle || null, hair, skin: 'fair', back: back || null, head: head || null, face: face || null, hand });
+  const dye = id.split(':')[10] || null; // a hair salon dye (data/appearance.js PALETTES.dye)
+  const c = createCharacter({ model, shirt, pants, shoes: shoes || null, hairStyle: hairStyle || null, hair, skin: 'fair', back: back || null, head: head || null, face: face || null, hand, dye });
   // bike=sleigh (or a rideCode, e.g. bike.0.-.-.sleigh): everyone on that ride.
   const bk = q.get('bike');
   if (bk) c.setBike(1, bk.includes('.') ? parseRide(bk) : { type: 'bike', tier: 0, color: '#c8102e', pattern: null, body: bk === 'plain' ? null : bk });
