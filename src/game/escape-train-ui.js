@@ -37,7 +37,8 @@ const CSS = `
 .tr-table em { position: absolute; top: -6px; left: 50%; width: 22px; height: 12px; transform: translateX(-50%); }
 .tr-table > s { position: absolute; left: 50%; top: -22px; transform: translateX(-50%); text-decoration: none; font-size: 16px; color: #26292e; }
 .tr-big { font-size: 34px; text-align: center; font-weight: 800; line-height: 1.3; }
-.tr-hand { position: fixed; left: 50%; bottom: 92px; transform: translateX(-50%); z-index: 6; background: #1f3350; color: #fff; border-radius: 22px; padding: 6px 6px 6px 14px; font-size: 20px; display: flex; gap: 8px; align-items: center; box-shadow: 0 3px 10px rgba(0,0,0,.4); border: 1px solid #f5c518; }
+.tr-hand { position: fixed; left: 50%; bottom: max(172px, calc(env(safe-area-inset-bottom) + 162px)); transform: translateX(-50%); z-index: 6; background: #1f3350; color: #fff; border-radius: 22px; padding: 6px 6px 6px 14px; font-size: 20px; display: flex; gap: 8px; align-items: center; box-shadow: 0 3px 10px rgba(0,0,0,.4); border: 1px solid #f5c518; }
+@media (pointer: coarse) { .tr-hand { bottom: max(258px, calc(env(safe-area-inset-bottom) + 248px)); } } /* (above the action button, never on it) */
 body:has(.esc-panel:not([hidden])) .tr-hand { display: none; } /* (an open panel has its own "use" button: the chip must not lie over it) */
 .tr-hand button { border: 0; border-radius: 50%; width: 44px; height: 44px; background: #fff; color: #1f3350; font-size: 16px; cursor: pointer; }
 `;

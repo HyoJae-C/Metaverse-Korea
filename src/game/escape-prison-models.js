@@ -14,7 +14,7 @@ const P = {
   concrete: '#a49f95', concreteDark: '#7c776d', paint: '#c9cbb8', paintLow: '#5d7a6a', grime: '#3a3833',
   tile: '#b9b4a6', tileDark: '#8f8a7c', grout: '#5d5a52', soil: '#6b4a2e', soilDark: '#4a321e', soilLight: '#8a6a45', stone: '#8c8576',
   timber: '#7a5a38', timberDark: '#553d24', oak: '#a77d4c', pine: '#d2b07a', cloth: '#e7e2d4', clothShade: '#c9c2b0',
-  inmate: '#8a9a7a', inmateDark: '#66755a', guard: '#3b5578', guardDark: '#24364f', blanket: '#5a5f6e', pillow: '#efece2',
+  inmate: '#8a9a7a', inmateDark: '#66755a', guard: '#8aa6c8', guardDark: '#2a3550', blanket: '#5a5f6e', pillow: '#efece2',
   paper: '#f4efe0', paperOld: '#e2d6b8', ink: '#22232a', pencil: '#55565c', red: '#b5302a', yellow: '#e8b21f', green: '#3f7d4a',
   soap: '#e9dcb0', soapDark: '#c9b98a', brass: '#c9a23f', brassDark: '#8f6f24', rubber: '#26272a', glow: '#ffe6a3',
   water: '#5c7c80', brick: '#7f5b49', brickDark: '#5e4236', wire: '#9aa1a6', night: '#141a26',

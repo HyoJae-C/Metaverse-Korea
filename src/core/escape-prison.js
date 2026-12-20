@@ -39,6 +39,8 @@ export const ZONES = {
 };
 // What I am while in a place: crawling (the tunnel, the sewer's pipe).
 export const CRAWL = new Set(['tunnel', 'pipe']);
+// The places that see each other through a door or bars (one dark box round each set).
+export const SEEN_TOGETHER = [['lobby', 'cell', 'block'], ['tunnel'], ['laundry', 'workshop'], ['corridor', 'guard'], ['sewer', 'pipe'], ['yard']];
 // The tunnel's dirt: how far the face stands from its start (it falls back as I dig).
 export const FACE_Z = [2.6, 6.4];
 
@@ -52,7 +54,7 @@ export const PRISON_LAYOUT = {
     laundry: { x: -52.6, z: 4.8, ry: Math.PI }, tunnelBack: { x: -30, z: 6.2, ry: Math.PI },
     corridor: { x: 23, z: -0.7, ry: -Math.PI / 2 }, workshopBack: { x: -50, z: -6.2, ry: 0 },
     sewer: { x: 54, z: 6.2, ry: Math.PI }, guardBack: { x: 30.6, z: 1.6, ry: 0 },
-    yard: { x: 77, z: 5.2, ry: Math.PI }, pipeBack: { x: 54, z: -13.4, ry: 0 },
+    yard: { x: 77, z: 3.6, ry: Math.PI }, pipeBack: { x: 54, z: -13.4, ry: 0 },
   },
   props: [
     // the lobby (before the game)
@@ -63,7 +65,7 @@ export const PRISON_LAYOUT = {
     // the tunnel
     { id: 'dig', x: -30, z: 0 }, { id: 'pipes', x: -30, z: 6.4 },
     // the laundry
-    { id: 'washer', x: -47, z: 1.2 }, { id: 'washer1', x: -48.6, z: 0.6 }, { id: 'washer2', x: -50.2, z: 0.6 },
+    { id: 'washer', x: -47, z: 1.2 }, { id: 'washer1', x: -52.0, z: 0.6 }, { id: 'washer2', x: -53.2, z: 0.6 },
     { id: 'uniforms', x: -46.6, z: 3.6 }, { id: 'roster', x: -53.6, z: 3 }, { id: 'baskets', x: -51, z: 5.4 },
     // the workshop
     { id: 'vise', x: -47, z: -3.4 }, { id: 'hooks', x: -53.6, z: -3 }, { id: 'patrol', x: -50, z: -6.6 }, { id: 'lumber', x: -52.6, z: -5.6 }, { id: 'shopdoor', x: -46.4, z: -5.6 },
@@ -187,7 +189,8 @@ export function buildEscapePrison(store, ROOM, EXIT) {
   block(L.desk.x, L.desk.z, 0.6, 2.0);
   b.box(0.06, 1.4, 1.8, -4.95, 1.5, 19, '#20324a'); b.box(0.04, 1.2, 1.6, -4.9, 1.5, 19, '#e8ebe4');
   for (let i = 0; i < 5; i++) b.box(0.03, 0.05, 1.2 - (i % 2) * 0.3, -4.87, 1.9 - i * 0.18, 19, i ? '#9aa3a8' : '#c9a23f');
-  b.box(0.36, 0.7, 0.24, 4.2, 1.05, 17.6, '#8a9a7a'); b.box(0.3, 0.75, 0.2, 4.2, 0.37, 17.6, '#8a9a7a'); b.add(new THREE.SphereGeometry(0.14, 12, 10), '#d9d4c8', 4.2, 1.55, 17.6);
+  b.box(0.36, 0.7, 0.24, 4.2, 1.05, 17.6, '#e8e4d8'); b.box(0.3, 0.75, 0.2, 4.2, 0.37, 17.6, '#e8e4d8');
+  for (let i = 0; i < 4; i++) b.box(0.37, 0.07, 0.25, 4.2, 0.78 + i * 0.17, 17.6, '#2a2a30'); // (the stripes, as the players wear them) b.add(new THREE.SphereGeometry(0.14, 12, 10), '#d9d4c8', 4.2, 1.55, 17.6);
   b.box(0.16, 0.08, 0.004, 4.2, 1.2, 17.722, '#f4f1e8');
   block(4.2, 17.6, 0.5, 0.4);
   lamp(0, 19.5, 9, 0xf4f8ff);
@@ -260,6 +263,18 @@ export function buildEscapePrison(store, ROOM, EXIT) {
   const tunnelEnd = block(-30, FACE_Z[0], 1.2, 0.3, () => state.dug >= 1);
   void tunnelEnd;
   fence(ZONES.tunnel, []);
+  // Each place shows only itself (and the places it opens on): a dark box round it,
+  // seen from inside only and shown only while I am in it. Without it the camera,
+  // over the low walls and the open trench, saw the other places standing in the dark.
+  const earth = new THREE.MeshBasicMaterial({ color: '#100c08', side: THREE.BackSide }); // (underground)
+  const dark = new THREE.MeshBasicMaterial({ color: C.night, side: THREE.BackSide }); // (the night, as before)
+  const under = {};
+  for (const group of SEEN_TOGETHER) {
+    const zs = group.map((k) => ZONES[k]), x1 = Math.min(...zs.map((z) => z[0])), x2 = Math.max(...zs.map((z) => z[1])), z1 = Math.min(...zs.map((z) => z[2])), z2 = Math.max(...zs.map((z) => z[3]));
+    const m = new THREE.Mesh(new THREE.BoxGeometry(x2 - x1 + 9, 14, z2 - z1 + 5), group.some((k) => CRAWL.has(k)) ? earth : dark);
+    m.position.set((x1 + x2) / 2, 7 - 0.06, (z1 + z2) / 2); m.visible = false; scene.add(m);
+    for (const k of group) under[k] = m;
+  }
 
   // --- The laundry and the workshop ---------------------------------------------------
   const DOOR_LW = [-50.8, -49.2, DOOR_H];
@@ -272,8 +287,8 @@ export function buildEscapePrison(store, ROOM, EXIT) {
   b.add(new THREE.CircleGeometry(0.34, 16).rotateX(-Math.PI / 2), '#1a1c1e', -52.6, 0.006, 5.2);
   b.box(0.5, 0.02, 0.5, -51.9, 0.01, 5.5, C.steelDark, { ry: 0.4 });
   const washer = put('washer', -47.2, 1.2, -Math.PI / 2 + 0.0);
-  for (const [x, z] of [[-48.8, 0.6], [-50.4, 0.6]]) put('washer', x, z, 0);
-  block(-47.4, 1.2, 1.0, 1.0); block(-48.8, 0.6, 1.0, 1.0); block(-50.4, 0.6, 1.0, 1.0);
+  for (const [x, z] of [[-52.0, 0.6], [-53.2, 0.6]]) put('washer', x, z, 0);
+  block(-47.4, 1.2, 1.0, 1.0); block(-52.0, 0.6, 1.0, 1.0); block(-53.2, 0.6, 1.0, 1.0); // (west of the door to the workshop, clear of it)
   const uniforms = put('uniforms', -46.5, 3.8, -Math.PI / 2, 0.55);
   block(-46.5, 3.8, 0.5, 2.4);
   put('roster', -53.95, 3, Math.PI / 2, 1.0);
@@ -319,7 +334,7 @@ export function buildEscapePrison(store, ROOM, EXIT) {
   b.box(0.05, 1.0, 2.6, 33.95, 0.5, -0.7, C.steelDark);
   const guardMan = new THREE.Group(); // a guard on his round: body, cap, a torch
   const gm = (geo, color, x, y, z) => { const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color })); m.position.set(x, y, z); guardMan.add(m); return m; };
-  gm(new THREE.BoxGeometry(0.4, 0.75, 0.25), '#3b5578', 0, 1.0, 0); gm(new THREE.BoxGeometry(0.34, 0.6, 0.22), '#24364f', 0, 0.3, 0);
+  gm(new THREE.BoxGeometry(0.4, 0.75, 0.25), '#8aa6c8', 0, 1.0, 0); gm(new THREE.BoxGeometry(0.34, 0.6, 0.22), '#2a3550', 0, 0.3, 0);
   gm(new THREE.SphereGeometry(0.16, 10, 8), '#e2c4a8', 0, 1.55, 0); gm(new THREE.CylinderGeometry(0.17, 0.17, 0.08, 12), '#20324a', 0, 1.68, 0);
   guardMan.position.set(25, 0, -0.9); guardMan.visible = false; scene.add(guardMan);
   put('keys', 26.03, 3, Math.PI / 2, 1.2);
@@ -384,6 +399,8 @@ export function buildEscapePrison(store, ROOM, EXIT) {
   function tick(dt, pos) {
     t += dt;
     if (pos) zone = zoneAt(pos.x, pos.z);
+    for (const k in under) under[k].visible = false;
+    if (under[zone]) under[zone].visible = true;
     const k = Math.min(1, dt * 4);
     doorA += ((state.open ? 1 : 0) - doorA) * k;
     barHinge.rotation.y = doorA * 1.6;

@@ -240,10 +240,35 @@ test('every thing can be walked to from where I am set down, and no walk leaves 
     const walk = walker(built.colliders.filter((c) => !c.off));
     const walks = [L.in, L.out, ...Object.values(L.ways)].map((w) => walk(w.x, w.z));
     for (const [i, w] of walks.entries()) assert.ok(w.size > 60, `somewhere to stand at arrival ${i}${open ? ' (open)' : ''}`);
+    // the laundry and the workshop share a door: walk through it (two washers once stood in it)
+    const lw = walk(L.ways.laundry.x, L.ways.laundry.z);
+    assert.ok(lw.has(key(Math.round(L.ways.workshopBack.x / step), Math.round(L.ways.workshopBack.z / step))), 'from the laundry into the workshop on foot');
     for (const q of L.props) {
       let near = false;
       for (let an = 0; an < 24 && !near; an++) for (const r of [0.6, 0.9, 1.2, 1.5]) if (walks.some((w) => w.has(key(Math.round((q.x + Math.cos(an * Math.PI / 12) * r) / step), Math.round((q.z + Math.sin(an * Math.PI / 12) * r) / step))))) { near = true; break; }
       assert.ok(near, q.id + ' can be walked to' + (open ? ' (open)' : ''));
+    }
+  }
+});
+
+test('each place shows itself and the places it opens on, and no other', async () => {
+  const { built, ZONES, SEEN_TOGETHER } = await buildPrison();
+  const THREE = await import('three');
+  assert.deepEqual(SEEN_TOGETHER.flat().sort(), Object.keys(ZONES).sort(), 'every place in one set');
+  const boxes = [];
+  built.scene.traverse((m) => { if (m.isMesh && m.material.side === THREE.BackSide && m.geometry.type === 'BoxGeometry') boxes.push(m); });
+  assert.equal(boxes.length, SEEN_TOGETHER.length);
+  const span = (m) => { const g = m.geometry.parameters; return [m.position.x - g.width / 2, m.position.x + g.width / 2, m.position.z - g.depth / 2, m.position.z + g.depth / 2]; };
+  for (const [k, [x1, x2, z1, z2]] of Object.entries(ZONES)) {
+    built.tick(0.1, { x: (x1 + x2) / 2, z: (z1 + z2) / 2 });
+    const on = boxes.filter((m) => m.visible);
+    assert.equal(on.length, 1, k + ': one box');
+    const [a0, a1, b0, b1] = span(on[0]);
+    // the camera stands up to 1.8 m out beside a crawl, and up to 6 m high
+    assert.ok(a0 < x1 - 2 && a1 > x2 + 2 && b0 < z1 && b1 > z2 && on[0].geometry.parameters.height > 8, k + ' and its camera are inside its box');
+    for (const [o, [p1, p2, q1, q2]] of Object.entries(ZONES)) {
+      const mine = SEEN_TOGETHER.find((g) => g.includes(k)).includes(o), apart = a1 <= p1 || a0 >= p2 || b1 <= q1 || b0 >= q2;
+      assert.ok(mine || apart, `${k}'s box takes in ${o}`);
     }
   }
 });
