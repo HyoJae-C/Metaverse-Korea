@@ -84,7 +84,7 @@ function shirt(g, color, dark, name, size, fx, tagged) {
 export const PRISON_MODELS = {
   // The tally on the wall under the bed: the last inmate's days in pencil,
   // grouped in fives, the month written over each, and on the last day a
-  // drawing: the toilet, then shoe prints walking towards the window.
+  // drawing: the toilet, then shoe prints walking away from it, and an X.
   // (s.data.steps: how many prints; a run picks it. Stand-in 3.)
   'prison-tally'(root, s, fx) {
     const steps = s.data?.steps || 3;
@@ -109,15 +109,15 @@ export const PRISON_MODELS = {
         }
         x += 60;
       }
-      // the last day: a box for the toilet, then prints towards a barred window
+      // the last day: a box for the toilet, then a print on each tile from it, and an X
       c.strokeStyle = P.ink; c.lineWidth = 2.5;
       c.strokeRect(20, 74, 28, 34); c.beginPath(); c.ellipse(34, 84, 9, 6, 0, 0, Math.PI * 2); c.stroke();
-      c.strokeRect(w - 60, 64, 40, 36);
-      for (let i = 1; i < 4; i++) { c.beginPath(); c.moveTo(w - 60 + i * 10, 64); c.lineTo(w - 60 + i * 10, 100); c.stroke(); }
       c.fillStyle = P.ink;
-      const span = (w - 120) / (steps + 0.5);
-      for (let i = 0; i < steps; i++) footprint(c, 70 + span * (i + 0.5), 92 + (i % 2 ? -8 : 8), 14, Math.PI / 2);
-      hand(c, 16, P.ink); c.fillText('→', w - 76, 120);
+      const span = 62;
+      for (let i = 0; i < steps; i++) footprint(c, 82 + span * i, 92 + (i % 2 ? -8 : 8), 14, Math.PI / 2);
+      const xx = 82 + span * (steps - 1) + 30;
+      c.strokeStyle = P.red; c.lineWidth = 4;
+      c.beginPath(); c.moveTo(xx - 10, 80); c.lineTo(xx + 10, 104); c.moveTo(xx + 10, 80); c.lineTo(xx - 10, 104); c.stroke();
     }, 0, 0.02, 0.003);
     return { fit: 1.05, y: 0 };
   },
@@ -127,13 +127,16 @@ export const PRISON_MODELS = {
   'prison-tile'(root, s, fx) {
     const n = 5, T = 0.3;
     box(root, n * T + 0.1, 0.04, n * T + 0.1, P.grout, 0, -0.03, 0);
-    const loose = s.data?.at ?? 12, rnd = seeded(77);
+    // (one row's grout is cracked all along it, from the toilet's foot at its east end: which tile is loose,
+    // the close-up does not say; s.data.at: the one lifted, once it is)
+    const loose = s.open ? s.data?.at ?? 12 : -1, row = 2, rnd = seeded(77);
+    box(root, 0.36, 0.3, 0.3, '#a9b1b7', (n / 2) * T + 0.2, 0.14, 0); // the toilet's steel foot
     for (let i = 0; i < n * n; i++) {
       const x = (i % n - (n - 1) / 2) * T, z = (Math.floor(i / n) - (n - 1) / 2) * T;
       const shade = rnd() < 0.3 ? P.tileDark : P.tile;
-      if (i !== loose) { box(root, T - 0.012, 0.02, T - 0.012, shade, x, 0, z); continue; }
-      // the loose one: grout cracked away, a chipped corner, a little raised
-      for (const [dx, dz, w, d] of [[0, -T / 2, T, 0.012], [0, T / 2, T, 0.012], [-T / 2, 0, 0.012, T], [T / 2, 0, 0.012, T]]) box(root, w, 0.005, d, P.grime, x + dx, 0.008, z + dz);
+      if (Math.floor(i / n) === row) for (const [dx, dz, w, d] of [[0, -T / 2, T, 0.012], [0, T / 2, T, 0.012], [-T / 2, 0, 0.012, T]]) box(root, w, 0.005, d, P.grime, x + dx, 0.008, z + dz);
+      if (i !== loose) { const t = box(root, T - 0.012, 0.02, T - 0.012, shade, x, 0, z); if (Math.floor(i / n) === row) tapAll(t, () => fx.sound('tap')); continue; }
+      // the loose one, lifted: the hole below
       cyl(root, T * 0.48, 0.3, P.soilDark, x, -0.17, z, 'y', 4).rotation.y = Math.PI / 4; // the hole below
       box(root, T * 0.66, 0.02, T * 0.66, P.soil, x, -0.31, z);
       const t = group(root, x, 0.003, z);
@@ -221,10 +224,12 @@ export const PRISON_MODELS = {
       const ink = '#20324a';
       const bed = (x, y, L) => { c.fillStyle = '#7b8794'; c.fillRect(x - L / 2, y, L, 6); c.fillRect(x - L / 2, y, 4, 16); c.fillRect(x + L / 2 - 4, y, 4, 16); };
       const door = (x, y) => { c.strokeStyle = ink; c.lineWidth = 3; c.strokeRect(x - 9, y - 26, 18, 32); c.fillStyle = ink; c.fillRect(x + 3, y - 10, 3, 3); };
+      // (how a sleeper lies is a run's: s.data { head: door | wall, shoes: under | foot, blanket: shoulder | chest })
+      const R = { head: 'door', shoes: 'under', blanket: 'shoulder', ...(s.data || {}) };
       const rows = [
-        (x, y) => { door(x - 62, y + 2); c.fillStyle = P.red; c.beginPath(); c.moveTo(x - 50, y - 10); c.lineTo(x - 40, y - 16); c.lineTo(x - 40, y - 4); c.fill(); bed(x + 5, y, 80); c.fillStyle = ink; c.beginPath(); c.arc(x - 27, y - 7, 7, 0, 7); c.fill(); c.fillRect(x - 20, y - 11, 56, 10); },
-        (x, y) => { bed(x, y - 12, 90); c.fillStyle = ink; c.fillRect(x - 22, y + 6, 18, 8); c.fillRect(x + 2, y + 6, 18, 8); c.fillRect(x - 22, y + 2, 7, 6); c.fillRect(x + 2, y + 2, 7, 6); },
-        (x, y) => { bed(x, y, 90); c.fillStyle = ink; c.beginPath(); c.arc(x - 34, y - 7, 7, 0, 7); c.fill(); c.fillStyle = '#5a5f6e'; c.fillRect(x - 26, y - 14, 70, 14); c.strokeStyle = P.red; c.lineWidth = 2; c.beginPath(); c.moveTo(x - 27, y - 20); c.lineTo(x - 27, y + 2); c.stroke(); },
+        (x, y) => { door(x - 62, y + 2); bed(x + 5, y, 80); c.fillStyle = ink; const hx = R.head === 'door' ? x - 27 : x + 37, bx = R.head === 'door' ? x - 20 : x - 26; c.beginPath(); c.arc(hx, y - 7, 7, 0, 7); c.fill(); c.fillRect(bx, y - 11, 56, 10); },
+        (x, y) => { bed(x, y - 12, 90); c.fillStyle = ink; const sx = R.shoes === 'under' ? x - 22 : x + 50, sy = R.shoes === 'under' ? y + 6 : y - 4; c.fillRect(sx, sy, 18, 8); c.fillRect(sx + 24 * (R.shoes === 'under' ? 1 : 0), sy + (R.shoes === 'under' ? 0 : 10), 18, 8); },
+        (x, y) => { bed(x, y, 90); c.fillStyle = ink; c.beginPath(); c.arc(x - 34, y - 7, 7, 0, 7); c.fill(); const top = R.blanket === 'shoulder' ? x - 26 : x - 8; c.fillStyle = '#5a5f6e'; c.fillRect(top, y - 14, x + 44 - top, 14); c.strokeStyle = P.red; c.lineWidth = 2; c.beginPath(); c.moveTo(top - 1, y - 20); c.lineTo(top - 1, y + 2); c.stroke(); },
         (x, y) => { c.fillStyle = ink; c.beginPath(); c.arc(x, y - 4, 14, 0, 7); c.fill(); c.fillStyle = '#eef0ea'; c.fillRect(x - 6, y + 1, 12, 3); c.strokeStyle = P.red; c.lineWidth = 4; c.beginPath(); c.arc(x, y - 4, 20, 0, 7); c.moveTo(x - 14, y - 18); c.lineTo(x + 14, y + 10); c.stroke(); },
         (x, y) => { c.fillStyle = ink; c.beginPath(); c.arc(x - 16, y - 8, 10, 0, 7); c.fill(); c.fillRect(x - 21, y + 1, 10, 7); c.beginPath(); c.arc(x + 22, y - 4, 12, 0, 7); c.fill(); c.fillStyle = '#eef0ea'; c.beginPath(); c.arc(x + 28, y - 8, 11, 0, 7); c.fill(); },
         (x, y) => { c.fillStyle = ink; for (const dx of [-16, 16]) { c.beginPath(); c.arc(x + dx, y - 16, 6, 0, 7); c.fill(); c.fillRect(x + dx - 5, y - 9, 10, 22); } },
@@ -307,7 +312,7 @@ export const PRISON_MODELS = {
   // shift marks in each square and a red 휴가 stamp on one name today.
   // (s.data: { names, off, today }.)
   'prison-roster'(root, s, fx) {
-    const d = s.data || { names: ['KANG', 'MIN', 'SEO', 'YOON', 'HAN', 'BAEK'], off: 3, today: 6, rest: [1, 4, 0, 6, 2, 5] };
+    const d = s.data || { names: ['KANG', 'MIN', 'SEO', 'YOON', 'HAN', 'BAEK'], off: 3, today: 6, rest: [1, 4, 0, 6, 2, 5], chief: 0 };
     box(root, 0.62, 0.86, 0.015, '#6b4f33', 0, 0, 0);
     box(root, 0.22, 0.06, 0.03, P.steelLight, 0, 0.42, 0.015);
     cyl(root, 0.012, 0.18, P.steel, 0, 0.45, 0.03, 'x', 8);
@@ -320,9 +325,10 @@ export const PRISON_MODELS = {
       c.strokeStyle = '#9a9384'; c.lineWidth = 1;
       for (let i = 0; i <= 6; i++) { c.beginPath(); c.moveTo(w * 0.04, ry(i) - h * 0.06); c.lineTo(w * 0.97, ry(i) - h * 0.06); c.stroke(); }
       d.names.forEach((nm, i) => {
-        print(c, h * 0.032, P.ink, true); c.fillText(nm, w * 0.14, ry(i));
+        print(c, h * 0.032, P.ink, true); c.fillText((i === d.chief ? '★' : '') + nm, w * 0.14, ry(i));
         days.forEach((_, j) => { hand(c, h * 0.034, P.ink); c.fillText(j === d.rest[i] ? '–' : '○', cx(j), ry(i)); });
       });
+      print(c, h * 0.03, P.ink, true); c.textAlign = 'left'; c.fillText('★ 간수장 HEAD GUARD    – 휴무 REST', w * 0.05, h * 0.95); c.textAlign = 'center';
       // the red 휴가 stamp on today's absent guard
       c.save(); c.translate(cx(d.today), ry(d.off)); c.rotate(-0.25); c.strokeStyle = P.red; c.lineWidth = 3; c.strokeRect(-w * 0.07, -h * 0.025, w * 0.14, h * 0.05); print(c, h * 0.03, P.red, true); c.fillText('휴가', 0, 1); c.restore();
     }, 0, -0.03, 0.009);
@@ -350,7 +356,7 @@ export const PRISON_MODELS = {
   // the cap and it comes off: a bar of soap jammed in the trap, and a sheet.
   'prison-washer'(root, s, fx) {
     box(root, 1.0, 1.1, 0.9, P.steelLight, 0, 0, 0);
-    box(root, 1.0, 0.16, 0.9, P.steel, 0, 0.47, 0);
+    box(root, 1.01, 0.17, 0.91, P.steel, 0, 0.47, 0); // (a hair wider than the body: no shared faces)
     for (let i = 0; i < 3; i++) { cyl(root, 0.04, 0.03, P.rubber, -0.3 + i * 0.16, 0.47, 0.46, 'z', 14); box(root, 0.006, 0.03, 0.004, '#fff', -0.3 + i * 0.16, 0.48, 0.477); }
     box(root, 0.16, 0.07, 0.004, '#132018', 0.3, 0.47, 0.452);
     ring(root, 0.3, 0.04, P.steelDark, 0, 0.02, 0.46);

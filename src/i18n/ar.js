@@ -1899,6 +1899,7 @@ export const AR = {
   "escape.jewel.title": "قمر سيول",
   "escape.study.title": "المكتبة السرّية للدكتور غوم",
   "escape.train.title": "00:17، القطار غير الموجود",
+  "escape.prison.title": "سجن الفولاذ: تفقّد الخامسة فجرًا",
   "ledger.screenGolf": "غولف الشاشة",
   "golf.open": "غولف الشاشة",
   "golf.title": "Modu Screen Golf",

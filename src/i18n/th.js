@@ -1899,6 +1899,7 @@ export const TH = {
   "escape.jewel.title": "จันทร์แห่งโซล",
   "escape.study.title": "ห้องหนังสือลับของ ดร.กึม",
   "escape.train.title": "00:17 รถไฟที่ไม่มีอยู่จริง",
+  "escape.prison.title": "คุกเหล็ก: เช็กชื่อตีห้า",
   "ledger.screenGolf": "สกรีนกอล์ฟ",
   "golf.open": "สกรีนกอล์ฟ",
   "golf.title": "Modu Screen Golf",

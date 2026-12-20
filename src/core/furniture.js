@@ -327,6 +327,14 @@ export const FURNITURE = [
         }
       }
     } },
+  // The Steel Prison escape room's keepsake: the spoon from cell 304, its tip ground flat, in a small frame. Never sold.
+  { id: 'escape-prison-spoon', emoji: '🥄', item: 'escape-prison-spoon', size: [0.4, 0.12], name: { en: 'The spoon from cell 304', ko: '304호 숟가락 액자', ja: '304号室のスプーン', zh: '304号牢房的勺子' },
+    build(g) {
+      box(g, 0.34, 0.26, 0.03, 0, 0.13, 0, '#20324a'); box(g, 0.3, 0.22, 0.006, 0, 0.13, 0.016, '#e8e3d2');
+      box(g, 0.03, 0.12, 0.06, 0, 0.06, -0.04, '#20324a'); // the stand behind it
+      box(g, 0.16, 0.012, 0.006, -0.03, 0.13, 0.021, '#c9cfd3'); box(g, 0.05, 0.03, 0.006, 0.07, 0.13, 0.021, '#c9cfd3'); // the spoon, its bowl flat
+      box(g, 0.1, 0.02, 0.004, 0, 0.055, 0.021, '#c9a23f'); // its brass plate: 304
+    } },
   // The Seoul Station escape room's keepsake: the departure board, 00:17 in lit bars, four lamps for the four aboard. Never sold.
   { id: 'escape-train-board', emoji: '🚉', item: 'escape-train-board', size: [0.5, 0.2], name: { en: 'The 00:17 departure board', ko: '00:17 전광판', ja: '00:17の発車標', zh: '00:17发车牌' },
     build(g) {
@@ -555,7 +563,7 @@ export function buildFurniture(id, { off = false, dress = '' } = {}) {
 // Small things can stand on a table, desk or chest (Yozi 2026-11-16): the
 // tops (height in metres) and the pieces small enough to go on them.
 export const TOPS = { table: 0.65, desk: 0.71, 'f-wood-table': 0.755, 'f-tea-table': 0.32, 'f-bandaji': 0.7, 'f-low-table': 0.405 };
-const SMALL = new Set(['escape-press-proof', 'escape-shaman-charm', 'escape-hongdae-setlist', 'escape-golden-bori', 'escape-gangnam-frame', 'escape-jewel-case', 'escape-train-board', 'lamp-lotus', 'lamp-moon', 'lamp-mushroom', 'lamp-star', 'lamp-neon-heart', 'lamp-neon-hi', 'lamp-desk', 'lamp-lava', 'lamp-bulb', 'lamp-candle',
+const SMALL = new Set(['escape-press-proof', 'escape-shaman-charm', 'escape-hongdae-setlist', 'escape-golden-bori', 'escape-gangnam-frame', 'escape-jewel-case', 'escape-train-board', 'escape-prison-spoon', 'lamp-lotus', 'lamp-moon', 'lamp-mushroom', 'lamp-star', 'lamp-neon-heart', 'lamp-neon-hi', 'lamp-desk', 'lamp-lava', 'lamp-bulb', 'lamp-candle',
   'plush-simurugi', 'plush-mongle', 'plush-bear', 'plush-mandu', 'plush-bear-small', 'f-radio', 'f-gyeongdae', 'plant-orchid', 'plant-flytrap', 'plant-succulents', 'plant-barrel', 'f-microwave']);
 export const isSmall = (id) => SMALL.has(id) || isBodyPillow(id) || !!photoOfFrame(id);
 // The piece's place in a surface's own frame (x right, z front).

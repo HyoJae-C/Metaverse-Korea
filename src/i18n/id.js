@@ -1899,6 +1899,7 @@ export const ID = {
   "escape.jewel.title": "Bulan Seoul",
   "escape.study.title": "Ruang Baca Rahasia Dr. Geum",
   "escape.train.title": "00:17, Kereta yang Tak Ada",
+  "escape.prison.title": "Penjara Baja: apel jam 5 pagi",
   "ledger.screenGolf": "Golf layar",
   "golf.open": "Golf layar",
   "golf.title": "Modu Screen Golf",

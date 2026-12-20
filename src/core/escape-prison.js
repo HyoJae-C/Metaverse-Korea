@@ -23,6 +23,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Batch } from './cathedral-hall.js';
 import { PRISON_MODELS } from '../game/escape-prison-models.js';
+import { COUNTER_H } from './counter-face.js';
 
 export const ROOM_ESCAPE_PRISON = { w: 170, d: 46, h: 3.4 };
 
@@ -47,7 +48,7 @@ export const PRISON_LAYOUT = {
   in: { x: 0, z: 14.6 },
   // Where each way sets me down (game/escape-prison-ui.js moves me).
   ways: {
-    tunnel: { x: -30, z: -6.3, ry: 0 }, cellBack: { x: -1.2, z: 13.4, ry: Math.PI },
+    tunnel: { x: -30, z: -6.3, ry: 0 }, cellBack: { x: -0.8, z: 13.4, ry: Math.PI },
     laundry: { x: -52.6, z: 4.8, ry: Math.PI }, tunnelBack: { x: -30, z: 6.2, ry: Math.PI },
     corridor: { x: 23, z: -0.7, ry: -Math.PI / 2 }, workshopBack: { x: -50, z: -6.2, ry: 0 },
     sewer: { x: 54, z: 6.2, ry: Math.PI }, guardBack: { x: 30.6, z: 1.6, ry: 0 },
@@ -65,7 +66,7 @@ export const PRISON_LAYOUT = {
     { id: 'washer', x: -47, z: 1.2 }, { id: 'washer1', x: -48.6, z: 0.6 }, { id: 'washer2', x: -50.2, z: 0.6 },
     { id: 'uniforms', x: -46.6, z: 3.6 }, { id: 'roster', x: -53.6, z: 3 }, { id: 'baskets', x: -51, z: 5.4 },
     // the workshop
-    { id: 'vise', x: -47, z: -3.4 }, { id: 'hooks', x: -53.6, z: -3 }, { id: 'patrol', x: -50, z: -6.6 }, { id: 'lumber', x: -52.6, z: -5.6 },
+    { id: 'vise', x: -47, z: -3.4 }, { id: 'hooks', x: -53.6, z: -3 }, { id: 'patrol', x: -50, z: -6.6 }, { id: 'lumber', x: -52.6, z: -5.6 }, { id: 'shopdoor', x: -46.4, z: -5.6 },
     // the corridor and the guard room
     { id: 'clock', x: 28, z: 0.45 }, { id: 'guarddoor', x: 29, z: 0.6 }, { id: 'keys', x: 26.4, z: 3 }, { id: 'desk', x: 30.4, z: 3.9 }, { id: 'manhole', x: 30.6, z: 1.6 }, { id: 'monitors', x: 31.6, z: 2.2 },
     // the sewer
@@ -157,9 +158,13 @@ export function buildEscapePrison(store, ROOM, EXIT) {
     b.add(new THREE.PlaneGeometry(d, h), wall, x2, h / 2, cz, { ry: -Math.PI / 2 });
   };
   // A band of darker paint at hand height and a skirting, round a place's walls.
-  const dado = ([x1, x2, z1, z2], color, hh = 1.1) => {
-    const w = x2 - x1, d = z2 - z1, cx = (x1 + x2) / 2, cz = (z1 + z2) / 2, G = 0.015;
-    b.box(w - 0.04, hh, 0.02, cx, hh / 2, z1 + G, color); b.box(w - 0.04, hh, 0.02, cx, hh / 2, z2 - G, color);
+  // (gaps: { s: [a, b] } leaves a doorway on that side bare)
+  const dado = ([x1, x2, z1, z2], color, hh = 1.1, gaps = {}) => {
+    const d = z2 - z1, cz = (z1 + z2) / 2, G = 0.015;
+    for (const [side, z] of [['n', z1 + G], ['s', z2 - G]]) {
+      const g = gaps[side], runs = g ? [[x1 + 0.02, g[0]], [g[1], x2 - 0.02]] : [[x1 + 0.02, x2 - 0.02]];
+      for (const [a, c] of runs) if (c - a > 0.01) b.box(c - a, hh, 0.02, (a + c) / 2, hh / 2, z, color);
+    }
     b.box(0.02, hh, d - 0.04, x1 + G, hh / 2, cz, color); b.box(0.02, hh, d - 0.04, x2 - G, hh / 2, cz, color);
   };
   const put = (id, x, z, ry = 0, y = 0, s = {}) => { const m = bake(id, s); m.root.position.set(x, y, z); m.root.rotation.y = ry; scene.add(m.root); return m; };
@@ -178,7 +183,7 @@ export function buildEscapePrison(store, ROOM, EXIT) {
   lobbyGlass.position.set(-1.8, 1.6, 16.35); lobbyGlass.rotation.y = Math.PI; scene.add(lobbyGlass);
   block(-1.8, 16.6, 4.3, 0.6);
   // the front desk, the record board, a mannequin in the uniform of the game
-  b.box(0.6, 1.05, 2.0, L.desk.x, 0.525, L.desk.z, '#2f3e52'); b.box(0.7, 0.05, 2.1, L.desk.x, 1.07, L.desk.z, '#20324a');
+  b.box(0.6, COUNTER_H, 2.0, L.desk.x, COUNTER_H / 2, L.desk.z, '#2f3e52'); b.box(0.7, 0.04, 2.1, L.desk.x, COUNTER_H, L.desk.z, '#20324a');
   block(L.desk.x, L.desk.z, 0.6, 2.0);
   b.box(0.06, 1.4, 1.8, -4.95, 1.5, 19, '#20324a'); b.box(0.04, 1.2, 1.6, -4.9, 1.5, 19, '#e8ebe4');
   for (let i = 0; i < 5; i++) b.box(0.03, 0.05, 1.2 - (i % 2) * 0.3, -4.87, 1.9 - i * 0.18, 19, i ? '#9aa3a8' : '#c9a23f');
@@ -230,7 +235,7 @@ export function buildEscapePrison(store, ROOM, EXIT) {
   // --- The tunnel: a trench seen from above ------------------------------------------
   const [tx1, tx2, tz1, tz2] = ZONES.tunnel;
   b.add(new THREE.PlaneGeometry(tx2 - tx1, tz2 - tz1).rotateX(-Math.PI / 2), C.soilDark, -30, 0, 0);
-  for (const sx of [tx1, tx2]) b.box(0.6, 1.2, tz2 - tz1, sx + (sx < -30 ? -0.3 : 0.3), 0.6, 0, C.soil);
+  for (const sx of [tx1, tx2]) b.box(0.6, 0.9, tz2 - tz1, sx + (sx < -30 ? -0.3 : 0.3), 0.45, 0, C.soil); // (low: the camera beside me looks over them)
   b.box(tx2 - tx1 + 1.2, 1.2, 0.6, -30, 0.6, tz2 + 0.3, C.soil); // the end under the laundry
   b.box(tx2 - tx1 + 1.2, 1.2, 0.6, -30, 0.6, tz1 - 0.3, C.soil); // the end under the cell
   // its roof: planks that face only down (the camera above sees through them)
@@ -290,14 +295,14 @@ export function buildEscapePrison(store, ROOM, EXIT) {
   block(-52.6, -5.6, 0.8, 2.2);
   lamp(-50, -3.5, 9, 0xffe8c4, 2.6, 10);
   // the door to the corridor: east wall, shut until the key
-  b.box(0.08, DOOR_H, 1.0, -46.04, DOOR_H / 2, -5.6, '#5a6a72');
+  b.box(0.08, DOOR_H, 1.0, -46.07, DOOR_H / 2, -5.6, '#5a6a72');
   b.add(new THREE.SphereGeometry(0.04, 8, 6), '#c9a23f', -46.1, 1.05, -5.25);
 
   // --- The corridor and the guard room ---------------------------------------------
   const DOOR_G = [28.4, 29.6, DOOR_H];
   room(ZONES.corridor, C.corridorFloor, C.paint, C.ceil, 3.0, { s: DOOR_G });
   room(ZONES.guard, '#7c8890', C.guardWall, C.ceil, 3.0, { n: DOOR_G });
-  dado(ZONES.corridor, C.paintLow);
+  dado(ZONES.corridor, C.paintLow, 1.1, { s: DOOR_G });
   fence(ZONES.corridor, [['s', DOOR_G[0], DOOR_G[1], () => !state.guard]]);
   fence(ZONES.guard, [['n', DOOR_G[0], DOOR_G[1], () => !state.guard]]);
   const gDoor = new THREE.Group();
@@ -310,7 +315,7 @@ export function buildEscapePrison(store, ROOM, EXIT) {
   const clock = put('patrol', 27, -1.97, 0, 1.2);
   void clock;
   // the stairs at the corridor's end the guard goes down
-  for (let i = 0; i < 6; i++) b.box(0.3, 0.12 + i * 0.0, 2.4, 33.7 - i * 0.3, -0.06 - i * 0.12, -0.7, '#7d7a72');
+  for (let i = 0; i < 6; i++) b.box(0.3, 0.12, 2.4, 33.7 - i * 0.3, -0.065 - i * 0.12, -0.7, '#7d7a72');
   b.box(0.05, 1.0, 2.6, 33.95, 0.5, -0.7, C.steelDark);
   const guardMan = new THREE.Group(); // a guard on his round: body, cap, a torch
   const gm = (geo, color, x, y, z) => { const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color })); m.position.set(x, y, z); guardMan.add(m); return m; };
@@ -332,17 +337,20 @@ export function buildEscapePrison(store, ROOM, EXIT) {
 
   // --- The sewer --------------------------------------------------------------------------
   room(ZONES.sewer, C.sewerFloor, C.sewerWall, '#2c2f28', 2.8, { n: [53.4, 54.6, 1.2] });
-  fence(ZONES.sewer, [['n', 53.4, 54.6]]);
+  fence(ZONES.sewer, [['n', 53.4, 54.6, () => state.out]]); // (the narrow pipe out: behind a grate until the way is found)
+  const grate = new THREE.Group();
+  for (let x = 53.5; x < 54.6; x += 0.14) { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 1.2, 6), new THREE.MeshLambertMaterial({ color: C.steel })); m.position.set(x, 0.6, -6.95); grate.add(m); }
+  scene.add(grate);
   const water = [52, 56].map((x) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 13.6).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: C.water, transparent: true, opacity: 0.85 })); m.position.set(x, 0.02, 0); scene.add(m); return m; });
   for (const x of [52, 56]) block(x, 0, 1.0, 13.6);
   put('sewer', 54, -6.0, 0, 0, {});
   // the ladder down from the manhole, and the narrow pipe out
   for (let i = 0; i < 7; i++) b.box(0.5, 0.03, 0.03, 54, 0.3 + i * 0.35, 6.9, C.steel);
   b.add(new THREE.PlaneGeometry(1.2, 7).rotateX(-Math.PI / 2), '#3a3c35', 54, 0, -10.5);
-  for (const sx of [53.4, 54.6]) b.box(0.4, 1.0, 7, sx + (sx < 54 ? -0.2 : 0.2), 0.5, -10.5, '#55594d');
-  b.box(1.6, 1.0, 0.4, 54, 0.5, -14.2, '#55594d');
+  for (const sx of [53.4, 54.6]) b.box(0.4, 0.8, 6.96, sx + (sx < 54 ? -0.2 : 0.2), 0.4, -10.5, '#55594d');
+  b.box(1.58, 1.0, 0.4, 54, 0.5, -14.2, '#55594d');
   for (let i = 0; i < 6; i++) b.box(0.5, 0.03, 0.03, 54, 0.3 + i * 0.35, -13.85, C.steel);
-  fence(ZONES.pipe, [['s', 53.4, 54.6]]);
+  fence(ZONES.pipe, [['s', 53.4, 54.6, () => true]]);
   lamp(54, 0, 5, 0xc4e0d8, 2.4, 12);
   lamp(54, -12, 2.5, 0xc4e0d8, 0.8, 5);
 
@@ -397,6 +405,7 @@ export function buildEscapePrison(store, ROOM, EXIT) {
     gDoor.rotation.y = -gA * 1.5;
     if (desk.parts.drawer) desk.parts.drawer.position.z += ((state.drawer ? 0.85 : 0.33) - desk.parts.drawer.position.z) * k;
     manhole.position.x = 30.6 + (state.manhole ? 0.8 : 0);
+    grate.position.y += ((state.out ? 1.15 : 0) - grate.position.y) * k;
     // the guard's round: four minutes a round, the last two down the stairs (state.patrol: 0..1 of a round)
     const p = state.patrol;
     guardMan.visible = p < 0.5;
@@ -411,10 +420,12 @@ export function buildEscapePrison(store, ROOM, EXIT) {
   }
   tick(1, null);
 
-  const inZone = (x, z) => { const [x1, x2, z1, z2] = ZONES[zone]; return x > x1 + 0.3 && x < x2 - 0.3 && z > z1 + 0.3 && z < z2 - 0.3; };
+  // (a place I crawl along is narrower than the camera's least distance: there it may stand over the earth beside it)
+  const inZone = (x, z) => { const [x1, x2, z1, z2] = ZONES[zone], w = CRAWL.has(zone) ? -1.8 : 0.3; return x > x1 + w && x < x2 - w && z > z1 + 0.3 && z < z2 - 0.3; };
   return {
     scene, products: [], colliders, turntable: null, room: ROOM, exit: EXIT, seats: [],
     camBlocked: (x, z) => !inZone(x, z),
+    pace: (p) => (CRAWL.has(zoneAt(p.x, p.z)) ? 0.45 : 1), // (crawling: main.js walks me slower)
     clerk: { x: L.desk.x + 0.9, z: L.desk.z, ry: -Math.PI / 2 },
     stations: { visitors: [] },
     tick,

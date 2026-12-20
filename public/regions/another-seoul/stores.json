@@ -3012,6 +3012,18 @@
       "products": []
     },
     {
+      "id": "itaewon-prison-escape",
+      "category": "play",
+      "workshop": "escape",
+      "escapeRoom": "prison",
+      "size": "escape-prison",
+      "at": [-1392.4, 274.3], "district": "itaewon", "why": "Fictional escape café by Itaewon Station, north of Itaewon-ro, in a building west of the station that had no shop. Its room: a made-up modern prison, Steel Prison, with no real prison's name, mark or plan (nothing to do with Seodaemun Prison).",
+      "name": { "en": "Steel Prison Escape Room", "ko": "강철교도소 방탈출", "ja": "鋼鉄刑務所 脱出ゲーム", "zh": "钢铁监狱 密室逃脱" },
+      "tagline": { "en": "Escape room: framed, in cell 304, with the tape that proves it in the head guard's desk. Out before the 5 a.m. roll call. 1 to 4 players, 45 minutes, hard", "ko": "방탈출: 누명을 쓰고 304호에. 증거 테이프는 간수장 책상 속. 새벽 5시 점호 전에 나가라. 1~4명, 45분, 어려움", "ja": "脱出ゲーム：濡れ衣で304号室へ。証拠のテープは看守長の机の中。朝5時の点呼までに脱出せよ。1〜4人、45分、難しい", "zh": "密室逃脱：蒙冤关进304号牢房，证据录像带在看守长的抽屉里。凌晨5点点名前逃出去。1～4人，45分钟，困难" },
+      "colors": { "sign": "#20324a", "awning": "#5c646b", "accent": "#c9a23f" },
+      "products": []
+    },
+    {
       "id": "gangnam-gallery-escape",
       "category": "play",
       "workshop": "escape",
