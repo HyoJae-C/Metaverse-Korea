@@ -1406,6 +1406,10 @@ weeklyTitles.start(); // (my title: still mine this week?)
 const input = new Input(canvas, $('joystick'));
 $('hud').hidden = false;
 $('start').hidden = true;
+// The browser's own bars take the tab bar's cream from here on, not the start
+// screen's pink (Yozi 2026-12-20: Safari tints its bars from the page).
+document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#fffaf0');
+document.documentElement.style.background = document.body.style.background = '#fffaf0';
 // The world is up: loading is done. A minute of visible play is the last
 // funnel step.
 visit.reach(STAGE.LOADED);
