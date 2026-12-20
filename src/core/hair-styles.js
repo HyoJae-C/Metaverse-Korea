@@ -164,6 +164,43 @@ export function buildHair(style, material, atlas, ey) {
     add(new THREE.TorusGeometry(r * 0.5, r * 0.16, 6, 14), x, y + 0.01, z, 1, 1, 1, Math.PI / 2 + rx, 0, rz);
     shade = keep;
   };
+  // A lock of hair lying on the head: a flat, tapering ribbon that runs over
+  // the scalp from (a0, t0) to (a1, t1), a the angle round the head (0 at
+  // the face, + toward +x) and t the angle down from the top. It lifts off
+  // the head by `lift` in the middle (volume) and by `flick` at its tip
+  // (ends turning out); w and h are its width and thickness at the root.
+  // bend: how late it turns from a0 to a1 (>1 keeps it straight, then sweeps
+  // round at the end, like a fringe parted and falling to the side).
+  const lock = (a0, t0, a1, t1, { w = 0.34, h = 0.12, lift = 0.1, flick = 0, bend = 1, r0 = 0.98, n = 14 } = {}) => {
+    const P = [], N = [];
+    for (let i = 0; i <= n; i++) {
+      const u = i / n, a = a0 + (a1 - a0) * Math.pow(u, bend), t = t0 + (t1 - t0) * u;
+      const r = r0 + lift * Math.sin(Math.PI * Math.min(1, u * 1.15)) + flick * u * u * u;
+      const o = new THREE.Vector3(Math.sin(a) * Math.sin(t) * 1.03, Math.cos(t), Math.cos(a) * Math.sin(t));
+      P.push(o.clone().multiplyScalar(r).add(new THREE.Vector3(0, 0.02, -0.04)));
+      N.push(o.normalize());
+    }
+    const pos = [], idx = [], K = 6;
+    for (let i = 0; i <= n; i++) {
+      const T = P[Math.min(n, i + 1)].clone().sub(P[Math.max(0, i - 1)]).normalize();
+      const B = new THREE.Vector3().crossVectors(T, N[i]).normalize();
+      const u = i / n, k = Math.pow(1 - u, 0.5) * Math.min(1, 0.55 + u * 3); // tapering to a point, a little narrower at the root
+      for (let j = 0; j < K; j++) {
+        const q = (j / K) * Math.PI * 2;
+        const v = P[i].clone().addScaledVector(B, Math.cos(q) * w * 0.5 * k + 1e-4).addScaledVector(N[i], Math.sin(q) * h * 0.5 * k);
+        pos.push(v.x, v.y, v.z);
+      }
+    }
+    for (let i = 0; i < n; i++) for (let j = 0; j < K; j++) {
+      const a = i * K + j, b = i * K + ((j + 1) % K), c = a + K, d = b + K;
+      idx.push(a, c, b, b, c, d);
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setIndex(idx);
+    geo.computeVertexNormals();
+    return add(geo, 0, 0, 0);
+  };
   switch (style) {
     case 'short': // 짧은 커트
       cap();
@@ -419,13 +456,21 @@ export function buildHair(style, material, atlas, ey) {
       }
       break;
     }
-    case 'leaf': { // 리프컷: a soft fringe parted just off centre, sloping out, the side hair curving out at the temples like leaves
-      cap(0.98, 0.5, -0.45);
+    case 'leaf': { // 리프컷: a full, textured top, the fringe parted near the middle and falling in two curves out to the sides, layered over the ears
+      cap(0.95, 0.5, -0.45);
+      const PI = Math.PI;
       for (const s2 of [-1, 1]) {
-        add(sphere(0.62, 16, 10, 0, Math.PI * 0.5), 0.36 * s2, 0.55, 0.18, 1, 0.8, 1.1, -0.3, 0, -0.3 * s2); // volume each side of the parting
-        const p = Math.PI / 2 + s2 * 0.06;
-        shell(Math.min(p, p + s2 * 0.9), Math.max(p, p + s2 * 0.9), Math.PI * 0.14, Math.PI * 0.47, 1.045, 0.26 * s2); // the fringe, sloping down to the side
+        for (let k = 0; k < 4; k++) { // the fringe: from the crown forward, then sweeping out like a leaf
+          lock(s2 * (0.08 + k * 0.05), 0.04 * PI, s2 * (0.22 + k * 0.24), (0.43 + k * 0.03) * PI, { w: 0.42, h: 0.14, lift: 0.16 - k * 0.02, flick: 0.04, bend: 2.2 });
+        }
+        for (let k = 0; k < 4; k++) { // the sides: over the temple and the top of the ear, the ends turning out
+          lock(s2 * (0.5 + k * 0.32), 0.12 * PI, s2 * (1.05 + k * 0.3), (0.5 + k * 0.025) * PI, { w: 0.5, h: 0.14, lift: 0.14, flick: 0.1, bend: 1.4 });
+        }
+        for (let k = 0; k < 3; k++) { // the back, down to the nape
+          lock(s2 * (2.0 + k * 0.4), 0.1 * PI, s2 * (2.1 + k * 0.4), 0.66 * PI, { w: 0.55, h: 0.14, lift: 0.12, flick: 0.05 });
+        }
       }
+      for (const [a, t] of [[0.7, 0.06], [-0.6, 0.08], [2.4, 0.1], [-2.6, 0.06], [PI, 0.12]]) lock(a, 0.03 * PI, a * 1.1, (t + 0.22) * PI, { w: 0.45, h: 0.13, lift: 0.08 }); // filling the crown
       break;
     }
     case 'pinwave': { // 실핀 롱웨이브: long soft waves from a side parting, the front pinned back with two bright hairpins
@@ -450,13 +495,21 @@ export function buildHair(style, material, atlas, ey) {
       }
       break;
     }
-    case 'wet': { // 젖은 가르마: parted in the middle, the long fringe falling in wet, pointed strands past the eyes
+    case 'wet': { // 젖은 가르마: parted in the middle, sleek and dark, wet strands falling over the forehead past the eyes, the sides combed back
       shade = [0.35, 0.95]; // darker, as wet hair looks
-      cap(0.97, 0.5, -0.46, 0.02);
+      cap(0.95, 0.5, -0.45, 0.02);
+      const PI = Math.PI;
       for (const s2 of [-1, 1]) {
-        add(sphere(0.62, 16, 10, 0, Math.PI * 0.5), 0.36 * s2, 0.5, 0.14, 1, 0.7, 1.08, -0.3, 0, -0.3 * s2);
-        const c = Math.PI / 2 + s2 * 0.45;
-        fringe(c, 0.82, 5, (i) => Math.PI * [0.52, 0.45, 0.54, 0.47, 0.51][s2 > 0 ? i : 4 - i], 1.045, () => 0.2 * s2, Math.PI * 0.25, 0.07); // pointed, uneven strands
+        for (let k = 0; k < 4; k++) { // from the parting down over the forehead, narrow and pointed, some crossing in
+          lock(s2 * (0.03 + k * 0.05), 0.08 * PI, s2 * (0.12 + k * 0.17 - (k === 1 ? 0.12 : 0)), [0.5, 0.56, 0.47, 0.52][k] * PI, { w: 0.26, h: 0.08, lift: 0.07, flick: -0.02, bend: 1.6, n: 16 });
+        }
+        for (let k = 0; k < 4; k++) { // the sides, combed back over the ear
+          lock(s2 * (0.55 + k * 0.1), (0.2 + k * 0.04) * PI, s2 * (1.5 + k * 0.25), (0.46 + k * 0.04) * PI, { w: 0.48, h: 0.1, lift: 0.05, flick: 0.02 });
+        }
+        for (let k = 0; k < 3; k++) { // the back, longish at the nape
+          lock(s2 * (1.9 + k * 0.42), 0.12 * PI, s2 * (2.0 + k * 0.42), 0.7 * PI, { w: 0.52, h: 0.1, lift: 0.06, flick: 0.04 });
+        }
+        lock(s2 * 0.25, 0.06 * PI, s2 * 0.9, 0.3 * PI, { w: 0.5, h: 0.1, lift: 0.04 }); // the top, from the parting
       }
       break;
     }
