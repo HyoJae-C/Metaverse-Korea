@@ -16,7 +16,7 @@ export function courtPlay(x) {
   const now = (k) => has(done(), k - 1) && !has(done(), k); // (step k is the one to do)
   let note = null, busy = false; // (note: what just happened, told in the panel that is open)
   const later = (fn, ms) => { const b = B(); setTimeout(() => { if (B() === b && api.playing()) fn(b); }, ms); };
-  const walkIn = (q, cap, ms = 4600) => { api.close(); api.game.warp(q.x, q.z, N); look(q.x, q.z - 5); if (x.view) x.view(6.6, 0.4); sfx('reveal'); if (cap) caption(cap, ms); };
+  const walkIn = (q, cap, ms = 4600) => turn(false, q.x, q.z, N, { pass: true, then: () => { if (cap) caption(cap, ms); } });
 
   // --- from place to place ---------------------------------------------------------------------
   const enter = {
@@ -25,7 +25,7 @@ export function courtPlay(x) {
     pond: () => walkIn(L().pondIn, has(done(), 8) ? null : 'ui.pond1', 5600),
     court: () => walkIn(L().courtIn, has(done(), 9) ? null : 'ui.court1', 6000),
     stair: () => { const q = L().stairIn; turn(false, q.x, q.z, N, { before: () => B().stair([]), then: () => caption('ui.stair1', 5600) }); },
-    tea: () => { const q = L().in; turn(false, q.x, q.z, N, { before: () => night(B()), then: () => { look(1.7, 48); caption('ui.night1', 6000); } }); },
+    tea: () => { const q = L().woke; turn(false, q.x, q.z, N, { before: () => night(B()), then: () => { look(2.1, 49.2); caption('ui.night1', 6000, true); } }); },
   };
   const enterFor = (k) => enter[WHERE[k] || 'tea']();
   // The tea room as it is when I wake: the chair pushed in again.

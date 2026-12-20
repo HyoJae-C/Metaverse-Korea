@@ -60,10 +60,11 @@ function prisonWords(lang) {
   const get = (x) => import(`../i18n/escape/prison/${x}.js`).then((m) => m.default, () => ({}));
   return Promise.all([get('en'), l !== 'en' && SEONGSU_LANGS.includes(l) ? get(l) : null]).then(([en, mine]) => (mine ? { en, [l]: mine } : { en }));
 }
-// The tea house's words, the same way (Korean and English so far).
+// The tea house's words, the same way (a language without its file yet reads English).
 function cheshireWords(lang) {
+  const l = lang === 'zht' ? 'zh' : lang;
   const get = (x) => import(`../i18n/escape/cheshire/${x}.js`).then((m) => m.default, () => ({}));
-  return Promise.all([get('en'), lang === 'ko' ? get('ko') : null]).then(([en, ko]) => (ko ? { en, ko } : { en }));
+  return Promise.all([get('en'), l !== 'en' && SEONGSU_LANGS.includes(l) ? get(l) : null]).then(([en, mine]) => (mine ? { en, [l]: mine } : { en }));
 }
 export const ESCAPE_ROOMS = {
   press: { store: 'eulji-press-escape', item: 'escape-press-proof' },

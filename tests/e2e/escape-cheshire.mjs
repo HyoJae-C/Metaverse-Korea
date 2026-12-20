@@ -147,7 +147,23 @@ try {
   await shot('on-shelf2', 1200);
   await at(L.door.x, L.door.z + 0.9, W('through'));
   await doneBit(1);
+  await zone('way');
+  await shot('inside', 1300);
+  await page.keyboard.down('w'); // (on foot, straight on to the light)
+  await shot('inside-far', 900);
+  await page.waitForFunction(() => __mk.escape.ui.scene.zone === 'table', null, { timeout: 15000 }).finally(() => page.keyboard.up('w'));
   await zone('table');
+  await shot('came-out', 1300);
+  const stride = (to) => page.keyboard.down('w').then(() => page.waitForFunction((q) => (__mk.action() || '').includes(q), to, { timeout: 9000 })).finally(() => page.keyboard.up('w'));
+  await stride(W('ladderDown')); // (on foot to the shelf's edge, down, over the floor, up)
+  await page.evaluate(() => __mk.act());
+  await shot('ladder-down', 1400);
+  await page.waitForFunction(() => !__mk.escape.ui.scene.S.rung && __mk.escape.y < -5, null, { timeout: 8000 });
+  await shot('floor', 1100); // (the view is behind me again)
+  await stride(W('ladderUp'));
+  await page.evaluate(() => __mk.act());
+  await shot('ladder-up', 1400);
+  await page.waitForFunction(() => !__mk.escape.ui.scene.S.rung && Math.abs(__mk.escape.y) < 0.1, null, { timeout: 8000 });
 
   step = 'the cat on the tray';
   await page.waitForFunction(() => __mk.escape.ui.scene.busy, null, { timeout: 5000 });
