@@ -187,8 +187,12 @@ export function createUi(api) {
       if (left <= mins * 60000 + 60000 && left > mins * 60000 && !d.warned.includes(n)) { d.warned.push(n); sfx('bump'); api.toast('📢 ' + T('roll.soon', { t: n === 1 ? '04:25' : '04:45' })); }
       if (left > mins * 60000) return;
       d.called.push(n);
-      const me = api.atMe(), bed = inCell(me.x, me.z) || api.peers().some((q) => inCell(q.x, q.z));
-      api.act('rollcall', { n, bed }).then((j) => { if (j.rollcall) { sfx(j.rollcall === 'ok' ? 'tap' : 'bump'); api.toast((j.rollcall === 'ok' ? '👮 ' : '🚨 ') + T('roll.' + j.rollcall)); } });
+      const me = api.atMe(), mine = inCell(me.x, me.z), bed = mine || api.peers().some((q) => inCell(q.x, q.z));
+      // (every screen of the team reports, and the first report counts: a screen whose
+      // player is out of the cell waits a moment, so a teammate in the bed is heard first
+      // even when where they stand reaches this screen late)
+      const report = () => api.act('rollcall', { n, bed: bed || (!mine && api.peers().some((q) => inCell(q.x, q.z))) });
+      (mine ? report() : new Promise((go) => setTimeout(go, 3000)).then(report)).then((j) => { if (j.rollcall) { sfx(j.rollcall === 'ok' ? 'tap' : 'bump'); api.toast((j.rollcall === 'ok' ? '👮 ' : '🚨 ') + T('roll.' + j.rollcall)); } });
     });
   }
 
