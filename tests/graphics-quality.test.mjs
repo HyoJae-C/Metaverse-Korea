@@ -1,7 +1,7 @@
 // The frame cap and the automatic quality steps (core/graphics-quality.js).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { FramePacer, AutoQuality, createGraphicsQuality, QUALITY } from '../src/core/graphics-quality.js';
+import { FramePacer, AutoQuality, createGraphicsQuality, QUALITY, pixelCap } from '../src/core/graphics-quality.js';
 
 const drawn = (hz, fps, seconds = 10) => {
   const p = new FramePacer(fps);
@@ -134,4 +134,39 @@ test('a phone at a board game stays at 30 while tapping; 60 again once it is clo
   const pc = fakeGfx({ phone: false });
   pc.setCalm(true);
   assert.ok(run(pc, 0, 3000) > 58);
+});
+
+// A traveller on a top MacBook, 2026-12-21: "a lot of lag".
+test('big sharp screens draw at most about 4.2 million pixels; small ones keep resolution 2', () => {
+  const box = (area) => {
+    let ratio = 0;
+    const renderer = { getPixelRatio: () => ratio, setPixelRatio: (r) => { ratio = r; } };
+    const sun = { castShadow: true, shadow: { mapSize: { x: 2048, set(a) { this.x = a; } }, map: null } };
+    const gfx = createGraphicsQuality({ renderer, sun, dpr: () => 2, area: () => area.v });
+    return { gfx, ratio: () => ratio };
+  };
+  const mac16 = { v: 1728 * 1117 }, b = box(mac16);
+  assert.ok(b.ratio() > 1.4 && b.ratio() < 1.5, `16-inch → ${b.ratio()}`);
+  assert.ok(1728 * 1117 * b.ratio() ** 2 <= 4.2e6 + 1);
+  mac16.v = 1000 * 700; b.gfx.fit(); // a smaller window
+  assert.equal(b.ratio(), 2);
+  assert.equal(pixelCap(1920 * 1080 * 3), 1); // never under 1
+});
+
+test('a step down is remembered for a week, then forgotten', () => {
+  let saved = null, now = 0;
+  const store = { get: () => saved, set: (v) => { saved = v; } };
+  const make = () => {
+    let ratio = 0;
+    const renderer = { getPixelRatio: () => ratio, setPixelRatio: (r) => { ratio = r; } };
+    const sun = { castShadow: true, shadow: { mapSize: { x: 2048, set(a) { this.x = a; } }, map: null } };
+    return createGraphicsQuality({ renderer, sun, dpr: () => 2, store, clock: () => now });
+  };
+  const g = make();
+  for (let t = 0; t < 40000; t += 40) g.frame(t); // 25 fps
+  assert.ok(g.state().level >= 1);
+  const lvl = g.state().level;
+  assert.equal(make().state().level, lvl); // reloaded: starts where it was
+  now = 8 * 86400000;
+  assert.equal(make().state().level, 0);
 });

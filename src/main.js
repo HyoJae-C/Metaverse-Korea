@@ -864,7 +864,7 @@ Object.assign(sun.shadow.camera, { left: -60, right: 60, top: 60, bottom: -60, n
 // Resolution, shadows and a 60 fps cap, lowered when the frame rate drops or
 // with Battery saver in Settings (core/graphics-quality.js).
 const SAVER_KEY = 'mk.batterySaver';
-const gfx = createGraphicsQuality({ renderer, sun, capable: !lowSpec && !softwareGL, phone: matchMedia('(pointer: coarse)').matches, saver: (() => { try { return localStorage.getItem(SAVER_KEY) === '1'; } catch { return false; } })() });
+const gfx = createGraphicsQuality({ renderer, sun, capable: !lowSpec && !softwareGL, phone: matchMedia('(pointer: coarse)').matches, saver: (() => { try { return localStorage.getItem(SAVER_KEY) === '1'; } catch { return false; } })(), store: { get: () => localStorage.getItem('mk.gfxLevel'), set: (v) => localStorage.setItem('mk.gfxLevel', v) } });
 sun.shadow.bias = -0.0005;
 // Phones: 30 frames while standing still, 60 from the first touch or key.
 for (const ev of ['pointerdown', 'pointermove', 'keydown', 'wheel']) addEventListener(ev, () => gfx.active(), { passive: true, capture: true });
@@ -8019,6 +8019,7 @@ function updateGuide(p, dt) {
 // ---------- Loop ----------
 function resize() {
   const w = innerWidth, h = innerHeight;
+  gfx.fit();
   renderer.setSize(w, h, false);
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
