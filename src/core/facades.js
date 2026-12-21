@@ -105,20 +105,28 @@ const SORT = {
 // A shop door set into each kind of wall (core/storefronts.js): the colour of
 // the kind's own window frames and glass, and of the stone over its windows
 // (brick's lintel, tile's sill) if it has one, so the door reads as one more
-// opening in that wall and not as something pasted on it.
+// opening in that wall and not as something pasted on it. `win`: how wide
+// the kind's window is, in 64ths of a bay (0: glass all along, or the old
+// wall whose bays run round the corner): the door takes a whole window's place.
 export const FACADE_DOOR = [
-  { frame: '#f1ece4', glass: '#b5d8e8', shine: '#d9eef6', lintel: '#efe6d8' }, // PLAIN
-  { frame: '#34383d', glass: '#8fb6ca', shine: '#bcd9e6', lintel: '#dcd6cb' }, // BRICK
-  { frame: '#2e3237', glass: '#86adc2', shine: '#b3d2e0' }, // CONCRETE
-  { frame: '#e9eef1', glass: '#86b6cf', shine: '#a8d0e4' }, // GLASS
-  { frame: '#b7bcc2', glass: '#9cc0d2', shine: '#c3dbe6', lintel: '#cfd3d6' }, // TILE
-  { frame: '#4d535a', glass: '#88afc4', shine: '#b5d3e1' }, // RIBBON
-  { frame: '#454b52', glass: '#a3c0cd', shine: '#c2d8e2' }, // METAL
-  { frame: '#4b4338', glass: '#86aabd', shine: '#b4d0dd' }, // STONE
-  { frame: '#1e2226', glass: '#7fa6ba', shine: '#aecbd9' }, // ZINC
-  { frame: '#fbfaf7', glass: '#93b9cc', shine: '#bfdae6', lintel: '#d8d4cc' }, // STUCCO
-  { frame: '#2c3a40', glass: '#48808c', shine: '#6096a0' }, // MIRROR
+  { frame: '#f1ece4', glass: '#b5d8e8', shine: '#d9eef6', lintel: '#efe6d8', win: 0 }, // PLAIN
+  { frame: '#34383d', glass: '#8fb6ca', shine: '#bcd9e6', lintel: '#dcd6cb', win: 40 }, // BRICK
+  { frame: '#2e3237', glass: '#86adc2', shine: '#b3d2e0', win: 38 }, // CONCRETE
+  { frame: '#e9eef1', glass: '#86b6cf', shine: '#a8d0e4', win: 0 }, // GLASS
+  { frame: '#b7bcc2', glass: '#9cc0d2', shine: '#c3dbe6', lintel: '#cfd3d6', win: 44 }, // TILE
+  { frame: '#4d535a', glass: '#88afc4', shine: '#b5d3e1', win: 0 }, // RIBBON
+  { frame: '#454b52', glass: '#a3c0cd', shine: '#c2d8e2', win: 26 }, // METAL
+  { frame: '#4b4338', glass: '#86aabd', shine: '#b4d0dd', win: 28 }, // STONE
+  { frame: '#1e2226', glass: '#7fa6ba', shine: '#aecbd9', win: 44 }, // ZINC
+  { frame: '#fbfaf7', glass: '#93b9cc', shine: '#bfdae6', lintel: '#d8d4cc', win: 40 }, // STUCCO
+  { frame: '#2c3a40', glass: '#48808c', shine: '#6096a0', win: 0 }, // MIRROR
 ];
+
+// How a made wall `len` metres long is cut into bays, and a building into
+// storeys (world.js draws them so; the door and sign go by the same grid).
+export const BAY = 3, STOREY = 3.2;
+export const baysOf = (len) => (len < 1.8 ? 0 : Math.max(1, Math.round(len / BAY)));
+export const storeysOf = (h) => Math.max(1, Math.round(h / STOREY));
 
 const hash = (n) => { let a = (n + 0x9e3779b9) | 0; a = Math.imul(a ^ (a >>> 16), 0x85ebca6b); a = Math.imul(a ^ (a >>> 13), 0xc2b2ae35); return ((a ^ (a >>> 16)) >>> 0) / 4294967296; };
 

@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { placeOf } from './districts.js';
 import { pointInPoly } from './collision.js';
 import { localName } from './i18n.js';
-import { FACADE_DOOR, facadeOf } from './facades.js';
+import { FACADE_DOOR, facadeOf, baysOf, storeysOf, STOREY } from './facades.js';
 import { SIGN_SHAPES, signShape, signGeometry, signTexture } from './sign-shapes.js';
 import { hanokSignStyle, hanokSignTexture, addHanokSign } from './hanok-signs.js';
 import { storeIcon } from './store-icons.js';
@@ -42,7 +42,7 @@ export function nearestFacade(buildings, x, z, isBlocked) {
       t = Math.max(margin / len, Math.min(1 - margin / len, t));
       const px = x1 + dx * t, pz = z1 + dz * t;
       const d = Math.hypot(px - x, pz - z);
-      if (d <= 40) cands.push({ d, px, pz, dx: dx / len, dz: dz / len, poly: p, y: b.y || 0, b });
+      if (d <= 40) cands.push({ d, px, pz, dx: dx / len, dz: dz / len, poly: p, y: b.y || 0, b, x1, z1, len });
     }
   }
   cands.sort((a, b) => a.d - b.d);
@@ -56,7 +56,7 @@ export function nearestFacade(buildings, x, z, isBlocked) {
       // a raised ground floor, are not in the collision map).
       if (pointInPoly(c.px + nx * s * 0.5, c.pz + nz * s * 0.5, c.poly)) continue;
       if (!isBlocked || (!isBlocked(fx, fz) && !isBlocked(c.px + nx * s * 1.7, c.pz + nz * s * 1.7))) {
-        return { x: c.px, z: c.pz, y: c.y, nx: nx * s, nz: nz * s, b: c.b }; // y: the floor, up a hill; b: the building
+        return { x: c.px, z: c.pz, y: c.y, nx: nx * s, nz: nz * s, b: c.b, edge: { x1: c.x1, z1: c.z1, dx: c.dx, dz: c.dz, len: c.len } }; // y: the floor, up a hill; b: the building; edge: the wall
       }
     }
   }
@@ -176,6 +176,25 @@ export class Storefronts {
         console.warn('No facade found for', store.id);
         continue;
       }
+      // A shop's door stands where one of the wall's windows would be, in the
+      // middle of a bay, and is as wide as that window, so no window is half
+      // hidden behind it; its top and the sign go by the wall's storey height.
+      const shop = store.category !== 'home' && store.front !== 'hanok' && store.front !== 'bank';
+      const wallKind = shop && f.b ? facadeOf(f.b).kind : 0;
+      let doorW = 2.0, storeyH = STOREY;
+      if (wallKind) {
+        const e = f.edge, n = baysOf(e.len), bay = e.len / (n || 1);
+        storeyH = (f.b.h - (f.b.y || 0)) / storeysOf(f.b.h - (f.b.y || 0));
+        if (n) {
+          const at = (f.x - e.x1) * e.dx + (f.z - e.z1) * e.dz;
+          const mid = (Math.min(n - 1, Math.max(0, Math.floor(at / bay))) + 0.5) * bay;
+          const sx = e.x1 + e.dx * mid, sz = e.z1 + e.dz * mid;
+          if (!isBlocked || (!isBlocked(sx + f.nx * 3, sz + f.nz * 3) && !isBlocked(sx + f.nx * 1.7, sz + f.nz * 1.7))) { f.x = sx; f.z = sz; }
+          const win = FACADE_DOOR[wallKind].win;
+          if (win) doorW = Math.max(2.0, (win / 64) * bay + 0.16);
+        }
+      }
+      const signBottom = storeyH * 0.82 + 0.04; // (the windows end at 0.78 of a storey and start again at 1.22)
       const group = new THREE.Group();
       group.position.set(f.x, f.y, f.z);
       group.rotation.y = Math.atan2(f.nx, f.nz); // +z faces the street
@@ -201,7 +220,7 @@ export class Storefronts {
         if (dim.blade) { // sticks out from the wall beside the door, seen from along the street
           sign.position.set(2.95, 3.4 + dim.h / 2, 0.8);
           sign.rotation.y = Math.PI / 2;
-        } else sign.position.set(0, (home || bank ? 3.3 : SIGN_BOTTOM) + dim.h / 2, 0.2);
+        } else sign.position.set(0, (home || bank ? 3.3 : signBottom) + dim.h / 2, 0.2);
         group.add(sign);
         if (home) { // a smaller nameplate over a residential entrance
           sign.scale.set(0.6, 0.6, 1);
@@ -247,7 +266,7 @@ export class Storefronts {
         const doorH = hanok ? 2.1 : 2.3;
         part(solid, 1.4, doorH, 0.06, 0, doorH / 2, 0.15, store.colors.sign);
         part(panes, 0.9, 1.4, 0.04, 0, 1.35, 0.2);
-      } else shopFrontParts(part, solid, FACADE_DOOR[f.b ? facadeOf(f.b).kind : 0], store.colors);
+      } else shopFrontParts(part, solid, FACADE_DOOR[wallKind], store.colors, doorW, storeyH * 0.82);
       if (bank) {
         part(solid, 1.4, 2.3, 0.06, 0, 1.15, 0.15, store.colors.sign);
         part(panes, 0.9, 1.4, 0.04, 0, 1.35, 0.2);
@@ -371,18 +390,21 @@ export class Storefronts {
 // same stone over it), two glass leaves with a transom; the shop's own
 // colour is only a thin band over the door (the sign hangs just above,
 // between this floor and the next floor's windows) and the pulls.
-const SIGN_BOTTOM = 2.66; // m: over the 2.6 m door, under the windows of the floor above (from 3.9 m)
-function shopFrontParts(part, solid, w, colors) {
-  part(solid, 2.0, 2.5, 0.1, 0, 1.25, 0.05, w.frame); // the frame, set a little out of the wall
-  if (w.lintel) part(solid, 2.3, 0.16, 0.14, 0, 2.58, 0.07, w.lintel);
-  part(solid, 1.84, 0.12, 0.04, 0, 2.2, 0.11, colors.sign); // the shop's colour under the transom
-  part(solid, 1.84, 0.2, 0.02, 0, 2.36, 0.105, w.glass); // transom
+// `w` m wide (a whole window of the wall), `h` m high (where the wall's
+// ground-floor windows end).
+function shopFrontParts(part, solid, k, colors, w, h) {
+  const kx = w / 2.0, ky = h / 2.62, sc = [kx, ky, 1];
+  const P = (sx, sy, sz, x, y, z, color) => part(solid, sx, sy, sz, x * kx, y * ky, z, color, sc);
+  P(2.0, 2.62, 0.1, 0, 1.31, 0.05, k.frame); // the frame, set a little out of the wall
+  if (k.lintel) P(2.0, 0.16, 0.13, 0, 2.54, 0.07, k.lintel);
+  P(1.84, 0.12, 0.04, 0, 2.2, 0.11, colors.sign); // the shop's colour under the transom
+  P(1.84, 0.2, 0.02, 0, 2.36, 0.105, k.glass); // transom
   for (const sx of [-0.465, 0.465]) { // two leaves
-    part(solid, 0.86, 1.86, 0.02, sx, 1.17, 0.105, w.glass);
-    part(solid, 0.86, 0.36, 0.02, sx, 1.92, 0.11, w.shine); // (the lighter top of the wall's windows)
-    part(solid, 0.05, 0.5, 0.06, sx - Math.sign(sx) * 0.33, 1.15, 0.15, colors.sign); // pull
+    P(0.86, 1.86, 0.02, sx, 1.17, 0.105, k.glass);
+    P(0.86, 0.36, 0.02, sx, 1.92, 0.11, k.shine); // (the lighter top of the wall's windows)
+    part(solid, 0.05, 0.5, 0.06, (sx - Math.sign(sx) * 0.33) * kx, 1.15 * ky, 0.15, colors.sign); // pull
   }
-  part(solid, 1.84, 0.2, 0.03, 0, 0.14, 0.11, w.frame); // kick rail
+  P(1.84, 0.2, 0.03, 0, 0.14, 0.11, k.frame); // kick rail
 }
 
 const FRONT_MAT = new THREE.MeshLambertMaterial({ vertexColors: true });
