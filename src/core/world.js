@@ -3,7 +3,7 @@ import { TRUCK_SPOTS, truckClear } from './bungeo-truck.js';
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { glowAtNight, dimAtNight } from './weather.js';
-import { PLAIN, FACADE_ROOFS, facadesFor, makeFacadeTextures, useFacades } from './facades.js';
+import { PLAIN, BAY, STOREY, baysOf, storeysOf, FACADE_ROOFS, facadesFor, makeFacadeTextures, useFacades } from './facades.js';
 import { SEASON, BARE, MIX, leafColor, leafHash, ginkgoColor, barkColor } from './season.js';
 import { bareCrown } from './bare-tree.js';
 
@@ -515,7 +515,6 @@ function makeBuildings(buildings, lowSpec = false) {
   const rPos = [], rIdx = [], rCol = [];
   const roofCol = new THREE.Color();
   const col = new THREE.Color();
-  const BAY = 3, STOREY = 3.2;
 
   const facades = facadesFor(buildings);
   buildings.forEach((b, bi) => {
@@ -541,7 +540,7 @@ function makeBuildings(buildings, lowSpec = false) {
     }
     if (b.roof) roofCol.set(b.roof);
     // Whole storeys up a made wall, so no row of windows is cut by the roof.
-    const storeys = Math.max(1, Math.round((top - base) / STOREY));
+    const storeys = storeysOf(top - base);
 
     let u = 0;
     for (let i = 0; i < p.length; i++) {
@@ -555,7 +554,7 @@ function makeBuildings(buildings, lowSpec = false) {
         // Whole bays along each wall too (windows centred, none cut at a
         // corner); a wall too short for a window is bare.
         v0 = 0; v1 = storeys;
-        u0 = 0; u1 = len < 1.8 ? 0.06 : Math.max(1, Math.round(len / BAY));
+        u0 = 0; u1 = baysOf(len) || 0.06;
       }
       const s = wPos.length / 3;
       wPos.push(x1, base, z1, x2, base, z2, x2, top, z2, x1, top, z1);
