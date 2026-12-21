@@ -20,18 +20,22 @@ import * as THREE from 'three';
 export const PLAIN = 0, BRICK = 1, CONCRETE = 2, GLASS = 3, TILE = 4, RIBBON = 5, METAL = 6, STONE = 7, ZINC = 8, STUCCO = 9, MIRROR = 10;
 const KINDS = 11;
 
-// The colours a building of each kind can be (its wall; PLAIN keeps world.js's pastels).
+// The colours a building of each kind can be (its wall; PLAIN keeps world.js's
+// pastels). The first three of each are quiet, for the streets by the
+// palaces; the rest are stronger (Yozi 2026-12-21: not pastel, more colour).
+const CALM = 3;
+const LOUD = new Set([TILE, RIBBON, METAL, STUCCO]); // (the kinds whose strong colours are one flat paint)
 export const FACADE_TINTS = {
-  [BRICK]: [0xb5553c, 0xc26a45, 0x9a4a38, 0xb5553c, 0x5a5350, 0xd9c2a3, 0xa85a40],
-  [CONCRETE]: [0xdedbd5, 0xcfccc6, 0xe6e1d8, 0xc4c6c8],
+  [BRICK]: [0xb5553c, 0x9a4a38, 0xd9c2a3, 0xc4502f, 0xcf6a3c, 0x5a5350, 0xa85a40],
+  [CONCRETE]: [0xdedbd5, 0xcfccc6, 0xe6e1d8, 0xc4c9d0, 0xe8dcc0],
   [GLASS]: [0xffffff, 0xe3f0f6, 0xdff0e8, 0xd6dce8, 0xf3e8d8],
-  [TILE]: [0xffffff, 0xf7efdf, 0xf3e3dc, 0xe6efe4, 0xe3ebf2],
-  [RIBBON]: [0xf3ede3, 0xe9e2d2, 0xdfe6e4, 0xf0dccb, 0xd9d6cf],
-  [METAL]: [0xcdd6dc, 0xb9c7c2, 0xd9cdb8, 0xc48f72, 0xa9b6c4],
-  [STONE]: [0xe9e4da, 0xdcd8d0, 0xe6dccb, 0xcfd0d0, 0xe3d3c2],
+  [TILE]: [0xffffff, 0xf7efdf, 0xe6efe4, 0x8fcfc0, 0xf5d48a, 0xf0b0a2, 0xa9cdee, 0xe3ebf2],
+  [RIBBON]: [0xf3ede3, 0xe9e2d2, 0xd9d6cf, 0xedc75a, 0x7fb6d0, 0xf0a878, 0x9fd0a8],
+  [METAL]: [0xcdd6dc, 0xb9c7c2, 0xd9cdb8, 0x6fb2d6, 0x62b79c, 0xd9703f, 0xe3b955],
+  [STONE]: [0xe9e4da, 0xdcd8d0, 0xcfd0d0, 0xecd9b4, 0xe6ccb0],
   [ZINC]: [0x4b5056, 0x3c4146, 0x5c5650, 0x33373c, 0x7a5a46],
-  [STUCCO]: [0xf6e7d6, 0xf3dccf, 0xe6eedd, 0xe2ebf3, 0xf7f0dc, 0xeadff0, 0xfaf6ee],
-  [MIRROR]: [0xffffff, 0xf0d9b8, 0xd9e6f2, 0xdcefe6],
+  [STUCCO]: [0xfaf6ee, 0xf6e7d6, 0xe6eedd, 0xecbb36, 0x3fa499, 0xe2756a, 0x4470ab, 0xf2955a, 0x9cc46a],
+  [MIRROR]: [0xffffff, 0xd9e6f2, 0xdcefe6, 0xf0d9b8],
 };
 // Flat roofs: bare grey, or (about one in three of the low ones) the green
 // waterproof paint of a Seoul rooftop.
@@ -48,30 +52,90 @@ export const FACADE_ROOFS = {
   [MIRROR]: [0xa6abb0, 0x9aa0a6],
 };
 
-// [kind, weight] by what the building is: a shop lot on a shopping street,
-// a tower, a mid-rise, a low block. Seongsu: old brick and factories below,
-// glass knowledge-industry towers above.
+// [kind, weight] by what the building is (a shop lot on a shopping street,
+// a tower, a mid-rise, a low block) and the sort of neighbourhood it is in.
 const MIX = {
-  shop: [[BRICK, 30], [STUCCO, 13], [CONCRETE, 12], [TILE, 11], [ZINC, 10], [RIBBON, 9], [METAL, 9], [STONE, 6]],
-  tower: [[GLASS, 34], [MIRROR, 24], [STONE, 16], [CONCRETE, 14], [RIBBON, 12]],
-  mid: [[CONCRETE, 18], [BRICK, 18], [STONE, 16], [RIBBON, 14], [GLASS, 12], [MIRROR, 8], [ZINC, 8], [STUCCO, 6]],
-  low: [[BRICK, 30], [TILE, 18], [STUCCO, 18], [METAL, 16], [RIBBON, 10], [ZINC, 8]],
+  // Seongsu: old brick and workshops below, glass knowledge-industry towers above.
+  seongsu: {
+    shop: [[BRICK, 30], [STUCCO, 13], [CONCRETE, 12], [TILE, 11], [ZINC, 10], [RIBBON, 9], [METAL, 9], [STONE, 6]],
+    tower: [[GLASS, 34], [MIRROR, 24], [STONE, 16], [CONCRETE, 14], [RIBBON, 12]],
+    mid: [[CONCRETE, 18], [BRICK, 18], [STONE, 16], [RIBBON, 14], [GLASS, 12], [MIRROR, 8], [ZINC, 8], [STUCCO, 6]],
+    low: [[BRICK, 30], [TILE, 18], [STUCCO, 18], [METAL, 16], [RIBBON, 10], [ZINC, 8]],
+  },
+  // Offices and big shops: Gangnam, Samseong, Yeouido, Jamsil, Myeongdong.
+  office: {
+    tower: [[GLASS, 36], [MIRROR, 26], [STONE, 18], [CONCRETE, 12], [RIBBON, 8]],
+    mid: [[STONE, 22], [GLASS, 20], [CONCRETE, 18], [RIBBON, 14], [MIRROR, 10], [ZINC, 8], [BRICK, 8]],
+    low: [[STUCCO, 22], [TILE, 18], [BRICK, 18], [CONCRETE, 16], [ZINC, 14], [RIBBON, 12]],
+  },
+  // Old working streets: Euljiro, Dongmyo, Seodaemun.
+  old: {
+    tower: [[CONCRETE, 30], [RIBBON, 25], [STONE, 25], [GLASS, 20]],
+    mid: [[CONCRETE, 28], [TILE, 22], [RIBBON, 22], [STONE, 14], [BRICK, 14]],
+    low: [[TILE, 26], [CONCRETE, 20], [RIBBON, 16], [BRICK, 16], [METAL, 14], [STUCCO, 8]],
+  },
+  // Cafés and small shops in made-over houses: Hongdae, Yeonnam, Mangwon, Itaewon.
+  young: {
+    tower: [[GLASS, 34], [CONCRETE, 26], [STONE, 20], [MIRROR, 20]],
+    mid: [[BRICK, 24], [STUCCO, 20], [CONCRETE, 18], [ZINC, 14], [RIBBON, 12], [GLASS, 12]],
+    low: [[STUCCO, 30], [BRICK, 26], [TILE, 14], [ZINC, 12], [CONCRETE, 10], [RIBBON, 8]],
+  },
+  // By the palaces and the hanok: stone and quiet colours only.
+  calm: {
+    tower: [[STONE, 40], [GLASS, 35], [CONCRETE, 25]],
+    mid: [[STONE, 40], [CONCRETE, 30], [RIBBON, 15], [GLASS, 15]],
+    low: [[BRICK, 30], [STUCCO, 30], [STONE, 25], [TILE, 15]],
+  },
+  // Anywhere else.
+  mixed: {
+    tower: [[GLASS, 34], [MIRROR, 20], [STONE, 18], [CONCRETE, 16], [RIBBON, 12]],
+    mid: [[CONCRETE, 20], [STONE, 16], [BRICK, 16], [RIBBON, 16], [GLASS, 14], [STUCCO, 10], [ZINC, 8]],
+    low: [[BRICK, 22], [STUCCO, 22], [TILE, 18], [CONCRETE, 14], [RIBBON, 12], [ZINC, 12]],
+  },
 };
-// Which districts have the new walls (the rest keep PLAIN until Yozi says so).
-const DISTRICTS = new Set(['seongsu']);
+const SORT = {
+  seongsu: 'seongsu',
+  gangnam: 'office', samseong: 'office', yeouido: 'office', songpa: 'office', myeongdong: 'office', 'seoul-station': 'office', magok: 'office',
+  euljiro: 'old', dongmyo: 'old', seodaemun: 'old',
+  hongdae: 'young', yeonnam: 'young', mangwon: 'young', itaewon: 'young',
+  gyeongbokgung: 'calm', bukchon: 'calm', jongmyo: 'calm', changdeokgung: 'calm',
+};
 
 const hash = (n) => { let a = (n + 0x9e3779b9) | 0; a = Math.imul(a ^ (a >>> 16), 0x85ebca6b); a = Math.imul(a ^ (a >>> 13), 0xc2b2ae35); return ((a ^ (a >>> 16)) >>> 0) / 4294967296; };
 
 // The kind of wall a building has, and which of the kind's colours: the same
 // every time for the same building (its first corner and its height).
 export function facadeOf(b) {
-  if (!DISTRICTS.has(b.d) || b.wall || b.custom) return { kind: PLAIN, pick: 0 };
+  // (no district: a map on its own, a test. Under 4 m: a park's kiosk or
+  // toilets, left as it was. A landmark in its own stone keeps it.)
+  if (!b.d || b.wall || b.custom || !(b.h >= 4)) return { kind: PLAIN, pick: 0 };
   const seed = Math.round(b.p[0][0] * 10) * 73856093 ^ Math.round(b.p[0][1] * 10) * 19349663 ^ Math.round(b.h * 10) * 83492791;
-  const mix = MIX[b.f ? 'shop' : b.h >= 28 ? 'tower' : b.h >= 12 ? 'mid' : 'low'];
+  const sort = SORT[b.d] || 'mixed', by = MIX[sort];
+  const mix = (b.f && by.shop) || by[b.h >= 28 ? 'tower' : b.h >= 12 ? 'mid' : 'low'];
   let r = hash(seed) * mix.reduce((s, m) => s + m[1], 0), kind = mix[0][0];
   for (const [k, w] of mix) { if (r < w) { kind = k; break; } r -= w; }
   if (kind === METAL && b.h > 10) kind = ZINC; // (sheet metal is a low workshop's wall)
-  return { kind, pick: Math.floor(hash(seed + 1) * 64) };
+  // A strong plain colour (mustard, teal, coral…) is for one painted, tiled
+  // or sheet-metal building in five, and never by the palaces.
+  const tints = FACADE_TINTS[kind], few = Math.min(CALM, tints.length);
+  const loud = LOUD.has(kind) && sort !== 'calm' && hash(seed + 3) < 0.2;
+  const at = loud ? CALM + Math.floor(hash(seed + 2) * (tints.length - CALM)) : Math.floor(hash(seed + 2) * (LOUD.has(kind) || sort === 'calm' ? few : tints.length));
+  return { kind, pick: Math.floor(hash(seed + 1) * 64), tint: tints[at], loud, quiet: tints[Math.floor(hash(seed + 2) * few)] };
+}
+
+// Every building's wall, in the list's order. Two strongly coloured ones
+// never stand within 30 m of each other (Yozi 2026-12-21: a row of yellow
+// and teal houses reads as a theme village): the later one is painted quiet.
+export function facadesFor(buildings) {
+  const loud = [];
+  return buildings.map((b) => {
+    const f = facadeOf(b);
+    if (!f.loud) return f;
+    const [x, z] = b.p[0];
+    if (loud.some(([lx, lz]) => (lx - x) ** 2 + (lz - z) ** 2 < 900)) return { ...f, tint: f.quiet, loud: false };
+    loud.push([x, z]);
+    return f;
+  });
 }
 
 // ── Painting ─────────────────────────────────────────────────────────────

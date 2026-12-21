@@ -3,7 +3,7 @@ import { TRUCK_SPOTS, truckClear } from './bungeo-truck.js';
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { glowAtNight, dimAtNight } from './weather.js';
-import { PLAIN, FACADE_TINTS, FACADE_ROOFS, facadeOf, makeFacadeTextures, useFacades } from './facades.js';
+import { PLAIN, FACADE_ROOFS, facadesFor, makeFacadeTextures, useFacades } from './facades.js';
 import { SEASON, BARE, MIX, leafColor, leafHash, ginkgoColor, barkColor } from './season.js';
 import { bareCrown } from './bare-tree.js';
 
@@ -517,6 +517,7 @@ function makeBuildings(buildings, lowSpec = false) {
   const col = new THREE.Color();
   const BAY = 3, STOREY = 3.2;
 
+  const facades = facadesFor(buildings);
   buildings.forEach((b, bi) => {
     let p = b.p;
     if (p.length < 3) return;
@@ -533,9 +534,9 @@ function makeBuildings(buildings, lowSpec = false) {
     if (b.wall) col.set(b.wall); // (a landmark building in its own stone, e.g. the War Memorial)
     // What its walls are made of (core/facades.js): brick, concrete, glass…
     // in that kind's colours, or the plain pastel wall.
-    const { kind, pick } = facadeOf(b);
+    const { kind, pick, tint: paint } = facades[bi];
     if (kind !== PLAIN) {
-      col.setHex(FACADE_TINTS[kind][pick % FACADE_TINTS[kind].length]);
+      col.setHex(paint);
       roofCol.setHex(FACADE_ROOFS[kind][(pick >> 3) % FACADE_ROOFS[kind].length]);
     }
     if (b.roof) roofCol.set(b.roof);
