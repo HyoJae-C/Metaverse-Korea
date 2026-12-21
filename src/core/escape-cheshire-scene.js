@@ -52,6 +52,13 @@ export function buildGarden({ places, block, gate, tools }) {
     for (const [i, y, r] of [[0, 3.6, 17], [1, 2.4, 15], [2, 1.2, 13]]) for (let k = -2; k <= 2; k++) b.add(new THREE.ConeGeometry(5.5 - i * 0.6, 8 - i * 1.6, 7), K.hill[i], k * 7.4 + (i % 2) * 3.4, y - 0.6, zc - deep / 2 - r + 6, { basic: true, sz: 0.2 });
     if (sun) b.add(new THREE.CircleGeometry(2.1, 36), K.sun, 5.5, 7.4, zc - deep / 2 - 14, { basic: true });
   }
+  // The way I came in by, in the wall behind me: a frame with the light of the last place in it.
+  // (flat against the wall, and under its roof's height, so that it never stands before the camera)
+  function cameBy(b, x, z, light, post, w = 2, h = 2.3) {
+    b.box(w, h, 0.04, x, h / 2, z - 0.44, light, { basic: true });
+    for (const s of [-1, 1]) b.box(0.2, h + 0.1, 0.2, x + s * (w / 2 + 0.1), h / 2 + 0.05, z - 0.46, post);
+    b.box(w + 0.7, 0.18, 0.22, x, h + 0.14, z - 0.46, post);
+  }
   function pine(b, x, z, h) {
     b.add(new THREE.CylinderGeometry(0.1, 0.17, h, 8), K.wood, x, h / 2, z, { rz: 0.07 });
     for (const [dx, y, r] of [[-0.5, 0.72, 0.95], [0.55, 0.86, 0.85], [0, 1.02, 0.75]]) b.add(new THREE.SphereGeometry(r, 12, 8), K.pine, x + dx, h * y, z, { sy: 0.36 });
@@ -67,6 +74,9 @@ export function buildGarden({ places, block, gate, tools }) {
     for (let i = 0; i < 22; i++) b.add(new THREE.CylinderGeometry(0.22 + (i % 3) * 0.07, 0.26, 0.03, 9), K.sand2, ((i * 5.3) % 14) - 7, 0.005, -71 - ((i * 3.7) % 11));
     stoneWall(b, -8, -1.6, SCREEN_Z, 1.9); stoneWall(b, 1.6, 8, SCREEN_Z, 1.9); stoneWall(b, SCREEN_Z, z2, -8, 1.9, 'z'); stoneWall(b, SCREEN_Z, z2, 8, 1.9, 'z'); stoneWall(b, -8, 8, z2, 1.9);
     far(b, (z1 + z2) / 2, 16);
+    // The painting I came in by: seen from in here it is a window on the tea party's dark room.
+    cameBy(b, 0, z2, '#2a1b13', K.dark, 2.4, 2.1); for (const s of [-1, 1]) b.box(0.5, 0.42, 0.02, s * 0.62, 1.35, z2 - 0.47, '#31466e', { basic: true }); b.add(new THREE.SphereGeometry(0.13, 14, 10), '#ffe9b4', 0, 1.25, z2 - 0.48, { basic: true, sz: 0.2 });
+    for (const s of [-1, 1]) for (const k of [0, 1]) { const q = paintedLeaf(s < 0 ? k : 3 - k, 0.5, 2.0); q.position.set(s * (1.75 + k * 0.52), 1.08, z2 - 0.47); q.rotation.y = Math.PI; yard.add(q); }
     for (const [x, z, h] of [[-9.6, -84, 5], [9.4, -80, 4.4], [-9.4, -74, 4.2]]) pine(b, x, z, h);
     for (const s of [-1, 1]) { b.box(0.22, 2.7, 0.22, s * 1.62, 1.35, SCREEN_Z, K.dark); block(s * 4.9, SCREEN_Z, 6.4, 0.7); block(s * 8.1, -77, 0.8, 16); }
     b.box(3.9, 0.2, 0.26, 0, 2.72, SCREEN_Z, K.dark); block(0, z2, 16, 0.6);
@@ -113,7 +123,7 @@ export function buildGarden({ places, block, gate, tools }) {
     const b = new Batch();
     b.box(18, 0.1, 26, 0, -0.05, -103, K.grass); b.box(70, 0.1, 70, 0, -0.16, -103, K.grass2); b.box(2.2, 0.02, 9, 0, 0.005, -94.8, K.sand); b.box(1.8, 0.02, 11, 0, 0.005, -107, K.sand);
     stoneWall(b, -116, -90, -9, 1.7, 'z'); stoneWall(b, -116, -90, 9, 1.7, 'z'); stoneWall(b, -9, 9, -90, 1.7); block(0, -90, 18, 0.7); for (const s of [-1, 1]) block(s * 9, -103, 0.8, 26);
-    far(b, -103, 28);
+    far(b, -103, 28); cameBy(b, 0, -90, '#f2c48d', K.dark, 2.6);
     // The clipped hedge, either side of the row.
     for (const s of [-1, 1]) { b.box(4.4, 1.7, 1.1, s * 6.75, 0.85, ROW_Z, K.leaf2); for (let i = 0; i < 12; i++) b.add(new THREE.SphereGeometry(0.34, 8, 6), i % 2 ? K.leaf : K.leaf2, s * (4.8 + i * 0.36), 1.6, ROW_Z + (i % 3 - 1) * 0.3); block(s * 6.85, ROW_Z, 4.5, 1.1); }
     // The well, with a gourd dipper on its rim.
@@ -279,7 +289,7 @@ export function buildGarden({ places, block, gate, tools }) {
     for (const s of [smile3, smile4, smile5]) s.userData.want = 0;
   }
   return {
-    kit: { stoneWall, far, pine }, // (for the places behind the wall: escape-cheshire-court-scene.js)
+    kit: { stoneWall, far, pine, cameBy }, // (for the places behind the wall: escape-cheshire-court-scene.js)
     S2, seats, knock, catYard, catWall, catLast, rabbitLast, reset,
     smiles: [smile3, smile4, smile5],
     smile(n, on) { for (const s of n === 3 ? [smile3] : [smile4, smile5]) s.userData.want = on ? 1 : 0; },

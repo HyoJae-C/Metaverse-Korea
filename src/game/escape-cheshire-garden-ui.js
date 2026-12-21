@@ -15,7 +15,7 @@ export function gardenPlay(x) {
   // --- the seats ------------------------------------------------------------------------------
   let busy = false;
   const tea = () => clue().tea || seatsAtFirst();
-  function toYard() { const q = L().yardIn; turn(false, q.x, q.z, Math.PI, { before: () => { const b = B(); if (!D().catYard && !has(done(), 3)) b.seats(BEFORE, { now: true }); else b.seats(tea(), { now: true }); }, then: () => say('ui.inside') }); }
+  function toYard() { const q = L().yardIn; turn(false, q.x, q.z, Math.PI, { before: () => { const b = B(); if (!D().catYard && !has(done(), 3)) b.seats(BEFORE, { now: true }); else b.seats(tea(), { now: true }); }, then: () => { D().read = Date.now() + 2600; say('ui.inside'); } }); }
   function catComes(b) {
     const d = D();
     d.catYard = busy = true;
@@ -54,7 +54,7 @@ export function gardenPlay(x) {
   }
   const TALK = ['yhat1', 'yhare1', 'yhat2', 'yhare2', 'yhat3', 'ymouse1'];
   function yardAction(p, b, l) {
-    if (has(done(), 3) && dist(p, l.screen) < 3.6 && p.z < -79.5) return { key: 'ch-fold', label: '🌿 ' + T('ui.pass'), run: () => { const q = l.gardenIn; D().passed = true; api.game.warp(q.x, q.z, Math.PI); look(0, -100); sfx('reveal'); } };
+    if (has(done(), 3) && dist(p, l.screen) < 3.6 && p.z < -79.5) return { key: 'ch-fold', label: '🌿 ' + T('ui.pass'), run: () => { const q = l.gardenIn; D().passed = true; turn(false, q.x, q.z, Math.PI, { pass: true }); } };
     if (b.catOn || busy) return null;
     if (dist(p, l.gong) < 1.7) return has(done(), 3) ? null : { key: 'ch-gong', label: '🔔 ' + T('ui.strike'), run: () => strike(b) };
     const s = tea();
@@ -156,7 +156,7 @@ export function gardenPlay(x) {
     // What the team has done, seen here too; and the cat's two visits.
     dress(b, c, d) {
       if (b.zone === 'yard' && !x.turning()) {
-        if (!d.catYard && !has(done(), 3)) catComes(b);
+        if (!d.catYard && !has(done(), 3)) { if (!(Date.now() < d.read)) catComes(b); }
         else if (!busy && c.tea && d.tea !== JSON.stringify(c.tea)) { const first = d.tea == null; d.tea = JSON.stringify(c.tea); b.seats(c.tea, { now: first, stroke: !first }); if (!first) sfx('tock'); }
       }
       if (c.wet) {

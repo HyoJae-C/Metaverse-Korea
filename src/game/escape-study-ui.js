@@ -51,7 +51,8 @@ const CSS = `
 .sd-book:disabled { opacity: .55; }
 .sd-book i { font-style: normal; font-size: 24px; }
 .sd-knot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; border: 3px solid #c9a23f; vertical-align: -1px; margin: 0 3px; }
-.sd-hand { position: fixed; left: 50%; bottom: 92px; transform: translateX(-50%); z-index: 60; background: #2a1a0e; color: #fff8e2; border-radius: 22px; padding: 6px 8px 6px 14px; font-size: 20px; display: flex; gap: 8px; align-items: center; box-shadow: 0 3px 10px rgba(0,0,0,.4); border: 1px solid #c9a23f; }
+.sd-hand { position: fixed; left: 50%; bottom: max(172px, calc(env(safe-area-inset-bottom) + 162px)); transform: translateX(-50%); z-index: 60; background: #2a1a0e; color: #fff8e2; border-radius: 22px; padding: 6px 8px 6px 14px; font-size: 20px; display: flex; gap: 8px; align-items: center; box-shadow: 0 3px 10px rgba(0,0,0,.4); border: 1px solid #c9a23f; }
+@media (pointer: coarse) { .sd-hand { bottom: max(258px, calc(env(safe-area-inset-bottom) + 248px)); } } /* (above the action button, never on it) */
 .sd-hand button { border: 0; border-radius: 50%; width: 30px; height: 30px; background: #fff8e2; color: #2a1a0e; font-size: 14px; cursor: pointer; }
 `;
 
@@ -327,6 +328,8 @@ export function createUi(api) {
     stand: () => (has(done(), 11) ? [] : [act1('📄 ' + T('ui.takePage'), 'tunnel', { ok: () => { sfx('reveal'); api.toast('📄 ' + T('ui.gotPage')); } })]),
     tree: () => (has(done(), 5) && !clue().branch ? [act1('🪵 ' + T('ui.snap'), 'branch', { ok: () => { sfx('tap'); api.toast('🎒 ' + T('ui.bagCheck')); } })] : []),
     stream: () => (has(done(), 6) ? [] : [hint(T('ui.stream'))]),
+    // (the hut: what is seen of it, and once its lamp is lit a way in; its front showed no door and two players stood before a wall, Yozi 2026-12-20)
+    hutdoor: () => (has(done(), 6) ? [hint(T('ui.hutLit')), button('primary', '🚪 ' + T('ui.goIn'), () => { api.close(); warpTo('hut'); })] : [hint(T('ui.hutDark'))]),
     hutshelf: () => (clue().window ? [hint(T('ui.hutWindow')), shelfPic(clue().window, true)] : []),
     rock: () => { const c = clue(); return c.stain == null ? [] : [hint(T('ui.rock')), el('div', 'sd-big', Array.from({ length: LEVELS }, (_, i) => (LEVELS - 1 - i === c.stain ? '▬' : '─')).join('\n'))]; },
     boat: () => (has(done(), 9) ? [] : [act1('🚣 ' + T('ui.row'), 'wreck', { ok: () => { sfx('reveal'); api.toast('📄 ' + T('ui.gotPage')); }, bad: () => api.toast('🚣 ' + T('ui.cantRow')) })]),

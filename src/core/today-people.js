@@ -433,6 +433,16 @@ export class TodayPeople {
       s.open = s.open.filter((e) => storyOf(e.id) && !storyOf(e.id).first);
       s.f = 0; s.fv = 2; s.day = null; this.list = null;
     }
+    // A chain made shorter since (#1238 took Yeouido out of 어영수's and
+    // 한강수's): someone still asking a favour the game no longer has would
+    // wait for ever. What came before it was paid, so they end as done.
+    for (const e of s.open) {
+      const story = storyOf(e.id);
+      if (e.st !== 1 || e.k == null || !story || story.more?.[e.k]) continue;
+      e.st = 2; e.n = 0; e.f = 0;
+      if (story.again && !(s.ag ||= []).includes(e.id)) s.ag.push(e.id);
+      this.list = null; this._write();
+    }
     if (s.day !== day) {
       // A new day: those you finished leave, one you gave up on goes to the
       // back of the line (a first step: asks again), and the next come in.

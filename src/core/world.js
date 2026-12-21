@@ -3,6 +3,7 @@ import { TRUCK_SPOTS, truckClear } from './bungeo-truck.js';
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { glowAtNight, dimAtNight } from './weather.js';
+import { PLAIN, BAY, STOREY, baysOf, storeysOf, FACADE_ROOFS, facadesFor, makeFacadeTextures, useFacades } from './facades.js';
 import { SEASON, BARE, MIX, leafColor, leafHash, ginkgoColor, barkColor } from './season.js';
 import { bareCrown } from './bare-tree.js';
 
@@ -159,7 +160,7 @@ export function buildWorld(map, scene, opts = {}) {
   // The base map's big roads, all over the city: in tiles, with plain joints.
   for (const list of tiles(drawn.filter((r) => majors.has(r.k) && r.base), (r) => r.p[r.p.length >> 1])) roadMesh(list, COLORS.roadMajor, ROAD_Y.default + 0.005);
 
-  const { walls, roofs } = makeBuildings(map.buildings.filter((b) => !b.hanok));
+  const { walls, roofs } = makeBuildings(map.buildings.filter((b) => !b.hanok), lowSpec);
   if (walls) group.add(walls);
   if (roofs) group.add(roofs);
   // (Bukchon's hanok are built when you first walk in: core/enclosure.js, main.js)
@@ -509,59 +510,13 @@ function makeRibbons(roads, color, y) {
   );
 }
 
-// Window texture: one tile = one bay (3 m wide) × one storey (3.2 m tall).
-function makeWindowTexture() {
-  const c = document.createElement('canvas');
-  c.width = 64;
-  c.height = 64;
-  const g = c.getContext('2d');
-  g.fillStyle = '#ffffff';
-  g.fillRect(0, 0, 64, 64);
-  g.fillStyle = '#f1ece4'; // frame
-  g.fillRect(17, 17, 30, 28);
-  g.fillStyle = '#b5d8e8'; // glass
-  g.fillRect(20, 20, 24, 22);
-  g.fillStyle = '#d9eef6'; // reflection
-  g.fillRect(20, 20, 24, 6);
-  g.fillStyle = '#efe6d8'; // sill
-  g.fillRect(15, 45, 34, 3);
-  const tex = new THREE.CanvasTexture(c);
-  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
-  return tex;
-}
-
-// Lit windows after dark (weather.js glowAtNight): the same window spots
-// over 4 bays × 4 storeys, about two in three lit in a warm light, so a wall
-// at night doesn't light up in one even grid.
-function makeWindowGlow() {
-  const c = document.createElement('canvas');
-  c.width = c.height = 256;
-  const g = c.getContext('2d');
-  g.fillStyle = '#000000';
-  g.fillRect(0, 0, 256, 256);
-  const LIT = [1, 1, 0, 1, 0, 1, 1, 1, 1, 0, 1, 1, 1, 1, 0, 0];
-  for (let i = 0; i < 16; i++) {
-    if (!LIT[i]) continue;
-    const x = (i % 4) * 64, y = Math.floor(i / 4) * 64;
-    g.fillStyle = i % 3 ? '#ffd98a' : '#fff1cc'; // warm and a few whiter
-    g.fillRect(x + 20, y + 20, 24, 22);
-  }
-  const tex = new THREE.CanvasTexture(c);
-  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(0.25, 0.25);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
-}
-
-function makeBuildings(buildings) {
-  const wPos = [], wUv = [], wCol = [], wIdx = [];
+function makeBuildings(buildings, lowSpec = false) {
+  const wPos = [], wUv = [], wCol = [], wIdx = [], wKind = [];
   const rPos = [], rIdx = [], rCol = [];
   const roofCol = new THREE.Color();
   const col = new THREE.Color();
-  const BAY = 3, STOREY = 3.2;
 
+  const facades = facadesFor(buildings);
   buildings.forEach((b, bi) => {
     let p = b.p;
     if (p.length < 3) return;
@@ -576,7 +531,16 @@ function makeBuildings(buildings) {
     col.setHex(WALL_TINTS[tint]);
     roofCol.setHex(ROOF_TINTS[tint]);
     if (b.wall) col.set(b.wall); // (a landmark building in its own stone, e.g. the War Memorial)
+    // What its walls are made of (core/facades.js): brick, concrete, glass…
+    // in that kind's colours, or the plain pastel wall.
+    const { kind, pick, tint: paint } = facades[bi];
+    if (kind !== PLAIN) {
+      col.setHex(paint);
+      roofCol.setHex(FACADE_ROOFS[kind][(pick >> 3) % FACADE_ROOFS[kind].length]);
+    }
     if (b.roof) roofCol.set(b.roof);
+    // Whole storeys up a made wall, so no row of windows is cut by the roof.
+    const storeys = storeysOf(top - base);
 
     let u = 0;
     for (let i = 0; i < p.length; i++) {
@@ -584,12 +548,18 @@ function makeBuildings(buildings) {
       const [x2, z2] = p[(i + 1) % p.length];
       const len = Math.hypot(x2 - x1, z2 - z1);
       if (len < 0.01) continue;
-      const v0 = base / STOREY, v1 = top / STOREY;
-      const u0 = u / BAY, u1 = (u + len) / BAY;
+      let v0 = base / STOREY, v1 = top / STOREY;
+      let u0 = u / BAY, u1 = (u + len) / BAY;
+      if (kind !== PLAIN) {
+        // Whole bays along each wall too (windows centred, none cut at a
+        // corner); a wall too short for a window is bare.
+        v0 = 0; v1 = storeys;
+        u0 = 0; u1 = baysOf(len) || 0.06;
+      }
       const s = wPos.length / 3;
       wPos.push(x1, base, z1, x2, base, z2, x2, top, z2, x1, top, z1);
       wUv.push(u0, v0, u1, v0, u1, v1, u0, v1);
-      for (let k = 0; k < 4; k++) wCol.push(col.r, col.g, col.b);
+      for (let k = 0; k < 4; k++) { wCol.push(col.r, col.g, col.b); wKind.push(kind); }
       wIdx.push(s, s + 1, s + 2, s, s + 2, s + 3);
       u += len;
     }
@@ -610,9 +580,10 @@ function makeBuildings(buildings) {
     g.setAttribute('position', new THREE.Float32BufferAttribute(wPos, 3));
     g.setAttribute('uv', new THREE.Float32BufferAttribute(wUv, 2));
     g.setAttribute('color', new THREE.Float32BufferAttribute(wCol, 3));
+    g.setAttribute('facade', new THREE.Uint8BufferAttribute(wKind, 1));
     g.setIndex(wIdx);
     g.computeVertexNormals();
-    const wallMat = new THREE.MeshLambertMaterial({ map: makeWindowTexture(), vertexColors: true, emissive: 0xffffff, emissiveMap: makeWindowGlow() });
+    const wallMat = useFacades(new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0xffffff }), makeFacadeTextures(lowSpec ? 128 : 256));
     glowAtNight(wallMat, 0.85);
     dimAtNight(wallMat, WALL_NIGHT);
     walls = new THREE.Mesh(g, wallMat);

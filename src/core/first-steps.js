@@ -133,7 +133,7 @@ export const FIRST = [
   // 2026-12-17: "조건이 있지만 쉬운 건 중간 레벨", "양이 많아도 된다").
   // 14. Weather and hours (Lv 41~44)
   step('n-rainwalk', '우상진', 'U Sangjin', 38, 'm', 41, { at: 'B-1' }, { model: 'suit-navy' }, go({ zone: 'B-2' }, { wet: true }, 'wet')),
-  step('n-snowfish', '갈태식', 'Gal Taesik', 62, 'm', 41, { at: 'K-1', by: 'yeouido-hangang' }, { model: 'vest-fishing' }, caught(5, { wet: true }, 'wet'), did('sell')),
+  step('n-snowfish', '갈태식', 'Gal Taesik', 62, 'm', 41, { at: 'J-1', by: 'banpo-hangang' }, { model: 'vest-fishing' }, caught(5, { wet: true }, 'wet'), did('sell')),
   step('n-nightrun', '여민정', 'Yeo Minjeong', 29, 'f', 42, { at: 'K-1' }, { model: 'track-blue' }, go({ zone: 'K-2' }, { night: true }, 'night'), go({ store: 'yeouido-hangang' }, { night: true }, 'night'), did('workout', 3)),
   step('n-dusk', '옥분이', 'Ok Buni', 80, 'f', 42, { at: 'A-7' }, { model: 'vest-padded' }, go({ store: 'ttukseom-hangang' }, { night: true }, 'night')),
   step('n-nightmarket', '강태윤', 'Kang Taeyun', 27, 'm', 42, { at: 'G-2' }, { model: 'hoodie-black' }, { t: 'eat', n: 3 }, go({ zone: 'G-2' }, { night: true }, 'night')),
@@ -143,13 +143,13 @@ export const FIRST = [
   step('n-wetcafe', '류다온', 'Ryu Daon', 26, 'f', 44, { at: 'A-2' }, { model: 'knit-cream' }, go({ zone: 'A-7' }, { wet: true }, 'wet'), { t: 'bring', k: 'coffee' }),
   step('n-clock', '곽정남', 'Kwak Jeongnam', 73, 'm', 44, { at: 'B-4' }, { model: 'cardigan-brown', face: 'glasses-gold' }, go({ zone: 'B-4' }, { night: true }, 'night'), did('dal'), did('boattaxi', 2), caught(3, { night: true })),
   // 15. Han River fishing (Lv 45~47)
-  step('n-five', '어영수', 'Eo Yeongsu', 65, 'm', 45, { at: 'A-7', by: 'ttukseom-hangang' }, { model: 'vest-fishing', head: 'cap-black' }, caught(10, { park: 'mangwon-hangang' }), caught(10, { park: 'banpo-hangang' }), caught(10, { park: 'jamwon-hangang' }), caught(10, { park: 'yeouido-hangang' })),
+  step('n-five', '어영수', 'Eo Yeongsu', 65, 'm', 45, { at: 'A-7', by: 'ttukseom-hangang' }, { model: 'vest-fishing', head: 'cap-black' }, caught(10, { park: 'mangwon-hangang' }), caught(10, { park: 'banpo-hangang' }), caught(10, { park: 'jamwon-hangang' })),
   step('n-star2', '방소희', 'Bang Sohui', 34, 'f', 45, { at: 'E-3', by: 'mangwon-hangang' }, { model: 'hoodie-wine' }, caught(5, { star: 2 })),
-  step('n-bulk', '지동원', 'Ji Dongwon', 48, 'm', 45, { at: 'K-1', by: 'yeouido-hangang' }, { model: 'jacket-olive' }, { t: 'fish', n: 30 }, did('sell', 3)),
+  step('n-bulk', '지동원', 'Ji Dongwon', 48, 'm', 45, { at: 'J-1', by: 'banpo-hangang' }, { model: 'jacket-olive' }, { t: 'fish', n: 30 }, did('sell', 3)),
   step('n-nightstar', '탁보름', 'Tak Boreum', 41, 'f', 46, { at: 'J-1', by: 'jamwon-hangang' }, { model: 'jacket-black' }, caught(20, { night: true }), caught(3, { star: 2, night: true }, 'starnight')),
   step('n-wetfish', '모상구', 'Mo Sanggu', 69, 'm', 46, { at: 'J-1', by: 'banpo-hangang' }, { model: 'vest-fishing' }, caught(10, { wet: true }, 'wet')),
   step('n-cookfish', '진미숙', 'Jin Misuk', 53, 'f', 46, { at: 'A-7', by: 'ttukseom-hangang' }, { model: 'knit-grey' }, { t: 'with', w: 'fish', n: 20 }, { t: 'cook', n: 3 }, { t: 'eat', n: 2 }),
-  step('n-three', '황금복', 'Hwang Geumbok', 71, 'm', 47, { at: 'K-1', by: 'yeouido-hangang' }, { model: 'vest-fishing', face: 'glasses' }, caught(1, { star: 3 })),
+  step('n-three', '황금복', 'Hwang Geumbok', 71, 'm', 47, { at: 'J-1', by: 'banpo-hangang' }, { model: 'vest-fishing', face: 'glasses' }, caught(1, { star: 3 })),
   step('n-club', '남다정', 'Nam Dajeong', 36, 'f', 47, { at: 'E-3', by: 'mangwon-hangang' }, { model: 'track-blue' }, caught(10, { star: 2 }), did('sell', 5)),
   // 16. Gates, hills and far places (Lv 48~51)
   step('n-gates', '성기택', 'Seong Gitaek', 59, 'm', 48, { at: 'G-1' }, { model: 'jacket-olive', head: 'cap-black' }, stamp('heunginjimun'), stamp('igansumun'), stamp('sungnyemun')),
@@ -209,7 +209,7 @@ export const FIRST = [
   step('n-bukhan', '봉우리', 'Bong Uri', 58, 'f', 70, { at: 'B-1' }, { model: 'track-blue', head: 'cap-black' }, go({ store: 'info-bukhansan' }, { by: 0 }, 'walk'), go({ store: 'info-bukhansan' }, { night: true }, 'night')),
   step('n-fourgates', '문재기', 'Mun Jaegi', 63, 'm', 71, { at: 'G-3' }, { model: 'coat-charcoal', face: 'glasses' }, stamp('heunginjimun'), stamp('sungnyemun'), stamp('gyeongbokgung'), stamp('war-memorial')),
   step('n-stampline', '길나래', 'Gil Narae', 28, 'f', 72, { at: 'J-1' }, { model: 'hoodie-orange' }, stamp('seokchon'), stamp('grand-park'), stamp('seoul-forest'), stamp('hongdae')),
-  step('n-riverstar', '한강수', 'Han Gangsu', 55, 'm', 72, { at: 'K-1', by: 'yeouido-hangang' }, { model: 'vest-fishing', head: 'cap-black' }, caught(1, { park: 'ttukseom-hangang', star: 2 }, 'parkstar'), caught(1, { park: 'mangwon-hangang', star: 2 }, 'parkstar'), caught(1, { park: 'banpo-hangang', star: 2 }, 'parkstar'), caught(1, { park: 'jamwon-hangang', star: 2 }, 'parkstar'), caught(1, { park: 'yeouido-hangang', star: 2 }, 'parkstar')),
+  step('n-riverstar', '한강수', 'Han Gangsu', 55, 'm', 72, { at: 'J-1', by: 'banpo-hangang' }, { model: 'vest-fishing', head: 'cap-black' }, caught(1, { park: 'ttukseom-hangang', star: 2 }, 'parkstar'), caught(1, { park: 'mangwon-hangang', star: 2 }, 'parkstar'), caught(1, { park: 'banpo-hangang', star: 2 }, 'parkstar'), caught(1, { park: 'jamwon-hangang', star: 2 }, 'parkstar')),
   // 23. Market errands at Yongmaru Market, Itaewon (Lv 73~76; Yozi 2026-12-19:
   // "시장에 식재료를 넣어놓고 당근 몇 개 사 오라고", the real Yongmun Market later)
   step('n-carrot', '추영자', 'Chu Yeongja', 64, 'f', 73, { at: 'C-1', by: 'saebit-fruit' }, { model: 'vest-padded' }, give('carrot', 5, 'saebit-fruit'), give('greenonion', 3, 'saebit-fruit')),

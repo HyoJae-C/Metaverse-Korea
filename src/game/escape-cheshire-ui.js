@@ -70,15 +70,17 @@ export function createUi(api) {
 
   const look = (x, z) => { const c = api.game.cam, p = me().position; if (c) c.yaw = Math.atan2(p.x - x, p.z - z); };
   // Small, or large again: I shrink (or grow), the dark closes and opens, and the same place is another size.
-  function turn(small, x, z, ry, { before, then } = {}) {
+  // (pass: through a door. Where my size stays as it was, nothing of me swells or dwindles)
+  function turn(small, x, z, ry, { before, then, pass } = {}) {
     if (turning) return;
     const b = api.built(), root = me(), from = root.scale.x, cam = api.game.cam, yaw = cam?.yaw || 0, far = cam?.dist, t0 = performance.now();
     // (shrinking: I dwindle as the view swings round me; growing: I swell. Then, in the other place, the view draws back from close by)
     const to = small ? from * 0.1 : from * 2.1;
+    const same = pass || !!D().small === small;
     turning = true;
     api.close();
-    sfx('ghostly');
-    const timer = setInterval(() => { const u = Math.min(1, (performance.now() - t0) / 620); root.scale.setScalar(from + (to - from) * (small ? 1 - (1 - u) ** 2 : u * u)); if (cam) cam.yaw = yaw + (small ? 1 : -1) * u * u * 0.9; }, 16);
+    sfx(pass ? 'door' : 'ghostly');
+    const timer = setInterval(() => { if (same) return; const u = Math.min(1, (performance.now() - t0) / 620); root.scale.setScalar(from + (to - from) * (small ? 1 - (1 - u) ** 2 : u * u)); if (cam) cam.yaw = yaw + (small ? 1 : -1) * u * u * 0.9; }, 16);
     const iris = el('div', 'ch-iris wide');
     iris.append(el('i'));
     document.body.append(iris);
@@ -90,6 +92,7 @@ export function createUi(api) {
       turning = false;
       if (api.built() === b && api.playing()) {
         D().small = small;
+        cap?.remove(); // (words of the last place)
         before?.();
         api.game.warp(x, z, ry);
         if (cam) {
@@ -100,7 +103,7 @@ export function createUi(api) {
         }
         then?.();
       } else if (cam) cam.yaw = yaw;
-      setTimeout(() => { sfx(small ? 'reveal' : 'pop'); iris.className = 'ch-iris open'; void iris.offsetWidth; iris.classList.add('wide'); }, 140);
+      setTimeout(() => { if (!pass) sfx(small || same ? 'reveal' : 'pop'); iris.className = 'ch-iris open'; void iris.offsetWidth; iris.classList.add('wide'); }, 140);
       setTimeout(() => iris.remove(), 1250);
     }, 1000);
   }
@@ -120,7 +123,8 @@ export function createUi(api) {
   };
   const tools = { api, T, B, D, has, done, clue, sfx, say, caption, look, turn, view, dist, button, row, hint, el, live, turning: () => turning, put: (...a) => put(...a), byTable: (...a) => byTable(...a) };
   const court = courtPlay(tools), garden = gardenPlay({ ...tools, eat: court.eat, next: court.enter.field });
-  const toTable = () => { const L = api.layout(); turn(true, L.tableIn.x, L.tableIn.z, Math.PI); };
+  const toWay = () => { const L = api.layout(); turn(true, L.wayIn.x, L.wayIn.z, Math.PI, { pass: true, then: () => caption('ui.passage', 4600, true) }); };
+  const toTable = () => { const L = api.layout(); turn(true, L.cameOut.x, L.cameOut.z, Math.PI, { pass: true, then: () => caption('next.1', 6000, true) }); };
 
   // --- the chair ----------------------------------------------------------------------
   const byTable = (q, [x1, x2, z1, z2]) => Math.hypot(Math.max(x1 - q.x, 0, q.x - x2), Math.max(z1 - q.z, 0, q.z - z2)) < 1.3; // (any side of it will do)
@@ -227,7 +231,7 @@ export function createUi(api) {
     if (dist(p, L.shelfTea) < 2.3) return { key: 'ch-eat', label: '🍘 ' + T('ui.eat'), run: eat };
     if (dist(p, L.door) < 2.1) {
       if (!clue().prop) return { key: 'ch-push', label: '🚪 ' + T('ui.push'), run: () => { sfx('bump'); say('ui.tooHeavy'); } };
-      return { key: 'ch-through', label: '🚪 ' + T('ui.through'), run: () => { D().through = true; if (has(done(), 1)) toTable(); else api.act('through', { small: true }); } }; // (a teammate may have gone before me)
+      return { key: 'ch-through', label: '🚪 ' + T('ui.through'), run: () => { D().through = true; if (has(done(), 1)) toWay(); else api.act('through', { small: true }); } }; // (a teammate may have gone before me)
     }
     return api.inspect(p, (q) => q.id === 'tin2');
   }
@@ -283,8 +287,19 @@ export function createUi(api) {
   const TALK = ['hat1', 'hare1', 'hat2', 'hare2', 'hat3', 'hare3', 'hat4', 'hat5'];
   function hatSays(b) { const k = TALK[D().talk++ % TALK.length]; if (k.startsWith('hare')) b.bob(); else b.nod(); sfx('pop'); caption('ui.' + k, 5200, true); }
   function mouseSays(b) { b.wake(); sfx('pop'); caption('ui.mouse' + (D().sleep++ % 3 + 1), 5200, true); }
+  // On a ladder I am seen from the side; at its end the view comes round behind me again.
+  function swing(yaw, pitch, ms = 700) {
+    const c = api.game.cam, b = B(); if (!c) return;
+    const y0 = Math.atan2(Math.sin(c.yaw), Math.cos(c.yaw)), p0 = c.pitch, t0 = performance.now();
+    const go = setInterval(() => { const u = Math.min(1, (performance.now() - t0) / ms), e = u * u * (3 - 2 * u); if (B() !== b || b.zone !== 'table') { clearInterval(go); return; } c.yaw = y0 + (yaw - y0) * e; c.pitch = p0 + (pitch - p0) * e; if (u >= 1) clearInterval(go); }, 16);
+  }
+  function climbDown(b) { b.follow(me()); sfx('tock'); swing(2.5, 0.2); b.ladder('down', { step: () => sfx('tock'), done: () => { swing(0, 0.04, 900); caption('ui.floor', 4600, true); } }); }
+  function climbUp(b) { b.follow(me()); sfx('tock'); swing(0.62, 0.1); b.ladder('up', { step: () => sfx('tock'), done: () => swing(0, 0.17) }); }
+  const onTop = () => api.atMe().z < api.layout().cord.z + 20.6; // (on the table; not on the cabinet's shelf, nor on the floor between)
   function tableAction(p, b, L) {
-    if (b.busy) return null;
+    if (b.busy || b.S.rung) return null;
+    if (dist(p, L.ladders.down) < 1.7) return { key: 'ch-ladder1', label: '🪜 ' + T('ui.ladderDown'), run: () => climbDown(b) };
+    if (dist(p, L.ladders.up) < 1.7) return { key: 'ch-ladder2', label: '🪜 ' + T('ui.ladderUp'), run: () => climbUp(b) };
     if (dist(p, L.tableTea) < 2.6) return { key: 'ch-eat', label: '🍘 ' + T('ui.eat'), run: eat };
     if (b.S.onTray) return Math.abs(p.z - L.cord.z) < 1.6 ? { key: 'ch-cord', label: '🪢 ' + T('ui.pull'), run: () => pull(b) } : null;
     if (has(done(), 2) && D().arrived && dist(p, L.into) < 2.6) return { key: 'ch-into', label: '🖼️ ' + T('ui.into'), run: garden.toYard };
@@ -368,7 +383,8 @@ export function createUi(api) {
         if (r?.state !== 'clear' && sceneRun) { sceneRun = null; draft = null; b.reset(); }
         return;
       }
-      if (sceneRun !== r.id || b.sceneOf !== r.id) { sceneRun = b.sceneOf = r.id; b.reset(); b.follow(me()); }
+      if (sceneRun !== r.id || b.sceneOf !== r.id) { sceneRun = b.sceneOf = r.id; b.reset(); }
+      b.follow(me()); // (every time: the team's hanbok is put on after the first look, and that makes me a new body; the old one stays at the door)
       const c = r.clue || {}, d = D(), S = b.S;
       Object.assign(S, { out: !!c.tidy, prop: !!c.prop });
       if (!alone()) mates(b, c, d);
@@ -379,8 +395,10 @@ export function createUi(api) {
       }
       if (!b.catOn) b.smileAt('tea', d.smile1 && !c.prop && !court.isNight());
       if (b.zone !== 'tea' || api.viewing() !== 'shelf') { if (S.door === 'wide' && !held) S.door = 'ajar'; } // (walked away: the hand is off the door)
-      if (b.zone === 'table' && !turning) {
-        if (!d.demo) { d.demo = true; b.nod(); caption('ui.hatSmall', 3600); setTimeout(() => { if (B() === b && b.zone === 'table' && api.playing()) secondVisit(b); }, 900); }
+      if (b.zone === 'way' && !turning && dist(api.atMe(), api.layout().wayOut) < 1.1) toTable(); // (walked out at the far end)
+    if (b.zone === 'table' && !turning) {
+        if (!d.demo && onTop() && !S.rung) { // (once I stand on the table)
+          d.demo = true; b.nod(); caption('ui.hatSmall', 3600); setTimeout(() => { if (B() === b && b.zone === 'table' && api.playing()) secondVisit(b); }, 900); }
         if (!b.busy && !d.arrived && !S.onTray && api.atMe().z < api.layout().cord.z - 7.6) crossed(b);
       }
       garden.dress(b, c, d);
@@ -401,8 +419,8 @@ export function createUi(api) {
         D().smile1 = true; put(b, L.chair, Math.PI);
         if (!mate) climb();
       }
-      if (k === 1) { D().smile1 = true; if (!mate) toTable(); }
-      if (mate) { if (b.zone === 'tea' || b.zone === 'shelf') caption(k ? 'ui.mateThrough' : 'ui.mateUp', 4200, true); } else if (k < 2) setTimeout(() => say('next.' + k), k ? 1300 : 0);
+      if (k === 1) { D().smile1 = true; if (!mate) { if (D().through) toWay(); else turn(true, L.tableIn.x, L.tableIn.z, Math.PI); } } // (by the operators' key: straight to the table)
+      if (mate) { if (b.zone === 'tea' || b.zone === 'shelf') caption(k ? 'ui.mateThrough' : 'ui.mateUp', 4200, true); } else if (!k) setTimeout(() => say('next.0'), 0);
       return true;
     },
     // Over: the cat comes in and sits down; then back to the front of the house.

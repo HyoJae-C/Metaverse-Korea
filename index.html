@@ -70,20 +70,20 @@
         <button class="online coin-chip rent-chip" id="rent-chip" hidden></button>
         <button class="online coin-chip rent-chip tandem-chip" id="tandem-chip" hidden></button>
         <span class="online coin-chip rent-chip contest-chip" id="contest-chip" hidden></span>
-        <button class="online coin-chip daily-chip" id="daily-btn" aria-label="Daily">📅<b class="dot" id="daily-dot" hidden></b></button>
+        <button class="online coin-chip daily-chip" id="daily-btn" aria-label="Daily"><i class="ico ico-daily" aria-hidden="true"></i><b class="dot" id="daily-dot" hidden></b></button>
         <button class="online coin-chip" id="coin-btn"><b id="coin-count">₩0</b></button>
-        <button class="chip icon-chip settings-chip" id="settings-btn" aria-label="Settings">⚙️<b class="dot news-bang" id="settings-dot" hidden>!</b></button>
+        <button class="chip icon-chip settings-chip" id="settings-btn" aria-label="Settings"><i class="ico ico-settings" aria-hidden="true"></i><b class="dot news-bang" id="settings-dot" hidden>!</b></button>
       </div>
       <div class="tools">
-        <button class="tool" id="map-btn"><span>🗺️</span><small data-i18n="hud.map"></small></button>
-        <button class="tool" id="bike-btn"><span>🛵</span><small id="bike-label" data-i18n="hud.bike"></small></button>
-        <button class="tool" id="chat-btn"><span>💬</span><small data-i18n="hud.chat"></small><b class="badge" id="chat-unread" hidden>0</b></button>
+        <button class="tool" id="map-btn"><span class="ico ico-map"></span><small data-i18n="hud.map"></small></button>
+        <button class="tool" id="bike-btn"><span class="ico ico-ride"></span><small id="bike-label" data-i18n="hud.bike"></small></button>
+        <button class="tool" id="chat-btn"><span class="ico ico-chat"></span><small data-i18n="hud.chat"></small><b class="badge" id="chat-unread" hidden>0</b></button>
         <button class="tool" id="drink-btn" hidden><span>☕</span><small data-i18n="coffee.drink"></small></button>
-        <button class="tool" id="umb-btn" hidden><span>☂️</span><small></small></button>
-        <button class="tool" id="stow-btn" hidden><span>📥</span><small></small></button>
-        <button class="tool" id="bag-btn"><span>🎒</span><small></small></button>
-        <button class="tool" id="notes-btn"><span><svg class="note-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="2.5" width="16" height="19" rx="3" fill="#ff8fb1"/><rect x="4.5" y="2.5" width="4" height="19" rx="2" fill="#f0648f"/><rect x="10.5" y="6" width="7.5" height="5.5" rx="1.5" fill="#fff6e0"/><path d="M12 8h4.5M12 10h3" stroke="#f0a35c" stroke-width="1" stroke-linecap="round"/><path d="M14.5 18.6c-1.6-1-2.6-1.9-2.6-3a1.3 1.3 0 0 1 2.6-.4 1.3 1.3 0 0 1 2.6.4c0 1.1-1 2-2.6 3z" fill="#fff"/><g fill="#ffd36e" stroke="#c98a2b" stroke-width=".6"><circle cx="4.5" cy="6" r="1.3"/><circle cx="4.5" cy="10.3" r="1.3"/><circle cx="4.5" cy="14.6" r="1.3"/><circle cx="4.5" cy="18.9" r="1.3"/></g></svg></span><small data-i18n="hud.notes"></small></button>
-        <button class="tool" id="cart-btn" hidden><span>🛍️</span><small data-i18n="hud.cart"></small><b class="badge" id="cart-count" hidden>0</b></button>
+        <button class="tool" id="umb-btn" hidden><span class="ico ico-umbrella"></span><small></small></button>
+        <button class="tool" id="stow-btn" hidden><span class="ico ico-stow"></span><small></small></button>
+        <button class="tool" id="bag-btn"><span class="ico ico-bag"></span><small></small></button>
+        <button class="tool" id="notes-btn"><span class="ico ico-notes"></span><small data-i18n="hud.notes"></small></button>
+        <button class="tool" id="cart-btn" hidden><span class="ico ico-cart"></span><small data-i18n="hud.cart"></small><b class="badge" id="cart-count" hidden>0</b></button>
       </div>
       <div class="guide" id="guide" hidden>
         <svg class="guide-arrow" id="guide-arrow" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 2 L20 20 L12 15 L4 20 Z" fill="currentColor"/></svg>
@@ -233,13 +233,17 @@
       </div>
       <div class="sheet daily-panel" id="daily-panel" hidden>
         <button class="sheet-x" id="daily-close" aria-label="Close">✕</button>
-        <strong class="wallet-title daily-title"><span class="daily-ico" aria-hidden="true">📅</span><span data-i18n="daily.title"></span></strong>
+        <strong class="wallet-title daily-title"><span class="daily-ico" aria-hidden="true">📅</span><span data-i18n="daily.todo"></span></strong>
         <div class="week" id="daily-week"></div>
         <button class="primary" id="checkin-btn"></button>
         <p class="fine" id="daily-streak"></p>
+        <div class="daily-sub"><strong data-i18n="daily.errand"></strong></div>
+        <div class="daily-errand" id="daily-errand"><p></p><button class="primary" type="button" hidden></button></div>
         <div class="daily-sub"><strong id="daily-missions-title" data-i18n="daily.missions"></strong><span class="daily-count" id="daily-count"></span></div>
         <ul class="missions" id="daily-missions"></ul>
         <p class="fine" id="daily-bonus"></p>
+        <div class="daily-sub"><strong data-i18n="daily.schedule"></strong></div>
+        <div class="daily-today" id="daily-today"></div>
       </div>
       <div class="ad-overlay" id="ad-overlay" hidden>
         <div class="ad-box">
@@ -380,7 +384,7 @@
       <button class="chat-fold" id="chat-fold" type="button" aria-label="Hide chat">◂</button>
       <!-- A player's profile card: tap their name tag, body or chat name (game/person-card.js). -->
       <div class="person-menu" id="person-menu" role="dialog" hidden>
-        <div class="pc-plate" id="person-hopae"><img alt="" width="364" height="88" /><span id="person-hname"></span></div>
+        <div class="pc-plate" id="person-hopae"><img alt="" width="372" height="96" /><span id="person-hname"></span></div>
         <div class="pc-top">
           <span class="pc-face" id="person-face">🙂</span>
           <div class="pc-who">

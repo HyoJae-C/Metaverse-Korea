@@ -30,20 +30,25 @@ export function createPlayerLevel(game) {
   function paint() {
     if (!cur) return;
     chip.hidden = false;
-    chip.textContent = 'Lv ' + cur.lv;
-    // Lv and the money sit on my own post's hopae: the Lv chip is its left
-    // end with the tassel, the wallet its right end with the mark, the plate
-    // stretched between them (Yozi 2026-12-19: "레벨이랑 돈 부분에 자기에
-    // 맞는 호패로"). The cut points follow each plate (player-level.css).
-    const h = hopaeOf(cur.lv);
-    for (const el of [chip, game.before]) {
-      if (!el) continue;
-      el.classList.add('on-plate');
-      el.classList.toggle('plate-dark', h.dark);
-      el.style.setProperty('--plate', `url(${h.src})`);
-      el.style.setProperty('--pl', h.l - 2);
-      el.style.setProperty('--pr', h.r - 1);
+    // My hopae with my name over the Lv: shown only where the chip sits in
+    // the 📅 window (phones held upright, screen-layout.js; Yozi 2026-12-20
+    // "레벨에 호패랑 이름이 보여야지"); the top chip on a PC stays "Lv N".
+    if (!chip.firstChild || chip.firstChild.nodeType !== 1) {
+      chip.innerHTML = '<span class="pc-plate on"><img alt="" loading="lazy"><span></span></span><b></b>';
     }
+    const plate = chip.firstChild, mine = hopaeOf(cur.lv), name = game.name?.() || '';
+    plate.className = 'pc-plate on' + (mine.dark ? ' dark' : '');
+    if (plate.firstChild.getAttribute('src') !== mine.src) plate.firstChild.src = mine.src;
+    plate.lastChild.textContent = name;
+    plate.lastChild.style.fontSize = hopaeFont(name) + 'cqw';
+    plate.lastChild.style.inset = mine.inset;
+    chip.lastChild.textContent = 'Lv ' + cur.lv;
+    // Lv and the money read as one chip in the Lv's colour band (Yozi
+    // 2026-12-20: the hopae plate behind them went back, the money needs the
+    // plain chip to stay easy to read and tap).
+    const b = bandOf(cur.lv);
+    chip.style.background = b.c;
+    chip.style.color = b.ink;
     if (card) fillCard();
   }
 
@@ -119,10 +124,10 @@ export function createPlayerLevel(game) {
     card.className = 'level-card';
     card.setAttribute('role', 'dialog');
     card.innerHTML = '<button class="sheet-x" aria-label="Close">✕</button><small class="lv-head"></small>'
-      + '<div class="lv-stage"><div class="pc-plate lv-plate"><img alt="" width="364" height="88" /><span></span></div></div>'
+      + '<div class="lv-stage"><div class="pc-plate lv-plate"><img alt="" width="372" height="96" /><span></span></div></div>'
       + '<div class="lv-line"><b class="lv-big"></b><span class="lv-rank"></span></div><p class="lv-note" hidden></p>'
       + '<div class="lv-bar"><i></i></div><p class="lv-num"></p>'
-      + '<div class="lv-nextbox"><p class="lv-next"></p><img class="lv-nplate" alt="" width="364" height="88" hidden /></div><p class="lv-how"></p>';
+      + '<div class="lv-nextbox"><p class="lv-next"></p><img class="lv-nplate" alt="" width="372" height="96" hidden /></div><p class="lv-how"></p>';
     card.querySelector('.lv-head').textContent = t('level.title');
     card.querySelector('.lv-how').textContent = t('level.how');
     card.querySelector('.sheet-x').onclick = closeCard;

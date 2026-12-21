@@ -244,6 +244,11 @@ try {
   await useIt();
   await until(64);
   await shot('tale-bridge');
+  // The hut on the page, its lamp lit: looking at it offers the way in, which sets me down inside.
+  await look('hutdoor');
+  await page.click('.esc-panel button:has-text("🚪")', { timeout: 5000 });
+  await page.waitForFunction(() => __mk.me()[1] < -17 && Math.abs(__mk.me()[0] - 28) < 3, null, { timeout: 5000 });
+  await shot('hut-in');
   // 7 The hut's window; the shelves in the study.
   step = '7 shelves';
   await look('hutshelf');

@@ -638,3 +638,20 @@ test('Seoul Outing: a market errand counts the produce in your bag and takes it 
   bag.greenonion = 3;
   assert.ok(q.finish(p.i, 0) > 0, 'paid');
 });
+
+test('Seoul Outing: someone asking a chain favour the game took out ends as done (JH 2026-12-22)', () => {
+  // 어영수 asked a fourth (Yeouido) until #1238 cut it: saves still at k 1 waited for ever.
+  const st = store(), w = wallet();
+  const f = FIRST.findIndex((x) => x.id === 'n-five') + 1;
+  st.setItem('mk.people', JSON.stringify({ v: 2, seed: 't', day: '2026-12-22', round: 0, q: STORIES.map((x) => x.id), f, open: [{ id: 'n-five', r: 0, z: 'A-7', off: [0, 0], st: 1, a: 0, b: 0, k: 1, n: 0 }], due: [], on: 1, got: [], fv: 2 }));
+  const q = new TodayPeople(w, ZONES.concat(['A-5', 'A-6', 'A-7']), () => '2026-12-22', st, null);
+  const man = q.people.find((x) => x.story === 'n-five');
+  assert.ok(!man || q.done(man.i), 'done, not stuck');
+  assert.equal(JSON.parse(st.getItem('mk.people')).open.find((e) => e.id === 'n-five')?.st ?? 2, 2);
+  assert.equal(w.ops.length, 0, 'nothing paid twice');
+});
+
+test('farm: sowing several beds at once counts each bed for "plant five"', () => {
+  const src = readFileSync(new URL('../src/game/farm.js', import.meta.url), 'utf8');
+  assert.match(src, /for \(let k = 0; k < done; k\+\+\) did\('plant'\)/);
+});

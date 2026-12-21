@@ -54,10 +54,17 @@ function trainWords(lang) {
   const get = (x) => import(`../i18n/escape/train/${x}.js`).then((m) => m.default, () => ({}));
   return Promise.all([get('en'), l !== 'en' && SEONGSU_LANGS.includes(l) ? get(l) : null]).then(([en, mine]) => (mine ? { en, [l]: mine } : { en }));
 }
-// The tea house's words, the same way (Korean and English so far).
+// Steel Prison's words, the same way.
+function prisonWords(lang) {
+  const l = lang === 'zht' ? 'zh' : lang;
+  const get = (x) => import(`../i18n/escape/prison/${x}.js`).then((m) => m.default, () => ({}));
+  return Promise.all([get('en'), l !== 'en' && SEONGSU_LANGS.includes(l) ? get(l) : null]).then(([en, mine]) => (mine ? { en, [l]: mine } : { en }));
+}
+// The tea house's words, the same way (a language without its file yet reads English).
 function cheshireWords(lang) {
+  const l = lang === 'zht' ? 'zh' : lang;
   const get = (x) => import(`../i18n/escape/cheshire/${x}.js`).then((m) => m.default, () => ({}));
-  return Promise.all([get('en'), lang === 'ko' ? get('ko') : null]).then(([en, ko]) => (ko ? { en, ko } : { en }));
+  return Promise.all([get('en'), l !== 'en' && SEONGSU_LANGS.includes(l) ? get(l) : null]).then(([en, mine]) => (mine ? { en, [l]: mine } : { en }));
 }
 export const ESCAPE_ROOMS = {
   press: { store: 'eulji-press-escape', item: 'escape-press-proof' },
@@ -68,6 +75,7 @@ export const ESCAPE_ROOMS = {
   jewel: { store: 'gangnam-gallery-jewel', item: 'escape-jewel-case', load: () => Promise.all([import('./escape-jewel-rules.js'), import('../game/escape-jewel-ui.js')]).then(([a, b]) => ({ rules: a.rules, createUi: b.createUi, strings: jewelWords })) },
   study: { store: 'myeongdong-study-escape', item: 'escape-study-bookcase', load: () => Promise.all([import('./escape-study-rules.js'), import('../game/escape-study-ui.js')]).then(([a, b]) => ({ rules: a.rules, createUi: b.createUi, strings: studyWords })) },
   train: { store: 'seoul-last-train-escape', item: 'escape-train-board', load: () => Promise.all([import('./escape-train-rules.js'), import('../game/escape-train-ui.js')]).then(([a, b]) => ({ rules: a.rules, createUi: b.createUi, strings: trainWords })) }, // (entered from the station's route map: game/last-train-entry.js)
+  prison: { store: 'itaewon-prison-escape', item: 'escape-prison-spoon', load: () => Promise.all([import('./escape-prison-rules.js'), import('../game/escape-prison-ui.js')]).then(([a, b]) => ({ rules: a.rules, createUi: b.createUi, strings: prisonWords })) },
   // Chapter 1, open to all: no keepsake yet, so not in the notebook's list.
   cheshire: { store: 'cheshire-tea-escape', item: null, trial: true, load: () => Promise.all([import('./escape-cheshire-rules.js'), import('../game/escape-cheshire-ui.js')]).then(([a, b]) => ({ rules: a.rules, createUi: b.createUi, strings: cheshireWords })) },
 };

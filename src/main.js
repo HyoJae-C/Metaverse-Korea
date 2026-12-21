@@ -1406,6 +1406,10 @@ weeklyTitles.start(); // (my title: still mine this week?)
 const input = new Input(canvas, $('joystick'));
 $('hud').hidden = false;
 $('start').hidden = true;
+// The browser's own bars take the tab bar's cream from here on, not the start
+// screen's pink (Yozi 2026-12-20: Safari tints its bars from the page).
+document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#fffaf0');
+document.documentElement.style.background = document.body.style.background = '#fffaf0';
 // The world is up: loading is done. A minute of visible play is the last
 // funnel step.
 visit.reach(STAGE.LOADED);
@@ -2615,7 +2619,9 @@ function setHeld(h) {
   me.setHeld(heldKind());
   $('drink-btn').hidden = !h || h.kind === 'gift' || h.kind === 'duckmold' || h.kind === 'balloon'; // a shopping bag is just carried (the duck maker works with E)
   $('stow-btn').hidden = !h || h.kind === 'balloon'; // (a balloon won't fit in the bag)
-  $('drink-btn').querySelector('span').textContent = h?.kind === 'book' ? '📖' : h?.kind === 'food' ? '🥡' : h?.kind === 'glass' ? '🍹' : h?.kind === 'perfume' ? '🧴' : isStick(h?.kind) ? lipstick.icon(h.kind) : h?.kind === 'bait' ? '🪱' : '☕';
+  const cupIco = $('drink-btn').querySelector('span');
+  cupIco.textContent = h?.kind === 'book' ? '📖' : h?.kind === 'food' ? '🥡' : h?.kind === 'glass' ? '🍹' : h?.kind === 'perfume' ? '🧴' : isStick(h?.kind) ? lipstick.icon(h.kind) : h?.kind === 'bait' ? '🪱' : '☕';
+  $('drink-btn').classList.toggle('cup', cupIco.textContent === '☕'); // (then the cup picture: style.css)
   $('drink-btn').querySelector('small').textContent = h?.kind === 'food' ? L(DINE_TEXT.eat) : h?.kind === 'perfume' ? L(PERFUME_TEXT.spray) : isStick(h?.kind) ? lipstick.label() : h?.kind === 'bait' ? fishBait.label() : t(h?.kind === 'book' ? 'book.read' : 'coffee.drink');
   lastSent = null; // others see it on the next update
   refreshQuestChip();
@@ -7113,6 +7119,17 @@ function refreshQuestChip() {
   if (!questChipReady) return; // (drawn once at the end of setting up, below)
   const q = quests.active;
   $('quest-bar').hidden = !q;
+  // The same errand in the 📅 "to do today" window, with its 🧭 (Yozi 2026-12-20: one window).
+  const box = $('daily-errand'), go = box.lastElementChild;
+  box.firstElementChild.textContent = q ? (quests.ready(questCtx()) ? '🎁 ' + t('quest.goBackShort') + ' ' : '') + questText(q) : quests.left ? t('daily.errandNone', { n: quests.left }) : t('daily.errandDone');
+  go.hidden = !q && !quests.left;
+  go.textContent = '🧭 ' + t('mission.go');
+  go.onclick = () => {
+    $('daily-panel').hidden = true;
+    if (quests.active) { $('quest-go').onclick(); return; }
+    if (interior) leaveStore();
+    if (squareNpc) setGuide({ kind: 'npc-guide', id: 'square-guide', x: squareNpc.ch.root.position.x, z: squareNpc.ch.root.position.z, label: t('quest.guide') });
+  };
   if (!q) return;
   const ready = quests.ready(questCtx());
   const place = questPlace(q, ready);
@@ -8185,7 +8202,7 @@ renderer.setAnimationLoop((now) => {
     if (walkedFor > 0.8) dismissHelp();
     const inStore = mode === 'store' && !interior.store.open; // (an open-air park is the street's: its pace too, or you'd lurch at its edge)
     const walkPace = steady ? (inStore ? STORE_STEADY : STEADY) : (inStore ? STORE_WALK : WALK);
-    const speed = (riding ? rideSpeed() : (running ? (inStore ? STORE_RUN : RUN) : walkPace) * gymLog.boost) * Math.min(1, mag) * wxSpeed() * poolGame.pool.slow * snowman.speed * (mode === 'street' ? bukhan.pace(p) : 1); // (slower in the pool's water, rolling a big snowball, or up a steep mountain path)
+    const speed = (riding ? rideSpeed() : (running ? (inStore ? STORE_RUN : RUN) : walkPace) * gymLog.boost) * Math.min(1, mag) * wxSpeed() * poolGame.pool.slow * snowman.speed * (mode === 'street' ? bukhan.pace(p) : interior?.pace?.(p) ?? 1); // (slower in the pool's water, rolling a big snowball, up a steep mountain path, or crawling in a room's tunnel)
     const fx = -Math.sin(moveRef.yaw), fz = -Math.cos(moveRef.yaw); // forward
     const rx = Math.cos(moveRef.yaw), rz = -Math.sin(moveRef.yaw); // right
     const dx = (fx * my + rx * mx) * speed * dt;

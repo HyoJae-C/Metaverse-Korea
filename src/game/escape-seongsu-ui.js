@@ -66,7 +66,8 @@ const CSS = `
 .ss-brief p { margin: 6px 0; padding: 8px 12px; background: #fff0f6; border-radius: 4px 14px 14px 14px; }
 .ss-brief button { display: block; margin: 10px auto 0; border: 0; border-radius: 14px; padding: 9px 26px; font-weight: 700; background: #ff5fa2; color: #fff; font-size: 15px; }
 @keyframes ss-in { from { opacity: 0; transform: scale(.96); } }
-.ss-hand { position: fixed; left: 50%; bottom: 92px; transform: translateX(-50%); z-index: 60; background: #2b2430; color: #fff; border-radius: 22px; padding: 6px 8px 6px 14px; font-size: 20px; display: flex; gap: 8px; align-items: center; box-shadow: 0 3px 10px rgba(0,0,0,.3); }
+.ss-hand { position: fixed; left: 50%; bottom: max(172px, calc(env(safe-area-inset-bottom) + 162px)); transform: translateX(-50%); z-index: 60; background: #2b2430; color: #fff; border-radius: 22px; padding: 6px 8px 6px 14px; font-size: 20px; display: flex; gap: 8px; align-items: center; box-shadow: 0 3px 10px rgba(0,0,0,.3); }
+@media (pointer: coarse) { .ss-hand { bottom: max(258px, calc(env(safe-area-inset-bottom) + 248px)); } } /* (above the action button, never on it) */
 .ss-hand button { border: 0; border-radius: 50%; width: 30px; height: 30px; background: #fff; color: #2b2430; font-size: 14px; cursor: pointer; }
 .ss-big { font-size: 40px; text-align: center; font-weight: 900; }
 .ss-shake { animation: ss-shake .35s; }

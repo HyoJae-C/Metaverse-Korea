@@ -169,7 +169,11 @@ export function buildEscapeStudy(store, ROOM, EXIT) {
     const run = (side) => {
       const along = side === 'n' || side === 's', a0 = along ? x1 : z1, a1 = along ? x2 : z2, at = side === 'n' ? z1 : side === 's' ? z2 : side === 'w' ? x1 : x2;
       let from = a0;
-      for (const [, g0, g1, off] of [...gaps.filter((g) => g[0] === side).sort((p, q) => p[1] - q[1]), [side, a1, a1]]) {
+      // (a gap is kept inside its own side: one written [n, 0, 0] once set the wall's start back to x = 0, and the
+      // sea's north wall ran 65 m west, unseen, across the picture book's last page: nobody could walk to the hut,
+      // Yozi 2026-12-20)
+      for (const [, q0, q1, off] of [...gaps.filter((g) => g[0] === side).sort((p, q) => p[1] - q[1]), [side, a1, a1]]) {
+        const g0 = Math.min(a1, Math.max(from, q0)), g1 = Math.min(a1, Math.max(g0, q1));
         if (g0 > from) { const mid = (from + g0) / 2, len = g0 - from; if (along) block(mid, at, len, 0.3); else block(at, mid, 0.3, len); }
         if (off && g1 > g0) { const mid = (g0 + g1) / 2, len = g1 - g0; if (along) block(mid, at, len, 0.3, off); else block(at, mid, 0.3, len, off); }
         from = g1;
@@ -794,6 +798,16 @@ export function buildEscapeStudy(store, ROOM, EXIT) {
   const hutBoards = Array.from({ length: SHELVES }, () => { const m = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.03, 0.8), new THREE.MeshLambertMaterial({ color: C.woodLight })); scene.add(m); return m; });
   b.add(new THREE.CylinderGeometry(0.3, 0.34, 0.8, 10), '#2c2e33', TX - 2.3, 0.4, -20.8); b.add(new THREE.CylinderGeometry(0.06, 0.06, 1.9, 8), '#2c2e33', TX - 2.3, 1.7, -20.8); block(TX - 2.3, -20.8, 0.7, 0.7);
   const hutLamp = new THREE.PointLight(0xffc27a, 7, 8); hutLamp.position.set(TX, 1.9, -19.5); scene.add(hutLamp);
+  // (the inside of the hut is a room of its own at the book's north end, while the hut itself stands on the night
+  // page, wherever that page is: from the pages the room showed alone, open and roofless, "does the hut open apart
+  // from itself? I can't get there", Yozi 2026-12-20. From the pages it is covered in the paper's own colour; from
+  // inside, its own dark closes it in, as under the map; and once the lamp is lit the door on the page is a dark way in)
+  const hutHide = new THREE.Mesh(new THREE.BoxGeometry(6.3, 2.75, 5.2), new THREE.MeshBasicMaterial({ color: '#f4ecd6' }));
+  hutHide.position.set(TX, 1.375, -19.55); hutHide.visible = false; hutHide.name = 'hutHide'; scene.add(hutHide);
+  const hutSky = new THREE.Mesh(new THREE.BoxGeometry(9.4, 16, 8.4), new THREE.MeshBasicMaterial({ color: '#2a1f18', side: THREE.BackSide }));
+  hutSky.position.set(TX, 5, -19.5); hutSky.visible = false; hutSky.name = 'hutSky'; scene.add(hutSky);
+  const hutGap = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 1.8), new THREE.MeshBasicMaterial({ color: '#2a1f18' }));
+  hutGap.position.set(0, 0.9, -3.43); hutGap.visible = false; pages.night.g.add(hutGap);
 
   // --- The sea book ------------------------------------------------------------------
   const SX = 55;
@@ -801,7 +815,7 @@ export function buildEscapeStudy(store, ROOM, EXIT) {
   b.add(new THREE.PlaneGeometry(22, 9).rotateX(-Math.PI / 2), '#e6d3a0', SX, 0, 6.5);
   b.add(new THREE.PlaneGeometry(22, 15).rotateX(-Math.PI / 2), '#b9a878', SX, -0.7, -5);
   b.box(22, 0.7, 0.2, SX, -0.35, 2.05, '#cdb98a', { rx: 0.6 });
-  fence(ZONES.sea, [['n', 0, 0]]);
+  fence(ZONES.sea);
   block(SX, -5.2, 20, 14.2); // the sea: I do not walk into it (the boat takes me)
   const sea = new THREE.Mesh(new THREE.PlaneGeometry(22, 16), new THREE.MeshLambertMaterial({ color: '#2f7fb5', transparent: true, opacity: 0.78 }));
   sea.rotation.x = -Math.PI / 2; sea.position.set(SX, 0, -4.5);
@@ -915,7 +929,7 @@ export function buildEscapeStudy(store, ROOM, EXIT) {
     t += dt;
     if (pos) {
       const z = zoneAt(pos.x, pos.z);
-      if (z !== zone) { zone = z; scene.background.set(BG[z] || '#1a1512'); for (const r in roofs) roofs[r].visible = r !== z; for (const r in shells) for (const m of shells[r]) m.visible = r !== z; for (const m of mineWalls) m.visible = m.userData.zone === z; for (const w in skies) skies[w].visible = w === WORLD[z]; underBook.visible = z === 'atlas'; underSky.visible = z === 'under'; }
+      if (z !== zone) { zone = z; scene.background.set(BG[z] || '#1a1512'); for (const r in roofs) roofs[r].visible = r !== z; for (const r in shells) for (const m of shells[r]) m.visible = r !== z; for (const m of mineWalls) m.visible = m.userData.zone === z; for (const w in skies) skies[w].visible = w === WORLD[z]; underBook.visible = z === 'atlas'; underSky.visible = z === 'under'; hutHide.visible = z === 'tale'; hutSky.visible = z === 'hut'; }
     }
     const k = Math.min(1, dt * 3);
     doorA += ((state.open ? 1 : 0) - doorA) * k; inHinge.rotation.y = -doorA * 1.7;
@@ -953,7 +967,7 @@ export function buildEscapeStudy(store, ROOM, EXIT) {
     const mk = state.marks.join();
     if (pk !== lastPages || mk !== lastMarks) { lastPages = pk; lastMarks = mk; arrange(); }
     branch.visible = !state.branch; plank.visible = state.bridge;
-    hutWin.material.color.set(state.lit ? '#ffd27a' : '#1c1a22'); hutDoor.rotation.y = 0; hutDoor.visible = !state.lit;
+    hutWin.material.color.set(state.lit ? '#ffd27a' : '#1c1a22'); hutDoor.rotation.y = 0; hutDoor.visible = !state.lit; hutGap.visible = !!state.lit;
     // The shelves: the study's boards at their pegs; the hut's silhouette.
     boards.forEach((g, i) => { g.position.y += (boardY(i, state.shelves[i] || 0) - g.position.y) * k; });
     hutBoards.forEach((m, i) => { m.visible = !!state.window; if (state.window) m.position.set(TX + 2.72, 0.2 + (0.3 + i * 0.42 + state.window[i] * 0.1) * 0.56, -19.4); });
