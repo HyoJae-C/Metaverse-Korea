@@ -41,6 +41,9 @@ function rng(seed) {
 const rand = rng(20261104);
 const pick = (lo, hi) => lo + rand() * (hi - lo);
 const r1 = (v) => Math.round(v * 10) / 10;
+// One storey of a street building (core/world.js STOREY), and a height of lo–hi whole storeys.
+const STOREY = 3.2;
+const storeys = (lo, hi) => r1(STOREY * Math.min(hi, Math.floor(pick(lo, hi + 1))));
 
 // Seongsu at 1/4 of the real size, like the rest of the map (docs/WORLD.md),
 // its streets where they really are (OpenStreetMap, © OpenStreetMap
@@ -735,9 +738,14 @@ function fillBlock(b) {
     const d = Math.hypot((Math.min(...xs) + Math.max(...xs)) / 2 - CENTER[0], (Math.min(...zs) + Math.max(...zs)) / 2 - CENTER[1]);
     return d < 110 ? 0 : d < 190 ? 1 : 2;
   };
-  const SHOP_H = [[14, 24], [10, 17], [7.5, 13.5]], PLAIN_H = [[32, 52], [18, 30], [9, 16]];
-  const hShop = (r) => r1(pick(...SHOP_H[r]));
-  const hPlain = (r) => b.h || r1(pick(...(b.tall ? [28, 48] : PLAIN_H[r])));
+  // Heights are whole storeys (STOREY: the walls' rows of windows end at the
+  // roof, core/world.js). The shop rows are low, as Seongsu's brick streets
+  // are: 3–6 storeys by the square, 2–4 at the edges (they were 4–7 and 2–4:
+  // Yozi 2026-12-21, "건물 높낮이도 조금 조정"); the big buildings behind
+  // them keep their heights, to the nearest storey.
+  const SHOP_H = [[3, 6], [2, 5], [2, 4]], PLAIN_H = [[10, 16], [6, 9], [3, 5]];
+  const hShop = (r) => storeys(...SHOP_H[r]);
+  const hPlain = (r) => b.h || storeys(...(b.tall ? [9, 15] : PLAIN_H[r]));
   const add = (kind, poly, face) => {
     const r = ring(poly);
     const h = kind === 'shop' ? hShop(r) : hPlain(r);
@@ -797,7 +805,7 @@ function evenRow(a0, a1, place) {
   const w = (a1 - a0 - GAP * (n - 1)) / n;
   for (let i = 0; i < n; i++) place(a0 + i * (w + GAP), a0 + i * (w + GAP) + w);
 }
-const sqH = () => r1(14 + sqRand() * 8);
+const sqH = () => r1(STOREY * (4 + Math.floor(sqRand() * 3))); // 4–6 storeys (was 14–22 m)
 {
   const sq = B.find((b) => b.square);
   const [x0, z0, x1] = sq.box, D = sq.depth || DEPTH_SHOP;
