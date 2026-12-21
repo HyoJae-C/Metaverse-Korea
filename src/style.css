@@ -2515,7 +2515,7 @@ html:is(:lang(ja), :lang(zh)) :is(h1, h2, .wallet-title, .primary, .daily-sub st
     height: calc(var(--panel-top) + var(--row));
     background: #fffaf0; border-bottom: 1px solid var(--cell-line); box-shadow: 0 2px 6px rgba(74, 63, 53, 0.12);
   }
-  html.ui-hidden .top-panel, body:has(#hud.chat-open) .top-panel, #hud:has(.game-panel:not([hidden])) .top-panel { display: none; }
+  html.ui-hidden .top-panel, #hud:has(.game-panel:not([hidden])) .top-panel { display: none; }
   /* Folded (‹): what stays keeps its cell, › · 🗺️ · 📷 in a short strip
      (Yozi 2026-12-20: the old round buttons came back when folded). */
   html.ui-hidden #hud :is(.ui-eye, .tool.corner-map, .ui-shot) {
@@ -2659,15 +2659,17 @@ html:is(:lang(ja), :lang(zh)) :is(h1, h2, .wallet-title, .primary, .daily-sub st
    right under the bar, where the keyboard can't cover it. */
 @media (pointer: coarse) {
   body:has(#hud.chat-open) :is(.top-right, .minimap, .street-card, .notice-pin, .quest-bar, .delivery-chip, .zone-line, .help, .ui-eye, .ui-shot, .corner-map) { visibility: hidden; }
-  /* (phones upright: only the 💬 square stays, to close the chat again) */
-  @media (max-width: 700px) and (orientation: portrait) {
-    body:has(#hud.chat-open) .tools { background: transparent; border-color: transparent; box-shadow: none; }
-    body:has(#hud.chat-open) .tools .tool:not(#chat-btn) { visibility: hidden; }
-    body:has(#hud.chat-open) .tools #chat-btn { background: #fffaf0; border-radius: 14px; box-shadow: var(--shadow); }
-  }
   #hud.chat-open .chat-log {
     top: calc(env(safe-area-inset-top, 0px) + 12px + var(--chat-bar-h, 52px) + 8px); bottom: auto;
     translate: none; max-height: min(172px, 26dvh);
+  }
+  /* (phones upright: the tab row stays) */
+  @media (max-width: 700px) and (orientation: portrait) {
+    /* (the tab row stays: the chat bar sits right under it, so notes and bag
+       don't vanish while chatting; Yozi's player 아하 2026-12-21) */
+    body:has(#hud.chat-open) :is(.top-right, .ui-eye, .ui-shot, .corner-map) { visibility: visible; }
+    #hud.chat-open .chat-bar { top: var(--under-tabs); }
+    #hud.chat-open .chat-log { top: calc(var(--under-tabs) + var(--chat-bar-h, 52px) + 8px); }
   }
 }
 /* Start screen: button to the Google Form (index.html #survey-btn) */
