@@ -200,7 +200,7 @@ export class Storefronts {
         if (dim.blade) { // sticks out from the wall beside the door, seen from along the street
           sign.position.set(2.95, 3.4 + dim.h / 2, 0.8);
           sign.rotation.y = Math.PI / 2;
-        } else sign.position.set(0, 3.3 + dim.h / 2, 0.2);
+        } else sign.position.set(0, (home || bank ? 3.3 : SIGN_BOTTOM) + dim.h / 2, 0.2);
         group.add(sign);
         if (home) { // a smaller nameplate over a residential entrance
           sign.scale.set(0.6, 0.6, 1);
@@ -212,14 +212,16 @@ export class Storefronts {
           signTop += 0.3;
         }
 
-        const awning = bank ? null : new THREE.Mesh(
-          new THREE.BoxGeometry(5.4, 0.08, 1.6),
-          new THREE.MeshLambertMaterial({ map: awningTexture(store.colors.awning) }),
-        );
-        if (awning) {
-          awning.position.set(0, 3.0, 0.8);
+        // Shops have no awning (Yozi 2026-12-21: with real walls behind them
+        // it stuck out over the pavement); a home's entrance keeps its small one.
+        if (home) {
+          const awning = new THREE.Mesh(
+            new THREE.BoxGeometry(5.4, 0.08, 1.6),
+            new THREE.MeshLambertMaterial({ map: awningTexture(store.colors.awning) }),
+          );
+          awning.position.set(0, 2.7, 0.8);
           awning.rotation.x = 0.28;
-          if (home) { awning.scale.set(0.5, 1, 0.8); awning.position.y = 2.7; }
+          awning.scale.set(0.5, 1, 0.8);
           group.add(awning);
         }
       }
@@ -238,13 +240,17 @@ export class Storefronts {
         list.push(g);
       };
       if (bank) bankFrontParts(part, solid, panes, store.colors.sign);
-      else {
+      else if (home || hanok) {
         part(solid, 5.2, 2.6, 0.12, 0, 1.3, 0.06, hanok ? '#6b4630' : '#fffaf0', home ? [0.5, 1.05, 1] : null);
         if (!home) for (const sx of [-1.75, 1.75]) part(panes, 1.5, 1.9, 0.05, sx, 1.35, 0.14);
+        const doorH = hanok ? 2.1 : 2.3;
+        part(solid, 1.4, doorH, 0.06, 0, doorH / 2, 0.15, store.colors.sign);
+        part(panes, 0.9, 1.4, 0.04, 0, 1.35, 0.2);
+      } else shopFrontParts(part, solid, panes, store.colors);
+      if (bank) {
+        part(solid, 1.4, 2.3, 0.06, 0, 1.15, 0.15, store.colors.sign);
+        part(panes, 0.9, 1.4, 0.04, 0, 1.35, 0.2);
       }
-      const doorH = hanok ? 2.1 : 2.3;
-      part(solid, 1.4, doorH, 0.06, 0, doorH / 2, 0.15, store.colors.sign);
-      part(panes, 0.9, 1.4, 0.04, 0, 1.35, 0.2);
       const front = new THREE.Mesh(mergeGeometries(solid), FRONT_MAT);
       front.name = 'front';
       group.add(front);
@@ -354,6 +360,30 @@ export class Storefronts {
 }
 
 // Shared by every shop front (see "Shop front" above).
+// A shop's front (not a home's, a hanok's or a bank's): a dark metal frame
+// set into the wall, two lit display windows over a low wall in the shop's
+// soft colour, a band of its sign colour along the top (the sign hangs just
+// above, between this floor's glass and the next floor's windows), and a
+// glass door in a frame of the sign colour with a brass pull.
+const SIGN_BOTTOM = 2.66; // m: over the 2.6 m front, under the windows of the floor above (from 3.9 m)
+const FRAME = '#2f3338', LIT = '#f6ecd8', BRASS = '#d8b25a';
+function shopFrontParts(part, solid, panes, colors) {
+  part(solid, 5.2, 2.6, 0.1, 0, 1.3, 0.05, FRAME);
+  part(solid, 5.2, 0.26, 0.05, 0, 2.47, 0.12, colors.sign); // the band under the sign
+  for (const sx of [-1.8, 1.8]) {
+    part(solid, 1.5, 0.42, 0.08, sx, 0.27, 0.13, colors.awning); // low wall under the window
+    part(solid, 1.5, 1.7, 0.02, sx, 1.4, 0.105, LIT); // the lit shop behind the glass
+    part(panes, 1.5, 1.7, 0.03, sx, 1.4, 0.13);
+    part(solid, 0.05, 1.7, 0.05, sx, 1.4, 0.15, FRAME); // a mullion down the middle
+  }
+  // The door: its frame, a kick plate, glass, and a pull.
+  part(solid, 1.3, 2.26, 0.06, 0, 1.13, 0.13, colors.sign);
+  part(solid, 1.0, 1.55, 0.02, 0, 1.38, 0.165, LIT);
+  part(panes, 1.0, 1.55, 0.03, 0, 1.38, 0.185);
+  part(solid, 1.0, 0.1, 0.03, 0, 0.3, 0.17, BRASS); // kick plate's top edge
+  part(solid, 0.05, 0.6, 0.06, 0.38, 1.2, 0.23, BRASS); // pull
+}
+
 const FRONT_MAT = new THREE.MeshLambertMaterial({ vertexColors: true });
 const GLASS_MAT = new THREE.MeshLambertMaterial({ color: 0xbfe0ee, transparent: true, opacity: 0.85 });
 const PAPER_MAT = new THREE.MeshLambertMaterial({ color: 0xf3e6c8 });
