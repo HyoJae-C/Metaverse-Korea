@@ -81,6 +81,7 @@ export class FarmUI {
         go.disabled = v.busy;
         go.onclick = () => v.sell();
         parts.push(list, go);
+        if (v.note) parts.push(el('p', 'fine', '⚠️ ' + v.note));
       }
     }
     parts.push(el('small', 'fine', t('temple.have', { n: Number(v.coins).toLocaleString('en-US') })));

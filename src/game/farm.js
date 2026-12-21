@@ -442,14 +442,15 @@ export function createFarm(game) {
     if (c && game.journal?.add(c.id, r.fresh)) setTimeout(() => game.toast(t('farm.logNew', { name: name(c), k: game.journal.kinds, all: CROPS.length })), 2600);
     game.onJournal?.();
   }
-  let sellId = null;
+  let sellId = null, sellNote = '';
   async function sell() {
     if (busy || !barnCount(barn)) return;
-    busy = true; ui.refresh();
+    busy = true; sellNote = ''; ui.refresh();
     sellId ||= newRequestId();
     const r = await store().sell({ requestId: sellId }, { k: 'ledger.farmSell' });
     busy = false;
-    if (r.error) { game.toast(whyNot(r.error)); if (r.error === 'none') { sellId = null; barn = {}; } ui.refresh(); return; }
+    // (the toast sits under the panel, so the reason shows in the stall too)
+    if (r.error) { sellNote = `${whyNot(r.error)} (${r.error})`; game.toast(whyNot(r.error)); if (r.error === 'none') { sellId = null; barn = {}; } ui.refresh(); return; }
     sellId = null; barn = {};
     game.refreshWallet();
     game.sfx?.pop?.();
@@ -459,7 +460,7 @@ export function createFarm(game) {
 
   // The panel: the seeds for a bed, or the stall.
   const view = {
-    get busy() { return busy; }, get known() { return known; }, get problem() { return problem; }, get local() { return !store().shared; },
+    get note() { return sellNote; }, get busy() { return busy; }, get known() { return known; }, get problem() { return problem; }, get local() { return !store().shared; },
     get barn() { return barn; }, get coins() { return game.wallet.coins; }, get empty() { return empties().length; },
     crops: () => CROPS.map((c) => crop(c.id)), name, time, get seeds() { return seeds; }, days: cropDays,
     worth: () => Object.entries(barn).reduce((s, [k, v]) => { const b = barnSplit(k), c = crop(b.id); return s + (c && v > 0 ? sellPrice(c, b.fresh, b.care) * v : 0); }, 0) || barnWorth(barn),
