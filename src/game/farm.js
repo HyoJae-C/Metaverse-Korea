@@ -413,7 +413,7 @@ export function createFarm(game) {
       }
       busy = false; drawn = '';
       game.refreshWallet();
-      if (done) { did('plant'); game.sfx?.pop?.(); game.me?.play?.('clap'); game.toast(t(done > 1 ? 'farm.plantedN' : 'farm.planted', { name: name(c), n: done, time: time(c.grow * 60e3) })); }
+      if (done) { for (let k = 0; k < done; k++) did('plant'); game.sfx?.pop?.(); game.me?.play?.('clap'); game.toast(t(done > 1 ? 'farm.plantedN' : 'farm.planted', { name: name(c), n: done, time: time(c.grow * 60e3) })); } // (one did per bed: "plant five" counts beds sown at once)
       if (err) { game.toast(whyNot(err.error, { n: won(err.price ?? total) })); await ask(); }
       if (done) ui.close(); else ui.refresh();
     };
