@@ -1905,6 +1905,7 @@ export const FR = {
   "escape.study.title": "Le bureau secret du Dr Geum",
   "escape.train.title": "00:17, le train qui n'existe pas",
   "escape.prison.title": "La Prison d'acier : l'appel de 5 h",
+  "escape.masque.title": "Le Bal masqué de minuit",
   "ledger.screenGolf": "Golf sur écran",
   "golf.open": "Golf sur écran",
   "golf.title": "Modu Screen Golf",

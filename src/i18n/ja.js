@@ -1908,6 +1908,7 @@ export const JA = {
   "escape.study.title": "クム博士の秘密の書斎",
   "escape.train.title": "00:17、ないはずの終電",
   "escape.prison.title": "鋼鉄刑務所：朝5時の点呼",
+  "escape.masque.title": "真夜中の仮面舞踏会",
   "ledger.screenGolf": "スクリーンゴルフ",
   "golf.open": "スクリーンゴルフ",
   "golf.title": "モドゥ スクリーンゴルフ",

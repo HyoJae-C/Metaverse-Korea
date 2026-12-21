@@ -199,6 +199,17 @@ export const ITEMS = {
       ja: 'コンクリートのベッドの角で先を平らに削った刑務所のスプーンを、小さな額に入れました。鋼鉄刑務所の脱出ゲームをクリアした人だけがもらえます。家の「模様替え」で置けます。',
       zh: '在水泥床角磨平了头的监狱勺子，装在小相框里。只有逃出“钢铁监狱”密室的人才能得到。在家里点“装饰”就能摆放。',
     } },
+  // The Midnight Masquerade's keepsake: the silver mask on a little stand
+  // (core/escape-masque-rules.js). Never sold, never traded.
+  'escape-masque-mask': {
+    emoji: '🎭', furniture: true,
+    name: { en: 'The silver mask of midnight', ko: '자정의 은빛 가면', ja: '真夜中の銀の仮面', zh: '午夜的银色面具' },
+    desc: {
+      en: 'The silver half mask from the Modu Grand\'s masked ball, a purple plume at its side, on a little gold stand. Only for those who found the guest not on the list. Put it in your home: Decorate, then pick it.',
+      ko: '모두 그랜드호텔 가면무도회의 은빛 반가면. 옆에 보라색 깃털을 꽂아 작은 금색 받침에 올렸어요. 명단에 없는 손님을 찾아낸 사람만 받아요. 내 집에서 "꾸미기"를 누르고 골라서 놓아요.',
+      ja: 'モドゥ・グランドの仮面舞踏会の銀のハーフマスク。紫の羽根を添えて小さな金の台に飾りました。リストにない客を見つけた人だけがもらえます。家の「模様替え」で置けます。',
+      zh: 'Modu大酒店假面舞会的银色半脸面具，侧边插着紫色羽毛，放在小金色支架上。只有找出名单外客人的人才能得到。在家里点“装饰”就能摆放。',
+    } },
   // Seoul Station's escape room's keepsake: the departure board at 00:17
   // (core/escape-train-rules.js). Never sold.
   'escape-train-board': {
@@ -361,7 +372,7 @@ const COPIES = 'mk.itemN'; // { id: extra copies } for home pieces owned more th
 // fridge, washer or microwave (one store and one wash per home: game/appliances.js),
 // not the big TVs (one of each size: how it's mounted is kept per size,
 // core/tv-pieces.js), and not wallpaper or floors (one of each covers the room).
-const ONE_ONLY = new Set(['escape-press-proof', 'escape-shaman-charm', 'escape-hongdae-setlist', 'escape-golden-bori', 'escape-gangnam-frame', 'escape-jewel-case', 'escape-study-bookcase', 'escape-train-board', 'escape-prison-spoon', ...TANK_IDS.map(([id]) => id), ...Object.keys(APPLIANCE_KIND), ...TV_IDS, ...XMAS_ITEMS.map(([id]) => id)]); // (and the limited-time Christmas pieces: buying one again adds days instead)
+const ONE_ONLY = new Set(['escape-press-proof', 'escape-shaman-charm', 'escape-hongdae-setlist', 'escape-golden-bori', 'escape-gangnam-frame', 'escape-jewel-case', 'escape-study-bookcase', 'escape-train-board', 'escape-prison-spoon', 'escape-masque-mask', ...TANK_IDS.map(([id]) => id), ...Object.keys(APPLIANCE_KIND), ...TV_IDS, ...XMAS_ITEMS.map(([id]) => id)]); // (and the limited-time Christmas pieces: buying one again adds days instead)
 export const canHaveMany = (id) => !!(ITEMS[id]?.furniture || ITEMS[id]?.lamp) && !ONE_ONLY.has(id);
 const MAX_COPIES = 20; // of one piece (a home holds 60 pieces in all)
 

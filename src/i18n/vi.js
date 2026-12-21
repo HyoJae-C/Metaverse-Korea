@@ -1905,6 +1905,7 @@ export const VI = {
   "escape.study.title": "Thư phòng bí mật của Tiến sĩ Geum",
   "escape.train.title": "00:17, chuyến tàu không tồn tại",
   "escape.prison.title": "Nhà tù Thép: điểm danh lúc 5 giờ sáng",
+  "escape.masque.title": "Vũ hội hóa trang lúc nửa đêm",
   "ledger.screenGolf": "Golf màn hình",
   "golf.open": "Golf màn hình",
   "golf.title": "Modu Screen Golf",

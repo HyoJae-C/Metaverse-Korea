@@ -7,6 +7,7 @@
 import { mat, geo, box, cyl, group, sign } from './escape-closeup.js';
 import { Mesh, SphereGeometry, TorusGeometry, ConeGeometry, CylinderGeometry, OctahedronGeometry, DoubleSide, MeshLambertMaterial } from 'three';
 import { FEATHER_HEX, MASK_HEX } from '../core/escape-masque.js';
+import { SEALS, TEETH } from '../core/escape-masque-rules.js';
 
 const K = {
   gold: '#d4af37', goldDark: '#a0802a', brass: '#c9a23f', wine: '#7a1f33', wineDark: '#4e1222', velvet: '#5b1a2c', cream: '#f4ecd8', paper: '#fbf6e6',
@@ -16,9 +17,8 @@ const K = {
 };
 const SERIF = 'Georgia, "Times New Roman", serif';
 const FONT = 'system-ui, "Segoe UI Emoji", "Apple Color Emoji", sans-serif';
-// The seals: what is pressed into the invitation's wax and on the coats' tags.
-export const SEALS = ['rose', 'crown', 'swan', 'star', 'key', 'moon', 'harp', 'leaf'];
-const SEAL_ICON = { rose: '🌹', crown: '👑', swan: '🦢', star: '⭐', key: '🗝️', moon: '🌙', harp: '🎼', leaf: '🍃' };
+// The seals: what is pressed into the invitation's wax and on the coats' tags (SEALS: the rules').
+export const SEAL_ICON = { rose: '🌹', crown: '👑', swan: '🦢', star: '⭐', key: '🗝️', moon: '🌙', harp: '🎼', leaf: '🍃', sun: '☀️' };
 export const GLOVE_HEX = { white: '#f6f4ee', black: '#1e1d22' };
 const sample = {
   guests: [
@@ -33,7 +33,7 @@ const sample = {
     { feather: 'purple', mask: 'silver', glove: 'white', glass: 'water', shoe: 'heel', brooch: 'star' },
     { feather: 'white', mask: 'gold', glove: 'black', glass: 'champagne', shoe: 'heel', brooch: 'moon' },
   ],
-  seal: 'swan', tags: ['rose', 'crown', 'swan', 'star', 'key', 'moon', 'harp', 'leaf'],
+  seal: 'swan', tags: SEALS,
   waltz: [22, 17, 18, 13, 12, 7], partner: [21, 16, 19, 14, 11, 8],
   fans: [0, 3, 5], served: 2,
 };
@@ -75,7 +75,7 @@ export function masqueModels(io = {}) {
   return {
     // A coat on its hanger, the tag on a string at the collar; the pocket is turned out by hand.
     coats(root, s, fx) {
-      const tags = clue().tags;
+      const tags = s.data?.tags?.length ? s.data.tags : clue().tags;
       box(root, 2.4, 0.04, 0.04, K.brass, 0, 0.95, 0); for (const x of [-1.2, 1.2]) cyl(root, 0.03, 2.0, K.brass, x, -0.05, 0);
       [-0.7, 0, 0.7].forEach((x, i) => {
         const coat = group(root, x, 0.95, 0);
@@ -141,7 +141,7 @@ export function masqueModels(io = {}) {
     // "The Language of the Fan": a framed print, six ladies holding a fan six ways, each with its little picture beside.
     fans(root, s, fx) {
       box(root, 2.0, 1.6, 0.08, K.gold, 0, 0, 0); box(root, 1.86, 1.46, 0.02, K.goldDark, 0, 0, 0.045);
-      const MEANS = [['🎂', '3'], ['🌹', '⬇'], ['🍰', '2'], ['🔑', '⬆'], ['🎂', '1'], ['🌹', '⬆']];
+      const word = (i) => { const k = 'pose.' + i, w = io.t?.(k); return w && w !== 'escape.masque.' + k ? w : ''; };
       sign(fx, root, 1.78, 1.38, (g, w, h) => {
         g.fillStyle = '#f6eedb'; g.fillRect(0, 0, w, h);
         g.fillStyle = K.ink; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `italic 700 ${h * 0.07}px ${SERIF}`; g.fillText('The Language of the Fan', w / 2, h * 0.08);
@@ -154,7 +154,8 @@ export function masqueModels(io = {}) {
           const fx0 = cx - w * 0.02 + pos[0] * w, fy0 = cy + pos[1] * h;
           g.fillStyle = ['#c8384f', '#2b6fd6', '#2f9a5a', '#7a3fc0', '#d4af37', '#3a2a20'][i];
           if (pos[2]) { g.beginPath(); g.moveTo(fx0, fy0); g.arc(fx0, fy0, h * 0.09, Math.PI * 1.1, Math.PI * 1.9); g.closePath(); g.fill(); } else g.fillRect(fx0 - 2, fy0 - h * 0.08, 5, h * 0.09);
-          g.font = `${h * 0.075}px ${FONT}`; g.fillStyle = K.ink; g.fillText(MEANS[i][0], cx + w * 0.08, cy - h * 0.06); g.font = `800 ${h * 0.06}px ${FONT}`; g.fillText(MEANS[i][1], cx + w * 0.08, cy + h * 0.06);
+          g.fillStyle = K.ink; g.font = `800 ${h * 0.1}px ${SERIF}`; g.fillText(String(i + 1), cx + w * 0.09, cy - h * 0.02);
+          g.font = `${h * 0.04}px ${FONT}`; g.fillText(word(i), cx, cy + h * 0.15);
         }
       }, 0, 0, 0.06);
       return { fit: 1.35, y: 0 };
@@ -234,7 +235,13 @@ export function masqueModels(io = {}) {
         for (let i = 0; i < 4; i++) box(gg, 0.03, r * 1.3, 0.055, K.iron, 0, 0, 0, { rz: (i * Math.PI) / 4 });
         return gg;
       };
-      AX.forEach(([x, y], i) => { cyl(root, 0.035, 0.14, K.steel, x, y, 0.1, 'z', 10); if (placed[i]) gear(root, [0.18, 0.24, 0.16][i], [12, 16, 10][i], K.brass, x, y); });
+      const plates = s.data?.plates;
+      const R = { 10: 0.15, 12: 0.18, 16: 0.24 };
+      AX.forEach(([x, y], i) => {
+        cyl(root, 0.035, 0.14, K.steel, x, y, 0.1, 'z', 10);
+        if (placed[i]) { const teeth = TEETH[Number(String(placed[i]).slice(1))] || 12; gear(root, R[teeth], teeth, K.brass, x, y); }
+        if (plates) sign(fx, root, 0.2, 0.12, (g, w, h) => { g.fillStyle = K.brass; g.fillRect(0, 0, w, h); g.fillStyle = K.ink; g.font = `800 ${h * 0.7}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(plates[i]), w / 2, h / 2); }, x, y - 0.33, 0.06);
+      });
       const crank = gear(root, 0.2, 14, '#8a6a3a', 0.72, 0.15);
       const handle = group(crank, 0, 0, 0.06); box(handle, 0.04, 0.34, 0.04, K.iron, 0, 0.17, 0); cyl(handle, 0.035, 0.14, K.woodDark, 0, 0.34, 0.07, 'z', 10);
       tapAll(crank, () => { fx.sound('tock'); fx.tween(crank.rotation, 'z', crank.rotation.z - 0.5, 220); });

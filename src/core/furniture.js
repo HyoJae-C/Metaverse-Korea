@@ -335,6 +335,15 @@ export const FURNITURE = [
       box(g, 0.16, 0.012, 0.006, -0.03, 0.13, 0.021, '#c9cfd3'); box(g, 0.05, 0.03, 0.006, 0.07, 0.13, 0.021, '#c9cfd3'); // the spoon, its bowl flat
       box(g, 0.1, 0.02, 0.004, 0, 0.055, 0.021, '#c9a23f'); // its brass plate: 304
     } },
+  // The Midnight Masquerade's keepsake: the silver half mask with its purple plume, on a gold stand. Never sold.
+  { id: 'escape-masque-mask', emoji: '🎭', item: 'escape-masque-mask', size: [0.36, 0.16], name: { en: 'The silver mask of midnight', ko: '자정의 은빛 가면', ja: '真夜中の銀の仮面', zh: '午夜的银色面具' },
+    build(g) {
+      box(g, 0.2, 0.02, 0.12, 0, 0.01, 0, '#d4af37'); box(g, 0.02, 0.16, 0.02, 0, 0.09, 0, '#d4af37'); // the stand
+      box(g, 0.3, 0.09, 0.02, 0, 0.2, 0.01, '#c9ced6'); box(g, 0.08, 0.05, 0.022, -0.075, 0.24, 0.01, '#c9ced6'); box(g, 0.08, 0.05, 0.022, 0.075, 0.24, 0.01, '#c9ced6'); // the mask, its brows up
+      box(g, 0.06, 0.03, 0.022, -0.068, 0.203, 0.012, '#17161a'); box(g, 0.06, 0.03, 0.022, 0.068, 0.203, 0.012, '#17161a'); // its eyes
+      box(g, 0.02, 0.18, 0.012, 0.16, 0.3, 0.01, '#7a3fc0'); box(g, 0.05, 0.08, 0.008, 0.18, 0.37, 0.01, '#7a3fc0'); // the plume
+      box(g, 0.012, 0.12, 0.01, -0.15, 0.14, 0.01, '#7a1f33'); // a ribbon
+    } },
   // The Seoul Station escape room's keepsake: the departure board, 00:17 in lit bars, four lamps for the four aboard. Never sold.
   { id: 'escape-train-board', emoji: '🚉', item: 'escape-train-board', size: [0.5, 0.2], name: { en: 'The 00:17 departure board', ko: '00:17 전광판', ja: '00:17の発車標', zh: '00:17发车牌' },
     build(g) {
@@ -563,7 +572,7 @@ export function buildFurniture(id, { off = false, dress = '' } = {}) {
 // Small things can stand on a table, desk or chest (Yozi 2026-11-16): the
 // tops (height in metres) and the pieces small enough to go on them.
 export const TOPS = { table: 0.65, desk: 0.71, 'f-wood-table': 0.755, 'f-tea-table': 0.32, 'f-bandaji': 0.7, 'f-low-table': 0.405 };
-const SMALL = new Set(['escape-press-proof', 'escape-shaman-charm', 'escape-hongdae-setlist', 'escape-golden-bori', 'escape-gangnam-frame', 'escape-jewel-case', 'escape-train-board', 'escape-prison-spoon', 'lamp-lotus', 'lamp-moon', 'lamp-mushroom', 'lamp-star', 'lamp-neon-heart', 'lamp-neon-hi', 'lamp-desk', 'lamp-lava', 'lamp-bulb', 'lamp-candle',
+const SMALL = new Set(['escape-press-proof', 'escape-shaman-charm', 'escape-hongdae-setlist', 'escape-golden-bori', 'escape-gangnam-frame', 'escape-jewel-case', 'escape-train-board', 'escape-prison-spoon', 'escape-masque-mask', 'lamp-lotus', 'lamp-moon', 'lamp-mushroom', 'lamp-star', 'lamp-neon-heart', 'lamp-neon-hi', 'lamp-desk', 'lamp-lava', 'lamp-bulb', 'lamp-candle',
   'plush-simurugi', 'plush-mongle', 'plush-bear', 'plush-mandu', 'plush-bear-small', 'f-radio', 'f-gyeongdae', 'plant-orchid', 'plant-flytrap', 'plant-succulents', 'plant-barrel', 'f-microwave']);
 export const isSmall = (id) => SMALL.has(id) || isBodyPillow(id) || !!photoOfFrame(id);
 // The piece's place in a surface's own frame (x right, z front).

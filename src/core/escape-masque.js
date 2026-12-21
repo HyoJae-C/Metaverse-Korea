@@ -36,6 +36,7 @@ const HS = [3.4, 3.4, 6, 3.2, 3.6]; // each place's ceiling
 export const DANCE = { x: 1.6, z: -2.2, tile: 1.3, n: 5 }; // the dance floor: n × n marble tiles round its middle
 export const BALCONY = { x1: -8, x2: -5, z1: -9.5, z2: 3.6, y: 2.0 }; // the VIP balcony's floor
 const STAIR = { x1: -8, x2: -6.3, z1: 3.6, z2: 6.4 }; // its stairs, up from the south (z2) to the balcony (z1)
+const FOOT = 1.1; // (their lowest metre is open on the east: the way on)
 const CHANDELIER = { x: DANCE.x, z: DANCE.z, y: 4.3 };
 
 export const MASQUE_LAYOUT = {
@@ -52,7 +53,7 @@ export const MASQUE_LAYOUT = {
     // the ballroom
     { id: 'floor', x: DANCE.x, z: DANCE.z + 2.6 }, { id: 'chandelier', x: DANCE.x + 2.3, z: DANCE.z }, { id: 'clock', x: 3.2, z: 6.6 },
     { id: 'tower', x: 6.4, z: -1.6 }, { id: 'tray', x: 6.9, z: -3.6 }, { id: 'stage', x: -3.6, z: -9.0 }, { id: 'stand', x: -2.0, z: -8.4 },
-    { id: 'table1', x: 6.2, z: 3.8 }, { id: 'table2', x: 6.2, z: -7.6 }, { id: 'table3', x: -3.2, z: 4.9 }, { id: 'guard', x: -6.9, z: 6.9 }, { id: 'cook', x: 4.6, z: -10.4 },
+    { id: 'table1', x: 6.2, z: 3.8 }, { id: 'table2', x: 6.2, z: -7.6 }, { id: 'table3', x: -3.2, z: 4.9 }, { id: 'guard', x: -5.6, z: 5.9 }, { id: 'cook', x: 4.6, z: -10.4 },
     // the balcony
     { id: 'glasses', x: -5.3, z: -2.2 }, { id: 'fans', x: -7.9, z: -4.6 }, { id: 'glitter', x: -6.6, z: -8.2 }, { id: 'planter', x: -7.4, z: 1.8 }, { id: 'vipsofa', x: -7.4, z: -1.0 },
     // the kitchen
@@ -217,8 +218,9 @@ export function buildEscapeMasque(store, ROOM, EXIT) {
       b.box(0.44, 0.06, 0.44, cx, 0.46, cz, C.gold, { ry: a }); b.box(0.42, 0.05, 0.42, cx, 0.5, cz, C.wine, { ry: a });
       b.box(0.44, 0.5, 0.05, cx + Math.sin(a) * 0.2, 0.75, cz + Math.cos(a) * 0.2, C.gold, { ry: a });
       for (const [lx, lz] of [[-0.18, -0.18], [0.18, -0.18], [-0.18, 0.18], [0.18, 0.18]]) b.box(0.035, 0.44, 0.035, cx + lx * Math.cos(a) + lz * Math.sin(a), 0.22, cz - lx * Math.sin(a) + lz * Math.cos(a), C.goldDark);
+      block(cx, cz, 0.4, 0.4);
     }
-    block(x, z, r * 2 + 0.9, r * 2 + 0.9);
+    block(x, z, r * 2 + 0.1, r * 2 + 0.1); // (the table, and each chair: you can step up between two chairs to look under the cloth)
   };
   // A wall sconce: a gold arm and two lit candles.
   const sconce = (x, y, z, ry) => {
@@ -379,7 +381,7 @@ export function buildEscapeMasque(store, ROOM, EXIT) {
   for (let z = 3.8; z > -10; z -= 3.3) sconce(W / 2 - 0.05, 2.6, z - 1.65, onEast);
   // --- The VIP balcony up the stairs: its floor 2 m up over a solid base, a rail, a sofa, the fan picture.
   const BX = (BALCONY.x1 + BALCONY.x2) / 2, BZ = (BALCONY.z1 + BALCONY.z2) / 2, BW = BALCONY.x2 - BALCONY.x1, BL = BALCONY.z2 - BALCONY.z1;
-  b.box(BW, BALCONY.y, BL, BX, BALCONY.y / 2, BZ, C.ballWall2); b.box(BW + 0.1, 0.12, BL, BX + 0.05, BALCONY.y - 0.06, BZ, C.gold);
+  b.box(BW - 0.03, BALCONY.y, BL, BX + 0.015, BALCONY.y / 2, BZ, C.ballWall2); b.box(BW + 0.065, 0.12, BL + 0.04, BX + 0.0675, BALCONY.y - 0.07, BZ, C.gold); // (off the wall's skirting; the gold edge's top under the floor's)
   b.add(new THREE.PlaneGeometry(BW, BL).rotateX(-Math.PI / 2), C.wine, BX, BALCONY.y + 0.004, BZ);
   for (let z = BALCONY.z1 + 0.6; z < BALCONY.z2; z += 2.2) b.box(0.03, BALCONY.y - 0.2, 0.9, BALCONY.x2 + 0.02, BALCONY.y / 2, z + 0.6, C.gold); // (the base's panels)
   // the rail: gold posts and a top bar, along the balcony's east edge and its south end
@@ -394,10 +396,12 @@ export function buildEscapeMasque(store, ROOM, EXIT) {
     const z = STAIR.z2 - ((i + 0.5) / steps) * (STAIR.z2 - STAIR.z1), y = ((i + 1) / steps) * BALCONY.y;
     b.box(STAIR.x2 - STAIR.x1, y, (STAIR.z2 - STAIR.z1) / steps, (STAIR.x1 + STAIR.x2) / 2, y / 2, z, C.ballWall2);
     b.box(STAIR.x2 - STAIR.x1 - 0.3, 0.02, (STAIR.z2 - STAIR.z1) / steps, (STAIR.x1 + STAIR.x2) / 2, y + 0.01, z, C.wine);
-    b.box(0.03, 0.9, 0.03, STAIR.x2 - 0.04, y + 0.45, z, C.gold);
+    if (z < STAIR.z2 - FOOT) b.box(0.03, 0.9, 0.03, STAIR.x2 - 0.04, y + 0.45, z, C.gold);
   }
-  b.box(0.06, 0.06, Math.hypot(STAIR.z2 - STAIR.z1, BALCONY.y) + 0.1, STAIR.x2 - 0.04, BALCONY.y / 2 + 0.95, (STAIR.z1 + STAIR.z2) / 2, C.gold, { rx: Math.atan2(BALCONY.y, STAIR.z2 - STAIR.z1) });
-  block(STAIR.x2 + 0.05, (STAIR.z1 + STAIR.z2) / 2, 0.2, STAIR.z2 - STAIR.z1);
+  // (the handrail stops short of the foot: the stairs are stepped onto from the east there, past the guard)
+  const railZ = STAIR.z2 - FOOT, railY = BALCONY.y * (STAIR.z2 - railZ) / (STAIR.z2 - STAIR.z1);
+  b.box(0.06, 0.06, Math.hypot(railZ - STAIR.z1, BALCONY.y - railY) + 0.1, STAIR.x2 - 0.04, (railY + BALCONY.y) / 2 + 0.95, (STAIR.z1 + railZ) / 2, C.gold, { rx: Math.atan2(BALCONY.y - railY, railZ - STAIR.z1) });
+  block(STAIR.x2 + 0.05, (STAIR.z1 + railZ) / 2, 0.2, railZ - STAIR.z1);
   // the opera glasses on a little stand at the rail, the VIP sofa, a planter, the fan picture on the wall
   const Y = BALCONY.y;
   cyl(0.03, 1.0, C.gold, at('glasses').x, Y + 0.5, at('glasses').z, { seg: 8 }); b.box(0.22, 0.03, 0.18, at('glasses').x, Y + 1.0, at('glasses').z, C.gold);
@@ -424,7 +428,7 @@ export function buildEscapeMasque(store, ROOM, EXIT) {
   for (const [y, r, h] of [[0.94, 0.34, 0.24], [1.18, 0.25, 0.2], [1.38, 0.16, 0.18]]) { cyl(r, h, C.cake, at('cake').x, y + h / 2, at('cake').z, { seg: 24 }); for (let i = 0; i < 6; i++) sphere(0.035, C.rose, at('cake').x + Math.sin(i) * r, y + h - 0.01, at('cake').z + Math.cos(i) * r); }
   b.box(0.36, 0.02, 0.05, at('cake').x + 0.75, 0.92, at('cake').z + 0.2, C.chrome); b.box(0.12, 0.025, 0.04, at('cake').x + 0.5, 0.92, at('cake').z + 0.2, C.woodDark); // (the cake knife)
   // counters along the east wall with a sink, the drawer unit, the order spike; the stove and the tray shelf on the west
-  b.box(0.7, 0.9, 4.0, W / 2 - 0.35, 0.45, -14.4, C.steel); b.box(0.74, 0.04, 4.0, W / 2 - 0.37, 0.92, -14.4, C.chrome); block(W / 2 - 0.35, -14.4, 0.75, 4.0);
+  b.box(0.64, 0.9, 4.0, W / 2 - 0.37, 0.45, -14.4, C.steel); b.box(0.74, 0.04, 4.0, W / 2 - 0.37, 0.92, -14.4, C.chrome); block(W / 2 - 0.35, -14.4, 0.75, 4.0);
   b.box(0.5, 0.06, 0.7, W / 2 - 0.4, 0.9, -13.8, '#6d777b'); cyl(0.02, 0.3, C.chrome, W / 2 - 0.15, 1.07, -13.8, { seg: 6 });
   for (let i = 0; i < 3; i++) { b.box(0.02, 0.22, 0.6, W / 2 - 0.72, 0.68 - i * 0.24, at('drawer').z, '#8f989c'); b.box(0.03, 0.03, 0.2, W / 2 - 0.74, 0.7 - i * 0.24, at('drawer').z, C.chrome); }
   b.box(0.04, 0.5, 0.36, W / 2 - 0.03, 1.5, at('spike').z, C.woodDark); cyl(0.006, 0.3, C.chrome, W / 2 - 0.12, 1.5, at('spike').z, { seg: 5 });
@@ -512,14 +516,14 @@ export function buildEscapeMasque(store, ROOM, EXIT) {
   };
   const tophat = () => { const g = new THREE.Group(), m = new THREE.MeshLambertMaterial({ color: '#16151a' }); const c = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.26, 0.42, 16), m); c.position.y = 0.52; const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 0.03, 18), m); brim.position.y = 0.32; const band = new THREE.Mesh(new THREE.CylinderGeometry(0.262, 0.262, 0.07, 16), new THREE.MeshLambertMaterial({ color: C.wine })); band.position.y = 0.36; g.add(c, brim, band); return g; };
   const doorman = standing({ model: 'suit-charcoal', pants: 'black', shoes: 'black', hair: 'black', hairStyle: 'short', skin: 'tan' }, at('doorman').x, at('doorman').z, 0, tophat());
-  const guard = standing({ model: 'suit-navy', pants: 'navy', shoes: 'black', hair: 'espresso', hairStyle: 'crop', skin: 'light' }, at('guard').x, at('guard').z, 0.3);
+  const guard = standing({ model: 'suit-navy', pants: 'navy', shoes: 'black', hair: 'espresso', hairStyle: 'crop', skin: 'light' }, at('guard').x, at('guard').z, Math.PI / 2);
   guard.addProp('head', makeMask(MASK_HEX.black, null));
   const cook = standing({ model: 'shirt-white', pants: 'black', shoes: 'black', hair: 'black', hairStyle: 'short', skin: 'warm' }, at('cook').x, at('cook').z, 0);
   const musicians = [[-1.6, -9.0], [-0.4, -9.4], [0.8, -9.1]].map(([x, z], i) => standing({ model: i === 1 ? 'dress-floral-navy' : 'suit-charcoal', pants: 'black', shoes: 'black', hair: ['black', 'chestnut', 'ash'][i], hairStyle: ['short', 'bob', 'crop'][i], skin: ['light', 'fair', 'tan'][i] }, x, z + 0.0, 0));
   musicians.forEach((m) => { m.root.position.y = 0.4; });
   // Where they stand in the way (off when let by).
   block(at('doorman').x - 1.3, WALLS[1] + 0.45, DOOR_W, 0.5, () => state.pass.ball);
-  block((STAIR.x1 + STAIR.x2) / 2, STAIR.z2 + 0.2, STAIR.x2 - STAIR.x1, 0.4, () => state.pass.vip);
+  block(STAIR.x2 + 0.2, STAIR.z2 - FOOT / 2, 0.4, FOOT + 0.2, () => state.pass.vip); // (the guard, at the stairs' open foot)
   block(DOOR_X[2], WALLS[2] + 0.45, DOOR_W, 0.5, () => state.pass.staff);
   const stepAside = (ch, x, z, dx) => { ch.root.position.x = x + dx; ch.root.position.z = z; };
 
