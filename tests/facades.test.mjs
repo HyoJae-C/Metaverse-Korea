@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { PLAIN, METAL, GLASS, FACADE_TINTS, FACADE_ROOFS, facadeOf } from '../src/core/facades.js';
+import { PLAIN, METAL, GLASS, MIRROR, FACADE_TINTS, FACADE_ROOFS, facadeOf } from '../src/core/facades.js';
 
 const map = JSON.parse(readFileSync(new URL('../public/regions/another-seoul/map.json', import.meta.url)));
 const seongsu = map.buildings.map((b) => ({ ...b, d: 'seongsu' }));
@@ -21,15 +21,15 @@ test('a building has the same wall every time, and every kind has its colours', 
   }
 });
 
-test('Seongsu is a mix: no kind is more than half, sheet metal is low, the towers are mostly glass', () => {
+test('Seongsu is a mix: no kind is more than a third, sheet metal is low, the towers are mostly glass', () => {
   const kinds = seongsu.filter((b) => !b.custom).map((b) => [facadeOf(b).kind, b]);
   const count = {};
   for (const [k] of kinds) count[k] = (count[k] || 0) + 1;
-  assert.ok(Object.keys(count).length >= 6, JSON.stringify(count));
-  for (const n of Object.values(count)) assert.ok(n < kinds.length / 2, JSON.stringify(count));
+  assert.ok(Object.keys(count).length >= 9, JSON.stringify(count));
+  for (const n of Object.values(count)) assert.ok(n < kinds.length / 3, JSON.stringify(count));
   for (const [k, b] of kinds) if (k === METAL) assert.ok(b.h <= 10, `metal at ${b.h} m`);
   const towers = kinds.filter(([, b]) => !b.f && b.h >= 28);
-  assert.ok(towers.filter(([k]) => k === GLASS).length >= towers.length * 0.4, `${towers.length} towers`);
+  assert.ok(towers.filter(([k]) => k === GLASS || k === MIRROR).length >= towers.length * 0.4, `${towers.length} towers`);
 });
 
 test('Seongsu\'s made-up buildings are whole storeys high', () => {
