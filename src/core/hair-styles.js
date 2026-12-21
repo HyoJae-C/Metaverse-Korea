@@ -499,8 +499,8 @@ export function buildHair(style, material, atlas, ey) {
         const a1 = 0.8 + k * ((PI * 2 - 1.6) / 12), a0 = part + 0.1 + (a1 - 0.8) * 0.9;
         lock(a0, 0.06 * PI, a1, 0.5 * PI, { w: 0.55, h: 0.15, lift: 0.1, bend: 1.2, drop: 1.15 + 0.3 * Math.abs(Math.sin(a1 / 2)), wave: 0.13, waves: 2.5, spread: 0.12, tip: 0.3 });
       }
-      for (let k = 0; k < 3; k++) { // the short side of the parting, down to the hairline
-        lock(part - 0.02, (0.05 + k * 0.05) * PI, part - 0.35 - k * 0.28, (0.4 + k * 0.04) * PI, { w: 0.5, h: 0.13, lift: 0.07, bend: 0.8 });
+      for (let k = 0; k < 5; k++) { // the short side of the parting, down over the top of the forehead in an arch
+        lock(part - 0.03, (0.03 + k * 0.03) * PI, part - (0.1 + k * 0.17), (0.3 + k * 0.03) * PI, { w: 0.42, h: 0.1, lift: 0.05, bend: 1.6 });
       }
       for (let k = 0; k < 3; k++) { // the front, swept over the forehead to the far temple
         lock(part + 0.02, (0.05 + k * 0.05) * PI, part + 1.1 + k * 0.15, (0.4 + k * 0.05) * PI, { w: 0.55, h: 0.13, lift: 0.08, bend: 0.7 });
@@ -546,13 +546,12 @@ export function buildHair(style, material, atlas, ey) {
       // only a small flat crown where they all start)
       add(sphere(0.5, 16, 8, 0, Math.PI * 0.5), 0, 0.86, -0.08, 1.05, 0.5, 1.05, -0.12);
       const PI = Math.PI;
-      lock(0, 0.02 * PI, 0, 0.3 * PI, { w: 0.22, h: 0.1, lift: 0.1 }); // under the parting, so it doesn't open to the scalp
       for (const s2 of [-1, 1]) {
-        for (let k = 0; k < 2; k++) { // from the parting down to the hairline, so no scalp shows above the forehead
-          lock(-s2 * 0.06, (0.03 + k * 0.05) * PI, s2 * (0.32 + k * 0.2), (0.38 + k * 0.03) * PI, { w: 0.55, h: 0.12, lift: 0.06, bend: 0.8 });
+        for (let k = 0; k < 4; k++) { // from the parting down over the top of the forehead, an even arch (no scalp between)
+          lock(s2 * 0.03, (0.03 + k * 0.03) * PI, s2 * (0.1 + k * 0.17), (0.3 + k * 0.025) * PI, { w: 0.42, h: 0.1, lift: 0.05, bend: 1.6 });
         }
         for (let k = 0; k < 3; k++) { // face-framing layers, stepping longer away from the face
-          lock(s2 * (0.05 + k * 0.08), 0.06 * PI, s2 * (0.88 + k * 0.18), 0.5 * PI, { w: 0.44, h: 0.13, lift: 0.07, bend: 1.5, drop: 0.55 + k * 0.35, spread: 0.06, tip: 0.35 });
+          lock(s2 * (0.05 + k * 0.08), 0.06 * PI, s2 * (0.8 + k * 0.2), 0.5 * PI, { w: 0.48, h: 0.12, lift: 0.06, bend: 0.8, drop: 0.55 + k * 0.35, spread: 0.06, tip: 0.35 });
         }
         lock(s2 * 0.7, 0.08 * PI, s2 * 1.2, 0.5 * PI, { w: 0.55, h: 0.15, lift: 0.08, drop: 1.3, spread: 0.04, tip: 0.25 }); // over the ear, closing the side
         for (let k = 0; k < 6; k++) { // the rest, long and straight, longest in the middle of the back
