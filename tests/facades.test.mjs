@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { PLAIN, METAL, GLASS, MIRROR, FACADE_TINTS, FACADE_ROOFS, facadeOf, facadesFor } from '../src/core/facades.js';
+import { PLAIN, METAL, STUCCO, GLASS, MIRROR, FACADE_TINTS, FACADE_ROOFS, facadeOf, facadesFor } from '../src/core/facades.js';
 
 const R = new URL('../public/regions/another-seoul/', import.meta.url);
 const read = (f) => JSON.parse(readFileSync(new URL(f, R)));
@@ -58,4 +58,12 @@ test('Yeouido and Gangnam are glass and stone above; Euljiro is tile and concret
 
 test('Seongsu\'s made-up buildings are whole storeys high', () => {
   for (const b of read('map.json').buildings.filter((q) => q.f)) assert.ok(Math.abs(b.h / 3.2 - Math.round(b.h / 3.2)) < 0.02, `shop lot ${b.h} m`);
+});
+
+// Yozi 2026-12-21: a shop lot's shutter and flyers under a villa's balconies
+// looked like flyers stuck on someone's home.
+test('no shop lot gets the balcony wall', () => {
+  const lots = of('seongsu').filter((b) => b.f);
+  assert.ok(lots.length > 50);
+  for (const b of lots) assert.notEqual(facadeOf(b).kind, STUCCO);
 });

@@ -57,7 +57,8 @@ export const FACADE_ROOFS = {
 const MIX = {
   // Seongsu: old brick and workshops below, glass knowledge-industry towers above.
   seongsu: {
-    shop: [[BRICK, 30], [STUCCO, 13], [CONCRETE, 12], [TILE, 11], [ZINC, 10], [RIBBON, 9], [METAL, 9], [STONE, 6]],
+    // (no STUCCO: a villa's balconies over a shop shutter look like someone's home)
+    shop: [[BRICK, 30], [STONE, 13], [CONCRETE, 12], [TILE, 11], [ZINC, 10], [RIBBON, 9], [METAL, 9], [STONE, 6]],
     tower: [[GLASS, 34], [MIRROR, 24], [STONE, 16], [CONCRETE, 14], [RIBBON, 12]],
     mid: [[CONCRETE, 18], [BRICK, 18], [STONE, 16], [RIBBON, 14], [GLASS, 12], [MIRROR, 8], [ZINC, 8], [STUCCO, 6]],
     low: [[BRICK, 30], [TILE, 18], [STUCCO, 18], [METAL, 16], [RIBBON, 10], [ZINC, 8]],

@@ -18,7 +18,7 @@ rendered in the game and laid out by us, each for a Seongsu shop that
 sells the thing all year. Lettering: Black Han Sans and Do Hyeon (SIL Open
 Font License), drawn into the picture.
 Seongsu empty lots (region.json "adPosters"), near the shop each one is for
-seongsu-model-lip.webp        L-103  꽃잎 립
+seongsu-model-lip-v2.webp        L-103  꽃잎 립
 seongsu-model-perfume.webp    L-100  향 연구소 오후
 seongsu-model-mart.webp       L-20   데일리마트
 seongsu-model-coffee.webp     L-06   메타 커피
