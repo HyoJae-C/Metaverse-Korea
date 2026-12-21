@@ -1,0 +1,210 @@
+// What the plain street buildings' walls are made of (core/world.js
+// makeBuildings): red brick, bare concrete, a glass curtain wall, white tile,
+// a painted wall with ribbon windows, ribbed metal sheet; or PLAIN, the one
+// pastel wall with a window in each bay that every building used to have.
+//
+// Nothing is downloaded: each kind is painted here on a canvas at start-up,
+// read back, and kept as one layer of an array texture, so all the buildings
+// still share one material and one draw call, each layer repeats by itself
+// and has its own mipmaps (far walls are drawn from the small ones). The
+// canvases are let go once read (iPhone's canvas memory: core/dye.js).
+//
+// One layer is 2 bays × 2 storeys (a bay 3 m wide, a storey 3.2 m). Its
+// alpha says where the building's own colour tints it (the wall) and where
+// it doesn't (glass, frames, mortar), so one brick layer gives red, brown,
+// charcoal and cream brick. The lit windows at night are a second array:
+// 4 bays × 4 storeys a layer, about two in three lit.
+import * as THREE from 'three';
+
+export const PLAIN = 0, BRICK = 1, CONCRETE = 2, GLASS = 3, TILE = 4, RIBBON = 5, METAL = 6;
+const KINDS = 7;
+
+// The colours a building of each kind can be (its wall; PLAIN keeps world.js's pastels).
+export const FACADE_TINTS = {
+  [BRICK]: [0xb5553c, 0xc26a45, 0x9a4a38, 0xb5553c, 0x5a5350, 0xd9c2a3, 0xa85a40],
+  [CONCRETE]: [0xdedbd5, 0xcfccc6, 0xe6e1d8, 0xc4c6c8],
+  [GLASS]: [0xffffff, 0xe3f0f6, 0xdff0e8, 0xd6dce8, 0xf3e8d8],
+  [TILE]: [0xffffff, 0xf7efdf, 0xf3e3dc, 0xe6efe4, 0xe3ebf2],
+  [RIBBON]: [0xf3ede3, 0xe9e2d2, 0xdfe6e4, 0xf0dccb, 0xd9d6cf],
+  [METAL]: [0xcdd6dc, 0xb9c7c2, 0xd9cdb8, 0xc48f72, 0xa9b6c4],
+};
+// Flat roofs: bare grey, or (about one in three of the low ones) the green
+// waterproof paint of a Seoul rooftop.
+export const FACADE_ROOFS = {
+  [BRICK]: [0x86a58c, 0xbdbab3, 0xb5b0a6, 0xc4beb2],
+  [CONCRETE]: [0xbdbab3, 0xaeb0b0, 0xc2c0ba],
+  [GLASS]: [0xb4b8bc, 0xa6abb0],
+  [TILE]: [0x86a58c, 0xbdbab3, 0xc6c1b6],
+  [RIBBON]: [0xbdbab3, 0xb0aca2, 0x8aa88f],
+  [METAL]: [0x9eabb5, 0xa9b0a4, 0xb59a88],
+};
+
+// [kind, weight] by what the building is: a shop lot on a shopping street,
+// a tower, a mid-rise, a low block. Seongsu: old brick and factories below,
+// glass knowledge-industry towers above.
+const MIX = {
+  shop: [[BRICK, 44], [TILE, 14], [RIBBON, 14], [CONCRETE, 16], [METAL, 12]],
+  tower: [[GLASS, 58], [CONCRETE, 24], [RIBBON, 18]],
+  mid: [[CONCRETE, 28], [GLASS, 20], [BRICK, 26], [RIBBON, 26]],
+  low: [[BRICK, 40], [TILE, 24], [METAL, 20], [RIBBON, 16]],
+};
+// Which districts have the new walls (the rest keep PLAIN until Yozi says so).
+const DISTRICTS = new Set(['seongsu']);
+
+const hash = (n) => { let a = (n + 0x9e3779b9) | 0; a = Math.imul(a ^ (a >>> 16), 0x85ebca6b); a = Math.imul(a ^ (a >>> 13), 0xc2b2ae35); return ((a ^ (a >>> 16)) >>> 0) / 4294967296; };
+
+// The kind of wall a building has, and which of the kind's colours: the same
+// every time for the same building (its first corner and its height).
+export function facadeOf(b) {
+  if (!DISTRICTS.has(b.d) || b.wall || b.custom) return { kind: PLAIN, pick: 0 };
+  const seed = Math.round(b.p[0][0] * 10) * 73856093 ^ Math.round(b.p[0][1] * 10) * 19349663 ^ Math.round(b.h * 10) * 83492791;
+  const mix = MIX[b.f ? 'shop' : b.h >= 28 ? 'tower' : b.h >= 12 ? 'mid' : 'low'];
+  let r = hash(seed) * mix.reduce((s, m) => s + m[1], 0), kind = mix[0][0];
+  for (const [k, w] of mix) { if (r < w) { kind = k; break; } r -= w; }
+  if (kind === METAL && b.h > 10) kind = BRICK; // (sheet metal is a low workshop's wall)
+  return { kind, pick: Math.floor(hash(seed + 1) * 64) };
+}
+
+// ── Painting ─────────────────────────────────────────────────────────────
+// Each painter draws 128 × 128 units (a bay is 64 × 64, as the old window
+// texture was) through R(colour, x, y, w, h, tinted).
+const each = (f) => { for (let i = 0; i < 4; i++) f((i % 2) * 64, (i >> 1) * 64, i); };
+const PAINT = [
+  (R) => { // PLAIN: world.js's old window, the whole of it tinted
+    R('#ffffff', 0, 0, 128, 128, 1);
+    each((x, y) => { R('#f1ece4', x + 17, y + 17, 30, 28, 1); R('#b5d8e8', x + 20, y + 20, 24, 22, 1); R('#d9eef6', x + 20, y + 20, 24, 6, 1); R('#efe6d8', x + 15, y + 45, 34, 3, 1); });
+  },
+  (R, rnd) => { // BRICK: courses 0.19 m high, half a brick over each row; stone lintel and sill, dark frames
+    R('#d3cdc4', 0, 0, 128, 128, 0);
+    for (let r = 0; r < 32; r++) for (let c = 0; c < 16; c++) {
+      const v = Math.round(214 + rnd() * 41);
+      R(`rgb(${v},${v},${v})`, c * 8 + (r % 2) * 4 + 0.4, r * 4 + 0.4, 7.2, 3.2, 1);
+      if (c === 15 && r % 2) R(`rgb(${v},${v},${v})`, 0, r * 4 + 0.4, 3.6, 3.2, 1);
+    }
+    each((x, y, i) => {
+      R('#dcd6cb', x + 13, y + 14, 38, 5, 0); R('#34383d', x + 16, y + 19, 32, 28, 0);
+      R('#8fb6ca', x + 18, y + 21, 28, 24, 0); R('#bcd9e6', x + 18, y + 21, 28, 5, 0); R('#34383d', x + 31.4, y + 21, 1.2, 24, 0);
+      R('#dcd6cb', x + 12, y + 47, 40, 3.5, 0);
+      if (i === 2) { R('#e4e4df', x + 2, y + 50, 11, 8, 0); R('#9aa0a3', x + 4.5, y + 51.5, 5, 5, 0); } // (an air conditioner's outdoor unit)
+    });
+  },
+  (R, rnd) => { // CONCRETE: cast panels with their joints and tie holes, big square windows
+    R('#f4f2ee', 0, 0, 128, 128, 1);
+    for (let i = 0; i < 28; i++) { const v = Math.round(236 + rnd() * 16); R(`rgb(${v},${v},${v})`, Math.floor(rnd() * 8) * 16, Math.floor(rnd() * 8) * 16, 16 + Math.floor(rnd() * 2) * 16, 16, 1); }
+    for (let k = 0; k < 2; k++) { R('#d9d6d0', 0, k * 64 + 62.6, 128, 1.4, 1); R('#dedbd5', k * 64 - 0.6, 0, 1.2, 128, 1); R('#dedbd5', 127.4, 0, 0.6, 128, 1); }
+    each((x, y) => {
+      for (const [dx, dy] of [[7, 8], [57, 8], [7, 54], [57, 54]]) R('#cfccc5', x + dx - 0.9, y + dy - 0.9, 1.8, 1.8, 1);
+      R('#2e3237', x + 13, y + 15, 38, 32, 0); R('#86adc2', x + 14.6, y + 16.6, 34.8, 28.8, 0); R('#b3d2e0', x + 14.6, y + 16.6, 34.8, 6, 0);
+    });
+  },
+  (R, rnd) => { // GLASS: a curtain wall, two panes a bay, a darker band at each floor
+    for (let k = 0; k < 2; k++) for (let c = 0; c < 4; c++) {
+      const y = k * 64, x = c * 32, s = Math.round(rnd() * 18);
+      R(`rgb(${118 + s},${172 + s},${200 + s})`, x, y, 32, 48, 1);
+      R(`rgb(${150 + s},${198 + s},${222 + s})`, x, y, 32, 12, 1);
+      R('#5e8da7', x, y + 48, 32, 16, 1);
+      R('#e9eef1', x - 0.7, y, 1.4, 64, 1); if (!c) R('#e9eef1', 127.3, y, 0.7, 64, 1);
+      R('#e9eef1', x, y + 47.3, 32, 1.4, 1); R('#e9eef1', x, y + 63.3, 32, 0.7, 1); R('#e9eef1', x, y, 32, 0.7, 1);
+    }
+  },
+  (R) => { // TILE: square tiles 0.38 m across, an aluminium sliding window (a 1980s walk-up)
+    R('#ffffff', 0, 0, 128, 128, 1);
+    for (let i = 0; i < 16; i++) { R('#e6e1d8', i * 8 - 0.5, 0, 1, 128, 1); R('#e6e1d8', 0, i * 8 - 0.5, 128, 1, 1); }
+    each((x, y, i) => {
+      R('#b7bcc2', x + 12, y + 18, 40, 27, 0); R('#9cc0d2', x + 14, y + 20, 17.2, 23, 0); R('#9cc0d2', x + 32.8, y + 20, 17.2, 23, 0);
+      R('#c3dbe6', x + 14, y + 20, 17.2, 5, 0); R('#c3dbe6', x + 32.8, y + 20, 17.2, 5, 0); R('#cfd3d6', x + 10, y + 45, 44, 2.6, 0);
+      if (i === 1) { R('#e4e4df', x + 51, y + 49, 11, 8, 0); R('#9aa0a3', x + 53.5, y + 50.5, 5, 5, 0); }
+    });
+  },
+  (R) => { // RIBBON: a painted wall, one long band of windows a storey, a darker stripe at the floor
+    R('#ffffff', 0, 0, 128, 128, 1);
+    for (let k = 0; k < 2; k++) {
+      const y = k * 64;
+      R('#e2ddd4', 0, y + 56, 128, 6, 1); R('#4d535a', 0, y + 17, 128, 28, 0);
+      for (let c = 0; c < 8; c++) { R('#88afc4', c * 16 + 0.8, y + 19, 14.4, 24, 0); R('#b5d3e1', c * 16 + 0.8, y + 19, 14.4, 5, 0); }
+      R('#d9d5cc', 0, y + 45, 128, 2.4, 0);
+    }
+  },
+  (R) => { // METAL: ribbed sheet (an old Seongsu workshop), small windows high up
+    R('#ffffff', 0, 0, 128, 128, 1);
+    for (let i = 0; i < 32; i++) { R('#dfe3e6', i * 4, 0, 1.3, 128, 1); R('#f2f4f5', i * 4 + 1.3, 0, 0.9, 128, 1); }
+    for (let k = 0; k < 2; k++) R('#cfd4d8', 0, k * 64 + 62.4, 128, 1.6, 1);
+    each((x, y) => { R('#454b52', x + 19, y + 13, 26, 16, 0); R('#a3c0cd', x + 20.6, y + 14.6, 22.8, 12.8, 0); R('#454b52', x + 31.4, y + 14.6, 1.2, 12.8, 0); });
+  },
+];
+// The glass of one bay of each kind (x, y, w, h in the bay's 64 units): what lights up at night.
+const LIT_GLASS = [[20, 20, 24, 22], [18, 21, 28, 24], [14.6, 16.6, 34.8, 28.8], [1, 1, 62, 46], [14, 20, 36, 23], [0, 19, 64, 24], [20.6, 14.6, 22.8, 12.8]];
+const LIT = [1, 1, 0, 1, 0, 1, 1, 1, 1, 0, 1, 1, 1, 1, 0, 0];
+
+function lcg(seed) { let a = seed; return () => (a = (Math.imul(a, 1664525) + 1013904223) >>> 0) / 4294967296; }
+
+// A canvas's pixels, bottom row first (a data texture's v runs up), into `out` at `at`.
+function readInto(g, size, out, at, alphaFrom) {
+  const px = g.getImageData(0, 0, size, size).data, a = alphaFrom?.getImageData(0, 0, size, size).data;
+  for (let y = 0; y < size; y++) {
+    const src = (size - 1 - y) * size * 4, dst = at + y * size * 4;
+    out.set(px.subarray(src, src + size * 4), dst);
+    if (a) for (let x = 0; x < size; x++) out[dst + x * 4 + 3] = a[src + x * 4];
+  }
+}
+
+function arrayTexture(data, size) {
+  const tex = new THREE.DataArrayTexture(data, size, size, KINDS);
+  tex.format = THREE.RGBAFormat;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.magFilter = THREE.LinearFilter;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.generateMipmaps = true;
+  tex.anisotropy = 4;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+// The two array textures: { walls, glow }. size: a layer's side in pixels.
+export function makeFacadeTextures(size = 256) {
+  const canvas = () => { const c = document.createElement('canvas'); c.width = c.height = size; return [c, c.getContext('2d', { willReadFrequently: true })]; };
+  const [c1, g] = canvas(), [c2, m] = canvas();
+  const walls = new Uint8Array(size * size * 4 * KINDS);
+  g.scale(size / 128, size / 128); m.scale(size / 128, size / 128);
+  const R = (colour, x, y, w, h, tinted) => { g.fillStyle = colour; g.fillRect(x, y, w, h); m.fillStyle = tinted ? '#fff' : '#000'; m.fillRect(x, y, w, h); };
+  PAINT.forEach((paint, k) => { paint(R, lcg(k * 977 + 5)); readInto(g, size, walls, k * size * size * 4, m); });
+  // Lit windows: 4 bays × 4 storeys a layer.
+  const half = size, glow = new Uint8Array(half * half * 4 * KINDS);
+  g.setTransform(half / 256, 0, 0, half / 256, 0, 0);
+  LIT_GLASS.forEach(([x, y, w, h], k) => {
+    g.fillStyle = '#000'; g.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 16; i++) if (LIT[(i + k * 5) % 16]) { g.fillStyle = i % 3 ? '#ffd98a' : '#fff1cc'; g.fillRect((i % 4) * 64 + x, (i >> 2) * 64 + y, w, h); }
+    const px = g.getImageData(0, 0, half, half).data;
+    for (let r = 0; r < half; r++) glow.set(px.subarray((half - 1 - r) * half * 4, (half - r) * half * 4), k * half * half * 4 + r * half * 4);
+  });
+  c1.width = c1.height = c2.width = c2.height = 0; // (give the canvases' memory back)
+  return { walls: arrayTexture(walls, size), glow: arrayTexture(glow, half) };
+}
+
+// Make a wall material (vertex colours, uv in bays × storeys, a `facade`
+// attribute: the kind) read its colour and its lit windows from the arrays.
+export function useFacades(material, textures) {
+  const one = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1);
+  one.needsUpdate = true;
+  material.map = material.emissiveMap = one; // (only so three.js hands the uv on: the arrays are read instead)
+  const prev = material.onBeforeCompile, prevKey = material.customProgramCacheKey?.bind(material);
+  material.onBeforeCompile = (shader, renderer) => {
+    prev?.call(material, shader, renderer);
+    shader.uniforms.uFacade = { value: textures.walls };
+    shader.uniforms.uFacadeGlow = { value: textures.glow };
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute float facade;\nvarying float vFacade;')
+      .replace('#include <uv_vertex>', '#include <uv_vertex>\nvFacade = facade;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform mediump sampler2DArray uFacade;\nuniform mediump sampler2DArray uFacadeGlow;\nvarying float vFacade;')
+      .replace('#include <map_fragment>', `
+        vec4 facadeColor = texture(uFacade, vec3(vMapUv * 0.5, floor(vFacade + 0.5)));
+        // (the vertex colour comes after this: taken off again where the layer isn't tinted)
+        diffuseColor.rgb *= facadeColor.rgb * mix(1.0 / max(vColor.rgb, vec3(0.04)), vec3(1.0), facadeColor.a);`)
+      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance *= texture(uFacadeGlow, vec3(vMapUv * 0.25, floor(vFacade + 0.5))).rgb;');
+  };
+  material.customProgramCacheKey = () => `${prevKey ? prevKey() : ''}|facades`;
+  material.needsUpdate = true;
+  return material;
+}
