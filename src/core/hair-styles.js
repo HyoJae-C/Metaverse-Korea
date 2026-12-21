@@ -500,10 +500,10 @@ export function buildHair(style, material, atlas, ey) {
         lock(a0, 0.06 * PI, a1, 0.5 * PI, { w: 0.55, h: 0.15, lift: 0.1, bend: 1.2, drop: 1.15 + 0.3 * Math.abs(Math.sin(a1 / 2)), wave: 0.13, waves: 2.5, spread: 0.12, tip: 0.3 });
       }
       for (let k = 0; k < 5; k++) { // the short side of the parting, down over the top of the forehead in an arch
-        lock(part - 0.03, (0.03 + k * 0.03) * PI, part - (0.1 + k * 0.17), (0.3 + k * 0.03) * PI, { w: 0.42, h: 0.1, lift: 0.05, bend: 1.6 });
+        lock(part - 0.03, (0.03 + k * 0.03) * PI, part - (0.08 + k * 0.17), (0.38 + k * 0.025) * PI, { w: 0.45, h: 0.1, lift: 0.05, bend: 1.6, r0: 1.04 }); // (r0: the forehead stands out past the skull's round)
       }
-      for (let k = 0; k < 3; k++) { // the front, swept over the forehead to the far temple
-        lock(part + 0.02, (0.05 + k * 0.05) * PI, part + 1.1 + k * 0.15, (0.4 + k * 0.05) * PI, { w: 0.55, h: 0.13, lift: 0.08, bend: 0.7 });
+      for (let k = 0; k < 5; k++) { // the front, falling from the parting and swept across the forehead to the far temple
+        lock(part + 0.02, (0.03 + k * 0.03) * PI, part + 0.3 + k * 0.22, (0.38 + k * 0.025) * PI, { w: 0.5, h: 0.11, lift: 0.06, bend: 1.5, r0: 1.04 });
       }
       // Bright hairpins lying flat on the hair: two over one temple, one over the other.
       for (const [hex, x, y, tilt] of [[0xff5fa2, 0.62, 0.5, 0.6], [0xffd23c, 0.68, 0.34, 0.6], [0xff5fa2, -0.6, 0.52, -0.8]]) {
