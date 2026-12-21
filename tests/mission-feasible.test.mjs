@@ -8,6 +8,7 @@ import { readFileSync } from 'node:fs';
 import { FIRST, AGAIN } from '../src/core/first-steps.js';
 import { STORIES } from '../src/core/today-people.js';
 import { PARK_FISH } from '../src/core/fishing.js';
+import { TRIP, BUKCHON_TRIP, TO_BUKCHON_TRIP } from '../src/core/quests.js';
 import { STAMPS } from '../src/data/stamps.js';
 
 const read = (f) => JSON.parse(readFileSync(new URL('../public/regions/another-seoul/' + f, import.meta.url)));
@@ -62,5 +63,15 @@ test('nobody who asks for fishing waits at a park with no fishing', () => {
     const asks = JSON.stringify([p.tasks, p.tasks2, p.more]).includes('"catch"') || JSON.stringify([p.tasks, p.more]).includes('"fish"');
     const park = stores.get(p.by);
     if (asks && park?.category === 'park') assert.ok(PARK_FISH[p.by], `${p.id}: asks for fish but waits at ${p.by}, which has no fishing`);
+  }
+});
+
+test('the first trips point at zones and subway stations that exist', () => {
+  const region = readFileSync(new URL('../public/regions/another-seoul/region.json', import.meta.url), 'utf8');
+  for (const step of [...TRIP, ...BUKCHON_TRIP, ...TO_BUKCHON_TRIP]) {
+    const t = step.target;
+    if (!t) continue;
+    if (/^[A-Z]-\d+$/.test(t)) assert.ok(zones.has(t), `trip step ${step.step}: zone "${t}" does not exist`);
+    if (step.on === 'subway') assert.ok(region.includes(`"${t}"`), `trip step ${step.step}: station "${t}" is not in region.json`);
   }
 });
