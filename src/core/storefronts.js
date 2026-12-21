@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { placeOf } from './districts.js';
 import { pointInPoly } from './collision.js';
 import { localName } from './i18n.js';
+import { FACADE_DOOR, facadeOf } from './facades.js';
 import { SIGN_SHAPES, signShape, signGeometry, signTexture } from './sign-shapes.js';
 import { hanokSignStyle, hanokSignTexture, addHanokSign } from './hanok-signs.js';
 import { storeIcon } from './store-icons.js';
@@ -41,7 +42,7 @@ export function nearestFacade(buildings, x, z, isBlocked) {
       t = Math.max(margin / len, Math.min(1 - margin / len, t));
       const px = x1 + dx * t, pz = z1 + dz * t;
       const d = Math.hypot(px - x, pz - z);
-      if (d <= 40) cands.push({ d, px, pz, dx: dx / len, dz: dz / len, poly: p, y: b.y || 0 });
+      if (d <= 40) cands.push({ d, px, pz, dx: dx / len, dz: dz / len, poly: p, y: b.y || 0, b });
     }
   }
   cands.sort((a, b) => a.d - b.d);
@@ -55,7 +56,7 @@ export function nearestFacade(buildings, x, z, isBlocked) {
       // a raised ground floor, are not in the collision map).
       if (pointInPoly(c.px + nx * s * 0.5, c.pz + nz * s * 0.5, c.poly)) continue;
       if (!isBlocked || (!isBlocked(fx, fz) && !isBlocked(c.px + nx * s * 1.7, c.pz + nz * s * 1.7))) {
-        return { x: c.px, z: c.pz, y: c.y, nx: nx * s, nz: nz * s }; // y: the floor, up a hill
+        return { x: c.px, z: c.pz, y: c.y, nx: nx * s, nz: nz * s, b: c.b }; // y: the floor, up a hill; b: the building
       }
     }
   }
@@ -246,7 +247,7 @@ export class Storefronts {
         const doorH = hanok ? 2.1 : 2.3;
         part(solid, 1.4, doorH, 0.06, 0, doorH / 2, 0.15, store.colors.sign);
         part(panes, 0.9, 1.4, 0.04, 0, 1.35, 0.2);
-      } else shopFrontParts(part, solid, panes, store.colors);
+      } else shopFrontParts(part, solid, FACADE_DOOR[f.b ? facadeOf(f.b).kind : 0], store.colors);
       if (bank) {
         part(solid, 1.4, 2.3, 0.06, 0, 1.15, 0.15, store.colors.sign);
         part(panes, 0.9, 1.4, 0.04, 0, 1.35, 0.2);
@@ -254,9 +255,11 @@ export class Storefronts {
       const front = new THREE.Mesh(mergeGeometries(solid), FRONT_MAT);
       front.name = 'front';
       group.add(front);
-      const glass = new THREE.Mesh(mergeGeometries(panes), hanok ? PAPER_MAT : GLASS_MAT);
-      glass.name = 'glass';
-      group.add(glass);
+      if (panes.length) { // (a shop's door has its glass in the front mesh, in its wall's window colour)
+        const glass = new THREE.Mesh(mergeGeometries(panes), hanok ? PAPER_MAT : GLASS_MAT);
+        glass.name = 'glass';
+        group.add(glass);
+      }
       for (const g of [...solid, ...panes]) g.dispose();
       if (bank) addAtmPlate(group, store.colors.sign);
 
@@ -360,28 +363,26 @@ export class Storefronts {
 }
 
 // Shared by every shop front (see "Shop front" above).
-// A shop's front (not a home's, a hanok's or a bank's): a dark metal frame
-// set into the wall, two lit display windows over a low wall in the shop's
-// soft colour, a band of its sign colour along the top (the sign hangs just
-// above, between this floor's glass and the next floor's windows), and a
-// glass door in a frame of the sign colour with a brass pull.
-const SIGN_BOTTOM = 2.66; // m: over the 2.6 m front, under the windows of the floor above (from 3.9 m)
-const FRAME = '#2f3338', LIT = '#f6ecd8', BRASS = '#d8b25a';
-function shopFrontParts(part, solid, panes, colors) {
-  part(solid, 5.2, 2.6, 0.1, 0, 1.3, 0.05, FRAME);
-  part(solid, 5.2, 0.26, 0.05, 0, 2.47, 0.12, colors.sign); // the band under the sign
-  for (const sx of [-1.8, 1.8]) {
-    part(solid, 1.5, 0.42, 0.08, sx, 0.27, 0.13, colors.awning); // low wall under the window
-    part(solid, 1.5, 1.7, 0.02, sx, 1.4, 0.105, LIT); // the lit shop behind the glass
-    part(panes, 1.5, 1.7, 0.03, sx, 1.4, 0.13);
-    part(solid, 0.05, 1.7, 0.05, sx, 1.4, 0.15, FRAME); // a mullion down the middle
+// A shop's front (not a home's, a hanok's or a bank's) is its door alone:
+// the building's own wall and windows are the rest of the front (Yozi
+// 2026-12-21: with real walls, the cream panel and its panes were a second
+// front pasted over the wall and did not suit it). The door is made like
+// the wall's own windows (FACADE_DOOR: the same frame and glass colours, the
+// same stone over it), two glass leaves with a transom; the shop's own
+// colour is only a thin band over the door (the sign hangs just above,
+// between this floor and the next floor's windows) and the pulls.
+const SIGN_BOTTOM = 2.66; // m: over the 2.6 m door, under the windows of the floor above (from 3.9 m)
+function shopFrontParts(part, solid, w, colors) {
+  part(solid, 2.0, 2.5, 0.1, 0, 1.25, 0.05, w.frame); // the frame, set a little out of the wall
+  if (w.lintel) part(solid, 2.3, 0.16, 0.14, 0, 2.58, 0.07, w.lintel);
+  part(solid, 1.84, 0.12, 0.04, 0, 2.2, 0.11, colors.sign); // the shop's colour under the transom
+  part(solid, 1.84, 0.2, 0.02, 0, 2.36, 0.105, w.glass); // transom
+  for (const sx of [-0.465, 0.465]) { // two leaves
+    part(solid, 0.86, 1.86, 0.02, sx, 1.17, 0.105, w.glass);
+    part(solid, 0.86, 0.36, 0.02, sx, 1.92, 0.11, w.shine); // (the lighter top of the wall's windows)
+    part(solid, 0.05, 0.5, 0.06, sx - Math.sign(sx) * 0.33, 1.15, 0.15, colors.sign); // pull
   }
-  // The door: its frame, a kick plate, glass, and a pull.
-  part(solid, 1.3, 2.26, 0.06, 0, 1.13, 0.13, colors.sign);
-  part(solid, 1.0, 1.55, 0.02, 0, 1.38, 0.165, LIT);
-  part(panes, 1.0, 1.55, 0.03, 0, 1.38, 0.185);
-  part(solid, 1.0, 0.1, 0.03, 0, 0.3, 0.17, BRASS); // kick plate's top edge
-  part(solid, 0.05, 0.6, 0.06, 0.38, 1.2, 0.23, BRASS); // pull
+  part(solid, 1.84, 0.2, 0.03, 0, 0.14, 0.11, w.frame); // kick rail
 }
 
 const FRONT_MAT = new THREE.MeshLambertMaterial({ vertexColors: true });

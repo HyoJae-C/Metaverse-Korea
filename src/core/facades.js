@@ -102,6 +102,24 @@ const SORT = {
   gyeongbokgung: 'calm', bukchon: 'calm', jongmyo: 'calm', changdeokgung: 'calm',
 };
 
+// A shop door set into each kind of wall (core/storefronts.js): the colour of
+// the kind's own window frames and glass, and of the stone over its windows
+// (brick's lintel, tile's sill) if it has one, so the door reads as one more
+// opening in that wall and not as something pasted on it.
+export const FACADE_DOOR = [
+  { frame: '#f1ece4', glass: '#b5d8e8', shine: '#d9eef6', lintel: '#efe6d8' }, // PLAIN
+  { frame: '#34383d', glass: '#8fb6ca', shine: '#bcd9e6', lintel: '#dcd6cb' }, // BRICK
+  { frame: '#2e3237', glass: '#86adc2', shine: '#b3d2e0' }, // CONCRETE
+  { frame: '#e9eef1', glass: '#86b6cf', shine: '#a8d0e4' }, // GLASS
+  { frame: '#b7bcc2', glass: '#9cc0d2', shine: '#c3dbe6', lintel: '#cfd3d6' }, // TILE
+  { frame: '#4d535a', glass: '#88afc4', shine: '#b5d3e1' }, // RIBBON
+  { frame: '#454b52', glass: '#a3c0cd', shine: '#c2d8e2' }, // METAL
+  { frame: '#4b4338', glass: '#86aabd', shine: '#b4d0dd' }, // STONE
+  { frame: '#1e2226', glass: '#7fa6ba', shine: '#aecbd9' }, // ZINC
+  { frame: '#fbfaf7', glass: '#93b9cc', shine: '#bfdae6', lintel: '#d8d4cc' }, // STUCCO
+  { frame: '#2c3a40', glass: '#48808c', shine: '#6096a0' }, // MIRROR
+];
+
 const hash = (n) => { let a = (n + 0x9e3779b9) | 0; a = Math.imul(a ^ (a >>> 16), 0x85ebca6b); a = Math.imul(a ^ (a >>> 13), 0xc2b2ae35); return ((a ^ (a >>> 16)) >>> 0) / 4294967296; };
 
 // The kind of wall a building has, and which of the kind's colours: the same
