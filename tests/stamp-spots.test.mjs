@@ -44,12 +44,15 @@ test('every stamp stand on the street, and where you use it, is clear of walls',
 test('the notice boards on the main square stand clear of the buildings', () => {
   const sq = zones[0];
   const spots = noticeBoardSpots({ x: sq.at[0], z: sq.at[1], zone: sq }, blocked);
-  assert.deepEqual(spots.map((b) => b.board), ['news', 'free', 'ask', 'rank']);
+  assert.deepEqual(spots.map((b) => b.board).sort(), ['ask', 'free', 'news', 'rank']);
+  // (Seongsu Square names its places, zones.json "boardsAt": those are the ones in use)
+  assert.deepEqual(spots.map((b) => [b.board, b.x, b.z]), sq.boardsAt.map(([b, x, z]) => [b, x, z]));
   for (const b of spots) {
     assert.ok(!blocked(b.x, b.z, 0.6), `${b.board} board inside a building at ${r1(b.x)}, ${r1(b.z)}`);
     assert.ok(!blocked(b.ux, b.uz, 0.6), `can't stand in front of the ${b.board} board`);
     // still on the square
-    assert.ok(Math.hypot(b.x - sq.at[0], b.z - sq.at[1]) < sq.pave.l / 2, `${b.board} board off the square`);
+    // still on the square (its east edge: in front of the lot beside the hair salon)
+    assert.ok(Math.hypot(b.x - sq.at[0], b.z - sq.at[1]) < sq.pave.l / 2 + 3, `${b.board} board off the square`);
   }
 });
 
