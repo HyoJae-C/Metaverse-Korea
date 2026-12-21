@@ -1908,6 +1908,7 @@ export const ZH = {
   "escape.study.title": "琴博士的秘密书房",
   "escape.train.title": "00:17，不存在的末班车",
   "escape.prison.title": "钢铁监狱：凌晨5点点名",
+  "escape.masque.title": "午夜假面舞会",
   "ledger.screenGolf": "室内高尔夫",
   "golf.open": "室内高尔夫",
   "golf.title": "MODU 室内高尔夫",

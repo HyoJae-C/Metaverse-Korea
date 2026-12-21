@@ -1897,6 +1897,7 @@ export const PT = {
   "escape.study.title": "O estúdio secreto do Dr. Geum",
   "escape.train.title": "00:17, o trem que não existe",
   "escape.prison.title": "Prisão de Aço: a contagem das 5h",
+  "escape.masque.title": "O Baile de Máscaras da Meia-Noite",
   "ledger.screenGolf": "Golfe de tela",
   "golf.open": "Golfe de tela",
   "golf.title": "Modu Screen Golf",

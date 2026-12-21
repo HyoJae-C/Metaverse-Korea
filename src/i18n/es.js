@@ -1904,6 +1904,7 @@ export const ES = {
   "escape.study.title": "El estudio secreto del Dr. Geum",
   "escape.train.title": "00:17, el tren que no existe",
   "escape.prison.title": "Prisión de Acero: el recuento de las 5",
+  "escape.masque.title": "El baile de máscaras de medianoche",
   "ledger.screenGolf": "Golf virtual",
   "golf.open": "Golf virtual",
   "golf.title": "Modu Screen Golf",

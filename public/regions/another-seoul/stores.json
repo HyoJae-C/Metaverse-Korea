@@ -3024,6 +3024,18 @@
       "products": []
     },
     {
+      "id": "jamsil-masque-escape",
+      "category": "play",
+      "workshop": "escape",
+      "escapeRoom": "masque",
+      "size": "escape-masque",
+      "at": [1004.9, 850.4], "district": "songpa", "why": "Fictional escape café north of Jamsil Station, on the south face of a tall building that had no shop. Its room: the ballroom of a made-up hotel, the Modu Grand, with no real hotel's name, mark or plan.",
+      "name": { "en": "Midnight Masquerade Escape Room", "ko": "자정의 가면무도회 방탈출", "ja": "真夜中の仮面舞踏会 脱出ゲーム", "zh": "午夜假面舞会 密室逃脱" },
+      "tagline": { "en": "Escape room: a masked ball at the Modu Grand, and one guest not on the list. At midnight the chandelier falls. Find them first. 1 to 4 players, 45 minutes, hard", "ko": "방탈출: 모두 그랜드호텔 가면무도회, 초대 명단에 없는 손님 한 명. 자정에 샹들리에가 떨어진다. 그 전에 찾아라. 1~4명, 45분, 어려움", "ja": "脱出ゲーム：モドゥ・グランドの仮面舞踏会に、招待リストにない客がひとり。真夜中にシャンデリアが落ちる。その前に見つけ出せ。1〜4人、45分、難しい", "zh": "密室逃脱：Modu大酒店的假面舞会上，有一位不在名单上的客人。午夜时分水晶吊灯将坠落，在那之前找出他。1～4人，45分钟，困难" },
+      "colors": { "sign": "#4e1222", "awning": "#7a1f33", "accent": "#d4af37" },
+      "products": []
+    },
+    {
       "id": "gangnam-gallery-escape",
       "category": "play",
       "workshop": "escape",

@@ -60,6 +60,12 @@ function prisonWords(lang) {
   const get = (x) => import(`../i18n/escape/prison/${x}.js`).then((m) => m.default, () => ({}));
   return Promise.all([get('en'), l !== 'en' && SEONGSU_LANGS.includes(l) ? get(l) : null]).then(([en, mine]) => (mine ? { en, [l]: mine } : { en }));
 }
+// The masquerade's words, the same way.
+function masqueWords(lang) {
+  const l = lang === 'zht' ? 'zh' : lang;
+  const get = (x) => import(`../i18n/escape/masque/${x}.js`).then((m) => m.default, () => ({}));
+  return Promise.all([get('en'), l !== 'en' && SEONGSU_LANGS.includes(l) ? get(l) : null]).then(([en, mine]) => (mine ? { en, [l]: mine } : { en }));
+}
 // The tea house's words, the same way (a language without its file yet reads English).
 function cheshireWords(lang) {
   const l = lang === 'zht' ? 'zh' : lang;
@@ -76,6 +82,7 @@ export const ESCAPE_ROOMS = {
   study: { store: 'myeongdong-study-escape', item: 'escape-study-bookcase', load: () => Promise.all([import('./escape-study-rules.js'), import('../game/escape-study-ui.js')]).then(([a, b]) => ({ rules: a.rules, createUi: b.createUi, strings: studyWords })) },
   train: { store: 'seoul-last-train-escape', item: 'escape-train-board', load: () => Promise.all([import('./escape-train-rules.js'), import('../game/escape-train-ui.js')]).then(([a, b]) => ({ rules: a.rules, createUi: b.createUi, strings: trainWords })) }, // (entered from the station's route map: game/last-train-entry.js)
   prison: { store: 'itaewon-prison-escape', item: 'escape-prison-spoon', load: () => Promise.all([import('./escape-prison-rules.js'), import('../game/escape-prison-ui.js')]).then(([a, b]) => ({ rules: a.rules, createUi: b.createUi, strings: prisonWords })) },
+  masque: { store: 'jamsil-masque-escape', item: 'escape-masque-mask', load: () => Promise.all([import('./escape-masque-rules.js'), import('../game/escape-masque-ui.js')]).then(([a, b]) => ({ rules: a.rules, createUi: b.createUi, strings: masqueWords })) },
   // Chapter 1, open to all: no keepsake yet, so not in the notebook's list.
   cheshire: { store: 'cheshire-tea-escape', item: null, trial: true, load: () => Promise.all([import('./escape-cheshire-rules.js'), import('../game/escape-cheshire-ui.js')]).then(([a, b]) => ({ rules: a.rules, createUi: b.createUi, strings: cheshireWords })) },
 };
