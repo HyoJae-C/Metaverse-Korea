@@ -447,7 +447,11 @@ export function createFarm(game) {
     if (busy || !barnCount(barn)) return;
     busy = true; sellNote = ''; ui.refresh();
     sellId ||= newRequestId();
-    const r = await store().sell({ requestId: sellId }, { k: 'ledger.farmSell' });
+    // (never stay stuck: a call that hangs would leave the button dead, with no message)
+    const r = await Promise.race([
+      store().sell({ requestId: sellId }, { k: 'ledger.farmSell' }).catch(() => ({ error: 'network' })),
+      new Promise((ok) => setTimeout(() => ok({ error: 'network' }), 20000)),
+    ]);
     busy = false;
     // (the toast sits under the panel, so the reason shows in the stall too)
     if (r.error) { sellNote = `${whyNot(r.error)} (${r.error})`; game.toast(whyNot(r.error)); if (r.error === 'none') { sellId = null; barn = {}; } ui.refresh(); return; }
