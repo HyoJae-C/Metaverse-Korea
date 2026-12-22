@@ -535,17 +535,21 @@ function giftLook(g, sub) {
 // userData.pole.scale.y, so the character can fit the pole between the hand
 // and over the head and keep the canopy nearly level.
 // Styles: a plain colour, a rainbow of panels, or dots on a plain colour.
+// trim: a fluffy band round the rim, pom: a ball on the tip instead of the
+// spike, cane: the pole and hook striped like a candy cane, flakes: snowflakes instead of round dots (the Christmas one: red
+// and green panels with a Santa hat's white; Yozi 2026-12-22 "mix in green").
 export const UMBRELLA_STYLES = {
   blue: { color: '#4f7fd6' },
   rainbow: { panels: ['#e84a4a', '#f39a3c', '#f5d547', '#5cc46a', '#4fb8e0', '#4f6fd6', '#8a5cd0', '#e86ab0'] },
   dots: { color: '#1f1f24', dots: '#fbfaf6' },
+  xmas: { panels: ['#e3343d', '#2e9c55'], flakes: '#fbfaf6', trim: '#fbfaf6', pom: '#fbfaf6', cane: ['#fbfaf6', '#e3343d'] },
 };
 const CANOPY_R = 0.62, CANOPY_H = 0.26, RIBS = 8;
 const umbGeo = {};
 // The canopy: an open cone, flat-shaded; a rainbow's panels by vertex colour.
 function canopyGeo(st) {
   if (!st.panels) return (umbGeo.plain ||= new THREE.ConeGeometry(CANOPY_R, CANOPY_H, RIBS, 1, true));
-  return (umbGeo.rainbow ||= (() => {
+  return (umbGeo[st.panels.join()] ||= (() => {
     const geo = new THREE.ConeGeometry(CANOPY_R, CANOPY_H, RIBS, 1, true).toNonIndexed();
     const pos = geo.attributes.position, col = new Float32Array(pos.count * 3), c = new THREE.Color();
     for (let f = 0; f < pos.count; f += 3) {
@@ -559,16 +563,37 @@ function canopyGeo(st) {
     return geo;
   })());
 }
-// Dots: small discs lying on the canopy's top, three rows round it.
-function dotsGeo() {
-  return (umbGeo.dots ||= (() => {
+// Candy-cane stripes: each face coloured by a band that winds round the
+// stick (u: along it, v: the angle round it, 0..1).
+function striped(geo, colors, along, bands) {
+  geo = geo.toNonIndexed();
+  const pos = geo.attributes.position, col = new Float32Array(pos.count * 3), c = new THREE.Color(), cs = colors.map((h) => new THREE.Color(h).convertSRGBToLinear());
+  for (let f = 0; f < pos.count; f += 3) {
+    let u = 0, v = 0;
+    for (let k = 0; k < 3; k++) { const [a, b] = along(pos.getX(f + k), pos.getY(f + k), pos.getZ(f + k)); u += a / 3; v += b / 3; }
+    c.copy(cs[Math.floor((u * bands + v) * 2) % 2 === 0 ? 0 : 1]);
+    for (let k = 0; k < 3; k++) c.toArray(col, (f + k) * 3);
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  return geo;
+}
+const round = (x, z) => (Math.atan2(x, z) / (Math.PI * 2) + 1) % 1;
+const caneMat = () => (mats.cane ||= new THREE.MeshLambertMaterial({ color: '#ffffff', vertexColors: true }));
+// A six-armed snowflake, flat in its own XY plane.
+function flakeGeo() {
+  const arms = [0, 1, 2].map((i) => new THREE.PlaneGeometry(0.11, 0.016).rotateZ((i * Math.PI) / 3));
+  return mergeGeometries(arms);
+}
+// Dots (or snowflakes): small marks lying on the canopy's top, three rows round it.
+function dotsGeo(flakes) {
+  return (umbGeo[flakes ? 'flakes' : 'dots'] ||= (() => {
     const parts = [], n = new THREE.Vector3(), q = new THREE.Quaternion(), Z = new THREE.Vector3(0, 0, 1);
     const ROWS = [[0.16, 4, 0.5], [0.34, 8, 0], [0.52, 12, 0.5]]; // [radius, how many, offset]
     for (const [r, count, off] of ROWS) for (let i = 0; i < count; i++) {
       const a = ((i + off) / count) * Math.PI * 2, dx = Math.sin(a), dz = Math.cos(a);
       n.set(dx * CANOPY_H, CANOPY_R, dz * CANOPY_H).normalize();
       q.setFromUnitVectors(Z, n);
-      const d = new THREE.CircleGeometry(0.04, 10).applyQuaternion(q);
+      const d = (flakes ? flakeGeo().rotateZ(a) : new THREE.CircleGeometry(0.04, 10)).applyQuaternion(q);
       d.translate(dx * r + n.x * 0.004, CANOPY_H / 2 - CANOPY_H * (r / CANOPY_R) + n.y * 0.004, dz * r + n.z * 0.004);
       parts.push(d);
     }
@@ -582,15 +607,28 @@ export function makeUmbrella(style = 'blue') {
   const top = new THREE.Group();
   top.position.y = 1.0;
   const canopy = new THREE.Mesh(canopyGeo(st), new THREE.MeshLambertMaterial({ color: st.panels ? '#ffffff' : st.color, vertexColors: !!st.panels, side: THREE.DoubleSide, flatShading: true }));
-  const tip = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.1, 6), mat('#d9dde2'));
-  tip.position.y = 0.17;
+  const tip = st.pom ? new THREE.Mesh(new THREE.IcosahedronGeometry(0.06, 1), mat(st.pom))
+    : new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.1, 6), mat('#d9dde2'));
+  tip.position.y = st.pom ? CANOPY_H / 2 + 0.03 : 0.17;
   top.add(canopy, tip);
-  if (st.dots) top.add(new THREE.Mesh(dotsGeo(), mat(st.dots)));
-  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1.0, 6).translate(0, 0.5, 0), mat('#d9dde2'));
+  if (st.dots || st.flakes) top.add(new THREE.Mesh(dotsGeo(!!st.flakes), mat(st.dots || st.flakes)));
+  if (st.trim) {
+    const rim = new THREE.Mesh((umbGeo.trim ||= new THREE.TorusGeometry(CANOPY_R, 0.035, 6, 24).rotateX(Math.PI / 2)), mat(st.trim));
+    rim.position.y = -CANOPY_H / 2;
+    top.add(rim);
+  }
+  const cane = st.cane;
+  const pole = cane
+    ? new THREE.Mesh((umbGeo.canePole ||= striped(new THREE.CylinderGeometry(0.016, 0.016, 1.0, 8, 40).translate(0, 0.5, 0), cane, (x, y, z) => [y, round(x, z)], 12)), caneMat())
+    : new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1.0, 6).translate(0, 0.5, 0), mat('#d9dde2'));
   // The handle in the fist (around the origin) with its hook curling below.
-  const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.02, 0.11, 8), mat('#3b2a22'));
+  const handle = cane
+    ? new THREE.Mesh((umbGeo.caneHandle ||= striped(new THREE.CylinderGeometry(0.022, 0.022, 0.11, 8, 6), cane, (x, y, z) => [y, round(x, z)], 12)), caneMat())
+    : new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.02, 0.11, 8), mat('#3b2a22'));
   handle.position.y = 0.0;
-  const hook = new THREE.Mesh(new THREE.TorusGeometry(0.035, 0.018, 6, 10, Math.PI), mat('#3b2a22'));
+  const hook = cane
+    ? new THREE.Mesh((umbGeo.caneHook ||= striped(new THREE.TorusGeometry(0.035, 0.02, 8, 16, Math.PI), cane, (x, y) => [Math.atan2(y, x) * 0.035, 0], 12)), caneMat())
+    : new THREE.Mesh(new THREE.TorusGeometry(0.035, 0.018, 6, 10, Math.PI), mat('#3b2a22'));
   hook.position.set(0.035, -0.055, 0);
   hook.rotation.z = Math.PI;
   g.add(top, pole, handle, hook);

@@ -1,5 +1,5 @@
 // Umbrella lineup (before/after checks of how the open umbrella sits over the head).
-// ?heads=-,santa-hat&spd=0 — rows by hat (or ?u=blue,rainbow,dots: rows by umbrella), columns from behind-above (the game
+// ?heads=-,santa-hat&spd=0 — rows by hat (or ?u=blue,rainbow,dots,xmas: rows by umbrella), columns from behind-above (the game
 // camera), back-left, the side and the front.
 import * as THREE from 'three';
 import { createCharacter } from '../../src/core/character.js';
