@@ -18,10 +18,12 @@ export const ODDS = 0.3; // phase 1: share of the trees that dress up in a slot
 
 // The places: centre (game metres, Seongsu station is 0, 0) and reach.
 // Seongsu: the station, Yeonmujang-gil and the cafe streets; Hongdae: the
-// walking street and the busking plaza.
+// walking street and the busking plaza; Itaewon: Itaewon-ro and World Food
+// Street (Yozi 2026-12-22).
 export const AREAS = [
   { id: 'seongsu', x: -30, z: 40, r: 420, n: [16, 48] },
   { id: 'hongdae', x: -2946, z: -270, r: 260, n: [8, 24] },
+  { id: 'itaewon', x: -1400, z: 265, r: 170, n: [8, 24] },
 ];
 const SHOP_NEAR = 15; // a tree this close to a shop's door counts as "by the shops"
 
@@ -44,15 +46,16 @@ export function hash(a, b = 0) {
 // biggest; a park's trees (Seoul Forest's are drawn at half their real
 // height, so all big) a quarter of the list, more where there are few
 // street trees. The same list on
-// every computer. Returns [{ i (index into crowns), area, rank }].
-export function pickTrees(crowns, shops, phase) {
+// every computer. flat(x, z): false up a hill, where no tree is picked.
+// Returns [{ i (index into crowns), area, rank }].
+export function pickTrees(crowns, shops, phase, flat = () => true) {
   if (!phase) return [];
   const out = [];
   for (const a of AREAS) {
     const near = shops.filter(([x, z]) => (x - a.x) ** 2 + (z - a.z) ** 2 < (a.r + SHOP_NEAR) ** 2);
     const street = [], park = [];
     crowns.forEach(([x, z, , s, , , inPark], i) => {
-      if ((x - a.x) ** 2 + (z - a.z) ** 2 > a.r * a.r) return;
+      if ((x - a.x) ** 2 + (z - a.z) ** 2 > a.r * a.r || !flat(x, z)) return;
       const shop = near.some(([sx, sz]) => (sx - x) ** 2 + (sz - z) ** 2 < SHOP_NEAR * SHOP_NEAR);
       (inPark ? park : street).push({ i, area: a.id, score: s + (shop ? 3 : 0) + hash(x, z) * 0.3 });
     });

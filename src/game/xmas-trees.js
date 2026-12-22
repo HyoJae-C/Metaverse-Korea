@@ -6,7 +6,7 @@
 // after the game starts, and only in December, in winter.
 //
 // game: { scene, crowns (world.js treeCrowns), shops ([x, z] doors),
-// dark() 0-1 }
+// dark() 0-1, flat(x, z) }
 import * as THREE from 'three';
 import { BARE } from '../core/season.js';
 import { TIPS, limbPoints } from '../core/bare-tree.js';
@@ -34,7 +34,7 @@ export function createXmasTrees(game) {
   const force = Number(new URLSearchParams(globalThis.location?.search || '').get('xmas')) || null;
   const none = { update() {}, state: () => ({ phase: 0, shown: 0 }) };
   if (!BARE || !game.crowns?.length) return none;
-  let phase = xmasPhase(Date.now(), force), picked = pickTrees(game.crowns, game.shops, phase), pickedPhase = phase;
+  let phase = xmasPhase(Date.now(), force), picked = pickTrees(game.crowns, game.shops, phase, game.flat), pickedPhase = phase;
   const lights = { round: limbPoints('round', 5), ginkgo: limbPoints('ginkgo', 5) };
 
   const baubles = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.12, 1), new THREE.MeshLambertMaterial({ color: '#ffffff', emissive: '#222222' }), MAX_TREES * 8);
@@ -114,7 +114,7 @@ export function createXmasTrees(game) {
       if (now - lookAt > LOOK_MS) {
         lookAt = now;
         phase = xmasPhase(now, force);
-        if (phase !== pickedPhase) { picked = pickTrees(game.crowns, game.shops, phase); pickedPhase = phase; }
+        if (phase !== pickedPhase) { picked = pickTrees(game.crowns, game.shops, phase, game.flat); pickedPhase = phase; }
         if (phase) fill(p.x, p.z, now);
         else { baubles.count = bulbs.count = stars.count = 0; }
       }
