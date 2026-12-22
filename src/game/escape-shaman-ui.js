@@ -655,7 +655,20 @@ export function createUi(api) {
     const n = k === 2 ? r.clue?.charm?.pieces ?? 0 : k === 4 ? left(r.clue?.movedIds || [], r).length : 0;
     return T('hint.where.' + k).replace('{n}', n);
   };
+  // (a card board stands before the answer of 6 to 9: its two cards first, or the answer opens nothing.
+  // Three teams spent every hint on 8 and never passed its board: 2026-12-18.)
+  const BOARD_AT = { 6: ['gil', 'altar', '길'], 7: ['hyung', 'inner', '흉'], 8: ['hwa', 'hwa', '화'], 9: ['bok', 'bok', '복'] };
   const reveal = (k, a) => {
+    const text = revealed(k, a), [id, used, name] = BOARD_AT[k] || [];
+    if (!id || api.run()?.clue?.used?.[used]) return text;
+    const pair = el('div', 'shm-board');
+    pair.append(el('b', null, name));
+    for (const c of (id === 'bok' ? BOK : BOARDS[id]).ans) { const s = el('div', 'shm-card'); s.append(cardFace(c)); pair.append(s); }
+    const out = el('div');
+    out.append(pair, text);
+    return out;
+  };
+  const revealed = (k, a) => {
     const show = (text) => el('div', 'esc-read', text);
     if (k === 1) return show(a.map((n) => NUMS[n - 1]).join(' · '));
     if (k === 2) return show([...String(a)].map((d) => NUMS[+d - 1]).join(' '));

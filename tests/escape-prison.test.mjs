@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { rules, makePuzzle, act, cluesFor, NEED, PUZZLES, DUMMY, TILE_N, TILE_ROW, ROLL_CALLS, inHall } from '../src/core/escape-prison-rules.js';
+import { rules, makePuzzle, act, cluesFor, NEED, PUZZLES, DUMMY, TILE_N, TILE_ROW, ROLL_CALLS, inHall, searchlight } from '../src/core/escape-prison-rules.js';
 import { readyIn } from '../src/core/escape-rules.js';
 
 let seed = 7;
@@ -39,6 +39,14 @@ test('every team gets answers that can be read one way only, from what it is sho
 });
 
 // The whole game, alone, by the rules: what is carried, the guard's round, the roll calls.
+test('the searchlight crosses every stretch of the wall but the dark one', () => {
+  for (const dark of [null, 0, 1, 2]) {
+    const seen = new Set();
+    for (let t = 0; t < 60; t += 0.05) { const l = searchlight(t, dark); if (l.on) seen.add(Math.floor(l.x * 3)); }
+    assert.deepEqual([...seen].sort(), [0, 1, 2].filter((i) => i !== dark), `dark ${dark}`);
+  }
+});
+
 test('a game can be played from the cell to over the wall', () => {
   const p = makePuzzle(rnd);
   let g = { done: 0, extra: {}, me: 0, n: 1, now: STAIRS };

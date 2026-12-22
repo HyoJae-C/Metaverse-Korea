@@ -451,6 +451,9 @@ export function createUi(api) {
       if (k === 11) { const c = clue(); return c.join2 ? div(null, pair(c.join2[0], c.join2[1]), pair(c.join2[2], c.join2[3])) : el('div', 'sd-big', a.map((x) => x + 1).join(' + ')); }
       if (k === 12) return div('sd-row', bookShape(a, () => {}));
       if (k === 13) return div('sd-table', ...[0, 1, 2].map((i) => sheet(i, 0)));
+      if (k === 8) return el('div', 'sd-big', [...String(a)].map((x) => KEY_ICON[KEYS[parseInt(x, 16)]]).join(' → '));
+      if (k === 5) return el('div', 'esc-read', `❌ ${T('ui.dig')} → 📦 ${T('item.box')} → 🗝️ ${T('item.smallKey')} · ${T('ui.hold')} → ${T('ui.use')}`);
+      if (k === 14) return el('div', 'esc-read', `🖋️ ${T('item.pen')} · ${T('ui.hold')} → 📖 ${T('ui.use')}`);
       return el('div', 'esc-read', T('hint.how.' + k));
     },
   };

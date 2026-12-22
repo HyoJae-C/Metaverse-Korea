@@ -643,6 +643,8 @@ export function createUi(api) {
       return at[k] || [];
     },
     reveal(k, a) {
+      if (k === 3) return el('div', 'esc-read', `📸 ${T('ui.booth')} → 🟢`);
+      if (k === 8) return el('div', 'esc-read', `🏆 ${T('item.bori')} · ${T('ui.hold')} → 🗄️ ${T('ui.use')} → ⬆️ ${T('ui.shutter')}`);
       if (k === 0 || k === 7) return div('ss-row', ...(Array.isArray(a) ? a : []).map((x) => (k === 0 ? dot(x) : div(null, el('b', null, String(x).split(':')[0]), dotOf(String(x).split(':')[1])))));
       if (k === 2) return div('ss-row', ...(a || []).map((x) => { const [p, s] = String(x).split(':'); return el('span', 'ss-big', PRODUCT_ICON[p] + SHAPE_ICON[s]); }));
       if (k === 4) return div('ss-row', ...(a || []).map((x) => div(null, coin(), ' ' + api.t('escape.seongsu.prop.' + x).split(/[.。]/)[0])));

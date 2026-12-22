@@ -8,6 +8,7 @@
 // Made-up place: no real prison's name, mark or plan.
 import * as THREE from 'three';
 import { box, cyl, group, geo, mat, sign } from './escape-closeup.js';
+import { searchlight } from '../core/escape-prison-rules.js';
 
 const P = {
   steel: '#7d858c', steelDark: '#4c5359', steelLight: '#a9b1b7', rust: '#8a4b2a', rustDark: '#5c2f1a',
@@ -42,6 +43,7 @@ const glassMat = new THREE.MeshLambertMaterial({ color: '#cfe3ea', transparent: 
 const steamMat = new THREE.MeshLambertMaterial({ color: '#ffffff', transparent: true, opacity: 0.22, depthWrite: false });
 const waterMat = new THREE.MeshLambertMaterial({ color: P.water, transparent: true, opacity: 0.7, depthWrite: false });
 const beamMat = new THREE.MeshBasicMaterial({ color: '#fff3c4', transparent: true, opacity: 0.18, depthWrite: false, side: THREE.DoubleSide });
+const patchMat = new THREE.MeshBasicMaterial({ color: '#fff3c4', transparent: true, opacity: 0.6, depthWrite: false });
 const clear = (g, m, w, h, d, x, y, z) => {
   const b = new THREE.Mesh(geo(`b${w},${h},${d}`, () => new THREE.BoxGeometry(w, h, d)), m);
   b.position.set(x, y, z);
@@ -109,13 +111,15 @@ export const PRISON_MODELS = {
         }
         x += 60;
       }
-      // the last day: a box for the toilet, then a print on each tile from it, and an X
+      // the last day: a box for the toilet, then the row's five tiles: a print on each from the toilet, and an X on the next
       c.strokeStyle = P.ink; c.lineWidth = 2.5;
       c.strokeRect(20, 74, 28, 34); c.beginPath(); c.ellipse(34, 84, 9, 6, 0, 0, Math.PI * 2); c.stroke();
       c.fillStyle = P.ink;
       const span = 62;
-      for (let i = 0; i < steps; i++) footprint(c, 82 + span * i, 92 + (i % 2 ? -8 : 8), 14, Math.PI / 2);
-      const xx = 82 + span * (steps - 1) + 30;
+      c.strokeStyle = P.pencil; c.lineWidth = 2;
+      for (let i = 0; i < 5; i++) c.strokeRect(56 + span * i, 66, span, 52);
+      for (let i = 0; i < steps; i++) footprint(c, 87 + span * i, 92 + (i % 2 ? -8 : 8), 14, Math.PI / 2);
+      const xx = 87 + span * steps;
       c.strokeStyle = P.red; c.lineWidth = 4;
       c.beginPath(); c.moveTo(xx - 10, 80); c.lineTo(xx + 10, 104); c.moveTo(xx + 10, 80); c.lineTo(xx - 10, 104); c.stroke();
     }, 0, 0.02, 0.003);
@@ -570,7 +574,7 @@ export const PRISON_MODELS = {
   },
 
   // The yard wall at night: five metres of painted concrete, coils of wire
-  // on top, the tower with its searchlight turning, and my hook on its
+  // on top, the tower with its searchlight sweeping the wall, and my hook on its
   // knotted sheet rope. (s.data.dark: which of three stretches the light leaves.)
   'prison-wall'(root, s, fx) {
     box(root, 4.0, 3.0, 0.04, P.night, 0, 0.6, -1.6).userData.backdrop = true;
@@ -578,6 +582,7 @@ export const PRISON_MODELS = {
     box(root, 2.6, 1.4, 0.3, P.concrete, 0, 0, -0.3);
     for (let i = 0; i < 6; i++) box(root, 0.006, 1.4, 0.004, P.concreteDark, -1.3 + i * 0.52, 0, -0.149);
     box(root, 2.7, 0.08, 0.36, P.concreteDark, 0, 0.72, -0.3);
+    for (const x of [-1.3, -0.433, 0.433, 1.3]) box(root, 0.07, 1.4, 0.05, P.concreteDark, x, 0, -0.14); // (piers: the wall's three stretches)
     for (let i = 0; i < 9; i++) ring(root, 0.09, 0.006, P.wire, -1.2 + i * 0.3, 0.84, -0.3, { ry: Math.PI / 2 });
     for (let i = 0; i < 5; i++) box(root, 0.02, 0.22, 0.02, P.steelDark, -1.2 + i * 0.6, 0.83, -0.3);
     // the tower and its light, a part that turns
@@ -587,12 +592,26 @@ export const PRISON_MODELS = {
     lamp.userData.part = 'light';
     cyl(lamp, 0.07, 0.16, P.steel, 0, 0, 0.06, 'z', 14);
     cyl(lamp, 0.06, 0.005, P.glow, 0, 0, 0.145, 'z', 14).material = mat(P.glow, true);
-    const beam = new THREE.Mesh(geo('beam', () => new THREE.ConeGeometry(0.22, 1.6, 20, 1, true)), beamMat);
-    beam.rotation.x = -Math.PI / 2 - 0.35; beam.position.set(0, -0.27, 0.9);
-    lamp.add(beam);
-    const dark = s.data?.dark ?? 0;
-    lamp.rotation.y = [-1.9, -2.3, -2.7][(dark + 1) % 3]; // (it sweeps the wall top, never the one dark stretch)
-    tapAll(lamp, () => { fx.sound('hum'); fx.tween(lamp.rotation, 'y', lamp.rotation.y - 0.5, 1200); });
+    // (the light: a beam from the lamp to the wall's top, and the bright patch it makes there)
+    const from = new THREE.Vector3(1.15, 1.38, -0.7), to = new THREE.Vector3(0, 0.76, -0.3), dir = new THREE.Vector3(), up = new THREE.Vector3(0, -1, 0);
+    const beam = new THREE.Mesh(geo('wallbeam', () => new THREE.ConeGeometry(0.2, 1, 20, 1, true)), beamMat);
+    const patch = new THREE.Mesh(geo('wallpatch', () => new THREE.PlaneGeometry(0.5, 0.62)), patchMat);
+    const top = new THREE.Mesh(geo('walltop', () => new THREE.PlaneGeometry(0.5, 0.36).rotateX(-Math.PI / 2)), patchMat);
+    root.add(beam, patch, top);
+    const sweep = (t) => {
+      const l = searchlight(t, s.data?.dark ?? null);
+      to.x = -1.3 + l.x * 2.6;
+      beam.visible = patch.visible = top.visible = l.on;
+      dir.subVectors(to, from);
+      beam.scale.set(1, dir.length(), 1);
+      beam.position.addVectors(from, to).multiplyScalar(0.5);
+      lamp.lookAt(root.localToWorld(to.clone()));
+      beam.quaternion.setFromUnitVectors(up, dir.normalize());
+      patch.position.set(to.x, 0.4, -0.11); top.position.set(to.x, 0.765, -0.3);
+    };
+    sweep(0);
+    fx.ticks?.push(sweep);
+    tapAll(lamp, () => fx.sound('hum'));
     // the rope: knotted sheets and the hook
     const rope = group(root, -0.6, -0.65, 0.1);
     for (let i = 0; i < 5; i++) { box(rope, 0.06, 0.18, 0.03, P.cloth, 0, i * 0.2, 0, { rz: (i % 2 ? 0.08 : -0.08) }); ball(rope, 0.04, P.clothShade, 0, i * 0.2 + 0.1, 0); }

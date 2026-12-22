@@ -631,7 +631,7 @@ export function createCloseup({ sfx, models = null }) {
   tip.hidden = true;
   const tweens = [];
   const fx = {
-    trash: [], turns: [], lockAt: null,
+    trash: [], turns: [], ticks: [], lockAt: null, // (ticks: called every frame with the seconds, for a part that never rests)
     // A part moved by hand: dragged down (or up) it goes from 0 to 1 by
     // set(k); let go near the end it is done (act.done()), else it falls back.
     pulls: [],
@@ -734,6 +734,7 @@ export function createCloseup({ sfx, models = null }) {
       if (P.wait > 0) { P.wait = Math.max(0, P.wait - dt); continue; }
       if (P.k > 0) { P.k = Math.max(0, P.k - dt * 4); P.set(P.k); }
     }
+    for (const f of fx.ticks) f(now / 1000);
     idle += dt;
     const sway = idle > 2 && !near ? Math.sin((idle - 2) * 0.5) * 0.12 : 0; // (left alone, it turns a little; not while a lock is being set)
     const a = yaw + sway, d = dist * (camera.aspect < 1.2 ? 1.25 : 1);
@@ -767,7 +768,7 @@ export function createCloseup({ sfx, models = null }) {
       if (shown !== key) {
         if (root) scene.remove(root);
         for (const x of fx.trash) x.dispose();
-        fx.trash.length = 0; fx.turns.length = 0; fx.pulls.length = 0; fx.lockAt = null;
+        fx.trash.length = 0; fx.turns.length = 0; fx.ticks.length = 0; fx.pulls.length = 0; fx.lockAt = null;
         tweens.length = 0;
         root = new THREE.Group();
         liveLock = lock ? { n: lock.n, digits: lock.digits, change: lock.change } : null;

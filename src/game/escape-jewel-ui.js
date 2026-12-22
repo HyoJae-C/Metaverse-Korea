@@ -9,7 +9,7 @@
 // supabase/129_escape_jewel.sql).
 //
 // Downloaded when you walk into the gallery's second hall, with the rules.
-import { ALARM_MS, CRANKS, CRANK_STAGES, DIRS, GRID, TOP, WEIGHTS, WAVE_MS, SWAP_MS, LURE_MS, JEWEL, WIRES, crossed, guardX, has, ready, waveNow } from '../core/escape-jewel-rules.js';
+import { START, GOAL, ALARM_MS, CRANKS, CRANK_STAGES, DIRS, GRID, TOP, WEIGHTS, WAVE_MS, SWAP_MS, LURE_MS, JEWEL, WIRES, crossed, guardX, has, ready, waveNow } from '../core/escape-jewel-rules.js';
 import { cellAt, inShade, drawScroll } from '../core/escape-jewel.js';
 import { createJewelStreet } from './escape-jewel-street.js';
 import { playBusted } from './escape-jewel-busted.js';
@@ -866,7 +866,37 @@ export function createUi(api) {
     if (k === 6) return el('div', 'esc-read', s.split(' ').map((x) => LETTER[+x]).join(' '));
     if (k === 10) return el('div', 'esc-read', s);
     if (k === 5) return el('div', 'esc-read', '⚖️ ' + s);
+    const c = api.run()?.clue || {};
+    if (k === 1) return el('div', 'esc-read', '⌨️ light off → 🐯 ➡ 🚪');
+    if (k === 3) return el('div', 'esc-read', '🐯 👔 · ⌨️ lift call 1 → 🐯 💳 → ⌨️ lift go 2');
+    if (k === 7) {
+      const way = winchWay(c);
+      return way ? el('div', 'esc-read', '🪝 ' + way) : el('p', 'esc-story', '🔦 ' + T('ui.winch'));
+    }
+    if (k === 8 && c.wave) { // (the dials for this wave and the next)
+      const at = (ms) => waveNow({ wave: c.wave.list }, { t7: c.wave.t7 }, api.now() + ms);
+      const show = ([x, y]) => `↕ ${x} · ↔ ${y}`;
+      return el('div', 'esc-read', `${show(at(0))} → ${show(at(WAVE_MS))}`);
+    }
+    if (k === 9) return el('div', 'esc-read', `⌨️ call ${c.phone || '☎️'} → 🟢 → 💎 ${T('ui.grab')} → 👝 → 📜 ${T('ui.hang')}`);
+    if (k === 11) return el('p', 'esc-story', '🟡 ' + T('ui.runOut'));
     return el('p', 'esc-story', T('hint.how.' + k));
+  }
+  // The shortest way for the rope from where it hangs to the case, past the low beams; null while a beam's height is not known to this side.
+  function winchWay(c) {
+    const beams = c.beams || c.map;
+    if (!beams || beams.some((b) => b.h == null)) return null;
+    const STEPS = [['⬅', -1, 0, 0], ['➡', 1, 0, 0], ['⬆', 0, -1, 0], ['⬇', 0, 1, 0], ['⤓', 0, 0, -1], ['⤒', 0, 0, 1]];
+    const from = c.w || START, seen = new Set([[from.x, from.z, from.h].join()]), todo = [{ ...from, way: [] }];
+    for (const p of todo) {
+      if (p.x === GOAL.x && p.z === GOAL.z && p.h === GOAL.h) return p.way.join(' ');
+      for (const [icon, dx, dz, dh] of STEPS) {
+        const x = p.x + dx, z = p.z + dz, h = p.h + dh, key = [x, z, h].join();
+        if (x < 0 || x >= GRID || z < 0 || z >= GRID || h < 0 || h > TOP || seen.has(key) || crossed(beams, x, z, h)) continue;
+        seen.add(key); todo.push({ x, z, h, way: [...p.way, icon] });
+      }
+    }
+    return null;
   }
   const HINT_PROPS = [['roster', 'book', 'locker'], ['pillar', 'plan'], ['wirebox', 'rack', 'terminal'], ['lift', 'terminal'], ['rail', 'plan', 'curdoor'], ['poster', 'book', 'scale'], ['rail', 'plan', 'breakers'], ['hook', 'closet', 'winch'], ['scope'], ['monitors', 'terminal'], ['shutter', 'book'], ['shutter']];
   // The heist's own music (Yozi 2026-12-12: like a spy film): five beats in

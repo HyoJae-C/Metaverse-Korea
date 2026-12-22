@@ -226,7 +226,9 @@ export function createUi(api) {
     if (cell === lastCell) return;
     lastCell = cell;
     if (cell < 0 || !(c.waltz || []).includes(cell)) return;
-    stepping = stepping.then(() => api.act('step', { cell })).then((d) => {
+    // (stepping back onto the first tile starts over: that tile counts as the first step again, not as a miss that leaves me standing on it)
+    const go = () => api.act('step', { cell }), first = cell === c.waltz[0];
+    stepping = stepping.then(go).then((d) => (d.missed && first ? go() : d)).then((d) => {
       if (d.missed) { sfx('bump'); api.toast('👣 ' + T('ui.missed')); }
       else if (d.extra?.st && !d.right) { sfx('tap'); api.toast('👣 ' + d.extra.st + ' / ' + STEPS); }
     }, () => {});
@@ -344,7 +346,7 @@ export function createUi(api) {
       if (k === 9) return div('mq-big', T('sign.' + a));
       if (k === 10) return div('mq-big', '📇 ' + (a + 1));
       if (k === 11) { const now = looksAt(clue().looks || [], clue().swaps || [], minute()); return div('mq-big', look(now[a])); }
-      return el('div', 'esc-read', T('ui.justDo'));
+      return el('div', 'esc-read', T('ui.do.' + k)); // (4, 7: nothing to know, only what goes where)
     },
   };
 }

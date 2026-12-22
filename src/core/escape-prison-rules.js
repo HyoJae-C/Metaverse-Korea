@@ -57,6 +57,16 @@ export const TILE_ROW = 2, TILE_N = 5; // the cracked row of the 5 × 5 floor, t
 export const DIGS = 4;
 export const ROUND = 4, IN_HALL = 2; // the guard's round, in minutes of the corridor's clock: the first two in the corridor
 export const STRETCHES = 3;
+// The searchlight on the wall at `t` seconds: { x: 0 (left end) to 1 (right
+// end), on }. It runs over one lit stretch, goes out, and comes on over the
+// next, never over `dark` (none yet: all three).
+export const SWEEP_S = 3, SWEEP_GAP_S = 0.7;
+export function searchlight(t, dark = null) {
+  const lit = [0, 1, 2].filter((i) => i !== dark), turn = SWEEP_S + SWEEP_GAP_S;
+  const at = ((t % (turn * lit.length)) + turn * lit.length) % (turn * lit.length);
+  const k = Math.min(1, (at % turn) / SWEEP_S);
+  return { x: (lit[Math.floor(at / turn)] + 0.15 + k * 0.7) / STRETCHES, on: at % turn < SWEEP_S };
+}
 export const MS = { wrong: 3000, seen: 180000, roll: 180000 };
 export const DUMMY = { head: ['door', 'wall'], shoes: ['under', 'foot'], blanket: ['shoulder', 'chest'] };
 // The roll calls, by the game's clock: minutes left when the guard looks in.

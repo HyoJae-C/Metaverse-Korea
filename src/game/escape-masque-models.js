@@ -70,6 +70,13 @@ export function paintGuest(g, x, y, w, h, guest, n, crossed) {
   if (crossed) { g.strokeStyle = '#c0392b'; g.lineWidth = w * 0.06; g.beginPath(); g.moveTo(x + 6, y + 6); g.lineTo(x + w - 6, y + h - 6); g.moveTo(x + w - 6, y + 6); g.lineTo(x + 6, y + h - 6); g.stroke(); }
 }
 
+// One champagne flute, its middle at (x, y) and `s` tall (the 🥂 emoji is two glasses: three of them read as six).
+function flute(g, x, y, s) {
+  g.strokeStyle = K.ink; g.lineWidth = s * 0.06; g.lineJoin = 'round';
+  g.beginPath(); g.moveTo(x - s * 0.13, y - s * 0.5); g.lineTo(x - s * 0.09, y); g.quadraticCurveTo(x, y + s * 0.14, x + s * 0.09, y); g.lineTo(x + s * 0.13, y - s * 0.5); g.closePath();
+  g.fillStyle = '#f3c65b'; g.fill(); g.stroke();
+  g.beginPath(); g.moveTo(x, y + s * 0.08); g.lineTo(x, y + s * 0.46); g.moveTo(x - s * 0.13, y + s * 0.48); g.lineTo(x + s * 0.13, y + s * 0.48); g.stroke();
+}
 export function masqueModels(io = {}) {
   const clue = () => ({ ...sample, ...(io.clue?.() || {}) });
   return {
@@ -197,13 +204,13 @@ export function masqueModels(io = {}) {
     },
     // The order spike on the wall: four slips stuck on it; the one at the top is today's for the balcony.
     spike(root, s, fx) {
-      box(root, 0.9, 1.2, 0.06, K.woodDark, 0, 0, 0); cyl(root, 0.012, 0.6, K.chrome, 0, 0.0, 0.2, 'z', 8);
+      box(root, 0.9, 1.2, 0.06, K.woodDark, 0, 0, 0); cyl(root, 0.012, 0.24, K.chrome, 0, 0.0, 0.1, 'z', 8); // (short: a long one hid a glass)
       cyl(root, 0.1, 0.04, K.iron, 0, 0.0, 0.05, 'z', 16);
       const served = clue().served;
       [0, 1, 2, 3].forEach((i) => {
         const slip = sign(fx, root, 0.5, 0.6, (g, w, h) => {
           g.fillStyle = i === 3 ? '#fffdf4' : '#efe8d6'; g.fillRect(0, 0, w, h); g.fillStyle = '#8a8070'; for (let k = 0; k < 6; k++) g.fillRect(w * 0.1, h * (0.2 + k * 0.12), w * 0.8, 1.5);
-          if (i === 3) { g.fillStyle = K.ink; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 ${h * 0.11}px ${SERIF}`; g.fillText('BALCONY', w / 2, h * 0.12); g.font = `${h * 0.16}px ${FONT}`; g.fillText('🥂'.repeat(served), w / 2, h * 0.4); g.fillText('🍽️', w / 2, h * 0.68); }
+          if (i === 3) { g.fillStyle = K.ink; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 ${h * 0.11}px ${SERIF}`; g.fillText('BALCONY', w / 2, h * 0.12); for (let k = 0; k < served; k++) flute(g, w / 2 + (k - (served - 1) / 2) * w * 0.15, h * 0.62, h * 0.26); g.font = `${h * 0.14}px ${FONT}`; g.fillText('🍽️', w / 2, h * 0.88); }
         }, (i - 1.5) * 0.02, 0.05 - i * 0.04, 0.07 + i * 0.03);
         slip.rotation.z = (i - 1.5) * 0.12;
         slip.userData.tap = () => { fx.sound('tock'); fx.tween(slip.rotation, 'z', slip.rotation.z + 0.2, 160, true); };

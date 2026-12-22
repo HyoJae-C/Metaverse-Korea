@@ -18,7 +18,7 @@ export default {
   "escape.gangnam.hint.how.0": "Count what is in each small painting. Enter the counts in the order of the sticky notes' colours on the desk.",
   "escape.gangnam.hint.how.1": "Of the two crates, tomorrow's is the one with the catalog's ★ lot number. Set its temperature and the care card's humidity on the two dials by the vault door, then press both.",
   "escape.gangnam.hint.how.2": "Each strip's torn edge has a line of ink that goes on in the next one. White edges are the page's margins: they go at the two ends.",
-  "escape.gangnam.hint.how.3": "Turn the gold mirrors so the lamp's light passes the red glass and reaches the sensor. In a team, the light only shows on the screen in the lab: one watches, one turns.",
+  "escape.gangnam.hint.how.3": "Turn the gold mirrors so the lamp's light passes the red glass and reaches the sensor.",
   "escape.gangnam.hint.how.4": "The photo under the magnifier is the painting before the damage, but mirrored. Find each blank square's colour there, then its number on the colour chart. Blanks in the order 1 to 4. Enter the four numbers on the steel cabinet's lock.",
   "escape.gangnam.hint.how.5": "The CCTV caught someone in the vault: one still shows the time, one the lanyard colour. Only one badge on the lobby board has that lanyard and was in the gallery at that time. Block its paddle at the terminal.",
   "escape.gangnam.hint.how.6": "Three clues: the catalog photo (a detail), the crate label (the size) and the X-ray films (the painter always paints a boat, then a mountain over it). Only one painting fits all three. A wrong one costs time.",

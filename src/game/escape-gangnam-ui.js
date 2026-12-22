@@ -154,10 +154,11 @@ export function createUi(api) {
     return card(`${'🟨'.repeat(c.bars)}${'💵'.repeat(c.notes)}${'🪙'.repeat(c.coins)}` || '—', c.id);
   };
   // The mirror floor, seen from above. view: 'vault' (turn the mirrors) or 'screen' (the lab's screen: the light shows).
-  function board(r, view) {
+  // answer: the mirrors' right turns (the third hint's picture).
+  function board(r, view, answer = null) {
     const b = clue(r).board;
     if (!b) return [];
-    const turns = b.mirrors.map((m) => m.m);
+    const turns = answer || b.mirrors.map((m) => m.m);
     const lit = new Map();
     const showLight = true; // (everyone sees the light where it falls)
     if (showLight) {
@@ -181,7 +182,7 @@ export function createUi(api) {
       let c;
       if (i >= 0) {
         const m = b.mirrors[i];
-        c = el(m.fixed || view === 'screen' || has(r.done, 3) ? 'span' : 'button', m.fixed ? 'fixed' : null, m.m === '/' ? '╱' : '╲');
+        c = el(m.fixed || view === 'screen' || has(r.done, 3) ? 'span' : 'button', m.fixed ? 'fixed' : null, turns[i] === '/' ? '╱' : '╲');
         if (c.tagName === 'BUTTON') c.onclick = () => doing('turn', { i });
       } else c = el('span', b.blocks.some(([bx, by]) => bx === x && by === y) ? 'block' : null, '');
       if (b.filter[0] === x && b.filter[1] === y) c.classList.add('red');
@@ -446,7 +447,13 @@ export function createUi(api) {
       }
     },
     hintProps: (k, level) => (level >= 1 ? HINT_PROPS[k] || [] : []),
-    reveal: (k, a) => (k === 6 ? el('div', 'esc-read', SHAPE[a] || a) : null),
+    reveal: (k, a) => {
+      if (k === 6) return el('div', 'esc-read', SHAPE[a] || a);
+      if (k === 3 && clue(api.run()).board) { const d = el('div'); d.append(...board(api.run(), 'screen', String(a).split(' '))); return d; } // (in place: a bare list of turns does not say which mirror is which)
+      if (k === 7) return el('div', 'esc-read', '🖼️ → 🔦 ' + T('ui.useUv'));
+      if (k === 10) return el('div', 'esc-read', `🖼️ 📜 🔴 → 📦 ${T('ui.pack')} → 🛒 ${T('ui.push')} → 🔨 ×3`);
+      return null;
+    },
     shapes: SHAPES,
   };
 }

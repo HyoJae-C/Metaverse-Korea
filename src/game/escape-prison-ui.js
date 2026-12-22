@@ -300,7 +300,7 @@ export function createUi(api) {
       b.set({
         open: false, tile: has(n, 1), dummy: has(n, 2), dug: has(n, 3) ? 1 : (c.dug || 0) / DIGS, washer: has(n, 6), guard: has(n, 8),
         drawer: has(n, 9), manhole: has(n, 9), out: has(n, 10), hook: it.includes('grapple') || it.includes('rope'),
-        patrol: ((t / 60000) % 4) / 4, light: 0,
+        patrol: ((t / 60000) % 4) / 4, dark: c.dark ?? null,
       });
     },
     // Out: over the wall, the morning siren far behind; then the lobby for the result.
@@ -331,7 +331,7 @@ export function createUi(api) {
       if (k === 9) return div('pr-big', T('day.' + a));
       if (k === 10) return div('pr-big', a ? '➡️ ' + T('ui.right') : '⬅️ ' + T('ui.left'));
       if (k === 11) return div('pr-big', T('ui.stretch.' + a));
-      return el('div', 'esc-read', T('ui.justDo'));
+      return el('div', 'esc-read', T('ui.do.' + k)); // (0, 3, 6: nothing to know, only what goes where)
     },
   };
 }
