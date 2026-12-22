@@ -2109,4 +2109,5 @@ export const KO = {
   "santa.again2": "메리 크리스마스! 선물은 잘 쓰고 있니?",
   "santa.again3": "호호! 루돌프랑 산책은 했니?",
   "santa.again4": "착한 일 많이 하면 내년에도 올게!",
+  "santa.inShop": "방금 어느 가게에 들어갔대요.",
 };

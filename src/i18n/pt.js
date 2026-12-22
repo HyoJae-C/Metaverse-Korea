@@ -2098,4 +2098,5 @@ export const PT = {
   "santa.again2": "Feliz Natal! Está gostando do presente?",
   "santa.again3": "Ho ho! Já levou o Rudolph para passear?",
   "santa.again4": "Comporte-se e eu volto no ano que vem!",
+  "santa.inShop": "Ele acabou de entrar numa loja.",
 };

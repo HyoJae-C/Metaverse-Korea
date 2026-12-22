@@ -11,5 +11,4 @@
 @keyframes santa-pop { 0% { transform: scale(1); } 60% { transform: scale(1.35) rotate(6deg); } 100% { transform: scale(1); } }
 .daily-errand.santa-line { border-color: #f2b7b0; background: #fff6f4; gap: 4px; }
 .daily-errand.santa-line .fine { margin: 0; font-weight: 400; font-size: 13px; }
-.daily-errand.santa-line .primary { margin-top: 6px; }
 .santa-card button:not(.primary) { padding: 10px 12px; border: 2px solid #f2b7b0; border-radius: 14px; background: #fff; color: #b8322a; font: inherit; font-weight: 700; font-size: 15px; cursor: pointer; }

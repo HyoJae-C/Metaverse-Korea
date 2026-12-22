@@ -32,6 +32,29 @@ export const SANTA_PET = 'pet-rudolph';
 export const SANTA_UMBRELLA = 'xmas';
 export const SANTA_ONCE = 'santa:2026'; // (its fixed op id: onceId(SANTA_ONCE), on the server's list)
 
+// Now and then he pops into a shop by his way (Yozi 2026-12-23 "가게도
+// 들어갔다가"): every CYCLE_MS he walks WALK_MS, then spends the rest in the
+// nearest shop to where he stopped (core: santaWhen; which shop: the game,
+// from the doors it has), then comes out there and walks on.
+export const WALK_MS = 4 * 60e3, CYCLE_MS = 6 * 60e3;
+export const SHOP_NEAR = 18; // m from where he stops to a shop's door
+// The time he has walked in this place (the clock stops while he is in a
+// shop), and whether he is in one now: { walked, inShop, visit (its number) }.
+export function santaWhen(now, from) {
+  const e = Math.max(0, now - from), k = Math.floor(e / CYCLE_MS), r = e - k * CYCLE_MS;
+  return { walked: k * WALK_MS + Math.min(r, WALK_MS), inShop: r >= WALK_MS, visit: k };
+}
+// The shop door nearest (x, z) of the doors given ([{ id, x, z }]), within
+// SHOP_NEAR, or null. Ties go to the lower id, so every player picks the same.
+export function nearestDoor(doors, x, z) {
+  let best = null;
+  for (const d of doors) {
+    const k = Math.hypot(d.x - x, d.z - z);
+    if (k <= SHOP_NEAR && (!best || k < best.k - 1e-9 || (Math.abs(k - best.k) < 1e-9 && d.id < best.d.id))) best = { d, k };
+  }
+  return best?.d || null;
+}
+
 export const santaOn = (now = Date.now(), force = false) => force || now < SANTA_END;
 // Which alley he is in now, and since when / until when.
 export function santaPlace(now = Date.now()) {
