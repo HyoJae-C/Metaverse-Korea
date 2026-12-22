@@ -305,7 +305,7 @@ export function createUi(api) {
     if (!has(D, 12)) return [];
     if (has(D, 13)) return [hint(T('ui.tableDone')), div('sd-table', ...[0, 1, 2].map((i) => sheet(i, 0)))];
     const have = [c.page1, c.page2, c.page3].filter(Boolean).length;
-    if (!c.turns) return [hint(T('ui.table')), el('div', 'sd-big', '📄'.repeat(have) + '▫️'.repeat(SHEETS - have))];
+    if (!c.turns || have < SHEETS) return [hint(T(have ? 'ui.tableSome' : 'ui.table')), el('div', 'sd-big', '📄'.repeat(have) + '▫️'.repeat(SHEETS - have))];
     const t = c.turns;
     const turn = (i) => () => { const n = [...t]; n[i] = (n[i] + 1) % 4; sfx('tap'); move('sheets', { turns: n }); };
     return [hint(T('ui.sheets')), div('sd-table', ...[0, 1, 2].map((i) => sheet(i, t[i]))), div('sd-row', ...[0, 1, 2].map((i) => sheet(i, t[i], turn(i)))),
@@ -436,6 +436,7 @@ export function createUi(api) {
     hintProps(k) {
       const at = [['photo', 'bookcase'], ['lectern', 'globe'], ['lectern', 'case0'], ['clock', 'studiodoor'], ['cabinet'], ['cross', 'desk'], ['lectern', 'tree', 'stream'], ['hutshelf', 'shelves'], ['showcase', 'typewriter'],
         ['rock', 'cairn', 'tank', 'boat'], ['mini'], ['cabinet', 'stairs', 'stand'], ['case2', 'crate'], ['lighttable'], ['safe', 'manuscript']];
+      if (k === 13 && !clue().page2) return ['postbox', 'lighttable']; // (a page still waits in the album's postbox)
       return at[k] || [];
     },
     reveal(k, a) {

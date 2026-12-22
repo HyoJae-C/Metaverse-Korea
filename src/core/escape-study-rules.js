@@ -141,7 +141,8 @@ export function cluesFor(p, done, me, n, { extra = {} } = {}) {
   if (has(done, 11)) out.page3 = true;
   // The crate comes once the first four are done.
   if ((done & NEED[12]) === NEED[12]) out.gap = p.crate;
-  if ((done & NEED[13]) === NEED[13] && has(done, 12)) out.turns = ex.turns || p.turns;
+  // (the pages can be turned once all three are in hand: the second waits in the postbox)
+  if ((done & NEED[13]) === NEED[13] && has(done, 12) && ex.page2) out.turns = ex.turns || p.turns;
   if (has(done, 13)) out.drawing = true;
   return out;
 }
