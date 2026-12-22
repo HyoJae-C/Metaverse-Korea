@@ -109,6 +109,8 @@ jobs:
           name: e2e-screenshot-${{ matrix.group }}
           path: e2e-multiplayer.png
           if-no-files-found: ignore
+          # Only read while a PR is being checked; the default keeps them 90 days.
+          retention-days: 7
 
   escape:
     needs: scope
