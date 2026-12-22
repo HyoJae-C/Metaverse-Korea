@@ -1,6 +1,6 @@
 // The weekly ranking board (🏆, with the notice boards) and the 🏅 titles
 // window that opens when you tap your own name tag (game/weekly-titles.js loads this on first use).
-import { TITLE_IDS, MEDALS, weekEnd } from '../core/titles.js';
+import { TITLE_IDS, MEDALS, weekEnd, FOREVER } from '../core/titles.js';
 import { styleNameTag } from '../core/emblems.js';
 import { L, fmt } from './pocha-ui.js';
 import { t } from '../core/i18n.js';
@@ -65,6 +65,8 @@ const T = {
   tabHow: { en: 'Titles you earned last week go over your name tag for this week. One at a time.', ko: '지난주에 얻은 칭호를 이번 주 일주일 동안 이름표 위에 달 수 있어요. 한 번에 하나만.', ja: '先週もらった称号を今週1週間、名札の上に付けられます。一度に1つ。', zh: '上周获得的称号本周可以戴在名牌上方，一次一个。' },
   until: { en: 'Yours until Wednesday 06:00', ko: '수요일 06:00까지', ja: '水曜06:00まで', zh: '到周三06:00' },
   notYet: { en: 'Not this week', ko: '이번 주엔 없음', ja: '今週はなし', zh: '本周没有' },
+  special: { en: '🎄 Christmas 2026', ko: '🎄 2026 크리스마스', ja: '🎄 2026年クリスマス', zh: '🎄 2026圣诞' },
+  forever: { en: 'Yours for good: you found Santa', ko: '영구 · 산타를 찾았어요', ja: 'ずっと · サンタを見つけた', zh: '永久 · 找到了圣诞老人' },
   wear: { en: 'Wear', ko: '달기', ja: '付ける', zh: '佩戴' },
   off: { en: 'Take off', ko: '빼기', ja: '外す', zh: '取下' },
   wearing: { en: 'Wearing', ko: '착용 중', ja: '着用中', zh: '佩戴中' },
@@ -242,11 +244,14 @@ export class TitlesUI {
     prev.append(tag);
     const nodes = [el('p', 'fine', tt('tabHow')), prev];
     for (const id of TITLE_IDS) {
+      const forever = FOREVER.includes(id);
+      if (forever && !mine.has(id)) continue; // (a special one shows only to those who have it)
       if (id === KINGS[0]) nodes.push(el('b', 'rank-group', tt('kings')));
       if (id === GOALS[0]) nodes.push(el('b', 'rank-group', tt('goals')));
+      if (forever) nodes.push(el('b', 'rank-group', tt('special')));
       const row = el('div', 'title-row' + (mine.has(id) ? ' have' : ''));
       const info = el('div', 'title-info');
-      info.append(el('b', '', this.titleText(id, undefined, !mine.has(id))), el('small', 'fine', mine.has(id) ? tt('until') : tt('notYet')));
+      info.append(el('b', '', this.titleText(id, undefined, !mine.has(id))), el('small', 'fine', forever ? tt('forever') : mine.has(id) ? tt('until') : tt('notYet')));
       row.append(info);
       if (mine.has(id)) {
         const on = worn === id;
