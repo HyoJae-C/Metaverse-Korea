@@ -11,7 +11,7 @@
 // the stairs: they wait on Cheonggyecheon-ro and roll in behind their part
 // of the column, then stop on Ujeongguk-ro in front of the gate.
 //
-// It is the night show once a day, at 20:10 KST (show-clock.js). Before
+// It is the night show once a day, at 19:10 KST (show-clock.js). Before
 // the start (the notice window) the column stands ready on the walkway.
 
 import { showStarts, LANTERNS } from './show-clock.js';

@@ -10,10 +10,12 @@
 // its open side (Yozi 2026-11-17, from photos of the real trail).
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { namsanFlat } from '../core/namsan-shape.js';
 import { graniteTexture, earthTexture, slabTexture, smallGate, PARAPET, GRANITE } from './city-wall-parts.js';
 
 const HIDE = 700; // m: past this from the wall, it is not drawn
 const STEP = 2; // m: the wall follows the ground in pieces this long
+const FOOT = 2.5; // m: the wall's stone goes this far below its low side's ground (the slope's mesh can sit up to ~2.3 m under the true ground between its corners: Yozi 2026-12-05, the sky showed under the wall)
 export const TRAIL_LOOK = {
   steep: 0.14, // the trail's climb (8°) from which it is stone steps
   rise: 0.16, // m: a step's height
@@ -56,7 +58,7 @@ export function buildNamsanWall({ scene, l, y, roads = [], buildings = [] }) {
           const at = (s) => {
             const x = ax + ux * s, z = az + uz * s;
             const g = y(x, z), lo = Math.min(y(x + nx, z + nz), y(x - nx, z - nz), g);
-            return { x, z, y0: lo - 0.6, y1: g + top };
+            return { x, z, y0: lo - FOOT, y1: g + top };
           };
           const A = at(s0), B = at(s1);
           const L = [A.x + nx, A.z + nz], Lb = [B.x + nx, B.z + nz], Rg = [A.x - nx, A.z - nz], Rb = [B.x - nx, B.z - nz];
@@ -78,7 +80,7 @@ export function buildNamsanWall({ scene, l, y, roads = [], buildings = [] }) {
       for (const [k, o] of [[0, 1], [p.length - 1, p.length - 2]]) {
         const [x0, z0] = p[k], [x1, z1] = p[o], len = Math.hypot(x0 - x1, z0 - z1) || 1;
         const ux = (x0 - x1) / len, uz = (z0 - z1) / len, nx = uz * T / 2, nz = -ux * T / 2, ex = x0 + ux * 0.2, ez = z0 + uz * 0.2;
-        const g = y(ex, ez), y0 = Math.min(g, y(ex + nx, ez + nz), y(ex - nx, ez - nz)) - 0.6, y1 = g + top;
+        const g = y(ex, ez), y0 = Math.min(g, y(ex + nx, ez + nz), y(ex - nx, ez - nz)) - FOOT, y1 = g + top;
         quad([ex - nx, y0, ez - nz], [ex + nx, y0, ez + nz], [ex + nx, y1, ez + nz], [ex - nx, y1, ez - nz], 0, T * U, y0 * V, y1 * V);
       }
     }
@@ -157,6 +159,7 @@ function wallTrail({ l, y, lines }) {
   const lamps = [], shrubs = [];
   let seed = 31;
   const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const onPlaza = (x, z, m = 0.3) => { const dx = x - l.x - (l.px || 0), dz = z - l.z - (l.pz || 0); return Math.hypot(dx, dz) < namsanFlat(l, Math.atan2(dz, dx)) - m; };
   const allRuns = [...l.wtrail, ...(l.trail?.length > 1 ? [l.trail] : [])].map((r) => r.map(([x, z]) => [l.x + x, l.z + z]));
   const otherD = (x, z, me) => { let b = Infinity; for (const p of allRuns) if (p !== me) for (let i = 1; i < p.length; i++) b = Math.min(b, segD(x, z, p[i - 1], p[i])); return b; };
   for (const [ri, src] of allRuns.entries()) { // (and the trail up from Sowol-ro, which shares its way east of the plaza)
@@ -187,9 +190,14 @@ function wallTrail({ l, y, lines }) {
     const steep = grade.map((v) => v > T.steep);
     for (let i = 1; i < steep.length - 1; i++) if (!steep[i] && steep[i - 1] && steep[i + 1]) steep[i] = true;
     const side = (i, o, up) => [pts[i][0] + nrm[i][0] * o, gy[i] + up, pts[i][1] + nrm[i][1] * o];
+    // On the summit plaza its paving is the way: nothing drawn there (the
+    // trails' last metre or so used to lie on it, a step and a curb poking
+    // out of the paving: Yozi 2026-12-04).
+    const plaza = pts.map(([x, z]) => onPlaza(x, z));
     // The path: earth where gentle; steps where steep.
     let i = 0;
     while (i < pts.length - 1) {
+      if (plaza[i]) { i++; continue; }
       if (summit && otherD(pts[i][0], pts[i][1], src) < h + 1) { i++; continue; }
       if (!steep[i]) {
         const a = side(i, h, 0.1), b = side(i, -h, 0.1), c = side(i + 1, -h, 0.1), d = side(i + 1, h, 0.1);
@@ -200,7 +208,7 @@ function wallTrail({ l, y, lines }) {
       }
       // A flight: from i while steep; a step each `rise` of the ground.
       let j = i;
-      while (j < pts.length - 1 && steep[j]) j++;
+      while (j < pts.length - 1 && steep[j] && !plaza[j]) j++;
       const steps = [];
       for (let k = i; k < j;) {
         let m = k + 1;
@@ -229,6 +237,7 @@ function wallTrail({ l, y, lines }) {
     for (const sg of [1, -1]) for (let q0 = 0; q0 < pts.length - 1; q0 += 2) { // (every metre)
       const q = q0, q1 = Math.min(q0 + 2, pts.length - 1);
       if (s[q] < 1.5 || s.at(-1) - s[q + 1] < 1.5) continue; // (not where it meets another way)
+      if (plaza[q] || plaza[q1]) continue;
       { // (not where another way, or this one's own other leg on a zigzag, is on it)
         const cx = pts[q][0] + nrm[q][0] * sg * (h + cw / 2), cz = pts[q][1] + nrm[q][1] * sg * (h + cw / 2);
         if (otherD(cx, cz, src) < h + 0.8) continue;
@@ -246,6 +255,7 @@ function wallTrail({ l, y, lines }) {
     // triangles are sunk a little here: core/landmarks.js).
     for (const sg of [1, -1]) for (let q = 0; q < pts.length - 1; q += 2) {
       const o0 = sg * (h + cw), o1 = sg * (h + cw + 3), q1 = Math.min(q + 2, pts.length - 1);
+      if (plaza[q] || plaza[q1]) continue;
       quad(verge, side(q, o0, 0.05), side(q1, o0, 0.05), side(q1, o1, -0.45), side(q, o1, -0.45));
     }
     // The open side (away from the wall): lamps and shrubs.
@@ -254,8 +264,9 @@ function wallTrail({ l, y, lines }) {
       const [x, z] = pts[q], o = h + 0.6;
       const open = wallD(x + nrm[q][0] * o, z + nrm[q][1] * o) > wallD(x - nrm[q][0] * o, z - nrm[q][1] * o) ? 1 : -1;
       const at = (d) => { const px = x + nrm[q][0] * d * open, pz = z + nrm[q][1] * d * open; return [px, y(px, pz), pz]; };
-      if (s[q] >= next) { lamps.push(at(h + cw + 0.35)); next += T.lamp; }
-      if (q % 7 === 3 && rnd() < 0.6) shrubs.push([...at(h + cw + 1.6 + rnd() * 3), 0.7 + rnd() * 0.6]);
+      if (plaza[q]) continue;
+      if (s[q] >= next) { const p = at(h + cw + 0.35); if (!onPlaza(p[0], p[2], -1)) lamps.push(p); next += T.lamp; }
+      if (q % 7 === 3 && rnd() < 0.6) { const p = at(h + cw + 1.6 + rnd() * 3), k = 0.7 + rnd() * 0.6; if (!onPlaza(p[0], p[2], -1.5)) shrubs.push([...p, k]); }
     }
   }
   const mesh = (o, mat, uv) => {

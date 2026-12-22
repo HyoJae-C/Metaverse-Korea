@@ -8,6 +8,7 @@
 import { t } from '../core/i18n.js';
 import { CROPS, bedState, cropById, cropDays, timeLeft } from '../core/farm.js';
 import { LocalFarm, SupabaseFarm } from '../core/farm-till.js';
+import './panels.css'; // (its styles: they load with it, not with the start screen)
 
 const el = (tag, cls = '', text = '') => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
 const time = (ms) => { const { d, h, m } = timeLeft(ms); return d ? t(h ? 'farm.dh' : 'farm.d', { d, h }) : h ? t(m ? 'farm.hm' : 'farm.h', { h, m }) : t('farm.m', { m: Math.max(1, m) }); };

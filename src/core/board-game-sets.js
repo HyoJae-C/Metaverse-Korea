@@ -68,5 +68,3 @@ export const BOARD_SETS = [
   },
 }));
 export const BOARD_SET_IDS = BOARD_SETS.map((s) => [s.id, s.emoji, s.name]);
-// Which game a furniture piece is a set of (null: not one).
-export const boardGameOf = (id) => BOARD_SETS.find((s) => s.id === id)?.game ?? null;

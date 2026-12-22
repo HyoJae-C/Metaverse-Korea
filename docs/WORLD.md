@@ -1208,14 +1208,32 @@ each course's stops; the last stamp of a course pays its reward once
 
 ## Seokchon Lake's north shore (Songpa)
 
-HANEUL (하늘), a fictional brand, has a department store (north of the west
-lake) and a mall (north of the east lake) between Olympic-ro and the lakes,
-where the real shopping complex by Jamsil Station stands. Another Tower
-(어나더타워, fictional) stands at the real 555 m tower's place just south-east
-of Jamsil Station, at half height (278 m to the tip, 35 m across: the real shape at that height, a map exception Yozi chose). Their footprints are `custom` buildings in `districts/songpa.json`
-drawn by `core/haneul.js` (landmarks `haneulstore`, `haneultower`); the shops
-are `haneul-dept` and `haneul-mall` in stores.json, and meeting zone F-2
-(Seokchon Lakeside) keeps two passers-by on the shore.
+Jamsil is built by `scripts/build-jamsil.mjs` from OpenStreetMap outlines
+(`scripts/data/jamsil-osm.json`) at 1/4, drawn by `core/haneul.js`. HANEUL
+(하늘) is a fictional brand; no real brand is named.
+
+- **Modu Tower** (모두타워, fictional) stands at the real 555 m tower's place
+  just south-east of Jamsil Station, at half height (278 m to the tip, 35 m
+  across: a map exception Yozi chose). It is a rounded square that narrows in
+  one curve, with a seam up its north and south faces and a top split in two
+  (landmark `haneultower`). Modu Sky's door is on its south-east face.
+- **HANEUL MALL** stands north-east of the tower on the real mall's outline
+  (15 m high), with a long white curved roof. The tower's podium is a crescent
+  round its west and north sides (`approx`: the tower is wider than the real
+  podium at 1/4). World Park, the lawn between the mall and Jamsil-ro, is the
+  area `world-park`.
+- **The HANEUL complex** west of Songpa-daero is the real outline of the
+  department store, hotel (32 m) and glass-domed hall, one `custom` building;
+  the store's door is on Olympic-ro and the Songpa Information Center's on
+  Songpa-daero. Corners that would stand on the game's wider streets are
+  pushed back to the kerb (up to 4.6 m).
+- Jamsil-ro runs on east of Songpa-daero between the tower and the east lake
+  to Ogeum-ro, which goes up to Olympic-ro. Modu Land Bridge starts on
+  Jamsil-ro (it once ran through the complex's place to Olympic-ro).
+- Only the offices and hotels along Olympic-ro by the station are built (10,
+  real outlines and heights at 1/4): Yozi wanted no rows of apartments.
+
+Meeting zone F-2 (Seokchon Lakeside) keeps two passers-by on the shore.
 
 Songpa's streets and river are the real ones at 1/4 (OpenStreetMap,
 `/mnt/project-files/osm/songpa-seokchon.json` at the time): the Han's south
@@ -1228,16 +1246,14 @@ Land keep their game size (the island is about four times the real Magic
 Island, on purpose, for the rides) and were moved as one piece (+50, -45) so
 the channel between the lakes lies on the real Songpa-daero; the real lake is
 smaller and narrower. Seoul Another Dome stands by Olympic-ro near the real
-baseball stadium, the HANEUL department store south of Olympic-ro where the
-real one is, the mall east of the east lake.
+baseball stadium.
 
 The lakes themselves are at the real 1/4: both lakes and the west-lake island
 were traced from the real map around the lake's centre (on Songpa-daero
 between the lakes, about 146 m south of Jamsil Station at 1/4) and shrunk to
 1/4, about 13,150 m² of water against the real 217,850 m² / 16 = 13,616
 (`tests/themepark.test.mjs` checks it stays within 5%). Songpa-daero bends
-through the gap between the lakes (about 35 m wide), the mall stands west of
-the east lake's north tip, and the land the old, larger lakes took is
+through the gap between the lakes (about 35 m wide), and the land the old, larger lakes took is
 lakeside park. Two spits of land that cut into the water (the south shore's
 west end, and the west lake's east side by Songpa-daero) are lake now.
 
@@ -1251,7 +1267,7 @@ facing the water.
 ### Another Land on the island
 
 The island is Another Land itself, open to the street: no gate, you walk over
-Another Land Bridge (south from Olympic-ro) onto it. It is the store
+Another Land Bridge (south from Jamsil-ro) onto it. It is the store
 `another-land-island` with `"open"` like the Han River parks (main.js
 `openParks`), but its edge is its own shore: `open.lawn` (walk onto it and
 you're in) and the slightly wider `open.out` (walk past it and you're back on

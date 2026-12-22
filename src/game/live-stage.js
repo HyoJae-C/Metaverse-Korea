@@ -11,7 +11,8 @@ import { LIVE_PREFIX } from '../core/live-rules.js';
 export const LIVE_CAFE_CLOSED = true;
 export const LIVE_CAFE_ID = 'open-mic-live-cafe';
 // A store, or a store id (a saved errand's target).
-export const placeClosed = (s) => LIVE_CAFE_CLOSED && (typeof s === 'string' ? s === LIVE_CAFE_ID : s?.workshop === 'livecafe');
+// (and a pop-up after its last day: stores.json "until", e.g. Seongsu's Christmas home pop-up)
+export const placeClosed = (s) => (LIVE_CAFE_CLOSED && (typeof s === 'string' ? s === LIVE_CAFE_ID : s?.workshop === 'livecafe')) || (!!s?.until && Date.now() >= Date.parse(s.until));
 
 export function createLiveStage(game) {
   let voice = null;

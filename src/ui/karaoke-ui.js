@@ -2,10 +2,12 @@
 // pad as each note reaches the line. The song is the game's own generated
 // music (core/music.js), so the notes line up with the audio clock.
 import { Music } from '../core/music.js';
+import { xpPlay } from '../core/xp-play.js';
 import { trackById } from '../data/tracks.js';
 import { Medals, medalFor, medalIcon } from '../core/grill-game.js';
 import { KARAOKE_GAME, SONGS, LEAD_BEATS, NOTE_BEATS, chartFor, judge, karaokeScore } from '../core/karaoke-game.js';
 import { L, fmt } from './pocha-ui.js';
+import './panels.css'; // (its styles: they load with it, not with the start screen)
 
 const T = {
   title: { en: 'Noraebang', ko: '코인 노래방', ja: 'カラオケ', zh: 'KTV' },
@@ -190,6 +192,7 @@ export class KaraokeUI {
     actions.append(again);
     this._boardEl = this._renderBoard();
     this.root.append(res, this._boardEl, actions);
+    xpPlay('karaoke');
     this.onMedal?.(medal, coins);
   }
 }

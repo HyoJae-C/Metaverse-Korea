@@ -494,7 +494,6 @@ export const SWIM_TIME = { value: 0 };
 
 // More kinds (core/tank-species.js, the fishing catalogue) join here.
 export function addSpecies(more) { Object.assign(SPECIES, more); }
-export const hasSpecies = (name) => !!SPECIES[name];
 
 const built = new Map();
 // The geometry and material for one species (built once, shared).

@@ -6,6 +6,7 @@ import { t, getLanguage, localName } from '../core/i18n.js';
 import { ROD_SKINS, rodSkin } from '../core/rod-skins.js';
 import { FISH, AVAILABLE_FISH, rollCatch, tapsFor, escapeChance, biteWait, BITE_WINDOW, REEL_SECONDS, BAG_MAX, isRare, drainFor, feelOf, fightsBack, MYSTERY_CHANCE, MYSTERY_LINES, parkLegend, TIER_NAMES, AUTO_SECONDS, rollAutoCatch, AUTO_FISH, TRASH_CHANCE, LUCKY_BOOST, DOUBLE_BOOST, DOUBLE_EVERY, DOUBLE_MINUTES, chanceAt, baitedChance } from '../core/fishing.js';
 import { el, pct, text, pctOf, fishName, holdText, biteLine, fishStampIcon, fishBook, stampPop } from './fishing-ui.js';
+import './panels.css'; // (its styles: they load with it, not with the start screen)
 
 export class FishingUI {
   // bag: FishBag; onRod(on): show or hide the rod; onCatch(fish): after a catch.
@@ -473,6 +474,6 @@ export class FishBookUI {
     const x = el('button', 'sheet-x', '✕');
     x.setAttribute('aria-label', t('order.close'));
     x.onclick = () => this.close();
-    this.root.replaceChildren(x, el('h3', null, '📖 ' + t('fish.book')), fishBook(this.dex));
+    this.root.replaceChildren(x, fishBook(this.dex)); // (the book has its own title)
   }
 }

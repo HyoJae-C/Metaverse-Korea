@@ -5,9 +5,9 @@
 // needed.
 import { localName, getLanguage, t } from '../core/i18n.js';
 import {
-  GATE_X, TRACKS as METRO_TRACKS, DOOR_Z, STOP_SECONDS, FARE, lineAhead, stopsBetween,
+  GATE_X, TRACKS as METRO_TRACKS, DOOR_Z, STOP_SECONDS, FARE, HEADWAY, lineAhead, stopsBetween,
   streetStairs, hallStairsAt, outsideOf, ENTER_AT, HALL_EXIT_AT, stationAt, createReentry, stationName as withStationSuffix,
-  drawRouteMap, routeLayout, routeStationAt,
+  drawRouteMap, routeLayout, routeStationAt, villainFor,
 } from '../core/subway.js';
 import { stationMatches } from '../core/station-search.js';
 import { L, fmt } from '../ui/pocha-ui.js';
@@ -133,8 +133,15 @@ export function createSubway(stations, game) {
   };
   let metro = null; // { from, t, dir, leaveAt, dest, arriveAt, chimed }
   const CHIME_LEAD = 2; // seconds before arrival
+  // Now and then a train has one more stop, in no timetable: its sign blinks
+  // 00:17 and "？？？" is last in the list. It is the way into Seoul Station's
+  // escape room (game/last-train-entry.js). The same train for everyone in
+  // the car (by the timetable's cycle, as the noisy passenger is).
+  const GHOST = -1, GHOST_EVERY = 10, GHOST_STOPS = 3;
+  let forcedGhost; // (?debug tests: true or false; undefined: the timetable's)
+  const ghostTrain = (from, t, cycle) => !!game.ghostStopOk?.() && (forcedGhost ?? ((cycle * 31 + from * 7 + t) % GHOST_EVERY === 0));
   const stationIndex = () => stationStores.indexOf(game.interior?.store);
-  const stationName = (k) => localName(stationStores[k].name, getLanguage());
+  const stationName = (k) => (k === GHOST ? '00:17' : localName(stationStores[k].name, getLanguage()));
   function boardTrain(t, left) {
     const from = stationIndex();
     if (from < 0 || stationStores.length < 2) return;
@@ -144,19 +151,52 @@ export function createSubway(stations, game) {
     $('train-search').value = '';
     metro = { from, t, dir, leaveAt: Date.now() + left * 1000, dest: null, arriveAt: 0 };
     const front = exitFront(from, 0);
-    game.enterStore({ ...front, store: TRAIN_STORE });
+    // Everyone who boards this train (same station, same track, same stop
+    // with the doors open) rides in the same car and sees each other
+    // (Yozi 2026-12-01: "see my friend in the train"). The timetable runs on
+    // the clock, so the train's number is the same on every device. Nobody
+    // else in the hall: nobody can be on this train, so stay off the server.
+    const company = (game.others?.players?.size || 0) > 0;
+    const cycle = trainCycle(t, Date.now());
+    metro.ghost = ghostTrain(from, t, cycle);
+    const store = company ? { ...TRAIN_STORE, netRoom: `subway-train-${from}-${t}-${cycle}` } : TRAIN_STORE;
+    game.enterStore({ ...front, store });
     game.interior.front = front; // the map shows you at the station you left
-    game.goSolo(game.interior.scene); // a short ride: just you in the car
-    game.moveMeTo(game.interior.scene, 0, 0, dir > 0 ? Math.PI / 2 : -Math.PI / 2);
+    if (!company) game.goSolo(game.interior.scene); // just you in the car
+    // Step in somewhere along the aisle, so two riders don't stand inside each other.
+    game.moveMeTo(game.interior.scene, (Math.random() - 0.5) * 12, (Math.random() - 0.5) * 0.8, dir > 0 ? Math.PI / 2 : -Math.PI / 2);
     flashFade();
     game.sfx.pop?.();
     renderMetro();
     showProgress(Date.now());
     $('train-panel').hidden = false;
+    // Now and then a noisy passenger rides this train (game/subway-villain.js).
+    const kind = forcedVillain !== undefined ? forcedVillain : villainFor(from, t, cycle);
+    if (kind) bringVillain(kind, metro);
+  }
+  // The noisy passenger on this ride, or null.
+  let villain = null, forcedVillain; // (forcedVillain: ?debug tests pick one, or null for none)
+  function bringVillain(kind, ride) {
+    import('./subway-villain.js').then(({ createSubwayVillain }) => {
+      if (metro !== ride || !game.interior?.train) return; // off already
+      villain = createSubwayVillain({ kind, built: game.interior, me: game.me, passengers: () => game.interior?.patronNpcs || [] });
+      game.shop.toast('😬 ' + t('villain.aboard'));
+    }, (e) => console.warn('villain', e));
+  }
+  function dropVillain() { villain?.dispose(); villain = null; }
+  /** The 🤫 button when you're next to a noisy passenger. */
+  function villainAction(p) {
+    if (!villain?.near(p)) return null;
+    return { key: 'villain-shush', label: '🤫 ' + t('villain.shush'), run: () => { if (villain.shush()) { game.me.play?.('shrug'); setTimeout(() => game.shop.toast(t('villain.quiet')), 900); } } };
   }
   // The "where do you get off?" picker: a search box, recent stations, theme
   // tabs (and the route map to tap a station on), then the stations ahead in
   // two columns (name, and how many stops).
+  // The car's room: station, track and which train of the timetable (the
+  // doors are open mid-cycle, so a second or two of clock difference between
+  // devices still gives the same number).
+  const trainCycle = (t, now) => Math.floor((now / 1000 + METRO_TRACKS[t].offset) / HEADWAY);
+  const trainRoom = (from, t, now) => `subway-train-${from}-${t}-${trainCycle(t, now)}`;
   let metroTab = 'all', metroQuery = '';
   let mapCanvas = null; // made the first time the map tab opens
   function routeMapCanvas() {
@@ -209,6 +249,17 @@ export function createSubway(stations, game) {
     stops.textContent = fmt(L(METRO_TEXT.stops), { n: stopsBetween(metro.from, k, metro.dir, stationStores.length) });
     b.append(name, stops);
     b.onclick = () => pickStop(k);
+    return b;
+  }
+  function ghostChip() {
+    const b = document.createElement('button');
+    b.className = 'train-stop ' + (metro.dest === GHOST ? 'primary' : 'chip');
+    b.id = 'train-ghost-stop';
+    const name = document.createElement('b'), stops = document.createElement('small');
+    name.textContent = '？？？';
+    stops.textContent = '00:17';
+    b.append(name, stops);
+    b.onclick = () => pickStop(GHOST);
     return b;
   }
   function renderMetro() {
@@ -264,7 +315,7 @@ export function createSubway(stations, game) {
     } else {
       const shown = searching ? ahead.filter((k) => stationMatches(stations[k].name, metroQuery))
         : metroTab === 'all' ? ahead : ahead.filter((k) => STATION_THEMES[stationId(k)]?.includes(metroTab));
-      if (shown.length) opts.replaceChildren(...shown.map(stopChip));
+      if (shown.length) opts.replaceChildren(...shown.map(stopChip), ...(metro.ghost && !searching && metroTab === 'all' ? [ghostChip()] : []));
       else {
         const none = document.createElement('p');
         none.className = 'fine train-none';
@@ -286,7 +337,8 @@ export function createSubway(stations, game) {
     if (!metro || metro.arriveAt && Date.now() > metro.arriveAt - 500) return;
     metro.dest = k;
     metro.chimed = false;
-    const stops = stopsBetween(metro.from, k, metro.dir, stationStores.length);
+    if (k === GHOST && !metro.ghost) return;
+    const stops = k === GHOST ? GHOST_STOPS : stopsBetween(metro.from, k, metro.dir, stationStores.length);
     metro.rideFrom = Math.max(Date.now(), metro.leaveAt);
     metro.arriveAt = metro.rideFrom + stops * STOP_SECONDS * 1000;
     metro.shown = null;
@@ -303,6 +355,7 @@ export function createSubway(stations, game) {
   }
   function endMetro() {
     metro = null;
+    dropVillain();
     $('train-panel').hidden = true;
     $('train-progress').hidden = true;
   }
@@ -359,9 +412,13 @@ export function createSubway(stations, game) {
       $('train-status').textContent = led;
       renderMetro();
     }
+    // (that train's sign: 00:17 for a blink, now and then)
+    const flick = !!metro.ghost && metro.dest !== GHOST && Math.floor(now / 600) % 7 === 0;
+    if (flick !== !!metro.flick) { metro.flick = flick; game.interior.train.setLed(flick ? '00:17' : metro.led); }
     if (metro.dest != null && now >= metro.arriveAt) {
-      const { dest, t } = metro;
+      const { dest, t, from } = metro;
       endMetro();
+      if (dest === GHOST) { game.onGhostStop?.(exitFront(from, 0)); return; } // (its way back is the station I left)
       rememberRecent(dest);
       arriveOnPlatform(dest, t);
       game.onArrive?.(dest); // rode to another station
@@ -397,6 +454,9 @@ export function createSubway(stations, game) {
   return {
     stationStores, GATE_TEXT, METRO_TEXT,
     get metro() { return metro; },
-    stationIndex, boardTrain, pickStop, metroGetOff, endMetro, passGate, gateFree, updateSubway,
+    get villain() { return villain; }, villainAction,
+    set forceVillain(k) { forcedVillain = k; },
+    set forceGhost(v) { forcedGhost = v; },
+    stationIndex, boardTrain, trainRoom, pickStop, metroGetOff, endMetro, passGate, gateFree, updateSubway,
   };
 }

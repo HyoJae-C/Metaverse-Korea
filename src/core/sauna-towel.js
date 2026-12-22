@@ -1,5 +1,5 @@
 // The jjimjilbang's sheep towel (양머리 수건) is the house's: you can sneak
-// out wearing it for a while, but one game day (3 h real time, core/weather.js
+// out wearing it for a while, but one game day (4 h real time, core/show-clock.js
 // cycle) after you walk out, the jjimjilbang takes it back (Yozi 2026-11-15).
 // It is a look (head: 'towel'), not a bag item, so no server receipt.
 // Saved on this device ('mk.towel', synced like other mk.* keys):
@@ -7,9 +7,11 @@
 //                  out: when you walked out wearing it (ms), null while inside.
 // Pure functions on plain looks, so they can be tested without a browser.
 
+import { CYCLE_MS } from './show-clock.js';
+
 export const TOWEL_KEY = 'mk.towel';
 export const TOWEL = 'towel';
-export const TOWEL_OUT_MS = 3 * 3600 * 1000; // one game day
+export const TOWEL_OUT_MS = CYCLE_MS; // one game day
 
 export function loadTowel(storage = globalThis.localStorage) {
   try {

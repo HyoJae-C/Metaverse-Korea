@@ -4,12 +4,16 @@
 // each other. Each side sends 'hi5:<their id>'; whoever presses second sees
 // the other's message already waiting, so both sides finish on their own.
 // The first high five with each person pays a few coins, a few times a day.
+// A day is a Korean day, the same as the server's: a player abroad whose own
+// midnight came later saw "done" with no coins and no reason (2026-12-06).
 //
 // Cooking together: finishing a dish (the grill, the ramen, a cooking class)
 // with another player close by pays a little extra, once a day for each
 // person and for up to COOK_PAID_PER_DAY people (Yozi 2026-11-22: paying
 // every dish made ~400k an hour). A class has to end with a medal. The first
 // dish together each day also gives a seasoning. Fishing has none.
+
+import { kstDay } from './bait.js';
 
 export const HI5_WINDOW = 6000; // ms
 export const HI5_COINS = 5000;
@@ -32,7 +36,7 @@ const COOK_KEY = 'mk.cookpair';
 // dish together today (the seasoning). The server takes each person once a
 // day too (reward 'cook', op id from the day and the name).
 export class CookPairs {
-  constructor(storage = globalThis.localStorage, today = () => new Date().toDateString()) {
+  constructor(storage = globalThis.localStorage, today = () => kstDay()) {
     this.storage = storage;
     this.today = today;
     let s = {};
@@ -54,7 +58,7 @@ export class CookPairs {
 }
 
 export class HighFives {
-  constructor(storage = globalThis.localStorage, today = () => new Date().toDateString(), now = () => Date.now()) {
+  constructor(storage = globalThis.localStorage, today = () => kstDay(), now = () => Date.now()) {
     this.storage = storage;
     this.today = today;
     this.now = now;
@@ -82,7 +86,8 @@ export class HighFives {
     return this._recent(this.mine, id) ? this._done(id, name) : null;
   }
 
-  // { coins }: coins only for someone new today, a few times a day. People
+  // { coins, full }: coins only for someone new today, a few times a day
+  // (full: someone new, but today's paid high fives are used up). People
   // are told apart by name too, so rejoining doesn't pay twice (and the
   // server takes each name once a day: main.js gives a fixed op id).
   _done(id, name) {
@@ -91,12 +96,14 @@ export class HighFives {
     this._roll();
     const who = name || id;
     let coins = 0;
-    if (!this.s.with.includes(who) && this.s.with.length < HI5_PAID_PER_DAY) {
+    const isNew = !this.s.with.includes(who);
+    const full = isNew && this.s.with.length >= HI5_PAID_PER_DAY;
+    if (isNew && !full) {
       this.s.with.push(who);
       coins = HI5_COINS;
       try { this.storage?.setItem(KEY, JSON.stringify(this.s)); } catch { /* storage blocked */ }
     }
-    return { coins, who, day: this.s.day };
+    return { coins, who, day: this.s.day, full };
   }
 }
 

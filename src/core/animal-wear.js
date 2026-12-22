@@ -40,6 +40,33 @@ export function makeEars(a) {
     }
     return g;
   }
+  if (a.animal === 'tiger' || a.animal === 'magpie') { // one small head on top of the band (Yozi 2026-12-12)
+    const h = new THREE.Group();
+    h.position.set(0, 0.47, 0.05);
+    const P = (key, make, c, x, y, z) => { const q = new THREE.Mesh(geo(key, make), mat(c)); q.position.set(x, y, z); h.add(q); return q; };
+    const ball = (r) => () => new THREE.SphereGeometry(r, 14, 10);
+    P('toyHead', ball(0.12), a.color, 0, 0, 0);
+    for (const sx of [-1, 1]) { // eyes
+      P('toyEye', ball(0.022), 0xffffff, sx * 0.045, 0.025, 0.103);
+      P('toyPupil', ball(0.012), 0x111114, sx * 0.045, 0.025, 0.121);
+    }
+    if (a.animal === 'tiger') {
+      for (const sx of [-1, 1]) {
+        P('tigerEar', ball(0.04), a.color, sx * 0.085, 0.095, 0).scale.z = 0.6;
+        P('tigerEarIn', ball(0.022), a.inner, sx * 0.085, 0.095, 0.016).scale.z = 0.5;
+        for (const y of [-0.01, 0.03]) P('tigerCheek', () => new THREE.BoxGeometry(0.035, 0.012, 0.03), a.stripe, sx * 0.108, y, 0.03); // cheek stripes
+      }
+      P('tigerMuzzle', ball(0.05), a.inner, 0, -0.035, 0.085).scale.set(1.25, 0.8, 0.7);
+      P('tigerNose', ball(0.014), 0x3a2a2a, 0, -0.015, 0.123);
+      for (const x of [-0.035, 0, 0.035]) P('tigerBrow', () => new THREE.BoxGeometry(0.014, 0.05, 0.03), a.stripe, x, 0.085 - Math.abs(x) * 0.35, 0.078 - Math.abs(x) * 0.35).rotation.x = -0.75; // forehead stripes
+    } else {
+      P('magpieBeak', () => new THREE.ConeGeometry(0.028, 0.09, 8).rotateX(Math.PI / 2), 0x3f3f47, 0, -0.012, 0.15);
+      P('magpieBib', ball(0.085), a.inner, 0, -0.085, 0.03).scale.set(1.1, 0.55, 1); // the white breast, just showing under the head
+      P('magpieSheen', ball(0.06), a.stripe, 0, 0.07, -0.05).scale.set(1.2, 0.6, 1.2); // blue-black on the crown
+    }
+    g.add(h);
+    return g;
+  }
   for (const sgn of [-1, 1]) {
     const e = new THREE.Group();
     if (a.animal === 'cat') {

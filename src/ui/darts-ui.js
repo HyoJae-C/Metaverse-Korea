@@ -9,7 +9,9 @@ import {
   DART_ROUNDS, DARTS_PER_ROUND, DART_SECONDS, DARTS_MAX_PLAYERS, dartsEach, throwerOf, teamOf, BOARD_ORDER, RING, dartScore, dartAim, dartLand,
   dartPack, dartUnpack, swayPack, swayUnpack, loadRecords, saveRecord, DART_COLORS,
 } from '../core/arcade.js';
+import { xpPlay } from '../core/xp-play.js';
 import { L, fmt } from './pocha-ui.js';
+import './panels.css'; // (its styles: they load with it, not with the start screen)
 
 const T = {
   title: { en: 'Darts', ko: '다트', ja: 'ダーツ', zh: '飞镖', es: 'Dardos', id: 'Dart', vi: 'Phi tiêu', fr: 'Fléchettes', pt: "Dardos", th: 'ปาเป้า', ar: 'رمي السهام' },
@@ -534,6 +536,7 @@ export class DartsUI {
     const g = this.game;
     if (!g || g.ended) return;
     Object.assign(g, { ended: true, over: true, turn: null });
+    xpPlay('darts');
     g.btn.disabled = true;
     this._hud();
     const me = g.players[g.me];

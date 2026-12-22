@@ -9,7 +9,6 @@
 //   cableCarLandmark(g, l) the line, its stations and cabins (Itaewon); you
 //                          ride it outdoors (game/namsan-cable.js)
 import * as THREE from 'three';
-import { LOCK_SHAPES } from './love-locks.js';
 
 export const CABLE = {
   // With two cabins half a cycle apart, one is at each station every
@@ -157,53 +156,6 @@ export function heartLockSpots(S = 0.11) {
     i++;
   }
   return out;
-}
-export function loveLockHeart(scene, block, TOP, at, ry = Math.PI / 2) {
-  const { x, z } = at;
-  const g = new THREE.Group();
-  g.position.set(x, TOP, z);
-  g.rotation.y = ry; // its face looks into the plaza (+x in the room)
-  scene.add(g);
-  const S = 0.11, LIFT = 0.45 + 17 * S; // the heart's tip sits on the plinth
-  const outer = heartPts(S, 72);
-  const shape = new THREE.Shape(outer);
-  shape.holes.push(new THREE.Path(heartPts(S * 0.72, 72).map((v) => v.setY(v.y + 0.25))));
-  const frame = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: 0.22, bevelEnabled: false }).translate(0, LIFT, -0.11), mat('#d6336c'));
-  g.add(frame);
-  const plinth = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.45, 0.9), mat('#b9ad98'));
-  plinth.position.y = 0.225;
-  g.add(plinth);
-  // Locks on both faces of the frame, between its two edges (heartLockSpots).
-  const spots = heartLockSpots(S);
-  const locks = new THREE.InstancedMesh(new THREE.BoxGeometry(HEART_LOCK.w, HEART_LOCK.h, HEART_LOCK.d), new THREE.MeshLambertMaterial({ color: '#ffffff' }), spots.length);
-  const cols = ['#ff5d8f', '#ffd23f', '#5dade2', '#58d68d', '#af7ac5', '#f5b041', '#ec7063', '#ffffff', '#ff8fb1'].map((c) => new THREE.Color(c));
-  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), one = new THREE.Vector3(1, 1, 1), axis = new THREE.Vector3(0, 0, 1);
-  spots.forEach((p, i) => {
-    q.setFromAxisAngle(axis, p.rot);
-    m4.compose(new THREE.Vector3(p.x, LIFT + p.y, p.z), q, one);
-    locks.setMatrixAt(i, m4);
-    locks.setColorAt(i, cols[i % cols.length]);
-  });
-  g.add(locks);
-  // A bar in front with the four kinds of lock (heart, circle, square, star).
-  const bar = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.07, 0.07), mat('#8a8f99'));
-  bar.position.set(0, 1.25, 0.7);
-  g.add(bar);
-  for (const sx of [-1.3, 1.3]) {
-    const post = new THREE.Mesh(new THREE.BoxGeometry(0.09, 1.25, 0.09), mat('#8a8f99'));
-    post.position.set(sx, 0.625, 0.7);
-    g.add(post);
-  }
-  ['#ff5d8f', '#ffd23f', '#5dade2', '#af7ac5'].forEach((c, i) => {
-    const l = makeLock(LOCK_SHAPES[i], c, 0.38);
-    l.position.set(-0.84 + i * 0.56, 1.02, 0.7);
-    g.add(l);
-  });
-  const sign = signMesh('사랑의 자물쇠', 'LOVE LOCKS · HANG ONE, READ THEM', 3.4, '#d6336c');
-  sign.position.set(0, LIFT + 12 * S + 0.75, 0.12);
-  g.add(sign);
-  block(x, z, 1.2, 3.9); // the frame and its plinth (the bar in front too)
-  block(x + 0.7, z, 0.3, 2.8);
 }
 
 // The line in world metres (the landmark at l.x, l.z): l.path is points

@@ -34,7 +34,6 @@ export const GAMES = {
   gimbap: { min: 2, max: 4, icon: '🥢', price: 30000 },
   bingo: { min: 2, max: 6, icon: '🐟', price: 30000 },
 };
-export const GAME_IDS = Object.keys(GAMES);
 export const ROULETTE = ['croc', 'pirate', 'bulldog'];
 export const FACES = ['😏', '😱', '😇', '🤫', '😂', '👀']; // the faces a player can pull (the 'e' move)
 export const TOYS = [...ROULETTE, 'tower']; // press one spot in turn until it goes off
@@ -866,7 +865,6 @@ export class Ladders {
 // Spot = layer * 3 + place (0 and 2 the sides, 1 the middle), layer 0 at the
 // bottom. Same shape as Roulette (press, pressed, last.bang, loser), so the
 // table screen treats it as one more toy.
-export const TOWER_LAYERS = 10;
 export const TOWER_RISK_STEPS = [0.01, 0.02, 0.03, 0.04]; // each block taken adds one of these, at random (Yozi 2026-11-23)
 export const TOWER_RISK_MAX = 0.6;
 

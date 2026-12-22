@@ -72,8 +72,8 @@ function draw() {
   g.beginPath();
   for (const p of map.closed || []) p.forEach(([x, z], i) => { const [sx, sy] = toScreen(x, z); g[i ? 'lineTo' : 'moveTo'](sx, sy); });
   g.fill();
-  const AREA = { plaza: '#e3dccd', sand: '#efe2c2', stone: '#e6e1d6', water: '#a9d8f0' };
-  const order = { plaza: 0, sand: 0, stone: 0, water: 2 };
+  const AREA = { paving: '#f3ecdc', plaza: '#e3dccd', sand: '#efe2c2', stone: '#e6e1d6', water: '#a9d8f0' };
+  const order = { paving: -1, plaza: 0, sand: 0, stone: 0, water: 2 };
   for (const a of [...map.areas].sort((x, y) => (order[x.k] ?? 1) - (order[y.k] ?? 1))) {
     g.fillStyle = AREA[a.k] || '#bfe3a8';
     poly(a.p); g.fill();

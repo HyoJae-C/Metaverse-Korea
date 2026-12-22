@@ -4,6 +4,7 @@
 // chibi built below from simple rounded shapes is never shown: its head and
 // body only measure where hats, glasses and bags go before they move onto
 // the model's bones.
+import { DANCE_MOVES, DANCE_EMOTE_S, DANCE_BPM, dancePoseAt } from './dance-moves.js';
 import * as THREE from 'three';
 import { makeTandem, makeCar, makeLimo, makeMoto, makeHelmet, makeZooCart } from './bikes.js';
 import { attachModel } from './model-pack.js';
@@ -16,6 +17,7 @@ import { PALETTES, PATCHES, sanitizeLook, accessory, shapeOf } from '../data/app
 import { skirtById } from '../data/skirts.js';
 import { TEE_PRINTS, drawTeePrint } from './tee-prints.js';
 import { makeEars, makePaw } from './animal-wear.js';
+import { makeXmas, makeMitten } from './xmas-wear.js';
 
 const geoCache = {};
 const geo = (key, make) => (geoCache[key] ||= make());
@@ -29,10 +31,18 @@ const qHand = new THREE.Quaternion(), qRoot = new THREE.Quaternion();
 // right (-x), just behind the shoulder line (the dog rises ~0.4 m above it).
 const FLOAT_AT = new THREE.Vector3(-0.5, 1.12, -0.05);
 const STRING_MAT = new THREE.LineBasicMaterial({ color: 0xd9d4ca });
-// The open umbrella against the left hand: dx/dy/dz from the hand to the pole's
-// foot (the hand grips the pole partway up), tilt leans the canopy over the head.
-// x/y/z: where it stands before the model has loaded.
-const UMB_AT = { dx: 0.055, dy: -0.25, dz: 0, tilt: 0.22, x: 0.4, y: 0.6, z: 0.05 };
+// The open umbrella: the pole runs from the left hand (gx/gy/gz from the hand
+// bone to the grip) nearly straight up to the canopy's middle, which leans
+// only part way (pull) from above the hand towards over the head (z forward
+// of the head bone), so the pole stays close to upright. It sits lift above
+// the bare head (never below minY); a hat part reaching higher than hide
+// above that (and the bits of the same piece starting less than tines below
+// the bare head's top) is hidden while the umbrella is open. level: how much of the pole's lean the
+// canopy takes back (1 = flat). x/y: the pole's foot before the model has loaded.
+const UMB_AT = { gx: 0, gy: 0, gz: 0, z: 0.02, lift: 0.11, hide: -0.08, tines: 0.12, minY: 1.3, level: 0.85, pull: 0.25, x: 0.3, y: 0.55 };
+const UMB_TOP0 = 0.57; // the bare head's top (hair) above the head bone, metres (most hats end below it)
+const UP = new THREE.Vector3(0, 1, 0), _uc = new THREE.Vector3(), _ud = new THREE.Vector3();
+const _uq = new THREE.Quaternion(), _uq2 = new THREE.Quaternion(), _ubox = new THREE.Box3();
 export function createCharacter(rawLook) {
   const look = sanitizeLook(rawLook);
   const o = {
@@ -148,7 +158,49 @@ export function createCharacter(rawLook) {
   let tube = null; // a swim ring (the pool)
   let phones = null; // headphones at the record café's listening bar
   const footProps = []; // waiting for the model (addFootProps)
+  let umbTop = -1; // -1: look again at what is worn on the head
+  const umbHid = []; // the parts of a hat that would stick up through the canopy
+  const showHat = () => { for (const o of umbHid.splice(0)) o.visible = true; };
+  // The pole from the raised left hand nearly straight up, the canopy a
+  // little above the bare head. A tall hat isn't let through it: the parts
+  // that would reach the canopy (a Santa hat's tip, antlers) hide under it.
+  const placeUmbrella = () => {
+    const U = globalThis.__umbAt || UMB_AT; // debug: tune live
+    rig.updateWorldMatrix(true, true);
+    const hb = model.headBone;
+    if (umbTop < 0) { // once a hat or the model changes, not every frame
+      umbTop = UMB_TOP0;
+      showHat();
+      if (hb) {
+        const top = hb.getWorldPosition(_fv).y + UMB_TOP0, cut = top + U.lift + U.hide;
+        const parts = [];
+        for (const c of headAcc.children) if (c !== mascot) c.traverseVisible((o) => { // (not a costume head)
+          if (o.isMesh) { _ubox.setFromObject(o); parts.push([o, _ubox.min.y, _ubox.max.y]); }
+        });
+        // What reaches the canopy, and with it the bits of the same piece
+        // that sit wholly up above the head (an antler's tines, the pompom).
+        const cutParents = new Set(parts.filter((p) => p[2] > cut).map((p) => p[0].parent));
+        for (const [o, lo, hi] of parts) if (hi > cut || (lo > top - U.tines && cutParents.has(o.parent))) umbHid.push(o);
+        for (const o of umbHid) o.visible = false;
+      }
+    }
+    if (hb) rig.worldToLocal(hb.getWorldPosition(_fv)); else _fv.set(0, 1, 0);
+    _uc.set(0, Math.max(U.minY, _fv.y + umbTop + U.lift), _fv.z + U.z); // over the head, following it as it leans
+    rig.worldToLocal(model.hands[0].getWorldPosition(_fv)).add(_ud.set(U.gx, U.gy, U.gz)); // the grip
+    _uc.x = _fv.x + (_uc.x - _fv.x) * U.pull; // the canopy's middle: only part way from above the hand to over the head
+    _uc.z = _fv.z + (_uc.z - _fv.z) * U.pull;
+    _ud.subVectors(_uc, _fv);
+    const len = Math.max(0.2, _ud.length());
+    _ud.divideScalar(len);
+    _uq.setFromUnitVectors(UP, _ud);
+    umbrella.quaternion.copy(_uq);
+    umbrella.position.copy(_fv); // the handle in the hand, the pole cut to reach the canopy
+    umbrella.userData.pole.scale.y = len;
+    umbrella.userData.top.position.y = len;
+    umbrella.userData.top.quaternion.copy(_uq2.identity().slerp(_uq.invert(), U.level));
+  };
   const attachHeld = () => {
+    umbTop = -1; // (a balloon crown sits on the head)
     if (!held) return;
     if (held.userData.onHead) { // (a balloon crown: worn, not held)
       held.scale.setScalar(1);
@@ -191,27 +243,33 @@ export function createCharacter(rawLook) {
   // A failed download is tried again a few times (while the character is
   // still in a scene); the chibi itself never shows.
   const RETRY = [2, 5, 10, 20, 40];
+  let modelOn;
+  const ready = new Promise((res) => { modelOn = res; }); // (game/face-portrait.js waits for it)
   const tryModel = (n = 0) => attachModel(look, { root: rig, body, headAcc, bodyAcc }).catch(() => null).then((m) => {
     if (!m) {
       if (n < RETRY.length) setTimeout(() => { if (root.parent) tryModel(n + 1); }, RETRY[n] * 1000);
       return;
     }
     model = m; blob.visible = true;
-    if (umbrella) m.setUmbrella?.(true);
+    if (umbrella) { m.setUmbrella?.(true); umbTop = -1; }
     for (const f of footProps.splice(0)) f(m);
     addGloves(look, m);
     m.setActivity(activityName); m.setMoves?.(movesFn); m.setStride?.(strideFn); attachHeld(); wearMascot();
+    modelOn();
   });
   tryModel();
   const towel = accessory('neck', look.neck);
   return {
     root,
     head,
+    ready, // resolves once the model is on
+    acc: { head: headAcc, body: bodyAcc }, // what is worn on the head and the body (game/style-preview.js shoots them alone)
+    shadow: blob,
     // The team cheer towel round the neck, if any ({ color, trim, team }):
     // Modu Ballpark has it held up overhead when cheering (game/ballpark-towel.js).
     towel: shapeOf(towel) === 'towel' ? towel : null,
     // Put on a costume head (a THREE.Group in chibi head units).
-    setMascot(g) { mascot?.removeFromParent(); mascot = g; headAcc.add(g); wearMascot(); },
+    setMascot(g) { mascot?.removeFromParent(); mascot = g; headAcc.add(g); wearMascot(); umbTop = -1; },
     // A costume piece on the head or body (NPC costumes), in the chibi's units
     // like the accessories: 'head' (~0.65 m wide, centred) or 'body' (0 at the
     // feet, shoulders at ~0.66).
@@ -293,8 +351,9 @@ export function createCharacter(rawLook) {
       blob.scale.setScalar(Math.max(0.45, 1 - air * 0.25));
     },
     // Rocking in a rocking chair (game/rocking.js): the whole body tipped
-    // forward by rx (radians) and moved by (y, z), in the root's own frame.
-    setRock(rx = 0, y = 0, z = 0) { rig.rotation.set(rx, 0, 0); rig.position.set(0, y, z); },
+    // forward by rx (radians) and moved by (y, z), in the root's own frame;
+    // swinging in a hammock: rolled sideways by rz and moved by x too.
+    setRock(rx = 0, y = 0, z = 0, rz = 0, x = 0) { rig.rotation.set(rx, 0, rz); rig.position.set(x, y, z); },
     // speed01: 0 idle … 1 running; sit: seated pose (on a café chair)
     animate(dt, speed01, sit = false) {
       if (model) {
@@ -309,20 +368,14 @@ export function createCharacter(rawLook) {
             skates[i].position.set(_fv.x, Math.max(RIDE_CLEAR, _fv.y - FOOT_Y - SKATE_LIFT), _fv.z);
           });
         }
-        if (umbrella && model.hands?.[0]) {
-          // The pole's grip follows the left hand; the umbrella stays upright, leaning a little over the head.
-          rig.updateWorldMatrix(true, true);
-          rig.worldToLocal(model.hands[0].getWorldPosition(_fv));
-          const U = globalThis.__umbAt || UMB_AT; // debug: tune live
-          umbrella.position.set(_fv.x + U.dx, _fv.y + U.dy, _fv.z + U.dz);
-          umbrella.rotation.z = U.tilt;
-        }
+        if (umbrella && model.hands?.[0]) placeUmbrella();
         if (held?.parent === model.hand) {
           // Keep the cup upright whatever the hand does: local = hand⁻¹ · body.
           rig.updateWorldMatrix(true, true);
           model.hand.getWorldQuaternion(qHand);
           rig.getWorldQuaternion(qRoot);
           held.quaternion.copy(qHand.invert().multiply(qRoot));
+          if (held.userData.lean) held.quaternion.multiply(held.userData.lean); // (a tool swung forward: the farm's hoe)
         } else if (held?.parent === rig && held.userData.floats && model.hand) {
           // A floating balloon bobs and sways, trails back a little while
           // walking, and its string runs from the hand up to the knot.
@@ -394,18 +447,21 @@ export function createCharacter(rawLook) {
         } else pose({ t, e, armL, armR, head, body });
       }
     },
-    // An open umbrella over the head (rainy days), or none.
-    // Held in the left hand, raised beside the head (the right hand stays
-    // free for a cup); the pole stays clear of the face.
+    // An open umbrella over the head (rainy days): its style (core/held.js
+    // UMBRELLA_STYLES; true is the plain blue one), or none. Held in the
+    // left hand in front of the chest (the right hand stays free for a cup).
     setUmbrella(on) {
-      if (!!umbrella === !!on) return;
-      model?.setUmbrella?.(!!on);
-      if (on) {
-        umbrella = makeUmbrella();
-        umbrella.position.set(UMB_AT.x, UMB_AT.y, UMB_AT.z);
-        umbrella.rotation.z = UMB_AT.tilt;
+      const style = on ? (on === true ? 'blue' : on) : null;
+      if ((umbrella?.userData.style ?? null) === style) return;
+      if (!umbrella !== !style) model?.setUmbrella?.(!!style);
+      if (umbrella) { umbrella.removeFromParent(); umbrella = null; }
+      if (style) {
+        umbrella = makeUmbrella(style);
+        umbrella.userData.style = style;
+        umbrella.position.set(UMB_AT.x, UMB_AT.y, 0);
+        umbTop = -1;
         rig.add(umbrella);
-      } else { umbrella.removeFromParent(); umbrella = null; }
+      } else showHat();
     },
     // Hold something in the right hand ('coffee'), or nothing (null).
     setHeld(kind) {
@@ -455,6 +511,12 @@ export function createCharacter(rawLook) {
       if (model) { model.setWind?.(k); return; }
       hair.rotation.x = -0.25 - k * 0.3 + Math.sin(performance.now() / 25) * 0.04 * k;
     },
+    // A dance from the emote wheel (core/dance-moves.js), DANCE_EMOTE_S
+    // long; or playMoves(fn, dur) for any timed move (the academy's lesson).
+    // Only on the rigged models (the primitive chibi just shows the bubble).
+    // beats: only the first beats of it (a move still being learned).
+    dance(id, beats) { if (DANCE_MOVES[id]) model?.playMoves?.((t) => dancePoseAt(id, t), beats ? Math.min(DANCE_EMOTE_S, beats * 60 / DANCE_BPM) : DANCE_EMOTE_S); },
+    playMoves(fn, dur) { model?.playMoves?.(fn, dur); },
     // Body emotes: bow, laugh, angry, shrug, cheer, clap, cry.
     play(name) {
       model?.play(name);
@@ -741,6 +803,8 @@ function addHat(look, head) {
       }
     } else if (hat === 'ears') {
       head.add(makeEars(head1));
+    } else if (hat === 'santa' || hat === 'antlers') {
+      head.add(makeXmas(hat, head1));
     } else if (hat === 'beanie') {
       const cap = new THREE.Mesh(
         geo('beanie', () => new THREE.SphereGeometry(0.34, 18, 10, 0, Math.PI * 2, 0, Math.PI * 0.45)), m);
@@ -769,7 +833,7 @@ function addGloves(look, m) {
   }
   for (const [i, h] of m.hands.entries()) {
     if (!h) continue;
-    const p = makePaw(glove);
+    const p = shapeOf(glove) === 'mitten' ? makeMitten(glove) : makePaw(glove);
     p.scale.multiplyScalar(1 / m.scale);
     // The hand bone runs down the hand (+y to the fingers) with +z out of
     // the back of the hand: turned round so the pads are on the palm, and
@@ -860,7 +924,9 @@ function addAccessories(look, head, torso, body) {
   addHat(look, head);
 
   const face = accessory('face', look.face);
-  if (face) {
+  const faceShape = shapeOf(face);
+  if (faceShape === 'beard' || faceShape === 'nose') head.add(makeXmas(faceShape, face));
+  else if (face) {
     const frame = mat(face.color);
     const sun = shapeOf(face) === 'sunglasses';
     const lens = sun && face.lens != null

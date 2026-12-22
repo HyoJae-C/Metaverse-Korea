@@ -93,6 +93,19 @@ export const WEARABLES = {
   'outfit-trench-beige': item('🧥', 30, { model: 'trench-beige' }, { model: 'basic' }, WEAR_DESC.timed, { en: 'Beige trench coat', ko: '베이지 트렌치코트', ja: 'ベージュのトレンチコート', zh: '米色风衣' }, { outfit: 'trench-beige', secs: TIMED_SECS }),
   'outfit-trench-brown': item('🧥', 30, { model: 'trench-brown' }, { model: 'basic' }, WEAR_DESC.timed, { en: 'Brown trench coat', ko: '브라운 트렌치코트', ja: 'ブラウンのトレンチコート', zh: '棕色风衣' }, { outfit: 'trench-brown', secs: TIMED_SECS }),
   'outfit-trench-navy': item('🧥', 30, { model: 'trench-navy' }, { model: 'basic' }, WEAR_DESC.timed, { en: 'Navy trench coat', ko: '네이비 트렌치코트', ja: 'ネイビーのトレンチコート', zh: '藏青色风衣' }, { outfit: 'trench-navy', secs: TIMED_SECS }),
+  // Tracer (트레이서, Seongsu, Yozi 2026-12-18): cropped and long shearling
+  // (무스탕) in four colours, made with more care and priced high on purpose.
+  'outfit-mustang-crop-black': item('🧥', 500, { model: 'mustang-crop-black' }, { model: 'basic' }, WEAR_DESC.clothes, { en: 'Black cropped shearling jacket', ko: '블랙 크롭 무스탕', ja: 'ブラックのショートムートンジャケット', zh: '黑色短款羊羔毛皮夹克' }, { outfit: 'mustang-crop-black' }),
+  'outfit-mustang-crop-beige': item('🧥', 500, { model: 'mustang-crop-beige' }, { model: 'basic' }, WEAR_DESC.clothes, { en: 'Beige cropped shearling jacket', ko: '베이지 크롭 무스탕', ja: 'ベージュのショートムートンジャケット', zh: '米色短款羊羔毛皮夹克' }, { outfit: 'mustang-crop-beige' }),
+  'outfit-mustang-crop-brown': item('🧥', 500, { model: 'mustang-crop-brown' }, { model: 'basic' }, WEAR_DESC.clothes, { en: 'Dark brown cropped shearling jacket', ko: '진갈색 크롭 무스탕', ja: 'ダークブラウンのショートムートンジャケット', zh: '深棕色短款羊羔毛皮夹克' }, { outfit: 'mustang-crop-brown' }),
+  'outfit-mustang-crop-gray': item('🧥', 500, { model: 'mustang-crop-gray' }, { model: 'basic' }, WEAR_DESC.clothes, { en: 'Grey cropped shearling jacket', ko: '회색 크롭 무스탕', ja: 'グレーのショートムートンジャケット', zh: '灰色短款羊羔毛皮夹克' }, { outfit: 'mustang-crop-gray' }),
+  'outfit-mustang-long-black': item('🧥', 900, { model: 'mustang-long-black' }, { model: 'basic' }, WEAR_DESC.clothes, { en: 'Black long shearling coat', ko: '블랙 롱 무스탕', ja: 'ブラックのロングムートンコート', zh: '黑色长款羊羔毛大衣' }, { outfit: 'mustang-long-black' }),
+  'outfit-mustang-long-beige': item('🧥', 900, { model: 'mustang-long-beige' }, { model: 'basic' }, WEAR_DESC.clothes, { en: 'Beige long shearling coat', ko: '베이지 롱 무스탕', ja: 'ベージュのロングムートンコート', zh: '米色长款羊羔毛大衣' }, { outfit: 'mustang-long-beige' }),
+  'outfit-mustang-long-brown': item('🧥', 900, { model: 'mustang-long-brown' }, { model: 'basic' }, WEAR_DESC.clothes, { en: 'Dark brown long shearling coat', ko: '진갈색 롱 무스탕', ja: 'ダークブラウンのロングムートンコート', zh: '深棕色长款羊羔毛大衣' }, { outfit: 'mustang-long-brown' }),
+  'outfit-mustang-long-gray': item('🧥', 900, { model: 'mustang-long-gray' }, { model: 'basic' }, WEAR_DESC.clothes, { en: 'Grey long shearling coat', ko: '회색 롱 무스탕', ja: 'グレーのロングムートンコート', zh: '灰色长款羊羔毛大衣' }, { outfit: 'mustang-long-gray' }),
+  // Wild Neon (Hongdae, Yozi 2026-12-22): leather rider jackets, kept for good.
+  'outfit-rider-black': item('🧥', 350, { model: 'rider-black' }, { model: 'basic' }, WEAR_DESC.clothes, { en: 'Black leather rider jacket', ko: '블랙 레더 라이더 자켓', ja: 'ブラックのレザーライダースジャケット', zh: '黑色皮革机车夹克' }, { outfit: 'rider-black' }),
+  'outfit-rider-wine': item('🧥', 350, { model: 'rider-wine' }, { model: 'basic' }, WEAR_DESC.clothes, { en: 'Wine leather rider jacket', ko: '와인 레더 라이더 자켓', ja: 'ワインのレザーライダースジャケット', zh: '酒红色皮革机车夹克' }, { outfit: 'rider-wine' }),
   // Trousers (a colour of look.pants).
   'pants-indigo': item('👖', 40, pants('indigo'), null, WEAR_DESC.swap, { en: 'Indigo jeans', ko: '인디고 청바지', ja: 'インディゴジーンズ', zh: '靛蓝牛仔裤' }),
   'pants-lightwash': item('👖', 40, pants('lightwash'), null, WEAR_DESC.swap, { en: 'Light-wash jeans', ko: '연청바지', ja: 'ライトウォッシュジーンズ', zh: '浅色牛仔裤' }),
@@ -114,6 +127,13 @@ export const WEARABLES = {
   'shoes-brown': item('👞', 60, { shoes: 'brown' }, { shoes: null }, WEAR_DESC.shoes, { en: 'Brown leather loafers', ko: '브라운 가죽 로퍼', ja: 'ブラウンの革ローファー', zh: '棕色皮质乐福鞋' }),
   'shoes-tan': item('👞', 60, { shoes: 'tan' }, { shoes: null }, WEAR_DESC.shoes, { en: 'Tan leather loafers', ko: '탄 가죽 로퍼', ja: 'タンの革ローファー', zh: '浅棕色皮质乐福鞋' }),
   'shoes-burgundy': item('👞', 60, { shoes: 'burgundy' }, { shoes: null }, WEAR_DESC.shoes, { en: 'Burgundy leather shoes', ko: '버건디 가죽 구두', ja: 'バーガンディの革靴', zh: '酒红色皮鞋' }),
+  // Wool & Boots (울앤부츠, Seongsu, Yozi 2026-12-18): boa fleece zip jackets
+  // sold with the sheepskin boots.
+  'outfit-fleece-ivory': item('🐑', 120, { model: 'fleece-ivory' }, { model: 'basic' }, WEAR_DESC.clothes, { en: 'Ivory boa fleece jacket', ko: '아이보리 양털 후리스', ja: 'アイボリーのボアフリース', zh: '象牙白羊羔绒外套' }, { outfit: 'fleece-ivory' }),
+  'outfit-fleece-mocha': item('🐑', 120, { model: 'fleece-mocha' }, { model: 'basic' }, WEAR_DESC.clothes, { en: 'Mocha boa fleece jacket', ko: '모카 양털 후리스', ja: 'モカのボアフリース', zh: '摩卡色羊羔绒外套' }, { outfit: 'fleece-mocha' }),
+  // Its sheepskin boots (어그 부츠).
+  'shoes-ugg-beige': item('👢', 150, { shoes: 'ugg-beige' }, { shoes: null }, WEAR_DESC.shoes, { en: 'Beige sheepskin boots', ko: '베이지 어그 부츠', ja: 'ベージュのムートンブーツ', zh: '米色雪地靴' }),
+  'shoes-ugg-gray': item('👢', 150, { shoes: 'ugg-gray' }, { shoes: null }, WEAR_DESC.shoes, { en: 'Grey sheepskin boots', ko: '회색 어그 부츠', ja: 'グレーのムートンブーツ', zh: '灰色雪地靴' }),
   // Accessories: one per slot (data/appearance.js ACCESSORIES).
   // Modu Ballpark's team shop: each team's jersey, cap and cheer towel.
   ...Object.fromEntries(TEAM_LIST.flatMap((t) => {
@@ -181,6 +201,26 @@ export const WEARABLES = {
         { en: `${n.en} paw gloves`, ko: `${n.ko} 발바닥 장갑`, ja: `${n.ja}の肉球手袋`, zh: `${n.zh}爪爪手套` })],
     ];
   })),
+  // Pop-up B (Seongsu): Christmas accessories, limited-time like the
+  // onesies (gone TIMED_SECS after buying, never resold or gifted).
+  'acc-santa-hat': item('🎅', 20, { head: 'santa-hat', hatPatch: null }, { head: null }, WEAR_DESC.timedAcc, { en: 'Santa hat', ko: '산타 모자', ja: 'サンタ帽', zh: '圣诞帽' }, { secs: TIMED_SECS }),
+  'acc-santa-beard': item('🧔', 15, { face: 'santa-beard' }, { face: null }, WEAR_DESC.timedAcc, { en: 'Santa beard', ko: '산타 수염', ja: 'サンタのひげ', zh: '圣诞老人胡子' }, { secs: TIMED_SECS }),
+  'acc-rudolph-nose': item('🔴', 10, { face: 'rudolph-nose' }, { face: null }, WEAR_DESC.timedAcc, { en: 'Rudolph nose', ko: '루돌프 코', ja: 'ルドルフの鼻', zh: '鲁道夫红鼻子' }, { secs: TIMED_SECS }),
+  'acc-antlers': item('🦌', 20, { head: 'antlers', hatPatch: null }, { head: null }, WEAR_DESC.timedAcc, { en: 'Rudolph antlers headband', ko: '루돌프 머리띠', ja: 'ルドルフのツノカチューシャ', zh: '鲁道夫鹿角发箍' }, { secs: TIMED_SECS }),
+  'acc-santa-gloves': item('🧤', 15, { hand: 'santa-gloves' }, { hand: null }, WEAR_DESC.timedAcc, { en: 'Santa gloves', ko: '산타 장갑', ja: 'サンタの手袋', zh: '圣诞老人手套' }, { secs: TIMED_SECS }),
+  'acc-rudolph-gloves': item('🦌', 15, { hand: 'rudolph-gloves' }, { hand: null }, WEAR_DESC.timedAcc, { en: 'Rudolph hoof gloves', ko: '루돌프 장갑', ja: 'ルドルフの手袋', zh: '鲁道夫鹿蹄手套' }, { secs: TIMED_SECS }),
+  'outfit-santa-suit': item('🎅', 50, { model: 'santa-suit', skirt: null }, { model: 'basic' }, WEAR_DESC.timed, { en: 'Santa suit', ko: '산타클로스 옷', ja: 'サンタクロースの服', zh: '圣诞老人套装' }, { outfit: 'santa-suit', secs: TIMED_SECS }),
+  'outfit-dress-santa': item('🤶', 50, { model: 'dress-santa', skirt: null }, { model: 'basic' }, WEAR_DESC.timed, { en: 'Santa dress', ko: '산타걸 원피스', ja: 'サンタのワンピース', zh: '圣诞连衣裙' }, { outfit: 'dress-santa', secs: TIMED_SECS }),
+  'outfit-onesie-rudolph': item('🦌', 50, { model: 'onesie-rudolph', skirt: null }, { model: 'basic' }, WEAR_DESC.timed, { en: 'Rudolph onesie', ko: '루돌프 잠옷', ja: 'ルドルフの着ぐるみ', zh: '鲁道夫连体衣' }, { outfit: 'onesie-rudolph', secs: TIMED_SECS }),
+  // Snowman onesie (Yozi 2026-12-17): two scarf colours, the top hat's band to match.
+  'outfit-onesie-snowman-red': item('⛄', 50, { model: 'onesie-snowman-red', skirt: null }, { model: 'basic' }, WEAR_DESC.timed, { en: 'Snowman onesie (red scarf)', ko: '눈사람 잠옷 (빨강 목도리)', ja: '雪だるまの着ぐるみ（赤いマフラー）', zh: '雪人连体衣（红围巾）' }, { outfit: 'onesie-snowman-red', secs: TIMED_SECS }),
+  'outfit-onesie-snowman-green': item('⛄', 50, { model: 'onesie-snowman-green', skirt: null }, { model: 'basic' }, WEAR_DESC.timed, { en: 'Snowman onesie (green scarf)', ko: '눈사람 잠옷 (초록 목도리)', ja: '雪だるまの着ぐるみ（緑のマフラー）', zh: '雪人连体衣（绿围巾）' }, { outfit: 'onesie-snowman-green', secs: TIMED_SECS }),
+  // Fruit pajamas (Kkuljam Pajamas, Gangnam, Yozi 2026-12-10): top and
+  // trousers in one, kept for good (not limited-time like the onesies).
+  'outfit-pajama-strawberry': item('🍓', 60, { model: 'pajama-strawberry', skirt: null }, { model: 'basic' }, WEAR_DESC.clothes, { en: 'Strawberry pajamas', ko: '딸기 파자마', ja: 'いちごのパジャマ', zh: '草莓睡衣' }, { outfit: 'pajama-strawberry' }),
+  'outfit-pajama-watermelon': item('🍉', 60, { model: 'pajama-watermelon', skirt: null }, { model: 'basic' }, WEAR_DESC.clothes, { en: 'Watermelon pajamas', ko: '수박 파자마', ja: 'すいかのパジャマ', zh: '西瓜睡衣' }, { outfit: 'pajama-watermelon' }),
+  'outfit-pajama-banana': item('🍌', 60, { model: 'pajama-banana', skirt: null }, { model: 'basic' }, WEAR_DESC.clothes, { en: 'Banana pajamas', ko: '바나나 파자마', ja: 'バナナのパジャマ', zh: '香蕉睡衣' }, { outfit: 'pajama-banana' }),
+  'outfit-pajama-apple': item('🍎', 60, { model: 'pajama-apple', skirt: null }, { model: 'basic' }, WEAR_DESC.clothes, { en: 'Apple pajamas', ko: '사과 파자마', ja: 'りんごのパジャマ', zh: '苹果睡衣' }, { outfit: 'pajama-apple' }),
   // Maeum Knot Studio (Bukchon): maedeup bracelets, worn like gloves (look.hand).
   // Made in the studio for ₩8,000, never sold in a shop.
   ...Object.fromEntries(Object.entries(KNOT_COLORS).flatMap(([c, { name: C }]) => Object.entries(KNOTS).map(([k, K]) => [`acc-knot-${c}-${k}`,
@@ -188,5 +228,5 @@ export const WEARABLES = {
       { en: `${C.en} ${K.en} knot bracelet`, ko: `${C.ko} ${K.ko}매듭 팔찌`, ja: `${C.ja}の${K.ja}結びブレスレット`, zh: `${C.zh}${K.zh}结手链` })]))),
   // Skirts (look.skirt, data/skirts.js): two lengths, many colours and patterns.
   ...Object.fromEntries(Object.entries(SKIRTS).map(([id, sk]) => ['skirt-' + id,
-    item('👗', SKIRT_PRICE[sk.length], { skirt: id }, { skirt: null }, WEAR_DESC.skirt, skirtName(sk))])),
+    item('👗', sk.price ?? SKIRT_PRICE[sk.length], { skirt: id }, { skirt: null }, WEAR_DESC.skirt, skirtName(sk))])),
 };

@@ -12,3 +12,15 @@ seongsu-beanie-v2.webp      Pesce Huang        https://unsplash.com/photos/Ndjb5
 
 Gwanghwamun Square wall (districts/gyeongbokgung.json "wall")
 gyeongbok-kimchi.webp       Daniel             https://unsplash.com/photos/78jWkCp_jdM
+
+Our own ads (no credit tag): the game's character posed as an ad model,
+rendered in the game and laid out by us, each for a Seongsu shop that
+sells the thing all year. Lettering: Black Han Sans and Do Hyeon (SIL Open
+Font License), drawn into the picture.
+Seongsu empty lots (region.json "adPosters"), near the shop each one is for
+seongsu-model-lip-v2.webp        L-103  꽃잎 립
+seongsu-model-perfume.webp    L-100  향 연구소 오후
+seongsu-model-mart.webp       L-20   데일리마트
+seongsu-model-coffee.webp     L-06   메타 커피
+seongsu-model-mustang.webp    L-58   트레이서
+seongsu-model-monoroom.webp   L-75   모노룸

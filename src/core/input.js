@@ -73,7 +73,7 @@ export class Input {
   _setupJoystick(el) {
     if (!el) return;
     const knob = el.querySelector('.knob');
-    let id = null, cx = 0, cy = 0;
+    let id = null, cx = 0, cy = 0, heldAt = 0;
     const R = 46;
     // "Under your thumb" (game/screen-layout.js): the stick is a wide
     // invisible area and its ring (the knob's parent) jumps to the touch.
@@ -89,7 +89,9 @@ export class Input {
     el.addEventListener('pointerdown', (e) => {
       if (el.classList.contains('placing') || id !== null) return; // (being moved; or a second finger)
       id = e.pointerId;
-      el.setPointerCapture(id);
+      heldAt = performance.now();
+      shownAt = 0; // (look again: it may have been hidden at the last look)
+      try { el.setPointerCapture(id); } catch { /* pointer already gone */ }
       const r = el.getBoundingClientRect(), g = ring();
       if (g) {
         cx = e.clientX;
@@ -116,6 +118,40 @@ export class Input {
     el.addEventListener('pointerup', end);
     el.addEventListener('pointercancel', end);
     el.addEventListener('lostpointercapture', end);
+    // iPhones sometimes never send the lift (a thumb sliding off the bottom
+    // edge into the home bar, a system swipe, a banner): the stick stayed
+    // "held" and the character kept running. Back-ups, any of which lets go:
+    // the lift reaching the window instead of the stick; the touch events'
+    // own end; a new touch while no other finger is down (so the old one is
+    // gone); the page losing focus or hiding; the stick itself hidden.
+    addEventListener('pointerup', end, true);
+    addEventListener('pointercancel', end, true);
+    const touchEnd = (e) => {
+      if (id !== null && ![...e.touches].some((t) => el.contains(t.target))) reset();
+    };
+    addEventListener('touchend', touchEnd, true);
+    addEventListener('touchcancel', touchEnd, true);
+    addEventListener('touchstart', (e) => {
+      if (id === null || e.touches.length > e.changedTouches.length) return; // (another finger is still down)
+      if (performance.now() - heldAt < 150) return; // (this very touch just took the stick)
+      reset();
+    }, true);
+    const letGo = () => { if (id !== null) reset(); };
+    addEventListener('blur', letGo);
+    addEventListener('pagehide', letGo);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) letGo(); });
+    // (Looked at a few times a second, not every frame: it asks the page for
+    // its style, which costs when other things on screen just changed.)
+    let shownAt = 0, shown = true;
+    this._stickShown = () => {
+      const now = performance.now();
+      if (now - shownAt > 250) {
+        shownAt = now;
+        shown = el.isConnected && (el.checkVisibility ? el.checkVisibility() : el.getClientRects().length > 0);
+      }
+      return shown;
+    };
+    this._stickLetGo = letGo;
     reset();
   }
 
@@ -127,6 +163,7 @@ export class Input {
     if (k.has('KeyD') || k.has('ArrowRight')) x += 1;
     if (k.has('KeyA') || k.has('ArrowLeft')) x -= 1;
     this.run = k.has('ShiftLeft') || k.has('ShiftRight');
+    if (this.stick && !this._stickShown()) this._stickLetGo(); // (hidden while held: no lift will come)
     if (this.stick) {
       x = this.stick.x;
       y = this.stick.y;

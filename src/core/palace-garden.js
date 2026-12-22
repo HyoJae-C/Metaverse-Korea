@@ -297,7 +297,7 @@ const geos = () => (GEO ||= {
 const GREENS = ['#8fcf7a', '#7cc46e', '#a3d98a', '#95c97d'].map((c) => new THREE.Color(c));
 const PINES = ['#4f8f4f', '#5a9a56', '#467f49'].map((c) => new THREE.Color(c));
 const BUSHES = ['#7fbf68', '#6db35c', '#93c97a'].map((c) => new THREE.Color(c));
-const WILLOW = [new THREE.Color('#a9cf6a'), new THREE.Color('#c7c95a')]; // summer, autumn
+const WILLOW = [new THREE.Color('#a9cf6a'), new THREE.Color('#c7c95a'), new THREE.Color('#a39a6a')]; // summer, autumn, winter (bare yellow-brown twigs)
 const MAPLE = { green: 0, yellow: 0.08, orange: 0.27, red: 0.65, brown: 0 };
 
 // The instanced meshes for a flat list [x, z, size, kind, ...]; up: [[x, z, r, y]].
@@ -324,7 +324,7 @@ export function treeMeshes(t, up = []) {
   add(round.concat(maple, willow, ginkgo.map(([x, z, s, y]) => [x, z, s, y, 1.6, 1.45])), G.trunk, trunkMat); // (a ginkgo's trunk: fatter and taller)
   add(round, G.round, tint, (x, z, i) => leafColor(GREENS[i % 4], leafHash(x * 1.3, z * 0.7), MIX.park));
   add(maple, G.maple, tint, (x, z, i) => leafColor(GREENS[i % 4], leafHash(x * 0.9, z * 1.9), MAPLE));
-  add(willow, G.willow, tint, () => WILLOW[SEASON === 'autumn' ? 1 : 0]);
+  add(willow, G.willow, tint, () => WILLOW[SEASON === 'winter' ? 2 : SEASON === 'autumn' ? 1 : 0]);
   add(ginkgo, G.ginkgo, tint, (x, z, i) => ginkgoColor(GREENS[i % 4], leafHash(x, z)));
   add(pine, G.pineTrunk, pineMat);
   add(pine, G.pine, tint, (x, z, i) => PINES[i % 3]);

@@ -1,6 +1,7 @@
 // Nickname shop panel: buy an emblem for your name tag and a colour for your
 // name, then wear them. Tap an item to preview it on your own tag first.
 import { TIERS, EMBLEMS, NAME_COLORS, priceOf, styleNameTag, RENAME_COST } from '../core/emblems.js';
+import './panels.css'; // (its styles: they load with it, not with the start screen)
 export { RENAME_COST };
 import { L, fmt } from './pocha-ui.js';
 import { t } from '../core/i18n.js';

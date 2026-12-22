@@ -43,6 +43,29 @@ const OVERCOAT = { outfit: { hem: 0.6, coat: 0.2, sleeve: 0.84, cuff: 'top', pan
 // Its cloth draws darker and stronger than a hat, so the colours are lighter
 // and greyer than the caps' (data/appearance.js) to look the same (Yozi).
 const TRENCH = { outfit: { hem: 0.6, coat: 0.2, sleeve: 0.84, cuff: 'top', panel: 'accent', collar: 'top', lapel: 'accent3', belt: 'accent2', buttons: { role: 'stitch', n: 3, x: 0.07, top: 0.84, gap: 0.12, double: true }, bulk: 0.018 }, colors: { accent: 0xf4f1ea } };
+// Shearling jackets (무스탕, Tracer in Seongsu, Yozi 2026-12-18): suede
+// with fleece (fur) on a wide collar, down the open front, round the cuffs
+// and the hem, over a knit (panel). Cropped to the waist, or long to the
+// knees, the long one with a tie belt and fleece-edged pockets. Four colours each (Yozi's choice, an exception to two per shape);
+// like the trench coats the suede draws darker, so the colours are lighter.
+const MUSTANG_CROP = { outfit: { hem: 0.68, sleeve: 0.84, cuff: 'accent', rib: 'accent', panel: 'accent2', fur: 'accent', bulk: 0.03 } };
+const MUSTANG_LONG = { outfit: { hem: 0.6, coat: 0.2, sleeve: 0.84, cuff: 'accent', panel: 'accent2', fur: 'accent', belt: 'accent3', ties: true, bulk: 0.03 } };
+const MUSTANG_COLORS = {
+  black: { top: 0x2b2b31, accent: 0xefe4cf, accent2: 0xf4f1ea },
+  beige: { top: 0xdcc29e, accent: 0xf6eedf, accent2: 0x2b2b31 },
+  brown: { top: 0x82573d, accent: 0xefe4cf, accent2: 0xf4f1ea },
+  gray: { top: 0xa3a3a8, accent: 0xe8e6e1, accent2: 0x2b2b31 },
+};
+// Boa fleece zip jacket (양털 후리스, Yozi 2026-12-18): soft ridged boa
+// fleece (boa), a stand collar, a zip, binding at the cuffs and hem and a
+// smooth chest pocket with a flap (patch) in the trim colour (accent).
+const BOA_FLEECE = { outfit: { hem: 0.56, sleeve: 0.84, cuff: 'accent', rib: 'accent', collar: 'top', zip: 'accent', patch: 'accent', boa: true, bulk: 0.035 } };
+const mustangs = (cut) => Object.fromEntries(Object.entries(MUSTANG_COLORS).map(([c, colors]) => [`mustang-${cut}-${c}`, colors]));
+// A leather rider jacket (라이더 자켓, Wild Neon in Hongdae, Yozi 2026-12-22):
+// zipped up with the zip off to one side, wide pointed lapels with snap
+// studs, slanted zip pockets, shoulder straps and a belt at the hem with a
+// silver buckle; a little of the white T-shirt in the V at the neck.
+const RIDER = { outfit: { hem: 0.6, sleeve: 0.84, cuff: 'top', panel: 'accent', closed: true, lapel: 'accent3', rider: 'accent2', belt: 'accent3', buckle: 'accent2', bulk: 0.018 }, colors: { accent: 0xf4f1ea, accent2: 0xc9ccd2 } };
 // A varsity jacket (과잠): wool body, sleeves in another colour (accent2),
 // ribbed collar, cuffs and snap placket (accent).
 const VARSITY = { outfit: { hem: 0.56, sleeve: 0.84, arms: 'accent2', cuff: 'accent', collar: 'accent', placket: 'accent', bulk: 0.016 } };
@@ -81,6 +104,11 @@ const TOPS = {
   'vest-fishing': { outfit: { hem: 0.56, sleeve: 0.84, vest: true, arms: 'accent2', cuff: 'accent2', zip: 'accent', pockets: 'stitch', collar: 'top', bulk: 0.02 }, colors: { top: 0x8f9188, accent: 0x3b3a40, stitch: 0x7a7c73, accent2: 0xe9e3d3 } },
   // A padded vest over a long-sleeved T-shirt.
   'vest-padded': { outfit: { hem: 0.54, sleeve: 0.84, vest: true, arms: 'accent2', cuff: 'accent2', quilt: true, zip: 'accent', collar: 'top', bulk: 0.035 }, colors: { top: 0x8cc4ec, accent: 0x6aa6d4, stitch: 0x6c9fc8, accent2: W } },
+  // Steel Prison (escape room, Yozi 2026-12-21: the Papillon stripes say "prisoner" at a
+  // glance; the guard's suit looked like an office suit): wide black stripes round body and arms,
+  'prison-stripe': { outfit: { hem: 0.62, sleeve: 0.84, cuff: 'top', collar: 'top', stripes: { step: 0.1, width: 0.045, role: 'accent' } }, colors: { top: 0xe8e4d8, accent: 0x2a2a30 } },
+  // and the guard's light-blue uniform shirt, dark collar and placket, a gold badge on the chest.
+  'guard-blue': { outfit: { hem: 0.6, sleeve: 0.84, cuff: 'top', collar: 'accent', points: 'accent', placket: 'accent', badge: 'accent2' }, colors: { top: 0x8aa6c8, accent: 0x2a3550, accent2: 0xd8b24a } },
 };
 // Floral dresses (원피스, Bomnal Dresses): a bodice with cap sleeves over
 // its own long skirt (the model's "skirt", data/skirts.js DRESS_SKIRTS),
@@ -95,10 +123,48 @@ const DRESSES = {
 // (the model's "ears", core/animal-wear.js), a tummy patch and a tail.
 // accent: the inside of the ears, the tummy and the spikes.
 const ONESIE = { hem: 0.6, sleeve: 0.84, cuff: 'top', collar: 'top', zip: 'accent2', bulk: 0.03, cut: 'wide' };
+const SNOWMAN = { ...ONESIE, bulk: 0.06, zip: null, scarf: 'accent', buttons: { role: 'stitch', n: 3, x: 0, top: 1.0, gap: 0.14, size: 0.065 } };
+const SNOW = { top: 0xf4f7fb, bottom: 0xf4f7fb, stitch: 0x222226, shoes: 0x2b2b30, sole: 0x161619 };
 const ONESIES = {
   'onesie-bear': { ears: 'bear', outfit: { ...ONESIE, belly: 'accent', tail: 'pom' }, colors: { top: 0xc08a5a, bottom: 0xc08a5a, accent: 0xf2dcb8, accent2: 0x9a6a44 } },
   'onesie-bunny': { ears: 'bunny', outfit: { ...ONESIE, tail: 'pom' }, colors: { top: 0xf6f1ea, bottom: 0xf6f1ea, accent: 0xf7b6c8, accent2: 0xe2dbd0 } },
+  // Rudolph: dark brown hooves for shoes (Yozi 2026-12-06).
+  'onesie-rudolph': { ears: 'antlers', outfit: { ...ONESIE, belly: 'accent', tail: 'pom', hoof: true }, colors: { top: 0x9a6a44, bottom: 0x9a6a44, accent: 0xefdcbc, accent2: 0x7a5234, shoes: 0x6a4a34, sole: 0x1e130c } },
+  // Snowman (Yozi 2026-12-17): snow white with three coal buttons down the
+  // front, a knit scarf round the neck (accent) and a little black top hat
+  // on the hood (core/xmas-wear.js makeHoodTopHat), its band in the scarf's colour.
+  'onesie-snowman-red': { ears: 'tophat', outfit: SNOWMAN, colors: { ...SNOW, accent: 0xd7262e, accent2: 0xa81c24 } },
+  'onesie-snowman-green': { ears: 'tophat', outfit: SNOWMAN, colors: { ...SNOW, accent: 0x2f7d4f, accent2: 0x225f3b } },
   'onesie-dino': { ears: 'dino', outfit: { ...ONESIE, belly: 'accent', tail: 'dino', spikes: 'accent' }, colors: { top: 0x7cc36a, bottom: 0x7cc36a, accent: 0xf2d36b, accent2: 0x5f9e50 } },
+};
+// Fruit pajamas (과일 파자마, Kkuljam Pajamas, Yozi 2026-12-10): a long-sleeved
+// button-up top and wide trousers, all over in a fruit print (data/skirts.js
+// PAJAMA_PRINTS), with piping (accent) at the collar, the front, the cuffs,
+// the hem and the ankles; buttons in stitch. The watermelon's top is the
+// flesh and its trousers the rind.
+const PAJAMA = { hem: 0.56, sleeve: 0.84, cuff: 'accent', rib: 'accent', collar: 'accent', points: 'accent', placket: 'accent', buttons: { role: 'stitch', n: 4, x: 0.04, top: 1.0, gap: 0.11, size: 0.028 }, legCuff: 'accent', cut: 'wide', bulk: 0.015 };
+const PAJAMAS = {
+  'pajama-strawberry': { emoji: '🍓', outfit: { ...PAJAMA, print: 'pj-strawberry', printLegs: 'pj-strawberry' }, colors: { top: 0xfbd3dc, bottom: 0xfbd3dc, accent: 0xe8364a, stitch: 0xffffff } },
+  'pajama-watermelon': { emoji: '🍉', outfit: { ...PAJAMA, print: 'pj-melon', printLegs: 'pj-rind' }, colors: { top: 0xef5b66, bottom: 0x5cb85c, accent: 0x3f9a4a, stitch: 0x2a1a1a } },
+  'pajama-banana': { emoji: '🍌', outfit: { ...PAJAMA, print: 'pj-banana', printLegs: 'pj-banana' }, colors: { top: 0xfff4c2, bottom: 0xfff4c2, accent: 0x8a5a32, stitch: 0xffffff } },
+  'pajama-apple': { emoji: '🍎', outfit: { ...PAJAMA, print: 'pj-apple', printLegs: 'pj-apple' }, colors: { top: 0xd8f0e2, bottom: 0xd8f0e2, accent: 0xd7262e, stitch: 0xffffff } },
+};
+// Christmas (Pop-up B, limited-time): a Santa suit (fluffy red jacket
+// with white fur at the hem, cuffs, collar and down the front, a black belt
+// with a gold buckle, red trousers, black boots); a Santa dress (a red mini
+// dress with a white fur hem, its own skirt); and a Rudolph onesie (brown,
+// antlers on the hood, a cream tummy).
+const XMAS_CLOTHES = {
+  'santa-suit': { outfit: { hem: 0.56, sleeve: 0.84, cuff: 'accent', collar: 'accent', rib: 'accent', placket: 'accent', belt: 'accent2', buckle: 'stitch', bulk: 0.035, cut: 'wide' }, colors: { top: 0xd7262e, bottom: 0xd7262e, accent: 0xfbfaf6, accent2: 0x1d1d22, stitch: 0xe2b33c, shoes: 0x1d1d22, sole: 0x111114 } },
+};
+const XMAS_DRESSES = {
+  'dress-santa': { def: { outfit: { hem: 0.6, sleeve: 0.84, cuff: 'accent', collar: 'accent', belt: 'accent2', buckle: 'stitch', buttons: { role: 'accent', n: 4, x: 0, top: 1.06, gap: 0.1, size: 0.045 }, bulk: 0.015 } }, colors: { top: 0xd7262e, accent: 0xfbfaf6, accent2: 0x1d1d22, stitch: 0xe2b33c, shoes: 0x1d1d22, sole: 0x111114 } },
+};
+// The tea house's clothes (「웃음이 남은 자리」, game/escape-cheshire-ui.js): a
+// jade jeogori over a deep teal chima, with a white work apron (haengju
+// chima) tied behind. Worn for the game only, never sold.
+const GAME_DRESSES = {
+  'dress-teahouse': { def: { outfit: { hem: 0.86, sleeve: 0.84, cuff: 'accent', collar: 'accent2', goreum: 'accent', ties: 'accent2', bulk: 0.006 } }, colors: { top: 0x9fdccb, accent: 0xc8473f, accent2: 0xffffff, shoes: 0xf3ecdc, sole: 0xb8433c } },
 };
 // A windbreaker with the hood up (on the hooded model).
 const WINDBREAKER = { outfit: { hem: 0.56, sleeve: 0.84, cuff: 'accent', collar: 'top', zip: 'accent', bulk: 0.02 }, colors: { top: 0xffc93c, accent: 0x2c3a6e }, rules: [['Head', '1,1', 'top']] };
@@ -176,6 +242,15 @@ export default {
       'trench-brown': { top: 0x9c7c60, accent2: 0x86684e, stitch: 0x2e2118 },
       'trench-navy': { top: 0x4c5c8c, accent2: 0x404e78, stitch: 0x15192a },
     }),
+    ...variants('rogue', '🧥', MUSTANG_CROP, mustangs('crop')),
+    ...variants('rogue', '🧥', MUSTANG_LONG, mustangs('long')),
+    // the bobbly boa texture (data/skirts.js boa-*) printed on the cloth
+    ...variants('rogue', '🐑', { outfit: { ...BOA_FLEECE.outfit, print: 'boa-ivory' } }, { 'fleece-ivory': { top: 0xf1ebdd, accent: 0x6b4a32 } }),
+    ...variants('rogue', '🐑', { outfit: { ...BOA_FLEECE.outfit, print: 'boa-mocha' } }, { 'fleece-mocha': { top: 0xc29f80, accent: 0xf1ebdd } }),
+    ...variants('rogue', '🧥', RIDER, {
+      'rider-black': { top: 0x34343a, accent3: 0x232328 },
+      'rider-wine': { top: 0x93394a, accent3: 0x6e2634 },
+    }),
     ...variants('rogue', '🧥', VARSITY, {
       'varsity-navy': { top: 0x44589a, accent: 0xf3ecdc, accent2: 0xf3ecdc },
       'varsity-black': { top: 0x22222a, accent: 0xf4f1ea, accent2: 0xf4f1ea },
@@ -185,7 +260,9 @@ export default {
       'knit-grey': { top: 0x9a9ca3, accent: 0x84868d }, 'knit-navy': { top: 0x51639a, accent: 0x44558a }, 'knit-cream': { top: 0xeee6d3, accent: 0xddd3bd },
     }),
     ...Object.fromEntries(Object.entries(TOPS).map(([id, def]) => [id, { url: 'models/kaykit2/rogue.glb', emoji: '👕', wear: wear(def) }])),
-    ...Object.fromEntries(Object.entries(DRESSES).map(([id, { def, colors }]) => [id,
+    ...Object.fromEntries(Object.entries(XMAS_CLOTHES).map(([id, def]) => [id, { url: 'models/kaykit2/rogue.glb', emoji: '🎅', wear: wear(def) }])),
+    ...Object.fromEntries(Object.entries(PAJAMAS).map(([id, def]) => [id, { url: 'models/kaykit2/rogue.glb', emoji: def.emoji, wear: wear(def) }])),
+    ...Object.fromEntries(Object.entries({ ...DRESSES, ...XMAS_DRESSES, ...GAME_DRESSES }).map(([id, { def, colors }]) => [id,
       { url: 'models/kaykit2/rogue.glb', emoji: '👗', skirt: id, wear: wear({ ...def, colors }) }])),
     ...Object.fromEntries(Object.entries(ONESIES).map(([id, { ears, outfit, colors }]) => [id,
       { url: 'models/kaykit2/rogue_hooded.glb', emoji: '🧸', ears, hood: true, wear: wear({ outfit, colors, rules: [['Head', '1,1', 'top']] }) }])),
@@ -233,6 +310,9 @@ export default {
     // The aquarium's diver keeper (core/aquarium.js): a full black wetsuit
     // with a hood and bright blue trims.
     'wetsuit': { url: 'models/kaykit2/rogue.glb', emoji: '🤿', wear: wear({ outfit: { hem: 0.6, sleeve: 0.84, cuff: 'accent', collar: 'accent', placket: 'accent', bulk: 0.01 }, colors: { top: 0x1d2329, bottom: 0x1d2329, accent: 0x35c2f0, shoes: 0x1d2329, sole: 0x111418, stitch: 0x35c2f0 } }), hood: true, cap: true },
+    // The Moon of Seoul's crew (game/escape-jewel-ui.js): black tights from
+    // neck to toe, worn for the game only.
+    'tights-black': { url: 'models/kaykit2/rogue.glb', emoji: '🥷', wear: wear({ outfit: { hem: 0.6, sleeve: 0.84, cuff: 'top', collar: 'top', bulk: 0.004 }, colors: { top: 0x1c1c21, bottom: 0x1c1c21, accent: 0x1c1c21, shoes: 0x1c1c21, sole: 0x101013 } }) },
     // The cosmetic clinic's operating team (game/beauty.js): the surgeon in a
     // white doctor's coat open over green scrubs, the nurses in blue scrubs,
     // (their surgical caps and masks are props, game/beauty.js).

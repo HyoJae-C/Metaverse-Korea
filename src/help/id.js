@@ -51,7 +51,7 @@ export const HELP = {
       '📒 Buku kas menunjukkan dari mana uangmu datang dan ke mana perginya.',
     ] },
     { icon: '🎆', title: 'Siang, malam, dan pertunjukan', lines: [
-      'Satu hari di Seoul berlangsung 3 jam, jadi malam sering datang. Pertunjukan sengaja dibuat jarang.',
+      'Satu hari di Seoul berlangsung 4 jam, jadi malam sering datang. Pertunjukan sengaja dibuat jarang.',
       'Pukul 20.10 waktu Korea, setiap hari: pawai lentera dari Cheonggyecheon ke Jogyesa.',
       'Pukul 23.10 waktu Korea: kembang api di Yeouido atau pertunjukan drone di Ttukseom, bergantian setiap hari.',
       'Pengumuman di atas layar memberi tahu sebelum pertunjukan dimulai.',

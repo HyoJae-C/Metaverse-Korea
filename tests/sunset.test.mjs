@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { sunsetAt } from '../src/core/sunset-sky.js';
 import { sunsetIn } from '../src/game/sunset-spot.js';
-import { CYCLE, CYCLE_MS, gameHour } from '../src/core/show-clock.js';
+import { CYCLE, CYCLE_MS, gameHour, cycleStart } from '../src/core/show-clock.js';
 import { toGame } from '../src/core/seoul-grid.js';
 
 // The sunset seen from Mangwon Han River Park (core/sunset-sky.js,
@@ -23,12 +23,12 @@ test('the sunset look is on only around sunset and sunrise, the sun going down i
   assert.equal(sunsetAt(17.5).side, 1);
   assert.equal(sunsetAt(6.2).side, -1, 'sunrise in the east');
   // The game's sunset (show-clock.js) is inside the look (its last minutes fade into the night).
-  const from = (CYCLE.morning + CYCLE.day) * MIN;
+  const from = cycleStart(0) + (CYCLE.morning + CYCLE.day) * MIN;
   for (let m = 3; m <= 18; m += 3) assert.ok(sunsetAt(gameHour(from + m * MIN)).k > 0.4, `minute ${m} of the sunset`);
 });
 
 test('the steps say how long until the sunset', () => {
-  const from = (CYCLE.morning + CYCLE.day) * MIN;
+  const from = cycleStart(0) + (CYCLE.morning + CYCLE.day) * MIN;
   assert.equal(sunsetIn(from + 5 * MIN), 0, 'on now');
   assert.equal(sunsetIn(from - 30 * MIN), 30);
   assert.equal(sunsetIn(from + CYCLE.sunset * MIN), Math.ceil((CYCLE_MS - CYCLE.sunset * MIN) / MIN), 'just over: the next one');
@@ -76,7 +76,7 @@ test('each sunset has one of the four looks, the same for everyone, never the sa
   const seen = new Set();
   let last = null;
   for (let n = 0; n < 400; n++) {
-    const t = n * CYCLE_MS + (CYCLE.morning + CYCLE.day + 5) * MIN; // in that day's sunset
+    const t = cycleStart(n) + (CYCLE.morning + CYCLE.day + 5) * MIN; // in that day's sunset
     const look = sunsetLook(t);
     assert.equal(look, sunsetLook(t + 10 * MIN), 'one look for the whole sunset');
     assert.notEqual(look, last, `day ${n} repeats the day before`);

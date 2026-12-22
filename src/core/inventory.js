@@ -7,6 +7,8 @@ import { LAMP_IDS, SHOP_FURNITURE_IDS, TANK_IDS, PLANT_IDS, BOARD_SET_IDS } from
 import { FINISHES } from './home-finish.js';
 import { APPLIANCE_KIND } from './appliances.js';
 import { TV_IDS } from './tv-pieces.js';
+import { CAROL_RECORDS, RECORD_PRICE, RECORD_SECS } from '../data/carol-records.js';
+import { XMAS_ITEMS, XMAS_SECS } from './xmas-decor.js';
 
 const PET_DESC = {
   en: 'Tap Walk to take your pet along. Pets sometimes poop: clean it up quickly or you get a fine.',
@@ -93,6 +95,32 @@ const BOARD_SET_DESC = {
 const boardSets = () => Object.fromEntries(BOARD_SET_IDS.map(([id, emoji, name]) => [id, { emoji, name, desc: BOARD_SET_DESC, furniture: true }]));
 const tanks = () => Object.fromEntries(TANK_IDS.map(([id, emoji, name]) => [id, { emoji, name, desc: TANK_DESC, furniture: true }]));
 const lamps = () => Object.fromEntries(LAMP_IDS.map(([id, emoji, name]) => [id, { emoji, name, desc: LAMP_DESC, lamp: true }]));
+// Christmas carol records from Pan Records in Seongsu (data/carol-records.js):
+// limited-time, played on a record player at home (game/carol-music.js).
+const RECORD_DESC = {
+  en: 'A Christmas carol record. Put a record player cabinet or a jukebox in your home, walk up to it and tap Play a record. Limited time: gone 7 days after you buy it.',
+  ko: '크리스마스 캐롤 LP예요. 집에 전축 장식장이나 주크박스를 놓고 앞에서 "판 틀기"를 눌러요. 기간제: 산 뒤 7일이 지나면 사라져요.',
+  ja: 'クリスマスキャロルのレコード。家にレコードプレーヤーかジュークボックスを置き、近くで「レコードをかける」を押してください。期間限定：買ってから7日で消えます。',
+  zh: '圣诞颂歌黑胶唱片。在家里放唱机柜或点唱机，走到旁边点“放唱片”。限时：购买7天后消失。',
+};
+const records = () => Object.fromEntries(CAROL_RECORDS.map(([id, song, name]) => [id, { emoji: '💿', name, desc: RECORD_DESC, price: RECORD_PRICE, secs: RECORD_SECS, record: song }]));
+// Seongsu's Christmas home pop-up (core/xmas-decor.js): limited-time, 7 days
+// from buying; buying one again adds 7 more days, once.
+const XMAS_DESC = {
+  piece: {
+    en: 'Christmas decoration from Pop-up C in Seongsu. Put it in your home: Decorate at home, then pick it. Limited time: gone 7 days after you buy it.',
+    ko: '성수 팝업 C에서 산 크리스마스 장식이에요. 내 집에서 "꾸미기"를 누르고 골라서 놓아요. 기간제: 산 뒤 7일이 지나면 사라져요.',
+    ja: '聖水ポップアップCのクリスマス飾り。家の「模様替え」で置けます。期間限定：買ってから7日で消えます。',
+    zh: '在圣水快闪店C买的圣诞装饰。在家里点“装饰”就能摆放。限时：购买7天后消失。',
+  },
+  deco: {
+    en: 'For your mini Christmas tree: walk up to the tree at home and tap Decorate the tree. Limited time: gone 7 days after you buy it.',
+    ko: '미니 크리스마스 트리에 거는 장식이에요. 집에서 트리 앞으로 가서 "트리 꾸미기"를 눌러요. 기간제: 산 뒤 7일이 지나면 사라져요.',
+    ja: 'ミニクリスマスツリーの飾り。家でツリーに近づいて「ツリーを飾る」を押してください。期間限定：買ってから7日で消えます。',
+    zh: '挂在迷你圣诞树上的装饰。在家走到树前点“装饰圣诞树”。限时：购买7天后消失。',
+  },
+};
+const xmasDecor = () => Object.fromEntries(XMAS_ITEMS.map(([id, emoji, name, piece]) => [id, { emoji, name, desc: XMAS_DESC[piece ? 'piece' : 'deco'], secs: XMAS_SECS, xmas: true, ...(piece ? { furniture: true } : { treeDeco: true }) }]));
 function plushies(defs) {
   const out = {};
   for (const [id, [emoji, name]] of Object.entries(defs)) out[id] = { emoji, name, desc: PLUSH_DESC, plush: true };
@@ -100,6 +128,121 @@ function plushies(defs) {
 }
 
 export const ITEMS = {
+  // The Euljiro basement escape room's keepsake (game/escape-room.js): given
+  // by the server's record of getting out (supabase/116_escape.sql), never sold.
+  'escape-press-proof': {
+    emoji: '📜', furniture: true,
+    name: { en: 'Euljiro Basement proof sheet', ko: '을지로 지하실 교정쇄 액자', ja: '乙支路地下室の校正刷り額', zh: '乙支路地下室校样画框' },
+    desc: {
+      en: 'The last sheet off the old press, framed. Only for those who got out of the Euljiro Basement escape room. Put it in your home: Decorate, then pick it.',
+      ko: '오래된 인쇄기에서 찍은 마지막 한 장을 액자에 넣었어요. 을지로 지하실 방탈출을 탈출한 사람만 받아요. 내 집에서 "꾸미기"를 누르고 골라서 놓아요.',
+      ja: '古い印刷機で刷った最後の一枚の額。乙支路地下室の脱出ゲームをクリアした人だけがもらえます。家の「模様替え」で置けます。',
+      zh: '老印刷机印出的最后一张，装在画框里。只有逃出乙支路地下室密室的人才能得到。在家里点“装饰”就能摆放。',
+    },
+  },
+  // Night at the Shrine's keepsake (game/escape-shaman-ui.js): given by the
+  // server's record of getting out, never sold.
+  'escape-shaman-charm': {
+    emoji: '🧧', furniture: true,
+    name: { en: 'Night at the Shrine charm frame', ko: '신당의 밤 부적 액자', ja: '神堂の夜 お札の額', zh: '神堂之夜 符纸画框' },
+    desc: {
+      en: 'A yellow charm in red ink, framed: the one burnt for the child is gone, this is its twin. Only for those who got out of Night at the Shrine. Put it in your home: Decorate, then pick it.',
+      ko: '노란 종이에 붉은 글씨 부적을 액자에 넣었어요. 아이를 배웅하며 태운 부적의 짝이에요. 신당의 밤 방탈출을 탈출한 사람만 받아요. 내 집에서 "꾸미기"를 누르고 골라서 놓아요.',
+      ja: '黄色い紙に赤い字のお札の額。子どもを見送って燃やしたお札の片割れです。神堂の夜の脱出ゲームをクリアした人だけがもらえます。家の「模様替え」で置けます。',
+      zh: '黄纸红字的符，装在画框里，是送别孩子时烧掉的那张符的另一半。只有逃出神堂之夜密室的人才能得到。在家里点“装饰”就能摆放。',
+    },
+  },
+  // The Hongdae escape room's keepsake (game/escape-hongdae-ui.js): given by
+  // the server's record of getting out (supabase/120_escape_rooms.sql), never sold.
+  'escape-hongdae-setlist': {
+    emoji: '🎸', furniture: true,
+    name: { en: 'Signed setlist, The Last Show', ko: '「마지막 공연」 사인 세트리스트 액자', ja: '「ラストショー」サイン入りセットリスト額', zh: '「最后一场演出」签名歌单画框' },
+    desc: {
+      en: 'The Neon Raccoons\' last setlist, signed by all four, framed. Only for those who got out of the Hongdae escape room. Put it in your home: Decorate, then pick it.',
+      ko: '네온 라쿤 네 명이 모두 사인한 마지막 세트리스트를 액자에 넣었어요. 홍대 방탈출을 탈출한 사람만 받아요. 내 집에서 "꾸미기"를 누르고 골라서 놓아요.',
+      ja: 'ネオン・ラクーンズの4人全員がサインした最後のセットリストの額。弘大の脱出ゲームをクリアした人だけがもらえます。家の「模様替え」で置けます。',
+      zh: '霓虹浣熊四人全部签名的最后一张歌单，装在画框里。只有逃出弘大密室的人才能得到。在家里点“装饰”就能摆放。',
+    },
+  },
+  // The Seongsu pop-up escape room's keepsake (game/escape-seongsu-ui.js):
+  // given by the server's record of getting out (supabase/121), never sold.
+  'escape-golden-bori': {
+    emoji: '🏆', furniture: true,
+    name: { en: 'Golden BORI figure', ko: '황금 보리 피규어', ja: '黄金のボリ フィギュア', zh: '黄金波利公仔' },
+    desc: {
+      en: 'The limited golden BORI from the pop-up that opened on time. Only for those who got out of the Pop-up Eve escape room. Put it in your home: Decorate, then pick it.',
+      ko: '제시간에 문을 연 팝업스토어의 한정판 황금 보리예요. 팝업 오픈 전야 방탈출을 탈출한 사람만 받아요. 내 집에서 "꾸미기"를 누르고 골라서 놓아요.',
+      ja: '時間どおりにオープンしたポップアップの限定版、黄金のボリ。ポップアップ前夜の脱出ゲームをクリアした人だけがもらえます。家の「模様替え」で置けます。',
+      zh: '准时开业的快闪店的限定版黄金波利。只有逃出“快闪店开业前夜”密室的人才能得到。在家里点“装饰”就能摆放。',
+    },
+  },
+  // The second hall's keepsake (core/escape-jewel-rules.js). Never sold.
+  // The secret study's keepsake (game/escape-study-ui.js): the doctor's own
+  // bookcase, given by the server's record of getting out (supabase/138), never sold.
+  'escape-study-bookcase': {
+    emoji: '📚', furniture: true,
+    name: { en: 'Secret bookcase', ko: '비밀 책장', ja: '秘密の本棚', zh: '秘密书柜' },
+    desc: {
+      en: 'Dr. Geum\'s bookcase, with one book tied in gold thread. Only for those who got out of the Secret Study escape room. Put it in your home: Decorate, then pick it.',
+      ko: '금비밀 박사의 책장이에요. 책 한 권에 금색 실이 묶여 있어요. 비밀서재 방탈출을 탈출한 사람만 받아요. 내 집에서 "꾸미기"를 누르고 골라서 놓아요.',
+      ja: 'クム博士の本棚。一冊だけ金の糸が結ばれています。秘密の書斎の脱出ゲームをクリアした人だけがもらえます。家の「模様替え」で置けます。',
+      zh: '琴博士的书柜，其中一本书系着金线。只有逃出“秘密书房”密室的人才能得到。在家里点“装饰”就能摆放。',
+    } },
+  // Steel Prison's keepsake: the spoon from cell 304, ground flat, in a frame
+  // (core/escape-prison-rules.js). Never sold, never traded.
+  'escape-prison-spoon': {
+    emoji: '🥄', furniture: true,
+    name: { en: 'The spoon from cell 304', ko: '304호 숟가락 액자', ja: '304号室のスプーン', zh: '304号牢房的勺子' },
+    desc: {
+      en: 'A prison spoon, its tip ground flat on a concrete bed, in a small frame. Only for those who got out of the Steel Prison escape room. Put it in your home: Decorate, then pick it.',
+      ko: '콘크리트 침대 모서리에 갈아 끝이 납작해진 교도소 숟가락을 작은 액자에 넣었어요. 강철교도소 방탈출을 탈출한 사람만 받아요. 내 집에서 "꾸미기"를 누르고 골라서 놓아요.',
+      ja: 'コンクリートのベッドの角で先を平らに削った刑務所のスプーンを、小さな額に入れました。鋼鉄刑務所の脱出ゲームをクリアした人だけがもらえます。家の「模様替え」で置けます。',
+      zh: '在水泥床角磨平了头的监狱勺子，装在小相框里。只有逃出“钢铁监狱”密室的人才能得到。在家里点“装饰”就能摆放。',
+    } },
+  // The Midnight Masquerade's keepsake: the silver mask on a little stand
+  // (core/escape-masque-rules.js). Never sold, never traded.
+  'escape-masque-mask': {
+    emoji: '🎭', furniture: true,
+    name: { en: 'The silver mask of midnight', ko: '자정의 은빛 가면', ja: '真夜中の銀の仮面', zh: '午夜的银色面具' },
+    desc: {
+      en: 'The silver half mask from the Modu Grand\'s masked ball, a purple plume at its side, on a little gold stand. Only for those who found the guest not on the list. Put it in your home: Decorate, then pick it.',
+      ko: '모두 그랜드호텔 가면무도회의 은빛 반가면. 옆에 보라색 깃털을 꽂아 작은 금색 받침에 올렸어요. 명단에 없는 손님을 찾아낸 사람만 받아요. 내 집에서 "꾸미기"를 누르고 골라서 놓아요.',
+      ja: 'モドゥ・グランドの仮面舞踏会の銀のハーフマスク。紫の羽根を添えて小さな金の台に飾りました。リストにない客を見つけた人だけがもらえます。家の「模様替え」で置けます。',
+      zh: 'Modu大酒店假面舞会的银色半脸面具，侧边插着紫色羽毛，放在小金色支架上。只有找出名单外客人的人才能得到。在家里点“装饰”就能摆放。',
+    } },
+  // Seoul Station's escape room's keepsake: the departure board at 00:17
+  // (core/escape-train-rules.js). Never sold.
+  'escape-train-board': {
+    emoji: '🚉', furniture: true,
+    name: { en: 'The 00:17 departure board', ko: '00:17 전광판', ja: '00:17の発車標', zh: '00:17发车牌' },
+    desc: {
+      en: 'A small departure board, lit at 00:17. Only for those who got out of the Seoul Station escape room. Put it in your home: Decorate, then pick it.',
+      ko: '00:17이 켜진 작은 전광판이에요. 서울역 방탈출을 탈출한 사람만 받아요. 내 집에서 "꾸미기"를 누르고 골라서 놓아요.',
+      ja: '「00:17」と光る小さな発車標。ソウル駅の脱出ゲームをクリアした人だけがもらえます。家の「模様替え」で置けます。',
+      zh: '亮着“00:17”的小发车牌。只有逃出首尔站密室的人才能得到。在家里点“装饰”就能摆放。',
+    } },
+  'escape-jewel-case': {
+    emoji: '💎', furniture: true,
+    name: { en: 'The Moon of Seoul, in its case', ko: '「서울의 달」 유리 진열장', ja: '「ソウルの月」ガラスケース', zh: '《首尔之月》玻璃展柜' },
+    desc: {
+      en: 'A glass copy of the stone, in a small show case with the magpie-and-tiger scroll behind it. Only for teams that got out of the Gangnam gallery\'s second hall. Put it in your home: Decorate, then pick it.',
+      ko: '그날 밤의 보석을 유리로 본뜬 것과 까치호랑이 족자를 작은 진열장에 넣었어요. 강남 갤러리 2관 방탈출을 탈출한 팀만 받아요. 내 집에서 "꾸미기"를 누르고 골라서 놓아요.',
+      ja: 'あの夜の宝石のガラスの写しと、カササギと虎の掛け軸を小さなケースに入れました。江南ギャラリー2館の脱出ゲームをクリアしたチームだけがもらえます。家の「模様替え」で置けます。',
+      zh: '把那晚的宝石做成玻璃仿品，和喜鹊老虎挂轴一起放进小展柜。只有逃出江南画廊二馆密室的队伍才能得到。在家里点“装饰”就能摆放。',
+    },
+  },
+  // The Gangnam gallery escape room's keepsake: a framed copy of the
+  // painting saved from the auction (core/escape-gangnam-rules.js). Never sold.
+  'escape-gangnam-frame': {
+    emoji: '🖼️', furniture: true,
+    name: { en: 'Birds in Moonlight, gold frame', ko: '「달밤의 새」 금박 액자', ja: '「月夜の鳥」金箔の額', zh: '《月夜之鸟》金箔画框' },
+    desc: {
+      en: 'A copy of the painting you saved the night before the auction, in a gold frame. Only for those who got out of the Gangnam gallery escape room. Put it in your home: Decorate, then pick it.',
+      ko: '경매 전날 밤 지켜 낸 그림의 복제화를 금박 액자에 넣었어요. 강남 갤러리 방탈출을 탈출한 사람만 받아요. 내 집에서 "꾸미기"를 누르고 골라서 놓아요.',
+      ja: 'オークション前夜に守った絵の複製を金箔の額に入れました。江南ギャラリーの脱出ゲームをクリアした人だけがもらえます。家の「模様替え」で置けます。',
+      zh: '把拍卖前夜守住的那幅画的复制品装进金箔画框。只有逃出江南画廊密室的人才能得到。在家里点“装饰”就能摆放。',
+    },
+  },
   tandem: {
     emoji: '🚲',
     name: { en: 'Tandem bike', ko: '2인 자전거', ja: '2人乗り自転車', zh: '双人自行车' },
@@ -190,11 +333,15 @@ export const ITEMS = {
   ...homeFurniture(),
   // Wallpaper and flooring from the wallpaper shops on Euljiro (home-finish.js).
   ...finishes(),
+  // Christmas home decorations from Seongsu's Pop-up C (xmas-decor.js).
+  ...xmasDecor(),
   ...tanks(),
   // Pot plants from the greenhouse shop in Seoul Botanic Park (house-plants.js).
   ...plants(),
   // Board game sets from the board game café (board-game-sets.js).
   ...boardSets(),
+  // Christmas carol records (data/carol-records.js): limited-time.
+  ...records(),
   // Pets: adopted for money (price), or by code only (no price).
   // Adopted at animal cafés (stores.json "adopt"): the Maltese and the poodle
   // at the retriever café, the two cats at the cat café, and the price is the
@@ -208,11 +355,27 @@ export const ITEMS = {
     'pet-shiba': [800, '🐕', { kind: 'dog', name: '콩떡', rom: 'Kongtteok', color: '#e39a4f', accent: '#fff3e3', scale: 0.95 }, { en: 'Shiba · Kongtteok', ko: '시바견 · 콩떡', ja: '柴犬 · コントク', zh: '柴犬 · 豆糕' }],
     'pet-cheesecat': [250, '🐱', { kind: 'cat', name: '레오', rom: 'Leo', color: '#ffc864', accent: '#fff4e6', scale: 0.9 }, { en: 'Cheese tabby · Leo', ko: '치즈 고양이 · 레오', ja: '茶トラ · レオ', zh: '橘猫 · 雷欧' }],
     'pet-bluecat': [500, '🐈', { kind: 'cat', name: '아톰', rom: 'Atom', color: '#8e98a6', accent: '#d9dee5', scale: 0.9 }, { en: 'Russian Blue · Atom', ko: '러시안블루 · 아톰', ja: 'ロシアンブルー · アトム', zh: '俄罗斯蓝猫 · 阿童木' }],
+    'pet-blackcat': [350, '🐈‍⬛', { kind: 'cat', name: '까망이', rom: 'Kkamang', color: '#3b3436', accent: '#fff4e6', scale: 0.9 }, { en: 'Black cat · Kkamang', ko: '검은 고양이 · 까망이', ja: '黒猫 · カマンイ', zh: '黑猫 · 小黑' }], // (the cat café's own black cat, until Yozi 2026-12-01 let it be adopted)
+    'pet-greyparrot': [1800, '🦜', { kind: 'bird', name: '코코', rom: 'Koko', color: '#9a9fa8', accent: '#c9322b', scale: 1 }, { en: 'African grey parrot · Koko', ko: '회색앵무 · 코코', ja: 'ヨウム · ココ', zh: '非洲灰鹦鹉 · 可可' }],
     'pet-chinchilla': [400, '🐭', { kind: 'chinchilla', name: '솜이', rom: 'Somi', color: '#b9b6b8', accent: '#f1eeee', scale: 0.8 }, { en: 'Chinchilla · Somi', ko: '친칠라 · 솜이', ja: 'チンチラ · ソミ', zh: '龙猫 · 棉棉' }],
     'pet-guineapig': [60, '🐹', { kind: 'guineapig', name: '꿀떡', rom: 'Kkultteok', color: '#b4733f', accent: '#fff4e6', scale: 0.8 }, { en: 'Guinea pig · Kkultteok', ko: '기니피그 · 꿀떡', ja: 'モルモット · クルトク', zh: '豚鼠 · 蜜糕' }],
     'pet-golden': [0, '🦮', { kind: 'dog', name: '누룽지', rom: 'Nurungji', color: '#e2a85a', accent: '#c98a3e', scale: 1.25, earStyle: 'golden' }, { en: 'Golden retriever · Nurungji', ko: '골든리트리버 · 누룽지', ja: 'ゴールデンレトリバー · ヌルンジ', zh: '金毛寻回犬 · 锅巴', es: 'Golden retriever · Nurungji', fr: 'Golden retriever · Nurungji', pt: "Golden retriever · Nurungji", vi: 'Golden retriever · Nurungji', id: 'Golden retriever · Nurungji', th: 'โกลเดนรีทรีฟเวอร์ · นูรุงจี', ar: 'غولدن ريتريفر · نورونغجي' }],
     'pet-monkey': [0, '🐵', { kind: 'monkey', name: '바나', rom: 'Bana', color: '#8a5a3a', accent: '#f0d2b0', scale: 0.9 }, { en: 'Little monkey · Bana', ko: '아기 원숭이 · 바나', ja: '子ザル · バナ', zh: '小猴子 · 巴纳' }],
   }),
+  // Santa's present (game/santa-hunt.js, Christmas 2026): a little reindeer
+  // with antlers and a red nose, to walk for 7 days. A dog underneath (it
+  // walks, fetches and pulls the sleigh like one); `rudolph` dresses it.
+  'pet-rudolph': {
+    emoji: '🦌', price: null, secs: 7 * 24 * 3600,
+    pet: { kind: 'dog', rudolph: true, name: '루돌프', rom: 'Rudolph', color: '#9b6a45', accent: '#f1e2cb', scale: 1 },
+    name: { en: 'Reindeer · Rudolph', ko: '아기 순록 · 루돌프', ja: 'トナカイ · ルドルフ', zh: '驯鹿 · 鲁道夫', es: 'Reno · Rudolph', fr: 'Renne · Rudolph', pt: 'Rena · Rudolph', vi: 'Tuần lộc · Rudolph', id: 'Rusa kutub · Rudolph', th: 'กวางเรนเดียร์ · รูดอล์ฟ', ar: 'رنة · رودولف' },
+    desc: {
+      en: "Santa's present: walk it for 7 days, then it goes home to the North Pole. Pets sometimes poop: clean it up quickly or you get a fine.",
+      ko: '산타의 선물이에요. 7일 동안 함께 다니고, 그다음엔 북극으로 돌아가요. 가끔 똥을 싸니 바로 치워 주세요.',
+      ja: 'サンタからのプレゼント。7日間一緒に歩けて、そのあと北極へ帰ります。たまにフンをするので、すぐ片付けてね。',
+      zh: '圣诞老人的礼物：可以一起散步7天，之后它会回北极。偶尔会便便，要马上清理。',
+    },
+  },
 };
 
 const KEY = 'mk.items';
@@ -223,7 +386,7 @@ const COPIES = 'mk.itemN'; // { id: extra copies } for home pieces owned more th
 // fridge, washer or microwave (one store and one wash per home: game/appliances.js),
 // not the big TVs (one of each size: how it's mounted is kept per size,
 // core/tv-pieces.js), and not wallpaper or floors (one of each covers the room).
-const ONE_ONLY = new Set([...TANK_IDS.map(([id]) => id), ...Object.keys(APPLIANCE_KIND), ...TV_IDS]);
+const ONE_ONLY = new Set(['escape-press-proof', 'escape-shaman-charm', 'escape-hongdae-setlist', 'escape-golden-bori', 'escape-gangnam-frame', 'escape-jewel-case', 'escape-study-bookcase', 'escape-train-board', 'escape-prison-spoon', 'escape-masque-mask', ...TANK_IDS.map(([id]) => id), ...Object.keys(APPLIANCE_KIND), ...TV_IDS, ...XMAS_ITEMS.map(([id]) => id)]); // (and the limited-time Christmas pieces: buying one again adds days instead)
 export const canHaveMany = (id) => !!(ITEMS[id]?.furniture || ITEMS[id]?.lamp) && !ONE_ONLY.has(id);
 const MAX_COPIES = 20; // of one piece (a home holds 60 pieces in all)
 
@@ -299,13 +462,16 @@ const CODES = {
 // ignored, so a phone capitalising the first letter still works).
 const COIN_WORDS = new Set([
   '5777947ba432a8c77c12a0884efb8ca8cc05f800c5d99c9fb8de86da2fd5d7b3',
+  '810dbb5420f3d556859e5c8f068457205b57fa8b6ea5ee647c8a86cd994e4106', // Yozi 2026-12-02
 ]);
-export const COIN_CODE_MAX = 1000000;
+export const COIN_CODE_MAX = 100000000000; // operators only (the server pays no one else); 086
 // The coins a code gives with the given word hashes (0 when it is not one).
+// Typed loosely too: "word 100,000", "word100000원", full-width digits.
 export async function coinsFor(code, words = COIN_WORDS) {
-  const m = /^(\D+)(\d+)$/.exec(String(code).trim());
+  const s = String(code).normalize('NFKC').trim().replace(/\s*(원|won|₩)$/i, '');
+  const m = /^(\D+?)\s*(\d[\d,. ]*)$/.exec(s);
   if (!m || !globalThis.crypto?.subtle) return 0;
-  const n = Math.min(Number(m[2]), COIN_CODE_MAX);
+  const n = Math.min(Number(m[2].replace(/[,. ]/g, '')), COIN_CODE_MAX);
   if (!(n > 0)) return 0;
   return words.has(await sha256(m[1].toLowerCase())) ? n : 0;
 }

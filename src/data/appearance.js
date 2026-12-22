@@ -13,6 +13,7 @@
 
 import { PACK } from './characters/index.js';
 import { emblemById, nameColorById } from '../core/emblems.js';
+import { isTitle } from '../core/titles.js';
 import { skirtById } from './skirts.js';
 import { TEAM_LIST } from './ballpark-teams.js';
 import { glowLeft } from '../core/glow.js';
@@ -27,13 +28,17 @@ export const HAIR_STYLES = ['short', 'crop', 'bangs', 'bob', 'long', 'pony', 'tw
 // shaved head (core/hair-styles.js).
 export const NPC_HAIR_STYLES = ['shaved'];
 export const START_HAIR_STYLES = ['short', 'bob', 'long', 'pony', 'comma', 'curly'];
+// T-shirt colours on the first character screen: one row on a phone. The
+// rest of the clothes, hair and looks are found in town (Yozi 2026-11-26:
+// "you shop inside anyway; fewer first choices, less to take in up front").
+export const START_SHIRTS = ['coral', 'mint', 'butter', 'lilac', 'sky'];
 // Eye shapes from the two cosmetic clinics (core/hair-styles.js shapes them).
 export const EYE_SHAPE_IDS = ['big', 'round', 'cat', 'puppy'];
 export const NOSE_IDS = ['big', 'small', 'high'];
 export const JAW_IDS = ['vline', 'square'];
 
 // Printed T-shirts (drawn in core/tee-prints.js).
-export const TEE_IDS = ['simurugi', 'mongle', 'mandu', 'ddeok'];
+export const TEE_IDS = ['simurugi', 'mongle', 'mandu', 'ddeok', 'crew-tiger', 'crew-magpie']; // (crew-*: the Moon of Seoul's, worn for the game only)
 
 // Body models from the active model pack (src/data/characters).
 export const MODELS = Object.keys(PACK.models);
@@ -53,6 +58,8 @@ export const PALETTES = {
   shoes: {
     white: 0xffffff, black: 0x2b2b31, pink: 0xff9bb3, sky: 0x86b8f0, butter: 0xffd36e,
     red: 0xe0402f, lime: 0xb5e04a, brown: 0x6b4a2f, tan: 0xc49a6c, burgundy: 0x7a2a3a,
+    // Sheepskin boots (어그 부츠) from Tracer (BOOTS below).
+    'ugg-beige': 0xe6c99c, 'ugg-gray': 0xc2beb6,
   },
   hair: {
     black: 0x1f1b1a, espresso: 0x3a2a22, chestnut: 0x7a4a2e, caramel: 0xc98b4f,
@@ -218,6 +225,13 @@ export const ACCESSORIES = {
     // Animal-ear headbands from Nyang Meong To Pan (core/animal-wear.js):
     // color the ears and band, inner the inside of the ears.
     ...ANIMAL_LOOKS.map((a) => ({ id: 'ears-' + a.id, shape: 'ears', animal: a.animal, emoji: a.emoji, color: a.color, inner: a.inner, band: a.band ?? a.color })),
+    // The Moon of Seoul's crew (game/escape-jewel-ui.js): worn for the game
+    // only, sold nowhere. A headband with a small tiger's face on top; one with a magpie's head.
+    { id: 'ears-tiger', shape: 'ears', animal: 'tiger', emoji: '🐯', color: 0xe8862e, inner: 0xfff1dc, band: 0x1d1d22, stripe: 0x1d1d22 },
+    { id: 'ears-magpie', shape: 'ears', animal: 'magpie', emoji: '🐦', color: 0x1d1d22, inner: 0xf7f7f2, band: 0x1d1d22, stripe: 0x2a4fa8 },
+    // Pop-up B (Seongsu), limited-time for Christmas (core/xmas-wear.js).
+    { id: 'santa-hat', shape: 'santa', emoji: '🎅', color: 0xd7262e },
+    { id: 'antlers', shape: 'antlers', emoji: '🦌', color: 0x8a5a35, band: 0x5a3a22, ear: 0xa8774c },
   ],
   face: [
     { id: 'glasses', emoji: '👓', color: 0x4a3f35 },
@@ -229,6 +243,9 @@ export const ACCESSORIES = {
     { id: 'sunglasses-brown', shape: 'sunglasses', emoji: '🕶️', color: 0x6b4a2f, lens: 0x8a5a32, tint: 0.85 },
     { id: 'sunglasses-pink', shape: 'sunglasses', emoji: '🕶️', color: 0xf6f1e7, lens: 0xff6fa8, tint: 0.8 },
     { id: 'sunglasses-blue', shape: 'sunglasses', emoji: '🕶️', color: 0xd9dde2, lens: 0x3f7fd6, tint: 0.8 },
+    // Pop-up B (Seongsu), limited-time for Christmas (core/xmas-wear.js).
+    { id: 'santa-beard', shape: 'beard', emoji: '🧔', color: 0xfbfaf6 },
+    { id: 'rudolph-nose', shape: 'nose', emoji: '🔴', color: 0xe0202a },
   ],
   // Earrings (the earring shops): a pair, one on each ear.
   ear: [
@@ -263,6 +280,9 @@ export const ACCESSORIES = {
   // paw pads' colour).
   // A knot bracelet (KNOT_COLORS, KNOTS) goes in the same slot, on the left wrist.
   hand: [
+    // Pop-up B (core/xmas-wear.js makeMitten).
+    { id: 'santa-gloves', shape: 'mitten', emoji: '🧤', color: 0xfbfaf6, cuff: 0xfbfaf6 },
+    { id: 'rudolph-gloves', shape: 'mitten', emoji: '🦌', color: 0x9a6a44, cuff: 0xefdcbc, hoof: 0x3a2618 },
     ...ANIMAL_LOOKS.map((a) => ({ id: 'paws-' + a.id, shape: 'paws', animal: a.animal, emoji: a.emoji, color: a.color, pad: a.pad })),
     ...Object.entries(KNOT_COLORS).flatMap(([c, k]) => Object.keys(KNOTS).map((knot) => ({ id: `knot-${c}-${knot}`, shape: 'bracelet', knot, emoji: '🎀', color: k.color }))),
   ],
@@ -274,6 +294,12 @@ export const shapeOf = (a) => a?.shape || a?.id || null;
 // are jeans) and which shoe colours are leather loafers, not sneakers.
 export const PANTS_CUT = { navy: 'slacks', charcoal: 'slacks', cocoa: 'slacks', sand: 'wide', cream: 'wide', olive: 'cargo' };
 export const LOAFERS = new Set(['brown', 'tan', 'burgundy']);
+export const BOOTS = new Set(['ugg-beige', 'ugg-gray']); // sheepskin boots: the trousers tuck in (slim)
+
+// Hair colours worn for a game only (game/escape-cheshire-ui.js: who is who
+// in a team), so the salon never shows them.
+export const GAME_DYES = { 'team-yellow': 0xffe14a, 'team-green': 0x86e070, 'team-pink': 0xffb4d6, 'team-blue': 0x6cacff };
+export const dyeColor = (id) => PALETTES.dye[id] ?? GAME_DYES[id];
 
 export const DEFAULT_LOOK = {
   model: MODELS[0],
@@ -324,7 +350,7 @@ export function sanitizeLook(raw) {
   }
   if (typeof raw.hatColor === 'string' && Object.hasOwn(PALETTES.hat, raw.hatColor)) look.hatColor = raw.hatColor;
   if (typeof raw.hatPatch === 'string' && Object.hasOwn(PATCHES, raw.hatPatch)) look.hatPatch = raw.hatPatch;
-  if (typeof raw.dye === 'string' && Object.hasOwn(PALETTES.dye, raw.dye)) look.dye = raw.dye;
+  if (typeof raw.dye === 'string' && (Object.hasOwn(PALETTES.dye, raw.dye) || Object.hasOwn(GAME_DYES, raw.dye))) look.dye = raw.dye;
   if (typeof raw.hairStyle === 'string' && (HAIR_STYLES.includes(raw.hairStyle) || NPC_HAIR_STYLES.includes(raw.hairStyle))) look.hairStyle = raw.hairStyle;
   if (typeof raw.eyeShape === 'string' && EYE_SHAPE_IDS.includes(raw.eyeShape)) look.eyeShape = raw.eyeShape;
   if (typeof raw.nose === 'string' && NOSE_IDS.includes(raw.nose)) look.nose = raw.nose;
@@ -340,6 +366,7 @@ export function sanitizeLook(raw) {
   if (typeof raw.emblem === 'string' && emblemById(raw.emblem)) look.emblem = raw.emblem; // name tag
   if (typeof raw.nameColor === 'string' && nameColorById(raw.nameColor)) look.nameColor = raw.nameColor;
   if (raw.op === true) look.op = true; // asks for the operator badge (checked on the server)
+  if (isTitle(raw.ttl)) look.ttl = raw.ttl; // a weekly title over the name tag (checked on the server, core/titles.js)
   return look;
 }
 

@@ -120,11 +120,16 @@ export function createCamera(game, kit) {
     vf.zoom = Math.max(a, Math.min(b, z));
     refresh();
   }
+  // Say once a visit that the cameras are a trial version (Yozi 2026-12-23).
+  let told = false;
+  const trial = () => { if (!told) { told = true; game.toast(t('cam.beta')); } };
+
   function open() {
     const e = mine();
     if (!e) return;
     if (vf) { close(); return; }
     if (!firstPerson.canHold()) { game.toast(t('cam.notHere')); return; }
+    trial();
     const c = CAMERAS[e.c];
     const root = el('div', 'cam-vf');
     root.dataset.cam = e.c;
@@ -320,7 +325,7 @@ export function createCamera(game, kit) {
     const x = el('button', 'sheet-x', '✕');
     x.setAttribute('aria-label', t('order.close'));
     x.onclick = closePanels;
-    panel.replaceChildren(x, el('h3', null, title));
+    panel.replaceChildren(x, el('h3', null, title), el('p', 'fine', t('cam.beta'))); // (a trial version: Yozi 2026-12-23)
     panel.hidden = false;
   }
   const line = (text, small, label, fn) => {
@@ -336,6 +341,7 @@ export function createCamera(game, kit) {
   async function buy(product) {
     const item = product.camera, it = CAMERA_ITEMS[item];
     if (!it || busy) return;
+    trial();
     if (it.cam && it.cam !== 'disp' && ownsCam(it.cam)) { game.toast(t('cam.haveOne')); return; }
     if (game.bag.full) { game.toast(t('cam.bagFull')); return; }
     const r = await getInfo();

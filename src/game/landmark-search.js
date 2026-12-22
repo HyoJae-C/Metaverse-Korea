@@ -38,7 +38,7 @@ export const LANDMARK_SEARCH = [
     also: ['Namsan', 'N Tower', 'Seoul Tower', '남산', '남산타워', '서울타워'] },
   { type: 'haneultower', icon: '🗼', go: [0, 20],
     name: { en: 'Modu Tower', ko: '모두타워', ja: 'モドゥタワー', zh: 'Modu塔' } },
-  { type: 'tower63', icon: '🏢', go: [0, 12],
+  { type: 'tower63', icon: '🏢', go: [14.2, 19.1], // beside the ring of its revolving door (east end)
     name: { en: '63 Building', ko: '63빌딩', ja: '63ビル', zh: '63大厦' } },
   { type: 'naksanpin', icon: '⛰️', go: [0, 0], // Naksan Park, on the hill inside the city wall
     name: { en: 'Naksan Park (Seoul City Wall)', ko: '낙산공원 (한양도성)', ja: '駱山公園（漢陽都城）', zh: '骆山公园（汉阳都城）' },
@@ -62,6 +62,10 @@ export const LANDMARK_SEARCH = [
   { type: 'seedshop', icon: '🌰', go: [2.1, 0], // in front of its counter
     name: { en: 'Dongdaemun Seed Shop', ko: '동대문 종묘상', ja: '東大門 種苗店', zh: '东大门种苗店' },
     also: ['Seed Shop', 'Seeds', '종묘상', '씨앗', '씨앗 가게', '種', '种子'] },
+  // Modu Archery Field in Ttukseom Han River Park: just behind its shooting line.
+  { type: 'recurve', icon: '🎯', go: [-2.5, -0.4],
+    name: { en: 'Modu Archery Field (Ttukseom)', ko: '모두 양궁장 (뚝섬)', ja: 'モドゥアーチェリー場（トゥクソム）', zh: '模度射箭场（纛岛）' },
+    also: ['Archery', 'Olympic archery', 'Recurve', '양궁', '양궁장', '활쏘기', 'アーチェリー', '射箭'] },
 ];
 
 const norm = (v) => String(v ?? '').normalize('NFKC').toLocaleLowerCase().replace(/[\s\-_'·.()（）]+/g, '');
@@ -76,6 +80,22 @@ export function landmarkPlaces(landmarks = []) {
     out.push({ key: e.kind ? `${e.type}:${e.kind}` : e.type, icon: e.icon, name: e.name, also: e.also || [], x: l.x + e.go[0], z: l.z + e.go[1] });
   }
   return out;
+}
+
+// The Han River Boat Taxi's piers (map.boatTaxi from scripts/build-boat-taxi.mjs,
+// Yozi 2026-12-20 "지도에 보트선착장도 표시"): drawn on the map as ⛴️ and found
+// by the search like a landmark. (x, z) is where the gangway meets the bank,
+// so guidance ends on the path, not out on the water; (px, pz) is the pier.
+// Names: the pier's own ("Mangwon") plus "… Pier" in the map's languages
+// (the same wording as boat.pier in src/i18n), and words for any pier.
+const PIER_WORDS = ['Pier', 'Boat', 'Boat Taxi', 'Ferry', 'Han River Boat Taxi', 'Water Taxi', '선착장', '보트', '보트택시', '한강보트택시', '한강버스', '수상택시', '船着場', '水上タクシー', '码头', '碼頭', '游船', 'Muelle', 'Embarcadère', 'Píer', 'Dermaga', 'ท่าเรือ', 'Bến', 'رصيف'];
+export function pierPlaces(boatTaxi) {
+  return (boatTaxi?.piers || []).filter((p) => p.name && Array.isArray(p.land) && Array.isArray(p.at)).map((p) => ({
+    key: `pier:${p.id}`, icon: '⛴️', pier: p.name,
+    name: { en: `${p.name.en} Pier`, ko: `${p.name.ko} 선착장`, ja: `${p.name.ja}船着場`, zh: `${p.name.zh}码头` },
+    also: [...Object.values(p.name), ...PIER_WORDS],
+    x: p.land[0], z: p.land[1], px: p.at[0], pz: p.at[1],
+  }));
 }
 
 // Does a landmark match the search text? Its names in any language, or one of

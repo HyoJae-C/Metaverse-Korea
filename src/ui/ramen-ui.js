@@ -3,8 +3,10 @@
 // then you cheer the noodles on — "꼬들꼬들해져라~" — until they're chewy.
 // No score and no failing: you always get a bowl to eat at a parasol table.
 import { buzz } from '../core/haptics.js';
+import { xpPlay } from '../core/xp-play.js';
 import { t, getLanguage, localName } from '../core/i18n.js';
 import { BOIL_SECONDS, RAMEN_TAPS, INGREDIENTS, ingredientAt, ingredientCount, canCook, chewy } from '../core/ramen-game.js';
+import './panels.css'; // (its styles: they load with it, not with the start screen)
 
 // Clerk lines: [Korean, romanization, { en, ja, zh }].
 export const RAMEN_LINES = {
@@ -174,6 +176,7 @@ export class RamenUI {
   }
 
   finish(s) {
+    xpPlay('cook_game');
     this._frame();
     this.say('good');
     const res = el('div', 'grill-result');

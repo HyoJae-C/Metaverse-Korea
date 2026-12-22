@@ -4,9 +4,40 @@ on:
   pull_request:
   push:
     branches: [main]
+  schedule:
+    - cron: '0 18 * * *' # 03:00 KST: the story bot plays everyone every night
 
+# Three kinds of jobs run side by side, so a PR waits for the slowest one
+# instead of all of them in a row (about 14 minutes in one job in December
+# 2026, about 6 now):
+#   scope   which tests the PR needs (scripts/ci-scope.mjs), a few seconds
+#   checks  lint, unit tests, build, download budget: always
+#   e2e     the end-to-end scripts in three groups of about 4-5 minutes
+#   escape  every escape room walked into, when an escape room file changed
+#   story   a bot plays all of Seoul Outing's people (about 9 minutes), when
+#           their files or the map changed, on main and every night
+# A PR whose files no end-to-end test can see (escape rooms' own files, SQL,
+# notes, unit tests, queued news, new UI strings) skips e2e. Pushes to main
+# always run everything.
 jobs:
-  test:
+  scope:
+    runs-on: ubuntu-latest
+    outputs:
+      full: ${{ steps.scope.outputs.full }}
+      escape: ${{ steps.scope.outputs.escape }}
+      story: ${{ steps.scope.outputs.story }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the PR's base, for scripts/ci-scope.mjs
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: What to test
+        id: scope
+        run: node scripts/ci-scope.mjs ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || '' }} >> "$GITHUB_OUTPUT"
+
+  checks:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -20,36 +51,110 @@ jobs:
       - run: npm run build
       - name: First-visit download budget
         run: node scripts/check-size.mjs
-      - name: Multiplayer end-to-end test
+
+  e2e:
+    needs: scope
+    if: needs.scope.outputs.full == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # Balanced by the December 2026 times (seconds in brackets). A new
+        # script goes into the shortest group.
+        include:
+          - group: street
+            # Players see each other [87], a fishing contest between two
+            # friends [76], board game sets at home [84], returning players'
+            # saves still load [38], the cameras (buy, load film, shoot,
+            # develop, the album).
+            scripts: multiplayer fish-contest board-home saved-start camera
+          - group: board
+            # Board games at the café: Omok, Croc Teeth [250]; the memory
+            # budget iPhone Safari keeps [41].
+            scripts: board-games memory
+          - group: people
+            # Gifts between two players [126], two players in a hair salon
+            # [111], a first visit opens on the character screen [15],
+            # Seoul Outing's people never share a spot (story-people-apart).
+            scripts: gifts salon-peers first-screen story-people-apart
+    name: e2e (${{ matrix.group }})
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Browser for end-to-end tests
         run: |
           # The runner image already has Chromium's libraries; when apt can't
           # reach Ubuntu's mirror (as on 2026-11-11), carry on without them.
           npx playwright install --with-deps chromium || npx playwright install chromium
+      - name: End-to-end tests
+        run: |
           npx vite preview --port 4173 &
           sleep 3
           # Realtime runs on a fake server inside each script (tests/e2e/fake-realtime.mjs),
           # so CI uses none of the live Supabase project's monthly realtime messages.
-          node tests/e2e/multiplayer.mjs http://localhost:4173/
-          # Gifts between two players (buy, accept, decline).
-          node tests/e2e/gifts.mjs http://localhost:4173/
-          # A fishing contest between two friends (ask, rule, accept, a catch, leaving).
-          node tests/e2e/fish-contest.mjs http://localhost:4173/
-          # Board games at the café: Omok against the computer, Croc Teeth between two players.
-          node tests/e2e/board-games.mjs http://localhost:4173/
-          # Board game sets for the home: bought at the café, a game started by one at home.
-          node tests/e2e/board-home.mjs http://localhost:4173/
-          # Two players in a hair salon: flipping styles for 40 s must not get
-          # the flipper cut off by the presence limit (both would vanish).
-          node tests/e2e/salon-peers.mjs http://localhost:4173/
-          # Memory budget: iPhone Safari closes the page past its canvas limit.
-          node tests/e2e/memory.mjs http://localhost:4173/
-          # Returning players' saves (a drink in hand, an errand done…) still load.
-          node tests/e2e/saved-start.mjs http://localhost:4173/
-          # Cameras: buy, load film, look through the viewfinder, shoot, develop, the album.
-          node tests/e2e/camera.mjs http://localhost:4173/
+          status=0
+          for s in ${{ matrix.scripts }}; do
+            echo "::group::$s"
+            node tests/e2e/$s.mjs http://localhost:4173/ || { status=1; echo "::error::tests/e2e/$s.mjs failed"; }
+            echo "::endgroup::"
+          done
+          exit $status
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: e2e-screenshot
+          name: e2e-screenshot-${{ matrix.group }}
           path: e2e-multiplayer.png
           if-no-files-found: ignore
+          # Only read while a PR is being checked; the default keeps them 90 days.
+          retention-days: 7
+
+  escape:
+    needs: scope
+    if: needs.scope.outputs.escape == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Browser for end-to-end tests
+        run: npx playwright install --with-deps chromium || npx playwright install chromium
+      - name: Escape rooms load
+        run: |
+          npx vite preview --port 4174 &
+          sleep 3
+          # Every room walked into with no page error, and a shop still opens
+          # (about 20 s). The full play-throughs, tests/e2e/escape-<room>.mjs,
+          # are run by hand: on CI's software GPU they time out at random.
+          node tests/e2e/escape-smoke.mjs http://localhost:4174/
+
+  story:
+    needs: scope
+    if: needs.scope.outputs.story == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Browser for end-to-end tests
+        run: npx playwright install --with-deps chromium || npx playwright install chromium
+      - name: Seoul Outing played through
+        run: |
+          npx vite preview --port 4175 &
+          sleep 3
+          # Every person of the story line found, talked to, every favour
+          # done and paid (Yozi 2026-12-19: catch a stuck person before a
+          # player does).
+          node tests/e2e/story-playthrough.mjs http://localhost:4175/

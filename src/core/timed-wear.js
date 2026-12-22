@@ -33,3 +33,9 @@ export function dueTimed(map, owned, items, now = Date.now()) {
 }
 // Whole days left (rounded up), 0 when none.
 export const daysLeft = (map, id, now = Date.now()) => (Number.isFinite(map[id]) ? Math.max(0, Math.ceil((map[id] - now) / DAY)) : 0);
+// Bought again while still owned (the Christmas home pieces, core/xmas-decor.js;
+// Yozi 2026-12-07 "지금 가진 일자 + 7일, 1번 더"): `secs` more from its end,
+// once: it may be extended only while no more than `secs` are left, so it is
+// never more than two lots ahead.
+export const canExtend = (map, id, secs, now = Date.now()) => Number.isFinite(map[id]) && map[id] > now && map[id] - now <= secs * 1000;
+export const extendTimed = (map, id, secs, now = Date.now()) => (canExtend(map, id, secs, now) ? { ...map, [id]: map[id] + secs * 1000 } : map);

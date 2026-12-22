@@ -1,10 +1,14 @@
 // Builds the 3D street scene from a region's map.json.
+import { TRUCK_SPOTS, truckClear } from './bungeo-truck.js';
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { glowAtNight, dimAtNight } from './weather.js';
-import { SEASON, MIX, leafColor, leafHash, ginkgoColor } from './season.js';
+import { PLAIN, BAY, STOREY, baysOf, storeysOf, FACADE_ROOFS, facadesFor, makeFacadeTextures, useFacades } from './facades.js';
+import { SEASON, BARE, MIX, leafColor, leafHash, ginkgoColor, barkColor } from './season.js';
+import { bareCrown } from './bare-tree.js';
 
 const GINKGO_STREET = 0.55, GINKGO_PARK = 0.12; // shares of the street and park round trees that are ginkgos
+const EVERGREEN_STREET = 0.3, EVERGREEN_PARK = 0.4; // winter: shares of the round trees that are evergreens (pines)
 const GINKGO_TRUNK = [1.6, 1.45]; // a ginkgo's trunk against a round tree's: thicker, taller
 // Tree heights (Yozi 2026-11-26, map rule 13): a tree is its real height / 4,
 // like the buildings (a street tree of 7 to 14 m stands 1.75 to 3.5 m), with
@@ -62,6 +66,7 @@ export const COLORS = {
   plaza: 0xd9d2c4, // stone paving (Gwanghwamun Square)
   sand: 0xe6d6b2, // palace courtyards
   closed: 0xa8a297, // land not built yet, that you can't walk into (region.json "closed"; grey like "coming soon" on the map)
+  paving: 0xd6d0c6, // sidewalk paving blocks (보도블럭), drawn with pavingTexture
   stone: 0xdcd6ca, // flagstone paving (박석): Gyeongbokgung's courtyards (drawn with stoneTexture)
   roof: 0xf4efe6,
   rail: 0xb8bcc4,
@@ -82,7 +87,7 @@ const ROOF_TINTS = [
   0xa7b5c9, 0xd9c5a3, 0xd49a8a, 0xb8a089, 0x93b3bd, 0xd8b98a,
 ];
 
-const AREA_Y = [['plaza', 0.012], ['sand', 0.012], ['stone', 0.012], ['park', 0.02], ['grass', 0.022], ['water', 0.026]];
+const AREA_Y = [['paving', 0.008], ['plaza', 0.012], ['sand', 0.012], ['stone', 0.012], ['park', 0.02], ['grass', 0.022], ['water', 0.026]];
 
 // The base map's flat colours (water; and parks and woods, which arrive after
 // the start: game/base-green.js), one mesh a kind and a 1 km tile.
@@ -106,7 +111,7 @@ export function buildWorld(map, scene, opts = {}) {
   group.name = 'world';
 
   const bounds = computeBounds(map);
-  let obstacles = [], treeSpots = [], ginkgoSpots = [];
+  let obstacles = [], treeSpots = [], ginkgoSpots = [], treeCrowns = [];
   group.add(makeGround(bounds, opts.holes));
   // Land not built yet: one flat grey mesh just over the ground, under
   // everything else (core/districts.js closed).
@@ -125,8 +130,8 @@ export function buildWorld(map, scene, opts = {}) {
     const polys = mine.filter((a) => a.d !== 'base').map((a) => a.p);
     const own = map.areas.filter((a) => a.k === kind && !a.sunk && a.holes).flatMap((a) => a.holes); // (an island in a river: holes inside an area)
     const mesh = makeFlatPolys(polys, COLORS[kind], y, own.length ? (opts.holes || []).concat(own) : opts.holes, opts.stairHoles); // (a stairwell in a park cuts the lawn too)
-    if (mesh && kind === 'stone') {
-      const map = stoneTexture();
+    if (mesh && (kind === 'stone' || kind === 'paving')) {
+      const map = kind === 'stone' ? stoneTexture() : pavingTexture();
       if (map) { mesh.material.map = map; mesh.material.color.set(0xffffff); }
     }
     if (mesh) { mesh.name = mesh.name || kind; group.add(mesh); }
@@ -155,7 +160,7 @@ export function buildWorld(map, scene, opts = {}) {
   // The base map's big roads, all over the city: in tiles, with plain joints.
   for (const list of tiles(drawn.filter((r) => majors.has(r.k) && r.base), (r) => r.p[r.p.length >> 1])) roadMesh(list, COLORS.roadMajor, ROAD_Y.default + 0.005);
 
-  const { walls, roofs } = makeBuildings(map.buildings.filter((b) => !b.hanok));
+  const { walls, roofs } = makeBuildings(map.buildings.filter((b) => !b.hanok), lowSpec);
   if (walls) group.add(walls);
   if (roofs) group.add(roofs);
   // (Bukchon's hanok are built when you first walk in: core/enclosure.js, main.js)
@@ -167,6 +172,8 @@ export function buildWorld(map, scene, opts = {}) {
     // Landmarks with a "clear" radius (a rose garden, benches, sculptures) keep the trees off.
     const clear = (map.landmarks || []).filter((l) => l.clear && Number.isFinite(l.x)).map((l) => [l.x, l.z, l.clear]);
     // A landmark with its own grounds ("site": an outline, e.g. Modumodu Foret's complex) plants its own.
+    for (const l of map.landmarks || []) for (const c of l.keepClear || []) clear.push(c); // (and its ways in: [x, z, r] kept open)
+    for (const spot of TRUCK_SPOTS) clear.push(truckClear(spot)); // (where the bungeoppang truck parks in the snow: core/bungeo-truck.js)
     for (const l of map.landmarks || []) if (l.site) clear.push((x, z, r) => pointInPolygon(x, z, l.site) || l.site.some(([sx, sz]) => (x - sx) ** 2 + (z - sz) ** 2 < (r + 2) ** 2));
     // Namsan and the streets up to it (Yozi 2026-11-17: as few trees as can
     // be on the way to its trail): none within 40 m of the hill's foot.
@@ -181,7 +188,7 @@ export function buildWorld(map, scene, opts = {}) {
     }
     // (None along Gyeongnidan-gil, map "gy": the trees stand at y 0 and it is on a slope.)
     const trees = makeStreetTrees(map.roads.filter((r) => !r.gy && !r.hill && !r.base && !r.bridge), opts.collision, lowSpec ? 900 : 2500, map.areas, clear);
-    if (trees) { group.add(...trees); obstacles = trees.obstacles; treeSpots = trees.spots; ginkgoSpots = trees.ginkgos; }
+    if (trees) { group.add(...trees); obstacles = trees.obstacles; treeSpots = trees.spots; ginkgoSpots = trees.ginkgos; treeCrowns = trees.crowns; }
   }
 
   // Snow settles on whatever faces the sky (core/snow-cover.js); not on
@@ -198,7 +205,7 @@ export function buildWorld(map, scene, opts = {}) {
   }
 
   scene.add(group);
-  return { group, bounds, obstacles, treeSpots, ginkgoSpots };
+  return { group, bounds, obstacles, treeSpots, ginkgoSpots, treeCrowns };
 }
 
 export function computeBounds(map) {
@@ -394,6 +401,39 @@ function stoneTexture() {
   return stoneTex;
 }
 
+// Sidewalk paving blocks (보도블럭): oblong concrete blocks in courses, half a
+// block along from the course before, each its own shade of warm grey with a
+// few reddish ones, and a darker joint. A tile that repeats every PAVING_TILE
+// metres; a block is 1 x 0.5 m (far bigger than a real one: at 0.5 x 0.25 m
+// the joints were too close together from the game's camera, Yozi 2026-12-01).
+export const PAVING_TILE = 4;
+let pavingTex;
+function pavingTexture() {
+  if (pavingTex !== undefined) return pavingTex;
+  if (typeof document === 'undefined') return (pavingTex = null);
+  const N = 256, COLS = 4, ROWS = 8, cv = document.createElement('canvas');
+  cv.width = cv.height = N;
+  const g = cv.getContext('2d');
+  g.fillStyle = '#b3aca1'; // the joints
+  g.fillRect(0, 0, N, N);
+  let seed = 11;
+  const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const w = N / COLS, h = N / ROWS;
+  for (let j = 0; j < ROWS; j++) for (let i = 0; i < COLS; i++) {
+    const t = rand(), red = rand() < 0.12, v = 206 + t * 18;
+    g.fillStyle = red ? `rgb(${v + 6},${v - 12},${v - 22})` : `rgb(${v + 4},${v},${v - 8})`;
+    const x = (i + (j % 2) / 2) * w;
+    g.fillRect(x + 1.5, j * h + 1.5, w - 3, h - 3);
+    if (x + w > N) g.fillRect(x - N + 1.5, j * h + 1.5, w - 3, h - 3); // (the half block that wraps round)
+  }
+  pavingTex = new THREE.CanvasTexture(cv);
+  pavingTex.wrapS = pavingTex.wrapT = THREE.RepeatWrapping;
+  pavingTex.repeat.set(1 / PAVING_TILE, 1 / PAVING_TILE);
+  pavingTex.colorSpace = THREE.SRGBColorSpace;
+  pavingTex.anisotropy = 4;
+  return pavingTex;
+}
+
 // Road polylines → flat ribbons with round joints.
 function makeRibbons(roads, color, y) {
   if (!roads.length) return null;
@@ -429,8 +469,12 @@ function makeRibbons(roads, color, y) {
     // Round caps at each vertex fill the gaps at bends and junctions.
     // (A base road, core/districts.js: round at its two ends only, and one
     // triangle each side at a bend. It has thousands of gentle bends.)
+    // squareEnds: no cap at its two ends, so a walk stops square at the road
+    // it meets (Cheonggyecheon's bridge walks poked half across
+    // Cheonggyecheon-ro: Yozi 2026-12-04).
     for (let i = 0; i < p.length; i++) {
       const [x, z] = p[i];
+      if (r.squareEnds && (i === 0 || i === p.length - 1)) continue;
       if (r.base && i > 0 && i < p.length - 1) {
         const side = (a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], len = Math.hypot(dx, dz) || 1; return [(-dz / len) * hw, (dx / len) * hw]; };
         const [ax, az] = side(p[i - 1], p[i]), [bx, bz] = side(p[i], p[i + 1]);
@@ -466,59 +510,13 @@ function makeRibbons(roads, color, y) {
   );
 }
 
-// Window texture: one tile = one bay (3 m wide) × one storey (3.2 m tall).
-function makeWindowTexture() {
-  const c = document.createElement('canvas');
-  c.width = 64;
-  c.height = 64;
-  const g = c.getContext('2d');
-  g.fillStyle = '#ffffff';
-  g.fillRect(0, 0, 64, 64);
-  g.fillStyle = '#f1ece4'; // frame
-  g.fillRect(17, 17, 30, 28);
-  g.fillStyle = '#b5d8e8'; // glass
-  g.fillRect(20, 20, 24, 22);
-  g.fillStyle = '#d9eef6'; // reflection
-  g.fillRect(20, 20, 24, 6);
-  g.fillStyle = '#efe6d8'; // sill
-  g.fillRect(15, 45, 34, 3);
-  const tex = new THREE.CanvasTexture(c);
-  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
-  return tex;
-}
-
-// Lit windows after dark (weather.js glowAtNight): the same window spots
-// over 4 bays × 4 storeys, about two in three lit in a warm light, so a wall
-// at night doesn't light up in one even grid.
-function makeWindowGlow() {
-  const c = document.createElement('canvas');
-  c.width = c.height = 256;
-  const g = c.getContext('2d');
-  g.fillStyle = '#000000';
-  g.fillRect(0, 0, 256, 256);
-  const LIT = [1, 1, 0, 1, 0, 1, 1, 1, 1, 0, 1, 1, 1, 1, 0, 0];
-  for (let i = 0; i < 16; i++) {
-    if (!LIT[i]) continue;
-    const x = (i % 4) * 64, y = Math.floor(i / 4) * 64;
-    g.fillStyle = i % 3 ? '#ffd98a' : '#fff1cc'; // warm and a few whiter
-    g.fillRect(x + 20, y + 20, 24, 22);
-  }
-  const tex = new THREE.CanvasTexture(c);
-  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(0.25, 0.25);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
-}
-
-function makeBuildings(buildings) {
-  const wPos = [], wUv = [], wCol = [], wIdx = [];
+function makeBuildings(buildings, lowSpec = false) {
+  const wPos = [], wUv = [], wCol = [], wIdx = [], wKind = [];
   const rPos = [], rIdx = [], rCol = [];
   const roofCol = new THREE.Color();
   const col = new THREE.Color();
-  const BAY = 3, STOREY = 3.2;
 
+  const facades = facadesFor(buildings);
   buildings.forEach((b, bi) => {
     let p = b.p;
     if (p.length < 3) return;
@@ -533,7 +531,16 @@ function makeBuildings(buildings) {
     col.setHex(WALL_TINTS[tint]);
     roofCol.setHex(ROOF_TINTS[tint]);
     if (b.wall) col.set(b.wall); // (a landmark building in its own stone, e.g. the War Memorial)
+    // What its walls are made of (core/facades.js): brick, concrete, glass…
+    // in that kind's colours, or the plain pastel wall.
+    const { kind, pick, tint: paint } = facades[bi];
+    if (kind !== PLAIN) {
+      col.setHex(paint);
+      roofCol.setHex(FACADE_ROOFS[kind][(pick >> 3) % FACADE_ROOFS[kind].length]);
+    }
     if (b.roof) roofCol.set(b.roof);
+    // Whole storeys up a made wall, so no row of windows is cut by the roof.
+    const storeys = storeysOf(top - base);
 
     let u = 0;
     for (let i = 0; i < p.length; i++) {
@@ -541,12 +548,18 @@ function makeBuildings(buildings) {
       const [x2, z2] = p[(i + 1) % p.length];
       const len = Math.hypot(x2 - x1, z2 - z1);
       if (len < 0.01) continue;
-      const v0 = base / STOREY, v1 = top / STOREY;
-      const u0 = u / BAY, u1 = (u + len) / BAY;
+      let v0 = base / STOREY, v1 = top / STOREY;
+      let u0 = u / BAY, u1 = (u + len) / BAY;
+      if (kind !== PLAIN) {
+        // Whole bays along each wall too (windows centred, none cut at a
+        // corner); a wall too short for a window is bare.
+        v0 = 0; v1 = storeys;
+        u0 = 0; u1 = baysOf(len) || 0.06;
+      }
       const s = wPos.length / 3;
       wPos.push(x1, base, z1, x2, base, z2, x2, top, z2, x1, top, z1);
       wUv.push(u0, v0, u1, v0, u1, v1, u0, v1);
-      for (let k = 0; k < 4; k++) wCol.push(col.r, col.g, col.b);
+      for (let k = 0; k < 4; k++) { wCol.push(col.r, col.g, col.b); wKind.push(kind); }
       wIdx.push(s, s + 1, s + 2, s, s + 2, s + 3);
       u += len;
     }
@@ -567,9 +580,10 @@ function makeBuildings(buildings) {
     g.setAttribute('position', new THREE.Float32BufferAttribute(wPos, 3));
     g.setAttribute('uv', new THREE.Float32BufferAttribute(wUv, 2));
     g.setAttribute('color', new THREE.Float32BufferAttribute(wCol, 3));
+    g.setAttribute('facade', new THREE.Uint8BufferAttribute(wKind, 1));
     g.setIndex(wIdx);
     g.computeVertexNormals();
-    const wallMat = new THREE.MeshLambertMaterial({ map: makeWindowTexture(), vertexColors: true, emissive: 0xffffff, emissiveMap: makeWindowGlow() });
+    const wallMat = useFacades(new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0xffffff }), makeFacadeTextures(lowSpec ? 128 : 256));
     glowAtNight(wallMat, 0.85);
     dimAtNight(wallMat, WALL_NIGHT);
     walls = new THREE.Mesh(g, wallMat);
@@ -797,6 +811,7 @@ function makeStreetTrees(roads, collision, max, areas = [], clear = []) {
     if (t[4] && !t[5]) t[2] *= (TREE_TOP * GINKGO_OVER) / GINKGO_TOP; // (a ginkgo the size its height says)
     if (t[4]) t[3] = ginkgoColor(greens[i % greens.length], leafHash(t[0], t[1]));
     else if (!t[3]) t[3] = leafColor(greens[i % greens.length], leafHash(t[0], t[1]), MIX.street);
+    if (BARE) t[3] = barkColor(leafHash(t[1], t[0])); // (winter: bare branches, core/bare-tree.js)
   });
   bushes.forEach((b, i) => { b[3] = leafColor(bushGreens[i % bushGreens.length], leafHash(b[0], b[1]), MIX.bush); });
   const out = [];
@@ -817,12 +832,18 @@ function makeStreetTrees(roads, collision, max, areas = [], clear = []) {
     mesh.castShadow = true;
     out.push(mesh);
   };
-  const round = spots.filter((t) => !t[4]), ginkgos = spots.filter((t) => t[4]);
+  // Winter (Yozi 2026-12-04: the bare city looked too bleak): some of the
+  // round trees are evergreens instead, drawn as pines the same height, more
+  // in the parks. Ginkgos all stand bare.
+  const evergreen = new Set(BARE ? spots.filter((t, i) => !t[4] && leafHash(t[1] * 0.61, t[0] * 1.3) < (i < parkRound ? EVERGREEN_PARK : EVERGREEN_STREET)) : []);
+  for (const t of evergreen) pines.push([t[0], t[1], (t[2] * TREE_TOP) / PINE_TOP, null, false, t[5]]);
+  const leafy = evergreen.size ? spots.filter((t) => !evergreen.has(t)) : spots;
+  const round = leafy.filter((t) => !t[4]), ginkgos = leafy.filter((t) => t[4]);
   // One trunk mesh for every leafy tree (ginkgos' scaled up per instance),
   // so the ginkgos add only their crowns' draw calls.
-  if (spots.length) instanced(spots, new THREE.CylinderGeometry(0.16, 0.22, 1.6, 6).translate(0, 0.8, 0), trunkMat, null, 1, true);
-  if (round.length) instanced(round, new THREE.IcosahedronGeometry(1.25, 1).translate(0, 2.5, 0), tint, greens);
-  if (ginkgos.length) instanced(ginkgos, ginkgoCrown(), tint, greens);
+  if (leafy.length) instanced(leafy, new THREE.CylinderGeometry(0.16, 0.22, 1.6, 6).translate(0, 0.8, 0), trunkMat, null, 1, true);
+  if (round.length) instanced(round, BARE ? bareCrown('round') : new THREE.IcosahedronGeometry(1.25, 1).translate(0, 2.5, 0), tint, greens);
+  if (ginkgos.length) instanced(ginkgos, BARE ? bareCrown('ginkgo') : ginkgoCrown(), tint, greens);
   if (pines.length) {
     const pine = mergeGeometries([
       new THREE.ConeGeometry(1.35, 2.2, 7).translate(0, 2.1, 0),
@@ -836,6 +857,11 @@ function makeStreetTrees(roads, collision, max, areas = [], clear = []) {
   // What stands on the park lawns, for things put down on the grass (picnic
   // mats): [x, z, r] trunks and bushes.
   out.spots = spots.map(([x, z]) => [x, z]); // every leafy tree, for posters
+  // Every leafy tree's crown as drawn, for hanging things on (game/xmas-trees.js):
+  // [x, z, width, height scale, turn, 'round' | 'ginkgo', in a park].
+  const inPark = new Set(spots.slice(0, parkRound));
+  const crownOf = (kind) => (t, i) => [t[0], t[1], t[5] === false ? treeWidth(t[2]) : t[2], t[2], i * 1.7, kind, inPark.has(t)];
+  out.crowns = [...round.map(crownOf('round')), ...ginkgos.map(crownOf('ginkgo'))];
   out.ginkgos = ginkgos.map(([x, z, sz]) => [x, z, sz]); // for shaking and their fallen nuts (game/ginkgo.js)
   out.obstacles = [...spots.slice(0, parkRound).map(([x, z, s]) => [x, z, 0.35 * s]), ...pines.map(([x, z, s]) => [x, z, 0.5 * s]), ...bushes.map(([x, z, s]) => [x, z, 0.75 * s])];
   return out;

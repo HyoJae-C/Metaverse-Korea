@@ -5,7 +5,8 @@ import { buildCraftBench } from './craft-room.js';
 import { isDining } from './dining.js';
 import * as THREE from 'three';
 import { productModel, mat } from './product-model.js';
-import { buildFurniture, furnitureById, furnitureSeats } from './furniture.js';
+import { buildFurniture, furnitureById, furnitureSeats, hangs, hangY } from './furniture.js';
+import { WALL_Y } from './tv-pieces.js';
 import { lieSpot, ON_PILLOW } from './lie-spot.js';
 import { finishSample } from './home-finish-art.js';
 import { finishById } from './home-finish.js';
@@ -26,6 +27,20 @@ import { buildConfessionRoom, ROOM_CONFESSION } from './confession-room.js';
 import { buildDharmaHall, ROOM_DHARMA } from './dharma-hall.js';
 import { buildIceRinkHall, ROOM_RINK } from './ice-rink-hall.js';
 import { buildSkyDeck, ROOM_SKYDECK } from './sky-deck.js';
+import { buildInvestHall, ROOM_INVEST } from './invest-hall.js';
+import { buildDanceHall, ROOM_DANCE } from './dance-hall.js';
+import { buildGolfRoom, ROOM_GOLF } from './golf-room.js';
+import { buildEscapePress, ROOM_ESCAPE_PRESS } from './escape-press.js';
+import { buildEscapeShaman, ROOM_ESCAPE_SHAMAN } from './escape-shaman.js';
+import { buildEscapeHongdae, ROOM_ESCAPE_HONGDAE } from './escape-hongdae.js';
+import { buildEscapeSeongsu, ROOM_ESCAPE_SEONGSU } from './escape-seongsu.js';
+import { buildEscapeGangnam, ROOM_ESCAPE_GANGNAM } from './escape-gangnam.js';
+import { buildEscapeJewel, ROOM_ESCAPE_JEWEL } from './escape-jewel.js';
+import { buildEscapeStudy, ROOM_ESCAPE_STUDY } from './escape-study.js';
+import { buildEscapePrison, ROOM_ESCAPE_PRISON } from './escape-prison.js';
+import { buildEscapeMasque, ROOM_ESCAPE_MASQUE } from './escape-masque.js';
+import { buildEscapeTrain, ROOM_ESCAPE_TRAIN } from './escape-train.js';
+import { buildEscapeCheshire, ROOM_ESCAPE_CHESHIRE } from './escape-cheshire.js';
 import { createHomeView } from './home-view.js';
 import { buildAquarium, AQUA_ROOM } from './aquarium.js';
 import { SEA_ROOM, ZOO_PARK_ROOM, ZOO_PARK_EXIT } from './zoo-rooms.js';
@@ -85,7 +100,24 @@ export const ROOM_SIZES = {
   dharmahall: ROOM_DHARMA, // inside Jogyesa's and Bongeunsa's Daeungjeon: the silent hall (see dharma-hall.js)
   icerink: ROOM_RINK, // Mokdong Ice Rink: the ice, the boards and the stands (see ice-rink-hall.js)
   skydeck: ROOM_SKYDECK, // Modu Sky, the deck at the top of Modu Tower (see sky-deck.js)
+  invest: ROOM_INVEST, // 모두증권 in the 63 tower's lobby (see invest-hall.js)
+  dance: ROOM_DANCE, // Modu Dance Academy in Hongdae (see dance-hall.js)
+  golf: ROOM_GOLF, // a screen golf room: four bays (see golf-room.js)
+  'escape-press': ROOM_ESCAPE_PRESS, // the Euljiro basement escape room (see escape-press.js)
+  'escape-shaman': ROOM_ESCAPE_SHAMAN, // Night at the Shrine, Bukchon (see escape-shaman.js)
+  'escape-hongdae': ROOM_ESCAPE_HONGDAE, // the Hongdae live club escape room (see escape-hongdae.js)
+  'escape-seongsu': ROOM_ESCAPE_SEONGSU, // the Seongsu pop-up escape room (see escape-seongsu.js)
+  'escape-gangnam': ROOM_ESCAPE_GANGNAM, // the Gangnam gallery escape room (see escape-gangnam.js)
+  'escape-jewel': ROOM_ESCAPE_JEWEL, // the gallery's second hall: the Moon of Seoul (see escape-jewel.js)
+  'escape-study': ROOM_ESCAPE_STUDY, // Dr. Geum's secret study, Myeongdong: a house and four books to walk in (see escape-study.js)
+  'escape-prison': ROOM_ESCAPE_PRISON, // Steel Prison, Itaewon: a cell, a tunnel, the laundry, the guard room, the sewer, the yard (see escape-prison.js)
+  'escape-masque': ROOM_ESCAPE_MASQUE, // The Midnight Masquerade, Jamsil: a cloakroom, a ballroom and its balcony, a kitchen, the chandelier's machine room (see escape-masque.js)
+  'escape-train': ROOM_ESCAPE_TRAIN, // 00:17, the train that isn't there: Seoul Station at night (see escape-train.js)
+  'escape-cheshire': ROOM_ESCAPE_CHESHIRE, // The Place a Smile Was Left: a tea house, and its table as large as a street (see escape-cheshire.js)
 };
+// Escape rooms after the first, by the store's escapeRoom: its builder (as buildEscapePress: the
+// built room has .escape = { layout, set(state) }). Its size goes in ROOM_SIZES above.
+const ESCAPE_BUILD = { shaman: buildEscapeShaman, hongdae: buildEscapeHongdae, seongsu: buildEscapeSeongsu, gangnam: buildEscapeGangnam, jewel: buildEscapeJewel, study: buildEscapeStudy, train: buildEscapeTrain, cheshire: buildEscapeCheshire, prison: buildEscapePrison, masque: buildEscapeMasque };
 export const roomOf = (store) => store.roomDims || ROOM_SIZES[store.size] || ROOM_SIZES.medium; // (roomDims: a home's size by its level, core/home-stages.js)
 export const exitOf = (room) => ({ x: 0, z: (room.z1 ?? room.d / 2) - 0.9 });
 // A room's walkable box (most rooms are centred on 0).
@@ -239,6 +271,10 @@ export function buildInterior(store) {
   if (store.workshop === 'dharmahall') return buildDharmaHall(store, ROOM, EXIT);
   if (store.workshop === 'icerink') return buildIceRinkHall(store, ROOM, EXIT);
   if (store.workshop === 'skydeck') return buildSkyDeck(store, ROOM, EXIT);
+  if (store.workshop === 'golf') return buildGolfRoom(store, ROOM, EXIT);
+  if (store.workshop === 'invest') return buildInvestHall(store, ROOM, EXIT);
+  if (store.workshop === 'dance') return buildDanceHall(store, ROOM, EXIT);
+  if (store.workshop === 'escape') return (ESCAPE_BUILD[store.escapeRoom] || buildEscapePress)(store, ROOM, EXIT);
   if (store.workshop === 'aquarium') return buildAquarium(store, ROOM, EXIT);
   if (store.workshop === 'zoo-sea') return zooBuilders.buildSeaHall(store, ROOM, EXIT);
   if (store.workshop === 'zoo') return zooBuilders.buildZooPark(store, ROOM, ZOO_PARK_EXIT);
@@ -384,6 +420,9 @@ export function buildInterior(store) {
   const spots = [];
   if (!store.craft) for (let i = 0; i < nBack; i++) spots.push([(i - (nBack - 1) / 2) * 3, bz, 0]); // (a craft studio: its bench and rack take the back, souvenirs go on the sides)
   for (const sz of [-d * 0.1, d * 0.18]) spots.push([-sx, sz, Math.PI / 2], [sx, sz, -Math.PI / 2]);
+  // More products than wall spots in a big room (Seongsu's Christmas home
+  // pop-up): up to four islands across the middle, the way from the door clear.
+  if (w >= 18 && !store.craft) spots.push(...[-3, 3, -6.6, 6.6].slice(0, Math.max(0, (store.products?.length || 0) - spots.length)).map((x) => [x, 1.2, 0]));
   // Club and bar: the drinks stand on the bar counter instead (see below).
   const counterSpots = store.category === 'club'
     ? [-1.2, 0.3, 1.8, 3.3].map((z) => [w / 2 - 1.4, z, -Math.PI / 2])
@@ -444,19 +483,21 @@ export function buildInterior(store) {
       if (finishById(product.furniture)?.kind === 'wall') { const [cx, cz] = Math.abs(Math.sin(ry)) > 0.5 ? [0.5, 1.7] : [1.7, 0.5]; block(c.x, c.z, cx, cz); } // (a floor sample can be walked on)
       return;
     }
-    const piece = product.model === 'furniture' && furnitureById(product.furniture)?.item ? furnitureById(product.furniture) : null;
+    // show: the piece a thing for it is shown on (a Christmas ornament: on a mini tree wearing it, core/xmas-decor.js).
+    const piece = product.model === 'furniture' && furnitureById(product.show || product.furniture)?.item ? furnitureById(product.show || product.furniture) : null;
     if (piece) {
       const [fw, fd] = piece.size;
       const lz = -(ry === 0 ? bz + d / 2 : w / 2 - sx) + 0.25 + fd / 2; // (from the spot back to the wall: 1.3 m at the back, 0.8 m at the sides)
-      const g = buildFurniture(piece.id);
+      const g = buildFurniture(piece.id, { dress: product.dress });
       const c = new THREE.Vector3(0, 0, lz).applyAxisAngle(new THREE.Vector3(0, 1, 0), ry).add(new THREE.Vector3(x, 0, z));
       g.position.copy(c);
+      g.position.y = piece.xmas && piece.wall ? WALL_Y : hangY(piece.id, ROOM.h || 3.6); // (a chandelier hangs from the shop's ceiling; a wreath or a neon sign is up on the wall)
       g.rotation.y = ry;
       scene.add(g);
       const front = new THREE.Vector3(0, 0, lz + fd / 2 + 0.6).applyAxisAngle(new THREE.Vector3(0, 1, 0), ry).add(new THREE.Vector3(x, 0, z));
       products.push({ product, mesh: g, pos: front });
       const [cx, cz] = Math.abs(Math.sin(ry)) > 0.5 ? [fd, fw] : [fw, fd];
-      block(c.x, c.z, cx, cz);
+      if (!hangs(piece.id)) block(c.x, c.z, cx, cz);
       triedSeats.push(...furnitureSeats({ id: piece.id, x: c.x, z: c.z, ry, mesh: g })); // (mesh: a rocking chair rocks)
       return;
     }
@@ -979,12 +1020,10 @@ export function buildInterior(store) {
         const tz = z0 + r * 2.6;
         if (Math.abs(tx) < 1.5 && tz > d / 2 - 3.2) continue; // door path
         box(0.9, 0.05, 0.9, tx, 0.62, tz, '#c98b4f');
-        if (store.workshop === 'grill') { // a round grill plate on each table
+        if (store.workshop === 'grill') { // a round grill plate on each table (the meat on it: game/grill-table.js)
           const grill = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.04, 20), mat('#2b2b2e'));
           grill.position.set(tx, 0.67, tz);
           scene.add(grill);
-          box(0.2, 0.012, 0.06, tx - 0.06, 0.695, tz, '#c98a4a');
-          box(0.2, 0.012, 0.06, tx + 0.08, 0.695, tz + 0.1, '#f0b7a8');
         }
         box(0.1, 0.62, 0.1, tx, 0.31, tz, '#8a5a3a');
         for (const s of [-1, 1]) {
@@ -994,7 +1033,7 @@ export function buildInterior(store) {
           for (const lx of [-0.16, 0.16]) for (const lz of [-0.16, 0.16]) box(0.05, SEAT_H - 0.06, 0.05, cx + lx, (SEAT_H - 0.06) / 2, tz + lz, '#8a5a3a');
           // Sit facing the table; stand up beside the chair, outside the collider.
           // plate: where a dish ordered from this seat is served on the table
-          seats.push({ x: cx + 0.04 * s, z: tz, ry: s > 0 ? -Math.PI / 2 : Math.PI / 2, stand: [tx + 1.55 * s, tz], plate: [tx + 0.24 * s, tz] });
+          seats.push({ x: cx + 0.04 * s, z: tz, ry: s > 0 ? -Math.PI / 2 : Math.PI / 2, stand: [tx + 1.55 * s, tz], plate: store.workshop === 'grill' ? [tx + 0.28 * s, tz + 0.3 * s] : [tx + 0.24 * s, tz], ...(store.workshop === 'grill' ? { grill: [tx, tz, s] } : {}) }); // (grill: the table's grill and which half is ours; an ordered dish goes in the corner, off it)
         }
         block(tx, tz, 2.3, 0.95);
       }
@@ -1024,6 +1063,7 @@ export function buildInterior(store) {
       bar.position.set(wx, 1.9, -d / 2 + 0.11);
       scene.add(bar);
     });
+    view.floor.forEach((m, i) => { m.name = 'window-light-' + i; }); // (a closed blind or curtain takes it away: game/home-lights.js)
     scene.add(...view.floor);
     const L = { hemi, ambient, lamp };
     view.update(Date.now(), L);

@@ -5,6 +5,9 @@
 // and spins its drum for a while; the microwave hums with its light on and
 // says ding. Loaded with import() the first time a home has a fridge or one
 // is used (game/decor.js).
+// In a home I'm visiting the fridge opens too, to look inside (Yozi
+// 2026-12-01): the host's game sends what's on the shelves ([kind letter,
+// emoji, name] each, shelf() below); nothing can be put in or taken out.
 import * as THREE from 'three';
 import { t } from '../core/i18n.js';
 import { furnitureById } from '../core/furniture.js';
@@ -39,14 +42,19 @@ export function createAppliances(game, decor) {
   const cupGeo = new THREE.CylinderGeometry(0.035, 0.03, 0.12, 10), boxGeo = new THREE.BoxGeometry(0.09, 0.07, 0.09), plateGeo = new THREE.CylinderGeometry(0.05, 0.04, 0.05, 12);
   const mats = {};
   const m = (c) => (mats[c] ||= new THREE.MeshLambertMaterial({ color: c }));
+  // What's inside, as visitors get it: 'c' a coffee, 'g' a glass, 'f' a box of food, 'd' a dish.
+  const fridgeDish = (e) => !['coffee', 'glass', 'food'].includes(e.kind);
+  const shelf = () => store.list().map((e) => { const d = game.describeEntry?.(e) || {}; return [fridgeDish(e) ? 'd' : e.kind[0], String(d.emoji || '🍱').slice(0, 8), String(d.name || e.name || '').slice(0, 40)]; });
+  const KIND = { c: 'coffee', g: 'glass', f: 'food' };
+  const theirs = () => !!decor.decor?.guest;
   function refill() {
     const it = decor.decor?.items.find((i) => furnitureById(i.id)?.appliance === 'fridge');
-    if (!it?.mesh || decor.decor.guest) return;
+    if (!it?.mesh) return;
     it.mesh.getObjectByName('fridge-food')?.removeFromParent();
     const g = new THREE.Group();
     g.name = 'fridge-food';
     const slots = fridgeSlots();
-    store.list().forEach((e, i) => {
+    (theirs() ? (it.food || []).map(([k]) => ({ kind: KIND[k] })) : store.list()).forEach((e, i) => {
       const [x, y, z] = slots[i];
       const dish = !CUP[e.kind], geo = dish ? plateGeo : e.kind === 'food' ? boxGeo : cupGeo;
       const o = new THREE.Mesh(geo, m(dish ? '#f4efe6' : CUP[e.kind]));
@@ -72,17 +80,24 @@ export function createAppliances(game, decor) {
     r.append(n, b);
     return r;
   }
-  const fridgeDish = (e) => !['coffee', 'glass', 'food'].includes(e.kind);
   function done(err) {
     if (err) { shop.toast(why(err)); return; }
     game.sfx?.pop?.();
     refill();
     render();
+    game.onLayout?.(); // (visitors see the shelves change)
   }
   function render() {
     const x = el('button', 'sheet-x', '✕');
     x.setAttribute('aria-label', t('order.close'));
     x.onclick = closeFridge;
+    if (theirs()) { // someone else's fridge: a look inside, nothing to take
+      const food = piece(fridgeId)?.food || [];
+      box.replaceChildren(x, el('h3', null, '🧊 ' + t('fridge.title')), el('p', 'tank-space', t('fridge.count', { n: food.length, max: FRIDGE_MAX })));
+      if (!food.length) box.append(el('p', 'tank-empty', t('fridge.emptyGuest')));
+      for (const [, emoji, name] of food) { const r = el('div', 'tank-row'); r.append(el('span', 'tank-name', `${emoji} ${name}`)); box.append(r); }
+      return;
+    }
     const list = store.list();
     box.replaceChildren(x, el('h3', null, '🧊 ' + t('fridge.title')), el('p', 'tank-space', t('fridge.count', { n: list.length, max: FRIDGE_MAX })));
     box.append(el('h4', null, t('fridge.inside')));
@@ -149,5 +164,7 @@ export function createAppliances(game, decor) {
     const it = piece(fridgeId);
     if (!it || Math.hypot(p.x - it.x, p.z - it.z) > 2.2) closeFridge();
   }
-  return { use, tick, away, refill, busy, close: closeFridge };
+  // The host's layout came again while I'm looking in their fridge.
+  const relook = () => { if (fridgeId && theirs()) { if (piece(fridgeId)) { st(fridgeId).open = 1; render(); } else closeFridge(); } };
+  return { use, tick, away, refill, busy, close: closeFridge, shelf, relook };
 }

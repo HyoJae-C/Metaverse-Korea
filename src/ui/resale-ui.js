@@ -88,8 +88,17 @@ export class ResaleUI {
   // rack); onBuy(row) → Promise of a message.
   // ask(question) → Promise of true/false: the game's own yes/no panel
   // (game/spend-ask.js wallet.askYes), not the browser's confirm().
-  constructor({ root, pct, list, wearing, onSell, rack = () => null, onOpen = null, onBuy = null, ask = null }) {
+  // words: the used furniture shop's own words (game/used-furniture.js),
+  // each a function; left out, the clothes shops' ones.
+  constructor({ root, pct, list, wearing, onSell, rack = () => null, onOpen = null, onBuy = null, ask = null, words = {} }) {
     Object.assign(this, { root, pct, list, wearing, onSell, rack, onOpen, onBuy });
+    this.w = {
+      title: () => '♻️ ' + L(RESALE_TEXT.title), rule: (p) => fmt(L(RESALE_TEXT.rule), { p }), empty: () => L(RESALE_TEXT.empty), closed: () => L(RESALE_TEXT.closed),
+      note: (r) => ` · ${fmt(L(RESALE_TEXT.paid), { n: r.paid })}${this.wearing(r.id) ? ' · ' + L(RESALE_TEXT.wearing) : ''}`,
+      sell: (r) => fmt(L(RESALE_TEXT.sell), { n: r.coins }), can: () => true, emoji: '👕',
+      rackTitle: () => '👗 ' + t('used.rack'), rackRule: (p) => t('used.rule', { p }), rackEmpty: () => t('used.empty'), have: () => t('used.have'),
+      ...words,
+    };
     this.ask = ask || ((q) => Promise.resolve(confirm(q)));
     this.busy = false;
   }
@@ -107,21 +116,21 @@ export class ResaleUI {
     x.setAttribute('aria-label', 'Close');
     x.onclick = () => this.close();
     const pct = this.pct();
-    this.root.replaceChildren(x, el('h3', null, '♻️ ' + L(RESALE_TEXT.title)));
-    if (pct == null || pct <= 0) { this.root.append(el('p', 'fine', L(RESALE_TEXT.closed))); this.renderRack(); return; }
-    this.root.append(el('p', 'fine', fmt(L(RESALE_TEXT.rule), { p: pct })));
+    this.root.replaceChildren(x, el('h3', null, this.w.title()));
+    if (pct == null || pct <= 0) { this.root.append(el('p', 'fine', this.w.closed())); this.renderRack(); return; }
+    this.root.append(el('p', 'fine', this.w.rule(pct)));
     if (msg) this.root.append(el('p', 'fine resale-msg', msg));
     const rows = this.list();
-    if (!rows.length) { this.root.append(el('p', 'fine', L(RESALE_TEXT.empty))); this.renderRack(); return; }
+    if (!rows.length) { this.root.append(el('p', 'fine', this.w.empty())); this.renderRack(); return; }
     const list = el('div', 'fish-list');
     for (const r of rows) {
       const it = ITEMS[r.id];
       const name = L(it.name);
       const row = el('div', 'fish-row');
       const label = el('span', 'fish-name', name);
-      label.append(el('small', 'resale-paid', ` · ${fmt(L(RESALE_TEXT.paid), { n: r.paid })}${this.wearing(r.id) ? ' · ' + L(RESALE_TEXT.wearing) : ''}`));
-      const sell = el('button', 'chip', fmt(L(RESALE_TEXT.sell), { n: r.coins }));
-      sell.disabled = this.busy;
+      label.append(el('small', 'resale-paid', this.w.note(r)));
+      const sell = el('button', 'chip', this.w.sell(r));
+      sell.disabled = this.busy || !this.w.can(r);
       sell.onclick = async () => {
         if (this.busy || !(await this.ask(fmt(L(RESALE_TEXT.ask), { name, n: r.coins })))) return;
         if (this.busy || !this.open) return;
@@ -132,7 +141,7 @@ export class ResaleUI {
         try { out = await this.onSell(r); } finally { this.busy = false; }
         if (this.open) this.render(out);
       };
-      row.append(el('span', 'fish-emoji', it.emoji || '👕'), label, sell);
+      row.append(el('span', 'fish-emoji', it.emoji || this.w.emoji), label, sell);
       list.append(row);
     }
     this.root.append(list);
@@ -143,15 +152,15 @@ export class ResaleUI {
   renderRack() {
     const rack = this.rack();
     if (!rack) return;
-    this.root.append(el('h4', 'resale-rack', '👗 ' + t('used.rack')), el('p', 'fine', t('used.rule', { p: rack.pct })));
-    if (!rack.rows.length) { this.root.append(el('p', 'fine', t('used.empty'))); return; }
+    this.root.append(el('h4', 'resale-rack', this.w.rackTitle()), el('p', 'fine', this.w.rackRule(rack.pct)));
+    if (!rack.rows.length) { this.root.append(el('p', 'fine', this.w.rackEmpty())); return; }
     const list = el('div', 'fish-list');
     for (const r of rack.rows) {
       const it = ITEMS[r.item];
       const name = L(it.name);
       const row = el('div', 'fish-row');
       const label = el('span', 'fish-name', name);
-      label.append(el('small', 'resale-paid', ` · ${r.have ? t('used.have') : t('used.left', { n: r.n })}`));
+      label.append(el('small', 'resale-paid', ` · ${r.have ? this.w.have() : t('used.left', { n: r.n })}`));
       const buy = el('button', 'chip', t('used.buy', { n: r.price }));
       buy.disabled = this.busy || r.have;
       buy.onclick = async () => {
@@ -164,7 +173,7 @@ export class ResaleUI {
         try { out = await this.onBuy?.(r); } finally { this.busy = false; }
         if (this.open) this.render(out);
       };
-      row.append(el('span', 'fish-emoji', it.emoji || '👕'), label, buy);
+      row.append(el('span', 'fish-emoji', it.emoji || this.w.emoji), label, buy);
       list.append(row);
     }
     this.root.append(list);

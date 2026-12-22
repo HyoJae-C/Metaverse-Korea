@@ -4,6 +4,7 @@
 // and the end shows a medal, the steps, the Korean words met on the way and
 // a box of japchae for the bag. Styles are shared with the kimchi class.
 import { t, getLanguage, localName } from '../core/i18n.js';
+import { xpPlay } from '../core/xp-play.js';
 import { Medals, medalFor, medalIcon } from '../core/grill-game.js';
 import {
   JAPCHAE_GAME, STEPS, VEG, SLICE_ZONE, sliceScore, sliceWord, MARINADE, MAX_SPOONS, beefScore,
@@ -11,6 +12,7 @@ import {
   NOODLE_ZONE, NOODLE_MAX, noodleScore, noodleState, PARTS, SAUCE, mixScore, mixNotes, plateScore, totalScore, WORDS,
 } from '../core/japchae-game.js';
 import { JT, JAPCHAE_LINES } from './japchae-text.js';
+import './panels.css'; // (its styles: they load with it, not with the start screen)
 
 const STEP_ICON = { slice: '🔪', beef: '🥩', spinach: '🥬', egg: '🍳', fry: '🔥', noodles: '🍜', mix: '🥣', plate: '🍽️' };
 const PART_ICON = { noodles: '🍜', spinach: '🥬', onion: '🧅', carrot: '🥕', pepper: '🫑', mushroom: '🍄', beef: '🥩' };
@@ -501,6 +503,7 @@ export class JapchaeUI {
     const actions = el('div', 'order-actions');
     actions.append(chip(L('quit'), () => this.close()), chip(L('again'), () => this.begin(), 'primary'));
     this.root.append(res, el('p', 'order-hint', boxed ? L('gift') : L('bagFull')), boxed ? el('p', 'order-hint', L('canSell')) : '', table, words, el('p', 'kimchi-fact', '🎉 ' + L('share')), actions);
+    xpPlay('cook_game');
     this.onMedal?.(medal, coins);
   }
 }

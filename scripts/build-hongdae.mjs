@@ -183,8 +183,8 @@ const GROUPS = [
   // Animal cafés and desserts, down the walking street and the lane by it.
   [['walkW', 'walkE', 'hongikW', 'hongikE', 'jandariN'], ['gogo-cat-cafe', 'neoguri-raccoon-cafe', 'big-paws-dog-cafe', 'haemjji-hamster-cafe', 'bingsu-lab', 'moonbeam-dessert', 'starlight-tarot', 'street-kick', 'ear-candy', 'nyang-meong-to-pan']],
   // Wausan-ro: the big rooms and the shops by the campus.
-  // (null: the lot the climbing gym had, a plain building since 2026-11-27, so the others keep theirs)
-  [['wausanW', 'dongmak'], ['onsaem-jjimjil', null, 'muscle-gym', 'sum-yoga', 'vintage-garage', 'glow-lab', 'indie-beans', 'sticker-planet', 'byeolbit-mart', 'gil-coffee']],
+  // (modu-dance-academy: the lot the climbing gym had until 2026-11-27, Modu Dance Academy since 2026-12-02)
+  [['wausanW', 'dongmak'], ['onsaem-jjimjil', 'modu-dance-academy', 'muscle-gym', 'sum-yoga', 'vintage-garage', 'glow-lab', 'indie-beans', 'sticker-planet', 'byeolbit-mart', 'gil-coffee']],
   // Korean restaurants on Jandari-ro, facing each other. (Deumppuk Yukhoe
   // moved to Seongsu, where My Mala stood: Yozi 2026-11-11.)
   [['jandariS', 'jandariN', 'lane3W', 'lane3E', 'lane1W', 'dongmak'], ['baro-imat-galbitang', 'siwon-kalguksu', 'chuncheon-dakgalbi', 'mujeok-samgyeopsal', 'haengbok-gopchang', 'masitda-chadolbagi', 'chammat-gejang', 'tojong-sundae-gukbap', 'gungmin-seolleongtang']],

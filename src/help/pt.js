@@ -51,8 +51,8 @@ export const HELP = {
       '📒 O livro de contas mostra de onde veio e para onde foi seu dinheiro.',
     ] },
     { icon: '🎆', title: 'Dia, noite e shows', lines: [
-      'Um dia em Seul dura 3 horas, então a noite chega com frequência. Os shows são raros de propósito.',
-      '20:10, horário da Coreia, todo dia: o desfile de lanternas de Cheonggyecheon até Jogyesa.',
+      'Um dia em Seul dura 4 horas, então a noite chega com frequência. Os shows são raros de propósito.',
+      '19:10, horário da Coreia, todo dia: o desfile de lanternas de Cheonggyecheon até Jogyesa.',
       '23:10, horário da Coreia: fogos sobre Yeouido ou um show de drones em Ttukseom, revezando a cada dia.',
       'Um aviso no topo da tela avisa antes de um show começar.',
     ] },

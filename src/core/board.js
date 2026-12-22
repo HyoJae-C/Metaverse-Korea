@@ -68,6 +68,8 @@ export class LocalBoard {
     this._save(this._all().map((p) => (p.id === id && p.user_id === this.uid ? { ...p, deleted: true } : p)));
     return {};
   }
+  // (no operators in local play)
+  async report(id) { return this._all().some((p) => p.id === id && p.user_id !== this.uid) ? 'ok' : 'invalid'; }
   mine(p) { return p.user_id === this.uid; }
 }
 
@@ -116,5 +118,15 @@ export class SupabaseBoard {
     const e = this._err(error);
     return e ? { error: e } : {};
   }
+  // 🚩 Report someone else's free-board post (supabase/142_report_posts.sql):
+  // 'ok', 'invalid', 'rate', 'signin', 'missing' or 'network'.
+  async report(id) { return reportContent(this.client, 'board', id); }
   mine(p) { return p.user_id === this.uid; }
+}
+
+// The report_content call shared by the board and the square's tree.
+export async function reportContent(client, kind, ref) {
+  const { data, error } = await client.rpc('report_content', { p_kind: kind, p_ref: Number(ref) });
+  if (error) return error.code === 'PGRST202' || error.code === '42883' || /could not find|does not exist/i.test(error.message || '') ? 'missing' : 'network';
+  return typeof data === 'string' ? data : 'network';
 }

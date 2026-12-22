@@ -1,20 +1,19 @@
-// HANEUL (하늘), a fictional department store and mall on the north shore of
-// Seokchon Lake (Songpa), where a big shopping complex stands by Jamsil
-// Station in real life, and Modu Tower beside the station, where the real
-// 555 m tower stands. The names and the designs are our own.
-//   haneulstore: a store block (department store or mall) with glass bands
-//                and a name board on the roof, seen from Olympic-ro and the lake.
-//   haneultower: Modu Tower, a tapering octagonal glass tower with a spire, the landmark
-//                you spot from across the river.
+// HANEUL (하늘), a fictional department store and mall by Jamsil Station
+// (Songpa), where a big shopping complex stands in real life, and Modu Tower
+// beside the station, where the real 555 m tower stands. The outlines are the
+// real ones at 1/4 (scripts/build-jamsil.mjs); the names and the designs are
+// our own.
+//   haneulstore: one place made of blocks (an outline raised to a height,
+//                with a glass band round each floor), a glass dome or a long
+//                curved roof on top, and a name board on the roof.
+//   haneultower: Modu Tower, a smooth tapering glass tower whose top splits
+//                in two, the landmark you spot from across the river.
 // Their footprints are buildings in the map with "custom": true (collision and
 // the shop door), drawn here instead of the usual windowed block.
 import * as THREE from 'three';
-import { matCache, addBox } from './three-kit.js';
 import { farFree } from './far-textures.js';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { addTowerEntrance } from './tower-entrance.js';
 
-const mat = matCache({ flatShading: true });
-const box = (g, sx, sy, sz, x, y, z, c) => addBox(g, mat, sx, sy, sz, x, y, z, c);
 const SKY = '#4f8fd8';
 
 // The roof board: the brand in big letters, the kind of store under it.
@@ -36,41 +35,85 @@ function boardTexture(title, sub, accent) {
   return farFree(tex);
 }
 
-// w (along x), d (along z), h: the footprint and height in the map.
-export function haneulStore(g, l) {
-  const w = l.w || 100, d = l.d || 34, h = l.h || 24, accent = l.accent || SKY;
-  const glass = new THREE.MeshLambertMaterial({ color: l.glass || '#7fa9cc' });
-  box(g, w, h, d, 0, h / 2, 0, l.wall || '#efe9de');
-  // Ribbon windows: a glass band round each upper floor.
-  for (let y = 6.5; y < h - 3; y += 4.5) box(g, w + 0.3, 2.4, d + 0.3, 0, y, 0, glass);
-  // A canopy along the street side over the ground floor (doors stay clear below it).
-  box(g, w + 0.6, 0.5, 1.6, 0, 4.6, -d / 2 - 0.6, accent);
-  box(g, w + 0.6, 0.5, 1.6, 0, 4.6, d / 2 + 0.6, accent);
-  box(g, w + 0.8, 1, d + 0.8, 0, h + 0.5, 0, '#d9d2c4'); // cornice
-  if (l.vault) { // the mall's glass roof over its atrium
-    const v = new THREE.Mesh(new THREE.CylinderGeometry(d * 0.32, d * 0.32, w * 0.7, 20, 1, false, 0, Math.PI), glass);
-    v.rotation.z = Math.PI / 2;
-    v.scale.set(0.5, 1, 1);
-    v.position.y = h + 1;
-    g.add(v);
+// Flat pieces gathered by colour, so a whole place is a handful of meshes.
+const pieces = () => ({});
+const quad = (out, c, a, b, y0, y1) => (out[c] ||= []).push(a[0], y0, a[1], b[0], y0, b[1], b[0], y1, b[1], a[0], y0, a[1], b[0], y1, b[1], a[0], y1, a[1]);
+// The walls of an outline between two heights, `off` m outside it.
+function strip(out, c, p, y0, y1, off = 0) {
+  for (let i = 0; i < p.length; i++) {
+    const a = p[i], b = p[(i + 1) % p.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (L < 0.05) continue;
+    const nx = (-(b[1] - a[1]) / L) * off, nz = ((b[0] - a[0]) / L) * off;
+    quad(out, c, [b[0] + nx, b[1] + nz], [a[0] + nx, a[1] + nz], y0, y1);
   }
-  // The name board on the roof, both faces (Olympic-ro to the north, the lake to the south).
-  const bw = Math.min(46, w * 0.55), bh = bw / 4;
-  const by = h + 1 + bh / 2 + (l.vault ? d * 0.16 + 0.6 : 0.6);
-  box(g, bw + 0.8, bh + 0.8, 0.6, 0, by, 0, '#ffffff');
-  for (const s of [1, -1]) box(g, 0.6, by - h, 0.6, s * bw * 0.35, h + (by - h) / 2, 0, '#b8b2a6');
-  const face = new THREE.MeshBasicMaterial({ map: boardTexture(l.title || 'HANEUL', l.sub || '', accent) });
-  for (const s of [1, -1]) {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(bw, bh), face);
-    m.position.set(0, by, s * 0.32);
-    if (s < 0) m.rotation.y = Math.PI;
-    g.add(m);
+}
+function lid(out, c, p, y) {
+  const list = (out[c] ||= []);
+  for (const [i, j, k] of THREE.ShapeUtils.triangulateShape(p.map(([x, z]) => new THREE.Vector2(x, -z)), [])) list.push(p[i][0], y, p[i][1], p[j][0], y, p[j][1], p[k][0], y, p[k][1]);
+}
+const signed = (p) => p.reduce((s, [x, z], i) => { const [x2, z2] = p[(i + 1) % p.length]; return s + x * z2 - x2 * z; }, 0);
+function addPieces(g, out, mats = {}) {
+  for (const c in out) {
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(out[c], 3));
+    geo.computeVertexNormals();
+    g.add(new THREE.Mesh(geo, mats[c] || new THREE.MeshLambertMaterial({ color: c, side: THREE.DoubleSide })));
   }
 }
 
-// The tower: TIERS octagonal sections narrowing upwards, white rings between
-// them, a lantern and a spire with a red light on top. r: base radius (the
-// map's octagon, corners at sin/cos of k·45°, the same as CylinderGeometry).
+// l.blocks: [{ p (outline, the landmark's metres), h, wall, step (m between
+// glass bands) }]; l.dome: { at, rx, rz, h, ry } a glass dome on the first
+// block; l.vault: { at, len, r, ry } a long curved roof on it; l.board:
+// { at, y, ry, title, sub } the name on the roof, read from both sides.
+export function haneulStore(g, l) {
+  const accent = l.accent || SKY, glass = l.glass || '#7fa9cc', trim = '#d9d2c4';
+  const out = pieces();
+  l.blocks.forEach((b, n) => {
+    const p = signed(b.p) < 0 ? b.p : b.p.toReversed(); // (walls face out)
+    const wall = b.wall || l.wall || '#efe9de';
+    strip(out, wall, p, 0, b.h);
+    for (let y = 5.6; y < b.h - 2.6; y += b.step || 4.4) strip(out, glass, p, y, y + 2.2, 0.12);
+    strip(out, trim, p, b.h, b.h + 0.8, 0.25); // the roof's edge
+    lid(out, trim, p, b.h);
+    if (!n) strip(out, accent, p, 4.1, 4.7, 0.3); // a band over the ground floor, in the brand's colour
+  });
+  addPieces(g, out);
+  const top = l.blocks[0].h;
+  if (l.dome) {
+    const D = l.dome, m = new THREE.Mesh(new THREE.SphereGeometry(1, 18, 5, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshLambertMaterial({ color: '#a9cfe6', flatShading: true }));
+    m.scale.set(D.rx, D.h, D.rz);
+    m.rotation.y = D.ry || 0;
+    m.position.set(D.at[0], top, D.at[1]);
+    g.add(m);
+  }
+  if (l.vault) {
+    const V = l.vault, m = new THREE.Mesh(new THREE.CylinderGeometry(V.r, V.r, V.len, 14, 1, false, 0, Math.PI), new THREE.MeshLambertMaterial({ color: '#f6f4ef', flatShading: true }));
+    m.geometry.rotateZ(Math.PI / 2); // lying along x, its round side up
+    m.scale.y = 0.45;
+    m.rotation.y = V.ry || 0;
+    m.position.set(V.at[0], top, V.at[1]);
+    g.add(m);
+  }
+  if (l.board) {
+    const B = l.board, bw = 30, bh = bw / 4, sign = new THREE.Group();
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(bw + 0.8, bh + 0.8, 0.6), new THREE.MeshLambertMaterial({ color: '#ffffff' }));
+    sign.add(frame);
+    const face = new THREE.MeshBasicMaterial({ map: boardTexture(B.title, B.sub || '', accent) });
+    for (const s of [1, -1]) {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(bw, bh), face);
+      m.position.z = s * 0.32;
+      if (s < 0) m.rotation.y = Math.PI;
+      sign.add(m);
+    }
+    sign.position.set(B.at[0], B.y + 1.4 + bh / 2, B.at[1]);
+    sign.rotation.y = B.ry || 0;
+    g.add(sign);
+  }
+}
+
+// The tower: a rounded square that narrows in one smooth curve, a dark seam
+// up the two faces towards the river and the lake, and a top that splits in
+// two along the seam, the halves highest beside the gap (its lit crown).
 // 278 m to the tip, half the real 555 m tower, and 35 m across at the base,
 // the real tower's own shape at that height (Yozi: a map exception).
 // Seen from afar: its foot fades into the haze with the city, but the fog
@@ -78,7 +121,7 @@ export function haneulStore(g, l) {
 // across the river (about 1.5 km; the street's fog ends at 420 m). FarCull
 // leaves it alone (userData.farKeep). Each colour is one merged mesh: five
 // draw calls for the whole tower.
-export const TOWER = { r: 17.5, top: 7.8, tiers: 6, tier: 40, lantern: 12, spire: 26 };
+export const TOWER = { a: 15.6, body: 226, tip: 278, gap: 0.8, taper: 0.6, belts: [6, 226] }; // a: half its width at the foot (corners reach the map's octagon, r 17.5)
 export const TOWER_HAZE = { from: 10, to: 80, thin: 0.15 }; // m up where the fog starts thinning, where it's thinnest, and how thin (× the distance)
 function hazeAbove(material) {
   const prev = material.onBeforeCompile;
@@ -94,38 +137,68 @@ function hazeAbove(material) {
   return material;
 }
 export function haneulTower(g) {
-  const T = TOWER;
-  const parts = { glass: [], white: [], lantern: [], spire: [], light: [] };
-  const put = (k, geo, x, y, z) => { geo.translate(x, y, z); parts[k].push(geo); };
-  const rAt = (i) => T.r + ((T.top - T.r) * i) / T.tiers;
-  for (let i = 0; i < T.tiers; i++) {
-    put('glass', new THREE.CylinderGeometry(rAt(i + 1), rAt(i), T.tier, 8), 0, i * T.tier + T.tier / 2, 0);
-    put('white', new THREE.CylinderGeometry(rAt(i + 1) + 0.5, rAt(i + 1) + 0.5, 1.4, 8), 0, (i + 1) * T.tier, 0);
+  const T = TOWER, K = 40, J = 20;
+  const half = (y) => T.a * (1 - T.taper * (y / T.body) ** 1.5);
+  // A point of the outline at height y: square with round corners at the foot, rounder higher up.
+  const at = (k, y, grow = 0) => {
+    const t = (k / K) * Math.PI * 2, e = 2 / (4 - 1.2 * Math.min(1, y / T.body)), a = half(Math.min(y, T.body)) * (y > T.body ? 1 - 0.45 * ((y - T.body) / (T.tip - T.body)) : 1) + grow;
+    const c = Math.cos(t), s = Math.sin(t);
+    return [a * Math.sign(c) * Math.abs(c) ** e, a * Math.sign(s) * Math.abs(s) ** e];
+  };
+  // The body: smooth, one skin.
+  const pos = [], idx = [];
+  for (let j = 0; j <= J; j++) for (let k = 0; k < K; k++) { const y = (j / J) * T.body, [x, z] = at(k, y); pos.push(x, y, z); }
+  for (let j = 0; j < J; j++) for (let k = 0; k < K; k++) { const a = j * K + k, b = j * K + ((k + 1) % K); idx.push(a, a + K, b, b, a + K, b + K); }
+  const body = new THREE.BufferGeometry();
+  body.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  body.setIndex(idx);
+  body.computeVertexNormals();
+  const out = pieces();
+  const ringAt = (y, grow) => Array.from({ length: K }, (_, k) => at(k, y, grow));
+  for (const y of T.belts) strip(out, 'white', ringAt(y, 0.3).toReversed(), y - 0.7, y + 0.7); // thin belts at the plant floors
+  // Thin white ribs up the glass, so it reads as one tall curve from afar.
+  for (let k = 0; k < K; k += 2) {
+    if (k % (K / 4) === 0) continue; // (not on the seam, nor the middle of the side faces)
+    for (let j = 0; j < J; j++) {
+      const y0 = (j / J) * T.body, y1 = ((j + 1) / J) * T.body;
+      const a0 = at(k - 0.1, y0, 0.3), b0 = at(k + 0.1, y0, 0.3), a1 = at(k - 0.1, y1, 0.3), b1 = at(k + 0.1, y1, 0.3);
+      out.white.push(a0[0], y0, a0[1], b0[0], y0, b0[1], b1[0], y1, b1[1], a0[0], y0, a0[1], b1[0], y1, b1[1], a1[0], y1, a1[1]);
+    }
   }
-  const H = T.tiers * T.tier;
-  // White fins up the eight corners make it read as one tall shape from afar.
-  for (let k = 0; k < 8; k++) {
-    const a = (k * Math.PI) / 4, r0 = rAt(0), r1 = rAt(T.tiers);
-    const fin = new THREE.BoxGeometry(0.9, Math.hypot(H, r0 - r1), 0.9);
-    // lean it in with the taper: a turn round the horizontal axis at right angles to its corner
-    fin.applyMatrix4(new THREE.Matrix4().makeRotationAxis(new THREE.Vector3(Math.cos(a), 0, -Math.sin(a)), -Math.atan2(r0 - r1, H)));
-    put('white', fin, Math.sin(a) * (r0 + r1) / 2, H / 2, Math.cos(a) * (r0 + r1) / 2);
+  // The seam: a dark strip up the middle of the north and south faces.
+  for (let j = 0; j < J; j++) {
+    const y0 = (j / J) * T.body, y1 = ((j + 1) / J) * T.body;
+    for (const s of [1, -1]) {
+      const z0 = (half(y0) + 0.15) * s, z1 = (half(y1) + 0.15) * s, w = T.gap * s;
+      (out.seam ||= []).push(-w, y0, z0, w, y0, z0, w, y1, z1, -w, y0, z0, w, y1, z1, -w, y1, z1);
+    }
   }
-  put('lantern', new THREE.CylinderGeometry(T.top * 0.7, T.top, T.lantern, 8), 0, H + T.lantern / 2, 0);
-  put('spire', new THREE.ConeGeometry(T.top * 0.55, T.spire, 8), 0, H + T.lantern + T.spire / 2, 0);
-  put('light', new THREE.SphereGeometry(1.2, 8, 6), 0, H + T.lantern + T.spire + 0.6, 0);
+  // The crown: the two halves, apart by the gap, their tops sloping down from it.
+  const topOf = (x) => T.tip - (T.tip - T.body) * 0.55 * Math.min(1, (Math.abs(x) - T.gap) / (half(T.body) - T.gap));
+  for (const s of [1, -1]) {
+    const lo = [], hi = [];
+    for (let k = -K / 4; k <= K / 4; k++) {
+      const [x0, z0] = at(k, T.body), [x1, z1] = at(k, T.tip);
+      lo.push([s * Math.max(T.gap, x0), z0]);
+      hi.push([s * Math.max(T.gap, x1), z1]);
+    }
+    for (let i = 0; i <= lo.length - 1; i++) {
+      const a = lo[i], b = lo[(i + 1) % lo.length], c = hi[(i + 1) % hi.length], d = hi[i];
+      (out.crown ||= []).push(a[0], T.body, a[1], b[0], T.body, b[1], c[0], topOf(c[0]), c[1], a[0], T.body, a[1], c[0], topOf(c[0]), c[1], d[0], topOf(d[0]), d[1]);
+    }
+    (out.light ||= []).push(...new THREE.SphereGeometry(1.1, 8, 6).translate(s * T.gap, T.tip + 0.5, 0).toNonIndexed().getAttribute('position').array);
+  }
   const mats = {
-    glass: new THREE.MeshLambertMaterial({ color: '#9cc3e0', flatShading: true }),
-    white: new THREE.MeshLambertMaterial({ color: '#f4f1ea', flatShading: true }),
-    lantern: new THREE.MeshLambertMaterial({ color: '#dff0ff', emissive: '#3b6fa8', emissiveIntensity: 0.35 }),
-    spire: new THREE.MeshLambertMaterial({ color: '#e8edf2', flatShading: true }),
+    glass: new THREE.MeshLambertMaterial({ color: '#a8cbe4' }),
+    white: new THREE.MeshLambertMaterial({ color: '#f4f1ea', side: THREE.DoubleSide }),
+    seam: new THREE.MeshLambertMaterial({ color: '#5f86a8', side: THREE.DoubleSide }),
+    crown: new THREE.MeshLambertMaterial({ color: '#dff0ff', emissive: '#3b6fa8', emissiveIntensity: 0.35, side: THREE.DoubleSide, flatShading: true }),
     light: new THREE.MeshBasicMaterial({ color: '#ff4a4a' }),
   };
-  for (const k in parts) {
-    const geo = mergeGeometries(parts[k].map((p) => (p.index ? p.toNonIndexed() : p)));
-    for (const p of parts[k]) p.dispose();
-    g.add(new THREE.Mesh(geo, hazeAbove(mats[k])));
-  }
+  for (const k in mats) hazeAbove(mats[k]);
+  g.add(new THREE.Mesh(body, mats.glass));
+  addPieces(g, out, mats);
+  addTowerEntrance(g); // Modu Sky's doors on the east face (core/tower-entrance.js)
   g.name = 'another-tower';
   g.userData.farKeep = true;
 }

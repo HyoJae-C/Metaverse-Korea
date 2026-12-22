@@ -63,7 +63,7 @@ try {
   console.log('top of the trail, height', ty.toFixed(1));
   if (ty < hill.h - 1) throw new Error('not up on the summit: y ' + ty);
   // The love locks, by the heart at the end of the wooden deck east of the tower.
-  await mk('place', tower[0] + 15.4, tower[1] - 0.4);
+  await mk('place', tower[0] + 24.5, tower[1] - 0.65); // (game/namsan-walk.js heartSpot)
   await until(async () => (await label()).includes('🔒'), 15000, 'love lock button');
   console.log('heart:', await label());
   if (shotDir) { await mk('face', Math.PI / 2); await wait(3000); await page.screenshot({ path: `${shotDir}/namsan-summit-heart.png` }); }

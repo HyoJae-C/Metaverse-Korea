@@ -5,7 +5,7 @@
 // boards stood inside them), so this walks from a quarter of the way out
 // back towards the middle until every board, the ground behind it and the
 // spot you read it from are clear.
-export const BOARD_SIDES = [['news', -8.2], ['free', -4.8], ['ask', 4.8]]; // metres across the square
+export const BOARD_SIDES = [['news', -8.2], ['free', -4.8], ['ask', 4.8], ['rank', 8.2]]; // metres across the square (rank: the weekly ranking, game/weekly-titles.js)
 const HALF_W = 1.5; // half the board's roof
 const READ = 1.2; // you read it from this far in front
 
@@ -26,6 +26,19 @@ export function noticeBoardSpots(square, blocked) {
     }
     return !blocked(b.ux, b.uz, 0.6);
   };
+  // A square can name its boards' places itself (zones.json "boardsAt":
+  // [[board, x, z, ry], …]; Seongsu Square, Yozi 2026-12-21: off the front of
+  // the chicken shop, two in front of the empty lot on each side). Used if
+  // every one is clear.
+  if (square.zone.boardsAt) {
+    const given = square.zone.boardsAt.map(([board, x, z, r]) => ({ board, x, z, ry: r, ux: x + Math.sin(r) * READ, uz: z + Math.cos(r) * READ }));
+    const free = (b) => {
+      const fx = Math.sin(b.ry), fz = Math.cos(b.ry);
+      for (let s = -HALF_W; s <= HALF_W; s += 0.5) for (const out of [-0.4, 0, 0.4]) if (blocked(b.x + fz * s + fx * out, b.z - fx * s + fz * out, 0.3)) return false;
+      return !blocked(b.ux, b.uz, 0.6);
+    };
+    if (given.every(free)) return given;
+  }
   for (let d = far; d >= -far; d -= 0.5) {
     const spots = at(d);
     if (spots.every(clear)) return spots;
@@ -33,11 +46,11 @@ export function noticeBoardSpots(square, blocked) {
   return at(far); // nowhere clear: where it always was
 }
 
-// The same three boards elsewhere (zones.json "boards": [x, z, ry], Yozi
+// The same boards elsewhere (zones.json "boards": [x, z, ry], Yozi
 // 2026-11-18): in a row, 3.3 m apart, facing ry (towards the zone's
 // signpost). Spots are picked off the car roads and clear of walls, and
 // tests/stamp-spots.test.mjs keeps them so.
-export const ROW_SIDES = [['news', -3.3], ['free', 0], ['ask', 3.3]];
+export const ROW_SIDES = [['news', -3.3], ['free', 0], ['ask', 3.3], ['rank', 6.6]];
 export function boardRowSpots([cx, cz, ry]) {
   const ax = Math.sin(ry), az = Math.cos(ry), nx = az, nz = -ax; // facing / across
   return ROW_SIDES.map(([board, side]) => {

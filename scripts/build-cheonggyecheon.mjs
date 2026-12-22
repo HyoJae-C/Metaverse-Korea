@@ -64,7 +64,7 @@ roads.push({ k: 'tertiary', w: ROAD.w, p: [at(U_EAST, -ROAD.off), at(U_EAST, ROA
 roads.push({ k: 'tertiary', w: 9, p: [[-1541, JONGNO_Z], [-1541, zAt(NORTH, -1541)]], n: nameOf('Sejong-ro side street') });
 // A walk over each bridge, from road to road.
 const edge = ROAD.off - ROAD.w / 2;
-for (const b of BRIDGES) roads.push({ k: 'walk', w: b.w - 2, p: [at(b.u, -edge), at(b.u, edge)], n: { ko: b.name.ko, en: b.name.en } });
+for (const b of BRIDGES) roads.push({ k: 'walk', w: b.w - 2, p: [at(b.u, -edge), at(b.u, edge)], n: { ko: b.name.ko, en: b.name.en }, squareEnds: 1 }); // (square ends at the roads' inner edge: round caps poked half across them, Yozi 2026-12-04)
 
 // Cheonggye Plaza: from Sejong-daero's east side to the falls.
 let uPlaza = -10;

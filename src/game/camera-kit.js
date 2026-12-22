@@ -4,15 +4,23 @@
 //
 // game: { cloud, wallet, bag, held (getter), setHeld(h), toast(m), ... } and
 // what game/camera.js needs (see there).
-import { t } from '../core/i18n.js';
+import { addStrings, getLanguage, onLanguageChange, t } from '../core/i18n.js';
 import { CAMERAS, cameraEntry, cantLoad, filmEntry, loaded } from '../core/camera.js';
 
 const WAIT_KEY = 'mkcam.wait'; // when my prints are ready (ms), to say so once
 
 export function createCameraKit(game) {
   let full = null, pending = null;
-  const load = () => (pending ??= import('./camera.js').then((m) => (full = m.createCamera(game, api))).catch((e) => { pending = null; game.toast(t('cam.network')); throw e; }));
+  // Their words come with them: English and the language in use (zht reads zh).
+  const LANGS = ['en', 'ko', 'ja', 'zh', 'es', 'fr', 'pt', 'id', 'vi', 'th', 'ar'];
+  const words = () => {
+    const now = getLanguage(), l = now === 'zht' ? 'zh' : now;
+    const get = (x) => import(`../i18n/camera/${x}.js`).then((m) => m.default);
+    return Promise.all([get('en'), l !== 'en' && LANGS.includes(l) ? get(l).catch(() => null) : null]).then(([en, mine]) => addStrings(mine ? { en, [l]: mine } : { en }));
+  };
+  const load = () => (pending ??= Promise.all([import('./camera.js'), words()]).then(([m]) => (full = m.createCamera(game, api))).catch((e) => { pending = null; game.toast(t('cam.network')); throw e; }));
   const run = (f) => { load().then(f, () => {}); };
+  onLanguageChange(() => { if (pending) words().catch(() => {}); }); // (another language picked after they loaded)
 
   function describe(e) {
     if (e.kind === 'film') return { emoji: '🎞️', name: t('cam.film.' + e.f), desc: t('cam.filmDesc', { n: e.left }), canHold: false };
@@ -49,8 +57,18 @@ export function createCameraKit(game) {
   }
 
   // Notes › Album: my photos, with or without a camera in the bag.
-  const albumBtn = document.getElementById('album-btn');
-  if (albumBtn) albumBtn.onclick = () => { document.getElementById('notes-panel').hidden = true; run((f) => f.showAlbum()); };
+  // (The button is made here, not in index.html: the start screen's download stays small.)
+  const after = document.getElementById('farmlog-btn');
+  if (after) {
+    const albumBtn = document.createElement('button');
+    albumBtn.className = 'chip notes-item';
+    albumBtn.id = 'album-btn';
+    const label = document.createElement('span');
+    label.textContent = t('cam.album');
+    albumBtn.append('📷 ', label);
+    albumBtn.onclick = () => { document.getElementById('notes-panel').hidden = true; run((f) => f.showAlbum()); };
+    after.after(albumBtn);
+  }
 
   // My prints are ready: say so once, a little after the game starts.
   setTimeout(() => {

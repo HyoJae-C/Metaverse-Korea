@@ -20,6 +20,17 @@ Read `docs/PERFORMANCE.md` before adding a feature. In short:
 - Stay inside the budgets in `docs/PERFORMANCE.md`. Raise one only on purpose,
   in its own commit, saying why.
 
+## MODU NEWS
+
+The TVs at home show the game's own update news (`src/data/news.js`). A PR
+that adds or changes something players can see adds its line as a new file in
+`src/data/news-next/` (see the README there), never by editing `news.js`:
+every PR used to add a line at the same top spot and clashed with every other
+open PR. `node scripts/news-gather.mjs` later moves the queue onto the TVs in
+one small news PR (Yozi 2026-12-17: the news may be gathered, not shipped with
+each PR). Skip fixes, operator-only tools and features behind a switch that is
+still off (add the line when the switch opens). The TVs keep 12 lines.
+
 ## Translations
 
 UI strings live in `src/i18n/<lang>.js`, one file per language; the game

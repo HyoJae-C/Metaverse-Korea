@@ -2,7 +2,8 @@
 // the stall that buys what you picked.
 import { t } from '../core/i18n.js';
 import { won } from '../core/money.js';
-import { cropById } from '../core/farm.js';
+import { barnSplit, cropById, sellPrice } from '../core/farm.js';
+import './panels.css'; // (its styles: they load with it, not with the start screen)
 
 const el = (tag, cls = '', text = '') => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
 
@@ -30,7 +31,7 @@ export class FarmUI {
     const seeds = this.mode === 'seeds';
     const parts = [x, el('strong', 'wallet-title', seeds ? '🌱 ' + t('farm.seedTitle') : '🧺 ' + t('farm.stall'))];
     if (v.problem === 'missing') { parts.push(el('p', 'board-empty', t('farm.missing'))); this.root.replaceChildren(...parts); return; }
-    parts.push(el('p', 'fine', t(seeds ? 'farm.seedHow' : 'farm.stallHow')));
+    parts.push(el('p', 'fine', t(seeds ? 'farm.seedHow' : 'farm.stallHow')), el('p', 'fine', '🌟 ' + t('farm.careHow')));
     if (v.local) parts.push(el('p', 'fine board-warn', t('farm.local')));
     if (v.problem) parts.push(el('p', 'lock-warn', t('farm.network')));
     const list = el('div', 'bait-list');
@@ -41,7 +42,7 @@ export class FarmUI {
         if (c.from === 'rare' && !have) continue; // (a rare crop shows once you hold its seed)
         const row = el('div', 'bait-row farm-row' + (paid || have ? '' : ' farm-row-off'));
         const txt = el('div', 'bait-text');
-        txt.append(el('b', null, `${c.emoji} ${v.name(c)} · ${t('farm.days', { n: v.days(c) })}`), el('small', null, paid || have ? t('farm.row', { sell: won(c.sell), fresh: won(c.fresh), n: v.days(c) }) : t('farm.atShop')));
+        txt.append(el('b', null, `${c.emoji} ${v.name(c)} · ${t('farm.days', { n: v.days(c) })}`), el('small', null, paid || have ? t('farm.rowCare', { sell: won(c.sell), fresh: won(c.fresh), care: won(sellPrice(c, true, true)) }) : t('farm.atShop')));
         row.append(txt);
         if (paid || have) {
           const one = el('button', 'primary', paid ? won(c.seed) : t('farm.sow', { n: have }));
@@ -65,12 +66,12 @@ export class FarmUI {
       const have = Object.entries(v.barn).filter(([, n]) => n > 0);
       if (!have.length) parts.push(el('p', 'board-empty', t('farm.barnEmpty')));
       for (const [k, n] of have) {
-        const fresh = k.endsWith('+'), c = v.crops().find((q) => q.id === (fresh ? k.slice(0, -1) : k)) || cropById(fresh ? k.slice(0, -1) : k);
+        const { id, fresh, care } = barnSplit(k), c = v.crops().find((q) => q.id === id) || cropById(id);
         if (!c) continue;
         const row = el('div', 'bait-row');
         const txt = el('div', 'bait-text');
-        const each = fresh ? c.fresh : c.sell;
-        txt.append(el('b', null, `${c.emoji} ${v.name(c)}${fresh ? ' ✨ ' + t('farm.fresh') : ''} × ${n}`), el('small', null, t('farm.each', { n: won(each) })));
+        const each = sellPrice(c, fresh, care);
+        txt.append(el('b', null, `${c.emoji} ${v.name(c)}${care ? ' 🌟 ' + t('farm.care') : fresh ? ' ✨ ' + t('farm.fresh') : ''} × ${n}`), el('small', null, t('farm.each', { n: won(each) })));
         row.append(txt, el('span', 'bait-free', won(each * n)));
         list.append(row);
       }
@@ -80,6 +81,7 @@ export class FarmUI {
         go.disabled = v.busy;
         go.onclick = () => v.sell();
         parts.push(list, go);
+        if (v.note) parts.push(el('p', 'fine', '⚠️ ' + v.note));
       }
     }
     parts.push(el('small', 'fine', t('temple.have', { n: Number(v.coins).toLocaleString('en-US') })));

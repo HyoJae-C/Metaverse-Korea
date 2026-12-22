@@ -116,9 +116,3 @@ export function skyparkHeight(l, x, z) {
   }
   return Math.max(0, y);
 }
-
-// (x, z) world -> height, for the map's landmarks (0 when there is no skypark).
-export function skyparkGround(landmarks = []) {
-  const l = landmarks.find((m) => m.type === 'skypark');
-  return l ? (x, z) => skyparkHeight(l, x - l.x, z - l.z) : () => 0;
-}

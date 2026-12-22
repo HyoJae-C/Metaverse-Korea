@@ -40,7 +40,7 @@ export const NAMSAN_TERRAIN = {
   rings: 24, // rings from the plaza's edge to the foot
   smoothA: 2, // the foot's and the plaza edge's real heights, averaged over this many angles either side
   steepDeg: 32, // the hill's sides, ring to ring, no steeper than this (unless a side is too short for it)
-  maxDeg: 18, // the trails' ways up are kept under this (the test allows 22°)
+  maxDeg: 20, // the trails' ways up are kept under this (the test allows 22°; 18° until the summit grew to 37.5%, Yozi 2026-12-02: the city wall trail now meets the plaza ~22 m sooner)
 };
 const C = NAMSAN_TERRAIN;
 
@@ -111,7 +111,7 @@ function fit(line, y0, y1) { // y0, y1: its height at each end (y0 null: 0 or lo
   // no steeper than maxDeg: clamp each metre to its neighbour, both ways, the
   // two ends held (the foot at 0, the plaza's edge at h), until it holds
   const last = y.length - 1, m = (i) => maxRise * ds[i]; // (between point i - 1 and i)
-  if (Math.abs(y1 - (y0 ?? 0)) > maxRise * ds.reduce((t, d, i) => t + (off[i] ? 0 : d), 0)) throw new Error('a way up is too short for its climb');
+  if (Math.abs(y1 - (y0 ?? 0)) > maxRise * ds.reduce((t, d, i) => t + (off[i] ? 0 : d), 0)) throw new Error('a way up is too short for its climb: ' + JSON.stringify([line[0], line.at(-1), y0, y1, line.length]));
   for (let it = 0; it < 2000; it++) {
     let moved = 0;
     for (let i = 1; i <= last; i++) { if (off[i] || top[i]) { y[i] = off[i] ? 0 : hill.h; continue; } const v = Math.max(y[i - 1] - m(i), Math.min(y[i - 1] + m(i), y[i])); moved = Math.max(moved, Math.abs(v - y[i])); y[i] = v; }
@@ -120,7 +120,7 @@ function fit(line, y0, y1) { // y0, y1: its height at each end (y0 null: 0 or lo
     y[0] = y0 == null ? Math.min(y[0], 0) : y0;
     off.forEach((o, i) => { if (o) y[i] = 0; else if (top[i]) y[i] = hill.h; }); // (off the hill the street is at 0)
     if (moved < 1e-4) break;
-    if (it === 1999) throw new Error('a way up could not be kept under maxDeg');
+    if (it === 1999) throw new Error('a way up could not be kept under maxDeg: ' + JSON.stringify([line[0], line.at(-1), y0, y1]));
   }
   y = y.map((v) => Math.max(0, Math.min(hill.h, v)));
   let worst = 0;

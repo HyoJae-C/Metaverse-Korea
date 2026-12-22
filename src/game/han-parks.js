@@ -11,7 +11,12 @@
 // keep-out boxes), except the duck boats, which sail in the park's own
 // metres (game/duck-boats.js uses `frame` to bring them out).
 //
-// game: { scene, landmarks, decks (map.decks: the base map's bridges), store(id), collision, makeNpc(name, opts),
+// Paving, the pier's boards and the embankment's edge where the railing
+// opens are a little higher than the street: groundY says how high, so
+// feet stand on them (they sank in, 2026-12-02). The park's lawn gets its
+// grass picture when the park is built (core/han-lawn.js).
+//
+// game: { scene, landmarks, decks (map.decks: the base map's bridges), roads (map.roads: its footpaths), store(id), collision, makeNpc(name, opts),
 // clerkName(), baitSeller(): { name, look } (the bait stall's old fisherman), me,
 // signLang(), night(), greet(npcs, p), acts: { duck, mart, fish, sell, bait,
 // ramen, look }, onVisit(store), onDouble() (the double spot just came on
@@ -26,6 +31,8 @@ const SHOW_NEAR = 260; // drawn within this many metres
 const STAFF_NEAR = 80; // its clerk and stall sellers (about 20 meshes each) from close by (each)
 const RAIL_V = 0.15; // the railing's line across the park (v, core/han-park.js)
 const GAP_PAD = 1; // (m) more railing left out each side of a bridge
+const WALK_Y = 0.06; // (world.js ROAD_Y.walk: a footpath's top)
+const STEP_RAMP = 0.3; // (m) feet go up onto paving over this much, not in one jump
 
 // A bridge of the base map (map.decks) that lands on the park's bank: leave
 // its width out of the railing and keep the lamps, benches, beds, trees and
@@ -52,6 +59,22 @@ export function clearBridges(layout, decks) {
   const out = { ...layout, railGaps: [...(layout.railGaps || []), ...gaps] };
   for (const k of ['lamps', 'benches', 'beds', 'trees', 'bushes']) if (layout[k]) out[k] = layout[k].filter((q) => !off(q));
   return out;
+}
+
+// The top of what's under (x, z) in a park's metres, rising over STEP_RAMP
+// towards each edge; 0 off them all. grounds: [x0, z0, x1, z1, top] boxes;
+// paths: [ax, az, bx, bz, half width, top], a stretch of a footpath.
+export function standY(grounds, x, z, paths = []) {
+  let y = 0;
+  const up = (d, top) => { if (d < STEP_RAMP) y = Math.max(y, top * (1 - Math.max(d, 0) / STEP_RAMP)); };
+  for (const [x0, z0, x1, z1, top] of grounds || []) if (top > y) up(Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(z0 - z, 0, z - z1)), top);
+  for (const [ax, az, bx, bz, hw, top] of paths) {
+    if (top <= y) continue;
+    const dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz;
+    const t = l2 ? Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / l2)) : 0;
+    up(Math.hypot(x - ax - dx * t, z - az - dz * t) - hw, top);
+  }
+  return y;
 }
 
 export function createHanParks(game) {
@@ -83,6 +106,22 @@ export function createHanParks(game) {
     const b = m.buildHanPark(o.store, clearBridges(o.l.layout || {}, decks));
     b.group.position.set(o.ox, 0, o.oz);
     b.group.rotation.y = o.ry;
+    // The lawn's grass picture over the street's plain green (its own shape, cut to the park).
+    const greens = [];
+    game.scene.traverse((g) => { if (g.isMesh && (g.name === 'grass' || g.name === 'park') && g.geometry?.attributes.position) greens.push(g); });
+    const lawn = greens.length && m.buildLawn?.(greens, (x, z) => toLocal(o, x, z), boundsOf(o), '#' + greens[0].material.color.getHexString());
+    if (lawn) b.group.add(lawn);
+    // The footpaths across it (world.js draws them a few cm over the street).
+    const [bx0, bz0, bx1, bz1] = boundsOf(o), paths = [];
+    for (const r of game.roads || []) {
+      if (r.bridge || (r.k !== 'walk' && !r.bike)) continue;
+      const top = r.bike ? WALK_Y + 0.004 : WALK_Y;
+      for (let i = 1; i < r.p.length; i++) {
+        const [ax, az] = toLocal(o, ...r.p[i - 1]), [cx, cz] = toLocal(o, ...r.p[i]), pad = r.w;
+        if (Math.max(ax, cx) < bx0 - pad || Math.min(ax, cx) > bx1 + pad || Math.max(az, cz) < bz0 - pad || Math.min(az, cz) > bz1 + pad) continue;
+        paths.push([ax, az, cx, cz, r.w / 2, top]);
+      }
+    }
     game.scene.add(b.group);
     const W = (p) => p.map(([x, z]) => toWorld(o, x, z));
     // (the pier first: the river under it stops counting, its own fence still does)
@@ -99,7 +138,7 @@ export function createHanParks(game) {
     const staff = (at, name, hideTag, look) => {
       const n = game.makeNpc(name, look);
       const [x, z] = toWorld(o, at.x, at.z);
-      n.ch.root.position.set(x, 0, z);
+      n.ch.root.position.set(x, standY(b.grounds, at.x, at.z, paths), z);
       n.ch.root.rotation.y = at.ry + o.ry;
       if (hideTag) n.tag.style.visibility = 'hidden';
       n.tag.style.display = 'none';
@@ -111,7 +150,7 @@ export function createHanParks(game) {
     const baitWho = b.baitSeller && game.baitSeller?.();
     const baitNpc = baitWho ? staff(b.baitSeller, baitWho.name, false, baitWho.look) : null;
     o.built = {
-      b, clerkNpc, vendorNpcs, baitNpc, lang: undefined,
+      b, paths, clerkNpc, vendorNpcs, baitNpc, lang: undefined,
       // What the rest of the game sees while you're in it (main.js hanPark()).
       here: {
         store: o.store, hanRiver: true, street: true,
@@ -160,6 +199,12 @@ export function createHanParks(game) {
     if (id !== visiting) { visiting = id; if (h) game.onVisit?.(h.store); }
   }
   let visiting = null;
+  // How high the ground is at (x, z) in the street's metres: the paving, the
+  // pier, the embankment's edge of a park that's built, else 0.
+  function groundY(x, z) {
+    for (const o of parks) if (o.built && inBounds(o, x, z)) { const [lx, lz] = toLocal(o, x, z); return standY(o.built.b.grounds, lx, lz, o.built.paths); }
+    return 0;
+  }
   // The park I'm standing in (or out on its water), as main.js sees it, or null.
   function here(p = game.me.root.position) {
     for (const o of parks) if (o.built && inBounds(o, p.x, p.z)) return o.built.here;
@@ -193,5 +238,5 @@ export function createHanParks(game) {
   const spots = () => parks.map((o) => ({ id: o.store.id, x: o.ox, z: o.oz }));
   // How far (x, z) is from that park's edge (Infinity if there's none).
   const awayFrom = (id, p) => { const o = parks.find((q) => q.store.id === id); return o ? away(o, p.x, p.z) : Infinity; };
-  return { parks, seats, update, here, actions, staffNear, spots, awayFrom, toWorld, toLocal };
+  return { parks, seats, update, here, groundY, actions, staffNear, spots, awayFrom, toWorld, toLocal };
 }

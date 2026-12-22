@@ -25,11 +25,12 @@ export function createGifts(game) {
   const { $, SHOP_ICON, bag, chat, counterUi, giftUi, gifts, inventory, myId, perfumes, refreshItems,
     refreshWallet, safety, shop, storeData } = game;
   function giftFor(store, product) {
-    if (!store || !product || product.adopt || product.umbrella || product.rent || product.letter || !onSale(product) || itemSoon(store, product)) return null;
+    if (!store || !product || product.adopt || product.umbrella || product.rent || product.letter || product.record || !onSale(product) || itemSoon(store, product)) return null; // (record: a limited-time carol record, game/carol-music.js)
     const name = product.name;
     const itemId = product.item || product.outfit;
     const it = itemId && ITEMS[itemId];
     if (it?.secs) return null; // limited-time clothes: not a gift (they'd run out)
+    if (product.noGift) return null; // (the bungeoppang truck: its store is not in stores.json, where a gift's receipt looks it up)
     // Anything for a home (furniture, a pot plant, a lamp, wallpaper or a
     // floor; the same test the shop's buy button uses): the friend gets the
     // piece itself, not a souvenir in the bag, with a receipt like clothes.

@@ -127,3 +127,17 @@ test('the trails go up Namsan at a walkable grade: nowhere steeper than 22°, an
   // (level out to just inside its edge: the real plaza's outline, core/namsan-shape.js namsanFlat)
   for (let a = 0; a < 6.28; a += 0.25) { const r = namsanFlat(hill, a) - 0.5; assert.ok(Math.abs(namsanGround(hill, hill.px + Math.cos(a) * r, hill.pz + Math.sin(a) * r) - hill.h) < 0.05, 'the plaza is level'); }
 });
+
+test('the ways meet the summit plaza cleanly: the trail ends where it comes to it, the wall stops short of it', () => {
+  // (Yozi 2026-12-04: after the summit grew to 37.5% the Sowol-ro trail ran
+  // on round the plaza's rim, half on it, and the east wall began on it.)
+  const past = ([x, z]) => { const dx = x - hill.x - hill.px, dz = z - hill.z - hill.pz; return Math.hypot(dx, dz) - namsanFlat(hill, Math.atan2(dz, dx)); };
+  const trail = W(hill.trail), half = (hill.trailW || 3) / 2;
+  const first = trail.findIndex((p) => past(p) < half + 0.6);
+  assert.ok(first > 0, 'reaches the plaza');
+  for (const p of trail.slice(first)) assert.ok(past(p) < half + 0.6, `back off the plaza at ${p.map((v) => v.toFixed(1))}`);
+  assert.ok(past(trail.at(-1)) < 0, 'ends on the plaza');
+  for (const run of runs) for (const p of [run[0], run.at(-1)]) assert.ok(past(p) > 0.3, `a wall end ${past(p).toFixed(2)} m from the plaza at ${p.map((v) => v.toFixed(1))}`);
+  const road = map.roads.find((r) => r.nw);
+  assert.deepEqual(road.p.at(-1), trail.at(-1).map((v) => Math.round(v * 10) / 10), 'its line on the map ends there too');
+});

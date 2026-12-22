@@ -214,6 +214,8 @@ const allBuildings = [buildings[0], ...t.buildings];
 const GROUPS = [
   [['euljiS', 'jangE'], ['info-euljiro'], { near: OSM.places['Dongdaemun History & Culture Park Station (Eulji-ro x Jangchungdan-ro)'].at }],
   [['toegyeS'], ['seoul-bank'], { near: [-1000, -560] }],
+  // The escape room, at the Euljiro 4-ga end, where the print shops' lanes are.
+  [['euljiS'], ['eulji-press-escape'], { near: [-1242.6, -607] }],
   [['stripS'], ['bitdam-hanji', 'dalbit-lighting', 'neon-golmok', 'mojeon-lamp', 'banjjak-bulbs'], { near: [-1240, -655] }],
 ];
 

@@ -36,7 +36,8 @@ export class Receipts {
       if (!(paid > 0)) continue;
       const more = (Array.isArray(r.more) ? r.more : []).filter((m) => Number(m?.paid) > 0).slice(0, 20)
         .map((m) => ({ paid: Math.floor(Number(m.paid)), op: typeof m.op === 'string' ? m.op : null, bn: typeof m.bn === 'string' ? m.bn : null }));
-      this.map[id] = { paid, op: typeof r.op === 'string' ? r.op : null, bn: typeof r.bn === 'string' ? r.bn : null, w: 1, ...(r.list > 0 ? { list: Math.floor(r.list) } : {}), ...(more.length ? { more } : {}) };
+      const ext = (Array.isArray(r.ext) ? r.ext : []).filter((m) => typeof m?.op === 'string').slice(-4).map((m) => ({ op: m.op }));
+      this.map[id] = { paid, op: typeof r.op === 'string' ? r.op : null, bn: typeof r.bn === 'string' ? r.bn : null, w: 1, ...(r.list > 0 ? { list: Math.floor(r.list) } : {}), ...(more.length ? { more } : {}), ...(ext.length ? { ext } : {}) };
     }
   }
   // The receipt for this item, or null (it can't be sold).
@@ -60,9 +61,30 @@ export class Receipts {
     (r.more ||= []).push({ paid: Math.floor(paid), op: op || null, bn: noteText(note) });
     this._save();
   }
+  // A limited-time item bought again to add days (core/timed-wear.js
+  // extendTimed): the purchase's ledger id, so the server counts the days
+  // from it too (supabase/105_xmas_home_timed.sql). Not a copy: it can't be sold.
+  recordExt(id, op) {
+    const r = this.map[id];
+    if (!r || !op || r.op === op || r.ext?.some((m) => m.op === op)) return;
+    r.ext = [...(r.ext || []), { op }].slice(-4);
+    this._save();
+  }
   // How many receipts this item has, and their purchases' op ids.
   copies(id) { return this.map[id] ? 1 + (this.map[id].more?.length || 0) : 0; }
   ops(id) { const r = this.map[id]; return r ? [r.op, ...(r.more || []).map((m) => m.op)].filter(Boolean) : []; }
+  // One copy's receipt goes (i: its place, 0 the first; a home piece sold at
+  // the used furniture shop). The next copy's receipt takes the first place.
+  forgetCopy(id, i = 0) {
+    const r = this.map[id];
+    if (!r) return;
+    const more = r.more || [];
+    if (!more.length) { this.forget(id); return; }
+    if (i > 0) more.splice(Math.min(i, more.length) - 1, 1);
+    else { const [m] = more.splice(0, 1); Object.assign(r, { paid: m.paid, op: m.op, bn: m.bn }); }
+    if (!more.length) delete r.more;
+    this._save();
+  }
   forget(id) {
     if (!(id in this.map)) return;
     delete this.map[id];

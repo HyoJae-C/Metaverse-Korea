@@ -9,6 +9,7 @@ import { kimchiScore } from '../core/kimchi-market.js';
 import { DISH_CAP, dishSlot } from '../core/bag.js';
 import { dishIcon, dishIconId } from './dish-icon.js';
 import { medalFor, medalIcon } from '../core/grill-game.js';
+import './panels.css'; // (its styles: they load with it, not with the start screen)
 
 const el = (tag, cls = '', text = '') => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
 const TIER_IDS = ['plain', 'jeongseong', 'dalin', 'myeongin', 'myeongjang', 'sura', 'cheonha'];

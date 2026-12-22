@@ -17,6 +17,7 @@ await ctx.addInitScript(() => {
   if (localStorage.getItem('mk.home.forest-lane-apt')) return;
   localStorage.setItem('mk.items', JSON.stringify(['bg-omok', 'bg-tower']));
   localStorage.setItem('mk.homeVisit', 'all');
+  localStorage.setItem('mk.pcGiven', '1'); // (no home computer put in: this room is just the two sets)
   localStorage.setItem('mk.home.forest-lane-apt', JSON.stringify([{ id: 'bg-omok', x: -2, z: -3, ry: 0 }, { id: 'bg-tower', x: 1.5, z: -3, ry: 0 }]));
 });
 const page = await ctx.newPage();
@@ -82,6 +83,7 @@ await page.evaluate(() => document.querySelector('#bg-panel .bg-spot[data-spot="
 await page.waitForSelector('#bg-panel.mini', { timeout: 8000 }).catch(() => {});
 if (S) { await wait(500); await page.evaluate(() => { document.getElementById('bg-panel').style.visibility = 'hidden'; }); await wait(200); await page.screenshot({ path: `${S}/home-tower-floor.png` }); await page.evaluate(() => { document.getElementById('bg-panel').style.visibility = ''; }); }
 await page.click('#bg-panel .bg-x');
+await page.evaluate(() => document.querySelector('#bg-panel .bg-ask [data-act="leave"]')?.click()); // (in a game: "Leave this game?" asks first)
 
 // A visitor comes in: the host asks them to Omok at the set, they say yes, and both have the board.
 const ctx2 = await browser.newContext({ viewport: { width: 960, height: 640 } });

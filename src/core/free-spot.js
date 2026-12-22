@@ -65,3 +65,20 @@ export function shutInArea(col, door, room, r) {
   for (let i = 0; i < walk.nx; i++) for (let k = 0; k < walk.nz; k++) if (walk.free(...walk.at(i, k))) open++;
   return (open - walk.queue.length) * STEP * STEP;
 }
+
+// Where to stand up from a seat (main.js standUp): the seat's own stand spot
+// when it's clear; inside something (Yozi 2026-12-06: up from a board game
+// café chair into the shelf), the nearest clear spot instead. In a room
+// (room, door given) one you can walk to the door from; elsewhere (the
+// street) the nearest clear spot within 3 m, rings outward. Returns [x, z].
+export function standClear(col, want, r, { room, door } = {}) {
+  if (!col || !col.blocked(want[0], want[1], r)) return want.slice();
+  if (room && door) return freeSpot(col, want, door, room, r);
+  for (let d = STEP; d <= 3; d += STEP) {
+    for (let a = 0; a < 16; a++) {
+      const g = (a / 16) * Math.PI * 2, x = want[0] + Math.cos(g) * d, z = want[1] + Math.sin(g) * d;
+      if (!col.blocked(x, z, r)) return [x, z];
+    }
+  }
+  return want.slice();
+}

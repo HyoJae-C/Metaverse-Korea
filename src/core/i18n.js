@@ -62,8 +62,17 @@ export function onLanguageChange(fn) {
   return () => listeners.delete(fn);
 }
 
+// Strings that come later, with the thing they belong to (an escape room's
+// own text arrives with the room, not with the first download): { en: {...},
+// ko: {...}, ... }. Looked up after the language's own file.
+const EXTRA = {};
+export function addStrings(packs) {
+  for (const [lang, strings] of Object.entries(packs || {})) EXTRA[lang] = Object.assign(EXTRA[lang] || {}, strings);
+}
+
 export function t(key, vars = {}) {
-  const s = STRINGS[current]?.[key] ?? (current === 'zht' && STRINGS.zh?.[key] ? s2t(STRINGS.zh[key]) : null) ?? STRINGS.en[key] ?? key;
+  const zh = current === 'zht' ? STRINGS.zh?.[key] ?? EXTRA.zh?.[key] : null;
+  const s = STRINGS[current]?.[key] ?? EXTRA[current]?.[key] ?? (zh ? s2t(zh) : null) ?? STRINGS.en[key] ?? EXTRA.en?.[key] ?? key;
   return s.replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? '');
 }
 
@@ -82,6 +91,17 @@ export function languageFromBrowser(tag = '') {
   const t2 = tag.toLowerCase();
   if (/^zh-(tw|hk|mo|hant)/.test(t2)) return 'zht';
   return t2.slice(0, 2);
+}
+
+// A first visit with no saved language: the browser's own language when the
+// game speaks it (a Japanese phone starts in 日本語), otherwise English.
+// The picker still shows it, so it is one tap to change.
+export function detectLanguage(tags = globalThis.navigator?.languages || [globalThis.navigator?.language]) {
+  for (const tag of tags || []) {
+    const code = languageFromBrowser(String(tag || ''));
+    if (LANGUAGES.some((l) => l.code === code)) return code;
+  }
+  return 'en';
 }
 
 // Fill every element that has data-i18n="key".

@@ -4,7 +4,7 @@
 //   whatever is open stay, so you can still walk and go into shops. The eye
 //   button in the top-left corner (or the U key) hides and shows them; the
 //   map button sits beside it and stays; the 📷 shows under it then. On
-//   iPhones held upright the 📅 check-in joins the bag's row.
+//   phones held upright the 👣 / 🟢 count sits under the joystick.
 // - Minimap: shown while you are being guided somewhere (its route line is
 //   what the guide arrow lacks), or always with a switch here.
 // - Joystick (phones): "Fixed" (bottom left, as before), "Under your thumb"
@@ -38,7 +38,7 @@ export function createScreenLayout(game) {
   const eye = document.createElement('button');
   eye.type = 'button';
   eye.className = 'ui-eye';
-  eye.textContent = '👁️';
+  eye.innerHTML = '<b class="fold" aria-hidden="true"></b>';
   game.hud.append(eye);
   let hidden = false;
   const setHidden = (on, say) => {
@@ -61,20 +61,60 @@ export function createScreenLayout(game) {
   // the right (Yozi). Either way it stays when the rest is hidden.
   const corner = $('map-btn');
   if (corner && game.isTouch) { corner.classList.add('corner-map'); game.hud.append(corner); }
-  // iPhones held upright (tools at the top, 📒 beside the map): the 📅
-  // check-in moves from the top chips to the second row, left of the bag, so
-  // a long wallet or a narrow phone can't push it under the 📒 (Yozi
-  // 2026-11-21). Back with the chips when the phone turns.
-  const daily = $('daily-btn'), chips = $('coin-btn')?.parentElement;
-  const upright = typeof matchMedia === 'function' ? matchMedia('(max-width: 700px) and (orientation: portrait)') : null;
-  const placeDaily = () => {
-    if (!daily || !chips || !game.isTouch) return;
-    const row = upright?.matches && !root.classList.contains('android');
-    if (row && daily.parentElement !== $('bag-btn')?.parentElement) { daily.className = 'tool daily-chip'; $('bag-btn').before(daily); }
-    else if (!row && daily.parentElement !== chips) { daily.className = 'online coin-chip daily-chip'; $('coin-btn').before(daily); }
+  // Phones held upright (style.css: one solid panel at the top, 👁️ 🗺️ 📅
+  // Lv+money ⚙️ over ride, chat, bag and notes; Yozi 2026-12-20): the 👣 /
+  // 🟢 count sits in the bottom left, under the joystick (Yozi 2026-12-10),
+  // and what you hold or shop for (☕ ☂️ 📥 🛍️) goes to a small bar above
+  // the emote button, shown only while one of them is. Nothing is measured;
+  // all of it goes back when the phone turns.
+  const online = $('online'), chips = $('coin-btn')?.parentElement;
+  const stats = document.createElement('div');
+  stats.className = 'corner-stats';
+  const panel = document.createElement('div');
+  panel.className = 'top-panel';
+  const heldBar = document.createElement('div');
+  heldBar.className = 'held-bar';
+  const tools = document.querySelector('.tools');
+  const held = ['drink-btn', 'umb-btn', 'stow-btn', 'cart-btn'].map($).filter(Boolean);
+  // The money goes atop the 📒 notes and the Lv atop the 📅 window (Yozi
+  // 2026-12-20 "레벨은 출첵창에 돈은 노트에"); they keep their own taps.
+  const coin = $('coin-btn'), settings = $('settings-btn');
+  const line = (after) => {
+    const el = document.createElement('div');
+    el.className = 'me-line';
+    after?.after(el);
+    return el;
   };
-  placeDaily();
-  upright?.addEventListener?.('change', placeDaily);
+  const moneyLine = line($('notes-panel')?.querySelector('.wallet-title'));
+  // (the wallet opens in front: the notes close first)
+  coin?.addEventListener('click', () => { if (coin.parentElement === moneyLine) $('notes-panel').hidden = true; }, true);
+  const lvLine = line($('daily-panel')?.querySelector('.daily-title'));
+  const placeLv = () => {
+    const lv = $('level-chip'); // (player-level.js adds it before the money later)
+    if (!lv) return;
+    if (upright?.matches) { if (lv.parentElement !== lvLine) lvLine.append(lv); }
+    else if (lv.nextElementSibling !== coin) coin?.before(lv);
+  };
+  if (typeof MutationObserver === 'function') new MutationObserver(placeLv).observe(moneyLine, { childList: true });
+  const upright = typeof matchMedia === 'function' ? matchMedia('(max-width: 700px) and (orientation: portrait)') : null;
+  const placeUpright = () => {
+    if (!chips || !game.isTouch) return;
+    if (upright?.matches) {
+      if (!panel.isConnected) game.hud.prepend(panel);
+      if (!stats.isConnected) game.hud.append(stats);
+      if (!heldBar.isConnected) game.hud.append(heldBar);
+      if (online && online.parentElement !== stats) stats.prepend(online);
+      for (const el of held) if (el.parentElement !== heldBar) heldBar.append(el);
+      if (coin && coin.parentElement !== moneyLine) moneyLine.append(coin);
+    } else {
+      if (coin && coin.parentElement !== chips) settings?.before(coin);
+      if (online && online.parentElement !== chips) chips.prepend(online);
+      for (const el of held) if (el.parentElement !== tools) el.id === 'cart-btn' ? tools?.append(el) : $('bag-btn')?.before(el);
+    }
+    placeLv();
+  };
+  placeUpright();
+  upright?.addEventListener?.('change', placeUpright);
   const mapBtn = $('minimap-btn');
   const setMinimap = (on) => {
     mapBtn?.setAttribute('aria-pressed', String(on));

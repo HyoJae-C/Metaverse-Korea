@@ -3,7 +3,9 @@
 // you only chase your own best (home runs, then hits) at each speed.
 // Loaded on first use (see openArcade in main.js).
 import { PITCH_SPEEDS, PITCHES, flightTime, judgeSwing, hitDistance, battingTally, loadRecords, saveRecord } from '../core/arcade.js';
+import { xpPlay } from '../core/xp-play.js';
 import { L, fmt } from './pocha-ui.js';
+import './panels.css'; // (its styles: they load with it, not with the start screen)
 
 const T = {
   title: { en: 'Batting cage', ko: '야구 연습장', ja: 'バッティングセンター', zh: '棒球击球场', es: 'Jaula de bateo', id: 'Tempat latihan memukul', vi: 'Lồng tập đánh bóng chày', fr: 'Cage de batting', pt: "Gaiola de rebatidas", th: 'ตู้ตีเบสบอล', ar: 'قفص الضرب' },
@@ -148,6 +150,7 @@ export class BattingUI {
   finish() {
     const g = this.game;
     const tally = battingTally(g.results);
+    xpPlay('batting');
     const rec = saveRecord(this.store, 'batting', tally, this.speed) && tally.hits > 0;
     const note = tt('done', { ...tally, n: PITCHES }) + (rec ? '  ' + tt('record', { s: tt('speed', { n: this.speed }) }) : '');
     this._frame();

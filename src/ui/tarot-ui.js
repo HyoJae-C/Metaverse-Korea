@@ -8,6 +8,7 @@
 import { TAROT_CARDS, TAROT_COST, TAROT_HALF, TOPICS, PAIR_POSITIONS, topicById, cardText, cardMark, shuffleDeck, seeded } from '../data/tarot.js';
 import { readingSummary, readingVerdict } from '../data/tarot-summary.js';
 import { L, fmt } from './pocha-ui.js';
+import './panels.css'; // (its styles: they load with it, not with the start screen)
 
 export const REVEAL_MS = 1500, REVEAL_LAST_MS = 2600; // face down this long before a picked card turns over
 export const SPREAD = 22; // face-down cards fanned out to pick from (the top of the shuffled deck)

@@ -5,7 +5,10 @@ import { t, localName, getLanguage } from '../core/i18n.js';
 import { CATEGORY_ICON, storeIcon } from '../core/store-icons.js';
 import { inPoly } from '../core/geom.js';
 import { DISTRICT_NAME } from './district-names.js';
-import { landmarkPlaces, landmarkMatches } from '../game/landmark-search.js';
+import { landmarkPlaces, landmarkMatches, pierPlaces } from '../game/landmark-search.js';
+import { loadFavs, saveFavs, hasFav, toggleFav, addSpot, removeFav } from './map-favs.js';
+import { tripTimes, tripClock } from '../core/trip-times.js';
+import { isGameNight } from '../core/show-clock.js';
 
 export { CATEGORY_ICON, DISTRICT_NAME };
 
@@ -52,6 +55,9 @@ export function nearestExit(exits, x, z) {
   }
   return best;
 }
+
+// A station's id for ⭐ my places: its English name (the index can shift when stations are added).
+export const stationId = (st) => String(st.name?.en || st.key);
 
 // The middle of each district's buildings.
 export function districtCentres(map) {
@@ -109,9 +115,12 @@ const overlaps = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h
 // Labels that would cover another label or a marker are left out; each label
 // tries below its marker first, then right, above and left. `taken` holds the
 // boxes already in use ({ x, y, w, h }) and grows as labels are placed.
-const PARK_ICON = { flowergarden: '🌷', hill: '🍦', greenhouse: '🦋', rosegarden: '🌹', skatepark: '🛹', bongeunsa: '🪷', farm: '🌱', seedshop: '🌰' };
+const PARK_ICON = { flowergarden: '🌷', hill: '🍦', greenhouse: '🦋', rosegarden: '🌹', skatepark: '🛹', bongeunsa: '🪷', farm: '🌱', seedshop: '🌰', recurve: '🎯' };
 // Places you come back to every day show their name from further out than a park's corners do (Yozi 2026-11-21).
 const FAR_LABEL = new Set(['farm', 'seedshop']);
+// A searchable place's name in the map's language: a pier says "Mangwon Pier"
+// in every language through boat.pier (game/landmark-search.js pierPlaces).
+const placeName = (l, lang) => (l.pier ? t('boat.pier', { pier: localName(l.pier, lang) }) : localName(l.name, lang));
 export function placeLabel(taken, { sx, sy, w, h, gap }, bounds) {
   const spots = [
     [sx - w / 2, sy + gap], // below
@@ -145,17 +154,36 @@ function bboxOf(o) {
   return b;
 }
 
+// Where a place is, in words: its neighbourhood (the district of the
+// nearest building, if one is close) and its gu, e.g. "Seongsu · Seongdong-gu".
+export function placeArea(view, x, z, lang) {
+  let best = null, bd = 250;
+  for (const b of view.map?.buildings || []) {
+    const [bx, bz] = b.p[0], d = Math.hypot(bx - x, bz - z);
+    if (d < bd) { bd = d; best = b.d; }
+  }
+  let district = best && view.districts?.find((d) => d.id === best);
+  const gu = view._guAt?.(x, z);
+  // A district spilling over a gu line (Itaewon's buildings up Namsan, in
+  // Jung-gu) would name the wrong place: then the gu alone.
+  if (district && gu && view._guAt(district.x, district.z) !== gu) district = null;
+  const dn = district && localName(district.name, lang), gn = gu && localName(gu.name, lang);
+  if (dn && gn && gn.startsWith(dn)) return gn; // "Songpa · Songpa-gu": the gu says it
+  return [dn, gn].filter(Boolean).join(' · ');
+}
+
 export class MapView {
   // onTaxi({ x, z, label, guide }): ride a taxi there (optional).
   // seoul: the gu overview (seoul.json), drawn under the streets; zoom out
   // to see all of Seoul, open gu in colour, the rest "coming soon".
-  constructor({ root, map, seoul = null, zones, stores, marks = [], getPlayers, onGuide, onTaxi }) {
-    Object.assign(this, { root, map, seoul, zones, stores, marks, getPlayers, onGuide, onTaxi });
+  // onBike(g): guide there on your bike; bikeSpeed(): its m/s (both optional).
+  constructor({ root, map, seoul = null, zones, stores, marks = [], getPlayers, onGuide, onTaxi, noTaxi = null, onBike = null, bikeSpeed = null }) {
+    Object.assign(this, { root, map, seoul, zones, stores, marks, getPlayers, onGuide, onTaxi, noTaxi, onBike, bikeSpeed });
     this.taxi = false; // taxi mode: picking a place calls a taxi instead of guiding
     const taxiBtn = root.querySelector('.map-taxi');
     if (taxiBtn) {
       taxiBtn.hidden = !onTaxi;
-      taxiBtn.onclick = () => this.setTaxi(!this.taxi);
+      taxiBtn.onclick = () => { if (!this.taxi && this._noTaxi()) return; this.setTaxi(!this.taxi); }; // (inside a shop, or no road near: says so)
     }
     this.canvas = root.querySelector('canvas');
     this.list = root.querySelector('.map-list');
@@ -165,8 +193,10 @@ export class MapView {
     this.query = '';
     this.category = null;
     this.districts = districtCentres(map);
-    this.landmarkPlaces = landmarkPlaces(map?.landmarks); // gates, statues, towers (game/landmark-search.js)
+    this.piers = pierPlaces(map?.boatTaxi); // ⛴️ the Han River Boat Taxi's piers
+    this.landmarkPlaces = [...landmarkPlaces(map?.landmarks), ...this.piers]; // gates, statues, towers, piers (game/landmark-search.js)
     this.badges = []; // edge badges for districts off screen: { x, y, r, d }
+    this.favs = loadFavs(); // ⭐ my places (ui/map-favs.js)
     this._bindInput();
     root.querySelector('.map-close').onclick = () => this.hide();
     // Back to where you are (after dragging the map away).
@@ -208,6 +238,7 @@ export class MapView {
 
   hide() {
     this.open = false;
+    this._peek(null);
     this.canvas.width = this.canvas.height = 1; // let go of the picture (~5 MB on a phone); show() sizes it again
     this._setSearching(false);
     this.root.hidden = true;
@@ -231,8 +262,189 @@ export class MapView {
 
   // Guide to a subway exit: just outside its stairs.
   _pickStation(ex, label) {
+    this._pick(this._stationPlace(ex, label));
+  }
+
+  _stationPlace(ex, label) {
     const p = ex.go || ex;
-    this._pick({ kind: 'station', id: ex.station, x: p.x, z: p.z, label: label || localName(ex.name, getLanguage()) });
+    return { kind: 'station', id: ex.station, x: p.x, z: p.z, label: label || localName(ex.name, getLanguage()) };
+  }
+
+  // A place picked from the search list: first show where it is (a pin on
+  // the map, you in view too, and a card with its neighbourhood and how far),
+  // then walk or take a taxi from the card (Yozi 2026-12-10: the list only
+  // said how far, not where). null closes the card.
+  _peek(g, icon = '📍') {
+    this.peek = g ? { ...g, icon } : null;
+    const card = this._peekCard();
+    if (!card) return;
+    card.hidden = !g;
+    if (!g) { this.root.classList.remove('map-peeking'); return; }
+    const { me } = this.getPlayers();
+    const far = Math.hypot(g.x - me.x, g.z - me.z);
+    const where = placeArea(this, g.x, g.z, getLanguage());
+    card.querySelector('.map-peek-icon').textContent = icon;
+    card.querySelector('strong').textContent = g.label;
+    card.querySelector('.map-peek-code').textContent = g.code || '';
+    card.querySelector('small').textContent = [where, far < 1000 ? `${Math.round(far)} m` : `${(far / 1000).toFixed(1)} km`].filter(Boolean).join(' · ');
+    card.classList.toggle('taxi-first', !!this.taxi);
+    this.root.classList.toggle('map-peeking', !!g);
+    // 🚇: when the place is far and by another station than the one near
+    // you, the way to your station; getting off, the guide goes on to the
+    // place (g.next, main.js). (Yozi 2026-12-15: not everyone wants to walk.)
+    const trip = this._subwayTrip(me, g);
+    this.peek.trip = trip;
+    // Each way with how long it takes and what it costs, like a maps app's
+    // route tabs (Yozi 2026-12-15; core/trip-times.js).
+    const times = tripTimes(me.x, me.z, g.x, g.z, { bike: this.bikeSpeed?.() || undefined, night: isGameNight(Date.now()), trip: trip && { a: trip.a, b: trip.b, stops: { from: trip.from.station, to: trip.to.station, n: this._stationCount() } } });
+    const way = (sel, icon, name, tm, show = true) => {
+      const b = card.querySelector(sel);
+      b.hidden = !show || !tm;
+      if (b.hidden) return;
+      const c = tripClock(tm.s);
+      const clock = c.min == null ? t('map.tripSec', { n: c.sec }) : c.sec ? t('map.tripMinSec', { m: c.min, s: c.sec }) : t('map.tripMin', { n: c.min });
+      const cost = tm.won ? `🪙 ${tm.won.toLocaleString()}` : t('map.tripFree');
+      const ic = document.createElement('span'), tm2 = document.createElement('b'), small = document.createElement('small');
+      ic.className = 'map-peek-way';
+      ic.textContent = icon;
+      tm2.textContent = clock;
+      small.textContent = cost;
+      b.replaceChildren(ic, tm2, small);
+      b.title = name;
+      b.setAttribute('aria-label', `${name}: ${clock}, ${cost}`);
+    };
+    way('.map-peek-go', '🚶', t('map.peekWalk'), times.walk);
+    way('.map-peek-bike', '🚲', t('map.peekBike'), times.bike, !!this.onBike);
+    way('.map-peek-sub', '🚇', trip ? `${t('map.peekSubway')} → ${trip.to.group()}` : '', times.subway);
+    way('.map-peek-taxi', '🚕', t('taxi.mode'), times.taxi, !!this.onTaxi);
+    // Phones: out of search mode and the sheet folded, so the map shows.
+    if (document.activeElement === this.search) this.search.blur();
+    this._setSearching(false);
+    if (this.sheetOpen) this.setSheet(false);
+    // Phones: the card spans the map, so ◎ sits just above it (Yozi 2026-12-16).
+    this.root.style.setProperty('--peek-h', `${card.offsetHeight}px`);
+    // Fit you and the place on screen (all of Seoul if it is far), the
+    // place a little above the card.
+    const W = this.canvas.width, H = this.canvas.height, dpr = this.dpr;
+    const dx = Math.abs(g.x - me.x) || 1, dz = Math.abs(g.z - me.z) || 1;
+    this.view.scale = Math.max(0.04 * dpr, Math.min(this._homeScale(), (W * 0.6) / dx, (H * 0.5) / dz));
+    this.goTo((g.x + me.x) / 2, (g.z + me.z) / 2 + (45 * dpr) / this.view.scale);
+  }
+
+  // Show a place from outside the map (a quest's person, say): the pin and
+  // the card with its gu, how far, and the ways to go.
+  peekAt(g, icon = '📍') { this._peek(g, icon); this.draw(); }
+
+  // The subway ride that helps towards g: { from, to } (exits, this.marks),
+  // or null when the place is near or both are by the same station.
+  _subwayTrip(me, g) {
+    if (g.kind === 'station' || Math.hypot(g.x - me.x, g.z - me.z) < 600) return null;
+    const near = (p) => { let best = null, bd = Infinity; for (const m of this.marks || []) { if (m.station == null) continue; const d = Math.hypot(m.x - p.x, m.z - p.z); if (d < bd) { bd = d; best = m; } } return best && { m: best, d: bd }; };
+    const a = near(me), b = near(g);
+    if (!a || !b || a.m.station === b.m.station || a.d + b.d > Math.hypot(g.x - me.x, g.z - me.z)) return null;
+    return { from: a.m, to: b.m, a: a.d, b: b.d };
+  }
+
+  // Stations on the subway loop (marks carry their index in loop order).
+  _stationCount() {
+    let n = 0;
+    for (const m of this.marks || []) if (m.station != null && m.station >= n) n = m.station + 1;
+    return n;
+  }
+
+  // No taxi can come for me here (noTaxi() gives the reason in words): say
+  // so on the map itself. The game's toast sits under this panel, so a
+  // refusal there looked like a dead button (Yozi 2026-12-12).
+  _noTaxi() {
+    const no = this.noTaxi?.();
+    if (!no) return false;
+    if (typeof no === 'string') this.say(no);
+    return true;
+  }
+
+  say(text, ms = 2600) {
+    const card = this.root.querySelector('.map-card') || this.root;
+    let el = card.querySelector('.map-say');
+    if (!el) {
+      el = document.createElement('p');
+      el.className = 'map-say';
+      el.setAttribute('role', 'status');
+      card.appendChild(el);
+    }
+    el.textContent = text;
+    el.hidden = false;
+    clearTimeout(this._sayT);
+    this._sayT = setTimeout(() => { el.hidden = true; }, ms);
+  }
+
+  _peekCard() {
+    if (this._peekEl !== undefined) return this._peekEl;
+    const body = this.root.querySelector('.map-body');
+    if (!body) return (this._peekEl = null);
+    const el = document.createElement('div');
+    el.className = 'map-peek';
+    el.hidden = true;
+    el.innerHTML = '<span class="map-peek-icon"></span><span class="map-peek-text"><strong></strong><small></small></span><button type="button" class="map-peek-x" aria-label="Close">✕</button><span class="map-peek-code"></span><span class="map-peek-btns"><button type="button" class="map-peek-go"></button><button type="button" class="map-peek-bike"></button><button type="button" class="map-peek-sub"></button><button type="button" class="map-peek-taxi"></button></span>';
+    el.querySelector('.map-peek-x').onclick = () => { this._peek(null); this.draw(); };
+    el.querySelector('.map-peek-go').onclick = () => { const g = this.peek; if (g) { this.onGuide(g); this.hide(); } };
+    el.querySelector('.map-peek-bike').onclick = () => { const g = this.peek; if (g) { this.onBike(g); this.hide(); } };
+    el.querySelector('.map-peek-taxi').onclick = () => {
+      const g = this.peek;
+      if (!g || this._noTaxi()) return; // (inside a shop, or no road near: says so)
+      this.onTaxi({ ...g, guide: g });
+      this.hide();
+    };
+    el.querySelector('.map-peek-sub').onclick = () => {
+      const g = this.peek, trip = g?.trip;
+      if (!trip) return;
+      const p = trip.from.go || trip.from;
+      this.onGuide({ kind: 'station', id: trip.from.station, x: p.x, z: p.z, label: `🚇 ${trip.from.group()} → ${trip.to.group()}`, next: { kind: g.kind, id: g.id, x: g.x, z: g.z, label: g.label } });
+      this.hide();
+    };
+    body.appendChild(el);
+    return (this._peekEl = el);
+  }
+
+  // The picked place: a dashed line from you and a big pin, over everything.
+  _drawPeek() {
+    const p = this.peek;
+    if (!p || !this.open) return;
+    const g = this.canvas.getContext('2d'), dpr = this.dpr;
+    const { me } = this.getPlayers();
+    const [mx, my] = this.toScreen(me.x, me.z), [sx, sy] = this.toScreen(p.x, p.z);
+    g.save();
+    g.setLineDash([6 * dpr, 6 * dpr]);
+    g.strokeStyle = 'rgba(232,74,56,0.7)';
+    g.lineWidth = 3 * dpr;
+    g.beginPath();
+    g.moveTo(mx, my);
+    g.lineTo(sx, sy);
+    g.stroke();
+    g.setLineDash([]);
+    // Soft ring on the ground, then the pin standing on it.
+    g.fillStyle = 'rgba(232,74,56,0.18)';
+    g.beginPath();
+    g.ellipse(sx, sy, 22 * dpr, 9 * dpr, 0, 0, Math.PI * 2);
+    g.fill();
+    const r = 15 * dpr, cy = sy - 30 * dpr;
+    g.fillStyle = '#e84a38';
+    g.strokeStyle = '#fffaf0';
+    g.lineWidth = 3 * dpr;
+    g.beginPath();
+    g.moveTo(sx, sy);
+    g.arc(sx, cy, r, Math.PI * 0.75, Math.PI * 0.25);
+    g.closePath();
+    g.fill();
+    g.stroke();
+    g.fillStyle = '#fffaf0';
+    g.beginPath();
+    g.arc(sx, cy, r * 0.72, 0, Math.PI * 2);
+    g.fill();
+    g.font = `${15 * dpr}px system-ui, sans-serif`;
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText(p.icon, sx, cy + dpr);
+    g.restore();
   }
 
   // Opening zoom: the whole card's worth of streets, but never so far out on
@@ -261,6 +473,7 @@ export class MapView {
 
   draw() {
     this._draw();
+    this._drawPeek();
     this._drawCredit();
     this.sig = this._sig();
   }
@@ -328,8 +541,8 @@ export class MapView {
     g.beginPath();
     for (const p of this.map.closed || []) if (p[2][0] >= vx0 && p[0][0] <= vx1 && p[2][1] >= vz0 && p[0][1] <= vz1) p.forEach(([x, z], i) => { const [sx, sy] = this.toScreen(x, z); g[i ? 'lineTo' : 'moveTo'](sx, sy); });
     g.fill();
-    const AREA = { plaza: '#e3dccd', sand: '#efe2c2', stone: '#e6e1d6', water: '#a9d8f0' }; // the rest: green
-    const order = { plaza: 0, sand: 0, stone: 0, water: 2 };
+    const AREA = { paving: '#f3ecdc', plaza: '#e3dccd', sand: '#efe2c2', stone: '#e6e1d6', water: '#a9d8f0' }; // the rest: green
+    const order = { paving: -1, plaza: 0, sand: 0, stone: 0, water: 2 };
     if (this.areasSorted?.length !== this.map.areas.length) this.areasSorted = [...this.map.areas].sort((x, y) => (order[x.k] ?? 1) - (order[y.k] ?? 1));
     for (const a of this.areasSorted) {
       if (!seen(a)) continue;
@@ -476,6 +689,24 @@ export class MapView {
       if (text && this.view.scale > 0.5 * dpr) labels.push({ text, sx: c.sx, sy: c.sy, gap: 14 * dpr, weight: 700, size: 12, color: '#3b322a', pri: 2 });
     }
 
+    // ⛴️ Han River Boat Taxi piers, out on the water where the pier is.
+    for (const l of this.piers) {
+      const [sx, sy] = this.toScreen(l.px, l.pz);
+      if (!onScreen(sx, sy)) continue;
+      g.fillStyle = '#2f7fc1';
+      g.strokeStyle = '#fffaf0';
+      g.lineWidth = 2 * dpr;
+      g.beginPath();
+      g.roundRect(sx - 12 * dpr, sy - 12 * dpr, 24 * dpr, 24 * dpr, 6 * dpr);
+      g.fill();
+      g.stroke();
+      g.font = `${15 * dpr}px system-ui, sans-serif`;
+      g.fillText(l.icon, sx, sy + 1);
+      mark(sx, sy, 13 * dpr);
+      this.hits.push({ sx, sy, r: 16 * dpr, kind: 'pier', item: l });
+      if (this.view.scale > 0.3 * dpr) labels.push({ text: placeName(l, lang), sx, sy, gap: 14 * dpr, weight: 700, size: 12, color: '#1f5a8a', pri: 2 });
+    }
+
     // Named park spots (map landmarks with a label: Seoul Forest's gardens, hill…), when zoomed in.
     if (this.view.scale > 0.3 * dpr) {
       const near = this.view.scale > 0.9 * dpr;
@@ -485,6 +716,26 @@ export class MapView {
         const far = FAR_LABEL.has(l.type); // (those may sit beside their spot, and win a tight place over shop names)
         if (onScreen(sx, sy)) labels.push({ text: `${PARK_ICON[l.type] || '📍'} ${localName(l.label, lang)}`, sx, sy, gap: far ? 6 * dpr : 0, weight: 700, size: far ? 12 : 11, color: '#2f6b3f', pri: far ? 2 : 4 });
       }
+    }
+    // ⭐ My places: a gold star over whatever is there, so you find it at a glance.
+    for (const f of this.favs) {
+      const p = this._favPlace(f);
+      const [sx, sy] = this.toScreen(p.x, p.z);
+      if (!onScreen(sx, sy)) continue;
+      const r = 11 * dpr, cx = sx + 10 * dpr, cy = sy - 12 * dpr; // up and right of the place's own pin
+      g.fillStyle = '#ffc93c';
+      g.strokeStyle = '#fffaf0';
+      g.lineWidth = 2.5 * dpr;
+      g.beginPath();
+      g.arc(cx, cy, r, 0, Math.PI * 2);
+      g.fill();
+      g.stroke();
+      g.fillStyle = '#7a4b00';
+      g.font = `900 ${13 * dpr}px system-ui, sans-serif`;
+      g.fillText('★', cx, cy + dpr);
+      mark(cx, cy, r + dpr);
+      this.hits.push({ sx: cx, sy: cy, r: r + 5 * dpr, kind: 'fav', item: { f, p } });
+      if (f.kind === 'spot') labels.push({ text: p.label, sx: cx, sy: cy, gap: r + 2 * dpr, weight: 800, size: 12, color: '#7a4b00', pri: 1 });
     }
     // Players
     const { me, others } = this.getPlayers();
@@ -748,6 +999,67 @@ export class MapView {
     requestAnimationFrame(step);
   }
 
+  // ⭐ A saved place as it is now: its name in your language and where it
+  // is (a shop that moved is found by its id).
+  _favPlace(f) {
+    const lang = getLanguage();
+    if (f.kind === 'store') {
+      const s = this.stores.find((q) => q.store.id === f.id);
+      if (s) { const p = s.go || s.door; return { x: p.x, z: p.z, label: localName(s.store.name, lang), icon: storeIcon(s.store) }; }
+    } else if (f.kind === 'landmark') {
+      const l = this.landmarkPlaces.find((q) => q.key === f.id);
+      if (l) return { x: l.x, z: l.z, label: placeName(l, lang), icon: l.icon };
+    } else if (f.kind === 'zone') {
+      const z = this.zones.find((q) => q.zone.id === f.id);
+      if (z) return { x: z.x, z: z.z, label: `${z.zone.id} · ${localName(z.zone.name, lang)}`, icon: f.icon || '📍' };
+    } else if (f.kind === 'station') {
+      const st = stationList(this.marks).find((q) => stationId(q) === f.id);
+      if (st) { const ex = nearestExit(st.exits, f.x, f.z), p = ex.go || ex; return { x: p.x, z: p.z, label: localName(st.name, lang), icon: '🚇' }; }
+    }
+    // A spot you saved (or a place since taken off the map): named after the nearest shop or sight.
+    const near = this._nearName(f.x, f.z);
+    return { x: f.x, z: f.z, label: near ? t('map.favNear', { name: near }) : t('map.favSpot'), icon: f.icon || '📍' };
+  }
+
+  _nearName(x, z, within = 60) {
+    let best = null, bd = within;
+    for (const s of this.stores) {
+      const d = Math.hypot(s.door.x - x, s.door.z - z);
+      if (d < bd) { bd = d; best = s.store.name; }
+    }
+    for (const l of this.landmarkPlaces) {
+      const d = Math.hypot(l.x - x, l.z - z);
+      if (d < bd) { bd = d; best = { [getLanguage()]: placeName(l, getLanguage()) }; }
+    }
+    return best && localName(best, getLanguage());
+  }
+
+  _setFavs(list) {
+    this.favs = list;
+    saveFavs(list);
+    this._renderResults();
+    this.draw();
+  }
+
+  _toggleFav(place) {
+    const r = toggleFav(this.favs, place);
+    if (r.full) { this._say(t('map.favFull', { n: this.favs.length })); return; }
+    this._setFavs(r.list);
+  }
+
+  // ☆ / ★ beside a place in the list.
+  _favBtn(place) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    const on = hasFav(this.favs, place);
+    b.className = 'map-fav' + (on ? ' on' : '');
+    b.textContent = on ? '★' : '☆';
+    b.title = b.ariaLabel = t(on ? 'map.favRemove' : 'map.favAdd');
+    b.setAttribute('aria-pressed', String(on));
+    b.onclick = (e) => { e.stopPropagation(); this._toggleFav(place); };
+    return b;
+  }
+
   // Slide to a district, and zoom in to its streets if the map is out at
   // the Seoul overview (a district picked there only slid the grey gu
   // under it, so it looked like nothing happened).
@@ -895,7 +1207,8 @@ export class MapView {
       h.textContent = t(key);
       out.appendChild(h);
     };
-    const row = (icon, color, title, sub, onClick) => {
+    // side: a button beside the row (☆ my places, ✕ take off).
+    const row = (icon, color, title, sub, onClick, side = null) => {
       const b = document.createElement('button');
       b.className = 'map-row';
       const i = document.createElement('span');
@@ -912,7 +1225,11 @@ export class MapView {
       tx.append(t1, t2);
       b.append(i, tx);
       b.onclick = onClick;
-      out.appendChild(b);
+      if (!side) { out.appendChild(b); return; }
+      const line = document.createElement('div');
+      line.className = 'map-row-line';
+      line.append(b, side);
+      out.appendChild(line);
     };
     const { me } = this.getPlayers();
     const dist = (x, z) => `${Math.round(Math.hypot(x - me.x, z - me.z))} m`;
@@ -920,6 +1237,42 @@ export class MapView {
     const zones = this.category ? [] : this.zones.filter((z) => !filtering || [z.zone.id, ...Object.values(z.zone.name || {})].some((x) => norm(x).includes(norm(this.query))));
     // Districts by name (Seongsu, Gyeongbokgung, Itaewon): jump the map there.
     const dists = norm(this.query) && !this.category ? this.districts.filter((d) => [d.id, ...Object.values(d.name)].some((x) => norm(x).includes(norm(this.query)))) : [];
+    let favShown = 0;
+    // ⭐ My places first (ui/map-favs.js): what you go back to, a tap away.
+    if (!this.category) {
+      const q = norm(this.query);
+      const favs = this.favs.map((f) => ({ f, p: this._favPlace(f) })).filter(({ p }) => !q || norm(p.label).includes(q));
+      favShown = favs.length;
+      if (favs.length || !q) head('map.favs');
+      for (const { f, p } of favs) {
+        const x = document.createElement('button');
+        x.type = 'button';
+        x.className = 'map-fav on';
+        x.textContent = '★';
+        x.title = x.ariaLabel = t('map.favRemove');
+        x.onclick = (e) => { e.stopPropagation(); this._setFavs(removeFav(this.favs, f)); };
+        row(p.icon, '#fff3c4', p.label, dist(p.x, p.z), () => this._peek({ kind: f.kind, id: f.id, x: p.x, z: p.z, label: p.label }, p.icon), x);
+      }
+      if (!q) {
+        // Save the spot you're standing on (a pier, a view, a bench).
+        const add = document.createElement('button');
+        add.type = 'button';
+        add.className = 'map-fav-here';
+        add.textContent = `📍 ${t('map.favHere')}`;
+        add.onclick = () => {
+          const r = addSpot(this.favs, me.x, me.z);
+          if (r.full) this._say(t('map.favFull', { n: this.favs.length }));
+          else this._setFavs(r.list);
+        };
+        out.appendChild(add);
+        if (!this.favs.length) {
+          const e = document.createElement('p');
+          e.className = 'map-empty map-fav-hint';
+          e.textContent = t('map.favHint');
+          out.appendChild(e);
+        }
+      }
+    }
     for (const d of dists) {
       row('🗺️', '#fffaf0', localName(d.name, lang), dist(d.x, d.z), () => this._goDistrict(d));
     }
@@ -928,14 +1281,15 @@ export class MapView {
       .sort((a, b) => Math.hypot(a.x - me.x, a.z - me.z) - Math.hypot(b.x - me.x, b.z - me.z));
     if (sights.length) head('map.landmarks');
     for (const l of sights) {
-      const label = localName(l.name, lang);
-      row(l.icon, '#fffaf0', label, dist(l.x, l.z), () => this._pick({ kind: 'landmark', id: l.key, x: l.x, z: l.z, label }));
+      const label = placeName(l, lang);
+      row(l.icon, '#fffaf0', label, dist(l.x, l.z), () => this._peek({ kind: 'landmark', id: l.key, x: l.x, z: l.z, label }, l.icon),
+        this._favBtn({ kind: 'landmark', id: l.key, x: l.x, z: l.z, icon: l.icon }));
     }
     if (zones.length) head('map.zones');
     for (const z of zones) {
       row(z.zone.id, z.zone.color, localName(z.zone.name, lang), dist(z.x, z.z), () => {
-        this._pick({ kind: 'zone', id: z.zone.id, x: z.x, z: z.z, label: `${z.zone.id} · ${localName(z.zone.name, lang)}` });
-      });
+        this._peek({ kind: 'zone', id: z.zone.id, x: z.x, z: z.z, label: localName(z.zone.name, lang), code: z.zone.id }, '🤝'); // (the code, our own shorthand, goes small in the corner: Yozi 2026-12-16)
+      }, this._favBtn({ kind: 'zone', id: z.zone.id, x: z.x, z: z.z, icon: '🤝' }));
     }
     // Subway stations in every district: guide to the nearest exit.
     const stations = this.category ? [] : stationList(this.marks)
@@ -945,11 +1299,12 @@ export class MapView {
     if (stations.length) head('map.stations');
     for (const { st, ex } of stations) {
       // One look for every station, no line names: no transfers to think about for now.
-      row('🚇', '#5d6470', localName(st.name, lang), dist(ex.x, ex.z), () => this._pickStation(ex, localName(st.name, lang)));
+      row('🚇', '#5d6470', localName(st.name, lang), dist(ex.x, ex.z), () => this._peek(this._stationPlace(ex, localName(st.name, lang)), '🚇'),
+        this._favBtn({ kind: 'station', id: stationId(st), x: ex.x, z: ex.z, icon: '🚇' }));
     }
     const shops = this.stores.filter((s) => this._match(s));
     if (shops.length) head('map.shops');
-    if (!shops.length && !zones.length && !dists.length && !stations.length && !sights.length) {
+    if (!shops.length && !zones.length && !dists.length && !stations.length && !sights.length && !favShown) {
       const e = document.createElement('p');
       e.className = 'map-empty';
       e.textContent = t('map.noResults');
@@ -959,8 +1314,8 @@ export class MapView {
     for (const s of byDist) {
       row(storeIcon(s.store), '#fffaf0', localName(s.store.name, lang),
         `${t('cat.' + s.store.category)} · ${dist(s.door.x, s.door.z)}`, () => {
-          this._pick({ kind: 'store', id: s.store.id, x: (s.go || s.door).x, z: (s.go || s.door).z, label: localName(s.store.name, lang) }); // (go: a temple's gate, not its hall)
-        });
+          this._peek({ kind: 'store', id: s.store.id, x: (s.go || s.door).x, z: (s.go || s.door).z, label: localName(s.store.name, lang) }, storeIcon(s.store)); // (go: a temple's gate, not its hall)
+        }, this._favBtn({ kind: 'store', id: s.store.id, x: (s.go || s.door).x, z: (s.go || s.door).z, icon: storeIcon(s.store) }));
     }
   }
 
@@ -1020,6 +1375,7 @@ export class MapView {
       const hit = this._hit(sx, sy);
       const lang = getLanguage();
       if (!hit) {
+        if (this.peek) { this._peek(null); this.draw(); return; } // a tap beside the picked place closes its card
         // In taxi mode any spot on the map is a destination.
         if (this.taxi) {
           const [x, z] = this.toWorld(sx, sy);
@@ -1044,6 +1400,12 @@ export class MapView {
         const first = hit.item[0], { me } = this.getPlayers();
         const ex = hit.item.length > 1 ? nearestExit(hit.item.filter((m) => m.station === first.station), me.x, me.z) : first;
         this._pickStation(ex, hit.item.length > 1 ? ex.group?.() : ex.label?.());
+      } else if (hit.kind === 'pier') { // ⛴️ to the pier's gangway
+        const l = hit.item;
+        this._pick({ kind: 'landmark', id: l.key, x: l.x, z: l.z, label: placeName(l, lang) });
+      } else if (hit.kind === 'fav') {
+        const { f, p } = hit.item;
+        this._pick({ kind: f.kind, id: f.id, x: p.x, z: p.z, label: p.label });
       } else if (hit.kind === 'store') {
         const s = hit.item;
         this._pick({ kind: 'store', id: s.store.id, x: (s.go || s.door).x, z: (s.go || s.door).z, label: localName(s.store.name, lang) }); // (go: a temple's gate, not its hall)
@@ -1081,9 +1443,14 @@ export class MapView {
 
   // A closed gu was tapped: say so for a moment.
   _soon(d, lang) {
+    this._say(`🚧 ${localName(d.name, lang)} · ${t('map.soon')}`);
+  }
+
+  // A short note over the map for a moment.
+  _say(text) {
     const el = this.root.querySelector('.map-soon');
     if (!el) return;
-    el.textContent = `🚧 ${localName(d.name, lang)} · ${t('map.soon')}`;
+    el.textContent = text;
     el.hidden = false;
     clearTimeout(this._soonT);
     this._soonT = setTimeout(() => { el.hidden = true; }, 1800);

@@ -30,6 +30,7 @@ import * as THREE from 'three';
 import { matCache, addBox, canvasTex } from '../core/three-kit.js';
 import { DAL, dalAt, gateOpen, opensIn, dalClock, riderSpot, clock } from '../core/seoul-dal.js';
 import { TarotQueue } from '../core/tarot-queue.js';
+import { did } from '../core/did.js';
 
 const mat = matCache();
 const box = (g, sx, sy, sz, x, y, z, c) => addBox(g, mat, sx, sy, sz, x, y, z, c);
@@ -288,6 +289,7 @@ export function createSeoulDal(game, at) {
     Object.assign(game.cam, { yaw: sp.ry + Math.PI, pitch: Math.max(game.cam.pitch, 0.3), dist: Math.max(game.cam.dist, 9) });
     game.shop.toast(T('dal.aboard', { t: clock(s.left - DAL.close) }));
     game.missionEvent('ride');
+    did('dal');
     game.resend();
     game.clearAction();
   }

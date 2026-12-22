@@ -1,13 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Bag, BASE_CAP, MAX_CAP, BAG_KEY } from '../src/core/bag.js';
+import { Bag, BASE_CAP, MAX_CAP, BAG_KEY, STACK_MAX, stackKey } from '../src/core/bag.js';
 
 const mem = (init = {}) => {
   const d = { ...init };
   return { getItem: (k) => (k in d ? d[k] : null), setItem: (k, v) => { d[k] = String(v); }, removeItem: (k) => { delete d[k]; }, d };
 };
 
-test('starts empty with 20 slots', () => {
+test('starts empty with 25 slots', () => {
   const b = new Bag(mem());
   assert.equal(b.cap, BASE_CAP);
   assert.equal(b.size, 0);
@@ -21,6 +21,12 @@ test('holds books, drinks and one umbrella, and saves', () => {
   assert.ok(b.add({ kind: 'coffee', sips: 3, name: 'Latte' }));
   assert.ok(b.add({ kind: 'umbrella' }));
   assert.ok(!b.add({ kind: 'umbrella' }), 'one umbrella is enough');
+  assert.ok(b.add({ kind: 'umbrella', u: 'rainbow' }), 'a patterned one besides');
+  assert.ok(!b.add({ kind: 'umbrella', u: 'rainbow' }), 'one of each');
+  assert.ok(b.add({ kind: 'umbrella', u: 'xmas' }), 'the Christmas one (Find Santa reward)');
+  assert.deepEqual(b.take(b.items.length - 1), { kind: 'umbrella', u: 'xmas' });
+  assert.deepEqual(b.take(b.items.length - 1), { kind: 'umbrella', u: 'rainbow' });
+  assert.ok(b.add({ kind: 'umbrella', u: 'nope' }) === false, 'an unknown pattern is the plain one, already there');
   assert.ok(!b.add({ kind: 'rod' }));
   const again = new Bag(s, { isBook: (id) => id === 'hangul' });
   assert.deepEqual(again.list(), b.list());
@@ -29,11 +35,11 @@ test('holds books, drinks and one umbrella, and saves', () => {
 
 test('full at 20, and expand adds room up to the max', () => {
   const b = new Bag(mem());
-  for (let i = 0; i < BASE_CAP; i++) assert.ok(b.add({ kind: 'coffee', sips: 1 }));
+  for (let i = 0; i < BASE_CAP; i++) assert.ok(b.add({ kind: 'coffee', sips: 1, name: 'C' + i }));
   assert.ok(b.full);
-  assert.ok(!b.add({ kind: 'coffee', sips: 1 }));
+  assert.ok(!b.add({ kind: 'coffee', sips: 1, name: 'New' }));
   assert.equal(b.expand(10), BASE_CAP + 10);
-  assert.ok(b.add({ kind: 'coffee', sips: 1 }));
+  assert.ok(b.add({ kind: 'coffee', sips: 1, name: 'New' }));
   assert.equal(b.expand(1000), MAX_CAP);
 });
 
@@ -126,4 +132,60 @@ test('an upgraded dish has its own slot in the food bag', async () => {
   assert.equal(b.dishCounts().size, 3);
   assert.equal(dishSlot(kb(12)), 'kimbap+12');
   assert.equal(dishSlot(kb(0)), 'kimbap');
+});
+
+// Yozi 2026-12-09: three picnic mats took three slots.
+test('things that are the same share one slot', () => {
+  const b = new Bag(mem());
+  const mat = { kind: 'gift', sips: 1, name: 'Picnic mat', icon: '🧺', g: 'mat' };
+  for (let i = 0; i < 3; i++) assert.ok(b.add(mat));
+  b.add({ kind: 'coffee', sips: 3, name: 'Latte' });
+  b.add({ kind: 'coffee', sips: 1, name: 'Latte' }); // (sips left differ: still the same drink)
+  b.add({ kind: 'duckmold' });
+  b.add({ kind: 'duckmold' }); // (one of a kind: each its own slot, like a wrapped gift or a photo)
+  assert.equal(b.list().length, 7);
+  assert.equal(b.size, 4);
+  assert.equal(stackKey({ kind: 'umbrella' }), null);
+  assert.notEqual(stackKey({ kind: 'gift', name: 'Frisbee', icon: '🥏', g: 'frisbee', q: 0 }), stackKey({ kind: 'gift', name: 'Frisbee', icon: '🥏', g: 'frisbee', q: 1 }), 'frisbees of another colour');
+});
+
+test('a full bag still takes one more of something it has, up to the stack size', () => {
+  const b = new Bag(mem());
+  for (let i = 0; i < BASE_CAP; i++) b.add({ kind: 'coffee', sips: 1, name: 'C' + i });
+  assert.ok(b.full);
+  assert.ok(!b.fullFor({ kind: 'coffee', sips: 2, name: 'C0' }));
+  assert.ok(b.fullFor({ kind: 'coffee', sips: 2, name: 'Other' }));
+  for (let i = 1; i < STACK_MAX; i++) assert.ok(b.add({ kind: 'coffee', sips: 1, name: 'C0' }));
+  assert.ok(!b.add({ kind: 'coffee', sips: 1, name: 'C0' }), 'a slot holds STACK_MAX');
+});
+
+test('swapping one out of a stack frees no slot', () => {
+  const b = new Bag(mem());
+  b.add({ kind: 'coffee', sips: 1, name: 'A' });
+  b.add({ kind: 'coffee', sips: 1, name: 'A' });
+  for (let i = 1; i < BASE_CAP; i++) b.add({ kind: 'coffee', sips: 1, name: 'C' + i });
+  assert.ok(b.full);
+  assert.equal(b.swap(0, { kind: 'umbrella' }), null, 'no room for the umbrella');
+  assert.equal(b.list().length, BASE_CAP + 1);
+  assert.deepEqual(b.swap(0, { kind: 'coffee', sips: 4, name: 'C1' }), { kind: 'coffee', sips: 1, name: 'A' });
+});
+
+test('an old save with the same thing in many slots loads them into one', () => {
+  const items = [...Array(25)].map(() => ({ kind: 'gift', sips: 1, name: 'Picnic mat', icon: '🧺', g: 'mat' }));
+  const b = new Bag(mem({ [BAG_KEY]: JSON.stringify({ items }) }));
+  assert.equal(b.list().length, 25);
+  assert.equal(b.size, 1);
+});
+
+test('market produce: counted by kind and handed over a few at a time (a Seoul Outing errand)', () => {
+  const b = new Bag(mem());
+  for (let i = 0; i < 6; i++) b.add({ kind: 'gift', name: 'Carrot', icon: '🥕', g: 'carrot' });
+  b.add({ kind: 'gift', name: 'Korean radish (mu)', icon: '🥬', g: 'radish' });
+  b.add({ kind: 'gift', name: 'Soy candle', icon: '🕯️' });
+  assert.equal(b.countGifts('carrot'), 6);
+  assert.equal(b.countGifts('radish'), 1);
+  assert.equal(b.takeGifts('carrot', 5), 5);
+  assert.equal(b.countGifts('carrot'), 1);
+  assert.equal(b.takeGifts('radish', 3), 1, 'no more than there is');
+  assert.equal(b.items.length, 2, 'the candle and one carrot stay');
 });

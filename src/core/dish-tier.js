@@ -31,7 +31,6 @@ export function tierOf(level) {
   for (const t of TIERS) if (n >= t.at) out = t;
   return out;
 }
-export const tierIndex = (level) => TIERS.indexOf(tierOf(level));
 
 const RIM = { g: '#e8b923', s: '#9aa3ad', b: '#c27c3a', n: '#f6f1e6' };
 const mats = {};

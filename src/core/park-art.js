@@ -3,6 +3,7 @@
 // ice cream sculptures. The sculptures are Yozi's own designs (3D models in
 // public/models/icecream, meshopt-compressed), loaded once and shared.
 import * as THREE from 'three';
+import { BARE } from './season.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { matCache } from './three-kit.js';
@@ -337,7 +338,8 @@ function hillGeometry(H) {
 }
 
 // An avenue of tall, slim metasequoias in autumn orange (l.trees: [x, z] map
-// positions), like Seoul Forest's tree tunnels.
+// positions), like Seoul Forest's tree tunnels. In winter (core/season.js)
+// their needles are gone and the avenue stands russet brown.
 export function avenue(g, l) {
   const spots = l.trees || [];
   if (!spots.length) return;
@@ -345,7 +347,7 @@ export function avenue(g, l) {
   const crown = new THREE.ConeGeometry(1.5, 9, 8).translate(0, 7.4, 0);
   const trunks = new THREE.InstancedMesh(trunk, mat('#7a5240'), spots.length);
   const crowns = new THREE.InstancedMesh(crown, new THREE.MeshLambertMaterial({ color: '#ffffff', flatShading: true }), spots.length);
-  const oranges = ['#e8892b', '#d9771f', '#f0a23a', '#c9661a', '#f2b046'].map((c) => new THREE.Color(c));
+  const oranges = (BARE ? ['#8a5a3c', '#7d5236', '#946246', '#6f4a34'] : ['#e8892b', '#d9771f', '#f0a23a', '#c9661a', '#f2b046']).map((c) => new THREE.Color(c));
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), sc = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
   spots.forEach(([x, z], i) => {
     const s = 0.9 + ((i * 37) % 10) / 40;

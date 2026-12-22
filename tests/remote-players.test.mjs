@@ -62,3 +62,43 @@ test('nearbyFree leaves seated people out unless asked (a board game invite reac
   assert.deepEqual(near.call(fake, 0, 0, 12).map((p) => p.id), ['a']);
   assert.deepEqual(near.call(fake, 0, 0, 12, { seated: true }).map((p) => p.id), ['a', 'b']);
 });
+
+// Z.z.z: someone whose game went to the background says so once (st.zz);
+// when their signal drops they stay asleep where they were, then go after
+// SLEEP_KEEP_MS. Someone who just leaves (no zz) goes at once.
+test('an asleep player is kept when their signal drops, woken when back, gone after a while', async (t) => {
+  const { SLEEP_KEEP_MS } = await import('../src/core/players.js');
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const others = new RemotePlayers(new THREE.Scene(), el());
+  others.join({ id: 'a', name: 'mina', look: {} });
+  others.state('a', { x: 3, z: 4, ry: 0, s: 0 });
+  assert.equal(others.keepAsleep('a'), false); // awake: leaves as before
+  others.state('a', { x: 3, z: 4, ry: 0, s: 0, zz: 1 });
+  const p = others.players.get('a');
+  assert.ok(p.zz);
+  assert.equal(others.nearestFree(3, 4, 5), null); // no friend request / high five to a sleeper
+  assert.equal(others.keepAsleep('a'), true);
+  assert.equal(others.connected, 0);
+  assert.deepEqual(others.list(), [{ x: 3, z: 4, name: 'mina' }]);
+  others.join({ id: 'a', name: 'mina', look: {} }); // signal back, still in the background
+  assert.equal(others.isGhost('a'), false);
+  assert.equal(others.connected, 1);
+  others.state('a', { x: 3, z: 4, ry: 0, s: 0 }); // moving again
+  assert.equal(p.zz, null);
+  others.state('a', { x: 3, z: 4, ry: 0, s: 0, zz: 1 });
+  others.keepAsleep('a');
+  t.mock.timers.tick(SLEEP_KEEP_MS - 1);
+  assert.ok(others.players.has('a'));
+  t.mock.timers.tick(1);
+  assert.equal(others.players.has('a'), false);
+});
+
+test('a reloaded sleeper (same name, new id) replaces the one left asleep', () => {
+  const others = new RemotePlayers(new THREE.Scene(), el());
+  others.join({ id: 'old', name: 'jun', look: {} });
+  others.state('old', { x: 0, z: 0, ry: 0, s: 0, zz: 1 });
+  others.keepAsleep('old');
+  others.join({ id: 'new', name: 'jun', look: {} });
+  assert.equal(others.players.has('old'), false);
+  assert.ok(others.players.has('new'));
+});

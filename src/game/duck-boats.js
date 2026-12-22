@@ -8,6 +8,7 @@ import { DUCK_SEATS } from '../core/duck-boat.js';
 import { DuckRide, DUCK_BUMP } from '../core/duck-boat.js';
 import { Contacts, touching, wobble } from '../core/bump.js';
 import { L, fmt } from '../ui/pocha-ui.js';
+import { did } from '../core/did.js';
 
 // Riding a duck boat in Ttukseom park: 4 boats wait at the dock until
 // someone gets in (two seats each). Not a game: whoever sets off steers the
@@ -55,6 +56,7 @@ export function createDuckBoats(game) {
     const [x, z] = out(d.home.x + DUCK_SEATS[seat][0], d.home.z + DUCK_SEATS[seat][1]);
     game.sitDown({ x, z, ry: Math.PI + turn(), stand: out(d.home.x, d.home.z + 2.6), duck: i, duckSeat: seat });
     game.shop.toast(fmt(L(DUCK_TEXT.waiting), { n: duckRiders(i) }));
+    did('duck');
   }
   // Someone else in my boat who is steering it (they send st.dr).
   const duckDriver = () => {

@@ -5,8 +5,10 @@
 // flow (keep your balance in each pose) and the reformer (push on the
 // out-breath).
 import { EXERCISES, MAX_BOOST, markerAt, zoneFor, inZone } from '../core/gym.js';
+import { xpPlay } from '../core/xp-play.js';
 import { STUDIO_EX, YOGA_FLOW, SWAY, driftStep, nudge, inBalance, holdStep, BALANCE_ZONE, breathAt, goodRep } from '../core/studio.js';
 import { L, fmt } from './pocha-ui.js';
+import './panels.css'; // (its styles: they load with it, not with the start screen)
 
 const T = {
   mashHow: {
@@ -113,6 +115,7 @@ export class GymUI {
 
   finish() {
     const boost = this.log.finishSet(this.kind);
+    xpPlay(this.kind === 'yoga' ? 'yoga' : 'gym');
     this.onSet?.(boost, this.kind);
     this.render('🎉 ' + tt(this.kind === 'yoga' ? 'flowDone' : 'done'));
   }

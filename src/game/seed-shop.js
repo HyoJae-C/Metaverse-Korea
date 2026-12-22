@@ -12,6 +12,7 @@ import { farmToWorld } from '../core/farm-site.js';
 import { SEED_NEAR, SEED_SHOP, SEED_STAND } from '../core/seed-shop-site.js';
 import { LocalFarm, SupabaseFarm, newRequestId } from '../core/farm-till.js';
 import { DEFAULT_LOOK } from '../data/appearance.js';
+import { did } from '../core/did.js';
 
 const SHOW = 140; // m: the shop is drawn
 const PACK = 12; // a bed each
@@ -140,7 +141,7 @@ export function createSeedShop(game) {
   const ui = {
     get open() { return !root.hidden; },
     close() { if (!busy) root.hidden = true; },
-    show() { root.hidden = false; render(); ask(); },
+    show() { root.hidden = false; render(); ask(); did('seedshop'); },
   };
   function render() {
     if (root.hidden) return;

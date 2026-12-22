@@ -24,9 +24,10 @@ import { isKimchi } from './kimchi-market.js';
 import { photoEntry } from './ride-photos.js';
 import { cameraEntry, filmEntry } from './camera.js';
 import { letterEntry, wrapEntry } from './wrap.js';
+import { umbrellaId } from '../data/umbrellas.js';
 
 export const BAG_KEY = 'mk.bag';
-export const BASE_CAP = 20;
+export const BASE_CAP = 25; // (20 until 2026-12-09: players asked for more room; five rows of five)
 export const MAX_CAP = 60;
 // Perfume and lipstick live in the wardrobe, not in the bag's slots: kept
 // apart in `vanity` (up to VANITY_MAX), saved with the bag.
@@ -48,6 +49,26 @@ export const dishKind = (e) => (isKimchi(e) ? 'kimchi' : e.g);
 export const dishSlot = (e) => dishKind(e) + ((e.lv | 0) > 0 ? '+' + Math.min(30, e.lv | 0) : '');
 // Can one more of this dish go in a food bag whose kinds are counted in `n`?
 const roomFor = (n, e) => { const k = dishSlot(e), c = n.get(k) || 0; return c ? c < STACK_MAX : n.size < DISH_CAP; };
+
+// Things that are the same share one slot of the bag, up to STACK_MAX
+// (Yozi 2026-12-09: three picnic mats took three slots). They stay in
+// `items` one entry each, like the food bag's dishes, so a slot index still
+// means the same thing everywhere; only the counting and the bag's view
+// stack them. null: each its own slot (a ride photo, a wrapped gift, the
+// umbrella and the library book are one of a kind; ginkgo nuts count
+// themselves).
+export function stackKey(e) {
+  if (!e || isDish(e)) return null;
+  if (e.kind === 'coffee' || e.kind === 'glass' || e.kind === 'food') return [e.kind, e.name, e.ramen ? 1 : 0, e.snack || ''].join('|'); // (sips left may differ)
+  if (e.kind === 'gift') return ['gift', e.name, e.icon, e.g || '', e.q ?? ''].join('|'); // (a frisbee's colour is its q)
+  if (e.kind === 'bait') return 'bait|' + e.b;
+  if (e.kind === 'letter') return 'letter';
+  return null;
+}
+// The slot entry i of `items` is in.
+export const slotOf = (items, i) => stackKey(items[i]) ?? '#' + i;
+// Can one more of this go in slots counted in `n` (slot → how many) with `cap` slots?
+const slotRoom = (n, cap, e) => { const k = stackKey(e), c = k ? n.get(k) || 0 : 0; return c ? c < STACK_MAX : n.size < cap; };
 
 // A carried thing (kind 'gift'). Homemade goods also keep what they are
 // (g, e.g. 'kimchi') and how well they were made (q, 0-100), so they can be
@@ -71,7 +92,7 @@ export function giftEntry(e) {
 // still exists in the library.
 export function cleanEntry(e, { isBook = () => true, maxSips = 5, isPerfume = () => true, maxSprays = 5 } = {}) {
   if (!e || typeof e !== 'object') return null;
-  if (e.kind === 'umbrella') return { kind: 'umbrella' };
+  if (e.kind === 'umbrella') return umbrellaId(e.u) === 'blue' ? { kind: 'umbrella' } : { kind: 'umbrella', u: e.u }; // (u: a patterned one, data/umbrellas.js)
   if (e.kind === 'duckmold') return { kind: 'duckmold' };
   if (e.kind === 'ginkgo') return { kind: 'ginkgo', n: Math.max(1, Math.min(99, e.n | 0)) }; // ginkgo nuts (game/ginkgo.js), one slot for them all
   if (e.kind === 'book') return typeof e.book === 'string' && isBook(e.book) ? { kind: 'book', book: e.book } : null;
@@ -92,7 +113,7 @@ export function cleanEntry(e, { isBook = () => true, maxSips = 5, isPerfume = ()
     if (sips <= 0) return null;
     const out = { kind: e.kind, sips, name: String(e.name || '').slice(0, 40) };
     if (e.kind === 'food' && e.ramen) out.ramen = true; // a Han River ramen bowl stays one
-    if (e.kind === 'food' && ['icecream', 'churro', 'hotdog'].includes(e.snack)) out.snack = e.snack; // Modu Land's snacks (held.js SNACKS)
+    if (e.kind === 'food' && ['icecream', 'churro', 'hotdog', 'bungeoppang'].includes(e.snack)) out.snack = e.snack; // Modu Land's snacks (held.js SNACKS)
     return out;
   }
   return null;
@@ -108,22 +129,24 @@ export class Bag {
     this.cap = Math.max(BASE_CAP, Math.min(MAX_CAP, cap));
     this.items = (Array.isArray(raw?.items) ? raw.items : []).map((e) => cleanEntry(e, opts)).filter((e) => e && !isCosmetic(e))
       .filter((e, i, all) => e.kind !== 'book' || all.findIndex((x) => x.kind === 'book') === i) // one library book at most (old saves had a pile)
-      .filter(((n, d) => (e) => (isDish(e) ? roomFor(d, e) && !!d.set(dishSlot(e), (d.get(dishSlot(e)) || 0) + 1) : ++n <= this.cap))(0, new Map())); // (slots and food bag each up to their size)
+      .filter(((n, d) => (e, i) => (isDish(e) ? roomFor(d, e) && !!d.set(dishSlot(e), (d.get(dishSlot(e)) || 0) + 1) : slotRoom(n, this.cap, e) && !!n.set(stackKey(e) ?? '#' + i, (n.get(stackKey(e) ?? '#' + i) || 0) + 1)))(new Map(), new Map())); // (slots and food bag each up to their size)
     // (old saves kept perfume in a slot: it moves to the wardrobe)
     const old = (Array.isArray(raw?.items) ? raw.items : []).map((e) => cleanEntry(e, opts)).filter(isCosmetic);
     this.vanity = [...old, ...(Array.isArray(raw?.vanity) ? raw.vanity : []).map((e) => cleanEntry(e, opts)).filter(isCosmetic)].slice(0, VANITY_MAX);
     this.listeners = [];
   }
 
-  // Things in the slots (dishes are in the food bag, not counted).
-  get size() { return this.items.filter((e) => !isDish(e)).length; }
+  // How many of each thing in the slots (slot → count; dishes are in the food bag, not counted).
+  slotCounts() { const n = new Map(); this.items.forEach((e, i) => { if (!isDish(e)) { const k = slotOf(this.items, i); n.set(k, (n.get(k) || 0) + 1); } }); return n; }
+  // Slots in use (things that are the same share one).
+  get size() { return this.slotCounts().size; }
   get full() { return this.size >= this.cap; }
   get dishes() { return this.items.filter(isDish).length; }
   // How many of each dish kind (the food bag's slots, in bag order).
   dishCounts() { const n = new Map(); for (const e of this.items) if (isDish(e)) n.set(dishSlot(e), (n.get(dishSlot(e)) || 0) + 1); return n; }
   get dishFull() { return this.dishCounts().size >= DISH_CAP; }
   // Is there no room for this entry (a dish: its food-bag slot; anything else: the slots)?
-  fullFor(e) { return isDish(e) ? !roomFor(this.dishCounts(), e) : !isCosmetic(e) && this.full; }
+  fullFor(e) { return isDish(e) ? !roomFor(this.dishCounts(), e) : !isCosmetic(e) && !slotRoom(this.slotCounts(), this.cap, e); }
   // { n, cap } of the part of the bag this entry goes in.
   slotsFor(e) { return isDish(e) ? { n: this.dishCounts().size, cap: DISH_CAP } : { n: this.size, cap: this.cap }; }
   list() { return this.items.slice(); }
@@ -136,7 +159,7 @@ export class Bag {
     const e = cleanEntry(entry, this.opts);
     if (e && isCosmetic(e)) return this.addVanity(e);
     if (!e || this.fullFor(e)) return false;
-    if (e.kind === 'umbrella' && this.has('umbrella')) return false; // one is enough
+    if (e.kind === 'umbrella' && this.items.some((o) => o.kind === 'umbrella' && (o.u || null) === (e.u || null))) return false; // one of each is enough
     if (e.kind === 'book' && this.has('book')) return false; // one library book out at a time
     this.items.push(e);
     this._save();
@@ -149,6 +172,17 @@ export class Bag {
     const [e] = this.items.splice(i, 1);
     this._save();
     return e;
+  }
+
+  // Shop bags of one kind of produce (a gift with g: 'carrot', from the
+  // market's stalls): how many, and handing n of them over (a Seoul Outing
+  // errand, core/today-people.js). takeGifts returns how many came out.
+  countGifts(g) { return this.items.reduce((n, e) => n + (e.kind === 'gift' && e.g === g ? 1 : 0), 0); }
+  takeGifts(g, n) {
+    let left = n;
+    this.items = this.items.filter((e) => !(left > 0 && e.kind === 'gift' && e.g === g && left-- > 0));
+    if (left < n) this._save();
+    return n - left;
   }
 
   // Take out every entry of one kind (e.g. library books going back to the
@@ -170,15 +204,12 @@ export class Bag {
       this.vanity.push(e);
       return this.take(i);
     }
+    // Only if its part of the bag has room once the old one is out (taking
+    // one out of a stack frees no slot).
     const old = this.items[i];
-    if (isDish(old) || isDish(e)) { // (a dish in or out: only if its part of the bag has room once the old one is out)
-      this.items.splice(i, 1);
-      if (this.fullFor(e)) { this.items.splice(i, 0, old); return null; }
-      this.items.splice(i, 0, e);
-      this._save();
-      return old;
-    }
-    this.items[i] = e;
+    this.items.splice(i, 1);
+    if (this.fullFor(e)) { this.items.splice(i, 0, old); return null; }
+    this.items.splice(i, 0, e);
     this._save();
     return old;
   }

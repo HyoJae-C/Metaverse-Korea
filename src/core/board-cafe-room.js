@@ -20,7 +20,6 @@ export function decorateBoardCafe(store, { scene, block, stations, seats, w, d }
   const parts = new Map();
   const m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), e4 = new THREE.Euler(), v4 = new THREE.Vector3(), s4 = new THREE.Vector3();
   const cube = new THREE.BoxGeometry(1, 1, 1);
-  const cyl = new THREE.CylinderGeometry(1, 1, 1, 14);
   const ball = new THREE.SphereGeometry(1, 10, 6);
   const put = (color, geo, x, y, z, sx, sy, sz, ry = 0) => {
     m4.compose(v4.set(x, y, z), q4.setFromEuler(e4.set(0, ry, 0)), s4.set(sx, sy, sz));
@@ -83,7 +82,11 @@ export function decorateBoardCafe(store, { scene, block, stations, seats, w, d }
       const x = tx + sx, z = tz + sz;
       put(store.colors.sign, cube, x, SEAT_H - 0.03, z, 0.42, 0.06, 0.42);
       put('#5a3a28', cube, x, SEAT_H / 2 - 0.03, z, 0.06, SEAT_H, 0.06);
-      const seat = { x, z, ry, stand: [x + Math.sin(ry) * -0.6, z + Math.cos(ry) * -0.6] };
+      let stand = [x + Math.sin(ry) * -0.6, z + Math.cos(ry) * -0.6];
+      // A chair with its back to the shelf: up beside the table, toward the
+      // middle aisle, not into the shelf (Yozi 2026-12-06: stuck in it).
+      if (stand[1] < back + 0.52 + 0.4) stand = [tx + (tx < 0 ? 1.15 : -1.15), z - 0.05];
+      const seat = { x, z, ry, stand };
       seats.push(seat);
       // People already playing at the first table (the others are for the players: game/board-table.js).
       if (t === 0 && (sx !== 0 || sz > 0)) patrons.push({ x, z, ry, sit: true });

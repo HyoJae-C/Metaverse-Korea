@@ -54,7 +54,6 @@ export const FINISHES = [
 ].map(([kind, id, emoji, swatch, price, name]) => ({ kind, id, emoji, swatch, price, name }));
 
 export const finishById = (id) => FINISHES.find((f) => f.id === id) || null;
-export const FINISH_IDS = FINISHES.map((f) => [f.id, f.emoji, f.name]);
 
 // The choice: { wall, floor, door }, each a finish id or null (the room's own look).
 // mk.* rides in the account save.

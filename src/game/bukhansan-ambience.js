@@ -157,7 +157,7 @@ export function createBukhanAmbience({ group, sfx = () => null, daylight = () =>
           // (a leaf rocks down like a falling feather: it glides side to side along where it faces, tilting into each swing, slowest at the ends)
           const sw = Math.sin(f.t * f.w + f.phase), sv = Math.cos(f.t * f.w + f.phase) * 0.55;
           f.yaw += f.turn * dt;
-          f.y -= f.vy * (0.45 + 0.75 * Math.abs(sv / 0.55)) * dt;
+          f.y = Math.max(f.ground + 0.02, f.y - f.vy * (0.45 + 0.75 * Math.abs(sv / 0.55)) * dt); // (never a step under the ground)
           f.x += (f.wx + Math.cos(f.yaw) * sv) * dt; f.z += (f.wz - Math.sin(f.yaw) * sv) * dt;
           f.tilt = sw * 0.6;
         } else { f.y = f.ground + 0.02; f.lie += dt; if (f.lie > A.lie) leaves.splice(i, 1); }

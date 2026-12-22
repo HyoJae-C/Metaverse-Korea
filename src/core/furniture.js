@@ -3,11 +3,12 @@
 // collision, and chairs and sofas have a seat you can sit on.
 import * as THREE from 'three';
 import { matCache, addBox } from './three-kit.js';
-import { SHOP_FURNITURE as SHOP_PIECES } from './furniture-shop.js';
+import { SHOP_FURNITURE as SHOP_PIECES, HAMMOCK_HOOK } from './furniture-shop.js';
 import { APPLIANCE_KIND } from './appliances.js';
 import { PARTITIONS } from './partitions.js';
 import { TVS, TV_IDS, wallTvs } from './tv-pieces.js';
 import { PILLOW_TO_SPOT } from './lie-spot.js';
+import { isBodyPillow, BED_TOPS } from './body-pillow.js';
 // The furniture shops' pieces, with the room dividers (core/partitions.js)
 // and the big TVs (core/tv-pieces.js).
 const SHOP_FURNITURE = [...SHOP_PIECES, ...PARTITIONS, ...TVS];
@@ -15,8 +16,12 @@ import { TANKS, buildTank } from './fish-tank-pieces.js';
 import { photoOfFrame } from './ride-photos.js';
 import { PLANTS, THEME_PLANTS, PLANT_IDS } from './house-plants.js';
 import { BOARD_SETS, BOARD_SET_IDS } from './board-game-sets.js';
+import { CHANDELIERS, hangs } from './chandeliers.js';
+import { COVER_IDS, windowCovers } from './window-covers.js';
+import { XMAS_PIECES } from './xmas-decor.js';
 
 export { PLANT_IDS, BOARD_SET_IDS };
+export { hangs, hangY } from './chandeliers.js';
 
 const mat = matCache();
 
@@ -142,12 +147,15 @@ const LAMPS = [
     part(g, new THREE.CylinderGeometry(0.04, 0.04, 0.1, 10), '#fff6e6', 0, 0.09, 0);
     part(g, new THREE.SphereGeometry(0.025, 6, 4).scale(1, 1.6, 1), glow('#ffb347'), 0, 0.17, 0);
   }],
+  // Chandeliers that hang from the ceiling (core/chandeliers.js).
+  ...CHANDELIERS.map(([id, emoji, size, name, make]) => [id, emoji, size, name, (g) => make(g, (geo, m, x, y, z) => part(g, geo, m, x, y, z), glow)]),
 ];
 export const LAMP_IDS = LAMPS.map((l) => [l[0], l[1], l[3]]);
 // The shop pieces' seat field (furniture-shop.js) as FURNITURE fields.
-// hammock: one lies down; vanity: one sits on the stool in front, facing the mirror.
-const SEAT_KIND = { true: { seat: true }, 2: { seat: 2 }, floor: { seat: 2, floor: true }, bed: { lie: 2, pillow: -0.745 }, hammock: { lie: 1, pillow: -0.62 }, vanity: { seat: true, seatAt: 0.2, faceMirror: true } };
-export const SHOP_FURNITURE_IDS = SHOP_FURNITURE.map((f) => [f[0], f[1], f[4]]);
+// hammock: one lies down; vanity: one sits on the stool in front, facing the mirror;
+// dining: a chair each side of a table, facing it (facing: the chairs' distance from the middle).
+const SEAT_KIND = { true: { seat: true }, 2: { seat: 2 }, floor: { seat: 2, floor: true }, bed: { lie: 2, pillow: -0.745 }, hammock: { lie: 1, pillow: -0.62 }, vanity: { seat: true, seatAt: 0.2, faceMirror: true }, dining: { seat: 2, facing: 0.58 } };
+export const SHOP_FURNITURE_IDS = [...SHOP_FURNITURE.map((f) => [f[0], f[1], f[4]]), ...COVER_IDS]; // (and the blinds and curtains: core/window-covers.js)
 export const TANK_IDS = TANKS.map((t) => [t.id, t.emoji, t.name]);
 
 export const FURNITURE = [
@@ -241,6 +249,142 @@ export const FURNITURE = [
       box(g, 1.7, 0.022, 1.1, 0, 0.014, 0, '#b89a78');
       box(g, 0.5, 0.024, 0.35, 0.35, 0.015, 0.1, '#c8b49a'); // a bare patch
     } },
+  // The Euljiro basement escape room's keepsake (game/escape-room.js): a
+  // framed proof sheet, only for those who got out. Never sold.
+  { id: 'escape-press-proof', emoji: '📜', item: 'escape-press-proof', size: [0.5, 0.26], name: { en: 'Euljiro Basement proof sheet', ko: '을지로 지하실 교정쇄 액자', ja: '乙支路地下室の校正刷り額', zh: '乙支路地下室校样画框' },
+    build(g) {
+      const f = new THREE.Group();
+      f.position.set(0, 0.36, 0.02);
+      f.rotation.x = -0.14;
+      g.add(f);
+      box(f, 0.46, 0.62, 0.03, 0, 0, 0, '#2b2c30'); // a black frame
+      box(f, 0.4, 0.56, 0.005, 0, 0, 0.017, '#efe7d2'); // the sheet
+      box(f, 0.3, 0.07, 0.004, 0, 0.19, 0.02, '#2a2d31'); // a headline in lead type
+      for (const [x, c] of [[-0.1, '#22b8cf'], [0, '#e64980'], [0.1, '#fcc419']]) box(f, 0.09, 0.09, 0.004, x, 0.04, 0.02, c); // the three inks
+      for (const y of [-0.08, -0.13, -0.18]) box(f, 0.3, 0.015, 0.004, 0, y, 0.02, '#8a8478');
+      box(g, 0.04, 0.5, 0.03, 0, 0.25, -0.1, '#2b2c30').rotation.x = 0.35; // the stand at the back
+      box(g, 0.4, 0.02, 0.08, 0, 0.01, 0.02, '#2b2c30');
+    } },
+  // Night at the Shrine's keepsake: a framed charm, yellow paper and red ink (a made-up charm, no real one's words).
+  { id: 'escape-shaman-charm', emoji: '🧧', item: 'escape-shaman-charm', size: [0.4, 0.26], name: { en: 'Night at the Shrine charm frame', ko: '신당의 밤 부적 액자', ja: '神堂の夜 お札の額', zh: '神堂之夜 符纸画框' },
+    build(g) {
+      const f = new THREE.Group();
+      f.position.set(0, 0.36, 0.02);
+      f.rotation.x = -0.14;
+      g.add(f);
+      box(f, 0.32, 0.62, 0.03, 0, 0, 0, '#3a2a1e'); // a dark wood frame
+      box(f, 0.26, 0.56, 0.005, 0, 0, 0.017, '#e9c75a'); // the yellow paper
+      for (const [y, w] of [[0.2, 0.16], [0.1, 0.04], [0.02, 0.18], [-0.08, 0.06], [-0.18, 0.14]]) box(f, w, 0.03, 0.004, 0, y, 0.02, '#c0392b'); // red strokes
+      box(f, 0.03, 0.42, 0.004, 0, 0.0, 0.021, '#c0392b');
+      box(g, 0.04, 0.5, 0.03, 0, 0.25, -0.1, '#3a2a1e').rotation.x = 0.35;
+      box(g, 0.3, 0.02, 0.08, 0, 0.01, 0.02, '#3a2a1e');
+    } },
+  // The Hongdae escape room's keepsake: the band's last setlist, signed, in a frame.
+  { id: 'escape-hongdae-setlist', emoji: '🎸', item: 'escape-hongdae-setlist', size: [0.5, 0.26], name: { en: 'Signed setlist, The Last Show', ko: '「마지막 공연」 사인 세트리스트 액자', ja: '「ラストショー」サイン入りセットリスト額', zh: '「最后一场演出」签名歌单画框' },
+    build(g) {
+      const f = new THREE.Group();
+      f.position.set(0, 0.36, 0.02);
+      f.rotation.x = -0.14;
+      g.add(f);
+      box(f, 0.46, 0.62, 0.03, 0, 0, 0, '#1c1c22'); // a black frame
+      box(f, 0.4, 0.56, 0.005, 0, 0, 0.017, '#f6f1e4'); // the setlist
+      box(f, 0.3, 0.06, 0.004, 0, 0.2, 0.02, '#ff2e8a'); // CLUB dB
+      for (let i = 0; i < 6; i++) box(f, 0.06, 0.04, 0.004, -0.1, 0.11 - i * 0.055, 0.02, ['#ffd23f', '#3b6cff', '#e5484d', '#3fd07a', '#9b5de5', '#2fd6e0'][i]); // six songs, as pictures
+      for (const [x, y, c] of [[0.06, -0.08, '#3b6cff'], [0.12, -0.14, '#e5484d'], [0.04, -0.18, '#1c1c22'], [0.13, -0.21, '#9b5de5']]) box(f, 0.1, 0.012, 0.004, x, y, 0.021, c).rotation.z = 0.3; // four signatures
+      box(g, 0.04, 0.5, 0.03, 0, 0.25, -0.1, '#1c1c22').rotation.x = 0.35; // the stand at the back
+      box(g, 0.4, 0.02, 0.08, 0, 0.01, 0.02, '#1c1c22');
+    } },
+  // The Seongsu pop-up escape room's keepsake: the golden BORI on a pink stand. Never sold.
+  { id: 'escape-golden-bori', emoji: '🏆', item: 'escape-golden-bori', size: [0.34, 0.34], name: { en: 'Golden BORI figure', ko: '황금 보리 피규어', ja: '黄金のボリ フィギュア', zh: '黄金波利公仔' },
+    build(g) {
+      part(g, new THREE.CylinderGeometry(0.16, 0.17, 0.08, 20), '#ff9ec4', 0, 0.04, 0); // the stand
+      const gold = '#f1c232';
+      part(g, new THREE.SphereGeometry(0.11, 16, 12), gold, 0, 0.19, 0); // body
+      part(g, new THREE.SphereGeometry(0.09, 16, 12), gold, 0, 0.34, 0.02); // head
+      for (const s of [-1, 1]) part(g, new THREE.SphereGeometry(0.035, 10, 8), gold, s * 0.065, 0.42, 0).scale.set(1, 1.7, 0.6); // ears
+      part(g, new THREE.SphereGeometry(0.018, 8, 6), '#3a2c25', 0, 0.33, 0.105); // nose
+      for (const s of [-1, 1]) part(g, new THREE.SphereGeometry(0.012, 8, 6), '#3a2c25', s * 0.035, 0.36, 0.095); // eyes
+      box(g, 0.14, 0.02, 0.005, 0, 0.06, 0.168, '#fff6f8'); // a little plate: LIMITED
+    } },
+  // The gallery's second hall's keepsake: the stone on its cushion under glass, the scroll behind it.
+  // The secret study's keepsake: the doctor's bookcase (a cornice, brass finials, five shelves of books, one book out a finger and tied in gold thread). Never sold.
+  { id: 'escape-study-bookcase', emoji: '📚', item: 'escape-study-bookcase', size: [1.1, 0.4], name: { en: 'Secret bookcase', ko: '비밀 책장', ja: '秘密の本棚', zh: '秘密书柜' },
+    build(g) {
+      box(g, 1.1, 2.0, 0.1, 0, 1.0, -0.13, '#5a3a22'); box(g, 0.98, 1.78, 0.01, 0, 1.03, -0.075, '#2a1a0e'); // the case's back, dark inside
+      for (const sx of [-1, 1]) box(g, 0.06, 2.0, 0.26, sx * 0.52, 1.0, 0.05, '#5a3a22'); // its sides
+      box(g, 1.2, 0.07, 0.42, 0, 2.035, 0, '#3b2414'); box(g, 1.14, 0.04, 0.4, 0, 1.98, 0, '#7d5532'); box(g, 1.16, 0.12, 0.4, 0, 0.06, 0, '#3b2414'); // cornice, plinth
+      for (const sx of [-1, 1]) { box(g, 0.08, 1.8, 0.05, sx * 0.52, 1.03, 0.17, '#7d5532'); part(g, new THREE.SphereGeometry(0.035, 10, 8), '#c9a23f', sx * 0.52, 2.1, 0.16); }
+      const cols = ['#b5302a', '#2f4f9a', '#2f6a4a', '#d9a82e', '#d9742a', '#6a3f8a', '#3a3a40', '#7a5a2a'];
+      let n = 0, tied = false;
+      for (let r = 0; r < 5; r++) {
+        box(g, 0.98, 0.025, 0.25, 0, 0.16 + r * 0.36, 0.045, '#7d5532');
+        for (let x = -0.47; x < 0.44;) {
+          const t = 0.045 + ((n * 7) % 5) * 0.012, h = 0.22 + ((n * 5) % 4) * 0.028, secret = r === 2 && !tied && n % 9 === 4;
+          if (secret) tied = true;
+          box(g, t, h, 0.2, x + t / 2, 0.175 + r * 0.36 + h / 2, secret ? 0.09 : 0.05, secret ? '#efe6cf' : cols[n % cols.length]);
+          if (secret) { box(g, t + 0.006, 0.012, 0.206, x + t / 2, 0.175 + r * 0.36 + h * 0.6, 0.09, '#c9a23f'); part(g, new THREE.TorusGeometry(0.014, 0.005, 6, 10), '#c9a23f', x + t / 2, 0.175 + r * 0.36 + h * 0.6, 0.198); }
+          x += t + 0.004; n++;
+        }
+      }
+    } },
+  // The Steel Prison escape room's keepsake: the spoon from cell 304, its tip ground flat, in a small frame. Never sold.
+  { id: 'escape-prison-spoon', emoji: '🥄', item: 'escape-prison-spoon', size: [0.4, 0.12], name: { en: 'The spoon from cell 304', ko: '304호 숟가락 액자', ja: '304号室のスプーン', zh: '304号牢房的勺子' },
+    build(g) {
+      box(g, 0.34, 0.26, 0.03, 0, 0.13, 0, '#20324a'); box(g, 0.3, 0.22, 0.006, 0, 0.13, 0.016, '#e8e3d2');
+      box(g, 0.03, 0.12, 0.06, 0, 0.06, -0.04, '#20324a'); // the stand behind it
+      box(g, 0.16, 0.012, 0.006, -0.03, 0.13, 0.021, '#c9cfd3'); box(g, 0.05, 0.03, 0.006, 0.07, 0.13, 0.021, '#c9cfd3'); // the spoon, its bowl flat
+      box(g, 0.1, 0.02, 0.004, 0, 0.055, 0.021, '#c9a23f'); // its brass plate: 304
+    } },
+  // The Midnight Masquerade's keepsake: the silver half mask with its purple plume, on a gold stand. Never sold.
+  { id: 'escape-masque-mask', emoji: '🎭', item: 'escape-masque-mask', size: [0.36, 0.16], name: { en: 'The silver mask of midnight', ko: '자정의 은빛 가면', ja: '真夜中の銀の仮面', zh: '午夜的银色面具' },
+    build(g) {
+      box(g, 0.2, 0.02, 0.12, 0, 0.01, 0, '#d4af37'); box(g, 0.02, 0.16, 0.02, 0, 0.09, 0, '#d4af37'); // the stand
+      box(g, 0.3, 0.09, 0.02, 0, 0.2, 0.01, '#c9ced6'); box(g, 0.08, 0.05, 0.022, -0.075, 0.24, 0.01, '#c9ced6'); box(g, 0.08, 0.05, 0.022, 0.075, 0.24, 0.01, '#c9ced6'); // the mask, its brows up
+      box(g, 0.06, 0.03, 0.022, -0.068, 0.203, 0.012, '#17161a'); box(g, 0.06, 0.03, 0.022, 0.068, 0.203, 0.012, '#17161a'); // its eyes
+      box(g, 0.02, 0.18, 0.012, 0.16, 0.3, 0.01, '#7a3fc0'); box(g, 0.05, 0.08, 0.008, 0.18, 0.37, 0.01, '#7a3fc0'); // the plume
+      box(g, 0.012, 0.12, 0.01, -0.15, 0.14, 0.01, '#7a1f33'); // a ribbon
+    } },
+  // The Seoul Station escape room's keepsake: the departure board, 00:17 in lit bars, four lamps for the four aboard. Never sold.
+  { id: 'escape-train-board', emoji: '🚉', item: 'escape-train-board', size: [0.5, 0.2], name: { en: 'The 00:17 departure board', ko: '00:17 전광판', ja: '00:17の発車標', zh: '00:17发车牌' },
+    build(g) {
+      box(g, 0.3, 0.02, 0.16, 0, 0.01, 0, '#3a3d42'); for (const x of [-0.1, 0.1]) box(g, 0.02, 0.08, 0.02, x, 0.06, 0, '#9aa0a6');
+      box(g, 0.5, 0.26, 0.07, 0, 0.23, 0, '#1f3350'); box(g, 0.46, 0.22, 0.006, 0, 0.23, 0.036, '#0b0d10');
+      const bars = ['abcdef', 'abcdef', 'bc', 'abc'], at = { a: [0, 0.05, 1], b: [0.025, 0.025, 0], c: [0.025, -0.025, 0], d: [0, -0.05, 1], e: [-0.025, -0.025, 0], f: [-0.025, 0.025, 0] };
+      bars.forEach((on, i) => { for (const s of on) { const [x, y, flat] = at[s]; box(g, flat ? 0.04 : 0.01, flat ? 0.01 : 0.04, 0.005, [-0.16, -0.08, 0.06, 0.14][i] + x, 0.26 + y, 0.041, '#ffb02e'); } });
+      for (const y of [0.24, 0.28]) box(g, 0.012, 0.012, 0.005, -0.01, y, 0.041, '#ffb02e');
+      for (let i = 0; i < 4; i++) part(g, new THREE.SphereGeometry(0.011, 10, 8), '#3fd07a', -0.06 + i * 0.04, 0.155, 0.04);
+    } },
+  { id: 'escape-jewel-case', emoji: '💎', item: 'escape-jewel-case', size: [0.4, 0.4], name: { en: 'The Moon of Seoul, in its case', ko: '「서울의 달」 유리 진열장', ja: '「ソウルの月」ガラスケース', zh: '《首尔之月》玻璃展柜' },
+    build(g) {
+      box(g, 0.4, 0.5, 0.4, 0, 0.25, 0, '#141a2e'); // the plinth
+      box(g, 0.44, 0.03, 0.44, 0, 0.515, 0, '#d8b25a');
+      box(g, 0.2, 0.04, 0.2, 0, 0.55, 0, '#5a2a30'); // the cushion
+      const gem = part(g, new THREE.OctahedronGeometry(0.06), '#bfe9ff', 0, 0.66, 0);
+      gem.scale.y = 1.3;
+      box(g, 0.14, 0.24, 0.006, 0, 0.7, -0.15, '#efe4c6'); // the scroll
+      box(g, 0.14, 0.02, 0.007, 0, 0.81, -0.15, '#7a1f1f');
+      box(g, 0.07, 0.06, 0.008, -0.01, 0.66, -0.146, '#e0962f'); // its tiger
+      box(g, 0.03, 0.015, 0.008, 0.02, 0.76, -0.146, '#1b1b1f'); // its magpie
+      for (const [x, z] of [[0.18, 0.18], [-0.18, 0.18], [0.18, -0.18], [-0.18, -0.18]]) box(g, 0.012, 0.34, 0.012, x, 0.7, z, '#d5d9de'); // the glass's edges
+      box(g, 0.38, 0.012, 0.38, 0, 0.875, 0, '#d5d9de');
+    } },
+  // The Gangnam gallery escape room's keepsake: the night painting, small, in a gold frame on a stand.
+  { id: 'escape-gangnam-frame', emoji: '🖼️', item: 'escape-gangnam-frame', size: [0.5, 0.26], name: { en: 'Birds in Moonlight, gold frame', ko: '「달밤의 새」 금박 액자', ja: '「月夜の鳥」金箔の額', zh: '《月夜之鸟》金箔画框' },
+    build(g) {
+      const f = new THREE.Group();
+      f.position.set(0, 0.34, 0.02);
+      f.rotation.x = -0.14;
+      g.add(f);
+      box(f, 0.56, 0.46, 0.04, 0, 0, 0, '#c9a24a'); // the gold frame
+      box(f, 0.46, 0.36, 0.005, 0, 0, 0.022, '#1d2a44'); // the night sky
+      box(f, 0.46, 0.08, 0.006, 0, -0.14, 0.023, '#2d3a2a'); // the ground
+      box(f, 0.06, 0.06, 0.006, 0.15, 0.1, 0.024, '#f6e7a1'); // the moon
+      box(f, 0.14, 0.08, 0.006, -0.02, -0.07, 0.024, '#4a3a2e'); // the house
+      for (const x of [-0.05, 0.0]) box(f, 0.025, 0.025, 0.007, x, -0.07, 0.026, '#ffd970'); // its lit windows
+      for (const [x, y] of [[-0.16, 0.1], [-0.1, 0.13], [-0.04, 0.1]]) box(f, 0.04, 0.008, 0.007, x, y, 0.025, '#e8e8e8'); // three birds
+      box(g, 0.04, 0.48, 0.03, 0, 0.24, -0.1, '#8a6a2a').rotation.x = 0.35; // the stand at the back
+      box(g, 0.44, 0.02, 0.08, 0, 0.01, 0.02, '#8a6a2a');
+    } },
   // Lamps from the lighting shops on Cheonggyecheon-ro (stores.json
   // "furniture"): only once you've bought one. Shades glow (unlit material).
   ...LAMPS.map(([id, emoji, size, name, build]) => ({ id, emoji, item: id, size, name, build })),
@@ -250,6 +394,10 @@ export const FURNITURE = [
     build(g) { make(g, (geo, m, x, y, z) => part(g, geo, m, x, y, z), (...a) => box(g, ...a), glow); } })),
   // The big TVs hung on a wall (core/tv-pieces.js): the same TV, mounted the other way.
   ...wallTvs(part, box, glow),
+  // Blinds and curtains over the home's windows (core/window-covers.js): only once bought.
+  ...windowCovers(),
+  // Christmas wreath, mini tree and neon signs from Seongsu's Pop-up C (core/xmas-decor.js): limited-time.
+  ...XMAS_PIECES,
   // Fish tanks from the KONEXT Aquarium shop (core/fish-tank.js): only once
   // bought; any home takes any tank that fits the room (Yozi 2026-11-18).
   ...TANKS.map((t) => ({ id: t.id, emoji: t.emoji, item: t.id, size: t.size, name: t.name, tank: true, needsHomeLevel: t.needsHomeLevel, build(g) { buildTank(g, t); } })),
@@ -330,7 +478,6 @@ export function setPhotoSrc(id, src) {
   photoTex.delete(id);
   return true;
 }
-export const hasPhotoSrc = (id) => photoSrcs.has(id);
 function photoMat(id) {
   const src = photoSrcs.get(id);
   if (!src) return mat('#efe9dc');
@@ -370,12 +517,16 @@ export const furnitureById = (id) => FURNITURE.find((f) => f.id === id) || photo
 // Pieces that rock (Yozi 2026-11-22): r, the rockers' radius, and y, the
 // height of their centre (game/rocking.js rolls the chair on them).
 const ROCKERS = { 'f-rocking': { r: 1.2, y: 1.22 } };
+// Pieces that swing side to side while you lie in them (Yozi 2026-12-02):
+// swing, the height they hang from. The build puts the swinging parts in
+// mesh.userData.swing (core/furniture-shop.js); game/rocking.js swings it.
+const SWINGS = { 'f-hammock': HAMMOCK_HOOK };
 // Chairs on wheels (Yozi 2026-11-29): sat in one at home, the stick rolls it
 // along with you (game/chair-roll.js).
 const ROLLERS = new Set(['f-gaming-chair']);
 export const rolls = (id) => ROLLERS.has(id);
 // it.mesh: the piece as built (a home's piece gets it when the room is
-// laid; a shop's sample passes it), needed only by a rocking chair.
+// laid; a shop's sample passes it), needed only by a rocking chair or a hammock.
 export function furnitureSeats(it) {
   const f = furnitureById(it.id);
   const n = f?.lie || f?.seat;
@@ -389,7 +540,13 @@ export function furnitureSeats(it) {
   // middle), and you get up at the foot, never on the wall side.
   if (f.lie) return xs.map((lx) => {
     const lz = f.pillow + PILLOW_TO_SPOT, [x, z] = at(lx, lz);
-    return { x, z, ry: it.ry, lie: true, bed: true, reach: 0.6 + 0.15 - lz, stand: at(lx, d / 2 + 0.55) };
+    return { x, z, ry: it.ry, lie: true, bed: true, reach: 0.6 + 0.15 - lz, stand: at(lx, d / 2 + 0.55), ...(SWINGS[it.id] ? { rock: { piece: it, swing: SWINGS[it.id] }, swing: true } : {}) };
+  });
+  // A table with a chair each side (Yozi 2026-12-01: its chairs couldn't be
+  // sat on): each faces the table; you get up beside your chair.
+  if (f.facing) return [-1, 1].map((sd) => {
+    const [x, z] = at(sd * (f.facing - 0.05), 0);
+    return { x, z, ry: it.ry - sd * Math.PI / 2, stand: at(sd * f.facing, d / 2 + 0.3) };
   });
   return xs.map((lx) => {
     const [x, z] = at(lx, f.seatAt ?? 0.05);
@@ -404,10 +561,10 @@ const dim = (m) => {
   if (!dimmed.has(m)) { const d = m.clone(); d.color.multiplyScalar(0.32); dimmed.set(m, d); }
   return dimmed.get(m);
 };
-export function buildFurniture(id, { off = false } = {}) {
+export function buildFurniture(id, { off = false, dress = '' } = {}) {
   const def = furnitureById(id);
   const g = new THREE.Group();
-  def?.build(g);
+  def?.build(g, { off, dress }); // (off: a lamp switched off, a blind or curtain open; dress: what hangs on a Christmas tree)
   if (off && isLamp(id)) g.traverse((o) => { if (o.isMesh && o.material?.isMeshBasicMaterial) o.material = dim(o.material); });
   return g;
 }
@@ -415,20 +572,24 @@ export function buildFurniture(id, { off = false } = {}) {
 // Small things can stand on a table, desk or chest (Yozi 2026-11-16): the
 // tops (height in metres) and the pieces small enough to go on them.
 export const TOPS = { table: 0.65, desk: 0.71, 'f-wood-table': 0.755, 'f-tea-table': 0.32, 'f-bandaji': 0.7, 'f-low-table': 0.405 };
-const SMALL = new Set(['lamp-lotus', 'lamp-moon', 'lamp-mushroom', 'lamp-star', 'lamp-neon-heart', 'lamp-neon-hi', 'lamp-desk', 'lamp-lava', 'lamp-bulb', 'lamp-candle',
+const SMALL = new Set(['escape-press-proof', 'escape-shaman-charm', 'escape-hongdae-setlist', 'escape-golden-bori', 'escape-gangnam-frame', 'escape-jewel-case', 'escape-train-board', 'escape-prison-spoon', 'escape-masque-mask', 'lamp-lotus', 'lamp-moon', 'lamp-mushroom', 'lamp-star', 'lamp-neon-heart', 'lamp-neon-hi', 'lamp-desk', 'lamp-lava', 'lamp-bulb', 'lamp-candle',
   'plush-simurugi', 'plush-mongle', 'plush-bear', 'plush-mandu', 'plush-bear-small', 'f-radio', 'f-gyeongdae', 'plant-orchid', 'plant-flytrap', 'plant-succulents', 'plant-barrel', 'f-microwave']);
-export const isSmall = (id) => SMALL.has(id) || !!photoOfFrame(id);
+export const isSmall = (id) => SMALL.has(id) || isBodyPillow(id) || !!photoOfFrame(id);
 // The piece's place in a surface's own frame (x right, z front).
 const localTo = (o, x, z) => { const c = Math.cos(o.ry), s = Math.sin(o.ry), dx = x - o.x, dz = z - o.z; return [dx * c - dz * s, dx * s + dz * c]; };
 // What a small piece at its x, z would stand on: { on, y } for the highest
 // top under its middle, or null (the floor).
+// A body pillow also lies on a bed (core/body-pillow.js BED_TOPS), its
+// middle anywhere over the mattress.
 export function topUnder(item, items) {
   if (!isSmall(item.id)) return null;
+  const pillow = isBodyPillow(item.id);
   let best = null;
   for (const o of items) {
-    if (o === item || o.y || !(o.id in TOPS)) continue;
+    const top = !o.y && (TOPS[o.id] ?? (pillow ? BED_TOPS[o.id] : undefined));
+    if (o === item || !top) continue;
     const [w, d] = furnitureById(o.id).size, [lx, lz] = localTo(o, item.x, item.z);
-    if (Math.abs(lx) <= w / 2 - 0.08 && Math.abs(lz) <= d / 2 - 0.06 && (!best || TOPS[o.id] > best.y)) best = { on: o, y: TOPS[o.id] };
+    if (Math.abs(lx) <= w / 2 - 0.08 && Math.abs(lz) <= d / 2 - 0.06 && (!best || top > best.y)) best = { on: o, y: top };
   }
   return best;
 }
@@ -463,7 +624,7 @@ export function outsideRoom(item, w, d) {
 // Collision polygon for a placed piece, or null for walkable ones (rugs) and
 // things standing on a table (the table blocks you already).
 export function furnitureCollider(item) {
-  if (item.y) return null;
+  if (item.y || hangs(item.id)) return null; // (a chandelier hangs over your head)
   const def = furnitureById(item.id);
   if (!def || def.walkable) return null;
   const [w, d] = def.size;
@@ -492,10 +653,14 @@ function polysOverlap(a, b) {
 // Room kept round a player when a piece is placed, carried or turned.
 export const WHO_R = 0.45;
 export function pieceBlocked(item, others, who = null) {
-  const me = piecePoly(item), lvl = item.y || 0;
+  // A chandelier's level is the ceiling (-1): it goes over a table or a bed,
+  // only another chandelier is in its way, and never you.
+  const level = (o) => (hangs(o.id) ? -1 : o.y || 0);
+  const me = piecePoly(item), lvl = level(item);
   if (!me) return false;
-  // Pieces only bump into pieces at the same height: the floor, or the same top.
-  if (others.some((o) => o !== item && o.id !== item.id && (o.y || 0) === lvl && piecePoly(o) && polysOverlap(me.p, piecePoly(o).p))) return true;
+  // Pieces only bump into pieces at the same height: the floor, the same top, or the ceiling.
+  const same = (o) => o.id === item.id && !furnitureById(o.id)?.window; // (two of one piece may touch; two covers on one window may not)
+  if (others.some((o) => o !== item && !same(o) && level(o) === lvl && piecePoly(o) && polysOverlap(me.p, piecePoly(o).p))) return true;
   if (who && !lvl) {
     const r = WHO_R; // (a little more than a player's radius, 0.35: a piece set down against you mustn't overlap you)
     if (polysOverlap(me.p, [[who.x - r, who.z - r], [who.x + r, who.z - r], [who.x + r, who.z + r], [who.x - r, who.z + r]])) return true;
@@ -504,8 +669,9 @@ export function pieceBlocked(item, others, who = null) {
 }
 
 // A first home isn't an empty floor: the room starts with a few basics
-// (a bed in the back corner, a sofa facing the TV on a rug, a plant, a lamp
-// and a little table). Positions are for a room w × d (metres, door at +z),
+// (a bed in the back corner, a sofa facing the TV on a rug, a plant, a lamp,
+// a little table and the old desk with its laptop: the home computer for
+// trading investments, Yozi 2026-12-02). Positions are for a room w × d (metres, door at +z),
 // kept clear of the door. Only used the very first time a home is opened.
 export function starterLayout(w, d) {
   const L = -w / 2, R = w / 2, B = -d / 2;
@@ -518,5 +684,12 @@ export function starterLayout(w, d) {
     { id: 'plant', x: R - 0.5, z: B + 0.5, ry: 0 },
     { id: 'table', x: R - 1.4, z: B + 3.2, ry: 0 },
     { id: 'chair', x: R - 1.4, z: B + 4.0, ry: Math.PI },
+    { id: 'desk', x: L + 0.35, z: B + 3.4, ry: Math.PI / 2 }, // (against the left wall, past the bed: you stand on its right)
   ];
 }
+
+// Pieces with a computer on them: walk up to one at home to trade
+// investments (game/invest.js). The free old desk's laptop is everyone's.
+export const COMPUTERS = new Set(['desk', 'f-gaming-desk']);
+// Wardrobes: walk up to one at home to dress (game/decor.js closetAct).
+export const CLOSETS = new Set(['f-najeon']);

@@ -6,7 +6,7 @@ import { t, getLanguage } from './i18n.js';
 import * as THREE from 'three';
 import { HELD_KINDS, heldBase } from './held.js';
 // Looping poses others can show (see Character.activity).
-const ACTIVITIES = new Set(['dance', 'pushup', 'situp', 'fish', 'reel', 'run', 'clap', 'lie', 'mat', 'matsit', 'trip', 'pullup', 'curl', 'snip', 'read', 'swim', 'tube', 'dive', 'listen', 'bumper', ...SNOW_POSES, ...Object.keys(STUDIO_MOVES)]); // (yoga poses, the reformer, the bench press)
+const ACTIVITIES = new Set(['dance', 'pushup', 'situp', 'fish', 'reel', 'run', 'clap', 'lie', 'mat', 'matsit', 'trip', 'pullup', 'curl', 'snip', 'read', 'swim', 'tube', 'dive', 'listen', 'bumper', 'hug', 'hugg', ...SNOW_POSES, ...Object.keys(STUDIO_MOVES)]); // (yoga poses, the reformer, the bench press)
 import { seatPosition } from './bikes.js';
 import { trickPose, TRICK_BY_ID } from './skatepark.js';
 import { createCharacter } from './character.js';
@@ -15,8 +15,15 @@ import { STUDIO_MOVES } from './studio-moves.js';
 import { Companion } from './companion.js';
 import { ITEMS, isPet } from './inventory.js';
 import { styleNameTag } from './emblems.js';
+import { titleLine } from './titles.js';
 import { sanitizeLook } from '../data/appearance.js';
+import { umbrellaByNet } from '../data/umbrellas.js';
 
+// Z.z.z: someone whose game went to the background (phone app switch, tab
+// behind) says so once (st.zz). When their signal then drops, they stay
+// where they were on this screen, asleep, for this long, then go. Nothing
+// more is sent or tracked for it (Yozi 2026-12-06).
+export const SLEEP_KEEP_MS = 5 * 60 * 1000;
 const GROUND_SNAP = 1.5; // m: someone this near a hill's ground is walking on it (not flying over, not on a seat far above)
 export class RemotePlayers {
   // isOperator(name) → Promise<boolean>: asks the server whether that name
@@ -27,7 +34,8 @@ export class RemotePlayers {
   // flying costumes, game/sky-flight.js).
   // boardGame() → the id of the board game I am playing, or null: people in
   // another game (or none) get a 🎲 bubble over their heads (game/board-games.js).
-  constructor(scene, labelLayer, { isOperator, coasterSeat, tick, boardGame, groundAt } = {}) {
+  constructor(scene, labelLayer, { isOperator, titleOf, coasterSeat, tick, boardGame, groundAt, onTap } = {}) {
+    this.onTap = onTap || null; // (id, name): their name tag or body was tapped (the profile card)
     this.groundAt = groundAt || null; // (x, z) → the ground's height on a steep hill (0: none)
     this.coasterSeat = coasterSeat || null;
     this.boardGame = boardGame || (() => null);
@@ -35,22 +43,37 @@ export class RemotePlayers {
     this.layer = labelLayer;
     this.players = new Map();
     this.isOperator = isOperator || (async () => false);
+    this.titleOf = titleOf || (async () => 0); // (name, title id) → 0, or their place: may they wear it (core/titles.js)
     this.tick = tick || null;
   }
 
-  // Name tag with the operator badge only once the server has said yes.
+  // Name tag with the operator badge and a weekly title, each only once the
+  // server has said yes (core/titles.js).
   _tag(p, look) {
     const clean = sanitizeLook(look);
     styleNameTag(p.tag, p.name, clean);
-    if (!clean.op) return;
+    if (!clean.op && !clean.ttl) return;
     const name = p.name;
-    this.isOperator(name).then((yes) => {
-      if (yes && this.players.get(p.id) === p && p.name === name) styleNameTag(p.tag, p.name, clean, { operator: true, lang: getLanguage() });
-    }).catch(() => {});
+    Promise.all([
+      clean.op ? this.isOperator(name).catch(() => false) : false,
+      clean.ttl ? this.titleOf(name, clean.ttl).catch(() => false) : false,
+    ]).then(([operator, ttl]) => {
+      if (!operator && !ttl) return;
+      if (this.players.get(p.id) !== p || p.name !== name || sanitizeLook(p.look).ttl !== clean.ttl) return;
+      styleNameTag(p.tag, p.name, clean, { operator, lang: getLanguage(), title: ttl ? titleLine(clean.ttl, Number(ttl) || 1, t('title.' + clean.ttl)) : null });
+    });
   }
 
   join(peer) {
-    if (this.players.has(peer.id)) return;
+    const had = this.players.get(peer.id);
+    if (had) {
+      // Back after their signal dropped: still asleep until they move.
+      if (had.ghost) { clearTimeout(had.ghostTimer); had.ghost = false; }
+      return;
+    }
+    // Same name, new id (the page was reloaded): the old sleeper goes.
+    const name0 = String(peer.name || '');
+    if (name0 && name0 !== '?') for (const [id, q] of this.players) if (q.ghost && q.name === name0.slice(0, 16)) this.leave(id);
     const ch = createCharacter(peer.look); // sanitized inside
     // Hidden until their first position arrives. A phone on its lock screen
     // stays in the room (presence) but its game is paused and sends nothing,
@@ -58,8 +81,9 @@ export class RemotePlayers {
     ch.root.visible = false;
     this.scene.add(ch.root);
     const tag = document.createElement('div');
-    tag.className = 'nametag';
+    tag.className = 'nametag other';
     tag.style.display = 'none';
+    tag.onclick = () => { const q = this.players.get(peer.id); if (q) this.onTap?.(q.id, q.name); };
     const name = String(peer.name || 'Traveler').slice(0, 16);
     this.layer.appendChild(tag);
     const p = {
@@ -81,9 +105,25 @@ export class RemotePlayers {
     this._tag(p, p.look);
   }
 
+  // Their signal dropped. Asleep (st.zz): keep them standing there, Z.z.z
+  // over their head, for SLEEP_KEEP_MS; true if kept. Otherwise they leave.
+  keepAsleep(id) {
+    const p = this.players.get(id);
+    if (!p || !p.asleep || p.hidden || !p.target) return false;
+    p.ghost = true;
+    clearTimeout(p.ghostTimer);
+    p.ghostTimer = setTimeout(() => { if (this.players.get(id) === p && p.ghost) this.leave(id); }, SLEEP_KEEP_MS);
+    return true;
+  }
+  // People really here (not the ones left asleep after their signal dropped).
+  get connected() { let n = 0; for (const p of this.players.values()) if (!p.ghost) n++; return n; }
+  isGhost(id) { return !!this.players.get(id)?.ghost; }
+
   leave(id) {
     const p = this.players.get(id);
     if (!p) return;
+    clearTimeout(p.ghostTimer);
+    p.zz?.remove();
     this.scene.remove(p.ch.root);
     p.pet?.dispose();
     p.tag.remove();
@@ -142,6 +182,20 @@ export class RemotePlayers {
     }
     p.lastAt = now;
     p.target = st;
+    this._sleep(p, st.zz === 1);
+  }
+
+  _sleep(p, on) {
+    if (on === !!p.asleep) return;
+    p.asleep = on;
+    if (on && !p.zz) {
+      p.zz = document.createElement('div');
+      p.zz.className = 'zz';
+      // A big Z, then smaller ones rising up to the right, one after another (style.css .zz).
+      for (const [k, c] of [['b', 'Z'], ['m', 'z'], ['s', 'z']]) { const z = document.createElement('span'); z.className = 'zz-' + k; z.textContent = c; p.zz.appendChild(z); }
+      p.zz.style.display = 'none';
+      this.layer.appendChild(p.zz);
+    } else if (!on && p.zz) { p.zz.remove(); p.zz = null; }
   }
 
   // Is someone already sitting on the chair at (x, z)?
@@ -154,7 +208,7 @@ export class RemotePlayers {
   // Everyone holding a tarot café queue number (see core/tarot-queue.js).
   tickets() {
     const out = [];
-    for (const [id, p] of this.players) if (!p.hidden && p.target?.tq) out.push({ id, tq: p.target.tq });
+    for (const [id, p] of this.players) if (!p.hidden && !p.ghost && p.target?.tq) out.push({ id, tq: p.target.tq });
     return out;
   }
 
@@ -173,13 +227,32 @@ export class RemotePlayers {
     p.ch.root.visible = false;
     p.pet?.dispose();
     p.pet = null;
-    for (const el of [p.tag, p.bubble]) if (el) el.style.display = 'none';
+    for (const el of [p.tag, p.bubble, p.zz]) if (el) el.style.display = 'none';
   }
   nameOf(id) { return this.players.get(id)?.name ?? null; }
   lookOf(id) { return this.players.get(id)?.look ?? null; } // what they wear (to stand them in a minigame)
   // Where another player is right now (x, z), or null.
   // Where someone is, by their latest update (not where the smoothed
   // character has got to yet: after a jump that can lag by many metres).
+  // Who is under a tap at (x, y) on screen, nearest the camera first: their
+  // body, from the feet to a little over the head. null: nobody.
+  pickAt(x, y, camera, width, height) {
+    let best = null, bestD = Infinity;
+    const v = this._pickV ||= new THREE.Vector3();
+    const screen = (px, py, pz) => { v.set(px, py, pz).project(camera); return v.z < 1 ? [(v.x + 1) / 2 * width, (1 - v.y) / 2 * height] : null; };
+    for (const p of this.players.values()) {
+      const r = p.ch.root;
+      if (!r.visible || p.tag.style.display === 'none') continue;
+      const feet = screen(r.position.x, r.position.y, r.position.z), head = screen(r.position.x, r.position.y + 1.9, r.position.z);
+      if (!feet || !head) continue;
+      const h = feet[1] - head[1], half = Math.max(18, h * 0.28);
+      if (Math.abs(x - feet[0]) > half || y > feet[1] + 6 || y < head[1] - 10) continue;
+      const d = camera.position.distanceToSquared(r.position);
+      if (d < bestD) { bestD = d; best = p; }
+    }
+    return best ? { id: best.id, name: best.name } : null;
+  }
+
   positionOf(id) {
     const p = this.players.get(id);
     return p ? (p.target || p.ch.root.position) : null;
@@ -196,7 +269,7 @@ export class RemotePlayers {
   nearestFree(x, z, r) {
     let best = null, bd = r;
     for (const [id, p] of this.players) {
-      if (p.hidden || !p.target || p.target.bk || p.target.fl || p.target.sit) continue; // (riding, a flying operator: game/sky-flight.js, or sitting or lying down: the seat beside them comes first)
+      if (p.hidden || p.asleep || !p.target || p.target.bk || p.target.fl || p.target.sit) continue; // (riding, a flying operator: game/sky-flight.js, or sitting or lying down: the seat beside them comes first)
       const d = Math.hypot(p.ch.root.position.x - x, p.ch.root.position.z - z);
       if (d < bd) { bd = d; best = { id, name: p.name }; }
     }
@@ -208,7 +281,7 @@ export class RemotePlayers {
   nearbyFree(x, z, r, { seated = false } = {}) {
     const out = [];
     for (const [id, p] of this.players) {
-      if (p.hidden || !p.target || p.target.bk || p.target.fl || (p.target.sit && !seated)) continue; // (riding, a flying operator: game/sky-flight.js, or sitting or lying down: the seat beside them comes first)
+      if (p.hidden || p.asleep || !p.target || p.target.bk || p.target.fl || (p.target.sit && !seated)) continue; // (riding, a flying operator: game/sky-flight.js, or sitting or lying down: the seat beside them comes first)
       const d = Math.hypot(p.ch.root.position.x - x, p.ch.root.position.z - z);
       if (d < r) out.push({ id, name: p.name, d });
     }
@@ -218,7 +291,7 @@ export class RemotePlayers {
   // Someone in this area by their name (names are unique), or null.
   idByName(name) {
     const key = String(name || '').toLowerCase();
-    for (const [id, p] of this.players) if (!p.hidden && p.target && p.name.toLowerCase() === key) return id;
+    for (const [id, p] of this.players) if (!p.hidden && !p.ghost && p.target && p.name.toLowerCase() === key) return id;
     return null;
   }
 
@@ -248,10 +321,12 @@ export class RemotePlayers {
     return { position: { x: p.target.x + (p.vx || 0) * ahead, z: p.target.z + (p.vz || 0) * ahead }, rotation: { y: p.ch.root.rotation.y } };
   }
 
-  emote(id, anim, emoji) {
+  // dance: a move from core/dance-moves.js (a dance learned at the academy).
+  emote(id, anim, emoji, dance, beats) {
     const p = this.players.get(id);
     if (!p || p.hidden) return;
-    if (anim) p.ch.play(anim);
+    if (dance) p.ch.dance(dance, beats);
+    else if (anim) p.ch.play(anim);
     showBubble(p, this.layer, emoji);
   }
 
@@ -308,7 +383,7 @@ export class RemotePlayers {
           if (!pose) p.trick = null;
         }
         if ((p.target.hd || null) !== (p.hd || null)) { p.hd = HELD_KINDS.includes(heldBase(p.target.hd)) ? p.target.hd : null; p.ch.setHeld(p.hd); }
-        p.ch.setUmbrella(p.target.um === 1);
+        p.ch.setUmbrella(umbrellaByNet(p.target.um)); // (its pattern: data/umbrellas.js)
         p.ch.activity?.(ACTIVITIES.has(p.target.ac) ? p.target.ac : null); // gym, fishing, dancing
         if (p.target.ac === 'read' && !p.bubble) showBubble(p, this.layer, t('book.reading'), 3000); // 📖 reading…
         else if (playingBoard(p.target.bg) && p.target.bg !== this.boardGame() && !p.bubble) showBubble(p, this.layer, t('boardGame.playing'), 3000); // 🎲 in a board game (not mine)
@@ -326,20 +401,23 @@ export class RemotePlayers {
       else if (p.onCoaster) { p.onCoaster = false; r.rotation.set(0, r.rotation.y, 0); p.ch.setMoves?.(null); p.ch.setWind?.(0); }
       if (p.target) this.tick?.(p, this, dt);
       if (p.pet) p.pet.fences = this.fences || null;
-      if (p.pet) p.pet.update(dt, { x: r.position.x, z: r.position.z, y: r.position.y, ry: r.rotation.y }, !!p.target?.bk || !!p.target?.db, false); // (waits out of sight while they ride, a duck boat too)
+      if (p.pet) p.pet.update(dt, { x: r.position.x, z: r.position.z, y: r.position.y, ry: r.rotation.y }, p.bk === 1 && /\.sleigh$/.test(p.bv || '') ? 'sleigh' : !!p.target?.bk || !!p.target?.db, false); // (waits out of sight while they ride, a duck boat too)
+      // In a taxi (game/taxi.js sets cabHidden): not drawn, no name tag.
+      const cab = !!p.cabHidden;
+      if (cab !== !!p.cabWas) { p.cabWas = cab; if (!p.hidden) r.visible = !cab; }
       if (p.hidden || !p.target) continue; // not placed yet (see join)
       v.set(r.position.x, r.position.y + 1.55, r.position.z).project(camera);
       const visible = v.z < 1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1;
       const dist = camera.position.distanceTo(r.position);
-      const show = visible && dist < 60;
+      const show = visible && dist < 60 && !cab;
       const sx = (v.x * 0.5 + 0.5) * width, sy = (-v.y * 0.5 + 0.5) * height;
       // A flying operator (game/sky-flight.js, "fl") goes without a name
       // tag: just the costume up there. Chat bubbles still show.
       const flying = !!p.target.fl;
-      for (const el of [p.tag, p.bubble]) {
+      for (const el of [p.tag, p.bubble, p.zz]) {
         if (!el) continue;
-        el.style.display = show && !(flying && el === p.tag) ? '' : 'none';
-        el.style.transform = `translate(-50%, -100%) translate(${sx}px, ${sy - (el === p.bubble ? 24 : 0)}px)`;
+        el.style.display = show && !(flying && el === p.tag) && !(el === p.zz && p.bubble) ? '' : 'none';
+        el.style.transform = `translate(-50%, -100%) translate(${sx}px, ${sy - (el === p.tag ? 0 : 24)}px)`;
       }
     }
   }

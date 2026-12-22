@@ -4,6 +4,9 @@
 //   npm run build && npx vite preview --port 4173 &
 //   node tests/e2e/ginkgo.mjs http://localhost:4173/ [shot dir]
 import { chromium } from 'playwright';
+import { SEASON } from '../../src/core/season.js';
+
+if (SEASON !== 'autumn') { console.log('SKIP: ginkgo nuts are autumn only (core/season.js SEASON is ' + SEASON + ')'); process.exit(0); }
 
 const url = process.argv[2] || 'http://localhost:4173/';
 const shotDir = process.argv[3] || null;

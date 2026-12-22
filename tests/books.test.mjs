@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { BOOKS, bookById } from '../src/core/books.js';
+import { PHRASE_PAGES } from '../src/data/phrase-pages.js';
 
 test('eleven Korean books, each with readable pages', () => {
   const plain = BOOKS.filter((b) => !b.textbook && !b.lit);
@@ -8,11 +9,12 @@ test('eleven Korean books, each with readable pages', () => {
   assert.equal(new Set(BOOKS.map((b) => b.id)).size, BOOKS.length);
   for (const b of plain) {
     assert.ok(b.title.en && b.title.ko, b.id);
-    assert.ok(b.pages.length >= 6, b.id);
-    for (const p of b.pages) assert.ok(p.ko && p.rom && p.mean.en, `${b.id}: ${p.ko}`);
+    assert.ok(PHRASE_PAGES[b.id].length >= 6, b.id);
+    for (const p of PHRASE_PAGES[b.id]) assert.ok(p.ko && p.rom && p.mean.en, `${b.id}: ${p.ko}`);
   }
   for (const id of ['hangul', 'greetings', 'idioms', 'slang', 'netslang', 'dadjokes']) assert.ok(bookById(id), id);
   assert.equal(bookById('nope'), null);
+  assert.deepEqual(Object.keys(PHRASE_PAGES).sort(), plain.map((b) => b.id).sort());
 });
 
 test('TOPIK grammar textbooks: every page image is there, in all three editions', async () => {

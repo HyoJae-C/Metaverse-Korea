@@ -1,0 +1,14 @@
+/* Find Santa (game/santa-hunt.js): his present, and his line in the 📅 window. */
+.santa-gift { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; background: rgba(20, 16, 30, 0.45); }
+.santa-card { width: min(320px, 88vw); padding: 18px 18px 16px; border-radius: 22px; background: #fffaf2; border: 3px solid #d9483b; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25); display: grid; gap: 10px; text-align: center; }
+.santa-card strong { font-size: 18px; color: #b8322a; }
+.santa-card ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; text-align: left; }
+.santa-card li { padding: 8px 10px; border-radius: 12px; background: #fff; border: 2px solid #f1e2cb; font-size: 14px; font-weight: 700; line-height: 1.35; }
+.santa-card button { margin: 0; }
+.santa-box { font-size: 64px; line-height: 1.1; animation: santa-wiggle 1.2s ease-in-out infinite; }
+.santa-box.open { animation: santa-pop 0.65s ease-out forwards; }
+@keyframes santa-wiggle { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(-8deg); } 40% { transform: rotate(8deg); } 60% { transform: rotate(-4deg); } }
+@keyframes santa-pop { 0% { transform: scale(1); } 60% { transform: scale(1.35) rotate(6deg); } 100% { transform: scale(1); } }
+.daily-errand.santa-line { border-color: #f2b7b0; background: #fff6f4; gap: 4px; }
+.daily-errand.santa-line .fine { margin: 0; font-weight: 400; font-size: 13px; }
+.santa-card button:not(.primary) { padding: 10px 12px; border: 2px solid #f2b7b0; border-radius: 14px; background: #fff; color: #b8322a; font: inherit; font-weight: 700; font-size: 15px; cursor: pointer; }

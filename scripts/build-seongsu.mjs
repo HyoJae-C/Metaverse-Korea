@@ -18,8 +18,11 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { readFileSync } from 'node:fs';
 import { apgujeongBank } from './bike-bank.mjs';
-import { FORET_H, FORET_OUTLINE, FORET_TOWERS, FORET_DOOR, FORET_SITE, FORET_OFFICE, FORET_HALL, FORET_WALK, foretAt, foretHedges } from '../src/core/modu-foret-shape.js';
+import { toGame } from '../src/core/seoul-grid.js';
+import { PARK_SPOT as RECURVE_SPOT, FIELD as RECURVE_FIELD } from '../src/core/recurve-site.js';
+import { FORET_H, FORET_OUTLINE, FORET_TOWERS, FORET_DOOR, FORET_SITE, FORET_OFFICE, FORET_HALL, FORET_WALK, FORET_EXIT_WALKS, FORET_GATES, foretAt, foretHedges } from '../src/core/modu-foret-shape.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dir = path.join(root, 'public/regions/another-seoul');
@@ -38,6 +41,9 @@ function rng(seed) {
 const rand = rng(20261104);
 const pick = (lo, hi) => lo + rand() * (hi - lo);
 const r1 = (v) => Math.round(v * 10) / 10;
+// One storey of a street building (core/world.js STOREY), and a height of lo–hi whole storeys.
+const STOREY = 3.2;
+const storeys = (lo, hi) => r1(STOREY * Math.min(hi, Math.floor(pick(lo, hi + 1))));
 
 // Seongsu at 1/4 of the real size, like the rest of the map (docs/WORLD.md),
 // its streets where they really are (OpenStreetMap, © OpenStreetMap
@@ -230,7 +236,7 @@ const WEST_U = E(-290), EAST_U_EDGE = E(290);
 const B = [
   // North of Achasan-ro: offices along the Line 2 viaduct, and right across
   // from Seongsu Station a 60 m screen tower (region.json "screens").
-  { x: [WEST_U, 'seongsuil'], z: [E(-200), 'achasan'], sides: { s: 'plain' }, tall: true },
+  { x: [WEST_U, 'seongsuil'], z: [E(-200), 'achasan'], sides: { s: 'plain' }, tall: true, real: true }, // (real: see "The real big buildings")
   { x: ['seongsuil', -35], z: ['north', 'achasan'], sides: { s: 'plain' }, tall: true },
   { x: [-35, 'seongsui'], z: ['north', 'achasan'], sides: { s: 'plain' }, h: 60, wide: { s: 2 } }, // (room for Seongsu Station's exits 1 and 2)
   { x: ['seongsui', 'dongil'], z: ['north', 'achasan'], sides: { s: 'plain' }, tall: true },
@@ -242,7 +248,7 @@ const B = [
   // Seongsuil-ro and Yeonmujang 17-gil, Seongsu's busiest shopping alleys
   // (round Yeonmujang-gil); west of Seongsuil-ro (on to Wangsimni-ro by
   // Ttukseom Station) and east of 17-gil are offices.
-  { x: [WEST_U, 'seongsuil'], z: ['achasan', 'lane'], sides: { n: 'plain' } },
+  { x: [WEST_U, 'seongsuil'], z: ['achasan', 'lane'], sides: { n: 'plain' }, real: true },
   { x: ['seongsuil', 'brick'], z: ['achasan', 'yeonmujang'], sides: { n: 'shop', e: 'shop', s: 'shop', w: 'plain' } },
   // Seongsu Square, by the station: shops along Achasan-ro, the square behind them, open to Yeonmujang-gil.
   // Its sidewalk on Achasan-ro is 2 m wider, for Seongsu Station's exits 3 and 4.
@@ -259,7 +265,7 @@ const B = [
   { x: ['east2', 'dongil'], z: ['yeonmujang', 'lane'], sides: { n: 'plain' } },
   { x: ['dongil', EAST_U_EDGE], z: ['yeonmujang', 'ttukseom'], sides: { w: 'plain', n: 'plain' }, tall: true },
   // The lane to Ttukseom-ro.
-  { x: [WEST_U, 'seongsuil'], z: ['lane', 'ttukseom'], sides: { n: 'plain', s: 'plain' } },
+  { x: [WEST_U, 'seongsuil'], z: ['lane', 'ttukseom'], sides: { n: 'plain', s: 'plain' }, real: true },
   { x: ['seongsuil', 'brick'], z: ['lane', 'ttukseom'], sides: { n: 'shop', s: 'shop' } },
   { x: ['brick', 'seongsui'], z: ['lane', 'ttukseom'], sides: { n: 'shop', s: 'shop' } },
   { x: ['seongsui', 'east1'], z: ['lane', 'ttukseom'], sides: { n: 'shop', s: 'shop' } },
@@ -629,9 +635,9 @@ for (const t of FORET_TOWERS) EXTRA.push({ h: FORET_H, custom: true, p: FORET_OU
 // "site" keeps the park's own trees off it (core/world.js).
 for (const b of [FORET_OFFICE, FORET_HALL]) EXTRA.push({ h: b.h, custom: true, p: b.p });
 for (const [a, b] of foretHedges()) BLOCKERS.push({ p: rotBox((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, Math.hypot(b[0] - a[0], b[1] - a[1]), 0.6, -Math.atan2(b[1] - a[1], b[0] - a[0])) });
-LANDMARKS.push({ type: 'moduforet', x: FORET_TOWERS[0].x, z: FORET_TOWERS[0].z, clear: 9, towers: FORET_TOWERS, site: FORET_SITE, real: [37.54498, 127.04371] });
-// The home's door (homes.json "at"): 2.5 m out from tower A's east wall.
-export const FORET_HOME_AT = foretAt(FORET_TOWERS[0], FORET_DOOR[0], FORET_DOOR[1] + 2.5);
+LANDMARKS.push({ type: 'moduforet', x: FORET_TOWERS[0].x, z: FORET_TOWERS[0].z, clear: 9, towers: FORET_TOWERS, site: FORET_SITE, keepClear: FORET_GATES.map(([x, z, r]) => [x, z, Math.min(r, 3) + 5]), real: [37.54498, 127.04371] });
+// The home's door (homes.json "at"): 2 m out from tower A's east wall, on the entrance's stone mat (Yozi 2026-11-30).
+export const FORET_HOME_AT = foretAt(FORET_TOWERS[0], FORET_DOOR[0], FORET_DOOR[1] + 2);
 // Where the home's door was until 2026-11-29 (the block east of Wangsimni-ro,
 // its north wall): a sign that the home moved (Yozi 2026-11-29).
 export const OLD_HOME_SIGN = { x: -219.1, z: 34.2, ry: 2.785 };
@@ -643,6 +649,7 @@ LANDMARKS.push({ type: 'sign', ...OLD_HOME_SIGN, clear: 1.5, fs: 36,
     '你的家已搬到马路对面、首尔林站旁的双子塔 Modumodu Foret。你布置的家具也一起搬过去了。') });
 // A path from Wangsimni-ro's pavement to the door, and on to tower B and the Station Path (made up: approx).
 WALKS.push({ w: 3, approx: true, why: 'made up: the way in from Wangsimni-ro to the home door', p: [[r1(wangX(FORET_HOME_AT[1]) - 4), FORET_HOME_AT[1]], ...FORET_WALK] });
+for (const p of FORET_EXIT_WALKS) WALKS.push({ w: 2.4, approx: true, why: 'made up: from Seoul Forest Station exit 1 round the office to the home walk', p });
 for (const w of SF.ponds) BLOCKERS.push({ p: w.p });
 // The park itself (game/han-parks.js): at the bank's edge, in its own frame (not part of the forest).
 LANDMARKS.push({ type: 'hanpark', store: 'ttukseom-hangang', x: PARK_X, z: PARK_BANK, ry: +PARK_RY.toFixed(4), bounds: PARK.bounds, layout: PARK.layout });
@@ -656,6 +663,21 @@ export const CLIMB_WALL = { lat: 37.5322000488, lon: 127.0623844126, x: 147.4, z
 LANDMARKS.push({ type: 'climbwall', x: CLIMB_WALL.x, z: CLIMB_WALL.z, ry: CLIMB_WALL.ry, clear: 19, real: [CLIMB_WALL.lat, CLIMB_WALL.lon],
   label: name('뚝섬 인공암벽장', 'Ttukseom Climbing Wall', 'トゥクソム人工岩壁', '纛岛人工攀岩墙'),
   why: 'the wall and its plaza are 50% of real (the land round them 1/4), so the plaza reaches further towards the river than the real one' });
+// Modu Archery Field (모두 양궁장, game/recurve-near.js; core/recurve-site.js):
+// a made-up Olympic-style archery field on the park's grass between the Han
+// River path and the riverside walk, where the walk down from Seongsu comes
+// in (Yozi 2026-12-18 chose Ttukseom; no real field stands there). The line
+// at RECURVE_SPOT, shooting east along the park (its -X): ry turns the
+// field's -z that way. The length is the real 70 m at 1/4.
+{
+  const [rx, rz] = parkAt(RECURVE_SPOT.X, RECURVE_SPOT.Z);
+  const ry = Math.atan2(PC, -PS);
+  const mid = (RECURVE_FIELD.z0 + RECURVE_FIELD.z1) / 2; // (the field's middle, along it)
+  const at = (x, z) => [r1(rx + x * Math.cos(ry) + z * Math.sin(ry)), r1(rz - x * Math.sin(ry) + z * Math.cos(ry))];
+  LANDMARKS.push({ type: 'recurve', x: r1(rx), z: r1(rz), ry: +ry.toFixed(4), keepClear: [[...at(0, mid), 15]],
+    label: name('모두 양궁장', 'Modu Archery Field', 'モドゥアーチェリー場', '模度射箭场'),
+    why: 'made up: an Olympic-style archery field of our own in Ttukseom Han River Park (Yozi 2026-12-18); 70 m at 1/4, the targets, tent and benches people-sized' });
+}
 // The Han River path, and the riverside walk above Ttukseom Han River Park
 // (from the path at the park's west end to Jamsil Bridge) with its two ways
 // down and a way up to the road to Jamsil Bridge (region.json).
@@ -716,9 +738,14 @@ function fillBlock(b) {
     const d = Math.hypot((Math.min(...xs) + Math.max(...xs)) / 2 - CENTER[0], (Math.min(...zs) + Math.max(...zs)) / 2 - CENTER[1]);
     return d < 110 ? 0 : d < 190 ? 1 : 2;
   };
-  const SHOP_H = [[14, 24], [10, 17], [7.5, 13.5]], PLAIN_H = [[32, 52], [18, 30], [9, 16]];
-  const hShop = (r) => r1(pick(...SHOP_H[r]));
-  const hPlain = (r) => b.h || r1(pick(...(b.tall ? [28, 48] : PLAIN_H[r])));
+  // Heights are whole storeys (STOREY: the walls' rows of windows end at the
+  // roof, core/world.js). The shop rows are low, as Seongsu's brick streets
+  // are: 3–6 storeys by the square, 2–4 at the edges (they were 4–7 and 2–4:
+  // Yozi 2026-12-21, "건물 높낮이도 조금 조정"); the big buildings behind
+  // them keep their heights, to the nearest storey.
+  const SHOP_H = [[3, 6], [2, 5], [2, 4]], PLAIN_H = [[10, 16], [6, 9], [3, 5]];
+  const hShop = (r) => storeys(...SHOP_H[r]);
+  const hPlain = (r) => b.h || storeys(...(b.tall ? [9, 15] : PLAIN_H[r]));
   const add = (kind, poly, face) => {
     const r = ring(poly);
     const h = kind === 'shop' ? hShop(r) : hPlain(r);
@@ -726,6 +753,7 @@ function fillBlock(b) {
     // Shop lots keep the direction their front faces (f: [nx, nz]), so the
     // game can find the ones no shop took and hang ad posters there.
     if (kind === 'shop') bld.f = [face.nx, face.nz];
+    else if (b.real) bld.real = true;
     buildings.push(bld);
     if (kind === 'shop') lots.push({ b: bld, face });
   };
@@ -750,6 +778,7 @@ function fillBlock(b) {
   }
   if (b.area) b.areaPoly = rect(x0, z0, x1, z1);
   b.box = [x0, z0, x1, z1];
+  b.pave = rect(L.at, T.at, R.at, Bo.at); // (out to the middle of its streets: the sidewalks' paving)
 }
 
 // ── Build ────────────────────────────────────────────────────────────────
@@ -776,7 +805,7 @@ function evenRow(a0, a1, place) {
   const w = (a1 - a0 - GAP * (n - 1)) / n;
   for (let i = 0; i < n; i++) place(a0 + i * (w + GAP), a0 + i * (w + GAP) + w);
 }
-const sqH = () => r1(14 + sqRand() * 8);
+const sqH = () => r1(STOREY * (4 + Math.floor(sqRand() * 3))); // 4–6 storeys (was 14–22 m)
 {
   const sq = B.find((b) => b.square);
   const [x0, z0, x1] = sq.box, D = sq.depth || DEPTH_SHOP;
@@ -793,7 +822,7 @@ const sqH = () => r1(14 + sqRand() * 8);
 const turn = (p) => p.map((q) => toMap(q).map(r1));
 const area2 = (p) => Math.abs(p.reduce((a, q, i) => { const r = p[(i + 1) % p.length]; return a + q[0] * r[1] - r[0] * q[1]; }, 0)) / 2;
 // The half-planes a*x + b*z + c >= 0 that a polygon must stay in.
-function limits(p) {
+function limits(p, pad = 0) { // (pad: this much nearer Wangsimni-ro, for the sidewalk's paving)
   const xs = p.map((q) => q[0]);
   const xa = Math.min(...xs), xb = Math.max(...xs), za = landZ(xa), zb = landZ(xb);
   const k = xb > xa ? (zb - za) / (xb - xa) : 0;
@@ -804,7 +833,7 @@ function limits(p) {
   let d = 0;
   for (const [x, z] of WANGSIMNI) if (z > z0 && z < z1) d = Math.max(d, x - (w0 + kw * (z - z0)));
   return [
-    [1, -kw, -(w0 - kw * z0 + d + 5 + SIDEWALK)], // east of Wangsimni-ro's east sidewalk
+    [1, -kw, -(w0 - kw * z0 + d + 5 + SIDEWALK - pad)], // east of Wangsimni-ro's east sidewalk
     [-1, 0, 258], [0, 1, 98], // x <= 258, z >= -98
     [k, -1, za - k * xa], // z <= the land's edge (between xa and xb)
   ];
@@ -836,6 +865,108 @@ for (let i = buildings.length - 1; i >= 0; i--) {
   const li = lots.findIndex((l) => l.b === q);
   if (li >= 0) { const [l] = lots.splice(li, 1); const ei = extraLots.indexOf(l); if (ei >= 0) extraLots.splice(ei, 1); }
 }
+// ── The real big buildings, between Wangsimni-ro and Seongsuil-ro ────────
+// Across Wangsimni-ro from the home's towers (Modumodu Foret) a block used to
+// be one building as wide as the block and up to 42 m high: next to towers at
+// 1/4 of their real size it stood far too high and too big (Yozi 2026-12-01).
+// A `real` block holds instead the big buildings that really stand on it
+// (OpenStreetMap, scripts/data/seongsu-west-osm.json: 400 m² or more on the
+// ground or 8 floors or more), their own outline and height at 1/4, on their
+// own spot. The game's streets are wider than 1/4 of the real ones, so one
+// that would reach over a sidewalk is moved back into its block (`moved`,
+// metres; none more than REAL_MOVE) or left out. The small low houses
+// between them are not real: a made-up row of low buildings along the block's
+// sides (rule 9: one row along the streets, the middle left open).
+const REAL_MOVE = 12, ROW_DEPTH = 8, ROW_H = [4.5, 7.5];
+export const WEST_REAL = JSON.parse(readFileSync(new URL('./data/seongsu-west-osm.json', import.meta.url))).buildings;
+const realRand = rng(20261201);
+const inPoly = (p, [x, z]) => {
+  let c = false;
+  for (let i = 0, j = p.length - 1; i < p.length; j = i++) {
+    const [a, b] = p[i], [u, v] = p[j];
+    if ((b > z) !== (v > z) && x < ((u - a) * (z - b)) / (v - b) + a) c = !c;
+  }
+  return c;
+};
+const segsCross = (a, b, c, d) => {
+  const o = (p, q, r) => Math.sign((q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]));
+  return o(a, b, c) !== o(a, b, d) && o(c, d, a) !== o(c, d, b);
+};
+const polysTouch = (p, q) => p.some((v) => inPoly(q, v)) || q.some((v) => inPoly(p, v)) || p.some((a, i) => q.some((c, j) => segsCross(a, p[(i + 1) % p.length], c, q[(j + 1) % q.length])));
+const grow = (p, d) => { // (a polygon pushed out from its middle by about d: for a gap between buildings)
+  const cx = p.reduce((s, q) => s + q[0], 0) / p.length, cz = p.reduce((s, q) => s + q[1], 0) / p.length;
+  return p.map(([x, z]) => { const l = Math.hypot(x - cx, z - cz) || 1; return [x + ((x - cx) / l) * d, z + ((z - cz) / l) * d]; });
+};
+// Drop the points that bend an outline by less than 0.3 m (at 1/4 they do not show).
+function simpler(p) {
+  let out = p;
+  for (let again = true; again && out.length > 4;) {
+    again = false;
+    for (let i = 0; i < out.length && out.length > 4; i++) {
+      const a = out[(i + out.length - 1) % out.length], b = out[i], c = out[(i + 1) % out.length];
+      const l = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1;
+      if (Math.abs((c[0] - a[0]) * (b[1] - a[1]) - (c[1] - a[1]) * (b[0] - a[0])) / l < 0.3) { out = out.filter((_, k) => k !== i); again = true; }
+    }
+  }
+  return out;
+}
+export const westReal = []; // what was put on the map: { id, moved, h }
+{
+  const slabs = buildings.filter((q) => q.real);
+  const fresh = [];
+  for (const slab of slabs) {
+    const S0 = slab.p, ccw = S0.reduce((a, q, i) => { const r = S0[(i + 1) % S0.length]; return a + q[0] * r[1] - r[0] * q[1]; }, 0) > 0;
+    // The slab's sides as half-planes (it is convex): a*x + b*z + c >= 0 inside.
+    const sides = S0.map((P, i) => {
+      const Q = S0[(i + 1) % S0.length], l = Math.hypot(Q[0] - P[0], Q[1] - P[1]) || 1;
+      const a = (ccw ? -1 : 1) * ((Q[1] - P[1]) / l), b = (ccw ? 1 : -1) * ((Q[0] - P[0]) / l);
+      return { P, Q, l, a, b, c: -(a * P[0] + b * P[1]) };
+    });
+    const mine = [];
+    for (const r of WEST_REAL) {
+      let p = r.p.map(([la, lo]) => toGame(la, lo));
+      const mid = [p.reduce((s, q) => s + q[0], 0) / p.length, p.reduce((s, q) => s + q[1], 0) / p.length];
+      if (!inPoly(S0, mid)) continue;
+      // Back into the block, if it reaches over a side.
+      let dx = 0, dz = 0;
+      for (let k = 0; k < 8; k++) for (const s of sides) {
+        const worst = Math.min(...p.map(([x, z]) => s.a * (x + dx) + s.b * (z + dz) + s.c));
+        if (worst < 0) { dx -= s.a * worst; dz -= s.b * worst; }
+      }
+      const moved = Math.hypot(dx, dz);
+      if (moved > REAL_MOVE) continue;
+      p = simpler(p.map(([x, z]) => [x + dx, z + dz]));
+      if (p.some(([x, z]) => sides.some((s) => s.a * x + s.b * z + s.c < -0.05))) continue; // (wider than the block here)
+      const h = r1(Math.max(3.5, (r.height || (r.levels || 5) * 3.3) / 4));
+      mine.push({ id: r.id, moved: r1(moved), area: r.area, b: { h, p: p.map((q) => q.map(r1)) } });
+    }
+    // Two that ran into each other once moved: the bigger one stays.
+    mine.sort((a, b) => b.area - a.area);
+    const kept = [];
+    for (const m of mine) if (!kept.some((k) => polysTouch(grow(k.b.p, 0.8), m.b.p))) kept.push(m);
+    for (const k of kept) westReal.push({ id: k.id, moved: k.moved, h: k.b.h });
+    // The made-up row of low buildings along the sides, where no real one stands.
+    const row = [];
+    for (const s of sides) {
+      const ux = (s.Q[0] - s.P[0]) / s.l, uz = (s.Q[1] - s.P[1]) / s.l;
+      for (let t = ROW_DEPTH + GAP; t + 9 <= s.l - ROW_DEPTH - GAP;) {
+        const w = Math.min(9.5 + realRand() * 2.5, s.l - ROW_DEPTH - GAP - t), h = r1(ROW_H[0] + realRand() * (ROW_H[1] - ROW_H[0]));
+        const at = (along, deep) => [r1(s.P[0] + ux * along + s.a * deep), r1(s.P[1] + uz * along + s.b * deep)];
+        const lot = [at(t, 0), at(t + w, 0), at(t + w, ROW_DEPTH), at(t, ROW_DEPTH)];
+        t += w + GAP;
+        if (lot.some((v) => sides.some((o) => o.a * v[0] + o.b * v[1] + o.c < -0.05))) continue;
+        if (kept.some((k) => polysTouch(grow(k.b.p, 1.2), lot)) || row.some((o) => polysTouch(grow(o.p, 0.5), lot))) continue;
+        row.push({ h, p: lot });
+      }
+    }
+    const all = [...kept.map((k) => k.b), ...row];
+    // (the first takes the slab's place in the list, so the buildings before and after keep their colours)
+    const i = buildings.indexOf(slab);
+    if (all.length) { buildings[i] = all[0]; fresh.push(...all.slice(1)); } else buildings.splice(i, 1);
+  }
+  buildings.push(...fresh);
+}
+
 for (const l of lots) {
   const [x, z] = toMap([l.face.x, l.face.z]), [nx, nz] = toMap([l.face.nx, l.face.nz]);
   l.face = { x, z, nx, nz };
@@ -870,6 +1001,11 @@ roads.push(
 for (const w of WALKS) roads.push({ k: 'walk', w: w.w, p: w.p, ...(w.n ? { n: w.n } : {}), ...(w.clear ? { clear: w.clear } : {}), ...(w.approx ? { approx: true, why: w.why } : {}) });
 
 const areas = [...AREAS];
+// Paving blocks (보도블럭) under every block, out to its streets: the sidewalks
+// by the big roads and the open ground between the buildings (the yards of
+// the apartments by Wangsimni-ro) are paved, not bare ground (Yozi
+// 2026-12-01). A block's plaza, park or grass lies over it.
+for (const b of B) { const p = turn(b.pave), cut = clip(p, limits(p, SIDEWALK)); if (cut) areas.push({ k: 'paving', p: cut }); }
 for (const b of B) if (b.area && b.areaPoly) areas.push({ k: b.area, ...(b.trees ? { trees: true } : {}), p: b.areaPoly });
 for (const x of EXTRA) buildings.push({ h: x.h, ...(x.custom && { custom: true }), p: x.p });
 

@@ -6,6 +6,7 @@
 import { t, getLanguage, localName } from '../core/i18n.js';
 import { BLOCKS, LINES, ANSWERS, MENUS, stampId } from '../data/order-missions.js';
 import { blocksFor, checkOrder, repeatBack, sentenceFor } from '../core/order-game.js';
+import './panels.css'; // (its styles: they load with it, not with the start screen)
 
 const STAMP_KEY = 'mk.stamps';
 export const ORDER_REWARD = 10000; // coins for the first time a mission is done

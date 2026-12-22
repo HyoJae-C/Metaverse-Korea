@@ -7,11 +7,13 @@
 // What travels in my state: bc (my car, 1..6), br (the round's go time),
 // bh (how many times I rammed someone), bq (my number in line).
 import * as THREE from 'three';
+import { xpPlay } from '../core/xp-play.js';
 import { L, fmt } from '../ui/pocha-ui.js';
 import { t } from '../core/i18n.js';
 import { buzz, shake } from '../core/haptics.js';
 import { Contacts, touching, wobble } from '../core/bump.js';
 import { TarotQueue } from '../core/tarot-queue.js';
+import { did } from '../core/did.js';
 import {
   BumperCar, BUMPER_BUMP, BUMPER_COST, CAR_R, BOARD_MS, GATE, HOMES, SEATS, TURN_MS,
   MIN_DRIVERS, phaseOf, roundGo, freeSlot, settleSlot, mayBoard, freeForLine, rammedBy, ranking, tooFew,
@@ -126,6 +128,8 @@ export function createBumper(game) {
     game.sitDown({ x: h.x, z: h.z, y: FLOOR_Y, ry: h.ry, stand: [GATE.x - 0.5, GATE.z + (slot - 2.5) * 0.6], bumper: slot });
     cam.pitch = Math.min(cam.pitch, 0.55); cam.dist = Math.max(cam.dist, 7.5); // see the whole rink
     game.missionEvent?.('ride');
+    game.missionEvent?.('parkride'); // (a Modu Land ride like the others, 2026-12-18)
+    did('bumper');
     shop.toast(L(BUMPER_TEXT.wait));
     sfx.doorOpen?.();
     game.action = STALE;
@@ -156,6 +160,7 @@ export function createBumper(game) {
     const mine = hits;
     const list = board.length ? board : [{ id: myId, hits: mine }];
     const best = ranking(list)[0];
+    xpPlay('bumper');
     game.standUp();
     let msg = fmt(L(BUMPER_TEXT.over), { h: mine });
     if (list.length > 1 && best.hits > 0) {

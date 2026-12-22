@@ -1,7 +1,10 @@
 // Itaewon clubs: each plays its genre's playlist (core/club-music.js). The
 // songs run on the clock, so everyone inside hears the same song at the same
-// moment. Our own background music pauses while inside. The songs and the
-// player download at the first club door.
+// moment. Our own background music pauses while inside, and the club's
+// follows the music switch: with music off it plays silently (the dancers
+// and the dance class still keep its beat), and the 🎵 switch inside turns
+// the club's sound on or off. The songs and the player download at the
+// first club door.
 import { L, fmt } from '../ui/pocha-ui.js';
 import { getLanguage, localName } from '../core/i18n.js';
 import { setBeat } from '../core/model-pack.js';
@@ -21,7 +24,7 @@ export function createClubs(game) {
     };
     return clubMusic;
   });
-  let clubState = null; // { wasOn, genre } while inside a club
+  let clubState = null; // { wasOn, genre } while inside a club (wasOn: the music switch, which the club follows)
   const CLUB_TEXT = {
     open: { en: 'Playlist', ko: '플레이리스트', ja: 'プレイリスト', zh: '播放列表' },
     now: { en: 'Now playing', ko: '지금 나오는 곡', ja: '再生中', zh: '正在播放' },
@@ -35,7 +38,7 @@ export function createClubs(game) {
     clubState = { wasOn: music.on, genre };
     if (music.on) { await music.setOn(false); applyMusicBtn(); }
     const cm = await loadMusic().catch(() => null); // (offline for a moment: a quiet club)
-    if (cm && clubState?.genre === genre) await cm.start(genre);
+    if (cm && clubState?.genre === genre) { cm.muted = !clubState.wasOn; await cm.start(genre); }
   }
   async function leaveClub() {
     if (!clubState) return;
@@ -87,7 +90,7 @@ export function createClubs(game) {
     const mute = document.createElement('button');
     mute.className = 'chip';
     mute.textContent = clubMusic.muted ? '🔊 ' + L(CLUB_TEXT.unmute) : '🔇 ' + L(CLUB_TEXT.mute);
-    mute.onclick = () => { clubMusic.setMuted(!clubMusic.muted); openClubPanel(); };
+    mute.onclick = () => { game.setMusic(clubMusic.muted); openClubPanel(); };
     const actions = document.createElement('div');
     actions.className = 'order-actions';
     actions.append(mute);
@@ -95,6 +98,12 @@ export function createClubs(game) {
     root.hidden = false;
   }
 
-  return { enterClub, leaveClub, get clubState() { return clubState; }, CLUB_TEXT, openClubPanel,
+  // The music switch while inside: the club's sound (game.roomSounds in main.js).
+  const sound = {
+    here: () => !!clubState,
+    on: () => !!clubState?.wasOn,
+    set(on) { if (!clubState) return; clubState.wasOn = on; clubMusic?.setMuted(!on); },
+  };
+  return { enterClub, leaveClub, sound, get clubState() { return clubState; }, CLUB_TEXT, openClubPanel,
     clubPulse };
 }

@@ -12,12 +12,14 @@ import { SKATE_LIFT, RIDE_CLEAR } from './rides.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { PACK } from '../data/characters/index.js';
-import { PALETTES, PANTS_CUT, LOAFERS, accessory, shapeOf } from '../data/appearance.js';
+import { PALETTES, dyeColor, PANTS_CUT, LOAFERS, BOOTS, accessory, shapeOf } from '../data/appearance.js';
 import { buildBlush, buildGlow, buildHair, buildLips, jawMove, isScalpHair, EYE_TRANSFORM, NOSE_TRANSFORM } from './hair-styles.js';
 import { buildOutfit } from './outfit-mesh.js';
 import { addSkirt, printMaterial } from './skirt-mesh.js';
 import { makeEars } from './animal-wear.js';
+import { makeAntlers, makeHoodTopHat } from './xmas-wear.js';
 import { skirtById } from '../data/skirts.js';
+import { HUGS, pillowMesh, PILLOW_R } from './body-pillow.js';
 
 // Kick scooter and inline skate strokes, added to the idle clip per bone
 // (radians). pose(t, a): t the stroke phase, a 0 standing … 1 moving.
@@ -238,6 +240,14 @@ const HEAD_SCALE = 0.88;
 const PULLUP = { hang: 0.5, bar: 2.03 };
 // Dumbbell curls: extra rotation (radians) on the upper arm and the forearm at the top of a curl.
 const CURL = { foreL: [0, 0, -2], foreR: [0, 0, 2] };
+// Hugging a body pillow on a bed (activity 'hug'/'hugg', core/body-pillow.js):
+// lying rolled onto the side, the pillow held along the body in front, both
+// arms round it and the top leg over it. Rotations added per bone, as below.
+const HUG_ROLL = Math.PI / 2;
+const HUG_POSE = { armL: [-1.4, 0, 0], armR: [-1.4, 0, 0], foreL: [-0.9, 0, 0], foreR: [-0.9, 0, 0], upperlegl: [-1.0, 0, 0.5], lowerlegl: [1.1, 0, 0], upperlegr: [-0.6, 0, -0.2], lowerlegr: [0.8, 0, 0] };
+// Where the held pillow lies, in the model's rest units: along the body,
+// its middle at the tummy, a little in front.
+const HUG_AT = { y: 0.72, z: 0.38 };
 const _hv = new THREE.Vector3(), _hv2 = new THREE.Vector3(), _hv3 = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0);
 // The bench press bar: a long bar with a plate at each end, along its y axis.
 function makeBarbell() {
@@ -252,7 +262,7 @@ function makeBarbell() {
 }
 // A small dumbbell for curls, held in each hand (hand bones scale things up 1.8x).
 // The left arm holding an open umbrella (bone rotations, set over the clip).
-const UMB_ARM = { arm: [-1.0, 0, 0], fore: [0, 0, -1.2] };
+const UMB_ARM = { arm: [-1.2, 0, -0.4], fore: [-1.5, 0, 0] };
 // Hairdresser's scissors, held in the right hand while snipping.
 function makeScissors() {
   const g = new THREE.Group();
@@ -286,7 +296,7 @@ const dyed = new Map();
 export const DYE_SIZE = 256; // px, the longer side of a dyed colour atlas
 function dyedMaterial(id, src, look) {
   const A = PACK.atlas;
-  const paint = [['hair', PALETTES.dye[look.dye]], ['eyes', PALETTES.eyes[look.eyes]], ['skin', PALETTES.skin[look.tone]]]
+  const paint = [['hair', dyeColor(look.dye)], ['eyes', PALETTES.eyes[look.eyes]], ['skin', PALETTES.skin[look.tone]]]
     .filter(([cell, c]) => A?.[cell] && c != null);
   const shirtRule = PACK.models[id]?.shirt;
   const shirt = shirtRule && PALETTES.shirt[look.shirt];
@@ -311,61 +321,115 @@ function dyedMaterial(id, src, look) {
   let base = null;
   src.scene.traverse((o) => { if (!base && o.isMesh && o.material?.map?.image) base = o.material; });
   if (!base) return null;
-  const img = base.map.image;
-  // The atlas is flat colour bands (8x4 cells of soft vertical gradients), so
-  // a small copy looks the same. Full size (1024x1024) cost 4 MB per dyed
-  // look, ~400 MB with a street of passers-by: past iPhone Safari's canvas
-  // memory limit, the city went blank and the page was closed.
-  const c = document.createElement('canvas');
-  const f = Math.min(1, DYE_SIZE / Math.max(img.width, img.height));
-  c.width = Math.max(A.cols, Math.round(img.width * f)); c.height = Math.max(A.rows, Math.round(img.height * f));
-  const g = c.getContext('2d', { willReadFrequently: true });
-  g.drawImage(img, 0, 0, c.width, c.height);
-  const cw = c.width / A.cols, ch = c.height / A.rows;
+  // The atlas is read once per model texture (atlasPixels) and every look is
+  // painted from that copy in plain memory, with no canvas: a canvas made or
+  // drawn late in a long iPhone session (past Safari's canvas memory) can
+  // read back black, and the face, hands and hair came out black while the
+  // printed clothes (their own texture) looked fine (Yozi 2026-12-04, again
+  // 2026-12-12 after the escape rooms).
+  const src0 = atlasPixels(base.map.image);
+  if (!src0) return null;
+  const { w, h } = src0;
+  const pixels = paintAtlas(new Uint8ClampedArray(src0.px), w, h, A, { shirt, shirtRule, paint, bareLegs });
+  const tex = new THREE.DataTexture(new Uint8Array(pixels.buffer, pixels.byteOffset, pixels.length), w, h);
+  for (const k of ['flipY', 'colorSpace', 'magFilter', 'minFilter', 'wrapS', 'wrapT', 'generateMipmaps', 'anisotropy']) tex[k] = base.map[k];
+  tex.needsUpdate = true;
+  const m = base.clone();
+  m.map = tex;
+  dyed.set(key, m);
+  return m;
+}
+// The model's atlas as pixels, a small copy (DYE_SIZE): the atlas is flat
+// colour bands (8x4 cells of soft vertical gradients), so a small copy looks
+// the same. Full size (1024x1024) cost 4 MB per dyed look, ~400 MB with a
+// street of passers-by. Read once per texture image (two in the pack) on a
+// canvas that is let go at once; a read that came back empty or dark (no
+// canvas memory) is not kept, so a later look tries again.
+const atlasCache = new WeakMap();
+function atlasPixels(img) {
+  const A = PACK.atlas;
+  if (atlasCache.has(img)) return atlasCache.get(img);
+  const s = Math.min(1, DYE_SIZE / Math.max(img.width, img.height));
+  const w = Math.max(A.cols, Math.round(img.width * s)), h = Math.max(A.rows, Math.round(img.height * s));
+  let px = null;
+  try {
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    const g = c.getContext('2d', { willReadFrequently: true });
+    if (g) { g.drawImage(img, 0, 0, w, h); px = g.getImageData(0, 0, w, h).data; }
+    c.width = c.height = 0;
+  } catch { px = null; }
+  if (!px || !atlasReadOk(px, w, h, A)) return null;
+  const out = { px, w, h };
+  atlasCache.set(img, out);
+  return out;
+}
+// A good read of the atlas: something drawn, and the skin cell is skin, not
+// black (an iPhone canvas without memory reads back all zeros, or black).
+export function atlasReadOk(px, w, h, A) {
+  if (isBlank(px)) return false;
+  if (!A?.skin) return true;
+  const [cx, cy] = A.skin;
+  const x = Math.floor((cx + 0.5) * w / A.cols), y = Math.floor((cy + 0.5) * h / A.rows), i = (y * w + x) * 4;
+  return px[i + 3] > 0 && Math.max(px[i], px[i + 1], px[i + 2]) > 40;
+}
+// Paints a look onto atlas pixels (RGBA, w x h, changed in place and
+// returned), all in memory: the plain clothes' colour family becomes the
+// T-shirt colour (shirt + shirtRule), each [cell, hex] of paint takes its
+// colour keeping the cell's light-to-dark shading, and bare legs copy the
+// skin cell onto the trousers cell. Every painted pixel is opaque.
+export function paintAtlas(px, w, h, A, { shirt = null, shirtRule = null, paint = [], bareLegs = false } = {}) {
+  const cw = w / A.cols, ch = h / A.rows;
+  const rect = (cx, cy) => [Math.round(cx * cw), Math.round(cy * ch), Math.round((cx + 1) * cw), Math.round((cy + 1) * ch)];
   const col = new THREE.Color(), hsl = {}, target = new THREE.Color();
-  if (shirt != null) { // plain clothes: the outfit's colour family becomes the T-shirt colour
-    const data = g.getImageData(0, 0, c.width, c.height);
-    const px = data.data;
+  if (shirt != null && shirtRule) {
     target.set(shirt);
     for (let i = 0; i < px.length; i += 4) {
       col.setRGB(px[i] / 255, px[i + 1] / 255, px[i + 2] / 255);
       col.getHSL(hsl);
-      const h = hsl.h * 360;
-      if (h < shirtRule.hue[0] || h > shirtRule.hue[1] || hsl.s < shirtRule.sat) continue;
+      const hu = hsl.h * 360;
+      if (hu < shirtRule.hue[0] || hu > shirtRule.hue[1] || hsl.s < shirtRule.sat) continue;
       const k = 0.6 + hsl.l * 0.8;
       px[i] = Math.min(255, target.r * 255 * k);
       px[i + 1] = Math.min(255, target.g * 255 * k);
       px[i + 2] = Math.min(255, target.b * 255 * k);
     }
-    g.putImageData(data, 0, 0);
   }
   for (const [cell, hex] of paint) {
     const [cx, cy] = Array.isArray(cell) ? cell : A[cell];
-    const data = g.getImageData(cx * cw, cy * ch, cw, ch);
-    const px = data.data;
-    let mean = 0;
-    for (let i = 0; i < px.length; i += 4) { col.setRGB(px[i] / 255, px[i + 1] / 255, px[i + 2] / 255); mean += col.getHSL(hsl).l; }
-    mean /= px.length / 4;
+    const [x0, y0, x1, y1] = rect(cx, cy);
+    let mean = 0, n = 0;
+    for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+      const i = (y * w + x) * 4;
+      col.setRGB(px[i] / 255, px[i + 1] / 255, px[i + 2] / 255);
+      mean += col.getHSL(hsl).l; n++;
+    }
+    mean /= n || 1;
     target.set(hex);
-    for (let i = 0; i < px.length; i += 4) {
+    for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+      const i = (y * w + x) * 4;
       col.setRGB(px[i] / 255, px[i + 1] / 255, px[i + 2] / 255);
       const k = Math.min(1.3, Math.max(0.55, 1 + (col.getHSL(hsl).l - mean) * 1.4));
       px[i] = Math.min(255, target.r * 255 * k);
       px[i + 1] = Math.min(255, target.g * 255 * k);
       px[i + 2] = Math.min(255, target.b * 255 * k);
+      px[i + 3] = 255;
     }
-    g.putImageData(data, cx * cw, cy * ch);
   }
   if (bareLegs) {
-    const [sx, sy] = A.skin, [bx, by] = WEAR_CELLS.bottom;
-    g.putImageData(g.getImageData(sx * cw, sy * ch, cw, ch), bx * cw, by * ch);
+    const [sx0, sy0, sx1, sy1] = rect(...A.skin), [bx0, by0] = rect(...WEAR_CELLS.bottom);
+    for (let y = 0; y < sy1 - sy0; y++) {
+      const from = ((sy0 + y) * w + sx0) * 4, to = ((by0 + y) * w + bx0) * 4;
+      px.copyWithin(to, from, from + (sx1 - sx0) * 4);
+    }
   }
-  const tex = new THREE.CanvasTexture(c);
-  for (const k of ['flipY', 'colorSpace', 'magFilter', 'minFilter', 'wrapS', 'wrapT']) tex[k] = base.map[k];
-  const m = base.clone();
-  m.map = tex;
-  dyed.set(key, m);
-  return m;
+  return px;
+}
+// No pixel drawn at all (every alpha 0): the atlas is opaque, so this only
+// happens when the canvas has no memory behind it.
+export function isBlank(px) {
+  for (let i = 3; i < px.length; i += 4) if (px[i] !== 0) return false;
+  return true;
 }
 
 // Hairstyle and lip tint on the model's head (core/hair-styles.js). The
@@ -564,6 +628,7 @@ const HAT_CROWNS = {
   beret: { c: [0.04, 0.24, -0.02], r: [0.36, 0.14, 0.36], y0: 0.2 },
   newsboy: { c: [0, 0.16, -0.02], r: [0.36, 0.26, 0.36], y0: 0.14 },
   flatcap: { c: [0, 0.14, -0.03], r: [0.34, 0.24, 0.37], y0: 0.13 },
+  santa: { c: [0, 0.11, -0.01], r: [0.32, 0.32, 0.32], y0: 0.12 }, // (core/xmas-wear.js: under the fur band and the crown)
 };
 const TUCK = 0.94; // how far inside the crown the hair goes
 const TUCK_BAND = 0.14, TUCK_BULGE = 0.5; // below the edge: over what height, and how far out
@@ -748,8 +813,9 @@ export async function attachModel(look, { root, body, headAcc, bodyAcc }) {
   // A dress's own skirt (the model's "skirt") is worn like one; onesies
   // pick their own cut (outfit.cut).
   const skirtId = look.skirt || PACK.models[id].skirt || null;
-  const cut = skirtId || wearDef?.outfit?.dress ? 'slacks' : wearDef?.outfit?.cut || (wearDef?.colors?.bottom != null ? 'slacks' : PANTS_CUT[look.pants] || 'jeans');
-  const shoeKind = LOAFERS.has(look.shoes) || (!look.shoes && wearDef?.outfit?.dress) ? 'loafer' : 'sneaker';
+  const shoeKind = BOOTS.has(look.shoes) ? 'boot' : LOAFERS.has(look.shoes) || (!look.shoes && wearDef?.outfit?.dress) ? 'loafer' : 'sneaker';
+  // (in boots the trousers tuck in: slim, whatever their own cut)
+  const cut = skirtId || wearDef?.outfit?.dress || shoeKind === 'boot' ? 'slacks' : wearDef?.outfit?.cut || (wearDef?.colors?.bottom != null ? 'slacks' : PANTS_CUT[look.pants] || 'jeans');
   const picked = (name) => {
     const [, part, kind] = /^Outfit_(Legs|Shoes)_(\w+)$/.exec(name) || [];
     if (!part) return true;
@@ -765,10 +831,16 @@ export async function attachModel(look, { root, body, headAcc, bodyAcc }) {
     if (/head/i.test(o.name)) headMesh = o;
     else if (/body/i.test(o.name)) bodyMesh = o;
   });
-  // A printed dress: its top in the skirt's print (core/outfit-mesh.js o.print).
-  if (wearDef?.outfit?.print && PACK.models[id].skirt) {
-    const pm = printMaterial(PACK.models[id].skirt);
-    if (pm) m.traverse((o) => { if (o.isMesh && /^Outfit_Print/.test(o.name)) o.material = pm; });
+  // A printed dress: its top in the skirt's print (core/outfit-mesh.js o.print);
+  // the fruit pajamas name their prints, the trousers' too (o.printLegs).
+  const printId = typeof wearDef?.outfit?.print === 'string' ? wearDef.outfit.print : wearDef?.outfit?.print && PACK.models[id].skirt;
+  if (printId) {
+    const pm = printMaterial(printId), lm = wearDef.outfit.printLegs && printMaterial(wearDef.outfit.printLegs);
+    m.traverse((o) => {
+      if (!o.isMesh || !/^Outfit_Print/.test(o.name)) return;
+      const mat = o.name === 'Outfit_PrintLegs' ? lm : pm;
+      if (mat) o.material = mat;
+    });
   }
   // A skirt over the everyday clothes (its own mesh and patterned material).
   const outfit = PACK.models[id].wear?.outfit;
@@ -808,7 +880,10 @@ export async function attachModel(look, { root, body, headAcc, bodyAcc }) {
     const ears = PACK.models[id].ears;
     if (ears && !look.head) {
       const c = PACK.models[id].wear?.colors || {};
-      const g = makeEars({ animal: ears, color: c.top, inner: c.accent ?? c.top, hood: true });
+      const g = ears === 'antlers' // a Rudolph onesie (core/xmas-wear.js)
+        ? makeAntlers({ color: 0x6b4428, ear: c.top, hood: true })
+        : ears === 'tophat' ? makeHoodTopHat({ band: c.accent }) // a snowman onesie
+        : makeEars({ animal: ears, color: c.top, inner: c.accent ?? c.top, hood: true });
       g.name = 'hoodEars';
       headAcc.add(g);
     }
@@ -881,8 +956,10 @@ export async function attachModel(look, { root, body, headAcc, bodyAcc }) {
   let activity = null; // a looping pose while doing something (gym, fishing, dancing)
   let extStride = null; // on skates: (stroke, dt) => another pose for the stride bones (the ice rink's glides)
   let extMoves = null; // a scripted move (basketball shots): () => bone offsets
+  let danceEm = null; // a dance from the emote wheel: { fn(t), t, dur } (core/dance-moves.js)
   let umbrellaUp = false; // left hand up by the head, holding the umbrella's pole
   let pullT = 0;
+  let hugPillow = null; // the body pillow in your arms (hugging on a bed)
   let tripT = -1; // seconds since you tripped (-1: not down): the tumble forward, then sat on the ground
   let swimT = 0, swimPr = 0; // swimming: stroke phase, and how flat on the water (0 upright .. 1)
   const handL = m.getObjectByName('handl'), handR = m.getObjectByName('handr');
@@ -901,7 +978,7 @@ export async function attachModel(look, { root, body, headAcc, bodyAcc }) {
     scale: PACK.scale,
     // Hold an activity pose while standing still: one of our anim names, or
     // 'dance'. null stops it.
-    setActivity(name) { activity = name && (name === 'dance' || name === 'kpop' || name === 'kpopb' || name === 'strum' || name === 'pullup' || name === 'curl' || name === 'snip' || name === 'mat' || name === 'matsit' || name === 'trip' || name === 'swim' || name === 'tube' || name === 'dive' || name === 'listen' || name === 'bumper' || FOLK_DANCES[name] || SNOW_MOVES[name] || STUDIO_MOVES[name] || PACK.anims[name]) ? name : null; },
+    setActivity(name) { activity = name && (name === 'dance' || name === 'kpop' || name === 'kpopb' || name === 'strum' || name === 'pullup' || name === 'curl' || name === 'snip' || name === 'mat' || name === 'matsit' || name === 'trip' || name === 'swim' || name === 'tube' || name === 'dive' || name === 'listen' || name === 'bumper' || HUGS[name] || FOLK_DANCES[name] || SNOW_MOVES[name] || STUDIO_MOVES[name] || PACK.anims[name]) ? name : null; },
     // Raise the left hand beside the head to hold an open umbrella.
     setUmbrella(on) { umbrellaUp = !!on; },
     // A scripted move laid over the clip: fn() → bone offsets, or null.
@@ -910,8 +987,12 @@ export async function attachModel(look, { root, body, headAcc, bodyAcc }) {
     setStride(fn) { extStride = fn || null; },
     // Wind in the hair, 0..1 (the roller coaster).
     setWind(k) { if (!locks.length || (k < 0.01 && windK < 0.01)) { windK = k; return; } windK = k; if (k < 0.01) blow(0); },
+    // A dance from the emote wheel: fn(t) → bone offsets (with bob, turn
+    // and spin: a whole turn), for dur seconds or until walking or sitting.
+    playMoves(fn, dur) { danceEm = fn ? { fn, t: 0, dur } : null; if (fn) emote = null; },
     play(name) {
       if (!PACK.anims[name]) return;
+      danceEm = null;
       const clip = action(name)?.getClip();
       emote = { key: name, t: 0, dur: Math.max(1.6, clip?.duration || 0) };
       currentKey = ''; // restart even if the same clip is already playing
@@ -930,6 +1011,10 @@ export async function attachModel(look, { root, body, headAcc, bodyAcc }) {
         emote.t += dt;
         if (emote.t >= emote.dur || (speed01 > 0.3 && !riding) || sit) emote = null;
       }
+      if (danceEm) {
+        danceEm.t += dt;
+        if (danceEm.t >= danceEm.dur || speed01 > 0.3 || sit || riding) danceEm = null;
+      }
       let key;
       // On a skateboard: glide, with a push of the back foot every few seconds.
       // On a kick scooter: hands on the T-bar, one foot kicking the ground.
@@ -946,7 +1031,7 @@ export async function attachModel(look, { root, body, headAcc, bodyAcc }) {
       else if (emote && !seated && speed01 < 0.3) key = emote.key;
       else if (board || kick || skates) key = 'idle'; // the stride is posed on top
       else if (seated) key = 'ride';
-      else if (sit && (activity === 'lie' || activity === 'mat')) key = 'lie'; // lying on a bed (clinic) or a picnic mat
+      else if (sit && (activity === 'lie' || activity === 'mat' || HUGS[activity])) key = 'lie'; // lying on a bed (clinic, home: hugging a body pillow) or a picnic mat
       else if (sit && activity === 'matsit' && action('floor')) key = 'floor'; // sitting on a picnic mat
       else if (sit) key = 'sit'; // on a chair, bench or pew
       else if (activity === 'trip') key = action('floor') ? 'floor' : 'idle'; // tripped (Bukhansan): down on the ground, not standing frozen as if the game hung
@@ -1001,7 +1086,12 @@ export async function attachModel(look, { root, body, headAcc, bodyAcc }) {
       const off = studio ? { y: studio.y || 0, z: studio.z || 0 } : tubing ? TUBE_SIT : swimming ? { y: SWIM_POSE.lift * swimPr, z: -SWIM_POSE.back * swimPr } : board || kick ? { y: boardY + (stroke?.y || 0) } : skates ? { y: RIDE_CLEAR + SKATE_LIFT + (stroke?.y || 0) } : seated ? (bumper ? BUMPER_SIT : PACK.ride) : key === 'sit' ? PACK.sit : sit ? (key === 'lie' ? (activity === 'mat' ? PACK.lieMat || LIE_MAT : PACK.lie) : key === 'floor' ? PACK.sitMat || SIT_MAT : PACK.sit) : activity === 'trip' && key === 'floor' ? PACK.sitMat || SIT_MAT : null;
       const k = Math.min(1, dt * 10);
       let bob = 0, turn = 0, moves = null;
-      if (studio) {
+      const dEm = danceEm && key === 'idle' ? danceEm.fn(danceEm.t) : null;
+      if (dEm) {
+        moves = dEm;
+        bob = dEm.bob || 0;
+        turn = dEm.turn || 0;
+      } else if (studio) {
         moves = studio;
         turn = studio.turn || 0;
       } else if (folk) {
@@ -1025,7 +1115,10 @@ export async function attachModel(look, { root, body, headAcc, bodyAcc }) {
         bob = moves.bob || 0;
         turn = moves.turn || 0;
       }
+      const hug = key === 'lie' && HUGS[activity];
+      if (hug) turn = HUG_ROLL; // rolled onto the side
       m.rotation.y += (turn - m.rotation.y) * Math.min(1, dt * 12);
+      if (dEm?.spin != null) m.rotation.y = Math.atan2(Math.sin(turn + dEm.spin), Math.cos(turn + dEm.spin)); // (wrapped, so the turn doesn't unwind after)
       tripT = activity === 'trip' && !sit && !riding ? Math.max(0, tripT) + dt : -1;
       const tumble = tripT >= 0 ? TRIP_FALL(tripT) : 0; // (pitched forward as you go down, then back upright, sitting)
       m.rotation.x += ((key === 'lie' ? -Math.PI / 2 : swimming ? SWIM_POSE.tilt * swimPr : tumble || studio?.pitch || 0) - m.rotation.x) * Math.min(1, dt * (tumble ? 25 : 12));
@@ -1034,7 +1127,7 @@ export async function attachModel(look, { root, body, headAcc, bodyAcc }) {
         pullT += dt;
         pull = 0.5 - 0.5 * Math.cos((pullT / 1.6) * Math.PI * 2); // 0 hanging .. 1 chin over the bar
         m.position.y = PULLUP.hang; // corrected below, once the arms are posed
-      } else if (dancing || folk || snowy || listening) m.position.y = bob;
+      } else if (dancing || folk || snowy || listening || dEm) m.position.y = bob;
       else m.position.y += ((off?.y || 0) - m.position.y) * k;
       m.position.z += ((off?.z || 0) - m.position.z) * k;
       // The clips don't key every bone: start the stroke bones from rest so
@@ -1121,7 +1214,7 @@ export async function attachModel(look, { root, body, headAcc, bodyAcc }) {
           if (f) f.rotation.set(f.rotation.x + r[0] * amt, f.rotation.y + r[1] * amt, f.rotation.z + r[2] * amt);
         }
       }
-      if (umbrellaUp && !moves) { // the umbrella: upper arm out and forward, forearm up, the hand beside the head
+      if (umbrellaUp && !moves) { // the umbrella: the hand in front of the chest on the handle
         const U = globalThis.__umb || UMB_ARM; // debug: tune live
         const a = dBones.armL, f = dBones.foreL;
         for (const [b, r] of [[a, U.arm], [f, U.fore]]) {
@@ -1130,6 +1223,26 @@ export async function attachModel(look, { root, body, headAcc, bodyAcc }) {
           b.rotation.set(b.rotation.x + r[0], b.rotation.y + r[1], b.rotation.z + r[2]);
         }
       }
+      if (hug) { // arms round the pillow, the top leg over it
+        for (const [name, r] of Object.entries(globalThis.__hugPose || HUG_POSE)) { // (debug: tune live)
+          const bone = dBones[name] || lBones[name];
+          if (bone) bone.rotation.set(bone.rotation.x + r[0], bone.rotation.y + r[1], bone.rotation.z + r[2]);
+        }
+        if (hugPillow?.userData.hug !== activity) { // made the first time (and again for the other colour)
+          hugPillow?.removeFromParent();
+          hugPillow = new THREE.Group();
+          hugPillow.userData.hug = activity;
+          const p = pillowMesh(HUGS[activity].id);
+          p.rotation.z = Math.PI / 2; // its length along the body
+          p.position.set(PILLOW_R, 0, 0); // (its middle on the line; the mesh rests on y = 0)
+          hugPillow.add(p);
+          hugPillow.scale.setScalar(1 / PACK.scale);
+          const at = globalThis.__hugAt || HUG_AT;
+          hugPillow.position.set(0, at.y, at.z);
+          m.add(hugPillow);
+        }
+      }
+      if (hugPillow) hugPillow.visible = !!hug;
       if (extMoves) moves = extMoves() || moves; // basketball shots and other scripted moves
       if (moves) {
         for (const [name, bone] of Object.entries(dBones)) {

@@ -5,6 +5,7 @@ import { CAMERAS, CAMERA_ITEMS, DEV_PRICE, ALBUM_MAX, cameraEntry, filmEntry, ca
 import { LocalCameraLab, LOOKS, CAMERA_LOOK, applyLook, zoomFov, frameFov, frameSize, newRequestId, okPicture } from '../src/core/camera-lab.js';
 import { Bag } from '../src/core/bag.js';
 import { STRINGS } from '../src/i18n/strings.js';
+const PACKS = Object.fromEntries(await Promise.all(['en', 'ko', 'ja', 'zh', 'es', 'fr', 'pt', 'id', 'vi', 'th', 'ar'].map(async (l) => [l, (await import(`../src/i18n/camera/${l}.js`)).default])));
 
 const mem = () => { const m = new Map(); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) }; };
 const wallet = (coins) => ({ coins, spend(n) { if (n > this.coins) return false; this.coins -= n; return true; } });
@@ -128,7 +129,20 @@ test('the lens: 5x narrows the angle, and the photo is exactly what the frame ho
 test('camera text in every language, with the brand spelled the same', () => {
   for (const [code, s] of Object.entries(STRINGS)) {
     for (const k of Object.keys(STRINGS.en).filter((x) => x.startsWith('cam.'))) assert.ok(s[k], `${code} ${k}`);
+    // The words that load with the viewfinder (src/i18n/camera/): every language has every one.
+    const late = PACKS[code], lateEn = PACKS.en;
+    for (const k of Object.keys(lateEn)) assert.ok(late[k], `${code} ${k} (camera pack)`);
+    for (const k of Object.keys(late)) assert.ok(!(k in s) && k in lateEn, `${code} ${k} is in one file only`);
     assert.equal(s['cam.name.insta'], 'meMODUry Insta', code);
     assert.equal(s['cam.name.pro'], 'meMODUry Pro', code);
   }
+});
+
+test('every camera word the code asks for is in a language file or the camera pack', async () => {
+  const { readFileSync } = await import('node:fs');
+  const all = { ...STRINGS.en, ...PACKS.en };
+  for (const f of ['src/game/camera.js', 'src/game/camera-kit.js', 'src/ui/shop-ui.js', 'src/core/camera-lab.js']) {
+    for (const [, k] of readFileSync(new URL('../' + f, import.meta.url), 'utf8').matchAll(/'(cam\.[A-Za-z.-]+[A-Za-z])'/g)) assert.ok(all[k], `${f} ${k}`);
+  }
+  assert.ok(PACKS.ko['cam.beta'].includes('시험 버전')); // (Yozi 2026-12-23: say it is a trial)
 });
