@@ -23,6 +23,8 @@ test('holds books, drinks and one umbrella, and saves', () => {
   assert.ok(!b.add({ kind: 'umbrella' }), 'one umbrella is enough');
   assert.ok(b.add({ kind: 'umbrella', u: 'rainbow' }), 'a patterned one besides');
   assert.ok(!b.add({ kind: 'umbrella', u: 'rainbow' }), 'one of each');
+  assert.ok(b.add({ kind: 'umbrella', u: 'xmas' }), 'the Christmas one (Find Santa reward)');
+  assert.deepEqual(b.take(b.items.length - 1), { kind: 'umbrella', u: 'xmas' });
   assert.deepEqual(b.take(b.items.length - 1), { kind: 'umbrella', u: 'rainbow' });
   assert.ok(b.add({ kind: 'umbrella', u: 'nope' }) === false, 'an unknown pattern is the plain one, already there');
   assert.ok(!b.add({ kind: 'rod' }));
