@@ -81,7 +81,9 @@ try {
       const n = tp.nearest(me[0], me[1]);
       if (!n?.person) {
         if (q.where(p.i).in) { tp.talk(p); tp.close(); return { ok: true }; } // (inside: drawn by the room; talked to there)
-        return { why: 'nobody to talk to beside their spot' };
+        // (what the game says about it: CI alone has failed here now and then, for 제갈태복, 2026-12-22)
+        const sp = tp.spotOf(p), seen = { spot: sp, me, mode: window.__mk.mode?.(), room: window.__mk.room?.()?.id, where: q.where(p.i), state: q.state(p.i), lawn: tp.inPark?.(sp[0], sp[1], 3.1) };
+        return { why: 'nobody to talk to beside their spot ' + JSON.stringify(seen) };
       }
       if (n.person.story !== story) return { why: `the 💬 goes to ${n.person.name} (standing on their spot)` };
       tp.talk(n.person);

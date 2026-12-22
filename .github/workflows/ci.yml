@@ -65,8 +65,9 @@ jobs:
           - group: street
             # Players see each other [87], a fishing contest between two
             # friends [76], board game sets at home [84], returning players'
-            # saves still load [38].
-            scripts: multiplayer fish-contest board-home saved-start
+            # saves still load [38], the cameras (buy, load film, shoot,
+            # develop, the album).
+            scripts: multiplayer fish-contest board-home saved-start camera
           - group: board
             # Board games at the café: Omok, Croc Teeth [250]; the memory
             # budget iPhone Safari keeps [41].

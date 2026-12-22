@@ -21,6 +21,7 @@ export function createFirstPerson(game) {
   let on = false;
   try { on = localStorage.getItem(KEY) === '1'; } catch { /* ignore */ }
   let pitch = 0, wasActive = false, hid = false;
+  let lens = null; // a camera's viewfinder is up (game/camera.js): { scale(), zoom(dz), selfie() }
   const dir = new THREE.Vector3();
   const btn = document.getElementById('fp-btn');
 
@@ -32,7 +33,7 @@ export function createFirstPerson(game) {
 
   const locked = () => document.pointerLockElement === canvas;
   const unlock = () => { if (locked()) document.exitPointerLock?.(); };
-  const active = () => on && game.canUse();
+  const active = () => (on || !!lens) && game.canUse();
 
   function set(v, quiet) {
     on = !!v;
@@ -46,27 +47,32 @@ export function createFirstPerson(game) {
 
   // Click the world to grab the mouse (a computer only; on a phone you drag).
   canvas.addEventListener('pointerdown', (e) => {
-    if (active() && e.pointerType === 'mouse' && !locked()) canvas.requestPointerLock?.()?.catch?.(() => {});
+    if (active() && !lens && e.pointerType === 'mouse' && !locked()) canvas.requestPointerLock?.()?.catch?.(() => {}); // (a viewfinder has buttons to click: drag to look)
   });
   const typing = (e) => e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target?.isContentEditable;
   addEventListener('keydown', (e) => {
     if (typing(e)) return;
-    if (e.code === 'KeyV' && !e.repeat) { set(!on); return; }
+    if (e.code === 'KeyV' && !e.repeat && !lens) { set(!on); return; }
     // Keys that open a panel or a chat: give the mouse back to click in it.
     if (['KeyE', 'Enter', 'Space', 'KeyB', 'KeyM', 'KeyT', 'Slash', 'Tab'].includes(e.code)) unlock();
   });
 
   return {
     get on() { return on; },
+    // A camera's viewfinder: first person while it is up, whatever the switch says.
+    hold(l) { lens = l || null; if (lens) unlock(); },
+    canHold: () => game.canUse(),
     active,
     set,
     // The mouse and the zoom, instead of the orbiting camera. Returns false
     // when not in first person (the normal camera takes them).
     look(look) {
       if (!active()) return false;
-      cam.yaw -= look.dx * SENS;
-      pitch = THREE.MathUtils.clamp(pitch + look.dy * SENS, -PITCH, PITCH);
-      if (look.zoom > 0) { set(false); cam.dist = 4; } // zooming out: back behind your shoulder
+      const k = SENS * (lens ? lens.scale() : 1); // (zoomed in: a steadier hand)
+      cam.yaw -= look.dx * k;
+      pitch = THREE.MathUtils.clamp(pitch + look.dy * k, -PITCH, PITCH);
+      if (lens) { if (look.zoom) lens.zoom(look.zoom); } // (the wheel and the pinch are the lens)
+      else if (look.zoom > 0) { set(false); cam.dist = 4; } // zooming out: back behind your shoulder
       return true;
     },
     // Walk where you look, and face it (others see you turn your head).
@@ -77,10 +83,10 @@ export function createFirstPerson(game) {
       const a = active();
       if (a !== wasActive) {
         wasActive = a;
-        dot.style.display = a ? 'block' : 'none';
         if (a) pitch = 0;
         else unlock();
       }
+      dot.style.display = a && !lens ? 'block' : 'none';
       if (!a) {
         if (hid) { game.me.root.visible = true; hid = false; }
         return;
@@ -93,6 +99,11 @@ export function createFirstPerson(game) {
       camera.lookAt(p.x + dir.x, eye + dir.y, p.z + dir.z);
       game.me.root.visible = false;
       hid = true;
+      if (lens?.selfie()) { // the camera at arm's length, turned round
+        camera.position.set(p.x + dir.x * 1.15, eye + dir.y * 1.15 + 0.05, p.z + dir.z * 1.15);
+        camera.lookAt(p.x, eye - 0.3, p.z);
+        game.me.root.visible = true;
+      }
     },
   };
 }

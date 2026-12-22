@@ -195,6 +195,7 @@ export const GROUPS = [
   [['hakdongN', 'hakdongS'], ['sallang-curtains', 'haetbit-blinds'], { near: 'furniture' }], // (Yozi 2026-12-06: curtains and blinds; after the rest, so they take lots left free and no other shop moves)
   [['hakdongN', 'hakdongS'], ['kkuljam-pajamas'], { near: 'furniture' }], // (Yozi 2026-12-10: fruit pajamas and body pillows, by the bed showrooms; last, so no other shop moves)
   [['teheranN', 'teheranS', 'gdE', 'gdW'], ['modu-screen-golf'], { near: 'teheran', clearOf: 12 }], // (Yozi 2026-12-11: screen golf in town to practise; by the offices of Teheran-ro; last, so no other shop moves)
+  [['teheranN', 'teheranS', 'gdE'], ['memodury-camera'], { near: 'teheran' }], // (Yozi 2026-11-30: cameras; last, so no other shop moves)
 ];
 // Why each moved shop is here (stores.json "why"). The clothes shops are
 // three of Euljiro's that belonged to no group there: its skirt shops and the
@@ -217,9 +218,10 @@ export const WHY = {
   'sallang-curtains': WINDOWS, 'haetbit-blinds': WINDOWS,
   'modu-screen-golf': 'Fictional screen golf room by the Gangnam Station corner of Teheran-ro, the office street where a round after work is a real habit (Yozi 2026-12-11: screen golf in town, to practise for the Gangseo course).',
   'kkuljam-pajamas': 'Fictional shop on the real Nonhyeon furniture street (Hakdong-ro east of Nonhyeon Station), by the bed showrooms. Yozi 2026-12-10: fruit pajamas (strawberry, watermelon, banana, apple) and a long body pillow, in a shop of its own.',
+  'memodury-camera': 'Fictional camera shop by Teheran Appliance Mart at the Gangnam Station corner of Teheran-ro (Yozi 2026-11-30: cameras you hold and look through, three kinds, film and a developing counter; meMODUry is the game\'s own brand, memory with MODU in it).',
 };
 // The shops made new here, not moved from elsewhere.
-export const NEW_SHOPS = ['yunseul-derm', 'white-mood-living', 'white-mood-interior', 'fullpower-gaming', 'fullpower-gaming-room', 'teheran-tv', 'sallang-curtains', 'haetbit-blinds', 'kkuljam-pajamas', 'modu-screen-golf'];
+export const NEW_SHOPS = ['yunseul-derm', 'white-mood-living', 'white-mood-interior', 'fullpower-gaming', 'fullpower-gaming-room', 'teheran-tv', 'sallang-curtains', 'haetbit-blinds', 'kkuljam-pajamas', 'modu-screen-golf', 'memodury-camera'];
 
 // The lots each shop gets (local metres), and the screens' wall spots.
 export function placeShops(stores = readJson('stores.json').stores) {
