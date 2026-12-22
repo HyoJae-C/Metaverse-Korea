@@ -2,14 +2,14 @@
 // (Yozi 2026-12-22: "how about flags of all nations somewhere like Itaewon,
 // apart from Christmas?"). Rows of small flags on cords from wall to wall,
 // halfway between the Christmas strings (core/xmas-streets.js flagLines).
-// One mesh for all of it; the picture (40 flags, 8 across, from flag-icons,
+// One mesh for all of it; the picture (48 flags, 8 across, from flag-icons,
 // MIT licence, (c) 2013 Panayiotis Lipiridis) downloads when you come near.
 //
 // game: { scene, map }
 import * as THREE from 'three';
 import { flagLines, onString } from '../core/xmas-streets.js';
 
-const COLS = 8, ROWS = 5, W = 0.68, H = 0.51, GAP = 0.86; // a flag's size and the distance between two (m)
+const COLS = 8, ROWS = 6, W = 0.68, H = 0.51, GAP = 0.86; // a flag's size and the distance between two (m)
 const NEAR = 170; // m
 
 export function createWorldFlags(game) {
