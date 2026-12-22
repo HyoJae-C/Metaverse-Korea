@@ -18,7 +18,7 @@ export default {
   "escape.gangnam.hint.how.0": "Hitung benda di tiap lukisan kecil. Masukkan sesuai urutan warna catatan tempel di meja.",
   "escape.gangnam.hint.how.1": "Dari dua peti, yang bernomor lot ★ di katalog adalah peti besok. Setel suhunya dan kelembapan dari kartu perawatan di dua kenop dekat pintu gudang, lalu tekan keduanya.",
   "escape.gangnam.hint.how.2": "Tepi sobek tiap potongan punya garis tinta yang berlanjut ke potongan berikutnya. Tepi putih adalah margin: letakkan di kedua ujung.",
-  "escape.gangnam.hint.how.3": "Putar cermin emas agar cahaya lampu melewati kaca merah dan mencapai sensor. Dalam tim, cahaya hanya tampak di layar lab: satu melihat, satu memutar.",
+  "escape.gangnam.hint.how.3": "Putar cermin emas agar cahaya lampu melewati kaca merah dan mencapai sensor.",
   "escape.gangnam.hint.how.4": "Foto di bawah kaca pembesar adalah lukisan sebelum rusak, tapi terbalik kiri-kanan. Cari warna tiap kotak kosong di sana, lalu nomornya di bagan warna. Urut kotak 1 sampai 4. Masukkan empat angka itu di kunci lemari besi.",
   "escape.gangnam.hint.how.5": "CCTV merekam seseorang di gudang: satu gambar menunjukkan jam, satu warna talinya. Hanya satu lencana di papan lobi yang talinya sama dan ada di galeri saat itu. Blokir papan nomornya di terminal.",
   "escape.gangnam.hint.how.6": "Tiga petunjuk: foto katalog (detail), label peti (ukuran), dan film X-ray (pelukis selalu melukis perahu lalu menutupnya dengan gunung). Hanya satu lukisan cocok dengan ketiganya. Salah pilih memakan waktu.",

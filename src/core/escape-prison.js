@@ -24,6 +24,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Batch } from './cathedral-hall.js';
 import { PRISON_MODELS } from '../game/escape-prison-models.js';
 import { COUNTER_H } from './counter-face.js';
+import { searchlight } from './escape-prison-rules.js';
 
 export const ROOM_ESCAPE_PRISON = { w: 170, d: 46, h: 3.4 };
 
@@ -142,7 +143,7 @@ export function buildEscapePrison(store, ROOM, EXIT) {
   };
   const state = {
     open: false, tile: false, dummy: false, dug: 0, washer: false, carved: false, guard: false, drawer: false, manhole: false,
-    door: false, out: false, patrol: 0, light: 0, siren: false, steps: 3, order: null, roster: null, uniforms: null, cuts: null,
+    door: false, out: false, patrol: 0, dark: null, siren: false, steps: 3, order: null, roster: null, uniforms: null, cuts: null,
   };
   const b = new Batch();
   const room = ([x1, x2, z1, z2], floor, wall, ceil, h = H, holes = {}) => {
@@ -377,12 +378,12 @@ export function buildEscapePrison(store, ROOM, EXIT) {
   b.box(yx2 - yx1, 3, 0.3, 77, 1.5, yz2, '#5b5d56');
   for (let i = 0; i < 12; i++) { const r = new THREE.Mesh(new THREE.TorusGeometry(0.25, 0.015, 6, 20), new THREE.MeshLambertMaterial({ color: '#9aa1a6' })); r.position.set(yx1 + 0.4 + i * 0.84, 5.2, yz1 - 0.2); r.rotation.y = Math.PI / 2; scene.add(r); }
   b.box(0.8, 7, 0.8, 81, 3.5, -5.2, '#7c776d');
-  const sweep = new THREE.Group();
-  sweep.position.set(81, 7.1, -5.2);
-  const beam = new THREE.Mesh(new THREE.ConeGeometry(1.2, 9, 20, 1, true), new THREE.MeshBasicMaterial({ color: '#fff3c4', transparent: true, opacity: 0.14, depthWrite: false, side: THREE.DoubleSide }));
-  beam.rotation.z = Math.PI / 2 + 0.45; beam.position.set(-4.3, -1.8, 0);
-  sweep.add(beam); scene.add(sweep);
-  const spot = new THREE.Mesh(new THREE.CircleGeometry(1.3, 20).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#fff3c4', transparent: true, opacity: 0.22, depthWrite: false }));
+  // (the lamp's beam ends on the wall's face; the bright patch there is what the last step is read from)
+  const beamFrom = new THREE.Vector3(81, 7.1, -5.2), beamTo = new THREE.Vector3(), beamDown = new THREE.Vector3(0, -1, 0);
+  const beam = new THREE.Mesh(new THREE.ConeGeometry(1.0, 1, 20, 1, true), new THREE.MeshBasicMaterial({ color: '#fff3c4', transparent: true, opacity: 0.14, depthWrite: false, side: THREE.DoubleSide }));
+  scene.add(beam);
+  const spot = new THREE.Mesh(new THREE.CircleGeometry(1.1, 24), new THREE.MeshBasicMaterial({ color: '#fff3c4', transparent: true, opacity: 0.45, depthWrite: false }));
+  spot.position.set(77, 3.7, yz1 + 0.03);
   scene.add(spot);
   b.box(0.9, 0.7, 0.5, 74, 0.35, 5.4, '#3c4247');
   fence(ZONES.yard, []);
@@ -428,10 +429,14 @@ export function buildEscapePrison(store, ROOM, EXIT) {
     guardMan.visible = p < 0.5;
     guardMan.position.x = 22.6 + (p < 0.5 ? p * 2 * 11 : 11);
     guardMan.rotation.y = -Math.PI / 2;
-    // the searchlight sweeps the wall top, never one stretch of it
-    const a = Math.sin(t * 0.5) * 0.6 + state.light;
-    sweep.rotation.y = a;
-    spot.position.set(81 - Math.cos(a) * 8.6, 0.02, -5.2 + Math.sin(a) * 8.6 + 1.5);
+    // the searchlight sweeps the wall, never one stretch of it (state.dark)
+    const l = searchlight(t, state.dark);
+    beam.visible = spot.visible = l.on;
+    spot.position.x = yx1 + l.x * (yx2 - yx1);
+    beamTo.copy(spot.position).sub(beamFrom);
+    beam.scale.y = beamTo.length();
+    beam.position.copy(beamFrom).addScaledVector(beamTo, 0.5);
+    beam.quaternion.setFromUnitVectors(beamDown, beamTo.normalize());
     for (const w of water) w.material.opacity = 0.8 + Math.sin(t * 2) * 0.05;
     void vise; void glow;
   }

@@ -18,7 +18,7 @@ export default {
   "escape.gangnam.hint.how.0": "Comptez les objets de chaque petit tableau. Entrez-les dans l'ordre des couleurs des post-it du bureau.",
   "escape.gangnam.hint.how.1": "Des deux caisses, celle de demain porte le numéro de lot ★ du catalogue. Réglez sa température et l'humidité de la fiche sur les deux cadrans près de la porte, puis appuyez sur les deux.",
   "escape.gangnam.hint.how.2": "Le bord déchiré de chaque bande porte un trait d'encre qui continue sur la suivante. Les bords blancs sont les marges : aux deux bouts.",
-  "escape.gangnam.hint.how.3": "Tournez les miroirs dorés pour que la lumière passe par le verre rouge et atteigne le capteur. En équipe, elle ne se voit que sur l'écran du labo : l'un regarde, l'autre tourne.",
+  "escape.gangnam.hint.how.3": "Tournez les miroirs dorés pour que la lumière passe par le verre rouge et atteigne le capteur.",
   "escape.gangnam.hint.how.4": "La photo sous la loupe montre le tableau avant les dégâts, mais en miroir. Trouvez la couleur de chaque case vide, puis son numéro sur le nuancier. Cases 1 à 4. Entrez les quatre chiffres sur le cadenas de l'armoire métallique.",
   "escape.gangnam.hint.how.5": "La caméra a filmé quelqu'un dans la réserve : une image montre l'heure, une la couleur du cordon. Un seul badge du hall a ce cordon et était là à cette heure. Bloquez sa palette au terminal.",
   "escape.gangnam.hint.how.6": "Trois indices : la photo du catalogue (un détail), l'étiquette de la caisse (la taille) et les radios (le peintre peint un bateau puis une montagne dessus). Un seul tableau colle aux trois. Une erreur coûte du temps.",

@@ -18,7 +18,7 @@ export default {
   "escape.gangnam.hint.how.0": "Cuenta lo que hay en cada cuadrito. Introduce los números en el orden de colores de los pósits del escritorio.",
   "escape.gangnam.hint.how.1": "De las dos cajas, la de mañana tiene el número de lote ★ del catálogo. Pon su temperatura y la humedad de la ficha en los dos diales de la puerta, y pulsa ambos.",
   "escape.gangnam.hint.how.2": "El borde roto de cada tira tiene una línea de tinta que sigue en la siguiente. Los bordes blancos son los márgenes: van en los extremos.",
-  "escape.gangnam.hint.how.3": "Gira los espejos dorados para que la luz pase por el cristal rojo y llegue al sensor. En equipo, la luz solo se ve en la pantalla del laboratorio: uno mira, otro gira.",
+  "escape.gangnam.hint.how.3": "Gira los espejos dorados para que la luz pase por el cristal rojo y llegue al sensor.",
   "escape.gangnam.hint.how.4": "La foto bajo la lupa es el cuadro antes del daño, pero en espejo. Busca el color de cada casilla vacía y su número en la carta de colores. Casillas 1 a 4. Mete los cuatro números en el candado del armario metálico.",
   "escape.gangnam.hint.how.5": "La cámara pilló a alguien en el depósito: una imagen da la hora, otra el color del cordón. Solo una credencial del vestíbulo tiene ese cordón y estaba a esa hora. Bloquea su paleta en el terminal.",
   "escape.gangnam.hint.how.6": "Tres pistas: la foto del catálogo (un detalle), la etiqueta de la caja (el tamaño) y las radiografías (el pintor pinta un barco y luego una montaña encima). Solo un cuadro cumple las tres. Fallar cuesta tiempo.",

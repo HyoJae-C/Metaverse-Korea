@@ -18,7 +18,7 @@ export default {
   "escape.gangnam.hint.how.0": "Đếm đồ vật trong từng bức nhỏ. Nhập theo thứ tự màu giấy nhớ trên bàn.",
   "escape.gangnam.hint.how.1": "Trong hai thùng, thùng mang số lô ★ của catalogue là của ngày mai. Chỉnh nhiệt độ của nó và độ ẩm trên thẻ bảo quản vào hai núm bên cửa kho, rồi bấm cả hai.",
   "escape.gangnam.hint.how.2": "Mép rách của mỗi dải có một vệt mực nối sang dải kế tiếp. Mép trắng là lề giấy, nằm ở hai đầu.",
-  "escape.gangnam.hint.how.3": "Xoay gương vàng để tia đèn đi qua kính đỏ và chạm cảm biến. Đi nhóm thì tia sáng chỉ hiện trên màn hình phòng giám định: một người xem, một người xoay.",
+  "escape.gangnam.hint.how.3": "Xoay gương vàng để tia đèn đi qua kính đỏ và chạm cảm biến.",
   "escape.gangnam.hint.how.4": "Ảnh dưới kính lúp là bức tranh trước khi hỏng nhưng bị lật ngang. Tìm màu của từng ô trống trong ảnh, rồi số của nó trên bảng màu. Theo ô 1 đến 4. Nhập bốn số vào khóa tủ sắt.",
   "escape.gangnam.hint.how.5": "CCTV quay được ai đó trong kho: một ảnh cho giờ, một ảnh cho màu dây đeo. Chỉ một thẻ trên bảng sảnh có dây màu đó và ở phòng tranh lúc ấy. Chặn bảng số đó ở máy.",
   "escape.gangnam.hint.how.6": "Ba manh mối: ảnh catalogue (chi tiết), nhãn thùng (kích thước), phim X-quang (họa sĩ luôn vẽ thuyền rồi vẽ núi đè lên). Chỉ một bức khớp cả ba. Chọn sai bị trừ thời gian.",
