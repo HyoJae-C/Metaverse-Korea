@@ -352,3 +352,18 @@ test('every thing can be walked to, and no walk leaves its place', async () => {
     assert.ok(near, q.id + ' can be walked to');
   }
 });
+
+// A player's report (2026-12-22): with the postbox still shut the light table showed three pages that would not turn.
+test('the light table shows pages to turn only when all three are in hand', () => {
+  const p = makePuzzle(rnd);
+  const done = (1 << 13) - 1 - (1 << 8); // (everything before the light table but the typewriter)
+  const short = { done, extra: {}, me: 0, n: 1, now: 0 };
+  const c = cluesFor(p, done, 0, 1, { extra: short.extra });
+  assert.equal(c.page2, false);
+  assert.equal(c.turns, undefined, 'no pages to turn while one is missing');
+  assert.equal(act(p, short, 'sheets', { turns: [0, 0, 0] }).status, 'stage');
+  const extra = act(p, short, 'postbox').extra;
+  const full = cluesFor(p, done, 0, 1, { extra });
+  assert.deepEqual(full.turns, p.turns);
+  assert.ok(act(p, { ...short, extra }, 'sheets', { turns: [0, 0, 0], set: true }).right);
+});
