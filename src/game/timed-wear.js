@@ -41,6 +41,7 @@ export function createTimedWear(game) {
       }
       inventory.remove(id);
       receipts.forget(id);
+      if (it.pet) game.petGone?.(id); // (Santa's reindeer: off the walk, back to the North Pole)
       if (it.xmas) game.timedHomeGone?.(); // (a Christmas piece standing at home goes from the room: game/decor.js)
       shop.closeProduct?.(); // (an open shop card would still say Take off)
       shop.toast(t('timed.gone', { name: localName(it.name, getLanguage()) }));

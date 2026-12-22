@@ -69,6 +69,8 @@ export function createWeeklyTitles(game) {
     titleText,
     // Once the game is up, and after a rename.
     start: () => { refreshMine().catch(() => {}); },
+    // Just earned one that isn't weekly (Santa's, game/santa-hunt.js): ask again now.
+    fresh: () => { check.got = null; refreshMine().catch(() => {}); },
     // 🏆 at the ranking board.
     openBoard: () => loadKit().then((k) => { ui = k; k.showBoard(); refreshMine().catch(() => {}); }, () => {}),
     // 🏅 my titles: tapping my own name tag.

@@ -111,7 +111,7 @@ export class Companion {
   }
   // Out of the costume (off the sleigh).
   unharness() {
-    if (this.rudolph) this.rudolph.visible = false;
+    if (this.rudolph && !this.def.rudolph) this.rudolph.visible = false; // (Santa's reindeer keeps its own)
     if (this.reins) this.reins.visible = false;
   }
 

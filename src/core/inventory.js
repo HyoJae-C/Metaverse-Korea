@@ -362,6 +362,20 @@ export const ITEMS = {
     'pet-golden': [0, '🦮', { kind: 'dog', name: '누룽지', rom: 'Nurungji', color: '#e2a85a', accent: '#c98a3e', scale: 1.25, earStyle: 'golden' }, { en: 'Golden retriever · Nurungji', ko: '골든리트리버 · 누룽지', ja: 'ゴールデンレトリバー · ヌルンジ', zh: '金毛寻回犬 · 锅巴', es: 'Golden retriever · Nurungji', fr: 'Golden retriever · Nurungji', pt: "Golden retriever · Nurungji", vi: 'Golden retriever · Nurungji', id: 'Golden retriever · Nurungji', th: 'โกลเดนรีทรีฟเวอร์ · นูรุงจี', ar: 'غولدن ريتريفر · نورونغجي' }],
     'pet-monkey': [0, '🐵', { kind: 'monkey', name: '바나', rom: 'Bana', color: '#8a5a3a', accent: '#f0d2b0', scale: 0.9 }, { en: 'Little monkey · Bana', ko: '아기 원숭이 · 바나', ja: '子ザル · バナ', zh: '小猴子 · 巴纳' }],
   }),
+  // Santa's present (game/santa-hunt.js, Christmas 2026): a little reindeer
+  // with antlers and a red nose, to walk for 7 days. A dog underneath (it
+  // walks, fetches and pulls the sleigh like one); `rudolph` dresses it.
+  'pet-rudolph': {
+    emoji: '🦌', price: null, secs: 7 * 24 * 3600,
+    pet: { kind: 'dog', rudolph: true, name: '루돌프', rom: 'Rudolph', color: '#9b6a45', accent: '#f1e2cb', scale: 1 },
+    name: { en: 'Reindeer · Rudolph', ko: '아기 순록 · 루돌프', ja: 'トナカイ · ルドルフ', zh: '驯鹿 · 鲁道夫', es: 'Reno · Rudolph', fr: 'Renne · Rudolph', pt: 'Rena · Rudolph', vi: 'Tuần lộc · Rudolph', id: 'Rusa kutub · Rudolph', th: 'กวางเรนเดียร์ · รูดอล์ฟ', ar: 'رنة · رودولف' },
+    desc: {
+      en: "Santa's present: walk it for 7 days, then it goes home to the North Pole. Pets sometimes poop: clean it up quickly or you get a fine.",
+      ko: '산타의 선물이에요. 7일 동안 함께 다니고, 그다음엔 북극으로 돌아가요. 가끔 똥을 싸니 바로 치워 주세요.',
+      ja: 'サンタからのプレゼント。7日間一緒に歩けて、そのあと北極へ帰ります。たまにフンをするので、すぐ片付けてね。',
+      zh: '圣诞老人的礼物：可以一起散步7天，之后它会回北极。偶尔会便便，要马上清理。',
+    },
+  },
 };
 
 const KEY = 'mk.items';

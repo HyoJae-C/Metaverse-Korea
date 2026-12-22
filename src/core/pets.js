@@ -4,6 +4,7 @@ import { makeParrot } from './parrot.js';
 import * as THREE from 'three';
 import { getLanguage } from './i18n.js';
 import { matCache } from './three-kit.js';
+import { makePetRudolph } from './xmas-wear.js';
 
 const mat = matCache();
 const sphere = (r, w = 12, h = 10) => new THREE.SphereGeometry(r, w, h);
@@ -22,6 +23,9 @@ function part(g, geo, color, x, y, z, sx = 1, sy = 1, sz = 1) {
 export function makeAnimal(kind, color, accent, scale = 1, opts = {}) {
   const a = buildAnimal(kind, color, accent, scale, opts);
   a.root.userData.noSnow = true;
+  // Santa's reindeer (inventory.js pet-rudolph): antlers and a red nose of
+  // its own, always on (core/companion.js leaves them on off the sleigh).
+  if (opts.rudolph && a.head) { a.rudolph = makePetRudolph(a.head); a.head.add(a.rudolph); }
   return a;
 }
 function buildAnimal(kind, color, accent, scale, opts = {}) {

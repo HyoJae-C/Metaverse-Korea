@@ -6,8 +6,11 @@
 // ranking board and the titles tab are game/weekly-titles.js, loaded on use.
 // Kept free of DOM code at import time so it can be unit-tested.
 
-export const TITLE_IDS = ['job', 'delivery', 'saver', 'rich', 'fund', 'bike', 'student', 'walk', 'errand', 'hobby', 'angler'];
-export const TITLE_ICON = { job: '💼', delivery: '🛵', saver: '🐷', rich: '💰', fund: '📈', bike: '🚲', student: '📚', walk: '🦶', errand: '⚡', hobby: '🎣', angler: '🐟' };
+// 'santa' (산타를 믿는 사람) is not weekly: everyone who found Santa at
+// Christmas 2026 (game/santa-hunt.js) keeps it for good (supabase/211).
+export const TITLE_IDS = ['job', 'delivery', 'saver', 'rich', 'fund', 'bike', 'student', 'walk', 'errand', 'hobby', 'angler', 'santa'];
+export const TITLE_ICON = { job: '💼', delivery: '🛵', saver: '🐷', rich: '💰', fund: '📈', bike: '🚲', student: '📚', walk: '🦶', errand: '⚡', hobby: '🎣', angler: '🐟', santa: '🎅' };
+export const FOREVER = ['santa'];
 export const isTitle = (id) => TITLE_IDS.includes(id);
 // Kings go to the week's top three (title_settings.king_n); their mark is the
 // medal for their place instead of the title's own icon (Yozi 2026-12-08).

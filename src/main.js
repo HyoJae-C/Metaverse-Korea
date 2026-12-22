@@ -3132,6 +3132,7 @@ const timedWear = createTimedWear({
   inventory, receipts, setLook, shop, refreshItems: () => refreshItems(),
   garage, reRide: () => { if (riding === 1) me.setBike(1, garage.rideSpec()); },
   timedHomeGone: () => { try { decorGame.timedGone(); } catch { /* (before the home code is made) */ } },
+  petGone: (id) => { try { if (localStorage.getItem('mk.pet') === id) setPet(null); } catch { /* storage blocked */ } },
 });
 // Gifts for friends in the same shop, friends only. (game/gifts.js)
 giftsGame = createGifts({
@@ -7315,6 +7316,16 @@ import('./game/today-people.js').then(({ createTodayPeople }) => createTodayPeop
   refresh: () => { renderDaily(); action = STALE; },
   onDone: () => { renderDaily(); action = STALE; dishUpgrade.mission(); storyLevelAt = 0; askStoryLevel(); }, // 🧂 1 seasoning for each person finished, 3 a day (the server counts, 140_mission_seasoning_each.sql)
 })).then((tp) => { todayPeople = tp; dailyGame.people = tp; npcs.hint = (o) => tp.streetClue(o); tp.quest.onChange(renderDaily); renderDaily(); }, (e) => console.warn('today-people', e));
+// Find Santa (game/santa-hunt.js), Christmas 2026 until 27 December KST: downloaded only then.
+let santaHunt = null;
+if (Date.now() < Date.UTC(2026, 11, 27, 15) || /[?&]santa=1\b/.test(location.search)) import('./game/santa-hunt.js').then(({ createSantaHunt }) => { santaHunt = createSantaHunt({
+  scene, labels: $('labels'), makeNpc: (name, look) => makeNpc($('labels'), name, look), randomLook, placeLabels, groundY: (x, z) => streetY(x, z), roads: map.roads,
+  wallet, inventory, timedWear, bag, setPet, titleFresh: () => weeklyTitles.fresh(), sfx, toast: (m) => shop.toast(m, 6000),
+  rpc: (fn) => (cloud.client ? cloud.client.rpc(fn) : Promise.resolve({ error: { message: 'offline' } })),
+  panel: $('daily-panel'), closePanel: () => { $('daily-panel').hidden = true; },
+  showOnMap: (g, icon) => { const pos = myPlace(); mapView.show(pos.x, pos.z); mapView.peekAt(g, icon); },
+  refresh: () => { refreshWallet(); refreshItems(); action = STALE; },
+}); }, (e) => console.warn('santa', e));
 daily.onChange(renderDaily);
 onLanguageChange(renderDaily);
 renderDaily();
@@ -7493,6 +7504,7 @@ function moreActions(p, door) {
     if (!seated) out.push(...fishContest.acts(p)); // a fishing contest with a friend in the park
     if (!seated) out.push(...nightCarts.actions(p)); // a night food cart's counter
     if (!seated) out.push(...bungeoTruck.actions(p)); // the bungeoppang truck's
+    if (!seated && santaHunt?.act(p)) out.push(santaHunt.act(p)); // Santa, at Christmas
     if (!seated && escapeRoom.loaded && escapeRoom.streetAction(p)) out.push(escapeRoom.streetAction(p)); // an escape game out on the street (the Moon of Seoul's van)
     if (!seated) out.push(...xmasMarket.actions(p)); // a Christmas market booth
     if (!seated) out.push(...(squareTree?.acts(p) || [])); // the square's tree everyone decorates
@@ -7606,6 +7618,7 @@ function updateAction(p, tSec) {
     else if (!riding && !seated && hanParks.actions(p).length) next = hanParks.actions(p)[0]; // a Han River park: the kiosk, fishing, the boats
     else if (!riding && !seated && nightCarts.actions(p).length) next = nightCarts.actions(p)[0]; // a night food cart
     else if (!riding && !seated && escapeRoom.loaded && escapeRoom.streetAction(p)) next = escapeRoom.streetAction(p); // an escape game out on the street
+    else if (!riding && !seated && santaHunt?.act(p)) next = santaHunt.act(p); // Santa walking by (game/santa-hunt.js)
     else if (!riding && !seated && bungeoTruck.actions(p).length) next = bungeoTruck.actions(p)[0]; // the bungeoppang truck
     else if (!riding && !seated && xmasMarket.actions(p).length) next = xmasMarket.actions(p)[0]; // a Christmas market booth
     else if (!riding && !seated && squareTree?.acts(p).length) next = squareTree.acts(p)[0]; // the square's tree: hang an ornament
@@ -8493,6 +8506,7 @@ renderer.setAnimationLoop((now) => {
   squareTree?.update(dt, p, mode === 'street', camera, w, h); // the square's tree everyone decorates (and its names)
   if (mode === 'street') for (const o of [...farm.staffNear(), ...seedShop.staffNear()]) placeLabels(o, camera, w, h); // (the farm stand's farmer, the seed shop's keeper)
   if (mode === 'street') for (const o of botanic.staffNear()) placeLabels(o, camera, w, h); // (the greenhouse's gardeners)
+  if (mode === 'street' && !mapUp) santaHunt?.update(dt, p, camera, w, h); else santaHunt?.hide(); // Santa (game/santa-hunt.js)
   if (mode === 'street' && !mapUp) todayPeople?.update(p, dt, camera, w, h); else if (mode === 'store' && interior) todayPeople?.inside(interior.store.id, p, dt, camera, w, h); else todayPeople?.hide(); // today's people (game/today-people.js)
   if (mode === 'street') { loadPalaceShow(p); updateEnclosures(p, dt); palaceShow?.update(dt, p, camera, w, h, placeLabels); jongmyoShow?.update(dt, p, camera, w, h, placeLabels); pungmul?.update(dt, p, camera); updateJongmyo(p, dt); updateBosingak(p, dt, w, h); if (!mapUp) { npcs.update(dt, camera, w, h); hanbokNpcs?.update(dt, camera, w, h); } gyeongnidan.update(p, dt, camera, w, h); naksan.update(p, dt, camera, w, h); neonAlley.update(p, dt, camera, w, h); cityHall.update(p, dt, camera, w, h); northWall.update(p); namsanWalk.update(p); nanji.update(p, dt); oksu.update(p, dt); hyeonchungwon.update(p, dt); bukhan.update(p, dt); mokdong.update(p); gimpo.update(p, dt); potatoMarket.update(p, dt); lanternParade.update(p, dt); templeLanterns.update(p, dt, camera, w, h); templeMonks.update(p, dt); folkYard.tick(dt, p, camera, w, h, placeLabels); if (busking.update(dt, p, camera, w, h, placeLabels) === 'tip') buskTip(); }
   else {
@@ -8659,6 +8673,7 @@ if (new URLSearchParams(location.search).has('debug')) {
     project: (x, y, z) => { const v = new THREE.Vector3(x, y, z).project(camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; },
     myName: () => nickname,
     nightCarts: () => nightCarts.sites.map((o) => ({ built: !!o.built, shown: o.shown, spots: o.spots })),
+    santa: () => santaHunt?.state() || null, santaCard: () => santaHunt?.preview({ pet: true, um: false, umOk: false }),
     bungeoTruck: () => bungeoTruck.state(), bungeoPin: (i) => bungeoTruck.pinTo(i), xmasMarket: () => xmasMarket.state(),
     mapView: () => mapView,
     chatState: () => ({ privateChannel: !!net?.chatReady, user: !!cloud.user, guest: !!cloud.guest }),
