@@ -2099,4 +2099,16 @@ export const PT = {
   "santa.again3": "Ho ho! Já levou o Rudolph para passear?",
   "santa.again4": "Comporte-se e eu volto no ano que vem!",
   "santa.inShop": "Ele acabou de entrar numa loja.",
+  // Quick chat (ui/emote-wheel.js, data/quick-chat.js): each reader sees their own language.
+  "qc.open": "Chat rápido",
+  "qc.hi": "Oi!",
+  "qc.thanks": "Obrigado!",
+  "qc.sorry": "Desculpa!",
+  "qc.nice": "Legal!",
+  "qc.follow": "Me segue!",
+  "qc.wait": "Espera um pouco!",
+  "qc.together": "Vamos juntos?",
+  "qc.friend": "Vamos ser amigos?",
+  "qc.new": "Sou novo aqui!",
+  "qc.bye": "Até mais!",
 };

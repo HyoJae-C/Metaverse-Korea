@@ -2107,4 +2107,16 @@ export const ID = {
   "santa.again3": "Ho ho! Sudah ajak Rudolph jalan-jalan?",
   "santa.again4": "Jadi anak baik, tahun depan aku datang lagi!",
   "santa.inShop": "Dia baru saja masuk ke sebuah toko.",
+  // Quick chat (ui/emote-wheel.js, data/quick-chat.js): each reader sees their own language.
+  "qc.open": "Obrolan cepat",
+  "qc.hi": "Halo!",
+  "qc.thanks": "Terima kasih!",
+  "qc.sorry": "Maaf!",
+  "qc.nice": "Keren!",
+  "qc.follow": "Ikuti aku!",
+  "qc.wait": "Tunggu sebentar!",
+  "qc.together": "Jalan bareng yuk?",
+  "qc.friend": "Mau berteman?",
+  "qc.new": "Aku baru di sini!",
+  "qc.bye": "Sampai jumpa!",
 };

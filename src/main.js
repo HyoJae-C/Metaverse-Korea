@@ -271,6 +271,7 @@ import { createCookingClasses } from './game/cooking-classes.js';
 import { createHelpBook } from './game/help-book.js';
 import { createRecipeBook } from './game/recipe-book.js';
 import { createEmoteWheel } from './ui/emote-wheel.js';
+import { createQuickChat } from './game/quick-chat.js';
 import { createDaily } from './game/daily.js';
 import { parseSkyMsg } from './game/sky-codes.js';
 import { parseHeliMsg } from './core/helicopter.js';
@@ -1918,6 +1919,7 @@ async function joinRoom(room, roomScene, area = null) {
       }
       if (typeof e === 'string' && e.startsWith('fc:')) { const fcm = parseContest(e); if (fcm) fishContest.onMsg(id, fcm); return; } // a fishing contest with a friend (game/fish-contest.js)
       if (parseHi5(e)) { if (parseHi5(e) === myId && !safety.isBlocked(id, others.nameOf(id))) onHi5(id); return; }
+      if (quickChat.hear(id, e)) return; // set lines, read in my language (game/quick-chat.js)
       const em = getEmote(e);
       if (em && !safety.isBlocked(id, others.nameOf(id))) others.emote(id, em.anim, em.emoji, em.dance, em.beats); // ignore unknown emotes
     },
@@ -2092,7 +2094,7 @@ joinRoom(roomId, scene, { x: me.root.position.x, z: me.root.position.z });
 // Emote wheel. (ui/emote-wheel.js)
 const emoteWheel = createEmoteWheel({
   get onSquare() { return onSquare; }, get me() { return me; }, get net() { return net; }, $, missionEvent,
-  myLabel,
+  myLabel, quick: () => quickChat, // (the 💬 petal: game/quick-chat.js)
   room: () => (mode === 'store' ? interior?.store?.workshop || null : hyeonchungwon.inside ? 'hyeonchung' : null), // (some rooms, and the National Cemetery's grounds, swap a few emotes: data/emotes.js)
 });
 const { closeWheel } = emoteWheel;
@@ -2173,6 +2175,12 @@ const chat = createChat({
   hi5Near: (id) => { const q = others.positionOf(id); return !!q && !riding && !seated && Math.hypot(q.x - me.root.position.x, q.z - me.root.position.z) <= 2.5; },
 });
 const { cleanChat, addChatLine } = chat;
+// Quick chat: set lines from the emote wheel's 💬, each reader in their own language. (game/quick-chat.js)
+const quickChat = createQuickChat({
+  $, myLabel, safety, addChatLine, get net() { return net; }, get others() { return others; }, get me() { return me; },
+  get nickname() { return nickname; }, whisper: () => inLibrary(), silent: () => inDharmaHall(), street: () => !interior,
+  onSent: () => playCounts.chat(),
+});
 // Tap someone (their body; name tags are tapped in core/players.js): their profile card.
 {
   let down = null;

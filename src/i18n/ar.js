@@ -2107,4 +2107,16 @@ export const AR = {
   "santa.again3": "هو هو! هل تنزّهت مع رودولف؟",
   "santa.again4": "كن طيبًا، وسأعود في العام القادم!",
   "santa.inShop": "دخل للتو أحد المتاجر.",
+  // Quick chat (ui/emote-wheel.js, data/quick-chat.js): each reader sees their own language.
+  "qc.open": "دردشة سريعة",
+  "qc.hi": "مرحبًا!",
+  "qc.thanks": "شكرًا!",
+  "qc.sorry": "آسف!",
+  "qc.nice": "رائع!",
+  "qc.follow": "اتبعني!",
+  "qc.wait": "انتظر قليلًا!",
+  "qc.together": "هل نذهب معًا؟",
+  "qc.friend": "هل نصبح أصدقاء؟",
+  "qc.new": "أنا جديد هنا!",
+  "qc.bye": "إلى اللقاء!",
 };

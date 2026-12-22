@@ -2109,4 +2109,16 @@ export const EN = {
   "santa.again3": "Ho ho! Have you taken Rudolph for a walk?",
   "santa.again4": "Be good, and I will come again next year!",
   "santa.inShop": "He has just popped into a shop.",
+  // Quick chat (ui/emote-wheel.js, data/quick-chat.js): each reader sees their own language.
+  "qc.open": "Quick chat",
+  "qc.hi": "Hi!",
+  "qc.thanks": "Thank you!",
+  "qc.sorry": "Sorry!",
+  "qc.nice": "Nice!",
+  "qc.follow": "Follow me!",
+  "qc.wait": "Wait a sec!",
+  "qc.together": "Let's go together?",
+  "qc.friend": "Be my friend?",
+  "qc.new": "I'm new here!",
+  "qc.bye": "See you!",
 };

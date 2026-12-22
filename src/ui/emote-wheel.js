@@ -6,10 +6,14 @@
 // petal opens the learned dances in place of the petals (↩ goes back), so
 // the wheel stays the same size however many dances there are (Yozi
 // 2026-12-02). Not in those rooms.
+// The 💬 petal opens the quick chat lines (data/quick-chat.js, sent by
+// game/quick-chat.js): set words everyone reads in their own language.
 import { ownedPacks, emoteIn, ROOM_EMOTES, danceEmote, partDanceId } from '../data/emotes.js';
 import { showBubble } from '../core/players.js';
 import { learnedDances, danceProgress, onDanceSlots } from '../core/dance-slots.js';
 import { DANCE_IDS, learnedBeats } from '../core/dance-moves.js';
+import { QUICK_LINES } from '../data/quick-chat.js';
+import { t } from '../core/i18n.js';
 
 export function createEmoteWheel(game) {
   const { $, missionEvent, myLabel } = game;
@@ -56,6 +60,27 @@ export function createEmoteWheel(game) {
   let dancing = false; // showing the dances
   const danceBtn = petal('💃', 'emote-dance-open', 'dances', () => { dancing = true; openWheel(); });
   const backBtn = petal('↩', 'emote-dance-back', 'emotes', () => { dancing = false; openWheel(); });
+  // 💬: the quick chat lines in a small grid above the button, ↩ comes back.
+  let talking = false;
+  const quickBtn = petal('💬', 'emote-quick-open', t('qc.open'), () => { talking = true; dancing = false; openWheel(); });
+  const quickPanel = document.createElement('div');
+  quickPanel.className = 'quick-chat';
+  quickPanel.hidden = true;
+  quickPanel.setAttribute('role', 'menu');
+  quickPanel.setAttribute('aria-label', t('qc.open'));
+  for (const line of QUICK_LINES) {
+    const b = document.createElement('button');
+    b.setAttribute('role', 'menuitem');
+    b.dataset.line = line.id;
+    b.append(Object.assign(document.createElement('span'), { textContent: line.emoji }), document.createTextNode(''));
+    b.onclick = (e) => { e.stopPropagation(); game.quick?.()?.send(line); closeWheel(); };
+    quickPanel.appendChild(b);
+  }
+  const quickBack = Object.assign(document.createElement('button'), { className: 'quick-back', textContent: '↩' });
+  quickBack.setAttribute('aria-label', 'emotes');
+  quickBack.onclick = (e) => { e.stopPropagation(); talking = false; openWheel(); };
+  quickPanel.appendChild(quickBack);
+  emoteBar.appendChild(quickPanel);
   const dancePetals = DANCE_IDS.map((m) => {
     const em = danceEmote(m);
     const b = petal(em.emoji, 'emote-dance', em.id, () => { sendEmote(em); closeWheel(); });
@@ -75,14 +100,22 @@ export function createEmoteWheel(game) {
   function openWheel() {
     const mine = ROOM_EMOTES[game.room?.()] ? [] : learnedDances(); // (no dancing in the cathedral, the dharma halls, the cemetery)
     if (!mine.length) dancing = false;
-    petals.forEach((b, i) => { const em = here(emoteList[i]); b.hidden = dancing || !em; if (em) { b.textContent = em.emoji; b.setAttribute('aria-label', em.id); } });
+    const canTalk = !!game.quick?.()?.ok;
+    if (!canTalk) talking = false;
+    quickPanel.hidden = !talking;
+    if (talking) for (const b of quickPanel.querySelectorAll('[data-line]')) b.lastChild.textContent = ' ' + t('qc.' + b.dataset.line); // (in the language now chosen)
+    petals.forEach((b, i) => { const em = here(emoteList[i]); b.hidden = talking || dancing || !em; if (em) { b.textContent = em.emoji; b.setAttribute('aria-label', em.id); } });
     // The petals shown here, side by side with no gaps (some are off the wheel or hidden in this room).
     const showing = petals.filter((b, i) => here(emoteList[i]));
-    const open = !dancing && mine.length > 0 && showing.length < 12;
+    const open = !talking && !dancing && mine.length > 0 && showing.length < 12;
+    const talk = !talking && !dancing && canTalk && showing.length + (open ? 1 : 0) < 12;
     danceBtn.hidden = !open;
-    if (!dancing) {
-      showing.forEach((b, i) => place(b, i, showing.length + (open ? 1 : 0)));
-      if (open) place(danceBtn, showing.length, showing.length + 1);
+    quickBtn.hidden = !talk;
+    if (!dancing && !talking) {
+      const total = showing.length + (open ? 1 : 0) + (talk ? 1 : 0);
+      showing.forEach((b, i) => place(b, i, total));
+      if (open) place(danceBtn, showing.length, total);
+      if (talk) place(quickBtn, total - 1, total);
     }
     const shown = dancePetals.filter((b) => dancing && mine.includes(b.dataset.move));
     dancePetals.forEach((b) => { b.hidden = !shown.includes(b); });
@@ -92,7 +125,7 @@ export function createEmoteWheel(game) {
     wheelOpen = true; emoteBar.hidden = false; $('emote-wheel').classList.add('open');
   }
   function closeWheel() {
-    wheelOpen = false; dancing = false; emoteBar.hidden = true; $('emote-wheel').classList.remove('open');
+    wheelOpen = false; dancing = false; talking = false; quickPanel.hidden = true; emoteBar.hidden = true; $('emote-wheel').classList.remove('open');
     [...petals, ...dancePetals].forEach((p) => p.classList.remove('hot'));
     dragHot = null;
   }

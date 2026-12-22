@@ -2110,4 +2110,16 @@ export const ZH = {
   "santa.again3": "呵呵！带鲁道夫散过步了吗？",
   "santa.again4": "乖乖的，明年我还会来！",
   "santa.inShop": "他刚走进了一家店。",
+  // Quick chat (ui/emote-wheel.js, data/quick-chat.js): each reader sees their own language.
+  "qc.open": "快捷聊天",
+  "qc.hi": "你好！",
+  "qc.thanks": "谢谢！",
+  "qc.sorry": "对不起！",
+  "qc.nice": "真棒！",
+  "qc.follow": "跟我来！",
+  "qc.wait": "等一下！",
+  "qc.together": "一起走吧？",
+  "qc.friend": "交个朋友吧？",
+  "qc.new": "我是新来的！",
+  "qc.bye": "再见！",
 };

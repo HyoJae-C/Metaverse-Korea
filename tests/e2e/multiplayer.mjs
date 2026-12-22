@@ -18,11 +18,12 @@ const errors = [];
 // or a parallel CI run can't change the player count.
 const ROOM = 'e2e' + Math.random().toString(36).slice(2, 10);
 
-async function join(name) {
+async function join(name, lang = null) {
   const browser = await launch();
   browsers.push(browser);
   const ctx = await browser.newContext({ viewport: { width: 900, height: 600 } });
   await useFakeRealtime(ctx, name);
+  if (lang) await ctx.addInitScript((l) => { if (!localStorage.getItem('mk.lang')) localStorage.setItem('mk.lang', l); }, lang);
   const page = await ctx.newPage();
   page.on('pageerror', (e) => errors.push(`${name}: ${e.message}`));
   page.on('console', (m) => (m.type() === 'warning' || m.type() === 'error') && errors.push(`${name}: ${m.text()}`));
@@ -44,7 +45,7 @@ async function join(name) {
   return page;
 }
 
-const a = await join('E2E A');
+const a = await join('E2E A', 'ko'); // (A reads in Korean: quick chat shows in the reader's language)
 const b = await join('E2E B');
 let ok = false;
 try {
@@ -62,6 +63,13 @@ try {
   await b.fill('#chat-input', 'hello from B');
   await b.press('#chat-input', 'Enter');
   await a.waitForFunction(() => document.querySelector('#chat-log')?.textContent.includes('hello from B'), null, { timeout: 15000 });
+  // Quick chat (😊 → 💬): B taps "Hi!" and A, reading in Korean, sees 안녕하세요!.
+  await b.press('#chat-input', 'Escape');
+  await b.click('#emote-main');
+  await b.click('#emotes .emote-quick-open');
+  await b.click('#emotes .quick-chat [data-line="hi"]');
+  await a.waitForFunction(() => document.querySelector('#chat-log')?.textContent.includes('안녕하세요!'), null, { timeout: 15000 });
+  await b.click('#chat-btn');
   // On the street, chat from someone more than 10 m away is not shown.
   const [ax0, az0] = await a.evaluate(() => __mk.me());
   await b.evaluate(([x, z]) => __mk.goto(x + 25, z), [ax0, az0]);

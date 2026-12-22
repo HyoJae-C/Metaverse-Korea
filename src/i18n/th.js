@@ -2107,4 +2107,16 @@ export const TH = {
   "santa.again3": "โฮ่ โฮ่! พารูดอล์ฟไปเดินเล่นหรือยัง?",
   "santa.again4": "เป็นเด็กดีนะ ปีหน้าจะมาอีก!",
   "santa.inShop": "เพิ่งเดินเข้าร้านไปร้านหนึ่ง",
+  // Quick chat (ui/emote-wheel.js, data/quick-chat.js): each reader sees their own language.
+  "qc.open": "แชทด่วน",
+  "qc.hi": "สวัสดี!",
+  "qc.thanks": "ขอบคุณ!",
+  "qc.sorry": "ขอโทษนะ!",
+  "qc.nice": "เยี่ยมเลย!",
+  "qc.follow": "ตามมาเลย!",
+  "qc.wait": "รอแป๊บนะ!",
+  "qc.together": "ไปด้วยกันไหม?",
+  "qc.friend": "เป็นเพื่อนกันไหม?",
+  "qc.new": "เพิ่งมาครั้งแรก!",
+  "qc.bye": "ไว้เจอกันนะ!",
 };

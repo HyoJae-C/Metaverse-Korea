@@ -2106,4 +2106,16 @@ export const ES = {
   "santa.again3": "¡Jo, jo! ¿Has sacado a pasear a Rudolph?",
   "santa.again4": "¡Pórtate bien y volveré el año que viene!",
   "santa.inShop": "Acaba de entrar en una tienda.",
+  // Quick chat (ui/emote-wheel.js, data/quick-chat.js): each reader sees their own language.
+  "qc.open": "Chat rápido",
+  "qc.hi": "¡Hola!",
+  "qc.thanks": "¡Gracias!",
+  "qc.sorry": "¡Perdón!",
+  "qc.nice": "¡Genial!",
+  "qc.follow": "¡Sígueme!",
+  "qc.wait": "¡Espera un momento!",
+  "qc.together": "¿Vamos juntos?",
+  "qc.friend": "¿Seamos amigos?",
+  "qc.new": "¡Soy nuevo aquí!",
+  "qc.bye": "¡Hasta luego!",
 };

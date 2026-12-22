@@ -2110,4 +2110,16 @@ export const JA = {
   "santa.again3": "ホッホー！ルドルフと散歩した？",
   "santa.again4": "いい子にしてたら来年も来るよ！",
   "santa.inShop": "今どこかのお店に入ったそう。",
+  // Quick chat (ui/emote-wheel.js, data/quick-chat.js): each reader sees their own language.
+  "qc.open": "クイックチャット",
+  "qc.hi": "こんにちは！",
+  "qc.thanks": "ありがとう！",
+  "qc.sorry": "ごめんね！",
+  "qc.nice": "いいね！",
+  "qc.follow": "ついてきて！",
+  "qc.wait": "ちょっと待って！",
+  "qc.together": "一緒に行こう？",
+  "qc.friend": "友だちになろう？",
+  "qc.new": "はじめて来ました！",
+  "qc.bye": "またね！",
 };

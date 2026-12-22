@@ -2107,4 +2107,16 @@ export const VI = {
   "santa.again3": "Hô hô! Cháu đã dắt Rudolph đi dạo chưa?",
   "santa.again4": "Ngoan nhé, năm sau ông lại đến!",
   "santa.inShop": "Ông vừa ghé vào một cửa hàng.",
+  // Quick chat (ui/emote-wheel.js, data/quick-chat.js): each reader sees their own language.
+  "qc.open": "Chat nhanh",
+  "qc.hi": "Xin chào!",
+  "qc.thanks": "Cảm ơn!",
+  "qc.sorry": "Xin lỗi!",
+  "qc.nice": "Tuyệt quá!",
+  "qc.follow": "Theo mình nhé!",
+  "qc.wait": "Chờ chút nhé!",
+  "qc.together": "Đi cùng nhau nhé?",
+  "qc.friend": "Làm bạn nhé?",
+  "qc.new": "Mình mới đến!",
+  "qc.bye": "Hẹn gặp lại!",
 };
