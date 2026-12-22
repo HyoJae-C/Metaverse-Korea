@@ -61,6 +61,11 @@ const MUSTANG_COLORS = {
 // smooth chest pocket with a flap (patch) in the trim colour (accent).
 const BOA_FLEECE = { outfit: { hem: 0.56, sleeve: 0.84, cuff: 'accent', rib: 'accent', collar: 'top', zip: 'accent', patch: 'accent', boa: true, bulk: 0.035 } };
 const mustangs = (cut) => Object.fromEntries(Object.entries(MUSTANG_COLORS).map(([c, colors]) => [`mustang-${cut}-${c}`, colors]));
+// A leather rider jacket (라이더 자켓, Wild Neon in Hongdae, Yozi 2026-12-22):
+// zipped up with the zip off to one side, wide pointed lapels with snap
+// studs, slanted zip pockets, shoulder straps and a belt at the hem with a
+// silver buckle; a little of the white T-shirt in the V at the neck.
+const RIDER = { outfit: { hem: 0.6, sleeve: 0.84, cuff: 'top', panel: 'accent', closed: true, lapel: 'accent3', rider: 'accent2', belt: 'accent3', buckle: 'accent2', bulk: 0.018 }, colors: { accent: 0xf4f1ea, accent2: 0xc9ccd2 } };
 // A varsity jacket (과잠): wool body, sleeves in another colour (accent2),
 // ribbed collar, cuffs and snap placket (accent).
 const VARSITY = { outfit: { hem: 0.56, sleeve: 0.84, arms: 'accent2', cuff: 'accent', collar: 'accent', placket: 'accent', bulk: 0.016 } };
@@ -242,6 +247,10 @@ export default {
     // the bobbly boa texture (data/skirts.js boa-*) printed on the cloth
     ...variants('rogue', '🐑', { outfit: { ...BOA_FLEECE.outfit, print: 'boa-ivory' } }, { 'fleece-ivory': { top: 0xf1ebdd, accent: 0x6b4a32 } }),
     ...variants('rogue', '🐑', { outfit: { ...BOA_FLEECE.outfit, print: 'boa-mocha' } }, { 'fleece-mocha': { top: 0xc29f80, accent: 0xf1ebdd } }),
+    ...variants('rogue', '🧥', RIDER, {
+      'rider-black': { top: 0x34343a, accent3: 0x232328 },
+      'rider-wine': { top: 0x93394a, accent3: 0x6e2634 },
+    }),
     ...variants('rogue', '🧥', VARSITY, {
       'varsity-navy': { top: 0x44589a, accent: 0xf3ecdc, accent2: 0xf3ecdc },
       'varsity-black': { top: 0x22222a, accent: 0xf4f1ea, accent2: 0xf4f1ea },

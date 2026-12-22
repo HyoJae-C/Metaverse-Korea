@@ -272,7 +272,7 @@ function torso(out, o) {
   if (o.panel) { // an open front: the shirt under it shows in a V at the neck
     // (o.closed: buttoned up, the shirt shows only in the V at the top)
     const bottom = o.closed ? 0.9 : o.coat ? 0.6 : o.hem + 0.01, vy = o.closed ? 0.92 : o.lapel ? 0.88 : 0.98;
-    plate(out, [[-0.05, bottom], [0.05, bottom], [0.05, vy], [0.11, 1.16], [-0.11, 1.16], [-0.05, vy]], { z: front(-0.012), depth: 0.02, role: o.panel, w: chestW, bend: hug(0.95) });
+    plate(out, [[-0.05, bottom], [0.05, bottom], [0.05, vy], [0.11, 1.16], [-0.11, 1.16], [-0.05, vy]], { z: front(o.rider ? 0.002 : -0.012), depth: 0.02, role: o.panel, w: chestW, bend: hug(0.95) }); // (a rider's is zipped up close over the chest)
   }
   if (o.ties) { // a work apron's strings, tied in a bow behind with two long ends
     const z = -front(0.085), w = chain(TORSO, 0.8);
@@ -287,8 +287,9 @@ function torso(out, o) {
     plate(out, [[-0.022, 1.12], [0.022, 1.12], [0.016, 1.08], [0.032, 0.9], [0, 0.86], [-0.032, 0.9], [-0.016, 1.08]], { z: front(0.002), depth: 0.012, role: o.tie, w: chestW, bend: hug(0.95) });
   }
   if (o.lapel) for (const sx of [-1, 1]) { // a tailored jacket's notched lapels
-    const pts = [[0.045, 0.88], [0.18, 1.04], [0.155, 1.09], [0.195, 1.11], [0.15, 1.19], [0.1, 1.17]];
-    plate(out, sx > 0 ? pts : mirror(pts), { z: front(0.0), depth: 0.014, role: o.lapel, w: chestW, bend: hug(0.95) });
+    // (a rider jacket's: wide, pointed, lying out to the shoulders)
+    const pts = o.rider ? [[0.07, 0.95], [0.215, 1.03], [0.19, 1.1], [0.225, 1.13], [0.16, 1.2], [0.1, 1.18]] : [[0.045, 0.88], [0.18, 1.04], [0.155, 1.09], [0.195, 1.11], [0.15, 1.19], [0.1, 1.17]];
+    plate(out, sx > 0 ? pts : mirror(pts), { z: front(o.rider ? 0.008 : 0.0), depth: 0.014, role: o.lapel, w: chestW, bend: hug(0.95) });
   }
   if (o.fur) for (const sx of [-1, 1]) { // its wide fleece lapels, and the fleece facing down each side of the open front
     const pts = [[0.04, 0.84], [0.2, 1.0], [0.21, 1.08], [0.15, 1.14], [0.08, 1.12]];
@@ -322,6 +323,27 @@ function torso(out, o) {
     box(out, [0.0, y, front(0.014)], [0.075, 0.022, 0.018], o.toggles, w);
     box(out, [0.06, y, front(0.006)], [0.06, 0.01, 0.01], 'stitch', w);
     box(out, [-0.06, y, front(0.006)], [0.06, 0.01, 0.01], 'stitch', w);
+  }
+  if (o.rider) { // a leather rider jacket (라이더 자켓, Hongdae): its metal (o.rider) bits
+    const metal = o.rider, w = chestW;
+    // A zip line (a thin strip) from point to point, lying on the chest.
+    const zipLine = (a, b, wd, role, ww) => {
+      const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy), nx = (-dy / l) * wd / 2, ny = (dx / l) * wd / 2;
+      plate(out, [[a[0] + nx, a[1] + ny], [a[0] - nx, a[1] - ny], [b[0] - nx, b[1] - ny], [b[0] + nx, b[1] + ny]], { z: front(0.004), depth: 0.016, role, w: ww, bend: hug(0.95) });
+    };
+    // The asymmetric front zip: straight up from the belt, then across
+    // to the left collarbone under the lapel.
+    zipLine([0.06, o.hem + 0.01], [0.06, 0.84], 0.016, metal, [['spine', 0.6], ['chest', 0.4]]);
+    zipLine([0.06, 0.84], [0.165, 1.02], 0.016, metal, w);
+    // A slanted zip pocket on the right of the chest, two lower down.
+    zipLine([-0.09, 0.93], [-0.2, 1.0], 0.012, metal, w);
+    for (const sx of [-1, 1]) zipLine([sx * 0.12, 0.68], [sx * 0.21, 0.78], 0.012, metal, [['spine', 1]]);
+    // Snap studs on the lapels' points and a shoulder strap (epaulette) each side.
+    for (const sx of [-1, 1]) {
+      box(out, [sx * 0.19, 1.04, front(0.018)], [0.024, 0.024, 0.014], metal, w);
+      box(out, [sx * 0.25, 1.218, 0.0], [0.13, 0.014, 0.06], 'accent3', [['chest', 0.5], ['upperarm' + (sx > 0 ? 'l' : 'r'), 0.5]]);
+      box(out, [sx * 0.2, 1.228, 0.0], [0.022, 0.01, 0.022], metal, [['chest', 1]]);
+    }
   }
   if (o.buttons) { // buttons down the front (a coat, a cardigan, a suit)
     // double: two rows (a double-breasted trench coat)

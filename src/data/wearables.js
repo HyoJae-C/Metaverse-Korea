@@ -103,6 +103,9 @@ export const WEARABLES = {
   'outfit-mustang-long-beige': item('🧥', 900, { model: 'mustang-long-beige' }, { model: 'basic' }, WEAR_DESC.clothes, { en: 'Beige long shearling coat', ko: '베이지 롱 무스탕', ja: 'ベージュのロングムートンコート', zh: '米色长款羊羔毛大衣' }, { outfit: 'mustang-long-beige' }),
   'outfit-mustang-long-brown': item('🧥', 900, { model: 'mustang-long-brown' }, { model: 'basic' }, WEAR_DESC.clothes, { en: 'Dark brown long shearling coat', ko: '진갈색 롱 무스탕', ja: 'ダークブラウンのロングムートンコート', zh: '深棕色长款羊羔毛大衣' }, { outfit: 'mustang-long-brown' }),
   'outfit-mustang-long-gray': item('🧥', 900, { model: 'mustang-long-gray' }, { model: 'basic' }, WEAR_DESC.clothes, { en: 'Grey long shearling coat', ko: '회색 롱 무스탕', ja: 'グレーのロングムートンコート', zh: '灰色长款羊羔毛大衣' }, { outfit: 'mustang-long-gray' }),
+  // Wild Neon (Hongdae, Yozi 2026-12-22): leather rider jackets, kept for good.
+  'outfit-rider-black': item('🧥', 350, { model: 'rider-black' }, { model: 'basic' }, WEAR_DESC.clothes, { en: 'Black leather rider jacket', ko: '블랙 레더 라이더 자켓', ja: 'ブラックのレザーライダースジャケット', zh: '黑色皮革机车夹克' }, { outfit: 'rider-black' }),
+  'outfit-rider-wine': item('🧥', 350, { model: 'rider-wine' }, { model: 'basic' }, WEAR_DESC.clothes, { en: 'Wine leather rider jacket', ko: '와인 레더 라이더 자켓', ja: 'ワインのレザーライダースジャケット', zh: '酒红色皮革机车夹克' }, { outfit: 'rider-wine' }),
   // Trousers (a colour of look.pants).
   'pants-indigo': item('👖', 40, pants('indigo'), null, WEAR_DESC.swap, { en: 'Indigo jeans', ko: '인디고 청바지', ja: 'インディゴジーンズ', zh: '靛蓝牛仔裤' }),
   'pants-lightwash': item('👖', 40, pants('lightwash'), null, WEAR_DESC.swap, { en: 'Light-wash jeans', ko: '연청바지', ja: 'ライトウォッシュジーンズ', zh: '浅色牛仔裤' }),
@@ -225,5 +228,5 @@ export const WEARABLES = {
       { en: `${C.en} ${K.en} knot bracelet`, ko: `${C.ko} ${K.ko}매듭 팔찌`, ja: `${C.ja}の${K.ja}結びブレスレット`, zh: `${C.zh}${K.zh}结手链` })]))),
   // Skirts (look.skirt, data/skirts.js): two lengths, many colours and patterns.
   ...Object.fromEntries(Object.entries(SKIRTS).map(([id, sk]) => ['skirt-' + id,
-    item('👗', SKIRT_PRICE[sk.length], { skirt: id }, { skirt: null }, WEAR_DESC.skirt, skirtName(sk))])),
+    item('👗', sk.price ?? SKIRT_PRICE[sk.length], { skirt: id }, { skirt: null }, WEAR_DESC.skirt, skirtName(sk))])),
 };

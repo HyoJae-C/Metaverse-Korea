@@ -2665,13 +2665,19 @@
       "size": "small",
       "at": [-2946.3, -265.4],
       "name": { "ko": "와일드 네온", "en": "WILD NEON", "ja": "ワイルド・ネオン", "zh": "狂野霓虹" },
-      "tagline": { "en": "Leopard, neon and black: skirts for a Hongdae night out", "ko": "호피, 네온, 블랙: 홍대 밤 나들이 치마", "ja": "ヒョウ柄・ネオン・ブラック：弘大の夜遊びスカート", "zh": "豹纹、荧光、黑色：弘大夜游裙" },
+      "tagline": { "en": "Leopard, neon and leather: rider jackets and skirts for a Hongdae night out", "ko": "호피, 네온, 레더: 홍대 밤 나들이 라이더 자켓과 치마", "ja": "ヒョウ柄・ネオン・レザー：弘大の夜遊びライダースとスカート", "zh": "豹纹、荧光、皮革：弘大夜游机车夹克和裙子" },
       "colors": { "sign": "#ff2e8a", "awning": "#2b2b31", "accent": "#fff0f7" },
       "products": [
         { "id": "wild-leopard-mini", "model": "skirt", "skirt": "leopard-mini", "color": "#d9a35a", "price": 45000, "item": "skirt-leopard-mini", "name": { "en": "Leopard mini skirt", "ko": "호피 미니스커트", "ja": "ヒョウ柄ミニスカート", "zh": "豹纹短裙" }, "tryOn": { "skirt": "leopard-mini" } },
         { "id": "wild-leopard-long", "model": "skirt", "skirt": "leopard-long", "color": "#d9a35a", "price": 55000, "item": "skirt-leopard-long", "name": { "en": "Leopard long skirt", "ko": "호피 롱스커트", "ja": "ヒョウ柄ロングスカート", "zh": "豹纹长裙" }, "tryOn": { "skirt": "leopard-long" } },
         { "id": "wild-solid-mini-neonpink", "model": "skirt", "skirt": "solid-mini-neonpink", "color": "#ff2e8a", "price": 45000, "item": "skirt-solid-mini-neonpink", "name": { "en": "Neon pink mini skirt", "ko": "네온 핑크 미니스커트", "ja": "ネオンピンクのミニスカート", "zh": "荧光粉短裙" }, "tryOn": { "skirt": "solid-mini-neonpink" } },
-        { "id": "wild-solid-mini-lime", "model": "skirt", "skirt": "solid-mini-lime", "color": "#b5e04a", "price": 45000, "item": "skirt-solid-mini-lime", "name": { "en": "Lime mini skirt", "ko": "라임 미니스커트", "ja": "ライムのミニスカート", "zh": "青柠色短裙" }, "tryOn": { "skirt": "solid-mini-lime" } }
+        { "id": "wild-solid-mini-lime", "model": "skirt", "skirt": "solid-mini-lime", "color": "#b5e04a", "price": 45000, "item": "skirt-solid-mini-lime", "name": { "en": "Lime mini skirt", "ko": "라임 미니스커트", "ja": "ライムのミニスカート", "zh": "青柠色短裙" }, "tryOn": { "skirt": "solid-mini-lime" } },
+        { "id": "wild-rider-black", "model": "tee", "color": "#34343a", "price": 350000, "item": "outfit-rider-black", "name": { "en": "Black leather rider jacket", "ko": "블랙 레더 라이더 자켓", "ja": "ブラックのレザーライダースジャケット", "zh": "黑色皮革机车夹克" }, "tryOn": { "model": "rider-black" } },
+        { "id": "wild-rider-wine", "model": "tee", "color": "#93394a", "price": 350000, "item": "outfit-rider-wine", "name": { "en": "Wine leather rider jacket", "ko": "와인 레더 라이더 자켓", "ja": "ワインのレザーライダースジャケット", "zh": "酒红色皮革机车夹克" }, "tryOn": { "model": "rider-wine" } },
+        { "id": "wild-leather-mini-black", "model": "skirt", "skirt": "leather-mini-black", "color": "#303036", "price": 80000, "item": "skirt-leather-mini-black", "name": { "en": "Black leather mini skirt", "ko": "블랙 레더 미니스커트", "ja": "ブラックのレザーミニスカート", "zh": "黑色皮革短裙" }, "tryOn": { "skirt": "leather-mini-black" } },
+        { "id": "wild-leather-mini-wine", "model": "skirt", "skirt": "leather-mini-wine", "color": "#7a2a36", "price": 80000, "item": "skirt-leather-mini-wine", "name": { "en": "Wine leather mini skirt", "ko": "와인 레더 미니스커트", "ja": "ワインのレザーミニスカート", "zh": "酒红色皮革短裙" }, "tryOn": { "skirt": "leather-mini-wine" } },
+        { "id": "wild-cargo-mini-khaki", "model": "skirt", "skirt": "cargo-mini-khaki", "color": "#8c8a5e", "price": 60000, "item": "skirt-cargo-mini-khaki", "name": { "en": "Khaki cargo mini skirt", "ko": "카키 카고 미니스커트", "ja": "カーキのカーゴミニスカート", "zh": "卡其色工装短裙" }, "tryOn": { "skirt": "cargo-mini-khaki" } },
+        { "id": "wild-cargo-mini-black", "model": "skirt", "skirt": "cargo-mini-black", "color": "#34353a", "price": 60000, "item": "skirt-cargo-mini-black", "name": { "en": "Black cargo mini skirt", "ko": "블랙 카고 미니스커트", "ja": "ブラックのカーゴミニスカート", "zh": "黑色工装短裙" }, "tryOn": { "skirt": "cargo-mini-black" } }
       ]
     },
     {

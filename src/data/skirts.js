@@ -5,12 +5,14 @@
 // its pattern; under a skirt the legs are bare.
 //
 //   length:  'mini' (mid-thigh) or 'long' (to the ankles)
-//   pattern: solid, pleats, tartan, gingham, dots, floral, stripe, denim, leopard
+//   pattern: solid, pleats, tartan, gingham, dots, floral, stripe, denim, leopard,
+//            leather, cargo (these two drawn once round: a front zip, side pockets)
+//   price:   in ₩1,000s, when not SKIRT_PRICE's for its length
 //   color:   the main colour; accent: the pattern's second colour
 //   tone:    the colour word for the name (COLOR_NAMES), null for none
 
 export const SKIRT_LENGTHS = ['mini', 'long'];
-export const SKIRT_PATTERNS = ['solid', 'pleats', 'tartan', 'gingham', 'dots', 'floral', 'stripe', 'denim', 'leopard'];
+export const SKIRT_PATTERNS = ['solid', 'pleats', 'tartan', 'gingham', 'dots', 'floral', 'stripe', 'denim', 'leopard', 'leather', 'cargo'];
 export const SKIRT_PRICE = { mini: 45, long: 55 }; // in ₩1,000s (see wearables.js)
 
 const COLOR_NAMES = {
@@ -27,6 +29,8 @@ const COLOR_NAMES = {
   cream: { en: 'Cream', ko: '크림', ja: 'クリーム', zh: '奶油色' },
   lilac: { en: 'Lilac', ko: '라일락', ja: 'ライラック', zh: '淡紫色' },
   mint: { en: 'Mint', ko: '민트', ja: 'ミント', zh: '薄荷色' },
+  wine: { en: 'Wine', ko: '와인', ja: 'ワイン', zh: '酒红色' },
+  khaki: { en: 'Khaki', ko: '카키', ja: 'カーキ', zh: '卡其色' },
   dark: { en: 'Dark', ko: '진청', ja: '濃色', zh: '深色' },
   light: { en: 'Light', ko: '연청', ja: '淡色', zh: '浅色' },
   neonpink: { en: 'Neon pink', ko: '네온 핑크', ja: 'ネオンピンク', zh: '荧光粉' },
@@ -42,6 +46,8 @@ const PATTERN_NAMES = {
   stripe: { en: 'striped', ko: '스트라이프', ja: 'ボーダー', zh: '条纹' },
   denim: { en: 'denim', ko: '데님', ja: 'デニム', zh: '牛仔' },
   leopard: { en: 'leopard', ko: '호피', ja: 'ヒョウ柄', zh: '豹纹' },
+  leather: { en: 'leather', ko: '레더', ja: 'レザー', zh: '皮革' },
+  cargo: { en: 'cargo', ko: '카고', ja: 'カーゴ', zh: '工装' },
 };
 const LENGTH_NAMES = {
   mini: { en: 'mini skirt', ko: '미니스커트', ja: 'ミニスカート', zh: '短裙' },
@@ -62,7 +68,7 @@ export function skirtName(s) {
   };
 }
 
-const sk = (length, pattern, tone, color, accent = null) => ({ length, pattern, tone, color, accent });
+const sk = (length, pattern, tone, color, accent = null, price = null) => ({ length, pattern, tone, color, accent, ...(price ? { price } : {}) });
 
 // Grouped by the shop that sells them (stores.json: each product's item is
 // 'skirt-' + the skirt id).
@@ -112,6 +118,13 @@ export const SKIRTS = {
   'solid-mini-neonpink': sk('mini', 'solid', 'neonpink', 0xff2e8a),
   'solid-mini-lime': sk('mini', 'solid', 'lime', 0xb5e04a),
   'pleats-mini-black': sk('mini', 'pleats', 'black', 0x2b2b31),
+  // and its rock-and-street line (Yozi 2026-12-22, with the rider jackets):
+  // leather minis with a silver zip down the front, in the jackets' black
+  // and wine, and cargo minis with flap pockets on the hips.
+  'leather-mini-black': sk('mini', 'leather', 'black', 0x303036, 0xc9ccd2, 80),
+  'leather-mini-wine': sk('mini', 'leather', 'wine', 0x7a2a36, 0xc9ccd2, 80),
+  'cargo-mini-khaki': sk('mini', 'cargo', 'khaki', 0x8c8a5e, 0xd9cf9a, 60),
+  'cargo-mini-black': sk('mini', 'cargo', 'black', 0x34353a, 0x8e8f96, 60),
 };
 
 // Hanbok skirts (chima): only worn with a rented hanbok (data/hanbok.js),
