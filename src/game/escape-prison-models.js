@@ -415,14 +415,26 @@ export const PRISON_MODELS = {
     box(file, 0.3, 0.008, 0.03, '#6f757b', 0, 0, 0, { ry: 0.3 });
     box(file, 0.1, 0.025, 0.03, P.timberDark, -0.18, 0.004, -0.05, { ry: 0.3 });
     tapAll(file, () => { fx.sound('scrape'); fx.tween(file.position, 'x', 0.3, 80, true); });
-    const soap = group(root, -0.5, -0.135, 0.2);
-    box(soap, 0.14, 0.05, 0.09, P.soap, 0, 0, 0);
-    sign(fx, soap, 0.12, 0.07, (c, w, h) => {
+    // the soap: a big bar at the front, the key pressed deep into it (dark), its
+    // five notches numbered from the left, faint lines at depths 1, 2, 3
+    const soap = group(root, -0.25, -0.13, 0.27);
+    box(soap, 0.36, 0.05, 0.2, P.soap, 0, -0.005, 0);
+    box(soap, 0.34, 0.012, 0.18, P.soap, 0, 0.024, 0);
+    sign(fx, soap, 0.34, 0.18, (c, w, h) => {
       c.fillStyle = P.soap; c.fillRect(0, 0, w, h);
-      c.fillStyle = P.soapDark; c.beginPath(); c.arc(w * 0.18, h / 2, h * 0.3, 0, 7); c.fill();
-      c.fillRect(w * 0.3, h * 0.38, w * 0.62, h * 0.18);
-      for (let i = 0; i < 5; i++) c.fillRect(w * (0.38 + i * 0.11), h * 0.56, w * 0.07, h * 0.06 + cuts[i] * h * 0.06);
-    }, 0, 0.026, 0, { rx: -Math.PI / 2 });
+      const ink = '#6b5328', y0 = h * 0.3, y1 = h * 0.62, step = (y1 - y0) * 0.25;
+      const xs = (i) => w * (0.42 + i * 0.1);
+      c.fillStyle = ink;
+      c.beginPath(); c.arc(w * 0.17, h * 0.46, h * 0.24, 0, 7); c.fill();
+      c.fillStyle = P.soap; c.beginPath(); c.arc(w * 0.17, h * 0.46, h * 0.09, 0, 7); c.fill();
+      c.fillStyle = ink; c.fillRect(w * 0.3, y0, w * 0.64, y1 - y0);
+      for (let i = 0; i < 5; i++) if (cuts[i]) { c.fillStyle = P.soap; c.fillRect(xs(i) - w * 0.032, y1 - cuts[i] * step, w * 0.064, cuts[i] * step + 1); }
+      c.strokeStyle = 'rgba(60,40,15,0.45)'; c.lineWidth = 1; c.setLineDash([2, 2]);
+      for (let d = 1; d <= 3; d++) { c.beginPath(); c.moveTo(w * 0.36, y1 - d * step); c.lineTo(w * 0.92, y1 - d * step); c.stroke(); }
+      c.setLineDash([]);
+      c.fillStyle = ink; c.font = `900 ${Math.round(h * 0.16)}px sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
+      for (let i = 0; i < 5; i++) c.fillText(String(i + 1), xs(i), h * 0.8);
+    }, 0, 0.0305, 0, { rx: -Math.PI / 2 });
     return { fit: 1.0, y: -0.05 };
   },
 
