@@ -535,10 +535,14 @@ function giftLook(g, sub) {
 // userData.pole.scale.y, so the character can fit the pole between the hand
 // and over the head and keep the canopy nearly level.
 // Styles: a plain colour, a rainbow of panels, or dots on a plain colour.
+// trim: a fluffy band round the rim, pom: a ball on the tip instead of the
+// spike, flakes: snowflakes instead of round dots (the Christmas one: a
+// Santa hat's red and white).
 export const UMBRELLA_STYLES = {
   blue: { color: '#4f7fd6' },
   rainbow: { panels: ['#e84a4a', '#f39a3c', '#f5d547', '#5cc46a', '#4fb8e0', '#4f6fd6', '#8a5cd0', '#e86ab0'] },
   dots: { color: '#1f1f24', dots: '#fbfaf6' },
+  xmas: { color: '#c8232c', flakes: '#fbfaf6', trim: '#fbfaf6', pom: '#fbfaf6' },
 };
 const CANOPY_R = 0.62, CANOPY_H = 0.26, RIBS = 8;
 const umbGeo = {};
@@ -559,16 +563,21 @@ function canopyGeo(st) {
     return geo;
   })());
 }
-// Dots: small discs lying on the canopy's top, three rows round it.
-function dotsGeo() {
-  return (umbGeo.dots ||= (() => {
+// A six-armed snowflake, flat in its own XY plane.
+function flakeGeo() {
+  const arms = [0, 1, 2].map((i) => new THREE.PlaneGeometry(0.11, 0.016).rotateZ((i * Math.PI) / 3));
+  return mergeGeometries(arms);
+}
+// Dots (or snowflakes): small marks lying on the canopy's top, three rows round it.
+function dotsGeo(flakes) {
+  return (umbGeo[flakes ? 'flakes' : 'dots'] ||= (() => {
     const parts = [], n = new THREE.Vector3(), q = new THREE.Quaternion(), Z = new THREE.Vector3(0, 0, 1);
     const ROWS = [[0.16, 4, 0.5], [0.34, 8, 0], [0.52, 12, 0.5]]; // [radius, how many, offset]
     for (const [r, count, off] of ROWS) for (let i = 0; i < count; i++) {
       const a = ((i + off) / count) * Math.PI * 2, dx = Math.sin(a), dz = Math.cos(a);
       n.set(dx * CANOPY_H, CANOPY_R, dz * CANOPY_H).normalize();
       q.setFromUnitVectors(Z, n);
-      const d = new THREE.CircleGeometry(0.04, 10).applyQuaternion(q);
+      const d = (flakes ? flakeGeo().rotateZ(a) : new THREE.CircleGeometry(0.04, 10)).applyQuaternion(q);
       d.translate(dx * r + n.x * 0.004, CANOPY_H / 2 - CANOPY_H * (r / CANOPY_R) + n.y * 0.004, dz * r + n.z * 0.004);
       parts.push(d);
     }
@@ -582,10 +591,16 @@ export function makeUmbrella(style = 'blue') {
   const top = new THREE.Group();
   top.position.y = 1.0;
   const canopy = new THREE.Mesh(canopyGeo(st), new THREE.MeshLambertMaterial({ color: st.panels ? '#ffffff' : st.color, vertexColors: !!st.panels, side: THREE.DoubleSide, flatShading: true }));
-  const tip = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.1, 6), mat('#d9dde2'));
-  tip.position.y = 0.17;
+  const tip = st.pom ? new THREE.Mesh(new THREE.IcosahedronGeometry(0.06, 1), mat(st.pom))
+    : new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.1, 6), mat('#d9dde2'));
+  tip.position.y = st.pom ? CANOPY_H / 2 + 0.03 : 0.17;
   top.add(canopy, tip);
-  if (st.dots) top.add(new THREE.Mesh(dotsGeo(), mat(st.dots)));
+  if (st.dots || st.flakes) top.add(new THREE.Mesh(dotsGeo(!!st.flakes), mat(st.dots || st.flakes)));
+  if (st.trim) {
+    const rim = new THREE.Mesh((umbGeo.trim ||= new THREE.TorusGeometry(CANOPY_R, 0.035, 6, 24).rotateX(Math.PI / 2)), mat(st.trim));
+    rim.position.y = -CANOPY_H / 2;
+    top.add(rim);
+  }
   const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1.0, 6).translate(0, 0.5, 0), mat('#d9dde2'));
   // The handle in the fist (around the origin) with its hook curling below.
   const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.02, 0.11, 8), mat('#3b2a22'));
