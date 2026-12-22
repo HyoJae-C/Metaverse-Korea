@@ -178,6 +178,8 @@ register it in `FACTORIES`, and set `VITE_NET_PROVIDER`.
 
 All maps are hand-made game maps inspired by real places, not copies of any map service.
 Store and product data are fictional sample data, not the real businesses at those locations.
+Flags over World Food Street: [flag-icons](https://github.com/lipis/flag-icons), MIT, © 2013 Panayiotis Lipiridis (`public/assets/flags/world.webp`).
+
 Characters: [KayKit Adventurers 2.0 and Character Animations 1.1](https://kaylousberg.com/) by Kay Lousberg, CC0 (licences in `public/models/kaykit2/`).
 Sound effects: shop sounds from [Kenney](https://kenney.nl/) Interface Sounds, CC0 (licences in `public/audio/sfx/`).
 Korean grammar textbooks (TOPIK 1–6) in the library: provided by the project owner.

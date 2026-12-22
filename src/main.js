@@ -4030,11 +4030,14 @@ let xmasTrees = null;
 setTimeout(() => import('./game/xmas-trees.js').then(({ createXmasTrees }) => {
   xmasTrees = createXmasTrees({ scene, crowns: treeCrowns, shops: storeData.filter((s) => s.category !== 'home' && s.at).map((s) => s.at), dark: () => darkness(), flat: (x, z) => slopeY(x, z) < 0.05 });
 }).catch(() => {}), 4000);
-// Light strings over the streets, wreaths and little trees at the shop doors there (game/xmas-streets.js).
+// Light strings over an alley in each, and twelve kinds of dressing at the shop doors (game/xmas-streets.js).
 let xmasStreets = null;
 setTimeout(() => import('./game/xmas-streets.js').then(({ createXmasStreets }) => {
-  xmasStreets = createXmasStreets({ scene, map, fronts: storefronts.items, avoid: square?.zone.tree ? [[...square.zone.tree, 4]] : [], lowSpec, dark: () => darkness(), flat: (x, z) => slopeY(x, z) < 0.05 });
+  xmasStreets = createXmasStreets({ scene, map, fronts: storefronts.items, lowSpec, dark: () => darkness(), flat: (x, z) => slopeY(x, z) < 0.05 });
 }).catch(() => {}), 4200);
+// The flags of the world over Itaewon's World Food Street, all year (game/world-flags.js).
+let worldFlags = null;
+setTimeout(() => import('./game/world-flags.js').then(({ createWorldFlags }) => { worldFlags = createWorldFlags({ scene, map }); }).catch(() => {}), 4300);
 // The big tree on Seongsu Square that everyone decorates, one ornament a
 // day, in December (game/square-tree.js, downloaded a few seconds in).
 let squareTree = null;
@@ -8543,6 +8546,7 @@ renderer.setAnimationLoop((now) => {
   ginkgo.update(dt, p, mode === 'street' && !seated); // fallen ginkgo nuts, and the one under your foot
   xmasTrees?.update(dt, p, mode === 'street'); // Christmas baubles and lights on a few trees
   xmasStreets?.update(p, mode === 'street');
+  worldFlags?.update(p, mode === 'street');
   updateScents(dt);
 
   // The full map covers the screen, so there is nothing to see behind it:
@@ -8838,7 +8842,7 @@ const SECTORS = { semi: [68400, 41250], ai: [135500, 52300], kpop: [58700, 17850
     product: (i) => shop.openProduct(interior.products[i].product),
     held: () => held && { ...held },
     perfumeIds: () => [...perfumes.keys()],
-    ginkgo: () => ginkgo, xmasTrees: () => xmasTrees?.state(), xmasStreets: () => xmasStreets?.state(), squareTree: () => squareTree?.state(), boardShow: (b) => boardUi.show(b), // (tests/e2e/report-posts.mjs)
+    ginkgo: () => ginkgo, xmasTrees: () => xmasTrees?.state(), xmasStreets: () => xmasStreets?.state(), worldFlags: () => worldFlags?.state(), squareTree: () => squareTree?.state(), boardShow: (b) => boardUi.show(b), // (tests/e2e/report-posts.mjs)
     scentNow: () => myScent, // (tests/e2e/ginkgo.mjs)
     holdNew: (h) => holdNew(h),
     takeout: (i = 0) => orderFood(interior.store.products[i], true),
