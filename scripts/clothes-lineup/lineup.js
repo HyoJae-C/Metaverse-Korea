@@ -24,8 +24,8 @@ const pv = q.get('persp');
 if (pv) { const [x, y, z] = pv.split(',').map(Number); const pc = new THREE.PerspectiveCamera(40, W / H, 0.05, 50); pc.position.set(x, y, z); pc.lookAt(0, 0.3, 0); cam = pc; }
 const chars = ids.map((id, i) => {
   const [model, shirt = 'cream', pants = 'denim', shoes = null, hairStyle = null, hair = 'espresso', back = null, head = null, face = null] = id.split(':');
-  const hand = id.split(":")[9] || null;
-  const c = createCharacter({ model, shirt, pants, shoes: shoes || null, hairStyle: hairStyle || null, hair, skin: 'fair', back: back || null, head: head || null, face: face || null, hand });
+  const hand = id.split(":")[9] || null, skirt = id.split(':')[10] || null;
+  const c = createCharacter({ skirt, model, shirt, pants, shoes: shoes || null, hairStyle: hairStyle || null, hair, skin: 'fair', back: back || null, head: head || null, face: face || null, hand });
   // bike=sleigh (or a rideCode, e.g. bike.0.-.-.sleigh): everyone on that ride.
   const bk = q.get('bike');
   if (bk) c.setBike(1, bk.includes('.') ? parseRide(bk) : { type: 'bike', tier: 0, color: '#c8102e', pattern: null, body: bk === 'plain' ? null : bk });

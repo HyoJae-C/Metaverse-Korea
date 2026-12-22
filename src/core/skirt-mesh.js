@@ -14,6 +14,10 @@ const SHAPE = {
   // A hanbok chima: tied high under the short jeogori, full, to the floor.
   chima: { top: 0.88, hem: 0.07, rings: 14, waist: [0.312, 0.242], flare: [0.5, 0.44], repeat: [6, 1.5] },
 };
+// Patterns cut closer than the usual A-line: a leather mini is nearly
+// straight (only room for the thighs to swing).
+const FITS = { leather: { flare: [0.335, 0.275] } };
+const fitOf = (s) => (Object.hasOwn(FITS, s.pattern) ? s.pattern : null);
 // The torso's bones by height (as TORSO in core/outfit-mesh.js) and its
 // centre a centimetre forward of the hips.
 const TORSO = [['hips', 0.5], ['spine', 0.7], ['chest', 1.02]];
@@ -37,8 +41,8 @@ const PLEATS = 24;
 // Points, normals, uv and bone weights of a skirt in the rig's rest pose.
 // o: the outfit's shape options: a long coat (o.coat) keeps the skirt
 // inside it above the coat's hem, so it only shows below.
-function skirtRig(length, pleated, o = {}) {
-  const S = SHAPE[length] || SHAPE.mini;
+function skirtRig(length, pleated, o = {}, fit = null) {
+  const S = { ...(SHAPE[length] || SHAPE.mini), ...(fit ? FITS[fit] : {}) };
   const bulk = o.bulk || 0;
   const pos = [], sit = [], uv = [], wts = [], index = [];
   for (let i = 0; i < S.rings; i++) {
@@ -242,6 +246,58 @@ function drawPattern(g, n, s) {
       g.fillStyle = acc; g.fillRect(0, n * 0.05, n, n * 0.075);
       break;
     }
+    // Drawn once round (ONCE_ROUND): x 0 and n are the front, n/4 the left
+    // hip, 3n/4 the right; the top of the tile is the waist.
+    case 'leather': { // a leather mini (Wild Neon): soft shine down the creases, a stitched waistband and a silver zip at the front
+      for (let i = 0; i < 4; i++) { // (a broad soft shine each quarter, not narrow bands: those read as pleats)
+        const x0 = (i / 4) * n, w = n / 4;
+        const gr = g.createLinearGradient(x0, 0, x0 + w, 0);
+        gr.addColorStop(0, 'rgba(0,0,0,0.06)'); gr.addColorStop(0.35, 'rgba(255,255,255,0.1)'); gr.addColorStop(0.5, 'rgba(255,255,255,0.02)'); gr.addColorStop(1, 'rgba(0,0,0,0.06)');
+        g.fillStyle = gr; g.fillRect(x0, 0, w + 1, n);
+      }
+      const band = n * 0.1;
+      g.fillStyle = 'rgba(0,0,0,0.22)'; g.fillRect(0, 0, n, band);
+      g.fillStyle = 'rgba(255,255,255,0.1)'; g.fillRect(0, band - n * 0.006, n, n * 0.006);
+      g.strokeStyle = 'rgba(255,255,255,0.22)'; g.lineWidth = n / 300; g.setLineDash([n / 90, n / 120]);
+      for (const y of [band * 0.35, band * 0.8, n * 0.95]) { g.beginPath(); g.moveTo(0, y); g.lineTo(n, y); g.stroke(); }
+      g.setLineDash([]);
+      for (const x of [0, n]) { // the zip: a silver tape with teeth, a pull at the top
+        g.fillStyle = acc; g.fillRect(x - n * 0.012, band * 0.2, n * 0.024, n * 0.7);
+        g.fillStyle = 'rgba(0,0,0,0.35)';
+        for (let y = band * 0.2; y < band * 0.2 + n * 0.7; y += n / 90) g.fillRect(x - n * 0.003, y, n * 0.006, n / 200);
+        g.fillStyle = acc; g.fillRect(x - n * 0.018, band * 0.15, n * 0.036, n * 0.07);
+        g.fillStyle = 'rgba(0,0,0,0.3)'; g.fillRect(x - n * 0.006, band * 0.5, n * 0.012, n * 0.035);
+      }
+      break;
+    }
+    case 'cargo': { // a cargo mini: cotton twill, belt loops, a front fly with a button, and a flap pocket on each hip
+      g.strokeStyle = 'rgba(0,0,0,0.07)'; g.lineWidth = 2;
+      for (let x = -n; x < n; x += 7) { g.beginPath(); g.moveTo(x, n); g.lineTo(x + n, 0); g.stroke(); }
+      const band = n * 0.1, thread = acc;
+      const stitch = (pts) => { g.strokeStyle = thread; g.lineWidth = n / 260; g.setLineDash([n / 80, n / 110]); g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke(); g.setLineDash([]); };
+      g.fillStyle = 'rgba(0,0,0,0.12)'; g.fillRect(0, 0, n, band);
+      stitch([[0, band * 0.85], [n, band * 0.85]]); stitch([[0, n * 0.95], [n, n * 0.95]]);
+      for (const x of [n * 0.1, n * 0.4, n * 0.6, n * 0.9]) { g.fillStyle = 'rgba(0,0,0,0.18)'; g.fillRect(x - n * 0.012, 0, n * 0.024, band * 1.15); }
+      for (const x of [0, n]) { // the fly: a seam down the front with a J of stitching, a button on the band
+        g.fillStyle = 'rgba(0,0,0,0.2)'; g.fillRect(x - n * 0.003, band, n * 0.006, n * 0.45);
+        const d = x ? -1 : 1;
+        stitch([[x + d * n * 0.035, band], [x + d * n * 0.035, n * 0.36], [x, n * 0.42]]);
+        g.fillStyle = thread; g.beginPath(); g.arc(x, band * 0.5, n * 0.016, 0, Math.PI * 2); g.fill();
+      }
+      for (const cx of [n * 0.25, n * 0.75]) { // a big patch pocket on each hip, its flap snapped down
+        const pw = n * 0.13, top = n * 0.3, bot = n * 0.8;
+        g.fillStyle = 'rgba(0,0,0,0.3)'; g.fillRect(cx - pw / 2 - 5, top + 5, pw + 10, bot - top);
+        g.fillStyle = base; g.fillRect(cx - pw / 2, top, pw, bot - top);
+        g.fillStyle = 'rgba(255,255,255,0.08)'; g.fillRect(cx - pw / 2, top, pw, bot - top);
+        g.fillStyle = 'rgba(0,0,0,0.12)'; g.fillRect(cx - n * 0.004, top + n * 0.1, n * 0.008, bot - top - n * 0.1); // its box pleat
+        stitch([[cx - pw / 2 + 5, top + 4], [cx - pw / 2 + 5, bot - 5], [cx + pw / 2 - 5, bot - 5], [cx + pw / 2 - 5, top + 4]]);
+        g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(cx - pw / 2 - 6, top - n * 0.02 + 7, pw + 12, n * 0.1);
+        g.fillStyle = base; g.fillRect(cx - pw / 2 - 4, top - n * 0.02, pw + 8, n * 0.1);
+        stitch([[cx - pw / 2, top + n * 0.065], [cx + pw / 2, top + n * 0.065]]);
+        g.fillStyle = thread; g.beginPath(); g.arc(cx, top + n * 0.045, n * 0.012, 0, Math.PI * 2); g.fill();
+      }
+      break;
+    }
     // The fruit pajamas' prints (data/skirts.js PAJAMA_PRINTS): small fruit
     // scattered on the tile, every one drawn again a tile over so the
     // print runs on without a seam.
@@ -307,19 +363,21 @@ function drawPattern(g, n, s) {
   }
 }
 
+// Patterns drawn once round the skirt, at twice the size, not tiled.
+const ONCE_ROUND = new Set(['apron', 'leather', 'cargo']);
 const mats = new Map();
 export function skirtMaterial(id) {
   if (mats.has(id)) return mats.get(id);
   const s = skirtById(id);
   if (!s || typeof document === 'undefined') return null;
-  const n = s.pattern === 'apron' ? 512 : 256;
+  const n = ONCE_ROUND.has(s.pattern) ? 512 : 256;
   const c = document.createElement('canvas');
   c.width = c.height = n;
   drawPattern(c.getContext('2d'), n, s);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(...(s.pattern === 'apron' ? [1, 1] : (SHAPE[s.length] || SHAPE.mini).repeat)); // (an apron is drawn once round)
+  tex.repeat.set(...(ONCE_ROUND.has(s.pattern) ? [1, 1] : (SHAPE[s.length] || SHAPE.mini).repeat)); // (an apron is drawn once round)
   tex.anisotropy = 4;
   const m = new THREE.MeshLambertMaterial({ map: tex, side: THREE.DoubleSide });
   mats.set(id, m);
@@ -360,8 +418,8 @@ export function addSkirt(model, id, o) {
   });
   if (!bones.length) return null;
   parent ||= model;
-  const key = [s.length, s.pattern === 'pleats', o?.coat || 0, o?.bulk || 0].join('|');
-  if (!rigs.has(key)) rigs.set(key, skirtRig(s.length, s.pattern === 'pleats', o || {}));
+  const key = [s.length, s.pattern === 'pleats', o?.coat || 0, o?.bulk || 0, fitOf(s)].join('|');
+  if (!rigs.has(key)) rigs.set(key, skirtRig(s.length, s.pattern === 'pleats', o || {}, fitOf(s)));
   const rig = rigs.get(key);
   const at = new Map(bones.map((b, i) => [b.name, i]));
   const geo = rigGeometry(rig);
@@ -393,7 +451,7 @@ export function skirtDisplay(id) {
   const s = skirtById(id);
   const material = s && skirtMaterial(id);
   if (!material) return null;
-  const geo = rigGeometry(skirtRig(s.length, s.pattern === 'pleats'));
+  const geo = rigGeometry(skirtRig(s.length, s.pattern === 'pleats', {}, fitOf(s)));
   geo.translate(0, -(SHAPE[s.length]?.top ?? WAIST_Y), 0);
   const mesh = new THREE.Mesh(geo, material);
   mesh.scale.setScalar(s.length === 'chima' ? 0.75 : 0.9); // a chima is floor length

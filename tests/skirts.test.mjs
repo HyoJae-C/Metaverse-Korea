@@ -45,15 +45,17 @@ test('a skirt goes on over the trousers and comes off again; trousers take it of
 // Jung's share halved so Hongdae keeps a street): Dongdaemun 5, Hongdae 2,
 // Jongno 1; none left in Seongsu.
 test('skirt shops: five at Dongdaemun, two in Hongdae, one in Jongno, every skirt sold somewhere but the retired ones', () => {
-  const shops = stores.filter((s) => s.products?.length && s.products.every((p) => p.model === 'skirt'));
+  // (a shop that sells skirts; Wild Neon sells its rider jackets beside them)
+  const isSkirt = (p) => p.model === 'skirt' && p.item?.startsWith('skirt-');
+  const shops = stores.filter((s) => s.products?.some(isSkirt));
   assert.equal(shops.filter((s) => inSeongsu(s.at)).length, 0);
   assert.equal(shops.filter(inHongdae).length, 2);
   const by = (d) => shops.filter((s) => s.district === d).map((s) => s.id).sort();
   assert.deepEqual(by('euljiro'), ['check-room', 'jureum-pleats', 'nalgae-long', 'stripe-alley', 'ttaeng-dots']);
   assert.deepEqual(by('jongmyo'), ['kkotbat-skirt']);
-  const sold = new Set(shops.flatMap((s) => s.products.map((p) => p.skirt)));
+  const sold = new Set(shops.flatMap((s) => s.products.filter(isSkirt).map((p) => p.skirt)));
   assert.deepEqual([...sold].sort(), Object.keys(SKIRTS).filter((id) => !RETIRED.has('skirt-' + id)).sort());
-  for (const s of shops) for (const p of s.products) {
+  for (const s of shops) for (const p of s.products.filter(isSkirt)) {
     assert.equal(p.item, 'skirt-' + p.skirt);
     assert.deepEqual(p.tryOn, { skirt: p.skirt });
   }
