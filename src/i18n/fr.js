@@ -2103,4 +2103,7 @@ export const FR = {
   "santa.bagFull": "ton sac est plein : le Père Noël garde le parapluie. Fais de la place et reparle-lui.",
   "santa.titleRow": "Le titre « {title} », pour toujours : touche ton badge pour le porter",
   "title.santa": "Croit au Père Noël",
+  "santa.again2": "Joyeux Noël ! Ton cadeau te plaît ?",
+  "santa.again3": "Oh oh ! Tu as promené Rudolph ?",
+  "santa.again4": "Sois sage, et je reviendrai l'an prochain !",
 };

@@ -2103,4 +2103,7 @@ export const VI = {
   "santa.bagFull": "túi đầy rồi: ông già Noel giữ hộ chiếc ô. Dọn bớt túi rồi nói chuyện lại nhé.",
   "santa.titleRow": "Danh hiệu “{title}” vĩnh viễn: chạm vào thẻ tên để đeo",
   "title.santa": "Người tin ông già Noel",
+  "santa.again2": "Giáng sinh vui vẻ! Cháu thích quà chứ?",
+  "santa.again3": "Hô hô! Cháu đã dắt Rudolph đi dạo chưa?",
+  "santa.again4": "Ngoan nhé, năm sau ông lại đến!",
 };

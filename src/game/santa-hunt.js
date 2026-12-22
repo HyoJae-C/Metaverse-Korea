@@ -23,12 +23,19 @@ import '../ui/santa-hunt.css';
 const SHOW_NEAR = 160; // drawn within this many metres
 const TALK_NEAR = 2.6;
 const UMB_OWED = 'mk.santaUm'; // the umbrella he still has for you (your bag was full)
+// What he says from the second time on (Yozi 2026-12-23: no present, greetings in turn).
+const AGAIN = [
+  () => ['호호호! 메리 크리스마스!', 'hohoho! meri keuriseumaseu!', t('santa.again')],
+  () => ['선물은 잘 쓰고 있니?', 'seonmureun jal sseugo itni?', t('santa.again2')],
+  () => ['루돌프랑 산책은 했니?', 'rudolpeurang sanchaegeun haenni?', t('santa.again3')],
+  () => ['착한 일 많이 하면 내년에도 올게!', 'chakan il mani hamyeon naenyeonedo olge!', t('santa.again4')],
+];
 const LOOK = { model: 'santa-suit', skirt: null, head: 'santa-hat', hatPatch: null, face: 'santa-beard', hand: 'santa-gloves', dye: 'silver', skin: 'fair', shoes: 'black', back: null, tee: null };
 
 export function createSantaHunt(game) {
   // ?santa=1: on whatever the date (for looking at it; the server still decides).
   const force = new URLSearchParams(globalThis.location?.search || '').get('santa') === '1';
-  const S = { npc: null, place: null, line: null, shown: false, busy: false, found: loadFound(), panel: null, toldAt: null };
+  const S = { npc: null, place: null, line: null, shown: false, busy: false, found: loadFound(), again: 0, panel: null, toldAt: null };
   const paths = new Map(); // place id → its way (or null: not on this map)
   const pathOf = (pl) => { if (!paths.has(pl.id)) paths.set(pl.id, santaPath(game.roads, pl.road, pl.within)); return paths.get(pl.id); };
   const placeName = (pl) => localName(pl.name, getLanguage());
@@ -91,7 +98,7 @@ export function createSantaHunt(game) {
 
   async function talk() {
     const n = S.npc;
-    if (S.found && !owedUmbrella()) { say(n, game.labels, ['호호호! 메리 크리스마스!', 'hohoho! meri keuriseumaseu!', t('santa.again')]); return; }
+    if (S.found && !owedUmbrella()) { say(n, game.labels, AGAIN[S.again++ % AGAIN.length]()); return; } // (no present again: a greeting, a different one each time)
     if (S.found) { // only the umbrella is left (the bag was full)
       if (giveUmbrella()) { game.sfx?.pop?.(); game.toast('☂️ ' + localName(UMBRELLAS[SANTA_UMBRELLA].name, getLanguage())); }
       return;

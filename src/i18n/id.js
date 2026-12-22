@@ -2103,4 +2103,7 @@ export const ID = {
   "santa.bagFull": "tasmu penuh: Sinterklas menyimpan payungnya. Kosongkan tas lalu ajak bicara lagi.",
   "santa.titleRow": "Gelar “{title}”, selamanya: ketuk label namamu untuk memakainya",
   "title.santa": "Percaya Sinterklas",
+  "santa.again2": "Selamat Natal! Suka hadiahnya?",
+  "santa.again3": "Ho ho! Sudah ajak Rudolph jalan-jalan?",
+  "santa.again4": "Jadi anak baik, tahun depan aku datang lagi!",
 };

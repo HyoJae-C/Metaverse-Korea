@@ -2105,4 +2105,7 @@ export const EN = {
   "santa.bagFull": "your bag is full: Santa is keeping the umbrella. Make room and talk to him again.",
   "santa.titleRow": "The title “{title}”, for good: tap your name tag to wear it",
   "title.santa": "Believes in Santa",
+  "santa.again2": "Merry Christmas! Are you enjoying your present?",
+  "santa.again3": "Ho ho! Have you taken Rudolph for a walk?",
+  "santa.again4": "Be good, and I will come again next year!",
 };
