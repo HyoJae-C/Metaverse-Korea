@@ -4,18 +4,18 @@
 // him the first time and he gives his present, once per account: the
 // server says yes first (santa_find, supabase/211_santa_hunt.sql) and pays
 // the coins once (reward 'santa'); the reindeer leaves 7 days later on the
-// server too. The 📅 window says which alley he is in now.
+// server too. The 📅 window says which street he is in now, with no way-finding to him.
 // Downloaded with import() once the game is up, only while it is on.
 //
 // game: { scene, labels, makeNpc(name, look), randomLook(), placeLabels(o,
-// camera, w, h), groundY(x, z), roads, wallet, inventory, timedWear, bag,
+// camera, w, h), groundY(x, z), roads, fronts() (the shop doors), wallet, inventory, timedWear, bag,
 // setPet(id), titleFresh(), rpc(name) → Promise<{ data, error }>, toast(msg), sfx,
-// panel (the 📅 window), showOnMap(g, icon), closePanel(), refresh() }
+// panel (the 📅 window), refresh() }
 import { t, getLanguage, localName } from '../core/i18n.js';
 import { say } from '../core/npcs.js';
 import { UMBRELLAS } from '../data/umbrellas.js';
 import {
-  santaOn, santaPlace, santaPath, santaAt, SANTA_PLACES, SANTA_END, SPEED,
+  santaOn, santaPlace, santaPath, santaAt, santaWhen, nearestDoor, SANTA_PLACES, SANTA_END, SPEED,
   SANTA_PAY, SANTA_PET, SANTA_UMBRELLA, SANTA_ONCE, loadFound, saveFound, FOUND_KEY,
 } from '../core/santa-hunt.js';
 import '../ui/santa-hunt.css';
@@ -42,13 +42,26 @@ export function createSantaHunt(game) {
   const owedUmbrella = () => { try { return localStorage.getItem(UMB_OWED) === '1'; } catch { return false; } };
   const setOwed = (v) => { try { if (v) localStorage.setItem(UMB_OWED, '1'); else localStorage.removeItem(UMB_OWED); } catch { /* storage blocked */ } };
 
-  // Where he is right now: { place, until, x, z, ry } (null while off).
+  // The shop doors near each place's way, once: [{ id, x, z }].
+  const doors = new Map();
+  const doorsOf = (pl) => {
+    if (!doors.has(pl.id)) {
+      const line = pathOf(pl), near = (x, z) => line.some(([a, b]) => Math.hypot(a - x, b - z) < 260);
+      doors.set(pl.id, (game.fronts?.() || []).filter((i) => !i.outdoor && !i.alt && !i.bare && i.store?.category !== 'home' && !i.store?.workshop?.startsWith?.('escape') && near(i.door.x, i.door.z))
+        .map((i) => ({ id: i.store.id, x: i.door.x, z: i.door.z })));
+    }
+    return doors.get(pl.id);
+  };
+  // Where he is right now: { place, until, x, z, ry, shop (the store id he
+  // is inside, or null) } (null while off).
   function now(ms = Date.now()) {
     if (!santaOn(ms, force)) return null;
     const { place, from, until } = santaPlace(ms);
     const line = pathOf(place);
     if (!line) return null;
-    return { place, until, line, ...santaAt(line, ms, from) };
+    const w = santaWhen(ms, from), at = santaAt(line, from + w.walked, from);
+    const shop = w.inShop ? nearestDoor(doorsOf(place), at.x, at.z)?.id || null : null;
+    return { place, until, line, ...at, shop, stopped: w.inShop };
   }
 
   function build() {
@@ -66,13 +79,35 @@ export function createSantaHunt(game) {
     if (!at) { hide(); return; }
     if (at.place !== S.place) { S.place = at.place; render(); announce(at.place); }
     const d = Math.hypot(p.x - at.x, p.z - at.z);
-    if (d > SHOW_NEAR) { hide(); return; }
+    if (d > SHOW_NEAR || at.shop) { hide(); return; } // (in a shop: drawn only in there, inside())
     if (!S.npc) build();
     const r = S.npc.ch.root;
+    if (r.parent !== game.scene) game.scene.add(r);
+    S.room = null;
     r.position.set(at.x, game.groundY(at.x, at.z) || 0, at.z);
     r.rotation.y = at.ry;
     r.visible = S.shown = true;
-    S.npc.ch.animate(dt, SPEED / 12 * 3);
+    S.npc.ch.animate(dt, at.stopped ? 0 : SPEED / 12 * 3); // (stopped with no shop near: looking round)
+    game.placeLabels(S.npc, camera, w, h);
+  }
+  // Inside a shop: he is there when it is his shop now, a few steps in from
+  // the door, looking round. room: the shop's scene; exit: its way out.
+  function inside(storeId, p, dt, camera, w, h, room, exit) {
+    const at = now();
+    if (at && at.place !== S.place) { S.place = at.place; render(); }
+    if (!at || at.shop !== storeId || !room) { hide(); S.room = null; return; }
+    if (!S.npc) build();
+    const r = S.npc.ch.root;
+    if (S.room !== room) { // (just came in, or I just came in: by the door, a step towards the room)
+      S.room = room;
+      room.add(r);
+      const ex = exit || { x: p.x, z: p.z }, dx = p.x - ex.x, dz = p.z - ex.z, k = Math.hypot(dx, dz) || 1;
+      const x = ex.x + (dx / k) * 1.6 + (-dz / k) * 1.2, z = ex.z + (dz / k) * 1.6 + (dx / k) * 1.2;
+      r.position.set(x, 0, z);
+      r.rotation.y = Math.atan2(p.x - x, p.z - z);
+    }
+    r.visible = S.shown = true;
+    S.npc.ch.animate(dt, 0);
     game.placeLabels(S.npc, camera, w, h);
   }
   function hide() {
@@ -186,7 +221,8 @@ export function createSantaHunt(game) {
     document.body.append(box);
   }
 
-  // The 📅 window's line: where he is now, and 🧭 to see it on the map.
+  // The 📅 window's line: which street he is in now. No 🧭 way there
+  // (Yozi 2026-12-23: finding him is the game, so no guide to Santa).
   function render() {
     const host = game.panel;
     if (!host) return;
@@ -195,32 +231,23 @@ export function createSantaHunt(game) {
     if (!S.panel) {
       S.panel = document.createElement('div');
       S.panel.className = 'daily-errand santa-line';
-      S.panel.append(document.createElement('p'), document.createElement('p'), document.createElement('button'));
-      S.panel.lastElementChild.className = 'primary';
-      S.panel.lastElementChild.type = 'button';
+      S.panel.append(document.createElement('p'), document.createElement('p'));
       const first = host.querySelector('.daily-sub');
       host.insertBefore(S.panel, first || null);
     }
-    const [head, where, go] = S.panel.children;
+    const [head, where] = S.panel.children;
     S.panel.hidden = !at;
     if (!at) return;
     const done = S.found && !owedUmbrella();
     head.textContent = done ? t('santa.found') : t('santa.hunt');
     const mins = Math.max(1, Math.ceil((at.until - Date.now()) / 60e3));
     where.className = 'fine';
-    where.textContent = t('santa.now', { place: placeName(at.place), m: mins });
-    go.textContent = '🧭 ' + t('mission.go');
-    go.onclick = () => {
-      const a = now();
-      if (!a) return;
-      game.closePanel();
-      game.showOnMap({ kind: 'santa', id: 'santa', x: a.x, z: a.z, label: '🎅 ' + t('santa.name') }, '🎅');
-    };
+    where.textContent = t('santa.now', { place: placeName(at.place), m: mins }) + (at.shop ? ' ' + t('santa.inShop') : '');
   }
   setInterval(render, 30e3);
   render();
 
   // (for the tests and ?debug)
-  const state = () => { const a = now(); return a && { place: a.place.id, x: +a.x.toFixed(1), z: +a.z.toFixed(1), shown: S.shown, found: S.found, owed: owedUmbrella() }; };
-  return { update, hide, act, state, render, preview: present, nearest: () => (S.shown ? S.npc : null), places: SANTA_PLACES, end: SANTA_END, foundKey: FOUND_KEY };
+  const state = () => { const a = now(); return a && { place: a.place.id, shop: a.shop, x: +a.x.toFixed(1), z: +a.z.toFixed(1), shown: S.shown, found: S.found, owed: owedUmbrella() }; };
+  return { update, inside, hide, act, state, render, preview: present, nearest: () => (S.shown ? S.npc : null), places: SANTA_PLACES, end: SANTA_END, foundKey: FOUND_KEY };
 }

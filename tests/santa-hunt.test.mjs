@@ -61,3 +61,15 @@ test("his present: a 7-day reindeer, the umbrella, and the coins' fixed op id", 
   assert.ok(sql.includes("timestamptz '2026-12-28 00:00:00+09'"));
   if (UMBRELLAS.xmas) assert.ok(!UMBRELLAS.xmas.price);
 });
+
+test('now and then he pops into the nearest shop, and walks on from there', async () => {
+  const { santaWhen, nearestDoor, WALK_MS, CYCLE_MS, SHOP_NEAR } = await import('../src/core/santa-hunt.js');
+  assert.deepEqual(santaWhen(WALK_MS - 1, 0), { walked: WALK_MS - 1, inShop: false, visit: 0 });
+  const inside = santaWhen(WALK_MS + 1000, 0);
+  assert.ok(inside.inShop && inside.walked === WALK_MS);
+  assert.deepEqual(santaWhen(CYCLE_MS + 500, 0), { walked: WALK_MS + 500, inShop: false, visit: 1 });
+  const doors = [{ id: 'b', x: 5, z: 0 }, { id: 'a', x: -5, z: 0 }, { id: 'c', x: SHOP_NEAR + 1, z: 0 }];
+  assert.equal(nearestDoor(doors, 0, 0).id, 'a'); // (a tie: the lower id, the same for everyone)
+  assert.equal(nearestDoor(doors, 4, 0).id, 'b');
+  assert.equal(nearestDoor([{ id: 'c', x: SHOP_NEAR + 1, z: 0 }], 0, 0), null);
+});

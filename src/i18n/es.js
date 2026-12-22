@@ -2105,4 +2105,5 @@ export const ES = {
   "santa.again2": "¡Feliz Navidad! ¿Te gusta tu regalo?",
   "santa.again3": "¡Jo, jo! ¿Has sacado a pasear a Rudolph?",
   "santa.again4": "¡Pórtate bien y volveré el año que viene!",
+  "santa.inShop": "Acaba de entrar en una tienda.",
 };

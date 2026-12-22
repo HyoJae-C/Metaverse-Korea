@@ -2109,4 +2109,5 @@ export const JA = {
   "santa.again2": "メリークリスマス！プレゼントは使ってる？",
   "santa.again3": "ホッホー！ルドルフと散歩した？",
   "santa.again4": "いい子にしてたら来年も来るよ！",
+  "santa.inShop": "今どこかのお店に入ったそう。",
 };

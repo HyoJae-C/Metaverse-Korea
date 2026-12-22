@@ -2109,4 +2109,5 @@ export const ZH = {
   "santa.again2": "圣诞快乐！礼物用得还好吗？",
   "santa.again3": "呵呵！带鲁道夫散过步了吗？",
   "santa.again4": "乖乖的，明年我还会来！",
+  "santa.inShop": "他刚走进了一家店。",
 };

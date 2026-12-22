@@ -7319,11 +7319,10 @@ import('./game/today-people.js').then(({ createTodayPeople }) => createTodayPeop
 // Find Santa (game/santa-hunt.js), Christmas 2026 until 27 December KST: downloaded only then.
 let santaHunt = null;
 if (Date.now() < Date.UTC(2026, 11, 27, 15) || /[?&]santa=1\b/.test(location.search)) import('./game/santa-hunt.js').then(({ createSantaHunt }) => { santaHunt = createSantaHunt({
-  scene, labels: $('labels'), makeNpc: (name, look) => makeNpc($('labels'), name, look), randomLook, placeLabels, groundY: (x, z) => streetY(x, z), roads: map.roads,
+  scene, labels: $('labels'), makeNpc: (name, look) => makeNpc($('labels'), name, look), randomLook, placeLabels, groundY: (x, z) => streetY(x, z), roads: map.roads, fronts: () => storefronts.items,
   wallet, inventory, timedWear, bag, setPet, titleFresh: () => weeklyTitles.fresh(), sfx, toast: (m) => shop.toast(m, 6000),
   rpc: (fn) => (cloud.client ? cloud.client.rpc(fn) : Promise.resolve({ error: { message: 'offline' } })),
-  panel: $('daily-panel'), closePanel: () => { $('daily-panel').hidden = true; },
-  showOnMap: (g, icon) => { const pos = myPlace(); mapView.show(pos.x, pos.z); mapView.peekAt(g, icon); },
+  panel: $('daily-panel'), // (no 🧭 to Santa: finding him is the game)
   refresh: () => { refreshWallet(); refreshItems(); action = STALE; },
 }); }, (e) => console.warn('santa', e));
 daily.onChange(renderDaily);
@@ -7529,6 +7528,7 @@ function moreActions(p, door) {
   if (interior.dome) { const sb = ballparkCams.scoreAct(); if (sb) out.push(sb); } // Modu Ballpark: 📊 Scoreboard up close
   const im = infoMissionAct(p); if (im) out.push(im);
   for (const pet of (interior.pets?.list || []).filter((q) => Math.hypot(p.x - q.root.position.x, p.z - q.root.position.z) < 1.6 + interior.pets.radius)) { if (myPetHere(pet)) petBond().catch(() => {}); out.push(petEntry(pet, p)); if (pet.adopt && !inventory.has(pet.adopt)) out.push(adoptAct(pet)); }
+  if (!seated && santaHunt?.act(p)) out.push(santaHunt.act(p)); // Santa, popped into this shop
   if (interior.store?.adopt) out.push(...counterAdopts(p).filter((a) => !out.some((o) => o.key === a.key)));
   const seat = nearestSeat(p);
   if (seat) out.push(sitAct(seat));
@@ -7662,6 +7662,8 @@ function updateAction(p, tSec) {
       next = null;
     } else if (inPerson) {
       next = npcAct(inPerson, p);
+    } else if (!seated && santaHunt?.act(p)) {
+      next = santaHunt.act(p); // Santa, popped into this shop
     } else if (interior.train && subway.villainAction(p)) {
       next = subway.villainAction(p); // 🤫 ask the noisy passenger to keep it down
     } else if (interior.subway && !seated && p.x > GATE_X + 0.5 && Math.abs(p.z) > DOOR_Z - 2.6 && interior.subway.doorsOpen(p.z >= 0 ? 0 : 1) && stationStores.length > 1) {
@@ -8506,7 +8508,7 @@ renderer.setAnimationLoop((now) => {
   squareTree?.update(dt, p, mode === 'street', camera, w, h); // the square's tree everyone decorates (and its names)
   if (mode === 'street') for (const o of [...farm.staffNear(), ...seedShop.staffNear()]) placeLabels(o, camera, w, h); // (the farm stand's farmer, the seed shop's keeper)
   if (mode === 'street') for (const o of botanic.staffNear()) placeLabels(o, camera, w, h); // (the greenhouse's gardeners)
-  if (mode === 'street' && !mapUp) santaHunt?.update(dt, p, camera, w, h); else santaHunt?.hide(); // Santa (game/santa-hunt.js)
+  if (mode === 'street' && !mapUp) santaHunt?.update(dt, p, camera, w, h); else if (mode === 'store' && interior) santaHunt?.inside(interior.store.id, p, dt, camera, w, h, interior.scene, interior.exit); else santaHunt?.hide(); // Santa (game/santa-hunt.js), out on his street or in a shop
   if (mode === 'street' && !mapUp) todayPeople?.update(p, dt, camera, w, h); else if (mode === 'store' && interior) todayPeople?.inside(interior.store.id, p, dt, camera, w, h); else todayPeople?.hide(); // today's people (game/today-people.js)
   if (mode === 'street') { loadPalaceShow(p); updateEnclosures(p, dt); palaceShow?.update(dt, p, camera, w, h, placeLabels); jongmyoShow?.update(dt, p, camera, w, h, placeLabels); pungmul?.update(dt, p, camera); updateJongmyo(p, dt); updateBosingak(p, dt, w, h); if (!mapUp) { npcs.update(dt, camera, w, h); hanbokNpcs?.update(dt, camera, w, h); } gyeongnidan.update(p, dt, camera, w, h); naksan.update(p, dt, camera, w, h); neonAlley.update(p, dt, camera, w, h); cityHall.update(p, dt, camera, w, h); northWall.update(p); namsanWalk.update(p); nanji.update(p, dt); oksu.update(p, dt); hyeonchungwon.update(p, dt); bukhan.update(p, dt); mokdong.update(p); gimpo.update(p, dt); potatoMarket.update(p, dt); lanternParade.update(p, dt); templeLanterns.update(p, dt, camera, w, h); templeMonks.update(p, dt); folkYard.tick(dt, p, camera, w, h, placeLabels); if (busking.update(dt, p, camera, w, h, placeLabels) === 'tip') buskTip(); }
   else {
