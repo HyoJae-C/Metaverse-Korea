@@ -5382,6 +5382,8 @@ const arctic = lazyPanel(() => import('./game/arctic.js').then(({ createArctic }
   // Through a door of the room I'm in into the next (the desk's gate → the North Pole → the Igloo Café), as enterHaunted.
   enterInner: (store) => { if (mode !== 'store') return; const front = interior.front; standUp(); if (clerk) { clerk.tag.style.display = 'none'; clerk.bubble?.remove(); clerk.bubble = null; } enterStore({ ...front, store, parkFront: front }); hauntFade(); },
   backToPark: () => backToPark(), career, myName: () => nickname, get seated() { return seated; }, sitDown: (s) => sitDown(s), standUp: () => standUp(), // (the elves' gift wrapping: a part-time shift)
+  items: ITEMS, outfit: (id) => { outfitAction(id); action = STALE; }, owns: (id) => inventory.has(id), wearing: (id) => isWorn(ITEMS[id], myLook), // (the souvenir shop)
+  titleFresh: () => weeklyTitles.fresh(), rpc: (fn) => (cloud.client ? cloud.client.rpc(fn) : Promise.resolve({ error: { message: 'offline' } })), // (the Arctic Circle title, supabase/213)
 })), { tick: () => {}, action: () => null, acts: () => [], hideLabels: () => {}, fishing: false });
 // Mini basketball on Olympic Park's Peace Plaza. (game/basketball.js)
 const basketball = createBasketball({

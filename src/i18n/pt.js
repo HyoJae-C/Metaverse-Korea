@@ -2120,6 +2120,7 @@ export const PT = {
   "santa.bagFull": "sua bolsa está cheia: o Papai Noel guarda o guarda-chuva. Libere espaço e fale com ele de novo.",
   "santa.titleRow": "O título “{title}”, para sempre: toque na sua etiqueta de nome para usar",
   "title.santa": "Acredita no Papai Noel",
+  "title.circle": "Cruzou o Círculo Polar Ártico",
   "santa.again2": "Feliz Natal! Está gostando do presente?",
   "santa.again3": "Ho ho! Já levou o Rudolph para passear?",
   "santa.again4": "Comporte-se e eu volto no ano que vem!",

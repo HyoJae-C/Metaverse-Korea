@@ -371,7 +371,7 @@ export function buildArctic(store, ROOM = ROOM_ARCTIC) {
   b.box(0.6, 1.0, 0.45, L.post.x + 3.4, 0.5, L.post.z + L.post.d / 2 + 0.8, '#f08a1c'); // an orange mailbox
   b.box(0.66, 0.08, 0.5, L.post.x + 3.4, 1.04, L.post.z + L.post.d / 2 + 0.8, '#d86a10');
   block(L.post.x + 3.4, L.post.z + L.post.d / 2 + 0.8, 0.8, 0.7);
-  house(L.shops[0], '#6a4a30', 'SOUVENIRS', '기념품 · 순록 인형 · 털모자', '#1f6b3a');
+  house(L.shops[0], '#6a4a30', 'SOUVENIRS', '기념품 · 엘프 모자 · 털모자 · 목도리', '#1f6b3a');
   house(L.shops[1], '#5a4a3a', 'CHRISTMAS HOUSE', '크리스마스 하우스 · 장식 · 선물', '#7a1f2a');
   // Lamp posts along the ways from the plane to the square and on to the houses.
   for (const [x, z] of [[-4, 24], [-2, 18], [4, -8], [-4, -10], [8, -16], [-8, -16], [14, 10], [-14, 8], [-18, 0], [18, 2], [22, 16]]) {
@@ -588,7 +588,7 @@ export function buildArctic(store, ROOM = ROOM_ARCTIC) {
     arctic: {
       holes: L.holes, lake: L.lake, fire: L.fire, iglooDoor, stallSpot, grandpa, wrapSpot, wrapElf,
       cabin: { x0: cx0, x1: cx1, z0: cz0, z1: cz1, roof }, santaSeat, note: { x: tbx, z: tbz },
-      deer, track: L.track, circleZ: L.circleZ, post: L.post, square: L.square,
+      deer, track: L.track, circleZ: L.circleZ, post: L.post, square: L.square, shops: L.shops,
     },
   };
 }

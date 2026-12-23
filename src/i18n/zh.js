@@ -2131,6 +2131,7 @@ export const ZH = {
   "santa.bagFull": "包满了，雨伞先由圣诞老人保管。腾出空间后再和他说话。",
   "santa.titleRow": "称号「{title}」（永久）：点自己的名牌就能戴上",
   "title.santa": "相信圣诞老人的人",
+  "title.circle": "越过北极圈的人",
   "santa.again2": "圣诞快乐！礼物用得还好吗？",
   "santa.again3": "呵呵！带鲁道夫散过步了吗？",
   "santa.again4": "乖乖的，明年我还会来！",

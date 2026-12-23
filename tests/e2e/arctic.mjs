@@ -184,6 +184,20 @@ await wait(300);
 await shot('15-sleigh');
 await page.evaluate(() => __mk.act()); // stand up
 
+// The souvenir shop: Rovaniemi-only things to wear, for good.
+await page.evaluate(() => { const o = __mk.arctic._test.layout().shops[0]; __mk.place(o.x, o.z + o.d / 2 + 1.6); });
+await wait(500);
+await pick('Souvenir');
+await page.waitForSelector('.arc-card.buy');
+const cs = await page.evaluate(() => __mk.coins());
+await page.evaluate(() => document.querySelector('.arc-card.buy button').click());
+await wait(600);
+await page.evaluate(() => document.querySelector('.spend-ask-btns .primary')?.click());
+await wait(600);
+assert(cs - (await page.evaluate(() => __mk.coins())) === 30000, 'the elf hat cost ₩30,000');
+await shot('16-souvenirs');
+await page.evaluate(() => document.querySelector('.arc-panel .x')?.click());
+
 // Home: by the plane's stairs; the bucket comes home with you (for a fish tank, or to sell next time).
 await page.evaluate(() => __mk.arctic._test.landed(__mk.arctic._test.kind('fi-perch')));
 await page.evaluate(() => document.querySelector('.arc-panel .x')?.click());

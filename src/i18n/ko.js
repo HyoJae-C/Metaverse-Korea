@@ -2131,6 +2131,7 @@ export const KO = {
   "santa.bagFull": "가방이 꽉 차서 우산은 산타가 맡아 둬요. 가방을 비우고 다시 말을 걸어 주세요.",
   "santa.titleRow": "칭호 「{title}」 영구: 내 이름표를 눌러 달 수 있어요",
   "title.santa": "산타를 믿는 사람",
+  "title.circle": "북극권을 넘은 사람",
   "santa.again2": "메리 크리스마스! 선물은 잘 쓰고 있니?",
   "santa.again3": "호호! 루돌프랑 산책은 했니?",
   "santa.again4": "착한 일 많이 하면 내년에도 올게!",

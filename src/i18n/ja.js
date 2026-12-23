@@ -2131,6 +2131,7 @@ export const JA = {
   "santa.bagFull": "バッグがいっぱいなので傘はサンタが預かります。空けてからもう一度話しかけてね。",
   "santa.titleRow": "称号「{title}」（ずっと）：自分の名札をタップして付けられます",
   "title.santa": "サンタを信じる人",
+  "title.circle": "北極圏を越えた人",
   "santa.again2": "メリークリスマス！プレゼントは使ってる？",
   "santa.again3": "ホッホー！ルドルフと散歩した？",
   "santa.again4": "いい子にしてたら来年も来るよ！",

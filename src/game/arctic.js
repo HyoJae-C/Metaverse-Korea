@@ -48,6 +48,14 @@ export const ARCTIC_TEXT = {
   back: N('Fly back to Gimpo', '김포로 돌아가기', '金浦へ帰る', '飞回金浦'),
   backKept: N('🪣 Your Lapland bucket comes home with you ({n}): put them in a fish tank, or sell them next time in Rovaniemi.', '🪣 라플란드 양동이({n}마리)는 그대로 가져가요. 집 어항에 넣거나 다음에 로바니에미에서 팔아요.', '🪣 ラップランドのバケツ（{n}匹）は持ち帰ります。水槽に入れるか、次にロヴァニエミで売ってね。', '🪣 拉普兰桶（{n}条）随你回家：放进鱼缸，或下次在罗瓦涅米卖掉。'),
   rest: N('🔥 Resting by the fire. The logs crackle, and the aurora dances over the trees.', '🔥 모닥불 앞에서 쉬는 중. 장작이 타닥타닥, 숲 위로 오로라가 춤춰요.', '🔥 焚き火の前でひと休み。薪がパチパチ、森の上でオーロラが踊る。', '🔥 在篝火边休息。木柴噼啪作响，极光在树林上空舞动。'),
+  souvenirs: N('Souvenir shop', '기념품 가게', 'おみやげ屋', '纪念品店'),
+  souvenirHow: N('Only sold here in Rovaniemi, and yours for good. An elf hat like the staff wear, and Lapland knits for the cold.', '여기 로바니에미에서만 팔아요. 한 번 사면 계속 내 것. 직원 엘프들이 쓰는 모자와 추위에 딱인 라플란드 뜨개 소품.', 'ロヴァニエミだけで販売、ずっと使えます。スタッフのエルフと同じ帽子と、寒さにぴったりのラップランドのニット。', '只在罗瓦涅米出售，买了永久拥有。和精灵店员一样的帽子，还有御寒的拉普兰针织品。'),
+  buyIt: N('Buy and wear', '사서 쓰기', '買って着ける', '购买并佩戴'),
+  wearIt: N('Wear', '쓰기', '着ける', '佩戴'),
+  takeOff: N('Take off', '벗기', '外す', '摘下'),
+  owned: N('Yours', '가지고 있음', '所持', '已拥有'),
+  wearing: N('Wearing', '착용 중', '着用中', '佩戴中'),
+  titleGot: N('❄️ New title for good: “Crossed the Arctic Circle”. Tap your name tag to wear it.', '❄️ 칭호 「북극권을 넘은 사람」을 받았어요 (영구). 내 이름표를 눌러 달 수 있어요.', '❄️ 称号「北極圏を越えた人」（ずっと）。名札をタップして付けられます。', '❄️ 获得永久称号「越过北极圈的人」。点自己的名牌即可佩戴。'),
   sleigh: N('Reindeer sleigh ride (free)', '순록 썰매 타기 (무료)', 'トナカイのそり（無料）', '乘驯鹿雪橇（免费）'),
   sleighWait: N('🛷 The sleigh is on its way round. Wait here!', '🛷 썰매가 한 바퀴 돌아오는 중이에요. 여기서 기다려요!', '🛷 そりが回ってきます。ここで待ってね！', '🛷 雪橇正绕回来，在这里等一下！'),
   sleighOn: N('🛷 Off you go! Once round the track. (Stand up to get off.)', '🛷 출발! 트랙을 한 바퀴 돌아요. (일어나면 내려요)', '🛷 出発！トラックを一周。（立つと降ります）', '🛷 出发！绕跑道一圈。（站起来就下车）'),
@@ -200,6 +208,9 @@ const STYLE = `
 .arc-grid { display: grid; gap: 8px; }
 .arc-card { display: grid; grid-template-columns: 68px 1fr; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 14px; background: #fff; border: 2px solid #b9d6ee; }
 .arc-card .e { text-align: center; line-height: 0; }
+.arc-card.buy { grid-template-columns: 52px 1fr auto; }
+.arc-card.buy .e { font-size: 38px; line-height: 1; }
+.arc-card.buy .row { margin: 0; }
 .arc-card.no .e { filter: grayscale(1) brightness(.2); opacity: .5; }
 .arc-card b { display: block; }
 .arc-order { text-align: center; margin: 10px 0; }
@@ -738,11 +749,20 @@ export function createArctic(game) {
     document.body.append(box);
     S.panel = box;
   }
+  // The title 「북극권을 넘은 사람」, for good: the server checks the ticket (supabase/213).
+  async function askTitle() {
+    try { if (S.asking || !game.rpc || localStorage.getItem('mk.arctictitle')) return; } catch { return; }
+    S.asking = true;
+    const { data } = await Promise.race([game.rpc('arctic_cross'), new Promise((r) => setTimeout(() => r({}), 8000))]).catch(() => ({}));
+    S.asking = false;
+    if (data === 'ok' || data === 'again') { try { localStorage.setItem('mk.arctictitle', '1'); } catch { /* storage blocked */ } game.titleFresh?.(); setTimeout(() => toast(L(ARCTIC_TEXT.titleGot), 7000), 1500); }
+  }
   function tickCircle(p, A) {
     const side = Math.sign(p.z - A.circleZ);
     if (S.side && side && side !== S.side && Math.abs(p.x) < 44 && !game.seated) {
       if (!crossedOn()) { try { localStorage.setItem(CIRCLE_KEY, String(Date.now())); } catch { /* storage blocked */ } game.sfx?.pop?.(); showCertificate(); }
       else toast(L(ARCTIC_TEXT.crossAgain), 2500);
+      askTitle(); // (each crossing until the server has said yes: offline, or the ticket not in its ledger yet)
     }
     if (side) S.side = side;
   }
@@ -805,6 +825,22 @@ export function createArctic(game) {
     redraw();
   }
 
+  // ---- the souvenir shop: Rovaniemi-only things to wear, for good (data/wearables.js only: 'rovaniemi') ----
+  const SOUVENIRS = ['acc-elf-hat', 'acc-beanie-lapland', 'acc-scarf-lapland'];
+  function showSouvenirs() {
+    const list = el('div', 'arc-grid');
+    for (const id of SOUVENIRS) {
+      const it = game.items?.[id];
+      if (!it) continue;
+      const own = game.owns?.(id), on = own && game.wearing?.(id);
+      const c = el('div', 'arc-card buy'), txt = el('div');
+      txt.append(el('b', null, localName(it.name, getLanguage())), el('small', null, own ? (on ? '✓ ' + L(ARCTIC_TEXT.wearing) : L(ARCTIC_TEXT.owned)) : `🪙 ${won(it.price)}`));
+      c.append(el('div', 'e', it.emoji), txt, row(btn(own ? (on ? L(ARCTIC_TEXT.takeOff) : L(ARCTIC_TEXT.wearIt)) : L(ARCTIC_TEXT.buyIt), () => { game.outfit?.(id); showSouvenirs(); }, own)));
+      list.append(c);
+    }
+    panel('🎁 ' + L(ARCTIC_TEXT.souvenirs), el('p', null, L(ARCTIC_TEXT.souvenirHow)), list);
+  }
+
   // ---- the buttons ----
   function list(p) {
     const room = game.interior;
@@ -834,6 +870,8 @@ export function createArctic(game) {
     const T = A.track, sx = T.x - T.rx - 1.5, sz = T.z - T.rz - 1;
     if (!game.seated && Math.hypot(p.x - sx, p.z - (sz + 1.4)) < 2.6) out.push({ key: 'arctic-sleigh', label: '🛷 ' + L(ARCTIC_TEXT.sleigh), run: () => rideSleigh(p) });
     if (Math.abs(p.z - A.circleZ) < 2.2 && Math.abs(p.x) < 3.5 && crossedOn()) out.push({ key: 'arctic-cert', label: '📜 ' + L(ARCTIC_TEXT.cert), run: showCertificate });
+    const sh = A.shops[0];
+    if (Math.hypot(p.x - sh.x, p.z - (sh.z + sh.d / 2 + 1.6)) < 2.2) out.push({ key: 'arctic-souvenir', label: '🎁 ' + L(ARCTIC_TEXT.souvenirs), run: showSouvenirs });
     const po = A.post;
     if (Math.hypot(p.x - (po.x + 3.4), p.z - (po.z + po.d / 2 + 1.8)) < 2.2) out.push({ key: 'arctic-post', label: '📮 ' + L(ARCTIC_TEXT.postTitle), run: showPostcard });
     if (Math.hypot(p.x - A.lake.x, p.z - (A.lake.z + A.lake.r + 1.4)) < 2.4) out.push({ key: 'arctic-book', label: '🧊 ' + L(ARCTIC_TEXT.book), run: showBook });
