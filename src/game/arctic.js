@@ -51,6 +51,8 @@ export const ARCTIC_TEXT = {
   welcome: N('❄️ Welcome to Santa Claus Village, Rovaniemi, Finland! Fish through the ice, rest by the campfire under the aurora, warm up in the Igloo Café and visit Santa\'s house. Open until 31 December.', '❄️ 핀란드 로바니에미 산타 마을에 온 걸 환영해요! 얼음낚시도 하고, 오로라 아래 모닥불에서 쉬고, 이글루 카페에서 몸을 녹이고, 산타의 집에도 가 보세요. 12월 31일까지 열려요.', '❄️ フィンランド・ロヴァニエミのサンタクロース村へようこそ！氷上釣り、オーロラの下の焚き火でひと休み、イグルーカフェ、サンタの家へも。12月31日まで。', '❄️ 欢迎来到芬兰罗瓦涅米圣诞老人村！冰钓、在极光下的篝火边休息、到冰屋咖啡馆暖身，再去圣诞老人的家看看。开放至12月31日。'),
   finStamp: N('Get your Finnish stamp', '핀란드 입국 도장 받기', 'フィンランドの入国スタンプをもらう', '盖芬兰入境章'),
   finFirst: N('🛂 First, passport control: the elf at the desk stamps you into Finland.', '🛂 먼저 입국심사! 데스크의 엘프에게 도장을 받으면 문이 열려요.', '🛂 まずは入国審査！カウンターのエルフにスタンプをもらうとゲートが開きます。', '🛂 先办入境！找柜台的精灵盖章，门就会打开。'),
+  finCheck: N('Passport control', '입국심사 받기', '入国審査を受ける', '接受入境审查'),
+  finSecond: N('🛂 First, passport control. Your Finnish stamp from last time is still good.', '🛂 먼저 입국심사! 도장은 지난번에 받은 걸로 충분해요.', '🛂 まずは入国審査！スタンプは前回のもので大丈夫です。', '🛂 先办入境！上次盖的章仍然有效。'),
   finHello: N('Tervetuloa! Here for Santa? Good answer.', '떼르베뚤로아! 산타 보러 왔죠? 좋은 대답이에요.', 'テルヴェトゥロア！サンタに会いに？いい答えです。', 'Tervetuloa！来看圣诞老人的吧？答得好。'),
   finGo: N('Welcome to Finland! The village is through the front door.', '핀란드에 온 걸 환영해요! 앞문으로 나가면 산타 마을이에요.', 'フィンランドへようこそ！正面のドアを出るとサンタ村です。', '欢迎来到芬兰！走出正门就是圣诞老人村。'),
   borderElf: N('Border elf', '입국 심사 엘프', '入国審査のエルフ', '边检精灵'),
@@ -558,7 +560,7 @@ export function createArctic(game) {
       if (back) { setTicket(false); border.arrive(); if (bucket.size) toast(fmt(L(ARCTIC_TEXT.backKept), { n: bucket.size }), 7000); return; }
       if (game.camera) Object.assign(game.camera, { yaw: 0.35, pitch: 0.24, dist: 6.5 }); // the border desk ahead, the village through the door
       S.finDue = !S.again; // (the Finnish stamp at the border desk: the doors stay shut until then)
-      if (S.finDue) toast(L(ARCTIC_TEXT.finFirst), 8000); else welcome();
+      if (S.finDue) toast(L(border.stamped('fin') ? ARCTIC_TEXT.finSecond : ARCTIC_TEXT.finFirst), 8000); else welcome();
     } });
 
 
@@ -886,10 +888,11 @@ export function createArctic(game) {
   // The Finnish entry stamp, by the elf at the airport's border desk.
   function finStamp() {
     S.finDue = false;
+    const fresh = !border.stamped('fin');
     border.stamp('fin');
     const o = (S.npcs || []).find((q) => q.border);
     if (o) showBubble(o.n, game.labels, L(ARCTIC_TEXT.finHello), 5000, 'chat npc-say');
-    border.showPassport(true, L(ARCTIC_TEXT.finGo));
+    border.showPassport(fresh, L(ARCTIC_TEXT.finGo));
     game.sfx?.doorOpen?.();
     welcome();
     game.refresh?.();
@@ -939,7 +942,7 @@ export function createArctic(game) {
     if (!A) return out;
     if (ice.open) return out;
     const port = A.airport;
-    if (S.finDue && Math.hypot(p.x - port.desk.x, p.z - port.desk.z) < 2) out.push({ key: 'arctic-finstamp', label: '🛂 ' + L(ARCTIC_TEXT.finStamp), run: finStamp });
+    if (S.finDue && Math.hypot(p.x - port.desk.x, p.z - port.desk.z) < 2) out.push({ key: 'arctic-finstamp', label: '🛂 ' + L(border.stamped('fin') ? ARCTIC_TEXT.finCheck : ARCTIC_TEXT.finStamp), run: finStamp });
     if (!S.finDue && [room.exit, port.gate].some((q) => Math.hypot(p.x - q.x, p.z - q.z) < 2)) out.push({ key: 'arctic-back', label: '✈️ ' + L(ARCTIC_TEXT.back), run: flyBack });
     const h = nearHole(p);
     if (h) out.push({ key: 'arctic-fish', label: '🎣 ' + L(ARCTIC_TEXT.fish), run: () => startFishing(h, p) });
