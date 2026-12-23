@@ -370,10 +370,10 @@ export const ITEMS = {
     pet: { kind: 'dog', rudolph: true, name: '루돌프', rom: 'Rudolph', color: '#9b6a45', accent: '#f1e2cb', scale: 1 },
     name: { en: 'Reindeer · Rudolph', ko: '아기 순록 · 루돌프', ja: 'トナカイ · ルドルフ', zh: '驯鹿 · 鲁道夫', es: 'Reno · Rudolph', fr: 'Renne · Rudolph', pt: 'Rena · Rudolph', vi: 'Tuần lộc · Rudolph', id: 'Rusa kutub · Rudolph', th: 'กวางเรนเดียร์ · รูดอล์ฟ', ar: 'رنة · رودولف' },
     desc: {
-      en: "Santa's present: walk it for 7 days, then it goes home to the North Pole. Pets sometimes poop: clean it up quickly or you get a fine.",
-      ko: '산타의 선물이에요. 7일 동안 함께 다니고, 그다음엔 북극으로 돌아가요. 가끔 똥을 싸니 바로 치워 주세요.',
-      ja: 'サンタからのプレゼント。7日間一緒に歩けて、そのあと北極へ帰ります。たまにフンをするので、すぐ片付けてね。',
-      zh: '圣诞老人的礼物：可以一起散步7天，之后它会回北极。偶尔会便便，要马上清理。',
+      en: "Santa's present: walk it for 7 days, then it goes home to Rovaniemi. Pets sometimes poop: clean it up quickly or you get a fine.",
+      ko: '산타의 선물이에요. 7일 동안 함께 다니고, 그다음엔 로바니에미로 돌아가요. 가끔 똥을 싸니 바로 치워 주세요.',
+      ja: 'サンタからのプレゼント。7日間一緒に歩けて、そのあとロヴァニエミへ帰ります。たまにフンをするので、すぐ片付けてね。',
+      zh: '圣诞老人的礼物：可以一起散步7天，之后它会回罗瓦涅米。偶尔会便便，要马上清理。',
     },
   },
 };

@@ -4,7 +4,7 @@
 // half minute of the clock: whoever boards for the same one takes off and lands
 // together, with nothing sent over the net. Order: waiting at the gate → the
 // take-off (game/arctic.js fly) → above the clouds (a drink, the aurora) → the
-// landing. "Skip" goes straight there.
+// landing.
 import { L, fmt } from '../ui/pocha-ui.js';
 import { showBubble } from '../core/players.js';
 import { pickSeat, FILLED } from '../core/arctic-cabin.js';
@@ -23,7 +23,7 @@ export const FLIGHT_TEXT = {
   enjoy: N('Here you are. Enjoy!', '여기 있어요. 맛있게 드세요!', 'どうぞ。ごゆっくり！', '给您，请慢用！'),
   full: N('Your hands are full! I will leave it on your tray.', '손에 든 게 있네요! 테이블에 놓아 드릴게요.', 'お手がふさがっていますね。テーブルに置いておきます。', '您手里拿着东西呢！我放在小桌板上。'),
   crew: N('Cabin crew', '승무원', '客室乗務員', '乘务员'),
-  skip: N('Arrive now', '바로 도착', 'すぐ到着', '直接到达'),
+  stay: N('In the air! Please stay aboard, we land soon.', '지금은 하늘 위예요! 곧 도착하니 조금만 기다려 주세요.', '今は空の上です！まもなく到着します。', '现在在空中！马上就到，请稍等。'),
   off: N('Get off', '내리기', '降りる', '下飞机'),
   room: N('MODU AIR cabin', '모두에어 기내', 'MODU AIR 機内', 'MODU AIR 机舱'),
 };
@@ -51,11 +51,9 @@ export function phaseAt(now, dep) {
 // A slim strip low on the screen: you and the window stay in view.
 const STYLE = `
 .fly-hud { position: fixed; left: 50%; bottom: calc(142px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 6; width: max-content; max-width: min(94vw, 620px); padding: 6px 8px 6px 14px; border-radius: 14px; background: rgba(13,26,48,.82); color: #fff; font-weight: 700; font-size: 14px; }
-.fly-hud .top { display: flex; gap: 10px; align-items: center; justify-content: space-between; }
 .fly-hud .dr { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
 .fly-hud .dr:not(:empty) { margin-top: 6px; }
 .fly-hud button { flex: none; font: inherit; font-weight: 800; font-size: 13px; padding: 6px 11px; border: 0; border-radius: 999px; background: #ffd84a; color: #12304f; cursor: pointer; touch-action: manipulation; }
-.fly-hud .top button { background: rgba(255,255,255,.2); color: #fff; }
 `;
 
 // game: { el, toast, sfx, labels, makeNpc, placeLabels, flying(), fly(back, mid, done,
@@ -74,10 +72,8 @@ export function createFlight(game) {
 
   function hud() {
     if (F.hud) return F.hud;
-    const box = el('div', 'fly-hud'), msg = el('div'), extra = el('div', 'dr'), skip = el('button', null, '⏩ ' + L(FLIGHT_TEXT.skip));
-    skip.onclick = () => land();
-    const top = el('div', 'top'); top.append(msg, skip);
-    box.append(top, extra);
+    const box = el('div', 'fly-hud'), msg = el('div'), extra = el('div', 'dr');
+    box.append(msg, extra);
     document.body.append(box);
     return (F.hud = { box, msg, extra });
   }
@@ -99,10 +95,14 @@ export function createFlight(game) {
     F.hud?.box.remove(); F.hud = null;
     game.fly(back, () => { leave(); if (back) game.offPlane(); else game.swap(game.village); }, () => game.arrived(back), { from: 0.64, to: 1, ms: LANDING });
   }
-  // The room's Exit button: off again while still at Gimpo's gate, else straight there.
+  // The room's Exit button: off again while still at the gate; in the air you stay aboard
+  // (no skipping ahead: friends land together, Yozi 12-23).
   function exit() {
     if (!F || F.landing) return;
-    if (!F.back && phaseAt(Date.now(), F.dep).phase === 'gate') { leave(); game.offPlane(); } else land();
+    if (phaseAt(Date.now(), F.dep).phase !== 'gate') { game.toast(L(FLIGHT_TEXT.stay), 4000); return; }
+    const { back } = F;
+    leave();
+    if (back) game.swap(game.village); else game.offPlane();
   }
 
   // Seated, seen from the aisle with the window behind you.

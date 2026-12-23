@@ -231,8 +231,10 @@ export function xmasHouse(b, H, bulbs) {
 // Santa's office. `rb` holds what hides while you are inside (the roof, the
 // tower, the porch and the front); `b` the two side wings, which stay.
 // The cabin's own three log walls and its room are arctic-site.js's.
-export function officeHouse(b, rb, C, bulbs) {
-  const f = frame(rb, C.x, C.z), g = frame(b, C.x, C.z), { w, d, h } = C, z1 = d / 2, rects = [];
+export function officeHouse(b, C, bulbs) {
+  const f = frame(b, C.x, C.z), g = f, { w, d, h } = C, z1 = d / 2, rects = [];
+  cabinBody(f, w, d, h, [WOOD.log, WOOD.log2]);
+  door(f, 0, z1 + 0.14, '#c8102e', true); // (inside is its own room: core/arctic-rooms.js)
   gableWall(f, { x: -w / 2, span: d, len: 0.3, h, color: WOOD.core, turn: true }); gableWall(f, { x: w / 2, span: d, len: 0.3, h, color: WOOD.core, turn: true });
   gableRoof(f, { span: d, len: w + 0.9, h, turn: true });
   for (const x of [-4.1, 4.1]) pane(f, x, 1.8, z1 + 0.16, 1.7, 1.25);
@@ -258,7 +260,7 @@ export function officeHouse(b, rb, C, bulbs) {
   for (let i = 0; i < 18; i++) f.box(0.5, 0.26, 0.06, -half + 0.35 + (i % 6) * 0.7, 5.25 + Math.floor(i / 6) * 0.42, tz + half + 0.09, WOOD.stone2);
   for (const s of [-1, 1]) for (const k of [-1, 1]) f.add(new THREE.CylinderGeometry(0.2, 0.2, y1 - 6.4, 9), WOOD.log, s * half, (6.4 + y1) / 2, tz + k * half);
   for (let i = 0; i < 4; i++) { // lit windows on all four sides
-    const q = frame(rb, C.x, C.z + tz, i * Math.PI / 2);
+    const q = frame(b, C.x, C.z + tz, i * Math.PI / 2);
     q.box(S + 0.2, 0.18, 0.2, 0, 6.5, half, WOOD.trim);
     for (const x of [-1.25, 0, 1.25]) { q.box(1.08, 1.5, 0.08, x, 7.42, half, WOOD.trim); q.box(0.9, 1.3, 0.06, x, 7.42, half + 0.04, WOOD.glow, { basic: true }); q.box(0.05, 1.3, 0.04, x, 7.42, half + 0.09, WOOD.dark); q.box(0.9, 0.05, 0.04, x, 7.5, half + 0.09, WOOD.dark); }
     bulbs.mini.push(...eave(q, -half - 0.8, half + 0.8, 8.42, half + 0.85));
@@ -277,4 +279,4 @@ export function officeHouse(b, rb, C, bulbs) {
   return { sign: { w: 4.1, x: C.x, y: 2.5, z: C.z + z1 + 2.42 }, rects };
 }
 
-export { frame, logWall, gableWall, gableRoof, porch, pane, rake, WOOD }; // (the airport: core/arctic-airport.js)
+export { frame, logWall, gableWall, gableRoof, porch, pane, rake, wreathOn, WOOD }; // (the airport and the rooms: core/arctic-airport.js, arctic-rooms.js)

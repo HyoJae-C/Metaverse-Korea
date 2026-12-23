@@ -30,6 +30,22 @@ export class FishingUI {
     this.state = 'idle';
   }
 
+  // What another water does differently (game/arctic-fishing.js): its words,
+  // its kinds, what bites, a line under the catch.
+  _say(key, vars) { return t(key, vars); }
+  get kinds() { return FISH.length; }
+  _rollAuto() { return rollAutoCatch(); }
+  _share(f) { return chanceAt(f, this.park?.() || null); }
+  _about() { return null; }
+  _roll(lucky, park, bait) {
+    // Until this park's legend is in the book, every bite here counts toward its pity.
+    const legend = parkLegend(park), chasing = !!(legend && this.pity && !this.dex?.count(legend.id));
+    const fish = rollCatch(Math.random, lucky, park, chasing ? this.pity.count(park) : 0, bait);
+    if (chasing) this.pity.bump(park);
+    else if (legend) this.pity?.clear(park);
+    return fish;
+  }
+
   get open() { return !this.root.hidden; }
   get rodInUse() { return rodSkin(this.rod?.()); }
   get hold() { return this.rodInUse.hold || 0; }
@@ -59,8 +75,8 @@ export class FishingUI {
     const x = el('button', 'sheet-x', '✕');
     x.setAttribute('aria-label', t('order.close'));
     x.onclick = () => this.close();
-    this.root.replaceChildren(x, el('h3', null, '🎣 ' + t('fish.title')));
-    this.root.append(el('p', 'fish-bag', t('fish.bag', { n: this.bag.size, max: BAG_MAX, coins: this.bag.value })));
+    this.root.replaceChildren(x, el('h3', null, '🎣 ' + this._say('fish.title')));
+    this.root.append(el('p', 'fish-bag', this._say('fish.bag', { n: this.bag.size, max: BAG_MAX, coins: this.bag.value })));
     if (extra) this.root.append(extra);
   }
 
@@ -75,7 +91,7 @@ export class FishingUI {
     this._frame(note ? el('p', 'order-hint', note) : null);
     this.root.append(el('p', 'fish-rod-line', '🎣 ' + localName(this.rodInUse.name) + ' · ' + holdText(this.hold)));
     const b = this.bait?.bait;
-    if (this.bait) this.root.append(el('p', 'fish-rod-line fish-bait-line', b ? t('bait.on', { name: this.bait.name(b), n: this.bait.left, p: b.rare }) : t('bait.plain')));
+    if (this.bait) this.root.append(el('p', 'fish-rod-line fish-bait-line', b ? t('bait.on', { name: this.bait.name(b), n: this.bait.left, p: b.rare }) : this._say('bait.plain')));
     const boost = this.lucky?.();
     if (boost === DOUBLE_BOOST) this.root.append(el('p', 'fish-lucky fish-double', '✨ ' + t('fish.double', { n: DOUBLE_BOOST })));
     else if (boost) this.root.append(el('p', 'fish-lucky', '🍀 ' + text('행운 포인트! 지금 여기서는 귀한 물고기가 더 잘 물어요.', 'Lucky spot! Rarer fish bite more often here right now.')));
@@ -95,11 +111,11 @@ export class FishingUI {
       actions.append(b);
     }
     if (this.dex) {
-      const book = el('button', 'chip', `📖 ${t('fish.book')} · ${this.dex.kinds}/${FISH.length} · 🐟 ${this.dex.total}`);
+      const book = el('button', 'chip', `📖 ${this._say('fish.book')} · ${this.dex.kinds}/${this.kinds} · 🐟 ${this.dex.total}`);
       book.onclick = () => this.renderBook();
       actions.append(book);
     }
-    if (this.bag.full) this.root.append(el('p', 'order-hint', t('fish.full')));
+    if (this.bag.full) this.root.append(el('p', 'order-hint', this._say('fish.full')));
     const odds = el('button', 'chip fish-odds-btn', '📊 ' + t('fish.guide'));
     odds.onclick = () => this.renderOdds();
     actions.append(odds);
@@ -179,13 +195,9 @@ export class FishingUI {
   bite(water, btn) {
     this.state = 'bite';
     const lucky = this.lucky?.() || false, park = this.park?.() || null; // (the spot's boost)
-    // Until this park's legend is in the book, every bite here counts toward its pity.
-    const legend = parkLegend(park), chasing = !!(legend && this.pity && !this.dex?.count(legend.id));
     const bait = this.bait?.use() || null; // (one bait a bite, hooked or not)
     if (bait && !this.bait.bait) this.onRod?.(true); // (the last one: the lure on the rod goes back to plain)
-    this.fish = rollCatch(Math.random, lucky, park, chasing ? this.pity.count(park) : 0, bait);
-    if (chasing) this.pity.bump(park);
-    else if (legend) this.pity?.clear(park);
+    this.fish = this._roll(lucky, park, bait);
     this.stats?.add('bite', this.fish);
     if (lucky) this.stats?.add('lucky');
     if (lucky === DOUBLE_BOOST) this.stats?.add('double');
@@ -284,14 +296,14 @@ export class FishingUI {
       waited += dt;
       if (waited >= AUTO_SECONDS) {
         waited = 0;
-        const f = rollAutoCatch();
-        if (!this.bag.add(f.id)) { this.onPhase?.('retrieve'); this.renderIdle(t('fish.full')); return; }
+        const f = this._rollAuto();
+        if (!this.bag.add(f.id)) { this.onPhase?.('retrieve'); this.renderIdle(this._say('fish.full')); return; }
         got++;
         this.stats?.add('auto', f);
         const isNew = this.dex ? this.dex.add(f.id) : false;
         this.onPhase?.('land', f);
         if (isNew) stampPop(f, this.dex, { onSlam: this.onStamp });
-        this.root.querySelector('.fish-bag').textContent = t('fish.bag', { n: this.bag.size, max: BAG_MAX, coins: this.bag.value });
+        this.root.querySelector('.fish-bag').textContent = this._say('fish.bag', { n: this.bag.size, max: BAG_MAX, coins: this.bag.value });
         water.querySelector('p').textContent = t('fish.caught', { name: fishName(f) });
         this.onCatch?.(f, isNew);
         clearTimeout(this.timer);
@@ -335,22 +347,24 @@ export class FishingUI {
     const card = el('div', 'fish-card' + (f.rarity >= 2 ? ' tier-' + f.rarity : '') + (f.rarity >= 3 ? ' rare' : ''));
     if (f.rarity >= 5) for (const k of [1, 2, 3]) card.append(el('i', 'fish-spark s' + k, k === 3 ? '⭐' : '✨'));
     card.append(el('span', 'fish-card-stars', '★'.repeat(f.rarity) + ' ' + localName(TIER_NAMES[f.rarity])));
-    if (isNew) card.append(el('span', 'fish-new', t('fish.bookNew', { k: this.dex.kinds, all: FISH.length })));
+    if (isNew) card.append(el('span', 'fish-new', this._say('fish.bookNew', { k: this.dex.kinds, all: this.kinds })));
     if (isNew) stampPop(f, this.dex, { onSlam: this.onStamp, onBook: () => this.open && this.renderBook() });
     card.append(
       fishStampIcon(f, 'fish-big'),
       el('strong', null, f.ko),
       el('small', 'order-rom', f.rom),
-      el('small', null, `${localName(f.name, getLanguage())} · ${pct(chanceAt(f, this.park?.() || null))} · 🪙 ${f.price}`),
+      el('small', null, `${localName(f.name, getLanguage())} · ${pct(this._share(f))} · 🪙 ${f.price}`),
     );
-    this.root.append(card, el('p', 'order-hint', kept ? t('fish.caught', { name: fishName(f) }) : t('fish.full')));
+    const about = this._about(f);
+    if (about) card.append(about);
+    this.root.append(card, el('p', 'order-hint', kept ? t('fish.caught', { name: fishName(f) }) : this._say('fish.full')));
     const again = el('button', 'primary', '🎣 ' + t('fish.again'));
     again.onclick = () => this.cast();
     again.disabled = this.bag.full;
     const actions = el('div', 'order-actions');
     actions.append(again);
     if (this.dex) {
-      const book = el('button', 'chip', `📖 ${t('fish.book')} · ${this.dex.kinds}/${FISH.length}`);
+      const book = el('button', 'chip', `📖 ${this._say('fish.book')} · ${this.dex.kinds}/${this.kinds}`);
       book.onclick = () => this.renderBook();
       actions.append(book);
     }

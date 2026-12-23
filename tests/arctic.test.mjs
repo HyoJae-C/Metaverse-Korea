@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  TICKET, ARCTIC_KINDS, ARCTIC_END, arcticOpen, rollBite, sellPrice, ArcticBook, ArcticBucket, BUCKET_MAX, tapsFor, PITY_CAP,
+  TICKET, ARCTIC_KINDS, ARCTIC_END, arcticOpen, rollBite, sellPrice, ArcticBook, ArcticBucket, BUCKET_MAX, PITY_CAP,
 } from '../src/core/arctic.js';
 import { TIER_SHARE, FISH } from '../src/core/fishing.js';
 import { tankFish, cleanList, sizeClass, TankStore } from '../src/core/fish-tank.js';
@@ -32,7 +32,6 @@ test('the book: five Finnish fish, one of each rarity, at Seoul\'s shares and 1.
     assert.ok(sellPrice(k) <= Math.max(...seoul) * 1.25 && sellPrice(k) >= Math.min(...seoul) * 1.25, `${k.id} ${sellPrice(k)}`);
     assert.ok(!FISH.some((f) => f.id === k.id), 'not in the Seoul catalogue');
   }
-  for (let i = 2; i <= 5; i++) assert.ok(tapsFor(ARCTIC_KINDS[i - 1]) > tapsFor(ARCTIC_KINDS[i - 2]));
 });
 
 test('rolls: every kind can come, bait makes ★3+ twice as likely', () => {

@@ -32,6 +32,7 @@ export const biteLine = (f, rand = Math.random) => {
 const fishIconPositions = new Map(FISH_SHEET.map((id, index) => [id, `${(index % SHEET_COLS) * 100 / (SHEET_COLS - 1)}% ${Math.floor(index / SHEET_COLS) * 100 / (SHEET_ROWS - 1)}%`]));
 
 export function fishStampIcon(f, cls = 'fish-stamp-fish') {
+  if (f.draw) { const own = el('span', cls); own.append(f.draw()); return own; } // (Rovaniemi's fish bring their own picture)
   const position = fishIconPositions.get(f.id);
   const icon = el('span', cls, position ? null : f.emoji);
   icon.setAttribute('aria-hidden', 'true');
@@ -72,7 +73,7 @@ export function catchBubble(f) {
 export function fishStamp(f, caught = true) {
   const st = el('div', 'fish-stamp' + (caught ? '' : ' empty'));
   st.style.setProperty('--tilt', ((FISH.indexOf(f) * 37) % 17) - 8 + 'deg');
-  st.append(el('small', 'fish-stamp-top', caught ? '한강 낚시' : ''), fishStampIcon(f), el('b', 'fish-stamp-name', caught ? f.ko : '???'));
+  st.append(el('small', 'fish-stamp-top', caught ? f.place || '한강 낚시' : ''), fishStampIcon(f), el('b', 'fish-stamp-name', caught ? f.ko : '???'));
   return st;
 }
 
@@ -146,13 +147,13 @@ export function stampPop(f, dex, { onSlam, onClose, onBook } = {}) {
   st.classList.add('slam');
   page.append(fishStampIcon(f, 'fish-pop-big'), st, el('span', 'fish-pop-ink'), el('b', 'fish-pop-bang', '콱!'));
   const done = dex.availableComplete;
-  const ok = el('button', 'primary', '📖 ' + t('fish.book'));
+  const ok = el('button', 'primary', '📖 ' + (dex.title || t('fish.book')));
   card.append(
-    el('span', 'stamp-kicker', 'NEW · ' + t('fish.book')),
+    el('span', 'stamp-kicker', 'NEW · ' + (dex.title || t('fish.book'))),
     page,
     el('strong', 'fish-pop-name', `${f.ko} · ${f.rom}`),
     el('small', null, `${localName(f.name, getLanguage())} · ${'★'.repeat(rarityStars(f))}`),
-    el('p', 'fish-pop-count', done ? text(`공개된 ${AVAILABLE_FISH.length}종을 모두 모았어요!`, `All ${AVAILABLE_FISH.length} available species collected!`) : t('fish.bookNew', { k: dex.kinds, all: FISH.length })),
+    el('p', 'fish-pop-count', done ? text(`공개된 ${(dex.all || AVAILABLE_FISH.length)}종을 모두 모았어요!`, `All ${(dex.all || AVAILABLE_FISH.length)} available species collected!`) : (dex.say || t)('fish.bookNew', { k: dex.kinds, all: dex.all || FISH.length })),
     ok,
   );
   pop.append(card);
