@@ -231,6 +231,8 @@ export const ACCESSORIES = {
     { id: 'ears-magpie', shape: 'ears', animal: 'magpie', emoji: '🐦', color: 0x1d1d22, inner: 0xf7f7f2, band: 0x1d1d22, stripe: 0x2a4fa8 },
     // Pop-up B (Seongsu), limited-time for Christmas (core/xmas-wear.js).
     { id: 'santa-hat', shape: 'santa', emoji: '🎅', color: 0xd7262e },
+    // The North Pole's elves (game/arctic.js): worn by them only, sold nowhere.
+    { id: 'elf-hat', shape: 'elf', emoji: '🧝', color: 0x1f8a4a },
     { id: 'antlers', shape: 'antlers', emoji: '🦌', color: 0x8a5a35, band: 0x5a3a22, ear: 0xa8774c },
   ],
   face: [

@@ -2123,4 +2123,5 @@ export const PT = {
   "santa.again3": "Ho ho! Já levou o Rudolph para passear?",
   "santa.again4": "Comporte-se e eu volto no ano que vem!",
   "santa.inShop": "Ele acabou de entrar numa loja.",
+  "arctic.book": "Livro do Ártico",
 };

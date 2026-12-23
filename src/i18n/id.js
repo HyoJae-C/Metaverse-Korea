@@ -2131,4 +2131,5 @@ export const ID = {
   "santa.again3": "Ho ho! Sudah ajak Rudolph jalan-jalan?",
   "santa.again4": "Jadi anak baik, tahun depan aku datang lagi!",
   "santa.inShop": "Dia baru saja masuk ke sebuah toko.",
+  "arctic.book": "Buku Arktik",
 };

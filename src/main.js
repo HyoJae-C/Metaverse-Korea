@@ -3620,6 +3620,9 @@ function backToPark() {
   const fromRunway = interior.store.workshop === 'runway';
   if (fromRunway) { leaveRunwayLine(); runwayLine.clear(); }
   const fromConfession = !!interior.confession;
+  const fromDoor = interior.store.arcticDoor; // (out of the Igloo Café: in front of its tunnel)
+  if (fromDoor && clerk) { clerk.tag.style.display = 'none'; clerk.bubble?.remove(); clerk.bubble = null; } // (its elf stays in there)
+  const fromArctic = interior.store.workshop === 'arctic'; // (back from the North Pole: at gate N1)
   if (escapeRoom.loaded && interior.store.workshop === 'escape') escapeRoom.leave();
   if (fromConfession) { interior.confession.reset(); hideConfession(); }
   enterStore(park);
@@ -3627,6 +3630,12 @@ function backToPark() {
     // Back in the nave, in front of the confessional, facing away from it.
     const d = interior.stations.confessional[0];
     moveMeTo(interior.scene, d.x, d.z, -Math.PI / 2);
+  } else if (fromDoor && interior.arctic) {
+    const d = interior.arctic[fromDoor + 'Door'];
+    moveMeTo(interior.scene, d.x, d.z, d.ry);
+  } else if (fromArctic && interior.airDesk) {
+    const g = interior.airDesk.gate;
+    moveMeTo(interior.scene, g.x - 0.8, g.z, Math.PI / 2);
   } else if (fromRunway) {
     // Back in DDP Hall, in front of the runway's door, facing into the hall.
     const d = interior.stations.runwayDoor[0];
@@ -4961,6 +4970,7 @@ function refreshFarmLogBtn() { $('farmlog-btn').querySelector('span').textConten
 $('farmlog-btn').onclick = () => { $('notes-panel').hidden = true; farmLogUi.show(); };
 const escapeBook = lazyPanel(() => import('./game/escape-book.js').then(({ createEscapeBook }) => createEscapeBook({ cloud, after: $('farmlog-panel') }))); // the escape rooms' page (hidden until they are open to me)
 $('escbook-btn').onclick = () => { $('notes-panel').hidden = true; escapeBook.show(); };
+$('arcticbook-btn').onclick = () => { $('notes-panel').hidden = true; arctic.showBook(); }; // the North Pole's book (game/arctic.js)
 refreshFarmLogBtn();
 onLanguageChange(refreshFarmLogBtn);
 const farm = createFarmNear({ journal: farmJournal, onJournal: () => refreshFarmLogBtn(), spot: map.landmarks.find((l) => l.type === 'farm'), scene, collision, root: $('farm-panel'), cloud, wallet, refreshWallet, toast: (m) => shop.toast(m),
@@ -5361,6 +5371,17 @@ const iceRink = lazyPanel(() => import('./game/ice-rink.js').then(({ createIceRi
   $, STALE, input, moveRef, shop, sfx, skatePop: (...a) => skatePop(...a), missionEvent: (...a) => missionEvent(...a),
   collide: (x, z, dx, dz) => activeCollision.move(x, z, dx, dz, PLAYER_R),
 })), { tick: () => {}, action: () => null, state: () => {}, skating: false });
+// The North Pole special (Christmas, until 31 Dec): MODU AIR's desk at Gimpo,
+// the flight, the ice field, the Igloo Café and Santa's house. (game/arctic.js)
+// Downloaded at the desk (arctic.ready() in the frame loop) or with the Arctic Book.
+const arctic = lazyPanel(() => import('./game/arctic.js').then(({ createArctic }) => createArctic({
+  get interior() { return mode === 'store' ? interior : null; }, get me() { return me; },
+  shop, wallet, sfx, $, labels: $('labels'), placeLabels, makeNpc: (name, look) => makeNpc($('labels'), name, { ...randomLook(), ...look }),
+  refresh: () => { refreshWallet(); action = STALE; },
+  // Through a door of the room I'm in into the next (the desk's gate → the North Pole → the Igloo Café), as enterHaunted.
+  enterInner: (store) => { if (mode !== 'store') return; const front = interior.front; standUp(); if (clerk) { clerk.tag.style.display = 'none'; clerk.bubble?.remove(); clerk.bubble = null; } enterStore({ ...front, store, parkFront: front }); hauntFade(); },
+  backToPark: () => backToPark(),
+})), { tick: () => {}, action: () => null, acts: () => [], hideLabels: () => {}, fishing: false });
 // Mini basketball on Olympic Park's Peace Plaza. (game/basketball.js)
 const basketball = createBasketball({
   get map() { return map; }, get mode() { return mode; }, get me() { return me; },
@@ -7542,6 +7563,7 @@ function moreActions(p, door) {
   const im = infoMissionAct(p); if (im) out.push(im);
   for (const pet of (interior.pets?.list || []).filter((q) => Math.hypot(p.x - q.root.position.x, p.z - q.root.position.z) < 1.6 + interior.pets.radius)) { if (myPetHere(pet)) petBond().catch(() => {}); out.push(petEntry(pet, p)); if (pet.adopt && !inventory.has(pet.adopt)) out.push(adoptAct(pet)); }
   if (!seated && santaHunt?.act(p)) out.push(santaHunt.act(p)); // Santa, popped into this shop
+  if (!seated && (interior.arctic || interior.airDesk)) out.push(...arctic.acts(p)); // (the North Pole's other buttons)
   if (interior.store?.adopt) out.push(...counterAdopts(p).filter((a) => !out.some((o) => o.key === a.key)));
   const seat = nearestSeat(p);
   if (seat) out.push(sitAct(seat));
@@ -7693,6 +7715,8 @@ function updateAction(p, tSec) {
         : gateFree() // out by mistake: back in free for 5 min (the key ticks so the time does)
           ? { key: 'gate-in-free:' + gateFree(), label: '🎫 ' + t('gate.freeAgain', { t: `${Math.floor(gateFree() / 60)}:${String(gateFree() % 60).padStart(2, '0')}` }), run: () => passGate(g, true) }
           : { key: 'gate-in', label: `🎫 ${L(GATE_TEXT.in)} · 🪙 ${FARE}`, run: () => passGate(g, true) };
+    } else if (!seated && (interior.arctic || interior.airDesk) && arctic.action(p)) {
+      next = arctic.action(p); // the North Pole special: the ticket, the gate, a fishing hole, the stall, the café, the way home (game/arctic.js)
     } else if (!interior.noExit && interior.front?.parkFront && Math.hypot(p.x - ex.x, p.z - ex.z) < 1.6) {
       next = { key: 'haunt-out', label: '🚪 ' + L(interior.store.back || (interior.store.workshop === 'runway' ? roomKit().RUNWAY_TEXT.toHall : interior.confession ? roomKit().CONFESSION_TEXT.back : HAUNT_TEXT.back)), run: () => backToPark() };
     } else if (!interior.noExit && !interior.store.open && Math.hypot(p.x - ex.x, p.z - ex.z) < 1.6) { // (an open park: walk off the lawn)
@@ -8202,6 +8226,7 @@ renderer.setAnimationLoop((now) => {
   chairRoll.tick(dt, mx, my); // (rolling a gaming chair at home)
   derm.tick(dt); // (the skin clinic's care)
   if (!iceRink.loaded && mode === 'store' && interior?.iceRink) iceRink.ready().catch(() => {});
+  if (!arctic.loaded && mode === 'store' && (interior?.airDesk || interior?.arctic)) arctic.ready().catch(() => {});
   iceRink.tick(dt, p, mx, my); // (on the ice it does the moving: no walking below)
   updateSurgery(dt);
   updateHaircut(dt);
@@ -8523,6 +8548,7 @@ renderer.setAnimationLoop((now) => {
   squareTree?.update(dt, p, mode === 'street', camera, w, h); // the square's tree everyone decorates (and its names)
   if (mode === 'street') for (const o of [...farm.staffNear(), ...seedShop.staffNear()]) placeLabels(o, camera, w, h); // (the farm stand's farmer, the seed shop's keeper)
   if (mode === 'street') for (const o of botanic.staffNear()) placeLabels(o, camera, w, h); // (the greenhouse's gardeners)
+  if (arctic.loaded) arctic.tick(dt, p, camera, w, h); // (the North Pole's people, fishing and Santa's roof)
   if (mode === 'street' && !mapUp) santaHunt?.update(dt, p, camera, w, h); else if (mode === 'store' && interior) santaHunt?.inside(interior.store.id, p, dt, camera, w, h, interior.scene, interior.exit); else santaHunt?.hide(); // Santa (game/santa-hunt.js), out on his street or in a shop
   if (mode === 'street' && !mapUp) todayPeople?.update(p, dt, camera, w, h); else if (mode === 'store' && interior) todayPeople?.inside(interior.store.id, p, dt, camera, w, h); else todayPeople?.hide(); // today's people (game/today-people.js)
   if (mode === 'street') { loadPalaceShow(p); updateEnclosures(p, dt); palaceShow?.update(dt, p, camera, w, h, placeLabels); jongmyoShow?.update(dt, p, camera, w, h, placeLabels); pungmul?.update(dt, p, camera); updateJongmyo(p, dt); updateBosingak(p, dt, w, h); if (!mapUp) { npcs.update(dt, camera, w, h); hanbokNpcs?.update(dt, camera, w, h); } gyeongnidan.update(p, dt, camera, w, h); naksan.update(p, dt, camera, w, h); neonAlley.update(p, dt, camera, w, h); cityHall.update(p, dt, camera, w, h); northWall.update(p); namsanWalk.update(p); nanji.update(p, dt); oksu.update(p, dt); hyeonchungwon.update(p, dt); bukhan.update(p, dt); mokdong.update(p); gimpo.update(p, dt); potatoMarket.update(p, dt); lanternParade.update(p, dt); templeLanterns.update(p, dt, camera, w, h); templeMonks.update(p, dt); folkYard.tick(dt, p, camera, w, h, placeLabels); if (busking.update(dt, p, camera, w, h, placeLabels) === 'tip') buskTip(); }
@@ -8853,6 +8879,7 @@ const SECTORS = { semi: [68400, 41250], ai: [135500, 52300], kpop: [58700, 17850
     duckGo: () => startDuckRide(),
     bumper: () => bumper.debug(),
     iceRink, // Mokdong Ice Rink (game/ice-rink.js), for tests
+    arctic, // the North Pole special (game/arctic.js), for tests
     mokdong, // its outside (game/mokdong-near.js)
     botanic, // Seoul Botanic Park's greenhouse (game/botanic-near.js)
     royalTombs, // Seonjeongneung's visitors (game/seonjeongneung-near.js)
