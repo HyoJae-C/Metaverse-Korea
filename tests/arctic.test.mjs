@@ -136,3 +136,22 @@ test('the way out: doors open step by step and let you home; passport stamps are
   assert.deepEqual(loadStamps(st), []);
   for (const [k, v] of Object.entries(BORDER_TEXT)) for (const l of ['en', 'ko', 'ja', 'zh']) assert.ok(v[l], `${k}.${l}`);
 });
+
+test('the plane: one every half minute, the same for everyone who boards in time; a seat beside a friend', async () => {
+  const { departure, phaseAt, EVERY, LAST_CALL, TAKEOFF, CRUISE, FLIGHT_TEXT, DRINKS } = await import('../src/game/arctic-flight.js');
+  const { CABIN_SEATS, FILLED, pickSeat } = await import('../src/core/arctic-cabin.js');
+  const t0 = 1798000000000 - (1798000000000 % EVERY);
+  assert.equal(departure(t0 + 1), departure(t0 + EVERY - LAST_CALL - 1), 'boarding together, flying together');
+  for (let t = 0; t < EVERY; t += 700) { const w = departure(t0 + t) - (t0 + t); assert.ok(w >= LAST_CALL && w <= EVERY + LAST_CALL, `the wait is ${w} ms`); }
+  const at = (ms) => phaseAt(t0 + ms, t0).phase;
+  assert.deepEqual([at(-1), at(0), at(TAKEOFF), at(TAKEOFF + CRUISE - 1), at(TAKEOFF + CRUISE)], ['gate', 'takeoff', 'cruise', 'cruise', 'landing']);
+  const alone = pickSeat([], () => 0.5);
+  assert.ok(alone.window && !FILLED.includes(alone));
+  for (const s of CABIN_SEATS.filter((q) => !FILLED.includes(q))) {
+    const mine = pickSeat([s], () => 0.3), mate = CABIN_SEATS.find((q) => q.row === s.row && q.side === s.side && q !== s);
+    assert.notEqual(mine, s);
+    if (!FILLED.includes(mate)) assert.equal(mine, mate, 'beside the friend');
+  }
+  assert.equal(pickSeat(CABIN_SEATS), null, 'a full plane');
+  for (const v of [...Object.values(FLIGHT_TEXT), ...DRINKS.map((d) => d.name)]) for (const l of ['en', 'ko', 'ja', 'zh']) assert.ok(v[l]);
+});

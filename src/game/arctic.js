@@ -19,6 +19,7 @@ import { L, fmt } from '../ui/pocha-ui.js';
 import { planeGeometry } from './gimpo-site.js';
 import { auroraTexture, SLEIGH_SPEED } from '../core/arctic-site.js';
 import { createBorder } from './arctic-border.js';
+import { createFlight } from './arctic-flight.js';
 import { getLanguage } from '../core/i18n.js';
 import { localName } from '../core/i18n.js';
 import { showBubble } from '../core/players.js';
@@ -46,6 +47,10 @@ export const ARCTIC_TEXT = {
   flyBack: N('MODU AIR MA 1226 · back to Gimpo', '모두에어 MA 1226 · 김포행', 'MODU AIR MA 1226・金浦行き', 'MODU AIR MA 1226・飞回金浦'),
   skip: N('Tap to skip', '눌러서 넘기기', 'タップでスキップ', '点击跳过'),
   welcome: N('❄️ Welcome to Santa Claus Village, Rovaniemi, Finland! Fish through the ice, rest by the campfire under the aurora, warm up in the Igloo Café and visit Santa\'s house. Open until 31 December.', '❄️ 핀란드 로바니에미 산타 마을에 온 걸 환영해요! 얼음낚시도 하고, 오로라 아래 모닥불에서 쉬고, 이글루 카페에서 몸을 녹이고, 산타의 집에도 가 보세요. 12월 31일까지 열려요.', '❄️ フィンランド・ロヴァニエミのサンタクロース村へようこそ！氷上釣り、オーロラの下の焚き火でひと休み、イグルーカフェ、サンタの家へも。12月31日まで。', '❄️ 欢迎来到芬兰罗瓦涅米圣诞老人村！冰钓、在极光下的篝火边休息、到冰屋咖啡馆暖身，再去圣诞老人的家看看。开放至12月31日。'),
+  finStamp: N('Get your Finnish stamp', '핀란드 입국 도장 받기', 'フィンランドの入国スタンプをもらう', '盖芬兰入境章'),
+  finHello: N('Tervetuloa! Here for Santa? Good answer.', '떼르베뚤로아! 산타 보러 왔죠? 좋은 대답이에요.', 'テルヴェトゥロア！サンタに会いに？いい答えです。', 'Tervetuloa！来看圣诞老人的吧？答得好。'),
+  finGo: N('Welcome to Finland! The village is through the front door.', '핀란드에 온 걸 환영해요! 앞문으로 나가면 산타 마을이에요.', 'フィンランドへようこそ！正面のドアを出るとサンタ村です。', '欢迎来到芬兰！走出正门就是圣诞老人村。'),
+  borderElf: N('Border elf', '입국 심사 엘프', '入国審査のエルフ', '边检精灵'),
   back: N('Fly back to Gimpo', '김포로 돌아가기', '金浦へ帰る', '飞回金浦'),
   backKept: N('🪣 Your Lapland bucket comes home with you ({n}): put them in a fish tank, or sell them next time in Rovaniemi.', '🪣 라플란드 양동이({n}마리)는 그대로 가져가요. 집 어항에 넣거나 다음에 로바니에미에서 팔아요.', '🪣 ラップランドのバケツ（{n}匹）は持ち帰ります。水槽に入れるか、次にロヴァニエミで売ってね。', '🪣 拉普兰桶（{n}条）随你回家：放进鱼缸，或下次在罗瓦涅米卖掉。'),
   rest: N('🔥 Resting by the fire. The logs crackle, and the aurora dances over the trees.', '🔥 모닥불 앞에서 쉬는 중. 장작이 타닥타닥, 숲 위로 오로라가 춤춰요.', '🔥 焚き火の前でひと休み。薪がパチパチ、森の上でオーロラが踊る。', '🔥 在篝火边休息。木柴噼啪作响，极光在树林上空舞动。'),
@@ -308,14 +313,15 @@ export function createArctic(game) {
   }
 
   // ---- the flight ----
-  // In 3D (Yozi 12-23 "비행기 날아가는 거 3D 안 되나"), ~8 s, tap to skip, its own
+  // In 3D (Yozi 12-23 "비행기 날아가는 거 3D 안 되나"), tap to skip, its own
   // small renderer, thrown away after: take-off from Gimpo's runway at dusk
   // (the city's lights), above the clouds with the camera going round the
   // plane while the night and the aurora come up, the landing on
   // Rovaniemi's snowy runway between the spruce (the village's lights). Back:
-  // the other way round. mid() runs at once (the room builds under the
+  // the other way round. Shown in two parts with the cabin (game/arctic-flight.js)
+  // between them: `from`..`to` of the whole, in `ms`. mid() runs at once (the room builds under the
   // cover); done() after the last frame.
-  function fly(back, mid, done) {
+  function fly(back, mid, done, { from = 0, to = 1, ms = 8000 } = {}) {
     if (S.flying) return;
     S.flying = true;
     const wrap = el('div', 'arc-fly');
@@ -324,7 +330,7 @@ export function createArctic(game) {
     document.body.append(wrap);
     let renderer;
     try { renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true }); } catch { renderer = null; }
-    const DUR = renderer ? 8000 : 600, t0 = performance.now();
+    const DUR = renderer ? ms : 600, t0 = performance.now();
     const R = Math.random, disposers = [];
     const track = (o) => { o.traverse?.((m) => { if (m.geometry) disposers.push(m.geometry); if (m.material) disposers.push(m.material); }); return o; };
     const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(50, 1, 1, 6000);
@@ -408,8 +414,8 @@ export function createArctic(game) {
     const ease = (x) => x * x * (3 - 2 * x);
     const draw = (now) => {
       if (ended) return;
-      const k = Math.min(1, (now - t0) / DUR);
-      if (!renderer) { if (k >= 1) end_(); else requestAnimationFrame(draw); return; }
+      const u = Math.min(1, (now - t0) / DUR), k = from + (to - from) * u;
+      if (!renderer) { if (u >= 1) end_(); else requestAnimationFrame(draw); return; }
       const W = cv.clientWidth, H = cv.clientHeight;
       renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1));
       renderer.setSize(W, H, false);
@@ -443,7 +449,7 @@ export function createArctic(game) {
       renderer.render(scene, camera);
       const edge = Math.min(Math.abs(k - A), Math.abs(k - B)); // a quick dip to black between the scenes
       wrap.style.setProperty('--dip', edge < 0.03 ? String(1 - edge / 0.03) : '0');
-      if (k >= 1) { end_(); return; }
+      if (u >= 1) { end_(); return; }
       requestAnimationFrame(draw);
     };
     requestAnimationFrame(draw);
@@ -514,12 +520,14 @@ export function createArctic(game) {
     closePanel();
     const again = !!flownAt() && ticket() !== '1';
     if (!flownAt() || ticket() === '1') setTicket('A' + Date.now()); // (the flight back is in it)
-    fly(false, () => game.enterInner(ARCTIC_STORE), () => { if (!again) border.stamp('fin'); if (!S.welcomed) { S.welcomed = true; toast(L(ARCTIC_TEXT.welcome), 9000); } });
+    S.again = again;
+    flight.board(false);
   }
   // The room's own Exit button: from the café onto the ice, from the village by plane (asked first).
   function exit() {
     const room = game.interior;
     if (S.flying) return true;
+    if (room?.airCabin) { flight.exit(); return true; }
     if (room?.store?.arcticDoor) { game.backToPark(); return true; }
     if (!room?.arctic) return false;
     panel('✈️ ' + L(ARCTIC_TEXT.back), el('p', null, L(ARCTIC_TEXT.backAsk)), row(btn('✈️ ' + L(ARCTIC_TEXT.back), () => { closePanel(); flyBack(); }), btn(L(ARCTIC_TEXT.stay), closePanel, true)));
@@ -528,10 +536,19 @@ export function createArctic(game) {
   function flyBack() {
     if (S.flying) return;
     setTicket(false);
-    const kept = bucket.size;
-    fly(true, () => { stopFishing(true); game.backToPark(); },
-      () => { border.arrive(); if (kept) toast(fmt(L(ARCTIC_TEXT.backKept), { n: kept }), 7000); });
+    if (S.finDue) { S.finDue = false; border.stamp('fin'); }
+    stopFishing(true);
+    flight.board(true);
   }
+  // The cabin between the two (game/arctic-flight.js): friends aboard fly together.
+  const flight = createFlight({ el, toast, sfx: game.sfx, labels: game.labels, makeNpc: game.makeNpc, placeLabels: game.placeLabels, fly, flying: () => S.flying, peopleHere: game.peopleHere, myId: game.myId, cam: game.camera, serve: game.serve, colors: COLORS,
+    room: () => game.interior, seated: () => game.seated, sitDown: game.sitDown, enter: game.enterInner, swap: game.swapInner, offPlane: game.backToPark, village: ARCTIC_STORE,
+    arrived(back) {
+      if (back) { border.arrive(); if (bucket.size) toast(fmt(L(ARCTIC_TEXT.backKept), { n: bucket.size }), 7000); return; }
+      if (game.camera) Object.assign(game.camera, { yaw: 0.35, pitch: 0.24, dist: 6.5 }); // the border desk ahead, the village through the door
+      S.finDue = !S.again; // (the Finnish stamp: at the border desk, or on the way home if you walked past it)
+      if (!S.welcomed) { S.welcomed = true; toast(L(ARCTIC_TEXT.welcome), 9000); }
+    } });
 
 
   // ---- fishing ----
@@ -715,9 +732,9 @@ export function createArctic(game) {
     if (S.scene === scene) return;
     S.scene = scene;
     const home = Date.now() >= SANTA_END;
-    const add = (label, look, x, z, ry, lines) => {
+    const add = (label, look, x, z, ry, lines, y = 0) => {
       const n = game.makeNpc(label, look);
-      n.ch.root.position.set(x, 0, z); n.ch.root.rotation.y = ry; n.labelY = 1.75;
+      n.ch.root.position.set(x, y, z); n.ch.root.rotation.y = ry; n.labelY = 1.75 + y;
       scene.add(n.ch.root);
       return { n, lines, i: 0 };
     };
@@ -727,6 +744,7 @@ export function createArctic(game) {
       home ? add('🎅 ' + L(ARCTIC_TEXT.santa), SANTA_LOOK, A.santaSeat.x - 1.1, A.santaSeat.z, Math.PI * 0.9, SANTA_LINES)
         : add('🧝 ' + L(ARCTIC_TEXT.elf), ELF_LOOK, C.x0 + 3.4, C.z1 - 1.6, 0.4, ELF_LINES),
       add('🧝 ' + L(ARCTIC_TEXT.elf), { ...ELF_LOOK, shirt: 'coral', hair: 'chestnut' }, A.fire.x + 3.2, A.fire.z - 1.4, -1.6, ELF_LINES),
+      { ...add('🧝 ' + L(ARCTIC_TEXT.borderElf), { ...ELF_LOOK, shirt: 'navy', hair: 'espresso' }, A.airport.officer.x, A.airport.officer.z, A.airport.officer.ry, [ARCTIC_TEXT.finHello, ARCTIC_TEXT.finGo], A.airport.officer.y), border: true },
       add('🧝 ' + L(ARCTIC_TEXT.elf), { ...ELF_LOOK, pants: 'olive', hair: 'espresso' }, A.wrapElf.x, A.wrapElf.z, A.wrapElf.ry, WRAP_LINES),
     ];
   }
@@ -872,6 +890,16 @@ export function createArctic(game) {
     panel('🎁 ' + L(ARCTIC_TEXT.souvenirs), el('p', null, L(ARCTIC_TEXT.souvenirHow)), list);
   }
 
+  // The Finnish entry stamp, by the elf at the airport's border desk.
+  function finStamp() {
+    S.finDue = false;
+    border.stamp('fin');
+    const o = (S.npcs || []).find((q) => q.border);
+    if (o) showBubble(o.n, game.labels, L(ARCTIC_TEXT.finHello), 5000, 'chat npc-say');
+    border.showPassport(true, L(ARCTIC_TEXT.finGo));
+    game.refresh?.();
+  }
+
   // ---- the buttons ----
   function list(p) {
     const room = game.interior;
@@ -883,14 +911,16 @@ export function createArctic(game) {
         ? { key: 'arctic-pass', label: '🎫 ' + L(ARCTIC_TEXT.seePass), run: showPass }
         : { key: 'arctic-buy', label: `🎫 ${L(ARCTIC_TEXT.buy)} · 🪙 ${won(TICKET)}`, run: buyTicket });
       out.push(...border.acts(p, a));
-      if (Math.hypot(p.x - a.gate.x, p.z - a.gate.z) < 2) out.push({ key: 'arctic-board', label: '✈️ ' + L(ARCTIC_TEXT.board), run: board });
+      if (Math.hypot(p.x - a.gate.x, p.z - a.gate.z) < 2) out.push({ key: 'arctic-board:' + flight.wait(), label: `✈️ ${L(ARCTIC_TEXT.board)} · ${flight.wait()}s`, run: board });
       return out;
     }
     const A = room.arctic;
     if (!A) return out;
     const f = S.fishing;
     if (f && (f.phase === 'bite' || f.phase === 'reel')) return [{ key: 'arctic-pull:' + f.phase, label: '🎣 ' + L(ARCTIC_TEXT.bite).replace(/^❗ /, ''), run: pull }];
-    if (Math.hypot(p.x - room.exit.x, p.z - room.exit.z) < 2.2) out.push({ key: 'arctic-back', label: '✈️ ' + L(ARCTIC_TEXT.back), run: flyBack });
+    const port = A.airport;
+    if (S.finDue && Math.hypot(p.x - port.desk.x, p.z - port.desk.z) < 2) out.push({ key: 'arctic-finstamp', label: '🛂 ' + L(ARCTIC_TEXT.finStamp), run: finStamp });
+    if ([room.exit, port.gate].some((q) => Math.hypot(p.x - q.x, p.z - q.z) < 2)) out.push({ key: 'arctic-back', label: '✈️ ' + L(ARCTIC_TEXT.back), run: flyBack });
     const h = !f && nearHole(p);
     if (h) out.push({ key: 'arctic-fish', label: '🎣 ' + L(ARCTIC_TEXT.fish), run: () => startFishing(h, p) });
     if (Math.hypot(p.x - A.wrapSpot.x, p.z - A.wrapSpot.z) < 2.2) out.push({ key: 'arctic-wrap', label: `🎁 ${L(ARCTIC_TEXT.wrap)}`, run: showWrapIntro });
@@ -915,12 +945,13 @@ export function createArctic(game) {
     ARCTIC_STORE, IGLOO_STORE,
     action: (p) => list(p)[0] || null,
     acts: (p) => list(p).slice(1),
-    showBook, exit,
+    showBook, showPassport: () => border.showPassport(), exit,
     book, bucket,
     // Each frame while in the desk, the North Pole or the café.
     tick(dt, p, camera, w, h) {
       const room = game.interior;
       border.tick(dt, p, room, camera, w, h);
+      flight.tick(dt, p, room, camera, w, h);
       if (!room?.arctic) { if (S.fishing) stopFishing(true); if (S.npcs && S.shown) { S.shown = false; for (const o of S.npcs) { o.n.tag.style.display = 'none'; if (o.n.bubble) o.n.bubble.style.display = 'none'; } } return; }
       S.shown = true;
       people(room.scene, room.arctic);
@@ -928,6 +959,8 @@ export function createArctic(game) {
       tickRide(dt, p, room.arctic);
       tickCircle(p, room.arctic);
       const C = room.arctic.cabin, inside = p.x > C.x0 && p.x < C.x1 && p.z > C.z0 && p.z < C.z1;
+      const P = room.arctic.airport;
+      P.roof.visible = !(p.x > P.x0 && p.x < P.x1 && p.z > P.z0 && p.z < P.z1);
       C.roof.visible = !inside; // (inside Santa's house: no roof between you and the camera)
       for (const o of S.npcs || []) { o.n.ch.animate(dt, 0); game.placeLabels(o.n, camera, w, h); }
       // The campfire: it crackles as you come near; sit down and rest under the aurora.
@@ -938,8 +971,8 @@ export function createArctic(game) {
       S.resting = rest;
     },
     // Out of the North Pole (a taxi, the map): the people's labels go.
-    hideLabels() { for (const o of S.npcs || []) { o.n.tag.style.display = 'none'; if (o.n.bubble) o.n.bubble.style.display = 'none'; } border.hideLabels(); stopFishing(true); closePanel(); },
+    hideLabels() { for (const o of S.npcs || []) { o.n.tag.style.display = 'none'; if (o.n.bubble) o.n.bubble.style.display = 'none'; } border.hideLabels(); flight.leave(); stopFishing(true); closePanel(); },
     // For tests: skip the waiting.
-    _test: { layout: () => game.interior?.arctic, get seated() { return game.seated; }, kind: (id) => ARCTIC_KINDS.find((k) => k.id === id), buyTicket, board, flyBack, pull, startFishing, state: S, border, hasTicket, landed, startWrap, wrapOne, finishWrap },
+    _test: { layout: () => game.interior?.arctic, get seated() { return game.seated; }, kind: (id) => ARCTIC_KINDS.find((k) => k.id === id), buyTicket, board, flyBack, pull, startFishing, state: S, border, flight, hasTicket, landed, startWrap, wrapOne, finishWrap },
   };
 }

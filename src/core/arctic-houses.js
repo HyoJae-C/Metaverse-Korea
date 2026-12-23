@@ -276,3 +276,5 @@ export function officeHouse(b, rb, C, bulbs) {
   rects.push([C.x - 2.3, C.z + z1 + 2.2, 0.5, 0.5], [C.x + 2.3, C.z + z1 + 2.2, 0.5, 0.5], [C.x - 3.2, C.z + z1 + 1.7, 0.9, 0.9], [C.x + 3.2, C.z + z1 + 1.7, 0.9, 0.9]);
   return { sign: { w: 4.1, x: C.x, y: 2.5, z: C.z + z1 + 2.42 }, rects };
 }
+
+export { frame, logWall, gableWall, gableRoof, porch, pane, rake, WOOD }; // (the airport: core/arctic-airport.js)

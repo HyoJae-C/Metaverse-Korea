@@ -2137,5 +2137,6 @@ export const ZH = {
   "santa.again4": "乖乖的，明年我还会来！",
   "santa.inShop": "他刚走进了一家店。",
   "arctic.book": "北极图鉴",
+  "passport.title": "护照",
   "arctic.notSeoul": "📍 你现在暂时不在首尔。乘飞机回到金浦后才能使用地图。",
 };

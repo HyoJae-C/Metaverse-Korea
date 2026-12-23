@@ -2134,5 +2134,6 @@ export const ID = {
   "santa.again4": "Jadi anak baik, tahun depan aku datang lagi!",
   "santa.inShop": "Dia baru saja masuk ke sebuah toko.",
   "arctic.book": "Buku Arktik",
+  "passport.title": "Paspor",
   "arctic.notSeoul": "📍 Kamu sedang tidak di Seoul. Naik pesawat kembali ke Gimpo untuk memakai peta.",
 };

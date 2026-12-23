@@ -2137,5 +2137,6 @@ export const KO = {
   "santa.again4": "착한 일 많이 하면 내년에도 올게!",
   "santa.inShop": "방금 어느 가게에 들어갔대요.",
   "arctic.book": "북극 도감",
+  "passport.title": "여권",
   "arctic.notSeoul": "📍 지금은 잠시 서울이 아니에요. 비행기로 김포에 돌아가면 지도를 쓸 수 있어요.",
 };

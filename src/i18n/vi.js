@@ -2134,5 +2134,6 @@ export const VI = {
   "santa.again4": "Ngoan nhé, năm sau ông lại đến!",
   "santa.inShop": "Ông vừa ghé vào một cửa hàng.",
   "arctic.book": "Sổ Bắc Cực",
+  "passport.title": "Hộ chiếu",
   "arctic.notSeoul": "📍 Bây giờ bạn không ở Seoul. Hãy bay về Gimpo để dùng bản đồ.",
 };

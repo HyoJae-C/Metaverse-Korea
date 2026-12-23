@@ -2137,5 +2137,6 @@ export const JA = {
   "santa.again4": "いい子にしてたら来年も来るよ！",
   "santa.inShop": "今どこかのお店に入ったそう。",
   "arctic.book": "北極図鑑",
+  "passport.title": "パスポート",
   "arctic.notSeoul": "📍 今はソウルにいません。飛行機で金浦に戻ると地図が使えます。",
 };
