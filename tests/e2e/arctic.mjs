@@ -63,9 +63,9 @@ assert(/passport/i.test(await label() || ''), `at passport control: ${await labe
 await shot('2c-passport');
 await page.evaluate(() => __mk.act());
 await wait(1900);
-assert((await X()) && (await page.locator('.arb-stamp.out').count()) === 1, 'the exit stamp is in the passport');
-await shot('2d-stamp');
-await page.evaluate(() => { document.querySelector('.arb-pass h3 button').click(); __mk.place(12, 1.2); });
+assert((await X()) && (await page.locator('.arb-stamp').count()) === 0, 'through passport control: Gimpo stamps nothing');
+await shot('2d-passed');
+await page.evaluate(() => __mk.place(12, 1.2));
 await wait(700);
 await shot('2e-gate');
 assert(/Board/i.test(await label() || ''), `at gate N1: ${await label()}`);
@@ -90,7 +90,7 @@ await wait(1500);
 assert(await page.locator('.arb-stamp.fin').count() === 1 && !(await shut()), 'the Finnish stamp is in the passport, the doors open');
 await page.evaluate(() => { document.querySelector('.arb-pass h3 button').click(); document.getElementById('passport-btn').click(); });
 await wait(300);
-assert(await page.locator('.arb-stamp').count() === 2, 'the same passport opens from Notes');
+assert(await page.locator('.arb-stamp').count() === 1, 'the same passport opens from Notes');
 await shot('4-arrival');
 await page.evaluate(() => document.querySelector('.arb-pass h3 button').click());
 await page.evaluate(() => { __mk.place(0, 22); __mk.cam({ yaw: 0, pitch: 0.35, dist: 40 }); });
@@ -270,9 +270,10 @@ await page.waitForFunction(() => __mk.room().id === 'modu-air-north', null, { ti
 assert((await page.evaluate(() => __mk.coins())) === c1 && (await page.evaluate(() => __mk.arctic.bucket.count('fi-perch'))) >= 1, 'nothing sold on the way: the perch is still in the bucket');
 await page.waitForFunction(() => !__mk.arctic._test.hasTicket(), null, { timeout: 15000 }).catch(() => {}); // (spent as you step off, after the landing)
 assert(!(await page.evaluate(() => __mk.arctic._test.hasTicket())), 'the ticket was used: the flight back was in it');
-await page.waitForFunction(() => document.querySelector('.arb-stamp.in.hit'), null, { timeout: 20000 }).catch(() => {});
-await wait(1500);
-assert((await page.locator('.arb-stamp').allTextContents()).length === 3 && await page.isVisible('.arb-stamp.in'), 'home: out of Gimpo, into Finland and back in, three stamps');
+await wait(500);
+await page.evaluate(() => document.getElementById('passport-btn').click());
+await wait(500);
+assert(await page.locator('.arb-stamp').count() === 1, "home: only Finland's stamp in the Seoul passport");
 await shot('17-home');
 await page.evaluate(() => { document.querySelector('.arb-pass h3 button').click(); __mk.place(3.6, 1.2); });
 await wait(700);

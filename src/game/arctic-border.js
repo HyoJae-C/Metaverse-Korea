@@ -1,9 +1,10 @@
 // The way out of Seoul, kept short (Yozi 12-23 "출입국 절차도 있는 거 어때
 // 간단하게"): at MODU AIR's desk (core/arctic-site.js buildAirDesk) after
 // check-in, ② security (your bag rides the belt through the X-ray, which
-// shows what is really in it) and ③ passport control (the officer stamps your
-// passport) each open a sliding door on the way to gate N1. Coming home, the
-// entry stamp. Passport stamps stay (localStorage), as a keepsake. A made-up
+// shows what is really in it) and ③ passport control (the officer looks at your
+// passport) each open a sliding door on the way to gate N1. It is a Seoul
+// passport, so only the country you visit stamps it (Yozi 12-24; Korea does not
+// stamp its own people's). Stamps stay (localStorage), as a keepsake. A made-up
 // passport and stamps, nothing like the real ones on purpose.
 import { L } from '../ui/pocha-ui.js';
 import { showBubble } from '../core/players.js';
@@ -33,11 +34,9 @@ export const BORDER_TEXT = {
 };
 
 export const STAMPS_KEY = 'mk.passport', STAMPS_MAX = 12;
-// kind → what the stamp says: out of Gimpo, into Finland, back into Gimpo.
+// kind → what the stamp says. (Gimpo's own 'out' and 'in', saved before 12-24, are left out when read.)
 export const STAMPS = {
-  out: { top: '출국 DEPARTED', mid: 'GIMPO ✈', color: '#2456a6' },
   fin: { top: 'SAAPUNUT ARRIVED', mid: 'ROVANIEMI 🦌', color: '#b3202e' },
-  in: { top: '입국 ARRIVED', mid: 'GIMPO 🛬', color: '#2b7a4b' },
 };
 // The saved stamps, oldest first; anything broken or unknown is left out.
 export function loadStamps(storage) {
@@ -132,9 +131,10 @@ export function createBorder(game) {
   function passport() {
     if (!game.hasTicket()) { speak(1, BORDER_TEXT.needTicket); return; }
     S.steps = 2;
-    addStamp(store(), 'out');
+    game.close(); // (the boarding pass, if it is still up)
     speak(1, BORDER_TEXT.why);
-    showPassport(true, L(BORDER_TEXT.toGate));
+    game.sfx?.doorOpen?.();
+    game.toast(L(BORDER_TEXT.toGate), 6000);
     game.refresh?.();
   }
   // Your passport: picture, name, the stamps (hit: the newest one lands now).
@@ -224,8 +224,8 @@ export function createBorder(game) {
     next: () => game.toast(L(steps() < 1 ? BORDER_TEXT.toSecurity : BORDER_TEXT.toPassport), 5000),
     reset() { S.steps = 0; },
     stamp: (k) => addStamp(store(), k),
-    // Home again: the entry stamp.
-    arrive() { S.steps = 0; addStamp(store(), 'in'); showPassport(true, L(BORDER_TEXT.home)); },
+    // Home again: a welcome, no stamp.
+    arrive() { S.steps = 0; game.toast('🛬 ' + L(BORDER_TEXT.home), 6000); },
     hideLabels, showPassport,
     get scanning() { return !!S.scan; },
   };

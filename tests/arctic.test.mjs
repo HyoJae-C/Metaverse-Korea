@@ -127,11 +127,12 @@ test('the way out: doors open step by step and let you home; passport stamps are
   assert.equal(doorOpen(1, 8, 9.5, 2), true);
   assert.ok(doorOpen(0, 7, 4.5, 0) && doorOpen(1, 13, 9.5, 0), 'home from the gate without a ticket: no door shuts you in');
   const m = new Map(), st = { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v) };
-  for (let i = 0; i < STAMPS_MAX + 3; i++) addStamp(st, Object.keys(STAMPS)[i % 3], 1000 + i);
+  for (let i = 0; i < STAMPS_MAX + 3; i++) addStamp(st, 'fin', 1000 + i);
   assert.equal(loadStamps(st).length, STAMPS_MAX);
   assert.equal(loadStamps(st).at(-1).t, 1000 + STAMPS_MAX + 2);
-  m.set(STAMPS_KEY, '[{"k":"toString","t":1},{"k":"out"},null,{"k":"in","t":5}]');
-  assert.deepEqual(loadStamps(st), [{ k: 'in', t: 5 }]);
+  m.set(STAMPS_KEY, '[{"k":"toString","t":1},{"k":"fin"},null,{"k":"out","t":4},{"k":"fin","t":5},{"k":"in","t":6}]');
+  assert.deepEqual(Object.keys(STAMPS), ['fin'], 'a Seoul passport: only the country you visit stamps it');
+  assert.deepEqual(loadStamps(st), [{ k: 'fin', t: 5 }]);
   m.set(STAMPS_KEY, '{oops');
   assert.deepEqual(loadStamps(st), []);
   for (const [k, v] of Object.entries(BORDER_TEXT)) for (const l of ['en', 'ko', 'ja', 'zh']) assert.ok(v[l], `${k}.${l}`);
