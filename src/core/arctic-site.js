@@ -147,7 +147,7 @@ export function auroraTexture() {
     g.fillStyle = grd; g.fillRect(0, 0, w, h);
     for (let i = 0; i < 70; i++) { g.fillStyle = `rgba(200,255,230,${0.05 + Math.random() * 0.12})`; g.fillRect(Math.random() * w, 0, 2 + Math.random() * 5, h); }
     const fade = g.createLinearGradient(0, 0, w, 0); // soft ends
-    fade.addColorStop(0, 'rgba(0,0,0,1)'); fade.addColorStop(0.12, 'rgba(0,0,0,0)'); fade.addColorStop(0.88, 'rgba(0,0,0,0)'); fade.addColorStop(1, 'rgba(0,0,0,1)');
+    fade.addColorStop(0, 'rgba(0,0,0,1)'); fade.addColorStop(0.28, 'rgba(0,0,0,0)'); fade.addColorStop(0.72, 'rgba(0,0,0,0)'); fade.addColorStop(1, 'rgba(0,0,0,1)');
     g.globalCompositeOperation = 'destination-out'; g.fillStyle = fade; g.fillRect(0, 0, w, h);
   });
 }
@@ -530,7 +530,7 @@ export function buildArctic(store, ROOM = ROOM_ARCTIC) {
   const snowing = snowfall(w, d);
   scene.add(snowing.points);
 
-  // ---- the sky: stars and three bands of aurora ----
+  // ---- the sky: stars and five bands of aurora, curving round the north ----
   const starPos = [];
   for (let i = 0; i < 500; i++) {
     const a = Math.random() * Math.PI * 2, e = 0.15 + Math.random() * 1.3, r = 180;
@@ -539,7 +539,7 @@ export function buildArctic(store, ROOM = ROOM_ARCTIC) {
   const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(starPos, 3));
   scene.add(new THREE.Points(sg, new THREE.PointsMaterial({ color: '#ffffff', size: 1.3, sizeAttenuation: false, fog: false })));
   const auroraMat = new THREE.MeshBasicMaterial({ map: auroraTexture(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
-  const bands = [[-60, 40, -110, 0.2], [-10, 46, -120, -0.15], [50, 38, -100, 0.35]].map(([x, y, z, rot]) => {
+  const bands = [[-60, 40, -110, 0.3], [-10, 46, -120, -0.05], [56, 39, -108, -0.3], [122, 42, -50, -1.1], [-122, 42, -50, 1.1]].map(([x, y, z, rot]) => {
     const g = new THREE.PlaneGeometry(120, 34, 40, 1);
     const m = new THREE.Mesh(g, auroraMat);
     m.position.set(x, y, z); m.rotation.y = rot;
