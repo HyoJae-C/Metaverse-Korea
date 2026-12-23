@@ -4323,6 +4323,7 @@ const taxi = lazyPanel(() => import('./game/taxi.js').then(({ createTaxi }) => c
 })), { inCab: () => false, skipFrame: () => false, onLeave: () => {} });
 const rideTaxi = (dest) => taxi.rideTaxi(dest);
 $('map-btn').onclick = () => {
+  if (mode === 'store' && (interior?.store?.workshop === 'arctic' || interior?.store?.arcticDoor)) { shop.toast(t('arctic.notSeoul'), 5000); return; } // (Rovaniemi: home is by the plane, game/arctic.js)
   const pos = myPlace();
   mapView.show(pos.x, pos.z);
 };
@@ -5380,7 +5381,7 @@ const arctic = lazyPanel(() => import('./game/arctic.js').then(({ createArctic }
   refresh: () => { refreshWallet(); action = STALE; },
   // Through a door of the room I'm in into the next (the desk's gate → the North Pole → the Igloo Café), as enterHaunted.
   enterInner: (store) => { if (mode !== 'store') return; const front = interior.front; standUp(); if (clerk) { clerk.tag.style.display = 'none'; clerk.bubble?.remove(); clerk.bubble = null; } enterStore({ ...front, store, parkFront: front }); hauntFade(); },
-  backToPark: () => backToPark(), career, // (the elves' gift wrapping: a part-time shift)
+  backToPark: () => backToPark(), career, myName: () => nickname, get seated() { return seated; }, // (the elves' gift wrapping: a part-time shift)
 })), { tick: () => {}, action: () => null, acts: () => [], hideLabels: () => {}, fishing: false });
 // Mini basketball on Olympic Park's Peace Plaza. (game/basketball.js)
 const basketball = createBasketball({
@@ -6538,7 +6539,7 @@ const duckUi = new DuckUI({
 const droneShow = { alerted: 0, lifted: 0, photo: 0, music: null };
 const dronePark = () => { const h = hanPark(); return h?.show ? h : null; }; // (Ttukseom's, laid on the street)
 // In the park while it's dark: the camera may tilt below level to look up.
-const skyLook = () => (dronePark()?.show.night || 0) > 0.5 || fireworks.look;
+const skyLook = () => (dronePark()?.show.night || 0) > 0.5 || fireworks.look || !!seated?.sky;
 function updateDroneShow() {
   const s = droneShowAt();
   const showTime = !!(s?.on || fireworksAt()?.on); // (weekly titles hide meanwhile, like others' trophies)
@@ -7424,6 +7425,7 @@ function sitDown(seat) {
   missionEvent('sit');
   if (seat.grill) grillTable.ready().catch(() => {}); // a grill table: the 🥓 button
   if (seat.academy) academyUi.show();
+  if (seat.sky) { cam.yaw = seat.sky.yaw; cam.pitch = seat.sky.pitch; } // (Rovaniemi's campfire: look up at the aurora, core/arctic-site.js)
   if (seat.sunset) { cam.yaw = seat.ry + Math.PI; cam.pitch = 0.2; shop.toast(sunsetNote(t)); } // Mangwon's sunset steps: face the sunset (game/sunset-spot.js)
   if (seat.sauna) saunaUi.show(seat.sauna); // the kiln or ice room bench
   else if (held?.kind === 'book' && !seat.academy && !seat.lie) shop.toast(L(BOOK_SIT_TEXT)); // a book in hand reads on any seat

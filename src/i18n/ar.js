@@ -619,6 +619,7 @@ export const AR = {
   'tank.spaces': "{n} خانات",
   'tank.inTank': "في الحوض",
   'tank.fromBag': "من كيس السمك ({n}/{max})",
+  'tank.fromLapland': "🪣 من دلو لابلاند ({n})",
   'tank.take': "أخرج",
   'tank.put': "ضع",
   'tank.empty': "الحوض فارغ بعد. ضع فيه الأسماك التي اصطدتها!",
@@ -2132,4 +2133,5 @@ export const AR = {
   "santa.again4": "كن طيبًا، وسأعود في العام القادم!",
   "santa.inShop": "دخل للتو أحد المتاجر.",
   "arctic.book": "دفتر القطب الشمالي",
+  "arctic.notSeoul": "📍 أنت لست في سيول الآن. عُد بالطائرة إلى غيمبو لاستخدام الخريطة.",
 };

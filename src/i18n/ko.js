@@ -619,6 +619,7 @@ export const KO = {
   'tank.spaces': "{n}칸",
   'tank.inTank': "어항 속",
   'tank.fromBag': "물고기 가방에서 ({n}/{max})",
+  'tank.fromLapland': "🪣 라플란드 양동이에서 ({n})",
   'tank.take': "꺼내기",
   'tank.put': "넣기",
   'tank.empty': "아직 어항이 비었어요. 잡은 물고기를 넣어 보세요!",
@@ -2135,4 +2136,5 @@ export const KO = {
   "santa.again4": "착한 일 많이 하면 내년에도 올게!",
   "santa.inShop": "방금 어느 가게에 들어갔대요.",
   "arctic.book": "북극 도감",
+  "arctic.notSeoul": "📍 지금은 잠시 서울이 아니에요. 비행기로 김포에 돌아가면 지도를 쓸 수 있어요.",
 };

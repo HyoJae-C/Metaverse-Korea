@@ -619,6 +619,7 @@ export const ID = {
   'tank.spaces': "butuh {n}",
   'tank.inTank': "Di akuarium",
   'tank.fromBag': "Dari tas ikanmu ({n}/{max})",
+  'tank.fromLapland': "🪣 Dari ember Lapland ({n})",
   'tank.take': "Keluarkan",
   'tank.put': "Masukkan",
   'tank.empty': "Akuarium masih kosong. Masukkan ikan yang kamu tangkap!",
@@ -2132,4 +2133,5 @@ export const ID = {
   "santa.again4": "Jadi anak baik, tahun depan aku datang lagi!",
   "santa.inShop": "Dia baru saja masuk ke sebuah toko.",
   "arctic.book": "Buku Arktik",
+  "arctic.notSeoul": "📍 Kamu sedang tidak di Seoul. Naik pesawat kembali ke Gimpo untuk memakai peta.",
 };

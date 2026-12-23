@@ -617,6 +617,7 @@ export const FR = {
   'tank.spaces': "prend {n}",
   'tank.inTank': "Dans l'aquarium",
   'tank.fromBag': "De ton sac à poissons ({n}/{max})",
+  'tank.fromLapland': "🪣 Du seau de Laponie ({n})",
   'tank.take': "Sortir",
   'tank.put': "Mettre",
   'tank.empty': "L'aquarium est encore vide. Mets-y les poissons que tu as pêchés !",
@@ -2132,4 +2133,5 @@ export const FR = {
   "santa.again4": "Sois sage, et je reviendrai l'an prochain !",
   "santa.inShop": "Il vient d'entrer dans une boutique.",
   "arctic.book": "Carnet de l'Arctique",
+  "arctic.notSeoul": "📍 Tu n'es pas à Séoul pour le moment. Reprends l'avion pour Gimpo pour utiliser la carte.",
 };

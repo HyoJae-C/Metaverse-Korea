@@ -619,6 +619,7 @@ export const ZH = {
   'tank.spaces': "{n}格",
   'tank.inTank': "鱼缸里",
   'tank.fromBag': "从鱼袋里（{n}/{max}）",
+  'tank.fromLapland': "🪣 从拉普兰桶（{n}）",
   'tank.take': "取出",
   'tank.put': "放入",
   'tank.empty': "鱼缸还是空的。把钓到的鱼放进来吧！",
@@ -2135,4 +2136,5 @@ export const ZH = {
   "santa.again4": "乖乖的，明年我还会来！",
   "santa.inShop": "他刚走进了一家店。",
   "arctic.book": "北极图鉴",
+  "arctic.notSeoul": "📍 你现在暂时不在首尔。乘飞机回到金浦后才能使用地图。",
 };

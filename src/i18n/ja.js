@@ -619,6 +619,7 @@ export const JA = {
   'tank.spaces': "{n}マス",
   'tank.inTank': "水槽の中",
   'tank.fromBag': "魚袋から（{n}/{max}）",
+  'tank.fromLapland': "🪣 ラップランドのバケツから（{n}）",
   'tank.take': "出す",
   'tank.put': "入れる",
   'tank.empty': "水槽はまだ空です。釣った魚を入れてみよう！",
@@ -2135,4 +2136,5 @@ export const JA = {
   "santa.again4": "いい子にしてたら来年も来るよ！",
   "santa.inShop": "今どこかのお店に入ったそう。",
   "arctic.book": "北極図鑑",
+  "arctic.notSeoul": "📍 今はソウルにいません。飛行機で金浦に戻ると地図が使えます。",
 };

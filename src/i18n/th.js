@@ -617,6 +617,7 @@ export const TH = {
   'tank.spaces': "{n} ช่อง",
   'tank.inTank': "ในตู้",
   'tank.fromBag': "จากถุงปลา ({n}/{max})",
+  'tank.fromLapland': "🪣 จากถังแลปแลนด์ ({n})",
   'tank.take': "เอาออก",
   'tank.put': "ใส่",
   'tank.empty': "ตู้ยังว่างอยู่ ใส่ปลาที่ตกได้สิ!",
@@ -2132,4 +2133,5 @@ export const TH = {
   "santa.again4": "เป็นเด็กดีนะ ปีหน้าจะมาอีก!",
   "santa.inShop": "เพิ่งเดินเข้าร้านไปร้านหนึ่ง",
   "arctic.book": "สมุดอาร์กติก",
+  "arctic.notSeoul": "📍 ตอนนี้คุณไม่ได้อยู่ในโซล ขึ้นเครื่องบินกลับกิมโปเพื่อใช้แผนที่",
 };

@@ -619,6 +619,7 @@ export const VI = {
   'tank.spaces': "{n} chỗ",
   'tank.inTank': "Trong bể",
   'tank.fromBag': "Từ túi cá ({n}/{max})",
+  'tank.fromLapland': "🪣 Từ xô Lapland ({n})",
   'tank.take': "Lấy ra",
   'tank.put': "Thả vào",
   'tank.empty': "Bể vẫn trống. Hãy thả cá bạn câu được vào!",
@@ -2132,4 +2133,5 @@ export const VI = {
   "santa.again4": "Ngoan nhé, năm sau ông lại đến!",
   "santa.inShop": "Ông vừa ghé vào một cửa hàng.",
   "arctic.book": "Sổ Bắc Cực",
+  "arctic.notSeoul": "📍 Bây giờ bạn không ở Seoul. Hãy bay về Gimpo để dùng bản đồ.",
 };

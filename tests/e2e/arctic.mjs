@@ -1,9 +1,8 @@
-// End-to-end check: the North Pole special. MODU AIR's desk at Gimpo: buy
-// the round-trip ticket (twice the subway fare), board at gate N1, the
-// flight, the North Pole: fish at a hole (a book kind stays in the book
-// only, a fish to sell goes in the Arctic bucket), sell at the elf
-// grandpa's stall, the Igloo Café and back, Santa's house, and the flight
-// home (the bucket is bought as you go).
+// End-to-end check: the Rovaniemi special. MODU AIR's desk at Gimpo: buy
+// the round-trip ticket (the boarding pass), board at gate N1, the
+// flight, Santa Claus Village: fish at a hole (the Lapland book and
+// bucket), sell at the elf grandpa's stall, the map says not in Seoul, the Igloo Café and back, Santa's house, and the flight
+// home (the bucket comes along, for a home fish tank).
 //   npm run build && npx vite preview --port 4173 &
 //   node tests/e2e/arctic.mjs http://localhost:4173/ [screenshot dir]
 import { chromium } from 'playwright';
@@ -38,7 +37,8 @@ await shot('1-gimpo-door');
 await page.evaluate(() => __mk.enter('modu-air-north'));
 await page.waitForFunction(() => __mk.room().id === 'modu-air-north', null, { timeout: 30000 });
 await page.waitForFunction(() => __mk.arctic.loaded, null, { timeout: 20000 });
-await page.evaluate(() => __mk.coins(20000));
+const START = 300000;
+await page.evaluate((n) => __mk.coins(n), START);
 await page.evaluate(() => __mk.place(0, -2.4));
 await wait(600);
 assert(/round-trip ticket/i.test(await label() || ''), `at the counter: ${await label()}`);
@@ -47,7 +47,7 @@ await wait(500);
 await shot('2-desk');
 await page.evaluate(() => __mk.act());
 await wait(300);
-assert((await page.evaluate(() => __mk.coins())) === 20000 - 3100, 'the ticket cost ₩3,100 (twice the subway fare)');
+assert((await page.evaluate(() => __mk.coins())) === START - 150000, "the ticket cost ₩150,000");
 await page.evaluate(() => __mk.place(7.6, 0));
 await wait(500);
 assert(/Board/i.test(await label() || ''), `at gate N1: ${await label()}`);
@@ -78,17 +78,16 @@ const need = await page.evaluate(() => { __mk.act(); return __mk.arctic._test.st
 for (let i = 1; i < need; i++) await page.evaluate(() => __mk.act());
 await wait(300);
 assert(!(await page.evaluate(() => __mk.arctic.fishing)) && (await page.isVisible('.arc-panel')), 'landed: the card shows');
-await page.evaluate(() => __mk.arctic._test.landed({ id: 'polar-bear', emoji: '🐻‍❄️', rarity: 4, fact: { en: 'Its fur is not really white.' }, how: { en: 'A polar bear swam up to the hole!' }, name: { en: 'Polar bear' } }));
+await page.evaluate(() => __mk.arctic._test.landed(__mk.arctic._test.kind('fi-char')));
 await wait(300);
 const txt = await page.textContent('.arc-panel');
-assert(/Arctic Book only/.test(txt) && /home tank/.test(txt), 'a book kind says: book only, no sale, no bag, no home tank');
-assert(await page.evaluate(() => __mk.arctic.book.has('polar-bear')), 'the polar bear is in the book');
+assert(/Lapland bucket/.test(txt) && /fish tank at home/.test(txt), 'the card says: into the Lapland bucket, sells only here, or a home tank');
+assert(await page.evaluate(() => __mk.arctic.book.has('fi-char')), 'the Arctic char is in the book');
+assert(await page.evaluate(() => __mk.arctic.bucket.items.includes('fi-char')), 'and in the bucket');
 await page.evaluate(() => __mk.cam({ yaw: 2.6, pitch: 0.3, dist: 7 }));
 await wait(300);
 await shot('6-catch');
-await page.evaluate(() => __mk.arctic._test.landed({ id: 'arctic-char', emoji: '🐟', rarity: 1, base: 200, name: { en: 'Arctic char' } }));
-assert(await page.evaluate(() => __mk.arctic.bucket.items.includes('arctic-char')), 'a fish to sell goes in the Arctic bucket');
-assert(!(await page.evaluate(() => JSON.stringify(__mk.bagItems?.() || '').includes('arctic'))), 'nothing Arctic in the bag');
+assert(!(await page.evaluate(() => JSON.stringify(__mk.bagItems?.() || '').includes('fi-'))), 'nothing from Lapland in the fish bag');
 
 // The stall: sell the bucket at 1.25x.
 await page.evaluate(() => document.querySelector('.arc-panel .x')?.click());
@@ -100,7 +99,7 @@ await page.evaluate(() => __mk.cam({ yaw: 0.3, pitch: 0.25, dist: 7 }));
 await wait(500);
 await shot('7-stall');
 const c0 = await page.evaluate(() => __mk.coins()), v0 = await page.evaluate(() => __mk.arctic.bucket.value);
-assert(v0 >= 250, `the bucket is worth ${v0} (the Arctic char ₩250 = 1.25x ₩200, and whatever the hole gave)`);
+assert(v0 >= 250000, `the bucket is worth ${v0} (the Arctic char ₩250,000 = 1.25x a Seoul ★5, and whatever the hole gave)`);
 await page.click('.arc-panel .row button');
 assert((await page.evaluate(() => __mk.coins())) - c0 === v0, `the bucket sold for ₩${v0}`);
 await page.evaluate(() => document.querySelector('.arc-panel .x')?.click());
@@ -150,8 +149,13 @@ await wait(500);
 const pay = (await page.evaluate(() => __mk.coins())) - cw;
 assert(pay === 6250, `the shift paid ₩${pay} (the day's first shifts: ₩5,000 x 1.25)`);
 
-// Home: by the plane's stairs, the bucket bought as you go.
-await page.evaluate(() => __mk.arctic._test.landed({ id: 'capelin', emoji: '🐟', rarity: 1, base: 100, name: { en: 'Capelin' } }));
+// The map: not here (Yozi: "지도 누르면 지금은 잠시 서울이 아니에요").
+await page.evaluate(() => document.querySelector('#map-btn').click());
+await wait(400);
+assert(/not in Seoul/.test(await page.evaluate(() => document.body.innerText)), 'the map button says: not in Seoul right now');
+
+// Home: by the plane's stairs; the bucket comes home with you (for a fish tank, or to sell next time).
+await page.evaluate(() => __mk.arctic._test.landed(__mk.arctic._test.kind('fi-perch')));
 await page.evaluate(() => document.querySelector('.arc-panel .x')?.click());
 await page.evaluate(() => __mk.place(-7.6, 33));
 await wait(500);
@@ -159,7 +163,7 @@ assert(/Fly back/i.test(await label() || ''), `by the plane: ${await label()}`);
 const c1 = await page.evaluate(() => __mk.coins());
 await page.evaluate(() => __mk.act());
 await page.waitForFunction(() => __mk.room().id === 'modu-air-north', null, { timeout: 20000 });
-assert((await page.evaluate(() => __mk.coins())) - c1 === 125, 'the capelin left in the bucket was bought on the way (₩125)');
+assert((await page.evaluate(() => __mk.coins())) === c1 && (await page.evaluate(() => __mk.arctic.bucket.count('fi-perch'))) >= 1, 'nothing sold on the way: the perch is still in the bucket');
 assert(!(await page.evaluate(() => __mk.arctic._test.hasTicket())), 'the ticket was used: the flight back was in it');
 assert(!errors.length, 'no page errors: ' + errors.join(' | '));
 await browser.close();

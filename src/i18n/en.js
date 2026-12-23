@@ -618,6 +618,7 @@ export const EN = {
   'tank.spaces': "takes {n}",
   'tank.inTank': "In the tank",
   'tank.fromBag': "From your fish bag ({n}/{max})",
+  'tank.fromLapland': "🪣 From the Lapland bucket ({n})",
   'tank.take': "Take out",
   'tank.put': "Put in",
   'tank.empty': "No fish in the tank yet. Put in fish you caught!",
@@ -2134,4 +2135,5 @@ export const EN = {
   "santa.again4": "Be good, and I will come again next year!",
   "santa.inShop": "He has just popped into a shop.",
   "arctic.book": "Arctic Book",
+  "arctic.notSeoul": "📍 You're not in Seoul right now. Take the plane back to Gimpo to use the map.",
 };

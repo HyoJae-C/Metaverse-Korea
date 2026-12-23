@@ -1,8 +1,9 @@
-// The North Pole special's rooms (core/arctic.js has the rules, game/arctic.js
+// The Rovaniemi special's rooms (core/arctic.js has the rules, game/arctic.js
 // the play): built by core/interior.js, in the room builder's download.
-//   buildAirDesk  MODU AIR's North Pole desk at Gimpo Airport: the ticket
+//   buildAirDesk  MODU AIR's Rovaniemi desk at Gimpo Airport: the ticket
 //                 counter, a departures board, benches and gate N1.
-//   buildArctic   the North Pole: an ice field under the aurora and the
+//   buildArctic   Santa Claus Village, Rovaniemi (first a made-up North
+//                 Pole; the village's real layout still to come): snow under the aurora and the
 //                 stars, the MODU AIR plane you came on, a frozen lake with
 //                 fishing holes, a campfire with log benches, the Igloo
 //                 Café, the elf grandpa's fish and bait stall, Santa's log
@@ -68,13 +69,13 @@ export function buildAirDesk(store, ROOM = ROOM_AIRDESK, EXIT = { x: 0, z: ROOM.
   }
   b.flush(scene);
   // Signs: over the counter, the departures board, the gate.
-  scene.add(plane(textSign('MODU AIR ✈ NORTH POLE', '모두에어 북극 특별편 · Christmas special', { w: 1024, h: 200 }), 7, 1.37, 0, 3.4, -d / 2 + 0.06));
+  scene.add(plane(textSign('MODU AIR ✈ ROVANIEMI', '모두에어 핀란드 로바니에미 특별편 · Christmas special', { w: 1024, h: 200 }), 7, 1.37, 0, 3.4, -d / 2 + 0.06));
   const board = sign(512, 256, (g) => {
     g.fillStyle = '#0d1420'; g.fillRect(0, 0, 512, 256);
     g.fillStyle = '#9fc4e4'; g.font = `700 30px ${FONT}`; g.textAlign = 'left'; g.textBaseline = 'middle';
     g.fillText('DEPARTURES 출발', 24, 34);
     g.fillStyle = '#ffd84a'; g.font = `800 38px ui-monospace, Menlo, monospace`;
-    g.fillText('MA 1225  NORTH POLE', 24, 100);
+    g.fillText('MA 1225  ROVANIEMI', 24, 100);
     g.fillStyle = '#7fe08a'; g.font = `700 32px ${FONT}`;
     g.fillText('GATE N1  · BOARDING', 24, 156);
     g.fillStyle = '#ffffff'; g.font = `700 26px ${FONT}`;
@@ -87,7 +88,7 @@ export function buildAirDesk(store, ROOM = ROOM_AIRDESK, EXIT = { x: 0, z: ROOM.
   gb.box(0.1, 2.6, 2.4, w / 2 - 0.05, 1.3, 0, '#2f8fe0');
   gb.box(0.12, 2.3, 2.0, w / 2 - 0.08, 1.15, 0, '#bfe3ff');
   gb.flush(scene);
-  scene.add(plane(textSign('GATE N1', '북극행 탑승구', { bg: '#2f8fe0' }), 2.2, 0.69, w / 2 - 0.15, 3.1, 0, -Math.PI / 2));
+  scene.add(plane(textSign('GATE N1', '로바니에미행 탑승구', { bg: '#2f8fe0' }), 2.2, 0.69, w / 2 - 0.15, 3.1, 0, -Math.PI / 2));
   return {
     scene, products: [], colliders, seats, clerk: { x: 0, z: cz - 0.75, y: 0, ry: 0 }, trainer: null, barkeep: null, turntable: null, tv: null,
     room: ROOM, exit: EXIT, noExit: false, stations: {}, animate: () => {},
@@ -136,32 +137,32 @@ function auroraTexture() {
   });
 }
 
-// A low-poly polar bear, a seal and a walrus (white / grey / brown): their
-// geometry merged into one per animal, nose to +z, on y 0.
-function bearGeo(b) {
-  b.add(new THREE.SphereGeometry(1, 12, 8), '#f3efe4', 0, 1.0, 0, { sx: 0.75, sy: 0.7, sz: 1.3 });
-  b.add(new THREE.SphereGeometry(0.45, 10, 8), '#f3efe4', 0, 1.25, 1.35, { sz: 1.25 });
-  b.add(new THREE.SphereGeometry(0.12, 6, 5), '#1d1b22', 0, 1.2, 1.95);
-  for (const s of [-1, 1]) {
-    b.add(new THREE.SphereGeometry(0.12, 6, 5), '#f3efe4', s * 0.25, 1.62, 1.2);
-    for (const z of [-0.7, 0.7]) b.add(new THREE.CylinderGeometry(0.22, 0.2, 0.8, 8), '#ece6d8', s * 0.42, 0.4, z);
+// A low-poly reindeer (brown, a pale neck and rump, antlers), its geometry
+// merged; nose to +z, on y 0. Rovaniemi's reindeer pull sleighs round the village.
+function reindeerGeo(b, x = 0, z = 0, ry = 0, lying = false) {
+  const o = (dx, dy, dz) => [x + Math.cos(ry) * dx + Math.sin(ry) * dz, dy, z - Math.sin(ry) * dx + Math.cos(ry) * dz];
+  const put = (geo, c, dx, dy, dz, opt = {}) => { const [px, py, pz] = o(dx, dy, dz); b.add(geo, c, px, py, pz, { ...opt, ry: (opt.ry || 0) + ry }); };
+  const y = lying ? -0.55 : 0;
+  put(new THREE.SphereGeometry(0.5, 10, 8), '#7a5a3c', 0, 1.05 + y, 0, { sx: 0.7, sy: 0.75, sz: 1.35 });
+  put(new THREE.SphereGeometry(0.3, 8, 6), '#e8e0d0', 0, 1.05 + y, -0.62); // the pale rump
+  put(new THREE.CylinderGeometry(0.17, 0.24, 0.7, 8), '#d8ccb8', 0, 1.4 + y, 0.55, { rx: -0.6 }); // the neck and its ruff
+  put(new THREE.SphereGeometry(0.2, 8, 6), '#6a4a30', 0, 1.72 + y, 0.82, { sz: 1.5 });
+  put(new THREE.SphereGeometry(0.07, 6, 4), '#2a1a12', 0, 1.68 + y, 1.1);
+  for (const s2 of [-1, 1]) {
+    put(new THREE.CylinderGeometry(0.03, 0.04, 0.6, 5), '#c8b48a', s2 * 0.12, 2.05 + y, 0.72, { rz: s2 * 0.5 }); // antlers
+    put(new THREE.CylinderGeometry(0.025, 0.03, 0.35, 5), '#c8b48a', s2 * 0.32, 2.3 + y, 0.82, { rx: 0.6, rz: s2 * 0.2 });
+    put(new THREE.CylinderGeometry(0.025, 0.03, 0.3, 5), '#c8b48a', s2 * 0.28, 2.2 + y, 0.6, { rx: -0.5 });
+    if (!lying) for (const dz of [-0.45, 0.4]) put(new THREE.CylinderGeometry(0.06, 0.05, 0.85, 6), '#5a4030', s2 * 0.2, 0.43, dz);
   }
 }
-function sealGeo(b, x, z, ry) {
-  const o = (dx, dz) => [x + Math.cos(ry) * dx + Math.sin(ry) * dz, z - Math.sin(ry) * dx + Math.cos(ry) * dz];
-  const [bx, bz] = o(0, 0), [hx, hz] = o(0, 0.75);
-  b.add(new THREE.SphereGeometry(0.5, 10, 8), '#8d949c', bx, 0.32, bz, { sx: 0.8, sy: 0.6, sz: 1.6, ry });
-  b.add(new THREE.SphereGeometry(0.28, 10, 8), '#9aa1a9', hx, 0.5, hz);
-  b.add(new THREE.SphereGeometry(0.05, 6, 4), '#1d1b22', hx, 0.52, hz + 0.27);
-}
-function walrusGeo(b, x, z, ry) {
-  b.add(new THREE.SphereGeometry(0.9, 12, 8), '#9a6a4d', x, 0.65, z, { sx: 1.0, sy: 0.75, sz: 1.5, ry });
-  const hx = x + Math.sin(ry) * 1.2, hz = z + Math.cos(ry) * 1.2;
-  b.add(new THREE.SphereGeometry(0.5, 10, 8), '#a8775a', hx, 1.05, hz);
-  for (const s of [-1, 1]) {
-    const tx = hx + Math.cos(ry) * s * 0.15 + Math.sin(ry) * 0.35, tz = hz - Math.sin(ry) * s * 0.15 + Math.cos(ry) * 0.35;
-    b.add(new THREE.ConeGeometry(0.05, 0.6, 6), '#f6f1e3', tx, 0.6, tz, { rx: Math.PI });
+// A snowy spruce: three cones of dark green with snow on each tier.
+function spruceGeo(b, x, z, h) {
+  for (let i = 0; i < 3; i++) {
+    const r = h * (0.32 - i * 0.08), y = h * (0.25 + i * 0.25), hh = h * 0.38;
+    b.add(new THREE.ConeGeometry(r, hh, 7), '#1d3a2e', x, y, z);
+    b.add(new THREE.ConeGeometry(r * 0.7, hh * 0.35, 7), '#eef4fa', x, y + hh * 0.34, z);
   }
+  b.add(new THREE.CylinderGeometry(h * 0.04, h * 0.05, h * 0.2, 5), '#4a3424', x, h * 0.1, z);
 }
 
 export function buildArctic(store, ROOM = ROOM_ARCTIC) {
@@ -219,7 +220,7 @@ export function buildArctic(store, ROOM = ROOM_ARCTIC) {
     b.box(0.5, 0.36, 0.5, hz.x + ox * k, 0.18, hz.z + oz * k, '#cfe6f6');
   }
   // A "fishing" board by the south edge of the lake.
-  const fishSign = plane(textSign('🎣 ICE FISHING', '얼음낚시 · 북극 도감만 · Arctic Book only', { bg: '#2f6fb6', w: 768 }), 3.6, 0.75, -4, 2.2, L.lake.z + L.lake.r + 1.6, Math.PI);
+  const fishSign = plane(textSign('🎣 ICE FISHING', '얼음낚시 · 핀란드 물고기 5종 · Lapland Book', { bg: '#2f6fb6', w: 768 }), 3.6, 0.75, -4, 2.2, L.lake.z + L.lake.r + 1.6, Math.PI);
   b.box(0.12, 1.9, 0.12, -5.6, 0.95, L.lake.z + L.lake.r + 1.65, '#7a5a3c');
   b.box(0.12, 1.9, 0.12, -2.4, 0.95, L.lake.z + L.lake.r + 1.65, '#7a5a3c');
   scene.add(fishSign);
@@ -229,12 +230,14 @@ export function buildArctic(store, ROOM = ROOM_ARCTIC) {
   for (let i = 0; i < 9; i++) { const a = (i / 9) * Math.PI * 2; b.add(new THREE.DodecahedronGeometry(0.22, 0), '#6e7782', F.x + Math.cos(a) * 0.8, 0.12, F.z + Math.sin(a) * 0.8); }
   for (let i = 0; i < 4; i++) b.add(new THREE.CylinderGeometry(0.1, 0.1, 1.2, 8), '#6b4a2f', F.x, 0.2, F.z, { rz: Math.PI / 2, ry: i * 0.8 });
   block(F.x, F.z, 1.8, 1.8);
-  for (const a of [Math.PI / 2, Math.PI * 1.17, Math.PI * 1.83]) {
-    const bx = F.x + Math.cos(a) * 2.6, bz = F.z + Math.sin(a) * 2.6, rot = -a + Math.PI / 2;
+  // Five log benches all round, ten seats: sit and you look north over the fire to the aurora (seat.sky, main.js sitDown).
+  for (const a of [0, 1, 2, 3, 4].map((i) => Math.PI / 2 + i * Math.PI * 0.4)) {
+    const bx = F.x + Math.cos(a) * 2.9, bz = F.z + Math.sin(a) * 2.9, rot = -a + Math.PI / 2;
     b.add(new THREE.CylinderGeometry(0.26, 0.26, 2.2, 10), '#7a5136', bx, 0.26, bz, { rz: Math.PI / 2, ry: rot });
+    b.box(0.9, 0.05, 0.62, bx, 0.53, bz, '#c8102e', { ry: rot }); // a red blanket on it
     for (const k of [-0.6, 0.6]) {
       const sx = bx + Math.cos(rot) * k, sz = bz - Math.sin(rot) * k;
-      seats.push({ x: sx, z: sz, y: 0.18, ry: Math.atan2(F.x - sx, F.z - sz), stand: [bx + Math.cos(a) * 0.9 + Math.cos(rot) * k, bz + Math.sin(a) * 0.9 - Math.sin(rot) * k] });
+      seats.push({ x: sx, z: sz, y: 0.18, ry: Math.atan2(F.x - sx, F.z - sz), sky: { yaw: 0, pitch: -0.08 }, campfire: true, stand: [bx + Math.cos(a) * 0.9 + Math.cos(rot) * k, bz + Math.sin(a) * 0.9 - Math.sin(rot) * k] });
     }
     block(bx, bz, Math.abs(Math.cos(rot)) * 2.2 + 0.5, Math.abs(Math.sin(rot)) * 2.2 + 0.5);
   }
@@ -279,7 +282,7 @@ export function buildArctic(store, ROOM = ROOM_ARCTIC) {
   b.box(3.6, 0.12, 1.6, S.x, 2.65, S.z - 0.2, '#c8102e', { rx: -0.2 }); // the red awning
   for (const k of [-1.1, -0.4, 0.3, 1.0]) b.add(new THREE.CylinderGeometry(0.22, 0.18, 0.28, 10), k > 0 ? '#2f74c0' : '#a9d4ee', S.x + k, COUNTER_H + 0.18, S.z); // buckets of fish and bait tins
   block(S.x, S.z, 3.4, 1.1);
-  scene.add(plane(textSign('🐟 ELF FISH SHOP', '북극 생선·미끼 · sells only here', { bg: '#c8102e' }), 3.2, 1.0, S.x, 3.4, S.z - 0.5, 0));
+  scene.add(plane(textSign('🐟 ELF FISH SHOP', '라플란드 생선·미끼 · sells only here', { bg: '#c8102e' }), 3.2, 1.0, S.x, 3.4, S.z - 0.5, 0));
   const stallSpot = { x: S.x, z: S.z + 1.3 }, grandpa = { x: S.x, z: S.z - 0.85, ry: 0 };
 
   // ---- the elves' wrapping table (the part-time job) ----
@@ -397,17 +400,22 @@ export function buildArctic(store, ROOM = ROOM_ARCTIC) {
   for (const s of [-1, 1]) b.box(2.8, 0.08, 0.08, cx1 + 2.3, 0.1, cz1 - 1 + s * 0.5, '#e2b13c');
   block(cx1 + 2.3, cz1 - 1, 3, 1.4);
 
-  // ---- animals: seals and a walrus lying by the lake, a bear that walks the far side ----
+  // ---- reindeer: two resting by Santa's sleigh, one walking the north-east corner ----
   const ab = new Batch();
-  sealGeo(ab, L.lake.x - 12, L.lake.z - 10, 0.9);
-  sealGeo(ab, L.lake.x - 10.4, L.lake.z - 11.3, 2.2);
-  walrusGeo(ab, L.lake.x + 13.5, L.lake.z - 9, -0.6);
+  reindeerGeo(ab, cx1 + 5.2, cz1 - 1.6, -Math.PI / 2, true);
+  reindeerGeo(ab, cx1 + 5.4, cz1 + 0.4, -Math.PI / 2 - 0.4, true);
   ab.flush(scene);
-  block(L.lake.x - 11.2, L.lake.z - 10.6, 3, 2.6); block(L.lake.x + 13.5, L.lake.z - 9, 2.8, 2.8);
-  const bear = new THREE.Group();
-  const bb = new Batch(); bearGeo(bb); bb.flush(bear);
-  scene.add(bear);
-
+  block(cx1 + 5.3, cz1 - 0.6, 2.4, 3.6);
+  const deer = new THREE.Group();
+  const db = new Batch(); reindeerGeo(db); db.flush(deer);
+  scene.add(deer);
+  // ---- the forest round the village: snowy spruce past the drifts ----
+  const fb2 = new Batch();
+  for (let i = 0; i < 70; i++) {
+    const a = (i / 70) * Math.PI * 2 + (i % 3) * 0.02, r = 1 + (i * 0.618 % 1) * 0.35;
+    spruceGeo(fb2, Math.cos(a) * (w / 2 + 8) * r, Math.sin(a) * (d / 2 + 8) * r, 7 + (i * 37 % 6));
+  }
+  fb2.flush(scene);
   b.flush(scene);
 
   // ---- the sky: stars and three bands of aurora ----
@@ -428,7 +436,7 @@ export function buildArctic(store, ROOM = ROOM_ARCTIC) {
     return m;
   });
 
-  // ---- motion: the fire, the aurora, the walking bear ----
+  // ---- motion: the fire, the aurora, the walking reindeer ----
   let t = 0;
   const animate = (dt) => {
     t += dt;
@@ -445,11 +453,11 @@ export function buildArctic(store, ROOM = ROOM_ARCTIC) {
       p.needsUpdate = true;
     });
     auroraMat.opacity = 0.75 + Math.sin(t * 0.4) * 0.2;
-    // The bear wanders the north-east corner, past the elves' table, slowly.
+    // A reindeer wanders the north-east corner, past the elves' table, slowly.
     const a = t * 0.045;
     const bx = 32 + Math.cos(a) * 7, bz = -28 + Math.sin(a * 2) * 4;
-    bear.position.set(bx, Math.abs(Math.sin(t * 2.4)) * 0.05, bz);
-    bear.rotation.y = Math.atan2(-Math.sin(a) * 7, Math.cos(a * 2) * 8);
+    deer.position.set(bx, Math.abs(Math.sin(t * 2.4)) * 0.04, bz);
+    deer.rotation.y = Math.atan2(-Math.sin(a) * 7, Math.cos(a * 2) * 8);
   };
   animate(0);
 
@@ -462,7 +470,7 @@ export function buildArctic(store, ROOM = ROOM_ARCTIC) {
     arctic: {
       holes: L.holes, lake: L.lake, fire: L.fire, iglooDoor, stallSpot, grandpa, wrapSpot, wrapElf,
       cabin: { x0: cx0, x1: cx1, z0: cz0, z1: cz1, roof }, santaSeat, note: { x: tbx, z: tbz },
-      bear,
+      deer,
     },
   };
 }

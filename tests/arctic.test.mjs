@@ -1,15 +1,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { FARE } from '../src/core/subway.js';
 import {
-  TICKET, ARCTIC_KINDS, SELL_FISH, ARCTIC_END, arcticOpen, rollBite, isBookKind, sellPrice, ArcticBook, ArcticBucket, BUCKET_MAX, tapsFor,
+  TICKET, ARCTIC_KINDS, ARCTIC_END, arcticOpen, rollBite, sellPrice, ArcticBook, ArcticBucket, BUCKET_MAX, tapsFor,
 } from '../src/core/arctic.js';
+import { TIER_SHARE, FISH } from '../src/core/fishing.js';
+import { tankFish, cleanList, sizeClass, TankStore } from '../src/core/fish-tank.js';
 
 const mem = () => { const m = new Map(); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) }; };
 
-test('the ticket is the subway fare both ways, paid once', () => {
-  assert.equal(TICKET, FARE * 2);
-  assert.ok(TICKET > 3000 && TICKET < 3500, `${TICKET}: "3000원 조금 넘겠네"`);
+test('the ticket: a round trip for ₩150,000, paid once', () => {
+  assert.equal(TICKET, 150000); // (Yozi 12-23: "15만원")
 });
 
 test('open until the end of 31 December, Korea time', () => {
@@ -18,50 +18,60 @@ test('open until the end of 31 December, Korea time', () => {
   assert.ok(!arcticOpen(ARCTIC_END));
 });
 
-test('the book: five kinds, one of each rarity, ★5 the rarest', () => {
+test('the book: five Finnish fish, one of each rarity, at Seoul\'s shares and 1.25x Seoul prices', () => {
   assert.deepEqual(ARCTIC_KINDS.map((k) => k.rarity), [1, 2, 3, 4, 5]);
-  assert.deepEqual(ARCTIC_KINDS.map((k) => k.ko), ['북극대구', '물범', '바다코끼리', '북극곰', '그린란드상어']);
-  for (let i = 1; i < 5; i++) assert.ok(ARCTIC_KINDS[i].w < ARCTIC_KINDS[i - 1].w);
-  for (const k of ARCTIC_KINDS) { assert.ok(isBookKind(k)); assert.ok(k.fact.en && k.fact.ko && k.how.en && k.how.ko); assert.ok(!('price' in k) && !('base' in k), 'no price: the book only'); }
+  assert.deepEqual(ARCTIC_KINDS.map((k) => k.ko), ['유럽농어', '유럽흰송어', '모캐', '강꼬치고기', '북극곤들매기']);
+  for (const k of ARCTIC_KINDS) {
+    assert.equal(k.w, TIER_SHARE[k.rarity]);
+    assert.ok(k.fact.en && k.fact.ko && k.how.en && k.how.ko && k.name.ja && k.name.zh);
+    const seoul = FISH.filter((f) => f.rarity === k.rarity).map((f) => f.price);
+    assert.ok(sellPrice(k) <= Math.max(...seoul) * 1.25 && sellPrice(k) >= Math.min(...seoul) * 1.25, `${k.id} ${sellPrice(k)}`);
+    assert.ok(!FISH.some((f) => f.id === k.id), 'not in the Seoul catalogue');
+  }
   for (let i = 2; i <= 5; i++) assert.ok(tapsFor(ARCTIC_KINDS[i - 1]) > tapsFor(ARCTIC_KINDS[i - 2]));
 });
 
-test('fish to sell: 1.25x a Seoul fish of the same stars, never in the book', () => {
-  for (const f of SELL_FISH) { assert.ok(!isBookKind(f)); assert.equal(sellPrice(f), Math.round(f.base * 1.25)); }
-  assert.equal(sellPrice(SELL_FISH.find((f) => f.id === 'capelin')), 125);
-});
-
-test('rolls: every kind can come, bait makes ★3+ book kinds twice as likely', () => {
+test('rolls: every kind can come, bait makes ★3+ twice as likely', () => {
   const count = (bait) => {
     const c = {};
     let s = 1;
     const rand = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
-    for (let i = 0; i < 200000; i++) { const k = rollBite(rand, bait); c[k.id] = (c[k.id] || 0) + 1; }
+    for (let i = 0; i < 400000; i++) { const k = rollBite(rand, bait); c[k.id] = (c[k.id] || 0) + 1; }
     return c;
   };
   const plain = count(false), bait = count(true);
-  for (const k of [...ARCTIC_KINDS, ...SELL_FISH]) assert.ok(plain[k.id] > 0, k.id);
-  const ratio = bait['polar-bear'] / plain['polar-bear'];
-  assert.ok(ratio > 1.6 && ratio < 2.2, `bait ratio ${ratio}`);
+  for (const k of ARCTIC_KINDS) assert.ok(plain[k.id] > 0, k.id);
+  const ratio = bait['fi-burbot'] / plain['fi-burbot'];
+  assert.ok(ratio > 1.7 && ratio < 2.2, `bait ratio ${ratio}`);
 });
 
-test('the book keeps counts on the device; the bucket holds 30 and empties when sold', () => {
+test('the book keeps counts; the bucket holds 30, sells empty, and gives fish to a home tank and back', () => {
   const st = mem();
   const b = new ArcticBook(st);
-  assert.equal(b.add('walrus', 1000), true);
-  assert.equal(b.add('walrus', 2000), false);
-  assert.equal(b.add('capelin'), false, 'a fish to sell is not a book kind');
+  assert.equal(b.add('fi-burbot', 1000), true);
+  assert.equal(b.add('fi-burbot', 2000), false);
+  assert.equal(b.add('carp'), false, 'a Seoul fish is not in this book');
   const b2 = new ArcticBook(st);
-  assert.equal(b2.count('walrus'), 2);
-  assert.equal(b2.c.walrus.first, 1000);
+  assert.equal(b2.count('fi-burbot'), 2);
   assert.equal(b2.found, 1);
   const k = new ArcticBucket(st);
-  assert.equal(k.add('walrus'), false, 'book kinds never go in the bucket');
-  for (let i = 0; i < BUCKET_MAX; i++) assert.ok(k.add('capelin'));
-  assert.ok(k.full && !k.add('capelin'));
+  assert.equal(k.add('carp'), false, 'Seoul fish stay in the bag');
+  for (let i = 0; i < BUCKET_MAX; i++) assert.ok(k.add('fi-perch'));
+  assert.ok(k.full && !k.add('fi-perch'));
   assert.equal(new ArcticBucket(st).value, 125 * BUCKET_MAX);
   assert.deepEqual(k.takeAll(), { n: BUCKET_MAX, won: 125 * BUCKET_MAX });
-  assert.equal(new ArcticBucket(st).items.length, 0);
+  assert.equal(new ArcticBucket(st).size, 0);
+  // Into a tank (Yozi: "실제 넣을 수도 있게") and back into the bucket, never the bag.
+  for (const f of ARCTIC_KINDS) { assert.ok(tankFish(f.id)); assert.ok(sizeClass(f.id)); }
+  assert.equal(sizeClass('fi-pike'), 'L');
+  k.add('fi-perch'); k.add('fi-char');
+  const tanks = new TankStore(st);
+  assert.equal(tanks.put(k, 'tank-m', 'fi-char'), null);
+  assert.equal(k.count('fi-char'), 0);
+  assert.deepEqual(new TankStore(st).list('tank-m'), ['fi-char']);
+  assert.deepEqual(cleanList('tank-m', ['fi-char', 'not-a-fish']), ['fi-char']);
+  assert.equal(tanks.take(k, 'tank-m', 'fi-char'), null);
+  assert.equal(k.count('fi-char'), 1);
 });
 
 test('gift wrapping: a side shift paid 1.25x a Seoul shift; orders never repeat back to back', async () => {
