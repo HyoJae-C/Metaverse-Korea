@@ -25,7 +25,7 @@ const HAND = N('Hand', '직접', '手釣り', '手钓'), AUTO = N('Auto', '자�
 const FINNISH = { 'fi-perch': 'Ahven', 'fi-whitefish': 'Siika', 'fi-burbot': 'Made', 'fi-pike': 'Hauki', 'fi-char': 'Nieriä' };
 
 // The five as the panel wants them: a Finnish name under the Korean one, their own picture.
-const KINDS = ARCTIC_KINDS.map((k) => ({ ...k, rom: FINNISH[k.id], place: 'ROVANIEMI', draw: () => laplandFishIcon(k.id, 96, 48) }));
+const KINDS = ARCTIC_KINDS.map((k) => ({ ...k, rom: FINNISH[k.id], place: 'ROVANIEMI', draw: (drawn) => laplandFishIcon(k.id, 96, 48, '', drawn) }));
 export const iceFish = (id) => KINDS.find((k) => k.id === id) || null;
 const COMMON = KINDS.filter((k) => k.rarity < 3), COMMON_W = COMMON.reduce((a, k) => a + k.w, 0);
 const RARE = KINDS.filter((k) => k.rarity >= 3).reduce((a, k) => a + chanceOf(k), 0);

@@ -126,9 +126,11 @@ export function createFishingRig({ sfx, waterY = () => -0.25, remote = false, sp
       return g;
     }
     if (f?.draw && typeof document !== 'undefined') { // its own picture on the hook, nose up (Rovaniemi's)
-      const own = new THREE.CanvasTexture(f.draw());
+      let own = null;
+      const pic = f.draw(() => { if (own) own.needsUpdate = true; }); // (the picture may still be on its way)
+      own = new THREE.CanvasTexture(pic);
       own.colorSpace = THREE.SRGBColorSpace;
-      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: own, rotation: Math.PI / 2 })), len = 0.55 + f.rarity * 0.07;
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: own, rotation: -Math.PI / 2 })), len = 0.55 + f.rarity * 0.07;
       sp.scale.set(len, len / 2, 1); sp.position.y = -len / 2;
       g.add(sp);
       return g;
