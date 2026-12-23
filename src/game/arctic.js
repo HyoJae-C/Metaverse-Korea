@@ -579,7 +579,7 @@ export function createArctic(game) {
   const ice = new IceFishingUI({
     bucket, book, rod: game.rod, show: game.fishShow, openBook: showBook,
     bait: { left: () => baitState().left, use: () => { const bs = baitState(); if (bs.left > 0) { bs.left -= 1; saveBait(bs); } } },
-    onCatch: (f) => { game.showCatch(f); game.refresh?.(); },
+    onCatch: (f) => { game.showCatch(f); game.fishLanded(f, ice.state === 'auto'); game.refresh?.(); }, // (XP and the week's fishing titles, as at the Han River)
     onClose: () => game.refresh?.(),
   });
   function startFishing(hole, p) {
@@ -1023,6 +1023,6 @@ export function createArctic(game) {
     // Out of the North Pole (a taxi, the map): the people's labels go.
     hideLabels() { for (const o of S.npcs || []) { o.n.tag.style.display = 'none'; if (o.n.bubble) o.n.bubble.style.display = 'none'; } border.hideLabels(); flight.leave(); stopFishing(); closePanel(); },
     // For tests: skip the waiting.
-    _test: { layout: () => game.interior?.arctic, room: () => game.interior?.villageRoom, get seated() { return game.seated; }, kind: (id) => ARCTIC_KINDS.find((k) => k.id === id), buyTicket, board, flyBack, ice, startFishing, boardSleigh, riders, seatOf, state: S, border, flight, hasTicket, startWrap, wrapOne, finishWrap },
+    _test: { game, layout: () => game.interior?.arctic, room: () => game.interior?.villageRoom, get seated() { return game.seated; }, kind: (id) => ARCTIC_KINDS.find((k) => k.id === id), buyTicket, board, flyBack, ice, startFishing, boardSleigh, riders, seatOf, state: S, border, flight, hasTicket, startWrap, wrapOne, finishWrap },
   };
 }

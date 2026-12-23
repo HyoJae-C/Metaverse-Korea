@@ -113,6 +113,7 @@ await page.evaluate(() => __mk.act());
 await wait(300);
 assert(await page.evaluate(() => __mk.arctic.fishing), 'fishing');
 // The Han River's own panel: cast, hook, two reel buttons.
+await page.evaluate(() => { const g = __mk.arctic._test.game, was = g.fishLanded; g.fishLanded = (f, auto) => { window.__landed = [f.id, f.rarity, auto].join(' '); was(f, auto); }; });
 await page.click('.fish-panel:not([hidden]) .order-actions .primary');
 await wait(1800);
 await shot('6-line-in');
@@ -125,6 +126,8 @@ assert(/1 \/ 5/.test(await page.textContent('.fish-pop')), 'landed: the stamp go
 await page.evaluate(() => document.querySelector('.fish-pop')?.click());
 assert(await page.evaluate(() => __mk.arctic.book.has('fi-char')), 'the Arctic char is in the book');
 assert(await page.evaluate(() => __mk.arctic.bucket.items.includes('fi-char')), 'and in the bucket');
+const landed = await page.evaluate(() => window.__landed);
+assert(landed === 'fi-char 5 false', `told as landed, by hand (XP and the week's titles, as at the Han River): ${landed}`); // (no server with ?debug)
 await page.evaluate(() => __mk.arctic._test.ice.close());
 assert(!(await page.evaluate(() => JSON.stringify(__mk.bagItems?.() || '').includes('fi-'))), 'nothing from Lapland in the fish bag');
 
