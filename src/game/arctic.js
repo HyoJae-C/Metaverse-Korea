@@ -1,0 +1,935 @@
+// The Rovaniemi special (Yozi 2026-12-23; first a made-up North Pole, then
+// Santa Claus Village in Rovaniemi, Finland), until 31 December.
+// The rules and the book are core/arctic.js; the rooms core/arctic-site.js.
+//   Gimpo Airport, MODU AIR's desk: buy a round-trip ticket (₩150,000),
+//     get the boarding pass (a real-looking one: showPass), walk to gate N1
+//     and board. The flight (take-off, a window seat over the snow, the
+//     landing; tap to skip) covers the village being built.
+//   The village: fish through the ice (five Finnish fish, core/lapland-fish.js:
+//     the Lapland book and bucket; sold only at the elf grandpa's stall, or
+//     kept in a home fish tank), rest by the campfire (ten seats, the camera
+//     turns to the aurora, the logs crackle), the Igloo Café, the elves'
+//     gift wrapping (a part-time shift), Santa's house (his note while he
+//     is out in Seoul until the 27th; from the 28th he is home).
+//   Back: by the plane's stairs; the flight back is in the ticket, and the
+//     bucket comes home with you. The map says you are not in Seoul.
+// Downloaded at the MODU AIR desk or the first time the Lapland Book is opened.
+import * as THREE from 'three';
+import { L, fmt } from '../ui/pocha-ui.js';
+import { planeGeometry } from './gimpo-site.js';
+import { auroraTexture, SLEIGH_SPEED } from '../core/arctic-site.js';
+import { getLanguage } from '../core/i18n.js';
+import { localName } from '../core/i18n.js';
+import { say } from '../core/npcs.js';
+import { laplandFishIcon } from '../core/lapland-fish-art.js';
+import {
+  TICKET, ARCTIC_KINDS, LAPLAND_FISH, ArcticBook, ArcticBucket, BUCKET_MAX, rollBite, sellPrice, tapsFor, biteWait,
+  BITE_WINDOW, REEL_SECONDS, ARCTIC_BAIT, SANTA_END, arcticOpen,
+  WRAP_ORDERS, WRAP_SECONDS, WRAP_BOXES, WRAP_PAPERS, WRAP_RIBBONS, wrapOrders, wrapScore, PITY_CAP,
+} from '../core/arctic.js';
+
+const N = (en, ko, ja, zh) => ({ en, ko, ja, zh });
+export const ARCTIC_TEXT = {
+  buy: N('Buy a round-trip ticket to Rovaniemi', '로바니에미 왕복 항공권 사기', 'ロヴァニエミ往復航空券を買う', '购买罗瓦涅米往返机票'),
+  ticketNote: N('MODU AIR Rovaniemi round trip', '모두에어 로바니에미 왕복 항공권', 'MODU AIR ロヴァニエミ往復', 'MODU AIR 罗瓦涅米往返'),
+  have: N('🎫 You have your boarding pass. Gate N1 is on the right.', '🎫 탑승권이 있어요. 오른쪽 N1 탑승구로 가세요.', '🎫 搭乗券を持っています。右のN1ゲートへ。', '🎫 你有登机牌了。请去右边的N1登机口。'),
+  pass: N('Gate N1 is on the right. The flight back is included.', 'N1 탑승구는 오른쪽이에요. 돌아오는 편도 포함이에요.', 'N1ゲートは右です。帰りの便も込み。', 'N1登机口在右边。含返程。'),
+  passWord: N('Boarding pass', '탑승권', '搭乗券', '登机牌'),
+  fromCity: N('Seoul Gimpo', '서울 김포', 'ソウル金浦', '首尔金浦'),
+  toCity: N('Rovaniemi, Finland', '핀란드 로바니에미', 'フィンランド・ロヴァニエミ', '芬兰罗瓦涅米'),
+  seePass: N('My boarding pass', '내 탑승권 보기', '搭乗券を見る', '查看登机牌'),
+  noTicket: N('🎫 Buy your ticket at the counter first.', '🎫 먼저 카운터에서 항공권을 사세요.', '🎫 まずカウンターで航空券を。', '🎫 请先在柜台买票。'),
+  board: N('Board: Rovaniemi', '탑승하기: 로바니에미행', '搭乗：ロヴァニエミ行き', '登机：飞往罗瓦涅米'),
+  closed: N('The Rovaniemi special has ended. See you next Christmas!', '로바니에미 특별편은 끝났어요. 내년 크리스마스에 만나요!', 'ロヴァニエミ特別便は終了しました。また来年のクリスマスに！', '罗瓦涅米特别航班已结束。明年圣诞节见！'),
+  flyOut: N('MODU AIR MA 1225 · to Rovaniemi, Finland', '모두에어 MA 1225 · 핀란드 로바니에미행', 'MODU AIR MA 1225・フィンランド・ロヴァニエミ行き', 'MODU AIR MA 1225・飞往芬兰罗瓦涅米'),
+  flyBack: N('MODU AIR MA 1226 · back to Gimpo', '모두에어 MA 1226 · 김포행', 'MODU AIR MA 1226・金浦行き', 'MODU AIR MA 1226・飞回金浦'),
+  skip: N('Tap to skip', '눌러서 넘기기', 'タップでスキップ', '点击跳过'),
+  welcome: N('❄️ Welcome to Santa Claus Village, Rovaniemi, Finland! Fish through the ice, rest by the campfire under the aurora, warm up in the Igloo Café and visit Santa\'s house. Open until 31 December.', '❄️ 핀란드 로바니에미 산타 마을에 온 걸 환영해요! 얼음낚시도 하고, 오로라 아래 모닥불에서 쉬고, 이글루 카페에서 몸을 녹이고, 산타의 집에도 가 보세요. 12월 31일까지 열려요.', '❄️ フィンランド・ロヴァニエミのサンタクロース村へようこそ！氷上釣り、オーロラの下の焚き火でひと休み、イグルーカフェ、サンタの家へも。12月31日まで。', '❄️ 欢迎来到芬兰罗瓦涅米圣诞老人村！冰钓、在极光下的篝火边休息、到冰屋咖啡馆暖身，再去圣诞老人的家看看。开放至12月31日。'),
+  back: N('Fly back to Gimpo', '김포로 돌아가기', '金浦へ帰る', '飞回金浦'),
+  backKept: N('🪣 Your Lapland bucket comes home with you ({n}): put them in a fish tank, or sell them next time in Rovaniemi.', '🪣 라플란드 양동이({n}마리)는 그대로 가져가요. 집 어항에 넣거나 다음에 로바니에미에서 팔아요.', '🪣 ラップランドのバケツ（{n}匹）は持ち帰ります。水槽に入れるか、次にロヴァニエミで売ってね。', '🪣 拉普兰桶（{n}条）随你回家：放进鱼缸，或下次在罗瓦涅米卖掉。'),
+  rest: N('🔥 Resting by the fire. The logs crackle, and the aurora dances over the trees.', '🔥 모닥불 앞에서 쉬는 중. 장작이 타닥타닥, 숲 위로 오로라가 춤춰요.', '🔥 焚き火の前でひと休み。薪がパチパチ、森の上でオーロラが踊る。', '🔥 在篝火边休息。木柴噼啪作响，极光在树林上空舞动。'),
+  souvenirs: N('Souvenir shop', '기념품 가게', 'おみやげ屋', '纪念品店'),
+  souvenirHow: N('Only sold here in Rovaniemi, and yours for good. An elf hat like the staff wear, and Lapland knits for the cold.', '여기 로바니에미에서만 팔아요. 한 번 사면 계속 내 것. 직원 엘프들이 쓰는 모자와 추위에 딱인 라플란드 뜨개 소품.', 'ロヴァニエミだけで販売、ずっと使えます。スタッフのエルフと同じ帽子と、寒さにぴったりのラップランドのニット。', '只在罗瓦涅米出售，买了永久拥有。和精灵店员一样的帽子，还有御寒的拉普兰针织品。'),
+  buyIt: N('Buy and wear', '사서 쓰기', '買って着ける', '购买并佩戴'),
+  wearIt: N('Wear', '쓰기', '着ける', '佩戴'),
+  takeOff: N('Take off', '벗기', '外す', '摘下'),
+  owned: N('Yours', '가지고 있음', '所持', '已拥有'),
+  wearing: N('Wearing', '착용 중', '着用中', '佩戴中'),
+  titleGot: N('❄️ New title for good: “Crossed the Arctic Circle”. Tap your name tag to wear it.', '❄️ 칭호 「북극권을 넘은 사람」을 받았어요 (영구). 내 이름표를 눌러 달 수 있어요.', '❄️ 称号「北極圏を越えた人」（ずっと）。名札をタップして付けられます。', '❄️ 获得永久称号「越过北极圈的人」。点自己的名牌即可佩戴。'),
+  backAsk: N('Your ticket ends when you fly home. To come again you need a new one.', '김포로 돌아가면 이 항공권은 끝나요. 다시 오려면 새로 사야 해요.', '帰ると航空券は終わりです。また来るには新しく買ってね。', '飞回去后机票就用完了，再来需要重新购买。'),
+  stay: N('Stay a while', '더 놀기', 'もう少しいる', '再玩一会儿'),
+  pity: N('No Arctic char yet? Your first one comes within {n} catches.', '북극곤들매기가 아직이면, {n}마리 잡기 전에 첫 마리는 꼭 나와요.', 'ホッキョクイワナがまだなら、{n}匹釣るまでに最初の1匹は必ず来ます。', '还没有北极红点鲑？钓满{n}条之前一定会出现第一条。'),
+  sleigh: N('Reindeer sleigh ride (free)', '순록 썰매 타기 (무료)', 'トナカイのそり（無料）', '乘驯鹿雪橇（免费）'),
+  sleighWait: N('🛷 The sleigh is on its way round. Wait here!', '🛷 썰매가 한 바퀴 돌아오는 중이에요. 여기서 기다려요!', '🛷 そりが回ってきます。ここで待ってね！', '🛷 雪橇正绕回来，在这里等一下！'),
+  sleighOn: N('🛷 Off you go! Once round the track. (Stand up to get off.)', '🛷 출발! 트랙을 한 바퀴 돌아요. (일어나면 내려요)', '🛷 出発！トラックを一周。（立つと降ります）', '🛷 出发！绕跑道一圈。（站起来就下车）'),
+  sleighOff: N('🦌 Thank you for riding! The reindeer get a lichen snack.', '🦌 타 줘서 고마워요! 순록은 이끼 간식을 받아요.', '🦌 乗ってくれてありがとう！トナカイにはコケのおやつ。', '🦌 谢谢乘坐！驯鹿得到了地衣点心。'),
+  cert: N('My Arctic Circle certificate', '북극권 인증서 보기', '北極圏証明書を見る', '查看北极圈证书'),
+  certTitle: N('Arctic Circle crossing certificate', '북극권 통과 인증서', '北極圏通過証明書', '北极圈穿越证书'),
+  certText: N('This is to certify that {name} has crossed the Arctic Circle at Santa Claus Village, Rovaniemi, Finland.', '{name} 님이 핀란드 로바니에미 산타 마을에서 북극권을 넘었음을 인증합니다.', '{name} さんがフィンランド・ロヴァニエミのサンタクロース村で北極圏を越えたことを証明します。', '兹证明 {name} 在芬兰罗瓦涅米圣诞老人村越过了北极圈。'),
+  crossAgain: N('↔ Over the Arctic Circle again!', '↔ 북극권을 또 넘었어요!', '↔ また北極圏を越えた！', '↔ 又越过北极圈了！'),
+  postTitle: N('Send a postcard', '엽서 보내기', 'はがきを送る', '寄明信片'),
+  postHow: N('Santa Claus Main Post Office stamps every card with its own Arctic Circle postmark. Pick a picture, write a line, and the card is yours to keep or share.', '산타 중앙우체국은 엽서마다 북극권 특별 소인을 찍어 줘요. 그림을 고르고 한 줄 쓰면 엽서가 내 것이 돼요. 저장해서 친구에게 보내요.', 'サンタクロース中央郵便局は、はがきに北極圏の特別消印を押してくれます。絵を選んで一言書けば、保存してシェアできます。', '圣诞老人总邮局会给每张明信片盖上北极圈特别邮戳。选一张图、写一句话，就能保存分享。'),
+  cardHint: N('Write something (up to 80 letters)', '한 줄 쓰기 (80자까지)', 'ひとこと（80字まで）', '写一句话（最多80字）'),
+  cardSend: N('Stamp it and save', '소인 찍고 저장', '消印を押して保存', '盖邮戳并保存'),
+  cardSent: N('📮 Stamped! Your postcard was saved as a picture.', '📮 소인 쾅! 엽서를 그림으로 저장했어요.', '📮 消印ポン！はがきを画像で保存しました。', '📮 盖好邮戳！明信片已存为图片。'),
+  fish: N('Ice fishing', '얼음낚시', '氷上釣り', '冰钓'),
+  wait: N('🎣 Line in the water… wait for the bite. (Walk away to stop.)', '🎣 낚싯줄을 내렸어요… 입질을 기다려요. (걸어가면 그만)', '🎣 糸を垂らした…アタリを待とう。（歩くとやめる）', '🎣 鱼线放下去了……等鱼咬钩。（走开就停止）'),
+  bite: N('❗ Bite! Pull!', '❗ 입질! 당겨요!', '❗ アタリ！引いて！', '❗ 咬钩了！拉！'),
+  reel: N('Tap fast! {n} more', '빨리 눌러요! {n}번 더', '連打！あと{n}回', '快点！还要{n}下'),
+  missBite: N('Too slow… it let go.', '너무 늦었어요… 놓쳤어요.', '遅かった…逃げられた。', '太慢了……跑掉了。'),
+  slipped: N('It slipped back under the ice.', '얼음 밑으로 도로 들어가 버렸어요.', '氷の下に戻ってしまった。', '它又滑回冰下去了。'),
+  bookOnly: N('🪣 Into your Lapland bucket. Sell it only at the elf grandpa\'s stall here, or put it in a fish tank at home.', '🪣 라플란드 양동이에 담았어요. 여기 엘프 할아버지 가게에서만 팔 수 있고, 집 어항에도 넣을 수 있어요.', '🪣 ラップランドのバケツへ。ここのエルフのおじいさんの店でだけ売れて、家の水槽にも入れられます。', '🪣 放进了拉普兰桶。只能在这里精灵爷爷的鱼摊卖，也可以放进家里的鱼缸。'),
+  bucketed: N('🪣 Lapland bucket {n}/{max} · worth 🪙 {won}', '🪣 라플란드 양동이 {n}/{max} · 모두 🪙 {won}', '🪣 ラップランドのバケツ {n}/{max}・合計 🪙 {won}', '🪣 拉普兰桶 {n}/{max}・共 🪙 {won}'),
+  bucketFull: N('🪣 Your Lapland bucket is full: it went back into the water. Sell at the elf grandpa\'s stall, or put some in a fish tank at home.', '🪣 라플란드 양동이가 꽉 차서 놓아줬어요. 엘프 할아버지 가게에서 팔거나 집 어항에 넣어요.', '🪣 バケツがいっぱいなので逃がしました。エルフのおじいさんの店で売るか、家の水槽へ。', '🪣 桶满了，只好放回水里。去精灵爷爷的鱼摊卖掉，或放进家里的鱼缸。'),
+  fresh: N('NEW!', '새로 등록!', '新登録！', '新收录！'),
+  again: N('Fish again', '다시 낚시', 'もう一度', '再钓一次'),
+  book: N('Lapland Book', '라플란드 도감', 'ラップランド図鑑', '拉普兰图鉴'),
+  bookNote: N('Five Finnish ice-fishing fish, one of each rarity, in Rovaniemi until 31 December. Sell them only at the elf grandpa\'s stall here (1.25× a Seoul fish), or keep them in a fish tank at home.', '로바니에미에서 12월 31일까지 만나는 핀란드 얼음낚시 물고기 다섯 종, 등급마다 하나씩. 여기 엘프 할아버지 가게에서만 팔리고(서울 물고기의 1.25배), 집 어항에도 넣을 수 있어요.', 'ロヴァニエミで12月31日まで会えるフィンランドの氷上釣りの魚5種、各レア度に1種。ここのエルフのおじいさんの店でだけ売れ（ソウルの魚の1.25倍）、家の水槽にも入れられます。', '在罗瓦涅米到12月31日为止能钓到的五种芬兰冰钓鱼，每个稀有度各一种。只能在这里精灵爷爷的鱼摊卖（首尔鱼的1.25倍），也能放进家里的鱼缸。'),
+  caught: N('×{n} · first {d}', '×{n} · 처음 {d}', '×{n}・初 {d}', '×{n}・首次 {d}'),
+  unknown: N('Not met yet', '아직 못 만났어요', 'まだ出会っていない', '还没遇到'),
+  close: N('Close', '닫기', '閉じる', '关闭'),
+  stall: N("Elf grandpa's fish shop", '엘프 할아버지 생선 가게', 'エルフのおじいさんの魚屋', '精灵爷爷的鱼摊'),
+  grandpa: N('Elf grandpa', '엘프 낚시 할아버지', 'エルフの釣りじいさん', '精灵钓鱼爷爷'),
+  elf: N('Elf', '엘프', 'エルフ', '精灵'),
+  santa: N('Santa', '산타', 'サンタ', '圣诞老人'),
+  sellAll: N('Sell my bucket ({n}) · 🪙 {won}', '양동이 팔기 ({n}마리) · 🪙 {won}', 'バケツを売る（{n}匹）・🪙 {won}', '卖掉桶里的鱼（{n}条）・🪙 {won}'),
+  sellNone: N('Your Lapland bucket is empty.', '라플란드 양동이가 비었어요.', 'ラップランドのバケツは空です。', '拉普兰桶是空的。'),
+  sold: N('🐟 Sold {n} fish: 🪙 +{won}', '🐟 {n}마리 팔았어요: 🪙 +{won}', '🐟 {n}匹売った：🪙 +{won}', '🐟 卖了{n}条：🪙 +{won}'),
+  ledgerFish: N('Lapland fish sold', '라플란드 물고기 판매', 'ラップランドの魚の売却', '出售拉普兰鱼'),
+  price: N('{name} 🪙 {won} (1.25× a Seoul fish)', '{name} 🪙 {won} (서울 물고기의 1.25배)', '{name} 🪙 {won}（ソウルの魚の1.25倍）', '{name} 🪙 {won}（首尔鱼的1.25倍）'),
+  onlyHere: N('Lapland fish sell only here, not in Seoul. Take any you want to keep home for your fish tank.', '라플란드 물고기는 서울에선 못 팔고 여기서만 팔려요. 집 어항에 넣을 건 그대로 가져가요.', 'ラップランドの魚はソウルでは売れず、ここだけ。水槽用はそのまま持ち帰ってね。', '拉普兰鱼在首尔卖不了，只能在这里卖。想放鱼缸的就带回家吧。'),
+  bait: N('Elf bait (5 bites) · 🪙 {n}', '엘프 미끼 (5번) · 🪙 {n}', 'エルフのエサ（5回）・🪙 {n}', '精灵鱼饵（5次）・🪙 {n}'),
+  baitHow: N('The rarer ones (★3 and up) bite twice as often while it lasts. {n} packs a day.', '쓰는 동안 ★3 이상이 두 배로 잘 물어요. 하루 {n}팩.', '使っている間、★3以上が2倍かかりやすい。1日{n}パック。', '使用期间★3以上的上钩率翻倍。每天{n}包。'),
+  baitNote: N('Elf bait', '엘프 미끼', 'エルフのエサ', '精灵鱼饵'),
+  baitOn: N('🪱 Elf bait on: {n} bites left', '🪱 엘프 미끼: {n}번 남음', '🪱 エルフのエサ：残り{n}回', '🪱 精灵鱼饵：剩{n}次'),
+  baitDone: N('No more bait packs today. Come back tomorrow!', '오늘 미끼는 다 샀어요. 내일 또 와요!', '今日のエサは売り切れ。また明日！', '今天的鱼饵卖完了，明天再来！'),
+  cafe: N('Into the Igloo Café', '이글루 카페 들어가기', 'イグルーカフェに入る', '进入冰屋咖啡馆'),
+  readNote: N("Read the note on Santa's table", '산타 탁자 위 쪽지 읽기', 'サンタの机のメモを読む', '读圣诞老人桌上的字条'),
+  note: N('"Gone to Seoul to find good children, back on the 28th! Help yourself to cookies. — S." (Santa is out walking Seoul\'s Christmas streets until the 27th.)', '"착한 아이들 찾으러 서울 갔어요. 28일에 돌아와요! 쿠키는 마음껏 드세요. — 산타" (산타는 27일까지 서울 크리스마스 거리를 걷고 있어요.)', '「いい子を探しにソウルへ。28日に帰るよ！クッキーはご自由に。— サンタ」（サンタは27日までソウルのクリスマス通りを歩いています。）', '“去首尔找好孩子啦，28号回来！饼干请随便吃。——圣诞老人”（圣诞老人到27号前都在首尔的圣诞街上散步。）'),
+  wrap: N('Gift wrapping (part-time, 1.25×)', '선물 포장 알바 (1.25배)', 'ギフト包装バイト（1.25倍）', '礼物包装打工（1.25倍）'),
+  wrapTitle: N("The elves' gift wrapping", '엘프의 선물 포장', 'エルフのギフト包装', '精灵的礼物包装'),
+  wrapHow: N('An elf shows each order: the box, the paper and the ribbon. Pick the three that match, then Wrap! {n} orders, {s} seconds. Pay is 1.25× a Seoul shift.', '엘프가 주문서를 보여 줘요: 상자, 포장지, 리본. 맞는 셋을 골라 "포장!"을 눌러요. 주문 {n}개, {s}초. 알바비는 서울의 1.25배.', 'エルフが注文を見せます：箱・紙・リボン。合う3つを選んで「包む！」。{n}件、{s}秒。バイト代はソウルの1.25倍。', '精灵会出示每张订单：盒子、包装纸和丝带。选对三样再点“包装！”。共{n}单，{s}秒。工资是首尔的1.25倍。'),
+  order: N('Order {i}/{n}', '주문 {i}/{n}', '注文 {i}/{n}', '订单 {i}/{n}'),
+  wrapIt: N('Wrap!', '포장!', '包む！', '包装！'),
+  wrapRight: N('🎁 Perfect!', '🎁 완벽해요!', '🎁 完璧！', '🎁 完美！'),
+  wrapWrong: N('😅 Not what was ordered…', '😅 주문이랑 달라요…', '😅 注文と違う…', '😅 和订单不一样……'),
+  wrapStart: N('Start the shift', '알바 시작', 'シフト開始', '开始打工'),
+  wrapDone: N('{ok} of {n} wrapped right. Pay 🪙 +{won}', '{n}개 중 {ok}개 완벽. 알바비 🪙 +{won}', '{n}件中{ok}件完璧。バイト代 🪙 +{won}', '{n}单中{ok}单完美。工资 🪙 +{won}'),
+  wrapNoPay: N('{ok} of {n} wrapped right. (No pay: {why})', '{n}개 중 {ok}개 완벽. (알바비 없음: {why})', '{n}件中{ok}件完璧。（バイト代なし：{why}）', '{n}单中{ok}单完美。（无工资：{why}）'),
+  wrapSoon: N('The elves are still setting up the wrapping table. Come back a little later!', '엘프들이 아직 포장대를 준비 중이에요. 조금 뒤에 다시 와요!', 'エルフたちはまだ包装台を準備中。少し後でまた来てね！', '精灵们还在布置包装台，过一会儿再来吧！'),
+  wrapBusy: N('That is a lot of shifts this hour. Have a rest first!', '이번 시간엔 알바를 많이 했어요. 조금 쉬고 와요!', 'この1時間でたくさん働いたね。少し休もう！', '这一小时打了很多工，先休息一下吧！'),
+  ledgerWrap: N('Part-time pay · Rovaniemi gift wrapping', '알바비 · 로바니에미 선물 포장', 'バイト代・ロヴァニエミのギフト包装', '打工工资·罗瓦涅米礼物包装'),
+  talk: N('Talk to {name}', '{name}에게 말 걸기', '{name}に話しかける', '和{name}说话'),
+};
+const ELF_LINES = [
+  N("Santa's out in Seoul. I'm minding the house till he's back!", '산타 할아버지는 서울에 가셨어요. 돌아오실 때까지 제가 집을 지켜요!', 'サンタは今ソウル。帰るまで家を守ってます！', '圣诞老人去首尔了，他回来前我看家！'),
+  N('Shh, the presents under the tree are counted. All 1,225 of them.', '쉿, 트리 밑 선물은 다 세어 놨어요. 1,225개예요.', 'しーっ、ツリーの下のプレゼントは数えてあるよ。1,225個。', '嘘，树下的礼物都数过了，一共1225个。'),
+  N('Have you tried the hot chocolate in the igloo? I made the marshmallows.', '이글루 핫초코 마셔 봤어요? 마시멜로는 제가 만들었어요.', 'イグルーのホットチョコ飲んだ？マシュマロは私が作ったの。', '喝过冰屋的热可可吗？棉花糖是我做的。'),
+];
+const SANTA_LINES = [
+  N('Ho ho ho! Back from Seoul. What a lot of good children there are!', '호호호! 서울에서 돌아왔어요. 착한 아이들이 정말 많더군요!', 'ホッホッホ！ソウルから帰ったよ。いい子がたくさんいたね！', '吼吼吼！从首尔回来啦，那儿的好孩子真多！'),
+  N('Warm your hands by the fire. The sleigh needs a rest after Christmas Eve.', '불가에서 손 녹이고 가요. 썰매도 이브 뒤라 좀 쉬어야 해요.', '暖炉で手を温めて。そりもイブの後で一休み。', '在炉边暖暖手吧。平安夜过后雪橇也要歇一歇。'),
+  N('Caught an Arctic char yet? Red belly, white-edged fins. I\'ve seen only a few in all my years.', '북극곤들매기 낚아 봤어요? 빨간 배에 흰 테 지느러미. 나도 평생 몇 번밖에 못 봤어요.', 'ホッキョクイワナ釣れたかい？赤いお腹に白ふちのヒレ。わしも生涯で数回しか見とらん。', '钓到北极红点鲑了吗？红肚皮、白边鳍。我这辈子也只见过几次。'),
+];
+const WRAP_LINES = [
+  N('Wrapping help wanted! The sleigh leaves on the 24th.', '포장 도와줄 사람! 썰매는 24일에 떠나요.', '包装の手伝い募集！そりは24日に出発。', '招人帮忙包装！雪橇24号出发。'),
+  N('Square box, candy stripes, gold ribbon… or was it silver?', '네모 상자, 사탕 줄무늬, 금색 리본… 은색이었나?', '四角い箱、キャンディ柄、金のリボン…銀だっけ？', '方盒、糖果条纹、金丝带……还是银的？'),
+];
+const GRANDPA_LINES = [
+  N('Sit by a hole, be patient. The ice tells you when.', '구멍 옆에서 기다리는 거야. 때는 얼음이 알려 줘.', '穴のそばで辛抱だ。時は氷が教えてくれる。', '守在冰洞边，耐心点。时机冰会告诉你。'),
+  N('A reindeer once ate the bait right out of my tin. Keep yours close.', '순록이 내 미끼통을 통째로 먹은 적이 있지. 잘 챙겨.', 'トナカイにエサ缶ごと食われたことがある。気をつけな。', '有一次驯鹿把我整罐鱼饵都吃了。看好你的。'),
+];
+// The elves' look: a green elf hat with pointed ears, green and red clothes.
+export const ELF_LOOK = { model: 'basic', shirt: 'leaf', pants: 'cocoa', head: 'elf-hat', hatPatch: null, face: null, ear: null, neck: null, back: null, skirt: null, tee: null, skin: 'fair', shoes: 'black', hair: 'caramel' };
+const GRANDPA_LOOK = { ...ELF_LOOK, shirt: 'cream', face: 'santa-beard', hair: 'ash', dye: 'silver' };
+const SANTA_LOOK = { model: 'santa-suit', skirt: null, head: 'santa-hat', hatPatch: null, face: 'santa-beard', hand: 'santa-gloves', dye: 'silver', skin: 'fair', shoes: 'black', back: null, tee: null };
+
+const COLORS = { sign: '#2f8fe0', awning: '#dfeefa', accent: '#f4f8fc' };
+// The North Pole itself, a room behind MODU AIR's gate (its "parkFront").
+export const ARCTIC_STORE = {
+  id: 'arctic-north-pole', category: 'play', workshop: 'arctic', size: 'arctic', colors: COLORS, products: [],
+  name: N('Santa Claus Village, Rovaniemi', '로바니에미 산타 마을', 'ロヴァニエミのサンタクロース村', '罗瓦涅米圣诞老人村'),
+  back: ARCTIC_TEXT.back,
+};
+const C = (id, model, color, price, en, ko, ja, zh, desc) => ({ id, model, color, price, name: N(en, ko, ja, zh), desc });
+export const IGLOO_STORE = {
+  id: 'arctic-igloo-cafe', category: 'cafe', size: 'medium', igloo: true, arcticDoor: 'igloo', social: true,
+  colors: { sign: '#7a4a2e', awning: '#a9d4ee', accent: '#f4f8fc' },
+  clerkLook: ELF_LOOK,
+  name: N('Igloo Café', '이글루 카페', 'イグルーカフェ', '冰屋咖啡馆'),
+  back: N('Back out onto the ice', '얼음 위로 나가기', '氷の上へ出る', '回到冰面上'),
+  products: [
+    C('igloo-cocoa', 'cup', '#7a4a2e', 4500, 'Hot chocolate with marshmallows', '마시멜로 핫초코', 'マシュマロのホットチョコ', '棉花糖热可可', N('Thick and sweet, the elves\' own marshmallows on top.', '진하고 달콤해요. 위에 엘프가 만든 마시멜로.', '濃くて甘い。エルフ手作りのマシュマロのせ。', '浓郁香甜，上面是精灵自制的棉花糖。')),
+    C('igloo-americano', 'cup', '#3a2418', 4000, 'Americano', '아메리카노', 'アメリカーノ', '美式咖啡', N('Hot and strong, for a long night on the ice.', '뜨겁고 진해요. 얼음 위 긴 밤에 딱.', '熱くて濃い。氷の上の長い夜に。', '又烫又浓，适合冰上的长夜。')),
+    C('igloo-gingerlatte', 'cup', '#c98b4f', 5500, 'Gingerbread latte', '진저브레드 라떼', 'ジンジャーブレッドラテ', '姜饼拿铁', N('Milk coffee with ginger and cinnamon.', '생강과 시나몬 향 우유 커피.', 'ショウガとシナモンのミルクコーヒー。', '带姜和肉桂香的牛奶咖啡。')),
+    C('igloo-chowder', 'bowl', '#f1e3c4', 9000, 'Fish chowder', '생선 크림 수프', 'フィッシュチャウダー', '鱼肉浓汤', N('A creamy soup of fish and potatoes, served steaming.', '생선과 감자를 넣은 크림 수프, 김이 모락모락.', '魚とジャガイモのクリームスープ、湯気たっぷり。', '鱼和土豆的奶油浓汤，热气腾腾。')),
+    C('igloo-stew', 'bowl', '#9a4a2a', 11000, 'Hot beef stew', '뜨끈한 소고기 스튜', '熱々ビーフシチュー', '热炖牛肉', N('Slow-cooked beef and vegetables, with bread.', '오래 끓인 소고기와 채소, 빵과 함께.', 'じっくり煮込んだ牛肉と野菜、パン付き。', '慢炖牛肉和蔬菜，配面包。')),
+    C('igloo-pancakes', 'plate', '#e2b13c', 7000, 'Cloudberry pancakes', '클라우드베리 팬케이크', 'クラウドベリーのパンケーキ', '云莓松饼', N('Little pancakes with golden Arctic cloudberry jam.', '북극의 노란 클라우드베리 잼을 올린 작은 팬케이크.', '北極の黄金色クラウドベリージャムのパンケーキ。', '小松饼配北极金黄色云莓果酱。')),
+  ],
+};
+
+const STYLE = `
+.arc-fly { position: fixed; inset: 0; z-index: 4000; cursor: pointer; background: #0a1330; }
+.arc-fly canvas { width: 100%; height: 100%; display: block; }
+.arc-fly::after { content: ''; position: absolute; inset: 0; background: #000; opacity: var(--dip, 0); pointer-events: none; }
+.arc-fly .arc-cap { position: absolute; left: 0; right: 0; top: max(24px, env(safe-area-inset-top)); text-align: center; color: #fff; font-weight: 900; font-size: clamp(18px, 4.4vmin, 30px); text-shadow: 0 2px 6px rgba(0,0,0,.6); }
+.arc-fly .arc-skip { position: absolute; right: 16px; bottom: max(16px, env(safe-area-inset-bottom)); color: #fff; opacity: .75; font-weight: 800; font-size: 14px; }
+.arc-fly.out { opacity: 0; transition: opacity .45s; }
+.arc-hud { position: fixed; left: 50%; bottom: calc(150px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 6; width: min(92vw, 380px); padding: 10px 14px; border-radius: 16px; border: 3px solid #12304f; background: #eef6fc; color: #12304f; font-weight: 800; text-align: center; box-shadow: 0 5px 0 rgba(0,0,0,.3); }
+.arc-hud .bar { height: 14px; margin-top: 8px; border: 2px solid #12304f; border-radius: 999px; background: #fff; overflow: hidden; }
+.arc-hud .bar i { display: block; height: 100%; background: #2f74c0; transition: width .1s; }
+.arc-hud button { margin-top: 8px; font: inherit; font-size: 20px; font-weight: 900; padding: 10px 26px; border: 3px solid #12304f; border-radius: 999px; background: #ffd84a; color: #12304f; cursor: pointer; box-shadow: 0 4px 0 #12304f; touch-action: manipulation; }
+.arc-hud.bite { background: #fff3c4; animation: arc-shake .25s infinite; }
+@keyframes arc-shake { 50% { transform: translateX(-50%) rotate(-2deg); } }
+.arc-panel { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 3500; width: min(94vw, 520px); max-height: min(86vh, 720px); overflow-y: auto; padding: 16px; border-radius: 18px; border: 3px solid #12304f; background: linear-gradient(#d9ecfa, #eef6fc); color: #12304f; box-shadow: 0 8px 0 rgba(0,0,0,.3); }
+.arc-panel h3 { margin: 0 0 6px; font-size: 20px; }
+.arc-panel p { margin: 6px 0; line-height: 1.45; }
+.arc-panel .x { position: absolute; right: 10px; top: 8px; border: 0; background: none; font-size: 22px; font-weight: 900; cursor: pointer; color: #12304f; }
+.arc-panel .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.arc-panel .row button { flex: 1 1 auto; font: inherit; font-weight: 900; padding: 10px 14px; border: 3px solid #12304f; border-radius: 999px; background: #ffd84a; color: #12304f; cursor: pointer; box-shadow: 0 3px 0 #12304f; }
+.arc-panel .row button.ghost { background: #fff; }
+.arc-big { text-align: center; line-height: 0; padding: 8px; border-radius: 16px; background: radial-gradient(#ffffff, #d9ecfa); }
+.arc-big.r4 { background: radial-gradient(#fffbe8, #f3dfa0); box-shadow: inset 0 0 0 3px #e2a400; }
+.arc-big.r5 { position: relative; overflow: hidden; background: radial-gradient(#fff6d0, #f0c860); box-shadow: inset 0 0 0 4px #c98a00, 0 0 18px #ffd84a; }
+.arc-big.r5::after { content: ''; position: absolute; inset: 0; background: linear-gradient(115deg, transparent 35%, rgba(255,255,255,.75) 50%, transparent 65%); animation: arc-shine 1.8s infinite; }
+@keyframes arc-shine { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+.arc-only { white-space: pre-line; }
+.arc-cert { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 3600; width: min(92vw, 520px); padding: 22px 22px 16px; text-align: center; color: #3a2a1a; background: linear-gradient(#fffaf0, #f3e6c8); border: 6px double #b8862e; border-radius: 10px; box-shadow: 0 10px 24px rgba(0,0,0,.4); font-family: Georgia, serif; animation: arc-pass-in .45s cubic-bezier(.2,1.4,.4,1); }
+.arc-cert small { letter-spacing: .12em; font-size: 11px; color: #8a6a3a; }
+.arc-cert h2 { margin: 6px 0 2px; font-size: clamp(22px, 6vw, 30px); color: #12304f; }
+.arc-cert .ko { font-weight: 800; color: #8a1a2a; }
+.arc-cert p { line-height: 1.5; margin: 12px 0; }
+.arc-cert .lat { font: 800 18px ui-monospace, Menlo, monospace; color: #12304f; letter-spacing: .06em; }
+.arc-cert .foot { margin-top: 12px; font-style: italic; }
+.arc-cert button { margin-top: 12px; font: 900 15px system-ui, sans-serif; padding: 6px 22px; border: 2px solid #12304f; border-radius: 999px; background: #ffd84a; cursor: pointer; }
+.arc-card-img { margin-top: 12px; width: 100%; height: auto; border-radius: 8px; box-shadow: 0 3px 8px rgba(0,0,0,.25); }
+.arc-panel textarea { width: 100%; box-sizing: border-box; font: inherit; padding: 8px; border-radius: 10px; border: 2px solid #9cb6cc; resize: none; }
+
+.arc-stars { color: #e2a400; font-size: 20px; text-align: center; letter-spacing: .1em; }
+.arc-new { display: inline-block; margin-left: 6px; padding: 2px 8px; border-radius: 999px; background: #c8102e; color: #fff; font-size: 13px; }
+.arc-only { font-size: 13px; padding: 8px 10px; border-radius: 12px; background: #fff; border: 2px dashed #2f6fb6; }
+.arc-grid { display: grid; gap: 8px; }
+.arc-card { display: grid; grid-template-columns: 68px 1fr; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 14px; background: #fff; border: 2px solid #b9d6ee; }
+.arc-card .e { text-align: center; line-height: 0; }
+.arc-card.buy { grid-template-columns: 52px 1fr auto; }
+.arc-card.buy .e { font-size: 38px; line-height: 1; }
+.arc-card.buy .row { margin: 0; }
+.arc-card.no .e { filter: grayscale(1) brightness(.2); opacity: .5; }
+.arc-card b { display: block; }
+.arc-order { text-align: center; margin: 10px 0; }
+.arc-order small { display: block; margin-top: 6px; font-weight: 800; }
+.arc-gift { position: relative; display: inline-grid; place-items: center; width: 96px; height: 96px; border-radius: 16px; border: 3px solid #12304f; font-size: 44px; overflow: hidden; }
+.arc-gift i { position: absolute; left: 0; right: 0; top: 42%; height: 14%; border-top: 2px solid rgba(0,0,0,.25); border-bottom: 2px solid rgba(0,0,0,.25); }
+.arc-pick { display: flex; gap: 8px; justify-content: center; margin: 8px 0; }
+.arc-pick button[aria-label] { width: 84px; height: 60px; }
+.arc-pick button { width: 52px; height: 44px; border-radius: 12px; border: 3px solid #9cb6cc; background: #fff; font-size: 26px; cursor: pointer; }
+.arc-pick button.on { border-color: #12304f; box-shadow: 0 0 0 3px #ffd84a; }
+.arc-panel .bar { height: 10px; border: 2px solid #12304f; border-radius: 999px; background: #fff; overflow: hidden; }
+.arc-panel .bar i { display: block; height: 100%; width: 100%; background: #1f8a4a; }
+.arc-card small { display: block; opacity: .8; line-height: 1.35; }
+.arc-pass { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(-1.5deg); z-index: 3600; width: min(94vw, 560px); display: grid; grid-template-columns: 1fr 30%; color: #14263a; font-family: system-ui, sans-serif; filter: drop-shadow(0 10px 18px rgba(0,0,0,.35)); animation: arc-pass-in .45s cubic-bezier(.2,1.4,.4,1); }
+@keyframes arc-pass-in { from { transform: translate(-50%, -30%) rotate(-8deg) scale(.8); opacity: 0; } }
+.arc-pass > div { background: #fffdf8; padding: 0 0 12px; position: relative; overflow: hidden; }
+.arc-pass .main { border-radius: 14px 0 0 14px; border-right: 2px dashed #b9c4cf; }
+.arc-pass .stub { border-radius: 0 14px 14px 0; }
+.arc-pass .stub::before, .arc-pass .stub::after { content: ''; position: absolute; left: -9px; width: 16px; height: 16px; border-radius: 50%; background: rgba(10,19,48,.85); }
+.arc-pass .stub::before { top: -8px; } .arc-pass .stub::after { bottom: -8px; }
+.arc-pass .top { display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; background: #2f8fe0; color: #fff; font-weight: 900; letter-spacing: .04em; }
+.arc-pass .top i { font-style: italic; font-size: 17px; }
+.arc-pass .top small { font-size: 11px; opacity: .9; }
+.arc-pass .route { display: flex; align-items: center; justify-content: space-between; padding: 8px 12px 2px; }
+.arc-pass .route b { display: block; font-size: clamp(26px, 8vw, 40px); line-height: 1; font-weight: 900; letter-spacing: .02em; }
+.arc-pass .route span { display: block; font-size: 11px; font-weight: 700; opacity: .75; }
+.arc-pass .route .pl { font-size: 22px; color: #2f8fe0; }
+.arc-pass .f { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px 8px; padding: 6px 12px; }
+.arc-pass .f div { font-size: 15px; font-weight: 900; }
+.arc-pass .f small, .arc-pass .stub small { display: block; font-size: 9px; font-weight: 800; opacity: .6; letter-spacing: .06em; }
+.arc-pass .bars { height: 34px; margin: 6px 12px 0; background: repeating-linear-gradient(90deg, #14263a 0 2px, transparent 2px 4px, #14263a 4px 7px, transparent 7px 8px, #14263a 8px 9px, transparent 9px 12px); }
+.arc-pass .stub .in { padding: 6px 10px; display: grid; gap: 4px; font-size: 14px; font-weight: 900; }
+.arc-pass .stub .bars { height: 26px; margin: 4px 10px 0; }
+.arc-pass .note { grid-column: 1 / -1; margin-top: 8px; padding: 8px 12px; border-radius: 12px; background: #eef6fc; color: #12304f; font-size: 13px; font-weight: 800; text-align: center; }
+.arc-pass .note button { margin-left: 8px; font: inherit; font-weight: 900; padding: 4px 14px; border: 2px solid #12304f; border-radius: 999px; background: #ffd84a; cursor: pointer; }
+`;
+
+// A little card for a fish or an animal: emoji, name, stars.
+const stars = (n) => '★'.repeat(n) + '☆'.repeat(5 - n);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const dayOf = (ms) => { const d = new Date(ms + 9 * 3600e3); return `${d.getUTCMonth() + 1}/${d.getUTCDate()}`; };
+const kstDay = (ms = Date.now()) => new Date(ms + 9 * 3600e3).toISOString().slice(0, 10);
+
+// game: { interior (getter), shop, wallet, sfx, $, makeNpc(name, look), labels,
+// placeLabels, enterInner(store), backToPark(), refresh(), career (game/career.js) }.
+export function createArctic(game) {
+  const book = new ArcticBook();
+  const bucket = new ArcticBucket();
+  const S = { fishing: null, npcs: null, panel: null, hud: null, flying: false, scene: null, welcomed: false };
+  const TICKET_KEY = 'mk.arcticticket';
+  // '1': bought, not flown yet. 'A<ms>': over there since then. Flying home uses
+  // it up; if the page closed (or a friend's visit took you away) meanwhile, the
+  // same ticket boards again for a day, so no one pays twice for one trip.
+  const TRIP = 24 * 3600e3;
+  const ticket = () => { try { return localStorage.getItem(TICKET_KEY) || ''; } catch { return ''; } };
+  const flownAt = () => (ticket()[0] === 'A' ? Number(ticket().slice(1)) || 0 : 0);
+  const hasTicket = () => ticket() === '1' || Date.now() - flownAt() < TRIP;
+  const setTicket = (v) => { try { if (v) localStorage.setItem(TICKET_KEY, v); else localStorage.removeItem(TICKET_KEY); } catch { /* storage blocked */ } };
+  const BAIT_KEY = 'mk.arcticbait';
+  const baitState = () => { let s = null; try { s = JSON.parse(localStorage.getItem(BAIT_KEY) || 'null'); } catch { /* broken */ } return { day: s?.day || '', packs: s?.packs | 0, left: s?.left | 0 }; };
+  const saveBait = (s) => { try { localStorage.setItem(BAIT_KEY, JSON.stringify(s)); } catch { /* storage blocked */ } };
+  const toast = (m, ms = 5000) => game.shop.toast(m, ms);
+  const won = (n) => n.toLocaleString();
+  if (!document.getElementById('arctic-style')) { const st = el('style'); st.id = 'arctic-style'; st.textContent = STYLE; document.head.append(st); }
+
+  // ---- panels ----
+  function closePanel() { S.panel?.remove(); S.panel = null; }
+  function panel(title, ...kids) {
+    closePanel();
+    const p = el('div', 'arc-panel');
+    const x = el('button', 'x', '✕'); x.onclick = closePanel; x.setAttribute('aria-label', L(ARCTIC_TEXT.close));
+    p.append(x, el('h3', null, title), ...kids);
+    document.body.append(p);
+    S.panel = p;
+    return p;
+  }
+  const row = (...btns) => { const r = el('div', 'row'); r.append(...btns); return r; };
+  const btn = (text, run, ghost = false) => { const b = el('button', ghost ? 'ghost' : null, text); b.onclick = run; return b; };
+
+  function showBook() {
+    const grid = el('div', 'arc-grid');
+    for (const k of ARCTIC_KINDS) {
+      const has = book.has(k.id), c = el('div', 'arc-card' + (has ? '' : ' no'));
+      const txt = el('div');
+      txt.append(el('b', null, `${has ? localName(k.name, getLanguage()) : '???'}  ${stars(k.rarity)}`));
+      txt.append(el('small', null, has ? fmt(L(ARCTIC_TEXT.caught), { n: book.count(k.id), d: dayOf(book.c[k.id].first) }) + ' · ' + L(k.fact) : L(ARCTIC_TEXT.unknown)));
+      const pic = el('div', 'e'); pic.append(laplandFishIcon(k.id, 64, 34)); c.append(pic, txt);
+      grid.append(c);
+    }
+    panel(`🧊 ${L(ARCTIC_TEXT.book)}  ${book.found} / ${ARCTIC_KINDS.length}`, el('p', 'arc-only', L(ARCTIC_TEXT.bookNote)), ...(book.has('fi-char') ? [] : [el('p', null, `${fmt(L(ARCTIC_TEXT.pity), { n: PITY_CAP })} (${book.dry} / ${PITY_CAP})`)]), grid);
+  }
+
+  // ---- the flight ----
+  // In 3D (Yozi 12-23 "비행기 날아가는 거 3D 안 되나"), ~8 s, tap to skip, its own
+  // small renderer, thrown away after: take-off from Gimpo's runway at dusk
+  // (the city's lights), above the clouds with the camera going round the
+  // plane while the night and the aurora come up, the landing on
+  // Rovaniemi's snowy runway between the spruce (the village's lights). Back:
+  // the other way round. mid() runs at once (the room builds under the
+  // cover); done() after the last frame.
+  function fly(back, mid, done) {
+    if (S.flying) return;
+    S.flying = true;
+    const wrap = el('div', 'arc-fly');
+    const cv = el('canvas');
+    wrap.append(cv, el('div', 'arc-cap', L(back ? ARCTIC_TEXT.flyBack : ARCTIC_TEXT.flyOut)), el('div', 'arc-skip', L(ARCTIC_TEXT.skip)));
+    document.body.append(wrap);
+    let renderer;
+    try { renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true }); } catch { renderer = null; }
+    const DUR = renderer ? 8000 : 600, t0 = performance.now();
+    const R = Math.random, disposers = [];
+    const track = (o) => { o.traverse?.((m) => { if (m.geometry) disposers.push(m.geometry); if (m.material) disposers.push(m.material); }); return o; };
+    const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(50, 1, 1, 6000);
+    const hemi = new THREE.HemisphereLight(0xdfe8ff, 0x404858, 1.6), sun = new THREE.DirectionalLight(0xffe2c0, 1.2);
+    sun.position.set(-300, 400, 200);
+    scene.add(hemi, sun);
+    scene.fog = new THREE.Fog(0x000000, 900, 4000);
+    // The plane: Gimpo's MODU AIR plane (game/gimpo-site.js), nose to +z.
+    const pg = planeGeometry({ len: 22.3, span: 17.9, h: 5.9 });
+    const plane = new THREE.Group();
+    for (const [g, c] of [[pg.white, '#f7f8fa'], [pg.color, '#2f8fe0'], [pg.dark, '#273038']]) plane.add(new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: c })));
+    const navR = new THREE.Mesh(new THREE.SphereGeometry(0.35, 8, 6), new THREE.MeshBasicMaterial({ color: '#ff4a4a' })), navG = navR.clone();
+    navG.material = new THREE.MeshBasicMaterial({ color: '#4aff7a' });
+    navR.position.set(-8.9, 1.5, -2.6); navG.position.set(8.9, 1.5, -2.6);
+    plane.add(navR, navG);
+    scene.add(track(plane));
+    const lights = (pts, color, size) => { // a cloud of glowing points
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+      return new THREE.Points(g, new THREE.PointsMaterial({ color, size, sizeAttenuation: false, fog: false }));
+    };
+    // A runway: the strip, its centre marks and its edge lights.
+    const runway = (arctic) => {
+      const g = new THREE.Group();
+      const ground = new THREE.Mesh(new THREE.PlaneGeometry(5000, 5000).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: arctic ? '#dfe8f2' : '#3a4250' }));
+      const strip = new THREE.Mesh(new THREE.PlaneGeometry(45, 2400).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: arctic ? '#a8b6c6' : '#22262e' }));
+      strip.position.y = 0.05;
+      g.add(ground, strip);
+      const marks = [], edge = [];
+      for (let z = -1150; z <= 1150; z += 40) { marks.push(z); edge.push(-23, 0.6, z, 23, 0.6, z); }
+      const mk = new THREE.InstancedMesh(new THREE.PlaneGeometry(1.2, 18).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#f2f4f6' }), marks.length), m4 = new THREE.Matrix4();
+      marks.forEach((z, i) => mk.setMatrixAt(i, m4.makeTranslation(0, 0.08, z)));
+      g.add(mk, lights(edge, arctic ? '#6ab8ff' : '#ffd27a', 3));
+      const far = [];
+      if (arctic) { // spruce all round, the village's warm lights off to one side
+        const n = 700, cone = new THREE.ConeGeometry(4, 14, 6); cone.translate(0, 7, 0);
+        const im = new THREE.InstancedMesh(cone, new THREE.MeshLambertMaterial({ color: '#1d3a2e' }), n);
+        let k = 0;
+        while (k < n) { const x = (R() - 0.5) * 2400, z = (R() - 0.5) * 3000; if (Math.abs(x) < 70) continue; const s = 0.7 + R() * 0.8; im.setMatrixAt(k++, m4.makeScale(s, s, s).setPosition(x, 0, z)); }
+        g.add(im);
+        for (let i = 0; i < 160; i++) far.push(-160 - R() * 160, 1 + R() * 4, 300 + R() * 300);
+        g.add(lights(far, '#ffcf80', 3));
+      } else { // the city: thousands of warm and white lights
+        for (let i = 0; i < 4000; i++) { const x = (R() - 0.5) * 4000, z = (R() - 0.5) * 4000; if (Math.abs(x) < 120 && Math.abs(z) < 1300) continue; far.push(x, 1, z); }
+        g.add(lights(far, '#ffd9a0', 2));
+      }
+      return track(g);
+    };
+    const start = runway(back), end = runway(!back);
+    scene.add(start, end);
+    // Above the clouds: a field of soft puffs, the stars, the aurora.
+    const sky = new THREE.Group();
+    const puff = new THREE.SphereGeometry(1, 16, 10), pm = new THREE.MeshLambertMaterial({ color: '#ffffff', emissive: '#4a5468' });
+    const clouds = new THREE.InstancedMesh(puff, pm, 520), m4 = new THREE.Matrix4();
+    for (let c = 0; c < 104; c++) { // a cloud: five round puffs together, flat underneath
+      const cx = (R() - 0.5) * 1800, cz = (R() - 0.15) * 3400, s0 = 24 + R() * 30;
+      for (let j = 0; j < 5; j++) { const s = s0 * (0.6 + R() * 0.5); clouds.setMatrixAt(c * 5 + j, m4.makeScale(s * 1.3, s * 0.55, s).setPosition(cx + (j - 2) * s0 * 0.7, -30 + R() * 8, cz + (R() - 0.5) * s0)); }
+    }
+    sky.add(clouds);
+    const starPts = [];
+    for (let i = 0; i < 800; i++) { const a = R() * Math.PI * 2, e = 0.05 + R() * 1.4, r = 3000; starPts.push(Math.cos(a) * Math.cos(e) * r, Math.sin(e) * r, Math.sin(a) * Math.cos(e) * r); }
+    const stars = lights(starPts, '#ffffff', 1.6); stars.material.transparent = true;
+    const auroraMat = new THREE.MeshBasicMaterial({ map: auroraTexture(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
+    const bands = [[-400, 520, 1800, 0.3], [300, 600, 2000, -0.2], [0, 480, 1500, 0.1]].map(([x, y, z, r]) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1600, 420), auroraMat); m.position.set(x, y, z); m.rotation.y = r; return m; });
+    const aurora = new THREE.Group(); aurora.add(...bands);
+    scene.add(track(sky), track(stars), track(aurora));
+    const dusk = new THREE.Color('#f2a27a'), twilight = new THREE.Color('#4a3f78'), night = new THREE.Color('#0a1330'), bg = new THREE.Color();
+    let ended = false;
+    const end_ = () => {
+      if (ended) return;
+      ended = true;
+      wrap.classList.add('out');
+      setTimeout(() => {
+        wrap.remove(); S.flying = false;
+        for (const d of disposers) d.dispose?.();
+        renderer?.dispose(); renderer?.forceContextLoss?.();
+        done?.();
+      }, 450);
+    };
+    wrap.addEventListener('pointerdown', end_);
+    try { mid?.(); } catch (e) { console.warn('arctic', e); }
+    const ease = (x) => x * x * (3 - 2 * x);
+    const draw = (now) => {
+      if (ended) return;
+      const k = Math.min(1, (now - t0) / DUR);
+      if (!renderer) { if (k >= 1) end_(); else requestAnimationFrame(draw); return; }
+      const W = cv.clientWidth, H = cv.clientHeight;
+      renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1));
+      renderer.setSize(W, H, false);
+      camera.aspect = W / H; camera.updateProjectionMatrix();
+      const go = back ? 1 - k : k; // 0 Gimpo, 1 Rovaniemi
+      const n = Math.min(1, Math.max(0, 0.1 + go * 1.3));
+      if (n < 0.5) bg.copy(dusk).lerp(twilight, n * 2); else bg.copy(twilight).lerp(night, n * 2 - 1);
+      scene.background = bg; scene.fog.color.copy(bg);
+      hemi.intensity = 1.6 - n * 0.9; sun.intensity = 1.2 * (1 - n);
+      stars.material.opacity = n; auroraMat.opacity = Math.min(0.6, Math.max(0, n - 0.3) * 1.5);
+      const A = 0.28, B = 0.72;
+      start.visible = k < A; end.visible = k >= B; sky.visible = k >= A && k < B;
+      if (k < A) { // take-off: roll, lift off, climb away
+        const q = k / A, z = -300 + ease(q) * 700, y = q < 0.45 ? 0 : Math.pow((q - 0.45) / 0.55, 2) * 120;
+        plane.position.set(0, y, z); plane.rotation.set(-(q < 0.45 ? 0 : 0.22), 0, 0);
+        aurora.position.set(0, -300, z - 800);
+        camera.position.set(20, y + 6, z - 34); camera.lookAt(0, y + 3, z + 6);
+      } else if (k < B) { // above the clouds: the camera goes round
+        const q = (k - A) / (B - A), z = q * 1200;
+        plane.position.set(0, 60 + Math.sin(q * 6) * 2, z); plane.rotation.set(0, 0, Math.sin(q * 4) * 0.08);
+        aurora.position.set(0, 0, 0);
+        const a = -0.9 + q * 2.6, r = 46;
+        camera.position.set(Math.sin(a) * r, 64 + Math.sin(q * 3) * 6, z + Math.cos(a) * r - 6); camera.lookAt(0, 61, z + 4);
+      } else { // landing: come down onto the runway, touch down
+        const q = (k - B) / (1 - B), z = -700 + ease(Math.min(1, q * 1.1)) * 760, y = Math.max(0, 110 * Math.pow(1 - Math.min(1, q * 1.25), 1.6));
+        plane.position.set(0, y, z); plane.rotation.set(y > 0.5 ? 0.06 : 0, 0, 0);
+        camera.position.set(-24, y * 0.7 + 5, z + 44); camera.lookAt(0, y + 2, z);
+        aurora.position.set(0, 60, z - 2700);
+      }
+      navR.visible = navG.visible = Math.floor(now / 500) % 2 === 0;
+      renderer.render(scene, camera);
+      const edge = Math.min(Math.abs(k - A), Math.abs(k - B)); // a quick dip to black between the scenes
+      wrap.style.setProperty('--dip', edge < 0.03 ? String(1 - edge / 0.03) : '0');
+      if (k >= 1) { end_(); return; }
+      requestAnimationFrame(draw);
+    };
+    requestAnimationFrame(draw);
+  }
+
+  // A log in the fire popping: a few milliseconds of noise through a band-pass.
+  function crackle(loud) {
+    const sfx = game.sfx, c = sfx?.on !== false && sfx?._ctx?.();
+    if (!c || loud <= 0.02) return;
+    const n = Math.floor(c.sampleRate * 0.03), buf = c.createBuffer(1, n, c.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 6);
+    const src = c.createBufferSource(), bp = c.createBiquadFilter(), g = c.createGain();
+    src.buffer = buf; bp.type = 'bandpass'; bp.frequency.value = 1800 + Math.random() * 2600; bp.Q.value = 0.9;
+    g.gain.value = 0.22 * loud;
+    src.connect(bp).connect(g).connect(c.destination);
+    src.start();
+  }
+
+  // ---- the desk ----
+  // The boarding pass (Yozi 12-23: "티켓 이미지도 진짜 비행기 티켓처럼"): shown when
+  // you buy it and again at the counter. Seat from your name, so it stays the same.
+  function showPass() {
+    closePanel();
+    const name = (game.myName?.() || 'GUEST').toUpperCase().slice(0, 18);
+    let h = 7; for (const c of name) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+    const seat = `${10 + (h % 24)}${'AF'[(h >> 5) % 2]}`; // (always a window: A or F)
+    const d = new Date(Date.now() + 9 * 3600e3), date = `${String(d.getUTCDate()).padStart(2, '0')} ${['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'][d.getUTCMonth()]}`;
+    const box = el('div', 'arc-pass');
+    const field = (k, v) => { const f = el('div'); f.append(el('small', null, k), document.createTextNode(v)); return f; };
+    const main = el('div', 'main'), stub = el('div', 'stub');
+    const top = el('div', 'top'); top.append(el('i', null, '✈ MODU AIR'), el('small', null, 'BOARDING PASS · ' + L(ARCTIC_TEXT.passWord)));
+    const route = el('div', 'route');
+    const end = (code, city) => { const e = el('div'); e.append(el('b', null, code), el('span', null, city)); return e; };
+    route.append(end('GMP', L(ARCTIC_TEXT.fromCity)), el('div', 'pl', '✈'), end('RVN', L(ARCTIC_TEXT.toCity)));
+    const f = el('div', 'f');
+    f.append(field('PASSENGER', name), field('FLIGHT', 'MA 1225'), field('DATE', date), field('GATE', 'N1'), field('SEAT', seat), field('CLASS', 'SANTA'));
+    f.firstChild.style.gridColumn = '1 / -1';
+    main.append(top, route, f, el('div', 'bars'));
+    const st = el('div', 'top'); st.append(el('i', null, 'MODU AIR'));
+    const si = el('div', 'in');
+    si.append(field('FROM', 'GMP'), field('TO', 'RVN'), field('SEAT', seat), field('RETURN', 'MA 1226'));
+    stub.append(st, si, el('div', 'bars'));
+    const note = el('div', 'note', L(ARCTIC_TEXT.pass));
+    const ok = el('button', null, 'OK'); ok.onclick = closePanel; note.append(ok);
+    box.append(main, stub, note);
+    box.addEventListener('pointerdown', (e) => { if (e.target === box) closePanel(); });
+    document.body.append(box);
+    S.panel = box;
+  }
+  function buyTicket() {
+    if (!arcticOpen()) { toast(L(ARCTIC_TEXT.closed)); return; }
+    if (hasTicket()) { toast(L(ARCTIC_TEXT.have)); return; }
+    if (!game.wallet.spend(TICKET, { name: ARCTIC_TEXT.ticketNote })) return; // (asks first: game/spend-ask.js)
+    setTicket('1');
+    game.sfx?.pop?.();
+    game.refresh?.();
+    showPass();
+  }
+  function board() {
+    if (!arcticOpen()) { toast(L(ARCTIC_TEXT.closed)); return; }
+    if (!hasTicket()) { toast(L(ARCTIC_TEXT.noTicket)); return; }
+    closePanel();
+    if (!flownAt() || ticket() === '1') setTicket('A' + Date.now()); // (the flight back is in it)
+    fly(false, () => game.enterInner(ARCTIC_STORE), () => { if (!S.welcomed) { S.welcomed = true; toast(L(ARCTIC_TEXT.welcome), 9000); } });
+  }
+  // The room's own Exit button: from the café onto the ice, from the village by plane (asked first).
+  function exit() {
+    const room = game.interior;
+    if (S.flying) return true;
+    if (room?.store?.arcticDoor) { game.backToPark(); return true; }
+    if (!room?.arctic) return false;
+    panel('✈️ ' + L(ARCTIC_TEXT.back), el('p', null, L(ARCTIC_TEXT.backAsk)), row(btn('✈️ ' + L(ARCTIC_TEXT.back), () => { closePanel(); flyBack(); }), btn(L(ARCTIC_TEXT.stay), closePanel, true)));
+    return true;
+  }
+  function flyBack() {
+    if (S.flying) return;
+    setTicket(false);
+    const kept = bucket.size;
+    fly(true, () => { stopFishing(true); game.backToPark(); },
+      () => { if (kept) toast(fmt(L(ARCTIC_TEXT.backKept), { n: kept }), 7000); });
+  }
+
+
+  // ---- fishing ----
+  const nearHole = (p) => (game.interior?.arctic?.holes || []).find((h) => Math.hypot(p.x - h.x, p.z - h.z) < 1.5) || null;
+  function hud(text, { bite = false, bar = null, button = null } = {}) {
+    if (!S.hud) { S.hud = el('div', 'arc-hud'); document.body.append(S.hud); }
+    S.hud.className = 'arc-hud' + (bite ? ' bite' : '');
+    S.hud.replaceChildren(el('div', null, text));
+    if (bar != null) { const b = el('div', 'bar'), i = el('i'); i.style.width = Math.round(bar * 100) + '%'; b.append(i); S.hud.append(b); }
+    if (button) { const b = el('button', null, button.text); b.addEventListener('pointerdown', (e) => { e.preventDefault(); button.run(); }); S.hud.append(b); }
+  }
+  const hideHud = () => { S.hud?.remove(); S.hud = null; };
+  function startFishing(hole, p) {
+    closePanel();
+    const bs = baitState();
+    S.fishing = { hole, at: { x: p.x, z: p.z }, phase: 'wait', t: biteWait(), taps: 0, need: 0, kind: null, bait: bs.left > 0 };
+    hud(L(ARCTIC_TEXT.wait) + (bs.left > 0 ? '\n' + fmt(L(ARCTIC_TEXT.baitOn), { n: bs.left }) : ''));
+    game.sfx?.tock?.(0.2, 420);
+  }
+  function stopFishing(quiet = false) {
+    if (!S.fishing) return;
+    S.fishing = null;
+    hideHud();
+    if (!quiet) game.refresh?.();
+  }
+  function pull() {
+    const f = S.fishing;
+    if (!f) return;
+    if (f.phase === 'bite') {
+      f.phase = 'reel'; f.t = REEL_SECONDS; f.taps = 0; f.need = tapsFor(f.kind);
+      if (f.bait) { const bs = baitState(); if (bs.left > 0) { bs.left -= 1; saveBait(bs); } }
+    }
+    if (f.phase !== 'reel') return;
+    f.taps += 1;
+    game.sfx?.tock?.(0.15, 300 + f.taps * 20);
+    if (f.taps >= f.need) { landed(f.kind); return; }
+    hud(fmt(L(ARCTIC_TEXT.reel), { n: f.need - f.taps }), { bar: f.taps / f.need, button: { text: '🎣 ' + L(ARCTIC_TEXT.bite).replace(/^❗ /, ''), run: pull } });
+  }
+  function landed(k) {
+    const hole = S.fishing?.hole;
+    stopFishing(true);
+    game.sfx?.pop?.();
+    const big = el('div', 'arc-big' + (k.rarity >= 4 ? ' r' + k.rarity : '')); big.append(laplandFishIcon(k.id, 220, 110));
+    const kids = [big, el('div', 'arc-stars', stars(k.rarity))];
+    const fresh = book.add(k.id);
+    const h = el('p', null, L(k.how)); if (fresh) h.append(el('span', 'arc-new', L(ARCTIC_TEXT.fresh)));
+    kids.push(h, el('p', null, L(k.fact)));
+    if (bucket.add(k.id)) {
+      kids.push(el('p', null, fmt(L(ARCTIC_TEXT.price), { name: localName(k.name, getLanguage()), won: won(sellPrice(k)) })),
+        el('p', 'arc-only', L(ARCTIC_TEXT.bookOnly) + '\n' + fmt(L(ARCTIC_TEXT.bucketed), { n: bucket.size, max: BUCKET_MAX, won: won(bucket.value) })));
+    } else kids.push(el('p', 'arc-only', L(ARCTIC_TEXT.bucketFull)));
+    kids.push(row(btn('🎣 ' + L(ARCTIC_TEXT.again), () => { closePanel(); const p = game.me?.root?.position; if (p && hole) startFishing(hole, p); }), btn('🧊 ' + L(ARCTIC_TEXT.book), showBook, true)));
+    panel(localName(k.name, getLanguage()), ...kids);
+    game.refresh?.();
+  }
+  function tickFishing(dt, p) {
+    const f = S.fishing;
+    if (!f) return;
+    if (Math.hypot(p.x - f.at.x, p.z - f.at.z) > 0.8 || game.interior?.store?.workshop !== 'arctic') { stopFishing(); return; }
+    f.t -= dt;
+    if (f.phase === 'wait' && f.t <= 0) {
+      f.phase = 'bite'; f.t = BITE_WINDOW; f.kind = rollBite(Math.random, f.bait, book.dry);
+      hud(L(ARCTIC_TEXT.bite), { bite: true, button: { text: '🎣 ' + L(ARCTIC_TEXT.bite).replace(/^❗ /, ''), run: pull } });
+      game.sfx?.tock?.(0.35, 640);
+      game.refresh?.();
+    } else if (f.phase === 'bite' && f.t <= 0) {
+      toast(L(ARCTIC_TEXT.missBite)); f.phase = 'wait'; f.t = biteWait(); hud(L(ARCTIC_TEXT.wait)); game.refresh?.();
+    } else if (f.phase === 'reel' && f.t <= 0) {
+      toast(L(ARCTIC_TEXT.slipped)); f.phase = 'wait'; f.t = biteWait(); hud(L(ARCTIC_TEXT.wait)); game.refresh?.();
+    }
+  }
+
+  // ---- the stall ----
+  function showStall() {
+    const bs = baitState(), today = kstDay(), packs = bs.day === today ? bs.packs : 0;
+    const list = el('div', 'arc-grid');
+    for (const f of LAPLAND_FISH) {
+      const n = bucket.count(f.id), c = el('div', 'arc-card' + (n ? '' : ' no'));
+      const txt = el('div');
+      txt.append(el('b', null, `${localName(f.name, getLanguage())}  ${stars(f.rarity)}  ×${n}`), el('small', null, `🪙 ${won(sellPrice(f))}`));
+      const pic = el('div', 'e'); pic.append(laplandFishIcon(f.id, 64, 34)); c.append(pic, txt);
+      list.append(c);
+    }
+    const sell = () => {
+      if (!bucket.items.length) { toast(L(ARCTIC_TEXT.sellNone)); return; }
+      const { n, won: w } = bucket.takeAll();
+      game.wallet.add(w, { name: ARCTIC_TEXT.ledgerFish }, { r: 'fish' });
+      game.sfx?.pop?.(); game.refresh?.();
+      toast(fmt(L(ARCTIC_TEXT.sold), { n, won: won(w) }));
+      showStall();
+    };
+    const buyBait = () => {
+      const s = baitState(), d = kstDay();
+      if (s.day !== d) { s.day = d; s.packs = 0; }
+      if (s.packs >= ARCTIC_BAIT.daily) { toast(L(ARCTIC_TEXT.baitDone)); return; }
+      if (!game.wallet.spend(ARCTIC_BAIT.price, { name: ARCTIC_TEXT.baitNote })) return;
+      s.packs += 1; s.left += ARCTIC_BAIT.bites; saveBait(s);
+      game.refresh?.();
+      toast(fmt(L(ARCTIC_TEXT.baitOn), { n: s.left }));
+      showStall();
+    };
+    panel('🐟 ' + L(ARCTIC_TEXT.stall), el('p', null, L(ARCTIC_TEXT.onlyHere)), list,
+      row(btn(fmt(L(ARCTIC_TEXT.sellAll), { n: bucket.items.length, won: won(bucket.value) }), sell)),
+      el('p', null, L(ARCTIC_TEXT.baitHow).replace('{n}', ARCTIC_BAIT.daily) + (bs.left > 0 ? ' ' + fmt(L(ARCTIC_TEXT.baitOn), { n: bs.left }) : '')),
+      row(btn(fmt(L(ARCTIC_TEXT.bait), { n: won(ARCTIC_BAIT.price) }) + ` (${ARCTIC_BAIT.daily - packs}/${ARCTIC_BAIT.daily})`, buyBait)));
+  }
+
+  // ---- the elves' gift wrapping (a part-time shift, paid by the server) ----
+  function showWrapIntro() {
+    if (!arcticOpen()) { toast(L(ARCTIC_TEXT.closed)); return; }
+    panel('🎁 ' + L(ARCTIC_TEXT.wrapTitle), el('p', null, fmt(L(ARCTIC_TEXT.wrapHow), { n: WRAP_ORDERS, s: WRAP_SECONDS })), row(btn('🎁 ' + L(ARCTIC_TEXT.wrapStart), startWrap)));
+  }
+  async function startWrap() {
+    if (S.wrap) return;
+    S.wrap = { starting: true };
+    const r = await game.career.begin('wrap', 'Rovaniemi');
+    if (r?.error || !r?.run) {
+      S.wrap = null;
+      toast(L(r?.error === 'busy' ? ARCTIC_TEXT.wrapBusy : ARCTIC_TEXT.wrapSoon));
+      closePanel();
+      return;
+    }
+    S.wrap = { run: r.run, orders: wrapOrders(), i: 0, ok: 0, pick: [null, null, null], end: performance.now() + WRAP_SECONDS * 1000 };
+    drawWrap();
+    S.wrapTimer = setInterval(() => { if (!S.wrap?.run) return; if (performance.now() >= S.wrap.end) finishWrap(); else drawWrapClock(); }, 250);
+  }
+  function drawWrapClock() {
+    const bar = S.panel?.querySelector('.bar i');
+    if (bar && S.wrap?.end) bar.style.width = Math.max(0, (S.wrap.end - performance.now()) / (WRAP_SECONDS * 1000) * 100) + '%';
+  }
+  function drawWrap() {
+    const W = S.wrap, [bi, pi, ri] = W.orders[W.i];
+    const card = el('div', 'arc-order');
+    const gift = el('div', 'arc-gift', WRAP_BOXES[bi].emoji);
+    gift.style.background = WRAP_PAPERS[pi].css;
+    const rib = el('i'); rib.style.background = WRAP_RIBBONS[ri].css; gift.append(rib);
+    card.append(gift, el('small', null, `${L(WRAP_BOXES[bi].name)} · ${L(WRAP_PAPERS[pi].name)} · ${L(WRAP_RIBBONS[ri].name)}`));
+    const choose = (list, k, look) => {
+      const r = el('div', 'arc-pick');
+      list.forEach((it, i) => {
+        const b = el('button', W.pick[k] === i ? 'on' : null, look(it));
+        b.title = L(it.name); b.setAttribute('aria-label', L(it.name));
+        if (it.css) { b.style.background = it.css; b.textContent = ''; }
+        b.onclick = () => { W.pick[k] = i; drawWrap(); };
+        r.append(b);
+      });
+      return r;
+    };
+    const bar = el('div', 'bar'); bar.append(el('i'));
+    panel(`🎁 ${fmt(L(ARCTIC_TEXT.order), { i: W.i + 1, n: W.orders.length })} · ✅ ${W.ok}`, bar, card,
+      choose(WRAP_BOXES, 0, (it) => it.emoji), choose(WRAP_PAPERS, 1, () => ''), choose(WRAP_RIBBONS, 2, () => ''),
+      row(btn('🎀 ' + L(ARCTIC_TEXT.wrapIt), wrapOne)));
+    S.panel.querySelector('.x').onclick = () => finishWrap();
+    drawWrapClock();
+  }
+  function wrapOne() {
+    const W = S.wrap;
+    if (!W?.run || W.pick.some((v) => v == null)) return;
+    const right = W.pick.every((v, k) => v === W.orders[W.i][k]);
+    if (right) W.ok += 1;
+    toast(L(right ? ARCTIC_TEXT.wrapRight : ARCTIC_TEXT.wrapWrong), 1500);
+    game.sfx?.tock?.(0.25, right ? 720 : 220);
+    W.i += 1; W.pick = [null, null, null];
+    if (W.i >= W.orders.length) finishWrap(); else drawWrap();
+  }
+  async function finishWrap() {
+    const W = S.wrap;
+    if (!W?.run || W.done) return;
+    W.done = true;
+    clearInterval(S.wrapTimer);
+    closePanel();
+    const n = W.orders.length, r = await game.career.end(W.run, wrapScore(W.ok, n), { name: ARCTIC_TEXT.ledgerWrap });
+    S.wrap = null;
+    game.refresh?.();
+    if (r?.paid) { game.sfx?.pop?.(); toast(fmt(L(ARCTIC_TEXT.wrapDone), { ok: W.ok, n, won: won(r.paid) }), 7000); }
+    else toast(fmt(L(ARCTIC_TEXT.wrapNoPay), { ok: W.ok, n, why: r?.error || '0' }), 7000);
+  }
+
+  // ---- people: the grandpa at his stall, an elf (or Santa) at the house ----
+  function people(scene, A) {
+    if (S.scene === scene) return;
+    S.scene = scene;
+    const home = Date.now() >= SANTA_END;
+    const add = (label, look, x, z, ry, lines) => {
+      const n = game.makeNpc(label, look);
+      n.ch.root.position.set(x, 0, z); n.ch.root.rotation.y = ry; n.labelY = 1.75;
+      scene.add(n.ch.root);
+      return { n, lines, i: 0 };
+    };
+    const C = A.cabin;
+    S.npcs = [
+      add('🧝 ' + L(ARCTIC_TEXT.grandpa), GRANDPA_LOOK, A.grandpa.x, A.grandpa.z, A.grandpa.ry, GRANDPA_LINES),
+      home ? add('🎅 ' + L(ARCTIC_TEXT.santa), SANTA_LOOK, A.santaSeat.x - 1.1, A.santaSeat.z, Math.PI * 0.9, SANTA_LINES)
+        : add('🧝 ' + L(ARCTIC_TEXT.elf), ELF_LOOK, C.x0 + 3.4, C.z1 - 1.6, 0.4, ELF_LINES),
+      add('🧝 ' + L(ARCTIC_TEXT.elf), { ...ELF_LOOK, shirt: 'coral', hair: 'chestnut' }, A.fire.x + 3.2, A.fire.z - 1.4, -1.6, ELF_LINES),
+      add('🧝 ' + L(ARCTIC_TEXT.elf), { ...ELF_LOOK, pants: 'olive', hair: 'espresso' }, A.wrapElf.x, A.wrapElf.z, A.wrapElf.ry, WRAP_LINES),
+    ];
+  }
+  const nearNpc = (p) => (S.npcs || []).find((o) => Math.hypot(p.x - o.n.ch.root.position.x, p.z - o.n.ch.root.position.z) < 1.8) || null;
+  const talkTo = (o) => { say(o.n, game.labels, o.lines[o.i++ % o.lines.length]); };
+
+  // ---- the reindeer sleigh: get in, once round the track, off where you got on ----
+  const seatOf = (d) => { const ry = d.rotation.y, lz = -2.7; return { x: d.position.x + Math.sin(ry) * lz, z: d.position.z + Math.cos(ry) * lz, ry }; }; // the sleigh's seat, behind the reindeer
+  function rideSleigh(p) {
+    const A = game.interior?.arctic;
+    if (!A || game.seated) return;
+    stopFishing(true);
+    S.waitSleigh = { x: p.x, z: p.z }; // it comes round to the stop (a lap is about 35 s)
+    toast(L(ARCTIC_TEXT.sleighWait), 4000);
+  }
+  function boardSleigh(A) {
+    const w = S.waitSleigh, s = seatOf(A.deer);
+    S.waitSleigh = null;
+    S.ride = { left: (Math.PI * 2) / SLEIGH_SPEED, from: [w.x, w.z] };
+    game.sitDown({ x: s.x, z: s.z, y: 0.8, ry: s.ry, stand: [w.x, w.z], sleigh: true });
+    toast(L(ARCTIC_TEXT.sleighOn), 5000);
+  }
+  function tickRide(dt, p, A) {
+    const w = S.waitSleigh;
+    if (w) {
+      if (game.seated || Math.hypot(p.x - w.x, p.z - w.z) > 3) S.waitSleigh = null; // walked off: no ride
+      else { const s = seatOf(A.deer); if (Math.hypot(s.x - w.x, s.z - w.z) < 4.5) boardSleigh(A); }
+    }
+    const seat = game.seated;
+    if (!seat?.sleigh) { S.ride = null; return; }
+    const s = seatOf(A.deer);
+    game.me.root.position.set(s.x, 0.75, s.z); game.me.root.rotation.y = s.ry;
+    seat.x = s.x; seat.z = s.z; seat.ry = s.ry;
+    if (S.ride && (S.ride.left -= dt) <= 0) { S.ride = null; game.standUp(); toast(L(ARCTIC_TEXT.sleighOff)); }
+  }
+
+  // ---- the Arctic Circle: step over the line, get the certificate (as in the real village) ----
+  const CIRCLE_KEY = 'mk.arcticcircle';
+  const crossedOn = () => { try { return Number(localStorage.getItem(CIRCLE_KEY)) || 0; } catch { return 0; } };
+  function showCertificate() {
+    closePanel();
+    const at = crossedOn() || Date.now(), d = new Date(at + 9 * 3600e3);
+    const box = el('div', 'arc-cert');
+    box.append(el('small', null, 'SANTA CLAUS VILLAGE · ROVANIEMI · FINLAND'), el('h2', null, 'Arctic Circle Certificate'), el('div', 'ko', L(ARCTIC_TEXT.certTitle)),
+      el('p', null, fmt(L(ARCTIC_TEXT.certText), { name: game.myName?.() || 'Guest' })),
+      el('div', 'lat', '66°33′07″N  25°50′51″E'),
+      el('div', 'foot', `${d.getUTCFullYear()}.${d.getUTCMonth() + 1}.${d.getUTCDate()}   ·   🎅 Santa Claus`));
+    const ok = el('button', null, 'OK'); ok.onclick = closePanel; box.append(ok);
+    document.body.append(box);
+    S.panel = box;
+  }
+  // The title 「북극권을 넘은 사람」, for good: the server checks the ticket (supabase/213).
+  async function askTitle() {
+    try { if (S.asking || !game.rpc || localStorage.getItem('mk.arctictitle')) return; } catch { return; }
+    S.asking = true;
+    const { data } = await Promise.race([game.rpc('arctic_cross'), new Promise((r) => setTimeout(() => r({}), 8000))]).catch(() => ({}));
+    S.asking = false;
+    if (data === 'ok' || data === 'again') { try { localStorage.setItem('mk.arctictitle', '1'); } catch { /* storage blocked */ } game.titleFresh?.(); setTimeout(() => toast(L(ARCTIC_TEXT.titleGot), 7000), 1500); }
+  }
+  function tickCircle(p, A) {
+    const side = Math.sign(p.z - A.circleZ);
+    if (S.side && side && side !== S.side && Math.abs(p.x) < 44 && !game.seated) {
+      if (!crossedOn()) { try { localStorage.setItem(CIRCLE_KEY, String(Date.now())); } catch { /* storage blocked */ } game.sfx?.pop?.(); showCertificate(); }
+      else toast(L(ARCTIC_TEXT.crossAgain), 2500);
+      askTitle(); // (each crossing until the server has said yes: offline, or the ticket not in its ledger yet)
+    }
+    if (side) S.side = side;
+  }
+
+  // ---- the post office: a postcard with Santa's postmark, to keep or share ----
+  // Yozi's three paintings (public/assets/rovaniemi), at a postcard's shape;
+  // fetched when the post office is first opened.
+  const CARD_ART = ['village', 'aurora', 'sleigh'];
+  const cardUrl = (a) => `${import.meta.env.BASE_URL}assets/rovaniemi/${a}.webp`;
+  const CARD_W = 1000, FRONT_H = 714, BACK_H = 430;
+  const cardPics = {}; // art → its image, once asked for
+  const cardPic = (a) => { if (!cardPics[a]) { cardPics[a] = new Image(); cardPics[a].src = cardUrl(a); } return cardPics[a]; };
+  // One picture: the card's front (the painting) over its back (the words, the stamp, the postmark).
+  function drawCard(g, art, text, name) {
+    const W = CARD_W, H = BACK_H, img = cardPic(art);
+    g.fillStyle = '#16305a'; g.fillRect(0, 0, W, FRONT_H);
+    if (img.complete && img.naturalWidth) g.drawImage(img, 0, 0, W, FRONT_H);
+    g.textAlign = 'left'; g.font = 'italic 700 44px Georgia, serif';
+    g.save(); g.shadowColor = 'rgba(8,16,40,.75)'; g.shadowBlur = 10; g.fillStyle = '#fff8e6'; g.fillText('Greetings from Rovaniemi', 36, FRONT_H - 34); g.restore();
+    g.save(); g.translate(0, FRONT_H);
+    g.fillStyle = '#fffaf0'; g.fillRect(0, 0, W, H);
+    g.fillStyle = '#c9bfae'; g.fillRect(690, 36, 2, H - 72); // the line down the middle, and the address lines
+    for (let i = 0; i < 3; i++) g.fillRect(724, 250 + i * 56, 236, 2);
+    g.fillStyle = '#2a2f3a'; g.font = '600 38px system-ui, sans-serif';
+    const wide = 610, lines = []; let cur = ''; // wrap at spaces; a word (or a Japanese/Chinese run) too long for a line breaks by letter
+    for (const tok of String(text || '').slice(0, 80).split(/(\s+)/)) {
+      if (g.measureText(cur + tok).width <= wide) { cur += tok; continue; }
+      if (cur.trim()) lines.push(cur.trim());
+      cur = '';
+      for (const ch of tok.trimStart()) { if (g.measureText(cur + ch).width > wide) { lines.push(cur); cur = ''; } cur += ch; }
+    }
+    if (cur.trim()) lines.push(cur.trim());
+    lines.slice(0, 5).forEach((l, i) => g.fillText(l, 44, 84 + i * 56));
+    g.fillStyle = '#7a6a58'; g.font = '700 30px system-ui, sans-serif'; g.fillText('— ' + (name || ''), 44, H - 40);
+    g.fillStyle = '#c8102e'; g.fillRect(W - 134, 34, 98, 118); g.fillStyle = '#fff'; g.fillRect(W - 126, 42, 82, 102);
+    g.font = '60px serif'; g.textAlign = 'center'; g.fillText('🎅', W - 85, 114);
+    g.translate(W - 190, 150); g.rotate(-0.25); g.strokeStyle = 'rgba(40,60,140,.75)'; g.lineWidth = 4;
+    for (const r of [68, 56]) { g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.stroke(); }
+    g.fillStyle = 'rgba(40,60,140,.85)'; g.font = '800 13px system-ui, sans-serif'; g.fillText('NAPAPIIRI', 0, -14); g.fillText('ARCTIC CIRCLE', 0, 5); g.fillText('ROVANIEMI', 0, 24);
+    g.restore();
+  }
+  function showPostcard() {
+    let art = CARD_ART[0];
+    const cv = el('canvas', 'arc-card-img'); cv.width = CARD_W; cv.height = FRONT_H + BACK_H;
+    const input = el('textarea'); input.maxLength = 80; input.rows = 2; input.placeholder = L(ARCTIC_TEXT.cardHint);
+    const redraw = () => drawCard(cv.getContext('2d'), art, input.value, game.myName?.() || '');
+    input.addEventListener('input', redraw);
+    const pick = el('div', 'arc-pick');
+    for (const a of CARD_ART) {
+      const b = el('button', a === art ? 'on' : ''), pic = cardPic(a);
+      b.style.background = `url(${cardUrl(a)}) center / cover`;
+      b.setAttribute('aria-label', a);
+      b.onclick = () => { art = a; for (const q of pick.children) q.classList.toggle('on', q === b); redraw(); };
+      if (!pic.complete) pic.addEventListener('load', () => { if (cv.isConnected) redraw(); }, { once: true });
+      pick.append(b);
+    }
+    const send = () => {
+      const a = el('a'); a.href = cv.toDataURL('image/jpeg', 0.92); a.download = 'rovaniemi-postcard.jpg'; a.click();
+      game.sfx?.pop?.(); toast(L(ARCTIC_TEXT.cardSent), 5000);
+    };
+    panel('📮 ' + L(ARCTIC_TEXT.postTitle), el('p', null, L(ARCTIC_TEXT.postHow)), pick, input, row(btn('📮 ' + L(ARCTIC_TEXT.cardSend), send)), cv);
+    redraw();
+  }
+
+  // ---- the souvenir shop: Rovaniemi-only things to wear, for good (data/wearables.js only: 'rovaniemi') ----
+  const SOUVENIRS = ['acc-elf-hat', 'acc-beanie-lapland', 'acc-scarf-lapland'];
+  function showSouvenirs() {
+    const list = el('div', 'arc-grid');
+    for (const id of SOUVENIRS) {
+      const it = game.items?.[id];
+      if (!it) continue;
+      const own = game.owns?.(id), on = own && game.wearing?.(id);
+      const c = el('div', 'arc-card buy'), txt = el('div');
+      txt.append(el('b', null, localName(it.name, getLanguage())), el('small', null, own ? (on ? '✓ ' + L(ARCTIC_TEXT.wearing) : L(ARCTIC_TEXT.owned)) : `🪙 ${won(it.price)}`));
+      c.append(el('div', 'e', it.emoji), txt, row(btn(own ? (on ? L(ARCTIC_TEXT.takeOff) : L(ARCTIC_TEXT.wearIt)) : L(ARCTIC_TEXT.buyIt), () => { game.outfit?.(id); showSouvenirs(); }, own)));
+      list.append(c);
+    }
+    panel('🎁 ' + L(ARCTIC_TEXT.souvenirs), el('p', null, L(ARCTIC_TEXT.souvenirHow)), list);
+  }
+
+  // ---- the buttons ----
+  function list(p) {
+    const room = game.interior;
+    if (!room) return [];
+    const out = [];
+    if (room.airDesk) {
+      const a = room.airDesk;
+      if (Math.hypot(p.x - a.counter.x, p.z - a.counter.z) < 2.2) out.push(hasTicket()
+        ? { key: 'arctic-pass', label: '🎫 ' + L(ARCTIC_TEXT.seePass), run: showPass }
+        : { key: 'arctic-buy', label: `🎫 ${L(ARCTIC_TEXT.buy)} · 🪙 ${won(TICKET)}`, run: buyTicket });
+      if (Math.hypot(p.x - a.gate.x, p.z - a.gate.z) < 2) out.push({ key: 'arctic-board', label: '✈️ ' + L(ARCTIC_TEXT.board), run: board });
+      return out;
+    }
+    const A = room.arctic;
+    if (!A) return out;
+    const f = S.fishing;
+    if (f && (f.phase === 'bite' || f.phase === 'reel')) return [{ key: 'arctic-pull:' + f.phase, label: '🎣 ' + L(ARCTIC_TEXT.bite).replace(/^❗ /, ''), run: pull }];
+    if (Math.hypot(p.x - room.exit.x, p.z - room.exit.z) < 2.2) out.push({ key: 'arctic-back', label: '✈️ ' + L(ARCTIC_TEXT.back), run: flyBack });
+    const h = !f && nearHole(p);
+    if (h) out.push({ key: 'arctic-fish', label: '🎣 ' + L(ARCTIC_TEXT.fish), run: () => startFishing(h, p) });
+    if (Math.hypot(p.x - A.wrapSpot.x, p.z - A.wrapSpot.z) < 2.2) out.push({ key: 'arctic-wrap', label: `🎁 ${L(ARCTIC_TEXT.wrap)}`, run: showWrapIntro });
+    if (Math.hypot(p.x - A.stallSpot.x, p.z - A.stallSpot.z) < 2) out.push({ key: 'arctic-stall', label: '🐟 ' + L(ARCTIC_TEXT.stall), run: showStall });
+    if (Math.hypot(p.x - A.iglooDoor.x, p.z - A.iglooDoor.z) < 2) out.push({ key: 'arctic-cafe', label: '☕ ' + L(ARCTIC_TEXT.cafe), run: () => { stopFishing(true); game.enterInner(IGLOO_STORE); } });
+    if (Date.now() < SANTA_END && Math.hypot(p.x - A.note.x, p.z - A.note.z) < 1.6) out.push({ key: 'arctic-note', label: '📝 ' + L(ARCTIC_TEXT.readNote), run: () => panel('📝', el('p', null, L(ARCTIC_TEXT.note))) });
+    const o = nearNpc(p);
+    if (o) out.push({ key: 'arctic-talk:' + o.n.name, label: '💬 ' + fmt(L(ARCTIC_TEXT.talk), { name: o.n.name.replace(/^\S+ /, '') }), run: () => talkTo(o) });
+    const T = A.track, sx = T.x - T.rx - 1.5, sz = T.z - T.rz - 1;
+    if (!game.seated && Math.hypot(p.x - sx, p.z - (sz + 1.4)) < 2.6) out.push({ key: 'arctic-sleigh', label: '🛷 ' + L(ARCTIC_TEXT.sleigh), run: () => rideSleigh(p) });
+    if (Math.abs(p.z - A.circleZ) < 2.2 && Math.abs(p.x) < 3.5 && crossedOn()) out.push({ key: 'arctic-cert', label: '📜 ' + L(ARCTIC_TEXT.cert), run: showCertificate });
+    const sh = A.shops[0];
+    if (Math.hypot(p.x - sh.x, p.z - (sh.z + sh.d / 2 + 1.6)) < 2.2) out.push({ key: 'arctic-souvenir', label: '🎁 ' + L(ARCTIC_TEXT.souvenirs), run: showSouvenirs });
+    const po = A.post;
+    if (Math.hypot(p.x - (po.x + 3.4), p.z - (po.z + po.d / 2 + 1.8)) < 2.2) out.push({ key: 'arctic-post', label: '📮 ' + L(ARCTIC_TEXT.postTitle), run: showPostcard });
+    if (Math.hypot(p.x - A.lake.x, p.z - (A.lake.z + A.lake.r + 1.4)) < 2.4) out.push({ key: 'arctic-book', label: '🧊 ' + L(ARCTIC_TEXT.book), run: showBook });
+    return out;
+  }
+
+  return {
+    get fishing() { return !!S.fishing; },
+    ARCTIC_STORE, IGLOO_STORE,
+    action: (p) => list(p)[0] || null,
+    acts: (p) => list(p).slice(1),
+    showBook, exit,
+    book, bucket,
+    // Each frame while in the desk, the North Pole or the café.
+    tick(dt, p, camera, w, h) {
+      const room = game.interior;
+      if (!room?.arctic) { if (S.fishing) stopFishing(true); if (S.npcs && S.shown) { S.shown = false; for (const o of S.npcs) { o.n.tag.style.display = 'none'; if (o.n.bubble) o.n.bubble.style.display = 'none'; } } return; }
+      S.shown = true;
+      people(room.scene, room.arctic);
+      tickFishing(dt, p);
+      tickRide(dt, p, room.arctic);
+      tickCircle(p, room.arctic);
+      const C = room.arctic.cabin, inside = p.x > C.x0 && p.x < C.x1 && p.z > C.z0 && p.z < C.z1;
+      C.roof.visible = !inside; // (inside Santa's house: no roof between you and the camera)
+      for (const o of S.npcs || []) { o.n.ch.animate(dt, 0); game.placeLabels(o.n, camera, w, h); }
+      // The campfire: it crackles as you come near; sit down and rest under the aurora.
+      const F = room.arctic.fire, df = Math.hypot(p.x - F.x, p.z - F.z);
+      if (df < 10 && (S.crackle = (S.crackle ?? 0) - dt) <= 0) { S.crackle = 0.06 + Math.random() * Math.random() * 0.7; crackle((1 - df / 10) * (0.4 + Math.random() * 0.6)); }
+      const rest = !!game.seated?.campfire;
+      if (rest && !S.resting) toast(L(ARCTIC_TEXT.rest), 6000);
+      S.resting = rest;
+    },
+    // Out of the North Pole (a taxi, the map): the people's labels go.
+    hideLabels() { for (const o of S.npcs || []) { o.n.tag.style.display = 'none'; if (o.n.bubble) o.n.bubble.style.display = 'none'; } stopFishing(true); closePanel(); },
+    // For tests: skip the waiting.
+    _test: { layout: () => game.interior?.arctic, get seated() { return game.seated; }, kind: (id) => ARCTIC_KINDS.find((k) => k.id === id), buyTicket, board, flyBack, pull, startFishing, state: S, hasTicket, landed, startWrap, wrapOne, finishWrap },
+  };
+}

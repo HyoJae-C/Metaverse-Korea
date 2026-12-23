@@ -26,6 +26,7 @@ import { buildConcertHall, ROOM_CONCERT } from './concert-hall.js';
 import { buildConfessionRoom, ROOM_CONFESSION } from './confession-room.js';
 import { buildDharmaHall, ROOM_DHARMA } from './dharma-hall.js';
 import { buildIceRinkHall, ROOM_RINK } from './ice-rink-hall.js';
+import { buildAirDesk, buildArctic, ROOM_AIRDESK, ROOM_ARCTIC, iglooWall } from './arctic-site.js';
 import { buildSkyDeck, ROOM_SKYDECK } from './sky-deck.js';
 import { buildInvestHall, ROOM_INVEST } from './invest-hall.js';
 import { buildDanceHall, ROOM_DANCE } from './dance-hall.js';
@@ -98,6 +99,8 @@ export const ROOM_SIZES = {
   opera: ROOM_OPERA, concert: ROOM_CONCERT, // the Opera Theater in Seoul Arts Center's Opera House (see opera-hall.js)
   confession: ROOM_CONFESSION, // its confession room, alone (see confession-room.js)
   dharmahall: ROOM_DHARMA, // inside Jogyesa's and Bongeunsa's Daeungjeon: the silent hall (see dharma-hall.js)
+  moduair: ROOM_AIRDESK, // MODU AIR's North Pole desk at Gimpo Airport (see arctic-site.js)
+  arctic: ROOM_ARCTIC, // the North Pole: the Christmas special's ice field (see arctic-site.js)
   icerink: ROOM_RINK, // Mokdong Ice Rink: the ice, the boards and the stands (see ice-rink-hall.js)
   skydeck: ROOM_SKYDECK, // Modu Sky, the deck at the top of Modu Tower (see sky-deck.js)
   invest: ROOM_INVEST, // 모두증권 in the 63 tower's lobby (see invest-hall.js)
@@ -270,6 +273,8 @@ export function buildInterior(store) {
   if (store.workshop === 'confession') return buildConfessionRoom(store, ROOM, EXIT);
   if (store.workshop === 'dharmahall') return buildDharmaHall(store, ROOM, EXIT);
   if (store.workshop === 'icerink') return buildIceRinkHall(store, ROOM, EXIT);
+  if (store.workshop === 'moduair') return buildAirDesk(store, ROOM, EXIT);
+  if (store.workshop === 'arctic') return buildArctic(store, ROOM);
   if (store.workshop === 'skydeck') return buildSkyDeck(store, ROOM, EXIT);
   if (store.workshop === 'golf') return buildGolfRoom(store, ROOM, EXIT);
   if (store.workshop === 'invest') return buildInvestHall(store, ROOM, EXIT);
@@ -302,7 +307,7 @@ export function buildInterior(store) {
   scene.add(floor);
 
   // Walls face inward (single-sided, so the camera can see in from outside).
-  const wallMat = new THREE.MeshLambertMaterial({ color: store.colors.accent, side: THREE.FrontSide });
+  const wallMat = new THREE.MeshLambertMaterial({ color: store.colors.accent, side: THREE.FrontSide, ...(store.igloo ? { map: iglooWall(), color: '#ffffff' } : {}) }); // (the Igloo Café: snow blocks)
   const trimMat = mat(store.colors.awning);
   const homeWalls = []; // (a home's wallpaper goes on these: core/home-finish-art.js)
   const wall = (len, x, z, ry) => {

@@ -1,0 +1,120 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  TICKET, ARCTIC_KINDS, ARCTIC_END, arcticOpen, rollBite, sellPrice, ArcticBook, ArcticBucket, BUCKET_MAX, tapsFor, PITY_CAP,
+} from '../src/core/arctic.js';
+import { TIER_SHARE, FISH } from '../src/core/fishing.js';
+import { tankFish, cleanList, sizeClass, TankStore } from '../src/core/fish-tank.js';
+
+const mem = () => { const m = new Map(); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) }; };
+
+test('the ticket: a round trip for ₩150,000, paid once', () => {
+  assert.equal(TICKET, 150000); // (Yozi 12-23: "15만원")
+});
+
+test('open until the end of 31 December, Korea time', () => {
+  assert.equal(new Date(ARCTIC_END).toISOString(), '2026-12-31T15:00:00.000Z');
+  assert.ok(arcticOpen(ARCTIC_END - 1));
+  assert.ok(!arcticOpen(ARCTIC_END));
+});
+
+test('the book: five Finnish fish, one of each rarity, at Seoul\'s shares and 1.25x Seoul prices', () => {
+  assert.deepEqual(ARCTIC_KINDS.map((k) => k.rarity), [1, 2, 3, 4, 5]);
+  assert.deepEqual(ARCTIC_KINDS.map((k) => k.ko), ['유럽농어', '유럽흰송어', '모캐', '강꼬치고기', '북극곤들매기']);
+  for (const k of ARCTIC_KINDS) {
+    assert.equal(k.w, TIER_SHARE[k.rarity]);
+    assert.ok(k.fact.en && k.fact.ko && k.how.en && k.how.ko && k.name.ja && k.name.zh);
+    const bites = FISH.filter((f) => f.released && f.rarity === k.rarity), share = bites.reduce((a, f) => a + f.chance, 0);
+    const avg = bites.reduce((a, f) => a + f.price * f.chance, 0) / share;
+    assert.ok(Math.abs(sellPrice(k) / avg - 1.25) < 0.02, `${k.id}: ${sellPrice(k)} is ${sellPrice(k) / avg}x`);
+    const seoul = FISH.filter((f) => f.rarity === k.rarity).map((f) => f.price);
+    assert.ok(sellPrice(k) <= Math.max(...seoul) * 1.25 && sellPrice(k) >= Math.min(...seoul) * 1.25, `${k.id} ${sellPrice(k)}`);
+    assert.ok(!FISH.some((f) => f.id === k.id), 'not in the Seoul catalogue');
+  }
+  for (let i = 2; i <= 5; i++) assert.ok(tapsFor(ARCTIC_KINDS[i - 1]) > tapsFor(ARCTIC_KINDS[i - 2]));
+});
+
+test('rolls: every kind can come, bait makes ★3+ twice as likely', () => {
+  const count = (bait) => {
+    const c = {};
+    let s = 1;
+    const rand = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+    for (let i = 0; i < 400000; i++) { const k = rollBite(rand, bait); c[k.id] = (c[k.id] || 0) + 1; }
+    return c;
+  };
+  const plain = count(false), bait = count(true);
+  for (const k of ARCTIC_KINDS) assert.ok(plain[k.id] > 0, k.id);
+  const ratio = bait['fi-burbot'] / plain['fi-burbot'];
+  assert.ok(ratio > 1.7 && ratio < 2.2, `bait ratio ${ratio}`);
+});
+
+test('the book keeps counts; the bucket holds 30, sells empty, and gives fish to a home tank and back', () => {
+  const st = mem();
+  const b = new ArcticBook(st);
+  assert.equal(b.add('fi-burbot', 1000), true);
+  assert.equal(b.add('fi-burbot', 2000), false);
+  assert.equal(b.add('carp'), false, 'a Seoul fish is not in this book');
+  const b2 = new ArcticBook(st);
+  assert.equal(b2.count('fi-burbot'), 2);
+  assert.equal(b2.found, 1);
+  const k = new ArcticBucket(st);
+  assert.equal(k.add('carp'), false, 'Seoul fish stay in the bag');
+  for (let i = 0; i < BUCKET_MAX; i++) assert.ok(k.add('fi-perch'));
+  assert.ok(k.full && !k.add('fi-perch'));
+  assert.equal(new ArcticBucket(st).value, 170 * BUCKET_MAX);
+  assert.deepEqual(k.takeAll(), { n: BUCKET_MAX, won: 170 * BUCKET_MAX });
+  assert.equal(new ArcticBucket(st).size, 0);
+  // Into a tank (Yozi: "실제 넣을 수도 있게") and back into the bucket, never the bag.
+  for (const f of ARCTIC_KINDS) { assert.ok(tankFish(f.id)); assert.ok(sizeClass(f.id)); }
+  assert.equal(sizeClass('fi-pike'), 'L');
+  k.add('fi-perch'); k.add('fi-char');
+  const tanks = new TankStore(st);
+  assert.equal(tanks.put(k, 'tank-m', 'fi-char'), null);
+  assert.equal(k.count('fi-char'), 0);
+  assert.deepEqual(new TankStore(st).list('tank-m'), ['fi-char']);
+  assert.deepEqual(cleanList('tank-m', ['fi-char', 'not-a-fish']), ['fi-char']);
+  assert.equal(tanks.take(k, 'tank-m', 'fi-char'), null);
+  assert.equal(k.count('fi-char'), 1);
+});
+
+test('the first Arctic char: sure by the 600th catch, plain odds after it', () => {
+  const never = () => 0; // (the plain roll at 0 is the commonest kind)
+  assert.equal(rollBite(() => 0.5, false, 299).id, 'fi-perch');
+  assert.equal(rollBite(() => 0.99, false, PITY_CAP - 1).id, 'fi-char');
+  assert.equal(rollBite(never, false, 0).id, 'fi-perch');
+  const b = new ArcticBook(mem());
+  for (let i = 0; i < 7; i++) b.add('fi-perch');
+  assert.equal(b.dry, 7);
+  b.add('fi-char');
+  assert.equal(b.dry, 0);
+});
+
+test('gift wrapping: with a job skill, 1.25x that job in Seoul (never less than staying there)', async () => {
+  const { shiftPayFor } = await import('../src/core/career.js');
+  for (const xp of [25, 60, 450]) {
+    const own = shiftPayFor({ job: 'mart', sec: 60, score: 1, mine: true, xp, todayN: 9 });
+    assert.ok(Math.abs(shiftPayFor({ job: 'wrap', sec: 60, score: 1, mine: false, xp, todayN: 9 }) - own * 1.25) <= 10);
+  }
+});
+
+test('gift wrapping: a side shift paid 1.25x a Seoul shift; orders never repeat back to back', async () => {
+  const { shiftPayFor, LocalCareer, SIDE_JOBS, CAREER_JOBS } = await import('../src/core/career.js');
+  const { wrapOrders, wrapScore, WRAP_ORDERS } = await import('../src/core/arctic.js');
+  assert.ok(SIDE_JOBS.includes('wrap') && !CAREER_JOBS.includes('wrap'), 'not a job to pick');
+  assert.equal(shiftPayFor({ job: 'wrap', sec: 60, score: 1, mine: false, todayN: 0 }), 6250);
+  const mart = shiftPayFor({ job: 'mart', sec: 60, score: 1, mine: false, todayN: 9 });
+  assert.equal(shiftPayFor({ job: 'wrap', sec: 60, score: 1, mine: false, todayN: 9 }), Math.round(mart * 1.25 / 10) * 10);
+  assert.equal(shiftPayFor({ job: 'wrap', sec: 10, score: 1, mine: false, todayN: 0 }), 0, 'too fast to be a person');
+  const os = wrapOrders();
+  assert.equal(os.length, WRAP_ORDERS);
+  for (let i = 1; i < os.length; i++) assert.notDeepEqual(os[i], os[i - 1]);
+  assert.equal(wrapScore(3), 0.5);
+  let t = 0;
+  const paid = [];
+  const c = new LocalCareer({ add: (n) => paid.push(n) }, mem(), () => t);
+  const { run } = await c.start('wrap');
+  t = 45000;
+  const r = await c.finish(run, 1);
+  assert.equal(r.paid, 6250);
+  assert.deepEqual(paid, [6250]);
+});

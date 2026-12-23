@@ -13,6 +13,32 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const SIGN_W = 6.4;
 
+// A standing board behind a landmark's ring (store.board: { lines: [big,
+// small, small], bg }), for a door with no building of its own to show it,
+// e.g. MODU AIR's Rovaniemi desk at Gimpo. Two posts, a lit face to +z.
+function landmarkBoard({ lines = [], bg = '#2f8fe0', fg = '#ffffff' }) {
+  const W = 1024, H = 400, c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  g.fillStyle = bg; g.beginPath(); g.roundRect(8, 8, W - 16, H - 16, 40); g.fill();
+  g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 10; g.stroke();
+  g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle';
+  const font = '"Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif';
+  lines.forEach((t, i) => { g.font = `${i ? 800 : 900} ${[120, 76, 50][i] || 50}px ${font}`; g.fillText(t, W / 2, [105, 232, 330][i] ?? 330, W - 60); });
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const b = new THREE.Group(), w = 6, h = w * H / W, y = 2.2;
+  const face = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex, transparent: true }));
+  face.position.set(0, y + h / 2, 0.06);
+  const back = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.1), new THREE.MeshLambertMaterial({ color: 0x1f3c5a }));
+  back.position.set(0, y + h / 2, 0);
+  const postGeo = new THREE.BoxGeometry(0.14, y, 0.14), postMat = new THREE.MeshLambertMaterial({ color: 0x8a96a3 });
+  b.add(face, back);
+  for (const s of [-1, 1]) { const p = new THREE.Mesh(postGeo, postMat); p.position.set(s * w * 0.38, y / 2, 0); b.add(p); }
+  b.position.set(0, 0, -1.6); // (behind the ring, toward the door)
+  return b;
+}
+
 export function latLonToLocal(center, lat, lon) {
   const R = 6378137;
   const mLat = (Math.PI / 180) * R;
@@ -154,6 +180,7 @@ export class Storefronts {
         );
         ring.position.y = 0.09;
         group.add(ring);
+        if (store.board) group.add(landmarkBoard(store.board));
         const go = Array.isArray(store.go) ? new THREE.Vector3(store.go[0], 0, store.go[1]) : null;
         this.items.push({ store, group, ring, bare: true, door: new THREE.Vector3(ax, store.y || 0, az), ...(go && { go }) });
         // More doors into the same place (store.doors: [{ at, face }], e.g. the

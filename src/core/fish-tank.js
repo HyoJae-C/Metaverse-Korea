@@ -8,6 +8,10 @@
 // Contents live in mk.tanks ({ tankId: [fishId, ...] }), apart from the room
 // layout, so a tank put away keeps its fish. Pure logic: no three.js here.
 import { BAG_MAX, fishById } from './fishing.js';
+import { LAPLAND_FISH, laplandFish } from './lapland-fish.js';
+// A fish a tank can hold: the catalogue's, or one of the Lapland five (Yozi
+// 12-23, kept in the Lapland bucket, not the bag: core/lapland-fish.js).
+export const tankFish = (id) => fishById(id) || laplandFish(id);
 
 // [id, emoji, footprint [w, d], stand height, tank height, spaces, biggest
 // class, home level needed (1: none, Yozi 2026-11-18), price, name]. Homes come from
@@ -40,6 +44,7 @@ export const REAL_LENGTH = {
   lobster: 0.5, 'blue-tang': 0.25, seahorse: 0.12, butterflyfish: 0.2, 'electric-eel': 2.0, moray: 1.5, dolphin: 2.6,
   tuna: 2.0, shark: 4.5, marlin: 3.5, axolotl: 0.23, 'sea-turtle': 1.0, anglerfish: 0.6, beluga: 4.5, orca: 7,
   dugong: 3, 'giant-squid': 10, blobfish: 0.3, manta: 5, whale: 25,
+  ...Object.fromEntries(LAPLAND_FISH.map((f) => [f.id, f.len])),
 };
 export const CLASSES = ['S', 'M', 'L', 'XL'];
 export const SPACES = { S: 1, M: 2, L: 4, XL: 8 };
@@ -83,7 +88,7 @@ export function cleanList(tankId, a) {
   if (!tank || !Array.isArray(a)) return [];
   const out = [];
   for (const id of a) {
-    if (typeof id !== 'string' || !fishById(id)) continue;
+    if (typeof id !== 'string' || !tankFish(id)) continue;
     const why = blockedBy(tank, out, id);
     if (!why || why === 'one') out.push(id); // (two of a big kind put in before that rule stay)
   }
@@ -111,11 +116,11 @@ export class TankStore {
     this._save();
     return null;
   }
-  // Tank → bag. Returns null when done, or 'bagFull' / 'none'.
+  // Tank → bag (a Lapland fish: → the Lapland bucket, given as `bag`). Returns null when done, or 'bagFull' / 'none'.
   take(bag, tankId, fishId) {
     const list = this.list(tankId), i = list.lastIndexOf(fishId);
     if (i < 0) return 'none';
-    if (bag.size >= BAG_MAX || !bag.add(fishId)) return 'bagFull';
+    if ((bag.full ?? bag.size >= BAG_MAX) || !bag.add(fishId)) return 'bagFull';
     this.c[tankId] = list.filter((_, k) => k !== i);
     if (!this.c[tankId].length) delete this.c[tankId];
     this._save();
