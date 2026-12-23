@@ -29,8 +29,8 @@ import { IceFishingUI, iceFish } from './arctic-fishing.js';
 import { villageMap, MAP_TITLE } from './arctic-map.js';
 import {
   TICKET, ARCTIC_KINDS, LAPLAND_FISH, ArcticBook, ArcticBucket, sellPrice, ARCTIC_BAIT, SANTA_END, arcticOpen,
-  WRAP_ORDERS, WRAP_SECONDS, WRAP_BOXES, WRAP_PAPERS, WRAP_RIBBONS, wrapOrders, wrapScore,
 } from '../core/arctic.js';
+import { WRAP_FACES, ROUND_SEC, scoreOf } from '../core/match3.js';
 
 const N = (en, ko, ja, zh) => ({ en, ko, ja, zh });
 export const ARCTIC_TEXT = {
@@ -638,13 +638,24 @@ export function createArctic(game) {
   }
 
   // ---- the elves' gift wrapping (a part-time shift, paid by the server) ----
-  function showWrapIntro() {
+  // A match-3 round with Christmas faces (core/match3.js, ui/match3-ui.js,
+  // loaded the first time), paid by its points times 1.25.
+  const wrapKit = () => (S.wrapKit ??= import('../ui/match3-ui.js').then(async (m) => { await m.loadMatch3Words(); return m; }).catch((e) => { S.wrapKit = null; throw e; }));
+  async function showWrapIntro() {
     if (!arcticOpen()) { toast(L(ARCTIC_TEXT.closed)); return; }
-    panel('🎁 ' + L(ARCTIC_TEXT.wrapTitle), el('p', null, fmt(L(ARCTIC_TEXT.wrapHow), { n: WRAP_ORDERS, s: WRAP_SECONDS })), row(btn('🎁 ' + L(ARCTIC_TEXT.wrapStart), startWrap)));
+    let m;
+    try { m = await wrapKit(); } catch { toast(L(ARCTIC_TEXT.wrapSoon)); return; }
+    let best = 0;
+    try { best = Number(localStorage.getItem('mk.match3BestWrap')) || 0; } catch { /* storage blocked */ }
+    panel('🎁 ' + L(ARCTIC_TEXT.wrapTitle), el('p', null, m.t('match3.howWrap', { s: ROUND_SEC })),
+      ...(best ? [el('p', null, '🏆 ' + m.t('match3.best', { n: best.toLocaleString('en-US') }))] : []),
+      row(btn('🎁 ' + L(ARCTIC_TEXT.wrapStart), startWrap)));
   }
   async function startWrap() {
     if (S.wrap) return;
     S.wrap = { starting: true };
+    let m;
+    try { m = await wrapKit(); } catch { S.wrap = null; toast(L(ARCTIC_TEXT.wrapSoon)); return; }
     const r = await game.career.begin('wrap', 'Rovaniemi');
     if (r?.error || !r?.run) {
       S.wrap = null;
@@ -652,61 +663,29 @@ export function createArctic(game) {
       closePanel();
       return;
     }
-    S.wrap = { run: r.run, orders: wrapOrders(), i: 0, ok: 0, pick: [null, null, null], end: performance.now() + WRAP_SECONDS * 1000 };
-    drawWrap();
-    S.wrapTimer = setInterval(() => { if (!S.wrap?.run) return; if (performance.now() >= S.wrap.end) finishWrap(); else drawWrapClock(); }, 250);
+    const box = el('div', 'arc-m3');
+    panel('🎁 ' + L(ARCTIC_TEXT.wrapTitle), box);
+    const round = new m.Match3Round({ root: box, foods: WRAP_FACES, kind: 'wrap', sfx: game.sfx, onEnd: (play) => finishWrap(play) });
+    S.wrap = { run: r.run, round };
+    S.panel.querySelector('.x').onclick = () => { round.stop(); finishWrap({ pts: round.pts, moves: round.moves }); };
+    round.start();
   }
-  function drawWrapClock() {
-    const bar = S.panel?.querySelector('.bar i');
-    if (bar && S.wrap?.end) bar.style.width = Math.max(0, (S.wrap.end - performance.now()) / (WRAP_SECONDS * 1000) * 100) + '%';
-  }
-  function drawWrap() {
-    const W = S.wrap, [bi, pi, ri] = W.orders[W.i];
-    const card = el('div', 'arc-order');
-    const gift = el('div', 'arc-gift', WRAP_BOXES[bi].emoji);
-    gift.style.background = WRAP_PAPERS[pi].css;
-    const rib = el('i'); rib.style.background = WRAP_RIBBONS[ri].css; gift.append(rib);
-    card.append(gift, el('small', null, `${L(WRAP_BOXES[bi].name)} · ${L(WRAP_PAPERS[pi].name)} · ${L(WRAP_RIBBONS[ri].name)}`));
-    const choose = (list, k, look) => {
-      const r = el('div', 'arc-pick');
-      list.forEach((it, i) => {
-        const b = el('button', W.pick[k] === i ? 'on' : null, look(it));
-        b.title = L(it.name); b.setAttribute('aria-label', L(it.name));
-        if (it.css) { b.style.background = it.css; b.textContent = ''; }
-        b.onclick = () => { W.pick[k] = i; drawWrap(); };
-        r.append(b);
-      });
-      return r;
-    };
-    const bar = el('div', 'bar'); bar.append(el('i'));
-    panel(`🎁 ${fmt(L(ARCTIC_TEXT.order), { i: W.i + 1, n: W.orders.length })} · ✅ ${W.ok}`, bar, card,
-      choose(WRAP_BOXES, 0, (it) => it.emoji), choose(WRAP_PAPERS, 1, () => ''), choose(WRAP_RIBBONS, 2, () => ''),
-      row(btn('🎀 ' + L(ARCTIC_TEXT.wrapIt), wrapOne)));
-    S.panel.querySelector('.x').onclick = () => finishWrap();
-    drawWrapClock();
-  }
-  function wrapOne() {
-    const W = S.wrap;
-    if (!W?.run || W.pick.some((v) => v == null)) return;
-    const right = W.pick.every((v, k) => v === W.orders[W.i][k]);
-    if (right) W.ok += 1;
-    toast(L(right ? ARCTIC_TEXT.wrapRight : ARCTIC_TEXT.wrapWrong), 1500);
-    game.sfx?.tock?.(0.25, right ? 720 : 220);
-    W.i += 1; W.pick = [null, null, null];
-    if (W.i >= W.orders.length) finishWrap(); else drawWrap();
-  }
-  async function finishWrap() {
+  async function finishWrap(play) {
     const W = S.wrap;
     if (!W?.run || W.done) return;
     W.done = true;
-    clearInterval(S.wrapTimer);
+    W.round?.stop();
     closePanel();
-    const n = W.orders.length, r = await game.career.end(W.run, wrapScore(W.ok, n), { name: ARCTIC_TEXT.ledgerWrap });
+    try { if (play.pts > (Number(localStorage.getItem('mk.match3BestWrap')) || 0)) localStorage.setItem('mk.match3BestWrap', String(play.pts)); } catch { /* storage blocked */ }
+    const r = await game.career.end(W.run, scoreOf(play.pts), { name: ARCTIC_TEXT.ledgerWrap }, play);
     S.wrap = null;
     game.refresh?.();
-    if (r?.paid) { game.sfx?.pop?.(); toast(fmt(L(ARCTIC_TEXT.wrapDone), { ok: W.ok, n, won: won(r.paid) }), 7000); }
-    else toast(fmt(L(ARCTIC_TEXT.wrapNoPay), { ok: W.ok, n, why: r?.error || '0' }), 7000);
+    const m = await wrapKit().catch(() => null);
+    const pts = m ? m.t('match3.result', { n: play.pts.toLocaleString('en-US') }) : String(play.pts);
+    if (r?.paid) { game.sfx?.pop?.(); toast(`🎁 ${pts} · 🪙 +${won(r.paid)}`, 7000); }
+    else toast(`🎁 ${pts} · ${r?.error === 'fast' ? L(ARCTIC_TEXT.wrapNoPay).replace(/^.*\(/, '(').replace('{why}', '0') : '🪙 0'}`, 7000);
   }
+
 
   // ---- the map: this village's own, not Seoul's (game/arctic-map.js) ----
   function showMap() {
@@ -1023,6 +1002,6 @@ export function createArctic(game) {
     // Out of the North Pole (a taxi, the map): the people's labels go.
     hideLabels() { for (const o of S.npcs || []) { o.n.tag.style.display = 'none'; if (o.n.bubble) o.n.bubble.style.display = 'none'; } border.hideLabels(); flight.leave(); stopFishing(); closePanel(); },
     // For tests: skip the waiting.
-    _test: { game, layout: () => game.interior?.arctic, room: () => game.interior?.villageRoom, get seated() { return game.seated; }, kind: (id) => ARCTIC_KINDS.find((k) => k.id === id), buyTicket, board, flyBack, ice, startFishing, boardSleigh, riders, seatOf, state: S, border, flight, hasTicket, startWrap, wrapOne, finishWrap },
+    _test: { game, layout: () => game.interior?.arctic, room: () => game.interior?.villageRoom, get seated() { return game.seated; }, kind: (id) => ARCTIC_KINDS.find((k) => k.id === id), buyTicket, board, flyBack, ice, startFishing, boardSleigh, riders, seatOf, state: S, border, flight, hasTicket, startWrap, finishWrap },
   };
 }

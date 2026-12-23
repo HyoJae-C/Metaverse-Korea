@@ -13,4 +13,9 @@ export default {
   "match3.yum": "好吃~",
   "match3.wow": "太棒了！",
   "match3.top": "最棒了！",
+  "match3.wrapOrder": "{n}号礼物清单",
+  "match3.wrapServed": "{n}号礼物清单完成！+100",
+  "match3.howWrap": "交换相邻的两张脸，让3个以上相同的连成一排。完成礼物清单有奖励！{s}秒内，分数越高工资越多（首尔的1.25倍）。",
+  "match3.ho": "吼吼吼！",
+  "match3.merry": "圣诞快乐！",
 };

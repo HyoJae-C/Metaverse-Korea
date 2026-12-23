@@ -13,4 +13,9 @@ export default {
   "match3.yum": "Enak~",
   "match3.wow": "Mantap!",
   "match3.top": "Terbaik!",
+  "match3.wrapOrder": "Daftar hadiah #{n}",
+  "match3.wrapServed": "Daftar hadiah #{n} selesai! +100",
+  "match3.howWrap": "Tukar dua wajah bersebelahan agar 3 atau lebih yang sama berjajar. Selesaikan daftar hadiah untuk bonus. {s} detik: makin banyak poin, makin besar upah (1,25× kerja di Seoul).",
+  "match3.ho": "Ho ho ho!",
+  "match3.merry": "Selamat Natal!",
 };

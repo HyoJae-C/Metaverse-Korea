@@ -13,4 +13,9 @@ export default {
   "match3.yum": "맛있어요~",
   "match3.wow": "대박!",
   "match3.top": "최고예요!",
+  "match3.wrapOrder": "{n}번 선물 목록",
+  "match3.wrapServed": "{n}번 선물 목록 완성! +100",
+  "match3.howWrap": "옆에 붙은 두 얼굴을 바꿔 같은 것 3개 이상을 한 줄로 맞춰요. 선물 목록을 채우면 보너스! {s}초 동안, 점수가 높을수록 알바비를 더 받아요(서울의 1.25배).",
+  "match3.ho": "호호호!",
+  "match3.merry": "메리 크리스마스~",
 };

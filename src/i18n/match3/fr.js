@@ -13,4 +13,9 @@ export default {
   "match3.yum": "Délicieux~",
   "match3.wow": "Génial !",
   "match3.top": "Le top !",
+  "match3.wrapOrder": "Liste de cadeaux n° {n}",
+  "match3.wrapServed": "Liste n° {n} terminée ! +100",
+  "match3.howWrap": "Échange deux visages voisins pour en aligner 3 identiques ou plus. Termine une liste de cadeaux pour un bonus. {s} secondes : plus de points, plus de paie (1,25× un service à Séoul).",
+  "match3.ho": "Ho ho ho !",
+  "match3.merry": "Joyeux Noël !",
 };

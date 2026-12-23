@@ -13,4 +13,9 @@ export default {
   "match3.yum": "おいしい〜",
   "match3.wow": "すごい！",
   "match3.top": "最高！",
+  "match3.wrapOrder": "ギフトリスト{n}番",
+  "match3.wrapServed": "ギフトリスト{n}番完成！+100",
+  "match3.howWrap": "隣り合う2つの顔を入れ替えて、同じものを3つ以上並べよう。ギフトリストをそろえるとボーナス！{s}秒間、点数が高いほどバイト代アップ（ソウルの1.25倍）。",
+  "match3.ho": "ホッホッホー！",
+  "match3.merry": "メリークリスマス！",
 };

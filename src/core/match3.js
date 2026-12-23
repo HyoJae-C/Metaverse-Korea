@@ -1,4 +1,5 @@
-// Food match-3 (음식 3개 맞추기, Yozi 2026-12-24): the serving shift's game.
+// Food match-3 (음식 3개 맞추기, Yozi 2026-12-24): the serving shift's game,
+// and the North Pole's gift wrapping with Christmas faces (WRAP_FACES).
 // Swap two neighbouring dishes; three or more of a kind in a row or column
 // are served (cleared), the rest fall and new dishes drop in. One round is
 // ROUND_SEC long; the shift pays by its points (job_finish, supabase/
@@ -18,6 +19,10 @@ export const MOVES_PER_SEC = 3; // (the server's limit on moves a second)
 export const FULL_PTS = 5000; // a round this good pays the most (job_kinds.full_pts)
 
 export const SERVING_FOODS = ['🍕', '🍔', '🍜', '🍰', '☕', '🥗'];
+// The North Pole elves' gift wrapping (game/arctic.js, Yozi 2026-12-24: "엘프
+// 얼굴, 산타 얼굴"): Santa, an elf, a reindeer, a snowman, a gift and a star,
+// each on a plate of its own colour (ui/match3.css .m3-arctic).
+export const WRAP_FACES = ['🎅', '🧝', '🦌', '⛄', '🎁', '⭐'];
 
 const at = (x, y) => y * W + x;
 const pick = (n, rand) => Math.floor(rand() * n);

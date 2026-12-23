@@ -26,7 +26,7 @@ export const LEVELS = [ // { lv, xp needed, pay x base for your own job }
   { lv: 10, xp: 2500, mult: 2.4 },
 ];
 export const PER_MIN = 420; // won a minute at the base rate (₩25k an hour)
-export const STD_SEC = { delivery: 80, mart: 90, serving: 60, wrap: 75 }; // seconds a shift is paid for, at most
+export const STD_SEC = { delivery: 80, mart: 90, serving: 60, wrap: 60 }; // seconds a shift is paid for, at most
 export const FIRST_N = 5, FIRST_PAY = 5000; // the day's first shifts, as before jobs
 export const MIN_SEC = { delivery: 15, mart: 25, serving: 25, wrap: 20 }; // faster than this pays nothing (not a person)
 export const CHANGE_DAYS = 7;
@@ -41,7 +41,7 @@ export const PAY_MULT = { wrap: 1.25 };
 // core/match3.js): pay goes from lo times the base (no points) to hi times (a
 // full score), the day's first shifts too. Elsewhere 0.6 + 0.4 x the score.
 // The server has the same: job_kinds pay_lo / pay_hi, supabase/214_serving_match3.sql.
-export const SCORED = { serving: { lo: 0.2, hi: 1.4 } };
+export const SCORED = { serving: { lo: 0.2, hi: 1.4 }, wrap: { lo: 0.2, hi: 1.4 } }; // (wrap: the same match-3, supabase/215_wrap_match3.sql)
 const DAY = 864e5;
 
 export const levelOf = (xp, levels = LEVELS) => {

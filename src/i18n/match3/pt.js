@@ -13,4 +13,9 @@ export default {
   "match3.yum": "Delicioso~",
   "match3.wow": "Incrível!",
   "match3.top": "O melhor!",
+  "match3.wrapOrder": "Lista de presentes nº {n}",
+  "match3.wrapServed": "Lista nº {n} completa! +100",
+  "match3.howWrap": "Troque dois rostos vizinhos para alinhar 3 ou mais iguais. Complete uma lista de presentes para ganhar bônus. {s} segundos: mais pontos, mais pagamento (1,25× um turno em Seul).",
+  "match3.ho": "Ho ho ho!",
+  "match3.merry": "Feliz Natal!",
 };

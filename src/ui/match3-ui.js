@@ -4,17 +4,28 @@
 import { W, H, ROUND_SEC, findMove, neighbours, newBoard, newOrder, play } from '../core/match3.js';
 import { addStrings, getLanguage, t } from '../core/i18n.js';
 import { match3Sound } from './match3-sound.js';
+import './match3.css'; // (its styles: they load with it, not with the start screen)
 
 // What the guests say when a move goes well (said in Korean, as in the other
 // shifts; the meaning under it): by the chain, or a long line.
-const PRAISE = [
-  { ko: '맛있어요~', rom: 'masisseoyo~', key: 'match3.yum' },
-  { ko: '대박!', rom: 'daebak!', key: 'match3.wow' },
-  { ko: '최고예요!', rom: 'choegoyeyo!', key: 'match3.top' },
-];
+export const PRAISE = {
+  serving: [
+    { ko: '맛있어요~', rom: 'masisseoyo~', key: 'match3.yum' },
+    { ko: '대박!', rom: 'daebak!', key: 'match3.wow' },
+    { ko: '최고예요!', rom: 'choegoyeyo!', key: 'match3.top' },
+  ],
+  wrap: [ // (Yozi 2026-12-24: "거기선 메리크리스마스~")
+    { ko: '메리 크리스마스~', rom: 'meri keuriseumaseu~', key: 'match3.merry' },
+    { ko: '호호호!', rom: 'ho ho ho!', key: 'match3.ho' },
+    { ko: '최고예요!', rom: 'choegoyeyo!', key: 'match3.top' },
+  ],
+};
+// The order ticket's words, by game.
+const ORDER_KEYS = { serving: ['match3.order', 'match3.served'], wrap: ['match3.wrapOrder', 'match3.wrapServed'] };
 
 // Its words come with it: English and the language in use (zht reads zh).
 const LANGS = ['en', 'ko', 'ja', 'zh', 'es', 'fr', 'pt', 'id', 'vi', 'th', 'ar'];
+export { t }; // (for a caller that loads this file only when it is used)
 const loaded = new Set();
 export function loadMatch3Words() {
   const now = getLanguage(), l = now === 'zht' ? 'zh' : now;
@@ -36,9 +47,12 @@ const HINT_MS = 6000; // a quiet board shows a move
 
 export class Match3Round {
   // root: where to draw; foods: the dishes (emoji); onEnd({ pts, moves, filled }).
-  // sfx: the game's Sfx (sounds follow its switch).
-  constructor({ root, foods, onEnd, rand = Math.random, sec = ROUND_SEC, sfx = null }) {
-    Object.assign(this, { root, foods, onEnd, rand, sec, sfx });
+  // sfx: the game's Sfx (sounds follow its switch); kind: 'serving' (dishes
+  // and tables) or 'wrap' (the North Pole's faces and gift lists).
+  constructor({ root, foods, onEnd, rand = Math.random, sec = ROUND_SEC, sfx = null, kind = 'serving' }) {
+    Object.assign(this, { root, foods, onEnd, rand, sec, sfx, kind });
+    this.praise = PRAISE[kind] || PRAISE.serving;
+    this.keys = ORDER_KEYS[kind] || ORDER_KEYS.serving;
     this.snd = match3Sound(sfx);
     this.kinds = foods.length;
   }
@@ -73,7 +87,9 @@ export class Match3Round {
     this.toastEl = el('div', 'm3-toast');
     this.boardEl.append(this.toastEl);
     this._input();
-    this.root.append(top, this.bar, this.orderEl, this.boardEl);
+    this.wrapEl = el('div', 'm3-game' + (this.kind === 'wrap' ? ' m3-arctic' : ''));
+    this.wrapEl.append(top, this.bar, this.orderEl, this.boardEl);
+    this.root.append(this.wrapEl);
     this._draw();
     this._drawOrder();
     this._tick();
@@ -119,6 +135,7 @@ export class Match3Round {
     for (let i = 0; i < W * H; i++) {
       const s = this.tiles[i];
       s.textContent = this.foods[this.board[i]];
+      s.parentNode.dataset.k = this.board[i]; // (the plate's colour, .m3-arctic)
       s.className = 'm3-tile';
       s.style.transition = 'none';
       s.style.transform = fall?.[i] ? `translateY(${-fall[i] * 100}%)` : '';
@@ -143,7 +160,7 @@ export class Match3Round {
     bar.append(this.orderBar);
     const want = el('span', 'm3-order-want');
     want.append(el('em', null, this.foods[o.kind]), el('strong', null, `${Math.min(o.got, o.need)}/${o.need}`));
-    this.orderEl.replaceChildren(el('span', 'm3-order-t', '🧾 ' + t('match3.order', { n: o.table })), want, bar);
+    this.orderEl.replaceChildren(el('span', 'm3-order-t', '🧾 ' + t(this.keys[0], { n: o.table })), want, bar);
   }
 
   _toast(text) {
@@ -155,7 +172,7 @@ export class Match3Round {
 
   // A guest's word, big over the board, said aloud in Korean.
   _praise(level) {
-    const p = PRAISE[Math.min(level, PRAISE.length - 1)];
+    const p = this.praise[Math.min(level, this.praise.length - 1)];
     const b = el('div', 'm3-praise');
     const mean = t(p.key);
     b.append(el('strong', null, p.ko));
@@ -298,7 +315,7 @@ export class Match3Round {
     this.pts += r.pts;
     this.filled += r.filled;
     this.order = r.order;
-    if (r.filled) { this.snd.served(); this._toast(t('match3.served', { n: before.table })); }
+    if (r.filled) { this.snd.served(); this._toast(t(this.keys[1], { n: before.table })); }
     this._drawOrder(r.filled ? 'm3-done' : r.order.got > before.got ? 'm3-bump' : null);
     this.busy = false;
     this.idleAt = performance.now();

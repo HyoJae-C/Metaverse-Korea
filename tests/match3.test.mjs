@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   W, H, findLines, findMove, newBoard, newOrder, play, neighbours, scoreOf, plausible,
-  PTS_MOVE_MAX, MOVES_PER_SEC, FULL_PTS, ROUND_SEC, SERVING_FOODS,
+  PTS_MOVE_MAX, MOVES_PER_SEC, FULL_PTS, ROUND_SEC, SERVING_FOODS, WRAP_FACES,
 } from '../src/core/match3.js';
 import { shiftPayFor, SCORED, STD_SEC, FIRST_PAY, FIRST_N } from '../src/core/career.js';
 
@@ -72,11 +72,21 @@ test('match-3 words: every language has every one, in the late pack only', async
   const LANGS = ['en', 'ko', 'ja', 'zh', 'es', 'fr', 'pt', 'id', 'vi', 'th', 'ar'];
   const en = (await import('../src/i18n/match3/en.js')).default;
   const { STRINGS } = await import('../src/i18n/strings.js');
-  const code = readFileSync(new URL('../src/ui/match3-ui.js', import.meta.url), 'utf8') + readFileSync(new URL('../src/ui/job-ui.js', import.meta.url), 'utf8');
+  const code = ['../src/ui/match3-ui.js', '../src/ui/job-ui.js', '../src/game/arctic.js'].map((f) => readFileSync(new URL(f, import.meta.url), 'utf8')).join('\n');
   for (const k of code.matchAll(/t\('(match3\.\w+)'/g)) assert.ok(en[k[1]], k[1]);
+  for (const k of code.matchAll(/key: '(match3\.\w+)'/g)) assert.ok(en[k[1]], k[1]);
   for (const l of LANGS) {
     const p = (await import(`../src/i18n/match3/${l}.js`)).default;
     for (const k of Object.keys(en)) assert.ok(p[k], `${l} ${k}`);
     for (const k of Object.keys(p)) assert.ok(!(k in (STRINGS[l] || {})), `${l} ${k} is in one file only`);
   }
+});
+
+test('match-3: the North Pole wrapping has the same numbers, and six faces that differ', () => {
+  const sql = readFileSync(new URL('../supabase/215_wrap_match3.sql', import.meta.url), 'utf8');
+  const { lo, hi } = SCORED.wrap;
+  assert.match(sql, new RegExp(`std_sec = ${STD_SEC.wrap}, pay_lo = ${lo}, pay_hi = ${hi}, full_pts = ${FULL_PTS}, pts_move_max = ${PTS_MOVE_MAX}, moves_sec = ${MOVES_PER_SEC}`));
+  assert.equal(new Set(WRAP_FACES).size, 6);
+  const css = readFileSync(new URL('../src/ui/match3.css', import.meta.url), 'utf8');
+  for (let k = 0; k < WRAP_FACES.length; k++) assert.match(css, new RegExp(`\\.m3-arctic \\.m3-cell\\[data-k="${k}"\\]`), `plate ${k}`);
 });

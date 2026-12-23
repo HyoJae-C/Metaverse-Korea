@@ -14,4 +14,9 @@ export default {
   "match3.yum": "Delicious~",
   "match3.wow": "Awesome!",
   "match3.top": "The best!",
+  "match3.wrapOrder": "Gift list #{n}",
+  "match3.wrapServed": "Gift list #{n} done! +100",
+  "match3.howWrap": "Swap two faces side by side to line up 3 or more of a kind. Finish a gift list for a bonus. {s} seconds: the more points, the more pay (1.25× a Seoul shift).",
+  "match3.ho": "Ho ho ho!",
+  "match3.merry": "Merry Christmas!",
 };
