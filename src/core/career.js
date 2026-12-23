@@ -28,7 +28,11 @@ export const LEVELS = [ // { lv, xp needed, pay x base for your own job }
 export const PER_MIN = 420; // won a minute at the base rate (₩25k an hour)
 export const STD_SEC = { delivery: 80, mart: 90, serving: 60, wrap: 60 }; // seconds a shift is paid for, at most
 export const FIRST_N = 5, FIRST_PAY = 5000; // the day's first shifts, as before jobs
-export const MIN_SEC = { delivery: 15, mart: 25, serving: 25, wrap: 20 }; // faster than this pays nothing (not a person)
+// Faster than this pays nothing (not a person). Lowered on 2026-12-24
+// (supabase/216_job_min_sec.sql): real players were refused as "too quick" (in
+// 14 days 27 of 246 deliveries, most at 7-15 s). Pay follows the time worked,
+// so a quick shift pays little anyway. The match-3 rounds always last 60 s.
+export const MIN_SEC = { delivery: 5, mart: 12, serving: 12, wrap: 12 };
 export const CHANGE_DAYS = 7;
 // Shifts that are no one's job, only worked where they are: the North Pole
 // elves' gift wrapping (game/arctic.js), paid 1.25x (Yozi 2026-12-23: the
