@@ -90,6 +90,10 @@ export class Match3Round {
     this.wrapEl = el('div', 'm3-game' + (this.kind === 'wrap' ? ' m3-arctic' : ''));
     this.wrapEl.append(top, this.bar, this.orderEl, this.boardEl);
     this.root.append(this.wrapEl);
+    // On a phone held upright the round fills the screen (Yozi 2026-12-24:
+    // "위에 남는 공간이 없으면 좋겠어"): ui/match3.css .m3-full.
+    this.host = this.root.closest('.sheet, .arc-panel') || this.root;
+    this.host.classList.add('m3-full');
     this._draw();
     this._drawOrder();
     this._tick();
@@ -98,7 +102,7 @@ export class Match3Round {
     this._draw(Array.from({ length: W * H }, (_, i) => H - ((i / W) | 0) + 2));
   }
 
-  stop() { clearInterval(this.timer); this.over = true; }
+  stop() { clearInterval(this.timer); this.over = true; this.host?.classList.remove('m3-full'); }
 
   _tick() {
     const now = performance.now();
@@ -128,7 +132,7 @@ export class Match3Round {
   _end() {
     this.snd.end();
     this._toast(t('match3.timeUp'));
-    setTimeout(() => this.onEnd?.({ pts: this.pts, moves: this.moves, filled: this.filled }), 900);
+    setTimeout(() => { this.host?.classList.remove('m3-full'); this.onEnd?.({ pts: this.pts, moves: this.moves, filled: this.filled }); }, 900);
   }
 
   _draw(fall) {
