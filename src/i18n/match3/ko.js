@@ -10,4 +10,7 @@ export default {
   "match3.result": "{n}점",
   "match3.best": "최고 점수: {n}점",
   "match3.newBest": "최고 점수 경신!",
+  "match3.yum": "맛있어요~",
+  "match3.wow": "대박!",
+  "match3.top": "최고예요!",
 };

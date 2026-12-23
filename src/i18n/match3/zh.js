@@ -10,4 +10,7 @@ export default {
   "match3.result": "{n}分",
   "match3.best": "最高分：{n}分",
   "match3.newBest": "刷新最高分！",
+  "match3.yum": "好吃~",
+  "match3.wow": "太棒了！",
+  "match3.top": "最棒了！",
 };

@@ -10,4 +10,7 @@ export default {
   "match3.result": "{n} pontos",
   "match3.best": "Melhor pontuação: {n}",
   "match3.newBest": "Novo recorde!",
+  "match3.yum": "Delicioso~",
+  "match3.wow": "Incrível!",
+  "match3.top": "O melhor!",
 };

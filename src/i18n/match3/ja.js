@@ -10,4 +10,7 @@ export default {
   "match3.result": "{n}点",
   "match3.best": "最高点：{n}点",
   "match3.newBest": "最高点更新！",
+  "match3.yum": "おいしい〜",
+  "match3.wow": "すごい！",
+  "match3.top": "最高！",
 };

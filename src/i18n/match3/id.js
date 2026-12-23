@@ -10,4 +10,7 @@ export default {
   "match3.result": "{n} poin",
   "match3.best": "Skor terbaik: {n}",
   "match3.newBest": "Skor terbaik baru!",
+  "match3.yum": "Enak~",
+  "match3.wow": "Mantap!",
+  "match3.top": "Terbaik!",
 };

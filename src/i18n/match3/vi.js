@@ -10,4 +10,7 @@ export default {
   "match3.result": "{n} điểm",
   "match3.best": "Điểm cao nhất: {n}",
   "match3.newBest": "Kỷ lục mới!",
+  "match3.yum": "Ngon quá~",
+  "match3.wow": "Tuyệt vời!",
+  "match3.top": "Đỉnh nhất!",
 };

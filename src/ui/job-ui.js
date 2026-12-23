@@ -31,8 +31,9 @@ const FACES = ['🧑', '👩', '👨‍🦱', '👧', '🧓', '👩‍🦰', '�
 export class JobUI {
   // career: game/career.js (begin/end a shift, my job and skill); onSay(line);
   // onPaid(coins, result).
-  constructor({ root, career, onSay, onPaid, rand = Math.random }) {
-    Object.assign(this, { root, career, onSay, onPaid, rand });
+  // sfx: the game's sound effects (core/music.js Sfx), for the serving round.
+  constructor({ root, career, onSay, onPaid, rand = Math.random, sfx = null }) {
+    Object.assign(this, { root, career, onSay, onPaid, rand, sfx });
     this.timer = 0;
   }
 
@@ -204,7 +205,7 @@ export class JobUI {
   serveRound() {
     this._frame();
     const round = new Match3Round({
-      root: this.root, foods: SERVING_FOODS, rand: this.rand,
+      root: this.root, foods: SERVING_FOODS, rand: this.rand, sfx: this.sfx,
       onEnd: (play) => { if (this.m3 === round) { this.m3 = null; this.round = { play }; this.finish(); } },
     });
     this.m3 = round;

@@ -3,6 +3,15 @@
 // Loaded with the job panel (ui/job-ui.js), not with the start screen.
 import { W, H, ROUND_SEC, findMove, neighbours, newBoard, newOrder, play } from '../core/match3.js';
 import { addStrings, getLanguage, t } from '../core/i18n.js';
+import { match3Sound } from './match3-sound.js';
+
+// What the guests say when a move goes well (said in Korean, as in the other
+// shifts; the meaning under it): by the chain, or a long line.
+const PRAISE = [
+  { ko: '맛있어요~', rom: 'masisseoyo~', key: 'match3.yum' },
+  { ko: '대박!', rom: 'daebak!', key: 'match3.wow' },
+  { ko: '최고예요!', rom: 'choegoyeyo!', key: 'match3.top' },
+];
 
 // Its words come with it: English and the language in use (zht reads zh).
 const LANGS = ['en', 'ko', 'ja', 'zh', 'es', 'fr', 'pt', 'id', 'vi', 'th', 'ar'];
@@ -27,8 +36,10 @@ const HINT_MS = 6000; // a quiet board shows a move
 
 export class Match3Round {
   // root: where to draw; foods: the dishes (emoji); onEnd({ pts, moves, filled }).
-  constructor({ root, foods, onEnd, rand = Math.random, sec = ROUND_SEC }) {
-    Object.assign(this, { root, foods, onEnd, rand, sec });
+  // sfx: the game's Sfx (sounds follow its switch).
+  constructor({ root, foods, onEnd, rand = Math.random, sec = ROUND_SEC, sfx = null }) {
+    Object.assign(this, { root, foods, onEnd, rand, sec, sfx });
+    this.snd = match3Sound(sfx);
     this.kinds = foods.length;
   }
 
@@ -83,6 +94,9 @@ export class Match3Round {
     if (this.shownPts < this.pts) this.shownPts = Math.min(this.pts, this.shownPts + Math.max(10, Math.ceil((this.pts - this.shownPts) / 3)));
     this.ptsEl.textContent = '⭐ ' + t('match3.pts', { n: this.shownPts.toLocaleString('en-US') });
     this.timeEl.classList.toggle('m3-hurry', left > 0 && left < 10);
+    const sec = Math.ceil(left);
+    if (sec !== this.lastSec) { this.lastSec = sec; if (sec > 0 && sec <= 5 && !this.over) this.snd.tick(); }
+    this.orderBar && (this.orderBar.style.width = Math.min(100, (this.order.got / this.order.need) * 100) + '%');
     if (!this.busy && this.sel < 0 && now - this.idleAt > HINT_MS && !this.boardEl.querySelector('.m3-hint')) {
       const m = findMove(this.board);
       if (m) for (const i of m) this.tiles[i].classList.add('m3-hint');
@@ -96,6 +110,7 @@ export class Match3Round {
   }
 
   _end() {
+    this.snd.end();
     this._toast(t('match3.timeUp'));
     setTimeout(() => this.onEnd?.({ pts: this.pts, moves: this.moves, filled: this.filled }), 900);
   }
@@ -123,10 +138,12 @@ export class Match3Round {
   _drawOrder(bump) {
     const o = this.order;
     if (bump) { this.orderEl.classList.remove(bump); void this.orderEl.offsetWidth; this.orderEl.classList.add(bump); }
-    this.orderEl.replaceChildren(
-      el('span', null, '🧾 ' + t('match3.order', { n: o.table })),
-      el('strong', null, `${this.foods[o.kind]} ${Math.min(o.got, o.need)}/${o.need}`),
-    );
+    const bar = el('div', 'm3-order-bar');
+    this.orderBar = el('i');
+    bar.append(this.orderBar);
+    const want = el('span', 'm3-order-want');
+    want.append(el('em', null, this.foods[o.kind]), el('strong', null, `${Math.min(o.got, o.need)}/${o.need}`));
+    this.orderEl.replaceChildren(el('span', 'm3-order-t', '🧾 ' + t('match3.order', { n: o.table })), want, bar);
   }
 
   _toast(text) {
@@ -134,6 +151,24 @@ export class Match3Round {
     this.toastEl.classList.remove('show');
     void this.toastEl.offsetWidth;
     this.toastEl.classList.add('show');
+  }
+
+  // A guest's word, big over the board, said aloud in Korean.
+  _praise(level) {
+    const p = PRAISE[Math.min(level, PRAISE.length - 1)];
+    const b = el('div', 'm3-praise');
+    const mean = t(p.key);
+    b.append(el('strong', null, p.ko));
+    if (mean !== p.ko) b.append(el('small', null, mean)); // (the meaning, in another language)
+    this.boardEl.append(b);
+    setTimeout(() => b.remove(), 1200);
+    if (this.sfx?.on === false) return;
+    try {
+      const u = new SpeechSynthesisUtterance(p.ko);
+      u.lang = 'ko-KR'; u.rate = 1.1; u.pitch = 1.35; u.volume = 0.9;
+      speechSynthesis.cancel();
+      speechSynthesis.speak(u);
+    } catch { /* no voice here */ }
   }
 
   // Sparks and a "+n" where dishes were served.
@@ -231,12 +266,14 @@ export class Match3Round {
     const r = play(this.board, a, b, this.kinds, this.order, this.rand);
     this.busy = true;
     if (!r) {
+      this.snd.bad();
       await this._slide(a, b, true);
       for (const i of [a, b]) { this.tiles[i].classList.remove('m3-no'); void this.tiles[i].offsetWidth; this.tiles[i].classList.add('m3-no'); }
       this.busy = false;
       return;
     }
     this.moves++;
+    this.snd.swap();
     await this._slide(a, b, false);
     const before = this.order;
     let shown = this.board.slice();
@@ -248,7 +285,9 @@ export class Match3Round {
       else {
         for (const c of st.cleared) this.tiles[c].classList.add('m3-pop');
         this._burst(st.cleared, st.cleared.length * 10 * st.chain, st.chain);
+        this.snd.boom(st.chain, st.cleared.length);
         if (st.chain >= 2) this._toast(t('match3.combo', { n: st.chain }));
+        if (st.chain >= 2 || st.cleared.length >= 5) this._praise(Math.max(st.chain - 2, st.cleared.length >= 6 ? 1 : 0));
         await wait(220);
       }
       this.board = st.board;
@@ -259,7 +298,7 @@ export class Match3Round {
     this.pts += r.pts;
     this.filled += r.filled;
     this.order = r.order;
-    if (r.filled) this._toast(t('match3.served', { n: before.table }));
+    if (r.filled) { this.snd.served(); this._toast(t('match3.served', { n: before.table })); }
     this._drawOrder(r.filled ? 'm3-done' : r.order.got > before.got ? 'm3-bump' : null);
     this.busy = false;
     this.idleAt = performance.now();
