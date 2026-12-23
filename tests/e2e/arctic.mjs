@@ -168,7 +168,9 @@ const pick = (re) => page.evaluate((src) => { const r = new RegExp(src); const i
 await pick('postcard');
 await page.waitForSelector('.arc-card-img');
 await page.evaluate(() => { const t = document.querySelector('.arc-panel textarea'); t.value = 'Merry Christmas from Lapland!'; t.dispatchEvent(new Event('input')); });
+await page.waitForFunction(() => { const c = document.querySelector('.arc-card-img').getContext('2d').getImageData(900, 60, 1, 1).data; return c[0] !== 0x16; }, null, { timeout: 10000 }); // the painting is in
 await shot('14-postcard');
+if (S) (await import('node:fs')).writeFileSync(`${S}/14-card.jpg`, Buffer.from((await page.evaluate(() => document.querySelector('.arc-card-img').toDataURL('image/jpeg', 0.9))).split(',')[1], 'base64'));
 await page.evaluate(() => document.querySelector('.arc-panel .x')?.click());
 await page.evaluate(() => { const T = __mk.arctic._test.layout().track; __mk.place(T.x - T.rx - 1.5, T.z - T.rz + 0.4); });
 await wait(500);

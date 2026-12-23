@@ -199,7 +199,7 @@ const STYLE = `
 .arc-cert .lat { font: 800 18px ui-monospace, Menlo, monospace; color: #12304f; letter-spacing: .06em; }
 .arc-cert .foot { margin-top: 12px; font-style: italic; }
 .arc-cert button { margin-top: 12px; font: 900 15px system-ui, sans-serif; padding: 6px 22px; border: 2px solid #12304f; border-radius: 999px; background: #ffd84a; cursor: pointer; }
-.arc-card-img { width: 100%; height: auto; border-radius: 8px; box-shadow: 0 3px 8px rgba(0,0,0,.25); }
+.arc-card-img { margin-top: 12px; width: 100%; height: auto; border-radius: 8px; box-shadow: 0 3px 8px rgba(0,0,0,.25); }
 .arc-panel textarea { width: 100%; box-sizing: border-box; font: inherit; padding: 8px; border-radius: 10px; border: 2px solid #9cb6cc; resize: none; }
 
 .arc-stars { color: #e2a400; font-size: 20px; text-align: center; letter-spacing: .1em; }
@@ -218,6 +218,7 @@ const STYLE = `
 .arc-gift { position: relative; display: inline-grid; place-items: center; width: 96px; height: 96px; border-radius: 16px; border: 3px solid #12304f; font-size: 44px; overflow: hidden; }
 .arc-gift i { position: absolute; left: 0; right: 0; top: 42%; height: 14%; border-top: 2px solid rgba(0,0,0,.25); border-bottom: 2px solid rgba(0,0,0,.25); }
 .arc-pick { display: flex; gap: 8px; justify-content: center; margin: 8px 0; }
+.arc-pick button[aria-label] { width: 84px; height: 60px; }
 .arc-pick button { width: 52px; height: 44px; border-radius: 12px; border: 3px solid #9cb6cc; background: #fff; font-size: 26px; cursor: pointer; }
 .arc-pick button.on { border-color: #12304f; box-shadow: 0 0 0 3px #ffd84a; }
 .arc-panel .bar { height: 10px; border: 2px solid #12304f; border-radius: 999px; background: #fff; overflow: hidden; }
@@ -768,60 +769,62 @@ export function createArctic(game) {
   }
 
   // ---- the post office: a postcard with Santa's postmark, to keep or share ----
-  const CARD_ART = ['aurora', 'reindeer', 'office'];
-  function drawCard(g, W, H, art, text, name) {
-    const sky = g.createLinearGradient(0, 0, 0, H);
-    sky.addColorStop(0, '#0a1330'); sky.addColorStop(1, '#2a3f70');
+  // Yozi's painting of the village, cut three ways (public/assets/rovaniemi);
+  // fetched when the post office is first opened.
+  const CARD_ART = ['village', 'aurora', 'sleigh'];
+  const cardUrl = (a) => `${import.meta.env.BASE_URL}assets/rovaniemi/${a}.webp`;
+  const CARD_W = 1000, FRONT_H = 714, BACK_H = 430;
+  const cardPics = {}; // art → its image, once asked for
+  const cardPic = (a) => { if (!cardPics[a]) { cardPics[a] = new Image(); cardPics[a].src = cardUrl(a); } return cardPics[a]; };
+  // One picture: the card's front (the painting) over its back (the words, the stamp, the postmark).
+  function drawCard(g, art, text, name) {
+    const W = CARD_W, H = BACK_H, img = cardPic(art);
+    g.fillStyle = '#16305a'; g.fillRect(0, 0, W, FRONT_H);
+    if (img.complete && img.naturalWidth) g.drawImage(img, 0, 0, W, FRONT_H);
+    g.textAlign = 'left'; g.font = 'italic 700 44px Georgia, serif';
+    g.save(); g.shadowColor = 'rgba(8,16,40,.75)'; g.shadowBlur = 10; g.fillStyle = '#fff8e6'; g.fillText('Greetings from Rovaniemi', 36, FRONT_H - 34); g.restore();
+    g.save(); g.translate(0, FRONT_H);
     g.fillStyle = '#fffaf0'; g.fillRect(0, 0, W, H);
-    const pw = W * 0.52; // the picture half
-    g.save(); g.beginPath(); g.rect(16, 16, pw - 24, H - 32); g.clip();
-    g.fillStyle = sky; g.fillRect(0, 0, pw, H);
-    for (let i = 0; i < 70; i++) { g.fillStyle = 'rgba(255,255,255,.8)'; g.fillRect((i * 97) % pw, (i * 53) % (H * 0.55), 2, 2); }
-    g.globalCompositeOperation = 'lighter';
-    for (let i = 0; i < 50; i++) { const x = 16 + (i / 50) * pw, y = H * (0.2 + 0.08 * Math.sin(i * 0.3)); const gr = g.createLinearGradient(0, y - 60, 0, y + 20); gr.addColorStop(0, 'rgba(140,110,255,0)'); gr.addColorStop(0.7, art === 'aurora' ? 'rgba(80,255,170,.55)' : 'rgba(80,255,170,.3)'); gr.addColorStop(1, 'rgba(80,255,170,0)'); g.fillStyle = gr; g.fillRect(x, y - 60, pw / 50 + 1, 80); }
-    g.globalCompositeOperation = 'source-over';
-    g.fillStyle = '#e8f0f8'; g.fillRect(0, H * 0.72, pw, H);
-    g.fillStyle = '#1d3328';
-    for (let i = 0; i < 12; i++) { const x = 20 + i * pw / 11, th = 60 + (i * 37 % 50); g.beginPath(); g.moveTo(x - th * 0.3, H * 0.73); g.lineTo(x, H * 0.73 - th); g.lineTo(x + th * 0.3, H * 0.73); g.fill(); }
-    if (art === 'reindeer') { g.font = `${Math.round(H * 0.3)}px serif`; g.textAlign = 'center'; g.fillText('🦌', pw * 0.5, H * 0.8); }
-    if (art === 'office') { g.fillStyle = '#7a4e32'; g.fillRect(pw * 0.3, H * 0.55, pw * 0.4, H * 0.18); g.fillStyle = '#3a2a22'; g.beginPath(); g.moveTo(pw * 0.44, H * 0.55); g.lineTo(pw * 0.5, H * 0.3); g.lineTo(pw * 0.56, H * 0.55); g.fill(); g.fillStyle = '#ffd27a'; for (let i = 0; i < 4; i++) g.fillRect(pw * (0.33 + i * 0.09), H * 0.61, pw * 0.05, H * 0.05); }
-    if (art === 'aurora') { g.fillStyle = '#7a4e32'; g.fillRect(pw * 0.6, H * 0.64, pw * 0.16, H * 0.09); g.fillStyle = '#ffd27a'; g.fillRect(pw * 0.66, H * 0.67, pw * 0.04, H * 0.03); }
-    g.restore();
-    g.fillStyle = '#12304f'; g.font = `800 ${Math.round(H * 0.05)}px system-ui, sans-serif`; g.textAlign = 'left'; g.fillText('Greetings from Rovaniemi', 32, H - 36);
-    // The writing half: the message, the stamp, the postmark.
-    g.strokeStyle = '#c9bfae'; g.lineWidth = 2; g.beginPath(); g.moveTo(pw + 6, 30); g.lineTo(pw + 6, H - 30); g.stroke();
-    g.fillStyle = '#2a2f3a'; g.font = `600 ${Math.round(H * 0.05)}px system-ui, sans-serif`;
-    const words = String(text || '').slice(0, 80);
-    const lines = []; let cur = ''; // wrap at spaces; a word (or Korean/Japanese/Chinese run) too long for a line breaks by letter
-    for (const tok of words.split(/(\s+)/)) {
-      if (g.measureText(cur + tok).width <= W - pw - 60) { cur += tok; continue; }
+    g.fillStyle = '#c9bfae'; g.fillRect(690, 36, 2, H - 72); // the line down the middle, and the address lines
+    for (let i = 0; i < 3; i++) g.fillRect(724, 250 + i * 56, 236, 2);
+    g.fillStyle = '#2a2f3a'; g.font = '600 38px system-ui, sans-serif';
+    const wide = 610, lines = []; let cur = ''; // wrap at spaces; a word (or a Japanese/Chinese run) too long for a line breaks by letter
+    for (const tok of String(text || '').slice(0, 80).split(/(\s+)/)) {
+      if (g.measureText(cur + tok).width <= wide) { cur += tok; continue; }
       if (cur.trim()) lines.push(cur.trim());
       cur = '';
-      for (const ch of tok.trimStart()) { if (g.measureText(cur + ch).width > W - pw - 60) { lines.push(cur); cur = ''; } cur += ch; }
+      for (const ch of tok.trimStart()) { if (g.measureText(cur + ch).width > wide) { lines.push(cur); cur = ''; } cur += ch; }
     }
     if (cur.trim()) lines.push(cur.trim());
-    lines.slice(0, 5).forEach((t, i) => g.fillText(t, pw + 26, H * 0.42 + i * H * 0.085));
-    g.fillStyle = '#7a6a58'; g.font = `700 ${Math.round(H * 0.04)}px system-ui, sans-serif`; g.fillText('— ' + (name || ''), pw + 26, H * 0.9);
-    g.fillStyle = '#c8102e'; g.fillRect(W - 120, 30, 86, 100); g.fillStyle = '#fff'; g.fillRect(W - 112, 38, 70, 84);
-    g.font = '52px serif'; g.textAlign = 'center'; g.fillText('🎅', W - 77, 100);
-    g.save(); g.translate(W - 140, 120); g.rotate(-0.25); g.strokeStyle = 'rgba(40,60,140,.75)'; g.lineWidth = 4;
-    g.beginPath(); g.arc(0, 0, 46, 0, Math.PI * 2); g.stroke(); g.beginPath(); g.arc(0, 0, 36, 0, Math.PI * 2); g.stroke();
-    g.fillStyle = 'rgba(40,60,140,.85)'; g.font = '800 11px system-ui, sans-serif'; g.fillText('NAPAPIIRI', 0, -6); g.fillText('ARCTIC CIRCLE', 0, 8); g.fillText('ROVANIEMI', 0, 22);
+    lines.slice(0, 5).forEach((l, i) => g.fillText(l, 44, 84 + i * 56));
+    g.fillStyle = '#7a6a58'; g.font = '700 30px system-ui, sans-serif'; g.fillText('— ' + (name || ''), 44, H - 40);
+    g.fillStyle = '#c8102e'; g.fillRect(W - 134, 34, 98, 118); g.fillStyle = '#fff'; g.fillRect(W - 126, 42, 82, 102);
+    g.font = '60px serif'; g.textAlign = 'center'; g.fillText('🎅', W - 85, 114);
+    g.translate(W - 190, 150); g.rotate(-0.25); g.strokeStyle = 'rgba(40,60,140,.75)'; g.lineWidth = 4;
+    for (const r of [68, 56]) { g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.stroke(); }
+    g.fillStyle = 'rgba(40,60,140,.85)'; g.font = '800 13px system-ui, sans-serif'; g.fillText('NAPAPIIRI', 0, -14); g.fillText('ARCTIC CIRCLE', 0, 5); g.fillText('ROVANIEMI', 0, 24);
     g.restore();
   }
   function showPostcard() {
     let art = CARD_ART[0];
-    const cv = el('canvas', 'arc-card-img'); cv.width = 900; cv.height = 560;
+    const cv = el('canvas', 'arc-card-img'); cv.width = CARD_W; cv.height = FRONT_H + BACK_H;
     const input = el('textarea'); input.maxLength = 80; input.rows = 2; input.placeholder = L(ARCTIC_TEXT.cardHint);
-    const redraw = () => drawCard(cv.getContext('2d'), cv.width, cv.height, art, input.value, game.myName?.() || '');
+    const redraw = () => drawCard(cv.getContext('2d'), art, input.value, game.myName?.() || '');
     input.addEventListener('input', redraw);
     const pick = el('div', 'arc-pick');
-    for (const [a, e] of [['aurora', '🌌'], ['reindeer', '🦌'], ['office', '🎅']]) { const b = el('button', a === art ? 'on' : '', e); b.onclick = () => { art = a; for (const q of pick.children) q.classList.toggle('on', q === b); redraw(); }; pick.append(b); }
+    for (const a of CARD_ART) {
+      const b = el('button', a === art ? 'on' : ''), pic = cardPic(a);
+      b.style.background = `url(${cardUrl(a)}) center / cover`;
+      b.setAttribute('aria-label', a);
+      b.onclick = () => { art = a; for (const q of pick.children) q.classList.toggle('on', q === b); redraw(); };
+      if (!pic.complete) pic.addEventListener('load', () => { if (cv.isConnected) redraw(); }, { once: true });
+      pick.append(b);
+    }
     const send = () => {
-      const url = cv.toDataURL('image/png'), a = el('a'); a.href = url; a.download = 'rovaniemi-postcard.png'; a.click();
+      const a = el('a'); a.href = cv.toDataURL('image/jpeg', 0.92); a.download = 'rovaniemi-postcard.jpg'; a.click();
       game.sfx?.pop?.(); toast(L(ARCTIC_TEXT.cardSent), 5000);
     };
-    panel('📮 ' + L(ARCTIC_TEXT.postTitle), el('p', null, L(ARCTIC_TEXT.postHow)), cv, pick, input, row(btn('📮 ' + L(ARCTIC_TEXT.cardSend), send)));
+    panel('📮 ' + L(ARCTIC_TEXT.postTitle), el('p', null, L(ARCTIC_TEXT.postHow)), pick, input, row(btn('📮 ' + L(ARCTIC_TEXT.cardSend), send)), cv);
     redraw();
   }
 
