@@ -983,7 +983,7 @@ const hyeonchungwon = createHyeonchungwonWalk({ landmarks: map.landmarks, collis
 // Mokdong Ice Rink and the stadiums beside it: what they look like loads near (game/mokdong-near.js).
 const mokdong = createMokdongNear({ landmarks: map.landmarks, scene });
 // Gimpo Airport: the roof deck you walk on (first download); the terminals, runways and planes load near (game/gimpo-walk.js).
-const gimpo = createGimpoWalk({ landmarks: map.landmarks, collision, scene, lowSpec });
+const gimpo = createGimpoWalk({ landmarks: map.landmarks, collision, scene, lowSpec, randomLook });
 // The Namsan cable car, ridden outdoors from the lower station's door up to the summit plaza (game/namsan-cable.js).
 const namsanCable = createNamsanCable({
   get me() { return me; }, get mode() { return mode; }, get wallet() { return wallet; }, get shop() { return shop; },
@@ -5381,6 +5381,7 @@ const arctic = lazyPanel(() => import('./game/arctic.js').then(({ createArctic }
   refresh: () => { refreshWallet(); action = STALE; },
   // Through a door of the room I'm in into the next (the desk's gate → the North Pole → the Igloo Café), as enterHaunted.
   enterInner: (store) => { if (mode !== 'store') return; const front = interior.front; standUp(); if (clerk) { clerk.tag.style.display = 'none'; clerk.bubble?.remove(); clerk.bubble = null; } enterStore({ ...front, store, parkFront: front }); hauntFade(); },
+  bagIcons: () => bag.items.map((e) => describeEntry(e).emoji), look: () => myLook, renderer, // (security's X-ray and the passport: game/arctic-border.js)
   backToPark: () => backToPark(), career, myName: () => nickname, get seated() { return seated; }, sitDown: (s) => sitDown(s), standUp: () => standUp(), // (the elves' gift wrapping: a part-time shift)
   items: ITEMS, outfit: (id) => { outfitAction(id); action = STALE; }, owns: (id) => inventory.has(id), wearing: (id) => isWorn(ITEMS[id], myLook), // (the souvenir shop)
   titleFresh: () => weeklyTitles.fresh(), rpc: (fn) => (cloud.client ? cloud.client.rpc(fn) : Promise.resolve({ error: { message: 'offline' } })), // (the Arctic Circle title, supabase/213)

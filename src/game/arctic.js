@@ -18,9 +18,10 @@ import * as THREE from 'three';
 import { L, fmt } from '../ui/pocha-ui.js';
 import { planeGeometry } from './gimpo-site.js';
 import { auroraTexture, SLEIGH_SPEED } from '../core/arctic-site.js';
+import { createBorder } from './arctic-border.js';
 import { getLanguage } from '../core/i18n.js';
 import { localName } from '../core/i18n.js';
-import { say } from '../core/npcs.js';
+import { showBubble } from '../core/players.js';
 import { laplandFishIcon } from '../core/lapland-fish-art.js';
 import {
   TICKET, ARCTIC_KINDS, LAPLAND_FISH, ArcticBook, ArcticBucket, BUCKET_MAX, rollBite, sellPrice, tapsFor, biteWait,
@@ -32,8 +33,8 @@ const N = (en, ko, ja, zh) => ({ en, ko, ja, zh });
 export const ARCTIC_TEXT = {
   buy: N('Buy a round-trip ticket to Rovaniemi', '로바니에미 왕복 항공권 사기', 'ロヴァニエミ往復航空券を買う', '购买罗瓦涅米往返机票'),
   ticketNote: N('MODU AIR Rovaniemi round trip', '모두에어 로바니에미 왕복 항공권', 'MODU AIR ロヴァニエミ往復', 'MODU AIR 罗瓦涅米往返'),
-  have: N('🎫 You have your boarding pass. Gate N1 is on the right.', '🎫 탑승권이 있어요. 오른쪽 N1 탑승구로 가세요.', '🎫 搭乗券を持っています。右のN1ゲートへ。', '🎫 你有登机牌了。请去右边的N1登机口。'),
-  pass: N('Gate N1 is on the right. The flight back is included.', 'N1 탑승구는 오른쪽이에요. 돌아오는 편도 포함이에요.', 'N1ゲートは右です。帰りの便も込み。', 'N1登机口在右边。含返程。'),
+  have: N('🎫 You have your boarding pass. Follow the blue line: security, passport control, gate N1.', '🎫 탑승권이 있어요. 파란 선을 따라 보안검색 → 출국심사 → N1 탑승구로 가세요.', '🎫 搭乗券を持っています。青い線に沿って保安検査→出国審査→N1ゲートへ。', '🎫 你有登机牌了。沿蓝线走：安检→出境审查→N1登机口。'),
+  pass: N('Next: ② security, ③ passport control, ④ gate N1, along the blue line. The flight back is included.', '다음은 파란 선을 따라 ② 보안검색 ③ 출국심사 ④ N1 탑승구예요. 돌아오는 편도 포함이에요.', '次は青い線に沿って②保安検査③出国審査④N1ゲート。帰りの便も込み。', '接下来沿蓝线：②安检③出境审查④N1登机口。含返程。'),
   passWord: N('Boarding pass', '탑승권', '搭乗券', '登机牌'),
   fromCity: N('Seoul Gimpo', '서울 김포', 'ソウル金浦', '首尔金浦'),
   toCity: N('Rovaniemi, Finland', '핀란드 로바니에미', 'フィンランド・ロヴァニエミ', '芬兰罗瓦涅米'),
@@ -492,11 +493,16 @@ export function createArctic(game) {
     document.body.append(box);
     S.panel = box;
   }
+  // Security, passport control and the stamps (game/arctic-border.js). A trip
+  // already begun is through both (the same ticket boards again).
+  const border = createBorder({ el, toast, sfx: game.sfx, labels: game.labels, makeNpc: game.makeNpc, placeLabels: game.placeLabels, renderer: game.renderer, look: game.look, myName: game.myName, bagIcons: game.bagIcons, refresh: game.refresh,
+    hasTicket, begun: () => ticket() !== '1' && hasTicket(), show: (node) => { closePanel(); document.body.append(node); S.panel = node; }, close: closePanel });
   function buyTicket() {
     if (!arcticOpen()) { toast(L(ARCTIC_TEXT.closed)); return; }
     if (hasTicket()) { toast(L(ARCTIC_TEXT.have)); return; }
     if (!game.wallet.spend(TICKET, { name: ARCTIC_TEXT.ticketNote })) return; // (asks first: game/spend-ask.js)
     setTicket('1');
+    border.reset();
     game.sfx?.pop?.();
     game.refresh?.();
     showPass();
@@ -504,9 +510,11 @@ export function createArctic(game) {
   function board() {
     if (!arcticOpen()) { toast(L(ARCTIC_TEXT.closed)); return; }
     if (!hasTicket()) { toast(L(ARCTIC_TEXT.noTicket)); return; }
+    if (!border.cleared()) { border.next(); return; }
     closePanel();
+    const again = !!flownAt() && ticket() !== '1';
     if (!flownAt() || ticket() === '1') setTicket('A' + Date.now()); // (the flight back is in it)
-    fly(false, () => game.enterInner(ARCTIC_STORE), () => { if (!S.welcomed) { S.welcomed = true; toast(L(ARCTIC_TEXT.welcome), 9000); } });
+    fly(false, () => game.enterInner(ARCTIC_STORE), () => { if (!again) border.stamp('fin'); if (!S.welcomed) { S.welcomed = true; toast(L(ARCTIC_TEXT.welcome), 9000); } });
   }
   // The room's own Exit button: from the café onto the ice, from the village by plane (asked first).
   function exit() {
@@ -522,7 +530,7 @@ export function createArctic(game) {
     setTicket(false);
     const kept = bucket.size;
     fly(true, () => { stopFishing(true); game.backToPark(); },
-      () => { if (kept) toast(fmt(L(ARCTIC_TEXT.backKept), { n: kept }), 7000); });
+      () => { border.arrive(); if (kept) toast(fmt(L(ARCTIC_TEXT.backKept), { n: kept }), 7000); });
   }
 
 
@@ -723,7 +731,7 @@ export function createArctic(game) {
     ];
   }
   const nearNpc = (p) => (S.npcs || []).find((o) => Math.hypot(p.x - o.n.ch.root.position.x, p.z - o.n.ch.root.position.z) < 1.8) || null;
-  const talkTo = (o) => { say(o.n, game.labels, o.lines[o.i++ % o.lines.length]); };
+  const talkTo = (o) => { showBubble(o.n, game.labels, L(o.lines[o.i++ % o.lines.length]), 5000, 'chat npc-say'); };
 
   // ---- the reindeer sleigh: get in, once round the track, off where you got on ----
   const seatOf = (d) => { const ry = d.rotation.y, lz = -2.7; return { x: d.position.x + Math.sin(ry) * lz, z: d.position.z + Math.cos(ry) * lz, ry }; }; // the sleigh's seat, behind the reindeer
@@ -874,6 +882,7 @@ export function createArctic(game) {
       if (Math.hypot(p.x - a.counter.x, p.z - a.counter.z) < 2.2) out.push(hasTicket()
         ? { key: 'arctic-pass', label: '🎫 ' + L(ARCTIC_TEXT.seePass), run: showPass }
         : { key: 'arctic-buy', label: `🎫 ${L(ARCTIC_TEXT.buy)} · 🪙 ${won(TICKET)}`, run: buyTicket });
+      out.push(...border.acts(p, a));
       if (Math.hypot(p.x - a.gate.x, p.z - a.gate.z) < 2) out.push({ key: 'arctic-board', label: '✈️ ' + L(ARCTIC_TEXT.board), run: board });
       return out;
     }
@@ -911,6 +920,7 @@ export function createArctic(game) {
     // Each frame while in the desk, the North Pole or the café.
     tick(dt, p, camera, w, h) {
       const room = game.interior;
+      border.tick(dt, p, room, camera, w, h);
       if (!room?.arctic) { if (S.fishing) stopFishing(true); if (S.npcs && S.shown) { S.shown = false; for (const o of S.npcs) { o.n.tag.style.display = 'none'; if (o.n.bubble) o.n.bubble.style.display = 'none'; } } return; }
       S.shown = true;
       people(room.scene, room.arctic);
@@ -928,8 +938,8 @@ export function createArctic(game) {
       S.resting = rest;
     },
     // Out of the North Pole (a taxi, the map): the people's labels go.
-    hideLabels() { for (const o of S.npcs || []) { o.n.tag.style.display = 'none'; if (o.n.bubble) o.n.bubble.style.display = 'none'; } stopFishing(true); closePanel(); },
+    hideLabels() { for (const o of S.npcs || []) { o.n.tag.style.display = 'none'; if (o.n.bubble) o.n.bubble.style.display = 'none'; } border.hideLabels(); stopFishing(true); closePanel(); },
     // For tests: skip the waiting.
-    _test: { layout: () => game.interior?.arctic, get seated() { return game.seated; }, kind: (id) => ARCTIC_KINDS.find((k) => k.id === id), buyTicket, board, flyBack, pull, startFishing, state: S, hasTicket, landed, startWrap, wrapOne, finishWrap },
+    _test: { layout: () => game.interior?.arctic, get seated() { return game.seated; }, kind: (id) => ARCTIC_KINDS.find((k) => k.id === id), buyTicket, board, flyBack, pull, startFishing, state: S, border, hasTicket, landed, startWrap, wrapOne, finishWrap },
   };
 }
