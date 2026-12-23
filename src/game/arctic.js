@@ -67,7 +67,6 @@ export const ARCTIC_TEXT = {
   titleGot: N('❄️ New title for good: “Crossed the Arctic Circle”. Tap your name tag to wear it.', '❄️ 칭호 「북극권을 넘은 사람」을 받았어요 (영구). 내 이름표를 눌러 달 수 있어요.', '❄️ 称号「北極圏を越えた人」（ずっと）。名札をタップして付けられます。', '❄️ 获得永久称号「越过北极圈的人」。点自己的名牌即可佩戴。'),
   backAsk: N('Your ticket ends when you fly home. To come again you need a new one.', '김포로 돌아가면 이 항공권은 끝나요. 다시 오려면 새로 사야 해요.', '帰ると航空券は終わりです。また来るには新しく買ってね。', '飞回去后机票就用完了，再来需要重新购买。'),
   stay: N('Stay a while', '더 놀기', 'もう少しいる', '再玩一会儿'),
-  pity: N('No Arctic char yet? Your first one comes within {n} catches.', '북극곤들매기가 아직이면, {n}마리 잡기 전에 첫 마리는 꼭 나와요.', 'ホッキョクイワナがまだなら、{n}匹釣るまでに最初の1匹は必ず来ます。', '还没有北极红点鲑？钓满{n}条之前一定会出现第一条。'),
   sleigh: N('Reindeer sleigh ride (free)', '순록 썰매 타기 (무료)', 'トナカイのそり（無料）', '乘驯鹿雪橇（免费）'),
   sleighWait: N('🛷 The sleigh is on its way round. Wait here!', '🛷 썰매가 한 바퀴 돌아오는 중이에요. 여기서 기다려요!', '🛷 そりが回ってきます。ここで待ってね！', '🛷 雪橇正绕回来，在这里等一下！'),
   sleighOn: N('🛷 Off you go! Once round the track. (Stand up to get off.)', '🛷 출발! 트랙을 한 바퀴 돌아요. (일어나면 내려요)', '🛷 出発！トラックを一周。（立つと降ります）', '🛷 出发！绕跑道一圈。（站起来就下车）'),
@@ -83,9 +82,6 @@ export const ARCTIC_TEXT = {
   cardSent: N('📮 Stamped! Your postcard was saved as a picture.', '📮 소인 쾅! 엽서를 그림으로 저장했어요.', '📮 消印ポン！はがきを画像で保存しました。', '📮 盖好邮戳！明信片已存为图片。'),
   fish: N('Ice fishing', '얼음낚시', '氷上釣り', '冰钓'),
   book: N('Rovaniemi Book', '로바니에미 도감', 'ロヴァニエミ図鑑', '罗瓦涅米图鉴'),
-  bookNote: N('Five Finnish ice-fishing fish, one of each rarity, in Rovaniemi until 31 December. Sell them only at the elf grandpa\'s stall here (1.25× a Seoul fish), or keep them in a fish tank at home.', '로바니에미에서 12월 31일까지 만나는 핀란드 얼음낚시 물고기 다섯 종, 등급마다 하나씩. 여기 엘프 할아버지 가게에서만 팔리고(서울 물고기의 1.25배), 집 어항에도 넣을 수 있어요.', 'ロヴァニエミで12月31日まで会えるフィンランドの氷上釣りの魚5種、各レア度に1種。ここのエルフのおじいさんの店でだけ売れ（ソウルの魚の1.25倍）、家の水槽にも入れられます。', '在罗瓦涅米到12月31日为止能钓到的五种芬兰冰钓鱼，每个稀有度各一种。只能在这里精灵爷爷的鱼摊卖（首尔鱼的1.25倍），也能放进家里的鱼缸。'),
-  caught: N('×{n} · first {d}', '×{n} · 처음 {d}', '×{n}・初 {d}', '×{n}・首次 {d}'),
-  unknown: N('Not met yet', '아직 못 만났어요', 'まだ出会っていない', '还没遇到'),
   close: N('Close', '닫기', '閉じる', '关闭'),
   stall: N("Elf grandpa's fish shop", '엘프 할아버지 생선 가게', 'エルフのおじいさんの魚屋', '精灵爷爷的鱼摊'),
   grandpa: N('Elf grandpa', '엘프 낚시 할아버지', 'エルフの釣りじいさん', '精灵钓鱼爷爷'),
@@ -207,7 +203,6 @@ export const IGLOO_STORE = {
 const STYLE = `
 .arc-panel.map { width: min(94vw, 620px); }
 .arc-map { display: block; margin: 0 auto; max-width: 100%; max-height: 68vh; border-radius: 12px; border: 3px solid #12304f; }
-.fish-stamp-fish canvas, .trophy-pic .fish-stamp-fish { width: 100% !important; }
 .fish-emoji canvas, .bubble-fish canvas { width: 100% !important; height: auto !important; }
 .arc-fly { position: fixed; inset: 0; z-index: 4000; cursor: pointer; background: #0a1330; }
 .arc-fly canvas { width: 100%; height: 100%; display: block; }
@@ -327,18 +322,7 @@ export function createArctic(game) {
   const row = (...btns) => { const r = el('div', 'row'); r.append(...btns); return r; };
   const btn = (text, run, ghost = false) => { const b = el('button', ghost ? 'ghost' : null, text); b.onclick = run; return b; };
 
-  function showBook() {
-    const grid = el('div', 'arc-grid');
-    for (const k of ARCTIC_KINDS) {
-      const has = book.has(k.id), c = el('div', 'arc-card' + (has ? '' : ' no'));
-      const txt = el('div');
-      txt.append(el('b', null, `${has ? localName(k.name, getLanguage()) : '???'}  ${stars(k.rarity)}`));
-      txt.append(el('small', null, has ? fmt(L(ARCTIC_TEXT.caught), { n: book.count(k.id), d: dayOf(book.c[k.id].first) }) + ' · ' + L(k.fact) : L(ARCTIC_TEXT.unknown)));
-      const pic = el('div', 'e'); pic.append(laplandFishIcon(k.id, 64, 34)); c.append(pic, txt);
-      grid.append(c);
-    }
-    panel(`🧊 ${L(ARCTIC_TEXT.book)}  ${book.found} / ${ARCTIC_KINDS.length}`, el('p', 'arc-only', L(ARCTIC_TEXT.bookNote)), ...(book.has('fi-char') ? [] : [el('p', null, `${fmt(L(ARCTIC_TEXT.pity), { n: PITY_CAP })} (${book.dry} / ${PITY_CAP})`)]), grid);
-  }
+  const showBook = (fresh = null) => game.showFishBook(true, fresh); // an appendix of the fish book (game/arctic-book.js)
 
   // ---- the flight ----
   // In 3D (Yozi 12-23 "비행기 날아가는 거 3D 안 되나"), tap to skip, its own
@@ -970,7 +954,7 @@ export function createArctic(game) {
     if (Math.abs(p.z - A.circleZ) < 2.2 && Math.abs(p.x) < 3.5 && crossedOn()) out.push({ key: 'arctic-cert', label: '📜 ' + L(ARCTIC_TEXT.cert), run: showCertificate });
     const po = A.post;
     if (Math.hypot(p.x - (po.x + 3.4), p.z - (po.z + po.d / 2 + 1.8)) < 2.2) out.push({ key: 'arctic-post', label: '📮 ' + L(ARCTIC_TEXT.postTitle), run: showPostcard });
-    if (Math.hypot(p.x - A.lake.x, p.z - (A.lake.z + A.lake.r + 1.4)) < 2.4) out.push({ key: 'arctic-book', label: '🧊 ' + L(ARCTIC_TEXT.book), run: showBook });
+    if (Math.hypot(p.x - A.lake.x, p.z - (A.lake.z + A.lake.r + 1.4)) < 2.4) out.push({ key: 'arctic-book', label: '🧊 ' + L(ARCTIC_TEXT.book), run: () => showBook() });
     return out;
   }
 

@@ -2131,6 +2131,5 @@ export const FR = {
   "santa.again3": "Oh oh ! Tu as promené Rudolph ?",
   "santa.again4": "Sois sage, et je reviendrai l'an prochain !",
   "santa.inShop": "Il vient d'entrer dans une boutique.",
-  "arctic.book": "Carnet de Rovaniemi",
   "passport.title": "Passeport",
 };

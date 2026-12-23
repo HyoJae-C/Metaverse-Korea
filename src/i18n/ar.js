@@ -2131,6 +2131,5 @@ export const AR = {
   "santa.again3": "هو هو! هل تنزّهت مع رودولف؟",
   "santa.again4": "كن طيبًا، وسأعود في العام القادم!",
   "santa.inShop": "دخل للتو أحد المتاجر.",
-  "arctic.book": "دفتر روفانييمي",
   "passport.title": "جواز السفر",
 };

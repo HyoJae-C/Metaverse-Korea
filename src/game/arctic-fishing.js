@@ -5,7 +5,8 @@
 import { getLanguage, localName, t } from '../core/i18n.js';
 import { escapeChance, TIER_NAMES } from '../core/fishing.js';
 import { ARCTIC_KINDS, BAIT_BOOST, chanceOf, rollBite } from '../core/arctic.js';
-import { laplandFishIcon } from '../core/lapland-fish-art.js';
+import { theSheet } from '../core/lapland-fish-art.js';
+import { ICE_KINDS } from './arctic-book.js';
 import { FishingUI } from '../ui/fishing-panels.js';
 import { el, fishName, fishStampIcon, pct, pctOf } from '../ui/fishing-ui.js';
 
@@ -22,10 +23,7 @@ const WORDS = {
 const say = (key, vars = {}) => (WORDS[key] ? L(WORDS[key]).replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? '') : t(key, vars));
 const BAIT_NAME = N('Rovaniemi bait', '로바니에미 미끼', 'ロヴァニエミのエサ', '罗瓦涅米鱼饵');
 const HAND = N('Hand', '직접', '手釣り', '手钓'), AUTO = N('Auto', '자동', '自動', '自动');
-const FINNISH = { 'fi-perch': 'Ahven', 'fi-whitefish': 'Siika', 'fi-burbot': 'Made', 'fi-pike': 'Hauki', 'fi-char': 'Nieriä' };
-
-// The five as the panel wants them: a Finnish name under the Korean one, their own picture.
-const KINDS = ARCTIC_KINDS.map((k) => ({ ...k, rom: FINNISH[k.id], place: 'ROVANIEMI', draw: (drawn) => laplandFishIcon(k.id, 96, 48, '', drawn) }));
+const KINDS = ICE_KINDS;
 export const iceFish = (id) => KINDS.find((k) => k.id === id) || null;
 const COMMON = KINDS.filter((k) => k.rarity < 3), COMMON_W = COMMON.reduce((a, k) => a + k.w, 0);
 const RARE = KINDS.filter((k) => k.rarity >= 3).reduce((a, k) => a + chanceOf(k), 0);
@@ -44,6 +42,7 @@ export class IceFishingUI extends FishingUI {
     });
     this.book = book;
     this.openBook = openBook;
+    theSheet();
   }
 
   get kinds() { return KINDS.length; }
@@ -52,7 +51,7 @@ export class IceFishingUI extends FishingUI {
   _rollAuto() { let r = Math.random() * COMMON_W; return COMMON.find((k) => (r -= k.w) < 0) || COMMON[0]; }
   _share(k) { return chanceOf(k) * 100; }
   _about(k) { return el('small', null, L(k.fact)); }
-  renderBook() { this.openBook(); }
+  renderBook() { this.openBook(this.fresh); this.fresh = null; }
 
   renderOdds() {
     this.state = 'odds';

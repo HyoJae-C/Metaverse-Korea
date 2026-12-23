@@ -32,7 +32,7 @@ export const biteLine = (f, rand = Math.random) => {
 const fishIconPositions = new Map(FISH_SHEET.map((id, index) => [id, `${(index % SHEET_COLS) * 100 / (SHEET_COLS - 1)}% ${Math.floor(index / SHEET_COLS) * 100 / (SHEET_ROWS - 1)}%`]));
 
 export function fishStampIcon(f, cls = 'fish-stamp-fish') {
-  if (f.draw) { const own = el('span', cls); own.append(f.draw()); return own; } // (Rovaniemi's fish bring their own picture)
+  if (f.draw) { const own = el('span', cls); const pic = f.draw(); pic.style.width = '100%'; pic.style.height = 'auto'; own.classList.add('own'); own.append(pic); return own; } // (Rovaniemi's fish bring their own picture)
   const position = fishIconPositions.get(f.id);
   const icon = el('span', cls, position ? null : f.emoji);
   icon.setAttribute('aria-hidden', 'true');
@@ -79,18 +79,20 @@ export function fishStamp(f, caught = true) {
 
 // The fish book is a stamp book: one stamp per kind caught, with how many,
 // and the rest as silhouettes with only their rarity shown.
-export function fishBook(dex, fresh = null) {
+// extra: an appendix after the last page, with its own fish and count
+// (game/arctic-book.js rovaniemiPages); atExtra: open the book there.
+export function fishBook(dex, fresh = null, extra = null, atExtra = false) {
   const wrap = el('div', 'fish-book');
   const head = el('div', 'stamp-head');
-  const available = AVAILABLE_FISH.filter(f => dex.has(f.id)).length;
   // One title and one count (Yozi 2026-12-16: the same name said three times
   // over, and a stale "49 planned" line under "0/56", was hard to read).
   const title = el('div', 'fish-book-title');
-  title.append(el('strong', null, '🎣 ' + t('fish.book')), el('b', 'fish-book-count', available + ' / ' + AVAILABLE_FISH.length));
+  const name = el('strong'), count = el('b', 'fish-book-count');
+  title.append(name, count);
   head.append(title);
   const bar = el('div', 'stamp-bar'), fill = el('i');
-  fill.style.width = available / AVAILABLE_FISH.length * 100 + '%';
   bar.append(fill); head.append(bar);
+  const jump = el('button', 'chip fish-book-extra'); jump.type = 'button'; jump.hidden = !extra;
   const grid = el('div', 'stamp-grid');
   const detail = el('div', 'fish-book-detail'); detail.setAttribute('aria-live', 'polite');
   const nav = el('div', 'fish-book-nav');
@@ -99,21 +101,27 @@ export function fishBook(dex, fresh = null) {
   previous.type = next.type = 'button';
   const number = el('span'); number.setAttribute('aria-live', 'polite');
   nav.append(previous, number, next);
-  const PAGES = Math.max(...FISH.map(f => f.page)) + 1, LAST = PAGES - 1;
-  let page = FISH.find(f => f.id === fresh)?.page ?? 0;
+  const PAGES = Math.max(...FISH.map(f => f.page)) + 1, LAST = PAGES - 1, END = LAST + (extra ? 1 : 0);
+  let page = extra && atExtra ? END : FISH.find(f => f.id === fresh)?.page ?? 0;
   const showDetail = f => {
-    const n = dex.count(f.id);
+    const n = (page > LAST ? extra.dex : dex).count(f.id), own = page > LAST ? extra.about(f) : null;
     detail.replaceChildren(el('strong', null, fishName(f)), el('p', null,
-      !f.released ? text('추후 공개 예정이에요.', 'Coming in a future release.')
+      own ? own : !f.released ? text('추후 공개 예정이에요.', 'Coming in a future release.')
       : !n && parkOf(f.id) ? text(`${parkOf(f.id).name.ko} 한강공원에서만 잡혀요.`, `Only bites at ${parkOf(f.id).name.en} Han River Park.`) : n
       ? text('누적 ', 'Caught ') + n + text('마리 · 판매 ', ' times · Sell ') + '🪙 ' + f.price
       : text('아직 만나지 못했어요. 낚시로 도장을 모아보세요!', 'Not caught yet. Go fishing to earn this stamp!')));
   };
   const render = () => {
     grid.replaceChildren();
+    const own = page > LAST, book = own ? extra.dex : dex, all = own ? extra.kinds : AVAILABLE_FISH;
+    const got = all.filter(f => book.has(f.id)).length;
+    name.textContent = own ? `❄️ ${extra.title}` : '🎣 ' + t('fish.book');
+    count.textContent = got + ' / ' + all.length;
+    fill.style.width = got / all.length * 100 + '%';
+    if (extra) jump.textContent = own ? '🎣 ' + t('fish.book') : `❄️ ${extra.mark} · ${extra.title} ${extra.dex.found} / ${extra.kinds.length}`;
     grid.classList.toggle('fish-special-page', page === LAST);
-    for (const f of FISH.filter(q => q.page === page)) {
-      const n = dex.count(f.id);
+    for (const f of own ? extra.kinds : FISH.filter(q => q.page === page)) {
+      const n = book.count(f.id);
       const cell = el('button', 'stamp-cell fish-cell' + (n ? '' : ' empty') + (f.id === fresh ? ' fresh' : ''));
       cell.type = 'button';
       const where = !n && f.released && parkOf(f.id)?.name;
@@ -123,13 +131,14 @@ export function fishBook(dex, fresh = null) {
       cell.onclick = () => showDetail(f);
       grid.append(cell);
     }
-    number.textContent = (page + 1) + ' / ' + PAGES + (page === LAST ? ' · ' + localName(TIER_NAMES[5]) : '');
-    previous.disabled = page === 0; next.disabled = page === LAST;
-    detail.replaceChildren(el('p', null, text('도장을 눌러 자세히 보기', 'Select a stamp to see details')));
+    number.textContent = (page + 1) + ' / ' + (END + 1) + (own ? ' · ' + extra.mark : page === LAST ? ' · ' + localName(TIER_NAMES[5]) : '');
+    previous.disabled = page === 0; next.disabled = page === END;
+    detail.replaceChildren(el('p', null, own ? extra.note : text('도장을 눌러 자세히 보기', 'Select a stamp to see details')));
   };
   previous.onclick = () => { page--; render(); };
   next.onclick = () => { page++; render(); };
-  wrap.append(head, grid, nav, detail);
+  jump.onclick = () => { page = page > LAST ? 0 : END; render(); };
+  wrap.append(head, jump, grid, nav, detail);
   render();
   return wrap;
 }

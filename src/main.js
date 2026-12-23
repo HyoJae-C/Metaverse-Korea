@@ -750,6 +750,7 @@ await new Promise((resolve) => {
   try { fromGoogle = !!sessionStorage.getItem('mk.oauth'); sessionStorage.removeItem('mk.oauth'); } catch { /* ignore */ }
   if (fromGoogle && isReturning()) startNow();
   $('start-btn').onclick = go;
+  $('start-btn').onmousedown = (e) => e.preventDefault(); // the name keeps its focus: leaving it hides its hint, the button jumps up from under the finger and the press is lost
   // Note: a handler body, not an expression. Returning false from an
   // on-handler cancels the key, which blocked typing in this field.
   $('nickname').onkeydown = (e) => {
@@ -4985,7 +4986,6 @@ function refreshFarmLogBtn() { $('farmlog-btn').querySelector('span').textConten
 $('farmlog-btn').onclick = () => { $('notes-panel').hidden = true; farmLogUi.show(); };
 const escapeBook = lazyPanel(() => import('./game/escape-book.js').then(({ createEscapeBook }) => createEscapeBook({ cloud, after: $('farmlog-panel') }))); // the escape rooms' page (hidden until they are open to me)
 $('escbook-btn').onclick = () => { $('notes-panel').hidden = true; escapeBook.show(); };
-$('arcticbook-btn').onclick = () => { $('notes-panel').hidden = true; arctic.showBook(); }; // the North Pole's book (game/arctic.js)
 $('passport-btn').onclick = () => { $('notes-panel').hidden = true; arctic.showPassport(); };
 refreshFarmLogBtn();
 onLanguageChange(refreshFarmLogBtn);
@@ -5402,7 +5402,7 @@ const arctic = lazyPanel(() => import('./game/arctic.js').then(({ createArctic }
   bagIcons: () => bag.items.map((e) => describeEntry(e).emoji), look: () => myLook, renderer, // (security's X-ray and the passport: game/arctic-border.js)
   backToPark: () => backToPark(), career, myName: () => nickname, get seated() { return seated; }, sitDown: (s) => sitDown(s), standUp: () => standUp(), // (the elves' gift wrapping: a part-time shift)
   items: ITEMS, outfit: (id) => { outfitAction(id); action = STALE; }, owns: (id) => inventory.has(id), wearing: (id) => isWorn(ITEMS[id], myLook), // (the souvenir shop)
-  fishShow, showCatch, rod: () => rodSkins.equipped, // (ice fishing, as at the Han River)
+  fishShow, showCatch, showFishBook: (...a) => fishBookUi.show(...a), rod: () => rodSkins.equipped, // (ice fishing, as at the Han River)
   titleFresh: () => weeklyTitles.fresh(), rpc: (fn) => (cloud.client ? cloud.client.rpc(fn) : Promise.resolve({ error: { message: 'offline' } })), // (the Arctic Circle title, supabase/213)
 })), { tick: () => {}, action: () => null, acts: () => [], hideLabels: () => {}, fishing: false, exit: () => false });
 // Mini basketball on Olympic Park's Peace Plaza. (game/basketball.js)

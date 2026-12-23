@@ -6,6 +6,7 @@ import { t, getLanguage, localName } from '../core/i18n.js';
 import { ROD_SKINS, rodSkin } from '../core/rod-skins.js';
 import { FISH, AVAILABLE_FISH, rollCatch, tapsFor, escapeChance, biteWait, BITE_WINDOW, REEL_SECONDS, BAG_MAX, isRare, drainFor, feelOf, fightsBack, MYSTERY_CHANCE, MYSTERY_LINES, parkLegend, TIER_NAMES, AUTO_SECONDS, rollAutoCatch, AUTO_FISH, TRASH_CHANCE, LUCKY_BOOST, DOUBLE_BOOST, DOUBLE_EVERY, DOUBLE_MINUTES, chanceAt, baitedChance } from '../core/fishing.js';
 import { el, pct, text, pctOf, fishName, holdText, biteLine, fishStampIcon, fishBook, stampPop } from './fishing-ui.js';
+import { rovaniemiPages } from '../game/arctic-book.js';
 import './panels.css'; // (its styles: they load with it, not with the start screen)
 
 export class FishingUI {
@@ -129,7 +130,7 @@ export class FishingUI {
     back.onclick = () => this.renderIdle();
     const actions = el('div', 'order-actions');
     actions.append(back);
-    this.root.append(fishBook(this.dex, this.fresh), actions);
+    this.root.append(fishBook(this.dex, this.fresh, rovaniemiPages()), actions);
     this.fresh = null;
   }
 
@@ -483,11 +484,12 @@ export class FishBookUI {
   }
   get open() { return !this.root.hidden; }
   close() { this.root.hidden = true; }
-  show() {
+  // appendix: open it at Rovaniemi's page; fresh: the fish just caught.
+  show(appendix = false, fresh = null) {
     this.root.hidden = false;
     const x = el('button', 'sheet-x', '✕');
     x.setAttribute('aria-label', t('order.close'));
     x.onclick = () => this.close();
-    this.root.replaceChildren(x, fishBook(this.dex)); // (the book has its own title)
+    this.root.replaceChildren(x, fishBook(this.dex, fresh, rovaniemiPages(), appendix)); // (the book has its own title)
   }
 }

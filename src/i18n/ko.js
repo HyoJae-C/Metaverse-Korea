@@ -2134,6 +2134,5 @@ export const KO = {
   "santa.again3": "호호! 루돌프랑 산책은 했니?",
   "santa.again4": "착한 일 많이 하면 내년에도 올게!",
   "santa.inShop": "방금 어느 가게에 들어갔대요.",
-  "arctic.book": "로바니에미 도감",
   "passport.title": "여권",
 };

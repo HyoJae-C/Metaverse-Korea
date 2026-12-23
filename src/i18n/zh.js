@@ -2134,6 +2134,5 @@ export const ZH = {
   "santa.again3": "呵呵！带鲁道夫散过步了吗？",
   "santa.again4": "乖乖的，明年我还会来！",
   "santa.inShop": "他刚走进了一家店。",
-  "arctic.book": "罗瓦涅米图鉴",
   "passport.title": "护照",
 };
