@@ -64,7 +64,7 @@ await wait(800);
 await shot('5-overview');
 
 // Fishing at a hole.
-const h = await page.evaluate(() => { const a = 0.2; return { x: Math.cos(a) * 9 + 1, z: -2 + Math.sin(a) * 9 }; });
+const h = await page.evaluate(() => { const o = __mk.arctic._test.layout().holes[0]; return { x: o.x + 1, z: o.z }; });
 await page.evaluate(({ x, z }) => __mk.place(x, z), h);
 await wait(500);
 assert(/Ice fishing/i.test(await label() || ''), `at a hole: ${await label()}`);
@@ -105,7 +105,7 @@ assert((await page.evaluate(() => __mk.coins())) - c0 === v0, `the bucket sold f
 await page.evaluate(() => document.querySelector('.arc-panel .x')?.click());
 
 // The Igloo Café and back.
-await page.evaluate(() => __mk.place(26 - 4.6 - 2.6, 6));
+await page.evaluate(() => { const d = __mk.arctic._test.layout().iglooDoor; __mk.place(d.x, d.z); });
 await wait(500);
 assert(/Igloo/i.test(await label() || ''), `at the igloo: ${await label()}`);
 await page.evaluate(() => { __mk.cam({ yaw: -Math.PI / 2 + 0.5, pitch: 0.3, dist: 12 }); });
@@ -118,22 +118,21 @@ await page.evaluate(() => __mk.cam({ yaw: 0, pitch: 0.35, dist: 9 }));
 await wait(500);
 await shot('9-igloo-cafe');
 
-// Santa's house (the cabin north of the lake).
-console.log('room now', await room());
+// Santa's office (north of the square).
 { await page.evaluate(() => __mk.place(0, 4.6)); await wait(400); await page.evaluate(() => __mk.act()); await wait(1500); }
 assert((await room()) === 'arctic-north-pole', 'back out on the ice');
-await page.evaluate(() => __mk.place(-1, -27.5));
+await page.evaluate(() => { const c = __mk.arctic._test.layout().cabin; __mk.place((c.x0 + c.x1) / 2 - 1, (c.z0 + c.z1) / 2 + 1.5); });
 await wait(500);
 await page.evaluate(() => __mk.cam({ yaw: 0, pitch: 0.45, dist: 6 }));
 await wait(600);
 await shot('10-santa-house');
-await page.evaluate(() => __mk.place(0, -20));
+await page.evaluate(() => __mk.place(0, -14));
 await page.evaluate(() => __mk.cam({ yaw: 0.2, pitch: 0.25, dist: 12 }));
 await wait(600);
 await shot('11-santa-house-outside');
 
 // The elves' gift wrapping: a part-time shift (this browser's keeper: no server here).
-await page.evaluate(() => __mk.place(17, -17.7));
+await page.evaluate(() => { const w = __mk.arctic._test.layout().wrapSpot; __mk.place(w.x, w.z); });
 await wait(500);
 assert(/Gift wrapping/i.test(await label() || ''), `at the elves' table: ${await label()}`);
 await page.evaluate(() => { __mk.act(); __mk.cam({ yaw: 0, pitch: 0.3, dist: 9 }); });

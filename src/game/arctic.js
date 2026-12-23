@@ -14,7 +14,10 @@
 //   Back: by the plane's stairs; the flight back is in the ticket, and the
 //     bucket comes home with you. The map says you are not in Seoul.
 // Downloaded at the MODU AIR desk or the first time the Lapland Book is opened.
+import * as THREE from 'three';
 import { L, fmt } from '../ui/pocha-ui.js';
+import { planeGeometry } from './gimpo-site.js';
+import { auroraTexture } from '../core/arctic-site.js';
 import { getLanguage } from '../core/i18n.js';
 import { localName } from '../core/i18n.js';
 import { say } from '../core/npcs.js';
@@ -144,6 +147,7 @@ export const IGLOO_STORE = {
 const STYLE = `
 .arc-fly { position: fixed; inset: 0; z-index: 4000; cursor: pointer; background: #0a1330; }
 .arc-fly canvas { width: 100%; height: 100%; display: block; }
+.arc-fly::after { content: ''; position: absolute; inset: 0; background: #000; opacity: var(--dip, 0); pointer-events: none; }
 .arc-fly .arc-cap { position: absolute; left: 0; right: 0; top: max(24px, env(safe-area-inset-top)); text-align: center; color: #fff; font-weight: 900; font-size: clamp(18px, 4.4vmin, 30px); text-shadow: 0 2px 6px rgba(0,0,0,.6); }
 .arc-fly .arc-skip { position: absolute; right: 16px; bottom: max(16px, env(safe-area-inset-bottom)); color: #fff; opacity: .75; font-weight: 800; font-size: 14px; }
 .arc-fly.out { opacity: 0; transition: opacity .45s; }
@@ -258,13 +262,13 @@ export function createArctic(game) {
   }
 
   // ---- the flight ----
-  // A 2D cut: the plane climbs out over the clouds, the sky darkens, the
-  // aurora comes up (or the other way back to Gimpo's dusk). mid() runs at
-  // once (the room builds under the cover); done() after the last frame.
-  // The flight (2D, ~7 s, tap to skip): take off outside, then a seat by the
-  // window (clouds, then Siberia and Lapland under snow, the aurora coming up), then land
-  // outside. Out: Gimpo's runway and city lights → the North Pole's snow;
-  // back: the other way round.
+  // In 3D (Yozi 12-23 "비행기 날아가는 거 3D 안 되나"), ~8 s, tap to skip, its own
+  // small renderer, thrown away after: take-off from Gimpo's runway at dusk
+  // (the city's lights), above the clouds with the camera going round the
+  // plane while the night and the aurora come up, the landing on
+  // Rovaniemi's snowy runway between the spruce (the village's lights). Back:
+  // the other way round. mid() runs at once (the room builds under the
+  // cover); done() after the last frame.
   function fly(back, mid, done) {
     if (S.flying) return;
     S.flying = true;
@@ -272,166 +276,128 @@ export function createArctic(game) {
     const cv = el('canvas');
     wrap.append(cv, el('div', 'arc-cap', L(back ? ARCTIC_TEXT.flyBack : ARCTIC_TEXT.flyOut)), el('div', 'arc-skip', L(ARCTIC_TEXT.skip)));
     document.body.append(wrap);
-    const DUR = 7000, t0 = performance.now();
-    const g = cv.getContext('2d');
-    const R = Math.random;
-    const clouds = Array.from({ length: 16 }, (_, i) => ({ x: R(), y: R(), r: 0.05 + R() * 0.08, s: 0.5 + (i % 3) * 0.3 }));
-    const starsXY = Array.from({ length: 110 }, () => [R(), R() * 0.6]);
-    const city = Array.from({ length: 160 }, () => [R(), R(), ['#ffd27a', '#ffefc2', '#ff9f5a', '#bfe2ff'][(R() * 4) | 0]]);
-    const floes = Array.from({ length: 26 }, () => [R(), R(), 0.3 + R()]);
-    const bergs = Array.from({ length: 7 }, () => [R(), 0.5 + R() * 0.8]);
+    let renderer;
+    try { renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true }); } catch { renderer = null; }
+    const DUR = renderer ? 8000 : 600, t0 = performance.now();
+    const R = Math.random, disposers = [];
+    const track = (o) => { o.traverse?.((m) => { if (m.geometry) disposers.push(m.geometry); if (m.material) disposers.push(m.material); }); return o; };
+    const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(50, 1, 1, 6000);
+    const hemi = new THREE.HemisphereLight(0xdfe8ff, 0x404858, 1.6), sun = new THREE.DirectionalLight(0xffe2c0, 1.2);
+    sun.position.set(-300, 400, 200);
+    scene.add(hemi, sun);
+    scene.fog = new THREE.Fog(0x000000, 900, 4000);
+    // The plane: Gimpo's MODU AIR plane (game/gimpo-site.js), nose to +z.
+    const pg = planeGeometry({ len: 22.3, span: 17.9, h: 5.9 });
+    const plane = new THREE.Group();
+    for (const [g, c] of [[pg.white, '#f7f8fa'], [pg.color, '#2f8fe0'], [pg.dark, '#273038']]) plane.add(new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: c })));
+    const navR = new THREE.Mesh(new THREE.SphereGeometry(0.35, 8, 6), new THREE.MeshBasicMaterial({ color: '#ff4a4a' })), navG = navR.clone();
+    navG.material = new THREE.MeshBasicMaterial({ color: '#4aff7a' });
+    navR.position.set(-8.9, 1.5, -2.6); navG.position.set(8.9, 1.5, -2.6);
+    plane.add(navR, navG);
+    scene.add(track(plane));
+    const lights = (pts, color, size) => { // a cloud of glowing points
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+      return new THREE.Points(g, new THREE.PointsMaterial({ color, size, sizeAttenuation: false, fog: false }));
+    };
+    // A runway: the strip, its centre marks and its edge lights.
+    const runway = (arctic) => {
+      const g = new THREE.Group();
+      const ground = new THREE.Mesh(new THREE.PlaneGeometry(5000, 5000).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: arctic ? '#dfe8f2' : '#3a4250' }));
+      const strip = new THREE.Mesh(new THREE.PlaneGeometry(45, 2400).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: arctic ? '#a8b6c6' : '#22262e' }));
+      strip.position.y = 0.05;
+      g.add(ground, strip);
+      const marks = [], edge = [];
+      for (let z = -1150; z <= 1150; z += 40) { marks.push(z); edge.push(-23, 0.6, z, 23, 0.6, z); }
+      const mk = new THREE.InstancedMesh(new THREE.PlaneGeometry(1.2, 18).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#f2f4f6' }), marks.length), m4 = new THREE.Matrix4();
+      marks.forEach((z, i) => mk.setMatrixAt(i, m4.makeTranslation(0, 0.08, z)));
+      g.add(mk, lights(edge, arctic ? '#6ab8ff' : '#ffd27a', 3));
+      const far = [];
+      if (arctic) { // spruce all round, the village's warm lights off to one side
+        const n = 700, cone = new THREE.ConeGeometry(4, 14, 6); cone.translate(0, 7, 0);
+        const im = new THREE.InstancedMesh(cone, new THREE.MeshLambertMaterial({ color: '#1d3a2e' }), n);
+        let k = 0;
+        while (k < n) { const x = (R() - 0.5) * 2400, z = (R() - 0.5) * 3000; if (Math.abs(x) < 70) continue; const s = 0.7 + R() * 0.8; im.setMatrixAt(k++, m4.makeScale(s, s, s).setPosition(x, 0, z)); }
+        g.add(im);
+        for (let i = 0; i < 160; i++) far.push(-160 - R() * 160, 1 + R() * 4, 300 + R() * 300);
+        g.add(lights(far, '#ffcf80', 3));
+      } else { // the city: thousands of warm and white lights
+        for (let i = 0; i < 4000; i++) { const x = (R() - 0.5) * 4000, z = (R() - 0.5) * 4000; if (Math.abs(x) < 120 && Math.abs(z) < 1300) continue; far.push(x, 1, z); }
+        g.add(lights(far, '#ffd9a0', 2));
+      }
+      return track(g);
+    };
+    const start = runway(back), end = runway(!back);
+    scene.add(start, end);
+    // Above the clouds: a field of soft puffs, the stars, the aurora.
+    const sky = new THREE.Group();
+    const puff = new THREE.SphereGeometry(1, 16, 10), pm = new THREE.MeshLambertMaterial({ color: '#ffffff', emissive: '#4a5468' });
+    const clouds = new THREE.InstancedMesh(puff, pm, 520), m4 = new THREE.Matrix4();
+    for (let c = 0; c < 104; c++) { // a cloud: five round puffs together, flat underneath
+      const cx = (R() - 0.5) * 1800, cz = (R() - 0.15) * 3400, s0 = 24 + R() * 30;
+      for (let j = 0; j < 5; j++) { const s = s0 * (0.6 + R() * 0.5); clouds.setMatrixAt(c * 5 + j, m4.makeScale(s * 1.3, s * 0.55, s).setPosition(cx + (j - 2) * s0 * 0.7, -30 + R() * 8, cz + (R() - 0.5) * s0)); }
+    }
+    sky.add(clouds);
+    const starPts = [];
+    for (let i = 0; i < 800; i++) { const a = R() * Math.PI * 2, e = 0.05 + R() * 1.4, r = 3000; starPts.push(Math.cos(a) * Math.cos(e) * r, Math.sin(e) * r, Math.sin(a) * Math.cos(e) * r); }
+    const stars = lights(starPts, '#ffffff', 1.6); stars.material.transparent = true;
+    const auroraMat = new THREE.MeshBasicMaterial({ map: auroraTexture(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
+    const bands = [[-400, 520, 1800, 0.3], [300, 600, 2000, -0.2], [0, 480, 1500, 0.1]].map(([x, y, z, r]) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1600, 420), auroraMat); m.position.set(x, y, z); m.rotation.y = r; return m; });
+    const aurora = new THREE.Group(); aurora.add(...bands);
+    scene.add(track(sky), track(stars), track(aurora));
+    const dusk = new THREE.Color('#f2a27a'), twilight = new THREE.Color('#4a3f78'), night = new THREE.Color('#0a1330'), bg = new THREE.Color();
     let ended = false;
-    const end = () => {
+    const end_ = () => {
       if (ended) return;
       ended = true;
       wrap.classList.add('out');
-      setTimeout(() => { wrap.remove(); S.flying = false; done?.(); }, 450);
+      setTimeout(() => {
+        wrap.remove(); S.flying = false;
+        for (const d of disposers) d.dispose?.();
+        renderer?.dispose(); renderer?.forceContextLoss?.();
+        done?.();
+      }, 450);
     };
-    wrap.addEventListener('pointerdown', end);
+    wrap.addEventListener('pointerdown', end_);
     try { mid?.(); } catch (e) { console.warn('arctic', e); }
-    const mix = (a, b, k) => Math.round(a + (b - a) * k);
-    const sky = (x, y, w, h, night) => {
-      const s = g.createLinearGradient(0, y, 0, y + h);
-      s.addColorStop(0, `rgb(${mix(70, 8, night)},${mix(110, 18, night)},${mix(180, 52, night)})`);
-      s.addColorStop(1, `rgb(${mix(250, 30, night)},${mix(170, 40, night)},${mix(140, 80, night)})`);
-      g.fillStyle = s; g.fillRect(x, y, w, h);
-      g.fillStyle = `rgba(255,255,255,${night})`;
-      for (const [sx, sy] of starsXY) g.fillRect(x + sx * w, y + sy * h, 2, 2);
-    };
-    const aurora = (x, y, w, h, a, now) => { // soft green curtains, a little violet at the top
-      if (a <= 0) return;
-      a = Math.min(1, a);
-      g.save(); g.globalCompositeOperation = 'lighter';
-      for (let b = 0; b < 2; b++) {
-        for (let i = 0; i <= 60; i++) {
-          const px = x + (i / 60) * w, py = y + h * (0.14 + b * 0.12) + Math.sin(i * 0.22 + now * 0.0009 + b * 2) * h * 0.06;
-          const len = h * (0.12 + 0.08 * Math.sin(i * 0.5 + now * 0.002 + b));
-          const gr = g.createLinearGradient(0, py - len, 0, py + len * 0.3);
-          gr.addColorStop(0, 'rgba(150,90,255,0)'); gr.addColorStop(0.35, `rgba(140,110,255,${0.12 * a})`);
-          gr.addColorStop(0.8, `rgba(80,255,170,${0.32 * a})`); gr.addColorStop(1, 'rgba(80,255,170,0)');
-          g.fillStyle = gr; g.fillRect(px, py - len, w / 60 + 1, len * 1.3);
-        }
-      }
-      g.restore();
-    };
-    const cloudLayer = (x, y, w, h, k, night, alpha) => {
-      if (alpha <= 0) return;
-      g.fillStyle = `rgba(${255 - night * 120},${255 - night * 110},${255 - night * 70},${0.9 * alpha})`;
-      for (const c of clouds) {
-        const cx = x + (((c.x - k * c.s * 1.6) % 1 + 1) % 1) * w * 1.3 - w * 0.15;
-        g.beginPath(); g.ellipse(cx, y + (0.5 + c.y * 0.5) * h, c.r * w * 1.4, c.r * h * 0.8, 0, 0, Math.PI * 2); g.fill();
-      }
-    };
-    // The ground under a horizon at hy: Gimpo (a runway, the city's lights) or Rovaniemi (snow, spruce, the village's lights).
-    const ground = (W, H, hy, arctic, night, slide) => {
-      const gg = g.createLinearGradient(0, hy, 0, H);
-      if (arctic) { gg.addColorStop(0, '#9fb6d2'); gg.addColorStop(1, '#e8f0f8'); } else { gg.addColorStop(0, '#2a3346'); gg.addColorStop(1, '#3c4656'); }
-      g.fillStyle = gg; g.fillRect(0, hy, W, H - hy);
-      const gh = H - hy;
-      if (arctic) {
-        g.fillStyle = '#1d3328'; // the spruce forest round the village
-        for (let i = 0; i < 40; i++) { const x = ((i / 40 + bergs[i % 7][0] * 0.03 - slide * 0.3) % 1 + 1) % 1 * W, th = 14 + bergs[i % 7][1] * 16; g.beginPath(); g.moveTo(x - th * 0.3, hy + 2); g.lineTo(x, hy - th); g.lineTo(x + th * 0.3, hy + 2); g.fill(); }
-        const vx = W * (0.62 - slide * 0.5); // the village: an igloo, Santa's house with a lit window, a tree of lights
-        g.fillStyle = '#f4f8fc'; g.beginPath(); g.ellipse(vx, hy + gh * 0.18, gh * 0.09, gh * 0.07, 0, Math.PI, 0); g.fill();
-        g.fillStyle = '#7a4e32'; g.fillRect(vx + gh * 0.16, hy + gh * 0.08, gh * 0.16, gh * 0.1);
-        g.fillStyle = '#f6f9fc'; g.beginPath(); g.moveTo(vx + gh * 0.14, hy + gh * 0.08); g.lineTo(vx + gh * 0.24, hy + gh * 0.01); g.lineTo(vx + gh * 0.34, hy + gh * 0.08); g.fill();
-        g.fillStyle = '#ffd27a'; g.fillRect(vx + gh * 0.2, hy + gh * 0.11, gh * 0.03, gh * 0.03);
-        g.fillStyle = '#1f6b3a'; g.beginPath(); g.moveTo(vx - gh * 0.2, hy + gh * 0.17); g.lineTo(vx - gh * 0.15, hy + gh * 0.02); g.lineTo(vx - gh * 0.1, hy + gh * 0.17); g.fill();
-        for (let i = 0; i < 6; i++) { g.fillStyle = ['#ff5a5a', '#ffe066', '#7ad7ff'][i % 3]; g.fillRect(vx - gh * 0.18 + (i % 3) * gh * 0.025, hy + gh * (0.07 + Math.floor(i / 3) * 0.05), 3, 3); }
-      } else {
-        for (const [x, y, c] of city) { g.fillStyle = c; g.globalAlpha = 0.5 + night * 0.5; g.fillRect(((x - slide * 0.4) % 1 + 1) % 1 * W, hy + y * y * gh * 0.4, 2.5, 2); }
-        g.globalAlpha = 1;
-      }
-      // The runway, in perspective, with its edge lights.
-      const rx = W * (0.5 - slide * 0.2);
-      g.fillStyle = arctic ? '#b9c7d6' : '#1c222c';
-      g.beginPath(); g.moveTo(rx - W * 0.03, hy + gh * 0.25); g.lineTo(rx + W * 0.03, hy + gh * 0.25); g.lineTo(rx + W * 0.4, H); g.lineTo(rx - W * 0.4, H); g.fill();
-      for (let i = 0; i < 9; i++) {
-        const f = i / 8, y = hy + gh * (0.25 + 0.75 * f * f), half = W * (0.03 + 0.37 * f * f);
-        g.fillStyle = arctic ? '#5aa8ff' : '#ffd27a';
-        g.fillRect(rx - half - 2, y, 4, 3); g.fillRect(rx + half - 2, y, 4, 3);
-        g.fillStyle = '#f2f4f6'; g.fillRect(rx - 1 - f * 3, y, 2 + f * 6, 2 + f * 6);
-      }
-    };
-    const planeAt = (px, py, s, tilt) => {
-      g.save(); g.translate(px, py); g.rotate(tilt);
-      g.fillStyle = '#f7f8fa'; g.beginPath(); g.ellipse(0, 0, s, s * 0.16, 0, 0, Math.PI * 2); g.fill();
-      g.fillStyle = '#2f8fe0';
-      g.beginPath(); g.moveTo(-s * 0.85, -s * 0.05); g.lineTo(-s * 1.05, -s * 0.5); g.lineTo(-s * 0.7, -s * 0.5); g.lineTo(-s * 0.45, -s * 0.05); g.fill(); // the fin
-      g.beginPath(); g.moveTo(-s * 0.1, 0); g.lineTo(-s * 0.45, s * 0.42); g.lineTo(-s * 0.25, s * 0.42); g.lineTo(s * 0.25, 0); g.fill(); // the wing
-      g.fillStyle = '#273038'; for (let i = 0; i < 9; i++) g.fillRect(-s * 0.55 + i * s * 0.13, -s * 0.06, s * 0.06, s * 0.05);
-      g.fillStyle = '#ffeb8a'; g.fillRect(s * 0.92, -s * 0.03, s * 0.06, s * 0.05); // the nose light
-      g.fillStyle = '#1f3c5a'; g.font = `italic 900 ${Math.round(s * 0.13)}px system-ui, sans-serif`; g.textAlign = 'center'; g.fillText('MODU AIR', s * 0.15, s * 0.11);
-      g.restore();
-    };
-    // Outside: taking off (q 0→1, climbing away from the ground) or landing (coming down onto it).
-    const outside = (W, H, q, landing, arctic, night, now) => {
-      sky(0, 0, W, H, night);
-      aurora(0, 0, W, H, arctic ? night - 0.3 : 0, now);
-      const up = landing ? 1 - q : q; // 0 on the ground, 1 high
-      const hy = H * (0.58 + up * 0.5);
-      if (hy < H) ground(W, H, hy, arctic, night, q);
-      cloudLayer(0, -H * 0.2, W, H * 0.9, q, night, Math.min(1, up * 1.5) * 0.8);
-      const s = Math.min(W, H) * 0.13;
-      const px = W * (landing ? 0.1 + q * 0.55 : 0.3 + q * 0.6), py = landing ? H * (0.2 + q * 0.52) : H * (0.72 - q * 0.5);
-      planeAt(px, py, s, landing ? (q > 0.85 ? 0 : 0.12) : (q < 0.08 ? 0 : -0.2));
-    };
-    // In the cabin: two windows; p 0 → 1 from Gimpo's clouds to the Arctic's sea ice and aurora.
-    const view = (x, y, w, h, p, night, now, k) => {
-      sky(x, y, w, h, night);
-      aurora(x, y, w, h * 0.9, (p - 0.35) * 1.6, now);
-      const hy = y + h * 0.58;
-      if (p > 0.3) { // Siberia and Lapland under snow: dark spruce, a frozen river winding through
-        const gd = g.createLinearGradient(0, hy, 0, y + h);
-        gd.addColorStop(0, `rgb(${mix(200, 90, night)},${mix(214, 110, night)},${mix(230, 150, night)})`); gd.addColorStop(1, `rgb(${mix(238, 150, night)},${mix(244, 170, night)},${mix(250, 205, night)})`);
-        g.fillStyle = gd; g.fillRect(x, hy, w, y + h - hy);
-        g.strokeStyle = `rgba(${mix(170, 110, night)},${mix(205, 150, night)},${mix(235, 200, night)},0.9)`; g.lineWidth = h * 0.03;
-        g.beginPath();
-        for (let i = 0; i <= 20; i++) { const f = i / 20, py = hy + f * f * (y + h - hy); const px = x + w * (0.5 + Math.sin(f * 5 + k * 9) * 0.25 * (0.3 + f)); i ? g.lineTo(px, py) : g.moveTo(px, py); }
-        g.stroke();
-        g.fillStyle = `rgb(${mix(40, 18, night)},${mix(70, 40, night)},${mix(58, 45, night)})`;
-        for (const [fx, fy, fs] of floes) {
-          const fx2 = x + (((fx - k * 2.2 * (0.4 + fy)) % 1 + 1) % 1) * w * 1.2 - w * 0.1, fy2 = hy + fy * fy * (y + h - hy), th = fs * h * (0.02 + fy * 0.07);
-          for (let j = 0; j < 3; j++) { const tx = fx2 + j * th * 0.7; g.beginPath(); g.moveTo(tx - th * 0.3, fy2); g.lineTo(tx, fy2 - th); g.lineTo(tx + th * 0.3, fy2); g.fill(); }
-        }
-      }
-      cloudLayer(x, y + h * 0.25, w, h * 0.9, k * 1.8, night, Math.max(0, Math.min(1, (0.55 - p) * 2.2)));
-    };
-    const cabin = (W, H, p, night, now, k) => {
-      const wall = g.createLinearGradient(0, 0, 0, H);
-      wall.addColorStop(0, '#cfc9bf'); wall.addColorStop(0.5, '#e8e3da'); wall.addColorStop(1, '#bdb6ab');
-      g.fillStyle = wall; g.fillRect(0, 0, W, H);
-      const ww = Math.min(W * 0.3, H * 0.42), wh = ww * 1.35, wy = H * 0.42 - wh / 2;
-      for (const cx of W < H ? [W * 0.5] : [W * 0.3, W * 0.7]) {
-        const wx = cx - ww / 2;
-        g.save(); g.beginPath(); g.roundRect(wx, wy, ww, wh, ww * 0.42); g.clip();
-        view(wx, wy, ww, wh, p, night, now, k);
-        g.fillStyle = 'rgba(255,255,255,0.06)'; g.fillRect(wx, wy, ww * 0.25, wh); // glare
-        g.restore();
-        g.lineWidth = ww * 0.08; g.strokeStyle = '#f4f1ea'; g.beginPath(); g.roundRect(wx, wy, ww, wh, ww * 0.42); g.stroke();
-        g.lineWidth = 2; g.strokeStyle = '#a49c8f'; g.beginPath(); g.roundRect(wx - ww * 0.06, wy - ww * 0.06, ww * 1.12, wh + ww * 0.12, ww * 0.46); g.stroke();
-        g.fillStyle = '#d8d2c8'; g.fillRect(wx + ww * 0.1, wy - ww * 0.12, ww * 0.8, ww * 0.07); // the blind, pulled up
-      }
-      for (const sx of [0.12, 0.5, 0.88]) { // seat backs, a MODU AIR headrest cover each
-        const x = W * sx, sw = Math.min(W * 0.3, H * 0.5);
-        g.fillStyle = '#2f5f9e'; g.beginPath(); g.roundRect(x - sw / 2, H * 0.78, sw, H * 0.4, sw * 0.18); g.fill();
-        g.fillStyle = '#f7f8fa'; g.beginPath(); g.roundRect(x - sw * 0.3, H * 0.81, sw * 0.6, H * 0.07, 8); g.fill();
-        g.fillStyle = '#2f8fe0'; g.font = `900 ${Math.round(H * 0.03)}px system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('MODU AIR', x, H * 0.845);
-      }
-      g.textBaseline = 'alphabetic';
-    };
+    const ease = (x) => x * x * (3 - 2 * x);
     const draw = (now) => {
       if (ended) return;
-      const k = Math.min(1, (now - t0) / DUR), W = (cv.width = cv.clientWidth), H = (cv.height = cv.clientHeight);
-      const go = back ? 1 - k : k; // how far north we are: 0 Gimpo, 1 the North Pole
-      const night = 0.25 + go * 0.75;
-      const A = 0.27, B = 0.73;
-      if (k < A) outside(W, H, k / A, false, back, night, now);
-      else if (k < B) cabin(W, H, back ? 1 - (k - A) / (B - A) : (k - A) / (B - A), night, now, k);
-      else outside(W, H, (k - B) / (1 - B), true, !back, night, now);
+      const k = Math.min(1, (now - t0) / DUR);
+      if (!renderer) { if (k >= 1) end_(); else requestAnimationFrame(draw); return; }
+      const W = cv.clientWidth, H = cv.clientHeight;
+      renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1));
+      renderer.setSize(W, H, false);
+      camera.aspect = W / H; camera.updateProjectionMatrix();
+      const go = back ? 1 - k : k; // 0 Gimpo, 1 Rovaniemi
+      const n = Math.min(1, Math.max(0, 0.1 + go * 1.3));
+      if (n < 0.5) bg.copy(dusk).lerp(twilight, n * 2); else bg.copy(twilight).lerp(night, n * 2 - 1);
+      scene.background = bg; scene.fog.color.copy(bg);
+      hemi.intensity = 1.6 - n * 0.9; sun.intensity = 1.2 * (1 - n);
+      stars.material.opacity = n; auroraMat.opacity = Math.min(0.6, Math.max(0, n - 0.3) * 1.5);
+      const A = 0.28, B = 0.72;
+      start.visible = k < A; end.visible = k >= B; sky.visible = k >= A && k < B;
+      if (k < A) { // take-off: roll, lift off, climb away
+        const q = k / A, z = -300 + ease(q) * 700, y = q < 0.45 ? 0 : Math.pow((q - 0.45) / 0.55, 2) * 120;
+        plane.position.set(0, y, z); plane.rotation.set(-(q < 0.45 ? 0 : 0.22), 0, 0);
+        aurora.position.set(0, -300, z - 800);
+        camera.position.set(20, y + 6, z - 34); camera.lookAt(0, y + 3, z + 6);
+      } else if (k < B) { // above the clouds: the camera goes round
+        const q = (k - A) / (B - A), z = q * 1200;
+        plane.position.set(0, 60 + Math.sin(q * 6) * 2, z); plane.rotation.set(0, 0, Math.sin(q * 4) * 0.08);
+        aurora.position.set(0, 0, 0);
+        const a = -0.9 + q * 2.6, r = 46;
+        camera.position.set(Math.sin(a) * r, 64 + Math.sin(q * 3) * 6, z + Math.cos(a) * r - 6); camera.lookAt(0, 61, z + 4);
+      } else { // landing: come down onto the runway, touch down
+        const q = (k - B) / (1 - B), z = -700 + ease(Math.min(1, q * 1.1)) * 760, y = Math.max(0, 110 * Math.pow(1 - Math.min(1, q * 1.25), 1.6));
+        plane.position.set(0, y, z); plane.rotation.set(y > 0.5 ? 0.06 : 0, 0, 0);
+        camera.position.set(-24, y * 0.7 + 5, z + 44); camera.lookAt(0, y + 2, z);
+        aurora.position.set(0, 60, z - 2700);
+      }
+      navR.visible = navG.visible = Math.floor(now / 500) % 2 === 0;
+      renderer.render(scene, camera);
       const edge = Math.min(Math.abs(k - A), Math.abs(k - B)); // a quick dip to black between the scenes
-      if (edge < 0.04) { g.fillStyle = `rgba(0,0,0,${1 - edge / 0.04})`; g.fillRect(0, 0, W, H); }
-      if (k >= 1) { end(); return; }
+      wrap.style.setProperty('--dip', edge < 0.03 ? String(1 - edge / 0.03) : '0');
+      if (k >= 1) { end_(); return; }
       requestAnimationFrame(draw);
     };
     requestAnimationFrame(draw);
@@ -760,6 +726,6 @@ export function createArctic(game) {
     // Out of the North Pole (a taxi, the map): the people's labels go.
     hideLabels() { for (const o of S.npcs || []) { o.n.tag.style.display = 'none'; if (o.n.bubble) o.n.bubble.style.display = 'none'; } stopFishing(true); closePanel(); },
     // For tests: skip the waiting.
-    _test: { kind: (id) => ARCTIC_KINDS.find((k) => k.id === id), buyTicket, board, flyBack, pull, startFishing, state: S, hasTicket, landed, startWrap, wrapOne, finishWrap },
+    _test: { layout: () => game.interior?.arctic, kind: (id) => ARCTIC_KINDS.find((k) => k.id === id), buyTicket, board, flyBack, pull, startFishing, state: S, hasTicket, landed, startWrap, wrapOne, finishWrap },
   };
 }
