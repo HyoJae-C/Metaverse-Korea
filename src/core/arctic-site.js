@@ -18,7 +18,7 @@ import { canvasTex } from './three-kit.js';
 import { COUNTER_H } from './counter-face.js';
 import { buildTree } from './xmas-decor.js';
 import { planeGeometry } from '../game/gimpo-site.js';
-import { postHouse, giftHouse, xmasHouse, officeHouse } from './arctic-houses.js';
+import { postHouse, giftHouse, xmasHouse, clinicHouse, officeHouse } from './arctic-houses.js';
 import { buildAirport } from './arctic-airport.js';
 import { reindeerGeo, sleighGeo, snowmanGeo, walkingLegs } from './arctic-figures.js';
 import { snowGround, lanternPillar, lightString, snowfall } from './arctic-glow.js';
@@ -217,6 +217,7 @@ export const ARCTIC_LAYOUT = {
   cabin: { x: 0, z: -24, w: 12, d: 9, h: 3.6 },
   post: { x: -19, z: -23, w: 10, d: 7, h: 4 },
   shops: [{ x: 16, z: -24, w: 7, d: 6, h: 3.4 }, { x: 27, z: -24, w: 7, d: 6, h: 3.4 }],
+  clinic: { x: 38, z: -23.6, w: 8, d: 6.5, h: 3.4 }, // the elves' hospital (the giant elk: game/arctic-elk.js)
   track: { x: 28, z: 25, rx: 8, rz: 4.5 },
   plane: { x: -14, z: 46.6 },
   exit: { x: -7.6, z: 43.2 }, // the foot of its stairs, on the village's side
@@ -440,6 +441,7 @@ export function buildArctic(store, ROOM = ROOM_ARCTIC) {
     [postHouse, L.post, 'SANTA CLAUS MAIN POST OFFICE', '산타 중앙우체국 · 세계 어린이들의 편지가 모이는 곳', '#8a1c22'],
     [giftHouse, L.shops[0], 'SOUVENIRS', '기념품 · 엘프 모자 · 털모자 · 목도리', '#1f6b3a'],
     [xmasHouse, L.shops[1], 'CHRISTMAS HOUSE', '크리스마스 하우스 · 장식 · 선물', '#7a1f2a'],
+    [clinicHouse, L.clinic, 'ELF HOSPITAL', '엘프 병원 · 엘크 조심', '#24784e'],
   ]) {
     const made = build(b, H, lamps);
     signOn(scene, made.sign, name, sub, bg);
@@ -531,7 +533,7 @@ export function buildArctic(store, ROOM = ROOM_ARCTIC) {
   scene.add(snowGround({ w, d, pools, ways: [
     [[L.airport.x, airport.z0], [4.6, 30], [4, 21], [0, 14], hub], [[4.6, 33], [-14, 29], [F.x + 4, F.z + 1.5]],
     [hub, [-5, 1], [-3.5, -9], door0], [[-3.5, -9], [Pl.x + 3.4, Pl.z + 6.5], [Pl.x, Pl.z + 5]], [[-5, 1], [-17, 1.5], [-26, 4.6]], [[-17, 1.5], [-20, 14], [F.x + 4.5, F.z]],
-    [hub, [5, 1], [6, -10], door0], [[6, -10], [S0.x, S0.z + 5]], [[6, -10], [20, -16], [S1.x, S1.z + 5]], [[5, 1], [16, -1], [Wp.x, Wp.z + 2.2]],
+    [hub, [5, 1], [6, -10], door0], [[6, -10], [S0.x, S0.z + 5]], [[6, -10], [20, -16], [S1.x, S1.z + 5], [L.clinic.x, L.clinic.z + 5]], [[5, 1], [16, -1], [Wp.x, Wp.z + 2.2]],
     [[0, 14], [8, 18.5], [17, 20.5]], [[-17, 1.5], [-16.5, -10], [S.x + 3, S.z + 2], [S.x, S.z + 1.8]], [[5, 1], [15, 5], [iglooDoor.x, iglooDoor.z]],
   ] }));
   const snowing = snowfall(w, d);
@@ -590,10 +592,10 @@ export function buildArctic(store, ROOM = ROOM_ARCTIC) {
     camBlocked: (x, z) => Math.abs(x) > w / 2 - 2 || z > d / 2 - 3 || z < -36 || Math.hypot(x - I.x, z - I.z) < I.r + 0.4
       || (Math.abs(x - L.plane.x) < PLANE.len / 2 + 0.6 && Math.abs(z - L.plane.z) < 2)
       || airport.walls(x, z)
-      || [L.post, C, ...L.shops, ...[-1, 1].map((s) => ({ x: C.x + s * 8.2, z: C.z - 0.9, w: 4.4, d: 6 }))].some((H) => Math.abs(x - H.x) < H.w / 2 + 0.8 && Math.abs(z - H.z) < H.d / 2 + 0.8),
+      || [L.post, C, ...L.shops, L.clinic, ...[-1, 1].map((s) => ({ x: C.x + s * 8.2, z: C.z - 0.9, w: 4.4, d: 6 }))].some((H) => Math.abs(x - H.x) < H.w / 2 + 0.8 && Math.abs(z - H.z) < H.d / 2 + 0.8),
     arctic: {
       holes: L.holes, lake: L.lake, fire: L.fire, iglooDoor, stallSpot, grandpa, wrapSpot, wrapElf,
-      officeDoor: doorOf(C), giftDoor: doorOf(L.shops[0]), postDoor: doorOf(L.post), // (in front of each: where you come back out)
+      officeDoor: doorOf(C), giftDoor: doorOf(L.shops[0]), postDoor: doorOf(L.post), clinicDoor: doorOf(L.clinic), // (in front of each: where you come back out)
       airport: { ...airport, roof: portRoof },
       deer, track: L.track, circleZ: L.circleZ, post: L.post, square: L.square, shops: L.shops,
     },

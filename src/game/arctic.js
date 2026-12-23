@@ -26,6 +26,7 @@ import { ARCTIC_LAYOUT } from '../core/arctic-site.js';
 import { showBubble } from '../core/players.js';
 import { laplandFishIcon } from '../core/lapland-fish-art.js';
 import { IceFishingUI, iceFish } from './arctic-fishing.js';
+import { createElk, ELK_TEXT, NURSE_LINES, DOCTOR_LINES } from './arctic-elk.js';
 import { villageMap, MAP_TITLE } from './arctic-map.js';
 import {
   TICKET, ARCTIC_KINDS, LAPLAND_FISH, ArcticBook, ArcticBucket, sellPrice, ARCTIC_BAIT, SANTA_END, arcticOpen,
@@ -186,6 +187,7 @@ const roomStore = (door, size, name) => ({ id: 'arctic-' + size, category: 'play
 export const VILLAGE_ROOMS = {
   office: roomStore('office', 'santaoffice', N("Santa's office", '산타 사무실', 'サンタのオフィス', '圣诞老人办公室')),
   gift: roomStore('gift', 'souvenir', ARCTIC_TEXT.souvenirs),
+  clinic: roomStore('clinic', 'elfclinic', ELK_TEXT.hospital), // (whoever the giant elk runs down: game/arctic-elk.js)
   post: roomStore('post', 'santapost', N("Santa's main post office", '산타 중앙우체국', 'サンタ中央郵便局', '圣诞老人中央邮局')),
 };
 export const IGLOO_STORE = {
@@ -545,6 +547,7 @@ export function createArctic(game) {
     const room = game.interior;
     if (S.flying) return true;
     if (room?.airCabin) { flight.exit(); return true; }
+    if (elk.held()) return true;
     if (room?.store?.arcticDoor) { game.backToPark(); return true; }
     if (!room?.arctic) return false;
     askBack();
@@ -734,6 +737,9 @@ export function createArctic(game) {
     const A = room.arctic, V = room.villageRoom;
     if (V) {
       S.npcs = V.kind === 'office' ? [Date.now() >= SANTA_END ? add('🎅 ' + L(ARCTIC_TEXT.santa), SANTA_LOOK, V.santa, SANTA_LINES) : elf(V.host, ELF_LINES)]
+        : V.kind === 'clinic' ? [
+          add('🧝 ' + L(ELK_TEXT.nurse), { ...ELF_LOOK, shirt: 'cream', pants: 'cream', hair: 'chestnut' }, V.host, NURSE_LINES),
+          add('🧝 ' + L(ELK_TEXT.doctor), { ...ELF_LOOK, shirt: 'cream', pants: 'cream', hair: 'espresso' }, V.doctor, DOCTOR_LINES)]
         : V.kind === 'gift' ? [elf(V.host, GIFT_LINES, { shirt: 'coral', hair: 'chestnut' })]
           : [elf(V.host, POST_LINES, { shirt: 'navy' }), elf(V.sorter, SORT_LINES, { hair: 'espresso' }), elf(V.helper, SORT_LINES, { shirt: 'coral', hair: 'chestnut' })];
       return;
@@ -923,6 +929,17 @@ export function createArctic(game) {
     panel('💌', e, row(btn(L(ARCTIC_TEXT.nextLetter), readLetter)));
   }
 
+  // The wild giant elk. It minds only people walking about the village (Yozi 12-24:
+  // not while fishing or on a shift; a few seconds after, it may).
+  const elk = createElk(game, {
+    toast, toClinic: () => { closePanel(); game.enterInner(VILLAGE_ROOMS.clinic); },
+    busy: () => {
+      const P = game.interior?.arctic?.airport, p = game.me.root.position, a = document.activeElement;
+      return !!(game.seated || ice.open || S.wrap || S.panel || S.flying || S.finDue || /^(INPUT|TEXTAREA)$/.test(a?.tagName || '')
+        || (P && p.x > P.x0 && p.x < P.x1 && p.z > P.z0 && p.z < P.z1));
+    },
+  });
+
   // ---- the buttons ----
   // Behind a village door: Santa's office, the souvenir shop, the post office.
   function roomList(p, V) {
@@ -933,7 +950,7 @@ export function createArctic(game) {
       if (near(V.book, 1.5)) out.push({ key: 'arctic-list', label: '📖 ' + L(ARCTIC_TEXT.bookOpen), run: () => panel('📖', el('p', null, fmt(L(ARCTIC_TEXT.bookSays), { name: game.myName?.() || 'Guest' }))) });
     } else if (V.kind === 'gift') {
       if (near(V.counter, 2.4) || near(V.table, 1.6)) out.push({ key: 'arctic-souvenir', label: '🎁 ' + L(ARCTIC_TEXT.souvenirs), run: showSouvenirs });
-    } else {
+    } else if (V.kind === 'post') {
       if (near(V.desk, 1.8) || V.boxes.some((q) => near(q, 1.1))) out.push({ key: 'arctic-post', label: '📮 ' + L(ARCTIC_TEXT.postTitle), run: showPostcard });
       if (Math.abs(p.z - V.letters.z) < 2.3 && Math.abs(p.x - V.letters.x) < 1.2) out.push({ key: 'arctic-letters', label: '💌 ' + L(ARCTIC_TEXT.letters), run: readLetter });
     }
@@ -966,7 +983,7 @@ export function createArctic(game) {
     if (Math.hypot(p.x - A.wrapSpot.x, p.z - A.wrapSpot.z) < 2.2) out.push({ key: 'arctic-wrap', label: `🎁 ${L(ARCTIC_TEXT.wrap)}`, run: showWrapIntro });
     if (Math.hypot(p.x - A.stallSpot.x, p.z - A.stallSpot.z) < 2) out.push({ key: 'arctic-stall', label: '🐟 ' + L(ARCTIC_TEXT.stall), run: showStall });
     if (Math.hypot(p.x - A.iglooDoor.x, p.z - A.iglooDoor.z) < 2) out.push({ key: 'arctic-cafe', label: '☕ ' + L(ARCTIC_TEXT.cafe), run: () => { stopFishing(); game.enterInner(IGLOO_STORE); } });
-    for (const [k, icon] of [['office', '🎅'], ['gift', '🎁'], ['post', '📮']]) if (atDoor(p, A[k + 'Door'])) out.push({ key: 'arctic-in-' + k, label: `${icon} ${L(ARCTIC_TEXT[k])}`, run: () => { stopFishing(); game.enterInner(VILLAGE_ROOMS[k]); } });
+    for (const [k, icon] of [['office', '🎅'], ['gift', '🎁'], ['post', '📮'], ['clinic', '🏥']]) if (atDoor(p, A[k + 'Door'])) out.push({ key: 'arctic-in-' + k, label: `${icon} ${L(k === 'clinic' ? ELK_TEXT.hospital : ARCTIC_TEXT[k])}`, run: () => { stopFishing(); game.enterInner(VILLAGE_ROOMS[k]); } });
     const o = nearNpc(p);
     if (o) out.push(talkAct(o));
     const T = A.track, sx = T.x - T.rx - 1.5, sz = T.z - T.rz - 1;
@@ -980,6 +997,7 @@ export function createArctic(game) {
 
   return {
     get fishing() { return ice.open ? ice.state : null; }, // (the angler's pose: main.js)
+    get fallen() { return elk.fallen; }, // (run down by the elk: the tumble, main.js)
     fishById: iceFish, showMap,
     ARCTIC_STORE, IGLOO_STORE, VILLAGE_ROOMS,
     action: (p) => list(p)[0] || null,
@@ -996,14 +1014,16 @@ export function createArctic(game) {
         S.shown = true;
         people(room.scene, room);
         for (const o of S.npcs) { o.n.ch.animate(dt, 0); game.placeLabels(o.n, camera, w, h); }
+        elk.room(room, room.villageRoom.kind === 'clinic' ? S.npcs : null);
         return;
       }
-      if (!room?.arctic) { stopFishing(); if (S.npcs && S.shown) { S.shown = false; for (const o of S.npcs) { o.n.tag.style.display = 'none'; if (o.n.bubble) o.n.bubble.style.display = 'none'; } } return; }
+      if (!room?.arctic) { elk.leave(); stopFishing(); if (S.npcs && S.shown) { S.shown = false; for (const o of S.npcs) { o.n.tag.style.display = 'none'; if (o.n.bubble) o.n.bubble.style.display = 'none'; } } return; }
       S.shown = true;
       people(room.scene, room);
       tickFishing(p);
       tickRide(dt, p, room.arctic);
       tickCircle(p, room.arctic);
+      elk.tick(dt, p, room);
       const P = room.arctic.airport;
       P.tickDoors(dt, !S.finDue);
       if (S.finDue && !S.flying && (S.doorSaid || 0) < performance.now() && P.doors.some((q) => Math.hypot(p.x - q.x, p.z - q.z) < 1.3)) { S.doorSaid = performance.now() + 7000; toast(L(border.stamped('fin') ? ARCTIC_TEXT.finSecond : ARCTIC_TEXT.finFirst), 5000); }
@@ -1021,8 +1041,8 @@ export function createArctic(game) {
       S.resting = rest;
     },
     // Out of the North Pole (a taxi, the map): the people's labels go.
-    hideLabels() { for (const o of S.npcs || []) { o.n.tag.style.display = 'none'; if (o.n.bubble) o.n.bubble.style.display = 'none'; } border.hideLabels(); flight.leave(); stopFishing(); closePanel(); },
+    hideLabels() { for (const o of S.npcs || []) { o.n.tag.style.display = 'none'; if (o.n.bubble) o.n.bubble.style.display = 'none'; } border.hideLabels(); elk.leave(); flight.leave(); stopFishing(); closePanel(); },
     // For tests: skip the waiting.
-    _test: { game, layout: () => game.interior?.arctic, room: () => game.interior?.villageRoom, get seated() { return game.seated; }, kind: (id) => ARCTIC_KINDS.find((k) => k.id === id), buyTicket, board, flyBack, ice, startFishing, boardSleigh, riders, seatOf, state: S, border, flight, hasTicket, startWrap, wrapOne, finishWrap },
+    _test: { elk: elk._S, game, layout: () => game.interior?.arctic, room: () => game.interior?.villageRoom, get seated() { return game.seated; }, kind: (id) => ARCTIC_KINDS.find((k) => k.id === id), buyTicket, board, flyBack, ice, startFishing, boardSleigh, riders, seatOf, state: S, border, flight, hasTicket, startWrap, wrapOne, finishWrap },
   };
 }

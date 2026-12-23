@@ -13,6 +13,7 @@ const PLACES = [
   ['📮', N('Main post office', '중앙우체국', '中央郵便局', '中央邮局'), V.post],
   ['🎁', N('Souvenirs', '기념품 가게', 'おみやげ屋', '纪念品店'), V.shops[0]],
   ['🎄', N('Christmas House', '크리스마스 하우스', 'クリスマスハウス', '圣诞屋'), V.shops[1], -62],
+  ['🏥', N('Elf Hospital', '엘프 병원', 'エルフ病院', '精灵医院'), V.clinic],
   ['🎣', N('Ice fishing', '얼음낚시', '氷上釣り', '冰钓'), V.lake],
   ['🔥', N('Campfire', '모닥불', 'たき火', '篝火'), V.fire],
   ['☕', N('Igloo Café', '이글루 카페', 'イグルーカフェ', '冰屋咖啡馆'), V.igloo],
@@ -46,17 +47,19 @@ function base() {
   g.strokeStyle = '#2f74c0'; g.lineWidth = 4; g.setLineDash([16, 10]); g.beginPath(); g.moveTo(0, Y(V.circleZ)); g.lineTo(c.width, Y(V.circleZ)); g.stroke(); g.setLineDash([]);
   g.fillStyle = '#2f74c0'; g.font = '800 17px system-ui, sans-serif'; g.textAlign = 'left'; g.fillText('66°33′07″N ' + L(N('Arctic Circle', '북극권', '北極圏', '北极圈')), 60, Y(V.circleZ) - 9);
   const house = (H, f, roof) => { g.fillStyle = f; g.fillRect(X(H.x - H.w / 2), Y(H.z - H.d / 2), H.w * S, H.d * S); g.fillStyle = roof; g.fillRect(X(H.x - H.w / 2) - 4, Y(H.z - H.d / 2) - 4, H.w * S + 8, H.d * S * 0.55); g.strokeStyle = '#6b4327'; g.lineWidth = 3; g.strokeRect(X(H.x - H.w / 2), Y(H.z - H.d / 2), H.w * S, H.d * S); };
-  house(V.cabin, '#c08a55', '#ffffff'); house(V.post, '#b8402f', '#ffffff'); for (const H of V.shops) house(H, '#c08a55', '#ffffff'); house(V.airport, '#c08a55', '#ffffff');
+  house(V.cabin, '#c08a55', '#ffffff'); house(V.post, '#b8402f', '#ffffff'); for (const H of V.shops) house(H, '#c08a55', '#ffffff'); house(V.clinic, '#8fcdb0', '#ffffff'); house(V.airport, '#c08a55', '#ffffff');
   disc(V.igloo, V.igloo.r, '#ffffff', '#a9c4de');
   g.fillStyle = '#ffffff'; g.strokeStyle = '#2f8fe0'; g.lineWidth = 3; // the plane, nose to the west
   g.beginPath(); g.ellipse(X(V.plane.x), Y(V.plane.z), 10.5 * S, 1.5 * S, 0, 0, 7); g.fill(); g.stroke();
   for (const s of [-1, 1]) { g.beginPath(); g.moveTo(X(V.plane.x - 2), Y(V.plane.z + s * 1.2)); g.lineTo(X(V.plane.x + 2.5), Y(V.plane.z + s * 5)); g.lineTo(X(V.plane.x + 4), Y(V.plane.z + s * 5)); g.lineTo(X(V.plane.x + 2), Y(V.plane.z + s * 1.2)); g.fill(); g.stroke(); }
   // Names: a picture and a word on a white tag.
   for (const [e, name, o, up = 0] of PLACES) { // up: its name above, clear of the next one
-    const x = X(o.x), y = Y(o.z), text = L(name);
+    const y = Y(o.z), text = L(name);
+    let x = X(o.x);
     g.textAlign = 'center'; g.font = '36px serif'; g.fillText(e, x, y + 8);
     g.font = '800 25px system-ui, sans-serif';
     const w = g.measureText(text).width + 16;
+    x = Math.min(Math.max(x, w / 2 + 4), c.width - w / 2 - 4); // (a long name near the edge)
     g.fillStyle = 'rgba(255,255,255,.93)'; g.beginPath(); g.roundRect?.(x - w / 2, y + 14 + up, w, 33, 9); g.fill();
     g.fillStyle = '#12304f'; g.fillText(text, x, y + 39 + up);
   }
