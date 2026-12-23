@@ -73,18 +73,21 @@ await page.evaluate(() => __mk.act());
 // The cabin (two friends in it: tests/e2e/arctic-cabin.mjs), then straight there.
 await page.waitForFunction(() => __mk.room().id === 'arctic-cabin-out' && __mk.arctic._test.seated, null, { timeout: 30000 });
 await shot('3-cabin');
-await page.click('.fly-hud button:has-text("Arrive now")');
+await page.evaluate(() => __mk.arctic._test.flight.land());
 await wait(1500);
 await shot('3-flight');
 await page.waitForFunction(() => __mk.room().id === 'arctic-north-pole', null, { timeout: 30000 });
 await wait(4000);
+// Not out of the airport before the stamp: the front door's barrier is shut.
+const shut = () => page.evaluate(() => __mk.arctic._test.layout().airport.doors.every((d) => !d.open));
+assert(await shut(), "the airport's doors wait for the Finnish stamp");
 // Rovaniemi's airport: the Finnish stamp at the border desk.
 await page.evaluate(() => { const d = __mk.arctic._test.layout().airport.desk; __mk.place(d.x, d.z); });
 await wait(600);
 assert(/Finnish stamp/i.test(await label() || ''), `at the border desk: ${await label()}`);
 await page.evaluate(() => __mk.act());
 await wait(1500);
-assert(await page.locator('.arb-stamp.fin').count() === 1, 'the Finnish stamp is in the passport');
+assert(await page.locator('.arb-stamp.fin').count() === 1 && !(await shut()), 'the Finnish stamp is in the passport, the doors open');
 await page.evaluate(() => { document.querySelector('.arb-pass h3 button').click(); document.getElementById('passport-btn').click(); });
 await wait(300);
 assert(await page.locator('.arb-stamp').count() === 2, 'the same passport opens from Notes');
@@ -109,27 +112,25 @@ assert(/Ice fishing/i.test(await label() || ''), `at a hole: ${await label()}`);
 await page.evaluate(() => __mk.act());
 await wait(300);
 assert(await page.evaluate(() => __mk.arctic.fishing), 'fishing');
-await page.evaluate(() => { __mk.arctic._test.state.fishing.t = 0; });
-await wait(300);
-assert(/Pull/i.test(await label() || ''), `a bite: ${await label()}`);
-const need = await page.evaluate(() => { __mk.act(); return __mk.arctic._test.state.fishing.need; });
-for (let i = 1; i < need; i++) await page.evaluate(() => __mk.act());
-await wait(300);
-assert(!(await page.evaluate(() => __mk.arctic.fishing)) && (await page.isVisible('.arc-panel')), 'landed: the card shows');
-await page.evaluate(() => __mk.arctic._test.landed(__mk.arctic._test.kind('fi-char')));
-await wait(300);
-const txt = await page.textContent('.arc-panel');
-assert(/Lapland bucket/.test(txt) && /fish tank at home/.test(txt), 'the card says: into the Lapland bucket, sells only here, or a home tank');
+// The Han River's own panel: cast, hook, two reel buttons.
+await page.click('.fish-panel:not([hidden]) .order-actions .primary');
+await wait(1800);
+await shot('6-line-in');
+await page.evaluate(() => { const u = __mk.arctic._test.ice; clearTimeout(u.timer); u.bite(u.root.querySelector('.fish-water'), u.root.querySelector('.fish-hook')); u.fish = { ...__mk.arctic.fishById('fi-char'), sure: true }; });
+await page.evaluate(() => document.querySelector('.fish-panel:not([hidden]) .fish-hook').click());
+assert(await page.locator('.fish-panel:not([hidden]) .fish-reel').count() === 2, 'two reel buttons, as at the Han River');
+await page.evaluate(() => { for (let i = 0; i < 24; i++) document.querySelector('.fish-panel:not([hidden]) .fish-reel')?.onpointerdown(new Event('x', { cancelable: true })); });
+await wait(600);
+assert(/1 \/ 5/.test(await page.textContent('.fish-pop')), 'landed: the stamp goes in the Rovaniemi Book');
+await page.evaluate(() => document.querySelector('.fish-pop')?.click());
 assert(await page.evaluate(() => __mk.arctic.book.has('fi-char')), 'the Arctic char is in the book');
 assert(await page.evaluate(() => __mk.arctic.bucket.items.includes('fi-char')), 'and in the bucket');
-await page.evaluate(() => __mk.cam({ yaw: 2.6, pitch: 0.3, dist: 7 }));
-await wait(300);
-await shot('6-catch');
+await page.evaluate(() => __mk.arctic._test.ice.close());
 assert(!(await page.evaluate(() => JSON.stringify(__mk.bagItems?.() || '').includes('fi-'))), 'nothing from Lapland in the fish bag');
 
 // The stall: sell the bucket at 1.25x.
 await page.evaluate(() => document.querySelector('.arc-panel .x')?.click());
-await page.evaluate(() => __mk.place(14, 23.4));
+await page.evaluate(() => { const q = __mk.arctic._test.layout().stallSpot; __mk.place(q.x, q.z); });
 await wait(500);
 assert(/fish shop/i.test(await label() || ''), `at the stall: ${await label()}`);
 await page.evaluate(() => __mk.act());
@@ -159,11 +160,21 @@ await shot('9-igloo-cafe');
 // Santa's office (north of the square).
 { await page.evaluate(() => __mk.place(0, 4.6)); await wait(400); await page.evaluate(() => __mk.act()); await wait(1500); }
 assert((await room()) === 'arctic-north-pole', 'back out on the ice');
-await page.evaluate(() => { const c = __mk.arctic._test.layout().cabin; __mk.place((c.x0 + c.x1) / 2 - 1, (c.z0 + c.z1) / 2 + 1.5); });
-await wait(500);
-await page.evaluate(() => __mk.cam({ yaw: 0, pitch: 0.45, dist: 6 }));
-await wait(600);
-await shot('10-santa-house');
+for (const [k, id, re, act] of [['office', 'arctic-santaoffice', /office/i, 'note|book'], ['post', 'arctic-santapost', /post office/i, 'letter'], ['gift', 'arctic-souvenir', /souvenir/i, 'Souvenir']]) {
+  await page.evaluate((n) => { const q = __mk.arctic._test.layout()[n + 'Door']; __mk.place(q.x, q.z - 1); }, k);
+  await wait(500);
+  assert(re.test(await label() || ''), `at the ${k}'s door: ${await label()}`);
+  await page.evaluate(() => __mk.act());
+  await page.waitForFunction((r) => __mk.room().id === r, id, { timeout: 20000 });
+  await wait(900);
+  const at = await page.evaluate(() => { const V = __mk.arctic._test.room(); return V.note || V.letters || V.counter; });
+  await page.evaluate((q) => __mk.place(q.x + (q.x < -4 && q.z > 0 ? 1 : 0), q.z), at);
+  await wait(400);
+  assert(new RegExp(act, 'i').test((await page.evaluate(() => [__mk.action(), ...(__mk.choices() || [])].join(' ')))), `in the ${k}: something to do`);
+  await page.evaluate(() => __mk.arctic.exit());
+  await page.waitForFunction(() => __mk.room().id === 'arctic-north-pole', null, { timeout: 20000 });
+  await wait(600);
+}
 await page.evaluate(() => __mk.place(0, -14));
 await page.evaluate(() => __mk.cam({ yaw: 0.2, pitch: 0.25, dist: 12 }));
 await wait(600);
@@ -186,10 +197,10 @@ await wait(500);
 const pay = (await page.evaluate(() => __mk.coins())) - cw;
 assert(pay === 6250, `the shift paid ₩${pay} (the day's first shifts: ₩5,000 x 1.25)`);
 
-// The map: not here (Yozi: "지도 누르면 지금은 잠시 서울이 아니에요").
+// The map: the village's own (Yozi 12-23).
 await page.evaluate(() => document.querySelector('#map-btn').click());
 await wait(400);
-assert(/not in Seoul/.test(await page.evaluate(() => document.body.innerText)), 'the map button says: not in Seoul right now');
+assert(await page.locator('.arc-panel.map canvas').count() === 1, "the map button opens Rovaniemi's own map");
 
 // 15만원 worth of things to do: the Arctic Circle certificate, a postcard, the reindeer sleigh.
 await page.evaluate(() => document.querySelector('.arc-panel .x')?.click());
@@ -225,8 +236,13 @@ await shot('15-sleigh');
 await page.evaluate(() => __mk.act()); // stand up
 
 // The souvenir shop: Rovaniemi-only things to wear, for good.
-await page.evaluate(() => { const o = __mk.arctic._test.layout().shops[0]; __mk.place(o.x, o.z + o.d / 2 + 1.6); });
+await page.evaluate(() => { const q = __mk.arctic._test.layout().giftDoor; __mk.place(q.x, q.z - 1); });
 await wait(500);
+await page.evaluate(() => __mk.act());
+await page.waitForFunction(() => __mk.room().id === 'arctic-souvenir', null, { timeout: 20000 });
+await wait(800);
+await page.evaluate(() => { const q = __mk.arctic._test.room().counter; __mk.place(q.x, q.z); });
+await wait(400);
 await pick('Souvenir');
 await page.waitForSelector('.arc-card.buy');
 const cs = await page.evaluate(() => __mk.coins());
@@ -239,16 +255,20 @@ await shot('16-souvenirs');
 await page.evaluate(() => document.querySelector('.arc-panel .x')?.click());
 
 // Home: by the plane's stairs; the bucket comes home with you (for a fish tank, or to sell next time).
-await page.evaluate(() => __mk.arctic._test.landed(__mk.arctic._test.kind('fi-perch')));
-await page.evaluate(() => document.querySelector('.arc-panel .x')?.click());
-await page.evaluate(() => __mk.place(-7.6, 33));
+await page.evaluate(() => { __mk.arctic.bucket.add('fi-perch'); __mk.arctic.exit(); });
+await page.waitForFunction(() => __mk.room().id === 'arctic-north-pole', null, { timeout: 20000 });
+await wait(600);
+await page.evaluate(() => { const q = __mk.arctic._test.layout().airport.stairs; __mk.place(q.x, q.z - 1.4); });
 await wait(500);
 assert(/Fly back/i.test(await label() || ''), `by the plane: ${await label()}`);
 const c1 = await page.evaluate(() => __mk.coins());
 await page.evaluate(() => __mk.act());
-await page.click('.fly-hud button:has-text("Arrive now")', { timeout: 20000 });
+await page.waitForFunction(() => __mk.room().id === 'arctic-cabin-home', null, { timeout: 20000 });
+await wait(1500);
+await page.evaluate(() => __mk.arctic._test.flight.land());
 await page.waitForFunction(() => __mk.room().id === 'modu-air-north', null, { timeout: 20000 });
 assert((await page.evaluate(() => __mk.coins())) === c1 && (await page.evaluate(() => __mk.arctic.bucket.count('fi-perch'))) >= 1, 'nothing sold on the way: the perch is still in the bucket');
+await page.waitForFunction(() => !__mk.arctic._test.hasTicket(), null, { timeout: 15000 }).catch(() => {}); // (spent as you step off, after the landing)
 assert(!(await page.evaluate(() => __mk.arctic._test.hasTicket())), 'the ticket was used: the flight back was in it');
 await page.waitForFunction(() => document.querySelector('.arb-stamp.in.hit'), null, { timeout: 20000 }).catch(() => {});
 await wait(1500);

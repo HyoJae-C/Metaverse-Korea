@@ -750,6 +750,7 @@ await new Promise((resolve) => {
   try { fromGoogle = !!sessionStorage.getItem('mk.oauth'); sessionStorage.removeItem('mk.oauth'); } catch { /* ignore */ }
   if (fromGoogle && isReturning()) startNow();
   $('start-btn').onclick = go;
+  $('start-btn').onmousedown = (e) => e.preventDefault(); // the name keeps its focus: leaving it hides its hint, the button jumps up from under the finger and the press is lost
   // Note: a handler body, not an expression. Returning false from an
   // on-handler cancels the key, which blocked typing in this field.
   $('nickname').onkeydown = (e) => {
@@ -1050,15 +1051,17 @@ const farExtras = [];
 const wallScreens = [];
 const screenView = new THREE.Frustum(), screenViewM = new THREE.Matrix4(); // (which big screens are on camera)
 for (const sc of region.screens || []) {
+  if (sc.until && Date.now() >= Date.parse(sc.until)) continue; // (a screen put up for a while)
   const near = wallNear(map.buildings, sc.at[0], sc.at[1]);
   if (!near || near.d > 6) continue; // its building is gone: no screen in the air
   const { x, z, w, h, y } = screenSpot(near, sc); // inside the wall's ends, under the roof
   const wall = { ...near, x, z };
-  const ws = new WallScreen({ w, h, image: sc.image ? (import.meta.env.BASE_URL || '/') + sc.image : null, city: sc.city, text: sc.text, wave: sc.wave, px: lowSpec || softwareGL ? 512 : 1024 });
+  const ws = new WallScreen({ w, h, image: sc.image ? (import.meta.env.BASE_URL || '/') + sc.image : null, city: sc.city, text: sc.text, wave: sc.wave, roof: sc.roof, px: lowSpec || softwareGL ? 512 : 1024 });
   ws.mount(wall, y, h);
   scene.add(ws.root);
   farExtras.push(ws.root);
   wallScreens.push(ws);
+  ws.ad = sc.ad;
 }
 if (square) {
   const face = (x, z) => Math.atan2(square.x - x, square.z - z);
@@ -2622,7 +2625,7 @@ const dishUpgrade = createDishUpgrade({
 // setHeld below must not draw it (a finished errand + a held drink broke the
 // load: "openParkHere is not a function", then every message from others).
 let questChipReady = false;
-const heldKind = () => (rodOut ? baitedRod(rodKind(rodSkins.equipped), fishBait.fishing.bait?.id) : held?.kind === 'gift' ? giftKind(held) : held?.snack ? 'food:' + held.snack : isStick(held?.kind) ? held.kind + ':' + held.c : held?.kind === 'bait' ? 'bait:' + held.b : cameraHeld(held) || balloonKind(held) || held?.kind || null);
+const heldKind = () => (rodOut ? baitedRod(rodKind(rodSkins.equipped), interior?.arctic ? null : fishBait.fishing.bait?.id) : held?.kind === 'gift' ? giftKind(held) : held?.snack ? 'food:' + held.snack : isStick(held?.kind) ? held.kind + ':' + held.c : held?.kind === 'bait' ? 'bait:' + held.b : cameraHeld(held) || balloonKind(held) || held?.kind || null);
 function setHeld(h) {
   held = h;
   try { if (h) localStorage.setItem(HELD_KEY, JSON.stringify(h)); else localStorage.removeItem(HELD_KEY); } catch { /* storage blocked */ }
@@ -4323,7 +4326,7 @@ const taxi = lazyPanel(() => import('./game/taxi.js').then(({ createTaxi }) => c
 })), { inCab: () => false, skipFrame: () => false, onLeave: () => {} });
 const rideTaxi = (dest) => taxi.rideTaxi(dest);
 $('map-btn').onclick = () => {
-  if (mode === 'store' && (interior?.store?.workshop === 'arctic' || interior?.store?.arcticDoor || interior?.airCabin)) { shop.toast(t('arctic.notSeoul'), 5000); return; } // (Rovaniemi: home is by the plane, game/arctic.js)
+  if (mode === 'store' && (interior?.store?.workshop === 'arctic' || interior?.store?.arcticDoor || interior?.airCabin)) { arctic.showMap(); return; } // (Rovaniemi's own map: game/arctic-map.js)
   const pos = myPlace();
   mapView.show(pos.x, pos.z);
 };
@@ -4827,20 +4830,25 @@ refreshFishBookBtn();
 onLanguageChange(refreshFishBookBtn);
 // The cast, bobber, bite and reel in 3D (core/fishing-rig.js).
 const FISH_PHASES = new Set(['idle', 'cast', 'bite', 'reel', 'land', 'trash', 'escape', 'retrieve', 'off']);
+// The water's height, and in Rovaniemi the hole in the ice you stand at.
+const fishWater = {
+  waterY: () => (interior?.arctic ? 0.04 : hanPark()?.river?.position.y ?? -0.25),
+  spot: (p) => interior?.arctic?.holes.find((h) => Math.hypot(p.x - h.x, p.z - h.z) < 2.2) || null,
+};
 const peerRigs = new Map(); // other anglers' rigs, by player id
 function onPeerFishing(id, msg) {
   const [ph, fid] = msg.split(':');
   const p = others.players.get(id);
   if (!FISH_PHASES.has(ph) || !p || p.hidden) return;
   let rig = peerRigs.get(id);
-  if (!rig) { rig = createFishingRig({ remote: true, waterY: () => hanPark()?.river?.position.y ?? -0.25 }); peerRigs.set(id, rig); }
+  if (!rig) { rig = createFishingRig({ remote: true, ...fishWater }); peerRigs.set(id, rig); }
   const f = fid ? fishById(fid) : null;
   rig.phase(ph, f || (ph === 'land' ? { rarity: 1 } : undefined));
   if (ph === 'cast') p.ch.play('cast');
   else if (ph === 'land' || ph === 'trash') p.ch.play('catch');
 }
 function onPeerTrophy(id, fid) {
-  const f = fishById(fid), p = others.players.get(id);
+  const f = fishById(fid) || (interior?.arctic && arctic.fishById(fid)), p = others.players.get(id);
   if (!f || f.rarity < TROPHY_RARITY || !p || p.hidden || safety.isBlocked(id, others.nameOf(id))) return;
   // Show time (the Ttukseom drone show or the Yeouido fireworks, not the
   // fountain show): your catch shows only on your own screen, so others'
@@ -4856,16 +4864,9 @@ function updatePeerRigs(dt) {
   }
 }
 let legendOn = false, legendTug = 0;
-const fishRig = createFishingRig({ sfx, waterY: () => hanPark()?.river?.position.y ?? -0.25 });
-const fishingUi = lazyPanel(() => fishPanels().then(({ FishingUI }) => new FishingUI({
-  root: $('fish-panel'),
-  bag: fishBag,
-  dex: fishDex,
-  stats: new FishStats(), // mk.fishstats: casts, misses and escapes, for balancing
-  pity: new FishPity(), // mk.fishpity: bites toward each park's first legend
-  bait: fishBait.fishing, // the bait on the hook: one a bite (game/fish-bait.js)
-  contest: () => fishContest.acts(me.root.position), // a fishing contest with a friend nearby (game/fish-contest.js)
-  noAuto: () => fishContest.noAuto,
+const fishRig = createFishingRig({ sfx, ...fishWater });
+// The rod, the motion and the noise of fishing, here and at Rovaniemi's holes (game/arctic-fishing.js).
+const fishShow = {
   onRod: (on) => { rodOut = on; me.setHeld(heldKind()); lastSent = null; },
   onPhase: (ph, data) => {
     fishRig.phase(ph, data);
@@ -4877,37 +4878,51 @@ const fishingUi = lazyPanel(() => fishPanels().then(({ FishingUI }) => new Fishi
     // Huge bites (★4 or a legend): a long rumble on the bite and a tug while
     // you reel; only a landed legend gets the fanfare.
     const legend = data?.rarity === 5, huge = data && !data.trash && !data.mystery && data.rarity >= 4;
-    if (ph === 'bite' && huge) { legendOn = true; buzz([250, 80, 250, 80, 500]); shake([$('scene'), $('fish-panel')]); }
+    if (ph === 'bite' && huge) { legendOn = true; buzz([250, 80, 250, 80, 500]); shake([$('scene'), document.querySelector('.fish-panel:not([hidden])')]); }
     if (ph === 'reel' && legendOn) { clearInterval(legendTug); legendTug = setInterval(() => { buzz(40); shake([$('scene')], false); }, 900); }
     if (ph !== 'reel' && ph !== 'tap' && ph !== 'progress' && ph !== 'bite') { clearInterval(legendTug); legendOn = false; }
-    if (ph === 'land' && legend) { buzz([120, 60, 120, 60, 120, 60, 700]); shake([$('scene'), $('fish-panel')]); }
+    if (ph === 'land' && legend) { buzz([120, 60, 120, 60, 120, 60, 700]); shake([$('scene'), document.querySelector('.fish-panel:not([hidden])')]); }
   },
+  onEscape: () => showBubble(myLabel, $('labels'), '💨'),
+  // The stamp slamming down on a first catch: a deep double thud.
+  onStamp: () => { sfx.tock(1, 260); setTimeout(() => sfx.tock(0.7, 180), 70); buzz(40); },
+};
+// A catch over my head: the fish and its stars; ★3–★5 a trophy, for everyone
+// nearby. I always see my own; during show time others don't (onPeerTrophy, Yozi).
+function showCatch(f) {
+  sfx.pop?.();
+  showBubbleEl(myLabel, $('labels'), catchBubble(f), showMs(f));
+  if (f.rarity < 3) return;
+  me.play('cheer'); // a rare one!
+  if (f.rarity < TROPHY_RARITY) return;
+  showBubbleEl(myLabel, $('labels'), trophy(f, nickname), showMs(f), 'trophy tier-' + f.rarity);
+  net.sendEmote('bigfish:' + f.id);
+  sfx.reveal(true);
+}
+const fishingUi = lazyPanel(() => fishPanels().then(({ FishingUI }) => new FishingUI({
+  root: $('fish-panel'),
+  bag: fishBag,
+  dex: fishDex,
+  stats: new FishStats(), // mk.fishstats: casts, misses and escapes, for balancing
+  pity: new FishPity(), // mk.fishpity: bites toward each park's first legend
+  bait: fishBait.fishing, // the bait on the hook: one a bite (game/fish-bait.js)
+  contest: () => fishContest.acts(me.root.position), // a fishing contest with a friend nearby (game/fish-contest.js)
+  noAuto: () => fishContest.noAuto,
+  ...fishShow,
   onCatch: (f) => {
     playCounts.fish();
-    sfx.pop?.();
     refreshFishBookBtn();
-    showBubbleEl(myLabel, $('labels'), catchBubble(f), showMs(f));
+    showCatch(f);
     const cm = fishingUi.state === 'auto' ? null : fishContest.caught(f); // (a contest counts fish caught by hand)
     if (cm != null) shop.toast(t('fc.caught', { fish: getLanguage() === 'ko' ? f.ko : localName(f.name, getLanguage()), cm }));
-    if (f.rarity >= 3) me.play('cheer'); // a rare one!
-    // ★3–★5: a trophy over my head, for everyone nearby. I always see my
-    // own; during show time others don't (onPeerTrophy, Yozi).
-    if (f.rarity >= TROPHY_RARITY) {
-      showBubbleEl(myLabel, $('labels'), trophy(f, nickname), showMs(f), 'trophy tier-' + f.rarity);
-      net.sendEmote('bigfish:' + f.id);
-      sfx.reveal(true);
-    }
     missionEvent('fish', f.id);
     missionEvent('catch', f.id, { park: (hanPark() || interior)?.store?.id || null, star: f.rarity, night: isNightNow(), wet: WET.has(weather.kind) }); // (Seoul Outing: "ten at Ttukseom", "a two-star one", "at night")
     weeklyTitles.landed(f.rarity, fishingUi.state === 'auto'); // 취미는 낚시 · 낚시꾼 (game/weekly-titles.js)
   },
-  onEscape: () => showBubble(myLabel, $('labels'), '💨'),
   park: () => (hanPark() || interior)?.store?.id || null, // which ★3+ kinds bite here (PARK_FISH in core/fishing.js)
   rod: () => rodSkins.equipped,
   lucky: () => { const p = me.root.position; return hanPark()?.fishing?.find((f) => f.boost && Math.hypot(p.x - f.x, p.z - f.z) < 1.8)?.boost || false; }, // (the spot's boost: LUCKY_BOOST, DOUBLE_BOOST)
   onClose: () => { if (fishCam && (mode === 'store' || hanPark()?.street)) Object.assign(cam, fishCam); fishCam = null; },
-  // The stamp slamming down on a first catch: a deep double thud.
-  onStamp: () => { sfx.tock(1, 260); setTimeout(() => sfx.tock(0.7, 180), 70); buzz(40); },
 })), { state: 'idle' });
 // A three-minute fishing contest with a friend in the same Han River park (game/fish-contest.js).
 const fishContest = createFishContest({
@@ -4971,7 +4986,6 @@ function refreshFarmLogBtn() { $('farmlog-btn').querySelector('span').textConten
 $('farmlog-btn').onclick = () => { $('notes-panel').hidden = true; farmLogUi.show(); };
 const escapeBook = lazyPanel(() => import('./game/escape-book.js').then(({ createEscapeBook }) => createEscapeBook({ cloud, after: $('farmlog-panel') }))); // the escape rooms' page (hidden until they are open to me)
 $('escbook-btn').onclick = () => { $('notes-panel').hidden = true; escapeBook.show(); };
-$('arcticbook-btn').onclick = () => { $('notes-panel').hidden = true; arctic.showBook(); }; // the North Pole's book (game/arctic.js)
 $('passport-btn').onclick = () => { $('notes-panel').hidden = true; arctic.showPassport(); };
 refreshFarmLogBtn();
 onLanguageChange(refreshFarmLogBtn);
@@ -5384,10 +5398,11 @@ const arctic = lazyPanel(() => import('./game/arctic.js').then(({ createArctic }
   enterInner: (store) => { if (mode !== 'store') return; const front = interior.front; standUp(); if (clerk) { clerk.tag.style.display = 'none'; clerk.bubble?.remove(); clerk.bubble = null; } enterStore({ ...front, store, parkFront: front }); hauntFade(); },
   // The same, but out of the room behind me (the cabin → Rovaniemi: the way back leads to the gate, not onto the plane).
   swapInner: (store) => { const front = interior?.front; if (mode !== 'store' || !front?.parkFront) return; standUp(); enterStore({ ...front.parkFront, store, parkFront: front.parkFront }); hauntFade(); },
-  myId, camera: cam, peopleHere: () => [...others.players].filter(([, q]) => q.ch.root.parent === activeScene && q.ch.root.visible).map(([id, q]) => ({ id, x: q.ch.root.position.x, z: q.ch.root.position.z })), serve: (name) => { if (held) return false; holdNew({ kind: 'coffee', sips: COFFEE_SIPS, name }); return true; }, // (the cabin: who is aboard, a drink in the hand)
+  myId, camera: cam, peopleHere: () => [...others.players].filter(([, q]) => q.ch.root.parent === activeScene && q.ch.root.visible).map(([id, q]) => ({ id, x: q.ch.root.position.x, z: q.ch.root.position.z, root: q.ch.root })), serve: (name) => { if (held) return false; holdNew({ kind: 'coffee', sips: COFFEE_SIPS, name }); return true; }, // (the cabin: who is aboard, a drink in the hand)
   bagIcons: () => bag.items.map((e) => describeEntry(e).emoji), look: () => myLook, renderer, // (security's X-ray and the passport: game/arctic-border.js)
   backToPark: () => backToPark(), career, myName: () => nickname, get seated() { return seated; }, sitDown: (s) => sitDown(s), standUp: () => standUp(), // (the elves' gift wrapping: a part-time shift)
   items: ITEMS, outfit: (id) => { outfitAction(id); action = STALE; }, owns: (id) => inventory.has(id), wearing: (id) => isWorn(ITEMS[id], myLook), // (the souvenir shop)
+  fishShow, showCatch, showFishBook: (...a) => fishBookUi.show(...a), rod: () => rodSkins.equipped, // (ice fishing, as at the Han River)
   titleFresh: () => weeklyTitles.fresh(), rpc: (fn) => (cloud.client ? cloud.client.rpc(fn) : Promise.resolve({ error: { message: 'offline' } })), // (the Arctic Circle title, supabase/213)
 })), { tick: () => {}, action: () => null, acts: () => [], hideLabels: () => {}, fishing: false, exit: () => false });
 // Mini basketball on Olympic Park's Peace Plaza. (game/basketball.js)
@@ -5703,7 +5718,8 @@ function currentActivity() {
   if (seated?.bumper != null) return 'bumper'; // in a bumper car: sat back, hands on the wheel
   if (dancing || busking.performing) return 'dance'; // (busking: playing on the stage)
   if (gymUi.open) return gymUi.pose; // (the gym, a yoga mat, a reformer)
-  if (fishingUi.open) return fishingUi.state === 'reel' ? 'reel' : 'fish'; // reeling in: the reel clip
+  const fishing = fishingUi.open ? fishingUi.state : arctic.fishing;
+  if (fishing) return fishing === 'reel' ? 'reel' : 'fish'; // reeling in: the reel clip
   return null;
 }
 // Gym: each finished set makes walking a tiny bit faster.
@@ -7358,6 +7374,7 @@ import('./game/today-people.js').then(({ createTodayPeople }) => createTodayPeop
   refresh: () => { renderDaily(); action = STALE; },
   onDone: () => { renderDaily(); action = STALE; dishUpgrade.mission(); storyLevelAt = 0; askStoryLevel(); }, // 🧂 1 seasoning for each person finished, 3 a day (the server counts, 140_mission_seasoning_each.sql)
 })).then((tp) => { todayPeople = tp; dailyGame.people = tp; npcs.hint = (o) => tp.streetClue(o); tp.quest.onChange(renderDaily); renderDaily(); }, (e) => console.warn('today-people', e));
+if (Date.now() < Date.UTC(2026, 11, 31, 15)) import('./game/arctic-ads.js').then((m) => m.finlandAds(wallScreens.filter((w) => w.ad === 'finland'), billboard, { base: import.meta.env.BASE_URL || '/', lang: getLanguage })).catch(() => {}); // Fly to Finland, until the village closes
 // Find Santa (game/santa-hunt.js), Christmas 2026 until 27 December KST: downloaded only then.
 let santaHunt = null;
 if (Date.now() < Date.UTC(2026, 11, 27, 15) || /[?&]santa=1\b/.test(location.search)) import('./game/santa-hunt.js').then(({ createSantaHunt }) => { santaHunt = createSantaHunt({
@@ -7572,7 +7589,7 @@ function moreActions(p, door) {
   const im = infoMissionAct(p); if (im) out.push(im);
   for (const pet of (interior.pets?.list || []).filter((q) => Math.hypot(p.x - q.root.position.x, p.z - q.root.position.z) < 1.6 + interior.pets.radius)) { if (myPetHere(pet)) petBond().catch(() => {}); out.push(petEntry(pet, p)); if (pet.adopt && !inventory.has(pet.adopt)) out.push(adoptAct(pet)); }
   if (!seated && santaHunt?.act(p)) out.push(santaHunt.act(p)); // Santa, popped into this shop
-  if (!seated && (interior.arctic || interior.airDesk)) out.push(...arctic.acts(p)); // (the North Pole's other buttons)
+  if (!seated && (interior.arctic || interior.airDesk || interior.villageRoom)) out.push(...arctic.acts(p)); // (the North Pole's other buttons)
   if (interior.store?.adopt) out.push(...counterAdopts(p).filter((a) => !out.some((o) => o.key === a.key)));
   const seat = nearestSeat(p);
   if (seat) out.push(sitAct(seat));
@@ -7724,7 +7741,7 @@ function updateAction(p, tSec) {
         : gateFree() // out by mistake: back in free for 5 min (the key ticks so the time does)
           ? { key: 'gate-in-free:' + gateFree(), label: '🎫 ' + t('gate.freeAgain', { t: `${Math.floor(gateFree() / 60)}:${String(gateFree() % 60).padStart(2, '0')}` }), run: () => passGate(g, true) }
           : { key: 'gate-in', label: `🎫 ${L(GATE_TEXT.in)} · 🪙 ${FARE}`, run: () => passGate(g, true) };
-    } else if (!seated && (interior.arctic || interior.airDesk) && arctic.action(p)) {
+    } else if (!seated && (interior.arctic || interior.airDesk || interior.villageRoom) && arctic.action(p)) {
       next = arctic.action(p); // the North Pole special: the ticket, the gate, a fishing hole, the stall, the café, the way home (game/arctic.js)
     } else if (!interior.noExit && interior.front?.parkFront && Math.hypot(p.x - ex.x, p.z - ex.z) < 1.6) {
       next = { key: 'haunt-out', label: '🚪 ' + L(interior.store.back || (interior.store.workshop === 'runway' ? roomKit().RUNWAY_TEXT.toHall : interior.confession ? roomKit().CONFESSION_TEXT.back : HAUNT_TEXT.back)), run: () => backToPark() };

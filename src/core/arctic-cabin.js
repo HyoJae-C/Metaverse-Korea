@@ -85,7 +85,8 @@ export function buildCabin(store, aurora, ROOM = ROOM_CABIN) {
     scene.add(im);
   }
   const seats = CABIN_SEATS.filter((s) => !FILLED.includes(s)).map((s) => ({ x: s.x, z: s.z, y: 0, ry: 0, stand: [s.side * 0.2, s.z + 0.3], cabin: s }));
-  for (let i = 0; i < ROWS; i++) for (const s of [-1, 1]) colliders.push(box4(s * (WINDOW + AISLE) / 2, rowZ(i) - 0.1, 1.85, 0.85));
+  for (let i = 0; i < ROWS; i++) for (const s of [-1, 1]) colliders.push(box4(s * (WINDOW + AISLE) / 2, rowZ(i) - 0.38, 1.85, 0.26)); // (the backs only: walk in between the rows, Yozi 12-23)
+  for (const s of FILLED) colliders.push(box4(s.x, s.z, 0.6, 0.5));
   for (const s of [-1, 1]) colliders.push(box4(s * (w / 2 + 0.2), 0, 0.4, d));
   for (const s of [-1, 1]) colliders.push(box4(0, s * (d / 2 + 0.2), w, 0.6));
 

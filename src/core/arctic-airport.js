@@ -9,11 +9,11 @@ import { frame, logWall as logs, gableWall, gableRoof, porch, pane, rake, WOOD }
 // A: { x, z, w, d, h }, its front to -z. b: the village's Batch; hide: a Batch
 // for what is hidden while you are inside (roof and front). bulbs: string
 // lights to add to. text(name, sub, opt) → a sign's material. Returns where things are.
-export function buildAirport({ A, b, hide, scene, roof, bulbs, block, seats, text, reindeer, Batch }) {
+export function buildAirport({ A, b, hide, scene, roof, bulbs, block, seats, text, reindeer, Batch, stairs }) {
   const logWall = (f, a, c, e, g, h, o) => logs(f, a, c, e, g, h, { y0: 0.17, ...o }); // (down to the snow: you walk in on the flat)
   const { x: X, z: Z, w, d, h } = A, x0 = X - w / 2, x1 = X + w / 2, z0 = Z - d / 2, z1 = Z + d / 2, door = 2;
   const f = frame(b, X, Z), g = frame(hide, X, Z, Math.PI); // g: out of the front door
-  const gateZ = Z + 2.2; // the side door to the plane, in the west wall
+  const gateZ = Z + 0.7; // the side door to the plane, in the west wall
   b.add(new THREE.PlaneGeometry(w - 0.2, d - 0.2).rotateX(-Math.PI / 2), '#b98a5c', X, 0.02, Z);
   for (let i = 1; i < 10; i++) b.box(w - 0.3, 0.004, 0.03, X, 0.024, z0 + i * d / 10, '#9a6f45'); // floorboards
   b.add(new THREE.PlaneGeometry(2.6, d - 1.2).rotateX(-Math.PI / 2), '#a3242c', X, 0.03, Z - 0.3); // the runner to the front door
@@ -51,8 +51,18 @@ export function buildAirport({ A, b, hide, scene, roof, bulbs, block, seats, tex
   // Inside: the banner you see on landing, the way out, the way to the plane.
   put(scene, text('TERVETULOA! WELCOME', '산타의 마을 로바니에미에 온 걸 환영해요', { bg: '#a3242c', w: 1024, h: 200 }), 5.6, 1.1, X, 3.15, z0 + 0.5, 0);
   put(scene, text('✈ GATE · 김포행 GIMPO', null, { bg: '#2f8fe0', w: 768, h: 120 }), 2.5, 0.42, x0 + 0.24, 2.75, gateZ, Math.PI / 2);
-  // The red carpet through the side door to the plane's stairs.
-  b.box(5.4, 0.02, 1.5, x0 - 2.3, 0.04, gateZ, '#a3242c');
+  // The red carpet through the side door to the foot of the plane's stairs.
+  b.box(x0 + 0.5 - stairs.x, 0.02, 1.5, (x0 + 0.5 + stairs.x) / 2, 0.04, gateZ, '#a3242c');
+  // Glass barriers in both doorways, shut until the border elf has stamped your passport
+  // (Yozi 12-23 "도착지도 입국수속해서 나오게"): they slide into the wall, their lamps turn green.
+  const glass = new THREE.MeshLambertMaterial({ color: '#8fd0f5', transparent: true, opacity: 0.62 });
+  const doors = [[X, z0 + 0.1, door, 0], [x0 + 0.1, gateZ, 2.4, Math.PI / 2]].map(([x, z, len, ry]) => {
+    const leaf = new THREE.Mesh(new THREE.BoxGeometry(len, 1.15, 0.08), glass), lamp = new THREE.Mesh(new THREE.BoxGeometry(len, 0.09, 0.12), new THREE.MeshBasicMaterial({ color: '#e2483d' }));
+    leaf.position.set(x, 0.62, z); leaf.rotation.y = ry; lamp.position.y = 0.6; leaf.add(lamp); scene.add(leaf);
+    const D0 = { x, z, len, ry, leaf, lamp, open: true, k: 1 };
+    block(x, z, ry ? 0.3 : len, ry ? len : 0.3, () => D0.open);
+    return D0;
+  });
 
   // The border desk.
   const D = { x: x0 + 3.4, z: z0 + 2.7 };
@@ -85,8 +95,17 @@ export function buildAirport({ A, b, hide, scene, roof, bulbs, block, seats, tex
   block(x1 - 1.8, z0 + 1.7, 1.4, 1.6);
 
   return {
-    x0, x1, z0, z1, gate: { x: x0 + 0.9, z: gateZ }, desk: { x: D.x, z: D.z + 1.3 }, officer: { x: D.x, z: D.z - 0.85, y: 0.3, ry: 0 },
+    x0, x1, z0, z1, doors, stairs, gate: { x: x0 + 0.9, z: gateZ }, desk: { x: D.x, z: D.z + 1.3 }, officer: { x: D.x, z: D.z - 0.85, y: 0.3, ry: 0 },
     walls: (x, z) => x > x0 - 0.4 && x < x1 + 0.4 && z > z0 - 0.4 && z < z1 + 0.4 && !(x > x0 + 0.3 && x < x1 - 0.3 && z < z1 - 0.35),
+    // The barriers slide: open or shut.
+    tickDoors(dt, open) {
+      for (const q of doors) {
+        q.open = open; q.k += ((open ? 1 : 0) - q.k) * Math.min(1, dt * 5);
+        const s = q.k * q.len * 0.97;
+        q.leaf.position.set(q.x + (q.ry ? 0 : s), 0.62, q.z - (q.ry ? s : 0)); // (into the wall beside it)
+        q.lamp.material.color.set(open ? '#3ccf6e' : '#e2483d');
+      }
+    },
     // The cases go round.
     turn(t) { cases.forEach((m, i) => { const a = t * 0.32 + i * 1.256; m.position.set(B.x + Math.cos(a) * B.rx, 0.46, B.z + Math.sin(a) * B.rz); m.rotation.y = -a + Math.PI / 2; }); },
   };
