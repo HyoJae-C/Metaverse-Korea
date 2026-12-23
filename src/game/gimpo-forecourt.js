@@ -211,11 +211,12 @@ export function buildGimpoForecourt({ l, group, collision, scene, randomLook, lo
   sign(9, 1.1, (g, W, H) => { g.fillStyle = '#5a6673'; g.fillRect(0, 0, W, H); g.fillStyle = WHITE; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `900 ${H * 0.56}px ${FONT}`; g.fillText('국내선  Domestic', W / 2, H * 0.53); }, 18, 3.5, 17.25, 0);
 
   // --- Vehicles: taxis at the rank, limousine buses, the car park --------------------------
-  const side = (pts, w) => { const g = new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(([a, b]) => new THREE.Vector2(a, b))), { depth: w - 0.16, bevelEnabled: true, bevelSize: 0.08, bevelThickness: 0.08, bevelSegments: 1 }); g.translate(0, 0, -(w - 0.16) / 2); return g; };
+  // (Phones get plainer shapes: no rounded car edges, six-sided wheels and trees, chunkier hedges. Yozi 12-23 "느린 폰에서 안 무겁게".)
+  const side = (pts, w) => { const g = new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(([a, b]) => new THREE.Vector2(a, b))), { depth: w - 0.16, bevelEnabled: !lowSpec, bevelSize: 0.08, bevelThickness: 0.08, bevelSegments: 1 }); g.translate(0, 0, -(w - 0.16) / 2); return g; };
   // (nose to +x)
   const carBody = mergeGeometries([side([[-2.1, 0.36], [-2.15, 0.82], [-1.5, 0.94], [1.0, 0.94], [1.85, 0.8], [2.12, 0.62], [2.1, 0.36]], 1.78), side([[-1.0, 1.44], [-0.9, 1.5], [0.35, 1.5], [0.45, 1.44]], 1.5)]);
   const carGlass = side([[-1.45, 0.94], [-0.95, 1.42], [0.42, 1.42], [1.0, 0.94]], 1.52);
-  const wheel = (x, z, r = 0.34) => new THREE.CylinderGeometry(r, r, 0.24, 10).rotateX(Math.PI / 2).translate(x, r, z);
+  const wheel = (x, z, r = 0.34) => new THREE.CylinderGeometry(r, r, 0.24, lowSpec ? 6 : 10).rotateX(Math.PI / 2).translate(x, r, z);
   const carWheels = mergeGeometries([-1.3, 1.3].flatMap((x) => [-0.8, 0.8].map((z) => wheel(x, z))));
   const carLights = mergeGeometries([-0.6, 0.6].map((z) => new THREE.BoxGeometry(0.06, 0.13, 0.36).translate(2.17, 0.68, z)));
   const taxis = SOLID.taxis.map(([u0, , u1]) => [(u0 + u1) / 2, 0.04, 27.6, 0]);
@@ -277,9 +278,9 @@ export function buildGimpoForecourt({ l, group, collision, scene, randomLook, lo
     for (let u = u0 + 0.8; u < u1 - 0.5; u += 1.15) for (const s of [v0 + 0.6, v1 - 0.6]) hedge.push([u, 0.7, s, u, 1]);
     box('#9b6b43', 2.6, 0.1, 0.55, (u0 + u1) / 2, 0.52, v1 + 0.45); for (const s of [-1, 1]) box('#4a4f57', 0.1, 0.5, 0.5, (u0 + u1) / 2 + s * 1.1, 0.25, v1 + 0.45); // a bench
   }
-  inst(new THREE.CylinderGeometry(0.09, 0.15, 1.4, 7).translate(0, 0.7, 0), lam('#7a5640'), trees);
-  inst(mergeGeometries([[1.15, 1.5, 1.7], [0.92, 1.35, 2.5], [0.62, 1.2, 3.25]].map(([r, h, y]) => new THREE.ConeGeometry(r, h, 9).translate(0, y, 0))), addSnowCover(lam('#3f7a52'), 0.8), trees);
-  inst(new THREE.SphereGeometry(0.55, 7, 5), addSnowCover(lam('#4f8a55'), 0.8), hedge).castShadow = false;
+  inst(new THREE.CylinderGeometry(0.09, 0.15, 1.4, lowSpec ? 4 : 7, 1, true).translate(0, 0.7, 0), lam('#7a5640'), trees);
+  inst(mergeGeometries([[1.15, 1.5, 1.7], [0.92, 1.35, 2.5], [0.62, 1.2, 3.25]].map(([r, h, y]) => new THREE.ConeGeometry(r, h, lowSpec ? 6 : 9, 1, lowSpec).translate(0, y, 0))), addSnowCover(lam('#3f7a52'), 0.8), trees);
+  inst(lowSpec ? new THREE.IcosahedronGeometry(0.62, 0) : new THREE.SphereGeometry(0.55, 7, 5), addSnowCover(lam('#4f8a55'), 0.8), hedge).castShadow = false;
   for (const [u, v] of [[-56, 34], [-36, 46], [-14, 34], [10, 34], [26, 46], [46, 46], [64, 58], [104, 44], [126, 44], [140, 60], [90, 80.5], [112, 80.5], [142, 80.5], [157, 60], [157, 84], [157, 132], [20, 79.7], [44, 79.7], [66, 79.7]]) {
     box('#59626d', 0.14, 4.6, 0.14, u, 2.3, v); box('#59626d', 1.5, 0.1, 0.14, u, 4.6, v);
     for (const s of [-1, 1]) add('#fff3cf', new THREE.SphereGeometry(0.2, 10, 8), u + s * 0.7, 4.45, v, { basic: true });
@@ -318,9 +319,10 @@ export function buildGimpoForecourt({ l, group, collision, scene, randomLook, lo
     (lowSpec ? WALKS.slice(0, 2) : WALKS).forEach((path, i) => person(...path[0], { path, i: 1, dir: 1, speed: 1.5 + (i % 3) * 0.2, wait: i * 1.5 }).root.add(suitcase(CASES[i])));
   }
   const update = (p, dt) => {
-    const near = Math.hypot(p.x - l.x, p.z - l.z) < 260;
+    const near = Math.hypot(p.x - l.x, p.z - l.z) < 260, seen = lowSpec ? 45 : 90; // (a person is ~5,000 triangles: only those close enough to make out)
     for (const q of people) {
-      q.ch.root.visible = near;
+      const far = Math.hypot(p.x - q.ch.root.position.x, p.z - q.ch.root.position.z);
+      q.ch.root.visible = near && far < seen;
       if (!near) continue;
       let moving = false;
       if (q.path) {
@@ -337,7 +339,7 @@ export function buildGimpoForecourt({ l, group, collision, scene, randomLook, lo
           }
         }
       }
-      if (Math.hypot(p.x - q.ch.root.position.x, p.z - q.ch.root.position.z) < 120) q.ch.animate(dt, moving ? q.speed / 12 : 0);
+      if (far < seen) q.ch.animate(dt, moving ? q.speed / 12 : 0);
     }
   };
   return { update, people, monument: [36, 46] };
