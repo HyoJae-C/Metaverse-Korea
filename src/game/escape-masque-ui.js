@@ -155,6 +155,8 @@ export function createUi(api) {
   }
   function glitterView() {
     if (has(done(), 7)) return [say('ui.glitterDone', { n: (clue().table ?? 0) + 1 })];
+    // (up here a mask can still be changed: the glitter answers to the gold one only, and says so)
+    if (clue().mask !== 'gold') return [say('ui.glitter'), say('ui.glitterMask')];
     return [say('ui.glitter'), sendButton('✨ ' + T('ui.trace'), api.ready(7), () => move('trace', {}, { ok: () => sfx('reveal') }))];
   }
   function tableView(i) {
@@ -334,7 +336,9 @@ export function createUi(api) {
       if ([0, 1, 3, 5, 7, 8].includes(k)) setTimeout(() => api.toast('🎒 ' + T('ui.bagCheck')), 2400);
       return true;
     },
-    hintProps: (k) => [['coats', 'coats2', 'coats3'], ['waltz', 'floor'], ['tray', 'tower'], ['glasses', 'fans', 'cake'], ['kdoor'], ['gears', 'drawer', 'planter', 'stand'], ['knots', 'cleat'], ['glitter'], TABLE_IDS, [], [], ['guard', 'glasses']][k] || [],
+    // The balcony lets nobody up without the gold mask, and the waltz gives it: until then the glitter's hint starts there.
+    hintProps: (k, level, r) => (k === 7 && !has(r?.done || 0, 1) ? ['waltz', 'floor'] : [['coats', 'coats2', 'coats3'], ['waltz', 'floor'], ['tray', 'tower'], ['glasses', 'fans', 'cake'], ['kdoor'], ['gears', 'drawer', 'planter', 'stand'], ['knots', 'cleat'], ['glitter'], TABLE_IDS, [], [], ['guard', 'glasses']][k] || []),
+    hintWhere: (k, r) => (k === 7 && r?.clue?.mask !== 'gold' ? T(has(r?.done || 0, 1) ? 'ui.whereGoldOn' : 'ui.whereGold') : ''),
     reveal(k, a) {
       if (k === 0) return div('mq-big', T('ui.pocketN', { rack: Math.floor(a / 3) + 1, n: (a % 3) + 1 }));
       if (k === 1) return div('mq-big', a.map((cell) => `${Math.floor(cell / N) + 1}-${(cell % N) + 1}`).join(' → '));
