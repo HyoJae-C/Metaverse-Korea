@@ -11,10 +11,10 @@
 // only at the elf grandpa's stall here, at 1.25 times a Seoul fish, or put
 // in a home fish tank. Bites come at the same shares as in Seoul (★1
 // 75.85 % … ★5 0.05 %) and after the same wait, so an hour here earns about
-// 1.25 times an hour at Seoul's lucky spot (none here; no fish slips off, no boots).
+// 1.25 times an hour in Seoul. Played as at the Han River (game/arctic-fishing.js).
 // The pure part (no three.js, no DOM), tested in tests/arctic.test.mjs.
 import { LAPLAND_FISH, laplandFish, LaplandBucket, BUCKET_MAX } from './lapland-fish.js';
-import { TIER_SHARE, biteWait } from './fishing.js';
+import { TIER_SHARE } from './fishing.js';
 
 const KST = 9 * 3600e3;
 // The last moment: 31 December 2026, 24:00 KST.
@@ -60,11 +60,6 @@ export const arcticKind = (id) => ARCTIC_KINDS.find((k) => k.id === id) || null;
 const TOTAL_W = ARCTIC_KINDS.reduce((a, k) => a + k.w, 0);
 // A bite's share (0..1), without bait.
 export const chanceOf = (k) => k.w / TOTAL_W;
-// Taps to pull it out once it bites (5 seconds for them), by its stars.
-export const REEL_SECONDS = 5;
-export const tapsFor = (k) => [0, 6, 9, 12, 15, 18][k.rarity];
-export { biteWait }; // (Seoul's)
-export const BITE_WINDOW = 1.4; // seconds to answer the bite
 
 // The book: { id: { n, first (ms) } }, on this device and in the cloud save
 // with every mk. key.

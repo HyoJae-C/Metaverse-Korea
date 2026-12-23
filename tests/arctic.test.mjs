@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import {
-  TICKET, ARCTIC_KINDS, ARCTIC_END, arcticOpen, rollBite, sellPrice, ArcticBook, ArcticBucket, BUCKET_MAX, tapsFor, PITY_CAP,
+  TICKET, ARCTIC_KINDS, ARCTIC_END, arcticOpen, rollBite, sellPrice, ArcticBook, ArcticBucket, BUCKET_MAX, PITY_CAP,
 } from '../src/core/arctic.js';
 import { TIER_SHARE, FISH } from '../src/core/fishing.js';
 import { tankFish, cleanList, sizeClass, TankStore } from '../src/core/fish-tank.js';
@@ -31,7 +32,6 @@ test('the book: five Finnish fish, one of each rarity, at Seoul\'s shares and 1.
     assert.ok(sellPrice(k) <= Math.max(...seoul) * 1.25 && sellPrice(k) >= Math.min(...seoul) * 1.25, `${k.id} ${sellPrice(k)}`);
     assert.ok(!FISH.some((f) => f.id === k.id), 'not in the Seoul catalogue');
   }
-  for (let i = 2; i <= 5; i++) assert.ok(tapsFor(ARCTIC_KINDS[i - 1]) > tapsFor(ARCTIC_KINDS[i - 2]));
 });
 
 test('rolls: every kind can come, bait makes ★3+ twice as likely', () => {
@@ -154,4 +154,18 @@ test('the plane: one every half minute, the same for everyone who boards in time
   }
   assert.equal(pickSeat(CABIN_SEATS), null, 'a full plane');
   for (const v of [...Object.values(FLIGHT_TEXT), ...DRINKS.map((d) => d.name)]) for (const l of ['en', 'ko', 'ja', 'zh']) assert.ok(v[l]);
+});
+
+test('Fly to Finland on the big screens: Gangnam, Hongdae, Itaewon, Seongsu, until the village closes', async () => {
+  const { slideAt, adLangs, AD_TEXT, SLIDE, FADE } = await import('../src/game/arctic-ads.js');
+  const { ARCTIC_END } = await import('../src/core/arctic.js');
+  assert.deepEqual(slideAt(0), { i: 0, next: 1, k: 0 });
+  assert.equal(slideAt(SLIDE - FADE / 2).k, 0.5);
+  assert.deepEqual(slideAt(SLIDE * 3), { i: 0, next: 1, k: 0 }, 'round again');
+  for (const t of [...AD_TEXT.head, AD_TEXT.where, AD_TEXT.from, AD_TEXT.fare]) for (const l of ['en', 'ko', 'ja', 'zh']) assert.ok(t[l]);
+  assert.deepEqual([adLangs('ko'), adLangs('fr')], [['ko', 'en'], ['en', 'ko']]);
+  const region = JSON.parse(readFileSync(new URL('../public/regions/another-seoul/region.json', import.meta.url)));
+  const ads = region.screens.filter((s) => s.ad === 'finland');
+  assert.equal(ads.length, 4);
+  for (const s of ads) if (s.until) assert.equal(Date.parse(s.until), ARCTIC_END);
 });

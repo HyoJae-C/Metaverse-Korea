@@ -2212,6 +2212,8 @@ html[lang='ar'] .gift-cards, html[lang='ar'] .gift-panel { direction: rtl; }
 .fish-book .fish-cell small { font-size: 11px; }
 .fish-book-nav { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding-top: 6px; }
 .fish-book-nav button { min-height: 44px; }
+.fish-book-extra { display: block; margin: 8px auto 0; min-height: 40px; }
+.fish-stamp-fish.own { width: min(64px, 100%); display: grid; }
 .fish-book-nav span { font-size: 12px; }
 .fish-book-detail { min-height: 64px; border-top: 1px dashed #cfbca2; padding-top: 10px; font-size: 13px; }
 .fish-book-detail p { margin: 4px 0; }

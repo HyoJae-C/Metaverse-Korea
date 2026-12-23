@@ -60,13 +60,22 @@ await a.evaluate(() => { const P = __mk.arctic._test.layout().airport; __mk.plac
 await a.waitForTimeout(700);
 await shot(a, 'cabin-7-outside');
 assert(await a.locator('.fly-hud').count() === 0, 'the cabin panel is gone');
+// Jun rides the reindeer sleigh: Mina sees Jun on it, not in the air beside it.
+for (const p of [a, b]) await p.evaluate(() => { const T = __mk.arctic._test, L = T.layout().track; T.state.finDue = false; __mk.place(L.x - L.rx - 3, L.z - 7); __mk.cam({ yaw: 0.6, pitch: 0.3, dist: 12 }); });
+await b.evaluate(() => { const T = __mk.arctic._test, L = T.layout().track; T.state.waitSleigh = { x: L.x - L.rx - 1.5, z: L.z - 5 }; T.boardSleigh(T.layout()); });
+await a.waitForFunction(() => __mk.arctic._test.riders(__mk.arctic._test.layout()).length === 1, null, { timeout: 15000 });
+const off = await a.evaluate(() => { const T = __mk.arctic._test, r = T.riders(T.layout())[0].root.position, s = T.seatOf(T.layout().deer); return Math.hypot(r.x - s.x, r.z - s.z); });
+assert(off < 0.6, `the friend sits on the sleigh (${off.toFixed(2)} m from its seat)`);
+await a.evaluate(() => { const T = __mk.arctic._test, s = T.seatOf(T.layout().deer); __mk.place(s.x - 2.5, s.z + 3); __mk.cam({ yaw: 0.6, pitch: 0.25, dist: 7 }); });
+await a.waitForTimeout(500);
+await shot(a, 'cabin-8-sleigh');
 await b.context().browser().close();
 // Home, straight there.
 await a.evaluate(() => __mk.arctic._test.flyBack());
 await a.waitForFunction(() => __mk.room().id === 'arctic-cabin-home' && __mk.arctic._test.seated, null, { timeout: 20000 });
 await a.waitForTimeout(500);
 await shot(a, 'cabin-4-home');
-await a.click('.fly-hud button:has-text("Arrive now")');
+await a.evaluate(() => __mk.arctic._test.flight.land());
 await a.waitForFunction(() => __mk.room().id === 'modu-air-north', null, { timeout: 20000 });
 assert(true, 'home at the desk');
 assert(!errors.length, 'no page errors: ' + errors.join(' | '));

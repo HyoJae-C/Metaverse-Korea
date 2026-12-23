@@ -42,6 +42,8 @@ export function wallNear(buildings, x, z, minLen = 8) {
 // Returns { x, z, w, h, y } (the screen's middle on the wall, its size, its bottom).
 export const SCREEN_LOW = 3, SCREEN_ROOF = 2; // lowest bottom; gap kept under the roof
 export function screenSpot(wall, sc) {
+  // On the roof's edge instead, on two legs (`roof`: their height in m; low streets, whose walls are full of shop signs).
+  if (sc.roof) return { x: wall.x - wall.nx * 0.8, z: wall.z - wall.nz * 0.8, w: Math.min(sc.w || 9, wall.len), h: sc.h || 5, y: wall.h + sc.roof };
   let w = Math.min(sc.w || 20, wall.len - 2), h = sc.h || w / 2;
   const room = wall.h - SCREEN_ROOF - SCREEN_LOW;
   if (h > room) { w *= room / h; h = room; }
@@ -230,7 +232,7 @@ export class WallScreen {
   // city / text: see the region.json note at the top.
   // px: the canvas's longer side (phones: 512, a quarter of the pixels to
   // draw and send to the graphics chip each time it changes).
-  constructor({ w = 20, h = 10, image = null, city = null, text = null, wave = false, px = 1024 } = {}) {
+  constructor({ w = 20, h = 10, image = null, city = null, text = null, wave = false, roof = 0, px = 1024 } = {}) {
     this.t = 0;
     this.frameT = 0;
     this.city = city; this.text = text; this.wave = wave;
@@ -255,6 +257,8 @@ export class WallScreen {
     const screen = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: this.tex }));
     screen.position.z = 0.42;
     root.add(frame, screen);
+    if (roof) for (const s of [-1, 1]) { const leg = new THREE.Mesh(new THREE.BoxGeometry(0.35, roof + 0.4, 0.35), frame.material); leg.position.set(s * w * 0.36, -h / 2 - roof / 2 - 0.2, 0.2); root.add(leg); }
+    this.draw = null; // an ad's own picture (game/arctic-ads.js), (g, t) => drawn over all below
     this.root = root;
     this.screen = screen;
   }
@@ -302,7 +306,8 @@ export class WallScreen {
     this.frameT += dt;
     if (this.frameT < 1 / fps) return;
     this.frameT = 0;
-    if (this.img) drawImage(this.g, this.img, this.t);
+    if (this.draw) this.draw(this.g, this.t);
+    else if (this.img) drawImage(this.g, this.img, this.t);
     else if (this.city) drawCity(this.g, this.city, this.t);
     else if (this.text) drawText(this.g, this.text, this.t);
     else if (this.wave) drawWave(this.g, this.t);
