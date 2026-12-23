@@ -24,10 +24,10 @@ function landmarkBoard({ lines = [], bg = '#2f8fe0', fg = '#ffffff' }) {
   g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 10; g.stroke();
   g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle';
   const font = '"Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif';
-  lines.forEach((t, i) => { g.font = `${i ? 700 : 900} ${i ? 54 : 120}px ${font}`; g.fillText(t, W / 2, i ? 170 + i * 72 : 110, W - 60); });
+  lines.forEach((t, i) => { g.font = `${i ? 800 : 900} ${[120, 76, 50][i] || 50}px ${font}`; g.fillText(t, W / 2, [105, 232, 330][i] ?? 330, W - 60); });
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
-  const b = new THREE.Group(), w = 4.2, h = w * H / W, y = 1.6;
+  const b = new THREE.Group(), w = 6, h = w * H / W, y = 2.2;
   const face = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex, transparent: true }));
   face.position.set(0, y + h / 2, 0.06);
   const back = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.1), new THREE.MeshLambertMaterial({ color: 0x1f3c5a }));
