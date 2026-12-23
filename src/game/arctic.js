@@ -997,6 +997,7 @@ export function createArctic(game) {
 
   return {
     get fishing() { return ice.open ? ice.state : null; }, // (the angler's pose: main.js)
+    get charge() { return elk.charge; }, // (it is charging at me: friends' screens show it too)
     get fallen() { return elk.fallen; }, // (run down by the elk: the tumble, main.js)
     fishById: iceFish, showMap,
     ARCTIC_STORE, IGLOO_STORE, VILLAGE_ROOMS,
