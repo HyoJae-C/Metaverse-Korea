@@ -228,6 +228,44 @@ export function xmasHouse(b, H, bulbs) {
   return { sign: { w: 3.2, x: H.x, y: 2.95, z: H.z + z1 + 1.1 }, rects: [[H.x - 1.15, H.z + z1 + 0.95, 0.4, 0.4], [H.x + 1.15, H.z + z1 + 0.95, 0.4, 0.4], [H.x - 3.9, H.z + z1 + 0.5, 0.9, 0.9], [H.x + 3.9, H.z + z1 + 0.5, 0.9, 0.9]] };
 }
 
+// A heart with a plaster across it: the elves' hospital's own sign.
+export function heartSign(f, x, y, z, s = 1) {
+  const h = new THREE.Shape();
+  h.moveTo(0, -0.5); h.bezierCurveTo(-0.75, 0.0, -0.5, 0.62, 0, 0.28); h.bezierCurveTo(0.5, 0.62, 0.75, 0.0, 0, -0.5);
+  f.add(new THREE.ExtrudeGeometry(h, { depth: 0.08, bevelEnabled: true, bevelSize: 0.04, bevelThickness: 0.03, bevelSegments: 2, curveSegments: 10 }).scale(s, s, 1), '#2f9a62', x, y, z);
+  f.add(new THREE.CapsuleGeometry(0.11 * s, 0.5 * s, 4, 10).scale(1, 1, 0.3), '#ffe3c2', x, y + 0.04 * s, z + 0.13, { rz: -0.8 });
+  f.box(0.17 * s, 0.17 * s, 0.04, x, y + 0.04 * s, z + 0.155, '#fff6e6', { rz: -0.8 });
+}
+
+// The elves' hospital (Yozi 12-24: whoever the giant elk runs down wakes up here):
+// white logs under a front gable, mint shutters, a porch lamp, a stretcher sled.
+export function clinicHouse(b, H, bulbs) {
+  const f = frame(b, H.x, H.z), { w, d } = H, h = 3.4, z1 = d / 2, P = 0.8, white = ['#f3eee2', '#e2dccd'], mint = '#7cc4a4';
+  cabinBody(f, w, d, h, white);
+  gableWall(f, { span: w, len: d, h, pitch: P, color: '#ece5d4' });
+  for (const s of [-1, 1]) f.box(0.16, w * 0.6, 0.08, s * w * 0.22, h + 1.15, z1 + 0.04, '#4f9476', { rz: s * 0.9 });
+  f.box(w, 0.2, 0.14, 0, h, z1 + 0.06, '#4f9476');
+  gableRoof(f, { span: w, len: d + 1.4, h, pitch: P, over: 0.55, snow: 0.46 });
+  heartSign(f, 0, h + 1.35, z1 + 0.06, 1.25);
+  door(f, 0, z1 + 0.14, '#2f9a62', true);
+  for (const s of [-1, 1]) {
+    pane(f, s * 2.35, 1.65, z1 + 0.14, 1.4, 1.25, { shutters: mint });
+    f.add(new THREE.CylinderGeometry(0.09, 0.09, 2.5, 10), '#f8fbff', s * 1.15, 1.25, z1 + 1.0);
+    for (let i = 0; i < 5; i++) f.add(new THREE.CylinderGeometry(0.1, 0.1, 0.22, 10), '#2f9a62', s * 1.15, 0.3 + i * 0.5, z1 + 1.0);
+  }
+  f.box(2.9, 0.12, 1.3, 0, 2.55, z1 + 0.6, WOOD.trim); f.add(new THREE.CapsuleGeometry(0.62, 1.7, 4, 12).scale(1, 1, 0.34), WOOD.snow, 0, 2.66, z1 + 0.6, { rz: Math.PI / 2, rx: 0 });
+  chimney(f, 2.4, -1.2, 4.2, 6.6);
+  // The stretcher sled that fetches people, leaning ready by the door.
+  const sx = -3.1, sz = z1 + 1.55;
+  for (const s of [-1, 1]) { f.box(0.07, 0.07, 1.9, sx + s * 0.32, 0.08, sz, WOOD.dark); f.add(new THREE.TorusGeometry(0.2, 0.036, 6, 10, Math.PI / 2), WOOD.dark, sx + s * 0.32, 0.27, sz + 0.94, { ry: -Math.PI / 2, rz: -Math.PI / 2 }); for (const k of [-0.6, 0.6]) f.box(0.05, 0.26, 0.05, sx + s * 0.32, 0.22, sz + k, WOOD.dark); }
+  f.box(0.8, 0.1, 1.8, sx, 0.38, sz, '#f8fbff'); f.box(0.84, 0.06, 0.95, sx, 0.45, sz + 0.35, '#2f9a62'); f.box(0.56, 0.12, 0.3, sx, 0.48, sz - 0.68, '#ffffff');
+  const slope = rake(f, 0, z1 + 0.78, w, h, 0.55, P, 0.4);
+  slope.forEach((p, i) => bulbs[i % 2 ? 'green' : 'mini'].push(p));
+  bulbs.mini.push(...eave(f, -w / 2 + 0.2, w / 2 - 0.2, h - 0.2, z1 + 0.3, 0.45));
+  doorTrees(f, [3.6], z1 + 0.6, bulbs.mini);
+  return { sign: { w: 3.2, x: H.x, y: 3.0, z: H.z + z1 + 1.28 }, rects: [[H.x - 1.15, H.z + z1 + 1, 0.4, 0.4], [H.x + 1.15, H.z + z1 + 1, 0.4, 0.4], [H.x + sx, H.z + sz, 0.9, 2], [H.x + 3.6, H.z + z1 + 0.6, 0.9, 0.9]] };
+}
+
 // Santa's office. `rb` holds what hides while you are inside (the roof, the
 // tower, the porch and the front); `b` the two side wings, which stay.
 // The cabin's own three log walls and its room are arctic-site.js's.
