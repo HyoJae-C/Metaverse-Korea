@@ -5404,7 +5404,7 @@ const arctic = lazyPanel(() => import('./game/arctic.js').then(({ createArctic }
   items: ITEMS, outfit: (id) => { outfitAction(id); action = STALE; }, owns: (id) => inventory.has(id), wearing: (id) => isWorn(ITEMS[id], myLook), // (the souvenir shop)
   fishShow, showCatch, fishLanded: (f, auto) => { playCounts.fish(); weeklyTitles.landed(f.rarity, auto); }, showFishBook: (...a) => fishBookUi.show(...a), rod: () => rodSkins.equipped, // (ice fishing, as at the Han River)
   titleFresh: () => weeklyTitles.fresh(), rpc: (fn) => (cloud.client ? cloud.client.rpc(fn) : Promise.resolve({ error: { message: 'offline' } })), // (the Arctic Circle title, supabase/213)
-})), { tick: () => {}, action: () => null, acts: () => [], hideLabels: () => {}, fishing: false, exit: () => false });
+})), { tick: () => {}, action: () => null, acts: () => [], hideLabels: () => {}, fishing: false, fallen: false, exit: () => false });
 // Mini basketball on Olympic Park's Peace Plaza. (game/basketball.js)
 const basketball = createBasketball({
   get map() { return map; }, get mode() { return mode; }, get me() { return me; },
@@ -5709,7 +5709,7 @@ function currentActivity() {
   if (prayer.pose) return prayer.pose; // praying at an altar (game/prayer.js)
   if (holyWater.pose) return holyWater.pose; // the sign of the cross at the cathedral's font (game/holy-water.js)
   if (mode === 'street' && snowman.pose) return snowman.pose; // gathering snow, rolling a snowball
-  if (mode === 'street' && bukhan.fallen) return 'trip'; // tripped running on Bukhansan: a tumble, then sat on the ground a moment (core/model-pack.js)
+  if (mode === 'street' ? bukhan.fallen : arctic.fallen) return 'trip'; // tripped running on Bukhansan: a tumble, then sat on the ground a moment (core/model-pack.js)
   if (poolGame.pool.act) return poolGame.pool.act; // in the pool: swimming, a tube, arms up for a dive
   if (listenBar.listening) return 'listen'; // headphones on at the record café
   if (seated && !seated.lie && held?.kind === 'book' && bookUi.open) return 'read'; // reading on any seat (a bench, a picnic mat, a café chair)

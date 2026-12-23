@@ -6,12 +6,14 @@ import * as THREE from 'three';
 import { Batch } from './cathedral-hall.js';
 import { canvasTex } from './three-kit.js';
 import { buildTree } from './xmas-decor.js';
-import { frame, logWall, wreathOn, WOOD } from './arctic-houses.js';
+import { frame, logWall, wreathOn, heartSign, WOOD } from './arctic-houses.js';
 import { textSign, plane } from './arctic-site.js';
+import { lieSpot } from './lie-spot.js';
 
 export const ROOM_SANTA = { w: 15, d: 11, h: 4.4 };
 export const ROOM_SOUVENIR = { w: 13, d: 9.5, h: 4 };
 export const ROOM_SANTAPOST = { w: 17, d: 11.5, h: 4.4 };
+export const ROOM_CLINIC = { w: 13, d: 9.5, h: 4 };
 
 const RED = '#c8102e', GOLD = '#e2b13c', GREEN = '#1f6b3a', CREAM = '#fffaf0';
 const rnd = (i) => (Math.sin(i * 127.1) * 43758.5453) % 1 * 0.5 + 0.5; // the same every time
@@ -302,4 +304,65 @@ function post(store, ROOM) {
   });
 }
 
-export const buildVillageRoom = (store, ROOM) => ({ office, gift: shop, post })[store.arcticDoor](store, ROOM);
+// ---- the elves' hospital: three beds under knitted blankets, cocoa on the drip stands ----
+function clinic(store, ROOM) {
+  const R = logRoom(ROOM, { floor: '#c9a27a', logs: ['#efe8d8', '#e0d7c4'], windows: [[-4.3, -4.75, 0, 1.5], [0, -4.75, 0, 1.5], [6.5, 1.2, -Math.PI / 2], [-4.3, 4.75, Math.PI]], lamps: [[-2.2, 3.2, -1.6, 9], [4.2, 3, 0.5, 8]] });
+  const { b, f, w, d, scene, block, seats, tick } = R, back = -d / 2, MINT = '#7cc4a4', DEEP = '#2f9a62', bz = back + 1.75, top = 0.55, beds = [], plaid = [RED, DEEP, '#2f6fb6'];
+  R.rug(1.9, 1.7, 1.9, 1.35, DEEP, '#f3e6cf');
+  [-4.9, -2.3, 0.3].forEach((bx, i) => {
+    // The bed: a carved head and foot board, a mattress, a fat pillow, a striped knitted blanket.
+    for (const s of [-1, 1]) for (const k of [-0.95, 0.85]) b.box(0.1, 0.5, 0.1, bx + s * 0.46, 0.25, bz + k, WOOD.trim);
+    b.box(1.08, 0.2, 1.95, bx, 0.34, bz - 0.05, WOOD.log); b.box(0.96, 0.14, 1.85, bx, 0.48, bz - 0.05, '#ffffff');
+    b.box(1.1, 1.05, 0.1, bx, 0.62, bz - 1.04, WOOD.trim); b.add(new THREE.CylinderGeometry(0.42, 0.42, 0.1, 22, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).rotateY(Math.PI / 2), WOOD.trim, bx, 1.13, bz - 1.04);
+    heartSign(f, bx, 1.22, bz - 1.0, 0.34);
+    b.box(1.1, 0.72, 0.1, bx, 0.45, bz + 0.94, WOOD.trim);
+    b.add(new THREE.CapsuleGeometry(0.16, 0.44, 5, 14).rotateZ(Math.PI / 2).scale(1, 0.5, 1.1), '#ffffff', bx, 0.58, bz - 0.78);
+    b.box(1.02, 0.05, 1.02, bx, top + 0.02, bz + 0.36, plaid[i]);
+    for (const s of [-1, 1]) b.box(0.03, 0.26, 1.02, bx + s * 0.52, 0.44, bz + 0.36, plaid[i]);
+    for (let j = 0; j < 4; j++) b.box(1.03, 0.055, 0.07, bx, top + 0.021, bz - 0.04 + j * 0.27, '#fdf6e8');
+    b.box(1.03, 0.07, 0.2, bx, top + 0.03, bz - 0.2, '#fdf6e8'); // turned down
+    // The drip stand: a bag of hot chocolate, with its tube.
+    const px = bx + 0.86, pz = bz - 0.7;
+    b.add(new THREE.CylinderGeometry(0.025, 0.025, 2, 8), '#b9c4cc', px, 1.0, pz); b.add(new THREE.CylinderGeometry(0.24, 0.28, 0.05, 14), '#8d9aa4', px, 0.03, pz); b.box(0.36, 0.03, 0.03, px, 1.98, pz, '#b9c4cc');
+    b.add(new THREE.CapsuleGeometry(0.11, 0.2, 5, 12).scale(1, 1, 0.55), '#7a4a2e', px - 0.13, 1.72, pz); b.add(new THREE.CapsuleGeometry(0.114, 0.05, 5, 12).scale(1, 1, 0.56), '#f3e6cf', px - 0.13, 1.84, pz);
+    b.add(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(new THREE.Vector3(px - 0.13, 1.52, pz), new THREE.Vector3(px - 0.1, 0.75, pz + 0.3), new THREE.Vector3(bx + 0.42, 0.66, bz + 0.05)), 10, 0.012, 5), '#c98b5a');
+    block(bx, bz - 0.05, 1.12, 2.05); block(px, pz, 0.4, 0.4);
+    const [lx, lz] = lieSpot(bx, bz - 0.8);
+    beds.push({ x: lx, z: lz, ry: 0, reach: bz + 0.15 - lz, stand: [bx + 0.98, bz + 0.6], lie: true });
+  });
+  seats.push(...beds);
+  // Striped curtains on rails between the beds.
+  for (const x of [-3.6, -1.0]) { b.box(0.04, 0.04, 2.3, x, 2.35, back + 1.45, '#b9c4cc'); for (let i = 0; i < 7; i++) b.add(new THREE.CylinderGeometry(0.07, 0.085, 1.75, 8), i % 2 ? '#ffffff' : MINT, x, 1.45, back + 0.42 + i * 0.12); }
+  // The doctor's desk: a book, a lamp, a jar of candy canes, a stethoscope.
+  const dx = 4.4, dz = back + 1.9;
+  b.box(2.5, 0.09, 1.0, dx, 0.84, dz, '#c98b4f'); b.box(2.3, 0.72, 0.08, dx, 0.44, dz + 0.36, MINT); for (const s of [-1, 1]) b.box(0.6, 0.78, 0.84, dx + s * 0.86, 0.4, dz - 0.02, '#a9733f');
+  heartSign(f, dx, 0.47, dz + 0.36, 0.42);
+  b.box(1.2, 0.3, 0.55, dx, 0.15, dz - 0.8, WOOD.trim); // (the step the doctor stands on)
+  b.box(0.62, 0.05, 0.42, dx - 0.25, 0.91, dz, CREAM); b.box(0.02, 0.055, 0.42, dx - 0.25, 0.912, dz, WOOD.dark);
+  for (let i = 0; i < 5; i++) for (const s of [-1, 1]) b.box(0.2, 0.004, 0.012, dx - 0.25 + s * 0.15, 0.938, dz - 0.13 + i * 0.06, '#8d9aa4');
+  b.add(new THREE.CylinderGeometry(0.12, 0.12, 0.26, 14), '#dff0f5', dx + 0.8, 1.02, dz); for (let i = 0; i < 5; i++) { const x = dx + 0.8 + Math.cos(i * 1.25) * 0.05, z = dz + Math.sin(i * 1.25) * 0.05; b.box(0.025, 0.36, 0.025, x, 1.1, z, i % 2 ? RED : '#ffffff'); b.add(new THREE.TorusGeometry(0.04, 0.013, 5, 8, Math.PI), i % 2 ? RED : '#ffffff', x + 0.04, 1.28, z); }
+  b.add(new THREE.TorusGeometry(0.13, 0.016, 6, 20).rotateX(Math.PI / 2), '#2b3238', dx + 0.35, 0.9, dz + 0.1); b.add(new THREE.CylinderGeometry(0.045, 0.045, 0.03, 12), '#c9ced3', dx + 0.35, 0.91, dz + 0.27);
+  b.add(new THREE.CylinderGeometry(0.03, 0.1, 0.3, 10), GOLD, dx - 0.95, 1.03, dz); b.add(new THREE.ConeGeometry(0.2, 0.22, 14, 1, true), DEEP, dx - 0.95, 1.27, dz); b.add(new THREE.SphereGeometry(0.07, 8, 6), '#fff0c0', dx - 0.95, 1.2, dz, { basic: true });
+  block(dx, dz, 2.6, 1.1);
+  // Behind it: shelves of jars, and the letters test with reindeer getting smaller.
+  b.box(2.3, 1.9, 0.06, dx + 0.6, 2.05, back + 0.26, '#a9733f');
+  for (let j = 0; j < 3; j++) { const y = 1.3 + j * 0.62; b.box(2.3, 0.06, 0.34, dx + 0.6, y, back + 0.42, WOOD.trim); for (let i = 0; i < 6; i++) { const x = dx - 0.36 + i * 0.38, c = [RED, DEEP, GOLD, '#2f6fb6', '#8a3ad2', '#f0862a'][(i + j * 2) % 6], tall = 0.2 + ((i * 7 + j * 3) % 3) * 0.05; b.add(new THREE.CylinderGeometry(0.1, 0.1, tall, 12), c, x, y + 0.03 + tall / 2, back + 0.42); b.add(new THREE.CylinderGeometry(0.075, 0.075, 0.06, 10), WOOD.dark, x, y + 0.06 + tall, back + 0.42); b.box(0.11, 0.09, 0.02, x, y + 0.03 + tall / 2, back + 0.52, CREAM); } }
+  const chart = canvasTex(256, 384, (g) => {
+    g.fillStyle = '#fffdf6'; g.fillRect(0, 0, 256, 384); g.strokeStyle = '#2f9a62'; g.lineWidth = 10; g.strokeRect(5, 5, 246, 374);
+    g.textAlign = 'center'; g.fillStyle = '#2b3238';
+    [['🎄', 92, 100], ['🎁 ⭐', 62, 178], ['🦌 🔔 ⛄', 42, 240], ['🎅 🧦 🍪 🕯️', 28, 290], ['❄️ 🧣 🍬 🎀 🧤', 18, 328]].forEach(([s, px, y]) => { g.font = `${px}px serif`; g.fillText(s, 128, y); });
+  });
+  scene.add(plane(new THREE.MeshLambertMaterial({ map: chart }), 1.0, 1.5, -w / 2 + 0.24, 1.9, -0.6, Math.PI / 2));
+  // By the door: a stove that glows, a bench, crutches, the tree.
+  const sx = w / 2 - 1.0, sz = 3.4;
+  b.add(new THREE.CylinderGeometry(0.42, 0.46, 1.0, 18), '#3a4048', sx, 0.62, sz); b.add(new THREE.CylinderGeometry(0.48, 0.48, 0.07, 18), '#2b3036', sx, 1.15, sz); b.add(new THREE.CylinderGeometry(0.11, 0.11, 2.9, 12), '#3a4048', sx, 2.6, sz); b.box(0.06, 0.34, 0.4, sx - 0.43, 0.62, sz, '#ff9a3c', { basic: true }); for (let i = -1; i <= 1; i++) b.box(0.03, 0.36, 0.03, sx - 0.47, 0.62, sz + i * 0.12, '#2b3036');
+  const glow = new THREE.PointLight(0xff8a3c, 5, 5); glow.position.set(sx - 1, 0.9, sz); scene.add(glow); tick.push((t) => { glow.intensity = 5 + Math.sin(t * 9) * 0.8 + Math.sin(t * 21) * 0.4; });
+  block(sx, sz, 1, 1);
+  R.tree(-5.2, 3.3, 1.35, 5);
+  for (const x of [2.6, 3.3]) seats.push({ x: x + 0.3, z: 4.0, y: 0.02, ry: Math.PI, stand: [x + 0.3, 3.1] });
+  b.box(1.9, 0.09, 0.5, 3.25, 0.44, 4.1, '#c98b4f'); for (const s of [-0.8, 0.8]) b.box(0.1, 0.42, 0.42, 3.25 + s, 0.21, 4.1, WOOD.dark); block(3.25, 4.15, 1.9, 0.5);
+  scene.add(plane(textSign('ELF HOSPITAL', '엘프 병원 · 코코아 수액 무료', { bg: '#24784e', w: 640 }), 2.8, 0.7, -2.3, 3.3, back + 0.24));
+  return R.done({ kind: 'clinic', beds, host: { x: 1.75, z: bz + 0.35, ry: -1.9 }, doctor: { x: dx, z: dz - 0.8, y: 0.3, ry: 0 } });
+}
+
+export const buildVillageRoom = (store, ROOM) => ({ office, gift: shop, post, clinic })[store.arcticDoor](store, ROOM);
