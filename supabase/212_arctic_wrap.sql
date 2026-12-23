@@ -2,13 +2,14 @@
 -- a part-time shift at the North Pole special (src/game/arctic.js), until 31
 -- December. Paid like every other shift (job_finish: the time worked and how
 -- well it went, the day's first shifts at first_pay) and then 1.25 times
--- (Yozi: "북극은 조금 번거롭게 가니까 알바비 1.25배"). It is no one's job:
--- never picked at an Information Center, so no skill bonus.
+-- (Yozi: "북극은 조금 번거롭게 가니까 알바비 1.25배"). It is no one's job
+-- (never picked at an Information Center), so it goes by the skill of your best
+-- job: a Lv 5 worker makes 1.25 times what they make at that job in Seoul, not less.
 -- Run once in the Supabase dashboard: SQL Editor → New query → paste → Run.
 -- Safe to run again. Needs 065_jobs.sql.
 -- job_finish below is 065's (the live one was checked identical on
--- 2026-12-23) with two changes: the pay times job_kinds.pay_mult, and no skill bonus
--- for a side shift (pay_mult not 1) even if someone picks it as their job by hand.
+-- 2026-12-23) with two changes: the pay times job_kinds.pay_mult, and a side
+-- shift (pay_mult not 1) takes your best other job's skill bonus and gives no skill points.
 -- After the special: update public.job_kinds set pay_mult = 1 where id = 'wrap';
 --   (or leave it: the game stops offering the shift after 31 December).
 
@@ -58,7 +59,11 @@ begin
   end if;
 
   v_lv0 := public.job_lv(v_xp0);
-  if run.mine and coalesce(k.pay_mult, 1) = 1 then -- (a side shift is no one's job: no skill bonus, even if picked by hand)
+  if coalesce(k.pay_mult, 1) <> 1 then -- (a side shift is no one's job: your best job's bonus, no points)
+    select mult into v_mult from public.job_levels where lv = (
+      select public.job_lv(max(j.xp)) from public.job_skill j join public.job_kinds o on o.id = j.job
+        where j.user_id = uid and coalesce(o.pay_mult, 1) = 1 having max(j.xp) > 0);
+  elsif run.mine then
     select mult into v_mult from public.job_levels where lv = v_lv0;
     v_xp := 1 + round(2 * v_score)::int;
   end if;

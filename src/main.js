@@ -2227,7 +2227,7 @@ const shop = new ShopUI({
     $('revert-look').hidden = false;
     shop.toast(t('shop.tried'));
   },
-  onExit: () => (subway.metro ? metroGetOff() : escapeRoom.loaded && escapeRoom.askQuit() ? null : leaveStore()), // (in an escape game: "give up?" first)
+  onExit: () => (subway.metro ? metroGetOff() : escapeRoom.loaded && escapeRoom.askQuit() ? null : arctic.exit() ? null : leaveStore()), // (in an escape game: "give up?" first)
   // Perfume tester: see the effect once next to you, for free. Only you see
   // it, and no scent stays on.
   onSniff: (product) => {
@@ -5384,7 +5384,7 @@ const arctic = lazyPanel(() => import('./game/arctic.js').then(({ createArctic }
   backToPark: () => backToPark(), career, myName: () => nickname, get seated() { return seated; }, sitDown: (s) => sitDown(s), standUp: () => standUp(), // (the elves' gift wrapping: a part-time shift)
   items: ITEMS, outfit: (id) => { outfitAction(id); action = STALE; }, owns: (id) => inventory.has(id), wearing: (id) => isWorn(ITEMS[id], myLook), // (the souvenir shop)
   titleFresh: () => weeklyTitles.fresh(), rpc: (fn) => (cloud.client ? cloud.client.rpc(fn) : Promise.resolve({ error: { message: 'offline' } })), // (the Arctic Circle title, supabase/213)
-})), { tick: () => {}, action: () => null, acts: () => [], hideLabels: () => {}, fishing: false });
+})), { tick: () => {}, action: () => null, acts: () => [], hideLabels: () => {}, fishing: false, exit: () => false });
 // Mini basketball on Olympic Park's Peace Plaza. (game/basketball.js)
 const basketball = createBasketball({
   get map() { return map; }, get mode() { return mode; }, get me() { return me; },

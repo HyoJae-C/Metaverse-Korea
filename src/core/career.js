@@ -32,7 +32,8 @@ export const MIN_SEC = { delivery: 15, mart: 25, serving: 25, wrap: 20 }; // fas
 export const CHANGE_DAYS = 7;
 // Shifts that are no one's job, only worked where they are: the North Pole
 // elves' gift wrapping (game/arctic.js), paid 1.25x (Yozi 2026-12-23: the
-// trip there is a bother). The server has the same: job_kinds.pay_mult,
+// trip there is a bother), on top of your best job's skill: 1.25x what you'd make
+// at that job in Seoul, not less. The server has the same: job_kinds.pay_mult,
 // supabase/212_arctic_wrap.sql.
 export const SIDE_JOBS = ['wrap'];
 export const PAY_MULT = { wrap: 1.25 };
@@ -59,7 +60,7 @@ export function shiftPayFor({ job, sec, score, mine, xp = 0, todayN = 0 }) {
   if (sec < (MIN_SEC[job] ?? 40)) return 0;
   const k = PAY_MULT[job] || 1;
   if (todayN < FIRST_N) return Math.round(FIRST_PAY * k / 10) * 10;
-  const mult = mine ? levelOf(xp).mult : 1;
+  const mult = mine || (SIDE_JOBS.includes(job) && xp > 0) ? levelOf(xp).mult : 1; // (a side shift: xp is your best job's)
   const s = Math.max(0, Math.min(score, 1));
   return Math.round((PER_MIN * Math.min(sec, STD_SEC[job] || 90) / 60 * mult * (0.6 + 0.4 * s) * k) / 10) * 10;
 }
@@ -111,7 +112,7 @@ export class LocalCareer {
     const sk = s.skills[r.job] || { xp: 0, shifts: 0 };
     const lv0 = levelOf(sk.xp).lv;
     const sec = (now - r.at) / 1000;
-    const paid = shiftPayFor({ job: r.job, sec, score, mine: r.mine, xp: sk.xp, todayN: s.today });
+    const paid = shiftPayFor({ job: r.job, sec, score, mine: r.mine, xp: SIDE_JOBS.includes(r.job) ? Math.max(0, ...CAREER_JOBS.map((j) => s.skills[j]?.xp || 0)) : sk.xp, todayN: s.today });
     if (sec < (MIN_SEC[r.job] ?? 40)) return { error: 'fast' };
     const xp = r.mine ? xpFor(score) : 0;
     s.skills[r.job] = { xp: sk.xp + xp, shifts: sk.shifts + 1 };

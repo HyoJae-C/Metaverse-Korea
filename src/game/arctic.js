@@ -25,7 +25,7 @@ import { laplandFishIcon } from '../core/lapland-fish-art.js';
 import {
   TICKET, ARCTIC_KINDS, LAPLAND_FISH, ArcticBook, ArcticBucket, BUCKET_MAX, rollBite, sellPrice, tapsFor, biteWait,
   BITE_WINDOW, REEL_SECONDS, ARCTIC_BAIT, SANTA_END, arcticOpen,
-  WRAP_ORDERS, WRAP_SECONDS, WRAP_BOXES, WRAP_PAPERS, WRAP_RIBBONS, wrapOrders, wrapScore,
+  WRAP_ORDERS, WRAP_SECONDS, WRAP_BOXES, WRAP_PAPERS, WRAP_RIBBONS, wrapOrders, wrapScore, PITY_CAP,
 } from '../core/arctic.js';
 
 const N = (en, ko, ja, zh) => ({ en, ko, ja, zh });
@@ -56,6 +56,9 @@ export const ARCTIC_TEXT = {
   owned: N('Yours', '가지고 있음', '所持', '已拥有'),
   wearing: N('Wearing', '착용 중', '着用中', '佩戴中'),
   titleGot: N('❄️ New title for good: “Crossed the Arctic Circle”. Tap your name tag to wear it.', '❄️ 칭호 「북극권을 넘은 사람」을 받았어요 (영구). 내 이름표를 눌러 달 수 있어요.', '❄️ 称号「北極圏を越えた人」（ずっと）。名札をタップして付けられます。', '❄️ 获得永久称号「越过北极圈的人」。点自己的名牌即可佩戴。'),
+  backAsk: N('Your ticket ends when you fly home. To come again you need a new one.', '김포로 돌아가면 이 항공권은 끝나요. 다시 오려면 새로 사야 해요.', '帰ると航空券は終わりです。また来るには新しく買ってね。', '飞回去后机票就用完了，再来需要重新购买。'),
+  stay: N('Stay a while', '더 놀기', 'もう少しいる', '再玩一会儿'),
+  pity: N('No Arctic char yet? Your first one comes within {n} catches.', '북극곤들매기가 아직이면, {n}마리 잡기 전에 첫 마리는 꼭 나와요.', 'ホッキョクイワナがまだなら、{n}匹釣るまでに最初の1匹は必ず来ます。', '还没有北极红点鲑？钓满{n}条之前一定会出现第一条。'),
   sleigh: N('Reindeer sleigh ride (free)', '순록 썰매 타기 (무료)', 'トナカイのそり（無料）', '乘驯鹿雪橇（免费）'),
   sleighWait: N('🛷 The sleigh is on its way round. Wait here!', '🛷 썰매가 한 바퀴 돌아오는 중이에요. 여기서 기다려요!', '🛷 そりが回ってきます。ここで待ってね！', '🛷 雪橇正绕回来，在这里等一下！'),
   sleighOn: N('🛷 Off you go! Once round the track. (Stand up to get off.)', '🛷 출발! 트랙을 한 바퀴 돌아요. (일어나면 내려요)', '🛷 出発！トラックを一周。（立つと降ります）', '🛷 出发！绕跑道一圈。（站起来就下车）'),
@@ -261,8 +264,14 @@ export function createArctic(game) {
   const bucket = new ArcticBucket();
   const S = { fishing: null, npcs: null, panel: null, hud: null, flying: false, scene: null, welcomed: false };
   const TICKET_KEY = 'mk.arcticticket';
-  const hasTicket = () => { try { return localStorage.getItem(TICKET_KEY) === '1'; } catch { return false; } };
-  const setTicket = (v) => { try { if (v) localStorage.setItem(TICKET_KEY, '1'); else localStorage.removeItem(TICKET_KEY); } catch { /* storage blocked */ } };
+  // '1': bought, not flown yet. 'A<ms>': over there since then. Flying home uses
+  // it up; if the page closed (or a friend's visit took you away) meanwhile, the
+  // same ticket boards again for a day, so no one pays twice for one trip.
+  const TRIP = 24 * 3600e3;
+  const ticket = () => { try { return localStorage.getItem(TICKET_KEY) || ''; } catch { return ''; } };
+  const flownAt = () => (ticket()[0] === 'A' ? Number(ticket().slice(1)) || 0 : 0);
+  const hasTicket = () => ticket() === '1' || Date.now() - flownAt() < TRIP;
+  const setTicket = (v) => { try { if (v) localStorage.setItem(TICKET_KEY, v); else localStorage.removeItem(TICKET_KEY); } catch { /* storage blocked */ } };
   const BAIT_KEY = 'mk.arcticbait';
   const baitState = () => { let s = null; try { s = JSON.parse(localStorage.getItem(BAIT_KEY) || 'null'); } catch { /* broken */ } return { day: s?.day || '', packs: s?.packs | 0, left: s?.left | 0 }; };
   const saveBait = (s) => { try { localStorage.setItem(BAIT_KEY, JSON.stringify(s)); } catch { /* storage blocked */ } };
@@ -294,7 +303,7 @@ export function createArctic(game) {
       const pic = el('div', 'e'); pic.append(laplandFishIcon(k.id, 64, 34)); c.append(pic, txt);
       grid.append(c);
     }
-    panel(`🧊 ${L(ARCTIC_TEXT.book)}  ${book.found} / ${ARCTIC_KINDS.length}`, el('p', 'arc-only', L(ARCTIC_TEXT.bookNote)), grid);
+    panel(`🧊 ${L(ARCTIC_TEXT.book)}  ${book.found} / ${ARCTIC_KINDS.length}`, el('p', 'arc-only', L(ARCTIC_TEXT.bookNote)), ...(book.has('fi-char') ? [] : [el('p', null, `${fmt(L(ARCTIC_TEXT.pity), { n: PITY_CAP })} (${book.dry} / ${PITY_CAP})`)]), grid);
   }
 
   // ---- the flight ----
@@ -487,7 +496,7 @@ export function createArctic(game) {
     if (!arcticOpen()) { toast(L(ARCTIC_TEXT.closed)); return; }
     if (hasTicket()) { toast(L(ARCTIC_TEXT.have)); return; }
     if (!game.wallet.spend(TICKET, { name: ARCTIC_TEXT.ticketNote })) return; // (asks first: game/spend-ask.js)
-    setTicket(true);
+    setTicket('1');
     game.sfx?.pop?.();
     game.refresh?.();
     showPass();
@@ -496,10 +505,21 @@ export function createArctic(game) {
     if (!arcticOpen()) { toast(L(ARCTIC_TEXT.closed)); return; }
     if (!hasTicket()) { toast(L(ARCTIC_TEXT.noTicket)); return; }
     closePanel();
-    setTicket(false); // (the flight back is in it)
+    if (!flownAt() || ticket() === '1') setTicket('A' + Date.now()); // (the flight back is in it)
     fly(false, () => game.enterInner(ARCTIC_STORE), () => { if (!S.welcomed) { S.welcomed = true; toast(L(ARCTIC_TEXT.welcome), 9000); } });
   }
+  // The room's own Exit button: from the café onto the ice, from the village by plane (asked first).
+  function exit() {
+    const room = game.interior;
+    if (S.flying) return true;
+    if (room?.store?.arcticDoor) { game.backToPark(); return true; }
+    if (!room?.arctic) return false;
+    panel('✈️ ' + L(ARCTIC_TEXT.back), el('p', null, L(ARCTIC_TEXT.backAsk)), row(btn('✈️ ' + L(ARCTIC_TEXT.back), () => { closePanel(); flyBack(); }), btn(L(ARCTIC_TEXT.stay), closePanel, true)));
+    return true;
+  }
   function flyBack() {
+    if (S.flying) return;
+    setTicket(false);
     const kept = bucket.size;
     fly(true, () => { stopFishing(true); game.backToPark(); },
       () => { if (kept) toast(fmt(L(ARCTIC_TEXT.backKept), { n: kept }), 7000); });
@@ -565,7 +585,7 @@ export function createArctic(game) {
     if (Math.hypot(p.x - f.at.x, p.z - f.at.z) > 0.8 || game.interior?.store?.workshop !== 'arctic') { stopFishing(); return; }
     f.t -= dt;
     if (f.phase === 'wait' && f.t <= 0) {
-      f.phase = 'bite'; f.t = BITE_WINDOW; f.kind = rollBite(Math.random, f.bait);
+      f.phase = 'bite'; f.t = BITE_WINDOW; f.kind = rollBite(Math.random, f.bait, book.dry);
       hud(L(ARCTIC_TEXT.bite), { bite: true, button: { text: '🎣 ' + L(ARCTIC_TEXT.bite).replace(/^❗ /, ''), run: pull } });
       game.sfx?.tock?.(0.35, 640);
       game.refresh?.();
@@ -886,7 +906,7 @@ export function createArctic(game) {
     ARCTIC_STORE, IGLOO_STORE,
     action: (p) => list(p)[0] || null,
     acts: (p) => list(p).slice(1),
-    showBook,
+    showBook, exit,
     book, bucket,
     // Each frame while in the desk, the North Pole or the café.
     tick(dt, p, camera, w, h) {

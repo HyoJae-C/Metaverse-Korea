@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  TICKET, ARCTIC_KINDS, ARCTIC_END, arcticOpen, rollBite, sellPrice, ArcticBook, ArcticBucket, BUCKET_MAX, tapsFor,
+  TICKET, ARCTIC_KINDS, ARCTIC_END, arcticOpen, rollBite, sellPrice, ArcticBook, ArcticBucket, BUCKET_MAX, tapsFor, PITY_CAP,
 } from '../src/core/arctic.js';
 import { TIER_SHARE, FISH } from '../src/core/fishing.js';
 import { tankFish, cleanList, sizeClass, TankStore } from '../src/core/fish-tank.js';
@@ -24,6 +24,9 @@ test('the book: five Finnish fish, one of each rarity, at Seoul\'s shares and 1.
   for (const k of ARCTIC_KINDS) {
     assert.equal(k.w, TIER_SHARE[k.rarity]);
     assert.ok(k.fact.en && k.fact.ko && k.how.en && k.how.ko && k.name.ja && k.name.zh);
+    const bites = FISH.filter((f) => f.released && f.rarity === k.rarity), share = bites.reduce((a, f) => a + f.chance, 0);
+    const avg = bites.reduce((a, f) => a + f.price * f.chance, 0) / share;
+    assert.ok(Math.abs(sellPrice(k) / avg - 1.25) < 0.02, `${k.id}: ${sellPrice(k)} is ${sellPrice(k) / avg}x`);
     const seoul = FISH.filter((f) => f.rarity === k.rarity).map((f) => f.price);
     assert.ok(sellPrice(k) <= Math.max(...seoul) * 1.25 && sellPrice(k) >= Math.min(...seoul) * 1.25, `${k.id} ${sellPrice(k)}`);
     assert.ok(!FISH.some((f) => f.id === k.id), 'not in the Seoul catalogue');
@@ -58,8 +61,8 @@ test('the book keeps counts; the bucket holds 30, sells empty, and gives fish to
   assert.equal(k.add('carp'), false, 'Seoul fish stay in the bag');
   for (let i = 0; i < BUCKET_MAX; i++) assert.ok(k.add('fi-perch'));
   assert.ok(k.full && !k.add('fi-perch'));
-  assert.equal(new ArcticBucket(st).value, 125 * BUCKET_MAX);
-  assert.deepEqual(k.takeAll(), { n: BUCKET_MAX, won: 125 * BUCKET_MAX });
+  assert.equal(new ArcticBucket(st).value, 170 * BUCKET_MAX);
+  assert.deepEqual(k.takeAll(), { n: BUCKET_MAX, won: 170 * BUCKET_MAX });
   assert.equal(new ArcticBucket(st).size, 0);
   // Into a tank (Yozi: "실제 넣을 수도 있게") and back into the bucket, never the bag.
   for (const f of ARCTIC_KINDS) { assert.ok(tankFish(f.id)); assert.ok(sizeClass(f.id)); }
@@ -72,6 +75,26 @@ test('the book keeps counts; the bucket holds 30, sells empty, and gives fish to
   assert.deepEqual(cleanList('tank-m', ['fi-char', 'not-a-fish']), ['fi-char']);
   assert.equal(tanks.take(k, 'tank-m', 'fi-char'), null);
   assert.equal(k.count('fi-char'), 1);
+});
+
+test('the first Arctic char: sure by the 600th catch, plain odds after it', () => {
+  const never = () => 0; // (the plain roll at 0 is the commonest kind)
+  assert.equal(rollBite(() => 0.5, false, 299).id, 'fi-perch');
+  assert.equal(rollBite(() => 0.99, false, PITY_CAP - 1).id, 'fi-char');
+  assert.equal(rollBite(never, false, 0).id, 'fi-perch');
+  const b = new ArcticBook(mem());
+  for (let i = 0; i < 7; i++) b.add('fi-perch');
+  assert.equal(b.dry, 7);
+  b.add('fi-char');
+  assert.equal(b.dry, 0);
+});
+
+test('gift wrapping: with a job skill, 1.25x that job in Seoul (never less than staying there)', async () => {
+  const { shiftPayFor } = await import('../src/core/career.js');
+  for (const xp of [25, 60, 450]) {
+    const own = shiftPayFor({ job: 'mart', sec: 60, score: 1, mine: true, xp, todayN: 9 });
+    assert.ok(Math.abs(shiftPayFor({ job: 'wrap', sec: 60, score: 1, mine: false, xp, todayN: 9 }) - own * 1.25) <= 10);
+  }
 });
 
 test('gift wrapping: a side shift paid 1.25x a Seoul shift; orders never repeat back to back', async () => {

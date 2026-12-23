@@ -10,10 +10,11 @@
 // Each catch fills in the Lapland book and goes in the Lapland bucket: sold
 // only at the elf grandpa's stall here, at 1.25 times a Seoul fish, or put
 // in a home fish tank. Bites come at the same shares as in Seoul (★1
-// 75.85 % … ★5 0.05 %), so an hour here earns 1.25 times an hour there.
+// 75.85 % … ★5 0.05 %) and after the same wait, so an hour here earns about
+// 1.25 times an hour at Seoul's lucky spot (none here; no fish slips off, no boots).
 // The pure part (no three.js, no DOM), tested in tests/arctic.test.mjs.
 import { LAPLAND_FISH, laplandFish, LaplandBucket, BUCKET_MAX } from './lapland-fish.js';
-import { TIER_SHARE } from './fishing.js';
+import { TIER_SHARE, biteWait } from './fishing.js';
 
 const KST = 9 * 3600e3;
 // The last moment: 31 December 2026, 24:00 KST.
@@ -61,8 +62,8 @@ const TOTAL_W = ARCTIC_KINDS.reduce((a, k) => a + k.w, 0);
 export const chanceOf = (k) => k.w / TOTAL_W;
 // Taps to pull it out once it bites (5 seconds for them), by its stars.
 export const REEL_SECONDS = 5;
-export const tapsFor = (k) => [0, 4, 7, 10, 13, 16][k.rarity];
-export const biteWait = (rand = Math.random) => 2.5 + rand() * 5;
+export const tapsFor = (k) => [0, 6, 9, 12, 15, 18][k.rarity];
+export { biteWait }; // (Seoul's)
 export const BITE_WINDOW = 1.4; // seconds to answer the bite
 
 // The book: { id: { n, first (ms) } }, on this device and in the cloud save
@@ -82,6 +83,8 @@ export class ArcticBook {
   }
   has(id) { return !!this.c[id]; }
   count(id) { return this.c[id]?.n || 0; }
+  // Catches without the ★5 yet (0 once it is in the book): what charPity goes by.
+  get dry() { return this.has('fi-char') ? 0 : ARCTIC_KINDS.reduce((a, k) => a + this.count(k.id), 0); }
   get found() { return ARCTIC_KINDS.filter((k) => this.has(k.id)).length; }
   // Returns true the first time.
   add(id, now = Date.now()) {
@@ -98,7 +101,15 @@ export const ARCTIC_BONUS = 1.25;
 export const sellPrice = (f) => f.price;
 // One bite. bait: rarer kinds (★3 and up) bite twice as often while it lasts.
 export const BAIT_BOOST = 2;
-export function rollBite(rand = Math.random, bait = false) {
+// The first Arctic char only: the special is open for a few days, and at 0.05 %
+// a bite it takes some 7 hours. After PITY_START catches without one its chance
+// creeps up, and the PITY_CAP-th (about 2 hours of fishing) is sure to be it.
+// Later ones bite at the plain share. (Seoul's legends do the same over weeks.)
+export const PITY_START = 300, PITY_CAP = 600;
+export const charPity = (dry) => (dry < PITY_START ? 0 : dry >= PITY_CAP - 1 ? 1 : ((dry - PITY_START) / (PITY_CAP - 1 - PITY_START)) ** 4);
+export function rollBite(rand = Math.random, bait = false, dry = 0) {
+  const pity = charPity(dry);
+  if (pity && rand() < pity) return arcticKind('fi-char');
   const wOf = (k) => k.w * (bait && k.rarity >= 3 ? BAIT_BOOST : 1);
   let r = rand() * ARCTIC_KINDS.reduce((a, k) => a + wOf(k), 0);
   for (const k of ARCTIC_KINDS) { r -= wOf(k); if (r < 0) return k; }
