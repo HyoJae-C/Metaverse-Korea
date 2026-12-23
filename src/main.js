@@ -3622,7 +3622,7 @@ function backToPark() {
   const fromConfession = !!interior.confession;
   const fromDoor = interior.store.arcticDoor; // (out of the Igloo Café: in front of its tunnel)
   if (fromDoor && clerk) { clerk.tag.style.display = 'none'; clerk.bubble?.remove(); clerk.bubble = null; } // (its elf stays in there)
-  const fromArctic = interior.store.workshop === 'arctic'; // (back from the North Pole: at gate N1)
+  const fromArctic = interior.store.workshop === 'arctic' || !!interior.airCabin; // (back from the North Pole, or off the plane: at gate N1)
   if (escapeRoom.loaded && interior.store.workshop === 'escape') escapeRoom.leave();
   if (fromConfession) { interior.confession.reset(); hideConfession(); }
   enterStore(park);
@@ -4323,7 +4323,7 @@ const taxi = lazyPanel(() => import('./game/taxi.js').then(({ createTaxi }) => c
 })), { inCab: () => false, skipFrame: () => false, onLeave: () => {} });
 const rideTaxi = (dest) => taxi.rideTaxi(dest);
 $('map-btn').onclick = () => {
-  if (mode === 'store' && (interior?.store?.workshop === 'arctic' || interior?.store?.arcticDoor)) { shop.toast(t('arctic.notSeoul'), 5000); return; } // (Rovaniemi: home is by the plane, game/arctic.js)
+  if (mode === 'store' && (interior?.store?.workshop === 'arctic' || interior?.store?.arcticDoor || interior?.airCabin)) { shop.toast(t('arctic.notSeoul'), 5000); return; } // (Rovaniemi: home is by the plane, game/arctic.js)
   const pos = myPlace();
   mapView.show(pos.x, pos.z);
 };
@@ -4972,6 +4972,7 @@ $('farmlog-btn').onclick = () => { $('notes-panel').hidden = true; farmLogUi.sho
 const escapeBook = lazyPanel(() => import('./game/escape-book.js').then(({ createEscapeBook }) => createEscapeBook({ cloud, after: $('farmlog-panel') }))); // the escape rooms' page (hidden until they are open to me)
 $('escbook-btn').onclick = () => { $('notes-panel').hidden = true; escapeBook.show(); };
 $('arcticbook-btn').onclick = () => { $('notes-panel').hidden = true; arctic.showBook(); }; // the North Pole's book (game/arctic.js)
+$('passport-btn').onclick = () => { $('notes-panel').hidden = true; arctic.showPassport(); };
 refreshFarmLogBtn();
 onLanguageChange(refreshFarmLogBtn);
 const farm = createFarmNear({ journal: farmJournal, onJournal: () => refreshFarmLogBtn(), spot: map.landmarks.find((l) => l.type === 'farm'), scene, collision, root: $('farm-panel'), cloud, wallet, refreshWallet, toast: (m) => shop.toast(m),
@@ -5381,6 +5382,9 @@ const arctic = lazyPanel(() => import('./game/arctic.js').then(({ createArctic }
   refresh: () => { refreshWallet(); action = STALE; },
   // Through a door of the room I'm in into the next (the desk's gate → the North Pole → the Igloo Café), as enterHaunted.
   enterInner: (store) => { if (mode !== 'store') return; const front = interior.front; standUp(); if (clerk) { clerk.tag.style.display = 'none'; clerk.bubble?.remove(); clerk.bubble = null; } enterStore({ ...front, store, parkFront: front }); hauntFade(); },
+  // The same, but out of the room behind me (the cabin → Rovaniemi: the way back leads to the gate, not onto the plane).
+  swapInner: (store) => { const front = interior?.front; if (mode !== 'store' || !front?.parkFront) return; standUp(); enterStore({ ...front.parkFront, store, parkFront: front.parkFront }); hauntFade(); },
+  myId, camera: cam, peopleHere: () => [...others.players].filter(([, q]) => q.ch.root.parent === activeScene && q.ch.root.visible).map(([id, q]) => ({ id, x: q.ch.root.position.x, z: q.ch.root.position.z })), serve: (name) => { if (held) return false; holdNew({ kind: 'coffee', sips: COFFEE_SIPS, name }); return true; }, // (the cabin: who is aboard, a drink in the hand)
   bagIcons: () => bag.items.map((e) => describeEntry(e).emoji), look: () => myLook, renderer, // (security's X-ray and the passport: game/arctic-border.js)
   backToPark: () => backToPark(), career, myName: () => nickname, get seated() { return seated; }, sitDown: (s) => sitDown(s), standUp: () => standUp(), // (the elves' gift wrapping: a part-time shift)
   items: ITEMS, outfit: (id) => { outfitAction(id); action = STALE; }, owns: (id) => inventory.has(id), wearing: (id) => isWorn(ITEMS[id], myLook), // (the souvenir shop)

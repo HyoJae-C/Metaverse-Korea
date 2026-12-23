@@ -2133,5 +2133,6 @@ export const ES = {
   "santa.again4": "¡Pórtate bien y volveré el año que viene!",
   "santa.inShop": "Acaba de entrar en una tienda.",
   "arctic.book": "Libro del Ártico",
+  "passport.title": "Pasaporte",
   "arctic.notSeoul": "📍 Ahora mismo no estás en Seúl. Vuelve en avión a Gimpo para usar el mapa.",
 };

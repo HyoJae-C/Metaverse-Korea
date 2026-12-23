@@ -28,6 +28,7 @@ export const BORDER_TEXT = {
   name: N('Name', '이름', '氏名', '姓名'),
   from: N('Lives in', '사는 곳', '住んでいる所', '居住地'),
   seoul: N('Seoul', '서울', 'ソウル', '首尔'),
+  none: N('No stamps yet. Fly to Rovaniemi from Gimpo Airport to get your first!', '아직 도장이 없어요. 김포공항에서 로바니에미로 떠나면 첫 도장을 받아요!', 'まだスタンプがありません。金浦空港からロヴァニエミへ旅立つと最初のスタンプがもらえます！', '还没有印章。从金浦机场飞往罗瓦涅米，就能盖上第一枚！'),
   trips: N('Stamps', '도장', 'スタンプ', '印章'),
 };
 
@@ -150,7 +151,7 @@ export function createBorder(game) {
       st.append(e);
     });
     pg.append(id, st);
-    const ln = el('div', 'ln', line), ok = el('button', null, 'OK'); ok.onclick = game.close; ln.append(ok);
+    const ln = el('div', 'ln', line || (all.length ? '' : L(BORDER_TEXT.none))), ok = el('button', null, 'OK'); ok.onclick = game.close; ln.append(ok);
     box.append(h, pg, ln);
     game.show(box);
     if (hit) setTimeout(() => { if (box.isConnected) game.sfx?.bump?.(0.9, 1); }, 850); // (as the stamp lands)

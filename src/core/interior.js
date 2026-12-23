@@ -26,7 +26,8 @@ import { buildConcertHall, ROOM_CONCERT } from './concert-hall.js';
 import { buildConfessionRoom, ROOM_CONFESSION } from './confession-room.js';
 import { buildDharmaHall, ROOM_DHARMA } from './dharma-hall.js';
 import { buildIceRinkHall, ROOM_RINK } from './ice-rink-hall.js';
-import { buildAirDesk, buildArctic, ROOM_AIRDESK, ROOM_ARCTIC, iglooWall } from './arctic-site.js';
+import { buildAirDesk, buildArctic, ROOM_AIRDESK, ROOM_ARCTIC, iglooWall, auroraTexture } from './arctic-site.js';
+import { buildCabin, ROOM_CABIN } from './arctic-cabin.js';
 import { buildSkyDeck, ROOM_SKYDECK } from './sky-deck.js';
 import { buildInvestHall, ROOM_INVEST } from './invest-hall.js';
 import { buildDanceHall, ROOM_DANCE } from './dance-hall.js';
@@ -100,6 +101,7 @@ export const ROOM_SIZES = {
   confession: ROOM_CONFESSION, // its confession room, alone (see confession-room.js)
   dharmahall: ROOM_DHARMA, // inside Jogyesa's and Bongeunsa's Daeungjeon: the silent hall (see dharma-hall.js)
   moduair: ROOM_AIRDESK, // MODU AIR's North Pole desk at Gimpo Airport (see arctic-site.js)
+  aircabin: ROOM_CABIN, // MODU AIR's cabin, on the way there and back (see arctic-cabin.js)
   arctic: ROOM_ARCTIC, // the North Pole: the Christmas special's ice field (see arctic-site.js)
   icerink: ROOM_RINK, // Mokdong Ice Rink: the ice, the boards and the stands (see ice-rink-hall.js)
   skydeck: ROOM_SKYDECK, // Modu Sky, the deck at the top of Modu Tower (see sky-deck.js)
@@ -274,6 +276,7 @@ export function buildInterior(store) {
   if (store.workshop === 'dharmahall') return buildDharmaHall(store, ROOM, EXIT);
   if (store.workshop === 'icerink') return buildIceRinkHall(store, ROOM, EXIT);
   if (store.workshop === 'moduair') return buildAirDesk(store, ROOM, EXIT);
+  if (store.workshop === 'aircabin') return buildCabin(store, auroraTexture, ROOM);
   if (store.workshop === 'arctic') return buildArctic(store, ROOM);
   if (store.workshop === 'skydeck') return buildSkyDeck(store, ROOM, EXIT);
   if (store.workshop === 'golf') return buildGolfRoom(store, ROOM, EXIT);

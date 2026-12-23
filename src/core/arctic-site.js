@@ -20,6 +20,7 @@ import { COUNTER_H } from './counter-face.js';
 import { buildTree, XMAS_PIECES } from './xmas-decor.js';
 import { planeGeometry } from '../game/gimpo-site.js';
 import { postHouse, giftHouse, xmasHouse, officeHouse } from './arctic-houses.js';
+import { buildAirport } from './arctic-airport.js';
 import { snowGround, lanternPillar, lightString, snowfall } from './arctic-glow.js';
 
 export const ROOM_AIRDESK = { w: 30, d: 12, h: 5 };
@@ -218,7 +219,8 @@ export const ARCTIC_LAYOUT = {
   track: { x: 28, z: 25, rx: 8, rz: 4.5 },
   plane: { x: -14, z: 32 },
   exit: { x: -7.6, z: 33.2 },
-  entry: { x: -6, z: 25, ry: Math.PI }, // clear of the plane, the village ahead
+  airport: { x: 5, z: 30.5, w: 13, d: 9, h: 3.6 }, // the log terminal, its front to the village
+  entry: { x: 5.2, z: 32.4, ry: Math.PI }, // inside it, the front door ahead
 };
 
 function snowBlockTexture() {
@@ -512,6 +514,11 @@ export function buildArctic(store, ROOM = ROOM_ARCTIC) {
   fb.flush(roof);
   scene.add(roof);
   signOn(roof, office.sign, '🎅 SANTA CLAUS OFFICE', '산타 사무실 · 산타를 만나는 곳', '#1f6b3a');
+  // ---- the airport: you land in it ----
+  const portRoof = new THREE.Group(), portHide = new Batch();
+  const airport = buildAirport({ A: L.airport, b, hide: portHide, scene, roof: portRoof, bulbs: lamps.mini, block, seats, text: textSign, reindeer: reindeerGeo, Batch });
+  portHide.flush(portRoof);
+  scene.add(portRoof);
   const miniGeo = new THREE.SphereGeometry(0.075, 6, 4);
   // The lamps: a few instanced sets of glowing bulbs (no lights: cheap).
   for (const [k, mat, geo] of [['blue', blueLamp, lampGeo], ['warm', warmLamp, lampGeo], ['mini', warmLamp, miniGeo], ['red', new THREE.MeshBasicMaterial({ color: '#ff5a5a' }), miniGeo], ['green', new THREE.MeshBasicMaterial({ color: '#6aff9a' }), miniGeo]]) {
@@ -614,9 +621,9 @@ export function buildArctic(store, ROOM = ROOM_ARCTIC) {
 
   // ---- the snow under it all: trodden ways and pools of warm light (one painted ground) ----
   const Pl = L.post, [S0, S1] = L.shops, door0 = [C.x, cz1 + 1], hub = [0, 6.5];
-  pools.push([L.tree.x, L.tree.z, 7.5, 0.7], [F.x, F.z, 7, 0.55], [S.x, S.z + 0.6, 4, 0.7], [Wp.x, Wp.z + 0.4, 4.4, 0.75], [iglooDoor.x, iglooDoor.z, 3.6, 0.6], [C.x, cz1 + 1.2, 7.5, 0.85], [L.exit.x, L.exit.z - 1, 4, 0.5]);
+  pools.push([L.tree.x, L.tree.z, 7.5, 0.7], [F.x, F.z, 7, 0.55], [S.x, S.z + 0.6, 4, 0.7], [Wp.x, Wp.z + 0.4, 4.4, 0.75], [iglooDoor.x, iglooDoor.z, 3.6, 0.6], [C.x, cz1 + 1.2, 7.5, 0.85], [L.exit.x, L.exit.z - 1, 4, 0.5], [L.airport.x, airport.z0 - 1.5, 5, 0.8]);
   scene.add(snowGround({ w, d, pools, ways: [
-    [[L.entry.x, L.entry.z], [-3, 22], [0, 14], hub],
+    [[L.airport.x, airport.z0], [4, 21], [0, 14], hub],
     [hub, [-5, 1], [-3.5, -9], door0], [[-3.5, -9], [Pl.x + 3.4, Pl.z + 6.5], [Pl.x, Pl.z + 5]], [[-5, 1], [-17, 1.5], [-26, 4.6]], [[-17, 1.5], [-20, 14], [F.x + 4.5, F.z]],
     [hub, [5, 1], [6, -10], door0], [[6, -10], [S0.x, S0.z + 5]], [[6, -10], [20, -16], [S1.x, S1.z + 5]], [[5, 1], [16, -1], [Wp.x, Wp.z + 2.2]],
     [[0, 14], [8, 18.5], [S.x, S.z + 1.8]], [[8, 18.5], [17, 20.5]], [[5, 1], [15, 5], [iglooDoor.x, iglooDoor.z]],
@@ -660,6 +667,7 @@ export function buildArctic(store, ROOM = ROOM_ARCTIC) {
       p.needsUpdate = true;
     });
     auroraMat.opacity = 0.75 + Math.sin(t * 0.4) * 0.2;
+    airport.turn(t);
     // The sleigh goes round its track, slowly.
     const T = L.track, a = t * SLEIGH_SPEED;
     deer.position.set(T.x + Math.cos(a) * T.rx, Math.abs(Math.sin(t * 5)) * 0.04, T.z + Math.sin(a) * T.rz);
@@ -675,10 +683,12 @@ export function buildArctic(store, ROOM = ROOM_ARCTIC) {
     // Not inside the igloo or a house, nor under the drifts at the edge.
     camBlocked: (x, z) => Math.abs(x) > w / 2 - 2 || Math.abs(z) > d / 2 - 3 || Math.hypot(x - I.x, z - I.z) < I.r + 0.4
       || (Math.abs(x - L.plane.x) < PLANE.len / 2 + 0.6 && Math.abs(z - L.plane.z) < 2)
+      || airport.walls(x, z)
       || [L.post, ...L.shops, ...[-1, 1].map((s) => ({ x: C.x + s * 8.2, z: C.z - 0.9, w: 4.4, d: 6 }))].some((H) => Math.abs(x - H.x) < H.w / 2 + 0.8 && Math.abs(z - H.z) < H.d / 2 + 0.8),
     arctic: {
       holes: L.holes, lake: L.lake, fire: L.fire, iglooDoor, stallSpot, grandpa, wrapSpot, wrapElf,
       cabin: { x0: cx0, x1: cx1, z0: cz0, z1: cz1, roof }, santaSeat, note: { x: tbx, z: tbz },
+      airport: { ...airport, roof: portRoof },
       deer, track: L.track, circleZ: L.circleZ, post: L.post, square: L.square, shops: L.shops,
     },
   };
