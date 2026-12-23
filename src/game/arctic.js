@@ -20,8 +20,8 @@ import { planeGeometry } from './gimpo-site.js';
 import { auroraTexture, SLEIGH_SPEED } from '../core/arctic-site.js';
 import { createBorder } from './arctic-border.js';
 import { createFlight } from './arctic-flight.js';
-import { getLanguage } from '../core/i18n.js';
-import { localName } from '../core/i18n.js';
+import { getLanguage, localName, t } from '../core/i18n.js';
+import { TANKS, blockedBy } from '../core/fish-tank.js';
 import { ARCTIC_LAYOUT } from '../core/arctic-site.js';
 import { showBubble } from '../core/players.js';
 import { laplandFishIcon } from '../core/lapland-fish-art.js';
@@ -29,7 +29,7 @@ import { IceFishingUI, iceFish } from './arctic-fishing.js';
 import { villageMap, MAP_TITLE } from './arctic-map.js';
 import {
   TICKET, ARCTIC_KINDS, LAPLAND_FISH, ArcticBook, ArcticBucket, sellPrice, ARCTIC_BAIT, SANTA_END, arcticOpen,
-  WRAP_ORDERS, WRAP_SECONDS, WRAP_BOXES, WRAP_PAPERS, WRAP_RIBBONS, wrapOrders, wrapScore, PITY_CAP,
+  WRAP_ORDERS, WRAP_SECONDS, WRAP_BOXES, WRAP_PAPERS, WRAP_RIBBONS, wrapOrders, wrapScore,
 } from '../core/arctic.js';
 
 const N = (en, ko, ja, zh) => ({ en, ko, ja, zh });
@@ -101,6 +101,8 @@ export const ARCTIC_TEXT = {
   sellNone: N('Your Rovaniemi bucket is empty.', '로바니에미 양동이가 비었어요.', 'ロヴァニエミのバケツは空です。', '罗瓦涅米桶是空的。'),
   sold: N('🐟 Sold {n} fish: 🪙 +{won}', '🐟 {n}마리 팔았어요: 🪙 +{won}', '🐟 {n}匹売った：🪙 +{won}', '🐟 卖了{n}条：🪙 +{won}'),
   ledgerFish: N('Rovaniemi fish sold', '로바니에미 물고기 판매', 'ロヴァニエミの魚の売却', '出售罗瓦涅米鱼'),
+  tankFrom: N('Lives in: {t} or bigger', '집 어항: {t}부터', '家の水槽：{t}以上', '家里鱼缸：{t}及以上'),
+  backFish: N("🪣 {n} fish in your bucket (🪙 {won}). They don't sell in Seoul: sell them first at the elf grandpa's shop by the lake, or take them home for your fish tank.", '🪣 양동이에 물고기 {n}마리가 있어요 (🪙 {won}). 서울에서는 못 팔아요. 팔 물고기는 호수 옆 엘프 할아버지 가게에서 먼저 팔고, 집 어항에 넣을 물고기는 그대로 가져가요.', '🪣 バケツに魚が{n}匹います（🪙 {won}）。ソウルでは売れません。売る魚は湖のそばのエルフのおじいさんの店で先に売り、水槽に入れる魚はそのまま持ち帰ってね。', '🪣 桶里有{n}条鱼（🪙 {won}）。在首尔卖不了。要卖的先到湖边精灵爷爷的鱼摊卖掉，想放进家里鱼缸的就直接带回去。'),
   onlyHere: N('Rovaniemi fish sell only here, not in Seoul. Take any you want to keep home for your fish tank.', '로바니에미 물고기는 서울에선 못 팔고 여기서만 팔려요. 집 어항에 넣을 건 그대로 가져가요.', 'ロヴァニエミの魚はソウルでは売れず、ここだけ。水槽用はそのまま持ち帰ってね。', '罗瓦涅米鱼在首尔卖不了，只能在这里卖。想放鱼缸的就带回家吧。'),
   bait: N('Elf bait (5 bites) · 🪙 {n}', '엘프 미끼 (5번) · 🪙 {n}', 'エルフのエサ（5回）・🪙 {n}', '精灵鱼饵（5次）・🪙 {n}'),
   baitHow: N('The rarer ones (★3 and up) bite twice as often while it lasts. {n} packs a day.', '쓰는 동안 ★3 이상이 두 배로 잘 물어요. 하루 {n}팩.', '使っている間、★3以上が2倍かかりやすい。1日{n}パック。', '使用期间★3以上的上钩率翻倍。每天{n}包。'),
@@ -219,6 +221,8 @@ const STYLE = `
 .arc-panel .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .arc-panel .row button { flex: 1 1 auto; font: inherit; font-weight: 900; padding: 10px 14px; border: 3px solid #12304f; border-radius: 999px; background: #ffd84a; color: #12304f; cursor: pointer; box-shadow: 0 3px 0 #12304f; }
 .arc-panel .row button.ghost { background: #fff; }
+.arc-panel .row.one { margin-top: 6px; gap: 6px; }
+.arc-panel .row.one button { flex: 0 1 auto; padding: 6px 12px; min-height: 36px; font-size: 13px; border-width: 2px; box-shadow: 0 2px 0 #12304f; }
 .arc-big { text-align: center; line-height: 0; padding: 8px; border-radius: 16px; background: radial-gradient(#ffffff, #d9ecfa); }
 .arc-big.r4 { background: radial-gradient(#fffbe8, #f3dfa0); box-shadow: inset 0 0 0 3px #e2a400; }
 .arc-big.r5 { position: relative; overflow: hidden; background: radial-gradient(#fff6d0, #f0c860); box-shadow: inset 0 0 0 4px #c98a00, 0 0 18px #ffd84a; }
@@ -285,7 +289,6 @@ const STYLE = `
 // A little card for a fish or an animal: emoji, name, stars.
 const stars = (n) => '★'.repeat(n) + '☆'.repeat(5 - n);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-const dayOf = (ms) => { const d = new Date(ms + 9 * 3600e3); return `${d.getUTCMonth() + 1}/${d.getUTCDate()}`; };
 const kstDay = (ms = Date.now()) => new Date(ms + 9 * 3600e3).toISOString().slice(0, 10);
 
 // game: { interior (getter), shop, wallet, sfx, $, makeNpc(name, look), labels,
@@ -544,9 +547,15 @@ export function createArctic(game) {
     if (room?.airCabin) { flight.exit(); return true; }
     if (room?.store?.arcticDoor) { game.backToPark(); return true; }
     if (!room?.arctic) return false;
-    panel('✈️ ' + L(ARCTIC_TEXT.back), el('p', null, L(ARCTIC_TEXT.backAsk)), row(btn('✈️ ' + L(ARCTIC_TEXT.back), () => { closePanel(); flyBack(); }), btn(L(ARCTIC_TEXT.stay), closePanel, true)));
+    askBack();
     return true;
   }
+  // Fish left in the bucket are told about first: they sell only here.
+  function askBack() {
+    panel('✈️ ' + L(ARCTIC_TEXT.back), el('p', null, L(ARCTIC_TEXT.backAsk)), ...(bucket.size ? [el('p', null, fmt(L(ARCTIC_TEXT.backFish), { n: bucket.size, won: won(bucket.value) }))] : []),
+      row(btn('✈️ ' + L(ARCTIC_TEXT.back), () => { closePanel(); flyBack(); }), btn(L(ARCTIC_TEXT.stay), closePanel, true)));
+  }
+  const leave = () => (bucket.size ? askBack() : flyBack());
   function flyBack() {
     if (S.flying) return;
     if (S.finDue) { S.finDue = false; border.stamp('fin'); }
@@ -570,7 +579,7 @@ export function createArctic(game) {
   const ice = new IceFishingUI({
     bucket, book, rod: game.rod, show: game.fishShow, openBook: showBook,
     bait: { left: () => baitState().left, use: () => { const bs = baitState(); if (bs.left > 0) { bs.left -= 1; saveBait(bs); } } },
-    onCatch: (f) => { game.showCatch(f); game.refresh?.(); },
+    onCatch: (f) => { game.showCatch(f); game.fishLanded(f, ice.state === 'auto'); game.refresh?.(); }, // (XP and the week's fishing titles, as at the Han River)
     onClose: () => game.refresh?.(),
   });
   function startFishing(hole, p) {
@@ -593,12 +602,20 @@ export function createArctic(game) {
       const n = bucket.count(f.id), c = el('div', 'arc-card' + (n ? '' : ' no'));
       const txt = el('div');
       txt.append(el('b', null, `${localName(f.name, getLanguage())}  ${stars(f.rarity)}  ×${n}`), el('small', null, `🪙 ${won(sellPrice(f))}`));
+      const home = TANKS.find((k) => !blockedBy(k, [], f.id)); // the smallest tank it fits in
+      if (home) txt.append(el('small', null, '🏠 ' + fmt(L(ARCTIC_TEXT.tankFrom), { t: localName(home.name, getLanguage()) })));
+      if (n) {
+        const some = row(btn(t('fish.sellOne', { coins: f.price }), () => sell(f.id, 1)), ...(n > 1 ? [btn(t('fish.sellKind', { n, coins: f.price * n }), () => sell(f.id, n), true)] : []));
+        some.classList.add('one'); txt.append(some);
+      }
       const pic = el('div', 'e'); pic.append(laplandFishIcon(f.id, 64, 34)); c.append(pic, txt);
       list.append(c);
     }
-    const sell = () => {
+    // One, a kind, or (no id) the whole bucket.
+    const sell = (id = null, k = 1) => {
       if (!bucket.items.length) { toast(L(ARCTIC_TEXT.sellNone)); return; }
-      const { n, won: w } = bucket.takeAll();
+      const n = id ? Math.min(k, bucket.count(id)) : bucket.items.length, w = id ? bucket.sell(id, n) : bucket.takeAll().won;
+      if (!n) return;
       game.wallet.add(w, { name: ARCTIC_TEXT.ledgerFish }, { r: 'fish' });
       game.sfx?.pop?.(); game.refresh?.();
       toast(fmt(L(ARCTIC_TEXT.sold), { n, won: won(w) }));
@@ -615,7 +632,7 @@ export function createArctic(game) {
       showStall();
     };
     panel('🐟 ' + L(ARCTIC_TEXT.stall), el('p', null, L(ARCTIC_TEXT.onlyHere)), list,
-      row(btn(fmt(L(ARCTIC_TEXT.sellAll), { n: bucket.items.length, won: won(bucket.value) }), sell)),
+      row(btn(fmt(L(ARCTIC_TEXT.sellAll), { n: bucket.items.length, won: won(bucket.value) }), () => sell())),
       el('p', null, L(ARCTIC_TEXT.baitHow).replace('{n}', ARCTIC_BAIT.daily) + (bs.left > 0 ? ' ' + fmt(L(ARCTIC_TEXT.baitOn), { n: bs.left }) : '')),
       row(btn(fmt(L(ARCTIC_TEXT.bait), { n: won(ARCTIC_BAIT.price) }) + ` (${ARCTIC_BAIT.daily - packs}/${ARCTIC_BAIT.daily})`, buyBait)));
   }
@@ -943,7 +960,7 @@ export function createArctic(game) {
     if (ice.open) return out;
     const port = A.airport;
     if (S.finDue && Math.hypot(p.x - port.desk.x, p.z - port.desk.z) < 2) out.push({ key: 'arctic-finstamp', label: '🛂 ' + L(border.stamped('fin') ? ARCTIC_TEXT.finCheck : ARCTIC_TEXT.finStamp), run: finStamp });
-    if (!S.finDue && [room.exit, port.gate].some((q) => Math.hypot(p.x - q.x, p.z - q.z) < 2)) out.push({ key: 'arctic-back', label: '✈️ ' + L(ARCTIC_TEXT.back), run: flyBack });
+    if (!S.finDue && [room.exit, port.gate].some((q) => Math.hypot(p.x - q.x, p.z - q.z) < 2)) out.push({ key: 'arctic-back', label: '✈️ ' + L(ARCTIC_TEXT.back), run: leave });
     const h = nearHole(p);
     if (h) out.push({ key: 'arctic-fish', label: '🎣 ' + L(ARCTIC_TEXT.fish), run: () => startFishing(h, p) });
     if (Math.hypot(p.x - A.wrapSpot.x, p.z - A.wrapSpot.z) < 2.2) out.push({ key: 'arctic-wrap', label: `🎁 ${L(ARCTIC_TEXT.wrap)}`, run: showWrapIntro });
@@ -989,9 +1006,11 @@ export function createArctic(game) {
       tickCircle(p, room.arctic);
       const P = room.arctic.airport;
       P.tickDoors(dt, !S.finDue);
-      if (S.finDue && !S.flying && (S.doorSaid || 0) < performance.now() && P.doors.some((q) => Math.hypot(p.x - q.x, p.z - q.z) < 1.3)) { S.doorSaid = performance.now() + 7000; toast(L(ARCTIC_TEXT.finFirst), 5000); }
+      if (S.finDue && !S.flying && (S.doorSaid || 0) < performance.now() && P.doors.some((q) => Math.hypot(p.x - q.x, p.z - q.z) < 1.3)) { S.doorSaid = performance.now() + 7000; toast(L(border.stamped('fin') ? ARCTIC_TEXT.finSecond : ARCTIC_TEXT.finFirst), 5000); }
       // Up the plane's stairs: aboard, on foot (off again with "Get off" until it leaves).
-      if (!S.flying && !game.seated && Math.hypot(p.x - P.stairs.x, p.z - P.stairs.z) < 0.7) { flyBack(); return; }
+      const up = Math.hypot(p.x - P.stairs.x, p.z - P.stairs.z);
+      if (up > 1.6) S.backAsked = false;
+      if (!S.flying && !game.seated && up < 0.7 && !S.backAsked) { S.backAsked = true; leave(); return; }
       P.roof.visible = !(p.x > P.x0 && p.x < P.x1 && p.z > P.z0 && p.z < P.z1);
       for (const o of S.npcs || []) { o.n.ch.animate(dt, 0); game.placeLabels(o.n, camera, w, h); }
       // The campfire: it crackles as you come near; sit down and rest under the aurora.
@@ -1004,6 +1023,6 @@ export function createArctic(game) {
     // Out of the North Pole (a taxi, the map): the people's labels go.
     hideLabels() { for (const o of S.npcs || []) { o.n.tag.style.display = 'none'; if (o.n.bubble) o.n.bubble.style.display = 'none'; } border.hideLabels(); flight.leave(); stopFishing(); closePanel(); },
     // For tests: skip the waiting.
-    _test: { layout: () => game.interior?.arctic, room: () => game.interior?.villageRoom, get seated() { return game.seated; }, kind: (id) => ARCTIC_KINDS.find((k) => k.id === id), buyTicket, board, flyBack, ice, startFishing, boardSleigh, riders, seatOf, state: S, border, flight, hasTicket, startWrap, wrapOne, finishWrap },
+    _test: { game, layout: () => game.interior?.arctic, room: () => game.interior?.villageRoom, get seated() { return game.seated; }, kind: (id) => ARCTIC_KINDS.find((k) => k.id === id), buyTicket, board, flyBack, ice, startFishing, boardSleigh, riders, seatOf, state: S, border, flight, hasTicket, startWrap, wrapOne, finishWrap },
   };
 }
