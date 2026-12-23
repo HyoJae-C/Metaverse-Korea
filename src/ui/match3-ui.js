@@ -1,0 +1,228 @@
+// One round of the food match-3 (rules in core/match3.js), drawn in a job
+// panel. Swipe a dish onto its neighbour, or tap one and then the other.
+// Loaded with the job panel (ui/job-ui.js), not with the start screen.
+import { W, H, ROUND_SEC, findMove, neighbours, newBoard, newOrder, play } from '../core/match3.js';
+import { addStrings, getLanguage, t } from '../core/i18n.js';
+
+// Its words come with it: English and the language in use (zht reads zh).
+const LANGS = ['en', 'ko', 'ja', 'zh', 'es', 'fr', 'pt', 'id', 'vi', 'th', 'ar'];
+const loaded = new Set();
+export function loadMatch3Words() {
+  const now = getLanguage(), l = now === 'zht' ? 'zh' : now;
+  if (loaded.has(l)) return Promise.resolve();
+  const get = (x) => import(`../i18n/match3/${x}.js`).then((m) => m.default);
+  return Promise.all([get('en'), l !== 'en' && LANGS.includes(l) ? get(l).catch(() => null) : null])
+    .then(([en, mine]) => { addStrings(mine ? { en, [l]: mine } : { en }); loaded.add(l); })
+    .catch(() => {}); // (offline: the keys show until next time)
+}
+
+const el = (tag, cls, text) => {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = text;
+  return e;
+};
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const HINT_MS = 6000; // a quiet board shows a move
+
+export class Match3Round {
+  // root: where to draw; foods: the dishes (emoji); onEnd({ pts, moves, filled }).
+  constructor({ root, foods, onEnd, rand = Math.random, sec = ROUND_SEC }) {
+    Object.assign(this, { root, foods, onEnd, rand, sec });
+    this.kinds = foods.length;
+  }
+
+  start() {
+    this.board = newBoard(this.kinds, this.rand);
+    this.order = newOrder(this.kinds, this.rand);
+    this.pts = 0; this.moves = 0; this.filled = 0;
+    this.busy = false; this.sel = -1; this.over = false;
+    this.endAt = performance.now() + this.sec * 1000;
+    this.idleAt = performance.now();
+
+    const top = el('div', 'm3-top');
+    this.timeEl = el('strong', 'm3-time');
+    this.ptsEl = el('strong', 'm3-pts');
+    top.append(this.timeEl, this.ptsEl);
+    this.bar = el('div', 'fish-meter m3-bar');
+    this.barFill = el('i');
+    this.bar.append(this.barFill);
+    this.orderEl = el('div', 'm3-order');
+    this.boardEl = el('div', 'm3-board');
+    this.boardEl.style.setProperty('--m3-w', W);
+    this.tiles = [];
+    for (let i = 0; i < W * H; i++) {
+      const c = el('div', 'm3-cell');
+      const s = el('span', 'm3-tile');
+      c.append(s);
+      c.dataset.i = i;
+      this.boardEl.append(c);
+      this.tiles.push(s);
+    }
+    this.toastEl = el('div', 'm3-toast');
+    this.boardEl.append(this.toastEl);
+    this._input();
+    this.root.append(top, this.bar, this.orderEl, this.boardEl);
+    this._draw();
+    this._drawOrder();
+    this._tick();
+    this.timer = setInterval(() => this._tick(), 100);
+  }
+
+  stop() { clearInterval(this.timer); this.over = true; }
+
+  _tick() {
+    const now = performance.now();
+    const left = Math.max(0, (this.endAt - now) / 1000);
+    this.timeEl.textContent = '⏱️ ' + Math.ceil(left);
+    this.barFill.style.width = (left / this.sec) * 100 + '%';
+    this.bar.classList.toggle('drain', left < 10);
+    this.ptsEl.textContent = '⭐ ' + t('match3.pts', { n: this.pts.toLocaleString('en-US') });
+    if (!this.busy && this.sel < 0 && now - this.idleAt > HINT_MS && !this.boardEl.querySelector('.m3-hint')) {
+      const m = findMove(this.board);
+      if (m) for (const i of m) this.tiles[i].classList.add('m3-hint');
+    }
+    if (left <= 0 && !this.over) {
+      this.over = true;
+      clearInterval(this.timer);
+      const end = () => (this.busy ? setTimeout(end, 100) : this._end());
+      end();
+    }
+  }
+
+  _end() {
+    this._toast(t('match3.timeUp'));
+    setTimeout(() => this.onEnd?.({ pts: this.pts, moves: this.moves, filled: this.filled }), 900);
+  }
+
+  _draw(fall) {
+    for (let i = 0; i < W * H; i++) {
+      const s = this.tiles[i];
+      s.textContent = this.foods[this.board[i]];
+      s.className = 'm3-tile';
+      s.style.transition = 'none';
+      s.style.transform = fall?.[i] ? `translateY(${-fall[i] * 100}%)` : '';
+    }
+    if (fall) {
+      void this.boardEl.offsetWidth; // (start from above, then fall)
+      for (let i = 0; i < W * H; i++) {
+        const s = this.tiles[i];
+        s.style.transition = fall[i] ? `transform ${120 + fall[i] * 45}ms cubic-bezier(.5,0,.8,1.2)` : '';
+        s.style.transform = '';
+      }
+    }
+  }
+
+  _drawOrder() {
+    const o = this.order;
+    this.orderEl.replaceChildren(
+      el('span', null, '🧾 ' + t('match3.order', { n: o.table })),
+      el('strong', null, `${this.foods[o.kind]} ${Math.min(o.got, o.need)}/${o.need}`),
+    );
+  }
+
+  _toast(text) {
+    this.toastEl.textContent = text;
+    this.toastEl.classList.remove('show');
+    void this.toastEl.offsetWidth;
+    this.toastEl.classList.add('show');
+  }
+
+  _select(i) {
+    if (this.sel >= 0) this.tiles[this.sel].classList.remove('m3-sel');
+    this.sel = i;
+    if (i >= 0) this.tiles[i].classList.add('m3-sel');
+  }
+
+  // Swipe one dish onto its neighbour, or tap two neighbours.
+  _input() {
+    let down = null;
+    const cellOf = (e) => {
+      const c = e.target.closest?.('.m3-cell');
+      return c ? Number(c.dataset.i) : -1;
+    };
+    this.boardEl.addEventListener('pointerdown', (e) => {
+      const i = cellOf(e);
+      if (i < 0 || this.busy || this.over) return;
+      down = { i, x: e.clientX, y: e.clientY };
+      this.boardEl.setPointerCapture?.(e.pointerId);
+      e.preventDefault();
+    });
+    this.boardEl.addEventListener('pointermove', (e) => {
+      if (!down) return;
+      const dx = e.clientX - down.x, dy = e.clientY - down.y;
+      const size = this.boardEl.clientWidth / W;
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < size * 0.4) return;
+      const x = down.i % W, y = (down.i / W) | 0;
+      const [tx, ty] = Math.abs(dx) > Math.abs(dy) ? [x + Math.sign(dx), y] : [x, y + Math.sign(dy)];
+      const from = down.i;
+      down = null;
+      if (tx < 0 || ty < 0 || tx >= W || ty >= H) return;
+      this._select(-1);
+      this._try(from, ty * W + tx);
+    });
+    const up = (e) => {
+      if (!down) return;
+      const i = down.i;
+      down = null;
+      if (e.type === 'pointercancel') return;
+      if (this.sel < 0) this._select(i);
+      else if (this.sel === i) this._select(-1);
+      else if (neighbours(this.sel, i)) { const a = this.sel; this._select(-1); this._try(a, i); }
+      else this._select(i);
+    };
+    this.boardEl.addEventListener('pointerup', up);
+    this.boardEl.addEventListener('pointercancel', up);
+  }
+
+  // Slide two tiles toward each other's places (half way and back on a no).
+  async _slide(a, b, back) {
+    const ax = a % W, ay = (a / W) | 0, bx = b % W, by = (b / W) | 0;
+    const k = back ? 0.45 : 1;
+    const ta = this.tiles[a], tb = this.tiles[b];
+    for (const [s, dx, dy] of [[ta, bx - ax, by - ay], [tb, ax - bx, ay - by]]) {
+      s.style.transition = 'transform 120ms ease-out';
+      s.style.transform = `translate(${dx * 100 * k}%, ${dy * 100 * k}%)`;
+    }
+    await wait(125);
+    if (back) {
+      for (const s of [ta, tb]) s.style.transform = '';
+      await wait(125);
+    }
+  }
+
+  async _try(a, b) {
+    if (this.busy || this.over) return;
+    this.idleAt = performance.now();
+    for (const s of this.boardEl.querySelectorAll('.m3-hint')) s.classList.remove('m3-hint');
+    const r = play(this.board, a, b, this.kinds, this.order, this.rand);
+    this.busy = true;
+    if (!r) { await this._slide(a, b, true); this.busy = false; return; }
+    this.moves++;
+    await this._slide(a, b, false);
+    const before = this.order;
+    let shown = this.board.slice();
+    [shown[a], shown[b]] = [shown[b], shown[a]];
+    this.board = shown;
+    this._draw();
+    for (const st of r.steps) {
+      if (st.shuffled) this._toast(t('match3.shuffle'));
+      else {
+        for (const c of st.cleared) this.tiles[c].classList.add('m3-pop');
+        if (st.chain >= 2) this._toast(t('match3.combo', { n: st.chain }));
+        await wait(200);
+      }
+      this.board = st.board;
+      this._draw(st.fall);
+      await wait(st.shuffled ? 450 : 230);
+    }
+    this.board = r.board;
+    this.pts += r.pts;
+    this.filled += r.filled;
+    this.order = r.order;
+    if (r.filled) this._toast(t('match3.served', { n: before.table }));
+    this._drawOrder();
+    this.busy = false;
+    this.idleAt = performance.now();
+  }
+}

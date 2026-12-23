@@ -42,9 +42,9 @@ export function createCareer(game) {
     // A shift: begin() when it starts, end() when it is done. begin resolves
     // { run } (or { error: 'busy' }); end resolves { paid, xp, lv, up } or { error }.
     begin: (job, storeName) => ask((k) => k.start(job, storeName)),
-    async end(run, score, note) {
+    async end(run, score, note, play) {
       if (!run) return { error: 'run' };
-      const r = await store().finish(run, score, note);
+      const r = await store().finish(run, score, note, play);
       if (!r.error) refresh(); // (the new skill and today's count)
       return r;
     },
