@@ -639,7 +639,7 @@ export function createUi(api) {
     },
     hintProps(k, level) {
       const at = [['shelf'], ['register', 'table1', 'table2', 'door1'], ['staffboard', 'packing'], ['booth'], level >= 2 ? ['gacha', ...COIN_PROPS] : ['gacha'],
-        ['door2'], ['mdesk', 'stock'], ['panel'], ['case', 'shutter']];
+        ['door2'], ['mdesk', 'stock', ...(clue().truck ? [] : ['truck'])], ['panel'], ['case', 'shutter']];
       return at[k] || [];
     },
     reveal(k, a) {

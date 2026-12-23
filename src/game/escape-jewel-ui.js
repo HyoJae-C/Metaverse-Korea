@@ -898,7 +898,7 @@ export function createUi(api) {
     }
     return null;
   }
-  const HINT_PROPS = [['roster', 'book', 'locker'], ['pillar', 'plan'], ['wirebox', 'rack', 'terminal'], ['lift', 'terminal'], ['rail', 'plan', 'curdoor'], ['poster', 'book', 'scale'], ['rail', 'plan', 'breakers'], ['hook', 'closet', 'winch'], ['scope'], ['monitors', 'terminal'], ['shutter', 'book'], ['shutter']];
+  const HINT_PROPS = [['roster', 'book', 'locker'], ['pillar', 'plan'], ['wirebox', 'rack', 'terminal'], ['lift', 'terminal'], ['rail', 'plan', 'curdoor'], ['poster', 'book', 'scale'], ['rail', 'plan', 'breakers'], ['hook', 'closet', 'winch'], ['scope', 'case'], ['monitors', 'terminal', 'case'], ['shutter', 'book'], ['shutter']];
   // The heist's own music (Yozi 2026-12-12: like a spy film): five beats in
   // a bar, long-long-short-short, a low bass riff with stabs on the one and
   // clicks on the short beats; our own notes. The last five minutes: the same, faster, with a snare.
@@ -921,7 +921,8 @@ export function createUi(api) {
   return {
     street: streetHooks, ownInspect: true, holds, bag, action, dress, wear, solved, finale, busted, reveal, models: MODELS, tune, rush,
     closeup: (id, r, playing) => ({ open: !!(playing && r && ({ locker: has(r.done, 0), mask: r.clue?.tiger != null, wirebox: !!r.clue?.wired, scale: has(r.done, 5), case: has(r.done, 8), shutter: has(r.done, 10) })[id]) }),
-    hintProps: (k) => HINT_PROPS[k] || [],
+    // (the lasers need the smoke first, and the can may still be in the cleaner's cart)
+    hintProps: (k, level, r) => [...(HINT_PROPS[k] || []), ...(k === 6 && !r?.clue?.smoke && !(r?.clue?.items || []).includes('spray') ? ['cart'] : [])],
     pollMs: (r) => (r && (r.done & 0b1110000000) !== 0b1110000000 && (r.done & 0b1000000) ? 800 : 1300),
     // (tests) which floor I am on, what I hold
     get level() { return level; }, get hand() { return hand; }, setHand(it) { hand = it; }, get streetMark() { return street.mark; }, get bustedState() { return bustedShow && { officers: bustedShow.officers, cuffed: bustedShow.cuffed }; }, get boarded() { return boarded; }, get inVan() { return inVan; }, get alarm() { return !!alarmEl; }, get cuts() { return cuts; }, get nearBeam() { return !!nearEl; }, get suit() { return suit; }, setSuit, ride,

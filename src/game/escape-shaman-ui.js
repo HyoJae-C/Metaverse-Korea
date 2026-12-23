@@ -444,7 +444,7 @@ export function createUi(api) {
   // Board 길's cards are painted pictures (Yozi 2026-12-13): one 4×4 sheet in public/assets/escape,
   // fetched the first time the board opens.
   const PICS = BOARDS.gil.cards;
-  const PIC_URL = (import.meta.env.BASE_URL || '/') + 'assets/escape/shaman-gil.webp';
+  const PIC_URL = (import.meta.env?.BASE_URL || '/') + 'assets/escape/shaman-gil.webp';
   const cardFace = (id) => {
     const b = el('i');
     const n = PICS.indexOf(id);
