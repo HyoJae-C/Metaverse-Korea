@@ -28,6 +28,10 @@ test('every big screen in town hangs on a real wall (none in the air)', () => {
     const name = sc.note || String(sc.at);
     assert.ok(wall.d < 1.5, `${name}: ${wall.d.toFixed(1)} m from the nearest wall`);
     const s = screenSpot(wall, sc), t = along(wall, s);
+    if (sc.roof) { // on legs on the roof: the building under it, as wide as the screen, and the legs reach the roof
+      assert.ok(s.w <= wall.len && s.y === wall.h + sc.roof && sc.roof < 5, `${name}: not standing on the roof`);
+      continue;
+    }
     assert.ok(t - s.w / 2 >= 0 && t + s.w / 2 <= wall.len, `${name}: past the wall's end`);
     assert.ok(s.y + s.h <= wall.h - SCREEN_ROOF + 1e-9, `${name}: over the roof`);
     for (const o of placed) {

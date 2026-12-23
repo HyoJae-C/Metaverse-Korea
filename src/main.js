@@ -1050,15 +1050,17 @@ const farExtras = [];
 const wallScreens = [];
 const screenView = new THREE.Frustum(), screenViewM = new THREE.Matrix4(); // (which big screens are on camera)
 for (const sc of region.screens || []) {
+  if (sc.until && Date.now() >= Date.parse(sc.until)) continue; // (a screen put up for a while)
   const near = wallNear(map.buildings, sc.at[0], sc.at[1]);
   if (!near || near.d > 6) continue; // its building is gone: no screen in the air
   const { x, z, w, h, y } = screenSpot(near, sc); // inside the wall's ends, under the roof
   const wall = { ...near, x, z };
-  const ws = new WallScreen({ w, h, image: sc.image ? (import.meta.env.BASE_URL || '/') + sc.image : null, city: sc.city, text: sc.text, wave: sc.wave, px: lowSpec || softwareGL ? 512 : 1024 });
+  const ws = new WallScreen({ w, h, image: sc.image ? (import.meta.env.BASE_URL || '/') + sc.image : null, city: sc.city, text: sc.text, wave: sc.wave, roof: sc.roof, px: lowSpec || softwareGL ? 512 : 1024 });
   ws.mount(wall, y, h);
   scene.add(ws.root);
   farExtras.push(ws.root);
   wallScreens.push(ws);
+  ws.ad = sc.ad;
 }
 if (square) {
   const face = (x, z) => Math.atan2(square.x - x, square.z - z);
@@ -7358,6 +7360,7 @@ import('./game/today-people.js').then(({ createTodayPeople }) => createTodayPeop
   refresh: () => { renderDaily(); action = STALE; },
   onDone: () => { renderDaily(); action = STALE; dishUpgrade.mission(); storyLevelAt = 0; askStoryLevel(); }, // 🧂 1 seasoning for each person finished, 3 a day (the server counts, 140_mission_seasoning_each.sql)
 })).then((tp) => { todayPeople = tp; dailyGame.people = tp; npcs.hint = (o) => tp.streetClue(o); tp.quest.onChange(renderDaily); renderDaily(); }, (e) => console.warn('today-people', e));
+if (Date.now() < Date.UTC(2026, 11, 31, 15)) import('./game/arctic-ads.js').then((m) => m.finlandAds(wallScreens.filter((w) => w.ad === 'finland'), billboard, { base: import.meta.env.BASE_URL || '/', lang: getLanguage })).catch(() => {}); // Fly to Finland, until the village closes
 // Find Santa (game/santa-hunt.js), Christmas 2026 until 27 December KST: downloaded only then.
 let santaHunt = null;
 if (Date.now() < Date.UTC(2026, 11, 27, 15) || /[?&]santa=1\b/.test(location.search)) import('./game/santa-hunt.js').then(({ createSantaHunt }) => { santaHunt = createSantaHunt({
