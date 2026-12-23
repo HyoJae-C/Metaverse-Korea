@@ -769,7 +769,7 @@ export function createArctic(game) {
   }
 
   // ---- the post office: a postcard with Santa's postmark, to keep or share ----
-  // Yozi's painting of the village, cut three ways (public/assets/rovaniemi);
+  // Yozi's three paintings (public/assets/rovaniemi), at a postcard's shape;
   // fetched when the post office is first opened.
   const CARD_ART = ['village', 'aurora', 'sleigh'];
   const cardUrl = (a) => `${import.meta.env.BASE_URL}assets/rovaniemi/${a}.webp`;
