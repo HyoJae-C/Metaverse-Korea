@@ -17,7 +17,7 @@
 import * as THREE from 'three';
 import { L, fmt } from '../ui/pocha-ui.js';
 import { planeGeometry } from './gimpo-site.js';
-import { auroraTexture } from '../core/arctic-site.js';
+import { auroraTexture, SLEIGH_SPEED } from '../core/arctic-site.js';
 import { getLanguage } from '../core/i18n.js';
 import { localName } from '../core/i18n.js';
 import { say } from '../core/npcs.js';
@@ -48,6 +48,19 @@ export const ARCTIC_TEXT = {
   back: N('Fly back to Gimpo', '김포로 돌아가기', '金浦へ帰る', '飞回金浦'),
   backKept: N('🪣 Your Lapland bucket comes home with you ({n}): put them in a fish tank, or sell them next time in Rovaniemi.', '🪣 라플란드 양동이({n}마리)는 그대로 가져가요. 집 어항에 넣거나 다음에 로바니에미에서 팔아요.', '🪣 ラップランドのバケツ（{n}匹）は持ち帰ります。水槽に入れるか、次にロヴァニエミで売ってね。', '🪣 拉普兰桶（{n}条）随你回家：放进鱼缸，或下次在罗瓦涅米卖掉。'),
   rest: N('🔥 Resting by the fire. The logs crackle, and the aurora dances over the trees.', '🔥 모닥불 앞에서 쉬는 중. 장작이 타닥타닥, 숲 위로 오로라가 춤춰요.', '🔥 焚き火の前でひと休み。薪がパチパチ、森の上でオーロラが踊る。', '🔥 在篝火边休息。木柴噼啪作响，极光在树林上空舞动。'),
+  sleigh: N('Reindeer sleigh ride (free)', '순록 썰매 타기 (무료)', 'トナカイのそり（無料）', '乘驯鹿雪橇（免费）'),
+  sleighWait: N('🛷 The sleigh is on its way round. Wait here!', '🛷 썰매가 한 바퀴 돌아오는 중이에요. 여기서 기다려요!', '🛷 そりが回ってきます。ここで待ってね！', '🛷 雪橇正绕回来，在这里等一下！'),
+  sleighOn: N('🛷 Off you go! Once round the track. (Stand up to get off.)', '🛷 출발! 트랙을 한 바퀴 돌아요. (일어나면 내려요)', '🛷 出発！トラックを一周。（立つと降ります）', '🛷 出发！绕跑道一圈。（站起来就下车）'),
+  sleighOff: N('🦌 Thank you for riding! The reindeer get a lichen snack.', '🦌 타 줘서 고마워요! 순록은 이끼 간식을 받아요.', '🦌 乗ってくれてありがとう！トナカイにはコケのおやつ。', '🦌 谢谢乘坐！驯鹿得到了地衣点心。'),
+  cert: N('My Arctic Circle certificate', '북극권 인증서 보기', '北極圏証明書を見る', '查看北极圈证书'),
+  certTitle: N('Arctic Circle crossing certificate', '북극권 통과 인증서', '北極圏通過証明書', '北极圈穿越证书'),
+  certText: N('This is to certify that {name} has crossed the Arctic Circle at Santa Claus Village, Rovaniemi, Finland.', '{name} 님이 핀란드 로바니에미 산타 마을에서 북극권을 넘었음을 인증합니다.', '{name} さんがフィンランド・ロヴァニエミのサンタクロース村で北極圏を越えたことを証明します。', '兹证明 {name} 在芬兰罗瓦涅米圣诞老人村越过了北极圈。'),
+  crossAgain: N('↔ Over the Arctic Circle again!', '↔ 북극권을 또 넘었어요!', '↔ また北極圏を越えた！', '↔ 又越过北极圈了！'),
+  postTitle: N('Send a postcard', '엽서 보내기', 'はがきを送る', '寄明信片'),
+  postHow: N('Santa Claus Main Post Office stamps every card with its own Arctic Circle postmark. Pick a picture, write a line, and the card is yours to keep or share.', '산타 중앙우체국은 엽서마다 북극권 특별 소인을 찍어 줘요. 그림을 고르고 한 줄 쓰면 엽서가 내 것이 돼요. 저장해서 친구에게 보내요.', 'サンタクロース中央郵便局は、はがきに北極圏の特別消印を押してくれます。絵を選んで一言書けば、保存してシェアできます。', '圣诞老人总邮局会给每张明信片盖上北极圈特别邮戳。选一张图、写一句话，就能保存分享。'),
+  cardHint: N('Write something (up to 80 letters)', '한 줄 쓰기 (80자까지)', 'ひとこと（80字まで）', '写一句话（最多80字）'),
+  cardSend: N('Stamp it and save', '소인 찍고 저장', '消印を押して保存', '盖邮戳并保存'),
+  cardSent: N('📮 Stamped! Your postcard was saved as a picture.', '📮 소인 쾅! 엽서를 그림으로 저장했어요.', '📮 消印ポン！はがきを画像で保存しました。', '📮 盖好邮戳！明信片已存为图片。'),
   fish: N('Ice fishing', '얼음낚시', '氷上釣り', '冰钓'),
   wait: N('🎣 Line in the water… wait for the bite. (Walk away to stop.)', '🎣 낚싯줄을 내렸어요… 입질을 기다려요. (걸어가면 그만)', '🎣 糸を垂らした…アタリを待とう。（歩くとやめる）', '🎣 鱼线放下去了……等鱼咬钩。（走开就停止）'),
   bite: N('❗ Bite! Pull!', '❗ 입질! 당겨요!', '❗ アタリ！引いて！', '❗ 咬钩了！拉！'),
@@ -170,6 +183,17 @@ const STYLE = `
 .arc-big.r5::after { content: ''; position: absolute; inset: 0; background: linear-gradient(115deg, transparent 35%, rgba(255,255,255,.75) 50%, transparent 65%); animation: arc-shine 1.8s infinite; }
 @keyframes arc-shine { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
 .arc-only { white-space: pre-line; }
+.arc-cert { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 3600; width: min(92vw, 520px); padding: 22px 22px 16px; text-align: center; color: #3a2a1a; background: linear-gradient(#fffaf0, #f3e6c8); border: 6px double #b8862e; border-radius: 10px; box-shadow: 0 10px 24px rgba(0,0,0,.4); font-family: Georgia, serif; animation: arc-pass-in .45s cubic-bezier(.2,1.4,.4,1); }
+.arc-cert small { letter-spacing: .12em; font-size: 11px; color: #8a6a3a; }
+.arc-cert h2 { margin: 6px 0 2px; font-size: clamp(22px, 6vw, 30px); color: #12304f; }
+.arc-cert .ko { font-weight: 800; color: #8a1a2a; }
+.arc-cert p { line-height: 1.5; margin: 12px 0; }
+.arc-cert .lat { font: 800 18px ui-monospace, Menlo, monospace; color: #12304f; letter-spacing: .06em; }
+.arc-cert .foot { margin-top: 12px; font-style: italic; }
+.arc-cert button { margin-top: 12px; font: 900 15px system-ui, sans-serif; padding: 6px 22px; border: 2px solid #12304f; border-radius: 999px; background: #ffd84a; cursor: pointer; }
+.arc-card-img { width: 100%; height: auto; border-radius: 8px; box-shadow: 0 3px 8px rgba(0,0,0,.25); }
+.arc-panel textarea { width: 100%; box-sizing: border-box; font: inherit; padding: 8px; border-radius: 10px; border: 2px solid #9cb6cc; resize: none; }
+
 .arc-stars { color: #e2a400; font-size: 20px; text-align: center; letter-spacing: .1em; }
 .arc-new { display: inline-block; margin-left: 6px; padding: 2px 8px; border-radius: 999px; background: #c8102e; color: #fff; font-size: 13px; }
 .arc-only { font-size: 13px; padding: 8px 10px; border-radius: 12px; background: #fff; border: 2px dashed #2f6fb6; }
@@ -669,6 +693,118 @@ export function createArctic(game) {
   const nearNpc = (p) => (S.npcs || []).find((o) => Math.hypot(p.x - o.n.ch.root.position.x, p.z - o.n.ch.root.position.z) < 1.8) || null;
   const talkTo = (o) => { say(o.n, game.labels, o.lines[o.i++ % o.lines.length]); };
 
+  // ---- the reindeer sleigh: get in, once round the track, off where you got on ----
+  const seatOf = (d) => { const ry = d.rotation.y, lz = -2.7; return { x: d.position.x + Math.sin(ry) * lz, z: d.position.z + Math.cos(ry) * lz, ry }; }; // the sleigh's seat, behind the reindeer
+  function rideSleigh(p) {
+    const A = game.interior?.arctic;
+    if (!A || game.seated) return;
+    stopFishing(true);
+    S.waitSleigh = { x: p.x, z: p.z }; // it comes round to the stop (a lap is about 35 s)
+    toast(L(ARCTIC_TEXT.sleighWait), 4000);
+  }
+  function boardSleigh(A) {
+    const w = S.waitSleigh, s = seatOf(A.deer);
+    S.waitSleigh = null;
+    S.ride = { left: (Math.PI * 2) / SLEIGH_SPEED, from: [w.x, w.z] };
+    game.sitDown({ x: s.x, z: s.z, y: 0.8, ry: s.ry, stand: [w.x, w.z], sleigh: true });
+    toast(L(ARCTIC_TEXT.sleighOn), 5000);
+  }
+  function tickRide(dt, p, A) {
+    const w = S.waitSleigh;
+    if (w) {
+      if (game.seated || Math.hypot(p.x - w.x, p.z - w.z) > 3) S.waitSleigh = null; // walked off: no ride
+      else { const s = seatOf(A.deer); if (Math.hypot(s.x - w.x, s.z - w.z) < 4.5) boardSleigh(A); }
+    }
+    const seat = game.seated;
+    if (!seat?.sleigh) { S.ride = null; return; }
+    const s = seatOf(A.deer);
+    game.me.root.position.set(s.x, 0.75, s.z); game.me.root.rotation.y = s.ry;
+    seat.x = s.x; seat.z = s.z; seat.ry = s.ry;
+    if (S.ride && (S.ride.left -= dt) <= 0) { S.ride = null; game.standUp(); toast(L(ARCTIC_TEXT.sleighOff)); }
+  }
+
+  // ---- the Arctic Circle: step over the line, get the certificate (as in the real village) ----
+  const CIRCLE_KEY = 'mk.arcticcircle';
+  const crossedOn = () => { try { return Number(localStorage.getItem(CIRCLE_KEY)) || 0; } catch { return 0; } };
+  function showCertificate() {
+    closePanel();
+    const at = crossedOn() || Date.now(), d = new Date(at + 9 * 3600e3);
+    const box = el('div', 'arc-cert');
+    box.append(el('small', null, 'SANTA CLAUS VILLAGE · ROVANIEMI · FINLAND'), el('h2', null, 'Arctic Circle Certificate'), el('div', 'ko', L(ARCTIC_TEXT.certTitle)),
+      el('p', null, fmt(L(ARCTIC_TEXT.certText), { name: game.myName?.() || 'Guest' })),
+      el('div', 'lat', '66°33′07″N  25°50′51″E'),
+      el('div', 'foot', `${d.getUTCFullYear()}.${d.getUTCMonth() + 1}.${d.getUTCDate()}   ·   🎅 Santa Claus`));
+    const ok = el('button', null, 'OK'); ok.onclick = closePanel; box.append(ok);
+    document.body.append(box);
+    S.panel = box;
+  }
+  function tickCircle(p, A) {
+    const side = Math.sign(p.z - A.circleZ);
+    if (S.side && side && side !== S.side && Math.abs(p.x) < 44 && !game.seated) {
+      if (!crossedOn()) { try { localStorage.setItem(CIRCLE_KEY, String(Date.now())); } catch { /* storage blocked */ } game.sfx?.pop?.(); showCertificate(); }
+      else toast(L(ARCTIC_TEXT.crossAgain), 2500);
+    }
+    if (side) S.side = side;
+  }
+
+  // ---- the post office: a postcard with Santa's postmark, to keep or share ----
+  const CARD_ART = ['aurora', 'reindeer', 'office'];
+  function drawCard(g, W, H, art, text, name) {
+    const sky = g.createLinearGradient(0, 0, 0, H);
+    sky.addColorStop(0, '#0a1330'); sky.addColorStop(1, '#2a3f70');
+    g.fillStyle = '#fffaf0'; g.fillRect(0, 0, W, H);
+    const pw = W * 0.52; // the picture half
+    g.save(); g.beginPath(); g.rect(16, 16, pw - 24, H - 32); g.clip();
+    g.fillStyle = sky; g.fillRect(0, 0, pw, H);
+    for (let i = 0; i < 70; i++) { g.fillStyle = 'rgba(255,255,255,.8)'; g.fillRect((i * 97) % pw, (i * 53) % (H * 0.55), 2, 2); }
+    g.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 50; i++) { const x = 16 + (i / 50) * pw, y = H * (0.2 + 0.08 * Math.sin(i * 0.3)); const gr = g.createLinearGradient(0, y - 60, 0, y + 20); gr.addColorStop(0, 'rgba(140,110,255,0)'); gr.addColorStop(0.7, art === 'aurora' ? 'rgba(80,255,170,.55)' : 'rgba(80,255,170,.3)'); gr.addColorStop(1, 'rgba(80,255,170,0)'); g.fillStyle = gr; g.fillRect(x, y - 60, pw / 50 + 1, 80); }
+    g.globalCompositeOperation = 'source-over';
+    g.fillStyle = '#e8f0f8'; g.fillRect(0, H * 0.72, pw, H);
+    g.fillStyle = '#1d3328';
+    for (let i = 0; i < 12; i++) { const x = 20 + i * pw / 11, th = 60 + (i * 37 % 50); g.beginPath(); g.moveTo(x - th * 0.3, H * 0.73); g.lineTo(x, H * 0.73 - th); g.lineTo(x + th * 0.3, H * 0.73); g.fill(); }
+    if (art === 'reindeer') { g.font = `${Math.round(H * 0.3)}px serif`; g.textAlign = 'center'; g.fillText('🦌', pw * 0.5, H * 0.8); }
+    if (art === 'office') { g.fillStyle = '#7a4e32'; g.fillRect(pw * 0.3, H * 0.55, pw * 0.4, H * 0.18); g.fillStyle = '#3a2a22'; g.beginPath(); g.moveTo(pw * 0.44, H * 0.55); g.lineTo(pw * 0.5, H * 0.3); g.lineTo(pw * 0.56, H * 0.55); g.fill(); g.fillStyle = '#ffd27a'; for (let i = 0; i < 4; i++) g.fillRect(pw * (0.33 + i * 0.09), H * 0.61, pw * 0.05, H * 0.05); }
+    if (art === 'aurora') { g.fillStyle = '#7a4e32'; g.fillRect(pw * 0.6, H * 0.64, pw * 0.16, H * 0.09); g.fillStyle = '#ffd27a'; g.fillRect(pw * 0.66, H * 0.67, pw * 0.04, H * 0.03); }
+    g.restore();
+    g.fillStyle = '#12304f'; g.font = `800 ${Math.round(H * 0.05)}px system-ui, sans-serif`; g.textAlign = 'left'; g.fillText('Greetings from Rovaniemi', 32, H - 36);
+    // The writing half: the message, the stamp, the postmark.
+    g.strokeStyle = '#c9bfae'; g.lineWidth = 2; g.beginPath(); g.moveTo(pw + 6, 30); g.lineTo(pw + 6, H - 30); g.stroke();
+    g.fillStyle = '#2a2f3a'; g.font = `600 ${Math.round(H * 0.05)}px system-ui, sans-serif`;
+    const words = String(text || '').slice(0, 80);
+    const lines = []; let cur = ''; // wrap at spaces; a word (or Korean/Japanese/Chinese run) too long for a line breaks by letter
+    for (const tok of words.split(/(\s+)/)) {
+      if (g.measureText(cur + tok).width <= W - pw - 60) { cur += tok; continue; }
+      if (cur.trim()) lines.push(cur.trim());
+      cur = '';
+      for (const ch of tok.trimStart()) { if (g.measureText(cur + ch).width > W - pw - 60) { lines.push(cur); cur = ''; } cur += ch; }
+    }
+    if (cur.trim()) lines.push(cur.trim());
+    lines.slice(0, 5).forEach((t, i) => g.fillText(t, pw + 26, H * 0.42 + i * H * 0.085));
+    g.fillStyle = '#7a6a58'; g.font = `700 ${Math.round(H * 0.04)}px system-ui, sans-serif`; g.fillText('— ' + (name || ''), pw + 26, H * 0.9);
+    g.fillStyle = '#c8102e'; g.fillRect(W - 120, 30, 86, 100); g.fillStyle = '#fff'; g.fillRect(W - 112, 38, 70, 84);
+    g.font = '52px serif'; g.textAlign = 'center'; g.fillText('🎅', W - 77, 100);
+    g.save(); g.translate(W - 140, 120); g.rotate(-0.25); g.strokeStyle = 'rgba(40,60,140,.75)'; g.lineWidth = 4;
+    g.beginPath(); g.arc(0, 0, 46, 0, Math.PI * 2); g.stroke(); g.beginPath(); g.arc(0, 0, 36, 0, Math.PI * 2); g.stroke();
+    g.fillStyle = 'rgba(40,60,140,.85)'; g.font = '800 11px system-ui, sans-serif'; g.fillText('NAPAPIIRI', 0, -6); g.fillText('ARCTIC CIRCLE', 0, 8); g.fillText('ROVANIEMI', 0, 22);
+    g.restore();
+  }
+  function showPostcard() {
+    let art = CARD_ART[0];
+    const cv = el('canvas', 'arc-card-img'); cv.width = 900; cv.height = 560;
+    const input = el('textarea'); input.maxLength = 80; input.rows = 2; input.placeholder = L(ARCTIC_TEXT.cardHint);
+    const redraw = () => drawCard(cv.getContext('2d'), cv.width, cv.height, art, input.value, game.myName?.() || '');
+    input.addEventListener('input', redraw);
+    const pick = el('div', 'arc-pick');
+    for (const [a, e] of [['aurora', '🌌'], ['reindeer', '🦌'], ['office', '🎅']]) { const b = el('button', a === art ? 'on' : '', e); b.onclick = () => { art = a; for (const q of pick.children) q.classList.toggle('on', q === b); redraw(); }; pick.append(b); }
+    const send = () => {
+      const url = cv.toDataURL('image/png'), a = el('a'); a.href = url; a.download = 'rovaniemi-postcard.png'; a.click();
+      game.sfx?.pop?.(); toast(L(ARCTIC_TEXT.cardSent), 5000);
+    };
+    panel('📮 ' + L(ARCTIC_TEXT.postTitle), el('p', null, L(ARCTIC_TEXT.postHow)), cv, pick, input, row(btn('📮 ' + L(ARCTIC_TEXT.cardSend), send)));
+    redraw();
+  }
+
   // ---- the buttons ----
   function list(p) {
     const room = game.interior;
@@ -695,6 +831,11 @@ export function createArctic(game) {
     if (Date.now() < SANTA_END && Math.hypot(p.x - A.note.x, p.z - A.note.z) < 1.6) out.push({ key: 'arctic-note', label: '📝 ' + L(ARCTIC_TEXT.readNote), run: () => panel('📝', el('p', null, L(ARCTIC_TEXT.note))) });
     const o = nearNpc(p);
     if (o) out.push({ key: 'arctic-talk:' + o.n.name, label: '💬 ' + fmt(L(ARCTIC_TEXT.talk), { name: o.n.name.replace(/^\S+ /, '') }), run: () => talkTo(o) });
+    const T = A.track, sx = T.x - T.rx - 1.5, sz = T.z - T.rz - 1;
+    if (!game.seated && Math.hypot(p.x - sx, p.z - (sz + 1.4)) < 2.6) out.push({ key: 'arctic-sleigh', label: '🛷 ' + L(ARCTIC_TEXT.sleigh), run: () => rideSleigh(p) });
+    if (Math.abs(p.z - A.circleZ) < 2.2 && Math.abs(p.x) < 3.5 && crossedOn()) out.push({ key: 'arctic-cert', label: '📜 ' + L(ARCTIC_TEXT.cert), run: showCertificate });
+    const po = A.post;
+    if (Math.hypot(p.x - (po.x + 3.4), p.z - (po.z + po.d / 2 + 1.8)) < 2.2) out.push({ key: 'arctic-post', label: '📮 ' + L(ARCTIC_TEXT.postTitle), run: showPostcard });
     if (Math.hypot(p.x - A.lake.x, p.z - (A.lake.z + A.lake.r + 1.4)) < 2.4) out.push({ key: 'arctic-book', label: '🧊 ' + L(ARCTIC_TEXT.book), run: showBook });
     return out;
   }
@@ -713,6 +854,8 @@ export function createArctic(game) {
       S.shown = true;
       people(room.scene, room.arctic);
       tickFishing(dt, p);
+      tickRide(dt, p, room.arctic);
+      tickCircle(p, room.arctic);
       const C = room.arctic.cabin, inside = p.x > C.x0 && p.x < C.x1 && p.z > C.z0 && p.z < C.z1;
       C.roof.visible = !inside; // (inside Santa's house: no roof between you and the camera)
       for (const o of S.npcs || []) { o.n.ch.animate(dt, 0); game.placeLabels(o.n, camera, w, h); }
@@ -726,6 +869,6 @@ export function createArctic(game) {
     // Out of the North Pole (a taxi, the map): the people's labels go.
     hideLabels() { for (const o of S.npcs || []) { o.n.tag.style.display = 'none'; if (o.n.bubble) o.n.bubble.style.display = 'none'; } stopFishing(true); closePanel(); },
     // For tests: skip the waiting.
-    _test: { layout: () => game.interior?.arctic, kind: (id) => ARCTIC_KINDS.find((k) => k.id === id), buyTicket, board, flyBack, pull, startFishing, state: S, hasTicket, landed, startWrap, wrapOne, finishWrap },
+    _test: { layout: () => game.interior?.arctic, get seated() { return game.seated; }, kind: (id) => ARCTIC_KINDS.find((k) => k.id === id), buyTicket, board, flyBack, pull, startFishing, state: S, hasTicket, landed, startWrap, wrapOne, finishWrap },
   };
 }

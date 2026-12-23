@@ -104,6 +104,7 @@ export function buildAirDesk(store, ROOM = ROOM_AIRDESK, EXIT = { x: 0, z: ROOM.
 // office to the north (walk in), the main post office and the gift shops
 // beside it, the ice-fishing pond to the west, the reindeer sleigh track to
 // the south-east, the plane at the south.
+export const SLEIGH_SPEED = 0.18; // radians a second round the track (a lap in ~35 s)
 export const ARCTIC_LAYOUT = {
   lake: { x: -28, z: -6, r: 9 },
   holes: Array.from({ length: 6 }, (_, i) => { const a = (i / 6) * Math.PI * 2 + 0.3; return { x: -28 + Math.cos(a) * 5.6, z: -6 + Math.sin(a) * 5.6 }; }),
@@ -118,7 +119,7 @@ export const ARCTIC_LAYOUT = {
   cabin: { x: 0, z: -24, w: 12, d: 9, h: 3.6 },
   post: { x: -19, z: -23, w: 10, d: 7, h: 4 },
   shops: [{ x: 16, z: -24, w: 7, d: 6, h: 3.4 }, { x: 27, z: -24, w: 7, d: 6, h: 3.4 }],
-  track: { x: 30, z: 27, rx: 9, rz: 5 },
+  track: { x: 28, z: 25, rx: 8, rz: 4.5 },
   plane: { x: -14, z: 32 },
   exit: { x: -7.6, z: 33.2 },
   entry: { x: -7.6, z: 30.6, ry: Math.PI },
@@ -572,7 +573,7 @@ export function buildArctic(store, ROOM = ROOM_ARCTIC) {
     });
     auroraMat.opacity = 0.75 + Math.sin(t * 0.4) * 0.2;
     // The sleigh goes round its track, slowly.
-    const T = L.track, a = t * 0.12;
+    const T = L.track, a = t * SLEIGH_SPEED;
     deer.position.set(T.x + Math.cos(a) * T.rx, Math.abs(Math.sin(t * 5)) * 0.04, T.z + Math.sin(a) * T.rz);
     deer.rotation.y = Math.atan2(-Math.sin(a) * T.rx, Math.cos(a) * T.rz);
   };
@@ -587,7 +588,7 @@ export function buildArctic(store, ROOM = ROOM_ARCTIC) {
     arctic: {
       holes: L.holes, lake: L.lake, fire: L.fire, iglooDoor, stallSpot, grandpa, wrapSpot, wrapElf,
       cabin: { x0: cx0, x1: cx1, z0: cz0, z1: cz1, roof }, santaSeat, note: { x: tbx, z: tbz },
-      deer,
+      deer, track: L.track, circleZ: L.circleZ, post: L.post, square: L.square,
     },
   };
 }

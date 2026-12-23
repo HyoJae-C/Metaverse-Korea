@@ -153,6 +153,37 @@ await page.evaluate(() => document.querySelector('#map-btn').click());
 await wait(400);
 assert(/not in Seoul/.test(await page.evaluate(() => document.body.innerText)), 'the map button says: not in Seoul right now');
 
+// 15만원 worth of things to do: the Arctic Circle certificate, a postcard, the reindeer sleigh.
+await page.evaluate(() => document.querySelector('.arc-panel .x')?.click());
+await page.evaluate(() => { localStorage.removeItem('mk.arcticcircle'); __mk.place(0, 8); });
+await wait(400);
+await page.evaluate(() => __mk.place(0, 16));
+await page.waitForSelector('.arc-cert', { timeout: 3000 });
+assert(/crossed the Arctic Circle/.test(await page.evaluate(() => document.querySelector('.arc-cert').innerText)), 'crossing the line hands over the certificate');
+await shot('13-certificate');
+await page.evaluate(() => document.querySelector('.arc-cert button').click());
+await page.evaluate(() => { const o = __mk.arctic._test.layout().post; __mk.place(o.x + 3.4, o.z + o.d / 2 + 1.8); });
+await wait(500);
+const pick = (re) => page.evaluate((src) => { const r = new RegExp(src); const i = (__mk.choices() || []).findIndex((l) => r.test(l)); if (i >= 0) __mk.pick(i); else __mk.act(); }, re);
+await pick('postcard');
+await page.waitForSelector('.arc-card-img');
+await page.evaluate(() => { const t = document.querySelector('.arc-panel textarea'); t.value = 'Merry Christmas from Lapland!'; t.dispatchEvent(new Event('input')); });
+await shot('14-postcard');
+await page.evaluate(() => document.querySelector('.arc-panel .x')?.click());
+await page.evaluate(() => { const T = __mk.arctic._test.layout().track; __mk.place(T.x - T.rx - 1.5, T.z - T.rz + 0.4); });
+await wait(500);
+await pick('sleigh');
+await page.waitForFunction(() => __mk.arctic._test.seated?.sleigh, null, { timeout: 45000 }); // it comes round to the stop first
+const r0 = await page.evaluate(() => [__mk.arctic._test.seated?.sleigh, __mk.me()]);
+await wait(3000);
+const r1 = await page.evaluate(() => __mk.me());
+assert(r0[0] === true, 'sitting in the sleigh');
+assert(Math.hypot(r1[0] - r0[1][0], r1[1] - r0[1][1]) > 2, `the sleigh carries you round (${JSON.stringify([r0[1], r1])})`);
+await page.evaluate(() => __mk.cam({ yaw: 0.6, pitch: 0.3, dist: 9 }));
+await wait(300);
+await shot('15-sleigh');
+await page.evaluate(() => __mk.act()); // stand up
+
 // Home: by the plane's stairs; the bucket comes home with you (for a fish tank, or to sell next time).
 await page.evaluate(() => __mk.arctic._test.landed(__mk.arctic._test.kind('fi-perch')));
 await page.evaluate(() => document.querySelector('.arc-panel .x')?.click());
