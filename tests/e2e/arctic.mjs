@@ -133,6 +133,23 @@ await page.evaluate(() => __mk.cam({ yaw: 0.2, pitch: 0.25, dist: 12 }));
 await wait(600);
 await shot('11-santa-house-outside');
 
+// The elves' gift wrapping: a part-time shift (this browser's keeper: no server here).
+await page.evaluate(() => __mk.place(17, -17.7));
+await wait(500);
+assert(/Gift wrapping/i.test(await label() || ''), `at the elves' table: ${await label()}`);
+await page.evaluate(() => { __mk.act(); __mk.cam({ yaw: 0, pitch: 0.3, dist: 9 }); });
+await page.evaluate(() => __mk.arctic._test.startWrap());
+await page.waitForSelector('.arc-order');
+await shot('12-wrap');
+const right = await page.evaluate(() => { const W = __mk.arctic._test.state.wrap; W.pick = [...W.orders[0]]; __mk.arctic._test.wrapOne(); return W.ok; });
+assert(right === 1, 'the first order wrapped right');
+const cw = await page.evaluate(() => __mk.coins());
+await wait(21000); // (a shift under 20 seconds pays nothing: a robot)
+await page.evaluate(() => __mk.arctic._test.finishWrap());
+await wait(500);
+const pay = (await page.evaluate(() => __mk.coins())) - cw;
+assert(pay === 6250, `the shift paid ₩${pay} (the day's first shifts: ₩5,000 x 1.25)`);
+
 // Home: by the plane's stairs, the bucket bought as you go.
 await page.evaluate(() => __mk.arctic._test.landed({ id: 'capelin', emoji: '🐟', rarity: 1, base: 100, name: { en: 'Capelin' } }));
 await page.evaluate(() => document.querySelector('.arc-panel .x')?.click());

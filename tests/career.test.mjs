@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   LEVELS, PER_MIN, STD_SEC, MIN_SEC, FIRST_N, FIRST_PAY, CHANGE_DAYS,
-  levelOf, skillOf, hourly, shiftPayFor, xpFor, nextChange, LocalCareer,
+  levelOf, skillOf, hourly, shiftPayFor, xpFor, nextChange, LocalCareer, SIDE_JOBS, PAY_MULT,
 } from '../src/core/career.js';
 
 const memStore = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)) }; };
@@ -75,7 +75,9 @@ test('LocalCareer: no daily limit, skill only for my job, change once a week', a
 test('the SQL has the same numbers as the game', () => {
   const sql = readFileSync(new URL('../supabase/065_jobs.sql', import.meta.url), 'utf8');
   for (const l of LEVELS) assert.match(sql, new RegExp(`\\(${l.lv}, ${l.xp}, ${l.mult}(\\.0)?\\)`), `level ${l.lv}`);
-  for (const [job, sec] of Object.entries(STD_SEC)) assert.match(sql, new RegExp(`\\('${job}', ${sec}, ${MIN_SEC[job]},`), job);
+  const side = readFileSync(new URL('../supabase/212_arctic_wrap.sql', import.meta.url), 'utf8'); // (the North Pole's gift-wrapping shift)
+  for (const [job, sec] of Object.entries(STD_SEC)) assert.match(SIDE_JOBS.includes(job) ? side : sql, new RegExp(`\\('${job}', ${sec}, ${MIN_SEC[job]},`), job);
+  for (const job of SIDE_JOBS) assert.match(side, new RegExp(`'${job}', ${STD_SEC[job]}, ${MIN_SEC[job]}, 'job', ${PAY_MULT[job]}\\)`), job + ' pay');
   assert.match(sql, new RegExp(`per_min int not null default ${PER_MIN}`));
   assert.match(sql, new RegExp(`first_n int not null default ${FIRST_N}`));
   assert.match(sql, new RegExp(`first_pay int not null default ${FIRST_PAY}`));

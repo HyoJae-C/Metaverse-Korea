@@ -3,7 +3,7 @@
 // subway fare, Yozi: "지하철 가격이랑 같게" → "3000원 조금 넘겠네"), walk
 // through the gate and fly to the North Pole: an ice field under the
 // aurora with fishing holes, a campfire, the Igloo Café (elves serve
-// coffee and hot food) and Santa's house.
+// coffee and hot food), the elves' gift-wrapping job and Santa's house.
 // Until the end of 31 December (KST).
 //
 // Ice fishing: five kinds, one of each rarity (Yozi). Only the cod is a
@@ -154,3 +154,41 @@ export const ARCTIC_BAIT = { price: 1500, bites: 5, daily: 2 };
 // Santa's house: empty while he is out in Seoul (game/santa-hunt.js, until
 // 27 December), home from the 28th.
 export { SANTA_END } from './santa-hunt.js';
+
+// The elves' gift wrapping (엘프의 선물 포장): a part-time shift at the elves'
+// table. Each order is a card: a box, its paper and its ribbon; pick the
+// three that match and wrap it. The server pays it like any shift (job
+// 'wrap': job_finish, supabase/212_arctic_wrap.sql), by the time worked and
+// how well it went, times 1.25 (core/career.js PAY_MULT).
+export const WRAP_ORDERS = 6;
+export const WRAP_SECONDS = 75; // the shift's clock
+export const WRAP_BOXES = [
+  { id: 'cube', emoji: '📦', name: N('Square box', '네모 상자', '四角い箱', '方盒') },
+  { id: 'long', emoji: '🎿', name: N('Long box', '긴 상자', '長い箱', '长盒') },
+  { id: 'round', emoji: '🥁', name: N('Round box', '둥근 상자', '丸い箱', '圆盒') },
+];
+export const WRAP_PAPERS = [
+  { id: 'red', css: '#d7262e', name: N('Red', '빨강', '赤', '红色') },
+  { id: 'green', css: '#1f8a4a', name: N('Green', '초록', '緑', '绿色') },
+  { id: 'gold', css: '#e2b13c', name: N('Gold', '금색', '金', '金色') },
+  { id: 'blue', css: '#2f6fd6', name: N('Blue', '파랑', '青', '蓝色') },
+  { id: 'stripe', css: 'repeating-linear-gradient(45deg,#fff 0 7px,#d7262e 7px 14px)', name: N('Candy stripes', '사탕 줄무늬', 'キャンディ柄', '糖果条纹') },
+];
+export const WRAP_RIBBONS = [
+  { id: 'gold', css: '#f2c230', name: N('Gold ribbon', '금색 리본', '金のリボン', '金丝带') },
+  { id: 'silver', css: '#c9d1dc', name: N('Silver ribbon', '은색 리본', '銀のリボン', '银丝带') },
+  { id: 'red', css: '#c8102e', name: N('Red ribbon', '빨간 리본', '赤いリボン', '红丝带') },
+  { id: 'white', css: '#ffffff', name: N('White ribbon', '하얀 리본', '白いリボン', '白丝带') },
+];
+// The orders of one shift: [box, paper, ribbon] indexes, no two the same in a row.
+export function wrapOrders(rand = Math.random, n = WRAP_ORDERS) {
+  const out = [];
+  while (out.length < n) {
+    const o = [Math.floor(rand() * WRAP_BOXES.length), Math.floor(rand() * WRAP_PAPERS.length), Math.floor(rand() * WRAP_RIBBONS.length)];
+    const last = out[out.length - 1];
+    if (!last || o.some((v, i) => v !== last[i])) out.push(o);
+  }
+  return out;
+}
+// 0..1: the share wrapped right.
+export const wrapScore = (right, n = WRAP_ORDERS) => Math.max(0, Math.min(1, right / n));

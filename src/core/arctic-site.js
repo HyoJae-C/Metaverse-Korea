@@ -104,6 +104,7 @@ export const ARCTIC_LAYOUT = {
   fire: { x: -26, z: 10 },
   igloo: { x: 26, z: 6, r: 4.6 },
   stall: { x: 14, z: 22 },
+  wrap: { x: 17, z: -19 },
   cabin: { x: 0, z: -29, w: 11, d: 8, h: 3.2 },
   plane: { x: -14, z: 32 },
   exit: { x: -7.6, z: 33.2 },
@@ -281,6 +282,18 @@ export function buildArctic(store, ROOM = ROOM_ARCTIC) {
   scene.add(plane(textSign('🐟 ELF FISH SHOP', '북극 생선·미끼 · sells only here', { bg: '#c8102e' }), 3.2, 1.0, S.x, 3.4, S.z - 0.5, 0));
   const stallSpot = { x: S.x, z: S.z + 1.3 }, grandpa = { x: S.x, z: S.z - 0.85, ry: 0 };
 
+  // ---- the elves' wrapping table (the part-time job) ----
+  const Wp = L.wrap;
+  b.box(3.6, 0.08, 1.2, Wp.x, 0.82, Wp.z, '#c98b4f');
+  for (const sx of [-1.6, 1.6]) for (const sz of [-0.5, 0.5]) b.box(0.1, 0.82, 0.1, Wp.x + sx, 0.41, Wp.z + sz, '#8a5a3a');
+  [['#d7262e', -1.2], ['#1f8a4a', -0.75], ['#e2b13c', -0.3]].forEach(([c, dx]) => b.add(new THREE.CylinderGeometry(0.08, 0.08, 1.0, 10), c, Wp.x + dx, 0.95, Wp.z - 0.3, { rz: Math.PI / 2, ry: 0.2 })); // paper rolls
+  [['#2f6fd6', '#f2c230', 0.5], ['#d7262e', '#ffffff', 1.0], ['#1f8a4a', '#c8102e', 1.45]].forEach(([c, r, dx]) => { b.box(0.36, 0.3, 0.36, Wp.x + dx, 1.01, Wp.z + 0.1, c); b.box(0.37, 0.31, 0.06, Wp.x + dx, 1.01, Wp.z + 0.1, r); });
+  for (let i = 0; i < 7; i++) { const c = ['#c8102e', '#2f6fd6', '#e2b13c', '#1f8a4a'][i % 4], s2 = 0.35 + (i % 3) * 0.12; b.box(s2, s2, s2, Wp.x - 2.6 + (i % 3) * 0.45, s2 / 2 + Math.floor(i / 3) * 0.4, Wp.z - 1.1 + (i % 2) * 0.3, c, { ry: i }); } // the pile of done ones
+  block(Wp.x, Wp.z, 3.8, 1.4); block(Wp.x - 2.2, Wp.z - 1, 1.6, 1);
+  scene.add(plane(textSign('🎁 ELF WRAP SHOP', '선물 포장 알바 · part-time 1.25×', { bg: '#1f8a4a', w: 768 }), 3.4, 0.71, Wp.x, 2.7, Wp.z - 0.75, 0));
+  for (const sx of [-1.5, 1.5]) b.box(0.1, 2.4, 0.1, Wp.x + sx, 1.2, Wp.z - 0.75, '#7a5a3c');
+  const wrapSpot = { x: Wp.x, z: Wp.z + 1.3 }, wrapElf = { x: Wp.x + 0.8, z: Wp.z - 1.2, ry: 0 };
+
   // ---- Santa's house: logs, a red door, a snowy roof, a chimney ----
   const C = L.cabin, cx0 = C.x - C.w / 2, cx1 = C.x + C.w / 2, cz0 = C.z - C.d / 2, cz1 = C.z + C.d / 2, door = 1.8, T = 0.3;
   const logs = (len, x, z, ry2, to = b) => { for (let y = 0.16; y < C.h; y += 0.32) to.add(new THREE.CylinderGeometry(0.17, 0.17, len, 8), y % 0.64 < 0.32 ? '#8a5a3a' : '#7a4e32', x, y, z, { rz: Math.PI / 2, ry: ry2 }); };
@@ -432,11 +445,11 @@ export function buildArctic(store, ROOM = ROOM_ARCTIC) {
       p.needsUpdate = true;
     });
     auroraMat.opacity = 0.75 + Math.sin(t * 0.4) * 0.2;
-    // The bear wanders the north-east, beyond the lake, slowly.
+    // The bear wanders the north-east corner, past the elves' table, slowly.
     const a = t * 0.045;
-    const bx = 22 + Math.cos(a) * 9, bz = -22 + Math.sin(a * 2) * 5;
+    const bx = 32 + Math.cos(a) * 7, bz = -28 + Math.sin(a * 2) * 4;
     bear.position.set(bx, Math.abs(Math.sin(t * 2.4)) * 0.05, bz);
-    bear.rotation.y = Math.atan2(-Math.sin(a) * 9, Math.cos(a * 2) * 10);
+    bear.rotation.y = Math.atan2(-Math.sin(a) * 7, Math.cos(a * 2) * 8);
   };
   animate(0);
 
@@ -447,7 +460,7 @@ export function buildArctic(store, ROOM = ROOM_ARCTIC) {
     animate,
     camBlocked: () => false,
     arctic: {
-      holes: L.holes, lake: L.lake, fire: L.fire, iglooDoor, stallSpot, grandpa,
+      holes: L.holes, lake: L.lake, fire: L.fire, iglooDoor, stallSpot, grandpa, wrapSpot, wrapElf,
       cabin: { x0: cx0, x1: cx1, z0: cz0, z1: cz1, roof }, santaSeat, note: { x: tbx, z: tbz },
       bear,
     },

@@ -26,10 +26,16 @@ export const LEVELS = [ // { lv, xp needed, pay x base for your own job }
   { lv: 10, xp: 2500, mult: 2.4 },
 ];
 export const PER_MIN = 420; // won a minute at the base rate (₩25k an hour)
-export const STD_SEC = { delivery: 80, mart: 90, serving: 90 }; // seconds a shift is paid for, at most
+export const STD_SEC = { delivery: 80, mart: 90, serving: 90, wrap: 75 }; // seconds a shift is paid for, at most
 export const FIRST_N = 5, FIRST_PAY = 5000; // the day's first shifts, as before jobs
-export const MIN_SEC = { delivery: 15, mart: 25, serving: 25 }; // faster than this pays nothing (not a person)
+export const MIN_SEC = { delivery: 15, mart: 25, serving: 25, wrap: 20 }; // faster than this pays nothing (not a person)
 export const CHANGE_DAYS = 7;
+// Shifts that are no one's job, only worked where they are: the North Pole
+// elves' gift wrapping (game/arctic.js), paid 1.25x (Yozi 2026-12-23: the
+// trip there is a bother). The server has the same: job_kinds.pay_mult,
+// supabase/212_arctic_wrap.sql.
+export const SIDE_JOBS = ['wrap'];
+export const PAY_MULT = { wrap: 1.25 };
 const DAY = 864e5;
 
 export const levelOf = (xp, levels = LEVELS) => {
@@ -51,10 +57,11 @@ export const xpFor = (score) => 1 + Math.round(2 * Math.max(0, Math.min(score, 1
 // Pay for one shift. todayN: shifts already paid today; sec: how long it took.
 export function shiftPayFor({ job, sec, score, mine, xp = 0, todayN = 0 }) {
   if (sec < (MIN_SEC[job] ?? 40)) return 0;
-  if (todayN < FIRST_N) return FIRST_PAY;
+  const k = PAY_MULT[job] || 1;
+  if (todayN < FIRST_N) return Math.round(FIRST_PAY * k / 10) * 10;
   const mult = mine ? levelOf(xp).mult : 1;
   const s = Math.max(0, Math.min(score, 1));
-  return Math.round((PER_MIN * Math.min(sec, STD_SEC[job] || 90) / 60 * mult * (0.6 + 0.4 * s)) / 10) * 10;
+  return Math.round((PER_MIN * Math.min(sec, STD_SEC[job] || 90) / 60 * mult * (0.6 + 0.4 * s) * k) / 10) * 10;
 }
 // When the job may be changed again (ms; 0 = now).
 export const nextChange = (chosen, now = Date.now()) => (chosen && chosen + CHANGE_DAYS * DAY > now ? chosen + CHANGE_DAYS * DAY : 0);
@@ -90,7 +97,7 @@ export class LocalCareer {
     return { job, next: now + CHANGE_DAYS * DAY };
   }
   async start(job) {
-    if (!CAREER_JOBS.includes(job)) return { error: 'job' };
+    if (!CAREER_JOBS.includes(job) && !SIDE_JOBS.includes(job)) return { error: 'job' };
     const run = newId();
     this.runs.set(run, { job, at: this.clock(), mine: this._load().job === job });
     return { run };

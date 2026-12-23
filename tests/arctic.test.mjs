@@ -63,3 +63,25 @@ test('the book keeps counts on the device; the bucket holds 30 and empties when 
   assert.deepEqual(k.takeAll(), { n: BUCKET_MAX, won: 125 * BUCKET_MAX });
   assert.equal(new ArcticBucket(st).items.length, 0);
 });
+
+test('gift wrapping: a side shift paid 1.25x a Seoul shift; orders never repeat back to back', async () => {
+  const { shiftPayFor, LocalCareer, SIDE_JOBS, CAREER_JOBS } = await import('../src/core/career.js');
+  const { wrapOrders, wrapScore, WRAP_ORDERS } = await import('../src/core/arctic.js');
+  assert.ok(SIDE_JOBS.includes('wrap') && !CAREER_JOBS.includes('wrap'), 'not a job to pick');
+  assert.equal(shiftPayFor({ job: 'wrap', sec: 60, score: 1, mine: false, todayN: 0 }), 6250);
+  const mart = shiftPayFor({ job: 'mart', sec: 60, score: 1, mine: false, todayN: 9 });
+  assert.equal(shiftPayFor({ job: 'wrap', sec: 60, score: 1, mine: false, todayN: 9 }), Math.round(mart * 1.25 / 10) * 10);
+  assert.equal(shiftPayFor({ job: 'wrap', sec: 10, score: 1, mine: false, todayN: 0 }), 0, 'too fast to be a person');
+  const os = wrapOrders();
+  assert.equal(os.length, WRAP_ORDERS);
+  for (let i = 1; i < os.length; i++) assert.notDeepEqual(os[i], os[i - 1]);
+  assert.equal(wrapScore(3), 0.5);
+  let t = 0;
+  const paid = [];
+  const c = new LocalCareer({ add: (n) => paid.push(n) }, mem(), () => t);
+  const { run } = await c.start('wrap');
+  t = 45000;
+  const r = await c.finish(run, 1);
+  assert.equal(r.paid, 6250);
+  assert.deepEqual(paid, [6250]);
+});

@@ -20,6 +20,7 @@ import { say } from '../core/npcs.js';
 import {
   TICKET, ARCTIC_KINDS, SELL_FISH, ArcticBook, ArcticBucket, rollBite, isBookKind, sellPrice, tapsFor, biteWait,
   BITE_WINDOW, REEL_SECONDS, ARCTIC_BAIT, SANTA_END, arcticOpen,
+  WRAP_ORDERS, WRAP_SECONDS, WRAP_BOXES, WRAP_PAPERS, WRAP_RIBBONS, wrapOrders, wrapScore,
 } from '../core/arctic.js';
 
 const N = (en, ko, ja, zh) => ({ en, ko, ja, zh });
@@ -71,6 +72,19 @@ export const ARCTIC_TEXT = {
   cafe: N('Into the Igloo Café', '이글루 카페 들어가기', 'イグルーカフェに入る', '进入冰屋咖啡馆'),
   readNote: N("Read the note on Santa's table", '산타 탁자 위 쪽지 읽기', 'サンタの机のメモを読む', '读圣诞老人桌上的字条'),
   note: N('"Gone to Seoul to find good children, back on the 28th! Help yourself to cookies. — S." (Santa is out walking Seoul\'s Christmas streets until the 27th.)', '"착한 아이들 찾으러 서울 갔어요. 28일에 돌아와요! 쿠키는 마음껏 드세요. — 산타" (산타는 27일까지 서울 크리스마스 거리를 걷고 있어요.)', '「いい子を探しにソウルへ。28日に帰るよ！クッキーはご自由に。— サンタ」（サンタは27日までソウルのクリスマス通りを歩いています。）', '“去首尔找好孩子啦，28号回来！饼干请随便吃。——圣诞老人”（圣诞老人到27号前都在首尔的圣诞街上散步。）'),
+  wrap: N('Gift wrapping (part-time, 1.25×)', '선물 포장 알바 (1.25배)', 'ギフト包装バイト（1.25倍）', '礼物包装打工（1.25倍）'),
+  wrapTitle: N("The elves' gift wrapping", '엘프의 선물 포장', 'エルフのギフト包装', '精灵的礼物包装'),
+  wrapHow: N('An elf shows each order: the box, the paper and the ribbon. Pick the three that match, then Wrap! {n} orders, {s} seconds. Pay is 1.25× a Seoul shift.', '엘프가 주문서를 보여 줘요: 상자, 포장지, 리본. 맞는 셋을 골라 "포장!"을 눌러요. 주문 {n}개, {s}초. 알바비는 서울의 1.25배.', 'エルフが注文を見せます：箱・紙・リボン。合う3つを選んで「包む！」。{n}件、{s}秒。バイト代はソウルの1.25倍。', '精灵会出示每张订单：盒子、包装纸和丝带。选对三样再点“包装！”。共{n}单，{s}秒。工资是首尔的1.25倍。'),
+  order: N('Order {i}/{n}', '주문 {i}/{n}', '注文 {i}/{n}', '订单 {i}/{n}'),
+  wrapIt: N('Wrap!', '포장!', '包む！', '包装！'),
+  wrapRight: N('🎁 Perfect!', '🎁 완벽해요!', '🎁 完璧！', '🎁 完美！'),
+  wrapWrong: N('😅 Not what was ordered…', '😅 주문이랑 달라요…', '😅 注文と違う…', '😅 和订单不一样……'),
+  wrapStart: N('Start the shift', '알바 시작', 'シフト開始', '开始打工'),
+  wrapDone: N('{ok} of {n} wrapped right. Pay 🪙 +{won}', '{n}개 중 {ok}개 완벽. 알바비 🪙 +{won}', '{n}件中{ok}件完璧。バイト代 🪙 +{won}', '{n}单中{ok}单完美。工资 🪙 +{won}'),
+  wrapNoPay: N('{ok} of {n} wrapped right. (No pay: {why})', '{n}개 중 {ok}개 완벽. (알바비 없음: {why})', '{n}件中{ok}件完璧。（バイト代なし：{why}）', '{n}单中{ok}单完美。（无工资：{why}）'),
+  wrapSoon: N('The elves are still setting up the wrapping table. Come back a little later!', '엘프들이 아직 포장대를 준비 중이에요. 조금 뒤에 다시 와요!', 'エルフたちはまだ包装台を準備中。少し後でまた来てね！', '精灵们还在布置包装台，过一会儿再来吧！'),
+  wrapBusy: N('That is a lot of shifts this hour. Have a rest first!', '이번 시간엔 알바를 많이 했어요. 조금 쉬고 와요!', 'この1時間でたくさん働いたね。少し休もう！', '这一小时打了很多工，先休息一下吧！'),
+  ledgerWrap: N('Part-time pay · North Pole gift wrapping', '알바비 · 북극 선물 포장', 'バイト代・北極のギフト包装', '打工工资·北极礼物包装'),
   talk: N('Talk to {name}', '{name}에게 말 걸기', '{name}に話しかける', '和{name}说话'),
 };
 const ELF_LINES = [
@@ -82,6 +96,10 @@ const SANTA_LINES = [
   N('Ho ho ho! Back from Seoul. What a lot of good children there are!', '호호호! 서울에서 돌아왔어요. 착한 아이들이 정말 많더군요!', 'ホッホッホ！ソウルから帰ったよ。いい子がたくさんいたね！', '吼吼吼！从首尔回来啦，那儿的好孩子真多！'),
   N('Warm your hands by the fire. The sleigh needs a rest after Christmas Eve.', '불가에서 손 녹이고 가요. 썰매도 이브 뒤라 좀 쉬어야 해요.', '暖炉で手を温めて。そりもイブの後で一休み。', '在炉边暖暖手吧。平安夜过后雪橇也要歇一歇。'),
   N('Caught a Greenland shark yet? I\'ve only seen two in 400 years.', '그린란드상어 낚아 봤어요? 나도 400년 동안 두 번밖에 못 봤어요.', 'ニシオンデンザメ釣れた？わしも400年で2回しか見とらん。', '钓到格陵兰睡鲨了吗？我400年里也只见过两次。'),
+];
+const WRAP_LINES = [
+  N('Wrapping help wanted! The sleigh leaves on the 24th.', '포장 도와줄 사람! 썰매는 24일에 떠나요.', '包装の手伝い募集！そりは24日に出発。', '招人帮忙包装！雪橇24号出发。'),
+  N('Square box, candy stripes, gold ribbon… or was it silver?', '네모 상자, 사탕 줄무늬, 금색 리본… 은색이었나?', '四角い箱、キャンディ柄、金のリボン…銀だっけ？', '方盒、糖果条纹、金丝带……还是银的？'),
 ];
 const GRANDPA_LINES = [
   N('Sit by a hole, be patient. The ice tells you when.', '구멍 옆에서 기다리는 거야. 때는 얼음이 알려 줘.', '穴のそばで辛抱だ。時は氷が教えてくれる。', '守在冰洞边，耐心点。时机冰会告诉你。'),
@@ -144,6 +162,15 @@ const STYLE = `
 .arc-card .e { font-size: 38px; text-align: center; }
 .arc-card.no .e { filter: grayscale(1) brightness(.2); opacity: .5; }
 .arc-card b { display: block; }
+.arc-order { text-align: center; margin: 10px 0; }
+.arc-order small { display: block; margin-top: 6px; font-weight: 800; }
+.arc-gift { position: relative; display: inline-grid; place-items: center; width: 96px; height: 96px; border-radius: 16px; border: 3px solid #12304f; font-size: 44px; overflow: hidden; }
+.arc-gift i { position: absolute; left: 0; right: 0; top: 42%; height: 14%; border-top: 2px solid rgba(0,0,0,.25); border-bottom: 2px solid rgba(0,0,0,.25); }
+.arc-pick { display: flex; gap: 8px; justify-content: center; margin: 8px 0; }
+.arc-pick button { width: 52px; height: 44px; border-radius: 12px; border: 3px solid #9cb6cc; background: #fff; font-size: 26px; cursor: pointer; }
+.arc-pick button.on { border-color: #12304f; box-shadow: 0 0 0 3px #ffd84a; }
+.arc-panel .bar { height: 10px; border: 2px solid #12304f; border-radius: 999px; background: #fff; overflow: hidden; }
+.arc-panel .bar i { display: block; height: 100%; width: 100%; background: #1f8a4a; }
 .arc-card small { display: block; opacity: .8; line-height: 1.35; }
 `;
 
@@ -154,7 +181,7 @@ const dayOf = (ms) => { const d = new Date(ms + 9 * 3600e3); return `${d.getUTCM
 const kstDay = (ms = Date.now()) => new Date(ms + 9 * 3600e3).toISOString().slice(0, 10);
 
 // game: { interior (getter), shop, wallet, sfx, $, makeNpc(name, look), labels,
-// placeLabels, enterInner(store), backToPark(), refresh() }.
+// placeLabels, enterInner(store), backToPark(), refresh(), career (game/career.js) }.
 export function createArctic(game) {
   const book = new ArcticBook();
   const bucket = new ArcticBucket();
@@ -390,6 +417,77 @@ export function createArctic(game) {
       row(btn(fmt(L(ARCTIC_TEXT.bait), { n: won(ARCTIC_BAIT.price) }) + ` (${ARCTIC_BAIT.daily - packs}/${ARCTIC_BAIT.daily})`, buyBait)));
   }
 
+  // ---- the elves' gift wrapping (a part-time shift, paid by the server) ----
+  function showWrapIntro() {
+    if (!arcticOpen()) { toast(L(ARCTIC_TEXT.closed)); return; }
+    panel('🎁 ' + L(ARCTIC_TEXT.wrapTitle), el('p', null, fmt(L(ARCTIC_TEXT.wrapHow), { n: WRAP_ORDERS, s: WRAP_SECONDS })), row(btn('🎁 ' + L(ARCTIC_TEXT.wrapStart), startWrap)));
+  }
+  async function startWrap() {
+    if (S.wrap) return;
+    S.wrap = { starting: true };
+    const r = await game.career.begin('wrap', 'North Pole');
+    if (r?.error || !r?.run) {
+      S.wrap = null;
+      toast(L(r?.error === 'busy' ? ARCTIC_TEXT.wrapBusy : ARCTIC_TEXT.wrapSoon));
+      closePanel();
+      return;
+    }
+    S.wrap = { run: r.run, orders: wrapOrders(), i: 0, ok: 0, pick: [null, null, null], end: performance.now() + WRAP_SECONDS * 1000 };
+    drawWrap();
+    S.wrapTimer = setInterval(() => { if (!S.wrap?.run) return; if (performance.now() >= S.wrap.end) finishWrap(); else drawWrapClock(); }, 250);
+  }
+  function drawWrapClock() {
+    const bar = S.panel?.querySelector('.bar i');
+    if (bar && S.wrap?.end) bar.style.width = Math.max(0, (S.wrap.end - performance.now()) / (WRAP_SECONDS * 1000) * 100) + '%';
+  }
+  function drawWrap() {
+    const W = S.wrap, [bi, pi, ri] = W.orders[W.i];
+    const card = el('div', 'arc-order');
+    const gift = el('div', 'arc-gift', WRAP_BOXES[bi].emoji);
+    gift.style.background = WRAP_PAPERS[pi].css;
+    const rib = el('i'); rib.style.background = WRAP_RIBBONS[ri].css; gift.append(rib);
+    card.append(gift, el('small', null, `${L(WRAP_BOXES[bi].name)} · ${L(WRAP_PAPERS[pi].name)} · ${L(WRAP_RIBBONS[ri].name)}`));
+    const choose = (list, k, look) => {
+      const r = el('div', 'arc-pick');
+      list.forEach((it, i) => {
+        const b = el('button', W.pick[k] === i ? 'on' : null, look(it));
+        b.title = L(it.name); b.setAttribute('aria-label', L(it.name));
+        if (it.css) { b.style.background = it.css; b.textContent = ''; }
+        b.onclick = () => { W.pick[k] = i; drawWrap(); };
+        r.append(b);
+      });
+      return r;
+    };
+    const bar = el('div', 'bar'); bar.append(el('i'));
+    panel(`🎁 ${fmt(L(ARCTIC_TEXT.order), { i: W.i + 1, n: W.orders.length })} · ✅ ${W.ok}`, bar, card,
+      choose(WRAP_BOXES, 0, (it) => it.emoji), choose(WRAP_PAPERS, 1, () => ''), choose(WRAP_RIBBONS, 2, () => ''),
+      row(btn('🎀 ' + L(ARCTIC_TEXT.wrapIt), wrapOne)));
+    S.panel.querySelector('.x').onclick = () => finishWrap();
+    drawWrapClock();
+  }
+  function wrapOne() {
+    const W = S.wrap;
+    if (!W?.run || W.pick.some((v) => v == null)) return;
+    const right = W.pick.every((v, k) => v === W.orders[W.i][k]);
+    if (right) W.ok += 1;
+    toast(L(right ? ARCTIC_TEXT.wrapRight : ARCTIC_TEXT.wrapWrong), 1500);
+    game.sfx?.tock?.(0.25, right ? 720 : 220);
+    W.i += 1; W.pick = [null, null, null];
+    if (W.i >= W.orders.length) finishWrap(); else drawWrap();
+  }
+  async function finishWrap() {
+    const W = S.wrap;
+    if (!W?.run || W.done) return;
+    W.done = true;
+    clearInterval(S.wrapTimer);
+    closePanel();
+    const n = W.orders.length, r = await game.career.end(W.run, wrapScore(W.ok, n), { name: ARCTIC_TEXT.ledgerWrap });
+    S.wrap = null;
+    game.refresh?.();
+    if (r?.paid) { game.sfx?.pop?.(); toast(fmt(L(ARCTIC_TEXT.wrapDone), { ok: W.ok, n, won: won(r.paid) }), 7000); }
+    else toast(fmt(L(ARCTIC_TEXT.wrapNoPay), { ok: W.ok, n, why: r?.error || '0' }), 7000);
+  }
+
   // ---- people: the grandpa at his stall, an elf (or Santa) at the house ----
   function people(scene, A) {
     if (S.scene === scene) return;
@@ -407,6 +505,7 @@ export function createArctic(game) {
       home ? add('🎅 ' + L(ARCTIC_TEXT.santa), SANTA_LOOK, A.santaSeat.x - 1.1, A.santaSeat.z, Math.PI * 0.9, SANTA_LINES)
         : add('🧝 ' + L(ARCTIC_TEXT.elf), ELF_LOOK, C.x0 + 3.4, C.z1 - 1.6, 0.4, ELF_LINES),
       add('🧝 ' + L(ARCTIC_TEXT.elf), { ...ELF_LOOK, shirt: 'coral', hair: 'chestnut' }, A.fire.x + 3.2, A.fire.z - 1.4, -1.6, ELF_LINES),
+      add('🧝 ' + L(ARCTIC_TEXT.elf), { ...ELF_LOOK, pants: 'olive', hair: 'espresso' }, A.wrapElf.x, A.wrapElf.z, A.wrapElf.ry, WRAP_LINES),
     ];
   }
   const nearNpc = (p) => (S.npcs || []).find((o) => Math.hypot(p.x - o.n.ch.root.position.x, p.z - o.n.ch.root.position.z) < 1.8) || null;
@@ -432,6 +531,7 @@ export function createArctic(game) {
     if (Math.hypot(p.x - room.exit.x, p.z - room.exit.z) < 2.2) out.push({ key: 'arctic-back', label: '✈️ ' + L(ARCTIC_TEXT.back), run: flyBack });
     const h = !f && nearHole(p);
     if (h) out.push({ key: 'arctic-fish', label: '🎣 ' + L(ARCTIC_TEXT.fish), run: () => startFishing(h, p) });
+    if (Math.hypot(p.x - A.wrapSpot.x, p.z - A.wrapSpot.z) < 2.2) out.push({ key: 'arctic-wrap', label: `🎁 ${L(ARCTIC_TEXT.wrap)}`, run: showWrapIntro });
     if (Math.hypot(p.x - A.stallSpot.x, p.z - A.stallSpot.z) < 2) out.push({ key: 'arctic-stall', label: '🐟 ' + L(ARCTIC_TEXT.stall), run: showStall });
     if (Math.hypot(p.x - A.iglooDoor.x, p.z - A.iglooDoor.z) < 2) out.push({ key: 'arctic-cafe', label: '☕ ' + L(ARCTIC_TEXT.cafe), run: () => { stopFishing(true); game.enterInner(IGLOO_STORE); } });
     if (Date.now() < SANTA_END && Math.hypot(p.x - A.note.x, p.z - A.note.z) < 1.6) out.push({ key: 'arctic-note', label: '📝 ' + L(ARCTIC_TEXT.readNote), run: () => panel('📝', el('p', null, L(ARCTIC_TEXT.note))) });
@@ -462,6 +562,6 @@ export function createArctic(game) {
     // Out of the North Pole (a taxi, the map): the people's labels go.
     hideLabels() { for (const o of S.npcs || []) { o.n.tag.style.display = 'none'; if (o.n.bubble) o.n.bubble.style.display = 'none'; } stopFishing(true); closePanel(); },
     // For tests: skip the waiting.
-    _test: { buyTicket, board, flyBack, pull, startFishing, state: S, hasTicket, landed },
+    _test: { buyTicket, board, flyBack, pull, startFishing, state: S, hasTicket, landed, startWrap, wrapOne, finishWrap },
   };
 }
