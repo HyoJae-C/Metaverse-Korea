@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   SHIFTS_PER_DAY, MAX_PAY, shiftsLeft, takeShift, shiftPay, jobOf, hiringLines, JOB_TEXT,
-  makeMartCustomer, MART_ITEMS, makeServeTurn, serveRight, SERVE_DISHES, SERVE_ASKS,
+  makeMartCustomer, MART_ITEMS,
 } from '../src/core/jobs.js';
 import { assignSpots } from '../src/core/hiring-ads.js';
 import { loadRegionMap, districtBoxes, districtAt } from '../src/core/districts.js';
@@ -48,21 +48,6 @@ test('convenience store: the right change is always one of the options', () => {
     if (c.ask === 'warm') assert.ok(c.items.some((x) => x.warm), 'heat up only food that can be heated');
   }
   assert.ok(MART_ITEMS.every((x) => x.ko && x.price > 0 && x.name.en));
-});
-
-test('serving: a dish goes to its table, a request needs the right thing', () => {
-  let seed = 11;
-  const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-  const kinds = new Set();
-  for (let i = 0; i < 100; i++) {
-    const t = makeServeTurn(rand);
-    kinds.add(t.kind);
-    assert.ok(t.ko && t.rom && t.mean.en);
-    assert.ok([...SERVE_DISHES, ...SERVE_ASKS].some((x) => x.id === t.item));
-    assert.ok(serveRight(t, { table: t.table, item: t.item }));
-    assert.ok(!serveRight(t, { table: (t.table % 4) + 1, item: t.item }));
-  }
-  assert.deepEqual([...kinds].sort(), ['ask', 'dish']);
 });
 
 test('hiring posters: "알바급구!", the shop, the job, where and the pay, in each language', () => {

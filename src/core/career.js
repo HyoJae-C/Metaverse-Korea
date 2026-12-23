@@ -26,9 +26,14 @@ export const LEVELS = [ // { lv, xp needed, pay x base for your own job }
   { lv: 10, xp: 2500, mult: 2.4 },
 ];
 export const PER_MIN = 420; // won a minute at the base rate (₩25k an hour)
-export const STD_SEC = { delivery: 80, mart: 90, serving: 90, wrap: 75 }; // seconds a shift is paid for, at most
+export const STD_SEC = { delivery: 80, mart: 90, serving: 60, wrap: 60 }; // seconds a shift is paid for, at most
 export const FIRST_N = 5, FIRST_PAY = 5000; // the day's first shifts, as before jobs
-export const MIN_SEC = { delivery: 15, mart: 25, serving: 25, wrap: 20 }; // faster than this pays nothing (not a person)
+// Faster than this pays nothing (not a person). Delivery lowered on
+// 2026-12-24 (supabase/216_job_min_sec.sql, Yozi): real riders were refused as
+// "too quick" (in 14 days 27 of 246 deliveries, most at 7-15 s). Pay follows
+// the time worked, so a quick shift pays little anyway. The match-3 rounds
+// always last 60 s.
+export const MIN_SEC = { delivery: 5, mart: 25, serving: 25, wrap: 20 };
 export const CHANGE_DAYS = 7;
 // Shifts that are no one's job, only worked where they are: the North Pole
 // elves' gift wrapping (game/arctic.js), paid 1.25x (Yozi 2026-12-23: the
@@ -37,6 +42,11 @@ export const CHANGE_DAYS = 7;
 // supabase/212_arctic_wrap.sql.
 export const SIDE_JOBS = ['wrap'];
 export const PAY_MULT = { wrap: 1.25 };
+// Shifts that are a game with points (the serving shift's food match-3,
+// core/match3.js): pay goes from lo times the base (no points) to hi times (a
+// full score), the day's first shifts too. Elsewhere 0.6 + 0.4 x the score.
+// The server has the same: job_kinds pay_lo / pay_hi, supabase/214_serving_match3.sql.
+export const SCORED = { serving: { lo: 0.2, hi: 1.4 }, wrap: { lo: 0.2, hi: 1.4 } }; // (wrap: the same match-3, supabase/215_wrap_match3.sql)
 const DAY = 864e5;
 
 export const levelOf = (xp, levels = LEVELS) => {
@@ -58,11 +68,12 @@ export const xpFor = (score) => 1 + Math.round(2 * Math.max(0, Math.min(score, 1
 // Pay for one shift. todayN: shifts already paid today; sec: how long it took.
 export function shiftPayFor({ job, sec, score, mine, xp = 0, todayN = 0 }) {
   if (sec < (MIN_SEC[job] ?? 40)) return 0;
-  const k = PAY_MULT[job] || 1;
-  if (todayN < FIRST_N) return Math.round(FIRST_PAY * k / 10) * 10;
-  const mult = mine || (SIDE_JOBS.includes(job) && xp > 0) ? levelOf(xp).mult : 1; // (a side shift: xp is your best job's)
+  const k = PAY_MULT[job] || 1, sc = SCORED[job];
   const s = Math.max(0, Math.min(score, 1));
-  return Math.round((PER_MIN * Math.min(sec, STD_SEC[job] || 90) / 60 * mult * (0.6 + 0.4 * s) * k) / 10) * 10;
+  const f = sc ? sc.lo + (sc.hi - sc.lo) * s : 0.6 + 0.4 * s;
+  if (todayN < FIRST_N) return Math.round(FIRST_PAY * (sc ? f : 1) * k / 10) * 10;
+  const mult = mine || (SIDE_JOBS.includes(job) && xp > 0) ? levelOf(xp).mult : 1; // (a side shift: xp is your best job's)
+  return Math.round((PER_MIN * Math.min(sec, STD_SEC[job] || 90) / 60 * mult * f * k) / 10) * 10;
 }
 // When the job may be changed again (ms; 0 = now).
 export const nextChange = (chosen, now = Date.now()) => (chosen && chosen + CHANGE_DAYS * DAY > now ? chosen + CHANGE_DAYS * DAY : 0);
@@ -157,9 +168,12 @@ export class SupabaseCareer {
     const d = await this._call('job_start', { p_job: job, p_store: store || null });
     return d.error ? { error: d.error } : { run: d.run };
   }
-  async finish(run, score, note) {
+  // play: { pts, moves } from a game with points (the server checks them).
+  async finish(run, score, note, play) {
     if (this.wallet.server) await this.wallet.flush(); // (what I earned or spent just now reaches the server first)
-    const d = await this._call('job_finish', { p_run: run, p_score: Math.max(0, Math.min(score, 1)) });
+    const args = { p_run: run, p_score: Math.max(0, Math.min(score, 1)) };
+    let d = play ? await this._call('job_finish_pts', { ...args, p_pts: Math.round(play.pts), p_moves: Math.round(play.moves) }) : await this._call('job_finish', args);
+    if (play && d.error === 'missing') { this.missing = false; d = await this._call('job_finish', args); } // (214_serving_match3.sql not run yet)
     if (d.error) return { error: d.error };
     const paid = Number(d.paid) * this._sf() || 0;
     if (!this.applied.has(run)) {

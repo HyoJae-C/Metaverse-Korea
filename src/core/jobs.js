@@ -2,7 +2,7 @@
 // stores.json entry:
 //   "job": "delivery"  ride orders to nearby shops (core/delivery.js)
 //   "job": "mart"      work the convenience store counter
-//   "job": "serving"   carry dishes and requests to the right table
+//   "job": "serving"   a food match-3 round in the hall (core/match3.js)
 // Shifts are limited per day (all jobs together) so coins don't pile up too
 // fast. Empty billboards advertise the jobs ("알바급구!", core/hiring-ads.js).
 // No DOM here, so it can be unit-tested.
@@ -64,18 +64,8 @@ export const JOB_TEXT = {
   total: { en: 'Total', ko: '합계', ja: '合計', zh: '合计' },
   whatAsk: { en: 'What does the customer want?', ko: '손님이 뭐라고 했나요?', ja: 'お客さんは何と言った？', zh: '顾客想要什么？' },
   paysWith: { en: 'The customer pays {paid}. Change?', ko: '손님이 {paid}을 냈어요. 거스름돈은?', ja: 'お客さんが{paid}出しました。おつりは？', zh: '顾客付了{paid}，找零多少？' },
-  // Serving.
+  // Serving (the round itself: core/match3.js, its text in i18n match3.*).
   serveTitle: { en: 'Serving shift', ko: '서빙 알바', ja: 'ホールのバイト', zh: '服务员打工' },
-  serveHow: {
-    en: 'The kitchen calls out dishes in Korean with a table number, and guests ask for things in Korean. Listen, then take the right thing to the right table.',
-    ko: '주방에서 테이블 번호와 요리를 한국어로 불러요. 손님도 한국어로 부탁해요. 잘 듣고 맞는 것을 맞는 테이블로 가져다주세요.',
-    ja: '厨房が韓国語でテーブル番号と料理を呼び、お客さんも韓国語でお願いします。よく聞いて、正しい物を正しいテーブルへ運ぼう。',
-    zh: '厨房用韩语喊出桌号和菜名，客人也用韩语提要求。仔细听，把对的东西送到对的桌子。',
-  },
-  turn: { en: 'Order {n}/{all}', ko: '주문 {n}/{all}', ja: '注文 {n}/{all}', zh: '订单 {n}/{all}' },
-  whichTable: { en: 'Which table?', ko: '몇 번 테이블일까요?', ja: '何番テーブル？', zh: '几号桌？' },
-  whichItem: { en: 'What does table {n} want?', ko: '{n}번 테이블은 뭘 원하나요?', ja: '{n}番テーブルは何が欲しい？', zh: '{n}号桌想要什么？' },
-  table: { en: 'Table {n}', ko: '{n}번 테이블', ja: '{n}番テーブル', zh: '{n}号桌' },
 };
 
 export const DISTRICT_NAMES = {
@@ -160,40 +150,4 @@ export function makeMartCustomer(rand = Math.random) {
   return { items, ask, total, paid, change, options };
 }
 
-// ── Serving ─────────────────────────────────────────────────────────────
-export const SERVE_TURNS = 6;
-export const SERVE_PATIENCE = 14; // seconds per turn
-export const TABLES = [1, 2, 3, 4];
-// Sino-Korean numbers for table numbers (일번, 이번, …).
-export const TABLE_KO = { 1: ['일', 'il'], 2: ['이', 'i'], 3: ['삼', 'sam'], 4: ['사', 'sa'] };
-export const SERVE_DISHES = [
-  { id: 'pizza', emoji: '🍕', ko: '피자', rom: 'pija', name: { en: 'pizza', ja: 'ピザ', zh: '披萨' } },
-  { id: 'pasta', emoji: '🍝', ko: '파스타', rom: 'paseuta', name: { en: 'pasta', ja: 'パスタ', zh: '意面' } },
-  { id: 'salad', emoji: '🥗', ko: '샐러드', rom: 'saelleodeu', name: { en: 'salad', ja: 'サラダ', zh: '沙拉' } },
-  { id: 'tiramisu', emoji: '🍰', ko: '티라미수', rom: 'tiramisu', name: { en: 'tiramisu', ja: 'ティラミス', zh: '提拉米苏' } },
-];
-export const SERVE_ASKS = [
-  { id: 'water', emoji: '💧', ko: '물 좀 주세요.', rom: 'mul jom juseyo.', btn: '물', short: { en: 'water', ja: '水', zh: '水' }, name: { en: 'Some water, please.', ja: 'お水をください。', zh: '请给我水。' } },
-  { id: 'fork', emoji: '🍴', ko: '포크 하나 더 주세요.', rom: 'pokeu hana deo juseyo.', btn: '포크', short: { en: 'fork', ja: 'フォーク', zh: '叉子' }, name: { en: 'One more fork, please.', ja: 'フォークをもう一本ください。', zh: '请再给我一把叉子。' } },
-  { id: 'napkin', emoji: '🧻', ko: '휴지 좀 주세요.', rom: 'hyuji jom juseyo.', btn: '휴지', short: { en: 'napkins', ja: 'ティッシュ', zh: '纸巾' }, name: { en: 'Some napkins, please.', ja: 'ティッシュをください。', zh: '请给我纸巾。' } },
-  { id: 'bill', emoji: '🧾', ko: '계산서 주세요.', rom: 'gyesanseo juseyo.', btn: '계산서', short: { en: 'bill', ja: '会計', zh: '账单' }, name: { en: 'The bill, please.', ja: 'お会計をお願いします。', zh: '请给我账单。' } },
-];
-
-// A turn is either a dish from the kitchen (find the table by its Korean
-// number) or a guest's request (find the thing they asked for).
-// Returns { kind: 'dish'|'ask', table, item, ko, rom, mean: { en, ja, zh } }.
-export function makeServeTurn(rand = Math.random) {
-  const table = TABLES[Math.floor(rand() * TABLES.length)];
-  const [nk, nr] = TABLE_KO[table];
-  if (rand() < 0.5) {
-    const d = SERVE_DISHES[Math.floor(rand() * SERVE_DISHES.length)];
-    return {
-      kind: 'dish', table, item: d.id,
-      ko: `${nk}번 테이블, ${d.ko} 나왔어요!`, rom: `${nr}-beon teibeul, ${d.rom} nawasseoyo!`,
-      mean: { en: `Table ${table}, the ${d.name.en} is ready!`, ja: `${table}番テーブル、${d.name.ja}できました！`, zh: `${table}号桌，${d.name.zh}好了！` },
-    };
-  }
-  const a = SERVE_ASKS[Math.floor(rand() * SERVE_ASKS.length)];
-  return { kind: 'ask', table, item: a.id, ko: a.ko, rom: a.rom, mean: a.name };
-}
-export const serveRight = (turn, pick) => pick.table === turn.table && pick.item === turn.item;
+// Serving: a food match-3 round, core/match3.js.

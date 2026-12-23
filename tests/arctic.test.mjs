@@ -89,34 +89,30 @@ test('the first Arctic char: sure by the 600th catch, plain odds after it', () =
   assert.equal(b.dry, 0);
 });
 
-test('gift wrapping: with a job skill, 1.25x that job in Seoul (never less than staying there)', async () => {
+test('gift wrapping: with a job skill, 1.25x the same round of match-3 in Seoul (never less than staying there)', async () => {
   const { shiftPayFor } = await import('../src/core/career.js');
-  for (const xp of [25, 60, 450]) {
-    const own = shiftPayFor({ job: 'mart', sec: 60, score: 1, mine: true, xp, todayN: 9 });
-    assert.ok(Math.abs(shiftPayFor({ job: 'wrap', sec: 60, score: 1, mine: false, xp, todayN: 9 }) - own * 1.25) <= 10);
+  for (const xp of [25, 60, 450]) for (const score of [0, 0.5, 1]) {
+    const own = shiftPayFor({ job: 'serving', sec: 60, score, mine: true, xp, todayN: 9 });
+    assert.ok(Math.abs(shiftPayFor({ job: 'wrap', sec: 60, score, mine: false, xp, todayN: 9 }) - own * 1.25) <= 10);
   }
 });
 
-test('gift wrapping: a side shift paid 1.25x a Seoul shift; orders never repeat back to back', async () => {
+test('gift wrapping: a side shift paid 1.25x a Seoul serving round, by its points', async () => {
   const { shiftPayFor, LocalCareer, SIDE_JOBS, CAREER_JOBS } = await import('../src/core/career.js');
-  const { wrapOrders, wrapScore, WRAP_ORDERS } = await import('../src/core/arctic.js');
   assert.ok(SIDE_JOBS.includes('wrap') && !CAREER_JOBS.includes('wrap'), 'not a job to pick');
-  assert.equal(shiftPayFor({ job: 'wrap', sec: 60, score: 1, mine: false, todayN: 0 }), 6250);
-  const mart = shiftPayFor({ job: 'mart', sec: 60, score: 1, mine: false, todayN: 9 });
-  assert.equal(shiftPayFor({ job: 'wrap', sec: 60, score: 1, mine: false, todayN: 9 }), Math.round(mart * 1.25 / 10) * 10);
+  assert.equal(shiftPayFor({ job: 'wrap', sec: 60, score: 1, mine: false, todayN: 0 }), 8750); // 5,000 x 1.4 x 1.25
+  assert.equal(shiftPayFor({ job: 'wrap', sec: 60, score: 0, mine: false, todayN: 0 }), 1250); // 5,000 x 0.2 x 1.25
+  const serving = shiftPayFor({ job: 'serving', sec: 60, score: 1, mine: false, todayN: 9 });
+  assert.equal(shiftPayFor({ job: 'wrap', sec: 60, score: 1, mine: false, todayN: 9 }), Math.round(serving * 1.25 / 10) * 10);
   assert.equal(shiftPayFor({ job: 'wrap', sec: 10, score: 1, mine: false, todayN: 0 }), 0, 'too fast to be a person');
-  const os = wrapOrders();
-  assert.equal(os.length, WRAP_ORDERS);
-  for (let i = 1; i < os.length; i++) assert.notDeepEqual(os[i], os[i - 1]);
-  assert.equal(wrapScore(3), 0.5);
   let t = 0;
   const paid = [];
   const c = new LocalCareer({ add: (n) => paid.push(n) }, mem(), () => t);
   const { run } = await c.start('wrap');
   t = 45000;
   const r = await c.finish(run, 1);
-  assert.equal(r.paid, 6250);
-  assert.deepEqual(paid, [6250]);
+  assert.equal(r.paid, 8750);
+  assert.deepEqual(paid, [8750]);
 });
 
 test('the way out: doors open step by step and let you home; passport stamps are kept, broken saves are not', async () => {

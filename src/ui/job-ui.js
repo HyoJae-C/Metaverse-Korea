@@ -1,12 +1,13 @@
 // Part-time job panel (rules in core/jobs.js): the convenience store counter
-// and the restaurant hall. Shifts have no daily limit; the server times each
+// and the restaurant hall (a food match-3 round, ui/match3-ui.js). Shifts have no daily limit; the server times each
 // one and pays by the time and how many answers were right, more when it is
 // your job (game/career.js, core/career.js).
 import {
   JOB_TEXT, won,
   MART_CUSTOMERS, MART_PATIENCE, MART_ASKS, MART_LINES, makeMartCustomer,
-  SERVE_TURNS, SERVE_PATIENCE, TABLES, SERVE_DISHES, SERVE_ASKS, makeServeTurn, serveRight,
 } from '../core/jobs.js';
+import { SERVING_FOODS, scoreOf } from '../core/match3.js';
+import { Match3Round, loadMatch3Words } from './match3-ui.js';
 import { L, fmt } from './pocha-ui.js';
 import { t } from '../core/i18n.js';
 import { bonusPct } from '../core/career.js';
@@ -30,19 +31,26 @@ const FACES = ['🧑', '👩', '👨‍🦱', '👧', '🧓', '👩‍🦰', '�
 export class JobUI {
   // career: game/career.js (begin/end a shift, my job and skill); onSay(line);
   // onPaid(coins, result).
-  constructor({ root, career, onSay, onPaid, rand = Math.random }) {
-    Object.assign(this, { root, career, onSay, onPaid, rand });
+  // sfx: the game's sound effects (core/music.js Sfx), for the serving round.
+  constructor({ root, career, onSay, onPaid, rand = Math.random, sfx = null }) {
+    Object.assign(this, { root, career, onSay, onPaid, rand, sfx });
     this.timer = 0;
   }
 
   get open() { return !this.root.hidden; }
   // kind: 'mart' | 'serving'; store: the stores.json entry.
-  show(kind, store) { this.kind = kind; this.store = store; this.root.hidden = false; this.renderStart(); }
-  close() { clearInterval(this.timer); this.round = null; this.root.hidden = true; }
+  show(kind, store) {
+    this.kind = kind; this.store = store; this.root.hidden = false;
+    if (kind !== 'serving') { this.renderStart(); return; }
+    this._frame();
+    loadMatch3Words().then(() => { if (this.open && this.kind === 'serving' && !this.m3 && !this.run) this.renderStart(); });
+  }
+  close() { clearInterval(this.timer); this.m3?.stop(); this.m3 = null; this.round = null; this.run = null; this.root.hidden = true; }
 
   _title() { return this.kind === 'mart' ? '🏪 ' + tt('martTitle') : '🍽️ ' + tt('serveTitle'); }
   _frame() {
     clearInterval(this.timer);
+    this.m3?.stop(); this.m3 = null;
     const x = el('button', 'sheet-x', '✕');
     x.setAttribute('aria-label', tt('close'));
     x.onclick = () => this.close();
@@ -64,8 +72,9 @@ export class JobUI {
     const actions = el('div', 'order-actions');
     actions.append(go);
     this.root.append(
-      el('p', 'order-hint', tt(this.kind === 'mart' ? 'martHow' : 'serveHow')),
+      el('p', 'order-hint', this.kind === 'mart' ? tt('martHow') : t('match3.how', { s: 60 })),
       el('p', 'grill-best', msg || this._status()),
+      ...(this.kind === 'serving' && this._best() ? [el('p', 'order-hint', '🏆 ' + t('match3.best', { n: this._best().toLocaleString('en-US') }))] : []),
       actions,
     );
   }
@@ -78,7 +87,8 @@ export class JobUI {
     if (this.root.hidden) return;
     if (r.error) { this.renderStart(t(r.error === 'busy' ? 'career.busy' : 'career.offline')); return; }
     this.run = r.run;
-    this.round = { i: 0, ok: 0, all: this.kind === 'mart' ? MART_CUSTOMERS * 2 : SERVE_TURNS };
+    if (this.kind === 'serving') { this.serveRound(); return; }
+    this.round = { i: 0, ok: 0, all: MART_CUSTOMERS * 2 };
     if (this.kind === 'mart') this.onSay?.([MART_LINES.hello[0], MART_LINES.hello[1], L(MART_LINES.hello[2])]);
     this.next();
   }
@@ -86,8 +96,8 @@ export class JobUI {
   next() {
     const r = this.round;
     if (!r) return;
-    if (this.kind === 'mart' ? r.i >= MART_CUSTOMERS : r.i >= SERVE_TURNS) { this.finish(); return; }
-    if (this.kind === 'mart') this.martCustomer(); else this.serveTurn();
+    if (r.i >= MART_CUSTOMERS) { this.finish(); return; }
+    this.martCustomer();
   }
 
   // A line said in Korean, with romanization and a meaning on request.
@@ -191,51 +201,29 @@ export class JobUI {
     };
   }
 
-  serveTurn() {
+  // The hall: one food match-3 round; the points are the pay.
+  serveRound() {
     this._frame();
-    const r = this.round;
-    const turn = makeServeTurn(this.rand);
-    const pick = { table: turn.kind === 'ask' ? turn.table : null, item: turn.kind === 'dish' ? turn.item : null };
-    const step = el('div', 'job-step');
-    const bar = this._patience(SERVE_PATIENCE, () => this._after(tt('timeUp'), false));
-    this.root.append(el('small', 'order-rom', tt('turn', { n: r.i + 1, all: SERVE_TURNS })), this._say(turn.ko, turn.rom, L(turn.mean)), bar, step);
-
-    const done = () => {
-      clearInterval(this.timer);
-      const ok = serveRight(turn, pick);
-      if (ok) r.ok++;
-      const right = turn.kind === 'dish' ? tt('table', { n: turn.table }) : (() => { const a = SERVE_ASKS.find((x) => x.id === turn.item); return `${a.emoji} ${a.btn}`; })();
-      this._after(ok ? tt('right') : tt('wrongWas', { a: right }), ok);
-    };
-    if (turn.kind === 'dish') {
-      const d = SERVE_DISHES.find((x) => x.id === turn.item);
-      step.append(el('p', 'pocha-bowl', '🛎️ ' + d.emoji), el('strong', 'pocha-label', tt('whichTable')));
-    } else {
-      const row = el('div', 'pocha-row');
-      for (const a of SERVE_ASKS) {
-        const b = answerBtn(a);
-        b.onclick = () => { pick.item = a.id; done(); b.setAttribute('aria-pressed', 'true'); };
-        row.append(b);
-      }
-      step.append(el('strong', 'pocha-label', tt('whichItem', { n: turn.table })), row);
-    }
-    // The tables: guests at each; the one asking raises a hand.
-    const tables = el('div', 'pocha-row job-tables');
-    for (const n of TABLES) {
-      const b = el('button', 'chip', `${turn.kind === 'ask' && n === turn.table ? '🙋' : '🪑'} ${tt('table', { n })}`);
-      if (turn.kind === 'ask') b.disabled = true;
-      else b.onclick = () => { pick.table = n; b.setAttribute('aria-pressed', 'true'); done(); };
-      tables.append(b);
-    }
-    step.append(tables);
+    const round = new Match3Round({
+      root: this.root, foods: SERVING_FOODS, rand: this.rand, sfx: this.sfx,
+      onEnd: (play) => { if (this.m3 === round) { this.m3 = null; this.round = { play }; this.finish(); } },
+    });
+    this.m3 = round;
+    round.start();
   }
+
+  _best() { try { return Number(localStorage.getItem('mk.match3Best')) || 0; } catch { return 0; } }
+  _setBest(n) { try { if (n > this._best()) localStorage.setItem('mk.match3Best', String(n)); } catch { /* storage blocked */ } }
 
   async finish() {
     const r = this.round, run = this.run;
     this.round = null; this.run = null;
     this._frame();
     this.root.append(el('p', 'order-hint', '…'));
-    const got = await this.career.end(run, r.all ? r.ok / r.all : 0, { name: JOB_TEXT.ledger, at: this.store?.name });
+    const play = r.play;
+    const best0 = this._best();
+    if (play) this._setBest(play.pts);
+    const got = await this.career.end(run, play ? scoreOf(play.pts) : r.all ? r.ok / r.all : 0, { name: JOB_TEXT.ledger, at: this.store?.name }, play);
     if (this.root.hidden) { this.onPaid?.(got.paid || 0, got); return; }
     this._frame();
     const coins = got.paid || 0;
@@ -243,8 +231,9 @@ export class JobUI {
     res.append(
       el('span', 'grill-medal', this.kind === 'mart' ? '🏪' : '🍽️'),
       el('strong', null, got.error ? t(got.error === 'fast' ? 'career.fast' : 'career.offline') : tt('paid', { n: coins })),
-      el('p', null, tt('result', { ok: r.ok, all: r.all })),
+      el('p', null, play ? t('match3.result', { n: play.pts.toLocaleString('en-US') }) : tt('result', { ok: r.ok, all: r.all })),
     );
+    if (play && play.pts > best0 && best0) res.append(el('p', 'grill-best', '🏆 ' + t('match3.newBest')));
     if (got.up) res.append(el('p', 'grill-best', t('career.levelUp', { job: L(JOB_TEXT.role[this.kind]), lv: got.lv })));
     const again = el('button', 'primary', tt('again'));
     again.onclick = () => this.start();
