@@ -1633,7 +1633,9 @@ body:has(#gym-panel:not([hidden])) :is(#notice-pin, #action-btn, #action-menu) {
 /* Food dex */
 .dex-btn { justify-self: start; margin-top: 6px; }
 .notes-panel .wallet-title { padding-inline-end: 40px; }
+.notes-panel { max-height: calc(100dvh - 32px); overflow-y: auto; overscroll-behavior: contain; } /* (nine rows are taller than an iPhone SE: the top, with the money, ran off the screen) */
 .notes-list { display: grid; gap: 8px; }
+@media (max-height: 700px) { .notes-item { min-height: 44px; padding-block: 6px; } .notes-list { gap: 6px; } }
 .notes-item { width: 100%; min-height: 52px; justify-content: flex-start; text-align: start; font-size: 15px; padding: 10px 14px; }
 .dex-summary { margin: 0; font-weight: 900; font-size: 15px; }
 .dex-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; }
