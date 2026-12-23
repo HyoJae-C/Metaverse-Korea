@@ -1,7 +1,10 @@
 // The Rovaniemi special's rooms (core/arctic.js has the rules, game/arctic.js
 // the play): built by core/interior.js, in the room builder's download.
 //   buildAirDesk  MODU AIR's Rovaniemi desk at Gimpo Airport: the ticket
-//                 counter, a departures board, benches and gate N1.
+//                 counter, a departures board and benches, then the way
+//                 out in order: ① check-in ② security (a belt through the
+//                 X-ray) ③ passport control ④ gate N1 (Yozi 12-23 "출입국
+//                 절차도 간단하게"; the play is game/arctic-border.js).
 //   buildArctic   Santa Claus Village, Rovaniemi (first a made-up North
 //                 Pole): snow under the aurora and the
 //                 stars, the MODU AIR plane you came on, a frozen lake with
@@ -19,7 +22,8 @@ import { planeGeometry } from '../game/gimpo-site.js';
 import { postHouse, giftHouse, xmasHouse, officeHouse } from './arctic-houses.js';
 import { snowGround, lanternPillar, lightString, snowfall } from './arctic-glow.js';
 
-export const ROOM_AIRDESK = { w: 18, d: 12, h: 5 };
+export const ROOM_AIRDESK = { w: 30, d: 12, h: 5 };
+const AIR_LINE = 1.2, AIR_SECURITY = 4.5, AIR_PASSPORT = 9.5, AIR_GATE = 13.9; // (the desk's steps, west to east on one line)
 export const ROOM_ARCTIC = { w: 90, d: 80, h: 30 };
 const FONT = '"Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif';
 const PLANE = { len: 22.3, span: 17.9, h: 5.9 }; // Gimpo's MODU AIR planes (districts/gimpo.json)
@@ -52,26 +56,111 @@ export function buildAirDesk(store, ROOM = ROOM_AIRDESK, EXIT = { x: 0, z: ROOM.
   b.add(new THREE.PlaneGeometry(w, h), '#f4f7fb', 0, h / 2, d / 2, { ry: Math.PI });
   b.box(w, 0.4, 0.05, 0, 0.2, -d / 2 + 0.03, '#2f8fe0'); // a blue band along the counter wall
   // The counter: white with a blue front, the clerk behind it.
-  const cz = -d / 2 + 2.2;
-  b.box(5, COUNTER_H, 0.8, 0, COUNTER_H / 2, cz, '#f7f8fa');
-  b.box(5.02, 0.18, 0.82, 0, COUNTER_H - 0.2, cz, '#2f8fe0');
-  b.box(0.5, 0.35, 0.4, -1.4, COUNTER_H + 0.18, cz, '#273038'); // the screen
-  b.box(0.5, 0.35, 0.4, 1.4, COUNTER_H + 0.18, cz, '#273038');
-  block(0, cz, 5, 0.8);
+  const cz = -d / 2 + 2.2, cx = -3;
+  b.box(5, COUNTER_H, 0.8, cx, COUNTER_H / 2, cz, '#f7f8fa');
+  b.box(5.02, 0.18, 0.82, cx, COUNTER_H - 0.2, cz, '#2f8fe0');
+  for (const s of [-1.4, 1.4]) b.box(0.5, 0.35, 0.4, cx + s, COUNTER_H + 0.18, cz, '#273038'); // the screens
+  block(cx, cz, 5, 0.8);
   // Queue posts with a blue belt.
-  for (const x of [-2.4, 2.4]) for (const z of [cz + 1.6, cz + 3.4]) b.add(new THREE.CylinderGeometry(0.05, 0.05, 0.95, 8), '#9aa3ad', x, 0.48, z);
-  for (const x of [-2.4, 2.4]) b.box(0.04, 0.06, 1.8, x, 0.9, cz + 2.5, '#2f74c0');
-  // Benches by the windows.
+  for (const x of [cx - 2.4, cx + 2.4]) for (const z of [cz + 1.6, cz + 3.4]) b.add(new THREE.CylinderGeometry(0.05, 0.05, 0.95, 8), '#9aa3ad', x, 0.48, z);
+  for (const x of [cx - 2.4, cx + 2.4]) b.box(0.04, 0.06, 1.8, x, 0.9, cz + 2.5, '#2f74c0');
+  // Benches: in the hall, and at the gate.
   const seats = [];
-  for (const x of [-6.5, 6.5]) {
-    b.box(2.6, 0.08, 0.6, x, 0.42, d / 2 - 2.4, '#2f8fe0');
-    b.box(2.6, 0.4, 0.06, x, 0.65, d / 2 - 2.1, '#2f8fe0');
-    for (const k of [-0.8, 0, 0.8]) seats.push({ x: x + k, z: d / 2 - 2.45, y: 0, ry: Math.PI, stand: [x + k, d / 2 - 3.2] });
-    block(x, d / 2 - 2.3, 2.6, 0.7);
+  for (const [x, z] of [[-11.5, 3.6], [-7.5, 3.6], [12.2, 4.2]]) {
+    b.box(2.6, 0.08, 0.6, x, 0.42, z, '#2f8fe0');
+    b.box(2.6, 0.4, 0.06, x, 0.65, z + 0.3, '#2f8fe0');
+    for (const k of [-0.8, 0, 0.8]) seats.push({ x: x + k, z: z - 0.05, y: 0, ry: Math.PI, stand: [x + k, z - 0.8] });
+    block(x, z + 0.1, 2.6, 0.7);
   }
+  // Self check-in kiosks on the west side, and suitcases waiting.
+  for (const x of [-12.6, -11, -9.4]) {
+    b.box(0.6, 1.1, 0.4, x, 0.55, cz, '#e7ebf0');
+    b.box(0.62, 0.5, 0.08, x, 1.35, cz + 0.05, '#273038', { rx: -0.25 });
+    b.box(0.5, 0.38, 0.02, x, 1.36, cz + 0.11, '#6db8f2', { rx: -0.25 });
+    block(x, cz, 0.6, 0.5);
+  }
+  for (const [x, z, c, h2] of [[-13.4, 2.9, '#c8102e', 0.75], [-9.5, 2.6, '#2f6b3f', 0.6], [10.4, 4.3, '#e0a72e', 0.7]]) {
+    b.box(0.5, h2, 0.3, x, h2 / 2 + 0.06, z, c);
+    b.box(0.26, 0.3, 0.03, x, h2 + 0.18, z - 0.1, '#8b939c');
+  }
+  // ② Security and ③ passport control: glass walls across the hall, each with
+  // a sliding door on the one line (z = BZ) that opens once you are through.
+  const BZ = AIR_LINE, half = 1, doors = [];
+  const glass = new THREE.MeshLambertMaterial({ color: '#bfe0f5', transparent: true, opacity: 0.3, side: THREE.DoubleSide, depthWrite: false });
+  for (const x of [AIR_SECURITY, AIR_PASSPORT]) {
+    for (const [z0, z1] of [[-d / 2, BZ - half], [BZ + half, d / 2]]) {
+      const len = z1 - z0, zc = (z0 + z1) / 2, g = new THREE.Mesh(new THREE.BoxGeometry(0.05, 2.5, len), glass);
+      g.position.set(x, 1.25, zc);
+      scene.add(g);
+      b.box(0.1, 0.1, len, x, 2.52, zc, '#8fa0b2');
+      b.box(0.1, 0.12, len, x, 0.06, zc, '#8fa0b2');
+      block(x, zc, 0.16, len);
+    }
+    // The gate frame: like a walk-through detector, with a light on top.
+    for (const s of [-1, 1]) b.box(0.5, 2.6, 0.14, x, 1.3, BZ + s * (half + 0.02), '#dfe5ec');
+    b.box(0.5, 0.3, half * 2 + 0.3, x, 2.7, BZ, '#dfe5ec');
+    const lamp = new THREE.MeshBasicMaterial({ color: '#e2483d' }), light = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.1, 1.5), lamp);
+    light.position.set(x, 2.7, BZ);
+    const leaf = new THREE.Mesh(new THREE.BoxGeometry(0.06, 2.4, half * 2), glass.clone());
+    leaf.material.color.set('#6db8f2'); leaf.material.opacity = 0.5;
+    leaf.position.set(x, 1.2, BZ);
+    scene.add(light, leaf);
+    const door = { x, leaf, lamp, z: BZ, wide: half * 2, open: false, k: 0 };
+    colliders.push({ ...box4(x, BZ, 0.16, half * 2), off: () => door.open });
+    doors.push(door);
+  }
+  // The belt through the X-ray, beside the security door; its officer behind it.
+  const bz = BZ - 2.1, belt = { z: bz, x0: AIR_SECURITY - 1.9, x1: AIR_SECURITY + 2.9, y: 0.82 };
+  const bl = belt.x1 - belt.x0, bc = (belt.x0 + belt.x1) / 2;
+  b.box(bl, 0.12, 0.8, bc, 0.72, bz, '#2b3036');
+  for (const s of [-1, 1]) b.box(bl, 0.1, 0.05, bc, 0.76, bz + s * 0.42, '#aab4bf');
+  for (let i = 0; i < 5; i++) b.box(0.08, 0.68, 0.7, belt.x0 + 0.2 + i * (bl - 0.4) / 4, 0.34, bz, '#8b939c');
+  b.box(1.5, 0.3, 1, AIR_SECURITY, 1.62, bz, '#e7ebf0');
+  for (const s of [-1, 1]) b.box(1.5, 1.7, 0.1, AIR_SECURITY, 0.92, bz + s * 0.5, '#e7ebf0');
+  b.box(1.52, 0.12, 0.02, AIR_SECURITY, 1.5, bz + 0.56, '#2f8fe0');
+  for (const s of [-1, 1]) b.box(0.02, 0.6, 0.86, AIR_SECURITY + s * 0.72, 1.12, bz, '#39434d'); // rubber curtains
+  block(bc, bz, bl, 1);
+  const tray = new THREE.Group(), tb = new Batch();
+  tb.box(0.75, 0.08, 0.55, 0, 0.04, 0, '#7f8a96');
+  tb.box(0.5, 0.3, 0.3, 0, 0.22, 0, '#c8102e');
+  tb.box(0.2, 0.06, 0.05, 0, 0.4, 0, '#3a2a20');
+  tb.flush(tray);
+  tray.position.set(belt.x0 + 0.5, belt.y, bz);
+  tray.visible = false;
+  scene.add(tray);
+  // The passport booth: a glass-fronted counter beside its door.
+  const pz = BZ - 2.15;
+  b.box(1.5, 1.05, 1.7, AIR_PASSPORT, 0.525, pz, '#24476b');
+  b.box(1.6, 0.06, 1.8, AIR_PASSPORT, 1.08, pz, '#e7ebf0');
+  b.box(0.06, 0.34, 0.5, AIR_PASSPORT - 0.35, 1.3, pz + 0.45, '#273038'); // its screen
+  b.box(1.7, 0.12, 1.9, AIR_PASSPORT, 2.62, pz, '#24476b');
+  block(AIR_PASSPORT, pz, 1.6, 1.8);
+  // The floor's blue line, along the four steps.
+  b.box(AIR_GATE - 1, 0.006, 0.22, (AIR_GATE + 1) / 2, 0.006, BZ, '#2f8fe0');
+  b.box(0.22, 0.006, BZ - (cz + 1.2), 1, 0.006, (BZ + cz + 1.2) / 2, '#2f8fe0');
+  // The gate's window onto the apron: the plane waiting at dusk.
+  const view = sign(1024, 384, (g) => {
+    const sky = g.createLinearGradient(0, 0, 0, 260); sky.addColorStop(0, '#27407a'); sky.addColorStop(0.65, '#e59a7c'); sky.addColorStop(1, '#f7d6a4');
+    g.fillStyle = sky; g.fillRect(0, 0, 1024, 260); g.fillStyle = '#5b6470'; g.fillRect(0, 260, 1024, 124);
+    g.fillStyle = '#39485e'; for (let i = 0; i < 26; i++) g.fillRect(i * 40, 246 - ((i * 37) % 26), 34, 40); // the city along the field
+    g.fillStyle = '#f4d35e'; g.fillRect(0, 344, 1024, 5);
+    g.fillStyle = '#3b434d'; g.fillRect(392, 280, 10, 40); g.fillRect(700, 280, 10, 40); for (const x of [397, 705]) { g.beginPath(); g.arc(x, 322, 15, 0, 7); g.fill(); }
+    g.fillStyle = '#f7f9fb'; g.beginPath(); g.moveTo(190, 236); g.quadraticCurveTo(230, 192, 330, 190); g.lineTo(800, 190); g.lineTo(884, 92); g.lineTo(926, 92); g.lineTo(900, 214); g.quadraticCurveTo(860, 272, 740, 280); g.lineTo(290, 280); g.quadraticCurveTo(212, 272, 190, 236); g.fill();
+    g.fillStyle = '#2f8fe0'; g.beginPath(); g.moveTo(812, 178); g.lineTo(884, 92); g.lineTo(926, 92); g.lineTo(908, 178); g.fill(); g.fillRect(222, 250, 640, 9);
+    g.fillStyle = '#2b3a4c'; for (let i = 0; i < 15; i++) g.fillRect(330 + i * 30, 212, 14, 18); g.beginPath(); g.moveTo(226, 214); g.lineTo(276, 202); g.lineTo(276, 220); g.lineTo(218, 226); g.fill();
+    g.fillStyle = '#d5dce4'; g.beginPath(); g.moveTo(470, 258); g.lineTo(640, 258); g.lineTo(700, 326); g.lineTo(664, 326); g.fill();
+    g.fillStyle = '#1f3c5a'; g.font = `800 26px ${FONT}`; g.fillText('MODU AIR', 640, 246);
+  });
+  const vx = (AIR_PASSPORT + w / 2) / 2;
+  scene.add(plane(view, 4.8, 1.8, vx, 2.0, -d / 2 + 0.05));
+  for (const s of [-1, 0, 1]) b.box(0.07, 1.9, 0.08, vx + s * 2.4, 2, -d / 2 + 0.07, '#e7ebf0');
+  for (const s of [-1, 1]) b.box(4.9, 0.09, 0.08, vx, 2 + s * 0.92, -d / 2 + 0.07, '#e7ebf0');
+  // Gate N1 on the east wall, at the end of the line.
+  b.box(0.1, 2.6, 2.4, w / 2 - 0.05, 1.3, BZ, '#2f8fe0');
+  b.box(0.12, 2.3, 2.0, w / 2 - 0.08, 1.15, BZ, '#bfe3ff');
   b.flush(scene);
-  // Signs: over the counter, the departures board, the gate.
-  scene.add(plane(textSign('MODU AIR ✈ ROVANIEMI', '모두에어 핀란드 로바니에미 특별편 · Christmas special', { w: 1024, h: 200 }), 7, 1.37, 0, 3.4, -d / 2 + 0.06));
+  // Signs: over the counter, the departures board, each step, and the way out.
+  scene.add(plane(textSign('① CHECK-IN ✈ ROVANIEMI', '체크인 · 모두에어 로바니에미 특별편', { w: 1024, h: 200 }), 7, 1.37, cx, 3.4, -d / 2 + 0.06));
   const board = sign(512, 256, (g) => {
     g.fillStyle = '#0d1420'; g.fillRect(0, 0, 512, 256);
     g.fillStyle = '#9fc4e4'; g.font = `700 30px ${FONT}`; g.textAlign = 'left'; g.textBaseline = 'middle';
@@ -83,19 +172,24 @@ export function buildAirDesk(store, ROOM = ROOM_AIRDESK, EXIT = { x: 0, z: ROOM.
     g.fillStyle = '#ffffff'; g.font = `700 26px ${FONT}`;
     g.fillText('~12/31 · 왕복 Round trip', 24, 214);
   });
-  scene.add(plane(board, 3.2, 1.6, -w / 2 + 0.06, 2.6, -1, Math.PI / 2));
-  // Gate N1 on the east wall: a door with a light, through it the plane.
-  const gate = { x: w / 2 - 1.1, z: 0, ry: -Math.PI / 2 };
-  const gb = new Batch();
-  gb.box(0.1, 2.6, 2.4, w / 2 - 0.05, 1.3, 0, '#2f8fe0');
-  gb.box(0.12, 2.3, 2.0, w / 2 - 0.08, 1.15, 0, '#bfe3ff');
-  gb.flush(scene);
-  scene.add(plane(textSign('GATE N1', '로바니에미행 탑승구', { bg: '#2f8fe0' }), 2.2, 0.69, w / 2 - 0.15, 3.1, 0, -Math.PI / 2));
+  scene.add(plane(board, 3.2, 1.6, -11, 3.1, -d / 2 + 0.06));
+  const step = (text, sub, x) => {
+    scene.add(plane(textSign(text, sub, { bg: '#2f8fe0', w: 640 }), 3, 0.75, x - 0.27, 3.3, BZ, -Math.PI / 2));
+    scene.add(plane(textSign('EXIT', '나가는 곳', { bg: '#2f7d4f', w: 640 }), 3, 0.75, x + 0.27, 3.3, BZ, Math.PI / 2));
+  };
+  step('② SECURITY', '보안검색', AIR_SECURITY);
+  step('③ PASSPORT', '출국심사', AIR_PASSPORT);
+  scene.add(plane(textSign('④ GATE N1', '로바니에미행 탑승구', { bg: '#2f8fe0', w: 640 }), 3, 0.75, w / 2 - 0.15, 3.1, BZ, -Math.PI / 2));
+  const gate = { x: AIR_GATE, z: BZ, ry: -Math.PI / 2 };
   return {
-    scene, products: [], colliders, seats, clerk: { x: 0, z: cz - 0.75, y: 0, ry: 0 }, trainer: null, barkeep: null, turntable: null, tv: null,
+    scene, products: [], colliders, seats, clerk: { x: cx, z: cz - 0.75, y: 0, ry: 0 }, trainer: null, barkeep: null, turntable: null, tv: null,
     room: ROOM, exit: EXIT, noExit: false, stations: {}, animate: () => {},
     camBlocked: (x, z) => Math.abs(x) > w / 2 - 0.3 || Math.abs(z) > d / 2 - 0.3,
-    airDesk: { counter: { x: 0, z: cz + 1.1 }, gate },
+    airDesk: {
+      counter: { x: cx, z: cz + 1.1 }, gate, doors, belt, tray,
+      security: { x: AIR_SECURITY - 1.1, z: BZ }, passport: { x: AIR_PASSPORT - 1.3, z: BZ },
+      officers: [{ x: AIR_SECURITY + 1.7, z: bz - 0.95, ry: 0 }, { x: AIR_PASSPORT + 0.25, y: 0.5, z: pz, ry: -Math.PI / 2 }],
+    },
   };
 }
 

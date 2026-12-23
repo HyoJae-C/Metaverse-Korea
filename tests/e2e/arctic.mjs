@@ -28,7 +28,7 @@ const room = () => page.evaluate(() => __mk.room().id);
 const label = () => page.evaluate(() => __mk.action());
 
 // Gimpo: the desk's door by the terminal.
-await page.evaluate(() => __mk.goto(-5578.2 + 0.709 * 8, -420.1 - 0.705 * 8, 0));
+await page.evaluate(() => __mk.goto(-5608.9 + 0.709 * 8, -579.2 - 0.705 * 8, 0));
 await wait(3500);
 await page.evaluate(() => __mk.cam({ yaw: 0.4, pitch: 0.3, dist: 22 }));
 await wait(1200);
@@ -39,7 +39,7 @@ await page.waitForFunction(() => __mk.room().id === 'modu-air-north', null, { ti
 await page.waitForFunction(() => __mk.arctic.loaded, null, { timeout: 20000 });
 const START = 300000;
 await page.evaluate((n) => __mk.coins(n), START);
-await page.evaluate(() => __mk.place(0, -2.4));
+await page.evaluate(() => __mk.place(-3, -2.4));
 await wait(600);
 assert(/round-trip ticket/i.test(await label() || ''), `at the counter: ${await label()}`);
 await page.evaluate(() => __mk.cam({ yaw: 0.2, pitch: 0.35, dist: 8 }));
@@ -48,8 +48,26 @@ await shot('2-desk');
 await page.evaluate(() => __mk.act());
 await wait(300);
 assert((await page.evaluate(() => __mk.coins())) === START - 150000, "the ticket cost ₩150,000");
-await page.evaluate(() => __mk.place(7.6, 0));
-await wait(500);
+// ② Security, ③ passport control: each door stays shut until its step is done.
+const X = () => page.evaluate(() => __mk.arctic._test.border.cleared());
+await page.evaluate(() => { __mk.place(3.4, 1.2); __mk.cam({ yaw: -Math.PI / 2 - 0.35, pitch: 0.3, dist: 8 }); });
+await wait(600);
+assert(/security/i.test(await label() || '') && !(await X()), `at security: ${await label()}`);
+await page.evaluate(() => __mk.act());
+await wait(1700);
+await shot('2b-security');
+await page.waitForFunction(() => !__mk.arctic._test.border.scanning, null, { timeout: 20000 });
+await page.evaluate(() => __mk.place(8.2, 1.2));
+await wait(700);
+assert(/passport/i.test(await label() || ''), `at passport control: ${await label()}`);
+await shot('2c-passport');
+await page.evaluate(() => __mk.act());
+await wait(1900);
+assert((await X()) && (await page.locator('.arb-stamp.out').count()) === 1, 'the exit stamp is in the passport');
+await shot('2d-stamp');
+await page.evaluate(() => { document.querySelector('.arb-pass h3 button').click(); __mk.place(12, 1.2); });
+await wait(700);
+await shot('2e-gate');
 assert(/Board/i.test(await label() || ''), `at gate N1: ${await label()}`);
 await page.evaluate(() => __mk.act());
 await wait(1500);
@@ -62,6 +80,13 @@ await shot('4-arrival');
 await page.evaluate(() => { __mk.place(0, 22); __mk.cam({ yaw: 0, pitch: 0.35, dist: 40 }); });
 await wait(800);
 await shot('5-overview');
+
+// The elf grandpa answers when talked to (a word bubble; it used to throw).
+await page.evaluate(() => { const g = __mk.arctic._test.layout().grandpa; __mk.place(g.x + Math.sin(g.ry) * 1.2, g.z + Math.cos(g.ry) * 1.2); });
+await wait(500);
+await page.evaluate(() => { const i = (__mk.choices() || []).findIndex((l) => /Talk/.test(l)); if (i >= 0) __mk.pick(i); else __mk.act(); });
+await wait(300);
+assert(await page.locator('.npc-say').count() > 0, 'the elf grandpa talks back');
 
 // Fishing at a hole.
 const h = await page.evaluate(() => { const o = __mk.arctic._test.layout().holes[0]; return { x: o.x + 1, z: o.z }; });
@@ -175,9 +200,9 @@ await page.evaluate(() => document.querySelector('.arc-panel .x')?.click());
 await page.evaluate(() => { const T = __mk.arctic._test.layout().track; __mk.place(T.x - T.rx - 1.5, T.z - T.rz + 0.4); });
 await wait(500);
 await pick('sleigh');
-await page.waitForFunction(() => __mk.arctic._test.seated?.sleigh, null, { timeout: 45000 }); // it comes round to the stop first
+await page.waitForFunction(() => __mk.arctic._test.seated?.sleigh, null, { timeout: 100000 }); // it comes round to the stop first: a lap is 35 s, longer on a slow screen
 const r0 = await page.evaluate(() => [__mk.arctic._test.seated?.sleigh, __mk.me()]);
-await wait(3000);
+await page.waitForFunction(([x, z]) => Math.hypot(__mk.me()[0] - x, __mk.me()[1] - z) > 2, r0[1], { timeout: 15000 }).catch(() => {}); // (a slow screen moves it slowly)
 const r1 = await page.evaluate(() => __mk.me());
 assert(r0[0] === true, 'sitting in the sleigh');
 assert(Math.hypot(r1[0] - r0[1][0], r1[1] - r0[1][1]) > 2, `the sleigh carries you round (${JSON.stringify([r0[1], r1])})`);
@@ -211,5 +236,12 @@ await page.evaluate(() => __mk.act());
 await page.waitForFunction(() => __mk.room().id === 'modu-air-north', null, { timeout: 20000 });
 assert((await page.evaluate(() => __mk.coins())) === c1 && (await page.evaluate(() => __mk.arctic.bucket.count('fi-perch'))) >= 1, 'nothing sold on the way: the perch is still in the bucket');
 assert(!(await page.evaluate(() => __mk.arctic._test.hasTicket())), 'the ticket was used: the flight back was in it');
+await page.waitForFunction(() => document.querySelector('.arb-stamp.in.hit'), null, { timeout: 20000 }).catch(() => {});
+await wait(1500);
+assert((await page.locator('.arb-stamp').allTextContents()).length === 3 && await page.isVisible('.arb-stamp.in'), 'home: out of Gimpo, into Finland and back in, three stamps');
+await shot('17-home');
+await page.evaluate(() => { document.querySelector('.arb-pass h3 button').click(); __mk.place(3.6, 1.2); });
+await wait(700);
+assert(/security/i.test(await label() || ''), 'out through both doors, and a new trip starts at the beginning');
 assert(!errors.length, 'no page errors: ' + errors.join(' | '));
 await browser.close();

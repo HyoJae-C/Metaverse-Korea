@@ -118,3 +118,21 @@ test('gift wrapping: a side shift paid 1.25x a Seoul shift; orders never repeat 
   assert.equal(r.paid, 6250);
   assert.deepEqual(paid, [6250]);
 });
+
+test('the way out: doors open step by step and let you home; passport stamps are kept, broken saves are not', async () => {
+  const { doorOpen, addStamp, loadStamps, STAMPS, STAMPS_KEY, STAMPS_MAX, BORDER_TEXT } = await import('../src/game/arctic-border.js');
+  assert.equal(doorOpen(0, 3, 4.5, 0), false);
+  assert.equal(doorOpen(0, 3, 4.5, 1), true);
+  assert.equal(doorOpen(1, 8, 9.5, 1), false);
+  assert.equal(doorOpen(1, 8, 9.5, 2), true);
+  assert.ok(doorOpen(0, 7, 4.5, 0) && doorOpen(1, 13, 9.5, 0), 'home from the gate without a ticket: no door shuts you in');
+  const m = new Map(), st = { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v) };
+  for (let i = 0; i < STAMPS_MAX + 3; i++) addStamp(st, Object.keys(STAMPS)[i % 3], 1000 + i);
+  assert.equal(loadStamps(st).length, STAMPS_MAX);
+  assert.equal(loadStamps(st).at(-1).t, 1000 + STAMPS_MAX + 2);
+  m.set(STAMPS_KEY, '[{"k":"toString","t":1},{"k":"out"},null,{"k":"in","t":5}]');
+  assert.deepEqual(loadStamps(st), [{ k: 'in', t: 5 }]);
+  m.set(STAMPS_KEY, '{oops');
+  assert.deepEqual(loadStamps(st), []);
+  for (const [k, v] of Object.entries(BORDER_TEXT)) for (const l of ['en', 'ko', 'ja', 'zh']) assert.ok(v[l], `${k}.${l}`);
+});
