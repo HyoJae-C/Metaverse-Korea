@@ -329,6 +329,14 @@ try {
   await look('lighttable');
   c = await clue();
   if (!c.turns) throw new Error('the three pages are not all here');
+  await shot('lighttable-first');
+  // (the whole glass turns too: three pages at once, and back round)
+  for (let n = 0; n < 4; n++) {
+    const was = (await clue()).turns[0];
+    await page.locator('.esc-panel .sd-table').click();
+    await clueHas((w) => __mk.escape.state.run.clue.turns[0] !== w, was);
+    await page.waitForTimeout(100);
+  }
   for (let i = 0; i < 3; i++) for (let n = (4 - c.turns[i]) % 4; n > 0; n--) {
     const was = (await clue()).turns[i];
     await page.locator('.esc-panel .sd-row .sd-sheet').nth(i).click();

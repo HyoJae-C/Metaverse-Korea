@@ -1388,6 +1388,21 @@ export function createEscapeRoom(game) {
   //   hintWhere(k, run) → the first step's line in the room's own words (optional)
   //   tune, rush                        music recipes (core/music.js)
   // Its words are escape.<room>.*: intro.name, intro.line, story, puz.<k>, hint.how.<k>, prop.<id>, item.<key>.
+  // A tap in an open window that the rules refuse, and the room says nothing
+  // of: the player is told, and the operator's error list gets it once a
+  // visit. (Three pages on a light table would not turn, and nothing said
+  // why: a player spent the whole game on them, 2026-12-22.)
+  let said = 0;
+  const unheardOf = new Set();
+  function unheard(what, was) {
+    const before = said, id = roomId;
+    setTimeout(() => {
+      if (said !== before || !playing() || view?.kind !== 'prop' || run().done !== was) return; // (a teammate's step came first: the next look shows it)
+      game.toast('… ' + t('escape.notYet'));
+      const k = id + ' ' + what;
+      if (!unheardOf.has(k)) { unheardOf.add(k); game.problem?.(`escape: ${k} at ${view.q?.id} refused without a word, done ${was}`); }
+    }, 80);
+  }
   const roomApi = {
     el, button, hint, t, game, has,
     run, playing, state: () => st, layout: () => room()?.layout || null, built: room,
@@ -1401,9 +1416,10 @@ export function createEscapeRoom(game) {
       if (d.error && d.error !== 'stage' && d.error !== 'wait') oops(d.error);
       if (d.penalty_ms) game.toast('⏱ −' + clockText(d.penalty_ms));
       await refresh();
+      if (d.status === 'stage' || d.error === 'stage') unheard(what, r.done);
       return d;
     },
-    refresh, close, toast: (m) => game.toast(m),
+    refresh, close, toast: (m) => { said += 1; game.toast(m); },
     now: () => Date.now() + offset, // (the server's clock)
     inspect: (p, ok) => { const L = room()?.layout; return L ? inspect(p, { ...L, props: L.props.filter(ok) }) : null; }, // (the nearest thing of those that pass)
     show: (q) => showProp(q), // (look into a thing that is not on the floor plan: { id, x, z })
