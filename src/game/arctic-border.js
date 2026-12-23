@@ -38,14 +38,19 @@ export const STAMPS_KEY = 'mk.passport', STAMPS_MAX = 12;
 export const STAMPS = {
   fin: { top: 'SAAPUNUT ARRIVED', mid: 'ROVANIEMI 🦌', color: '#b3202e' },
 };
+// One stamp a special, however often you fly (Yozi 12-24): the first one that year (KST).
+const event = (s) => s.k + new Date(s.t + 9 * 3600e3).getUTCFullYear();
 // The saved stamps, oldest first; anything broken or unknown is left out.
 export function loadStamps(storage) {
   let raw = null;
   try { raw = JSON.parse(storage?.getItem(STAMPS_KEY) || 'null'); } catch { /* broken, or storage blocked */ }
-  return (Array.isArray(raw) ? raw : []).filter((s) => s && Object.hasOwn(STAMPS, s.k) && Number.isFinite(s.t)).map(({ k, t }) => ({ k, t })).slice(-STAMPS_MAX);
+  return (Array.isArray(raw) ? raw : []).filter((s) => s && Object.hasOwn(STAMPS, s.k) && Number.isFinite(s.t)).map(({ k, t }) => ({ k, t })).filter((s, i, all) => all.findIndex((o) => event(o) === event(s)) === i).slice(-STAMPS_MAX);
 }
+export const hasStamp = (storage, k, t = Date.now()) => loadStamps(storage).some((s) => event(s) === event({ k, t }));
 export function addStamp(storage, k, t = Date.now()) {
-  const all = [...loadStamps(storage), { k, t }].slice(-STAMPS_MAX);
+  const had = loadStamps(storage);
+  if (hasStamp(storage, k, t)) return had;
+  const all = [...had, { k, t }].slice(-STAMPS_MAX);
   try { storage?.setItem(STAMPS_KEY, JSON.stringify(all)); } catch { /* storage blocked */ }
   return all;
 }
@@ -224,6 +229,7 @@ export function createBorder(game) {
     next: () => game.toast(L(steps() < 1 ? BORDER_TEXT.toSecurity : BORDER_TEXT.toPassport), 5000),
     reset() { S.steps = 0; },
     stamp: (k) => addStamp(store(), k),
+    stamped: (k) => hasStamp(store(), k),
     // Home again: a welcome, no stamp.
     arrive() { S.steps = 0; game.toast('🛬 ' + L(BORDER_TEXT.home), 6000); },
     hideLabels, showPassport,
