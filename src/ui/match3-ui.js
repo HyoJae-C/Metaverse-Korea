@@ -35,7 +35,7 @@ export class Match3Round {
   start() {
     this.board = newBoard(this.kinds, this.rand);
     this.order = newOrder(this.kinds, this.rand);
-    this.pts = 0; this.moves = 0; this.filled = 0;
+    this.pts = 0; this.shownPts = 0; this.moves = 0; this.filled = 0;
     this.busy = false; this.sel = -1; this.over = false;
     this.endAt = performance.now() + this.sec * 1000;
     this.idleAt = performance.now();
@@ -67,6 +67,8 @@ export class Match3Round {
     this._drawOrder();
     this._tick();
     this.timer = setInterval(() => this._tick(), 100);
+    // The dishes drop in to start.
+    this._draw(Array.from({ length: W * H }, (_, i) => H - ((i / W) | 0) + 2));
   }
 
   stop() { clearInterval(this.timer); this.over = true; }
@@ -77,7 +79,10 @@ export class Match3Round {
     this.timeEl.textContent = '⏱️ ' + Math.ceil(left);
     this.barFill.style.width = (left / this.sec) * 100 + '%';
     this.bar.classList.toggle('drain', left < 10);
-    this.ptsEl.textContent = '⭐ ' + t('match3.pts', { n: this.pts.toLocaleString('en-US') });
+    // The points roll up to the real total.
+    if (this.shownPts < this.pts) this.shownPts = Math.min(this.pts, this.shownPts + Math.max(10, Math.ceil((this.pts - this.shownPts) / 3)));
+    this.ptsEl.textContent = '⭐ ' + t('match3.pts', { n: this.shownPts.toLocaleString('en-US') });
+    this.timeEl.classList.toggle('m3-hurry', left > 0 && left < 10);
     if (!this.busy && this.sel < 0 && now - this.idleAt > HINT_MS && !this.boardEl.querySelector('.m3-hint')) {
       const m = findMove(this.board);
       if (m) for (const i of m) this.tiles[i].classList.add('m3-hint');
@@ -107,14 +112,17 @@ export class Match3Round {
       void this.boardEl.offsetWidth; // (start from above, then fall)
       for (let i = 0; i < W * H; i++) {
         const s = this.tiles[i];
-        s.style.transition = fall[i] ? `transform ${120 + fall[i] * 45}ms cubic-bezier(.5,0,.8,1.2)` : '';
+        const ms = 120 + fall[i] * 45;
+        s.style.transition = fall[i] ? `transform ${ms}ms cubic-bezier(.5,0,.8,1.2)` : '';
         s.style.transform = '';
+        if (fall[i]) setTimeout(() => s.classList.add('m3-land'), ms); // (a little squash where it lands)
       }
     }
   }
 
-  _drawOrder() {
+  _drawOrder(bump) {
     const o = this.order;
+    if (bump) { this.orderEl.classList.remove(bump); void this.orderEl.offsetWidth; this.orderEl.classList.add(bump); }
     this.orderEl.replaceChildren(
       el('span', null, '🧾 ' + t('match3.order', { n: o.table })),
       el('strong', null, `${this.foods[o.kind]} ${Math.min(o.got, o.need)}/${o.need}`),
@@ -126,6 +134,31 @@ export class Match3Round {
     this.toastEl.classList.remove('show');
     void this.toastEl.offsetWidth;
     this.toastEl.classList.add('show');
+  }
+
+  // Sparks and a "+n" where dishes were served.
+  _burst(cells, pts, chain) {
+    const size = 100 / W;
+    let cx = 0, cy = 0;
+    for (const c of cells) {
+      const x = (c % W + 0.5) * size, y = (((c / W) | 0) + 0.5) * size;
+      cx += x; cy += y;
+      for (let k = 0; k < 3; k++) {
+        const sp = el('i', 'm3-spark', k ? '' : this.foods[this.board[c]]);
+        if (k) sp.classList.add('m3-dot');
+        const a = this.rand() * Math.PI * 2, d = 30 + this.rand() * 40;
+        sp.style.left = x + '%'; sp.style.top = y + '%';
+        sp.style.setProperty('--dx', Math.cos(a) * d + 'px');
+        sp.style.setProperty('--dy', Math.sin(a) * d - 20 + 'px');
+        this.boardEl.append(sp);
+        setTimeout(() => sp.remove(), 650);
+      }
+    }
+    const f = el('b', 'm3-float' + (chain >= 2 ? ' m3-big' : ''), '+' + pts);
+    f.style.left = cx / cells.length + '%'; f.style.top = cy / cells.length + '%';
+    this.boardEl.append(f);
+    setTimeout(() => f.remove(), 950);
+    if (chain >= 2) { this.boardEl.classList.remove('m3-shake'); void this.boardEl.offsetWidth; this.boardEl.classList.add('m3-shake'); }
   }
 
   _select(i) {
@@ -197,7 +230,12 @@ export class Match3Round {
     for (const s of this.boardEl.querySelectorAll('.m3-hint')) s.classList.remove('m3-hint');
     const r = play(this.board, a, b, this.kinds, this.order, this.rand);
     this.busy = true;
-    if (!r) { await this._slide(a, b, true); this.busy = false; return; }
+    if (!r) {
+      await this._slide(a, b, true);
+      for (const i of [a, b]) { this.tiles[i].classList.remove('m3-no'); void this.tiles[i].offsetWidth; this.tiles[i].classList.add('m3-no'); }
+      this.busy = false;
+      return;
+    }
     this.moves++;
     await this._slide(a, b, false);
     const before = this.order;
@@ -209,8 +247,9 @@ export class Match3Round {
       if (st.shuffled) this._toast(t('match3.shuffle'));
       else {
         for (const c of st.cleared) this.tiles[c].classList.add('m3-pop');
+        this._burst(st.cleared, st.cleared.length * 10 * st.chain, st.chain);
         if (st.chain >= 2) this._toast(t('match3.combo', { n: st.chain }));
-        await wait(200);
+        await wait(220);
       }
       this.board = st.board;
       this._draw(st.fall);
@@ -221,7 +260,7 @@ export class Match3Round {
     this.filled += r.filled;
     this.order = r.order;
     if (r.filled) this._toast(t('match3.served', { n: before.table }));
-    this._drawOrder();
+    this._drawOrder(r.filled ? 'm3-done' : r.order.got > before.got ? 'm3-bump' : null);
     this.busy = false;
     this.idleAt = performance.now();
   }

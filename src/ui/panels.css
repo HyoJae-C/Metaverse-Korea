@@ -671,7 +671,29 @@
 .m3-tile { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; font-size: clamp(22px, 7vw, 40px); line-height: 1; border-radius: 10px; pointer-events: none; }
 .m3-sel { background: rgba(255, 200, 80, 0.55); box-shadow: inset 0 0 0 3px #f0a020; }
 .m3-hint { animation: m3-wiggle 0.6s ease-in-out infinite; }
-.m3-pop { transition: transform 0.18s ease-in, opacity 0.18s ease-in !important; transform: scale(0.1) !important; opacity: 0; }
+.m3-pop { animation: m3-pop 0.22s ease-in forwards; }
+.m3-land { animation: m3-land 0.2s ease-out; }
+.m3-no { animation: m3-no 0.25s ease-in-out; }
+.m3-sel { animation: m3-sel 0.7s ease-in-out infinite; }
+.m3-spark { position: absolute; z-index: 2; font-style: normal; font-size: 16px; line-height: 1; transform: translate(-50%, -50%); pointer-events: none; animation: m3-spark 0.6s ease-out forwards; }
+.m3-dot { width: 8px; height: 8px; border-radius: 50%; background: #ffd34d; box-shadow: 0 0 6px #ffb020; }
+.m3-dot:nth-child(3n) { background: #ff8a65; }
+.m3-float { position: absolute; z-index: 3; transform: translate(-50%, -50%); color: #fff; font-size: 20px; font-weight: 900; text-shadow: 0 2px 0 #c0601a, 0 0 6px rgba(0, 0, 0, 0.35); pointer-events: none; animation: m3-float 0.9s ease-out forwards; }
+.m3-float.m3-big { font-size: 28px; color: #fff3a0; }
+.m3-shake { animation: m3-shake 0.3s ease-in-out; }
+.m3-bump { animation: m3-bump 0.3s ease-out; }
+.m3-done { animation: m3-done 0.6s ease-out; }
+.m3-hurry { color: #e0452c; animation: m3-sel 0.5s ease-in-out infinite; display: inline-block; }
+@keyframes m3-pop { 0% { transform: scale(1); } 35% { transform: scale(1.3); filter: brightness(1.6); } 100% { transform: scale(0.1); opacity: 0; } }
+@keyframes m3-land { 0% { transform: scale(1.12, 0.84) translateY(6%); } 60% { transform: scale(0.95, 1.06); } 100% { transform: none; } }
+@keyframes m3-no { 25% { transform: translateX(-8%) rotate(-6deg); } 75% { transform: translateX(8%) rotate(6deg); } }
+@keyframes m3-sel { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.12); } }
+@keyframes m3-spark { 0% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 100% { opacity: 0; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy) + 30px)) scale(0.4) rotate(160deg); } }
+@keyframes m3-float { 0% { opacity: 0; transform: translate(-50%, -30%) scale(0.6); } 20% { opacity: 1; transform: translate(-50%, -60%) scale(1.15); } 100% { opacity: 0; transform: translate(-50%, -190%) scale(1); } }
+@keyframes m3-shake { 20% { transform: translate(-4px, 2px); } 40% { transform: translate(4px, -2px); } 60% { transform: translate(-3px, -1px); } 80% { transform: translate(2px, 1px); } }
+@keyframes m3-bump { 40% { transform: scale(1.06); } }
+@keyframes m3-done { 0% { background: #fff6e3; } 30% { background: #ffe08a; transform: scale(1.08) rotate(-1deg); } 100% { background: #fff6e3; } }
+@media (prefers-reduced-motion: reduce) { .m3-board *, .m3-board, .m3-order, .m3-time { animation: none !important; transition: none !important; } .m3-spark { display: none; } }
 .m3-toast { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); padding: 6px 14px; border-radius: 20px; background: rgba(40, 30, 20, 0.82); color: #fff; font-weight: 700; white-space: nowrap; opacity: 0; pointer-events: none; }
 .m3-toast.show { animation: m3-toast 1.1s ease-out; }
 @keyframes m3-wiggle { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-12deg) scale(1.08); } 75% { transform: rotate(12deg) scale(1.08); } }
