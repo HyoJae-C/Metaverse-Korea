@@ -4,7 +4,7 @@
 -- the base (no points) to 1.4 times (FULL_PTS or more), the day's first shifts
 -- too (first_pay x the same), so a good round pays more than a slow one and an
 -- hour still makes about ₩50k at Lv 5 for a good player.
--- The browser says the points and the moves; the server checks them against
+-- The browser says the points and the moves (job_finish_pts); the server checks them against
 -- the time it timed: a move scores at most pts_move_max, nobody makes more
 -- than moves_sec moves a second, and the round lasts std_sec (60, 5 s
 -- slack). A shift that fails the check pays as no points (0.2 x).
@@ -29,9 +29,10 @@ alter table public.job_runs add column if not exists pts int;
 alter table public.job_runs add column if not exists moves int;
 alter table public.job_runs add column if not exists odd boolean; -- points the check refused
 
--- job_finish: 212's, with p_pts and p_moves for a game that scores points.
-drop function if exists public.job_finish(uuid, numeric);
-create or replace function public.job_finish(p_run uuid, p_score numeric, p_pts int default null, p_moves int default null) returns jsonb
+-- job_finish_pts: 212's job_finish, with p_pts and p_moves for a game that
+-- scores points. job_finish itself stays as it is (the other shifts and old
+-- games still call it), so nothing is dropped.
+create or replace function public.job_finish_pts(p_run uuid, p_score numeric, p_pts int default null, p_moves int default null) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare
   uid uuid := auth.uid();
@@ -125,7 +126,7 @@ begin
   return jsonb_build_object('status', 'ok', 'paid', v_pay, 'xp', v_xp, 'lv', v_lv, 'up', v_lv > v_lv0,
     'coins', w.coins, 'ver', w.ver, 'odd', coalesce(v_odd, false));
 end $$;
-revoke all on function public.job_finish(uuid, numeric, int, int) from public, anon;
-grant execute on function public.job_finish(uuid, numeric, int, int) to authenticated;
+revoke all on function public.job_finish_pts(uuid, numeric, int, int) from public, anon;
+grant execute on function public.job_finish_pts(uuid, numeric, int, int) to authenticated;
 
 notify pgrst, 'reload schema';

@@ -167,7 +167,7 @@ export class SupabaseCareer {
   async finish(run, score, note, play) {
     if (this.wallet.server) await this.wallet.flush(); // (what I earned or spent just now reaches the server first)
     const args = { p_run: run, p_score: Math.max(0, Math.min(score, 1)) };
-    let d = await this._call('job_finish', play ? { ...args, p_pts: Math.round(play.pts), p_moves: Math.round(play.moves) } : args);
+    let d = play ? await this._call('job_finish_pts', { ...args, p_pts: Math.round(play.pts), p_moves: Math.round(play.moves) }) : await this._call('job_finish', args);
     if (play && d.error === 'missing') { this.missing = false; d = await this._call('job_finish', args); } // (214_serving_match3.sql not run yet)
     if (d.error) return { error: d.error };
     const paid = Number(d.paid) * this._sf() || 0;

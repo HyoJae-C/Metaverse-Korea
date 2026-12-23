@@ -2,7 +2,7 @@
 -- the serving shift (214), with Christmas faces (Yozi 2026-12-24: "엘프 얼굴,
 -- 산타 얼굴"). 60 seconds, paid by its points (0.2x to 1.4x, the day's first
 -- shifts too) and then 1.25x as before (job_kinds.pay_mult, 212), on top of
--- your best job's skill. job_finish needs no change: 214's checks the points.
+-- your best job's skill. job_finish_pts (214) checks the points.
 -- Run once in the Supabase dashboard: SQL Editor → New query → paste → Run.
 -- Safe to run again. Needs 214_serving_match3.sql. Run it before the update
 -- (the old wrapping cards still pay as before: a shift without points keeps
