@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { CAROLS } from '../src/data/carols.js';
-import { CAROL_RECORDS, CAROL_UNTIL, inCarolSeason, recordSong, RECORD_PRICE, RECORD_SECS } from '../src/data/carol-records.js';
+import { CAROL_RECORDS, CAROL_UNTIL, carolsOnStreet, inCarolSeason, recordSong, RECORD_PRICE, RECORD_SECS } from '../src/data/carol-records.js';
 import { ITEMS } from '../src/core/inventory.js';
 
 test('each carol fills its bars exactly: tune, chords and bass', () => {
@@ -21,6 +21,9 @@ test('the carol season ends with 30 December in Seoul', () => {
   assert.equal(CAROL_UNTIL, Date.parse('2026-12-30T15:00:00Z'));
   assert.ok(inCarolSeason(Date.parse('2026-12-30T23:59:00+09:00')));
   assert.ok(!inCarolSeason(Date.parse('2026-12-31T00:00:00+09:00')));
+  // On the street they join the shuffle only until the end of 26 December.
+  assert.ok(carolsOnStreet(Date.parse('2026-12-26T23:59:00+09:00')));
+  assert.ok(!carolsOnStreet(Date.parse('2026-12-27T00:00:00+09:00')));
 });
 
 test('carol records: one per carol, ₩10,000, limited-time 7 days, never resold', () => {

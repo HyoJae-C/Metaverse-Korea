@@ -5,7 +5,7 @@
 //   jukebox at home: walk up to it and pick the record. It stays on that piece
 //   (game/decor.js keeps it in the layout), so visitors hear it too, and it
 //   plays over and over while you're home.
-import { CAROL_RECORDS, RECORD_PLAYERS, inCarolSeason, recordSong } from '../data/carol-records.js';
+import { CAROL_RECORDS, RECORD_PLAYERS, carolsOnStreet, recordSong } from '../data/carol-records.js';
 
 let songs = null; // data/carols.js, once loaded
 const loadSongs = () => (songs ||= import('../data/carols.js').then((m) => m.CAROLS));
@@ -14,11 +14,12 @@ export function createCarolMusic(game) {
   const { music, inventory, ITEMS, t, localName, getLanguage } = game;
   const name = (id) => localName(ITEMS[id]?.name, getLanguage()) || id;
 
-  // The street's carols, in the season only (checked again now and then, so
-  // a game left open past 30 December goes back to the lo-fi).
+  // The street's carols, mixed into the everyday songs' shuffle until the
+  // end of 26 December (checked again now and then, so a game left open
+  // past then drops them).
   let seasonOn = false;
   function checkSeason() {
-    const want = inCarolSeason();
+    const want = carolsOnStreet();
     if (want === seasonOn) return;
     seasonOn = want;
     if (want) loadSongs().then((list) => { if (seasonOn) music.useSeason(list); }, () => { seasonOn = false; });

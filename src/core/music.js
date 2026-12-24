@@ -69,10 +69,11 @@ export class Music {
   }
 
   // The street's everyday songs: next() picks one (by the hour, the weather
-  // and the place); each plays twice, then next() picks again. They play
-  // wherever the lo-fi would, except in a season (the carols come first).
+  // and the place; in a season, the seasonal songs too); each plays twice
+  // (a seasonal song once), then next() picks again. They play wherever the
+  // lo-fi would.
   useStreet(next) {
-    const street = this.onStreet();
+    const street = this.onStreet() && !this.season?.includes(this.track); // (a carol already playing finishes first)
     this.street = next;
     if (street) this.setTrack('lofi');
   }
@@ -94,8 +95,8 @@ export class Music {
     const season = this.season;
     const streetId = id === 'lofi' || (typeof id === 'string' && id.startsWith('st-'));
     const next = typeof id === 'object' && id ? id
-      : season && id === 'lofi' ? season[this.seasonAt % season.length] // (the street's song this season)
-        : !season && this.street && streetId ? (this.track.mood && this.track.id === id ? this.track : this.street() || trackById('lofi'))
+      : this.street && streetId ? (this.track.mood && this.track.id === id ? this.track : this.street() || trackById('lofi'))
+        : season && id === 'lofi' ? season[this.seasonAt % season.length] // (the street's song this season, before the street songs load)
           : season?.find((tr) => tr.id === id) || trackById(id);
     if (next === this.track) return;
     this.track = next;
@@ -189,14 +190,13 @@ export class Music {
     this.step = (this.step + 1) % (this.track.steps || 64);
     // A seasonal song played to its end: the next one (a copy, as a home
     // record player plays it, goes round on its own).
-    if (this.step === 0 && this.season?.includes(this.track)) {
+    // A street song played twice (a seasonal one once): the next one.
+    const seasonal = !!this.season?.includes(this.track);
+    if (this.step === 0 && this.street && (this.track.mood || seasonal)) {
+      if (++this.loops >= (seasonal ? 1 : 2)) { this.loops = 0; this.track = this.street() || this.track; }
+    } else if (this.step === 0 && seasonal) {
       this.seasonAt = (this.season.indexOf(this.track) + 1) % this.season.length;
       this.track = this.season[this.seasonAt];
-    }
-    // A street song played twice: the next one.
-    if (this.step === 0 && this.track.mood && this.street && ++this.loops >= 2) {
-      this.loops = 0;
-      this.track = this.street() || this.track;
     }
   }
 
