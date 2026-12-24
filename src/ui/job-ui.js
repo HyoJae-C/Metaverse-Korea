@@ -4,8 +4,9 @@
 // times each one and pays by its points, more when it is your job
 // (game/career.js, core/career.js).
 import { JOB_TEXT } from '../core/jobs.js';
-import { SERVING_FOODS, scoreOf } from '../core/match3.js';
-import { scoreOf as stockScore } from '../core/stock.js';
+import { SERVING_FOODS, scoreOf, FULL_PTS } from '../core/match3.js';
+import { scoreOf as stockScore, FULL_PTS as STOCK_FULL } from '../core/stock.js';
+import { DAY_MAX, passPts, stageBonus, stars } from '../core/career.js';
 import { Match3Round, loadMatch3Words } from './match3-ui.js';
 import { StockRound } from './stock-ui.js';
 import { L, fmt } from './pocha-ui.js';
@@ -34,6 +35,7 @@ export class JobUI {
   // kind: 'mart' | 'serving'; store: the stores.json entry.
   show(kind, store) {
     this.kind = kind; this.store = store; this.root.hidden = false;
+    this.stage = 1; this.left = null; // (stages: core/career.js; left: shifts left today, once known)
     this._frame();
     loadMatch3Words().then(() => { if (this.open && this.kind === kind && !this.m3 && !this.run) this.renderStart(); });
   }
@@ -71,14 +73,16 @@ export class JobUI {
     );
   }
 
-  async start() {
+  async start(mode = 'new') {
     if (this._starting) return;
     this._starting = true;
-    const r = await this.career.begin(this.kind, this.store?.name?.en || this.store?.id);
+    const r = await this.career.begin(this.kind, this.store?.name?.en || this.store?.id, mode);
     this._starting = false;
     if (this.root.hidden) return;
-    if (r.error) { this.renderStart(t(r.error === 'busy' ? 'career.busy' : 'career.offline')); return; }
+    if (r.error) { this.stage = 1; this.renderStart(r.error === 'limit' ? t('match3.limit', { all: DAY_MAX }) : t(r.error === 'busy' ? 'career.busy' : 'career.offline')); return; }
     this.run = r.run;
+    this.stage = r.stage || 1;
+    if (r.left != null) this.left = r.left;
     this.playRound();
   }
 
@@ -86,10 +90,11 @@ export class JobUI {
   // store's shelves.
   playRound() {
     this._frame();
+    const st = { stage: this.stage, goal: passPts(this.stage), bonus: Math.round((stageBonus(this.stage) - 1) * 100) };
     const onEnd = (play) => { if (this.m3 === round) { this.m3 = null; this.round = { play }; this.finish(); } };
     const round = this.kind === 'mart'
-      ? new StockRound({ root: this.root, rand: this.rand, sfx: this.sfx, onEnd })
-      : new Match3Round({ root: this.root, foods: SERVING_FOODS, rand: this.rand, sfx: this.sfx, onEnd });
+      ? new StockRound({ root: this.root, rand: this.rand, sfx: this.sfx, ...st, onEnd })
+      : new Match3Round({ root: this.root, foods: SERVING_FOODS, rand: this.rand, sfx: this.sfx, ...st, onEnd });
     this.m3 = round;
     round.start();
   }
@@ -116,13 +121,29 @@ export class JobUI {
       el('strong', null, got.error ? t(got.error === 'fast' ? 'career.fast' : 'career.offline') : tt('paid', { n: coins })),
       el('p', null, t('match3.result', { n: play.pts.toLocaleString('en-US') })),
     );
+    // Stars, then stop or go on (the server says the stage and whether its
+    // goal was made). Made: the next stage, free. Missed: a heart tries this
+    // stage again. All stages done, or no heart left: the go is over.
+    const stage = got.stage || 1, n = got.error ? 0 : stars(stage, play.pts, this.kind === 'mart' ? STOCK_FULL : FULL_PTS);
+    const starRow = el('div', 'm3-stars');
+    for (let i = 0; i < 3; i++) starRow.append(el('i', i < n ? 'on' : null, '⭐'));
+    const staged = !got.error && !got.plain;
+    if (staged) res.append(starRow, el('p', 'grill-best', got.pass ? '🎉 ' + t(got.more ? 'match3.passed' : 'match3.clear', { n: stage }) : t('match3.failed', { n: passPts(stage).toLocaleString('en-US') })));
     if (play.pts > best0 && best0) res.append(el('p', 'grill-best', '🏆 ' + t('match3.newBest')));
     if (got.up) res.append(el('p', 'grill-best', t('career.levelUp', { job: L(JOB_TEXT.role[this.kind]), lv: got.lv })));
-    const again = el('button', 'primary', tt('again'));
-    again.onclick = () => this.start();
+    if (got.left != null) this.left = got.left;
     const actions = el('div', 'order-actions');
-    actions.append(again);
-    this.root.append(res, el('p', 'order-hint', this._status()), actions);
+    const go = (label, mode) => { const b = el('button', 'primary', label); b.onclick = () => this.start(mode); return b; };
+    const stop = el('button', 'chip', t('match3.stop'));
+    stop.onclick = () => this.close();
+    const hearts = this.left == null || this.left > 0;
+    if (staged && got.more) actions.append(go('▶ ' + t('match3.next', { n: stage + 1, p: Math.round((stageBonus(stage + 1) - 1) * 100) }), 'next'), stop);
+    else if (!hearts) res.append(el('p', 'order-hint', t('match3.limit', { all: DAY_MAX })));
+    else if (staged && !got.pass && stage > 1) actions.append(go(t('match3.retry', { n: stage }), 'again'), stop);
+    else actions.append(go('💼 ' + t('match3.newGo'), 'new'), stop);
+    const hints = [el('p', 'order-hint', this._status())];
+    if (this.left != null) hints.push(el('p', 'order-hint', '❤️ ' + t('match3.left', { n: this.left, all: DAY_MAX })));
+    this.root.append(res, ...hints, actions);
     this.onPaid?.(coins, got);
   }
 }

@@ -91,8 +91,20 @@ export function newBoard(kinds, rand = Math.random) {
   }
 }
 
-// A table's order: `need` dishes of one kind.
-export const newOrder = (kinds, rand = Math.random, table = 1 + pick(6, rand)) => ({ kind: pick(kinds, rand), need: 6 + pick(4, rand), got: 0, table });
+// A table's order: `need` dishes of one kind. A later stage (core/career.js)
+// asks for more: stage 2, 10–13 of a kind; from stage 3, two kinds at once
+// (kind2 / need2 / got2), each 5–7 and one more a stage up to 8–10.
+export function newOrder(kinds, rand = Math.random, table = 1 + pick(6, rand), stage = 1) {
+  const kind = pick(kinds, rand);
+  if (stage < 2) return { kind, need: 6 + pick(4, rand), got: 0, table, stage };
+  if (stage < 3) return { kind, need: 10 + pick(4, rand), got: 0, table, stage };
+  const more = Math.min(3, stage - 3);
+  const kind2 = (kind + 1 + pick(kinds - 1, rand)) % kinds;
+  return { kind, need: 5 + more + pick(3, rand), got: 0, kind2, need2: 5 + more + pick(3, rand), got2: 0, table, stage };
+}
+export const orderFilled = (o) => o.got >= o.need && (o.kind2 == null || o.got2 >= o.need2);
+// How far along an order is, 0–1.
+export const orderShare = (o) => (Math.min(o.got, o.need) + (o.kind2 == null ? 0 : Math.min(o.got2, o.need2))) / (o.need + (o.kind2 == null ? 0 : o.need2));
 
 // Swap a and b and serve every line that follows. Returns null when the swap
 // makes no line (the dishes go back), else { steps, pts, board, order, filled }:
@@ -115,11 +127,11 @@ export function play(board, a, b, kinds, order, rand = Math.random) {
     }
     pts += clear.size * PTS_TILE * chain;
     if (order) {
-      for (const c of clear) if (cur[c] === order.kind) order.got++;
-      if (order.got >= order.need) {
+      for (const c of clear) { if (cur[c] === order.kind) order.got++; else if (cur[c] === order.kind2) order.got2++; }
+      if (orderFilled(order)) {
         pts += ORDER_BONUS;
         filled++;
-        order = newOrder(kinds, rand);
+        order = newOrder(kinds, rand, undefined, order.stage);
       }
     }
     // The fall: each column drops its dishes into the gaps, new ones on top.

@@ -6,6 +6,7 @@ import {
   levelOf, skillOf, hourly, shiftPayFor, xpFor, nextChange, LocalCareer, SIDE_JOBS, PAY_MULT, SCORED,
 } from '../src/core/career.js';
 import * as STOCK from '../src/core/stock.js';
+import { DAY_MAX } from '../src/core/career.js';
 
 const memStore = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)) }; };
 const fakeWallet = () => { const w = { got: [], add(n, note, opt) { w.got.push({ n, opt }); } }; return w; };
@@ -48,27 +49,28 @@ test('shift pay: first five of the day pay 5,000, then time x level, too fast pa
   assert.equal(xpFor(0), 1); assert.equal(xpFor(1), 3);
 });
 
-test('LocalCareer: no daily limit, skill only for my job, change once a week', async () => {
+test('LocalCareer: no daily limit for delivery, skill only for my job, change once a week', async () => {
   let now = Date.UTC(2026, 10, 21, 3);
   const w = fakeWallet();
   const c = new LocalCareer(w, memStore(), () => now);
   assert.equal((await c.choose('delivery')).job, 'delivery');
   assert.equal((await c.choose('serving')).error, 'wait');
-  for (let i = 0; i < 12; i++) {
+  for (let i = 0; i < DAY_MAX; i++) {
     const { run } = await c.start('delivery');
     now += 60e3;
     const r = await c.finish(run, 1, null);
     assert.ok(r.paid > 0, `shift ${i + 1} pays`);
   }
-  assert.equal(w.got.length, 12, 'no five-a-day limit');
+  assert.equal(w.got.length, DAY_MAX, 'more than the five well-paid ones');
+  assert.ok((await c.start('delivery')).run, 'delivery has no hearts');
   assert.ok(w.got.slice(0, 5).every((g) => g.n === FIRST_PAY));
   const { run } = await c.start('serving');
   now += 60e3;
   assert.equal((await c.finish(run, 1, null)).xp, 0, 'not my job: no skill');
   const info = await c.info();
-  assert.equal(info.skills.delivery.xp, 36);
+  assert.equal(info.skills.delivery.xp, DAY_MAX * 3);
   assert.equal(info.skills.serving.shifts, 1);
-  const fast = await c.start('delivery');
+  const fast = await c.start('mart');
   now += 3e3;
   assert.equal((await c.finish(fast.run, 1, null)).error, 'fast');
   now += CHANGE_DAYS * 864e5;

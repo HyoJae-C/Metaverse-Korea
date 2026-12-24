@@ -643,34 +643,47 @@ export function createArctic(game) {
   // ---- the elves' gift wrapping (a part-time shift, paid by the server) ----
   // A match-3 round with Christmas faces (core/match3.js, ui/match3-ui.js,
   // loaded the first time), paid by its points times 1.25.
+  const SG = game.career.stages; // (stage goals and hearts: core/career.js)
   const wrapKit = () => (S.wrapKit ??= import('../ui/match3-ui.js').then(async (m) => { await m.loadMatch3Words(); return m; }).catch((e) => { S.wrapKit = null; throw e; }));
-  async function showWrapIntro() {
+  // next: { stage, pass, line, left } after a round (stages and hearts:
+  // core/career.js): the same card offers the next stage, or, the goal
+  // missed, this stage again for a heart; or to stop.
+  async function showWrapIntro(next = null) {
     if (!arcticOpen()) { toast(L(ARCTIC_TEXT.closed)); return; }
     let m;
     try { m = await wrapKit(); } catch { toast(L(ARCTIC_TEXT.wrapSoon)); return; }
     let best = 0;
     try { best = Number(localStorage.getItem('mk.match3BestWrap')) || 0; } catch { /* storage blocked */ }
+    if (next) {
+      const p = SG.bonusPct(next.stage + 1);
+      panel('🎁 ' + L(ARCTIC_TEXT.wrapTitle), el('p', null, next.line),
+        el('p', null, next.pass ? '🎉 ' + m.t('match3.passed', { n: next.stage }) : m.t('match3.failed', { n: SG.passPts(next.stage).toLocaleString('en-US') })),
+        ...(next.left != null ? [el('p', null, '❤️ ' + m.t('match3.left', { n: next.left, all: SG.DAY_MAX }))] : []),
+        row(next.pass ? btn('▶ ' + m.t('match3.next', { n: next.stage + 1, p }), () => startWrap('next')) : btn(m.t('match3.retry', { n: next.stage }), () => startWrap('again')), btn(m.t('match3.stop'), closePanel)));
+      return;
+    }
     panel('🎁 ' + L(ARCTIC_TEXT.wrapTitle), el('p', null, m.t('match3.howWrap', { s: ROUND_SEC })),
       ...(best ? [el('p', null, '🏆 ' + m.t('match3.best', { n: best.toLocaleString('en-US') }))] : []),
-      row(btn('🎁 ' + L(ARCTIC_TEXT.wrapStart), startWrap)));
+      row(btn('🎁 ' + L(ARCTIC_TEXT.wrapStart), () => startWrap('new'))));
   }
-  async function startWrap() {
+  async function startWrap(mode = 'new') {
     if (S.wrap) return;
     S.wrap = { starting: true };
     let m;
     try { m = await wrapKit(); } catch { S.wrap = null; toast(L(ARCTIC_TEXT.wrapSoon)); return; }
-    const r = await game.career.begin('wrap', 'Rovaniemi');
+    const r = await game.career.begin('wrap', 'Rovaniemi', mode);
     if (r?.error || !r?.run) {
       S.wrap = null;
-      toast(L(r?.error === 'busy' ? ARCTIC_TEXT.wrapBusy : ARCTIC_TEXT.wrapSoon));
+      toast(r?.error === 'limit' ? m.t('match3.limit', { all: SG.DAY_MAX }) : L(r?.error === 'busy' ? ARCTIC_TEXT.wrapBusy : ARCTIC_TEXT.wrapSoon));
       closePanel();
       return;
     }
+    const stage = r.stage || 1;
     const box = el('div', 'arc-m3');
     panel('🎁 ' + L(ARCTIC_TEXT.wrapTitle), box);
-    const round = new m.Match3Round({ root: box, foods: WRAP_FACES, kind: 'wrap', pics: true, sfx: game.sfx, onEnd: (play) => finishWrap(play) });
+    const round = new m.Match3Round({ root: box, foods: WRAP_FACES, kind: 'wrap', pics: true, stage, goal: SG.passPts(stage), bonus: SG.bonusPct(stage), sfx: game.sfx, onEnd: (play) => finishWrap(play) });
     S.wrap = { run: r.run, round };
-    S.panel.querySelector('.x').onclick = () => { round.stop(); finishWrap({ pts: round.pts, moves: round.moves }); };
+    S.panel.querySelector('.x').onclick = () => { round.stop(); finishWrap({ pts: round.pts, moves: round.moves, stage }); };
     round.start();
   }
   async function finishWrap(play) {
@@ -687,6 +700,12 @@ export function createArctic(game) {
     const pts = m ? m.t('match3.result', { n: play.pts.toLocaleString('en-US') }) : String(play.pts);
     if (r?.paid) { game.sfx?.pop?.(); toast(`🎁 ${pts} · 🪙 +${won(r.paid)}`, 7000); }
     else toast(`🎁 ${pts} · ${r?.error === 'fast' ? L(ARCTIC_TEXT.wrapNoPay).replace(/^.*\(/, '(').replace('{why}', '0') : '🪙 0'}`, 7000);
+    // Its goal made: the next stage, free. Missed after stage 1: a heart tries
+    // this stage again. Or stop.
+    if (!m || !r || r.error || r.plain || !arcticOpen()) return;
+    const st = r.stage || 1;
+    if (r.more || (!r.pass && st > 1 && r.left !== 0)) showWrapIntro({ stage: st, pass: !!r.pass, left: r.left, line: `🎁 ${pts} · 🪙 +${won(r.paid || 0)}` });
+    else toast(r.pass ? '🎉 ' + m.t('match3.clear', { n: st }) : m.t('match3.failed', { n: SG.passPts(st).toLocaleString('en-US') }), 5000);
   }
 
 

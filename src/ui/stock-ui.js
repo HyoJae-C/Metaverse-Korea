@@ -6,6 +6,7 @@
 import { ROUND_SEC, SHELF, SHELVES, newRound, place } from '../core/stock.js';
 import { t } from '../core/i18n.js';
 import { match3Sound } from './match3-sound.js';
+import { stageChip, adSpot } from './match3-ui.js';
 import './match3.css';
 import './stock.css';
 
@@ -26,13 +27,13 @@ const el = (tag, cls, text) => {
 
 export class StockRound {
   // root: where to draw; onEnd({ pts, moves, filled }); sfx: the game's Sfx.
-  constructor({ root, onEnd, rand = Math.random, sec = ROUND_SEC, sfx = null }) {
-    Object.assign(this, { root, onEnd, rand, sec, sfx });
+  constructor({ root, onEnd, rand = Math.random, sec = ROUND_SEC, sfx = null, stage = 1, goal = 2000, bonus = 0 }) {
+    Object.assign(this, { root, onEnd, rand, sec, sfx, stage, goal, bonus });
     this.snd = match3Sound(sfx);
   }
 
   start() {
-    this.st = newRound(this.rand);
+    this.st = newRound(this.rand, this.stage);
     this.shownPts = 0; this.over = false; this.holdUntil = 0;
     this.endAt = performance.now() + this.sec * 1000;
 
@@ -44,7 +45,7 @@ export class StockRound {
     const top = el('div', 'm3-top');
     this.timeEl = el('strong', 'm3-time');
     this.ptsEl = el('strong', 'm3-pts');
-    top.append(this.timeEl, this.ptsEl);
+    top.append(this.timeEl, stageChip(this.stage, this.bonus), this.ptsEl);
     this.bar = el('div', 'fish-meter m3-bar');
     this.barFill = el('i');
     this.bar.append(this.barFill);
@@ -81,7 +82,7 @@ export class StockRound {
     window.addEventListener('keydown', this.onKey);
 
     this.wrapEl = el('div', 'm3-game st-game');
-    this.wrapEl.append(brand, top, this.bar, this.handEl, this.shelvesEl);
+    this.wrapEl.append(brand, adSpot('mart'), top, this.bar, this.handEl, this.shelvesEl);
     this.root.append(this.wrapEl);
     this.host = this.root.closest('.sheet, .arc-panel') || this.root;
     this.host.classList.add('m3-full');
@@ -106,7 +107,8 @@ export class StockRound {
     this.barFill.style.width = (left / this.sec) * 100 + '%';
     this.bar.classList.toggle('drain', left < 10);
     if (this.shownPts < this.st.pts) this.shownPts = Math.min(this.st.pts, this.shownPts + Math.max(10, Math.ceil((this.st.pts - this.shownPts) / 3)));
-    this.ptsEl.textContent = '⭐ ' + t('match3.pts', { n: this.shownPts.toLocaleString('en-US') });
+    this.ptsEl.textContent = `⭐ ${this.shownPts.toLocaleString('en-US')}/${this.goal.toLocaleString('en-US')}`;
+    this.ptsEl.classList.toggle('m3-passed', this.shownPts >= this.goal);
     this.timeEl.classList.toggle('m3-hurry', left > 0 && left < 10);
     const sec = Math.ceil(left);
     if (sec !== this.lastSec) { this.lastSec = sec; if (sec > 0 && sec <= 5 && !this.over) this.snd.tick(); }
@@ -117,7 +119,7 @@ export class StockRound {
     this.snd.end();
     this._toast('⏰ ' + t('match3.timeUp'));
     this.wrapEl.classList.add('m3-done');
-    setTimeout(() => { this._uncover(); this.onEnd?.({ pts: this.st.pts, moves: this.st.moves, filled: this.st.shelves }); }, 900);
+    setTimeout(() => { this._uncover(); this.onEnd?.({ pts: this.st.pts, moves: this.st.moves, filled: this.st.shelves, stage: this.stage }); }, 900);
   }
 
   // Each shelf stands at its place (0–3: left to right, top to bottom).
@@ -189,6 +191,10 @@ export class StockRound {
       }
     } else {
       this._drawShelf(s);
+      if (r.swap) {
+        this._drawSpots();
+        for (const q of r.swap) this._flash(this.shelfEls[this.st.spot[q]], 'st-moved', 700);
+      }
       this.snd.boom(Math.min(4, 1 + Math.floor(this.st.combo / 8)), 3);
     }
     const p = PRAISE.find((x) => x.at === this.st.combo) || (this.st.combo > 30 && this.st.combo % 20 === 10 ? PRAISE[2] : null);

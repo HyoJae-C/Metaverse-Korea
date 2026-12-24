@@ -125,3 +125,24 @@
 .m3-pics .m3-cell::before { display: none; }
 .m3-pics .m3-tile { background-size: 94%; filter: drop-shadow(0 3px 2px rgba(10, 40, 80, 0.35)); }
 .m3-full .m3-game.m3-pics::after { content: none; }
+/* Stages (core/career.js): the stage between the clock and the points,
+   the points against the stage's goal, a second kind on the order ticket. */
+.m3-top .m3-stage { background: #fff3c9; color: #8a5a12; font-size: 14px; padding: 4px 10px; white-space: nowrap; }
+.m3-full .m3-top { gap: 6px; }
+.m3-full .m3-top strong { white-space: nowrap; font-size: 18px; padding: 5px 10px; }
+.m3-full .m3-top .m3-stage { font-size: 14px; padding: 5px 8px; }
+.m3-pts.m3-passed { color: #1f9d55; }
+.m3-order-want .m3-got { color: #1f9d55; }
+.m3-order-want em + strong + em { margin-left: 8px; }
+@media (max-width: 380px) { .m3-full .m3-top strong { font-size: 15px; padding: 4px 7px; border-width: 2px; } .m3-full .m3-top .m3-stage { font-size: 12px; padding: 4px 6px; } }
+/* The round's result: stars, then go on or stop. */
+.m3-stars { font-size: 34px; letter-spacing: 6px; line-height: 1.2; }
+.m3-stars i { font-style: normal; opacity: 0.25; filter: grayscale(1); }
+.m3-stars i.on { opacity: 1; filter: none; animation: m3-pop-in 0.35s ease-out backwards; }
+.m3-stars i.on:nth-child(2) { animation-delay: 0.15s; }
+.m3-stars i.on:nth-child(3) { animation-delay: 0.3s; }
+@keyframes m3-pop-in { from { transform: scale(0.2) rotate(-40deg); opacity: 0; } 70% { transform: scale(1.25); } to { transform: none; } }
+/* The banner's place on top (320×50), away from the board: for now a sign. */
+.m3-ad { display: none; }
+.m3-full .m3-ad { display: flex; align-items: center; justify-content: center; flex: 0 0 auto; width: 100%; max-width: 320px; height: 50px; margin: 0 auto 2px; box-sizing: border-box; padding: 0 12px; border-radius: 14px; border: 2px dashed rgba(196, 120, 70, 0.45); background: rgba(255, 255, 255, 0.55); color: #a0603a; font-weight: 800; font-size: 15px; text-align: center; line-height: 1.15; overflow: hidden; }
+@media (max-height: 640px), (orientation: landscape) and (max-height: 560px) { .m3-full .m3-ad { display: none; } }

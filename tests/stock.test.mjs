@@ -56,3 +56,12 @@ test('the most a move can make fits the server cap, and a brisk clean round is n
   assert.ok(!plausible(PTS_MOVE_MAX * 10 + 1, 10, ROUND_SEC));
   assert.ok(!plausible(100, ROUND_SEC * MOVES_PER_SEC + 4, ROUND_SEC));
 });
+
+test('later stages move the shelves more: every full shelf from stage 2, and every few things from stage 3', () => {
+  const swaps = (stage) => { const rand = seeded(11), st = newRound(rand, stage); let n = 0; for (let i = 0; i < 60; i++) if (place(st, st.item.shelf, rand).swap) n++; return n; };
+  assert.ok(swaps(2) > swaps(1));
+  assert.ok(swaps(3) > swaps(2));
+  assert.ok(swaps(6) > swaps(3));
+  const rand = seeded(2), st = newRound(rand, 6);
+  for (let i = 0; i < 100; i++) { assert.ok(place(st, st.item.shelf, rand).pts <= PTS_MOVE_MAX); assert.deepEqual([...st.spot].sort(), [0, 1, 2, 3]); }
+});

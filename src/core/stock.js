@@ -42,9 +42,12 @@ export function nextItem(rand = Math.random, last = null) {
 // A new round: `fill[s]` things on shelf s, `spot[p]` the shelf standing at
 // place p (0–3, read left to right, top to bottom), the thing in hand and
 // the one after it.
-export function newRound(rand = Math.random) {
+// stage (core/career.js): from stage 2 every full shelf changes places;
+// from stage 3 two shelves also change places every few things placed (10,
+// then 2 fewer a stage, down to 4).
+export function newRound(rand = Math.random, stage = 1) {
   const item = nextItem(rand);
-  return { fill: SHELVES.map(() => []), spot: SHELVES.map((_, i) => i), combo: 0, pts: 0, moves: 0, shelves: 0, item, next: nextItem(rand, item) };
+  return { stage, fill: SHELVES.map(() => []), spot: SHELVES.map((_, i) => i), combo: 0, pts: 0, moves: 0, shelves: 0, item, next: nextItem(rand, item) };
 }
 
 // Put the thing in hand on shelf s. Wrong: { ok: false } and the run of
@@ -62,17 +65,20 @@ export function place(st, s, rand = Math.random) {
     pts += PTS_SHELF;
     st.fill[s] = [];
     st.shelves++;
-    if (st.shelves >= 2) {
-      const a = st.spot.indexOf(s);
-      const b = (a + 1 + pick(rand, SHELVES.length - 1)) % SHELVES.length;
-      [st.spot[a], st.spot[b]] = [st.spot[b], st.spot[a]];
-      swap = [a, b];
-    }
+    if (st.shelves >= 2 || st.stage >= 2) swap = swapSpots(st, st.spot.indexOf(s), rand);
   }
+  const every = st.stage >= 3 ? Math.max(4, 10 - (st.stage - 3) * 2) : 0;
+  if (every && !swap && st.moves % every === 0) swap = swapSpots(st, pick(rand, SHELVES.length), rand);
   st.pts += pts;
   st.item = st.next;
   st.next = nextItem(rand, st.item);
   return { ok: true, pts, full, swap };
+}
+
+function swapSpots(st, a, rand) {
+  const b = (a + 1 + pick(rand, SHELVES.length - 1)) % SHELVES.length;
+  [st.spot[a], st.spot[b]] = [st.spot[b], st.spot[a]];
+  return [a, b];
 }
 
 // 0–1 for the pay.
