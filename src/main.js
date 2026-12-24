@@ -112,7 +112,7 @@ import { startUpdateCheck, watchMissingFiles, isMissingFileError } from './core/
 import { showUpdateBanner } from './ui/update-banner.js';
 import { config } from './config.js';
 import { getEmote } from './data/emotes.js';
-import { WeatherSystem, WET, weatherSpeed, darkness } from './core/weather.js';
+import { WeatherSystem, WET, weatherSpeed, darkness, hourNow } from './core/weather.js';
 import { coverScene, snowUniform } from './core/snow-cover.js';
 import { watchWeather } from './core/weather-watch.js';
 import { applyShowNow } from './core/show-now.js';
@@ -5523,6 +5523,13 @@ function guideToPlace(to) {
 // Information Centers: which district a place is in, the shops of a
 // district, and the nearest shop of a kind (the name tag workshops).
 const dBoxes = districtBoxes(map);
+// The street's everyday songs: calm, bouncy or dreamy by the hour, the weather and the neighbourhood.
+// (game/street-music.js, loaded the first time the music is on; until then, and if it can't load, the lo-fi.)
+const streetMusic = setInterval(() => {
+  if (!music.on) return;
+  clearInterval(streetMusic);
+  import('./game/street-music.js').then((m) => m.startStreetMusic(music, () => ({ hour: hourNow(), wet: WET.has(weather.kind), place: mode === 'street' && me ? districtAt(dBoxes, me.root.position.x, me.root.position.z) : null }))).catch(() => {});
+}, 3000);
 const storeAt = (st) => placeOf(st, region.center, llToLocal);
 const districtOfStore = (st) => st.district || districtAt(dBoxes, ...storeAt(st));
 // "알바급구!" posters for the shops that hire (core/hiring-ads.js): on the
