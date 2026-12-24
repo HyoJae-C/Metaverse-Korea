@@ -8,12 +8,16 @@ import { trackById } from '../data/tracks.js';
 const hz = (m) => 440 * 2 ** ((m - 69) / 12);
 
 // A track's tune ([note, eighths] one after another) as [step, note, eighths].
+// (tune2: a second written line, the street songs' counter-melody.)
 const tunes = new WeakMap();
-function tuneSteps(tr) {
-  if (!tr.tune) return [];
-  if (!tunes.has(tr)) { let at = 0; tunes.set(tr, tr.tune.map(([m, len]) => { const n = [at, m, len]; at += len; return n; })); }
-  return tunes.get(tr);
+function tuneSteps(tr, key = 'tune') {
+  const line = tr[key];
+  if (!line) return [];
+  if (!tunes.has(line)) { let at = 0; tunes.set(line, line.map(([m, len]) => { const n = [at, m, len]; at += len; return n; })); }
+  return tunes.get(line);
 }
+// Voices that only the written street songs use (data/street-songs.js).
+const VOICES = new Set(['marimba', 'musicbox', 'flute', 'whistle', 'epiano']);
 
 // iPhones mute Web Audio when the ring/silent switch is on, unless the page
 // says it plays media. Newer Safari has navigator.audioSession; older ones
@@ -53,13 +57,30 @@ export class Music {
     this.track = trackById('lofi');
     this.season = null; // songs that take the street music's place for a while (the Christmas carols: game/carol-season.js)
     this.seasonAt = 0;
+    this.street = null; // gives the street's next everyday song (game/street-music.js)
+    this.voice = null; // plays a note on the street songs' own voices (game/street-music.js brings it)
+    this.loops = 0;
+  }
+
+  // Is the street's music playing (not a room's, a show's or a record's)?
+  onStreet() {
+    const tr = this.track;
+    return tr.id === 'lofi' || !!tr.mood || !!this.season?.includes(tr);
+  }
+
+  // The street's everyday songs: next() picks one (by the hour, the weather
+  // and the place); each plays twice, then next() picks again. They play
+  // wherever the lo-fi would, except in a season (the carols come first).
+  useStreet(next) {
+    const street = this.onStreet();
+    this.street = next;
+    if (street) this.setTrack('lofi');
   }
 
   // Seasonal songs (a list of recipes) play in turn wherever the everyday
   // lo-fi would; null puts the lo-fi back.
   useSeason(list) {
-    const was = this.track;
-    const street = was.id === 'lofi' || !!this.season?.includes(was);
+    const street = this.onStreet();
     this.season = list?.length ? list : null;
     this.seasonAt = 0;
     if (street) this.setTrack('lofi');
@@ -67,15 +88,19 @@ export class Music {
 
   // Switch songs (see data/tracks.js); starts the new one from its first bar.
   // (A recipe of the caller's own, an object, is played as it is: the board
-  // games bring theirs, ui/board-games-music.js.)
+  // games bring theirs, ui/board-games-music.js.) 'lofi', or a street song's
+  // id put back after a show, means the street's music.
   setTrack(id) {
     const season = this.season;
+    const streetId = id === 'lofi' || (typeof id === 'string' && id.startsWith('st-'));
     const next = typeof id === 'object' && id ? id
       : season && id === 'lofi' ? season[this.seasonAt % season.length] // (the street's song this season)
-        : season?.find((tr) => tr.id === id) || trackById(id);
+        : !season && this.street && streetId ? (this.track.mood && this.track.id === id ? this.track : this.street() || trackById('lofi'))
+          : season?.find((tr) => tr.id === id) || trackById(id);
     if (next === this.track) return;
     this.track = next;
     this.step = 0;
+    this.loops = 0;
   }
 
   _rand() {
@@ -93,6 +118,7 @@ export class Music {
     lp.type = 'lowpass';
     lp.frequency.value = 2400;
     this.master.connect(lp).connect(ctx.destination);
+    this.lp = lp;
     // short noise buffer for drums and vinyl crackle
     const len = ctx.sampleRate;
     this.noise = ctx.createBuffer(1, len, ctx.sampleRate);
@@ -167,6 +193,11 @@ export class Music {
       this.seasonAt = (this.season.indexOf(this.track) + 1) % this.season.length;
       this.track = this.season[this.seasonAt];
     }
+    // A street song played twice: the next one.
+    if (this.step === 0 && this.track.mood && this.street && ++this.loops >= 2) {
+      this.loops = 0;
+      this.track = this.street() || this.track;
+    }
   }
 
   _playStep(s, t) {
@@ -177,6 +208,8 @@ export class Music {
     const e = s % bl;
     const chord = tr.chords[bar], root = tr.bass[bar];
     if (tr.organ) { this._organStep(tr, s, e, chord, root, t, BEAT); return; }
+    const tone = tr.tone || 2400; // (brighter songs open the soft filter a little)
+    if (this.lp.frequency.value !== tone) this.lp.frequency.setValueAtTime(tone, t);
     if (e === 0) {
       if (tr.pad) chord.forEach((m) => this._pad(hz(m), t, BEAT * (bl - 0.4), 0.035));
       else chord.forEach((m, i) => this._key(hz(m), t + i * 0.025, BEAT * (bl / 2 - 0.2), tr.chordVol ?? 0.07));
@@ -189,10 +222,15 @@ export class Music {
     } else {
       for (const [at, iv, len] of tr.bassHits) if (e === at) this._bass(hz(root + iv), t, BEAT * len, tr.bassVol);
     }
+    if (tr.arp) for (const [at, i, up] of tr.arp) { // broken chords on a small voice
+      if (e === at) this.voice?.(this, tr.arpVoice || 'musicbox', hz(chord[i % chord.length] + (up ?? 12)), t, BEAT * (tr.arpLen ?? 1), tr.arpVol ?? 0.025, tr.verb);
+    }
+    if (tr.tune2) for (const [at, m, len] of tuneSteps(tr, 'tune2')) if (at === s && m) this.voice?.(this, tr.tune2Voice || 'marimba', hz(m), t, (BEAT * len) / 2, tr.tune2Vol ?? 0.035, tr.verb);
     if (tr.tune) {
       for (const [at, m, len] of tuneSteps(tr)) {
         if (at !== s || !m) continue; // (0: a rest)
-        if (tr.tuneVoice === 'bell') this._key(hz(m + (tr.tuneShift || 0)), t, (BEAT * len) / 2 + 0.25, tr.tuneVol ?? 0.075, true); // (a carol's tune on bells, up front)
+        if (VOICES.has(tr.tuneVoice)) this.voice?.(this, tr.tuneVoice, hz(m), t, (BEAT * len) / 2, tr.tuneVol ?? 0.06, tr.verb);
+        else if (tr.tuneVoice === 'bell') this._key(hz(m + (tr.tuneShift || 0)), t, (BEAT * len) / 2 + 0.25, tr.tuneVol ?? 0.075, true); // (a carol's tune on bells, up front)
         else this._pad(hz(m), t, (BEAT * len) / 2, 0.06); // (a written tune on a soft voice: the cemetery's)
       }
     }
@@ -202,6 +240,7 @@ export class Music {
     if (tr.rim?.includes(e)) this._noise(t, 0.06, 0.04, 'bandpass', 4200);
     if (tr.hat === 'odd' && e % 2 === 1) this._hat(t, 0.025);
     if (tr.hat === 'all') this._hat(t, e % 2 ? 0.03 : 0.018);
+    if (tr.hat === 'shaker' && e % 2 === 1) this._noise(t, 0.018, 0.07, 'bandpass', 4500);
     if (tr.hat === 'ride' && e !== 1 && e !== 5) this._noise(t, 0.02, 0.25, 'highpass', 5500);
     // a sparse melody
     if (s >= tr.melodyFrom && e % 2 === 0 && this._rand() < tr.melody) {

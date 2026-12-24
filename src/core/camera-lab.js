@@ -17,12 +17,17 @@
 //   pickup(roll) → { ok: true } | { error }
 //   album() → { photos: [{ id, roll, kind, look, at, ready, src }], rolls: [{ id, kind, shots, used, sent, readyAt }], max, now } | { error }
 //   remove(id) → true
+//   give({ id, photo, friend }) → { ok: true } | { error }   a copy into a friend's album (mine stays;
+//     supabase/230_camera_give.sql). A given photo in album() also has from (the giver's name) and isNew.
+//   Every photo in album() has owner and file: where its picture is (a frame at home shows it: core/photo-frames.js).
 // error: 'signin' | 'item' | 'coins' | 'price' | 'roll' | 'empty' | 'sent' |
-//   'full' | 'none' | 'wait' | 'instant' | 'missing' | 'network'
+//   'full' | 'none' | 'wait' | 'instant' | 'missing' | 'network'; give: 'photo' | 'self' | 'notfriend' |
+//   'has' | 'full' (their album) | 'rate'
 import { ALBUM_MAX, CAMERA_ITEMS, DEV_HOURS, DEV_PRICE } from './camera.js';
 
 export const newRequestId = () => (globalThis.crypto?.randomUUID?.() || 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, () => Math.floor(Math.random() * 16).toString(16)));
 const LOCAL_KEY = 'mkcam.local'; // not "mk.": stays out of the cloud save
+const GIVEN_KEY = 'mkcam.given'; // (this browser's tabs: copies given to each other)
 const PENDING_KEY = 'mkcam.pending'; // pictures the server hasn't got yet
 export const MAX_SRC = 200000; // characters of a data: URL (a 480×360 JPEG is ~40-70k)
 export const okPicture = (s) => typeof s === 'string' && s.length < MAX_SRC && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(s);
@@ -35,17 +40,20 @@ const ROLL_KIND = { 'cam-disp': 'disp', 'film-insta': 'insta', 'film-roll': 'rol
 
 // In this browser only.
 export class LocalCameraLab {
-  constructor(wallet, storage = globalThis.localStorage) {
-    Object.assign(this, { wallet, storage });
+  // me: () => { uid, name } of this tab (copies given between this browser's tabs).
+  constructor(wallet, storage = globalThis.localStorage, me = () => ({ uid: 'me', name: '' })) {
+    Object.assign(this, { wallet, storage, me });
     this.shared = false;
   }
+  _given() { try { const l = JSON.parse(this.storage.getItem(GIVEN_KEY) || '[]'); return Array.isArray(l) ? l : []; } catch { return []; } }
+  _mine() { const me = this.me().uid; return this._given().filter((g) => g.to === me); }
   _load() {
     let s = null;
     try { s = JSON.parse(this.storage.getItem(LOCAL_KEY) || 'null'); } catch { /* broken */ }
     return s && Array.isArray(s.rolls) && Array.isArray(s.photos) ? s : { rolls: [], photos: [], ids: [] };
   }
   _save(s) { try { this.storage.setItem(LOCAL_KEY, JSON.stringify(s)); return true; } catch { return false; } }
-  async info() { const s = this._load(); return { ...defaults(), count: s.photos.length }; }
+  async info() { const s = this._load(); return { ...defaults(), count: s.photos.length + this._mine().length }; }
   async buy({ requestId, item, price }, note, now = Date.now()) {
     const it = CAMERA_ITEMS[item];
     if (!it) return { error: 'item' };
@@ -64,7 +72,7 @@ export class LocalCameraLab {
     if (s.photos.some((p) => p.id === id)) return { left: r.shots - r.used, count: s.photos.length };
     if (r.sent) return { error: 'sent' };
     if (r.used >= r.shots) return { error: 'empty' };
-    if (s.photos.length >= ALBUM_MAX) return { error: 'full' };
+    if (s.photos.length + this._mine().length >= ALBUM_MAX) return { error: 'full' };
     r.used += 1;
     s.photos.push({ id, roll, look: String(look || '').slice(0, 12), at: now, src: '' });
     this._save(s);
@@ -102,9 +110,12 @@ export class LocalCameraLab {
   }
   async album(now = Date.now()) {
     const s = this._load(), kind = (id) => s.rolls.find((r) => r.id === id);
+    const all = this._given(), me = this.me().uid;
+    const got = all.filter((g) => g.to === me).map((g) => ({ id: g.id, roll: null, kind: g.kind, look: g.look, at: g.at, ready: true, src: g.src, from: g.name, isNew: !g.seen, owner: g.key.split('/')[0], file: g.key.split('/')[1] }));
+    if (got.some((g) => g.isNew)) { for (const g of all) if (g.to === me) g.seen = true; try { this.storage.setItem(GIVEN_KEY, JSON.stringify(all)); } catch { /* full */ } }
     return {
       max: ALBUM_MAX, now,
-      photos: s.photos.map((p) => { const r = kind(p.roll); return { id: p.id, roll: p.roll, kind: r?.kind, look: p.look, at: p.at, ready: r?.kind === 'insta' || !!r?.picked, src: p.src }; }).sort((a, b) => b.at - a.at),
+      photos: [...got, ...s.photos.map((p) => { const r = kind(p.roll); return { id: p.id, roll: p.roll, kind: r?.kind, look: p.look, at: p.at, ready: r?.kind === 'insta' || !!r?.picked, src: p.src, owner: me, file: p.id }; })].sort((a, b) => b.at - a.at),
       rolls: s.rolls.filter((r) => r.kind !== 'insta' && r.used > 0 && !r.picked).map((r) => ({ id: r.id, kind: r.kind, shots: r.shots, used: r.used, sent: r.sent, readyAt: r.readyAt })).reverse(),
     };
   }
@@ -112,7 +123,26 @@ export class LocalCameraLab {
     const s = this._load();
     s.photos = s.photos.filter((p) => p.id !== id);
     this._save(s);
+    const all = this._given(), me = this.me().uid, left = all.filter((g) => !(g.id === id && g.to === me));
+    if (left.length !== all.length) { try { this.storage.setItem(GIVEN_KEY, JSON.stringify(left)); } catch { /* full */ } }
     return true;
+  }
+  // (the copy holds the picture itself: it stays when mine is deleted)
+  async give({ id, photo, friend }, now = Date.now()) {
+    const me = this.me(), s = this._load(), all = this._given();
+    if (!friend || friend === me.uid) return { error: 'self' };
+    if (all.some((g) => g.id === id)) return { ok: true };
+    const own = s.photos.find((p) => p.id === photo), got = all.find((g) => g.id === photo && g.to === me.uid);
+    if (!own && !got) return { error: 'photo' };
+    const r = own && s.rolls.find((x) => x.id === own.roll);
+    if (own && !(r?.kind === 'insta' || r?.picked)) return { error: 'wait' };
+    const key = got ? got.key : `${me.uid}/${own.id}`; // (which picture it is, whoever passes it on)
+    const theirs = all.filter((g) => g.to === friend);
+    if (key.startsWith(friend + '/') || theirs.some((g) => g.key === key)) return { error: 'has' };
+    if (theirs.length >= ALBUM_MAX) return { error: 'full' };
+    all.push({ id, to: friend, key, name: me.name || '?', kind: got ? got.kind : r.kind, look: (got || own).look, at: now, src: (got || own).src, seen: false });
+    try { this.storage.setItem(GIVEN_KEY, JSON.stringify(all)); } catch { return { error: 'network' }; }
+    return { ok: true };
   }
   // (tests: the day at the counter is over)
   skipWait() { const s = this._load(); for (const r of s.rolls) if (r.sent) r.readyAt = 1; this._save(s); }
@@ -143,7 +173,7 @@ export class SupabaseCameraLab {
     return 'network';
   }
   // Where a picture is (public, by an address nobody can guess).
-  url(id) { return `${this.cloud.cfg.url}/storage/v1/object/public/photos/${this.uid}/${id}.jpg`; }
+  url(id, owner = this.uid) { return `${this.cloud.cfg.url}/storage/v1/object/public/photos/${owner}/${id}.jpg`; }
   async info() {
     const { data, error } = await this.client.rpc('camera_info');
     const e = this._err(error);
@@ -216,16 +246,24 @@ export class SupabaseCameraLab {
     if (!data || data.status !== 'ok') return { error: data?.status || 'network' };
     return {
       max: Number(data.max) || ALBUM_MAX, now: Date.parse(data.now) || Date.now(),
-      photos: (data.photos || []).map((p) => ({ id: p.id, roll: p.roll, kind: p.kind, look: p.look, at: Date.parse(p.at) || 0, ready: !!p.ready, src: this.pending(p.id) || this.url(p.id) })),
+      photos: (data.photos || []).map((p) => ({ id: p.id, roll: p.roll, kind: p.kind, look: p.look, at: Date.parse(p.at) || 0, ready: !!p.ready, src: this.pending(p.id) || this.url(p.file || p.id, p.owner || this.uid), owner: p.owner || this.uid, file: p.file || p.id, ...(p.from != null ? { from: String(p.from), isNew: !!p.new } : {}) })),
       rolls: (data.rolls || []).map((r) => ({ id: r.id, kind: r.kind, shots: r.shots | 0, used: r.used | 0, sent: !!r.sent, readyAt: r.ready_at ? Date.parse(r.ready_at) : 0 })),
     };
   }
   async remove(id) {
     const { data, error } = await this.client.rpc('camera_delete', { p_id: id });
     if (this._err(error) || data !== 'ok') return false;
-    this.client.storage.from('photos').remove([`${this.uid}/${id}.jpg`]).catch(() => {}); // (the row is gone either way)
+    // (the row is gone either way; the server keeps the file while a friend's album still shows it,
+    // and a copy given to me has no file of mine: nothing goes then)
+    this.client.storage.from('photos').remove([`${this.uid}/${id}.jpg`]).catch(() => {});
     this._keep(this._pending().filter((p) => p.id !== id));
     return true;
+  }
+  async give({ id, photo, friend }) {
+    const { data, error } = await this.client.rpc('camera_give', { p_id: id, p_photo: photo, p_friend: friend });
+    const e = this._err(error);
+    if (e) return { error: e };
+    return data?.status === 'ok' ? { ok: true } : { error: data?.status || 'network' };
   }
 }
 
