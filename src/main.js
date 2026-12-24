@@ -1900,6 +1900,7 @@ async function joinRoom(room, roomScene, area = null) {
         return;
       }
       if (e === BELL_MSG) { onPeerBell(id); return; }
+      if (e === 'camflash') { if (!safety.isBlocked(id, others.nameOf(id))) cameraKit.flash(others.rootOf(id)); return; } // their camera's flash (game/camera.js)
       if (typeof e === 'string' && e.startsWith('sniff:')) { onPeerSniff(id, e.slice(6)); return; }
       if (typeof e === 'string' && e.startsWith('fishph:')) { onPeerFishing(id, e.slice(7)); return; }
       if (typeof e === 'string' && e.startsWith('bigfish:')) { onPeerTrophy(id, e.slice(8)); return; }
@@ -2616,7 +2617,7 @@ const cameraKit = createCameraKit({
   cloud, get wallet() { return wallet; }, bag, get held() { return held; }, setHeld: (h) => setHeld(h), toast: (m) => shop.toast(m), refreshWallet: () => refreshWallet(),
   get sfx() { return sfx; }, get me() { return me; }, hud: $('hud'), panels: $('wallet-panel').parentElement, renderer, camera, canvas,
   renderScenes: () => renderScenes(), get firstPerson() { return firstPerson; }, storeName: () => interior?.store.name,
-  friends: async () => chat.friendBackend?.list(), self: () => ({ uid: myId, name: nickname }), // (a photo to a friend)
+  friends: async () => chat.friendBackend?.list(), self: () => ({ uid: myId, name: nickname }), send: (m) => net.sendEmote(m), // (a photo to a friend; the flash others see)
   framed, frames: { FRAMES, parseFramed }, get inventory() { return inventory; }, reframe: (from, to) => decorGame.reframe(from, to), setPhotoSrc: (k, src) => setFramedSrc(k, src), // (a photo into a frame: core/photo-frames.js)
 });
 // Making cooked dishes tastier (upgrades, game/dish-upgrade.js) in any cooking class's kitchen.

@@ -258,3 +258,10 @@ test('giving has its words in every camera pack, and the SQL keeps a given file'
   assert.match(sql, /camera_photo_free\(name\)/); // the file stays while a friend's album shows it
   assert.match(sql, /'full'/);
 });
+
+test('a photo taken shows a flash to the people near (Yozi 2026-12-24)', () => {
+  const cam = readFileSync(new URL('../src/game/camera.js', import.meta.url), 'utf8'), main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
+  assert.match(cam, /FLASH_MSG = 'camflash'/);
+  assert.match(cam, /game\.send\?\.\(FLASH_MSG\)/);
+  assert.match(main, /e === 'camflash'\) \{ if \(!safety\.isBlocked\(id, others\.nameOf\(id\)\)\) cameraKit\.flash\(others\.rootOf\(id\)\)/); // (not from someone I blocked)
+});

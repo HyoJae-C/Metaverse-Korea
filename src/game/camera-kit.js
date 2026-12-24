@@ -87,6 +87,8 @@ export function createCameraKit(game) {
     // "lab" for the developing counter). Never closes the product sheet.
     buy: (product) => { run((f) => (product.camera === 'lab' ? f.showLab() : f.buy(product))); return false; },
     album: () => run((f) => f.showAlbum()),
+    // Someone near me took a photo: a flash at their camera (root: their figure).
+    flash: (root) => { if (root) run((f) => f.flashAt(root)); },
     waitFor: (ms) => { try { const was = Number(localStorage.getItem(WAIT_KEY)) || 0; localStorage.setItem(WAIT_KEY, String(Math.max(was, ms))); } catch { /* storage blocked */ } },
     // Each frame, and right after the frame is drawn (main.js).
     update: () => full?.update(),

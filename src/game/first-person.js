@@ -13,6 +13,7 @@ import * as THREE from 'three';
 
 const KEY = 'mk.firstPerson2'; // (new key: drops the 'on' that zooming in saved by accident)
 const EYE = 1.35, EYE_SEATED = 0.95; // above the chibi head (1.2 m), so the world isn't seen from the knees
+const FACE = 0.45; // the middle of the face is this far below that eye height
 const PITCH = 1.35; // up and down as far as this (radians)
 const SENS = 0.0028; // per pixel of mouse or finger
 
@@ -21,7 +22,7 @@ export function createFirstPerson(game) {
   let on = false;
   try { on = localStorage.getItem(KEY) === '1'; } catch { /* ignore */ }
   let pitch = 0, wasActive = false, hid = false;
-  let lens = null; // a camera's viewfinder is up (game/camera.js): { scale(), zoom(dz), selfie() }
+  let lens = null; // a camera's viewfinder is up (game/camera.js): { scale(), zoom(dz), selfie(), offset() }
   const dir = new THREE.Vector3();
   const btn = document.getElementById('fp-btn');
 
@@ -100,8 +101,13 @@ export function createFirstPerson(game) {
       game.me.root.visible = false;
       hid = true;
       if (lens?.selfie()) { // the camera at arm's length, turned round
-        camera.position.set(p.x + dir.x * 1.15, eye + dir.y * 1.15 + 0.05, p.z + dir.z * 1.15);
-        camera.lookAt(p.x, eye - 0.3, p.z);
+        camera.position.set(p.x + dir.x * 1.4, eye - 0.3 + dir.y * 1.4, p.z + dir.z * 1.4);
+        camera.lookAt(p.x, eye - FACE, p.z);
+        // The photo's frame is above the middle of the screen: tip the camera
+        // down so the face is in the middle of the frame, not below it
+        // (Yozi 2026-12-24: the selfie cut the face off).
+        const up = lens.offset?.() || 0;
+        if (up) camera.rotateX(-Math.atan(2 * up * Math.tan((camera.fov * Math.PI) / 360)));
         game.me.root.visible = true;
       }
     },

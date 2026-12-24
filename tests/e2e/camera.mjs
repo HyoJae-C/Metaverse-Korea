@@ -111,6 +111,26 @@ for (const c of ['disp', 'insta', 'pro']) {
   await wait(400);
   assert(!(await page.$('.cam-vf')) && Math.abs(await page.evaluate(() => __mk.fov()) - 62) < 0.01 && await page.evaluate(() => __mk.meVisible()), `${c}: put down, the view is as before`);
 }
+// A selfie: the face is in the middle of the frame, not cut off below it (Yozi 2026-12-24).
+await page.click('#drink-btn');
+await page.waitForSelector('.cam-vf', { timeout: 15000 });
+await page.click('.cam-row .cam-btn >> nth=1');
+await wait(900);
+{
+  const up = await page.evaluate(() => { const r = document.querySelector('.cam-frame').getBoundingClientRect(); return 0.5 - (r.top + r.height / 2) / innerHeight; });
+  const head = (await state()).face;
+  assert(up > 0.02, `the frame is above the middle of the screen (${up.toFixed(3)})`);
+  assert(Math.abs(head.y - (0.5 - up)) < 0.09 && Math.abs(head.x - 0.5) < 0.05, `my face is in the middle of the frame (${head.x.toFixed(2)}, ${head.y.toFixed(2)})`);
+  await shot('5-selfie');
+}
+await page.keyboard.press('Escape');
+await wait(400);
+// Someone's flash: a glow at their camera for a third of a second.
+assert(await page.evaluate(() => __mk.cameraKit.ready().then((f) => { f.flashMe(); return f.flashes(); })) === 1, 'a flash at a figure');
+await wait(150);
+await shot('5b-flash');
+await wait(700);
+assert(await page.evaluate(() => __mk.cameraKit.ready().then((f) => f.flashes())) === 0, 'and gone again');
 const held = await page.evaluate(() => __mk.held());
 assert(held.c === 'pro' && held.left === 14, 'the Pro has 14 shots left');
 assert((await bag()).find((e) => e.c === 'disp').left === 9, 'the disposable has 9');

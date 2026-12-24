@@ -91,6 +91,7 @@ html.cam-lift #hud .joystick:not(.float, .custom) { bottom: var(--cam-lift) !imp
 `;
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const COOL_MS = 1200; // between two shots
+export const FLASH_MSG = 'camflash', FLASH_MS = 340;
 const when = (ms) => new Date(ms).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 
 export function createCamera(game, kit) {
@@ -133,7 +134,8 @@ export function createCamera(game, kit) {
     [vf.w, vf.h] = frameSize(innerWidth, room, c.w, c.h, 0.94);
     vf.frame.style.width = vf.w + 'px';
     vf.frame.style.height = vf.h + 'px';
-    vf.frame.style.top = Math.round(10 + room / 2) + 'px';
+    vf.mid = Math.round(10 + room / 2);
+    vf.frame.style.top = vf.mid + 'px';
   }
   function refresh() {
     if (!vf) return;
@@ -225,7 +227,7 @@ export function createCamera(game, kit) {
     root.append(frame, bar);
     game.hud.append(root);
     document.documentElement.classList.add('cam-on'); // (only the view and the camera's buttons)
-    firstPerson.hold({ scale: () => 1 / vf.zoom, zoom: (dz) => { if (!vf.selfie) setZoom(vf.zoom * (dz > 0 ? 0.9 : 1.1)); }, selfie: () => vf.selfie });
+    firstPerson.hold({ scale: () => 1 / vf.zoom, zoom: (dz) => { if (!vf.selfie) setZoom(vf.zoom * (dz > 0 ? 0.9 : 1.1)); }, selfie: () => vf.selfie, offset: () => 0.5 - vf.mid / innerHeight }); // (offset: how far above the screen's middle the frame's is)
     addEventListener('resize', layout);
     addEventListener('keydown', onKey);
     layout();
@@ -375,6 +377,7 @@ export function createCamera(game, kit) {
     void vf.frame.offsetWidth;
     vf.frame.classList.add('flash');
     game.sfx?.tock?.(0.8, 1400); // the shutter
+    game.send?.(FLASH_MSG); // (the people round me see a flash)
     const id = newRequestId(), cam = e.c, look = cam === 'pro' ? vf.look : cam;
     lab().shot({ id, roll: e.roll, look }).then(async (r) => {
       if (r.error) {
@@ -641,11 +644,44 @@ export function createCamera(game, kit) {
     game.hud.append(big);
   }
 
+  const face = () => { const p = game.me?.root.position; if (!p) return null; const v = new THREE.Vector3(p.x, p.y + 0.9, p.z).project(camera); return { x: (v.x + 1) / 2, y: (1 - v.y) / 2 }; }; // where my face is on the screen (0 to 1; standing)
+  // Someone near me took a photo (Yozi 2026-12-24): a short flash where
+  // their camera is. One sprite, gone in a third of a second.
+  let glow = null;
+  const flashes = new Map(); // their figure -> { sprite, until }
+  function flashAt(root) {
+    if (!root?.parent || !root.visible || flashes.has(root)) return;
+    if (!glow) {
+      const c = el('canvas');
+      c.width = c.height = 64;
+      const g = c.getContext('2d'), grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+      grad.addColorStop(0, 'rgba(255,255,255,1)'); grad.addColorStop(0.25, 'rgba(255,250,230,0.85)'); grad.addColorStop(1, 'rgba(255,250,230,0)');
+      g.fillStyle = grad; g.fillRect(0, 0, 64, 64);
+      glow = new THREE.CanvasTexture(c);
+    }
+    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
+    sprite.position.set(0, 1.0, 0);
+    sprite.renderOrder = 5;
+    root.add(sprite);
+    flashes.set(root, { sprite, at: performance.now() });
+  }
+  function flashTick() {
+    if (!flashes.size) return;
+    const now = performance.now();
+    for (const [root, f] of flashes) {
+      const k = (now - f.at) / FLASH_MS;
+      if (k >= 1 || !root.parent) { f.sprite.removeFromParent(); f.sprite.material.dispose(); flashes.delete(root); continue; }
+      const s = 0.6 + 2.2 * Math.sin(Math.min(1, k * 3) * Math.PI / 2) * (1 - k * 0.3);
+      f.sprite.scale.setScalar(s);
+      f.sprite.material.opacity = k < 0.25 ? 1 : 1 - (k - 0.25) / 0.75;
+    }
+  }
   return {
-    open, close, update, afterRender, refresh, buy, showLab, showAlbum, closePanels,
+    flashAt, flashes: () => flashes.size, flashMe: () => flashAt(game.me?.root), // (the last two: tests)
+    open, close, update: () => { flashTick(); update(); }, afterRender, refresh, buy, showLab, showAlbum, closePanels,
     get viewing() { return !!vf; },
     get panelOpen() { return !panel.hidden; },
     // (tests)
-    lab, state: () => (vf ? { cam: vf.cam, zoom: vf.zoom, look: vf.look, blur: vf.blur, adj: { ...vf.adj }, peek: !vf.peek.hidden, selfie: vf.selfie, fov: camera.fov, frame: [vf.w, vf.h] } : null),
+    lab, state: () => (vf ? { cam: vf.cam, zoom: vf.zoom, look: vf.look, blur: vf.blur, adj: { ...vf.adj }, peek: !vf.peek.hidden, selfie: vf.selfie, fov: camera.fov, frame: [vf.w, vf.h], face: face() } : null),
   };
 }
