@@ -5034,7 +5034,7 @@ walletReady.then(() => setTimeout(() => {
 walletReady.then(() => {
   if (!wallet.server) return;
   import('./game/player-level.js').then((m) => {
-    const lvl = m.createPlayerLevel({ wallet, t, toast: (s) => shop.toast(s), before: $('coin-btn'), name: () => nickname });
+    const lvl = m.createPlayerLevel({ wallet, t, toast: (s) => shop.toast(s), before: $('coin-btn'), name: () => nickname, isOp: () => onlineOp });
     setXpPlay(wallet.client, (xp) => lvl.gained(xp)); // (games with no server record: core/xp-play.js)
   }).catch(() => {});
 });

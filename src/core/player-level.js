@@ -83,16 +83,18 @@ export function hopaeFont(name) {
 }
 export const bandOf = (lv) => BANDS.reduce((b, x) => (lv >= x.lv ? x : b), BANDS[0]);
 
-// The title of each level: a Joseon government post, one step every ten
-// levels, the king left out (Yozi 2026-12-17: "레벨에 따라서 임금을 제외하고
-// 이걸 부여하는 건 어때?"). Lv 1 and 10 are before any post (나그네, 유생);
-// Lv 20 the lowest rank (종9품 참봉) up to 정1품 영의정 at Lv 200. Each rank
-// shows a typical post of it (the same post could sit at another rank in
-// another office or age); checked against the Encyclopedia of Korean Culture.
+// The title of each level: a traveler's title, one every ten levels, one for
+// each hopae picture (Yozi 2026-12-24: the Joseon posts were strange even to
+// Koreans, "벼슬말고" → "여행자 칭호"). Lv 1 나그네 … Lv 200 명예 서울시민.
 // Words: i18n 'level.rank.<id>'.
 export const LEVEL_TITLES = [
-  'wanderer', 'scholar', 'chambong', 'bubongsa', 'bongsa', 'jeojak', 'jikjang', 'baksa', 'hyeongam', 'jwarang', 'hyeollyeong',
-  'jeongnang', 'gunsu', 'sain', 'dohobusa', 'chamui', 'champan', 'panseo', 'jwachanseong', 'uuijeong', 'yeonguijeong',
+  'wanderer', 'newcomer', 'stroller', 'alley', 'foodie', 'photo', 'regular', 'subway', 'neighbor', 'alleyboss', 'guide',
+  'nightview', 'explorer', 'kculture', 'storyteller', 'seoulite', 'keeper', 'ambassador', 'star', 'legend', 'citizen',
 ].map((id, i) => ({ lv: i ? i * 10 : 1, id }));
+// Operators are the 암행어사, the king's secret inspector, whatever their
+// level, and like one it stays a secret: only their own level window says so,
+// others see their traveler's title (Yozi 2026-12-24: "운영자는 암행어사니까
+// 보이면 안 돼").
+export const OPERATOR_TITLE = 'eosa';
 export const titleOf = (lv) => LEVEL_TITLES.reduce((b, x) => (lv >= x.lv ? x : b), LEVEL_TITLES[0]);
 export const nextTitle = (lv) => LEVEL_TITLES.find((x) => x.lv > lv) || null;

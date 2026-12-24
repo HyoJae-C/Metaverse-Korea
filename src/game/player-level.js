@@ -8,16 +8,15 @@
 // minute while the page is shown (fish and steps give XP without money).
 //
 // Downloaded after the wallet opens, only with a server wallet.
-//   createPlayerLevel({ wallet, t, toast, before (the wallet chip), name() }) → { refresh(), gained(xp), level() }
-import { bandOf, hopaeFont, hopaeOf, levelOf, nextTitle, readLevel, titleOf } from '../core/player-level.js';
-import { localName } from '../core/i18n.js';
+//   createPlayerLevel({ wallet, t, toast, before (the wallet chip), name(), isOp() }) → { refresh(), gained(xp), level() }
+import { OPERATOR_TITLE, hopaeFont, hopaeOf, levelOf, nextTitle, readLevel, titleOf, bandOf } from '../core/player-level.js';
 import '../ui/player-level.css';
 
 const POLL_MS = 60000, AFTER_MONEY_MS = 2500, TIMEOUT_MS = 8000;
 
 export function createPlayerLevel(game) {
   const { wallet, t } = game;
-  let cur = null, busy = false, soon = 0, card = null, back = null, notes = null;
+  let cur = null, busy = false, soon = 0, card = null, back = null;
 
   const chip = document.createElement('button');
   chip.className = 'online coin-chip level-chip';
@@ -83,7 +82,7 @@ export function createPlayerLevel(game) {
     document.body.append(el);
     setTimeout(() => el.remove(), 2800);
     const nt = nextTitle(lv - 1);
-    if (nt && nt.lv === lv) game.toast?.(t('level.gotTitle', { title: t('level.rank.' + nt.id) }));
+    if (nt && nt.lv === lv && !game.isOp?.()) game.toast?.(t('level.gotTitle', { title: t('level.rank.' + nt.id) }));
   }
 
   function fillCard() {
@@ -96,14 +95,13 @@ export function createPlayerLevel(game) {
     my.lastChild.style.fontSize = hopaeFont(name) + 'cqw';
     my.lastChild.style.inset = mine.inset;
     card.querySelector('.lv-big').textContent = 'Lv ' + lv.lv;
-    card.querySelector('.lv-rank').textContent = t('level.rank.' + titleOf(lv.lv).id);
-    const note = card.querySelector('.lv-note'), words = notes?.[titleOf(lv.lv).id];
-    note.hidden = !words;
-    if (words) note.textContent = localName(words);
+    // (an operator sees their secret title here only: core/player-level.js OPERATOR_TITLE)
+    const op = !!game.isOp?.();
+    card.querySelector('.lv-rank').textContent = t('level.rank.' + (op ? OPERATOR_TITLE : titleOf(lv.lv).id));
     const pct = lv.need ? Math.min(100, Math.round((lv.into / lv.need) * 100)) : 100;
     card.querySelector('.lv-bar i').style.width = pct + '%';
     card.querySelector('.lv-num').textContent = lv.need ? t('level.toNext', { n: (lv.need - lv.into).toLocaleString(), lv: lv.lv + 1 }) : t('level.top');
-    const nt = nextTitle(lv.lv);
+    const nt = op ? null : nextTitle(lv.lv);
     const nx = card.querySelector('.lv-next');
     card.querySelector('.lv-nextbox').hidden = !nt;
     if (nt) nx.textContent = t('level.nextTitle', { lv: nt.lv, title: t('level.rank.' + nt.id) });
@@ -125,7 +123,7 @@ export function createPlayerLevel(game) {
     card.setAttribute('role', 'dialog');
     card.innerHTML = '<button class="sheet-x" aria-label="Close">✕</button><small class="lv-head"></small>'
       + '<div class="lv-stage"><div class="pc-plate lv-plate"><img alt="" width="372" height="96" /><span></span></div></div>'
-      + '<div class="lv-line"><b class="lv-big"></b><span class="lv-rank"></span></div><p class="lv-note" hidden></p>'
+      + '<div class="lv-line"><b class="lv-big"></b><span class="lv-rank"></span></div>'
       + '<div class="lv-bar"><i></i></div><p class="lv-num"></p>'
       + '<div class="lv-nextbox"><p class="lv-next"></p><img class="lv-nplate" alt="" width="372" height="96" hidden /></div><p class="lv-how"></p>';
     card.querySelector('.lv-head').textContent = t('level.title');
@@ -135,7 +133,6 @@ export function createPlayerLevel(game) {
     document.body.append(back);
     fillCard();
     refresh();
-    if (!notes) import('../data/rank-notes.js').then((m) => { notes = m.RANK_NOTES; if (card) fillCard(); }).catch(() => {});
   }
   function closeCard() { back?.remove(); back = null; card = null; }
 

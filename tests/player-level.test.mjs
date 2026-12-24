@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { LEVEL_TITLES, LEVEL_XP, TOP_LEVEL, bandOf, levelOf, nextTitle, readLevel, titleOf, xpNeed } from '../src/core/player-level.js';
+import { LEVEL_TITLES, LEVEL_XP, OPERATOR_TITLE, TOP_LEVEL, bandOf, levelOf, nextTitle, readLevel, titleOf, xpNeed } from '../src/core/player-level.js';
 
 test('the curve matches the server (supabase/150_player_level.sql, checked in Postgres)', () => {
   // Totals the SQL gave for these levels.
@@ -36,17 +36,17 @@ test('bands and titles', () => {
   assert.equal(bandOf(200).lv, 200);
   assert.equal(LEVEL_TITLES.length, 21);
   assert.equal(titleOf(1).id, 'wanderer');
-  assert.equal(titleOf(19).id, 'scholar');
-  assert.equal(titleOf(20).id, 'chambong');
-  assert.equal(titleOf(57).id, 'jeojak');
-  assert.equal(titleOf(200).id, 'yeonguijeong');
-  assert.equal(nextTitle(1).id, 'scholar');
-  assert.equal(nextTitle(199).id, 'yeonguijeong');
+  assert.equal(titleOf(19).id, 'newcomer');
+  assert.equal(titleOf(20).id, 'stroller');
+  assert.equal(titleOf(57).id, 'photo');
+  assert.equal(titleOf(200).id, 'citizen');
+  assert.equal(nextTitle(1).id, 'newcomer');
+  assert.equal(nextTitle(199).id, 'citizen');
   assert.equal(nextTitle(200), null);
   // every title has its words in every language
   for (const lang of ['en', 'ko', 'ja', 'zh', 'es', 'fr', 'pt', 'id', 'th', 'vi', 'ar']) {
     const src = readFileSync(new URL(`../src/i18n/${lang}.js`, import.meta.url), 'utf8');
-    for (const { id } of LEVEL_TITLES) assert.match(src, new RegExp(`"level\\.rank\\.${id}": "`), lang + ' ' + id);
+    for (const { id } of [...LEVEL_TITLES, { id: OPERATOR_TITLE }]) assert.match(src, new RegExp(`"level\\.rank\\.${id}": "`), lang + ' ' + id);
   }
 });
 
@@ -98,10 +98,9 @@ test('the level ranking: its own server function, asked from the ranking board',
   assert.match(readFileSync(new URL('../src/game/weekly-titles.js', import.meta.url), 'utf8'), /call\('level_board'\)/);
 });
 
-test('every level post has a one-line note in the four written languages', async () => {
-  const { RANK_NOTES } = await import('../src/data/rank-notes.js');
-  assert.deepEqual(Object.keys(RANK_NOTES), LEVEL_TITLES.map((x) => x.id));
-  for (const [id, w] of Object.entries(RANK_NOTES)) {
-    for (const l of ['ko', 'en', 'ja', 'zh']) assert.ok(typeof w[l] === 'string' && w[l].length >= 8 && w[l].length <= 90, id + ' ' + l);
-  }
+test('the operator title shows only on their own level window', () => {
+  const own = readFileSync(new URL('../src/game/player-level.js', import.meta.url), 'utf8');
+  assert.match(own, /OPERATOR_TITLE/);
+  assert.doesNotMatch(readFileSync(new URL('../src/game/person-card.js', import.meta.url), 'utf8'), /OPERATOR_TITLE|rank\.eosa/);
+  assert.match(readFileSync(new URL('../src/main.js', import.meta.url), 'utf8'), /createPlayerLevel\(\{[^}]*isOp: \(\) => onlineOp/);
 });
