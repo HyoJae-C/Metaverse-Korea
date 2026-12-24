@@ -51,6 +51,7 @@ export default {
   "cam.ready": "✅ Listo para recoger",
   "cam.readyAt": "⏳ Listo {when}",
   "cam.pickup": "Recoger",
+  "cam.rush": "Revelar ahora",
   "cam.handedIn": "¡Entregado! Tus fotos estarán listas {when}.",
   "cam.picked": "📬 ¡{n} fotos están en tu álbum!",
   "cam.count": "{n} / {max} fotos",

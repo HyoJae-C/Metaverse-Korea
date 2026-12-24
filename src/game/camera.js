@@ -472,7 +472,7 @@ export function createCamera(game, kit) {
   async function showLab() {
     head('🎞️ ' + t('cam.lab'));
     panel.append(el('p', 'fine', t('cam.loading')));
-    const [r, a] = await Promise.all([getInfo(), lab().album()]);
+    const [r, a, op] = await Promise.all([getInfo(), lab().album(), Promise.resolve(game.operator?.()).catch(() => false)]);
     if (panel.hidden) return;
     head('🎞️ ' + t('cam.lab'));
     if (r.error || a.error) { panel.append(el('p', 'board-empty', why(r.error || a.error))); return; }
@@ -490,7 +490,8 @@ export function createCamera(game, kit) {
     if (!sent.length) panel.append(el('p', 'tank-empty', t('cam.noneSent')));
     for (const x of sent) {
       const ready = x.readyAt <= a.now;
-      panel.append(line(`${name(x.kind)} · ${t('cam.taken', { n: x.used })}`, ready ? t('cam.ready') : t('cam.readyAt', { when: when(Date.now() + (x.readyAt - a.now)) }), ready ? '📬 ' + t('cam.pickup') : '', () => pickUp(x)));
+      // An operator need not wait the day (Yozi 2026-12-24; the server checks who asks).
+      panel.append(line(`${name(x.kind)} · ${t('cam.taken', { n: x.used })}`, ready ? t('cam.ready') : t('cam.readyAt', { when: when(Date.now() + (x.readyAt - a.now)) }), ready ? '📬 ' + t('cam.pickup') : op ? '⚡ ' + t('cam.rush') : '', () => (ready ? pickUp(x) : rush(x))));
     }
     const alb = el('button', 'chip', '📒 ' + t('cam.album'));
     alb.onclick = showAlbum;
@@ -518,6 +519,12 @@ export function createCamera(game, kit) {
       } finally { busy = false; }
       if (!panel.hidden) showLab();
     });
+  }
+  async function rush(x) {
+    const got = await lab().rush(x.id);
+    if (got.error) { game.toast(why(got.error)); return; }
+    game.sfx?.pop?.();
+    if (!panel.hidden) showLab();
   }
   async function pickUp(x) {
     const got = await lab().pickup(x.id);

@@ -265,3 +265,25 @@ test('a photo taken shows a flash to the people near (Yozi 2026-12-24)', () => {
   assert.match(cam, /game\.send\?\.\(FLASH_MSG\)/);
   assert.match(main, /e === 'camflash'\) \{ if \(!safety\.isBlocked\(id, others\.nameOf\(id\)\)\) cameraKit\.flash\(others\.rootOf\(id\)\)/); // (not from someone I blocked)
 });
+
+test('an operator\'s roll is developed at once; nobody else\'s (Yozi 2026-12-24)', async () => {
+  const store = mem(), wallet = { coins: 100000, spend(n) { if (this.coins < n) return false; this.coins -= n; return true; } };
+  const lab = new LocalCameraLab(wallet, store), id = newRequestId();
+  await lab.buy({ requestId: id, item: 'cam-disp', price: 8000 });
+  const p = newRequestId();
+  await lab.shot({ id: p, roll: id, look: 'disp' }); await lab.put(p, JPEG);
+  assert.deepEqual(await lab.rush(id, true), { error: 'none' }); // not handed in yet
+  await lab.develop({ requestId: newRequestId(), roll: id, price: 2000 });
+  assert.deepEqual(await lab.pickup(id), { error: 'wait' });
+  assert.deepEqual(await lab.rush(id), { error: 'no' }); // not an operator
+  assert.deepEqual(await lab.pickup(id), { error: 'wait' });
+  assert.deepEqual(await lab.rush(newRequestId(), true), { error: 'roll' });
+  assert.deepEqual(await lab.rush(id, true), { ok: true });
+  assert.deepEqual(await lab.pickup(id), { ok: true });
+  const sql = readFileSync(new URL('../supabase/231_camera_rush.sql', import.meta.url), 'utf8');
+  assert.match(sql, /from public\.operators o where o\.user_id = auth\.uid\(\)\) then return 'no'/); // the server decides who is one
+  assert.match(sql, /where id = p_roll and user_id = auth\.uid\(\)/); // my own roll only
+  assert.match(sql, /revoke all on function public\.camera_rush\(uuid\) from public, anon/);
+  const cam = readFileSync(new URL('../src/game/camera.js', import.meta.url), 'utf8');
+  assert.match(cam, /op \? '⚡ ' \+ t\('cam\.rush'\) : ''/); // the button is an operator's alone
+});

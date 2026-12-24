@@ -51,6 +51,7 @@ export default {
   "cam.ready": "✅ جاهز للاستلام",
   "cam.readyAt": "⏳ يجهز {when}",
   "cam.pickup": "استلام",
+  "cam.rush": "تحميض الآن",
   "cam.handedIn": "تم التسليم! ستجهز صورك {when}.",
   "cam.picked": "📬 {n} صور أصبحت في ألبومك!",
   "cam.count": "{n} / {max} صورة",

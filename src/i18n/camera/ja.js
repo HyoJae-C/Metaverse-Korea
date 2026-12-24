@@ -51,6 +51,7 @@ export default {
   "cam.ready": "✅ 受け取れます",
   "cam.readyAt": "⏳ {when}にできます",
   "cam.pickup": "写真を受け取る",
+  "cam.rush": "今すぐ現像",
   "cam.handedIn": "預けました！写真は{when}にできます。",
   "cam.picked": "📬 写真{n}枚をアルバムに入れました！",
   "cam.count": "写真 {n} / {max}枚",
