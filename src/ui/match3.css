@@ -65,7 +65,8 @@
    taxi ride (Yozi 2026-12-24: "위에 남는 공간이 없으면 좋겠어", then "택시 탈
    때처럼 화면이 바뀌는" way): the board is as big as the screen lets it be and
    the 3D world behind is drawn only 4 times a second (core/draw-hold.js). */
-.m3-full, .sheet.order-panel.m3-full { position: fixed; inset: 0; left: 0; top: 0; right: 0; bottom: 0; transform: none; width: auto; max-width: none; height: 100dvh; max-height: none; border-radius: 0; border: 0; overflow: hidden; z-index: 4000; display: flex; flex-direction: column; gap: 8px; padding: max(14px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right), calc(50vw - 300px)) max(14px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left), calc(50vw - 300px)); box-shadow: none; background: radial-gradient(120% 80% at 50% 0%, #fff6e3, #ffe2b8 55%, #f3c58c); }
+/* (.arc-panel.m3-full: the North Pole adds its panel style to the page itself, and when that came after this file, e.g. a serving shift first, its 520 × 720 box won and cut the board.) */
+.m3-full, .sheet.order-panel.m3-full, .arc-panel.m3-full { position: fixed; inset: 0; left: 0; top: 0; right: 0; bottom: 0; transform: none; width: auto; max-width: none; height: 100dvh; max-height: none; border-radius: 0; border: 0; overflow: hidden; z-index: 4000; display: flex; flex-direction: column; gap: 8px; padding: max(14px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right), calc(50vw - 300px)) max(14px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left), calc(50vw - 300px)); box-shadow: none; background: radial-gradient(120% 80% at 50% 0%, #fff6e3, #ffe2b8 55%, #f3c58c); }
 .m3-full.m3-full.m3-full:has(.m3-arctic) { background: radial-gradient(120% 80% at 50% 0%, #f4fbff, #cfe8fa 55%, #9cc6ea); }
 .m3-full > h3 { display: none; }
 .m3-full .arc-m3, .m3-full .m3-game { flex: 1; min-height: 0; display: flex; flex-direction: column; }
