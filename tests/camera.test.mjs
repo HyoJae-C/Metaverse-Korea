@@ -115,6 +115,21 @@ test('six filters on the Pro; black and white is grey, sunset is warmer than coo
   assert.ok(CAMERA_LOOK.disp && CAMERA_LOOK.insta);
 });
 
+test('the disposable prints the roughest picture: a soft lens, more grain, washed colours, and still a picture', () => {
+  const d = CAMERA_LOOK.disp;
+  for (const other of [CAMERA_LOOK.insta, ...Object.values(LOOKS)]) {
+    assert.ok(!other.soft && !other.q, 'only the disposable is soft');
+    assert.ok(d.grain > (other.grain || 0) && d.fade >= (other.fade || 0));
+  }
+  assert.ok(d.soft >= 0.5 && d.soft < 1 && d.q >= 0.6 && d.q < 0.8 && d.grain <= 0.1 && d.sat < 0.9 && d.sat >= 0.7); // a little, not a ruin
+  const px = (rgb) => applyLook(new Uint8ClampedArray([...rgb, 255]), 1, 1, { ...d, grain: 0, vig: 0 });
+  const red = px([220, 40, 40]), sky = px([90, 150, 230]), black = px([0, 0, 0]);
+  assert.ok(red[0] > red[1] + 80 && sky[2] > sky[0] + 60, 'red is still red and the sky blue');
+  assert.ok(black[0] > 20 && black[0] < 40, 'blacks are washed, not grey');
+  const src = readFileSync(new URL('../src/game/camera.js', import.meta.url), 'utf8');
+  assert.match(src, /look\.soft/); assert.match(src, /look\.q \|\| 0\.8/);
+});
+
 test('the lens: 5x narrows the angle, and the photo is exactly what the frame holds', () => {
   assert.ok(Math.abs(zoomFov(62, 1) - 62) < 1e-9);
   assert.ok(zoomFov(62, 5) < 14 && zoomFov(62, 5) > 13);

@@ -251,9 +251,17 @@ export function createCamera(game, kit) {
     out.width = c.w; out.height = c.h;
     const g = out.getContext('2d');
     g.imageSmoothingQuality = 'high';
-    g.drawImage(big, 0, 0, c.w, c.h);
+    const look = lookOf(), soft = look.soft;
+    if (soft) { // a soft lens: a smaller picture, stretched back
+      const sm = el('canvas');
+      sm.width = Math.round(c.w * soft); sm.height = Math.round(c.h * soft);
+      const sg = sm.getContext('2d');
+      sg.imageSmoothingQuality = 'high';
+      sg.drawImage(big, 0, 0, sm.width, sm.height);
+      g.drawImage(sm, 0, 0, c.w, c.h);
+    } else g.drawImage(big, 0, 0, c.w, c.h);
     const d = g.getImageData(0, 0, c.w, c.h);
-    applyLook(d.data, c.w, c.h, lookOf());
+    applyLook(d.data, c.w, c.h, look);
     g.putImageData(d, 0, 0);
     if (vf.cam === 'disp') { // the date, in a film camera's orange
       g.font = `700 ${Math.round(c.h * 0.07)}px "Courier New", monospace`;
@@ -264,7 +272,7 @@ export function createCamera(game, kit) {
       g.fillStyle = '#ff9a3c';
       g.fillText(filmDate(at), c.w - 10, c.h - 8);
     }
-    return out.toDataURL('image/jpeg', 0.8);
+    return out.toDataURL('image/jpeg', look.q || 0.8);
   }
   function shoot() {
     const e = mine();

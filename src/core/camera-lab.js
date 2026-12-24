@@ -283,7 +283,10 @@ export const LOOKS = {
 export const LOOK_IDS = Object.keys(LOOKS);
 // What each camera's own print looks like (not a choice).
 export const CAMERA_LOOK = {
-  disp: { sat: 0.9, con: 1, tint: [1.07, 1.02, 0.92], fade: 0.06, grain: 0.04, vig: 0.28, css: 'sepia(0.3) saturate(0.9) contrast(0.95)' },
+  // A disposable's print is the roughest of the three (Yozi 2026-12-24): a
+  // plastic lens (soft: the picture is drawn at this share of its size and
+  // stretched back), coarse grain, washed colours, a harder JPEG (q).
+  disp: { sat: 0.78, con: 0.96, tint: [1.08, 1.02, 0.9], fade: 0.11, grain: 0.07, vig: 0.36, soft: 0.66, q: 0.68, css: 'sepia(0.35) saturate(0.8) contrast(0.92)' },
   insta: { sat: 0.92, con: 0.94, tint: [1.02, 1.01, 0.95], fade: 0.08, grain: 0.02, vig: 0.2, css: 'saturate(0.92) contrast(0.94) brightness(1.05)' },
 };
 export function applyLook(data, w, h, look, rnd = Math.random) {
