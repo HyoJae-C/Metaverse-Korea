@@ -66,6 +66,7 @@ const STYLE = `
 .hk-btns button.down { transform: translateY(5px); box-shadow: none; }
 .hk-btns b { display: block; font-size: 30px; line-height: 1; }
 .hk-btns small { display: block; font-size: 11px; opacity: .85; }
+body.hk-on :is(.tools, #keys-panel, .emote-wheel, #action-btn, .site-foot) { display: none !important; }
 .hk-lines { position: absolute; inset: 0; opacity: 0; transition: opacity .25s; background: repeating-conic-gradient(from 0deg at 50% 46%, rgba(255,255,255,.5) 0 .7deg, transparent .7deg 9deg); -webkit-mask: radial-gradient(circle at 50% 46%, transparent 38%, #000 80%); mask: radial-gradient(circle at 50% 46%, transparent 38%, #000 80%); }
 .hk-table { width: 100%; border-collapse: collapse; margin: 8px 0; font-weight: 800; }
 .hk-table td { padding: 4px 8px; text-align: left; } .hk-table td:last-child { text-align: right; font-variant-numeric: tabular-nums; } .hk-table tr.me { background: #ffe9b0; }
@@ -198,7 +199,7 @@ export function createHusky(game, { toast, panel, closePanel, row, btn }) {
     PAIRS.forEach((d, i) => { for (const s of [-1, 1]) {
       const a = ry + q.bend * 0.045 * (i + 1), x = q.x + Math.sin(a) * d + Math.cos(a) * s * ASIDE, z = q.z + Math.cos(a) * d - Math.sin(a) * s * ASIDE;
       const wait = q.v < 0.3;
-      view.park.pack.put({ coat: (h >> (i * 2 + (s > 0))) % COATS.length, x, z, ry: a + q.bend * 0.06 * (i + 1), phase: q.phase + i * 1.9 + (s > 0 ? 0.8 : 0), gait: q.gait, y: wait ? Math.max(0, Math.sin(view.t * 9 + i * 2 + s)) * 0.07 : 0, lean: -q.bend * 0.05, nod: howl ? -0.28 : 0 });
+      view.park.pack.put({ coat: (h >>> (i * 2 + (s > 0))) % COATS.length, x, z, ry: a + q.bend * 0.06 * (i + 1), phase: q.phase + i * 1.9 + (s > 0 ? 0.8 : 0), gait: q.gait, y: wait ? Math.max(0, Math.sin(view.t * 9 + i * 2 + s)) * 0.07 : 0, lean: -q.bend * 0.05, nod: howl ? -0.28 : 0 });
     } });
     if (q.v > 4 && Math.random() < (slide ? 1.6 : 0.5) * dt * 60) for (const s of slide ? [-1, 1] : [Math.random() < 0.5 ? -1 : 1]) {
       const bx = q.x + Math.cos(ry) * s * 0.3 - Math.sin(ry) * 0.5, bz = q.z - Math.sin(ry) * s * 0.3 - Math.cos(ry) * 0.5, side = -(slide || 0) * 3.5;
@@ -224,7 +225,7 @@ export function createHusky(game, { toast, panel, closePanel, row, btn }) {
     const go = nextGo(now());
     R = { sled: new Sled(0), go, phase: 'wait', said: 99, got: 0, wasHowl: false, view: { phase: 0, slip: 0, gait: 0, v: 0 } };
     const p = R.sled;
-    game.sitDown({ x: p.x, z: p.z, y: STAND_Y, ry: p.ry, stand: [70, 4], husky: true });
+    game.sitDown({ x: p.x, z: p.z, y: STAND_Y, ry: p.ry, stand: [70, 4], own: true });
     view.park.racing = true;
     document.body.classList.add('hk-on');
     ui().root.hidden = false; for (const d of hud.dots.values()) d.remove(); hud.dots.clear();
@@ -240,7 +241,7 @@ export function createHusky(game, { toast, panel, closePanel, row, btn }) {
     if (view) { view.park.racing = false; view.park.showThings(null); }
     runners(0);
     if (hud) { hud.root.hidden = true; hud.lines.style.opacity = 0; }
-    if (game.seated?.husky) game.standUp();
+    if (game.seated?.own) game.standUp();
     if (game.camera) { game.camera.yaw = Math.PI / 2; game.camera.pitch = 0.3; }
   }
   function camera(k) { // behind the sled, looking a little into the bend
@@ -354,7 +355,7 @@ export function createHusky(game, { toast, panel, closePanel, row, btn }) {
       view.park.pack.begin();
       view.park.restingDogs(view.t, p);
       listen(dt, room);
-      if (R && !game.seated?.husky) getOff(); // (moved off it some other way)
+      if (R && !game.seated?.own) getOff(); // (moved off it some other way)
       if (R) race(dt);
       for (let i = view.used; i < view.sleds.length; i++) view.sleds[i].visible = false;
       view.park.pack.end();

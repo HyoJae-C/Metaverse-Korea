@@ -5405,7 +5405,7 @@ const arctic = lazyPanel(() => import('./game/arctic.js').then(({ createArctic }
   backToPark: () => backToPark(), career, myName: () => nickname, get seated() { return seated; }, sitDown: (s) => sitDown(s), standUp: () => standUp(), // (the elves' gift wrapping: a part-time shift)
   items: ITEMS, outfit: (id) => { outfitAction(id); action = STALE; }, owns: (id) => inventory.has(id), wearing: (id) => isWorn(ITEMS[id], myLook), // (the souvenir shop)
   fishShow, showCatch, fishLanded: (f, auto) => { playCounts.fish(); weeklyTitles.landed(f.rarity, auto); }, showFishBook: (...a) => fishBookUi.show(...a), rod: () => rodSkins.equipped, // (ice fishing, as at the Han River)
-  titleFresh: () => weeklyTitles.fresh(), input, rpc: (fn, args) => (cloud.client ? cloud.client.rpc(fn, args) : Promise.resolve({ error: { message: 'offline' } })), // (the Arctic Circle title, supabase/213)
+  titleFresh: () => weeklyTitles.fresh(), input, setLook, worn: () => currentLook, rpc: (fn, args) => (cloud.client ? cloud.client.rpc(fn, args) : Promise.resolve({ error: { message: 'offline' } })), // (the Arctic Circle title, supabase/213)
 })), { tick: () => {}, action: () => null, acts: () => [], hideLabels: () => {}, fishing: false, pose: null, state: () => {}, exit: () => false });
 // Mini basketball on Olympic Park's Peace Plaza. (game/basketball.js)
 const basketball = createBasketball({
@@ -7808,7 +7808,7 @@ function updateAction(p, tSec) {
       next = parkRideAction(st);
     } else if (seated?.surgery) {
       next = null; // lie still: the team is at work
-    } else if (seated?.husky) { next = null; // (driving: Space and E are the sled's)
+    } else if (seated?.own) { next = null; // (driving huskies, in the ice hole: they have their own buttons)
     } else if (seated?.derm) { // a skin clinic bed (game/derm.js)
       next = derm.loaded ? derm.action() : null;
     } else if (seated?.beauty) {
@@ -8230,7 +8230,7 @@ renderer.setAnimationLoop((now) => {
   if (!!ride !== document.body.classList.contains('on-ride')) document.body.classList.toggle('on-ride', !!ride); // (no name tags or bubbles while you ride: just the ride)
   namsanCable.update();
   if (seated?.street && (mode !== 'street' || Math.hypot(p.x - seated.x, p.z - seated.z) > 1)) seated = null; // moved off the bench (a warp, a shop)
-  if (seated && !seated.surgery && seated.duck == null && seated.bumper == null && seated.camel == null && !seated.sleigh && !seated.husky && !boardGames.seated && !(seated.roll && chairRoll.can()) && mag > 0.3) standUp(); // (get off a duck boat, a bumper car or a camel with its button; a chair on wheels at home rolls)
+  if (seated && !seated.surgery && seated.duck == null && seated.bumper == null && seated.camel == null && !seated.sleigh && !seated.own && !boardGames.seated && !(seated.roll && chairRoll.can()) && mag > 0.3) standUp(); // (get off a duck boat, a bumper car or a camel with its button; a chair on wheels at home rolls)
   updateDucks(dt);
   seoulDal.update(p, dt); // (carries me up and down in the gondola)
   boatTaxi.update(p, dt); // (carries me down the river on the boat)
@@ -8343,7 +8343,7 @@ renderer.setAnimationLoop((now) => {
   }
   if (riding === 2 && mode === 'street') tandemRent.fence(p, px0, pz0); // (a rented tandem stays in Seoul Forest)
   if (!seated) firstPerson.face(me.root); // (strafing, not turning)
-  me.animate(dt, speed01 < 0.05 ? 0 : speed01, (!!seated && !seated.husky) || !!ride || heli.busy);
+  me.animate(dt, speed01 < 0.05 ? 0 : speed01, (!!seated && !seated.own) || !!ride || heli.busy);
   if (!riding && !seated && mode === 'street' && !boatTaxi.busy && !seoulDal.busy && (p.x !== px0 || p.z !== pz0)) weeklyTitles.walk(); // (on foot: the week's 🦶 steps)
   if (riding === 1 && mode === 'street' && garage.ride(Math.min(5, Math.hypot(p.x - px0, p.z - pz0)))) shop.toast(L(BIKE_TEXT.worn));
 
@@ -8499,7 +8499,7 @@ renderer.setAnimationLoop((now) => {
       ry: Math.round((me.root.rotation.y + (sop ? sop.ry : 0)) * 100) / 100,
       s: Math.round(speed01 * 100) / 100,
     };
-    if ((seated && !seated.husky) || ride) st.sit = 1;
+    if ((seated && !seated.own) || ride) st.sit = 1;
     if (ride?.kind === 'coaster') { st.cs = ride.train * 10 + ride.seat + 1; [st.x, st.z] = peerSpot(COASTER_OFF.x, COASTER_OFF.z); st.ry = 0; } // (others place us from the clock: nothing to send while we ride)
     if (teleports) st.tp = teleports;
     if (tarot.myTicket && interior?.store.workshop === 'tarot') st.tq = tarot.myTicket; // our place in the tarot café line

@@ -29,6 +29,7 @@ import { buildIceRinkHall, ROOM_RINK } from './ice-rink-hall.js';
 import { buildAirDesk, buildArctic, ROOM_AIRDESK, ROOM_ARCTIC, iglooWall, auroraTexture } from './arctic-site.js';
 import { buildCabin, ROOM_CABIN } from './arctic-cabin.js';
 import { buildVillageRoom, ROOM_SANTA, ROOM_SOUVENIR, ROOM_SANTAPOST, ROOM_CLINIC } from './arctic-rooms.js';
+import { ROOM_SAUNA } from './arctic-bath.js';
 import { buildSkyDeck, ROOM_SKYDECK } from './sky-deck.js';
 import { buildInvestHall, ROOM_INVEST } from './invest-hall.js';
 import { buildDanceHall, ROOM_DANCE } from './dance-hall.js';
@@ -104,7 +105,7 @@ export const ROOM_SIZES = {
   moduair: ROOM_AIRDESK, // MODU AIR's North Pole desk at Gimpo Airport (see arctic-site.js)
   aircabin: ROOM_CABIN, // MODU AIR's cabin, on the way there and back (see arctic-cabin.js)
   arctic: ROOM_ARCTIC, // Santa Claus Village, Rovaniemi: the Christmas special (see arctic-site.js)
-  santaoffice: ROOM_SANTA, souvenir: ROOM_SOUVENIR, santapost: ROOM_SANTAPOST, elfclinic: ROOM_CLINIC, // behind its doors (see arctic-rooms.js)
+  santaoffice: ROOM_SANTA, souvenir: ROOM_SOUVENIR, santapost: ROOM_SANTAPOST, elfclinic: ROOM_CLINIC, elfsauna: ROOM_SAUNA, // behind its doors (see arctic-rooms.js)
   icerink: ROOM_RINK, // Mokdong Ice Rink: the ice, the boards and the stands (see ice-rink-hall.js)
   skydeck: ROOM_SKYDECK, // Modu Sky, the deck at the top of Modu Tower (see sky-deck.js)
   invest: ROOM_INVEST, // 모두증권 in the 63 tower's lobby (see invest-hall.js)

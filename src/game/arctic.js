@@ -27,6 +27,8 @@ import { showBubble } from '../core/players.js';
 import { laplandFishIcon } from '../core/lapland-fish-art.js';
 import { IceFishingUI, iceFish } from './arctic-fishing.js';
 import { createHusky, MUSHER_LINES } from './arctic-husky.js';
+import { createBath, BATH_TEXT, MASTER_LINES, GUARD_LINES } from './arctic-bath.js';
+import { santaAt, santaSpot, HO, FLIGHT } from '../core/arctic-santa.js';
 import { auroraAt, CALL } from '../core/aurora.js';
 import { createElk, ELK_TEXT, NURSE_LINES, DOCTOR_LINES } from './arctic-elk.js';
 import { villageMap, MAP_TITLE } from './arctic-map.js';
@@ -52,7 +54,7 @@ export const ARCTIC_TEXT = {
   flyOut: N('MODU AIR MA 1225 · to Rovaniemi, Finland', '모두에어 MA 1225 · 핀란드 로바니에미행', 'MODU AIR MA 1225・フィンランド・ロヴァニエミ行き', 'MODU AIR MA 1225・飞往芬兰罗瓦涅米'),
   flyBack: N('MODU AIR MA 1226 · back to Gimpo', '모두에어 MA 1226 · 김포행', 'MODU AIR MA 1226・金浦行き', 'MODU AIR MA 1226・飞回金浦'),
   skip: N('Tap to skip', '눌러서 넘기기', 'タップでスキップ', '点击跳过'),
-  welcome: N('❄️ Welcome to Santa Claus Village, Rovaniemi, Finland! Fish through the ice, rest by the campfire under the aurora, warm up in the Igloo Café and visit Santa\'s house. Open until 31 December.', '❄️ 핀란드 로바니에미 산타 마을에 온 걸 환영해요! 얼음낚시도 하고, 오로라 아래 모닥불에서 쉬고, 이글루 카페에서 몸을 녹이고, 산타의 집에도 가 보세요. 12월 31일까지 열려요.', '❄️ フィンランド・ロヴァニエミのサンタクロース村へようこそ！氷上釣り、オーロラの下の焚き火でひと休み、イグルーカフェ、サンタの家へも。12月31日まで。', '❄️ 欢迎来到芬兰罗瓦涅米圣诞老人村！冰钓、在极光下的篝火边休息、到冰屋咖啡馆暖身，再去圣诞老人的家看看。开放至12月31日。'),
+  welcome: N('❄️ Welcome to Santa Claus Village, Rovaniemi, Finland! Race a husky sled in the east, sit in the sauna and jump into the ice hole in the west, fish, and visit Santa\'s house. Look up when the northern lights are called! Open until 31 December.', '❄️ 핀란드 로바니에미 산타 마을에 온 걸 환영해요! 동쪽에선 허스키 썰매 경주, 서쪽에선 사우나에서 데우고 얼음 구멍에 풍덩! 얼음낚시도 하고 산타의 집에도 가 보세요. 오로라가 온다고 하면 하늘을 봐요! 12월 31일까지 열려요.', '❄️ フィンランド・ロヴァニエミのサンタクロース村へようこそ！東はハスキーぞりレース、西はサウナで温まって氷の穴へドボン！氷上釣りやサンタの家も。オーロラの知らせが来たら空を見て！12月31日まで。', '❄️ 欢迎来到芬兰罗瓦涅米圣诞老人村！东边有哈士奇雪橇比赛，西边可以蒸桑拿再跳进冰洞！还能冰钓、去圣诞老人的家看看。听到极光来了就抬头看天！开放到12月31日。'),
   finStamp: N('Get your Finnish stamp', '핀란드 입국 도장 받기', 'フィンランドの入国スタンプをもらう', '盖芬兰入境章'),
   finFirst: N('🛂 First, passport control: the elf at the desk stamps you into Finland.', '🛂 먼저 입국심사! 데스크의 엘프에게 도장을 받으면 문이 열려요.', '🛂 まずは入国審査！カウンターのエルフにスタンプをもらうとゲートが開きます。', '🛂 先办入境！找柜台的精灵盖章，门就会打开。'),
   finCheck: N('Passport control', '입국심사 받기', '入国審査を受ける', '接受入境审查'),
@@ -64,6 +66,8 @@ export const ARCTIC_TEXT = {
   backKept: N('🪣 Your Rovaniemi bucket comes home with you ({n}): put them in a fish tank, or sell them next time in Rovaniemi.', '🪣 로바니에미 양동이({n}마리)는 그대로 가져가요. 집 어항에 넣거나 다음에 로바니에미에서 팔아요.', '🪣 ロヴァニエミのバケツ（{n}匹）は持ち帰ります。水槽に入れるか、次にロヴァニエミで売ってね。', '🪣 罗瓦涅米桶（{n}条）随你回家：放进鱼缸，或下次在罗瓦涅米卖掉。'),
   rest: N('🔥 Resting by the fire. The logs crackle under a sky full of stars. The best seat when the aurora comes.', '🔥 모닥불 앞에서 쉬는 중. 장작이 타닥타닥, 하늘엔 별이 가득. 오로라가 뜨면 여기가 명당이에요.', '🔥 たき火でひと休み。満天の星の下、薪がパチパチ。オーロラが出たらここが特等席。', '🔥 在篝火旁休息。木柴噼啪作响，满天繁星。极光出现时这里是最佳座位。'),
   auroraCall: N('🌌 Revontulet! The northern lights are coming. Look up!', '🌌 "레본툴레트!" 오로라가 와요. 하늘을 봐요!', '🌌「レヴォントゥレット！」オーロラが来るよ。空を見て！', '🌌 "Revontulet！"极光要来了，快抬头看！'),
+  santaSay: N('🎅 Ho ho ho! Merry Christmas!', '🎅 호호호호! 메리 크리스마스!', '🎅 ホッホッホー！メリークリスマス！', '🎅 吼吼吼！圣诞快乐！'),
+  santaLook: N('Look, Santa! He came all the way from Seoul to say hello.', '저기 봐요, 산타 할아버지! 서울에 계시다가 인사하러 오셨어요.', '見て、サンタさん！ソウルからあいさつに来てくれたんだ。', '快看，圣诞老人！他从首尔赶来打招呼了。'),
   auroraSay: N('Revontulet! In Finnish: fox fires!', '레본툴레트! 핀란드 말로 "여우 불"이에요!', 'レヴォントゥレット！フィンランド語で「狐火」！', 'Revontulet！芬兰语是"狐火"！'),
   souvenirs: N('Souvenir shop', '기념품 가게', 'おみやげ屋', '纪念品店'),
   souvenirHow: N('Only sold here in Rovaniemi, and yours for good. An elf hat like the staff wear, and Lapland knits for the cold.', '여기 로바니에미에서만 팔아요. 한 번 사면 계속 내 것. 직원 엘프들이 쓰는 모자와 추위에 딱인 라플란드 뜨개 소품.', 'ロヴァニエミだけで販売、ずっと使えます。スタッフのエルフと同じ帽子と、寒さにぴったりのラップランドのニット。', '只在罗瓦涅米出售，买了永久拥有。和精灵店员一样的帽子，还有御寒的拉普兰针织品。'),
@@ -193,6 +197,7 @@ export const VILLAGE_ROOMS = {
   office: roomStore('office', 'santaoffice', N("Santa's office", '산타 사무실', 'サンタのオフィス', '圣诞老人办公室')),
   gift: roomStore('gift', 'souvenir', ARCTIC_TEXT.souvenirs),
   clinic: roomStore('clinic', 'elfclinic', ELK_TEXT.hospital), // (whoever the giant elk runs down: game/arctic-elk.js)
+  sauna: roomStore('sauna', 'elfsauna', BATH_TEXT.sauna),
   post: roomStore('post', 'santapost', N("Santa's main post office", '산타 중앙우체국', 'サンタ中央郵便局', '圣诞老人中央邮局')),
 };
 export const IGLOO_STORE = {
@@ -587,7 +592,7 @@ export function createArctic(game) {
     const room = game.interior;
     if (S.flying) return true;
     if (room?.airCabin) { flight.exit(); return true; }
-    if (elk.held() || husky.exit()) return true;
+    if (elk.held() || husky.exit() || bath.exit()) return true;
     if (room?.store?.arcticDoor) { game.backToPark(); return true; }
     if (!room?.arctic) return false;
     askBack();
@@ -778,6 +783,7 @@ export function createArctic(game) {
         : V.kind === 'clinic' ? [
           add('🧝 ' + L(ELK_TEXT.nurse), { ...ELF_LOOK, shirt: 'cream', pants: 'cream', hair: 'chestnut' }, V.host, NURSE_LINES),
           add('🧝 ' + L(ELK_TEXT.doctor), { ...ELF_LOOK, shirt: 'cream', pants: 'cream', hair: 'espresso' }, V.doctor, DOCTOR_LINES)]
+        : V.kind === 'sauna' ? [add('🧝 ' + L(BATH_TEXT.master), { ...ELF_LOOK, shirt: 'cream', pants: 'cocoa', hair: 'ash' }, V.host, MASTER_LINES)]
         : V.kind === 'gift' ? [elf(V.host, GIFT_LINES, { shirt: 'coral', hair: 'chestnut' })]
           : [elf(V.host, POST_LINES, { shirt: 'navy' }), elf(V.sorter, SORT_LINES, { hair: 'espresso' }), elf(V.helper, SORT_LINES, { shirt: 'coral', hair: 'chestnut' })];
       return;
@@ -788,6 +794,7 @@ export function createArctic(game) {
       { ...add('🧝 ' + L(ARCTIC_TEXT.borderElf), { ...ELF_LOOK, shirt: 'navy', hair: 'espresso' }, A.airport.officer, [ARCTIC_TEXT.finHello, ARCTIC_TEXT.finGo]), border: true },
       elf(A.wrapElf, WRAP_LINES, { pants: 'olive', hair: 'espresso' }),
       elf(A.husky.musher, MUSHER_LINES, { shirt: 'navy', hair: 'chestnut' }),
+      elf(A.avanto.guard, GUARD_LINES, { shirt: 'sky', hair: 'ash' }),
     ];
   }
   const nearNpc = (p, r = 1.8) => (S.npcs || []).find((o) => Math.hypot(p.x - o.n.ch.root.position.x, p.z - o.n.ch.root.position.z) < r) || null;
@@ -974,7 +981,7 @@ export function createArctic(game) {
     toast, look: ELF_LOOK, toClinic: () => { closePanel(); game.enterInner(VILLAGE_ROOMS.clinic); },
     busy: () => {
       const P = game.interior?.arctic?.airport, p = game.me.root.position, a = document.activeElement;
-      return !!(game.seated || ice.open || S.wrap || S.panel || S.flying || S.finDue || /^(INPUT|TEXTAREA)$/.test(a?.tagName || '')
+      return !!(game.seated || bath.out || ice.open || S.wrap || S.panel || S.flying || S.finDue || /^(INPUT|TEXTAREA)$/.test(a?.tagName || '')
         || (P && p.x > P.x0 && p.x < P.x1 && p.z > P.z0 && p.z < P.z1));
     },
   });
@@ -982,7 +989,32 @@ export function createArctic(game) {
   // The northern lights (core/aurora.js), by the shared clock: a chime and a word when
   // they begin, wherever you are in Rovaniemi; whoever stands outside says their name.
   S.skyNow = () => Date.now();
+  // Santa across the sky as they fade (core/arctic-santa.js): bells louder as he nears
+  // and fainter as he goes, his greeting once. Heard, more faintly, indoors too.
+  let bells = null;
+  const clip = (name) => (S.clips ??= {})[name] ??= (async () => (await ctxOn()).decodeAudioData(await (await fetch(`${import.meta.env.BASE_URL}audio/sfx/${name}.mp3`)).arrayBuffer()))().catch(() => null);
+  const ctxOn = () => (game.sfx?.on !== false && game.sfx?._ctx?.()) || null;
+  function play(name, loud, loop = 0) {
+    const c = ctxOn(); if (!c) return null;
+    const g = c.createGain(), h = { g, src: null, off: false }; g.gain.value = loud; g.connect(c.destination);
+    clip(name).then((b) => { if (!b || h.off) return; const q = h.src = c.createBufferSource(); q.buffer = b; if (loop) { q.loop = true; q.loopStart = 0.05; q.loopEnd = 0.05 + loop; } q.connect(g); q.start(0, 0.05); });
+    return h;
+  }
+  function stopBells() { if (bells) { bells.off = true; try { bells.src?.stop(); } catch { /* not begun */ } bells.g.disconnect(); bells = null; } }
+  function tickSanta(A, now) {
+    const t = A ? A.santa.tick(now) : santaAt(now);
+    if (t == null) { stopBells(); return; }
+    const on = ctxOn(), at = santaSpot(t), p = A ? game.me.root.position : { x: 0, z: 0 }, near = Math.min(1, 60 / Math.hypot(at.x - p.x, at.y, at.z - p.z)) ** 1.6 * (A ? 1 : 0.3);
+    if (!on) stopBells(); else { bells ??= play('sleigh-bells', 0, 16 / 3); clip('santa-hohoho'); bells.g.gain.value = 0.4 * near * Math.min(1, t / 3) * Math.min(1, (FLIGHT - t) / 4); }
+    const k = Math.floor(now / 9e5);
+    if (t < HO || t > HO + 4 || S.santaSaid === k) return;
+    S.santaSaid = k;
+    play('santa-hohoho', 0.95 * Math.max(0.35, near));
+    toast(L(ARCTIC_TEXT.santaSay), 5000);
+    if (A) { const o = (S.npcs || []).filter((q) => q.n.ch.root.parent).sort((a, b) => a.n.ch.root.position.distanceTo(game.me.root.position) - b.n.ch.root.position.distanceTo(game.me.root.position))[0]; if (o) setTimeout(() => { if ((S.npcs || []).includes(o)) showBubble(o.n, game.labels, L(ARCTIC_TEXT.santaLook), 6000, 'chat npc-say'); }, 3500); }
+  }
   function tickSky(A) {
+    tickSanta(A, S.skyNow());
     const now = S.skyNow(), a = A ? A.aurora.tick(now) : auroraAt(now);
     if (!a || a.t > CALL + 25 || S.auroraSaid === a.k) return;
     S.auroraSaid = a.k;
@@ -995,6 +1027,7 @@ export function createArctic(game) {
       o.connect(g).connect(c.destination); o.start(t); o.stop(t + 1.9);
     });
   }
+  const bath = createBath(game, { toast });
   const husky = createHusky(game, { toast, panel, closePanel, row, btn });
 
   // ---- the buttons ----
@@ -1011,6 +1044,7 @@ export function createArctic(game) {
       if (near(V.desk, 1.8) || V.boxes.some((q) => near(q, 1.1))) out.push({ key: 'arctic-post', label: '📮 ' + L(ARCTIC_TEXT.postTitle), run: showPostcard });
       if (Math.abs(p.z - V.letters.z) < 2.3 && Math.abs(p.x - V.letters.x) < 1.2) out.push({ key: 'arctic-letters', label: '💌 ' + L(ARCTIC_TEXT.letters), run: readLetter });
     }
+    out.push(...bath.acts(p));
     talk();
     return out;
   }
@@ -1035,13 +1069,13 @@ export function createArctic(game) {
     const port = A.airport;
     if (S.finDue && Math.hypot(p.x - port.desk.x, p.z - port.desk.z) < 2) out.push({ key: 'arctic-finstamp', label: '🛂 ' + L(border.stamped('fin') ? ARCTIC_TEXT.finCheck : ARCTIC_TEXT.finStamp), run: finStamp });
     if (!S.finDue && [room.exit, port.gate].some((q) => Math.hypot(p.x - q.x, p.z - q.z) < 2)) out.push({ key: 'arctic-back', label: '✈️ ' + L(ARCTIC_TEXT.back), run: leave });
-    out.push(...husky.acts(p));
+    out.push(...husky.acts(p), ...bath.acts(p));
     const h = nearHole(p);
     if (h) out.push({ key: 'arctic-fish', label: '🎣 ' + L(ARCTIC_TEXT.fish), run: () => startFishing(h, p) });
     if (Math.hypot(p.x - A.wrapSpot.x, p.z - A.wrapSpot.z) < 2.2) out.push({ key: 'arctic-wrap', label: `🎁 ${L(ARCTIC_TEXT.wrap)}`, run: showWrapIntro });
     if (Math.hypot(p.x - A.stallSpot.x, p.z - A.stallSpot.z) < 2) out.push({ key: 'arctic-stall', label: '🐟 ' + L(ARCTIC_TEXT.stall), run: showStall });
     if (Math.hypot(p.x - A.iglooDoor.x, p.z - A.iglooDoor.z) < 2) out.push({ key: 'arctic-cafe', label: '☕ ' + L(ARCTIC_TEXT.cafe), run: () => { stopFishing(); game.enterInner(IGLOO_STORE); } });
-    for (const [k, icon] of [['office', '🎅'], ['gift', '🎁'], ['post', '📮'], ['clinic', '🏥']]) if (atDoor(p, A[k + 'Door'])) out.push({ key: 'arctic-in-' + k, label: `${icon} ${L(k === 'clinic' ? ELK_TEXT.hospital : ARCTIC_TEXT[k])}`, run: () => { stopFishing(); game.enterInner(VILLAGE_ROOMS[k]); } });
+    for (const [k, icon] of [['office', '🎅'], ['gift', '🎁'], ['post', '📮'], ['clinic', '🏥'], ['sauna', '🧖']]) if (atDoor(p, A[k + 'Door'])) out.push({ key: 'arctic-in-' + k, label: `${icon} ${L(k === 'clinic' ? ELK_TEXT.hospital : k === 'sauna' ? BATH_TEXT.into : ARCTIC_TEXT[k])}`, run: () => { stopFishing(); game.enterInner(VILLAGE_ROOMS[k]); } });
     const o = nearNpc(p);
     if (o) out.push(talkAct(o));
     const T = A.track, sx = T.x - T.rx - 1.5, sz = T.z - T.rz - 1;
@@ -1055,9 +1089,9 @@ export function createArctic(game) {
 
   return {
     get fishing() { return ice.open ? ice.state : null; }, // (the angler's pose: main.js)
-    get pose() { return elk.fallen ? 'trip' : husky.pose; }, // (run down by the elk: the tumble; driving the huskies: main.js)
+    get pose() { return elk.fallen ? 'trip' : husky.pose || bath.pose; }, // (run down by the elk: the tumble; driving the huskies: main.js)
     // What friends' screens need of me: the elk charging at me, my dog team.
-    state(st) { if (elk.charge) st.ek = elk.charge; husky.state(st); },
+    state(st) { if (elk.charge) st.ek = elk.charge; husky.state(st); bath.state(st); },
     fishById: iceFish, showMap,
     ARCTIC_STORE, IGLOO_STORE, VILLAGE_ROOMS,
     action: (p) => list(p)[0] || null,
@@ -1069,6 +1103,7 @@ export function createArctic(game) {
       const room = game.interior;
       border.tick(dt, p, room, camera, w, h);
       flight.tick(dt, p, room, camera, w, h);
+      bath.tick(dt, p, room, h);
       if (room?.villageRoom) {
         stopFishing();
         S.shown = true;
@@ -1082,7 +1117,7 @@ export function createArctic(game) {
       }
       if (room?.store?.igloo) { keepHere(p, null); tickSky(null); }
       else if (!room?.arctic && wasHere && !S.flying) { wasHere = false; S.lastHere = null; setHere(null); } // flown home, or gone another way
-      if (!room?.arctic) { elk.leave(); husky.leave(); stopFishing(); if (S.npcs && S.shown) { S.shown = false; for (const o of S.npcs) { o.n.tag.style.display = 'none'; if (o.n.bubble) o.n.bubble.style.display = 'none'; } } return; }
+      if (!room?.arctic) { if (!room?.store?.igloo) stopBells(); elk.leave(); husky.leave(); stopFishing(); if (S.npcs && S.shown) { S.shown = false; for (const o of S.npcs) { o.n.tag.style.display = 'none'; if (o.n.bubble) o.n.bubble.style.display = 'none'; } } return; }
       S.shown = true;
       people(room.scene, room);
       tickFishing(p);
@@ -1091,7 +1126,7 @@ export function createArctic(game) {
       elk.tick(dt, p, room, camera, w, h);
       tickSky(room.arctic);
       husky.tick(dt, p, room);
-      if (!husky.racing) keepHere(p, room.arctic);
+      if (!husky.racing && !bath.wet) keepHere(p, room.arctic);
       const P = room.arctic.airport;
       P.tickDoors(dt, !S.finDue);
       if (S.finDue && !S.flying && (S.doorSaid || 0) < performance.now() && P.doors.some((q) => Math.hypot(p.x - q.x, p.z - q.z) < 1.3)) { S.doorSaid = performance.now() + 7000; toast(L(border.stamped('fin') ? ARCTIC_TEXT.finSecond : ARCTIC_TEXT.finFirst), 5000); }
@@ -1109,8 +1144,8 @@ export function createArctic(game) {
       S.resting = rest;
     },
     // Out of the North Pole (a taxi, the map): the people's labels go.
-    hideLabels() { for (const o of S.npcs || []) { o.n.tag.style.display = 'none'; if (o.n.bubble) o.n.bubble.style.display = 'none'; } border.hideLabels(); elk.leave(); husky.leave(); flight.leave(); stopFishing(); closePanel(); },
+    hideLabels() { for (const o of S.npcs || []) { o.n.tag.style.display = 'none'; if (o.n.bubble) o.n.bubble.style.display = 'none'; } border.hideLabels(); elk.leave(); husky.leave(); bath.leave(); stopBells(); flight.leave(); stopFishing(); closePanel(); },
     // For tests: skip the waiting.
-    _test: { husky, elk: elk._S, rescue: elk._rescue, game, layout: () => game.interior?.arctic, room: () => game.interior?.villageRoom, get seated() { return game.seated; }, kind: (id) => ARCTIC_KINDS.find((k) => k.id === id), buyTicket, board, flyBack, ice, startFishing, boardSleigh, riders, seatOf, state: S, border, flight, hasTicket, startWrap, finishWrap },
+    _test: { husky, bath, elk: elk._S, rescue: elk._rescue, game, layout: () => game.interior?.arctic, room: () => game.interior?.villageRoom, get seated() { return game.seated; }, kind: (id) => ARCTIC_KINDS.find((k) => k.id === id), buyTicket, board, flyBack, ice, startFishing, boardSleigh, riders, seatOf, state: S, border, flight, hasTicket, startWrap, finishWrap },
   };
 }

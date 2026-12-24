@@ -11,9 +11,11 @@ export const CALL = 9, SHOW = 95; // seconds: the glow that calls you, the show 
 const hash = (n) => { const s = Math.sin(n * 53.31 + 9.1) * 43758.5453; return s - Math.floor(s); };
 const step = (a, b, x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
 
+export const auroraStart = (k) => k * AURORA_SLOT + 60e3 + hash(k) * (AURORA_SLOT - (CALL + SHOW) * 1000 - 120e3); // ms: slot k's call
+
 // Now: { k, t (seconds from the call), call (0-1), power (0-1: how bright), flare (0-1: the purple and pink) } or null.
 export function auroraAt(now) {
-  const k = Math.floor(now / AURORA_SLOT), start = k * AURORA_SLOT + 60e3 + hash(k) * (AURORA_SLOT - (CALL + SHOW) * 1000 - 120e3), t = (now - start) / 1000;
+  const k = Math.floor(now / AURORA_SLOT), start = auroraStart(k), t = (now - start) / 1000;
   if (t < 0 || t > CALL + SHOW) return null;
   const s = t - CALL;
   return { k, t, start, call: step(0, 5, t) * (1 - step(CALL, CALL + 14, t)), power: step(-2, 16, s) * (1 - step(SHOW - 16, SHOW, s)), flare: step(34, 46, s) * (1 - step(66, 80, s)) };

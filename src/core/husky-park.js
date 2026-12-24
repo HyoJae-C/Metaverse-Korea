@@ -60,9 +60,14 @@ export function buildHuskyPark({ L, scene, b, block, sign, plane, bulbs, pools, 
     if ((Math.abs(p.x) < ROOM.w / 2 + 1 && Math.abs(p.z) < ROOM.d / 2 + 1) || trailDist(p.x, p.z) < HALF + 2.4 || (p.x > 55 && Math.abs(p.z - St.z) < 7)) continue;
     spots.push([p.x, p.z, 4.5 + rnd(i + 300) * 6]);
   }
-  const wood = new THREE.InstancedMesh(spruce(light), new THREE.MeshLambertMaterial({ vertexColors: true }), spots.length);
-  spots.forEach(([x, z, h], i) => { obj.position.set(x, 0, z); obj.rotation.set(0, i, 0); obj.scale.set(h, h, h); obj.updateMatrix(); wood.setMatrixAt(i, obj.matrix); });
-  wood.frustumCulled = false; scene.add(wood);
+  const treeGeo = spruce(light), treeMat = new THREE.MeshLambertMaterial({ vertexColors: true }), PARTS = 8; // (by direction from the village: those behind you are not drawn)
+  for (let k = 0; k < PARTS; k++) {
+    const own = spots.filter(([x, z]) => Math.floor((Math.atan2(z, x) / (Math.PI * 2) + 0.5) * PARTS) % PARTS === k);
+    if (!own.length) continue;
+    const wood = new THREE.InstancedMesh(treeGeo, treeMat, own.length);
+    own.forEach(([x, z, h], i) => { obj.position.set(x, 0, z); obj.rotation.set(0, i, 0); obj.scale.set(h, h, h); obj.updateMatrix(); wood.setMatrixAt(i, obj.matrix); });
+    wood.computeBoundingSphere(); scene.add(wood);
+  }
   obj.scale.set(1, 1, 1);
 
   // ---- lantern posts along both sides, closer in the bends (red arrows there) ----
@@ -158,7 +163,10 @@ export function buildHuskyPark({ L, scene, b, block, sign, plane, bulbs, pools, 
   const pack = huskyPack(6 + 4 * (light ? 5 : 9), light);
   scene.add(pack.root);
   const home = beds.map(([x, z, ry, i]) => ({ x, z, ry: ry + (rnd(i + 70) - 0.5) * 0.8, coat: i % COATS.length, sit: i % 3 !== 1, i, love: 0, y: 0.03 }));
-  function restingDogs(t, p) { // they look round, wag, and turn to whoever comes near
+  function restingDogs(t, p) {
+    for (const im of Object.values(things)) im.visible = !p || this.racing || p.x > 40; // (on the trail, out of sight from the village)
+    if (p && Math.hypot(p.x - H.x, p.z - H.z) > 48) return; // (too far to see)
+    // They look round, wag, and turn to whoever comes near.
     for (const d of home) {
       const near = p && Math.hypot(p.x - d.x, p.z - d.z) < 3.2, want = near ? Math.atan2(p.x - d.x, p.z - d.z) : beds[d.i][2] + Math.sin(t * 0.23 + d.i * 2) * 0.7;
       d.ry += Math.atan2(Math.sin(want - d.ry), Math.cos(want - d.ry)) * 0.06; d.love = Math.max(0, d.love - 1 / 60);

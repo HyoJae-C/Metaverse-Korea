@@ -13,6 +13,7 @@
 //                 office, the shops and the post office (doors: arctic-rooms.js).
 // A made-up place, not a map: merged by colour (Batch), a few dozen draw calls.
 import * as THREE from 'three';
+import { createSantaFlight } from './arctic-santa.js';
 import { createAurora } from './aurora.js';
 import { buildHuskyPark } from './husky-park.js';
 import { trailDist } from './husky-trail.js';
@@ -21,7 +22,8 @@ import { canvasTex } from './three-kit.js';
 import { COUNTER_H } from './counter-face.js';
 import { buildTree } from './xmas-decor.js';
 import { planeGeometry } from '../game/gimpo-site.js';
-import { postHouse, giftHouse, xmasHouse, clinicHouse, officeHouse } from './arctic-houses.js';
+import { buildAvanto } from './arctic-bath.js';
+import { postHouse, giftHouse, xmasHouse, clinicHouse, officeHouse, saunaHouse } from './arctic-houses.js';
 import { buildAirport } from './arctic-airport.js';
 import { reindeerGeo, sleighGeo, snowmanGeo, walkingLegs } from './arctic-figures.js';
 import { snowGround, lanternPillar, lightString, snowfall } from './arctic-glow.js';
@@ -449,13 +451,16 @@ export function buildArctic(store, ROOM = ROOM_ARCTIC) {
   });
   // The log houses (core/arctic-houses.js), each with its sign over the door.
   const signOn = (to, S, name, sub, bg) => to.add(plane(textSign(name, sub, { bg, w: 1024, h: 200 }), S.w, S.w * 0.195, S.x, S.y, S.z, 0));
+  let saunaSmoke = null;
+  const shore = new Batch(), yard = new Batch(); // (the sauna's shore and the Husky Park: one mesh each)
   for (const [build, H, name, sub, bg] of [
     [postHouse, L.post, 'SANTA CLAUS MAIN POST OFFICE', '산타 중앙우체국 · 세계 어린이들의 편지가 모이는 곳', '#8a1c22'],
     [giftHouse, L.shops[0], 'SOUVENIRS', '기념품 · 엘프 모자 · 털모자 · 목도리', '#1f6b3a'],
     [xmasHouse, L.shops[1], 'CHRISTMAS HOUSE', '크리스마스 하우스 · 장식 · 선물', '#7a1f2a'],
+    [saunaHouse, L.sauna, 'SAUNA', '사우나 · 데우고 나서 얼음 구멍으로!', '#a5331f'],
     [clinicHouse, L.clinic, 'ELF HOSPITAL', '엘프 병원 · 엘크 조심', '#24784e'],
   ]) {
-    const made = build(b, H, lamps);
+    const made = build(H === L.sauna ? shore : b, H, lamps); if (made.smoke) saunaSmoke = made.smoke;
     signOn(scene, made.sign, name, sub, bg);
     pools.push([H.x, H.z + H.d / 2 + 1, H.w * 0.8, 0.85]);
     block(H.x, H.z, H.w + 0.4, H.d + 0.4);
@@ -497,9 +502,12 @@ export function buildArctic(store, ROOM = ROOM_ARCTIC) {
   const airport = buildAirport({ A: L.airport, b, hide: portHide, scene, roof: portRoof, bulbs: lamps.mini, block, seats, text: textSign, reindeer: reindeerGeo, Batch, stairs: L.exit });
   portHide.flush(portRoof);
   scene.add(portRoof);
-  const miniGeo = new THREE.SphereGeometry(0.075, 6, 4);
+  const miniGeo = lowSpec ? new THREE.IcosahedronGeometry(0.08, 0) : new THREE.SphereGeometry(0.075, 6, 4);
   // ---- the Husky Park and its trail round the village (core/husky-park.js) ----
-  const park = buildHuskyPark({ L, scene, b, block, sign: textSign, plane, bulbs: lamps, pools, light: lowSpec, ROOM });
+  const park = buildHuskyPark({ L, scene, b: yard, block, sign: textSign, plane, bulbs: lamps, pools, light: lowSpec, ROOM });
+  // ---- the ice hole in the lake's bay, by the sauna (core/arctic-bath.js) ----
+  const avanto = buildAvanto({ L, scene, b: shore, block, bulbs: lamps, pools, door: doorOf(L.sauna) });
+  shore.flushOne(scene); yard.flushOne(scene);
   // The lamps: a few instanced sets of glowing bulbs (no lights: cheap).
   for (const [k, mat, geo] of [['blue', blueLamp, lampGeo], ['warm', warmLamp, lampGeo], ['mini', warmLamp, miniGeo], ['red', new THREE.MeshBasicMaterial({ color: '#ff5a5a' }), miniGeo], ['green', new THREE.MeshBasicMaterial({ color: '#6aff9a' }), miniGeo]]) {
     const im = new THREE.InstancedMesh(geo, mat, lamps[k].length), m4 = new THREE.Matrix4();
@@ -549,7 +557,7 @@ export function buildArctic(store, ROOM = ROOM_ARCTIC) {
     [[L.airport.x, airport.z0], [4.6, 30], [4, 21], [0, 14], hub], [[4.6, 33], [-14, 29], [F.x + 4, F.z + 1.5]],
     [hub, [-5, 1], [-3.5, -9], door0], [[-3.5, -9], [Pl.x + 3.4, Pl.z + 6.5], [Pl.x, Pl.z + 5]], [[-5, 1], [-17, 1.5], [-26, 4.6]], [[-17, 1.5], [-20, 14], [F.x + 4.5, F.z]],
     [hub, [5, 1], [6, -10], door0], [[6, -10], [S0.x, S0.z + 5]], [[6, -10], [20, -16], [S1.x, S1.z + 5], [L.clinic.x, L.clinic.z + 5]], [[5, 1], [16, -1], [Wp.x, Wp.z + 2.2]],
-    [[0, 14], [8, 18.5], [17, 20.5]], [[16, -1], [37, 0.5], [L.gate.x, L.gate.z], [L.start.x - 9, L.start.z]], [[L.husky.x, L.gate.z], [L.husky.x, L.husky.z]], [[-17, 1.5], [-16.5, -10], [S.x + 3, S.z + 2], [S.x, S.z + 1.8]], [[5, 1], [15, 5], [iglooDoor.x, iglooDoor.z]],
+    [[0, 14], [8, 18.5], [17, 20.5]], [[16, -1], [37, 0.5], [L.gate.x, L.gate.z], [L.start.x - 9, L.start.z]], [[L.husky.x, L.gate.z], [L.husky.x, L.husky.z]], [[L.sauna.x + 3, L.sauna.z + 7.5], [-38, -10.5], [-33, 7], [-26, 4.6]], [[-17, 1.5], [-16.5, -10], [S.x + 3, S.z + 2], [S.x, S.z + 1.8]], [[5, 1], [15, 5], [iglooDoor.x, iglooDoor.z]],
   ] }));
   const snowing = snowfall(w, d);
   scene.add(snowing.points);
@@ -568,6 +576,8 @@ export function buildArctic(store, ROOM = ROOM_ARCTIC) {
   }
   const aurora = createAurora(scene, { light: lowSpec, hemi, ice: [L.lake, L.pond] });
 
+  const santa = createSantaFlight(scene, { light: lowSpec }); // (across the sky as they fade)
+
   // ---- motion: the fire, the aurora, the walking reindeer ----
   let t = 0;
   const animate = (dt) => {
@@ -575,7 +585,7 @@ export function buildArctic(store, ROOM = ROOM_ARCTIC) {
     snowing.tick(dt);
     flames.forEach((f, i) => { const k = 0.85 + Math.sin(t * 11 + i * 2) * 0.12 + Math.sin(t * 27 + i) * 0.06; f.scale.y = k * (i ? 1 : 0.8); });
     fireLight.intensity = 16 + Math.sin(t * 9) * 2.5 + Math.sin(t * 23) * 1.2;
-    airport.turn(t);
+    airport.turn(t); avanto.tick(dt);
     // The sleigh goes round its track, slowly.
     const T = L.track, a = (Date.now() / 1000 * SLEIGH_SPEED) % (Math.PI * 2); // (by the clock: everyone sees it at the same spot, with whoever rides it)
     deer.position.set(T.x + Math.cos(a) * T.rx, Math.abs(Math.sin(t * 5)) * 0.03, T.z + Math.sin(a) * T.rz);
@@ -593,12 +603,12 @@ export function buildArctic(store, ROOM = ROOM_ARCTIC) {
     camBlocked: (x, z) => !park.racing && (Math.abs(x) > w / 2 - 2 && !park.inWay(x, z) || z > d / 2 - 3 || z < -36 || Math.hypot(x - I.x, z - I.z) < I.r + 0.4
       || (Math.abs(x - L.plane.x) < PLANE.len / 2 + 0.6 && Math.abs(z - L.plane.z) < 2)
       || airport.walls(x, z)
-      || [L.post, C, ...L.shops, L.clinic, ...[-1, 1].map((s) => ({ x: C.x + s * 8.2, z: C.z - 0.9, w: 4.4, d: 6 }))].some((H) => Math.abs(x - H.x) < H.w / 2 + 0.8 && Math.abs(z - H.z) < H.d / 2 + 0.8)),
+      || [L.post, C, ...L.shops, L.clinic, L.sauna, ...[-1, 1].map((s) => ({ x: C.x + s * 8.2, z: C.z - 0.9, w: 4.4, d: 6 }))].some((H) => Math.abs(x - H.x) < H.w / 2 + 0.8 && Math.abs(z - H.z) < H.d / 2 + 0.8)),
     arctic: {
       holes: L.holes, lake: L.lake, fire: L.fire, iglooDoor, stallSpot, grandpa, wrapSpot, wrapElf,
-      officeDoor: doorOf(C), giftDoor: doorOf(L.shops[0]), postDoor: doorOf(L.post), clinicDoor: doorOf(L.clinic), // (in front of each: where you come back out)
+      officeDoor: doorOf(C), giftDoor: doorOf(L.shops[0]), postDoor: doorOf(L.post), clinicDoor: doorOf(L.clinic), saunaDoor: doorOf(L.sauna), avanto: { ...avanto, smoke: saunaSmoke }, // (in front of each: where you come back out)
       airport: { ...airport, roof: portRoof },
-      aurora, husky: park, deer, track: L.track, circleZ: L.circleZ, post: L.post, square: L.square, shops: L.shops,
+      aurora, santa, husky: park, deer, track: L.track, circleZ: L.circleZ, post: L.post, square: L.square, shops: L.shops,
     },
   };
 }

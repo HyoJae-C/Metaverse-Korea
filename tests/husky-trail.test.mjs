@@ -52,3 +52,8 @@ test('friends who get on in time start together, each in a lane', () => {
   const ids = ['a', 'b', 'c', 'd'];
   assert.equal(new Set(ids.map((i) => laneOf(i, ids))).size, 4);
 });
+
+test('every player gets a whole team of dogs, whatever their id hashes to', async () => {
+  const src = await (await import('node:fs/promises')).readFile(new URL('../src/game/arctic-husky.js', import.meta.url), 'utf8');
+  assert.ok(!/coat: \(h >> /.test(src), 'a signed shift gives a coat below zero, and the race stops (12-24)');
+});

@@ -275,6 +275,33 @@ export function clinicHouse(b, H, bulbs) {
   return { sign: { w: 3.2, x: H.x, y: 3.0, z: H.z + z1 + 1.28 }, rects: [[H.x - 1.15, H.z + z1 + 1, 0.4, 0.4], [H.x + 1.15, H.z + z1 + 1, 0.4, 0.4], [H.x + sx, H.z + sz, 0.9, 2], [H.x + 3.6, H.z + z1 + 0.6, 0.9, 0.9]] };
 }
 
+// The lakeside sauna (game/arctic-bath.js): dark red logs, a deep porch over the
+// split birch and the bench, one small window, a chimney that smokes.
+export function saunaHouse(b, H, bulbs) {
+  const f = frame(b, H.x, H.z), { w, d } = H, h = 3.0, z1 = d / 2, ALDER = '#d9a266';
+  cabinBody(f, w, d, h, ['#a5432f', '#8f3526']);
+  gableWall(f, { span: w, len: d, h, color: '#8c3526' });
+  gableRoof(f, { z: 0.8, span: w, len: d + 2.6, h, snow: 0.5 });
+  f.add(new THREE.CylinderGeometry(0.62, 0.62, 0.08, 24), WOOD.trim, 0, h + 1.35, z1 + 0.05, { rx: Math.PI / 2 }); // a round window in the gable
+  f.add(new THREE.CylinderGeometry(0.5, 0.5, 0.06, 24), WOOD.glow, 0, h + 1.35, z1 + 0.09, { rx: Math.PI / 2, basic: true });
+  f.box(1.0, 0.06, 0.05, 0, h + 1.35, z1 + 0.14, WOOD.dark); f.box(0.06, 1.0, 0.05, 0, h + 1.35, z1 + 0.14, WOOD.dark);
+  door(f, 0, z1 + 0.14, '#f1ece2', true);
+  pane(f, 2.7, 1.75, z1 + 0.14, 1.3, 1.0, { cols: 2 });
+  f.box(w + 0.4, 0.08, 1.9, 0, 0.04, z1 + 0.95, WOOD.trim); // the porch's deck and posts
+  for (const s of [-1, 1]) { f.add(new THREE.CylinderGeometry(0.15, 0.17, h - 0.1, 9), WOOD.log, s * (w / 2 - 0.1), h / 2, z1 + 1.75); f.box(0.12, 0.9, 0.12, s * (w / 2 - 0.42), h - 0.4, z1 + 1.75, WOOD.trim, { rz: -s * 0.75 }); }
+  f.add(new THREE.CylinderGeometry(0.16, 0.16, w + 0.5, 9), WOOD.log, 0, h, z1 + 1.75, { rz: Math.PI / 2 });
+  // Split birch stacked against the wall, with its white bark.
+  for (let r = 0; r < 6; r++) for (let i = 0; i < 9 - (r % 2); i++) f.add(new THREE.CylinderGeometry(0.135, 0.135, 0.62, 7), ['#e6cfa4', '#d3ae78', '#f3ead6'][(i * 2 + r) % 3], -3.85 + i * 0.275 + (r % 2) * 0.137, 0.36 + r * 0.24, z1 + 0.55, { rx: Math.PI / 2 });
+  f.box(2.75, 0.14, 0.6, -2.72, 0.15, z1 + 0.55, WOOD.dark);
+  // The cooling bench under the window: two buckets, a towel.
+  f.box(2.3, 0.09, 0.5, 2.8, 0.48, z1 + 0.7, ALDER); for (const s of [-1, 1]) f.box(0.1, 0.46, 0.42, 2.8 + s, 0.23, z1 + 0.7, WOOD.dark);
+  for (const [x, c] of [[2.0, '#c98e52'], [2.5, ALDER]]) { f.add(new THREE.CylinderGeometry(0.19, 0.15, 0.3, 14), c, x, 0.68, z1 + 0.7); f.add(new THREE.TorusGeometry(0.185, 0.02, 5, 16).rotateX(Math.PI / 2), '#3a4048', x, 0.76, z1 + 0.7); }
+  f.box(0.5, 0.14, 0.36, 3.5, 0.6, z1 + 0.7, '#e0482f'); f.box(0.5, 0.05, 0.36, 3.5, 0.69, z1 + 0.7, '#ffffff');
+  chimney(f, 2.6, -1.4, 4.0, 6.4);
+  bulbs.mini.push(...rake(f, 0, z1 + 2.1, w, h, 0.6, PITCH, 0.5));
+  return { sign: { w: 3.4, x: H.x, y: 2.95, z: H.z + z1 + 1.95 }, rects: [[H.x - 2.72, H.z + z1 + 0.55, 2.8, 0.7], [H.x + 2.8, H.z + z1 + 0.7, 2.4, 0.6], ...[-1, 1].map((s) => [H.x + s * (w / 2 - 0.1), H.z + z1 + 1.75, 0.4, 0.4])], smoke: [H.x + 2.6, 6.6, H.z - 1.4] };
+}
+
 // Santa's office. `rb` holds what hides while you are inside (the roof, the
 // tower, the porch and the front); `b` the two side wings, which stay.
 // The cabin's own three log walls and its room are arctic-site.js's.
