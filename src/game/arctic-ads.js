@@ -3,7 +3,7 @@
 // "ad": "finland" in region.json (core/wall-screen.js) show the village's own
 // pictures, one after another, with snow and a plane crossing. Each picture is
 // downloaded only when a screen near you is about to show it.
-import { TICKET } from '../core/arctic.js';
+import { ARCTIC_END, TICKET } from '../core/arctic.js';
 
 const FONT = '"Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif';
 const N = (en, ko, ja, zh) => ({ en, ko, ja, zh });
@@ -15,6 +15,8 @@ export const AD_TEXT = {
   ],
   where: N('Santa Claus Village · Rovaniemi', '산타클로스 마을 · 로바니에미', 'サンタクロース村・ロヴァニエミ', '圣诞老人村・罗瓦涅米'),
   from: N('MODU AIR · Gimpo Airport International', '모두에어 · 김포공항 국제선', 'MODU AIR・金浦空港 国際線', 'MODU AIR・金浦机场国际线'),
+  route: N('Seoul Gimpo → Rovaniemi, Finland', '서울 김포 → 핀란드 로바니에미', 'ソウル金浦 → フィンランド・ロヴァニエミ', '首尔金浦 → 芬兰罗瓦涅米'),
+  way: N('Subway to Gimpo Airport, then the international terminal', '지하철 김포공항역에서 내려 국제선으로', '地下鉄で金浦空港駅へ、国際線ターミナルから', '乘地铁到金浦机场站，前往国际航站楼'),
   fare: N('Return ₩{p} · until Dec 31', '왕복 ₩{p} · 12월 31일까지', '往復 ₩{p}・12月31日まで', '往返 ₩{p}・至12月31日'),
 };
 const PICTURES = ['village', 'aurora', 'sleigh'];
@@ -28,7 +30,8 @@ export function slideAt(t, n = PICTURES.length) {
 // The big line's language and the small line's: yours, with English under it (Korean under English).
 export const adLangs = (lang) => (['ko', 'ja', 'zh'].includes(lang) ? [lang, 'en'] : ['en', 'ko']);
 
-export function createFinlandAd({ base = '/', lang = () => 'en' }) {
+// route: the flight and how to get to it along the bottom, larger (Seongsu Square).
+export function createFinlandAd({ base = '/', lang = () => 'en', route = false }) {
   const pics = PICTURES.map(() => null);
   const pic = (i) => {
     if (!pics[i]) { pics[i] = new Image(); pics[i].src = `${base}assets/rovaniemi/${PICTURES[i]}.webp`; }
@@ -50,7 +53,7 @@ export function createFinlandAd({ base = '/', lang = () => 'en' }) {
   };
   return function draw(g, t, H = g.canvas.height) {
     const W = g.canvas.width, tall = H > W * 0.9, u = Math.min(W * (tall ? 1 : 0.6), H) / 100;
-    const s = slideAt(t), [big, small] = adLangs(lang()), bar = H * (tall ? 0.17 : 0.2);
+    const s = slideAt(t), [big, small] = adLangs(lang()), bar = H * (tall ? 0.17 : route ? 0.3 : 0.2);
     g.fillStyle = '#10244a'; g.fillRect(0, 0, W, H);
     picture(g, W, H, s.i, t, 1);
     if (s.k) picture(g, W, H, s.next, t, s.k); else if (t % SLIDE > SLIDE / 2) pic(s.next); // (ready for the change)
@@ -64,7 +67,7 @@ export function createFinlandAd({ base = '/', lang = () => 'en' }) {
       g.beginPath(); g.arc(x, y, u * (0.3 + (i % 3) * 0.22), 0, 7); g.fill();
     }
     // The plane, left to right, a white trail behind it.
-    const px = ((t * 0.09) % 1.3 - 0.15) * W, py = H * (tall ? 0.42 : 0.5) - px * 0.12;
+    const px = ((t * 0.09) % 1.3 - 0.15) * W, py = H * (tall ? 0.42 : route ? 0.6 : 0.5) - px * 0.12;
     const trail = g.createLinearGradient(px - W * 0.3, 0, px, 0);
     trail.addColorStop(0, 'rgba(255,255,255,0)'); trail.addColorStop(1, 'rgba(255,255,255,.8)');
     g.strokeStyle = trail; g.lineWidth = u * 0.9; g.beginPath(); g.moveTo(px - W * 0.3, py + W * 0.036); g.lineTo(px, py); g.stroke();
@@ -79,8 +82,9 @@ export function createFinlandAd({ base = '/', lang = () => 'en' }) {
     g.fillStyle = '#ffd84a'; g.fillRect(0, H - bar, W, u);
     g.textAlign = 'center';
     const mid = W / 2;
-    line(g, '✈ ' + AD_TEXT.from[big], mid, H - bar * 0.66, u * 7, W * 0.94, '#fff', 800);
-    line(g, AD_TEXT.fare[big].replace('{p}', TICKET.toLocaleString('en-US')), mid, H - bar * 0.26, u * 6.4, W * 0.94, '#ffd84a', 800);
+    const fare = AD_TEXT.fare[big].replace('{p}', TICKET.toLocaleString('en-US'));
+    line(g, '✈ ' + (route ? AD_TEXT.route : AD_TEXT.from)[big], mid, H - bar * 0.66, u * (route ? 12 : 7), W * 0.94, '#fff', route ? 900 : 800);
+    line(g, route && t % (SLIDE * 2) < SLIDE ? AD_TEXT.way[big] : fare, mid, H - bar * 0.24, u * (route ? 7.6 : 6.4), W * 0.94, '#ffd84a', 800); // (in turn: how to get there, what it costs)
   };
 }
 
@@ -94,10 +98,18 @@ function plane(g, u) {
   for (let i = 0; i < 7; i++) g.fillRect((-5 + i * 1.6) * u, -0.9 * u, 0.8 * u, 0.8 * u);
 }
 
-// screens: the marked wall screens; billboard: Seongsu Square's own (core/billboard.js), where
-// it is the ad after the title card (above the contact strip along its bottom).
-export function finlandAds(screens, billboard, opts) {
+// screens: the marked wall screens; billboard: Seongsu Square's own (core/billboard.js),
+// which shows nothing but this flight until `until` (Yozi 2026-12-24: people did not know
+// Finland is there), above the contact strip along its bottom; then its own slides again.
+export function finlandAds(screens, billboard, { until = ARCTIC_END, ...opts }) {
   const draw = createFinlandAd(opts);
-  billboard?.slides.splice(1, 0, { seconds: SLIDE * PICTURES.length, anim: (g, t) => draw(g, t, g.canvas.height - billboard.strip) });
+  if (billboard) {
+    const own = billboard.slides, big = createFinlandAd({ ...opts, route: true });
+    const show = (slides) => { billboard.slides = slides; billboard.i = 0; billboard.t = 0; };
+    show([{ anim(g, t) {
+      big(g, t, g.canvas.height - billboard.strip);
+      if (Date.now() >= until) show(own);
+    } }]);
+  }
   for (const ws of screens) ws.draw = draw;
 }
