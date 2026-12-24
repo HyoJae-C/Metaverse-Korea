@@ -678,12 +678,23 @@ body.on-ride .nametag, body.on-ride .bubble { display: none !important; }
   background: var(--panel); box-shadow: var(--shadow); touch-action: none; position: relative; z-index: 2;
 }
 .emote-wheel.open .emote-main { background: var(--mint); }
-.emote-petals button {
+.emote-petals > button {
   position: absolute; left: 5px; top: 5px; width: 50px; height: 50px; border-radius: 50%;
   background: var(--panel); font-size: 25px; box-shadow: var(--shadow);
   transform: translate(var(--dx), var(--dy)); animation: petal-in 0.16s ease-out;
 }
-.emote-petals button.hot { transform: translate(var(--dx), var(--dy)) scale(1.25); background: #fff; }
+.emote-petals > button.hot { transform: translate(var(--dx), var(--dy)) scale(1.25); background: #fff; }
+/* Quick chat lines (💬 on the wheel): two columns above the button. */
+.quick-chat {
+  position: absolute; right: 0; bottom: 70px; display: grid; grid-template-columns: repeat(2, max-content); gap: 6px;
+  justify-content: end; animation: petal-in 0.16s ease-out;
+}
+.quick-chat button {
+  min-height: 40px; padding: 6px 12px; border-radius: 999px; background: var(--panel); box-shadow: var(--shadow);
+  font-size: 14px; font-weight: 700; color: var(--ink); text-align: left; white-space: nowrap;
+}
+.quick-chat button:active { transform: scale(0.95); }
+.quick-chat .quick-back { grid-column: 2; justify-self: end; width: 40px; padding: 0; font-size: 18px; text-align: center; }
 @keyframes petal-in { from { transform: translate(0, 0) scale(0.4); opacity: 0; } }
 
 /* Settings sheet */
