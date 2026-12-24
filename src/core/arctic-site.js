@@ -21,7 +21,7 @@ import { Batch } from './cathedral-hall.js';
 import { canvasTex } from './three-kit.js';
 import { COUNTER_H } from './counter-face.js';
 import { buildTree } from './xmas-decor.js';
-import { planeGeometry } from '../game/gimpo-site.js';
+import { buildPlane } from './arctic-plane.js';
 import { buildAvanto } from './arctic-bath.js';
 import { postHouse, giftHouse, xmasHouse, clinicHouse, officeHouse, saunaHouse } from './arctic-houses.js';
 import { buildAirport } from './arctic-airport.js';
@@ -312,16 +312,13 @@ export function buildArctic(store, ROOM = ROOM_ARCTIC) {
   { const z = L.start.z, a = z - 4.4 + d / 2, c = d / 2 - z - 4.4; block(w / 2 + 0.5, -d / 2 + a / 2, 1, a); block(w / 2 + 0.5, d / 2 - c / 2, 1, c); } // (open where the way to the husky trail goes)
 
   // ---- the plane you came on, its stairs ----
-  const pg = planeGeometry(PLANE);
-  const ry = -Math.PI / 2; // nose to -x
-  const pm = [[pg.white, '#f7f8fa'], [pg.color, '#2f8fe0'], [pg.dark, '#273038']];
-  for (const [g, c] of pm) b.add(g.clone(), c, L.plane.x, 0, L.plane.z, { ry });
+  buildPlane(b, L.plane, L.exit.x - L.plane.x, (x, y, z) => { for (const q of [-1, 1]) { const m = plane(textSign('MODU AIR', null, { bg: '#f7f8fa', fg: '#1f6fd0', w: 512, h: 80 }), 3.2, 0.5, x, y, L.plane.z + q * z, q > 0 ? 0 : Math.PI); m.rotation.order = 'YXZ'; m.rotation.x = -0.62; scene.add(m); } });
   b.box(1.0, 0.1, 3.4, L.exit.x, 1.0, L.plane.z - 1.9, '#e2e6ea', { rx: -0.55 }); // the stairs up to the door
   for (let i = 0; i < 9; i++) b.box(1.0, 0.05, 0.1, L.exit.x, 0.22 + i * 0.205, L.plane.z - 3.26 + i * 0.335, '#6b7685');
-  b.box(0.95, 1.5, 0.12, L.exit.x, 2.35, L.plane.z - 1.0, '#ffe9b8'); b.box(1.1, 1.62, 0.06, L.exit.x, 2.35, L.plane.z - 0.96, '#9aa3ad'); // the open door, the cabin's light
   for (const s of [-1, 1]) b.box(0.05, 1.0, 3.4, L.exit.x + s * 0.5, 1.6, L.plane.z - 1.9, '#9aa3ad', { rx: -0.55 });
   block(L.plane.x, L.plane.z, PLANE.len, 2.4);
   block(L.plane.x - 1, L.plane.z, 4, PLANE.span * 0.8);
+  for (const s of [-1, 1]) block(L.plane.x + 1.8, L.plane.z + s * 6.6, 2.8, 4.6); // the swept outer wings
 
   // ---- fishing holes: a dark round hole, a snow rim, an ice-block stool, a little rod stand ----
   for (const hz of L.holes) {

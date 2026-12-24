@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { frame, logWall as logs, gableWall, gableRoof, porch, pane, rake, WOOD } from './arctic-houses.js';
 
 // A: { x, z, w, d, h }, its front to -z. b: the village's Batch; hide: a Batch
-// for what is hidden while you are inside (roof and front). bulbs: string
+// for what is hidden when the camera looks in from above (the roof). bulbs: string
 // lights to add to. text(name, sub, opt) → a sign's material. Returns where things are.
 export function buildAirport({ A, b, hide, scene, roof, bulbs, block, seats, text, reindeer, Batch, stairs }) {
   const logWall = (f, a, c, e, g, h, o) => logs(f, a, c, e, g, h, { y0: 0.17, ...o }); // (down to the snow: you walk in on the flat)
@@ -23,14 +23,22 @@ export function buildAirport({ A, b, hide, scene, roof, bulbs, block, seats, tex
   logWall(f, -w / 2, -d / 2, -w / 2, gateZ - Z - 1.2, h, { ends: 0 });
   logWall(f, -w / 2, gateZ - Z + 1.2, -w / 2, d / 2, h, { ends: 0 });
   f.box(0.36, h - 2.4, 2.5, -w / 2, 2.4 + (h - 2.4) / 2, gateZ - Z, WOOD.log2);
-  // The front and the roof, hidden while you are inside.
+  // The front stays, inside and out, so that you are in a room (Yozi 12-24: "건물
+  // 안에서 벽 다 보이는 거"); the roof goes only when the camera is over it.
+  const front = frame(b, X, Z, Math.PI);
   const half = (w - door) / 2;
   for (const s of [-1, 1]) {
-    logWall(g, s * (door / 2), d / 2, s * w / 2, d / 2, h, { ends: 0.1 });
-    pane(g, s * 4, 1.8, d / 2 + 0.16, 2.2, 1.3, { cols: 4 });
+    logWall(front, s * (door / 2), d / 2, s * w / 2, d / 2, h, { ends: 0.1 });
+    pane(front, s * 4, 1.8, d / 2 + 0.16, 2.2, 1.3, { cols: 4 }); pane(f, s * 4, 1.8, -d / 2 + 0.16, 2.2, 1.3, { cols: 4 });
   }
-  g.box(door, h - 2.5, 0.36, 0, 2.5 + (h - 2.5) / 2, d / 2, WOOD.log2);
-  porch(g, 0, d / 2, { w: 4.4 });
+  front.box(door, h - 2.5, 0.36, 0, 2.5 + (h - 2.5) / 2, d / 2, WOOD.log2);
+  porch(g, 0, d / 2, { w: 4.4, back: 0.15 }); // (its roof ends at the wall: it used to come through into the room)
+  for (const s of [-1, 1]) front.box(half, 0.34, 0.26, s * (door / 2 + half / 2), 0.17, d / 2, WOOD.dark); // sills, no snow showing under the logs
+  f.box(w, 0.34, 0.26, 0, 0.17, d / 2, WOOD.dark); f.box(0.26, 0.34, d, w / 2, 0.17, 0, WOOD.dark);
+  for (const [a, c] of [[-d / 2, gateZ - Z - 1.2], [gateZ - Z + 1.2, d / 2]]) f.box(0.26, 0.34, c - a, -w / 2, 0.17, (a + c) / 2, WOOD.dark);
+  // Overhead: boards on beams, with three warm lamps.
+  g.box(w - 0.3, 0.08, d - 0.3, 0, h + 0.02, 0, '#a9784a'); for (let i = -2; i <= 2; i++) g.box(0.24, 0.26, d - 0.3, i * 2.6, h - 0.14, 0, WOOD.log2);
+  for (const dx of [-4, 0, 4]) { g.box(0.03, 0.5, 0.03, dx, h - 0.4, 0.6, WOOD.dark); g.add(new THREE.ConeGeometry(0.34, 0.26, 14, 1), '#a3242c', dx, h - 0.66, 0.6); g.add(new THREE.SphereGeometry(0.14, 10, 8), '#ffe2a0', dx, h - 0.82, 0.6, { basic: true }); }
   gableWall(g, { x: -w / 2, span: d, len: 0.3, h, color: WOOD.core, turn: true }); gableWall(g, { x: w / 2, span: d, len: 0.3, h, color: WOOD.core, turn: true });
   gableRoof(g, { span: d, len: w + 1, h, turn: true });
   bulbs.push(...rake(g, 0, d / 2 + 2.3, 4.4, 2.75, 0.45, 0.68));
@@ -94,9 +102,12 @@ export function buildAirport({ A, b, hide, scene, roof, bulbs, block, seats, tex
   reindeer(b, x1 - 1.8, z0 + 1.7, -2.6);
   block(x1 - 1.8, z0 + 1.7, 1.4, 1.6);
 
+  const inside = (p) => p.x > x0 && p.x < x1 && p.z > z0 && p.z < z1;
+  let within = false; // are you in here? (the camera stays in with you, and out without)
   return {
+    inside, height: h, setInside: (v) => { within = v; },
     x0, x1, z0, z1, doors, stairs, gate: { x: x0 + 0.9, z: gateZ }, desk: { x: D.x, z: D.z + 1.3 }, officer: { x: D.x, z: D.z - 0.85, y: 0.3, ry: 0 },
-    walls: (x, z) => x > x0 - 0.4 && x < x1 + 0.4 && z > z0 - 0.4 && z < z1 + 0.4 && !(x > x0 + 0.3 && x < x1 - 0.3 && z < z1 - 0.35),
+    walls: (x, z) => x > x0 - 0.4 && x < x1 + 0.4 && z > z0 - 0.4 && z < z1 + 0.4 && !(within && x > x0 + 0.45 && x < x1 - 0.45 && z > z0 + 0.45 && z < z1 - 0.45) || within && z <= z0 - 0.4,
     // The barriers slide: open or shut.
     tickDoors(dt, open) {
       for (const q of doors) {

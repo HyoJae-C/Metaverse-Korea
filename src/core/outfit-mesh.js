@@ -210,7 +210,7 @@ function hips(out, o) {
 }
 function torso(out, o) {
   const rings = [];
-  const add = (y, rx, rz, role, z = 0.01) => rings.push({ c: [0, y, z], u: [1, 0, 0], v: [0, 0, 1], ru: rx, rv: rz, role, w: chain(TORSO, y) });
+  const add = (y, rx, rz, role, z = 0.01) => rings.push({ c: [0, y, z], u: [1, 0, 0], v: [0, 0, 1], ru: rx, rv: rz, role: o.wrap && y > o.wrap ? 'skin' : role, w: chain(TORSO, y) }); // (wrap: a towel, bare above it)
   const bulk = o.bulk || 0;
   // The top: a little wider at the hem so it reads as a shirt over trousers.
   const hemY = o.hem;

@@ -174,6 +174,7 @@ const WINDBREAKER = { outfit: { hem: 0.56, sleeve: 0.84, cuff: 'accent', collar:
 // barefoot, with a swim cap (cap: its colour; hood: the cap hides the hair).
 // Only worn inside the pool hall, like trying clothes on.
 const SWIM_ONE = { outfit: { hem: 0.6, sleeve: 0, shorts: 0.5, barefoot: true } };
+const TOWEL = { outfit: { hem: 0.6, coat: 0.32, stripes: { step: 0.3, width: 0.05, role: 'accent' }, wrap: 1.02, sleeve: 0, shorts: 0.5, barefoot: true, bulk: 0.012 } }; // Rovaniemi's sauna (Yozi 12-24: no pool suit there)
 const SWIM_GUARD = { outfit: { hem: 0.6, sleeve: 0.42, cuff: 'accent', shorts: 0.36, barefoot: true } };
 
 // Hanbok (rented at the hanbok shop, data/hanbok.js). A short jeogori over a
@@ -323,6 +324,11 @@ export default {
       'swim-navy': { top: 0x24407a, bottom: 0x24407a },
       'swim-coral': { top: 0xff7a6b, bottom: 0xff7a6b },
     }, { hood: true, cap: true }),
+    ...variants('rogue', '🧖', TOWEL, {
+      'swim-towel': { top: 0xd6262f, accent: 0xffffff, bottom: 0xd6262f },
+      'swim-towel-blue': { top: 0x1f5fc4, accent: 0xffffff, bottom: 0x1f5fc4 },
+      'swim-towel-white': { top: 0xffffff, accent: 0x1f5fc4, bottom: 0xffffff },
+    }),
     ...variants('rogue', '🩳', SWIM_GUARD, {
       'swim-mint': { top: 0x7cd3c7, accent: 0x1f4e8c, bottom: 0x1f4e8c },
       'swim-yellow': { top: 0xffd93d, accent: 0x1d1b22, bottom: 0x1d1b22 },
