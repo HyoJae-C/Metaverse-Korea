@@ -52,7 +52,7 @@ export const PAY_MULT = { wrap: 1.25 };
 // core/match3.js): pay goes from lo times the base (no points) to hi times (a
 // full score), the day's first shifts too. Elsewhere 0.6 + 0.4 x the score.
 // The server has the same: job_kinds pay_lo / pay_hi, supabase/214_serving_match3.sql.
-export const SCORED = { serving: { lo: 0.2, hi: 1.4 }, wrap: { lo: 0.2, hi: 1.4 }, mart: { lo: 0.2, hi: 1.4 } }; // (wrap: the same match-3, supabase/215_wrap_match3.sql; mart: the shelves, core/stock.js, 217_mart_stock.sql)
+export const SCORED = { serving: { lo: 0.2, hi: 1.4 }, wrap: { lo: 0.2, hi: 1.4 }, mart: { lo: 0.2, hi: 1.4 } }; // (wrap: the same match-3, supabase/215_wrap_match3.sql; mart: the crate, core/merge.js, 221_mart_merge.sql)
 const DAY = 864e5;
 
 export const levelOf = (xp, levels = LEVELS) => {
