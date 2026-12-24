@@ -14,7 +14,7 @@ test('the ticket: a round trip for ₩150,000, paid once', () => {
 });
 
 test('open until the end of 31 December, Korea time', () => {
-  assert.equal(new Date(ARCTIC_END).toISOString(), '2026-12-31T15:00:00.000Z');
+  assert.equal(new Date(ARCTIC_END).toISOString(), '2026-12-31T11:00:00.000Z');
   assert.ok(arcticOpen(ARCTIC_END - 1));
   assert.ok(!arcticOpen(ARCTIC_END));
 });

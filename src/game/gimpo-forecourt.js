@@ -18,7 +18,7 @@ import { createCharacter } from '../core/character.js';
 
 const FONT = '"Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif';
 const BLUE = '#1457b8', NAVY = '#12305a', WHITE = '#ffffff', YELLOW = '#ffc72c';
-export const XMAS_END = Date.parse('2027-01-01T00:00:00+09:00'); // the Rovaniemi flights stop (data stores.json modu-air-north)
+export const XMAS_END = Date.parse('2026-12-31T20:00:00+09:00'); // the Rovaniemi flights stop (data stores.json modu-air-north)
 
 // The blue line to the international terminal, exit by exit, and the walk it ends in.
 export const WALK_V = 76, DOOR = [159.5, 108];
