@@ -89,9 +89,9 @@
 .m3-full .m3-board { width: min(100%, calc(100dvh - 285px)); margin: 14px auto auto; border-radius: 26px; }
 /* Held upright, the board grows downwards into the room a tall phone has
    left (Yozi 2026-12-24: "밑에가 조금 더 길게"): the rows spread out, up to
-   1.3 times as tall as it is wide; the plates stay round. */
+   1.15 times as tall as it is wide (1.3 looked gappy); the plates stay round. */
 @media (orientation: portrait) {
-  .m3-full .m3-board { aspect-ratio: auto; flex: 1 1 auto; min-height: 0; max-height: min(130vw - 30px, 780px); grid-auto-rows: 1fr; }
+  .m3-full .m3-board { aspect-ratio: auto; flex: 1 1 auto; min-height: 0; max-height: min(114vw - 26px, 690px); grid-auto-rows: 1fr; }
 }
 /* A tall phone has room left under the board: the menu waits there, so the
    empty part is never on top. */
