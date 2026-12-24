@@ -504,13 +504,13 @@ export function buildArctic(store, ROOM = ROOM_ARCTIC) {
   block(L.tree.x, L.tree.z, 3, 3);
   // The signpost: arrows to far places (great-circle km from the village).
   const SP = L.signpost;
-  b.box(0.2, 4.2, 0.2, SP.x, 2.1, SP.z, '#6a4a30');
+  b.box(0.2, 5.0, 0.2, SP.x, 2.5, SP.z, '#6a4a30');
   block(SP.x, SP.z, 0.6, 0.6);
-  [[{ en: 'SOUL · SEOUL', ko: 'SOUL 서울', ja: 'SOUL ソウル', zh: 'SOUL 首尔' }, '6 684 km', -0.5], [{ en: 'POHJOISNAPA', ko: '북극점', ja: '北極点', zh: '北极点' }, '2 608 km', 0.4], [{ en: 'HELSINKI', ko: '헬싱키', ja: 'ヘルシンキ', zh: '赫尔辛基' }, '710 km', 1.3], [{ en: 'TOKIO', ko: 'TOKIO 도쿄', ja: 'TOKIO 東京', zh: 'TOKIO 东京' }, '7 354 km', -1.1], [{ en: 'NEW YORK', ko: '뉴욕', ja: 'ニューヨーク', zh: '纽约' }, '6 322 km', 2.2]].forEach(([n, km, ry], i) => {
-    const g = new THREE.Group(), name = localName(n, getLanguage()) || n.en; g.position.set(SP.x, 3.75 - i * 0.52, SP.z); g.rotation.y = ry; scene.add(g);
-    for (const k of [1, -1]) g.add(plane(arrowSign(name, km, ['#b3202c', '#1c4f94', '#1c7040', '#c26a10', '#7a2358'][i], k < 0), 1.9, 0.5, 0.85, 0, k * 0.12, k > 0 ? 0 : Math.PI)); // read from both sides
+  [[{ en: 'SOUL · SEOUL', ko: 'SOUL 서울', ja: 'SOUL ソウル', zh: 'SOUL 首尔' }, '6 684 km', -0.5], [{ en: 'POHJOISNAPA', ko: '북극점', ja: '北極点', zh: '北极点' }, '2 608 km', 0.4], [{ en: 'HELSINKI', ko: '헬싱키', ja: 'ヘルシンキ', zh: '赫尔辛基' }, '710 km', 1.3], [{ en: 'TOKIO', ko: 'TOKIO 도쿄', ja: 'TOKIO 東京', zh: 'TOKIO 东京' }, '7 354 km', -1.1], [{ en: 'NEW YORK', ko: '뉴욕', ja: 'ニューヨーク', zh: '纽约' }, '6 322 km', 2.2], [{ en: 'SHANGHAI', ko: '상하이', ja: '上海', zh: '上海' }, '7 089 km', -0.8], [{ en: 'DELHI', ko: '델리', ja: 'デリー', zh: '德里' }, '5 436 km', -1.6], [{ en: 'BERLIINI · BERLIN', ko: 'BERLIINI 베를린', ja: 'BERLIINI ベルリン', zh: 'BERLIINI 柏林' }, '1 702 km', 0.0]].forEach(([n, km, ry], i) => {
+    const g = new THREE.Group(), name = localName(n, getLanguage()) || n.en; g.position.set(SP.x, 4.6 - i * 0.4, SP.z); g.rotation.y = ry; scene.add(g);
+    for (const k of [1, -1]) g.add(plane(arrowSign(name, km, ['#b3202c', '#1c4f94', '#1c7040', '#c26a10', '#7a2358', '#1d6f7a', '#8a5a14', '#3d3a8a'][i], k < 0), 1.9, 0.5, 0.85, 0, k * 0.12, k > 0 ? 0 : Math.PI)); // read from both sides
   });
-  b.add(new THREE.ConeGeometry(0.3, 0.32, 8), '#f8fbff', SP.x, 4.35, SP.z); pennants(b, [SP.x, 4.0, SP.z], [7, 3.6, L.circleZ + 0.6]);
+  b.add(new THREE.ConeGeometry(0.3, 0.32, 8), '#f8fbff', SP.x, 5.15, SP.z); pennants(b, [SP.x, 4.8, SP.z], [7, 3.6, L.circleZ + 0.6]);
   // The log houses (core/arctic-houses.js), each with its sign over the door.
   const signOn = (S, id) => hangSign(scene, b, id, S.w * 1.12, S.x, S.y + 0.08, S.z, S.ry || 0);
   let saunaSmoke = null;
