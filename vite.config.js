@@ -3,6 +3,7 @@ import { readdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { updatesPage } from './scripts/build-guide-pages.mjs';
 import { NEWS } from './src/data/news.js';
+import { splitLanguages, PACKED } from './scripts/lang-split.mjs';
 
 // Shop product descriptions are only read inside a shop, so the build moves
 // them out of stores.json (fetched before "Next" works) into store-descs.json,
@@ -28,11 +29,31 @@ export function splitStoreDescs(data) {
 // (src/core/update-check.js).
 const BUILD_ID = process.env.GITHUB_SHA?.slice(0, 12) || String(Date.now());
 
+// (lang-packs plugin below: what one build has taken out, by language)
+let langIds = new Map(), langPacks = {};
+
 export default defineConfig(({ command }) => ({
   // Relative base so the build works from any sub-path (e.g. GitHub Pages).
   base: './',
   define: { __BUILD_ID__: JSON.stringify(command === 'build' ? BUILD_ID : 'dev') },
   plugins: [{
+    // Text tables keep en/ko/ja/zh in the code; es, fr, pt, id, th, vi and ar
+    // go to dist/lang/<lang>.json, downloaded only by that language's players
+    // (scripts/lang-split.mjs, core/lang-fill.js, core/i18n.js).
+    name: 'lang-packs',
+    apply: 'build',
+    buildStart() { langIds = new Map(); langPacks = Object.fromEntries(PACKED.map((l) => [l, {}])); },
+    transform(code, id) {
+      if (!/[\\/]src[\\/].*\.js$/.test(id) || /lang-fill\.js$/.test(id) || /[\\/]src[\\/]i18n[\\/][a-z]+\.js$/.test(id)) return null;
+      const r = splitLanguages(code, langIds, join(process.cwd(), 'src/core/lang-fill.js'));
+      if (!r) return null;
+      for (const [l, words] of Object.entries(r.packs)) Object.assign(langPacks[l], words);
+      return { code: r.code, map: null };
+    },
+    generateBundle() {
+      for (const l of PACKED) this.emitFile({ type: 'asset', fileName: `lang/${l}.json`, source: JSON.stringify(langPacks[l]) });
+    },
+  }, {
     name: 'split-store-descs',
     apply: 'build',
     closeBundle() {
