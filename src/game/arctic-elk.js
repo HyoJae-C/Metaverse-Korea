@@ -12,7 +12,7 @@ import { L, fmt } from '../ui/pocha-ui.js';
 import { showBubble } from '../core/players.js';
 import { buzz, shake } from '../core/haptics.js';
 import { buildElk } from '../core/arctic-elk-figure.js';
-import { elkAt, crossness, lungeAt, RING, AIM, HIT, GRACE, HEAL, AWAY } from '../core/arctic-elk.js';
+import { elkAt, crossness, lungeAt, RING, AIM, HIT, GRACE, HEAL, AWAY, pickBed, bedSaid } from '../core/arctic-elk.js';
 import { createRescue } from './arctic-rescue.js';
 
 const N = (en, ko, ja, zh) => ({ en, ko, ja, zh });
@@ -28,7 +28,7 @@ export const ELK_TEXT = {
   hospital: N('Elf Hospital', '엘프 병원', 'エルフ病院', '精灵医院'),
   healing: N('Being treated · {n}s', '치료 중 · {n}초', '治療中 · {n}秒', '治疗中 · {n}秒'),
   free: N('The treatment is free. Your money and fish are safe.', '치료비는 없어요. 돈도 물고기도 그대로예요.', '治療は無料。お金も魚もそのままだよ。', '治疗免费，钱和鱼都还在。'),
-  healed: N('All better! Watch out for the elk.', '다 나았어요! 엘크 조심하세요.', 'すっかり治ったよ！ヘラジカに気をつけて。', '全好了！小心驼鹿哦。'),
+  healed: N('All better! The door leads back to the village. Watch out for the elk.', '다 나았어요! 문으로 나가면 마을이에요. 엘크 조심하세요.', 'すっかり治ったよ！ドアを出ると村です。ヘラジカに気をつけて。', '全好了！出门就是村子，小心驼鹿哦。'),
   still: N('You are still being treated. {n} seconds more.', '아직 치료 중이에요. {n}초만 더 누워 있어요.', 'まだ治療中だよ。あと{n}秒。', '还在治疗中，再躺{n}秒。'),
   nurse: N('Elf nurse', '엘프 간호사', 'エルフの看護師', '精灵护士'),
   doctor: N('Elf doctor', '엘프 의사', 'エルフの医者', '精灵医生'),
@@ -132,7 +132,7 @@ export function createElk(game, { busy, toClinic, toast, look }) {
   function rescued(R, x, y, z, ry) {
     const F = S.fall;
     if (!F) return;
-    if (R.phase === 'go' && !F.lying) { F.lying = true; game.sitDown({ x, z, y, ry, stand: [x, z], lie: true, surgery: true }); game.me.root.position.set(x, y, z); }
+    if ((R.phase === 'go' || (R.phase === 'load' && R.k > 0.3)) && !F.lying) { F.lying = true; game.sitDown({ x, z, y, ry, stand: [x, z], lie: true, surgery: true }); game.me.root.position.set(x, y, z); }
   }
   function falling(room) {
     const F = S.fall;
@@ -142,23 +142,27 @@ export function createElk(game, { busy, toClinic, toast, look }) {
     S.fall = null; rescue.drop(game.myId);
     if (game.seated) game.standUp();
     game.me.root.position.y = 0;
-    S.heal = { until: S.now() + HEAL * 1000 + 800, bed: null, line: 0, next: 0 };
+    S.heal = { until: S.now() + HEAL * 1000 + 800, bed: null, at: Date.now(), line: 0, next: 0 };
     if (game.interior === room) toClinic();
   }
 
-  // ---- in the hospital: lie still for HEAL seconds, then back to the village ----
+  // ---- in the hospital: lie still for HEAL seconds, then up and out on your own feet ----
   const left = () => Math.max(0, Math.ceil((S.heal.until - S.now()) / 1000));
   function treat(room, npcs) {
     const V = room.villageRoom, h = ui();
     if (V.kind !== 'clinic') S.heal = null;
     const H = S.heal;
-    h.white.classList.remove('on');
-    if (!H) { h.heal.hidden = true; return; }
-    if (!H.bed) { // a bed no friend is lying in
-      const taken = (b) => (game.peopleHere?.() || []).some((o) => Math.hypot(o.x - b.x, o.z - b.z) < 0.9);
-      H.bed = { ...(V.beds.find((b) => !taken(b)) || V.beds[0]), surgery: true }; // (surgery: no getting up, as on the operating table)
-    }
-    if (!game.seated) game.sitDown(H.bed);
+    if (!H) { h.white.classList.remove('on'); h.heal.hidden = true; return; }
+    H.in ??= performance.now();
+    h.white.classList.toggle('on', performance.now() - H.in < 900); // (white a moment more: who has which bed)
+    // A bed of my own (the bench when all are full); a visitor lying down for fun keeps theirs.
+    const spots = [...V.beds, ...V.bench], others = (game.peopleHere?.() || []).map((o) => {
+      const said = bedSaid(o.st?.hb), i = said ? said.bed : spots.findIndex((b) => Math.hypot(o.x - b.x, o.z - b.z) < 0.5);
+      return { id: o.id, bed: i, at: said ? said.at : 0 };
+    });
+    const bed = pickBed({ id: game.myId, bed: H.bed, at: H.at }, others, spots.length);
+    if (bed !== H.bed) { H.bed = bed; game.sitDown({ ...spots[bed], surgery: true }); } // (surgery: no getting up, as on the operating table)
+    if (!game.seated) game.sitDown({ ...spots[bed], surgery: true });
     const n = Math.min(HEAL, left());
     h.heal.hidden = false;
     h.heal.children[0].textContent = '🩹 ' + L(ELK_TEXT.hospital) + ' · ' + fmt(L(ELK_TEXT.healing), { n });
@@ -171,13 +175,14 @@ export function createElk(game, { busy, toClinic, toast, look }) {
     }
     if (left() <= 0) {
       S.heal = null; h.heal.hidden = true;
-      game.standUp(); game.sfx?.pop?.(); toast(L(ELK_TEXT.healed), 5000);
-      game.backToPark();
+      game.standUp(); game.sfx?.pop?.(); toast(L(ELK_TEXT.healed), 5000); // (beside the bed: you walk out yourself, Yozi 12-25)
     }
   }
 
   return {
-    get fallen() { return !!S.fall; },
+    get fallen() { return !!S.fall && !S.fall.lying; }, // (tumbling or sat dazed; on the sled you lie)
+    get down() { return !!S.fall; }, // (from the hit until the hospital)
+    state(st) { if (S.heal?.bed != null && S.room?.villageRoom) st.hb = `${S.heal.bed},${S.heal.at}`; },
     // For friends' screens: 1-9 it is charging at me, 11-19 it hit me and the elves are fetching me.
     get charge() { return S.fall ? 10 + S.told.n : performance.now() < S.told.till ? S.told.n : 0; },
     // Asked to leave while being treated: how long is left. True: stay.

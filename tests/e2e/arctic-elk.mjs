@@ -91,10 +91,13 @@ assert(s.seated && s.room === 'arctic-elfclinic', 'no getting up or leaving befo
 const left = await page.evaluate(() => { const e = __mk.arctic._test.elk; return (e.heal.until - e.now()) / 1000; });
 assert(left > 5 && left < 30, `30 seconds in all (${left.toFixed(0)} left)`);
 await page.evaluate(() => { const e = __mk.arctic._test.elk; e.heal.until = e.now() + 1500; });
+await page.waitForFunction(() => !__mk.arctic._test.elk.heal, null, { timeout: 40000 });
+await wait(1500);
+s = await T();
+assert(!s.heal && !s.seated && s.room === 'arctic-elfclinic' && !(await page.isVisible('.elk-heal')), 'all better: up beside the bed, still in the hospital');
+await page.evaluate(() => __mk.arctic.exit());
 await page.waitForFunction(() => __mk.room().id === 'arctic-north-pole', null, { timeout: 40000 });
 await wait(800);
-s = await T();
-assert(!s.heal && !s.seated && !(await page.isVisible('.elk-heal')), 'all better: back in the village');
 await page.evaluate(() => __mk.cam({ yaw: 0, pitch: 0.2, dist: 11 }));
 await wait(600);
 await shot('elk-7-back');

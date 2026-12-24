@@ -185,3 +185,16 @@ test("Seongsu Square's screen shows only the flight to Finland, then its own sli
   board.slides[0].anim(g, 1);
   assert.equal(board.slides, own);
 });
+
+test('the elves\' hospital: a bed each, and out of a shared one goes whoever came later', async () => {
+  const { pickBed, bedSaid } = await import('../src/core/arctic-elk.js');
+  const people = [];
+  for (let i = 0; i < 7; i++) people.push({ id: 'p' + i, at: 100 + i, bed: pickBed({ id: 'p' + i, bed: null, at: 100 + i }, people, 7) });
+  assert.equal(new Set(people.map((p) => p.bed)).size, 7, 'one after another: seven spots');
+  const all = ['a', 'b', 'c'].map((id) => ({ id, at: 5, bed: 0 })); // three at the same moment, same bed
+  for (let r = 0; r < 4; r++) all.forEach((m) => { m.bed = pickBed(m, all.filter((o) => o !== m), 7); });
+  assert.equal(new Set(all.map((p) => p.bed)).size, 3);
+  assert.equal(all[0].bed, 0, 'the first keeps it');
+  assert.equal(pickBed({ id: 'x', bed: null, at: 9 }, [{ id: 'v', bed: 0, at: 0 }], 7), 1, 'not onto a visitor');
+  assert.deepEqual([bedSaid('3,1766'), bedSaid('x'), bedSaid(undefined)], [{ bed: 3, at: 1766 }, null, null]);
+});

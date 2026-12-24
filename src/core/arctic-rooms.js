@@ -305,31 +305,34 @@ function post(store, ROOM) {
   });
 }
 
-// ---- the elves' hospital: three beds under knitted blankets, cocoa on the drip stands ----
+// ---- the elves' hospital: five beds under knitted blankets, cocoa on the drip stands ----
 function clinic(store, ROOM) {
   const R = logRoom(ROOM, { floor: '#c9a27a', logs: ['#efe8d8', '#e0d7c4'], windows: [[-4.3, -4.75, 0, 1.5], [0, -4.75, 0, 1.5], [6.5, 1.2, -Math.PI / 2], [-4.3, 4.75, Math.PI]], lamps: [[-2.2, 3.2, -1.6, 9], [4.2, 3, 0.5, 8]] });
   const { b, f, w, d, scene, block, seats, tick } = R, back = -d / 2, MINT = '#7cc4a4', DEEP = '#2f9a62', bz = back + 1.75, top = 0.55, beds = [], plaid = [RED, DEEP, '#2f6fb6'];
   R.rug(1.9, 1.7, 1.9, 1.35, DEEP, '#f3e6cf');
-  [-4.9, -2.3, 0.3].forEach((bx, i) => {
+  // Three along the back wall, two along the front one facing them (each patient a bed
+  // of their own, Yozi 12-25). dir -1: the same bed turned round, built in its own frame.
+  [[-4.9, 1], [-2.3, 1], [0.3, 1], [4.9, -1], [2.5, -1]].forEach(([bx, dir], i) => {
+    const F = dir > 0 ? f : frame(b, 0, 0, Math.PI);
     // The bed: a carved head and foot board, a mattress, a fat pillow, a striped knitted blanket.
-    for (const s of [-1, 1]) for (const k of [-0.95, 0.85]) b.box(0.1, 0.5, 0.1, bx + s * 0.46, 0.25, bz + k, WOOD.trim);
-    b.box(1.08, 0.2, 1.95, bx, 0.34, bz - 0.05, WOOD.log); b.box(0.96, 0.14, 1.85, bx, 0.48, bz - 0.05, '#ffffff');
-    b.box(1.1, 1.05, 0.1, bx, 0.62, bz - 1.04, WOOD.trim); b.add(new THREE.CylinderGeometry(0.42, 0.42, 0.1, 22, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).rotateY(Math.PI / 2), WOOD.trim, bx, 1.13, bz - 1.04);
-    heartSign(f, bx, 1.22, bz - 1.0, 0.34);
-    b.box(1.1, 0.72, 0.1, bx, 0.45, bz + 0.94, WOOD.trim);
-    b.add(new THREE.CapsuleGeometry(0.16, 0.44, 5, 14).rotateZ(Math.PI / 2).scale(1, 0.5, 1.1), '#ffffff', bx, 0.58, bz - 0.78);
-    b.box(1.02, 0.05, 1.02, bx, top + 0.02, bz + 0.36, plaid[i]);
-    for (const s of [-1, 1]) b.box(0.03, 0.26, 1.02, bx + s * 0.52, 0.44, bz + 0.36, plaid[i]);
-    for (let j = 0; j < 4; j++) b.box(1.03, 0.055, 0.07, bx, top + 0.021, bz - 0.04 + j * 0.27, '#fdf6e8');
-    b.box(1.03, 0.07, 0.2, bx, top + 0.03, bz - 0.2, '#fdf6e8'); // turned down
+    for (const s of [-1, 1]) for (const k of [-0.95, 0.85]) F.box(0.1, 0.5, 0.1, bx + s * 0.46, 0.25, bz + k, WOOD.trim);
+    F.box(1.08, 0.2, 1.95, bx, 0.34, bz - 0.05, WOOD.log); F.box(0.96, 0.14, 1.85, bx, 0.48, bz - 0.05, '#ffffff');
+    F.box(1.1, 1.05, 0.1, bx, 0.62, bz - 1.04, WOOD.trim); F.add(new THREE.CylinderGeometry(0.42, 0.42, 0.1, 22, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).rotateY(Math.PI / 2), WOOD.trim, bx, 1.13, bz - 1.04);
+    heartSign(F, bx, 1.22, bz - 1.0, 0.34);
+    F.box(1.1, 0.72, 0.1, bx, 0.45, bz + 0.94, WOOD.trim);
+    F.add(new THREE.CapsuleGeometry(0.16, 0.44, 5, 14).rotateZ(Math.PI / 2).scale(1, 0.5, 1.1), '#ffffff', bx, 0.58, bz - 0.78);
+    F.box(1.02, 0.05, 1.02, bx, top + 0.02, bz + 0.36, plaid[i % 3]);
+    for (const s of [-1, 1]) F.box(0.03, 0.26, 1.02, bx + s * 0.52, 0.44, bz + 0.36, plaid[i % 3]);
+    for (let j = 0; j < 4; j++) F.box(1.03, 0.055, 0.07, bx, top + 0.021, bz - 0.04 + j * 0.27, '#fdf6e8');
+    F.box(1.03, 0.07, 0.2, bx, top + 0.03, bz - 0.2, '#fdf6e8'); // turned down
     // The drip stand: a bag of hot chocolate, with its tube.
     const px = bx + 0.86, pz = bz - 0.7;
-    b.add(new THREE.CylinderGeometry(0.025, 0.025, 2, 8), '#b9c4cc', px, 1.0, pz); b.add(new THREE.CylinderGeometry(0.24, 0.28, 0.05, 14), '#8d9aa4', px, 0.03, pz); b.box(0.36, 0.03, 0.03, px, 1.98, pz, '#b9c4cc');
-    b.add(new THREE.CapsuleGeometry(0.11, 0.2, 5, 12).scale(1, 1, 0.55), '#7a4a2e', px - 0.13, 1.72, pz); b.add(new THREE.CapsuleGeometry(0.114, 0.05, 5, 12).scale(1, 1, 0.56), '#f3e6cf', px - 0.13, 1.84, pz);
-    b.add(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(new THREE.Vector3(px - 0.13, 1.52, pz), new THREE.Vector3(px - 0.1, 0.75, pz + 0.3), new THREE.Vector3(bx + 0.42, 0.66, bz + 0.05)), 10, 0.012, 5), '#c98b5a');
-    block(bx, bz - 0.05, 1.12, 2.05); block(px, pz, 0.4, 0.4);
+    F.add(new THREE.CylinderGeometry(0.025, 0.025, 2, 8), '#b9c4cc', px, 1.0, pz); F.add(new THREE.CylinderGeometry(0.24, 0.28, 0.05, 14), '#8d9aa4', px, 0.03, pz); F.box(0.36, 0.03, 0.03, px, 1.98, pz, '#b9c4cc');
+    F.add(new THREE.CapsuleGeometry(0.11, 0.2, 5, 12).scale(1, 1, 0.55), '#7a4a2e', px - 0.13, 1.72, pz); F.add(new THREE.CapsuleGeometry(0.114, 0.05, 5, 12).scale(1, 1, 0.56), '#f3e6cf', px - 0.13, 1.84, pz);
+    F.add(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(new THREE.Vector3(px - 0.13, 1.52, pz), new THREE.Vector3(px - 0.1, 0.75, pz + 0.3), new THREE.Vector3(bx + 0.42, 0.66, bz + 0.05)), 10, 0.012, 5), '#c98b5a');
+    block(dir * bx, dir * (bz - 0.05), 1.12, 2.05); block(dir * px, dir * pz, 0.4, 0.4);
     const [lx, lz] = lieSpot(bx, bz - 0.8);
-    beds.push({ x: lx, z: lz, ry: 0, reach: bz + 0.15 - lz, stand: [bx + 0.98, bz + 0.6], lie: true });
+    beds.push({ x: dir * lx, z: dir * lz, ry: dir > 0 ? 0 : Math.PI, reach: bz + 0.15 - lz, stand: [dir * (bx + (dir > 0 ? 0.98 : -0.98)), dir * (bz + 0.6)], lie: true });
   });
   seats.push(...beds);
   // Striped curtains on rails between the beds.
@@ -359,11 +362,12 @@ function clinic(store, ROOM) {
   b.add(new THREE.CylinderGeometry(0.42, 0.46, 1.0, 18), '#3a4048', sx, 0.62, sz); b.add(new THREE.CylinderGeometry(0.48, 0.48, 0.07, 18), '#2b3036', sx, 1.15, sz); b.add(new THREE.CylinderGeometry(0.11, 0.11, 2.9, 12), '#3a4048', sx, 2.6, sz); b.box(0.06, 0.34, 0.4, sx - 0.43, 0.62, sz, '#ff9a3c', { basic: true }); for (let i = -1; i <= 1; i++) b.box(0.03, 0.36, 0.03, sx - 0.47, 0.62, sz + i * 0.12, '#2b3036');
   const glow = new THREE.PointLight(0xff8a3c, 5, 5); glow.position.set(sx - 1, 0.9, sz); scene.add(glow); tick.push((t) => { glow.intensity = 5 + Math.sin(t * 9) * 0.8 + Math.sin(t * 21) * 0.4; });
   block(sx, sz, 1, 1);
-  R.tree(-5.2, 3.3, 1.35, 5);
-  for (const x of [2.6, 3.3]) seats.push({ x: x + 0.3, z: 4.0, y: 0.02, ry: Math.PI, stand: [x + 0.3, 3.1] });
+  R.tree(5.5, 0.6, 1.15, 5);
+  const bench = [2.6, 3.3].map((x) => ({ x: x + 0.3, z: 4.0, y: 0.02, ry: Math.PI, stand: [x + 0.3, 3.1] }));
+  seats.push(...bench);
   b.box(1.9, 0.09, 0.5, 3.25, 0.44, 4.1, '#c98b4f'); for (const s of [-0.8, 0.8]) b.box(0.1, 0.42, 0.42, 3.25 + s, 0.21, 4.1, WOOD.dark); block(3.25, 4.15, 1.9, 0.5);
   scene.add(plane(textSign('ELF HOSPITAL', '엘프 병원 · 코코아 수액 무료', { bg: '#24784e', w: 640 }), 2.8, 0.7, -2.3, 3.3, back + 0.24));
-  return R.done({ kind: 'clinic', beds, host: { x: 1.75, z: bz + 0.35, ry: -1.9 }, doctor: { x: dx, z: dz - 0.8, y: 0.3, ry: 0 } });
+  return R.done({ kind: 'clinic', beds, bench, host: { x: 1.75, z: bz + 0.35, ry: -1.9 }, doctor: { x: dx, z: dz - 0.8, y: 0.3, ry: 0 } });
 }
 
 // ---- the lakeside sauna: benches in steps and a stove full of stones (core/arctic-bath.js) ----

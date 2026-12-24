@@ -336,7 +336,7 @@ export function createArctic(game) {
     wasHere = true;
     if (now - hereAt < 1500) return;
     hereAt = now;
-    const s = A && !elk.fallen ? { x: +p.x.toFixed(2), z: +p.z.toFixed(2), ry: +game.me.root.rotation.y.toFixed(2) } : S.lastHere || {};
+    const s = A && !elk.down ? { x: +p.x.toFixed(2), z: +p.z.toFixed(2), ry: +game.me.root.rotation.y.toFixed(2) } : S.lastHere || {};
     if (A) S.lastHere = s;
     setHere({ ...s, t: now, fin: S.finDue ? 1 : 0 });
   }
@@ -1102,7 +1102,7 @@ export function createArctic(game) {
     get fishing() { return ice.open ? ice.state : null; }, // (the angler's pose: main.js)
     get pose() { return elk.fallen ? 'trip' : husky.pose || bath.pose; }, // (run down by the elk: the tumble; driving the huskies: main.js)
     // What friends' screens need of me: the elk charging at me, my dog team.
-    state(st) { if (elk.charge) st.ek = elk.charge; husky.state(st); bath.state(st); },
+    state(st) { if (elk.charge) st.ek = elk.charge; elk.state(st); husky.state(st); bath.state(st); },
     fishById: iceFish, showMap,
     ARCTIC_STORE, IGLOO_STORE, VILLAGE_ROOMS,
     action: (p) => list(p)[0] || null,
