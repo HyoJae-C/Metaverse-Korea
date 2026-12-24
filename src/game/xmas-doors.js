@@ -2,28 +2,28 @@
 // shop has the same decoration; make 12 kinds, and some may have none").
 // Which shop wears which: core/xmas-streets.js pickStyles. Each is one
 // merged geometry with its colours in the vertices, built round a door of
-// the given size: x along the wall, z out from it, feet at y 0.
+// the given size: x along the wall, z out from it, feet at y 0. The clubs' decorations (game/xmas-clubs.js) use the same pieces.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
-const RED = '#d8303a', DEEP = '#b8232c', GREEN = '#2c6b3c', GOLD = '#e8b83a', WHITE = '#f6f3ec', ICE = '#cfe8f7', BROWN = '#9a6236', SKIN = '#f0c8a0', BLACK = '#2a2a2e';
+export const RED = '#d8303a', DEEP = '#b8232c', GREEN = '#2c6b3c', GOLD = '#e8b83a', WHITE = '#f6f3ec', ICE = '#cfe8f7', BROWN = '#9a6236', SKIN = '#f0c8a0', BLACK = '#2a2a2e';
 
-const paint = (geo, color) => {
+export const paint = (geo, color) => {
   const g = geo.index ? geo.toNonIndexed() : geo, c = new THREE.Color(color), n = g.attributes.position.count, a = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) c.toArray(a, i * 3);
   g.setAttribute('color', new THREE.BufferAttribute(a, 3));
   g.deleteAttribute('uv');
   return g;
 };
-const box = (c, w, h, d, x, y, z, rz = 0) => paint(new THREE.BoxGeometry(w, h, d).rotateZ(rz).translate(x, y, z), c);
-const ball = (c, r, x, y, z, fine = 1) => paint(new THREE.IcosahedronGeometry(r, fine).translate(x, y, z), c);
-const bead = (c, r, x, y, z) => paint(new THREE.OctahedronGeometry(r).translate(x, y, z), c);
-const cone = (c, r, h, x, y, z, n = 8) => paint(new THREE.ConeGeometry(r, h, n).translate(x, y, z), c);
-const tube = (c, r1, r2, h, x, y, z, n = 8) => paint(new THREE.CylinderGeometry(r1, r2, h, n).translate(x, y, z), c);
-const move = (list, x, y, z, turn = 0) => list.map((g) => g.rotateY(turn).translate(x, y, z));
+export const box = (c, w, h, d, x, y, z, rz = 0) => paint(new THREE.BoxGeometry(w, h, d).rotateZ(rz).translate(x, y, z), c);
+export const ball = (c, r, x, y, z, fine = 1) => paint(new THREE.IcosahedronGeometry(r, fine).translate(x, y, z), c);
+export const bead = (c, r, x, y, z) => paint(new THREE.OctahedronGeometry(r).translate(x, y, z), c);
+export const cone = (c, r, h, x, y, z, n = 8) => paint(new THREE.ConeGeometry(r, h, n).translate(x, y, z), c);
+export const tube = (c, r1, r2, h, x, y, z, n = 8) => paint(new THREE.CylinderGeometry(r1, r2, h, n).translate(x, y, z), c);
+export const move = (list, x, y, z, turn = 0) => list.map((g) => g.rotateY(turn).translate(x, y, z));
 
 // ---------- on the door (back at z 0, middle at 0, 0) ----------
-function wreath(leaf, berries, bow) {
+export function wreath(leaf, berries, bow) {
   const out = [paint(new THREE.TorusGeometry(0.3, 0.09, 5, 12).translate(0, 0, 0.09), leaf)];
   for (let i = 0; i < 6; i++) {
     const a = (i / 6) * Math.PI * 2 + 0.5;
@@ -31,7 +31,7 @@ function wreath(leaf, berries, bow) {
   }
   return [...out, ...ribbon(bow, 1).map((g) => g.translate(0, -0.3, 0.1))];
 }
-function ribbon(c, k) {
+export function ribbon(c, k) {
   const out = [ball(c, 0.06 * k, 0, 0, 0.09, 0)];
   for (const s of [-1, 1]) {
     out.push(paint(new THREE.ConeGeometry(0.1 * k, 0.2 * k, 4).rotateZ(s * Math.PI / 2).translate(s * 0.1 * k, 0, 0.09), c));
@@ -39,7 +39,7 @@ function ribbon(c, k) {
   }
   return out;
 }
-function snowflake(c, r) {
+export function snowflake(c, r) {
   const out = [];
   for (let i = 0; i < 3; i++) out.push(box(c, r * 2, 0.06, 0.04, 0, 0, 0.05, (i * Math.PI) / 3));
   for (let i = 0; i < 6; i++) {
@@ -57,7 +57,7 @@ function bells() {
   return out;
 }
 // Along the top of the door, from -w to w: a green garland that hangs in swags.
-function garland(w, trims) {
+export function garland(w, trims) {
   const out = [], n = Math.max(8, Math.round(w * 8));
   for (let i = 0; i <= n; i++) {
     const k = i / n, x = (k * 2 - 1) * w, y = -0.2 * Math.abs(Math.sin(k * Math.PI * 2));
@@ -68,7 +68,7 @@ function garland(w, trims) {
 }
 
 // ---------- on the pavement beside it ----------
-function tree(leaf, balls, pot) {
+export function tree(leaf, balls, pot) {
   const out = [tube(pot, 0.2, 0.15, 0.28, 0, 0.14, 0)];
   for (const [r, h, y] of [[0.42, 0.6, 0.55], [0.32, 0.5, 0.88], [0.2, 0.42, 1.2]]) out.push(cone(leaf, r, h, 0, y, 0));
   for (let i = 0; i < 9; i++) {
@@ -77,7 +77,7 @@ function tree(leaf, balls, pot) {
   }
   return [...out, bead('#ffd24a', 0.1, 0, 1.47, 0)];
 }
-function gifts(cols) {
+export function gifts(cols) {
   const out = [];
   for (const [w, h, x, y, z, turn, i] of [[0.5, 0.36, 0, 0, 0, 0.2, 0], [0.34, 0.28, 0.42, 0, 0.12, -0.4, 1], [0.3, 0.24, -0.03, 0.36, 0, 0.6, 2]]) {
     const [c, r] = cols[i];
@@ -85,7 +85,7 @@ function gifts(cols) {
   }
   return out;
 }
-function snowman() {
+export function snowman() {
   const out = [ball(WHITE, 0.34, 0, 0.3, 0), ball(WHITE, 0.25, 0, 0.78, 0), ball(WHITE, 0.18, 0, 1.12, 0)];
   out.push(tube(RED, 0.19, 0.2, 0.09, 0, 0.98, 0), box(RED, 0.08, 0.26, 0.04, 0.1, 0.84, 0.22, 0.15)); // scarf
   out.push(tube(BLACK, 0.24, 0.24, 0.03, 0, 1.26, 0), tube(BLACK, 0.15, 0.15, 0.22, 0, 1.38, 0), tube(RED, 0.155, 0.155, 0.05, 0, 1.3, 0));
@@ -95,7 +95,7 @@ function snowman() {
   return out;
 }
 // Candy cane: the stick and its hook, striped piece by piece.
-function cane() {
+export function cane() {
   const out = [], pts = [];
   for (let i = 0; i <= 7; i++) pts.push([0, i * 0.15]);
   for (let i = 1; i <= 6; i++) { const a = (i / 6) * Math.PI * 0.95; pts.push([0.17 - Math.cos(a) * 0.17, 1.05 + Math.sin(a) * 0.17]); }
@@ -105,7 +105,7 @@ function cane() {
   }
   return [...out, ...ribbon(GREEN, 1).map((g) => g.translate(0, 0.72, 0))];
 }
-function nutcracker() {
+export function nutcracker() {
   const out = [tube(GREEN, 0.24, 0.26, 0.1, 0, 0.05, 0), tube(RED, 0.17, 0.19, 0.46, 0, 0.79, 0), tube(GOLD, 0.2, 0.2, 0.06, 0, 0.6, 0)];
   for (const s of [-1, 1]) {
     out.push(tube(BLACK, 0.075, 0.08, 0.24, s * 0.09, 0.22, 0), tube(WHITE, 0.075, 0.075, 0.24, s * 0.09, 0.46, 0));
@@ -115,7 +115,7 @@ function nutcracker() {
   for (const y of [0.72, 0.86]) out.push(bead(GOLD, 0.03, 0, y, 0.185));
   return [...out, tube(SKIN, 0.15, 0.15, 0.26, 0, 1.15, 0), box(WHITE, 0.17, 0.13, 0.05, 0, 1.06, 0.14), tube(BLACK, 0.17, 0.15, 0.3, 0, 1.42, 0), bead(GOLD, 0.06, 0, 1.42, 0.16)];
 }
-function reindeer() {
+export function reindeer() {
   const out = [paint(new THREE.CylinderGeometry(0.17, 0.2, 0.66, 8).rotateX(Math.PI / 2).translate(0, 0.66, 0), BROWN)];
   for (const s of [-1, 1]) for (const z of [-0.22, 0.24]) out.push(tube('#7c4c28', 0.045, 0.04, 0.5, s * 0.11, 0.25, z, 6));
   out.push(paint(new THREE.CylinderGeometry(0.09, 0.12, 0.42, 7).rotateX(0.45).translate(0, 0.94, 0.34), BROWN));
@@ -131,7 +131,7 @@ function lantern() {
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) out.push(box(BLACK, 0.035, 0.6, 0.035, sx * 0.15, 0.35, sz * 0.15));
   return [...out, ...ribbon(RED, 1).map((g) => g.translate(0, 0.66, 0.12))];
 }
-function poinsettia() {
+export function poinsettia() {
   const out = [tube(GOLD, 0.24, 0.17, 0.34, 0, 0.17, 0)];
   for (const [x, y, z] of [[0, 0.66, 0.02], [0.2, 0.54, 0.08], [-0.2, 0.54, 0.08], [0.02, 0.5, 0.22], [0.1, 0.52, -0.18], [-0.12, 0.52, -0.16]]) {
     out.push(cone(GREEN, 0.2, 0.14, x, y - 0.1, z, 6));
@@ -143,7 +143,7 @@ function poinsettia() {
   }
   return out;
 }
-function gingerbread() {
+export function gingerbread() {
   const c = '#b8743c', out = [ball(c, 0.2, 0, 1.0, 0), box(c, 0.32, 0.42, 0.14, 0, 0.62, 0), box(WHITE, 0.05, 0.05, 0.02, 0, 0.93, 0.19)];
   for (const s of [-1, 1]) {
     out.push(box(c, 0.32, 0.14, 0.13, s * 0.25, 0.72, 0, s * 0.35), box(WHITE, 0.03, 0.15, 0.14, s * 0.35, 0.755, 0.01, s * 0.35));

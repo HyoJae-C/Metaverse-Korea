@@ -608,6 +608,7 @@ export function buildInterior(store) {
   let trainer = null; // the gym's personal trainer (an NPC to talk to)
   let barkeep = null; // a club's bartender (the clerk there is the DJ)
   const stations = {}; // minigame spots: { karaoke|photo|claw|sauna: [{ x, z }] }
+  let club = null; // a club's lights, for the season's look (game/xmas-clubs.js)
   let animate = null; // per-frame animation (club lights), called while inside
   let see = null; // (x, z) each frame: rooms you can walk into turn see-through
   let camBlocked = null; // (x, z) → true where the camera must not go (main.js)
@@ -804,10 +805,11 @@ export function buildInterior(store) {
       hiphop: { tiles: ['#f2b705', '#e8452c', '#ffffff', '#ff8a1f', '#7a2b1a'], edge: '#f2b705', lights: [0xf2b705, 0xe8452c] },
       kpop: { tiles: ['#ff7ab8', '#b388ff', '#7fe3ff', '#fff07a', '#ff4f9a'], edge: '#ff7ab8', lights: [0xff7ab8, 0xb388ff] },
     }[store.genre] || null;
-    const TC = PAL?.tiles || ['#ff3fa4', '#7a5cff', '#2ad1ff', '#ffd23f', '#3fff9b'];
+    const OWN = PAL?.tiles || ['#ff3fa4', '#7a5cff', '#2ad1ff', '#ffd23f', '#3fff9b'];
+    let TC = OWN;
     const EDGE = PAL?.edge || '#7a5cff';
     box(11, 0.3, 3.6, 0, 0.15, sz0, '#1c1a24');
-    box(11, 0.06, 0.1, 0, 0.32, sz0 + 1.8, EDGE); // lit stage edge
+    const edges = [box(11, 0.06, 0.1, 0, 0.32, sz0 + 1.8, EDGE)]; // lit stage edge
     block(0, sz0, 11, 3.6);
     // DJ booth with two decks and a glowing front.
     box(3.2, 0.6, 0.9, 0, 0.6, sz0 + 0.6, '#15131c'); // low, so the DJ shows
@@ -859,7 +861,8 @@ export function buildInterior(store) {
       scene.add(pivot);
       beams.push(pivot);
     }
-    const party = (PAL?.lights || [0xff3fa4, 0x2ad1ff]).map((c) => new THREE.PointLight(c, 14, 14));
+    const LIGHTS = PAL?.lights || [0xff3fa4, 0x2ad1ff];
+    const party = LIGHTS.map((c) => new THREE.PointLight(c, 14, 14));
     party.forEach((l, i) => { l.position.set(i ? 4 : -4, 2.6, 1); scene.add(l); });
     // Bar counter with stools on the right wall (the drinks stand on it).
     const cx = w / 2 - 1.4;
@@ -869,7 +872,7 @@ export function buildInterior(store) {
     barkeep = { x: cx + 0.75, y: barStep, z: 1.05, ry: -Math.PI / 2 };
     box(0.6, barStep, 6.4, cx + 0.75, barStep / 2, 1.05, '#2a2533');
     box(0.9, BAR_H, 6.4, cx, BAR_H / 2, 1.05, '#1f1b26');
-    box(1.0, 0.06, 6.5, cx, BAR_H + 0.01, 1.05, EDGE);
+    edges.push(box(1.0, 0.06, 6.5, cx, BAR_H + 0.01, 1.05, EDGE));
     block(cx, 1.05, 1.0, 6.5);
     for (const z of [-0.5, 1.05, 2.6]) {
       const sxx = cx - 1.15;
@@ -878,6 +881,20 @@ export function buildInterior(store) {
       seats.push({ x: sxx, z, ry: Math.PI / 2, stand: [sxx - 0.9, z] });
       block(sxx, z, 0.45, 0.45);
     }
+    // For the season's look (game/xmas-clubs.js): other colours ({ tiles,
+    // edge, lights }; null: the club's own), a picture of its own behind the
+    // name on the LED wall, and a turn at every frame.
+    club = {
+      led: null,
+      frame: null,
+      colours(p) {
+        TC = p?.tiles || OWN;
+        [0, 2, 1, 3].forEach((k, i) => beams[i].children[0].material.color.set(TC[k]));
+        edges.forEach((m) => { m.material = mat(p?.edge || EDGE); });
+        party.forEach((l, i) => l.color.set((p?.lights || LIGHTS)[i]));
+        step = -1; // (repaint the floor at the next frame)
+      },
+    };
     let t = 0, step = 0, ledT = 0;
     // pulse: the club music's beat (core/club-music.js), when it plays.
     animate = (dt, pulse) => {
@@ -898,7 +915,8 @@ export function buildInterior(store) {
       if (ledT > 1 / 15) {
         ledT = 0;
         lg.fillStyle = '#07050c'; lg.fillRect(0, 0, 512, 160);
-        for (let k = 0; k < 32; k++) {
+        if (club.led) club.led(lg, t, kick, energy);
+        else for (let k = 0; k < 32; k++) {
           const v = (Math.sin(t * 6 + k * 0.6) + Math.sin(t * 9.7 + k * 1.3) + 2) / 4;
           const bh = 20 + v * 130 * (0.45 + 0.55 * energy) * (0.75 + 0.25 * kick);
           lg.fillStyle = `hsl(${(k * 11 + t * 60) % 360}, 90%, 60%)`;
@@ -916,6 +934,7 @@ export function buildInterior(store) {
         lg.globalAlpha = 1;
         ledTex.needsUpdate = true;
       }
+      club.frame?.(dt, t, beat, kick * energy);
     };
     animate(0.1);
   } else if (store.category === 'bar') {
@@ -2359,5 +2378,5 @@ export function buildInterior(store) {
     tv = { x: 0, z: tvz + 1.6, screen: glow, width: 4.9 };
   }
   const home = store.category === 'home' ? { homeWalls, homeFloor: floor, homeDoor: door } : null; // (wallpaper and flooring: core/home-finish-art.js)
-  return { scene, products, colliders, seats, clerk, trainer, barkeep, turntable, tv, stations, animate, see, camBlocked, room: ROOM, exit: EXIT, noExit, ...home };
+  return { scene, products, colliders, seats, clerk, trainer, barkeep, turntable, tv, stations, animate, club, see, camBlocked, room: ROOM, exit: EXIT, noExit, ...home };
 }

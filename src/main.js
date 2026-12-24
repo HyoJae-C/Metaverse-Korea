@@ -3542,6 +3542,7 @@ function enterStore(item, walkIn = null) {
     import('./game/used-furniture-room.js').then((m) => m.dressShop(built, { wallet, items: ITEMS, stores: storeData, done: () => { if (interior?.store === store) interior.collision = activeCollision = built.collision; } })).catch(() => {});
   } else if (store.pets && !built.pets) built.pets = new Pets(built.scene, built.room, (x, z, r) => built.collision.blocked(x, z, r), store.pets, 6, adoptables(store));
   interior.pets = built.pets || null;
+  if (built.club) roomKit().xmasClub(built, store); // Christmas in the clubs (game/xmas-clubs.js)
   missionEvent('visit', store.id);
   deliveryArrived(store.id);
   if (store.music) enterMusicCafe();
