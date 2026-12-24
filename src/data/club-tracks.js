@@ -76,13 +76,15 @@ export const CLUB_FORM = {
 // How loud the dance floor feels in each section (0–1), for the lights.
 export const SECTION_ENERGY = { intro: 0.35, verse: 0.55, build: 0.7, drop: 1, hook: 1, break: 0.3, outro: 0.4 };
 
-export function songBars(genre) { return CLUB_FORM[genre].reduce((n, [, b]) => n + b, 0); }
-export function songSeconds(genre, track) { return (songBars(genre) * 4 * 60) / track.bpm; }
+// (A song may have a form of its own: the carol remixes, core/club-carols.js.)
+const formOf = (genre, track) => track?.form || CLUB_FORM[genre];
+export function songBars(genre, track) { return formOf(genre, track).reduce((n, [, b]) => n + b, 0); }
+export function songSeconds(genre, track) { return (songBars(genre, track) * 4 * 60) / track.bpm; }
 
 // The section at a bar: { name, bar (within the section), bars, energy }.
-export function sectionAt(genre, bar) {
+export function sectionAt(genre, bar, track) {
   let from = 0;
-  for (const [name, bars] of CLUB_FORM[genre]) {
+  for (const [name, bars] of formOf(genre, track)) {
     if (bar < from + bars) return { name, bar: bar - from, bars, energy: SECTION_ENERGY[name] };
     from += bars;
   }

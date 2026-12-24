@@ -1,6 +1,6 @@
 // Closing time, 31 December 20:00 KST (Yozi 2026-12-25): someone in Rovaniemi
 // is told, flies home and gets off at the desk, though the desk takes nobody
-// new; and a dressed club goes back to its own look while you are in it.
+// new; and a dressed club goes back to its own look and songs while you are in it.
 //   npm run build && npx vite preview --port 4173 &
 //   node tests/e2e/arctic-closing.mjs [http://localhost:4173/]
 import { chromium } from 'playwright';
@@ -55,7 +55,11 @@ async function club() {
   await page.evaluate(() => __mk.enter('club-orbit'));
   await page.waitForFunction(() => __mk.clubXmas(), null, { timeout: 30000 });
   assert(await led(), 'the club is dressed at 19:00');
+  await page.waitForFunction(() => /Mix\)$/.test(__mk.clubSong() || ''), null, { timeout: 15000 });
+  assert(true, 'and plays a carol remix: ' + await page.evaluate(() => __mk.clubSong()));
   await close(page);
+  await page.waitForFunction(() => __mk.clubSong() && !/Mix\)$/.test(__mk.clubSong()), null, { timeout: 30000 });
+  assert(true, 'then its own songs: ' + await page.evaluate(() => __mk.clubSong()));
   await page.waitForFunction(() => !__mk.clubXmas(), null, { timeout: 30000 });
   assert(!(await led()), 'and its own again after 20:00');
 }

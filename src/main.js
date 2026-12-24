@@ -8793,7 +8793,7 @@ if (new URLSearchParams(location.search).has('debug')) {
     onlineAll: () => onlineAll, // the server's count of everyone on the map (0: none yet)
     onlineToday: () => onlineToday, // accounts seen since midnight KST (0: unknown)
     enter: (id) => enterStore(storefronts.get(id)),
-    clubXmas: () => !!interiorCache.get(interior?.store?.id)?.xmas?.group.visible, // (for tests)
+    clubSong: () => clubPulse()?.title, clubXmas: () => !!interiorCache.get(interior?.store?.id)?.xmas?.group.visible, // (for tests)
     dance: danceAcademy, // Modu Dance Academy (game/dance-academy.js), for tests
     netRoomName: () => lastJoin?.[0] ?? null,
     escape: escapeRoom, escapeBook, // the escape room (game/escape-room.js) and its notebook page, for tests

@@ -149,9 +149,9 @@ export class ClubMusic {
     const prev = this.index;
     this.index = index;
     this.track = track;
-    this.pat = songPatterns(this.genre, track);
+    this.pat = track.play ? null : songPatterns(this.genre, track);
     this.stepDur = 60 / track.bpm / 4;
-    this.total = songBars(this.genre) * 16;
+    this.total = songBars(this.genre, track) * 16;
     let step = Math.ceil(pos / this.stepDur - 1e-6);
     this.songStart = at - pos; // audio time of the song's first step
     if (step >= this.total) { // the song ends right here: start the next
@@ -167,11 +167,11 @@ export class ClubMusic {
   async render(genre, index, seconds, rate = 22050) {
     const track = CLUB_TRACKS[genre][index];
     const stepDur = 60 / track.bpm / 4;
-    const steps = Math.min(songBars(genre) * 16, Math.ceil((seconds ?? 1e9) / stepDur));
+    const steps = Math.min(songBars(genre, track) * 16, Math.ceil((seconds ?? 1e9) / stepDur));
     const ctx = new OfflineAudioContext(2, Math.ceil((steps * stepDur + 2) * rate), rate);
     this._init(ctx);
     this.master.gain.value = 0.42;
-    Object.assign(this, { genre, index, track, pat: songPatterns(genre, track), stepDur, total: steps });
+    Object.assign(this, { genre, index, track, pat: track.play ? null : songPatterns(genre, track), stepDur, total: steps });
     for (let s = 0; s < steps; s++) this._play(s, 0.05 + s * stepDur);
     return ctx.startRendering();
   }
@@ -195,7 +195,7 @@ export class ClubMusic {
     const s = (this.ctx.currentTime - this.songStart) / this.stepDur;
     if (s < 0) return null;
     const bar = Math.floor(s / 16);
-    const sec = sectionAt(this.genre, bar);
+    const sec = sectionAt(this.genre, bar, this.track);
     return { beat: Math.floor(s / 4), phase: (s / 4) % 1, energy: sec.energy, section: sec.name, pos: s * this.stepDur, length: this.total * this.stepDur };
   }
 
@@ -203,6 +203,7 @@ export class ClubMusic {
 
   _play(s, t) {
     const g = this.genre, tr = this.track;
+    if (tr.play) { tr.play(this, s, t); return; } // (a song with an arrangement of its own)
     const bar = Math.floor(s / 16), e = s % 16;
     const sec = sectionAt(g, bar);
     const p = (sec.bar * 16 + e) / (sec.bars * 16); // 0–1 through the section
@@ -401,6 +402,15 @@ export class ClubMusic {
     f.connect(g).connect(this.drums);
     this._noiseSrc(t, open ? 0.25 : 0.05, f);
     this._env(g, t, v * 3, 0.001, open ? 0.22 : 0.045);
+  }
+
+  _sleigh(t, v) { // a shake of small bells: bright noise and two high rings
+    const g = this.ctx.createGain();
+    const f = this._filter('bandpass', 7200, 2.5);
+    f.connect(g).connect(this.drums);
+    this._noiseSrc(t, 0.12, f);
+    for (const k of [5400, 6830]) this._osc('triangle', k, t, 0.1, g).detune.value = Math.random() * 30;
+    this._env(g, t, v, 0.002, 0.11);
   }
 
   _crash(t) {
