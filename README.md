@@ -3,6 +3,8 @@
 A browser-based 3D virtual trip to Korea for international visitors. No install: open the website and walk.
 First stop: **Seongsu-dong, Seoul**.
 
+© 2026 Modu Seoul. All rights reserved: no copying or reuse without permission. Third-party materials keep their own terms (see [LICENSE](LICENSE)).
+
 ## What works now (step 1)
 
 - 3D streets and buildings around Seongsu Station: a hand-made game map inspired by the real neighbourhood
