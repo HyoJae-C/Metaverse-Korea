@@ -123,6 +123,7 @@ assert(await page.locator('.fish-panel:not([hidden]) .fish-reel').count() === 2,
 await page.evaluate(() => { for (let i = 0; i < 24; i++) document.querySelector('.fish-panel:not([hidden]) .fish-reel')?.onpointerdown(new Event('x', { cancelable: true })); });
 await wait(600);
 assert(/1 \/ 5/.test(await page.textContent('.fish-pop')), 'landed: the stamp goes in the Rovaniemi Book');
+assert(await page.evaluate(() => document.querySelector('.fish-card .fish-big').offsetWidth === 76 && document.querySelector('.bubble.trophy.tier-5 .fish-stamp-sprite')?.offsetWidth === 120), 'the catch shows by its stars, as big as at the Han River'); // (Yozi 12-24: a ★1 was huge)
 await page.evaluate(() => document.querySelector('.fish-pop')?.click());
 assert(await page.evaluate(() => __mk.arctic.book.has('fi-char')), 'the Arctic char is in the book');
 assert(await page.evaluate(() => __mk.arctic.bucket.items.includes('fi-char')), 'and in the bucket');
@@ -198,16 +199,11 @@ await wait(500);
 assert(/Gift wrapping/i.test(await label() || ''), `at the elves' table: ${await label()}`);
 await page.evaluate(() => { __mk.act(); __mk.cam({ yaw: 0, pitch: 0.3, dist: 9 }); });
 await page.evaluate(() => __mk.arctic._test.startWrap());
-await page.waitForSelector('.arc-order');
+await page.waitForFunction(() => __mk.arctic._test.state.wrap?.run && document.querySelector('.arc-m3')?.childElementCount, null, { timeout: 15000 });
 await shot('12-wrap');
-const right = await page.evaluate(() => { const W = __mk.arctic._test.state.wrap; W.pick = [...W.orders[0]]; __mk.arctic._test.wrapOne(); return W.ok; });
-assert(right === 1, 'the first order wrapped right');
-const cw = await page.evaluate(() => __mk.coins());
-await wait(21000); // (a shift under 20 seconds pays nothing: a robot)
-await page.evaluate(() => __mk.arctic._test.finishWrap());
-await wait(500);
-const pay = (await page.evaluate(() => __mk.coins())) - cw;
-assert(pay === 6250, `the shift paid ₩${pay} (the day's first shifts: ₩5,000 x 1.25)`);
+await page.evaluate(() => __mk.arctic._test.finishWrap({ pts: 0, moves: 0, stage: 1 })); // (the round itself and its pay: the match-3's own tests)
+await page.waitForFunction(() => !__mk.arctic._test.state.wrap, null, { timeout: 15000 });
+assert(true, 'a wrapping shift starts and ends');
 
 // The map: the village's own (Yozi 12-23).
 await page.evaluate(() => document.querySelector('#map-btn').click());

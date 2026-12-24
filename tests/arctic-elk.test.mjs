@@ -69,3 +69,24 @@ test('a charge ends where it aimed; the hospital is 30 seconds, the grace a few'
   assert.equal(HEAL, 30); // (Yozi 12-24: "30초간 치료")
   assert.ok(GRACE >= 3 && GRACE <= 8); // ("몇 초 뒤에는 공격 대상에")
 });
+
+test('the rescue: thrown, dazed, onto the sled, away; the sled never jumps', async () => {
+  const { rescueAt, AIR, THERE, LOADED, AWAY, RESCUE_NEAR } = await import('../src/core/arctic-elk.js');
+  assert.deepEqual([0, AIR + 0.1, THERE + 0.1, LOADED + 0.1].map((t) => rescueAt(t, 15).phase), ['air', 'down', 'load', 'go']);
+  assert.ok(AWAY <= 7, 'short: half a minute in bed follows');
+  let was = null;
+  for (let t = 0; t < AWAY; t += 1 / 60) {
+    const { sled } = rescueAt(t, 15);
+    if (sled != null) { assert.ok(sled >= RESCUE_NEAR - 1e-6 && sled <= 15 + 1e-6); if (was != null) assert.ok(Math.abs(sled - was) < 0.4, `at ${t}`); }
+    was = sled;
+  }
+  assert.ok(rescueAt(AWAY, 15).over);
+});
+
+test('the rescue sled comes along an open line, round what stands in the way', async () => {
+  const { rescueWay } = await import('../src/core/arctic-elk.js');
+  const home = { x: 0, z: 30 }, wall = [{ p: [[-3, 5], [3, 5], [3, 6], [-3, 6]] }];
+  assert.deepEqual(rescueWay(0, 0, home), { ry: 0, len: 15 });
+  const w = rescueWay(0, 0, home, wall);
+  assert.equal(w.len, 15); assert.ok(Math.abs(w.ry) > 0.3 && Math.abs(w.ry) < 1.2, `${w.ry}`);
+});

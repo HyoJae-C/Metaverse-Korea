@@ -237,6 +237,16 @@ export function heartSign(f, x, y, z, s = 1) {
   f.box(0.17 * s, 0.17 * s, 0.04, x, y + 0.04 * s, z + 0.155, '#fff6e6', { rz: -0.8 });
 }
 
+// The elves' stretcher sled, its front to +z (the one that fetches people: game/arctic-rescue.js).
+export function stretcherSled(f, x = 0, z = 0) {
+  for (const s of [-1, 1]) {
+    f.box(0.07, 0.07, 1.9, x + s * 0.32, 0.08, z, WOOD.dark);
+    f.add(new THREE.TorusGeometry(0.2, 0.036, 6, 10, Math.PI / 2), WOOD.dark, x + s * 0.32, 0.27, z + 0.94, { ry: -Math.PI / 2, rz: -Math.PI / 2 });
+    for (const k of [-0.6, 0.6]) f.box(0.05, 0.26, 0.05, x + s * 0.32, 0.22, z + k, WOOD.dark);
+  }
+  f.box(0.8, 0.1, 1.8, x, 0.38, z, '#f8fbff'); f.box(0.84, 0.06, 0.95, x, 0.45, z + 0.35, '#2f9a62'); f.box(0.56, 0.12, 0.3, x, 0.48, z - 0.68, '#ffffff');
+}
+
 // The elves' hospital (Yozi 12-24: whoever the giant elk runs down wakes up here):
 // white logs under a front gable, mint shutters, a porch lamp, a stretcher sled.
 export function clinicHouse(b, H, bulbs) {
@@ -257,8 +267,7 @@ export function clinicHouse(b, H, bulbs) {
   chimney(f, 2.4, -1.2, 4.2, 6.6);
   // The stretcher sled that fetches people, leaning ready by the door.
   const sx = -3.1, sz = z1 + 1.55;
-  for (const s of [-1, 1]) { f.box(0.07, 0.07, 1.9, sx + s * 0.32, 0.08, sz, WOOD.dark); f.add(new THREE.TorusGeometry(0.2, 0.036, 6, 10, Math.PI / 2), WOOD.dark, sx + s * 0.32, 0.27, sz + 0.94, { ry: -Math.PI / 2, rz: -Math.PI / 2 }); for (const k of [-0.6, 0.6]) f.box(0.05, 0.26, 0.05, sx + s * 0.32, 0.22, sz + k, WOOD.dark); }
-  f.box(0.8, 0.1, 1.8, sx, 0.38, sz, '#f8fbff'); f.box(0.84, 0.06, 0.95, sx, 0.45, sz + 0.35, '#2f9a62'); f.box(0.56, 0.12, 0.3, sx, 0.48, sz - 0.68, '#ffffff');
+  stretcherSled(f, sx, sz);
   const slope = rake(f, 0, z1 + 0.78, w, h, 0.55, P, 0.4);
   slope.forEach((p, i) => bulbs[i % 2 ? 'green' : 'mini'].push(p));
   bulbs.mini.push(...eave(f, -w / 2 + 0.2, w / 2 - 0.2, h - 0.2, z1 + 0.3, 0.45));

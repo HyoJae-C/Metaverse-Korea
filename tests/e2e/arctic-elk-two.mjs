@@ -1,5 +1,5 @@
 // Two friends in Rovaniemi: the giant elk charges at one of them, and the
-// other sees it charge and the friend go down (Yozi 12-24 "왜 달려드는 게 안 보여?").
+// other sees it charge, the friend go down and the elves fetch them (Yozi 12-24 "왜 달려드는 게 안 보여?").
 //   npm run build && npx vite preview --port 4173 &
 //   node tests/e2e/arctic-elk-two.mjs [http://localhost:4173/] [shots dir]
 import { chromium } from 'playwright';
@@ -36,17 +36,21 @@ await b.evaluate(([x, z]) => { __mk.place(x + 2, z + 11); __mk.cam({ yaw: 0, pit
 await b.waitForFunction(() => __mk.arctic._test.game.peopleHere().length === 1, null, { timeout: 30000 });
 await a.waitForTimeout(5500);
 await b.evaluate(() => { // Jun's screen, frame by frame: how near the elk came to Mina, and was it a charge at her
-  const e = __mk.arctic._test.elk; window.__saw = { charge: 0, near: 99, fell: 0 };
-  setInterval(() => { const o = __mk.arctic._test.game.peopleHere()[0]; if (e.lunge?.at) { __saw.charge = 1; if (o) __saw.near = Math.min(__saw.near, Math.hypot(e.elk.root.position.x - o.x, e.elk.root.position.z - o.z)); } if (o?.root.position.y > 0.2) __saw.fell = 1; }, 30);
+  const e = __mk.arctic._test.elk; window.__saw = { eks: [], charge: 0, near: 99, fell: 0 };
+  setInterval(() => { const o = __mk.arctic._test.game.peopleHere()[0]; if (o && __saw.eks.at(-1)?.[0] !== o.ek) __saw.eks.push([o.ek, !!e.lunge, !!e.back, Math.round(Math.hypot(e.elk?.root.position.x - o.x, e.elk?.root.position.z - o.z))]); if (e.lunge?.at) { __saw.charge = 1; if (o) __saw.near = Math.min(__saw.near, Math.hypot(e.elk.root.position.x - o.x, e.elk.root.position.z - o.z)); } if (o?.root.position.y > 0.2) __saw.fell = 1; }, 30);
 });
 // (Its clock stands still: two software-drawn pages are too slow to share a passing elk.)
 for (const p of [a, b]) await p.evaluate((ms) => { __mk.arctic._test.elk.now = () => ms; }, visit.start + (OMEN + s) * 1000);
 await b.waitForFunction(() => window.__saw.charge, null, { timeout: 25000 }).catch(() => {});
 if (S) await b.screenshot({ path: `${S}/elk-two.jpg`, type: 'jpeg', quality: 88 });
+for (const [q, who] of [[a, 'me'], [b, 'friend']]) q.waitForFunction(() => { const t = __mk.arctic._test, r = [...t.rescue._shows.values()][0]; return r && r.t > 3.9; }, null, { timeout: 40000, polling: 30 }).then(async () => { if (S) await q.screenshot({ path: `${S}/rescue-${who}.jpg`, type: 'jpeg', quality: 88 }); }).catch(() => {});
+await b.evaluate(() => { window.__sled = 0; setInterval(() => { const r = [...__mk.arctic._test.rescue._shows.values()][0]; if (r?.t > 3.9 && r.root.parent === r.scene && Math.hypot(r.root.position.x - r.T.g.position.x, r.root.position.z - r.T.g.position.z) < 0.6) __sled++; }, 30); });
 await a.waitForFunction(() => __mk.arctic._test.room()?.kind === 'clinic', null, { timeout: 40000 });
+await b.waitForFunction(() => window.__sled > 0, null, { timeout: 30000 }).catch(() => {});
 const saw = await b.evaluate(() => window.__saw);
 assert(saw.charge && saw.near < 3, `Jun sees it charge at Mina (${JSON.stringify(saw)})`);
 assert(saw.fell, 'and Mina thrown down');
+assert(await b.evaluate(() => window.__sled) > 0, 'and carried off on the elves\' sled');
 assert(await b.evaluate(() => { const e = __mk.arctic._test.elk; return !e.fall && !e.heal && __mk.room().id === 'arctic-north-pole'; }), 'Jun is not hurt');
 await b.evaluate((d) => { __mk.arctic._test.elk.now = () => Date.now() + d; }, visit.start + (OMEN + VISIT + 5) * 1000 - Date.now());
 assert(!errors.length, `no page errors ${errors.join(' | ')}`);

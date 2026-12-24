@@ -74,3 +74,47 @@ export function lungeAt(x, z, tx, tz, s) {
   const k = Math.min(1, s / LUNGE), e = k * k * (3 - 2 * k);
   return { x: x + (tx - x) * e, z: z + (tz - z) * e, done: k >= 1 };
 }
+
+// Being hit, in seconds from the hit: through the air, sitting dazed on the
+// snow until the elves' sled is there, laid on it, and away.
+export const AIR = 0.75, COMES = 1.1, THERE = 2.9, LOADED = 3.8, AWAY = 6; // (short: 30 s in bed follow)
+export const RESCUE_NEAR = 2.9; // metres from the one hit to the sled when it stops
+const ease = (k) => k * k * (3 - 2 * k);
+
+// t seconds in, the sled coming from `len` metres off: { phase, k (0-1 of being
+// thrown, or of being laid on the sled), sled (metres off, null: not here), turn
+// (0 facing the one hit, 1 facing away), puff (0-1 of the snow cloud, 1: none), over }.
+export function rescueAt(t, len) {
+  const R = { phase: 'air', k: 1, sled: null, turn: 0, puff: 1, over: t >= AWAY };
+  if (t < AIR) R.k = t / AIR;
+  else if (t < THERE) R.phase = 'down';
+  else if (t < LOADED) { const q = (t - THERE) / (LOADED - THERE); R.phase = 'load'; R.turn = ease(Math.min(1, q / 0.6)); R.k = ease(Math.max(0, (q - 0.45) / 0.55)); }
+  else { R.phase = 'go'; R.turn = 1; }
+  if (t >= COMES && t < AWAY - 0.25) {
+    if (t < THERE) { const q = (t - COMES) / (THERE - COMES); R.sled = len + (RESCUE_NEAR - len) * (1 - (1 - q) ** 1.6); }
+    else if (t < LOADED) R.sled = RESCUE_NEAR;
+    else R.sled = RESCUE_NEAR + (len - RESCUE_NEAR) * ((t - LOADED) / (AWAY - 0.25 - LOADED)) ** 1.5;
+  }
+  if (t > COMES - 0.25 && t < COMES + 0.65) R.puff = (t - COMES + 0.25) / 0.9;
+  else if (t > AWAY - 0.75) R.puff = Math.min(1, (t - AWAY + 0.75) / 0.75);
+  return R;
+}
+
+// Which way the sled comes from and goes: the open straight line nearest the
+// hospital's side ({ x, z } = home), up to 15 m of it. → { ry, len }.
+export function rescueWay(x, z, home, colliders = []) {
+  const want = Math.atan2(home.x - x, home.z - z), boxes = colliders.map(({ p }) => [Math.min(...p.map((q) => q[0])), Math.max(...p.map((q) => q[0])), Math.min(...p.map((q) => q[1])), Math.max(...p.map((q) => q[1]))]);
+  const clear = (ry) => { // metres free of anything a sled's width either side
+    for (let d = 1; d <= 15; d += 0.5) {
+      const px = x + Math.sin(ry) * d, pz = z + Math.cos(ry) * d;
+      if (boxes.some(([x0, x1, z0, z1]) => px > x0 - 0.75 && px < x1 + 0.75 && pz > z0 - 0.75 && pz < z1 + 0.75)) return d - 0.5;
+    }
+    return 15;
+  };
+  let best = null;
+  for (let i = 0; i < 24; i++) {
+    const off = Math.ceil(i / 2) * (i % 2 ? 1 : -1) * Math.PI / 12, len = clear(want + off), score = len - Math.abs(off) * 1.5;
+    if (!best || score > best.score) best = { ry: want + off, len, score };
+  }
+  return { ry: best.ry, len: Math.max(RESCUE_NEAR + 2, best.len) };
+}
