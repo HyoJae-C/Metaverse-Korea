@@ -42,7 +42,7 @@ test('it walks through nothing: no house, tree, lamp or bench on its way', async
   const start = visitAt(DAY).start;
   for (let s = OMEN; s < OMEN + VISIT; s += 0.1) {
     const e = elkAt(start + s * 1000);
-    if (e.x < -44) continue; // coming over the drifts at the edge
+    if (e.x < -61) continue; // coming over the drifts at the edge
     for (const { p } of colliders) {
       const xs = p.map((q) => q[0]), zs = p.map((q) => q[1]);
       const d = Math.hypot(Math.max(Math.min(...xs) - e.x, 0, e.x - Math.max(...xs)), Math.max(Math.min(...zs) - e.z, 0, e.z - Math.max(...zs)));

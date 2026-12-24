@@ -1,0 +1,13 @@
+<body style="margin:0"><script type=module>
+import * as THREE from 'three';import {huskyPack,sledGeometry,PAIRS,ASIDE} from '/src/core/husky-figure.js';import {trailAt,LAP} from '/src/core/husky-trail.js';
+const r=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setSize(1600,1000);document.body.append(r.domElement);
+const s=new THREE.Scene();s.background=new THREE.Color('#5d7fb8');s.add(new THREE.HemisphereLight(0xc4d6ff,0x8a6a60,1.9));const d=new THREE.DirectionalLight(0xffffff,1.2);d.position.set(-3,6,5);s.add(d);
+const g=new THREE.Mesh(new THREE.PlaneGeometry(40,40).rotateX(-Math.PI/2),new THREE.MeshLambertMaterial({color:'#e6eef7'}));s.add(g);
+const P=huskyPack();s.add(P.root);P.begin();
+[0,1,2,3].forEach((c,i)=>P.put({coat:c,x:i*0.9-3.4,z:0,ry:i==1?1.2:0.3,sit:i==3?1:0}));
+PAIRS.forEach((z,i)=>[-1,1].forEach((q,j)=>P.put({coat:i*2+j,x:3+q*ASIDE-0,z:-3+z,phase:i*1.7+j*2.2,gait:1})));P.end();
+const sl=new THREE.Mesh(sledGeometry(),new THREE.MeshLambertMaterial({vertexColors:true}));sl.position.set(3,0,-3);s.add(sl);
+const c=new THREE.PerspectiveCamera(32,1.6,.1,100);
+const shot=(x,y,z,a,b,e,vx,vy)=>{c.position.set(x,y,z);c.lookAt(a,b,e);r.setViewport(vx*800,vy*500,800,500);r.setScissor(vx*800,vy*500,800,500);r.setScissorTest(true);r.render(s,c)};
+shot(-2,1.5,5,-2,.6,0,0,1);shot(-3.2,1.05,2.4,-3.35,.8,0,1,1);shot(-1.6,1.4,3,3,.5,-.8,0,0);shot(5.5,1.6,-5.5,3,.6,-.6,1,0);
+document.title=JSON.stringify([r.info.render.triangles,trailAt(0),trailAt(LAP-10)])</script>

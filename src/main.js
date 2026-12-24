@@ -5400,13 +5400,13 @@ const arctic = lazyPanel(() => import('./game/arctic.js').then(({ createArctic }
   enterInner: (store) => { if (mode !== 'store') return; const front = interior.front; standUp(); if (clerk) { clerk.tag.style.display = 'none'; clerk.bubble?.remove(); clerk.bubble = null; } enterStore({ ...front, store, parkFront: front }); hauntFade(); },
   // The same, but out of the room behind me (the cabin → Rovaniemi: the way back leads to the gate, not onto the plane).
   swapInner: (store) => { const front = interior?.front; if (mode !== 'store' || !front?.parkFront) return; standUp(); enterStore({ ...front.parkFront, store, parkFront: front.parkFront }); hauntFade(); },
-  myId, camera: cam, peopleHere: () => [...others.players].filter(([, q]) => q.ch.root.parent === activeScene && q.ch.root.visible).map(([id, q]) => ({ id, x: q.ch.root.position.x, z: q.ch.root.position.z, root: q.ch.root, name: q.name, ek: q.target?.ek, ry: q.target?.ry })), serve: (name) => { if (held) return false; holdNew({ kind: 'coffee', sips: COFFEE_SIPS, name }); return true; }, // (the cabin: who is aboard, a drink in the hand)
+  myId, camera: cam, peopleHere: () => [...others.players].filter(([, q]) => q.ch.root.parent === activeScene && q.ch.root.visible).map(([id, q]) => ({ id, x: q.ch.root.position.x, z: q.ch.root.position.z, root: q.ch.root, name: q.name, ek: q.target?.ek, ry: q.target?.ry, st: q.target })), serve: (name) => { if (held) return false; holdNew({ kind: 'coffee', sips: COFFEE_SIPS, name }); return true; }, // (the cabin: who is aboard, a drink in the hand)
   bagIcons: () => bag.items.map((e) => describeEntry(e).emoji), look: () => myLook, renderer, // (security's X-ray and the passport: game/arctic-border.js)
   backToPark: () => backToPark(), career, myName: () => nickname, get seated() { return seated; }, sitDown: (s) => sitDown(s), standUp: () => standUp(), // (the elves' gift wrapping: a part-time shift)
   items: ITEMS, outfit: (id) => { outfitAction(id); action = STALE; }, owns: (id) => inventory.has(id), wearing: (id) => isWorn(ITEMS[id], myLook), // (the souvenir shop)
   fishShow, showCatch, fishLanded: (f, auto) => { playCounts.fish(); weeklyTitles.landed(f.rarity, auto); }, showFishBook: (...a) => fishBookUi.show(...a), rod: () => rodSkins.equipped, // (ice fishing, as at the Han River)
-  titleFresh: () => weeklyTitles.fresh(), rpc: (fn) => (cloud.client ? cloud.client.rpc(fn) : Promise.resolve({ error: { message: 'offline' } })), // (the Arctic Circle title, supabase/213)
-})), { tick: () => {}, action: () => null, acts: () => [], hideLabels: () => {}, fishing: false, fallen: false, charge: 0, exit: () => false });
+  titleFresh: () => weeklyTitles.fresh(), input, rpc: (fn, args) => (cloud.client ? cloud.client.rpc(fn, args) : Promise.resolve({ error: { message: 'offline' } })), // (the Arctic Circle title, supabase/213)
+})), { tick: () => {}, action: () => null, acts: () => [], hideLabels: () => {}, fishing: false, pose: null, state: () => {}, exit: () => false });
 // Mini basketball on Olympic Park's Peace Plaza. (game/basketball.js)
 const basketball = createBasketball({
   get map() { return map; }, get mode() { return mode; }, get me() { return me; },
@@ -5711,7 +5711,7 @@ function currentActivity() {
   if (prayer.pose) return prayer.pose; // praying at an altar (game/prayer.js)
   if (holyWater.pose) return holyWater.pose; // the sign of the cross at the cathedral's font (game/holy-water.js)
   if (mode === 'street' && snowman.pose) return snowman.pose; // gathering snow, rolling a snowball
-  if (mode === 'street' ? bukhan.fallen : arctic.fallen) return 'trip'; // tripped running on Bukhansan: a tumble, then sat on the ground a moment (core/model-pack.js)
+  if (mode === 'street' ? bukhan.fallen : arctic.pose) return mode === 'street' ? 'trip' : arctic.pose; // (or driving huskies in Rovaniemi) tripped running on Bukhansan: a tumble, then sat on the ground a moment (core/model-pack.js)
   if (poolGame.pool.act) return poolGame.pool.act; // in the pool: swimming, a tube, arms up for a dive
   if (listenBar.listening) return 'listen'; // headphones on at the record café
   if (seated && !seated.lie && held?.kind === 'book' && bookUi.open) return 'read'; // reading on any seat (a bench, a picnic mat, a café chair)
@@ -7808,6 +7808,7 @@ function updateAction(p, tSec) {
       next = parkRideAction(st);
     } else if (seated?.surgery) {
       next = null; // lie still: the team is at work
+    } else if (seated?.husky) { next = null; // (driving: Space and E are the sled's)
     } else if (seated?.derm) { // a skin clinic bed (game/derm.js)
       next = derm.loaded ? derm.action() : null;
     } else if (seated?.beauty) {
@@ -8229,7 +8230,7 @@ renderer.setAnimationLoop((now) => {
   if (!!ride !== document.body.classList.contains('on-ride')) document.body.classList.toggle('on-ride', !!ride); // (no name tags or bubbles while you ride: just the ride)
   namsanCable.update();
   if (seated?.street && (mode !== 'street' || Math.hypot(p.x - seated.x, p.z - seated.z) > 1)) seated = null; // moved off the bench (a warp, a shop)
-  if (seated && !seated.surgery && seated.duck == null && seated.bumper == null && seated.camel == null && !seated.sleigh && !boardGames.seated && !(seated.roll && chairRoll.can()) && mag > 0.3) standUp(); // (get off a duck boat, a bumper car or a camel with its button; a chair on wheels at home rolls)
+  if (seated && !seated.surgery && seated.duck == null && seated.bumper == null && seated.camel == null && !seated.sleigh && !seated.husky && !boardGames.seated && !(seated.roll && chairRoll.can()) && mag > 0.3) standUp(); // (get off a duck boat, a bumper car or a camel with its button; a chair on wheels at home rolls)
   updateDucks(dt);
   seoulDal.update(p, dt); // (carries me up and down in the gondola)
   boatTaxi.update(p, dt); // (carries me down the river on the boat)
@@ -8342,7 +8343,7 @@ renderer.setAnimationLoop((now) => {
   }
   if (riding === 2 && mode === 'street') tandemRent.fence(p, px0, pz0); // (a rented tandem stays in Seoul Forest)
   if (!seated) firstPerson.face(me.root); // (strafing, not turning)
-  me.animate(dt, speed01 < 0.05 ? 0 : speed01, !!seated || !!ride || heli.busy);
+  me.animate(dt, speed01 < 0.05 ? 0 : speed01, (!!seated && !seated.husky) || !!ride || heli.busy);
   if (!riding && !seated && mode === 'street' && !boatTaxi.busy && !seoulDal.busy && (p.x !== px0 || p.z !== pz0)) weeklyTitles.walk(); // (on foot: the week's 🦶 steps)
   if (riding === 1 && mode === 'street' && garage.ride(Math.min(5, Math.hypot(p.x - px0, p.z - pz0)))) shop.toast(L(BIKE_TEXT.worn));
 
@@ -8498,7 +8499,7 @@ renderer.setAnimationLoop((now) => {
       ry: Math.round((me.root.rotation.y + (sop ? sop.ry : 0)) * 100) / 100,
       s: Math.round(speed01 * 100) / 100,
     };
-    if (seated || ride) st.sit = 1;
+    if ((seated && !seated.husky) || ride) st.sit = 1;
     if (ride?.kind === 'coaster') { st.cs = ride.train * 10 + ride.seat + 1; [st.x, st.z] = peerSpot(COASTER_OFF.x, COASTER_OFF.z); st.ry = 0; } // (others place us from the clock: nothing to send while we ride)
     if (teleports) st.tp = teleports;
     if (tarot.myTicket && interior?.store.workshop === 'tarot') st.tq = tarot.myTicket; // our place in the tarot café line
@@ -8515,7 +8516,7 @@ renderer.setAnimationLoop((now) => {
     chairRoll.state(st); // rolling a chair on wheels
     iceRink.state(st); // on the ice: the skates, and a jump's tricks
     zooVisit.camels.state(st); // on a zoo camel: others seat us on its saddle
-    if (arctic.charge) st.ek = arctic.charge; // Rovaniemi's elk is charging at us: friends see it too (game/arctic-elk.js)
+    arctic.state(st); // Rovaniemi: the elk charging at us, our huskies (game/arctic.js)
     seoulDal.state(st); // in Seoul Dal's gondola, or holding a waiting ticket
     boatTaxi.state(st); // on a boat taxi: others put a boat under us
     const duckRide = duckBoats.ride;

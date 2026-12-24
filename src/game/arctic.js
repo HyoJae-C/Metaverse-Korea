@@ -26,6 +26,8 @@ import { ARCTIC_LAYOUT } from '../core/arctic-site.js';
 import { showBubble } from '../core/players.js';
 import { laplandFishIcon } from '../core/lapland-fish-art.js';
 import { IceFishingUI, iceFish } from './arctic-fishing.js';
+import { createHusky, MUSHER_LINES } from './arctic-husky.js';
+import { auroraAt, CALL } from '../core/aurora.js';
 import { createElk, ELK_TEXT, NURSE_LINES, DOCTOR_LINES } from './arctic-elk.js';
 import { villageMap, MAP_TITLE } from './arctic-map.js';
 import {
@@ -60,7 +62,9 @@ export const ARCTIC_TEXT = {
   borderElf: N('Border elf', '입국 심사 엘프', '入国審査のエルフ', '边检精灵'),
   back: N('Fly back to Gimpo', '김포로 돌아가기', '金浦へ帰る', '飞回金浦'),
   backKept: N('🪣 Your Rovaniemi bucket comes home with you ({n}): put them in a fish tank, or sell them next time in Rovaniemi.', '🪣 로바니에미 양동이({n}마리)는 그대로 가져가요. 집 어항에 넣거나 다음에 로바니에미에서 팔아요.', '🪣 ロヴァニエミのバケツ（{n}匹）は持ち帰ります。水槽に入れるか、次にロヴァニエミで売ってね。', '🪣 罗瓦涅米桶（{n}条）随你回家：放进鱼缸，或下次在罗瓦涅米卖掉。'),
-  rest: N('🔥 Resting by the fire. The logs crackle, and the aurora dances over the trees.', '🔥 모닥불 앞에서 쉬는 중. 장작이 타닥타닥, 숲 위로 오로라가 춤춰요.', '🔥 焚き火の前でひと休み。薪がパチパチ、森の上でオーロラが踊る。', '🔥 在篝火边休息。木柴噼啪作响，极光在树林上空舞动。'),
+  rest: N('🔥 Resting by the fire. The logs crackle under a sky full of stars. The best seat when the aurora comes.', '🔥 모닥불 앞에서 쉬는 중. 장작이 타닥타닥, 하늘엔 별이 가득. 오로라가 뜨면 여기가 명당이에요.', '🔥 たき火でひと休み。満天の星の下、薪がパチパチ。オーロラが出たらここが特等席。', '🔥 在篝火旁休息。木柴噼啪作响，满天繁星。极光出现时这里是最佳座位。'),
+  auroraCall: N('🌌 Revontulet! The northern lights are coming. Look up!', '🌌 "레본툴레트!" 오로라가 와요. 하늘을 봐요!', '🌌「レヴォントゥレット！」オーロラが来るよ。空を見て！', '🌌 "Revontulet！"极光要来了，快抬头看！'),
+  auroraSay: N('Revontulet! In Finnish: fox fires!', '레본툴레트! 핀란드 말로 "여우 불"이에요!', 'レヴォントゥレット！フィンランド語で「狐火」！', 'Revontulet！芬兰语是"狐火"！'),
   souvenirs: N('Souvenir shop', '기념품 가게', 'おみやげ屋', '纪念品店'),
   souvenirHow: N('Only sold here in Rovaniemi, and yours for good. An elf hat like the staff wear, and Lapland knits for the cold.', '여기 로바니에미에서만 팔아요. 한 번 사면 계속 내 것. 직원 엘프들이 쓰는 모자와 추위에 딱인 라플란드 뜨개 소품.', 'ロヴァニエミだけで販売、ずっと使えます。スタッフのエルフと同じ帽子と、寒さにぴったりのラップランドのニット。', '只在罗瓦涅米出售，买了永久拥有。和精灵店员一样的帽子，还有御寒的拉普兰针织品。'),
   buyIt: N('Buy and wear', '사서 쓰기', '買って着ける', '购买并佩戴'),
@@ -583,7 +587,7 @@ export function createArctic(game) {
     const room = game.interior;
     if (S.flying) return true;
     if (room?.airCabin) { flight.exit(); return true; }
-    if (elk.held()) return true;
+    if (elk.held() || husky.exit()) return true;
     if (room?.store?.arcticDoor) { game.backToPark(); return true; }
     if (!room?.arctic) return false;
     askBack();
@@ -783,6 +787,7 @@ export function createArctic(game) {
       elf({ x: A.fire.x + 3.2, z: A.fire.z - 1.4, ry: -1.6 }, ELF_LINES, { shirt: 'coral', hair: 'chestnut' }),
       { ...add('🧝 ' + L(ARCTIC_TEXT.borderElf), { ...ELF_LOOK, shirt: 'navy', hair: 'espresso' }, A.airport.officer, [ARCTIC_TEXT.finHello, ARCTIC_TEXT.finGo]), border: true },
       elf(A.wrapElf, WRAP_LINES, { pants: 'olive', hair: 'espresso' }),
+      elf(A.husky.musher, MUSHER_LINES, { shirt: 'navy', hair: 'chestnut' }),
     ];
   }
   const nearNpc = (p, r = 1.8) => (S.npcs || []).find((o) => Math.hypot(p.x - o.n.ch.root.position.x, p.z - o.n.ch.root.position.z) < r) || null;
@@ -974,6 +979,24 @@ export function createArctic(game) {
     },
   });
 
+  // The northern lights (core/aurora.js), by the shared clock: a chime and a word when
+  // they begin, wherever you are in Rovaniemi; whoever stands outside says their name.
+  S.skyNow = () => Date.now();
+  function tickSky(A) {
+    const now = S.skyNow(), a = A ? A.aurora.tick(now) : auroraAt(now);
+    if (!a || a.t > CALL + 25 || S.auroraSaid === a.k) return;
+    S.auroraSaid = a.k;
+    toast(L(ARCTIC_TEXT.auroraCall), 7000);
+    if (A) for (const o of S.npcs || []) showBubble(o.n, game.labels, L(ARCTIC_TEXT.auroraSay), 6000, 'chat npc-say');
+    const c = game.sfx?.on !== false && game.sfx?._ctx?.();
+    if (c) [659, 784, 988, 1175, 1319, 1568, 1976].forEach((hz, i) => {
+      const o = c.createOscillator(), g = c.createGain(), t = c.currentTime + i * 0.16;
+      o.type = 'sine'; o.frequency.value = hz; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.07, t + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.8);
+      o.connect(g).connect(c.destination); o.start(t); o.stop(t + 1.9);
+    });
+  }
+  const husky = createHusky(game, { toast, panel, closePanel, row, btn });
+
   // ---- the buttons ----
   // Behind a village door: Santa's office, the souvenir shop, the post office.
   function roomList(p, V) {
@@ -1012,6 +1035,7 @@ export function createArctic(game) {
     const port = A.airport;
     if (S.finDue && Math.hypot(p.x - port.desk.x, p.z - port.desk.z) < 2) out.push({ key: 'arctic-finstamp', label: '🛂 ' + L(border.stamped('fin') ? ARCTIC_TEXT.finCheck : ARCTIC_TEXT.finStamp), run: finStamp });
     if (!S.finDue && [room.exit, port.gate].some((q) => Math.hypot(p.x - q.x, p.z - q.z) < 2)) out.push({ key: 'arctic-back', label: '✈️ ' + L(ARCTIC_TEXT.back), run: leave });
+    out.push(...husky.acts(p));
     const h = nearHole(p);
     if (h) out.push({ key: 'arctic-fish', label: '🎣 ' + L(ARCTIC_TEXT.fish), run: () => startFishing(h, p) });
     if (Math.hypot(p.x - A.wrapSpot.x, p.z - A.wrapSpot.z) < 2.2) out.push({ key: 'arctic-wrap', label: `🎁 ${L(ARCTIC_TEXT.wrap)}`, run: showWrapIntro });
@@ -1031,8 +1055,9 @@ export function createArctic(game) {
 
   return {
     get fishing() { return ice.open ? ice.state : null; }, // (the angler's pose: main.js)
-    get charge() { return elk.charge; }, // (it is charging at me: friends' screens show it too)
-    get fallen() { return elk.fallen; }, // (run down by the elk: the tumble, main.js)
+    get pose() { return elk.fallen ? 'trip' : husky.pose; }, // (run down by the elk: the tumble; driving the huskies: main.js)
+    // What friends' screens need of me: the elk charging at me, my dog team.
+    state(st) { if (elk.charge) st.ek = elk.charge; husky.state(st); },
     fishById: iceFish, showMap,
     ARCTIC_STORE, IGLOO_STORE, VILLAGE_ROOMS,
     action: (p) => list(p)[0] || null,
@@ -1048,21 +1073,25 @@ export function createArctic(game) {
         stopFishing();
         S.shown = true;
         keepHere(p, null);
+        tickSky(null);
         people(room.scene, room);
         for (const o of S.npcs) { o.n.ch.animate(dt, 0); game.placeLabels(o.n, camera, w, h); }
+        husky.leave();
         elk.room(room, room.villageRoom.kind === 'clinic' ? S.npcs : null);
         return;
       }
-      if (room?.store?.igloo) keepHere(p, null);
+      if (room?.store?.igloo) { keepHere(p, null); tickSky(null); }
       else if (!room?.arctic && wasHere && !S.flying) { wasHere = false; S.lastHere = null; setHere(null); } // flown home, or gone another way
-      if (!room?.arctic) { elk.leave(); stopFishing(); if (S.npcs && S.shown) { S.shown = false; for (const o of S.npcs) { o.n.tag.style.display = 'none'; if (o.n.bubble) o.n.bubble.style.display = 'none'; } } return; }
+      if (!room?.arctic) { elk.leave(); husky.leave(); stopFishing(); if (S.npcs && S.shown) { S.shown = false; for (const o of S.npcs) { o.n.tag.style.display = 'none'; if (o.n.bubble) o.n.bubble.style.display = 'none'; } } return; }
       S.shown = true;
       people(room.scene, room);
       tickFishing(p);
       tickRide(dt, p, room.arctic);
       tickCircle(p, room.arctic);
       elk.tick(dt, p, room, camera, w, h);
-      keepHere(p, room.arctic);
+      tickSky(room.arctic);
+      husky.tick(dt, p, room);
+      if (!husky.racing) keepHere(p, room.arctic);
       const P = room.arctic.airport;
       P.tickDoors(dt, !S.finDue);
       if (S.finDue && !S.flying && (S.doorSaid || 0) < performance.now() && P.doors.some((q) => Math.hypot(p.x - q.x, p.z - q.z) < 1.3)) { S.doorSaid = performance.now() + 7000; toast(L(border.stamped('fin') ? ARCTIC_TEXT.finSecond : ARCTIC_TEXT.finFirst), 5000); }
@@ -1080,8 +1109,8 @@ export function createArctic(game) {
       S.resting = rest;
     },
     // Out of the North Pole (a taxi, the map): the people's labels go.
-    hideLabels() { for (const o of S.npcs || []) { o.n.tag.style.display = 'none'; if (o.n.bubble) o.n.bubble.style.display = 'none'; } border.hideLabels(); elk.leave(); flight.leave(); stopFishing(); closePanel(); },
+    hideLabels() { for (const o of S.npcs || []) { o.n.tag.style.display = 'none'; if (o.n.bubble) o.n.bubble.style.display = 'none'; } border.hideLabels(); elk.leave(); husky.leave(); flight.leave(); stopFishing(); closePanel(); },
     // For tests: skip the waiting.
-    _test: { elk: elk._S, rescue: elk._rescue, game, layout: () => game.interior?.arctic, room: () => game.interior?.villageRoom, get seated() { return game.seated; }, kind: (id) => ARCTIC_KINDS.find((k) => k.id === id), buyTicket, board, flyBack, ice, startFishing, boardSleigh, riders, seatOf, state: S, border, flight, hasTicket, startWrap, finishWrap },
+    _test: { husky, elk: elk._S, rescue: elk._rescue, game, layout: () => game.interior?.arctic, room: () => game.interior?.villageRoom, get seated() { return game.seated; }, kind: (id) => ARCTIC_KINDS.find((k) => k.id === id), buyTicket, board, flyBack, ice, startFishing, boardSleigh, riders, seatOf, state: S, border, flight, hasTicket, startWrap, finishWrap },
   };
 }
