@@ -8,6 +8,7 @@ import { canvasTex } from './three-kit.js';
 import { buildTree } from './xmas-decor.js';
 import { frame, logWall, wreathOn, heartSign, WOOD } from './arctic-houses.js';
 import { textSign, plane } from './arctic-site.js';
+import { hangSign } from './arctic-signs.js';
 import { saunaRoom } from './arctic-bath.js';
 import { lieSpot } from './lie-spot.js';
 
@@ -128,7 +129,7 @@ function office(store, ROOM) {
     b.add(new THREE.CylinderGeometry(0.05, 0.09, 1.7, 8), WOOD.dark, s * 3.0, 0.85, back + 2.7); b.add(new THREE.CylinderGeometry(0.17, 0.14, 0.36, 6), '#ffcf7a', s * 3.0, 1.88, back + 2.7, { basic: true }); b.add(new THREE.ConeGeometry(0.24, 0.2, 6), WOOD.dark, s * 3.0, 2.16, back + 2.7);
     block(s * 3.0, back + 2.7, 0.3, 0.3);
   }
-  scene.add(plane(textSign('🎅 SANTA CLAUS', '산타클로스 · Joulupukki', { bg: GREEN, w: 640 }), 3.2, 0.8, 0, 3.3, back + 0.24));
+  hangSign(scene, b, 'santa', 3.2, 0, 3.3, back + 0.24);
   // The stone fireplace: stockings, a wreath, wood beside it.
   const fx = 5.1, fz = back + 0.6;
   b.box(2.7, 1.7, 0.9, fx, 0.85, fz, WOOD.stone); b.box(1.7, h - 1.7, 0.7, fx, 1.7 + (h - 1.7) / 2, fz - 0.1, WOOD.stone);
@@ -227,7 +228,7 @@ function shop(store, ROOM) {
   b.add(new THREE.CylinderGeometry(0.36, 0.3, 0.75, 14), '#a9733f', bx, 0.38, bz); for (const y of [0.15, 0.6]) b.add(new THREE.TorusGeometry(0.355, 0.025, 5, 18).rotateX(Math.PI / 2), '#5a5f66', bx, y, bz);
   for (let i = 0; i < 9; i++) { const a = i * 0.7, x = bx + Math.cos(a) * 0.2, z = bz + Math.sin(a) * 0.2; b.box(0.04, 0.5, 0.04, x, 0.95, z, i % 2 ? RED : '#ffffff'); b.add(new THREE.TorusGeometry(0.06, 0.02, 5, 8, Math.PI), i % 2 ? '#ffffff' : RED, x + 0.06, 1.2, z); }
   block(bx, bz, 0.75, 0.75);
-  scene.add(plane(textSign('🎁 SOUVENIRS', '기념품 · ROVANIEMI', { bg: GREEN, w: 640 }), 3, 0.75, cx, 3.2, back + 0.24));
+  hangSign(scene, b, 'gift', 3, cx, 3.42, back + 0.24);
   wreathOn(f, -2.55, 2.6, back + 0.28, 0.34);
   return R.done({ kind: 'gift', counter: { x: cx, z: cz + 1.2 }, table: { x: tx, z: tz }, host: { x: cx, z: cz - 0.8, ry: 0 } });
 }
@@ -258,7 +259,7 @@ function post(store, ROOM) {
   b.box(N * pw + 0.2, 0.6, 0.5, 0, 0.5, back + 0.42, '#a9733f');
   for (let i = 0; i < 7; i++) { b.box(1.08, 0.46, 0.03, px + 0.58 + i * 1.16, 0.5, back + 0.68, '#c08a55'); b.add(new THREE.SphereGeometry(0.045, 7, 5), GOLD, px + 0.58 + i * 1.16, 0.5, back + 0.71); }
   block(0, back + 0.4, N * pw + 0.3, 0.8);
-  scene.add(plane(textSign("📮 SANTA CLAUS' MAIN POST OFFICE", '산타클로스 중앙우체국 · 96930 ARCTIC CIRCLE', { bg: RED, w: 1024, h: 150 }), 6.4, 0.94, 0, 3.72, back + 0.24));
+  hangSign(scene, b, 'post', 4.4, 0, 3.72, back + 0.24);
   // The letter wall, west: children's letters pinned up, a few to read.
   const lw = frame(b, -w / 2 + 0.24, -1.6, Math.PI / 2);
   lw.box(4.6, 2.3, 0.06, 0, 1.75, 0, '#c9a06a'); for (const s of [-1, 1]) { lw.box(4.8, 0.1, 0.1, 0, 1.75 + s * 1.18, 0.02, WOOD.dark); lw.box(0.1, 2.46, 0.1, s * 2.35, 1.75, 0.02, WOOD.dark); }
@@ -366,7 +367,7 @@ function clinic(store, ROOM) {
   const bench = [2.6, 3.3].map((x) => ({ x: x + 0.3, z: 4.0, y: 0.02, ry: Math.PI, stand: [x + 0.3, 3.1] }));
   seats.push(...bench);
   b.box(1.9, 0.09, 0.5, 3.25, 0.44, 4.1, '#c98b4f'); for (const s of [-0.8, 0.8]) b.box(0.1, 0.42, 0.42, 3.25 + s, 0.21, 4.1, WOOD.dark); block(3.25, 4.15, 1.9, 0.5);
-  scene.add(plane(textSign('ELF HOSPITAL', '엘프 병원 · 코코아 수액 무료', { bg: '#24784e', w: 640 }), 2.8, 0.7, -2.3, 3.3, back + 0.24));
+  hangSign(scene, b, 'clinic', 2.8, -2.3, 3.3, back + 0.24);
   return R.done({ kind: 'clinic', beds, bench, host: { x: 1.75, z: bz + 0.35, ry: -1.9 }, doctor: { x: dx, z: dz - 0.8, y: 0.3, ry: 0 } });
 }
 

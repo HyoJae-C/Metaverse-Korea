@@ -198,3 +198,22 @@ test('the elves\' hospital: a bed each, and out of a shared one goes whoever cam
   assert.equal(pickBed({ id: 'x', bed: null, at: 9 }, [{ id: 'v', bed: 0, at: 0 }], 7), 1, 'not onto a visitor');
   assert.deepEqual([bedSaid('3,1766'), bedSaid('x'), bedSaid(undefined)], [{ bed: 3, at: 1766 }, null, null]);
 });
+
+test('the village: homes keep clear of each other, of every door and of the ways on', async () => {
+  const { ARCTIC_LAYOUT: L, ROOM_ARCTIC: R } = await import('../src/core/arctic-site.js');
+  const { spanOf } = await import('../src/core/elf-homes.js');
+  const { neighbours } = await import('../src/game/elf-neighbours.js');
+  const { SIGNS } = await import('../src/core/arctic-signs.js');
+  const all = [...L.homes, L.toys, L.bakery].map(spanOf), apart = (a, b, gap = 0) => Math.abs(a.x - b.x) > (a.w + b.w) / 2 + gap || Math.abs(a.z - b.z) > (a.d + b.d) / 2 + gap;
+  const old = [L.post, L.cabin, ...L.shops, L.clinic, L.sauna, L.husky, L.airport];
+  all.forEach((a, i) => {
+    assert.ok(Math.abs(a.x) + a.w / 2 < R.w / 2 && Math.abs(a.z) + a.d / 2 < R.d / 2, 'inside the village');
+    for (const b of [...all.slice(0, i), ...old]) assert.ok(apart(a, b, 0.5), `${a.x},${a.z} and ${b.x},${b.z}`);
+    for (const q of [L.signpost, L.fire, L.exit, L.start, L.gate, L.stall, L.wrap, L.igloo]) assert.ok(apart(a, { ...q, w: 2, d: 2 }, 0.8), `${a.x},${a.z} over a place`);
+  });
+  for (const n of neighbours(L)) {
+    for (const [x, z] of [[n.at.x, n.at.z], ...(n.path?.p || [])]) for (const a of all) assert.ok(apart(a, { x, z, w: 0.6, d: 0.6 }), n.name + ' stands in a house');
+    for (const o of n.lines) for (const l of ['en', 'ko', 'ja', 'zh']) assert.ok(o[l]);
+  }
+  for (const s of Object.values(SIGNS)) for (const l of ['en', 'ko', 'ja', 'zh']) assert.ok(s.fi && s.sub[l]);
+});

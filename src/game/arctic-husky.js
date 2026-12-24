@@ -172,7 +172,7 @@ export function createHusky(game, { toast, panel, closePanel, row, btn }) {
     const snow = new THREE.InstancedMesh(new THREE.SphereGeometry(0.11, 6, 4), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.85 }), 150);
     snow.frustumCulled = false; const off = new THREE.Matrix4().makeScale(0, 0, 0); for (let i = 0; i < 150; i++) { snow.setMatrixAt(i, off); snow.setColorAt(i, new THREE.Color('#fff')); }
     room.scene.add(snow);
-    view = { scene: room.scene, park: room.arctic.husky, mat, geos, snow, bits: Array.from({ length: 150 }, () => ({ life: 0 })), next: 0, sleds: [], used: 0, t: 0 };
+    view = { scene: room.scene, park: room.arctic.husky, mat, geos, snow, bits: Array.from({ length: 150 }, () => ({ life: 0 })), next: 0, sleds: [], used: 0, t: 0, asked: 0 };
   }
   function leave() {
     if (!view) return;
@@ -325,7 +325,14 @@ export function createHusky(game, { toast, panel, closePanel, row, btn }) {
     const d = await R.sent;
     if (R !== mine) return;
     slot.replaceChildren(table(d));
+    if (d?.top) view?.park.records.show(d.top);
     if (d?.rank) slot.prepend(el('p', null, '🏆 ' + fmt(L(HUSKY_TEXT.rank), { n: d.rank })));
+  }
+  // The board by the start shows the five fastest: asked for when you come near, and again after a race.
+  function showRecords() {
+    if (view.asked > Date.now() - 60000) return;
+    view.asked = Date.now(); const { records } = view.park;
+    Promise.resolve(game.rpc('husky_top')).then((r) => { if (r && !r.error && r.data?.top) records.show(r.data.top); }).catch(() => {});
   }
   async function showBoard() {
     const slot = el('div', null, '…');
@@ -352,6 +359,7 @@ export function createHusky(game, { toast, panel, closePanel, row, btn }) {
     tick(dt, p, room) {
       enter(room);
       view.t += dt; view.used = 0;
+      if (!R && Math.hypot(p.x - view.park.board.x, p.z - view.park.board.z) < 26) showRecords();
       view.park.pack.begin();
       view.park.restingDogs(view.t, p);
       listen(dt, room);
