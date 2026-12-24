@@ -17,6 +17,7 @@ import { ITEMS, coinCode, eventCode, isEventCode, isMasterCode, redeemCode } fro
 import { L, fmt } from '../ui/pocha-ui.js';
 import { config } from '../config.js';
 import { filterText } from '../core/safety.js';
+import { looksForeign } from '../core/chat-lang.js';
 import { AWAY_KEY } from '../net/where.js';
 import { fishCode, forceNextCatch, toggleTour, TOUR } from '../core/fish-luck.js';
 import { getLanguage, localName, onLanguageChange, t } from '../core/i18n.js';
@@ -101,6 +102,14 @@ export function createChat(game) {
     if (tap) { b.className = 'chat-name'; b.onclick = tap; }
     line.append(b, document.createTextNode(' ' + text));
     if (id) line.dataset.who = name;
+    // Someone else's line in another language: 🌐 translates it when tapped
+    // (game/chat-translate.js). Quick-chat lines already come in ours.
+    if ((id || /\bfriend\b/.test(kind)) && !/\b(mine|note|notice|quick)\b/.test(kind) && config.netProvider === 'supabase' && looksForeign(text, getLanguage())) {
+      const tr = Object.assign(document.createElement('button'), { className: 'chat-tr', textContent: '🌐', title: t('chat.translate') });
+      tr.setAttribute('aria-label', t('chat.translate'));
+      tr.onclick = (e) => { e.stopPropagation(); import('./chat-translate.js').then((m) => m.translateLine(game, line, tr, text)).catch(() => {}); };
+      line.append(tr);
+    }
     const atEnd = chatLog.scrollHeight - chatLog.scrollTop - chatLog.clientHeight < 24;
     chatLog.append(line);
     while (chatLog.children.length > CHAT_LOG_LINES) chatLog.firstChild.remove();

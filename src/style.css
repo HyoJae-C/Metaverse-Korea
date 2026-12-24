@@ -1125,6 +1125,11 @@ button.fr-row { all: unset; box-sizing: border-box; display: flex; align-items: 
 
 /* Chat safety: tap a name in the chat log to block or report */
 .chat-name { all: unset; color: #e0604d; font-weight: 800; cursor: pointer; pointer-events: auto; text-decoration: underline dotted; }
+/* 🌐 on someone else's line in another language; the translation goes under it. */
+.chat-tr { all: unset; cursor: pointer; pointer-events: auto; margin-left: 6px; font-size: 13px; padding: 0 4px; border-radius: 8px; background: rgba(60, 111, 214, 0.12); }
+.chat-tr.busy { opacity: 0.45; }
+.chat-tr-out { margin-top: 2px; color: #3c6fd6; font-size: 12.5px; }
+.chat-tr-out::before { content: '🌐 '; }
 .chat-signin { all: unset; display: inline-block; margin-top: 3px; padding: 2px 8px; border-radius: 10px; background: #fff; color: #3c6fd6; font-weight: 800; cursor: pointer; pointer-events: auto; box-shadow: 0 1px 0 rgba(74, 63, 53, 0.2); }
 .person-menu {
   position: absolute; left: 50%; transform: translateX(-50%);
