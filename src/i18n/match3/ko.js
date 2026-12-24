@@ -37,5 +37,6 @@ export default {
   "match3.busy.serving": "서빙 중이에요!",
   "match3.busy.wrap": "선물 포장 중이에요!",
   "match3.busy.mart": "진열 중이에요!",
+  "match3.free": "아무거나 같은 것 3개를 맞추면 점수!",
   "match3.newGo": "새로 시작 (❤️ 1개)",
 };

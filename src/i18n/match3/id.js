@@ -37,5 +37,6 @@ export default {
   "match3.busy.serving": "Sedang menyajikan!",
   "match3.busy.wrap": "Sedang membungkus kado!",
   "match3.busy.mart": "Sedang menata rak!",
+  "match3.free": "Sejajarkan 3 yang sama, apa saja, untuk poin!",
   "match3.newGo": "Shift baru (❤️ 1)",
 };

@@ -38,5 +38,6 @@ export default {
   "match3.busy.serving": "Serving the tables!",
   "match3.busy.wrap": "Wrapping gifts!",
   "match3.busy.mart": "Stocking the shelves!",
+  "match3.free": "Line up any 3 of a kind to score!",
   "match3.newGo": "New shift (❤️ 1)",
 };

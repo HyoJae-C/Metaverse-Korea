@@ -37,5 +37,6 @@ export default {
   "match3.busy.serving": "Đang phục vụ bàn!",
   "match3.busy.wrap": "Đang gói quà!",
   "match3.busy.mart": "Đang xếp hàng lên kệ!",
+  "match3.free": "Xếp 3 món giống nhau bất kỳ là có điểm!",
   "match3.newGo": "Ca mới (❤️ 1)",
 };

@@ -37,5 +37,6 @@ export default {
   "match3.busy.serving": "جارٍ تقديم الطعام!",
   "match3.busy.wrap": "جارٍ تغليف الهدايا!",
   "match3.busy.mart": "جارٍ ترتيب الرفوف!",
+  "match3.free": "صُفّ أي 3 متشابهة لتحصل على نقاط!",
   "match3.newGo": "وردية جديدة (❤️ 1)",
 };

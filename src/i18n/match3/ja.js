@@ -37,5 +37,6 @@ export default {
   "match3.busy.serving": "ただいま配膳中！",
   "match3.busy.wrap": "プレゼント包装中！",
   "match3.busy.mart": "ただいま品出し中！",
+  "match3.free": "同じものを3つそろえれば得点！",
   "match3.newGo": "新しく始める（❤️1つ）",
 };

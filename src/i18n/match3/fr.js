@@ -37,5 +37,6 @@ export default {
   "match3.busy.serving": "Service en cours !",
   "match3.busy.wrap": "Emballage des cadeaux !",
   "match3.busy.mart": "Mise en rayon en cours !",
+  "match3.free": "Aligne 3 pareils, n'importe lesquels, pour marquer !",
   "match3.newGo": "Nouveau service (❤️ 1)",
 };

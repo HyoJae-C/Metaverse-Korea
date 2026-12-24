@@ -37,5 +37,6 @@ export default {
   "match3.busy.serving": "¡Sirviendo mesas!",
   "match3.busy.wrap": "¡Envolviendo regalos!",
   "match3.busy.mart": "¡Reponiendo estantes!",
+  "match3.free": "¡Junta 3 iguales, las que sean, y puntúa!",
   "match3.newGo": "Nuevo turno (❤️ 1)",
 };
