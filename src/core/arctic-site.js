@@ -450,7 +450,7 @@ export function buildArctic(store, ROOM = ROOM_ARCTIC) {
   } }, lamps);
   for (const k of [-1.1, -0.4, 0.3, 1.0]) b.add(new THREE.CylinderGeometry(0.22, 0.18, 0.28, 10), k > 0 ? '#2f74c0' : '#a9d4ee', S.x + k, COUNTER_H + 0.18, S.z); // buckets of fish and bait tins
   block(S.x, S.z, 3.4, 1.1); block(S.x, S.z - 1.9, 4.4, 0.4); for (const q of [-1, 1]) block(S.x + q * 2.1, S.z - 0.75, 0.4, 2.5);
-  hangSign(scene, b, 'fish', 3.8, S.x, 3.45, S.z + 0.95, 0);
+  hangSign(scene, b, 'fish', 3.4, S.x, 2.84, S.z + 1.3, 0);
   const stallSpot = { x: S.x, z: S.z + 1.3 }, grandpa = { x: S.x, z: S.z - 0.85, ry: 0 };
 
   // ---- the elves' wrapping table (the part-time job) ----
@@ -469,7 +469,7 @@ export function buildArctic(store, ROOM = ROOM_ARCTIC) {
     for (const [q, c] of [[-2.05, '#d8203a'], [2.05, '#2f6fd6']]) for (let i = 0; i < 3; i++) f.add(new THREE.CylinderGeometry(0.07, 0.07, 1.15, 8), ['#ffd84a', c, '#1f9a4c'][i], q + (i - 1) * 0.16, 0.6, -0.9 + (i % 2) * 0.14, { rz: (i - 1) * 0.08 });
   } }, lamps);
   block(Wp.x, Wp.z - 2.4, 5.2, 0.4); for (const q of [-1, 1]) block(Wp.x + q * 2.5, Wp.z - 0.8, 0.4, 3.4);
-  hangSign(scene, b, 'wrap', 4.4, Wp.x, 3.5, Wp.z + 1.35, 0);
+  hangSign(scene, b, 'wrap', 3.8, Wp.x, 2.86, Wp.z + 1.68, 0);
   const wrapSpot = { x: Wp.x, z: Wp.z + 1.3 }, wrapElf = { x: Wp.x + 0.8, z: Wp.z - 1.2, ry: 0 };
 
   // ---- the village: the square on the Arctic Circle, the post office, the gift shops ----
