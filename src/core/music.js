@@ -57,13 +57,30 @@ export class Music {
     this.track = trackById('lofi');
     this.season = null; // songs that take the street music's place for a while (the Christmas carols: game/carol-season.js)
     this.seasonAt = 0;
+    this.street = null; // gives the street's next everyday song (game/street-music.js)
+    this.voice = null; // plays a note on the street songs' own voices (game/street-music.js brings it)
+    this.loops = 0;
+  }
+
+  // Is the street's music playing (not a room's, a show's or a record's)?
+  onStreet() {
+    const tr = this.track;
+    return tr.id === 'lofi' || !!tr.mood || !!this.season?.includes(tr);
+  }
+
+  // The street's everyday songs: next() picks one (by the hour, the weather
+  // and the place); each plays twice, then next() picks again. They play
+  // wherever the lo-fi would, except in a season (the carols come first).
+  useStreet(next) {
+    const street = this.onStreet();
+    this.street = next;
+    if (street) this.setTrack('lofi');
   }
 
   // Seasonal songs (a list of recipes) play in turn wherever the everyday
   // lo-fi would; null puts the lo-fi back.
   useSeason(list) {
-    const was = this.track;
-    const street = was.id === 'lofi' || !!this.season?.includes(was);
+    const street = this.onStreet();
     this.season = list?.length ? list : null;
     this.seasonAt = 0;
     if (street) this.setTrack('lofi');
@@ -71,15 +88,19 @@ export class Music {
 
   // Switch songs (see data/tracks.js); starts the new one from its first bar.
   // (A recipe of the caller's own, an object, is played as it is: the board
-  // games bring theirs, ui/board-games-music.js.)
+  // games bring theirs, ui/board-games-music.js.) 'lofi', or a street song's
+  // id put back after a show, means the street's music.
   setTrack(id) {
     const season = this.season;
+    const streetId = id === 'lofi' || (typeof id === 'string' && id.startsWith('st-'));
     const next = typeof id === 'object' && id ? id
       : season && id === 'lofi' ? season[this.seasonAt % season.length] // (the street's song this season)
-        : season?.find((tr) => tr.id === id) || trackById(id);
+        : !season && this.street && streetId ? (this.track.mood && this.track.id === id ? this.track : this.street() || trackById('lofi'))
+          : season?.find((tr) => tr.id === id) || trackById(id);
     if (next === this.track) return;
     this.track = next;
     this.step = 0;
+    this.loops = 0;
   }
 
   _rand() {
@@ -172,6 +193,11 @@ export class Music {
       this.seasonAt = (this.season.indexOf(this.track) + 1) % this.season.length;
       this.track = this.season[this.seasonAt];
     }
+    // A street song played twice: the next one.
+    if (this.step === 0 && this.track.mood && this.street && ++this.loops >= 2) {
+      this.loops = 0;
+      this.track = this.street() || this.track;
+    }
   }
 
   _playStep(s, t) {
@@ -197,13 +223,13 @@ export class Music {
       for (const [at, iv, len] of tr.bassHits) if (e === at) this._bass(hz(root + iv), t, BEAT * len, tr.bassVol);
     }
     if (tr.arp) for (const [at, i, up] of tr.arp) { // broken chords on a small voice
-      if (e === at) this._voice(tr.arpVoice || 'musicbox', hz(chord[i % chord.length] + (up ?? 12)), t, BEAT * (tr.arpLen ?? 1), tr.arpVol ?? 0.025, tr.verb);
+      if (e === at) this.voice?.(this, tr.arpVoice || 'musicbox', hz(chord[i % chord.length] + (up ?? 12)), t, BEAT * (tr.arpLen ?? 1), tr.arpVol ?? 0.025, tr.verb);
     }
-    if (tr.tune2) for (const [at, m, len] of tuneSteps(tr, 'tune2')) if (at === s && m) this._voice(tr.tune2Voice || 'marimba', hz(m), t, (BEAT * len) / 2, tr.tune2Vol ?? 0.035, tr.verb);
+    if (tr.tune2) for (const [at, m, len] of tuneSteps(tr, 'tune2')) if (at === s && m) this.voice?.(this, tr.tune2Voice || 'marimba', hz(m), t, (BEAT * len) / 2, tr.tune2Vol ?? 0.035, tr.verb);
     if (tr.tune) {
       for (const [at, m, len] of tuneSteps(tr)) {
         if (at !== s || !m) continue; // (0: a rest)
-        if (VOICES.has(tr.tuneVoice)) this._voice(tr.tuneVoice, hz(m), t, (BEAT * len) / 2, tr.tuneVol ?? 0.06, tr.verb);
+        if (VOICES.has(tr.tuneVoice)) this.voice?.(this, tr.tuneVoice, hz(m), t, (BEAT * len) / 2, tr.tuneVol ?? 0.06, tr.verb);
         else if (tr.tuneVoice === 'bell') this._key(hz(m + (tr.tuneShift || 0)), t, (BEAT * len) / 2 + 0.25, tr.tuneVol ?? 0.075, true); // (a carol's tune on bells, up front)
         else this._pad(hz(m), t, (BEAT * len) / 2, 0.06); // (a written tune on a soft voice: the cemetery's)
       }
@@ -264,72 +290,6 @@ export class Music {
       o.connect(og).connect(g);
       o.start(t);
       o.stop(t + dur + 0.4);
-    }
-  }
-
-  // A note on one of the street songs' voices, into a soft room echo when
-  // the song asks (verb: how much).
-  _voice(kind, f, t, dur, vol, verb = 0) {
-    const c = this.ctx;
-    const g = c.createGain();
-    g.connect(this.master);
-    if (verb) {
-      if (!this.room) { // a 2 s room, made once
-        const len = c.sampleRate * 2, ir = c.createBuffer(2, len, c.sampleRate);
-        for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len) ** 4; }
-        this.room = c.createConvolver();
-        this.room.buffer = ir;
-        this.room.connect(this.master);
-      }
-      const send = c.createGain();
-      send.gain.value = verb;
-      g.connect(send).connect(this.room);
-    }
-    // [partial, loudness, how fast it fades (s; 0: as long as the note)]
-    const parts = {
-      marimba: [[1, 1, 0], [4, 0.12, 0.06]],
-      musicbox: [[1, 1, 0], [2, 0.18, 0.4], [5.4, 0.06, 0.08]],
-      epiano: [[1, 1, 0], [1.003, 0.5, 0], [2, 0.22, 0.25], [7, 0.03, 0.05]],
-      flute: [[1, 1, 0], [2, 0.12, 0], [3, 0.05, 0]],
-      whistle: [[1, 1, 0], [2, 0.05, 0]],
-    }[kind];
-    const held = kind === 'flute' || kind === 'whistle';
-    const len = held ? dur : Math.min(Math.max(dur, kind === 'marimba' ? 0.35 : 0.9), kind === 'marimba' ? 0.7 : 2.2);
-    if (held) { // breathed in, held, let go
-      const att = kind === 'flute' ? 0.07 : 0.03;
-      g.gain.setValueAtTime(0.0001, t);
-      g.gain.exponentialRampToValueAtTime(vol, t + att);
-      g.gain.setValueAtTime(vol, t + Math.max(att, dur - 0.08));
-      g.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.18);
-    } else { // struck: fast in, a ringing fade
-      g.gain.setValueAtTime(0.0001, t);
-      g.gain.exponentialRampToValueAtTime(vol, t + 0.004);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + len);
-    }
-    const end = t + (held ? dur + 0.25 : len + 0.05);
-    let lfo = null;
-    if (held && dur > 0.35) { // a little vibrato on long notes
-      lfo = c.createOscillator();
-      lfo.frequency.value = 5;
-      const depth = c.createGain();
-      depth.gain.setValueAtTime(0, t);
-      depth.gain.linearRampToValueAtTime(f * 0.006, t + 0.4);
-      lfo.connect(depth);
-      lfo.start(t);
-      lfo.stop(end);
-      lfo.depth = depth;
-    }
-    for (const [mul, v, fade] of parts) {
-      const o = c.createOscillator();
-      o.type = kind === 'flute' && mul === 1 ? 'triangle' : 'sine';
-      o.frequency.value = f * mul;
-      if (lfo) lfo.depth.connect(o.frequency);
-      const og = c.createGain();
-      og.gain.setValueAtTime(v, t);
-      if (fade) og.gain.exponentialRampToValueAtTime(0.0001, t + fade);
-      o.connect(og).connect(g);
-      o.start(t);
-      o.stop(end);
     }
   }
 
