@@ -175,7 +175,7 @@ export function createDecor(game) {
   // every frame while a piece is carried, so the answer is kept until it moves.
   let shutKey = '', shutVal = false;
   function shutsIn(it) {
-    if (it.y || hangs(it.id) || !game.interior?.room || !(isPartition(it.id) || decor.items.some((o) => isPartition(o.id)))) return false;
+    if (it.y || hangs(it.id) || !furnitureCollider(it) || !game.interior?.room || !(isPartition(it.id) || decor.items.some((o) => isPartition(o.id)))) return false;
     const key = [it.id, it.x, it.z, it.ry, ...decor.items.flatMap((o) => (o === it ? [] : [o.id, o.x, o.z, o.ry]))].join();
     if (key === shutKey) return shutVal;
     const others = decor.items.filter((o) => o !== it).map(furnitureCollider).filter(Boolean);
