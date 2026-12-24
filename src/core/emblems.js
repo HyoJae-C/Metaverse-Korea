@@ -10,8 +10,11 @@ export const TIERS = {
 };
 
 // 20 emblems. bg: badge colour (or a gradient for fancy/dazzling ones).
-// retired: no longer sold (anyone who owns it keeps it). 'fish' (Angler) went
-// on 2026-11-16, nobody had it: an angler's emblem is to be earned by fishing.
+// None is sold or shown any more (Yozi 2026-12-24: "지금 있는 마크들은 바꾼
+// 비용 주고 비활성화해주고"): the level's mark took their place in front of
+// the name, and what was paid for them went back from the server
+// (supabase/232_level_marks.sql, with the same prices). Kept to read old
+// saves and for that refund.
 export const EMBLEMS = [
   // basic: a symbol on a plain colour
   { id: 'heart', tier: 'basic', icon: '❤', bg: '#ff8fa3', name: { en: 'Heart', ko: '하트', ja: 'ハート', zh: '爱心' } },
@@ -77,7 +80,7 @@ export class EmblemCollection {
   // Pay for and keep one; returns 'owned', 'bought' or 'poor'.
   buy(kind, id, wallet) {
     const it = kind === 'emblem' ? emblemById(id) : nameColorById(id);
-    if (!it) return 'poor';
+    if (!it || kind === 'emblem') return 'poor'; // (emblems: no longer sold)
     if (this.has(kind, id)) return 'owned';
     if (!wallet.spend(priceOf(it))) return 'poor';
     (kind === 'emblem' ? this.emblems : this.colors).add(id);
@@ -89,11 +92,11 @@ export class EmblemCollection {
 // Draw a name tag: [emblem] name, in the chosen colour. Uses textContent only
 // (names come from other players).
 // opts.operator: show the operator badge (only when it has been checked).
+// opts.mark: the level's mark in front of the name (0…6).
 // opts.title: a weekly title's words, on a line over the tag (core/titles.js,
 // only when the server has said they have it), or { text, place } (place 2
 // or 3: a silver or bronze ribbon).
 export function styleNameTag(tag, name, look = {}, opts = {}) {
-  const em = emblemById(look.emblem);
   const col = nameColorById(look.nameColor);
   tag.replaceChildren();
   if (opts.title) {
@@ -110,12 +113,12 @@ export function styleNameTag(tag, name, look = {}, opts = {}) {
     tag.append(o);
   }
   tag.classList.toggle('operator', !!opts.operator);
-  if (em) {
-    const b = document.createElement('span');
-    b.className = 'tag-emblem tier-' + em.tier + (em.fx ? ' fx-' + em.fx : '');
-    b.style.background = em.bg;
-    b.textContent = em.icon;
-    tag.append(b);
+  // The level's mark (0 bronze … 6 red diamond, core/player-level.js markOf),
+  // where the bought emblems were: only once the server has said the level.
+  if (Number.isInteger(opts.mark) && opts.mark >= 0 && opts.mark <= 6) {
+    const m = document.createElement('span');
+    m.className = 'tag-mark m' + opts.mark;
+    tag.append(m);
   }
   const n = document.createElement('span');
   n.className = 'tag-name';
@@ -128,7 +131,7 @@ export function styleNameTag(tag, name, look = {}, opts = {}) {
     } else n.style.color = col.css;
   }
   tag.append(n);
-  tag.classList.toggle('dazzling', em?.tier === 'dazzling' || col?.tier === 'dazzling');
+  tag.classList.toggle('dazzling', col?.tier === 'dazzling');
 }
 
 // What a name change costs after the free first one (ui/emblem-ui.js).

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { LEVEL_TITLES, LEVEL_XP, TOP_LEVEL, bandOf, levelOf, nextTitle, readLevel, titleOf, xpNeed } from '../src/core/player-level.js';
+import { LEVEL_TITLES, LEVEL_XP, OPERATOR_TITLE, markOf, TOP_LEVEL, bandOf, levelOf, nextTitle, readLevel, titleOf, xpNeed } from '../src/core/player-level.js';
 
 test('the curve matches the server (supabase/150_player_level.sql, checked in Postgres)', () => {
   // Totals the SQL gave for these levels.
@@ -35,18 +35,20 @@ test('bands and titles', () => {
   assert.equal(bandOf(10).lv, 10);
   assert.equal(bandOf(200).lv, 200);
   assert.equal(LEVEL_TITLES.length, 21);
-  assert.equal(titleOf(1).id, 'wanderer');
-  assert.equal(titleOf(19).id, 'scholar');
-  assert.equal(titleOf(20).id, 'chambong');
-  assert.equal(titleOf(57).id, 'jeojak');
-  assert.equal(titleOf(200).id, 'yeonguijeong');
-  assert.equal(nextTitle(1).id, 'scholar');
-  assert.equal(nextTitle(199).id, 'yeonguijeong');
+  assert.equal(titleOf(1).id, 'bronze1');
+  assert.equal(titleOf(19).id, 'bronze2');
+  assert.equal(titleOf(20).id, 'bronze3');
+  assert.equal(titleOf(57).id, 'silver3');
+  assert.equal(titleOf(200).id, 'reddiamond3');
+  assert.equal(nextTitle(1).id, 'bronze2');
+  assert.equal(nextTitle(199).id, 'reddiamond3');
+  // the mark: one material for every three titles
+  assert.deepEqual([1, 29, 30, 89, 90, 149, 150, 199, 200].map(markOf), [0, 0, 1, 2, 3, 4, 5, 6, 6]);
   assert.equal(nextTitle(200), null);
   // every title has its words in every language
   for (const lang of ['en', 'ko', 'ja', 'zh', 'es', 'fr', 'pt', 'id', 'th', 'vi', 'ar']) {
     const src = readFileSync(new URL(`../src/i18n/${lang}.js`, import.meta.url), 'utf8');
-    for (const { id } of LEVEL_TITLES) assert.match(src, new RegExp(`"level\\.rank\\.${id}": "`), lang + ' ' + id);
+    for (const { id } of [...LEVEL_TITLES, { id: OPERATOR_TITLE }]) assert.match(src, new RegExp(`"level\\.rank\\.${id}": "`), lang + ' ' + id);
   }
 });
 
@@ -98,10 +100,25 @@ test('the level ranking: its own server function, asked from the ranking board',
   assert.match(readFileSync(new URL('../src/game/weekly-titles.js', import.meta.url), 'utf8'), /call\('level_board'\)/);
 });
 
-test('every level post has a one-line note in the four written languages', async () => {
-  const { RANK_NOTES } = await import('../src/data/rank-notes.js');
-  assert.deepEqual(Object.keys(RANK_NOTES), LEVEL_TITLES.map((x) => x.id));
-  for (const [id, w] of Object.entries(RANK_NOTES)) {
-    for (const l of ['ko', 'en', 'ja', 'zh']) assert.ok(typeof w[l] === 'string' && w[l].length >= 8 && w[l].length <= 90, id + ' ' + l);
+test('the operator title shows only on their own level window', () => {
+  const own = readFileSync(new URL('../src/game/player-level.js', import.meta.url), 'utf8');
+  assert.match(own, /OPERATOR_TITLE/);
+  assert.doesNotMatch(readFileSync(new URL('../src/game/person-card.js', import.meta.url), 'utf8'), /OPERATOR_TITLE|rank\.eosa/);
+  assert.match(readFileSync(new URL('../src/main.js', import.meta.url), 'utf8'), /createPlayerLevel\(\{[^}]*isOp: \(\) => onlineOp/);
+});
+
+test('name tags: the level mark from the server, the old emblems neither sold nor shown, and paid back', async () => {
+  const sql = readFileSync(new URL('../supabase/232_level_marks.sql', import.meta.url), 'utf8');
+  assert.match(sql, /create or replace function public\.name_levels\(p_names text\[\]\) returns jsonb/);
+  assert.match(sql, /revoke all on function public\.name_levels\(text\[\]\) from public, anon;/);
+  assert.match(sql, /'ledger\.emblems'/);
+  // the refund's prices and emblems are the game's own
+  const { TIERS, EMBLEMS } = await import('../src/core/emblems.js');
+  for (const [tier, { price }] of Object.entries(TIERS)) {
+    const ids = EMBLEMS.filter((e) => e.tier === tier && !e.retired).map((e) => '"' + e.id + '"').join(',');
+    assert.match(sql, new RegExp(`"${tier}":\\s*\\{"price": ${price},\\s*"ids": \\[${ids}\\]`), tier);
   }
+  assert.doesNotMatch(readFileSync(new URL('../src/core/players.js', import.meta.url), 'utf8'), /look\.mark|clean\.mark/);
+  const ui = readFileSync(new URL('../src/ui/emblem-ui.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(ui, /EMBLEMS/);
 });
