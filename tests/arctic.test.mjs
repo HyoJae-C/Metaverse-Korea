@@ -179,7 +179,7 @@ test("Seongsu Square's screen shows only the flight to Finland, then its own sli
   finlandAds([], board, { lang: () => 'ko' });
   assert.ok(board.slides.length === 1 && board.i === 0, 'nothing else on it');
   board.slides[0].anim(g, 1); board.slides[0].anim(g, 7);
-  for (const k of ['route', 'way']) assert.ok(said.some((s) => s.includes(AD_TEXT[k].ko)), k);
+  for (const k of ['route', 'way']) for (const part of AD_TEXT[k].ko.split('*').filter(Boolean)) assert.ok(said.some((s) => s.includes(part)), part);
   assert.ok(said.some((s) => s.includes('150,000')) && board.slides.length === 1);
   finlandAds([], board = { slides: own, i: 1, t: 3, strip: 92 }, { lang: () => 'en', until: 0 });
   board.slides[0].anim(g, 1);
