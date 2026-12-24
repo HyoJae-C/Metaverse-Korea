@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   SHIFTS_PER_DAY, MAX_PAY, shiftsLeft, takeShift, shiftPay, jobOf, hiringLines, JOB_TEXT,
-  makeMartCustomer, MART_ITEMS,
 } from '../src/core/jobs.js';
 import { assignSpots } from '../src/core/hiring-ads.js';
 import { loadRegionMap, districtBoxes, districtAt } from '../src/core/districts.js';
@@ -31,23 +30,6 @@ test('shifts: a few a day for all jobs together, counted again the next day', ()
   assert.equal(shiftPay(4, 8), 5000);
   assert.equal(shiftPay(8, 8), MAX_PAY);
   assert.equal(shiftPay(0, 0), 0);
-});
-
-test('convenience store: the right change is always one of the options', () => {
-  let seed = 7;
-  const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-  for (let i = 0; i < 200; i++) {
-    const c = makeMartCustomer(rand);
-    assert.ok(c.items.length >= 1 && c.items.length <= 3);
-    assert.equal(new Set(c.items.map((x) => x.id)).size, c.items.length);
-    assert.equal(c.total, c.items.reduce((s, x) => s + x.price, 0));
-    assert.ok(c.paid > c.total && c.change === c.paid - c.total);
-    assert.equal(c.options.length, 3);
-    assert.ok(c.options.includes(c.change) && c.options.every((v) => v > 0));
-    assert.equal(new Set(c.options).size, 3);
-    if (c.ask === 'warm') assert.ok(c.items.some((x) => x.warm), 'heat up only food that can be heated');
-  }
-  assert.ok(MART_ITEMS.every((x) => x.ko && x.price > 0 && x.name.en));
 });
 
 test('hiring posters: "알바급구!", the shop, the job, where and the pay, in each language', () => {

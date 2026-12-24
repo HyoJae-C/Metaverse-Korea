@@ -1,7 +1,7 @@
 // One round of the food match-3 (rules in core/match3.js), drawn in a job
 // panel. Swipe a dish onto its neighbour, or tap one and then the other.
 // Loaded with the job panel (ui/job-ui.js), not with the start screen.
-import { W, H, ROUND_SEC, findMove, neighbours, newBoard, newOrder, play } from '../core/match3.js';
+import { W, H, ROUND_SEC, findMove, neighbours, newBoard, newOrder, orderShare, play } from '../core/match3.js';
 import { addStrings, getLanguage, t } from '../core/i18n.js';
 import { match3Sound } from './match3-sound.js';
 import './match3.css'; // (its styles: they load with it, not with the start screen)
@@ -42,6 +42,19 @@ const el = (tag, cls, text) => {
   if (text != null) e.textContent = text;
   return e;
 };
+// The stage on top of a round, with what it adds to the pay.
+// The banner's place under the game's name (Yozi 2026-12-24: an ad goes on
+// top, away from anything tapped; until ads are on it says what I'm doing).
+// kind: serving | wrap | mart.
+export function adSpot(kind) {
+  const ad = el('div', 'm3-ad', t('match3.busy.' + kind));
+  ad.dataset.spot = 'round-top'; // (320×50)
+  return ad;
+}
+// bonus: the stage's extra pay in percent (core/career.js stageBonus).
+export function stageChip(stage, b = 0) {
+  return el('strong', 'm3-stage', t('match3.stage', { n: stage }) + (b ? ` +${b}%` : ''));
+}
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const HINT_MS = 6000; // a quiet board shows a move
 
@@ -49,8 +62,11 @@ export class Match3Round {
   // root: where to draw; foods: the dishes (emoji); onEnd({ pts, moves, filled }).
   // sfx: the game's Sfx (sounds follow its switch); kind: 'serving' (dishes
   // and tables) or 'wrap' (the North Pole's faces and gift lists).
-  constructor({ root, foods, onEnd, rand = Math.random, sec = ROUND_SEC, sfx = null, kind = 'serving' }) {
-    Object.assign(this, { root, foods, onEnd, rand, sec, sfx, kind });
+  // pics: the kinds are drawn pictures (ui/match3.css .m3-pics, by data-k)
+  // instead of the emoji in foods.
+  constructor({ root, foods, onEnd, rand = Math.random, sec = ROUND_SEC, sfx = null, kind = 'serving', pics = false, stage = 1, goal = 2000, bonus = 0 }) {
+    // stage, goal (points to go on), bonus (% more pay): the caller's, from core/career.js
+    Object.assign(this, { root, foods, onEnd, rand, sec, sfx, kind, pics, stage, goal, bonus });
     this.praise = PRAISE[kind] || PRAISE.serving;
     this.keys = ORDER_KEYS[kind] || ORDER_KEYS.serving;
     this.snd = match3Sound(sfx);
@@ -59,7 +75,7 @@ export class Match3Round {
 
   start() {
     this.board = newBoard(this.kinds, this.rand);
-    this.order = newOrder(this.kinds, this.rand);
+    this.order = newOrder(this.kinds, this.rand, undefined, this.stage);
     this.pts = 0; this.shownPts = 0; this.moves = 0; this.filled = 0;
     this.busy = false; this.sel = -1; this.over = false;
     this.endAt = performance.now() + this.sec * 1000;
@@ -68,7 +84,7 @@ export class Match3Round {
     const top = el('div', 'm3-top');
     this.timeEl = el('strong', 'm3-time');
     this.ptsEl = el('strong', 'm3-pts');
-    top.append(this.timeEl, this.ptsEl);
+    top.append(this.timeEl, stageChip(this.stage, this.bonus), this.ptsEl);
     this.bar = el('div', 'fish-meter m3-bar');
     this.barFill = el('i');
     this.bar.append(this.barFill);
@@ -87,9 +103,25 @@ export class Match3Round {
     this.toastEl = el('div', 'm3-toast');
     this.boardEl.append(this.toastEl);
     this._input();
-    this.wrapEl = el('div', 'm3-game' + (this.kind === 'wrap' ? ' m3-arctic' : ''));
-    this.wrapEl.append(top, this.bar, this.orderEl, this.boardEl);
+    this.wrapEl = el('div', 'm3-game' + (this.kind === 'wrap' ? ' m3-arctic' : '') + (this.pics ? ' m3-pics' : ''));
+    // The game's name on top of the round's own screen (Yozi 2026-12-24:
+    // "moduseoul 이렇게 위쪽에 써놔서"), each letter its own colour.
+    const brand = el('div', 'm3-brand');
+    brand.setAttribute('aria-hidden', 'true');
+    const side = this.kind === 'wrap' ? ['🎄', '🎁'] : ['🍜', '🍰'];
+    brand.append(el('i', null, side[0]));
+    const word = el('b');
+    for (const ch of 'MODU SEOUL') word.append(el('span', null, ch));
+    brand.append(word, el('i', null, side[1]));
+    this.wrapEl.append(brand, adSpot(this.kind), top, this.bar, this.orderEl, this.boardEl);
     this.root.append(this.wrapEl);
+    // The round is a screen of its own, like the taxi ride (Yozi 2026-12-24:
+    // "위에 남는 공간이 없으면 좋겠어"): ui/match3.css .m3-full.
+    this.host = this.root.closest('.sheet, .arc-panel') || this.root;
+    this.host.classList.add('m3-full');
+    // The 3D world behind is hidden, so it is drawn only 4 times a second
+    // meanwhile (game/taxi.js skipFrame reads this class): a cooler phone.
+    document.documentElement.classList.add('game-covered');
     this._draw();
     this._drawOrder();
     this._tick();
@@ -98,9 +130,14 @@ export class Match3Round {
     this._draw(Array.from({ length: W * H }, (_, i) => H - ((i / W) | 0) + 2));
   }
 
-  stop() { clearInterval(this.timer); this.over = true; }
+  // How much taller than wide a cell is (the board stretches down on a tall
+  // phone); the tiles stay square, so their vertical moves are scaled by it.
+  _ry() { const c = this.boardEl.firstElementChild; return (c && c.clientWidth && c.clientHeight / c.clientWidth) || 1; }
+  _uncover() { this.host?.classList.remove('m3-full'); document.documentElement.classList.remove('game-covered'); }
+  stop() { clearInterval(this.timer); this.over = true; this._uncover(); }
 
   _tick() {
+    if (!this.wrapEl.isConnected || this.host.hidden) { this.stop(); return; } // (the panel went away some other way: never leave the world slowed)
     const now = performance.now();
     const left = Math.max(0, (this.endAt - now) / 1000);
     this.timeEl.textContent = '⏱️ ' + Math.ceil(left);
@@ -108,11 +145,12 @@ export class Match3Round {
     this.bar.classList.toggle('drain', left < 10);
     // The points roll up to the real total.
     if (this.shownPts < this.pts) this.shownPts = Math.min(this.pts, this.shownPts + Math.max(10, Math.ceil((this.pts - this.shownPts) / 3)));
-    this.ptsEl.textContent = '⭐ ' + t('match3.pts', { n: this.shownPts.toLocaleString('en-US') });
+    this.ptsEl.textContent = `⭐ ${this.shownPts.toLocaleString('en-US')}/${this.goal.toLocaleString('en-US')}`;
+    this.ptsEl.classList.toggle('m3-passed', this.shownPts >= this.goal);
     this.timeEl.classList.toggle('m3-hurry', left > 0 && left < 10);
     const sec = Math.ceil(left);
     if (sec !== this.lastSec) { this.lastSec = sec; if (sec > 0 && sec <= 5 && !this.over) this.snd.tick(); }
-    this.orderBar && (this.orderBar.style.width = Math.min(100, (this.order.got / this.order.need) * 100) + '%');
+    this.orderBar && (this.orderBar.style.width = orderShare(this.order) * 100 + '%');
     if (!this.busy && this.sel < 0 && now - this.idleAt > HINT_MS && !this.boardEl.querySelector('.m3-hint')) {
       const m = findMove(this.board);
       if (m) for (const i of m) this.tiles[i].classList.add('m3-hint');
@@ -128,17 +166,17 @@ export class Match3Round {
   _end() {
     this.snd.end();
     this._toast(t('match3.timeUp'));
-    setTimeout(() => this.onEnd?.({ pts: this.pts, moves: this.moves, filled: this.filled }), 900);
+    setTimeout(() => { this._uncover(); this.onEnd?.({ pts: this.pts, moves: this.moves, filled: this.filled, stage: this.stage }); }, 900);
   }
 
   _draw(fall) {
     for (let i = 0; i < W * H; i++) {
       const s = this.tiles[i];
-      s.textContent = this.foods[this.board[i]];
+      s.textContent = this.pics ? '' : this.foods[this.board[i]];
       s.parentNode.dataset.k = this.board[i]; // (the plate's colour, .m3-arctic)
       s.className = 'm3-tile';
       s.style.transition = 'none';
-      s.style.transform = fall?.[i] ? `translateY(${-fall[i] * 100}%)` : '';
+      s.style.transform = fall?.[i] ? `translateY(${-fall[i] * 100 * this._ry()}%)` : '';
     }
     if (fall) {
       void this.boardEl.offsetWidth; // (start from above, then fall)
@@ -159,7 +197,11 @@ export class Match3Round {
     this.orderBar = el('i');
     bar.append(this.orderBar);
     const want = el('span', 'm3-order-want');
-    want.append(el('em', null, this.foods[o.kind]), el('strong', null, `${Math.min(o.got, o.need)}/${o.need}`));
+    for (const [kind, got, need] of o.kind2 == null ? [[o.kind, o.got, o.need]] : [[o.kind, o.got, o.need], [o.kind2, o.got2, o.need2]]) {
+      const face = el('em', null, this.pics ? '' : this.foods[kind]);
+      face.dataset.k = kind;
+      want.append(face, el('strong', got >= need ? 'm3-got' : null, `${Math.min(got, need)}/${need}`));
+    }
     this.orderEl.replaceChildren(el('span', 'm3-order-t', '🧾 ' + t(this.keys[0], { n: o.table })), want, bar);
   }
 
@@ -196,7 +238,8 @@ export class Match3Round {
       const x = (c % W + 0.5) * size, y = (((c / W) | 0) + 0.5) * size;
       cx += x; cy += y;
       for (let k = 0; k < 3; k++) {
-        const sp = el('i', 'm3-spark', k ? '' : this.foods[this.board[c]]);
+        const sp = el('i', 'm3-spark', k || this.pics ? '' : this.foods[this.board[c]]);
+        if (!k && this.pics) { sp.dataset.k = this.board[c]; sp.classList.add('m3-face'); }
         if (k) sp.classList.add('m3-dot');
         const a = this.rand() * Math.PI * 2, d = 30 + this.rand() * 40;
         sp.style.left = x + '%'; sp.style.top = y + '%';
@@ -267,7 +310,7 @@ export class Match3Round {
     const ta = this.tiles[a], tb = this.tiles[b];
     for (const [s, dx, dy] of [[ta, bx - ax, by - ay], [tb, ax - bx, ay - by]]) {
       s.style.transition = 'transform 120ms ease-out';
-      s.style.transform = `translate(${dx * 100 * k}%, ${dy * 100 * k}%)`;
+      s.style.transform = `translate(${dx * 100 * k}%, ${dy * 100 * k * this._ry()}%)`;
     }
     await wait(125);
     if (back) {
@@ -316,7 +359,7 @@ export class Match3Round {
     this.filled += r.filled;
     this.order = r.order;
     if (r.filled) { this.snd.served(); this._toast(t(this.keys[1], { n: before.table })); }
-    this._drawOrder(r.filled ? 'm3-done' : r.order.got > before.got ? 'm3-bump' : null);
+    this._drawOrder(r.filled ? 'm3-done' : orderShare(r.order) > orderShare(before) ? 'm3-bump' : null);
     this.busy = false;
     this.idleAt = performance.now();
   }

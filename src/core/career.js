@@ -17,6 +17,7 @@
 //   start(job, store)      → { run } or { error: 'busy' | ... }
 //   finish(run, score, note) → { paid, xp, lv, up } or { error: 'fast' | ... }
 
+
 export const CAREER_JOBS = ['delivery', 'mart', 'serving'];
 export const JOB_ICON = { delivery: '🛵', mart: '🏪', serving: '🍽️' };
 export const LEVELS = [ // { lv, xp needed, pay x base for your own job }
@@ -26,7 +27,7 @@ export const LEVELS = [ // { lv, xp needed, pay x base for your own job }
   { lv: 10, xp: 2500, mult: 2.4 },
 ];
 export const PER_MIN = 420; // won a minute at the base rate (₩25k an hour)
-export const STD_SEC = { delivery: 80, mart: 90, serving: 60, wrap: 60 }; // seconds a shift is paid for, at most
+export const STD_SEC = { delivery: 80, mart: 60, serving: 60, wrap: 60 }; // seconds a shift is paid for, at most
 export const FIRST_N = 5, FIRST_PAY = 5000; // the day's first shifts, as before jobs
 // Faster than this pays nothing (not a person). Delivery lowered on
 // 2026-12-24 (supabase/216_job_min_sec.sql, Yozi): real riders were refused as
@@ -46,7 +47,7 @@ export const PAY_MULT = { wrap: 1.25 };
 // core/match3.js): pay goes from lo times the base (no points) to hi times (a
 // full score), the day's first shifts too. Elsewhere 0.6 + 0.4 x the score.
 // The server has the same: job_kinds pay_lo / pay_hi, supabase/214_serving_match3.sql.
-export const SCORED = { serving: { lo: 0.2, hi: 1.4 }, wrap: { lo: 0.2, hi: 1.4 } }; // (wrap: the same match-3, supabase/215_wrap_match3.sql)
+export const SCORED = { serving: { lo: 0.2, hi: 1.4 }, wrap: { lo: 0.2, hi: 1.4 }, mart: { lo: 0.2, hi: 1.4 } }; // (wrap: the same match-3, supabase/215_wrap_match3.sql; mart: the shelves, core/stock.js, 217_mart_stock.sql)
 const DAY = 864e5;
 
 export const levelOf = (xp, levels = LEVELS) => {
@@ -66,9 +67,38 @@ export const hourly = (lv, levels = LEVELS) => Math.round(PER_MIN * 60 * (lv ? l
 export const xpFor = (score) => 1 + Math.round(2 * Math.max(0, Math.min(score, 1)));
 
 // Pay for one shift. todayN: shifts already paid today; sec: how long it took.
-export function shiftPayFor({ job, sec, score, mine, xp = 0, todayN = 0 }) {
+// ---- stages and hearts ----
+// Shifts that go on by stages (Yozi 2026-12-24): after a round of a points
+// game the player stops or, with the stage's pass points, goes on to the next
+// stage, which is harder and pays more, up to STAGE_CAP. A heart is one go
+// from stage 1; a round under its goal ends the go, or one more heart tries
+// that stage again. A day has DAY_MAX hearts for each of these jobs (delivery
+// has none). Each stage is a shift of its own on the server, which keeps the
+// stage itself (supabase/218_job_stages.sql has the same numbers).
+export const DAY_MAX = 10; // (Yozi 2026-12-24: 30, then 20, then "처음엔 10개로 하자")
+export const STAGE_CAP = 10; // the last stage of a go
+export const STAGE_STEP = 0.1; // more pay for each stage after the first…
+export const STAGE_MAX = 0.5; // …up to this
+export const PASS = { base: 2000, step: 300, max: 3500 }; // points to go on
+export const STAGED = ['serving', 'wrap', 'mart'];
+
+const whole = (n) => Math.max(1, Math.floor(Number(n) || 1));
+export const stageBonus = (stage) => 1 + Math.min(STAGE_MAX, STAGE_STEP * (whole(stage) - 1));
+export const passPts = (stage) => Math.min(PASS.max, PASS.base + PASS.step * (whole(stage) - 1));
+export const passed = (stage, pts) => (Number(pts) || 0) >= passPts(stage);
+// Stars for a round, as puzzle games show them: none under the pass points,
+// one at them, three at the game's full-pay points, two half way between.
+export function stars(stage, pts, full) {
+  const p = Number(pts) || 0, pass = passPts(stage);
+  if (p < pass) return 0;
+  if (p >= full) return 3;
+  return p >= (pass + full) / 2 ? 2 : 1;
+}
+
+// stage: a later stage of a points game pays more (above).
+export function shiftPayFor({ job, sec, score, mine, xp = 0, todayN = 0, stage = 1 }) {
   if (sec < (MIN_SEC[job] ?? 40)) return 0;
-  const k = PAY_MULT[job] || 1, sc = SCORED[job];
+  const k = (PAY_MULT[job] || 1) * (SCORED[job] ? stageBonus(stage) : 1), sc = SCORED[job];
   const s = Math.max(0, Math.min(score, 1));
   const f = sc ? sc.lo + (sc.hi - sc.lo) * s : 0.6 + 0.4 * s;
   if (todayN < FIRST_N) return Math.round(FIRST_PAY * (sc ? f : 1) * k / 10) * 10;
@@ -91,7 +121,7 @@ export class LocalCareer {
   _load() {
     let s = null;
     try { s = JSON.parse(this.storage.getItem(LOCAL_KEY) || 'null'); } catch { /* broken */ }
-    return { job: s?.job || null, chosen: s?.chosen || 0, skills: s?.skills || {}, day: s?.day || '', today: s?.today || 0 };
+    return { job: s?.job || null, chosen: s?.chosen || 0, skills: s?.skills || {}, day: s?.day || '', today: s?.today || 0, jobs: s?.jobs || {} };
   }
   _save(s) { try { this.storage.setItem(LOCAL_KEY, JSON.stringify(s)); } catch { /* storage blocked */ } }
   async info() {
@@ -108,30 +138,48 @@ export class LocalCareer {
     this._save(s);
     return { job, next: now + CHANGE_DAYS * DAY };
   }
-  async start(job) {
+  // mode (the staged jobs, core/career.js): 'new' a go from stage 1 (a
+  // heart), 'next' the stage after the one just passed (none), 'again' the
+  // stage just missed once more (a heart). As on the server.
+  async start(job, store, mode = 'new') {
     if (!CAREER_JOBS.includes(job) && !SIDE_JOBS.includes(job)) return { error: 'job' };
+    const s = this._load(), now = this.clock(), day = kstDay(now);
+    if (s.day !== day) { s.day = day; s.today = 0; s.jobs = {}; }
+    const staged = STAGED.includes(job), last = this.last;
+    let stage = 1, heart = staged;
+    if (staged && last && last.job === job && now - last.at < 600e3) {
+      if (mode === 'next' && last.pass && last.stage < STAGE_CAP) { stage = last.stage + 1; heart = false; }
+      else if (mode === 'again' && !last.pass) stage = last.stage;
+    }
+    const n = s.jobs?.[job] || 0;
+    if (heart && n >= DAY_MAX) return { error: 'limit', left: 0 };
+    if (heart) { s.jobs = { ...(s.jobs || {}), [job]: n + 1 }; this._save(s); }
     const run = newId();
-    this.runs.set(run, { job, at: this.clock(), mine: this._load().job === job });
-    return { run };
+    this.runs.set(run, { job, at: now, mine: s.job === job, stage });
+    return { run, stage, left: staged ? DAY_MAX - n - (heart ? 1 : 0) : null };
   }
-  async finish(run, score, note) {
+  // play: { pts, moves } from a points game.
+  async finish(run, score, note, play) {
     const r = this.runs.get(run);
     if (!r) return { error: 'run' };
     this.runs.delete(run);
     const s = this._load(), now = this.clock(), day = kstDay(now);
-    if (s.day !== day) { s.day = day; s.today = 0; }
+    if (s.day !== day) { s.day = day; s.today = 0; s.jobs = {}; }
     const sk = s.skills[r.job] || { xp: 0, shifts: 0 };
     const lv0 = levelOf(sk.xp).lv;
     const sec = (now - r.at) / 1000;
-    const paid = shiftPayFor({ job: r.job, sec, score, mine: r.mine, xp: SIDE_JOBS.includes(r.job) ? Math.max(0, ...CAREER_JOBS.map((j) => s.skills[j]?.xp || 0)) : sk.xp, todayN: s.today });
+    const stage = r.stage || 1, staged = STAGED.includes(r.job);
+    const paid = shiftPayFor({ job: r.job, sec, stage, score, mine: r.mine, xp: SIDE_JOBS.includes(r.job) ? Math.max(0, ...CAREER_JOBS.map((j) => s.skills[j]?.xp || 0)) : sk.xp, todayN: s.today });
     if (sec < (MIN_SEC[r.job] ?? 40)) return { error: 'fast' };
     const xp = r.mine ? xpFor(score) : 0;
     s.skills[r.job] = { xp: sk.xp + xp, shifts: sk.shifts + 1 };
     s.today += 1;
     this._save(s);
+    const pass = !!play && staged && passed(stage, play.pts);
+    this.last = { job: r.job, stage, pass, at: now };
     if (paid) this.wallet.add(paid, note, { r: r.job === 'delivery' ? 'delivery' : 'job' });
     const lv = levelOf(sk.xp + xp).lv;
-    return { paid, xp, lv, up: lv > lv0 };
+    return { paid, xp, lv, up: lv > lv0, stage, pass, more: pass && stage < STAGE_CAP, left: staged ? DAY_MAX - (s.jobs?.[r.job] || 0) : null };
   }
 }
 
@@ -164,15 +212,20 @@ export class SupabaseCareer {
     const d = await this._call('job_choose', { p_job: job });
     return d.error ? { error: d.error, next: Number(d.next) || 0 } : { job: d.job, next: Number(d.next) || 0 };
   }
-  async start(job, store) {
-    const d = await this._call('job_start', { p_job: job, p_store: store || null });
-    return d.error ? { error: d.error } : { run: d.run };
+  async start(job, store, mode = 'new') {
+    const args = { p_job: job, p_store: store || null };
+    let d = await this._call('job_start_stage', { ...args, p_mode: mode });
+    if (d.error === 'missing') { this.missing = false; d = await this._call('job_start', args); } // (218_job_stages.sql not run yet: no stages)
+    return d.error ? { error: d.error } : { run: d.run, stage: Number(d.stage) || 1, left: d.left == null ? null : Number(d.left) };
   }
-  // play: { pts, moves } from a game with points (the server checks them).
+  // play: { pts, moves } from a game with points (the server checks them,
+  // and knows the shift's stage itself).
   async finish(run, score, note, play) {
     if (this.wallet.server) await this.wallet.flush(); // (what I earned or spent just now reaches the server first)
     const args = { p_run: run, p_score: Math.max(0, Math.min(score, 1)) };
-    let d = play ? await this._call('job_finish_pts', { ...args, p_pts: Math.round(play.pts), p_moves: Math.round(play.moves) }) : await this._call('job_finish', args);
+    const pts = play && { ...args, p_pts: Math.round(play.pts), p_moves: Math.round(play.moves) };
+    let d = play ? await this._call('job_finish_stage', pts) : await this._call('job_finish', args);
+    if (play && d.error === 'missing') { this.missing = false; d = await this._call('job_finish_pts', pts); } // (218_job_stages.sql not run yet: no stages)
     if (play && d.error === 'missing') { this.missing = false; d = await this._call('job_finish', args); } // (214_serving_match3.sql not run yet)
     if (d.error) return { error: d.error };
     const paid = Number(d.paid) * this._sf() || 0;
@@ -180,6 +233,6 @@ export class SupabaseCareer {
       this.applied.add(run);
       if (this.wallet.server && d.ver != null) this.wallet.credited(paid, d, note);
     }
-    return { paid, xp: Number(d.xp) || 0, lv: Number(d.lv) || 1, up: !!d.up };
+    return { paid, xp: Number(d.xp) || 0, lv: Number(d.lv) || 1, up: !!d.up, stage: Number(d.stage) || 1, pass: !!d.pass, more: !!d.more, plain: d.pass == null, left: d.left == null ? null : Number(d.left) };
   }
 }
