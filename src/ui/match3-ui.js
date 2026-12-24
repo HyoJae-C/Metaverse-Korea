@@ -88,12 +88,24 @@ export class Match3Round {
     this.boardEl.append(this.toastEl);
     this._input();
     this.wrapEl = el('div', 'm3-game' + (this.kind === 'wrap' ? ' m3-arctic' : ''));
-    this.wrapEl.append(top, this.bar, this.orderEl, this.boardEl);
+    // The game's name on top of the round's own screen (Yozi 2026-12-24:
+    // "moduseoul 이렇게 위쪽에 써놔서"), each letter its own colour.
+    const brand = el('div', 'm3-brand');
+    brand.setAttribute('aria-hidden', 'true');
+    const side = this.kind === 'wrap' ? ['🎄', '🎁'] : ['🍜', '🍰'];
+    brand.append(el('i', null, side[0]));
+    const word = el('b');
+    for (const ch of 'MODU SEOUL') word.append(el('span', null, ch));
+    brand.append(word, el('i', null, side[1]));
+    this.wrapEl.append(brand, top, this.bar, this.orderEl, this.boardEl);
     this.root.append(this.wrapEl);
-    // On a phone held upright the round fills the screen (Yozi 2026-12-24:
+    // The round is a screen of its own, like the taxi ride (Yozi 2026-12-24:
     // "위에 남는 공간이 없으면 좋겠어"): ui/match3.css .m3-full.
     this.host = this.root.closest('.sheet, .arc-panel') || this.root;
     this.host.classList.add('m3-full');
+    // The 3D world behind is hidden, so it is drawn only 4 times a second
+    // meanwhile (game/taxi.js skipFrame reads this class): a cooler phone.
+    document.documentElement.classList.add('game-covered');
     this._draw();
     this._drawOrder();
     this._tick();
@@ -102,9 +114,11 @@ export class Match3Round {
     this._draw(Array.from({ length: W * H }, (_, i) => H - ((i / W) | 0) + 2));
   }
 
-  stop() { clearInterval(this.timer); this.over = true; this.host?.classList.remove('m3-full'); }
+  _uncover() { this.host?.classList.remove('m3-full'); document.documentElement.classList.remove('game-covered'); }
+  stop() { clearInterval(this.timer); this.over = true; this._uncover(); }
 
   _tick() {
+    if (!this.wrapEl.isConnected || this.host.hidden) { this.stop(); return; } // (the panel went away some other way: never leave the world slowed)
     const now = performance.now();
     const left = Math.max(0, (this.endAt - now) / 1000);
     this.timeEl.textContent = '⏱️ ' + Math.ceil(left);
@@ -132,7 +146,7 @@ export class Match3Round {
   _end() {
     this.snd.end();
     this._toast(t('match3.timeUp'));
-    setTimeout(() => { this.host?.classList.remove('m3-full'); this.onEnd?.({ pts: this.pts, moves: this.moves, filled: this.filled }); }, 900);
+    setTimeout(() => { this._uncover(); this.onEnd?.({ pts: this.pts, moves: this.moves, filled: this.filled }); }, 900);
   }
 
   _draw(fall) {
