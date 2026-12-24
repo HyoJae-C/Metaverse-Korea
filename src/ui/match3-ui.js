@@ -114,6 +114,9 @@ export class Match3Round {
     this._draw(Array.from({ length: W * H }, (_, i) => H - ((i / W) | 0) + 2));
   }
 
+  // How much taller than wide a cell is (the board stretches down on a tall
+  // phone); the tiles stay square, so their vertical moves are scaled by it.
+  _ry() { const c = this.boardEl.firstElementChild; return (c && c.clientWidth && c.clientHeight / c.clientWidth) || 1; }
   _uncover() { this.host?.classList.remove('m3-full'); document.documentElement.classList.remove('game-covered'); }
   stop() { clearInterval(this.timer); this.over = true; this._uncover(); }
 
@@ -156,7 +159,7 @@ export class Match3Round {
       s.parentNode.dataset.k = this.board[i]; // (the plate's colour, .m3-arctic)
       s.className = 'm3-tile';
       s.style.transition = 'none';
-      s.style.transform = fall?.[i] ? `translateY(${-fall[i] * 100}%)` : '';
+      s.style.transform = fall?.[i] ? `translateY(${-fall[i] * 100 * this._ry()}%)` : '';
     }
     if (fall) {
       void this.boardEl.offsetWidth; // (start from above, then fall)
@@ -285,7 +288,7 @@ export class Match3Round {
     const ta = this.tiles[a], tb = this.tiles[b];
     for (const [s, dx, dy] of [[ta, bx - ax, by - ay], [tb, ax - bx, ay - by]]) {
       s.style.transition = 'transform 120ms ease-out';
-      s.style.transform = `translate(${dx * 100 * k}%, ${dy * 100 * k}%)`;
+      s.style.transform = `translate(${dx * 100 * k}%, ${dy * 100 * k * this._ry()}%)`;
     }
     await wait(125);
     if (back) {
