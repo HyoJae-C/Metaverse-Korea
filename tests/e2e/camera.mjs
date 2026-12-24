@@ -121,10 +121,12 @@ await wait(900);
   const head = (await state()).face;
   assert(up > 0.02, `the frame is above the middle of the screen (${up.toFixed(3)})`);
   assert(Math.abs(head.y - (0.5 - up)) < 0.09 && Math.abs(head.x - 0.5) < 0.05, `my face is in the middle of the frame (${head.x.toFixed(2)}, ${head.y.toFixed(2)})`);
+  assert((await state()).inHand === false, 'the camera in my hand is not in the selfie');
   await shot('5-selfie');
 }
 await page.keyboard.press('Escape');
 await wait(400);
+assert(await page.evaluate(() => __mk.cameraKit.ready().then((f) => f.inHand())) === true, 'put down: the camera is in my hand again');
 // Someone's flash: a glow at their camera for a third of a second.
 assert(await page.evaluate(() => __mk.cameraKit.ready().then((f) => { f.flashMe(); return f.flashes(); })) === 1, 'a flash at a figure');
 await wait(150);

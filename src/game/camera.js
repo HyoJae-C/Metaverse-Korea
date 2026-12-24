@@ -645,6 +645,7 @@ export function createCamera(game, kit) {
   }
 
   const face = () => { const p = game.me?.root.position; if (!p) return null; const v = new THREE.Vector3(p.x, p.y + 0.9, p.z).project(camera); return { x: (v.x + 1) / 2, y: (1 - v.y) / 2 }; }; // where my face is on the screen (0 to 1; standing)
+  const inHand = () => { let v = null; game.me?.root.traverse((o) => { if (v === null && o.name.startsWith('held:camera')) v = o.visible; }); return v; }; // is the held camera drawn (tests)
   // Someone near me took a photo (Yozi 2026-12-24): a short flash where
   // their camera is. One sprite, gone in a third of a second.
   let glow = null;
@@ -677,11 +678,11 @@ export function createCamera(game, kit) {
     }
   }
   return {
-    flashAt, flashes: () => flashes.size, flashMe: () => flashAt(game.me?.root), // (the last two: tests)
+    flashAt, flashes: () => flashes.size, flashMe: () => flashAt(game.me?.root), inHand, // (the last three: tests)
     open, close, update: () => { flashTick(); update(); }, afterRender, refresh, buy, showLab, showAlbum, closePanels,
     get viewing() { return !!vf; },
     get panelOpen() { return !panel.hidden; },
     // (tests)
-    lab, state: () => (vf ? { cam: vf.cam, zoom: vf.zoom, look: vf.look, blur: vf.blur, adj: { ...vf.adj }, peek: !vf.peek.hidden, selfie: vf.selfie, fov: camera.fov, frame: [vf.w, vf.h], face: face() } : null),
+    lab, state: () => (vf ? { cam: vf.cam, zoom: vf.zoom, look: vf.look, blur: vf.blur, adj: { ...vf.adj }, peek: !vf.peek.hidden, selfie: vf.selfie, fov: camera.fov, frame: [vf.w, vf.h], face: face(), inHand: inHand() } : null),
   };
 }

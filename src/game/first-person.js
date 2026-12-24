@@ -22,6 +22,7 @@ export function createFirstPerson(game) {
   let on = false;
   try { on = localStorage.getItem(KEY) === '1'; } catch { /* ignore */ }
   let pitch = 0, wasActive = false, hid = false;
+  let inHand = null; // the held camera, hidden while a selfie is framed
   let lens = null; // a camera's viewfinder is up (game/camera.js): { scale(), zoom(dz), selfie(), offset() }
   const dir = new THREE.Vector3();
   const btn = document.getElementById('fp-btn');
@@ -88,6 +89,7 @@ export function createFirstPerson(game) {
         else unlock();
       }
       dot.style.display = a && !lens ? 'block' : 'none';
+      if (inHand) { inHand.visible = true; inHand = null; } // (hidden for a selfie, below)
       if (!a) {
         if (hid) { game.me.root.visible = true; hid = false; }
         return;
@@ -109,6 +111,9 @@ export function createFirstPerson(game) {
         const up = lens.offset?.() || 0;
         if (up) camera.rotateX(-Math.atan(2 * up * Math.tan((camera.fov * Math.PI) / 360)));
         game.me.root.visible = true;
+        // The camera in my hand is the one taking the photo: not in it (Yozi 2026-12-24).
+        game.me.root.traverse((o) => { if (!inHand && o.name.startsWith('held:camera')) inHand = o; });
+        if (inHand) inHand.visible = false;
       }
     },
   };
