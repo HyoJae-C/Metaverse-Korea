@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { LANGUAGES, STRINGS } from '../src/i18n/strings.js';
-import { localName, languageFromBrowser, detectLanguage } from '../src/core/i18n.js';
+import { localName, languageFromBrowser, detectLanguage, loadLanguage } from '../src/core/i18n.js';
 import { s2t } from '../src/i18n/hant.js';
 
 test('twelve languages in the order the picker shows them, English first', () => {
@@ -24,7 +24,9 @@ test('Spanish uses only keys that exist in English, and covers most of them', ()
   assert.ok(Object.keys(STRINGS.es).length >= en.length - 5);
 });
 
-test('繁體中文 comes from the simplified text', () => {
+test('繁體中文 comes from the simplified text (its table arrives with the language)', async () => {
+  assert.equal(localName({ en: 'Map', zh: '地图' }, 'zht'), '地图'); // (not loaded yet: the simplified text)
+  await loadLanguage('zht');
   assert.equal(s2t('韩语书架'), '韓語書架');
   assert.equal(s2t('牛肉面'), '牛肉麵');
   assert.equal(localName({ en: 'Map', zh: '地图' }, 'zht'), '地圖');

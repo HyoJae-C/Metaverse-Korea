@@ -15,6 +15,14 @@ These are the limits every change should stay inside, and how to stay there.
 | Triangles per frame on a street | 150k | ~87k | same |
 | Page memory | see `tests/e2e/memory.mjs` | | CI e2e |
 
+Text tables (`{ en, ko, ja, zh, es, … }` at a module's top level) keep only
+en, ko, ja and zh in the build; es, fr, pt, id, th, vi and ar go to
+`dist/lang/<lang>.json`, downloaded only by that language's players before
+the game starts (`scripts/lang-split.mjs`, `src/core/lang-fill.js`; 2026-12-25:
+1,150 → 1,086 KB, start screen 81 → 76 KB). A pack is about 30 KB gzipped and
+is not in the budget above. Tables made inside a function stay whole, so
+keep text tables at the top level.
+
 Known hot spots: the Banpo (~3,200), Ttukseom (~2,000) and Mangwon (~800)
 park gates draw every prop as its own mesh. The Han River park work is merging
 those.

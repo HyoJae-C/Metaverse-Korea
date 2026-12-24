@@ -1,6 +1,6 @@
 import { LANGUAGES, PACKS } from '../i18n/languages.js';
 import { EN } from '../i18n/en.js';
-import { s2t } from '../i18n/hant.js';
+import { fillLanguage } from './lang-fill.js';
 
 const STORAGE_KEY = 'mk.lang';
 let current = 'en';
@@ -9,17 +9,36 @@ const listeners = new Set();
 // (i18n/languages.js), so a player downloads only the language they use.
 const STRINGS = { en: EN };
 const loading = {};
+// 繁體中文 is made from the simplified text with this table (i18n/hant.js),
+// downloaded only by those who pick 繁體.
+let s2t = null;
+// The text tables' words in es, fr, pt, id, th, vi and ar: in a build they
+// are not in the code but in a file per language (scripts/lang-split.mjs,
+// core/lang-fill.js). en, ko, ja and zh stay in the code.
+const TABLES = {};
+const PACKED = ['es', 'fr', 'pt', 'id', 'th', 'vi', 'ar'];
+const packUrl = (code) => (import.meta.env?.PROD && PACKED.includes(code) ? new URL(`lang/${code}.json?v=${__BUILD_ID__}`, document.baseURI) : null);
 
 /** Fetch a language's strings (once). Resolves when t() can use them. */
 export function loadLanguage(code) {
-  const key = code === 'zht' ? 'zh' : code;
-  if (STRINGS[key] || !PACKS[code]) return Promise.resolve();
-  return (loading[key] ??= PACKS[code]().then((s) => { STRINGS[key] = s; }).catch((e) => {
+  const key = code === 'zht' ? 'zht' : code;
+  if (isLanguageLoaded(code) || !PACKS[code]) return Promise.resolve();
+  const url = packUrl(code);
+  return (loading[key] ??= Promise.all([
+    STRINGS[code === 'zht' ? 'zh' : code] || PACKS[code](),
+    code === 'zht' ? import('../i18n/hant.js').then((m) => m.s2t) : null,
+    url ? fetch(url).then((r) => { if (!r.ok) throw new Error(`lang ${code} ${r.status}`); return r.json(); }) : null,
+  ]).then(([s, hant, tables]) => {
+    STRINGS[code === 'zht' ? 'zh' : code] = s;
+    if (hant) s2t = hant;
+    if (tables) TABLES[code] = tables;
+    if (current === code) fillLanguage(code, TABLES[code] || null);
+  }).catch((e) => {
     delete loading[key]; // try again next time (offline for a moment)
     console.warn('language', code, e);
   }));
 }
-export const isLanguageLoaded = (code) => !!STRINGS[code === 'zht' ? 'zh' : code];
+export const isLanguageLoaded = (code) => !!STRINGS[code === 'zht' ? 'zh' : code] && (code !== 'zht' || !!s2t) && (!packUrl(code) || !!TABLES[code]);
 
 export function getSavedLanguage() {
   try {
@@ -33,6 +52,7 @@ export function getSavedLanguage() {
 export function setLanguage(code) {
   if (!LANGUAGES.some((l) => l.code === code)) code = 'en';
   current = code;
+  fillLanguage(code, TABLES[code] || null);
   try {
     localStorage.setItem(STORAGE_KEY, code);
   } catch {
@@ -72,7 +92,7 @@ export function addStrings(packs) {
 
 export function t(key, vars = {}) {
   const zh = current === 'zht' ? STRINGS.zh?.[key] ?? EXTRA.zh?.[key] : null;
-  const s = STRINGS[current]?.[key] ?? EXTRA[current]?.[key] ?? (zh ? s2t(zh) : null) ?? STRINGS.en[key] ?? EXTRA.en?.[key] ?? key;
+  const s = STRINGS[current]?.[key] ?? EXTRA[current]?.[key] ?? (zh && s2t ? s2t(zh) : zh) ?? STRINGS.en[key] ?? EXTRA.en?.[key] ?? key;
   return s.replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? '');
 }
 
@@ -82,7 +102,7 @@ export function t(key, vars = {}) {
 export function localName(names, lang = current) {
   if (!names) return null;
   if (names[lang]) return names[lang];
-  if (lang === 'zht' && names.zh) return s2t(names.zh);
+  if (lang === 'zht' && names.zh) return s2t ? s2t(names.zh) : names.zh;
   return names.en || names.ko || Object.values(names)[0];
 }
 export const pick = localName;
