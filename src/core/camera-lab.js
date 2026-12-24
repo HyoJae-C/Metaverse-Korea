@@ -144,6 +144,17 @@ export class LocalCameraLab {
     try { this.storage.setItem(GIVEN_KEY, JSON.stringify(all)); } catch { return { error: 'network' }; }
     return { ok: true };
   }
+  // An operator's roll is ready at once (supabase/231_camera_rush.sql). In
+  // this browser nobody is one, unless a test says so.
+  async rush(roll, operator = false) {
+    if (!operator) return { error: 'no' };
+    const s = this._load(), r = s.rolls.find((x) => x.id === roll);
+    if (!r) return { error: 'roll' };
+    if (!r.sent) return { error: 'none' };
+    r.readyAt = 1;
+    this._save(s);
+    return { ok: true };
+  }
   // (tests: the day at the counter is over)
   skipWait() { const s = this._load(); for (const r of s.rolls) if (r.sent) r.readyAt = 1; this._save(s); }
 }
@@ -232,6 +243,13 @@ export class SupabaseCameraLab {
     if (!data || data.status !== 'ok') return { error: data?.status || 'network', price: data?.price != null ? data.price * this._sf() : undefined };
     this._paid(requestId, data, price, note);
     return { ready: Date.parse(data.ready) || Date.now() + DEV_HOURS * 3600000, charged: !!data.charged };
+  }
+  async rush(roll) {
+    if (!(await this._ready())) return { error: 'network' };
+    const { data, error } = await this.client.rpc('camera_rush', { p_roll: roll });
+    const e = this._err(error);
+    if (e) return { error: e };
+    return data === 'ok' ? { ok: true } : { error: data || 'network' };
   }
   async pickup(roll) {
     const { data, error } = await this.client.rpc('camera_pickup', { p_roll: roll });

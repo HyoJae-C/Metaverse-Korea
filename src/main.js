@@ -2625,7 +2625,7 @@ const cameraKit = createCameraKit({
   cloud, get wallet() { return wallet; }, bag, get held() { return held; }, setHeld: (h) => setHeld(h), toast: (m) => shop.toast(m), refreshWallet: () => refreshWallet(),
   get sfx() { return sfx; }, get me() { return me; }, hud: $('hud'), panels: $('wallet-panel').parentElement, renderer, camera, canvas,
   renderScenes: () => renderScenes(), get firstPerson() { return firstPerson; }, storeName: () => interior?.store.name,
-  friends: async () => chat.friendBackend?.list(), self: () => ({ uid: myId, name: nickname }), send: (m) => net.sendEmote(m), // (a photo to a friend; the flash others see)
+  friends: async () => chat.friendBackend?.list(), self: () => ({ uid: myId, name: nickname }), send: (m) => net.sendEmote(m), operator: () => isOperatorName(nickname), // (a photo to a friend; the flash others see; an operator's roll is developed at once)
   framed, frames: { FRAMES, parseFramed }, get inventory() { return inventory; }, reframe: (from, to) => decorGame.reframe(from, to), setPhotoSrc: (k, src) => setFramedSrc(k, src), // (a photo into a frame: core/photo-frames.js)
 });
 // Making cooked dishes tastier (upgrades, game/dish-upgrade.js) in any cooking class's kitchen.

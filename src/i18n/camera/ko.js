@@ -51,6 +51,7 @@ export default {
   "cam.ready": "✅ 찾아갈 수 있어요",
   "cam.readyAt": "⏳ {when}에 나와요",
   "cam.pickup": "사진 찾기",
+  "cam.rush": "바로 현상",
   "cam.handedIn": "맡겼어요! 사진은 {when}에 나와요.",
   "cam.picked": "📬 사진 {n}장을 앨범에 넣었어요!",
   "cam.count": "사진 {n} / {max}장",
