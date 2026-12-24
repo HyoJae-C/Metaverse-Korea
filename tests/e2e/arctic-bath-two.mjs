@@ -38,13 +38,20 @@ await Promise.all([a, b].map(async (p, i) => {
   await p.evaluate((i) => { const g = __mk.arctic._test.game; g.sitDown(g.interior.seats.filter((s) => s.sauna2 === 'upper')[1 + i]); __mk.cam({ yaw: 0.35, pitch: 0.2, dist: 4.4 }); }, i);
 }));
 await b.waitForFunction(() => __mk.arctic._test.game.peopleHere()[0]?.st.sa, null, { timeout: 30000 });
-assert(await a.evaluate(() => __mk.arctic._test.game.worn().model.startsWith('swim-') && !__mk.arctic._test.game.look().model.startsWith('swim-')), 'in swimwear, the own clothes kept');
+assert(await a.evaluate(() => __mk.arctic._test.game.worn().model.startsWith('swim-towel') && !__mk.arctic._test.game.look().model.startsWith('swim-')), 'in a towel, the own clothes kept');
 await b.waitForTimeout(1200);
 const before = await b.evaluate(() => { window.__heat = []; const s = __mk.arctic._test.bath._S; let was = s.heat; setInterval(() => { window.__heat.push(s.heat - was); was = s.heat; }, 30); return s.heat; });
 await a.click('.ba-btns .ladle');
 await b.waitForFunction(() => Math.max(...window.__heat) > 9, null, { timeout: 15000 }).catch(() => {});
 await b.waitForTimeout(500); await shot(b, 'sauna');
 assert(await b.evaluate(() => Math.max(...window.__heat)) > 9, `Mina's ladle warms Jun too (from ${before.toFixed(1)})`);
+await a.evaluate(() => { __mk.arctic._test.bath._S.heat = 50; }); await a.click('.ba-btns .whisk');
+const beat = await b.waitForFunction(() => { const o = __mk.arctic._test.game.peopleHere()[0]; return o?.st.ac === 'vihta' && o.root.getObjectByName('vihta')?.visible; }, null, { timeout: 15000 }).then(() => true, () => false);
+assert(beat, 'Jun sees Mina with the birch whisk');
+await a.waitForTimeout(900); await shot(b, 'whisk1'); await a.waitForTimeout(700); await shot(b, 'whisk2'); await shot(a, 'whisk-me');
+await a.waitForFunction(() => !__mk.arctic._test.bath._S.whisk, null, { timeout: 30000 });
+assert(await a.evaluate(() => __mk.arctic._test.bath._S.heat > 60 && !__mk.arctic._test.game.seated.own), 'warmer for it, and sitting as before');
+await a.waitForTimeout(600); assert(await b.evaluate(() => !__mk.arctic._test.game.peopleHere()[0].root.getObjectByName('vihta').visible), 'the whisk is put away');
 // ---- the ice hole ----
 await a.evaluate(() => { const t = __mk.arctic._test; t.game.standUp(); t.bath._S.heat = 100; t.game.backToPark(); });
 await b.evaluate(() => { const t = __mk.arctic._test; t.game.standUp(); t.game.backToPark(); });
@@ -53,11 +60,14 @@ await b.evaluate(() => { __mk.place(-42.4, -5.6); __mk.cam({ yaw: 0.6, pitch: 0.
 await a.evaluate(() => { __mk.place(-45.8, -5.6); });
 await a.waitForTimeout(800);
 assert(await a.evaluate(() => __mk.arctic._test.bath._S.heat > 60), 'still hot outside');
+await b.evaluate(() => { window.__air = []; const f = () => { const o = __mk.arctic._test.game.peopleHere()[0]; if (o?.st.ac === 'dive') window.__air.push(+o.root.position.y.toFixed(2)); requestAnimationFrame(f); }; f(); });
 await a.evaluate(() => __mk.arctic._test.bath._jump());
 await b.waitForFunction(() => { const o = __mk.arctic._test.game.peopleHere()[0]; return o?.st.ac === 'dip' && o.root.position.y < -0.3; }, null, { timeout: 20000 }).catch(() => {});
 await b.waitForTimeout(500); await shot(b, 'avanto');
 let q = await peer(b);
 assert(q?.ac === 'dip' && q.y < -0.3 && /,1$/.test(q.sa), `Jun sees Mina in the water (${JSON.stringify(q)})`);
+const air = await b.evaluate(() => window.__air);
+assert(Math.max(...air) > 0.7, `and saw the whole jump (${air.join(' ')})`);
 await a.click('.ba-btns .out');
 await b.waitForFunction(() => { const o = __mk.arctic._test.game.peopleHere()[0]; return o && o.root.position.y > -0.05 && !/,1$/.test(o.st.sa || ''); }, null, { timeout: 15000 }).catch(() => {});
 q = await peer(b);
