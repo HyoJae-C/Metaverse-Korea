@@ -226,7 +226,7 @@ export function createElk(game, { busy, toClinic, toast, look }) {
       const dist = Math.hypot(p.x - x, p.z - z), safe = free(t);
       if (S.called && (S.lunge || Math.hypot(S.called.x - x, S.called.z - z) > RING * 2)) S.called = null;
       if (!S.lunge && !S.back) {
-        S.cross = crossness(S.cross, dist, dt, safe || t < S.cool || !!S.fall || x < -44);
+        S.cross = crossness(S.cross, dist, dt, safe || t < S.cool || !!S.fall || x < -61);
         if (S.cross >= 1) { S.cross = 0; S.lunge = { t: 0, x, z, tx: p.x, tz: p.z }; S.told = { n: S.told.n % 9 + 1, till: t + 1500 }; snort(1); quake(false); buzz(60); }
         else if (S.called) { const o = S.called; S.lunge = { t: o.hit ? AIM * 0.9 : 0, x, z, tx: o.x, tz: o.z, at: o.root }; snort(0.7); }
       }
@@ -235,7 +235,7 @@ export function createElk(game, { busy, toClinic, toast, look }) {
       const steps = S.elk.pose(dt, S.phase, { pace, low: Math.max(low, S.cross * 0.8), paw: e.phase === 'paw' && !S.lunge && !S.back ? 1 : 0, t: e.t });
       if (steps) thump(Math.max(0, 1 - dist / 28) * (pace > 1.5 ? 0.9 : 0.5));
       const R = S.ring;
-      R.g.visible = !S.lunge && x > -44; R.g.position.x = x; R.g.position.z = z;
+      R.g.visible = !S.lunge && x > -61; R.g.position.x = x; R.g.position.z = z;
       R.ringMat.color.set(S.cross > 0.02 ? '#ff3a2e' : '#ffb52e'); R.ringMat.opacity = safe ? 0.3 : 0.85;
       const { run } = ui();
       run.hidden = !(S.cross > 0.05 || (S.lunge && !S.lunge.at)) || !!S.fall;

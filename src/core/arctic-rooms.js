@@ -8,6 +8,7 @@ import { canvasTex } from './three-kit.js';
 import { buildTree } from './xmas-decor.js';
 import { frame, logWall, wreathOn, heartSign, WOOD } from './arctic-houses.js';
 import { textSign, plane } from './arctic-site.js';
+import { saunaRoom } from './arctic-bath.js';
 import { lieSpot } from './lie-spot.js';
 
 export const ROOM_SANTA = { w: 15, d: 11, h: 4.4 };
@@ -365,4 +366,10 @@ function clinic(store, ROOM) {
   return R.done({ kind: 'clinic', beds, host: { x: 1.75, z: bz + 0.35, ry: -1.9 }, doctor: { x: dx, z: dz - 0.8, y: 0.3, ry: 0 } });
 }
 
-export const buildVillageRoom = (store, ROOM) => ({ office, gift: shop, post, clinic })[store.arcticDoor](store, ROOM);
+// ---- the lakeside sauna: benches in steps and a stove full of stones (core/arctic-bath.js) ----
+function sauna(store, ROOM) {
+  const R = logRoom(ROOM, { floor: '#a9764a', logs: ['#d39a60', '#c08650'], windows: [[-ROOM.w / 2, 0.1, Math.PI / 2, 1.3], [2.9, ROOM.d / 2, Math.PI, 1.3]], lamps: [[-2.6, 3.1, -0.4, 9], [2.6, 3.0, 2.4, 7]] });
+  return R.done(saunaRoom(R));
+}
+
+export const buildVillageRoom = (store, ROOM) => ({ office, gift: shop, post, clinic, sauna })[store.arcticDoor](store, ROOM);
