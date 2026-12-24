@@ -570,7 +570,7 @@ export function createUi(api) {
     api.toast('✓ ' + T('got.' + k) + (left.length ? ' ' + T('left', { list: left.map((j) => T('puz.' + j)).join(', ') }) : ''));
     return true;
   }
-  const HINT_PROPS = [['mirror', 'posters'], ['walkman', 'warmkeys'], ['amp', 'tape0', 'tape1', 'tape2', 'tape3'], ['patch', 'cueboard', 'mixer'], ['records', 'console'],
+  const HINT_PROPS = [['mirror', 'posters', 'lockers'], ['walkman', 'warmkeys'], ['amp', 'tape0', 'tape1', 'tape2', 'tape3'], ['patch', 'cueboard', 'mixer'], ['records', 'console'],
     ['stagedoor', 'drumpad'], ['iem', 'drums', 'stickbag'], ['plot', 'lightboard'], Array.from({ length: MONITORS }, (_, i) => 'mon' + i), ['keys', 'drums', 'guitar', 'mic']];
   function reveal(k, a) {
     const show = (s) => el('div', 'hd-big', s);

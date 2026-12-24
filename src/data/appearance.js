@@ -231,6 +231,10 @@ export const ACCESSORIES = {
     { id: 'ears-magpie', shape: 'ears', animal: 'magpie', emoji: '🐦', color: 0x1d1d22, inner: 0xf7f7f2, band: 0x1d1d22, stripe: 0x2a4fa8 },
     // Pop-up B (Seongsu), limited-time for Christmas (core/xmas-wear.js).
     { id: 'santa-hat', shape: 'santa', emoji: '🎅', color: 0xd7262e },
+    // The North Pole's elves (game/arctic.js): worn by them only, sold nowhere.
+    { id: 'elf-hat', shape: 'elf', emoji: '🧝', color: 0x1f8a4a },
+    // Rovaniemi's souvenir shop (game/arctic.js): a Lapland knit beanie.
+    { id: 'beanie-lapland', shape: 'beanie', emoji: '🧶', color: 0x24407a },
     { id: 'antlers', shape: 'antlers', emoji: '🦌', color: 0x8a5a35, band: 0x5a3a22, ear: 0xa8774c },
   ],
   face: [
@@ -260,6 +264,7 @@ export const ACCESSORIES = {
     { id: 'scarf', emoji: '🧣', color: 0xe9735c },
     { id: 'scarf-mint', shape: 'scarf', emoji: '🧣', color: 0x8fd3c7 },
     { id: 'scarf-cream', shape: 'scarf', emoji: '🧣', color: 0xefe6d2 },
+    { id: 'scarf-lapland', shape: 'scarf', emoji: '🧣', color: 0xc8102e }, // (Rovaniemi's souvenir shop)
     // Modu Ballpark's cheer towels (the team shop): round the neck, held up
     // over the head when cheering in the stadium (game/ballpark-cams.js).
     ...TEAM_LIST.map((t) => ({ id: 'towel-' + t.id, shape: 'towel', emoji: '🧣', color: parseInt(t.color.slice(1), 16), trim: parseInt(t.trim.slice(1), 16), team: t.id })),

@@ -212,6 +212,11 @@ export const WEARABLES = {
   'outfit-santa-suit': item('🎅', 50, { model: 'santa-suit', skirt: null }, { model: 'basic' }, WEAR_DESC.timed, { en: 'Santa suit', ko: '산타클로스 옷', ja: 'サンタクロースの服', zh: '圣诞老人套装' }, { outfit: 'santa-suit', secs: TIMED_SECS }),
   'outfit-dress-santa': item('🤶', 50, { model: 'dress-santa', skirt: null }, { model: 'basic' }, WEAR_DESC.timed, { en: 'Santa dress', ko: '산타걸 원피스', ja: 'サンタのワンピース', zh: '圣诞连衣裙' }, { outfit: 'dress-santa', secs: TIMED_SECS }),
   'outfit-onesie-rudolph': item('🦌', 50, { model: 'onesie-rudolph', skirt: null }, { model: 'basic' }, WEAR_DESC.timed, { en: 'Rudolph onesie', ko: '루돌프 잠옷', ja: 'ルドルフの着ぐるみ', zh: '鲁道夫连体衣' }, { outfit: 'onesie-rudolph', secs: TIMED_SECS }),
+  // Rovaniemi's souvenir shop (game/arctic.js, Christmas 2026): sold only
+  // there, for good (not limited-time). The elves' own hat, and Lapland knits.
+  'acc-elf-hat': item('🧝', 30, { head: 'elf-hat', hatPatch: null }, { head: null }, WEAR_DESC.accessory, { en: 'Elf hat (Rovaniemi)', ko: '엘프 모자 (로바니에미)', ja: 'エルフの帽子（ロヴァニエミ）', zh: '精灵帽（罗瓦涅米）' }, { only: 'rovaniemi' }),
+  'acc-beanie-lapland': item('🧶', 25, { head: 'beanie-lapland', hatPatch: null }, { head: null }, WEAR_DESC.accessory, { en: 'Lapland knit beanie', ko: '라플란드 털모자', ja: 'ラップランドのニット帽', zh: '拉普兰针织帽' }, { only: 'rovaniemi' }),
+  'acc-scarf-lapland': item('🧣', 25, { neck: 'scarf-lapland' }, { neck: null }, WEAR_DESC.accessory, { en: 'Lapland red scarf', ko: '라플란드 빨간 목도리', ja: 'ラップランドの赤いマフラー', zh: '拉普兰红围巾' }, { only: 'rovaniemi' }),
   // Snowman onesie (Yozi 2026-12-17): two scarf colours, the top hat's band to match.
   'outfit-onesie-snowman-red': item('⛄', 50, { model: 'onesie-snowman-red', skirt: null }, { model: 'basic' }, WEAR_DESC.timed, { en: 'Snowman onesie (red scarf)', ko: '눈사람 잠옷 (빨강 목도리)', ja: '雪だるまの着ぐるみ（赤いマフラー）', zh: '雪人连体衣（红围巾）' }, { outfit: 'onesie-snowman-red', secs: TIMED_SECS }),
   'outfit-onesie-snowman-green': item('⛄', 50, { model: 'onesie-snowman-green', skirt: null }, { model: 'basic' }, WEAR_DESC.timed, { en: 'Snowman onesie (green scarf)', ko: '눈사람 잠옷 (초록 목도리)', ja: '雪だるまの着ぐるみ（緑のマフラー）', zh: '雪人连体衣（绿围巾）' }, { outfit: 'onesie-snowman-green', secs: TIMED_SECS }),

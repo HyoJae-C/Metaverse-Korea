@@ -83,16 +83,18 @@ export function hopaeFont(name) {
 }
 export const bandOf = (lv) => BANDS.reduce((b, x) => (lv >= x.lv ? x : b), BANDS[0]);
 
-// The title of each level: a Joseon government post, one step every ten
-// levels, the king left out (Yozi 2026-12-17: "레벨에 따라서 임금을 제외하고
-// 이걸 부여하는 건 어때?"). Lv 1 and 10 are before any post (나그네, 유생);
-// Lv 20 the lowest rank (종9품 참봉) up to 정1품 영의정 at Lv 200. Each rank
-// shows a typical post of it (the same post could sit at another rank in
-// another office or age); checked against the Encyclopedia of Korean Culture.
-// Words: i18n 'level.rank.<id>'.
-export const LEVEL_TITLES = [
-  'wanderer', 'scholar', 'chambong', 'bubongsa', 'bongsa', 'jeojak', 'jikjang', 'baksa', 'hyeongam', 'jwarang', 'hyeollyeong',
-  'jeongnang', 'gunsu', 'sain', 'dohobusa', 'chamui', 'champan', 'panseo', 'jwachanseong', 'uuijeong', 'yeonguijeong',
-].map((id, i) => ({ lv: i ? i * 10 : 1, id }));
+// The title of each level: a material and its step, Ⅰ Ⅱ Ⅲ, one every ten
+// levels and so one for each hopae picture (Yozi 2026-12-24: the Joseon posts
+// were strange even to Koreans; "보석등급으로", then the table: 동 Ⅰ at Lv 1,
+// Ⅱ 10, Ⅲ 20, 은 Ⅰ 30 … 홍금강석 Ⅲ 200). Words: i18n 'level.rank.<id>'.
+export const MARKS = ['bronze', 'silver', 'gold', 'platinum', 'jade', 'diamond', 'reddiamond'];
+export const LEVEL_TITLES = MARKS.flatMap((m) => [1, 2, 3].map((n) => m + n))
+  .map((id, i) => ({ lv: i ? i * 10 : 1, id }));
+// The material's mark (0 bronze … 6 red diamond) in front of the name on
+// name tags (Yozi: "이걸로 닉네임 앞에 로고 달아줘"), drawn from one picture
+// of seven, public/assets/level-marks.webp (Yozi's drawings, 64 px each).
+export const markOf = (lv) => Math.floor((LEVEL_TITLES.indexOf(titleOf(lv))) / 3);
+export const MARKS_SRC = '/assets/level-marks.webp?v=1';
+export const OPERATOR_TITLE = 'eosa';
 export const titleOf = (lv) => LEVEL_TITLES.reduce((b, x) => (lv >= x.lv ? x : b), LEVEL_TITLES[0]);
 export const nextTitle = (lv) => LEVEL_TITLES.find((x) => x.lv > lv) || null;

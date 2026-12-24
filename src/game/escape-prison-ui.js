@@ -161,6 +161,13 @@ export function createUi(api) {
     if (!api.ready(10)) return [say('ui.sewer')];
     return [say('ui.sewerHow'), div('pr-row', ...[0, 1].map((i) => { const b = btn(i ? '➡️ ' + T('ui.right') : '⬅️ ' + T('ui.left'), async () => { sfx('water'); await move('channel', { i }, { ok: () => api.toast('🌊 ' + T('ui.grateUp')), bad: T('ui.channelBad') }); }); b.dataset.channel = String(i); return b; }))];
   }
+  const LACKS = { door: ['shopdoor'], shirt: ['roster', 'uniforms'], sheet: ['washer'], hook: ['hooks'], tie: ['wall'] };
+  function lacks(k, r) {
+    const c = r?.clue || {}, it = c.items || [];
+    if (k === 8) return !c.door ? 'door' : !c.dressed ? 'shirt' : null;
+    if (k === 11 && !it.includes('rope')) return !it.includes('sheet') ? 'sheet' : !it.includes('grapple') ? 'hook' : 'tie';
+    return null;
+  }
   function wallView() {
     if (!api.ready(11)) return [say('ui.wallEarly')];
     if (!D().aim || hand !== 'rope') return [say('ui.wall')];
@@ -320,7 +327,9 @@ export function createUi(api) {
       if ([0, 6, 7, 9].includes(k)) setTimeout(() => api.toast('🎒 ' + T('ui.bagCheck')), 2400);
       return true;
     },
-    hintProps: (k) => [['grind'], ['tally', 'tile'], ['rules', 'bunk'], ['dig'], ['pipes'], ['roster', 'uniforms'], ['washer'], ['vise'], ['patrol', 'clock', 'guarddoor'], ['roster', 'keys'], ['sewer'], ['wall']][k] || [],
+    // What a step still lacks comes first: the way into the corridor and a guard's shirt (8), the rope (11).
+    hintProps: (k, level, r) => LACKS[lacks(k, r)] || [['grind'], ['tally', 'tile'], ['rules', 'bunk'], ['dig'], ['pipes'], ['roster', 'uniforms'], ['washer'], ['vise'], ['patrol', 'clock', 'guarddoor'], ['roster', 'keys'], ['sewer'], ['wall']][k] || [],
+    hintWhere: (k, r) => (lacks(k, r) ? T('ui.where.' + lacks(k, r)) : ''),
     reveal(k, a) {
       if (k === 1) return div('pr-big', `🚽 ← ${TILE_N - (a % TILE_N)}`);
       if (k === 2) return div('pr-big', Object.keys(DUMMY).map((x) => T('dummy.' + x + '.' + a[x])).join(' · '));

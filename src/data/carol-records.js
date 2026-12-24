@@ -11,6 +11,11 @@
 
 export const CAROL_UNTIL = Date.parse('2026-12-31T00:00:00+09:00');
 export const inCarolSeason = (now = Date.now()) => now < CAROL_UNTIL;
+// On the street the carols join the everyday songs' shuffle (game/street-music.js)
+// until the end of 26 December, then leave it (Yozi 2026-12-24). The records
+// still sell and play at home until CAROL_UNTIL.
+export const STREET_CAROLS_UNTIL = Date.parse('2026-12-27T00:00:00+09:00');
+export const carolsOnStreet = (now = Date.now()) => now < STREET_CAROLS_UNTIL;
 export const RECORD_PRICE = 10000;
 export const RECORD_SECS = 7 * 24 * 3600;
 // Home pieces that play a record (core/furniture-shop.js).

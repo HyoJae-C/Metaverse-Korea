@@ -26,7 +26,8 @@ function castAngle(t) {
 
 // remote: another player's rig, driven by their phases over the network (no
 // reel taps arrive, so the fish comes in at a steady pace instead).
-export function createFishingRig({ sfx, waterY = () => -0.25, remote = false } = {}) {
+// spot(p): the hole in the ice in front of an angler at p, or null for open water.
+export function createFishingRig({ sfx, waterY = () => -0.25, remote = false, spot = null } = {}) {
   // The line: a chain of thin rods (a 1-pixel GL line is too faint to see).
   const N = 16;
   const line = new THREE.Group();
@@ -68,6 +69,7 @@ export function createFishingRig({ sfx, waterY = () => -0.25, remote = false } =
   const from = new THREE.Vector3(), target = new THREE.Vector3(), near = new THREE.Vector3();
   const tipW = new THREE.Vector3(), bob = new THREE.Vector3(), tmp = new THREE.Vector3();
   let catchObj = null; // the fish (or boot) on the line
+  let hole = null; // ice fishing: straight down, the float stays in it
   let nextNibble = 0, nibble = 0, splashT = 0, landed = false;
 
   function ring(at, size = 1, life = 0.9) {
@@ -121,6 +123,16 @@ export function createFishingRig({ sfx, waterY = () => -0.25, remote = false } =
       const foot = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.1, 0.26), m);
       leg.position.y = -0.13; foot.position.set(0, -0.3, 0.06);
       g.add(leg, foot);
+      return g;
+    }
+    if (f?.draw && typeof document !== 'undefined') { // its own picture on the hook, nose up (Rovaniemi's)
+      let own = null;
+      const pic = f.draw(() => { if (own) own.needsUpdate = true; }); // (the picture may still be on its way)
+      own = new THREE.CanvasTexture(pic);
+      own.colorSpace = THREE.SRGBColorSpace;
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: own, rotation: -Math.PI / 2 })), len = [0.38, 0.38, 0.47, 0.59, 0.75, 1.03][f.rarity] || 0.38; // (as long as a Seoul fish of its stars, below)
+      sp.scale.set(len, len / 2, 1); sp.position.y = -len / 2;
+      g.add(sp);
       return g;
     }
     const s = [0, 0.8, 1, 1.25, 1.6, 2.2][f?.rarity || 1];
@@ -223,8 +235,10 @@ export function createFishingRig({ sfx, waterY = () => -0.25, remote = false } =
       if (phase === 'cast' && t === dt) {
         const side = (Math.random() - 0.5) * 1.6;
         target.set(ch.root.position.x + fx0 * 5.5 + fz0 * side, W, ch.root.position.z + fz0 * 5.5 - fx0 * side);
+        hole = spot?.(ch.root.position) || null;
+        if (hole) target.set(hole.x, W, hole.z);
       }
-      near.set(ch.root.position.x + fx0 * 1.3, W, ch.root.position.z + fz0 * 1.3);
+      if (hole) near.copy(target); else near.set(ch.root.position.x + fx0 * 1.3, W, ch.root.position.z + fz0 * 1.3);
 
       // 1) The rod's angle and bend for this phase.
       let goal = REST, load = 0, sway = Math.sin(performance.now() / 900) * 0.03;
@@ -272,7 +286,7 @@ export function createFishingRig({ sfx, waterY = () => -0.25, remote = false } =
           if (!landed && t - dt < RELEASE) { from.copy(tipW); sfx?.castWhoosh?.(); }
           const k = Math.min(1, (t - RELEASE) / FLIGHT);
           bob.lerpVectors(from, target, k);
-          bob.y = lerp(from.y, W, k) + Math.sin(Math.PI * k) * 2.3;
+          bob.y = lerp(from.y, W, k) + Math.sin(Math.PI * k) * (hole ? 0.5 : 2.3);
           slack = 0.15 + k * 0.4;
           if (k >= 1 && !landed) { landed = true; sfx?.splash?.(0.45); burst(target, 8, 0.7); }
           if (landed) { phase = 'wait'; t = 0; }
@@ -297,7 +311,7 @@ export function createFishingRig({ sfx, waterY = () => -0.25, remote = false } =
         if (remote) progress = Math.min(0.9, t / 3.5);
         const k = smooth(Math.min(1, progress));
         bob.lerpVectors(from, near, k * 0.85);
-        const zig = Math.sin(t * 6 + k * 4) * (0.5 + heavy * 0.6) * (1 - k * 0.6);
+        const zig = Math.sin(t * 6 + k * 4) * (0.5 + heavy * 0.6) * (1 - k * 0.6) * (hole ? 0.2 : 1);
         bob.x += zig * fz0; bob.z -= zig * fx0;
         bob.y = W - 0.06;
         splashT -= dt;

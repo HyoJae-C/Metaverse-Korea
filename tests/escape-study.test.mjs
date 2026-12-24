@@ -5,6 +5,7 @@
 // (LocalRoomEscape) plays it through.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { rules, makePuzzle, act, cluesFor, check, NEED, PUZZLES, PAGES, KEYS, CRATE, CREASES, ALLEY, PINS, LEVELS, SPOTS, ROWS, COLS } from '../src/core/escape-study-rules.js';
 import { LocalRoomEscape, readyIn } from '../src/core/escape-rules.js';
 
@@ -351,4 +352,118 @@ test('every thing can be walked to, and no walk leaves its place', async () => {
     for (let an = 0; an < 24 && !near; an++) for (const r of [0.6, 0.9, 1.2, 1.5]) if (walks.some((w) => w.has(key(Math.round((q.x + Math.cos(an * Math.PI / 12) * r) / step), Math.round((q.z + Math.sin(an * Math.PI / 12) * r) / step))))) { near = true; break; }
     assert.ok(near, q.id + ' can be walked to');
   }
+});
+
+// A player's report (2026-12-22): with the postbox still shut the light table showed three pages that would not turn.
+test('the light table shows pages to turn only when all three are in hand', () => {
+  const p = makePuzzle(rnd);
+  const done = (1 << 13) - 1 - (1 << 8); // (everything before the light table but the typewriter)
+  const short = { done, extra: {}, me: 0, n: 1, now: 0 };
+  const c = cluesFor(p, done, 0, 1, { extra: short.extra });
+  assert.equal(c.page2, false);
+  assert.equal(c.turns, undefined, 'no pages to turn while one is missing');
+  assert.equal(act(p, short, 'sheets', { turns: [0, 0, 0] }).status, 'stage');
+  const extra = act(p, short, 'postbox').extra;
+  const full = cluesFor(p, done, 0, 1, { extra });
+  assert.deepEqual(full.turns, p.turns);
+  assert.ok(act(p, { ...short, extra }, 'sheets', { turns: [0, 0, 0], set: true }).right);
+});
+
+// The windows themselves (game/escape-study-ui.js), on a page that is only
+// names and lists. The room is played in many orders; before every move, each
+// thing is looked into and every button on it pressed.
+const pretendUi = async (g, p) => {
+  const make = (tag) => {
+    const e = { tag, kids: [], style: { setProperty() {} }, dataset: {}, disabled: false, className: '', onclick: null };
+    e.append = (...k) => { e.kids.push(...k); };
+    e.replaceChildren = (...k) => { e.kids = k; };
+    e.remove = () => {};
+    e.classList = { add() {}, contains: () => false };
+    Object.defineProperty(e, 'firstChild', { get: () => e.kids[0] });
+    Object.defineProperty(e, 'lastChild', { get: () => e.kids.at(-1) });
+    return e;
+  };
+  globalThis.document = { ...globalThis.document, createElement: globalThis.document?.createElement || make, getElementById: () => ({}), body: make('body'), head: make('head') };
+  const { createUi } = await import('../src/game/escape-study-ui.js');
+  const el = (tag, cls, text) => { const e = make(tag); if (cls) e.className = cls; if (text) e.kids.push(text); return e; };
+  const seen = { moves: [], toasts: [] };
+  const ui = createUi({
+    el, hint: (text) => el('p', 'hint', text), button: (cls, text, fn) => { const b = el('button', cls, text); b.onclick = fn; return b; },
+    has: (d, k) => (d & (1 << k)) !== 0, ready: (k) => readyIn(NEED, g.done, k), playing: () => true, t: (k) => k,
+    run: () => ({ id: 'r', done: g.done, state: 'playing', clue: cluesFor(p, g.done, 0, 1, { extra: g.extra }) }),
+    act: async (what, arg) => { const d = act(p, g, what, arg); seen.moves.push({ what, arg, d }); return d; },
+    toast: (m) => seen.toasts.push(m), redraw() {}, close() {}, lock: () => [], atMe: () => ({ x: 0, z: 0 }), built: () => null, layout: () => null, game: {},
+  });
+  return { ui, seen };
+};
+// (a book on the stand takes me into it: a scene, no move)
+const buttonsOf = (list) => list.flatMap((e) => (e && typeof e === 'object' ? [...(e.onclick && !e.disabled && e.className !== 'sd-book' ? [e] : []), ...buttonsOf(e.kids)] : []));
+// Each step's moves in turn: [step, move, the thing it is made at, its right argument, done already?]
+const wayOf = (p) => [
+  [0, 'pull', 'bookcase', { row: p.odd[0], col: p.odd[1] }], [1, 'globe', 'globe', { at: p.pins.indexOf(p.pin) * 2, press: true }],
+  ...[2, 4, 9].map((k) => [k, 'bookmark', 'lectern', {}, (ex) => ex.unlocked]), [2, 'spines', 'case0', { order: p.cols }],
+  [3, 'wind', 'clock', {}, (ex) => ex.wound], [3, 'clock', 'clock', { h: p.hour }, (ex) => ex.clock === p.hour], [3, 'studio', 'studiodoor', {}],
+  [4, 'fold', 'cabinet', { i: p.crease }], [5, 'dig', 'cross', {}, (ex) => ex.dug], [5, 'box', 'desk', {}],
+  [6, 'pages', 'lectern', { order: PAGES }, (ex) => ex.pages?.join() === PAGES.join()], [6, 'branch', 'tree', {}, (ex) => ex.branch], [6, 'bridge', 'stream', {}],
+  [7, 'shelves', 'shelves', { h: p.shelves, set: true }], [8, null, 'typewriter', {}],
+  [9, 'tank', 'tank', { level: p.level, spot: p.spot }, (ex) => ex.tank === p.level && ex.wreck === p.spot], [9, 'wreck', 'boat', {}],
+  [10, 'mini', 'mini', { i: p.mini }], [11, 'fold2', 'cabinet', { folds: p.fold2 }, (ex) => ex.under], [11, 'tunnel', 'stand', {}],
+  [12, 'crate', 'crate', { book: p.crate }], [13, 'postbox', 'postbox', {}, (ex) => ex.page2], [13, 'sheets', 'lighttable', { turns: [0, 0, 0], set: true }], [14, 'draw', 'manuscript', {}],
+];
+test('whatever is still missing, no button is refused without a reason, and the hint points at the next thing to do', async () => {
+  const { STUDY_LAYOUT } = await import('../src/core/escape-study.js');
+  const silent = new Set(), astray = new Set();
+  let states = 0, pressed = 0;
+  for (let n = 0; n < 30; n++) {
+    const p = makePuzzle(rnd), g = { done: 0, extra: {}, me: 0, n: 1, now: 0 }, way = wayOf(p);
+    const { ui, seen } = await pretendUi(g, p);
+    for (;;) {
+      states += 1;
+      const next = [];
+      for (let k = 0; k < PUZZLES; k++) {
+        if (!readyIn(NEED, g.done, k)) continue;
+        const m = way.find((w) => w[0] === k && !w[4]?.(g.extra));
+        next.push(m);
+        if (!ui.hintProps(k).includes(m[2])) astray.add(`step ${k}: next is ${m[1]} at ${m[2]}, the hint shows ${ui.hintProps(k)}`);
+      }
+      if (!next.length) break;
+      const keep = { done: g.done, extra: g.extra };
+      for (const { id } of STUDY_LAYOUT.props) {
+        for (let i = 0; i < buttonsOf(ui.holds(id)).length; i++) {
+          seen.moves.length = seen.toasts.length = 0;
+          await buttonsOf(ui.holds(id))[i].onclick();
+          pressed += 1;
+          for (const { what, d } of seen.moves) {
+            // (a shut studio, a sea at the wrong height, pages out of order: the rules say why)
+            if (d.status === 'stage' && !(d.shut || d.sea || d.order || (what === 'studio' && seen.toasts.length))) silent.add(`${id}: ${what}`);
+          }
+          Object.assign(g, keep);
+        }
+      }
+      const [k, what, , arg] = next[Math.floor(rnd() * next.length)];
+      const d = what ? act(p, g, what, arg) : { set_done: 1 << k };
+      assert.notEqual(d.status, 'stage', `step ${k} ${what} ${g.done}`);
+      g.done |= d.set_done || 0; g.extra = d.extra || g.extra;
+    }
+    assert.equal(g.done, (1 << PUZZLES) - 1);
+  }
+  assert.ok(states > 200 && pressed > 5000, `${states} states, ${pressed} buttons`);
+  assert.deepEqual([...silent], []);
+  assert.deepEqual([...astray], []);
+});
+
+test('the three pages: every line that stops runs on in another page, and only a standing door is right', () => {
+  const src = readFileSync(new URL('../src/game/escape-study-ui.js', import.meta.url), 'utf8');
+  const joins = [...src.match(/const JOINS = \[[\s\S]*?\n\];/)[0].matchAll(/\[(\d), (\d), (\d+), (\d+)\]/g)].map((m) => m.slice(1).map(Number));
+  const pages = [...src.matchAll(/ink: '#\w+', d: '([^']+)'/g)].map((m) => m[1]);
+  assert.equal(pages.length, 3);
+  // (both ends of each path, by walking its commands)
+  const ends = pages.map((d) => d.split('M').filter(Boolean).flatMap((s) => {
+    let [x, y] = s.trim().split(/[ A-Za-z]+/).map(Number);
+    const first = [x, y];
+    for (const [, c, rest] of s.matchAll(/([HVQL])([^A-Za-z]*)/g)) { const v = rest.trim().split(/ +/).map(Number); if (c === 'H') x = v[0]; else if (c === 'V') y = v[0]; else [x, y] = v.slice(-2); }
+    return [first.join(), [x, y].join()];
+  }));
+  for (const [a, b, x, y] of joins) for (const i of [a, b]) assert.ok(ends[i].includes([x, y].join()), `page ${i} has no line end at ${x},${y}`);
+  for (const [a, b] of [[0, 1], [0, 2], [1, 2]]) assert.ok(joins.filter((j) => j[0] === a && j[1] === b).length >= 3, 'each two pages can be matched by eye');
 });

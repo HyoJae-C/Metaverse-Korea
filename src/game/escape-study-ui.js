@@ -42,9 +42,18 @@ const CSS = `
 .sd-tank em { position: absolute; left: 0; right: 0; bottom: 0; background: rgba(60, 130, 170, .65); transition: height .4s; }
 .sd-tank s { position: absolute; bottom: 4px; font-size: 26px; text-decoration: none; transition: left .4s; transform: translateX(-50%); }
 .sd-tank small { position: absolute; left: 3px; font-size: 10px; color: #3b2a1b; }
-.sd-sheet { width: 84px; height: 84px; background: rgba(255, 252, 240, .9); border: 1px solid #b9a67a; border-radius: 3px; position: relative; transition: transform .3s; cursor: pointer; }
-.sd-sheet svg { position: absolute; inset: 0; }
-.sd-table { position: relative; width: 150px; height: 150px; margin: 8px auto; background: #fff8d8; box-shadow: 0 0 22px #ffe9a0; border-radius: 4px; }
+.sd-sheet { width: 84px; height: 84px; background: rgba(255, 252, 240, .9); border: 1px solid #b9a67a; border-radius: 3px; position: relative; padding: 0; }
+button.sd-sheet, .sd-table { cursor: pointer; }
+.sd-sheet.none { background: none; border: 2px dashed #b9a67a; }
+.sd-sheet svg, .sd-ties svg, .sd-door svg { position: absolute; inset: 0; }
+@keyframes sd-turn { from { transform: rotate(var(--from)); } }
+.sd-table.lit { background: #fffbe6; box-shadow: 0 0 40px 8px #ffd76a; }
+.sd-ties { position: absolute; inset: 0; pointer-events: none; }
+.sd-ties circle { fill: #ffcf3a; stroke: #a87400; stroke-width: 1.2; }
+.sd-door { cursor: default; box-shadow: 0 0 40px 8px #ffd76a; }
+.sd-door .light { fill: #ffe27a; animation: sd-light 1.6s ease-out both; }
+@keyframes sd-light { from { fill-opacity: 0; } }
+.sd-table { position: relative; width: 210px; height: 210px; margin: 8px auto; background: #fff8d8; box-shadow: 0 0 22px #ffe9a0; border-radius: 4px; }
 .sd-table .sd-sheet { position: absolute; inset: 0; width: auto; height: auto; background: transparent; border: 0; pointer-events: none; }
 .sd-bk { border: 0; background: #5a3a22; display: inline-block; border-radius: 3px; box-shadow: inset -4px 0 0 rgba(0,0,0,.25); cursor: pointer; vertical-align: bottom; }
 .sd-book { display: flex; align-items: center; gap: 10px; width: 100%; border: 0; border-radius: 8px; padding: 10px 12px; margin: 6px 0; color: #fff8e2; font: 700 15px/1.3 Georgia, 'Noto Serif KR', serif; text-align: left; box-shadow: inset -8px 0 0 rgba(0,0,0,.2), inset 6px 0 0 rgba(255,255,255,.12); }
@@ -64,12 +73,20 @@ const MODELS = {
   bookcase: STUDY_MODELS['study-bookcase'], desk: STUDY_MODELS['study-desk'], globe: STUDY_MODELS['study-globe'], clock: STUDY_MODELS['study-clock'],
   fireplace: STUDY_MODELS['study-fireplace'], typewriter: STUDY_MODELS['study-typewriter'], tank: STUDY_MODELS['study-fishtank'], lectern: STUDY_MODELS['study-lectern'],
 };
-// Each sheet's lines (on a 0..100 square): laid right way up over one another they draw a door.
-const SHEET_LINES = [
-  'M30 92 V34 M70 92 V34', // the two posts
-  'M30 34 Q50 8 70 34 M30 92 H70', // the arch and the sill
-  'M62 64 a3 3 0 1 0 0.1 0 M38 46 H62 M38 46 V84 M62 46 V58', // the knob and a panel
+// The doctor's door, cut into three pages (on a 0..100 square). No page shows
+// a door alone: every line stops short and runs on in another page, so the
+// pages are matched line to line, then the whole is stood on its steps.
+const SHEETS_OF = [
+  { ink: '#2c5f8a', d: 'M30 40 Q30 16 50 16 M70 60 V84 M46 84 H78 M50 46 H61 V60 H50 M50 66 H39 V78 H50' }, // from the sea
+  { ink: '#8a4a2c', d: 'M50 16 Q70 16 70 40 M30 62 V84 M22 84 H46 M58 92 H86 M50 66 H61 V78 H50 M24 50 H16 V54 M12 54 H20 L18 64 H14 Z' }, // from the album
+  { ink: '#3f6b3a', d: 'M30 40 V62 M70 40 V60 M14 92 H58 M50 46 H39 V60 H50 M64 66 a2.4 2.4 0 1 0 0.1 0' }, // from the atlas
 ];
+const JOINS = [ // (where two pages' lines meet: [page, page, x, y])
+  [0, 1, 50, 16], [0, 1, 46, 84], [0, 1, 50, 66], [0, 1, 50, 78], [0, 2, 30, 40], [0, 2, 70, 60], [0, 2, 50, 46], [0, 2, 50, 60], [1, 2, 70, 40], [1, 2, 30, 62], [1, 2, 58, 92],
+];
+const DOOR = 'M30 84 V40 Q30 16 50 16 Q70 16 70 40 V84 Z';
+
+const TURN_MS = 320;
 
 export function createUi(api) {
   // The typewriter's twelve picture keys, four to a row: a finger's width each on a phone.
@@ -208,6 +225,7 @@ export function createUi(api) {
     const row = div('sd-row', ...SPINES.map((s) => {
       const b = el('button', 'sd-spine big' + (pulled.includes(s) ? ' on' : ''), pulled.includes(s) ? String(pulled.indexOf(s) + 1) : '');
       b.style.background = SPINE_HEX[s];
+      if (!c.unlocked) { b.disabled = true; return b; } // (stiff: they do not come out yet)
       b.onclick = () => {
         if (pulled.includes(s)) pulled = pulled.filter((x) => x !== s); else pulled.push(s);
         sfx('tap');
@@ -293,23 +311,48 @@ export function createUi(api) {
   const gapView = () => { const c = clue(); return c.gap && !has(done(), 12) ? [hint(T('ui.gap')), div('sd-row', bookShape('tall', () => {}), bookShape(c.gap, null), bookShape('thick', () => {}))] : []; };
 
   // --- 13 the light table --------------------------------------------------------------------------------------
+  const svg = (inner) => `<svg viewBox="0 0 100 100" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${inner}</svg>`;
+  const lines = (i, ink = SHEETS_OF[i].ink) => `<path d="${SHEETS_OF[i].d}" stroke="${ink}"/>`;
+  // A page turns the short way on from where it lay; the window may be redrawn halfway through.
+  const spin = [];
+  function spun(i, turn) {
+    const q = spin[i], now = performance.now();
+    if (!q) return (spin[i] = { from: turn * 90, to: turn * 90, at: 0 });
+    const more = (((turn * 90 - q.to) % 360) + 360) % 360;
+    if (more) spin[i] = { from: q.to, to: q.to + more, at: now };
+    return spin[i];
+  }
   const sheet = (i, turn, on) => {
-    const s = el('div', 'sd-sheet');
-    s.innerHTML = `<svg viewBox="0 0 100 100"><path d="${SHEET_LINES[i]}" fill="none" stroke="#5a4a30" stroke-width="3" stroke-linecap="round"/></svg>`;
-    s.style.transform = `rotate(${turn * 90}deg)`;
+    const s = el(on ? 'button' : 'div', 'sd-sheet');
+    s.innerHTML = svg(lines(i));
+    const q = on || turn ? spun(i, turn) : { from: 0, to: 0, at: 0 };
+    s.style.transform = `rotate(${q.to}deg)`;
+    s.style.setProperty('--from', q.from + 'deg');
+    const gone = performance.now() - q.at;
+    if (q.at && gone < TURN_MS) s.style.animation = `sd-turn ${TURN_MS}ms ease-out ${-Math.round(gone)}ms`;
     if (on) s.onclick = on;
     return s;
   };
+  const door = () => { const s = div('sd-table sd-door'); s.innerHTML = svg(`<path class="light" d="${DOOR}"/>` + [0, 1, 2].map((i) => lines(i, '#8a5a00')).join('')); return s; };
+  // (the pages I hold, in their clips; a clip with none is drawn empty)
+  const clips = (c) => div('sd-row', ...[c.page1, c.page2, c.page3].map((got, i) => { const s = el('div', 'sd-sheet' + (got ? '' : ' none')); if (got) s.innerHTML = svg(lines(i)); return s; }));
+  let lamp = ''; // (the turns the lamp was lit on: turning a page puts it out)
   function tableView() {
     const c = clue(), D = done();
     if (!has(D, 12)) return [];
-    if (has(D, 13)) return [hint(T('ui.tableDone')), div('sd-table', ...[0, 1, 2].map((i) => sheet(i, 0)))];
+    if (has(D, 13)) return [hint(T('ui.tableDone')), door()];
     const have = [c.page1, c.page2, c.page3].filter(Boolean).length;
-    if (!c.turns) return [hint(T('ui.table')), el('div', 'sd-big', '📄'.repeat(have) + '▫️'.repeat(SHEETS - have))];
-    const t = c.turns;
-    const turn = (i) => () => { const n = [...t]; n[i] = (n[i] + 1) % 4; sfx('tap'); move('sheets', { turns: n }); };
-    return [hint(T('ui.sheets')), div('sd-table', ...[0, 1, 2].map((i) => sheet(i, t[i]))), div('sd-row', ...[0, 1, 2].map((i) => sheet(i, t[i], turn(i)))),
-      button('primary', '💡 ' + T('ui.lampOn'), () => move('sheets', { turns: t, set: true }, { bad: () => api.toast('… ' + T('ui.linesCross')) }))];
+    if (!c.turns || have < SHEETS) return [hint(T(have ? 'ui.tableSome' : 'ui.table')), clips(c)];
+    const t = c.turns, lit = lamp === t.join('');
+    const turn = (which) => () => { lamp = ''; sfx('tap'); move('sheets', { turns: t.map((x, i) => (which.includes(i) ? (x + 1) % 4 : x)) }); };
+    const glass = div('sd-table' + (lit ? ' lit' : ''), ...[0, 1, 2].map((i) => sheet(i, t[i])));
+    glass.onclick = turn([0, 1, 2]);
+    // The lamp answers in the house's own way: gold where two pages' lines run on into each other.
+    const met = JOINS.filter(([a, b]) => t[a] === t[b]);
+    if (lit && met.length) { const k = el('div', 'sd-ties'); k.innerHTML = svg(met.map(([a, , x, y]) => `<circle cx="${x}" cy="${y}" r="3.4" transform="rotate(${t[a] * 90} 50 50)"/>`).join('')); glass.append(k); }
+    const say = met.length === JOINS.length ? 'ui.linesStand' : met.length ? 'ui.linesSome' : 'ui.linesCross';
+    return [hint(T('ui.sheets')), glass, div('sd-row', ...[0, 1, 2].map((i) => sheet(i, t[i], turn([i])))),
+      button('primary', '💡 ' + T('ui.lampOn'), () => { lamp = t.join(''); move('sheets', { turns: t, set: true }, { bad: () => api.toast((met.length ? '✨ ' : '… ') + T(say)) }); })];
   }
 
   // --- what each thing holds ----------------------------------------------------------------------------------------
@@ -325,17 +368,19 @@ export function createUi(api) {
     showcase: () => (has(done(), 3) ? [hint(T('ui.showcase')), photoBack(clue())] : []),
     cross: () => (has(done(), 4) && !clue().dug ? [act1('⛏️ ' + T('ui.dig'), 'dig', { ok: () => { sfx('reveal'); api.toast('📦 ' + T('ui.gotBox')); } })] : []),
     stairs: () => (clue().under ? [button('primary', '⬇️ ' + T('ui.goDown'), () => { api.close(); warpTo('under'); })] : []),
-    stand: () => (has(done(), 11) ? [] : [act1('📄 ' + T('ui.takePage'), 'tunnel', { ok: () => { sfx('reveal'); api.toast('📄 ' + T('ui.gotPage')); } })]),
+    stand: () => (!has(done(), 11) && clue().under ? [act1('📄 ' + T('ui.takePage'), 'tunnel', { ok: () => { sfx('reveal'); api.toast('📄 ' + T('ui.gotPage')); } })] : []),
     tree: () => (has(done(), 5) && !clue().branch ? [act1('🪵 ' + T('ui.snap'), 'branch', { ok: () => { sfx('tap'); api.toast('🎒 ' + T('ui.bagCheck')); } })] : []),
     stream: () => (has(done(), 6) ? [] : [hint(T('ui.stream'))]),
     // (the hut: what is seen of it, and once its lamp is lit a way in; its front showed no door and two players stood before a wall, Yozi 2026-12-20)
     hutdoor: () => (has(done(), 6) ? [hint(T('ui.hutLit')), button('primary', '🚪 ' + T('ui.goIn'), () => { api.close(); warpTo('hut'); })] : [hint(T('ui.hutDark'))]),
     hutshelf: () => (clue().window ? [hint(T('ui.hutWindow')), shelfPic(clue().window, true)] : []),
     rock: () => { const c = clue(); return c.stain == null ? [] : [hint(T('ui.rock')), el('div', 'sd-big', Array.from({ length: LEVELS }, (_, i) => (LEVELS - 1 - i === c.stain ? '▬' : '─')).join('\n'))]; },
-    boat: () => (has(done(), 9) ? [] : [act1('🚣 ' + T('ui.row'), 'wreck', { ok: () => { sfx('reveal'); api.toast('📄 ' + T('ui.gotPage')); }, bad: () => api.toast('🚣 ' + T('ui.cantRow')) })]),
+    boat: () => (has(done(), 9) || !clue().unlocked ? [] : [act1('🚣 ' + T('ui.row'), 'wreck', { ok: () => { sfx('reveal'); api.toast('📄 ' + T('ui.gotPage')); }, bad: () => api.toast('🚣 ' + T('ui.cantRow')) })]),
     postbox: () => (has(done(), 10) && !clue().page2 ? [hint(T('ui.postboxLock'))] : []),
   };
   HOLDS.rock = ((f) => () => { const out = f(); if (out[1]) out[1].style.whiteSpace = 'pre'; return out; })(HOLDS.rock);
+
+  const strapped = (k) => (k === 4 || k === 9) && !clue().unlocked; // (the atlas and the sea are books: shut until the strap is off)
 
   // The scenes: when a step is done (for everyone), and when the crate comes.
   const CUT = { 0: 'bookcase', 3: 'studio', 5: 'piece', 7: 'hearth' };
@@ -372,7 +417,7 @@ export function createUi(api) {
       if (has(D, 3)) add('🖼️', 'oldPhoto', photoBack(c));
       const pages = [c.page1, c.page2, c.page3].filter(Boolean).length;
       if (pages && !has(D, 13)) add('📄', 'pages', el('div', 'sd-big', '📄'.repeat(pages)));
-      if (has(D, 13) && !has(D, 14)) add('🚪', 'drawing', div('sd-table', ...[0, 1, 2].map((i) => sheet(i, 0))));
+      if (has(D, 13) && !has(D, 14)) add('🚪', 'drawing', door());
       return any;
     },
     // Where I stand: a page's edge takes me home; a crease of the atlas folds.
@@ -392,7 +437,7 @@ export function createUi(api) {
       const me = api.atMe();
       if (r?.state === 'clear') { b.set({ open: false, bookcase: true, plate: true, safe: true, back: true, doctor: true, unlocked: true, crate: false, slid: true, drawing: true }); return; }
       if (!playing) {
-        hand = null; pulled = []; swap = -1; crateSeen = null;
+        hand = null; lamp = ''; spin.length = 0; pulled = []; swap = -1; crateSeen = null;
         if (Math.abs(me.x) > 12) { const L = b.layout; api.game.warp?.(L.out.x, L.out.z, 0); } // (a game that ended while I was in a book)
         b.set({ open: false, bookcase: false, plate: false, safe: false, back: false, doctor: false, unlocked: false, kept: [], studio: false, folds: [], cross: -1, dug: false, under: false, pages: PAGES, branch: false, bridge: false, lit: false, window: null, worn: -1, crate: false, slid: false, drawing: false, hour: 0, clock: 6, tank: LEVELS - 1, wreck: 0 });
         return;
@@ -433,9 +478,13 @@ export function createUi(api) {
       if (CUT[k]) { api.close(); playCut(CUT[k], T('cut.' + CUT[k]), say); } else if (k !== 14) say();
       return true;
     },
+    // (what stands in the way of a step that its own hint does not speak of)
+    hintWhere: (k) => (k === 13 && !clue().page2 ? T('ui.wherePage') : strapped(k) ? T('ui.whereStrap') : null),
     hintProps(k) {
       const at = [['photo', 'bookcase'], ['lectern', 'globe'], ['lectern', 'case0'], ['clock', 'studiodoor'], ['cabinet'], ['cross', 'desk'], ['lectern', 'tree', 'stream'], ['hutshelf', 'shelves'], ['showcase', 'typewriter'],
         ['rock', 'cairn', 'tank', 'boat'], ['mini'], ['cabinet', 'stairs', 'stand'], ['case2', 'crate'], ['lighttable'], ['safe', 'manuscript']];
+      if (k === 13 && !clue().page2) return ['postbox', 'lighttable']; // (a page still waits in the album's postbox)
+      if (strapped(k)) return ['lectern', ...at[k]];
       return at[k] || [];
     },
     reveal(k, a) {
@@ -450,7 +499,7 @@ export function createUi(api) {
       if (k === 10) return el('div', 'sd-big', '📚'.repeat(a + 1));
       if (k === 11) { const c = clue(); return c.join2 ? div(null, pair(c.join2[0], c.join2[1]), pair(c.join2[2], c.join2[3])) : el('div', 'sd-big', a.map((x) => x + 1).join(' + ')); }
       if (k === 12) return div('sd-row', bookShape(a, () => {}));
-      if (k === 13) return div('sd-table', ...[0, 1, 2].map((i) => sheet(i, 0)));
+      if (k === 13) return div(null, div('sd-row', ...[0, 1, 2].map((i) => sheet(i, 0))), door());
       if (k === 8) return el('div', 'sd-big', [...String(a)].map((x) => KEY_ICON[KEYS[parseInt(x, 16)]]).join(' → '));
       if (k === 5) return el('div', 'esc-read', `❌ ${T('ui.dig')} → 📦 ${T('item.box')} → 🗝️ ${T('item.smallKey')} · ${T('ui.hold')} → ${T('ui.use')}`);
       if (k === 14) return el('div', 'esc-read', `🖋️ ${T('item.pen')} · ${T('ui.hold')} → 📖 ${T('ui.use')}`);

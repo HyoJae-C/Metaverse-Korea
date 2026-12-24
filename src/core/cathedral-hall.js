@@ -67,6 +67,19 @@ export class Batch {
     }
     this.parts.clear();
   }
+  // The same in one mesh (its colours in the vertices), for one place in a wide
+  // scene: a single draw, and none when it is out of sight.
+  flushOne(parent) {
+    for (const kind of ['l', 'b']) {
+      const geos = [];
+      for (const [key, list] of this.parts) if (key[0] === kind) {
+        const c = new THREE.Color(key.slice(1));
+        for (const g of list) { const a = new Float32Array(g.attributes.position.count * 3); for (let i = 0; i < a.length; i += 3) c.toArray(a, i); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); geos.push(g); }
+      }
+      if (geos.length) parent.add(new THREE.Mesh(mergeGeometries(geos), kind === 'b' ? new THREE.MeshBasicMaterial({ vertexColors: true }) : new THREE.MeshLambertMaterial({ vertexColors: true })));
+    }
+    this.parts.clear();
+  }
 }
 
 // Stained glass: one 1 m tile of coloured diamonds in dark lead, repeated

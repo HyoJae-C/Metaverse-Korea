@@ -1,6 +1,8 @@
-// Nickname shop panel: buy an emblem for your name tag and a colour for your
-// name, then wear them. Tap an item to preview it on your own tag first.
-import { TIERS, EMBLEMS, NAME_COLORS, priceOf, styleNameTag, RENAME_COST } from '../core/emblems.js';
+// Nickname shop panel: buy a colour for your name and wear it, or change
+// your name. Tap a colour to preview it on your own tag first. (The emblems
+// sold here before are gone: the level's mark sits in front of the name now,
+// core/emblems.js.)
+import { TIERS, NAME_COLORS, priceOf, styleNameTag, RENAME_COST } from '../core/emblems.js';
 import './panels.css'; // (its styles: they load with it, not with the start screen)
 export { RENAME_COST };
 import { L, fmt } from './pocha-ui.js';
@@ -9,12 +11,11 @@ import { t } from '../core/i18n.js';
 const T = {
   title: { en: 'Nickname Studio', ko: '닉네임 꾸미기 공방', ja: 'ニックネーム工房', zh: '昵称工坊' },
   howTo: {
-    en: 'Put an emblem in front of your name and colour your name. Everyone sees it on your name tag.',
-    ko: '이름 앞에 엠블럼을 달고 이름에 색을 입혀요. 다른 사람들 화면의 내 이름표에도 보여요.',
-    ja: '名前の前にエンブレムを付けて、名前に色を付けよう。みんなの画面の名札に表示されます。',
-    zh: '在名字前加徽章、给名字上色，大家都能在你的名牌上看到。',
+    en: 'Colour your name. Everyone sees it on your name tag. The mark in front of your name comes with your level.',
+    ko: '이름에 색을 입혀요. 다른 사람들 화면의 내 이름표에도 보여요. 이름 앞 마크는 레벨 따라 바뀌어요.',
+    ja: '名前に色を付けよう。みんなの画面の名札に表示されます。名前の前のマークはレベルで変わります。',
+    zh: '给名字上色，大家都能在你的名牌上看到。名字前的标志随等级变化。',
   },
-  emblems: { en: 'Emblems', ko: '엠블럼', ja: 'エンブレム', zh: '徽章' },
   colors: { en: 'Name colour', ko: '이름 색상', ja: '名前の色', zh: '名字颜色' },
   preview: { en: 'Preview', ko: '미리보기', ja: 'プレビュー', zh: '预览' },
   buy: { en: 'Buy · 🪙 {n}', ko: '구매 · 🪙 {n}', ja: '購入 · 🪙 {n}', zh: '购买 · 🪙 {n}' },
@@ -58,7 +59,7 @@ export class EmblemUI {
   constructor({ root, owned, wallet, name, rename, renameInfo, getLook, wearLook }) {
     Object.assign(this, { root, owned, wallet, name, rename, renameInfo, getLook, wearLook });
     this.nameInfo = null; // last renameInfo() answer
-    this.tab = 'emblem';
+    this.tab = 'color';
     this.pick = null; // id being previewed
   }
   get open() { return !this.root.hidden; }
@@ -67,7 +68,7 @@ export class EmblemUI {
 
   render(note) {
     const kind = this.tab;
-    const key = kind === 'emblem' ? 'emblem' : 'nameColor';
+    const key = 'nameColor';
     const look = this.getLook();
     const x = el('button', 'sheet-x', '✕');
     x.setAttribute('aria-label', tt('close'));
@@ -82,9 +83,9 @@ export class EmblemUI {
     this.root.append(prev);
 
     const tabs = el('div', 'beauty-row');
-    for (const k of ['emblem', 'color', 'name']) {
+    for (const k of ['color', 'name']) {
       if (k === 'name' && !this.rename) continue;
-      const b = el('button', 'chip' + (k === kind ? ' on' : ''), tt(k === 'emblem' ? 'emblems' : k === 'color' ? 'colors' : 'nameTab'));
+      const b = el('button', 'chip' + (k === kind ? ' on' : ''), tt(k === 'color' ? 'colors' : 'nameTab'));
       b.setAttribute('aria-pressed', String(k === kind));
       b.onclick = () => { this.tab = k; this.pick = null; this.confirming = null; this.render(); };
       tabs.append(b);
@@ -92,15 +93,14 @@ export class EmblemUI {
     this.root.append(tabs);
     if (kind === 'name') { this._renderName(note); this._askNameInfo(); return; }
 
-    const list = kind === 'emblem' ? EMBLEMS : NAME_COLORS;
+    const list = NAME_COLORS;
     for (const tier of Object.keys(TIERS)) {
       this.root.append(el('strong', 'emblem-tier', `${L(TIERS[tier].name)} · 🪙 ${TIERS[tier].price}`));
       const grid = el('div', 'emblem-grid');
       for (const it of list.filter((i) => i.tier === tier && (!i.retired || this.owned.has(kind, i.id)))) { // (retired: only for those who have it)
         const b = el('button', 'emblem-opt' + (this.pick === it.id ? ' picked' : ''));
         const sample = el('span');
-        if (kind === 'emblem') styleNameTag(sample, '', { emblem: it.id });
-        else styleNameTag(sample, 'Aa', { nameColor: it.id });
+        styleNameTag(sample, 'Aa', { nameColor: it.id });
         const has = this.owned.has(kind, it.id);
         const on = look[key] === it.id;
         b.append(sample, el('small', null, L(it.name)), el('em', null, on ? tt('wearing') : has ? tt('owned') : `🪙 ${priceOf(it)}`));

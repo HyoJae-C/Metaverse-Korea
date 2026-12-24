@@ -136,3 +136,16 @@ test('an octopus in a tank rests, now and then inks and jets up, and stays in th
   f.dispose();
   assert.equal(g.children.length, 0);
 });
+
+test('Rovaniemi fish live in a home tank: from their bucket and back, too big for a small one', async () => {
+  const { LaplandBucket, LAPLAND_FISH } = await import('../src/core/lapland-fish.js');
+  const st = mem(), bucket = new LaplandBucket(st), tanks = new TankStore(st);
+  for (const f of LAPLAND_FISH) assert.ok(bucket.add(f.id));
+  assert.equal(tanks.put(bucket, 'tank-s', 'fi-char'), 'size');
+  assert.equal(tanks.put(bucket, 'tank-m', 'fi-pike'), 'size');
+  for (const f of LAPLAND_FISH) assert.equal(tanks.put(bucket, 'tank-l', f.id), null, f.id);
+  assert.equal(new LaplandBucket(st).size, 0);
+  assert.deepEqual(new TankStore(st).list('tank-l'), LAPLAND_FISH.map((f) => f.id), 'still there after a reload');
+  assert.equal(tanks.take(bucket, 'tank-l', 'fi-char'), null);
+  assert.equal(new LaplandBucket(st).count('fi-char'), 1);
+});

@@ -13,7 +13,7 @@ export const QUICK_LINES = [
   { id: 'wait', emoji: '✋' },
   { id: 'together', emoji: '🚶' },
   { id: 'friend', emoji: '🤝' },
-  { id: 'new', emoji: '🔰' },
+  { id: 'busy', emoji: '⏳' },
   { id: 'bye', emoji: '👋' },
 ];
 const BY_ID = new Map(QUICK_LINES.map((l) => [l.id, l]));

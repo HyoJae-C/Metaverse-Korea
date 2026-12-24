@@ -2,7 +2,7 @@
 // thing it said, and the shifts. The part-time panels (ui/job-ui.js) and
 // the delivery run (game/delivery.js) start and end shifts here; the job
 // picker (ui/career-ui.js) loads when an Information Center guide is asked.
-import { LocalCareer, SupabaseCareer, skillOf, CAREER_JOBS } from '../core/career.js';
+import { LocalCareer, SupabaseCareer, skillOf, CAREER_JOBS, SKILL, DAY_MAX, passPts, stageBonus } from '../core/career.js';
 
 // game: { cloud, wallet }.
 export function createCareer(game) {
@@ -32,7 +32,8 @@ export function createCareer(game) {
     get known() { return known; },
     refresh,
     skill,
-    mine: (job) => known.job === job,
+    mine: (job) => SKILL.open && known.job === job,
+    get open() { return SKILL.open; }, // (job skill: closed for now, core/career.js SKILL)
     async choose(job) {
       const r = await ask((k) => k.choose(job));
       if (!r.error) known = { ...known, job: r.job, next: r.next };
@@ -40,11 +41,15 @@ export function createCareer(game) {
       return r;
     },
     // A shift: begin() when it starts, end() when it is done. begin resolves
-    // { run } (or { error: 'busy' }); end resolves { paid, xp, lv, up } or { error }.
-    begin: (job, storeName) => ask((k) => k.start(job, storeName)),
-    async end(run, score, note) {
+    // { run, stage, left } (or { error: 'busy' | 'limit' }); end resolves
+    // { paid, xp, lv, up, stage, pass, more, left } or { error }. mode: 'new',
+    // 'next' or 'again' (core/career.js).
+    // (the stage numbers, for a place that isn't loaded with the game)
+    stages: { DAY_MAX, passPts, bonusPct: (stage) => Math.round((stageBonus(stage) - 1) * 100) },
+    begin: (job, storeName, mode) => ask((k) => k.start(job, storeName, mode)),
+    async end(run, score, note, play) {
       if (!run) return { error: 'run' };
-      const r = await store().finish(run, score, note);
+      const r = await store().finish(run, score, note, play);
       if (!r.error) refresh(); // (the new skill and today's count)
       return r;
     },

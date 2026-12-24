@@ -37,7 +37,7 @@ export function deckHeight(l, u, v) {
   return 0;
 }
 
-export function createGimpoWalk({ landmarks = [], collision = null, scene = null, lowSpec = false }) {
+export function createGimpoWalk({ landmarks = [], collision = null, scene = null, lowSpec = false, randomLook = null }) {
   const l = landmarks.find((q) => q.type === 'gimpoairport');
   if (!l) return { y: () => 0, update() {}, group: null, landmark: null };
   const [ux, uz] = l.u, [vx, vz] = l.v;
@@ -60,7 +60,7 @@ export function createGimpoWalk({ landmarks = [], collision = null, scene = null
       if (loading || !scene || Math.hypot(p.x - l.x, p.z - l.z) > GIMPO_NEAR) return;
       loading = true;
       import('./gimpo-site.js')
-        .then(({ buildGimpoSite }) => { site = buildGimpoSite({ scene, l, lowSpec }); })
+        .then(({ buildGimpoSite }) => { site = buildGimpoSite({ scene, l, lowSpec, collision, randomLook }); })
         .catch((e) => { loading = false; console.warn('gimpo', e); });
     },
     get group() { return site?.group || null; },

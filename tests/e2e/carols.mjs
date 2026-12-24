@@ -1,6 +1,6 @@
-// End-to-end check: Christmas carols (game/carol-music.js). In the season the
-// street music is a carol; a carol record on the record player at home plays
-// there and the street's carols come back when you leave.
+// End-to-end check: Christmas carols (game/carol-music.js). Until 26 December
+// the street shuffles the carols with the everyday songs; a carol record on
+// the record player at home plays there and the shuffle comes back when you leave.
 //   npm run build && npx vite preview --port 4173 &
 //   node tests/e2e/carols.mjs [screenshot dir]
 import { chromium } from 'playwright';
@@ -29,7 +29,7 @@ await page.waitForFunction(() => __mk.music().season === 4, null, { timeout: 300
 await page.evaluate(() => document.getElementById('music-btn').click()); // (it sits in the settings sheet)
 await page.waitForTimeout(800);
 let m = await page.evaluate(() => __mk.music());
-assert(m.on && m.track.startsWith('carol-'), 'the street plays a carol: ' + m.track);
+assert(m.on && /^(carol|st)-/.test(m.track), 'the street plays a carol or an everyday song (shuffled together): ' + m.track);
 await page.evaluate(() => { __mk.homeStub?.(); __mk.enter('forest-lane-apt'); });
 await page.waitForFunction(() => __mk.decor() >= 2, null, { timeout: 30000 });
 await page.evaluate(() => __mk.goto(-2, -1.6, Math.PI));
@@ -48,7 +48,7 @@ if (S) { await page.evaluate(() => __mk.cam?.({ yaw: 0.3, pitch: 0.15, dist: 4 }
 await page.evaluate(() => __mk.leave());
 await page.waitForTimeout(1500);
 m = await page.evaluate(() => __mk.music());
-assert(m.track === 'carol-jingle', 'out on the street: the street carols again: ' + m.track);
+assert(/^(carol|st)-/.test(m.track), 'out on the street: the street shuffle again: ' + m.track);
 await page.evaluate(() => __mk.enter('pan-records'));
 await page.waitForTimeout(3000);
 if (S) { await page.evaluate(() => { __mk.goto(0, 2.5, Math.PI); __mk.cam?.({ yaw: 0, pitch: 0.05, dist: 4.5 }); }); await page.waitForTimeout(1500); await page.screenshot({ path: `${S}/2-pan-records.png` }); }

@@ -31,7 +31,7 @@ export function createMusicCafe(game) {
   }
   // The room's song (the LP café, a bar's jazz, the cathedral organ, the
   // opera) takes the place of the street's, and is heard only with music on.
-  async function enterMusicCafe(track = 'lofi') {
+  async function enterMusicCafe(track = TRACKS.find((tr) => tr.id === 'lofi')) { // (the LP café: the lo-fi itself, not the street's song)
     cafeMusic = { track };
     music.setTrack(track);
   }
@@ -66,7 +66,7 @@ export function createMusicCafe(game) {
       b.querySelector('strong').textContent = `${tr.icon} ${localName(tr.name, lang)}${playing ? ' · ' + t('lp.playing') : ''}`;
       b.querySelector('small').textContent = localName(tr.desc, lang);
       b.onclick = async () => {
-        music.setTrack(tr.id);
+        music.setTrack(tr); // (the record itself: 'lofi' by id would be the street's song)
         if (!music.on) { await music.setOn(true); applyMusicBtn(); }
         shop.toast(t('lp.now', { name: localName(tr.name, lang) }));
         openLpPanel();

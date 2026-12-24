@@ -166,6 +166,7 @@ const map = {
       { what: 'the roof deck', why: 'OSM has the real deck (8 x 1.5 m at 1/4) on the domestic terminal; drawn as a 34 x 7 m balcony around that spot, a walk across the roof and a stair down the front so people fit and can get up.' },
       { what: 'the stands and jet bridges', why: 'Five nose-in stands on the domestic terminal airside, left open in front of the deck, and two (always parked) on the international terminal airside; OSM has no stand positions here.' },
       { what: 'the kerbside road and forecourt', why: 'One road and one paved forecourt along the domestic terminal, one road on along the international terminal front with a kerb and a door canopy, and one road straight out to the Gonghang-daero junction; the real kerbside is a two-level road with ramps.' },
+      { what: 'the life on the forecourt', why: 'The blue line and covered walk to the international terminal, the signs, taxi rank, bus stops, car park, the plane on a pedestal, trees and lamps (game/gimpo-forecourt.js) are made up so the forecourt is not an empty plain and the international terminal is easy to find (Yozi 2026-12-23).' },
       { what: 'taxi paths', why: 'Planes taxi along a made-up lane 62 m out from the terminal and cross to the runways on made-up links; OSM taxiways are not drawn.' },
       { what: 'airline', why: 'MODU AIR is made up (Yozi 2026-11-21); no real airline is drawn.' },
     ],

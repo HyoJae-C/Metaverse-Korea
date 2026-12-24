@@ -11,6 +11,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { canvasTex } from '../core/three-kit.js';
 import { gimpoFlights } from '../core/gimpo-flights.js';
 import { deckParts } from './gimpo-walk.js';
+import { buildGimpoForecourt } from './gimpo-forecourt.js';
 
 // MODU AIR's colours (Yozi 2026-11-21: the made-up airline): white body, one colour each.
 export const LIVERIES = ['#2f8fe0', '#ff6f5e', '#2bb39a', '#f2b632', '#8a63d2'];
@@ -76,7 +77,7 @@ function titleGeometry(P, axisY) {
   return mergeGeometries([a, b]);
 }
 
-export function buildGimpoSite({ scene, l, lowSpec = false }) {
+export function buildGimpoSite({ scene, l, lowSpec = false, collision = null, randomLook = null }) {
   const group = new THREE.Group();
   group.name = 'gimpo';
   group.position.set(l.x, 0, l.z);
@@ -197,8 +198,8 @@ export function buildGimpoSite({ scene, l, lowSpec = false }) {
   }
 
   // --- The names on the kerb side -----------------------------------------------------
-  // The airport's name on the domestic terminal (where the deck is), and the
-  // international terminal's over its door.
+  // The airport's name on the domestic terminal (where the deck is). The
+  // international terminal's stands on its roof (game/gimpo-forecourt.js).
   const nameSign = (top, bottom, w, at, yaw) => {
     const tex = canvasTex(1024, 192, (g) => {
       g.fillStyle = '#1f3c5a'; g.fillRect(0, 0, 1024, 192);
@@ -211,7 +212,6 @@ export function buildGimpoSite({ scene, l, lowSpec = false }) {
     group.add(m);
   };
   nameSign('김포국제공항', 'GIMPO INTERNATIONAL AIRPORT', 16, W(-5, 13.4), yawV);
-  if (l.intlDoor) nameSign('국제선', 'INTERNATIONAL', 12, W(l.intlDoor.u - 0.3, (l.intlDoor.v0 + l.intlDoor.v1) / 2), yawU + Math.PI);
 
   // --- The departures board on the deck -----------------------------------------------
   const board = document.createElement('canvas'); board.width = 512; board.height = 256;
@@ -244,9 +244,12 @@ export function buildGimpoSite({ scene, l, lowSpec = false }) {
     boardTex.needsUpdate = true;
   };
 
+  // --- The kerb side: the way to the international terminal and the life round it ---------
+  const forecourt = buildGimpoForecourt({ l, group, collision, scene, randomLook, lowSpec });
+
   // --- The planes ------------------------------------------------------------------
   const geo = planeGeometry(l.plane);
-  const n = l.stands.length + intlStands.length + 1; // the parked ones (domestic, then international) and the one flying
+  const n = l.stands.length + intlStands.length + 2; // the parked ones (domestic, then international), the one on the square's pedestal and the one flying
   const mats = {
     white: new THREE.MeshLambertMaterial({ color: '#f7f8fa' }),
     color: new THREE.MeshLambertMaterial({ color: '#ffffff' }),
@@ -270,10 +273,14 @@ export function buildGimpoSite({ scene, l, lowSpec = false }) {
   };
   const hide = (i) => { for (const m of meshes) m.setMatrixAt(i, ZERO); };
   intlStands.forEach((s, j) => { const [x, z] = W(s.u, s.v); place(l.stands.length + j, x + l.x, 0, z + l.z, s.ry, 0); }); // (always parked)
+  { const [x, z] = W(...forecourt.monument); // the pedestal's: small, climbing out towards the runways
+    E.set(-0.32, yawU, 0); Q.setFromEuler(E); M.compose(Pv.set(x, 5.2, z), Q, S.setScalar(0.42)); S.setScalar(1);
+    for (const m of meshes) m.setMatrixAt(n - 2, M); }
   const flights = gimpoFlights(l);
   let lastEmpty = null, t = 0;
   const update = (p, dt) => {
     t += dt;
+    forecourt.update(p, dt);
     const now = Date.now();
     const empty = flights.empty(now);
     if (empty !== lastEmpty) {

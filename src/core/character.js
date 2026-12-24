@@ -803,7 +803,7 @@ function addHat(look, head) {
       }
     } else if (hat === 'ears') {
       head.add(makeEars(head1));
-    } else if (hat === 'santa' || hat === 'antlers') {
+    } else if (hat === 'santa' || hat === 'antlers' || hat === 'elf') {
       head.add(makeXmas(hat, head1));
     } else if (hat === 'beanie') {
       const cap = new THREE.Mesh(

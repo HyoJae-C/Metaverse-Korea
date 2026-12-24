@@ -65,7 +65,8 @@ export function createTaxi(game) {
   // scene's animation stays smooth on a phone.
   let cabDrawn = 0;
   const skipFrame = (now) => {
-    if (!inCab) return false;
+    // (the same behind a mini-game that takes the whole screen: ui/match3-ui.js)
+    if (!inCab && !document.documentElement.classList.contains('game-covered')) return false;
     if (now - cabDrawn < 250) return true;
     cabDrawn = now;
     return false;

@@ -22,6 +22,11 @@
 //   Bingo): setCalm(true) holds 30 even while cards are tapped. A turn game
 //   taps every few seconds, and each tap had been 60 again for 2 s, so the
 //   phone was at 60 the whole game.
+// - Big sharp screens (a traveller, 2026-12-21: "a lot of lag" on a top
+//   MacBook): resolution 2 on a 16-inch Retina screen is 7.7 million pixels
+//   a frame, four times a 1080p monitor. At most MAX_PIXELS are drawn, so
+//   such a screen starts near 1.5. And a step down is remembered for a week:
+//   reloading the page because it lagged used to start at the top again.
 
 // Quality levels, best first. ratio: the most pixels per CSS pixel; shadow:
 // the shadow map's size (0: no shadows).
@@ -32,6 +37,12 @@ export const QUALITY = [
 ];
 export const FPS = 60, SAVER_FPS = 30;
 export const IDLE_AFTER = 2000, SLOW_FPS = 45;
+export const MAX_PIXELS = 4.2e6, REMEMBER_MS = 7 * 86400000;
+
+// The most pixels per CSS pixel for a canvas of `area` CSS pixels.
+export function pixelCap(area) {
+  return area > 0 ? Math.max(1, Math.sqrt(MAX_PIXELS / area)) : Infinity;
+}
 
 // Lets through at most `fps` frames a second from requestAnimationFrame.
 // The time not used carries over, so a 144 Hz screen gets about 60, not 48.
@@ -105,9 +116,17 @@ export class SlowPhone {
 // at resolution 1 with no shadows).
 // phone: the 30-when-still and slow-phone rules. Call active(now) on any
 // touch, key or movement; setStill(false) keeps 60 (a show in the sky).
-export function createGraphicsQuality({ renderer, sun, capable = true, saver = false, phone = false, dpr = () => globalThis.devicePixelRatio || 1 }) {
+// area: the canvas's size in CSS pixels. store: { get(), set(v) } keeps a
+// step down between visits (localStorage in the game).
+export function createGraphicsQuality({ renderer, sun, capable = true, saver = false, phone = false, dpr = () => globalThis.devicePixelRatio || 1, area = () => (globalThis.innerWidth || 0) * (globalThis.innerHeight || 0), store = null, clock = () => Date.now() }) {
   const pacer = new FramePacer(saver ? SAVER_FPS : FPS);
-  const auto = new AutoQuality();
+  const remembered = (() => {
+    try {
+      const v = JSON.parse(store?.get() || 'null');
+      return v && clock() - v.at < REMEMBER_MS ? Math.min(QUALITY.length - 1, Math.max(0, v.level | 0)) : 0;
+    } catch { return 0; }
+  })();
+  const auto = new AutoQuality({ level: remembered });
   const slowPhone = new SlowPhone();
   let last = null, applied = null, lastActive = -Infinity, stillOk = true, calm = false;
   const seen = new Float64Array(16);
@@ -119,7 +138,7 @@ export function createGraphicsQuality({ renderer, sun, capable = true, saver = f
   const level = () => (saver ? QUALITY.length - 1 : auto.level);
   const apply = () => {
     const q = QUALITY[level()];
-    const ratio = Math.min(dpr(), capable ? q.ratio : 1);
+    const ratio = Math.min(dpr(), capable ? Math.min(q.ratio, pixelCap(area())) : 1);
     if (renderer.getPixelRatio() !== ratio) renderer.setPixelRatio(ratio);
     const shadows = capable && q.shadow > 0;
     if (shadows && sun.shadow.mapSize.x !== q.shadow) {
@@ -137,11 +156,16 @@ export function createGraphicsQuality({ renderer, sun, capable = true, saver = f
       const fps = target(now);
       if (fps !== pacer.fps) pacer.setFps(fps);
       if (!pacer.ready(now)) return false;
-      if (last != null && !saver && auto.frame(now - last, FPS)) apply();
+      if (last != null && !saver && auto.frame(now - last, FPS)) {
+        apply();
+        try { store?.set(JSON.stringify({ level: auto.level, at: clock() })); } catch { /* ignore */ }
+      }
       if (last != null && phone && !saver) slowPhone.frame(now - last, fps === FPS);
       last = now;
       return true;
     },
+    // The window changed size: the pixel cap may too.
+    fit() { apply(); },
     // Something moved or was touched: 60 again (phones).
     active(now = globalThis.performance?.now() ?? 0) { lastActive = now; },
     // Each frame, the camera's matrixWorld.elements: a camera that moved
