@@ -1,0 +1,89 @@
+// A plain strip of wall up a building, where one bay's windows would be.
+//
+// A tall shop sign (a circle, a triangle, an arch) is higher than the band of
+// wall between two floors, so it sat over the window above the door (Yozi
+// 2026-12-24). Taking out that one window would leave a hole in the rows
+// ("only that floor without a window looks odd"), so the whole bay over the
+// door is plain wall to the roof, as a stair core is, and the sign hangs on it.
+//
+// No new texture and no new mesh: the bay's quad is cut out of the wall's
+// (core/world.js makeBuildings: four corners a wall, u in bays, v in storeys)
+// and drawn with the strip of wall that stands between two windows, run back
+// and forth across the bay so the courses and joints stay whole.
+import * as THREE from 'three';
+import { FACADE_WIN } from './facades.js';
+
+// Where the plain bay's u turns, as [fraction of the bay, u] pairs. The strip
+// between two windows is 1 - win/64 of a bay wide, centred on a whole u; odd
+// ones only (the air conditioners hang by the even ones).
+export function plainBay(win) {
+  const half = (1 - win / 64) / 2 - 1 / 64;
+  const m = Math.max(1, Math.ceil(1 / (2 * half))), p = 1 / (2 * m);
+  const at = [[0, 1]];
+  for (let j = 0; j < m; j++) at.push([(2 * j + 1) * p, j % 2 ? 1 - p : 1 + p]);
+  at.push([1, 1]);
+  return at;
+}
+
+// walls: world.js's wall mesh. doors: [{ x, z }] on a wall, each in the bay
+// to clear. Returns how many bays were cleared.
+export function plainColumns(walls, doors) {
+  const g = walls?.geometry;
+  if (!g?.attributes?.facade || !doors.length) return 0;
+  const pos = g.attributes.position.array, uv = g.attributes.uv.array, layer = g.attributes.facade.array;
+  // Which bays of which wall (a wall: four vertices from 4q).
+  const cut = new Map();
+  for (const d of doors) {
+    for (let q = 0; q < pos.length / 12; q++) {
+      const a = q * 12, x1 = pos[a], z1 = pos[a + 2], dx = pos[a + 3] - x1, dz = pos[a + 5] - z1, len = Math.hypot(dx, dz);
+      const n = Math.round(uv[q * 8 + 2]);
+      if (!(FACADE_WIN[layer[q * 4]] > 0) || n < 1 || len < 1) continue;
+      const t = ((d.x - x1) * dx + (d.z - z1) * dz) / len;
+      if (t < 0 || t > len || Math.abs((d.x - x1) * dz - (d.z - z1) * dx) / len > 0.08) continue;
+      if (!cut.has(q)) cut.set(q, new Set());
+      cut.get(q).add(Math.min(n - 1, Math.floor((t / len) * n)));
+      break;
+    }
+  }
+  if (!cut.size) return 0;
+
+  // Each cut wall becomes pieces [from, to, u at from, u at to] (from, to: 0…1 along it).
+  const pieces = new Map();
+  let more = 0, bays = 0;
+  for (const [q, ks] of cut) {
+    const n = Math.round(uv[q * 8 + 2]), list = [], turns = plainBay(FACADE_WIN[layer[q * 4]]);
+    let run = 0;
+    for (let k = 0; k <= n; k++) {
+      if (k < n && !ks.has(k)) continue;
+      if (k > run) list.push([run / n, k / n, run, k]);
+      if (k < n) { for (let i = 1; i < turns.length; i++) list.push([(k + turns[i - 1][0]) / n, (k + turns[i][0]) / n, turns[i - 1][1], turns[i][1]]); bays++; }
+      run = k + 1;
+    }
+    pieces.set(q, list);
+    more += list.length - 1;
+  }
+
+  const count = pos.length / 3, index = Array.from(g.index.array);
+  for (const name of Object.keys(g.attributes)) {
+    const old = g.attributes[name], size = old.itemSize, arr = new old.array.constructor((count + more * 4) * size);
+    arr.set(old.array);
+    let at = count;
+    for (const [q, list] of pieces) {
+      const s = q * 4, corner = (c) => old.array.slice((s + c) * size, (s + c + 1) * size);
+      const c0 = corner(0), c1 = corner(1), c2 = corner(2), c3 = corner(3);
+      list.forEach(([f, t, uf, ut], i) => {
+        const v = i ? at : s; // (the first piece takes the wall's own four corners)
+        if (i) at += 4;
+        for (let c = 0; c < 4; c++) {
+          const from = c === 0 || c === 3, lo = c < 2 ? c0 : c3, hi = c < 2 ? c1 : c2, k = from ? f : t;
+          for (let e = 0; e < size; e++) arr[(v + c) * size + e] = name === 'position' ? lo[e] + (hi[e] - lo[e]) * k : lo[e];
+          if (name === 'uv') arr[(v + c) * size] = from ? uf : ut;
+        }
+        if (i && name === 'position') index.push(v, v + 1, v + 2, v, v + 2, v + 3);
+      });
+    }
+    g.setAttribute(name, new THREE.BufferAttribute(arr, size, old.normalized));
+  }
+  g.setIndex(index);
+  return bays;
+}
