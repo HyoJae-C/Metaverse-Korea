@@ -80,6 +80,23 @@ for (const c of ['disp', 'insta', 'pro']) {
     await shot('4-pro-5x-sunset');
     await page.fill('.cam-zoom input', '2');
     await wait(300);
+    // Fine tuning and the background's blur (Yozi 2026-12-24), behind 🎚️.
+    assert(await page.locator('.cam-looks button').count() === 10 && !(await page.isVisible('.cam-tune')), 'ten filters; the fine tuning is put away');
+    await page.click('.cam-row .cam-btn >> nth=3');
+    assert(await page.isVisible('.cam-tune') && !(await page.isVisible('.cam-looks')) && await page.locator('.cam-tune input').count() === 5, 'the sliders: blur, brightness, contrast, warmth, colour');
+    const slide = (k, v) => page.evaluate(([a, b]) => { const e = document.querySelector(`.cam-tune input[data-k="${a}"]`); e.value = b; e.dispatchEvent(new Event('input')); }, [k, String(v)]);
+    await slide('warm', 0.6);
+    await slide('blur', 0.8);
+    st = await state();
+    assert(st.blur === 0.8 && st.adj.warm === 0.6 && /sepia\(0\.30?\)$/.test(await page.evaluate(() => document.querySelector('#scene').style.filter)), 'the view follows the sliders');
+    assert(await page.waitForFunction(() => { const c = document.querySelector('.cam-peek'); return c && !c.hidden && c.width > 100; }, null, { timeout: 20000 }).then(() => true, () => false), 'held still, the frame shows the photo with its blurred background');
+    await shot('4b-pro-blur');
+    await page.click('.cam-tune button');
+    st = await state();
+    assert(st.blur === 0 && st.adj.warm === 0 && await page.waitForFunction(() => document.querySelector('.cam-peek').hidden, null, { timeout: 5000 }).then(() => true, () => false), 'reset: as it was, and the live view again');
+    await slide('blur', 1);
+    await page.click('.cam-row .cam-btn >> nth=3');
+    assert(await page.isVisible('.cam-looks') && !(await page.isVisible('.cam-tune')), 'put away again');
   }
   await shot(`2-viewfinder-${c}`);
   const n = (await local()).photos.length;
