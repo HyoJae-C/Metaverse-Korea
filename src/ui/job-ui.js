@@ -54,6 +54,7 @@ export class JobUI {
   // My job and skill for this kind of shift, or the base pay.
   _status() {
     const c = this.career;
+    if (c && c.open === false) return ''; // (job skill is closed for now)
     if (!c?.mine(this.kind)) return t('career.base');
     const sk = c.skill(this.kind);
     return t('career.status', { lv: sk.lv, p: bonusPct(sk.mult) });
@@ -67,7 +68,7 @@ export class JobUI {
     actions.append(go);
     this.root.append(
       el('p', 'order-hint', t(this.kind === 'mart' ? 'match3.howStock' : 'match3.how', { s: 60 })),
-      el('p', 'grill-best', msg || this._status()),
+      ...(msg || this._status() ? [el('p', 'grill-best', msg || this._status())] : []),
       ...(this._best() ? [el('p', 'order-hint', '🏆 ' + t('match3.best', { n: this._best().toLocaleString('en-US') }))] : []),
       actions,
     );
@@ -141,7 +142,7 @@ export class JobUI {
     else if (!hearts) res.append(el('p', 'order-hint', t('match3.limit', { all: DAY_MAX })));
     else if (staged && !got.pass && stage > 1) actions.append(go(t('match3.retry', { n: stage }), 'again'), stop);
     else actions.append(go('💼 ' + t('match3.newGo'), 'new'), stop);
-    const hints = [el('p', 'order-hint', this._status())];
+    const hints = this._status() ? [el('p', 'order-hint', this._status())] : [];
     if (this.left != null) hints.push(el('p', 'order-hint', '❤️ ' + t('match3.left', { n: this.left, all: DAY_MAX })));
     this.root.append(res, ...hints, actions);
     this.onPaid?.(coins, got);

@@ -28,6 +28,11 @@ export const LEVELS = [ // { lv, xp needed, pay x base for your own job }
 ];
 export const PER_MIN = 420; // won a minute at the base rate (₩25k an hour)
 export const STD_SEC = { delivery: 80, mart: 60, serving: 60, wrap: 60 }; // seconds a shift is paid for, at most
+// Job skill (picking a job, its levels and their pay bonus) is closed for now
+// (Yozi 2026-12-24, while the shifts are reworked: "숙련도 시스템을 일시적으로
+// 폐쇄하자"): everyone is paid the base rate, nobody gains skill. The server
+// has the same switch, job_settings.skill_on (supabase/219_skill_closed.sql).
+export const SKILL = { open: false };
 export const FIRST_N = 5, FIRST_PAY = 5000; // the day's first shifts, as before jobs
 // Faster than this pays nothing (not a person). Delivery lowered on
 // 2026-12-24 (supabase/216_job_min_sec.sql, Yozi): real riders were refused as
@@ -102,7 +107,7 @@ export function shiftPayFor({ job, sec, score, mine, xp = 0, todayN = 0, stage =
   const s = Math.max(0, Math.min(score, 1));
   const f = sc ? sc.lo + (sc.hi - sc.lo) * s : 0.6 + 0.4 * s;
   if (todayN < FIRST_N) return Math.round(FIRST_PAY * (sc ? f : 1) * k / 10) * 10;
-  const mult = mine || (SIDE_JOBS.includes(job) && xp > 0) ? levelOf(xp).mult : 1; // (a side shift: xp is your best job's)
+  const mult = SKILL.open && (mine || (SIDE_JOBS.includes(job) && xp > 0)) ? levelOf(xp).mult : 1; // (a side shift: xp is your best job's)
   return Math.round((PER_MIN * Math.min(sec, STD_SEC[job] || 90) / 60 * mult * f * k) / 10) * 10;
 }
 // When the job may be changed again (ms; 0 = now).
@@ -129,6 +134,7 @@ export class LocalCareer {
     return { job: s.job, next: nextChange(s.chosen, now), skills: s.skills, today: s.day === kstDay(now) ? s.today : 0 };
   }
   async choose(job) {
+    if (!SKILL.open) return { error: 'closed' };
     if (!CAREER_JOBS.includes(job)) return { error: 'job' };
     const s = this._load(), now = this.clock();
     if (s.job === job) return { error: 'same' };
@@ -155,7 +161,7 @@ export class LocalCareer {
     if (heart && n >= DAY_MAX) return { error: 'limit', left: 0 };
     if (heart) { s.jobs = { ...(s.jobs || {}), [job]: n + 1 }; this._save(s); }
     const run = newId();
-    this.runs.set(run, { job, at: now, mine: s.job === job, stage });
+    this.runs.set(run, { job, at: now, mine: SKILL.open && s.job === job, stage });
     return { run, stage, left: staged ? DAY_MAX - n - (heart ? 1 : 0) : null };
   }
   // play: { pts, moves } from a points game.
