@@ -162,7 +162,7 @@ export class MergeRound {
       this.fx.push({ x: ev.x, y: ev.y, pts: ev.pts, at: now, c: COLORS[ev.kind ?? COLORS.length - 1] });
       this.snd.boom(Math.min(6, (ev.kind ?? 7) - 0), 3);
       const p = [...PRAISE].reverse().find((q) => (ev.kind ?? 7) >= q.kind);
-      if (ev.type === 'sold') { this.snd.served(); this._toast('🧺 ' + t('match3.sold', { n: ev.pts })); }
+      if (ev.type === 'sold') { this.snd.served(); this._toast('🎂 ' + t('match3.sold', { n: ev.pts })); }
       if (p && (ev.kind === p.kind || ev.type === 'sold')) this._praise(p);
     }
     this.st.events.length = 0;

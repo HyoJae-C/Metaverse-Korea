@@ -14,20 +14,23 @@
 .m3-full.mg-screen .m3-bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #ffd21f, #ff8a1f); }
 .m3-full.mg-screen .m3-bar.drain i { background: #ff3d6e; }
 .m3-full .m3-game.mg-game::after { content: none; }
-@media (max-height: 640px) { .mg-box { width: min(100%, calc((100dvh - 230px) * 6 / 7.2)); } }
+@media (max-height: 640px) { .mg-box { width: min(100%, calc((100dvh - 230px) * 7.5 / 8.4)); } }
 .m3-full.mg-screen > h3 { display: none; }
 .mg-game { display: flex; flex-direction: column; gap: 8px; min-height: 0; flex: 1 1 auto; }
 .mg-next { align-self: center; display: flex; align-items: center; gap: 8px; padding: 3px 12px 3px 10px; border-radius: 999px; background: #042a33; border: 2px solid var(--c, #19c8ff); font-weight: 800; }
 .mg-next small { font-size: 12px; color: #9fe9f2; }
 .mg-next span { font-size: 22px; line-height: 1; }
-.mg-box { position: relative; flex: none; align-self: center; width: min(100%, calc((100dvh - 300px) * 6 / 7.2)); min-width: 200px; aspect-ratio: 6 / 7.2; border: 5px solid #ffb21f; border-top: 0; border-radius: 0 0 18px 18px; background: linear-gradient(#063a44, #032229); box-shadow: 0 6px 0 #a86a00, inset 0 -30px 40px rgba(0, 0, 0, 0.35); overflow: hidden; touch-action: none; }
+.mg-box { position: relative; flex: none; align-self: center; width: min(100%, calc((100dvh - 300px) * 7.5 / 8.4)); min-width: 200px; aspect-ratio: 7.5 / 8.4; border: 5px solid #ffb21f; border-top: 0; border-radius: 0 0 18px 18px; background: linear-gradient(#063a44, #032229); box-shadow: 0 6px 0 #a86a00, inset 0 -30px 40px rgba(0, 0, 0, 0.35); overflow: hidden; touch-action: none; }
 .mg-canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
 .mg-shake { animation: mg-shake 0.5s ease-out; }
 @keyframes mg-shake { 0%, 100% { transform: none; } 20% { transform: translateX(-8px) rotate(-1deg); } 40% { transform: translateX(8px) rotate(1deg); } 60% { transform: translateX(-5px); } 80% { transform: translateX(4px); } }
 @media (prefers-reduced-motion: reduce) { .mg-shake { animation: none; } }
 /* A phone on its side: the words on the left, the crate as tall as the screen. */
-@media (orientation: landscape) and (max-height: 560px) {
-  .m3-full .mg-game { display: grid; grid-template-columns: minmax(200px, 1fr) auto; grid-template-rows: auto auto auto auto 1fr; column-gap: 18px; align-items: start; }
+/* A PC too (Yozi 2026-12-24: the crate was narrow there). */
+@media (orientation: landscape) and (max-height: 560px), (orientation: landscape) and (min-width: 900px) {
+  .m3-full .mg-game { display: grid; grid-template-columns: minmax(200px, 360px) auto; justify-content: center; grid-template-rows: auto auto auto auto 1fr; max-width: none; width: 100%; box-sizing: border-box; column-gap: 18px; align-items: start; }
+  .sheet.order-panel.m3-full.mg-screen, .m3-full.mg-screen { padding-left: max(12px, env(safe-area-inset-left), calc(50vw - 560px)); padding-right: max(12px, env(safe-area-inset-right), calc(50vw - 560px)); }
   .m3-full .mg-game > * { grid-column: 1; }
-  .m3-full .mg-game > .mg-box { grid-column: 2; grid-row: 1 / -1; width: auto; min-width: 0; height: calc(100dvh - 40px); align-self: center; }
+  .m3-full .mg-game > .mg-next { justify-self: center; align-self: start; margin-top: 10px; }
+  .m3-full .mg-game > .mg-box { grid-column: 2; grid-row: 1 / -1; width: auto; min-width: 0; height: min(calc(100dvh - 60px), calc((100vw - 300px) * 8.4 / 7.5)); align-self: center; }
 }

@@ -10,20 +10,20 @@
 // tests/merge.test.mjs. The server checks the points against the drops
 // (job_finish_pts: PTS_MOVE_MAX a drop, MOVES_PER_SEC drops a second).
 export const ROUND_SEC = 60;
-export const BOX_W = 6, BOX_H = 7.2; // the crate, in its own units; y grows downwards
+export const BOX_W = 7.5, BOX_H = 8.4; // (6 × 7.2 at first: Yozi 2026-12-24 "칸 너비가 좀 작다") // the crate, in its own units; y grows downwards
 export const LINE_Y = 1.6; // goods resting above this line: the crate is full
 // The goods, small to big. r: radius. A drop is one of the first `drops` kinds.
 export const GOODS = [
-  { id: 'candy', emoji: '🍬', r: 0.42 },
+  { id: 'candy', emoji: '🍬', r: 0.34 },
   { id: 'gum', emoji: '🍫', r: 0.54 },
   { id: 'riceball', emoji: '🍙', r: 0.68 },
   { id: 'can', emoji: '🥫', r: 0.83 },
   { id: 'milk', emoji: '🥛', r: 1.0 },
   { id: 'ramen', emoji: '🍜', r: 1.18 },
   { id: 'lunchbox', emoji: '🍱', r: 1.38 },
-  { id: 'basket', emoji: '🧺', r: 1.62 },
+  { id: 'cake', emoji: '🎂', r: 1.62 },
 ];
-export const TOP = GOODS.length - 1; // two baskets don't merge: they leave the crate, sold
+export const TOP = GOODS.length - 1; // two cakes don't merge: they leave the crate, sold
 export const PTS_MERGE = [0, 10, 25, 50, 90, 150, 240, 360]; // for making each kind: big ones are worth aiming for
 export const NEW_CRATE_SEC = 3; // a full crate is swapped for an empty one: no dropping meanwhile
 export const PTS_SOLD = 500; // two of the biggest

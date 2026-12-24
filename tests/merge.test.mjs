@@ -40,7 +40,7 @@ test('two of the same that touch become the next one, for points', () => {
 test('two of the biggest are sold and leave the crate', () => {
   const st = newRound(seeded(1), 1);
   st.moves = 5;
-  st.items.push({ id: 901, kind: TOP, x: 1.7, y: BOX_H - GOODS[TOP].r, vx: 0, vy: 0, born: 0 }, { id: 902, kind: TOP, x: 4.3, y: BOX_H - GOODS[TOP].r, vx: 0, vy: 0, born: 0 });
+  st.items.push({ id: 901, kind: TOP, x: 1.8, y: BOX_H - GOODS[TOP].r, vx: 0, vy: 0, born: 0 }, { id: 902, kind: TOP, x: 4.9, y: BOX_H - GOODS[TOP].r, vx: 0, vy: 0, born: 0 });
   const ev = run(st, 2);
   assert.ok(ev.some((e) => e.type === 'sold'));
   assert.equal(st.items.length, 0);
