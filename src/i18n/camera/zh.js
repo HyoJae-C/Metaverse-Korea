@@ -58,4 +58,12 @@ export default {
   "cam.notFriend": "只能把照片送给好友。",
   "cam.giveLimit": "今天就到这里（每天30张），明天再试吧。",
   "cam.from": "来自{name}",
+  "cam.frame": "放进相框",
+  "cam.framePick": "放进哪个相框？放好的照片可以在家里用“装饰”摆放。",
+  "cam.noFrames": "你还没有相框。江南的meMODUry相机店和新村的快拍相框自拍馆有售。",
+  "cam.framed": "已放进相框！回家用“装饰”摆出来吧。",
+  "cam.frameUsed": "{n}个中已用{m}个",
+  "cam.frameIn": "就在这个相框里 · 点一下取出",
+  "cam.frameSwap": "这种相框都用上了。要换下哪张照片？",
+  "cam.unframed": "已从相框取出，相框还在。",
 };

@@ -58,4 +58,12 @@ export default {
   "cam.notFriend": "친구에게만 사진을 줄 수 있어요.",
   "cam.giveLimit": "오늘은 여기까지예요(하루 30장). 내일 다시 해 보세요.",
   "cam.from": "{name} 님이 줌",
+  "cam.frame": "액자에 넣기",
+  "cam.framePick": "어느 액자에 넣을까요? 넣은 사진은 집에서 꾸미기로 놓아요.",
+  "cam.noFrames": "액자가 없어요. 강남 meMODUry 카메라와 신촌 스냅프레임 포토에서 팔아요.",
+  "cam.framed": "액자에 넣었어요! 집에서 꾸미기로 놓아 보세요.",
+  "cam.frameUsed": "{n}개 중 {m}개 사용 중",
+  "cam.frameIn": "이 액자에 들어 있어요 · 누르면 빼요",
+  "cam.frameSwap": "이 액자는 모두 사용 중이에요. 어느 사진과 바꿀까요?",
+  "cam.unframed": "액자에서 뺐어요. 액자는 그대로 있어요.",
 };

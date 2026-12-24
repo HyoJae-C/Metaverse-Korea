@@ -13,7 +13,7 @@
 //   panels (where sheets go), renderer, camera, canvas, renderScenes(),
 //   firstPerson, me, refreshWallet(), storeName() }; kit: game/camera-kit.js.
 import * as THREE from 'three';
-import { t } from '../core/i18n.js';
+import { getLanguage, localName, t } from '../core/i18n.js';
 import { CAMERAS, CAMERA_ITEMS, cameraEntry, unloaded } from '../core/camera.js';
 import { CAMERA_LOOK, LOOKS, LOOK_IDS, LocalCameraLab, SupabaseCameraLab, applyLook, frameFov, frameSize, newRequestId, zoomFov } from '../core/camera-lab.js';
 import { filmDate } from '../core/ride-photos.js';
@@ -72,6 +72,9 @@ html.cam-on #hud :is(.joystick, .toast, .spend-ask) { visibility: visible !impor
 .cam-big .cam-row[hidden] { display: none; }
 .cam-big .cam-friends { display: flex; flex-direction: column; gap: 6px; max-height: 30vh; overflow: auto; min-width: min(80vw, 280px); }
 .cam-big .cam-friends button { border: 0; border-radius: 12px; padding: 10px 14px; font: 600 14px/1.2 system-ui, sans-serif; background: #fff; color: #222; cursor: pointer; text-align: left; }
+.cam-big .cam-friends .cam-thumbs { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.cam-big .cam-friends .cam-thumbs button { padding: 3px; }
+.cam-big .cam-friends .cam-thumbs img { display: block; width: 72px; aspect-ratio: 4 / 3; object-fit: cover; max-height: none; }
 .cam-big .cam-friends p { margin: 0; color: #fff; font: 600 13px/1.3 system-ui, sans-serif; text-align: center; }
 .cam-grid button { position: relative; }
 .cam-grid .cam-gift { position: absolute; right: 2px; top: 2px; font-size: 13px; line-height: 1; background: #fbf8f1; border-radius: 8px; padding: 2px 3px; }
@@ -433,6 +436,7 @@ export function createCamera(game, kit) {
   }
 
   // ---------- The album ----------
+  const shown = new Map(); // '<owner>/<file>' → the picture's address, of the album as last shown
   async function showAlbum() {
     head('📒 ' + t('cam.album'));
     panel.append(el('p', 'fine', t('cam.loading')));
@@ -441,6 +445,8 @@ export function createCamera(game, kit) {
     head('📒 ' + t('cam.album'));
     if (a.error) { panel.append(el('p', 'board-empty', why(a.error))); return; }
     const ready = a.photos.filter((p) => p.ready && p.src), waiting = a.photos.length - ready.length;
+    shown.clear();
+    for (const p of ready) { shown.set(p.owner + '/' + p.file, p.src); if (!lab().shared && game.framed?.of(p.owner + '/' + p.file).length) game.setPhotoSrc?.(p.owner + '/' + p.file, p.src); }
     panel.append(el('p', 'tank-space', t('cam.count', { n: a.photos.length, max: a.max })));
     if (waiting) panel.append(el('p', 'fine', t('cam.waiting', { n: waiting })));
     if (!ready.length) { panel.append(el('p', 'tank-empty', t('cam.empty'))); return; }
@@ -469,7 +475,10 @@ export function createCamera(game, kit) {
     del.onclick = async () => {
       if (!sure) { sure = true; del.textContent = t('cam.deleteSure'); return; }
       del.disabled = true;
-      if (await lab().remove(p.id)) { if (info) info.count = Math.max(0, info.count - 1); big?.remove(); big = null; showAlbum(); }
+      if (await lab().remove(p.id)) {
+        for (const id of game.framed?.of(p.owner + '/' + p.file) || []) { game.framed.remove(id); game.reframe(id, null); } // (out of its frames too: the frames stay mine)
+        if (info) info.count = Math.max(0, info.count - 1); big?.remove(); big = null; showAlbum();
+      }
       else { del.disabled = false; game.toast(t('cam.network')); }
     };
     // 🎁 To a friend: a copy into their album, mine stays (Yozi 2026-12-24).
@@ -501,7 +510,44 @@ export function createCamera(game, kit) {
       row.hidden = true;
       big.append(box);
     };
-    row.append(back, save, give, del);
+    // 🖼️ Into a frame I own (core/photo-frames.js): it then stands in Decorate's
+    // list at home. Tapping the frame it is in takes it out again.
+    const frame = el('button', null, '🖼️ ' + t('cam.frame'));
+    frame.onclick = () => {
+      const st = game.framed, inv = game.inventory, key = p.owner + '/' + p.file;
+      const { FRAMES, parseFramed } = game.frames; // (core/photo-frames.js, by way of the game: no chunk of its own)
+      const box = el('div', 'cam-friends');
+      const done = () => { row.hidden = false; box.remove(); };
+      const said = (k) => { game.sfx?.pop?.(); game.toast(t(k)); done(); };
+      const put = (id) => { if (!id) return game.toast(t('cam.network')); if (!lab().shared) game.setPhotoSrc?.(key, p.src); game.reframe(null); said('cam.framed'); };
+      const mine = FRAMES.filter((f) => inv.count(f.id) > 0), inFrames = st.of(key);
+      box.append(el('p', null, t(mine.length ? 'cam.framePick' : 'cam.noFrames')));
+      for (const f of mine) {
+        const own = inv.count(f.id), used = st.used(f.id), has = inFrames.find((id) => parseFramed(id).frame === f.id);
+        const b = el('button', null, `🖼️ ${localName(f.name, getLanguage())} · ${has ? t('cam.frameIn') : t('cam.frameUsed', { m: used, n: own })}`);
+        b.onclick = () => {
+          if (has) { st.remove(has); game.reframe(has, null); said('cam.unframed'); return; }
+          if (used < own) { put(st.add(f.id, p.owner, p.file, own)); return; }
+          // Every frame of this kind holds a photo: which one makes way?
+          box.replaceChildren(el('p', null, t('cam.frameSwap')));
+          const thumbs = el('div', 'cam-thumbs');
+          for (const old of st.all().filter((id) => parseFramed(id).frame === f.id)) {
+            const k = parseFramed(old).key, tb = el('button');
+            tb.append(Object.assign(el('img'), { src: shown.get(k) || '', alt: t('cam.photo') }));
+            tb.onclick = () => { const id = st.swap(old, p.owner, p.file); if (id) { if (!lab().shared) game.setPhotoSrc?.(key, p.src); game.reframe(old, id); said('cam.framed'); } else game.toast(t('cam.network')); };
+            thumbs.append(tb);
+          }
+          box.append(thumbs, no);
+        };
+        box.append(b);
+      }
+      const no = el('button', null, t('order.close'));
+      no.onclick = done;
+      box.append(no);
+      row.hidden = true;
+      big.append(box);
+    };
+    row.append(back, save, give, frame, del);
     big.append(fig, row);
     big.onclick = (e) => { if (e.target === big) back.onclick(); };
     game.hud.append(big);

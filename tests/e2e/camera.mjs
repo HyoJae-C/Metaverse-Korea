@@ -145,5 +145,80 @@ await page.locator('.cam-big .warn').click();
 await page.locator('.cam-big .warn').click();
 await page.waitForFunction(() => document.querySelectorAll('.cam-grid img').length === 2, null, { timeout: 15000 });
 assert((await local()).photos.length === 2, 'a photo deleted from the album is gone');
+// ---------- Frames (core/photo-frames.js): buy two at the camera shop, put a
+// photo in each, place them at home, take one out again. ----------
+const framed = () => page.evaluate(() => JSON.parse(localStorage.getItem('mk.camFrames') || '[]'));
+const openPhoto = async (i) => {
+  await page.evaluate(() => { document.querySelector('.cam-big')?.remove(); __mk.cameraKit.album(); });
+  await page.waitForSelector('.cam-grid img', { timeout: 15000 });
+  await page.locator('.cam-grid button').nth(i).click();
+  await page.waitForSelector('.cam-big img');
+  await page.locator('.cam-big .cam-row button', { hasText: '🖼️' }).click();
+  await page.waitForSelector('.cam-big .cam-friends');
+};
+await openPhoto(0);
+assert(await page.locator('.cam-big .cam-friends button').count() === 1, 'no frame yet: only the way back');
+await page.locator('.cam-big .cam-friends button').last().click();
+await page.evaluate(() => { document.querySelector('.cam-big')?.remove(); __mk.cameraKit.ui.close(); __mk.enter('memodury-camera'); });
+await wait(2500);
+for (const [i, id, won] of [[6, 'fr-desk', '10,000'], [7, 'fr-wall', '30,000']]) {
+  await page.evaluate((k) => __mk.product(k), i);
+  await page.waitForSelector('#product-panel:not([hidden])', { timeout: 10000 });
+  if (i === 6) await shot('10-frame-product');
+  const b = await page.evaluate((w) => [...document.querySelectorAll('#product-panel button')].filter((x) => !x.hidden && x.offsetParent && x.textContent.includes(w)).map((x) => x.id)[0], won);
+  assert(!!b, `the frame ${id} costs ${won}`);
+  await page.click('#' + b);
+  await page.click('.spend-ask:not([hidden]) .primary', { timeout: 5000 }).catch(() => {});
+  await page.waitForFunction((k) => __mk.owns(k), id, { timeout: 8000 }).catch(() => {});
+  assert(await page.evaluate((k) => __mk.owns(k), id), `bought: ${id} is mine`);
+  if (!(await page.isHidden('#product-panel'))) await page.keyboard.press('Escape');
+}
+for (const i of [0, 1]) {
+  await openPhoto(i);
+  await page.locator('.cam-big .cam-friends button').nth(i).click(); // (photo 1 into the desk frame, photo 2 into the wall one)
+  await page.waitForFunction((n) => JSON.parse(localStorage.getItem('mk.camFrames') || '[]').length === n, i + 1, { timeout: 5000 }).catch(() => {});
+}
+const fr = await framed();
+assert(fr.length === 2 && fr[0].startsWith('cf:fr-desk:') && fr[1].startsWith('cf:fr-wall:'), `two photos framed (${fr.map((x) => x.slice(0, 12))})`);
+await openPhoto(0);
+await shot('11-frame-pick');
+assert(/1/.test(await page.locator('.cam-big .cam-friends button').nth(1).textContent()), 'the wall frame says it is in use');
+await page.locator('.cam-big .cam-friends button').nth(1).click(); // (the only wall frame holds photo 2: which one makes way?)
+await page.waitForSelector('.cam-big .cam-thumbs img');
+await page.locator('.cam-big .cam-friends > button').last().click(); // (not now)
+await page.evaluate(() => { document.querySelector('.cam-big')?.remove(); __mk.cameraKit.ui.close(); __mk.homeStub?.(); __mk.enter('forest-lane-apt'); });
+await page.waitForFunction(() => __mk.decor() >= 0, null, { timeout: 30000 });
+await wait(1500);
+await page.evaluate(() => document.querySelector('#decor-btn').click());
+await wait(400);
+assert(await page.locator('#decor-grid [data-framed]').count() === 2, 'both framed photos are in the Decorate list');
+for (const i of [0, 1]) {
+  await page.evaluate((k) => document.querySelectorAll('#decor-grid [data-framed]')[k].click(), i);
+  await wait(700);
+  await page.evaluate(() => document.querySelector('#piece-close')?.click());
+  await wait(300);
+}
+await page.evaluate(() => document.querySelector('#decor-close')?.click());
+await wait(400);
+const lay = () => page.evaluate(() => JSON.parse(localStorage.getItem('mk.home.forest-lane-apt') || '[]').filter((i) => i.id.startsWith('cf:')));
+let placed = await lay();
+assert(placed.length === 2, `both stand in the room (${placed.length})`);
+const onWall = placed.find((i) => i.id.startsWith('cf:fr-wall:'));
+assert(onWall?.y === 0.8, `the wall frame hangs on a wall (y ${onWall?.y})`);
+if (onWall) await page.evaluate((f) => { const c = Math.cos(f.ry), s = Math.sin(f.ry); __mk.place(f.x + s * 1.6, f.z + c * 1.6); __mk.cam({ yaw: f.ry, pitch: 0.12, dist: 2.2 }); }, onWall);
+await wait(1200);
+await shot('12-frame-wall');
+const onDesk = placed.find((i) => i.id.startsWith('cf:fr-desk:'));
+if (onDesk) await page.evaluate((f) => { const c = Math.cos(f.ry), s = Math.sin(f.ry); __mk.place(f.x + s * 1.1, f.z + c * 1.1); __mk.cam({ yaw: f.ry, pitch: 0.3, dist: 1.6 }); }, onDesk);
+await wait(1200);
+await shot('13-frame-desk');
+// Out of its frame again (from the album, at home): the piece goes, the frame stays mine.
+await openPhoto(0);
+await page.locator('.cam-big .cam-friends button').first().click();
+await wait(600);
+placed = await lay();
+assert((await framed()).length === 1 && placed.length === 1 && placed[0].id.startsWith('cf:fr-wall:'), 'taken out: the desk frame is empty again and gone from the room');
+assert(await page.evaluate(() => __mk.owns('fr-desk')), 'and the frame is still mine');
+await page.evaluate(() => { document.querySelector('.cam-big')?.remove(); __mk.cameraKit.ui.close(); });
 assert(errors.length === 0, 'no page errors' + (errors.length ? ': ' + errors.join(' | ') : ''));
 await browser.close();

@@ -41,8 +41,8 @@ test('the Euljiro furniture shops: every new piece is an item, sold in exactly o
   const { SHOP_FURNITURE_IDS, FURNITURE } = await import('../src/core/furniture.js');
   const { ITEMS } = await import('../src/core/inventory.js');
   const stores = JSON.parse(readFileSync(new URL('../public/regions/another-seoul/stores.json', import.meta.url))).stores;
-  const shops = stores.filter((s) => ['eulji-somok', 'eulji-sarangbang', 'eulji-retro', 'eulji-sound', 'saebyeok-living', 'saebyeok-bedroom', 'gyeol-wood', 'kkotjam-beds', 'teheran-appliances', 'eulji-divider', 'neugeut-afternoon', 'danjang-dressroom', 'white-mood-living', 'fullpower-gaming', 'teheran-tv', 'sallang-curtains', 'haetbit-blinds', 'kkuljam-pajamas'].includes(s.id));
-  assert.equal(shops.length, 18); // (Kkuljam Pajamas: its two body pillows beside the pajamas, Yozi 2026-12-10)
+  const shops = stores.filter((s) => ['eulji-somok', 'eulji-sarangbang', 'eulji-retro', 'eulji-sound', 'saebyeok-living', 'saebyeok-bedroom', 'gyeol-wood', 'kkotjam-beds', 'teheran-appliances', 'eulji-divider', 'neugeut-afternoon', 'danjang-dressroom', 'white-mood-living', 'fullpower-gaming', 'teheran-tv', 'sallang-curtains', 'haetbit-blinds', 'kkuljam-pajamas', 'memodury-camera', 'snap-frame-photo'].includes(s.id));
+  assert.equal(shops.length, 20); // (Kkuljam Pajamas: its two body pillows beside the pajamas, Yozi 2026-12-10; the photo frames at the camera shop and Sinchon's photo studio, Yozi 2026-12-24)
   // (…and the dog house and the cat tower at two animal cafés, core/furniture-pets.js.)
   const sold = [...shops.flatMap((s) => s.products.filter((q) => q.furniture)), ...stores.filter((s) => s.pets || s.birds).flatMap((s) => s.products.filter((q) => q.furniture))]; // (and the perch and the cage at the parrot shop)
   assert.equal(sold.length, SHOP_FURNITURE_IDS.length);

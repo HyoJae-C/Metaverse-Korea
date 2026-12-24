@@ -58,4 +58,12 @@ export default {
   "cam.notFriend": "Foto hanya bisa diberikan ke teman.",
   "cam.giveLimit": "Cukup untuk hari ini (30 foto sehari). Coba lagi besok.",
   "cam.from": "Dari {name}",
+  "cam.frame": "Masukkan ke bingkai",
+  "cam.framePick": "Bingkai yang mana? Foto berbingkai dipasang di rumah lewat Dekorasi.",
+  "cam.noFrames": "Kamu belum punya bingkai. Dijual di meMODUry Camera Gangnam dan Snap Frame Photo Sinchon.",
+  "cam.framed": "Sudah dibingkai! Pasang di rumah lewat Dekorasi.",
+  "cam.frameUsed": "{m} dari {n} terpakai",
+  "cam.frameIn": "ada di bingkai ini · ketuk untuk mengeluarkan",
+  "cam.frameSwap": "Semua bingkai jenis ini terpakai. Foto mana yang diganti?",
+  "cam.unframed": "Dikeluarkan dari bingkai. Bingkainya tetap milikmu.",
 };

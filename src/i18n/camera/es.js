@@ -58,4 +58,12 @@ export default {
   "cam.notFriend": "Solo puedes dar fotos a tus amigos.",
   "cam.giveLimit": "Suficiente por hoy (30 fotos al día). Inténtalo mañana.",
   "cam.from": "De {name}",
+  "cam.frame": "Poner en un marco",
+  "cam.framePick": "¿En qué marco? La foto enmarcada se coloca en casa con Decorar.",
+  "cam.noFrames": "No tienes marcos. Los venden meMODUry Camera en Gangnam y Snap Frame Photo en Sinchon.",
+  "cam.framed": "¡Enmarcada! Colócala en casa con Decorar.",
+  "cam.frameUsed": "{m} de {n} en uso",
+  "cam.frameIn": "está en este · toca para sacarla",
+  "cam.frameSwap": "Todos los marcos de este tipo están en uso. ¿Qué foto sale?",
+  "cam.unframed": "Sacada del marco. El marco sigue siendo tuyo.",
 };

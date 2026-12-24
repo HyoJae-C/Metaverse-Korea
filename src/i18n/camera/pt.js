@@ -58,4 +58,12 @@ export default {
   "cam.notFriend": "Só pode dar fotos a amigos.",
   "cam.giveLimit": "Chega por hoje (30 fotos por dia). Tente amanhã.",
   "cam.from": "De {name}",
+  "cam.frame": "Pôr numa moldura",
+  "cam.framePick": "Em qual moldura? A foto emoldurada é colocada em casa com Decorar.",
+  "cam.noFrames": "Você não tem molduras. A meMODUry Camera em Gangnam e a Snap Frame Photo em Sinchon vendem.",
+  "cam.framed": "Emoldurada! Coloque-a em casa com Decorar.",
+  "cam.frameUsed": "{m} de {n} em uso",
+  "cam.frameIn": "está nesta · toque para tirar",
+  "cam.frameSwap": "Todas as molduras deste tipo estão em uso. Qual foto sai?",
+  "cam.unframed": "Tirada da moldura. A moldura continua sua.",
 };

@@ -58,4 +58,12 @@ export default {
   "cam.notFriend": "Vous ne pouvez donner des photos qu'à vos amis.",
   "cam.giveLimit": "C'est assez pour aujourd'hui (30 photos par jour). Réessayez demain.",
   "cam.from": "De {name}",
+  "cam.frame": "Mettre dans un cadre",
+  "cam.framePick": "Quel cadre ? La photo encadrée se place à la maison avec Décorer.",
+  "cam.noFrames": "Vous n'avez pas de cadre. meMODUry Camera à Gangnam et Snap Frame Photo à Sinchon en vendent.",
+  "cam.framed": "Encadrée ! Placez-la à la maison avec Décorer.",
+  "cam.frameUsed": "{m} sur {n} utilisés",
+  "cam.frameIn": "elle est dans celui-ci · touchez pour la retirer",
+  "cam.frameSwap": "Tous les cadres de ce type sont pris. Quelle photo remplacer ?",
+  "cam.unframed": "Retirée du cadre. Le cadre reste à vous.",
 };

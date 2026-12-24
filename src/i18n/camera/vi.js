@@ -58,4 +58,12 @@ export default {
   "cam.notFriend": "Chỉ có thể tặng ảnh cho bạn bè.",
   "cam.giveLimit": "Hôm nay đủ rồi (30 ảnh mỗi ngày). Mai thử lại nhé.",
   "cam.from": "Từ {name}",
+  "cam.frame": "Cho vào khung",
+  "cam.framePick": "Khung nào? Ảnh đã lồng khung được đặt ở nhà bằng Trang trí.",
+  "cam.noFrames": "Bạn chưa có khung ảnh. meMODUry Camera ở Gangnam và Snap Frame Photo ở Sinchon có bán.",
+  "cam.framed": "Đã lồng khung! Hãy đặt ở nhà bằng Trang trí.",
+  "cam.frameUsed": "Đang dùng {m} trên {n}",
+  "cam.frameIn": "đang ở khung này · chạm để lấy ra",
+  "cam.frameSwap": "Mọi khung loại này đều đang dùng. Đổi ảnh nào?",
+  "cam.unframed": "Đã lấy khỏi khung. Khung vẫn là của bạn.",
 };

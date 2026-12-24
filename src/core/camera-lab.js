@@ -19,6 +19,7 @@
 //   remove(id) → true
 //   give({ id, photo, friend }) → { ok: true } | { error }   a copy into a friend's album (mine stays;
 //     supabase/230_camera_give.sql). A given photo in album() also has from (the giver's name) and isNew.
+//   Every photo in album() has owner and file: where its picture is (a frame at home shows it: core/photo-frames.js).
 // error: 'signin' | 'item' | 'coins' | 'price' | 'roll' | 'empty' | 'sent' |
 //   'full' | 'none' | 'wait' | 'instant' | 'missing' | 'network'; give: 'photo' | 'self' | 'notfriend' |
 //   'has' | 'full' (their album) | 'rate'
@@ -110,11 +111,11 @@ export class LocalCameraLab {
   async album(now = Date.now()) {
     const s = this._load(), kind = (id) => s.rolls.find((r) => r.id === id);
     const all = this._given(), me = this.me().uid;
-    const got = all.filter((g) => g.to === me).map((g) => ({ id: g.id, roll: null, kind: g.kind, look: g.look, at: g.at, ready: true, src: g.src, from: g.name, isNew: !g.seen }));
+    const got = all.filter((g) => g.to === me).map((g) => ({ id: g.id, roll: null, kind: g.kind, look: g.look, at: g.at, ready: true, src: g.src, from: g.name, isNew: !g.seen, owner: g.key.split('/')[0], file: g.key.split('/')[1] }));
     if (got.some((g) => g.isNew)) { for (const g of all) if (g.to === me) g.seen = true; try { this.storage.setItem(GIVEN_KEY, JSON.stringify(all)); } catch { /* full */ } }
     return {
       max: ALBUM_MAX, now,
-      photos: [...got, ...s.photos.map((p) => { const r = kind(p.roll); return { id: p.id, roll: p.roll, kind: r?.kind, look: p.look, at: p.at, ready: r?.kind === 'insta' || !!r?.picked, src: p.src }; })].sort((a, b) => b.at - a.at),
+      photos: [...got, ...s.photos.map((p) => { const r = kind(p.roll); return { id: p.id, roll: p.roll, kind: r?.kind, look: p.look, at: p.at, ready: r?.kind === 'insta' || !!r?.picked, src: p.src, owner: me, file: p.id }; })].sort((a, b) => b.at - a.at),
       rolls: s.rolls.filter((r) => r.kind !== 'insta' && r.used > 0 && !r.picked).map((r) => ({ id: r.id, kind: r.kind, shots: r.shots, used: r.used, sent: r.sent, readyAt: r.readyAt })).reverse(),
     };
   }
@@ -245,7 +246,7 @@ export class SupabaseCameraLab {
     if (!data || data.status !== 'ok') return { error: data?.status || 'network' };
     return {
       max: Number(data.max) || ALBUM_MAX, now: Date.parse(data.now) || Date.now(),
-      photos: (data.photos || []).map((p) => ({ id: p.id, roll: p.roll, kind: p.kind, look: p.look, at: Date.parse(p.at) || 0, ready: !!p.ready, src: this.pending(p.id) || this.url(p.file || p.id, p.owner || this.uid), ...(p.from != null ? { from: String(p.from), isNew: !!p.new } : {}) })),
+      photos: (data.photos || []).map((p) => ({ id: p.id, roll: p.roll, kind: p.kind, look: p.look, at: Date.parse(p.at) || 0, ready: !!p.ready, src: this.pending(p.id) || this.url(p.file || p.id, p.owner || this.uid), owner: p.owner || this.uid, file: p.file || p.id, ...(p.from != null ? { from: String(p.from), isNew: !!p.new } : {}) })),
       rolls: (data.rolls || []).map((r) => ({ id: r.id, kind: r.kind, shots: r.shots | 0, used: r.used | 0, sent: !!r.sent, readyAt: r.ready_at ? Date.parse(r.ready_at) : 0 })),
     };
   }

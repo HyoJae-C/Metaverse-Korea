@@ -6,8 +6,9 @@ import { CollisionMap } from '../core/collision.js';
 import { foldHomes } from '../core/home-fold.js';
 import { PlantCare, growScale, isPlant } from '../core/plant-growth.js';
 import { CELL, carrySide, cellSnap, nudgeStep, nudgeTo } from '../core/piece-nudge.js';
-import { FURNITURE, buildFurniture, furnitureById, furnitureCollider, furnitureSeats, hangs, hangY, isLamp, outsideRoom, pieceBlocked, isSmall, placeRiders, ridersOf, setPhotoSrc, starterLayout, topUnder, TOPS, COMPUTERS, CLOSETS } from '../core/furniture.js';
+import { FURNITURE, buildFurniture, furnitureById, furnitureCollider, furnitureSeats, hangs, hangY, isLamp, outsideRoom, pieceBlocked, isSmall, placeRiders, ridersOf, setPhotoBase, setPhotoSrc, starterLayout, topUnder, TOPS, COMPUTERS, CLOSETS } from '../core/furniture.js';
 import { frameId, photoOfFrame } from '../core/ride-photos.js';
+import { frameOf, parseFramed } from '../core/photo-frames.js';
 import * as THREE from 'three';
 import { getLanguage, localName, onLanguageChange, t } from '../core/i18n.js';
 import { OLD_HOME_LEVEL, fitsHome, homeRoom, readHomeLevel } from '../core/home-stages.js';
@@ -73,7 +74,9 @@ export function createDecor(game) {
     try {
       const raw = localStorage.getItem(homeKey(id));
       if (raw == null && room) return starterLayout(room.w, room.d); // never opened: not an empty floor
-      return cleanLayout(JSON.parse(raw || '[]')).filter((i) => !photoOfFrame(i.id) || game.photos?.get(photoOfFrame(i.id))); // (a photo thrown away: its frame goes too)
+      const frames = {}; // (photo frames: no more of a kind in the room than I own, empty or not: core/photo-frames.js)
+      return cleanLayout(JSON.parse(raw || '[]')).filter((i) => !photoOfFrame(i.id) || game.photos?.get(photoOfFrame(i.id))) // (a photo thrown away: its frame goes too)
+        .filter((i) => { const f = frameOf(i.id); return !f || ((!parseFramed(i.id) || game.framed?.has(i.id)) && (frames[f] = (frames[f] || 0) + 1) <= inventory.count(f)); });
     } catch { return []; }
   }
   function saveDecor() {
@@ -222,6 +225,7 @@ export function createDecor(game) {
   }
   function openHome(store, built) {
     for (const p of game.photos?.all() || []) setPhotoSrc(p.id, p.src); // (my photos in their frames)
+    setPhotoBase(game.photoBase?.()); // (the album's photos, in theirs: core/photo-frames.js)
     if (!built.decorGroup) { built.decorGroup = new THREE.Group(); built.scene.add(built.decorGroup); }
     decor = { home: store.id, built, items: loadDecor(store.id, game.interior?.room), group: built.decorGroup, editing: false, piece: null, carry: null };
     rebuildDecor();
@@ -330,6 +334,9 @@ export function createDecor(game) {
     }
     const def = furnitureById(id);
     if (def?.item && !inventory.has(def.item)) return; // a prize you haven't won yet
+    const fr = frameOf(id); // (a photo frame, empty or with a photo: as many in the room as I own)
+    const sameFrame = fr ? decor.items.filter((i) => frameOf(i.id) === fr) : [];
+    if (fr && sameFrame.length >= inventory.count(fr)) return openPiece(sameFrame[(sameFrame.indexOf(decor.piece) + 1) % sameFrame.length], true); // (all out: edit one of them)
     if (!fitsHome(def, readHomeLevel())) return shop.toast(t('home.needLevel', { n: def.needsHomeLevel })); // (a big fish tank: a bigger home first)
     if (decor.items.length >= MAX_PIECES) return shop.toast(t('home.full'));
     const [x, z, ry] = spotInFront();
@@ -494,9 +501,52 @@ export function createDecor(game) {
       grid.append(b);
     }
   }
+  // The album photos I framed (core/photo-frames.js), after those: the picture is the button.
+  function framedButtons() {
+    const grid = $('decor-grid'), have = game.framed?.all() || [];
+    for (const b of [...grid.querySelectorAll('[data-framed]')]) if (!have.includes(b.dataset.id)) b.remove();
+    for (const id of have) {
+      if ([...grid.querySelectorAll('[data-framed]')].some((b) => b.dataset.id === id)) continue;
+      const b = document.createElement('button');
+      b.className = 'decor-item decor-photo';
+      b.innerHTML = '<img alt=""><small></small>';
+      const src = game.photoBase?.() ? game.photoBase() + parseFramed(id).key + '.jpg' : '';
+      if (src) b.querySelector('img').src = src;
+      b.dataset.id = id;
+      b.dataset.framed = '1';
+      b.onclick = () => placePiece(id);
+      grid.append(b);
+    }
+  }
+  // A framed photo was changed for another (to: its new piece id) or taken
+  // out of its frame (to: null): the same in my home's layout, where it stands.
+  function reframe(from, to) {
+    if (!from) return labelDecor(); // (a photo newly framed: its button)
+    const swap = (list) => list.flatMap((i) => (i.id !== from ? [i] : to ? [{ ...i, id: to }] : []));
+    if (decor && !decor.guest) {
+      if (decor.piece?.id === from) closePiece();
+      decor.items = swap(decor.items);
+      rebuildDecor();
+      saveDecor();
+    } else {
+      for (let k = 0; k < localStorage.length; k++) {
+        const key = localStorage.key(k);
+        if (!key.startsWith('mk.home.')) continue;
+        try {
+          const d = JSON.parse(localStorage.getItem(key));
+          const list = Array.isArray(d) ? d : d?.items;
+          if (!Array.isArray(list) || !list.some((i) => (Array.isArray(i) ? i[0] : i?.id) === from)) continue;
+          const out = list.flatMap((i) => ((Array.isArray(i) ? i[0] : i.id) !== from ? [i] : !to ? [] : Array.isArray(i) ? [[to, ...i.slice(1)]] : [{ ...i, id: to }]));
+          localStorage.setItem(key, JSON.stringify(Array.isArray(d) ? out : { ...d, items: out }));
+        } catch { /* not a layout */ }
+      }
+    }
+    labelDecor();
+  }
   function labelDecor() {
     finish.label(); // (wallpaper and floors bought since)
     photoButtons();
+    framedButtons();
     for (const b of $('decor-grid').children) {
       const f = furnitureById(b.dataset.id);
       b.querySelector('small').textContent = localName(f.name, getLanguage());
@@ -863,6 +913,6 @@ export function createDecor(game) {
   const roomDark = () => { try { return localStorage.getItem('mk.homeLight') === 'off'; } catch { return false; } };
   const showRoomLight = (d) => { if (!decor?.guest) return; decor.hostDark = !!d; lights?.show(decor.hostDark); };
   const api = { roomDark, showRoomLight, finish, visit, labelDecor, pcAct, closetAct: (p) => closetAct(p) || keepsakeAct(p), lampAct: (p) => lampAct(p) || tvAct(p) || treeAct(p), plantAct, timedGone, freeSpot, pickMount: (product, buy) => tv().then((m) => m.pickMount(product, buy), () => {}), showTrick, petStates, petSnapshot, tvFlip, tableAct, tableEat: (a, who) => !!tbl?.eatBy(a, who), tvVisit: (a) => tv().then((m) => m.showVisit(a), () => {}), tvVisiting: () => tvSet?.visiting ?? null, showPets, petList: () => (decor && !decor.guest ? petsOut : []), pieceActs, footprint: () => (footprint ? (footprint.userData.bad ? 'red' : 'green') : null), grid: () => !!floorGrid, openHome, openGuest, showLayout, layout, closeHome, get decor() { return decor; }, nearestPiece, putDown,
-    closePiece, openPiece, updateCarry, tankAct, applianceAct, tankAway, tick, sizeHome, unstick, saveDecor: () => decor && saveDecor(), rebuildDecor: () => decor && rebuildDecor(), cleanLayout };
+    closePiece, openPiece, updateCarry, tankAct, applianceAct, tankAway, tick, sizeHome, unstick, saveDecor: () => decor && saveDecor(), reframe, rebuildDecor: () => decor && rebuildDecor(), cleanLayout };
   return api;
 }

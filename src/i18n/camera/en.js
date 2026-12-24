@@ -58,4 +58,12 @@ export default {
   "cam.notFriend": "You can only give photos to friends.",
   "cam.giveLimit": "That's enough for today (30 photos a day). Try again tomorrow.",
   "cam.from": "From {name}",
+  "cam.frame": "Put in a frame",
+  "cam.framePick": "Which frame? A framed photo is placed at home with Decorate.",
+  "cam.noFrames": "You have no photo frames. Gangnam's meMODUry Camera and Sinchon's Snap Frame Photo sell them.",
+  "cam.framed": "Framed! Put it up at home with Decorate.",
+  "cam.frameUsed": "{m} of {n} in use",
+  "cam.frameIn": "it is in this one · tap to take it out",
+  "cam.frameSwap": "Every frame of this kind is in use. Which photo makes way?",
+  "cam.unframed": "Taken out of the frame. The frame is still yours.",
 };
