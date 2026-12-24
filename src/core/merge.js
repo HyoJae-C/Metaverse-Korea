@@ -34,6 +34,9 @@ export const FULL_PTS = 3000; // points for full pay (job_kinds.full_pts)
 export const FULL_MS = 1500; // over the line this long: the crate is full
 
 const G = 26, DAMP = 0.992, REST = 0.18, STEP = 1 / 120;
+// The pushed round (st.push): a flat table seen from its near end. A thing is
+// slid in from y = its radius towards the far wall (y = BOX_H) and friction stops it.
+export const PUSH_SPEED = 19, PUSH_FRICTION = 1.7;
 
 // Which kinds drop at a stage: three at first, one more every two stages, at most five.
 export const dropKinds = (stage = 1) => (stage >= 5 ? 4 : 3);
@@ -41,8 +44,8 @@ export const dropKinds = (stage = 1) => (stage >= 5 ? 4 : 3);
 export const lineY = (stage = 1) => LINE_Y + 0.14 * (Math.min(10, Math.max(1, stage)) - 1);
 export const nextDrop = (rand = Math.random, stage = 1) => Math.floor(rand() * dropKinds(stage));
 
-export function newRound(rand = Math.random, stage = 1) {
-  return { stage, items: [], seq: 0, pts: 0, moves: 0, merges: 0, crates: 1, over: 0, hand: nextDrop(rand, stage), next: nextDrop(rand, stage), t: 0, events: [] };
+export function newRound(rand = Math.random, stage = 1, push = false) {
+  return { stage, push, items: [], seq: 0, pts: 0, moves: 0, merges: 0, crates: 1, over: 0, hand: nextDrop(rand, stage), next: nextDrop(rand, stage), t: 0, events: [] };
 }
 
 // Where the hand may hold a thing of this kind.
@@ -52,7 +55,7 @@ export const clampX = (x, kind) => Math.max(GOODS[kind].r, Math.min(BOX_W - GOOD
 export function drop(st, x, rand = Math.random) {
   if (st.t < (st.wait || 0)) return null;
   const kind = st.hand;
-  const it = { id: ++st.seq, kind, x: clampX(x, kind), y: GOODS[kind].r * 0.6, vx: 0, vy: 0, born: st.t };
+  const it = { id: ++st.seq, kind, x: clampX(x, kind), y: GOODS[kind].r * (st.push ? 1 : 0.6), vx: 0, vy: st.push ? PUSH_SPEED : 0, born: st.t };
   st.items.push(it);
   st.moves++;
   st.hand = st.next;
@@ -63,8 +66,8 @@ export function drop(st, x, rand = Math.random) {
 function physics(st, dt) {
   const items = st.items;
   for (const a of items) {
-    a.vy += G * dt;
-    a.vx *= DAMP; a.vy *= DAMP;
+    if (st.push) { const k = Math.exp(-PUSH_FRICTION * dt); a.vx *= k; a.vy *= k; }
+    else { a.vy += G * dt; a.vx *= DAMP; a.vy *= DAMP; }
     a.x += a.vx * dt; a.y += a.vy * dt;
   }
   const merged = [];
@@ -73,6 +76,7 @@ function physics(st, dt) {
       const a = items[i], ra = GOODS[a.kind].r;
       if (a.x < ra) { a.x = ra; a.vx = Math.abs(a.vx) * REST; }
       if (a.x > BOX_W - ra) { a.x = BOX_W - ra; a.vx = -Math.abs(a.vx) * REST; }
+      if (st.push && a.y < ra) { a.y = ra; a.vy = Math.abs(a.vy) * REST; }
       if (a.y > BOX_H - ra) { a.y = BOX_H - ra; a.vy = -Math.abs(a.vy) * REST; a.vx *= 0.9; }
       for (let j = i + 1; j < items.length; j++) {
         const b = items[j], rb = GOODS[b.kind].r;

@@ -12,7 +12,7 @@ import './merge.css';
 
 // Each kind's colour: strong ones (Yozi 2026-12-24: "이런 게임은 채도가 강해야
 // 재밌다"), small to big.
-const COLORS = ['#ff3d6e', '#ff8a1f', '#ffd21f', '#3ddc4e', '#19c8ff', '#4c6bff', '#b04cff', '#ff4cc8'];
+export const COLORS = ['#ff3d6e', '#ff8a1f', '#ffd21f', '#3ddc4e', '#19c8ff', '#4c6bff', '#b04cff', '#ff4cc8'];
 // What the manager says after a big merge (said in Korean).
 const PRAISE = [
   { ko: '좋아요!', key: 'match3.good', kind: 4 },
@@ -38,7 +38,7 @@ export class MergeRound {
   get moves() { return this.st?.moves || 0; }
 
   start() {
-    this.st = newRound(this.rand, this.stage);
+    this.st = newRound(this.rand, this.stage, this.push);
     this.shownPts = 0; this.over = false; this.holdUntil = 0; this.handX = BOX_W / 2; this.fx = [];
     this.endAt = performance.now() + this.sec * 1000;
 
@@ -61,7 +61,7 @@ export class MergeRound {
     this.toastEl = el('div', 'm3-toast');
     this.boxEl.append(this.cv, this.toastEl);
 
-    const at = (e) => { const r = this.cv.getBoundingClientRect(); return ((e.clientX - r.left) / r.width) * BOX_W; };
+    const at = (e) => this._at(e);
     this.cv.addEventListener('pointerdown', (e) => { e.preventDefault(); this.cv.setPointerCapture?.(e.pointerId); this.aiming = true; this.handX = at(e); });
     this.cv.addEventListener('pointermove', (e) => { if (this.aiming || e.pointerType === 'mouse') this.handX = at(e); });
     this.cv.addEventListener('pointerup', (e) => { if (!this.aiming) return; this.aiming = false; this.handX = at(e); this._drop(); });
@@ -89,6 +89,9 @@ export class MergeRound {
     };
     this.raf = requestAnimationFrame(loop);
   }
+
+  // Where over the crate a touch points, in the crate's units.
+  _at(e) { const r = this.cv.getBoundingClientRect(); return ((e.clientX - r.left) / r.width) * BOX_W; }
 
   _uncover() {
     this.host?.classList.remove('m3-full', 'mg-screen');
