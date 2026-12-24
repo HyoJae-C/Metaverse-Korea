@@ -217,8 +217,13 @@ export const IGLOO_STORE = {
 };
 
 const STYLE = `
-.arc-panel.map { width: min(94vw, 620px); }
-.arc-map { display: block; margin: 0 auto; max-width: 100%; max-height: 68vh; border-radius: 12px; border: 3px solid #12304f; }
+.arc-panel.map { width: min(96vw, 900px); max-height: 94vh; padding: 14px; }
+.arc-map { display: block; margin: 0 auto; max-width: 100%; max-height: calc(94vh - 80px); border-radius: 12px; border: 3px solid #12304f; }
+.arc-map-list { display: grid; align-content: start; grid-template-columns: 1fr 1fr; gap: 5px; margin-top: 8px; }
+@media (max-height: 559px) and (orientation: landscape) { .arc-map-wrap { display: flex; gap: 10px; align-items: flex-start; } .arc-map-wrap .arc-map { max-width: 56%; margin: 0; } .arc-map-list { flex: 1; margin: 0; max-height: calc(94vh - 80px); overflow-y: auto; } }
+.arc-map-list button { display: flex; align-items: center; gap: 7px; min-height: 34px; padding: 3px 8px; border: 2px solid #c3d3ea; border-radius: 10px; background: #fff; color: #12304f; font: inherit; font-size: 13px; font-weight: 800; text-align: left; cursor: pointer; }
+.arc-map-list button.on { border-color: #c8102e; background: #ffecee; }
+.arc-map-list b { flex: 0 0 22px; height: 22px; border-radius: 50%; background: #c8102e; color: #fff; font-size: 12px; line-height: 22px; text-align: center; }
 .arc-return { position: fixed; inset: 0; z-index: 4000; display: grid; place-items: center; background: linear-gradient(#0d1a3c, #5d82b8); color: #fff; font-size: 20px; font-weight: 900; transition: opacity .6s; }
 .arc-return.off { opacity: 0; }
 .arc-fly { position: fixed; inset: 0; z-index: 4000; cursor: pointer; background: #0a1330; }
