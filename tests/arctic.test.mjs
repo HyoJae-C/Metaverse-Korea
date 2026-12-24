@@ -170,3 +170,18 @@ test('Fly to Finland on the big screens: Gangnam, Hongdae, Itaewon, Seongsu, unt
   assert.equal(ads.length, 4);
   for (const s of ads) if (s.until) assert.equal(Date.parse(s.until), ARCTIC_END);
 });
+
+test("Seongsu Square's screen shows only the flight to Finland, then its own slides again", async () => {
+  const { finlandAds, AD_TEXT } = await import('../src/game/arctic-ads.js');
+  const said = [], g = new Proxy({ canvas: { width: 1024, height: 512 }, measureText: () => ({ width: 10 }), createLinearGradient: () => ({ addColorStop() {} }), fillText: (s) => said.push(s) }, { get: (o, k) => o[k] ?? (() => {}), set: () => true });
+  globalThis.Image ??= class {};
+  const own = [{ title: 'a' }, { title: 'b' }]; let board = { slides: own, i: 1, t: 3, strip: 92 };
+  finlandAds([], board, { lang: () => 'ko' });
+  assert.ok(board.slides.length === 1 && board.i === 0, 'nothing else on it');
+  board.slides[0].anim(g, 1); board.slides[0].anim(g, 7);
+  for (const k of ['route', 'way']) for (const part of AD_TEXT[k].ko.split('*').filter(Boolean)) assert.ok(said.some((s) => s.includes(part)), part);
+  assert.ok(said.some((s) => s.includes('150,000')) && board.slides.length === 1);
+  finlandAds([], board = { slides: own, i: 1, t: 3, strip: 92 }, { lang: () => 'en', until: 0 });
+  board.slides[0].anim(g, 1);
+  assert.equal(board.slides, own);
+});
