@@ -18,4 +18,11 @@ export default {
   "match3.howWrap": "Cambia dos caras vecinas para alinear 3 o más iguales. Completa una lista de regalos para un extra. {s} segundos: más puntos, más paga (1,25× un turno en Seúl).",
   "match3.ho": "¡Jo, jo, jo!",
   "match3.merry": "¡Feliz Navidad!",
+  "match3.howStock": "Pon cada cosa en su estante: toca el estante. 5 en un estante lo llenan y dan un bono, y los estantes pueden cambiar de sitio. {s} segundos: más puntos, más paga.",
+  "match3.drink": "Bebidas",
+  "match3.meal": "Comidas",
+  "match3.snack": "Snacks",
+  "match3.goods": "Uso diario",
+  "match3.shelfFull": "¡Estante lleno! +100",
+  "match3.good": "¡Bien!",
 };

@@ -19,4 +19,11 @@ export default {
   "match3.howWrap": "Swap two faces side by side to line up 3 or more of a kind. Finish a gift list for a bonus. {s} seconds: the more points, the more pay (1.25× a Seoul shift).",
   "match3.ho": "Ho ho ho!",
   "match3.merry": "Merry Christmas!",
+  "match3.howStock": "Put each thing on the shelf it belongs to: tap the shelf. 5 on a shelf fill it for a bonus, and shelves may change places. {s} seconds: the more points, the more pay.",
+  "match3.drink": "Drinks",
+  "match3.meal": "Meals",
+  "match3.snack": "Snacks",
+  "match3.goods": "Daily goods",
+  "match3.shelfFull": "Shelf full! +100",
+  "match3.good": "Good!",
 };

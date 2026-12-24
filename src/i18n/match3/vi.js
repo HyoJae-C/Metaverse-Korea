@@ -18,4 +18,11 @@ export default {
   "match3.howWrap": "Đổi chỗ hai khuôn mặt cạnh nhau để xếp 3 cái giống nhau trở lên thành hàng. Hoàn thành danh sách quà để nhận thưởng. {s} giây: càng nhiều điểm, lương càng cao (gấp 1,25 lần ở Seoul).",
   "match3.ho": "Hô hô hô!",
   "match3.merry": "Giáng sinh vui vẻ!",
+  "match3.howStock": "Đặt từng món lên đúng kệ: chạm vào kệ. Đủ 5 món là đầy kệ và được thưởng, các kệ có thể đổi chỗ. {s} giây: càng nhiều điểm, lương càng cao.",
+  "match3.drink": "Đồ uống",
+  "match3.meal": "Bữa ăn",
+  "match3.snack": "Đồ ăn vặt",
+  "match3.goods": "Đồ dùng",
+  "match3.shelfFull": "Đầy kệ! +100",
+  "match3.good": "Tốt lắm!",
 };

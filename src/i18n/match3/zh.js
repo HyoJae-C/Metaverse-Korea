@@ -18,4 +18,11 @@ export default {
   "match3.howWrap": "交换相邻的两张脸，让3个以上相同的连成一排。完成礼物清单有奖励！{s}秒内，分数越高工资越多（首尔的1.25倍）。",
   "match3.ho": "吼吼吼！",
   "match3.merry": "圣诞快乐！",
+  "match3.howStock": "把箱子里的商品放到对应的货架：点击货架。放满5个有奖励，货架有时会换位置。{s}秒内，分数越高工资越多。",
+  "match3.drink": "饮料",
+  "match3.meal": "餐食",
+  "match3.snack": "零食",
+  "match3.goods": "日用品",
+  "match3.shelfFull": "货架摆满！+100",
+  "match3.good": "真不错！",
 };

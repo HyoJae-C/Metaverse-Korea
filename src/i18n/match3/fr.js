@@ -18,4 +18,11 @@ export default {
   "match3.howWrap": "Échange deux visages voisins pour en aligner 3 identiques ou plus. Termine une liste de cadeaux pour un bonus. {s} secondes : plus de points, plus de paie (1,25× un service à Séoul).",
   "match3.ho": "Ho ho ho !",
   "match3.merry": "Joyeux Noël !",
+  "match3.howStock": "Range chaque article sur le bon rayon : touche le rayon. 5 articles le remplissent pour un bonus, et les rayons peuvent changer de place. {s} secondes : plus de points, plus de paie.",
+  "match3.drink": "Boissons",
+  "match3.meal": "Repas",
+  "match3.snack": "Snacks",
+  "match3.goods": "Quotidien",
+  "match3.shelfFull": "Rayon plein ! +100",
+  "match3.good": "Bien !",
 };

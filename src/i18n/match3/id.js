@@ -18,4 +18,11 @@ export default {
   "match3.howWrap": "Tukar dua wajah bersebelahan agar 3 atau lebih yang sama berjajar. Selesaikan daftar hadiah untuk bonus. {s} detik: makin banyak poin, makin besar upah (1,25× kerja di Seoul).",
   "match3.ho": "Ho ho ho!",
   "match3.merry": "Selamat Natal!",
+  "match3.howStock": "Taruh tiap barang di rak yang tepat: ketuk raknya. 5 barang memenuhi rak dan memberi bonus, dan rak bisa bertukar tempat. {s} detik: makin banyak poin, makin besar upah.",
+  "match3.drink": "Minuman",
+  "match3.meal": "Makanan",
+  "match3.snack": "Camilan",
+  "match3.goods": "Kebutuhan harian",
+  "match3.shelfFull": "Rak penuh! +100",
+  "match3.good": "Bagus!",
 };

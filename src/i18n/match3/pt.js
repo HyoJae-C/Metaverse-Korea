@@ -18,4 +18,11 @@ export default {
   "match3.howWrap": "Troque dois rostos vizinhos para alinhar 3 ou mais iguais. Complete uma lista de presentes para ganhar bônus. {s} segundos: mais pontos, mais pagamento (1,25× um turno em Seul).",
   "match3.ho": "Ho ho ho!",
   "match3.merry": "Feliz Natal!",
+  "match3.howStock": "Coloca cada coisa na prateleira certa: toca na prateleira. 5 enchem a prateleira e dão bónus, e as prateleiras podem trocar de lugar. {s} segundos: mais pontos, mais pagamento.",
+  "match3.drink": "Bebidas",
+  "match3.meal": "Refeições",
+  "match3.snack": "Snacks",
+  "match3.goods": "Uso diário",
+  "match3.shelfFull": "Prateleira cheia! +100",
+  "match3.good": "Boa!",
 };
