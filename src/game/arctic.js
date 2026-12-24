@@ -1,5 +1,5 @@
 // The Rovaniemi special (Yozi 2026-12-23; first a made-up North Pole, then
-// Santa Claus Village in Rovaniemi, Finland), until 31 December.
+// Santa Claus Village in Rovaniemi, Finland), until 31 December, 20:00 KST.
 // The rules and the book are core/arctic.js; the rooms core/arctic-site.js.
 //   Gimpo Airport, MODU AIR's desk: buy a round-trip ticket (₩150,000),
 //     get the boarding pass (a real-looking one: showPass), walk to gate N1
@@ -56,7 +56,7 @@ export const ARCTIC_TEXT = {
   flyOut: N('MODU AIR MA 1225 · to Rovaniemi, Finland', '모두에어 MA 1225 · 핀란드 로바니에미행', 'MODU AIR MA 1225・フィンランド・ロヴァニエミ行き', 'MODU AIR MA 1225・飞往芬兰罗瓦涅米'),
   flyBack: N('MODU AIR MA 1226 · back to Gimpo', '모두에어 MA 1226 · 김포행', 'MODU AIR MA 1226・金浦行き', 'MODU AIR MA 1226・飞回金浦'),
   skip: N('Tap to skip', '눌러서 넘기기', 'タップでスキップ', '点击跳过'),
-  welcome: N('❄️ Welcome to Santa Claus Village, Rovaniemi, Finland! Race a husky sled in the east, sit in the sauna and jump into the ice hole in the west, fish, and visit Santa\'s house. Look up when the northern lights are called! Open until 31 December.', '❄️ 핀란드 로바니에미 산타 마을에 온 걸 환영해요! 동쪽에선 허스키 썰매 경주, 서쪽에선 사우나에서 데우고 얼음 구멍에 풍덩! 얼음낚시도 하고 산타의 집에도 가 보세요. 오로라가 온다고 하면 하늘을 봐요! 12월 31일까지 열려요.', '❄️ フィンランド・ロヴァニエミのサンタクロース村へようこそ！東はハスキーぞりレース、西はサウナで温まって氷の穴へドボン！氷上釣りやサンタの家も。オーロラの知らせが来たら空を見て！12月31日まで。', '❄️ 欢迎来到芬兰罗瓦涅米圣诞老人村！东边有哈士奇雪橇比赛，西边可以蒸桑拿再跳进冰洞！还能冰钓、去圣诞老人的家看看。听到极光来了就抬头看天！开放到12月31日。'),
+  welcome: N('❄️ Welcome to Santa Claus Village, Rovaniemi, Finland! Race a husky sled in the east, sit in the sauna and jump into the ice hole in the west, fish, and visit Santa\'s house. Look up when the northern lights are called! Open until 31 December, 20:00 Korea time.', '❄️ 핀란드 로바니에미 산타 마을에 온 걸 환영해요! 동쪽에선 허스키 썰매 경주, 서쪽에선 사우나에서 데우고 얼음 구멍에 풍덩! 얼음낚시도 하고 산타의 집에도 가 보세요. 오로라가 온다고 하면 하늘을 봐요! 12월 31일 저녁 8시(한국 시간)까지 열려요.', '❄️ フィンランド・ロヴァニエミのサンタクロース村へようこそ！東はハスキーぞりレース、西はサウナで温まって氷の穴へドボン！氷上釣りやサンタの家も。オーロラの知らせが来たら空を見て！12月31日20時（韓国時間）まで。', '❄️ 欢迎来到芬兰罗瓦涅米圣诞老人村！东边有哈士奇雪橇比赛，西边可以蒸桑拿再跳进冰洞！还能冰钓、去圣诞老人的家看看。听到极光来了就抬头看天！开放到12月31日20:00（韩国时间）。'),
   finStamp: N('Get your Finnish stamp', '핀란드 입국 도장 받기', 'フィンランドの入国スタンプをもらう', '盖芬兰入境章'),
   finFirst: N('🛂 First, passport control: the elf at the desk stamps you into Finland.', '🛂 먼저 입국심사! 데스크의 엘프에게 도장을 받으면 문이 열려요.', '🛂 まずは入国審査！カウンターのエルフにスタンプをもらうとゲートが開きます。', '🛂 先办入境！找柜台的精灵盖章，门就会打开。'),
   finCheck: N('Passport control', '입국심사 받기', '入国審査を受ける', '接受入境审查'),
@@ -1169,6 +1169,8 @@ export function createArctic(game) {
       if (!S.flying && !game.seated && up < 0.7 && !S.backAsked) { S.backAsked = true; leave(); return; }
       const indoors = P.inside(p); P.setInside(indoors);
       P.roof.visible = !indoors || camera.position.y < P.height - 0.35;
+      // Closing time: told once, with the flight home (it still leaves), when nothing else is going on.
+      if (!S.endSaid && !arcticOpen() && !S.flying && !S.finDue && !S.panel && !game.seated && !ice.open && !husky.racing && !bath.wet && !elk.held()) { S.endSaid = true; toast(L(ARCTIC_TEXT.closed), 8000); askBack(); }
       tickNeighbours(S.npcs || [], dt, p, (n) => game.placeLabels(n, camera, w, h));
       // The campfire: it crackles as you come near; sit down and rest under the aurora.
       const F = room.arctic.fire, df = Math.hypot(p.x - F.x, p.z - F.z);

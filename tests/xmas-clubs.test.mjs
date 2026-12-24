@@ -39,3 +39,15 @@ test('the LED wall draws with and without music', () => {
   const g = new Proxy({}, { get: (o, k) => (k in o ? o[k] : () => {}), set: (o, k, v) => { o[k] = v; return true; } });
   for (const store of all) for (const e of [0, 1]) ledPicture(themeOf(store).led)(g, 3, e, e);
 });
+
+test('the clubs and Finland end together, 31 December 20:00 in Korea', async () => {
+  const { clubXmas } = await import('../src/core/club-season.js');
+  const { arcticOpen, ARCTIC_UNTIL, ARCTIC_END } = await import('../src/core/arctic.js');
+  const { XMAS_END } = await import('../src/game/gimpo-forecourt.js');
+  const end = Date.parse('2026-12-31T20:00:00+09:00');
+  for (const e of [ARCTIC_END, Date.parse(ARCTIC_UNTIL), XMAS_END]) assert.equal(e, end);
+  for (const open of [clubXmas, arcticOpen]) { assert.ok(open(end - 1)); assert.ok(!open(end)); }
+  assert.ok(!clubXmas(Date.parse('2026-12-07T12:00:00+09:00')));
+  const desk = (Array.isArray(clubs) ? clubs : clubs.stores).find((s) => s.id === 'modu-air-north');
+  assert.equal(Date.parse(desk.until), end);
+});

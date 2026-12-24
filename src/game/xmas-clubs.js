@@ -182,8 +182,9 @@ export function ledPicture([sky, snow, leaf]) {
 
 const FLAKES = 220;
 
-/** Dress a club (once a room); show(false) gives it its own look back. */
-export function dressClub(built, store) {
+/** Dress a club (once a room); show(false) gives it its own look back, by
+ * itself when inSeason() ends while you dance. */
+export function dressClub(built, store, inSeason = () => true) {
   const T = themeOf(store), room = built.room, group = new THREE.Group();
   const merged = (list) => { const g = mergeGeometries(list); list.forEach((x) => x.dispose()); return g; };
   const { list, blocks } = clubParts(T, room);
@@ -214,7 +215,9 @@ export function dressClub(built, store) {
   for (const [npc, hat] of hats) npc?.ch.addProp('head', hat);
 
   const led = ledPicture(T.led);
+  let look = 0;
   const frame = (dt, t, beat, kick) => {
+    if ((look += dt) > 5) { look = 0; if (!inSeason()) { show(false); return; } }
     lit.forEach((m, i) => m.color.setScalar(beat % 2 === i ? 1 : 0.35));
     big.rotation.y = t * 0.6;
     big.scale.setScalar(1 + 0.08 * kick);

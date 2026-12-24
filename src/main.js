@@ -3276,7 +3276,12 @@ function enterStore(item, walkIn = null) {
   // notice that your home is now at Modumodu Foret.
   if (item.store.movedTo) { shop.toast(t('home.moved'), 7000); return; }
   // A place closed for now (game/live-stage.js LIVE_CAFE_CLOSED): a note at the door.
-  if (placeClosed(item.store)) { shop.toast('🔒 ' + t(item.store.until ? 'xmas.over' : 'live.closed'), 6000); return; }
+  // (Not on the way back out of a room behind it: off the plane from Finland.)
+  if (placeClosed(item.store) && (!item.store.until || interior?.front?.parkFront !== item)) {
+    if (item.store.workshop === 'moduair') import('./game/arctic.js').then((m) => shop.toast('🔒 ' + L(m.ARCTIC_TEXT.closed), 6000)).catch(() => {});
+    else shop.toast('🔒 ' + t(item.store.until ? 'xmas.over' : 'live.closed'), 6000);
+    return;
+  }
   // A home is the size of its level (core/home-stages.js): mine, or the
   // host's when visiting. A room built at another size is built again.
   if (item.store.category === 'home' && !item.homeSized) return decorGame.sizeHome(item).then((it) => {
@@ -8788,6 +8793,7 @@ if (new URLSearchParams(location.search).has('debug')) {
     onlineAll: () => onlineAll, // the server's count of everyone on the map (0: none yet)
     onlineToday: () => onlineToday, // accounts seen since midnight KST (0: unknown)
     enter: (id) => enterStore(storefronts.get(id)),
+    clubXmas: () => !!interiorCache.get(interior?.store?.id)?.xmas?.group.visible, // (for tests)
     dance: danceAcademy, // Modu Dance Academy (game/dance-academy.js), for tests
     netRoomName: () => lastJoin?.[0] ?? null,
     escape: escapeRoom, escapeBook, // the escape room (game/escape-room.js) and its notebook page, for tests

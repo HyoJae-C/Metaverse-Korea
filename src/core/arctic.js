@@ -4,7 +4,7 @@
 // ticket, walk through the gate and fly to Santa Claus Village in
 // Rovaniemi, Finland: ice fishing, a campfire, the Igloo Café (elves serve
 // coffee and hot food), the elves' gift-wrapping job and Santa's house.
-// Until the end of 31 December (KST).
+// Until 20:00 on 31 December (KST).
 //
 // Ice fishing: five Finnish fish, one of each rarity (core/lapland-fish.js).
 // Each catch fills in the Lapland book and goes in the Lapland bucket: sold
@@ -17,9 +17,10 @@ import { LAPLAND_FISH, laplandFish, LaplandBucket, BUCKET_MAX } from './lapland-
 import { TIER_SHARE } from './fishing.js';
 
 const KST = 9 * 3600e3;
-// The last moment: 31 December 2026, 24:00 KST.
-export const ARCTIC_END = Date.UTC(2026, 11, 31, 24) - KST;
-export const ARCTIC_UNTIL = '2027-01-01T00:00:00+09:00'; // (stores.json "until", the same moment)
+// The last moment: 31 December 2026, 20:00 KST (Yozi 12-25), together with the
+// clubs' Christmas (game/room-kit.js).
+export const ARCTIC_END = Date.UTC(2026, 11, 31, 20) - KST;
+export const ARCTIC_UNTIL = '2026-12-31T20:00:00+09:00'; // (stores.json "until", the same moment)
 export const arcticOpen = (now = Date.now()) => now < ARCTIC_END;
 // Round trip, paid once at the desk; the flight back is in it. Yozi 12-23:
 // ₩150,000 (first the subway fare twice; then "더 올려도 될 것 같은데 15만원").
