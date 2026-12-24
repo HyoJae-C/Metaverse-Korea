@@ -14,7 +14,7 @@ import * as THREE from 'three';
 const KEY = 'mk.firstPerson2'; // (new key: drops the 'on' that zooming in saved by accident)
 const EYE = 1.35, EYE_SEATED = 0.95; // above the chibi head (1.2 m), so the world isn't seen from the knees
 const SELFIE_SIDE = 0.32, SELFIE_UP = 0.26; // a selfie's camera: this far round to my right (rad) and above my face (m)
-const SELFIE_POSE = { armR: [-1.35, 0.35, 0], foreR: [-0.15, 0, 0], head: [-0.08, 0, 0] }; // the right arm out to it (bone offsets, core/model-pack.js)
+const SELFIE_POSE = { armR: [-1.15, 0.5, 0], foreR: [-0.1, 0, 0], head: [-0.08, 0, 0] }; // the right arm out to it (bone offsets, core/model-pack.js)
 const FACE = 0.45; // the middle of the face is this far below that eye height
 const PITCH = 1.35; // up and down as far as this (radians)
 const SENS = 0.0028; // per pixel of mouse or finger

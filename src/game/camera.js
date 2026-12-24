@@ -91,7 +91,7 @@ html.cam-lift #hud .joystick:not(.float, .custom) { bottom: var(--cam-lift) !imp
 `;
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const COOL_MS = 1200; // between two shots
-const SELFIE_HALF = 0.42; // a selfie shows this far above and below the middle of the face (m): the head and shoulders, not the hands (Yozi 2026-12-24)
+const SELFIE_HALF = 0.5; // a selfie shows this far above and below the middle of the face (m): the head and shoulders, not the hands (Yozi 2026-12-24)
 export const FLASH_MSG = 'camflash', FLASH_MS = 340;
 const when = (ms) => new Date(ms).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 
@@ -228,7 +228,7 @@ export function createCamera(game, kit) {
     root.append(frame, bar);
     game.hud.append(root);
     document.documentElement.classList.add('cam-on'); // (only the view and the camera's buttons)
-    firstPerson.hold({ scale: () => 1 / vf.zoom, zoom: (dz) => { if (!vf.selfie) setZoom(vf.zoom * (dz > 0 ? 0.9 : 1.1)); }, selfie: () => vf.selfie, offset: () => 0.5 - vf.mid / innerHeight, reach: () => Math.max(0.7, Math.min(1.6, SELFIE_HALF / Math.tan((frameFov(camera.fov, vf.h / innerHeight) * Math.PI) / 360))) }); // (offset: how far above the screen's middle the frame's is)
+    firstPerson.hold({ scale: () => 1 / vf.zoom, zoom: (dz) => { if (!vf.selfie) setZoom(vf.zoom * (dz > 0 ? 0.9 : 1.1)); }, selfie: () => vf.selfie, offset: () => 0.5 - vf.mid / innerHeight, reach: () => Math.max(0.7, Math.min(2.4, SELFIE_HALF / Math.tan((frameFov(camera.fov, vf.h / innerHeight) * Math.PI) / 360))) }); // (offset: how far above the screen's middle the frame's is)
     addEventListener('resize', layout);
     addEventListener('keydown', onKey);
     layout();
