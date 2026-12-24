@@ -31,6 +31,7 @@ import { createBath, BATH_TEXT, MASTER_LINES, GUARD_LINES } from './arctic-bath.
 import { santaAt, santaSpot, HO, FLIGHT } from '../core/arctic-santa.js';
 import { auroraAt, CALL } from '../core/aurora.js';
 import { createElk, ELK_TEXT, NURSE_LINES, DOCTOR_LINES } from './arctic-elk.js';
+import { entryTalk } from './arctic-entry.js';
 import { villageMap, MAP_TITLE } from './arctic-map.js';
 import {
   TICKET, ARCTIC_KINDS, LAPLAND_FISH, ArcticBook, ArcticBucket, sellPrice, ARCTIC_BAIT, SANTA_END, arcticOpen,
@@ -961,6 +962,11 @@ export function createArctic(game) {
 
   // The Finnish entry stamp, by the elf at the airport's border desk.
   function finStamp() {
+    // A few words with the elf first (game/arctic-entry.js), then the stamp.
+    entryTalk({ el, panel, btn, row, name: game.myName?.() || '', sfx: game.sfx }, finDone);
+  }
+  function finDone() {
+    closePanel();
     S.finDue = false;
     const fresh = !border.stamped('fin');
     border.stamp('fin');
@@ -1139,7 +1145,8 @@ export function createArctic(game) {
       const up = Math.hypot(p.x - P.stairs.x, p.z - P.stairs.z);
       if (up > 1.6) S.backAsked = false;
       if (!S.flying && !game.seated && up < 0.7 && !S.backAsked) { S.backAsked = true; leave(); return; }
-      P.roof.visible = !(p.x > P.x0 && p.x < P.x1 && p.z > P.z0 && p.z < P.z1);
+      const indoors = P.inside(p); P.setInside(indoors);
+      P.roof.visible = !indoors || camera.position.y < P.height - 0.35;
       for (const o of S.npcs || []) { o.n.ch.animate(dt, 0); game.placeLabels(o.n, camera, w, h); }
       // The campfire: it crackles as you come near; sit down and rest under the aurora.
       const F = room.arctic.fire, df = Math.hypot(p.x - F.x, p.z - F.z);

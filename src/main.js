@@ -276,7 +276,7 @@ import { createRecipeBook } from './game/recipe-book.js';
 import { createEmoteWheel } from './ui/emote-wheel.js';
 import { createDaily } from './game/daily.js';
 import { parseSkyMsg } from './game/sky-codes.js';
-import { parseHeliMsg } from './core/helicopter.js';
+import { parseHeliMsg } from './core/heli-msg.js';
 import { parseTunnelMsg } from './core/tunnel.js';
 import { createLedger } from './ui/ledger-ui.js';
 import { hillGround } from './core/hill-ground.js';
@@ -5725,7 +5725,8 @@ function currentActivity() {
   if (prayer.pose) return prayer.pose; // praying at an altar (game/prayer.js)
   if (holyWater.pose) return holyWater.pose; // the sign of the cross at the cathedral's font (game/holy-water.js)
   if (mode === 'street' && snowman.pose) return snowman.pose; // gathering snow, rolling a snowball
-  if (mode === 'street' ? bukhan.fallen : arctic.pose) return mode === 'street' ? 'trip' : arctic.pose; // (or driving huskies in Rovaniemi) tripped running on Bukhansan: a tumble, then sat on the ground a moment (core/model-pack.js)
+  const own = mode === 'street' ? bukhan.fallen && 'trip' : arctic.pose;
+  if (own) return own; // (or driving huskies in Rovaniemi) tripped running on Bukhansan: a tumble, then sat on the ground a moment (core/model-pack.js)
   if (poolGame.pool.act) return poolGame.pool.act; // in the pool: swimming, a tube, arms up for a dive
   if (listenBar.listening) return 'listen'; // headphones on at the record café
   if (seated && !seated.lie && held?.kind === 'book' && bookUi.open) return 'read'; // reading on any seat (a bench, a picnic mat, a café chair)

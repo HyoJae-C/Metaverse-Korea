@@ -86,7 +86,16 @@ await page.evaluate(() => { const d = __mk.arctic._test.layout().airport.desk; _
 await wait(600);
 assert(/Finnish stamp/i.test(await label() || ''), `at the border desk: ${await label()}`);
 await page.evaluate(() => __mk.act());
+// The elf asks for the passport and two things; the doors stay shut until the stamp.
+const answer = async (i = 0) => { await page.locator('.arc-panel.entry .row button').nth(i).click(); await wait(200); };
+await answer();
+assert(await page.locator('.arc-panel.entry .row button').count() === 3, 'the border elf asks why you came');
+await shot('4-entry');
+await answer(1); await answer(2);
+assert(await shut(), 'still shut before the stamp');
+await answer();
 await wait(1500);
+assert(await page.locator('.arc-panel.entry').count() === 0, 'the talk is over');
 assert(await page.locator('.arb-stamp.fin').count() === 1 && !(await shut()), 'the Finnish stamp is in the passport, the doors open');
 await page.evaluate(() => { document.querySelector('.arb-pass h3 button').click(); document.getElementById('passport-btn').click(); });
 await wait(300);

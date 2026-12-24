@@ -24,7 +24,11 @@ async function village() {
   await page.evaluate(() => { __mk.arctic._test.elk.now = () => 0; __mk.arctic._test.game.enterInner(__mk.arctic.ARCTIC_STORE); });
   await page.waitForFunction(() => __mk.room()?.id === 'arctic-north-pole' && __mk.arctic._test.layout(), null, { timeout: 60000 });
   await page.waitForTimeout(500);
-  // The free floor, half a metre a step, by the game's own walls and room edge.
+  await flood(page);
+  return page;
+}
+// The free floor from where you stand, half a metre a step, by the game's own walls and room edge.
+async function flood(page) {
   await page.evaluate(() => {
     const game = __mk.arctic._test.game, C = game.interior.collision, R = game.interior.room, E = game.interior.exit, x1 = R.x1 ?? R.w / 2, G = 0.5;
     const from = game.me.root.position, seen = new Map(), key = (i, j) => i + ',' + j, q = [[Math.round(from.x / G), Math.round(from.z / G)]];
@@ -44,22 +48,22 @@ async function village() {
       return best && out;
     };
   });
-  return page;
 }
 const labels = (page) => page.evaluate(() => { const p = __mk.arctic._test.game.me.root.position; return [...__mk.arctic.acts(p), __mk.arctic.action(p)].flat().filter(Boolean).map((a) => a.key); });
 // Looks north and holds W, A, S and D along the way.
 async function walk(page, x, z, r) {
+  await flood(page);
   if (!await page.evaluate(([x, z, r]) => { window.__path = window.__way(x, z, r); return window.__path?.length; }, [x, z, r])) return 'no way there';
   await page.evaluate(() => {
     const down = new Set();
-    const hold = (code, on) => { if (on === down.has(code)) return; if (on) down.add(code); else down.delete(code); window.dispatchEvent(new KeyboardEvent(on ? 'keydown' : 'keyup', { code, key: code[3].toLowerCase(), bubbles: true })); };
-    let i = 0, last = null;
+    const hold = (code, on) => { if (on === down.has(code)) return; if (on) down.add(code); else down.delete(code); document.body.dispatchEvent(new KeyboardEvent(on ? 'keydown' : 'keyup', { code, key: code[3].toLowerCase(), bubbles: true })); };
+    let i = 0, last = null, near = 0.4;
     window.__there = false; __mk.cam({ yaw: 0 });
     const step = () => {
       const p = __mk.arctic._test.game.me.root.position, P = window.__path;
-      while (i < P.length - 1 && Math.hypot(P[i][0] - p.x, P[i][1] - p.z) < 0.4) i++;
+      while (i < P.length - 1 && Math.hypot(P[i][0] - p.x, P[i][1] - p.z) < near) i++;
       if (!last || Math.hypot(last.x - p.x, last.z - p.z) > 0.3) last = { x: p.x, z: p.z, t: performance.now() };
-      else if (performance.now() - last.t > 1200) { last = null; i = P.reduce((b, q, k) => (Math.hypot(q[0] - p.x, q[1] - p.z) < Math.hypot(P[b][0] - p.x, P[b][1] - p.z) ? k : b), 0); } // (past a point on a slow machine and up against a tree: back to the way)
+      else if (performance.now() - last.t > 1200) { last = null; near = 0.22; i = P.reduce((b, q, k) => (Math.hypot(q[0] - p.x, q[1] - p.z) < Math.hypot(P[b][0] - p.x, P[b][1] - p.z) ? k : b), 0); } // (past a point on a slow machine and up against a tree: back to the way)
       const dx = P[i][0] - p.x, dz = P[i][1] - p.z, end = i === P.length - 1 && Math.hypot(dx, dz) < 0.6;
       hold('KeyD', !end && dx > 0.12); hold('KeyA', !end && dx < -0.12); hold('KeyS', !end && dz > 0.12); hold('KeyW', !end && dz < -0.12);
       if (end) window.__there = true; else requestAnimationFrame(step);

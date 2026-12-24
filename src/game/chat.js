@@ -24,7 +24,7 @@ import { saveLook } from '../core/look-editor.js';
 import { showBubble } from '../core/players.js';
 import { opIdFor } from '../core/wallet.js';
 import { skyCode } from './sky-codes.js';
-import { heliCode } from '../core/helicopter.js';
+import { heliCode } from '../core/heli-msg.js';
 import { tunnelCode } from '../core/tunnel.js';
 import { SHOW_NOW, startShowNow } from '../core/show-now.js';
 import { nextShow, showNoticeText, nextSunset, sunsetNoticeText } from '../core/show-notice.js';
