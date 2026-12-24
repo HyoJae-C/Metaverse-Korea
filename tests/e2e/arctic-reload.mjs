@@ -26,7 +26,7 @@ await page.evaluate(() => { const d = __mk.arctic._test.layout().clinicDoor; __m
 await page.waitForTimeout(4000);
 const was = await here();
 // Two fish in the bucket.
-await page.evaluate(() => { __mk.arctic.bucket.add('perch'); __mk.arctic.bucket.add('pike'); });
+await page.evaluate(() => { __mk.arctic.bucket.add('fi-perch'); __mk.arctic.bucket.add('fi-pike'); });
 const had = await page.evaluate(() => __mk.arctic.bucket.items.join());
 await start(false);
 await page.waitForFunction(() => __mk.room()?.id === 'arctic-north-pole', null, { timeout: 60000 }).catch(() => {});
