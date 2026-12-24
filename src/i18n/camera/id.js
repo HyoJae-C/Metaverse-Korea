@@ -51,6 +51,7 @@ export default {
   "cam.ready": "✅ Siap diambil",
   "cam.readyAt": "⏳ Jadi {when}",
   "cam.pickup": "Ambil",
+  "cam.rush": "Cetak sekarang",
   "cam.handedIn": "Sudah diserahkan! Fotomu jadi {when}.",
   "cam.picked": "📬 {n} foto masuk ke albummu!",
   "cam.count": "{n} / {max} foto",

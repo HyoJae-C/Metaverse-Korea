@@ -51,6 +51,7 @@ export default {
   "cam.ready": "✅ Có thể lấy",
   "cam.readyAt": "⏳ Xong {when}",
   "cam.pickup": "Lấy ảnh",
+  "cam.rush": "Rửa ngay",
   "cam.handedIn": "Đã gửi! Ảnh sẽ xong {when}.",
   "cam.picked": "📬 {n} ảnh đã vào album!",
   "cam.count": "{n} / {max} ảnh",

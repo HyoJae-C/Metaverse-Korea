@@ -51,6 +51,7 @@ export default {
   "cam.ready": "✅ พร้อมรับแล้ว",
   "cam.readyAt": "⏳ เสร็จ {when}",
   "cam.pickup": "รับรูป",
+  "cam.rush": "ล้างทันที",
   "cam.handedIn": "ฝากแล้ว! รูปจะเสร็จ {when}",
   "cam.picked": "📬 รูป {n} รูปอยู่ในอัลบั้มแล้ว!",
   "cam.count": "{n} / {max} รูป",

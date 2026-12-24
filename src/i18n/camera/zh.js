@@ -51,6 +51,7 @@ export default {
   "cam.ready": "✅ 可以取了",
   "cam.readyAt": "⏳ {when}洗好",
   "cam.pickup": "取照片",
+  "cam.rush": "立即冲洗",
   "cam.handedIn": "已交给柜台！照片{when}洗好。",
   "cam.picked": "📬 {n}张照片已放进相册！",
   "cam.count": "照片 {n} / {max}张",
