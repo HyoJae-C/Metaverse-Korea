@@ -1,7 +1,7 @@
 // Part-time jobs (알바): some shops hire. A store opts in with "job" in its
 // stores.json entry:
 //   "job": "delivery"  ride orders to nearby shops (core/delivery.js)
-//   "job": "mart"      stock the convenience store's shelves (core/stock.js)
+//   "job": "mart"      pack the convenience store's crate (core/merge.js)
 //   "job": "serving"   a food match-3 round in the hall (core/match3.js)
 // Shifts are limited per day (all jobs together) so coins don't pile up too
 // fast. Empty billboards advertise the jobs ("알바급구!", core/hiring-ads.js).
@@ -81,5 +81,5 @@ export function hiringLines(job, lang, { shopNames, district, meters } = {}) {
 export const MIN_PAY = 5000; // won for showing up (the same as MAX_PAY: every shift pays alike)
 export const shiftPay = (ok, all) => (all ? MIN_PAY + Math.round(((MAX_PAY - MIN_PAY) * Math.max(0, Math.min(ok, all))) / all / 1000) * 1000 : 0);
 
-// The convenience store: a shelf-stocking round, core/stock.js.
+// The convenience store: a crate-packing round, core/merge.js.
 // Serving: a food match-3 round, core/match3.js.

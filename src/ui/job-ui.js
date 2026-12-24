@@ -1,14 +1,14 @@
 // Part-time job panel (rules in core/jobs.js): the convenience store (a
-// shelf-stocking round, ui/stock-ui.js) and the restaurant hall (a food
+// crate-packing round, ui/merge-ui.js) and the restaurant hall (a food
 // match-3 round, ui/match3-ui.js). Shifts have no daily limit; the server
 // times each one and pays by its points, more when it is your job
 // (game/career.js, core/career.js).
 import { JOB_TEXT } from '../core/jobs.js';
 import { SERVING_FOODS, scoreOf, FULL_PTS } from '../core/match3.js';
-import { scoreOf as stockScore, FULL_PTS as STOCK_FULL } from '../core/stock.js';
+import { scoreOf as stockScore, FULL_PTS as STOCK_FULL } from '../core/merge.js';
 import { DAY_MAX, passPts, stageBonus, stars } from '../core/career.js';
 import { Match3Round, loadMatch3Words } from './match3-ui.js';
-import { StockRound } from './stock-ui.js';
+import { Merge3dRound } from './merge3d-ui.js';
 import { L, fmt } from './pocha-ui.js';
 import { t } from '../core/i18n.js';
 import { bonusPct } from '../core/career.js';
@@ -67,7 +67,7 @@ export class JobUI {
     const actions = el('div', 'order-actions');
     actions.append(go);
     this.root.append(
-      el('p', 'order-hint', t(this.kind === 'mart' ? 'match3.howStock' : 'match3.how', { s: 60 })),
+      el('p', 'order-hint', t(this.kind === 'mart' ? 'match3.howMerge' : 'match3.how', { s: 60 })),
       ...(msg || this._status() ? [el('p', 'grill-best', msg || this._status())] : []),
       ...(this._best() ? [el('p', 'order-hint', '🏆 ' + t('match3.best', { n: this._best().toLocaleString('en-US') }))] : []),
       actions,
@@ -88,19 +88,19 @@ export class JobUI {
   }
 
   // One round, the points are the pay: the hall's food match-3, or the
-  // store's shelves.
+  // store's table of goods that merge (in 3D, ui/merge3d-ui.js).
   playRound() {
     this._frame();
     const st = { stage: this.stage, goal: passPts(this.stage), bonus: Math.round((stageBonus(this.stage) - 1) * 100) };
     const onEnd = (play) => { if (this.m3 === round) { this.m3 = null; this.round = { play }; this.finish(); } };
     const round = this.kind === 'mart'
-      ? new StockRound({ root: this.root, rand: this.rand, sfx: this.sfx, ...st, onEnd })
+      ? new Merge3dRound({ root: this.root, rand: this.rand, sfx: this.sfx, ...st, onEnd })
       : new Match3Round({ root: this.root, foods: SERVING_FOODS, pics: true, rand: this.rand, sfx: this.sfx, ...st, onEnd });
     this.m3 = round;
     round.start();
   }
 
-  _bestKey() { return this.kind === 'mart' ? 'mk.stockBest' : 'mk.match3Best'; }
+  _bestKey() { return this.kind === 'mart' ? 'mk.mergeBest' : 'mk.match3Best'; }
   _best() { try { return Number(localStorage.getItem(this._bestKey())) || 0; } catch { return 0; } }
   _setBest(n) { try { if (n > this._best()) localStorage.setItem(this._bestKey(), String(n)); } catch { /* storage blocked */ } }
 

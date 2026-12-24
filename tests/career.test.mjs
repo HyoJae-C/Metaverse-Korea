@@ -5,7 +5,7 @@ import {
   LEVELS, PER_MIN, STD_SEC, MIN_SEC, FIRST_N, FIRST_PAY, CHANGE_DAYS,
   levelOf, skillOf, hourly, shiftPayFor, xpFor, nextChange, LocalCareer, SIDE_JOBS, PAY_MULT, SCORED, SKILL,
 } from '../src/core/career.js';
-import * as STOCK from '../src/core/stock.js';
+import * as STOCK from '../src/core/merge.js';
 import { DAY_MAX } from '../src/core/career.js';
 
 const memStore = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)) }; };
@@ -100,7 +100,7 @@ test('the SQL has the same numbers as the game', () => {
   const side = readFileSync(new URL('../supabase/212_arctic_wrap.sql', import.meta.url), 'utf8'); // (the North Pole's gift-wrapping shift)
   for (const [job, sec] of Object.entries(STD_SEC)) if (job !== 'serving' && job !== 'wrap' && job !== 'mart') assert.match(SIDE_JOBS.includes(job) ? side : sql, new RegExp(`\\('${job}', ${sec}, \\d+,`), job); // (serving: 214_serving_match3.sql, tests/match3.test.mjs)
   for (const job of SIDE_JOBS) assert.match(side, new RegExp(`'${job}', \\d+, \\d+, 'job', ${PAY_MULT[job]}\\)`), job + ' pay'); // (its seconds: 215_wrap_match3.sql)
-  const stock = readFileSync(new URL('../supabase/217_mart_stock.sql', import.meta.url), 'utf8'); // (the store's shelves, core/stock.js)
+  const stock = readFileSync(new URL('../supabase/221_mart_merge.sql', import.meta.url), 'utf8'); // (the store's crate, core/merge.js)
   assert.match(stock, new RegExp(`std_sec = ${STD_SEC.mart}, pay_lo = ${SCORED.mart.lo}, pay_hi = ${SCORED.mart.hi}, full_pts = ${STOCK.FULL_PTS}, pts_move_max = ${STOCK.PTS_MOVE_MAX}, moves_sec = ${STOCK.MOVES_PER_SEC}\\s+where id = 'mart'`));
   const fast = readFileSync(new URL('../supabase/216_job_min_sec.sql', import.meta.url), 'utf8'); // (the shortest shifts that pay)
   for (const [job, sec] of Object.entries(MIN_SEC)) assert.match(fast, new RegExp(`\\('${job}', ${sec}\\)`), job + ' min_sec');
