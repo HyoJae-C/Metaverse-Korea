@@ -8,7 +8,7 @@ import { SERVING_FOODS, scoreOf, FULL_PTS } from '../core/match3.js';
 import { scoreOf as stockScore, FULL_PTS as STOCK_FULL } from '../core/merge.js';
 import { DAY_MAX, passPts, stageBonus, stars } from '../core/career.js';
 import { Match3Round, loadMatch3Words } from './match3-ui.js';
-import { MergeRound } from './merge-ui.js';
+import { Merge3dRound } from './merge3d-ui.js';
 import { L, fmt } from './pocha-ui.js';
 import { t } from '../core/i18n.js';
 import { bonusPct } from '../core/career.js';
@@ -88,13 +88,13 @@ export class JobUI {
   }
 
   // One round, the points are the pay: the hall's food match-3, or the
-  // store's shelves.
+  // store's table of goods that merge (in 3D, ui/merge3d-ui.js).
   playRound() {
     this._frame();
     const st = { stage: this.stage, goal: passPts(this.stage), bonus: Math.round((stageBonus(this.stage) - 1) * 100) };
     const onEnd = (play) => { if (this.m3 === round) { this.m3 = null; this.round = { play }; this.finish(); } };
     const round = this.kind === 'mart'
-      ? new MergeRound({ root: this.root, rand: this.rand, sfx: this.sfx, ...st, onEnd })
+      ? new Merge3dRound({ root: this.root, rand: this.rand, sfx: this.sfx, ...st, onEnd })
       : new Match3Round({ root: this.root, foods: SERVING_FOODS, pics: true, rand: this.rand, sfx: this.sfx, ...st, onEnd });
     this.m3 = round;
     round.start();

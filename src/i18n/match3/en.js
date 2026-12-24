@@ -33,9 +33,9 @@ export default {
   "match3.busy.wrap": "Wrapping gifts!",
   "match3.busy.mart": "Packing the crate!",
   "match3.free": "Line up any 3 of a kind to score!",
-  "match3.howMerge": "Slide each item over the crate and let go. Two of the same that touch become a bigger one: that scores! {s} seconds: the more points, the more pay.",
+  "match3.howMerge": "Aim each item left or right and let go: it slides in. Two of the same that touch become a bigger one: that scores! {s} seconds: the more points, the more pay.",
   "match3.next1": "Next",
-  "match3.crateFull": "Crate full! A new one.",
+  "match3.crateFull": "Table full! Cleared.",
   "match3.sold": "Sold! +{n}",
   "match3.newGo": "New shift (❤️ 1)",
 };

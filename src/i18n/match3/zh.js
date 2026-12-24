@@ -32,7 +32,7 @@ export default {
   "match3.busy.wrap": "正在包装礼物！",
   "match3.busy.mart": "正在装箱！",
   "match3.free": "任意三个相同的连成一线就得分！",
-  "match3.howMerge": "把商品在箱子上方左右移动，松手就落下。两个相同的碰到会变成更大的并得分！{s}秒，分数越高工资越多。",
+  "match3.howMerge": "左右瞄准后松手，商品会向里滑去。两个相同的碰到会变成更大的并得分！{s}秒，分数越高工资越多。",
   "match3.next1": "下一个",
   "match3.crateFull": "箱子满了！换新箱",
   "match3.sold": "售出！+{n}",
