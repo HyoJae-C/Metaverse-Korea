@@ -95,7 +95,7 @@ export class JobUI {
     const onEnd = (play) => { if (this.m3 === round) { this.m3 = null; this.round = { play }; this.finish(); } };
     const round = this.kind === 'mart'
       ? new StockRound({ root: this.root, rand: this.rand, sfx: this.sfx, ...st, onEnd })
-      : new Match3Round({ root: this.root, foods: SERVING_FOODS, rand: this.rand, sfx: this.sfx, ...st, onEnd });
+      : new Match3Round({ root: this.root, foods: SERVING_FOODS, pics: true, rand: this.rand, sfx: this.sfx, ...st, onEnd });
     this.m3 = round;
     round.start();
   }

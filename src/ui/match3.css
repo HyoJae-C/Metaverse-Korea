@@ -142,3 +142,15 @@
 .m3-ad { display: none; }
 .m3-full .m3-ad { display: flex; align-items: center; justify-content: center; flex: 0 0 auto; width: 100%; max-width: 320px; height: 50px; margin: 0 auto 2px; box-sizing: border-box; padding: 0 12px; border-radius: 14px; border: 2px dashed rgba(196, 120, 70, 0.45); background: rgba(255, 255, 255, 0.55); color: #a0603a; font-weight: 800; font-size: 15px; text-align: center; line-height: 1.15; overflow: hidden; }
 @media (max-height: 640px), (orientation: landscape) and (max-height: 560px) { .m3-full .m3-ad { display: none; } }
+/* The hall's food, drawn (Yozi's own sheet, 2026-12-24): pizza, burger, ramen, cake, coffee, salad. */
+.m3-pics:not(.m3-arctic) [data-k="0"] > .m3-tile, .m3-pics:not(.m3-arctic) em[data-k="0"], .m3-pics:not(.m3-arctic) i[data-k="0"] { background-image: url("/assets/match3/serve-0.webp"); }
+.m3-pics:not(.m3-arctic) [data-k="1"] > .m3-tile, .m3-pics:not(.m3-arctic) em[data-k="1"], .m3-pics:not(.m3-arctic) i[data-k="1"] { background-image: url("/assets/match3/serve-1.webp"); }
+.m3-pics:not(.m3-arctic) [data-k="2"] > .m3-tile, .m3-pics:not(.m3-arctic) em[data-k="2"], .m3-pics:not(.m3-arctic) i[data-k="2"] { background-image: url("/assets/match3/serve-2.webp"); }
+.m3-pics:not(.m3-arctic) [data-k="3"] > .m3-tile, .m3-pics:not(.m3-arctic) em[data-k="3"], .m3-pics:not(.m3-arctic) i[data-k="3"] { background-image: url("/assets/match3/serve-3.webp"); }
+.m3-pics:not(.m3-arctic) [data-k="4"] > .m3-tile, .m3-pics:not(.m3-arctic) em[data-k="4"], .m3-pics:not(.m3-arctic) i[data-k="4"] { background-image: url("/assets/match3/serve-4.webp"); }
+.m3-pics:not(.m3-arctic) [data-k="5"] > .m3-tile, .m3-pics:not(.m3-arctic) em[data-k="5"], .m3-pics:not(.m3-arctic) i[data-k="5"] { background-image: url("/assets/match3/serve-5.webp"); }
+/* On the round's own screen nothing of the page shows through: the credit
+   line sat over the board's last row on a PC (Yozi 2026-12-24), and the back
+   button keeps a place of its own in the corner. */
+html.game-covered .credit { display: none; }
+.sheet.m3-full:not(.person-menu) > .sheet-x:first-child { position: absolute; float: none; margin: 0; top: max(10px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right), calc(50vw - 344px)); z-index: 5; }
