@@ -108,7 +108,7 @@ export class Match3Round {
     // "moduseoul 이렇게 위쪽에 써놔서"), each letter its own colour.
     const brand = el('div', 'm3-brand');
     brand.setAttribute('aria-hidden', 'true');
-    const side = this.kind === 'wrap' ? ['🎄', '🎁'] : ['🍜', '🍰'];
+    const side = this.kind === 'wrap' ? ['🎄', '🎁'] : ['🍝', '🍦'];
     brand.append(el('i', null, side[0]));
     const word = el('b');
     for (const ch of 'MODU SEOUL') word.append(el('span', null, ch));
