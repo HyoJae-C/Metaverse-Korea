@@ -49,4 +49,13 @@ export default {
   "cam.delete": "删除",
   "cam.deleteSure": "再点一次删除",
   "cam.beta": "🧪 相机功能是试用版，可能会出现错误。",
+  "cam.give": "送给好友",
+  "cam.givePick": "送给谁？你的照片仍会留在相册里。",
+  "cam.noFriends": "还没有好友，请先添加好友。",
+  "cam.gave": "已把照片放进{name}的相册。",
+  "cam.friendFull": "{name}的相册满了，对方需要先删除照片。",
+  "cam.friendHas": "{name}已经有这张照片了。",
+  "cam.notFriend": "只能把照片送给好友。",
+  "cam.giveLimit": "今天就到这里（每天30张），明天再试吧。",
+  "cam.from": "来自{name}",
 };

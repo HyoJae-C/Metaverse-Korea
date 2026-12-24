@@ -49,4 +49,13 @@ export default {
   "cam.delete": "Hapus",
   "cam.deleteSure": "Ketuk lagi untuk menghapus",
   "cam.beta": "🧪 Kamera masih versi uji coba: mungkin ada kesalahan.",
+  "cam.give": "Beri ke teman",
+  "cam.givePick": "Siapa yang dapat salinannya? Fotomu tetap ada di albummu.",
+  "cam.noFriends": "Belum ada teman. Tambahkan teman dulu.",
+  "cam.gave": "Salinan foto masuk ke album {name}.",
+  "cam.friendFull": "Album {name} penuh. Dia perlu menghapus foto dulu.",
+  "cam.friendHas": "{name} sudah punya foto ini.",
+  "cam.notFriend": "Foto hanya bisa diberikan ke teman.",
+  "cam.giveLimit": "Cukup untuk hari ini (30 foto sehari). Coba lagi besok.",
+  "cam.from": "Dari {name}",
 };

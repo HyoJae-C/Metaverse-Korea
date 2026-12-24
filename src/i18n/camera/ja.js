@@ -49,4 +49,13 @@ export default {
   "cam.delete": "削除",
   "cam.deleteSure": "もう一度タップで削除",
   "cam.beta": "🧪 カメラは試験版です。不具合があるかもしれません。",
+  "cam.give": "友だちにあげる",
+  "cam.givePick": "だれにあげますか？自分の写真はアルバムに残ります。",
+  "cam.noFriends": "まだ友だちがいません。先に友だちを追加してください。",
+  "cam.gave": "{name}さんのアルバムに写真を入れました。",
+  "cam.friendFull": "{name}さんのアルバムがいっぱいです。写真を消してもらう必要があります。",
+  "cam.friendHas": "{name}さんはもうこの写真を持っています。",
+  "cam.notFriend": "写真は友だちにだけあげられます。",
+  "cam.giveLimit": "今日はここまでです（1日30枚）。また明日どうぞ。",
+  "cam.from": "{name}さんから",
 };

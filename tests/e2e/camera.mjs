@@ -133,6 +133,14 @@ await shot('8-album');
 await page.locator('.cam-grid button').first().click();
 await page.waitForSelector('.cam-big img');
 await shot('9-photo');
+// 🎁 To a friend: the list of friends opens (nobody yet here) and closes again.
+await page.locator('.cam-big .cam-row button', { hasText: '🎁' }).click();
+await page.waitForSelector('.cam-big .cam-friends');
+assert(await page.locator('.cam-big .cam-row').isHidden(), 'giving: the photo\'s buttons make way for the friends');
+assert((await page.locator('.cam-big .cam-friends p').textContent()).length > 4, 'no friends yet: it says so');
+await shot('9b-give');
+await page.locator('.cam-big .cam-friends button').last().click();
+assert(await page.locator('.cam-big .cam-row').isVisible() && await page.locator('.cam-big .cam-friends').count() === 0, 'and back to the photo');
 await page.locator('.cam-big .warn').click();
 await page.locator('.cam-big .warn').click();
 await page.waitForFunction(() => document.querySelectorAll('.cam-grid img').length === 2, null, { timeout: 15000 });

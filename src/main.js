@@ -2613,6 +2613,7 @@ const cameraKit = createCameraKit({
   cloud, get wallet() { return wallet; }, bag, get held() { return held; }, setHeld: (h) => setHeld(h), toast: (m) => shop.toast(m), refreshWallet: () => refreshWallet(),
   get sfx() { return sfx; }, get me() { return me; }, hud: $('hud'), panels: $('wallet-panel').parentElement, renderer, camera, canvas,
   renderScenes: () => renderScenes(), get firstPerson() { return firstPerson; }, storeName: () => interior?.store.name,
+  friends: async () => chat.friendBackend?.list(), self: () => ({ uid: myId, name: nickname }), // (a photo to a friend)
 });
 // Making cooked dishes tastier (upgrades, game/dish-upgrade.js) in any cooking class's kitchen.
 const dishUpgrade = createDishUpgrade({

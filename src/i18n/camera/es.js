@@ -49,4 +49,13 @@ export default {
   "cam.delete": "Borrar",
   "cam.deleteSure": "Toca otra vez para borrar",
   "cam.beta": "🧪 Las cámaras están en versión de prueba: puede haber errores.",
+  "cam.give": "Dar a un amigo",
+  "cam.givePick": "¿A quién le das una copia? La tuya se queda en tu álbum.",
+  "cam.noFriends": "Aún no tienes amigos. Añade uno primero.",
+  "cam.gave": "Una copia fue al álbum de {name}.",
+  "cam.friendFull": "El álbum de {name} está lleno. Tiene que borrar una foto antes.",
+  "cam.friendHas": "{name} ya tiene esta foto.",
+  "cam.notFriend": "Solo puedes dar fotos a tus amigos.",
+  "cam.giveLimit": "Suficiente por hoy (30 fotos al día). Inténtalo mañana.",
+  "cam.from": "De {name}",
 };

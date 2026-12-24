@@ -49,4 +49,13 @@ export default {
   "cam.delete": "Xóa",
   "cam.deleteSure": "Chạm lần nữa để xóa",
   "cam.beta": "🧪 Máy ảnh đang là bản thử nghiệm: có thể có lỗi.",
+  "cam.give": "Tặng bạn bè",
+  "cam.givePick": "Tặng bản sao cho ai? Ảnh của bạn vẫn ở trong album.",
+  "cam.noFriends": "Chưa có bạn bè. Hãy thêm bạn trước.",
+  "cam.gave": "Đã đưa một bản sao vào album của {name}.",
+  "cam.friendFull": "Album của {name} đã đầy. Bạn ấy cần xóa bớt ảnh trước.",
+  "cam.friendHas": "{name} đã có ảnh này rồi.",
+  "cam.notFriend": "Chỉ có thể tặng ảnh cho bạn bè.",
+  "cam.giveLimit": "Hôm nay đủ rồi (30 ảnh mỗi ngày). Mai thử lại nhé.",
+  "cam.from": "Từ {name}",
 };

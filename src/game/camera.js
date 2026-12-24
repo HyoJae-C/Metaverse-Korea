@@ -68,6 +68,14 @@ html.cam-on #hud :is(.joystick, .toast, .spend-ask) { visibility: visible !impor
 .cam-big figcaption { margin-top: 8px; text-align: center; font: 600 13px/1.2 system-ui, sans-serif; color: #6a5a48; }
 .cam-big .cam-row button, .cam-big .cam-row a { border: 0; border-radius: 16px; padding: 9px 16px; font: 600 14px/1 system-ui, sans-serif; background: #fff; color: #222; cursor: pointer; text-decoration: none; }
 .cam-big .cam-row .warn { background: #e5484d; color: #fff; }
+.cam-big .cam-row { flex-wrap: wrap; justify-content: center; max-width: 94vw; }
+.cam-big .cam-row[hidden] { display: none; }
+.cam-big .cam-friends { display: flex; flex-direction: column; gap: 6px; max-height: 30vh; overflow: auto; min-width: min(80vw, 280px); }
+.cam-big .cam-friends button { border: 0; border-radius: 12px; padding: 10px 14px; font: 600 14px/1.2 system-ui, sans-serif; background: #fff; color: #222; cursor: pointer; text-align: left; }
+.cam-big .cam-friends p { margin: 0; color: #fff; font: 600 13px/1.3 system-ui, sans-serif; text-align: center; }
+.cam-grid button { position: relative; }
+.cam-grid .cam-gift { position: absolute; right: 2px; top: 2px; font-size: 13px; line-height: 1; background: #fbf8f1; border-radius: 8px; padding: 2px 3px; }
+.cam-grid .cam-gift.new { background: #ffd34d; }
 `;
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const COOL_MS = 1200; // between two shots
@@ -82,7 +90,7 @@ export function createCamera(game, kit) {
   const lab = () => {
     const live = game.cloud.status === 'cloud' && game.cloud.client && game.cloud.user;
     if (live && !(till instanceof SupabaseCameraLab)) { till = new SupabaseCameraLab(game.cloud, game.wallet); till.flush(); }
-    if (!live && !till) till = new LocalCameraLab(game.wallet);
+    if (!live && !till) till = new LocalCameraLab(game.wallet, undefined, () => game.self?.() || { uid: 'me', name: '' });
     return till;
   };
   let info = null;
@@ -440,6 +448,7 @@ export function createCamera(game, kit) {
     for (const p of ready) {
       const b = el('button');
       b.append(Object.assign(el('img'), { src: p.src, alt: t('cam.photo'), loading: 'lazy' }));
+      if (p.from != null) b.append(el('i', 'cam-gift' + (p.isNew ? ' new' : ''), '🎁')); // (a friend gave it; yellow until seen once)
       b.onclick = () => showBig(p);
       grid.append(b);
     }
@@ -450,7 +459,7 @@ export function createCamera(game, kit) {
     big = el('div', 'cam-big');
     big.setAttribute('role', 'dialog');
     const fig = el('figure');
-    fig.append(Object.assign(el('img'), { src: p.src, alt: t('cam.photo') }), el('figcaption', null, new Date(p.at).toLocaleDateString()));
+    fig.append(Object.assign(el('img'), { src: p.src, alt: t('cam.photo') }), el('figcaption', null, (p.from != null ? `🎁 ${t('cam.from', { name: p.from })} · ` : '') + new Date(p.at).toLocaleDateString()));
     const row = el('div', 'cam-row');
     const back = el('button', null, t('order.close'));
     back.onclick = () => { big?.remove(); big = null; };
@@ -463,7 +472,36 @@ export function createCamera(game, kit) {
       if (await lab().remove(p.id)) { if (info) info.count = Math.max(0, info.count - 1); big?.remove(); big = null; showAlbum(); }
       else { del.disabled = false; game.toast(t('cam.network')); }
     };
-    row.append(back, save, del);
+    // 🎁 To a friend: a copy into their album, mine stays (Yozi 2026-12-24).
+    const give = el('button', null, '🎁 ' + t('cam.give'));
+    give.onclick = async () => {
+      give.disabled = true;
+      const fl = await game.friends?.().catch(() => null), friends = fl?.friends || [];
+      give.disabled = false;
+      if (!big) return;
+      const box = el('div', 'cam-friends');
+      box.append(el('p', null, t(friends.length ? 'cam.givePick' : 'cam.noFriends')));
+      for (const f of friends) {
+        const fb = el('button', null, f.name);
+        fb.onclick = async () => {
+          if (busy) return;
+          busy = true;
+          let got;
+          try { got = await lab().give({ id: newRequestId(), photo: p.id, friend: f.uid }); } finally { busy = false; }
+          if (got.error) { game.toast(t({ full: 'cam.friendFull', has: 'cam.friendHas', notfriend: 'cam.notFriend', rate: 'cam.giveLimit', missing: 'cam.missing', signin: 'cam.missing' }[got.error] || 'cam.network', { name: f.name })); return; }
+          game.sfx?.pop?.();
+          game.toast(t('cam.gave', { name: f.name }));
+          row.hidden = false; box.remove();
+        };
+        box.append(fb);
+      }
+      const no = el('button', null, t('order.close'));
+      no.onclick = () => { row.hidden = false; box.remove(); };
+      box.append(no);
+      row.hidden = true;
+      big.append(box);
+    };
+    row.append(back, save, give, del);
     big.append(fig, row);
     big.onclick = (e) => { if (e.target === big) back.onclick(); };
     game.hud.append(big);

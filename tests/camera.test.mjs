@@ -146,3 +146,67 @@ test('every camera word the code asks for is in a language file or the camera pa
   }
   assert.ok(PACKS.ko['cam.beta'].includes('시험 버전')); // (Yozi 2026-12-23: say it is a trial)
 });
+
+test('a photo to a friend: a copy in their album, mine stays, and theirs outlives mine', async () => {
+  const store = mem(), id = newRequestId(), p = newRequestId(), roll = newRequestId(), q = newRequestId();
+  // (two tabs of one browser: each has its own photos, the given ones are shared)
+  const mine = new LocalCameraLab(wallet(20000), store, () => ({ uid: 'me', name: 'Yozi' }));
+  const pal = new LocalCameraLab(wallet(0), mem(), () => ({ uid: 'pal', name: 'Pal' }));
+  pal.storage.getItem = (k) => (k === 'mkcam.given' ? store.getItem(k) : null);
+  pal.storage.setItem = (k, v) => { if (k === 'mkcam.given') store.setItem(k, v); };
+  await mine.buy({ requestId: id, item: 'film-insta', price: 4000 });
+  await mine.shot({ id: p, roll: id, look: 'insta' });
+  await mine.put(p, JPEG);
+  const g = newRequestId();
+  assert.deepEqual(await mine.give({ id: g, photo: p, friend: 'me' }), { error: 'self' });
+  assert.deepEqual(await mine.give({ id: g, photo: newRequestId(), friend: 'pal' }), { error: 'photo' });
+  assert.deepEqual(await mine.give({ id: g, photo: p, friend: 'pal' }), { ok: true });
+  assert.deepEqual(await mine.give({ id: g, photo: p, friend: 'pal' }), { ok: true }); // (asked twice: given once)
+  assert.deepEqual(await mine.give({ id: newRequestId(), photo: p, friend: 'pal' }), { error: 'has' });
+  assert.equal((await mine.album()).photos.length, 1); // mine stays
+  let theirs = (await pal.album()).photos;
+  assert.equal(theirs.length, 1);
+  assert.deepEqual([theirs[0].from, theirs[0].isNew, theirs[0].ready, theirs[0].src], ['Yozi', true, true, JPEG]);
+  assert.equal((await pal.album()).photos[0].isNew, false); // seen once
+  assert.equal((await pal.info()).count, 1); // it takes a place in their album
+  // They can't hand my own picture back to me, or on to someone twice.
+  assert.deepEqual(await pal.give({ id: newRequestId(), photo: g, friend: 'me' }), { error: 'has' });
+  assert.deepEqual(await pal.give({ id: newRequestId(), photo: g, friend: 'third' }), { ok: true });
+  assert.deepEqual(await pal.give({ id: newRequestId(), photo: g, friend: 'third' }), { error: 'has' });
+  // I delete mine: their copy stays.
+  await mine.remove(p);
+  assert.equal((await mine.album()).photos.length, 0);
+  theirs = (await pal.album()).photos;
+  assert.deepEqual([theirs.length, theirs[0].src], [1, JPEG]);
+  // A roll not developed yet can't be given.
+  await mine.buy({ requestId: roll, item: 'film-roll', price: 5000 });
+  await mine.shot({ id: q, roll, look: 'none' });
+  assert.deepEqual(await mine.give({ id: newRequestId(), photo: q, friend: 'pal' }), { error: 'wait' });
+  // They delete the copy: gone from their album only.
+  await pal.remove(g);
+  assert.equal((await pal.album()).photos.length, 0);
+});
+
+test('a full album takes no gift, and the giver is told', async () => {
+  const store = mem(), id = newRequestId(), p = newRequestId();
+  const mine = new LocalCameraLab(wallet(20000), store, () => ({ uid: 'me', name: 'Yozi' }));
+  await mine.buy({ requestId: id, item: 'film-insta', price: 4000 });
+  await mine.shot({ id: p, roll: id, look: 'insta' });
+  await mine.put(p, JPEG);
+  store.setItem('mkcam.given', JSON.stringify(Array.from({ length: 100 }, (_, i) => ({ id: 'g' + i, to: 'pal', key: 'x/' + i, name: 'X', kind: 'insta', look: '', at: i, src: JPEG, seen: true }))));
+  assert.deepEqual(await mine.give({ id: newRequestId(), photo: p, friend: 'pal' }), { error: 'full' });
+  assert.equal(JSON.parse(store.getItem('mkcam.given')).length, 100);
+});
+
+test('giving has its words in every camera pack, and the SQL keeps a given file', async () => {
+  const { readFileSync, readdirSync } = await import('node:fs');
+  for (const f of readdirSync(new URL('../src/i18n/camera/', import.meta.url))) {
+    const pack = (await import(`../src/i18n/camera/${f}`)).default;
+    for (const k of ['cam.give', 'cam.givePick', 'cam.noFriends', 'cam.gave', 'cam.friendFull', 'cam.friendHas', 'cam.notFriend', 'cam.giveLimit', 'cam.from']) assert.ok(pack[k], `${f} ${k}`);
+    for (const k of ['cam.gave', 'cam.friendFull', 'cam.friendHas', 'cam.from']) assert.ok(pack[k].includes('{name}'), `${f} ${k} names the friend`);
+  }
+  const sql = readFileSync(new URL('../supabase/230_camera_give.sql', import.meta.url), 'utf8');
+  assert.match(sql, /are_friends\(uid, p_friend\)/); // friends only
+  assert.match(sql, /camera_photo_free\(name\)/); // the file stays while a friend's album shows it
+  assert.match(sql, /'full'/);
+});

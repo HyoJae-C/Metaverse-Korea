@@ -49,4 +49,13 @@ export default {
   "cam.delete": "Delete",
   "cam.deleteSure": "Tap again to delete",
   "cam.beta": "🧪 Cameras are a trial version: there may be errors.",
+  "cam.give": "Give to a friend",
+  "cam.givePick": "Who gets a copy? Yours stays in your album.",
+  "cam.noFriends": "No friends yet. Add a friend first.",
+  "cam.gave": "A copy went to {name}'s album.",
+  "cam.friendFull": "{name}'s album is full. They need to delete a photo first.",
+  "cam.friendHas": "{name} already has this photo.",
+  "cam.notFriend": "You can only give photos to friends.",
+  "cam.giveLimit": "That's enough for today (30 photos a day). Try again tomorrow.",
+  "cam.from": "From {name}",
 };

@@ -49,4 +49,13 @@ export default {
   "cam.delete": "Supprimer",
   "cam.deleteSure": "Touchez encore pour supprimer",
   "cam.beta": "🧪 Les appareils photo sont en version d'essai : il peut y avoir des erreurs.",
+  "cam.give": "Donner à un ami",
+  "cam.givePick": "À qui donner une copie ? La vôtre reste dans votre album.",
+  "cam.noFriends": "Pas encore d'amis. Ajoutez d'abord un ami.",
+  "cam.gave": "Une copie est allée dans l'album de {name}.",
+  "cam.friendFull": "L'album de {name} est plein. Il faut d'abord y supprimer une photo.",
+  "cam.friendHas": "{name} a déjà cette photo.",
+  "cam.notFriend": "Vous ne pouvez donner des photos qu'à vos amis.",
+  "cam.giveLimit": "C'est assez pour aujourd'hui (30 photos par jour). Réessayez demain.",
+  "cam.from": "De {name}",
 };
