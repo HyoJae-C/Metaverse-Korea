@@ -113,4 +113,101 @@ export const STREET_SONGS = [
       e6 3 d#6 2 b5 1 | b5 3 d#6 3 | c#6 2 b5 1 g#5 3 | c#6 3 b5 3 |
       a5 2 b5 1 c#6 3 | d#6 2 e6 1 f#6 3 | e6 6 | r 6`),
   },
+  {
+    id: 'st-library-afternoon', mood: 'calm', icon: '📚', color: '#a0795a',
+    name: { en: 'Library Afternoon', ko: '오후의 도서관', ja: '午後の図書館', zh: '午后图书馆' },
+    bpm: 76, swing: 1.1, steps: 128, ...DRUMLESS, chordVol: 0.03, tone: 2600,
+    // Eb major: Ebmaj7 Cm7 Abmaj7 Bb7sus | Gm7 Cm7 Fm7 Bb7 | Ebmaj7 Gm7 Abmaj7 Abm6 | Gm7 C7 Fm7 Bb7
+    chords: [[51, 55, 58, 62], [48, 51, 55, 58], [51, 55, 56, 60], [51, 53, 56, 58], [50, 53, 55, 58], [48, 51, 55, 58], [51, 53, 56, 60], [50, 53, 56, 58],
+      [51, 55, 58, 62], [50, 53, 55, 58], [51, 55, 56, 60], [51, 53, 56, 59], [50, 53, 55, 58], [52, 55, 58, 60], [51, 53, 56, 60], [50, 53, 56, 58]],
+    bass: [39, 36, 44, 46, 43, 36, 41, 46, 39, 43, 44, 44, 43, 36, 41, 46], bassHits: [[0, 0, 3], [4, 7, 2.5]], bassVol: 0.09,
+    arp: [[0, 0], [3, 2], [4, 1], [6, 3]], arpVoice: 'marimba', arpVol: 0.025,
+    tuneVoice: 'epiano', tuneVol: 0.065, verb: 0.3,
+    tune: line(`g5 3 bb5 1 d6 4 | c6 2 bb5 2 g5 4 | c6 3 eb6 1 c6 2 g5 2 | f5 6 r 2 |
+      bb5 3 c6 1 d6 4 | eb6 2 d6 2 c6 2 g5 2 | ab5 3 g5 1 f5 2 c5 2 | d5 6 r 2 |
+      g5 3 bb5 1 eb6 4 | d6 2 bb5 2 f5 4 | eb6 3 c6 1 ab5 2 g5 2 | f5 2 ab5 2 b5 4 |
+      bb5 6 g5 2 | g5 2 e5 2 bb5 4 | ab5 3 g5 1 f5 2 eb5 2 | f5 4 d5 2 r 2`),
+  },
+  {
+    id: 'st-along-the-river', mood: 'calm', icon: '🌊', color: '#3f9bb0',
+    name: { en: 'Along the River', ko: '강물 따라', ja: '川に沿って', zh: '沿着江水' },
+    bpm: 96, swing: 1, steps: 96, barLen: 6, ...DRUMLESS, pad: true, tone: 3200,
+    // D major in 6/8: D A/C# Bm G | D Em A A | Bm G D A | G A D D
+    chords: [[54, 57, 62], [52, 57, 61], [54, 59, 62], [55, 59, 62], [54, 57, 62], [55, 59, 64], [52, 57, 61], [52, 57, 61],
+      [54, 59, 62], [55, 59, 62], [54, 57, 62], [52, 57, 61], [55, 59, 62], [52, 57, 61], [54, 57, 62], [54, 57, 62]],
+    bass: [38, 37, 35, 43, 38, 40, 45, 45, 35, 43, 38, 45, 43, 45, 38, 38], bassHits: [[0, 0, 2.5], [3, 7, 2.5]], bassVol: 0.08,
+    tuneVoice: 'flute', tuneVol: 0.05, verb: 0.35,
+    tune: line(`f#5 3 a5 3 | e5 2 a5 1 c#6 3 | d6 3 b5 2 f#5 1 | g5 6 |
+      a5 3 f#5 2 d5 1 | e5 3 g5 2 b5 1 | a5 2 g5 1 e5 3 | e5 3 r 3 |
+      f#5 3 b5 3 | d6 3 b5 2 g5 1 | a5 2 f#5 1 d6 3 | c#6 6 |
+      b5 3 d6 2 b5 1 | a5 3 c#6 2 e6 1 | d6 6 | r 6`),
+    // a music box answering at the end of each line
+    tune2Voice: 'musicbox', tune2Vol: 0.03,
+    tune2: line(`r 6 | r 6 | r 6 | b5 2 d6 2 g6 2 | r 6 | r 6 | r 6 | c#6 2 e6 2 a6 2 |
+      r 6 | r 6 | r 6 | e6 2 c#6 2 a5 2 | r 6 | r 6 | r 6 | a5 2 d6 2 f#6 2`),
+  },
+  {
+    id: 'st-alley-tag', mood: 'bouncy', icon: '🏃', color: '#f0a020',
+    name: { en: 'Alley Tag', ko: '골목 술래잡기', ja: '路地のおにごっこ', zh: '小巷捉迷藏' },
+    bpm: 124, swing: 1.18, steps: 128, octaveBass: true, bassVol: 0.085, chordVol: 0.03,
+    kick: [0, 3, 4], snare: [], rim: [2, 6], hat: 'odd', scale: [], melodyFrom: 999, melody: 0,
+    // F major: F Dm Bb C | F Dm Gm7 C7 (twice)
+    chords: [[57, 60, 65], [57, 62, 65], [58, 62, 65], [55, 60, 64], [57, 60, 65], [57, 62, 65], [55, 58, 62, 65], [55, 58, 60, 64]],
+    bass: [41, 38, 46, 36, 41, 38, 43, 36],
+    tuneVoice: 'musicbox', tuneVol: 0.07, verb: 0.1, tone: 3200,
+    tune: line(`c6 1 a5 1 c6 1 a5 1 f5 2 a5 2 | d6 1 a5 1 d6 1 a5 1 f5 2 r 2 | bb5 1 d6 1 f6 2 d6 1 bb5 1 f5 2 | e6 2 d6 1 c6 1 g5 2 r 2 |
+      c6 1 a5 1 c6 1 a5 1 f6 2 e6 2 | d6 1 c6 1 a5 1 f5 1 d6 2 r 2 | bb5 1 a5 1 g5 1 a5 1 bb5 2 d6 2 | c6 3 bb5 1 g5 2 e5 2 |
+      f5 2 a5 2 c6 2 f6 2 | e6 1 d6 1 a5 2 f5 2 a5 2 | d6 2 f6 1 d6 1 bb5 2 d6 2 | c6 1 c6 1 e6 2 g5 2 r 2 |
+      a5 1 c6 1 f6 1 c6 1 a5 2 c6 2 | d6 1 f6 1 d6 1 a5 1 f5 2 r 2 | g5 1 bb5 1 d6 2 c6 1 bb5 1 g5 2 | c6 2 g5 1 e5 1 g5 2 bb5 2`),
+  },
+  {
+    id: 'st-popup-day', mood: 'bouncy', icon: '🛍️', color: '#d9488f',
+    name: { en: 'Pop-up Day', ko: '팝업 스토어 데이', ja: 'ポップアップの日', zh: '快闪店日' },
+    bpm: 110, swing: 1, steps: 128, chordVol: 0.035, bassVol: 0.1,
+    bassHits: [[0, 0, 1], [2, 0, 0.5], [3, 12, 0.5], [4, 7, 1], [6, 0, 0.5]],
+    kick: [0, 4], snare: [2, 6], hat: 'all', scale: [], melodyFrom: 999, melody: 0,
+    // A major: Amaj7 C#m7 F#m7 E | D C#m7 Bm7 E7 (twice)
+    chords: [[57, 61, 64, 68], [56, 59, 61, 64], [54, 57, 61, 64], [56, 59, 64], [57, 62, 66], [56, 59, 61, 64], [54, 57, 59, 62], [56, 59, 62, 64]],
+    bass: [45, 37, 42, 40, 38, 37, 35, 40],
+    tuneVoice: 'epiano', tuneVol: 0.065, verb: 0.15, tone: 3000,
+    tune: line(`e5 1 a5 1 c#6 2 b5 1 a5 1 e5 2 | g#5 2 b5 2 e6 4 | r 8 | r 8 |
+      f#5 1 a5 1 d6 2 c#6 1 a5 1 f#5 2 | e5 2 g#5 2 c#6 4 | d6 2 c#6 1 b5 1 a5 2 f#5 2 | g#5 4 e5 2 r 2 |
+      c#6 1 e6 1 c#6 1 a5 1 b5 2 c#6 2 | e6 2 c#6 2 g#5 4 | r 8 | r 8 |
+      a5 2 d6 2 f#6 2 e6 2 | e6 3 c#6 1 b5 2 g#5 2 | a5 2 b5 2 d6 2 c#6 2 | b5 4 r 4`),
+    // a marimba answering the first and third lines
+    tune2Voice: 'marimba', tune2Vol: 0.06,
+    tune2: line(`r 8 | r 8 | a5 1 c#6 1 a5 1 f#5 1 c#6 2 r 2 | b5 1 g#5 1 e5 2 g#5 2 b5 2 |
+      r 8 | r 8 | r 8 | r 8 | r 8 | r 8 | f#5 1 a5 1 c#6 1 e6 1 c#6 2 a5 2 | g#5 1 b5 1 e6 2 b5 2 r 2 |
+      r 8 | r 8 | r 8 | r 8`),
+  },
+  {
+    id: 'st-moon-over-han', mood: 'dreamy', icon: '🌙', color: '#5a6fb8',
+    name: { en: 'Moon over the Han', ko: '한강 달빛', ja: '漢江の月あかり', zh: '汉江月光' },
+    bpm: 66, swing: 1, steps: 128, ...DRUMLESS, pad: true, tone: 3200,
+    // G major, a dreamy C/D: Cmaj7 D/C Bm7 Em7 | Am7 D Gmaj7 Gmaj7 | Cmaj7 D/C Bm7 Esus | Am7 D7sus Gmaj7 Cmaj7
+    chords: [[55, 59, 60, 64], [54, 57, 62], [54, 57, 59, 62], [55, 59, 62, 64], [55, 57, 60, 64], [54, 57, 62], [54, 55, 59, 62], [54, 55, 59, 62],
+      [55, 59, 60, 64], [54, 57, 62], [54, 57, 59, 62], [52, 57, 59, 62], [55, 57, 60, 64], [55, 57, 60, 62], [54, 55, 59, 62], [55, 59, 60, 64]],
+    bass: [36, 36, 35, 40, 45, 38, 43, 43, 36, 36, 35, 40, 45, 38, 43, 36], bassHits: [[0, 0, 7]], bassVol: 0.08,
+    arp: [[0, 0], [3, 2], [6, 3]], arpVoice: 'epiano', arpVol: 0.018, arpLen: 2,
+    tuneVoice: 'musicbox', tuneVol: 0.08, verb: 0.5,
+    tune: line(`e6 4 b5 2 g5 2 | f#6 4 d6 2 a5 2 | d6 4 b5 2 f#5 2 | g5 6 r 2 |
+      c6 4 e6 2 a5 2 | f#5 2 a5 2 d6 4 | f#6 6 d6 2 | b5 8 |
+      g5 2 c6 2 e6 4 | f#6 3 e6 1 d6 4 | b5 4 a5 2 f#5 2 | b5 4 a5 4 |
+      c6 4 e6 2 c6 2 | d6 4 c6 2 a5 2 | b5 4 f#5 4 | e6 8`),
+  },
+  {
+    id: 'st-dream-carousel', mood: 'dreamy', icon: '🎠', color: '#b06ab3',
+    name: { en: 'Dream Carousel', ko: '꿈속 회전목마', ja: '夢のメリーゴーランド', zh: '梦中旋转木马' },
+    bpm: 120, swing: 1, steps: 96, barLen: 6, ...DRUMLESS, tone: 3000, chordVol: 0.02,
+    // A minor waltz: Am F C E | Am Dm E E | F G C Am | Dm E Am E
+    chords: [[57, 60, 64], [57, 60, 65], [55, 60, 64], [56, 59, 64], [57, 60, 64], [57, 62, 65], [56, 59, 64], [56, 59, 62],
+      [57, 60, 65], [55, 59, 62], [55, 60, 64], [57, 60, 64], [57, 62, 65], [56, 59, 64], [57, 60, 64], [56, 59, 62]],
+    bass: [45, 41, 36, 40, 45, 38, 40, 40, 41, 43, 36, 45, 38, 40, 45, 40], bassHits: [[0, 0, 1.6]], bassVol: 0.09,
+    arp: [[2, 1], [4, 2]], arpVoice: 'musicbox', arpVol: 0.03,
+    tuneVoice: 'flute', tuneVol: 0.05, verb: 0.4,
+    tune: line(`e6 2 c6 2 a5 2 | c6 2 a5 2 f5 2 | g5 2 c6 2 e6 2 | d6 3 b5 1 g#5 2 |
+      a5 2 c6 2 e6 2 | f6 3 e6 1 d6 2 | b5 2 g#5 2 e5 2 | b5 6 |
+      a5 2 c6 2 f6 2 | g5 2 b5 2 d6 2 | e6 3 d6 1 c6 2 | c6 2 a5 2 e5 2 |
+      f5 2 a5 2 d6 2 | b5 3 c6 1 b5 2 | a5 6 | r 2 g#5 2 b5 2`),
+  },
 ];
