@@ -49,8 +49,10 @@ export class Match3Round {
   // root: where to draw; foods: the dishes (emoji); onEnd({ pts, moves, filled }).
   // sfx: the game's Sfx (sounds follow its switch); kind: 'serving' (dishes
   // and tables) or 'wrap' (the North Pole's faces and gift lists).
-  constructor({ root, foods, onEnd, rand = Math.random, sec = ROUND_SEC, sfx = null, kind = 'serving' }) {
-    Object.assign(this, { root, foods, onEnd, rand, sec, sfx, kind });
+  // pics: the kinds are drawn pictures (ui/match3.css .m3-pics, by data-k)
+  // instead of the emoji in foods.
+  constructor({ root, foods, onEnd, rand = Math.random, sec = ROUND_SEC, sfx = null, kind = 'serving', pics = false }) {
+    Object.assign(this, { root, foods, onEnd, rand, sec, sfx, kind, pics });
     this.praise = PRAISE[kind] || PRAISE.serving;
     this.keys = ORDER_KEYS[kind] || ORDER_KEYS.serving;
     this.snd = match3Sound(sfx);
@@ -87,7 +89,7 @@ export class Match3Round {
     this.toastEl = el('div', 'm3-toast');
     this.boardEl.append(this.toastEl);
     this._input();
-    this.wrapEl = el('div', 'm3-game' + (this.kind === 'wrap' ? ' m3-arctic' : ''));
+    this.wrapEl = el('div', 'm3-game' + (this.kind === 'wrap' ? ' m3-arctic' : '') + (this.pics ? ' m3-pics' : ''));
     // The game's name on top of the round's own screen (Yozi 2026-12-24:
     // "moduseoul 이렇게 위쪽에 써놔서"), each letter its own colour.
     const brand = el('div', 'm3-brand');
@@ -155,7 +157,7 @@ export class Match3Round {
   _draw(fall) {
     for (let i = 0; i < W * H; i++) {
       const s = this.tiles[i];
-      s.textContent = this.foods[this.board[i]];
+      s.textContent = this.pics ? '' : this.foods[this.board[i]];
       s.parentNode.dataset.k = this.board[i]; // (the plate's colour, .m3-arctic)
       s.className = 'm3-tile';
       s.style.transition = 'none';
@@ -180,7 +182,9 @@ export class Match3Round {
     this.orderBar = el('i');
     bar.append(this.orderBar);
     const want = el('span', 'm3-order-want');
-    want.append(el('em', null, this.foods[o.kind]), el('strong', null, `${Math.min(o.got, o.need)}/${o.need}`));
+    const face = el('em', null, this.pics ? '' : this.foods[o.kind]);
+    face.dataset.k = o.kind;
+    want.append(face, el('strong', null, `${Math.min(o.got, o.need)}/${o.need}`));
     this.orderEl.replaceChildren(el('span', 'm3-order-t', '🧾 ' + t(this.keys[0], { n: o.table })), want, bar);
   }
 
@@ -217,7 +221,8 @@ export class Match3Round {
       const x = (c % W + 0.5) * size, y = (((c / W) | 0) + 0.5) * size;
       cx += x; cy += y;
       for (let k = 0; k < 3; k++) {
-        const sp = el('i', 'm3-spark', k ? '' : this.foods[this.board[c]]);
+        const sp = el('i', 'm3-spark', k || this.pics ? '' : this.foods[this.board[c]]);
+        if (!k && this.pics) { sp.dataset.k = this.board[c]; sp.classList.add('m3-face'); }
         if (k) sp.classList.add('m3-dot');
         const a = this.rand() * Math.PI * 2, d = 30 + this.rand() * 40;
         sp.style.left = x + '%'; sp.style.top = y + '%';

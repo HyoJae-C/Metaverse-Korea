@@ -668,7 +668,7 @@ export function createArctic(game) {
     }
     const box = el('div', 'arc-m3');
     panel('🎁 ' + L(ARCTIC_TEXT.wrapTitle), box);
-    const round = new m.Match3Round({ root: box, foods: WRAP_FACES, kind: 'wrap', sfx: game.sfx, onEnd: (play) => finishWrap(play) });
+    const round = new m.Match3Round({ root: box, foods: WRAP_FACES, kind: 'wrap', pics: true, sfx: game.sfx, onEnd: (play) => finishWrap(play) });
     S.wrap = { run: r.run, round };
     S.panel.querySelector('.x').onclick = () => { round.stop(); finishWrap({ pts: round.pts, moves: round.moves }); };
     round.start();

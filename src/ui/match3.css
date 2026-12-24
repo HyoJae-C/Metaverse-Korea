@@ -108,3 +108,18 @@
   .m3-full .m3-game > * { grid-column: 1; }
   .m3-full .m3-game > .m3-board { grid-column: 2; grid-row: 1 / -1; align-self: center; width: min(calc(100dvh - 40px), calc(100vw - 230px)); margin: 0; }
 }
+/* Drawn pictures instead of emoji (Yozi's own, 2026-12-24: the same on every
+   phone), public/assets/match3/: fetched when a round is first drawn. (The url is on
+   each rule, not in a custom property: old Safari resolved those from the page.) */
+.m3-pics .m3-tile, .m3-pics .m3-order-want em, .m3-pics .m3-spark.m3-face { background: center / 86% no-repeat; }
+.m3-pics .m3-order-want em { display: inline-block; width: 34px; height: 34px; background-size: contain; }
+.m3-pics .m3-spark.m3-face { width: 34px; height: 34px; background-size: contain; }
+.m3-arctic.m3-pics [data-k="0"] > .m3-tile, .m3-arctic.m3-pics em[data-k="0"], .m3-arctic.m3-pics i[data-k="0"] { background-image: url("/assets/match3/wrap-0.webp"); }
+.m3-arctic.m3-pics [data-k="1"] > .m3-tile, .m3-arctic.m3-pics em[data-k="1"], .m3-arctic.m3-pics i[data-k="1"] { background-image: url("/assets/match3/wrap-1.webp"); }
+.m3-arctic.m3-pics [data-k="2"] > .m3-tile, .m3-arctic.m3-pics em[data-k="2"], .m3-arctic.m3-pics i[data-k="2"] { background-image: url("/assets/match3/wrap-2.webp"); }
+.m3-arctic.m3-pics [data-k="3"] > .m3-tile, .m3-arctic.m3-pics em[data-k="3"], .m3-arctic.m3-pics i[data-k="3"] { background-image: url("/assets/match3/wrap-3.webp"); }
+.m3-arctic.m3-pics [data-k="4"] > .m3-tile, .m3-arctic.m3-pics em[data-k="4"], .m3-arctic.m3-pics i[data-k="4"] { background-image: url("/assets/match3/wrap-4.webp"); }
+.m3-arctic.m3-pics [data-k="5"] > .m3-tile, .m3-arctic.m3-pics em[data-k="5"], .m3-arctic.m3-pics i[data-k="5"] { background-image: url("/assets/match3/wrap-5.webp"); }
+/* The pictures carry their own colour: the plates go back to plain ice. */
+.m3-arctic.m3-pics .m3-cell { --p1: #ffffff; --p2: #dcecf8; }
+.m3-full .m3-game.m3-pics::after { content: none; }
