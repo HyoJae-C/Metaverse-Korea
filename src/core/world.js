@@ -533,7 +533,7 @@ function makeBuildings(buildings, lowSpec = false) {
     if (b.wall) col.set(b.wall); // (a landmark building in its own stone, e.g. the War Memorial)
     // What its walls are made of (core/facades.js): brick, concrete, glass…
     // in that kind's colours, or the plain pastel wall.
-    const { kind, pick, tint: paint } = facades[bi];
+    const { kind, layer, pick, tint: paint } = facades[bi];
     if (kind !== PLAIN) {
       col.setHex(paint);
       roofCol.setHex(FACADE_ROOFS[kind][(pick >> 3) % FACADE_ROOFS[kind].length]);
@@ -559,7 +559,7 @@ function makeBuildings(buildings, lowSpec = false) {
       const s = wPos.length / 3;
       wPos.push(x1, base, z1, x2, base, z2, x2, top, z2, x1, top, z1);
       wUv.push(u0, v0, u1, v0, u1, v1, u0, v1);
-      for (let k = 0; k < 4; k++) { wCol.push(col.r, col.g, col.b); wKind.push(kind); }
+      for (let k = 0; k < 4; k++) { wCol.push(col.r, col.g, col.b); wKind.push(layer); }
       wIdx.push(s, s + 1, s + 2, s, s + 2, s + 3);
       u += len;
     }

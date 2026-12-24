@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { CAMERAS, CAMERA_ITEMS, DEV_PRICE, ALBUM_MAX, cameraEntry, filmEntry, cantLoad, loaded, unloaded, cameraHeld } from '../src/core/camera.js';
-import { LocalCameraLab, LOOKS, CAMERA_LOOK, applyLook, zoomFov, frameFov, frameSize, newRequestId, okPicture } from '../src/core/camera-lab.js';
+import { LocalCameraLab, LOOKS, CAMERA_LOOK, ADJUST, adjusted, bokeh, blurAt, focusDepth, applyLook, zoomFov, frameFov, frameSize, newRequestId, okPicture } from '../src/core/camera-lab.js';
 import { Bag } from '../src/core/bag.js';
 import { STRINGS } from '../src/i18n/strings.js';
 const PACKS = Object.fromEntries(await Promise.all(['en', 'ko', 'ja', 'zh', 'es', 'fr', 'pt', 'id', 'vi', 'th', 'ar'].map(async (l) => [l, (await import(`../src/i18n/camera/${l}.js`)).default])));
@@ -106,13 +106,61 @@ test('the album holds 100 photos', async () => {
   assert.deepEqual(await lab.shot({ id: newRequestId(), roll }), { error: 'full' });
 });
 
-test('six filters on the Pro; black and white is grey, sunset is warmer than cool', () => {
-  assert.deepEqual(Object.keys(LOOKS), ['none', 'bw', 'film', 'vivid', 'cool', 'sunset']);
+test('ten filters on the Pro; black and white is grey, sunset is warmer than cool', () => {
+  assert.deepEqual(Object.keys(LOOKS), ['none', 'bw', 'film', 'vivid', 'cool', 'sunset', 'pastel', 'noir', 'retro', 'mint']);
+  for (const id of Object.keys(LOOKS)) assert.ok(id.length <= 12, id + ' fits the server column');
   const px = (look) => applyLook(new Uint8ClampedArray([200, 120, 60, 255]), 1, 1, { ...look, grain: 0, vig: 0 });
   const bw = px(LOOKS.bw);
   assert.ok(bw[0] === bw[1] && bw[1] === bw[2]);
   assert.ok(px(LOOKS.sunset)[0] - px(LOOKS.sunset)[2] > px(LOOKS.cool)[0] - px(LOOKS.cool)[2]);
   assert.ok(CAMERA_LOOK.disp && CAMERA_LOOK.insta);
+  const noir = px(LOOKS.noir), mint = px(LOOKS.mint);
+  assert.ok(noir[0] === noir[1] && noir[1] === noir[2]);
+  assert.ok(mint[1] / 120 > mint[0] / 200, 'mint leans green');
+  const cam = readFileSync(new URL('../src/i18n/camera/en.js', import.meta.url), 'utf8');
+  for (const id of Object.keys(LOOKS)) assert.ok(cam.includes(`"cam.look.${id}"`), id);
+});
+
+test('the Pro\'s fine tuning: brighter, more contrast, warmer, more colour; nothing set changes nothing', () => {
+  const base = LOOKS.none;
+  assert.equal(adjusted(base, null), base);
+  assert.equal(adjusted(base, { bri: 0, con: 0, warm: 0, sat: 0 }), base);
+  assert.deepEqual(ADJUST, ['bri', 'con', 'warm', 'sat']);
+  const px = (a, rgb = [150, 120, 100]) => applyLook(new Uint8ClampedArray([...rgb, 255]), 1, 1, { ...adjusted(base, a), grain: 0, vig: 0 });
+  const sum = (p) => p[0] + p[1] + p[2], zero = px({});
+  assert.ok(sum(px({ bri: 1 })) > sum(zero) + 60 && sum(px({ bri: -1 })) < sum(zero) - 60);
+  assert.ok(px({ warm: 1 })[0] > zero[0] && px({ warm: 1 })[2] < zero[2] && px({ warm: -1 })[2] > zero[2]);
+  assert.ok(px({ sat: 1 })[0] - px({ sat: 1 })[2] > zero[0] - zero[2] && px({ sat: -1 })[0] - px({ sat: -1 })[2] < zero[0] - zero[2]);
+  assert.ok(px({ con: 1 }, [220, 220, 220])[0] > px({}, [220, 220, 220])[0] && px({ con: 1 }, [40, 40, 40])[0] < px({}, [40, 40, 40])[0]);
+  assert.deepEqual(px({ bri: 9, warm: NaN }), px({ bri: 1 })); // out of range, or not a number
+  assert.match(adjusted(base, { bri: 0.5, warm: 0.5 }).css, /brightness\(1\.20\).*sepia/); // the viewfinder follows
+  assert.match(adjusted(LOOKS.bw, { warm: -1 }).css, /^grayscale\(1\).*hue-rotate\(-20deg\)/);
+  assert.equal(adjusted(LOOKS.bw, { sat: 1 }).sat, 0); // black and white stays so
+});
+
+test('a blurred background: what is as far as the middle stays sharp, the rest blurs with the strength', () => {
+  // A checkerboard, 40 x 30: the middle 12 x 12 is 2 m away, the rest 30 m.
+  const w = 40, h = 30, mk = () => { const d = new Uint8ClampedArray(w * h * 4); for (let i = 0; i < w * h; i++) { const v = ((i % w) + ((i / w) | 0)) % 2 ? 255 : 0; d.set([v, v, v, 255], i * 4); } return d; };
+  const near = (x, y) => x >= 14 && x < 26 && y >= 9 && y < 21;
+  const depth = new Float32Array(w * h).map((_, i) => (near(i % w, (i / w) | 0) ? 2 : 30));
+  assert.equal(focusDepth(depth, w, h), 2);
+  assert.equal(blurAt(2, 2), 0); assert.equal(blurAt(2.2, 2), 0); assert.ok(blurAt(4, 2) > 0.5 && blurAt(30, 2) === 1 && blurAt(0.5, 2) === 1);
+  const src = mk();
+  assert.deepEqual(bokeh(mk(), w, h, depth, 0), src); // off
+  assert.deepEqual(bokeh(mk(), w, h, null, 1), src); // no depth, no blur
+  const rough = (d, inside) => { let s = 0, n = 0; for (let y = 1; y < h; y++) for (let x = 1; x < w; x++) if (near(x, y) === inside && near(x - 1, y) === inside) { s += Math.abs(d[(y * w + x) * 4] - d[(y * w + x - 1) * 4]); n++; } return s / n; };
+  const full = bokeh(mk(), w, h, depth, 1), half = bokeh(mk(), w, h, depth, 0.5);
+  assert.equal(rough(full, true), 255); // the one in focus: untouched
+  assert.ok(rough(full, false) < 40, 'the background is smooth');
+  assert.ok(rough(half, false) > rough(full, false) && rough(half, false) < 255, 'half as strong, half as smooth');
+  for (let i = 3; i < full.length; i += 4) assert.equal(full[i], 255);
+  // Focus on the far wall instead: now the near square blurs.
+  const other = bokeh(mk(), w, h, depth, 1, 30);
+  assert.ok(rough(other, true) < 80 && rough(other, false) === 255);
+  // A sharp thing does not glow into the blur round it: a white square in focus on black.
+  const d2 = new Uint8ClampedArray(w * h * 4); for (let i = 0; i < w * h; i++) { const v = near(i % w, (i / w) | 0) ? 255 : 0; d2.set([v, v, v, 255], i * 4); }
+  bokeh(d2, w, h, depth, 1);
+  assert.ok(d2[(15 * w + 12) * 4] < 30, 'two pixels outside the sharp square the background is still dark');
 });
 
 test('the lens: 5x narrows the angle, and the photo is exactly what the frame holds', () => {
@@ -209,4 +257,11 @@ test('giving has its words in every camera pack, and the SQL keeps a given file'
   assert.match(sql, /are_friends\(uid, p_friend\)/); // friends only
   assert.match(sql, /camera_photo_free\(name\)/); // the file stays while a friend's album shows it
   assert.match(sql, /'full'/);
+});
+
+test('a photo taken shows a flash to the people near (Yozi 2026-12-24)', () => {
+  const cam = readFileSync(new URL('../src/game/camera.js', import.meta.url), 'utf8'), main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
+  assert.match(cam, /FLASH_MSG = 'camflash'/);
+  assert.match(cam, /game\.send\?\.\(FLASH_MSG\)/);
+  assert.match(main, /e === 'camflash'\) \{ if \(!safety\.isBlocked\(id, others\.nameOf\(id\)\)\) cameraKit\.flash\(others\.rootOf\(id\)\)/); // (not from someone I blocked)
 });

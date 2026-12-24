@@ -4,7 +4,8 @@ import * as THREE from 'three';
 import { placeOf } from './districts.js';
 import { pointInPoly } from './collision.js';
 import { localName } from './i18n.js';
-import { FACADE_DOOR, facadeOf, baysOf, storeysOf, STOREY } from './facades.js';
+import { FACADE_DOOR, FACADE_WIN, facadeOf, baysOf, storeysOf, STOREY } from './facades.js';
+import { plainColumns } from './wall-columns.js';
 import { SIGN_SHAPES, signShape, signGeometry, signTexture } from './sign-shapes.js';
 import { hanokSignStyle, hanokSignTexture, addHanokSign } from './hanok-signs.js';
 import { storeIcon } from './store-icons.js';
@@ -114,6 +115,7 @@ const RING_FAR = 60; // m
 export class Storefronts {
   constructor(scene, stores, map, center, collision = null) {
     this.items = [];
+    const plain = []; // (doors under a tall sign: their bay of the wall is cleared of windows)
     this.translated = false;
     const isBlocked = collision ? (x, z) => collision.blocked(x, z, 0.6) : null;
     for (const store of stores) {
@@ -180,8 +182,8 @@ export class Storefronts {
       // middle of a bay, and is as wide as that window, so no window is half
       // hidden behind it; its top and the sign go by the wall's storey height.
       const shop = store.category !== 'home' && store.front !== 'hanok' && store.front !== 'bank';
-      const wallKind = shop && f.b ? facadeOf(f.b).kind : 0;
-      let doorW = 2.0, storeyH = STOREY;
+      const wall = shop && f.b ? facadeOf(f.b) : null, wallKind = wall ? wall.kind : 0;
+      let doorW = 2.0, storeyH = STOREY, clearW = 0; // (clearW: the bay and the wall each side of it, to the next windows)
       if (wallKind) {
         const e = f.edge, n = baysOf(e.len), bay = e.len / (n || 1);
         storeyH = (f.b.h - (f.b.y || 0)) / storeysOf(f.b.h - (f.b.y || 0));
@@ -190,8 +192,8 @@ export class Storefronts {
           const mid = (Math.min(n - 1, Math.max(0, Math.floor(at / bay))) + 0.5) * bay;
           const sx = e.x1 + e.dx * mid, sz = e.z1 + e.dz * mid;
           if (!isBlocked || (!isBlocked(sx + f.nx * 3, sz + f.nz * 3) && !isBlocked(sx + f.nx * 1.7, sz + f.nz * 1.7))) { f.x = sx; f.z = sz; }
-          const win = FACADE_DOOR[wallKind].win;
-          if (win) doorW = Math.max(2.0, (win / 64) * bay + 0.16);
+          const win = FACADE_WIN[wall.layer];
+          if (win) { doorW = Math.max(2.0, (win / 64) * bay + 0.16); clearW = bay * (2 - win / 64); }
         }
       }
       const signBottom = storeyH * 0.82 + 0.04; // (the windows end at 0.78 of a storey and start again at 1.22)
@@ -221,12 +223,21 @@ export class Storefronts {
           sign.position.set(2.95, 3.4 + dim.h / 2, 0.8);
           sign.rotation.y = Math.PI / 2;
         } else sign.position.set(0, (home || bank ? 3.3 : signBottom) + dim.h / 2, 0.2);
+        // A sign taller than the wall between two floors: the bay over the
+        // door is plain wall to the roof (core/wall-columns.js).
+        let fit = 1;
+        if (clearW && !dim.blade && dim.h > storeyH * 0.5) {
+          plain.push({ x: f.x, z: f.z });
+          fit = Math.max(0.75, Math.min(1, (clearW - 0.2) / dim.w)); // (a little smaller on a narrow bay, to stay off the next windows)
+          sign.scale.set(fit, fit, 1);
+          sign.position.y = signBottom + (dim.h * fit) / 2;
+        }
         group.add(sign);
         if (home) { // a smaller nameplate over a residential entrance
           sign.scale.set(0.6, 0.6, 1);
           sign.position.y = 3.2;
         }
-        signTop = home ? 0 : sign.position.y + dim.h / 2;
+        signTop = home ? 0 : sign.position.y + (dim.h * fit) / 2;
         if (bank) {
           sign.position.y += 0.3; // (over the canopy)
           signTop += 0.3;
@@ -309,6 +320,8 @@ export class Storefronts {
       signMat.color.set(store.colors.sign); // plain board until its face is drawn
       this.items.push({ store, group, sign, signMat, shape, hanokStyle, ring, badge, door: door3 });
     }
+    this.plainBays = plainColumns(scene.getObjectByName?.('walls'), plain);
+    this.tallSigns = plain;
   }
 
   // Sign faces are canvases (~100-500 KB each, 240 shops): drawn only within

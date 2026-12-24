@@ -13,6 +13,9 @@ import * as THREE from 'three';
 
 const KEY = 'mk.firstPerson2'; // (new key: drops the 'on' that zooming in saved by accident)
 const EYE = 1.35, EYE_SEATED = 0.95; // above the chibi head (1.2 m), so the world isn't seen from the knees
+const SELFIE_SIDE = 0.32, SELFIE_UP = 0.26; // a selfie's camera: this far round to my right (rad) and above my face (m)
+const SELFIE_POSE = { armR: [-1.15, 0.5, 0], foreR: [-0.1, 0, 0], head: [-0.08, 0, 0] }; // the right arm out to it (bone offsets, core/model-pack.js)
+const FACE = 0.45; // the middle of the face is this far below that eye height
 const PITCH = 1.35; // up and down as far as this (radians)
 const SENS = 0.0028; // per pixel of mouse or finger
 
@@ -21,7 +24,9 @@ export function createFirstPerson(game) {
   let on = false;
   try { on = localStorage.getItem(KEY) === '1'; } catch { /* ignore */ }
   let pitch = 0, wasActive = false, hid = false;
-  let lens = null; // a camera's viewfinder is up (game/camera.js): { scale(), zoom(dz), selfie() }
+  let posed = false; // my arm is out for a selfie
+  let inHand = null; // the held camera, hidden while a selfie is framed
+  let lens = null; // a camera's viewfinder is up (game/camera.js): { scale(), zoom(dz), selfie(), offset(), reach() }
   const dir = new THREE.Vector3();
   const btn = document.getElementById('fp-btn');
 
@@ -87,6 +92,8 @@ export function createFirstPerson(game) {
         else unlock();
       }
       dot.style.display = a && !lens ? 'block' : 'none';
+      if (inHand) { inHand.visible = true; inHand = null; } // (hidden for a selfie, below)
+      if (posed && !(a && lens?.selfie())) { posed = false; game.me.setMoves?.(null); }
       if (!a) {
         if (hid) { game.me.root.visible = true; hid = false; }
         return;
@@ -99,10 +106,23 @@ export function createFirstPerson(game) {
       camera.lookAt(p.x + dir.x, eye + dir.y, p.z + dir.z);
       game.me.root.visible = false;
       hid = true;
-      if (lens?.selfie()) { // the camera at arm's length, turned round
-        camera.position.set(p.x + dir.x * 1.15, eye + dir.y * 1.15 + 0.05, p.z + dir.z * 1.15);
-        camera.lookAt(p.x, eye - 0.3, p.z);
+      if (lens?.selfie()) { // the camera held out in my right hand, turned round
+        // Where a hand holds it (Yozi 2026-12-24): out to my right and a
+        // little above my face, looking back down at it, and my right arm
+        // reaches for it. The hand itself is past the photo's edge.
+        const far = lens.reach?.() || 1.15, h = Math.hypot(dir.x, dir.z) || 1, fx = dir.x / h, fz = dir.z / h;
+        const cs = Math.cos(SELFIE_SIDE), sn = Math.sin(SELFIE_SIDE);
+        camera.position.set(p.x + (fx * cs - fz * sn) * far, eye - FACE + SELFIE_UP + dir.y * far, p.z + (fz * cs + fx * sn) * far);
+        camera.lookAt(p.x, eye - FACE, p.z);
+        // The photo's frame is above the middle of the screen: tip the camera
+        // down so the face is in the middle of the frame, not below it.
+        const up = lens.offset?.() || 0;
+        if (up) camera.rotateX(-Math.atan(2 * up * Math.tan((camera.fov * Math.PI) / 360)));
+        if (!posed) { posed = true; game.me.setMoves?.(() => SELFIE_POSE); }
         game.me.root.visible = true;
+        // The camera in my hand is the one taking the photo: not in it (Yozi 2026-12-24).
+        game.me.root.traverse((o) => { if (!inHand && o.name.startsWith('held:camera')) inHand = o; });
+        if (inHand) inHand.visible = false;
       }
     },
   };

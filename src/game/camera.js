@@ -15,13 +15,14 @@
 import * as THREE from 'three';
 import { getLanguage, localName, t } from '../core/i18n.js';
 import { CAMERAS, CAMERA_ITEMS, cameraEntry, unloaded } from '../core/camera.js';
-import { CAMERA_LOOK, LOOKS, LOOK_IDS, LocalCameraLab, SupabaseCameraLab, applyLook, frameFov, frameSize, newRequestId, zoomFov } from '../core/camera-lab.js';
+import { ADJUST, CAMERA_LOOK, LOOKS, LOOK_IDS, LocalCameraLab, adjusted, bokeh, SupabaseCameraLab, applyLook, frameFov, frameSize, newRequestId, zoomFov } from '../core/camera-lab.js';
 import { filmDate } from '../core/ride-photos.js';
 import { wonText } from './spend-ask.js';
 
 const CSS = `
 html.cam-on #hud > :not(.cam-vf, .cam-print), html.cam-on #labels, html.cam-on .credit, html.cam-on .ui-eye { visibility: hidden !important; }
 html.cam-on #hud :is(.joystick, .toast, .spend-ask) { visibility: visible !important; }
+html.cam-lift #hud .joystick:not(.float, .custom) { bottom: var(--cam-lift) !important; }
 #hud > .cam-vf { position: fixed; inset: 0; z-index: 30; pointer-events: none; font: 600 13px/1.2 system-ui, sans-serif; color: #fff; }
 .cam-frame { position: absolute; left: 50%; top: 40%; transform: translate(-50%, -50%); box-shadow: 0 0 0 200vmax rgba(8, 8, 10, 0.78); border: 1.5px solid rgba(255, 255, 255, 0.85); border-radius: 3px; }
 .cam-frame::before, .cam-frame::after { content: ''; position: absolute; left: 50%; top: 50%; background: rgba(255, 255, 255, 0.8); }
@@ -47,7 +48,15 @@ html.cam-on #hud :is(.joystick, .toast, .spend-ask) { visibility: visible !impor
 .cam-shutter:disabled { background: #777; }
 .cam-zoom { display: flex; align-items: center; gap: 8px; background: rgba(30, 30, 34, 0.8); padding: 5px 12px; border-radius: 16px; }
 .cam-zoom input { width: min(46vw, 220px); }
-.cam-looks { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; max-width: 96vw; }
+.cam-looks { display: flex; gap: 6px; max-width: 96vw; overflow-x: auto; padding: 2px 8px; scrollbar-width: none; }
+.cam-looks::-webkit-scrollbar { display: none; }
+.cam-looks button { flex: none; }
+.cam-tune { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 5px 10px; background: rgba(30, 30, 34, 0.86); padding: 8px 14px; border-radius: 14px; width: min(92vw, 330px); box-sizing: border-box; }
+.cam-tune[hidden], .cam-vf.tuning .cam-looks, .cam-vf.tuning .cam-zoom { display: none; }
+.cam-tune input { width: 100%; min-width: 0; margin: 0; }
+.cam-tune button { grid-column: 1 / -1; justify-self: center; border: 0; border-radius: 12px; padding: 5px 14px; background: rgba(255, 255, 255, 0.16); color: #fff; font: 600 12px/1 system-ui, sans-serif; cursor: pointer; }
+.cam-peek { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 2px; }
+.cam-peek[hidden] { display: none; }
 .cam-looks button { border: 0; border-radius: 14px; padding: 6px 11px; background: rgba(30, 30, 34, 0.85); color: #fff; font: 600 12px/1 system-ui, sans-serif; cursor: pointer; }
 .cam-looks button.on { background: #ffd34d; color: #222; }
 .cam-print { position: fixed; left: 50%; top: 44%; transform: translate(-50%, -50%) rotate(-2deg); z-index: 41; background: #fbf8f1; padding: 10px 10px 34px; box-shadow: 0 8px 28px rgba(0, 0, 0, 0.4); border-radius: 3px; width: min(64vw, 260px); pointer-events: auto; animation: cam-out 0.6s ease-out; }
@@ -82,6 +91,8 @@ html.cam-on #hud :is(.joystick, .toast, .spend-ask) { visibility: visible !impor
 `;
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const COOL_MS = 1200; // between two shots
+const SELFIE_HALF = 0.5; // a selfie shows this far above and below the middle of the face (m): the head and shoulders, not the hands (Yozi 2026-12-24)
+export const FLASH_MSG = 'camflash', FLASH_MS = 340;
 const when = (ms) => new Date(ms).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 
 export function createCamera(game, kit) {
@@ -105,16 +116,27 @@ export function createCamera(game, kit) {
   let vf = null; // { root, frame, bar, left, zoomText, shutter, slider, cam, zoom, look, selfie, base, w, h }
   let want = false, busy = false, coolUntil = 0, print = null;
   const mine = () => cameraEntry(game.held);
-  const lookOf = () => (vf.cam === 'pro' ? LOOKS[vf.look] : CAMERA_LOOK[vf.cam]);
+  const lookOf = () => (vf.cam === 'pro' ? adjusted(LOOKS[vf.look], vf.adj) : CAMERA_LOOK[vf.cam]);
 
   function layout() {
     if (!vf) return;
     const c = CAMERAS[vf.cam];
-    const room = Math.max(120, innerHeight - vf.bar.offsetHeight - 36); // (above the buttons)
+    // On a narrow phone the joystick would sit on the buttons: it goes above them.
+    const joy = game.hud.querySelector('.joystick:not(.float):not(.custom)'), root = document.documentElement;
+    let lift = 0;
+    if (joy && joy.getClientRects().length) {
+      let edge = innerWidth;
+      for (const k of vf.bar.children) if (k.offsetWidth) edge = Math.min(edge, k.getBoundingClientRect().left);
+      if (joy.getBoundingClientRect().right > edge - 6) lift = joy.offsetHeight + 8;
+    }
+    root.classList.toggle('cam-lift', lift > 0);
+    root.style.setProperty('--cam-lift', vf.bar.offsetHeight + 22 + 'px');
+    const room = Math.max(120, innerHeight - vf.bar.offsetHeight - 36 - lift); // (above the buttons)
     [vf.w, vf.h] = frameSize(innerWidth, room, c.w, c.h, 0.94);
     vf.frame.style.width = vf.w + 'px';
     vf.frame.style.height = vf.h + 'px';
-    vf.frame.style.top = Math.round(10 + room / 2) + 'px';
+    vf.mid = Math.round(10 + room / 2);
+    vf.frame.style.top = vf.mid + 'px';
   }
   function refresh() {
     if (!vf) return;
@@ -124,6 +146,7 @@ export function createCamera(game, kit) {
     vf.zoomText.textContent = vf.selfie ? '🤳' : vf.zoom.toFixed(1) + '×';
     if (vf.slider) vf.slider.value = String(vf.zoom);
     game.canvas.style.filter = lookOf().css;
+    peekAt = 0; // (the still picture in the frame is old now)
   }
   function setZoom(z) {
     if (!vf) return;
@@ -151,9 +174,10 @@ export function createCamera(game, kit) {
     const brand = el('div', 'cam-brand');
     if (e.c === 'disp') brand.textContent = filmDate(Date.now());
     else brand.append('me', el('b', null, 'MODU'), 'ry ' + (e.c === 'pro' ? 'Pro' : 'Insta'));
-    frame.append(infoRow, brand);
+    const peek = Object.assign(el('canvas', 'cam-peek'), { hidden: true });
+    frame.append(peek, infoRow, brand);
     const bar = el('div', 'cam-bar');
-    vf = { root, frame, bar, left, zoomText, cam: e.c, zoom: c.zoom[0], look: 'none', selfie: false, base: camera.fov, w: 0, h: 0, slider: null };
+    vf = { root, frame, bar, left, zoomText, cam: e.c, zoom: c.zoom[0], look: 'none', selfie: false, base: camera.fov, w: 0, h: 0, slider: null, adj: { bri: 0, con: 0, warm: 0, sat: 0 }, blur: 0, peek };
     if (e.c === 'pro') {
       const looks = el('div', 'cam-looks');
       for (const id of LOOK_IDS) {
@@ -161,7 +185,22 @@ export function createCamera(game, kit) {
         b.onclick = () => { vf.look = id; for (const x of looks.children) x.classList.toggle('on', x === b); refresh(); };
         looks.append(b);
       }
-      bar.append(looks);
+      // Fine tuning and the background's blur (Yozi 2026-12-24), behind 🎚️.
+      const tune = Object.assign(el('div', 'cam-tune'), { hidden: true });
+      const sliders = [];
+      for (const k of ['blur', ...ADJUST]) {
+        const s = Object.assign(el('input'), { type: 'range', min: k === 'blur' ? '0' : '-1', max: '1', step: '0.05', value: '0' });
+        s.dataset.k = k;
+        s.setAttribute('aria-label', t('cam.adj.' + k));
+        s.oninput = () => { if (k === 'blur') vf.blur = Number(s.value); else vf.adj[k] = Number(s.value); refresh(); };
+        sliders.push(s);
+        tune.append(el('span', null, t('cam.adj.' + k)), s);
+      }
+      const reset = el('button', null, t('cam.adj.reset'));
+      reset.onclick = () => { vf.blur = 0; for (const k of ADJUST) vf.adj[k] = 0; for (const s of sliders) s.value = '0'; refresh(); };
+      tune.append(reset);
+      vf.tune = tune;
+      bar.append(looks, tune);
     }
     if (c.zoom[1] > c.zoom[0]) {
       const z = el('label', 'cam-zoom');
@@ -179,12 +218,17 @@ export function createCamera(game, kit) {
     const shutter = el('button', 'cam-shutter'); shutter.setAttribute('aria-label', t('cam.shoot')); shutter.onclick = shoot;
     const alb = el('button', 'cam-btn', '📒'); alb.setAttribute('aria-label', t('cam.album')); alb.onclick = () => { close(); showAlbum(); };
     row.append(x, flip, shutter, alb);
+    if (vf.tune) {
+      const tb = el('button', 'cam-btn', '🎚️'); tb.setAttribute('aria-label', t('cam.adjust')); tb.setAttribute('aria-pressed', 'false');
+      tb.onclick = () => { const on = vf.tune.hidden; vf.tune.hidden = !on; root.classList.toggle('tuning', on); tb.setAttribute('aria-pressed', String(on)); layout(); };
+      row.append(tb);
+    }
     vf.shutter = shutter;
     bar.append(row);
     root.append(frame, bar);
     game.hud.append(root);
     document.documentElement.classList.add('cam-on'); // (only the view and the camera's buttons)
-    firstPerson.hold({ scale: () => 1 / vf.zoom, zoom: (dz) => { if (!vf.selfie) setZoom(vf.zoom * (dz > 0 ? 0.9 : 1.1)); }, selfie: () => vf.selfie });
+    firstPerson.hold({ scale: () => 1 / vf.zoom, zoom: (dz) => { if (!vf.selfie) setZoom(vf.zoom * (dz > 0 ? 0.9 : 1.1)); }, selfie: () => vf.selfie, offset: () => 0.5 - vf.mid / innerHeight, reach: () => Math.max(0.7, Math.min(2.4, SELFIE_HALF / Math.tan((frameFov(camera.fov, vf.h / innerHeight) * Math.PI) / 360))) }); // (offset: how far above the screen's middle the frame's is)
     addEventListener('resize', layout);
     addEventListener('keydown', onKey);
     layout();
@@ -202,7 +246,7 @@ export function createCamera(game, kit) {
     removeEventListener('resize', layout);
     removeEventListener('keydown', onKey);
     firstPerson.hold(null);
-    document.documentElement.classList.remove('cam-on');
+    document.documentElement.classList.remove('cam-on', 'cam-lift');
     game.canvas.style.filter = '';
     if (camera.fov !== vf.base) { camera.fov = vf.base; camera.updateProjectionMatrix(); }
     vf.root.remove();
@@ -217,11 +261,16 @@ export function createCamera(game, kit) {
     if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
   }
 
-  // Draw what the frame holds, off screen, at twice the print's size.
-  function draw() {
-    const c = CAMERAS[vf.cam], W = c.w * 2, H = c.h * 2;
-    const rt = new THREE.WebGLRenderTarget(W, H, { colorSpace: THREE.SRGBColorSpace });
+  // Draw what the frame holds, off screen, at twice the print's size (k: a
+  // smaller one for the frame's still picture). With a blurred background,
+  // also how far each of the print's pixels is.
+  let depthPass = null;
+  function draw(k = 1) {
+    const c = CAMERAS[vf.cam], w = Math.round(c.w * k), h = Math.round(c.h * k), W = w * 2, H = h * 2;
+    const far = vf.cam === 'pro' && vf.blur > 0;
+    const rt = new THREE.WebGLRenderTarget(W, H, { colorSpace: THREE.SRGBColorSpace, depthTexture: far ? new THREE.DepthTexture(W, H) : null });
     const keep = { fov: camera.fov, aspect: camera.aspect };
+    let small = null;
     try {
       camera.fov = frameFov(camera.fov, vf.h / innerHeight);
       camera.aspect = W / H;
@@ -231,40 +280,81 @@ export function createCamera(game, kit) {
       game.renderScenes();
       const px = new Uint8Array(W * H * 4);
       renderer.readRenderTargetPixels(rt, 0, 0, W, H, px);
-      return { px, W, H };
+      let depth = null;
+      if (far) { // the depth, as two bytes a pixel of near / distance
+        depthPass ||= (() => {
+          const mat = new THREE.ShaderMaterial({
+            uniforms: { tDepth: { value: null }, near: { value: 0.3 }, far: { value: 2000 } }, depthTest: false, depthWrite: false,
+            vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+            fragmentShader: '#include <packing>\nvarying vec2 vUv; uniform sampler2D tDepth; uniform float near; uniform float far;\nvoid main() { float z = -perspectiveDepthToViewZ(texture2D(tDepth, vUv).x, near, far); float v = clamp(near / z, 0.0, 1.0) * 255.0; gl_FragColor = vec4(floor(v) / 255.0, fract(v), 0.0, 1.0); }',
+          });
+          const scene = new THREE.Scene();
+          scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat));
+          return { mat, scene, cam: new THREE.Camera() };
+        })();
+        small = new THREE.WebGLRenderTarget(w, h, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false });
+        Object.assign(depthPass.mat.uniforms, { tDepth: { value: rt.depthTexture }, near: { value: camera.near }, far: { value: camera.far } });
+        renderer.setRenderTarget(small);
+        renderer.render(depthPass.scene, depthPass.cam);
+        const dp = new Uint8Array(w * h * 4);
+        renderer.readRenderTargetPixels(small, 0, 0, w, h, dp);
+        depth = new Float32Array(w * h);
+        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { // (rows come bottom first)
+          const i = ((h - 1 - y) * w + x) * 4;
+          depth[y * w + x] = camera.near / Math.max(1e-5, (dp[i] + dp[i + 1] / 255) / 255);
+        }
+      }
+      return { px, W, H, w, h, depth };
     } finally {
       renderer.setRenderTarget(null);
+      rt.depthTexture?.dispose();
       rt.dispose();
+      small?.dispose();
       Object.assign(camera, keep);
       camera.updateProjectionMatrix();
     }
   }
-  // The print: shrink, the camera's look, the date. A JPEG data: URL.
-  function develop({ px, W, H }, at) {
-    const c = CAMERAS[vf.cam];
+  // The print: shrink, the background's blur, the camera's look, the date.
+  function printOf({ px, W, H, w, h, depth }, at, out = el('canvas')) {
     const big = el('canvas');
     big.width = W; big.height = H;
     const bg = big.getContext('2d'), img = bg.createImageData(W, H);
     for (let y = 0; y < H; y++) img.data.set(px.subarray((H - 1 - y) * W * 4, (H - y) * W * 4), y * W * 4); // (rows come bottom first)
     bg.putImageData(img, 0, 0);
-    const out = el('canvas');
-    out.width = c.w; out.height = c.h;
+    out.width = w; out.height = h;
     const g = out.getContext('2d');
     g.imageSmoothingQuality = 'high';
-    g.drawImage(big, 0, 0, c.w, c.h);
-    const d = g.getImageData(0, 0, c.w, c.h);
-    applyLook(d.data, c.w, c.h, lookOf());
+    const look = lookOf();
+    g.drawImage(big, 0, 0, w, h);
+    const d = g.getImageData(0, 0, w, h);
+    if (depth) bokeh(d.data, w, h, depth, vf.blur);
+    applyLook(d.data, w, h, look);
     g.putImageData(d, 0, 0);
     if (vf.cam === 'disp') { // the date, in a film camera's orange
-      g.font = `700 ${Math.round(c.h * 0.07)}px "Courier New", monospace`;
+      g.font = `700 ${Math.round(h * 0.07)}px "Courier New", monospace`;
       g.textAlign = 'right';
       g.textBaseline = 'bottom';
       g.shadowColor = 'rgba(255, 120, 30, 0.8)';
       g.shadowBlur = 4;
       g.fillStyle = '#ff9a3c';
-      g.fillText(filmDate(at), c.w - 10, c.h - 8);
+      g.fillText(filmDate(at), w - 10, h - 8);
     }
-    return out.toDataURL('image/jpeg', 0.8);
+    return out;
+  }
+  const develop = (shot, at) => printOf(shot, at).toDataURL('image/jpeg', 0.8); // a JPEG data: URL
+  // With a blurred background the view itself can't show the photo, so when
+  // the camera is held still the frame shows a small print of it, and the
+  // live view again as soon as the camera moves (light on a phone: one
+  // small picture a second, and only while standing still).
+  let peekAt = 0, stillAt = 0;
+  const pose = new THREE.Matrix4(), PEEK_MS = 1000, STILL_MS = 250;
+  function peekTick() {
+    const now = performance.now();
+    if (!pose.equals(camera.matrixWorld) || vf.fov !== camera.fov) { pose.copy(camera.matrixWorld); vf.fov = camera.fov; stillAt = now; vf.peek.hidden = true; peekAt = 0; }
+    if (!(vf.cam === 'pro' && vf.blur > 0) || busy) { vf.peek.hidden = true; return; }
+    if (now - stillAt < STILL_MS || (peekAt && now - peekAt < PEEK_MS)) return;
+    peekAt = now;
+    try { printOf(draw(0.75), Date.now(), vf.peek); vf.peek.hidden = false; } catch { vf.peek.hidden = true; }
   }
   function shoot() {
     const e = mine();
@@ -275,6 +365,7 @@ export function createCamera(game, kit) {
   }
   // After the frame is drawn (main.js): take the picture now.
   function afterRender() {
+    if (vf && !want) peekTick();
     if (!want || !vf) return;
     want = false;
     const e = mine(), at = Date.now();
@@ -287,6 +378,7 @@ export function createCamera(game, kit) {
     void vf.frame.offsetWidth;
     vf.frame.classList.add('flash');
     game.sfx?.tock?.(0.8, 1400); // the shutter
+    game.send?.(FLASH_MSG); // (the people round me see a flash)
     const id = newRequestId(), cam = e.c, look = cam === 'pro' ? vf.look : cam;
     lab().shot({ id, roll: e.roll, look }).then(async (r) => {
       if (r.error) {
@@ -553,11 +645,45 @@ export function createCamera(game, kit) {
     game.hud.append(big);
   }
 
+  const face = () => { const p = game.me?.root.position; if (!p) return null; const v = new THREE.Vector3(p.x, p.y + 0.9, p.z).project(camera); return { x: (v.x + 1) / 2, y: (1 - v.y) / 2 }; }; // where my face is on the screen (0 to 1; standing)
+  const inHand = () => { let v = null; game.me?.root.traverse((o) => { if (v === null && o.name.startsWith('held:camera')) v = o.visible; }); return v; }; // is the held camera drawn (tests)
+  // Someone near me took a photo (Yozi 2026-12-24): a short flash where
+  // their camera is. One sprite, gone in a third of a second.
+  let glow = null;
+  const flashes = new Map(); // their figure -> { sprite, until }
+  function flashAt(root) {
+    if (!root?.parent || !root.visible || flashes.has(root)) return;
+    if (!glow) {
+      const c = el('canvas');
+      c.width = c.height = 64;
+      const g = c.getContext('2d'), grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+      grad.addColorStop(0, 'rgba(255,255,255,1)'); grad.addColorStop(0.25, 'rgba(255,250,230,0.85)'); grad.addColorStop(1, 'rgba(255,250,230,0)');
+      g.fillStyle = grad; g.fillRect(0, 0, 64, 64);
+      glow = new THREE.CanvasTexture(c);
+    }
+    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
+    sprite.position.set(0, 1.0, 0);
+    sprite.renderOrder = 5;
+    root.add(sprite);
+    flashes.set(root, { sprite, at: performance.now() });
+  }
+  function flashTick() {
+    if (!flashes.size) return;
+    const now = performance.now();
+    for (const [root, f] of flashes) {
+      const k = (now - f.at) / FLASH_MS;
+      if (k >= 1 || !root.parent) { f.sprite.removeFromParent(); f.sprite.material.dispose(); flashes.delete(root); continue; }
+      const s = 0.6 + 2.2 * Math.sin(Math.min(1, k * 3) * Math.PI / 2) * (1 - k * 0.3);
+      f.sprite.scale.setScalar(s);
+      f.sprite.material.opacity = k < 0.25 ? 1 : 1 - (k - 0.25) / 0.75;
+    }
+  }
   return {
-    open, close, update, afterRender, refresh, buy, showLab, showAlbum, closePanels,
+    flashAt, flashes: () => flashes.size, flashMe: () => flashAt(game.me?.root), inHand, // (the last three: tests)
+    open, close, update: () => { flashTick(); update(); }, afterRender, refresh, buy, showLab, showAlbum, closePanels,
     get viewing() { return !!vf; },
     get panelOpen() { return !panel.hidden; },
     // (tests)
-    lab, state: () => (vf ? { cam: vf.cam, zoom: vf.zoom, look: vf.look, selfie: vf.selfie, fov: camera.fov, frame: [vf.w, vf.h] } : null),
+    lab, state: () => (vf ? { cam: vf.cam, zoom: vf.zoom, look: vf.look, blur: vf.blur, adj: { ...vf.adj }, peek: !vf.peek.hidden, selfie: vf.selfie, fov: camera.fov, frame: [vf.w, vf.h], face: face(), inHand: inHand() } : null),
   };
 }

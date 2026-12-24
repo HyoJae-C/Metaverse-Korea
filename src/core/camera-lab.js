@@ -279,7 +279,80 @@ export const LOOKS = {
   vivid: { sat: 1.5, con: 1.14, tint: [1, 1, 1], fade: 0, grain: 0, vig: 0.12, css: 'saturate(1.5) contrast(1.14)' },
   cool: { sat: 1.05, con: 1.06, tint: [0.9, 1, 1.14], fade: 0.01, grain: 0, vig: 0.18, css: 'saturate(1.05) contrast(1.06) hue-rotate(-12deg) brightness(1.02)' },
   sunset: { sat: 1.2, con: 1.05, tint: [1.14, 0.98, 0.82], fade: 0.02, grain: 0, vig: 0.22, css: 'sepia(0.35) saturate(1.5) contrast(1.05)' },
+  // Four more (Yozi 2026-12-24).
+  pastel: { sat: 0.8, con: 0.86, tint: [1.05, 1, 1.04], fade: 0.14, grain: 0, vig: 0.06, css: 'saturate(0.8) contrast(0.86) brightness(1.12)' },
+  noir: { sat: 0, con: 1.45, tint: [1, 1, 1], fade: 0, grain: 0.05, vig: 0.5, css: 'grayscale(1) contrast(1.45) brightness(0.95)' },
+  retro: { sat: 1.15, con: 1.1, tint: [1.1, 1.0, 0.8], fade: 0.09, grain: 0.03, vig: 0.34, css: 'sepia(0.45) saturate(1.3) contrast(1.1) hue-rotate(-8deg)' },
+  mint: { sat: 0.95, con: 1.02, tint: [0.92, 1.07, 1.02], fade: 0.05, grain: 0, vig: 0.14, css: 'saturate(0.95) contrast(1.02) hue-rotate(18deg) brightness(1.03)' },
 };
+// The Pro's fine tuning (Yozi 2026-12-24), each from -1 to 1 with 0 as the
+// filter left alone: bri (brightness), con (contrast), warm (colour
+// temperature), sat (colour). blur is the background's, 0 to 1 (bokeh below).
+export const ADJUST = ['bri', 'con', 'warm', 'sat'];
+const one = (v) => (Number.isFinite(v) ? Math.max(-1, Math.min(1, v)) : 0);
+export function adjusted(look, a) {
+  if (!a) return look;
+  const bri = one(a.bri), con = one(a.con), warm = one(a.warm), sat = one(a.sat);
+  if (!bri && !con && !warm && !sat) return look;
+  const css = [look.css, `brightness(${(1 + 0.4 * bri).toFixed(2)})`, `contrast(${(1 + 0.35 * con).toFixed(2)})`, `saturate(${(1 + 0.6 * sat).toFixed(2)})`,
+    warm > 0 ? `sepia(${(0.5 * warm).toFixed(2)})` : warm < 0 ? `hue-rotate(${Math.round(20 * warm)}deg)` : ''].filter(Boolean).join(' ');
+  return { ...look, bri: (look.bri ?? 1) * (1 + 0.4 * bri), con: look.con * (1 + 0.35 * con), sat: look.sat * (1 + 0.6 * sat),
+    tint: [look.tint[0] * (1 + 0.22 * warm), look.tint[1], look.tint[2] * (1 - 0.22 * warm)], css };
+}
+
+// A blurred background (the Pro's, Yozi 2026-12-24). data: RGBA pixels, in
+// place; depth: how far each pixel is (metres, one a pixel); strength 0 to
+// 1. What is as far as the middle of the picture stays sharp, and the
+// further a thing is from that distance the more it blurs. A sharp pixel
+// is left out of its neighbours' blur, so the one in focus has no glow.
+export function focusDepth(depth, w, h) {
+  const near = [], cx = w >> 1, cy = h >> 1;
+  for (let y = cy - 2; y <= cy + 2; y++) for (let x = cx - 2; x <= cx + 2; x++) if (x >= 0 && y >= 0 && x < w && y < h) near.push(depth[y * w + x]);
+  near.sort((a, b) => a - b);
+  return near[near.length >> 1] || 1;
+}
+export const blurAt = (z, focus) => Math.max(0, Math.min(1, (Math.abs(1 - focus / Math.max(z, 0.01)) - 0.12) * 1.8));
+function boxBlur(src, wt, w, h, r) { // weighted, both ways; src: Float32 r,g,b a pixel (times its weight)
+  const n = w * h, tmp = new Float32Array(n * 3), tw = new Float32Array(n), out = new Float32Array(n * 3), ow = new Float32Array(n);
+  const pass = (a, aw, b, bw, len, lines, step, lineStep) => {
+    for (let l = 0; l < lines; l++) {
+      let sr = 0, sg = 0, sb = 0, sw = 0;
+      const at = (i) => l * lineStep + i * step;
+      for (let i = -r; i <= r; i++) { const k = at(Math.max(0, Math.min(len - 1, i))); sr += a[k * 3]; sg += a[k * 3 + 1]; sb += a[k * 3 + 2]; sw += aw[k]; }
+      for (let i = 0; i < len; i++) {
+        const k = at(i);
+        b[k * 3] = sr; b[k * 3 + 1] = sg; b[k * 3 + 2] = sb; bw[k] = sw;
+        const add = at(Math.min(len - 1, i + r + 1)), sub = at(Math.max(0, i - r));
+        sr += a[add * 3] - a[sub * 3]; sg += a[add * 3 + 1] - a[sub * 3 + 1]; sb += a[add * 3 + 2] - a[sub * 3 + 2]; sw += aw[add] - aw[sub];
+      }
+    }
+  };
+  pass(src, wt, tmp, tw, w, h, 1, w);
+  pass(tmp, tw, out, ow, h, w, w, 1);
+  return [out, ow];
+}
+export function bokeh(data, w, h, depth, strength, focus) {
+  const s = Math.max(0, Math.min(1, strength || 0));
+  if (!s || !depth || depth.length < w * h) return data;
+  focus ??= focusDepth(depth, w, h);
+  const n = w * h, coc = new Float32Array(n), col = new Float32Array(n * 3), wt = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const c = blurAt(depth[i], focus) * s, k = c + 0.02; // (a sharp pixel hardly counts in a blur)
+    coc[i] = c; wt[i] = k;
+    col[i * 3] = data[i * 4] * k; col[i * 3 + 1] = data[i * 4 + 1] * k; col[i * 3 + 2] = data[i * 4 + 2] * k;
+  }
+  const R = Math.max(1, Math.round(w * 0.016));
+  const [a, aw] = boxBlur(col, wt, w, h, Math.max(1, R >> 1)), [b, bw] = boxBlur(a, aw, w, h, R);
+  for (let i = 0; i < n; i++) {
+    const c = coc[i];
+    if (c <= 0.001) continue;
+    for (let k = 0; k < 3; k++) {
+      const sharp = data[i * 4 + k], m = a[i * 3 + k] / aw[i], f = b[i * 3 + k] / bw[i];
+      data[i * 4 + k] = c < 0.5 ? sharp + (m - sharp) * c * 2 : m + (f - m) * (c - 0.5) * 2;
+    }
+  }
+  return data;
+}
 export const LOOK_IDS = Object.keys(LOOKS);
 // What each camera's own print looks like (not a choice).
 export const CAMERA_LOOK = {
@@ -287,7 +360,7 @@ export const CAMERA_LOOK = {
   insta: { sat: 0.92, con: 0.94, tint: [1.02, 1.01, 0.95], fade: 0.08, grain: 0.02, vig: 0.2, css: 'saturate(0.92) contrast(0.94) brightness(1.05)' },
 };
 export function applyLook(data, w, h, look, rnd = Math.random) {
-  const { sat, con, tint, fade, grain, vig } = look;
+  const { sat, con, tint, fade, grain, vig, bri = 1 } = look;
   const cx = w / 2, cy = h / 2, r2 = cx * cx + cy * cy;
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
@@ -295,7 +368,7 @@ export function applyLook(data, w, h, look, rnd = Math.random) {
       let r = data[i] / 255, g = data[i + 1] / 255, b = data[i + 2] / 255;
       const l = 0.3 * r + 0.59 * g + 0.11 * b;
       r = l + (r - l) * sat; g = l + (g - l) * sat; b = l + (b - l) * sat;
-      r = (r - 0.5) * con + 0.5; g = (g - 0.5) * con + 0.5; b = (b - 0.5) * con + 0.5;
+      r = ((r - 0.5) * con + 0.5) * bri; g = ((g - 0.5) * con + 0.5) * bri; b = ((b - 0.5) * con + 0.5) * bri;
       r = fade + r * tint[0] * (1 - fade); g = fade + g * tint[1] * (1 - fade); b = fade + b * tint[2] * (1 - fade);
       const dx = x - cx, dy = y - cy;
       const v = (1 - vig * Math.pow((dx * dx + dy * dy) / r2, 1.3)) * 255, n = grain ? (rnd() - 0.5) * grain * 255 : 0;
