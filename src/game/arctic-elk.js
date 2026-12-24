@@ -12,7 +12,8 @@ import { L, fmt } from '../ui/pocha-ui.js';
 import { showBubble } from '../core/players.js';
 import { buzz, shake } from '../core/haptics.js';
 import { buildElk } from '../core/arctic-elk-figure.js';
-import { elkAt, crossness, lungeAt, RING, AIM, HIT, GRACE, HEAL } from '../core/arctic-elk.js';
+import { elkAt, crossness, lungeAt, RING, AIM, HIT, GRACE, HEAL, AWAY } from '../core/arctic-elk.js';
+import { createRescue } from './arctic-rescue.js';
 
 const N = (en, ko, ja, zh) => ({ en, ko, ja, zh });
 export const ELK_TEXT = {
@@ -21,7 +22,9 @@ export const ELK_TEXT = {
   run: N('Run!', '도망가!', '逃げて！', '快跑！'),
   dodged: N('Phew, it missed you!', '휴, 간신히 피했어요!', 'ふう、ぎりぎりでかわした！', '呼，好险，躲开了！'),
   gone: N('The elk went back into the woods.', '엘크가 숲으로 돌아갔어요.', 'ヘラジカは森へ帰っていった。', '驼鹿回森林里去了。'),
-  hit: N('The elk ran you down. The elves are taking you to their hospital.', '엘크에 받혔어요. 엘프들이 병원으로 옮기고 있어요.', 'ヘラジカにはねられた。エルフたちが病院へ運んでいる。', '你被驼鹿撞倒了，精灵们正送你去医院。'),
+  hit: N('The elk ran you down. The elf rescue team is on its way!', '엘크에 받혔어요. 엘프 구조대가 오고 있어요!', 'ヘラジカにはねられた。エルフ救助隊が向かっているよ！', '你被驼鹿撞飞了，精灵救援队正在赶来！'),
+  friend: N('The elk ran {name} down! The elf rescue team is coming.', '{name}님이 엘크에 받혔어요! 엘프 구조대가 출동해요.', '{name}さんがヘラジカにはねられた！エルフ救助隊が出動。', '{name}被驼鹿撞飞了！精灵救援队出动。'),
+  team: N('Elf rescue team', '엘프 구조대', 'エルフ救助隊', '精灵救援队'),
   hospital: N('Elf Hospital', '엘프 병원', 'エルフ病院', '精灵医院'),
   healing: N('Being treated · {n}s', '치료 중 · {n}초', '治療中 · {n}秒', '治疗中 · {n}秒'),
   free: N('The treatment is free. Your money and fish are safe.', '치료비는 없어요. 돈도 물고기도 그대로예요.', '治療は無料。お金も魚もそのままだよ。', '治疗免费，钱和鱼都还在。'),
@@ -54,7 +57,7 @@ const STYLE = `
 const el = (cls, html = '') => { const e = document.createElement('div'); e.className = cls; e.innerHTML = html; return e; };
 
 // game: game/arctic.js's; busy(): I'm at something; toClinic(): into the hospital; toast(text, ms).
-export function createElk(game, { busy, toClinic, toast }) {
+export function createElk(game, { busy, toClinic, toast, look }) {
   const S = { elk: null, scene: null, cross: 0, lunge: null, back: null, phase: 0, safe: 0, said: 0, near: 0, fall: null, heal: null, cool: 0, room: null, told: { n: 0, till: 0 }, heard: new Map(), now: () => Date.now() };
   let hud = null;
   const ui = () => {
@@ -83,6 +86,17 @@ export function createElk(game, { busy, toClinic, toast }) {
     src.buffer = buf; f.type = 'bandpass'; f.frequency.value = 420; f.Q.value = 0.8; g.gain.value = 0.55 * loud;
     src.connect(f).connect(g).connect(c.destination); src.start();
   }
+  // The rescue sled's two bells.
+  let ding = 0;
+  function bell(loud) {
+    const sfx = game.sfx, c = sfx?.on !== false && sfx?._ctx?.();
+    if (!c || loud < 0.03) return;
+    const o = c.createOscillator(), g = c.createGain(), t = c.currentTime;
+    o.type = 'triangle'; o.frequency.value = ding++ % 2 ? 988 : 1319;
+    g.gain.setValueAtTime(0.14 * loud, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.38);
+    o.connect(g).connect(c.destination); o.start(); o.stop(t + 0.4);
+  }
+  const rescue = createRescue({ makeNpc: game.makeNpc, placeLabels: game.placeLabels, look, name: () => '🧝 ' + L(ELK_TEXT.team), bell });
   const quake = (big) => shake([game.$?.('scene')], big);
 
   function make(scene) {
@@ -93,6 +107,7 @@ export function createElk(game, { busy, toClinic, toast }) {
     g.position.y = 0.045;
     S.ring = { g, ringMat };
     scene.add(S.elk.root, g);
+    rescue.ready();
   }
   function unmake() {
     if (!S.elk) return;
@@ -102,21 +117,33 @@ export function createElk(game, { busy, toClinic, toast }) {
     if (hud) hud.run.hidden = true;
   }
 
-  function struck(p, ry) {
-    S.fall = { t: 0, x: p.x, z: p.z, dx: Math.sin(ry), dz: Math.cos(ry), ry: ry + Math.PI };
+  const callRescue = (id, root, x, z, ry, room) => rescue.start({ id, root, x, z, ry, scene: room.scene, colliders: room.colliders, home: room.arctic.clinicDoor });
+  function struck(p, ry, room) {
+    S.fall = { t: 0, t0: performance.now(), lying: false };
     S.cross = 0;
+    S.told = { n: S.told.n, till: 0 };
+    callRescue(game.myId, game.me.root, p.x, p.z, ry, room);
     thump(1); quake(true); buzz([200, 60, 120]);
     toast(L(ELK_TEXT.hit), 5000);
     ui().run.hidden = true;
   }
-  // Thrown back in an arc, down on the snow, then white, and the hospital.
-  function falling(dt, p) {
-    const F = S.fall, root = game.me.root;
-    F.t += dt;
-    const k = Math.min(1, F.t / 0.5), far = 2.2 * k;
-    root.position.set(F.x + F.dx * far, Math.sin(k * Math.PI) * 1.1, F.z + F.dz * far); root.rotation.y = F.ry;
-    if (F.t > 1.5) ui().white.classList.add('on');
-    if (F.t > 2.1) { S.fall = null; root.position.y = 0; S.heal = { until: S.now() + HEAL * 1000 + 800, bed: null, line: 0, next: 0 }; toClinic(); }
+  // My own part in the rescue (game/arctic-rescue.js moves me): dazed on the
+  // snow, then lying on the sled, then white, and the hospital.
+  function rescued(R, x, y, z, ry) {
+    const F = S.fall;
+    if (!F) return;
+    if (R.phase === 'go' && !F.lying) { F.lying = true; game.sitDown({ x, z, y, ry, stand: [x, z], lie: true, surgery: true }); game.me.root.position.set(x, y, z); }
+  }
+  function falling(room) {
+    const F = S.fall;
+    F.t = (performance.now() - F.t0) / 1000;
+    if (F.t > AWAY - 0.6) ui().white.classList.add('on');
+    if (F.t < AWAY - 0.05) return;
+    S.fall = null; rescue.drop(game.myId);
+    if (game.seated) game.standUp();
+    game.me.root.position.y = 0;
+    S.heal = { until: S.now() + HEAL * 1000 + 800, bed: null, line: 0, next: 0 };
+    if (game.interior === room) toClinic();
   }
 
   // ---- in the hospital: lie still for HEAL seconds, then back to the village ----
@@ -151,15 +178,18 @@ export function createElk(game, { busy, toClinic, toast }) {
 
   return {
     get fallen() { return !!S.fall; },
-    get charge() { return performance.now() < S.told.till ? S.told.n : 0; },
+    // For friends' screens: 1-9 it is charging at me, 11-19 it hit me and the elves are fetching me.
+    get charge() { return S.fall ? 10 + S.told.n : performance.now() < S.told.till ? S.told.n : 0; },
     // Asked to leave while being treated: how long is left. True: stay.
     held() { if (!S.heal || !game.interior?.villageRoom) return false; toast(fmt(L(ELK_TEXT.still), { n: left() }), 3000); return true; },
-    room: (room, npcs) => { S.room = room; if (S.elk) unmake(); treat(room, npcs); },
+    room: (room, npcs) => { S.room = room; rescue.clear(); if (S.elk) unmake(); treat(room, npcs); },
     // Each frame in the village.
-    tick(dt, p, room) {
+    tick(dt, p, room, camera, w, h) {
       const now = S.now(), t = performance.now();
       if (S.room !== room) { S.room = room; S.safe = t + GRACE * 1000; if (hud) { hud.heal.hidden = true; if (!S.fall) hud.white.classList.remove('on'); } S.heal = null; }
-      if (S.fall) falling(dt, p);
+      friends(room);
+      rescue.tick(dt, game.myId, camera, w, h, rescued);
+      if (S.fall) falling(room);
       if (S.heal && left() < HEAL - 3) { S.heal = null; ui().white.classList.remove('on'); } // (the hospital's door did not open)
       const e = elkAt(now);
       if (!e) { if (S.elk) { unmake(); toast(L(ELK_TEXT.gone), 4000); } return; }
@@ -185,8 +215,8 @@ export function createElk(game, { busy, toClinic, toast }) {
         if (C.t < AIM) { const d = Math.hypot(to.x - C.x, to.z - C.z) || 1; C.tx = to.x + (to.x - C.x) / d * 0.6; C.tz = to.z + (to.z - C.z) / d * 0.6; }
         const q = lungeAt(C.x, C.z, C.tx, C.tz, C.t);
         x = q.x; z = q.z; ry = Math.atan2(C.tx - C.x, C.tz - C.z); pace = 2; low = 1;
-        if (!C.at && !S.fall && !free(t) && C.t > AIM && Math.hypot(p.x - x, p.z - z) < HIT) { C.hit = true; struck(p, ry); }
-        if (q.done) { if (!C.hit && !C.at) { toast(L(ELK_TEXT.dodged), 3000); game.sfx?.pop?.(); } S.lunge = null; S.back = { t: 0, x, z, ry }; S.cool = Math.max(S.cool, t + (C.at ? 1500 : 4000)); }
+        if (!C.at && !S.fall && !free(t) && C.t > AIM && Math.hypot(p.x - x, p.z - z) < HIT) { C.hit = true; struck(p, ry, room); }
+        if (q.done) { if (!C.hit && !C.at) { toast(L(ELK_TEXT.dodged), 3000); game.sfx?.pop?.(); } S.lunge = null; S.back = { t: 0, x, z, ry, of: C.at }; S.cool = Math.max(S.cool, t + (C.at ? 1500 : 4000)); }
       } else if (S.back) { // and back onto its way
         const B = S.back, k = Math.min(1, (B.t += dt) / 1.6), s = k * k * (3 - 2 * k);
         x = B.x + (e.x - B.x) * s; z = B.z + (e.z - B.z) * s; pace = 1; low = 0.2;
@@ -194,10 +224,11 @@ export function createElk(game, { busy, toClinic, toast }) {
         if (k >= 1) S.back = null;
       }
       const dist = Math.hypot(p.x - x, p.z - z), safe = free(t);
+      if (S.called && (S.lunge || Math.hypot(S.called.x - x, S.called.z - z) > RING * 2)) S.called = null;
       if (!S.lunge && !S.back) {
         S.cross = crossness(S.cross, dist, dt, safe || t < S.cool || !!S.fall || x < -44);
         if (S.cross >= 1) { S.cross = 0; S.lunge = { t: 0, x, z, tx: p.x, tz: p.z }; S.told = { n: S.told.n % 9 + 1, till: t + 1500 }; snort(1); quake(false); buzz(60); }
-        else friendsCharge(x, z);
+        else if (S.called) { const o = S.called; S.lunge = { t: o.hit ? AIM * 0.9 : 0, x, z, tx: o.x, tz: o.z, at: o.root }; snort(0.7); }
       }
       root.position.set(x, 0, z); root.rotation.y = ry;
       S.phase += dt * (pace > 1.5 ? 15 : 6.2 * pace);
@@ -206,20 +237,28 @@ export function createElk(game, { busy, toClinic, toast }) {
       const R = S.ring;
       R.g.visible = !S.lunge && x > -44; R.g.position.x = x; R.g.position.z = z;
       R.ringMat.color.set(S.cross > 0.02 ? '#ff3a2e' : '#ffb52e'); R.ringMat.opacity = safe ? 0.3 : 0.85;
-      const h = ui();
-      h.run.hidden = !(S.cross > 0.05 || (S.lunge && !S.lunge.at)) || !!S.fall;
-      if (!h.run.hidden) h.run.textContent = '🫎 ' + L(ELK_TEXT.run);
+      const { run } = ui();
+      run.hidden = !(S.cross > 0.05 || (S.lunge && !S.lunge.at)) || !!S.fall;
+      if (!run.hidden) run.textContent = '🫎 ' + L(ELK_TEXT.run);
     },
     // Out of Rovaniemi: nothing of it stays.
-    leave() { unmake(); S.fall = S.heal = S.room = null; if (hud) { hud.run.hidden = hud.heal.hidden = true; hud.white.classList.remove('on'); } },
-    _S: S,
+    leave() { rescue.dispose(); S.called = null; unmake(); S.fall = S.heal = S.room = null; if (hud) { hud.run.hidden = hud.heal.hidden = true; hud.white.classList.remove('on'); } },
+    _S: S, _rescue: rescue,
   };
-  // A friend's screen says it is charging at them: here it does too.
-  function friendsCharge(x, z) {
+  // What friends' screens say (st.ek): it is charging at them, or it hit them;
+  // here it charges at them too, and the elves come for them.
+  function friends(room) {
+    S.called = null;
     for (const o of game.peopleHere?.() || []) {
       const was = S.heard.get(o.id) || 0, n = o.ek | 0;
       S.heard.set(o.id, n);
-      if (n && n !== was && !S.lunge && Math.hypot(o.x - x, o.z - z) < RING * 2) { S.lunge = { t: 0, x, z, tx: o.x, tz: o.z, at: o.root }; snort(0.7); }
+      if (n === was) continue;
+      if (n > 0 && n < 10) S.called = o;
+      else if (n > 10 && was <= 10) {
+        callRescue(o.id, o.root, o.x, o.z, (o.ry ?? o.root.rotation.y) + Math.PI, room);
+        if (S.lunge?.at !== o.root && S.back?.of !== o.root) S.called = { ...o, hit: true }; // (the word that it charged was missed on the way)
+        thump(0.7); toast(fmt(L(ELK_TEXT.friend), { name: o.name || '?' }), 5000);
+      }
     }
   }
   // Is it leaving me alone just now? While I'm at something, and GRACE seconds after.

@@ -4836,19 +4836,20 @@ const fishWater = {
   spot: (p) => interior?.arctic?.holes.find((h) => Math.hypot(p.x - h.x, p.z - h.z) < 2.2) || null,
 };
 const peerRigs = new Map(); // other anglers' rigs, by player id
+const peerFish = (fid) => fishById(fid) || (interior?.arctic && arctic.fishById(fid)); // (Rovaniemi's too)
 function onPeerFishing(id, msg) {
   const [ph, fid] = msg.split(':');
   const p = others.players.get(id);
   if (!FISH_PHASES.has(ph) || !p || p.hidden) return;
   let rig = peerRigs.get(id);
   if (!rig) { rig = createFishingRig({ remote: true, ...fishWater }); peerRigs.set(id, rig); }
-  const f = fid ? fishById(fid) : null;
+  const f = fid ? peerFish(fid) : null;
   rig.phase(ph, f || (ph === 'land' ? { rarity: 1 } : undefined));
   if (ph === 'cast') p.ch.play('cast');
   else if (ph === 'land' || ph === 'trash') p.ch.play('catch');
 }
 function onPeerTrophy(id, fid) {
-  const f = fishById(fid) || (interior?.arctic && arctic.fishById(fid)), p = others.players.get(id);
+  const f = peerFish(fid), p = others.players.get(id);
   if (!f || f.rarity < TROPHY_RARITY || !p || p.hidden || safety.isBlocked(id, others.nameOf(id))) return;
   // Show time (the Ttukseom drone show or the Yeouido fireworks, not the
   // fountain show): your catch shows only on your own screen, so others'
@@ -5399,7 +5400,7 @@ const arctic = lazyPanel(() => import('./game/arctic.js').then(({ createArctic }
   enterInner: (store) => { if (mode !== 'store') return; const front = interior.front; standUp(); if (clerk) { clerk.tag.style.display = 'none'; clerk.bubble?.remove(); clerk.bubble = null; } enterStore({ ...front, store, parkFront: front }); hauntFade(); },
   // The same, but out of the room behind me (the cabin → Rovaniemi: the way back leads to the gate, not onto the plane).
   swapInner: (store) => { const front = interior?.front; if (mode !== 'store' || !front?.parkFront) return; standUp(); enterStore({ ...front.parkFront, store, parkFront: front.parkFront }); hauntFade(); },
-  myId, camera: cam, peopleHere: () => [...others.players].filter(([, q]) => q.ch.root.parent === activeScene && q.ch.root.visible).map(([id, q]) => ({ id, x: q.ch.root.position.x, z: q.ch.root.position.z, root: q.ch.root, ek: q.target?.ek })), serve: (name) => { if (held) return false; holdNew({ kind: 'coffee', sips: COFFEE_SIPS, name }); return true; }, // (the cabin: who is aboard, a drink in the hand)
+  myId, camera: cam, peopleHere: () => [...others.players].filter(([, q]) => q.ch.root.parent === activeScene && q.ch.root.visible).map(([id, q]) => ({ id, x: q.ch.root.position.x, z: q.ch.root.position.z, root: q.ch.root, name: q.name, ek: q.target?.ek, ry: q.target?.ry })), serve: (name) => { if (held) return false; holdNew({ kind: 'coffee', sips: COFFEE_SIPS, name }); return true; }, // (the cabin: who is aboard, a drink in the hand)
   bagIcons: () => bag.items.map((e) => describeEntry(e).emoji), look: () => myLook, renderer, // (security's X-ray and the passport: game/arctic-border.js)
   backToPark: () => backToPark(), career, myName: () => nickname, get seated() { return seated; }, sitDown: (s) => sitDown(s), standUp: () => standUp(), // (the elves' gift wrapping: a part-time shift)
   items: ITEMS, outfit: (id) => { outfitAction(id); action = STALE; }, owns: (id) => inventory.has(id), wearing: (id) => isWorn(ITEMS[id], myLook), // (the souvenir shop)
@@ -9021,6 +9022,8 @@ const SECTORS = { semi: [68400, 41250], ai: [135500, 52300], kpop: [58700, 17850
     lockPair: (from, name, m) => loveLockUi.onPair(from, name, m), // (e2e: a friend's message about a lock for two)
   };
 }
+// Reloaded in Rovaniemi: back there, not to Seoul (game/arctic.js resume).
+try { if (localStorage.getItem('mkarctic.here') && !location.search.includes('region=')) arctic.ready().then((a) => a.resume(() => enterStore(storefronts.get('modu-air-north')))); } catch { /* storage blocked */ }
 // In a test room, &escape=cheshire sets me down in the tea house at once.
 if (testRoom && new URLSearchParams(location.search).get('escape') === 'cheshire') {
   enterStore(storefronts.get('cheshire-tea-escape'));

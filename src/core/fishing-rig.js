@@ -130,7 +130,7 @@ export function createFishingRig({ sfx, waterY = () => -0.25, remote = false, sp
       const pic = f.draw(() => { if (own) own.needsUpdate = true; }); // (the picture may still be on its way)
       own = new THREE.CanvasTexture(pic);
       own.colorSpace = THREE.SRGBColorSpace;
-      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: own, rotation: -Math.PI / 2 })), len = 0.55 + f.rarity * 0.07;
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: own, rotation: -Math.PI / 2 })), len = [0.38, 0.38, 0.47, 0.59, 0.75, 1.03][f.rarity] || 0.38; // (as long as a Seoul fish of its stars, below)
       sp.scale.set(len, len / 2, 1); sp.position.y = -len / 2;
       g.add(sp);
       return g;

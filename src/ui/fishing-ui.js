@@ -32,7 +32,13 @@ export const biteLine = (f, rand = Math.random) => {
 const fishIconPositions = new Map(FISH_SHEET.map((id, index) => [id, `${(index % SHEET_COLS) * 100 / (SHEET_COLS - 1)}% ${Math.floor(index / SHEET_COLS) * 100 / (SHEET_ROWS - 1)}%`]));
 
 export function fishStampIcon(f, cls = 'fish-stamp-fish') {
-  if (f.draw) { const own = el('span', cls); const pic = f.draw(); pic.style.width = '100%'; pic.style.height = 'auto'; own.classList.add('own'); own.append(pic); return own; } // (Rovaniemi's fish bring their own picture)
+  if (f.draw) { // Rovaniemi's fish bring their own picture; the sprite's class gives it the Seoul fish's sizes (Yozi 12-24: a ★1 was huge)
+    const own = el('span', cls + ' own fish-stamp-sprite'), pic = f.draw();
+    own.style.cssText = 'background:none;aspect-ratio:auto';
+    pic.style.cssText = 'display:block;width:100%;height:auto';
+    own.append(pic);
+    return own;
+  }
   const position = fishIconPositions.get(f.id);
   const icon = el('span', cls, position ? null : f.emoji);
   icon.setAttribute('aria-hidden', 'true');

@@ -35,6 +35,7 @@ import { WRAP_FACES, ROUND_SEC, scoreOf } from '../core/match3.js';
 
 const N = (en, ko, ja, zh) => ({ en, ko, ja, zh });
 export const ARCTIC_TEXT = {
+  returning: N('Back to Rovaniemi…', '로바니에미로 돌아가는 중…', 'ロヴァニエミに戻っています…', '正在回到罗瓦涅米……'),
   buy: N('Buy a round-trip ticket to Rovaniemi', '로바니에미 왕복 항공권 사기', 'ロヴァニエミ往復航空券を買う', '购买罗瓦涅米往返机票'),
   ticketNote: N('MODU AIR Rovaniemi round trip', '모두에어 로바니에미 왕복 항공권', 'MODU AIR ロヴァニエミ往復', 'MODU AIR 罗瓦涅米往返'),
   have: N('🎫 You have your boarding pass. Follow the blue line: security, passport control, gate N1.', '🎫 탑승권이 있어요. 파란 선을 따라 보안검색 → 출국심사 → N1 탑승구로 가세요.', '🎫 搭乗券を持っています。青い線に沿って保安検査→出国審査→N1ゲートへ。', '🎫 你有登机牌了。沿蓝线走：安检→出境审查→N1登机口。'),
@@ -209,7 +210,8 @@ export const IGLOO_STORE = {
 const STYLE = `
 .arc-panel.map { width: min(94vw, 620px); }
 .arc-map { display: block; margin: 0 auto; max-width: 100%; max-height: 68vh; border-radius: 12px; border: 3px solid #12304f; }
-.fish-emoji canvas, .bubble-fish canvas { width: 100% !important; height: auto !important; }
+.arc-return { position: fixed; inset: 0; z-index: 4000; display: grid; place-items: center; background: linear-gradient(#0d1a3c, #5d82b8); color: #fff; font-size: 20px; font-weight: 900; transition: opacity .6s; }
+.arc-return.off { opacity: 0; }
 .arc-fly { position: fixed; inset: 0; z-index: 4000; cursor: pointer; background: #0a1330; }
 .arc-fly canvas { width: 100%; height: 100%; display: block; }
 .arc-fly::after { content: ''; position: absolute; inset: 0; background: #000; opacity: var(--dip, 0); pointer-events: none; }
@@ -308,6 +310,40 @@ export function createArctic(game) {
   const flownAt = () => (ticket()[0] === 'A' ? Number(ticket().slice(1)) || 0 : 0);
   const hasTicket = () => ticket() === '1' || Date.now() - flownAt() < TRIP;
   const setTicket = (v) => { try { if (v) localStorage.setItem(TICKET_KEY, v); else localStorage.removeItem(TICKET_KEY); } catch { /* storage blocked */ } };
+  // Where I am in the village, for a reload within half an hour (Yozi 12-24: it
+  // put you back at Gimpo): { t, x, z, ry, fin (the entry stamp still to come) }.
+  const HERE_KEY = 'mkarctic.here', // not "mk.": stays out of the cloud save (another device doesn't start there)
+    HERE_FOR = 30 * 60e3;
+  let hereAt = 0, wasHere = false;
+  const setHere = (v) => { try { if (v) localStorage.setItem(HERE_KEY, JSON.stringify(v)); else localStorage.removeItem(HERE_KEY); } catch { /* storage blocked */ } };
+  function keepHere(p, A) { // A: the village itself; else a room behind one of its doors (back in front of it)
+    const now = Date.now();
+    wasHere = true;
+    if (now - hereAt < 1500) return;
+    hereAt = now;
+    const s = A && !elk.fallen ? { x: +p.x.toFixed(2), z: +p.z.toFixed(2), ry: +game.me.root.rotation.y.toFixed(2) } : S.lastHere || {};
+    if (A) S.lastHere = s;
+    setHere({ ...s, t: now, fin: S.finDue ? 1 : 0 });
+  }
+  // enterDesk(): through MODU AIR's door, unseen under the snow-white cover.
+  async function resume(enterDesk) {
+    let h = null;
+    try { h = JSON.parse(localStorage.getItem(HERE_KEY)); } catch { /* broken */ }
+    setHere(null);
+    if (!h || !(Date.now() - h.t < HERE_FOR) || !arcticOpen() || !flownAt() || !hasTicket()) return;
+    const cover = el('div', 'arc-return', '❄️ ' + L(ARCTIC_TEXT.returning));
+    document.body.append(cover);
+    const till = async (ok) => { for (let i = 0; i < 300; i++) { if (ok()) return true; await new Promise((r) => setTimeout(r, 100)); } return false; };
+    try {
+      enterDesk();
+      if (!(await till(() => game.interior?.airDesk))) return;
+      game.enterInner(ARCTIC_STORE);
+      if (!(await till(() => game.interior?.arctic))) return;
+      S.finDue = !!h.fin;
+      S.welcomed = true;
+      if (Number.isFinite(h.x) && Number.isFinite(h.z)) { game.me.root.position.set(h.x, 0, h.z); game.me.root.rotation.y = h.ry || 0; if (game.camera) game.camera.yaw = (h.ry || 0) + Math.PI; }
+    } finally { cover.classList.add('off'); setTimeout(() => cover.remove(), 700); }
+  }
   const BAIT_KEY = 'mk.arcticbait';
   const baitState = () => { let s = null; try { s = JSON.parse(localStorage.getItem(BAIT_KEY) || 'null'); } catch { /* broken */ } return { day: s?.day || '', packs: s?.packs | 0, left: s?.left | 0 }; };
   const saveBait = (s) => { try { localStorage.setItem(BAIT_KEY, JSON.stringify(s)); } catch { /* storage blocked */ } };
@@ -930,7 +966,7 @@ export function createArctic(game) {
   // The wild giant elk. It minds only people walking about the village (Yozi 12-24:
   // not while fishing or on a shift; a few seconds after, it may).
   const elk = createElk(game, {
-    toast, toClinic: () => { closePanel(); game.enterInner(VILLAGE_ROOMS.clinic); },
+    toast, look: ELF_LOOK, toClinic: () => { closePanel(); game.enterInner(VILLAGE_ROOMS.clinic); },
     busy: () => {
       const P = game.interior?.arctic?.airport, p = game.me.root.position, a = document.activeElement;
       return !!(game.seated || ice.open || S.wrap || S.panel || S.flying || S.finDue || /^(INPUT|TEXTAREA)$/.test(a?.tagName || '')
@@ -1001,7 +1037,7 @@ export function createArctic(game) {
     ARCTIC_STORE, IGLOO_STORE, VILLAGE_ROOMS,
     action: (p) => list(p)[0] || null,
     acts: (p) => list(p).slice(1),
-    showBook, showPassport: () => border.showPassport(), exit,
+    resume, showBook, showPassport: () => border.showPassport(), exit,
     book, bucket,
     // Each frame while in the desk, the North Pole or the café.
     tick(dt, p, camera, w, h) {
@@ -1011,18 +1047,22 @@ export function createArctic(game) {
       if (room?.villageRoom) {
         stopFishing();
         S.shown = true;
+        keepHere(p, null);
         people(room.scene, room);
         for (const o of S.npcs) { o.n.ch.animate(dt, 0); game.placeLabels(o.n, camera, w, h); }
         elk.room(room, room.villageRoom.kind === 'clinic' ? S.npcs : null);
         return;
       }
+      if (room?.store?.igloo) keepHere(p, null);
+      else if (!room?.arctic && wasHere && !S.flying) { wasHere = false; S.lastHere = null; setHere(null); } // flown home, or gone another way
       if (!room?.arctic) { elk.leave(); stopFishing(); if (S.npcs && S.shown) { S.shown = false; for (const o of S.npcs) { o.n.tag.style.display = 'none'; if (o.n.bubble) o.n.bubble.style.display = 'none'; } } return; }
       S.shown = true;
       people(room.scene, room);
       tickFishing(p);
       tickRide(dt, p, room.arctic);
       tickCircle(p, room.arctic);
-      elk.tick(dt, p, room);
+      elk.tick(dt, p, room, camera, w, h);
+      keepHere(p, room.arctic);
       const P = room.arctic.airport;
       P.tickDoors(dt, !S.finDue);
       if (S.finDue && !S.flying && (S.doorSaid || 0) < performance.now() && P.doors.some((q) => Math.hypot(p.x - q.x, p.z - q.z) < 1.3)) { S.doorSaid = performance.now() + 7000; toast(L(border.stamped('fin') ? ARCTIC_TEXT.finSecond : ARCTIC_TEXT.finFirst), 5000); }
@@ -1042,6 +1082,6 @@ export function createArctic(game) {
     // Out of the North Pole (a taxi, the map): the people's labels go.
     hideLabels() { for (const o of S.npcs || []) { o.n.tag.style.display = 'none'; if (o.n.bubble) o.n.bubble.style.display = 'none'; } border.hideLabels(); elk.leave(); flight.leave(); stopFishing(); closePanel(); },
     // For tests: skip the waiting.
-    _test: { elk: elk._S, game, layout: () => game.interior?.arctic, room: () => game.interior?.villageRoom, get seated() { return game.seated; }, kind: (id) => ARCTIC_KINDS.find((k) => k.id === id), buyTicket, board, flyBack, ice, startFishing, boardSleigh, riders, seatOf, state: S, border, flight, hasTicket, startWrap, finishWrap },
+    _test: { elk: elk._S, rescue: elk._rescue, game, layout: () => game.interior?.arctic, room: () => game.interior?.villageRoom, get seated() { return game.seated; }, kind: (id) => ARCTIC_KINDS.find((k) => k.id === id), buyTicket, board, flyBack, ice, startFishing, boardSleigh, riders, seatOf, state: S, border, flight, hasTicket, startWrap, finishWrap },
   };
 }
