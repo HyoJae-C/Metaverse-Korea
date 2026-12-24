@@ -9,7 +9,7 @@ import { Batch } from '../core/cathedral-hall.js';
 import { frame, stretcherSled } from '../core/arctic-houses.js';
 import { rescueAt, rescueWay } from '../core/arctic-elk.js';
 
-const BED = 0.46, PULL = 1.75; // the stretcher's top; how far ahead of it the elves run
+const BED = 0.46, LIE = -0.09, BACK = 0.25, PULL = 1.75; // the stretcher's top; a lying body's own spot on it (it is laid out for a hospital bed, 0.55 m up: kaykit2.js `lie`) and towards the pillow; how far ahead of it the elves run
 
 // makeNpc(name, look): as in main.js; look: an elf's; name(): the team's name tag.
 export function createRescue({ makeNpc, placeLabels, look, name, bell }) {
@@ -78,11 +78,12 @@ export function createRescue({ makeNpc, placeLabels, look, name, bell }) {
         });
         cloud(T, at.x + ux * way.len, at.z + uz * way.len, R.puff);
         if (on && s.t > s.rang) { s.rang = s.t + 0.42; bell(Math.max(0, 1 - Math.hypot(camera.position.x - sx, camera.position.z - sz) / 30)); }
-        // The one who was hit: in the air, down, over onto the stretcher, away.
+        // The one who was hit: in the air, down, over onto the stretcher (lying down, Yozi 12-25), away.
+        const lx = sx - Math.sin(sry) * BACK, lz = sz - Math.cos(sry) * BACK;
         let x = at.x, y = 0, z = at.z, ry = s.ry + Math.PI;
         if (R.phase === 'air') { x = s.x + (at.x - s.x) * R.k; z = s.z + (at.z - s.z) * R.k; y = Math.sin(R.k * Math.PI) * 1.7; }
-        else if (R.phase === 'load') { x += (sx - x) * R.k; z += (sz - z) * R.k; y = BED * R.k + Math.sin(R.k * Math.PI) * 0.7; }
-        else if (R.phase === 'go') { x = sx; z = sz; y = BED; ry = sry; }
+        else if (R.phase === 'load') { x += (lx - x) * R.k; z += (lz - z) * R.k; y = LIE * R.k + Math.sin(R.k * Math.PI) * 0.7; ry += Math.atan2(Math.sin(sry - ry), Math.cos(sry - ry)) * R.k; }
+        else if (R.phase === 'go') { x = lx; z = lz; y = LIE; ry = sry; }
         const root = s.root;
         if (root.parent === s.scene) { root.position.set(x, y, z); root.rotation.y = ry; }
         if (id === myId) mine(R, x, y, z, ry);

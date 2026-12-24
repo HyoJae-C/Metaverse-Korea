@@ -353,4 +353,4 @@ export function officeHouse(b, C, bulbs) {
   return { sign: { w: 4.1, x: C.x, y: 2.5, z: C.z + z1 + 2.42 }, rects };
 }
 
-export { frame, logWall, gableWall, gableRoof, porch, pane, rake, wreathOn, WOOD }; // (the airport and the rooms: core/arctic-airport.js, arctic-rooms.js)
+export { frame, logWall, gableWall, gableRoof, porch, pane, rake, wreathOn, WOOD, PITCH, door, chimney, stoneFoot, eave, doorTrees, cabinBody }; // (the airport, the rooms, the elves' homes: core/arctic-airport.js, arctic-rooms.js, elf-homes.js)

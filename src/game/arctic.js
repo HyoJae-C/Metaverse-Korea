@@ -26,6 +26,7 @@ import { ARCTIC_LAYOUT } from '../core/arctic-site.js';
 import { showBubble } from '../core/players.js';
 import { laplandFishIcon } from '../core/lapland-fish-art.js';
 import { IceFishingUI, iceFish } from './arctic-fishing.js';
+import { neighbours, tickNeighbours } from './elf-neighbours.js';
 import { createHusky, MUSHER_LINES } from './arctic-husky.js';
 import { createBath, BATH_TEXT, MASTER_LINES, GUARD_LINES } from './arctic-bath.js';
 import { santaAt, santaSpot, HO, FLIGHT } from '../core/arctic-santa.js';
@@ -73,6 +74,9 @@ export const ARCTIC_TEXT = {
   souvenirs: N('Souvenir shop', '기념품 가게', 'おみやげ屋', '纪念品店'),
   souvenirHow: N('Only sold here in Rovaniemi, and yours for good. An elf hat like the staff wear, and Lapland knits for the cold.', '여기 로바니에미에서만 팔아요. 한 번 사면 계속 내 것. 직원 엘프들이 쓰는 모자와 추위에 딱인 라플란드 뜨개 소품.', 'ロヴァニエミだけで販売、ずっと使えます。スタッフのエルフと同じ帽子と、寒さにぴったりのラップランドのニット。', '只在罗瓦涅米出售，买了永久拥有。和精灵店员一样的帽子，还有御寒的拉普兰针织品。'),
   buyIt: N('Buy and wear', '사서 쓰기', '買って着ける', '购买并佩戴'),
+  tryIt: N('🪞 Try on', '🪞 입어보기', '🪞 試着', '🪞 试穿'),
+  tryMore: N('See the others', '다른 것 보기', 'ほかを見る', '看看别的'),
+  tryHow: N('How do you look? It goes back on the shelf if you walk out without buying it.', '어때요, 잘 어울려요? 안 사고 나가면 원래 옷으로 돌아가요.', 'どう？買わずに出ると元の服に戻ります。', '怎么样？不买就离开的话会换回原来的衣服。'),
   wearIt: N('Wear', '쓰기', '着ける', '佩戴'),
   takeOff: N('Take off', '벗기', '外す', '摘下'),
   owned: N('Yours', '가지고 있음', '所持', '已拥有'),
@@ -336,7 +340,7 @@ export function createArctic(game) {
     wasHere = true;
     if (now - hereAt < 1500) return;
     hereAt = now;
-    const s = A && !elk.fallen ? { x: +p.x.toFixed(2), z: +p.z.toFixed(2), ry: +game.me.root.rotation.y.toFixed(2) } : S.lastHere || {};
+    const s = A && !elk.down ? { x: +p.x.toFixed(2), z: +p.z.toFixed(2), ry: +game.me.root.rotation.y.toFixed(2) } : S.lastHere || {};
     if (A) S.lastHere = s;
     setHere({ ...s, t: now, fin: S.finDue ? 1 : 0 });
   }
@@ -801,6 +805,7 @@ export function createArctic(game) {
       elf(A.wrapElf, WRAP_LINES, { pants: 'olive', hair: 'espresso' }),
       elf(A.husky.musher, MUSHER_LINES, { shirt: 'navy', hair: 'chestnut' }),
       elf(A.avanto.guard, GUARD_LINES, { shirt: 'sky', hair: 'ash' }),
+      ...neighbours(A).map((q) => ({ ...add('🧝 ' + q.name, { ...ELF_LOOK, ...q.look }, q.at, q.lines), path: q.path })),
     ];
   }
   const nearNpc = (p, r = 1.8) => (S.npcs || []).find((o) => Math.hypot(p.x - o.n.ch.root.position.x, p.z - o.n.ch.root.position.z) < r) || null;
@@ -822,6 +827,9 @@ export function createArctic(game) {
     const list = riders(A), mine = !!game.seated?.sleigh, ids = [...list.map((o) => o.id), ...(mine ? [game.myId] : [])].sort();
     for (const o of list) { const s = seatOf(A.deer, ids.length > 1 ? (ids.indexOf(o.id) % 2 ? 1 : -1) * HALF : 0); o.root.position.set(s.x, RIDE_Y, s.z); o.root.rotation.y = s.ry; }
   }
+  // Anywhere round the track will do (Yozi 12-25; it was one spot by its sign): how far you are from where the sleigh runs.
+  const BOARD = 5.5;
+  const offTrack = (T, p) => { let m = Infinity; for (let i = 0; i < 48; i++) { const a = i / 48 * Math.PI * 2; m = Math.min(m, Math.hypot(T.x + Math.cos(a) * T.rx - p.x, T.z + Math.sin(a) * T.rz - p.z)); } return m; };
   function rideSleigh(p) {
     const A = game.interior?.arctic;
     if (!A || game.seated) return;
@@ -839,8 +847,8 @@ export function createArctic(game) {
   function tickRide(dt, p, A) {
     const w = S.waitSleigh;
     if (w) {
-      if (game.seated || Math.hypot(p.x - w.x, p.z - w.z) > 3) S.waitSleigh = null; // walked off: no ride
-      else { const s = seatOf(A.deer); if (Math.hypot(s.x - w.x, s.z - w.z) < 4.5) boardSleigh(A); }
+      if (game.seated || offTrack(A.track, p) > BOARD + 1.5) S.waitSleigh = null; // walked off: no ride
+      else { const s = seatOf(A.deer); w.x = p.x; w.z = p.z; if (Math.hypot(s.x - w.x, s.z - w.z) < offTrack(A.track, p) + 1.2) boardSleigh(A); }
     }
     seatRiders(A);
     const seat = game.seated;
@@ -946,6 +954,20 @@ export function createArctic(game) {
 
   // ---- the souvenir shop: Rovaniemi-only things to wear, for good (data/wearables.js only: 'rovaniemi') ----
   const SOUVENIRS = ['acc-elf-hat', 'acc-beanie-lapland', 'acc-scarf-lapland'];
+  // Trying one on, as in Seoul's clothes shops (Yozi 12-25): on you only, seen from the front, until you
+  // buy it, put it back or leave the room. The revert button is the shops' own.
+  const revert = () => document.getElementById('revert-look');
+  function tryOff() { if (!S.tried) return; S.tried = null; game.setLook(game.look()); const q = revert(); if (q) q.hidden = true; }
+  function tryOn(id) {
+    const it = game.items[id], r = game.me.root;
+    r.rotation.y = 0; // turned from the counter into the room, where the camera has space
+    S.tried = id; game.setLook({ ...game.look(), ...it.wear }); game.sfx?.pop?.();
+    const q = revert(); if (q) q.hidden = false;
+    if (game.camera) Object.assign(game.camera, { yaw: 0.3, pitch: 0.12, dist: 3 });
+    const p = panel(`${it.emoji} ${localName(it.name, getLanguage())}`, el('p', null, L(ARCTIC_TEXT.tryHow)), row(
+      btn(`${L(ARCTIC_TEXT.buyIt)} · 🪙 ${won(it.price)}`, () => { tryOff(); game.outfit?.(id); showSouvenirs(); }), btn(L(ARCTIC_TEXT.tryMore), showSouvenirs, true), btn(L(ARCTIC_TEXT.takeOff), () => { tryOff(); showSouvenirs(); }, true)));
+    Object.assign(p.style, { top: 'auto', bottom: 'max(12px, 4vh)', transform: 'translateX(-50%)' }); // low, so that you see yourself
+  }
   function showSouvenirs() {
     const list = el('div', 'arc-grid');
     for (const id of SOUVENIRS) {
@@ -954,7 +976,7 @@ export function createArctic(game) {
       const own = game.owns?.(id), on = own && game.wearing?.(id);
       const c = el('div', 'arc-card buy'), txt = el('div');
       txt.append(el('b', null, localName(it.name, getLanguage())), el('small', null, own ? (on ? '✓ ' + L(ARCTIC_TEXT.wearing) : L(ARCTIC_TEXT.owned)) : `🪙 ${won(it.price)}`));
-      c.append(el('div', 'e', it.emoji), txt, row(btn(own ? (on ? L(ARCTIC_TEXT.takeOff) : L(ARCTIC_TEXT.wearIt)) : L(ARCTIC_TEXT.buyIt), () => { game.outfit?.(id); showSouvenirs(); }, own)));
+      c.append(el('div', 'e', it.emoji), txt, row(btn(own ? (on ? L(ARCTIC_TEXT.takeOff) : L(ARCTIC_TEXT.wearIt)) : L(ARCTIC_TEXT.buyIt), () => { tryOff(); game.outfit?.(id); showSouvenirs(); }, own), ...(own ? [] : [btn(L(ARCTIC_TEXT.tryIt), () => tryOn(id), true)])));
       list.append(c);
     }
     panel('🎁 ' + L(ARCTIC_TEXT.souvenirs), el('p', null, L(ARCTIC_TEXT.souvenirHow)), list);
@@ -1089,8 +1111,7 @@ export function createArctic(game) {
     for (const [k, icon] of [['office', '🎅'], ['gift', '🎁'], ['post', '📮'], ['clinic', '🏥'], ['sauna', '🧖']]) if (atDoor(p, A[k + 'Door'])) out.push({ key: 'arctic-in-' + k, label: `${icon} ${L(k === 'clinic' ? ELK_TEXT.hospital : k === 'sauna' ? BATH_TEXT.into : ARCTIC_TEXT[k])}`, run: () => { stopFishing(); game.enterInner(VILLAGE_ROOMS[k]); } });
     const o = nearNpc(p);
     if (o) out.push(talkAct(o));
-    const T = A.track, sx = T.x - T.rx - 1.5, sz = T.z - T.rz - 1;
-    if (!game.seated && Math.hypot(p.x - sx, p.z - (sz + 1.4)) < 2.6) out.push({ key: 'arctic-sleigh', label: '🛷 ' + L(ARCTIC_TEXT.sleigh), run: () => rideSleigh(p) });
+    if (!game.seated && !S.waitSleigh && offTrack(A.track, p) < BOARD) out.push({ key: 'arctic-sleigh', label: '🛷 ' + L(ARCTIC_TEXT.sleigh), run: () => rideSleigh(p) });
     if (Math.abs(p.z - A.circleZ) < 2.2 && Math.abs(p.x) < 3.5 && crossedOn()) out.push({ key: 'arctic-cert', label: '📜 ' + L(ARCTIC_TEXT.cert), run: showCertificate });
     const po = A.post;
     if (Math.hypot(p.x - (po.x + 3.4), p.z - (po.z + po.d / 2 + 1.8)) < 2.2) out.push({ key: 'arctic-post', label: '📮 ' + L(ARCTIC_TEXT.postTitle), run: showPostcard });
@@ -1102,7 +1123,7 @@ export function createArctic(game) {
     get fishing() { return ice.open ? ice.state : null; }, // (the angler's pose: main.js)
     get pose() { return elk.fallen ? 'trip' : husky.pose || bath.pose; }, // (run down by the elk: the tumble; driving the huskies: main.js)
     // What friends' screens need of me: the elk charging at me, my dog team.
-    state(st) { if (elk.charge) st.ek = elk.charge; husky.state(st); bath.state(st); },
+    state(st) { if (elk.charge) st.ek = elk.charge; elk.state(st); husky.state(st); bath.state(st); },
     fishById: iceFish, showMap,
     ARCTIC_STORE, IGLOO_STORE, VILLAGE_ROOMS,
     action: (p) => list(p)[0] || null,
@@ -1115,6 +1136,7 @@ export function createArctic(game) {
       border.tick(dt, p, room, camera, w, h);
       flight.tick(dt, p, room, camera, w, h);
       bath.tick(dt, p, room, h);
+      if (S.tried && (room?.villageRoom?.kind !== 'gift' || revert()?.hidden)) tryOff(); // (out of the shop, or put back by its button)
       if (room?.villageRoom) {
         stopFishing();
         S.shown = true;
@@ -1147,7 +1169,7 @@ export function createArctic(game) {
       if (!S.flying && !game.seated && up < 0.7 && !S.backAsked) { S.backAsked = true; leave(); return; }
       const indoors = P.inside(p); P.setInside(indoors);
       P.roof.visible = !indoors || camera.position.y < P.height - 0.35;
-      for (const o of S.npcs || []) { o.n.ch.animate(dt, 0); game.placeLabels(o.n, camera, w, h); }
+      tickNeighbours(S.npcs || [], dt, p, (n) => game.placeLabels(n, camera, w, h));
       // The campfire: it crackles as you come near; sit down and rest under the aurora.
       const F = room.arctic.fire, df = Math.hypot(p.x - F.x, p.z - F.z);
       if (df < 10 && (S.crackle = (S.crackle ?? 0) - dt) <= 0) { S.crackle = 0.06 + Math.random() * Math.random() * 0.7; crackle((1 - df / 10) * (0.4 + Math.random() * 0.6)); }

@@ -87,6 +87,11 @@ await Promise.all([
     const page = await village(), L = await page.evaluate(() => __mk.arctic._test.layout());
     const spots = await page.evaluate(() => { const A = __mk.arctic._test.game.interior.arctic || {}, d = (o) => o && [o.x, o.z]; return { office: d(A.officeDoor), souvenirs: d(A.giftDoor), post: d(A.postDoor), clinic: d(A.clinicDoor), sauna: d(A.saunaDoor), cafe: d(A.iglooDoor), stall: d(A.stallSpot), wrapping: d(A.wrapSpot), 'husky start': d(A.husky?.startSpot), 'kennel yard': d(A.husky?.yardDoor), 'race board': d(A.husky?.board) }; });
     for (const [name, at] of Object.entries(spots)) assert(at && await page.evaluate(([x, z]) => !!window.__way(x, z, 1.6), at), `free floor from the airport to: ${name}`);
+    // The sleigh is boarded anywhere round its track; the plane's side of the fence only through the airport.
+    const rides = await page.evaluate(() => { const T = __mk.arctic._test.game.interior.arctic.track; return [0, 1, 2, 3, 4, 5, 6, 7].filter((i) => { const a = i * Math.PI / 4; const p = { x: T.x + Math.cos(a) * (T.rx + 3), z: T.z + Math.sin(a) * (T.rz + 3) }; return [...__mk.arctic.acts(p), __mk.arctic.action(p)].some((q) => q?.key === 'arctic-sleigh'); }).length; });
+    assert(rides === 8, `the sleigh can be boarded all round its track (${rides} of 8)`);
+    const apron = await page.evaluate(() => { const A = __mk.arctic._test.game.interior.arctic.airport, P = window.__way(-20, 41, 1.5), lane = window.__way(-6, 37, 1.5); const E = __mk.arctic._test.game.interior.entry; return { by: P ? P.every(([x, z]) => z > 38.7 || x > -1.8) : null, lane: !!lane, a: !!A, e: !!E }; });
+    assert(apron.lane && apron.by !== false, `the plane is fenced off from the village ${JSON.stringify(apron)}`);
     const got = await walk(page, 70, 4, 1.5);
     assert(got === true, `walked from the airport to the husky start (${got}; layout ${!!L})`);
     assert((await labels(page)).some((k) => k.startsWith('arctic-husky:')), 'the race is offered there');

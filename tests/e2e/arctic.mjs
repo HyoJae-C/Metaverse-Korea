@@ -268,6 +268,16 @@ await wait(600);
 await page.evaluate(() => document.querySelector('.spend-ask-btns .primary')?.click());
 await wait(600);
 assert(cs - (await page.evaluate(() => __mk.coins())) === 30000, 'the elf hat cost ₩30,000');
+{ // trying one on: on you only until you put it back (Yozi 12-25)
+  const worn = () => page.evaluate(() => { const g = __mk.arctic._test.game; return [g.worn().neck, g.look().neck, document.getElementById('revert-look').hidden]; });
+  const own = await worn();
+  await page.evaluate(() => [...document.querySelectorAll('.arc-card')].pop().querySelectorAll('button')[1]?.click());
+  const on = await worn();
+  await page.evaluate(() => document.getElementById('revert-look').click());
+  await wait(400);
+  const off = await worn();
+  assert(on[0] === 'scarf-lapland' && on[1] === own[1] && !on[2] && off[0] === own[0] && off[2], `a scarf tried on and put back: ${JSON.stringify([own, on, off])}`);
+}
 await shot('16-souvenirs');
 await page.evaluate(() => document.querySelector('.arc-panel .x')?.click());
 

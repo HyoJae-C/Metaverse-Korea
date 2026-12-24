@@ -1,16 +1,16 @@
-ad-ko.woff2 (cut down to the letters of the Finland ad):
+ad-ko.woff2, sign-ko.woff2 (cut down to the letters of the Finland ad and of the village signs):
 Copyright 2015 The Black Han Sans Project Authors (https://github.com/zesstype/Black-Han-Sans)
 
 
-ad-en.woff2 (cut down to the letters of the Finland ad):
+ad-en.woff2, sign-fi.woff2 (cut down to the letters of the Finland ad and of the village signs):
 Copyright (c) 2011 Juan Montoreano (juan@remolacha.biz), 
 with Reserved Font Name Lilita
 
-ad-ja.woff2 (cut down to the letters of the Finland ad):
+ad-ja.woff2, sign-ja.woff2 (cut down to the letters of the Finland ad and of the village signs):
 Copyright 2020 The Dela Gothic Project Authors (https://github.com/syakuzen/DelaGothic)
 
 
-ad-zh.woff2 (cut down to the letters of the Finland ad):
+ad-zh.woff2, sign-zh.woff2 (cut down to the letters of the Finland ad and of the village signs):
 Copyright 2018 The ZCOOL KuaiLe Project Authors (https://github.com/googlefonts/zcool-kuaile)
 
 

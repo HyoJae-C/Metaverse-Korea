@@ -26,6 +26,9 @@ const PLACES = [
   [N('Husky race', '허스키 경주', 'ハスキーレース', '哈士奇比赛'), V.husky, 8.4],
   [N('Campfire', '모닥불', 'たき火', '篝火'), V.fire, 3.6],
   [N('Reindeer sleigh', '순록 썰매', 'トナカイのそり', '驯鹿雪橇'), V.track, 7.6],
+  [N('Elf Lane', '엘프 골목', 'エルフ小路', '精灵小巷'), { x: -15.6, z: 27.6 }, 0],
+  [N('Toy workshop', '장난감 공방', 'おもちゃ工房', '玩具工坊'), V.toys, -9],
+  [N('Elf bakery', '엘프 빵집', 'エルフのパン屋', '精灵面包房'), V.bakery, 4.4],
   [N('Airport', '공항', '空港', '机场'), V.airport, 6.4],
   [N('To Gimpo', '김포행 비행기', '金浦行き', '飞往金浦'), V.plane, 4.2],
 ];
@@ -196,6 +199,11 @@ function base(k, numbered) {
   front(V.sauna, (x, y) => { // the log sauna, birch stacked on its porch, steaming
     B.gable(x, y, 104, 40, 42, '#a5432f', '#83301f', '#8c3526', 1); B.oval('#6b3f20', x, y - 54, 10); B.oval(LIT, x, y - 54, 7.5); B.door(x, y, 22, 31, '#8a4a2a'); B.pane(x + 30, y - 24, 19, 17); for (let r = 0; r < 4; r++) for (let i = 0; i < 5; i++) B.oval(i % 2 ? '#f3ead6' : '#d3ae78', x - 45 + i * 6.6, y - 3 - r * 6, 3.2); B.box('#b87a40', x - 60, y - 1, 120, 7);
   });
+  // The elves' homes, each in its own colour, the toy workshop and the gingerbread bakery.
+  const PAINT = { red: ['#c42f2a', '#a02420'], yellow: ['#eda320', '#cc8412'], green: ['#2b8050', '#1f6640'], blue: ['#2f6fc0', '#23589e'], logs: [LOG, LOG2], plum: ['#a23a5e', '#86294a'] };
+  for (const H of V.homes) front(H, (x, y) => { const [a, b] = PAINT[H.look]; B.gable(x, y, 50, 24, 27, a, b, a, 1); B.door(x, y, 13, 19, H.look === 'red' ? '#1f6b3a' : '#d8203a'); for (const q of [-1, 1]) B.pane(x + q * 16, y - 13, 9, 10); B.oval(LIT, x, y - 33, 5); });
+  front(V.toys, (x, y) => { B.long(x, y, 100, 34, 28, '#a8407a', '#8c3064', 0.2); B.door(x, y, 18, 26, '#ffc12e'); for (const q of [-1, 1]) B.pane(x + q * 30, y - 17, 26, 17); g.font = '20px serif'; g.textAlign = 'center'; g.fillText('🧸', x, y - 40); });
+  front(V.bakery, (x, y) => { B.gable(x, y, 72, 30, 34, '#b56a2c', '#a05a22', '#b56a2c', 1); B.door(x, y, 16, 23, '#7a4220'); for (const q of [-1, 1]) B.pane(x + q * 22, y - 16, 14, 13); g.font = '18px serif'; g.textAlign = 'center'; g.fillText('🍪', x, y - 36); });
   front(V.airport, (x, y) => { // the log terminal
     B.long(x, y, 156, 46, 36, LOG, LOG2); B.box('#23405f', x - 66, y - 35, 132, 25); for (let i = 0; i < 7; i++) if (i !== 3) B.pane(x - 57 + i * 19, y - 22, 15, 20, '#23405f'); B.door(x, y, 25, 33, '#1f5fa8'); B.tag('✈ ROVANIEMI', x, y - 63, '#12407f', '#fff', 15);
   });

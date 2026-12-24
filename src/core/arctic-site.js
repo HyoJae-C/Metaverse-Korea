@@ -19,6 +19,7 @@ import { buildHuskyPark } from './husky-park.js';
 import { trailDist } from './husky-trail.js';
 import { Batch } from './cathedral-hall.js';
 import { canvasTex } from './three-kit.js';
+import { getLanguage, localName } from './i18n.js';
 import { COUNTER_H } from './counter-face.js';
 import { buildTree } from './xmas-decor.js';
 import { buildPlane } from './arctic-plane.js';
@@ -26,6 +27,8 @@ import { buildAvanto } from './arctic-bath.js';
 import { postHouse, giftHouse, xmasHouse, clinicHouse, officeHouse, saunaHouse } from './arctic-houses.js';
 import { buildAirport } from './arctic-airport.js';
 import { reindeerGeo, sleighGeo, snowmanGeo, walkingLegs } from './arctic-figures.js';
+import { hangSign, arrowSign } from './arctic-signs.js';
+import { elfHome, toyHouse, bakeryHouse, marketHut, parcel, pennants, spanOf } from './elf-homes.js';
 import { snowGround, lanternPillar, lightString, snowfall } from './arctic-glow.js';
 
 export const ROOM_AIRDESK = { w: 30, d: 12, h: 5 };
@@ -181,9 +184,39 @@ export function buildAirDesk(store, ROOM = ROOM_AIRDESK, EXIT = { x: 0, z: ROOM.
     g.fillText('~12/31 · 왕복 Round trip', 24, 214);
   });
   scene.add(plane(board, 3.2, 1.6, -11, 3.1, -d / 2 + 0.06));
+  // The way out (Yozi 12-25: "나가는 곳을 제대로 표시해줘"): green, as at any airport. Automatic
+  // doors to the street in the south wall, a lit sign over them, one hanging in the hall that
+  // points there, two standing ones beside the doors, and arrows on the floor.
+  const way = localName({ en: 'WAY OUT', ko: '나가는 곳', ja: '出口', zh: '出口' }, getLanguage()) || 'WAY OUT';
+  const exitSign = (turn) => sign(1024, 256, (g) => { // turn: which way its arrow points (0 up)
+    g.fillStyle = '#0f8a4a'; g.beginPath(); g.roundRect(4, 4, 1016, 248, 26); g.fill(); g.strokeStyle = '#ffffff'; g.lineWidth = 8; g.beginPath(); g.roundRect(16, 16, 992, 224, 18); g.stroke();
+    g.fillStyle = '#fff'; g.save(); g.translate(888, 128); g.rotate(turn); g.beginPath(); for (const [x, y] of [[0, -74], [68, 0], [28, 0], [28, 70], [-28, 70], [-28, 0], [-68, 0]]) g.lineTo(x, y); g.fill(); g.restore();
+    g.fillRect(52, 52, 104, 152); g.fillStyle = '#0f8a4a'; g.beginPath(); g.arc(112, 84, 13, 0, 7); g.fill(); g.strokeStyle = '#0f8a4a'; g.lineWidth = 15; g.lineCap = g.lineJoin = 'round'; // somebody walking out of a door
+    for (const l of [[[106, 106], [98, 146], [76, 184]], [[98, 146], [124, 162], [126, 190]], [[106, 110], [80, 122], [74, 142]], [[106, 110], [130, 130]]]) { g.beginPath(); for (const [x, y] of l) g.lineTo(x, y); g.stroke(); }
+    g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `900 100px ${FONT}`; g.fillText(way === 'WAY OUT' ? 'EXIT' : way, 480, 98, 600); g.font = `800 58px ${FONT}`; g.fillText(way === 'WAY OUT' ? 'WAY OUT · 나가는 곳' : 'EXIT', 480, 188, 600);
+  });
+  {
+    const eb = new Batch(), G = '#0f8a4a', z = d / 2, ex = EXIT.x;
+    for (const s of [-1, 1]) { eb.box(0.16, 2.6, 0.22, ex + s * 1.5, 1.3, z - 0.1, '#8fa0b2'); eb.box(1.3, 2.35, 0.05, ex + s * 0.7, 1.2, z - 0.08, '#bfe3ff', {}); eb.box(0.06, 2.35, 0.07, ex + s * 0.06, 1.2, z - 0.1, '#5b6b7c'); eb.box(0.05, 0.7, 0.08, ex + s * 0.2, 1.15, z - 0.14, '#5b6b7c'); }
+    eb.box(3.2, 0.16, 0.24, ex, 2.62, z - 0.1, '#8fa0b2'); eb.box(3.0, 0.012, 1.5, ex, 0.008, z - 0.85, G);
+    for (const s of [-1, 1]) { // the standing signs, read from both sides
+      eb.box(0.1, 1.9, 0.1, ex + s * 2.4, 0.95, z - 0.7, '#5b6b7c'); eb.box(0.7, 0.08, 0.5, ex + s * 2.4, 0.04, z - 0.7, '#5b6b7c');
+      for (const k of [0, Math.PI]) scene.add(plane(exitSign(s * (k ? 1 : -1) * Math.PI / 2), 1.7, 0.425, ex + s * 2.4, 2.0, z - 0.7 + (k ? -0.07 : 0.07), k));
+      block(ex + s * 2.4, z - 0.7, 0.6, 0.5);
+    }
+    // Arrows: from the checks and from the counter to the doors.
+    const arrow = (x, az, ry) => { eb.add(new THREE.CircleGeometry(0.34, 3).rotateX(-Math.PI / 2).rotateY(-Math.PI / 2), G, x, 0.013, az, { ry }); eb.box(0.16, 0.006, 0.42, x - Math.sin(ry) * 0.32, 0.011, az - Math.cos(ry) * 0.32, G, { ry }); };
+    for (let az = BZ + 1; az < z - 1.7; az += 1) arrow(ex, az, 0);
+    for (let x = AIR_GATE - 1; x > ex + 0.8; x -= 1.6) if ([AIR_SECURITY, AIR_PASSPORT].every((q) => Math.abs(x - q) > 0.5)) arrow(x, BZ + 0.55, -Math.PI / 2);
+    for (let x = -8; x < ex - 0.8; x += 1.6) arrow(x, BZ + 0.55, Math.PI / 2);
+    eb.flush(scene);
+    scene.add(plane(exitSign(0), 3.4, 0.85, ex, 3.25, z - 0.06, Math.PI));
+    // Hanging in the hall: from the counter side it points on to the doors, from the doors' side back to them.
+    for (const k of [0, Math.PI]) scene.add(plane(exitSign(Math.PI * (k ? 0 : 1)), 2.6, 0.65, ex, 3.3, BZ + 1.8 + (k ? -0.05 : 0.05), k));
+  }
   const step = (text, sub, x) => {
     scene.add(plane(textSign(text, sub, { bg: '#2f8fe0', w: 640 }), 3, 0.75, x - 0.27, 3.3, BZ, -Math.PI / 2));
-    scene.add(plane(textSign('EXIT', '나가는 곳', { bg: '#2f7d4f', w: 640 }), 3, 0.75, x + 0.27, 3.3, BZ, Math.PI / 2));
+    scene.add(plane(exitSign(0), 3, 0.75, x + 0.27, 3.3, BZ, Math.PI / 2)); // (straight on, back into the hall)
   };
   step('② SECURITY', '보안검색', AIR_SECURITY);
   step('③ PASSPORT', '출국심사', AIR_PASSPORT);
@@ -224,6 +257,17 @@ export const ARCTIC_LAYOUT = {
   post: { x: -19, z: -23, w: 10, d: 7, h: 4 },
   shops: [{ x: 16, z: -24, w: 7, d: 6, h: 3.4 }, { x: 27, z: -24, w: 7, d: 6, h: 3.4 }],
   clinic: { x: 38, z: -23.6, w: 8, d: 6.5, h: 3.4 }, // the elves' hospital (the giant elk: game/arctic-elk.js)
+  // Where the elves live and work, to look at (Yozi 12-25): Elf Lane on the way from the airport
+  // to the campfire, a row by the campfire, and one south of the way to the huskies.
+  toys: { x: 40, z: -9.5, w: 9, d: 5.4, ry: 0 },
+  bakery: { x: 44, z: 18.6, w: 6.6, d: 5, ry: Math.PI },
+  homes: [
+    { x: -9.6, z: 19.2, w: 4.6, d: 4.2, ry: 0, look: 'yellow' }, { x: -16.8, z: 18.8, w: 4.8, d: 4.4, ry: 0, look: 'red' },
+    { x: -11.8, z: 35.6, w: 4.6, d: 4.2, ry: Math.PI, look: 'green' }, { x: -19.4, z: 35, w: 5, d: 4.4, ry: Math.PI, look: 'logs' },
+    { x: 15.2, z: 32.6, w: 4.8, d: 4.4, ry: -Math.PI / 2, look: 'blue' },
+    { x: -45, z: 17.5, w: 4.8, d: 4.4, ry: Math.PI / 2, look: 'plum' }, { x: -45.4, z: 25.4, w: 4.6, d: 4.2, ry: Math.PI / 2, look: 'blue' },
+    { x: 51.6, z: 18.8, w: 4.6, d: 4.4, ry: Math.PI, look: 'red' }, { x: 58, z: 18.6, w: 4.8, d: 4.4, ry: Math.PI, look: 'yellow' },
+  ],
   track: { x: 28, z: 25, rx: 8, rz: 4.5 },
   // Two things to do only here (Yozi 12-24), for which the village grew 17 m to either side:
   pond: { x: -43.5, z: -2, r: 7 }, // the lake's western bay, open for swimmers
@@ -287,6 +331,7 @@ export function buildArctic(store, ROOM = ROOM_ARCTIC) {
   const block = (x, z, sx, sz, off) => colliders.push(off ? { ...box4(x, z, sx, sz), off } : box4(x, z, sx, sz));
   const seats = [];
   const b = new Batch();
+  const lamps = { blue: [], warm: [], mini: [], red: [], green: [] }, pools = []; // pools: warm light on the snow (core/arctic-glow.js)
 
   // ---- ground, the lake, the edge ----
   b.add(new THREE.PlaneGeometry(w + 160, d + 160, 1, 1).rotateX(-Math.PI / 2), '#e6eef7');
@@ -316,6 +361,20 @@ export function buildArctic(store, ROOM = ROOM_ARCTIC) {
   b.box(1.0, 0.1, 3.4, L.exit.x, 1.0, L.plane.z - 1.9, '#e2e6ea', { rx: -0.55 }); // the stairs up to the door
   for (let i = 0; i < 9; i++) b.box(1.0, 0.05, 0.1, L.exit.x, 0.22 + i * 0.205, L.plane.z - 3.26 + i * 0.335, '#6b7685');
   for (const s of [-1, 1]) b.box(0.05, 1.0, 3.4, L.exit.x + s * 0.5, 1.6, L.plane.z - 1.9, '#9aa3ad', { rx: -0.55 });
+  // The apron's fence (Yozi 12-25: "비행기쪽은 울타리쳐야겟지"): from the terminal round the plane; you board through the airport's side door.
+  {
+    const ax = L.airport.x - L.airport.w / 2, zf = 38.7, xw = -28, runs = [[ax - 0.1, zf, xw, zf], [xw, zf, xw, d / 2], [ax, L.airport.z + L.airport.d / 2, ax, d / 2]];
+    const net = canvasTex(64, 64, (g) => { g.strokeStyle = '#dbe6f2'; g.lineWidth = 5; g.beginPath(); g.moveTo(0, 32); g.lineTo(32, 0); g.lineTo(64, 32); g.lineTo(32, 64); g.closePath(); g.stroke(); }), mats = [];
+    for (const [x0, z0, x1, z1] of runs) {
+      const len = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.round(len / 2.4)), ry = z0 === z1 ? 0 : Math.PI / 2, mx = (x0 + x1) / 2, mz = (z0 + z1) / 2;
+      const t = net.clone(); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(len / 0.4, 4); mats.push(t);
+      const m = plane(new THREE.MeshLambertMaterial({ map: t, transparent: true, alphaTest: 0.25, side: THREE.DoubleSide }), len, 1.6, mx, 0.95, mz, ry); scene.add(m);
+      for (let i = 0; i <= n; i++) { const x = x0 + (x1 - x0) * i / n, z = z0 + (z1 - z0) * i / n; b.add(new THREE.CylinderGeometry(0.07, 0.07, 1.9, 8), i % 2 ? '#f7f9fb' : '#d42a34', x, 0.95, z); b.add(new THREE.SphereGeometry(0.13, 8, 5), '#f8fbff', x, 1.94, z, { sy: 0.7 }); }
+      for (const y of [0.14, 1.78]) b.box(len, 0.07, 0.07, mx, y, mz, '#b9c4d0', { ry });
+      block(mx, mz, ry ? 0.3 : len, ry ? len : 0.3);
+    }
+    for (const x of [-5.4, -17.6]) hangSign(scene, b, 'apron', 2.4, x, 1.5, zf - 0.12, Math.PI);
+  }
   block(L.plane.x, L.plane.z, PLANE.len, 2.4);
   block(L.plane.x - 1, L.plane.z, 4, PLANE.span * 0.8);
   for (const s of [-1, 1]) block(L.plane.x + 1.8, L.plane.z + s * 6.6, 2.8, 4.6); // the swept outer wings
@@ -328,10 +387,9 @@ export function buildArctic(store, ROOM = ROOM_ARCTIC) {
     b.box(0.5, 0.36, 0.5, hz.x + ox * k, 0.18, hz.z + oz * k, '#cfe6f6');
   }
   // A "fishing" board by the south edge of the lake.
-  const fishSign = plane(textSign('🎣 ICE FISHING', '얼음낚시 · 핀란드 물고기 5종 · Rovaniemi Book', { bg: '#2f6fb6', w: 768 }), 3.6, 0.75, L.lake.x + 4, 2.2, L.lake.z + L.lake.r + 1.6, 0);
+  hangSign(scene, b, 'pilkki', 3.6, L.lake.x + 4, 2.2, L.lake.z + L.lake.r + 1.6, 0, { two: true, bulbs: lamps.mini });
   b.box(0.12, 1.9, 0.12, L.lake.x + 2.4, 0.95, L.lake.z + L.lake.r + 1.55, '#7a5a3c');
   b.box(0.12, 1.9, 0.12, L.lake.x + 5.6, 0.95, L.lake.z + L.lake.r + 1.55, '#7a5a3c');
-  scene.add(fishSign);
 
   // ---- the campfire, three log benches ----
   const F = L.fire;
@@ -377,7 +435,7 @@ export function buildArctic(store, ROOM = ROOM_ARCTIC) {
   const iglooLight = new THREE.PointLight(0xffc27a, 6, 6);
   iglooLight.position.set(I.x - I.r - 2.6, 1.4, I.z);
   scene.add(iglooLight);
-  scene.add(plane(textSign('☕ IGLOO CAFÉ', '이글루 카페 · coffee & hot food', { bg: '#7a4a2e' }), 3, 0.94, I.x - I.r - 1.95, 3.1, I.z, -Math.PI / 2));
+  hangSign(scene, b, 'cafe', 3.4, I.x - I.r - 1.95, 3.0, I.z, -Math.PI / 2, { bulbs: lamps.mini });
   block(I.x, I.z, I.r * 2 - 0.6, I.r * 2 - 0.6);
   block(I.x - I.r - 0.6, I.z + 1.3, 2.6, 0.3); block(I.x - I.r - 0.6, I.z - 1.3, 2.6, 0.3);
   const iglooDoor = { x: I.x - I.r - 2.6, z: I.z, ry: -Math.PI / 2 };
@@ -386,11 +444,13 @@ export function buildArctic(store, ROOM = ROOM_ARCTIC) {
   const S = L.stall;
   b.box(3.2, COUNTER_H, 0.9, S.x, COUNTER_H / 2, S.z, '#cfe6f6');
   b.box(3.4, 0.12, 1.1, S.x, COUNTER_H + 0.02, S.z, '#f4f8fc');
-  for (const s of [-1, 1]) b.box(0.14, 2.6, 0.14, S.x + s * 1.5, 1.3, S.z - 0.55, '#7a5a3c');
-  b.box(3.6, 0.12, 1.6, S.x, 2.65, S.z - 0.2, '#c8102e', { rx: -0.2 }); // the red awning
+  marketHut(b, { x: S.x, z: S.z - 0.75, w: 4.2, d: 2.4, stripes: ['#2f6fd6', '#fdfaf2'], wall: '#2a5d8f', sell(f, z) { // jars and tins on the shelves, the day's catch hung up to dry
+    for (let i = 0; i < 7; i++) { f.add(new THREE.CylinderGeometry(0.11, 0.11, 0.24, 9), ['#e8324a', '#ffc12e', '#2fae5a'][i % 3], (i - 3) * 0.5, 1.5, z); f.add(new THREE.CylinderGeometry(0.13, 0.11, 0.2, 9), i % 2 ? '#cfd8e2' : '#e2a51e', (i - 3) * 0.48, 2.08, z); }
+    for (const [i, c] of ['#4f8fc0', '#7aa86a', '#d9763a', '#8fb8d8'].entries()) { const x = [-1.75, -1.35, 1.35, 1.75][i]; f.add(new THREE.SphereGeometry(0.2, 9, 6).scale(0.5, 1.25, 0.32), c, x, 2.05, 1.1); f.add(new THREE.ConeGeometry(0.12, 0.2, 4).scale(1, 1, 0.3), c, x, 1.74, 1.1); }
+  } }, lamps);
   for (const k of [-1.1, -0.4, 0.3, 1.0]) b.add(new THREE.CylinderGeometry(0.22, 0.18, 0.28, 10), k > 0 ? '#2f74c0' : '#a9d4ee', S.x + k, COUNTER_H + 0.18, S.z); // buckets of fish and bait tins
-  block(S.x, S.z, 3.4, 1.1);
-  scene.add(plane(textSign('🐟 ELF FISH SHOP', '로바니에미 생선·미끼 · sells only here', { bg: '#c8102e' }), 3.2, 1.0, S.x, 3.4, S.z - 0.5, 0));
+  block(S.x, S.z, 3.4, 1.1); block(S.x, S.z - 1.9, 4.4, 0.4); for (const q of [-1, 1]) block(S.x + q * 2.1, S.z - 0.75, 0.4, 2.5);
+  hangSign(scene, b, 'fish', 3.4, S.x, 2.84, S.z + 1.3, 0);
   const stallSpot = { x: S.x, z: S.z + 1.3 }, grandpa = { x: S.x, z: S.z - 0.85, ry: 0 };
 
   // ---- the elves' wrapping table (the part-time job) ----
@@ -401,8 +461,15 @@ export function buildArctic(store, ROOM = ROOM_ARCTIC) {
   [['#2f6fd6', '#f2c230', 0.5], ['#d7262e', '#ffffff', 1.0], ['#1f8a4a', '#c8102e', 1.45]].forEach(([c, r, dx]) => { b.box(0.36, 0.3, 0.36, Wp.x + dx, 1.01, Wp.z + 0.1, c); b.box(0.37, 0.31, 0.06, Wp.x + dx, 1.01, Wp.z + 0.1, r); });
   for (let i = 0; i < 7; i++) { const c = ['#c8102e', '#2f6fd6', '#e2b13c', '#1f8a4a'][i % 4], s2 = 0.35 + (i % 3) * 0.12; b.box(s2, s2, s2, Wp.x - 2.6 + (i % 3) * 0.45, s2 / 2 + Math.floor(i / 3) * 0.4, Wp.z - 1.1 + (i % 2) * 0.3, c, { ry: i }); } // the pile of done ones
   block(Wp.x, Wp.z, 3.8, 1.4); block(Wp.x - 2.2, Wp.z - 1, 1.6, 1);
-  scene.add(plane(textSign('🎁 ELF WRAP SHOP', '선물 포장 알바 · part-time 1.25×', { bg: '#1f8a4a', w: 768 }), 3.4, 0.71, Wp.x, 2.7, Wp.z - 0.75, 0));
-  for (const sx of [-1.5, 1.5]) b.box(0.1, 2.4, 0.1, Wp.x + sx, 1.2, Wp.z - 0.75, '#7a5a3c');
+  // Their market hut round it: parcels on the shelves, rolls of paper, ribbons, a great gift on its roof.
+  marketHut(b, { x: Wp.x, z: Wp.z - 0.8, w: 5, d: 3.2, stripes: ['#d8203a', '#fdfaf2'], wall: '#1f6b3a', sell(f, z) {
+    const C = [['#d8203a', '#ffd84a'], ['#2f6fd6', '#fdfaf2'], ['#ffc12e', '#d8203a'], ['#a8407a', '#ffd84a'], ['#1f9a4c', '#fdfaf2']];
+    for (let i = 0; i < 8; i++) { parcel(f, (i - 3.5) * 0.54, 1.38, z, 0.3 + (i % 3) * 0.05, ...C[i % 5]); parcel(f, (i - 3.5) * 0.54, 1.98, z, 0.26 + (i % 2) * 0.08, ...C[(i * 2 + 1) % 5]); }
+    parcel(f, 1.75, 3.85, 0.5, 0.95, '#d8203a', '#ffd84a'); for (const q of [-1, 1]) f.add(new THREE.SphereGeometry(0.24, 9, 6).scale(1.3, 0.75, 0.5), '#ffd84a', 1.75 + q * 0.27, 4.95, 0.5, { rz: q * 0.5 });
+    for (const [q, c] of [[-2.05, '#d8203a'], [2.05, '#2f6fd6']]) for (let i = 0; i < 3; i++) f.add(new THREE.CylinderGeometry(0.07, 0.07, 1.15, 8), ['#ffd84a', c, '#1f9a4c'][i], q + (i - 1) * 0.16, 0.6, -0.9 + (i % 2) * 0.14, { rz: (i - 1) * 0.08 });
+  } }, lamps);
+  block(Wp.x, Wp.z - 2.4, 5.2, 0.4); for (const q of [-1, 1]) block(Wp.x + q * 2.5, Wp.z - 0.8, 0.4, 3.4);
+  hangSign(scene, b, 'wrap', 3.8, Wp.x, 2.86, Wp.z + 1.68, 0);
   const wrapSpot = { x: Wp.x, z: Wp.z + 1.3 }, wrapElf = { x: Wp.x + 0.8, z: Wp.z - 1.2, ry: 0 };
 
   // ---- the village: the square on the Arctic Circle, the post office, the gift shops ----
@@ -415,7 +482,6 @@ export function buildArctic(store, ROOM = ROOM_ARCTIC) {
   line.position.set(0, 0.03, L.circleZ);
   scene.add(line);
   const lampGeo = new THREE.SphereGeometry(0.16, 8, 6), blueLamp = new THREE.MeshBasicMaterial({ color: '#8fd0ff' }), warmLamp = new THREE.MeshBasicMaterial({ color: '#ffd27a' });
-  const lamps = { blue: [], warm: [], mini: [], red: [], green: [] }, pools = []; // pools: warm light on the snow (core/arctic-glow.js)
   for (let x = -56; x <= 56; x += 7) {
     if (Math.abs(x) < 3) continue;
     if (Math.abs(x) <= 28) { lanternPillar(b, x, L.circleZ + 0.6); block(x, L.circleZ + 0.6, 0.9, 0.9); pools.push([x, L.circleZ + 0.6, 4.6, 0.75]); continue; }
@@ -428,8 +494,7 @@ export function buildArctic(store, ROOM = ROOM_ARCTIC) {
   }
   // The arch over the line in the middle of the square: "ARCTIC CIRCLE 66°33′07″N".
   for (const sx of [-2.6, 2.6]) b.box(0.3, 3.4, 0.3, sx, 1.7, L.circleZ, '#3a2a1e');
-  scene.add(plane(textSign('ARCTIC CIRCLE · 66°33′07″N', '북극권 · 이 선을 넘으면 북극권이에요', { bg: '#12304f', w: 1024, h: 180 }), 5.8, 1.02, 0, 3.7, L.circleZ + 0.02, 0));
-  scene.add(plane(textSign('ARCTIC CIRCLE · 66°33′07″N', '북극권 · Napapiiri', { bg: '#12304f', w: 1024, h: 180 }), 5.8, 1.02, 0, 3.7, L.circleZ - 0.02, Math.PI));
+  hangSign(scene, b, 'circle', 5.8, 0, 3.75, L.circleZ, 0, { two: true, bulbs: lamps.mini });
   // The big tree in the square, lit.
   const big = new THREE.Group();
   buildTree(big, 'xo-ball,xo-star,xo-cane|xl-color');
@@ -441,24 +506,24 @@ export function buildArctic(store, ROOM = ROOM_ARCTIC) {
   const SP = L.signpost;
   b.box(0.2, 4.2, 0.2, SP.x, 2.1, SP.z, '#6a4a30');
   block(SP.x, SP.z, 0.6, 0.6);
-  [['SEOUL 서울', '6,684 km', -0.5], ['NORTH POLE 북극점', '2,608 km', 0.4], ['HELSINKI', '710 km', 1.3], ['TOKYO 東京', '7,354 km', -1.1], ['NEW YORK', '6,322 km', 2.2]].forEach(([n, km, ry], i) => {
-    const m = plane(textSign(n, km, { bg: ['#c8102e', '#2f6fb6', '#1f6b3a', '#7a4a2e', '#3a3a6a'][i], w: 512, h: 128 }), 1.7, 0.42, 0, 0, 0, 0);
-    const g = new THREE.Group(); g.position.set(SP.x, 3.7 - i * 0.48, SP.z); g.rotation.y = ry; m.position.set(0.85, 0, 0.12); g.add(m);
-    const back = m.clone(); back.position.z = -0.12; back.rotation.y = Math.PI; g.add(back); scene.add(g); // read from both sides
+  [[{ en: 'SOUL · SEOUL', ko: 'SOUL 서울', ja: 'SOUL ソウル', zh: 'SOUL 首尔' }, '6 684 km', -0.5], [{ en: 'POHJOISNAPA', ko: '북극점', ja: '北極点', zh: '北极点' }, '2 608 km', 0.4], [{ en: 'HELSINKI', ko: '헬싱키', ja: 'ヘルシンキ', zh: '赫尔辛基' }, '710 km', 1.3], [{ en: 'TOKIO', ko: 'TOKIO 도쿄', ja: 'TOKIO 東京', zh: 'TOKIO 东京' }, '7 354 km', -1.1], [{ en: 'NEW YORK', ko: '뉴욕', ja: 'ニューヨーク', zh: '纽约' }, '6 322 km', 2.2]].forEach(([n, km, ry], i) => {
+    const g = new THREE.Group(), name = localName(n, getLanguage()) || n.en; g.position.set(SP.x, 3.75 - i * 0.52, SP.z); g.rotation.y = ry; scene.add(g);
+    for (const k of [1, -1]) g.add(plane(arrowSign(name, km, ['#b3202c', '#1c4f94', '#1c7040', '#c26a10', '#7a2358'][i], k < 0), 1.9, 0.5, 0.85, 0, k * 0.12, k > 0 ? 0 : Math.PI)); // read from both sides
   });
+  b.add(new THREE.ConeGeometry(0.3, 0.32, 8), '#f8fbff', SP.x, 4.35, SP.z); pennants(b, [SP.x, 4.0, SP.z], [7, 3.6, L.circleZ + 0.6]);
   // The log houses (core/arctic-houses.js), each with its sign over the door.
-  const signOn = (to, S, name, sub, bg) => to.add(plane(textSign(name, sub, { bg, w: 1024, h: 200 }), S.w, S.w * 0.195, S.x, S.y, S.z, 0));
+  const signOn = (S, id) => hangSign(scene, b, id, S.w * 1.12, S.x, S.y + 0.08, S.z, S.ry || 0);
   let saunaSmoke = null;
   const shore = new Batch(), yard = new Batch(); // (the sauna's shore and the Husky Park: one mesh each)
-  for (const [build, H, name, sub, bg] of [
-    [postHouse, L.post, 'SANTA CLAUS MAIN POST OFFICE', '산타 중앙우체국 · 세계 어린이들의 편지가 모이는 곳', '#8a1c22'],
-    [giftHouse, L.shops[0], 'SOUVENIRS', '기념품 · 엘프 모자 · 털모자 · 목도리', '#1f6b3a'],
-    [xmasHouse, L.shops[1], 'CHRISTMAS HOUSE', '크리스마스 하우스 · 장식 · 선물', '#7a1f2a'],
-    [saunaHouse, L.sauna, 'SAUNA', '사우나 · 데우고 나서 얼음 구멍으로!', '#a5331f'],
-    [clinicHouse, L.clinic, 'ELF HOSPITAL', '엘프 병원 · 엘크 조심', '#24784e'],
+  for (const [build, H, id] of [
+    [postHouse, L.post, 'post'],
+    [giftHouse, L.shops[0], 'gift'],
+    [xmasHouse, L.shops[1], 'xmas'],
+    [saunaHouse, L.sauna, 'sauna'],
+    [clinicHouse, L.clinic, 'clinic'],
   ]) {
     const made = build(H === L.sauna ? shore : b, H, lamps); if (made.smoke) saunaSmoke = made.smoke;
-    signOn(scene, made.sign, name, sub, bg);
+    signOn(made.sign, id);
     pools.push([H.x, H.z + H.d / 2 + 1, H.w * 0.8, 0.85]);
     block(H.x, H.z, H.w + 0.4, H.d + 0.4);
     for (const r of made.rects) block(...r);
@@ -466,15 +531,32 @@ export function buildArctic(store, ROOM = ROOM_ARCTIC) {
   b.box(0.6, 1.0, 0.45, L.post.x + 3.4, 0.5, L.post.z + L.post.d / 2 + 0.8, '#f08a1c'); // an orange mailbox
   b.box(0.66, 0.08, 0.5, L.post.x + 3.4, 1.04, L.post.z + L.post.d / 2 + 0.8, '#d86a10');
   block(L.post.x + 3.4, L.post.z + L.post.d / 2 + 0.8, 0.8, 0.7);
+  // The elves' homes, their toy workshop and bakery: closed doors, lit windows. One mesh a
+  // neighbourhood, not drawn when it is behind you.
+  const spans = [];
+  for (const part of [L.homes.slice(0, 5), L.homes.slice(5, 7), [...L.homes.slice(7), L.bakery, L.toys]]) {
+    const nb = new Batch();
+    for (const H of part) {
+      const made = (H === L.bakery ? bakeryHouse : H === L.toys ? toyHouse : elfHome)(nb, H, lamps), G = spanOf(H);
+      if (!H.look) hangSign(scene, nb, H === L.bakery ? 'bakery' : 'toys', 3.6, made.sign.x, made.sign.y, made.sign.z, made.sign.ry);
+      block(G.x, G.z, G.w + 0.4, G.d + 0.4); for (const r of made.rects) block(...r);
+      pools.push([made.sign.x, made.sign.z, H.w * 0.95, 0.85]); spans.push(G);
+    }
+    nb.flushOne(scene);
+  }
+  // Elf Lane's own sign over the way to the campfire, pennants and lights across it.
+  for (const z of [24.2, 30]) { b.box(0.2, 4.1, 0.2, -5.6, 2.05, z, '#7a5a3c'); b.add(new THREE.ConeGeometry(0.3, 0.26, 7), '#f8fbff', -5.6, 4.2, z); block(-5.6, z, 0.5, 0.5); }
+  hangSign(scene, b, 'lane', 4.2, -5.6, 3.35, 27.1, Math.PI / 2, { two: true, bulbs: lamps.mini }); b.box(0.12, 0.12, 5.8, -5.6, 3.98, 27.1, '#7a5a3c');
+  for (const [a, c] of [[[-7.4, 4.0, 21.8], [-9.6, 4.0, 33]], [[-14.2, 4.1, 21.8], [-15.6, 4.1, 32.4]], [[-19, 4.0, 21.6], [-21.6, 4.0, 32.4]]]) { pennants(b, a, c); lamps.mini.push(...lightString(a, c, 0.45, 0.6)); }
   // Lamp posts along the ways from the plane to the square and on to the houses.
-  for (const [x, z] of [[-11, 24], [3.4, 19], [4, -8], [-4, -10], [8, -16], [-8, -16], [14, 10], [-14, 8], [-18, 0], [18, 2], [22, 16], [1.6, 26], [7.6, 29], [1.6, 32], [7.6, 35], [-6, 36], [-20, 27]]) {
+  for (const [x, z] of [[-13, 27.6], [3.4, 19], [4, -8], [-4, -10], [8, -16], [-8, -16], [14, 10], [-14, 8], [-18, 0], [18, 2], [22, 16], [1.6, 26], [7.6, 29], [1.6, 32], [7.6, 35], [-6, 36], [-23, 25], [40, 13.8], [48, 13.4], [55, 13.8], [36, -4], [-40, 21.4]]) {
     b.box(0.16, 2.6, 0.16, x, 1.3, z, '#7a5a3c'); b.add(new THREE.ConeGeometry(0.34, 0.26, 6), '#f6f9fc', x, 3.05, z);
     lamps.warm.push([x, 2.75, z]);
     pools.push([x, z, 4, 0.6]);
     block(x, z, 0.4, 0.4);
   }
   // Snowmen.
-  for (const [x, z, k, kind, ry] of [[-8, 6, 1, 0, 0.4], [9, 7, 0.85, 1, -0.4], [-12, 24, 1.1, 2, 0.3], [21.5, -19, 0.9, 1, 0], [-1.5, 29, 1.15, 0, 0.6], [11, 32, 0.9, 2, -0.5]]) {
+  for (const [x, z, k, kind, ry] of [[-8, 6, 1, 0, 0.4], [9, 7, 0.85, 1, -0.4], [-13.2, 23.4, 1.0, 2, 0.3], [21.5, -19, 0.9, 1, 0], [-1.5, 29, 1.15, 0, 0.6], [10.4, 28.6, 0.9, 2, -0.5], [47.8, 15.4, 1, 1, 3.1], [-41.4, 21.6, 1.05, 0, 1.2]]) {
     snowmanGeo(b, x, z, k, ry, kind);
     block(x, z, 1.3 * k, 1.3 * k);
   }
@@ -486,22 +568,22 @@ export function buildArctic(store, ROOM = ROOM_ARCTIC) {
     if (x > 40 || z > 37) continue;
     b.box(0.1, 0.8, 0.1, x, 0.4, z, '#7a5a3c');
   }
-  scene.add(plane(textSign('🦌 REINDEER SLEIGH RIDE', '순록 썰매 타는 길', { bg: '#7a4a2e', w: 768 }), 3, 0.62, TR.x - TR.rx - 1.5, 1.8, TR.z - TR.rz - 1, 0.5));
+  hangSign(scene, b, 'sleigh', 3.2, TR.x - TR.rx - 1.5, 1.85, TR.z - TR.rz - 1, 0.5, { two: true, bulbs: lamps.mini });
   for (const sx of [-1.3, 1.3]) b.box(0.1, 1.5, 0.1, TR.x - TR.rx - 1.5 + sx * Math.cos(0.5), 0.75, TR.z - TR.rz - 1 - sx * Math.sin(0.5), '#7a5a3c');
   // ---- Santa's office: a house to look at, its door opens onto a room (core/arctic-rooms.js) ----
   const C = L.cabin, cx1 = C.x + C.w / 2, cz1 = C.z + C.d / 2;
   block(C.x, C.z, C.w + 0.4, C.d + 0.4);
   const office = officeHouse(b, C, lamps);
   for (const r of office.rects) block(...r);
-  signOn(scene, office.sign, '🎅 SANTA CLAUS OFFICE', '산타 사무실 · 산타를 만나는 곳', '#1f6b3a');
+  signOn(office.sign, 'office');
   // ---- the airport: you land in it ----
   const portRoof = new THREE.Group(), portHide = new Batch();
-  const airport = buildAirport({ A: L.airport, b, hide: portHide, scene, roof: portRoof, bulbs: lamps.mini, block, seats, text: textSign, reindeer: reindeerGeo, Batch, stairs: L.exit });
+  const airport = buildAirport({ A: L.airport, b, hide: portHide, scene, roof: portRoof, bulbs: lamps.mini, block, seats, hang: hangSign, reindeer: reindeerGeo, Batch, stairs: L.exit });
   portHide.flush(portRoof);
   scene.add(portRoof);
   const miniGeo = lowSpec ? new THREE.IcosahedronGeometry(0.08, 0) : new THREE.SphereGeometry(0.075, 6, 4);
   // ---- the Husky Park and its trail round the village (core/husky-park.js) ----
-  const park = buildHuskyPark({ L, scene, b: yard, block, sign: textSign, plane, bulbs: lamps, pools, light: lowSpec, ROOM });
+  const park = buildHuskyPark({ L, scene, b: yard, block, hang: hangSign, bulbs: lamps, pools, light: lowSpec, ROOM });
   // ---- the ice hole in the lake's bay, by the sauna (core/arctic-bath.js) ----
   const avanto = buildAvanto({ L, scene, b: shore, block, bulbs: lamps, pools, door: doorOf(L.sauna) });
   shore.flushOne(scene); yard.flushOne(scene);
@@ -543,7 +625,7 @@ export function buildArctic(store, ROOM = ROOM_ARCTIC) {
   // Woods behind the houses, and clumps along the way in from the airport.
   for (let i = 0; i < 62; i++) spruceGeo(fb2, -60 + (i % 31) * 3.95 + (i * 5 % 3) * 0.7, -38 - Math.floor(i / 31) * 6 - (i * 7 % 4), 6.5 + (i * 37 % 5));
   block(0, -45, w, 16);
-  for (const [x, z, h] of [[-6.5, 27, 5], [-9, 29.5, 6.5], [-4.5, 32, 4.2], [14, 30, 5.5], [17, 33, 6.8], [15, 37, 5], [21, 38, 7], [27, 36, 6], [33, 39, 7], [38, 35, 5.5], [-27, 30, 6.5], [-31, 34, 5.5], [-36, 29, 7], [-38, 37, 6], [-33, 42, 7], [-40, 45, 6.5], [24, 45, 6.5], [31, 46, 7.5], [18, 47, 6]]) { spruceGeo(fb2, x, z, h); block(x, z, 1.2, 1.2); }
+  for (const [x, z, h] of [[-4.2, 33, 4.2], [19.5, 31, 5.5], [19.6, 35, 6.6], [-23.8, 37, 6], [-13.2, 16.6, 4.6], [-49.5, 21.4, 7], [-49, 13.6, 6.4], [-48.6, 30, 6], [48, 23, 6.6], [54.8, 22.8, 6], [39, 21, 5.4], [-27, 32, 6.5], [21, 38, 7], [27, 36, 6], [33, 39, 7], [38, 35, 5.5], [-31, 34, 5.5], [-36, 29, 7], [-38, 37, 6], [-33, 42, 7], [-40, 45, 6.5], [24, 45, 6.5], [31, 46, 7.5], [18, 47, 6]]) { spruceGeo(fb2, x, z, h); block(x, z, 1.2, 1.2); }
   fb2.flush(scene);
   b.flush(scene);
 
@@ -554,6 +636,7 @@ export function buildArctic(store, ROOM = ROOM_ARCTIC) {
     [[L.airport.x, airport.z0], [4.6, 30], [4, 21], [0, 14], hub], [[4.6, 33], [-14, 29], [F.x + 4, F.z + 1.5]],
     [hub, [-5, 1], [-3.5, -9], door0], [[-3.5, -9], [Pl.x + 3.4, Pl.z + 6.5], [Pl.x, Pl.z + 5]], [[-5, 1], [-17, 1.5], [-26, 4.6]], [[-17, 1.5], [-20, 14], [F.x + 4.5, F.z]],
     [hub, [5, 1], [6, -10], door0], [[6, -10], [S0.x, S0.z + 5]], [[6, -10], [20, -16], [S1.x, S1.z + 5], [L.clinic.x, L.clinic.z + 5]], [[5, 1], [16, -1], [Wp.x, Wp.z + 2.2]],
+    [[37, 0.5], [41, 9], [44, 14.6], [58, 14.4]], [[36, 0], [40, -5]], [[-26, 19.5], [-40, 20], [-42, 24]], [[-14, 29], [-20, 28.6]],
     [[0, 14], [8, 18.5], [17, 20.5]], [[16, -1], [37, 0.5], [L.gate.x, L.gate.z], [L.start.x - 9, L.start.z]], [[L.husky.x, L.gate.z], [L.husky.x, L.husky.z]], [[L.sauna.x + 3, L.sauna.z + 7.5], [-38, -10.5], [-33, 7], [-26, 4.6]], [[-17, 1.5], [-16.5, -10], [S.x + 3, S.z + 2], [S.x, S.z + 1.8]], [[5, 1], [15, 5], [iglooDoor.x, iglooDoor.z]],
   ] }));
   const snowing = snowfall(w, d);
@@ -600,12 +683,12 @@ export function buildArctic(store, ROOM = ROOM_ARCTIC) {
     camBlocked: (x, z) => !park.racing && (Math.abs(x) > w / 2 - 2 && !park.inWay(x, z) || z > d / 2 - 3 || z < -36 || Math.hypot(x - I.x, z - I.z) < I.r + 0.4
       || (Math.abs(x - L.plane.x) < PLANE.len / 2 + 0.6 && Math.abs(z - L.plane.z) < 2)
       || airport.walls(x, z)
-      || [L.post, C, ...L.shops, L.clinic, L.sauna, ...[-1, 1].map((s) => ({ x: C.x + s * 8.2, z: C.z - 0.9, w: 4.4, d: 6 }))].some((H) => Math.abs(x - H.x) < H.w / 2 + 0.8 && Math.abs(z - H.z) < H.d / 2 + 0.8)),
+      || [L.post, C, ...L.shops, L.clinic, L.sauna, ...spans, ...[-1, 1].map((s) => ({ x: C.x + s * 8.2, z: C.z - 0.9, w: 4.4, d: 6 }))].some((H) => Math.abs(x - H.x) < H.w / 2 + 0.8 && Math.abs(z - H.z) < H.d / 2 + 0.8)),
     arctic: {
       holes: L.holes, lake: L.lake, fire: L.fire, iglooDoor, stallSpot, grandpa, wrapSpot, wrapElf,
       officeDoor: doorOf(C), giftDoor: doorOf(L.shops[0]), postDoor: doorOf(L.post), clinicDoor: doorOf(L.clinic), saunaDoor: doorOf(L.sauna), avanto: { ...avanto, smoke: saunaSmoke }, // (in front of each: where you come back out)
       airport: { ...airport, roof: portRoof },
-      aurora, santa, husky: park, deer, track: L.track, circleZ: L.circleZ, post: L.post, square: L.square, shops: L.shops,
+      homes: L.homes, toys: L.toys, bakery: L.bakery, aurora, santa, husky: park, deer, track: L.track, circleZ: L.circleZ, post: L.post, square: L.square, shops: L.shops,
     },
   };
 }

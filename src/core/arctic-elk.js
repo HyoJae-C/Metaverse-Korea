@@ -14,6 +14,17 @@ export const AIM = 0.45;
 export const HIT = 1.9; // metres from where the charge ends
 export const GRACE = 5; // seconds after fishing, a shift, a seat or a room before it minds you (Yozi 12-24)
 export const HEAL = 30; // seconds in the elves' hospital
+// Whose bed is it? Everyone in the hospital says which bed they have and since when
+// (st.hb = "<bed>,<since>"); each screen picks for its own player: a bed nobody has, and
+// out of a shared one goes whoever came later (the same answer on every screen).
+// me: { id, bed (null: none yet), at }, others: [{ id, bed, at }], n: how many beds.
+export function pickBed(me, others, n) {
+  const first = (o) => o.at < me.at || (o.at === me.at && String(o.id) < String(me.id));
+  if (me.bed != null && !others.some((o) => o.bed === me.bed && first(o))) return me.bed;
+  for (let i = 0; i < n; i++) if (!others.some((o) => o.bed === i)) return i;
+  return me.bed ?? n - 1; // (all full: two on the bench)
+}
+export const bedSaid = (s) => { const m = /^(\d{1,2}),(\d{1,14})$/.exec(String(s ?? '')); return m && { bed: +m[1], at: +m[2] }; };
 
 // Its way: out of the woods in the west, past the campfire and the lake to the
 // square, by the wrapping stall, along the houses and back to the woods. Every

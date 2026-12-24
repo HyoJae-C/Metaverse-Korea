@@ -4,6 +4,8 @@
 // The rules: core/husky-trail.js; the dogs: core/husky-figure.js; the play: game/arctic-husky.js.
 import * as THREE from 'three';
 import { HALF, LAP, THINGS, trailAt, trailDist } from './husky-trail.js';
+import { recordBoard } from './arctic-signs.js';
+import { pennants } from './elf-homes.js';
 import { huskyPack, painted, limb, COATS } from './husky-figure.js';
 
 const WOOD = '#8a5a34', LOG = '#c08a55', SNOW = '#f8fbff', RED = '#d42a34';
@@ -47,8 +49,8 @@ const humpGeo = () => painted([[new THREE.SphereGeometry(0.95, 14, 7, 0, Math.PI
 const logGeo = () => painted([[new THREE.CylinderGeometry(0.27, 0.3, 2.3, 10).rotateZ(Math.PI / 2).translate(0, 0.26, 0), '#7a5136'], [new THREE.CylinderGeometry(0.2, 0.2, 2.32, 10).rotateZ(Math.PI / 2).translate(0, 0.26, 0), '#e0b57c'],
   [new THREE.CapsuleGeometry(0.17, 1.7, 3, 8).rotateZ(Math.PI / 2).scale(1, 0.6, 1.1).translate(0, 0.5, 0), SNOW], [limb([0.5, 0.4, 0], [0.8, 0.95, 0.1], 0.06, 0.03, 6), '#7a5136']]);
 
-// b: the site's Batch; block(x, z, sx, sz); sign(title, sub, opts) → material; plane(mat, w, h, x, y, z, ry).
-export function buildHuskyPark({ L, scene, b, block, sign, plane, bulbs, pools, light, ROOM }) {
+// b: the site's Batch; block(x, z, sx, sz); hang: core/arctic-signs.js's hangSign.
+export function buildHuskyPark({ L, scene, b, block, hang, bulbs, pools, light, ROOM }) {
   const H = L.husky, G = L.gate, St = L.start, x0 = H.x - H.w / 2, x1 = H.x + H.w / 2, z0 = H.z - H.d / 2, z1 = H.z + H.d / 2;
   const obj = new THREE.Object3D();
   scene.add(ribbon());
@@ -92,7 +94,8 @@ export function buildHuskyPark({ L, scene, b, block, sign, plane, bulbs, pools, 
   const a0 = trailAt(0), put = (off, along) => trailAt(along, off);
   for (const s of [-1, 1]) { const p = put(s * (HALF + 0.9), 0); b.add(new THREE.CylinderGeometry(0.2, 0.24, 4.9, 10), LOG, p.x, 2.45, p.z); b.add(new THREE.SphereGeometry(0.32, 10, 6), SNOW, p.x, 4.95, p.z, { sy: 0.6 }); }
   b.box(HALF * 2 + 2.4, 0.26, 0.3, a0.x, 4.6, a0.z, LOG, { ry: a0.ry });
-  for (const k of [0, Math.PI]) scene.add(plane(sign('🐺 HUSKY RACE · START / FINISH', '허스키 경주 · 출발 / 도착', { bg: '#c8102e', w: 1024, h: 180 }), HALF * 2 + 0.4, 1.7, a0.x + Math.sin(a0.ry + k) * 0.18, 3.75, a0.z + Math.cos(a0.ry + k) * 0.18, a0.ry + k));
+  hang(scene, b, 'race', HALF * 2 + 0.2, a0.x, 3.62, a0.z, a0.ry, { two: true, bulbs: bulbs.mini });
+  { const e = [-1, 1].map((k) => put(k * (HALF + 0.9), 0)); for (const [i, q] of e.entries()) for (const along of [-7, 7]) { const p = put((i ? 1 : -1) * (HALF + 1.6), along); b.box(0.13, 2.7, 0.13, p.x, 1.35, p.z, RED); b.add(new THREE.SphereGeometry(0.13, 8, 6), '#ffc12e', p.x, 2.78, p.z); pennants(b, [q.x, 4.4, q.z], [p.x, 2.7, p.z], ['#d8203a', '#ffffff', '#2f6fd6', '#ffc12e'], 0.3); } }
   for (let i = 0; i < 16; i++) for (let j = 0; j < 2; j++) { const p = put(-HALF + 0.31 + i * (HALF * 2 / 16), j * 0.6 - 0.3); b.box(HALF * 2 / 16, 0.012, 0.6, p.x, 0.045, p.z, (i + j) % 2 ? '#22252c' : '#ffffff', { ry: a0.ry }); }
   for (let i = 0; i < 13; i++) { const p = put(-HALF - 0.6 + i * (HALF * 2 + 1.2) / 12, 0); bulbs.mini.push([p.x, 4.86, p.z]); }
 
@@ -147,7 +150,16 @@ export function buildHuskyPark({ L, scene, b, block, sign, plane, bulbs, pools, 
   // ---- the gate from the village, the way out to the start, its board ----
   for (const s of [-1, 1]) { b.add(new THREE.CylinderGeometry(0.17, 0.2, 3.6, 9), LOG, G.x, 1.8, G.z + s * 2.4); block(G.x, G.z + s * 2.4, 0.5, 0.5); bulbs.warm.push([G.x, 3.85, G.z + s * 2.4]); }
   b.box(0.3, 0.24, 5.4, G.x, 3.45, G.z, LOG); b.add(new THREE.CapsuleGeometry(0.14, 5, 3, 8).rotateX(Math.PI / 2), SNOW, G.x, 3.62, G.z, { sy: 0.6 });
-  for (const s of [-1, 1]) scene.add(plane(sign('🐺 HUSKY PARK', '허스키 농장 · 썰매 경주', { bg: '#1f3f6b', w: 768 }), 4.2, 0.9, G.x + s * 0.17, 2.95, G.z, s * Math.PI / 2));
+  hang(scene, b, 'husky', 4.5, G.x, 2.72, G.z, Math.PI / 2, { two: true, bulbs: bulbs.mini });
+  { // a carved husky's head on the gate, crossed skis behind it, pennants to either side
+    const ears = new THREE.ConeGeometry(0.2, 0.5, 4), at = (g, c, dz, y, dx = 0, o) => b.add(g, c, G.x + dx, y, G.z + dz, o);
+    at(new THREE.SphereGeometry(0.62, 14, 10), '#46566c', 0, 4.25); for (const k of [-1, 1]) {
+      at(ears.clone(), '#46566c', k * 0.36, 4.88, 0, { rx: k * 0.2 }); at(new THREE.CylinderGeometry(0.06, 0.06, 2.9, 6).scale(1, 1, 1.6), k > 0 ? RED : '#2f6fd6', 0, 4.35, 0, { rx: k * 0.95 });
+      for (const q of [-1, 1]) { at(new THREE.SphereGeometry(0.33, 10, 8), '#ffffff', q * 0.24, 4.1, k * 0.36); at(new THREE.SphereGeometry(0.075, 7, 6), '#2f9bf0', q * 0.22, 4.36, k * 0.56, { basic: true }); }
+      at(new THREE.SphereGeometry(0.2, 10, 8), '#ffffff', 0, 4.08, k * 0.62); at(new THREE.SphereGeometry(0.09, 8, 6), '#1a1f28', 0, 4.18, k * 0.8);
+      b.box(0.13, 2.6, 0.13, G.x + 0.4, 1.3, G.z + k * 7, WOOD); pennants(b, [G.x, 3.5, G.z + k * 2.5], [G.x + 0.4, 2.6, G.z + k * 7], ['#2f6fd6', '#ffffff'], 0.35);
+    }
+  }
   for (const z of [St.z - 3.6, St.z + 3.6]) { // ropes between posts, lamps on them
     for (let x = 51; x <= 71; x += 4) { if (z < St.z && Math.abs(x - H.x) < 3) continue; b.box(0.12, 1.1, 0.12, x, 0.55, z, WOOD); bulbs.mini.push([x, 1.16, z]); }
   }
@@ -155,9 +167,24 @@ export function buildHuskyPark({ L, scene, b, block, sign, plane, bulbs, pools, 
   for (const s of [-1, 1]) { block(67.4, St.z + s * 4.4, 10.8, 0.6); for (let i = 0; i < 5; i++) b.add(new THREE.SphereGeometry(1.5, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), '#f4f8fc', 63.4 + i * 2, 0, St.z + s * 5.4, { sy: 0.8 }); }
   block(72.2, St.z, 0.4, 9.4);
   for (const z of [-3, -1, 1, 3]) b.box(0.12, 1.0, 0.12, 72, 0.5, St.z + z, RED); b.box(0.06, 0.08, 7.4, 72, 0.9, St.z, '#ffffff');
-  const board = { x: 66, z: St.z + 3.2, ry: Math.PI };
-  b.box(2.5, 1.7, 0.1, board.x, 1.65, board.z + 0.06, WOOD); for (const s of [-1, 1]) b.box(0.12, 1.7, 0.12, board.x + s * 1.1, 0.85, board.z + 0.06, WOOD); b.box(2.7, 0.14, 0.4, board.x, 2.55, board.z, SNOW);
-  block(board.x, board.z + 0.1, 2.6, 0.4);
+  // The record board: a roofed stand with a gold cup on top, turned to whoever walks up (core/arctic-signs.js paints it).
+  const board = { x: 66, z: St.z + 3.2, ry: Math.PI + 0.55 }, records = recordBoard();
+  {
+    const c = Math.cos(board.ry), k = Math.sin(board.ry), at = (dx, dz) => [board.x + dx * c + dz * k, board.z - dx * k + dz * c], W = 3.3, Hb = W * 0.78, y = 0.75 + Hb / 2;
+    const add = (geo, color, dx, py, dz, o = {}) => { const [px, pz] = at(dx, dz); b.add(geo, color, px, py, pz, { ry: board.ry, ...o }); };
+    add(new THREE.BoxGeometry(W + 0.1, Hb + 0.05, 0.12), '#4a2714', 0, y, 0);
+    const face = new THREE.Mesh(new THREE.PlaneGeometry(W, Hb), records.mat), [fx, fz] = at(0, 0.075); face.position.set(fx, y, fz); face.rotation.y = board.ry; scene.add(face);
+    for (const s of [-1, 1]) {
+      add(new THREE.CylinderGeometry(0.13, 0.15, 3.5, 9), LOG, s * (W / 2 + 0.12), 1.75, 0);
+      add(new THREE.BoxGeometry(W * 0.62, 0.1, 1.0).rotateZ(-s * 0.36).translate(s * W * 0.29, 0, 0), RED, 0, 3.72, 0.1); add(new THREE.CapsuleGeometry(0.17, W * 0.5, 3, 8).rotateZ(Math.PI / 2).scale(1, 0.8, 3).rotateZ(-s * 0.36).translate(s * W * 0.29, 0.12, 0), SNOW, 0, 3.72, 0.1);
+      const [lx, lz] = at(s * (W / 2 + 0.12), 0.5); bulbs.warm.push([lx, 3.1, lz]);
+      add(new THREE.TorusGeometry(0.17, 0.045, 6, 12), '#ffcb2e', s * 0.3, 4.98, 0.1);
+    }
+    add(new THREE.CylinderGeometry(0.34, 0.16, 0.5, 14), '#ffcb2e', 0, 4.95, 0.1); add(new THREE.CylinderGeometry(0.07, 0.07, 0.25, 8), '#e2a51e', 0, 4.62, 0.1); add(new THREE.CylinderGeometry(0.24, 0.28, 0.16, 12), WOOD, 0, 4.45, 0.1); // the cup
+    for (let i = 0; i <= 8; i++) { const [px, pz] = at((i / 8 - 0.5) * W, 0.62); bulbs.mini.push([px, 3.62 - Math.abs(i / 8 - 0.5) * 1.15, pz]); }
+    pools.push([board.x - 1, board.z - 1.6, 3.4, 0.9]);
+  }
+  block(board.x + 0.1, board.z + 0.2, 3, 1.2);
 
   // ---- the resting dogs, and room in the same pack for every team on the trail ----
   const pack = huskyPack(6 + 4 * (light ? 5 : 9), light);
@@ -174,7 +201,7 @@ export function buildHuskyPark({ L, scene, b, block, sign, plane, bulbs, pools, 
     }
   }
   return {
-    pack, home, restingDogs, showThings, board, startSpot: { x: St.x, z: St.z }, yardDoor: { x: H.x, z: z1 + 1 }, musher: { x: 62.6, z: St.z - 2.4, ry: -0.6 },
+    pack, home, restingDogs, showThings, board, records, startSpot: { x: St.x, z: St.z }, yardDoor: { x: H.x, z: z1 + 1 }, musher: { x: 62.6, z: St.z - 2.4, ry: -0.6 },
     // Where walking people may stand past the village's edge: the way to the start.
     inWay: (x, z) => x < 74 && Math.abs(z - St.z) < 5,
   };
