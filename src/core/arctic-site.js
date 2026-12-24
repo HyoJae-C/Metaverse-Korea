@@ -596,7 +596,7 @@ export function buildArctic(store, ROOM = ROOM_ARCTIC) {
 
   return {
     scene, products: [], colliders, seats, clerk: null, trainer: null, barkeep: null, turntable: null, tv: null,
-    room: ROOM, exit: { ...L.exit }, entry: { ...L.entry }, noExit: true, // (home is by the plane's stairs: game/arctic.js, with the flight)
+    room: { ...ROOM, x1: L.start.x + 4 }, exit: { ...L.exit }, entry: { ...L.entry }, noExit: true, // (home is by the plane's stairs: game/arctic.js, with the flight)
     stations: {},
     animate,
     // Not inside the igloo or a house, nor under the drifts at the edge.
