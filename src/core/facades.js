@@ -19,6 +19,11 @@ import * as THREE from 'three';
 
 export const PLAIN = 0, BRICK = 1, CONCRETE = 2, GLASS = 3, TILE = 4, RIBBON = 5, METAL = 6, STONE = 7, ZINC = 8, STUCCO = 9, MIRROR = 10;
 const KINDS = 11;
+// A second window for the kinds that have one a bay (Yozi 2026-12-24: more
+// sizes and styles of window): its own layer of the textures, after the
+// kinds'. A building's layer is its kind's or this one.
+const SECOND = { [BRICK]: 11, [CONCRETE]: 12, [TILE]: 13, [METAL]: 14, [STONE]: 15, [ZINC]: 16, [STUCCO]: 17 };
+const LAYERS = 18;
 
 // The colours a building of each kind can be (its wall; PLAIN keeps world.js's
 // pastels). The first three of each are quiet, for the streets by the
@@ -124,6 +129,9 @@ export const FACADE_DOOR = [
 
 // How a made wall `len` metres long is cut into bays, and a building into
 // storeys (world.js draws them so; the door and sign go by the same grid).
+// How wide each layer's window is with its frame and sill, in 64ths of a bay
+// (0: glass all along, or the old wall): the wall between two windows is the rest.
+export const FACADE_WIN = [...FACADE_DOOR.map((d) => d.win), 40, 48, 30, 42, 46, 38, 44];
 export const BAY = 3, STOREY = 3.2;
 export const baysOf = (len) => (len < 1.8 ? 0 : Math.max(1, Math.round(len / BAY)));
 export const storeysOf = (h) => Math.max(1, Math.round(h / STOREY));
@@ -135,7 +143,7 @@ const hash = (n) => { let a = (n + 0x9e3779b9) | 0; a = Math.imul(a ^ (a >>> 16)
 export function facadeOf(b) {
   // (no district: a map on its own, a test. Under 4 m: a park's kiosk or
   // toilets, left as it was. A landmark in its own stone keeps it.)
-  if (!b.d || b.wall || b.custom || !(b.h >= 4)) return { kind: PLAIN, pick: 0 };
+  if (!b.d || b.wall || b.custom || !(b.h >= 4)) return { kind: PLAIN, layer: PLAIN, pick: 0 };
   const seed = Math.round(b.p[0][0] * 10) * 73856093 ^ Math.round(b.p[0][1] * 10) * 19349663 ^ Math.round(b.h * 10) * 83492791;
   const sort = SORT[b.d] || 'mixed', by = MIX[sort];
   const mix = (b.f && by.shop) || by[b.h >= 28 ? 'tower' : b.h >= 12 ? 'mid' : 'low'];
@@ -147,7 +155,8 @@ export function facadeOf(b) {
   const tints = FACADE_TINTS[kind], few = Math.min(CALM, tints.length);
   const loud = LOUD.has(kind) && sort !== 'calm' && hash(seed + 3) < 0.2;
   const at = loud ? CALM + Math.floor(hash(seed + 2) * (tints.length - CALM)) : Math.floor(hash(seed + 2) * (LOUD.has(kind) || sort === 'calm' ? few : tints.length));
-  return { kind, pick: Math.floor(hash(seed + 1) * 64), tint: tints[at], loud, quiet: tints[Math.floor(hash(seed + 2) * few)] };
+  const layer = SECOND[kind] && hash(seed + 5) < 0.45 ? SECOND[kind] : kind;
+  return { kind, layer, pick: Math.floor(hash(seed + 1) * 64), tint: tints[at], loud, quiet: tints[Math.floor(hash(seed + 2) * few)] };
 }
 
 // Every building's wall, in the list's order. Two strongly coloured ones
@@ -167,14 +176,15 @@ export function facadesFor(buildings) {
 
 // ── Painting ─────────────────────────────────────────────────────────────
 // Each painter draws 128 × 128 units (a bay is 64 × 64, as the old window
-// texture was) through R(colour, x, y, w, h, tinted).
+// texture was) through R(colour, x, y, w, h, tinted). `alt`: the kind's
+// second window (SECOND) on the same wall.
 const each = (f) => { for (let i = 0; i < 4; i++) f((i % 2) * 64, (i >> 1) * 64, i); };
 const PAINT = [
   (R) => { // PLAIN: world.js's old window, the whole of it tinted
     R('#ffffff', 0, 0, 128, 128, 1);
     each((x, y) => { R('#f1ece4', x + 17, y + 17, 30, 28, 1); R('#b5d8e8', x + 20, y + 20, 24, 22, 1); R('#d9eef6', x + 20, y + 20, 24, 6, 1); R('#efe6d8', x + 15, y + 45, 34, 3, 1); });
   },
-  (R, rnd) => { // BRICK: courses 0.19 m high, half a brick over each row; stone lintel and sill, dark frames
+  (R, rnd, alt) => { // BRICK: courses 0.19 m high, half a brick over each row; stone lintel and sill, dark frames
     R('#d3cdc4', 0, 0, 128, 128, 0);
     for (let r = 0; r < 32; r++) for (let c = 0; c < 16; c++) {
       const v = Math.round(214 + rnd() * 41);
@@ -182,18 +192,31 @@ const PAINT = [
       if (c === 15 && r % 2) R(`rgb(${v},${v},${v})`, 0, r * 4 + 0.4, 3.6, 3.2, 1);
     }
     each((x, y, i) => {
+      if (alt) { // two tall narrow windows, a lintel and a sill each
+        for (const dx of [12, 36]) {
+          R('#dcd6cb', x + dx - 1, y + 14, 18, 4, 0); R('#34383d', x + dx, y + 18, 16, 30, 0);
+          R('#8fb6ca', x + dx + 1.6, y + 19.6, 12.8, 26.8, 0); R('#bcd9e6', x + dx + 1.6, y + 19.6, 12.8, 5, 0); R('#34383d', x + dx + 1.6, y + 32, 12.8, 1.2, 0);
+          R('#dcd6cb', x + dx - 1.5, y + 48, 19, 3, 0);
+        }
+        return;
+      }
       R('#dcd6cb', x + 13, y + 14, 38, 5, 0); R('#34383d', x + 16, y + 19, 32, 28, 0);
       R('#8fb6ca', x + 18, y + 21, 28, 24, 0); R('#bcd9e6', x + 18, y + 21, 28, 5, 0); R('#34383d', x + 31.4, y + 21, 1.2, 24, 0);
       R('#dcd6cb', x + 12, y + 47, 40, 3.5, 0);
       if (i === 2) { R('#e4e4df', x + 2, y + 50, 11, 8, 0); R('#9aa0a3', x + 4.5, y + 51.5, 5, 5, 0); } // (an air conditioner's outdoor unit)
     });
   },
-  (R, rnd) => { // CONCRETE: cast panels with their joints and tie holes, big square windows
+  (R, rnd, alt) => { // CONCRETE: cast panels with their joints and tie holes, big square windows
     R('#f4f2ee', 0, 0, 128, 128, 1);
     for (let i = 0; i < 28; i++) { const v = Math.round(236 + rnd() * 16); R(`rgb(${v},${v},${v})`, Math.floor(rnd() * 8) * 16, Math.floor(rnd() * 8) * 16, 16 + Math.floor(rnd() * 2) * 16, 16, 1); }
     for (let k = 0; k < 2; k++) { R('#d9d6d0', 0, k * 64 + 62.6, 128, 1.4, 1); R('#dedbd5', k * 64 - 0.6, 0, 1.2, 128, 1); R('#dedbd5', 127.4, 0, 0.6, 128, 1); }
     each((x, y) => {
       for (const [dx, dy] of [[7, 8], [57, 8], [7, 54], [57, 54]]) R('#cfccc5', x + dx - 0.9, y + dy - 0.9, 1.8, 1.8, 1);
+      if (alt) { // a long low window, three panes
+        R('#2e3237', x + 8, y + 22, 48, 22, 0); R('#86adc2', x + 9.6, y + 23.6, 44.8, 18.8, 0); R('#b3d2e0', x + 9.6, y + 23.6, 44.8, 4.5, 0);
+        R('#2e3237', x + 23.6, y + 23.6, 1.2, 18.8, 0); R('#2e3237', x + 39.2, y + 23.6, 1.2, 18.8, 0);
+        return;
+      }
       R('#2e3237', x + 13, y + 15, 38, 32, 0); R('#86adc2', x + 14.6, y + 16.6, 34.8, 28.8, 0); R('#b3d2e0', x + 14.6, y + 16.6, 34.8, 6, 0);
     });
   },
@@ -207,10 +230,16 @@ const PAINT = [
       R('#e9eef1', x, y + 47.3, 32, 1.4, 1); R('#e9eef1', x, y + 63.3, 32, 0.7, 1); R('#e9eef1', x, y, 32, 0.7, 1);
     }
   },
-  (R) => { // TILE: square tiles 0.38 m across, an aluminium sliding window (a 1980s walk-up)
+  (R, rnd, alt) => { // TILE: square tiles 0.38 m across, an aluminium sliding window (a 1980s walk-up)
     R('#ffffff', 0, 0, 128, 128, 1);
     for (let i = 0; i < 16; i++) { R('#e6e1d8', i * 8 - 0.5, 0, 1, 128, 1); R('#e6e1d8', 0, i * 8 - 0.5, 128, 1, 1); }
     each((x, y, i) => {
+      if (alt) { // one small square window
+        R('#b7bcc2', x + 19, y + 20, 26, 25, 0); R('#9cc0d2', x + 21, y + 22, 22, 21, 0); R('#c3dbe6', x + 21, y + 22, 22, 4.5, 0);
+        R('#b7bcc2', x + 31.4, y + 22, 1.2, 21, 0); R('#cfd3d6', x + 17, y + 45, 30, 2.6, 0);
+        if (i === 1) { R('#e4e4df', x + 51, y + 49, 11, 8, 0); R('#9aa0a3', x + 53.5, y + 50.5, 5, 5, 0); }
+        return;
+      }
       R('#b7bcc2', x + 12, y + 18, 40, 27, 0); R('#9cc0d2', x + 14, y + 20, 17.2, 23, 0); R('#9cc0d2', x + 32.8, y + 20, 17.2, 23, 0);
       R('#c3dbe6', x + 14, y + 20, 17.2, 5, 0); R('#c3dbe6', x + 32.8, y + 20, 17.2, 5, 0); R('#cfd3d6', x + 10, y + 45, 44, 2.6, 0);
       if (i === 1) { R('#e4e4df', x + 51, y + 49, 11, 8, 0); R('#9aa0a3', x + 53.5, y + 50.5, 5, 5, 0); }
@@ -225,28 +254,45 @@ const PAINT = [
       R('#d9d5cc', 0, y + 45, 128, 2.4, 0);
     }
   },
-  (R) => { // METAL: ribbed sheet (an old Seongsu workshop), small windows high up
+  (R, rnd, alt) => { // METAL: ribbed sheet (an old Seongsu workshop), small windows high up
     R('#ffffff', 0, 0, 128, 128, 1);
     for (let i = 0; i < 32; i++) { R('#dfe3e6', i * 4, 0, 1.3, 128, 1); R('#f2f4f5', i * 4 + 1.3, 0, 0.9, 128, 1); }
     for (let k = 0; k < 2; k++) R('#cfd4d8', 0, k * 64 + 62.4, 128, 1.6, 1);
-    each((x, y) => { R('#454b52', x + 19, y + 13, 26, 16, 0); R('#a3c0cd', x + 20.6, y + 14.6, 22.8, 12.8, 0); R('#454b52', x + 31.4, y + 14.6, 1.2, 12.8, 0); });
+    if (alt) each((x, y) => { // a factory's big window, many small panes
+      R('#454b52', x + 11, y + 14, 42, 32, 0); R('#a3c0cd', x + 12.6, y + 15.6, 38.8, 28.8, 0); R('#c2d8e2', x + 12.6, y + 15.6, 38.8, 5, 0);
+      for (let c = 1; c < 4; c++) R('#454b52', x + 12 + c * 9.7, y + 15.6, 1.2, 28.8, 0);
+      for (let r = 1; r < 3; r++) R('#454b52', x + 12.6, y + 15 + r * 9.6, 38.8, 1.2, 0);
+    });
+    else each((x, y) => { R('#454b52', x + 19, y + 13, 26, 16, 0); R('#a3c0cd', x + 20.6, y + 14.6, 22.8, 12.8, 0); R('#454b52', x + 31.4, y + 14.6, 1.2, 12.8, 0); });
   },
-  (R, rnd) => { // STONE: granite panels 1.5 m × 0.75 m, tall bronze-framed windows (an office block)
+  (R, rnd, alt) => { // STONE: granite panels 1.5 m × 0.75 m, tall bronze-framed windows (an office block)
     for (let r = 0; r < 8; r++) for (let c = 0; c < 4; c++) { const v = Math.round(238 + rnd() * 17); R(`rgb(${v},${v},${v})`, c * 32, r * 16, 32, 16, 1); }
     for (let i = 0; i < 8; i++) R('#d2cec6', 0, i * 16 - 0.4, 128, 0.8, 1);
     for (let i = 0; i < 4; i++) R('#d2cec6', i * 32 - 0.4, 0, 0.8, 128, 1);
-    each((x, y) => { R('#4b4338', x + 18, y + 14, 28, 36, 0); R('#86aabd', x + 19.5, y + 15.5, 25, 33, 0); R('#b4d0dd', x + 19.5, y + 15.5, 25, 6, 0); R('#4b4338', x + 31.4, y + 15.5, 1.2, 33, 0); });
+    if (alt) each((x, y) => { // a wide window, three panes
+      R('#4b4338', x + 9, y + 18, 46, 30, 0); R('#86aabd', x + 10.5, y + 19.5, 43, 27, 0); R('#b4d0dd', x + 10.5, y + 19.5, 43, 5.5, 0);
+      R('#4b4338', x + 24.2, y + 19.5, 1.2, 27, 0); R('#4b4338', x + 38.6, y + 19.5, 1.2, 27, 0);
+    });
+    else each((x, y) => { R('#4b4338', x + 18, y + 14, 28, 36, 0); R('#86aabd', x + 19.5, y + 15.5, 25, 33, 0); R('#b4d0dd', x + 19.5, y + 15.5, 25, 6, 0); R('#4b4338', x + 31.4, y + 15.5, 1.2, 33, 0); });
   },
-  (R) => { // ZINC: dark standing-seam panels, one big frameless window a bay (a made-over Seongsu block)
+  (R, rnd, alt) => { // ZINC: dark standing-seam panels, one big frameless window a bay (a made-over Seongsu block)
     R('#ffffff', 0, 0, 128, 128, 1);
     for (let i = 0; i < 16; i++) { R('#c9c9c9', i * 8, 0, 0.9, 128, 1); R('#ececec', i * 8 + 0.9, 0, 0.7, 128, 1); }
     for (let k = 0; k < 2; k++) R('#cfcfcf', 0, k * 64 + 62.8, 128, 1.2, 1);
-    each((x, y) => { R('#1e2226', x + 10, y + 12, 44, 38, 0); R('#7fa6ba', x + 11.5, y + 13.5, 41, 35, 0); R('#aecbd9', x + 11.5, y + 13.5, 41, 7, 0); R('#1e2226', x + 37, y + 13.5, 1.2, 35, 0); });
+    if (alt) each((x, y) => { // two tall slits
+      for (const dx of [13, 37]) { R('#1e2226', x + dx, y + 13, 14, 37, 0); R('#7fa6ba', x + dx + 1.4, y + 14.4, 11.2, 34.2, 0); R('#aecbd9', x + dx + 1.4, y + 14.4, 11.2, 6, 0); }
+    });
+    else each((x, y) => { R('#1e2226', x + 10, y + 12, 44, 38, 0); R('#7fa6ba', x + 11.5, y + 13.5, 41, 35, 0); R('#aecbd9', x + 11.5, y + 13.5, 41, 7, 0); R('#1e2226', x + 37, y + 13.5, 1.2, 35, 0); });
   },
-  (R) => { // STUCCO: a smooth painted wall, a small window over a balcony rail (a villa)
+  (R, rnd, alt) => { // STUCCO: a smooth painted wall, a small window over a balcony rail (a villa)
     R('#ffffff', 0, 0, 128, 128, 1);
     for (let k = 0; k < 2; k++) R('#f1efea', 0, k * 64 + 60, 128, 4, 1);
     each((x, y) => {
+      if (alt) { // a wide sliding window over a sill, no balcony
+        R('#fbfaf7', x + 11, y + 19, 42, 27, 0); R('#93b9cc', x + 13, y + 21, 38, 23, 0); R('#bfdae6', x + 13, y + 21, 38, 5, 0);
+        R('#fbfaf7', x + 31.4, y + 21, 1.2, 23, 0); R('#d8d4cc', x + 10, y + 46, 44, 2.6, 0);
+        return;
+      }
       R('#fbfaf7', x + 19, y + 15, 26, 28, 0); R('#93b9cc', x + 21, y + 17, 22, 24, 0); R('#bfdae6', x + 21, y + 17, 22, 5, 0); R('#fbfaf7', x + 31.4, y + 17, 1.2, 24, 0);
       R('#d8d4cc', x + 12, y + 53, 40, 2.6, 0); R('#555b62', x + 13, y + 43, 38, 1.2, 0);
       for (let i = 0; i < 10; i++) R('#555b62', x + 13 + i * 4.1, y + 43, 0.9, 10, 0);
@@ -264,7 +310,9 @@ const PAINT = [
   },
 ];
 // The glass of one bay of each kind (x, y, w, h in the bay's 64 units): what lights up at night.
-const LIT_GLASS = [[20, 20, 24, 22], [18, 21, 28, 24], [14.6, 16.6, 34.8, 28.8], [1, 1, 62, 46], [14, 20, 36, 23], [0, 19, 64, 24], [20.6, 14.6, 22.8, 12.8], [19.5, 15.5, 25, 33], [11.5, 13.5, 41, 35], [21, 17, 22, 24], [1, 1, 62, 62]];
+// (A layer with two windows a bay: both rects, eight numbers.)
+const LIT_GLASS = [[20, 20, 24, 22], [18, 21, 28, 24], [14.6, 16.6, 34.8, 28.8], [1, 1, 62, 46], [14, 20, 36, 23], [0, 19, 64, 24], [20.6, 14.6, 22.8, 12.8], [19.5, 15.5, 25, 33], [11.5, 13.5, 41, 35], [21, 17, 22, 24], [1, 1, 62, 62],
+  [13.6, 19.6, 12.8, 26.8, 37.6, 19.6, 12.8, 26.8], [9.6, 23.6, 44.8, 18.8], [21, 22, 22, 21], [12.6, 15.6, 38.8, 28.8], [10.5, 19.5, 43, 27], [14.4, 14.4, 11.2, 34.2, 38.4, 14.4, 11.2, 34.2], [13, 21, 38, 23]];
 const LIT = [1, 1, 0, 1, 0, 1, 1, 1, 1, 0, 1, 1, 1, 1, 0, 0];
 
 function lcg(seed) { let a = seed; return () => (a = (Math.imul(a, 1664525) + 1013904223) >>> 0) / 4294967296; }
@@ -280,7 +328,7 @@ function readInto(g, size, out, at, alphaFrom) {
 }
 
 function arrayTexture(data, size) {
-  const tex = new THREE.DataArrayTexture(data, size, size, KINDS);
+  const tex = new THREE.DataArrayTexture(data, size, size, LAYERS);
   tex.format = THREE.RGBAFormat;
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
@@ -296,16 +344,17 @@ function arrayTexture(data, size) {
 export function makeFacadeTextures(size = 256) {
   const canvas = () => { const c = document.createElement('canvas'); c.width = c.height = size; return [c, c.getContext('2d', { willReadFrequently: true })]; };
   const [c1, g] = canvas(), [c2, m] = canvas();
-  const walls = new Uint8Array(size * size * 4 * KINDS);
+  const walls = new Uint8Array(size * size * 4 * LAYERS);
   g.scale(size / 128, size / 128); m.scale(size / 128, size / 128);
   const R = (colour, x, y, w, h, tinted) => { g.fillStyle = colour; g.fillRect(x, y, w, h); m.fillStyle = tinted ? '#fff' : '#000'; m.fillRect(x, y, w, h); };
-  PAINT.forEach((paint, k) => { paint(R, lcg(k * 977 + 5)); readInto(g, size, walls, k * size * size * 4, m); });
+  const second = Object.fromEntries(Object.entries(SECOND).map(([kind, layer]) => [layer, +kind]));
+  for (let l = 0; l < LAYERS; l++) { const k = second[l] ?? l; PAINT[k](R, lcg(k * 977 + 5), l >= KINDS); readInto(g, size, walls, l * size * size * 4, m); }
   // Lit windows: 4 bays × 4 storeys a layer.
-  const half = size, glow = new Uint8Array(half * half * 4 * KINDS);
+  const half = size, glow = new Uint8Array(half * half * 4 * LAYERS);
   g.setTransform(half / 256, 0, 0, half / 256, 0, 0);
-  LIT_GLASS.forEach(([x, y, w, h], k) => {
+  LIT_GLASS.forEach((rects, k) => {
     g.fillStyle = '#000'; g.fillRect(0, 0, 256, 256);
-    for (let i = 0; i < 16; i++) if (LIT[(i + k * 5) % 16]) { g.fillStyle = i % 3 ? '#ffd98a' : '#fff1cc'; g.fillRect((i % 4) * 64 + x, (i >> 2) * 64 + y, w, h); }
+    for (let i = 0; i < 16; i++) if (LIT[(i + k * 5) % 16]) { g.fillStyle = i % 3 ? '#ffd98a' : '#fff1cc'; for (let r = 0; r < rects.length; r += 4) g.fillRect((i % 4) * 64 + rects[r], (i >> 2) * 64 + rects[r + 1], rects[r + 2], rects[r + 3]); }
     const px = g.getImageData(0, 0, half, half).data;
     for (let r = 0; r < half; r++) glow.set(px.subarray((half - 1 - r) * half * 4, (half - r) * half * 4), k * half * half * 4 + r * half * 4);
   });
@@ -314,7 +363,7 @@ export function makeFacadeTextures(size = 256) {
 }
 
 // Make a wall material (vertex colours, uv in bays × storeys, a `facade`
-// attribute: the kind) read its colour and its lit windows from the arrays.
+// attribute: the layer) read its colour and its lit windows from the arrays.
 export function useFacades(material, textures) {
   const one = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1);
   one.needsUpdate = true;
