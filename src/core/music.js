@@ -8,12 +8,16 @@ import { trackById } from '../data/tracks.js';
 const hz = (m) => 440 * 2 ** ((m - 69) / 12);
 
 // A track's tune ([note, eighths] one after another) as [step, note, eighths].
+// (tune2: a second written line, the street songs' counter-melody.)
 const tunes = new WeakMap();
-function tuneSteps(tr) {
-  if (!tr.tune) return [];
-  if (!tunes.has(tr)) { let at = 0; tunes.set(tr, tr.tune.map(([m, len]) => { const n = [at, m, len]; at += len; return n; })); }
-  return tunes.get(tr);
+function tuneSteps(tr, key = 'tune') {
+  const line = tr[key];
+  if (!line) return [];
+  if (!tunes.has(line)) { let at = 0; tunes.set(line, line.map(([m, len]) => { const n = [at, m, len]; at += len; return n; })); }
+  return tunes.get(line);
 }
+// Voices that only the written street songs use (data/street-songs.js).
+const VOICES = new Set(['marimba', 'musicbox', 'flute', 'whistle', 'epiano']);
 
 // iPhones mute Web Audio when the ring/silent switch is on, unless the page
 // says it plays media. Newer Safari has navigator.audioSession; older ones
@@ -93,6 +97,7 @@ export class Music {
     lp.type = 'lowpass';
     lp.frequency.value = 2400;
     this.master.connect(lp).connect(ctx.destination);
+    this.lp = lp;
     // short noise buffer for drums and vinyl crackle
     const len = ctx.sampleRate;
     this.noise = ctx.createBuffer(1, len, ctx.sampleRate);
@@ -177,6 +182,8 @@ export class Music {
     const e = s % bl;
     const chord = tr.chords[bar], root = tr.bass[bar];
     if (tr.organ) { this._organStep(tr, s, e, chord, root, t, BEAT); return; }
+    const tone = tr.tone || 2400; // (brighter songs open the soft filter a little)
+    if (this.lp.frequency.value !== tone) this.lp.frequency.setValueAtTime(tone, t);
     if (e === 0) {
       if (tr.pad) chord.forEach((m) => this._pad(hz(m), t, BEAT * (bl - 0.4), 0.035));
       else chord.forEach((m, i) => this._key(hz(m), t + i * 0.025, BEAT * (bl / 2 - 0.2), tr.chordVol ?? 0.07));
@@ -189,10 +196,15 @@ export class Music {
     } else {
       for (const [at, iv, len] of tr.bassHits) if (e === at) this._bass(hz(root + iv), t, BEAT * len, tr.bassVol);
     }
+    if (tr.arp) for (const [at, i, up] of tr.arp) { // broken chords on a small voice
+      if (e === at) this._voice(tr.arpVoice || 'musicbox', hz(chord[i % chord.length] + (up ?? 12)), t, BEAT * (tr.arpLen ?? 1), tr.arpVol ?? 0.025, tr.verb);
+    }
+    if (tr.tune2) for (const [at, m, len] of tuneSteps(tr, 'tune2')) if (at === s && m) this._voice(tr.tune2Voice || 'marimba', hz(m), t, (BEAT * len) / 2, tr.tune2Vol ?? 0.035, tr.verb);
     if (tr.tune) {
       for (const [at, m, len] of tuneSteps(tr)) {
         if (at !== s || !m) continue; // (0: a rest)
-        if (tr.tuneVoice === 'bell') this._key(hz(m + (tr.tuneShift || 0)), t, (BEAT * len) / 2 + 0.25, tr.tuneVol ?? 0.075, true); // (a carol's tune on bells, up front)
+        if (VOICES.has(tr.tuneVoice)) this._voice(tr.tuneVoice, hz(m), t, (BEAT * len) / 2, tr.tuneVol ?? 0.06, tr.verb);
+        else if (tr.tuneVoice === 'bell') this._key(hz(m + (tr.tuneShift || 0)), t, (BEAT * len) / 2 + 0.25, tr.tuneVol ?? 0.075, true); // (a carol's tune on bells, up front)
         else this._pad(hz(m), t, (BEAT * len) / 2, 0.06); // (a written tune on a soft voice: the cemetery's)
       }
     }
@@ -202,6 +214,7 @@ export class Music {
     if (tr.rim?.includes(e)) this._noise(t, 0.06, 0.04, 'bandpass', 4200);
     if (tr.hat === 'odd' && e % 2 === 1) this._hat(t, 0.025);
     if (tr.hat === 'all') this._hat(t, e % 2 ? 0.03 : 0.018);
+    if (tr.hat === 'shaker' && e % 2 === 1) this._noise(t, 0.018, 0.07, 'bandpass', 4500);
     if (tr.hat === 'ride' && e !== 1 && e !== 5) this._noise(t, 0.02, 0.25, 'highpass', 5500);
     // a sparse melody
     if (s >= tr.melodyFrom && e % 2 === 0 && this._rand() < tr.melody) {
@@ -251,6 +264,72 @@ export class Music {
       o.connect(og).connect(g);
       o.start(t);
       o.stop(t + dur + 0.4);
+    }
+  }
+
+  // A note on one of the street songs' voices, into a soft room echo when
+  // the song asks (verb: how much).
+  _voice(kind, f, t, dur, vol, verb = 0) {
+    const c = this.ctx;
+    const g = c.createGain();
+    g.connect(this.master);
+    if (verb) {
+      if (!this.room) { // a 2 s room, made once
+        const len = c.sampleRate * 2, ir = c.createBuffer(2, len, c.sampleRate);
+        for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len) ** 4; }
+        this.room = c.createConvolver();
+        this.room.buffer = ir;
+        this.room.connect(this.master);
+      }
+      const send = c.createGain();
+      send.gain.value = verb;
+      g.connect(send).connect(this.room);
+    }
+    // [partial, loudness, how fast it fades (s; 0: as long as the note)]
+    const parts = {
+      marimba: [[1, 1, 0], [4, 0.12, 0.06]],
+      musicbox: [[1, 1, 0], [2, 0.18, 0.4], [5.4, 0.06, 0.08]],
+      epiano: [[1, 1, 0], [1.003, 0.5, 0], [2, 0.22, 0.25], [7, 0.03, 0.05]],
+      flute: [[1, 1, 0], [2, 0.12, 0], [3, 0.05, 0]],
+      whistle: [[1, 1, 0], [2, 0.05, 0]],
+    }[kind];
+    const held = kind === 'flute' || kind === 'whistle';
+    const len = held ? dur : Math.min(Math.max(dur, kind === 'marimba' ? 0.35 : 0.9), kind === 'marimba' ? 0.7 : 2.2);
+    if (held) { // breathed in, held, let go
+      const att = kind === 'flute' ? 0.07 : 0.03;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol, t + att);
+      g.gain.setValueAtTime(vol, t + Math.max(att, dur - 0.08));
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.18);
+    } else { // struck: fast in, a ringing fade
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol, t + 0.004);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+    }
+    const end = t + (held ? dur + 0.25 : len + 0.05);
+    let lfo = null;
+    if (held && dur > 0.35) { // a little vibrato on long notes
+      lfo = c.createOscillator();
+      lfo.frequency.value = 5;
+      const depth = c.createGain();
+      depth.gain.setValueAtTime(0, t);
+      depth.gain.linearRampToValueAtTime(f * 0.006, t + 0.4);
+      lfo.connect(depth);
+      lfo.start(t);
+      lfo.stop(end);
+      lfo.depth = depth;
+    }
+    for (const [mul, v, fade] of parts) {
+      const o = c.createOscillator();
+      o.type = kind === 'flute' && mul === 1 ? 'triangle' : 'sine';
+      o.frequency.value = f * mul;
+      if (lfo) lfo.depth.connect(o.frequency);
+      const og = c.createGain();
+      og.gain.setValueAtTime(v, t);
+      if (fade) og.gain.exponentialRampToValueAtTime(0.0001, t + fade);
+      o.connect(og).connect(g);
+      o.start(t);
+      o.stop(end);
     }
   }
 
