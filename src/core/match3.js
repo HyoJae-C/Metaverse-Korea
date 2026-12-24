@@ -18,7 +18,7 @@ export const PTS_MOVE_MAX = 400; // one move scores at most this (the server che
 export const MOVES_PER_SEC = 3; // (the server's limit on moves a second)
 export const FULL_PTS = 5000; // a round this good pays the most (job_kinds.full_pts)
 
-export const SERVING_FOODS = ['🍕', '🍔', '🍜', '🍰', '☕', '🥗'];
+export const SERVING_FOODS = ['🍕', '🍔', '🥗', '🥪', '🍦', '🍝']; // (a western place, Yozi 2026-12-24; drawn: public/assets/match3/serve-N.webp)
 // The North Pole elves' gift wrapping (game/arctic.js, Yozi 2026-12-24: "엘프
 // 얼굴, 산타 얼굴"): Santa, an elf, a reindeer, a snowman, a gift and a star,
 // each on a plate of its own colour (ui/match3.css .m3-arctic).
