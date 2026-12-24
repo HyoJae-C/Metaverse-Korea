@@ -69,8 +69,27 @@ test('the street songs play where the lo-fi would, not over a room or a season',
   m.setTrack('droneshow');
   m.setTrack(song.id); // (put back after the show)
   assert.equal(m.track, song);
-  m.useSeason([{ id: 'carol', chords: [[60]], bass: [48] }]);
-  assert.equal(m.track.id, 'carol');
   m.useSeason(null);
   assert.equal(m.track, song);
+});
+
+test('carols join the shuffle while the season is on, and leave it after', () => {
+  const carols = ['a', 'b', 'c', 'd'].map((id) => ({ id: 'carol-' + id, chords: [[60]], bass: [48] }));
+  let season = carols;
+  let r = 0;
+  const rand = () => (r = (r * 9301 + 49297) % 233280) / 233280;
+  const next = streetPicker(STREET_SONGS, () => ({ hour: 12 }), rand, () => season);
+  const picks = Array.from({ length: 400 }, () => next());
+  const share = picks.filter((s) => carols.includes(s)).length / picks.length;
+  assert.ok(share > 0.15 && share < 0.35, 'about 4 in 16: ' + share);
+  assert.ok(picks.some((s) => s.mood), 'the everyday songs too');
+  season = null;
+  assert.ok(Array.from({ length: 100 }, () => next()).every((s) => s.mood), 'after the season: no carols');
+  // In the engine: a carol plays once, then the picker chooses again.
+  const m = new Music();
+  m.season = carols;
+  m.useStreet(() => carols[0]);
+  assert.equal(m.track, carols[0]);
+  for (let i = 0; i < 64; i++) m._advance(); // (a carol of 64 eighths)
+  assert.equal(m.loops, 0);
 });

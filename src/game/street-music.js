@@ -4,8 +4,8 @@
 // neighbourhood: bouncy in the morning and in the busy streets, dreamy at
 // night and by the river, calm in the rain and around the palaces. Each song
 // plays twice, then another (core/music.js useStreet). This file and the
-// songs load the first time the music is on; the carols still come first
-// in their season.
+// songs load the first time the music is on. Until the end of 26 December
+// the four carols join the shuffle (game/carol-music.js).
 
 // How much each mood fits a time of the game's day (core/show-clock.js:
 // morning 5:18–8:00, day to 16:30, sunset to 18:42, then night).
@@ -42,13 +42,16 @@ export function pickMood(weights, r = Math.random()) {
 }
 
 // next(): a song of the mood picked now, never the one just played, and
-// going round all of a mood's songs before one comes back.
-export function streetPicker(songs, now, rand = Math.random) {
+// going round all of a mood's songs before one comes back. extra(): songs of
+// a season (the carols) that join the shuffle as songs of their own, each as
+// likely as any one everyday song.
+export function streetPicker(songs, now, rand = Math.random, extra = () => null) {
   const heard = new Set();
   let last = null;
   return () => {
-    const mood = pickMood(moodWeights(now()), rand());
-    const of = songs.filter((s) => s.mood === mood && s !== last);
+    const more = extra() || [];
+    const mood = more.length && rand() < more.length / (songs.length + more.length) ? 'season' : pickMood(moodWeights(now()), rand());
+    const of = (mood === 'season' ? more : songs.filter((s) => s.mood === mood)).filter((s) => s !== last);
     let fresh = of.filter((s) => !heard.has(s.id));
     if (!fresh.length) { for (const s of of) heard.delete(s.id); fresh = of; }
     const song = fresh[Math.floor(rand() * fresh.length)] || last;
@@ -63,7 +66,7 @@ export function streetPicker(songs, now, rand = Math.random) {
 export async function startStreetMusic(music, now) {
   const { STREET_SONGS } = await import('../data/street-songs.js');
   music.voice = voice;
-  music.useStreet(streetPicker(STREET_SONGS, now));
+  music.useStreet(streetPicker(STREET_SONGS, now, Math.random, () => music.season));
 }
 
 // A note on one of the street songs' voices, into a soft room echo when
