@@ -6,20 +6,9 @@
 import * as THREE from 'three';
 import { BOX_W, BOX_H, GOODS, FULL_MS, lineY, clampX } from '../core/merge.js';
 import { MergeRound, COLORS } from './merge-ui.js';
+import { makeGoods, disposeGoods } from './merge3d-models.js';
 
 const RAIL = 0.5; // the walls' height
-
-function face(emoji) {
-  const c = document.createElement('canvas');
-  c.width = c.height = 128;
-  const g = c.getContext('2d');
-  g.font = '92px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
-  g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.fillText(emoji, 64, 70);
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
-}
 
 export class Merge3dRound extends MergeRound {
   constructor(opts) { super(opts); this.push = true; }
@@ -55,33 +44,35 @@ export class Merge3dRound extends MergeRound {
     s.add(this.line);
     this.aim = flat(0.06, BOX_H, 0xffffff, 0.25);
     s.add(this.aim);
-    this.ball = new THREE.SphereGeometry(1, 28, 20);
-    this.mats = COLORS.map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.3, metalness: 0.05 }));
-    this.faces = GOODS.map((gd) => new THREE.SpriteMaterial({ map: face(gd.emoji), depthTest: false, transparent: true }));
-    this.shade = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.3 });
-    this.disc = new THREE.CircleGeometry(1, 24);
+    this.models = makeGoods();
+    // under each: the round place it takes up, in its kind's colour (goods touch as circles)
+    this.pads = COLORS.map((c) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.55 }));
+    this.disc = new THREE.RingGeometry(0.8, 1, 28);
+    this.shade = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.28 });
+    this.blob = new THREE.CircleGeometry(0.8, 20);
     this.things = new Map();
     this.hand = this._thing(0);
   }
 
   _thing(kind) {
     const grp = new THREE.Group();
-    const body = new THREE.Mesh(this.ball, this.mats[kind]);
-    const pic = new THREE.Sprite(this.faces[kind]);
-    pic.scale.setScalar(1.7);
-    pic.renderOrder = 2;
-    const sh = new THREE.Mesh(this.disc, this.shade);
-    sh.rotation.x = -Math.PI / 2; sh.position.y = -0.97; sh.scale.setScalar(1.08);
-    grp.add(sh, body, pic);
-    grp.userData = { kind, body, pic };
+    const pad = new THREE.Mesh(this.disc, this.pads[kind]), sh = new THREE.Mesh(this.blob, this.shade);
+    pad.rotation.x = sh.rotation.x = -Math.PI / 2;
+    pad.position.y = -0.98; sh.position.y = -0.985;
+    const model = this.models[kind].clone();
+    grp.add(sh, pad, model);
+    grp.userData = { kind, pad, model, turn: Math.random() * 6 };
     this.scene.add(grp);
     return grp;
   }
-  _set(grp, kind, x, y, scale = 1) {
-    if (grp.userData.kind !== kind) { grp.userData.kind = kind; grp.userData.body.material = this.mats[kind]; grp.userData.pic.material = this.faces[kind]; }
+  _set(grp, kind, x, y, scale = 1, vx = 0) {
+    const d = grp.userData;
+    if (d.kind !== kind) { d.kind = kind; d.pad.material = this.pads[kind]; grp.remove(d.model); d.model = this.models[kind].clone(); grp.add(d.model); }
     const r = GOODS[kind].r;
     grp.position.set(x - BOX_W / 2, r, -y);
     grp.scale.setScalar(r * scale);
+    d.turn += vx * 0.02;
+    d.model.rotation.y = d.turn;
   }
 
   // A finger aims by its left-right place alone: the table's near edge under it
@@ -96,10 +87,8 @@ export class Merge3dRound extends MergeRound {
   stop() {
     super.stop();
     if (!this.gl) return;
-    this.ball.dispose(); this.disc.dispose(); this.shade.dispose();
-    for (const m of this.mats) m.dispose();
-    for (const m of this.faces) { m.map.dispose(); m.dispose(); }
-    this.scene.traverse((o) => { if (o.isMesh && o.geometry !== this.ball && o.geometry !== this.disc) { o.geometry.dispose(); o.material.dispose?.(); } });
+    this.scene.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose?.(); } });
+    disposeGoods(this.models);
     this.gl.dispose();
     this.gl = null;
   }
@@ -129,7 +118,7 @@ export class Merge3dRound extends MergeRound {
       let grp = this.things.get(it.id);
       if (!grp) { grp = this._thing(it.kind); this.things.set(it.id, grp); }
       const age = (this.st.t - it.born) * 1000;
-      this._set(grp, it.kind, it.x, it.y, age < 160 ? 0.7 + 0.3 * (age / 160) : 1);
+      this._set(grp, it.kind, it.x, it.y, age < 160 ? 0.7 + 0.3 * (age / 160) : 1, it.vx + it.vy * 0.3);
       seen.add(it.id);
     }
     for (const [id, grp] of this.things) if (!seen.has(id)) { this.scene.remove(grp); this.things.delete(id); }
