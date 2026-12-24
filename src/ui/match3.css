@@ -120,6 +120,8 @@
 .m3-arctic.m3-pics [data-k="3"] > .m3-tile, .m3-arctic.m3-pics em[data-k="3"], .m3-arctic.m3-pics i[data-k="3"] { background-image: url("/assets/match3/wrap-3.webp"); }
 .m3-arctic.m3-pics [data-k="4"] > .m3-tile, .m3-arctic.m3-pics em[data-k="4"], .m3-arctic.m3-pics i[data-k="4"] { background-image: url("/assets/match3/wrap-4.webp"); }
 .m3-arctic.m3-pics [data-k="5"] > .m3-tile, .m3-arctic.m3-pics em[data-k="5"], .m3-arctic.m3-pics i[data-k="5"] { background-image: url("/assets/match3/wrap-5.webp"); }
-/* The pictures carry their own colour: the plates go back to plain ice. */
-.m3-arctic.m3-pics .m3-cell { --p1: #ffffff; --p2: #dcecf8; }
+/* The pictures stand on the tray by themselves, bigger, with no plate under
+   them (Yozi 2026-12-24: "원형 테두리가 있어야 해?"). */
+.m3-pics .m3-cell::before { display: none; }
+.m3-pics .m3-tile { background-size: 94%; filter: drop-shadow(0 3px 2px rgba(10, 40, 80, 0.35)); }
 .m3-full .m3-game.m3-pics::after { content: none; }
