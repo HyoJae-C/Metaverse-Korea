@@ -21,6 +21,7 @@ const errors = [];
 const page = await (await browser.newContext({ viewport: { width: 800, height: 600 } })).newPage();
 page.on('pageerror', (e) => errors.push(e.message));
 let ok = false;
+if (process.env.SLOW) { const cdp = await page.context().newCDPSession(page); await cdp.send('Emulation.setCPUThrottlingRate', { rate: +process.env.SLOW }); } // (a machine as slow as CI's, to find what only fails there)
 const t0 = Date.now();
 try {
   await page.goto(url + (url.includes('?') ? '&' : '?') + 'debug&room=e2e' + Math.random().toString(36).slice(2, 8));
@@ -36,6 +37,8 @@ try {
     window.__shift = 0;
     Date.now = () => real() + window.__shift;
     window.__real = real;
+    window.__frames = 0; // (frames drawn: talkTo waits on these)
+    (function count() { window.__frames++; requestAnimationFrame(count); })();
     const q = window.__mk.people().quest;
     q.level = () => null; // (nobody held back by level)
     q.s.open = []; q.s.f = window.__from || 0; q.s.paid = { day: q.s.day, n: 0 }; q.list = null;
@@ -65,14 +68,24 @@ try {
     }, story);
     if (r.why) return r;
     await sleep(r.inside ? 1500 : 250);
-    // (a slow machine, like CI's, may draw them a few frames later: look
-    // again for up to 5 s before calling it stuck)
-    let got;
-    for (let t = 0; t < 20; t++) {
+    // They are drawn by the game's own frames, so the wait is counted in
+    // frames, not seconds: CI draws on the processor, and after a jump to
+    // another part of the city it may draw nothing at all for longer than
+    // the 5 s this used to wait (제갈태복 and 도상길 right after the Namsan
+    // deck, 2026-12-21~23: the game had them, the picture just wasn't out
+    // yet). Stuck only if they are still not there after 20 frames and 5 s;
+    // no frame at all in 90 s is its own failure.
+    const f0 = await page.evaluate(() => window.__frames), t1 = Date.now();
+    let got, drew = 0;
+    for (;;) {
       got = await look(story);
       if (got.ok || !/nobody/.test(got.why)) return got;
+      drew = (await page.evaluate(() => window.__frames)) - f0;
+      const waited = Date.now() - t1;
+      if ((drew >= 20 && waited >= 5000) || waited >= 90000) break;
       await sleep(250);
     }
+    got.why += ` (${drew} frames drawn in ${Math.round((Date.now() - t1) / 1000)} s)`;
     return got;
   }
   function look(story) {
@@ -82,7 +95,7 @@ try {
       if (!n?.person) {
         if (q.where(p.i).in) { tp.talk(p); tp.close(); return { ok: true }; } // (inside: drawn by the room; talked to there)
         // (what the game says about it: CI alone has failed here now and then, for 제갈태복, 2026-12-22)
-        const sp = tp.spotOf(p), seen = { spot: sp, me, mode: window.__mk.mode?.(), room: window.__mk.room?.()?.id, where: q.where(p.i), state: q.state(p.i), lawn: tp.inPark?.(sp[0], sp[1], 3.1) };
+        const sp = tp.spotOf(p), seen = { spot: sp, me, mode: window.__mk.room?.()?.mode, room: window.__mk.room?.()?.id, npc: tp.debug?.(p.i), where: q.where(p.i), state: q.state(p.i), lawn: tp.inPark?.(sp[0], sp[1], 3.1) };
         return { why: 'nobody to talk to beside their spot ' + JSON.stringify(seen) };
       }
       if (n.person.story !== story) return { why: `the 💬 goes to ${n.person.name} (standing on their spot)` };

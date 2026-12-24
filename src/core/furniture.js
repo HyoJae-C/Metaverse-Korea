@@ -14,6 +14,7 @@ import { isBodyPillow, BED_TOPS } from './body-pillow.js';
 const SHOP_FURNITURE = [...SHOP_PIECES, ...PARTITIONS, ...TVS];
 import { TANKS, buildTank } from './fish-tank-pieces.js';
 import { photoOfFrame } from './ride-photos.js';
+import { FRAME_IDS, framePieces, framedPiece, isDeskFrame } from './photo-frames.js';
 import { PLANTS, THEME_PLANTS, PLANT_IDS } from './house-plants.js';
 import { BOARD_SETS, BOARD_SET_IDS } from './board-game-sets.js';
 import { CHANDELIERS, hangs } from './chandeliers.js';
@@ -155,7 +156,7 @@ export const LAMP_IDS = LAMPS.map((l) => [l[0], l[1], l[3]]);
 // hammock: one lies down; vanity: one sits on the stool in front, facing the mirror;
 // dining: a chair each side of a table, facing it (facing: the chairs' distance from the middle).
 const SEAT_KIND = { true: { seat: true }, 2: { seat: 2 }, floor: { seat: 2, floor: true }, bed: { lie: 2, pillow: -0.745 }, hammock: { lie: 1, pillow: -0.62 }, vanity: { seat: true, seatAt: 0.2, faceMirror: true }, dining: { seat: 2, facing: 0.58 } };
-export const SHOP_FURNITURE_IDS = [...SHOP_FURNITURE.map((f) => [f[0], f[1], f[4]]), ...COVER_IDS]; // (and the blinds and curtains: core/window-covers.js)
+export const SHOP_FURNITURE_IDS = [...SHOP_FURNITURE.map((f) => [f[0], f[1], f[4]]), ...COVER_IDS, ...FRAME_IDS]; // (and the blinds and curtains: core/window-covers.js)
 export const TANK_IDS = TANKS.map((t) => [t.id, t.emoji, t.name]);
 
 export const FURNITURE = [
@@ -394,6 +395,8 @@ export const FURNITURE = [
     build(g) { make(g, (geo, m, x, y, z) => part(g, geo, m, x, y, z), (...a) => box(g, ...a), glow); } })),
   // The big TVs hung on a wall (core/tv-pieces.js): the same TV, mounted the other way.
   ...wallTvs(part, box, glow),
+  // Empty photo frames (core/photo-frames.js): only once bought.
+  ...framePieces(box, (c) => mat(c)),
   // Blinds and curtains over the home's windows (core/window-covers.js): only once bought.
   ...windowCovers(),
   // Christmas wreath, mini tree and neon signs from Seongsu's Pop-up C (core/xmas-decor.js): limited-time.
@@ -478,8 +481,12 @@ export function setPhotoSrc(id, src) {
   photoTex.delete(id);
   return true;
 }
+// Where the album's pictures are (the 'photos' bucket's public address, with
+// its last slash): a framed album photo ('<owner>/<file>') is drawn from there.
+let photoBase = '';
+export function setPhotoBase(url) { photoBase = url || ''; }
 function photoMat(id) {
-  const src = photoSrcs.get(id);
+  const src = photoSrcs.get(id) || (photoBase && id.length === 73 && id[36] === '/' ? `${photoBase}${id}.jpg` : null);
   if (!src) return mat('#efe9dc');
   if (!photoTex.has(id)) {
     const tex = new THREE.TextureLoader().load(src);
@@ -509,7 +516,13 @@ function photoFrame(fid) {
   return photoDefs.get(fid);
 }
 
-export const furnitureById = (id) => FURNITURE.find((f) => f.id === id) || photoFrame(id);
+const framedDefs = new Map();
+function framed(id) {
+  if (typeof id !== 'string' || !id.startsWith('cf:')) return null;
+  if (!framedDefs.has(id)) { const d = framedPiece(id, box, (c) => mat(c), photoMat); if (!d) return null; framedDefs.set(id, d); }
+  return framedDefs.get(id);
+}
+export const furnitureById = (id) => FURNITURE.find((f) => f.id === id) || photoFrame(id) || framed(id);
 
 // Where people sit or lie on a placed piece ({ id, x, z, ry }): seats in the
 // shape interiors use (main.js sitDown). Long sofas and benches seat two side
@@ -574,7 +587,7 @@ export function buildFurniture(id, { off = false, dress = '' } = {}) {
 export const TOPS = { table: 0.65, desk: 0.71, 'f-wood-table': 0.755, 'f-tea-table': 0.32, 'f-bandaji': 0.7, 'f-low-table': 0.405 };
 const SMALL = new Set(['escape-press-proof', 'escape-shaman-charm', 'escape-hongdae-setlist', 'escape-golden-bori', 'escape-gangnam-frame', 'escape-jewel-case', 'escape-train-board', 'escape-prison-spoon', 'escape-masque-mask', 'lamp-lotus', 'lamp-moon', 'lamp-mushroom', 'lamp-star', 'lamp-neon-heart', 'lamp-neon-hi', 'lamp-desk', 'lamp-lava', 'lamp-bulb', 'lamp-candle',
   'plush-simurugi', 'plush-mongle', 'plush-bear', 'plush-mandu', 'plush-bear-small', 'f-radio', 'f-gyeongdae', 'plant-orchid', 'plant-flytrap', 'plant-succulents', 'plant-barrel', 'f-microwave']);
-export const isSmall = (id) => SMALL.has(id) || isBodyPillow(id) || !!photoOfFrame(id);
+export const isSmall = (id) => SMALL.has(id) || isBodyPillow(id) || !!photoOfFrame(id) || isDeskFrame(id);
 // The piece's place in a surface's own frame (x right, z front).
 const localTo = (o, x, z) => { const c = Math.cos(o.ry), s = Math.sin(o.ry), dx = x - o.x, dz = z - o.z; return [dx * c - dz * s, dx * s + dz * c]; };
 // What a small piece at its x, z would stand on: { on, y } for the highest

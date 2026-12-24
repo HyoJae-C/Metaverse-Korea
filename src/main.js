@@ -122,7 +122,7 @@ import { Zones } from './core/zones.js';
 import { interiorLoaded, loadInterior, warmInterior, roomKit } from './game/interior-loader.js';
 import { createStoreDescs } from './game/store-descs.js'; // rooms: core/interior.js, loaded at the first door
 import { isDining, coinPrice, foodIcon, FOOD_BITES, mealSync, parseBite } from './core/dining.js';
-import { furnitureById } from './core/furniture.js';
+import { furnitureById, setPhotoSrc as setFramedSrc } from './core/furniture.js';
 import { ShopUI, Cart, coinsFor, goodsKind, itemSoon, shownStores } from './ui/shop-ui.js';
 import { hanbokById, isHanbokModel } from './data/hanbok.js';
 import { timeLeft, isRenting } from './core/hanbok-rental.js';
@@ -189,6 +189,7 @@ import { isStick, stickEntry } from './core/lipstick.js';
 import { createLipstick } from './game/lipstick.js';
 import { createFishBait } from './game/fish-bait.js';
 import { createCameraKit } from './game/camera-kit.js';
+import { FRAMES, FramedStore, parseFramed } from './core/photo-frames.js';
 import { cameraEntry, cameraHeld } from './core/camera.js';
 import { createDishUpgrade } from './game/dish-upgrade.js';
 import { baitEntry } from './core/bait.js';
@@ -2584,6 +2585,8 @@ const HELD_KEY = 'mk.held';
 // The bag (core/bag.js): books, drinks and the umbrella you carry but don't
 // hold in your hand. 20 slots for now.
 const bag = new Bag(localStorage, { isBook: (id) => !!bookById(id), maxSips: COFFEE_SIPS, isPerfume: (id) => perfumes.has(id), maxSprays: SPRAYS });
+const framed = new FramedStore(); // the album photos I put in frames (core/photo-frames.js)
+const photoBase = () => (cloud.cfg?.url ? `${cloud.cfg.url}/storage/v1/object/public/photos/` : ''); // (where the album's pictures are)
 const photos = new PhotoStore(); // ride photos, the pictures the bag's photo entries point at (core/ride-photos.js)
 photos.follow(bag);
 let held = (() => {
@@ -2613,6 +2616,8 @@ const cameraKit = createCameraKit({
   cloud, get wallet() { return wallet; }, bag, get held() { return held; }, setHeld: (h) => setHeld(h), toast: (m) => shop.toast(m), refreshWallet: () => refreshWallet(),
   get sfx() { return sfx; }, get me() { return me; }, hud: $('hud'), panels: $('wallet-panel').parentElement, renderer, camera, canvas,
   renderScenes: () => renderScenes(), get firstPerson() { return firstPerson; }, storeName: () => interior?.store.name,
+  friends: async () => chat.friendBackend?.list(), self: () => ({ uid: myId, name: nickname }), // (a photo to a friend)
+  framed, frames: { FRAMES, parseFramed }, get inventory() { return inventory; }, reframe: (from, to) => decorGame.reframe(from, to), setPhotoSrc: (k, src) => setFramedSrc(k, src), // (a photo into a frame: core/photo-frames.js)
 });
 // Making cooked dishes tastier (upgrades, game/dish-upgrade.js) in any cooking class's kitchen.
 const dishUpgrade = createDishUpgrade({
@@ -4722,6 +4727,7 @@ const decorGame = createDecor({
   get action() { return action; }, set action(v) { action = v; }, get me() { return me; }, get seated() { return seated; }, $, STALE, camera,
   inventory, shop, PLAYER_R, get fishBag() { return fishBag; }, // (fish tanks: core/fish-tank.js)
   photos, // (ride photos in frames: core/ride-photos.js)
+  framed, photoBase, // (album photos in frames: core/photo-frames.js)
   bag, describeEntry, get held() { return held; }, setHeld: (h) => setHeld(h), get sfx() { return sfx; }, // (the fridge: game/appliances.js)
   onLayout: () => homeVisitsLoaded?.layoutChanged(), // (visitors see the change)
   onVisit: (v) => homeVisitsLoaded?.visitChanged(v),
