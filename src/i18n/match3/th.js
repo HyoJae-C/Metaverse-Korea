@@ -37,5 +37,6 @@ export default {
   "match3.busy.serving": "กำลังเสิร์ฟอยู่!",
   "match3.busy.wrap": "กำลังห่อของขวัญ!",
   "match3.busy.mart": "กำลังจัดชั้นวางของ!",
+  "match3.free": "เรียงของเหมือนกัน 3 ชิ้น อะไรก็ได้ ก็ได้แต้ม!",
   "match3.newGo": "เริ่มกะใหม่ (❤️ 1)",
 };

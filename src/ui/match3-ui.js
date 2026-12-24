@@ -1,7 +1,7 @@
 // One round of the food match-3 (rules in core/match3.js), drawn in a job
 // panel. Swipe a dish onto its neighbour, or tap one and then the other.
 // Loaded with the job panel (ui/job-ui.js), not with the start screen.
-import { W, H, ROUND_SEC, findMove, neighbours, newBoard, newOrder, orderShare, play } from '../core/match3.js';
+import { W, H, ROUND_SEC, findMove, neighbours, newBoard, newOrders, ticketShare, play } from '../core/match3.js';
 import { addStrings, getLanguage, t } from '../core/i18n.js';
 import { match3Sound } from './match3-sound.js';
 import './match3.css'; // (its styles: they load with it, not with the start screen)
@@ -75,7 +75,7 @@ export class Match3Round {
 
   start() {
     this.board = newBoard(this.kinds, this.rand);
-    this.order = newOrder(this.kinds, this.rand, undefined, this.stage);
+    this.orders = newOrders(this.kinds, this.rand, this.stage);
     this.pts = 0; this.shownPts = 0; this.moves = 0; this.filled = 0;
     this.busy = false; this.sel = -1; this.over = false;
     this.endAt = performance.now() + this.sec * 1000;
@@ -150,7 +150,6 @@ export class Match3Round {
     this.timeEl.classList.toggle('m3-hurry', left > 0 && left < 10);
     const sec = Math.ceil(left);
     if (sec !== this.lastSec) { this.lastSec = sec; if (sec > 0 && sec <= 5 && !this.over) this.snd.tick(); }
-    this.orderBar && (this.orderBar.style.width = orderShare(this.order) * 100 + '%');
     if (!this.busy && this.sel < 0 && now - this.idleAt > HINT_MS && !this.boardEl.querySelector('.m3-hint')) {
       const m = findMove(this.board);
       if (m) for (const i of m) this.tiles[i].classList.add('m3-hint');
@@ -190,19 +189,26 @@ export class Match3Round {
     }
   }
 
+  // The tickets, all at once (from stage 3; before that any line scores and
+  // the strip says so). bump: a class for the strip's little jump.
   _drawOrder(bump) {
-    const o = this.order;
+    const o = this.orders;
     if (bump) { this.orderEl.classList.remove(bump); void this.orderEl.offsetWidth; this.orderEl.classList.add(bump); }
-    const bar = el('div', 'm3-order-bar');
-    this.orderBar = el('i');
-    bar.append(this.orderBar);
-    const want = el('span', 'm3-order-want');
-    for (const [kind, got, need] of o.kind2 == null ? [[o.kind, o.got, o.need]] : [[o.kind, o.got, o.need], [o.kind2, o.got2, o.need2]]) {
-      const face = el('em', null, this.pics ? '' : this.foods[kind]);
-      face.dataset.k = kind;
-      want.append(face, el('strong', got >= need ? 'm3-got' : null, `${Math.min(got, need)}/${need}`));
+    this.orderEl.classList.toggle('m3-free', !o.tickets.length);
+    if (!o.tickets.length) { this.orderEl.replaceChildren(el('span', 'm3-order-t', '✨ ' + t('match3.free'))); return; }
+    const row = el('span', 'm3-order-want');
+    for (const tk of o.tickets) {
+      const face = el('em', null, this.pics ? '' : this.foods[tk.kind]);
+      face.dataset.k = tk.kind;
+      const bar = el('b', 'm3-ticket-bar');
+      const fill = el('i');
+      fill.style.width = ticketShare(tk) * 100 + '%';
+      bar.append(fill);
+      const one = el('span', 'm3-ticket');
+      one.append(face, el('strong', null, `${Math.min(tk.got, tk.need)}/${tk.need}`), bar);
+      row.append(one);
     }
-    this.orderEl.replaceChildren(el('span', 'm3-order-t', '🧾 ' + t(this.keys[0], { n: o.table })), want, bar);
+    this.orderEl.replaceChildren(el('span', 'm3-order-t', '🧾'), row);
   }
 
   _toast(text) {
@@ -323,7 +329,7 @@ export class Match3Round {
     if (this.busy || this.over) return;
     this.idleAt = performance.now();
     for (const s of this.boardEl.querySelectorAll('.m3-hint')) s.classList.remove('m3-hint');
-    const r = play(this.board, a, b, this.kinds, this.order, this.rand);
+    const r = play(this.board, a, b, this.kinds, this.orders, this.rand);
     this.busy = true;
     if (!r) {
       this.snd.bad();
@@ -335,7 +341,7 @@ export class Match3Round {
     this.moves++;
     this.snd.swap();
     await this._slide(a, b, false);
-    const before = this.order;
+    const before = this.orders.tickets.reduce((n, tk) => n + tk.got, 0);
     let shown = this.board.slice();
     [shown[a], shown[b]] = [shown[b], shown[a]];
     this.board = shown;
@@ -357,9 +363,9 @@ export class Match3Round {
     this.board = r.board;
     this.pts += r.pts;
     this.filled += r.filled;
-    this.order = r.order;
-    if (r.filled) { this.snd.served(); this._toast(t(this.keys[1], { n: before.table })); }
-    this._drawOrder(r.filled ? 'm3-done' : orderShare(r.order) > orderShare(before) ? 'm3-bump' : null);
+    this.orders = r.orders;
+    if (r.filled) { this.snd.served(); this._toast(t(this.keys[1], { n: r.served[0] })); }
+    this._drawOrder(r.filled ? 'm3-done' : r.orders.tickets.reduce((n, tk) => n + tk.got, 0) > before ? 'm3-bump' : null);
     this.busy = false;
     this.idleAt = performance.now();
   }

@@ -37,5 +37,6 @@ export default {
   "match3.busy.serving": "正在上菜！",
   "match3.busy.wrap": "正在包装礼物！",
   "match3.busy.mart": "正在上货！",
+  "match3.free": "任意三个相同的连成一线就得分！",
   "match3.newGo": "重新开始（❤️1个）",
 };

@@ -154,3 +154,11 @@
    button keeps a place of its own in the corner. */
 html.game-covered .credit { display: none; }
 .sheet.m3-full:not(.person-menu) > .sheet-x:first-child { position: absolute; float: none; margin: 0; top: max(10px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right), calc(50vw - 344px)); z-index: 5; }
+/* Three tickets at once (from stage 3), or one line that any match scores. */
+.m3-order { grid-template-columns: auto 1fr; }
+.m3-order.m3-free { grid-template-columns: 1fr; text-align: center; }
+.m3-order .m3-order-want { justify-content: space-around; gap: 4px; }
+.m3-ticket { display: inline-grid; grid-template-columns: auto auto; align-items: center; gap: 2px 4px; }
+.m3-ticket-bar { grid-column: 1 / -1; display: block; height: 5px; border-radius: 3px; background: #f1e4cf; overflow: hidden; }
+.m3-ticket-bar i { display: block; height: 100%; background: linear-gradient(90deg, #ffc65c, #f08a5d); transition: width 0.25s ease-out; }
+.m3-order-want .m3-ticket + .m3-ticket em { margin-left: 0; }

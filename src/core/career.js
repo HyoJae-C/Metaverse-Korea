@@ -84,7 +84,7 @@ export const DAY_MAX = 10; // (Yozi 2026-12-24: 30, then 20, then "처음엔 10�
 export const STAGE_CAP = 10; // the last stage of a go
 export const STAGE_STEP = 0.1; // more pay for each stage after the first…
 export const STAGE_MAX = 0.5; // …up to this
-export const PASS = { base: 2000, step: 300, max: 3500 }; // points to go on
+export const PASS = { base: 800, step: 200, max: 2400 }; // (2,000 / 300 / 3,500 at first: nobody passed, supabase/220_stages_easier.sql) // points to go on
 export const STAGED = ['serving', 'wrap', 'mart'];
 
 const whole = (n) => Math.max(1, Math.floor(Number(n) || 1));
