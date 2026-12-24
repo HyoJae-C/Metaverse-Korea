@@ -128,7 +128,7 @@ export class InfoUI {
   close() { this.root.hidden = true; }
   // The game guide: how things work.
   showGame() {
-    const jobs = this.career ? [{ icon: '💼', title: { en: t('career.title') }, text: { en: t('career.intro') },
+    const jobs = this.career?.open ? [{ icon: '💼', title: { en: t('career.title') }, text: { en: t('career.intro') },
       act: { label: t('career.pick'), run: () => this.showJobs() } }] : [];
     this.render('🎮 ' + L(T.gameTitle), L(T.gameIntro), [{ rows: [...jobs, ...GAME_TOPICS] }]);
   }

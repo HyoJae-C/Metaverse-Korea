@@ -2,7 +2,7 @@
 // thing it said, and the shifts. The part-time panels (ui/job-ui.js) and
 // the delivery run (game/delivery.js) start and end shifts here; the job
 // picker (ui/career-ui.js) loads when an Information Center guide is asked.
-import { LocalCareer, SupabaseCareer, skillOf, CAREER_JOBS, DAY_MAX, passPts, stageBonus } from '../core/career.js';
+import { LocalCareer, SupabaseCareer, skillOf, CAREER_JOBS, SKILL, DAY_MAX, passPts, stageBonus } from '../core/career.js';
 
 // game: { cloud, wallet }.
 export function createCareer(game) {
@@ -32,7 +32,8 @@ export function createCareer(game) {
     get known() { return known; },
     refresh,
     skill,
-    mine: (job) => known.job === job,
+    mine: (job) => SKILL.open && known.job === job,
+    get open() { return SKILL.open; }, // (job skill: closed for now, core/career.js SKILL)
     async choose(job) {
       const r = await ask((k) => k.choose(job));
       if (!r.error) known = { ...known, job: r.job, next: r.next };

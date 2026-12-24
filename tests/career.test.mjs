@@ -3,13 +3,29 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   LEVELS, PER_MIN, STD_SEC, MIN_SEC, FIRST_N, FIRST_PAY, CHANGE_DAYS,
-  levelOf, skillOf, hourly, shiftPayFor, xpFor, nextChange, LocalCareer, SIDE_JOBS, PAY_MULT, SCORED,
+  levelOf, skillOf, hourly, shiftPayFor, xpFor, nextChange, LocalCareer, SIDE_JOBS, PAY_MULT, SCORED, SKILL,
 } from '../src/core/career.js';
 import * as STOCK from '../src/core/stock.js';
 import { DAY_MAX } from '../src/core/career.js';
 
 const memStore = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)) }; };
 const fakeWallet = () => { const w = { got: [], add(n, note, opt) { w.got.push({ n, opt }); } }; return w; };
+
+SKILL.open = true; // (the tests below are of job skill when it is open)
+
+test('job skill is closed for now: no picking a job, no bonus, no skill', async () => {
+  SKILL.open = false;
+  try {
+    const base = { job: 'serving', sec: 60, score: 1, todayN: FIRST_N };
+    assert.equal(shiftPayFor({ ...base, mine: true, xp: 2500 }), shiftPayFor({ ...base, mine: false, xp: 0 }));
+    const store = new Map();
+    const c = new LocalCareer({ add() {} }, { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) }, () => Date.UTC(2026, 11, 24, 3));
+    assert.equal((await c.choose('delivery')).error, 'closed');
+    const sql = readFileSync(new URL('../supabase/219_skill_closed.sql', import.meta.url), 'utf8');
+    assert.match(sql, /skill_on boolean not null default false/);
+    assert.match(sql, /if not cfg\.skill_on then return jsonb_build_object\('status', 'closed'\)/);
+  } finally { SKILL.open = true; }
+});
 
 test('hourly pay follows the curve Yozi approved: base 25k, Lv1 30k, Lv3 40k, Lv5 50k, Lv10 60k', () => {
   const near = (a, b) => Math.abs(a - b) <= 1000;
