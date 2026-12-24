@@ -80,6 +80,23 @@ for (const c of ['disp', 'insta', 'pro']) {
     await shot('4-pro-5x-sunset');
     await page.fill('.cam-zoom input', '2');
     await wait(300);
+    // Fine tuning and the background's blur (Yozi 2026-12-24), behind 🎚️.
+    assert(await page.locator('.cam-looks button').count() === 10 && !(await page.isVisible('.cam-tune')), 'ten filters; the fine tuning is put away');
+    await page.click('.cam-row .cam-btn >> nth=3');
+    assert(await page.isVisible('.cam-tune') && !(await page.isVisible('.cam-looks')) && await page.locator('.cam-tune input').count() === 5, 'the sliders: blur, brightness, contrast, warmth, colour');
+    const slide = (k, v) => page.evaluate(([a, b]) => { const e = document.querySelector(`.cam-tune input[data-k="${a}"]`); e.value = b; e.dispatchEvent(new Event('input')); }, [k, String(v)]);
+    await slide('warm', 0.6);
+    await slide('blur', 0.8);
+    st = await state();
+    assert(st.blur === 0.8 && st.adj.warm === 0.6 && /sepia\(0\.30?\)$/.test(await page.evaluate(() => document.querySelector('#scene').style.filter)), 'the view follows the sliders');
+    assert(await page.waitForFunction(() => { const c = document.querySelector('.cam-peek'); return c && !c.hidden && c.width > 100; }, null, { timeout: 20000 }).then(() => true, () => false), 'held still, the frame shows the photo with its blurred background');
+    await shot('4b-pro-blur');
+    await page.click('.cam-tune button');
+    st = await state();
+    assert(st.blur === 0 && st.adj.warm === 0 && await page.waitForFunction(() => document.querySelector('.cam-peek').hidden, null, { timeout: 5000 }).then(() => true, () => false), 'reset: as it was, and the live view again');
+    await slide('blur', 1);
+    await page.click('.cam-row .cam-btn >> nth=3');
+    assert(await page.isVisible('.cam-looks') && !(await page.isVisible('.cam-tune')), 'put away again');
   }
   await shot(`2-viewfinder-${c}`);
   const n = (await local()).photos.length;
@@ -94,6 +111,28 @@ for (const c of ['disp', 'insta', 'pro']) {
   await wait(400);
   assert(!(await page.$('.cam-vf')) && Math.abs(await page.evaluate(() => __mk.fov()) - 62) < 0.01 && await page.evaluate(() => __mk.meVisible()), `${c}: put down, the view is as before`);
 }
+// A selfie: the face is in the middle of the frame, not cut off below it (Yozi 2026-12-24).
+await page.click('#drink-btn');
+await page.waitForSelector('.cam-vf', { timeout: 15000 });
+await page.click('.cam-row .cam-btn >> nth=1');
+await wait(900);
+{
+  const up = await page.evaluate(() => { const r = document.querySelector('.cam-frame').getBoundingClientRect(); return 0.5 - (r.top + r.height / 2) / innerHeight; });
+  const head = (await state()).face;
+  assert(up > 0.02, `the frame is above the middle of the screen (${up.toFixed(3)})`);
+  assert(Math.abs(head.y - (0.5 - up)) < 0.09 && Math.abs(head.x - 0.5) < 0.05, `my face is in the middle of the frame (${head.x.toFixed(2)}, ${head.y.toFixed(2)})`);
+  assert((await state()).inHand === false, 'the camera in my hand is not in the selfie');
+  await shot('5-selfie');
+}
+await page.keyboard.press('Escape');
+await wait(400);
+assert(await page.evaluate(() => __mk.cameraKit.ready().then((f) => f.inHand())) === true, 'put down: the camera is in my hand again');
+// Someone's flash: a glow at their camera for a third of a second.
+assert(await page.evaluate(() => __mk.cameraKit.ready().then((f) => { f.flashMe(); return f.flashes(); })) === 1, 'a flash at a figure');
+await wait(150);
+await shot('5b-flash');
+await wait(700);
+assert(await page.evaluate(() => __mk.cameraKit.ready().then((f) => f.flashes())) === 0, 'and gone again');
 const held = await page.evaluate(() => __mk.held());
 assert(held.c === 'pro' && held.left === 14, 'the Pro has 14 shots left');
 assert((await bag()).find((e) => e.c === 'disp').left === 9, 'the disposable has 9');
