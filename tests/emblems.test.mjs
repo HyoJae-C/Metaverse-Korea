@@ -14,17 +14,18 @@ test('20 emblems in three tiers, unique ids', () => {
   assert.ok(TIERS.basic.price < TIERS.fancy.price && TIERS.fancy.price < TIERS.dazzling.price);
 });
 
-test('buying spends money once and is remembered', () => {
+test('buying spends money once and is remembered; emblems are no longer sold', () => {
   const st = memory();
   const w = walletOf(250000);
   const c = new EmblemCollection(st);
-  assert.equal(c.buy('emblem', 'crown', w), 'bought');
-  assert.equal(w.coins, 250000 - priceOf(EMBLEMS.find((e) => e.id === 'crown')));
-  assert.equal(c.buy('emblem', 'crown', w), 'owned');
+  assert.equal(c.buy('emblem', 'crown', w), 'poor'); // (Yozi 2026-12-24: the level's mark took their place)
+  assert.equal(w.coins, 250000);
+  assert.equal(c.buy('color', 'gold', w), 'bought');
+  assert.equal(w.coins, 250000 - priceOf(NAME_COLORS.find((e) => e.id === 'gold')));
+  assert.equal(c.buy('color', 'gold', w), 'owned');
   assert.equal(c.buy('color', 'rainbow', w), 'poor');
-  assert.equal(c.buy('color', 'red', w), 'bought');
   const again = new EmblemCollection(st);
-  assert.ok(again.has('emblem', 'crown') && again.has('color', 'red') && !again.has('color', 'rainbow'));
+  assert.ok(again.has('color', 'gold') && !again.has('color', 'rainbow') && !again.has('emblem', 'crown'));
 });
 
 test('looks keep valid emblem and name colour only', () => {

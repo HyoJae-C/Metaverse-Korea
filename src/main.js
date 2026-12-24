@@ -605,7 +605,8 @@ const weeklyTitles = createWeeklyTitles({
   },
   restyleMe: () => styleMyTag(currentLook),
 });
-function styleMyTag(look) { styleNameTag(myTag, nickname, look, { operator: !!look.op, lang: getLanguage(), title: weeklyTitles.myTitle(look) }); }
+let myMark = null; // my level's mark (game/player-level.js onMark)
+function styleMyTag(look) { styleNameTag(myTag, nickname, look, { operator: !!look.op, mark: myMark, lang: getLanguage(), title: weeklyTitles.myTitle(look) }); }
 // Names: Hangul, English letters, numbers and spaces (checked while typing,
 // after an IME has finished composing a syllable).
 const NAME_HINT = { en: 'Korean or English letters and numbers only.', ko: '한글, 영어, 숫자만 쓸 수 있어요.', ja: '韓国語（ハングル）・英字・数字のみ使えます。', zh: '只能使用韩文、英文字母和数字。' };
@@ -1665,7 +1666,14 @@ const derm = lazyPanel(() => import('./game/derm.js').then(({ createDerm }) => c
 })), { tick: () => {}, stop: () => {}, action: () => null, busy: false });
 
 // ---------- Multiplayer ----------
-const remoteOpts = { isOperator: isOperatorName, titleOf: (name, id) => weeklyTitles.titleOf(name, id), coasterSeat: (ch, cs, q) => placeRemoteRider(ch, cs, q), tick: (q, all, dt) => {
+// The level's mark in front of other players' names (game/name-levels.js).
+let nameLevels = null;
+const markOfName = (name) => {
+  try { if (!wallet.server) return Promise.resolve(null); } catch { return Promise.resolve(null); } // (before the wallet is made)
+  nameLevels ||= import('./game/name-levels.js').then((m) => m.createNameLevels(() => (wallet.server ? wallet.client : null)));
+  return nameLevels.then((n) => n.markOf(name));
+};
+const remoteOpts = { isOperator: isOperatorName, markOf: markOfName, titleOf: (name, id) => weeklyTitles.titleOf(name, id), coasterSeat: (ch, cs, q) => placeRemoteRider(ch, cs, q), tick: (q, all, dt) => {
   sky.remote(q, all, dt); zooVisit.peer(q); boatTaxi.peer(q);
   if ((q.target.he || q.target.hr) && !heli.loaded) heli.ready().catch(() => {}); // an operator's helicopter (game/helicopter.js)
   if (q.target.rk) rocking.ready().catch(() => {}); rocking.peer(q, dt);
@@ -5034,7 +5042,8 @@ walletReady.then(() => setTimeout(() => {
 walletReady.then(() => {
   if (!wallet.server) return;
   import('./game/player-level.js').then((m) => {
-    const lvl = m.createPlayerLevel({ wallet, t, toast: (s) => shop.toast(s), before: $('coin-btn'), name: () => nickname, isOp: () => onlineOp });
+    const lvl = m.createPlayerLevel({ wallet, t, toast: (s) => shop.toast(s), before: $('coin-btn'), name: () => nickname, isOp: () => onlineOp,
+      onMark: (mk) => { if (mk !== myMark) { myMark = mk; styleMyTag(currentLook); } } });
     setXpPlay(wallet.client, (xp) => lvl.gained(xp)); // (games with no server record: core/xp-play.js)
   }).catch(() => {});
 });

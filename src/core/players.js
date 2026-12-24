@@ -34,7 +34,7 @@ export class RemotePlayers {
   // flying costumes, game/sky-flight.js).
   // boardGame() → the id of the board game I am playing, or null: people in
   // another game (or none) get a 🎲 bubble over their heads (game/board-games.js).
-  constructor(scene, labelLayer, { isOperator, titleOf, coasterSeat, tick, boardGame, groundAt, onTap } = {}) {
+  constructor(scene, labelLayer, { isOperator, titleOf, markOf, coasterSeat, tick, boardGame, groundAt, onTap } = {}) {
     this.onTap = onTap || null; // (id, name): their name tag or body was tapped (the profile card)
     this.groundAt = groundAt || null; // (x, z) → the ground's height on a steep hill (0: none)
     this.coasterSeat = coasterSeat || null;
@@ -43,24 +43,27 @@ export class RemotePlayers {
     this.layer = labelLayer;
     this.players = new Map();
     this.isOperator = isOperator || (async () => false);
+    this.markOf = markOf || (async () => null); // (name) → their level's mark 0…6, or null (game/name-levels.js)
     this.titleOf = titleOf || (async () => 0); // (name, title id) → 0, or their place: may they wear it (core/titles.js)
     this.tick = tick || null;
   }
 
   // Name tag with the operator badge and a weekly title, each only once the
   // server has said yes (core/titles.js).
+  // The level's mark in front of the name too, from the level the server
+  // keeps (game/name-levels.js), never from what they send.
   _tag(p, look) {
     const clean = sanitizeLook(look);
     styleNameTag(p.tag, p.name, clean);
-    if (!clean.op && !clean.ttl) return;
     const name = p.name;
     Promise.all([
       clean.op ? this.isOperator(name).catch(() => false) : false,
       clean.ttl ? this.titleOf(name, clean.ttl).catch(() => false) : false,
-    ]).then(([operator, ttl]) => {
-      if (!operator && !ttl) return;
+      this.markOf(name).catch(() => null),
+    ]).then(([operator, ttl, mark]) => {
+      if (!operator && !ttl && mark == null) return;
       if (this.players.get(p.id) !== p || p.name !== name || sanitizeLook(p.look).ttl !== clean.ttl) return;
-      styleNameTag(p.tag, p.name, clean, { operator, lang: getLanguage(), title: ttl ? titleLine(clean.ttl, Number(ttl) || 1, t('title.' + clean.ttl)) : null });
+      styleNameTag(p.tag, p.name, clean, { operator, mark, lang: getLanguage(), title: ttl ? titleLine(clean.ttl, Number(ttl) || 1, t('title.' + clean.ttl)) : null });
     });
   }
 

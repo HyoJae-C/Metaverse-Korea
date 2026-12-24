@@ -1556,22 +1556,15 @@ body.shooting #hud > :not(.photo-count):not(.emote-wheel):not(#emotes) { visibil
 
 /* Name tag emblems and colours (core/emblems.js) */
 .nametag { display: inline-flex; align-items: center; gap: 4px; }
-.tag-emblem {
-  display: inline-grid; place-items: center;
-  width: 18px; height: 18px; border-radius: 50%;
-  font-size: 11px; line-height: 1; color: #fff;
-  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.7);
-  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.25);
-}
-.tag-emblem.tier-fancy { box-shadow: inset 0 0 0 1.5px #fff, 0 0 0 1.5px rgba(74, 63, 53, 0.25); }
-.tag-emblem.tier-dazzling { width: 20px; height: 20px; font-size: 12px; box-shadow: inset 0 0 0 1.5px #fff, 0 0 6px rgba(255, 215, 90, 0.9); }
-.tag-emblem.fx-flow, .tag-grad.fx-flow { background-size: 300% 100% !important; animation: tag-flow 3s linear infinite; }
-.tag-emblem.fx-shine { background-size: 200% 200% !important; animation: tag-flow 2.2s ease-in-out infinite alternate; }
-.tag-emblem.fx-glow { animation: tag-glow 1.4s ease-in-out infinite alternate; }
+/* The level's mark in front of the name: Yozi's seven drawings in one picture (bronze … red diamond). */
+.tag-mark { flex: none; width: 18px; height: 18px; background: url(/assets/level-marks.webp?v=1) 0 0 / 700% 100% no-repeat; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .25)); }
+.tag-mark.m1 { background-position-x: calc(100% / 6); } .tag-mark.m2 { background-position-x: calc(200% / 6); }
+.tag-mark.m3 { background-position-x: 50%; } .tag-mark.m4 { background-position-x: calc(400% / 6); }
+.tag-mark.m5 { background-position-x: calc(500% / 6); } .tag-mark.m6 { background-position-x: 100%; }
+.tag-grad.fx-flow { background-size: 300% 100% !important; animation: tag-flow 3s linear infinite; }
 .tag-grad { background-clip: text; -webkit-background-clip: text; color: transparent; }
 .nametag.dazzling { box-shadow: 0 2px 0 rgba(74, 63, 53, 0.15), 0 0 10px rgba(255, 208, 90, 0.75); }
 @keyframes tag-flow { from { background-position: 0% 50%; } to { background-position: 100% 50%; } }
-@keyframes tag-glow { from { box-shadow: inset 0 0 0 1.5px #fff, 0 0 3px #ff8a3d; } to { box-shadow: inset 0 0 0 1.5px #fff, 0 0 12px #ff5a2d; } }
 /* Operator badge: a navy pill nobody can buy (shown only when the server confirms) */
 .tag-operator {
   display: inline-flex; align-items: center; padding: 1px 7px; border-radius: 999px;
@@ -1591,7 +1584,7 @@ body.shooting #hud > :not(.photo-count):not(.emote-wheel):not(#emotes) { visibil
 .tag-title.p3 { color: #5c3112; background: linear-gradient(135deg, #f6d2b0, #c98a55); }
 body.show-time .tag-title { display: none; }
 .nametag.operator { box-shadow: 0 2px 0 rgba(74, 63, 53, 0.15), 0 0 0 2px #2f6fd6; }
-@media (prefers-reduced-motion: reduce) { .tag-emblem, .tag-grad { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .tag-grad { animation: none !important; } }
 
 
 /* Information Center */

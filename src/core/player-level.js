@@ -83,18 +83,18 @@ export function hopaeFont(name) {
 }
 export const bandOf = (lv) => BANDS.reduce((b, x) => (lv >= x.lv ? x : b), BANDS[0]);
 
-// The title of each level: a traveler's title, one every ten levels, one for
-// each hopae picture (Yozi 2026-12-24: the Joseon posts were strange even to
-// Koreans, "벼슬말고" → "여행자 칭호"). Lv 1 나그네 … Lv 200 명예 서울시민.
-// Words: i18n 'level.rank.<id>'.
-export const LEVEL_TITLES = [
-  'wanderer', 'newcomer', 'stroller', 'alley', 'foodie', 'photo', 'regular', 'subway', 'neighbor', 'alleyboss', 'guide',
-  'nightview', 'explorer', 'kculture', 'storyteller', 'seoulite', 'keeper', 'ambassador', 'star', 'legend', 'citizen',
-].map((id, i) => ({ lv: i ? i * 10 : 1, id }));
-// Operators are the 암행어사, the king's secret inspector, whatever their
-// level, and like one it stays a secret: only their own level window says so,
-// others see their traveler's title (Yozi 2026-12-24: "운영자는 암행어사니까
-// 보이면 안 돼").
+// The title of each level: a material and its step, Ⅰ Ⅱ Ⅲ, one every ten
+// levels and so one for each hopae picture (Yozi 2026-12-24: the Joseon posts
+// were strange even to Koreans; "보석등급으로", then the table: 동 Ⅰ at Lv 1,
+// Ⅱ 10, Ⅲ 20, 은 Ⅰ 30 … 홍금강석 Ⅲ 200). Words: i18n 'level.rank.<id>'.
+export const MARKS = ['bronze', 'silver', 'gold', 'platinum', 'jade', 'diamond', 'reddiamond'];
+export const LEVEL_TITLES = MARKS.flatMap((m) => [1, 2, 3].map((n) => m + n))
+  .map((id, i) => ({ lv: i ? i * 10 : 1, id }));
+// The material's mark (0 bronze … 6 red diamond) in front of the name on
+// name tags (Yozi: "이걸로 닉네임 앞에 로고 달아줘"), drawn from one picture
+// of seven, public/assets/level-marks.webp (Yozi's drawings, 64 px each).
+export const markOf = (lv) => Math.floor((LEVEL_TITLES.indexOf(titleOf(lv))) / 3);
+export const MARKS_SRC = '/assets/level-marks.webp?v=1';
 export const OPERATOR_TITLE = 'eosa';
 export const titleOf = (lv) => LEVEL_TITLES.reduce((b, x) => (lv >= x.lv ? x : b), LEVEL_TITLES[0]);
 export const nextTitle = (lv) => LEVEL_TITLES.find((x) => x.lv > lv) || null;

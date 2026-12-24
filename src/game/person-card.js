@@ -10,7 +10,7 @@ import { t } from '../core/i18n.js';
 import { styleNameTag } from '../core/emblems.js';
 import { sanitizeLook } from '../data/appearance.js';
 import { FACES, ME, faceOf } from '../core/friends.js';
-import { bandOf, hopaeOf, hopaeFont, titleOf } from '../core/player-level.js';
+import { bandOf, hopaeOf, hopaeFont, markOf, titleOf } from '../core/player-level.js';
 
 const $ = (id) => document.getElementById(id);
 let shown = 0; // which opening the answers belong to (a later tap wins)
@@ -82,6 +82,7 @@ export function fillPersonCard(id, name, game, portrait) {
       big.style.background = b.c;
       big.style.color = b.ink;
       lv.querySelector('span').textContent = t('level.rank.' + titleOf(l).id);
+      styleNameTag($('person-name'), name, sanitizeLook(p?.look || {}), { mark: markOf(l) });
       lv.hidden = false;
     } else plate(1);
   }).catch(() => { if (n === shown) plate(1); });
