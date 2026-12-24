@@ -5399,13 +5399,13 @@ const arctic = lazyPanel(() => import('./game/arctic.js').then(({ createArctic }
   enterInner: (store) => { if (mode !== 'store') return; const front = interior.front; standUp(); if (clerk) { clerk.tag.style.display = 'none'; clerk.bubble?.remove(); clerk.bubble = null; } enterStore({ ...front, store, parkFront: front }); hauntFade(); },
   // The same, but out of the room behind me (the cabin → Rovaniemi: the way back leads to the gate, not onto the plane).
   swapInner: (store) => { const front = interior?.front; if (mode !== 'store' || !front?.parkFront) return; standUp(); enterStore({ ...front.parkFront, store, parkFront: front.parkFront }); hauntFade(); },
-  myId, camera: cam, peopleHere: () => [...others.players].filter(([, q]) => q.ch.root.parent === activeScene && q.ch.root.visible).map(([id, q]) => ({ id, x: q.ch.root.position.x, z: q.ch.root.position.z, root: q.ch.root })), serve: (name) => { if (held) return false; holdNew({ kind: 'coffee', sips: COFFEE_SIPS, name }); return true; }, // (the cabin: who is aboard, a drink in the hand)
+  myId, camera: cam, peopleHere: () => [...others.players].filter(([, q]) => q.ch.root.parent === activeScene && q.ch.root.visible).map(([id, q]) => ({ id, x: q.ch.root.position.x, z: q.ch.root.position.z, root: q.ch.root, ek: q.target?.ek })), serve: (name) => { if (held) return false; holdNew({ kind: 'coffee', sips: COFFEE_SIPS, name }); return true; }, // (the cabin: who is aboard, a drink in the hand)
   bagIcons: () => bag.items.map((e) => describeEntry(e).emoji), look: () => myLook, renderer, // (security's X-ray and the passport: game/arctic-border.js)
   backToPark: () => backToPark(), career, myName: () => nickname, get seated() { return seated; }, sitDown: (s) => sitDown(s), standUp: () => standUp(), // (the elves' gift wrapping: a part-time shift)
   items: ITEMS, outfit: (id) => { outfitAction(id); action = STALE; }, owns: (id) => inventory.has(id), wearing: (id) => isWorn(ITEMS[id], myLook), // (the souvenir shop)
   fishShow, showCatch, fishLanded: (f, auto) => { playCounts.fish(); weeklyTitles.landed(f.rarity, auto); }, showFishBook: (...a) => fishBookUi.show(...a), rod: () => rodSkins.equipped, // (ice fishing, as at the Han River)
   titleFresh: () => weeklyTitles.fresh(), rpc: (fn) => (cloud.client ? cloud.client.rpc(fn) : Promise.resolve({ error: { message: 'offline' } })), // (the Arctic Circle title, supabase/213)
-})), { tick: () => {}, action: () => null, acts: () => [], hideLabels: () => {}, fishing: false, fallen: false, exit: () => false });
+})), { tick: () => {}, action: () => null, acts: () => [], hideLabels: () => {}, fishing: false, fallen: false, charge: 0, exit: () => false });
 // Mini basketball on Olympic Park's Peace Plaza. (game/basketball.js)
 const basketball = createBasketball({
   get map() { return map; }, get mode() { return mode; }, get me() { return me; },
@@ -8514,6 +8514,7 @@ renderer.setAnimationLoop((now) => {
     chairRoll.state(st); // rolling a chair on wheels
     iceRink.state(st); // on the ice: the skates, and a jump's tricks
     zooVisit.camels.state(st); // on a zoo camel: others seat us on its saddle
+    if (arctic.charge) st.ek = arctic.charge; // Rovaniemi's elk is charging at us: friends see it too (game/arctic-elk.js)
     seoulDal.state(st); // in Seoul Dal's gondola, or holding a waiting ticket
     boatTaxi.state(st); // on a boat taxi: others put a boat under us
     const duckRide = duckBoats.ride;

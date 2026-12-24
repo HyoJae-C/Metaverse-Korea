@@ -2,7 +2,8 @@
 // 해, 안 도망가면 엘크가 들이받고 엘프병원으로 이송돼서 30초간 치료").
 // Heavy steps in the woods first, then it trots through the village with a ring
 // on the snow round it. Stay in the ring and it gets cross, lowers its head and
-// charges; it hits only whoever this screen belongs to (each judges its own).
+// charges. Each screen judges only its own player and tells the others (st.ek in
+// main.js), so a charge at a friend is seen by everyone (Yozi 12-24).
 // Fishing, on a shift, sitting, reading a window or typing: it leaves you alone,
 // and for GRACE seconds after. Being hit costs no money and no fish.
 // When and where: core/arctic-elk.js (the shared clock, the same for everyone).
@@ -54,7 +55,7 @@ const el = (cls, html = '') => { const e = document.createElement('div'); e.clas
 
 // game: game/arctic.js's; busy(): I'm at something; toClinic(): into the hospital; toast(text, ms).
 export function createElk(game, { busy, toClinic, toast }) {
-  const S = { elk: null, scene: null, cross: 0, lunge: null, back: null, phase: 0, safe: 0, said: 0, near: 0, fall: null, heal: null, cool: 0, room: null, now: () => Date.now() };
+  const S = { elk: null, scene: null, cross: 0, lunge: null, back: null, phase: 0, safe: 0, said: 0, near: 0, fall: null, heal: null, cool: 0, room: null, told: { n: 0, till: 0 }, heard: new Map(), now: () => Date.now() };
   let hud = null;
   const ui = () => {
     if (hud) return hud;
@@ -86,11 +87,11 @@ export function createElk(game, { busy, toClinic, toast }) {
 
   function make(scene) {
     S.elk = buildElk(); S.scene = scene;
-    const ringMat = new THREE.MeshBasicMaterial({ color: '#ffb52e', transparent: true, opacity: 0.8, depthWrite: false }), fillMat = new THREE.MeshBasicMaterial({ color: '#ff3a2e', transparent: true, opacity: 0, depthWrite: false });
+    const ringMat = new THREE.MeshBasicMaterial({ color: '#ffb52e', transparent: true, opacity: 0.8, depthWrite: false }); // (only an outline: Yozi 12-24)
     const g = new THREE.Group();
-    g.add(new THREE.Mesh(new THREE.RingGeometry(RING - 0.16, RING, 64).rotateX(-Math.PI / 2), ringMat), new THREE.Mesh(new THREE.CircleGeometry(RING - 0.16, 64).rotateX(-Math.PI / 2), fillMat));
+    g.add(new THREE.Mesh(new THREE.RingGeometry(RING - 0.18, RING, 64).rotateX(-Math.PI / 2), ringMat));
     g.position.y = 0.045;
-    S.ring = { g, ringMat, fillMat };
+    S.ring = { g, ringMat };
     scene.add(S.elk.root, g);
   }
   function unmake() {
@@ -150,6 +151,7 @@ export function createElk(game, { busy, toClinic, toast }) {
 
   return {
     get fallen() { return !!S.fall; },
+    get charge() { return performance.now() < S.told.till ? S.told.n : 0; },
     // Asked to leave while being treated: how long is left. True: stay.
     held() { if (!S.heal || !game.interior?.villageRoom) return false; toast(fmt(L(ELK_TEXT.still), { n: left() }), 3000); return true; },
     room: (room, npcs) => { S.room = room; if (S.elk) unmake(); treat(room, npcs); },
@@ -179,11 +181,12 @@ export function createElk(game, { busy, toClinic, toast }) {
       if (S.lunge) {
         const C = S.lunge;
         C.t += dt;
-        if (C.t < AIM) { const d = Math.hypot(p.x - C.x, p.z - C.z) || 1; C.tx = p.x + (p.x - C.x) / d * 0.6; C.tz = p.z + (p.z - C.z) / d * 0.6; }
+        const to = C.at ? C.at.position : p; // a friend, or me
+        if (C.t < AIM) { const d = Math.hypot(to.x - C.x, to.z - C.z) || 1; C.tx = to.x + (to.x - C.x) / d * 0.6; C.tz = to.z + (to.z - C.z) / d * 0.6; }
         const q = lungeAt(C.x, C.z, C.tx, C.tz, C.t);
         x = q.x; z = q.z; ry = Math.atan2(C.tx - C.x, C.tz - C.z); pace = 2; low = 1;
-        if (!S.fall && !free(t) && C.t > AIM && Math.hypot(p.x - x, p.z - z) < HIT) { C.hit = true; struck(p, ry); }
-        if (q.done) { if (!C.hit) { toast(L(ELK_TEXT.dodged), 3000); game.sfx?.pop?.(); } S.lunge = null; S.back = { t: 0, x, z, ry }; S.cool = t + 4000; }
+        if (!C.at && !S.fall && !free(t) && C.t > AIM && Math.hypot(p.x - x, p.z - z) < HIT) { C.hit = true; struck(p, ry); }
+        if (q.done) { if (!C.hit && !C.at) { toast(L(ELK_TEXT.dodged), 3000); game.sfx?.pop?.(); } S.lunge = null; S.back = { t: 0, x, z, ry }; S.cool = Math.max(S.cool, t + (C.at ? 1500 : 4000)); }
       } else if (S.back) { // and back onto its way
         const B = S.back, k = Math.min(1, (B.t += dt) / 1.6), s = k * k * (3 - 2 * k);
         x = B.x + (e.x - B.x) * s; z = B.z + (e.z - B.z) * s; pace = 1; low = 0.2;
@@ -193,7 +196,8 @@ export function createElk(game, { busy, toClinic, toast }) {
       const dist = Math.hypot(p.x - x, p.z - z), safe = free(t);
       if (!S.lunge && !S.back) {
         S.cross = crossness(S.cross, dist, dt, safe || t < S.cool || !!S.fall || x < -44);
-        if (S.cross >= 1) { S.cross = 0; S.lunge = { t: 0, x, z, tx: p.x, tz: p.z }; snort(1); quake(false); buzz(60); }
+        if (S.cross >= 1) { S.cross = 0; S.lunge = { t: 0, x, z, tx: p.x, tz: p.z }; S.told = { n: S.told.n % 9 + 1, till: t + 1500 }; snort(1); quake(false); buzz(60); }
+        else friendsCharge(x, z);
       }
       root.position.set(x, 0, z); root.rotation.y = ry;
       S.phase += dt * (pace > 1.5 ? 15 : 6.2 * pace);
@@ -202,15 +206,22 @@ export function createElk(game, { busy, toClinic, toast }) {
       const R = S.ring;
       R.g.visible = !S.lunge && x > -44; R.g.position.x = x; R.g.position.z = z;
       R.ringMat.color.set(S.cross > 0.02 ? '#ff3a2e' : '#ffb52e'); R.ringMat.opacity = safe ? 0.3 : 0.85;
-      R.fillMat.opacity = S.cross * 0.5;
       const h = ui();
-      h.run.hidden = !(S.cross > 0.05 || S.lunge) || !!S.fall;
+      h.run.hidden = !(S.cross > 0.05 || (S.lunge && !S.lunge.at)) || !!S.fall;
       if (!h.run.hidden) h.run.textContent = '🫎 ' + L(ELK_TEXT.run);
     },
     // Out of Rovaniemi: nothing of it stays.
     leave() { unmake(); S.fall = S.heal = S.room = null; if (hud) { hud.run.hidden = hud.heal.hidden = true; hud.white.classList.remove('on'); } },
     _S: S,
   };
+  // A friend's screen says it is charging at them: here it does too.
+  function friendsCharge(x, z) {
+    for (const o of game.peopleHere?.() || []) {
+      const was = S.heard.get(o.id) || 0, n = o.ek | 0;
+      S.heard.set(o.id, n);
+      if (n && n !== was && !S.lunge && Math.hypot(o.x - x, o.z - z) < RING * 2) { S.lunge = { t: 0, x, z, tx: o.x, tz: o.z, at: o.root }; snort(0.7); }
+    }
+  }
   // Is it leaving me alone just now? While I'm at something, and GRACE seconds after.
   function free(t) { if (busy()) S.safe = t + GRACE * 1000; return t < S.safe; }
 }

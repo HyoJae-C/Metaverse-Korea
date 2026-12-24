@@ -1,0 +1,53 @@
+// Two friends in Rovaniemi: the giant elk charges at one of them, and the
+// other sees it charge and the friend go down (Yozi 12-24 "왜 달려드는 게 안 보여?").
+//   npm run build && npx vite preview --port 4173 &
+//   node tests/e2e/arctic-elk-two.mjs [http://localhost:4173/] [shots dir]
+import { chromium } from 'playwright';
+import { useFakeRealtime } from './fake-realtime.mjs';
+import { visitAt, elkAt, OMEN, VISIT } from '../../src/core/arctic-elk.js';
+const url = process.argv[2] || 'http://localhost:4173/', S = process.argv[3], ROOM = 'e2eet' + Math.random().toString(36).slice(2, 8), errors = [];
+const assert = (ok, msg) => { if (!ok) { console.error('FAIL', msg); process.exitCode = 1; } else console.log('ok', msg); };
+const browsers = [];
+async function join(name) {
+  const browser = await chromium.launch({ executablePath: process.env.CHROME || '/opt/pw-browsers/chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  browsers.push(browser);
+  const ctx = await browser.newContext({ viewport: { width: 640, height: 440 } });
+  await ctx.addInitScript(() => localStorage.setItem('mk.arcticcircle', String(Date.now()))); // (the certificate shown before: an open window keeps the elk off)
+  await useFakeRealtime(ctx, name);
+  const page = await ctx.newPage();
+  page.on('pageerror', (e) => errors.push(`${name}: ${e.message}`));
+  await page.goto(url + '?debug&weather=clear&room=' + ROOM);
+  await page.click('#next-btn'); await page.fill('#nickname', name);
+  await page.evaluate(() => setTimeout(() => document.getElementById('start-btn').click(), 0));
+  await page.waitForSelector('#hud:not([hidden])', { timeout: 90000 });
+  if (await page.isVisible('#welcome-panel')) await page.click('#welcome-close');
+  await page.addStyleTag({ content: '#notice-pin,.info-hint,#info-hint,#keys-panel,#toast{display:none!important}' });
+  await page.evaluate(() => __mk.enter('modu-air-north'));
+  await page.waitForFunction(() => __mk.room().id === 'modu-air-north' && __mk.arctic.loaded, null, { timeout: 30000 });
+  await page.evaluate(() => { __mk.arctic._test.elk.now = () => 0; __mk.arctic._test.game.enterInner(__mk.arctic.ARCTIC_STORE); });
+  await page.waitForFunction(() => __mk.room().id === 'arctic-north-pole' && __mk.arctic._test.layout(), null, { timeout: 60000 });
+  return page;
+}
+const [a, b] = await Promise.all([join('Mina'), join('Jun')]);
+const visit = visitAt(Date.now()), s = 14, P = elkAt(visit.start + (OMEN + s) * 1000);
+// Mina stands in its way; Jun looks on from well outside the ring.
+await a.evaluate(([x, z]) => __mk.place(x + 1.5, z + 1), [P.x, P.z]);
+await b.evaluate(([x, z]) => { __mk.place(x + 2, z + 11); __mk.cam({ yaw: 0, pitch: 0.2, dist: 6 }); }, [P.x, P.z]);
+await b.waitForFunction(() => __mk.arctic._test.game.peopleHere().length === 1, null, { timeout: 30000 });
+await a.waitForTimeout(5500);
+await b.evaluate(() => { // Jun's screen, frame by frame: how near the elk came to Mina, and was it a charge at her
+  const e = __mk.arctic._test.elk; window.__saw = { charge: 0, near: 99, fell: 0 };
+  setInterval(() => { const o = __mk.arctic._test.game.peopleHere()[0]; if (e.lunge?.at) { __saw.charge = 1; if (o) __saw.near = Math.min(__saw.near, Math.hypot(e.elk.root.position.x - o.x, e.elk.root.position.z - o.z)); } if (o?.root.position.y > 0.2) __saw.fell = 1; }, 30);
+});
+// (Its clock stands still: two software-drawn pages are too slow to share a passing elk.)
+for (const p of [a, b]) await p.evaluate((ms) => { __mk.arctic._test.elk.now = () => ms; }, visit.start + (OMEN + s) * 1000);
+await b.waitForFunction(() => window.__saw.charge, null, { timeout: 25000 }).catch(() => {});
+if (S) await b.screenshot({ path: `${S}/elk-two.jpg`, type: 'jpeg', quality: 88 });
+await a.waitForFunction(() => __mk.arctic._test.room()?.kind === 'clinic', null, { timeout: 40000 });
+const saw = await b.evaluate(() => window.__saw);
+assert(saw.charge && saw.near < 3, `Jun sees it charge at Mina (${JSON.stringify(saw)})`);
+assert(saw.fell, 'and Mina thrown down');
+assert(await b.evaluate(() => { const e = __mk.arctic._test.elk; return !e.fall && !e.heal && __mk.room().id === 'arctic-north-pole'; }), 'Jun is not hurt');
+await b.evaluate((d) => { __mk.arctic._test.elk.now = () => Date.now() + d; }, visit.start + (OMEN + VISIT + 5) * 1000 - Date.now());
+assert(!errors.length, `no page errors ${errors.join(' | ')}`);
+await Promise.all(browsers.map((x) => x.close()));
