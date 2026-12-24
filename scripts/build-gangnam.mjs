@@ -179,7 +179,7 @@ export const SCREENS = [
   { near: [-24, -18], w: 20, h: 11, y: 8, text: '모두서울 MODU SEOUL...' },
   { near: [22, 22], w: 20, h: 11, y: 8, text: 'Teheran-ro → Samseong · KONEXT...' },
   { near: [-20, 26], w: 16, h: 20, y: 6, city: { local: '압구정', name: 'APGUJEONG', hue: 20 } },
-  { near: 70, side: -1, w: 18, h: 10, y: 9 },
+  { near: 70, side: -1, w: 18, h: 10, y: 9, ad: 'finland' }, // (until the end of 2026: game/arctic-ads.js; then "coming soon" again)
   { near: 105, side: 1, w: 14, h: 18, y: 7, city: { top: 'FURNITURE STREET', local: '논현', name: 'NONHYEON', hue: 150 } },
 ];
 

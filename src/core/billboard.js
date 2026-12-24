@@ -113,7 +113,7 @@ function drawContact(g, c) {
 export class Billboard {
   // contact: { label, handle, icon } shown on every slide (optional).
   constructor(slides, contact = null) {
-    this.contact = contact;
+    this.contact = contact; this.strip = contact ? STRIP : 0;
     // The animated title card first, then again after every three ads.
     const card = { anim: drawTitleCard, seconds: 10 };
     this.slides = [card];

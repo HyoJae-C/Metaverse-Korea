@@ -469,11 +469,13 @@
     {"id":"nanji-gap","p":[[-3950,-559.1],[-3850.9,-521.3],[-3828.4,-507.3],[-3796.4,-483.4],[-3783.8,-485.6],[-3769.9,-480.9],[-3764.9,-474.8],[-3770.8,-465],[-3766,-464.2],[-3765.3,-461.1],[-3723.8,-430.1],[-3726.6,-424.5],[-3715.8,-419.2],[-3950,-419.2],[-3950,-459.2],[-3832,-459.2],[-3832,-482],[-3915,-482],[-3915,-527],[-3950,-527]],"note":"Han River in front of Nanji, which no map had (a strip right across the river, and the south bank's edge): the real river at 1/4 (OpenStreetMap), less the water already there and the roads (scripts/han-gap-nanji.mjs)."}
   ],
   "screens": [
+    {"at": [-2953.7, -264.8], "w": 9, "h": 5, "roof": 1.2, "ad": "finland", "until": "2027-01-01T00:00:00+09:00", "note": "Hongdae Walking Street, on a roof at its south end, while Santa Claus Village is open (Yozi 2026-12-23)"},
+    {"at": [-1451.9, 298.4], "w": 10, "h": 5.5, "roof": 3.4, "ad": "finland", "until": "2027-01-01T00:00:00+09:00", "note": "Itaewon's World Food Street, on a roof at its south end, while Santa Claus Village is open (Yozi 2026-12-23)"},
     {"at":[-583.2,1273.3],"w":16,"h":22,"y":6,"city":{"top":"WELCOME TO","local":"강남","name":"GANGNAM","hue":285},"note":"Gangnam Station's big screens, 1 of 6 [build-gangnam screen]"},
     {"at":[-641.6,1287.2],"w":20,"h":11,"y":8,"text":"모두서울 MODU SEOUL...","note":"Gangnam Station's big screens, 2 of 6 [build-gangnam screen]"},
     {"at":[-592.8,1321.8],"w":20,"h":11,"y":8,"text":"Teheran-ro → Samseong · KONEXT...","note":"Gangnam Station's big screens, 3 of 6 [build-gangnam screen]"},
     {"at":[-658.6,1323.9],"w":16,"h":20,"y":6,"city":{"local":"압구정","name":"APGUJEONG","hue":20},"note":"Gangnam Station's big screens, 4 of 6 [build-gangnam screen]"},
-    {"at":[-632.7,1214.6],"w":18,"h":10,"y":9,"note":"Gangnam Station's big screens, 5 of 6 [build-gangnam screen]"},
+    {"at":[-632.7,1214.6],"w":18,"h":10,"y":9,"ad":"finland","note":"Gangnam Station's big screens, 5 of 6 [build-gangnam screen]"},
     {"at":[-673,1203.6],"w":14,"h":18,"y":7,"city":{"top":"FURNITURE STREET","local":"논현","name":"NONHYEON","hue":150},"note":"Gangnam Station's big screens, 6 of 6 [build-gangnam screen]"},
     { "at": [110.2, 933], "w": 22, "h": 12, "y": 7, "wave": true, "note": "KONEXT's media wall (Samseong), on the plaza side by the corner" },
     { "at": [104.4, 948.2], "w": 20, "h": 12, "y": 7, "wave": true, "note": "KONEXT's media wall round the corner, on the mall's south side over KONEXT Square (towards Teheran-ro)" },
@@ -484,7 +486,8 @@
         -13.25
       ],
       "w": 28,
-      "y": 14
+      "y": 14,
+      "ad": "finland"
     },
     {
       "at": [

@@ -1,0 +1,164 @@
+/* The match-3 round (ui/match3-ui.js), loaded with it: the serving shift's
+   dishes on white plates on a wooden tray under a paper order ticket; the
+   North Pole's gift wrapping (.m3-arctic) on an icy tray, each face on a plate
+   of its own colour so they tell apart at a glance. */
+.m3-top { display: flex; justify-content: space-between; gap: 8px; margin: 2px 0 8px; }
+.m3-top strong { display: inline-flex; align-items: center; padding: 4px 12px; border-radius: 999px; font-size: 18px; font-weight: 800; background: #fff; box-shadow: 0 2px 0 #e7d6b8; }
+.m3-pts { color: #d0601e; }
+.m3-bar { margin-bottom: 8px; height: 10px; }
+.m3-order { position: relative; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 8px; padding: 8px 12px 10px; margin: 0 6px 10px; border-radius: 4px 4px 10px 10px; background: #fffdf7; box-shadow: 0 3px 8px rgba(120, 80, 30, 0.15); border-top: 4px solid #f08a5d; font-size: 14px; color: #6b4a2b; transform: rotate(-0.6deg); }
+.m3-order-want { display: inline-flex; align-items: center; gap: 6px; }
+.m3-order-want em { font-style: normal; font-size: 26px; line-height: 1; filter: drop-shadow(0 2px 1px rgba(0, 0, 0, 0.15)); }
+.m3-order-want strong { font-size: 18px; color: #3a2a1a; }
+.m3-order-bar { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: #f1e4cf; overflow: hidden; }
+.m3-order-bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #ffc65c, #f08a5d); transition: width 0.25s ease-out; }
+.m3-board { position: relative; display: grid; grid-template-columns: repeat(var(--m3-w), 1fr); width: min(100%, 420px); margin: 0 auto; aspect-ratio: 1; padding: 6px; border-radius: 20px; background: linear-gradient(160deg, #d79a62, #b5733f 60%, #9c5f31); box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.35), inset 0 -3px 0 rgba(0, 0, 0, 0.18), 0 6px 0 #7f4a24, 0 10px 18px rgba(80, 40, 10, 0.25); overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
+.m3-cell { position: relative; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.m3-cell::before { content: ''; position: absolute; left: 5%; top: 50%; width: 90%; aspect-ratio: 1; transform: translateY(-50%); border-radius: 50%; background: radial-gradient(circle at 50% 42%, #fff 0 52%, #f3ebe0 53% 66%, #fff 67% 100%); box-shadow: 0 2px 0 rgba(90, 50, 20, 0.35); }
+.m3-tile { position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; width: 100%; aspect-ratio: 1; font-size: clamp(22px, 7vw, 38px); line-height: 1; border-radius: 50%; pointer-events: none; filter: drop-shadow(0 2px 1px rgba(0, 0, 0, 0.18)); }
+.m3-sel { box-shadow: 0 0 0 3px #ffcf3f, 0 0 14px 4px rgba(255, 200, 60, 0.85); }
+.m3-hint { animation: m3-wiggle 0.6s ease-in-out infinite; }
+.m3-brand { display: none; }
+.m3-toast { position: absolute; z-index: 4; left: 50%; top: 18%; transform: translate(-50%, -50%); padding: 6px 16px; border-radius: 20px; background: rgba(60, 30, 10, 0.85); color: #fff; font-weight: 800; white-space: nowrap; opacity: 0; pointer-events: none; }
+.m3-toast.show { animation: m3-toast 1.1s ease-out; }
+.m3-praise { position: absolute; z-index: 5; left: 50%; top: 50%; display: flex; flex-direction: column; align-items: center; transform: translate(-50%, -50%); pointer-events: none; animation: m3-praise 1.2s cubic-bezier(.2, 1.6, .4, 1) forwards; }
+.m3-praise strong { font-size: clamp(34px, 11vw, 52px); font-weight: 900; color: #fff6c9; -webkit-text-stroke: 2px #d0501e; paint-order: stroke fill; text-shadow: 0 4px 0 #a33c12, 0 6px 14px rgba(0, 0, 0, 0.35); white-space: nowrap; }
+.m3-praise small { margin-top: 2px; padding: 1px 10px; border-radius: 10px; background: rgba(60, 30, 10, 0.75); color: #fff; font-size: 13px; font-weight: 700; }
+@keyframes m3-praise { 0% { opacity: 0; transform: translate(-50%, -50%) scale(0.3) rotate(-8deg); } 25% { opacity: 1; transform: translate(-50%, -50%) scale(1.1) rotate(3deg); } 75% { opacity: 1; transform: translate(-50%, -55%) scale(1); } 100% { opacity: 0; transform: translate(-50%, -75%) scale(0.9); } }
+.m3-pop { animation: m3-pop 0.22s ease-in forwards; }
+.m3-land { animation: m3-land 0.2s ease-out; }
+.m3-no { animation: m3-no 0.25s ease-in-out; }
+.m3-sel { animation: m3-sel 0.7s ease-in-out infinite; }
+.m3-spark { position: absolute; z-index: 2; font-style: normal; font-size: 16px; line-height: 1; transform: translate(-50%, -50%); pointer-events: none; animation: m3-spark 0.6s ease-out forwards; }
+.m3-dot { width: 8px; height: 8px; border-radius: 50%; background: #ffd34d; box-shadow: 0 0 6px #ffb020; }
+.m3-dot:nth-child(3n) { background: #ff8a65; }
+.m3-float { position: absolute; z-index: 3; transform: translate(-50%, -50%); color: #fff; font-size: 20px; font-weight: 900; text-shadow: 0 2px 0 #c0601a, 0 0 6px rgba(0, 0, 0, 0.35); pointer-events: none; animation: m3-float 0.9s ease-out forwards; }
+.m3-float.m3-big { font-size: 28px; color: #fff3a0; }
+.m3-shake { animation: m3-shake 0.3s ease-in-out; }
+.m3-bump { animation: m3-bump 0.3s ease-out; }
+.m3-done { animation: m3-done 0.6s ease-out; }
+.m3-hurry { color: #e0452c; animation: m3-sel 0.5s ease-in-out infinite; display: inline-block; }
+@keyframes m3-pop { 0% { transform: scale(1); } 35% { transform: scale(1.3); filter: brightness(1.6); } 100% { transform: scale(0.1); opacity: 0; } }
+@keyframes m3-land { 0% { transform: scale(1.12, 0.84) translateY(6%); } 60% { transform: scale(0.95, 1.06); } 100% { transform: none; } }
+@keyframes m3-no { 25% { transform: translateX(-8%) rotate(-6deg); } 75% { transform: translateX(8%) rotate(6deg); } }
+@keyframes m3-sel { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.12); } }
+@keyframes m3-spark { 0% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 100% { opacity: 0; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy) + 30px)) scale(0.4) rotate(160deg); } }
+@keyframes m3-float { 0% { opacity: 0; transform: translate(-50%, -30%) scale(0.6); } 20% { opacity: 1; transform: translate(-50%, -60%) scale(1.15); } 100% { opacity: 0; transform: translate(-50%, -190%) scale(1); } }
+@keyframes m3-shake { 20% { transform: translate(-4px, 2px); } 40% { transform: translate(4px, -2px); } 60% { transform: translate(-3px, -1px); } 80% { transform: translate(2px, 1px); } }
+@keyframes m3-bump { 40% { transform: scale(1.06); } }
+@keyframes m3-done { 0% { background: #fffdf7; } 30% { background: #ffe08a; transform: scale(1.08) rotate(-1deg); } 100% { background: #fffdf7; } }
+@media (prefers-reduced-motion: reduce) { .m3-brand i, .m3-board *, .m3-board, .m3-order, .m3-time { animation: none !important; transition: none !important; } .m3-spark { display: none; } }
+@keyframes m3-wiggle { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-12deg) scale(1.08); } 75% { transform: rotate(12deg) scale(1.08); } }
+@keyframes m3-toast { 0% { opacity: 0; transform: translate(-50%, -30%); } 15%, 75% { opacity: 1; transform: translate(-50%, -50%); } 100% { opacity: 0; transform: translate(-50%, -70%); } }
+
+.m3-arctic .m3-board { background: linear-gradient(160deg, #9fd3f2, #5e9fd6 60%, #3f78b8); box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.5), inset 0 -3px 0 rgba(0, 0, 0, 0.18), 0 6px 0 #2c5a8f, 0 10px 18px rgba(20, 50, 90, 0.3); }
+.m3-arctic .m3-cell::before { background: radial-gradient(circle at 50% 40%, var(--p1, #fff) 0 55%, var(--p2, #e8eef5) 56% 100%); }
+.m3-arctic .m3-order { border-top-color: #d7262e; }
+.m3-arctic .m3-cell[data-k="0"] { --p1: #ffd9d9; --p2: #e2474f; } /* Santa: red */
+.m3-arctic .m3-cell[data-k="1"] { --p1: #d6f5d9; --p2: #2f9e57; } /* elf: green */
+.m3-arctic .m3-cell[data-k="2"] { --p1: #f3e2cc; --p2: #9a6436; } /* reindeer: brown */
+.m3-arctic .m3-cell[data-k="3"] { --p1: #ffffff; --p2: #9cc9ee; } /* snowman: ice */
+.m3-arctic .m3-cell[data-k="4"] { --p1: #efdcff; --p2: #8a4fd0; } /* gift: purple */
+.m3-arctic .m3-cell[data-k="5"] { --p1: #fff3c4; --p2: #e2a91c; } /* star: gold */
+
+/* While a round runs the game is the whole screen, on every device, like the
+   taxi ride (Yozi 2026-12-24: "위에 남는 공간이 없으면 좋겠어", then "택시 탈
+   때처럼 화면이 바뀌는" way): the board is as big as the screen lets it be and
+   the 3D world behind is drawn only 4 times a second (core/draw-hold.js). */
+.m3-full, .sheet.order-panel.m3-full { position: fixed; inset: 0; left: 0; top: 0; right: 0; bottom: 0; transform: none; width: auto; max-width: none; height: 100dvh; max-height: none; border-radius: 0; border: 0; overflow: hidden; z-index: 4000; display: flex; flex-direction: column; gap: 8px; padding: max(14px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right), calc(50vw - 300px)) max(14px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left), calc(50vw - 300px)); box-shadow: none; background: radial-gradient(120% 80% at 50% 0%, #fff6e3, #ffe2b8 55%, #f3c58c); }
+.m3-full.m3-full.m3-full:has(.m3-arctic) { background: radial-gradient(120% 80% at 50% 0%, #f4fbff, #cfe8fa 55%, #9cc6ea); }
+.m3-full > h3 { display: none; }
+.m3-full .arc-m3, .m3-full .m3-game { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+/* A striped awning with a scalloped edge hangs over the top of the screen. */
+.m3-full::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: calc(max(14px, env(safe-area-inset-top)) + 20px); background: repeating-linear-gradient(90deg, #ff8f8f 0 22px, #fff7ef 22px 44px); -webkit-mask: radial-gradient(circle at 11px calc(100% - 11px), #000 10.5px, transparent 11px) 0 100% / 22px 22px repeat-x, linear-gradient(#000, #000) 0 0 / 100% calc(100% - 11px) no-repeat; mask: radial-gradient(circle at 11px calc(100% - 11px), #000 10.5px, transparent 11px) 0 100% / 22px 22px repeat-x, linear-gradient(#000, #000) 0 0 / 100% calc(100% - 11px) no-repeat; filter: drop-shadow(0 3px 0 rgba(150, 80, 40, 0.18)); pointer-events: none; }
+.m3-full:has(.m3-arctic)::before { background: repeating-linear-gradient(90deg, #e0434b 0 22px, #fff 22px 44px); }
+.m3-full .m3-brand { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 22px 0 6px; }
+.m3-full .m3-brand i { font-style: normal; font-size: 22px; animation: m3-bob 1.8s ease-in-out infinite alternate; }
+.m3-full .m3-brand i:last-child { animation-delay: -0.9s; }
+.m3-full .m3-brand b { display: inline-flex; gap: 1px; font-size: clamp(22px, 7vw, 30px); font-weight: 900; letter-spacing: 0.02em; line-height: 1; -webkit-text-stroke: 5px #fff; paint-order: stroke fill; filter: drop-shadow(0 3px 0 rgba(150, 80, 40, 0.25)); }
+.m3-full .m3-brand span { display: inline-block; min-width: 0.3em; }
+.m3-full .m3-brand span:nth-child(5n + 1) { color: #ff6f61; transform: rotate(-5deg); }
+.m3-full .m3-brand span:nth-child(5n + 2) { color: #ffa931; transform: rotate(3deg) translateY(1px); }
+.m3-full .m3-brand span:nth-child(5n + 3) { color: #3dbb7a; transform: rotate(-2deg); }
+.m3-full .m3-brand span:nth-child(5n + 4) { color: #3d9be9; transform: rotate(4deg) translateY(-1px); }
+.m3-full .m3-brand span:nth-child(5n) { color: #a56be0; transform: rotate(-3deg); }
+@keyframes m3-bob { from { transform: translateY(2px) rotate(-8deg); } to { transform: translateY(-3px) rotate(8deg); } }
+.m3-full .m3-top strong { font-size: 22px; padding: 6px 16px; border: 3px solid #ffd9a0; box-shadow: 0 3px 0 #f0b877; }
+.m3-full .m3-arctic .m3-top strong { border-color: #bfe0f7; box-shadow: 0 3px 0 #8dbfe6; }
+.m3-full .m3-order { margin-bottom: 0; font-size: 16px; }
+.m3-full .m3-board { width: min(100%, calc(100dvh - 285px)); margin: 14px auto auto; border-radius: 26px; }
+/* (The board stays square: Yozi 2026-12-24 tried it taller, "세로간격이 조금
+   길어보이는데", and chose the square.) */
+/* A tall phone has room left under the board: the menu waits there, so the
+   empty part is never on top. */
+@media (orientation: portrait) and (min-aspect-ratio: 1/3) and (max-aspect-ratio: 100/215) {
+  .m3-full .m3-game::after { content: '🍕 🍔 🥗 🥪 🍦 🍝'; margin: auto 0; text-align: center; font-size: 30px; letter-spacing: 4px; opacity: 0.45; }
+  .m3-full .m3-game.m3-arctic::after { content: '🎅 🧝 🦌 ⛄ 🎁 ⭐'; }
+}
+/* A phone on its side: the ticket on the left, the board as tall as the screen. */
+@media (orientation: landscape) and (max-height: 560px) {
+  .m3-full, .sheet.order-panel.m3-full { padding: max(10px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); }
+  .m3-full::before { display: none; }
+  .m3-full .m3-brand { margin-top: 4px; }
+  .m3-full .m3-game { display: grid; grid-template-columns: minmax(170px, 1fr) auto; grid-template-rows: auto auto auto 1fr; column-gap: 18px; align-items: start; }
+  .m3-full .m3-game > * { grid-column: 1; }
+  .m3-full .m3-game > .m3-board { grid-column: 2; grid-row: 1 / -1; align-self: center; width: min(calc(100dvh - 40px), calc(100vw - 230px)); margin: 0; }
+}
+/* Drawn pictures instead of emoji (Yozi's own, 2026-12-24: the same on every
+   phone), public/assets/match3/: fetched when a round is first drawn. (The url is on
+   each rule, not in a custom property: old Safari resolved those from the page.) */
+.m3-pics .m3-tile, .m3-pics .m3-order-want em, .m3-pics .m3-spark.m3-face { background: center / 86% no-repeat; }
+.m3-pics .m3-order-want em { display: inline-block; width: 34px; height: 34px; background-size: contain; }
+.m3-pics .m3-spark.m3-face { width: 34px; height: 34px; background-size: contain; }
+.m3-arctic.m3-pics [data-k="0"] > .m3-tile, .m3-arctic.m3-pics em[data-k="0"], .m3-arctic.m3-pics i[data-k="0"] { background-image: url("/assets/match3/wrap-0.webp"); }
+.m3-arctic.m3-pics [data-k="1"] > .m3-tile, .m3-arctic.m3-pics em[data-k="1"], .m3-arctic.m3-pics i[data-k="1"] { background-image: url("/assets/match3/wrap-1.webp"); }
+.m3-arctic.m3-pics [data-k="2"] > .m3-tile, .m3-arctic.m3-pics em[data-k="2"], .m3-arctic.m3-pics i[data-k="2"] { background-image: url("/assets/match3/wrap-2.webp"); }
+.m3-arctic.m3-pics [data-k="3"] > .m3-tile, .m3-arctic.m3-pics em[data-k="3"], .m3-arctic.m3-pics i[data-k="3"] { background-image: url("/assets/match3/wrap-3.webp"); }
+.m3-arctic.m3-pics [data-k="4"] > .m3-tile, .m3-arctic.m3-pics em[data-k="4"], .m3-arctic.m3-pics i[data-k="4"] { background-image: url("/assets/match3/wrap-4.webp"); }
+.m3-arctic.m3-pics [data-k="5"] > .m3-tile, .m3-arctic.m3-pics em[data-k="5"], .m3-arctic.m3-pics i[data-k="5"] { background-image: url("/assets/match3/wrap-5.webp"); }
+/* The pictures stand on the tray by themselves, bigger, with no plate under
+   them (Yozi 2026-12-24: "원형 테두리가 있어야 해?"). */
+.m3-pics .m3-cell::before { display: none; }
+.m3-pics .m3-tile { background-size: 94%; filter: drop-shadow(0 3px 2px rgba(10, 40, 80, 0.35)); }
+.m3-full .m3-game.m3-pics::after { content: none; }
+/* Stages (core/career.js): the stage between the clock and the points,
+   the points against the stage's goal, a second kind on the order ticket. */
+.m3-top .m3-stage { background: #fff3c9; color: #8a5a12; font-size: 14px; padding: 4px 10px; white-space: nowrap; }
+.m3-full .m3-top { gap: 6px; }
+.m3-full .m3-top strong { white-space: nowrap; font-size: 18px; padding: 5px 10px; }
+.m3-full .m3-top .m3-stage { font-size: 14px; padding: 5px 8px; }
+.m3-pts.m3-passed { color: #1f9d55; }
+.m3-order-want .m3-got { color: #1f9d55; }
+.m3-order-want em + strong + em { margin-left: 8px; }
+@media (max-width: 380px) { .m3-full .m3-top strong { font-size: 15px; padding: 4px 7px; border-width: 2px; } .m3-full .m3-top .m3-stage { font-size: 12px; padding: 4px 6px; } }
+/* The round's result: stars, then go on or stop. */
+.m3-stars { font-size: 34px; letter-spacing: 6px; line-height: 1.2; }
+.m3-stars i { font-style: normal; opacity: 0.25; filter: grayscale(1); }
+.m3-stars i.on { opacity: 1; filter: none; animation: m3-pop-in 0.35s ease-out backwards; }
+.m3-stars i.on:nth-child(2) { animation-delay: 0.15s; }
+.m3-stars i.on:nth-child(3) { animation-delay: 0.3s; }
+@keyframes m3-pop-in { from { transform: scale(0.2) rotate(-40deg); opacity: 0; } 70% { transform: scale(1.25); } to { transform: none; } }
+/* The banner's place on top (320×50), away from the board: for now a sign. */
+.m3-ad { display: none; }
+.m3-full .m3-ad { display: flex; align-items: center; justify-content: center; flex: 0 0 auto; width: 100%; max-width: 320px; height: 50px; margin: 0 auto 2px; box-sizing: border-box; padding: 0 12px; border-radius: 14px; border: 2px dashed rgba(196, 120, 70, 0.45); background: rgba(255, 255, 255, 0.55); color: #a0603a; font-weight: 800; font-size: 15px; text-align: center; line-height: 1.15; overflow: hidden; }
+@media (max-height: 640px), (orientation: landscape) and (max-height: 560px) { .m3-full .m3-ad { display: none; } }
+/* The hall's food, drawn (Yozi's own sheet, 2026-12-24): pizza, burger, salad, sandwich, ice cream, pasta. */
+.m3-pics:not(.m3-arctic) [data-k="0"] > .m3-tile, .m3-pics:not(.m3-arctic) em[data-k="0"], .m3-pics:not(.m3-arctic) i[data-k="0"] { background-image: url("/assets/match3/serve-0.webp"); }
+.m3-pics:not(.m3-arctic) [data-k="1"] > .m3-tile, .m3-pics:not(.m3-arctic) em[data-k="1"], .m3-pics:not(.m3-arctic) i[data-k="1"] { background-image: url("/assets/match3/serve-1.webp"); }
+.m3-pics:not(.m3-arctic) [data-k="2"] > .m3-tile, .m3-pics:not(.m3-arctic) em[data-k="2"], .m3-pics:not(.m3-arctic) i[data-k="2"] { background-image: url("/assets/match3/serve-2.webp"); }
+.m3-pics:not(.m3-arctic) [data-k="3"] > .m3-tile, .m3-pics:not(.m3-arctic) em[data-k="3"], .m3-pics:not(.m3-arctic) i[data-k="3"] { background-image: url("/assets/match3/serve-3.webp"); }
+.m3-pics:not(.m3-arctic) [data-k="4"] > .m3-tile, .m3-pics:not(.m3-arctic) em[data-k="4"], .m3-pics:not(.m3-arctic) i[data-k="4"] { background-image: url("/assets/match3/serve-4.webp"); }
+.m3-pics:not(.m3-arctic) [data-k="5"] > .m3-tile, .m3-pics:not(.m3-arctic) em[data-k="5"], .m3-pics:not(.m3-arctic) i[data-k="5"] { background-image: url("/assets/match3/serve-5.webp"); }
+/* On the round's own screen nothing of the page shows through: the credit
+   line sat over the board's last row on a PC (Yozi 2026-12-24), and the back
+   button keeps a place of its own in the corner. */
+html.game-covered .credit { display: none; }
+.sheet.m3-full:not(.person-menu) > .sheet-x:first-child { position: absolute; float: none; margin: 0; top: max(10px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right), calc(50vw - 344px)); z-index: 5; }
+/* Three tickets at once (from stage 3), or one line that any match scores. */
+.m3-order { grid-template-columns: auto 1fr; }
+.m3-order.m3-free { grid-template-columns: 1fr; text-align: center; }
+.m3-order .m3-order-want { justify-content: space-around; gap: 4px; }
+.m3-ticket { display: inline-grid; grid-template-columns: auto auto; align-items: center; gap: 2px 4px; }
+.m3-ticket-bar { grid-column: 1 / -1; display: block; height: 5px; border-radius: 3px; background: #f1e4cf; overflow: hidden; }
+.m3-ticket-bar i { display: block; height: 100%; background: linear-gradient(90deg, #ffc65c, #f08a5d); transition: width 0.25s ease-out; }
+.m3-order-want .m3-ticket + .m3-ticket em { margin-left: 0; }

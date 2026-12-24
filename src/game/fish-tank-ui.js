@@ -5,6 +5,8 @@ import { t, getLanguage, localName } from '../core/i18n.js';
 import { fishById, BAG_MAX } from '../core/fishing.js';
 import { TankStore, tankById, used, blockedBy, sizeClass, spacesOf, NO_TANK } from '../core/fish-tank.js';
 import { el, fishStampIcon } from '../ui/fishing-ui.js';
+import { laplandFish, LaplandBucket } from '../core/lapland-fish.js';
+import { laplandFishIcon } from '../core/lapland-fish-art.js';
 
 // root: where the panel goes; bag: the FishBag; toast(text); onChange(tankId)
 // after a fish moves (the tank redraws, visitors see it).
@@ -23,7 +25,7 @@ export function createTankPanel({ root, bag, toast, onChange }) {
     if (onClick) b.onclick = onClick;
     const label = el('span', 'tank-name', `${name(f)}${n > 1 ? ' ×' + n : ''} `);
     label.append(el('small', 'tank-size', `${sizeClass(f.id)} · ${t('tank.spaces', { n: spacesOf(f.id) })}`));
-    r.append(fishStampIcon(f, 'fish-emoji'), label, note ? el('small', 'tank-note', note) : b);
+    r.append(laplandFish(f.id) ? laplandFishIcon(f.id, 40, 22, 'fish-emoji') : fishStampIcon(f, 'fish-emoji'), label, note ? el('small', 'tank-note', note) : b);
     return r;
   }
   function render() {
@@ -38,10 +40,11 @@ export function createTankPanel({ root, bag, toast, onChange }) {
     box.append(el('h4', null, t('tank.inTank')));
     if (!list.length) box.append(el('p', 'tank-empty', t('tank.empty')));
     const kinds = [...new Set(list)];
+    const lapland = new LaplandBucket(); // (the Rovaniemi special's fish: from and back to their own bucket)
     for (const id of kinds) {
-      const f = fishById(id);
+      const f = fishById(id) || laplandFish(id);
       box.append(row(f, list.filter((k) => k === id).length, '↩ ' + t('tank.take'), () => {
-        const err = store.take(bag, tankId, id);
+        const err = store.take(laplandFish(id) ? lapland : bag, tankId, id);
         if (err) { toast(why(err)); return; }
         onChange?.(tankId);
         render();
@@ -59,6 +62,19 @@ export function createTankPanel({ root, bag, toast, onChange }) {
         onChange?.(tankId);
         render();
       }, err === 'size' ? t(NO_TANK.has(f.id) ? 'tank.noHuge' : 'tank.tooBig') : null));
+    }
+    // From the Lapland bucket (only when it has fish).
+    if (lapland.size) {
+      box.append(el('h4', null, t('tank.fromLapland', { n: lapland.size })));
+      for (const { fish: f, n } of lapland.list()) {
+        const err = blockedBy(tank, list, f.id);
+        box.append(row(f, n, '➕ ' + t('tank.put'), err === 'size' ? null : () => {
+          const e = store.put(lapland, tankId, f.id);
+          if (e) { toast(why(e)); return; }
+          onChange?.(tankId);
+          render();
+        }, err === 'size' ? t('tank.tooBig') : null));
+      }
     }
     box.append(el('p', 'tank-hint', t('tank.note')));
   }

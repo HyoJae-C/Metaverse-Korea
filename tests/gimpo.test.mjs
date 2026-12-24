@@ -4,6 +4,8 @@ import { readFileSync } from 'node:fs';
 import { toGame } from '../src/core/seoul-grid.js';
 import { gimpoFlights, EVERY, nightAt } from '../src/core/gimpo-flights.js';
 import { deckHeight, deckParts } from '../src/game/gimpo-walk.js';
+import { SOLID, GUIDE_LINES, DOOR, arrowFor } from '../src/game/gimpo-forecourt.js';
+import { outsideOf } from '../src/core/subway.js';
 
 // Gimpo Airport (scripts/build-gimpo.mjs): real lines from OSM at 1/4,
 // runways at half the real width, the roof deck, the stands and the
@@ -136,4 +138,31 @@ test('the international terminal: two parked planes nose-in at its airside, a ke
   for (const v of [v0, (v0 + v1) / 2, v1]) assert.ok(!inPoly(...UV(u - 3, v), fence), 'the door opens outside the fence');
   const signs = JSON.stringify(gm.buildings.map((b) => b.n));
   assert.ok(signs.includes('김포국제공항 국제선') && signs.includes('김포국제공항 국내선'));
+});
+
+test('the way to the international terminal: the blue line is clear from every exit to the Rovaniemi desk, and the signs point right', () => {
+  const inBox = (u, v, [u0, v0, u1, v1], pad = 0.5) => u > u0 - pad && u < u1 + pad && v > v0 - pad && v < v1 + pad;
+  const solid = Object.values(SOLID).flat();
+  const uv = (x, z) => { const dx = x - ox, dz = z - oz; return [dx * l0.u[0] + dz * l0.u[1], dx * l0.v[0] + dz * l0.v[1]]; };
+  for (const line of GUIDE_LINES) for (let i = 1; i < line.length; i++) for (let k = 0; k <= 40; k++) {
+    const u = line[i - 1][0] + ((line[i][0] - line[i - 1][0]) * k) / 40, v = line[i - 1][1] + ((line[i][1] - line[i - 1][1]) * k) / 40;
+    assert.ok(!solid.some((b) => inBox(u, v, b)), `the line at ${u.toFixed(1)}, ${v.toFixed(1)}`);
+  }
+  // Every exit's mouth has a line within a few steps.
+  const st = region.subway.stations.find((q) => q.id === 'gimpo-airport-station');
+  for (const ex of st.exits) {
+    const m = outsideOf(ex), [u, v] = uv(m.x, m.z);
+    assert.ok(Math.min(...GUIDE_LINES.map((line) => toLine([u, v], line))) < 3, `exit ${ex.n}`);
+    assert.ok(!solid.some((b) => inBox(u, v, b, 1)), `exit ${ex.n} is clear`);
+  }
+  // The desk is at the international terminal's door, where the line ends.
+  const { stores } = read('stores.json');
+  const desk = uv(...stores.find((s) => s.id === 'modu-air-north').at);
+  assert.ok(Math.hypot(desk[0] - DOOR[0], desk[1] - DOOR[1]) < 0.5, 'the desk is at the door');
+  assert.ok(desk[1] > l0.intlDoor.v0 && desk[1] < l0.intlDoor.v1 && desk[0] < l0.intlDoor.u);
+  assert.ok(Math.hypot(GUIDE_LINES[1].at(-1)[0] - desk[0], GUIDE_LINES[1].at(-1)[1] - desk[1]) < 5, 'the line ends at it');
+  // Walking out of an exit (+v), +u is on your left; walking +u, straight on.
+  assert.equal(arrowFor([0, 1], [90, 20]), '←');
+  assert.equal(arrowFor([0, 1], [-90, 20]), '→');
+  assert.equal(arrowFor([1, 0], [90, 20]), '↑');
 });

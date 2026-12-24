@@ -750,6 +750,7 @@ await new Promise((resolve) => {
   try { fromGoogle = !!sessionStorage.getItem('mk.oauth'); sessionStorage.removeItem('mk.oauth'); } catch { /* ignore */ }
   if (fromGoogle && isReturning()) startNow();
   $('start-btn').onclick = go;
+  $('start-btn').onmousedown = (e) => e.preventDefault(); // the name keeps its focus: leaving it hides its hint, the button jumps up from under the finger and the press is lost
   // Note: a handler body, not an expression. Returning false from an
   // on-handler cancels the key, which blocked typing in this field.
   $('nickname').onkeydown = (e) => {
@@ -983,7 +984,7 @@ const hyeonchungwon = createHyeonchungwonWalk({ landmarks: map.landmarks, collis
 // Mokdong Ice Rink and the stadiums beside it: what they look like loads near (game/mokdong-near.js).
 const mokdong = createMokdongNear({ landmarks: map.landmarks, scene });
 // Gimpo Airport: the roof deck you walk on (first download); the terminals, runways and planes load near (game/gimpo-walk.js).
-const gimpo = createGimpoWalk({ landmarks: map.landmarks, collision, scene, lowSpec });
+const gimpo = createGimpoWalk({ landmarks: map.landmarks, collision, scene, lowSpec, randomLook });
 // The Namsan cable car, ridden outdoors from the lower station's door up to the summit plaza (game/namsan-cable.js).
 const namsanCable = createNamsanCable({
   get me() { return me; }, get mode() { return mode; }, get wallet() { return wallet; }, get shop() { return shop; },
@@ -1050,15 +1051,17 @@ const farExtras = [];
 const wallScreens = [];
 const screenView = new THREE.Frustum(), screenViewM = new THREE.Matrix4(); // (which big screens are on camera)
 for (const sc of region.screens || []) {
+  if (sc.until && Date.now() >= Date.parse(sc.until)) continue; // (a screen put up for a while)
   const near = wallNear(map.buildings, sc.at[0], sc.at[1]);
   if (!near || near.d > 6) continue; // its building is gone: no screen in the air
   const { x, z, w, h, y } = screenSpot(near, sc); // inside the wall's ends, under the roof
   const wall = { ...near, x, z };
-  const ws = new WallScreen({ w, h, image: sc.image ? (import.meta.env.BASE_URL || '/') + sc.image : null, city: sc.city, text: sc.text, wave: sc.wave, px: lowSpec || softwareGL ? 512 : 1024 });
+  const ws = new WallScreen({ w, h, image: sc.image ? (import.meta.env.BASE_URL || '/') + sc.image : null, city: sc.city, text: sc.text, wave: sc.wave, roof: sc.roof, px: lowSpec || softwareGL ? 512 : 1024 });
   ws.mount(wall, y, h);
   scene.add(ws.root);
   farExtras.push(ws.root);
   wallScreens.push(ws);
+  ws.ad = sc.ad;
 }
 if (square) {
   const face = (x, z) => Math.atan2(square.x - x, square.z - z);
@@ -2227,7 +2230,7 @@ const shop = new ShopUI({
     $('revert-look').hidden = false;
     shop.toast(t('shop.tried'));
   },
-  onExit: () => (subway.metro ? metroGetOff() : escapeRoom.loaded && escapeRoom.askQuit() ? null : leaveStore()), // (in an escape game: "give up?" first)
+  onExit: () => (subway.metro ? metroGetOff() : escapeRoom.loaded && escapeRoom.askQuit() ? null : arctic.exit() ? null : leaveStore()), // (in an escape game: "give up?" first)
   // Perfume tester: see the effect once next to you, for free. Only you see
   // it, and no scent stays on.
   onSniff: (product) => {
@@ -2622,7 +2625,7 @@ const dishUpgrade = createDishUpgrade({
 // setHeld below must not draw it (a finished errand + a held drink broke the
 // load: "openParkHere is not a function", then every message from others).
 let questChipReady = false;
-const heldKind = () => (rodOut ? baitedRod(rodKind(rodSkins.equipped), fishBait.fishing.bait?.id) : held?.kind === 'gift' ? giftKind(held) : held?.snack ? 'food:' + held.snack : isStick(held?.kind) ? held.kind + ':' + held.c : held?.kind === 'bait' ? 'bait:' + held.b : cameraHeld(held) || balloonKind(held) || held?.kind || null);
+const heldKind = () => (rodOut ? baitedRod(rodKind(rodSkins.equipped), interior?.arctic ? null : fishBait.fishing.bait?.id) : held?.kind === 'gift' ? giftKind(held) : held?.snack ? 'food:' + held.snack : isStick(held?.kind) ? held.kind + ':' + held.c : held?.kind === 'bait' ? 'bait:' + held.b : cameraHeld(held) || balloonKind(held) || held?.kind || null);
 function setHeld(h) {
   held = h;
   try { if (h) localStorage.setItem(HELD_KEY, JSON.stringify(h)); else localStorage.removeItem(HELD_KEY); } catch { /* storage blocked */ }
@@ -3620,6 +3623,9 @@ function backToPark() {
   const fromRunway = interior.store.workshop === 'runway';
   if (fromRunway) { leaveRunwayLine(); runwayLine.clear(); }
   const fromConfession = !!interior.confession;
+  const fromDoor = interior.store.arcticDoor; // (out of the Igloo Café: in front of its tunnel)
+  if (fromDoor && clerk) { clerk.tag.style.display = 'none'; clerk.bubble?.remove(); clerk.bubble = null; } // (its elf stays in there)
+  const fromArctic = interior.store.workshop === 'arctic' || !!interior.airCabin; // (back from the North Pole, or off the plane: at gate N1)
   if (escapeRoom.loaded && interior.store.workshop === 'escape') escapeRoom.leave();
   if (fromConfession) { interior.confession.reset(); hideConfession(); }
   enterStore(park);
@@ -3627,6 +3633,12 @@ function backToPark() {
     // Back in the nave, in front of the confessional, facing away from it.
     const d = interior.stations.confessional[0];
     moveMeTo(interior.scene, d.x, d.z, -Math.PI / 2);
+  } else if (fromDoor && interior.arctic) {
+    const d = interior.arctic[fromDoor + 'Door'];
+    moveMeTo(interior.scene, d.x, d.z, d.ry);
+  } else if (fromArctic && interior.airDesk) {
+    const g = interior.airDesk.gate;
+    moveMeTo(interior.scene, g.x - 0.8, g.z, Math.PI / 2);
   } else if (fromRunway) {
     // Back in DDP Hall, in front of the runway's door, facing into the hall.
     const d = interior.stations.runwayDoor[0];
@@ -4314,6 +4326,7 @@ const taxi = lazyPanel(() => import('./game/taxi.js').then(({ createTaxi }) => c
 })), { inCab: () => false, skipFrame: () => false, onLeave: () => {} });
 const rideTaxi = (dest) => taxi.rideTaxi(dest);
 $('map-btn').onclick = () => {
+  if (mode === 'store' && (interior?.store?.workshop === 'arctic' || interior?.store?.arcticDoor || interior?.airCabin)) { arctic.showMap(); return; } // (Rovaniemi's own map: game/arctic-map.js)
   const pos = myPlace();
   mapView.show(pos.x, pos.z);
 };
@@ -4817,20 +4830,25 @@ refreshFishBookBtn();
 onLanguageChange(refreshFishBookBtn);
 // The cast, bobber, bite and reel in 3D (core/fishing-rig.js).
 const FISH_PHASES = new Set(['idle', 'cast', 'bite', 'reel', 'land', 'trash', 'escape', 'retrieve', 'off']);
+// The water's height, and in Rovaniemi the hole in the ice you stand at.
+const fishWater = {
+  waterY: () => (interior?.arctic ? 0.04 : hanPark()?.river?.position.y ?? -0.25),
+  spot: (p) => interior?.arctic?.holes.find((h) => Math.hypot(p.x - h.x, p.z - h.z) < 2.2) || null,
+};
 const peerRigs = new Map(); // other anglers' rigs, by player id
 function onPeerFishing(id, msg) {
   const [ph, fid] = msg.split(':');
   const p = others.players.get(id);
   if (!FISH_PHASES.has(ph) || !p || p.hidden) return;
   let rig = peerRigs.get(id);
-  if (!rig) { rig = createFishingRig({ remote: true, waterY: () => hanPark()?.river?.position.y ?? -0.25 }); peerRigs.set(id, rig); }
+  if (!rig) { rig = createFishingRig({ remote: true, ...fishWater }); peerRigs.set(id, rig); }
   const f = fid ? fishById(fid) : null;
   rig.phase(ph, f || (ph === 'land' ? { rarity: 1 } : undefined));
   if (ph === 'cast') p.ch.play('cast');
   else if (ph === 'land' || ph === 'trash') p.ch.play('catch');
 }
 function onPeerTrophy(id, fid) {
-  const f = fishById(fid), p = others.players.get(id);
+  const f = fishById(fid) || (interior?.arctic && arctic.fishById(fid)), p = others.players.get(id);
   if (!f || f.rarity < TROPHY_RARITY || !p || p.hidden || safety.isBlocked(id, others.nameOf(id))) return;
   // Show time (the Ttukseom drone show or the Yeouido fireworks, not the
   // fountain show): your catch shows only on your own screen, so others'
@@ -4846,16 +4864,9 @@ function updatePeerRigs(dt) {
   }
 }
 let legendOn = false, legendTug = 0;
-const fishRig = createFishingRig({ sfx, waterY: () => hanPark()?.river?.position.y ?? -0.25 });
-const fishingUi = lazyPanel(() => fishPanels().then(({ FishingUI }) => new FishingUI({
-  root: $('fish-panel'),
-  bag: fishBag,
-  dex: fishDex,
-  stats: new FishStats(), // mk.fishstats: casts, misses and escapes, for balancing
-  pity: new FishPity(), // mk.fishpity: bites toward each park's first legend
-  bait: fishBait.fishing, // the bait on the hook: one a bite (game/fish-bait.js)
-  contest: () => fishContest.acts(me.root.position), // a fishing contest with a friend nearby (game/fish-contest.js)
-  noAuto: () => fishContest.noAuto,
+const fishRig = createFishingRig({ sfx, ...fishWater });
+// The rod, the motion and the noise of fishing, here and at Rovaniemi's holes (game/arctic-fishing.js).
+const fishShow = {
   onRod: (on) => { rodOut = on; me.setHeld(heldKind()); lastSent = null; },
   onPhase: (ph, data) => {
     fishRig.phase(ph, data);
@@ -4867,37 +4878,51 @@ const fishingUi = lazyPanel(() => fishPanels().then(({ FishingUI }) => new Fishi
     // Huge bites (★4 or a legend): a long rumble on the bite and a tug while
     // you reel; only a landed legend gets the fanfare.
     const legend = data?.rarity === 5, huge = data && !data.trash && !data.mystery && data.rarity >= 4;
-    if (ph === 'bite' && huge) { legendOn = true; buzz([250, 80, 250, 80, 500]); shake([$('scene'), $('fish-panel')]); }
+    if (ph === 'bite' && huge) { legendOn = true; buzz([250, 80, 250, 80, 500]); shake([$('scene'), document.querySelector('.fish-panel:not([hidden])')]); }
     if (ph === 'reel' && legendOn) { clearInterval(legendTug); legendTug = setInterval(() => { buzz(40); shake([$('scene')], false); }, 900); }
     if (ph !== 'reel' && ph !== 'tap' && ph !== 'progress' && ph !== 'bite') { clearInterval(legendTug); legendOn = false; }
-    if (ph === 'land' && legend) { buzz([120, 60, 120, 60, 120, 60, 700]); shake([$('scene'), $('fish-panel')]); }
+    if (ph === 'land' && legend) { buzz([120, 60, 120, 60, 120, 60, 700]); shake([$('scene'), document.querySelector('.fish-panel:not([hidden])')]); }
   },
+  onEscape: () => showBubble(myLabel, $('labels'), '💨'),
+  // The stamp slamming down on a first catch: a deep double thud.
+  onStamp: () => { sfx.tock(1, 260); setTimeout(() => sfx.tock(0.7, 180), 70); buzz(40); },
+};
+// A catch over my head: the fish and its stars; ★3–★5 a trophy, for everyone
+// nearby. I always see my own; during show time others don't (onPeerTrophy, Yozi).
+function showCatch(f) {
+  sfx.pop?.();
+  showBubbleEl(myLabel, $('labels'), catchBubble(f), showMs(f));
+  if (f.rarity < 3) return;
+  me.play('cheer'); // a rare one!
+  if (f.rarity < TROPHY_RARITY) return;
+  showBubbleEl(myLabel, $('labels'), trophy(f, nickname), showMs(f), 'trophy tier-' + f.rarity);
+  net.sendEmote('bigfish:' + f.id);
+  sfx.reveal(true);
+}
+const fishingUi = lazyPanel(() => fishPanels().then(({ FishingUI }) => new FishingUI({
+  root: $('fish-panel'),
+  bag: fishBag,
+  dex: fishDex,
+  stats: new FishStats(), // mk.fishstats: casts, misses and escapes, for balancing
+  pity: new FishPity(), // mk.fishpity: bites toward each park's first legend
+  bait: fishBait.fishing, // the bait on the hook: one a bite (game/fish-bait.js)
+  contest: () => fishContest.acts(me.root.position), // a fishing contest with a friend nearby (game/fish-contest.js)
+  noAuto: () => fishContest.noAuto,
+  ...fishShow,
   onCatch: (f) => {
     playCounts.fish();
-    sfx.pop?.();
     refreshFishBookBtn();
-    showBubbleEl(myLabel, $('labels'), catchBubble(f), showMs(f));
+    showCatch(f);
     const cm = fishingUi.state === 'auto' ? null : fishContest.caught(f); // (a contest counts fish caught by hand)
     if (cm != null) shop.toast(t('fc.caught', { fish: getLanguage() === 'ko' ? f.ko : localName(f.name, getLanguage()), cm }));
-    if (f.rarity >= 3) me.play('cheer'); // a rare one!
-    // ★3–★5: a trophy over my head, for everyone nearby. I always see my
-    // own; during show time others don't (onPeerTrophy, Yozi).
-    if (f.rarity >= TROPHY_RARITY) {
-      showBubbleEl(myLabel, $('labels'), trophy(f, nickname), showMs(f), 'trophy tier-' + f.rarity);
-      net.sendEmote('bigfish:' + f.id);
-      sfx.reveal(true);
-    }
     missionEvent('fish', f.id);
     missionEvent('catch', f.id, { park: (hanPark() || interior)?.store?.id || null, star: f.rarity, night: isNightNow(), wet: WET.has(weather.kind) }); // (Seoul Outing: "ten at Ttukseom", "a two-star one", "at night")
     weeklyTitles.landed(f.rarity, fishingUi.state === 'auto'); // 취미는 낚시 · 낚시꾼 (game/weekly-titles.js)
   },
-  onEscape: () => showBubble(myLabel, $('labels'), '💨'),
   park: () => (hanPark() || interior)?.store?.id || null, // which ★3+ kinds bite here (PARK_FISH in core/fishing.js)
   rod: () => rodSkins.equipped,
   lucky: () => { const p = me.root.position; return hanPark()?.fishing?.find((f) => f.boost && Math.hypot(p.x - f.x, p.z - f.z) < 1.8)?.boost || false; }, // (the spot's boost: LUCKY_BOOST, DOUBLE_BOOST)
   onClose: () => { if (fishCam && (mode === 'store' || hanPark()?.street)) Object.assign(cam, fishCam); fishCam = null; },
-  // The stamp slamming down on a first catch: a deep double thud.
-  onStamp: () => { sfx.tock(1, 260); setTimeout(() => sfx.tock(0.7, 180), 70); buzz(40); },
 })), { state: 'idle' });
 // A three-minute fishing contest with a friend in the same Han River park (game/fish-contest.js).
 const fishContest = createFishContest({
@@ -4961,6 +4986,7 @@ function refreshFarmLogBtn() { $('farmlog-btn').querySelector('span').textConten
 $('farmlog-btn').onclick = () => { $('notes-panel').hidden = true; farmLogUi.show(); };
 const escapeBook = lazyPanel(() => import('./game/escape-book.js').then(({ createEscapeBook }) => createEscapeBook({ cloud, after: $('farmlog-panel') }))); // the escape rooms' page (hidden until they are open to me)
 $('escbook-btn').onclick = () => { $('notes-panel').hidden = true; escapeBook.show(); };
+$('passport-btn').onclick = () => { $('notes-panel').hidden = true; arctic.showPassport(); };
 refreshFarmLogBtn();
 onLanguageChange(refreshFarmLogBtn);
 const farm = createFarmNear({ journal: farmJournal, onJournal: () => refreshFarmLogBtn(), spot: map.landmarks.find((l) => l.type === 'farm'), scene, collision, root: $('farm-panel'), cloud, wallet, refreshWallet, toast: (m) => shop.toast(m),
@@ -5143,6 +5169,7 @@ const career = createCareer({ cloud, wallet });
 const jobUi = lazyPanel(() => import('./ui/job-ui.js').then(({ JobUI }) => new JobUI({
   root: $('job-panel'),
   career,
+  sfx,
   onSay: (line) => clerk && say(clerk, $('labels'), line),
   onPaid: (coins) => { refreshWallet(); if (coins) { shop.toast(fmt(L(JOB_TEXT.paid), { n: coins })); me.play('cheer'); } missionEvent('job'); }, // (a shift counts for the "work shifts" mission)
 })));
@@ -5361,6 +5388,24 @@ const iceRink = lazyPanel(() => import('./game/ice-rink.js').then(({ createIceRi
   $, STALE, input, moveRef, shop, sfx, skatePop: (...a) => skatePop(...a), missionEvent: (...a) => missionEvent(...a),
   collide: (x, z, dx, dz) => activeCollision.move(x, z, dx, dz, PLAYER_R),
 })), { tick: () => {}, action: () => null, state: () => {}, skating: false });
+// The North Pole special (Christmas, until 31 Dec): MODU AIR's desk at Gimpo,
+// the flight, the ice field, the Igloo Café and Santa's house. (game/arctic.js)
+// Downloaded at the desk (arctic.ready() in the frame loop) or with the Arctic Book.
+const arctic = lazyPanel(() => import('./game/arctic.js').then(({ createArctic }) => createArctic({
+  get interior() { return mode === 'store' ? interior : null; }, get me() { return me; },
+  shop, wallet, sfx, $, labels: $('labels'), placeLabels, makeNpc: (name, look) => makeNpc($('labels'), name, { ...randomLook(), ...look }),
+  refresh: () => { refreshWallet(); action = STALE; },
+  // Through a door of the room I'm in into the next (the desk's gate → the North Pole → the Igloo Café), as enterHaunted.
+  enterInner: (store) => { if (mode !== 'store') return; const front = interior.front; standUp(); if (clerk) { clerk.tag.style.display = 'none'; clerk.bubble?.remove(); clerk.bubble = null; } enterStore({ ...front, store, parkFront: front }); hauntFade(); },
+  // The same, but out of the room behind me (the cabin → Rovaniemi: the way back leads to the gate, not onto the plane).
+  swapInner: (store) => { const front = interior?.front; if (mode !== 'store' || !front?.parkFront) return; standUp(); enterStore({ ...front.parkFront, store, parkFront: front.parkFront }); hauntFade(); },
+  myId, camera: cam, peopleHere: () => [...others.players].filter(([, q]) => q.ch.root.parent === activeScene && q.ch.root.visible).map(([id, q]) => ({ id, x: q.ch.root.position.x, z: q.ch.root.position.z, root: q.ch.root, ek: q.target?.ek })), serve: (name) => { if (held) return false; holdNew({ kind: 'coffee', sips: COFFEE_SIPS, name }); return true; }, // (the cabin: who is aboard, a drink in the hand)
+  bagIcons: () => bag.items.map((e) => describeEntry(e).emoji), look: () => myLook, renderer, // (security's X-ray and the passport: game/arctic-border.js)
+  backToPark: () => backToPark(), career, myName: () => nickname, get seated() { return seated; }, sitDown: (s) => sitDown(s), standUp: () => standUp(), // (the elves' gift wrapping: a part-time shift)
+  items: ITEMS, outfit: (id) => { outfitAction(id); action = STALE; }, owns: (id) => inventory.has(id), wearing: (id) => isWorn(ITEMS[id], myLook), // (the souvenir shop)
+  fishShow, showCatch, fishLanded: (f, auto) => { playCounts.fish(); weeklyTitles.landed(f.rarity, auto); }, showFishBook: (...a) => fishBookUi.show(...a), rod: () => rodSkins.equipped, // (ice fishing, as at the Han River)
+  titleFresh: () => weeklyTitles.fresh(), rpc: (fn) => (cloud.client ? cloud.client.rpc(fn) : Promise.resolve({ error: { message: 'offline' } })), // (the Arctic Circle title, supabase/213)
+})), { tick: () => {}, action: () => null, acts: () => [], hideLabels: () => {}, fishing: false, fallen: false, charge: 0, exit: () => false });
 // Mini basketball on Olympic Park's Peace Plaza. (game/basketball.js)
 const basketball = createBasketball({
   get map() { return map; }, get mode() { return mode; }, get me() { return me; },
@@ -5665,7 +5710,7 @@ function currentActivity() {
   if (prayer.pose) return prayer.pose; // praying at an altar (game/prayer.js)
   if (holyWater.pose) return holyWater.pose; // the sign of the cross at the cathedral's font (game/holy-water.js)
   if (mode === 'street' && snowman.pose) return snowman.pose; // gathering snow, rolling a snowball
-  if (mode === 'street' && bukhan.fallen) return 'trip'; // tripped running on Bukhansan: a tumble, then sat on the ground a moment (core/model-pack.js)
+  if (mode === 'street' ? bukhan.fallen : arctic.fallen) return 'trip'; // tripped running on Bukhansan: a tumble, then sat on the ground a moment (core/model-pack.js)
   if (poolGame.pool.act) return poolGame.pool.act; // in the pool: swimming, a tube, arms up for a dive
   if (listenBar.listening) return 'listen'; // headphones on at the record café
   if (seated && !seated.lie && held?.kind === 'book' && bookUi.open) return 'read'; // reading on any seat (a bench, a picnic mat, a café chair)
@@ -5674,7 +5719,8 @@ function currentActivity() {
   if (seated?.bumper != null) return 'bumper'; // in a bumper car: sat back, hands on the wheel
   if (dancing || busking.performing) return 'dance'; // (busking: playing on the stage)
   if (gymUi.open) return gymUi.pose; // (the gym, a yoga mat, a reformer)
-  if (fishingUi.open) return fishingUi.state === 'reel' ? 'reel' : 'fish'; // reeling in: the reel clip
+  const fishing = fishingUi.open ? fishingUi.state : arctic.fishing;
+  if (fishing) return fishing === 'reel' ? 'reel' : 'fish'; // reeling in: the reel clip
   return null;
 }
 // Gym: each finished set makes walking a tiny bit faster.
@@ -6517,7 +6563,7 @@ const duckUi = new DuckUI({
 const droneShow = { alerted: 0, lifted: 0, photo: 0, music: null };
 const dronePark = () => { const h = hanPark(); return h?.show ? h : null; }; // (Ttukseom's, laid on the street)
 // In the park while it's dark: the camera may tilt below level to look up.
-const skyLook = () => (dronePark()?.show.night || 0) > 0.5 || fireworks.look;
+const skyLook = () => (dronePark()?.show.night || 0) > 0.5 || fireworks.look || !!seated?.sky;
 function updateDroneShow() {
   const s = droneShowAt();
   const showTime = !!(s?.on || fireworksAt()?.on); // (weekly titles hide meanwhile, like others' trophies)
@@ -7329,6 +7375,7 @@ import('./game/today-people.js').then(({ createTodayPeople }) => createTodayPeop
   refresh: () => { renderDaily(); action = STALE; },
   onDone: () => { renderDaily(); action = STALE; dishUpgrade.mission(); storyLevelAt = 0; askStoryLevel(); }, // 🧂 1 seasoning for each person finished, 3 a day (the server counts, 140_mission_seasoning_each.sql)
 })).then((tp) => { todayPeople = tp; dailyGame.people = tp; npcs.hint = (o) => tp.streetClue(o); tp.quest.onChange(renderDaily); renderDaily(); }, (e) => console.warn('today-people', e));
+if (Date.now() < Date.UTC(2026, 11, 31, 15)) import('./game/arctic-ads.js').then((m) => m.finlandAds(wallScreens.filter((w) => w.ad === 'finland'), billboard, { base: import.meta.env.BASE_URL || '/', lang: getLanguage })).catch(() => {}); // Fly to Finland, until the village closes
 // Find Santa (game/santa-hunt.js), Christmas 2026 until 27 December KST: downloaded only then.
 let santaHunt = null;
 if (Date.now() < Date.UTC(2026, 11, 27, 15) || /[?&]santa=1\b/.test(location.search)) import('./game/santa-hunt.js').then(({ createSantaHunt }) => { santaHunt = createSantaHunt({
@@ -7403,6 +7450,7 @@ function sitDown(seat) {
   missionEvent('sit');
   if (seat.grill) grillTable.ready().catch(() => {}); // a grill table: the 🥓 button
   if (seat.academy) academyUi.show();
+  if (seat.sky) { cam.yaw = seat.sky.yaw; cam.pitch = seat.sky.pitch; } // (Rovaniemi's campfire: look up at the aurora, core/arctic-site.js)
   if (seat.sunset) { cam.yaw = seat.ry + Math.PI; cam.pitch = 0.2; shop.toast(sunsetNote(t)); } // Mangwon's sunset steps: face the sunset (game/sunset-spot.js)
   if (seat.sauna) saunaUi.show(seat.sauna); // the kiln or ice room bench
   else if (held?.kind === 'book' && !seat.academy && !seat.lie) shop.toast(L(BOOK_SIT_TEXT)); // a book in hand reads on any seat
@@ -7542,6 +7590,7 @@ function moreActions(p, door) {
   const im = infoMissionAct(p); if (im) out.push(im);
   for (const pet of (interior.pets?.list || []).filter((q) => Math.hypot(p.x - q.root.position.x, p.z - q.root.position.z) < 1.6 + interior.pets.radius)) { if (myPetHere(pet)) petBond().catch(() => {}); out.push(petEntry(pet, p)); if (pet.adopt && !inventory.has(pet.adopt)) out.push(adoptAct(pet)); }
   if (!seated && santaHunt?.act(p)) out.push(santaHunt.act(p)); // Santa, popped into this shop
+  if (!seated && (interior.arctic || interior.airDesk || interior.villageRoom)) out.push(...arctic.acts(p)); // (the North Pole's other buttons)
   if (interior.store?.adopt) out.push(...counterAdopts(p).filter((a) => !out.some((o) => o.key === a.key)));
   const seat = nearestSeat(p);
   if (seat) out.push(sitAct(seat));
@@ -7693,6 +7742,8 @@ function updateAction(p, tSec) {
         : gateFree() // out by mistake: back in free for 5 min (the key ticks so the time does)
           ? { key: 'gate-in-free:' + gateFree(), label: '🎫 ' + t('gate.freeAgain', { t: `${Math.floor(gateFree() / 60)}:${String(gateFree() % 60).padStart(2, '0')}` }), run: () => passGate(g, true) }
           : { key: 'gate-in', label: `🎫 ${L(GATE_TEXT.in)} · 🪙 ${FARE}`, run: () => passGate(g, true) };
+    } else if (!seated && (interior.arctic || interior.airDesk || interior.villageRoom) && arctic.action(p)) {
+      next = arctic.action(p); // the North Pole special: the ticket, the gate, a fishing hole, the stall, the café, the way home (game/arctic.js)
     } else if (!interior.noExit && interior.front?.parkFront && Math.hypot(p.x - ex.x, p.z - ex.z) < 1.6) {
       next = { key: 'haunt-out', label: '🚪 ' + L(interior.store.back || (interior.store.workshop === 'runway' ? roomKit().RUNWAY_TEXT.toHall : interior.confession ? roomKit().CONFESSION_TEXT.back : HAUNT_TEXT.back)), run: () => backToPark() };
     } else if (!interior.noExit && !interior.store.open && Math.hypot(p.x - ex.x, p.z - ex.z) < 1.6) { // (an open park: walk off the lawn)
@@ -8177,7 +8228,7 @@ renderer.setAnimationLoop((now) => {
   if (!!ride !== document.body.classList.contains('on-ride')) document.body.classList.toggle('on-ride', !!ride); // (no name tags or bubbles while you ride: just the ride)
   namsanCable.update();
   if (seated?.street && (mode !== 'street' || Math.hypot(p.x - seated.x, p.z - seated.z) > 1)) seated = null; // moved off the bench (a warp, a shop)
-  if (seated && !seated.surgery && seated.duck == null && seated.bumper == null && seated.camel == null && !boardGames.seated && !(seated.roll && chairRoll.can()) && mag > 0.3) standUp(); // (get off a duck boat, a bumper car or a camel with its button; a chair on wheels at home rolls)
+  if (seated && !seated.surgery && seated.duck == null && seated.bumper == null && seated.camel == null && !seated.sleigh && !boardGames.seated && !(seated.roll && chairRoll.can()) && mag > 0.3) standUp(); // (get off a duck boat, a bumper car or a camel with its button; a chair on wheels at home rolls)
   updateDucks(dt);
   seoulDal.update(p, dt); // (carries me up and down in the gondola)
   boatTaxi.update(p, dt); // (carries me down the river on the boat)
@@ -8202,6 +8253,7 @@ renderer.setAnimationLoop((now) => {
   chairRoll.tick(dt, mx, my); // (rolling a gaming chair at home)
   derm.tick(dt); // (the skin clinic's care)
   if (!iceRink.loaded && mode === 'store' && interior?.iceRink) iceRink.ready().catch(() => {});
+  if (!arctic.loaded && mode === 'store' && (interior?.airDesk || interior?.arctic)) arctic.ready().catch(() => {});
   iceRink.tick(dt, p, mx, my); // (on the ice it does the moving: no walking below)
   updateSurgery(dt);
   updateHaircut(dt);
@@ -8462,6 +8514,7 @@ renderer.setAnimationLoop((now) => {
     chairRoll.state(st); // rolling a chair on wheels
     iceRink.state(st); // on the ice: the skates, and a jump's tricks
     zooVisit.camels.state(st); // on a zoo camel: others seat us on its saddle
+    if (arctic.charge) st.ek = arctic.charge; // Rovaniemi's elk is charging at us: friends see it too (game/arctic-elk.js)
     seoulDal.state(st); // in Seoul Dal's gondola, or holding a waiting ticket
     boatTaxi.state(st); // on a boat taxi: others put a boat under us
     const duckRide = duckBoats.ride;
@@ -8523,6 +8576,7 @@ renderer.setAnimationLoop((now) => {
   squareTree?.update(dt, p, mode === 'street', camera, w, h); // the square's tree everyone decorates (and its names)
   if (mode === 'street') for (const o of [...farm.staffNear(), ...seedShop.staffNear()]) placeLabels(o, camera, w, h); // (the farm stand's farmer, the seed shop's keeper)
   if (mode === 'street') for (const o of botanic.staffNear()) placeLabels(o, camera, w, h); // (the greenhouse's gardeners)
+  if (arctic.loaded) arctic.tick(dt, p, camera, w, h); // (the North Pole's people, fishing and Santa's roof)
   if (mode === 'street' && !mapUp) santaHunt?.update(dt, p, camera, w, h); else if (mode === 'store' && interior) santaHunt?.inside(interior.store.id, p, dt, camera, w, h, interior.scene, interior.exit); else santaHunt?.hide(); // Santa (game/santa-hunt.js), out on his street or in a shop
   if (mode === 'street' && !mapUp) todayPeople?.update(p, dt, camera, w, h); else if (mode === 'store' && interior) todayPeople?.inside(interior.store.id, p, dt, camera, w, h); else todayPeople?.hide(); // today's people (game/today-people.js)
   if (mode === 'street') { loadPalaceShow(p); updateEnclosures(p, dt); palaceShow?.update(dt, p, camera, w, h, placeLabels); jongmyoShow?.update(dt, p, camera, w, h, placeLabels); pungmul?.update(dt, p, camera); updateJongmyo(p, dt); updateBosingak(p, dt, w, h); if (!mapUp) { npcs.update(dt, camera, w, h); hanbokNpcs?.update(dt, camera, w, h); } gyeongnidan.update(p, dt, camera, w, h); naksan.update(p, dt, camera, w, h); neonAlley.update(p, dt, camera, w, h); cityHall.update(p, dt, camera, w, h); northWall.update(p); namsanWalk.update(p); nanji.update(p, dt); oksu.update(p, dt); hyeonchungwon.update(p, dt); bukhan.update(p, dt); mokdong.update(p); gimpo.update(p, dt); potatoMarket.update(p, dt); lanternParade.update(p, dt); templeLanterns.update(p, dt, camera, w, h); templeMonks.update(p, dt); folkYard.tick(dt, p, camera, w, h, placeLabels); if (busking.update(dt, p, camera, w, h, placeLabels) === 'tip') buskTip(); }
@@ -8853,6 +8907,7 @@ const SECTORS = { semi: [68400, 41250], ai: [135500, 52300], kpop: [58700, 17850
     duckGo: () => startDuckRide(),
     bumper: () => bumper.debug(),
     iceRink, // Mokdong Ice Rink (game/ice-rink.js), for tests
+    arctic, // the North Pole special (game/arctic.js), for tests
     mokdong, // its outside (game/mokdong-near.js)
     botanic, // Seoul Botanic Park's greenhouse (game/botanic-near.js)
     royalTombs, // Seonjeongneung's visitors (game/seonjeongneung-near.js)

@@ -1,0 +1,4 @@
+export default { d: '2026-12-24', e: '🍕', t: {
+  en: "Serving shifts are now a 60-second food match-3. The more points, the more pay!", ko: "서빙 알바가 60초 음식 3개 맞추기로 바뀌었어요. 점수가 높을수록 알바비도 많이!", ja: "ホールのバイトが60秒の料理3つそろえに！点数が高いほどバイト代アップ！", zh: "服务员打工变成60秒美食三消啦！分数越高，工资越多！", es: "¡El turno de mesero ahora es un juego de 3 en línea de 60 s! Más puntos, más paga.", fr: "Le service en salle devient un match-3 de 60 s avec des plats. Plus de points, plus de paie !",
+  pt: "O turno de garçom agora é um jogo de combinar 3 pratos em 60 s. Mais pontos, mais pagamento!", id: "Kerja pelayan kini jadi game cocokkan 3 makanan 60 detik. Makin banyak poin, makin besar upah!", th: "งานเสิร์ฟกลายเป็นเกมจับคู่อาหาร 3 จาน 60 วินาที ยิ่งได้คะแนนมาก ยิ่งได้ค่าจ้างมาก!", vi: "Ca phục vụ giờ là trò xếp 3 món ăn trong 60 giây. Càng nhiều điểm, lương càng cao!", ar: "صارت وردية النادل لعبة مطابقة 3 أطباق لمدة 60 ثانية. نقاط أكثر، أجر أكثر!",
+} };

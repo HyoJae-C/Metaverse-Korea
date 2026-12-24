@@ -34,6 +34,22 @@ export function makeSantaHat(a) {
   return g;
 }
 
+// The elves' hat (game/arctic.js): the Santa hat in green with a red band,
+// and two pointed ears sticking out under it.
+export function makeElfHat(a) {
+  const g = makeSantaHat(a);
+  g.children[0].material = mat(0xc8102e);
+  const ear = mat(0xf6d3b8);
+  for (const s of [-1, 1]) {
+    const e = new THREE.Mesh(geo('elfEar', () => new THREE.ConeGeometry(0.06, 0.26, 8)), ear);
+    e.position.set(s * 0.36, -0.02, -0.02);
+    e.rotation.z = -s * 1.05;
+    e.scale.set(1, 1, 0.5);
+    g.add(e);
+  }
+  return g;
+}
+
 // A tube along a curve whose radius changes along it: radius(t), t 0..1.
 function taperedTube(path, segs, radial, radius) {
   const tube = new THREE.TubeGeometry(path, segs, 1, radial, false);
@@ -268,6 +284,6 @@ export function makeReins(back, rail, at) {
 
 // Any of them by its shape (data/appearance.js shapeOf), or null.
 export function makeXmas(shape, a) {
-  return shape === 'santa' ? makeSantaHat(a) : shape === 'antlers' ? makeAntlers(a)
+  return shape === 'santa' ? makeSantaHat(a) : shape === 'elf' ? makeElfHat(a) : shape === 'antlers' ? makeAntlers(a)
     : shape === 'beard' ? makeBeard(a) : shape === 'nose' ? makeNose(a) : shape === 'mitten' ? makeMitten(a) : null;
 }
