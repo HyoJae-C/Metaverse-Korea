@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { placeOf } from './districts.js';
 import { localName } from './i18n.js';
 import { latLonToLocal } from './storefronts.js';
+import { PEOPLE_K } from './world-scale.js';
 
 function letterTexture(letter, color) {
   const c = document.createElement('canvas');
@@ -89,9 +90,10 @@ export class Zones {
       // A zone marked "snap": false stands exactly where it says (a square);
       // the others move to the nearest roadside.
       let [x, z] = zone.snap === false ? [ax, az] : snapToRoadside(map.roads, ax, az);
-      if (collision?.blocked(x, z, 0.5)) [x, z] = [ax, az];
+      if (collision?.blocked(x, z, 0.5 * PEOPLE_K)) [x, z] = [ax, az];
       const group = new THREE.Group();
       group.position.set(x, 0, z);
+      group.scale.setScalar(PEOPLE_K);
       if (zone.sign === false) { this.items.push({ zone, group, x, z, quiet: true }); continue; }
       scene.add(group);
 

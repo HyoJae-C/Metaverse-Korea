@@ -7,6 +7,7 @@
 // the shared weather. No three.js here (game/bungeo-truck.js puts it on the
 // street, core/bungeo-truck-model.js draws it).
 import { WEATHER_SLOT_MS, seasonAt } from './weather-roll.js';
+import { PEOPLE_K } from './world-scale.js';
 
 // Where it parks, by station (region.json "subway"): the middle of the
 // truck, its long side along x in its own frame, the counter facing +z (as
@@ -37,14 +38,14 @@ export const SELLER = { x: -0.6, z: 0.05 };
 export const BUY_Z = 1.55;
 export const WAITING = [{ x: 0.75, z: 1.75 }, { x: 1.5, z: 2.15 }];
 
-const local = (s, x, z) => { const c = Math.cos(s.ry), n = Math.sin(s.ry); return [s.x + x * c + z * n, s.z - x * n + z * c]; };
+const local = (s, x, z) => { const c = Math.cos(s.ry) * PEOPLE_K, n = Math.sin(s.ry) * PEOPLE_K; return [s.x + x * c + z * n, s.z - x * n + z * c]; };
 export const truckPoint = (spot, x, z) => { const [wx, wz] = local(spot, x, z); return { x: wx, z: wz }; };
 // What you can't walk through.
 export const truckFootprint = (spot) => [[TRUCK.x0, -TRUCK.hz], [TRUCK.x1, -TRUCK.hz], [TRUCK.x1, TRUCK.hz + 0.08], [TRUCK.x0, TRUCK.hz + 0.08]].map(([x, z]) => local(spot, x, z));
 
 // No street or park tree grows where it parks and where people stand to buy
 // (core/world.js keeps this circle [x, z, r] clear, as for a landmark).
-export const truckClear = (spot) => { const [x, z] = local(spot, 0.1, 1.1); return [x, z, 4.6]; };
+export const truckClear = (spot) => { const [x, z] = local(spot, 0.1, 1.1); return [x, z, 4.6 * PEOPLE_K]; };
 
 // The day in Seoul (the truck moves at midnight there).
 export const seoulDay = (ms) => Math.floor((ms + 9 * 3600e3) / 86400e3);

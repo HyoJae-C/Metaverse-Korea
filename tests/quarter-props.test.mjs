@@ -1,0 +1,57 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { gateSpot, quarterProps } from '../src/game/quarter-props.js';
+import * as THREE from 'three';
+import { splitMesh } from '../src/game/split-mesh.js';
+import { lampSpots } from '../src/game/street-lamps.js';
+import { benchSeats } from '../src/core/park-art.js';
+
+const box = (x, z, r) => [[x - r, z - r], [x + r, z - r], [x + r, z + r], [x - r, z + r]];
+
+test('a bench, its seats and what you bump into shrink together; a river does not', () => {
+  const map = { roads: [], landmarks: [{ type: 'bench', x: 10, z: 20, ry: 0 }], blockers: [{ p: box(10, 20, 1) }, { p: box(10, 20, 30) }, { p: box(40, 20, 1) }] };
+  quarterProps(map, 0.5);
+  assert.deepEqual(map.landmarks[0].sc, [0.5, 0.5]);
+  assert.deepEqual(map.blockers[0].p, box(10, 20, 0.5));
+  assert.deepEqual(map.blockers.slice(1).map((b) => b.p), [box(10, 20, 30), box(40, 20, 1)]);
+  const seats = benchSeats(map.landmarks);
+  assert.ok(Math.abs(seats[0].x - (10 - 0.33)) < 1e-9 && Math.abs(seats[0].stand[1] - 20.425) < 1e-9);
+});
+
+test("a board's own size is kept under the switch's", () => {
+  const map = { roads: [], landmarks: [{ type: 'sign', x: 0, z: 0, sc: [0.6, 0.8] }], blockers: [] };
+  quarterProps(map, 0.5);
+  assert.deepEqual(map.landmarks[0].sc, [0.3, 0.4]);
+});
+
+test('a gate stands across the nearest street it faced along', () => {
+  const roads = [{ w: 2, p: [[-20, 3], [20, 3]] }, { w: 1.7, p: [[5, -20], [5, 20]] }];
+  const to = gateSpot(roads, { x: 1, z: 0, ry: 0 }); // (faces +z: the second street runs that way)
+  assert.ok(Math.abs(to.x - 5) < 1e-9 && Math.abs(to.ry) < 1e-9 && to.w === 1.7);
+  assert.equal(gateSpot(roads, { x: 100, z: 0, ry: 0 }), null);
+});
+
+test('street lamps stand off the road, clear of walls and trees, their arms over it', () => {
+  const roads = [{ k: 'secondary', w: 3, p: [[0, 0], [60, 0]] }, { k: 'residential', w: 1.7, p: [[0, 30], [60, 30]] }];
+  const spots = lampSpots(roads, (x) => x > 40, [[15, 1.8]]);
+  assert.ok(spots.length >= 2);
+  for (const [x, z, ry] of spots) {
+    assert.ok(x <= 40 && Math.abs(z) > 1.5 && Math.abs(z) < 2.5);
+    assert.ok(Math.hypot(x - 15, z - 1.8) > 1.2);
+    assert.ok(Math.abs(z - Math.sin(ry) * 1) < Math.abs(z)); // (+x turned by ry goes to -z sin: over the road)
+  }
+});
+
+test('a city-wide mesh cut into tiles keeps every triangle, each tile with its own bounds', () => {
+  const pos = [], idx = [];
+  for (let i = 0; i < 6; i++) { const x = i * 100; pos.push(x, 0, 0, x + 1, 0, 0, x, 0, 1); idx.push(i * 3, i * 3 + 1, i * 3 + 2); }
+  const g = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)).setIndex(idx);
+  const root = new THREE.Group(), mesh = new THREE.Mesh(g, new THREE.MeshBasicMaterial());
+  mesh.name = 'roads';
+  root.add(mesh);
+  const parts = splitMesh(mesh, 120);
+  assert.equal(parts.length, 5);
+  assert.deepEqual(root.children, parts);
+  assert.deepEqual(parts.flatMap((p) => [...p.geometry.index.array]).sort((a, b) => a - b), idx);
+  for (const p of parts) assert.ok(p.geometry.boundingSphere.radius < 60 && p.geometry.attributes.position === g.attributes.position);
+});

@@ -2,6 +2,7 @@
 // through ads. For now the ads are the sample shops in town (house ads); real
 // brand slots can be slides of the same shape later.
 import * as THREE from 'three';
+import { PEOPLE_K } from './world-scale.js';
 
 const W = 1024, H = 512;
 export const SLIDE_SECONDS = 6;
@@ -130,6 +131,7 @@ export class Billboard {
 
     const root = new THREE.Group();
     const dark = new THREE.MeshLambertMaterial({ color: 0x2b2b30 });
+    root.scale.setScalar(PEOPLE_K); // (a big screen on a square: with the people there)
     const sw = 9, sh = sw / 2, y0 = 4.2;
     for (const s of [-1, 1]) {
       const leg = new THREE.Mesh(new THREE.BoxGeometry(0.5, y0, 0.5), dark);
@@ -148,7 +150,7 @@ export class Billboard {
     }
     root.traverse((o) => { if (o.isMesh) o.castShadow = true; });
     this.root = root;
-    this.footprint = [sw * 0.35 * 2 + 0.6, 0.7]; // the two legs, for collision
+    this.footprint = [(sw * 0.35 * 2 + 0.6) * PEOPLE_K, 0.7 * PEOPLE_K]; // the two legs, for collision
   }
 
   _draw() {

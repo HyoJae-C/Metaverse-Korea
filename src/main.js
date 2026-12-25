@@ -1105,8 +1105,8 @@ if (square) {
   const fits = (x, z, ry) => {
     const ax = Math.cos(ry), az = -Math.sin(ry); // along the screen
     const nx = Math.sin(ry), nz = Math.cos(ry); // its facing
-    for (let u = -5.4; u <= 5.4; u += 0.6) for (const v of [-0.8, 0.8]) {
-      const px = x + ax * u + nx * v, pz = z + az * u + nz * v;
+    for (let u0 = -5.4; u0 <= 5.4; u0 += 0.6) for (const v0 of [-0.8, 0.8]) {
+      const u = u0 * PEOPLE_K, v = v0 * PEOPLE_K, px = x + ax * u + nx * v, pz = z + az * u + nz * v;
       if (collision.blocked(px, pz, 0.3) || overhead.blocked(px, pz, 0.8) || onAnyRoad(map.roads, px, pz, 0.5)) return false; // (never out on the road: Yozi 2026-12-06)
     }
     return true;
@@ -1186,7 +1186,7 @@ const newsTags = [];
 {
   const sets = [
     ...(square ? [noticeBoardSpots(square, (x, z, r) => collision.blocked(x, z, r))] : []),
-    ...zones.items.filter((i) => i.zone.boards).map((i) => boardRowSpots(i.zone.boards)),
+    ...zones.items.filter((i) => i.zone.boards).map((i) => boardRowSpots(i.zone.boards, QUARTER ? (x, z, r) => collision.blocked(x, z, r) : null)),
   ];
   const titles = { news: '📢 업데이트 소식', free: BOARD_TEXT.free.ko, ask: BOARD_TEXT.ask.ko, rank: '🏆 주간 랭킹' }; // signs in Korean, like the shop signs
   for (const { board, x, z, ry, ux, uz } of sets.flat()) {
@@ -1195,6 +1195,7 @@ const newsTags = [];
     if (board === 'news') { const tag = makeNewTag(); tag.position.set(0, 3.75, 0.1); tag.visible = false; m.add(tag); newsTags.push(tag); }
     m.position.set(x, 0, z);
     m.rotation.y = ry;
+    m.scale.setScalar(PEOPLE_K);
     scene.add(m);
     farExtras.push(m);
     noticeBoards.push({ board, x: ux, z: uz }); // stand in front of it
@@ -4099,6 +4100,12 @@ let xmasStreets = null;
 setTimeout(() => import('./game/xmas-streets.js').then(({ createXmasStreets }) => {
   if (!QUARTER) xmasStreets = createXmasStreets({ scene, map, fronts: storefronts.items, lowSpec, dark: () => darkness(), flat: (x, z) => slopeY(x, z) < 0.05 });
 }).catch(() => {}), 4200);
+// Street lamps, with the size switch (game/street-lamps.js).
+let streetLamps = null;
+if (QUARTER) setTimeout(() => import('./game/street-lamps.js').then(({ createStreetLamps }) => {
+  streetLamps = createStreetLamps({ scene, roads: map.roads, blocked: (x, z, r) => collision.blocked(x, z, r), trees: treeSpots, dark: () => darkness() });
+  for (const o of streetLamps.group.children) farCull.add(o);
+}).catch(() => {}), 1500);
 // The flags of the world over Itaewon's World Food Street, all year (game/world-flags.js).
 let worldFlags = null;
 setTimeout(() => import('./game/world-flags.js').then(({ createWorldFlags }) => { worldFlags = createWorldFlags({ scene, map }); }).catch(() => {}), 4300);
@@ -5610,7 +5617,7 @@ const districtOfStore = (st) => st.district || districtAt(dBoxes, ...storeAt(st)
       if (named) {
         const nw = wallNear(map.buildings, named[0], named[1], 4);
         if (!nw) continue;
-        const poster = wallPoster(tex, nw, Math.min(nw.h - 3, 6.4), Math.min(5.6, nw.len - 0.6));
+        const poster = wallPoster(tex, nw, Math.min(nw.h - 3 * PEOPLE_K, 6.4 * PEOPLE_K), Math.min(5.6 * PEOPLE_K, nw.len - 0.6 * PEOPLE_K));
         scene.add(poster);
         farExtras.push(poster);
         supportPlaces.push([d, 'wall', [Math.round(nw.x), Math.round(nw.z), nw.nx, nw.nz, nw.h]]);
@@ -5619,10 +5626,10 @@ const districtOfStore = (st) => st.district || districtAt(dBoxes, ...storeAt(st)
       // No free lot nearby: the nearest tall wall to the hub.
       const edges = [];
       for (const bd of map.buildings) {
-        if ((bd.d || 'map') !== d || (bd.h || 10) < 7 || bd.custom) continue; // (custom: a landmark draws it, e.g. a glass station hall)
+        if ((bd.d || 'map') !== d || (bd.h || 10) < 7 * PEOPLE_K || bd.custom) continue; // (custom: a landmark draws it, e.g. a glass station hall)
         bd.p.forEach(([x1, z1], i) => {
           const [x2, z2] = bd.p[(i + 1) % bd.p.length];
-          if (Math.hypot(x2 - x1, z2 - z1) < 7) return;
+          if (Math.hypot(x2 - x1, z2 - z1) < 7 * PEOPLE_K) return;
           const mx = (x1 + x2) / 2, mz = (z1 + z2) / 2;
           edges.push({ mx, mz, dist: Math.hypot(mx - hub.x, mz - hub.z) });
         });
@@ -5631,22 +5638,22 @@ const districtOfStore = (st) => st.district || districtAt(dBoxes, ...storeAt(st)
       let wall = null;
       for (const e of edges) {
         if (e.dist < 12 || e.dist > 300) continue;
-        const w = wallNear(map.buildings, e.mx, e.mz, 7);
-        if (!w || (w.b.d || 'map') !== d || w.h < 7) continue;
+        const w = wallNear(map.buildings, e.mx, e.mz, 7 * PEOPLE_K);
+        if (!w || (w.b.d || 'map') !== d || w.h < 7 * PEOPLE_K) continue;
         // Facing the hub side, not over a subway entrance or a shop's sign.
         if ((hub.x - w.x) * w.nx + (hub.z - w.z) * w.nz < 0) continue;
-        if (allExits.some((ex) => Math.hypot(ex.at[0] - w.x, ex.at[1] - w.z) < 14)) continue;
-        if (storefronts.items.some((o) => Math.hypot(o.group.position.x - w.x, o.group.position.z - w.z) < 7)) continue;
+        if (allExits.some((ex) => Math.hypot(ex.at[0] - w.x, ex.at[1] - w.z) < 14 * PEOPLE_K)) continue;
+        if (storefronts.items.some((o) => Math.hypot(o.group.position.x - w.x, o.group.position.z - w.z) < 7 * PEOPLE_K)) continue;
         // No street tree right in front hiding it.
         if (treeSpots.some(([x, z]) => {
           const ahead = (x - w.x) * w.nx + (z - w.z) * w.nz, along = Math.abs((x - w.x) * w.nz - (z - w.z) * w.nx);
-          return ahead > 0 && ahead < 14 && along < 5.5;
+          return ahead > 0 && ahead < 14 * PEOPLE_K && along < 5.5 * PEOPLE_K;
         })) continue;
         wall = w; break;
       }
       if (!wall) continue;
-      const w = Math.min(5.6, wall.len - 1);
-      const poster = wallPoster(tex, wall, Math.min(wall.h - w * 0.32 - 1, 6.4), w);
+      const w = Math.min(5.6 * PEOPLE_K, wall.len - PEOPLE_K);
+      const poster = wallPoster(tex, wall, Math.min(wall.h - w * 0.32 - PEOPLE_K, 6.4 * PEOPLE_K), w);
       scene.add(poster);
       farExtras.push(poster);
       supportPlaces.push([d, 'wall', [Math.round(wall.x), Math.round(wall.z), wall.nx, wall.nz, wall.h]]);
@@ -5673,13 +5680,13 @@ const districtOfStore = (st) => st.district || districtAt(dBoxes, ...storeAt(st)
     const ry = j.item.group.rotation.y, f = j.item.group.position;
     const nx = Math.sin(ry), nz = Math.cos(ry), ax = Math.cos(ry), az = -Math.sin(ry);
     for (const k of [14, -14, 20, -20, 26, -26, 34, -34]) {
-      const wall = wallNear(map.buildings, f.x + ax * k - nx * 0.5, f.z + az * k - nz * 0.5, 6);
-      if (!wall || wall.d > 4 || wall.nx * nx + wall.nz * nz < 0.9 || wall.h < 8) continue;
+      const wall = wallNear(map.buildings, f.x + ax * k - nx * 0.5, f.z + az * k - nz * 0.5, 6 * PEOPLE_K);
+      if (!wall || wall.d > 4 || wall.nx * nx + wall.nz * nz < 0.9 || wall.h < 8 * PEOPLE_K) continue;
       // Not over another shop's sign.
-      if (storefronts.items.some((o) => Math.hypot(o.group.position.x - wall.x, o.group.position.z - wall.z) < 6)) continue;
-      const w = Math.min(5.6, wall.len - 1);
+      if (storefronts.items.some((o) => Math.hypot(o.group.position.x - wall.x, o.group.position.z - wall.z) < 6 * PEOPLE_K)) continue;
+      const w = Math.min(5.6 * PEOPLE_K, wall.len - PEOPLE_K);
       const tex = hiringTexture({ ...j.ad, meters: Math.hypot(wall.x - j.x, wall.z - j.z) }, signLang());
-      const poster = wallPoster(tex, wall, Math.min(wall.h - w * 0.32 - 1, 7.2), w);
+      const poster = wallPoster(tex, wall, Math.min(wall.h - w * 0.32 - PEOPLE_K, 7.2 * PEOPLE_K), w);
       scene.add(poster);
       farExtras.push(poster);
       hiringRedraws.push(tex.redraw);
@@ -8200,6 +8207,8 @@ splitInstances(scene);
 // skips the ones off screen, and ~50 tiles of trees behind the fog were
 // still drawn every frame from most places (far-draw-audit, 2026-11-25).
 for (const o of scene.getObjectByName('world')?.children || []) if (o.isInstancedMesh && o.material.fog !== false) farCull.add(o);
+// The walls, roofs and roads too, with the size switch: real blocks are many (game/split-mesh.js).
+if (QUARTER) import('./game/split-mesh.js').then(({ splitCity }) => splitCity(scene.getObjectByName('world'), farCull)).catch(() => {});
 const farPeople = new FarPeople();
 coverScene(scene);
 let snowCoverAt = 0;
@@ -8695,6 +8704,7 @@ renderer.setAnimationLoop((now) => {
   ginkgo.update(dt, p, mode === 'street' && !seated); // fallen ginkgo nuts, and the one under your foot
   xmasTrees?.update(dt, p, mode === 'street'); // Christmas baubles and lights on a few trees
   xmasStreets?.update(p, mode === 'street');
+  streetLamps?.update();
   worldFlags?.update(p, mode === 'street');
   updateScents(dt);
 

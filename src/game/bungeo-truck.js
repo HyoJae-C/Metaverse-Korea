@@ -11,11 +11,12 @@
 // stationName(id), local(names), outText(station) } as getters where they
 // change.
 import { TRUCK_SPOTS, truckSpot, truckOut, truckPoint, truckFootprint, BUNGEO_STORE, BUNGEO_SELLER } from '../core/bungeo-truck.js';
+import { PEOPLE_K } from '../core/world-scale.js';
 
 const BUILD_NEAR = 160; // downloaded and built from this far off (m)
 const SHOW_NEAR = 220; // drawn within this many metres
 const STAFF_NEAR = 40; // its people from this close
-const LOOK_NEAR = 1.7; // close enough to the counter to look at the pastries
+const LOOK_NEAR = PEOPLE_K === 1 ? 1.7 : 1.1; // close enough to the counter to look at the pastries
 const CHECK_MS = 1000; // is it out, and where? (not every frame)
 const DRIVE_MAX = 60; // it drives up from at most this far (m), in a straight line
 const ARRIVE_S = 9, LEAVE_S = 7; // seconds to drive in and park, and to drive away
@@ -32,6 +33,7 @@ export function createBungeoTruck(game) {
   function build(m) {
     const b = m.buildBungeoTruck();
     b.group.visible = false;
+    b.group.scale.setScalar(PEOPLE_K);
     game.scene.add(b.group);
     const person = (name, look) => {
       const n = game.makeNpc(name, look);
@@ -52,7 +54,7 @@ export function createBungeoTruck(game) {
     b.group.position.set(spot.x, 0, spot.z);
     b.group.rotation.y = spot.ry;
     const at = truckPoint(spot, b.seller.x, b.seller.z);
-    B.seller.ch.root.position.set(at.x, b.seller.y, at.z);
+    B.seller.ch.root.position.set(at.x, b.seller.y * PEOPLE_K, at.z);
     B.seller.ch.root.rotation.y = spot.ry;
     B.seller.labelY = 1.5 + b.seller.y;
     b.waiting.forEach((w, i) => {
@@ -73,8 +75,8 @@ export function createBungeoTruck(game) {
     for (let k = 0; k < 16; k++) {
       const a = spot.ry + Math.PI / 2 + Math.PI + k * Math.PI / 8; // (first: from straight behind it)
       let run = 0;
-      for (let d = 4.5; d <= DRIVE_MAX; d += 1.5) {
-        if (game.collision.blocked(spot.x + Math.sin(a) * d, spot.z + Math.cos(a) * d, 1.2)) break;
+      for (let d = 4.5 * PEOPLE_K; d <= DRIVE_MAX; d += 1.5) {
+        if (game.collision.blocked(spot.x + Math.sin(a) * d, spot.z + Math.cos(a) * d, 1.2 * PEOPLE_K)) break;
         run = d;
       }
       if (!best || run > best.run + 0.1) best = { a, run };

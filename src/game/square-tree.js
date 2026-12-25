@@ -16,6 +16,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { t, localName } from '../core/i18n.js';
 import { filterText } from '../core/safety.js';
 import { TREE, SHAPES, SHAPE_EMOJI, COLORS, WISHES, cleanNote, treeSeason, treeSlots, slotOf, newRequestId, LocalSquareTree, SupabaseSquareTree } from '../core/square-tree.js';
+import { PEOPLE_K } from '../core/world-scale.js';
 import '../ui/panels.css';
 
 const BUILD_NEAR = 160; // m: built from this far off
@@ -71,7 +72,8 @@ function shapeGeometry(kind) {
 
 export function createSquareTree(game) {
   const [TX, TZ] = game.at;
-  const th = TREE.h, tr = th * 0.3;
+  const th = TREE.h, tr = th * 0.3; // (its own size; on the square K times that, core/world-scale.js)
+  const K = PEOPLE_K, TR = tr * K;
   const tiers = [[1, 0.1, 0.45], [0.75, 0.38, 0.4], [0.5, 0.62, 0.38]];
   const surface = (y) => {
     let r = 0;
@@ -97,6 +99,7 @@ export function createSquareTree(game) {
     const group = new THREE.Group();
     group.name = 'square-tree';
     group.position.set(TX, 0, TZ);
+    group.scale.setScalar(K);
     const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.45, th * 0.12, 10).translate(0, th * 0.06, 0), lambert('#5b3a22'));
     const leaf = tiers.map(([rk, y0, hk]) => new THREE.ConeGeometry(tr * rk, th * hk, 16).translate(0, th * y0 + th * hk / 2, 0));
     const green = new THREE.Mesh(mergeGeometries(leaf), lambert('#1f5a35', { flatShading: true }));
@@ -148,7 +151,7 @@ export function createSquareTree(game) {
     group.add(sparkle);
     game.scene.add(group);
     // Round the skirt: you walk round the tree, not through it.
-    const ring = Array.from({ length: 12 }, (_, i) => { const a = (i / 12) * Math.PI * 2; return [TX + Math.sin(a) * tr * 0.72, TZ + Math.cos(a) * tr * 0.72]; });
+    const ring = Array.from({ length: 12 }, (_, i) => { const a = (i / 12) * Math.PI * 2; return [TX + Math.sin(a) * TR * 0.72, TZ + Math.cos(a) * TR * 0.72]; });
     game.collision?.add([{ p: ring, low: true, off: () => !inSeason() }]);
     // Name tags: a few divs, reused.
     const tags = Array.from({ length: MAX_TAGS }, () => {
@@ -209,7 +212,7 @@ export function createSquareTree(game) {
   // Others' ornaments on the tree, the nearest to me first.
   function others() {
     const p = lastP || { x: TX, z: TZ };
-    return shown().filter((r) => !r.mine).map((r) => { const [x, y, z] = slots[r.slot]; return { r, d: Math.hypot(TX + x - p.x, y - 1.4, TZ + z - p.z) }; })
+    return shown().filter((r) => !r.mine).map((r) => { const [x, y, z] = slots[r.slot].map((q) => q * K); return { r, d: Math.hypot(TX + x - p.x, y - 1.4 * K, TZ + z - p.z) }; })
       .sort((a, b) => a.d - b.d).slice(0, 12).map((o) => o.r);
   }
   function renderReport(parts) {
@@ -360,7 +363,7 @@ export function createSquareTree(game) {
     get open() { return !!sheet && !sheet.hidden; },
     close,
     acts(p) {
-      if (!built || !built.group.visible || !near(p, tr + REACH)) return [];
+      if (!built || !built.group.visible || !near(p, TR + REACH)) return [];
       lastP = { x: p.x, z: p.z };
       if (today) return [{ key: 'sqtree-mine', label: '🎄 ' + t('sqtree.mine'), run: () => { sparkleT = 3; open(); } }];
       return [{ key: 'sqtree-hang', label: '🎄 ' + t('sqtree.hang'), run: open }];
@@ -372,7 +375,7 @@ export function createSquareTree(game) {
       if (!built) { if (season && d < BUILD_NEAR) build(); return; }
       built.group.visible = season && d < SHOW_NEAR;
       if (!built.group.visible) { hideTags(); if (sheet && !sheet.hidden) close(); return; }
-      if (sheet && !sheet.hidden && !busy && !near(p, tr + REACH + 1.5)) close(); // walked away
+      if (sheet && !sheet.hidden && !busy && !near(p, TR + REACH + 1.5)) close(); // walked away
       if ((refreshT -= dt) <= 0) { refreshT = REFRESH; refresh().catch(() => {}); }
       const k = Math.max(0, Math.min(1, game.dark() * 1.4));
       built.bulbMat.color.set('#d9cdb0').lerp(col.set('#fff0b0'), k);
@@ -383,13 +386,13 @@ export function createSquareTree(game) {
       built.sparkle.rotation.y = tt * 2;
       built.sparkle.scale.setScalar((sparkleT > 0 ? 2.2 : 1) * (0.75 + 0.35 * Math.sin(tt * 5)));
       // Names of the nearest few (mine first), when standing under the tree.
-      if (!camera || d > tr + TAG_NEAR) { hideTags(); return; }
-      const list = shown().map((r) => { const [x, y, z] = slots[r.slot]; return { r, x: TX + x, y, z: TZ + z, d: Math.hypot(TX + x - p.x, y - 1.4, TZ + z - p.z) }; })
+      if (!camera || d > TR + TAG_NEAR) { hideTags(); return; }
+      const list = shown().map((r) => { const [x, y, z] = slots[r.slot].map((q) => q * K); return { r, x: TX + x, y, z: TZ + z, d: Math.hypot(TX + x - p.x, y - 1.4 * K, TZ + z - p.z) }; })
         .filter((o) => o.d < TAG_NEAR || (o.r.mine && o.d < TAG_NEAR * 2)).sort((a, b) => (b.r.mine ? 1 : 0) - (a.r.mine ? 1 : 0) || a.d - b.d).slice(0, MAX_TAGS);
       built.tags.forEach((tag, i) => {
         const o = list[i];
         if (!o) { tag.style.display = 'none'; return; }
-        v.set(o.x, o.y + 0.25, o.z).project(camera);
+        v.set(o.x, o.y + 0.25 * K, o.z).project(camera);
         if (v.z > 1 || Math.abs(v.x) > 1.1 || Math.abs(v.y) > 1.1) { tag.style.display = 'none'; return; }
         const text = `${SHAPE_EMOJI[o.r.shape]} ${o.r.name} · ${says(o.r)}`;
         if (tag.textContent !== text) tag.textContent = text;

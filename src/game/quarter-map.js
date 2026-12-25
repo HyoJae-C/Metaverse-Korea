@@ -6,6 +6,7 @@ import { FRONT_K, STOREY_NOW } from '../core/world-scale.js';
 import { hillGround } from '../core/hill-ground.js';
 import { ridgeGround } from '../core/ridge-ground.js';
 import { ground as bukchonGround } from '../data/bukchon.js';
+import { quarterProps } from './quarter-props.js';
 
 // Districts done so far; the rest keep today's blocks at a quarter of the height.
 export const QUARTER_DISTRICTS = ['bukchon', 'seongsu', 'gyeongbokgung', 'itaewon', 'seodaemun', 'hongdae', 'yeonnam', 'mangwon', 'yeouido', 'euljiro', 'dongmyo', 'myeongdong', 'gangnam', 'samseong'];
@@ -32,6 +33,9 @@ function lift(b, groundY) {
   return y > 0.05 ? { ...b, y, y0: Math.min(...ys) } : b;
 }
 
+// A street of the file; one up a slope says so (no trees along it: they stand on the flat).
+const street = (r, d, groundY) => ({ ...r, d, ...(groundY && r.p.some(([x, z]) => groundY(x, z) > 0.05) && { slope: 1 }) });
+
 // Puts a district's file into the joined map (core/districts.js), in place.
 // What is a place's own stays, and the park walks in keepRoads.
 export function applyQuarter(map, id, data, offset = [0, 0], groundY = null) {
@@ -39,7 +43,7 @@ export function applyQuarter(map, id, data, offset = [0, 0], groundY = null) {
   const at = ([x, z]) => Math.round((x + offset[0]) * 10) + ',' + Math.round((z + offset[1]) * 10);
   const keep = new Set(data.keepRoads.map(at));
   map.buildings = map.buildings.filter((b) => b.d !== id || !isPlain(b)).concat(data.buildings.map((f) => lift(unpackBuilding(f, data, id), groundY)));
-  map.roads = map.roads.filter((r) => r.d !== id || !isPlain(r) || (r.k === 'walk' && keep.has(at([r.p[0][0] - offset[0], r.p[0][1] - offset[1]])))).concat(data.roads.map((r) => ({ ...r, d: id })));
+  map.roads = map.roads.filter((r) => r.d !== id || !isPlain(r) || (r.k === 'walk' && keep.has(at([r.p[0][0] - offset[0], r.p[0][1] - offset[1]])))).concat(data.roads.map((r) => street(r, id, groundY)));
 }
 
 // Bukchon: hanok on the real plots, each on its terrace up the hill. The homes
@@ -50,7 +54,7 @@ function applyVillage(map, id, data, [ox, oz]) {
   map.buildings = map.buildings.filter((b) => b.d !== id || b.visit)
     .concat(data.buildings.map((f) => lift(unpackBuilding(f, data, id), groundY)))
     .concat(data.hanok.map((b) => { const lv = Math.max(...b.p.map(([x, z]) => groundY(x, z))); return { ...b, d: id, h: HANOK_H, hanok: 1, hk: FRONT_K, ...(lv > 0.05 && { lv, ...(b.shop && { y: lv }) }), shop: !!b.shop }; }));
-  map.roads = map.roads.filter((r) => r.d !== id).concat(data.roads.map((r) => ({ ...r, d: id })));
+  map.roads = map.roads.filter((r) => r.d !== id).concat(data.roads.map((r) => street(r, id, groundY)));
   map.blockers = map.blockers.filter((b) => b.d !== id || data.keepBlockers.some((q) => near(b.p, q)));
   const inside = (l) => l.x > ox - 100 && l.x < ox + 100 && l.z > oz - 250 && l.z < oz + 10;
   map.landmarks = map.landmarks.filter((l) => !(data.drop.includes(l.type) && inside(l)));
@@ -76,5 +80,5 @@ export async function loadQuarter(map, region, fetchJson) {
     Object.assign(moved, data.stores);
   }));
   map.quarterShops = moved;
-  return map;
+  return quarterProps(map);
 }

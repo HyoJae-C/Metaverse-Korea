@@ -770,10 +770,14 @@ function makeStreetTrees(roads, collision, max, areas = [], clear = []) {
     }
   }
   const parkRound = spots.length; // (street trees come after the park's)
-  const SPACING = 14;
+  // (With the size switch the streets are real ones at 1/4, a big one about
+  // 3 m wide: trees along those, half as far apart, close to the kerb.)
+  const SPACING = QUARTER && max > 1000 ? 7 : 14, WIDE = QUARTER ? 2.5 : 6, KERB = QUARTER ? 0.35 : 1.2, ROOM = QUARTER ? 0.45 : 1.4;
+  if (QUARTER) max = 9000; // (drawn by 80 m tiles, the near ones only)
+  const onRoad = QUARTER ? roadFinder(roads) : (x, z) => onAnyRoad(roads, x, z);
   for (const r of roads) {
-    if (r.k === 'walk' || r.k === 'service' || r.w < 6) continue;
-    const off = r.w / 2 + 1.2;
+    if (r.k === 'walk' || r.k === 'service' || r.w < WIDE || r.slope) continue;
+    const off = r.w / 2 + KERB;
     let carry = SPACING / 2;
     for (let i = 0; i < r.p.length - 1 && spots.length < max; i++) {
       const [x1, z1] = r.p[i];
@@ -786,7 +790,7 @@ function makeStreetTrees(roads, collision, max, areas = [], clear = []) {
         for (const side of [1, -1]) {
           const x = x1 + ux * d - uz * off * side;
           const z = z1 + uz * d + ux * off * side;
-          if (!collision.blocked(x, z, 1.4) && !onAnyRoad(roads, x, z) && isClear(x, z, 1.4)) {
+          if (!collision.blocked(x, z, ROOM) && !onRoad(x, z) && isClear(x, z, ROOM)) {
             // (rule 13: real 7 to 14 m, most near 9; the old trees were 3.2 to 4.5 m)
             const old = OLD_TREE_DISTRICTS.has(r.d);
             spots.push([x, z, old ? 0.85 + ((spots.length * 37) % 10) / 25 : roundS((7 + hash(z, x) ** 1.4 * 7) / 4), null, false, old]);
@@ -937,6 +941,25 @@ function pointInPolygon(x, z, p) {
   return c;
 }
 
+// The same question asked thousands of times (street trees, lamps) of the
+// thousands of streets there are with the size switch: only the streets in
+// the square around (x, z) are looked at. pad: at most 3 m.
+export function roadFinder(roads, cell = 40) {
+  const cells = new Map();
+  for (const r of roads) {
+    const hw = r.w / 2 + Math.max(3, r.clear || 0);
+    for (let i = 0; i < r.p.length - 1; i++) {
+      const [x1, z1] = r.p[i], [x2, z2] = r.p[i + 1], one = { ...r, p: [r.p[i], r.p[i + 1]] };
+      const at = (v) => Math.floor(v / cell);
+      for (let a = at(Math.min(x1, x2) - hw); a <= at(Math.max(x1, x2) + hw); a++) for (let c = at(Math.min(z1, z2) - hw); c <= at(Math.max(z1, z2) + hw); c++) {
+        const k = a + ',' + c;
+        if (!cells.has(k)) cells.set(k, []);
+        cells.get(k).push(one);
+      }
+    }
+  }
+  return (x, z, pad) => onAnyRoad(cells.get(Math.floor(x / cell) + ',' + Math.floor(z / cell)) || [], x, z, pad);
+}
 export function onAnyRoad(roads, x, z, pad = 0.3) {
   for (const r of roads) {
     const hw = r.w / 2 + Math.max(0.3, pad, r.clear || 0); // clear: an avenue's own trees line it, keep the others back
