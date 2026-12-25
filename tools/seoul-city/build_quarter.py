@@ -46,7 +46,7 @@ def village(m, off, region, stores, geo, tree, floors, classes, ways, lines, wtr
     """Bukchon: the real plots along the real lanes, drawn as hanok
     (core/hanok.js). Which plots hold a hanok is not on record, so every small
     house in the village is one (made up); shops, schools and big buildings are
-    plain. The Open House and the three homes open to visitors keep their size:
+    plain. The Open House and the three homes open to visitors go by the people:
     you walk into them."""
     ox, oz = off
     poly = lambda p: Polygon([(x + ox, z + oz) for x, z in p]).buffer(0)
@@ -59,6 +59,12 @@ def village(m, off, region, stores, geo, tree, floors, classes, ways, lines, wtr
     stays.append(shapely.box(oh['x'] - oh['w'] / 2 * k, oh['z'] - oh['d'] / 2 * k, oh['x'] + oh['w'] / 2 * k, oh['z'] + oh['d'] / 2 * k + 2))
     stays[-1] = shapely.affinity.translate(stays[-1], ox, oz)
     keep = [b['p'][0] for b in m['blockers'] if any(s.contains(poly(b['p']).centroid) for s in stays)]
+    # (the three homes are drawn at 47% round their gates: src/game/quarter-landmarks.js walkIns)
+    homes = [b for b in m['buildings'] if b.get('visit')]
+    for i, b in enumerate(homes):
+        x0, z0, x1, z1 = poly(b['p']).bounds; cx, cz = (x0 + x1) / 2, (z0 + z1) / 2; ux, uz = b['fr']
+        deep = max((x + ox - cx) * ux + (z + oz - cz) * uz for x, z in b['p'])
+        stays[i] = shapely.affinity.scale(poly(b['p']), .47, .47, origin=(cx + ux * deep, cz + uz * deep)).buffer(.8)
     stays += [Point(l['x'] + ox, l['z'] + oz).buffer(.8) for l in m['landmarks'] if l['type'] == 'sign']
     stays += [poly(a['p']) for a in m['areas']] + [Point(e['at']).buffer(5) for st in region['subway']['stations'] for e in st['exits']]
     stay = unary_union(stays); shapely.prepare(zone); shapely.prepare(stay)

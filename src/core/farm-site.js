@@ -14,15 +14,17 @@ export const BED_SPOTS = Array.from({ length: FARM_BEDS }, (_, i) => bedSpot(i))
 export const STALL = { x: 2.3, z: 8.3 }; // the stand, outside by the door
 export const STALL_STAND = [2.3, 10]; // where you stand at it
 
-// World metres from the house's own: spot { x, z, ry }.
+// World metres from the house's own: spot { x, z, ry, sc: [its size] or none }.
 export function farmToWorld(spot, lx, lz) {
   const s = Math.sin(spot.ry || 0), c = Math.cos(spot.ry || 0);
-  return [spot.x + lx * c + lz * s, spot.z - lx * s + lz * c];
+  const k = spot.sc?.[0] ?? 1;
+  return [spot.x + (lx * c + lz * s) * k, spot.z + (lz * c - lx * s) * k];
 }
 // The other way.
 export function farmToLocal(spot, x, z) {
   const s = Math.sin(spot.ry || 0), c = Math.cos(spot.ry || 0), dx = x - spot.x, dz = z - spot.z;
-  return [dx * c - dz * s, dx * s + dz * c];
+  const k = spot.sc?.[0] ?? 1;
+  return [(dx * c - dz * s) / k, (dx * s + dz * c) / k];
 }
 // The bed you stand at (in the aisle or beside it): its number, or -1.
 export function bedNear(lx, lz, reach = 1.5) {
