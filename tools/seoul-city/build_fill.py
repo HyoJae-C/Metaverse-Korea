@@ -4,7 +4,7 @@ not redo. Without them a district ends in bare ground.
 
   python3 tools/seoul-city/build_fill.py <work dir>
 
-A tile is { b: buildings, r: lanes }. Each building is one box or a simple outline (it is seen from the streets, most
+A tile is { b: buildings, r: lanes, g: lawns and woods, t: trees }. Each building is one box or a simple outline (it is seen from the streets, most
 of it across land that is still closed). Kept out: the districts' own ground,
 landmarks, parks, water, and the big roads between them. Writes 500 m tiles to
 public/regions/another-seoul/quarter/fill/<tx>_<tz>.json and a list of them.
@@ -20,6 +20,8 @@ TILE = 500
 REACH = 200  # m from a street you can walk on: past this the fog has most of them
 ROAD_K = 0.6  # the big roads between districts, against today's width (src/game/quarter-fill.js)
 UNIT = 0.05
+CELL = 125  # (src/game/quarter-fill.js CELL: a lawn is cut along it)
+TALL = 9  # storeys: from here up it is most likely a block of flats, with lawn and trees round its foot (made up: not on record)
 
 def closed_grid(c):
     bits = np.unpackbits(np.frombuffer(base64.b64decode(c['bits']), np.uint8), bitorder='little')
@@ -36,6 +38,39 @@ def shapes(m, ox, oz):
         x, z = (l.get('x') or 0), (l.get('z') or 0)
         if isinstance(l.get('x'), (int, float)): out.append(Point(x + ox, z + oz).buffer(max(l.get('clear') or 0, l.get('r') if isinstance(l.get('r'), (int, float)) else 0, 5)))
     return [g for g in out if not g.is_empty]
+
+def greens(work, near, ground, built, feet, roads):
+    """The real parks, lawns and woods (OSM) and the trees on them, and trees
+    at the foot of the tall blocks (made up). Trees keep off walls and roads."""
+    gtree = shapely.STRtree(ground); lawns = []; rnd = random.Random(1); spots = []
+    for kind, p, *_ in json.load(open(f'{work}/a.json')):
+        if kind == 'water' or len(p) < 3: continue
+        g = Polygon(p).buffer(0)
+        if g.area < 12 or not near.intersects(g): continue
+        g = g.simplify(.5).buffer(0).intersection(near)
+        off = [ground[i] for i in gtree.query(g, predicate='intersects')]
+        if off: g = g.difference(unary_union(off))
+        for q in parts(g):
+            if q.geom_type != 'Polygon' or q.area < 12: continue
+            x0, z0, x1, z1 = q.bounds
+            for cx in range(math.floor(x0 / CELL), math.floor(x1 / CELL) + 1):
+                for cz in range(math.floor(z0 / CELL), math.floor(z1 / CELL) + 1):
+                    for c in parts(q.intersection(shapely.box(cx * CELL, cz * CELL, (cx + 1) * CELL, (cz + 1) * CELL))):
+                        if c.geom_type != 'Polygon' or c.area < 4: continue
+                        lawns.append(((cx * CELL // TILE, cz * CELL // TILE), 1 if kind == 'wood' else 0, list(c.simplify(.3).exterior.coords)[:-1]))
+            step = 6 if kind == 'wood' else 9
+            xs = np.arange(x0 + step / 2, x1, step); zs = np.arange(z0 + step / 2, z1, step)
+            if len(xs) and len(zs):
+                a = np.array([(x + rnd.uniform(-.4, .4) * step, z + rnd.uniform(-.4, .4) * step) for x in xs for z in zs])
+                spots += a[shapely.contains_xy(q, a[:, 0], a[:, 1])].tolist()
+    for g in feet:
+        ring = g.buffer(1.3, join_style=2).exterior
+        for k in range(int(ring.length // 6)):
+            q = ring.interpolate(k * 6 + rnd.uniform(0, 3)); spots.append((q.x, q.y))
+    pts = shapely.points(np.array(spots)); bad = set()
+    for shapes, room in ((built, .7), (roads, .3), (ground, .5)):
+        bad |= set(shapely.STRtree(shapes).query(pts, predicate='dwithin', distance=room)[0].tolist())
+    return lawns, [p for i, p in enumerate(spots) if i not in bad]
 
 def main(work):
     region = load('region.json'); base = load('base.json'); green = load('base-green.json')
@@ -83,7 +118,7 @@ def main(work):
     cand = np.nonzero(d < REACH)[0]
     hit = set(ktree.query(geo[cand], predicate='intersects')[0].tolist())
     tiles = {}; n = 0; solid = 0; lanes = 0; streets_near = shapely.union_all(streets).buffer(REACH * .8, quad_segs=2); shapely.prepare(streets_near)
-    tile_of = lambda x, z: tiles.setdefault((math.floor(x / TILE), math.floor(z / TILE)), {'b': [], 'r': []})
+    tile_of = lambda x, z: tiles.setdefault((math.floor(x / TILE), math.floor(z / TILE)), {'b': [], 'r': [], 'g': [], 't': []})
     KINDS = ['A', 'B', 'C', 'D']  # (as src/game/quarter-fill.js LANES; no service roads, no footpaths: too many, too thin)
     for w in json.load(open(f'{work}/r.json')):
         if w[0] not in KINDS or w[1] == 2 or len(w[2]) < 2: continue
@@ -99,6 +134,12 @@ def main(work):
             flat = [KINDS.index(w[0]), *c0[0]]
             for a, b in zip(c0, c0[1:]): flat += [b[0] - a[0], b[1] - a[1]]
             tile_of(m.x, m.y)['r'].append(flat); lanes += 1
+    built = []; feet = []; laid = []  # outlines, the tall ones' outlines, the lanes' beds
+    for t0 in tiles.items():
+        for f in t0[1]['r']:
+            x, z = f[1], f[2]; p = [(x, z)]
+            for j in range(3, len(f), 2): x += f[j]; z += f[j + 1]; p.append((x, z))
+            laid.append(LineString([(t0[0][0] * TILE + a * .1, t0[0][1] * TILE + b * .1) for a, b in p]).buffer(1.9))
     for k, i in enumerate(cand):
         if k in hit: continue
         g = max(parts(geo[i]), key=lambda q: q.area, default=None)
@@ -125,11 +166,22 @@ def main(work):
         flat[1] -= tx * TILE / UNIT; flat[2] -= tz * TILE / UNIT
         flat = [int(v) for v in flat]
         tile_of(x, z)['b'].append(flat); n += 1; solid += open_
+        built.append(g)
+        if f >= TALL: feet.append(g)
+    lawns, trees = greens(work, streets_near, ground, built, feet, laid + [b.buffer(.5) for b in beds])
+    for (tx, tz), kind, ring in lawns:
+        c0 = [(round((x - tx * TILE) / .1), round((z - tz * TILE) / .1)) for x, z in ring]
+        flat = [kind, *c0[0]]
+        for a, b in zip(c0, c0[1:]): flat += [b[0] - a[0], b[1] - a[1]]
+        tile_of(tx * TILE, tz * TILE)['g'].append(flat)
+    for x, z in trees:
+        tx, tz = math.floor(x / TILE), math.floor(z / TILE)
+        if (tx, tz) in tiles: tiles[tx, tz]['t'] += [round((x - tx * TILE) / .1), round((z - tz * TILE) / .1)]
     out = ROOT + 'quarter/fill/'; os.makedirs(out, exist_ok=True)
     for f in glob.glob(out + '*.json'): os.remove(f)
     for (tx, tz), l in tiles.items(): json.dump(l, open(f'{out}{tx}_{tz}.json', 'w'), separators=(',', ':'))
     json.dump({'tile': TILE, 'unit': UNIT, 'storey': STOREY, 'laneUnit': .1, 'tiles': sorted([list(k) for k in tiles])}, open(out + 'index.json', 'w'), separators=(',', ':'))
-    print(f'{n} buildings ({solid} on open land) in {len(tiles)} tiles, {lanes} lanes, {sum(os.path.getsize(f) for f in glob.glob(out + "*.json")) / 1e6:.1f} MB; busiest', max(len(t['b']) for t in tiles.values()))
+    print(f'{n} buildings ({solid} on open land) in {len(tiles)} tiles, {lanes} lanes, {len(lawns)} lawns, {len(trees)} trees, {sum(os.path.getsize(f) for f in glob.glob(out + "*.json")) / 1e6:.1f} MB; busiest', max(len(t['b']) for t in tiles.values()))
 
 if __name__ == '__main__':
     main(sys.argv[1])

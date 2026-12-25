@@ -40,3 +40,7 @@ give or take one. Then list the district in `QUARTER_DISTRICTS`.
 building and lane within 200 m of a street you can walk on that no district
 has, in 500 m tiles that `src/game/quarter-fill.js` loads round the player.
 Heights with no record are guessed the same way as above.
+
+It also writes the parks, lawns and woods there (OSM, cut along the 125 m cells)
+and trees: a jittered grid inside them, and a ring at the foot of every block of
+9 storeys or more. The ring is made up: which blocks have lawn is not on record.

@@ -313,7 +313,7 @@ function tiles(items, at) {
   return [...by.values()];
 }
 
-function makeFlatPolys(polys, color, y, holes = [], across = []) {
+export function makeFlatPolys(polys, color, y, holes = [], across = []) {
   if (!polys.length) return null;
   const geos = [];
   for (const p0 of polys) {
@@ -662,6 +662,15 @@ function makeRail(rails) {
   return mesh;
 }
 
+// A pointed evergreen's three tiers.
+export function pineCrown() {
+  return mergeGeometries([
+    new THREE.ConeGeometry(1.35, 2.2, 7).translate(0, 2.1, 0),
+    new THREE.ConeGeometry(1.0, 1.9, 7).translate(0, 3.2, 0),
+    new THREE.ConeGeometry(0.62, 1.4, 7).translate(0, 4.2, 0),
+  ].map((g) => { g.deleteAttribute('uv'); return g.index ? g.toNonIndexed() : g; }));
+}
+
 // Decorative round street trees along the edges of vehicle roads, and a
 // loose grove in parks marked "trees" (e.g. Seoul Forest): round trees big
 // and small, tall pointed ones, and bushes in between. These are scenery,
@@ -853,13 +862,8 @@ function makeStreetTrees(roads, collision, max, areas = [], clear = []) {
   if (round.length) instanced(round, BARE ? bareCrown('round') : new THREE.IcosahedronGeometry(1.25, 1).translate(0, 2.5, 0), tint, greens);
   if (ginkgos.length) instanced(ginkgos, BARE ? bareCrown('ginkgo') : ginkgoCrown(), tint, greens);
   if (pines.length) {
-    const pine = mergeGeometries([
-      new THREE.ConeGeometry(1.35, 2.2, 7).translate(0, 2.1, 0),
-      new THREE.ConeGeometry(1.0, 1.9, 7).translate(0, 3.2, 0),
-      new THREE.ConeGeometry(0.62, 1.4, 7).translate(0, 4.2, 0),
-    ].map((g) => { g.deleteAttribute('uv'); return g.index ? g.toNonIndexed() : g; }));
     instanced(pines, new THREE.CylinderGeometry(0.14 * TRUNK_K, 0.2 * TRUNK_K, 1.2, 6).translate(0, 0.6, 0), trunkMat);
-    instanced(pines, pine, tint, [0x5f9e5a, 0x6fae62, 0x4f8f4f].map((h) => new THREE.Color(h)), 1.1);
+    instanced(pines, pineCrown(), tint, [0x5f9e5a, 0x6fae62, 0x4f8f4f].map((h) => new THREE.Color(h)), 1.1);
   }
   if (bushes.length) instanced(bushes, new THREE.IcosahedronGeometry(0.8, 1).translate(0, 0.5, 0), tint, bushGreens, 0.8);
   // What stands on the park lawns, for things put down on the grass (picnic

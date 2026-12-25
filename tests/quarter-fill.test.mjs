@@ -23,6 +23,19 @@ test('no building stands on a shop door or a subway exit', () => {
   for (const s of read('region.json', R).subway.stations) for (const e of s.exits) assert.ok(!solid.blocked(...e.at, 1), `${s.id} ${e.at}`);
 });
 
+test('no tree stands in a wall, and lawns and trees come with the cells', () => {
+  let trees = 0, lawns = 0;
+  for (const t of index.tiles.filter((_, i) => i % 6 === 0)) {
+    const cells = [...cellsOf(read(t.join('_') + '.json'), t, index).values()], walls = new CollisionMap([]);
+    for (const c of cells) walls.add(c.list);
+    for (const c of cells) {
+      lawns += c.lawns.flat().length; trees += c.trees.length;
+      for (const [x, z] of c.trees) assert.ok(!walls.blocked(x, z, 0.3), `${t} ${x},${z}`);
+    }
+  }
+  assert.ok(trees > 5000 && lawns > 200, `${trees} trees, ${lawns} lawns`);
+});
+
 test('only what is near is built, one cell at a time, and dropped behind you', async () => {
   const scene = new THREE.Scene(), asked = [];
   const fill = createQuarterFill({ scene, base: '', mats: { walls: new THREE.MeshBasicMaterial(), roofs: new THREE.MeshBasicMaterial() }, lowSpec: true, collision: new CollisionMap([]), groundY: () => 0, fetchJson: async (u) => { asked.push(u); return read(u); } });
@@ -35,6 +48,7 @@ test('only what is near is built, one cell at a time, and dropped behind you', a
   assert.ok(asked.length <= 6, `${asked.length} files`);
   const walls = scene.children.filter((o) => o.name === 'fill-walls').length;
   assert.ok(walls > 3 && walls <= n, `${walls} of ${n}`); // (a cell can be lanes alone)
+  assert.ok(scene.children.some((o) => o.name === 'fill-trees'));
   await walk({ x: 40000, z: 0 }, 9000);
   assert.deepEqual([fill.stats.cells, fill.stats.buildings, scene.children.length], [0, 0, 0]);
 });
