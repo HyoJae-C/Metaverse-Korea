@@ -11,7 +11,7 @@ const PLACES = [
   ['남산', 37.5512, 126.9882], ['홍대입구', 37.5572, 126.9245], ['여의도', 37.5216, 126.9243], ['강남역', 37.4979, 127.0276],
   ['잠실', 37.5126, 127.1025], ['반포대교', 37.5148, 126.9963], ['북한산 우이', 37.6585, 127.0118], ['구로', 37.4954, 126.8875],
 ];
-const SIZES = [[1, '지금 (100%)'], [0.8, '80%'], [0.65, '65%'], [0.5, '50%'], [0.36, '36% (실물 1/4)']];
+const SIZES = [[1, '지금 (100%)'], [0.8, '80%'], [0.65, '65%'], [0.5, '50%'], [0.47, '47% (실물 33%)'], [0.36, '36% (실물 1/4)'], [0.33, '33%']];
 
 const canvas = document.getElementById('c');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -73,6 +73,8 @@ for (const [s, label] of SIZES) {
 }
 document.getElementById('fold').addEventListener('click', (e) => { const m = document.getElementById('more'); const hide = m.style.display !== 'none'; m.style.display = hide ? 'none' : ''; e.target.textContent = hide ? '펴기' : '접기'; });
 if (phone) document.getElementById('fold').click();
+document.getElementById('quarter').addEventListener('change', (e) => { city.setQuarter(e.target.checked); me.y = null; });
+if (params.has('quarter')) { document.getElementById('quarter').checked = true; city.setQuarter(true); }
 document.getElementById('camfollow').addEventListener('change', (e) => { camFollow = e.target.checked; });
 
 // Minimap: the Seoul tiles, darker where there are more buildings.
@@ -119,7 +121,7 @@ addEventListener('resize', resize); resize();
 const nums = document.getElementById('nums');
 const frames = [];
 let last = performance.now(), worst = 0, hudT = 0;
-window.__city = { camera, setView: (p, z, y) => { pitch = p; zoom = z; if (y != null) yawOff = y; }, keys, city, me, renderer, frames, goTo, setSize: (s) => { size = s; for (const b of sizesEl.querySelectorAll('button')) b.className = b.textContent.startsWith(Math.round(s * 100) + '%') || (s === 1 && b.textContent.includes('100')) ? 'on' : ''; } };
+window.__city = { camera, setView: (p, z, y) => { pitch = p; zoom = z; if (y != null) yawOff = y; }, keys, city, me, renderer, frames, goTo, setQuarter: (on) => city.setQuarter(on), setSize: (s) => { size = s; for (const b of sizesEl.querySelectorAll('button')) b.className = b.textContent.startsWith(Math.round(s * 100) + '%') || (s === 1 && b.textContent.includes('100')) ? 'on' : ''; } };
 
 city.ready.then((ix) => {
   document.getElementById('credit').textContent = 'Map data ' + ix.credit;

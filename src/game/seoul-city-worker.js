@@ -2,7 +2,7 @@
 // plain arrays, off the main thread: ground, roads, building walls and roofs
 // in 250 m cells, and a bridge-deck height grid for riding over the river.
 import { ShapeUtils, Vector2 } from 'three';
-import { facadesFor, PLAIN, FACADE_ROOFS, BAY, STOREY, baysOf, storeysOf } from '../core/facades.js';
+import { facadesFor, PLAIN, FACADE_ROOFS, BAY, STOREY } from '../core/facades.js';
 
 const WALL_TINTS = [0xfbe3d3, 0xfff1d0, 0xe3f0f7, 0xefe4f7, 0xe2f2dc, 0xffd9c7, 0xdfe8f1, 0xfaf3e6, 0xf6dcd2, 0xe9d8c6, 0xd6e4ea, 0xf3e5c8];
 const ROOF_TINTS = [0xe08f78, 0xb7c7a0, 0x8fb0c4, 0xc9a3c9, 0x9cc28a, 0xe8a07f, 0xa7b5c9, 0xd9c5a3, 0xd49a8a, 0xb8a089, 0x93b3bd, 0xd8b98a];
@@ -18,7 +18,11 @@ const DECK = 250; // deck grid a side (4 m)
 const rgb = (h) => [((h >> 16) & 255) / 255, ((h >> 8) & 255) / 255, (h & 255) / 255];
 
 self.onmessage = async (e) => {
-  const { url, tile, grid, lc: LC, q, x0, z0 } = e.data;
+  const { url, tile, grid, lc: LC, q, x0, z0, quarter } = e.data;
+  // quarter: every building exactly 1/4 of its real height, windows and storeys too
+  // (the tiles hold the game's heights; build_tiles.py game_h, turned back into real metres)
+  const realOf = (h) => (h <= 9 ? h / 0.75 : 12 + (h - 9) / 0.45);
+  const STO = quarter ? 3.3 / 4 : STOREY, BY = quarter ? 3 / 4 : BAY;
   const raw = await (await fetch(url)).arrayBuffer();
   // (gzip inside; a server that already unpacked it hands over the plain bytes)
   const head = new Uint8Array(raw, 0, 2);
@@ -72,7 +76,7 @@ self.onmessage = async (e) => {
     for (const [x, z] of p) { const g = ground(x, z); lo = Math.min(lo, g); hi = Math.max(hi, g); mx += x; mz += z; }
     mx /= p.length; mz /= p.length;
     const C = cells[Math.min(CELLS - 1, Math.max(0, ((mz - z0) / tile * CELLS) | 0)) * CELLS + Math.min(CELLS - 1, Math.max(0, ((mx - x0) / tile * CELLS) | 0))];
-    const base = lo - 0.3, top = hi + b.h;
+    const base = lo - 0.3, top = hi + (quarter ? realOf(b.h) / 4 : b.h);
     // roof grid (4 m): keeps riders and the camera out of buildings
     let bx0 = Infinity, bx1 = -Infinity, bz0 = Infinity, bz1 = -Infinity;
     for (const [x, z] of p) { bx0 = Math.min(bx0, x); bx1 = Math.max(bx1, x); bz0 = Math.min(bz0, z); bz1 = Math.max(bz1, z); }
@@ -92,14 +96,14 @@ self.onmessage = async (e) => {
     const { kind, layer, pick, tint } = facades[bi];
     if (kind !== PLAIN) { wc = tint; rc = FACADE_ROOFS[kind][(pick >> 3) % FACADE_ROOFS[kind].length]; }
     [col[0], col[1], col[2]] = rgb(wc); [roof[0], roof[1], roof[2]] = rgb(rc);
-    const storeys = storeysOf(top - base);
+    const storeys = Math.max(1, Math.round((top - base) / STO));
     let u = 0;
     for (let i = 0; i < p.length; i++) {
       const [x1, z1] = p[i], [x2, z2] = p[(i + 1) % p.length];
       const len = Math.hypot(x2 - x1, z2 - z1);
       if (len < 0.01) continue;
-      let v0 = base / STOREY, v1 = top / STOREY, u0 = u / BAY, u1 = (u + len) / BAY;
-      if (kind !== PLAIN) { v0 = 0; v1 = storeys; u0 = 0; u1 = baysOf(len) || 0.06; }
+      let v0 = base / STO, v1 = top / STO, u0 = u / BY, u1 = (u + len) / BY;
+      if (kind !== PLAIN) { v0 = 0; v1 = storeys; u0 = 0; u1 = (len < BY * 0.6 ? 0 : Math.max(1, Math.round(len / BY))) || 0.06; }
       const s = C.wPos.length / 3;
       C.wPos.push(x1, base, z1, x2, base, z2, x2, top, z2, x1, top, z1);
       C.wUv.push(u0, v0, u1, v0, u1, v1, u0, v1);

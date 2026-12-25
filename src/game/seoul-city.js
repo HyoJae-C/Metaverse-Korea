@@ -12,6 +12,7 @@ export function createSeoulCity({ scene, base, lowSpec = false, near = 800, far 
   const tiles = new Map(); // "tx_tz" -> { state, group, hgt, deck, x0, z0 }
   const queue = [];
   let busy = 0;
+  let quarter = false;
   const stats = { loaded: 0, bytes: 0, buildings: 0, roads: 0, buildMs: [] };
   const worker = () => new Worker(new URL('./seoul-city-worker.js', import.meta.url), { type: 'module' });
   const workers = [worker(), worker()];
@@ -94,7 +95,7 @@ export function createSeoulCity({ scene, base, lowSpec = false, near = 800, far 
         pump();
       };
       wk.addEventListener('message', done);
-      wk.postMessage({ url, tile: T, grid, lc, q, x0: t.x0, z0: t.z0 });
+      wk.postMessage({ url, tile: T, grid, lc, q, x0: t.x0, z0: t.z0, quarter });
     }
   }
 
@@ -158,6 +159,13 @@ export function createSeoulCity({ scene, base, lowSpec = false, near = 800, far 
     return t.roofs[Math.floor((z - t.z0) / (T / D)) * D + Math.floor((x - t.x0) / (T / D))];
   }
 
+  // Buildings at exactly 1/4 of their real height (or the game's heights): rebuilds every tile.
+  function setQuarter(on) {
+    quarter = !!on;
+    for (const t of [...tiles.values()]) { if (t.state === 'loading') t.state = 'dropped'; drop(t); }
+    queue.length = 0;
+  }
+
   const pending = () => [...tiles.values()].filter((t) => t.state !== 'ready').length;
-  return { ready, update, heightAt, roofAt, stats, pending, tiles, get index() { return index; } };
+  return { ready, update, heightAt, roofAt, setQuarter, stats, pending, tiles, get index() { return index; } };
 }
