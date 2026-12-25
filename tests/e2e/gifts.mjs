@@ -193,7 +193,11 @@ try {
   await a.waitForTimeout(1500);
   step = 'wrap: A hands it over from the bag';
   for (const page of [a, b]) await page.waitForFunction(() => __mk.near() >= 1, null, { timeout: 15000 }); // (an offer before B sees A is dropped)
-  await b.waitForTimeout(1000);
+  // The friend list only has people A sees within 5 m (core/wrap.js), and
+  // after the shop B's figure on A's screen may still be walking over from
+  // where it was: wait for it to stand near, not a fixed second (B was not in
+  // the list on main aec35e5, 2026-12-25).
+  await a.waitForFunction(() => { const me = __mk.me(); return __mk.peers().some((p) => p.name === 'Gift B' && p.shown && Math.hypot(p.x - me[0], p.z - me[1]) <= 4.5); }, null, { timeout: 15000 });
   await a.evaluate(() => __mk.bagTab('bag'));
   await a.click('#bag-panel .bag-slot[title="Wrapped gift"]');
   if (shotDir) await a.screenshot({ path: shotDir + '/wrap-bag.png' });
