@@ -2,10 +2,11 @@
 // a district's made-up blocks and streets give way to the real ones at 1/4
 // (public/regions/<region>/quarter/<district>.json, made by
 // tools/seoul-city/build_quarter.py). Loaded only with the switch on.
-import { STOREY_NOW } from '../core/world-scale.js';
+import { FRONT_K, STOREY_NOW } from '../core/world-scale.js';
+import { ground as bukchonGround } from '../data/bukchon.js';
 
 // Districts done so far; the rest keep today's blocks at a quarter of the height.
-export const QUARTER_DISTRICTS = ['seongsu', 'gyeongbokgung', 'itaewon', 'seodaemun', 'hongdae', 'yeonnam', 'mangwon', 'yeouido', 'euljiro', 'dongmyo', 'myeongdong', 'gangnam', 'samseong'];
+export const QUARTER_DISTRICTS = ['bukchon', 'seongsu', 'gyeongbokgung', 'itaewon', 'seodaemun', 'hongdae', 'yeonnam', 'mangwon', 'yeouido', 'euljiro', 'dongmyo', 'myeongdong', 'gangnam', 'samseong'];
 
 // A made-up block or street: nothing on it but its shape. Anything more (a
 // landmark's own building, a palace hall, a hanok, a hillside house) is a
@@ -24,11 +25,28 @@ export function unpackBuilding(flat, { unit, storey }, d) {
 // Puts a district's file into the joined map (core/districts.js), in place.
 // What is a place's own stays, and the park walks in keepRoads.
 export function applyQuarter(map, id, data, offset = [0, 0]) {
+  if (data.hanok) return applyVillage(map, id, data, offset);
   const at = ([x, z]) => Math.round((x + offset[0]) * 10) + ',' + Math.round((z + offset[1]) * 10);
   const keep = new Set(data.keepRoads.map(at));
   map.buildings = map.buildings.filter((b) => b.d !== id || !isPlain(b)).concat(data.buildings.map((f) => unpackBuilding(f, data, id)));
   map.roads = map.roads.filter((r) => r.d !== id || !isPlain(r) || (r.k === 'walk' && keep.has(at([r.p[0][0] - offset[0], r.p[0][1] - offset[1]])))).concat(data.roads.map((r) => ({ ...r, d: id })));
 }
+
+// Bukchon: hanok on the real plots, each on its terrace up the hill. The homes
+// you walk into (visit, the Open House) keep their size, walls and all.
+function applyVillage(map, id, data, [ox, oz]) {
+  const near = (p, [x, z]) => Math.abs(p[0][0] - ox - x) < 0.06 && Math.abs(p[0][1] - oz - z) < 0.06;
+  const up = (p) => Math.max(...p.map(([x, z]) => bukchonGround(x - ox, z - oz)));
+  const lift = (b) => { const y0 = Math.max(0, Math.min(...b.p.map(([x, z]) => bukchonGround(x - ox, z - oz)))), y = up(b.p); return y > 0.05 ? { ...b, y, y0 } : b; };
+  map.buildings = map.buildings.filter((b) => b.d !== id || b.visit)
+    .concat(data.buildings.map((f) => lift(unpackBuilding(f, data, id))))
+    .concat(data.hanok.map((b) => { const lv = up(b.p); return { ...b, d: id, h: HANOK_H, hanok: 1, hk: FRONT_K, ...(lv > 0.05 && { lv, ...(b.shop && { y: lv }) }), shop: !!b.shop }; }));
+  map.roads = map.roads.filter((r) => r.d !== id).concat(data.roads.map((r) => ({ ...r, d: id })));
+  map.blockers = map.blockers.filter((b) => b.d !== id || data.keepBlockers.some((q) => near(b.p, q)));
+  const inside = (l) => l.x > ox - 100 && l.x < ox + 100 && l.z > oz - 250 && l.z < oz + 10;
+  map.landmarks = map.landmarks.filter((l) => !(data.drop.includes(l.type) && inside(l)));
+}
+const HANOK_H = 5.4 * FRONT_K; // (stone base, wall and roof: core/hanok.js HANOK)
 
 // Shops go to the nearest real wall on a street ([front, second door...]).
 export function moveShops(stores, moved) {
