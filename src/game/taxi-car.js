@@ -5,6 +5,7 @@
 // near see it too (the 'cab' code below); downloaded with the taxi code, never with the game.
 import * as THREE from 'three';
 import { createCharacter } from '../core/character.js';
+import { PEOPLE_K } from '../core/world-scale.js';
 
 const ARRIVE_S = 2.4, BOARD_S = 0.5, LEAVE_S = 1.6; // seconds: drive up, get in (or out), pull away
 const IN_S = 1.4; // seconds to pull in at the drop-off
@@ -139,12 +140,13 @@ function buildTaxi(santa = false) {
   g.userData.santa = santa;
   driver.root.userData.person = false; // (a part of the taxi, not a person culled when far)
   driver.root.position.set(DRIVER_SEAT.x, DRIVER_SEAT.y, DRIVER_SEAT.z);
-  driver.root.scale.setScalar(DRIVER_SEAT.scale);
+  driver.root.scale.setScalar(DRIVER_SEAT.scale / PEOPLE_K); // (the car is PEOPLE_K on the street, and so is a character: once, not twice)
   g.add(driver.root);
   g.userData.driver = driver;
   // A soft shadow under it.
   const sh = add(new THREE.Mesh(new THREE.PlaneGeometry(2.1, 4.8), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.22, depthWrite: false })), 0, 0.02, 0);
   sh.rotation.x = -Math.PI / 2;
+  g.scale.setScalar(PEOPLE_K);
   return g;
 }
 
@@ -166,7 +168,7 @@ export function stopPoint(road, p, ry, towardYou) {
   let nx = p.x - road.x, nz = p.z - road.z;
   const nl = Math.hypot(nx, nz);
   if (nl > 0.01) { nx /= nl; nz /= nl; } else { nx = -road.uz; nz = road.ux; }
-  const kerb = Math.min(road.w / 2 - 1.3, nl - 1.7); // (1.7 m to your side)
+  const kerb = Math.min(road.w / 2 - 1.3 * PEOPLE_K, nl - 1.7 * PEOPLE_K); // (1.7 m to your side)
   let ux = road.ux, uz = road.uz;
   const lookAlong = ux * Math.sin(ry) + uz * Math.cos(ry) > 0;
   if (lookAlong === towardYou) { ux = -ux; uz = -uz; }

@@ -3,6 +3,7 @@
 // a shop goes beside its door (far enough that "enter" doesn't take over).
 import * as THREE from 'three';
 import { STAMP_NEAR } from './stamp-book.js';
+import { PEOPLE_K } from './world-scale.js';
 import { stampSvg } from '../ui/stamp-art.js';
 import { droneShowAt } from './drone-show.js';
 
@@ -10,12 +11,12 @@ import { droneShowAt } from './drone-show.js';
 export const STAND_TIMES = { droneShow: (now = Date.now()) => !!droneShowAt(now)?.on };
 const standUp = (it) => !it.stamp.onlyDuring || !!STAND_TIMES[it.stamp.onlyDuring]?.();
 
-const SIDE = 3.8; // metres along the shop front from the door
+const SIDE = 3.8 * PEOPLE_K; // metres along the shop front from the door
 
 // Is the stand at (x, z), facing ry, clear: the stand itself and the spot
 // in front where you use it (blocked(x, z, r): a wall there).
 export function standClear(x, z, ry, blocked) {
-  return !blocked(x, z, 0.5) && !blocked(x + Math.sin(ry) * 0.9, z + Math.cos(ry) * 0.9, 0.4);
+  return !blocked(x, z, 0.5 * PEOPLE_K) && !blocked(x + Math.sin(ry) * 0.9 * PEOPLE_K, z + Math.cos(ry) * 0.9 * PEOPLE_K, 0.4 * PEOPLE_K);
 }
 
 // Where each stamp's stand goes: [{ stamp, x, z, ry }].
@@ -35,7 +36,7 @@ export function standSpots(stamps, getFront, blocked = null) {
       const fx = Math.sin(ry), fz = Math.cos(ry); // out from the front
       const side = s.place.side ?? 1;
       const tries = [[SIDE * side, 0], [-SIDE * side, 0], [SIDE * side, 1.5], [-SIDE * side, 1.5], [SIDE * side, 3], [-SIDE * side, 3], [(SIDE + 1.5) * side, 0], [-(SIDE + 1.5) * side, 0]];
-      const at = ([a, o]) => ({ stamp: s, x: f.door.x + ax * a + fx * o, z: f.door.z + az * a + fz * o, ry });
+      const at = ([a, o]) => ({ stamp: s, x: f.door.x + ax * a + fx * o * PEOPLE_K, z: f.door.z + az * a + fz * o * PEOPLE_K, ry });
       out.push((blocked && tries.map(at).find((p) => standClear(p.x, p.z, ry, blocked))) || at(tries[0]));
     } else if (Array.isArray(s.place?.at)) out.push({ stamp: s, x: s.place.at[0], z: s.place.at[1], ry: s.place.ry || 0, y: s.place.y });
   }
@@ -94,20 +95,22 @@ function makeStand(stamp) {
   return g;
 }
 
-function place(scene, s, y) {
+// k: a stand on the street goes by the people there (core/world-scale.js).
+function place(scene, s, y, k = 1) {
   const m = makeStand(s.stamp);
   m.position.set(s.x, y, s.z);
   m.rotation.y = s.ry;
+  m.scale.setScalar(k);
   scene.add(m);
   // you use it from the front
-  return { ...s, mesh: m, ux: s.x + Math.sin(s.ry) * 0.9, uz: s.z + Math.cos(s.ry) * 0.9 };
+  return { ...s, mesh: m, ux: s.x + Math.sin(s.ry) * 0.9 * k, uz: s.z + Math.cos(s.ry) * 0.9 * k };
 }
 
 export class StampStands {
   // groundY(x, z): the street's height (a stand up on a hill, e.g. Myeongdong Cathedral's yard).
   constructor(scene, stamps, getFront, blocked = null, groundY = null) {
     this.stamps = stamps;
-    this.items = standSpots(stamps, getFront, blocked).map((s) => place(scene, s, s.y ?? (groundY ? groundY(s.x, s.z) : 0)));
+    this.items = standSpots(stamps, getFront, blocked).map((s) => place(scene, s, s.y ?? (groundY ? groundY(s.x, s.z) : 0), PEOPLE_K));
     this.rooms = new Map(); // store id → stands in its room
     this.showTimed();
   }

@@ -7,10 +7,13 @@
 // (its own scene, like a shop). Walk up another exit's stairs to come out there.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { PEOPLE_K } from './world-scale.js';
 
 // Street stairwell, in the exit's own frame: +b runs down the stairs (from the
 // mouth to the bottom), a runs across. The hole in the ground is w × l.
-export const PIT = { w: 2.4, l: 6, depth: 3.2, run: 5 }; // steps over the first 5 m, then a landing
+// (Built at STREET_PIT, on the street PEOPLE_K times that: the stairs go by the people on them.)
+const STREET_PIT = { w: 2.4, l: 6, depth: 3.2, run: 5 }, PIT_WALL = 0.3; // steps over the first 5 m, then a landing
+export const PIT = Object.fromEntries(Object.entries(STREET_PIT).map(([k, v]) => [k, v * PEOPLE_K]));
 // A station's name with "역" / " Station" / "駅" / "站" on the end, but not
 // twice: a name like 서울역 / Seoul Station already has it.
 const STATION_SUFFIX = { ko: '역', en: ' Station', ja: '駅', zh: '站' };
@@ -21,7 +24,7 @@ export function stationName(name = {}) {
   }));
 }
 export const ENTER_AT = 0.8; // how far down the steps (0–1) you go below
-const WALL = 0.3;
+const WALL = PIT_WALL * PEOPLE_K;
 
 // World ↔ exit frame. Rotating by ry maps the exit's +b to (sin ry, cos ry).
 export function toLocal(ex, x, z) {
@@ -48,9 +51,9 @@ export function blockersOf(ex) {
 }
 // The whole entrance, for things that must not stand in it (street trees).
 // (Keeps a clear patch in front of the mouth too.)
-export const footprintOf = (ex, pad = 0.6) => ({ p: rect(ex, -PIT.w / 2 - WALL - pad, PIT.w / 2 + WALL + pad, -PIT.l / 2 - pad - 3, PIT.l / 2 + WALL + pad) });
+export const footprintOf = (ex, pad = 0.6 * PEOPLE_K) => ({ p: rect(ex, -PIT.w / 2 - WALL - pad, PIT.w / 2 + WALL + pad, -PIT.l / 2 - pad - 3 * PEOPLE_K, PIT.l / 2 + WALL + pad) });
 // Where you come out: just outside the mouth, facing away from the stairs.
-export function outsideOf(ex, dist = 1.6) {
+export function outsideOf(ex, dist = 1.6 * PEOPLE_K) {
   const [x, z] = toWorld(ex, 0, -PIT.l / 2 - dist);
   return { x, z, ry: ex.ry + Math.PI };
 }
@@ -543,6 +546,7 @@ export class SubwayEntrances {
     const g = new THREE.Group();
     g.position.set(ex.at[0], 0, ex.at[1]);
     g.rotation.y = ex.ry;
+    g.scale.setScalar(PEOPLE_K);
     // Every box is gathered by kind and merged at the end: one mesh for the
     // solid parts (coloured per vertex), one for the glass, plus the lit
     // doorway and the two signs. It was 58 meshes, one draw call each.
@@ -559,7 +563,7 @@ export class SubwayEntrances {
       }
       parts[kind].push(geo);
     };
-    const { w, l, depth, run } = PIT;
+    const { w, l, depth, run } = STREET_PIT, WALL = PIT_WALL;
     const L = l / 2, hw = w / 2;
     const tile = '#d9dde3', stone = '#b9bec7', steel = '#5d6470', stepM = '#9aa1ab', nose = '#f2c230';
     // Steps down, then a landing and a lit doorway at the bottom.

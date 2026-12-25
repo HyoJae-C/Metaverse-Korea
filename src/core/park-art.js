@@ -84,7 +84,8 @@ export function benchSeats(list = []) {
   for (const l of list) {
     if (l.type !== 'bench') continue;
     const c = Math.cos(l.ry || 0), s = Math.sin(l.ry || 0);
-    const at = (lx, lz) => [l.x + lx * c + lz * s, l.z - lx * s + lz * c];
+    const k = l.sc?.[0] ?? 1;
+    const at = (lx, lz) => [l.x + (lx * c + lz * s) * k, l.z + (lz * c - lx * s) * k];
     for (const lx of BENCH_SEATS) {
       const [x, z] = at(lx, 0.02);
       out.push({ x, z, ry: l.ry || 0, stand: at(lx, 0.85), street: true });
