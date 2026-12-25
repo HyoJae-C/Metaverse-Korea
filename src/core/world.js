@@ -437,7 +437,7 @@ function pavingTexture() {
 }
 
 // Road polylines → flat ribbons with round joints.
-function makeRibbons(roads, color, y) {
+export function makeRibbons(roads, color, y) {
   if (!roads.length) return null;
   const pos = [];
   const idx = [];
@@ -512,7 +512,8 @@ function makeRibbons(roads, color, y) {
   );
 }
 
-function makeBuildings(buildings, lowSpec = false) {
+// mats: { walls, roofs } to wear (another call's; game/quarter-fill.js), else its own.
+export function makeBuildings(buildings, lowSpec = false, mats = {}) {
   const wPos = [], wUv = [], wCol = [], wIdx = [], wKind = [];
   const rPos = [], rIdx = [], rCol = [];
   const roofCol = new THREE.Color();
@@ -586,9 +587,8 @@ function makeBuildings(buildings, lowSpec = false) {
     g.setAttribute('facade', new THREE.Uint8BufferAttribute(wKind, 1));
     g.setIndex(wIdx);
     g.computeVertexNormals();
-    const wallMat = useFacades(new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0xffffff }), makeFacadeTextures(lowSpec ? 128 : 256));
-    glowAtNight(wallMat, 0.85);
-    dimAtNight(wallMat, WALL_NIGHT);
+    const wallMat = mats.walls || useFacades(new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0xffffff }), makeFacadeTextures(lowSpec ? 128 : 256));
+    if (!mats.walls) { glowAtNight(wallMat, 0.85); dimAtNight(wallMat, WALL_NIGHT); }
     walls = new THREE.Mesh(g, wallMat);
     walls.name = 'walls';
   }
@@ -598,8 +598,8 @@ function makeBuildings(buildings, lowSpec = false) {
     g.setAttribute('color', new THREE.Float32BufferAttribute(rCol, 3));
     g.setIndex(rIdx);
     g.computeVertexNormals();
-    const roofMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
-    dimAtNight(roofMat, WALL_NIGHT);
+    const roofMat = mats.roofs || new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+    if (!mats.roofs) dimAtNight(roofMat, WALL_NIGHT);
     roofs = new THREE.Mesh(g, roofMat);
     roofs.name = 'roofs';
   }

@@ -30,7 +30,7 @@ export function unpackBuilding(flat, { unit, storey }, d) {
 
 // On a slope a building stands with its door at the ground's highest corner
 // (y) and its walls go down to the lowest (y0).
-function lift(b, groundY) {
+export function lift(b, groundY) {
   const ys = groundY ? b.p.map(([x, z]) => groundY(x, z)) : [0], y = Math.max(...ys);
   return y > 0.05 ? { ...b, y, y0: Math.min(...ys) } : b;
 }
@@ -95,8 +95,12 @@ export const quarterFetch = (fetchJson) => async (file) => {
   return withPalace(map, palace);
 };
 
+// The big roads between districts, drawn wide for today's people, against
+// that width (tools/seoul-city/build_fill.py ROAD_K: the buildings stand clear of it).
+const BASE_ROAD_K = 0.6;
 export async function loadQuarter(map, region, fetchJson) {
   const moved = {};
+  for (const r of map.roads) if (r.d === 'base') r.w *= BASE_ROAD_K;
   quarterWalls(map); // (first: the houses on Naksan stand on its ground)
   await Promise.all(QUARTER_DISTRICTS.map(async (id) => {
     const data = await fetchJson(`quarter/${id}.json`);

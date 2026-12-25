@@ -4106,6 +4106,11 @@ if (QUARTER) setTimeout(() => import('./game/street-lamps.js').then(({ createStr
   streetLamps = createStreetLamps({ scene, roads: map.roads, blocked: (x, z, r) => collision.blocked(x, z, r), trees: treeSpots, dark: () => darkness() });
   for (const o of streetLamps.group.children) farCull.add(o);
 }).catch(() => {}), 1500);
+// The real buildings between the districts, with the size switch (game/quarter-fill.js).
+let quarterFill = null;
+if (QUARTER) import('./game/quarter-fill.js').then(({ createQuarterFill }) => {
+  quarterFill = createQuarterFill({ scene, base: `${BASE}regions/${regionId}/quarter/fill/`, collision, lowSpec, groundY: (x, z) => bukchonY(x, z) || slopeY(x, z) || naksanY(x, z) || northY(x, z) || namsanWalk.y(x, z) || hillY(map.landmarks, x, z) || oksu.y(x, z) || 0 });
+}).catch(() => {});
 // The flags of the world over Itaewon's World Food Street, all year (game/world-flags.js).
 let worldFlags = null;
 setTimeout(() => import('./game/world-flags.js').then(({ createWorldFlags }) => { worldFlags = createWorldFlags({ scene, map }); }).catch(() => {}), 4300);
@@ -6039,6 +6044,7 @@ const towerLook = createTowerLook(() => (anotherTower ||= landmarks.getObjectByN
 let fanNoted = false, pungmulNoted = false;
 function updateEnclosures(p, dt = 0) {
   farCull.update(dt, p);
+  quarterFill?.update(p);
   palaceView.tick(p, dt);
   if (mode === 'street') cheongwadaeNote.tick(p);
   if (mode === 'street') { buddhaView.tick(p, dt); towerLook.tick(cam, p, dt); adLookHint.tick(towerLook.back, dt); }
