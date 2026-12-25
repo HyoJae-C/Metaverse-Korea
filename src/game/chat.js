@@ -9,7 +9,7 @@
 // In Myeongdong Cathedral's confession room (game.confession) nothing is
 // sent at all: the line goes only to the priest on this device
 // (core/confession-room.js), never into the chat log or any save.
-import { ALL as FRIENDS_ALL, ME as FACE_ME, MAX_BODY as FRIEND_MAX_BODY, Inbox, LocalFriends, SupabaseFriends, cleanBody as cleanFriendText, convKey, isRoom, whereIs } from '../core/friends.js';
+import { ALL as FRIENDS_ALL, ME as FACE_ME, PHOTO as FACE_PHOTO, MAX_BODY as FRIEND_MAX_BODY, Inbox, LocalFriends, SupabaseFriends, cleanBody as cleanFriendText, convKey, isRoom, photoBody, photoOf, whereIs } from '../core/friends.js';
 import { FRIEND_TEXT, FriendsUI } from '../ui/friends-ui.js';
 import { FriendAskCard } from '../ui/friend-ask-ui.js';
 import { NOTICE_LABEL, NoticeFeed, PinnedNotices, parseNoticeCommand, sendNotice, watchNotices } from '../core/announce.js';
@@ -360,7 +360,8 @@ export function createChat(game) {
     refreshFriendBadge();
   }
   let friendBackend = null, friendInbox = null, stopFriendWatch = null;
-  const cleanFriendBody = (s) => cleanFriendText(s);
+  // (a sent photo's line reads 📷 wherever words are shown; nobody types one)
+  const cleanFriendBody = (s) => cleanFriendText(photoOf(s) ? '📷' : s);
   const READ_KEY = 'mk.friendRead'; // last read message per chat (in the save, so it follows the account)
   function readMarks() {
     try { const r = JSON.parse(localStorage.getItem(READ_KEY) || '{}'); return r && typeof r === 'object' ? r : {}; } catch { return {}; }
@@ -549,6 +550,25 @@ export function createChat(game) {
     myFace = f;
     friendsUi.update();
     if (f === FACE_ME) syncMyLook(st);
+    if (f === FACE_PHOTO) { const p = await st.myPhoto?.(); if (st === friendBackend && p) { myPhoto = p; friendsUi.update(); } }
+  }
+  // A photo went to a friend (game/camera.js): the line it left in our
+  // talk shows on my side too. msg: that line from the server; without it
+  // (this browser's tabs) it is sent as a line here.
+  let myPhoto = null; // the print that is my face: '<owner>/<file>'
+  async function photoGiven(uid, { key, msg }) {
+    const st = friendStore();
+    if (!st || !friendInbox) return;
+    if (msg) friendInbox.add({ id: msg.id, from: st.uid, to: uid, name: game.nickname, body: msg.body, at: msg.at });
+    else if (st instanceof LocalFriends) { const r = await st.send(uid, photoBody(key)); if (r.message) friendInbox.add({ ...r.message, name: game.nickname }); }
+    else { const h = await st.history(uid); if (Array.isArray(h)) friendInbox.add(h); } // (before 233 SQL: the plain line)
+    saveMarks(friendInbox.markRead(uid));
+    friendsUi.update();
+  }
+  // My face from the album: pick a print (game/camera.js).
+  async function pickFacePhoto() {
+    const p = await game.cameraKit?.pick().catch(() => null);
+    if (p) setMyFace(FACE_PHOTO, { p: p.owner + '/' + p.file });
   }
   // "My character" faces are drawn here from a look (game/face-portrait.js,
   // loaded the first time one is needed).
@@ -579,19 +599,20 @@ export function createChat(game) {
       else game.shop.toast(friendsUi.errorText(r === 'long' ? 'network' : r));
     }
   }
-  async function setMyFace(key) {
+  async function setMyFace(key, photo = null) {
     const st = friendStore();
     if (!st?.setFace) return;
-    const was = myFace;
+    const was = myFace, wasPhoto = myPhoto;
     myFace = key;
+    if (photo) myPhoto = photo.p;
     friendsUi.update();
-    let look = null;
+    let look = photo;
     if (key === FACE_ME) {
       look = (await portraits()).m.faceLook(game.myLook);
       sentLook = JSON.stringify(look);
     }
     const r = await st.setFace(key, look);
-    if (r !== 'ok') { myFace = was; sentLook = null; friendsUi.update(); game.shop.toast(friendsUi.errorText(r)); }
+    if (r !== 'ok') { myFace = was; myPhoto = wasPhoto; sentLook = null; friendsUi.update(); game.shop.toast(friendsUi.errorText(r)); }
   }
   const friendsUi = new FriendsUI($('friends-panel'), {
     store: () => friendStore(),
@@ -611,6 +632,13 @@ export function createChat(game) {
     myFace: () => myFace,
     setFace: (key) => setMyFace(key),
     myLook: () => (game.renderer ? game.myLook : null), // (no renderer: no character faces)
+    // Album photos (game/camera.js): my face from one, one into a talk, the album itself.
+    myPhoto: () => myPhoto,
+    pickFacePhoto: () => pickFacePhoto(),
+    photoSrc: (key) => game.cameraKit?.srcOf(key),
+    sendPhoto: (key) => game.cameraKit?.sendTo({ uid: key, name: friendName(key) || '?' }),
+    openAlbum: () => { friendsUi.close(); game.cameraKit?.album(); },
+    viewPhoto: (key) => game.cameraKit?.view(key),
     myStatus: () => myStatus,
     setStatus: (text) => setMyStatus(text),
     cleared: () => clearedChats(),
@@ -821,5 +849,5 @@ export function createChat(game) {
     const body = filterText(cleanFriendBody(text));
     return body && !mustSignInToChat() ? sendFriend(uid, body) : false;
   };
-  return { cleanChat, addChatLine, openPersonMenu, friendStatus, addFriend, friendUid, sendLetter, testFriends: (names) => { testFriends = new Set(names); game.net?.refilter?.(); }, debugNotice: (n) => noticeFeed.add(n), get friendBackend() { return friendBackend; } };
+  return { photoGiven, cleanChat, addChatLine, openPersonMenu, friendStatus, addFriend, friendUid, sendLetter, testFriends: (names) => { testFriends = new Set(names); game.net?.refilter?.(); }, debugNotice: (n) => noticeFeed.add(n), get friendBackend() { return friendBackend; } };
 }
