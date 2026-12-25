@@ -790,6 +790,7 @@ for (const b of B) fillBlock(b);
 // onto Yeonmujang-gil. These lots come after the block lots and use their
 // own random numbers.
 const SQUARE_LOT = 10.2; // narrow lots: more shop fronts round the square
+export const SQUARE_EXIT4 = [-26, -6]; // (grid x: the part of the square block left open, below)
 const sqRand = rng(20261105);
 const extraLots = [];
 function addLot(poly, face, h) {
@@ -811,6 +812,17 @@ const sqH = () => r1(STOREY * (4 + Math.floor(sqRand() * 3))); // 4–6 storeys 
   const [x0, z0, x1] = sq.box, D = sq.depth || DEPTH_SHOP;
   const nz0 = z0 + D + GAP, nz1 = nz0 + 9;
   evenRow(x0, x1, (s, e) => addLot(rect(s, nz0, e, nz1), { x: (s + e) / 2, z: nz1, nx: 0, nz: 1 }, sqH()));
+  // The real block just south-west of Seongsu Station's exit 4 (round Olive
+  // Young N Seongsu, Achasan-ro to Seongsuil-ro 6-gil) is part of the square
+  // (Yozi 2026-12-25: from her Naver and Google captures; about 80 m across
+  // for real, 20 m here): no shops on it, so the square opens onto Achasan-ro
+  // right at the exit, and players coming up from the station are on it.
+  // (Taken out after the lots are made, so every other lot keeps its size.)
+  const [bx0, bx1] = SQUARE_EXIT4;
+  const mid = (p) => [p.reduce((a, q) => a + q[0], 0) / p.length, p.reduce((a, q) => a + q[1], 0) / p.length];
+  const onIt = (b) => { const [cx, cz] = mid(b.p); return cx > bx0 && cx < bx1 && cz > z0 - 1 && cz < nz1 + 1; };
+  for (let i = buildings.length - 1; i >= 0; i--) if (onIt(buildings[i])) buildings.splice(i, 1);
+  for (const list of [lots, extraLots]) for (let i = list.length - 1; i >= 0; i--) if (!buildings.includes(list[i].b)) list.splice(i, 1);
 }
 
 // ── Onto the map ─────────────────────────────────────────────────────────
@@ -1101,7 +1113,8 @@ export const PLACE_NEW = [
 export const MOVED_AWAY = new Set(['kkeung-sanghoe', 'oops-parfum', 'heart-ppyong', 'moai-scent-lab', 'punggyeong-scent',
   'mulbangul-skin', 'moonlight-beauty', 'lip-red', 'lip-pink', 'son-kalguksu', // (to Myeongdong: scripts/build-myeongdong.mjs SHOPS)
   'bitna-clinic', 'saebom-clinic', 'wide-pants', 'tteugae-knit', 'cap-yard', // (to Gangnam Station: scripts/build-gangnam.mjs GROUPS)
-  'forest-lane-apt']); // (the home: Modumodu Foret's tower A, homes.json "at" = FORET_HOME_AT)
+  'forest-lane-apt', // (the home: Modumodu Foret's tower A, homes.json "at" = FORET_HOME_AT)
+  'golmok-chicken', 'chorok-plants']); // (their lots by exit 4 became part of the square, SQUARE_EXIT4: to empty lots west of it)
 
 // Writes "at" into a hand-formatted JSON file without reformatting it: the
 // store's "anchor" or "at" line is replaced in place.

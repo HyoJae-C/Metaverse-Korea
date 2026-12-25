@@ -1037,12 +1037,12 @@
     }
   ],
   "adPosters": {
-    "L-103": { "image": "ads/seongsu-model-lip-v2.webp" },
-    "L-100": { "image": "ads/seongsu-model-perfume.webp" },
-    "L-20": { "image": "ads/seongsu-model-mart.webp" },
+    "L-100": { "image": "ads/seongsu-model-lip-v2.webp" },
+    "L-99": { "image": "ads/seongsu-model-perfume.webp" },
+    "L-19": { "image": "ads/seongsu-model-mart.webp" },
     "L-06": { "image": "ads/seongsu-model-coffee.webp" },
-    "L-58": { "image": "ads/seongsu-model-mustang.webp" },
-    "L-75": { "image": "ads/seongsu-model-monoroom.webp" }
+    "L-57": { "image": "ads/seongsu-model-mustang.webp" },
+    "L-74": { "image": "ads/seongsu-model-monoroom.webp" }
   },
   "storePosters": {
     "sandgrain-bakery": { "image": "ads/seongsu-beanie-v2.webp", "credit": "Pesce Huang" }
