@@ -8,6 +8,7 @@
 // sea (`wave`: a big wave rolling inside a box, KONEXT's media wall).
 import * as THREE from 'three';
 import { inPoly } from './geom.js';
+import { wallK } from './world-scale.js';
 
 const FONT = '"Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif';
 const SMALL = 64; // px, a sleeping screen's still copy (longer side)
@@ -42,14 +43,15 @@ export function wallNear(buildings, x, z, minLen = 8) {
 // Returns { x, z, w, h, y } (the screen's middle on the wall, its size, its bottom).
 export const SCREEN_LOW = 3, SCREEN_ROOF = 2; // lowest bottom; gap kept under the roof
 export function screenSpot(wall, sc) {
+  const k = wallK(wall.b); // (a building made smaller: its screen with it)
   // On the roof's edge instead, on two legs (`roof`: their height in m; low streets, whose walls are full of shop signs).
-  if (sc.roof) return { x: wall.x - wall.nx * 0.8, z: wall.z - wall.nz * 0.8, w: Math.min(sc.w || 9, wall.len), h: sc.h || 5, y: wall.h + sc.roof };
-  let w = Math.min(sc.w || 20, wall.len - 2), h = sc.h || w / 2;
-  const room = wall.h - SCREEN_ROOF - SCREEN_LOW;
+  if (sc.roof) return { x: wall.x - wall.nx * 0.8, z: wall.z - wall.nz * 0.8, w: Math.min((sc.w || 9) * k, wall.len), h: (sc.h || 5) * k, y: wall.h + sc.roof * k };
+  let w = Math.min((sc.w || 20) * k, wall.len - 2 * k), h = sc.h ? sc.h * k : w / 2;
+  const room = wall.h - (SCREEN_ROOF + SCREEN_LOW) * k;
   if (h > room) { w *= room / h; h = room; }
-  const y = Math.min(sc.y ?? 10, Math.max(SCREEN_LOW, wall.h - h - SCREEN_ROOF));
+  const y = Math.min((sc.y ?? 10) * k, Math.max(SCREEN_LOW * k, wall.h - h - SCREEN_ROOF * k));
   const t0 = (wall.x - wall.x1) * wall.ax + (wall.z - wall.z1) * wall.az; // how far along the wall
-  const t = Math.max(w / 2 + 0.5, Math.min(wall.len - w / 2 - 0.5, t0 + (sc.along || 0)));
+  const t = Math.max(w / 2 + 0.5 * k, Math.min(wall.len - w / 2 - 0.5 * k, t0 + (sc.along || 0)));
   return { x: wall.x1 + wall.ax * t, z: wall.z1 + wall.az * t, w, h, y };
 }
 

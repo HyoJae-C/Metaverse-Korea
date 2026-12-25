@@ -15,6 +15,7 @@
 // building; "face" is the direction the wall faces):
 //   { "h": 28, "p": [...], "wall": { "face": [1, 0], "image": "ads/x.webp", "credit": "Name" } }
 import * as THREE from 'three';
+import { wallK } from './world-scale.js';
 import { placeOf } from './districts.js';
 import { canvasTex as canvasTexture } from './three-kit.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -205,7 +206,9 @@ export class AdPosters {
       const g = new THREE.Group();
       g.position.set(front.x + front.nx * 0.06, 0, front.z + front.nz * 0.06);
       g.rotation.y = Math.atan2(front.nx, front.nz);
-      const wide = front.half * 2;
+      const k0 = wallK(b); // (a building made smaller: everything on it is laid out in its old metres and drawn smaller)
+      g.scale.setScalar(k0);
+      const wide = (front.half * 2) / k0;
       // Shutter with posters pasted on it.
       const sw = wide - 1.2, sh = 3;
       const sTex = shutter.clone(); sTex.map = shutter.map.clone(); sTex.map.repeat.set(sw / 2, sh / 2); sTex.map.needsUpdate = true;
@@ -218,10 +221,10 @@ export class AdPosters {
       g.add(new THREE.Mesh(mergeGeometries(parts), smalls));
       for (const q of parts) q.dispose();
       // The big poster above the shutter.
-      const top = (b.h || 8) - 0.6, bottom = sh + 0.6;
+      const top = (b.h0 || b.h || 8) - 0.6, bottom = sh + 0.6;
       const bw = Math.min(wide - 2, 10, ((top - bottom) / 0.62));
       const ad = booked[id];
-      if (ad) this.looks.push({ x: front.x, z: front.z, top });
+      if (ad) this.looks.push({ x: front.x, z: front.z, top: top * k0 });
       if (ad?.image) photoPoster(g, base + ad.image, Math.min(wide - 2, 10), top - bottom - 0.4, bottom + 0.4, ad.credit);
       else if (bw > 3) {
         const bh = bw * 0.62;
@@ -245,28 +248,30 @@ export class AdPosters {
       const { b, front } = lot;
       // Just above the shop sign, in the photo's own shape, as big as the
       // wall allows.
-      const bottom = 5.6, top = (b.h || 8) - 0.5;
-      if (front.half * 2 < 4 || top - bottom < 3) continue;
+      const bottom = 5.6, top = (b.h0 || b.h || 8) - 0.5, k = wallK(b), wide = (front.half * 2) / k;
+      if (wide < 4 || top - bottom < 3) continue;
       const g = new THREE.Group();
       g.position.set(front.x + front.nx * 0.06, 0, front.z + front.nz * 0.06);
       g.rotation.y = Math.atan2(front.nx, front.nz);
-      photoPoster(g, base + ad.image, front.half * 2 - 0.8, top - bottom, bottom, ad.credit);
+      g.scale.setScalar(k);
+      photoPoster(g, base + ad.image, wide - 0.8, top - bottom, bottom, ad.credit);
       this.root.add(g);
-      this.looks.push({ x: front.x, z: front.z, top });
+      this.looks.push({ x: front.x, z: front.z, top: top * k });
     }
     // Big photos on the walls of ordinary buildings (e.g. round a square).
     for (const b of buildings) {
       const ad = b.wall;
       if (!ad?.image || !Array.isArray(ad.face)) continue;
       const front = lotFront({ ...b, f: ad.face });
-      const bottom = 4, top = (b.h || 8) - 1;
+      const bottom = 4, top = (b.h0 || b.h || 8) - 1, k = wallK(b);
       if (top - bottom < 3) continue;
       const g = new THREE.Group();
       g.position.set(front.x + front.nx * 0.06, 0, front.z + front.nz * 0.06);
       g.rotation.y = Math.atan2(front.nx, front.nz);
-      photoPoster(g, base + ad.image, Math.min(front.half * 2 - 4, 26), top - bottom, bottom, ad.credit);
+      g.scale.setScalar(k);
+      photoPoster(g, base + ad.image, Math.min((front.half * 2) / k - 4, 26), top - bottom, bottom, ad.credit);
       this.root.add(g);
-      this.looks.push({ x: front.x, z: front.z, top });
+      this.looks.push({ x: front.x, z: front.z, top: top * k });
     }
     scene.add(this.root);
   }

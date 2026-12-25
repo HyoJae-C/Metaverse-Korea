@@ -18,3 +18,32 @@ function pick() {
 export const QUARTER = typeof location !== 'undefined' && pick();
 // A person on the street, against today's size.
 export const PEOPLE_K = QUARTER ? 0.47 : 1;
+// A storey and a window bay of the made walls (core/facades.js).
+export const STOREY_NOW = 3.2, BAY_NOW = 3;
+export const STOREY_M = QUARTER ? 3.3 / 4 : STOREY_NOW, BAY_M = QUARTER ? 3 / 4 : BAY_NOW;
+// A shop's front (door, sign, ring; core/storefronts.js) against today's: as its storey.
+export const FRONT_K = STOREY_M / STOREY_NOW;
+
+// Shop signs against the rest of the front: at a true quarter a shop is hard to
+// spot on its wall, so its sign is 1.6 times that.
+export const SIGN_UP = QUARTER ? 1.6 : 1;
+
+// How tall today's buildings are against the real ones, by district (medians
+// against the buildings whose height is known, 2026-12-25; the rest 0.55).
+// Used until every building has its own height (step 3 of the move).
+const HEIGHT_NOW = { seongsu: 0.83, myeongdong: 0.85, gyeongbokgung: 0.52, gangnam: 0.52, hongdae: 0.55 };
+// How much smaller a building was made: what hangs on its walls (screens,
+// posters) shrinks by as much.
+export const wallK = (b) => (b?.h0 ? b.h / b.h0 : 1);
+// The map's plain buildings at 1/4 of real height, in place. h0 keeps the old
+// height: it picks a building's kind of wall (core/facades.js), so a brick
+// house stays the same brick house. Hanok, landmarks' own buildings and
+// raised decks have their own sizes.
+export function quarterHeights(buildings) {
+  for (const b of buildings) {
+    if (b.hanok || b.custom || b.m || typeof b.wall === 'string' || b.h0 != null || !(b.h > 0)) continue;
+    b.h0 = b.h;
+    const at = HEIGHT_NOW[b.d] || 0.55;
+    b.h = Math.max(1, Math.round(b.h / at / 4 / STOREY_M)) * STOREY_M;
+  }
+}

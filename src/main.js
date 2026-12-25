@@ -93,7 +93,7 @@ import { buildBukchonHill, LANE_UP } from './core/bukchon-models.js';
 import { buildHanoks } from './core/hanok.js';
 import { BukchonMarks } from './core/bukchon-marks.js';
 import { createCharacter, setStreetScene, personK } from './core/character.js';
-import { PEOPLE_K } from './core/world-scale.js';
+import { PEOPLE_K, QUARTER, quarterHeights } from './core/world-scale.js';
 import { createLookEditor, saveLook, loadLook } from './core/look-editor.js';
 import { preloadModel, SIT_UNDER, SIT_KNEE } from './core/model-pack.js';
 import { OUTFIT_ITEM, randomLook, DEFAULT_LOOK } from './data/appearance.js';
@@ -894,6 +894,7 @@ const streamWalls = streams.flatMap(streamStreetBlockers);
 const palaceAt = (region.districts || []).find((d) => d.id === 'gyeongbokgung')?.offset;
 const fanAt = palaceAt && [palaceAt[0] + FAN_AT[0], palaceAt[1] + FAN_AT[1]]; // the west lawn (the king walks round the east one)
 const fanRing = fanAt ? [{ p: ringPoly(fanAt[0], fanAt[1], FAN_KEEP) }] : [];
+if (QUARTER) quarterHeights(map.buildings);
 const solidBuildings = map.buildings.filter((b) => !b.visit); // (homes open to visitors: their yard is walkable, the map lists their solid parts as blockers)
 const collision = new CollisionMap(solidBuildings.concat(map.blockers || [], allExits.flatMap(blockersOf), streamWalls, fanRing)); // blockers: rivers, walls
 // Bridges of the base map (core/districts.js decks): walkable over the river's blocker.
@@ -4089,12 +4090,12 @@ const frisbee = createFrisbee({
 // (game/xmas-trees.js, downloaded a few seconds in).
 let xmasTrees = null;
 setTimeout(() => import('./game/xmas-trees.js').then(({ createXmasTrees }) => {
-  xmasTrees = createXmasTrees({ scene, crowns: treeCrowns, shops: storeData.filter((s) => s.category !== 'home' && s.at).map((s) => s.at), dark: () => darkness(), flat: (x, z) => slopeY(x, z) < 0.05 });
+  xmasTrees = createXmasTrees({ scene, crowns: treeCrowns, shops: storeData.filter((s) => s.category !== 'home' && s.at).map((s) => s.at), dark: () => darkness(), flat: (x, z) => slopeY(x, z) < 0.05 }); // (not with the size switch: Christmas is over before the move)
 }).catch(() => {}), 4000);
 // Light strings over an alley in each, and twelve kinds of dressing at the shop doors (game/xmas-streets.js).
 let xmasStreets = null;
 setTimeout(() => import('./game/xmas-streets.js').then(({ createXmasStreets }) => {
-  xmasStreets = createXmasStreets({ scene, map, fronts: storefronts.items, lowSpec, dark: () => darkness(), flat: (x, z) => slopeY(x, z) < 0.05 });
+  if (!QUARTER) xmasStreets = createXmasStreets({ scene, map, fronts: storefronts.items, lowSpec, dark: () => darkness(), flat: (x, z) => slopeY(x, z) < 0.05 });
 }).catch(() => {}), 4200);
 // The flags of the world over Itaewon's World Food Street, all year (game/world-flags.js).
 let worldFlags = null;
