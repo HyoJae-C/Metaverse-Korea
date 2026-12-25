@@ -7,6 +7,7 @@
 // The canopy's own colours are kept in canopy.userData.base, which the
 // lantern parade (game/lantern-parade.js) dims and lights from, so a
 // lantern hung during the parade is lit with the rest.
+import { placeOf } from '../core/shrunk-places.js';
 import * as THREE from 'three';
 import { localName } from '../core/i18n.js';
 import { WISHES, WISH_COLORS } from '../core/lanterns.js';
@@ -20,7 +21,8 @@ const BIG = 1.3; // a player's lantern, a size bigger than the canopy's own
 // name tags' layer) }.
 export function createLanternPainter(game) {
   const { scene, off, labels } = game;
-  const slots = canopySlots().map(([x, z]) => new THREE.Vector3(x + off[0], J.canopy.y - 0.35, z + off[1]));
+  const place = placeOf('jogyesa');
+  const slots = canopySlots().map(([x, z]) => { const [wx, wz] = place.point([x + off[0], z + off[1]]); return new THREE.Vector3(wx, (J.canopy.y - 0.35) * place.k, wz); });
   let canopy = null, base0 = null, mats = null, rows = [];
   const m4 = new THREE.Matrix4(), col = new THREE.Color(), v = new THREE.Vector3(), q = new THREE.Quaternion(), sc = new THREE.Vector3();
   const find = () => {

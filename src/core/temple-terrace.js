@@ -119,7 +119,8 @@ const raised = (list) => {
         const h = (l.halls || []).find((q) => q[5] === 'g');
         if (!h) continue;
         const c = Math.cos(l.ry || 0), s = Math.sin(l.ry || 0); // (the landmark's group turned l.ry)
-        ts.push({ gate: h, mid: l.gateMid, ry: l.ry || 0, x: l.x + h[0] * c + h[1] * s, z: l.z - h[0] * s + h[1] * c });
+        const k = l.sc?.[0] ?? 1;
+        ts.push({ gate: h, k, mid: l.gateMid, ry: l.ry || 0, x: l.x + (h[0] * c + h[1] * s) * k, z: l.z + (h[1] * c - h[0] * s) * k });
       }
     }
     lists.set(list, ts);
@@ -143,12 +144,12 @@ export function terraceY(list = [], x, z) {
     if (l.gate) {
       if (dx * dx + dz * dz > 64) continue;
       const c = Math.cos(l.ry), s = Math.sin(l.ry); // (back into the landmark's frame)
-      const y = gateHeight(l.gate, l.mid, dx * c - dz * s, dx * s + dz * c);
+      const k = l.k || 1, y = gateHeight(l.gate, l.mid, (dx * c - dz * s) / k, (dx * s + dz * c) / k) * k;
       if (y) return y;
       continue;
     }
     if (dx * dx + dz * dz > 900) continue; // (30 m: the plaza, its stairs and the slope)
-    const y = terraceHeight(l, dx, dz);
+    const k = l.sc?.[0] ?? 1, y = terraceHeight(l, dx / k, dz / k) * k;
     if (y) return y;
   }
   return 0;
@@ -158,7 +159,7 @@ export function terraceY(list = [], x, z) {
 export function onTerrace(list = [], x, z) {
   for (const l of raised(list)) {
     if (l.gate || l.isle || l.palace) continue;
-    const dx = x - l.x, dz = z - l.z;
+    const k = l.sc?.[0] ?? 1, dx = (x - l.x) / k, dz = (z - l.z) / k;
     if (dx * dx + dz * dz < 900 && terraceHeight(l, dx, dz) === l.lift) return l;
   }
   return null;

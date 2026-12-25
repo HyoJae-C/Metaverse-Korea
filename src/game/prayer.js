@@ -26,9 +26,11 @@ export function prayerSpots(landmarks = []) {
   const out = [];
   for (const l of landmarks) {
     if (l.type === 'maitreya' && l.plaza) { // the red mat, 3.6 m in front of the statue (core/bongeunsa-model.js)
-      out.push({ x: l.x + Math.sin(l.ry) * 3.6, z: l.z + Math.cos(l.ry) * 3.6, r: 1.7, face: l.ry + Math.PI, pose: 'pray', y: l.lift || 0 });
+      const k = l.sc?.[0] ?? 1;
+      out.push({ x: l.x + Math.sin(l.ry) * 3.6 * k, z: l.z + Math.cos(l.ry) * 3.6 * k, r: 1.7, face: l.ry + Math.PI, pose: 'pray', y: (l.lift || 0) * k });
     } else if (l.type === 'jogyesa' && l.jg) { // the yard in front of Daeungjeon (its front faces +z, data/jogyesa.js), beside its door
-      out.push({ x: l.x + 4.5, z: l.z + 8.6, r: 2, face: Math.PI, pose: 'pray', y: 0 });
+      const k = l.sc?.[0] ?? 1;
+      out.push({ x: l.x + 4.5 * k, z: l.z + 8.6 * k, r: 2, face: Math.PI, pose: 'pray', y: 0 });
     } else if (l.type === 'hyeonchung' && l.tribute) { // before the Memorial Tower's altar (scripts/build-hyeonchungwon.mjs)
       out.push({ x: l.x + l.tribute.at[0], z: l.z + l.tribute.at[1], r: l.tribute.r, face: l.tribute.face, pose: 'prayc', y: l.tribute.y, tribute: true });
     }

@@ -30,7 +30,7 @@ const HALF_TREE_MIN_AREA = 2000; // m2: a park this big in those districts is a 
 // Districts still on the old tree sizes (none now: the palace grounds draw
 // their own trees at real / 4, PR #946, and these follow the same rule).
 const OLD_TREE_DISTRICTS = new Set();
-const TEMPLE_SCALE = 0.375; // temples are drawn whole at 37.5% (map rule 10)
+const TEMPLE_SCALE = QUARTER ? 0.25 : 0.375; // temples are drawn whole at 37.5% (map rule 10)
 // A ginkgo's crown (Yozi 2026-11-20, from a photo of an old ginkgo): a wide,
 // lumpy crown of four clumps spreading out over a thick trunk. Four plain
 // icosahedra: 80 triangles, the same as a round tree's crown.

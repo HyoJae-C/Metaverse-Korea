@@ -14,7 +14,7 @@ export function moktakSources(landmarks = []) {
     if (l.type === 'jogyesa' && l.jg) out.push([l.x, l.z]); // (the landmark stands on Daeungjeon, data/jogyesa.js)
     if (l.type === 'bongeunsa') {
       const h = (l.halls || []).find((q) => q[6] === '大雄殿');
-      if (h) out.push([l.x + h[0], l.z + h[1]]);
+      if (h) out.push([l.x + h[0] * (l.sc?.[0] ?? 1), l.z + h[1] * (l.sc?.[0] ?? 1)]);
     }
   }
   return out;

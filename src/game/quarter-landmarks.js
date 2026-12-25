@@ -5,6 +5,9 @@
 // Pure data, changed in place before the city is built; loaded with
 // game/quarter-map.js, only with the switch on.
 
+import { PLACES, inPlace, placeNow, placeOf } from '../core/shrunk-places.js';
+import { PEOPLE_SIZED } from './quarter-props.js';
+
 // type: the landmark in the middle. k: its new size against today's. r: what
 // goes with it, by the middle of each thing (m from the landmark). with: other
 // landmarks of the place. shops: doors in its walls (a number: this far out). solid: whether the plain
@@ -34,6 +37,30 @@ function hugTower(map) {
   for (const l of map.landmarks) if (l.type === 'haneulstore') l.blocks = l.blocks.map((b) => { const c = [t.x - l.x, t.z - l.z]; return crescent(b.p, c) ? { ...b, p: pull(b.p, c) } : b; });
 }
 
+// A whole place (core/shrunk-places.js): all of it that is its own, grounds
+// and walls too. The boards and benches on it move and shrink with the people
+// (game/quarter-props.js).
+function shrinkPlaces(map) {
+  for (const place of PLACES) {
+    const { k, point } = placeOf(place.id, true);
+    const mine = (p) => inPlace(place, middle(p));
+    const smaller = (o) => ({ ...o, p: o.p.map(point), ...(o.h && { h: o.h * k }) });
+    // (its own buildings: "custom", or made for it with a reason)
+    map.buildings = map.buildings.map((b) => ((b.custom || b.why) && mine(b.p) ? smaller(b) : b));
+    map.blockers = map.blockers.map((b) => (mine(b.p) ? smaller(b) : b));
+    if (map.areas) map.areas = map.areas.map((a) => (mine(a.p) ? smaller(a) : a));
+    for (const o of [...map.landmarks, ...(map.pois || [])]) {
+      if (!Number.isFinite(o.x) || !inPlace(place, [o.x, o.z])) continue;
+      [o.x, o.z] = point([o.x, o.z]);
+      if (!o.type || PEOPLE_SIZED.has(o.type)) continue;
+      o.sc = [(o.sc?.[0] ?? 1) * k, (o.sc?.[1] ?? o.sc?.[0] ?? 1) * k];
+      o.shrunk = k;
+      if (o.clear) o.clear *= k;
+      if (o.type === 'maitreya') o.h *= 0.75; // (the statue was 50%, its plaza 37.5%)
+    }
+  }
+}
+
 // N Seoul Tower's summit shrinks by its own number (core/namsan-tower.js
 // NAMSAN_SUMMIT); only the tower's door is in the shops' list.
 function namsanDoor(map) {
@@ -45,6 +72,8 @@ function namsanDoor(map) {
 export function shrinkLandmarks(map, list = SHRUNK) {
   const doors = [namsanDoor(map)];
   hugTower(map);
+  shrinkPlaces(map);
+  doors.push((p) => (PLACES.some((q) => inPlace(q, p)) ? placeNow(p, true) : null));
   for (const s of list) for (const l of map.landmarks.filter((o) => o.type === s.type)) {
     const cx = l.x, cz = l.z, near = (x, z) => Math.hypot(x - cx, z - cz) <= s.r;
     const at = ([x, z]) => [cx + (x - cx) * s.k, cz + (z - cz) * s.k];
@@ -54,6 +83,7 @@ export function shrinkLandmarks(map, list = SHRUNK) {
     for (const o of [l, ...map.landmarks.filter((q) => s.with?.includes(q.type) && near(q.x, q.z))]) {
       o.sc = [(o.sc?.[0] ?? 1) * s.k, (o.sc?.[1] ?? o.sc?.[0] ?? 1) * s.k];
       [o.x, o.z] = at([o.x, o.z]);
+      o.shrunk = s.k; // (for what stands so many metres from it)
     }
     if (s.shops) doors.push((p) => (Math.hypot(p[0] - cx, p[1] - cz) <= (s.shops === true ? s.r : s.shops) ? at(p) : null));
   }

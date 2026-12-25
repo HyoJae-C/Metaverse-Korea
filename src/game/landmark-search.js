@@ -77,7 +77,7 @@ export function landmarkPlaces(landmarks = []) {
   for (const e of LANDMARK_SEARCH) {
     const l = landmarks.find((m) => m.type === e.type && (!e.kind || m.kind === e.kind) && Number.isFinite(m.x));
     if (!l) continue; // that landmark isn't on this map
-    out.push({ key: e.kind ? `${e.type}:${e.kind}` : e.type, icon: e.icon, name: e.name, also: e.also || [], x: l.x + e.go[0], z: l.z + e.go[1] });
+    out.push({ key: e.kind ? `${e.type}:${e.kind}` : e.type, icon: e.icon, name: e.name, also: e.also || [], x: l.x + e.go[0] * (l.shrunk || 1), z: l.z + e.go[1] * (l.shrunk || 1) });
   }
   return out;
 }
