@@ -22,6 +22,7 @@
 //   animals.update(p, dt)   every frame the mountain is drawn
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { PEOPLE_K as K, PACE_K } from '../core/world-scale.js';
 
 export const ANIMALS = {
   every: [35, 70], // s between chances while you are on the mountain (the first a little sooner)
@@ -140,7 +141,7 @@ export function animalGeometry(kind) {
 
 // ---- on the mountain
 export function createBukhanAnimals({ group, l, y, ok = () => true, trees = [], daylight = () => 1, snow = () => 0, toast = null, text = (k) => k, rnd = Math.random }) {
-  const A = ANIMALS;
+  const A = K === 1 ? ANIMALS : { ...ANIMALS, far: ANIMALS.far * K, kinds: Object.fromEntries(Object.entries(ANIMALS.kinds).map(([k, a]) => [k, { ...a, size: (a.size || 1) * K, near: a.near.map((v) => v * K), speed: a.speed * PACE_K, flee: a.flee * K, clear: a.clear * K }])) }; // (as small as the people on the street, and as near)
   const hut = l.pads.find((q) => q.k === 'hut');
   const lowY = hut ? y(l.x + hut.at[0], l.z + hut.at[1]) - A.lowBelow : Infinity;
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
@@ -154,7 +155,7 @@ export function createBukhanAnimals({ group, l, y, ok = () => true, trees = [], 
   let one = null; // the animal out now: { k, m, x, z, ry, state, t, to, life, hop }
   let lx = null, lz = null, head = 0; // where you were, which way you are going
   const range = ([a, b]) => a + rnd() * (b - a);
-  const ground = (x, z) => y(x, z) - 0.06;
+  const ground = (x, z) => y(x, z) - 0.06 * K;
 
   const spawn = (p, want = null) => {
     const k = want || pickKind(rnd, { day: daylight(), snow: snow(), low: y(p.x, p.z) < lowY });
@@ -177,7 +178,7 @@ export function createBukhanAnimals({ group, l, y, ok = () => true, trees = [], 
     if (o.climb) { gy = o.climb.y0 + o.climb.h; pitch = -Math.PI / 2; }
     else if (o.state === 'move' || o.state === 'flee') {
       const big = o.k === 'deer' ? 0.35 : o.k === 'boar' ? 0.03 : 0.08;
-      lift = Math.abs(Math.sin(o.hop)) * big;
+      lift = Math.abs(Math.sin(o.hop)) * big * K;
       if (o.k === 'deer') pitch = Math.cos(o.hop) * 0.25;
     } else if (o.state === 'sit') pitch = -0.7; // (sitting up on the haunches, looking about)
     m.position.set(o.x, gy + lift, o.z);

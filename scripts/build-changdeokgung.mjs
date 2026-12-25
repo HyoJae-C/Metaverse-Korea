@@ -24,9 +24,12 @@
 // inside the palace, the stream at Ongnyucheon.
 //
 //   node scripts/build-changdeokgung.mjs            writes the district
+//   QUARTER=1 node scripts/build-changdeokgung.mjs  the same palace with every
+//     hall, gate, corridor and garden at 1/4 of real, each on its real spot,
+//     for the size switch (quarter/palaces/changdeokgung.json)
 //   node scripts/build-changdeokgung.mjs --svg F    also draws the plan to F
 //   node scripts/build-changdeokgung.mjs --dry      writes nothing
-import { readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { toGame, anchorOffset } from '../src/core/seoul-grid.js';
@@ -37,9 +40,14 @@ const REGION = path.join(root, 'public', 'regions', 'another-seoul', 'region.jso
 const MAP = path.join(root, 'public', 'regions', 'another-seoul', 'districts', 'changdeokgung.json');
 const osm = JSON.parse(readFileSync(path.join(root, 'scripts', 'data', 'changdeokgung-osm.json'), 'utf8'));
 
-export const FOOT = 2; // footprints: 50% of the real size = 2 × the 1/4 map
-export const UP = 1; // heights: the palace models are drawn at half the real height
-export const GARDEN = 2; // a Huwon garden, whole: 2 × the 1/4 map = 50%
+// The size switch's palace (src/core/world-scale.js): the 50% models drawn at half (Q), their data in the models' own metres (mm).
+const QUARTER = !!process.env.QUARTER, Q = QUARTER ? 0.5 : 1, mm = (v) => v / Q, SC = QUARTER ? { sc: [Q, Q] } : {};
+const OUT = path.join(root, 'public', 'regions', 'another-seoul', 'quarter', 'palaces', 'changdeokgung.json');
+export const FOOT = 2 * Q; // footprints: 50% of the real size = 2 × the 1/4 map
+export const UP = Q; // heights: the palace models are drawn at half the real height
+export const GARDEN = 2 * Q; // a Huwon garden, whole: 2 × the 1/4 map = 50%
+// The walking checks' grid (m) and half a body: the people are smaller with the switch too.
+const STEP = QUARTER ? 0.25 : 0.4, BODY = QUARTER ? 0.2 : 0.3;
 const r1 = (v) => Math.round(v * 10) / 10, r2 = (v) => Math.round(v * 100) / 100;
 const N = (ko, en, ja, zh) => ({ ko, en, ja, zh });
 
@@ -80,13 +88,13 @@ const SKIP = /매표소|측간|목욕탕/; // ticket booths, toilets, a bath hou
 const front = osm.elements.filter((e) => { if (e.kind !== 'building' || SKIP.test(e.name || '')) return false; const [x, z] = mid(e.pts.map(local)); return !inHuwon(x, z); });
 const OWN = { 돈화문: 'palacegate', 인정문: 'palacegate', 인정전: 'throne' };
 const BOARDS = { 선정전: '宣政殿', 희정당: '熙政堂', 대조전: '大造殿', 낙선재: '樂善齋', 성정각: '誠正閣', 구선원전: '璿源殿', 규장각: '奎章閣', 신선원전: '璿源殿' };
-export const COUNT = Number(process.env.COUNT) || 30;
+export const COUNT = Number(process.env.COUNT) || (QUARTER ? 80 : 30); // (at their real size more of them have room)
 const KEEP = [ // the way in and the throne hall's line first, then the king's and queen's halls, Nakseonjae, the offices
   '진선문', '숙장문', '선정전', '희정당', '대조전', '성정각', '낙선재', '석복헌', '수강재', '구선원전', '규장각', '경훈각', '관물헌',
   '승화루', '내의원', '신선원전', '의효전', '선정문', '금호문', '단봉문', '옥당(홍문관)', '검서청', '한정당', '상량정', '취운정', '예문관', '정청', '내병조'];
-const plan = planPalace({ elements: front, local, inPalace, OUTLINE: RAW, OWN, NO_RIDGE: new Set(['대조전']), BOARDS, KEEP, COUNT, FOOT, HALLS: new Set(['낙선재', '석복헌', '수강재']),
+const plan = planPalace({ elements: front, local, inPalace, OUTLINE: RAW, OWN, NO_RIDGE: new Set(['대조전']), BOARDS, KEEP, COUNT, FOOT, ...(QUARTER && { FOOT_MIN: 1, WALK: 0.7, DOOR: 1.6 }), HALLS: new Set(['낙선재', '석복헌', '수강재']),
   // (the gates' real ground, the shut side bays of a small gate: see scripts/build-gyeongbokgung.mjs)
-  ownSolid: (n, o) => (n === '돈화문' || n === '인정문' ? rect(o.x, o.z, o.w * FOOT + 1.2, o.d * FOOT + 1.2, o.a) : null), gateBays: true });
+  ownSolid: (n, o) => (n === '돈화문' || n === '인정문' ? rect(o.x, o.z, o.w * FOOT + 1.2 * Q, o.d * FOOT + 1.2 * Q, o.a) : null), gateBays: true });
 const { own, halls, runs, blockers, yards, sides, corridorP } = plan;
 
 // ---------- Doors ----------
@@ -99,7 +107,7 @@ const { own, halls, runs, blockers, yards, sides, corridorP } = plan;
 // corridors) is left out. Recorded in meta.doors: the doors are made up.
 export const doors = [];
 {
-  const GAP = 1.8, R = 0.4, xs = RAW.map((q) => q[0]), zs = RAW.map((q) => q[1]);
+  const GAP = QUARTER ? 1.2 : 1.8, R = STEP, xs = RAW.map((q) => q[0]), zs = RAW.map((q) => q[1]);
   const X0 = Math.min(...xs) - 1, Z0 = Math.min(...zs) - 1, nx = Math.ceil((Math.max(...xs) - X0 + 1) / R), nz = Math.ceil((Math.max(...zs) - Z0 + 1) / R);
   const cell = (x, z) => Math.floor((z - Z0) / R) * nx + Math.floor((x - X0) / R);
   const HARD = 65535;
@@ -112,7 +120,7 @@ export const doors = [];
         for (let j = Math.max(0, Math.floor((Math.min(...bz) - 0.4 - Z0) / R)); j <= Math.min(nz - 1, Math.ceil((Math.max(...bz) + 0.4 - Z0) / R)); j++) {
           const x = X0 + (i + 0.5) * R, z = Z0 + (j + 0.5) * R, k = j * nx + i;
           if (grid[k] === HARD) continue;
-          if (inside(b.p, x, z) || [[0.3, 0], [-0.3, 0], [0, 0.3], [0, -0.3]].some(([dx, dz]) => inside(b.p, x + dx, z + dz))) grid[k] = n < runs.length ? n + 1 : HARD;
+          if (inside(b.p, x, z) || [[BODY, 0], [-BODY, 0], [0, BODY], [0, -BODY]].some(([dx, dz]) => inside(b.p, x + dx, z + dz))) grid[k] = n < runs.length ? n + 1 : HARD;
         }
     });
     for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const x = X0 + (i + 0.5) * R, z = Z0 + (j + 0.5) * R; if (!inPalace(x, z)) grid[j * nx + i] = HARD; }
@@ -188,15 +196,15 @@ const GATES = { 돈화문: N('돈화문', 'Donhwamun', '敦化門', '敦化门')
 const HAN = { 돈화문: '敦化門', 인정문: '仁政門' };
 for (const n of ['돈화문', '인정문']) {
   const o = O[n], s = 0.5;
-  lm.push({ type: 'palacegate', x: r1(o.x), z: r1(o.z), ry: r2(-o.a), w: r1((o.w * FOOT) / s), d: r1((o.d * FOOT) / s), s, sc: [FOOT / 2, UP], name: { ko: n, en: GATES[n].en, han: HAN[n] }, ...(n === '돈화문' ? {} : { inner: 1 }) });
+  lm.push({ type: 'palacegate', x: r1(o.x), z: r1(o.z), ry: r2(-o.a), w: r1((o.w * 2) / s), d: r1((o.d * 2) / s), s, sc: [FOOT / 2, UP], name: { ko: n, en: GATES[n].en, han: HAN[n] }, ...(n === '돈화문' ? {} : { inner: 1 }) });
   const W = o.w * FOOT, D = o.d * FOOT, cs = Math.cos(o.a), sn = Math.sin(o.a);
-  for (const k of [-1.5, -0.5, 0.5, 1.5]) { const u = (k * W) / 3; blockers.push({ p: rect(o.x + u * cs, o.z + u * sn, 0.5, D, o.a) }); } // its posts (three passages)
+  for (const k of [-1.5, -0.5, 0.5, 1.5]) { const u = (k * W) / 3; blockers.push({ p: rect(o.x + u * cs, o.z + u * sn, 0.5 * Q, D, o.a) }); } // its posts (three passages)
 }
 // Injeongjeon, the throne hall, on its two terraces: the "throne" model (its
 // hall is 30 × 20 at hs 1; the hall's middle sits 2.6 hs behind the
 // landmark's), as big as leaves room to walk round it in its court.
 {
-  const o = O['인정전'], hs = (o.w * FOOT) / 30, cs = Math.cos(o.a), sn = Math.sin(o.a), WALK = 1.3, MIN = 0.6;
+  const o = O['인정전'], hs = (o.w * 2) / 30, cs = Math.cos(o.a), sn = Math.sin(o.a), WALK = QUARTER ? 0.7 : 1.3, MIN = QUARTER ? Q : 0.6;
   const at = (ts) => { const back = 2.6 * hs * ts, x = o.x - sn * back, z = o.z + cs * back; return { x, z, T1: [56 * hs * ts, 40 * hs * ts] }; };
   let ts = FOOT / 2;
   const hit = (ts) => { const t = at(ts), P = rect(t.x, t.z, t.T1[0] + 2 * WALK, t.T1[1] + 2 * WALK, o.a); return corridorP.some((K) => sat(P, K)); };
@@ -204,7 +212,7 @@ for (const n of ['돈화문', '인정문']) {
   const { x, z, T1 } = at(ts);
   sides.push(['인정전', Math.round(ts * 50)]);
   lm.push({ type: 'throne', x: r1(x), z: r1(z), ry: r2(-o.a), hs: r2(hs), sc: [r2(ts), UP], name: { ko: '인정전', en: 'Injeongjeon', han: '仁政殿' }, inner: 1 });
-  blockers.push({ p: rect(o.x, o.z, o.w * FOOT * ts + 1, o.d * FOOT * ts + 1, o.a) });
+  blockers.push({ p: rect(o.x, o.z, o.w * 2 * ts + Q, o.d * 2 * ts + Q, o.a) });
   blockers.push(...terraceEdges({ x: r1(x), z: r1(z), a: -r2(-o.a), hs: r2(hs), ts: r2(ts) })); // (up by the front steps only: your feet rise with them, core/temple-terrace.js)
   yards.push({ x, z, w: T1[0], d: T1[1], a: o.a, terrace: 1 });
   pois.push({ kind: 'landmark', x: r1(o.x), z: r1(o.z + 6), name: N('인정전', 'Injeongjeon Hall', '仁政殿', '仁政殿') });
@@ -246,6 +254,7 @@ export const BUYONGJI = { at: [64.6, -106.6], w: 8.6, d: 7.4, a: (-19 * Math.PI)
     for (let dz = 0; dz <= 30 && !best; dz += 0.5) for (const sz of g.alone ? [1, -1] : [-1]) { // (north first; Ongnyucheon either way)
       for (let dx = 0; dx <= 40 && !best; dx += 0.5) for (const sx of [1, -1]) if (!best && fits(g.c[0] + sx * dx, z0s + sz * dz)) best = [g.c[0] + sx * dx, z0s + sz * dz];
     }
+    if (QUARTER) best = g.c; // (at 1/4 every garden stands on its real spot)
     g.to = best;
     g.moved = Math.hypot(g.to[0] - g.c[0], g.to[1] - g.c[1]);
     g.span = [g.to[1] + s, g.to[1] + n]; // its south and north ends
@@ -270,7 +279,7 @@ for (let i = 0; i < RAW.length; i++) { // (the wall, every 6 m)
 }
 for (let x = -20; x <= 95; x += 5) pulls.push([x, HUWON_Z + 4, 0, 0]);
 export function warp([x, z]) {
-  if (!inHuwon(x, z)) return [x, z];
+  if (QUARTER || !inHuwon(x, z)) return [x, z];
   const g = gardenOf(x, z);
   if (g) return inGarden(g, [x, z]);
   let sw = 0, dx = 0, dz = 0;
@@ -294,27 +303,27 @@ for (const e of osm.elements) {
   const P = e.pts.map(local), [mx, mz] = mid(P);
   if (!inHuwon(mx, mz)) continue;
   const o = obb(P), [x, z] = warp([o.x, o.z]);
-  if (rect(x, z, o.w * GARDEN + 3, o.d * GARDEN + 3, o.a).some(([px, pz]) => !inPalace(px, pz))) { leftOut.push(e.name || 'a building'); continue; } // (at twice its size it would stand on the wall)
+  if (rect(x, z, o.w * GARDEN + 3 * Q, o.d * GARDEN + 3 * Q, o.a).some(([px, pz]) => !inPalace(px, pz))) { leftOut.push(e.name || 'a building'); continue; } // (at twice its size it would stand on the wall)
   const J = JEONGJA[e.name];
   if (J) { // (a pavilion's size: its longer side, never under 2.4 m, so you can see into it)
-    const s = Math.max(2.4, Math.max(o.w, o.d) * GARDEN);
-    jeongja.push({ x: r1(x), z: r1(z), ry: r2(-o.a), s: r1(s), kind: J[0], name: e.name });
-    blockers.push({ p: rect(x, z, s + 0.3, s + 0.3, o.a) });
+    const s = Math.max(2.4, Math.max(o.w, o.d) * mm(GARDEN));
+    jeongja.push({ x: QUARTER ? r2(x) : r1(x), z: QUARTER ? r2(z) : r1(z), ry: r2(-o.a), s: r1(s), kind: J[0], name: e.name });
+    blockers.push({ p: rect(x, z, (s + 0.3) * Q, (s + 0.3) * Q, o.a) });
     if (J[1]) pois.push({ kind: 'landmark', x: r1(x), z: r1(z), name: J[1] });
     continue;
   }
   const fill = area(P) / o.A, parts = fill > 0.9 ? [{ x: o.x, z: o.z, w: o.w, d: o.d, a: o.a }] : rectangles(P, o);
   for (const r of parts) {
     const [hx, hz] = [x + (r.x - o.x) * GARDEN, z + (r.z - o.z) * GARDEN], w = r.w * GARDEN, d = r.d * GARDEN;
-    if (Math.min(w, d) < 1.2) continue;
+    if (Math.min(w, d) < 1.2 * Q) continue;
     huwonHalls.push({ x: hx, z: hz, w, d, ry: -r.a, kind: e.name ? 'h' : 'r', han: r === parts[0] ? HUWON_BOARDS[e.name] : undefined, name: e.name || '' });
-    blockers.push({ p: rect(hx, hz, w + 0.7, d + 0.7, r.a) });
+    blockers.push({ p: rect(hx, hz, w + 0.7 * Q, d + 0.7 * Q, r.a) });
   }
 }
 halls.push(...huwonHalls);
-lm.push({ type: 'palacehalls', x: 0, z: 0, v: UP, halls: halls.map((h) => { const e = [r1(h.x), r1(h.z), r1(h.w), r1(h.d), r2(h.ry), h.kind]; if (h.han) e.push(h.han); return e; }), inner: 1 });
-lm.push({ type: 'cloister', x: 0, z: 0, h: 2.6, runs, inner: 1 });
-lm.push({ type: 'jeongja', x: 0, z: 0, list: jeongja.map((j) => [j.x, j.z, j.ry, j.s, j.kind]), inner: 1 });
+lm.push({ type: 'palacehalls', x: 0, z: 0, v: 1, ...SC, halls: halls.map((h) => { const e = [r1(mm(h.x)), r1(mm(h.z)), r1(mm(h.w)), r1(mm(h.d)), r2(h.ry), h.kind]; if (h.han) e.push(h.han); return e; }), inner: 1 });
+lm.push({ type: 'cloister', x: 0, z: 0, h: 2.6, ...SC, runs: runs.map(([x0, z0, x1, z1, inward, d]) => [...[x0, z0, x1, z1].map((v) => r1(mm(v))), inward, r1(mm(d))]), inner: 1 });
+lm.push({ type: 'jeongja', x: 0, z: 0, ...SC, list: jeongja.map((j) => [r1(mm(j.x)), r1(mm(j.z)), j.ry, j.s, j.kind]), inner: 1 });
 
 // ---------- Water ----------
 const water = [];
@@ -324,7 +333,7 @@ for (const e of osm.elements) if (e.kind === 'water') water.push({ name: e.name 
   const g = GARDENS[0], b = BUYONGJI, [x, z] = inGarden(g, b.at);
   const p = rect(x, z, b.w * GARDEN, b.d * GARDEN, b.a).map(([px, pz]) => [r1(px), r1(pz)]);
   water.push({ name: '부용지', p, approx: 1 });
-  lm.push({ type: 'pondisle', x: r1(x), z: r1(z), ry: r2(-b.a), w: r1(b.w * GARDEN), d: r1(b.d * GARDEN), r: r1(b.isle * GARDEN), inner: 1 });
+  lm.push({ type: 'pondisle', x: r1(x), z: r1(z), ry: r2(-b.a), ...SC, w: r1(b.w * 2), d: r1(b.d * 2), r: r1(b.isle * 2), inner: 1 });
   blockers.push({ p });
   pois.push({ kind: 'landmark', x: r1(x), z: r1(z), name: g.name });
 }
@@ -373,7 +382,7 @@ const paths = osm.elements.filter((e) => e.kind === 'path').map((e) => ({ e, p: 
         const keep = [run[0]];
         for (let i = 1; i < run.length - 1; i++) if (segDist(run[i][0], run[i][1], keep.at(-1), run[i + 1]) > 0.15) keep.push(run[i]);
         keep.push(run.at(-1));
-        roads.push({ k: 'walk', w: e.highway === 'service' ? 3 : e.highway === 'pedestrian' ? 3.4 : 2.2, p: keep.map(([x, z]) => [r1(x), r1(z)]) });
+        roads.push({ k: 'walk', w: (e.highway === 'service' ? 3 : e.highway === 'pedestrian' ? 3.4 : 2.2) * (QUARTER ? 0.65 : 1), p: keep.map(([x, z]) => [r1(x), r1(z)]) });
       }
       run = [];
     };
@@ -419,10 +428,10 @@ const buildings = [];
 
 // ---------- The wall ----------
 const wallPts = OUTLINE.map(([x, z]) => [r1(x), r1(z)]);
-lm.push({ type: 'wall', h: 3.2, p: wallPts, why: 'the palace wall on its real line (OSM: the palace grounds, way ' + osm.elements.find((e) => e.kind === 'palace').id + ')' });
+lm.push({ type: 'wall', h: 3.2 * Q, ...(QUARTER && { t: 0.7 }), p: wallPts, why: 'the palace wall on its real line (OSM: the palace grounds, way ' + osm.elements.find((e) => e.kind === 'palace').id + ')' });
 for (let i = 0; i < wallPts.length - 1; i++) {
   const [x0, z0] = wallPts[i], [x1, z1] = wallPts[i + 1];
-  blockers.push({ p: rect((x0 + x1) / 2, (z0 + z1) / 2, Math.hypot(x1 - x0, z1 - z0) + 0.8, 1.6, Math.atan2(z1 - z0, x1 - x0)) });
+  blockers.push({ p: rect((x0 + x1) / 2, (z0 + z1) / 2, Math.hypot(x1 - x0, z1 - z0) + 0.8 * Q, 1.6 * Q, Math.atan2(z1 - z0, x1 - x0)) });
 }
 
 // ---------- The woods ----------
@@ -467,6 +476,7 @@ const SIGNS = [
       '王室の裏庭。森の道に沿って芙蓉池と宙合楼、愛蓮池と演慶堂、観纜池と尊徳亭、玉流川の順に現れる。このゲームでは池と東屋を実物の半分の大きさにしたので、庭どうしが実際より近い。',
       '王室的后花园。沿着林间小路依次是芙蓉池与宙合楼、爱莲池与演庆堂、观缆池与尊德亭、玉流川。游戏里池塘和亭子是实际的一半大小，所以各个园子比实际更近。') },
 ];
+if (QUARTER) for (const [k, re] of [['ko', / 이 게임에서는.*/], ['en', / In this game.*/], ['ja', /このゲームでは.*/], ['zh', /游戏里.*/]]) SIGNS[1].text[k] = SIGNS[1].text[k].replace(re, ''); // (there every garden has its real size and place)
 for (const s of SIGNS) { lm.push({ type: 'sign', x: s.at[0], z: s.at[1], ry: s.ry, title: s.title, text: s.text, ...(s.at[1] < -20 ? { inner: 1 } : {}) }); blockers.push({ p: rect(s.at[0], s.at[1], 1.6, 0.5, 0) }); }
 
 // ---------- Write ----------
@@ -491,7 +501,10 @@ const map = {
 };
 const pretty = (o) => JSON.stringify(o, null, 1).replace(/\[\s*([^\[\]{}]*?)\s*\]/g, (m, body) => '[' + body.split(/,\s*/).join(', ') + ']');
 const dry = process.argv.includes('--dry');
-if (!dry) writeFileSync(MAP, pretty(map) + '\n');
+if (QUARTER) { // (the whole district on its own: src/game/quarter-map.js takes it instead of the usual file)
+  mkdirSync(path.dirname(OUT), { recursive: true });
+  writeFileSync(OUT, JSON.stringify(map) + '\n');
+} else if (!dry) writeFileSync(MAP, pretty(map) + '\n');
 // The district's place in the region: Donhwamun on its real spot.
 {
   // (region.json is hand-formatted: the entry is put in as text, after Jongmyo's)
@@ -524,14 +537,14 @@ for (const g of GARDENS) console.log(`garden ${g.id}: real (${g.c.map(r1)}) -> (
 // grown by a body's half width; outside the wall) and check every named
 // place, every pavilion's side, every paved yard and along every path.
 {
-  const R = 0.4, X0 = box[0] - 1, Z0 = box[3] - 1, nx = Math.ceil((box[2] - box[0] + 2) / R), nz = Math.ceil((box[1] - box[3] + 2) / R);
+  const R = STEP, X0 = box[0] - 1, Z0 = box[3] - 1, nx = Math.ceil((box[2] - box[0] + 2) / R), nz = Math.ceil((box[1] - box[3] + 2) / R);
   const bad = new Uint8Array(nx * nz);
   for (const b of blockers) {
     const bx = b.p.map((q) => q[0]), bz = b.p.map((q) => q[1]);
     for (let i = Math.max(0, Math.floor((Math.min(...bx) - 0.4 - X0) / R)); i <= Math.min(nx - 1, Math.ceil((Math.max(...bx) + 0.4 - X0) / R)); i++)
       for (let j = Math.max(0, Math.floor((Math.min(...bz) - 0.4 - Z0) / R)); j <= Math.min(nz - 1, Math.ceil((Math.max(...bz) + 0.4 - Z0) / R)); j++) {
         const x = X0 + (i + 0.5) * R, z = Z0 + (j + 0.5) * R;
-        if (inside(b.p, x, z) || [[0.3, 0], [-0.3, 0], [0, 0.3], [0, -0.3]].some(([dx, dz]) => inside(b.p, x + dx, z + dz))) bad[j * nx + i] = 1;
+        if (inside(b.p, x, z) || [[BODY, 0], [-BODY, 0], [0, BODY], [0, -BODY]].some(([dx, dz]) => inside(b.p, x + dx, z + dz))) bad[j * nx + i] = 1;
       }
   }
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) if (!inPalace(X0 + (i + 0.5) * R, Z0 + (j + 0.5) * R)) bad[j * nx + i] = 1;
@@ -549,7 +562,7 @@ for (const g of GARDENS) console.log(`garden ${g.id}: real (${g.c.map(r1)}) -> (
   const reach = (x, z, far = 1.2) => { for (let r = 0; r <= far; r += 0.4) for (let a = 0; a < 8; a++) if (seen[cell(x + Math.cos(a * 0.785) * r, z + Math.sin(a * 0.785) * r)]) return true; return false; };
   const shut = [];
   for (const p of pois) if (!reach(p.x, p.z, 9)) shut.push(p.name.ko);
-  for (const j of jeongja) if (!reach(j.x, j.z, j.s / 2 + 1.6)) shut.push(j.name);
+  for (const j of jeongja) if (!reach(j.x, j.z, (j.s * Q) / 2 + 1.6)) shut.push(j.name);
   for (const h of halls) if (h.kind === 'h' || h.kind === 'n') {
     const cs = Math.cos(-h.ry), sn = Math.sin(-h.ry), at = (u, v) => [h.x + u * cs - v * sn, h.z + u * sn + v * cs];
     if (![at(0, h.d / 2 + 1.2), at(0, -h.d / 2 - 1.2), at(h.w / 2 + 1.2, 0), at(-h.w / 2 - 1.2, 0)].some(([x, z]) => reach(x, z))) shut.push(h.name || `hall at ${r1(h.x)},${r1(h.z)}`);

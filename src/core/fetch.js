@@ -3,6 +3,7 @@
 // The same code runs for my own pet (game/frisbee.js) and, from the short
 // "fb" note in another player's state, for their pet as everyone sees it.
 import { flightTime, discAt, chaseSpeed, canCatch, fetches, makeDisc, FRISBEE_COLORS, DISC_R, makeFace, CATCH_FACES, MISS_FACES, THROW_MAX } from './frisbee.js';
+import { personK } from './street-size.js';
 
 // A throw as sent to others: "seq,fx,fz,tx,tz,lucky,colour,react".
 export function encodeThrow(f) {
@@ -32,6 +33,8 @@ export function playFetch(pet, scene, owner, thr, on = () => {}) {
   const T = flightTime(thr.d ?? Math.hypot(thr.to.x - thr.from.x, thr.to.z - thr.from.z));
   const disc = makeDisc(FRISBEE_COLORS[thr.c | 0]);
   scene.add(disc);
+  const k = personK(pet.root); // (on the street the pet, its owner and the disc are all smaller)
+  disc.scale.setScalar(k);
   pet.playing = true;
   let phase = 'fly', t = 0, hop = 0, lost = 0, waited = 0, face = null;
 
@@ -71,7 +74,7 @@ export function playFetch(pet, scene, owner, thr, on = () => {}) {
     if (phase === 'fly') {
       const s = Math.min(1, t / T);
       const at = discAt(thr.from, thr.to, s, ground);
-      disc.position.set(at.x, at.y, at.z);
+      disc.position.set(at.x, ground + (at.y - ground) * k, at.z);
       disc.rotation.y += dt * 18; // spinning
       disc.rotation.z = Math.sin(t * 3) * 0.08;
       if (fetcher) {
@@ -81,7 +84,7 @@ export function playFetch(pet, scene, owner, thr, on = () => {}) {
         if (s < 1 && thr.lucky && canCatch(dx, dz, at.y - ground, scale, kind)) { grab(); showFace(CATCH_FACES); phase = 'back'; on('caught'); return true; }
       } else pet.watch(dt, at.x, at.z, 3);
       if (s >= 1) {
-        disc.position.y = ground + 0.03;
+        disc.position.y = ground + 0.03 * k;
         disc.rotation.z = 0;
         if (fetcher) { phase = 'fetch'; showFace(MISS_FACES); on('missed'); } else if (catFetch) { phase = 'fetch'; on('fetching'); } else { phase = 'lie'; pet.playing = false; on('landed'); }
       }
@@ -93,7 +96,7 @@ export function playFetch(pet, scene, owner, thr, on = () => {}) {
     }
     if (phase === 'back') { // trot back to just in front of the owner and drop it at their feet
       const o = owner();
-      const left = pet.run(dt, o.x + Math.sin(o.ry) * 0.9, o.z + Math.cos(o.ry) * 0.9, chaseSpeed(kind, scale) * 0.8);
+      const left = pet.run(dt, o.x + Math.sin(o.ry) * 0.9 * k, o.z + Math.cos(o.ry) * 0.9 * k, chaseSpeed(kind, scale) * 0.8);
       lost += dt;
       if (left < 0.15 || lost > 15) {
         pet.watch(dt, o.x, o.z);

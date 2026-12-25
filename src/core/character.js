@@ -6,7 +6,8 @@
 // the model's bones.
 import { DANCE_MOVES, DANCE_EMOTE_S, DANCE_BPM, dancePoseAt } from './dance-moves.js';
 import * as THREE from 'three';
-import { PEOPLE_K } from './world-scale.js';
+import { streetSize } from './street-size.js';
+export { setStreetScene, personK } from './street-size.js';
 import { makeTandem, makeCar, makeLimo, makeMoto, makeHelmet, makeZooCart } from './bikes.js';
 import { attachModel } from './model-pack.js';
 import { makeRide, makeSkate1, SKATE_LIFT, RIDE_CLEAR } from './rides.js';
@@ -44,16 +45,6 @@ const UMB_AT = { gx: 0, gy: 0, gz: 0, z: 0.02, lift: 0.11, hide: -0.08, tines: 0
 const UMB_TOP0 = 0.57; // the bare head's top (hair) above the head bone, metres (most hats end below it)
 const UP = new THREE.Vector3(0, 1, 0), _uc = new THREE.Vector3(), _ud = new THREE.Vector3();
 const _uq = new THREE.Quaternion(), _uq2 = new THREE.Quaternion(), _ubox = new THREE.Box3();
-// The street's people size (core/world-scale.js): a character is drawn at
-// streetK whenever it stands in the street scene, at 1 anywhere else (an
-// interior). Checked as the scene places it, so one walking through a door
-// changes size on the spot. root.userData.k says the size it is drawn at.
-let streetScene = null;
-const streetK = PEOPLE_K;
-export function setStreetScene(scene) { streetScene = scene; }
-// How tall a character is drawn, against the 1.2 m chibi (name tags go up by it).
-export const personK = (root) => root?.userData.k || 1;
-
 export function createCharacter(rawLook) {
   const look = sanitizeLook(rawLook);
   const o = {
@@ -135,16 +126,7 @@ export function createCharacter(rawLook) {
   );
   blob.position.y = 0.07;
   root.add(blob);
-  if (streetK !== 1) {
-    const place = root.updateMatrixWorld;
-    root.updateMatrixWorld = function (force) {
-      let top = this;
-      while (top.parent) top = top.parent;
-      const k = top === streetScene ? streetK : 1;
-      if (this.userData.k !== k) { this.userData.k = k; rig.scale.setScalar(k); blob.scale.setScalar(k); force = true; }
-      place.call(this, force);
-    };
-  }
+  streetSize(root, (k) => { rig.scale.setScalar(k); blob.scale.setScalar(k); });
   // Hidden until the model is on.
   body.visible = false;
   blob.visible = false;
