@@ -25,7 +25,8 @@ UNIT = 0.05
 ROAD = {'A': ('primary', 3.4), 'B': ('secondary', 3), 'C': ('tertiary', 2.6), 'D': ('residential', 1.7), 'E': ('service', 1.2), 'F': ('walk', 1)}
 FLOORS = {'house': 2, 'detached': 2, 'apartments': 13, 'residential': 3, 'commercial': 5, 'retail': 2, 'office': 9, 'school': 4,
           'university': 5, 'industrial': 3, 'warehouse': 2, 'church': 3, 'hospital': 7, 'hotel': 12, 'garage': 1, 'roof': 1}
-PLAIN = {'p', 'h', 'f', 'it'}  # a made-up block or street; anything else on it is a place's own (src/game/quarter-map.js: the same rule)
+PLAIN = {'p', 'h', 'f', 'it', 'gy', 'nk', 'y', 'y0', 'shop', 'main'}  # a made-up block or street; anything else on it is a place's own (src/game/quarter-map.js: the same rule)
+SLOPES = {'itaewon': 'gy', 'dongmyo': 'nk'}  # a sloped street's flag: its own module draws its roads (src/game/gyeongnidan.js, naksan.js)
 plain = lambda x: not (set(x) - PLAIN - {'k', 'w', 'n'}) if 'k' in x else not (set(x) - PLAIN)
 SHOP_WALL, SHOP_GAP = 1.8, 2.3  # a shop's wall, and the room between two shops' doors
 
@@ -137,8 +138,9 @@ def main(work, ids):
             if l.get('site'): keep_all.append(poly(l['site']))
             elif isinstance(l.get('x'), (int, float)): keep_all.append(Point(l['x'] + ox, l['z'] + oz).buffer(l.get('clear') or 3))
         keep_all += [LineString([(x + ox, z + oz) for x, z in r['p']]).buffer(r['w'] / 2 + .3) for r in m.get('roads', []) if not plain(r)]
-        for h in (m['meta'].get('hill'), m['meta'].get('ridge')):  # (a sloped street: the real blocks stand on flat ground)
-            if h and h.get('win'): cut.append(shapely.box(*h['win']).buffer(0) if not h.get('at') else shapely.affinity.translate(shapely.box(*h['win']), h['at'][0] + ox, h['at'][1] + oz))
+        r = m['meta'].get('ridge')
+        if r:  # (Naksan: the city wall on the crest, and its gate)
+            cut += [LineString([(p[0] + ox, p[1] + oz) for p in r['line']]).buffer(1.6), Point(r['gate']['x'] + ox, r['gate']['z'] + oz).buffer(6)]
         for q in m.get('streams', []):  # (a sunken stream, along its path or straight along x)
             cut.append(LineString([(x + q['at'][0] + ox, z + q['at'][1] + oz) for x, z in q.get('path') or [[0, 0], [q['len'], 0]]]).buffer(q['w'] / 2 + 1, cap_style=2))
     keep_all += [Polygon(w['p']).buffer(0) for w in region.get('water', [])]
@@ -166,6 +168,11 @@ def main(work, ids):
         land = zone.difference(stay)
         shapely.prepare(zone); shapely.prepare(land)
 
+        slope = SLOPES.get(id); hill = None
+        if slope == 'gy':
+            h = m['meta']['hill']; f = h['fade']; w = h['win']
+            hill = shapely.box(h['at'][0] + ox + w[0], h['at'][1] + oz + w[1] - f, h['at'][0] + ox + w[2] + f, h['at'][1] + oz + h['zs'])
+        elif slope: hill = unary_union([poly(b['p']).buffer(14) for b in m['buildings'] if b.get(slope)])
         roads = []; beds = []; named = [(l, r) for l, r in zip(oldL, old) if r.get('n')]
         for i in wtree.query(zone, predicate='intersects'):
             kind, w = ROAD[ways[i][0]]
@@ -181,6 +188,9 @@ def main(work, ids):
                         c = l.distance(a) + l.distance(b)
                         if best is None or c < best[0]: best = (c, o)
                 if best: r['n'] = best[1]['n']
+                if hill is not None and hill.intersects(q):
+                    r[slope] = 1
+                    if best and best[1].get('main'): r['main'] = 1
                 roads.append(r); beds.append(q.buffer(max(.4, w / 2 - .1), cap_style=2))
         bed = unary_union(beds); shapely.prepare(bed)
 
