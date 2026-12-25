@@ -3,11 +3,14 @@
 // stone face's texture and a small gate (Hyehwamun, Gwanghuimun).
 import * as THREE from 'three';
 import { hipRoofGeometry } from '../core/landmarks.js';
+import { QUARTER } from '../core/world-scale.js';
 import { paintedMat, metreUV, faceUV, beamMetres } from '../core/palace-paint.js';
 
 export const WALL_STONE = '#cdc5b3';
 // The parapet's blocks (여장), on the wall's top.
-export const MERLON = { len: 1.5, gap: 0.4, h: 0.8, t: 0.55 };
+// STONE_K: its stones and blocks with the all-1/4 size, against today's.
+export const STONE_K = QUARTER ? 0.6 : 1;
+export const MERLON = QUARTER ? { len: 0.9, gap: 0.24, h: 0.4, t: 0.33 } : { len: 1.5, gap: 0.4, h: 0.8, t: 0.55 };
 
 // A stone-block face: rows of blocks in staggered courses (u along, v up).
 // Scale it 1/2.4 along and 1/1.2 up: blocks 0.6 m long, a course every 0.3 m.
@@ -32,8 +35,11 @@ export function stoneTexture() {
 // A small gate: a granite base with one round-topped arch you walk through
 // and a small pavilion with a hipped roof. g: { W across, D through, H the
 // base's height, A the arch's half width, S where its round top starts }.
-// Its own group, at (0, 0, 0), the arch along z.
-export function smallGate({ W, D, H: Hb, A, S }, name) {
+// Its own group, at (0, 0, 0), the arch along z. k: drawn at 1 and scaled by
+// this much (the all-1/4 size, game/quarter-walls.js); its numbers are the
+// scaled ones.
+export function smallGate({ k = 1, ...size }, name) {
+  const [W, D, Hb, A, S] = ['W', 'D', 'H', 'A', 'S'].map((n) => size[n] / k);
   const g = new THREE.Group();
   // (It wears the palace's dressed stone, plaster, painted beam and tiles:
   // core/palace-paint.js.)
@@ -63,6 +69,7 @@ export function smallGate({ W, D, H: Hb, A, S }, name) {
   roof.castShadow = true;
   g.add(roof);
   g.name = name;
+  g.scale.setScalar(k);
   return g;
 }
 

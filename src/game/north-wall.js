@@ -7,7 +7,7 @@
 // blockers are map items, both there from the start). game/north-wall-near.js
 // loads this with import() when you come near.
 import * as THREE from 'three';
-import { stoneTexture, smallGate, MERLON, WALL_STONE } from './city-wall-parts.js';
+import { stoneTexture, smallGate, MERLON, STONE_K, WALL_STONE } from './city-wall-parts.js';
 import { addSnowCover } from '../core/snow-cover.js';
 import { northBox } from '../core/north-ground.js';
 import { MIX, leafColor, leafHash } from '../core/season.js';
@@ -56,7 +56,7 @@ export function buildNorthWall({ scene, l, y }) {
       uv.push(ua, va, ub, va, ub, vb, ua, vb);
       idx.push(s, s + 1, s + 2, s, s + 2, s + 3);
     };
-    const U = 1 / 2.4, V = 1 / 1.2;
+    const U = 1 / (2.4 * STONE_K), V = 1 / (1.2 * STONE_K);
     for (const p of runs) {
       let u = 0;
       for (let i = 1; i < p.length; i++) {

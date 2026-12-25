@@ -11,14 +11,15 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { namsanFlat } from '../core/namsan-shape.js';
-import { graniteTexture, earthTexture, slabTexture, smallGate, PARAPET, GRANITE } from './city-wall-parts.js';
+import { QUARTER, PEOPLE_K } from '../core/world-scale.js';
+import { graniteTexture, earthTexture, slabTexture, smallGate, STONE_K, PARAPET, GRANITE } from './city-wall-parts.js';
 
 const HIDE = 700; // m: past this from the wall, it is not drawn
 const STEP = 2; // m: the wall follows the ground in pieces this long
 const FOOT = 2.5; // m: the wall's stone goes this far below its low side's ground (the slope's mesh can sit up to ~2.3 m under the true ground between its corners: Yozi 2026-12-05, the sky showed under the wall)
 export const TRAIL_LOOK = {
   steep: 0.14, // the trail's climb (8°) from which it is stone steps
-  rise: 0.16, // m: a step's height
+  rise: QUARTER ? 0.08 : 0.16, // m: a step's height
   curb: [0.16, 0.12], // m: the stone curb's width and height
   lamp: 9, // m between the low lamps
   clearTrees: 5, // m past the trail's edge kept clear of the hill's trees (core/landmarks.js)
@@ -44,7 +45,7 @@ export function buildNamsanWall({ scene, l, y, roads = [], buildings = [] }) {
       uv.push(ua, va, ub, va, ub, vb, ua, vb);
       idx.push(s, s + 1, s + 2, s, s + 2, s + 3);
     };
-    const U = 1 / 3.2, V = 1 / 1.6; // (texture: courses 0.4 m high)
+    const U = 1 / (3.2 * STONE_K), V = 1 / (1.6 * STONE_K); // (texture: courses 0.4 m high)
     for (const p of lines) {
       let u = 0;
       for (let i = 1; i < p.length; i++) {
@@ -290,7 +291,7 @@ function wallTrail({ l, y, lines }) {
   { // (post and head in one mesh, coloured per vertex)
     const paint = (geo, c) => { const col = new THREE.Color(c), n = geo.attributes.position.count; geo.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: n * 3 }, (_, i) => col.toArray()[i % 3]), 3)); return geo; };
     const lamp = mergeGeometries([paint(new THREE.CylinderGeometry(0.06, 0.07, 0.8, 6, 1, true).translate(0, 0.4, 0), '#4a4c4f'), paint(new THREE.CylinderGeometry(0.09, 0.09, 0.16, 6).translate(0, 0.88, 0), '#fff6dc')]);
-    inst(lamp, new THREE.MeshLambertMaterial({ vertexColors: true }), lamps, ([x, yy, z]) => { p3.set(x, yy - 0.05, z); sc.set(1, 1, 1); });
+    inst(lamp, new THREE.MeshLambertMaterial({ vertexColors: true }), lamps, ([x, yy, z]) => { p3.set(x, yy - 0.05, z); sc.setScalar(PEOPLE_K); });
   }
   // (no dry grass tufts: Yozi 2026-11-17, the little yellow cones looked like stray stones)
   // Low shrubs.

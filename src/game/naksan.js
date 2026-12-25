@@ -10,7 +10,8 @@
 import * as THREE from 'three';
 import { StreetNpcs, PHRASES } from '../core/npcs.js';
 import { ridgeHeightSide, ridgeNear, ridgeBox } from '../core/ridge-ground.js';
-import { stoneTexture, smallGate, MERLON, WALL_STONE as STONE } from './city-wall-parts.js';
+import { stoneTexture, smallGate, MERLON, STONE_K, WALL_STONE as STONE } from './city-wall-parts.js';
+import { PEOPLE_K } from '../core/world-scale.js';
 import { addSnowCover } from '../core/snow-cover.js';
 import { MIX, leafColor, leafHash } from '../core/season.js';
 
@@ -116,7 +117,7 @@ export function createNaksan(game) {
         const A = [x1 - ux * e, z1 - uz * e], B = [x2 + ux * e, z2 + uz * e];
         const y0a = h1 - s1 - 0.6, y0b = h2 - s2 - 0.6, y1a = h1 + top, y1b = h2 + top;
         const iA = [A[0] + nx, A[1] + nz], iB = [B[0] + nx, B[1] + nz], oA = [A[0] - nx, A[1] - nz], oB = [B[0] - nx, B[1] - nz];
-        const U = 1 / 2.4, V = 1 / 1.2; // texture: blocks 0.6 m long, a course every 0.3 m
+        const U = 1 / (2.4 * STONE_K), V = 1 / (1.2 * STONE_K); // texture: blocks 0.6 m long, a course every 0.3 m
         quad([...oA.slice(0, 1), y0a, oA[1]], [oB[0], y0b, oB[1]], [oB[0], y1b, oB[1]], [oA[0], y1a, oA[1]], u * U, (u + len) * U, y0a * V, y1a * V); // outer face
         quad([iB[0], y0b, iB[1]], [iA[0], y0a, iA[1]], [iA[0], y1a, iA[1]], [iB[0], y1b, iB[1]], (u + len) * U, u * U, y0a * V, y1a * V); // inner face
         quad([oA[0], y1a, oA[1]], [oB[0], y1b, oB[1]], [iB[0], y1b, iB[1]], [iA[0], y1a, iA[1]], u * U, (u + len) * U, 0, T * V); // top
@@ -133,7 +134,7 @@ export function createNaksan(game) {
         const [x, z, y, st] = line[k], o = line[k + (dir < 0 ? 1 : -1)] || line[k];
         const len = Math.hypot(o[0] - x, o[1] - z) || 1, ux = (x - o[0]) / len, uz = (z - o[1]) / len;
         const nx = uz * T / 2, nz = -ux * T / 2, ex = x + ux * 0.25, ez = z + uz * 0.25;
-        quad([ex - nx, y - st - 0.6, ez - nz], [ex + nx, y - st - 0.6, ez + nz], [ex + nx, y + top, ez + nz], [ex - nx, y + top, ez - nz], 0, T / 2.4, (y - st - 0.6) / 1.2, (y + top) / 1.2);
+        quad([ex - nx, y - st - 0.6, ez - nz], [ex + nx, y - st - 0.6, ez + nz], [ex + nx, y + top, ez + nz], [ex - nx, y + top, ez - nz], 0, T / (2.4 * STONE_K), (y - st - 0.6) / (1.2 * STONE_K), (y + top) / (1.2 * STONE_K));
       }
     }
     const geo = new THREE.BufferGeometry();
@@ -166,6 +167,17 @@ export function createNaksan(game) {
     g.position.set(x + ox, h(x + ox, z + oz), z + oz);
     g.rotation.y = ry;
     group.add(g);
+    // (with the all-1/4 size: the wall on to the smaller gate, game/quarter-walls.js)
+    for (const [a, b] of r.wings || []) {
+      const len = Math.hypot(b[0] - a[0], b[1] - a[1]), H = r.parapet + 0.3;
+      const tex = stoneTexture();
+      tex?.repeat.set(len / (2.4 * STONE_K), H / (1.2 * STONE_K));
+      const wing = new THREE.Mesh(new THREE.BoxGeometry(len, H, r.thick), new THREE.MeshLambertMaterial({ color: tex ? 0xffffff : STONE, map: tex }));
+      const wx = (a[0] + b[0]) / 2, wz = (a[1] + b[1]) / 2;
+      wing.position.set(wx, h(wx, wz) + r.parapet - H / 2, wz);
+      wing.rotation.y = Math.atan2(a[1] - b[1], b[0] - a[0]);
+      group.add(wing);
+    }
   }
 
   const paths = game.roads.filter((rd) => rd.nk);
@@ -198,8 +210,8 @@ export function createNaksan(game) {
     }
     const post = new THREE.CylinderGeometry(0.06, 0.08, 2.6, 6).translate(0, 1.3, 0);
     const head = new THREE.BoxGeometry(0.32, 0.4, 0.32).translate(0, 2.75, 0);
-    const posts = new THREE.InstancedMesh(post, new THREE.MeshLambertMaterial({ color: '#2b2b2e' }), spots.length);
-    const heads = new THREE.InstancedMesh(head, new THREE.MeshBasicMaterial({ color: '#ffe2a6' }), spots.length);
+    const posts = new THREE.InstancedMesh(post.scale(PEOPLE_K, PEOPLE_K, PEOPLE_K), new THREE.MeshLambertMaterial({ color: '#2b2b2e' }), spots.length);
+    const heads = new THREE.InstancedMesh(head.scale(PEOPLE_K, PEOPLE_K, PEOPLE_K), new THREE.MeshBasicMaterial({ color: '#ffe2a6' }), spots.length);
     const m4 = new THREE.Matrix4();
     spots.forEach(([x, z, y], i) => { m4.makeTranslation(x, y, z); posts.setMatrixAt(i, m4); heads.setMatrixAt(i, m4); });
     group.add(posts, heads);

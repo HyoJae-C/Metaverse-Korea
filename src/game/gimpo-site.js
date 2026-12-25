@@ -148,7 +148,7 @@ export function buildGimpoSite({ scene, l, lowSpec = false, collision = null, ra
   rail(wu1, sv0, wu1, sv1, d.y, d.y);
   const glassMesh = new THREE.Mesh(mergeGeometries(glass), new THREE.MeshLambertMaterial({ color: '#cfe8f5', transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false }));
   group.add(glassMesh);
-  for (let i = 0; i < 4; i++) boxAt(C.bench, bu0 + 4 + i * 8, -4.2, l.h + 0.25, 0.5, 0.45, 2.2); // benches facing the runways
+  for (let i = 0; i < 4; i++) { const s = l.k || 1; boxAt(C.bench, bu0 + 4 + i * 8, -4.2, l.h + 0.25 * s, 0.5 * s, 0.45 * s, 2.2 * s); } // benches facing the runways
 
   // --- Runways and taxi lines --------------------------------------------------------
   for (const p of l.aprons || []) add(C.apron, slab(p, 0.03, 0.03)); // concrete, over the street's paving colour
@@ -172,23 +172,24 @@ export function buildGimpoSite({ scene, l, lowSpec = false, collision = null, ra
   for (const s of intlStands) taxiLine([[s.u - l.plane.len / 2, s.v], [s.u + l.plane.len / 2 + 30, s.v]]);
 
   // --- Jet bridges and light masts --------------------------------------------------
+  const k = l.k || 1; // (with the size switch: planes, bridges and masts at 1/4 of real, game/quarter-landmarks.js)
   for (const s of l.stands) {
     if (!s.bridge) continue; // (a remote stand past the terminal's end: no bridge)
     const noseV = s.v + l.plane.len / 2;
-    boxAt(C.bridge, s.u - 2.6, (noseV - 6) / 2 - 0.2, 2.6, 2.2, 2.0, Math.abs(-6 - noseV) + 0.6, yawV);
-    boxAt(C.mast, s.u - 2.6, noseV + 0.6, 0.8, 0.3, 1.6, 0.3);
+    boxAt(C.bridge, s.u - 2.6 * k, (noseV - 6) / 2 - 0.2, 2.6 * k, 2.2 * k, 2.0 * k, Math.abs(-6 - noseV) + 0.6, yawV);
+    boxAt(C.mast, s.u - 2.6 * k, noseV + 0.6 * k, 0.8 * k, 0.3 * k, 1.6 * k, 0.3 * k);
   }
   for (const s of intlStands) { // from the wall (s.wall) out to the plane's nose, along u
     const noseU = s.u - l.plane.len / 2;
-    boxAt(C.bridge, (s.wall + noseU) / 2 + 0.2, s.v - 2.6, 2.6, 2.2, 2.0, noseU - s.wall + 0.6, yawU);
-    boxAt(C.mast, noseU - 0.6, s.v - 2.6, 0.8, 0.3, 1.6, 0.3);
+    boxAt(C.bridge, (s.wall + noseU) / 2 + 0.2, s.v - 2.6 * k, 2.6 * k, 2.2 * k, 2.0 * k, noseU - s.wall + 0.6, yawU);
+    boxAt(C.mast, noseU - 0.6 * k, s.v - 2.6 * k, 0.8 * k, 0.3 * k, 1.6 * k, 0.3 * k);
   }
   const lamps = [];
   for (let u = -110; u <= 110; u += 55) {
-    boxAt(C.mast, u, fly.taxiV + 6, 6, 0.35, 12, 0.35);
+    boxAt(C.mast, u, fly.taxiV + 6, 6 * k, 0.35 * k, 12 * k, 0.35 * k);
     const [x, z] = W(u, fly.taxiV + 6); lamps.push([x, z]);
   }
-  for (const [x, z] of lamps) { const g = new THREE.BoxGeometry(1.6, 0.5, 1.0); g.translate(x, 12.1, z); add(C.lamp, g.toNonIndexed()); }
+  for (const [x, z] of lamps) { const g = new THREE.BoxGeometry(1.6 * k, 0.5 * k, 1.0 * k); g.translate(x, 12.1 * k, z); add(C.lamp, g.toNonIndexed()); }
 
   for (const [color, geos] of parts) {
     const m = new THREE.Mesh(mergeGeometries(geos), new THREE.MeshLambertMaterial({ color, side: THREE.DoubleSide, ...(color === C.lamp ? { emissive: '#fff0b0', emissiveIntensity: 0.8 } : {}) }));
@@ -248,7 +249,8 @@ export function buildGimpoSite({ scene, l, lowSpec = false, collision = null, ra
   const forecourt = buildGimpoForecourt({ l, group, collision, scene, randomLook, lowSpec });
 
   // --- The planes ------------------------------------------------------------------
-  const geo = planeGeometry(l.plane);
+  const P2 = { len: l.plane.len / k, span: l.plane.span / k, h: l.plane.h / k }, geo = planeGeometry(P2), title3 = titleGeometry(P2, geo.axisY);
+  if (k !== 1) for (const g of [geo.white, geo.color, geo.dark, title3]) g.scale(k, k, k);
   const n = l.stands.length + intlStands.length + 2; // the parked ones (domestic, then international), the one on the square's pedestal and the one flying
   const mats = {
     white: new THREE.MeshLambertMaterial({ color: '#f7f8fa' }),
@@ -260,7 +262,7 @@ export function buildGimpoSite({ scene, l, lowSpec = false, collision = null, ra
     new THREE.InstancedMesh(geo.white, mats.white, n),
     new THREE.InstancedMesh(geo.color, mats.color, n),
     new THREE.InstancedMesh(geo.dark, mats.dark, n),
-    new THREE.InstancedMesh(titleGeometry(l.plane, geo.axisY), new THREE.MeshBasicMaterial({ map: title, transparent: true, side: THREE.DoubleSide }), n),
+    new THREE.InstancedMesh(title3, new THREE.MeshBasicMaterial({ map: title, transparent: true, side: THREE.DoubleSide }), n),
   ];
   const col = new THREE.Color();
   for (let i = 0; i < n; i++) meshes[1].setColorAt(i, col.set(LIVERIES[i % LIVERIES.length]));
@@ -274,7 +276,7 @@ export function buildGimpoSite({ scene, l, lowSpec = false, collision = null, ra
   const hide = (i) => { for (const m of meshes) m.setMatrixAt(i, ZERO); };
   intlStands.forEach((s, j) => { const [x, z] = W(s.u, s.v); place(l.stands.length + j, x + l.x, 0, z + l.z, s.ry, 0); }); // (always parked)
   { const [x, z] = W(...forecourt.monument); // the pedestal's: small, climbing out towards the runways
-    E.set(-0.32, yawU, 0); Q.setFromEuler(E); M.compose(Pv.set(x, 5.2, z), Q, S.setScalar(0.42)); S.setScalar(1);
+    E.set(-0.32, yawU, 0); Q.setFromEuler(E); M.compose(Pv.set(x, 5.2, z), Q, S.setScalar(0.42 / k)); S.setScalar(1); // (the monument keeps its size)
     for (const m of meshes) m.setMatrixAt(n - 2, M); }
   const flights = gimpoFlights(l);
   let lastEmpty = null, t = 0;
