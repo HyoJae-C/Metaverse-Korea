@@ -458,7 +458,7 @@ function refreshStartText() {
   const lang = getLanguage();
   const lastName = lastPlace && (localName(DISTRICT_NAME[lastPlace], lang) || lastPlace.charAt(0).toUpperCase() + lastPlace.slice(1));
   $('start-region').textContent = lastName ? t('start.last', { place: lastName }) : t('start.region', {
-    region: localName(DISTRICT_NAME[firstStopSpot(region)?.district], lang) || localName(REGION_NAMES[regionId], lang) || localName(region.name, lang), // new players start on Gwanghwamun Square unless they pick another start (region.json spawn.starts)
+    region: localName(DISTRICT_NAME[firstStopSpot(region)?.district], lang) || localName(REGION_NAMES[regionId], lang) || localName(region.name, lang), // new players start on Seongsu Square unless they pick another start (region.json spawn.starts)
     city: localName(REGION_NAMES.seoul, lang),
   });
   const input = $('nickname');
@@ -534,8 +534,8 @@ function showLook() {
   }
   $('look-lock').textContent = (returning ? '👋 ' : '✨ ') + L(returning ? ID_TEXT.back : ID_TEXT.first);
   $('look-lock').hidden = false;
-  // New players all start in front of the welcome guide on Gwanghwamun
-  // Square (the first start in region.json): no "where first?" choice up
+  // New players all start in front of the welcome guide on Seongsu
+  // Square (the first start in region.json; Gwanghwamun until 2026-12-25): no "where first?" choice up
   // front (Yozi 2026-11-27: fewer first choices; the guide shows the way).
   // A start kept from a refresh mid-welcome stays (game/first-stop.js).
   const keys = startList(region).map((it) => it.k);
@@ -1041,12 +1041,12 @@ const quests = new SquareQuests();
 if (quests.active?.kind === 'visit' && placeClosed(quests.active.target)) quests.drop(); // a saved errand to a place closed for now
 const square = zones.items[0] || null;
 let squareNpc = null, billboard = null;
-// New players start where they picked (region.json spawn.starts; Gwanghwamun Square
+// New players start where they picked (region.json spawn.starts; Seongsu Square
 // unless they picked another), next to a welcome guide in the same
 // costume: the first thing they see is what they came for. The welcome high
 // five and the first errand (a trip that fits the start) happen there; the
-// guide hands out errands like any other after. Shopping starts beside the
-// square guide instead, as before.
+// guide hands out errands like any other after. (A start marked "square"
+// stands beside the square guide instead, with no welcome guide.)
 const firstStop = await startChoice.then((k) => { const sp = k && startSpot(region, k); return sp && !sp.square ? sp : null; });
 let welcomeNpc = null;
 // Street things that FarCull (below) hides past the fog, besides the ones it
@@ -1278,7 +1278,7 @@ let onboard = (() => {
     return loadLastSpot() ? 2 : 0; // players from before this: skip it
   } catch { return 2; }
 })();
-// New players start where they picked (Gwanghwamun Square if not), facing the welcome guide with the sights
+// New players start where they picked (Seongsu Square if not), facing the welcome guide with the square
 // behind them (until the welcome is done: a refresh in the middle of it too).
 // Everyone else without a saved spot to come back to starts on the main
 // square, next to the guide, not in front of the subway exit and the café:
@@ -5566,7 +5566,7 @@ const districtOfStore = (st) => st.district || districtAt(dBoxes, ...storeAt(st)
 // and a paper sign by each hiring shop's door.
 {
   const signLang = () => (signsTranslated ? getLanguage() : 'en');
-  const jobs = storefronts.items.filter((i) => jobOf(i.store)).map((i) => ({
+  const jobs = storefronts.items.filter((i) => !i.alt && jobOf(i.store)).map((i) => ({
     item: i, id: i.store.id, x: i.door.x, z: i.door.z, district: districtOfStore(i.store),
     ad: { job: jobOf(i.store), shopNames: i.store.name, district: districtOfStore(i.store), color: i.store.colors?.sign },
   }));
@@ -7296,7 +7296,7 @@ function talkToGuide(npc = squareNpc) {
     const d = !atSquare && here?.store ? districtOfStore(here.store) : npc === welcomeNpc ? firstStop.district : null;
     const a = quests.start({
       route: npc === welcomeNpc ? firstStop.trip : null, // the first trip, from the welcome guide: one that fits where they started
-      stores: storefronts.items.filter((i) => i.store.category !== 'home' && !placeClosed(i.store) && (!d || (i.store.category !== 'info' && districtOfStore(i.store) === d))).map((i) => i.store.id),
+      stores: storefronts.items.filter((i) => !i.alt && i.store.category !== 'home' && !placeClosed(i.store) && (!d || (i.store.category !== 'info' && districtOfStore(i.store) === d))).map((i) => i.store.id),
       has: (kind) => (kind !== 'pet' || Object.keys(ITEMS).some((id) => ITEMS[id].pet && inventory.has(id))) // only if you have a pet
         && (atSquare || (kind !== 'dance' && kind !== 'coffee')), // (those two point back to Seongsu)
     });

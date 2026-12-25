@@ -14,7 +14,7 @@ export function createDelivery(game) {
     if (delivery || starting) { shop.toast(t('delivery.cancelHint')); return; }
     const from = game.interior?.front?.door || game.me.root.position;
     // Only shops reachable within a minute along the streets.
-    const stores = storefronts.items.filter((i) => i.store.category !== 'home' && i.store.category !== 'park' && i.store.category !== 'station' && i.store.id !== game.interior?.store.id)
+    const stores = storefronts.items.filter((i) => !i.alt && i.store.category !== 'home' && i.store.category !== 'park' && i.store.category !== 'station' && i.store.id !== game.interior?.store.id)
       .map((i) => ({ id: i.store.id, x: i.door.x, z: i.door.z, item: i }))
       .filter((s) => { const d = Math.hypot(s.x - from.x, s.z - from.z); return d > 30 && d <= MAX_ROAD; })
       .map((s) => {

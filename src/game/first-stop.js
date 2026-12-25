@@ -1,12 +1,13 @@
 // Where new players start. On the start screen they pick what they came for
-// (region.json spawn.starts): sights (Gwanghwamun Square), shopping and dressing up
-// (Seongsu Square), an outing (Ttukseom Han River Park), a quiet walk (Seoul
+// (region.json spawn.starts): shopping and dressing up (Seongsu Square, the
+// first: where everyone lands), sights (Gwanghwamun Square), an outing (Ttukseom Han River Park), a quiet walk (Seoul
 // Forest), or "anywhere": wherever most people are right now.
 //
 // A start is a spot in a district's own metres, turned into street metres
 // with that district's offset, and the way to face (heading: compass
 // degrees, 0 = north; the character faces +z at rotation 0, and north is -z).
-// "square": true starts beside the square guide instead (the old start).
+// "square": true starts beside the square guide instead. No trip: the
+// welcome guide hands out the square's own first trip (core/quests.js TRIP).
 
 export const ANY = 'any';
 const KEY = 'mk.start'; // the start picked on this device (kept through the welcome)
@@ -32,7 +33,7 @@ export function startSpot(region, k) {
   return { k, district: f.district || null, x, z, ry: Math.PI - ((f.heading ?? 0) * Math.PI) / 180, trip: f.trip || null };
 }
 
-// The first start (sights on Gwanghwamun Square): where everyone lands who didn't pick.
+// The first start (Seongsu Square): where everyone lands who didn't pick.
 export function firstStopSpot(region) {
   const first = startList(region)[0];
   return first ? startSpot(region, first.k) : null;

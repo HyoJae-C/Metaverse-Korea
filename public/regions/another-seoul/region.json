@@ -18,8 +18,8 @@
     "heading": 200,
     "nearStore": "ongi-cafe",
     "starts": [
-      { "k": "tour", "icon": "🏯", "district": "gyeongbokgung", "at": [-4, 40], "heading": 20, "trip": "toBukchon", "why": "Sights: on Gwanghwamun Square just south of the gate, facing north at Gwanghwamun (heading 20: the welcome guide stands a little to the left and the player turns to face them, so this puts the gate in the middle of the first screen, on phones too) with Gyeongbokgung behind it: a wide open square where a first-timer cannot get lost, people in hanbok and the haechi already around, King Sejong behind you, Cheonggye Plaza a block south, and the first trip on to Bukchon. Was up Bukchon-ro from Anguk Station until Yozi 2026-11-21 (Bukchon's lanes branch right away and new players got lost)." },
-      { "k": "shop", "icon": "🛍️", "square": true, "district": "seongsu", "why": "Shopping and dressing up: beside the square guide on Seongsu Square, the old start, with the shops, hair salons and clothes around it." },
+      { "k": "shop", "icon": "🛍️", "district": "seongsu", "at": [-4, 42], "heading": 305, "why": "Shopping and dressing up, where everyone starts (Yozi 2026-12-25: starting at Gwanghwamun made the game look like a heritage tour, or as if Gwanghwamun were all there is): at the east end of Seongsu Square, looking west down its whole length (heading 305: along the square and a little right, so the shop signs are on a phone screen too) with the shop row and its signs on the right, the Christmas tree, the big screen and the square guide ahead, the street and more shops on the left. Open ground, nothing to bump into, people already about. No trip of its own: the welcome guide hands out the square's first trip (bike, Seoul Forest, Anguk, Bukchon, Cheonggyecheon, then a free taxi back), so new players see early that Seoul is more than Seongsu. Was beside the square guide (facing a wall up close) before Gwanghwamun." },
+      { "k": "tour", "icon": "🏯", "district": "gyeongbokgung", "at": [-4, 40], "heading": 20, "trip": "toBukchon", "why": "Sights: on Gwanghwamun Square just south of the gate, facing north at Gwanghwamun (heading 20: the welcome guide stands a little to the left and the player turns to face them, so this puts the gate in the middle of the first screen, on phones too) with Gyeongbokgung behind it: a wide open square where a first-timer cannot get lost, people in hanbok and the haechi already around, King Sejong behind you, Cheonggye Plaza a block south, and the first trip on to Bukchon. Everyone's start 2026-11-21 to 2026-12-25 (now Seongsu, above). Was up Bukchon-ro from Anguk Station until Yozi 2026-11-21 (Bukchon's lanes branch right away and new players got lost)." },
       { "k": "activity", "icon": "🛶", "district": "seongsu", "at": [86, 349], "heading": 180, "trip": "toBukchon", "why": "An outing: on Ttukseom Han River Park's bank (moved up when the Han got its real width), facing the river (duck boats, fishing, the drone show)." },
       { "k": "heal", "icon": "🌳", "district": "seongsu", "at": [-330, 52], "heading": 0, "trip": "toBukchon", "why": "A quiet walk: in Seoul Forest at the south end of Metasequoia Avenue, looking up the tree-lined walk, near the butterfly greenhouse and the flower gardens." },
       { "k": "stream", "icon": "🏮", "district": "gyeongbokgung", "at": [33, 192], "heading": 90, "trip": "toBukchon", "why": "A city stroll: on Cheonggye Plaza at the head of Cheonggyecheon, facing east down the stream (the falls, the stairs down to the walkway, the first lantern figures), Gwanghwamun Station a block north for the first trip to Bukchon. Took the place of the Seoul Station start (Yozi 2026-11-15: little to do there; temples stay optional, not pushed on new players)." }
@@ -1037,12 +1037,12 @@
     }
   ],
   "adPosters": {
-    "L-103": { "image": "ads/seongsu-model-lip-v2.webp" },
-    "L-100": { "image": "ads/seongsu-model-perfume.webp" },
-    "L-20": { "image": "ads/seongsu-model-mart.webp" },
+    "L-100": { "image": "ads/seongsu-model-lip-v2.webp" },
+    "L-99": { "image": "ads/seongsu-model-perfume.webp" },
+    "L-19": { "image": "ads/seongsu-model-mart.webp" },
     "L-06": { "image": "ads/seongsu-model-coffee.webp" },
-    "L-58": { "image": "ads/seongsu-model-mustang.webp" },
-    "L-75": { "image": "ads/seongsu-model-monoroom.webp" }
+    "L-57": { "image": "ads/seongsu-model-mustang.webp" },
+    "L-74": { "image": "ads/seongsu-model-monoroom.webp" }
   },
   "storePosters": {
     "sandgrain-bakery": { "image": "ads/seongsu-beanie-v2.webp", "credit": "Pesce Huang" }

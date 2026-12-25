@@ -173,152 +173,159 @@ export class Storefronts {
         }
         continue;
       }
-      const f = nearestFacade(map.buildings, ax, az, isBlocked);
-      if (!f) {
-        console.warn('No facade found for', store.id);
-        continue;
-      }
-      // A shop's door stands where one of the wall's windows would be, in the
-      // middle of a bay, and is as wide as that window, so no window is half
-      // hidden behind it; its top and the sign go by the wall's storey height.
-      const shop = store.category !== 'home' && store.front !== 'hanok' && store.front !== 'bank';
-      const wall = shop && f.b ? facadeOf(f.b) : null, wallKind = wall ? wall.kind : 0;
-      let doorW = 2.0, storeyH = STOREY, clearW = 0; // (clearW: the bay and the wall each side of it, to the next windows)
-      if (wallKind) {
-        const e = f.edge, n = baysOf(e.len), bay = e.len / (n || 1);
-        storeyH = (f.b.h - (f.b.y || 0)) / storeysOf(f.b.h - (f.b.y || 0));
-        if (n) {
-          const at = (f.x - e.x1) * e.dx + (f.z - e.z1) * e.dz;
-          const mid = (Math.min(n - 1, Math.max(0, Math.floor(at / bay))) + 0.5) * bay;
-          const sx = e.x1 + e.dx * mid, sz = e.z1 + e.dz * mid;
-          if (!isBlocked || (!isBlocked(sx + f.nx * 3, sz + f.nz * 3) && !isBlocked(sx + f.nx * 1.7, sz + f.nz * 1.7))) { f.x = sx; f.z = sz; }
-          const win = FACADE_WIN[wall.layer];
-          if (win) { doorW = Math.max(2.0, (win / 64) * bay + 0.16); clearW = bay * (2 - win / 64); }
+      // A shop with a second door (store.doors: [{ at }], e.g. one through to
+      // the street behind it, Yozi 2026-12-25): a whole front at each, both
+      // into the same room. You come out of the door you went in by (the
+      // room keeps its front item); `alt` keeps it off the lists.
+      const fronts = [[ax, az, false], ...(store.doors || []).map((d) => [...placeOf({ ...store, at: d.at }, center, latLonToLocal), true])];
+      for (const [ax, az, alt] of fronts) {
+        const f = nearestFacade(map.buildings, ax, az, isBlocked);
+        if (!f) {
+          console.warn('No facade found for', store.id);
+          continue;
         }
-      }
-      const signBottom = storeyH * 0.82 + 0.04; // (the windows end at 0.78 of a storey and start again at 1.22)
-      const group = new THREE.Group();
-      group.position.set(f.x, f.y, f.z);
-      group.rotation.y = Math.atan2(f.nx, f.nz); // +z faces the street
-      scene.add(group);
+        // A shop's door stands where one of the wall's windows would be, in the
+        // middle of a bay, and is as wide as that window, so no window is half
+        // hidden behind it; its top and the sign go by the wall's storey height.
+        const shop = store.category !== 'home' && store.front !== 'hanok' && store.front !== 'bank';
+        const wall = shop && f.b ? facadeOf(f.b) : null, wallKind = wall ? wall.kind : 0;
+        let doorW = 2.0, storeyH = STOREY, clearW = 0; // (clearW: the bay and the wall each side of it, to the next windows)
+        if (wallKind) {
+          const e = f.edge, n = baysOf(e.len), bay = e.len / (n || 1);
+          storeyH = (f.b.h - (f.b.y || 0)) / storeysOf(f.b.h - (f.b.y || 0));
+          if (n) {
+            const at = (f.x - e.x1) * e.dx + (f.z - e.z1) * e.dz;
+            const mid = (Math.min(n - 1, Math.max(0, Math.floor(at / bay))) + 0.5) * bay;
+            const sx = e.x1 + e.dx * mid, sz = e.z1 + e.dz * mid;
+            if (!isBlocked || (!isBlocked(sx + f.nx * 3, sz + f.nz * 3) && !isBlocked(sx + f.nx * 1.7, sz + f.nz * 1.7))) { f.x = sx; f.z = sz; }
+            const win = FACADE_WIN[wall.layer];
+            if (win) { doorW = Math.max(2.0, (win / 64) * bay + 0.16); clearW = bay * (2 - win / 64); }
+          }
+        }
+        const signBottom = storeyH * 0.82 + 0.04; // (the windows end at 0.78 of a storey and start again at 1.22)
+        const group = new THREE.Group();
+        group.position.set(f.x, f.y, f.z);
+        group.rotation.y = Math.atan2(f.nx, f.nz); // +z faces the street
+        scene.add(group);
 
-      const home = store.category === 'home';
-      // Hanok shops (Bukchon, store.front 'hanok'): the eaves are where a big
-      // board would go, so they get a hanok sign under them (core/hanok-signs.js)
-      // and no awning (the eaves are the awning).
-      const hanok = store.front === 'hanok';
-      const bank = store.front === 'bank'; // (core/bank-front.js: pillars and a stone canopy, no awning)
-      let sign = null, signMat, shape, signTop, hanokStyle = null;
-      if (hanok) {
-        hanokStyle = hanokSignStyle(store);
-        const made = addHanokSign(group, hanokStyle, null); // (the face is drawn when you come near: showSign)
-        signMat = made.faceMat;
-        signTop = made.top;
-      } else {
-        shape = signShape(store);
-        const dim = SIGN_SHAPES[shape];
-        signMat = new THREE.MeshBasicMaterial(); // (the face is drawn when you come near: showSign)
-        sign = new THREE.Mesh(signGeometry(shape), [signMat, mat(store.colors.sign)]);
-        if (dim.blade) { // sticks out from the wall beside the door, seen from along the street
-          sign.position.set(2.95, 3.4 + dim.h / 2, 0.8);
-          sign.rotation.y = Math.PI / 2;
-        } else sign.position.set(0, (home || bank ? 3.3 : signBottom) + dim.h / 2, 0.2);
-        // A sign taller than the wall between two floors: the bay over the
-        // door is plain wall to the roof (core/wall-columns.js).
-        let fit = 1;
-        if (clearW && !dim.blade && dim.h > storeyH * 0.5) {
-          plain.push({ x: f.x, z: f.z });
-          fit = Math.max(0.75, Math.min(1, (clearW - 0.2) / dim.w)); // (a little smaller on a narrow bay, to stay off the next windows)
-          sign.scale.set(fit, fit, 1);
-          sign.position.y = signBottom + (dim.h * fit) / 2;
+        const home = store.category === 'home';
+        // Hanok shops (Bukchon, store.front 'hanok'): the eaves are where a big
+        // board would go, so they get a hanok sign under them (core/hanok-signs.js)
+        // and no awning (the eaves are the awning).
+        const hanok = store.front === 'hanok';
+        const bank = store.front === 'bank'; // (core/bank-front.js: pillars and a stone canopy, no awning)
+        let sign = null, signMat, shape, signTop, hanokStyle = null;
+        if (hanok) {
+          hanokStyle = hanokSignStyle(store);
+          const made = addHanokSign(group, hanokStyle, null); // (the face is drawn when you come near: showSign)
+          signMat = made.faceMat;
+          signTop = made.top;
+        } else {
+          shape = signShape(store);
+          const dim = SIGN_SHAPES[shape];
+          signMat = new THREE.MeshBasicMaterial(); // (the face is drawn when you come near: showSign)
+          sign = new THREE.Mesh(signGeometry(shape), [signMat, mat(store.colors.sign)]);
+          if (dim.blade) { // sticks out from the wall beside the door, seen from along the street
+            sign.position.set(2.95, 3.4 + dim.h / 2, 0.8);
+            sign.rotation.y = Math.PI / 2;
+          } else sign.position.set(0, (home || bank ? 3.3 : signBottom) + dim.h / 2, 0.2);
+          // A sign taller than the wall between two floors: the bay over the
+          // door is plain wall to the roof (core/wall-columns.js).
+          let fit = 1;
+          if (clearW && !dim.blade && dim.h > storeyH * 0.5) {
+            plain.push({ x: f.x, z: f.z });
+            fit = Math.max(0.75, Math.min(1, (clearW - 0.2) / dim.w)); // (a little smaller on a narrow bay, to stay off the next windows)
+            sign.scale.set(fit, fit, 1);
+            sign.position.y = signBottom + (dim.h * fit) / 2;
+          }
+          group.add(sign);
+          if (home) { // a smaller nameplate over a residential entrance
+            sign.scale.set(0.6, 0.6, 1);
+            sign.position.y = 3.2;
+          }
+          signTop = home ? 0 : sign.position.y + (dim.h * fit) / 2;
+          if (bank) {
+            sign.position.y += 0.3; // (over the canopy)
+            signTop += 0.3;
+          }
+
+          // Shops have no awning (Yozi 2026-12-21: with real walls behind them
+          // it stuck out over the pavement); a home's entrance keeps its small one.
+          if (home) {
+            const awning = new THREE.Mesh(
+              new THREE.BoxGeometry(5.4, 0.08, 1.6),
+              new THREE.MeshLambertMaterial({ map: awningTexture(store.colors.awning) }),
+            );
+            awning.position.set(0, 2.7, 0.8);
+            awning.rotation.x = 0.28;
+            awning.scale.set(0.5, 1, 0.8);
+            group.add(awning);
+          }
         }
-        group.add(sign);
-        if (home) { // a smaller nameplate over a residential entrance
-          sign.scale.set(0.6, 0.6, 1);
-          sign.position.y = 3.2;
-        }
-        signTop = home ? 0 : sign.position.y + (dim.h * fit) / 2;
+
+        // Shop front: glass panes either side of a door.
+        // Hanok shops: a dark wooden frame and paper-lattice panes instead of
+        // glass, and a lower door (the plaque goes above it).
+        // Frame and door are baked into one mesh (a vertex colour each) and the
+        // three panes into another: two draw calls a shop, not five.
+        const solid = [], panes = [];
+        const part = (list, sx, sy, sz, x, y, z, color, scale) => {
+          const g = new THREE.BoxGeometry(sx, sy, sz);
+          if (scale) g.scale(...scale);
+          g.translate(x, y, z);
+          if (color) tint(g, color);
+          list.push(g);
+        };
+        if (bank) bankFrontParts(part, solid, panes, store.colors.sign);
+        else if (home || hanok) {
+          part(solid, 5.2, 2.6, 0.12, 0, 1.3, 0.06, hanok ? '#6b4630' : '#fffaf0', home ? [0.5, 1.05, 1] : null);
+          if (!home) for (const sx of [-1.75, 1.75]) part(panes, 1.5, 1.9, 0.05, sx, 1.35, 0.14);
+          const doorH = hanok ? 2.1 : 2.3;
+          part(solid, 1.4, doorH, 0.06, 0, doorH / 2, 0.15, store.colors.sign);
+          part(panes, 0.9, 1.4, 0.04, 0, 1.35, 0.2);
+        } else shopFrontParts(part, solid, FACADE_DOOR[wallKind], store.colors, doorW, storeyH * 0.82);
         if (bank) {
-          sign.position.y += 0.3; // (over the canopy)
-          signTop += 0.3;
+          part(solid, 1.4, 2.3, 0.06, 0, 1.15, 0.15, store.colors.sign);
+          part(panes, 0.9, 1.4, 0.04, 0, 1.35, 0.2);
         }
-
-        // Shops have no awning (Yozi 2026-12-21: with real walls behind them
-        // it stuck out over the pavement); a home's entrance keeps its small one.
-        if (home) {
-          const awning = new THREE.Mesh(
-            new THREE.BoxGeometry(5.4, 0.08, 1.6),
-            new THREE.MeshLambertMaterial({ map: awningTexture(store.colors.awning) }),
-          );
-          awning.position.set(0, 2.7, 0.8);
-          awning.rotation.x = 0.28;
-          awning.scale.set(0.5, 1, 0.8);
-          group.add(awning);
+        const front = new THREE.Mesh(mergeGeometries(solid), FRONT_MAT);
+        front.name = 'front';
+        group.add(front);
+        if (panes.length) { // (a shop's door has its glass in the front mesh, in its wall's window colour)
+          const glass = new THREE.Mesh(mergeGeometries(panes), hanok ? PAPER_MAT : GLASS_MAT);
+          glass.name = 'glass';
+          group.add(glass);
         }
+        for (const g of [...solid, ...panes]) g.dispose();
+        if (bank) addAtmPlate(group, store.colors.sign);
+
+        // Entrance marker: a soft glowing ring on the pavement.
+        const ring = new THREE.Mesh(
+          new THREE.RingGeometry(0.55, 0.75, 32).rotateX(-Math.PI / 2),
+          new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.8, depthWrite: false }),
+        );
+        ring.position.set(0, 0.09, 1.7);
+        group.add(ring);
+
+        const door3 = new THREE.Vector3(0, 0, 1.7).applyMatrix4(group.matrixWorld.compose(
+          group.position, group.quaternion, group.scale,
+        ));
+        // Floating badge above the entrance (sprites always face the camera).
+        // Shops have a big sign already, so only homes (a small nameplate)
+        // get one, and it hides behind buildings.
+        // (Only homes ever show it, so shops don't draw one: 240 of them were
+        // 60 MB of canvas memory for nothing.)
+        const badge = new THREE.Sprite(new THREE.SpriteMaterial({ map: home ? badgeTexture(storeIcon(store), store.name.ko, store.colors.sign) : null, depthWrite: false, depthTest: true, transparent: true }));
+        badge.visible = false;
+        badge.userData.home = home;
+        badge.scale.set(6, 1.5, 1);
+        badge.position.set(0, home ? 5.2 : Math.max(6.4, signTop + 1), 2.0);
+        badge.renderOrder = 3;
+        group.add(badge);
+
+        signMat.color.set(store.colors.sign); // plain board until its face is drawn
+        this.items.push({ store, group, sign, signMat, shape, hanokStyle, ring, badge, door: door3, ...(alt && { alt: true }) });
       }
-
-      // Shop front: glass panes either side of a door.
-      // Hanok shops: a dark wooden frame and paper-lattice panes instead of
-      // glass, and a lower door (the plaque goes above it).
-      // Frame and door are baked into one mesh (a vertex colour each) and the
-      // three panes into another: two draw calls a shop, not five.
-      const solid = [], panes = [];
-      const part = (list, sx, sy, sz, x, y, z, color, scale) => {
-        const g = new THREE.BoxGeometry(sx, sy, sz);
-        if (scale) g.scale(...scale);
-        g.translate(x, y, z);
-        if (color) tint(g, color);
-        list.push(g);
-      };
-      if (bank) bankFrontParts(part, solid, panes, store.colors.sign);
-      else if (home || hanok) {
-        part(solid, 5.2, 2.6, 0.12, 0, 1.3, 0.06, hanok ? '#6b4630' : '#fffaf0', home ? [0.5, 1.05, 1] : null);
-        if (!home) for (const sx of [-1.75, 1.75]) part(panes, 1.5, 1.9, 0.05, sx, 1.35, 0.14);
-        const doorH = hanok ? 2.1 : 2.3;
-        part(solid, 1.4, doorH, 0.06, 0, doorH / 2, 0.15, store.colors.sign);
-        part(panes, 0.9, 1.4, 0.04, 0, 1.35, 0.2);
-      } else shopFrontParts(part, solid, FACADE_DOOR[wallKind], store.colors, doorW, storeyH * 0.82);
-      if (bank) {
-        part(solid, 1.4, 2.3, 0.06, 0, 1.15, 0.15, store.colors.sign);
-        part(panes, 0.9, 1.4, 0.04, 0, 1.35, 0.2);
-      }
-      const front = new THREE.Mesh(mergeGeometries(solid), FRONT_MAT);
-      front.name = 'front';
-      group.add(front);
-      if (panes.length) { // (a shop's door has its glass in the front mesh, in its wall's window colour)
-        const glass = new THREE.Mesh(mergeGeometries(panes), hanok ? PAPER_MAT : GLASS_MAT);
-        glass.name = 'glass';
-        group.add(glass);
-      }
-      for (const g of [...solid, ...panes]) g.dispose();
-      if (bank) addAtmPlate(group, store.colors.sign);
-
-      // Entrance marker: a soft glowing ring on the pavement.
-      const ring = new THREE.Mesh(
-        new THREE.RingGeometry(0.55, 0.75, 32).rotateX(-Math.PI / 2),
-        new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.8, depthWrite: false }),
-      );
-      ring.position.set(0, 0.09, 1.7);
-      group.add(ring);
-
-      const door3 = new THREE.Vector3(0, 0, 1.7).applyMatrix4(group.matrixWorld.compose(
-        group.position, group.quaternion, group.scale,
-      ));
-      // Floating badge above the entrance (sprites always face the camera).
-      // Shops have a big sign already, so only homes (a small nameplate)
-      // get one, and it hides behind buildings.
-      // (Only homes ever show it, so shops don't draw one: 240 of them were
-      // 60 MB of canvas memory for nothing.)
-      const badge = new THREE.Sprite(new THREE.SpriteMaterial({ map: home ? badgeTexture(storeIcon(store), store.name.ko, store.colors.sign) : null, depthWrite: false, depthTest: true, transparent: true }));
-      badge.visible = false;
-      badge.userData.home = home;
-      badge.scale.set(6, 1.5, 1);
-      badge.position.set(0, home ? 5.2 : Math.max(6.4, signTop + 1), 2.0);
-      badge.renderOrder = 3;
-      group.add(badge);
-
-      signMat.color.set(store.colors.sign); // plain board until its face is drawn
-      this.items.push({ store, group, sign, signMat, shape, hanokStyle, ring, badge, door: door3 });
     }
     this.plainBays = plainColumns(scene.getObjectByName?.('walls'), plain);
     this.tallSigns = plain;

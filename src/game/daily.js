@@ -8,7 +8,7 @@ export function createDaily(game) {
   const { $, npcs, storefronts, wallet } = game;
   game.daily = new Daily(wallet, {
     npcs: npcs.list.map((o) => o.name), // one person each (data/npc-names.js)
-    stores: storefronts.items.map((i) => i.store).filter((st) => st.category !== 'home' && !placeClosed(st)), // (a closed place: game/live-stage.js)
+    stores: storefronts.items.filter((i) => !i.alt).map((i) => i.store).filter((st) => st.category !== 'home' && !placeClosed(st)), // (a closed place: game/live-stage.js)
   }, undefined, { quiet: true });
   // Ask the server which of today's check-in and missions it already paid
   // (another device, or this device's save was behind), so the card never
