@@ -95,6 +95,15 @@ function directions(kind, n, rand) {
   } else if (kind === 'spiral') for (let i = 0; i < n; i++) { // three arms curling out
     const k = (i % Math.ceil(n / 3)) / Math.ceil(n / 3), a = k * Math.PI * 2.2 + (i % 3) * ((Math.PI * 2) / 3), r = 0.15 + 0.85 * k;
     flat(Math.cos(a) * r, Math.sin(a) * r);
+  } else if (kind === 'snow') for (let i = 0; i < n; i++) { // Christmas: a snowflake, six arms, each with a pair of twigs
+    const arm = i % 6, k = Math.floor(i / 6), a = (arm / 6) * Math.PI * 2 + Math.PI / 6, per = Math.ceil(n / 6), twig = per > 5 ? 2 : 1;
+    let x = 1 - k / (per - 2 * twig), y = 0;
+    if (k >= per - 2 * twig) { const j = k - (per - 2 * twig), out2 = 0.16 * (1 + (j >> 1)); x = 0.5 + out2; y = (j % 2 ? 1 : -1) * out2 * 1.1; }
+    flat(x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a));
+  } else if (kind === 'tree') { // Christmas: a fir's outline, evenly dotted
+    const R = [[0, 1], [0.36, 0.42], [0.17, 0.42], [0.55, -0.08], [0.28, -0.08], [0.76, -0.62], [0.13, -0.62], [0.13, -0.92]];
+    const P = [...R, ...R.slice(1).reverse().map(([x, y]) => [-x, y]), R[0]], L = P.slice(1).map((q, i) => Math.hypot(q[0] - P[i][0], q[1] - P[i][1])), all = L.reduce((x, y) => x + y, 0);
+    for (let i = 0; i < n; i++) { let d = (i / n) * all, j = 0; while (d > L[j]) d -= L[j++]; const f = d / L[j]; flat(P[j][0] + (P[j + 1][0] - P[j][0]) * f, P[j][1] + (P[j + 1][1] - P[j][1]) * f); }
   } else if (kind === 'palm') for (let i = 0; i < n; i++) { // eight thick fronds, mostly up and out
     const arm = i % 8, a = (arm / 8) * Math.PI * 2 + 0.2, len = 0.45 + 0.55 * rand(), up = 0.35;
     out.push([Math.cos(a) * len + (rand() - 0.5) * 0.08, (Math.sin(a) * 0.75 + up) * len, (rand() - 0.5) * 0.2]);
@@ -210,8 +219,8 @@ export function createFireworksSky(scene, { phone = false } = {}) {
       // start and end colours: rainbow one each, pistil a heart of the
       // second, the rest start in the first and turn into the second
       // (a quarter in the second from the start)
-      const c = !d ? c1 : b.kind === 'rainbow' ? c2.set(COLORS[k % COLORS.length]) : b.kind === 'pistil' ? (k % 3 === 0 ? c2 : c1) : k % 4 === 0 ? c2 : c1;
-      const e = b.kind === 'rainbow' || b.kind === 'pistil' ? c : c2;
+      const c = !d ? c1 : b.kind === 'rainbow' ? c2.set(COLORS[k % COLORS.length]) : b.kind === 'pistil' || b.kind === 'tree' ? (k % 3 === 0 ? c2 : c1) : k % 4 === 0 ? c2 : c1;
+      const e = b.kind === 'rainbow' || b.kind === 'pistil' || b.kind === 'tree' ? c : c2;
       const starLife = life * (0.85 + rand() * 0.3);
       TRAIL.forEach(([lag, w], j) => {
         const i = s * PER + k * TRAIL.length + j;

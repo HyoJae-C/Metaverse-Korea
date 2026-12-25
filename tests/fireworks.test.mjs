@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   SHOW_SECONDS, ALERT_SECONDS, DUSK_SECONDS, fireworksAt, nextFireworks, nightAt, program, ACTS, PHOTO_TIME, FINALE_TIME,
-  KINDS, COLORS, LIFE, RADIUS, BARGES, nearYeouido, atUV, ORIGIN as FW_ORIGIN, U as FW_U,
+  KINDS, XMAS_KINDS, isXmas, COLORS, LIFE, RADIUS, BARGES, nearYeouido, atUV, ORIGIN as FW_ORIGIN, U as FW_U,
 } from '../src/core/fireworks-show.js';
 import { droneShowAt } from '../src/core/drone-show.js';
 import { SHOW_FROM, cycleNumber, cycleStart } from '../src/core/show-clock.js';
@@ -147,7 +147,8 @@ test('five patterns, one per show in turn; each keeps the length, the photo time
       assert.ok(a.length > 1000 && a.length < 5000, `${name}: ${a.length} bursts`);
       for (let k = 1; k < a.length; k++) assert.ok(a[k].t >= a[k - 1].t && a[k].t - a[k - 1].t < 2.5, `${name}: no gap over 2.5 s (at ${a[k].t})`);
       assert.ok(a[0].t < 1 && a.at(-1).t < SHOW_SECONDS && a.at(-1).t > SHOW_SECONDS - 1, name);
-      assert.ok(a.every((x) => KINDS.includes(x.kind) && (x.kind === 'fan' ? x.h < 10 : x.h > 25 && x.h < 115)), name);
+      const kinds = isXmas(first + (i + 5 * d) * two) ? [...KINDS, ...XMAS_KINDS] : KINDS; // (snowflakes and trees at Christmas only)
+      assert.ok(a.every((x) => kinds.includes(x.kind) && (x.kind === 'fan' ? x.h < 10 : x.h > 25 && x.h < 115)), name);
       const photo = a.filter((x) => x.t >= PHOTO_TIME[0] && x.t < PHOTO_TIME[1]);
       assert.ok(photo.length > 30 && photo.every((x) => x.kind === 'willow'), `${name}: gold willows at photo time`);
       const last = a.filter((x) => x.t >= 513 && x.kind !== 'fan');
@@ -170,4 +171,17 @@ test('five patterns, one per show in turn; each keeps the length, the photo time
   assert.ok(mean(late) > mean(early) + 15, `waves: rising (${mean(early).toFixed(0)} → ${mean(late).toFixed(0)} m)`);
   const rhythm = mid(4), per = (t0, t1) => rhythm.filter((x) => x.t >= t0 && x.t < t1).length / (t1 - t0);
   assert.ok(per(50, 60) > 6 * per(61, 74), `rhythm: a rush, then quiet (${per(50, 60).toFixed(1)} → ${per(61, 74).toFixed(1)} a second)`);
+});
+
+test('at Christmas: red, green, gold, white, snowflakes and trees; back to normal after', async () => {
+  const { XMAS_COLORS, TREE_TIMES } = await import('../src/core/fireworks-show.js');
+  const { programOf } = await import('../src/core/fireworks-patterns.js');
+  const xmas = Date.UTC(2026, 11, 25, 14, 10), after = Date.UTC(2026, 11, 27, 14, 10);
+  assert.ok(isXmas(xmas) && !isXmas(after));
+  const a = programOf(xmas), ok = [...XMAS_COLORS, '#ffc861', '#a8e4ff'];
+  for (const b of a) assert.ok(ok.includes(b.color) && ok.includes(b.color2) && LIFE[b.kind] && RADIUS[b.kind] && b.kind !== 'rainbow', JSON.stringify(b));
+  assert.equal(a.filter((b) => b.kind === 'tree').length, TREE_TIMES.length);
+  assert.ok(a.filter((b) => b.kind === 'snow').length > 40);
+  assert.ok(a.every((b, i) => !i || a[i - 1].t <= b.t));
+  assert.ok(programOf(after).every((b) => !XMAS_KINDS.includes(b.kind)));
 });

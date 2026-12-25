@@ -159,8 +159,8 @@ const PARTNERS = {
 };
 const partner = (c, r) => { const p = PARTNERS[c] || COLORS; return p[Math.floor(r() * p.length)]; };
 // How long a kind's sparks glow (seconds) and how wide it opens (metres).
-export const LIFE = { fan: 1.8, peony: 2.6, ring: 2.4, pistil: 2.6, dahlia: 3, kamuro: 5.2, willow: 4.6, small: 1.5, double: 2.6, spiral: 2.8, palm: 3.2, rainbow: 2.6 };
-export const RADIUS = { fan: 26, peony: 28, ring: 26, pistil: 28, dahlia: 30, kamuro: 34, willow: 30, small: 11, double: 26, spiral: 26, palm: 30, rainbow: 28 };
+export const LIFE = { fan: 1.8, peony: 2.6, ring: 2.4, pistil: 2.6, dahlia: 3, kamuro: 5.2, willow: 4.6, small: 1.5, double: 2.6, spiral: 2.8, palm: 3.2, rainbow: 2.6, snow: 3, tree: 3.8 };
+export const RADIUS = { fan: 26, peony: 28, ring: 26, pistil: 28, dahlia: 30, kamuro: 34, willow: 30, small: 11, double: 26, spiral: 26, palm: 30, rainbow: 28, snow: 28, tree: 34 };
 
 function rng(seed) {
   let a = seed >>> 0;
@@ -182,6 +182,26 @@ function rng(seed) {
 // in one colour). orders: the ways its volleys go off (see sweep; any
 // without). shapes: the lines its volleys draw (0 flat, 1 V, 2 arch,
 // 3 staircase; any without).
+// At Christmas (20-25 December KST, like the drone show: drone-events.js) the
+// same show comes in red, green, gold and white (Yozi 2026-12-25). The golden
+// willows stay as they are.
+export const XMAS_COLORS = ['#ff2f45', '#2fe06a', '#ffd34d', '#ffffff'];
+export const isXmas = (start) => { const d = new Date(start + 9 * 36e5), day = d.getUTCDate(); return d.getUTCMonth() === 11 && day >= 20 && day <= 25; };
+const XMAS_OF = [0, 2, 1, 1, 0, 3, 0, 2, 1, 3, 0, 1]; // COLORS → XMAS_COLORS
+const xmasColor = (c) => (COLORS.includes(c) ? XMAS_COLORS[XMAS_OF[COLORS.indexOf(c)]] : c === '#ff9ac8' ? XMAS_COLORS[0] : c);
+// Its own shapes: snowflakes in place of the rings, spirals and rainbows (and
+// some flowers), and now and then one big tree alone in a cleared sky.
+export const XMAS_KINDS = ['snow', 'tree'];
+export const TREE_TIMES = [45, 120, 200, 262, 320, 410, 470, 505];
+function xmasDress(out) {
+  let flowers = 0;
+  for (const b of out) {
+    if (['ring', 'double', 'spiral', 'rainbow'].includes(b.kind) || (b.kind === 'peony' && ++flowers % 5 === 0)) { b.kind = 'snow'; b.color = '#ffffff'; b.color2 = '#a8e4ff'; } else { b.color = xmasColor(b.color); b.color2 = xmasColor(b.color2); }
+  }
+  const quiet = out.filter((b) => b.kind === 'fan' || !TREE_TIMES.some((t) => b.t > t - 0.7 && b.t < t + 0.9));
+  for (const t of TREE_TIMES) quiet.push({ t, barge: 1, du: 0, h: 72, kind: 'tree', color: '#2fe06a', color2: '#ffd34d', scale: 1.5, seed: 1000 + t });
+  out.splice(0, out.length, ...quiet.sort((x, y) => x.t - y.t));
+}
 const caches = new WeakMap();
 export function program(start, acts = ACTS) {
   if (!caches.has(acts)) caches.set(acts, new Map());
@@ -263,6 +283,7 @@ export function program(start, acts = ACTS) {
   }
   out.sort((x, y) => x.t - y.t); // clusters' and sweeps' later shells can come after the next shot
   while (out.at(-1).t >= SHOW_SECONDS) out.pop(); // (a sweep running past the end)
+  if (isXmas(start)) xmasDress(out);
   if (cache.size > 4) cache.clear();
   cache.set(start, out);
   return out;
