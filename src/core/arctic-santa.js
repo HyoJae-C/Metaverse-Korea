@@ -53,11 +53,12 @@ function team(light) {
   return { root, legs, wave, own };
 }
 
-export function createSantaFlight(scene, { light = false } = {}) {
+// at / spot / flight / scale: another sky's schedule and path (game/seoul-santa.js).
+export function createSantaFlight(scene, { light = false, at = santaAt, spot = santaSpot, flight = FLIGHT, scale = 2.1 } = {}) {
   let T = null;
   const N = light ? 90 : 200, a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
   function build() {
-    T = team(light); T.root.scale.setScalar(2.1); T.root.rotation.order = 'YXZ';
+    T = team(light); T.root.scale.setScalar(scale); T.root.rotation.order = 'YXZ';
     // Gold dust behind the runners.
     const geo = new THREE.BufferGeometry(), seed = new Float32Array(N * 3); T.pos = new Float32Array(N * 3); T.col = new Float32Array(N * 3);
     for (let i = 0; i < N * 3; i++) seed[i] = Math.random();
@@ -70,16 +71,16 @@ export function createSantaFlight(scene, { light = false } = {}) {
   return {
     // now: ms of the shared clock. Returns the seconds into the flight, or null.
     tick(now) {
-      const t = santaAt(now);
+      const t = at(now);
       if (t == null) { if (T) { T.root.removeFromParent(); T.dust.removeFromParent(); for (const o of T.own) o.dispose(); T = null; } return null; }
       if (!T) build();
-      santaSpot(t, a); santaSpot(Math.min(FLIGHT, t + 0.25), b); c.subVectors(b, a).normalize();
+      spot(t, a); spot(Math.min(flight, t + 0.25), b); c.subVectors(b, a).normalize();
       T.root.position.copy(a); T.root.position.y += Math.sin(t * 2.4) * 0.5;
       T.root.rotation.set(-Math.asin(c.y) + Math.sin(t * 2.4 + 1) * 0.03, Math.atan2(c.x, c.z), 0);
       T.legs.step(t * 13); T.wave.rotation.z = -0.55 + Math.sin(t * 7) * 0.4;
       for (let i = 0; i < N; i++) {
         const age = ((T.seed[i * 3] * 4 + t) % 4), was = t - age, k = was < 0 ? 0 : (1 - age / 4) * (0.55 + 0.45 * Math.sin(now / 90 + i * 1.7));
-        santaSpot(Math.max(0, was), b); const w = 0.8 + age * 1.1;
+        spot(Math.max(0, was), b); const w = 0.8 + age * 1.1;
         T.pos.set([b.x + (T.seed[i * 3 + 1] - 0.5) * 2 * w, b.y + 0.6 - age * 1.3 + (T.seed[i * 3 + 2] - 0.5) * w, b.z + (T.seed[(i * 3 + 5) % (N * 3)] - 0.5) * 2 * w], i * 3);
         T.col.set([k, k * 0.78, k * 0.36], i * 3);
       }

@@ -7431,6 +7431,12 @@ if (Date.now() < Date.UTC(2026, 11, 27, 15) || /[?&]santa=1\b/.test(location.sea
   panel: $('daily-panel'), // (no 🧭 to Santa: finding him is the game)
   refresh: () => { refreshWallet(); refreshItems(); action = STALE; },
 }); }, (e) => console.warn('santa', e));
+// Santa's sleigh over Seoul, Christmas night 2026 (game/seoul-santa.js): downloaded only just before its passes.
+let seoulSanta = null;
+{ const test = /[?&]santasky=1\b/.test(location.search), from = Date.UTC(2026, 11, 25, 14, 43), until = Date.UTC(2026, 11, 25, 15, 0);
+  const tryLoad = () => { const n = Date.now(); if (n > until && !test) return clearInterval(iv); if (seoulSanta || (!test && n < from)) return; clearInterval(iv);
+    import('./game/seoul-santa.js').then((m) => { seoulSanta = m.createSeoulSanta({ scene, camera, me: () => me.root.position, sfx: () => sfx, toast: (m2, ms) => shop.toast(m2, ms), lang: getLanguage, light: lowSpec, test }); }, (e) => console.warn('seoul-santa', e)); };
+  const iv = setInterval(tryLoad, 20e3); tryLoad(); }
 daily.onChange(renderDaily);
 onLanguageChange(renderDaily);
 renderDaily();
@@ -8623,6 +8629,7 @@ renderer.setAnimationLoop((now) => {
   squareTree?.update(dt, p, mode === 'street', camera, w, h); // the square's tree everyone decorates (and its names)
   if (mode === 'street') for (const o of [...farm.staffNear(), ...seedShop.staffNear()]) placeLabels(o, camera, w, h); // (the farm stand's farmer, the seed shop's keeper)
   if (mode === 'street') for (const o of botanic.staffNear()) placeLabels(o, camera, w, h); // (the greenhouse's gardeners)
+  if (seoulSanta) { seoulSanta.tick(mode === 'street' && !mapUp); if (seoulSanta.done()) seoulSanta = null; } // Santa over Seoul, Christmas night (game/seoul-santa.js)
   if (arctic.loaded) arctic.tick(dt, p, camera, w, h); // (the North Pole's people, fishing and Santa's roof)
   if (mode === 'street' && !mapUp) santaHunt?.update(dt, p, camera, w, h); else if (mode === 'store' && interior) santaHunt?.inside(interior.store.id, p, dt, camera, w, h, interior.scene, interior.exit); else santaHunt?.hide(); // Santa (game/santa-hunt.js), out on his street or in a shop
   if (mode === 'street' && !mapUp) todayPeople?.update(p, dt, camera, w, h); else if (mode === 'store' && interior) todayPeople?.inside(interior.store.id, p, dt, camera, w, h); else todayPeople?.hide(); // today's people (game/today-people.js)
