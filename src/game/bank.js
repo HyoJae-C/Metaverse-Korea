@@ -106,7 +106,7 @@ export function createBank(game) {
         if (sign < 0 && n > sv.amount) return K.whyText('short');
         const r = await cloud.savingsMove({ op: newOpId(), n: sign * n });
         if (r.status !== 'ok') return K.whyText(r.status, { cap: sv.cap });
-        if (sign > 0) game.wallet.charged(n, r, { k: 'ledger.saveIn' });
+        if (sign > 0) { game.wallet.charged(n, r, { k: 'ledger.saveIn' }); did('deposit'); } // ("put money in the bank" favours: the account counts, not only a term deposit)
         else game.wallet.credited(n, r, { k: 'ledger.saveOut' });
         sv.amount = Math.max(0, Math.round(Number(r.amount) || 0));
         await refresh(sv); // (next Monday's interest: on the week's lowest amount, the server's)
