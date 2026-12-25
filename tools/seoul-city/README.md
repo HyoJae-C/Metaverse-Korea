@@ -24,8 +24,9 @@ Shi et al. 2023, doi:10.5281/zenodo.8174931 (CC BY 4.0); AWS Terrain Tiles.
 
 ## build_quarter.py: a game district's real blocks at 1/4
 
-`python3 tools/seoul-city/build_quarter.py <work dir> seongsu` writes
-`public/regions/another-seoul/quarter/seongsu.json` for the all-1/4 size
+`python3 tools/seoul-city/build_quarter.py <work dir> <district> [...]` (always every
+district in `QUARTER_DISTRICTS`, together: each keeps off the others) writes
+`public/regions/another-seoul/quarter/<district>.json` for the all-1/4 size
 (`?scale=quarter`, `src/game/quarter-map.js`): Overture's footprints and OSM's
 roads inside the district, and where each shop's door goes. Parks, plazas,
 walks and landmarks' own buildings stay. A building with no height on record

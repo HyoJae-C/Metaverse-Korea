@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { applyQuarter, moveShops, unpackBuilding, QUARTER_DISTRICTS } from '../src/game/quarter-map.js';
+import { applyQuarter, isPlain, moveShops, unpackBuilding, QUARTER_DISTRICTS } from '../src/game/quarter-map.js';
 
 const R = new URL('../public/regions/another-seoul/', import.meta.url);
 const load = (f) => JSON.parse(readFileSync(new URL(f, R)));
@@ -21,7 +21,7 @@ for (const id of QUARTER_DISTRICTS) {
     const tag = (l) => l.map((x) => ({ ...x, d: id }));
     const map = { buildings: [...tag(m.buildings), { p: [[0, 0]], h: 1, d: 'other' }], roads: [...tag(m.roads), { k: 'primary', w: 9, p: [[0, 0], [1, 1]], d: 'other' }] };
     applyQuarter(map, id, q, d.offset);
-    assert.equal(map.buildings.length, m.buildings.filter((b) => b.custom || b.hanok).length + 1 + q.buildings.length);
+    assert.equal(map.buildings.length, m.buildings.filter((b) => !isPlain(b)).length + 1 + q.buildings.length);
     assert.ok(map.roads.some((r) => r.d === 'other'));
     assert.equal(map.roads.filter((r) => r.d === id && r.k === 'walk').length >= q.keepRoads.length, true);
     for (const b of map.buildings) for (const [x, z] of b.p) assert.ok(Number.isFinite(x) && Number.isFinite(z));

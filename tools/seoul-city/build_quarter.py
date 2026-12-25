@@ -25,6 +25,8 @@ UNIT = 0.05
 ROAD = {'A': ('primary', 3.4), 'B': ('secondary', 3), 'C': ('tertiary', 2.6), 'D': ('residential', 1.7), 'E': ('service', 1.2), 'F': ('walk', 1)}
 FLOORS = {'house': 2, 'detached': 2, 'apartments': 13, 'residential': 3, 'commercial': 5, 'retail': 2, 'office': 9, 'school': 4,
           'university': 5, 'industrial': 3, 'warehouse': 2, 'church': 3, 'hospital': 7, 'hotel': 12, 'garage': 1, 'roof': 1}
+PLAIN = {'p', 'h', 'f', 'it'}  # a made-up block or street; anything else on it is a place's own (src/game/quarter-map.js: the same rule)
+plain = lambda x: not (set(x) - PLAIN - {'k', 'w', 'n'}) if 'k' in x else not (set(x) - PLAIN)
 SHOP_WALL, SHOP_GAP = 1.8, 2.3  # a shop's wall, and the room between two shops' doors
 
 load = lambda f: json.load(open(ROOT + f))
@@ -43,34 +45,45 @@ def main(work, ids):
     ways = [r for r in json.load(open(f'{work}/r.json')) if r[0] in ROAD and r[1] != 2 and len(r[2]) > 1]
     lines = [LineString(r[2]) for r in ways]
     wtree = shapely.STRtree(lines)
-    for id in ids:
-        d = next(d for d in region['districts'] if d['id'] == id)
-        ox, oz = d.get('offset', [0, 0])
-        m = load(d['map'])
+    maps = {d['id']: (load(d['map']), d.get('offset', [0, 0])) for d in region['districts']}
+    # What stays everywhere: parks, plazas, water, walls, landmarks and their buildings.
+    keep_all = []; own = []; cut = []  # (cut: no street runs over these)
+    for id, (m, (ox, oz)) in maps.items():
         poly = lambda p: Polygon([(x + ox, z + oz) for x, z in p]).buffer(0)
-        old = [r for r in m['roads'] if r['k'] != 'walk']
+        keep_all += [poly(a['p']) for a in m.get('areas', []) if a['k'] != 'paving']
+        own += [poly(b['p']) for b in m.get('buildings', []) if not plain(b) or id not in ids]
+        keep_all += [poly(b['p']).buffer(0.5) for b in m.get('blockers', []) if len(b['p']) > 2]
+        for l in m.get('landmarks', []):
+            if l.get('site'): keep_all.append(poly(l['site']))
+            elif isinstance(l.get('x'), (int, float)): keep_all.append(Point(l['x'] + ox, l['z'] + oz).buffer(l.get('clear') or 3))
+        keep_all += [LineString([(x + ox, z + oz) for x, z in r['p']]).buffer(r['w'] / 2 + .3) for r in m.get('roads', []) if not plain(r)]
+        for h in (m['meta'].get('hill'), m['meta'].get('ridge')):  # (a sloped street: the real blocks stand on flat ground)
+            if h and h.get('win'): cut.append(shapely.box(*h['win']).buffer(0) if not h.get('at') else shapely.affinity.translate(shapely.box(*h['win']), h['at'][0] + ox, h['at'][1] + oz))
+        for q in m.get('streams', []):  # (a sunken stream, along its path or straight along x)
+            cut.append(LineString([(x + q['at'][0] + ox, z + q['at'][1] + oz) for x, z in q.get('path') or [[0, 0], [q['len'], 0]]]).buffer(q['w'] / 2 + 1, cap_style=2))
+    keep_all += [Polygon(w['p']).buffer(0) for w in region.get('water', [])]
+    keep_all += [Point(e['at']).buffer(5) for st in region['subway']['stations'] for e in st['exits']]  # (stairs at today's size)
+    # (A place's buildings with the yards between them: a palace, a hanok village.)
+    cut += parts(unary_union([b.buffer(8) for b in own]).buffer(-7))
+    keep_all = unary_union(keep_all + cut); cut = unary_union(cut); done = Polygon()
+    for id in ids:
+        m, (ox, oz) = maps[id]
+        old = [r for r in m['roads'] if r['k'] != 'walk' and plain(r)]
         oldL = [LineString([(x + ox, z + oz) for x, z in r['p']]) for r in old]
-        made = [poly(b['p']) for b in m['buildings'] if not b.get('custom') and not b.get('hanok')]
+        poly = lambda p: Polygon([(x + ox, z + oz) for x, z in p]).buffer(0)
+        made = [poly(b['p']) for b in m['buildings'] if plain(b)]
         # The ground to redo: round today's blocks and streets, less what stays.
         zone = unary_union([b.buffer(12) for b in made] + [l.buffer(12) for l in oldL]).buffer(6).buffer(-6)
         zone = unary_union([Polygon(q.exterior) for q in parts(zone)])
-        stay = [poly(a['p']) for a in m.get('areas', []) if a['k'] in ('park', 'water', 'plaza', 'grass')]
-        stay += [poly(b['p']).buffer(1) for b in m['buildings'] if b.get('custom') or b.get('hanok')]
-        stay += [poly(b['p']).buffer(0.5) for b in m.get('blockers', []) if len(b['p']) > 2]
-        for l in m.get('landmarks', []):
-            if l.get('site'): stay.append(poly(l['site']))
-            elif isinstance(l.get('x'), (int, float)): stay.append(Point(l['x'] + ox, l['z'] + oz).buffer(l.get('clear') or 3))
-        for st in region['subway']['stations']:
-            for e in st['exits']:  # (stairs at today's size: about 3 x 8 m, away from "at" along ry)
-                stay.append(Point(e['at']).buffer(5))
-        stay = unary_union(stay)
+        zone = zone.difference(done); done = done.union(zone)
+        stay = keep_all.intersection(zone.buffer(5))
         land = zone.difference(stay)
         shapely.prepare(zone); shapely.prepare(land)
 
         roads = []; beds = []; named = [(l, r) for l, r in zip(oldL, old) if r.get('n')]
         for i in wtree.query(zone, predicate='intersects'):
             kind, w = ROAD[ways[i][0]]
-            for q in parts(shapely.intersection(lines[i], zone)):
+            for q in parts(shapely.intersection(lines[i], zone).difference(cut)):
                 if q.geom_type != 'LineString' or q.length < 1.5: continue
                 p = [[round(x, 1), round(z, 1)] for x, z in q.coords]
                 a = q.interpolate(q.length * .4); b = q.interpolate(q.length * .6)

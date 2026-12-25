@@ -5,7 +5,13 @@
 import { STOREY_NOW } from '../core/world-scale.js';
 
 // Districts done so far; the rest keep today's blocks at a quarter of the height.
-export const QUARTER_DISTRICTS = ['seongsu'];
+export const QUARTER_DISTRICTS = ['seongsu', 'gyeongbokgung', 'itaewon', 'seodaemun', 'hongdae', 'yeonnam', 'mangwon', 'yeouido', 'euljiro', 'dongmyo', 'myeongdong', 'gangnam', 'samseong'];
+
+// A made-up block or street: nothing on it but its shape. Anything more (a
+// landmark's own building, a palace hall, a hanok, a hillside house) is a
+// place's own and stays. (tools/seoul-city/build_quarter.py: the same rule.)
+const PLAIN = new Set(['p', 'h', 'f', 'it', 'd', 'k', 'w', 'n']);
+export const isPlain = (x) => Object.keys(x).every((k) => PLAIN.has(k) && (k !== 'n' || x.k));
 
 // One building of the file: [storeys, x, z, dx, dz, dx, dz...] in units.
 export function unpackBuilding(flat, { unit, storey }, d) {
@@ -16,12 +22,12 @@ export function unpackBuilding(flat, { unit, storey }, d) {
 }
 
 // Puts a district's file into the joined map (core/districts.js), in place.
-// Landmarks' own buildings and hanok stay, and the park walks in keepRoads.
+// What is a place's own stays, and the park walks in keepRoads.
 export function applyQuarter(map, id, data, offset = [0, 0]) {
   const at = ([x, z]) => Math.round((x + offset[0]) * 10) + ',' + Math.round((z + offset[1]) * 10);
   const keep = new Set(data.keepRoads.map(at));
-  map.buildings = map.buildings.filter((b) => b.d !== id || b.custom || b.hanok).concat(data.buildings.map((f) => unpackBuilding(f, data, id)));
-  map.roads = map.roads.filter((r) => r.d !== id || (r.k === 'walk' && keep.has(at([r.p[0][0] - offset[0], r.p[0][1] - offset[1]])))).concat(data.roads.map((r) => ({ ...r, d: id })));
+  map.buildings = map.buildings.filter((b) => b.d !== id || !isPlain(b)).concat(data.buildings.map((f) => unpackBuilding(f, data, id)));
+  map.roads = map.roads.filter((r) => r.d !== id || !isPlain(r) || (r.k === 'walk' && keep.has(at([r.p[0][0] - offset[0], r.p[0][1] - offset[1]])))).concat(data.roads.map((r) => ({ ...r, d: id })));
 }
 
 // Shops go to the nearest real wall on a street ([front, second door...]).
