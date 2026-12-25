@@ -811,17 +811,6 @@ const sqH = () => r1(STOREY * (4 + Math.floor(sqRand() * 3))); // 4–6 storeys 
   const [x0, z0, x1] = sq.box, D = sq.depth || DEPTH_SHOP;
   const nz0 = z0 + D + GAP, nz1 = nz0 + 9;
   evenRow(x0, x1, (s, e) => addLot(rect(s, nz0, e, nz1), { x: (s + e) / 2, z: nz1, nx: 0, nz: 1 }, sqH()));
-  // Three small shops (3 storeys) on the south edge of the square's west
-  // half, facing north into it, so the far end of the first screen (new
-  // players start at the east end, looking down the square) is lined with
-  // shop fronts on both sides. The east half stays open round the start.
-  // Shops far out in Seongsu moved into them (MOVED_AWAY; Yozi 2026-12-25).
-  const zEnd = sq.box[3];
-  const s0 = x0 + 6, sDepth = 7; // (6 m: room for the big screen at the west end, zones.json A-1)
-  for (let i = 0; i < 3; i++) {
-    const s = s0 + i * (SQUARE_LOT + GAP), e = s + SQUARE_LOT;
-    addLot(rect(s, zEnd - sDepth, e, zEnd), { x: (s + e) / 2, z: zEnd - sDepth, nx: 0, nz: -1 }, r1(STOREY * 3));
-  }
 }
 
 // ── Onto the map ─────────────────────────────────────────────────────────
@@ -1112,8 +1101,7 @@ export const PLACE_NEW = [
 export const MOVED_AWAY = new Set(['kkeung-sanghoe', 'oops-parfum', 'heart-ppyong', 'moai-scent-lab', 'punggyeong-scent',
   'mulbangul-skin', 'moonlight-beauty', 'lip-red', 'lip-pink', 'son-kalguksu', // (to Myeongdong: scripts/build-myeongdong.mjs SHOPS)
   'bitna-clinic', 'saebom-clinic', 'wide-pants', 'tteugae-knit', 'cap-yard', // (to Gangnam Station: scripts/build-gangnam.mjs GROUPS)
-  'forest-lane-apt', // (the home: Modumodu Foret's tower A, homes.json "at" = FORET_HOME_AT)
-  'costume-atelier', 'laundry-parfum', 'kiwami-sushi']); // (onto the three small lots on Seongsu Square's south edge, Yozi 2026-12-25)
+  'forest-lane-apt']); // (the home: Modumodu Foret's tower A, homes.json "at" = FORET_HOME_AT)
 
 // Writes "at" into a hand-formatted JSON file without reformatting it: the
 // store's "anchor" or "at" line is replaced in place.
