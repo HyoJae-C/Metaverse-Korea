@@ -4107,7 +4107,8 @@ if (QUARTER) setTimeout(() => import('./game/street-lamps.js').then(({ createStr
   for (const o of streetLamps.group.children) farCull.add(o);
 }).catch(() => {}), 1500);
 // The real buildings between the districts, with the size switch (game/quarter-fill.js).
-let quarterFill = null, laterHanok = null;
+let quarterFill = null, laterHanok = null, alleyRise = null;
+if (QUARTER) import('./game/alley-cam.js').then((m) => { alleyRise = m.alleyRise; }).catch(() => {});
 if (QUARTER) import('./game/quarter-fill.js').then(({ createQuarterFill }) => {
   quarterFill = createQuarterFill({ scene, base: `${BASE}regions/${regionId}/quarter/fill/`, collision, lowSpec, groundY: (x, z) => bukchonY(x, z) || slopeY(x, z) || naksanY(x, z) || northY(x, z) || namsanWalk.y(x, z) || hillY(map.landmarks, x, z) || oksu.y(x, z) || 0 });
 }).catch(() => {});
@@ -8461,7 +8462,8 @@ renderer.setAnimationLoop((now) => {
   const cx = p.x + Math.sin(cam.yaw) * camHoriz;
   const cz = p.z + Math.cos(cam.yaw) * camHoriz;
   // Lower the camera with the distance so a close camera doesn't look straight down.
-  let cy = p.y + ck + Math.sin(cam.pitch) * camDist * Math.min(1, camHoriz / (Math.cos(cam.pitch) * camDist));
+  const camWant = Math.cos(cam.pitch) * camDist, camRise = Math.sin(cam.pitch) * camDist * Math.min(1, camHoriz / camWant);
+  let cy = p.y + ck + (alleyRise && wall && mode === 'street' ? alleyRise({ back: camHoriz, want: camWant, dist: camDist, rise: camRise, pitch: cam.pitch }) : camRise);
   if (cam.pitch < 0.12) cy = Math.max(cy, p.y + 0.35 * ck); // looking up at the drones: not under the grass
   if (mode === 'street') { const gy = bukhan.y(cx, cz); if (gy) cy = Math.max(cy, gy + bukhan.camOver); } // (on Bukhansan the slope behind you is higher than you are: the camera stays over it, not inside the mountain)
   camera.position.lerp(tmp.set(cx, cy, cz), 1 - Math.exp(-dt * 12));
