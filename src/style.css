@@ -1621,6 +1621,8 @@ body.show-time .tag-title { display: none; }
   /* Hint cards stop short of the tool column, so Map, Chat and Bag stay tappable. */
   .help, .info-hint { left: 12px; right: 80px; width: auto; max-width: none; transform: none; }
 }
+/* Held upright there is no tool column (the row of eight): the card sits in the middle. */
+@media (max-width: 700px) and (orientation: portrait) { .info-hint { right: 12px; } }
 .info-hint p { margin: 0 0 8px; font-weight: 700; }
 .info-hint p.fine { margin: 0; font-weight: 600; font-size: 12px; text-align: left; } /* the controls line on the first visit */
 .info-hint .order-actions { flex-wrap: wrap; }
