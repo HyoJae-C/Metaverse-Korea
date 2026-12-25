@@ -12,6 +12,7 @@ import { canvasTex } from '../core/three-kit.js';
 import { gimpoFlights } from '../core/gimpo-flights.js';
 import { deckParts } from './gimpo-walk.js';
 import { buildGimpoForecourt } from './gimpo-forecourt.js';
+import { PEOPLE_K } from '../core/world-scale.js';
 
 // MODU AIR's colours (Yozi 2026-11-21: the made-up airline): white body, one colour each.
 export const LIVERIES = ['#2f8fe0', '#ff6f5e', '#2bb39a', '#f2b632', '#8a63d2'];
@@ -116,7 +117,7 @@ export function buildGimpoSite({ scene, l, lowSpec = false, collision = null, ra
   }
   if (l.intlDoor) { // the international terminal's front door: glass doors under a canopy on posts
     const { u, v0, v1 } = l.intlDoor;
-    for (let v = v0 + 2; v < v1 - 1; v += 4) boxAt(C.door, u - 0.1, v, 1.3, 0.3, 2.6, 2.8, yawV);
+    for (let v = v0 + 2; v < v1 - 1; v += 4) boxAt(C.door, u - 0.1, v, 1.3 * PEOPLE_K, 0.3, 2.6 * PEOPLE_K, 2.8, yawV);
     boxAt(C.frame, u - 3.2, (v0 + v1) / 2, 3.45, 6.4, 0.3, v1 - v0, yawV); // the canopy (w across u, d along v)
     for (let v = v0 + 1; v <= v1 - 1; v += (v1 - v0 - 2) / 4) boxAt(C.mast, u - 6, v, 1.65, 0.25, 3.3, 0.25);
   }
@@ -217,11 +218,11 @@ export function buildGimpoSite({ scene, l, lowSpec = false, collision = null, ra
   // --- The departures board on the deck -----------------------------------------------
   const board = document.createElement('canvas'); board.width = 512; board.height = 256;
   const boardTex = new THREE.CanvasTexture(board); boardTex.colorSpace = THREE.SRGBColorSpace;
-  const boardMesh = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 1.6), new THREE.MeshBasicMaterial({ map: boardTex }));
-  { const [x, z] = W(l.deck.walk[0] + 4, l.deck.balcony[1] + 0.4); boardMesh.position.set(x, l.h + 2.6, z); boardMesh.rotation.y = yawV; } // on the airside edge, facing the people on the deck
+  const boardMesh = new THREE.Mesh(new THREE.PlaneGeometry(3.2 * PEOPLE_K, 1.6 * PEOPLE_K), new THREE.MeshBasicMaterial({ map: boardTex }));
+  { const [x, z] = W(l.deck.walk[0] + 4, l.deck.balcony[1] + 0.4); boardMesh.position.set(x, l.h + 2.6 * PEOPLE_K, z); boardMesh.rotation.y = yawV; } // on the airside edge, facing the people on the deck
   group.add(boardMesh);
-  { const g = new THREE.BoxGeometry(3.4, 1.8, 0.12); const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: '#2a2f36' })); m.position.copy(boardMesh.position); m.rotation.y = boardMesh.rotation.y; m.translateZ(-0.08); group.add(m);
-    for (const sx of [-1.4, 1.4]) { const post = new THREE.Mesh(new THREE.BoxGeometry(0.12, 2.6, 0.12), m.material); post.position.copy(m.position); post.rotation.y = m.rotation.y; post.translateX(sx); post.translateZ(-0.1); post.position.y = l.h + 1.3; group.add(post); } }
+  { const g = new THREE.BoxGeometry(3.4 * PEOPLE_K, 1.8 * PEOPLE_K, 0.12); const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: '#2a2f36' })); m.position.copy(boardMesh.position); m.rotation.y = boardMesh.rotation.y; m.translateZ(-0.08); group.add(m);
+    for (const sx of [-1.4 * PEOPLE_K, 1.4 * PEOPLE_K]) { const post = new THREE.Mesh(new THREE.BoxGeometry(0.12 * PEOPLE_K, 2.6 * PEOPLE_K, 0.12 * PEOPLE_K), m.material); post.position.copy(m.position); post.rotation.y = m.rotation.y; post.translateX(sx); post.translateZ(-0.1); post.position.y = l.h + 1.3 * PEOPLE_K; group.add(post); } }
   let boardText = '';
   const drawBoard = (next, now) => {
     let line = '— : —';
@@ -276,7 +277,7 @@ export function buildGimpoSite({ scene, l, lowSpec = false, collision = null, ra
   const hide = (i) => { for (const m of meshes) m.setMatrixAt(i, ZERO); };
   intlStands.forEach((s, j) => { const [x, z] = W(s.u, s.v); place(l.stands.length + j, x + l.x, 0, z + l.z, s.ry, 0); }); // (always parked)
   { const [x, z] = W(...forecourt.monument); // the pedestal's: small, climbing out towards the runways
-    E.set(-0.32, yawU, 0); Q.setFromEuler(E); M.compose(Pv.set(x, 5.2, z), Q, S.setScalar(0.42 / k)); S.setScalar(1); // (the monument keeps its size)
+    E.set(-0.32, yawU, 0); Q.setFromEuler(E); M.compose(Pv.set(x, 5.2 * PEOPLE_K, z), Q, S.setScalar((0.42 / k) * PEOPLE_K)); S.setScalar(1); // (it shrinks with the people, not the planes)
     for (const m of meshes) m.setMatrixAt(n - 2, M); }
   const flights = gimpoFlights(l);
   let lastEmpty = null, t = 0;

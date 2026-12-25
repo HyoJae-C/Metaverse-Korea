@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { glowAtNight, dimAtNight } from './weather.js';
 import { PLAIN, BAY, STOREY, baysOf, storeysOf, FACADE_ROOFS, facadesFor, wallLayer, makeFacadeTextures, useFacades } from './facades.js';
-import { QUARTER } from './world-scale.js';
+import { QUARTER, TRUNK_K } from './world-scale.js';
 import { SEASON, BARE, MIX, leafColor, leafHash, ginkgoColor, barkColor } from './season.js';
 import { bareCrown } from './bare-tree.js';
 
@@ -849,7 +849,7 @@ function makeStreetTrees(roads, collision, max, areas = [], clear = []) {
   const round = leafy.filter((t) => !t[4]), ginkgos = leafy.filter((t) => t[4]);
   // One trunk mesh for every leafy tree (ginkgos' scaled up per instance),
   // so the ginkgos add only their crowns' draw calls.
-  if (leafy.length) instanced(leafy, new THREE.CylinderGeometry(0.16, 0.22, 1.6, 6).translate(0, 0.8, 0), trunkMat, null, 1, true);
+  if (leafy.length) instanced(leafy, new THREE.CylinderGeometry(0.16 * TRUNK_K, 0.22 * TRUNK_K, 1.6, 6).translate(0, 0.8, 0), trunkMat, null, 1, true);
   if (round.length) instanced(round, BARE ? bareCrown('round') : new THREE.IcosahedronGeometry(1.25, 1).translate(0, 2.5, 0), tint, greens);
   if (ginkgos.length) instanced(ginkgos, BARE ? bareCrown('ginkgo') : ginkgoCrown(), tint, greens);
   if (pines.length) {
@@ -858,7 +858,7 @@ function makeStreetTrees(roads, collision, max, areas = [], clear = []) {
       new THREE.ConeGeometry(1.0, 1.9, 7).translate(0, 3.2, 0),
       new THREE.ConeGeometry(0.62, 1.4, 7).translate(0, 4.2, 0),
     ].map((g) => { g.deleteAttribute('uv'); return g.index ? g.toNonIndexed() : g; }));
-    instanced(pines, new THREE.CylinderGeometry(0.14, 0.2, 1.2, 6).translate(0, 0.6, 0), trunkMat);
+    instanced(pines, new THREE.CylinderGeometry(0.14 * TRUNK_K, 0.2 * TRUNK_K, 1.2, 6).translate(0, 0.6, 0), trunkMat);
     instanced(pines, pine, tint, [0x5f9e5a, 0x6fae62, 0x4f8f4f].map((h) => new THREE.Color(h)), 1.1);
   }
   if (bushes.length) instanced(bushes, new THREE.IcosahedronGeometry(0.8, 1).translate(0, 0.5, 0), tint, bushGreens, 0.8);

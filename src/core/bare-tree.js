@@ -9,13 +9,14 @@
 // (game/xmas-trees.js), in the crown's own space before its instance scale.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { TRUNK_K } from './world-scale.js';
 
 const UP = new THREE.Vector3(0, 1, 0);
 
 // A tapered stick from a to b ([x, y, z]), r0 thick at a and r1 at b.
 function stick(a, b, r0, r1, sides) {
   const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), d = B.clone().sub(A), len = d.length();
-  const g = new THREE.CylinderGeometry(r1, r0, len, sides, 1, true).translate(0, len / 2, 0);
+  const g = new THREE.CylinderGeometry(r1 * TRUNK_K, r0 * TRUNK_K, len, sides, 1, true).translate(0, len / 2, 0);
   g.deleteAttribute('uv');
   g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(UP, d.normalize()));
   return g.translate(A.x, A.y, A.z);

@@ -9,6 +9,7 @@ import { CollisionMap } from '../src/core/collision.js';
 import { quarterWalls } from '../src/game/quarter-walls.js';
 import { shrinkLandmarks } from '../src/game/quarter-landmarks.js';
 import { smallGate } from '../src/game/city-wall-parts.js';
+import { GROUPS, spotAt } from '../src/game/gimpo-forecourt.js';
 import * as THREE from 'three';
 
 const R = new URL('../public/regions/another-seoul/', import.meta.url);
@@ -45,4 +46,8 @@ test('the greenhouse is on its real spot, planes and stone walls are 1/4', () =>
   assert.equal(planes.plane.len, len / 2);
   assert.ok(map.landmarks.filter((l) => l.type === 'wall' && l.sp).every((l) => l.h <= 2.5));
   assert.equal(map.landmarks.find((l) => l.type === 'palacegate' && l.sp).sc[0], 0.5);
+});
+
+test("at today's size Gimpo's forecourt keeps every spot", () => {
+  for (const [u0, v0, u1, v1] of GROUPS) assert.deepEqual(spotAt((u0 + u1) / 2, (v0 + v1) / 2), [(u0 + u1) / 2, (v0 + v1) / 2]);
 });
