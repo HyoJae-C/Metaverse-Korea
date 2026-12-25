@@ -64,6 +64,7 @@ import { createPalaceView } from './game/palace-view.js';
 import { createCheongwadaeNote } from './game/cheongwadae-note.js';
 import { createCityHallNear } from './game/city-hall-near.js';
 import { createTowerLook, HOME_LOOK, HOME_ROOM_LOOK, TOWER63_LOOK } from './game/tower-look.js';
+import { adLookSpots, createAdLookHint } from './game/ad-look.js';
 import { JongmyoShow } from './core/jongmyo-show.js';
 import { PungmulTroupe, PLAZA_SPOT } from './core/pungmul.js';
 import { JONGMYO, JongmyoBook, onSamdo, inBox, RITE_WATCH } from './data/jongmyo.js';
@@ -1065,6 +1066,7 @@ for (const sc of region.screens || []) {
   farExtras.push(ws.root);
   wallScreens.push(ws);
   ws.ad = sc.ad;
+  ws.top = y + h; // (game/ad-look.js)
 }
 if (square) {
   const face = (x, z) => Math.atan2(square.x - x, square.z - z);
@@ -6013,13 +6015,17 @@ const holyWater = createHolyWater({ me, get mode() { return mode; }, get interio
 const moktak = createMoktak({ sfx, landmarks: map.landmarks }); // (game/moktak.js: the wooden fish heard in Jogyesa and Bongeunsa)
 const buddhaView = createBuddhaView({ cam, landmarks: map.landmarks, steering: () => manualCamT > 0 }); // (game/buddha-view.js: the whole Maitreya Buddha from its terrace)
 const towerLooks = [...namsanWalk.lookUp, ...(hyeonchungwon.lookUp || []), HOME_LOOK, ...map.landmarks.filter((l) => l.type === 'tower63').map((l) => ({ x: l.x, z: l.z, ...TOWER63_LOOK }))]; // (Namsan's tower; the National Cemetery's gate and tower; the 63 tower)
+// Ads up high: wall screens, the square's billboard, booked posters and photo walls (game/ad-look.js).
+const adLooks = adLookSpots([...wallScreens.map((w) => ({ x: w.root.position.x, z: w.root.position.z, top: w.top })), ...(billboard ? [{ x: billboard.root.position.x, z: billboard.root.position.z, top: 8.7 }] : []), ...adPosters.looks]);
+towerLooks.push(...adLooks);
+const adLookHint = createAdLookHint({ toast: (m) => shop.toast(m), text: () => '👆 ' + t('adLook.hint'), busy: () => spaceBusy() });
 const towerLook = createTowerLook(() => (anotherTower ||= landmarks.getObjectByName('another-tower'))?.position, buddhaView.min, () => towerLooks); // (game/tower-look.js: tilt up to Modu Tower's top, and Namsan's: game/namsan-walk.js lookUp)
 let fanNoted = false, pungmulNoted = false;
 function updateEnclosures(p, dt = 0) {
   farCull.update(dt, p);
   palaceView.tick(p, dt);
   if (mode === 'street') cheongwadaeNote.tick(p);
-  if (mode === 'street') { buddhaView.tick(p, dt); towerLook.tick(cam, p, dt); }
+  if (mode === 'street') { buddhaView.tick(p, dt); towerLook.tick(cam, p, dt); adLookHint.tick(towerLook.back, dt); }
   // At the fan dance's edge: please step back a little (once each time you come up).
   if (palaceShow?.nearFan(p.x, p.z)) { if (!fanNoted && !spaceBusy()) { fanNoted = true; shop.toast('🪭 ' + L(PALACE_TEXT.back)); } }
   else if (fanNoted && Math.hypot(p.x - fanAt[0], p.z - fanAt[1]) > FAN_NOTE + 4) fanNoted = false;

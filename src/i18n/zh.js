@@ -432,6 +432,7 @@ export const ZH = {
   'dragTurn.off': '走路或跑步时左右固定，拖动只调整上下。',
   'settings.follow': '镜头跟在身后',
   'follow.on': '走路时镜头会慢慢转到你身后。',
+  'adLook.hint': '在大广告前，把画面往上拖就能抬头看。',
   'follow.off': '只有拖动时镜头才会转动。',
   'fp.on': '第一人称视角：点击画面用鼠标环顾，Esc 释放，按 V 或缩小返回',
   'fp.off': '已回到普通视角',
