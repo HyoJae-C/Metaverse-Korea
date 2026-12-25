@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { makeAnimal, swingEars, turn } from './pets.js';
 import { matCache } from './three-kit.js';
 import { makePetRudolph, makeReins, petHarness } from './xmas-wear.js';
+import { streetSize, personK } from './street-size.js';
 
 export const CLEAN_SECONDS = 45;
 // Like the real fine in Korea for not picking up after a dog (₩50,000).
@@ -61,6 +62,7 @@ export function keepOut(x, z, fences) {
   return [x, z];
 }
 
+const BEHIND = 1.1, BESIDE = 0.5; // m behind and beside its owner, at the indoor size
 const PERCH_ON = [0, 1.02]; // m to the right of the owner's middle and up: on top of a chibi's big head (Yozi 2026-12-02: on the shoulder the head hid it)
 
 export class Companion {
@@ -70,6 +72,7 @@ export class Companion {
     this.def = def;
     const a = makeAnimal(def.kind, def.color, def.accent, def.scale || 1, def);
     Object.assign(this, a);
+    streetSize(this.root); // (out on the street it shrinks with its owner)
     this.phase = Math.random() * 6;
     this.squat = 0; // seconds left of a poop pose
     this.since = 0; // seconds with the pet out since the last poop
@@ -79,7 +82,8 @@ export class Companion {
 
   // Put the pet next to the owner at once (on adopting, entering a room…).
   place(x, z, ry, y = 0) {
-    this.root.position.set(x - Math.sin(ry) * 1.1 + Math.cos(ry) * 0.5, y, z - Math.cos(ry) * 1.1 - Math.sin(ry) * 0.5);
+    const k = personK(this.root), b = BEHIND * k, s = BESIDE * k;
+    this.root.position.set(x - Math.sin(ry) * b + Math.cos(ry) * s, y, z - Math.cos(ry) * b - Math.sin(ry) * s);
     this.root.rotation.y = ry;
   }
 
@@ -91,11 +95,11 @@ export class Companion {
     const r = this.root.position;
     const bird = this.def.kind === 'bird';
     const len = (this.def.scale || 1) * 0.3; // (the pet's body, nose to tail, about)
-    const ahead = 1.15 + len;
+    const k = personK(this.root), ahead = (1.15 + len) * k;
     const tx = owner.x + Math.sin(owner.ry) * ahead, tz = owner.z + Math.cos(owner.ry) * ahead;
     const moved = Math.hypot(tx - r.x, tz - r.z);
     this.speed = (this.speed || 0) + ((dt > 0 ? moved / dt : 0) - (this.speed || 0)) * Math.min(1, dt * 6);
-    r.set(tx, (owner.y || 0) + (bird ? 0.75 + Math.sin(this.phase * 6) * 0.04 : 0), tz);
+    r.set(tx, (owner.y || 0) + (bird ? (0.75 + Math.sin(this.phase * 6) * 0.04) * k : 0), tz);
     this.root.rotation.y = owner.ry;
     if (!this.rudolph) { this.rudolph = makePetRudolph(this.head); this.head.add(this.rudolph); }
     if (!this.reins) { this.reins = makeReins(ahead - 0.62, 0.62 - (bird ? 0.75 : 0), petHarness(this.body, this.def.kind)); this.root.add(this.reins); }
@@ -126,10 +130,10 @@ export class Companion {
     this.unharness();
     this.root.visible = !riding;
     if (riding) { this.place(owner.x, owner.z, owner.ry, owner.y || 0); return false; }
-    const r = this.root.position;
+    const r = this.root.position, k = personK(this.root);
     if (this.def.kind === 'bird') { // a parrot rides on top of its owner's head (Yozi 2026-12-02)
       const c = Math.cos(owner.ry), s = Math.sin(owner.ry);
-      r.set(owner.x + PERCH_ON[0] * c, (owner.y || 0) + PERCH_ON[1] + Math.abs(Math.sin(this.phase * 2)) * 0.008, owner.z - PERCH_ON[0] * s);
+      r.set(owner.x + PERCH_ON[0] * k * c, (owner.y || 0) + (PERCH_ON[1] + Math.abs(Math.sin(this.phase * 2)) * 0.008) * k, owner.z - PERCH_ON[0] * k * s);
       turn(this.root, owner.ry + Math.sin(this.phase * 0.7) * 0.5, dt); // (it looks about)
       this.head.rotation.x = Math.sin(this.phase * 1.3) * 0.1;
       return false; // (and never makes a mess on the street)
@@ -137,13 +141,13 @@ export class Companion {
     this.since += dt;
     // Aim for a spot behind and a little to the side of the owner.
     // (owner in a bumper car: wait by the rail nearest them, not on the floor)
-    const [tx, tz] = keepOut(owner.x - Math.sin(owner.ry) * 1.1 + Math.cos(owner.ry) * 0.5, owner.z - Math.cos(owner.ry) * 1.1 - Math.sin(owner.ry) * 0.5, this.fences);
+    const [tx, tz] = keepOut(owner.x - (Math.sin(owner.ry) * BEHIND - Math.cos(owner.ry) * BESIDE) * k, owner.z - (Math.cos(owner.ry) * BEHIND + Math.sin(owner.ry) * BESIDE) * k, this.fences);
     const dx = tx - r.x, dz = tz - r.z, d = Math.hypot(dx, dz);
     let moving = false;
     if (d > 12) this.place(owner.x, owner.z, owner.ry, owner.y || 0); // left behind: catch up
     else if (this.squat > 0) this.squat -= dt;
-    else if (d > 0.35) {
-      const sp = Math.min(d, Math.max(1.6, d * 2.2) * dt); // trot faster when further behind
+    else if (d > 0.35 * k) {
+      const sp = Math.min(d, Math.max(1.6 * k, d * 2.2) * dt); // trot faster when further behind
       r.x += (dx / d) * sp;
       r.z += (dz / d) * sp;
       turn(this.root, Math.atan2(dx, dz), dt);

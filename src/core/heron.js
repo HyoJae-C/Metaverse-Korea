@@ -10,6 +10,7 @@
 //
 // Map data: "heron": true on a stream (or { "seed": 7 } for another bird).
 import * as THREE from 'three';
+import { PEOPLE_K } from './world-scale.js';
 import { matCache } from './three-kit.js';
 
 export const HERON = { cycle: 60, minFly: 9, maxFly: 42, speed: 9, cruise: [6, 9], swing: 14 };
@@ -213,7 +214,7 @@ export function makeHeron() {
     body.add(hip);
     legs.push(hip);
   }
-  root.scale.setScalar(1.25); // a touch larger than life so it reads from the street
+  root.scale.setScalar(1.25 * PEOPLE_K); // a touch larger than life so it reads from the street
   root.userData = { body, folded, wings, neck, neck2, head, legs };
   return root;
 }

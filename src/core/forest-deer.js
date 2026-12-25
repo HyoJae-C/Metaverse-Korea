@@ -9,6 +9,7 @@
 // lowers its head to graze the neck bends down with it (they used to come
 // apart: the neck was part of the body and stayed upright).
 import * as THREE from 'three';
+import { PEOPLE_K } from './world-scale.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const BROWN = '#b8743f', CREAM = '#f1dcc0', WHITE = '#fffaf0', DARK = '#2a201c';
@@ -135,7 +136,7 @@ export function addDeer(g, pen, n = 4) {
   }
   const herd = Array.from({ length: n }, (_, i) => {
     const [x, z] = spot();
-    return { x, z, ry: rnd() * Math.PI * 2, s: i === n - 1 && n > 2 ? 0.68 : 0.95 + rnd() * 0.12, // the last one a fawn
+    return { x, z, ry: rnd() * Math.PI * 2, s: (i === n - 1 && n > 2 ? 0.68 : 0.95 + rnd() * 0.12) * PEOPLE_K, // the last one a fawn
       to: null, wait: rnd() * 4, graze: 0, phase: rnd() * 10, look: 0 };
   });
   const m4 = new THREE.Matrix4(), base = new THREE.Matrix4(), part = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1), sc = new THREE.Vector3();

@@ -78,9 +78,11 @@ export function moveShops(stores, moved, door = null) {
 
 // The palaces have their own files too, every hall and corridor at 1/4
 // (QUARTER=1 scripts/build-gyeongbokgung.mjs): put into the district's map as
-// it comes in. A file with `own` takes the place of what carries that mark.
-const PALACES = ['gyeongbokgung'];
+// it comes in. A file with `own` takes the place of what carries that mark; one
+// without is the whole district (scripts/build-changdeokgung.mjs).
+const PALACES = ['gyeongbokgung', 'changdeokgung'];
 export function withPalace(map, palace) {
+  if (!palace.own) return palace;
   const out = { ...map };
   for (const k of ['landmarks', 'blockers', 'areas']) out[k] = (map[k] || []).filter((o) => !o[palace.own]).concat(palace[k]);
   return out;

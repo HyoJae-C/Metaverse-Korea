@@ -14,6 +14,8 @@ import { createCharacter } from '../core/character.js';
 import { addStrings, getLanguage, localName, onLanguageChange, t } from '../core/i18n.js';
 import { makeNpc, placeLabels } from '../core/npcs.js';
 import { makeAnimal } from '../core/pets.js';
+import { streetSize } from '../core/street-size.js';
+import { PEOPLE_K } from '../core/world-scale.js';
 import { canReach, nearestOnRoads } from '../core/reach.js';
 import { CYCLE_MS, NIGHT_FROM, cycleMs } from '../core/show-clock.js';
 import { cartsOut } from './night-carts.js';
@@ -332,8 +334,9 @@ export async function createTodayPeople(game) {
     if (!n.pet) {
       const [kind, color, accent] = petLook(n.person);
       n.pet = makeAnimal(kind, color, accent, kind === 'dog' ? 1.05 : 0.95);
+      streetSize(n.pet.root);
       const at = n.ch.root.position, ry = n.ch.root.rotation.y + 1.3;
-      const [x, z] = game.findFreeSpot(at.x + Math.sin(ry) * 0.95, at.z + Math.cos(ry) * 0.95);
+      const [x, z] = game.findFreeSpot(at.x + Math.sin(ry) * 0.95 * PEOPLE_K, at.z + Math.cos(ry) * 0.95 * PEOPLE_K);
       n.pet.root.position.set(x, 0, z);
       n.pet.root.rotation.y = n.ch.root.rotation.y;
       n.pet.t = 0; n.pet.hop = 0;

@@ -7,6 +7,7 @@
 // this can be created before everything it uses exists.
 import { t, getLanguage } from '../core/i18n.js';
 import { Companion, PoopTimers, makePoop, CLEAN_SECONDS, FINE } from '../core/companion.js';
+import { streetSize } from '../core/street-size.js';
 import { ITEMS } from '../core/inventory.js';
 import { customPetName } from '../core/pet-names.js';
 import { say } from '../core/npcs.js';
@@ -129,7 +130,7 @@ export function createPetCare(g) {
     }
     if (poop) {
       const pos = pet.root.position;
-      const mesh = makePoop();
+      const mesh = streetSize(makePoop());
       mesh.position.set(pos.x, pos.y, pos.z); // down by the stream too
       g.activeScene.add(mesh); // (in the room it's in: a Han River park's lawn is in the park's metres)
       const { id } = poopTimers.add();

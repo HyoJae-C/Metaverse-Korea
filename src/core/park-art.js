@@ -3,6 +3,7 @@
 // ice cream sculptures. The sculptures are Yozi's own designs (3D models in
 // public/models/icecream, meshopt-compressed), loaded once and shared.
 import * as THREE from 'three';
+import { PEOPLE_K } from './world-scale.js';
 import { BARE } from './season.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
@@ -670,25 +671,27 @@ function meadow(g, l) {
 // them who never comes near Seoul Forest.
 function deerpen(g, l) {
   const pts = l.p.map(([x, z]) => [x - l.x, z - l.z]); // (the group sits at l.x, l.z)
+  const K = PEOPLE_K; // (the fence and the rack go by the deer's size)
   const wood = mat('#a8774f'), posts = [], rails = [];
   for (let i = 0; i < pts.length; i++) {
     const [x1, z1] = pts[i], [x2, z2] = pts[(i + 1) % pts.length];
-    const len = Math.hypot(x2 - x1, z2 - z1), n = Math.max(1, Math.round(len / 2.4));
+    const len = Math.hypot(x2 - x1, z2 - z1), n = Math.max(1, Math.round(len / 2.4 / K));
     for (let k = 0; k < n; k++) posts.push([x1 + ((x2 - x1) * k) / n, z1 + ((z2 - z1) * k) / n]);
     rails.push([(x1 + x2) / 2, (z1 + z2) / 2, len, Math.atan2(-(z2 - z1), x2 - x1)]);
   }
-  const post = new THREE.InstancedMesh(new THREE.BoxGeometry(0.14, 1.1, 0.14).translate(0, 0.55, 0), wood, posts.length);
+  const post = new THREE.InstancedMesh(new THREE.BoxGeometry(0.14 * K, 1.1 * K, 0.14 * K).translate(0, 0.55 * K, 0), wood, posts.length);
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), sc = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
   posts.forEach(([x, z], i) => post.setMatrixAt(i, m4.makeTranslation(x, 0, z)));
-  const rail = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.09, 0.06), wood, rails.length * 2);
+  const rail = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.09 * K, 0.06 * K), wood, rails.length * 2);
   rails.forEach(([x, z, len, ry], i) => {
     q.setFromAxisAngle(up, ry);
-    for (const [k, y] of [[0, 0.5], [1, 0.95]]) rail.setMatrixAt(i * 2 + k, m4.compose(v.set(x, y, z), q, sc.set(len, 1, 1)));
+    for (const [k, y] of [[0, 0.5], [1, 0.95]]) rail.setMatrixAt(i * 2 + k, m4.compose(v.set(x, y * K, z), q, sc.set(len, 1, 1)));
   });
   post.userData.noSplit = true; // (its onBeforeRender below brings the deer)
   g.add(post, rail);
   // a hay rack in the middle
   const rack = new THREE.Group();
+  rack.scale.setScalar(K);
   const add = (geo, color, x, y, z) => { const m = new THREE.Mesh(geo, mat(color)); m.position.set(x, y, z); rack.add(m); return m; };
   add(new THREE.BoxGeometry(1.8, 0.5, 0.7), '#e6c76a', 0, 0.7, 0);
   add(new THREE.ConeGeometry(1.4, 0.6, 4).rotateY(Math.PI / 4), '#8a5a3a', 0, 1.55, 0).scale.set(1, 1, 0.55);
