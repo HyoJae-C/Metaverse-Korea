@@ -114,11 +114,14 @@ export class SlowPhone {
 
 // capable: false on phones and slow or software graphics (they already start
 // at resolution 1 with no shadows).
+// sharp: the resolution those start at instead (the 1/4 size's phones: people
+// are small there, and at 1 they were a staircase of pixels, Yozi 2026-12-26);
+// back to 1 at the first step down.
 // phone: the 30-when-still and slow-phone rules. Call active(now) on any
 // touch, key or movement; setStill(false) keeps 60 (a show in the sky).
 // area: the canvas's size in CSS pixels. store: { get(), set(v) } keeps a
 // step down between visits (localStorage in the game).
-export function createGraphicsQuality({ renderer, sun, capable = true, saver = false, phone = false, dpr = () => globalThis.devicePixelRatio || 1, area = () => (globalThis.innerWidth || 0) * (globalThis.innerHeight || 0), store = null, clock = () => Date.now() }) {
+export function createGraphicsQuality({ renderer, sun, capable = true, sharp = 1, saver = false, phone = false, dpr = () => globalThis.devicePixelRatio || 1, area = () => (globalThis.innerWidth || 0) * (globalThis.innerHeight || 0), store = null, clock = () => Date.now() }) {
   const pacer = new FramePacer(saver ? SAVER_FPS : FPS);
   const remembered = (() => {
     try {
@@ -138,7 +141,7 @@ export function createGraphicsQuality({ renderer, sun, capable = true, saver = f
   const level = () => (saver ? QUALITY.length - 1 : auto.level);
   const apply = () => {
     const q = QUALITY[level()];
-    const ratio = Math.min(dpr(), capable ? Math.min(q.ratio, pixelCap(area())) : 1);
+    const ratio = Math.min(dpr(), capable ? Math.min(q.ratio, pixelCap(area())) : level() === 0 ? sharp : 1);
     if (renderer.getPixelRatio() !== ratio) renderer.setPixelRatio(ratio);
     const shadows = capable && q.shadow > 0;
     if (shadows && sun.shadow.mapSize.x !== q.shadow) {

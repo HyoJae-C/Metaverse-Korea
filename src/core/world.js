@@ -3,8 +3,8 @@ import { TRUCK_SPOTS, truckClear } from './bungeo-truck.js';
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { glowAtNight, dimAtNight } from './weather.js';
-import { PLAIN, BAY, STOREY, baysOf, storeysOf, FACADE_ROOFS, facadesFor, makeFacadeTextures, useFacades } from './facades.js';
-import { PEOPLE_K, QUARTER } from './world-scale.js';
+import { PLAIN, BAY, STOREY, baysOf, storeysOf, FACADE_ROOFS, facadesFor, wallLayer, makeFacadeTextures, useFacades } from './facades.js';
+import { QUARTER } from './world-scale.js';
 import { SEASON, BARE, MIX, leafColor, leafHash, ginkgoColor, barkColor } from './season.js';
 import { bareCrown } from './bare-tree.js';
 
@@ -352,7 +352,7 @@ function makeFlatPolys(polys, color, y, holes = [], across = []) {
 // uneven, roughly oblong shapes with darker joints between them. Drawn once
 // on a canvas as a tile that repeats every STONE_TILE metres (the shapes'
 // UVs are their x/z in metres).
-export const STONE_TILE = 8;
+export const STONE_TILE = QUARTER ? 2.6 : 8;
 let stoneTex;
 export function stoneCells(cols = 6, rows = 9, seed = 7) {
   let r = seed;
@@ -408,7 +408,7 @@ function stoneTexture() {
 // few reddish ones, and a darker joint. A tile that repeats every PAVING_TILE
 // metres; a block is 1 x 0.5 m (far bigger than a real one: at 0.5 x 0.25 m
 // the joints were too close together from the game's camera, Yozi 2026-12-01).
-export const PAVING_TILE = 4 * PEOPLE_K; // (blocks go by the people on them)
+export const PAVING_TILE = QUARTER ? 1.1 : 4; // (1/4 size: a block 0.28 × 0.14 m, a person's two feet; at 0.47 × 0.24 it was as wide as the body, Yozi 2026-12-26)
 let pavingTex;
 function pavingTexture() {
   if (pavingTex !== undefined) return pavingTex;
@@ -535,7 +535,7 @@ function makeBuildings(buildings, lowSpec = false) {
     if (b.wall) col.set(b.wall); // (a landmark building in its own stone, e.g. the War Memorial)
     // What its walls are made of (core/facades.js): brick, concrete, glass…
     // in that kind's colours, or the plain pastel wall.
-    const { kind, layer, pick, tint: paint } = facades[bi];
+    const { kind, pick, tint: paint } = facades[bi];
     if (kind !== PLAIN) {
       col.setHex(paint);
       roofCol.setHex(FACADE_ROOFS[kind][(pick >> 3) % FACADE_ROOFS[kind].length]);
@@ -561,6 +561,7 @@ function makeBuildings(buildings, lowSpec = false) {
       const s = wPos.length / 3;
       wPos.push(x1, base, z1, x2, base, z2, x2, top, z2, x1, top, z1);
       wUv.push(u0, v0, u1, v0, u1, v1, u0, v1);
+      const layer = wallLayer(b, facades[bi], baysOf(len));
       for (let k = 0; k < 4; k++) { wCol.push(col.r, col.g, col.b); wKind.push(layer); }
       wIdx.push(s, s + 1, s + 2, s, s + 2, s + 3);
       u += len;
