@@ -371,14 +371,13 @@ function house(k, b, i) {
 export function buildHanoks(buildings, { far = false } = {}) {
   const group = new THREE.Group();
   group.name = 'hanok';
-  const small = buildings.filter((b) => b.hk);
-  if (small.length) {
-    const s = small[0].hk;
+  for (const s of new Set(buildings.map((b) => b.hk).filter(Boolean))) {
+    const small = buildings.filter((b) => b.hk === s);
     const g = buildHanoks(small.map(({ hk, ...b }) => ({ ...b, lv: (b.lv || 0) / s, p: b.p.map(([x, z]) => [x / s, z / s]) })), { far });
     g.scale.setScalar(s);
     group.add(g);
-    buildings = buildings.filter((b) => !b.hk);
   }
+  buildings = buildings.filter((b) => !b.hk);
   if (!buildings.length) return group;
   const k = new Kit();
   k.far = far;

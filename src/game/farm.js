@@ -214,11 +214,13 @@ function makeHouse() {
 // farm-journal.js), onJournal() }.
 export function createFarm(game) {
   const spot = game.spot;
-  const { hw, hl, door } = FARM_HOUSE;
+  const { hw, hl, door } = FARM_HOUSE, size = spot.sc?.[0] ?? 1; // (its size with ?scale=quarter)
   const group = makeHouse();
   group.userData.noSnow = true; // (under glass: core/snow-cover.js leaves the floor, the beds and the stall bare, Yozi 2026-11-21)
   group.position.set(spot.x, 0, spot.z);
   group.rotation.y = spot.ry || 0;
+  group.scale.setScalar(size);
+  if (size < 1) group.position.y = 0.04; // (its thinner floor over the grass)
   group.updateMatrixWorld(true); // (main.js's FarCull measures its parts where they stand)
   game.scene.add(group);
   const W = (lx, lz) => farmToWorld(spot, lx, lz);
@@ -501,7 +503,7 @@ export function createFarm(game) {
     // The button: at a bed inside, or at the stall.
     act(p) {
       if (game.mode() !== 'street') return null;
-      if (Math.hypot(p.x - stand[0], p.z - stand[1]) < STALL_NEAR) {
+      if (Math.hypot(p.x - stand[0], p.z - stand[1]) < STALL_NEAR * size) {
         return { key: 'farm-stall', label: '🧺 ' + t('farm.stall'), run: () => { farmer.ch.wave?.(); const [ko, rom, k] = FARMER_LINES[Math.floor(Math.random() * FARMER_LINES.length)]; game.say?.(farmer, [ko, rom, t(k)]); ui.showStall(); } };
       }
       const [lx, lz] = farmToLocal(spot, p.x, p.z);

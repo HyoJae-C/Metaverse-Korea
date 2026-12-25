@@ -7,6 +7,8 @@
 
 import { PLACES, inPlace, placeNow, placeOf } from '../core/shrunk-places.js';
 import { PEOPLE_K } from '../core/world-scale.js';
+import { pointInPoly } from '../core/collision.js';
+import { FARM_HOUSE, farmToWorld } from '../core/farm-site.js';
 import { PEOPLE_SIZED } from './quarter-props.js';
 
 // type: the landmark in the middle. k: its new size against today's. r: what
@@ -154,6 +156,26 @@ export function smallerGardens(map, k = PEOPLE_K) {
 }
 
 // Returns where doors move: at([x, z]) → the new spot, or null (not one of these).
+// What you walk into on the street itself goes by the people in it, as what
+// you use does (quarter-props.js): the weekend farm's glasshouse, and in Bukchon
+// the Open House and the homes that open their yards (walls, blockers and
+// signs). Each shrinks round its door, so it still opens on its street. (The
+// Open House was drawn at 43% on the ground already: its height follows.)
+export function walkIns(map, k = PEOPLE_K) {
+  for (const l of map.landmarks) {
+    if (l.type === 'openhouse') l.sc = [l.sc[0], l.sc[0]];
+    else if (l.type === 'farm') { [l.x, l.z] = farmToWorld(l, 0, FARM_HOUSE.hl * (1 - k)); l.sc = [k, k]; }
+  }
+  for (const b of map.buildings.filter((o) => o.visit)) {
+    const [ux, uz] = b.fr, m = middle(b.p), deep = Math.max(...b.p.map(([x, z]) => (x - m[0]) * ux + (z - m[1]) * uz));
+    const gate = [m[0] + ux * deep, m[1] + uz * deep], was = b.p;
+    const at = ([x, z]) => [gate[0] + (x - gate[0]) * k, gate[1] + (z - gate[1]) * k];
+    b.p = was.map(at); b.h *= k; b.hk = k;
+    map.blockers = map.blockers.map((q) => (q.d === b.d && pointInPoly(...middle(q.p), was) ? { ...q, p: q.p.map(at) } : q));
+    for (const l of map.landmarks) if (l.visit && Math.hypot(l.x - gate[0], l.z - gate[1]) < 5) [l.x, l.z] = at([l.x, l.z]);
+  }
+}
+
 export function shrinkLandmarks(map, list = SHRUNK) {
   const doors = [namsanDoor(map)];
   hugTower(map);
@@ -162,6 +184,7 @@ export function shrinkLandmarks(map, list = SHRUNK) {
   if (glass) doors.push(glass);
   realPlanes(map);
   smallerGardens(map);
+  walkIns(map);
   shrinkPlaces(map);
   doors.push((p) => (PLACES.some((q) => inPlace(q, p)) ? placeNow(p, true) : null));
   for (const s of list) for (const l of map.landmarks.filter((o) => o.type === s.type && (!s.mark || o[s.mark]))) {
