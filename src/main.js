@@ -606,6 +606,7 @@ const weeklyTitles = createWeeklyTitles({
     setLook(myLook);
   },
   restyleMe: () => styleMyTag(currentLook),
+  markOf: (name) => markOfName(name), get myMark() { return myMark; },
 });
 let myMark = null; // my level's mark (game/player-level.js onMark)
 function styleMyTag(look) { styleNameTag(myTag, nickname, look, { operator: !!look.op, mark: myMark, lang: getLanguage(), title: weeklyTitles.myTitle(look) }); }

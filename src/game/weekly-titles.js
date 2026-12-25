@@ -8,7 +8,7 @@ import { TitleCheck, weekEnd, isTitle, isKing, titleLine } from '../core/titles.
 import { t } from '../core/i18n.js';
 
 // game: { cloud, nickname (getter), myLook (getter), wear(patch), restyleMe(),
-// }
+// markOf(name) → Promise<0…6 | null> (a name's level mark), myMark (getter) }
 export function createWeeklyTitles(game) {
   const call = async (fn) => {
     const client = game.cloud.client;
@@ -52,6 +52,8 @@ export function createWeeklyTitles(game) {
     wear: (id) => { game.wear({ ttl: id && mine.has(id) ? id : null }); },
     titleText,
     place: (id) => places[id] || 0,
+    markOf: (name) => game.markOf?.(name) ?? Promise.resolve(null),
+    myMark: () => game.myMark ?? null,
   }), (e) => { kit = null; throw e; }));
   let ui = null;
 
