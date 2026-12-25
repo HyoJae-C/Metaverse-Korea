@@ -3,15 +3,18 @@
 // (public/regions/<region>/quarter/<district>.json, made by
 // tools/seoul-city/build_quarter.py). Loaded only with the switch on.
 import { FRONT_K, STOREY_NOW } from '../core/world-scale.js';
+import { hillGround } from '../core/hill-ground.js';
+import { ridgeGround } from '../core/ridge-ground.js';
 import { ground as bukchonGround } from '../data/bukchon.js';
 
 // Districts done so far; the rest keep today's blocks at a quarter of the height.
 export const QUARTER_DISTRICTS = ['bukchon', 'seongsu', 'gyeongbokgung', 'itaewon', 'seodaemun', 'hongdae', 'yeonnam', 'mangwon', 'yeouido', 'euljiro', 'dongmyo', 'myeongdong', 'gangnam', 'samseong'];
 
 // A made-up block or street: nothing on it but its shape. Anything more (a
-// landmark's own building, a palace hall, a hanok, a hillside house) is a
-// place's own and stays. (tools/seoul-city/build_quarter.py: the same rule.)
-const PLAIN = new Set(['p', 'h', 'f', 'it', 'd', 'k', 'w', 'n']);
+// landmark's own building, a palace hall, a hanok) is a
+// place's own and stays; a hillside house
+// (y, y0) gets the ground's height again under the real one. (tools/seoul-city/build_quarter.py: the same rule.)
+const PLAIN = new Set(['p', 'h', 'f', 'it', 'gy', 'nk', 'y', 'y0', 'shop', 'main', 'd', 'k', 'w', 'n']);
 export const isPlain = (x) => Object.keys(x).every((k) => PLAIN.has(k) && (k !== 'n' || x.k));
 
 // One building of the file: [storeys, x, z, dx, dz, dx, dz...] in units.
@@ -22,13 +25,20 @@ export function unpackBuilding(flat, { unit, storey }, d) {
   return { h: flat[0] * storey, h0: flat[0] * STOREY_NOW, p, d }; // (h0: picks its kind of wall, core/facades.js)
 }
 
+// On a slope a building stands with its door at the ground's highest corner
+// (y) and its walls go down to the lowest (y0).
+function lift(b, groundY) {
+  const ys = groundY ? b.p.map(([x, z]) => groundY(x, z)) : [0], y = Math.max(...ys);
+  return y > 0.05 ? { ...b, y, y0: Math.min(...ys) } : b;
+}
+
 // Puts a district's file into the joined map (core/districts.js), in place.
 // What is a place's own stays, and the park walks in keepRoads.
-export function applyQuarter(map, id, data, offset = [0, 0]) {
+export function applyQuarter(map, id, data, offset = [0, 0], groundY = null) {
   if (data.hanok) return applyVillage(map, id, data, offset);
   const at = ([x, z]) => Math.round((x + offset[0]) * 10) + ',' + Math.round((z + offset[1]) * 10);
   const keep = new Set(data.keepRoads.map(at));
-  map.buildings = map.buildings.filter((b) => b.d !== id || !isPlain(b)).concat(data.buildings.map((f) => unpackBuilding(f, data, id)));
+  map.buildings = map.buildings.filter((b) => b.d !== id || !isPlain(b)).concat(data.buildings.map((f) => lift(unpackBuilding(f, data, id), groundY)));
   map.roads = map.roads.filter((r) => r.d !== id || !isPlain(r) || (r.k === 'walk' && keep.has(at([r.p[0][0] - offset[0], r.p[0][1] - offset[1]])))).concat(data.roads.map((r) => ({ ...r, d: id })));
 }
 
@@ -36,11 +46,10 @@ export function applyQuarter(map, id, data, offset = [0, 0]) {
 // you walk into (visit, the Open House) keep their size, walls and all.
 function applyVillage(map, id, data, [ox, oz]) {
   const near = (p, [x, z]) => Math.abs(p[0][0] - ox - x) < 0.06 && Math.abs(p[0][1] - oz - z) < 0.06;
-  const up = (p) => Math.max(...p.map(([x, z]) => bukchonGround(x - ox, z - oz)));
-  const lift = (b) => { const y0 = Math.max(0, Math.min(...b.p.map(([x, z]) => bukchonGround(x - ox, z - oz)))), y = up(b.p); return y > 0.05 ? { ...b, y, y0 } : b; };
+  const groundY = (x, z) => bukchonGround(x - ox, z - oz);
   map.buildings = map.buildings.filter((b) => b.d !== id || b.visit)
-    .concat(data.buildings.map((f) => lift(unpackBuilding(f, data, id))))
-    .concat(data.hanok.map((b) => { const lv = up(b.p); return { ...b, d: id, h: HANOK_H, hanok: 1, hk: FRONT_K, ...(lv > 0.05 && { lv, ...(b.shop && { y: lv }) }), shop: !!b.shop }; }));
+    .concat(data.buildings.map((f) => lift(unpackBuilding(f, data, id), groundY)))
+    .concat(data.hanok.map((b) => { const lv = Math.max(...b.p.map(([x, z]) => groundY(x, z))); return { ...b, d: id, h: HANOK_H, hanok: 1, hk: FRONT_K, ...(lv > 0.05 && { lv, ...(b.shop && { y: lv }) }), shop: !!b.shop }; }));
   map.roads = map.roads.filter((r) => r.d !== id).concat(data.roads.map((r) => ({ ...r, d: id })));
   map.blockers = map.blockers.filter((b) => b.d !== id || data.keepBlockers.some((q) => near(b.p, q)));
   const inside = (l) => l.x > ox - 100 && l.x < ox + 100 && l.z > oz - 250 && l.z < oz + 10;
@@ -62,7 +71,8 @@ export async function loadQuarter(map, region, fetchJson) {
   const moved = {};
   await Promise.all(QUARTER_DISTRICTS.map(async (id) => {
     const data = await fetchJson(`quarter/${id}.json`);
-    applyQuarter(map, id, data, region.districts.find((d) => d.id === id)?.offset);
+    const offset = region.districts.find((d) => d.id === id)?.offset, { hill, ridge } = map.meta.districts.find((d) => d.id === id) || {};
+    applyQuarter(map, id, data, offset, hill ? hillGround(hill, offset) : ridge ? ridgeGround(ridge, offset) : null);
     Object.assign(moved, data.stores);
   }));
   map.quarterShops = moved;
