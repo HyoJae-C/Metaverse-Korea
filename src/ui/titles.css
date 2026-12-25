@@ -24,5 +24,57 @@
 .rank-bar span { display: block; height: 100%; background: linear-gradient(90deg, #fff3b0, #f2c14e); }
 .title-info .fine { text-align: left; margin: 0; }
 
-.rank-lv { flex: none; border-radius: 10px; padding: 2px 8px; font-size: 13px; font-weight: 800; box-shadow: inset 0 0 0 1px rgba(74, 63, 53, .12); }
-.rank-post { font-size: 12px; white-space: nowrap; }
+
+/* The board (Yozi 2026-12-25 "랭킹표 가시성좋게", look A: night navy and gold).
+   Head, tabs and my own place stay put; the middle scrolls. */
+.rank-panel.rk { width: min(500px, calc(100vw - 20px)); max-height: min(86vh, 720px); padding: 0; gap: 0; display: flex; flex-direction: column; overflow: hidden; border-radius: 24px; background: #f2f3fa; }
+.rank-panel.rk > .sheet-x:first-child { position: absolute; top: 12px; left: 12px; right: auto; margin: 0; float: none; z-index: 4; background: rgba(255, 255, 255, .18); color: #fff; box-shadow: none; }
+.rk-head { flex: none; padding: 16px 16px 46px 56px; color: #fff; background: radial-gradient(circle at 85% 0%, #3e4aa8 0, transparent 55%), linear-gradient(135deg, #18204f, #2a2f7a); }
+.rk-title { font-size: 22px; font-weight: 900; color: #ffd75e; text-shadow: 0 2px 0 rgba(0, 0, 0, .3); }
+.rk-reset { margin-top: 6px; display: inline-block; font-size: 12.5px; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: rgba(255, 255, 255, .16); }
+.rk-seg { flex: none; margin: -32px 14px 0; position: relative; display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; border-radius: 16px; background: #fff; box-shadow: 0 6px 18px rgba(30, 20, 80, .18); }
+.rk-seg button { border-radius: 12px; padding: 9px 4px; font-weight: 800; font-size: 14.5px; color: #5b5675; background: none; white-space: nowrap; }
+.rk-seg button.on { background: #1f2766; color: #ffd75e; }
+.rk-body { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; }
+.rk-body > * { flex: none; }
+.rk-body > .fine, .rk-body > .rank-me { margin: 0; text-align: left; }
+.rk-cats { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 -14px; padding: 0 14px 2px; }
+.rk-cats::-webkit-scrollbar { display: none; }
+.rk-cat { flex: none; min-width: 66px; display: grid; justify-items: center; gap: 3px; padding: 8px 8px 7px; border-radius: 14px; background: #fff; color: #4c4766; font-weight: 800; font-size: 12.5px; box-shadow: 0 2px 0 rgba(40, 30, 90, .10); }
+.rk-cat .ic { font-size: 24px; line-height: 1; }
+.rk-cat.on { background: #1f2766; color: #fff; }
+.rk-podium { display: grid; grid-template-columns: 1fr 1.15fr 1fr; gap: 8px; align-items: end; }
+.rk-pod { display: grid; justify-items: center; gap: 3px; padding: 10px 6px 0; border-radius: 16px 16px 10px 10px; text-align: center; overflow: hidden; color: #2b2340; min-width: 0; }
+.rk-pod.p1 { background: linear-gradient(#fff6cf, #ffd75e); box-shadow: 0 0 0 2px #e9b11e inset; }
+.rk-pod.p2 { background: linear-gradient(#f4f6fb, #c9d1e0); box-shadow: 0 0 0 2px #a5b0c4 inset; }
+.rk-pod.p3 { background: linear-gradient(#ffeede, #f0b48a); box-shadow: 0 0 0 2px #cf8a5a inset; }
+.rk-pod.empty { opacity: .55; }
+.rk-pod.me { outline: 3px solid #26c6a5; outline-offset: -3px; }
+.rk-medal { font-size: 30px; line-height: 1; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .2)); }
+.rk-pod.p1 .rk-medal { font-size: 38px; }
+.rk-pname, .rk-name { display: flex; align-items: center; gap: 4px; min-width: 0; max-width: 100%; }
+.rk-pname { font-weight: 900; font-size: 14px; }
+.rk-nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.rk-pval { font-weight: 900; font-size: 18px; font-variant-numeric: tabular-nums; }
+.rk-pod.p1 .rk-pval { font-size: 21px; }
+.rk-psub { font-size: 11.5px; font-weight: 700; opacity: .75; }
+.rk-step { align-self: stretch; margin-top: 6px; padding: 4px 0; font-weight: 900; font-size: 15px; color: rgba(0, 0, 0, .35); background: rgba(255, 255, 255, .45); }
+.rk-pod.p1 .rk-step { padding: 12px 0; }
+.rk-pod.p2 .rk-step { padding: 7px 0; }
+.rk-list { list-style: none; margin: 0; padding: 0; background: #fff; border-radius: 14px; overflow: hidden; box-shadow: 0 2px 0 rgba(40, 30, 90, .08); }
+.rk-row, .rk-me { display: flex; align-items: center; gap: 10px; padding: 9px 12px; }
+.rk-row + .rk-row { border-top: 1px solid #eeeaf7; }
+.rk-row.me { background: #dcf5ee; }
+.rk-no { width: 30px; flex: none; text-align: center; font-weight: 900; font-size: 15px; color: #8a84a6; font-variant-numeric: tabular-nums; }
+.rk-name { flex: 1; font-size: 15px; color: #2b2340; }
+.rk-sub { font-size: 12px; font-weight: 700; color: #8a84a6; white-space: nowrap; }
+.rk-val { font-weight: 900; font-size: 16px; color: #2b2340; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rk-how { font-size: 13px; color: #6d6788; text-align: left; }
+.rk-how summary { cursor: pointer; font-weight: 800; padding: 2px; }
+.rk-how p { margin: 4px 2px 0; line-height: 1.45; }
+.rk-me { flex: none; padding: 12px 18px max(12px, env(safe-area-inset-bottom)); background: #1f2766; color: #fff; }
+.rk-me .rk-no { width: auto; min-width: 30px; padding: 3px 8px; border-radius: 999px; font-size: 13px; background: #ffd75e; color: #2a2100; }
+.rk-me .rk-name, .rk-me .rk-val { color: #fff; }
+.rk-me .rk-sub { color: #c9cdf5; }
+.rk .tag-mark { width: 18px; height: 18px; }
+.rk-pod .tag-mark { width: 20px; height: 20px; }

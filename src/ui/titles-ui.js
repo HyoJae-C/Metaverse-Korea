@@ -1,11 +1,11 @@
 // The weekly ranking board (🏆, with the notice boards) and the 🏅 titles
 // window that opens when you tap your own name tag (game/weekly-titles.js loads this on first use).
-import { TITLE_IDS, MEDALS, weekEnd, FOREVER } from '../core/titles.js';
+import { TITLE_IDS, TITLE_ICON, MEDALS, weekEnd, FOREVER } from '../core/titles.js';
 import { styleNameTag } from '../core/emblems.js';
 import { L, fmt } from './pocha-ui.js';
 import { t } from '../core/i18n.js';
 import { won } from '../core/money.js';
-import { bandOf, titleOf } from '../core/player-level.js';
+import { markOf, titleOf } from '../core/player-level.js';
 import './titles.css';
 
 const KINGS = ['job', 'delivery', 'saver', 'rich', 'fund', 'bike']; // the week's top three: 🥇🥈🥉 (title_settings.king_n)
@@ -13,11 +13,14 @@ const GOALS = ['student', 'walk', 'errand', 'hobby', 'angler']; // anyone who re
 const T = {
   kings: { en: '🏆 Top three this week', ko: '🏆 이번 주 1~3등', ja: '🏆 今週の1〜3位', zh: '🏆 本周前三名' },
   goals: { en: '🎖️ Reached this week', ko: '🎖️ 이번 주 달성', ja: '🎖️ 今週の達成', zh: '🎖️ 本周达成' },
-  level: { en: '⭐ Level', ko: '⭐ 레벨', ja: '⭐ レベル', zh: '⭐ 等级' },
-  levelTab: { en: 'Level ranking', ko: '레벨 순위', ja: 'レベル順位', zh: '等级排行' },
   levelHow: { en: 'The ten highest levels of all. This one adds up for good: it doesn’t reset on Wednesday and gives no weekly title.', ko: '레벨이 가장 높은 열 명이에요. 레벨은 계속 쌓여서 수요일에 초기화되지 않고, 주간 칭호도 없어요.', ja: 'レベルが最も高い10人です。レベルは積み重なるので水曜日にリセットされず、週間称号もありません。', zh: '等级最高的十个人。等级一直累积，周三不会重置，也没有每周称号。' },
-  levelMe: { en: 'Me: Lv {lv} · #{rank}', ko: '나: Lv {lv} · {rank}위', ja: '自分: Lv {lv} · {rank}位', zh: '我：Lv {lv} · 第{rank}名' },
-  levelMeNone: { en: 'Me: Lv {lv}', ko: '나: Lv {lv}', ja: '自分: Lv {lv}', zh: '我：Lv {lv}' },
+  segKings: { en: '🏆 Top 3', ko: '🏆 1~3등', ja: '🏆 1〜3位', zh: '🏆 前三名' },
+  segGoals: { en: '🎖️ Goals', ko: '🎖️ 달성', ja: '🎖️ 達成', zh: '🎖️ 达成' },
+  segLevel: { en: '⭐ Level', ko: '⭐ 레벨', ja: '⭐ レベル', zh: '⭐ 等级' },
+  levelKeeps: { en: '⭐ Adds up for good, no reset', ko: '⭐ 초기화 없이 계속 쌓여요', ja: '⭐ リセットなしで積み重なります', zh: '⭐ 一直累积，不重置' },
+  howOpen: { en: 'How it counts and what you get', ko: '어떻게 세고, 무엇을 받나요?', ja: '数え方ともらえるもの', zh: '怎么计算、能得到什么？' },
+  rankNo: { en: '#{n}', ko: '{n}위', ja: '{n}位', zh: '第{n}名' },
+  noRecord: { en: 'No record yet', ko: '기록 없음', ja: '記録なし', zh: '还没有记录' },
   board: { en: 'Weekly Ranking', ko: '주간 랭킹', ja: '週間ランキング', zh: '每周排行' },
   reset: { en: 'Resets Wednesday 06:00 (Korea) · {left} left', ko: '수요일 06:00 초기화 · {left} 남음', ja: '水曜06:00（韓国）にリセット · 残り{left}', zh: '周三06:00（韩国）重置 · 剩{left}' },
   dh: { en: '{d}d {h}h', ko: '{d}일 {h}시간', ja: '{d}日{h}時間', zh: '{d}天{h}小时' },
@@ -52,8 +55,6 @@ const T = {
   done: { en: 'Done! You wear it from Wednesday.', ko: '달성! 수요일부터 달 수 있어요.', ja: '達成！水曜日から付けられます。', zh: '达成！周三起可以佩戴。' },
   wearingN: { en: 'Wearing it now: {n}', ko: '지금 달고 있는 사람: {n}명', ja: '今付けている人: {n}人', zh: '现在佩戴的人：{n}人' },
   students: { en: 'Wearing it now: {n}', ko: '지금 모범생: {n}명', ja: '今の模範生: {n}人', zh: '现在的模范生：{n}人' },
-  me: { en: 'Me: {n} · #{rank}', ko: '나: {n} · {rank}위', ja: '自分: {n} · {rank}位', zh: '我：{n} · 第{rank}名' },
-  meNone: { en: 'Me: nothing yet this week', ko: '나: 이번 주 기록 없음', ja: '自分: 今週はまだ記録なし', zh: '我：本周还没有记录' },
   times: { en: '{n}×', ko: '{n}번', ja: '{n}回', zh: '{n}次' },
   now: { en: 'Wearing it this week: {name}', ko: '지금 칭호: {name}', ja: '今週の称号: {name}', zh: '本周称号：{name}' },
   empty: { en: 'Nobody yet. It could be you!', ko: '아직 아무도 없어요. 1등 해 보세요!', ja: 'まだ誰もいません。1位を狙おう！', zh: '还没有人，来争第一吧！' },
@@ -137,79 +138,135 @@ export class TitlesUI {
     const x = el('button', 'sheet-x', '✕');
     x.setAttribute('aria-label', 'Close');
     x.onclick = () => this.close();
+    this.root.classList.toggle('rk', this.view !== 'tag');
     if (this.view === 'tag') { this.root.replaceChildren(x, el('strong', 'wallet-title', '🏅 ' + t('title.tab')), ...this.tagBody()); return; }
-    const parts = [x, el('strong', 'wallet-title', '🏆 ' + tt('board'))];
+    // The board (Yozi 2026-12-25 "랭킹표 가시성좋게"): a coloured head with the
+    // reset clock, three tabs, the board's icons, a podium for the top three,
+    // the rest below, the how-to folded away and my own place pinned at the bottom.
     const d = this.data;
-    parts.push(el('p', 'fine', tt('tagHint')));
-    parts.push(el('p', 'fine', tt('reset', { left: leftText((d?.until || weekEnd(Date.now())) - Date.now()) })));
-    for (const [head, ids] of [['kings', KINGS], ['goals', GOALS]]) {
-      const tabs = el('div', 'bag-tabs');
-      for (const id of ids) {
-        const b = el('button', 'chip' + (this.kind === id ? ' on' : ''), this.titleText(id, 1, true));
-        b.onclick = () => { this.kind = id; this.render(); };
-        tabs.append(b);
-      }
-      parts.push(el('b', 'rank-group', tt(head)), tabs);
+    const group = this.kind === 'level' ? 'level' : GOALS.includes(this.kind) ? 'goals' : 'kings';
+    const head = el('div', 'rk-head');
+    head.append(el('div', 'rk-title', '🏆 ' + tt('board')),
+      el('div', 'rk-reset', group === 'level' ? tt('levelKeeps') : '⏳ ' + tt('reset', { left: leftText((d?.until || weekEnd(Date.now())) - Date.now()) })));
+    const seg = el('div', 'rk-seg');
+    for (const [id, label] of [['kings', 'segKings'], ['goals', 'segGoals'], ['level', 'segLevel']]) {
+      const b = el('button', group === id ? 'on' : '', tt(label));
+      b.onclick = () => {
+        if (group === id) return;
+        this.kind = id === 'level' ? 'level' : id === 'goals' ? GOALS[0] : KINGS[0];
+        this.render();
+        if (id === 'level') this.askLevels();
+      };
+      seg.append(b);
     }
-    const lvTabs = el('div', 'bag-tabs');
-    const lvChip = el('button', 'chip' + (this.kind === 'level' ? ' on' : ''), tt('levelTab'));
-    lvChip.onclick = () => { this.kind = 'level'; this.render(); this.askLevels(); };
-    lvTabs.append(lvChip);
-    parts.push(el('b', 'rank-group', tt('level')), lvTabs);
-    if (this.kind === 'level') { parts.push(...this.levelBody()); this.root.replaceChildren(...parts); return; }
-    if (!d) parts.push(el('p', 'fine', tt('loading')));
-    else if (d.status !== 'ok') parts.push(el('p', 'board-empty', tt(d.status === 'missing' ? 'missing' : d.status === 'signin' ? 'signin' : 'error')));
-    else if (this.kind === 'student') parts.push(...this.studentBody(d));
-    else if (GOALS.includes(this.kind)) parts.push(...this.goalBody(d, this.kind));
-    else parts.push(...this.kingBody(d, this.kind));
-    this.root.replaceChildren(...parts);
+    const body = el('div', 'rk-body');
+    if (group !== 'level') {
+      const cats = el('div', 'rk-cats');
+      for (const id of group === 'goals' ? GOALS : KINGS) {
+        const b = el('button', 'rk-cat' + (this.kind === id ? ' on' : ''));
+        b.append(el('span', 'ic', TITLE_ICON[id]), el('span', 'nm', t('title.' + id)));
+        b.onclick = () => { this.kind = id; this.render(); };
+        cats.append(b);
+      }
+      body.append(cats);
+    }
+    let foot = null;
+    if (group === 'level') [foot] = this.levelBody(body);
+    else if (!d) body.append(el('p', 'fine', tt('loading')));
+    else if (d.status !== 'ok') body.append(el('p', 'board-empty', tt(d.status === 'missing' ? 'missing' : d.status === 'signin' ? 'signin' : 'error')));
+    else if (this.kind === 'student') body.append(...this.studentBody(d));
+    else if (GOALS.includes(this.kind)) body.append(...this.goalBody(d, this.kind));
+    else [foot] = this.kingBody(d, this.kind, body);
+    this.root.replaceChildren(...[x, head, seg, body, foot].filter(Boolean));
   }
 
-  // ⭐ Level: the ten highest levels, each with its post, and my own place.
-  levelBody() {
-    const d = this.lv;
-    const out = [el('p', 'fine', tt('levelHow'))];
-    if (!d) { out.push(el('p', 'fine', tt('loading'))); return out; }
-    if (d.status !== 'ok') { out.push(el('p', 'board-empty', tt(d.status === 'missing' ? 'missing' : d.status === 'signin' ? 'signin' : 'error'))); return out; }
-    const list = el('ol', 'rank-list');
-    const top = Array.isArray(d.top) ? d.top : [];
-    if (!top.length) list.append(el('li', 'board-empty', tt('empty')));
-    top.forEach((r, i) => {
-      const lv = Math.max(1, Math.floor(Number(r.lv)) || 1), b = bandOf(lv);
-      const li = el('li', 'rank-row' + (r.name === this.name() ? ' me' : ''));
-      const chip = el('span', 'rank-lv', 'Lv ' + lv);
-      chip.style.background = b.c;
-      chip.style.color = b.ink;
-      li.append(el('span', 'rank-no', MEDALS[i] || String(i + 1)), el('b', 'rank-name', r.name), el('span', 'rank-n rank-post', t('level.rank.' + titleOf(lv).id)), chip);
-      list.append(li);
+  // A mark in front of a name: from the level when known, else asked of the server (game/name-levels.js).
+  markEl(name, lv) {
+    const m = el('span', 'tag-mark');
+    const put = (k) => { if (Number.isInteger(k) && k >= 0 && k <= 6) m.className = 'tag-mark m' + k; else m.remove(); };
+    if (lv) put(markOf(lv));
+    else if (name === this.name() && this.myMark?.() != null) put(this.myMark());
+    else if (this.markOf) this.markOf(name).then(put, () => m.remove());
+    else m.remove();
+    return m;
+  }
+  nameEl(cls, name, lv) {
+    const b = el('b', cls);
+    b.append(this.markEl(name, lv), el('span', 'rk-nm', name));
+    return b;
+  }
+
+  // rows: [{ name, value, sub?, lv? }] best first. The top three stand on a podium (2 · 1 · 3).
+  podium(rows) {
+    const pod = el('div', 'rk-podium');
+    for (const i of [1, 0, 2]) {
+      const r = rows[i];
+      const c = el('div', 'rk-pod p' + (i + 1) + (r ? (r.name === this.name() ? ' me' : '') : ' empty'));
+      c.append(el('div', 'rk-medal', MEDALS[i]));
+      if (r) {
+        c.append(this.nameEl('rk-pname', r.name, r.lv), el('div', 'rk-pval', r.value));
+        if (r.sub) c.append(el('div', 'rk-psub', r.sub));
+      } else c.append(el('div', 'rk-pname', '—'));
+      c.append(el('div', 'rk-step', String(i + 1)));
+      pod.append(c);
+    }
+    return pod;
+  }
+  rest(rows) {
+    if (rows.length <= 3) return null;
+    const ol = el('ol', 'rk-list');
+    rows.slice(3).forEach((r, k) => {
+      const li = el('li', 'rk-row' + (r.name === this.name() ? ' me' : ''));
+      li.append(el('span', 'rk-no', String(k + 4)), this.nameEl('rk-name', r.name, r.lv));
+      if (r.sub) li.append(el('span', 'rk-sub', r.sub));
+      li.append(el('span', 'rk-val', r.value));
+      ol.append(li);
     });
-    out.push(list);
-    const me = d.me || {};
-    out.push(el('p', 'rank-me', me.rank > 0 ? tt('levelMe', { lv: me.lv, rank: me.rank }) : tt('levelMeNone', { lv: me.lv || 1 })));
-    return out;
+    return ol;
+  }
+  meBar(rank, value, lv, sub) {
+    const bar = el('div', 'rk-me');
+    bar.append(el('span', 'rk-no', rank > 0 ? tt('rankNo', { n: rank }) : '—'), this.nameEl('rk-name', this.name(), lv));
+    if (sub) bar.append(el('span', 'rk-sub', sub));
+    bar.append(el('span', 'rk-val', value));
+    return bar;
+  }
+  how(...lines) {
+    const det = el('details', 'rk-how');
+    det.append(el('summary', '', 'ⓘ ' + tt('howOpen')), ...lines.map((l) => el('p', '', l)));
+    return det;
   }
 
-  kingBody(d, id) {
-    const out = [el('p', 'fine', tt('kingHow', { title: this.titleText(id, 1, true) })), el('p', 'fine', tt('how_' + id, { min: won(d.fund_min || 1000000) }))];
+  // ⭐ Level: the ten highest levels, each with its rank word, and my own place.
+  levelBody(body) {
+    const d = this.lv;
+    if (!d) { body.append(el('p', 'fine', tt('loading'))); return []; }
+    if (d.status !== 'ok') { body.append(el('p', 'board-empty', tt(d.status === 'missing' ? 'missing' : d.status === 'signin' ? 'signin' : 'error'))); return []; }
+    const rows = (Array.isArray(d.top) ? d.top : []).map((r) => {
+      const lv = Math.max(1, Math.floor(Number(r.lv)) || 1);
+      return { name: r.name, lv, value: 'Lv ' + lv, sub: t('level.rank.' + titleOf(lv).id) };
+    });
+    if (!rows.length) body.append(el('p', 'board-empty', tt('empty')));
+    else body.append(...[this.podium(rows), this.rest(rows)].filter(Boolean));
+    body.append(this.how(tt('levelHow')));
+    const me = d.me || {}, myLv = Math.max(1, Math.floor(Number(me.lv)) || 1);
+    return [this.meBar(me.rank, 'Lv ' + myLv, myLv, t('level.rank.' + titleOf(myLv).id))];
+  }
+
+  kingBody(d, id, body) {
     const amount = (n) => (id === 'saver' || id === 'rich' ? won(n)
       : id === 'fund' ? '+' + (n / 100).toFixed(2) + '%'
         : id === 'bike' ? (n * 4 / 1000).toFixed(1) + ' km'
           : tt('times', { n }));
+    const rows = (d[id]?.top || []).map((r) => ({ name: r.name, value: amount(r.n) }));
+    if (!rows.length) body.append(el('p', 'board-empty', tt('empty')));
+    else body.append(...[this.podium(rows), this.rest(rows)].filter(Boolean));
     const wearers = d.wearers?.[id] || [];
     const placeOf = d.wearers?.place?.[id] || {};
-    if (wearers.length) out.push(el('p', 'rank-now', tt('now', { name: wearers.map((n) => (MEDALS[(placeOf[n] || 1) - 1] || '') + ' ' + n).join(', ') })));
-    const list = el('ol', 'rank-list');
-    const top = d[id]?.top || [];
-    if (!top.length) list.append(el('li', 'board-empty', tt('empty')));
-    top.forEach((r, i) => {
-      const li = el('li', 'rank-row' + (r.name === this.name() ? ' me' : ''));
-      li.append(el('span', 'rank-no', ['🥇', '🥈', '🥉'][i] || String(i + 1)), el('b', 'rank-name', r.name), el('span', 'rank-n', amount(r.n)));
-      list.append(li);
-    });
-    out.push(list);
+    if (wearers.length) body.append(el('p', 'rank-now', tt('now', { name: wearers.map((n) => (MEDALS[(placeOf[n] || 1) - 1] || '') + ' ' + n).join(', ') })));
+    body.append(this.how(tt('how_' + id, { min: won(d.fund_min || 1000000) }), tt('kingHow', { title: this.titleText(id, 1, true) }), tt('tagHint')));
     const me = d[id]?.me;
-    out.push(el('p', 'rank-me', me?.n > 0 ? tt('me', { n: amount(me.n), rank: me.rank }) : tt('meNone')));
-    return out;
+    return [this.meBar(me?.n > 0 ? me.rank : 0, me?.n > 0 ? amount(me.n) : tt('noRecord'))];
   }
 
   studentBody(d) {
