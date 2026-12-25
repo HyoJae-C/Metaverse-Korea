@@ -127,6 +127,8 @@ export class LocalFarm {
   }
 }
 
+const CALL_TIMEOUT = 15000; // ms: a farm call that hasn't answered by then failed
+
 // In Supabase. cloud: the game's CloudSave (signed in).
 export class SupabaseFarm {
   constructor(cloud, wallet) {
@@ -135,6 +137,7 @@ export class SupabaseFarm {
     this.applied = new Set(); // request ids already shown in the local wallet
     this.shared = true;
     this.missing = false; // the SQL isn't set up yet
+    this.timeout = CALL_TIMEOUT;
   }
   get client() { return this.cloud.client; }
   _sf() { return (this.wallet.server && this.wallet._sf?.()) || 1; } // won per server unit
@@ -145,7 +148,12 @@ export class SupabaseFarm {
   }
   async _call(fn, args) {
     try {
-      const { data, error } = await this.client.rpc(fn, args);
+      // (a call that never answers, e.g. after the computer slept, must not
+      // leave the farm busy for good: the stall's buttons stayed dead, 12-25)
+      const { data, error } = await Promise.race([
+        this.client.rpc(fn, args),
+        new Promise((ok) => setTimeout(() => ok({ error: { message: 'timeout' } }), this.timeout)),
+      ]);
       const e = this._err(error);
       if (e) return { error: e };
       if (!data || data.status !== 'ok') return { ...(data || {}), error: data?.status || 'network' };
