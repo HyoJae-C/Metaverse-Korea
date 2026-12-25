@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Seoul at 1/4: test ride</title>
+<meta name="claude:search" content="A 3D test map of the whole city of Seoul at one quarter scale: every road, the Han River, hills and a simple box for each building, loaded around you as you ride a bike. Buttons jump to well-known spots, a slider changes the rider's size, and a corner panel shows frame rate and download size.">
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#bfe3ff;font:14px/1.4 system-ui,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:#1d2330}
+canvas#c{display:block;width:100%;height:100%;touch-action:none}
+#hud{position:fixed;left:10px;top:10px;background:#fffffff0;border-radius:10px;padding:10px 12px;max-width:min(330px,calc(100vw - 20px));box-shadow:0 2px 10px #0002}
+#hud h1{font-size:16px;margin:0 0 6px}#hud .row{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0}
+#hud button{font:inherit;font-size:13px;border:0;border-radius:7px;background:#e7ebf2;padding:6px 9px;cursor:pointer;min-height:32px}
+#hud button:hover,#hud button:focus-visible{background:#cfd8e8}#hud button.on{background:#1d4ed8;color:#fff}
+#nums{font:12px/1.45 ui-monospace,Consolas,monospace;white-space:pre;margin-top:6px;color:#333}
+#map{position:fixed;right:10px;top:10px;width:220px;height:182px;border-radius:10px;background:#fffffff0;box-shadow:0 2px 10px #0002;cursor:crosshair}
+#help{font-size:12px;color:#444}#credit{position:fixed;left:10px;bottom:6px;font-size:11px;color:#333;background:#ffffffb0;padding:2px 6px;border-radius:5px;max-width:calc(100vw - 180px)}
+#pad{position:fixed;right:12px;bottom:14px;display:none;gap:8px}
+#pad button{width:64px;height:64px;border-radius:50%;border:0;background:#ffffffd0;font-size:22px;box-shadow:0 2px 8px #0003;touch-action:none}
+@media (pointer:coarse){#pad{display:flex}#map{width:150px;height:124px}}
+#load{position:fixed;inset:0;display:grid;place-items:center;font-size:18px;background:#bfe3ff;pointer-events:none;transition:opacity .4s}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="load">서울을 불러오는 중…</div>
+<div id="hud">
+  <h1>서울 전체 1/4 시험판 <button id="fold" style="float:right">접기</button></h1>
+  <div id="more">
+  <div id="help">W·↑ 달리기 · A/D·←/→ 방향 · S·↓ 브레이크 · Shift 4배속 · 마우스 끌기로 둘러보기 · 지도 클릭으로 이동</div>
+  <div class="row" id="places"></div>
+  <div class="row" id="sizes"><span style="align-self:center">캐릭터 크기</span></div>
+  <div class="row"><label><input type="checkbox" id="camfollow" checked> 카메라도 같은 비율로 당기기</label></div>
+  </div>
+  <div id="nums"></div>
+</div>
+<canvas id="map" width="440" height="364"></canvas>
+<div id="pad"><button id="bl" aria-label="왼쪽">◀</button><button id="bgo" aria-label="달리기">▲</button><button id="br" aria-label="오른쪽">▶</button><button id="bt" aria-label="4배속">⚡</button></div>
+<div id="credit"></div>
+<script type="module" src="./app.js"></script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+import pyarrow.dataset as ds, pyarrow.fs as pfs, pyarrow.parquet as pq, os, time
+px=os.environ.get('HTTPS_PROXY') or os.environ.get('https_proxy')
+fs=pfs.S3FileSystem(anonymous=True, region='us-west-2', proxy_options=px)
+t=time.time()
+d=ds.dataset('overturemaps-us-west-2/release/2026-12-16.0/theme=buildings/type=building/', filesystem=fs, format='parquet')
+print('files',len(d.files), time.time()-t, flush=True)
+f=(ds.field('bbox','xmin')>126.75)&(ds.field('bbox','xmax')<127.20)&(ds.field('bbox','ymin')>37.41)&(ds.field('bbox','ymax')<37.72)
+tb=d.to_table(columns=['id','height','num_floors','class','sources','geometry'], filter=f)
+print('rows',tb.num_rows, time.time()-t, flush=True)
+pq.write_table(tb,'data/overture.parquet')

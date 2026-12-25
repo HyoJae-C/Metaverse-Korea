@@ -1,0 +1,23 @@
+# Seoul-wide test map (1/4)
+
+The whole of Seoul at the game's scale (`toGame()` in `src/core/seoul-grid.js`):
+ground with hills and the river, every OSM road, and a plain box for every
+building in Overture's footprints. Not part of the game yet; the page here is a
+test ride (`src/game/seoul-city.js` + its worker do the drawing and loading).
+
+## Data (in a scratch folder, not in git)
+
+1. `python3 -I extract.py south-korea-latest.osm.pbf <work>`: roads, areas, Seoul
+   outline, streams from the Geofabrik pbf (`pip install osmium`).
+2. `python3 -I overture.py` (run in `<work>`): Overture buildings in the Seoul box
+   (`pip install pyarrow`; anonymous S3, about 30 s). OSM + Shi et al. 2023 footprints.
+3. Terrain: AWS Terrain Tiles, terrarium z13, x 6980–6990, y 3167–3176, into `<work>/dem/x_y.png`.
+4. `python3 -I build_tiles.py <work> <out>`: 62 gzip tiles of 1 km (9.2 MB) + index.json.
+
+## Page
+
+`OUT=<dist> npx vite build -c tools/seoul-city/vite.config.mjs`, then copy
+`<out>` to `<dist>/city/` and `public/models/kaykit2` to `<dist>/models/kaykit2/`.
+
+Credits: © OpenStreetMap contributors (ODbL); Overture Maps Foundation (ODbL);
+Shi et al. 2023, doi:10.5281/zenodo.8174931 (CC BY 4.0); AWS Terrain Tiles.

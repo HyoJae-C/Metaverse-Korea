@@ -1,0 +1,163 @@
+// The whole of Seoul at the game's scale (1/4 around Seongsu Station, the
+// same toGame() as core/seoul-grid.js): ground with hills and the river,
+// every road, and a plain box for every building in the public footprint
+// data, loaded in 1 km tiles around a point and dropped again behind it.
+// Tiles come from tools/seoul-city/build_tiles.py. So far only the
+// Seoul-wide test page (tools/seoul-city/) uses this.
+import * as THREE from 'three';
+import { makeFacadeTextures, useFacades } from '../core/facades.js';
+
+export function createSeoulCity({ scene, base, lowSpec = false, near = 800, far = 1500, cellView = 750 }) {
+  let index = null;
+  const tiles = new Map(); // "tx_tz" -> { state, group, hgt, deck, x0, z0 }
+  const queue = [];
+  let busy = 0;
+  const stats = { loaded: 0, bytes: 0, buildings: 0, roads: 0, buildMs: [] };
+  const worker = () => new Worker(new URL('./seoul-city-worker.js', import.meta.url), { type: 'module' });
+  const workers = [worker(), worker()];
+  const facadeTex = makeFacadeTextures(lowSpec ? 128 : 256);
+  const wallMat = useFacades(new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0x000000 }), facadeTex);
+  const roofMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+  const roadMat = new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+
+  const ready = fetch(base + 'index.json').then((r) => r.json()).then((j) => { index = j; index.have = new Map(j.tiles.map((t) => [t[0] + '_' + t[1], t])); return j; });
+
+  function geo(pos, idx, extra = {}) {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    for (const [k, v] of Object.entries(extra)) g.setAttribute(k, v);
+    g.setIndex(new THREE.BufferAttribute(idx, 1));
+    g.computeVertexNormals();
+    g.computeBoundingSphere();
+    return g;
+  }
+
+  function build(t, m) {
+    const { tile: T, grid: G, lc: LC } = index;
+    const group = new THREE.Group();
+    // ground
+    const pg = new THREE.PlaneGeometry(T, T, G - 1, G - 1).rotateX(-Math.PI / 2);
+    const pa = pg.attributes.position;
+    for (let i = 0; i < pa.count; i++) pa.setY(i, m.hgt[i]);
+    pg.translate(t.x0 + T / 2, 0, t.z0 + T / 2);
+    pg.computeVertexNormals();
+    const tex = new THREE.DataTexture(m.img, LC, LC);
+    tex.colorSpace = THREE.SRGBColorSpace; tex.magFilter = THREE.LinearFilter; tex.minFilter = THREE.LinearMipmapLinearFilter;
+    tex.generateMipmaps = true; tex.anisotropy = 4; tex.needsUpdate = true;
+    // (PlaneGeometry's v runs bottom-up, the image top-down)
+    tex.flipY = false;
+    const ground = new THREE.Mesh(pg, new THREE.MeshLambertMaterial({ map: tex }));
+    ground.name = 'ground';
+    group.add(ground);
+    // roads
+    if (m.roads.idx.length) {
+      const r = new THREE.Mesh(geo(m.roads.pos, m.roads.idx, { color: new THREE.BufferAttribute(m.roads.col, 3) }), roadMat);
+      r.name = 'roads';
+      group.add(r);
+    }
+    // buildings, 250 m cells
+    t.cells = [];
+    for (const c of m.cells) {
+      if (!c.wIdx.length) continue;
+      const cell = new THREE.Group();
+      const w = new THREE.Mesh(geo(c.wPos, c.wIdx, { uv: new THREE.BufferAttribute(c.wUv, 2), color: new THREE.BufferAttribute(c.wCol, 3), facade: new THREE.BufferAttribute(c.wKind, 1) }), wallMat);
+      const r = new THREE.Mesh(geo(c.rPos, c.rIdx, { color: new THREE.BufferAttribute(c.rCol, 3) }), roofMat);
+      cell.add(w, r);
+      cell.userData.c = w.geometry.boundingSphere.center.clone();
+      group.add(cell);
+      t.cells.push(cell);
+    }
+    t.group = group;
+    t.hgt = m.hgt; t.deck = m.deck; t.roofs = m.roofs;
+    scene.add(group);
+  }
+
+  function pump() {
+    while (busy < workers.length && queue.length) {
+      const t = queue.shift();
+      if (t.state !== 'queued') continue;
+      t.state = 'loading';
+      const wk = workers[busy++ % workers.length];
+      const started = performance.now();
+      const { tile: T, grid, lc, q } = index;
+      const url = new URL(base + 't/' + t.key + '.bin', location.href).href;
+      const done = (e) => {
+        wk.removeEventListener('message', done);
+        busy--;
+        if (t.state === 'loading') {
+          const b0 = performance.now();
+          build(t, e.data);
+          t.state = 'ready';
+          stats.loaded++; stats.bytes += t.size; stats.buildings += e.data.nb; stats.roads += e.data.nr;
+          stats.buildMs.push([Math.round(b0 - started), Math.round(performance.now() - b0)]);
+        }
+        pump();
+      };
+      wk.addEventListener('message', done);
+      wk.postMessage({ url, tile: T, grid, lc, q, x0: t.x0, z0: t.z0 });
+    }
+  }
+
+  function drop(t) {
+    if (t.group) {
+      scene.remove(t.group);
+      t.group.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); if (o.name === 'ground') { o.material.map.dispose(); o.material.dispose(); } } });
+    }
+    tiles.delete(t.key);
+  }
+
+  // Load what is near (x, z), nearest first; drop what is far.
+  function update(x, z) {
+    if (!index) return;
+    const T = index.tile;
+    const r = Math.ceil(near / T);
+    const cx = Math.floor(x / T), cz = Math.floor(z / T);
+    const want = [];
+    for (let tx = cx - r; tx <= cx + r; tx++) for (let tz = cz - r; tz <= cz + r; tz++) {
+      const key = tx + '_' + tz, info = index.have.get(key);
+      if (!info) continue;
+      const d = Math.hypot(Math.max(0, Math.abs(x - (tx + 0.5) * T) - T / 2), Math.max(0, Math.abs(z - (tz + 0.5) * T) - T / 2));
+      if (d < near && !tiles.has(key)) want.push([d, key, tx, tz, info[4]]);
+    }
+    want.sort((a, b) => a[0] - b[0]);
+    for (const [, key, tx, tz, size] of want) {
+      const t = { key, state: 'queued', x0: tx * T, z0: tz * T, size };
+      tiles.set(key, t); queue.push(t);
+    }
+    queue.sort((a, b) => Math.hypot(a.x0 + T / 2 - x, a.z0 + T / 2 - z) - Math.hypot(b.x0 + T / 2 - x, b.z0 + T / 2 - z));
+    for (const t of [...tiles.values()]) {
+      const d = Math.hypot(Math.max(0, Math.abs(x - t.x0 - T / 2) - T / 2), Math.max(0, Math.abs(z - t.z0 - T / 2) - T / 2));
+      if (d > far) { if (t.state === 'loading') t.state = 'dropped'; drop(t); }
+      else if (t.cells) for (const c of t.cells) c.visible = Math.hypot(c.userData.c.x - x, c.userData.c.z - z) < cellView;
+    }
+    pump();
+  }
+
+  // Ground (or bridge deck) height at (x, z); null where no tile is loaded yet.
+  function heightAt(x, z) {
+    if (!index) return null;
+    const T = index.tile, G = index.grid;
+    const t = tiles.get(Math.floor(x / T) + '_' + Math.floor(z / T));
+    if (!t || !t.hgt) return null;
+    const step = T / (G - 1);
+    const gx = Math.min(G - 1.001, (x - t.x0) / step), gz = Math.min(G - 1.001, (z - t.z0) / step);
+    const ix = gx | 0, iz = gz | 0, fx = gx - ix, fz = gz - iz, h = t.hgt;
+    let y = h[iz * G + ix] * (1 - fx) * (1 - fz) + h[iz * G + ix + 1] * fx * (1 - fz) + h[(iz + 1) * G + ix] * (1 - fx) * fz + h[(iz + 1) * G + ix + 1] * fx * fz;
+    const D = 250, di = Math.floor((z - t.z0) / (T / D)) * D + Math.floor((x - t.x0) / (T / D));
+    if (t.deck[di] > -1e8 && t.deck[di] > y - 1) y = Math.max(y, t.deck[di]);
+    return y;
+  }
+
+  // Top of the building at (x, z) (0 where there is none), on a 4 m grid.
+  function roofAt(x, z) {
+    if (!index) return 0;
+    const T = index.tile;
+    const t = tiles.get(Math.floor(x / T) + '_' + Math.floor(z / T));
+    if (!t || !t.roofs) return 0;
+    const D = 250;
+    return t.roofs[Math.floor((z - t.z0) / (T / D)) * D + Math.floor((x - t.x0) / (T / D))];
+  }
+
+  const pending = () => [...tiles.values()].filter((t) => t.state !== 'ready').length;
+  return { ready, update, heightAt, roofAt, stats, pending, tiles, get index() { return index; } };
+}

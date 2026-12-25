@@ -4,3 +4,4 @@ dist/
 *.log
 e2e-*.png
 .env.local
+tools/seoul-city/dist/
