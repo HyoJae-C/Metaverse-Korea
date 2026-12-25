@@ -3,6 +3,7 @@
 // Daeungjeon and bows every so often; one walks slowly along the way in and
 // back, stopping a moment at each end. Drawn only while you are close.
 // Loaded by game/temple-monks-near.js.
+import { placeNow } from '../core/shrunk-places.js';
 import { createCharacter } from '../core/character.js';
 import { MONK_LOOK } from '../data/temple-monks.js';
 
@@ -21,10 +22,11 @@ export function createTempleMonks(game, sites) {
       const o = { ch, site: [s.at[0] + ox, s.at[1] + oz], bowT: 2 + i * 3 };
       if (m.bow) {
         o.bow = true;
-        ch.root.position.set(m.bow[0] + ox, 0, m.bow[1] + oz);
+        const [x, z] = placeNow([m.bow[0] + ox, m.bow[1] + oz]);
+        ch.root.position.set(x, 0, z);
         ch.root.rotation.y = Math.atan2(m.face[0] - m.bow[0], m.face[1] - m.bow[1]);
       } else {
-        o.path = m.walk.map(([x, z]) => [x + ox, z + oz]);
+        o.path = m.walk.map(([x, z]) => placeNow([x + ox, z + oz]));
         o.leg = 0; o.dir = 1; o.u = 0; o.rest = i;
         ch.root.position.set(o.path[0][0], 0, o.path[0][1]);
       }

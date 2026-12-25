@@ -3,6 +3,7 @@
 // near the temple the hung lanterns are painted onto the canopy with their
 // names (game/temple-lanterns.js). Small on purpose: this is in the first
 // download; the panel, the rules and the painter load when first needed.
+import { placeOf } from '../core/shrunk-places.js';
 import { t } from '../core/i18n.js';
 import { lazyPanel } from '../core/lazy-panel.js';
 import { JOGYESA as J, inCanopy } from '../data/jogyesa.js';
@@ -17,7 +18,8 @@ const REFRESH = 60; // s between looks at the server while near
 export function createTempleLanterns(game) {
   const ok = !!game.off;
   const c = J.canopy;
-  const local = (p) => [p.x - game.off[0], p.z - game.off[1]];
+  const place = placeOf('jogyesa');
+  const local = (p) => { const [x, z] = place.back([p.x, p.z]); return [x - game.off[0], z - game.off[1]]; }; // (the yard as data/jogyesa.js has it)
   const underCanopy = (p) => { if (!ok) return false; const [x, z] = local(p); return inCanopy(x, z, c, -1); };
   const near = (p) => { if (!ok) return false; const [x, z] = local(p); return Math.hypot(x - (c.x0 + c.x1) / 2, z - (c.z0 + c.z1) / 2) < PAINT_NEAR; };
 

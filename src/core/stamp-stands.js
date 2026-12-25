@@ -1,6 +1,7 @@
 // Stamp stands for the stamp tour: a small wooden podium with an ink pad and
 // a rubber stamp on top, and a board showing that place's stamp. A stand at
 // a shop goes beside its door (far enough that "enter" doesn't take over).
+import { placeNow } from './shrunk-places.js';
 import * as THREE from 'three';
 import { STAMP_NEAR } from './stamp-book.js';
 import { PEOPLE_K } from './world-scale.js';
@@ -38,7 +39,10 @@ export function standSpots(stamps, getFront, blocked = null) {
       const tries = [[SIDE * side, 0], [-SIDE * side, 0], [SIDE * side, 1.5], [-SIDE * side, 1.5], [SIDE * side, 3], [-SIDE * side, 3], [(SIDE + 1.5) * side, 0], [-(SIDE + 1.5) * side, 0]];
       const at = ([a, o]) => ({ stamp: s, x: f.door.x + ax * a + fx * o * PEOPLE_K, z: f.door.z + az * a + fz * o * PEOPLE_K, ry });
       out.push((blocked && tries.map(at).find((p) => standClear(p.x, p.z, ry, blocked))) || at(tries[0]));
-    } else if (Array.isArray(s.place?.at)) out.push({ stamp: s, x: s.place.at[0], z: s.place.at[1], ry: s.place.ry || 0, y: s.place.y });
+    } else if (Array.isArray(s.place?.at)) {
+      const [x, z] = placeNow(s.place.at);
+      out.push({ stamp: s, x, z, ry: s.place.ry || 0, y: s.place.y });
+    }
   }
   return out;
 }

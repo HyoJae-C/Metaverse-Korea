@@ -76,6 +76,22 @@ export function moveShops(stores, moved, door = null) {
   }
 }
 
+// The palaces have their own files too, every hall and corridor at 1/4
+// (QUARTER=1 scripts/build-gyeongbokgung.mjs): put into the district's map as
+// it comes in. A file with `own` takes the place of what carries that mark.
+const PALACES = ['gyeongbokgung'];
+export function withPalace(map, palace) {
+  const out = { ...map };
+  for (const k of ['landmarks', 'blockers', 'areas']) out[k] = (map[k] || []).filter((o) => !o[palace.own]).concat(palace[k]);
+  return out;
+}
+export const quarterFetch = (fetchJson) => async (file) => {
+  const id = PALACES.find((p) => file === `districts/${p}.json`);
+  if (!id) return fetchJson(file);
+  const [map, palace] = await Promise.all([fetchJson(file), fetchJson(`quarter/palaces/${id}.json`)]);
+  return withPalace(map, palace);
+};
+
 export async function loadQuarter(map, region, fetchJson) {
   const moved = {};
   await Promise.all(QUARTER_DISTRICTS.map(async (id) => {

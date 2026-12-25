@@ -27,8 +27,12 @@
 // be run again; everything else in the district map is left alone.
 //
 //   node scripts/build-gyeongbokgung.mjs            rewrites the palace part
+//   QUARTER=1 node scripts/build-gyeongbokgung.mjs  the same palace with every
+//     hall, gate, corridor and wall at 1/4 of real, for the size switch
+//     (src/core/world-scale.js): written to quarter/palaces/gyeongbokgung.json,
+//     the district map is left alone (src/game/quarter-map.js puts it in)
 //   node scripts/build-gyeongbokgung.mjs --svg F    also draws the plan to F
-import { readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { toGame } from '../src/core/seoul-grid.js';
@@ -43,12 +47,15 @@ const osm = JSON.parse(readFileSync(path.join(root, 'scripts', 'data', 'gyeongbo
 const green = JSON.parse(readFileSync(path.join(root, 'scripts', 'data', 'gyeongbokgung-grounds-osm.json'), 'utf8'));
 const canopy = JSON.parse(readFileSync(path.join(root, 'scripts', 'data', 'gyeongbokgung-canopy.json'), 'utf8')); // where a satellite photo shows trees
 
-export const FOOT = 2; // footprints: 50% of the real size = 2 × the 1/4 map (Yozi, 2026-11-11; was 30%)
-export const UP = 1; // heights: the palace models are drawn at half the real height (UP 1 = 50%)
+// The size switch's palace: the 50% models drawn at half (Q), their data in the models' own metres (mm).
+const QUARTER = !!process.env.QUARTER, Q = QUARTER ? 0.5 : 1, mm = (v) => v / Q;
+const OUT = path.join(root, 'public', 'regions', 'another-seoul', 'quarter', 'palaces', 'gyeongbokgung.json');
+export const FOOT = QUARTER ? 1 : 2; // footprints: 50% of the real size = 2 × the 1/4 map (Yozi, 2026-11-11; was 30%)
+export const UP = Q; // heights: the palace models are drawn at half the real height (UP 1 = 50%)
 const SC = [FOOT / 2, UP]; // the models with their own builders are drawn at 50%: SC[0] 1 keeps them at 50% across
 // Gwanghwamun alone is 50% across, like its height: at 30% its stone base
 // came out narrower than its roofs, cramped at the sides (Yozi, 2026-11-10).
-export const GATE = 2; // its width: 2 × the 1/4 map = 50% of the real gate
+export const GATE = 2 * Q; // its width: 2 × the 1/4 map = 50% of the real gate
 const GATE_SC = [GATE / 2, UP];
 const r1 = (v) => Math.round(v * 10) / 10, r2 = (v) => Math.round(v * 100) / 100;
 
@@ -99,7 +106,7 @@ const routeClear = (() => {
   return ROYAL_ROUTE.links.map(([i, j]) => { const [ax, az] = ROYAL_ROUTE.stops[i], [bx, bz] = ROYAL_ROUTE.stops[j]; return rect((ax + bx) / 2, (az + bz) / 2, Math.hypot(bx - ax, bz - az) + 2 * wide, 2 * wide, Math.atan2(bz - az, bx - ax)); });
 })();
 // Which buildings become halls, corridors and plain blocks: scripts/lib/palace-plan.mjs.
-export const DOOR = 2.6, FOOT_MIN = 1.2, WALK = 1.3, BLOCK_GAP = 3;
+export const DOOR = QUARTER ? 1.6 : 2.6, FOOT_MIN = QUARTER ? 1 : 1.2, WALK = QUARTER ? 0.7 : 1.3, BLOCK_GAP = 3;
 const { own, halls, runs, blockers, yards, sides, corridorP } = planPalace({
   elements: osm.elements, local, inPalace, OUTLINE, OWN, NO_RIDGE, BOARDS, KEEP, COUNT, modern: MODERN, FOOT, FOOT_MIN, WALK, DOOR, BLOCK_GAP,
   keepClear: routeClear,
@@ -131,7 +138,7 @@ for (const n of ['흥례문', '근정문']) {
   const o = O[n], s = 0.5; // palacegate: w, d at s; drawn at 50%
   lm.push({ type: 'palacegate', x: r1(o.x), z: r1(o.z), ry: r2(-o.a), w: r1((o.w * 2) / s), d: r1((o.d * 2) / s), s, sc: SC, name: { ko: n, en: n === '흥례문' ? 'Heungnyemun' : 'Geunjeongmun', han: n === '흥례문' ? '興禮門' : '勤政門' }, gb: 1 });
   const W = o.w * FOOT, D = o.d * FOOT, cs = Math.cos(o.a), sn = Math.sin(o.a);
-  for (const k of [-1.5, -0.5, 0.5, 1.5]) { const u = (k * W) / 3; blockers.push({ p: rect(o.x + u * cs, o.z + u * sn, 0.5, D, o.a) }); } // its posts (three passages)
+  for (const k of [-1.5, -0.5, 0.5, 1.5]) { const u = (k * W) / 3; blockers.push({ p: rect(o.x + u * cs, o.z + u * sn, 0.5 * Q, D, o.a) }); } // its posts (three passages)
 }
 // Geunjeongjeon: the hall on its two terraces. throne's hall is 30 × 20 at
 // hs 1 (W1 = 30 hs); the hall's middle sits 2.6 hs behind the landmark's.
@@ -147,11 +154,11 @@ for (const n of ['흥례문', '근정문']) {
   const { x, z, T1 } = at(ts), tsc = [r2(ts), UP];
   sides.push(['근정전', Math.round(ts * 50)]);
   lm.push({ type: 'throne', x: r1(x), z: r1(z), ry: r2(-o.a), hs: r2(hs), sc: tsc, name: { ko: '근정전', en: 'Geunjeongjeon' }, gb: 1 });
-  blockers.push({ p: rect(o.x, o.z, o.w * 2 * ts + 1, o.d * 2 * ts + 1, o.a) }); // the hall (the terraces are walked on: their steps)
+  blockers.push({ p: rect(o.x, o.z, o.w * 2 * ts + Q, o.d * 2 * ts + Q, o.a) }); // the hall (the terraces are walked on: their steps)
   blockers.push(...terraceEdges({ x: r1(x), z: r1(z), a: -r2(-o.a), hs: r2(hs), ts: tsc[0] })); // (up by the front steps only: your feet rise with them, core/temple-terrace.js)
   // The rank stones: rows down the court from the lower terrace's steps to Geunjeongmun.
-  const gate = O['근정문'], front = z + T1[1] / 2 + 1.2, rows = 12, gap = Math.max(1, (gate.z - gate.d * FOOT / 2 - 1.5 - front) / (rows - 1));
-  lm.push({ type: 'rankstones', x: r1(x + (front - z) * Math.tan(o.a) * -1), z: r1(front), ry: r2(-o.a), rows, gap: r2(gap), off: 3.2, gb: 1 });
+  const gate = O['근정문'], front = z + T1[1] / 2 + 1.2, rows = 12, gap = Math.max(Q, (gate.z - gate.d * FOOT / 2 - 1.5 - front) / (rows - 1));
+  lm.push({ type: 'rankstones', x: r1(x + (front - z) * Math.tan(o.a) * -1), z: r1(front), ry: r2(-o.a), rows, gap: r2(mm(gap)), off: 3.2, ...(QUARTER && { sc: SC }), gb: 1 });
   // The terraces themselves block (you go up the front steps only in view): keep them walkable round the hall.
   yards.push({ x, z, w: T1[0], d: T1[1], a: o.a, terrace: 1 });
 }
@@ -165,7 +172,7 @@ for (const n of ['흥례문', '근정문']) {
 // Gyeonghoeru on its pond (Hyangwonjeong on its island: the grounds, below).
 {
   const o = O['경회루'];
-  lm.push({ type: 'pavilion', x: r1(o.x), z: r1(o.z), ry: r2(Math.PI / 2 - o.a), sc: [r2(FOOT / 4), 0.5], name: { ko: '경회루', en: 'Gyeonghoeru' }, gb: 1 });
+  lm.push({ type: 'pavilion', x: r1(o.x), z: r1(o.z), ry: r2(Math.PI / 2 - o.a), sc: [r2(FOOT / 4), 0.5 * Q], name: { ko: '경회루', en: 'Gyeonghoeru' }, gb: 1 });
 }
 logSizes();
 // Amisan (kept at 30%: it fills the gap between two rings of corridors): the garden terraces behind Gyotaejeon (between its corridors and Heungbokjeon's).
@@ -176,8 +183,8 @@ logSizes();
   const f = FOOT_MIN / 2, a = -k.ry;
   blockers.push({ p: rect(k.x + Math.sin(a) * 3.6 * f, k.z - 7.5 - Math.cos(a) * 3.6 * f, 16 * f, 9.6 * f, a) });
 }
-lm.push({ type: 'palacehalls', x: 0, z: 0, v: UP, halls: halls.map((h) => { const e = [r1(h.x), r1(h.z), r1(h.w), r1(h.d), r2(h.ry), h.kind]; if (h.han) e.push(h.han); return e; }), gb: 1 });
-lm.push({ type: 'cloister', x: 0, z: 0, h: 2.6, runs, gb: 1 });
+lm.push({ type: 'palacehalls', x: 0, z: 0, v: UP, ...(QUARTER && { v: 1, sc: SC }), halls: halls.map((h) => { const e = [r1(mm(h.x)), r1(mm(h.z)), r1(mm(h.w)), r1(mm(h.d)), r2(h.ry), h.kind]; if (h.han) e.push(h.han); return e; }), gb: 1 });
+lm.push({ type: 'cloister', x: 0, z: 0, h: 2.6, ...(QUARTER && { sc: SC }), runs: runs.map(([x0, z0, x1, z1, inward, d]) => [...[x0, z0, x1, z1].map((v) => r1(mm(v))), inward, r1(mm(d))]), gb: 1 });
 
 // ---------- The ponds ----------
 const water = osm.elements.filter((e) => e.kind === 'water').map((e) => ({ name: e.name, p: e.pts.map(local).map(([x, z]) => [r1(x), r1(z)]) }));
@@ -186,14 +193,14 @@ const water = osm.elements.filter((e) => e.kind === 'water').map((e) => ({ name:
 // ---------- Write ----------
 const map = JSON.parse(readFileSync(MAP, 'utf8'));
 for (const k of ['landmarks', 'blockers', 'areas']) map[k] = map[k].filter((it) => !it.gb); // (only its own: Deoksugung's gate and Cheong Wa Dae are other scripts')
-const wallH = 3.5;
+const wallH = 3.5 * Q;
 const gaps = []; // the wall's gates: Gwanghwamun (south), Geonchunmun (east), Sinmumun (north), Yeongchumun (west)
 const wallPts = OUTLINE.map(([x, z]) => [r1(x), r1(z)]);
-map.landmarks.push({ type: 'wall', h: wallH, p: wallPts, gb: 1, why: 'the palace wall on its real line (OSM: the palace grounds, relation 5501517)' });
+map.landmarks.push({ type: 'wall', h: wallH, ...(QUARTER && { t: 0.7 }), p: wallPts, gb: 1, why: 'the palace wall on its real line (OSM: the palace grounds, relation 5501517)' });
 for (let i = 0; i < wallPts.length - 1; i++) {
   const [x0, z0] = wallPts[i], [x1, z1] = wallPts[i + 1];
   const L = Math.hypot(x1 - x0, z1 - z0), a = Math.atan2(z1 - z0, x1 - x0);
-  blockers.push({ p: rect((x0 + x1) / 2, (z0 + z1) / 2, L + 0.8, 1.6, a) });
+  blockers.push({ p: rect((x0 + x1) / 2, (z0 + z1) / 2, L + 0.8 * Q, 1.6 * Q, a) });
 }
 map.landmarks.push(...lm);
 map.blockers.push(...blockers.map((b) => ({ ...b, gb: 1 })));
@@ -216,7 +223,7 @@ map.blockers.push(...blockers.map((b) => ({ ...b, gb: 1 })));
 // 2026-11-26). The island is drawn a little bigger than the 1/4 map too
 // (OSM: 3.45 m in radius), and the bridge wider (0.4 m at 1/4: you could not
 // walk over it).
-export const ISLE = [5.4, 0.4], BRIDGE = [1.5, 0.48], HYANG_SC = [1.2, 1.08]; // [radius, its top above the water], [width, the arch's rise], the pavilion [across, up] (1 = 50%)
+export const ISLE = QUARTER ? [3.45, 0.25] : [5.4, 0.4], BRIDGE = QUARTER ? [0.9, 0.3] : [1.5, 0.48], HYANG_SC = QUARTER ? [0.5, 0.5] : [1.2, 1.08]; // [radius, its top above the water], [width, the arch's rise], the pavilion [across, up] (1 = 50%)
 const amisan = lm.find((l) => l.type === 'amisan');
 // The two lawns the shows stand on, either side of the corridors round
 // Heungnyemun and Geunjeongjeon (Yozi, 2026-11-10): drawn as plain
@@ -243,7 +250,10 @@ const xs = wallPts.map((p) => p[0]), zs = wallPts.map((p) => p[1]);
 map.meta.enclosure.box = [Math.floor(Math.min(...xs)), 0, Math.ceil(Math.max(...xs)), Math.floor(Math.min(...zs))];
 // (leaf arrays such as a point [x, z] or a box on one line, the rest indented)
 const pretty = (o) => JSON.stringify(o, null, 2).replace(/\[\s*([^\[\]{}]*?)\s*\]/g, (m, body) => '[' + body.split(/,\s*/).join(', ') + ']');
-if (!process.argv.includes('--dry')) writeFileSync(MAP, pretty(map) + '\n');
+if (QUARTER) { // (the palace's own part, on its own)
+  mkdirSync(path.dirname(OUT), { recursive: true });
+  writeFileSync(OUT, JSON.stringify({ own: 'gb', ...Object.fromEntries(['landmarks', 'blockers', 'areas'].map((k) => [k, map[k].filter((it) => it.gb)])) }) + '\n');
+} else if (!process.argv.includes('--dry')) writeFileSync(MAP, pretty(map) + '\n');
 console.log(`halls ${halls.length}, corridor runs ${runs.length}, own models ${own.length}, blockers ${blockers.length}, yards ${yards.length}, water ${water.length}`);
 console.log('grounds:', JSON.stringify(grounds.stats));
 

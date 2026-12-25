@@ -7,6 +7,8 @@
 //
 // game: { scene, stream (Cheonggyecheon, world metres), off (the
 // Gyeongbokgung district's offset), darkness() (0 day … 1 night) }.
+import { placeOf } from '../core/shrunk-places.js';
+import { PEOPLE_K } from '../core/world-scale.js';
 import * as THREE from 'three';
 import { paradeAt, paradeRoutes, paradeState, figureLitAt, ROWS, PER_ROW, LIGHT_SECONDS, SHOW_SECONDS, AFTER_SECONDS, SPEED, FLOATS as FLOAT_KINDS } from '../core/lantern-parade.js';
 import { FIGURES, lightUp, festivalFigures, setFigureGlow } from '../core/lanterns.js';
@@ -90,6 +92,7 @@ export function createLanternParade(game) {
     fig.position.y = kind === 'moon' ? 0.3 : 0.7;
     lightUp(fig);
     g.add(fig);
+    g.scale.setScalar(PEOPLE_K); // (it goes by the marchers' size)
     root.add(g);
     return g;
   });
@@ -121,7 +124,7 @@ export function createLanternParade(game) {
   };
   // How lit each canopy column is (0 dim … 1 lit) at t, from the gate side west.
   const canopyLight = (t, arrive) => {
-    const x0 = J.canopy.x0 + off[0], x1 = J.canopy.x1 + off[0];
+    const { point } = placeOf('jogyesa'), [x0] = point([J.canopy.x0 + off[0], 0]), [x1] = point([J.canopy.x1 + off[0], 0]);
     return (x) => (arrive == null ? 0 : Math.min(1, Math.max(0, (t - arrive - ((x1 - x) / (x1 - x0)) * LIGHT_SECONDS) / 3)));
   };
   const setCanopy = (fn) => {

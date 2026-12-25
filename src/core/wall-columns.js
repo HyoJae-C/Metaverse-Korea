@@ -12,6 +12,7 @@
 // and forth across the bay so the courses and joints stay whole.
 import * as THREE from 'three';
 import { FACADE_WIN } from './facades.js';
+import { layerOf } from './ground-floors.js';
 
 // Where the plain bay's u turns, as [fraction of the bay, u] pairs. The strip
 // between two windows is 1 - win/64 of a bay wide, centred on a whole u; odd
@@ -37,7 +38,7 @@ export function plainColumns(walls, doors) {
     for (let q = 0; q < pos.length / 12; q++) {
       const a = q * 12, x1 = pos[a], z1 = pos[a + 2], dx = pos[a + 3] - x1, dz = pos[a + 5] - z1, len = Math.hypot(dx, dz);
       const n = Math.round(uv[q * 8 + 2]);
-      if (!(FACADE_WIN[layer[q * 4]] > 0) || n < 1 || len < 1) continue;
+      if (!(FACADE_WIN[layerOf(layer[q * 4])] > 0) || n < 1 || len < 1) continue;
       const t = ((d.x - x1) * dx + (d.z - z1) * dz) / len;
       if (t < 0 || t > len || Math.abs((d.x - x1) * dz - (d.z - z1) * dx) / len > 0.08) continue;
       if (!cut.has(q)) cut.set(q, new Set());
@@ -51,7 +52,7 @@ export function plainColumns(walls, doors) {
   const pieces = new Map();
   let more = 0, bays = 0;
   for (const [q, ks] of cut) {
-    const n = Math.round(uv[q * 8 + 2]), list = [], turns = plainBay(FACADE_WIN[layer[q * 4]]);
+    const n = Math.round(uv[q * 8 + 2]), list = [], turns = plainBay(FACADE_WIN[layerOf(layer[q * 4])]);
     let run = 0;
     for (let k = 0; k <= n; k++) {
       if (k < n && !ks.has(k)) continue;

@@ -14,6 +14,7 @@
 // It is the night show once a day, at 19:10 KST (show-clock.js). Before
 // the start (the notice window) the column stands ready on the walkway.
 
+import { placeOf } from './shrunk-places.js';
 import { showStarts, LANTERNS } from './show-clock.js';
 import { frameOf } from './stream.js';
 import { JOGYESA as J } from '../data/jogyesa.js';
@@ -78,7 +79,8 @@ export function paradeRoutes(stream, off) {
   for (let u = WALK.from; u > WALK.to; u -= 8) walk.push(S(u, WALK.v, -D)); // (following the stream's bends)
   walk.push(S(WALK.to, WALK.v, -D));
   for (const [u, v, y] of STAIRS) walk.push(S(u, v, y < 0 ? -D : 0));
-  for (const [x, z] of STREET) walk.push(W(x, z));
+  const { point } = placeOf('jogyesa');
+  STREET.forEach(([x, z], i) => { const p = i === STREET.length - 1 ? point([x + off[0], z + off[1]]) : [x + off[0], z + off[1]]; walk.push([p[0], 0, p[1]]); }); // (the last: inside the gate)
   const walkers = route(walk);
   const floats = route(FLOAT_ROAD.map(([x, z]) => W(x, z)));
   // Where the two ways meet (Cheonggyecheon-ro, at the top of the stairs):
@@ -122,7 +124,7 @@ export function paradeState(R, off, t) {
         const [x, y, z, ry] = along(R.walkers, s);
         walkers.push({ x: x + Math.cos(ry) * side, y, z: z - Math.sin(ry) * side, ry, walking: t > 0 });
       } else { // inside: on to my spot in the yard, then stand facing Daeungjeon
-        const [gx, , gz] = along(R.walkers, gate), [sx, sz] = yardSpot(i), wx = sx + off[0], wz = sz + off[1];
+        const [gx, , gz] = along(R.walkers, gate), [sx, sz] = yardSpot(i), [wx, wz] = placeOf('jogyesa').point([sx + off[0], sz + off[1]]);
         const d = Math.hypot(wx - gx, wz - gz), k2 = Math.min(1, (s - gate) / Math.max(0.1, d));
         walkers.push({ x: gx + (wx - gx) * k2, y: 0, z: gz + (wz - gz) * k2, ry: k2 < 1 ? Math.atan2(wx - gx, wz - gz) : Math.PI, walking: k2 < 1 && t > 0 });
       }

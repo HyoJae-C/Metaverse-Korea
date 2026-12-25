@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { gateSpot, quarterProps } from '../src/game/quarter-props.js';
 import * as THREE from 'three';
 import { shrinkLandmarks } from '../src/game/quarter-landmarks.js';
+import { placeNow, placeOf } from '../src/core/shrunk-places.js';
 import { shrinkSite } from '../src/core/shrink-site.js';
 import { splitMesh } from '../src/game/split-mesh.js';
 import { lampSpots } from '../src/game/street-lamps.js';
@@ -79,4 +80,12 @@ test('an enlarged landmark shrinks round its middle, walls, doors and all; its n
   assert.deepEqual(map.buildings[1].p, box(105, 50, 2)); // (a real block beside it)
   assert.deepEqual(map.blockers.map((b) => b.p), [box(100, 50, 2), box(140, 50, 4)]);
   assert.deepEqual([door([100, 58]), door([100, 90])], [[100, 54], null]);
+});
+
+test('a whole place shrinks round its fixed point; spots on it follow, others stay', () => {
+  const p = placeOf('jogyesa', true), at = [-1640, -816];
+  const to = placeNow(at, true), back = p.back(to);
+  assert.ok(to[0] > at[0] && Math.abs(back[0] - at[0]) < 1e-9 && Math.abs(back[1] - at[1]) < 1e-9);
+  assert.deepEqual(placeNow([0, 0], true), [0, 0]);
+  assert.deepEqual(placeNow(at), at); // (the switch is off)
 });

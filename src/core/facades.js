@@ -16,7 +16,8 @@
 // charcoal and cream brick. The lit windows at night are a second array:
 // 4 bays × 4 storeys a layer, about two in three lit.
 import * as THREE from 'three';
-import { BAY_M, STOREY_M } from './world-scale.js';
+import { BAY_M, STOREY_M, QUARTER } from './world-scale.js';
+import { GROUNDS, GROUND_LIT, GROUND_SHIFT, groundOf, paintGround } from './ground-floors.js';
 
 export const PLAIN = 0, BRICK = 1, CONCRETE = 2, GLASS = 3, TILE = 4, RIBBON = 5, METAL = 6, STONE = 7, ZINC = 8, STUCCO = 9, MIRROR = 10;
 const KINDS = 11;
@@ -24,7 +25,7 @@ const KINDS = 11;
 // sizes and styles of window): its own layer of the textures, after the
 // kinds'. A building's layer is its kind's or this one.
 const SECOND = { [BRICK]: 11, [CONCRETE]: 12, [TILE]: 13, [METAL]: 14, [STONE]: 15, [ZINC]: 16, [STUCCO]: 17 };
-const LAYERS = 18;
+const LAYERS = 18, ALL = LAYERS + (QUARTER ? GROUNDS : 0); // (then the ground floors, with the size switch: core/ground-floors.js)
 
 // The colours a building of each kind can be (its wall; PLAIN keeps world.js's
 // pastels). The first three of each are quiet, for the streets by the
@@ -164,6 +165,14 @@ export function facadeOf(b) {
 // Every building's wall, in the list's order. Two strongly coloured ones
 // never stand within 30 m of each other (Yozi 2026-12-21: a row of yellow
 // and teal houses reads as a theme village): the later one is painted quiet.
+// (the wall's number for the shader: core/ground-floors.js)
+export function wallLayer(b, f, bays) {
+  if (!QUARTER || f.kind === PLAIN || b.m) return f.layer;
+  const H = b.h0 ?? b.h, sort = SORT[b.d];
+  const g = groundOf({ bays, tall: H >= 28 || f.kind === GLASS || f.kind === MIRROR || (sort === 'office' && H >= 12), shop: !!b.f, calm: sort === 'calm', r: ((f.pick * 37) % 64) / 64 });
+  return f.layer + g * GROUND_SHIFT;
+}
+
 export function facadesFor(buildings) {
   const loud = [];
   return buildings.map((b) => {
@@ -330,7 +339,7 @@ function readInto(g, size, out, at, alphaFrom) {
 }
 
 function arrayTexture(data, size) {
-  const tex = new THREE.DataArrayTexture(data, size, size, LAYERS);
+  const tex = new THREE.DataArrayTexture(data, size, size, ALL);
   tex.format = THREE.RGBAFormat;
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
@@ -346,23 +355,42 @@ function arrayTexture(data, size) {
 export function makeFacadeTextures(size = 256) {
   const canvas = () => { const c = document.createElement('canvas'); c.width = c.height = size; return [c, c.getContext('2d', { willReadFrequently: true })]; };
   const [c1, g] = canvas(), [c2, m] = canvas();
-  const walls = new Uint8Array(size * size * 4 * LAYERS);
+  const walls = new Uint8Array(size * size * 4 * ALL);
   g.scale(size / 128, size / 128); m.scale(size / 128, size / 128);
   const R = (colour, x, y, w, h, tinted) => { g.fillStyle = colour; g.fillRect(x, y, w, h); m.fillStyle = tinted ? '#fff' : '#000'; m.fillRect(x, y, w, h); };
   const second = Object.fromEntries(Object.entries(SECOND).map(([kind, layer]) => [layer, +kind]));
   for (let l = 0; l < LAYERS; l++) { const k = second[l] ?? l; PAINT[k](R, lcg(k * 977 + 5), l >= KINDS); readInto(g, size, walls, l * size * size * 4, m); }
+  for (let l = LAYERS; l < ALL; l++) { paintGround(R, l - LAYERS + 1); readInto(g, size, walls, l * size * size * 4, m); }
   // Lit windows: 4 bays × 4 storeys a layer.
-  const half = size, glow = new Uint8Array(half * half * 4 * LAYERS);
+  const half = size, glow = new Uint8Array(half * half * 4 * ALL);
   g.setTransform(half / 256, 0, 0, half / 256, 0, 0);
+  const keepGlow = (k) => {
+    const px = g.getImageData(0, 0, half, half).data;
+    for (let r = 0; r < half; r++) glow.set(px.subarray((half - 1 - r) * half * 4, (half - r) * half * 4), k * half * half * 4 + r * half * 4);
+  };
   LIT_GLASS.forEach((rects, k) => {
     g.fillStyle = '#000'; g.fillRect(0, 0, 256, 256);
     for (let i = 0; i < 16; i++) if (LIT[(i + k * 5) % 16]) { g.fillStyle = i % 3 ? '#ffd98a' : '#fff1cc'; for (let r = 0; r < rects.length; r += 4) g.fillRect((i % 4) * 64 + rects[r], (i >> 2) * 64 + rects[r + 1], rects[r + 2], rects[r + 3]); }
-    const px = g.getImageData(0, 0, half, half).data;
-    for (let r = 0; r < half; r++) glow.set(px.subarray((half - 1 - r) * half * 4, (half - r) * half * 4), k * half * half * 4 + r * half * 4);
+    keepGlow(k);
   });
+  for (let l = LAYERS; l < ALL; l++) { // (a ground floor: the same on each of the four rows, now and then a bay dark)
+    g.fillStyle = '#000'; g.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 8; i++) GROUND_LIT[l - LAYERS + 1].forEach(([x, y, w, h], n) => {
+      if ((i % 2) * 5 + n === 6) return;
+      g.fillStyle = n % 3 ? '#ffd98a' : '#fff1cc';
+      g.fillRect((i % 2) * 128 + x, (i >> 1) * 64 + y, w, h);
+    });
+    keepGlow(l);
+  }
   c1.width = c1.height = c2.width = c2.height = 0; // (give the canvases' memory back)
   return { walls: arrayTexture(walls, size), glow: arrayTexture(glow, half) };
 }
+
+// Which layer a spot of a wall reads: its own, or on the first storey its ground floor's.
+const LAYER_GLSL = QUARTER ? `float facadeLayer(float storey) {
+  float n = floor(vFacade + 0.5), g = floor(n / ${GROUND_SHIFT}.0 + 0.001);
+  return g > 0.5 && storey < 1.0 ? ${LAYERS - 1}.0 + g : n - g * ${GROUND_SHIFT}.0;
+}` : 'float facadeLayer(float storey) { return floor(vFacade + 0.5); }';
 
 // Make a wall material (vertex colours, uv in bays × storeys, a `facade`
 // attribute: the layer) read its colour and its lit windows from the arrays.
@@ -379,12 +407,12 @@ export function useFacades(material, textures) {
       .replace('#include <common>', '#include <common>\nattribute float facade;\nvarying float vFacade;')
       .replace('#include <uv_vertex>', '#include <uv_vertex>\nvFacade = facade;');
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform mediump sampler2DArray uFacade;\nuniform mediump sampler2DArray uFacadeGlow;\nvarying float vFacade;')
+      .replace('#include <common>', '#include <common>\nuniform mediump sampler2DArray uFacade;\nuniform mediump sampler2DArray uFacadeGlow;\nvarying float vFacade;\n' + LAYER_GLSL)
       .replace('#include <map_fragment>', `
-        vec4 facadeColor = texture(uFacade, vec3(vMapUv * 0.5, floor(vFacade + 0.5)));
+        vec4 facadeColor = texture(uFacade, vec3(vMapUv * 0.5, facadeLayer(vMapUv.y)));
         // (the vertex colour comes after this: taken off again where the layer isn't tinted)
         diffuseColor.rgb *= facadeColor.rgb * mix(1.0 / max(vColor.rgb, vec3(0.04)), vec3(1.0), facadeColor.a);`)
-      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance *= texture(uFacadeGlow, vec3(vMapUv * 0.25, floor(vFacade + 0.5))).rgb;');
+      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance *= texture(uFacadeGlow, vec3(vMapUv * 0.25, facadeLayer(vMapUv.y))).rgb;');
   };
   material.customProgramCacheKey = () => `${prevKey ? prevKey() : ''}|facades`;
   material.needsUpdate = true;

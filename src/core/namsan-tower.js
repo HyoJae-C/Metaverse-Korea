@@ -15,6 +15,7 @@
 // metres below (w, d, block, door, roofRed, h) are a quarter's: times
 // NAMSAN_SUMMIT on the ground.
 // One mesh per material (8 draw calls).
+import { QUARTER } from './world-scale.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { glowAtNight } from './weather.js';
@@ -24,7 +25,7 @@ import { glowAtNight } from './weather.js';
 // stands on it are drawn this many times a quarter, round the tower (37.5%).
 // Small things on it (the railing, the heart, benches) stay game size, and
 // Palgakjeong keeps its own 50% (it only moves out with the plaza).
-export const NAMSAN_SUMMIT = 1.5;
+export const NAMSAN_SUMMIT = QUARTER ? 1 : 1.5; // (a true quarter with ?scale=quarter)
 
 // y (units above the summit) of each part: the deck's glass and the top.
 export const NAMSAN_TOWER = {
