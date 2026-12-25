@@ -427,6 +427,10 @@ try {
   await c.waitForFunction(() => __mk.room()?.id === 'dice-and-tea', null, { timeout: 30000 });
   await c.evaluate(([x, z]) => __mk.place(x + 2.2, z + 0.4), STAND);
   await a.waitForFunction(() => __mk.peers().length >= 2, null, { timeout: 30000 }).catch(() => {});
+  // C only sees a game from its start message on, so C must be hearing the
+  // room before A starts (C missed the croc game once on main 05c2189,
+  // 2026-12-25, with the game over on A and B).
+  await c.waitForFunction(() => __mk.peers().length >= 2, null, { timeout: 30000 }).catch(() => {});
 
   step = 'A invites B to Croc Teeth';
   await openPanel(a);
@@ -593,6 +597,7 @@ try {
     errors.push(`${n} game: ${JSON.stringify(bg)}`);
     errors.push(`${n} state: ${JSON.stringify(st)}`);
   }
+  if (c) errors.push('C state: ' + JSON.stringify(await c.evaluate(() => ({ room: __mk.room()?.id, peers: __mk.peers().length, watch: __mk.boardWatch() })).catch((x) => x.message)));
   errors.push(...logs.slice(-40));
   if (!bridge) errors.push(...rtLog.slice(-30));
   if (shotDir) { await a.screenshot({ path: shotDir + '/fail-a.png' }); await b.screenshot({ path: shotDir + '/fail-b.png' }); }
