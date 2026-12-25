@@ -4107,7 +4107,7 @@ if (QUARTER) setTimeout(() => import('./game/street-lamps.js').then(({ createStr
   for (const o of streetLamps.group.children) farCull.add(o);
 }).catch(() => {}), 1500);
 // The real buildings between the districts, with the size switch (game/quarter-fill.js).
-let quarterFill = null;
+let quarterFill = null, laterHanok = null;
 if (QUARTER) import('./game/quarter-fill.js').then(({ createQuarterFill }) => {
   quarterFill = createQuarterFill({ scene, base: `${BASE}regions/${regionId}/quarter/fill/`, collision, lowSpec, groundY: (x, z) => bukchonY(x, z) || slopeY(x, z) || naksanY(x, z) || northY(x, z) || namsanWalk.y(x, z) || hillY(map.landmarks, x, z) || oksu.y(x, z) || 0 });
 }).catch(() => {});
@@ -5941,7 +5941,7 @@ const inEnclosure = (d, b) => {
   const [ax, az, bx, bz] = d.enclosure.box, [ox, oz] = d.offset;
   return b.p.every(([x, z]) => x >= Math.min(ax, bx) + ox && x <= Math.max(ax, bx) + ox && z >= Math.min(az, bz) + oz && z <= Math.max(az, bz) + oz);
 };
-const HANOK_CELL = QUARTER ? 24 : 64;
+const HANOK_CELL = QUARTER ? 24 : 64, hanokLater = []; // (hanokLater: made when near, game/later-cells.js)
 for (const d of map.meta?.districts || []) {
   const hanoks = map.buildings.filter((b) => b.hanok && b.d === d.id && !inEnclosure(d, b));
   if (!hanoks.length) continue;
@@ -5956,16 +5956,19 @@ for (const d of map.meta?.districts || []) {
   }
   for (const list of cells.values()) {
     const cx = list.reduce((s, b) => s + b.p[0][0], 0) / list.length, cz = list.reduce((s, b) => s + b.p[0][1], 0) / list.length;
-    const lod = new THREE.LOD();
-    lod.position.set(cx, 0, cz);
-    for (const [far, from] of [[false, 0], [true, QUARTER ? 32 : 90]]) {
-      const g = buildHanoks(list, { far });
-      g.position.set(-cx, 0, -cz);
-      g.traverse((o) => { if (o.isMesh) { o.castShadow = !far; o.receiveShadow = true; } });
-      lod.addLevel(g, from);
-    }
-    scene.add(lod);
-    openHanok.push(lod);
+    const make = () => {
+      const lod = new THREE.LOD();
+      lod.position.set(cx, 0, cz);
+      for (const [far, from] of [[false, 0], [true, QUARTER ? 32 : 90]]) {
+        const g = buildHanoks(list, { far });
+        g.position.set(-cx, 0, -cz);
+        g.traverse((o) => { if (o.isMesh) { o.castShadow = !far; o.receiveShadow = true; } });
+        lod.addLevel(g, from);
+      }
+      scene.add(lod);
+      return lod;
+    };
+    if (QUARTER) hanokLater.push({ x: cx, z: cz, make }); else openHanok.push(make());
   }
   if (d.id === BUKCHON.district) { // the hill and its alleys
     const hill = buildBukchonHill(map.roads.filter((r) => r.d === d.id), d.offset, allExits.map(holeOf)); // (stairwells cut out of its paving)
@@ -6045,6 +6048,7 @@ let fanNoted = false, pungmulNoted = false;
 function updateEnclosures(p, dt = 0) {
   farCull.update(dt, p);
   quarterFill?.update(p);
+  laterHanok?.update(p);
   palaceView.tick(p, dt);
   if (mode === 'street') cheongwadaeNote.tick(p);
   if (mode === 'street') { buddhaView.tick(p, dt); towerLook.tick(cam, p, dt); adLookHint.tick(towerLook.back, dt); }
@@ -8214,6 +8218,7 @@ splitInstances(scene);
 // still drawn every frame from most places (far-draw-audit, 2026-11-25).
 for (const o of scene.getObjectByName('world')?.children || []) if (o.isInstancedMesh && o.material.fog !== false) farCull.add(o);
 // The walls, roofs and roads too, with the size switch: real blocks are many (game/split-mesh.js).
+if (QUARTER) import('./game/later-cells.js').then(({ createLaterCells }) => { laterHanok = createLaterCells(hanokLater, (o) => { enclosureSkip.add(o); farCull.add(o); }); }).catch(() => {});
 if (QUARTER) import('./game/split-mesh.js').then(({ splitCity }) => splitCity(scene.getObjectByName('world'), farCull)).catch(() => {});
 const farPeople = new FarPeople();
 coverScene(scene);
