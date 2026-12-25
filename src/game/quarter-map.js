@@ -9,6 +9,7 @@ import { ground as bukchonGround } from '../data/bukchon.js';
 import { quarterProps } from './quarter-props.js';
 import { shrinkLandmarks } from './quarter-landmarks.js';
 import { quarterWalls } from './quarter-walls.js';
+import { quarterLake } from './quarter-lake.js';
 
 // Districts done so far; the rest keep today's blocks at a quarter of the height.
 export const QUARTER_DISTRICTS = ['bukchon', 'seongsu', 'gyeongbokgung', 'itaewon', 'seodaemun', 'hongdae', 'yeonnam', 'mangwon', 'yeouido', 'euljiro', 'dongmyo', 'myeongdong', 'gangnam', 'samseong'];
@@ -65,7 +66,8 @@ const HANOK_H = 5.4 * FRONT_K; // (stone base, wall and roof: core/hanok.js HANO
 
 // Shops go to the nearest real wall on a street ([front, second door...]).
 // door(at): where a door in a landmark's own wall went (game/quarter-landmarks.js).
-export function moveShops(stores, moved, door = null) {
+export function moveShops(stores, moved, door = null, lake = null) {
+  lake?.park(stores);
   for (const s of stores) {
     const to = moved[s.id];
     if (!to?.length) {
@@ -108,6 +110,7 @@ export async function loadQuarter(map, region, fetchJson) {
     applyQuarter(map, id, data, offset, hill ? hillGround(hill, offset) : ridge ? ridgeGround(ridge, offset) : null);
     Object.assign(moved, data.stores);
   }));
+  map.quarterLake = quarterLake(map, await fetchJson('quarter/lake.json'));
   map.quarterShops = moved;
   map.quarterDoor = shrinkLandmarks(map);
   return quarterProps(map);
