@@ -118,3 +118,21 @@ test('status messages (112): the page lists and clears them, operators only', as
   assert.equal((sql.match(/perform public\.ops_check\(\)/g) || []).length, 2);
   assert.match(sql, /char_length\(status\) between 1 and 20/);
 });
+
+test('newest on top, one day of the week if picked, under date headings', async () => {
+  const { newestFirst, dayLabel } = await import('../src/admin/chat-panel.js');
+  const mon = new Date(2026, 11, 21, 12).getTime(), fri = new Date(2026, 11, 25, 9).getTime();
+  const list = [{ at: mon }, { at: fri }, { at: fri + 1000 }];
+  assert.deepEqual(newestFirst(list).map((l) => l.at), [fri + 1000, fri, mon]);
+  assert.deepEqual(newestFirst(list, '1').map((l) => l.at), [mon]);
+  assert.equal(newestFirst(list, '0').length, 0);
+  assert.equal(dayLabel(fri), '12월 25일 (금)');
+});
+
+test('all chat merges the group chats without leaving a gap between pages', async () => {
+  const { mergePages } = await import('../src/admin/chat-panel.js');
+  const r = (h) => ({ at: `2026-12-25T${String(h).padStart(2, '0')}:00:00Z`, h });
+  // a full first list reaches back to 08: the other list's 05 waits for the next page
+  assert.deepEqual(mergePages([[r(10), r(8)], [r(9), r(5)]], 2), { rows: [r(8), r(9), r(10)], done: false });
+  assert.deepEqual(mergePages([[r(10)], [r(5)]], 2), { rows: [r(5), r(10)], done: true });
+});

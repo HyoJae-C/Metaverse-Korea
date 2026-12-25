@@ -96,7 +96,8 @@
       .chatsize { font-size: 12px; margin: 0 0 8px; padding: 6px 10px; border-radius: 8px; background: #efe7da; color: var(--muted); }
       .chatsize.warn { background: #fff1cc; color: #8a5a00; }
       .chatsize.alert { background: #fde3df; color: #b2321f; font-weight: 600; }
-      #chatOlder { margin-bottom: 8px; }
+      #chatOlder { margin-top: 8px; }
+      table.chat tr.chatday th { text-align: left; padding: 14px 10px 4px; font-size: 13px; }
       @media (max-width: 760px) { table.chat td:nth-child(2) { white-space: normal; max-width: 110px; } }
       .wxnext { display: flex; flex-wrap: wrap; gap: 6px; }
       #tab-exhibits .ximgs { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
@@ -182,15 +183,25 @@
       <div class="chatbar">
         <b>💬 Chat (채팅)</b>
         <label class="muted">Show <select id="chatKind">
+          <option value="all" selected>All chat (모든 채팅)</option>
           <option value="room">Public chat (live + 90 days)</option>
           <option value="friend">Friend chat (90 days)</option>
           <option value="lock">Love-lock notes</option>
           <option value="board">Board posts</option>
-          <option value="all">Everything (one player's whole history)</option>
           <option value="report">🚩 Reports (from friend chat)</option>
           <option value="status">💬 Status messages (MODUTALK)</option>
           <option value="group">💬 Group chats (MODUTALK, 90 days)</option>
           <option value="tree">🎄 Tree messages (Seongsu Square)</option>
+        </select></label>
+        <label class="muted">요일 <select id="chatDay">
+          <option value="">전체</option>
+          <option value="1">월요일</option>
+          <option value="2">화요일</option>
+          <option value="3">수요일</option>
+          <option value="4">목요일</option>
+          <option value="5">금요일</option>
+          <option value="6">토요일</option>
+          <option value="0">일요일</option>
         </select></label>
         <input type="search" id="chatQ" placeholder="Word, name or email" />
         <button id="chatSearch" type="button">Search 90 days</button>
@@ -201,9 +212,9 @@
       <div class="chatbox">
         <p class="chatsize ok" id="chatSize" hidden></p>
         <p class="muted" id="chatNote" hidden></p>
-        <button id="chatOlder" type="button" hidden>Load older</button>
-        <p class="empty muted" id="chatEmpty">No chat yet. Public chat shows up here the moment it is sent. Use "Show" for friend chat, love-lock notes and board posts.</p>
+        <p class="empty muted" id="chatEmpty">Loading chat…</p>
         <table class="grid chat"><tbody id="chatList"></tbody></table>
+        <button id="chatOlder" type="button" hidden>Load older</button>
       </div>
     </section>
     <section class="tab" id="tab-ask" hidden><div class="pad">

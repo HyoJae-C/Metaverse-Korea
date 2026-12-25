@@ -1,10 +1,9 @@
-// The operator page's Chat tab: public chat, live as it is sent, plus the
-// last 90 days from the server's log (supabase/024_chat_log.sql) so a
-// report can be checked later. The "Show" menu switches to the other text
-// players write to each other, from supabase/043_ops_all_chat.sql: friend
-// chat (90 days), love-lock notes, board posts, or all of it at once (to
-// see everything one player wrote). The confession room is never here: it
-// sends and saves nothing.
+// The operator page's Chat tab, newest line on top, grouped by date, with a
+// day-of-week filter. It opens on "All chat": public chat (live as it is sent,
+// plus the last 90 days from the server's log, supabase/024_chat_log.sql),
+// friend chat, love-lock notes and board posts (supabase/043_ops_all_chat.sql)
+// and group chats (113). The "Show" menu switches to one kind. The confession
+// room is never here: it sends and saves nothing.
 //
 // Live lines come from the same private realtime channels the games use
 // ('chat:<room>', 004_chat.sql and 019_chat_names.sql). The street is one
@@ -20,12 +19,14 @@ export const MAX_LINES = 1000; // lines kept on the page
 const PLACES_MS = 10000; // how often to look where people are
 const KEEP_MS = 5 * 60000; // keep listening to an emptied shop this long
 const PAGE = 200; // log lines per load
+const DAY_PAGES = 25; // most pages loaded back when a day of the week is picked
 const SETUP = 'Run <code>supabase/024_chat_log.sql</code> once to keep chat for 90 days (only live chat shows until then).';
 const ALL_SETUP = 'Run <code>supabase/043_ops_all_chat.sql</code> once in the Supabase dashboard (SQL Editor → New query → paste → Run, then <code>notify pgrst, \'reload schema\';</code>) to see friend chat, love-lock notes and board posts here.';
 // The "Show" menu: which text the tab lists. 'room' is public chat (live
 // and the log); the rest come from ops_all_chat.
 const EMPTY_ROOM = 'No chat yet. Public chat shows up here the moment it is sent. Use "Show" for friend chat, love-lock notes and board posts.';
-export const KINDS = { room: 'Public chat', friend: 'Friend chat', lock: 'Love-lock notes', board: 'Board posts', all: 'Everything', report: 'Reports', status: 'Status messages', group: 'Group chats', tree: 'Tree messages' };
+export const DAYS = ['일', '월', '화', '수', '목', '금', '토']; // by Date.getDay()
+export const KINDS = { room: 'Public chat', friend: 'Friend chat', lock: 'Love-lock notes', board: 'Board posts', all: 'All chat', report: 'Reports', status: 'Status messages', group: 'Group chats', tree: 'Tree messages' };
 const GROUP_SETUP = 'Run <code>supabase/113_group_rooms.sql</code> once in the Supabase dashboard to see group chats here (MODUTALK\'s group rooms).';
 const TREE_SETUP = 'Run <code>supabase/152_square_tree_notes.sql</code> once in the Supabase dashboard to see the messages players write on the Seongsu Square tree here.';
 const STATUS_SETUP = 'Run <code>supabase/112_status_messages.sql</code> once in the Supabase dashboard to see status messages here (MODUTALK\'s Friends tab).';
@@ -111,6 +112,30 @@ export function sameLine(a, b) {
   return a.id === b.id && a.text === b.text && Math.abs(a.at - b.at) < 15000;
 }
 
+// The date heading over a day's lines: '12월 25일 (금)' (the viewer's own day).
+export function dayLabel(ms) {
+  const d = new Date(ms);
+  return `${d.getMonth() + 1}월 ${d.getDate()}일 (${DAYS[d.getDay()]})`;
+}
+
+// The lines to list: newest first, only one day of the week if given
+// (day: '0' Sunday … '6' Saturday, '' every day).
+export function newestFirst(list, day = '') {
+  const kept = day === '' ? [...list] : list.filter((l) => new Date(l.at).getDay() === +day);
+  return kept.sort((a, b) => b.at - a.at);
+}
+
+// One page of "All chat": ops_all_chat's rows and ops_group_chat's (each
+// newest first, at most `page`) as one list, oldest first. A full list may
+// have more behind it, so nothing older than its oldest row is kept (the next
+// page asks again from there). Returns { rows, done }.
+export function mergePages(lists, page) {
+  const full = lists.filter((l) => l.length >= page);
+  const floor = Math.max(-Infinity, ...full.map((l) => Date.parse(l[l.length - 1].at)));
+  const rows = lists.flat().filter((r) => Date.parse(r.at) >= floor).sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+  return { rows, done: !full.length };
+}
+
 // The log's size line: { text, level } with level 'ok', 'warn' (tell Yozi
 // early: the 90 days would fill more than expected) or 'alert' (the
 // database is close to the free plan's 500 MB). s: ops_chat_log_size().
@@ -128,26 +153,25 @@ export function sizeReport(s, now = Date.now()) {
 }
 
 export function createChatPanel({ client, region, $, describePlace, badge, setStatus }) {
-  const listEl = $('chatList'), filterEl = $('chatQ'), pauseEl = $('chatPause'), noteEl = $('chatNote'), kindEl = $('chatKind');
+  const listEl = $('chatList'), filterEl = $('chatQ'), pauseEl = $('chatPause'), noteEl = $('chatNote'), kindEl = $('chatKind'), dayEl = $('chatDay');
   const channels = new Map(); // room → channel
   const lastSeen = new Map(); // place → ms it last had someone in it
-  let lines = []; // oldest first: { at, place, name, text, id, uid?, logId?, banned? }
-  let found = null; // search results (oldest first) while a search is shown
+  let lines = []; // public chat, oldest first: { at, place, name, text, id, uid?, logId?, banned? }
+  let found = []; // the list shown instead of `lines` (oldest first): other kinds, or a public chat search
   let hasLog = false, logDone = false, open = false, unread = 0, placesTimer = 0;
-  let kind = 'room'; // the "Show" menu (KINDS)
+  let roomDone = false; // no older public chat in the log (kept apart from logDone)
+  let kind = 'all'; // the "Show" menu (KINDS)
+  let searched = false; // `found` is a server search: already filtered
+  let day = ''; // the day-of-week menu: '' or Date.getDay()
 
-  const shownLines = () => found || lines;
+  const shownLines = () => (kind === 'room' && !searched ? lines : found);
   const describe = (place) => describePlace(place);
   const matches = (l) => {
-    if (found) return true; // the server already searched
+    if (searched) return true; // the server already searched
     const q = filterEl.value.trim().toLowerCase();
     return !q || l.text.toLowerCase().includes(q) || l.name.toLowerCase().includes(q) || placeLabel(l, describe).toLowerCase().includes(q);
   };
-  const when = (ms) => {
-    const d = new Date(ms), today = new Date().toDateString() === d.toDateString();
-    const t = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-    return today ? t : d.toLocaleDateString([], { month: 'short', day: 'numeric' }) + ' ' + t;
-  };
+  const when = (ms) => new Date(ms).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }); // the date is the heading above
 
   async function ban(l, btn) {
     const why = prompt(`Stop ${l.name} chatting?\n\n"${l.text}"\n\nReason (optional):`, l.text.slice(0, 120));
@@ -162,7 +186,7 @@ export function createChatPanel({ client, region, $, describePlace, badge, setSt
     if (!uid) { setStatus('This player id has no account any more.'); btn.disabled = false; return; }
     const { error } = await client.rpc('ops_set_ban', { target: uid, on_off: true, why: why || null });
     if (error) { setStatus('Could not ban: ' + error.message); btn.disabled = false; return; }
-    for (const x of [...lines, ...(found || [])]) if (x.uid === uid || (l.id && x.id === l.id)) { x.uid = uid; x.banned = true; }
+    for (const x of [...lines, ...found]) if (x.uid === uid || (l.id && x.id === l.id)) { x.uid = uid; x.banned = true; }
     setStatus(`${l.name} can't chat any more (Players tab → Unban to undo).`);
     render();
   }
@@ -241,47 +265,64 @@ export function createChatPanel({ client, region, $, describePlace, badge, setSt
     }
     return tr;
   }
-  function count() {
-    const n = shownLines().length;
-    $('chatCount').textContent = kind !== 'room'
-      ? `${n} ${KINDS[kind].toLowerCase()} line${n === 1 ? '' : 's'}${filterEl.value.trim() ? ' found' : ''}`
-      : found
-      ? `${n} line${n === 1 ? '' : 's'} found`
-      : `${n} line${n === 1 ? '' : 's'}${hasLog ? '' : ' since this page opened'} · listening to ${channels.size} room${channels.size === 1 ? '' : 's'}`;
+  function count(n = newestFirst(shownLines().filter(matches), day).length) {
+    const s = n === 1 ? '' : 's';
+    $('chatCount').textContent = searched || day !== ''
+      ? `${n} line${s} found`
+      : kind === 'room'
+      ? `${n} line${s}${hasLog ? '' : ' since this page opened'} · listening to ${channels.size} room${channels.size === 1 ? '' : 's'}`
+      : `${n} ${kind === 'all' ? '' : KINDS[kind].toLowerCase() + ' '}line${s}`;
+  }
+  function dayRow(label) {
+    const tr = document.createElement('tr');
+    tr.className = 'chatday';
+    tr.append(Object.assign(document.createElement('th'), { colSpan: 5, textContent: label }));
+    return tr;
   }
   function render() {
-    const shown = shownLines().filter(matches);
-    listEl.replaceChildren(...shown.map(row));
+    const shown = newestFirst(shownLines().filter(matches), day);
+    const rows = [];
+    let last = '';
+    for (const l of shown) {
+      const label = dayLabel(l.at);
+      if (label !== last) rows.push(dayRow(label));
+      last = label;
+      rows.push(row(l));
+    }
+    listEl.replaceChildren(...rows);
     $('chatEmpty').hidden = shown.length > 0;
-    $('chatEmpty').textContent = kind === 'room' ? EMPTY_ROOM : `No ${KINDS[kind].toLowerCase()} found.`;
+    $('chatEmpty').textContent = day !== '' ? `No ${DAYS[+day]}요일 chat loaded.` : kind === 'room' ? EMPTY_ROOM : `No ${KINDS[kind].toLowerCase()} found.`;
     $('chatOlder').hidden = (kind === 'room' && !hasLog) || logDone;
-    $('chatBack').hidden = !found || kind !== 'room';
-    $('chatSearch').textContent = kind === 'room' ? 'Search 90 days' : 'Search';
-    count();
-    stick();
+    $('chatBack').hidden = !searched;
+    $('chatSearch').textContent = kind === 'room' || kind === 'all' ? 'Search 90 days' : 'Search';
+    count(shown.length);
   }
   const box = () => listEl.closest('.chatbox');
-  function stick() { if (!pauseEl.checked && !found) box().scrollTop = box().scrollHeight; }
+  // New lines go in on top: follow them, or keep the same lines in view
+  // while "Stop scrolling" is ticked (or the reader has scrolled down).
+  function refresh() {
+    const el = box(), top = el.scrollTop, height = el.scrollHeight;
+    render();
+    el.scrollTop = !pauseEl.checked && top < 40 ? 0 : top + el.scrollHeight - height;
+  }
 
   function heard(room, payload) {
     const l = chatLine(payload);
     if (!l) return;
-    const line = { at: Date.now(), place: roomPlace(region, room), id: String(payload?.id ?? ''), ...l };
+    const at = Date.now();
+    const line = { kind: 'room', at, atRaw: new Date(at).toISOString(), live: true, place: roomPlace(region, room), id: String(payload?.id ?? ''), ...l };
     if (lines.some((x) => sameLine(x, line))) return;
     lines.push(line);
-    if (lines.length > MAX_LINES) lines.splice(0, lines.length - MAX_LINES);
-    if (open && kind !== 'room') return; // looking at other text: kept for later
-    if (open && !found) {
-      if (matches(line)) { listEl.append(row(line)); $('chatEmpty').hidden = true; stick(); }
-      count();
-    } else if (!open) badge('chatBadge', ++unread);
+    if (lines.length > MAX_LINES) lines.shift();
+    if (kind === 'all' && !searched) found.push(line);
+    if (open && (kind === 'room' || kind === 'all') && !searched) refresh();
+    else if (!open) badge('chatBadge', ++unread);
   }
 
   // Loads log lines older than the oldest shown (or the newest, first time).
   // q: a server search instead of everything.
   async function loadLog({ older = false, q = '' } = {}) {
-    if (kind !== 'room') return loadAll({ older, q });
-    const list = q ? found || [] : lines;
+    const list = q ? found : lines;
     const before = older ? list.find((l) => l.logId)?.logId ?? null : null;
     const { data, error } = await client.rpc('ops_chat_log', { q, before_id: before, lim: PAGE });
     if (error) {
@@ -292,35 +333,67 @@ export function createChatPanel({ client, region, $, describePlace, badge, setSt
     hasLog = true;
     noteEl.hidden = true;
     const got = (data || []).map((r) => logLine(region, r)).reverse();
-    logDone = got.length < PAGE;
+    const done = got.length < PAGE;
+    if (!q) roomDone = done;
+    if (kind === 'room') logDone = done;
     if (!older && !q) size();
-    if (q) found = older ? [...got, ...(found || [])] : got;
+    if (q) found = older ? [...got, ...found] : got;
     else if (older) lines = [...got, ...lines];
     else lines = [...got, ...lines.filter((l) => !got.some((g) => sameLine(g, l)))];
     return true;
   }
 
-  // The other kinds (ops_all_chat): always a list of their own (found).
-  async function loadAll({ older = false, q = '' } = {}) {
+  // The other kinds: always a list of their own (found). "All chat" is
+  // ops_all_chat plus the group chats (113).
+  async function loadAll({ older = false, q = '', fresh = false } = {}) {
     const asked = kind;
-    const before = older ? (found || [])[0]?.atRaw ?? null : null;
+    const before = older ? found[0]?.atRaw ?? null : null;
     // (111 reports, 112 status messages, 113 groups and 152 tree messages: newest first; the search box filters them on the page)
-    const { data, error } = asked === 'report' ? await client.rpc('ops_reports', { before_at: before, lim: PAGE })
-      : asked === 'status' ? await client.rpc('ops_statuses', { before_at: before, lim: PAGE })
-      : asked === 'group' ? await client.rpc('ops_group_chat', { before_at: before, lim: PAGE })
-      : asked === 'tree' ? await client.rpc('ops_tree_notes', { before_at: before, lim: PAGE })
-      : await client.rpc('ops_all_chat', { which: asked, q, before_at: before, lim: PAGE });
+    const ask = () => asked === 'report' ? client.rpc('ops_reports', { before_at: before, lim: PAGE })
+      : asked === 'status' ? client.rpc('ops_statuses', { before_at: before, lim: PAGE })
+      : asked === 'group' ? client.rpc('ops_group_chat', { before_at: before, lim: PAGE })
+      : asked === 'tree' ? client.rpc('ops_tree_notes', { before_at: before, lim: PAGE })
+      : client.rpc('ops_all_chat', { which: asked, q, before_at: before, lim: PAGE });
+    // (group chats have no server search, so a search leaves them out)
+    const [{ data, error }, groups] = await Promise.all([ask(), asked === 'all' && !q ? client.rpc('ops_group_chat', { before_at: before, lim: PAGE }) : null]);
     if (asked !== kind) return false; // the menu changed meanwhile
     if (error) {
-      if (error.code === 'PGRST202' || error.code === '42883') { noteEl.innerHTML = asked === 'report' ? REPORT_SETUP : asked === 'status' ? STATUS_SETUP : asked === 'group' ? GROUP_SETUP : asked === 'tree' ? TREE_SETUP : ALL_SETUP; noteEl.hidden = false; found = []; logDone = true; return true; }
+      if (error.code === 'PGRST202' || error.code === '42883') { noteEl.innerHTML = asked === 'report' ? REPORT_SETUP : asked === 'status' ? STATUS_SETUP : asked === 'group' ? GROUP_SETUP : asked === 'tree' ? TREE_SETUP : ALL_SETUP; noteEl.hidden = false; if (asked !== 'all') found = []; logDone = true; return true; }
       setStatus('Chat: ' + error.message);
       return false;
     }
     noteEl.hidden = true;
-    const got = (data || []).map((r) => allLine(region, r)).reverse();
-    logDone = got.length < PAGE;
-    found = older ? [...got, ...(found || [])] : got;
+    if (groups?.error && groups.error.code !== 'PGRST202' && groups.error.code !== '42883') setStatus('Group chats: ' + groups.error.message);
+    const page = mergePages([data || [], groups?.data || []], PAGE);
+    const got = page.rows.map((r) => allLine(region, r));
+    if (fresh) {
+      // Coming back to the tab: add what is new on top. A whole page of new
+      // lines would leave a gap, so then the list starts over from it.
+      const key = (l) => l.kind + ':' + l.ref;
+      const have = new Set(found.filter((l) => !l.live).map(key));
+      if (!page.done && !got.some((l) => have.has(key(l)))) { found = got; logDone = false; return true; }
+      const added = got.filter((l) => !have.has(key(l)));
+      found = [...found.filter((l) => !(l.live && added.some((g) => g.text === l.text && g.name === l.name && Math.abs(g.at - l.at) < 15000))), ...added].sort((a, b) => a.at - b.at);
+      return true;
+    }
+    logDone = page.done;
+    found = older ? [...got, ...found] : got;
     return true;
+  }
+
+  const loadOlder = () => {
+    const q = searched ? filterEl.value.trim() : '';
+    return kind === 'room' ? loadLog({ older: true, q }) : loadAll({ older: true, q });
+  };
+
+  // A day of the week is picked: load back until every such day is in.
+  let filling = 0;
+  async function fillDay() {
+    const run = ++filling, forKind = kind;
+    for (let i = 0; i < DAY_PAGES && day !== '' && !logDone && (kind !== 'room' || hasLog); i++) {
+      if (!(await loadOlder()) || run !== filling || kind !== forKind) return;
+      refresh();
+    }
   }
 
   async function size() {
@@ -358,45 +431,51 @@ export function createChatPanel({ client, region, $, describePlace, badge, setSt
     if (open) count();
   }
 
-  filterEl.oninput = () => { if (!found) render(); };
-  filterEl.onkeydown = (e) => { if (e.key === 'Enter') $('chatSearch').click(); };
-  pauseEl.onchange = stick;
-  kindEl.onchange = async () => {
-    kind = kindEl.value in KINDS ? kindEl.value : 'room';
-    $('chatSize').hidden = kind !== 'room' || !$('chatSize').textContent;
-    found = kind === 'room' ? null : [];
-    logDone = false;
+  // Show the chosen kind from the start (no search).
+  async function start() {
+    searched = false;
+    found = [];
+    logDone = kind === 'room' && roomDone;
     noteEl.hidden = true;
-    if (kind === 'room') { filterEl.value = ''; render(); return; }
     render();
-    if (await loadAll({ q: filterEl.value.trim() })) render();
+    box().scrollTop = 0;
+    if (kind !== 'room') { if (!(await loadAll())) return; render(); }
+    fillDay();
+  }
+
+  filterEl.oninput = () => { if (!searched) render(); };
+  filterEl.onkeydown = (e) => { if (e.key === 'Enter') $('chatSearch').click(); };
+  dayEl.onchange = () => { day = dayEl.value; render(); box().scrollTop = 0; fillDay(); };
+  kindEl.onchange = () => {
+    kind = kindEl.value in KINDS ? kindEl.value : 'all';
+    $('chatSize').hidden = (kind !== 'room' && kind !== 'all') || !$('chatSize').textContent;
+    filterEl.value = '';
+    start();
   };
   $('chatSearch').onclick = async () => {
     const q = filterEl.value.trim();
-    if (kind !== 'room') { if (await loadAll({ q })) render(); return; }
-    if (!q) { found = null; render(); return; }
-    if (!hasLog) { render(); return; } // no log yet: the filter is all there is
+    if (!q) { if (searched) start(); else render(); return; }
+    if (kind === 'room' && !hasLog) { render(); return; } // no log yet: the filter is all there is
+    if (kind !== 'room' && kind !== 'all' && kind !== 'friend' && kind !== 'lock' && kind !== 'board') { render(); return; } // filtered on the page
+    searched = true;
     found = [];
-    if (await loadLog({ q })) render();
+    if (kind === 'room' ? await loadLog({ q }) : await loadAll({ q })) { render(); box().scrollTop = 0; fillDay(); }
   };
-  $('chatBack').onclick = () => { found = null; filterEl.value = ''; logDone = false; render(); };
-  $('chatOlder').onclick = async () => {
-    const top = box().scrollHeight;
-    if (await loadLog({ older: true, q: found || kind !== 'room' ? filterEl.value.trim() : '' })) {
-      const keep = pauseEl.checked;
-      pauseEl.checked = true; // stay where we were
-      render();
-      pauseEl.checked = keep;
-      box().scrollTop = box().scrollHeight - top;
-    }
-  };
+  $('chatBack').onclick = () => { filterEl.value = ''; start(); };
+  $('chatOlder').onclick = async () => { if (await loadOlder()) render(); }; // older lines go in at the bottom: the view stays put
   follow();
-  loadLog().then(() => { if (open) render(); });
+  dayEl.value = day;
+  kindEl.value = kind;
+  Promise.all([loadLog(), loadAll()]).then(() => { if (open) render(); });
 
   return {
     show(on) {
       open = on;
-      if (on) { unread = 0; badge('chatBadge', 0); render(); }
+      if (!on) return;
+      unread = 0;
+      badge('chatBadge', 0);
+      render();
+      if (kind === 'all' && !searched && found.length) loadAll({ fresh: true }).then((ok) => { if (ok) refresh(); });
     },
   };
 }
