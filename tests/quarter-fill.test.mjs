@@ -1,0 +1,40 @@
+// The real buildings between the districts (?scale=quarter, game/quarter-fill.js,
+// tools/seoul-city/build_fill.py): the files, and what is built round a player.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import * as THREE from 'three';
+import { CollisionMap } from '../src/core/collision.js';
+import { cellsOf, createQuarterFill, CELL } from '../src/game/quarter-fill.js';
+
+const R = new URL('../public/regions/another-seoul/', import.meta.url), F = new URL('quarter/fill/', R);
+const read = (f, base = F) => JSON.parse(readFileSync(new URL(f, base)));
+const index = read('index.json');
+
+test('every tile of the list is there, and none is heavy', () => {
+  assert.deepEqual(readdirSync(F).filter((f) => f !== 'index.json').sort(), index.tiles.map((t) => t.join('_') + '.json').sort());
+  for (const t of index.tiles) assert.ok(readFileSync(new URL(t.join('_') + '.json', F)).length < 260e3, t.join('_'));
+});
+
+test('no building stands on a shop door or a subway exit', () => {
+  const solid = new CollisionMap([]);
+  for (const t of index.tiles) for (const c of cellsOf(read(t.join('_') + '.json'), t, index).values()) solid.add(c.list);
+  for (const s of read('stores.json', R).stores) if (s.at) assert.ok(!solid.blocked(...s.at, 0.3), s.id);
+  for (const s of read('region.json', R).subway.stations) for (const e of s.exits) assert.ok(!solid.blocked(...e.at, 1), `${s.id} ${e.at}`);
+});
+
+test('only what is near is built, one cell at a time, and dropped behind you', async () => {
+  const scene = new THREE.Scene(), asked = [];
+  const fill = createQuarterFill({ scene, base: '', mats: { walls: new THREE.MeshBasicMaterial(), roofs: new THREE.MeshBasicMaterial() }, lowSpec: true, collision: new CollisionMap([]), groundY: () => 0, fetchJson: async (u) => { asked.push(u); return read(u); } });
+  const settle = () => new Promise((ok) => setTimeout(ok, 5));
+  await settle();
+  const walk = async (p, from) => { for (let i = 0; i < 80; i++) { fill.update(p, from + i * 60); if (i < 3) await settle(); } };
+  await walk({ x: -2300, z: -300 }, 1000);
+  const n = fill.stats.cells;
+  assert.ok(n > 3 && n <= Math.PI * (200 / CELL + 1) ** 2, `${n} cells`);
+  assert.ok(asked.length <= 6, `${asked.length} files`);
+  const walls = scene.children.filter((o) => o.name === 'fill-walls').length;
+  assert.ok(walls > 3 && walls <= n, `${walls} of ${n}`); // (a cell can be lanes alone)
+  await walk({ x: 40000, z: 0 }, 9000);
+  assert.deepEqual([fill.stats.cells, fill.stats.buildings, scene.children.length], [0, 0, 0]);
+});
