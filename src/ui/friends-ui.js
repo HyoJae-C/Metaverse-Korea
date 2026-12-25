@@ -5,7 +5,7 @@
 
 import { L, fmt } from './pocha-ui.js';
 import { t } from '../core/i18n.js';
-import { ALL, GROUP_MAX, MAX_BODY, FACES, ME, ROOM_NAME_MAX, STATUS_MAX, cmpId, faceOf, isRoom } from '../core/friends.js';
+import { ALL, GROUP_MAX, MAX_BODY, FACES, ME, PHOTO, ROOM_NAME_MAX, STATUS_MAX, cmpId, faceOf, isRoom, photoOf } from '../core/friends.js';
 import './phone-look.css'; // (the phone messenger look: status bar, yellow and white bubbles)
 
 export const FRIEND_TEXT = {
@@ -113,6 +113,7 @@ export class FriendsUI {
     this.loaded = new Set(); // conversations whose history we fetched
     this.picking = false; // the face picker is open (under my profile row)
     this.pics = new Map(); // drawn character heads: JSON of a look → data: URL
+    this.photos = new Map(); // album picture key → its address (a promise)
     this.tab = 'friends'; // MODUTALK's tabs along the bottom: 'friends' or 'chats'
     this.editing = false; // the Chats tab's Edit (a Delete on each chat)
     this.statusOpen = false; // writing my status message
@@ -176,9 +177,23 @@ export class FriendsUI {
   // (game/face-portrait.js; the emoji stands in until then).
   faceEl(cls, face, look) {
     const span = el('span', cls, faceOf(face));
+    const put = (url) => {
+      if (!url) return;
+      const img = el('img');
+      img.alt = '';
+      img.onerror = () => { span.classList.remove('pic'); span.textContent = faceOf(face); }; // (the picture is gone: the plain face)
+      img.src = url;
+      span.textContent = '';
+      span.classList.add('pic');
+      span.append(img);
+    };
+    // A print of their album (233 SQL): the picture itself.
+    if (face === PHOTO) {
+      if (look?.p) this.photo(look.p).then(put, () => {});
+      return span;
+    }
     if (face !== ME || !look || !this.app.portrait) return span;
     const key = JSON.stringify(look);
-    const put = (url) => { if (url) { span.textContent = ''; span.classList.add('pic'); const img = el('img'); img.src = url; img.alt = ''; span.append(img); } };
     if (this.pics.has(key)) put(this.pics.get(key));
     else {
       span.classList.add('drawing');
@@ -190,6 +205,11 @@ export class FriendsUI {
       }).catch(() => span.classList.remove('drawing'));
     }
     return span;
+  }
+  // Where an album picture '<owner>/<file>' is (game/camera.js), asked once.
+  photo(key) {
+    if (!this.photos.has(key)) this.photos.set(key, Promise.resolve(this.app.photoSrc?.(key)).catch(() => null));
+    return this.photos.get(key);
   }
   friendFace(cls, uid) {
     const l = this.app.friends();
@@ -220,7 +240,8 @@ export class FriendsUI {
     const row = el('button', 'fr-row fr-me' + (this.picking ? ' open' : ''));
     const text = el('span', 'fr-text');
     text.append(el('b', 'fr-name', me), el('small', 'fr-last', t('friends.faceHint')));
-    row.append(this.faceEl('fr-avatar', mine, myLook()), text);
+    const myPhoto = this.app.myPhoto?.(), mineLook = () => (mine === PHOTO ? (myPhoto ? { p: myPhoto } : null) : myLook());
+    row.append(this.faceEl('fr-avatar', mine, mineLook()), text);
     row.onclick = () => { this.picking = !this.picking; this.statusOpen = false; this.render(); };
     const out = [row];
     // My status message (112 SQL): a pill on the right; tap it to write one.
@@ -236,7 +257,7 @@ export class FriendsUI {
     const sheet = el('div', 'fr-faces');
     const stage = el('div', 'fr-stage');
     stage.setAttribute('aria-hidden', 'true');
-    stage.append(el('i', 'fr-spark a', '✨'), el('i', 'fr-spark b', '✨'), this.faceEl('fr-stage-face', mine, myLook()), el('b', 'fr-stage-name', me));
+    stage.append(el('i', 'fr-spark a', '✨'), el('i', 'fr-spark b', '✨'), this.faceEl('fr-stage-face', mine, mineLook()), el('b', 'fr-stage-name', me));
     sheet.append(stage, el('b', 'fr-faces-title', t('friends.myFace')), el('small', 'fr-last', t('friends.faceNote')));
     const grid = el('div', 'fr-face-grid');
     const pick = (k, b) => {
@@ -249,6 +270,15 @@ export class FriendsUI {
       const b = el('button', 'fr-face-pick fr-face-me' + (mine === ME ? ' on' : ''));
       b.append(this.faceEl('fr-me-pic', ME, myLook()), el('span', null, t('friends.faceMe')));
       pick(ME, b);
+    }
+    // 📷 A print of my album as my face (233 SQL; Yozi 2026-12-25).
+    if (this.app.pickFacePhoto) {
+      const b = el('button', 'fr-face-pick fr-face-me fr-face-photo' + (mine === PHOTO ? ' on' : ''));
+      b.append(mine === PHOTO && myPhoto ? this.faceEl('fr-me-pic', PHOTO, { p: myPhoto }) : el('span', 'fr-me-pic', '📷'), el('span', null, t('cam.album')));
+      b.type = 'button';
+      b.setAttribute('aria-pressed', String(mine === PHOTO));
+      b.onclick = () => this.app.pickFacePhoto();
+      grid.append(b);
     }
     for (const [k, emoji] of Object.entries(FACES)) pick(k, el('button', 'fr-face-pick' + (k === mine ? ' on' : ''), emoji));
     const done = el('button', 'chip primary fr-face-done', t('friends.faceDone'));
@@ -520,6 +550,15 @@ export class FriendsUI {
       plus.onclick = () => { this.pick = { key: null, name: '', uids: new Set() }; this.render(); };
       tools.append(plus);
     }
+    // 📒 My album, from the phone too (Yozi 2026-12-25).
+    if (this.app.openAlbum && !this.editing) {
+      const album = el('button', 'fr-album', '📒');
+      album.type = 'button';
+      album.title = t('cam.album');
+      album.setAttribute('aria-label', t('cam.album'));
+      album.onclick = () => this.app.openAlbum();
+      tools.append(album);
+    }
     if (tools.childElementCount) parts.push(tools);
     const box = el('div', 'fr-list');
     for (const c of chats) {
@@ -637,7 +676,17 @@ export class FriendsUI {
       }
       const pair = el('div', 'fr-pair');
       const bubble = el('div', 'fr-msg' + (mine ? ' mine' : '') + (first ? ' first' : ''));
-      bubble.append(el('span', 'fr-body', this.app.clean(m.body)));
+      const shot = photoOf(m.body);
+      if (shot) {
+        // A photo sent here: the picture; a tap shows it big.
+        bubble.classList.add('fr-photo');
+        const img = el('img');
+        img.alt = '📷';
+        img.onerror = () => { img.remove(); bubble.append(el('span', 'fr-body', '📷')); };
+        this.photo(shot).then((url) => { if (url) img.src = url; else img.onerror(); });
+        bubble.append(img);
+        if (this.app.viewPhoto) { bubble.setAttribute('role', 'button'); bubble.onclick = () => this.app.viewPhoto(shot); }
+      } else bubble.append(el('span', 'fr-body', this.app.clean(m.body)));
       pair.append(bubble);
       if (last) pair.append(el('small', 'fr-at', clock(m.at)));
       col.append(pair);
@@ -658,6 +707,15 @@ export class FriendsUI {
     const go = el('button', 'fr-go', '↑');
     go.setAttribute('aria-label', L(FRIEND_TEXT.send));
     go.type = 'submit';
+    // 📷 A print of my album into this talk (to one friend: a copy lands in their album).
+    if (this.app.sendPhoto && key !== ALL && !isRoom(key)) {
+      const cam = el('button', 'fr-cam', '📷');
+      cam.type = 'button';
+      cam.title = t('cam.album');
+      cam.setAttribute('aria-label', t('cam.album'));
+      cam.onclick = () => this.app.sendPhoto(key);
+      form.append(cam);
+    }
     form.append(inp, go);
     form.onsubmit = async (e) => {
       e.preventDefault();

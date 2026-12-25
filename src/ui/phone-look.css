@@ -230,3 +230,8 @@
 #friends-panel.phone-look .fr-online-opt { all: unset; cursor: pointer; padding: 9px 12px; border-radius: 12px; background: #fff; font-size: 14px; box-shadow: inset 0 0 0 1px #e6e6ea; }
 #friends-panel.phone-look .fr-online-opt.on { box-shadow: inset 0 0 0 2px #e0b400; font-weight: 800; }
 #friends-panel.phone-look .fr-online-pill + .fr-add-btn { margin-left: 0; }
+/* Album photos: one in a talk, the 📷 beside the typing bar, 📒 over the list. */
+#friends-panel.phone-look .fr-msg.fr-photo { padding: 4px; cursor: pointer; }
+#friends-panel.phone-look .fr-msg.fr-photo img { display: block; width: min(52vw, 200px); aspect-ratio: 4 / 3; object-fit: cover; border-radius: 12px; background: #e8e8e8; }
+#friends-panel.phone-look .fr-send .fr-cam { flex: none; width: 38px; height: 38px; min-height: 38px; padding: 0; margin: 0; border-radius: 50%; background: #f2f2f2; font-size: 19px; box-shadow: none; border: 0; }
+#friends-panel.phone-look .fr-album { all: unset; cursor: pointer; font-size: 21px; line-height: 1; padding: 0 2px; }

@@ -71,7 +71,7 @@ html.cam-lift #hud .joystick:not(.float, .custom) { bottom: var(--cam-lift) !imp
 .cam-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; max-height: 52vh; overflow: auto; padding: 2px; }
 .cam-grid button { border: 0; padding: 4px 4px 12px; background: #fbf8f1; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25); cursor: pointer; }
 .cam-grid img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; background: #ddd; }
-.cam-big { position: fixed; inset: 0; z-index: 60; background: rgba(0, 0, 0, 0.82); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; pointer-events: auto; }
+.cam-big { position: fixed; inset: 0; z-index: 59; background: rgba(0, 0, 0, 0.82); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; pointer-events: auto; }
 .cam-big figure { margin: 0; background: #fbf8f1; padding: 12px 12px 14px; max-width: min(92vw, 560px); box-shadow: 0 8px 30px #000; }
 .cam-big img { display: block; max-width: 100%; max-height: 62vh; }
 .cam-big figcaption { margin-top: 8px; text-align: center; font: 600 13px/1.2 system-ui, sans-serif; color: #6a5a48; }
@@ -84,6 +84,22 @@ html.cam-lift #hud .joystick:not(.float, .custom) { bottom: var(--cam-lift) !imp
 .cam-big .cam-friends .cam-thumbs { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
 .cam-big .cam-friends .cam-thumbs button { padding: 3px; }
 .cam-big .cam-friends .cam-thumbs img { display: block; width: 72px; aspect-ratio: 4 / 3; object-fit: cover; max-height: none; }
+.cam-pick { position: fixed; inset: 0; z-index: 59; background: rgba(0, 0, 0, 0.35); display: flex; align-items: flex-end; justify-content: center; pointer-events: auto; }
+.cam-drawer { width: min(100vw, 460px); max-height: 62dvh; display: flex; flex-direction: column; background: #fff; border-radius: 18px 18px 0 0; padding: 6px 6px max(8px, env(safe-area-inset-bottom)); box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.25); animation: cam-up 0.18s ease-out; }
+@keyframes cam-up { from { transform: translateY(40%); opacity: 0.5; } }
+.cam-drawer-top { display: flex; align-items: center; gap: 8px; padding: 4px 6px 8px; font: 700 15px/1 system-ui, sans-serif; color: #222; }
+.cam-drawer-top b { flex: 1; }
+.cam-drawer-top button { border: 0; border-radius: 999px; min-width: 38px; height: 38px; padding: 0 12px; font: 800 16px/1 system-ui, sans-serif; cursor: pointer; background: #f2f2f2; color: #333; }
+.cam-drawer-top .cam-drawer-go { background: #ffe14d; color: #3b2b00; }
+.cam-drawer-top button[hidden] { display: none; }
+.cam-drawer-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; overflow-y: auto; overscroll-behavior: contain; }
+.cam-drawer-grid button { position: relative; border: 0; padding: 0; margin: 0; background: #eee; cursor: pointer; aspect-ratio: 1; overflow: hidden; }
+.cam-drawer-grid img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.cam-drawer-grid i { position: absolute; top: 6px; right: 6px; width: 24px; height: 24px; border-radius: 50%; border: 2px solid #fff; background: rgba(0, 0, 0, 0.25); color: #3b2b00; font: 800 13px/20px system-ui, sans-serif; font-style: normal; text-align: center; box-sizing: border-box; }
+.cam-drawer-grid .on i { background: #ffe14d; }
+.cam-drawer-grid .on img { opacity: 0.75; }
+.cam-drawer-note { margin: 18px 10px; text-align: center; font: 600 14px/1.4 system-ui, sans-serif; color: #666; }
+.cam-drawer-note[hidden] { display: none; }
 .cam-big .cam-friends p { margin: 0; color: #fff; font: 600 13px/1.3 system-ui, sans-serif; text-align: center; }
 .cam-grid button { position: relative; }
 .cam-grid .cam-gift { position: absolute; right: 2px; top: 2px; font-size: 13px; line-height: 1; background: #fbf8f1; border-radius: 8px; padding: 2px 3px; }
@@ -91,6 +107,7 @@ html.cam-lift #hud .joystick:not(.float, .custom) { bottom: var(--cam-lift) !imp
 `;
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const COOL_MS = 1200; // between two shots
+const PICK_MAX = 10; // prints sent to a friend in one go
 const SELFIE_HALF = 0.5; // a selfie shows this far above and below the middle of the face (m): the head and shoulders, not the hands (Yozi 2026-12-24)
 export const FLASH_MSG = 'camflash', FLASH_MS = 340;
 const when = (ms) => new Date(ms).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
@@ -559,6 +576,98 @@ export function createCamera(game, kit) {
     }
     panel.append(grid);
   }
+  // A copy went to a friend: say so where I can see it (over the big
+  // photo too), and the line it left in our talk (game/chat.js).
+  function gaveTo(f, p, got) {
+    game.sfx?.pop?.();
+    game.toast(t('cam.gave', { name: f.name }));
+    game.gave?.(f.uid, { key: got.key || p.owner + '/' + p.file, msg: got.msg });
+  }
+  // My developed prints in a sheet that comes up from the bottom, like a
+  // messenger's photo drawer (Yozi 2026-12-25): newest first, three across.
+  // One tap picks (→ the photo or null); with many, taps number the prints
+  // and ↑ sends them (→ the photos in that order, or []).
+  function pick({ many = false } = {}) {
+    return new Promise((done) => {
+      const sheet = el('div', 'cam-pick');
+      sheet.setAttribute('role', 'dialog');
+      const picked = [];
+      const end = (v) => { sheet.remove(); done(v); };
+      const box = el('div', 'cam-drawer');
+      const top = el('div', 'cam-drawer-top');
+      const no = el('button', 'cam-drawer-x', '✕');
+      no.setAttribute('aria-label', t('order.close'));
+      no.onclick = () => end(many ? [] : null);
+      const go = el('button', 'cam-drawer-go', '↑');
+      go.hidden = true;
+      go.onclick = () => end(picked.slice());
+      top.append(no, el('b', null, '📒 ' + t('cam.album')), go);
+      const grid = el('div', 'cam-drawer-grid');
+      const note = el('p', 'cam-drawer-note', t('cam.loading'));
+      box.append(top, grid, note);
+      sheet.append(box);
+      sheet.onclick = (e) => { if (e.target === sheet) end(many ? [] : null); };
+      game.hud.append(sheet);
+      const marks = new Map();
+      const number = () => { for (const [x, m] of marks) { const i = picked.indexOf(x); m.textContent = i < 0 ? '' : String(i + 1); m.parentElement.classList.toggle('on', i >= 0); } go.hidden = !picked.length; go.textContent = '↑ ' + picked.length; };
+      lab().album().then((a) => {
+        const ready = a.error ? [] : a.photos.filter((x) => x.ready && x.src);
+        note.textContent = a.error ? why(a.error) : ready.length ? '' : t('cam.empty');
+        note.hidden = !note.textContent;
+        for (const x of ready) {
+          const b = el('button');
+          b.append(Object.assign(el('img'), { src: x.src, alt: t('cam.photo'), loading: 'lazy' }));
+          if (many) { const m = el('i'); marks.set(x, m); b.append(m); }
+          b.onclick = () => {
+            if (!many) { end(x); return; }
+            const i = picked.indexOf(x);
+            if (i >= 0) picked.splice(i, 1); else if (picked.length < PICK_MAX) picked.push(x);
+            number();
+          };
+          grid.append(b);
+        }
+      }, () => { note.textContent = t('cam.network'); });
+    });
+  }
+  // MODUTALK's 📷: pick prints and send them to this friend (a copy of each
+  // into their album, mine stay; the photos show in our talk). One they
+  // already have is passed over.
+  async function sendTo(f) {
+    const list = await pick({ many: true });
+    if (!list.length || busy) return false;
+    busy = true;
+    let sent = 0, fail = null;
+    try {
+      for (const p of list) {
+        const got = await lab().give({ id: newRequestId(), photo: p.id, friend: f.uid });
+        if (got.error) { fail = got.error; if (got.error === 'has') continue; break; }
+        sent++;
+        game.gave?.(f.uid, { key: got.key || p.owner + '/' + p.file, msg: got.msg });
+      }
+    } finally { busy = false; }
+    if (sent) { game.sfx?.pop?.(); game.toast(t('cam.gave', { name: f.name })); }
+    else if (fail) game.toast(t({ full: 'cam.friendFull', has: 'cam.friendHas', notfriend: 'cam.notFriend', rate: 'cam.giveLimit', missing: 'cam.missing', signin: 'cam.missing' }[fail] || 'cam.network', { name: f.name }));
+    return sent > 0;
+  }
+  // A photo of a talk, big: look at it, save it.
+  async function view(key) {
+    const src = srcOf(key);
+    if (!src) return;
+    big?.remove();
+    const mine = big = el('div', 'cam-big');
+    big.setAttribute('role', 'dialog');
+    const fig = el('figure');
+    fig.append(Object.assign(el('img'), { src, alt: t('cam.photo') }));
+    const row = el('div', 'cam-row');
+    const back = el('button', null, t('order.close'));
+    const shut = () => { mine.remove(); if (big === mine) big = null; };
+    back.onclick = shut;
+    big.onclick = (e) => { if (e.target === mine) shut(); };
+    row.append(back, Object.assign(el('a', null, '⬇ ' + t('cam.save')), { href: src, download: 'moduseoul-photo.jpg', target: '_blank', rel: 'noopener' }));
+    big.append(fig, row);
+    game.hud.append(big);
+  }
+  const srcOf = (key) => shown.get(key) || lab().srcOf?.(key) || null;
   function showBig(p) {
     big?.remove();
     big = el('div', 'cam-big');
@@ -597,8 +706,7 @@ export function createCamera(game, kit) {
           let got;
           try { got = await lab().give({ id: newRequestId(), photo: p.id, friend: f.uid }); } finally { busy = false; }
           if (got.error) { game.toast(t({ full: 'cam.friendFull', has: 'cam.friendHas', notfriend: 'cam.notFriend', rate: 'cam.giveLimit', missing: 'cam.missing', signin: 'cam.missing' }[got.error] || 'cam.network', { name: f.name })); return; }
-          game.sfx?.pop?.();
-          game.toast(t('cam.gave', { name: f.name }));
+          gaveTo(f, p, got);
           row.hidden = false; box.remove();
         };
         box.append(fb);
@@ -688,6 +796,7 @@ export function createCamera(game, kit) {
   return {
     flashAt, flashes: () => flashes.size, flashMe: () => flashAt(game.me?.root), inHand, // (the last three: tests)
     open, close, update: () => { flashTick(); update(); }, afterRender, refresh, buy, showLab, showAlbum, closePanels,
+    pick, sendTo, srcOf, view, // (MODUTALK: a photo into a talk, a print as my face)
     get viewing() { return !!vf; },
     get panelOpen() { return !panel.hidden; },
     // (tests)

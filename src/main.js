@@ -2176,6 +2176,7 @@ const chat = createChat({
   get CODE_TEXT() { return CODE_TEXT; }, get wallet() { return wallet; },
   get myLook() { return myLook; }, set myLook(v) { myLook = v; }, get inventory() { return inventory; },
   get nickname() { return nickname; }, get net() { return net; }, get sfx() { return sfx; }, $, OPERATOR_TEXT,
+  get cameraKit() { return cameraKit; }, // (album photos in MODUTALK: game/camera-kit.js)
   cloud, input, myId, myLabel, recentLines, refreshItems, refreshWallet, safety, setLook, firstVisit,
   onChatSent: () => playCounts.chat(), // retention counts (core/sessions.js)
   get whisper() { return inLibrary(); },
@@ -2633,7 +2634,7 @@ const cameraKit = createCameraKit({
   cloud, get wallet() { return wallet; }, bag, get held() { return held; }, setHeld: (h) => setHeld(h), toast: (m) => shop.toast(m), refreshWallet: () => refreshWallet(),
   get sfx() { return sfx; }, get me() { return me; }, hud: $('hud'), panels: $('wallet-panel').parentElement, renderer, camera, canvas,
   renderScenes: () => renderScenes(), get firstPerson() { return firstPerson; }, storeName: () => interior?.store.name,
-  friends: async () => chat.friendBackend?.list(), self: () => ({ uid: myId, name: nickname }), send: (m) => net.sendEmote(m), operator: () => isOperatorName(nickname), // (a photo to a friend; the flash others see; an operator's roll is developed at once)
+  friends: async () => chat.friendBackend?.list(), self: () => ({ uid: myId, name: nickname }), send: (m) => net.sendEmote(m), operator: () => isOperatorName(nickname), gave: (uid, r) => chat.photoGiven(uid, r), // (a photo to a friend; the flash others see; an operator's roll is developed at once)
   framed, frames: { FRAMES, parseFramed }, get inventory() { return inventory; }, reframe: (from, to) => decorGame.reframe(from, to), setPhotoSrc: (k, src) => setFramedSrc(k, src), // (a photo into a frame: core/photo-frames.js)
 });
 // Making cooked dishes tastier (upgrades, game/dish-upgrade.js) in any cooking class's kitchen.
