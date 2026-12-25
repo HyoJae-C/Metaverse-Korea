@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { matCache, addBox } from './three-kit.js';
 import { haneulStore, haneulTower } from './haneul.js';
+import { TRUNK_K } from './world-scale.js';
 import { buildLakeshore } from './lakeshore.js';
 import { cableCarLandmark } from './cablecar.js';
 import { banpoBridge } from './banpo-bridge.js';
@@ -574,9 +575,10 @@ function blossoms(g, l) {
   const pinks = BLOSSOM_COLORS[season].map((c) => new THREE.Color(c));
   const thin = season === 'winter' ? 0.55 : 1; // (bare branches: a small crown)
   spots.forEach(([x, z], i) => {
-    const s = 0.85 + ((i * 37) % 10) / 30;
-    m4.compose(v.set(x, 0, z), q.setFromAxisAngle(v.clone().set(0, 1, 0), i * 1.3), sc.set(s, s, s));
+    const s = (0.85 + ((i * 37) % 10) / 30) * (l.s || 1);
+    m4.compose(v.set(x, 0, z), q.setFromAxisAngle(v.clone().set(0, 1, 0), i * 1.3), sc.set(s * TRUNK_K, s, s * TRUNK_K));
     trunks.setMatrixAt(i, m4);
+    m4.compose(v.set(x, 0, z), q, sc.set(s, s, s));
     if (thin < 1) m4.compose(v.set(x, 1.8 * s, z), q, sc.set(s * thin, s * thin, s * thin));
     crowns.setMatrixAt(i, m4);
     crowns.setColorAt(i, pinks[i % pinks.length]);

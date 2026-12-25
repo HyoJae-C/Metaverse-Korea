@@ -48,7 +48,7 @@ const clean = (g) => { const out = g.index ? g.toNonIndexed() : g; for (const k 
 
 // Walls along a closed ring: the bank's face stands on the ring and the
 // stone runs `side` (+1 or -1 of the segment's left normal) into the land.
-function bank(list, ring, depth, outward) {
+function bank(list, ring, depth, outward, u = 1) {
   // Ring orientation: on land to the left of each segment, or to the right.
   let area = 0;
   for (let i = 0; i < ring.length; i++) { const [x1, z1] = ring[i], [x2, z2] = ring[(i + 1) % ring.length]; area += x1 * z2 - x2 * z1; }
@@ -60,13 +60,13 @@ function bank(list, ring, depth, outward) {
     if (len < 0.05) continue;
     const nx = (-(z2 - z1) / len) * land, nz = ((x2 - x1) / len) * land; // into the land
     const ry = -Math.atan2(z2 - z1, x2 - x1), mx = (x1 + x2) / 2, mz = (z1 + z2) / 2;
-    piece(list, len + 0.35, h, 0.5, mx + nx * 0.25, 0.04 - h / 2, mz + nz * 0.25, ry, C.stone);
-    piece(list, len + 0.4, 0.14, 0.75, mx + nx * 0.3, 0.07, mz + nz * 0.3, ry, C.coping); // coping stones on top
+    piece(list, len + 0.35 * u, h, 0.5 * u, mx + nx * 0.25 * u, 0.04 - h / 2, mz + nz * 0.25 * u, ry, C.stone);
+    piece(list, len + 0.4 * u, 0.14 * u, 0.75 * u, mx + nx * 0.3 * u, 0.07 * u, mz + nz * 0.3 * u, ry, C.coping); // coping stones on top
   }
 }
 
 export function buildLakeshore(g, l) {
-  const depth = l.depth || DEFAULT_DEPTH;
+  const depth = l.depth || DEFAULT_DEPTH, u = l.k || 1; // (k: the size of what stands on the shore, as the people on it)
   const solid = [];
   // Water a little below the ground, the banks down to it.
   const water = [];
@@ -76,8 +76,8 @@ export function buildLakeshore(g, l) {
     w.rotateX(-Math.PI / 2);
     w.translate(0, -depth, 0);
     water.push(w);
-    bank(solid, k.shore, depth, false);
-    for (const isl of k.islands || []) bank(solid, isl, depth, true);
+    bank(solid, k.shore, depth, false, u);
+    for (const isl of k.islands || []) bank(solid, isl, depth, true, u);
   }
   if (water.length) {
     const m = new THREE.Mesh(mergeGeometries(water), new THREE.MeshLambertMaterial({ color: COLORS.water }));
@@ -92,13 +92,13 @@ export function buildLakeshore(g, l) {
       const len = Math.hypot(x2 - x1, z2 - z1);
       if (len < 0.05) continue;
       const ry = -Math.atan2(z2 - z1, x2 - x1), mx = (x1 + x2) / 2, mz = (z1 + z2) / 2;
-      piece(solid, len + 0.06, 0.07, 0.07, mx, 0.95, mz, ry, C.rail);
-      piece(solid, len + 0.06, 0.05, 0.05, mx, 0.5, mz, ry, C.rail);
-      const n = Math.max(1, Math.round(len / 2.4));
-      for (let k = 0; k < n; k++) piece(solid, 0.08, 0.95, 0.08, x1 + ((x2 - x1) * k) / n, 0.48, z1 + ((z2 - z1) * k) / n, ry, C.rail);
+      piece(solid, len + 0.06 * u, 0.07 * u, 0.07 * u, mx, 0.95 * u, mz, ry, C.rail);
+      piece(solid, len + 0.06 * u, 0.05 * u, 0.05 * u, mx, 0.5 * u, mz, ry, C.rail);
+      const n = Math.max(1, Math.round(len / (2.4 * u)));
+      for (let k = 0; k < n; k++) piece(solid, 0.08 * u, 0.95 * u, 0.08 * u, x1 + ((x2 - x1) * k) / n, 0.48 * u, z1 + ((z2 - z1) * k) / n, ry, C.rail);
     }
     const [x, z] = line[line.length - 1];
-    piece(solid, 0.08, 0.95, 0.08, x, 0.48, z, 0, C.rail);
+    piece(solid, 0.08 * u, 0.95 * u, 0.08 * u, x, 0.48 * u, z, 0, C.rail);
   }
   // Benches facing the water (ry: the way you look when sitting).
   for (const [x, z, ry] of l.benches || []) {
@@ -106,34 +106,36 @@ export function buildLakeshore(g, l) {
     piece(b, 1.7, 0.08, 0.46, 0, 0.45, 0, 0, C.wood);
     piece(b, 1.7, 0.4, 0.07, 0, 0.72, -0.24, 0, C.wood);
     for (const sx of [-0.7, 0.7]) { piece(b, 0.07, 0.45, 0.42, sx, 0.22, 0, 0, C.woodDark); piece(b, 0.07, 0.55, 0.07, sx, 0.72, -0.25, 0, C.woodDark); }
-    for (const p of b) { p.rotateY(ry); p.translate(x, 0, z); solid.push(p); }
+    for (const p of b) { p.scale(u, u, u); p.rotateY(ry); p.translate(x, 0, z); solid.push(p); }
   }
   // Lamps with a ring of flowers round each foot.
   const glow = [];
   (l.lamps || []).forEach(([x, z], i) => {
-    piece(solid, 0.36, 0.3, 0.36, x, 0.15, z, 0, C.pole);
-    piece(solid, 0.12, 3.3, 0.12, x, 1.8, z, 0, C.pole);
-    piece(solid, 0.5, 0.08, 0.5, x, 3.45, z, 0, C.pole);
-    const s = new THREE.SphereGeometry(0.32, 10, 8);
-    s.translate(x, 3.78, z);
-    glow.push(paint(s, C.glow));
+    const b = [];
+    piece(b, 0.36, 0.3, 0.36, 0, 0.15, 0, 0, C.pole);
+    piece(b, 0.12, 3.3, 0.12, 0, 1.8, 0, 0, C.pole);
+    piece(b, 0.5, 0.08, 0.5, 0, 3.45, 0, 0, C.pole);
     for (let k = 0; k < 6; k++) {
       const a = (k / 6) * Math.PI * 2 + i, f = new THREE.IcosahedronGeometry(0.2, 0);
       f.scale(1, 0.7, 1);
-      f.translate(x + Math.cos(a) * 0.6, 0.18, z + Math.sin(a) * 0.6);
-      solid.push(paint(f, FLOWERS[(i + k) % FLOWERS.length]));
+      f.translate(Math.cos(a) * 0.6, 0.18, Math.sin(a) * 0.6);
+      b.push(paint(f, FLOWERS[(i + k) % FLOWERS.length]));
     }
+    const s = paint(new THREE.SphereGeometry(0.32, 10, 8).translate(0, 3.78, 0), C.glow);
+    for (const p of [...b, s]) { p.scale(u, u, u); p.translate(x, 0, z); }
+    solid.push(...b);
+    glow.push(s);
   });
   // Bridges over the water (a road or path from a to b, w wide): a deck under
   // the road and a parapet each side.
   for (const { a: [x1, z1], b: [x2, z2], w } of l.bridges || []) {
     const len = Math.hypot(x2 - x1, z2 - z1), ry = -Math.atan2(z2 - z1, x2 - x1) + Math.PI / 2;
     const mx = (x1 + x2) / 2, mz = (z1 + z2) / 2, ux = (z2 - z1) / len, uz = -(x2 - x1) / len; // across the deck
-    piece(solid, w + 0.6, 0.45, len, mx, -0.2, mz, ry, C.coping);
+    piece(solid, w + 0.6 * u, 0.45, len, mx, -0.2, mz, ry, C.coping);
     for (const s of [-1, 1]) {
-      const px = mx + ux * s * (w / 2 + 0.15), pz = mz + uz * s * (w / 2 + 0.15);
-      piece(solid, 0.3, 0.75, len, px, 0.38, pz, ry, C.stone);
-      piece(solid, 0.4, 0.1, len, px, 0.8, pz, ry, C.coping);
+      const px = mx + ux * s * (w / 2 + 0.15 * u), pz = mz + uz * s * (w / 2 + 0.15 * u);
+      piece(solid, 0.3 * u, 0.75 * u, len, px, 0.38 * u, pz, ry, C.stone);
+      piece(solid, 0.4 * u, 0.1 * u, len, px, 0.8 * u, pz, ry, C.coping);
     }
   }
   if (solid.length) {

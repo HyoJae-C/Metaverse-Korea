@@ -39,6 +39,18 @@ def shapes(m, ox, oz):
         if isinstance(l.get('x'), (int, float)): out.append(Point(x + ox, z + oz).buffer(max(l.get('clear') or 0, l.get('r') if isinstance(l.get('r'), (int, float)) else 0, 5)))
     return [g for g in out if not g.is_empty]
 
+def real_lake(m, ox, oz, lake):
+    """Songpa without today's enlarged Seokchon Lake, and the ground the real
+    one takes (build_lake.py; src/game/quarter-lake.js makes the same change)."""
+    mx, mz = lake['shore']['x'], lake['shore']['z']
+    here = lambda o: any(math.hypot(x + ox - mx, z + oz - mz) < 160 for x, z in o['p'])
+    m = {**m, 'areas': [a for a in m['areas'] if not here(a) or not (a['k'] == 'water' or (a['k'] == 'park' and not a.get('src')))],
+         'blockers': [b for b in m['blockers'] if not here(b)],
+         'landmarks': [l for l in m['landmarks'] if l['type'] != 'lakeshore' and not (l['type'] == 'blossoms' and here(l))],
+         'roads': [r for r in m['roads'] if (r.get('n') or {}).get('en') != 'Seokchon Lake walk']}
+    shore = Polygon([(x + mx, z + mz) for x, z in lake['shore']['lakes'][0]['shore']])
+    return m, [Polygon(p).buffer(1) for p in lake['parks']] + [shore.buffer(1)]
+
 def greens(work, near, ground, built, feet, roads):
     """The real parks, lawns and woods (OSM) and the trees on them, and trees
     at the foot of the tall blocks (made up). Trees keep off walls and roads."""
@@ -77,7 +89,9 @@ def main(work):
     c = region['closed']; closed = closed_grid(c); C = c['cell']
     keep = []; streets = [LineString(r['p']) for r in base['roads'] if len(r['p']) > 1]
     for d in region['districts']:
-        m = load(d['map']); ox, oz = d.get('offset', [0, 0]); streets += [LineString([(x + ox, z + oz) for x, z in r['p']]) for r in m.get('roads', []) if len(r['p']) > 1 and not r.get('bike')]; g = shapes(m, ox, oz)
+        m = load(d['map']); ox, oz = d.get('offset', [0, 0])
+        if d['id'] == 'songpa': m, lake = real_lake(m, ox, oz, load('quarter/lake.json')); keep += lake
+        streets += [LineString([(x + ox, z + oz) for x, z in r['p']]) for r in m.get('roads', []) if len(r['p']) > 1 and not r.get('bike')]; g = shapes(m, ox, oz)
         if d['id'] in QUARTER:
             made = [Polygon([(x + ox, z + oz) for x, z in b['p']]).buffer(0) for b in m['buildings'] if plain(b) or d['id'] == 'bukchon']
             grow = 7 if d['id'] == 'bukchon' else 12

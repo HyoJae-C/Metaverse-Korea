@@ -936,7 +936,7 @@ const zooGame = {
 };
 const streetSeats = benchSeats(map.landmarks).concat(edgeSeats(streams)); // park benches (Seoul Forest) and the edge of the water down by a stream
 const storeData = [...((await storesPromise)?.stores || []), ...((await homesPromise)?.homes || [])];
-if (map.quarterShops) (await import('./game/quarter-map.js')).moveShops(storeData, map.quarterShops, map.quarterDoor);
+if (map.quarterShops) (await import('./game/quarter-map.js')).moveShops(storeData, map.quarterShops, map.quarterDoor, map.quarterLake);
 // Product descriptions: at the first shop door (game/store-descs.js).
 const storeDescs = createStoreDescs({ url: `${BASE}regions/${regionId}/store-descs.json`, stores: () => storeData });
 const zoneData = (await zonesPromise)?.zones || [];
@@ -1036,7 +1036,7 @@ const olympicAt = (region.districts || []).find((d) => d.id === 'olympic-park')?
 const pungmul = olympicAt ? new PungmulTroupe(scene, [olympicAt[0] + PLAZA_SPOT[0], olympicAt[1] + PLAZA_SPOT[1]], { lowSpec: lowSpec || !!softwareGL }) : null;
 // Stamp tour (data/stamps.js): a stamp stand at each place. A stand beside a
 // shop only appears once that shop is on the map.
-const tourStamps = availableStamps(STAMPS, (id) => !!storefronts.get(id));
+const tourStamps = availableStamps(map.quarterLake ? map.quarterLake.stamps(STAMPS) : STAMPS, (id) => !!storefronts.get(id));
 const stampStands = new StampStands(scene, tourStamps, (id) => storefronts.get(id), (x, z, r) => collision.blocked(x, z, r), (x, z) => yardY(map.landmarks, x, z)); // (a stand by a shop moves off a wall; up on the cathedral's yard)
 const busking = new BuskingZones(scene, $('labels'), region.busking || [], { findFreeSpot, showBubble });
 
@@ -6615,7 +6615,7 @@ function placeRemoteRider(ch, cs, q) {
   const f = coasterSeat(train, seat, coasterNow(), q.cf);
   ch.root.rotation.order = 'YXZ';
   sitOnTrack(ch.root, f);
-  if (op) ch.root.applyMatrix4(op.toWorld);
+  if (op) { const size = ch.root.scale.x; ch.root.applyMatrix4(op.toWorld); ch.root.scale.setScalar(size); } // (its own size: core/street-size.js)
   const up = f.tr.phase === 'drop' || (f.tr.phase === 'run' && f.tr.k01 > 0.55);
   if (up !== !!q.coUp) { q.coUp = up; ch.setMoves?.(up ? ARMS_UP : null); }
   ch.setWind?.(f.tr.k01);
@@ -6784,19 +6784,19 @@ const PARK_OUT = { x: 26.2, z1: 14.2 }; // (a little wider, so you don't flicker
 const PARK_NEAR = 220; // drawn (and built) within this many metres
 const PARK_STAFF = 80; // its sellers and duck boats drawn within this many metres
 const openParks = storefronts.items.filter((i) => i.open).map((item) => {
-  const { at: [ox, oz], ry } = item.store.open;
+  const { at: [ox, oz], ry, k = 1 } = item.store.open; // (k: its size against the street's, ?scale=quarter)
   // Its lawn in the same green as the street's grass around it (just behind
   // it, or beside it), so the park reads as one with the riverside, not a patch.
   const around = [[0, 15.5], [0, 18], [0, 21], [-28, 6], [28, 6]].map(([x, z]) => [ox + x * Math.cos(ry) + z * Math.sin(ry), oz - x * Math.sin(ry) + z * Math.cos(ry)]);
   const grass = around.map(([x, z]) => map.areas.find((a) => (a.k === 'park' || a.k === 'grass') && pointInPoly(x, z, a.p))).find(Boolean);
   if (grass) item.store.open.grass = COLORS[grass.k];
-  const toWorld = new THREE.Matrix4().makeRotationY(ry).setPosition(ox, 0, oz);
+  const toWorld = new THREE.Matrix4().makeRotationY(ry).scale(new THREE.Vector3(k, k, k)).setPosition(ox, 0, oz);
   // (a park with its own shore, like Modu Land's island, says where its
   // edge is: `lawn` to walk in, the wider `out` to walk off)
   const { lawn = null, out = null } = item.store.open;
-  return { item, ox, oz, ry, cos: Math.cos(ry), sin: Math.sin(ry), toWorld, toLocal: toWorld.clone().invert(), built: null, near: false, lawn, out };
+  return { item, ox, oz, ry, k, cos: Math.cos(ry) * k, sin: Math.sin(ry) * k, toWorld, toLocal: toWorld.clone().invert(), built: null, near: false, lawn, out };
 });
-const parkLocal = (o, x, z) => { const dx = x - o.ox, dz = z - o.oz; return [dx * o.cos - dz * o.sin, dx * o.sin + dz * o.cos]; };
+const parkLocal = (o, x, z) => { const dx = (x - o.ox) / (o.k * o.k), dz = (z - o.oz) / (o.k * o.k); return [dx * o.cos - dz * o.sin, dx * o.sin + dz * o.cos]; };
 function parkWorld(o, x, z) { return [o.ox + x * o.cos + z * o.sin, o.oz - x * o.sin + z * o.cos]; }
 const openParkHere = () => (mode === 'store' && interior?.store?.open ? openParks.find((o) => o.item.store === interior.store) : null);
 // Where I am in the street's metres (in an open park: its spot turned into
@@ -6919,10 +6919,13 @@ function updateOpenParks(dt) {
 // depth, so buildings and trees hide what's behind them either way).
 const parkCam = new THREE.PerspectiveCamera();
 parkCam.matrixWorldAutoUpdate = false;
-function viewThrough(m) {
+// (into a park at its own size the eye's matrix takes the scale; out of one it
+// leaves it, so the street is always seen in its own metres: same fog, same reach)
+function viewThrough(m, from = camera.matrixWorld) {
   parkCam.projectionMatrix.copy(camera.projectionMatrix);
   parkCam.projectionMatrixInverse.copy(camera.projectionMatrixInverse);
-  parkCam.matrixWorld.multiplyMatrices(m, camera.matrixWorld);
+  parkCam.matrixWorld.multiplyMatrices(m, from);
+  if (m.elements[5] < 1) { parkCam.matrixWorld.decompose(parkCam.position, parkCam.quaternion, parkCam.scale); parkCam.matrixWorld.compose(parkCam.position, parkCam.quaternion, parkCam.scale.set(1, 1, 1)); }
   parkCam.matrixWorldInverse.copy(parkCam.matrixWorld).invert();
   parkCam.matrixWorld.decompose(parkCam.position, parkCam.quaternion, parkCam.scale); // (name tags measure how far they are from the camera's position)
   return parkCam;
@@ -6935,7 +6938,7 @@ function renderScenes() {
   if (here) {
     renderer.render(scene, viewThrough(here.toWorld)); // the street round the park
     renderer.autoClear = false;
-    renderer.render(activeScene, camera);
+    renderer.render(activeScene, here.k === 1 ? camera : viewThrough(here.toLocal, parkCam.matrixWorld.clone())); // (both seen from the one eye)
     renderer.autoClear = true;
     return;
   }
@@ -8376,7 +8379,7 @@ renderer.setAnimationLoop((now) => {
     const speed = (riding ? rideSpeed() : (running ? (inStore ? STORE_RUN : RUN) : walkPace) * gymLog.boost) * Math.min(1, mag) * wxSpeed() * poolGame.pool.slow * snowman.speed * (mode === 'street' ? bukhan.pace(p) : interior?.pace?.(p) ?? 1); // (slower in the pool's water, rolling a big snowball, up a steep mountain path, or crawling in a room's tunnel)
     const fx = -Math.sin(moveRef.yaw), fz = -Math.cos(moveRef.yaw); // forward
     const rx = Math.cos(moveRef.yaw), rz = -Math.sin(moveRef.yaw); // right
-    const pace = speed * (inStore ? 1 : PACE_K);
+    const pace = speed * (inStore ? 1 : PACE_K / (openParkHere()?.k || 1));
     const dx = (fx * my + rx * mx) * pace * dt;
     const dz = (fz * my + rz * mx) * pace * dt;
     let [nx, nz] = activeCollision.move(p.x, p.z, dx, dz, myR());
@@ -8587,7 +8590,7 @@ renderer.setAnimationLoop((now) => {
     if (ride?.kind === 'coaster') { st.cs = ride.train * 10 + ride.seat + 1; [st.x, st.z] = peerSpot(COASTER_OFF.x, COASTER_OFF.z); st.ry = 0; } // (others place us from the clock: nothing to send while we ride)
     if (teleports) st.tp = teleports;
     if (tarot.myTicket && interior?.store.workshop === 'tarot') st.tq = tarot.myTicket; // our place in the tarot café line
-    if ((Math.abs(p.y) > 0.05 || seated) && ride?.kind !== 'coaster') st.y = Math.round(p.y * 100) / 100; // on subway stairs (not on the coaster: others place us from the clock)
+    if ((Math.abs(p.y) > 0.05 || seated) && ride?.kind !== 'coaster') st.y = Math.round(p.y * (sop?.k || 1) * 100) / 100; // on subway stairs (not on the coaster: others place us from the clock)
     sky.state(st); // flying, carried, on a roof
     heli.state(st); // an operator's helicopter: where it lands and when, flying it, riding in it
     if (riding) st.bk = riding;
