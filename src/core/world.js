@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { glowAtNight, dimAtNight } from './weather.js';
 import { PLAIN, BAY, STOREY, baysOf, storeysOf, FACADE_ROOFS, facadesFor, makeFacadeTextures, useFacades } from './facades.js';
+import { PEOPLE_K, QUARTER } from './world-scale.js';
 import { SEASON, BARE, MIX, leafColor, leafHash, ginkgoColor, barkColor } from './season.js';
 import { bareCrown } from './bare-tree.js';
 
@@ -50,7 +51,8 @@ function ginkgoCrown() {
 }
 
 const ROAD_Y = { walk: 0.06, default: 0.04 };
-const RAIL_DECK_Y = 9; // Line 2 runs on a viaduct through Seongsu
+const RAIL_K = QUARTER ? 0.29 : 1; // (with the size switch: the real viaduct's 10 m at 1/4)
+const RAIL_DECK_Y = 9 * RAIL_K; // Line 2 runs on a viaduct through Seongsu
 
 // Low-poly cartoon palette.
 export const COLORS = {
@@ -406,7 +408,7 @@ function stoneTexture() {
 // few reddish ones, and a darker joint. A tile that repeats every PAVING_TILE
 // metres; a block is 1 x 0.5 m (far bigger than a real one: at 0.5 x 0.25 m
 // the joints were too close together from the game's camera, Yozi 2026-12-01).
-export const PAVING_TILE = 4;
+export const PAVING_TILE = 4 * PEOPLE_K; // (blocks go by the people on them)
 let pavingTex;
 function pavingTexture() {
   if (pavingTex !== undefined) return pavingTex;
@@ -615,10 +617,11 @@ export function signedArea(p) {
 }
 
 // Elevated rail: a deck on pillars. Ground-level rail: just the track bed.
+const PILLAR_GAP = 30 * RAIL_K;
 function makeRail(rails) {
   if (!rails.length) return null;
   const geos = [];
-  const deckW = 9;
+  const deckW = 9 * RAIL_K;
   for (const r of rails) {
     const y = r.e ? RAIL_DECK_Y : 0.08;
     let sinceLastPillar = Infinity;
@@ -627,22 +630,22 @@ function makeRail(rails) {
       const [x2, z2] = r.p[i + 1];
       const len = Math.hypot(x2 - x1, z2 - z1);
       if (len < 0.01) continue;
-      const deck = new THREE.BoxGeometry(len + 0.5, r.e ? 1.2 : 0.15, r.e ? deckW : 4);
+      const deck = new THREE.BoxGeometry(len + 0.5, r.e ? 1.2 * RAIL_K : 0.15, r.e ? deckW : 4);
       deck.rotateY(-Math.atan2(z2 - z1, x2 - x1));
       deck.translate((x1 + x2) / 2, y, (z1 + z2) / 2);
       geos.push(deck);
       if (r.e) {
-        // Pillars roughly every 30 m.
-        let d = 30 - Math.min(sinceLastPillar, 30);
+        // Pillars roughly every 30 m (closer with the size switch).
+        let d = PILLAR_GAP - Math.min(sinceLastPillar, PILLAR_GAP);
         while (d <= len) {
           const t = d / len;
           const px = x1 + (x2 - x1) * t, pz = z1 + (z2 - z1) * t;
-          const pillar = new THREE.CylinderGeometry(0.9, 1.1, RAIL_DECK_Y, 8);
-          pillar.translate(px, RAIL_DECK_Y / 2 - 0.6, pz);
+          const pillar = new THREE.CylinderGeometry(0.9 * RAIL_K, 1.1 * RAIL_K, RAIL_DECK_Y, 8);
+          pillar.translate(px, RAIL_DECK_Y / 2 - 0.6 * RAIL_K, pz);
           geos.push(pillar);
-          d += 30;
+          d += PILLAR_GAP;
         }
-        sinceLastPillar = len - (d - 30);
+        sinceLastPillar = len - (d - PILLAR_GAP);
       }
     }
   }

@@ -30,6 +30,7 @@ export function latLonToLocal(center, lat, lon) {
 // facade point and outward normal. `isBlocked(x, z)` tells whether a point
 // is inside a building; it rules out walls that face a neighbouring building
 // (the door would be unreachable).
+const WALL_MIN = 5 * FK; // (a wall wide enough for a front)
 export function nearestFacade(buildings, x, z, isBlocked) {
   const cands = [];
   for (const b of buildings) {
@@ -41,7 +42,7 @@ export function nearestFacade(buildings, x, z, isBlocked) {
       const [x2, z2] = p[(i + 1) % p.length];
       const dx = x2 - x1, dz = z2 - z1;
       const len = Math.hypot(dx, dz);
-      if (len < 5) continue;
+      if (len < WALL_MIN) continue;
       // Keep the sign inside the edge.
       const margin = Math.min(len / 2, (SIGN_W / 2 + 0.4) * FK);
       let t = ((x - x1) * dx + (z - z1) * dz) / (len * len);

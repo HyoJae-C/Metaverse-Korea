@@ -502,7 +502,8 @@ const fetchMapFile = (file) => {
   }).catch((e) => (e.code === 'noMap' || tries <= 1 ? Promise.reject(e) : new Promise((ok) => setTimeout(ok, 1500)).then(() => get(tries - 1))));
   return get(3);
 };
-const mapPromise = loadRegionMap(region, fetchMapFile);
+const mapPromise = loadRegionMap(region, fetchMapFile)
+  .then((m) => (QUARTER ? import('./game/quarter-map.js').then((q) => q.loadQuarter(m, region, fetchMapFile)) : m)); // (the real blocks at 1/4)
 // And the player's character model, so it is ready when they walk in.
 preloadModel(loadLook().model);
 
@@ -935,6 +936,7 @@ const zooGame = {
 };
 const streetSeats = benchSeats(map.landmarks).concat(edgeSeats(streams)); // park benches (Seoul Forest) and the edge of the water down by a stream
 const storeData = [...((await storesPromise)?.stores || []), ...((await homesPromise)?.homes || [])];
+if (map.quarterShops) (await import('./game/quarter-map.js')).moveShops(storeData, map.quarterShops);
 // Product descriptions: at the first shop door (game/store-descs.js).
 const storeDescs = createStoreDescs({ url: `${BASE}regions/${regionId}/store-descs.json`, stores: () => storeData });
 const zoneData = (await zonesPromise)?.zones || [];
@@ -1162,11 +1164,11 @@ if (square) {
     sh.lineTo(-hw + cr, hl); sh.quadraticCurveTo(-hw, hl, -hw, hl - cr);
     sh.lineTo(-hw, -hl + cr); sh.quadraticCurveTo(-hw, -hl, -hw + cr, -hl);
     paveGeo = new THREE.ShapeGeometry(sh, 6).rotateX(-Math.PI / 2);
-    pt.repeat.set(1 / 2, 1 / 2); // ShapeGeometry UVs are in metres: a block is about 0.4 m
+    pt.repeat.set(0.5 / PEOPLE_K, 0.5 / PEOPLE_K); // ShapeGeometry UVs are in metres: a block is about 0.4 m
   } else {
     const PAVE_R = 24;
     paveGeo = new THREE.CircleGeometry(PAVE_R, 48).rotateX(-Math.PI / 2);
-    pt.repeat.set(PAVE_R / 2, PAVE_R / 2);
+    pt.repeat.set(PAVE_R / 2 / PEOPLE_K, PAVE_R / 2 / PEOPLE_K);
   }
   const pave = new THREE.Mesh(paveGeo, new THREE.MeshLambertMaterial({ map: pt }));
   pave.position.set(square.x, 0.016, square.z);
