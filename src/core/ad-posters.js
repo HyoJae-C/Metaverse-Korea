@@ -197,6 +197,7 @@ export class AdPosters {
     this.root = new THREE.Group();
     this.spots = emptyLots(buildings, stores.map((s) => placeOf(s, center, latLonToLocal)));
     this.posters = {}; // spot id -> the big poster mesh (for setPoster)
+    this.looks = []; // booked ads and photo walls: [{ x, z, top }] (game/ad-look.js: look up at them)
     const smalls = smallMaterial();
     const shutter = shutterMat();
     shutter.map.wrapS = shutter.map.wrapT = THREE.RepeatWrapping;
@@ -220,6 +221,7 @@ export class AdPosters {
       const top = (b.h || 8) - 0.6, bottom = sh + 0.6;
       const bw = Math.min(wide - 2, 10, ((top - bottom) / 0.62));
       const ad = booked[id];
+      if (ad) this.looks.push({ x: front.x, z: front.z, top });
       if (ad?.image) photoPoster(g, base + ad.image, Math.min(wide - 2, 10), top - bottom - 0.4, bottom + 0.4, ad.credit);
       else if (bw > 3) {
         const bh = bw * 0.62;
@@ -250,6 +252,7 @@ export class AdPosters {
       g.rotation.y = Math.atan2(front.nx, front.nz);
       photoPoster(g, base + ad.image, front.half * 2 - 0.8, top - bottom, bottom, ad.credit);
       this.root.add(g);
+      this.looks.push({ x: front.x, z: front.z, top });
     }
     // Big photos on the walls of ordinary buildings (e.g. round a square).
     for (const b of buildings) {
@@ -263,6 +266,7 @@ export class AdPosters {
       g.rotation.y = Math.atan2(front.nx, front.nz);
       photoPoster(g, base + ad.image, Math.min(front.half * 2 - 4, 26), top - bottom, bottom, ad.credit);
       this.root.add(g);
+      this.looks.push({ x: front.x, z: front.z, top });
     }
     scene.add(this.root);
   }

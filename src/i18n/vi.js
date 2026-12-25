@@ -432,6 +432,7 @@ export const VI = {
   'dragTurn.off': 'Khi đang đi hay chạy, trái phải được giữ cố định. Kéo chỉ nghiêng lên xuống.',
   'settings.follow': 'Camera đi theo sau lưng',
   'follow.on': 'Khi đi, camera từ từ xoay ra sau lưng bạn.',
+  'adLook.hint': 'Gần quảng cáo lớn, kéo màn hình lên để ngước nhìn.',
   'follow.off': 'Camera chỉ xoay khi bạn kéo.',
   'fp.on': 'Góc nhìn thứ nhất: bấm để dùng chuột, Esc để thả, V hoặc thu nhỏ để quay lại',
   'fp.off': 'Đã về góc nhìn bình thường',

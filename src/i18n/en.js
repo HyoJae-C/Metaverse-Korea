@@ -431,6 +431,7 @@ export const EN = {
   'dragTurn.off': 'While walking or running, left and right stay fixed. Drag tilts up and down.',
   'settings.follow': 'Camera follows behind you',
   'follow.on': 'The camera turns to follow you as you walk.',
+  'adLook.hint': 'Near a big ad, drag the screen up to look up at it.',
   'follow.off': 'The camera turns only when you drag it.',
   'fp.on': 'First-person view: click to grab the mouse, Esc to let go, V or zoom out to go back',
   'fp.off': 'Back to the normal view',

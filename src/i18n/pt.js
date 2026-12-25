@@ -433,6 +433,7 @@ export const PT = {
   "settings.follow": "A câmera segue atrás de você",
   "follow.on": "A câmera gira para seguir você enquanto anda.",
   "follow.off": "A câmera só gira quando você arrasta.",
+  "adLook.hint": "Perto de um anúncio grande, arraste a tela para cima para olhar para ele.",
   "fp.on": "Primeira pessoa: clique para prender o mouse, Esc para soltar, V ou afaste o zoom para voltar",
   "fp.off": "De volta à visão normal",
   "settings.signs": "Traduzir placas das lojas",

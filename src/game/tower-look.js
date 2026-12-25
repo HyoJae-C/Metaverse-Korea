@@ -29,19 +29,33 @@ export function towerLift(pitch, dist, gain = TOWER_LOOK.gain) {
 }
 
 // also(p): another place that looks up (game/buddha-view.js), its lowest pitch or null.
+// A `more` entry with `back: true` (the ads, game/ad-look.js) puts the view
+// back level as soon as you walk on; the towers keep it while you're near.
 export function createTowerLook(at, also = () => null, more = () => []) {
   let gain = TOWER_LOOK.gain; // the tower you're by (min() picks it)
+  let back = false, px = null, pz = null;
+  let rest = 0.42, returning = false; // (the pitch you walk with: walking on from an ad goes back to it)
   return {
     min(p) {
       const t = at();
-      gain = TOWER_LOOK.gain;
+      gain = TOWER_LOOK.gain; back = false;
       if (t && Math.hypot(p.x - t.x, p.z - t.z) < TOWER_LOOK.range) return TOWER_LOOK.minPitch;
-      for (const q of more() || []) if (Math.hypot(p.x - q.x, p.z - q.z) < q.range) { gain = q.gain || gain; return TOWER_LOOK.minPitch; }
+      for (const q of more() || []) if (Math.hypot(p.x - q.x, p.z - q.z) < q.range) { gain = q.gain || gain; back = !!q.back; return TOWER_LOOK.minPitch; }
       return also(p);
     },
     lift: (pitch, dist) => towerLift(pitch, dist, gain),
+    // By a `back` place (an ad) right now (after min()).
+    get back() { return back; },
     tick(cam, p, dt) {
-      if (cam.pitch < TOWER_LOOK.from && this.min(p) == null) cam.pitch += (TOWER_LOOK.from - cam.pitch) * Math.min(1, dt * 2);
+      const moved = px != null && Math.hypot(p.x - px, p.z - pz) > 0.4 * dt; // (walking, not a nudge)
+      px = p.x; pz = p.z;
+      const here = this.min(p);
+      if (moved && !returning && cam.pitch >= 0.12) rest = cam.pitch;
+      if (back && moved && cam.pitch < TOWER_LOOK.from) returning = true;
+      if (returning) {
+        cam.pitch += (rest - cam.pitch) * Math.min(1, dt * 6);
+        if (Math.abs(rest - cam.pitch) < 0.01) { cam.pitch = rest; returning = false; }
+      } else if (cam.pitch < TOWER_LOOK.from && here == null) cam.pitch += (TOWER_LOOK.from - cam.pitch) * Math.min(1, dt * 2);
     },
   };
 }

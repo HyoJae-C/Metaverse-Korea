@@ -432,6 +432,7 @@ export const ID = {
   'dragTurn.off': 'Saat berjalan atau berlari, kiri dan kanan tetap. Geser hanya memiringkan ke atas dan bawah.',
   'settings.follow': 'Kamera mengikuti dari belakang',
   'follow.on': 'Saat berjalan, kamera pelan-pelan berputar ke belakangmu.',
+  'adLook.hint': 'Di dekat iklan besar, geser layar ke atas untuk melihat ke atas.',
   'follow.off': 'Kamera hanya berputar saat kamu menggesernya.',
   'fp.on': 'Tampilan orang pertama: klik untuk memakai mouse, Esc untuk melepas, V atau perkecil untuk kembali',
   'fp.off': 'Kembali ke tampilan biasa',

@@ -431,6 +431,7 @@ export const ES = {
   'dragTurn.off': 'Al caminar o correr, los lados quedan fijos. Arrastrar solo inclina arriba y abajo.',
   'settings.follow': 'La cámara te sigue por detrás',
   'follow.on': 'Al caminar, la cámara gira despacio para quedar detrás de ti.',
+  'adLook.hint': 'Cerca de un anuncio grande, arrastra la pantalla hacia arriba para mirarlo.',
   'follow.off': 'La cámara solo gira cuando la arrastras.',
   'fp.on': 'Vista en primera persona: haz clic para usar el ratón, Esc para soltarlo, V o aleja el zoom para volver',
   'fp.off': 'Has vuelto a la vista normal',

@@ -430,6 +430,7 @@ export const FR = {
   'dragTurn.off': 'En marchant ou en courant, gauche et droite restent fixes. Glisser incline seulement haut et bas.',
   'settings.follow': 'La caméra vous suit de dos',
   'follow.on': 'En marchant, la caméra tourne doucement pour se placer derrière vous.',
+  'adLook.hint': 'Près d\'une grande pub, faites glisser l\'écran vers le haut pour la regarder.',
   'follow.off': 'La caméra ne tourne que quand vous la faites glisser.',
   'fp.on': 'Vue à la première personne : cliquez pour prendre la souris, Échap pour la lâcher, V ou dézoomez pour revenir',
   'fp.off': 'Retour à la vue normale',
