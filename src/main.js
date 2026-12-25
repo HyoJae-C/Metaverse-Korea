@@ -5563,7 +5563,7 @@ const districtOfStore = (st) => st.district || districtAt(dBoxes, ...storeAt(st)
 // and a paper sign by each hiring shop's door.
 {
   const signLang = () => (signsTranslated ? getLanguage() : 'en');
-  const jobs = storefronts.items.filter((i) => jobOf(i.store)).map((i) => ({
+  const jobs = storefronts.items.filter((i) => !i.alt && jobOf(i.store)).map((i) => ({
     item: i, id: i.store.id, x: i.door.x, z: i.door.z, district: districtOfStore(i.store),
     ad: { job: jobOf(i.store), shopNames: i.store.name, district: districtOfStore(i.store), color: i.store.colors?.sign },
   }));
@@ -7289,7 +7289,7 @@ function talkToGuide(npc = squareNpc) {
     const d = !atSquare && here?.store ? districtOfStore(here.store) : npc === welcomeNpc ? firstStop.district : null;
     const a = quests.start({
       route: npc === welcomeNpc ? firstStop.trip : null, // the first trip, from the welcome guide: one that fits where they started
-      stores: storefronts.items.filter((i) => i.store.category !== 'home' && !placeClosed(i.store) && (!d || (i.store.category !== 'info' && districtOfStore(i.store) === d))).map((i) => i.store.id),
+      stores: storefronts.items.filter((i) => !i.alt && i.store.category !== 'home' && !placeClosed(i.store) && (!d || (i.store.category !== 'info' && districtOfStore(i.store) === d))).map((i) => i.store.id),
       has: (kind) => (kind !== 'pet' || Object.keys(ITEMS).some((id) => ITEMS[id].pet && inventory.has(id))) // only if you have a pet
         && (atSquare || (kind !== 'dance' && kind !== 'coffee')), // (those two point back to Seongsu)
     });

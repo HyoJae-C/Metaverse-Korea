@@ -224,7 +224,7 @@ export async function createTodayPeople(game) {
     const fair = game.zones.items.filter((z) => z.zone.id !== zone && far(z.x, z.z) >= 100 && far(z.x, z.z) <= 500).sort((a, b) => (a.zone.id < b.zone.id ? -1 : 1));
     let goal = null;
     if (fair.length) { const z = fair[(p.age + p.i) % fair.length]; goal = { x: z.x, z: z.z, label: localName(z.zone.name, getLanguage()) }; } else {
-      const shops = game.storefronts.items.filter((it) => it.door && far(it.door.x, it.door.z) >= 150 && far(it.door.x, it.door.z) <= 350).sort((a, b) => (a.store.id < b.store.id ? -1 : 1));
+      const shops = game.storefronts.items.filter((it) => !it.alt && it.door && far(it.door.x, it.door.z) >= 150 && far(it.door.x, it.door.z) <= 350).sort((a, b) => (a.store.id < b.store.id ? -1 : 1));
       const it = shops[(p.age + p.i) % (shops.length || 1)];
       if (it) goal = { x: it.door.x, z: it.door.z, label: localName(it.store.name, getLanguage()) };
     }
