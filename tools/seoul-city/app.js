@@ -11,7 +11,7 @@ const PLACES = [
   ['남산', 37.5512, 126.9882], ['홍대입구', 37.5572, 126.9245], ['여의도', 37.5216, 126.9243], ['강남역', 37.4979, 127.0276],
   ['잠실', 37.5126, 127.1025], ['반포대교', 37.5148, 126.9963], ['북한산 우이', 37.6585, 127.0118], ['구로', 37.4954, 126.8875],
 ];
-const SIZES = [[1, '지금 (100%)'], [0.8, '80%'], [0.65, '65%'], [0.5, '50%']];
+const SIZES = [[1, '지금 (100%)'], [0.8, '80%'], [0.65, '65%'], [0.5, '50%'], [0.36, '36% (실물 1/4)']];
 
 const canvas = document.getElementById('c');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -55,7 +55,7 @@ const hold = (id, code) => {
 };
 hold('bl', 'ArrowLeft'); hold('br', 'ArrowRight'); hold('bgo', 'ArrowUp'); hold('bt', 'T');
 
-function goTo(x, z) { me.x = x; me.z = z; me.v = 0; me.y = null; city.update(x, z); }
+function goTo(x, z) { me.x = x; me.z = z; me.v = 0; me.y = null; me.place = true; city.update(x, z); }
 const placesEl = document.getElementById('places');
 for (const [name, lat, lon] of PLACES) {
   const b = document.createElement('button');
@@ -119,7 +119,7 @@ addEventListener('resize', resize); resize();
 const nums = document.getElementById('nums');
 const frames = [];
 let last = performance.now(), worst = 0, hudT = 0;
-window.__city = { setView: (p, z, y) => { pitch = p; zoom = z; if (y != null) yawOff = y; }, keys, city, me, renderer, frames, goTo, setSize: (s) => { size = s; } };
+window.__city = { camera, setView: (p, z, y) => { pitch = p; zoom = z; if (y != null) yawOff = y; }, keys, city, me, renderer, frames, goTo, setSize: (s) => { size = s; for (const b of sizesEl.querySelectorAll('button')) b.className = b.textContent.startsWith(Math.round(s * 100) + '%') || (s === 1 && b.textContent.includes('100')) ? 'on' : ''; } };
 
 city.ready.then((ix) => {
   document.getElementById('credit').textContent = 'Map data ' + ix.credit;
@@ -129,7 +129,7 @@ city.ready.then((ix) => {
 });
 
 const fwd = new THREE.Vector3();
-let camLift = 0;
+let camReach = 1;
 function tick(now) {
   const dt = Math.min(0.1, (now - last) / 1000);
   last = now;
@@ -151,6 +151,17 @@ function tick(now) {
   else if (!solid(me.x, nz)) { me.z = nz; me.v *= 0.97; }
   else me.v = 0;
   city.update(me.x, me.z);
+  // (after a jump: if the spot is inside a building, step out to the nearest open ground)
+  if (me.place && city.heightAt(me.x, me.z) != null) {
+    me.place = false;
+    const g0 = city.heightAt(me.x, me.z);
+    if (city.roofAt(me.x, me.z) > g0 + 1.5) {
+      found: for (let r = 4; r < 120; r += 4) for (let a = 0; a < 24; a++) {
+        const x = me.x + Math.cos(a / 24 * 6.283) * r, z = me.z + Math.sin(a / 24 * 6.283) * r, gh = city.heightAt(x, z);
+        if (gh != null && city.roofAt(x, z) <= gh + 1.5) { me.x = x; me.z = z; me.y = null; break found; }
+      }
+    }
+  }
   const g = city.heightAt(me.x, me.z);
   if (g != null) me.y = me.y == null ? g : me.y + (g - me.y) * Math.min(1, dt * 14);
   const y = me.y ?? 0;
@@ -166,11 +177,23 @@ function tick(now) {
   camera.position.set(me.x + fwd.x * dist, y + 1.2 * k + fwd.y * dist, me.z + fwd.z * dist);
   const gc = city.heightAt(camera.position.x, camera.position.z);
   if (gc != null && camera.position.y < gc + 0.6) camera.position.y = gc + 0.6;
-  // (inside a building: lift the camera over its roof, a little at a time)
-  const roof = city.roofAt(camera.position.x, camera.position.z);
-  const need = Math.max(0, roof + 1 - camera.position.y);
-  camLift = need > camLift ? need : camLift + (need - camLift) * Math.min(1, dt * 3);
-  camera.position.y += camLift;
+  // (a hillside between the camera and the rider: raise the camera until it sees over it)
+  let over = 0;
+  const eyeY = y + 1.1 * k;
+  for (const t of [0.35, 0.65, 0.9]) {
+    const gm = city.heightAt(me.x + (camera.position.x - me.x) * t, me.z + (camera.position.z - me.z) * t);
+    const ly = eyeY + (camera.position.y - eyeY) * t;
+    if (gm != null && gm + 0.3 > ly) over = Math.max(over, (gm + 0.3 - ly) / t);
+  }
+  camera.position.y += Math.min(over, 20);
+  // (a wall between the rider and the camera: bring the camera in front of it, as the game's camera does)
+  let reach = 1;
+  for (let t = 0.08; t <= 1.001; t += 0.04) {
+    const px = me.x + (camera.position.x - me.x) * t, pz = me.z + (camera.position.z - me.z) * t;
+    if (city.roofAt(px, pz) > eyeY + (camera.position.y - eyeY) * t - 0.2) { reach = Math.max(0.12, t - 0.06); break; }
+  }
+  camReach = reach < camReach ? reach : camReach + (reach - camReach) * Math.min(1, dt * 2.5);
+  camera.position.set(me.x + (camera.position.x - me.x) * camReach, eyeY + (camera.position.y - eyeY) * camReach, me.z + (camera.position.z - me.z) * camReach);
   camera.lookAt(me.x, y + 1.1 * k, me.z);
   renderer.render(scene, camera);
   if (now - hudT > 500) {
