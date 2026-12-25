@@ -19,6 +19,13 @@ export const SHRUNK = [
   { type: 'cathedral', k: 0.5, r: 17, shops: true },
   { type: 'oldstation', k: 2 / 3, r: 6, shops: true },
   { type: 'haneultower', k: 0.5, r: 10, shops: 20 }, // (its podium: hugTower below)
+  // Seonjeongneung: what stands at the tombs, each on its real spot.
+  { type: 'royaltomb', k: 0.5, r: 5, solid: true },
+  { type: 'jeongjagak', k: 0.5, r: 3, solid: true },
+  { type: 'hongsalmun', k: 0.5, r: 3, solid: true },
+  { type: 'bigak', k: 0.5, r: 1.5, solid: true },
+  { type: 'tombhall', k: 0.5, r: 1.5, solid: true },
+  { type: 'palacegate', mark: 'sp', k: 0.5, r: 7, solid: true }, // Daehanmun (its wall reaches on to it: pathsAndWalls)
 ];
 
 const middle = (p) => {
@@ -35,6 +42,61 @@ function hugTower(map) {
   const crescent = (p, [cx, cz]) => p.every(([x, z]) => Math.hypot(x - cx, z - cz) < 28);
   for (const b of map.buildings) if (b.approx && b.custom && crescent(b.p, [t.x, t.z])) b.p = pull(b.p, [t.x, t.z]);
   for (const l of map.landmarks) if (l.type === 'haneulstore') l.blocks = l.blocks.map((b) => { const c = [t.x - l.x, t.z - l.z]; return crescent(b.p, c) ? { ...b, p: pull(b.p, c) } : b; });
+}
+
+// The tombs' stone paths, half as wide and on to the smaller hall's platform;
+// the stone walls of the palaces and shrines, 50% of the real height (the
+// two big palaces' own files have theirs: they say how thick).
+function pathsAndWalls(map) {
+  const halls = map.landmarks.filter((l) => l.type === 'jeongjagak');
+  for (const l of map.landmarks) {
+    if (l.type === 'chamdo') {
+      const [a, b] = [l.p.at(-2), l.p.at(-1)], hall = halls.find((h) => Math.hypot(h.x - b[0], h.z - b[1]) < 8), len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      const on = hall ? hall.base[1] / 4 : 0; // (its front edge steps back this far)
+      l.w *= 0.5;
+      l.p = [...l.p.slice(0, -1), [b[0] + ((b[0] - a[0]) / len) * on, b[1] + ((b[1] - a[1]) / len) * on]];
+    } else if (l.type === 'wall' && !l.t) { l.h = (l.h || 4) * 0.5; l.t = 0.7; } else if (l.type === 'bluegate') l.up = (l.up || 0.5) * 0.5;
+    else if (l.type === 'bhfence') l.sc = [1, 0.5];
+  }
+  // Daehanmun: a piece of wall each side, where the bigger gate stood.
+  const gate = map.landmarks.find((l) => l.type === 'palacegate' && l.sp);
+  if (gate) for (const s of [-1, 1]) {
+    const [x, z0, z1] = [gate.x, gate.z + s * 2.4, gate.z + s * 5.3];
+    map.landmarks.push({ type: 'wall', h: 1.5, t: 0.7, p: [[x, z0], [x, z1], [x + 1.3, z1]], sp: 1 });
+    map.blockers.push({ p: [[x - 0.5, z0], [x + 0.5, z0], [x + 0.5, z1], [x - 0.5, z1]], sp: 1, wall: 1 });
+  }
+}
+
+// Seoul Botanic Park's greenhouse (50%, a little west of its real spot to
+// clear the road) goes back to its real spot and size. Its inside is laid out
+// at the old size and drawn at l.k (game/botanic-site.js); the garden round
+// it, given from the greenhouse's middle, stays where it is.
+export function realGreenhouse(map) {
+  const l = map.landmarks.find((o) => o.type === 'botanic'), offset = map.meta?.districts?.find((d) => d.id === 'magok')?.offset;
+  if (!l || !offset || l.k) return null;
+  const from = [l.x, l.z], r = l.r, k = l.realR / l.r, to = [l.real[0] + offset[0], l.real[1] + offset[1]], dx = from[0] - to[0], dz = from[1] - to[1];
+  const spot = ([x, z, ...rest]) => [x + dx, z + dz, ...rest];
+  for (const key of ['trees', 'beds', 'reeds', 'benches', 'deck']) if (l[key]) l[key] = l[key].map(spot);
+  for (const key of ['fields', 'bridges']) if (l[key]) l[key] = l[key].map((p) => p.map(spot));
+  Object.assign(l, { x: to[0], z: to[1], r: l.realR, k });
+  // (the walks to its doors go on to where they are now)
+  for (const d of l.doors) {
+    const c = Math.cos(d.a), s = Math.sin(d.a);
+    map.roads?.push({ k: 'walk', w: d.w * k, d: 'magok', p: [[from[0] + c * (r + 1.5), from[1] + s * (r + 1.5)], [to[0] + c * l.r, to[1] + s * l.r]] });
+  }
+  return (p) => (Math.hypot(p[0] - from[0], p[1] - from[1]) < r + 4 ? [to[0] + (p[0] - from[0]) * k, to[1] + (p[1] - from[1]) * k] : null);
+}
+
+// Gimpo's planes and runway widths (50%): the parked planes keep their noses
+// at the jet bridges.
+export function realPlanes(map) {
+  const l = map.landmarks.find((o) => o.type === 'gimpoairport');
+  if (!l || l.k) return;
+  l.k = 0.5;
+  for (const r of Object.values(l.runways)) r.w *= l.k;
+  for (const s of l.stands) s.v += l.plane.len / 4;
+  for (const s of l.intlStands || []) s.u -= l.plane.len / 4;
+  l.plane = { ...l.plane, len: l.plane.len * l.k, span: l.plane.span * l.k, h: l.plane.h * l.k };
 }
 
 // A whole place (core/shrunk-places.js): all of it that is its own, grounds
@@ -72,14 +134,18 @@ function namsanDoor(map) {
 export function shrinkLandmarks(map, list = SHRUNK) {
   const doors = [namsanDoor(map)];
   hugTower(map);
+  pathsAndWalls(map);
+  const glass = realGreenhouse(map);
+  if (glass) doors.push(glass);
+  realPlanes(map);
   shrinkPlaces(map);
   doors.push((p) => (PLACES.some((q) => inPlace(q, p)) ? placeNow(p, true) : null));
-  for (const s of list) for (const l of map.landmarks.filter((o) => o.type === s.type)) {
+  for (const s of list) for (const l of map.landmarks.filter((o) => o.type === s.type && (!s.mark || o[s.mark]))) {
     const cx = l.x, cz = l.z, near = (x, z) => Math.hypot(x - cx, z - cz) <= s.r;
     const at = ([x, z]) => [cx + (x - cx) * s.k, cz + (z - cz) * s.k];
     const smaller = (b) => ({ ...b, p: b.p.map(at), ...(b.h && { h: b.h * s.k }) });
     map.buildings = map.buildings.map((b) => (b.custom && near(...middle(b.p)) ? smaller(b) : b));
-    if (s.solid) map.blockers = map.blockers.map((b) => (near(...middle(b.p)) ? smaller(b) : b));
+    if (s.solid) map.blockers = map.blockers.map((b) => (!b.wall && near(...middle(b.p)) ? smaller(b) : b));
     for (const o of [l, ...map.landmarks.filter((q) => s.with?.includes(q.type) && near(q.x, q.z))]) {
       o.sc = [(o.sc?.[0] ?? 1) * s.k, (o.sc?.[1] ?? o.sc?.[0] ?? 1) * s.k];
       [o.x, o.z] = at([o.x, o.z]);

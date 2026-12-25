@@ -8,6 +8,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { canvasTex } from '../core/three-kit.js';
+import { PEOPLE_K } from '../core/world-scale.js';
 import { buildFurniture, furnitureById } from '../core/furniture.js';
 import { GREENHOUSE, greenhouseLayout, wallPieces } from '../core/botanic-layout.js';
 import { SEASON, TURNED, MIX, leafColor, leafHash } from '../core/season.js';
@@ -29,10 +30,17 @@ export const FIELD_FLOWERS = {
 const FONT = '"Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif';
 
 export function buildBotanicSite(l, store) {
-  const K = GREENHOUSE, R = l.r, lay = greenhouseLayout(l);
+  // (l.k, with the size switch: the glass house and all in it drawn at that
+  // size, its data at the old one; the park's own things go by the people, U.
+  // game/quarter-landmarks.js)
+  const k0 = l.k || 1, U = k0 === 1 ? 1 : PEOPLE_K, house = k0 === 1 ? l : { ...l, r: l.r / k0 };
+  const K = GREENHOUSE, R = house.r, lay = greenhouseLayout(house);
   const group = new THREE.Group();
   group.name = 'botanic';
   group.position.set(l.x, 0, l.z);
+  const inner = new THREE.Group();
+  inner.scale.setScalar(k0);
+  group.add(inner);
 
   // --- Geometry buckets, one mesh a colour -----------------------------------
   const parts = new Map();
@@ -168,7 +176,7 @@ export function buildBotanicSite(l, store) {
   const shape = (p) => new THREE.Shape(p.map(([x, z]) => new THREE.Vector2(x, -z)));
   const flat = (p, y, h = 0) => { const g = h ? new THREE.ExtrudeGeometry(shape(p), { depth: h, bevelEnabled: false }) : new THREE.ShapeGeometry(shape(p)); return g.rotateX(-Math.PI / 2).translate(0, y, 0); };
   const circle = (r, n = 40) => Array.from({ length: n }, (_, i) => [Math.cos((i / n) * Math.PI * 2) * r, Math.sin((i / n) * Math.PI * 2) * r]);
-  add(C.path, flat(circle(R - 0.1, 48), 0.03));
+  add(C.path, flat(circle(R - 0.1, 48), k0 === 1 ? 0.03 : 0.12));
   for (const b of lay.beds) { add(C.edge, flat(b.p, 0.03, 0.22)); const c = [b.p.reduce((s, q) => s + q[0], 0) / b.p.length, b.p.reduce((s, q) => s + q[1], 0) / b.p.length]; add(b.zone === 'med' ? C.groundMed : C.ground, flat(b.p.map(([x, z]) => [c[0] + (x - c[0]) * 0.965, c[1] + (z - c[1]) * 0.965]), 0.27)); }
   add(C.edge, new THREE.CylinderGeometry(K.pond, K.pond, 0.42, 28, 1, true).translate(0, 0.21, 0));
   add(C.edge, new THREE.RingGeometry(K.pond - 0.3, K.pond, 28).rotateX(-Math.PI / 2).translate(0, 0.42, 0));
@@ -181,7 +189,7 @@ export function buildBotanicSite(l, store) {
   for (const b of lay.benches) { put(C.wood, prim('box', () => new THREE.BoxGeometry(1, 1, 1)), b.x, 0.42, b.z, 1.7, 0.08, 0.5, 0, b.ry); for (const s of [-0.7, 0.7]) put('#6a6f76', prim('box', () => new THREE.BoxGeometry(1, 1, 1)), b.x + Math.cos(b.ry) * s, 0.21, b.z - Math.sin(b.ry) * s, 0.08, 0.4, 0.44, 0, b.ry); }
 
   // --- The glass house: a white frame of triangles, leaning out, under a dished roof ---
-  const N = l.sides, wall = wallPieces(l);
+  const N = l.sides, wall = wallPieces(house);
   const ringAt = (i, r) => [Math.cos((i / N) * Math.PI * 2) * r, Math.sin((i / N) * Math.PI * 2) * r];
   const beam = (a, b, w) => { // a white bar from a to b ([x, y, z])
     const d = v4.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]), len = d.length();
@@ -212,7 +220,7 @@ export function buildBotanicSite(l, store) {
   const glassMesh = new THREE.Mesh(glassGeo, new THREE.MeshLambertMaterial({ color: '#cfeee8', transparent: true, opacity: 0.2, side: THREE.DoubleSide, depthWrite: false }));
   glassMesh.renderOrder = 3;
   glassMesh.matrixAutoUpdate = false;
-  group.add(glassMesh);
+  inner.add(glassMesh);
 
   // --- The shop: a pot plant on a wooden stand, the same piece you take home ------
   const products = [];
@@ -227,7 +235,7 @@ export function buildBotanicSite(l, store) {
     piece.updateMatrixWorld(true);
     piece.traverse((o) => { if (o.isMesh) add('#' + o.material.color.getHexString(), o.geometry.clone().applyMatrix4(one.copy(o.matrixWorld))); });
     const product = store?.products?.find((p) => p.furniture === s.id) || { id: 'buy-' + s.id, model: 'furniture', furniture: s.id, name: def.name, price: 0 };
-    products.push({ product, rare: s.rare, pos: new THREE.Vector3(l.x + s.stand[0], 0, l.z + s.stand[1]), at: [l.x + s.x, l.z + s.z] });
+    products.push({ product, rare: s.rare, pos: new THREE.Vector3(l.x + s.stand[0] * k0, 0, l.z + s.stand[1] * k0), at: [l.x + s.x * k0, l.z + s.z * k0] });
   }
   // A board over each group of stands.
   const board = (text, sub, a, color) => {
@@ -240,7 +248,7 @@ export function buildBotanicSite(l, store) {
     const r = K.outer + 1.5, m = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.82), new THREE.MeshBasicMaterial({ map: tex }));
     m.position.set(Math.cos(a) * r, 2.75, Math.sin(a) * r);
     m.rotation.y = Math.atan2(-Math.cos(a), -Math.sin(a));
-    group.add(m);
+    inner.add(m);
     for (const sd of [-1.2, 1.2]) put(C.wood, cyl(1, 1, 5), m.position.x + Math.cos(m.rotation.y) * sd, 0.25, m.position.z - Math.sin(m.rotation.y) * sd, 0.05, 2.5, 0.05);
   };
   const main = l.doors.find((d) => d.main) || l.doors[0], deg = Math.PI / 180;
@@ -259,29 +267,30 @@ export function buildBotanicSite(l, store) {
     const r = R + 0.75, m = new THREE.Mesh(new THREE.PlaneGeometry(6, 1.17), new THREE.MeshBasicMaterial({ map: tex })); // (one-sided: not read backwards from inside)
     m.position.set(Math.cos(main.a) * r, DOOR_H + 0.75, Math.sin(main.a) * r);
     m.rotation.y = Math.atan2(Math.cos(main.a), Math.sin(main.a));
-    group.add(m);
+    inner.add(m);
   }
 
   for (const [color, list] of parts) {
     const m = new THREE.Mesh(mergeGeometries(list), new THREE.MeshLambertMaterial({ color, side: THREE.DoubleSide }));
     m.matrixAutoUpdate = false;
     m.userData.noSnow = true; // (under glass: no snow settles on the floor, the beds or the plants. core/snow-cover.js; Yozi 2026-11-21)
-    group.add(m);
+    inner.add(m);
   }
 
   // --- The park: trees, flower beds, reeds (instanced) -----------------------------
   const up = new THREE.Vector3(0, 1, 0), inst = (geo, color, n) => { const m = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial({ color }), n); group.add(m); return m; };
   const P = (x, z) => v4.set(x, 0, z); // (the map's spots are in metres from the greenhouse's middle)
   const trees = l.trees || [], leafy = trees.filter((t) => !t[3]), pines = trees.filter((t) => t[3]);
+  const T = k0 === 1 ? 1 : 0.55; // (a real 14 m tree, not 25)
   if (trees.length) {
     const trunks = inst(new THREE.CylinderGeometry(0.2, 0.3, 3, 5, 1, true).translate(0, 1.5, 0), '#6b4a32', trees.length);
-    trees.forEach(([x, z, s], i) => trunks.setMatrixAt(i, m4.compose(P(x, z), q4.setFromAxisAngle(up, i), s4.set(s, s, s))));
+    trees.forEach(([x, z, s], i) => trunks.setMatrixAt(i, m4.compose(P(x, z), q4.setFromAxisAngle(up, i), s4.set(s * T, s * T, s * T))));
     const crowns = inst(new THREE.IcosahedronGeometry(2.1, 0).translate(0, 4.3, 0), TURNED ? '#e6e6e6' : '#5d8f4a', Math.max(1, leafy.length));
     const greens = ['#5d8f4a', '#6f9a52', '#4f8045', '#7aa35a'].map((c) => new THREE.Color(c));
-    leafy.forEach(([x, z, s], i) => { crowns.setMatrixAt(i, m4.compose(P(x, z), q4.setFromAxisAngle(up, i * 0.7), s4.set(s, s * 0.92, s))); crowns.setColorAt(i, leafColor(greens[i % 4], leafHash(i, 9), MIX.park)); });
+    leafy.forEach(([x, z, s], i) => { crowns.setMatrixAt(i, m4.compose(P(x, z), q4.setFromAxisAngle(up, i * 0.7), s4.set(s * T, s * 0.92 * T, s * T))); crowns.setColorAt(i, leafColor(greens[i % 4], leafHash(i, 9), MIX.park)); });
     crowns.count = leafy.length;
     const cones = inst(new THREE.ConeGeometry(1.7, 4.6, 7).translate(0, 4.6, 0), '#3c6b3e', Math.max(1, pines.length));
-    pines.forEach(([x, z, s], i) => cones.setMatrixAt(i, m4.compose(P(x, z), q4.setFromAxisAngle(up, i), s4.set(s, s * 1.1, s))));
+    pines.forEach(([x, z, s], i) => cones.setMatrixAt(i, m4.compose(P(x, z), q4.setFromAxisAngle(up, i), s4.set(s * T, s * 1.1 * T, s * T))));
     cones.count = pines.length;
   }
   const beds = l.beds || [];
@@ -290,15 +299,15 @@ export function buildBotanicSite(l, store) {
     const soil = inst(new THREE.CylinderGeometry(1, 1.05, 0.18, 14).translate(0, 0.09, 0), '#7a5a40', beds.length), per = 14;
     const blooms = inst(new THREE.IcosahedronGeometry(0.22, 0).translate(0, 0.42, 0), '#ffffff', beds.length * per);
     beds.forEach(([x, z, r, c], i) => {
-      soil.setMatrixAt(i, m4.compose(P(x, z), q4.identity(), s4.set(r, 1, r)));
-      for (let k = 0; k < per; k++) { const a = k * 2.4, d = r * 0.86 * Math.sqrt((k + 0.5) / per); blooms.setMatrixAt(i * per + k, m4.compose(v4.set(x + Math.cos(a) * d, 0, z + Math.sin(a) * d), q4.identity(), s4.set(1, 1 + (k % 3) * 0.25, 1))); blooms.setColorAt(i * per + k, FL[(c + (k % 4 === 0 ? 4 : 0)) % 5]); }
+      soil.setMatrixAt(i, m4.compose(P(x, z), q4.identity(), s4.set(r, U, r)));
+      for (let k = 0; k < per; k++) { const a = k * 2.4, d = r * 0.86 * Math.sqrt((k + 0.5) / per); blooms.setMatrixAt(i * per + k, m4.compose(v4.set(x + Math.cos(a) * d, 0, z + Math.sin(a) * d), q4.identity(), s4.set(U, (1 + (k % 3) * 0.25) * U, U))); blooms.setColorAt(i * per + k, FL[(c + (k % 4 === 0 ? 4 : 0)) % 5]); }
     });
   }
   const reeds = l.reeds || [];
   if (reeds.length) {
     const tuft = mergeGeometries([0, 1, 2, 3, 4].map((k) => new THREE.ConeGeometry(0.07, 1.5 + (k % 3) * 0.3, 4).translate(Math.cos(k * 1.3) * 0.25, 0.8, Math.sin(k * 1.3) * 0.25)));
     const r = inst(tuft, '#b8a45a', reeds.length);
-    reeds.forEach(([x, z], i) => r.setMatrixAt(i, m4.compose(P(x, z), q4.setFromAxisAngle(up, i * 1.7), s4.set(1, 0.85 + (i % 4) * 0.12, 1))));
+    reeds.forEach(([x, z], i) => r.setMatrixAt(i, m4.compose(P(x, z), q4.setFromAxisAngle(up, i * 1.7), s4.set(U, (0.85 + (i % 4) * 0.12) * U, U))));
   }
   // The theme garden's flower field: the season's flowers in stripes of colour,
   // a low clump every metre or so over a darker ground.
@@ -309,7 +318,7 @@ export function buildBotanicSite(l, store) {
     const ground = new THREE.Mesh(mergeGeometries(fields.map((p) => new THREE.ShapeGeometry(new THREE.Shape(p.map(([x, z]) => new THREE.Vector2(x, -z)))).rotateX(-Math.PI / 2).translate(0, 0.04, 0))), new THREE.MeshLambertMaterial({ color: F.ground }));
     ground.matrixAutoUpdate = false;
     group.add(ground);
-    const spots = [], STEP = 0.95;
+    const spots = [], STEP = k0 === 1 ? 0.95 : 0.7;
     for (const p of fields) {
       const xs = p.map((q) => q[0]), zs = p.map((q) => q[1]);
       for (let x = Math.min(...xs); x < Math.max(...xs); x += STEP) for (let z = Math.min(...zs); z < Math.max(...zs); z += STEP) {
@@ -320,7 +329,7 @@ export function buildBotanicSite(l, store) {
     // (no stems: the darker ground under them reads as the leaves, and a head is 8 triangles)
     const heads = inst(new THREE.OctahedronGeometry(0.36, 0).scale(1, F.flat, 1).translate(0, F.h * 0.5, 0), '#ffffff', Math.max(1, spots.length));
     spots.forEach(([x, z], i) => {
-      const s = 0.85 + leafHash(i, 3) * 0.4;
+      const s = (0.85 + leafHash(i, 3) * 0.4) * (k0 === 1 ? 1 : 0.6);
       heads.setMatrixAt(i, m4.compose(P(x, z), q4.setFromAxisAngle(up, i * 0.9), s4.set(s, s, s)));
       heads.setColorAt(i, cols[(Math.floor((x * 0.8 + z * 0.6) / 4.5 + 100) + (leafHash(i, 4) < 0.12 ? 1 : 0)) % cols.length]); // stripes across the field, a stray one here and there
     });
@@ -335,23 +344,23 @@ export function buildBotanicSite(l, store) {
       const [ax, az] = p[i - 1], [bx, bz] = p[i], len = Math.hypot(bx - ax, bz - az), t = Math.atan2(bx - ax, bz - az), nx = Math.cos(t), nz = -Math.sin(t), mx = (ax + bx) / 2, mz = (az + bz) / 2;
       boxes.push([mx, y, mz, w, 0.1, len + 0.3, t, WOOD]);
       if (rails) for (const sd of [-1, 1]) {
-        const ox = nx * sd * (w / 2 - 0.08), oz = nz * sd * (w / 2 - 0.08);
-        boxes.push([mx + ox, 1.0, mz + oz, 0.09, 0.09, len + 0.2, t, RAIL]);
-        for (let d = 0; d < len; d += 2.2) boxes.push([ax + ox + (bx - ax) * (d / len), 0.55, az + oz + (bz - az) * (d / len), 0.11, 0.95, 0.11, t, RAIL]);
+        const ox = nx * sd * (w / 2 - 0.08 * U), oz = nz * sd * (w / 2 - 0.08 * U);
+        boxes.push([mx + ox, 1.0 * U, mz + oz, 0.09 * U, 0.09 * U, len + 0.2, t, RAIL]);
+        for (let d = 0; d < len; d += 2.2 * U) boxes.push([ax + ox + (bx - ax) * (d / len), 0.55 * U, az + oz + (bz - az) * (d / len), 0.11 * U, 0.95 * U, 0.11 * U, t, RAIL]);
       }
     }
   };
-  for (const p of l.bridges || []) along(p, 2.6, true);
+  for (const p of l.bridges || []) along(p, 2.6 * U, true);
   if (l.deck) {
-    const [[ax, az], [bx, bz]] = l.deck, t = Math.atan2(bx - ax, bz - az), W2 = 3.2;
+    const [[ax, az], [bx, bz]] = l.deck, t = Math.atan2(bx - ax, bz - az), W2 = 3.2 * U;
     along(l.deck, W2, true);
-    boxes.push([bx, 1.0, bz, W2, 0.09, 0.09, t, RAIL]); // the rail across the end
+    boxes.push([bx, 1.0 * U, bz, W2, 0.09 * U, 0.09 * U, t, RAIL]); // the rail across the end
   }
   const parkBenches = l.benches || [];
   for (const [x, z, ry] of parkBenches) {
     const c = Math.cos(ry), sn = Math.sin(ry);
-    boxes.push([x, 0.44, z, 1.7, 0.08, 0.5, ry, WOOD], [x - sn * 0.24, 0.72, z - c * 0.24, 1.7, 0.4, 0.07, ry, WOOD]);
-    for (const u of [-0.7, 0.7]) boxes.push([x + c * u - sn * 0.1, 0.36, z - sn * u - c * 0.1, 0.08, 0.72, 0.4, ry, RAIL]);
+    boxes.push([x, 0.44 * U, z, 1.7 * U, 0.08 * U, 0.5 * U, ry, WOOD], [x - sn * 0.24 * U, 0.72 * U, z - c * 0.24 * U, 1.7 * U, 0.4 * U, 0.07 * U, ry, WOOD]);
+    for (const u of [-0.7 * U, 0.7 * U]) boxes.push([x + c * u - sn * 0.1 * U, 0.36 * U, z - sn * u - c * 0.1 * U, 0.08 * U, 0.72 * U, 0.4 * U, ry, RAIL]);
   }
   // The photo frame: stand behind it with the flowers and the glass house at your back.
   let frame = null;
@@ -359,8 +368,8 @@ export function buildBotanicSite(l, store) {
     const big = fields.reduce((a, b) => (Math.abs(b.reduce((t, q, i) => t + q[0] * b[(i + 1) % b.length][1] - b[(i + 1) % b.length][0] * q[1], 0)) > Math.abs(a.reduce((t, q, i) => t + q[0] * a[(i + 1) % a.length][1] - a[(i + 1) % a.length][0] * q[1], 0)) ? b : a));
     const fx = big.reduce((t, q) => t + q[0], 0) / big.length, fz = big.reduce((t, q) => t + q[1], 0) / big.length, t = Math.atan2(fx, fz), c = Math.cos(t), sn = Math.sin(t), WHITE = '#fbf7f2';
     frame = { x: fx, z: fz, ry: t };
-    for (const u of [-1.3, 1.3]) boxes.push([fx + c * u, 1.15, fz - sn * u, 0.14, 2.3, 0.14, t, WHITE]);
-    for (const y of [0.55, 2.25]) boxes.push([fx, y, fz, 2.74, 0.14, 0.14, t, WHITE]);
+    for (const u of [-1.3 * U, 1.3 * U]) boxes.push([fx + c * u, 1.15 * U, fz - sn * u, 0.14 * U, 2.3 * U, 0.14 * U, t, WHITE]);
+    for (const y of [0.55 * U, 2.25 * U]) boxes.push([fx, y, fz, 2.74 * U, 0.14 * U, 0.14 * U, t, WHITE]);
   }
   if (boxes.length) {
     const b = inst(new THREE.BoxGeometry(1, 1, 1), '#ffffff', boxes.length), col = new THREE.Color();
@@ -372,14 +381,16 @@ export function buildBotanicSite(l, store) {
   // --- What you can't walk through (the district's metres) -------------------------
   const W = (p) => p.map(([x, z]) => [l.x + x, l.z + z]);
   const thick = (x0, z0, x1, z1, t = 0.3) => { const d = Math.hypot(x1 - x0, z1 - z0) || 1, nx = -(z1 - z0) / d * t / 2, nz = (x1 - x0) / d * t / 2; return [[x0 + nx, z0 + nz], [x1 + nx, z1 + nz], [x1 - nx, z1 - nz], [x0 - nx, z0 - nz]]; };
+  const In = (p) => W(p.map(([x, z]) => [x * k0, z * k0])); // (inside the glass house)
+  const benches = [...lay.benches.map((b) => ({ ...b, x: b.x * k0, z: b.z * k0 })), ...parkBenches.map(([x, z, ry]) => ({ x, z, ry }))];
   const colliders = [
-    ...wall.map(([x0, z0, x1, z1]) => W(thick(x0, z0, x1, z1))),
-    ...lay.beds.map((b) => W(b.p)),
-    W(circle(K.pond, 14)),
-    ...[...lay.benches, ...parkBenches.map(([x, z, ry]) => ({ x, z, ry }))].map((b) => { const c = Math.cos(b.ry), s = Math.sin(b.ry); return W([[-0.85, -0.25], [0.85, -0.25], [0.85, 0.25], [-0.85, 0.25]].map(([u, v]) => [b.x + u * c + v * s, b.z - u * s + v * c])); }),
-    ...(frame ? [-1.3, 1.3].map((u) => { const x = frame.x + Math.cos(frame.ry) * u, z = frame.z - Math.sin(frame.ry) * u; return W([[x - 0.12, z - 0.12], [x + 0.12, z - 0.12], [x + 0.12, z + 0.12], [x - 0.12, z + 0.12]]); }) : []),
+    ...wall.map(([x0, z0, x1, z1]) => In(thick(x0, z0, x1, z1))),
+    ...lay.beds.map((b) => In(b.p)),
+    In(circle(K.pond, 14)),
+    ...benches.map((b) => { const c = Math.cos(b.ry), s = Math.sin(b.ry); return W([[-0.85, -0.25], [0.85, -0.25], [0.85, 0.25], [-0.85, 0.25]].map(([u, v]) => [b.x + (u * c + v * s) * U, b.z - (u * s - v * c) * U])); }),
+    ...(frame ? [-1.3 * U, 1.3 * U].map((u) => { const x = frame.x + Math.cos(frame.ry) * u, z = frame.z - Math.sin(frame.ry) * u; return W([[x - 0.12, z - 0.12], [x + 0.12, z - 0.12], [x + 0.12, z + 0.12], [x - 0.12, z + 0.12]]); }) : []),
   ];
-  const seats = [...lay.benches, ...parkBenches.map(([x, z, ry]) => ({ x, z, ry }))].flatMap((b) => { const c = Math.cos(b.ry), s = Math.sin(b.ry); return [-0.45, 0.45].map((u) => ({ x: l.x + b.x + u * c, z: l.z + b.z - u * s, ry: b.ry, stand: [l.x + b.x + u * c + 0.85 * s, l.z + b.z - u * s + 0.85 * c], street: true })); });
-  const clerks = lay.clerks.map((c) => ({ x: l.x + c.x, z: l.z + c.z, ry: c.ry, rare: c.rare }));
+  const seats = benches.flatMap((b) => { const c = Math.cos(b.ry), s = Math.sin(b.ry); return [-0.45 * U, 0.45 * U].map((u) => ({ x: l.x + b.x + u * c, z: l.z + b.z - u * s, ry: b.ry, stand: [l.x + b.x + u * c + 0.85 * s * U, l.z + b.z - u * s + 0.85 * c * U], street: true })); });
+  const clerks = lay.clerks.map((c) => ({ x: l.x + c.x * k0, z: l.z + c.z * k0, ry: c.ry, rare: c.rare }));
   return { group, colliders, products, clerks, seats, layout: lay };
 }

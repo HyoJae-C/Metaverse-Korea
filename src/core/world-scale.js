@@ -18,6 +18,9 @@ function pick() {
 export const QUARTER = typeof location !== 'undefined' && pick();
 // A person on the street, against today's size.
 export const PEOPLE_K = QUARTER ? 0.47 : 1;
+// The trees are 1/4 already but for their trunks and limbs, drawn stout for
+// the bigger person: this much of that beside the smaller one.
+export const TRUNK_K = QUARTER ? 0.55 : 1;
 // Walking, running and riding on the street, against today's speed: halfway
 // between today's and what the smaller body would do (Yozi 2026-12-26: "or
 // something in between"). The legs move at today's pace.

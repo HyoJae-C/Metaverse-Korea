@@ -14,9 +14,11 @@
 //   botanic.actions(p)      the pots I'm standing at
 //   botanic.staffNear()     the gardeners in sight (their name tags)
 //   botanic.group           what loaded (main.js FarCull), or null
+import { PEOPLE_K } from '../core/world-scale.js';
+
 export const BOTANIC_NEAR = 480; // m: past the fog, so it is there before you see it
 const STAFF_NEAR = 34; // m: the gardeners are drawn from this close
-const LOOK_NEAR = 1.5; // m: close enough to a pot stand to look at it
+const LOOK_NEAR = PEOPLE_K === 1 ? 1.5 : 0.9; // m: close enough to a pot stand to look at it
 // What a gardener says when you come by: [Korean, how it sounds, English].
 export const GARDENER_HI = [['어서 오세요!', 'eoseo oseyo!', 'Welcome!'], ['화분 구경하고 가세요!', 'hwabun gugyeonghago gaseyo!', 'Have a look at the pot plants!'], ['집에 놓기 좋은 식물이에요.', 'jibe noki joeun singmurieyo.', 'These are lovely at home.'], ['희귀 식물은 온실 안쪽에 있어요.', 'huigwi singmureun onsil anjjoge isseoyo.', 'The rare plants are deeper inside.']];
 

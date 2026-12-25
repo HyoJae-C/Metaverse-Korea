@@ -8,6 +8,7 @@ import { ridgeGround } from '../core/ridge-ground.js';
 import { ground as bukchonGround } from '../data/bukchon.js';
 import { quarterProps } from './quarter-props.js';
 import { shrinkLandmarks } from './quarter-landmarks.js';
+import { quarterWalls } from './quarter-walls.js';
 
 // Districts done so far; the rest keep today's blocks at a quarter of the height.
 export const QUARTER_DISTRICTS = ['bukchon', 'seongsu', 'gyeongbokgung', 'itaewon', 'seodaemun', 'hongdae', 'yeonnam', 'mangwon', 'yeouido', 'euljiro', 'dongmyo', 'myeongdong', 'gangnam', 'samseong'];
@@ -96,6 +97,7 @@ export const quarterFetch = (fetchJson) => async (file) => {
 
 export async function loadQuarter(map, region, fetchJson) {
   const moved = {};
+  quarterWalls(map); // (first: the houses on Naksan stand on its ground)
   await Promise.all(QUARTER_DISTRICTS.map(async (id) => {
     const data = await fetchJson(`quarter/${id}.json`);
     const offset = region.districts.find((d) => d.id === id)?.offset, { hill, ridge } = map.meta.districts.find((d) => d.id === id) || {};

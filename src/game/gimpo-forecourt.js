@@ -15,6 +15,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { canvasTex } from '../core/three-kit.js';
 import { addSnowCover } from '../core/snow-cover.js';
 import { createCharacter } from '../core/character.js';
+import { PEOPLE_K, PACE_K } from '../core/world-scale.js';
 
 const FONT = '"Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif';
 const BLUE = '#1457b8', NAVY = '#12305a', WHITE = '#ffffff', YELLOW = '#ffc72c';
@@ -38,6 +39,20 @@ export const SOLID = {
   beds: [[-26, 38, -10, 42], [-26, 50, -10, 54], [-60, 38, -44, 42], [-60, 50, -44, 54], [12, 36, 24, 39], [12, 53, 24, 56], [48, 36, 60, 39], [48, 53, 60, 56], [106, 34, 122, 38], [106, 48, 122, 52], [82, 84, 98, 88], [106, 84, 122, 88], [130, 84, 146, 88]],
 };
 
+// With the all-1/4 size (core/world-scale.js) what is made for people here
+// shrinks with them. Things that belong together shrink round one middle:
+// [u0, v0, u1, v1, middle u, middle v]; the rest each round its own (`about`).
+const K = PEOPLE_K;
+export const GROUPS = [
+  [-60, 26.2, -8, 33.5, -40, 30], // the buses at their stops
+  [10, 26.2, 56, 31.5, 31, 27], // the taxi rank
+  [10, 64, 68, 94, 39, 79], // the car park
+  [22.9, 40, 49.9, 60.5, 36, 46], // the plane on its pedestal, the flags
+];
+const groupOf = (u, v) => (K === 1 ? null : GROUPS.find((g) => u >= g[0] && u <= g[2] && v >= g[1] && v <= g[3])?.slice(4));
+// Where a spot of the square is at this size.
+export function spotAt(u, v) { const c = groupOf(u, v); return c ? [c[0] + (u - c[0]) * K, c[1] + (v - c[1]) * K] : [u, v]; }
+
 // Which way to point for someone walking along h who should head for t (both [u, v]).
 export function arrowFor([hu, hv], [tu, tv]) {
   const ahead = hu * tu + hv * tv, right = -hv * tu + hu * tv;
@@ -51,23 +66,36 @@ export function buildGimpoForecourt({ l, group, collision, scene, randomLook, lo
   group.add(g0);
   const xmas = now < XMAS_END;
   const world = (u, v) => [l.x + u * l.u[0] + v * l.v[0], l.z + u * l.u[1] + v * l.v[1]];
-  const solid = (u0, v0, u1, v1) => ({ p: [world(u0, v0), world(u1, v0), world(u1, v1), world(u0, v1)], low: true });
+  // What fn builds is made K as big round (u, v) (s: or by this much along u, up and along v).
+  let pivot = null;
+  const about = (u, v, fn, s = [K, K, K]) => { const was = pivot; pivot = { u, v, s }; fn(); pivot = was; };
+  const pivotAt = (u, v) => { if (pivot) return pivot; const c = groupOf(u, v); return c && { u: c[0], v: c[1], s: [K, K, K] }; };
+  const RAW = [1, 1, 1];
+  const prop = (u, v, fn) => { const [x, z] = moved(u, v); about(x, z, () => fn(x, z)); }; // (one thing: where its group puts it)
+  const moved = (u, v) => { const o = pivotAt(u, v); return o ? [o.u + (u - o.u) * o.s[0], o.v + (v - o.v) * o.s[2]] : [u, v]; };
+  const solid = (a0, b0, a1, b1) => {
+    const o = pivotAt((a0 + a1) / 2, (b0 + b1) / 2) || { u: 0, v: 0, s: RAW }, U = (u) => o.u + (u - o.u) * o.s[0], V = (v) => o.v + (v - o.v) * o.s[2];
+    return solidAt(U(a0), V(b0), U(a1), V(b1));
+  };
+  const solidAt = (u0, v0, u1, v1) => ({ p: [world(u0, v0), world(u1, v0), world(u1, v1), world(u0, v1)], low: true });
   const walls = Object.values(SOLID).flat().map((r) => solid(...r));
 
   const parts = new Map();
-  const add = (color, geo, x = 0, y = 0, z = 0, { rx = 0, ry = 0, rz = 0, basic = false } = {}) => {
+  const add = (color, geo, x = 0, y = 0, z = 0, { rx = 0, ry = 0, rz = 0, basic = false, level = false } = {}) => {
     const g = geo.index ? geo.toNonIndexed() : geo;
     if (rx || ry || rz) g.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ')));
     g.translate(x, y, z);
+    const o = pivotAt(x, z);
+    if (o) g.translate(-o.u, 0, -o.v).scale(o.s[0], level ? 1 : o.s[1], o.s[2]).translate(o.u, 0, o.v);
     g.deleteAttribute('uv');
     const key = (basic ? '*' : '') + color;
     if (!parts.has(key)) parts.set(key, []);
     parts.get(key).push(g);
   };
   const box = (color, w, h, d, x, y, z, o) => add(color, new THREE.BoxGeometry(w, h, d), x, y, z, o);
-  const inst = (geo, mat, list, colors) => { // list: [x, y, z, ry, scale]
+  const inst = (geo, mat, list, colors, k = K) => { // list: [x, y, z, ry, scale]
     const m = new THREE.InstancedMesh(geo, mat, list.length), o = new THREE.Object3D(), c = new THREE.Color();
-    list.forEach(([x, y, z, ry = 0, s = 1], i) => { o.position.set(x, y, z); o.rotation.y = ry; o.scale.setScalar(s); o.updateMatrix(); m.setMatrixAt(i, o.matrix); if (colors) m.setColorAt(i, c.set(colors[i % colors.length])); });
+    list.forEach(([x, y, z, ry = 0, s = 1], i) => { const [u, v] = moved(x, z); o.position.set(u, y * k, v); o.rotation.y = ry; o.scale.setScalar(s * k); o.updateMatrix(); m.setMatrixAt(i, o.matrix); if (colors) m.setColorAt(i, c.set(colors[i % colors.length])); });
     m.castShadow = !lowSpec;
     m.computeBoundingSphere();
     g0.add(m);
@@ -85,7 +113,7 @@ export function buildGimpoForecourt({ l, group, collision, scene, randomLook, lo
   const pave = (u0, v0, u1, v1) => {
     const g = new THREE.PlaneGeometry(u1 - u0, v1 - v0).rotateX(-Math.PI / 2).translate((u0 + u1) / 2, 0.03, (v0 + v1) / 2);
     const p = g.attributes.position, uv = g.attributes.uv;
-    for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / 6, p.getZ(i) / 6);
+    for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / (6 * K), p.getZ(i) / (6 * K));
     paving.push(g);
   };
   pave(-32, 13.3, 68, 17.9); pave(-90, 26.2, -1.4, 62); pave(7, 26.2, 72, 62); pave(72, 13, 147.8, 95.8); pave(156.2, 31, 163, 184);
@@ -93,7 +121,7 @@ export function buildGimpoForecourt({ l, group, collision, scene, randomLook, lo
   const ground = new THREE.Mesh(mergeGeometries(paving), addSnowCover(new THREE.MeshLambertMaterial({ map: slabs }), 0.7));
   ground.receiveShadow = !lowSpec;
   g0.add(ground);
-  const flat = (color, u0, v0, u1, v1, y = 0.05, o) => add(color, new THREE.PlaneGeometry(u1 - u0, v1 - v0).rotateX(-Math.PI / 2), (u0 + u1) / 2, y, (v0 + v1) / 2, o);
+  const flat = (color, u0, v0, u1, v1, y = 0.05, o) => add(color, new THREE.PlaneGeometry(u1 - u0, v1 - v0).rotateX(-Math.PI / 2), (u0 + u1) / 2, y, (v0 + v1) / 2, { ...o, level: true }); // (its height keeps it over the paving)
   flat('#5b5e64', -60, 26.2, -8, 30, 0.04); flat('#5b5e64', 10, 26.2, 52, 29.6, 0.04); // the buses' and the taxis' lay-bys
   flat('#5b5e64', 10, 64, 68, 94, 0.04); // the car park
   const zebra = (u0, v0, u1, v1, along) => { // stripes across a road
@@ -102,21 +130,23 @@ export function buildGimpoForecourt({ l, group, collision, scene, randomLook, lo
   };
   zebra(148.2, WALK_V - 2.6, 155.9, WALK_V + 2.6, 'u'); // to the international terminal
   zebra(-1, 18.2, 6.6, 25.8, 'v'); zebra(8.6, 18.2, 15.4, 25.8, 'v'); // from the domestic terminal's doors
-  for (const line of GUIDE_LINES) for (let i = 1; i < line.length; i++) {
-    const [a, b] = [line[i - 1], line[i]], w = 0.45;
+  about(0, 0, () => { for (const line of GUIDE_LINES) for (let i = 1; i < line.length; i++) {
+    const [a, b] = [line[i - 1], line[i]], w = 0.45 * K;
     flat(BLUE, Math.min(a[0], b[0]) - w, Math.min(a[1], b[1]) - w, Math.max(a[0], b[0]) + w, Math.max(a[1], b[1]) + w, 0.1, { basic: true }); // (lit: it shows at night too)
     const len = Math.hypot(b[0] - a[0], b[1] - a[1]), du = (b[0] - a[0]) / len, dv = (b[1] - a[1]) / len;
     for (let s = 2.5; s < len - 1; s += 5) { // white arrows along it
-      const tri = new THREE.ShapeGeometry(new THREE.Shape([new THREE.Vector2(-0.34, -0.45), new THREE.Vector2(0.34, -0.45), new THREE.Vector2(0, 0.5)])).rotateX(Math.PI / 2);
+      const tri = new THREE.ShapeGeometry(new THREE.Shape([new THREE.Vector2(-0.34, -0.45), new THREE.Vector2(0.34, -0.45), new THREE.Vector2(0, 0.5)])).rotateX(Math.PI / 2).scale(K, 1, K);
       add(WHITE, tri, a[0] + du * s, 0.115, a[1] + dv * s, { ry: Math.atan2(du, dv), basic: true });
     }
-  }
+  } }, RAW);
 
   // --- Signs ------------------------------------------------------------------------------
   const sign = (w, h, draw, x, y, z, ry, back = true) => {
     const mat = new THREE.MeshBasicMaterial({ map: canvasTex(1024, Math.round((1024 * h) / w), draw, { anisotropy: 4 }) });
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
     m.position.set(x + Math.sin(ry) * 0.09, y, z + Math.cos(ry) * 0.09); m.rotation.y = ry;
+    const o = pivotAt(x, z);
+    if (o) { m.position.set(o.u + (m.position.x - o.u) * o.s[0], m.position.y * o.s[1], o.v + (m.position.z - o.v) * o.s[2]); m.scale.setScalar(o.s[1]); }
     g0.add(m);
     if (back) box('#93a0ad', w + 0.12, h + 0.12, 0.14, x, y, z, { ry });
     return m;
@@ -135,12 +165,12 @@ export function buildGimpoForecourt({ l, group, collision, scene, randomLook, lo
   // A sign on two posts, read by someone walking along `heading`; each row
   // points to its own place: [ko, en, target (u, v), background].
   const INTL = ['국제선', 'International', [159, 92], BLUE], DOM = ['국내선', 'Domestic', [8, 14], '#5a6673'];
-  const guide = (u, v, heading, rows, y0 = 3.1) => {
+  const guide = (u, v, heading, rows, y0 = 3.1) => about(u, v, () => {
     const ry = Math.atan2(-heading[0], -heading[1]), W = 5.2, H = 1.15;
     rows.forEach(([ko, en, at, bg], i) => sign(W, H, twoRows(arrowFor(heading, [at[0] - u, at[1] - v]), ko, en, bg), u, y0 + (rows.length - 1 - i) * (H + 0.08), v, ry));
     for (const s of [-1, 1]) box('#8c949c', 0.16, y0 + (rows.length - 1) * 1.25, 0.16, u + Math.cos(ry) * s * 2.1, (y0 + (rows.length - 1) * 1.25) / 2, v - Math.sin(ry) * s * 2.1);
     for (const s of [-1, 1]) { const x = u + Math.cos(ry) * s * 2.1, z = v - Math.sin(ry) * s * 2.1; walls.push(solid(x - 0.15, z - 0.15, x + 0.15, z + 0.15)); }
-  };
+  });
   const out = [0, 1]; // (you come up out of every exit walking along +v)
   guide(74.7, 62, out, [INTL, DOM]); // exit 4
   guide(98.6, 71, out, [INTL, DOM]); // exit 3
@@ -150,19 +180,20 @@ export function buildGimpoForecourt({ l, group, collision, scene, randomLook, lo
   guide(-6, 34, [1, 0], [INTL]); // and from its far end
 
   // --- The covered walk to the international terminal -----------------------------------
-  for (let u = 84; u <= 146; u += 10.3) for (const s of [-1, 1]) {
+  const LOW = [1, K, K]; // (as long, as wide and high as the people need)
+  about(115, WALK_V, () => { for (let u = 84; u <= 146; u += 10.3) for (const s of [-1, 1]) {
     box('#e9edf1', 0.2, 3.7, 0.2, u, 1.85, WALK_V + s * 2.6);
     walls.push(solid(u - 0.15, WALK_V + s * 2.6 - 0.15, u + 0.15, WALK_V + s * 2.6 + 0.15));
-  }
-  for (const s of [-1, 1]) { box('#e9edf1', 63.4, 0.22, 0.22, 115, 3.72, WALK_V + s * 2.6); box('#fff3cf', 62, 0.06, 0.12, 115, 3.58, WALK_V + s * 1.6, { basic: true }); }
+  } }, LOW);
+  about(115, WALK_V, () => { for (const s of [-1, 1]) { box('#e9edf1', 63.4, 0.22, 0.22, 115, 3.72, WALK_V + s * 2.6); box('#fff3cf', 62, 0.06, 0.12, 115, 3.58, WALK_V + s * 1.6, { basic: true }); } }, LOW);
   const roof = new THREE.Mesh(new THREE.CylinderGeometry(4.6, 4.6, 64, 12, 1, true, -0.66, 1.32).rotateX(-Math.PI / 2).rotateY(Math.PI / 2), new THREE.MeshLambertMaterial({ color: '#9fd0ee', transparent: true, opacity: 0.6, side: THREE.DoubleSide, depthWrite: false }));
-  roof.position.set(115, 0.1, WALK_V);
+  roof.position.set(115, 0.1, WALK_V); roof.scale.set(1, K, K);
   g0.add(roof);
-  for (let u = 84; u <= 146; u += 10.3) add('#e9edf1', new THREE.TorusGeometry(4.6, 0.07, 5, 10, 1.32).rotateZ(Math.PI / 2 - 0.66), u, 0.1, WALK_V, { ry: Math.PI / 2 });
-  for (const u of [88, 108, 130]) { // hanging signs: one side for those going there, the other for coming back
+  about(115, WALK_V, () => { for (let u = 84; u <= 146; u += 10.3) add('#e9edf1', new THREE.TorusGeometry(4.6, 0.07, 5, 10, 1.32).rotateZ(Math.PI / 2 - 0.66), u, 0.1, WALK_V, { ry: Math.PI / 2 }); }, LOW);
+  for (const u of [88, 108, 130]) about(u, WALK_V, () => { // hanging signs: one side for those going there, the other for coming back
     sign(3.9, 0.86, twoRows('↑', '국제선', 'International'), u, 3.1, WALK_V, -Math.PI / 2);
     sign(3.9, 0.86, twoRows('↑', '국내선 · 지하철', 'Domestic · Subway', '#5a6673'), u, 3.1, WALK_V, Math.PI / 2, false);
-  }
+  });
 
   // --- The international terminal: big letters on its roof and a dressed entrance ----------
   const letters = (ko, en) => (g, W, H) => {
@@ -183,32 +214,34 @@ export function buildGimpoForecourt({ l, group, collision, scene, randomLook, lo
   }, 156.5, 4.45, 108, -Math.PI / 2);
   for (const s of [-1, 1]) for (let i = 0; i < 2; i++) box('#e9edf1', 0.12, 1.6, 0.12, 156.9, 4.2, 108 + s * (2.5 + i * 3.4));
   flat(xmas ? '#b3142b' : BLUE, 156.4, 105.6, 163, 110.4, 0.06); // the carpet to the door
-  for (const s of [-1, 1]) for (const u of [157, 159.6]) { // rope posts beside it
+  for (const s of [-1, 1]) about(158.3, 108 + s * 2.9, () => { for (const u of [157, 159.6]) { // rope posts beside it
     add('#e2b13c', new THREE.CylinderGeometry(0.06, 0.16, 1, 8), u, 0.5, 108 + s * 2.9);
     add('#e2b13c', new THREE.SphereGeometry(0.11, 8, 6), u, 1.05, 108 + s * 2.9);
     if (u === 157) box('#8a1222', 2.6, 0.07, 0.07, u + 1.3, 0.86, 108 + s * 2.9);
-  }
+  } });
   const bulbs = [];
   if (xmas) {
-    for (const v of [99.5, 116.5]) { // two lit trees
+    for (const v of [99.5, 116.5]) about(158.3, v, () => { // two lit trees
       walls.push(solid(157.2, v - 1.1, 159.4, v + 1.1));
       add('#b8322c', new THREE.CylinderGeometry(0.6, 0.45, 0.7, 12), 158.3, 0.35, v);
       [[1.35, 1.3, 1.25], [1.05, 1.15, 2.0], [0.72, 1.0, 2.7]].forEach(([r, h, y], k) => {
         add('#1f6b45', new THREE.ConeGeometry(r, h, 10), 158.3, y, v);
-        for (let i = 0; i < 8 - k; i++) { const a = (i / (8 - k)) * Math.PI * 2 + k; bulbs.push([158.3 + Math.cos(a) * r * 0.9, y - h * 0.36, v + Math.sin(a) * r * 0.9]); }
+        for (let i = 0; i < 8 - k; i++) { const a = (i / (8 - k)) * Math.PI * 2 + k; bulbs.push([158.3 + Math.cos(a) * r * 0.9 * K, (y - h * 0.36) * K, v + Math.sin(a) * r * 0.9 * K]); }
       });
       add('#ffd84a', new THREE.OctahedronGeometry(0.2), 158.3, 3.3, v, { basic: true });
-    }
+    });
     for (let v = 92.5; v <= 123.5; v += 0.7) bulbs.push([156.6, 3.2 - Math.abs(Math.sin(v * 0.9)) * 0.22, v]); // along the canopy
   }
-  for (let u = 84; u <= 146; u += 0.9) for (const s of [-1, 1]) bulbs.push([u, 3.52 - Math.abs(Math.sin(u * 0.305)) * 0.2, WALK_V + s * 2.62]); // and the walk
-  inst(new THREE.OctahedronGeometry(0.085), new THREE.MeshBasicMaterial({ color: '#ffffff' }), bulbs, xmas ? ['#ffe08a', '#ff5a5a', '#ffe08a', '#6aff9a'] : ['#ffe9b0']).castShadow = false;
+  for (let u = 84; u <= 146; u += 0.9) for (const s of [-1, 1]) bulbs.push([u, (3.52 - Math.abs(Math.sin(u * 0.305)) * 0.2) * K, WALK_V + s * 2.62 * K]); // and the walk
+  inst(new THREE.OctahedronGeometry(0.085 * (K + 1) / 2), new THREE.MeshBasicMaterial({ color: '#ffffff' }), bulbs, xmas ? ['#ffe08a', '#ff5a5a', '#ffe08a', '#6aff9a'] : ['#ffe9b0'], 1).castShadow = false;
 
   // --- The domestic terminal's doors -------------------------------------------------------
-  for (let u = -12; u <= 28; u += 5) if (Math.abs(u - 8) > 1) for (const s of [-1, 1]) { box('#46657f', 2.1, 2.6, 0.14, u + s * 1.08, 1.3, 13.1); box('#e9edf1', 0.08, 1.0, 0.1, u + s * 0.2, 1.3, 13.24); }
-  box('#d4dae0', 46, 0.26, 4.2, 8, 3.1, 15.1);
-  for (let u = -13; u <= 29; u += 10.5) { box('#8c949c', 0.24, 3, 0.24, u, 1.5, 16.8); walls.push(solid(u - 0.15, 16.65, u + 0.15, 16.95)); }
-  sign(9, 1.1, (g, W, H) => { g.fillStyle = '#5a6673'; g.fillRect(0, 0, W, H); g.fillStyle = WHITE; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `900 ${H * 0.56}px ${FONT}`; g.fillText('국내선  Domestic', W / 2, H * 0.53); }, 18, 3.5, 17.25, 0);
+  about(8, 13.1, () => { for (let u = -12; u <= 28; u += 5) if (Math.abs(u - 8) > 1) for (const s of [-1, 1]) { box('#46657f', 2.1, 2.6, 0.14, u + s * 1.08, 1.3, 13.1); box('#e9edf1', 0.08, 1.0, 0.1, u + s * 0.2, 1.3, 13.24); } }, [1, K, 1]);
+  about(8, 13.1, () => {
+    box('#d4dae0', 46, 0.26, 4.2, 8, 3.1, 15.1);
+    for (let u = -13; u <= 29; u += 10.5) { box('#8c949c', 0.24, 3, 0.24, u, 1.5, 16.8); walls.push(solid(u - 0.15, 16.65, u + 0.15, 16.95)); }
+  }, [1, K, 0.4 + 0.6 * K]);
+  about(18, 13.1, () => sign(9, 1.1, (g, W, H) => { g.fillStyle = '#5a6673'; g.fillRect(0, 0, W, H); g.fillStyle = WHITE; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `900 ${H * 0.56}px ${FONT}`; g.fillText('국내선  Domestic', W / 2, H * 0.53); }, 18, 3.5, 17.25, 0), [K, K, 0.4 + 0.6 * K]);
 
   // --- Vehicles: taxis at the rank, limousine buses, the car park --------------------------
   // (Phones get plainer shapes: no rounded car edges, six-sided wheels and trees, chunkier hedges. Yozi 12-23 "느린 폰에서 안 무겁게".)
@@ -253,7 +286,7 @@ export function buildGimpoForecourt({ l, group, collision, scene, randomLook, lo
     box('#9b6b43', u1 - u0 - 1, 0.1, 0.5, u, 0.5, v0 - 0.15);
     sign(3.4, 0.5, (g, W, H) => { g.fillStyle = '#1f7a44'; g.fillRect(0, 0, W, H); g.fillStyle = WHITE; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `900 ${H * 0.62}px ${FONT}`; g.fillText('🚌 버스 Bus', W / 2, H * 0.54); }, u, 2.95, v0 - 1.4, Math.PI);
   }
-  const placard = (u, v, text, bg, fg) => { box('#8c949c', 0.12, 2.7, 0.12, u, 1.35, v); for (const ry of [0, Math.PI]) sign(2.6, 0.8, (g, W, H) => { g.fillStyle = bg; g.fillRect(0, 0, W, H); g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `900 ${H * 0.52}px ${FONT}`; g.fillText(text, W / 2, H * 0.54, W - 40); }, u, 3.0, v, ry); walls.push(solid(u - 0.15, v - 0.15, u + 0.15, v + 0.15)); };
+  const placard = (pu, pv, text, bg, fg) => prop(pu, pv, (u, v) => { box('#8c949c', 0.12, 2.7, 0.12, u, 1.35, v); for (const ry of [0, Math.PI]) sign(2.6, 0.8, (g, W, H) => { g.fillStyle = bg; g.fillRect(0, 0, W, H); g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `900 ${H * 0.52}px ${FONT}`; g.fillText(text, W / 2, H * 0.54, W - 40); }, u, 3.0, v, ry); walls.push(solid(u - 0.15, v - 0.15, u + 0.15, v + 0.15)); });
   placard(17.5, 30.4, '🚕 택시 Taxi', '#f2a73a', NAVY); placard(8.8, 63.2, 'P 주차장 Parking', BLUE, WHITE);
 
   // --- The square: a MODU AIR plane on a pedestal, flags, beds of trees, benches, lamps -----
@@ -271,27 +304,31 @@ export function buildGimpoForecourt({ l, group, collision, scene, randomLook, lo
   });
   const trees = [], hedge = [];
   for (const [u0, v0, u1, v1] of SOLID.beds) {
-    box('#b4b0a8', u1 - u0, 0.45, v1 - v0, (u0 + u1) / 2, 0.22, (v0 + v1) / 2);
-    box('#5c8a4c', u1 - u0 - 0.4, 0.12, v1 - v0 - 0.4, (u0 + u1) / 2, 0.46, (v0 + v1) / 2);
+    about(0, 0, () => {
+      box('#b4b0a8', u1 - u0, 0.45, v1 - v0, (u0 + u1) / 2, 0.22, (v0 + v1) / 2);
+      box('#5c8a4c', u1 - u0 - 0.4, 0.12, v1 - v0 - 0.4, (u0 + u1) / 2, 0.46, (v0 + v1) / 2);
+    }, [1, K, 1]);
     const n = Math.round((u1 - u0) / 4);
     for (let i = 0; i < n; i++) trees.push([u0 + ((i + 0.5) * (u1 - u0)) / n, 0.45, (v0 + v1) / 2, i * 1.7, 0.85 + ((i * 7 + Math.abs(Math.round(u0))) % 5) * 0.08]);
-    for (let u = u0 + 0.8; u < u1 - 0.5; u += 1.15) for (const s of [v0 + 0.6, v1 - 0.6]) hedge.push([u, 0.7, s, u, 1]);
-    box('#9b6b43', 2.6, 0.1, 0.55, (u0 + u1) / 2, 0.52, v1 + 0.45); for (const s of [-1, 1]) box('#4a4f57', 0.1, 0.5, 0.5, (u0 + u1) / 2 + s * 1.1, 0.25, v1 + 0.45); // a bench
+    for (let u = u0 + 0.8; u < u1 - 0.5; u += 1.15 * K) for (const s of [v0 + 0.6, v1 - 0.6]) hedge.push([u, 0.7, s, u, 1]);
+    about((u0 + u1) / 2, v1, () => { box('#9b6b43', 2.6, 0.1, 0.55, (u0 + u1) / 2, 0.52, v1 + 0.45); for (const s of [-1, 1]) box('#4a4f57', 0.1, 0.5, 0.5, (u0 + u1) / 2 + s * 1.1, 0.25, v1 + 0.45); }); // a bench
   }
-  inst(new THREE.CylinderGeometry(0.09, 0.15, 1.4, lowSpec ? 4 : 7, 1, true).translate(0, 0.7, 0), lam('#7a5640'), trees);
-  inst(mergeGeometries([[1.15, 1.5, 1.7], [0.92, 1.35, 2.5], [0.62, 1.2, 3.25]].map(([r, h, y]) => new THREE.ConeGeometry(r, h, lowSpec ? 6 : 9, 1, lowSpec).translate(0, y, 0))), addSnowCover(lam('#3f7a52'), 0.8), trees);
-  inst(lowSpec ? new THREE.IcosahedronGeometry(0.62, 0) : new THREE.SphereGeometry(0.55, 7, 5), addSnowCover(lam('#4f8a55'), 0.8), hedge).castShadow = false;
-  for (const [u, v] of [[-56, 34], [-36, 46], [-14, 34], [10, 34], [26, 46], [46, 46], [64, 58], [104, 44], [126, 44], [140, 60], [90, 80.5], [112, 80.5], [142, 80.5], [157, 60], [157, 84], [157, 132], [20, 79.7], [44, 79.7], [66, 79.7]]) {
+  about(0, 0, () => { // (the beds are where they were)
+    inst(new THREE.CylinderGeometry(0.09, 0.15, 1.4, lowSpec ? 4 : 7, 1, true).translate(0, 0.7, 0), lam('#7a5640'), trees);
+    inst(mergeGeometries([[1.15, 1.5, 1.7], [0.92, 1.35, 2.5], [0.62, 1.2, 3.25]].map(([r, h, y]) => new THREE.ConeGeometry(r, h, lowSpec ? 6 : 9, 1, lowSpec).translate(0, y, 0))), addSnowCover(lam('#3f7a52'), 0.8), trees);
+    inst(lowSpec ? new THREE.IcosahedronGeometry(0.62, 0) : new THREE.SphereGeometry(0.55, 7, 5), addSnowCover(lam('#4f8a55'), 0.8), hedge).castShadow = false;
+  }, RAW);
+  for (const [pu, pv] of [[-56, 34], [-36, 46], [-14, 34], [10, 34], [26, 46], [46, 46], [64, 58], [104, 44], [126, 44], [140, 60], [90, 80.5], [112, 80.5], [142, 80.5], [157, 60], [157, 84], [157, 132], [20, 79.7], [44, 79.7], [66, 79.7]]) prop(pu, pv, (u, v) => {
     box('#59626d', 0.14, 4.6, 0.14, u, 2.3, v); box('#59626d', 1.5, 0.1, 0.14, u, 4.6, v);
     for (const s of [-1, 1]) add('#fff3cf', new THREE.SphereGeometry(0.2, 10, 8), u + s * 0.7, 4.45, v, { basic: true });
     walls.push(solid(u - 0.12, v - 0.12, u + 0.12, v + 0.12));
-  }
+  });
 
   // --- Luggage: carts in rows by the doors, and suitcases ------------------------------------
   const cart = mergeGeometries([[0.62, 0.08, 1.0, 0, 0.22, 0], [0.62, 0.5, 0.05, 0, 0.5, -0.5], [0.66, 0.07, 0.07, 0, 1.0, -0.62], [0.05, 0.8, 0.05, -0.28, 0.62, -0.56], [0.05, 0.8, 0.05, 0.28, 0.62, -0.56]].map(([w, h, d, x, y, z]) => new THREE.BoxGeometry(w, h, d).translate(x, y, z)));
   const carts = [];
   for (const [u, v, ry, n] of [[-18, 16, Math.PI / 2, 8], [161.6, 90, 0, 7], [161.6, 126, 0, 7]]) {
-    for (let i = 0; i < n; i++) carts.push([u + Math.sin(ry) * i * 0.42, 0.03, v + Math.cos(ry) * i * 0.42, ry]);
+    for (let i = 0; i < n; i++) carts.push([u + Math.sin(ry) * i * 0.42 * K, 0.03, v + Math.cos(ry) * i * 0.42 * K, ry]);
   }
   inst(cart, lam('#aeb6bf'), carts);
   const caseGeo = mergeGeometries([new THREE.BoxGeometry(0.42, 0.62, 0.26).translate(0, 0.4, 0), new THREE.BoxGeometry(0.24, 0.36, 0.03).translate(0, 0.86, -0.08)]);
@@ -314,9 +351,9 @@ export function buildGimpoForecourt({ l, group, collision, scene, randomLook, lo
   const STAND = [[-46, 31.2, Math.PI], [-32.4, 31.0, Math.PI], [23.2, 30.6, Math.PI], [25, 30.9, 2.6], [158.6, 102.6, 0.4], [44, 50, -2.2], [16.5, 16.2, 0]];
   const suitcase = (c) => { const m = new THREE.Mesh(caseGeo, lam(c)); m.position.set(0.45, 0, -0.42); m.rotation.x = -0.35; return m; };
   if (randomLook) {
-    const person = (u, v, extra) => { const ch = createCharacter(randomLook()), [x, z] = world(u, v); ch.root.position.set(x, 0.03, z); scene.add(ch.root); people.push({ ch, ...extra }); return ch; };
+    const person = (u, v, extra) => { const ch = createCharacter(randomLook()), [x, z] = world(...spotAt(u, v)); ch.root.position.set(x, 0.03, z); scene.add(ch.root); people.push({ ch, ...extra }); return ch; };
     for (const [u, v, a] of STAND) person(u, v, {}).root.rotation.y = a + g0.rotation.y;
-    (lowSpec ? WALKS.slice(0, 2) : WALKS).forEach((path, i) => person(...path[0], { path, i: 1, dir: 1, speed: 1.5 + (i % 3) * 0.2, wait: i * 1.5 }).root.add(suitcase(CASES[i])));
+    (lowSpec ? WALKS.slice(0, 2) : WALKS).forEach((path, i) => person(...path[0], { path, i: 1, dir: 1, speed: (1.5 + (i % 3) * 0.2) * PACE_K, wait: i * 1.5 }).root.add(suitcase(CASES[i])));
   }
   const update = (p, dt) => {
     const near = Math.hypot(p.x - l.x, p.z - l.z) < 260, seen = lowSpec ? 45 : 90; // (a person is ~5,000 triangles: only those close enough to make out)
