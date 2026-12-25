@@ -1,0 +1,38 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { applyQuarter, isPlain, moveShops, unpackBuilding, QUARTER_DISTRICTS } from '../src/game/quarter-map.js';
+
+const R = new URL('../public/regions/another-seoul/', import.meta.url);
+const load = (f) => JSON.parse(readFileSync(new URL(f, R)));
+const region = load('region.json');
+
+test('a packed building opens to its corners, storeys and district', () => {
+  const b = unpackBuilding([3, 20, 40, 40, 0, 0, 20], { unit: 0.05, storey: 0.825 }, 'x');
+  assert.deepEqual(b.p, [[1, 2], [3, 2], [3, 3]]);
+  assert.ok(Math.abs(b.h - 2.475) < 1e-9);
+  assert.equal(b.d, 'x');
+});
+
+for (const id of QUARTER_DISTRICTS) {
+  test(`${id}: real blocks replace the made ones, landmarks' own stay`, () => {
+    const d = region.districts.find((x) => x.id === id);
+    const m = load(d.map), q = load(`quarter/${id}.json`);
+    const tag = (l) => l.map((x) => ({ ...x, d: id }));
+    const map = { buildings: [...tag(m.buildings), { p: [[0, 0]], h: 1, d: 'other' }], roads: [...tag(m.roads), { k: 'primary', w: 9, p: [[0, 0], [1, 1]], d: 'other' }] };
+    applyQuarter(map, id, q, d.offset);
+    assert.equal(map.buildings.length, m.buildings.filter((b) => !isPlain(b)).length + 1 + q.buildings.length);
+    assert.ok(map.roads.some((r) => r.d === 'other'));
+    assert.equal(map.roads.filter((r) => r.d === id && r.k === 'walk').length >= q.keepRoads.length, true);
+    for (const b of map.buildings) for (const [x, z] of b.p) assert.ok(Number.isFinite(x) && Number.isFinite(z));
+  });
+
+  test(`${id}: no two shops share a spot, and each stays near its own`, () => {
+    const q = load(`quarter/${id}.json`), stores = load('stores.json').stores;
+    const was = new Map(stores.map((s) => [s.id, s.at]));
+    moveShops(stores, q.stores);
+    const all = Object.values(q.stores).flat();
+    all.forEach((a, i) => all.slice(i + 1).forEach((b) => assert.ok(Math.hypot(a[0] - b[0], a[1] - b[1]) > 1.2, `${a} ${b}`)));
+    for (const s of stores) if (q.stores[s.id]) assert.ok(Math.hypot(s.at[0] - was.get(s.id)[0], s.at[1] - was.get(s.id)[1]) < 20, s.id);
+  });
+}
