@@ -532,13 +532,13 @@ function buskingStage(g) {
 
 // A wall along a polyline: stone with a dark tiled cap.
 function wall(g, l) {
-  const h = l.h || 4;
+  const h = l.h || 4, t = (l.t || 1.4) / 1.4; // (l.t: how thick, m)
   for (let i = 1; i < l.p.length; i++) {
     const [x0, z0] = l.p[i - 1], [x1, z1] = l.p[i];
     const len = Math.hypot(x1 - x0, z1 - z0);
     const seg = new THREE.Group();
-    box(seg, len, h, 1.4, 0, h / 2, 0, '#d9c9b0');
-    box(seg, len + 0.6, 0.5, 2.2, 0, h + 0.2, 0, C.roof);
+    box(seg, len, h, 1.4 * t, 0, h / 2, 0, '#d9c9b0');
+    box(seg, len + 0.6 * t, 0.5 * t, 2.2 * t, 0, h + 0.2 * t, 0, C.roof);
     seg.position.set((x0 + x1) / 2, 0, (z0 + z1) / 2);
     seg.rotation.y = -Math.atan2(z1 - z0, x1 - x0);
     g.add(seg);

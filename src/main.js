@@ -502,8 +502,8 @@ const fetchMapFile = (file) => {
   }).catch((e) => (e.code === 'noMap' || tries <= 1 ? Promise.reject(e) : new Promise((ok) => setTimeout(ok, 1500)).then(() => get(tries - 1))));
   return get(3);
 };
-const mapPromise = loadRegionMap(region, fetchMapFile)
-  .then((m) => (QUARTER ? import('./game/quarter-map.js').then((q) => q.loadQuarter(m, region, fetchMapFile)) : m)); // (the real blocks at 1/4)
+const mapPromise = QUARTER ? import('./game/quarter-map.js').then((q) => loadRegionMap(region, q.quarterFetch(fetchMapFile)).then((m) => q.loadQuarter(m, region, fetchMapFile))) // (the real blocks at 1/4)
+  : loadRegionMap(region, fetchMapFile);
 // And the player's character model, so it is ready when they walk in.
 preloadModel(loadLook().model);
 

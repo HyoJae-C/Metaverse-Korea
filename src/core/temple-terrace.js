@@ -114,7 +114,7 @@ const raised = (list) => {
       if (l.type === 'maitreya' && l.lift) ts.push(l);
       if (l.type === 'hyangwonjeong') ts.push(l);
       if (l.type === 'throne' || l.type === 'palacegate' || l.type === 'yeongjegyo') ts.push({ palace: l, x: l.x, z: l.z });
-      if (l.type === 'palacehalls') for (const h of l.halls || []) if (h[5] === 'g') ts.push({ gate: h, mid: gateMid(h[2]), ry: 0, x: (l.x || 0) + h[0], z: (l.z || 0) + h[1] }); // (the halls' landmark is not turned)
+      if (l.type === 'palacehalls') for (const h of l.halls || []) if (h[5] === 'g') ts.push({ gate: h, k: l.sc?.[0] ?? 1, mid: gateMid(h[2]), ry: 0, x: (l.x || 0) + h[0] * (l.sc?.[0] ?? 1), z: (l.z || 0) + h[1] * (l.sc?.[0] ?? 1) }); // (the halls' landmark is not turned)
       if (l.type === 'bongeunsa' && l.gateMid) {
         const h = (l.halls || []).find((q) => q[5] === 'g');
         if (!h) continue;
