@@ -107,7 +107,7 @@ html.cam-lift #hud .joystick:not(.float, .custom) { bottom: var(--cam-lift) !imp
 `;
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const COOL_MS = 1200; // between two shots
-const PICK_MAX = 10; // prints sent to a friend in one go
+const PICK_MAX = 5; // prints sent to a friend in one go (Yozi 2026-12-25)
 const SELFIE_HALF = 0.5; // a selfie shows this far above and below the middle of the face (m): the head and shoulders, not the hands (Yozi 2026-12-24)
 export const FLASH_MSG = 'camflash', FLASH_MS = 340;
 const when = (ms) => new Date(ms).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
