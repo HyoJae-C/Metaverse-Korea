@@ -415,6 +415,8 @@ export const FR = {
   'chat.signIn': 'Seuls les joueurs connectés avec Google peuvent chatter. Tu peux quand même lire les messages des autres.',
   'chat.signInBtn': 'Se connecter avec Google pour chatter',
   'cloud.guestNote': 'Tu joues en invité : ta progression peut être perdue lors d\'une mise à jour. Connecte-toi avec Google pour la garder.',
+  'cloud.nameTaken': "« {name} » est le nom d’un autre compte : les autres vous voient « ? ». Se connecter avec Google ?",
+  'cloud.nameTakenNote': "Si c’est votre compte, la connexion le rétablit. La progression d’invité sera remplacée.",
   'hud.cart': 'Panier',
   'hud.signsOn': 'Enseignes traduites',
   'hud.music': 'Musique',

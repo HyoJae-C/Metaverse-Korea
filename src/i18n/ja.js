@@ -417,6 +417,8 @@ export const JA = {
   'chat.signIn': "チャットはGoogleでログインしたプレイヤーだけが使えます。ほかの人のチャットは引き続き読めます。",
   'chat.signInBtn': "Googleでログインしてチャット",
   'cloud.guestNote': "ゲストでプレイ中です。ゲームのアップデート時に記録が消えることがあります。Googleでログインすると保存できます。",
+  'cloud.nameTaken': "「{name}」は別のアカウントの名前なので、他の人には「?」と表示されます。Googleでログインしますか？",
+  'cloud.nameTakenNote': "自分のアカウントならログインで元に戻ります。このゲストの記録は置き換わります。",
   'hud.cart': 'カート',
   'hud.signsOn': '看板を翻訳中',
   'hud.music': '音楽',

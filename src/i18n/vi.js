@@ -417,6 +417,8 @@ export const VI = {
   'chat.signIn': "Chỉ người chơi đăng nhập bằng Google mới có thể trò chuyện. Bạn vẫn đọc được tin nhắn của người khác.",
   'chat.signInBtn': "Đăng nhập bằng Google để trò chuyện",
   'cloud.guestNote': "Bạn đang chơi với tư cách khách: tiến trình có thể bị mất khi trò chơi cập nhật. Đăng nhập bằng Google để giữ lại.",
+  'cloud.nameTaken': "“{name}” là tên của tài khoản khác nên người khác thấy bạn là “?”. Đăng nhập bằng Google?",
+  'cloud.nameTakenNote': "Nếu đó là tài khoản của bạn, đăng nhập sẽ lấy lại được. Tiến trình khách này sẽ bị thay thế.",
   'hud.cart': 'Giỏ hàng',
   'hud.signsOn': 'Biển hiệu đã dịch',
   'hud.music': 'Nhạc',

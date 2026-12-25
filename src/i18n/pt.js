@@ -417,6 +417,8 @@ export const PT = {
   "chat.signIn": "Só quem entrou com Google pode conversar. Você ainda pode ler o que os outros dizem.",
   "chat.signInBtn": "Entrar com Google para conversar",
   "cloud.guestNote": "Jogando como convidado: seu progresso pode se perder quando o jogo for atualizado. Entre com Google para guardá-lo.",
+  'cloud.nameTaken': "“{name}” é o nome de outra conta, por isso os outros veem você como “?”. Entrar com o Google?",
+  'cloud.nameTakenNote': "Se for a sua conta, entrar a traz de volta. O progresso de convidado é substituído.",
   "hud.cart": "Carrinho",
   "hud.signsOn": "Placas traduzidas",
   "hud.music": "Música",

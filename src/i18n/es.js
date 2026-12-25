@@ -416,6 +416,8 @@ export const ES = {
   'chat.signIn': "Solo pueden chatear los jugadores que iniciaron sesión con Google. Aún puedes leer lo que dicen los demás.",
   'chat.signInBtn': "Inicia sesión con Google para chatear",
   'cloud.guestNote': "Juegas como invitado: tu progreso puede perderse cuando se actualice el juego. Inicia sesión con Google para conservarlo.",
+  'cloud.nameTaken': "«{name}» es el nombre de otra cuenta, así que los demás te ven como «?». ¿Entrar con Google?",
+  'cloud.nameTakenNote': "Si es tu cuenta, al entrar la recuperas. El progreso de invitado se reemplaza.",
   'hud.cart': 'Bolsa',
   'hud.signsOn': 'Letreros traducidos',
   'hud.music': 'Música',

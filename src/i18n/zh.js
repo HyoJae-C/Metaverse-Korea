@@ -417,6 +417,8 @@ export const ZH = {
   'chat.signIn': "只有用 Google 登录的玩家才能聊天。你仍然可以看到别人的聊天。",
   'chat.signInBtn': "用 Google 登录后聊天",
   'cloud.guestNote': "你正在以游客身份游玩：游戏更新时进度可能会丢失。用 Google 登录即可保留。",
+  'cloud.nameTaken': "“{name}”是另一个账号的名字，别人看到的是“?”。要用 Google 登录吗？",
+  'cloud.nameTakenNote': "如果那是你的账号，登录即可恢复。当前游客记录会被替换。",
   'hud.cart': '购物袋',
   'hud.signsOn': '招牌已翻译',
   'hud.music': '音乐',

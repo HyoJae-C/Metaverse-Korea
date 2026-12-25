@@ -416,6 +416,8 @@ export const EN = {
   'chat.signIn': "Only players signed in with Google can chat. You can still read what others say.",
   'chat.signInBtn': "Sign in with Google to chat",
   'cloud.guestNote': "Playing as a guest: your progress may be lost when the game is updated. Sign in with Google to keep it.",
+  'cloud.nameTaken': "“{name}” is another account's name, so others see you as “?”. Sign in with Google?",
+  'cloud.nameTakenNote': "If it's your account, signing in brings it back. This guest's progress is replaced.",
   'hud.cart': 'Cart',
   'hud.signsOn': 'Signs translated',
   'hud.music': 'Music',

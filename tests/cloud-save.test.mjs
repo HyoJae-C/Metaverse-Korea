@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { snapshot, applySnapshot, pickNewer, takenOver, CloudSave } from '../src/core/cloud-save.js';
+import { snapshot, applySnapshot, pickNewer, takenOver, userOrGuest, CloudSave } from '../src/core/cloud-save.js';
 
 function fakeStorage(init = {}) {
   const m = new Map(Object.entries(init));
@@ -150,3 +150,15 @@ test('a late save that matches this device just carries on', () => withLocalStor
   assert.equal(cs.late, false);
   assert.equal(db.row.data['mkcloud.device'], cs.device); // claimed for this device
 }));
+
+test('a session that could not be refreshed is not replaced by a guest', async () => {
+  let made = 0;
+  const auth = (session, error = null) => ({
+    getSession: async () => ({ data: { session }, error }),
+    signInAnonymously: async () => { made++; return { data: { session: { user: 'guest' } }, error: null }; },
+  });
+  assert.equal(await userOrGuest(auth({ user: 'google' })), 'google');
+  await assert.rejects(userOrGuest(auth(null, new Error('offline'))), /offline/);
+  assert.equal(made, 0);
+  assert.equal(await userOrGuest(auth(null)), 'guest');
+});

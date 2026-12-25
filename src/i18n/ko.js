@@ -417,6 +417,8 @@ export const KO = {
   'chat.signIn': "채팅은 구글로 로그인한 플레이어만 할 수 있어요. 다른 사람의 채팅은 계속 볼 수 있어요.",
   'chat.signInBtn': "구글로 로그인하고 채팅하기",
   'cloud.guestNote': "게스트로 플레이 중이에요. 게임이 업데이트될 때 기록이 사라질 수 있어요. 구글로 로그인하면 지킬 수 있어요.",
+  'cloud.nameTaken': "‘{name}’은 다른 계정 이름이라 남에게 ‘?’로 보여요. Google로 로그인할까요?",
+  'cloud.nameTakenNote': "내 계정이면 로그인하면 돌아와요. 지금 게스트 기록은 그 계정 기록으로 바뀌어요.",
   'hud.cart': '쇼핑백',
   'hud.signsOn': '간판 번역 중',
   'hud.music': '음악',
