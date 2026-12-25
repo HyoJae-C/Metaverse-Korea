@@ -19,3 +19,12 @@ test('same name, no server name, or no claimed id: keep mine', async () => {
   assert.equal(await askMyServerName({ cloud, myId: 'p1', name: 'A', claimChatId: claimed('offline') }), null);
   assert.equal(cloud.asked.length, 0);
 });
+
+test('my name belongs to another account (signed out): told once', async () => {
+  let told = 0;
+  const onTaken = () => told++;
+  await askMyServerName({ cloud: cloudWith(null), myId: 'p1', name: 'A', claimChatId: claimed('ok'), onTaken });
+  await askMyServerName({ cloud: cloudWith('B'), myId: 'p1', name: 'A', claimChatId: claimed('ok'), onTaken });
+  await askMyServerName({ cloud: cloudWith(undefined), myId: 'p1', name: 'A', claimChatId: claimed('ok'), onTaken });
+  assert.equal(told, 1);
+});

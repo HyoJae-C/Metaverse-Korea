@@ -314,7 +314,7 @@ import { createTempleLanterns } from './game/temple-lanterns-near.js';
 import { createTempleMonksNear } from './game/temple-monks-near.js';
 import { sunsetNote } from './game/sunset-spot.js';
 import { createSeatFit } from './game/seat-fit.js';
-import { askMyServerName } from './game/my-server-name.js';
+import { askMyServerName, offerSignIn } from './game/my-server-name.js';
 import { onDid } from './core/did.js';
 import { cycleMs, NIGHT_FROM } from './core/show-clock.js';
 
@@ -5530,7 +5530,7 @@ const emblemUi = lazyPanel(() => import('./ui/emblem-ui.js').then(({ EmblemUI })
 })));
 // A name changed elsewhere (another device, an operator) shows here too.
 if (config.netProvider === 'supabase' && !testRoom) {
-  askMyServerName({ cloud, myId, name: nickname, claimChatId }).then((real) => { if (real) renameMe(real, { fromServer: true }); });
+  askMyServerName({ cloud, myId, name: nickname, claimChatId, onTaken: () => offerSignIn({ cloud, wallet, shop, name: nickname, t }) }).then((real) => { if (real) renameMe(real, { fromServer: true }); });
 }
 // Information Center, and route guides to the places it lists.
 function guideToPlace(to) {

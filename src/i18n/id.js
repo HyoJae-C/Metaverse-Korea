@@ -417,6 +417,8 @@ export const ID = {
   'chat.signIn': "Hanya pemain yang masuk dengan Google yang bisa mengobrol. Kamu tetap bisa membaca obrolan orang lain.",
   'chat.signInBtn': "Masuk dengan Google untuk mengobrol",
   'cloud.guestNote': "Bermain sebagai tamu: progresmu bisa hilang saat game diperbarui. Masuk dengan Google untuk menyimpannya.",
+  'cloud.nameTaken': "“{name}” adalah nama akun lain, jadi orang lain melihatmu sebagai “?”. Masuk dengan Google?",
+  'cloud.nameTakenNote': "Jika itu akunmu, masuk akan memulihkannya. Progres tamu ini akan diganti.",
   'hud.cart': 'Keranjang',
   'hud.signsOn': 'Papan nama diterjemahkan',
   'hud.music': 'Musik',

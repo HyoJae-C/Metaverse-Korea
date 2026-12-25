@@ -53,6 +53,20 @@ export function pickNewer(localAt, remoteAt, localData, remoteData, switched = f
   return remoteAt > localAt ? 'remote' : 'local';
 }
 
+// Who plays on this device: the signed-in account, or a new guest when there
+// is none. A session that is there but couldn't be refreshed (a phone just
+// woken with no network yet) is not "none": a guest made then replaces it,
+// signing a Google player out for good (their name then shows as "?" to
+// everyone else). So stay local this visit and ask again next time.
+export async function userOrGuest(auth) {
+  const { data, error: broken } = await auth.getSession();
+  if (data.session) return data.session.user;
+  if (broken) throw broken;
+  const { data: guest, error } = await auth.signInAnonymously();
+  if (error) throw error;
+  return guest.session.user;
+}
+
 // Was the save written by another device since this one last wrote it?
 // row: { updated_at, data } as read now; mine: the updated_at this device
 // last wrote or read; device: this page load's id.
@@ -112,13 +126,7 @@ export class CloudSave {
     const { createClient } = await import('@supabase/supabase-js');
     // Own storage key so it never clashes with the realtime client.
     this.client = createClient(this.cfg.url, this.cfg.key, { auth: { storageKey: 'mkauth', persistSession: true, autoRefreshToken: true } });
-    let { data: { session } } = await this.client.auth.getSession();
-    if (!session) {
-      const { data, error } = await this.client.auth.signInAnonymously();
-      if (error) throw error;
-      session = data.session;
-    }
-    this.user = session.user;
+    this.user = await userOrGuest(this.client.auth);
     const { data: row, error } = await this.client.from(TABLE).select('data, updated_at').eq('user_id', this.user.id).maybeSingle();
     if (error) throw error;
     const local = snapshot();
