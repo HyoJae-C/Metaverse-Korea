@@ -159,8 +159,8 @@ const PARTNERS = {
 };
 const partner = (c, r) => { const p = PARTNERS[c] || COLORS; return p[Math.floor(r() * p.length)]; };
 // How long a kind's sparks glow (seconds) and how wide it opens (metres).
-export const LIFE = { fan: 1.8, peony: 2.6, ring: 2.4, pistil: 2.6, dahlia: 3, kamuro: 5.2, willow: 4.6, small: 1.5, double: 2.6, spiral: 2.8, palm: 3.2, rainbow: 2.6, snow: 3, tree: 3.8 };
-export const RADIUS = { fan: 26, peony: 28, ring: 26, pistil: 28, dahlia: 30, kamuro: 34, willow: 30, small: 11, double: 26, spiral: 26, palm: 30, rainbow: 28, snow: 28, tree: 34 };
+export const LIFE = { fan: 1.8, peony: 2.6, ring: 2.4, pistil: 2.6, dahlia: 3, kamuro: 5.2, willow: 4.6, small: 1.5, double: 2.6, spiral: 2.8, palm: 3.2, rainbow: 2.6, snow: 3.2, tree: 5, star: 5 };
+export const RADIUS = { fan: 26, peony: 28, ring: 26, pistil: 28, dahlia: 30, kamuro: 34, willow: 30, small: 11, double: 26, spiral: 26, palm: 30, rainbow: 28, snow: 28, tree: 34, star: 32 };
 
 function rng(seed) {
   let a = seed >>> 0;
@@ -190,16 +190,20 @@ export const isXmas = (start) => { const d = new Date(start + 9 * 36e5), day = d
 const XMAS_OF = [0, 2, 1, 1, 0, 3, 0, 2, 1, 3, 0, 1]; // COLORS → XMAS_COLORS
 const xmasColor = (c) => (COLORS.includes(c) ? XMAS_COLORS[XMAS_OF[COLORS.indexOf(c)]] : c === '#ff9ac8' ? XMAS_COLORS[0] : c);
 // Its own shapes: snowflakes in place of the rings, spirals and rainbows (and
-// some flowers), and now and then one big tree alone in a cleared sky.
-export const XMAS_KINDS = ['snow', 'tree'];
+// some flowers), and now and then one big tree or gold star alone in a cleared
+// sky (stars are for Christmas only: Yozi 2026-12-25).
+export const XMAS_KINDS = ['snow', 'tree', 'star'];
 export const TREE_TIMES = [45, 120, 200, 262, 320, 410, 470, 505];
+export const STAR_TIMES = [85, 134, 230, 290, 395, 448, 488];
 function xmasDress(out) {
   let flowers = 0;
   for (const b of out) {
     if (['ring', 'double', 'spiral', 'rainbow'].includes(b.kind) || (b.kind === 'peony' && ++flowers % 5 === 0)) { b.kind = 'snow'; b.color = '#ffffff'; b.color2 = '#a8e4ff'; } else { b.color = xmasColor(b.color); b.color2 = xmasColor(b.color2); }
   }
-  const quiet = out.filter((b) => b.kind === 'fan' || !TREE_TIMES.some((t) => b.t > t - 0.7 && b.t < t + 0.9));
+  const quiet = out.filter((b) => b.kind === 'fan' || ![...TREE_TIMES, ...STAR_TIMES].some((t) => b.t > t - 0.7 && b.t < t + 0.9));
   for (const t of TREE_TIMES) quiet.push({ t, barge: 1, du: 0, h: 72, kind: 'tree', color: '#2fe06a', color2: '#ffd34d', scale: 1.5, seed: 1000 + t });
+  for (const [i, t] of STAR_TIMES.entries()) quiet.push({ t, barge: i % 3, du: 0, h: 74, kind: 'star', color: '#ffd34d', color2: '#ffffff', scale: 1.35, seed: 2000 + t });
+  for (const b of quiet) b.trail = 1.8; // long streaks behind every star (Yozi 2026-12-25: "잔상은 길게 남아도 좋아")
   out.splice(0, out.length, ...quiet.sort((x, y) => x.t - y.t));
 }
 const caches = new WeakMap();

@@ -174,13 +174,14 @@ test('five patterns, one per show in turn; each keeps the length, the photo time
 });
 
 test('at Christmas: red, green, gold, white, snowflakes and trees; back to normal after', async () => {
-  const { XMAS_COLORS, TREE_TIMES } = await import('../src/core/fireworks-show.js');
+  const { XMAS_COLORS, TREE_TIMES, STAR_TIMES } = await import('../src/core/fireworks-show.js');
   const { programOf } = await import('../src/core/fireworks-patterns.js');
   const xmas = Date.UTC(2026, 11, 25, 14, 10), after = Date.UTC(2026, 11, 27, 14, 10);
   assert.ok(isXmas(xmas) && !isXmas(after));
   const a = programOf(xmas), ok = [...XMAS_COLORS, '#ffc861', '#a8e4ff'];
   for (const b of a) assert.ok(ok.includes(b.color) && ok.includes(b.color2) && LIFE[b.kind] && RADIUS[b.kind] && b.kind !== 'rainbow', JSON.stringify(b));
   assert.equal(a.filter((b) => b.kind === 'tree').length, TREE_TIMES.length);
+  assert.equal(a.filter((b) => b.kind === 'star').length, STAR_TIMES.length);
   assert.ok(a.filter((b) => b.kind === 'snow').length > 40);
   assert.ok(a.every((b, i) => !i || a[i - 1].t <= b.t));
   assert.ok(programOf(after).every((b) => !XMAS_KINDS.includes(b.kind)));

@@ -100,9 +100,10 @@ function directions(kind, n, rand) {
     let x = 1 - k / (per - 2 * twig), y = 0;
     if (k >= per - 2 * twig) { const j = k - (per - 2 * twig), out2 = 0.16 * (1 + (j >> 1)); x = 0.5 + out2; y = (j % 2 ? 1 : -1) * out2 * 1.1; }
     flat(x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a));
-  } else if (kind === 'tree') { // Christmas: a fir's outline, evenly dotted
+  } else if (kind === 'tree' || kind === 'star') { // Christmas: a fir's or a five-pointed star's outline, evenly dotted
     const R = [[0, 1], [0.36, 0.42], [0.17, 0.42], [0.55, -0.08], [0.28, -0.08], [0.76, -0.62], [0.13, -0.62], [0.13, -0.92]];
-    const P = [...R, ...R.slice(1).reverse().map(([x, y]) => [-x, y]), R[0]], L = P.slice(1).map((q, i) => Math.hypot(q[0] - P[i][0], q[1] - P[i][1])), all = L.reduce((x, y) => x + y, 0);
+    const T = [...R, ...R.slice(1).reverse().map(([x, y]) => [-x, y]), R[0]], S = Array.from({ length: 11 }, (_, i) => [Math.sin(i * Math.PI / 5) * (i % 2 ? 0.42 : 1), Math.cos(i * Math.PI / 5) * (i % 2 ? 0.42 : 1)]);
+    const P = kind === 'star' ? S : T, L = P.slice(1).map((q, i) => Math.hypot(q[0] - P[i][0], q[1] - P[i][1])), all = L.reduce((x, y) => x + y, 0);
     for (let i = 0; i < n; i++) { let d = (i / n) * all, j = 0; while (d > L[j]) d -= L[j++]; const f = d / L[j]; flat(P[j][0] + (P[j + 1][0] - P[j][0]) * f, P[j][1] + (P[j + 1][1] - P[j][1]) * f); }
   } else if (kind === 'palm') for (let i = 0; i < n; i++) { // eight thick fronds, mostly up and out
     const arm = i % 8, a = (arm / 8) * Math.PI * 2 + 0.2, len = 0.45 + 0.55 * rand(), up = 0.35;
@@ -204,8 +205,9 @@ export function createFireworksSky(scene, { phone = false } = {}) {
     if (s < 0) return null;
     slot = (s + 1) % SLOTS;
     const hangs = b.kind === 'willow' || b.kind === 'kamuro'; // gold that drifts down slowly
-    const life = LIFE[b.kind] * (hangs ? 1 : b.scale) * (b.kind === 'small' || b.kind === 'fan' ? 1 : 1.2); // (a little longer, to glitter out)
-    busyUntil[s] = b.t + life * 1.15 + TRAIL.at(-1)[0];
+    const picture = b.kind === 'tree' || b.kind === 'star', trail = b.trail || 1; // (pictures fall slowly, to keep their shape; trail: how much longer the streaks are)
+    const life = LIFE[b.kind] * (hangs || picture ? 1 : b.scale) * (b.kind === 'small' || b.kind === 'fan' ? 1 : 1.2); // (a little longer, to glitter out)
+    busyUntil[s] = b.t + life * 1.15 + TRAIL.at(-1)[0] * trail;
     const [bu, bv] = BARGES[b.barge];
     const [x, z] = atUV(bu + b.du, bv);
     const n = b.kind === 'small' ? Math.round(STARS * 0.6) : STARS;
@@ -219,20 +221,20 @@ export function createFireworksSky(scene, { phone = false } = {}) {
       // start and end colours: rainbow one each, pistil a heart of the
       // second, the rest start in the first and turn into the second
       // (a quarter in the second from the start)
-      const c = !d ? c1 : b.kind === 'rainbow' ? c2.set(COLORS[k % COLORS.length]) : b.kind === 'pistil' || b.kind === 'tree' ? (k % 3 === 0 ? c2 : c1) : k % 4 === 0 ? c2 : c1;
-      const e = b.kind === 'rainbow' || b.kind === 'pistil' || b.kind === 'tree' ? c : c2;
+      const c = !d ? c1 : b.kind === 'rainbow' ? c2.set(COLORS[k % COLORS.length]) : b.kind === 'pistil' || picture ? (k % 3 === 0 ? c2 : c1) : k % 4 === 0 ? c2 : c1;
+      const e = b.kind === 'rainbow' || b.kind === 'pistil' || picture ? c : c2;
       const starLife = life * (0.85 + rand() * 0.3);
       TRAIL.forEach(([lag, w], j) => {
         const i = s * PER + k * TRAIL.length + j;
         center.array.set([x, b.h, z], i * 3);
-        weight.array[i] = w;
+        weight.array[i] = trail > 1 ? w ** 0.7 : w;
         if (!d) { info.array.set([-1e6, 0, 0, 0], i * 4); return; }
         // (h, y, n): h along the river, y up, n towards the lawn
         const [h, y, nn] = d;
         dir.array.set([(h * U[0] + nn * -U[1]) * speed, y * speed, (h * U[1] + nn * U[0]) * speed], i * 3);
         col.array.set([c.r, c.g, c.b], i * 3);
         col2.array.set([e.r, e.g, e.b], i * 3);
-        info.array.set([b.t + lag, starLife, hangs ? 1.6 : b.kind === 'dahlia' ? 1.3 : 1, k === 0 ? 1 : 0], i * 4);
+        info.array.set([b.t + lag * trail, starLife, picture ? 0.3 : hangs ? 1.6 : b.kind === 'dahlia' ? 1.3 : 1, k === 0 ? 1 : 0], i * 4);
       });
     }
     for (const [a, size] of [[center, 3], [dir, 3], [col, 3], [col2, 3], [info, 4], [weight, 1]]) { a.addUpdateRange(s * PER * size, PER * size); a.needsUpdate = true; }
