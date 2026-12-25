@@ -32,3 +32,11 @@ roads inside the district, and where each shop's door goes. Parks, plazas,
 walks and landmarks' own buildings stay. A building with no height on record
 (3,482 of Seongsu's 3,952) gets its storeys from its kind or its ground area,
 give or take one. Then list the district in `QUARTER_DISTRICTS`.
+
+## build_fill.py: the real buildings between the districts at 1/4
+
+`python3 tools/seoul-city/build_fill.py <work dir>` (about 2 minutes; run it after
+`build_quarter.py`) writes `public/regions/another-seoul/quarter/fill/`: every
+building and lane within 200 m of a street you can walk on that no district
+has, in 500 m tiles that `src/game/quarter-fill.js` loads round the player.
+Heights with no record are guessed the same way as above.

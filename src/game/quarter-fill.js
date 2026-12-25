@@ -39,12 +39,13 @@ export function cellsOf(data, [tx, tz], index) {
   return cells;
 }
 
-// base: the folder's address. collision, groundY(x, z): the street's.
-export function createQuarterFill({ scene, base, collision, groundY, lowSpec = false, fetchJson = (u) => fetch(u).then((r) => (r.ok ? r.json() : Promise.reject(new Error(u)))) }) {
+// base: the folder's address. collision, groundY(x, z): the street's. mats:
+// { walls, roofs } to wear (the districts' own).
+export function createQuarterFill({ scene, base, collision, groundY, lowSpec = false, mats = null, fetchJson = (u) => fetch(u).then((r) => (r.ok ? r.json() : Promise.reject(new Error(u)))) }) {
   const VIEW = lowSpec ? 200 : 300, DROP = VIEW + 80; // m from you to a cell's middle
   const tiles = new Map(); // "tx_tz" -> its cells, or null while it comes
   const city = scene.getObjectByName('world')?.children || [];
-  const mats = Object.fromEntries(['walls', 'roofs'].map((n) => [n, city.find((o) => o.name === n)?.material]));
+  mats ||= Object.fromEntries(['walls', 'roofs'].map((n) => [n, city.find((o) => o.name === n)?.material]));
   const laneMat = new THREE.MeshLambertMaterial({ color: COLORS.road, polygonOffset: true, polygonOffsetFactor: -1 });
   let index = null, have = new Set(), last = -1;
   fetchJson(base + 'index.json').then((j) => { index = j; have = new Set(j.tiles.map((t) => t.join('_'))); }).catch(() => {});
