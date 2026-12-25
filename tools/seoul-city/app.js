@@ -60,8 +60,10 @@ canvas.addEventListener('pointermove', (e) => {
 canvas.addEventListener('pointerup', () => { dragging = null; });
 const hold = (id, code) => {
   const b = document.getElementById(id);
-  b.addEventListener('pointerdown', (e) => { e.preventDefault(); if (code === 'T') turbo = !turbo; else keys.add(code); });
-  for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(ev, () => keys.delete(code));
+  // (iPhone: holding a button must not open the copy menu)
+  for (const ev of ['touchstart', 'contextmenu', 'selectstart']) b.addEventListener(ev, (e) => e.preventDefault(), { passive: false });
+  b.addEventListener('pointerdown', (e) => { e.preventDefault(); b.setPointerCapture(e.pointerId); if (code === 'T') turbo = !turbo; else keys.add(code); });
+  for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(ev, () => keys.delete(code));
 };
 hold('bl', 'ArrowLeft'); hold('br', 'ArrowRight'); hold('bgo', 'ArrowUp'); hold('bt', 'T');
 
@@ -127,6 +129,43 @@ function resize() {
 }
 addEventListener('resize', resize); resize();
 
+// The phone test: is it this page that is slow, or does the phone hold every
+// page to 30? Frames with nothing drawn give the phone's own limit; then the
+// scene once, twice and three times over in each frame. If the picture drawn
+// twice still reaches the limit, half the phone is free. Two places in turn.
+const test = (() => {
+  const STEPS = [[0, '아무것도 안 그림'], [1, '보통'], [2, '2배'], [3, '3배']], WHERE = ['성수역', '홍대입구'], SECS = 3;
+  const btn = document.getElementById('test'), out = document.getElementById('testout');
+  let on = null;
+  btn.addEventListener('click', () => { if (on) return; on = { where: -1, lines: [] }; out.hidden = false; next(); });
+  function next() {
+    if (++on.where >= WHERE.length) { out.textContent = `측정 끝 (화면 ${canvas.width}×${canvas.height})\n${on.lines.join('\n')}\n이 화면을 캡처해서 보내 줘`; on = null; return; }
+    on.step = -1; on.t0 = null; on.row = [];
+    const p = PLACES.find((q) => q[0] === WHERE[on.where]);
+    goTo(...toGame(p[1], p[2]));
+  }
+  return {
+    get on() { return !!on; },
+    draw(now, render) {
+      if (!on) return render();
+      if (on.step < 0) { // wait for the tiles, then two seconds more
+        render();
+        out.textContent = `${WHERE[on.where]} 재는 중… 화면을 그대로 두면 돼 (모두 30초쯤)`;
+        if (city.pending()) on.t0 = null; else if (on.t0 == null) on.t0 = now; else if (now - on.t0 > 2000) { on.step = 0; on.t0 = now; on.n = 0; }
+        return;
+      }
+      for (let i = 0; i < STEPS[on.step][0]; i++) render();
+      // (the first half second of each step is left out)
+      if (now - on.t0 < 500) { on.from = now; on.n = 0; return; }
+      on.n++;
+      if (now - on.from < SECS * 1000) return;
+      on.row.push(`${STEPS[on.step][1]} ${(on.n * 1000 / (now - on.from)).toFixed(0)}`);
+      on.t0 = now;
+      if (++on.step >= STEPS.length) { on.lines.push(`${WHERE[on.where]}: ${on.row.join(' · ')}`); next(); }
+    },
+  };
+})();
+
 // Numbers.
 const nums = document.getElementById('nums');
 const frames = [];
@@ -134,14 +173,14 @@ let last = performance.now(), worst = 0, hudT = 0;
 window.__city = { camera, setView: (p, z, y) => { pitch = p; zoom = z; if (y != null) yawOff = y; }, keys, city, me, renderer, frames, goTo, setQuarter: (on) => city.setQuarter(on), setSize: (s) => { size = s; for (const b of sizesEl.querySelectorAll('button')) b.className = b.textContent.startsWith(Math.round(s * 100) + '%') || (s === 1 && b.textContent.includes('100')) ? 'on' : ''; } };
 
 city.ready.then((ix) => {
-  document.getElementById('credit').textContent = 'Map data ' + ix.credit;
+  document.getElementById('creditfull').textContent = 'Map data ' + ix.credit;
+  document.getElementById('credit').open = innerWidth > 520;
   const [x, z] = params.has('at') ? params.get('at').split(',').map(Number) : toGame(37.5438, 127.0572);
   goTo(x, z);
   document.getElementById('load').style.opacity = 0;
 });
 
-const fwd = new THREE.Vector3();
-let camReach = 1;
+let camReach = 1, camPitch = pitch;
 function tick(now) {
   const dt = Math.min(0.1, (now - last) / 1000);
   last = now;
@@ -158,10 +197,18 @@ function tick(now) {
   // buildings stop the bike (slide along the wall); a rider already inside one rides out
   const nx = me.x + Math.sin(me.h) * me.v * dt, nz = me.z + Math.cos(me.h) * me.v * dt;
   const solid = (x, z) => city.roofAt(x, z) > (me.y ?? 0) + 0.6;
-  if (solid(me.x, me.z) || !solid(nx, nz)) { me.x = nx; me.z = nz; }
-  else if (!solid(nx, me.z)) { me.x = nx; me.v *= 0.97; }
-  else if (!solid(me.x, nz)) { me.z = nz; me.v *= 0.97; }
-  else me.v = 0;
+  if (solid(me.x, me.z) || !solid(nx, nz)) { me.x = nx; me.z = nz; if (me.v > 4) me.side = 0; }
+  else { // along the wall: only the speed that goes that way, and the bike turns to it
+    const wx = me.x, wz = me.z;
+    if (!solid(nx, me.z)) me.x = nx; else if (!solid(me.x, nz)) me.z = nz;
+    const dx = me.x - wx, dz = me.z - wz;
+    me.v = dt ? Math.hypot(dx, dz) / dt : 0;
+    if (me.v < 1 && up) { // head on: turn to the side with more room
+      const run = (h) => { let d = 0; while (d < 15 && !solid(me.x + Math.sin(h) * (d + 0.5), me.z + Math.cos(h) * (d + 0.5))) d += 0.5; return d; };
+      if (!me.side) me.side = run(me.h + 0.9) + run(me.h + 1.6) >= run(me.h - 0.9) + run(me.h - 1.6) ? 1 : -1;
+      me.h += me.side * dt * 2.5;
+    } else if (me.v > 0.5) { const to = Math.atan2(dx, dz) - me.h; me.h += Math.atan2(Math.sin(to), Math.cos(to)) * Math.min(1, dt * 6); }
+  }
   city.update(me.x, me.z);
   // (after a jump: the nearest spot with room round it, looking down the longest open way)
   if (me.place && city.heightAt(me.x, me.z) != null && !city.pending()) {
@@ -192,30 +239,27 @@ function tick(now) {
   // camera: behind and above; pulled in with the rider's size so the rider fills the screen the same
   const k = camFollow ? size : 1;
   const dist = 7.5 * k * zoom * (turbo && me.v > BIKE_MS ? 1.6 : 1);
-  const yaw = me.h + Math.PI + yawOff;
-  fwd.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
-  camera.position.set(me.x + fwd.x * dist, y + 1.2 * k + fwd.y * dist, me.z + fwd.z * dist);
-  const gc = city.heightAt(camera.position.x, camera.position.z);
-  if (gc != null && camera.position.y < gc + 0.6) camera.position.y = gc + 0.6;
-  // (a hillside between the camera and the rider: raise the camera until it sees over it)
-  let over = 0;
-  const eyeY = y + 1.1 * k;
-  for (const t of [0.35, 0.65, 0.9]) {
-    const gm = city.heightAt(me.x + (camera.position.x - me.x) * t, me.z + (camera.position.z - me.z) * t);
-    const ly = eyeY + (camera.position.y - eyeY) * t;
-    if (gm != null && gm + 0.3 > ly) over = Math.max(over, (gm + 0.3 - ly) / t);
-  }
-  camera.position.y += Math.min(over, 20);
-  // (a wall between the rider and the camera: bring the camera in front of it, as the game's camera does)
-  let reach = 1;
-  for (let t = 0.08; t <= 1.001; t += 0.04) {
-    const px = me.x + (camera.position.x - me.x) * t, pz = me.z + (camera.position.z - me.z) * t;
-    if (city.roofAt(px, pz) > eyeY + (camera.position.y - eyeY) * t - 0.2) { reach = Math.max(0.12, t - 0.06); break; }
-  }
-  camReach = reach < camReach ? reach : camReach + (reach - camReach) * Math.min(1, dt * 2.5);
-  camera.position.set(me.x + (camera.position.x - me.x) * camReach, eyeY + (camera.position.y - eyeY) * camReach, me.z + (camera.position.z - me.z) * camReach);
+  const yaw = me.h + Math.PI + yawOff, eyeY = y + 1.1 * k;
+  // How far back (0..1 of dist) the camera can go at pitch p before a wall or a slope.
+  const clear = (p) => {
+    const cx = Math.sin(yaw) * Math.cos(p) * dist, cz = Math.cos(yaw) * Math.cos(p) * dist, cy = Math.sin(p) * dist;
+    const n = Math.max(8, Math.ceil(dist / 0.25));
+    for (let i = 1; i <= n; i++) {
+      const f = i / n, px = me.x + cx * f, pz = me.z + cz * f, py = eyeY + cy * f;
+      if (city.roofAt(px, pz) > py - 0.15 || (city.heightAt(px, pz) ?? -1e9) > py - 0.15) return (i - 1) / n;
+    }
+    return 1;
+  };
+  // A wall or a hillside close behind: look down from higher up instead of from inside the rider's hair.
+  let p = pitch, reach = clear(p);
+  for (let q = pitch + 0.1; reach < 0.75 && q <= 1.25; q += 0.1) { const r = clear(q); if (r > reach + 0.05) { reach = r; p = q; } }
+  camPitch += (p - camPitch) * Math.min(1, dt * (dragging ? 20 : 5));
+  reach = Math.max(0.35, Math.min(reach, Math.max(0.35, clear(camPitch))));
+  camReach = reach < camReach ? camReach + (reach - camReach) * Math.min(1, dt * 15) : camReach + (reach - camReach) * Math.min(1, dt * 2.5);
+  const d = dist * camReach;
+  camera.position.set(me.x + Math.sin(yaw) * Math.cos(camPitch) * d, eyeY + Math.sin(camPitch) * d, me.z + Math.cos(yaw) * Math.cos(camPitch) * d);
   camera.lookAt(me.x, y + 1.1 * k, me.z);
-  renderer.render(scene, camera);
+  test.draw(now, () => renderer.render(scene, camera));
   if (now - hudT > 500) {
     hudT = now;
     const recent = frames.slice(-120), avg = recent.reduce((a, b) => a + b, 0) / recent.length;

@@ -16,6 +16,7 @@ const ROAD_C = [0, 0x7f7c84, 0x7f7c84, 0x8d8a8f, 0x8d8a8f, 0x9a979b, 0xc0503f, 0
 const LC_COL = [0xe9e2d0, 0x7cc4e8, 0x9fd486, 0x8cc77a, 0xa8a297];
 const CELLS = 4;
 const DECK = 250; // deck grid a side (4 m)
+const ROOFS = 1000; // roof grid a side (1 m): narrow streets stay open between the houses
 
 const FAR_AREA = 6; // far away, buildings smaller than this (game m²) are left out
 
@@ -85,8 +86,8 @@ self.onmessage = async (e) => {
     blds.push({ p, h, d: 'city' });
   }
   const facades = facadesFor(blds);
-  const RS = tile / DECK;
-  const roofs = new Float32Array(DECK * DECK);
+  const RS = tile / ROOFS;
+  const roofs = new Uint16Array(ROOFS * ROOFS); // cm above -50 m (0: no building)
   const cells = [];
   const empty = () => ({ wPos: [], wUv: [], wCol: [], wKind: [], wIdx: [], rPos: [], rCol: [], rIdx: [] });
   for (let i = 0; i < CELLS * CELLS; i++) cells.push({ ...empty(), far: empty(), sPos: [], sCol: [], sIdx: [] });
@@ -102,26 +103,27 @@ self.onmessage = async (e) => {
     mx /= p.length; mz /= p.length;
     const C = cellOf(mx, mz);
     const base = lo - 0.3, top = hi + (quarter ? realOf(b.h) / 4 : b.h);
-    // roof grid (4 m): keeps riders and the camera out of buildings
+    const topCm = Math.round((top + 50) * 100);
+    // roof grid (1 m): keeps riders and the camera out of buildings
     let bx0 = Infinity, bx1 = -Infinity, bz0 = Infinity, bz1 = -Infinity;
     for (const [x, z] of p) { bx0 = Math.min(bx0, x); bx1 = Math.max(bx1, x); bz0 = Math.min(bz0, z); bz1 = Math.max(bz1, z); }
     let hit = false;
-    for (let gz = Math.max(0, Math.floor((bz0 - z0) / RS)); gz <= Math.min(DECK - 1, Math.floor((bz1 - z0) / RS)); gz++) {
-      for (let gx = Math.max(0, Math.floor((bx0 - x0) / RS)); gx <= Math.min(DECK - 1, Math.floor((bx1 - x0) / RS)); gx++) {
+    for (let gz = Math.max(0, Math.floor((bz0 - z0) / RS)); gz <= Math.min(ROOFS - 1, Math.floor((bz1 - z0) / RS)); gz++) {
+      for (let gx = Math.max(0, Math.floor((bx0 - x0) / RS)); gx <= Math.min(ROOFS - 1, Math.floor((bx1 - x0) / RS)); gx++) {
         const px = x0 + (gx + 0.5) * RS, pz = z0 + (gz + 0.5) * RS;
         let inside = false;
         for (let i = 0, j = p.length - 1; i < p.length; j = i++) {
           const [xi, zi] = p[i], [xj, zj] = p[j];
           if ((zi > pz) !== (zj > pz) && px < ((xj - xi) * (pz - zi)) / (zj - zi) + xi) inside = !inside;
         }
-        if (inside) { roofs[gz * DECK + gx] = Math.max(roofs[gz * DECK + gx], top); hit = true; }
+        if (inside) { roofs[gz * ROOFS + gx] = Math.max(roofs[gz * ROOFS + gx], topCm); hit = true; }
       }
     }
     if (!hit) for (let i = 0; i < p.length; i++) { // (too thin for any cell's middle: the cells under its outline)
-      const [ax, az] = p[i], [bx, bz] = p[(i + 1) % p.length], n = Math.ceil(Math.hypot(bx - ax, bz - az) / 2) || 1;
+      const [ax, az] = p[i], [bx, bz] = p[(i + 1) % p.length], n = Math.ceil(Math.hypot(bx - ax, bz - az) * 2) || 1;
       for (let j = 0; j < n; j++) {
         const gx = Math.floor((ax + (bx - ax) * j / n - x0) / RS), gz = Math.floor((az + (bz - az) * j / n - z0) / RS);
-        if (gx >= 0 && gz >= 0 && gx < DECK && gz < DECK) roofs[gz * DECK + gx] = Math.max(roofs[gz * DECK + gx], top);
+        if (gx >= 0 && gz >= 0 && gx < ROOFS && gz < ROOFS) roofs[gz * ROOFS + gx] = Math.max(roofs[gz * ROOFS + gx], topCm);
       }
     }
     const t = (bi * 7 + p.length) % WALL_TINTS.length;

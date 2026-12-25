@@ -8414,15 +8414,15 @@ renderer.setAnimationLoop((now) => {
   const ck = mode === 'street' ? personK(me.root) : 1, camDist = cam.dist * ck;
   let horiz = Math.cos(cam.pitch) * camDist;
   const sy = Math.sin(cam.yaw), cy0 = Math.cos(cam.yaw);
-  const wall = mode === 'street' && !sky.busy && !heli.busy && !boatTaxi.openView ? (d) => (byStream?.low ? streamCollision : collision).blocked(p.x + sy * d, p.z + cy0 * d, 0.3, true)
+  const wall = mode === 'street' && !sky.busy && !heli.busy && !boatTaxi.openView ? (d) => (byStream?.low ? streamCollision : collision).blocked(p.x + sy * d, p.z + cy0 * d, 0.3 * ck, true)
     : interior?.camBlocked ? (d) => interior.camBlocked(p.x + sy * d, p.z + cy0 * d) // the Namsan summit: stop short of the tower; the Curve Runway: short of the back wall
       : null;
   if (wall) {
-    for (let d = 1; d <= horiz; d += 0.5) {
+    for (let d = ck; d <= horiz; d += 0.5 * ck) {
       if (!wall(d)) continue;
       // Find the wall to about 6 cm, so the distance glides instead of
       // jumping in half-metre steps as we walk (that read as shaking).
-      let lo = d - 0.5, hi = d;
+      let lo = d - 0.5 * ck, hi = d;
       for (let k = 0; k < 3; k++) { const m = (lo + hi) / 2; if (wall(m)) hi = m; else lo = m; }
       horiz = Math.max(1.5 * ck, hi - 0.6 * ck);
       break;

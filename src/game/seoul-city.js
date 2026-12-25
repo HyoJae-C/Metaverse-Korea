@@ -167,14 +167,15 @@ export function createSeoulCity({ scene, base, lowSpec = false, coarse = 1, near
     return y;
   }
 
-  // Top of the building at (x, z) (0 where there is none), on a 4 m grid.
+  // Top of the building at (x, z) (0 where there is none), on a 1 m grid.
   function roofAt(x, z) {
     if (!index) return 0;
     const T = index.tile;
     const t = tiles.get(Math.floor(x / T) + '_' + Math.floor(z / T));
     if (!t || !t.roofs) return 0;
-    const D = 250;
-    return t.roofs[Math.floor((z - t.z0) / (T / D)) * D + Math.floor((x - t.x0) / (T / D))];
+    const D = Math.sqrt(t.roofs.length);
+    const v = t.roofs[Math.floor((z - t.z0) / (T / D)) * D + Math.floor((x - t.x0) / (T / D))];
+    return v ? v / 100 - 50 : 0;
   }
 
   // Buildings at exactly 1/4 of their real height (or the game's heights): rebuilds every tile.
