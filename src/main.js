@@ -92,7 +92,8 @@ import { Enclosure, FarCull } from './core/enclosure.js';
 import { buildBukchonHill, LANE_UP } from './core/bukchon-models.js';
 import { buildHanoks } from './core/hanok.js';
 import { BukchonMarks } from './core/bukchon-marks.js';
-import { createCharacter } from './core/character.js';
+import { createCharacter, setStreetScene, personK } from './core/character.js';
+import { PEOPLE_K } from './core/world-scale.js';
 import { createLookEditor, saveLook, loadLook } from './core/look-editor.js';
 import { preloadModel, SIT_UNDER, SIT_KNEE } from './core/model-pack.js';
 import { OUTFIT_ITEM, randomLook, DEFAULT_LOOK } from './data/appearance.js';
@@ -856,6 +857,7 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 
 const scene = skipHiddenMatrices(new THREE.Scene()); // (hidden things are not re-placed every frame: core/visible-matrices.js)
+setStreetScene(scene); // (people out here are drawn at PEOPLE_K: core/world-scale.js)
 scene.background = new THREE.Color(COLORS.sky);
 scene.fog = DEBUG_TOP ? null : new THREE.Fog(COLORS.sky, 140, 420);
 
@@ -1380,6 +1382,8 @@ let manualCamT = 0; // seconds since the player last dragged the view, counted d
 // guide all leave it as it is: a view that moves by itself loses people.
 let doorCam = null; // the street camera when we went in through a door, put back on the way out
 const PLAYER_R = 0.35;
+// My body's radius where I am: smaller on the street when people are (core/world-scale.js).
+const myR = () => (activeCollision === collision ? PLAYER_R * PEOPLE_K : PLAYER_R);
 // Street speeds are a bit faster than real life so the area feels compact;
 // shops are small rooms, so walking there stays slower.
 const WALK = 6.5, RUN = 12;
@@ -5420,7 +5424,7 @@ const iceRink = lazyPanel(() => import('./game/ice-rink.js').then(({ createIceRi
   get speed01() { return speed01; }, set speed01(v) { speed01 = v; },
   myId, get net() { return net; }, isFriend: (name) => chat?.friendStatus?.(name) === 'friend', isBlocked: (id) => safety.isBlocked(id, others.nameOf(id)),
   $, STALE, input, moveRef, shop, sfx, skatePop: (...a) => skatePop(...a), missionEvent: (...a) => missionEvent(...a),
-  collide: (x, z, dx, dz) => activeCollision.move(x, z, dx, dz, PLAYER_R),
+  collide: (x, z, dx, dz) => activeCollision.move(x, z, dx, dz, myR()),
 })), { tick: () => {}, action: () => null, state: () => {}, skating: false });
 // The North Pole special (Christmas, until 31 Dec): MODU AIR's desk at Gimpo,
 // the flight, the ice field, the Igloo Café and Santa's house. (game/arctic.js)
@@ -8349,7 +8353,7 @@ renderer.setAnimationLoop((now) => {
     const rx = Math.cos(moveRef.yaw), rz = -Math.sin(moveRef.yaw); // right
     const dx = (fx * my + rx * mx) * speed * dt;
     const dz = (fz * my + rz * mx) * speed * dt;
-    let [nx, nz] = activeCollision.move(p.x, p.z, dx, dz, PLAYER_R);
+    let [nx, nz] = activeCollision.move(p.x, p.z, dx, dz, myR());
     if (mode === 'street') {
       p.x = THREE.MathUtils.clamp(nx, bounds.minX - 50, bounds.maxX + 50);
       p.z = THREE.MathUtils.clamp(nz, bounds.minZ - 50, bounds.maxZ + 50);
@@ -8378,7 +8382,7 @@ renderer.setAnimationLoop((now) => {
     // Stuck on a wall corner? Side-step for a moment, then try again.
     let ux = ddx / dl, uz = ddz / dl;
     if (autoSide.t > 0) { autoSide.t -= dt; [ux, uz] = [ux * 0.3 - uz * autoSide.dir, uz * 0.3 + ux * autoSide.dir]; }
-    const [nx, nz] = activeCollision.move(p.x, p.z, ux * speed * dt, uz * speed * dt, PLAYER_R);
+    const [nx, nz] = activeCollision.move(p.x, p.z, ux * speed * dt, uz * speed * dt, myR());
     const progressed = Math.hypot(nx - p.x, nz - p.z) > speed * dt * 0.3;
     autoSide.stuck = progressed ? 0 : autoSide.stuck + dt;
     if (autoSide.stuck > 0.5) { autoSide.stuck = 0; autoSide.t = 0.7; autoSide.dir = -autoSide.dir || 1; routePoly = null; routeTimer = 0; }
@@ -8406,19 +8410,21 @@ renderer.setAnimationLoop((now) => {
   // Camera follow.
   // Keep the camera out of buildings: walk back from the player and stop
   // just before the first wall.
-  let horiz = Math.cos(cam.pitch) * cam.dist;
+  // (people are smaller on the street with the 1/4 switch: the camera comes in by as much)
+  const ck = mode === 'street' ? personK(me.root) : 1, camDist = cam.dist * ck;
+  let horiz = Math.cos(cam.pitch) * camDist;
   const sy = Math.sin(cam.yaw), cy0 = Math.cos(cam.yaw);
-  const wall = mode === 'street' && !sky.busy && !heli.busy && !boatTaxi.openView ? (d) => (byStream?.low ? streamCollision : collision).blocked(p.x + sy * d, p.z + cy0 * d, 0.3, true)
+  const wall = mode === 'street' && !sky.busy && !heli.busy && !boatTaxi.openView ? (d) => (byStream?.low ? streamCollision : collision).blocked(p.x + sy * d, p.z + cy0 * d, 0.3 * ck, true)
     : interior?.camBlocked ? (d) => interior.camBlocked(p.x + sy * d, p.z + cy0 * d) // the Namsan summit: stop short of the tower; the Curve Runway: short of the back wall
       : null;
   if (wall) {
-    for (let d = 1; d <= horiz; d += 0.5) {
+    for (let d = ck; d <= horiz; d += 0.5 * ck) {
       if (!wall(d)) continue;
       // Find the wall to about 6 cm, so the distance glides instead of
       // jumping in half-metre steps as we walk (that read as shaking).
-      let lo = d - 0.5, hi = d;
+      let lo = d - 0.5 * ck, hi = d;
       for (let k = 0; k < 3; k++) { const m = (lo + hi) / 2; if (wall(m)) hi = m; else lo = m; }
-      horiz = Math.max(1.5, hi - 0.6);
+      horiz = Math.max(1.5 * ck, hi - 0.6 * ck);
       break;
     }
   }
@@ -8430,8 +8436,8 @@ renderer.setAnimationLoop((now) => {
   const cx = p.x + Math.sin(cam.yaw) * camHoriz;
   const cz = p.z + Math.cos(cam.yaw) * camHoriz;
   // Lower the camera with the distance so a close camera doesn't look straight down.
-  let cy = p.y + 1 + Math.sin(cam.pitch) * cam.dist * Math.min(1, camHoriz / (Math.cos(cam.pitch) * cam.dist));
-  if (cam.pitch < 0.12) cy = Math.max(cy, p.y + 0.35); // looking up at the drones: not under the grass
+  let cy = p.y + ck + Math.sin(cam.pitch) * camDist * Math.min(1, camHoriz / (Math.cos(cam.pitch) * camDist));
+  if (cam.pitch < 0.12) cy = Math.max(cy, p.y + 0.35 * ck); // looking up at the drones: not under the grass
   if (mode === 'street') { const gy = bukhan.y(cx, cz); if (gy) cy = Math.max(cy, gy + bukhan.camOver); } // (on Bukhansan the slope behind you is higher than you are: the camera stays over it, not inside the mountain)
   camera.position.lerp(tmp.set(cx, cy, cz), 1 - Math.exp(-dt * 12));
   if (mode === 'street') { const gy = bukhan.y(camera.position.x, camera.position.z); if (gy && camera.position.y < gy + bukhan.camOver) camera.position.y = gy + bukhan.camOver; } // (and on its way there: by a ledge of the steps the ground under it jumps)
@@ -8439,7 +8445,7 @@ renderer.setAnimationLoop((now) => {
   // tall phone screen, where the panel takes more of the height).
   gymLow += ((gymUi.open ? (innerHeight > innerWidth ? 1.7 : 1.1) : 0) - gymLow) * Math.min(1, dt * 6);
   if (beauty.beautyCam?.look) camera.lookAt(...beauty.beautyCam.look); // the mirror, or the face on the bed
-  else camera.lookAt(p.x, p.y + (hatWorkshop.hatDraft || beauty.beautyCam ? 0.05 : 1.1 - gymLow + towerLook.lift(cam.pitch, camHoriz)), p.z); // workshop: character sits above the panel; Modu Tower: tilted up
+  else camera.lookAt(p.x, p.y + (hatWorkshop.hatDraft || beauty.beautyCam ? 0.05 : (1.1 - gymLow) * ck + towerLook.lift(cam.pitch, camHoriz)), p.z); // workshop: character sits above the panel; Modu Tower: tilted up
   if (DEBUG_TOP) {
     camera.position.set(p.x, DEBUG_TOP, p.z + DEBUG_TOP * 0.35);
     camera.lookAt(p.x, 0, p.z);
@@ -8678,7 +8684,7 @@ renderer.setAnimationLoop((now) => {
   }
   if (mode === 'store') interior.pets?.update(dt, me.root.position);
   guardPosition();
-  tmp.set(p.x, p.y + 1.55, p.z).project(camera); // (p.y: up a hill, on stairs)
+  tmp.set(p.x, p.y + 1.55 * personK(me.root), p.z).project(camera); // (p.y: up a hill, on stairs)
   const lx = (tmp.x * 0.5 + 0.5) * w, ly = (-tmp.y * 0.5 + 0.5) * h;
   myTag.style.transform = `translate(-50%, -100%) translate(${lx}px, ${ly}px)`;
   if (myLabel.bubble) myLabel.bubble.style.transform = `translate(-50%, -100%) translate(${lx}px, ${ly - 24}px)`;

@@ -9,7 +9,7 @@ import { HELD_KINDS, heldBase } from './held.js';
 const ACTIVITIES = new Set(['dance', 'pushup', 'situp', 'fish', 'reel', 'run', 'clap', 'lie', 'mat', 'matsit', 'trip', 'pullup', 'curl', 'snip', 'read', 'swim', 'tube', 'dive', 'listen', 'bumper', 'hug', 'hugg', 'mush', 'dip', ...SNOW_POSES, ...Object.keys(STUDIO_MOVES)]); // (yoga poses, the reformer, the bench press)
 import { seatPosition } from './bikes.js';
 import { trickPose, TRICK_BY_ID } from './skatepark.js';
-import { createCharacter } from './character.js';
+import { createCharacter, personK } from './character.js';
 import { SNOW_POSES } from './snowballs.js';
 import { STUDIO_MOVES } from './studio-moves.js';
 import { Companion } from './companion.js';
@@ -409,7 +409,7 @@ export class RemotePlayers {
       const cab = !!p.cabHidden;
       if (cab !== !!p.cabWas) { p.cabWas = cab; if (!p.hidden) r.visible = !cab; }
       if (p.hidden || !p.target) continue; // not placed yet (see join)
-      v.set(r.position.x, r.position.y + 1.55, r.position.z).project(camera);
+      v.set(r.position.x, r.position.y + 1.55 * personK(r), r.position.z).project(camera);
       const visible = v.z < 1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1;
       const dist = camera.position.distanceTo(r.position);
       const show = visible && dist < 60 && !cab;
