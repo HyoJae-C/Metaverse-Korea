@@ -2,6 +2,7 @@
 // the booth with its bikes, renting, the meter on its chip, the park's edge
 // while you ride, and the once-ever bonus for riding it with someone.
 // Loaded by game/tandem-rental-near.js when you come near Seoul Forest.
+import { PEOPLE_K } from '../core/world-scale.js';
 import * as THREE from 'three';
 import { makeTandem } from '../core/bikes.js';
 import { mergeStatic } from '../core/merge-static.js';
@@ -65,9 +66,10 @@ export function createTandemRental(game) {
   const booth = makeBooth();
   booth.position.set(x, 0, z);
   booth.rotation.y = ry;
+  booth.scale.setScalar(PEOPLE_K);
   game.scene.add(booth);
   // The kiosk and the parked bikes are in the way (the camera sees over the bikes).
-  const s = Math.sin(ry), c = Math.cos(ry);
+  const s = Math.sin(ry) * PEOPLE_K, c = Math.cos(ry) * PEOPLE_K;
   const W = (lx, lz) => [x + lx * c + lz * s, z - lx * s + lz * c];
   const rect = (x0, z0, x1, z1) => [W(x0, z0), W(x1, z0), W(x1, z1), W(x0, z1)];
   game.collision.add([{ p: rect(-1.2, -0.9, 1.2, 0.9) }, { p: rect(1.8, -1.2, 5.3, 1.4), low: true }]);

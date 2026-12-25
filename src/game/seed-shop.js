@@ -3,6 +3,7 @@
 // goes into your seed pouch, which the keeper holds (core/farm-till.js: the
 // server, or this browser when not connected), and is planted at the farm.
 // Loaded by game/seed-shop-near.js when you come near.
+import { PEOPLE_K } from '../core/world-scale.js';
 import * as THREE from 'three';
 import { mergeStatic } from '../core/merge-static.js';
 import { t } from '../core/i18n.js';
@@ -94,9 +95,10 @@ export function createSeedShop(game) {
   const group = makeShop();
   group.position.set(spot.x, 0, spot.z);
   group.rotation.y = spot.ry || 0;
+  group.scale.setScalar(PEOPLE_K);
   group.updateMatrixWorld(true); // (main.js's FarCull measures its parts where they stand)
   game.scene.add(group);
-  const W = (lx, lz) => farmToWorld(spot, lx, lz);
+  const W = (lx, lz) => farmToWorld(spot, lx * PEOPLE_K, lz * PEOPLE_K);
   const rect = (x0, z0, x1, z1) => ({ p: [W(x0, z0), W(x1, z0), W(x1, z1), W(x0, z1)] });
   game.collision.add([rect(-hw - 0.1, back - 0.1, hw + 0.1, counter + 0.36)]);
   const stand = W(...SEED_STAND);

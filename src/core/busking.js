@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { makeNpc, say } from './npcs.js';
 import { randomLook } from '../data/appearance.js';
+import { PEOPLE_K as K } from './world-scale.js';
 import { bankHeight, CROWD, SINGER, GIRLS, BOYS, FACE_AUDIENCE } from './busking-layout.js';
 
 export const STAGE_R = 2.2; // stand within this of the singer's spot to busk
@@ -85,11 +86,11 @@ export class BuskingZones {
     this.showBubble = showBubble;
     this.items = spots.filter((s) => Array.isArray(s.at)).map((s) => {
       const [x, z] = s.at;
-      const busker = performer(scene, layer, x + SINGER[0], z + SINGER[1], { model: 'shirt-denim', hairStyle: 'wave', dye: 'brown' }, 'strum', NAMES[0]);
+      const busker = performer(scene, layer, x + SINGER[0] * K, z + SINGER[1] * K, { model: 'shirt-denim', hairStyle: 'wave', dye: 'brown' }, 'strum', NAMES[0]);
       busker.ch.addProp('body', guitar());
       const dancers = [
-        ...GIRLS.map(([dx, dz], i) => performer(scene, layer, x + dx, z + dz, GIRL_LOOKS[i], 'kpop')),
-        ...BOYS.map(([dx, dz], i) => performer(scene, layer, x + dx, z + dz, BOY_LOOKS[i], 'kpopb')),
+        ...GIRLS.map(([dx, dz], i) => performer(scene, layer, x + dx * K, z + dz * K, GIRL_LOOKS[i], 'kpop')),
+        ...BOYS.map(([dx, dz], i) => performer(scene, layer, x + dx * K, z + dz * K, BOY_LOOKS[i], 'kpopb')),
       ];
       // The audience up on the bank, each turned towards the nearest act.
       const acts = [SINGER, GIRLS[0], BOYS[0]];
@@ -97,13 +98,13 @@ export class BuskingZones {
         const o = makeNpc(layer, '');
         o.tag.remove(); // listeners have no name tag
         const [ax, az] = acts.reduce((best, a) => (Math.abs(a[1] - dz) < Math.abs(best[1] - dz) ? a : best));
-        o.ch.root.position.set(x + dx, bankHeight(dx, dz), z + dz);
+        o.ch.root.position.set(x + dx * K, bankHeight(dx, dz) * K, z + dz * K);
         o.ch.root.rotation.y = Math.atan2(ax - dx, az - dz);
         o.clapIn = 2 + k * 0.9;
         scene.add(o.ch.root);
         return o;
       });
-      return { ...s, x, z, r: s.radius || 22, busker, dancers, crowd };
+      return { ...s, x, z, r: (s.radius || 22) * K, busker, dancers, crowd };
     });
     this.inside = null; // the zone I'm in (for its music)
     this.performing = null; // the zone I'm busking in
@@ -111,7 +112,7 @@ export class BuskingZones {
   }
 
   zoneAt(x, z) { return this.items.find((s) => Math.hypot(x - s.x, z - s.z) < s.r) || null; }
-  stageAt(x, z) { return this.items.find((s) => Math.hypot(x - s.x - SINGER[0], z - s.z - SINGER[1]) < STAGE_R) || null; }
+  stageAt(x, z) { return this.items.find((s) => Math.hypot(x - s.x - SINGER[0] * K, z - s.z - SINGER[1] * K) < STAGE_R) || null; }
   nearBusker(x, z) { return this.items.find((s) => Math.hypot(x - s.busker.ch.root.position.x, z - s.busker.ch.root.position.z) < 2.4) || null; }
 
   greet(s) {
@@ -124,14 +125,14 @@ export class BuskingZones {
     this.performing = s;
     this.playedFor = 0;
     s.busker.ch.activity(null);
-    s.busker.ch.root.position.set(s.x + SINGER[0] + 2.2, 0, s.z + SINGER[1] - 1.6);
+    s.busker.ch.root.position.set(s.x + (SINGER[0] + 2.2) * K, 0, s.z + (SINGER[1] - 1.6) * K);
     s.busker.ch.root.rotation.y = Math.PI; // turned to watch you
   }
   stop() {
     const s = this.performing;
     if (!s) return;
     this.performing = null;
-    s.busker.ch.root.position.set(s.x + SINGER[0], 0, s.z + SINGER[1]);
+    s.busker.ch.root.position.set(s.x + SINGER[0] * K, 0, s.z + SINGER[1] * K);
     s.busker.ch.root.rotation.y = FACE_AUDIENCE;
     s.busker.ch.activity('strum');
   }

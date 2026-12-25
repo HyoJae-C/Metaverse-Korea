@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { gateSpot, quarterProps } from '../src/game/quarter-props.js';
 import * as THREE from 'three';
+import { shrinkSite } from '../src/core/shrink-site.js';
 import { splitMesh } from '../src/game/split-mesh.js';
 import { lampSpots } from '../src/game/street-lamps.js';
 import { benchSeats } from '../src/core/park-art.js';
@@ -54,4 +55,13 @@ test('a city-wide mesh cut into tiles keeps every triangle, each tile with its o
   assert.deepEqual(root.children, parts);
   assert.deepEqual(parts.flatMap((p) => [...p.geometry.index.array]).sort((a, b) => a - b), idx);
   for (const p of parts) assert.ok(p.geometry.boundingSphere.radius < 60 && p.geometry.attributes.position === g.attributes.position);
+});
+
+test('a place shrinks round its middle: spots, outlines and what is drawn agree', () => {
+  const S = shrinkSite([10, 20], 0.5), g = S.group(new THREE.Group());
+  g.updateMatrixWorld(true);
+  const drawn = new THREE.Vector3(14, 0, 28).applyMatrix4(g.matrixWorld);
+  assert.deepEqual(S.point(14, 28), [12, 24]);
+  assert.deepEqual([drawn.x, drawn.z], [12, 24]);
+  assert.deepEqual(shrinkSite([10, 20], 1).poly([[1, 2]]), [[1, 2]]);
 });

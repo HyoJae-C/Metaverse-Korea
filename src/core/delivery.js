@@ -5,8 +5,9 @@
 // Deliveries stay short: the destination must be reachable within one minute
 // along the streets (the timer never goes over a minute), so even on foot,
 // running, you can make it.
+import { PACE_K } from './world-scale.js';
 
-export const BIKE_MS = 13.5; // basic bike speed in m/s (main.js BIKE)
+export const BIKE_MS = 13.5 * PACE_K; // basic bike speed in m/s (main.js BIKE)
 export const GRACE = 20; // seconds to find a bike and park
 export const MAX_SECONDS = 60; // a delivery never takes longer than a minute
 export const MIN_ROAD = 100; // metres: shorter is not really a delivery

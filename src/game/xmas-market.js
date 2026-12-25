@@ -11,18 +11,32 @@
 // look), randomLook(), signLang(), night(), greet(npcs, p), look(pr, store),
 // toast(msg), text(key), local(names), onVisit(store), me, seated } as
 // getters where they change.
+import { PEOPLE_K } from '../core/world-scale.js';
+import { shrinkSite } from '../core/shrink-site.js';
 import { MARKET_SITES, marketSeason, marketOpenHour } from '../core/xmas-market.js';
 
 const BUILD_NEAR = 200; // downloaded and built from this far off (m)
 const SHOW_NEAR = 280; // drawn within this many metres (the tree is seen from Cheonggye Plaza)
 const STAFF_NEAR = 35; // sellers and visitors from this close
 const STAFF_MAX = 6; // and no more than this many at once
-const LOOK_NEAR = 1.6; // close enough to a counter to look at its goods
+const LOOK_NEAR = PEOPLE_K === 1 ? 1.6 : 1; // close enough to a counter to look at its goods
 const VISIT_NEAR = 30; // into the market: that counts as having been there
 const NOTE_NEAR = 70; // close enough to be told it is open (or opens at sunset)
 const TURN = 0.45; // the carousel's speed (rad/s): a turn in about 14 s
 const KIDS = [0, 3, 5]; // reindeer that already have a rider (a place is never empty)
 const AWAY = 1e7; // a seat put out of reach while its market is away
+
+// The market at the street's size (core/shrink-site.js): what is drawn, and
+// every spot the game asks it for.
+function shrunk(site, b) {
+  const S = shrinkSite(site.at);
+  if (S.k === 1) return b;
+  S.group(b.group);
+  for (const pr of b.products) [pr.pos.x, pr.pos.z] = S.point(pr.pos.x, pr.pos.z);
+  for (const v of b.vendors) [v.x, v.z] = S.point(v.x, v.z);
+  const { horseAt } = b;
+  return { ...b, colliders: b.colliders.map(S.poly), horseAt: (...a) => { const h = horseAt(...a), [x, z] = S.point(h.x, h.z); return { ...h, x, z, y: h.y * S.k }; } };
+}
 
 export function createXmasMarket(game) {
   // ?xmas=1: in season whatever the date; ?xmas=open: and open whatever the
@@ -31,7 +45,7 @@ export function createXmasMarket(game) {
   const sites = MARKET_SITES.map((site) => ({ site, built: null, loading: false, shown: false, season: false, open: false, turn: 0, t: 0, noted: null, at: false, seats: [] }));
 
   function build(o, m) {
-    const b = m.buildXmasMarket(o.site);
+    const b = shrunk(o.site, m.buildXmasMarket(o.site));
     b.group.visible = false;
     game.scene.add(b.group);
     // (they block only in season: `off` in core/collision.js)
@@ -56,7 +70,7 @@ export function createXmasMarket(game) {
       n.tag.style.visibility = 'hidden';
       const v = b.vendors[b.products.indexOf(pr)];
       const side = i % 2 ? 1.25 : -1.25, c = Math.cos(v.ry), s = Math.sin(v.ry); // (to one side: the middle of the counter is yours)
-      n.ch.root.position.set(pr.pos.x + side * c - 0.3 * s, 0, pr.pos.z - side * s - 0.3 * c);
+      n.ch.root.position.set(pr.pos.x + (side * c - 0.3 * s) * PEOPLE_K, 0, pr.pos.z - (side * s + 0.3 * c) * PEOPLE_K);
       n.ch.root.rotation.y = v.ry + Math.PI;
       return n;
     });
@@ -74,13 +88,13 @@ export function createXmasMarket(game) {
 
   // The seats and the kids where the reindeer are now.
   function placeRiders(o, people) {
-    const B = o.built, C = o.site.carousel;
+    const B = o.built, C = { at: shrinkSite(o.site.at).point(...o.site.carousel.at), r: o.site.carousel.r * PEOPLE_K };
     for (const seat of o.seats) {
       if (!o.season) { seat.x = seat.z = AWAY; seat.stand = [AWAY, AWAY]; continue; }
       const h = B.b.horseAt(seat.horse, o.turn, o.t);
       seat.x = h.x; seat.z = h.z; seat.y = h.y; seat.ry = h.ry;
       const dx = h.x - C.at[0], dz = h.z - C.at[1], dl = Math.hypot(dx, dz) || 1;
-      seat.stand = [C.at[0] + (dx / dl) * (C.r + 0.8), C.at[1] + (dz / dl) * (C.r + 0.8)]; // (off the deck beside it)
+      seat.stand = [C.at[0] + (dx / dl) * (C.r + 0.8 * PEOPLE_K), C.at[1] + (dz / dl) * (C.r + 0.8 * PEOPLE_K)]; // (off the deck beside it)
       if (game.seated === seat) { // riding: carried round with it
         game.me.root.position.set(h.x, h.y, h.z);
         game.me.root.rotation.y = h.ry;

@@ -9,6 +9,7 @@
 // stalls (the "fleastall" landmarks round the plaza: x, z, ry, c),
 // wallet, inventory, receipts, items, shop, sfx, refreshWallet, refreshItems,
 // newOpId, takeOff(id), resync() (fetch the balance again: a sale while away) }.
+import { PEOPLE_K } from '../core/world-scale.js';
 import * as THREE from 'three';
 import { makeMat, MAT, MAT_COLORS } from '../core/picnic-mat.js';
 import { MarketClient, MARKET, priceRange, sellerGets, clampPrice, listable, mats, layout, newlySold } from '../core/market.js';
@@ -37,14 +38,14 @@ export function createPotatoMarket(game) {
   let rules = null, rows = null, mine = null, busy = false, wait = 0, near = false;
   const centre = { x: spot.x, z: spot.z };
   // Mats fill the middle of the plaza first.
-  const spots = (spot.spots || []).map(([dx, dz, ry = 0]) => ({ x: spot.x + dx, z: spot.z + dz, ry, d: Math.hypot(dx, dz) }))
+  const spots = (spot.spots || []).map(([dx, dz, ry = 0]) => ({ x: spot.x + dx * PEOPLE_K, z: spot.z + dz * PEOPLE_K, ry, d: Math.hypot(dx, dz) }))
     .sort((a, b) => a.d - b.d);
   // The stalls round the edge have no sign (no textures to download):
   // standing in front of one shows its name (Yozi 2026-11-11). Sellers'
   // clothes go on them first, then on the mats (core/market.js layout).
   const stalls = (game.stalls || []).map((l, i) => {
     const ry = l.ry || 0, n = (Number.isInteger(l.c) ? l.c : i) % STALL_NAMES;
-    return { x: l.x + Math.sin(ry) * 1.7, z: l.z + Math.cos(ry) * 1.7, sx: l.x, sz: l.z, ry, w: l.w || 3.2, key: 'potato.stall' + n, m: null };
+    return { x: l.x + Math.sin(ry) * 1.7 * PEOPLE_K, z: l.z + Math.cos(ry) * 1.7 * PEOPLE_K, sx: l.x, sz: l.z, ry, w: l.w || 3.2, key: 'potato.stall' + n, m: null };
   });
 
   // ---- the mats on the ground ----
@@ -67,12 +68,14 @@ export function createPotatoMarket(game) {
   let drawn = []; // [{ mat, x, z, name }] where each mat lies
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1), up = new THREE.Vector3(0, 1, 0), c = new THREE.Color();
   const onStall = new THREE.Vector3(0.8, 1, 0.6), v2 = new THREE.Vector3(); // a smaller fold, to fit six along the table
+  const K = PEOPLE_K, v3 = new THREE.Vector3(), sized = (s) => v3.copy(s).multiplyScalar(K);
   let n = 0;
   // One folded thing at (lx, y, lz) in the metres of something at (x, z) turned ry.
+  // (Everything on the ground is K times its own metres: core/world-scale.js.)
   const fold = (th, x, z, ry, lx, y, lz, sc) => {
-    v.set(x + lx * Math.cos(ry) + lz * Math.sin(ry), y, z - lx * Math.sin(ry) + lz * Math.cos(ry));
+    v.set(x + (lx * Math.cos(ry) + lz * Math.sin(ry)) * K, y * K, z + (lz * Math.cos(ry) - lx * Math.sin(ry)) * K);
     q.setFromAxisAngle(up, ry + ((th.id * 7) % 5 - 2) * 0.06);
-    cloth.setMatrixAt(n, m4.compose(v, q, sc));
+    cloth.setMatrixAt(n, m4.compose(v, q, sized(sc)));
     cloth.setColorAt(n, c.set(tint(th.item)));
     n++;
   };
@@ -90,16 +93,16 @@ export function createPotatoMarket(game) {
         // (core/dongmyo-models.js: the table top at 0.81 m, its front edge 0.55 m out).
         const st = stalls[p.stall], step = Math.min(0.45, (st.w - 0.7) / 6);
         st.m = { mat: m.mat, mine: m.mine, name: m.mine ? t('potato.myStall') : m.name || t('potato.someone') };
-        const at = (lx, lz) => v.set(st.sx + lx * Math.cos(st.ry) + lz * Math.sin(st.ry), 0, st.sz - lx * Math.sin(st.ry) + lz * Math.cos(st.ry));
+        const at = (lx, lz) => v.set(st.sx + (lx * Math.cos(st.ry) + lz * Math.sin(st.ry)) * K, 0, st.sz + (lz * Math.cos(st.ry) - lx * Math.sin(st.ry)) * K);
         q.setFromAxisAngle(up, st.ry);
-        at(0, 0.41).y = 0.816;
-        runner.setMatrixAt(nr++, m4.compose(v, q, v2.set(st.w - 0.6, 1, 1)));
+        at(0, 0.41).y = 0.816 * K;
+        runner.setMatrixAt(nr++, m4.compose(v, q, sized(v2.set(st.w - 0.6, 1, 1))));
         m.things.forEach((th, k) => {
           const lx = (k - 2.5) * step;
           fold(th, st.sx, st.sz, st.ry, lx, 0.85, 0.42, onStall);
           q.setFromAxisAngle(up, st.ry);
-          at(lx, 0.565).y = 0.74;
-          tags.setMatrixAt(nt++, m4.compose(v, q, one));
+          at(lx, 0.565).y = 0.74 * K;
+          tags.setMatrixAt(nt++, m4.compose(v, q, sized(one)));
         });
         continue;
       }
@@ -109,6 +112,7 @@ export function createPotatoMarket(game) {
       mesh.visible = true;
       mesh.position.set(s.x, 0, s.z);
       mesh.rotation.y = s.ry;
+      mesh.scale.setScalar(K);
       used = i + 1;
       drawn.push({ mat: m.mat, x: s.x, z: s.z, name: m.mine ? t('potato.mine') : m.name || t('potato.someone') });
       // Folded clothes in two rows of three.

@@ -36,7 +36,8 @@ export function bankHeight(x, z, B = BANK) {
 export function buskingGroundY(list = [], x, z) {
   for (const l of list) {
     if (l.type !== 'busking') continue;
-    const y = bankHeight(x - l.x, z - l.z);
+    const k = l.sc?.[0] ?? 1; // (smaller with the size switch: game/quarter-props.js)
+    const y = bankHeight((x - l.x) / k, (z - l.z) / k) * k;
     if (y > 0) return y;
   }
   return 0;

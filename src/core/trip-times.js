@@ -5,10 +5,11 @@
 // core/subway.js). A rough guess, so the card says "about".
 import { taxiFare, ROUTE_K } from './taxi.js';
 import { FARE as SUBWAY_FARE, HEADWAY, STOP_SECONDS, stopsBetween } from './subway.js';
+import { PACE_K } from './world-scale.js';
 
 export { ROUTE_K }; // streets are about 1.3 × the straight line (as the taxi meter guesses)
-export const WALK_MS = 6.5; // m/s, main.js WALK
-export const BIKE_MS = 13.5; // m/s, the basic bike (main.js passes your own bike's speed)
+export const WALK_MS = 6.5 * PACE_K; // m/s, main.js WALK
+export const BIKE_MS = 13.5 * PACE_K; // m/s, the basic bike (main.js passes your own bike's speed)
 // The taxi: it drives up, you get in, it pulls away (game/taxi-car.js), the
 // ride screen (5.6 s, game/taxi.js), then it pulls in and you get out. The
 // same whatever the distance: the ride screen is where the drop-off loads.
