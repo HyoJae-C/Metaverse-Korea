@@ -357,22 +357,25 @@ export function createFarm(game) {
   function work(i, kind, call) {
     const m = MOVES[kind];
     busy = working = true; drawn = '';
-    const root = game.me?.root, [wx, wz] = W(...BED_SPOTS[i]);
-    if (root) root.rotation.y = Math.atan2(wx - root.position.x, wz - root.position.z); // (face the bed)
-    game.hand?.(TOOL[kind] || null);
-    game.me?.playMoves?.(m.pose, m.dur);
+    try {
+      const root = game.me?.root, [wx, wz] = W(...BED_SPOTS[i]);
+      if (root) root.rotation.y = Math.atan2(wx - root.position.x, wz - root.position.z); // (face the bed)
+      game.hand?.(TOOL[kind] || null);
+      game.me?.playMoves?.(m.pose, m.dur);
+    } catch (e) { console.warn('farm move', e); } // (only the look: the work goes on)
     swing = m.tilt ? { m, t: 0 } : null;
-    const ask0 = call();
+    const ask0 = Promise.resolve().then(call).catch(() => ({ error: 'network' }));
     const timers = m.hits.map((at) => setTimeout(() => {
       spray(i, kind);
       if (kind === 'water') game.sfx?.splash?.(0.15); else game.sfx?.tock?.(kind === 'till' ? 0.8 : 0.5, kind === 'till' ? 260 : 520);
     }, at * 1000));
-    return Promise.all([ask0, new Promise((ok) => setTimeout(ok, m.dur * 1000))]).then(([r]) => {
+    // (whatever happens, the farm is free again after: a busy flag left on
+    // kept the stall's buttons and its close dead until a reload, 12-25)
+    return Promise.all([ask0, new Promise((ok) => setTimeout(ok, m.dur * 1000))]).then(([r]) => r).finally(() => {
       timers.forEach(clearTimeout);
       swing = null;
-      game.hand?.(null);
+      try { game.hand?.(null); } catch { /* the hand is not the farm's */ }
       busy = working = false; drawn = '';
-      return r;
     });
   }
   async function tillBed(i) {
@@ -403,15 +406,17 @@ export function createFarm(game) {
     const total = paid ? c.seed * list.length : 0;
     if (paid && game.wallet.coins < total) { game.toast(t('farm.poor', { n: won(total) })); return; }
     const go = async () => {
-      busy = true; ui.refresh();
+      busy = true;
       let done = 0, err = null;
-      for (const bed of list) {
-        const r = await store().plant({ requestId: newRequestId(), bed, crop: c.id, price: paid ? c.seed : 0 }, { k: 'ledger.farmSeed' });
-        if (r.error) { err = r; if (r.error !== 'busy') break; continue; }
-        if (r.seeds) seeds = r.seeds;
-        if (r.bed) { beds[bed] = { tl: ploughed.has(bed) || !hands, w: 0, ...r.bed }; ploughed.delete(bed); done++; }
-      }
-      busy = false; drawn = '';
+      try {
+        ui.refresh();
+        for (const bed of list) {
+          const r = await store().plant({ requestId: newRequestId(), bed, crop: c.id, price: paid ? c.seed : 0 }, { k: 'ledger.farmSeed' }).catch(() => ({ error: 'network' }));
+          if (r.error) { err = r; if (r.error !== 'busy') break; continue; }
+          if (r.seeds) seeds = r.seeds;
+          if (r.bed) { beds[bed] = { tl: ploughed.has(bed) || !hands, w: 0, ...r.bed }; ploughed.delete(bed); done++; }
+        }
+      } finally { busy = false; drawn = ''; }
       game.refreshWallet();
       if (done) { for (let k = 0; k < done; k++) did('plant'); game.sfx?.pop?.(); game.me?.play?.('clap'); game.toast(t(done > 1 ? 'farm.plantedN' : 'farm.planted', { name: name(c), n: done, time: time(c.grow * 60e3) })); } // (one did per bed: "plant five" counts beds sown at once)
       if (err) { game.toast(whyNot(err.error, { n: won(err.price ?? total) })); await ask(); }
@@ -445,14 +450,17 @@ export function createFarm(game) {
   let sellId = null, sellNote = '';
   async function sell() {
     if (busy || !barnCount(barn)) return;
-    busy = true; sellNote = ''; ui.refresh();
-    sellId ||= newRequestId();
-    // (never stay stuck: a call that hangs would leave the button dead, with no message)
-    const r = await Promise.race([
-      store().sell({ requestId: sellId }, { k: 'ledger.farmSell' }).catch(() => ({ error: 'network' })),
-      new Promise((ok) => setTimeout(() => ok({ error: 'network' }), 20000)),
-    ]);
-    busy = false;
+    busy = true; sellNote = '';
+    let r;
+    try {
+      ui.refresh();
+      sellId ||= newRequestId();
+      // (never stay stuck: a call that hangs would leave the button dead, with no message)
+      r = await Promise.race([
+        Promise.resolve().then(() => store().sell({ requestId: sellId }, { k: 'ledger.farmSell' })).catch(() => ({ error: 'network' })),
+        new Promise((ok) => setTimeout(() => ok({ error: 'network' }), 20000)),
+      ]);
+    } catch { r = { error: 'network' }; } finally { busy = false; }
     // (the toast sits under the panel, so the reason shows in the stall too)
     if (r.error) { sellNote = `${whyNot(r.error)} (${r.error})`; game.toast(whyNot(r.error)); if (r.error === 'none') { sellId = null; barn = {}; } ui.refresh(); return; }
     sellId = null; barn = {};

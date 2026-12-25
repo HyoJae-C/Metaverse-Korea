@@ -16,7 +16,7 @@ export class FarmUI {
     root.addEventListener('keydown', (e) => { if (e.key !== 'Escape') e.stopPropagation(); });
   }
   get open() { return !this.root.hidden; }
-  close() { if (this.view.busy) return; this.root.hidden = true; }
+  close() { this.root.hidden = true; } // (always: a sale still on its way ends with a toast)
   refresh() { if (this.open) this.render(); }
   showSeeds(bed) { this.mode = 'seeds'; this.bed = bed; this.root.hidden = false; this.render(); }
   showStall() { this.mode = 'stall'; this.root.hidden = false; this.render(); }
@@ -27,7 +27,6 @@ export class FarmUI {
     x.type = 'button';
     x.setAttribute('aria-label', 'Close');
     x.onclick = () => this.close();
-    x.disabled = v.busy;
     const seeds = this.mode === 'seeds';
     const parts = [x, el('strong', 'wallet-title', seeds ? '🌱 ' + t('farm.seedTitle') : '🧺 ' + t('farm.stall'))];
     if (v.problem === 'missing') { parts.push(el('p', 'board-empty', t('farm.missing'))); this.root.replaceChildren(...parts); return; }

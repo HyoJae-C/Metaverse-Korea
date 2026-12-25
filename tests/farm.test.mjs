@@ -133,7 +133,7 @@ test("the farmer's journal: a stamp the first time each crop is harvested", () =
 });
 
 // ---------- The keeper in this browser (core/farm-till.js) ----------
-import { LocalFarm } from '../src/core/farm-till.js';
+import { LocalFarm, SupabaseFarm } from '../src/core/farm-till.js';
 import { BED, BED_SPOTS, FARM_HOUSE, STALL, STALL_STAND, bedNear, farmToLocal, farmToWorld } from '../src/core/farm-site.js';
 import { toGame } from '../src/core/seoul-grid.js';
 import { inPoly } from '../src/core/geom.js';
@@ -339,4 +339,20 @@ test('the server has the hoe, the weeds and the care price (supabase/153_farm_ca
   assert.ok(sql.includes('v_care := v_fresh and b.tilled and b.weeds_pulled >='), 'the server decides care');
   assert.ok(sql.includes('primary key (user_id, crop, fresh, care)'));
   for (const f of ['farm_till', 'farm_weed', 'farm_pick', 'farm_sell', 'farm_info']) assert.ok(sql.includes(`grant execute on function public.${f}(`), f);
+});
+
+test('a farm call that never answers fails instead of leaving the farm busy (12-25)', async () => {
+  const cloud = { client: { rpc: () => new Promise(() => {}) } };
+  const farm = new SupabaseFarm(cloud, {});
+  farm.timeout = 20;
+  assert.equal((await farm.pick(0)).error, 'network');
+  assert.equal((await farm.till(0)).error, 'network');
+});
+
+test('the stall can always be closed, and nothing leaves the farm busy for good', () => {
+  const ui = readFileSync(new URL('../src/ui/farm-ui.js', import.meta.url), 'utf8');
+  assert.ok(!/close\(\)\s*\{\s*if \(this\.view\.busy\)/.test(ui), 'close is not refused while busy');
+  assert.ok(!ui.includes('x.disabled'), 'the close button is never disabled');
+  const farm = readFileSync(new URL('../src/game/farm.js', import.meta.url), 'utf8');
+  assert.ok(farm.includes('.finally(() => {') && farm.includes('} finally { busy = false; drawn = \'\'; }') && farm.includes('} finally { busy = false; }'), 'work, planting and selling free the farm whatever happens');
 });
