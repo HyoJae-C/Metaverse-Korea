@@ -16,6 +16,7 @@
 // charcoal and cream brick. The lit windows at night are a second array:
 // 4 bays × 4 storeys a layer, about two in three lit.
 import * as THREE from 'three';
+import { BAY_M, STOREY_M } from './world-scale.js';
 
 export const PLAIN = 0, BRICK = 1, CONCRETE = 2, GLASS = 3, TILE = 4, RIBBON = 5, METAL = 6, STONE = 7, ZINC = 8, STUCCO = 9, MIRROR = 10;
 const KINDS = 11;
@@ -132,8 +133,8 @@ export const FACADE_DOOR = [
 // How wide each layer's window is with its frame and sill, in 64ths of a bay
 // (0: glass all along, or the old wall): the wall between two windows is the rest.
 export const FACADE_WIN = [...FACADE_DOOR.map((d) => d.win), 40, 48, 30, 42, 46, 38, 44];
-export const BAY = 3, STOREY = 3.2;
-export const baysOf = (len) => (len < 1.8 ? 0 : Math.max(1, Math.round(len / BAY)));
+export const BAY = BAY_M, STOREY = STOREY_M; // (3 m and 3.2 m; a quarter of real behind the size switch)
+export const baysOf = (len) => (len < BAY * 0.6 ? 0 : Math.max(1, Math.round(len / BAY)));
 export const storeysOf = (h) => Math.max(1, Math.round(h / STOREY));
 
 const hash = (n) => { let a = (n + 0x9e3779b9) | 0; a = Math.imul(a ^ (a >>> 16), 0x85ebca6b); a = Math.imul(a ^ (a >>> 13), 0xc2b2ae35); return ((a ^ (a >>> 16)) >>> 0) / 4294967296; };
@@ -143,13 +144,14 @@ const hash = (n) => { let a = (n + 0x9e3779b9) | 0; a = Math.imul(a ^ (a >>> 16)
 export function facadeOf(b) {
   // (no district: a map on its own, a test. Under 4 m: a park's kiosk or
   // toilets, left as it was. A landmark in its own stone keeps it.)
-  if (!b.d || b.wall || b.custom || !(b.h >= 4)) return { kind: PLAIN, layer: PLAIN, pick: 0 };
-  const seed = Math.round(b.p[0][0] * 10) * 73856093 ^ Math.round(b.p[0][1] * 10) * 19349663 ^ Math.round(b.h * 10) * 83492791;
+  const H = b.h0 ?? b.h; // (its height before the size switch: core/world-scale.js)
+  if (!b.d || b.wall || b.custom || !(H >= 4)) return { kind: PLAIN, layer: PLAIN, pick: 0 };
+  const seed = Math.round(b.p[0][0] * 10) * 73856093 ^ Math.round(b.p[0][1] * 10) * 19349663 ^ Math.round(H * 10) * 83492791;
   const sort = SORT[b.d] || 'mixed', by = MIX[sort];
-  const mix = (b.f && by.shop) || by[b.h >= 28 ? 'tower' : b.h >= 12 ? 'mid' : 'low'];
+  const mix = (b.f && by.shop) || by[H >= 28 ? 'tower' : H >= 12 ? 'mid' : 'low'];
   let r = hash(seed) * mix.reduce((s, m) => s + m[1], 0), kind = mix[0][0];
   for (const [k, w] of mix) { if (r < w) { kind = k; break; } r -= w; }
-  if (kind === METAL && b.h > 10) kind = ZINC; // (sheet metal is a low workshop's wall)
+  if (kind === METAL && H > 10) kind = ZINC; // (sheet metal is a low workshop's wall)
   // A strong plain colour (mustard, teal, coral…) is for one painted, tiled
   // or sheet-metal building in five, and never by the palaces.
   const tints = FACADE_TINTS[kind], few = Math.min(CALM, tints.length);

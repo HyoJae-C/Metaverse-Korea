@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { placeOf } from './districts.js';
 import { pointInPoly } from './collision.js';
 import { localName } from './i18n.js';
+import { FRONT_K as FK, PEOPLE_K as K, SIGN_UP } from './world-scale.js';
 import { FACADE_DOOR, FACADE_WIN, facadeOf, baysOf, storeysOf, STOREY } from './facades.js';
 import { plainColumns } from './wall-columns.js';
 import { SIGN_SHAPES, signShape, signGeometry, signTexture } from './sign-shapes.js';
@@ -13,6 +14,10 @@ import { bankFrontParts, addAtmPlate } from './bank-front.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const SIGN_W = 6.4;
+// With the size switch the whole front is drawn FK times as big (group.scale;
+// everything below is in its own, unscaled metres), while what is for people
+// goes by their size K: the ring, how far off the wall it lies, how near is near.
+const RING_OUT = 1.7 * K, REACH = 2.2 * K, RING_K = K / FK;
 
 export function latLonToLocal(center, lat, lon) {
   const R = 6378137;
@@ -38,7 +43,7 @@ export function nearestFacade(buildings, x, z, isBlocked) {
       const len = Math.hypot(dx, dz);
       if (len < 5) continue;
       // Keep the sign inside the edge.
-      const margin = Math.min(len / 2, SIGN_W / 2 + 0.4);
+      const margin = Math.min(len / 2, (SIGN_W / 2 + 0.4) * FK);
       let t = ((x - x1) * dx + (z - z1) * dz) / (len * len);
       t = Math.max(margin / len, Math.min(1 - margin / len, t));
       const px = x1 + dx * t, pz = z1 + dz * t;
@@ -52,11 +57,11 @@ export function nearestFacade(buildings, x, z, isBlocked) {
     let nx = -c.dz, nz = c.dx;
     if ((x - c.px) * nx + (z - c.pz) * nz < 0) { nx = -nx; nz = -nz; }
     for (const s of [1, -1]) {
-      const fx = c.px + nx * s * 3, fz = c.pz + nz * s * 3;
+      const fx = c.px + nx * s * 3 * K, fz = c.pz + nz * s * 3 * K;
       // Never face into the building itself (some buildings, e.g. ones with
       // a raised ground floor, are not in the collision map).
       if (pointInPoly(c.px + nx * s * 0.5, c.pz + nz * s * 0.5, c.poly)) continue;
-      if (!isBlocked || (!isBlocked(fx, fz) && !isBlocked(c.px + nx * s * 1.7, c.pz + nz * s * 1.7))) {
+      if (!isBlocked || (!isBlocked(fx, fz) && !isBlocked(c.px + nx * s * RING_OUT, c.pz + nz * s * RING_OUT))) {
         return { x: c.px, z: c.pz, y: c.y, nx: nx * s, nz: nz * s, b: c.b, edge: { x1: c.x1, z1: c.z1, dx: c.dx, dz: c.dz, len: c.len } }; // y: the floor, up a hill; b: the building; edge: the wall
       }
     }
@@ -117,7 +122,7 @@ export class Storefronts {
     this.items = [];
     const plain = []; // (doors under a tall sign: their bay of the wall is cleared of windows)
     this.translated = false;
-    const isBlocked = collision ? (x, z) => collision.blocked(x, z, 0.6) : null;
+    const isBlocked = collision ? (x, z) => collision.blocked(x, z, 0.6 * K) : null;
     for (const store of stores) {
       const [ax, az] = placeOf(store, center, latLonToLocal);
       // An open-air place (a Han River park laid out on the bank, store.open):
@@ -189,23 +194,24 @@ export class Storefronts {
         // hidden behind it; its top and the sign go by the wall's storey height.
         const shop = store.category !== 'home' && store.front !== 'hanok' && store.front !== 'bank';
         const wall = shop && f.b ? facadeOf(f.b) : null, wallKind = wall ? wall.kind : 0;
-        let doorW = 2.0, storeyH = STOREY, clearW = 0; // (clearW: the bay and the wall each side of it, to the next windows)
+        let doorW = 2.0, storeyH = STOREY / FK, clearW = 0; // (clearW: the bay and the wall each side of it, to the next windows)
         if (wallKind) {
-          const e = f.edge, n = baysOf(e.len), bay = e.len / (n || 1);
-          storeyH = (f.b.h - (f.b.y || 0)) / storeysOf(f.b.h - (f.b.y || 0));
+          const e = f.edge, n = baysOf(e.len), bay = e.len / (n || 1), bayF = bay / FK; // (bayF: in the front's own metres)
+          storeyH = (f.b.h - (f.b.y || 0)) / storeysOf(f.b.h - (f.b.y || 0)) / FK;
           if (n) {
             const at = (f.x - e.x1) * e.dx + (f.z - e.z1) * e.dz;
             const mid = (Math.min(n - 1, Math.max(0, Math.floor(at / bay))) + 0.5) * bay;
             const sx = e.x1 + e.dx * mid, sz = e.z1 + e.dz * mid;
-            if (!isBlocked || (!isBlocked(sx + f.nx * 3, sz + f.nz * 3) && !isBlocked(sx + f.nx * 1.7, sz + f.nz * 1.7))) { f.x = sx; f.z = sz; }
+            if (!isBlocked || (!isBlocked(sx + f.nx * 3 * K, sz + f.nz * 3 * K) && !isBlocked(sx + f.nx * RING_OUT, sz + f.nz * RING_OUT))) { f.x = sx; f.z = sz; }
             const win = FACADE_WIN[wall.layer];
-            if (win) { doorW = Math.max(2.0, (win / 64) * bay + 0.16); clearW = bay * (2 - win / 64); }
+            if (win) { doorW = Math.max(2.0, (win / 64) * bayF + 0.16); clearW = bayF * (2 - win / 64); }
           }
         }
         const signBottom = storeyH * 0.82 + 0.04; // (the windows end at 0.78 of a storey and start again at 1.22)
         const group = new THREE.Group();
         group.position.set(f.x, f.y, f.z);
         group.rotation.y = Math.atan2(f.nx, f.nz); // +z faces the street
+        group.scale.setScalar(FK);
         scene.add(group);
 
         const home = store.category === 'home';
@@ -237,6 +243,11 @@ export class Storefronts {
             fit = Math.max(0.75, Math.min(1, (clearW - 0.2) / dim.w)); // (a little smaller on a narrow bay, to stay off the next windows)
             sign.scale.set(fit, fit, 1);
             sign.position.y = signBottom + (dim.h * fit) / 2;
+          }
+          if (SIGN_UP !== 1 && !home && !bank) { // (bigger than the rest of the front, from the same bottom edge)
+            sign.scale.set(sign.scale.x * SIGN_UP, sign.scale.y * SIGN_UP, 1);
+            sign.position.y += (dim.h * fit * (SIGN_UP - 1)) / 2;
+            if (dim.blade) sign.position.z += (dim.w * (SIGN_UP - 1)) / 2;
           }
           group.add(sign);
           if (home) { // a smaller nameplate over a residential entrance
@@ -304,10 +315,10 @@ export class Storefronts {
           new THREE.RingGeometry(0.55, 0.75, 32).rotateX(-Math.PI / 2),
           new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.8, depthWrite: false }),
         );
-        ring.position.set(0, 0.09, 1.7);
+        ring.position.set(0, 0.09 * RING_K, RING_OUT / FK);
         group.add(ring);
 
-        const door3 = new THREE.Vector3(0, 0, 1.7).applyMatrix4(group.matrixWorld.compose(
+        const door3 = new THREE.Vector3(0, 0, RING_OUT / FK).applyMatrix4(group.matrixWorld.compose(
           group.position, group.quaternion, group.scale,
         ));
         // Floating badge above the entrance (sprites always face the camera).
@@ -318,8 +329,8 @@ export class Storefronts {
         const badge = new THREE.Sprite(new THREE.SpriteMaterial({ map: home ? badgeTexture(storeIcon(store), store.name.ko, store.colors.sign) : null, depthWrite: false, depthTest: true, transparent: true }));
         badge.visible = false;
         badge.userData.home = home;
-        badge.scale.set(6, 1.5, 1);
-        badge.position.set(0, home ? 5.2 : Math.max(6.4, signTop + 1), 2.0);
+        badge.scale.set(6 * RING_K, 1.5 * RING_K, 1);
+        badge.position.set(0, home ? 3.4 + 1.8 * RING_K : Math.max(6.4, signTop + 1), 2.0);
         badge.renderOrder = 3;
         group.add(badge);
 
@@ -383,15 +394,16 @@ export class Storefronts {
     for (const it of this.items) {
       if (it.outdoor) continue;
       const s = 1 + Math.sin(t * 3) * 0.08;
-      it.ring.scale.set(s, 1, s);
-      if (it.bare) { if (Math.hypot(it.door.x - x, it.door.z - z) < 2.2) hit = it; continue; } // (no sign to draw)
+      const rk = it.bare ? K : RING_K;
+      it.ring.scale.set(s * rk, 1, s * rk);
+      if (it.bare) { if (Math.hypot(it.door.x - x, it.door.z - z) < REACH) hit = it; continue; } // (no sign to draw)
       // Badges show through walls, so fade them out with distance.
       const d = Math.hypot(it.door.x - x, it.door.z - z);
       it.ring.visible = d < RING_FAR; // (a faint ring on the pavement: no one sees it from further, but it was a draw call per shop)
       if (it.signMat.map ? d > SIGN_FAR : d < SIGN_NEAR && drawn++ < 6) this.showSign(it, !it.signMat.map); // (a few new faces a frame, so walking never stutters)
       it.badge.visible = it.badge.userData.home && d < 60;
       it.badge.material.opacity = d < 40 ? 1 : 1 - (d - 40) / 20;
-      if (Math.hypot(it.door.x - x, it.door.z - z) < 2.2) hit = it;
+      if (Math.hypot(it.door.x - x, it.door.z - z) < REACH) hit = it;
     }
     return hit;
   }

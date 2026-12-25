@@ -89,7 +89,7 @@ self.onmessage = async (e) => {
   const RS = tile / ROOFS;
   const roofs = new Uint16Array(ROOFS * ROOFS); // cm above -50 m (0: no building)
   const cells = [];
-  const empty = () => ({ wPos: [], wUv: [], wCol: [], wKind: [], wIdx: [], rPos: [], rCol: [], rIdx: [] });
+  const empty = () => ({ wPos: [], wNor: [], wUv: [], wCol: [], wKind: [], wIdx: [], rPos: [], rCol: [], rIdx: [] });
   for (let i = 0; i < CELLS * CELLS; i++) cells.push({ ...empty(), far: empty(), sPos: [], sCol: [], sIdx: [] });
   const cellOf = (x, z) => cells[Math.min(CELLS - 1, Math.max(0, ((z - z0) / tile * CELLS) | 0)) * CELLS + Math.min(CELLS - 1, Math.max(0, ((x - x0) / tile * CELLS) | 0))];
   const col = [0, 0, 0], roof = [0, 0, 0];
@@ -148,7 +148,8 @@ self.onmessage = async (e) => {
       const s = C.wPos.length / 3;
       C.wPos.push(x1, base, z1, x2, base, z2, x2, top, z2, x1, top, z1);
       C.wUv.push(u0, v0, u1, v0, u1, v1, u0, v1);
-      for (let k = 0; k < 4; k++) { C.wCol.push(col[0], col[1], col[2]); C.wKind.push(layer); }
+      const nx = Math.round(-(z2 - z1) / len * 127), nz = Math.round((x2 - x1) / len * 127);
+      for (let k = 0; k < 4; k++) { C.wNor.push(nx, 0, nz); C.wCol.push(col[0], col[1], col[2]); C.wKind.push(layer); }
       C.wIdx.push(s, s + 1, s + 2, s, s + 2, s + 3);
       u += len;
     }
@@ -215,7 +216,7 @@ self.onmessage = async (e) => {
 
   const F = (a) => new Float32Array(a);
   const pack = (C) => ({
-    wPos: F(C.wPos), wUv: F(C.wUv), wCol: F(C.wCol), wKind: new Uint8Array(C.wKind), wIdx: new Uint32Array(C.wIdx),
+    wPos: F(C.wPos), wNor: new Int8Array(C.wNor), wUv: F(C.wUv), wCol: F(C.wCol), wKind: new Uint8Array(C.wKind), wIdx: new Uint32Array(C.wIdx),
     rPos: F(C.rPos), rCol: F(C.rCol), rIdx: new Uint32Array(C.rIdx),
   });
   const packRoads = (C) => ({ pos: F(C.sPos), col: F(C.sCol), idx: new Uint32Array(C.sIdx) });

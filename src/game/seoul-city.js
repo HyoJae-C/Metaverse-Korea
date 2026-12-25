@@ -15,6 +15,7 @@ export function createSeoulCity({ scene, base, lowSpec = false, coarse = 1, near
   let index = null;
   const tiles = new Map(); // "tx_tz" -> { state, group, hgt, deck, x0, z0 }
   const queue = [];
+  let jobs = [], at = [0, 0]; // cells waiting to be made; where the rider is
   let quarter = false;
   const stats = { loaded: 0, bytes: 0, buildings: 0, roads: 0, buildMs: [] };
   const worker = () => new Worker(new URL('./seoul-city-worker.js', import.meta.url), { type: 'module' });
@@ -26,22 +27,30 @@ export function createSeoulCity({ scene, base, lowSpec = false, coarse = 1, near
 
   const ready = fetch(base + 'index.json').then((r) => r.json()).then((j) => { index = j; index.have = new Map(j.tiles.map((t) => [t[0] + '_' + t[1], t])); return j; });
 
+  // Every roof and road looks straight up; walls bring their own normals (worker).
+  const upward = (n) => { const a = new Int8Array(n * 3); for (let i = 1; i < a.length; i += 3) a[i] = 127; return new THREE.BufferAttribute(a, 3, true); };
   function geo(pos, idx, extra = {}) {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     for (const [k, v] of Object.entries(extra)) g.setAttribute(k, v);
     g.setIndex(new THREE.BufferAttribute(idx, 1));
-    g.computeVertexNormals();
     g.computeBoundingSphere();
     return g;
+  }
+
+  // Which of a cell's versions shows from where the rider is.
+  function show(c) {
+    const u = c.userData, d = Math.hypot(u.x - at[0], u.z - at[1]);
+    c.visible = d < cellView;
+    if (u.box) { u.full.visible = d < detail; u.box.visible = !u.full.visible; }
   }
 
   // A cell's buildings: walls and roofs.
   function blocks(c) {
     const g = new THREE.Group();
     if (!c.wIdx.length) return g;
-    g.add(new THREE.Mesh(geo(c.wPos, c.wIdx, { uv: new THREE.BufferAttribute(c.wUv, 2), color: new THREE.BufferAttribute(c.wCol, 3), facade: new THREE.BufferAttribute(c.wKind, 1) }), wallMat));
-    g.add(new THREE.Mesh(geo(c.rPos, c.rIdx, { color: new THREE.BufferAttribute(c.rCol, 3) }), roofMat));
+    g.add(new THREE.Mesh(geo(c.wPos, c.wIdx, { uv: new THREE.BufferAttribute(c.wUv, 2), color: new THREE.BufferAttribute(c.wCol, 3), facade: new THREE.BufferAttribute(c.wKind, 1), normal: new THREE.BufferAttribute(c.wNor, 3, true) }), wallMat));
+    g.add(new THREE.Mesh(geo(c.rPos, c.rIdx, { normal: upward(c.rPos.length / 3), color: new THREE.BufferAttribute(c.rCol, 3) }), roofMat));
     return g;
   }
 
@@ -64,23 +73,26 @@ export function createSeoulCity({ scene, base, lowSpec = false, coarse = 1, near
     group.add(ground);
     // roads
     if (m.roads.idx.length) {
-      const r = new THREE.Mesh(geo(m.roads.pos, m.roads.idx, { color: new THREE.BufferAttribute(m.roads.col, 3) }), roadMat);
+      const r = new THREE.Mesh(geo(m.roads.pos, m.roads.idx, { normal: upward(m.roads.pos.length / 3), color: new THREE.BufferAttribute(m.roads.col, 3) }), roadMat);
       r.name = 'roads';
       group.add(r);
     }
     // buildings, 250 m cells
     t.cells = [];
-    for (const c of m.cells) {
-      if (!c.full.wIdx.length && !c.roads.idx.length) continue;
+    // (one at a time over the next frames, nearest to the rider first: a whole tile at once held a frame for 100 ms)
+    const make = (c) => {
+      if (!c.full.wIdx.length && !c.roads.idx.length) return;
       const cell = new THREE.Group(), full = blocks(c.full), box = detail < Infinity ? blocks(c.far) : null;
       cell.add(full);
       if (box) { box.visible = false; cell.add(box); }
-      if (c.roads.idx.length) cell.add(new THREE.Mesh(geo(c.roads.pos, c.roads.idx, { color: new THREE.BufferAttribute(c.roads.col, 3) }), roadMat));
+      if (c.roads.idx.length) cell.add(new THREE.Mesh(geo(c.roads.pos, c.roads.idx, { normal: upward(c.roads.pos.length / 3), color: new THREE.BufferAttribute(c.roads.col, 3) }), roadMat));
       const i = m.cells.indexOf(c), S = T / 4;
       cell.userData = { x: t.x0 + (i % 4 + 0.5) * S, z: t.z0 + ((i / 4 | 0) + 0.5) * S, full, box };
+      show(cell);
       group.add(cell);
       t.cells.push(cell);
-    }
+    };
+    m.cells.forEach((c, i) => jobs.push({ t, x: t.x0 + (i % 4 + 0.5) * T / 4, z: t.z0 + ((i / 4 | 0) + 0.5) * T / 4, run: () => make(c) }));
     t.group = group;
     t.hgt = m.hgt; t.grid = m.grid; t.deck = m.deck; t.roofs = m.roofs;
     scene.add(group);
@@ -123,6 +135,12 @@ export function createSeoulCity({ scene, base, lowSpec = false, coarse = 1, near
   // Load what is near (x, z), nearest first; drop what is far.
   function update(x, z) {
     if (!index) return;
+    at = [x, z];
+    if (jobs.length) {
+      jobs = jobs.filter((j) => tiles.get(j.t.key) === j.t).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z));
+      const t0 = performance.now();
+      while (jobs.length && performance.now() - t0 < 4) jobs.shift().run();
+    }
     const T = index.tile;
     const r = Math.ceil(near / T);
     const cx = Math.floor(x / T), cz = Math.floor(z / T);
@@ -142,11 +160,7 @@ export function createSeoulCity({ scene, base, lowSpec = false, coarse = 1, near
     for (const t of [...tiles.values()]) {
       const d = Math.hypot(Math.max(0, Math.abs(x - t.x0 - T / 2) - T / 2), Math.max(0, Math.abs(z - t.z0 - T / 2) - T / 2));
       if (d > far) { if (t.state === 'loading') t.state = 'dropped'; drop(t); }
-      else if (t.cells) for (const c of t.cells) {
-        const u = c.userData, d2 = Math.hypot(u.x - x, u.z - z);
-        c.visible = d2 < cellView;
-        if (u.box) { u.full.visible = d2 < detail; u.box.visible = !u.full.visible; }
-      }
+      else if (t.cells) t.cells.forEach(show);
     }
     pump();
   }
@@ -185,6 +199,6 @@ export function createSeoulCity({ scene, base, lowSpec = false, coarse = 1, near
     queue.length = 0;
   }
 
-  const pending = () => [...tiles.values()].filter((t) => t.state !== 'ready').length;
+  const pending = () => [...tiles.values()].filter((t) => t.state !== 'ready').length + (jobs.length ? 1 : 0);
   return { ready, update, heightAt, roofAt, setQuarter, stats, pending, tiles, get index() { return index; } };
 }
