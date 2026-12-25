@@ -3,6 +3,7 @@
 // magpie) and the stone planters; and the hill itself (buildBukchonHill).
 // Visual only: collision comes from the map's blockers.
 import * as THREE from 'three';
+import { PEOPLE_K, QUARTER } from './world-scale.js';
 import { matCache, addBox } from './three-kit.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { hipRoofGeometry } from './landmarks.js';
@@ -279,6 +280,7 @@ export function cutHoles(geo, holes, [x0, z0, x1, z1], [nx, nz], [ox, oz]) {
   }
   return patches;
 }
+const WIDE = QUARTER ? 2.5 : 7; // Bukchon-ro, against the lanes
 export const LANE_UP = 0.12; // the alleys' paving over the hill's ground (main.js stands you on it)
 // holes: subway stairwells (world polygons, core/subway.js holeOf) cut out of
 // the hill's paving, as world.js cuts them out of the plain ground; without
@@ -299,7 +301,7 @@ export function buildBukchonHill(roads, [ox, oz], holes = []) {
   geo.computeVertexNormals();
   { // the hillside between the houses is paved too (granite slabs, see pavingTexture)
     const uv = geo.attributes.uv;
-    for (let i = 0; i < uv.count; i++) uv.setXY(i, pos.getX(i) / 2.4, pos.getZ(i) / 2.4);
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, pos.getX(i) / 2.4 / PEOPLE_K, pos.getZ(i) / 2.4 / PEOPLE_K);
   }
   const earthMat = new THREE.MeshLambertMaterial(pavingTexture('yard') ? { map: pavingTexture('yard') } : { color: '#d8d0c0' });
   for (const patch of cutHoles(geo, holes, [x0, z0, x1, z1], [nx, nz], [ox, oz])) g.add(new THREE.Mesh(patch, earthMat));
@@ -325,7 +327,7 @@ export function buildBukchonHill(roads, [ox, oz], holes = []) {
     while (used.has(n)) n++;
     layer.set(r, n);
   }
-  for (const [kind, pick] of [['alley', (r) => r.w >= 7], ['setts', (r) => r.w < 7]]) {
+  for (const [kind, pick] of [['alley', (r) => r.w >= WIDE], ['setts', (r) => r.w < WIDE]]) {
     const pts = [], uvs = [], STEP = 1.5;
     for (const r of roads) {
       if (r.k !== 'walk' || !pick(r)) continue;
@@ -333,7 +335,7 @@ export function buildBukchonHill(roads, [ox, oz], holes = []) {
         const up = LANE_UP + layer.get(r) * LAYER + (i % 2) * LAYER / 2;
         const [ax, az] = r.p[i - 1], [bx, bz] = r.p[i], len = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.ceil(len / STEP));
         const px = -(bz - az) / len * r.w / 2, pz = (bx - ax) / len * r.w / 2;
-        const along = kind === 'setts' ? r.w / 1.6 : 2; // (setts: about 30 cm stones whatever the width)
+        const along = kind === 'setts' ? r.w / 1.6 : 2 * PEOPLE_K; // (setts: about 30 cm stones whatever the width)
         for (let k = 0; k < n; k++) {
           const quad = [k / n, (k + 1) / n].map((t) => {
             const x = ax + (bx - ax) * t, z = az + (bz - az) * t;

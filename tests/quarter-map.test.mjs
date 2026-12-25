@@ -14,7 +14,20 @@ test('a packed building opens to its corners, storeys and district', () => {
   assert.equal(b.d, 'x');
 });
 
-for (const id of QUARTER_DISTRICTS) {
+test('bukchon: hanok on the real plots; the homes you walk into stay', () => {
+  const d = region.districts.find((x) => x.id === 'bukchon');
+  const m = load(d.map), q = load('quarter/bukchon.json'), [ox, oz] = d.offset;
+  const shift = (l) => (l || []).map((x) => ({ ...x, ...(x.p ? { p: x.p.map(([a, b]) => [Math.round((a + ox) * 10) / 10, Math.round((b + oz) * 10) / 10]) } : { x: x.x + ox, z: x.z + oz }), d: 'bukchon' }));
+  const map = { buildings: shift(m.buildings), roads: shift(m.roads), blockers: shift(m.blockers), landmarks: shift(m.landmarks) };
+  applyQuarter(map, 'bukchon', q, d.offset);
+  assert.equal(map.buildings.filter((b) => b.visit).length, 3);
+  assert.equal(map.buildings.filter((b) => b.hk).length, q.hanok.length);
+  assert.equal(map.blockers.length, q.keepBlockers.length); // (each home's walls, and the Open House's)
+  assert.ok(map.landmarks.some((l) => l.type === 'openhouse') && !map.landmarks.some((l) => l.type === 'lanewalls'));
+  assert.equal(map.buildings.filter((b) => b.shop).length, Object.keys(q.stores).filter((k) => q.stores[k].length).length);
+});
+
+for (const id of QUARTER_DISTRICTS.filter((x) => x !== 'bukchon')) {
   test(`${id}: real blocks replace the made ones, landmarks' own stay`, () => {
     const d = region.districts.find((x) => x.id === id);
     const m = load(d.map), q = load(`quarter/${id}.json`);

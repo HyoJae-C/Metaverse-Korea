@@ -360,15 +360,25 @@ function house(k, b, i) {
       k.at(0, lv, 0, 0, () => k.roofAt(hgt, L + 2 * o.eave, D + 2 * o.eave, o.roofH, { hip: o.hip, lift: o.lift, color: o.roofC, end: o.wallC, seg: 2, rows: 1, ridgeEnds: false }));
       return;
     }
-    k.at(0, lv, 0, 0, () => (b.h >= 6 ? shop(k, L, D, o, r) : home(k, L, D, o, r)));
+    k.at(0, lv, 0, 0, () => (b.shop ?? b.h >= 6 ? shop(k, L, D, o, r) : home(k, L, D, o, r)));
   });
 }
 
 // far: the plain version shown from a distance (about a tenth of the
 // triangles): main.js swaps the two by distance, block by block.
+// A house with "hk" (the all-1/4 size, game/quarter-map.js) is built on a plot
+// 1 / hk times as big, then the lot is drawn hk times as big: the same house, small.
 export function buildHanoks(buildings, { far = false } = {}) {
   const group = new THREE.Group();
   group.name = 'hanok';
+  const small = buildings.filter((b) => b.hk);
+  if (small.length) {
+    const s = small[0].hk;
+    const g = buildHanoks(small.map(({ hk, ...b }) => ({ ...b, lv: (b.lv || 0) / s, p: b.p.map(([x, z]) => [x / s, z / s]) })), { far });
+    g.scale.setScalar(s);
+    group.add(g);
+    buildings = buildings.filter((b) => !b.hk);
+  }
   if (!buildings.length) return group;
   const k = new Kit();
   k.far = far;

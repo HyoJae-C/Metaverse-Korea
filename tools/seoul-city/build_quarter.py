@@ -29,10 +29,90 @@ PLAIN = {'p', 'h', 'f', 'it'}  # a made-up block or street; anything else on it 
 plain = lambda x: not (set(x) - PLAIN - {'k', 'w', 'n'}) if 'k' in x else not (set(x) - PLAIN)
 SHOP_WALL, SHOP_GAP = 1.8, 2.3  # a shop's wall, and the room between two shops' doors
 
+VILLAGE = 'bukchon'
+FRONT_K = 3.3 / 4 / 3.2  # a hanok's parts against today's (core/world-scale.js FRONT_K)
+
 load = lambda f: json.load(open(ROOT + f))
 
 def parts(g):
     return [q for q in getattr(g, 'geoms', [g]) if q.geom_type in ('Polygon', 'LineString')]
+
+def shop_bays(L):  # (core/hanok.js shopBays)
+    n = 3 if L > 16 else 2
+    return [-L / 2 + .3 + (i + .5) * (L - .6) / n for i in range(n)]
+
+def village(m, off, region, stores, geo, tree, floors, classes, ways, lines, wtree):
+    """Bukchon: the real plots along the real lanes, drawn as hanok
+    (core/hanok.js). Which plots hold a hanok is not on record, so every small
+    house in the village is one (made up); shops, schools and big buildings are
+    plain. The Open House and the three homes open to visitors keep their size:
+    you walk into them."""
+    ox, oz = off
+    poly = lambda p: Polygon([(x + ox, z + oz) for x, z in p]).buffer(0)
+    old = [poly(b['p']) for b in m['buildings']]
+    zone = unary_union([b.buffer(7) for b in old] + [LineString([(x + ox, z + oz) for x, z in r['p']]).buffer(6) for r in m['roads']]).buffer(3).buffer(-3)
+    zone = unary_union([Polygon(q.exterior) for q in parts(zone)])
+    stays = [poly(b['p']).buffer(.8) for b in m['buildings'] if b.get('visit')]
+    oh = next(l for l in m['landmarks'] if l['type'] == 'openhouse')
+    k = oh['sc'][0]
+    stays.append(shapely.box(oh['x'] - oh['w'] / 2 * k, oh['z'] - oh['d'] / 2 * k, oh['x'] + oh['w'] / 2 * k, oh['z'] + oh['d'] / 2 * k + 2))
+    stays[-1] = shapely.affinity.translate(stays[-1], ox, oz)
+    keep = [b['p'][0] for b in m['blockers'] if any(s.contains(poly(b['p']).centroid) for s in stays)]
+    stays += [Point(l['x'] + ox, l['z'] + oz).buffer(.8) for l in m['landmarks'] if l['type'] == 'sign']
+    stays += [poly(a['p']) for a in m['areas']] + [Point(e['at']).buffer(5) for st in region['subway']['stations'] for e in st['exits']]
+    stay = unary_union(stays); shapely.prepare(zone); shapely.prepare(stay)
+    named = [(LineString([(x + ox, z + oz) for x, z in r['p']]), r) for r in m['roads'] if r.get('n')]
+    roads = []; beds = []
+    for i in wtree.query(zone, predicate='intersects'):
+        w = {'A': 3, 'B': 3, 'C': 2.6, 'D': 1.7}.get(ways[i][0], 1.3)
+        for q in parts(shapely.intersection(lines[i], zone).difference(unary_union(stays[:4]))):
+            if q.geom_type != 'LineString' or q.length < 1: continue
+            r = {'k': 'walk', 'w': w, 'p': [[round(x, 1), round(z, 1)] for x, z in q.coords]}
+            mid = q.interpolate(q.length / 2)
+            near = min(named, key=lambda n: n[0].distance(mid), default=None)
+            if near and near[0].distance(mid) < 2.5: r['n'] = near[1]['n']
+            roads.append(r); beds.append(q.buffer(w / 2, cap_style=2))
+    bed = unary_union(beds); shapely.prepare(bed)
+    out = []; hanok = []; rects = []
+    for i in sorted(tree.query(zone, predicate='intersects')):
+        g = max(parts(geo[i]), key=lambda q: q.area, default=None)
+        if g is None or not zone.contains(g.representative_point()) or stay.intersects(g.representative_point()): continue
+        small = g.area * 16 < 260 and (floors[i] or 1) <= 2 and (classes[i] or 'house') in ('house', 'detached', 'residential', 'retail')
+        g = Polygon(g.exterior).buffer(0).difference(bed).difference(stay)
+        g = max(parts(g), key=lambda q: q.area, default=None)
+        if g is None or g.area < 1.5: continue
+        r = shapely.minimum_rotated_rectangle(g)
+        if small and r.geom_type == 'Polygon':
+            for _ in range(9):  # (a square house on an uneven plot: drawn in until it is clear of the lane)
+                if r.intersection(bed).area + r.intersection(stay).area < .02 and all(r.intersection(rects[j]).area < .04 for j in range(len(rects)) if rects[j].distance(r) < .01): break
+                r = shapely.affinity.scale(r, .92, .92)
+            c = list(r.exterior.coords)[:4]
+            sides = sorted((bed.distance(Point((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)), j) for j, (a, b) in enumerate(zip(c, c[1:] + c[:1])))
+            j = sides[0][1]; a, b = c[j], c[(j + 1) % 4]; mx, mz = r.centroid.x, r.centroid.y
+            fx, fz = (a[0] + b[0]) / 2 - mx, (a[1] + b[1]) / 2 - mz; L = math.hypot(fx, fz)
+            if L < .45 or math.dist(a, b) < 1.1: continue
+            hanok.append({'p': [[round(x, 2), round(z, 2)] for x, z in c], 'fr': [round(fx / L, 4), round(fz / L, 4)], 'gap': sides[0][0], 'L': math.dist(a, b), 'f': ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)}); rects.append(r)
+        else:
+            g = Polygon(g.exterior).simplify(.15)
+            ring = [(round(x / UNIT), round(z / UNIT)) for x, z in g.exterior.coords[:-1]]
+            n = max(1, min(4, round(floors[i] or (2 if g.area * 16 < 600 else 3))))
+            flat = [n, *ring[0]]
+            for a, b in zip(ring, ring[1:]): flat += [b[0] - a[0], b[1] - a[1]]
+            out.append(flat); rects.append(g)
+    # Shops in hanok: each takes the nearest free house on a lane with room for two bays.
+    moved = {}; far = []
+    for s in stores:
+        if s.get('front') != 'hanok' or not zone.contains(Point(s['at'])): continue
+        free = [h for h in hanok if not h.get('shop') and h['L'] >= 2.2 and h['gap'] < 1.2 and math.dist(h['f'], s['at']) < 60]
+        for h in sorted(free, key=lambda h: math.dist(h['f'], s['at'])):
+            fx, fz = h['fr']; t = shop_bays(h['L'] / FRONT_K)[0] * FRONT_K
+            x, z = h['f'][0] - fz * t + fx * .25, h['f'][1] + fx * t + fz * .25  # (along the front: hanok.js lot's own x)
+            p = Point(x + fx * .8, z + fz * .8)
+            if any(q.distance(p) < .3 for q in rects) or stay.distance(p) < .3: continue
+            h['shop'] = 1; moved[s['id']] = [[round(x, 2), round(z, 2)]]; far.append(math.dist((x, z), s['at'])); break
+        else: print('  no house for', s['id'])
+    houses = [{'p': h['p'], 'fr': h['fr'], **({'shop': 1} if h.get('shop') else {})} for h in hanok]
+    return {'unit': UNIT, 'storey': STOREY, 'keepRoads': [], 'keepBlockers': keep, 'drop': ['lanewalls', 'planters'], 'roads': roads, 'buildings': out, 'hanok': houses, 'stores': moved}, far, zone
 
 def main(work, ids):
     region = load('region.json')
@@ -68,6 +148,12 @@ def main(work, ids):
     keep_all = unary_union(keep_all + cut); cut = unary_union(cut); done = Polygon()
     for id in ids:
         m, (ox, oz) = maps[id]
+        if id == VILLAGE:
+            data, far, zone = village(m, (ox, oz), region, stores, geo, tree, floors, classes, ways, lines, wtree)
+            done = done.union(zone)
+            json.dump(data, open(f'{ROOT}quarter/{id}.json', 'w'), ensure_ascii=False, separators=(',', ':'))
+            print(f"{id}: {len(m['buildings'])} -> {len(data['hanok'])} hanok + {len(data['buildings'])} others, {len(data['roads'])} lanes, {len(data['stores'])} shops moved, median {np.median(far or [0]):.1f} m, max {max(far or [0]):.1f} m")
+            continue
         old = [r for r in m['roads'] if r['k'] != 'walk' and plain(r)]
         oldL = [LineString([(x + ox, z + oz) for x, z in r['p']]) for r in old]
         poly = lambda p: Polygon([(x + ox, z + oz) for x, z in p]).buffer(0)

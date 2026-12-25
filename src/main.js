@@ -5929,6 +5929,7 @@ const inEnclosure = (d, b) => {
   const [ax, az, bx, bz] = d.enclosure.box, [ox, oz] = d.offset;
   return b.p.every(([x, z]) => x >= Math.min(ax, bx) + ox && x <= Math.max(ax, bx) + ox && z >= Math.min(az, bz) + oz && z <= Math.max(az, bz) + oz);
 };
+const HANOK_CELL = QUARTER ? 24 : 64;
 for (const d of map.meta?.districts || []) {
   const hanoks = map.buildings.filter((b) => b.hanok && b.d === d.id && !inEnclosure(d, b));
   if (!hanoks.length) continue;
@@ -5937,7 +5938,7 @@ for (const d of map.meta?.districts || []) {
   // triangles each: all of them in full was 260k triangles a frame).
   const cells = new Map();
   for (const b of hanoks) {
-    const k = Math.floor(b.p[0][0] / 64) + ',' + Math.floor(b.p[0][1] / 64);
+    const k = Math.floor(b.p[0][0] / HANOK_CELL) + ',' + Math.floor(b.p[0][1] / HANOK_CELL);
     if (!cells.has(k)) cells.set(k, []);
     cells.get(k).push(b);
   }
@@ -5945,7 +5946,7 @@ for (const d of map.meta?.districts || []) {
     const cx = list.reduce((s, b) => s + b.p[0][0], 0) / list.length, cz = list.reduce((s, b) => s + b.p[0][1], 0) / list.length;
     const lod = new THREE.LOD();
     lod.position.set(cx, 0, cz);
-    for (const [far, from] of [[false, 0], [true, 90]]) {
+    for (const [far, from] of [[false, 0], [true, QUARTER ? 32 : 90]]) {
       const g = buildHanoks(list, { far });
       g.position.set(-cx, 0, -cz);
       g.traverse((o) => { if (o.isMesh) { o.castShadow = !far; o.receiveShadow = true; } });
