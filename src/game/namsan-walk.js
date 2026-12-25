@@ -20,6 +20,7 @@
 // is decks too; the wall itself (game/namsan-wall.js) loads when you come near.
 import { namsanGround, onNamsan, namsanReach, namsanFlat } from '../core/namsan-shape.js';
 import { NAMSAN_SUMMIT as S } from '../core/namsan-tower.js';
+import { QUARTER, PEOPLE_K } from '../core/world-scale.js';
 
 // Places on the summit, m from the tower at a quarter, moved out with the
 // summit to 37.5% (core/namsan-tower.js NAMSAN_SUMMIT, Yozi 2026-12-02).
@@ -35,7 +36,7 @@ export const NAMSAN_WALK = {
   // 2026-11-29), facing back along the deck at you, the view behind it.
   heart: out([18.2, -0.5]), // [27.3, -0.75]; the sculpture, its key box and sign stay game size round it
   heartRy: -Math.PI / 2,
-  heartSpot: [27.3 - 2.8, -0.75 + 0.1], // where you stand to hang a lock (2.8 m in front of the heart, game size)
+  heartSpot: [18.2 * S - 2.8 * PEOPLE_K, -0.5 * S + 0.1], // where you stand to hang a lock (2.8 m in front of the heart, game size)
   // The sculpture after Yozi's photo (2026-11-29): three heart frames on a
   // low plinth, a big red one behind, a navy one leaning left, a little green
   // one in front. Each: [colour, size (its curve's scale: ~29x tall), x
@@ -45,10 +46,10 @@ export const NAMSAN_WALK = {
   heartPlinth: [1.5, 0.32, 0.8], // across, high, deep
   // The love-lock key box beside it (Yozi's photo): a little stone lighthouse
   // with a slot for the keys, and the "heart lock zone" sign post.
-  keyBox: [27.3 - 0.6, -0.75 + 2.4], // (beside the heart, as before the summit grew)
+  keyBox: [18.2 * S - 0.6 * PEOPLE_K, -0.5 * S + 2.4 * PEOPLE_K], // (beside the heart, as before the summit grew)
   // The wooden deck (OSM way 1214950314), m from the tower at 1/4 (× S).
   woodDeck: [[-1.7, 5.6], [7.7, 2.9], [7.6, 1.8], [8.8, 1.5], [14.1, 0.2], [14, 0], [19.3, -1.5], [19.7, 0.3], [13.7, 2.1], [13.6, 2.9], [3.7, 5.5], [4.1, 7], [0.8, 7.9], [0.6, 6.5], [-0.7, 6.9], [-1.4, 7.1]].map(out),
-  lockSign: [27.3 - 0.8, -0.75 - 2.4],
+  lockSign: [18.2 * S - 0.8 * PEOPLE_K, -0.5 * S - 2.4 * PEOPLE_K],
   stationHalf: 4.4, // m either side of the way from the plaza to the cable car's upper station (core/cablecar.js CABLE_STATION.across 8.4, and a little)
   near: 480, // m: the plaza's models load this close (past the fog's 420 m)
   // Namsan Palgakjeong, the octagonal pavilion north-west of the tower (OSM
@@ -63,14 +64,16 @@ export const NAMSAN_WALK = {
 // The pavilion's base: three steps (outer radius of each octagon, its top),
 // the columns' radius and height, the roof's eaves.
 export const PALGAK = { steps: [[4.6, 0.15], [4.2, 0.3], [3.8, 0.45]], colR: 1.6, colH: 1.55, eave: 2.6 };
+export const PALGAK_K = QUARTER ? 0.5 : 1; // (drawn whole at this: 50% of real, 1/4 with ?scale=quarter)
 // How high the base is at (dx, dz) m from the pavilion's centre (0 off it):
 // the octagons have flat faces at angles π/8 + kπ/4 (three.js cylinders).
 export function palgakStep(dx, dz) {
+  dx /= PALGAK_K; dz /= PALGAK_K;
   let ap = 0;
   for (let k = 0; k < 8; k++) { const a = Math.PI / 8 + (k * Math.PI) / 4; ap = Math.max(ap, dx * Math.sin(a) + dz * Math.cos(a)); }
   let y = 0;
   for (const [r, top] of PALGAK.steps) if (ap < r * Math.cos(Math.PI / 8)) y = top;
-  return y;
+  return y * PALGAK_K;
 }
 
 // The plaza's edge (the hill's level top) along angle a, m from the tower.

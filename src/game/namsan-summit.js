@@ -7,7 +7,8 @@
 // Namsan stamp's stand is data/stamps.js's.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { NAMSAN_WALK, PALGAK } from './namsan-walk.js';
+import { NAMSAN_WALK, PALGAK, PALGAK_K } from './namsan-walk.js';
+import { QUARTER, PEOPLE_K as K } from '../core/world-scale.js';
 import { NAMSAN_MAST, NAMSAN_TOWER, NAMSAN_SUMMIT } from '../core/namsan-tower.js';
 
 const mats = {};
@@ -28,6 +29,15 @@ export function buildNamsanSummit({ scene, collision, tower, station, trails = [
   const blocks = [];
   const block = (x, z, sx, sz) => blocks.push({ p: [[tx + x - sx / 2, tz + z - sz / 2], [tx + x + sx / 2, tz + z - sz / 2], [tx + x + sx / 2, tz + z + sz / 2], [tx + x - sx / 2, tz + z + sz / 2]] });
   const box = (sx, sy, sz, x, yy, z, c) => { const m = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), mat(c)); m.position.set(x, yy, z); g.add(m); return m; };
+
+  // A thing of the plaza at (x, z), drawn k times its size: build(group, block, 0) works round (0, 0).
+  const small = (x, z, k, build) => {
+    const s = new THREE.Group();
+    s.position.set(x, Y, z);
+    s.scale.setScalar(k);
+    g.add(s);
+    return build(s, (a, b, sx, sz) => block(x + a * k, z + b * k, sx * k, sz * k));
+  };
 
   // Paving on the plaza's outline: a darker band at its edge, pale inside.
   const NE = 120, outline = (inset) => Array.from({ length: NE }, (_, i) => { const a = (i / NE) * Math.PI * 2, r = edge(a) - inset; return new THREE.Vector2(Math.cos(a) * r, -Math.sin(a) * r); });
@@ -55,7 +65,7 @@ export function buildNamsanSummit({ scene, collision, tower, station, trails = [
   const N = angs.length - 1;
   const locks = new THREE.InstancedMesh(new THREE.BoxGeometry(0.14, 0.18, 0.06), new THREE.MeshLambertMaterial({ color: '#ffffff' }), 1400);
   const lockCols = LOCK_COLS.map((c) => new THREE.Color(c));
-  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), one = new THREE.Vector3(1, 1, 1), up = new THREE.Vector3(0, 1, 0);
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), one = new THREE.Vector3(K, K, K), up = new THREE.Vector3(0, 1, 0);
   let nl = 0, seed = 3;
   const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
   for (let i = 0; i < N; i++) {
@@ -63,16 +73,16 @@ export function buildNamsanSummit({ scene, collision, tower, station, trails = [
     if (inGap(a0) || inGap(a1)) continue;
     const p0 = [Math.cos(a0) * R(a0), Math.sin(a0) * R(a0)], p1 = [Math.cos(a1) * R(a1), Math.sin(a1) * R(a1)];
     const len = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]), cx = (p0[0] + p1[0]) / 2, cz = (p0[1] + p1[1]) / 2, ry = Math.atan2(p1[0] - p0[0], p1[1] - p0[1]);
-    box(0.12, 1.1, 0.12, p0[0], Y + 0.55, p0[1], '#8a8f99');
-    box(0.12, 0.1, len, cx, Y + 1.05, cz, '#8a8f99').rotation.y = ry;
-    box(0.08, 0.08, len, cx, Y + 0.55, cz, '#8a8f99').rotation.y = ry;
+    box(0.12 * K, 1.1 * K, 0.12 * K, p0[0], Y + 0.55 * K, p0[1], '#8a8f99');
+    box(0.12 * K, 0.1 * K, len, cx, Y + 1.05 * K, cz, '#8a8f99').rotation.y = ry;
+    box(0.08 * K, 0.08 * K, len, cx, Y + 0.55 * K, cz, '#8a8f99').rotation.y = ry;
     const out = (p) => { const d = Math.hypot(...p); return [p[0] * (1 + 0.4 / d), p[1] * (1 + 0.4 / d)]; };
     blocks.push({ p: [p0, p1, out(p1), out(p0)].map(([x, z]) => [tx + x, tz + z]), low: true });
     q.setFromAxisAngle(up, ry + Math.PI / 2);
     for (let s = 0.2; s < len && nl < 1400; s += 0.16) {
       if (rnd() < 0.35) continue;
       const k = s / len;
-      m4.compose(new THREE.Vector3(p0[0] + (p1[0] - p0[0]) * k, Y + 0.62 + rnd() * 0.42, p0[1] + (p1[1] - p0[1]) * k), q, one);
+      m4.compose(new THREE.Vector3(p0[0] + (p1[0] - p0[0]) * k, Y + (0.62 + rnd() * 0.42) * K, p0[1] + (p1[1] - p0[1]) * k), q, one);
       locks.setMatrixAt(nl, m4);
       locks.setColorAt(nl, lockCols[nl % lockCols.length]);
       nl++;
@@ -112,21 +122,24 @@ export function buildNamsanSummit({ scene, collision, tower, station, trails = [
     g.add(deck);
   }
   // The love-lock heart at the deck's end, its key box and sign post beside it.
-  heartSculpture(g, block, Y, W);
-  keyBox(g, block, Y, W.keyBox);
-  lockSign(g, block, Y, W.lockSign);
+  small(...W.heart, K, (s, b) => heartSculpture(s, b, 0, { ...W, heart: [0, 0] }));
+  small(...W.keyBox, K, (s, b) => keyBox(s, b, 0, [0, 0]));
+  small(...W.lockSign, K, (s, b) => lockSign(s, b, 0, [0, 0]));
 
   // Binoculars looking out: east along the ridge from the deck, north over Myeongdong.
   for (const a of [0.3, -Math.PI / 2 + 0.35]) {
     const bx = Math.cos(a) * (R(a) - 1.6), bz = Math.sin(a) * (R(a) - 1.6);
-    box(0.18, 1, 0.18, bx, Y + 0.5, bz, '#3a3f46');
-    const head = box(0.6, 0.35, 0.5, bx, Y + 1.15, bz, '#2f6f8f');
+    box(0.18 * K, K, 0.18 * K, bx, Y + 0.5 * K, bz, '#3a3f46');
+    const head = box(0.6 * K, 0.35 * K, 0.5 * K, bx, Y + 1.15 * K, bz, '#2f6f8f');
     head.rotation.y = Math.atan2(bx, bz);
-    block(bx, bz, 0.6, 0.6);
+    block(bx, bz, 0.6 * K, 0.6 * K);
   }
 
   // Palgakjeong (north-west, on its real spot).
-  const seats = palgakjeong(g, block, Y, W.palgak).map((q) => ({ ...q, x: tx + q.x, z: tz + q.z, y: q.y, stand: [tx + q.stand[0], tz + q.stand[1]], street: true }));
+  const seats = small(...W.palgak, PALGAK_K, (s, b) => palgakjeong(s, b, 0, [0, 0])).map((q) => {
+    const at = (x, z) => [tx + W.palgak[0] + x * PALGAK_K, tz + W.palgak[1] + z * PALGAK_K], [x, z] = at(q.x, q.z);
+    return { ...q, x, z, y: Y + q.y * PALGAK_K, stand: at(...q.stand), street: true };
+  });
 
   // Beds of pines round the tower, clear of the ways in, the heart and Palgakjeong.
   for (const a of [0.9, 2.5, 3.9, 5.3]) {
@@ -137,14 +150,15 @@ export function buildNamsanSummit({ scene, collision, tower, station, trails = [
     if (Math.hypot(bx - W.palgak[0], bz - W.palgak[1]) < PALGAK.steps[0][0] + 4) continue;
     if (trailD(tx + bx, tz + bz) < 5.5) continue; // (not on a trail's way across the plaza)
     if (Math.hypot(bx - W.heart[0], bz - W.heart[1]) < 6) continue;
-    box(5, 0.5, 5, bx, Y + 0.25, bz, '#b9ad98');
-    box(4.6, 0.1, 4.6, bx, Y + 0.52, bz, '#7fb06a');
-    block(bx, bz, 5, 5);
+    const T = QUARTER ? 0.6 : 1; // (a pine 3.5 m tall, 14 m real)
+    box(5 * T, 0.5 * T, 5 * T, bx, Y + 0.25 * T, bz, '#b9ad98');
+    box(4.6 * T, 0.1 * T, 4.6 * T, bx, Y + 0.52 * T, bz, '#7fb06a');
+    block(bx, bz, 5 * T, 5 * T);
     for (let k = 1; k < 2; k++) { // (one pine a bed: Yozi 2026-11-17, a few left on the summit)
-      const px = bx + (k - 1) * 1.5, pz = bz + ((k % 2) - 0.5) * 1.6;
-      box(0.4, 1.6, 0.4, px, Y + 1.3, pz, '#7a5a3a');
-      const cone = new THREE.Mesh(new THREE.ConeGeometry(1.6, 4, 7), mat('#3f7f49'));
-      cone.position.set(px, Y + 3.8, pz);
+      const px = bx + (k - 1) * 1.5, pz = bz + ((k % 2) - 0.5) * 1.6 * T;
+      box(0.4 * T, 1.6 * T, 0.4 * T, px, Y + 1.3 * T, pz, '#7a5a3a');
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(1.6 * T, 4 * T, 7), mat('#3f7f49'));
+      cone.position.set(px, Y + 3.8 * T, pz);
       g.add(cone);
     }
   }
