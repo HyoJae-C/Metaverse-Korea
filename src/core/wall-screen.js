@@ -7,7 +7,7 @@
 // `city` card ({ name, local }) for a tall screen, a line of `text`, or the
 // sea (`wave`: a big wave rolling inside a box, KONEXT's media wall).
 import * as THREE from 'three';
-import { inPoly } from './geom.js';
+import { boxAway, inPoly } from './geom.js';
 import { wallK } from './world-scale.js';
 
 const FONT = '"Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif';
@@ -20,6 +20,7 @@ export function wallNear(buildings, x, z, minLen = 8) {
   let best = null;
   for (const b of buildings) {
     const p = b.p;
+    if (best && boxAway(x, z, p) >= best.d) continue;
     for (let i = 0; i < p.length; i++) {
       const [x1, z1] = p[i], [x2, z2] = p[(i + 1) % p.length];
       const dx = x2 - x1, dz = z2 - z1, len = Math.hypot(dx, dz);

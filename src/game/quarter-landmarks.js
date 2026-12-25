@@ -6,6 +6,7 @@
 // game/quarter-map.js, only with the switch on.
 
 import { PLACES, inPlace, placeNow, placeOf } from '../core/shrunk-places.js';
+import { PEOPLE_K } from '../core/world-scale.js';
 import { PEOPLE_SIZED } from './quarter-props.js';
 
 // type: the landmark in the middle. k: its new size against today's. r: what
@@ -130,6 +131,28 @@ function namsanDoor(map) {
   return (p) => (l && Math.hypot(p[0] - x, p[1] - z) < 14 ? [x + ((p[0] - x) * 2) / 3, z + ((p[1] - z) * 2) / 3] : null);
 }
 
+// Seoul Forest's flower gardens were laid out for the bigger person (roses
+// up to the chest, paths of 2 m): a garden goes down with the people, its
+// benches and sign with it, and the walk that ended at its hedge goes on to
+// the new one. A patch of wildflowers keeps most of its ground: smaller
+// flowers, more of them.
+export function smallerGardens(map, k = PEOPLE_K) {
+  for (const g of map.landmarks.filter((l) => l.type === 'rosegarden' || l.type === 'flowergarden')) {
+    const near = (x, z) => Math.hypot(x - g.x, z - g.z) < g.r + 3, at = ([x, z]) => [g.x + (x - g.x) * k, g.z + (z - g.z) * k];
+    map.blockers = map.blockers.map((b) => { // (moved only: they shrink with what they belong to, quarterProps)
+      const c = middle(b.p);
+      if (!near(...c)) return b;
+      const [x, z] = at(c);
+      return { ...b, p: b.p.map((q) => [q[0] - c[0] + x, q[1] - c[1] + z]) };
+    });
+    for (const o of map.landmarks) if (o !== g && ['bench', 'sign'].includes(o.type) && near(o.x, o.z)) [o.x, o.z] = at([o.x, o.z]);
+    for (const r of [...map.roads]) for (const end of r.k === 'walk' ? [r.p[0], r.p.at(-1)] : []) if (near(...end)) map.roads.push({ k: 'walk', w: r.w, d: r.d, p: [end, at(end)] });
+    g.sc = [k, k];
+    g.clear *= k;
+  }
+  for (const l of map.landmarks) if (l.type === 'meadow') { l.r *= 0.6 / k; l.sc = [k, k]; }
+}
+
 // Returns where doors move: at([x, z]) → the new spot, or null (not one of these).
 export function shrinkLandmarks(map, list = SHRUNK) {
   const doors = [namsanDoor(map)];
@@ -138,6 +161,7 @@ export function shrinkLandmarks(map, list = SHRUNK) {
   const glass = realGreenhouse(map);
   if (glass) doors.push(glass);
   realPlanes(map);
+  smallerGardens(map);
   shrinkPlaces(map);
   doors.push((p) => (PLACES.some((q) => inPlace(q, p)) ? placeNow(p, true) : null));
   for (const s of list) for (const l of map.landmarks.filter((o) => o.type === s.type && (!s.mark || o[s.mark]))) {

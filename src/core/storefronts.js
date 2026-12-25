@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { placeOf } from './districts.js';
 import { pointInPoly } from './collision.js';
+import { boxAway } from './geom.js';
 import { localName } from './i18n.js';
 import { FRONT_K as FK, PEOPLE_K as K, SIGN_UP } from './world-scale.js';
 import { FACADE_DOOR, FACADE_WIN, facadeOf, baysOf, storeysOf, STOREY } from './facades.js';
@@ -35,7 +36,7 @@ export function nearestFacade(buildings, x, z, isBlocked) {
   const cands = [];
   for (const b of buildings) {
     // A raised building (a station deck over the street) has no shop floor.
-    if (b.m) continue;
+    if (b.m || boxAway(x, z, b.p) > 40) continue;
     const p = b.p;
     for (let i = 0; i < p.length; i++) {
       const [x1, z1] = p[i];

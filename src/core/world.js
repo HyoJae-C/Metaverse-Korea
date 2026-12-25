@@ -677,6 +677,7 @@ export function pineCrown() {
 // not map data: placed where nothing else is in the way (clear: [x, z, r] or (x, z, r) => inside,
 // circles kept free, e.g. a rose garden).
 function makeStreetTrees(roads, collision, max, areas = [], clear = []) {
+  const onRoad = QUARTER ? roadFinder(roads) : (x, z, pad) => onAnyRoad(roads, x, z, pad); // (the real streets are many)
   const spots = []; // [x, z, scale, colour, ginkgo, old] round trees
   const pines = []; // [x, z, scale, null, false, old] pointed trees (parks)
   const bushes = []; // [x, z, scale] (parks)
@@ -725,7 +726,7 @@ function makeStreetTrees(roads, collision, max, areas = [], clear = []) {
       for (let x = Math.min(...xs) + G / 2; x < Math.max(...xs); x += G) {
         for (let z = Math.min(...zs) + G / 2; z < Math.max(...zs); z += G) {
           const h = hash(x, z), h2 = hash(z, x), px = x + (h - 0.5) * G * 0.6, pz = z + (h2 - 0.5) * G * 0.6;
-          if (!pointInPolygon(px, pz, a.p) || onAnyRoad(roads, px, pz)) continue;
+          if (!pointInPolygon(px, pz, a.p) || onRoad(px, pz)) continue;
           if (h2 < 0.2 && edgeDist(px, pz, a.p) > 1 && isClear(px, pz, 1)) pushRound(px, pz, 0.62 + h * 0.2, 5 + h * 3.5, crownColor(h)); // (real 5 to 8.5 m)
           else if (isClear(px, pz, 0.7)) bushes.push([px, pz, 0.85 + h * 0.5]);
         }
@@ -747,7 +748,7 @@ function makeStreetTrees(roads, collision, max, areas = [], clear = []) {
             // (real: big parks' edge trees 14 to 20 m, smaller parks' 11 to 16 m)
             const pine = h2 < 0.3, real = div === 2 ? 14 + h * 6 : 11 + h * 5;
             const s = old ? (pine ? 2.2 + h * 1.0 : 2.3 + h * 1.1) : pine ? pineS(real / div) : roundS(real / div);
-            if (isClear(px, pz, 0.9 * s) && !collision.blocked(px, pz, 1.2) && !onAnyRoad(roads, px, pz, 2)) (pine ? pines : spots).push([px, pz, s, pine ? null : crownColor(h2), false, old]);
+            if (isClear(px, pz, 0.9 * s) && !collision.blocked(px, pz, 1.2) && !onRoad(px, pz, 2)) (pine ? pines : spots).push([px, pz, s, pine ? null : crownColor(h2), false, old]);
           }
         }
       }
@@ -767,14 +768,14 @@ function makeStreetTrees(roads, collision, max, areas = [], clear = []) {
         const real = div === 2 ? (pine ? 10 + u * 9 : 8 + u * 12) : pine ? 7 + u * 7 : 6 + u * 9;
         const s = old ? (pine ? 1.3 + u * 1.2 : 1.1 + u * 1.8) : pine ? pineS(real / div) : roundS(real / div);
         const r = 0.9 * Math.max(s, treeWidth(s));
-        if (pointInPolygon(px, pz, a.p) && isClear(px, pz, r) && !collision.blocked(px, pz, r) && !onAnyRoad(roads, px, pz, r - 0.6)) {
+        if (pointInPolygon(px, pz, a.p) && isClear(px, pz, r) && !collision.blocked(px, pz, r) && !onRoad(px, pz, r - 0.6)) {
           (pine ? pines : spots).push([px, pz, s, pine ? null : crownColor(hash(px, pz)), false, old]);
         }
         // A bush or two between the trees.
         for (let k = 0; k < 2; k++) {
           const bx = x + ((h * (31 + k * 17)) % 1 - 0.5) * step, bz = z + ((h2 * (23 + k * 11)) % 1 - 0.5) * step;
           const bs = 0.5 + ((h * (5 + k)) % 1) * 0.6;
-          if (pointInPolygon(bx, bz, a.p) && isClear(bx, bz, bs) && !collision.blocked(bx, bz, bs) && !onAnyRoad(roads, bx, bz)) bushes.push([bx, bz, bs]);
+          if (pointInPolygon(bx, bz, a.p) && isClear(bx, bz, bs) && !collision.blocked(bx, bz, bs) && !onRoad(bx, bz)) bushes.push([bx, bz, bs]);
         }
       }
     }
@@ -784,7 +785,6 @@ function makeStreetTrees(roads, collision, max, areas = [], clear = []) {
   // 3 m wide: trees along those, half as far apart, close to the kerb.)
   const SPACING = QUARTER && max > 1000 ? 7 : 14, WIDE = QUARTER ? 2.5 : 6, KERB = QUARTER ? 0.35 : 1.2, ROOM = QUARTER ? 0.45 : 1.4;
   if (QUARTER) max = 9000; // (drawn by 80 m tiles, the near ones only)
-  const onRoad = QUARTER ? roadFinder(roads) : (x, z) => onAnyRoad(roads, x, z);
   for (const r of roads) {
     if (r.k === 'walk' || r.k === 'service' || r.w < WIDE || r.slope) continue;
     const off = r.w / 2 + KERB;

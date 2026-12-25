@@ -115,6 +115,9 @@ for (const c of ['disp', 'insta', 'pro']) {
 await page.click('#drink-btn');
 await page.waitForSelector('.cam-vf', { timeout: 15000 });
 await page.click('.cam-row .cam-btn >> nth=1');
+// (turned round by the next frames drawn: until then the camera is in my own
+// eyes and my face has no place on the screen. Waited for, not slept; PR 1326, 2026-12-25)
+await page.waitForFunction(() => __mk.cameraKit.ready().then((f) => { const s = f.state(); return s.inHand === false && Number.isFinite(s.face.y); }), null, { timeout: 10000 }).catch(() => {});
 await wait(900);
 {
   const up = await page.evaluate(() => { const r = document.querySelector('.cam-frame').getBoundingClientRect(); return 0.5 - (r.top + r.height / 2) / innerHeight; });
@@ -128,6 +131,7 @@ await page.keyboard.press('Escape');
 // (shown again by the next frame drawn; CI draws on the processor and can
 // take longer than a fixed 400 ms: failed on main 05c2189, 2026-12-25)
 assert(await page.waitForFunction(() => __mk.cameraKit.ready().then((f) => f.inHand() === true), null, { timeout: 10000 }).then(() => true, () => false), 'put down: the camera is in my hand again');
+await page.waitForFunction(() => __mk.meVisible(), null, { timeout: 10000 }).catch(() => {}); // (a figure not drawn has no flash)
 // Someone's flash: a glow at their camera for a third of a second.
 assert(await page.evaluate(() => __mk.cameraKit.ready().then((f) => { f.flashMe(); return f.flashes(); })) === 1, 'a flash at a figure');
 await wait(150);
