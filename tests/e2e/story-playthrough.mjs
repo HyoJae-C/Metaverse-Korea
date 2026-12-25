@@ -60,7 +60,7 @@ try {
       if (!p) return { why: 'not in the list' };
       const w = q.where(p.i);
       if (w.in) { window.__mk.enter(w.in); return { inside: w.in }; }
-      if (window.__mk.mode?.() !== 'street') window.__mk.leave();
+      if (window.__mk.room().mode !== 'street') window.__mk.leave();
       const sp = tp.spotOf(p);
       if (!sp) return { why: 'no spot' };
       window.__mk.goto(sp[0] + 0.9, sp[1] + 0.9);
@@ -68,6 +68,17 @@ try {
     }, story);
     if (r.why) return r;
     await sleep(r.inside ? 1500 : 250);
+    // Someone may stand by a subway exit, and the jump beside them can land
+    // on its stairs: the game then takes me down into the station
+    // (도한별 at Seongsu, 변규현 at Seoul Station, 2026-12-24~25: me in the
+    // station hall, mode "store"). Come back up and stand on another side.
+    for (const [dx, dz] of [[-0.9, -0.9], [0.9, -0.9], [-0.9, 0.9]]) {
+      if (r.inside || await page.evaluate(() => window.__mk.room().mode === 'street')) break;
+      await page.evaluate(() => window.__mk.leave());
+      await page.waitForFunction(() => window.__mk.room().mode === 'street', null, { timeout: 15000 }).catch(() => {});
+      await page.evaluate(([x, z]) => window.__mk.goto(x, z), [r.at[0] + dx, r.at[1] + dz]);
+      await sleep(500);
+    }
     // They are drawn by the game's own frames, so the wait is counted in
     // frames, not seconds: CI draws on the processor, and after a jump to
     // another part of the city it may draw nothing at all for longer than

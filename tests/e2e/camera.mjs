@@ -125,14 +125,15 @@ await wait(900);
   await shot('5-selfie');
 }
 await page.keyboard.press('Escape');
-await wait(400);
-assert(await page.evaluate(() => __mk.cameraKit.ready().then((f) => f.inHand())) === true, 'put down: the camera is in my hand again');
+// (shown again by the next frame drawn; CI draws on the processor and can
+// take longer than a fixed 400 ms: failed on main 05c2189, 2026-12-25)
+assert(await page.waitForFunction(() => __mk.cameraKit.ready().then((f) => f.inHand() === true), null, { timeout: 10000 }).then(() => true, () => false), 'put down: the camera is in my hand again');
 // Someone's flash: a glow at their camera for a third of a second.
 assert(await page.evaluate(() => __mk.cameraKit.ready().then((f) => { f.flashMe(); return f.flashes(); })) === 1, 'a flash at a figure');
 await wait(150);
 await shot('5b-flash');
-await wait(700);
-assert(await page.evaluate(() => __mk.cameraKit.ready().then((f) => f.flashes())) === 0, 'and gone again');
+// (a third of a second, ended by a frame: waited for, not slept, as above; failed on main a251df4)
+assert(await page.waitForFunction(() => __mk.cameraKit.ready().then((f) => f.flashes() === 0), null, { timeout: 10000 }).then(() => true, () => false), 'and gone again');
 const held = await page.evaluate(() => __mk.held());
 assert(held.c === 'pro' && held.left === 14, 'the Pro has 14 shots left');
 assert((await bag()).find((e) => e.c === 'disp').left === 9, 'the disposable has 9');
