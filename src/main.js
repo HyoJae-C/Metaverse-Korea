@@ -940,6 +940,7 @@ if (map.quarterShops) (await import('./game/quarter-map.js')).moveShops(storeDat
 // Product descriptions: at the first shop door (game/store-descs.js).
 const storeDescs = createStoreDescs({ url: `${BASE}regions/${regionId}/store-descs.json`, stores: () => storeData });
 const zoneData = (await zonesPromise)?.zones || [];
+map.quarterDdp?.zones(zoneData); // (?scale=quarter: DDP's plaza, game/quarter-ddp.js)
 const goodsName = goodsNames(() => storeData); // (a carried thing's name in the language in use, the bag)
 const perfumes = perfumeIndex(storeData); // perfume shops' bottles, by product id
 perfumes.set(STINK_ID, { product: { id: STINK_ID, name: { get en() { return t('ginkgo.smell'); } } }, fx: STINK_FX, style: 'funny', icon: '🤢' }); // a squashed ginkgo nut's smell (game/ginkgo.js), worn like a scent
@@ -1036,7 +1037,7 @@ const olympicAt = (region.districts || []).find((d) => d.id === 'olympic-park')?
 const pungmul = olympicAt ? new PungmulTroupe(scene, [olympicAt[0] + PLAZA_SPOT[0], olympicAt[1] + PLAZA_SPOT[1]], { lowSpec: lowSpec || !!softwareGL }) : null;
 // Stamp tour (data/stamps.js): a stamp stand at each place. A stand beside a
 // shop only appears once that shop is on the map.
-const tourStamps = availableStamps(map.quarterLake ? map.quarterLake.stamps(STAMPS) : STAMPS, (id) => !!storefronts.get(id));
+const tourStamps = availableStamps(map.quarterLake ? map.quarterDdp.stamps(map.quarterLake.stamps(STAMPS)) : STAMPS, (id) => !!storefronts.get(id));
 const stampStands = new StampStands(scene, tourStamps, (id) => storefronts.get(id), (x, z, r) => collision.blocked(x, z, r), (x, z) => yardY(map.landmarks, x, z)); // (a stand by a shop moves off a wall; up on the cathedral's yard)
 const busking = new BuskingZones(scene, $('labels'), region.busking || [], { findFreeSpot, showBubble });
 

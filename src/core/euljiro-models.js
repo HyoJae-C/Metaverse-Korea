@@ -256,11 +256,13 @@ function ddpFlagTexture() {
 export const EULJIRO_BUILD = {
   // DDP: a silver body with rounded edges (the map outline l.outline, relative to x, z, extruded
   // with a deep bevel), dark panel seams, a strip of green on the roof walk,
-  // and a glass-fronted way in facing the plaza (south).
+  // and a glass-fronted way in facing the plaza (south). At its real size
+  // (?scale=quarter, quarter/ddp.json) the outline curves inwards, so it comes
+  // with its own inner line (l.core), roof strips and way in (l.door: [x, z, ry]).
   ddp(g, l) {
-    const p = l.outline, H = 15, bev = 6;
+    const p = l.outline, H = 15, bev = 6, real = l.core && ((q) => outlineShape(q));
     const zMax = Math.max(...p.map((q) => q[1]));
-    const geo = new THREE.ExtrudeGeometry(outlineShape(p, bev), { depth: H - 2 * bev, bevelEnabled: true, bevelThickness: bev, bevelSize: bev, bevelSegments: 4, curveSegments: 12 });
+    const geo = new THREE.ExtrudeGeometry(real ? real(l.core) : outlineShape(p, bev), { depth: H - 2 * bev, bevelEnabled: true, bevelThickness: bev, bevelSize: bev, bevelSegments: 4, curveSegments: 12 });
     geo.rotateX(-Math.PI / 2);
     geo.translate(0, bev, 0);
     g.add(new THREE.Mesh(geo, mat('#c9ced6', true)));
@@ -272,12 +274,20 @@ export const EULJIRO_BUILD = {
       g.add(band);
     }
     // The roof walk: a green strip along the top with a pale path.
-    const roof = new THREE.Mesh(new THREE.ShapeGeometry(outlineShape(p.map(([x, z]) => [x * 0.75, z * 0.35 - 6]))), mat('#86b56f'));
+    const roof = new THREE.Mesh(new THREE.ShapeGeometry(real ? l.roofs.map(real) : outlineShape(p.map(([x, z]) => [x * 0.75, z * 0.35 - 6]))), mat('#86b56f'));
     roof.rotation.x = -Math.PI / 2;
     roof.position.y = H + 0.3;
     g.add(roof);
     // The way in on the plaza side: a dark glass gap under a lip.
-    const front = zMax - 1.2;
+    const front = l.door ? 0 : zMax - 1.2;
+    if (l.door) { // (what follows stands at the door, turned its way)
+      const at = new THREE.Group();
+      at.position.set(l.door[0], 0, l.door[1]);
+      at.rotation.y = l.door[2];
+      g.add(at);
+      g = at;
+      box(g, 14, 5, 7, 0, 2.5, front - 5, '#2f3a48'); // (back to where the curving wall meets the ground)
+    }
     box(g, 14, 5, 3, 0, 2.5, front, '#2f3a48');
     box(g, 16, 0.5, 4, 0, 5.3, front + 0.6, '#aeb4bd');
     // So you can tell you can go in: a big banner over the way in, tall

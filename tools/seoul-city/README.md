@@ -33,6 +33,15 @@ walks and landmarks' own buildings stay. A building with no height on record
 (3,482 of Seongsu's 3,952) gets its storeys from its kind or its ground area,
 give or take one. Then list the district in `QUARTER_DISTRICTS`.
 
+## build_ddp.py: DDP at its real size
+
+`python3 tools/seoul-city/build_ddp.py <work dir> <south-korea .osm.pbf>` (a minute; run it
+before `build_quarter.py`) writes `public/regions/another-seoul/quarter/ddp.json`
+(`src/game/quarter-ddp.js`): DDP's real outline, the park's lawns and the city
+wall's remains beside it, and where the hall's door, the meeting spot, the
+stamp and subway exit 1 go. The outline and places are on record; the wall's
+height, the way in and the roof strip are made up.
+
 ## build_fill.py: the real buildings between the districts at 1/4
 
 `python3 tools/seoul-city/build_fill.py <work dir>` (about 2 minutes; run it after
