@@ -19,6 +19,7 @@ canvas#c{display:block;width:100%;height:100%;touch-action:none}
 #pad button{width:64px;height:64px;border-radius:50%;border:0;background:#ffffffd0;font-size:22px;box-shadow:0 2px 8px #0003;touch-action:none}
 @media (pointer:coarse){#pad{display:flex}#map{width:150px;height:124px}}
 #load{position:fixed;inset:0;display:grid;place-items:center;font-size:18px;background:#bfe3ff;pointer-events:none;transition:opacity .4s}
+  @media (max-width: 520px) { #map { display: none; } #credit { bottom: 84px !important; font-size: 9px; } }
 </style>
 </head>
 <body>
@@ -32,6 +33,7 @@ canvas#c{display:block;width:100%;height:100%;touch-action:none}
   <div class="row" id="sizes"><span style="align-self:center">캐릭터 크기</span></div>
   <div class="row"><label><input type="checkbox" id="camfollow" checked> 카메라도 같은 비율로 당기기</label></div>
   <div class="row"><label><input type="checkbox" id="quarter"> 건물 높이도 정확히 1/4 (창문·층도 1/4)</label></div>
+  <div class="row"><label><input type="checkbox" id="lite"> 폰용 가벼운 모드</label></div>
   </div>
   <div id="nums"></div>
 </div>

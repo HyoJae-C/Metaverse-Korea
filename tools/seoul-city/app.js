@@ -1,13 +1,13 @@
 // The Seoul-wide test ride: the whole city from src/game/seoul-city.js, a
 // rider on the game's own bike and character, and numbers for deciding.
 import * as THREE from 'three';
-import { createSeoulCity } from '../../src/game/seoul-city.js';
+import { createSeoulCity, PHONE_CITY } from '../../src/game/seoul-city.js';
 import { createCharacter } from '../../src/core/character.js';
 import { toGame } from '../../src/core/seoul-grid.js';
 import { BIKE_MS } from '../../src/core/trip-times.js';
 
 const PLACES = [
-  ['성수역', 37.5446, 127.0557], ['서울숲', 37.5444, 127.0374], ['광화문', 37.5759, 126.9769], ['서울역', 37.5547, 126.9707],
+  ['성수역', 37.5438, 127.0572], ['서울숲', 37.5444, 127.0374], ['광화문', 37.5759, 126.9769], ['서울역', 37.5547, 126.9707],
   ['남산', 37.5512, 126.9882], ['홍대입구', 37.5572, 126.9245], ['여의도', 37.5216, 126.9243], ['강남역', 37.4979, 127.0276],
   ['잠실', 37.5126, 127.1025], ['반포대교', 37.5148, 126.9963], ['북한산 우이', 37.6585, 127.0118], ['구로', 37.4954, 126.8875],
 ];
@@ -28,13 +28,23 @@ sun.position.set(-0.5, 1, 0.35);
 scene.add(sun);
 
 const params = new URLSearchParams(location.search);
-const city = createSeoulCity({ scene, base: './city/', lowSpec: phone });
+// Light mode: what a phone would get in the game (?lite=1 or 0 to force it).
+const lite = params.has('lite') ? params.get('lite') !== '0' : phone;
+const city = createSeoulCity({ scene, base: './city/', lowSpec: phone, ...(lite ? PHONE_CITY : {}) });
+if (lite) scene.fog = new THREE.Fog(0xbfe3ff, 150, 430);
+document.getElementById('lite').checked = lite;
+document.getElementById('lite').addEventListener('change', (e) => {
+  const q = new URLSearchParams(location.search);
+  q.set('lite', e.target.checked ? 1 : 0); q.set('at', `${me.x.toFixed(0)},${me.z.toFixed(0)}`); q.set('size', size);
+  if (document.getElementById('quarter').checked) q.set('quarter', 1); else q.set('quarter', 0);
+  location.search = q;
+});
 
 // The rider.
 const rider = createCharacter({});
 rider.setBike(true, { type: 'bike', tier: 0, color: '#3fb59a', pattern: null });
 scene.add(rider.root);
-let size = 1, camFollow = true;
+let size = +(params.get('size') || 0.47), camFollow = true;
 const me = { x: 0, z: 0, y: 5, h: Math.PI * 0.75, v: 0 };
 const keys = new Set();
 let yawOff = 0, pitch = +(params.get('pitch') || 0.32), zoom = +(params.get('zoom') || 1), dragging = null, turbo = false;
@@ -67,14 +77,14 @@ const sizesEl = document.getElementById('sizes');
 for (const [s, label] of SIZES) {
   const b = document.createElement('button');
   b.textContent = label;
-  b.className = s === 1 ? 'on' : '';
+  b.className = s === size ? 'on' : '';
   b.addEventListener('click', () => { size = s; for (const x of sizesEl.querySelectorAll('button')) x.className = x === b ? 'on' : ''; });
   sizesEl.append(b);
 }
 document.getElementById('fold').addEventListener('click', (e) => { const m = document.getElementById('more'); const hide = m.style.display !== 'none'; m.style.display = hide ? 'none' : ''; e.target.textContent = hide ? '펴기' : '접기'; });
 if (phone) document.getElementById('fold').click();
 document.getElementById('quarter').addEventListener('change', (e) => { city.setQuarter(e.target.checked); me.y = null; });
-if (params.has('quarter')) { document.getElementById('quarter').checked = true; city.setQuarter(true); }
+if (params.get('quarter') !== '0') { document.getElementById('quarter').checked = true; city.setQuarter(true); }
 document.getElementById('camfollow').addEventListener('change', (e) => { camFollow = e.target.checked; });
 
 // Minimap: the Seoul tiles, darker where there are more buildings.
@@ -125,7 +135,7 @@ window.__city = { camera, setView: (p, z, y) => { pitch = p; zoom = z; if (y != 
 
 city.ready.then((ix) => {
   document.getElementById('credit').textContent = 'Map data ' + ix.credit;
-  const [x, z] = params.has('at') ? params.get('at').split(',').map(Number) : toGame(37.5453, 127.0567);
+  const [x, z] = params.has('at') ? params.get('at').split(',').map(Number) : toGame(37.5438, 127.0572);
   goTo(x, z);
   document.getElementById('load').style.opacity = 0;
 });
@@ -147,22 +157,30 @@ function tick(now) {
   if (turn && !dragging) yawOff *= 0.9;
   // buildings stop the bike (slide along the wall); a rider already inside one rides out
   const nx = me.x + Math.sin(me.h) * me.v * dt, nz = me.z + Math.cos(me.h) * me.v * dt;
-  const solid = (x, z) => city.roofAt(x, z) > (me.y ?? 0) + 1.5;
+  const solid = (x, z) => city.roofAt(x, z) > (me.y ?? 0) + 0.6;
   if (solid(me.x, me.z) || !solid(nx, nz)) { me.x = nx; me.z = nz; }
   else if (!solid(nx, me.z)) { me.x = nx; me.v *= 0.97; }
   else if (!solid(me.x, nz)) { me.z = nz; me.v *= 0.97; }
   else me.v = 0;
   city.update(me.x, me.z);
-  // (after a jump: if the spot is inside a building, step out to the nearest open ground)
-  if (me.place && city.heightAt(me.x, me.z) != null) {
+  // (after a jump: the nearest spot with room round it, looking down the longest open way)
+  if (me.place && city.heightAt(me.x, me.z) != null && !city.pending()) {
     me.place = false;
-    const g0 = city.heightAt(me.x, me.z);
-    if (city.roofAt(me.x, me.z) > g0 + 1.5) {
-      found: for (let r = 4; r < 120; r += 4) for (let a = 0; a < 24; a++) {
-        const x = me.x + Math.cos(a / 24 * 6.283) * r, z = me.z + Math.sin(a / 24 * 6.283) * r, gh = city.heightAt(x, z);
-        if (gh != null && city.roofAt(x, z) <= gh + 1.5) { me.x = x; me.z = z; me.y = null; break found; }
-      }
+    const open = (x, z) => { const gh = city.heightAt(x, z); return gh != null && city.roofAt(x, z) <= gh + 0.6; };
+    const room = (x, z, m) => { for (let d = m; d > 0; d -= 3) for (let a = 0; a < 12; a++) if (!open(x + Math.cos(a * 0.524) * d, z + Math.sin(a * 0.524) * d)) return false; return open(x, z); };
+    found: for (const [m, R] of [[8, 45], [6, 80], [3, 160]]) for (let r = 0; r < R; r += 3) for (let a = 0; a < (r ? 24 : 1); a++) {
+      const x = me.x + Math.cos(a / 24 * 6.283) * r, z = me.z + Math.sin(a / 24 * 6.283) * r;
+      if (room(x, z, m)) { me.x = x; me.z = z; me.y = null; break found; }
     }
+    let far = 0;
+    for (let a = 0; a < 24; a++) {
+      const h = a / 24 * 6.283; let d = 0;
+      while (d < 120 && open(me.x + Math.sin(h) * d, me.z + Math.cos(h) * d)) d += 3;
+      let back = 0;
+      while (back < 9 && open(me.x - Math.sin(h) * back, me.z - Math.cos(h) * back)) back += 3;
+      if (back >= 9 && d > far) { far = d; me.h = h; }
+    }
+    yawOff = 0;
   }
   const g = city.heightAt(me.x, me.z);
   if (g != null) me.y = me.y == null ? g : me.y + (g - me.y) * Math.min(1, dt * 14);

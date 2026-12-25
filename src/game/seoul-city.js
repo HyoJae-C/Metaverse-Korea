@@ -7,15 +7,18 @@
 import * as THREE from 'three';
 import { makeFacadeTextures, useFacades } from '../core/facades.js';
 
-export function createSeoulCity({ scene, base, lowSpec = false, near = 800, far = 1500, cellView = 750 }) {
+// coarse: the ground on every n-th height point (1, 5: 8 m or 40 m apart).
+// detail: cells whose middle is farther than this are drawn as plain boxes.
+// cellView: cells farther than this are not drawn. near / far: load / drop tiles.
+export const PHONE_CITY = { coarse: 5, near: 420, far: 750, cellView: 480, detail: 230 };
+export function createSeoulCity({ scene, base, lowSpec = false, coarse = 1, near = 800, far = 1500, cellView = 750, detail = Infinity }) {
   let index = null;
   const tiles = new Map(); // "tx_tz" -> { state, group, hgt, deck, x0, z0 }
   const queue = [];
-  let busy = 0;
   let quarter = false;
   const stats = { loaded: 0, bytes: 0, buildings: 0, roads: 0, buildMs: [] };
   const worker = () => new Worker(new URL('./seoul-city-worker.js', import.meta.url), { type: 'module' });
-  const workers = [worker(), worker()];
+  const idle = [worker(), worker()]; // (one tile at a time each, so an answer is always for the tile asked)
   const facadeTex = makeFacadeTextures(lowSpec ? 128 : 256);
   const wallMat = useFacades(new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0x000000 }), facadeTex);
   const roofMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
@@ -33,8 +36,17 @@ export function createSeoulCity({ scene, base, lowSpec = false, near = 800, far 
     return g;
   }
 
+  // A cell's buildings: walls and roofs.
+  function blocks(c) {
+    const g = new THREE.Group();
+    if (!c.wIdx.length) return g;
+    g.add(new THREE.Mesh(geo(c.wPos, c.wIdx, { uv: new THREE.BufferAttribute(c.wUv, 2), color: new THREE.BufferAttribute(c.wCol, 3), facade: new THREE.BufferAttribute(c.wKind, 1) }), wallMat));
+    g.add(new THREE.Mesh(geo(c.rPos, c.rIdx, { color: new THREE.BufferAttribute(c.rCol, 3) }), roofMat));
+    return g;
+  }
+
   function build(t, m) {
-    const { tile: T, grid: G, lc: LC } = index;
+    const { tile: T, lc: LC } = index, G = m.grid;
     const group = new THREE.Group();
     // ground
     const pg = new THREE.PlaneGeometry(T, T, G - 1, G - 1).rotateX(-Math.PI / 2);
@@ -59,32 +71,33 @@ export function createSeoulCity({ scene, base, lowSpec = false, near = 800, far 
     // buildings, 250 m cells
     t.cells = [];
     for (const c of m.cells) {
-      if (!c.wIdx.length) continue;
-      const cell = new THREE.Group();
-      const w = new THREE.Mesh(geo(c.wPos, c.wIdx, { uv: new THREE.BufferAttribute(c.wUv, 2), color: new THREE.BufferAttribute(c.wCol, 3), facade: new THREE.BufferAttribute(c.wKind, 1) }), wallMat);
-      const r = new THREE.Mesh(geo(c.rPos, c.rIdx, { color: new THREE.BufferAttribute(c.rCol, 3) }), roofMat);
-      cell.add(w, r);
-      cell.userData.c = w.geometry.boundingSphere.center.clone();
+      if (!c.full.wIdx.length && !c.roads.idx.length) continue;
+      const cell = new THREE.Group(), full = blocks(c.full), box = detail < Infinity ? blocks(c.far) : null;
+      cell.add(full);
+      if (box) { box.visible = false; cell.add(box); }
+      if (c.roads.idx.length) cell.add(new THREE.Mesh(geo(c.roads.pos, c.roads.idx, { color: new THREE.BufferAttribute(c.roads.col, 3) }), roadMat));
+      const i = m.cells.indexOf(c), S = T / 4;
+      cell.userData = { x: t.x0 + (i % 4 + 0.5) * S, z: t.z0 + ((i / 4 | 0) + 0.5) * S, full, box };
       group.add(cell);
       t.cells.push(cell);
     }
     t.group = group;
-    t.hgt = m.hgt; t.deck = m.deck; t.roofs = m.roofs;
+    t.hgt = m.hgt; t.grid = m.grid; t.deck = m.deck; t.roofs = m.roofs;
     scene.add(group);
   }
 
   function pump() {
-    while (busy < workers.length && queue.length) {
+    while (idle.length && queue.length) {
       const t = queue.shift();
       if (t.state !== 'queued') continue;
       t.state = 'loading';
-      const wk = workers[busy++ % workers.length];
+      const wk = idle.pop();
       const started = performance.now();
       const { tile: T, grid, lc, q } = index;
       const url = new URL(base + 't/' + t.key + '.bin', location.href).href;
       const done = (e) => {
         wk.removeEventListener('message', done);
-        busy--;
+        idle.push(wk);
         if (t.state === 'loading') {
           const b0 = performance.now();
           build(t, e.data);
@@ -95,7 +108,7 @@ export function createSeoulCity({ scene, base, lowSpec = false, near = 800, far 
         pump();
       };
       wk.addEventListener('message', done);
-      wk.postMessage({ url, tile: T, grid, lc, q, x0: t.x0, z0: t.z0, quarter });
+      wk.postMessage({ url, tile: T, grid, lc, q, x0: t.x0, z0: t.z0, quarter, coarse });
     }
   }
 
@@ -129,7 +142,11 @@ export function createSeoulCity({ scene, base, lowSpec = false, near = 800, far 
     for (const t of [...tiles.values()]) {
       const d = Math.hypot(Math.max(0, Math.abs(x - t.x0 - T / 2) - T / 2), Math.max(0, Math.abs(z - t.z0 - T / 2) - T / 2));
       if (d > far) { if (t.state === 'loading') t.state = 'dropped'; drop(t); }
-      else if (t.cells) for (const c of t.cells) c.visible = Math.hypot(c.userData.c.x - x, c.userData.c.z - z) < cellView;
+      else if (t.cells) for (const c of t.cells) {
+        const u = c.userData, d2 = Math.hypot(u.x - x, u.z - z);
+        c.visible = d2 < cellView;
+        if (u.box) { u.full.visible = d2 < detail; u.box.visible = !u.full.visible; }
+      }
     }
     pump();
   }
@@ -137,13 +154,14 @@ export function createSeoulCity({ scene, base, lowSpec = false, near = 800, far 
   // Ground (or bridge deck) height at (x, z); null where no tile is loaded yet.
   function heightAt(x, z) {
     if (!index) return null;
-    const T = index.tile, G = index.grid;
+    const T = index.tile;
     const t = tiles.get(Math.floor(x / T) + '_' + Math.floor(z / T));
     if (!t || !t.hgt) return null;
-    const step = T / (G - 1);
+    const G = t.grid, step = T / (G - 1);
     const gx = Math.min(G - 1.001, (x - t.x0) / step), gz = Math.min(G - 1.001, (z - t.z0) / step);
     const ix = gx | 0, iz = gz | 0, fx = gx - ix, fz = gz - iz, h = t.hgt;
-    let y = h[iz * G + ix] * (1 - fx) * (1 - fz) + h[iz * G + ix + 1] * fx * (1 - fz) + h[(iz + 1) * G + ix] * (1 - fx) * fz + h[(iz + 1) * G + ix + 1] * fx * fz;
+    const a = h[iz * G + ix], b = h[iz * G + ix + 1], c = h[(iz + 1) * G + ix], d = h[(iz + 1) * G + ix + 1];
+    let y = fx + fz <= 1 ? a + (b - a) * fx + (c - a) * fz : d + (c - d) * (1 - fx) + (b - d) * (1 - fz); // (as the ground is drawn)
     const D = 250, di = Math.floor((z - t.z0) / (T / D)) * D + Math.floor((x - t.x0) / (T / D));
     if (t.deck[di] > -1e8 && t.deck[di] > y - 1) y = Math.max(y, t.deck[di]);
     return y;

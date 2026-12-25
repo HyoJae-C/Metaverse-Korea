@@ -1,6 +1,8 @@
 // Builds one whole-Seoul city tile (tools/seoul-city/build_tiles.py) into
 // plain arrays, off the main thread: ground, roads, building walls and roofs
 // in 250 m cells, and a bridge-deck height grid for riding over the river.
+// Each cell comes twice: as it is, and `far`, a plain box a building for when
+// it is a street or two away. `coarse`: the ground on every n-th point only.
 import { ShapeUtils, Vector2 } from 'three';
 import { facadesFor, PLAIN, FACADE_ROOFS, BAY, STOREY } from '../core/facades.js';
 
@@ -15,10 +17,28 @@ const LC_COL = [0xe9e2d0, 0x7cc4e8, 0x9fd486, 0x8cc77a, 0xa8a297];
 const CELLS = 4;
 const DECK = 250; // deck grid a side (4 m)
 
+const FAR_AREA = 6; // far away, buildings smaller than this (game m²) are left out
+
+// The box round outline p, turned to its longest wall, shrunk to the
+// outline's own area so a street doesn't close up behind an L-shaped house.
+function boxOf(p) {
+  let best = 0, ux = 1, uz = 0, area = 0;
+  for (let i = 0; i < p.length; i++) {
+    const [ax, az] = p[i], [bx, bz] = p[(i + 1) % p.length], l = Math.hypot(bx - ax, bz - az);
+    area += ax * bz - bx * az;
+    if (l > best) { best = l; ux = (bx - ax) / l; uz = (bz - az) / l; }
+  }
+  let a0 = Infinity, a1 = -Infinity, b0 = Infinity, b1 = -Infinity;
+  for (const [x, z] of p) { const a = x * ux + z * uz, b = -x * uz + z * ux; a0 = Math.min(a0, a); a1 = Math.max(a1, a); b0 = Math.min(b0, b); b1 = Math.max(b1, b); }
+  const k = Math.sqrt(Math.min(1, Math.abs(area) / 2 / ((a1 - a0) * (b1 - b0) || 1))), am = (a0 + a1) / 2, bm = (b0 + b1) / 2, ha = (a1 - a0) / 2 * k, hb = (b1 - b0) / 2 * k;
+  const at = (a, b) => [a * ux - b * uz, a * uz + b * ux];
+  return [at(am - ha, bm + hb), at(am + ha, bm + hb), at(am + ha, bm - hb), at(am - ha, bm - hb)]; // (counter-clockwise in x, -z)
+}
+
 const rgb = (h) => [((h >> 16) & 255) / 255, ((h >> 8) & 255) / 255, (h & 255) / 255];
 
 self.onmessage = async (e) => {
-  const { url, tile, grid, lc: LC, q, x0, z0, quarter } = e.data;
+  const { url, tile, grid: G0, coarse = 1, lc: LC, q, x0, z0, quarter } = e.data;
   // quarter: every building exactly 1/4 of its real height, windows and storeys too
   // (the tiles hold the game's heights; build_tiles.py game_h, turned back into real metres)
   const realOf = (h) => (h <= 9 ? h / 0.75 : 12 + (h - 9) / 0.45);
@@ -29,8 +49,10 @@ self.onmessage = async (e) => {
   const buf = head[0] === 0x1f && head[1] === 0x8b ? await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : raw;
   const dv = new DataView(buf);
   let o = 12;
+  const grid = (G0 - 1) / coarse + 1;
   const hgt = new Float32Array(grid * grid);
-  for (let i = 0; i < grid * grid; i++, o += 2) hgt[i] = dv.getInt16(o, true) / 100;
+  for (let j = 0; j < grid; j++) for (let i = 0; i < grid; i++) hgt[j * grid + i] = dv.getInt16(o + 2 * (j * G0 + i) * coarse, true) / 100;
+  o += 2 * G0 * G0;
   const lc = new Uint8Array(buf, o, LC * LC); o += LC * LC;
   const cx = x0 + tile / 2, cz = z0 + tile / 2;
   const step = tile / (grid - 1);
@@ -38,7 +60,8 @@ self.onmessage = async (e) => {
     const gx = Math.min(grid - 1.001, Math.max(0, (x - x0) / step)), gz = Math.min(grid - 1.001, Math.max(0, (z - z0) / step));
     const ix = gx | 0, iz = gz | 0, fx = gx - ix, fz = gz - iz;
     const a = hgt[iz * grid + ix], b = hgt[iz * grid + ix + 1], c = hgt[(iz + 1) * grid + ix], d = hgt[(iz + 1) * grid + ix + 1];
-    return a * (1 - fx) * (1 - fz) + b * fx * (1 - fz) + c * (1 - fx) * fz + d * fx * fz;
+    // (the two triangles the ground is drawn with, so nothing sinks into it)
+    return fx + fz <= 1 ? a + (b - a) * fx + (c - a) * fz : d + (c - d) * (1 - fx) + (b - d) * (1 - fz);
   };
 
   // Ground colour image.
@@ -65,7 +88,9 @@ self.onmessage = async (e) => {
   const RS = tile / DECK;
   const roofs = new Float32Array(DECK * DECK);
   const cells = [];
-  for (let i = 0; i < CELLS * CELLS; i++) cells.push({ wPos: [], wUv: [], wCol: [], wKind: [], wIdx: [], rPos: [], rCol: [], rIdx: [] });
+  const empty = () => ({ wPos: [], wUv: [], wCol: [], wKind: [], wIdx: [], rPos: [], rCol: [], rIdx: [] });
+  for (let i = 0; i < CELLS * CELLS; i++) cells.push({ ...empty(), far: empty(), sPos: [], sCol: [], sIdx: [] });
+  const cellOf = (x, z) => cells[Math.min(CELLS - 1, Math.max(0, ((z - z0) / tile * CELLS) | 0)) * CELLS + Math.min(CELLS - 1, Math.max(0, ((x - x0) / tile * CELLS) | 0))];
   const col = [0, 0, 0], roof = [0, 0, 0];
   blds.forEach((b, bi) => {
     let p = b.p;
@@ -75,11 +100,12 @@ self.onmessage = async (e) => {
     let lo = Infinity, hi = -Infinity, mx = 0, mz = 0;
     for (const [x, z] of p) { const g = ground(x, z); lo = Math.min(lo, g); hi = Math.max(hi, g); mx += x; mz += z; }
     mx /= p.length; mz /= p.length;
-    const C = cells[Math.min(CELLS - 1, Math.max(0, ((mz - z0) / tile * CELLS) | 0)) * CELLS + Math.min(CELLS - 1, Math.max(0, ((mx - x0) / tile * CELLS) | 0))];
+    const C = cellOf(mx, mz);
     const base = lo - 0.3, top = hi + (quarter ? realOf(b.h) / 4 : b.h);
     // roof grid (4 m): keeps riders and the camera out of buildings
     let bx0 = Infinity, bx1 = -Infinity, bz0 = Infinity, bz1 = -Infinity;
     for (const [x, z] of p) { bx0 = Math.min(bx0, x); bx1 = Math.max(bx1, x); bz0 = Math.min(bz0, z); bz1 = Math.max(bz1, z); }
+    let hit = false;
     for (let gz = Math.max(0, Math.floor((bz0 - z0) / RS)); gz <= Math.min(DECK - 1, Math.floor((bz1 - z0) / RS)); gz++) {
       for (let gx = Math.max(0, Math.floor((bx0 - x0) / RS)); gx <= Math.min(DECK - 1, Math.floor((bx1 - x0) / RS)); gx++) {
         const px = x0 + (gx + 0.5) * RS, pz = z0 + (gz + 0.5) * RS;
@@ -88,7 +114,14 @@ self.onmessage = async (e) => {
           const [xi, zi] = p[i], [xj, zj] = p[j];
           if ((zi > pz) !== (zj > pz) && px < ((xj - xi) * (pz - zi)) / (zj - zi) + xi) inside = !inside;
         }
-        if (inside) roofs[gz * DECK + gx] = Math.max(roofs[gz * DECK + gx], top);
+        if (inside) { roofs[gz * DECK + gx] = Math.max(roofs[gz * DECK + gx], top); hit = true; }
+      }
+    }
+    if (!hit) for (let i = 0; i < p.length; i++) { // (too thin for any cell's middle: the cells under its outline)
+      const [ax, az] = p[i], [bx, bz] = p[(i + 1) % p.length], n = Math.ceil(Math.hypot(bx - ax, bz - az) / 2) || 1;
+      for (let j = 0; j < n; j++) {
+        const gx = Math.floor((ax + (bx - ax) * j / n - x0) / RS), gz = Math.floor((az + (bz - az) * j / n - z0) / RS);
+        if (gx >= 0 && gz >= 0 && gx < DECK && gz < DECK) roofs[gz * DECK + gx] = Math.max(roofs[gz * DECK + gx], top);
       }
     }
     const t = (bi * 7 + p.length) % WALL_TINTS.length;
@@ -97,6 +130,12 @@ self.onmessage = async (e) => {
     if (kind !== PLAIN) { wc = tint; rc = FACADE_ROOFS[kind][(pick >> 3) % FACADE_ROOFS[kind].length]; }
     [col[0], col[1], col[2]] = rgb(wc); [roof[0], roof[1], roof[2]] = rgb(rc);
     const storeys = Math.max(1, Math.round((top - base) / STO));
+    draw(C, p, base, top, storeys, kind, layer);
+    if (Math.abs(area) / 2 > FAR_AREA) draw(C.far, p.length > 4 ? boxOf(p) : p, base, top, storeys, kind, layer);
+  });
+
+  // One building's walls and roof into C (outline p, wall colour col, roof colour roof).
+  function draw(C, p, base, top, storeys, kind, layer) {
     let u = 0;
     for (let i = 0; i < p.length; i++) {
       const [x1, z1] = p[i], [x2, z2] = p[(i + 1) % p.length];
@@ -116,11 +155,11 @@ self.onmessage = async (e) => {
     const s = C.rPos.length / 3;
     for (const [x, z] of p) { C.rPos.push(x, top, z); C.rCol.push(roof[0], roof[1], roof[2]); }
     for (const [a, bb, c] of tris) C.rIdx.push(s + a, s + c, s + bb);
-  });
+  }
 
   // Roads: ribbons that follow the ground; bridges run straight between their ends.
   const nr = dv.getUint32(o, true); o += 4;
-  const rPos = [], rCol = [], rIdx = [];
+  const bigRoads = { sPos: [], sCol: [], sIdx: [] };
   const deck = new Float32Array(DECK * DECK).fill(-1e9);
   const dstep = tile / DECK;
   const list = [];
@@ -147,14 +186,19 @@ self.onmessage = async (e) => {
     const lift = 0.04 + (8 - k) * 0.006 + (flag === 1 ? 0.5 : 0);
     const ys = pts.map((pt, j) => (flag === 1 ? y0 + (y1 - y0) * (acc[j] / (L || 1)) : ground(...pt)) + lift);
     const w = ROAD_W[k] / 2, c = rgb(ROAD_C[k]);
+    const big = k <= 3 || k === 7 || flag === 1; // big roads and bridges: one mesh a tile; small ones go with the cells
+    let last = null; // the cell mesh the last point went into
     for (let j = 0; j < pts.length; j++) {
       const a = pts[Math.max(0, j - 1)], b = pts[Math.min(pts.length - 1, j + 1)];
       let dx = b[0] - a[0], dz = b[1] - a[1];
       const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
-      const s = rPos.length / 3;
-      rPos.push(pts[j][0] - dz * w, ys[j], pts[j][1] + dx * w, pts[j][0] + dz * w, ys[j], pts[j][1] - dx * w);
-      rCol.push(...c, ...c);
-      if (j > 0) rIdx.push(s - 2, s, s - 1, s - 1, s, s + 1);
+      const put = (C) => { C.sPos.push(pts[j][0] - dz * w, ys[j], pts[j][1] + dx * w, pts[j][0] + dz * w, ys[j], pts[j][1] - dx * w); C.sCol.push(...c, ...c); };
+      const C = big ? bigRoads : cellOf(pts[j][0], pts[j][1]);
+      const to = last || C, s = to.sPos.length / 3;
+      put(to);
+      if (j > 0) to.sIdx.push(s - 2, s, s - 1, s - 1, s, s + 1);
+      if (to !== C) put(C); // (over a cell's edge: the next stretch starts here in the next cell)
+      last = C;
       if (flag === 1) { // mark the deck so a rider rolls over it
         for (let t = -w; t <= w; t += 2) {
           const gx = Math.floor((pts[j][0] - dz * t - x0) / dstep), gz = Math.floor((pts[j][1] + dx * t - z0) / dstep);
@@ -168,12 +212,14 @@ self.onmessage = async (e) => {
   }
 
   const F = (a) => new Float32Array(a);
-  const outCells = cells.map((C) => ({
+  const pack = (C) => ({
     wPos: F(C.wPos), wUv: F(C.wUv), wCol: F(C.wCol), wKind: new Uint8Array(C.wKind), wIdx: new Uint32Array(C.wIdx),
     rPos: F(C.rPos), rCol: F(C.rCol), rIdx: new Uint32Array(C.rIdx),
-  }));
-  const msg = { hgt, img, cells: outCells, roads: { pos: F(rPos), col: F(rCol), idx: new Uint32Array(rIdx) }, deck, roofs, bytes: buf.byteLength, nb, nr };
-  const transfer = [hgt.buffer, img.buffer, deck.buffer, roofs.buffer, msg.roads.pos.buffer, msg.roads.col.buffer, msg.roads.idx.buffer];
-  for (const c of outCells) transfer.push(c.wPos.buffer, c.wUv.buffer, c.wCol.buffer, c.wKind.buffer, c.wIdx.buffer, c.rPos.buffer, c.rCol.buffer, c.rIdx.buffer);
+  });
+  const packRoads = (C) => ({ pos: F(C.sPos), col: F(C.sCol), idx: new Uint32Array(C.sIdx) });
+  const outCells = cells.map((C) => ({ full: pack(C), far: pack(C.far), roads: packRoads(C) }));
+  const msg = { hgt, grid, img, cells: outCells, roads: packRoads(bigRoads), deck, roofs, bytes: buf.byteLength, nb, nr };
+  const transfer = [hgt.buffer, img.buffer, deck.buffer, roofs.buffer];
+  for (const part of [msg.roads, ...outCells.flatMap((c) => [c.full, c.far, c.roads])]) for (const a of Object.values(part)) transfer.push(a.buffer);
   self.postMessage(msg, transfer);
 };
