@@ -18,6 +18,10 @@ function pick() {
 export const QUARTER = typeof location !== 'undefined' && pick();
 // A person on the street, against today's size.
 export const PEOPLE_K = QUARTER ? 0.47 : 1;
+// Walking, running and riding on the street, against today's speed: halfway
+// between today's and what the smaller body would do (Yozi 2026-12-26: "or
+// something in between"). The legs move at today's pace.
+export const PACE_K = QUARTER ? 0.735 : 1;
 // A storey and a window bay of the made walls (core/facades.js).
 export const STOREY_NOW = 3.2, BAY_NOW = 3;
 export const STOREY_M = QUARTER ? 3.3 / 4 : STOREY_NOW, BAY_M = QUARTER ? 3 / 4 : BAY_NOW;

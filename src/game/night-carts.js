@@ -9,12 +9,13 @@
 // game: { scene, landmarks, store(id), collision, makeNpc(name), signLang(),
 // night(), greet(npcs, p), look(pr, store) } as getters where they change.
 import { gameHour } from '../core/show-clock.js';
+import { PEOPLE_K } from '../core/world-scale.js';
 
 const BUILD_NEAR = 160; // downloaded and built from this far off (m), in the day too
 const SHOW_NEAR = 220; // drawn within this many metres
 const STAFF_NEAR = 30; // a seller (about 20 meshes) from this close (each)
 const STAFF_MAX = 6; // and no more than this many at once
-const LOOK_NEAR = 1.6; // close enough to its counter to look at the food
+const LOOK_NEAR = PEOPLE_K === 1 ? 1.6 : 1; // close enough to its counter to look at the food
 // The game's sunset starts at 16:30 on its clock and the morning at 5:18
 // (core/show-clock.js SKY_HOURS): the carts are out in between.
 const OUT_FROM = 16.5, OUT_UNTIL = 5.3;

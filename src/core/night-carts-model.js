@@ -13,6 +13,7 @@
 //
 // A cart's own metres: its long side along x, its counter facing +z (the
 // customers stand there), its seller inside behind the counter.
+import { PEOPLE_K } from './world-scale.js';
 import * as THREE from 'three';
 import { productModel } from './product-model.js';
 import { localName } from './i18n.js';
@@ -31,13 +32,13 @@ const lambert = (color) => new THREE.MeshLambertMaterial({ color });
 
 // spots: [[x, z, ry], …] in the scene's metres. store: the stores.json entry
 // (its "market" stalls, one per cart, and the products with their "stall").
-export function buildNightCarts(store, spots) {
+export function buildNightCarts(store, spots, K = PEOPLE_K) {
   const group = new THREE.Group();
   group.name = 'nightcarts:' + store.id;
   const stalls = (store.market?.stalls || []).slice(0, spots.length);
   const n = stalls.length;
   const m4 = new THREE.Matrix4(), part = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
-  const carts = spots.slice(0, n).map(([x, z, ry]) => new THREE.Matrix4().compose(new THREE.Vector3(x, 0, z), q.setFromEuler(e.set(0, ry, 0)), new THREE.Vector3(1, 1, 1)));
+  const carts = spots.slice(0, n).map(([x, z, ry]) => new THREE.Matrix4().compose(new THREE.Vector3(x, 0, z), q.setFromEuler(e.set(0, ry, 0)), new THREE.Vector3(K, K, K)));
   // One InstancedMesh for a part on every cart: at(i, k) gives its place on cart i (k: which one on it).
   const inst = (geo, mat, per, at, color) => {
     const mesh = new THREE.InstancedMesh(geo, mat, n * per);
@@ -122,18 +123,18 @@ export function buildNightCarts(store, spots) {
     const product = store.products.find((p) => p.stall === stall.id);
     if (product) {
       const model = productModel(product.model, product.color, product);
-      model.scale.setScalar(1.5);
-      const at = new THREE.Vector3(0.6, 0, 0.42).applyAxisAngle(up, ry); // (beside the seller, not in front of the face)
-      model.position.set(x + at.x, counter + 0.04, z + at.z);
+      model.scale.setScalar(1.5 * K);
+      const at = new THREE.Vector3(0.6 * K, 0, 0.42 * K).applyAxisAngle(up, ry); // (beside the seller, not in front of the face)
+      model.position.set(x + at.x, (counter + 0.04) * K, z + at.z);
       model.rotation.y = ry;
       goods.add(model);
-      const pos = new THREE.Vector3(0, 0, BUY_Z).applyAxisAngle(up, ry).add(new THREE.Vector3(x, 0, z));
+      const pos = new THREE.Vector3(0, 0, BUY_Z * K).applyAxisAngle(up, ry).add(new THREE.Vector3(x, 0, z));
       products.push({ product, pos });
     }
-    const v = new THREE.Vector3(0, 0, SELLER_Z).applyAxisAngle(up, ry).add(new THREE.Vector3(x, 0, z));
+    const v = new THREE.Vector3(0, 0, SELLER_Z * K).applyAxisAngle(up, ry).add(new THREE.Vector3(x, 0, z));
     vendors.push({ x: v.x, z: v.z, ry, stall: stall.id });
     // Its footprint (low: the camera looks over it).
-    const c = Math.cos(ry), s = Math.sin(ry), hx = (len + 0.1) / 2, hz = CART.depth / 2 + 0.05, oz = 0.15;
+    const c = Math.cos(ry) * K, s = Math.sin(ry) * K, hx = (len + 0.1) / 2, hz = CART.depth / 2 + 0.05, oz = 0.15;
     colliders.push([[-hx, -hz], [hx, -hz], [hx, hz], [-hx, hz]].map(([a, b]) => [x + a * c + (b + oz) * s, z - a * s + (b + oz) * c]));
   });
   mergeStatic(goods);

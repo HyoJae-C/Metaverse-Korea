@@ -6,7 +6,7 @@
 import { PEOPLE_K } from '../core/world-scale.js';
 
 // Map landmarks a person uses, by today's size.
-export const PEOPLE_SIZED = new Set(['bench', 'sign', 'fleastall', 'janggitable', 'timecapsule', 'icecream']);
+export const PEOPLE_SIZED = new Set(['bench', 'sign', 'fleastall', 'janggitable', 'timecapsule', 'icecream', 'busking']);
 
 const middle = (p) => {
   const xs = p.map((q) => q[0]), zs = p.map((q) => q[1]);

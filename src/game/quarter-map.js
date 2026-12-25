@@ -7,6 +7,7 @@ import { hillGround } from '../core/hill-ground.js';
 import { ridgeGround } from '../core/ridge-ground.js';
 import { ground as bukchonGround } from '../data/bukchon.js';
 import { quarterProps } from './quarter-props.js';
+import { shrinkLandmarks } from './quarter-landmarks.js';
 
 // Districts done so far; the rest keep today's blocks at a quarter of the height.
 export const QUARTER_DISTRICTS = ['bukchon', 'seongsu', 'gyeongbokgung', 'itaewon', 'seodaemun', 'hongdae', 'yeonnam', 'mangwon', 'yeouido', 'euljiro', 'dongmyo', 'myeongdong', 'gangnam', 'samseong'];
@@ -62,10 +63,14 @@ function applyVillage(map, id, data, [ox, oz]) {
 const HANOK_H = 5.4 * FRONT_K; // (stone base, wall and roof: core/hanok.js HANOK)
 
 // Shops go to the nearest real wall on a street ([front, second door...]).
-export function moveShops(stores, moved) {
+// door(at): where a door in a landmark's own wall went (game/quarter-landmarks.js).
+export function moveShops(stores, moved, door = null) {
   for (const s of stores) {
     const to = moved[s.id];
-    if (!to?.length) continue;
+    if (!to?.length) {
+      if (s.at) s.at = door?.(s.at) || s.at;
+      continue;
+    }
     s.at = to[0];
     s.doors?.forEach((d, i) => { if (to[i + 1]) d.at = to[i + 1]; });
   }
@@ -80,5 +85,6 @@ export async function loadQuarter(map, region, fetchJson) {
     Object.assign(moved, data.stores);
   }));
   map.quarterShops = moved;
+  map.quarterDoor = shrinkLandmarks(map);
   return quarterProps(map);
 }

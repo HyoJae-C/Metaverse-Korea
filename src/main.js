@@ -93,7 +93,7 @@ import { buildBukchonHill, LANE_UP } from './core/bukchon-models.js';
 import { buildHanoks } from './core/hanok.js';
 import { BukchonMarks } from './core/bukchon-marks.js';
 import { createCharacter, setStreetScene, personK } from './core/character.js';
-import { PEOPLE_K, QUARTER, quarterHeights } from './core/world-scale.js';
+import { PEOPLE_K, PACE_K, QUARTER, quarterHeights } from './core/world-scale.js';
 import { createLookEditor, saveLook, loadLook } from './core/look-editor.js';
 import { preloadModel, SIT_UNDER, SIT_KNEE } from './core/model-pack.js';
 import { OUTFIT_ITEM, randomLook, DEFAULT_LOOK } from './data/appearance.js';
@@ -936,7 +936,7 @@ const zooGame = {
 };
 const streetSeats = benchSeats(map.landmarks).concat(edgeSeats(streams)); // park benches (Seoul Forest) and the edge of the water down by a stream
 const storeData = [...((await storesPromise)?.stores || []), ...((await homesPromise)?.homes || [])];
-if (map.quarterShops) (await import('./game/quarter-map.js')).moveShops(storeData, map.quarterShops);
+if (map.quarterShops) (await import('./game/quarter-map.js')).moveShops(storeData, map.quarterShops, map.quarterDoor);
 // Product descriptions: at the first shop door (game/store-descs.js).
 const storeDescs = createStoreDescs({ url: `${BASE}regions/${regionId}/store-descs.json`, stores: () => storeData });
 const zoneData = (await zonesPromise)?.zones || [];
@@ -4333,7 +4333,7 @@ const mapView = lazyPanel(async () => new (await import('./ui/map-view.js')).Map
   onTaxi: (dest) => rideTaxi(dest),
   // 🚲 on the place card: guided there on your own bike (on it already: as you are)
   onBike: (g) => { if (mode === 'store') leaveStore(); setGuide(g); if (!riding) setRiding(true); },
-  bikeSpeed: () => garage.speed(), // (the card's bike time: core/trip-times.js)
+  bikeSpeed: () => garage.speed() * PACE_K, // (the card's bike time: core/trip-times.js)
   noTaxi: () => taxiCantCome(), // why not, in words (inside a shop, or far from any road a car can use): the map says it
 }), { hide: () => {}, tick: () => {}, _guAt: undefined });
 
@@ -8364,8 +8364,9 @@ renderer.setAnimationLoop((now) => {
     const speed = (riding ? rideSpeed() : (running ? (inStore ? STORE_RUN : RUN) : walkPace) * gymLog.boost) * Math.min(1, mag) * wxSpeed() * poolGame.pool.slow * snowman.speed * (mode === 'street' ? bukhan.pace(p) : interior?.pace?.(p) ?? 1); // (slower in the pool's water, rolling a big snowball, up a steep mountain path, or crawling in a room's tunnel)
     const fx = -Math.sin(moveRef.yaw), fz = -Math.cos(moveRef.yaw); // forward
     const rx = Math.cos(moveRef.yaw), rz = -Math.sin(moveRef.yaw); // right
-    const dx = (fx * my + rx * mx) * speed * dt;
-    const dz = (fz * my + rz * mx) * speed * dt;
+    const pace = speed * (inStore ? 1 : PACE_K);
+    const dx = (fx * my + rx * mx) * pace * dt;
+    const dz = (fz * my + rz * mx) * pace * dt;
     let [nx, nz] = activeCollision.move(p.x, p.z, dx, dz, myR());
     if (mode === 'street') {
       p.x = THREE.MathUtils.clamp(nx, bounds.minX - 50, bounds.maxX + 50);
@@ -8395,8 +8396,8 @@ renderer.setAnimationLoop((now) => {
     // Stuck on a wall corner? Side-step for a moment, then try again.
     let ux = ddx / dl, uz = ddz / dl;
     if (autoSide.t > 0) { autoSide.t -= dt; [ux, uz] = [ux * 0.3 - uz * autoSide.dir, uz * 0.3 + ux * autoSide.dir]; }
-    const [nx, nz] = activeCollision.move(p.x, p.z, ux * speed * dt, uz * speed * dt, myR());
-    const progressed = Math.hypot(nx - p.x, nz - p.z) > speed * dt * 0.3;
+    const [nx, nz] = activeCollision.move(p.x, p.z, ux * speed * PACE_K * dt, uz * speed * PACE_K * dt, myR());
+    const progressed = Math.hypot(nx - p.x, nz - p.z) > speed * PACE_K * dt * 0.3;
     autoSide.stuck = progressed ? 0 : autoSide.stuck + dt;
     if (autoSide.stuck > 0.5) { autoSide.stuck = 0; autoSide.t = 0.7; autoSide.dir = -autoSide.dir || 1; routePoly = null; routeTimer = 0; }
     p.x = nx; p.z = nz;

@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { gateSpot, quarterProps } from '../src/game/quarter-props.js';
 import * as THREE from 'three';
+import { shrinkLandmarks } from '../src/game/quarter-landmarks.js';
+import { shrinkSite } from '../src/core/shrink-site.js';
 import { splitMesh } from '../src/game/split-mesh.js';
 import { lampSpots } from '../src/game/street-lamps.js';
 import { benchSeats } from '../src/core/park-art.js';
@@ -54,4 +56,27 @@ test('a city-wide mesh cut into tiles keeps every triangle, each tile with its o
   assert.deepEqual(root.children, parts);
   assert.deepEqual(parts.flatMap((p) => [...p.geometry.index.array]).sort((a, b) => a - b), idx);
   for (const p of parts) assert.ok(p.geometry.boundingSphere.radius < 60 && p.geometry.attributes.position === g.attributes.position);
+});
+
+test('a place shrinks round its middle: spots, outlines and what is drawn agree', () => {
+  const S = shrinkSite([10, 20], 0.5), g = S.group(new THREE.Group());
+  g.updateMatrixWorld(true);
+  const drawn = new THREE.Vector3(14, 0, 28).applyMatrix4(g.matrixWorld);
+  assert.deepEqual(S.point(14, 28), [12, 24]);
+  assert.deepEqual([drawn.x, drawn.z], [12, 24]);
+  assert.deepEqual(shrinkSite([10, 20], 1).poly([[1, 2]]), [[1, 2]]);
+});
+
+test('an enlarged landmark shrinks round its middle, walls, doors and all; its neighbours stay', () => {
+  const map = {
+    landmarks: [{ type: 'gate', x: 100, z: 50, sc: [0.8] }, { type: 'wing', x: 110, z: 50 }, { type: 'wing', x: 150, z: 50 }],
+    buildings: [{ custom: 1, h: 20, p: box(100, 50, 8) }, { h: 9, p: box(105, 50, 2) }],
+    blockers: [{ p: box(100, 50, 4) }, { p: box(140, 50, 4) }],
+  };
+  const door = shrinkLandmarks(map, [{ type: 'gate', k: 0.5, r: 20, solid: true, shops: true, with: ['wing'] }]);
+  assert.deepEqual(map.landmarks.map((l) => [l.x, l.sc?.[0] ?? 1]), [[100, 0.4], [105, 0.5], [150, 1]]);
+  assert.deepEqual([map.buildings[0].h, map.buildings[0].p], [10, box(100, 50, 4)]);
+  assert.deepEqual(map.buildings[1].p, box(105, 50, 2)); // (a real block beside it)
+  assert.deepEqual(map.blockers.map((b) => b.p), [box(100, 50, 2), box(140, 50, 4)]);
+  assert.deepEqual([door([100, 58]), door([100, 90])], [[100, 54], null]);
 });
