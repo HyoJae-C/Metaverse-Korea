@@ -7,21 +7,27 @@
 // walls and roofs as the districts' own (core/world.js makeBuildings).
 // Loaded with import(), only with the switch on.
 import * as THREE from 'three';
-import { makeBuildings, makeRibbons, COLORS } from '../core/world.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { makeBuildings, makeFlatPolys, makeRibbons, pineCrown, COLORS } from '../core/world.js';
+import { bareCrown } from '../core/bare-tree.js';
+import { BARE, leafHash } from '../core/season.js';
+import { TRUNK_K } from '../core/world-scale.js';
 import { unpackBuilding, lift } from './quarter-map.js';
+import { paintGround } from './quarter-ground.js';
 
 export const CELL = 125;
 const LANES = [3.4, 3, 2.6, 1.7]; // widths by kind, as in the districts (build_quarter.py ROAD)
 const LANE_Y = 0.036; // just under the districts' streets
+const LAWNS = [[COLORS.park, 0.014], [0x93bd7c, 0.016]]; // a park or lawn, a wood: colour and height, over closed land and under every street
 const SOLID_REACH = 60; // m past the view: a tile's walls are solid before you get there
 
-// A tile's buildings and lanes by cell: "cx,cz" -> { x, z (its middle), list, lanes }. One with
+// A tile's buildings, lanes, lawns and trees by cell: "cx,cz" -> { x, z (its middle), list, lanes, lawns, trees }. One with
 // fewer than 0 storeys stands on closed land, so it needs no blocker.
 export function cellsOf(data, [tx, tz], index) {
   const cells = new Map(), k = index.tile / index.unit;
   const cellAt = (x, z) => {
     const cx = Math.floor(x / CELL), cz = Math.floor(z / CELL), key = cx + ',' + cz;
-    if (!cells.has(key)) cells.set(key, { x: (cx + 0.5) * CELL, z: (cz + 0.5) * CELL, list: [], lanes: [] });
+    if (!cells.has(key)) cells.set(key, { x: (cx + 0.5) * CELL, z: (cz + 0.5) * CELL, list: [], lanes: [], lawns: [[], []], trees: [] });
     return cells.get(key);
   };
   for (const f of data.r) {
@@ -30,6 +36,15 @@ export function cellsOf(data, [tx, tz], index) {
     for (let i = 3; i < f.length; i += 2) { x += f[i]; z += f[i + 1]; p.push(at()); }
     cellAt(...p[p.length >> 1]).lanes.push({ w: LANES[f[0]], p, base: true, squareEnds: true }); // (plain joints: the fewest triangles)
   }
+  const { laneUnit: u, tile: T } = index;
+  for (const f of data.g || []) { // (cut along the cells: any point well inside says which)
+    let x = f[1], z = f[2], mx = 0, mz = 0;
+    const p = [[tx * T + x * u, tz * T + z * u]];
+    for (let i = 3; i < f.length; i += 2) { x += f[i]; z += f[i + 1]; p.push([tx * T + x * u, tz * T + z * u]); }
+    for (const q of p) { mx += q[0] / p.length; mz += q[1] / p.length; }
+    cellAt(mx, mz).lawns[f[0]].push(p);
+  }
+  for (let i = 0; i < (data.t || []).length; i += 2) { const x = tx * T + data.t[i] * u, z = tz * T + data.t[i + 1] * u; cellAt(x, z).trees.push([x, z]); }
   for (const f of data.b) {
     const b = unpackBuilding([Math.abs(f[0]), f[1] + tx * k, f[2] + tz * k, ...f.slice(3)], index, 'fill');
     b.h0 = Math.max(4, b.h0); // (so a one-storey house has a real wall too: core/facades.js)
@@ -39,16 +54,36 @@ export function cellsOf(data, [tx, tz], index) {
   return cells;
 }
 
+// The two kinds of tree, trunk and crown in one mesh: an evergreen, and a round
+// one (bare in winter). About 2 m tall at instance size 1, as a real one of 8 m.
+function treeKinds() {
+  const paint = (g, hex) => {
+    if (g.index) g = g.toNonIndexed();
+    g.deleteAttribute('uv');
+    const c = new THREE.Color(hex), n = g.attributes.position.count, a = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) c.toArray(a, i * 3);
+    return g.setAttribute('color', new THREE.BufferAttribute(a, 3));
+  };
+  const trunk = (h) => paint(new THREE.CylinderGeometry(0.15 * TRUNK_K, 0.21 * TRUNK_K, h, 5, 1, true).translate(0, h / 2, 0), 0xa47a55);
+  return [
+    mergeGeometries([trunk(1.2), paint(pineCrown(), 0x5f9e5a)]).scale(0.42, 0.42, 0.42),
+    mergeGeometries([trunk(1.6), paint(BARE ? bareCrown('round') : new THREE.IcosahedronGeometry(1.25, 1).translate(0, 2.5, 0), BARE ? 0x9a7a5e : 0x8fcf7a)]).scale(0.54, 0.54, 0.54),
+  ];
+}
+
 // base: the folder's address. collision, groundY(x, z): the street's. mats:
 // { walls, roofs } to wear (the districts' own).
 export function createQuarterFill({ scene, base, collision, groundY, lowSpec = false, mats = null, fetchJson = (u) => fetch(u).then((r) => (r.ok ? r.json() : Promise.reject(new Error(u)))) }) {
-  const VIEW = lowSpec ? 200 : 300, DROP = VIEW + 80; // m from you to a cell's middle
+  const VIEW = lowSpec ? 200 : 300, DROP = VIEW + 80, TREES = lowSpec ? 120 : 190; // m from you to a cell's middle
   const tiles = new Map(); // "tx_tz" -> its cells, or null while it comes
   const city = scene.getObjectByName('world')?.children || [];
   mats ||= Object.fromEntries(['walls', 'roofs'].map((n) => [n, city.find((o) => o.name === n)?.material]));
   const laneMat = new THREE.MeshLambertMaterial({ color: COLORS.road, polygonOffset: true, polygonOffsetFactor: -1 });
+  const treeMat = new THREE.MeshLambertMaterial({ vertexColors: true }), lawnMats = LAWNS.map(([color]) => new THREE.MeshLambertMaterial({ color, polygonOffset: true, polygonOffsetFactor: -1 }));
+  let kinds = null; // the trees' two meshes, made with the first tree
   let index = null, have = new Set(), last = -1;
   fetchJson(base + 'index.json').then((j) => { index = j; have = new Set(j.tiles.map((t) => t.join('_'))); }).catch(() => {});
+  paintGround(scene);
   const stats = { cells: 0, buildings: 0 };
 
   function build(c) {
@@ -56,10 +91,38 @@ export function createQuarterFill({ scene, base, collision, groundY, lowSpec = f
     const { walls, roofs } = makeBuildings(c.lifted, lowSpec, mats);
     const lanes = makeRibbons(c.lanes.filter((r) => !r.p.some(([x, z]) => groundY(x, z) > 0.05)), COLORS.road, LANE_Y); // (a hill has its own ground: no flat lane through it)
     if (lanes) { lanes.name = 'lanes'; lanes.material.dispose(); lanes.material = laneMat; }
-    c.meshes = [walls, roofs, lanes].filter(Boolean);
+    const lawns = c.lawns.map((list, i) => {
+      const m = makeFlatPolys(list, LAWNS[i][0], LAWNS[i][1]);
+      if (m) { m.name = 'lawn'; m.material.dispose(); m.material = lawnMats[i]; }
+      return m;
+    });
+    c.meshes = [walls, roofs, lanes, ...lawns].filter(Boolean);
     for (const m of c.meshes) { m.name = 'fill-' + m.name; m.matrixAutoUpdate = false; m.receiveShadow = !lowSpec; }
     scene.add(...c.meshes);
     stats.cells++; stats.buildings += c.list.length;
+  }
+  // The trees come nearer than the walls do: small, and many.
+  function plant(c) {
+    kinds ||= treeKinds();
+    const at = new THREE.Object3D();
+    c.wood = [[], []];
+    for (const [x, z] of c.trees) if (groundY(x, z) < 0.05) c.wood[leafHash(x, z) < 0.4 ? 0 : 1].push([x, z]);
+    c.wood = c.wood.map((list, i) => {
+      if (!list.length) return null;
+      const m = new THREE.InstancedMesh(kinds[i], treeMat, list.length);
+      list.forEach(([x, z], k) => {
+        const s = 0.75 + leafHash(z, x) * 0.7;
+        at.position.set(x, 0, z); at.rotation.y = x * 7; at.scale.set(s, s, s); at.updateMatrix();
+        m.setMatrixAt(k, at.matrix);
+      });
+      m.name = 'fill-trees'; m.matrixAutoUpdate = false; m.castShadow = !lowSpec;
+      return m;
+    }).filter(Boolean);
+    if (c.wood.length) scene.add(...c.wood);
+  }
+  function fell(c) {
+    for (const m of c.wood) { m.removeFromParent(); m.dispose(); } // (the geometry is shared)
+    c.wood = null;
   }
   function drop(c) {
     for (const m of c.meshes) { m.removeFromParent(); m.geometry.dispose(); }
@@ -75,7 +138,7 @@ export function createQuarterFill({ scene, base, collision, groundY, lowSpec = f
     }).catch(() => setTimeout(() => tiles.delete(key), 15000)); // (asked again later)
   }
 
-  // Every frame: at most one cell is made, the nearest first.
+  // Every frame: at most one cell is made or planted, the nearest first.
   function update(p, now = performance.now()) {
     if (!index || now - last < 50) return;
     last = now;
@@ -87,6 +150,8 @@ export function createQuarterFill({ scene, base, collision, groundY, lowSpec = f
     let best = null, near = VIEW;
     for (const cells of tiles.values()) for (const c of cells?.values() || []) {
       const d = Math.hypot(c.x - p.x, c.z - p.z);
+      if (c.wood && d > TREES + 40) fell(c);
+      else if (!c.wood && c.meshes && d < TREES && c.trees.length) { plant(c); return; }
       if (c.meshes && d > DROP) drop(c);
       else if (!c.meshes && d < near) { near = d; best = c; }
     }
