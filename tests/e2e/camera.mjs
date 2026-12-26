@@ -110,7 +110,8 @@ for (const c of ['disp', 'insta', 'pro']) {
   if (c === 'insta') { await page.waitForSelector('.cam-print', { timeout: 5000 }); await shot('3-instant-print'); assert(true, 'the instant photo comes out on the spot'); }
   await page.keyboard.press('Escape');
   await wait(400);
-  assert(!(await page.$('.cam-vf')) && Math.abs(await page.evaluate(() => __mk.fov()) - 62) < 0.01 && await page.evaluate(() => __mk.meVisible()), `${c}: put down, the view is as before`);
+  // (you are drawn again by the next frame: as above, a busy CI machine can take longer than the wait)
+  assert(await page.waitForFunction(() => !document.querySelector('.cam-vf') && Math.abs(__mk.fov() - 62) < 0.01 && __mk.meVisible(), null, { timeout: 10000 }).then(() => true, () => false), `${c}: put down, the view is as before`);
 }
 // A selfie: the face is in the middle of the frame, not cut off below it (Yozi 2026-12-24).
 await page.click('#drink-btn');
