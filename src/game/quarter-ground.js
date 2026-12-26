@@ -4,7 +4,7 @@
 // concrete now, a shade apart. Only materials change: nothing more to draw.
 import * as THREE from 'three';
 
-const GROUND = 0xbfc2c6, CLOSED = 0xb6b9bd;
+const GROUND = 0xccc8bc, CLOSED = 0xc3c0b2; // (warm, not grey: Yozi 2026-12-26)
 export const CONCRETE_TILE = 8; // m the pattern takes to repeat
 
 // Cast concrete: big slabs with thin joints, each its own shade, soft stains.

@@ -11,7 +11,8 @@ import * as THREE from 'three';
 import { StreetNpcs, PHRASES } from '../core/npcs.js';
 import { ridgeHeightSide, ridgeNear, ridgeBox } from '../core/ridge-ground.js';
 import { stoneTexture, smallGate, MERLON, STONE_K, WALL_STONE as STONE } from './city-wall-parts.js';
-import { PEOPLE_K } from '../core/world-scale.js';
+import { PEOPLE_K, QUARTER } from '../core/world-scale.js';
+import { paintWood, woodMaterial } from '../core/wood-colors.js';
 import { addSnowCover } from '../core/snow-cover.js';
 import { MIX, leafColor, leafHash } from '../core/season.js';
 
@@ -52,7 +53,8 @@ export function createNaksan(game) {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     geo.computeVertexNormals();
-    const ground = new THREE.Mesh(geo, addSnowCover(new THREE.MeshLambertMaterial({ color: 0xa8cf8c })));
+    if (QUARTER) paintWood(geo, 0xa8cf8c, (x, z) => { const d = Math.abs(ridgeNear(r, x - ox, z - oz).d); return d < 10 ? 0.85 : d < 18 ? 0.45 : 0; });
+    const ground = new THREE.Mesh(geo, addSnowCover(QUARTER ? woodMaterial() : new THREE.MeshLambertMaterial({ color: 0xa8cf8c })));
     ground.name = 'ground-naksan';
     ground.receiveShadow = true;
     group.add(ground);
@@ -229,6 +231,7 @@ export function createNaksan(game) {
       const y = h(x, z);
       if (y < 1.2) continue;
       const d = Math.abs(ridgeNear(r, x - ox, z - oz).d);
+      if (QUARTER && d > 18) continue; // (past the park by the wall the wood is the ground's colour: core/wood-colors.js)
       if (d < 3 || d > 45 + rnd() * 20 || (d > 18 && rnd() < 0.55)) continue;
       if (Math.hypot(x - r.gate.x - ox, z - r.gate.z - oz) < 12) continue; // (Hyehwamun in view)
       if (nearPath(x, z, 2.6) || inHouse(x, z) || inHouse(x + 2, z) || inHouse(x - 2, z)) continue;

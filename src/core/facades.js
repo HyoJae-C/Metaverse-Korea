@@ -59,6 +59,33 @@ export const FACADE_ROOFS = {
   [MIRROR]: [0xa6abb0, 0x9aa0a6],
 };
 
+// At the all-1/4 size there are ten times the buildings, and with mostly cream
+// walls and grey roofs the city read as grey (Yozi 2026-12-26). More colours
+// there: warm and cool stone, bronze and blue glass, and the roofs Seoul's low
+// houses really have from above (green waterproofing, red tile, blue sheet).
+// Still a little deeper than pastel and mixed, never a row of one strong colour.
+const MORE = QUARTER ? {
+  [CONCRETE]: [0xd9b48f, 0xa9bcae, 0xb9c6d8, 0xd8a48c],
+  [GLASS]: [0xf0c79a, 0xa9d8c4, 0xb4c4f0, 0xf2b8a4],
+  [TILE]: [0xe58f78, 0x7fb4e0, 0xb9d47c],
+  [RIBBON]: [0xd8795f, 0x5f98c4, 0xe8b45e],
+  [STONE]: [0xd9a98a, 0xc4a27c, 0xb4bfa4, 0xd8bcb0],
+  [ZINC]: [0x4a6076, 0x5f7060, 0x8a5a48],
+  [STUCCO]: [0xf0a48c, 0xf5cf7c, 0x9cc8e0, 0xc8d890],
+  [MIRROR]: [0xf0b078, 0xa4c0ff, 0xd8b0a0],
+} : {};
+for (const k in MORE) FACADE_TINTS[k].push(...MORE[k]);
+const LOW_ROOFS = [0x5f9e78, 0x7aae8a, 0x86b394, 0x5a9276, 0x6fa684, 0xb0664f, 0xa85a46, 0x6389ab, 0x82a5c0, 0xa9a49a, 0xbcb3a4, 0xd3c8b4, 0x94705e, 0xb9b6ae];
+const TALL_ROOFS = [0x86ab92, 0xc0b8aa, 0xa4b0ba, 0xb08f7c, 0xcdc2ac, 0x8f9aa4];
+// The colour of a building's flat roof.
+export function roofOf(b, { kind, pick }) {
+  if (!QUARTER || SORT[b.d] === 'calm') return FACADE_ROOFS[kind][(pick >> 3) % FACADE_ROOFS[kind].length];
+  const l = (b.h0 ?? b.h) < 16 ? LOW_ROOFS : TALL_ROOFS;
+  return l[pick % l.length];
+}
+const STRONG = QUARTER ? 0.34 : 0.2; // how many painted, tiled or sheet-metal buildings have a strong colour
+const APART = QUARTER ? 12 : 30; // m between two of them (the same few houses away)
+
 // [kind, weight] by what the building is (a shop lot on a shopping street,
 // a tower, a mid-rise, a low block) and the sort of neighbourhood it is in.
 const MIX = {
@@ -154,16 +181,16 @@ export function facadeOf(b) {
   for (const [k, w] of mix) { if (r < w) { kind = k; break; } r -= w; }
   if (kind === METAL && H > 10) kind = ZINC; // (sheet metal is a low workshop's wall)
   // A strong plain colour (mustard, teal, coral…) is for one painted, tiled
-  // or sheet-metal building in five, and never by the palaces.
+  // or sheet-metal building in five (STRONG), and never by the palaces.
   const tints = FACADE_TINTS[kind], few = Math.min(CALM, tints.length);
-  const loud = LOUD.has(kind) && sort !== 'calm' && hash(seed + 3) < 0.2;
+  const loud = LOUD.has(kind) && sort !== 'calm' && hash(seed + 3) < STRONG;
   const at = loud ? CALM + Math.floor(hash(seed + 2) * (tints.length - CALM)) : Math.floor(hash(seed + 2) * (LOUD.has(kind) || sort === 'calm' ? few : tints.length));
   const layer = SECOND[kind] && hash(seed + 5) < 0.45 ? SECOND[kind] : kind;
   return { kind, layer, pick: Math.floor(hash(seed + 1) * 64), tint: tints[at], loud, quiet: tints[Math.floor(hash(seed + 2) * few)] };
 }
 
 // Every building's wall, in the list's order. Two strongly coloured ones
-// never stand within 30 m of each other (Yozi 2026-12-21: a row of yellow
+// never stand within 30 m (APART) of each other (Yozi 2026-12-21: a row of yellow
 // and teal houses reads as a theme village): the later one is painted quiet.
 // (the wall's number for the shader: core/ground-floors.js)
 export function wallLayer(b, f, bays) {
@@ -179,7 +206,7 @@ export function facadesFor(buildings) {
     const f = facadeOf(b);
     if (!f.loud) return f;
     const [x, z] = b.p[0];
-    if (loud.some(([lx, lz]) => (lx - x) ** 2 + (lz - z) ** 2 < 900)) return { ...f, tint: f.quiet, loud: false };
+    if (loud.some(([lx, lz]) => (lx - x) ** 2 + (lz - z) ** 2 < APART * APART)) return { ...f, tint: f.quiet, loud: false };
     loud.push([x, z]);
     return f;
   });

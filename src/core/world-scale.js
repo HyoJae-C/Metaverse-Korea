@@ -19,15 +19,26 @@ function pick() {
 export const QUARTER = typeof location !== 'undefined' && pick();
 // A person on the street, against today's size. (Also K in tools/seoul-city/
 // build_lake.py and build_stream.py: build those again with it.)
-export const PEOPLE_Q = 0.57;
+// To try on the test page: ?scale=quarter&people=25 (Yozi 2026-12-26: people at
+// 1/4 too, to compare), people=40 back again; kept for the tab. Modu Land's
+// island and Cheonggyecheon were built for 40% and stay so.
+function pickPeople() {
+  try {
+    const q = new URLSearchParams(location.search).get('people');
+    if (q === '25') sessionStorage.setItem('mk.people', '25');
+    else if (q) sessionStorage.removeItem('mk.people');
+    return sessionStorage.getItem('mk.people') === '25' ? 0.25 / 0.7 : 0.57;
+  } catch { return 0.57; }
+}
+export const PEOPLE_Q = pickPeople();
 export const PEOPLE_K = QUARTER ? PEOPLE_Q : 1;
 // How far the camera stands, against a body as many times smaller: a little
 // nearer than today, so you see yourself well and as much of the street.
-export const CAM_K = QUARTER ? 0.47 / PEOPLE_Q : 1;
+export const CAM_K = QUARTER ? 0.47 / 0.57 : 1;
 // The taxi is a real car's size today, where a person is 0.7 of one: 40%
 // of real, as the people are. (Benches are PEOPLE_K: lower, and the feet of
 // someone sitting would go into the ground.)
-export const TAXI_K = QUARTER ? 0.4 : 1;
+export const TAXI_K = QUARTER ? PEOPLE_Q * 0.7 : 1;
 // How high up its storey a shop's door goes: a little higher beside the people.
 export const DOOR_TOP = QUARTER ? 0.91 : 0.82;
 // The trees are 1/4 already but for their trunks and limbs, drawn stout for
