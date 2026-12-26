@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { applyQuarter, isPlain, moveShops, unpackBuilding, QUARTER_DISTRICTS } from '../src/game/quarter-map.js';
+import { santaPath, pathLength } from '../src/core/santa-hunt.js';
 
 const R = new URL('../public/regions/another-seoul/', import.meta.url);
 const load = (f) => JSON.parse(readFileSync(new URL(f, R)));
@@ -61,4 +62,9 @@ test('a gallery out in the park keeps its own building, smaller, its door on the
     const near = map.buildings.filter((b) => b.p.some(([a, c]) => Math.hypot(a - x, c - z) < 8));
     assert.ok(near.length && near.some((b) => Math.abs(b.h - storeys * q.storey) < 1e-9), `${x}, ${z}`);
   }
+});
+
+test('World Food Street, where Santa walks, is on the real street at the 1/4 size too', () => {
+  const line = santaPath(load('quarter/itaewon.json').roads, 'World Food Street');
+  assert.ok(line && pathLength(line) > 25);
 });
