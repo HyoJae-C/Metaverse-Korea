@@ -24,6 +24,7 @@ test('a screen stays inside its wall and under the roof', () => {
 test('every big screen in town hangs on a real wall (none in the air)', () => {
   const placed = [];
   for (const sc of region.screens) {
+    if (sc.wall) continue; // (put up on the 1/4 city's small buildings: tests/shop-ads.test.mjs)
     const wall = wallNear(buildings, sc.at[0], sc.at[1]);
     const name = sc.note || String(sc.at);
     assert.ok(wall.d < 1.5, `${name}: ${wall.d.toFixed(1)} m from the nearest wall`);

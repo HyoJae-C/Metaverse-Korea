@@ -106,6 +106,18 @@ export const WEARABLES = {
   // Wild Neon (Hongdae, Yozi 2026-12-22): leather rider jackets, kept for good.
   'outfit-rider-black': item('🧥', 350, { model: 'rider-black' }, { model: 'basic' }, WEAR_DESC.clothes, { en: 'Black leather rider jacket', ko: '블랙 레더 라이더 자켓', ja: 'ブラックのレザーライダースジャケット', zh: '黑色皮革机车夹克' }, { outfit: 'rider-black' }),
   'outfit-rider-wine': item('🧥', 350, { model: 'rider-wine' }, { model: 'basic' }, WEAR_DESC.clothes, { en: 'Wine leather rider jacket', ko: '와인 레더 라이더 자켓', ja: 'ワインのレザーライダースジャケット', zh: '酒红色皮革机车夹克' }, { outfit: 'rider-wine' }),
+  // Winter tops for everyone (Yozi 2026-12-27), in shops already open:
+  // Monoroom, Gwajam Club, Seongsu Denim Lab and the department store.
+  'outfit-liner-olive': item('🧥', 99, { model: 'liner-olive' }, { model: 'basic' }, WEAR_DESC.clothes, { en: 'Olive quilted liner jacket', ko: '올리브 누빔 깔깔이', ja: 'オリーブのキルティングジャケット', zh: '橄榄色绗缝夹克' }, { outfit: 'liner-olive' }),
+  'outfit-liner-black': item('🧥', 99, { model: 'liner-black' }, { model: 'basic' }, WEAR_DESC.clothes, { en: 'Black quilted liner jacket', ko: '블랙 누빔 깔깔이', ja: 'ブラックのキルティングジャケット', zh: '黑色绗缝夹克' }, { outfit: 'liner-black' }),
+  'outfit-nordic-red': item('🧶', 88, { model: 'nordic-red' }, { model: 'basic' }, WEAR_DESC.clothes, { en: 'Red Nordic jumper', ko: '레드 노르딕 니트', ja: 'レッドのノルディックニット', zh: '红色北欧风毛衣' }, { outfit: 'nordic-red' }),
+  'outfit-nordic-navy': item('🧶', 88, { model: 'nordic-navy' }, { model: 'basic' }, WEAR_DESC.clothes, { en: 'Navy Nordic jumper', ko: '네이비 노르딕 니트', ja: 'ネイビーのノルディックニット', zh: '藏青色北欧风毛衣' }, { outfit: 'nordic-navy' }),
+  'outfit-shacket-red': item('🧥', 99, { model: 'shacket-red' }, { model: 'basic' }, WEAR_DESC.clothes, { en: 'Red checked overshirt', ko: '레드 체크 셔켓', ja: 'レッドチェックのシャツジャケット', zh: '红色格纹衬衫外套' }, { outfit: 'shacket-red' }),
+  'outfit-shacket-camel': item('🧥', 99, { model: 'shacket-camel' }, { model: 'basic' }, WEAR_DESC.clothes, { en: 'Camel checked overshirt', ko: '카멜 체크 셔켓', ja: 'キャメルチェックのシャツジャケット', zh: '驼色格纹衬衫外套' }, { outfit: 'shacket-camel' }),
+  'outfit-shell-teal': item('🧥', 176, { model: 'shell-teal' }, { model: 'basic' }, WEAR_DESC.clothes, { en: 'Teal hiking shell jacket', ko: '청록 등산 바람막이', ja: 'ティールのマウンテンジャケット', zh: '青绿色登山冲锋衣' }, { outfit: 'shell-teal' }),
+  'outfit-shell-orange': item('🧥', 176, { model: 'shell-orange' }, { model: 'basic' }, WEAR_DESC.clothes, { en: 'Orange hiking shell jacket', ko: '오렌지 등산 바람막이', ja: 'オレンジのマウンテンジャケット', zh: '橙色登山冲锋衣' }, { outfit: 'shell-orange' }),
+  // A puffer whose fur-trimmed hood goes up and down (price: Yozi 2026-12-27).
+  'outfit-raccoon-white': item('🧥', 499, { model: 'raccoon-white' }, { model: 'basic' }, WEAR_DESC.clothes, { en: 'White fur-hood puffer', ko: '흰색 라쿤 후드패딩', ja: 'ホワイトのファーフードダウン', zh: '白色毛领连帽羽绒服' }, { outfit: 'raccoon-white' }),
   // Trousers (a colour of look.pants).
   'pants-indigo': item('👖', 40, pants('indigo'), null, WEAR_DESC.swap, { en: 'Indigo jeans', ko: '인디고 청바지', ja: 'インディゴジーンズ', zh: '靛蓝牛仔裤' }),
   'pants-lightwash': item('👖', 40, pants('lightwash'), null, WEAR_DESC.swap, { en: 'Light-wash jeans', ko: '연청바지', ja: 'ライトウォッシュジーンズ', zh: '浅色牛仔裤' }),
