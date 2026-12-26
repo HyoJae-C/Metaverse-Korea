@@ -4,7 +4,8 @@
 // Placed from region.json "screens": [{ at: [x, z], along, w, h, y, image,
 // city, text, wave }]: the screen goes on the building wall nearest `at` (moved
 // `along` metres sideways; `wall`: the shortest wall to take, 8 m unless given,
-// for the 1/4 city's small buildings), facing out of the building. It shows `image`, a
+// for the 1/4 city's small buildings; `quarter`: its building is on the 1/4 map
+// only), facing out of the building. It shows `image`, a
 // `city` card ({ name, local }) for a tall screen, a line of `text`, or the
 // sea (`wave`: a big wave rolling inside a box, KONEXT's media wall).
 import * as THREE from 'three';
@@ -256,11 +257,7 @@ export class WallScreen {
     if (wave) drawWave(this.g, 0);
     else drawSoon(this.g, 0);
     this.img = null;
-    if (image && typeof Image !== 'undefined') {
-      const img = new Image();
-      img.onload = () => { this.img = img; };
-      img.src = image;
-    }
+    this.image = image; // (downloaded the first time someone sees the screen: update)
     const root = new THREE.Group();
     const rim = Math.min(0.8, Math.min(w, h) * 0.1); // (thinner round a small screen)
     const frame = new THREE.Mesh(new THREE.BoxGeometry(w + rim, h + rim, 0.4), new THREE.MeshLambertMaterial({ color: 0x1f1f24 }));
@@ -317,6 +314,12 @@ export class WallScreen {
     this.frameT += dt;
     if (this.frameT < 1 / fps) return;
     this.frameT = 0;
+    if (this.image && typeof Image !== 'undefined') {
+      const img = new Image();
+      img.onload = () => { this.img = img; };
+      img.src = this.image;
+      this.image = null;
+    }
     if (this.draw) this.draw(this.g, this.t);
     else if (this.img) drawImage(this.g, this.img, this.t);
     else if (this.city) drawCity(this.g, this.city, this.t);

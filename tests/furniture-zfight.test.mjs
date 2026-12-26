@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 // facing down are under the piece and never seen, so they're left out.
 const ctx = new Proxy({}, { get: (t, k) => (k === 'measureText' ? () => ({ width: 10 }) : /Gradient|Pattern/.test(k) ? () => ({ addColorStop() {} }) : k === 'getImageData' ? () => ({ data: new Uint8ClampedArray(4) }) : () => {}), set: () => true });
 globalThis.document ??= { createElement: () => ({ getContext: () => ctx, width: 0, height: 0, style: {} }) };
+globalThis.__noPack = true; // (core/furniture-winter.js bakes its boxes together: read them apart)
 const { FURNITURE, buildFurniture } = await import('../src/core/furniture.js');
 
 // Each box's visible faces (axis-aligned boxes only), in the piece's frame.

@@ -11,6 +11,7 @@ import * as THREE from 'three';
 import { APPLIANCES } from './appliances.js';
 import { GANGNAM_FURNITURE } from './furniture-gangnam.js';
 import { PET_FURNITURE } from './furniture-pets.js';
+import { WINTER_FURNITURE } from './furniture-winter.js';
 import { PILLOW_FURNITURE } from './body-pillow.js';
 // How high the hammock's ropes meet the stand: what it swings about (core/furniture.js SWINGS).
 export const HAMMOCK_HOOK = 0.94;
@@ -403,6 +404,8 @@ export const SHOP_FURNITURE = [
   ...PET_FURNITURE,
   // --- Body pillows, from Kkuljam Pajamas (core/body-pillow.js) ---
   ...PILLOW_FURNITURE,
+  // --- Winter 2026: fireplace, quilt table, pojangmacha, hanging chair, recliner, loft bed, tent (core/furniture-winter.js) ---
+  ...WINTER_FURNITURE,
 ];
 
 // The big flower quilt (꽃무늬 이불): big pink and red peonies with green

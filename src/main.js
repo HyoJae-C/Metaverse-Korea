@@ -1067,6 +1067,7 @@ const wallScreens = [];
 const screenView = new THREE.Frustum(), screenViewM = new THREE.Matrix4(); // (which big screens are on camera)
 for (const sc of region.screens || []) {
   if (sc.until && Date.now() >= Date.parse(sc.until)) continue; // (a screen put up for a while)
+  if (sc.quarter && !QUARTER) continue; // (its wall is on the 1/4 map only)
   const near = wallNear(map.buildings, sc.at[0], sc.at[1], sc.wall);
   if (!near || near.d > 6) continue; // its building is gone: no screen in the air
   const { x, z, w, h, y } = screenSpot(near, sc); // inside the wall's ends, under the roof
@@ -5802,6 +5803,7 @@ function currentActivity() {
   if (seated && !seated.lie && held?.kind === 'book' && bookUi.open) return 'read'; // reading on any seat (a bench, a picnic mat, a café chair)
   if (seated?.mat) return seated.lie ? 'mat' : 'matsit'; // a picnic mat (Han River park, Seoul Forest): lying or sitting
   if (seated?.lie) return bodyPillow.hug(seated) || 'lie'; // a clinic bed, the operating table, a bed at home (with a body pillow on it: hugging it)
+  if (seated?.recline) return 'recline'; // a recliner at home: leant back, feet up
   if (seated?.bumper != null) return 'bumper'; // in a bumper car: sat back, hands on the wheel
   if (dancing || busking.performing) return 'dance'; // (busking: playing on the stage)
   if (gymUi.open) return gymUi.pose; // (the gym, a yoga mat, a reformer)
@@ -7701,6 +7703,7 @@ function moreActions(p, door) {
   if (interior.store?.adopt) out.push(...counterAdopts(p).filter((a) => !out.some((o) => o.key === a.key)));
   const seat = nearestSeat(p);
   if (seat) out.push(sitAct(seat));
+  if (seat?.also && !others.seatTaken?.(...peerSpot(seat.also.x, seat.also.z))) out.push(sitAct(seat.also)); // (a loft bed: up on it, too)
   if (seat?.mat && !seat.cushion) out.push(matSitAct(seat));
   const tb = decorGame.tableAct(p); if (tb) out.push(tb); // a table at home: set food out, or eat at a friend's
   out.push(...carolMusic.acts(p)); // a record player at home: put on a carol record (game/carol-music.js)
@@ -7743,7 +7746,7 @@ const sitAct = (seat) => (seat.cushion // a dharma hall's cushion: sit on the fl
   ? { key: 'lie-mat', label: '🧺 ' + L(MAT_TEXT.lie), run: () => sitDown(seat) }
   : { key: 'sit', label: (seat.edge ? '🌊 ' : '🪑 ') + t('shop.sit'), run: () => sitDown(seat) }); // 🌊 the edge of a stream
 // On a picnic mat you can also sit up, facing the foot of the mat.
-const matSitAct = (seat) => ({ key: 'sit-mat', label: '🧺 ' + L(MAT_TEXT.sit), run: () => sitDown({ ...seat, lie: false }) });
+const matSitAct = (seat) => ({ key: 'sit-mat', label: seat.bed ? '🪑 ' + t('shop.sit') : '🧺 ' + L(MAT_TEXT.sit), run: () => sitDown({ ...seat, lie: false }) });
 const lookAct = (pr) => ({ key: 'look:' + pr.product.id, label: '👀 ' + t('shop.look', { name: localName(pr.product.name, getLanguage()) }), run: () => shop.openProduct(pr.product) });
 function updateAction(p, tSec) {
   let next = null, door = null;
