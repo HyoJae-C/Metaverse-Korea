@@ -46,10 +46,12 @@ def main(work):
     walks = [(k, l) for k, l in walks if l.intersects(foot)]; drive = unary_union([l for k, l in walks if k == 'service']).buffer(.2)
     y, hill = hill_of('eungbong', foot, [l for _, l in walks], at, ELE, lambda l: 2.4 if drive.contains(l.interpolate(.5, normalized=True)) else WAY)
 
+    # only houses that say what they are: an unnamed one on a hill stays out
+    known = [poly(e) for e in osm if e[2].get('building') and (e[2].get('name') or e[2].get('amenity')) and len(e[3]) > 3]
     pavilion = poly(next(e for e in osm if e[1] == PAVILION)); houses = []
     for b in own:
         c = b.centroid
-        if pavilion.buffer(1).contains(c) or b.area < 1.5: continue
+        if pavilion.buffer(1).contains(c) or b.area < 1.5 or not any(k.intersects(b) for k in known): continue
         houses.append({'h': round(STOREY, 2), 'p': ring(b, .15), 'approx': 1, 'y': round(float(y(c.x, c.y)), 2)})
     paths = [q for _, l in walks for q in parts(l.difference(foot).intersection(foot.buffer(6)).difference(street)) if q.geom_type == 'LineString' and q.length > 1]
 
