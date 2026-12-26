@@ -1,4 +1,5 @@
 // The places east of x = -1300 (Namsan and Hannam): see game/quarter-places.js.
+import { pointInPoly } from '../core/collision.js';
 
 // A place with hills you walk up (`hills`: game/nanji-walk.js 'placehill'),
 // bridges over its water (`decks`) and the real roads that lead there from the
@@ -34,5 +35,15 @@ export const EAST = [
     names: { park: { ko: '광나루한강공원', en: 'Gwangnaru Hangang Park' }, amsa: { ko: '암사생태공원', en: 'Amsa Ecological Park' }, han: { ko: '한강', en: 'Han River' } },
     apply: (map, data) => map.blockers.push(...data.shut.map((p) => ({ p, low: true, d: 'gwangnaru' }))), // (piers, and bridge ends too low to walk under)
     draw: () => import('./gwangnaru-grounds.js'),
+  },
+  {
+    id: 'jamsil',
+    names: { complex: { ko: '잠실종합운동장', en: 'Jamsil Sports Complex' }, asia: { ko: '아시아공원', en: 'Asia Park' }, stadium: { ko: '올림픽주경기장', en: 'Olympic Stadium' } },
+    apply(map, data) {
+      const [whole] = data.areas, inside = (p) => p.every(([x, z]) => pointInPoly(x, z, whole.p));
+      map.areas = map.areas.filter((a) => !(a.d === 'songpa' && a.k === 'plaza' && inside(a.p))); // (the empty square that stood in for the pools)
+      map.blockers.push(...[...data.stands, ...data.halls.map((h) => h.p)].map((p) => ({ p, d: 'jamsil' })));
+    },
+    draw: () => import('./jamsil-grounds.js'),
   },
 ];

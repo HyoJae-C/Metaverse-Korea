@@ -100,6 +100,14 @@ bank from Jamsil Railway Bridge to Amsa Ecological Park, four bridges (`bridges`
 across each, with their height), Olympic-daero (`express`, `traffic`) and the river the
 base map stops short of. The bridges' heights are estimates.
 
+## build_jamsil.py: Jamsil Sports Complex
+
+`extract_place.py <south-korea.osm.pbf> <work dir>/jamsil-osm.json 127.058 37.503 127.088 37.525`,
+then `build_jamsil.py <work dir>` writes `quarter/places/jamsil.json`: the Olympic Stadium
+(`stadium_`: how far its wall and its stands' inner edge are from the middle, every 5
+degrees; `gates`: the slices you walk in through, made up), the halls, courts and paths,
+and Asia Park. Modu Ballpark stays the songpa district's. Heights are estimates.
+
 ## build_fill.py: the real buildings between the districts at 1/4
 
 `python3 tools/seoul-city/build_fill.py <work dir>` (about 2 minutes; run it after
