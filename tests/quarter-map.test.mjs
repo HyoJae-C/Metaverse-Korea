@@ -32,11 +32,13 @@ for (const id of QUARTER_DISTRICTS.filter((x) => x !== 'bukchon')) {
     const d = region.districts.find((x) => x.id === id);
     const m = load(d.map), q = load(`quarter/${id}.json`);
     const tag = (l) => l.map((x) => ({ ...x, d: id }));
-    const map = { buildings: [...tag(m.buildings), { p: [[0, 0]], h: 1, d: 'other' }], roads: [...tag(m.roads), { k: 'primary', w: 9, p: [[0, 0], [1, 1]], d: 'other' }] };
+    const map = { buildings: [...tag(m.buildings), { p: [[0, 0]], h: 1, d: 'other' }], roads: [...tag(m.roads).map((r) => ({ ...r, p: r.p.map(([x, z]) => [x + d.offset[0], z + d.offset[1]]) })), { k: 'primary', w: 9, p: [[0, 0], [1, 1]], d: 'other' }] };
     applyQuarter(map, id, q, d.offset);
     assert.equal(map.buildings.length, m.buildings.filter((b) => !isPlain(b)).length + 1 + q.buildings.length);
     assert.ok(map.roads.some((r) => r.d === 'other'));
     assert.equal(map.roads.filter((r) => r.d === id && r.k === 'walk').length >= q.keepRoads.length, true);
+    const own = map.roads.filter((r) => r.d === id && r.k !== 'walk' && !q.roads.some((s) => s.p === r.p)); // today's streets still there: its own places' only
+    assert.equal(own.length, m.roads.filter((r) => r.k !== 'walk' && !isPlain(r)).length - (q.dropRoads?.length || 0) + (q.keepStreets?.length || 0));
     for (const b of map.buildings) for (const [x, z] of b.p) assert.ok(Number.isFinite(x) && Number.isFinite(z));
   });
 

@@ -4,7 +4,7 @@
 // Park on its hill, the Peace Park and its pond, Nanjicheon Park, the Oil Tank
 // Culture Park and the World Cup Stadium. This opens the land they lie on and
 // puts their ground, water, houses and walls into the map, in place, before
-// the city is built. Drawn by game/nanji-grounds.js when you come near.
+// the city is built. Drawn by game/park-grounds.js when you come near.
 // Loaded with game/quarter-map.js, only with the switch on.
 import { openPlace } from './quarter-open.js';
 

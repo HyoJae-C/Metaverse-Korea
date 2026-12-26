@@ -1,5 +1,7 @@
-// Nanji's real parks at the all-1/4 size (?scale=quarter, game/quarter-nanji.js
-// puts their land, water and houses into the map): what you see on them.
+// The real parks at the all-1/4 size (?scale=quarter): what you see on them.
+// Nanji (game/quarter-nanji.js) has all of it; the parks in game/quarter-places.js
+// have what their file holds (tools/seoul-city/build_park.py). The map has their
+// land, water and houses already.
 //
 //   Noeul Park's hill with its road, its loop and its stairs (game/hill-ground.js).
 //   The footpaths, the Han bike road and the park roads.
@@ -7,6 +9,8 @@
 //     school, playgrounds, the riverside pool, the Mirror Fountain, car parks.
 //   The campground's other tents, the yacht clubs on the river with their boats.
 //   The Oil Tank Culture Park's tanks, and the World Cup Stadium.
+//   Halls with a shape of their own (a dome, a stadium's bowl), sculptures and
+//     fairground rides.
 //   Trees, in 125 m cells: only the near ones are drawn.
 //
 // Shapes and places are OpenStreetMap's; heights, tents, boats, parked cars and
@@ -76,9 +80,57 @@ export function homePlate(p) {
   return best;
 }
 
-export function buildNanjiGrounds({ scene, real, y, lowSpec = false }) {
+// What stands in the other parks: big halls, sculptures, rides (all shapes made up, on the real spots).
+const ART = [0xd9534f, 0xf0c14b, 0x4f7fb5, 0xe8e4da, 0x8a8f96, 0x5f9e6e];
+function standing(up, { halls = [], art = [], rides = [] }) {
+  for (const { k, wall, roof, p } of halls) {
+    const f = frameOf(p), grow = (g) => p.map(([x, z]) => [f.x + (x - f.x) * g, f.z + (z - f.z) * g]);
+    if (k === 'pool') continue; // (the game's own: core/olympic-park.js poolHall)
+    if (k === 'bowl') { // stands round an open middle
+      const inner = grow(0.62), n = p.length, pos = [];
+      const quad = (a, ha, b, hb) => { for (let i = 0; i < n; i++) { const j = (i + 1) % n; pos.push(a[i][0], ha, a[i][1], b[j][0], hb, b[j][1], a[j][0], ha, a[j][1], a[i][0], ha, a[i][1], b[i][0], hb, b[i][1], b[j][0], hb, b[j][1]); } };
+      quad(p, 0, p, wall); quad(p, wall, grow(0.94), wall); quad(grow(0.94), wall, inner, 0.4);
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); up.add(g, 0xd8d4ca);
+      up.solid(inner, 0.02, 0.05, 0xc9a26b);
+    } else {
+      up.solid(p, 0, wall, 0xe9e6de); up.solid(grow(1.006), wall * 0.3, wall * 0.42, 0x6f8797);
+      if (k === 'dome') up.add(new THREE.SphereGeometry(1, 24, 6, 0, Math.PI * 2, 0, Math.PI / 2).scale(f.u * 0.98, roof, f.v * 0.98).rotateY(f.ry).translate(f.x, wall, f.z), 0xf6f5f1);
+      else up.solid(grow(1.03), wall, roof, 0xa9aeb2);
+    }
+  }
+  const row = art.filter((a) => a[2]), mid = row.reduce((s, a) => [s[0] + a[0] / row.length, s[1] + a[1] / row.length], [0, 0]);
+  for (const [x, z] of row) { // the pillars with masks each side of the Peace Plaza, looking in at it
+    const ry = Math.atan2(mid[0] - x, mid[1] - z), hex = [0xc9563c, 0xe6b84a, 0xf1e6cf, 0x7a4a34][Math.floor(leafHash(x, z) * 4)];
+    up.box(0.55, 0.14, 0.55, x, 0, z, ry, 0xbdb7ab); up.box(0.26, 1.25, 0.26, x, 0.14, z, ry, 0xd8d3c8);
+    up.add(new THREE.SphereGeometry(0.3, 8, 6).scale(1, 1.25, 0.5).rotateY(ry).translate(x + Math.sin(ry) * 0.06, 1.65, z + Math.cos(ry) * 0.06), hex);
+    for (const s of [-1, 1]) up.box(0.09, 0.05, 0.05, x + Math.sin(ry) * 0.2 + Math.cos(ry) * 0.11 * s, 1.7, z + Math.cos(ry) * 0.2 - Math.sin(ry) * 0.11 * s, ry, 0x2b2320);
+    up.box(0.16, 0.05, 0.05, x + Math.sin(ry) * 0.2, 1.5, z + Math.cos(ry) * 0.2, ry, 0x2b2320);
+  }
+  for (const [x, z] of art.filter((a) => !a[2])) {
+    const h = leafHash(x, z), hex = ART[Math.floor(leafHash(z, x) * ART.length)], s = 0.8 + h * 0.6, ry = h * 6;
+    up.box(0.7, 0.12, 0.7, x, 0, z, ry, 0xcfc9bd);
+    if (h < 0.25) up.add(new THREE.TorusGeometry(0.5 * s, 0.1, 6, 16).rotateY(ry).translate(x, 0.12 + 0.55 * s, z), hex);
+    else if (h < 0.5) { up.box(0.3, 1.5 * s, 0.3, x, 0.12, z, ry, hex); up.box(0.75, 0.22, 0.22, x, 0.12 + 1.1 * s, z, ry + 0.7, hex); }
+    else if (h < 0.75) up.add(new THREE.IcosahedronGeometry(0.5 * s, 0).rotateY(ry).translate(x, 0.12 + 0.5 * s, z), hex);
+    else up.add(new THREE.BoxGeometry(0.7, 0.7, 0.7).rotateZ(0.62).rotateX(0.62).rotateY(ry).scale(s, s, s).translate(x, 0.12 + 0.55 * s, z), hex);
+  }
+  rides.forEach(([x, z, r], i) => { // roundabouts under a striped tent
+    up.add(new THREE.CylinderGeometry(r, r, 0.15, 20).translate(x, 0.08, z), 0xe9d9b8);
+    up.add(new THREE.CylinderGeometry(r * 0.18, r * 0.18, 1.6, 10).translate(x, 0.8, z), 0xffffff);
+    for (let j = 0; j < 10; j++) {
+      const a = j / 5 * Math.PI, w = Math.PI / 5;
+      up.add(new THREE.ConeGeometry(r * 1.05, 0.9, 2, 1, true, a, w).translate(x, 2.05, z), [[0xe2574c, 0xfff4dd], [0x4aa3df, 0xfff4dd], [0xf2c14e, 0xffffff]][i % 3][j % 2]);
+      if (j % 2) { const u = x + Math.sin(a) * r * 0.75, v = z + Math.cos(a) * r * 0.75; up.box(0.05, 1.5, 0.05, u, 0.15, v, 0, 0xf5d77a); up.box(0.18, 0.28, 0.46, u, 0.5, v, a + Math.PI / 2, ART[(i + j) % ART.length]); }
+    }
+  });
+}
+
+// A place's drawing (game/quarter-places.js draw).
+export const build = ({ scene, data, groundY, lowSpec }) => buildParkGrounds({ scene, real: data, y: groundY || (() => 0), lowSpec });
+
+export function buildParkGrounds({ scene, real, y, lowSpec = false }) {
   const group = new THREE.Group();
-  group.name = 'nanji-grounds';
+  group.name = 'park-grounds';
   const flat = painter(), up = painter(), wet = painter(), k = PEOPLE_K;
   const line = (a, b, w, yy, hex) => { const dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1, nx = -dz / l * w / 2, nz = dx / l * w / 2; flat.flat([[a[0] + nx, a[1] + nz], [b[0] + nx, b[1] + nz], [b[0] - nx, b[1] - nz], [a[0] - nx, a[1] - nz]], yy, hex); };
   const loop = (p, w, yy, hex) => p.forEach((a, i) => line(a, p[(i + 1) % p.length], w, yy, hex));
@@ -146,12 +198,13 @@ export function buildNanjiGrounds({ scene, real, y, lowSpec = false }) {
   }
   for (const [x, z, r] of real.fountains) { wet.flat(Array.from({ length: 14 }, (_, i) => [x + Math.cos(i / 7 * Math.PI) * r * 0.6, z + Math.sin(i / 7 * Math.PI) * r * 0.6]), 0.052, 0xa9d8e8); jets.push([x, z, 1.8]); }
 
+  for (const a of real.areas) if (a.k === 'plaza') flat.flat(a.p, 0.032, 0xd8d2c5); // (a lawn round it would cover the map's own)
   for (const a of real.areas) if (a.k === 'water') wet.flat(a.p, 0.05, 0x7fb9cf);
 
   // The yacht clubs, afloat, and their boats at the piers.
-  for (const p of real.piers) up.solid(p, 0.05, 0.12, 0xb9a27c);
+  for (const p of real.piers || []) up.solid(p, 0.05, 0.12, 0xb9a27c);
   const yachts = [];
-  for (const p of real.boats) {
+  for (const p of real.boats || []) {
     const f = frameOf(p), big = p.map(([x, z]) => [f.x + (x - f.x) * 1.12, f.z + (z - f.z) * 1.12]);
     up.solid(big, 0.03, 0.18, 0x5c6b78); up.solid(p, 0.2, 0.8, 0xf1f1ee); up.solid(p.map(([x, z]) => [f.x + (x - f.x) * 1.04, f.z + (z - f.z) * 1.04]), 0.98, 0.1, 0x2f6fa8); up.solid(p.map(([x, z]) => [f.x + (x - f.x) * 0.7, f.z + (z - f.z) * 0.7]), 1.08, 0.7, 0xf7f7f4);
     for (let i = -2; i <= 2; i++) yachts.push([...f.at(i * f.u * 0.42, f.v + 1.6), f.ry + Math.PI / 2]);
@@ -164,13 +217,15 @@ export function buildNanjiGrounds({ scene, real, y, lowSpec = false }) {
     }
   }
   // The oil tanks, round: rusty steel, a flat lid.
-  real.tanks.forEach(([x, z, r], i) => {
+  real.tanks?.forEach(([x, z, r], i) => {
     up.add(new THREE.CylinderGeometry(r, r, 3.6, 28).translate(x, 1.8, z), [0x8a6a55, 0x9aa0a4, 0x7b5a48][i % 3]);
     up.add(new THREE.CylinderGeometry(r * 1.02, r * 1.02, 0.16, 28).translate(x, 3.65, z), 0x5d5148);
     up.add(new THREE.CylinderGeometry(r * 1.01, r * 1.01, 0.1, 28).translate(x, 1.9, z), 0x5d5148);
   });
 
-  { // The World Cup Stadium: the round stand, the pitch, and the white roof hung from sixteen masts.
+  standing(up, real);
+
+  if (real.stadium) { // The World Cup Stadium: the round stand, the pitch, and the white roof hung from sixteen masts.
     const S = real.stadium, n = 48, c = [S.x, S.z], [pu, pv, turn] = S.pitch;
     const R = (a) => { let best = 0; const dx = Math.cos(a), dz = Math.sin(a); S.p.forEach((q, i) => { const b = S.p[(i + 1) % S.p.length], ex = b[0] - q[0], ez = b[1] - q[1], det = ex * dz - ez * dx; if (Math.abs(det) < 1e-9) return; const wx = q[0] - c[0], wz = q[1] - c[1], t = (ex * wz - ez * wx) / det, u = (dx * wz - dz * wx) / det; if (t > best && u >= -1e-6 && u <= 1 + 1e-6) best = t; }); return best; };
     const out = Array.from({ length: n }, (_, i) => R(i / n * Math.PI * 2) || 28);
@@ -201,7 +256,7 @@ export function buildNanjiGrounds({ scene, real, y, lowSpec = false }) {
   }
 
   const ground = () => addSnowCover(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, ...over(1) }));
-  group.add(flat.mesh('nanji-pitches', ground()), up.mesh('nanji-built', new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, flatShading: true })), wet.mesh('nanji-water', new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0x1c4a5c, emissiveIntensity: 0.35, side: THREE.DoubleSide, ...over(2) })));
+  for (const [q, name, mat] of [[flat, 'pitches', ground()], [up, 'built', new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, flatShading: true })], [wet, 'water', new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0x1c4a5c, emissiveIntensity: 0.35, side: THREE.DoubleSide, ...over(2) })]]) if (q.list.length) group.add(q.mesh('park-' + name, mat));
 
   // Paths on the flat; the ones on Noeul's top go up with it.
   const H = real.hill, high = [], pairs = (l) => { const p = []; for (let i = 0; i < l.length; i += 2) p.push([l[i], l[i + 1]]); return p; };
@@ -209,9 +264,9 @@ export function buildNanjiGrounds({ scene, real, y, lowSpec = false }) {
     const list = [];
     for (const l of real.paths[kind]) { const p = pairs(l), m = p[p.length >> 1]; if (y(...m) > 1) high.push(p); else list.push({ p, w: real.widths[kind] }); }
     const m = makeRibbons(list, hex, yy);
-    if (m) { m.name = 'nanji-paths-' + kind; Object.assign(m.material, over(3)); m.matrixAutoUpdate = false; group.add(m); }
+    if (m) { m.name = 'park-paths-' + kind; Object.assign(m.material, over(3)); m.matrixAutoUpdate = false; group.add(m); }
   }
-  { // Noeul Park.
+  if (H) { // Noeul Park.
     const W = ([x, z, ...r]) => [H.x + x, H.z + z, ...r], top = H.top.map(W);
     const lawn = [new THREE.Color('#9cc877'), new THREE.Color('#93c070')], slope = [new THREE.Color('#86b768'), new THREE.Color('#739f58')];
     group.add(hillGround(H, y, 3, (x, z) => (inPoly(x, z, top) ? lawn : slope)[leafHash(Math.round(x / 2), Math.round(z / 2)) > 0.5 ? 1 : 0]));
@@ -231,13 +286,13 @@ export function buildNanjiGrounds({ scene, real, y, lowSpec = false }) {
     const part = painter();
     part.add(new THREE.SphereGeometry(1.35, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.85, 1.2), WHITE);
     part.add(new THREE.PlaneGeometry(0.8, 0.8).translate(0, 0.42, 1.6), 0x3a3a42);
-    many('nanji-tents', mergeGeometries(part.list), new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide }), real.tents.map(([x, z, a]) => [x, z, a, k]), ['#f2a541', '#5aa9e6', '#e85d75', '#7cc576', '#f7d046', '#9b7ede']);
+    many('park-tents', mergeGeometries(part.list), new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide }), (real.tents || []).map(([x, z, a]) => [x, z, a, k]), ['#f2a541', '#5aa9e6', '#e85d75', '#7cc576', '#f7d046', '#9b7ede']);
     const car = painter();
     car.box(1.12, 0.2, 0.46, 0, 0.05, 0, 0, WHITE); car.box(0.62, 0.16, 0.4, -0.05, 0.25, 0, 0, 0x55606b);
-    many('nanji-cars', mergeGeometries(car.list), new THREE.MeshLambertMaterial({ vertexColors: true }), cars, ['#f4f4f2', '#2f3338', '#b9bec4', '#f4f4f2', '#8d2f2f', '#2f4f7f']);
+    many('park-cars', mergeGeometries(car.list), new THREE.MeshLambertMaterial({ vertexColors: true }), cars, ['#f4f4f2', '#2f3338', '#b9bec4', '#f4f4f2', '#8d2f2f', '#2f4f7f']);
   }
   // The fountains' jets: thin white cones that breathe.
-  const jet = many('nanji-jets', new THREE.CylinderGeometry(0.02, 0.09, 1, 5, 1, true).translate(0, 0.5, 0), new THREE.MeshBasicMaterial({ color: 0xf2fbff, transparent: true, opacity: 0.7 }), jets.map(([x, z]) => [x, z]));
+  const jet = many('park-jets', new THREE.CylinderGeometry(0.02, 0.09, 1, 5, 1, true).translate(0, 0.5, 0), new THREE.MeshBasicMaterial({ color: 0xf2fbff, transparent: true, opacity: 0.7 }), jets.map(([x, z]) => [x, z]));
   if (jet) jet.castShadow = false;
 
   // Trees, by cells.
@@ -248,7 +303,7 @@ export function buildNanjiGrounds({ scene, real, y, lowSpec = false }) {
     if (!cells.has(key)) cells.set(key, { x: (Math.floor(x / CELL) + 0.5) * CELL, z: (Math.floor(z / CELL) + 0.5) * CELL, lists: [[], []], meshes: [] });
     cells.get(key).lists[leafHash(x, z) < 0.35 ? 0 : 1].push([x, z, x * 7, 0.8 + leafHash(z, x) * 0.7, Math.max(0, y(x, z) - 0.12)]);
   }
-  for (const c of cells.values()) c.meshes = c.lists.map((l, i) => many('nanji-trees', kinds[i], wood, l)).filter(Boolean);
+  for (const c of cells.values()) c.meshes = c.lists.map((l, i) => many('park-trees', kinds[i], wood, l)).filter(Boolean);
 
   scene.add(group);
   const mid = [(real.box[0] + real.box[2]) / 2, (real.box[1] + real.box[3]) / 2], half = Math.max(real.box[2] - real.box[0], real.box[3] - real.box[1]) / 2;
@@ -256,7 +311,7 @@ export function buildNanjiGrounds({ scene, real, y, lowSpec = false }) {
   let t = 0;
   return {
     group,
-    counts: { trees: real.trees.length / 2, tents: real.tents.length, cars: cars.length, jets: jets.length },
+    counts: { trees: real.trees.length / 2, tents: real.tents?.length || 0, cars: cars.length, jets: jets.length },
     update(p, dt) {
       group.visible = Math.hypot(p.x - mid[0], p.z - mid[1]) < half + 620;
       if (!group.visible) return;

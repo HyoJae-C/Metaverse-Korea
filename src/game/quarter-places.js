@@ -2,7 +2,8 @@
 // each made like Nanji (tools/seoul-city/build_nanji.py): its own build script,
 // data file, drawing module and test. They are listed by side of the city, so
 // two people can add places at once: game/quarter-places-west.js (x < -1300)
-// and game/quarter-places-east.js. A place is
+// and game/quarter-places-east.js. Parks the game had already, laid out for
+// play, are in game/quarter-places-remade.js. A place is
 //
 //   { id, names: { n: { ko, en } }, apply?(map, data), draw: () => import('./<id>-grounds.js') }
 //
@@ -14,8 +15,9 @@
 import { openPlace } from './quarter-open.js';
 import { WEST } from './quarter-places-west.js';
 import { EAST } from './quarter-places-east.js';
+import { REMADE } from './quarter-places-remade.js';
 
-export const PLACES = [...WEST, ...EAST];
+export const PLACES = [...REMADE, ...WEST, ...EAST];
 const NEAR = 480; // m: past the fog (it ends at 420 m)
 
 // Into the map, before the city is built (game/quarter-map.js).

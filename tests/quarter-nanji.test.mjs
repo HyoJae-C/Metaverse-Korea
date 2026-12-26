@@ -10,8 +10,9 @@ import { CollisionMap } from '../src/core/collision.js';
 import { inPoly } from '../src/core/skypark-ground.js';
 import { openLand } from '../src/game/quarter-open.js';
 import { quarterNanji } from '../src/game/quarter-nanji.js';
+import { skyparkHeight } from '../src/core/skypark-ground.js';
 import { createNanjiWalk } from '../src/game/nanji-walk.js';
-import { buildNanjiGrounds, homePlate } from '../src/game/nanji-grounds.js';
+import { buildParkGrounds, homePlate } from '../src/game/park-grounds.js';
 
 const R = new URL('../public/regions/another-seoul/', import.meta.url);
 const read = (f) => JSON.parse(readFileSync(new URL(f, R)));
@@ -66,7 +67,7 @@ test('the baseball diamonds have their home plate in the corner', () => {
 });
 
 test('it all draws, light enough for a phone, and trees stand off the paths', () => {
-  const scene = new THREE.Scene(), g = buildNanjiGrounds({ scene, real, y: walk.y, lowSpec: true });
+  const scene = new THREE.Scene(), g = buildParkGrounds({ scene, real, y: walk.y, lowSpec: true });
   g.update({ x: -4050, z: -700 }, 0.016);
   let tris = 0, draws = 0;
   g.group.traverse((o) => { if (!o.isMesh || !o.visible) return; draws++; tris += (o.geometry.index?.count ?? o.geometry.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1); assert.ok(o.geometry.attributes.position.array.every(Number.isFinite), o.name); });
@@ -74,4 +75,19 @@ test('it all draws, light enough for a phone, and trees stand off the paths', ()
   assert.ok(g.counts.tents > 40 && g.counts.cars > 100);
   g.update({ x: 0, z: 0 }, 0.016);
   assert.equal(g.group.visible, false);
+});
+
+test("another place's hill is climbed the same way", () => {
+  const h = { ...real.hill, type: 'placehill', x: 5000, z: 5000, huts: [[[5000, 5000], [5001, 5000], [5001, 5001]]] }, decks = [], added = [];
+  const w = createNanjiWalk({ landmarks: [...map.landmarks, h], collision: { addDeck: (p) => decks.push(p), add: (l) => added.push(...l) } });
+  assert.equal(w.y(5000, 5000), real.hill.topH);
+  assert.ok(decks.some((p) => p.some(([x]) => x > 4000)) && added.some((b) => b.p === h.huts[0]));
+});
+
+test('stairs in the air (ease 0) leave the ground beside them alone', () => {
+  const l = { grid: { x0: -20, z0: -20, cell: 10, w: 5, h: 5, m: Array(25).fill(20) }, top: [], topH: 9, foot: [[-20, -20], [20, -20], [20, 20], [-20, 20]] };
+  const at = (ease, x) => skyparkHeight({ ...l, trails: [{ w: 2, p: [[0, -5, 9], [0, 5, 9]], ...ease }] }, x, 0);
+  assert.equal(at({ ease: 0 }, 0.5), 9);
+  assert.equal(at({ ease: 0 }, 1.5), 2);
+  assert.ok(at({}, 1.5) > 2);
 });
