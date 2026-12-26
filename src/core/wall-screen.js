@@ -3,7 +3,8 @@
 //
 // Placed from region.json "screens": [{ at: [x, z], along, w, h, y, image,
 // city, text, wave }]: the screen goes on the building wall nearest `at` (moved
-// `along` metres sideways), facing out of the building. It shows `image`, a
+// `along` metres sideways), facing out of the building. (`quarter`: its
+// building is on the 1/4 map only.) It shows `image`, a
 // `city` card ({ name, local }) for a tall screen, a line of `text`, or the
 // sea (`wave`: a big wave rolling inside a box, KONEXT's media wall).
 import * as THREE from 'three';

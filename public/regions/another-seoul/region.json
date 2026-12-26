@@ -519,9 +519,9 @@
       "y": 30
     },
     {"at": [-1557.9, -714.2], "w": 18, "h": 24, "y": 6, "image": "ads/furniture-egg-chair.webp", "note": "Furniture ad (Yozi 2026-12-26). Facing Jong-ro from the south side, across from Jogyesa. It was at [-1620.9, -706.8], 43 m from any wall, so it hung off a corner in the air (Yozi 2026-11-16)."},
-    {"at": [-1531.1, -633.1], "w": 40, "h": 21.5, "y": 8, "image": "ads/furniture-pocha.webp", "note": "Furniture ad (Yozi 2026-12-26), by Jong-ro. This and the two below moved to walls with open ground in front: on the 1/4 map their old spots were hidden behind houses."},
-    {"at": [-1616.1, -696.5], "w": 21, "h": 28, "y": 7, "image": "ads/furniture-recliner.webp", "note": "Furniture ad (Yozi 2026-12-26)"},
-    {"at": [-1525.2, -613.3], "w": 40, "h": 21.5, "y": 8, "image": "ads/furniture-loft-bed.webp", "note": "Furniture ad (Yozi 2026-12-26)"}
+    {"at": [-1531.1, -633.1], "quarter": true, "w": 40, "h": 21.5, "y": 8, "image": "ads/furniture-pocha.webp", "note": "Furniture ad (Yozi 2026-12-26), by Jong-ro. This and the two below moved to walls with open ground in front: on the 1/4 map their old spots were hidden behind houses."},
+    {"at": [-1616.1, -696.5], "quarter": true, "w": 21, "h": 28, "y": 7, "image": "ads/furniture-recliner.webp", "note": "Furniture ad (Yozi 2026-12-26)"},
+    {"at": [-1525.2, -613.3], "quarter": true, "w": 40, "h": 21.5, "y": 8, "image": "ads/furniture-loft-bed.webp", "note": "Furniture ad (Yozi 2026-12-26)"}
   ],
   "subway": {
     "note": "Underground stations. Add one by adding an entry to stations. exits[].at is a spot on the world map (Seongsu coordinates; other districts include their offset), ry the direction the stairs go down (radians). Move exits freely: the hole, walls and canopy follow.",

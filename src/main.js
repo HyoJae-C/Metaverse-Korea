@@ -1065,6 +1065,7 @@ const wallScreens = [];
 const screenView = new THREE.Frustum(), screenViewM = new THREE.Matrix4(); // (which big screens are on camera)
 for (const sc of region.screens || []) {
   if (sc.until && Date.now() >= Date.parse(sc.until)) continue; // (a screen put up for a while)
+  if (sc.quarter && !QUARTER) continue; // (its wall is on the 1/4 map only)
   const near = wallNear(map.buildings, sc.at[0], sc.at[1]);
   if (!near || near.d > 6) continue; // its building is gone: no screen in the air
   const { x, z, w, h, y } = screenSpot(near, sc); // inside the wall's ends, under the roof
