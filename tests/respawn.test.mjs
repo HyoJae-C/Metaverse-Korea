@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { saveLastSpot, loadLastSpot, usableSpot, saveLastPlace, loadLastPlace, onMap, MAX_AGE_DAYS } from '../src/core/respawn.js';
+import { saveLastSpot, loadLastSpot, usableSpot, spotForSize, saveLastPlace, loadLastPlace, onMap, MAX_AGE_DAYS } from '../src/core/respawn.js';
 import { mergeDistricts, districtBoxes } from '../src/core/districts.js';
 
 const memory = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v) }; };
@@ -65,4 +65,13 @@ test('every district box in Seoul holds the ground it names', () => {
   const gate = parts.find((d) => d.id === 'euljiro').map.landmarks.find((l) => l.type === 'heunginjimun');
   const e = region.districts.find((d) => d.id === 'euljiro').offset;
   assert.ok(onMap(e[0] + gate.x, e[1] + gate.z, { boxes: boxes.filter((b) => b.id === 'euljiro') }, 0));
+});
+
+test('a spot saved at the other size moves to the nearest street', () => {
+  const roads = [{ p: [[0, 0], [100, 0]] }, { p: [[0, 21], [100, 21]], bike: 1 }, { p: [[0, 90], [100, 90]] }];
+  const s = { x: 40, z: 20, ry: 1, t: 5 };
+  assert.deepEqual(spotForSize(s, roads, true), { x: 40, z: 0, ry: 1, t: 5 });
+  assert.equal(spotForSize(s, roads, false), s);
+  assert.deepEqual(spotForSize({ ...s, q: 1 }, roads, true), { ...s, q: 1 });
+  assert.equal(spotForSize(null, roads, true), null);
 });

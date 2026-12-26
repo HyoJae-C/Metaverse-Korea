@@ -17,7 +17,7 @@ from build_quarter import ROOT, OLAT, OLON, M_LAT, M_LON, STOREY, FLOORS, load, 
 
 QUARTER = [os.path.basename(f)[:-5] for f in glob.glob(ROOT + 'quarter/*.json')]
 TILE = 500
-REACH = 200  # m from a street you can walk on: past this the fog has most of them
+REACH = 1e4  # m from a street you can walk on: all of Seoul (you see it from the helicopter; on foot 320 would do)
 ROAD_K = 0.6  # the big roads between districts, against today's width (src/game/quarter-fill.js)
 UNIT = 0.05
 CELL = 125  # (src/game/quarter-fill.js CELL: a lawn is cut along it)
@@ -81,12 +81,13 @@ def greens(work, near, ground, built, feet, roads):
             q = ring.interpolate(k * 6 + rnd.uniform(0, 3)); spots.append((q.x, q.y))
     pts = shapely.points(np.array(spots)); bad = set()
     for shapes, room in ((built, .7), (roads, .3), (ground, .5)):
-        bad |= set(shapely.STRtree(shapes).query(pts, predicate='dwithin', distance=room)[0].tolist())
+        bad |= set(shapely.STRtree(pts).query(shapes, predicate='dwithin', distance=room)[1].tolist())
     return lawns, [p for i, p in enumerate(spots) if i not in bad]
 
 def main(work):
     region = load('region.json'); base = load('base.json'); green = load('base-green.json')
-    c = region['closed']; closed = closed_grid(c); C = c['cell']
+    c = region['closed']; closed = closed_grid(c).copy(); C = c['cell']
+    for x0, z0, x1, z1 in load('quarter/nanji.json')['open']: closed[round((z0 - c['z0']) / C):round((z1 - c['z0']) / C), round((x0 - c['x0']) / C):round((x1 - c['x0']) / C)] = 0
     keep = []; streets = [LineString(r['p']) for r in base['roads'] if len(r['p']) > 1]
     for d in region['districts']:
         m = load(d['map']); ox, oz = d.get('offset', [0, 0])
@@ -108,6 +109,7 @@ def main(work):
             keep.append(LineString([(x + q['at'][0] + ox, z + q['at'][1] + oz) for x, z in q.get('path') or [[0, 0], [q['len'], 0]]]).buffer(q['w'] / 2 + 3, cap_style=2))
     keep += [Polygon(w['p']).buffer(1) for w in region.get('water', [])] + [Polygon(a['p']).buffer(1) for a in base['areas'] + green['areas']]
     keep += [Polygon(a['p']).buffer(1) for a in base.get('decks', [])]
+    keep += [Polygon(p).buffer(1) for p in load('quarter/nanji.json')['ground']]  # (the real parks at Nanji: build_nanji.py)
     big = [r for r in base['roads'] + region.get('links', []) if len(r['p']) > 1]
     for id in QUARTER:  # (what the districts' own files have already)
         q = load(f'quarter/{id}.json'); u = q.get('unit')
@@ -118,7 +120,7 @@ def main(work):
     keep += [Point(e['at']).buffer(6) for st in region['subway']['stations'] for e in st['exits']]
     ground = parts(unary_union([k.buffer(0) for k in keep])); gtree = shapely.STRtree(ground)  # (no lane runs over these)
     beds = [LineString(r['p']).buffer(r['w'] * ROAD_K / 2 + .4) for r in big]; btree = shapely.STRtree(beds)
-    keep = unary_union(ground + [b.buffer(1.2) for b in beds]); pieces = parts(keep); ktree = shapely.STRtree(pieces)
+    keep = unary_union(ground + [b.buffer(1.2) for b in beds]); pieces = parts(keep)
 
     t = pq.read_table(f'{work}/overture.parquet', columns=['height', 'num_floors', 'class', 'geometry'])
     geo = shapely.from_wkb(t.column('geometry').to_numpy(zero_copy_only=False))
@@ -136,8 +138,8 @@ def main(work):
     ix = np.floor((pts[:, 0] - c['x0']) / C).astype(int); iz = np.floor((pts[:, 1] - c['z0']) / C).astype(int)
     d[(ix < 0) | (iz < 0) | (ix >= c['w']) | (iz >= c['h'])] = 1e9
     cand = np.nonzero(d < REACH)[0]
-    hit = set(ktree.query(geo[cand], predicate='intersects')[0].tolist())
-    tiles = {}; n = 0; solid = 0; lanes = 0; streets_near = shapely.union_all(streets).buffer(REACH * .8, quad_segs=2); shapely.prepare(streets_near)
+    hit = set(shapely.STRtree(geo[cand]).query(pieces, predicate='intersects')[1].tolist())  # (asked this way round, each big piece is prepared once)
+    tiles = {}; n = 0; solid = 0; lanes = 0; streets_near = shapely.box(c['x0'], c['z0'], c['x0'] + c['w'] * C, c['z0'] + c['h'] * C) if REACH > 5000 else shapely.union_all(streets).buffer(REACH * .8, quad_segs=2); shapely.prepare(streets_near)
     tile_of = lambda x, z: tiles.setdefault((math.floor(x / TILE), math.floor(z / TILE)), {'b': [], 'r': [], 'g': [], 't': []})
     KINDS = ['A', 'B', 'C', 'D']  # (as src/game/quarter-fill.js LANES; no service roads, no footpaths: too many, too thin)
     for w in json.load(open(f'{work}/r.json')):

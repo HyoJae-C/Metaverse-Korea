@@ -44,7 +44,7 @@ function neighbourKeys(room, cellSize, x, z) {
 // send, but their chat lines are still heard (handlers.onChat gets the name
 // they announced as its 4th argument). Call refilter() when the answer may
 // have changed (a friend was added or removed).
-export async function createAreaNet(provider, handlers, cfg, { room, self, cellSize, x = 0, z = 0, privateChat = true, shows = null }) {
+export async function createAreaNet(provider, handlers, cfg, { room, chatRoom = room, self, cellSize, x = 0, z = 0, privateChat = true, shows = null }) {
   const cells = new Map(); // key → { adapter, ready: Promise }
   const peerCells = new Map(); // peer id → Set of cell keys it was seen in (the people we show)
   const around = new Map(); // peer id → { peer, keys: Set, st } everyone in our cells, shown or not
@@ -209,7 +209,7 @@ export async function createAreaNet(provider, handlers, cfg, { room, self, cellS
   // rooms so its (slower, checked) join never holds up joining them.
   const chatTimer = privateChat && own().openChat && setTimeout(() => {
     // n: the sender's real name, added by the server (019_chat_names.sql).
-    if (!closed) chatLink = own()?.openChat(room, (id, t, n) => around.has(id) && handlers.onChat?.(id, t, n, around.get(id).peer.name));
+    if (!closed) chatLink = own()?.openChat(chatRoom, (id, t, n) => around.has(id) && handlers.onChat?.(id, t, n, around.get(id).peer.name));
   }, 3000);
 
   return {
