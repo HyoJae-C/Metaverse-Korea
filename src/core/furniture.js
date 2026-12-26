@@ -19,6 +19,7 @@ import { PLANTS, THEME_PLANTS, PLANT_IDS } from './house-plants.js';
 import { BOARD_SETS, BOARD_SET_IDS } from './board-game-sets.js';
 import { CHANDELIERS, hangs } from './chandeliers.js';
 import { COVER_IDS, windowCovers } from './window-covers.js';
+import { EGG_HOOK, WINTER_LIT, WINTER_SEATS, WINTER_TIMED } from './furniture-winter.js';
 import { XMAS_PIECES } from './xmas-decor.js';
 
 export { PLANT_IDS, BOARD_SET_IDS };
@@ -155,7 +156,7 @@ export const LAMP_IDS = LAMPS.map((l) => [l[0], l[1], l[3]]);
 // The shop pieces' seat field (furniture-shop.js) as FURNITURE fields.
 // hammock: one lies down; vanity: one sits on the stool in front, facing the mirror;
 // dining: a chair each side of a table, facing it (facing: the chairs' distance from the middle).
-const SEAT_KIND = { true: { seat: true }, 2: { seat: 2 }, floor: { seat: 2, floor: true }, bed: { lie: 2, pillow: -0.745 }, hammock: { lie: 1, pillow: -0.62 }, vanity: { seat: true, seatAt: 0.2, faceMirror: true }, dining: { seat: 2, facing: 0.58 } };
+const SEAT_KIND = { true: { seat: true }, 2: { seat: 2 }, floor: { seat: 2, floor: true }, bed: { lie: 2, pillow: -0.745 }, hammock: { lie: 1, pillow: -0.62 }, vanity: { seat: true, seatAt: 0.2, faceMirror: true }, dining: { seat: 2, facing: 0.58 }, ...WINTER_SEATS };
 export const SHOP_FURNITURE_IDS = [...SHOP_FURNITURE.map((f) => [f[0], f[1], f[4]]), ...COVER_IDS, ...FRAME_IDS]; // (and the blinds and curtains: core/window-covers.js)
 export const TANK_IDS = TANKS.map((t) => [t.id, t.emoji, t.name]);
 
@@ -391,6 +392,7 @@ export const FURNITURE = [
   ...LAMPS.map(([id, emoji, size, name, build]) => ({ id, emoji, item: id, size, name, build })),
   // The Euljiro furniture shops (core/furniture-shop.js): only once bought.
   ...SHOP_FURNITURE.map(([id, emoji, size, seat, name, make]) => ({ id, emoji, item: id, size, ...SEAT_KIND[seat], name, ...(APPLIANCE_KIND[id] && { appliance: APPLIANCE_KIND[id] }), // (appliance: game/appliances.js)
+    ...(WINTER_TIMED.includes(id) && { timed: true }), // (limited-time: gone from the room when its days are up, game/decor.js)
     ...(id === 'f-crt-tv' && { tv: true }), ...(TV_IDS.includes(id) && { tv: true, mount: 'stand' }), // (tv: it shows the news, game/tv.js; mount: core/tv-pieces.js)
     build(g) { make(g, (geo, m, x, y, z) => part(g, geo, m, x, y, z), (...a) => box(g, ...a), glow); } })),
   // The big TVs hung on a wall (core/tv-pieces.js): the same TV, mounted the other way.
@@ -533,7 +535,7 @@ const ROCKERS = { 'f-rocking': { r: 1.2, y: 1.22 } };
 // Pieces that swing side to side while you lie in them (Yozi 2026-12-02):
 // swing, the height they hang from. The build puts the swinging parts in
 // mesh.userData.swing (core/furniture-shop.js); game/rocking.js swings it.
-const SWINGS = { 'f-hammock': HAMMOCK_HOOK };
+const SWINGS = { 'f-hammock': HAMMOCK_HOOK, 'f-egg-chair': EGG_HOOK };
 // Chairs on wheels (Yozi 2026-11-29): sat in one at home, the stick rolls it
 // along with you (game/chair-roll.js).
 const ROLLERS = new Set(['f-gaming-chair']);
@@ -546,6 +548,11 @@ export function furnitureSeats(it) {
   if (!n) return [];
   const [w, d] = f.size, c = Math.cos(it.ry), s = Math.sin(it.ry);
   const at = (lx, lz) => [it.x + lx * c + lz * s, it.z - lx * s + lz * c]; // the piece's own x (right) and z (front)
+  // Places of its own (core/furniture-winter.js WINTER_SEATS), each in the piece's frame.
+  if (f.spots) {
+    const place = ({ x: lx, z: lz, ry = 0, stand, also, ...o }) => { const [x, z] = at(lx, lz); return { ...o, x, z, ry: it.ry + ry, stand: at(...stand), ...(SWINGS[it.id] ? { rock: { piece: it, swing: SWINGS[it.id] } } : {}), ...(also ? { also: place(also) } : {}) }; };
+    return f.spots.map(place);
+  }
   const xs = n === 2 ? [-w / 4, w / 4] : [0];
   // Head on the pillow at the back (pillow: its middle, in the piece's z;
   // core/lie-spot.js). A bed often stands against a wall, so both places are
@@ -568,7 +575,8 @@ export function furnitureSeats(it) {
 }
 
 // Lamps can be switched off (Yozi 2026-11-16): their glowing parts dim.
-export const isLamp = (id) => id === 'lamp' || id.startsWith('lamp-');
+// (And the fireplace, the pojangmacha's bulbs and such: core/furniture-winter.js.)
+export const isLamp = (id) => id === 'lamp' || id.startsWith('lamp-') || WINTER_LIT.includes(id);
 const dimmed = new Map();
 const dim = (m) => {
   if (!dimmed.has(m)) { const d = m.clone(); d.color.multiplyScalar(0.32); dimmed.set(m, d); }
@@ -578,6 +586,7 @@ export function buildFurniture(id, { off = false, dress = '' } = {}) {
   const def = furnitureById(id);
   const g = new THREE.Group();
   def?.build(g, { off, dress }); // (off: a lamp switched off, a blind or curtain open; dress: what hangs on a Christmas tree)
+  if (off) for (const n of ['fire0', 'fire1']) g.getObjectByName(n)?.removeFromParent(); // (a fire that is out)
   if (off && isLamp(id)) g.traverse((o) => { if (o.isMesh && o.material?.isMeshBasicMaterial) o.material = dim(o.material); });
   return g;
 }

@@ -17,6 +17,7 @@ import { createHomeFinish } from './home-finish.js';
 import { freeSpot as walkableSpot, shutInArea } from '../core/free-spot.js';
 import { isPartition } from '../core/partitions.js';
 import { canHaveMany } from '../core/inventory.js';
+import { FIRE_TEXT } from '../core/furniture-winter.js';
 import { TREE_ID, readDress, writeDress } from '../core/xmas-decor.js';
 import { TV_SWAP_FEE, hangOnWall, tvMount } from '../core/tv-pieces.js';
 import { coverKind, hangOnWindow } from '../core/window-covers.js';
@@ -59,7 +60,7 @@ export function createDecor(game) {
     const list = a.map((i) => (Array.isArray(i) ? { id: i[0], x: i[1], z: i[2], ry: i[3], y: i[4], off: i[5], fish: i[6], g: i[7], on: i[8], lp: i[9] } : i));
     const seen = {};
     return list.filter((i) => furnitureById(i?.id) && [i.x, i.z, i.ry].every(Number.isFinite) && (seen[i.id] = (seen[i.id] || 0) + 1) <= limitOf(i.id, guest) && (guest || !otherMount(i.id))
-      && (guest || !furnitureById(i.id).xmas || inventory.has(furnitureById(i.id).item))).slice(0, MAX_PIECES) // (a limited-time Christmas piece whose days are up: gone from the room)
+      && (guest || !(furnitureById(i.id).xmas || furnitureById(i.id).timed) || inventory.has(furnitureById(i.id).item))).slice(0, MAX_PIECES) // (a limited-time piece whose days are up: gone from the room)
       .map(({ id, x, z, ry, y, off, fish, g, on, dr, lp }) => ({ id, x, z, ry, ...(y > 0 && y < 1.5 ? { y } : {}), ...(off ? { off: true } : {}), // y: on a table (isSmall) or a wall (a wall TV); off: a lamp switched off
         ...(id === TREE_ID && writeDress(readDress(guest ? fish : dr)) ? { dr: writeDress(readDress(guest ? fish : dr)) } : {}), // dr: what hangs on a Christmas tree (core/xmas-decor.js); a host's comes in the fish place
         ...(RECORD_PLAYERS.includes(id) && recordSong(lp) ? { lp } : {}), // lp: the carol record on a record player (game/carol-music.js)
@@ -656,6 +657,7 @@ export function createDecor(game) {
       if (it.key) return [it];
       const k = decor.items.indexOf(it), f = furnitureById(it.id), name = f.emoji + ' ' + localName(f.name, getLanguage());
       return [
+        ...(isLamp(it.id) && f.seat ? [lampSwitch(it)] : []),
         { key: 'piece-carry:' + k, label: '✋ ' + t('home.carry') + ' · ' + name, run: () => { openPiece(it, true); startCarry(); } },
         { key: 'piece-away:' + k, label: '🗑️ ' + t('home.remove') + ' · ' + name, run: () => { openPiece(it); removePiece(); } },
       ];
@@ -692,14 +694,16 @@ export function createDecor(game) {
     }
     let best = null, bd = 1.2;
     for (const it of decor.items) {
-      if (!isLamp(it.id)) continue;
+      if (!isLamp(it.id) || furnitureById(it.id).seat) continue; // (one you sit or lie in: its switch is on the list, pieceActs)
       const d = Math.hypot(p.x - it.x, p.z - it.z);
       if (d < bd) { bd = d; best = it; }
     }
     if (!best) return null;
-    return { key: 'lamp:' + best.id + (best.off ? ':off' : ''), label: (best.off ? '💡 ' + t('home.lampOn') : '🌙 ' + t('home.lampOff')),
-      run: () => { best.off = !best.off; rebuildDecor(); game.action = STALE; } };
+    return lampSwitch(best);
   }
+  const lampSwitch = (it) => ({ key: 'lamp:' + it.id + (it.off ? ':off' : ''),
+    label: it.id === 'f-fireplace' ? '🔥 ' + localName(FIRE_TEXT[it.off ? 'on' : 'off'], getLanguage()) : it.off ? '💡 ' + t('home.lampOn') : '🌙 ' + t('home.lampOff'),
+    run: () => { it.off = !it.off; rebuildDecor(); game.action = STALE; } });
   // Water a pot plant by walking up to it: at once, once a day for each
   // plant, and it shows tomorrow (core/plant-growth.js). Only in my own home.
   // want: true for a plant still to water today, false for one that has had

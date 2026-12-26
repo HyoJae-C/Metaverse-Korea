@@ -1,11 +1,11 @@
-// Taxi: pick a place on the map (taxi mode) and ride there. A short scene
-// from the back seat, the driver speaks Korean, then you're dropped off on
-// the nearest street. The fare grows with the distance.
+// Taxi: pick a place on the map (taxi mode) and ride there. An ad over the
+// whole screen while the driver speaks Korean (game/taxi-ad.js), then you're
+// dropped off on the nearest street. The fare grows with the distance.
 //
 // Sharing (core/taxi-share.js): with people standing close by, you can ask
 // them to come along. Up to four ride together to your pick and split the
 // fare; someone short of money is treated by you, or left behind.
-import { getLanguage, localName, t } from '../core/i18n.js';
+import { getLanguage, t } from '../core/i18n.js';
 import { showBubble } from '../core/players.js';
 import { nearestCarRoad, noTaxiAt, noTaxiZones, taxiFare } from '../core/taxi.js';
 import { isGameNight } from '../core/show-clock.js';
@@ -13,6 +13,7 @@ import { cabCode, driveTaxi, parseCab, playTaxi } from './taxi-car.js';
 import { ASK_MS, GO_WAIT_MS, SHARE_RADIUS, TaxiHost, newTrip, taxiMsg, worstShare } from '../core/taxi-share.js';
 import { L, fmt } from '../ui/pocha-ui.js';
 import { nextTip } from './tips.js';
+import { createTaxiAd } from './taxi-ad.js';
 
 export const SHARE_TEXT = {
   title: { en: '🚕 Share the taxi?', ko: '🚕 택시 같이 탈까요?', ja: '🚕 タクシーに相乗りする？', zh: '🚕 一起拼车吗？' },
@@ -51,13 +52,14 @@ const button = (cls, text, onclick) => { const b = el('button', cls, text); b.on
 const won = (n) => n.toLocaleString();
 
 export function createTaxi(game) {
-  const { $, clearGuide, findFreeSpot, input, leaveStore, mapView, missionEvent, moveMeTo, myLabel,
+  const { $, clearGuide, findFreeSpot, input, leaveStore, missionEvent, moveMeTo, myLabel,
     refreshWallet, scene, setGuide, setRiding, shop } = game;
   const TAXI_LINES = [
     ['안녕하세요! 어디로 가세요?', 'annyeonghaseyo! eodiro gaseyo?', 'taxi.t1'],
     ['네, 출발할게요!', 'ne, chulbalhalgeyo!', 'taxi.t2'],
     ['도착했습니다. 안녕히 가세요!', 'dochakhaetseumnida. annyeonghi gaseyo!', 'taxi.t3'],
   ];
+  const ad = createTaxiAd({ $, shops: () => (game.shops?.() || []).map((it) => it.store) });
   let taxiTimers = [];
   let inCab = false; // on the back seat (the scene showing): you aren't standing anywhere
   // While the back-seat scene covers the screen the 3D street behind it is
@@ -100,36 +102,6 @@ export function createTaxi(game) {
     }
     return best;
   }
-  // Out of the window: one of the city's activities or sights, picked at
-  // random, to try some day: [name], the gu it is in, what you can do there.
-  // No food, drink or plain shopping for now (the animal cafés are in: you
-  // play with the animals). The plastic surgery clinics and the cafés where
-  // you can adopt a pet (few players find them) come up more often.
-  const PLACE_KINDS = { play: '🎮', workshop: '🎨', culture: '🖼️', museum: '🏛️', memorial: '🕊️', park: '🌳', club: '🎧', school: '📚' };
-  const CLINIC = '💉';
-  const isClinic = (s) => s.workshop === 'clinic' || s.workshop === 'clinic2';
-  const SKIP_WORKSHOP = new Set(['kimchi', 'japchae', 'kimbap', 'tteok', 'bibimbap', 'bike']); // (cooking classes are food; the bike shops sell skins)
-  const NOT_YET = /coming soon|being prepared/i; // (a gallery or corner still getting ready)
-  const PETS = '🐶';
-  const placeIcon = (s) => (isClinic(s) ? CLINIC : s.pets ? PETS : !s.perfumery && !SKIP_WORKSHOP.has(s.workshop) && PLACE_KINDS[s.category]) || null;
-  let lastPlace = null;
-  function showShop() {
-    const box = $('taxi-shop');
-    const pool = [];
-    for (const it of game.shops?.() || []) {
-      const s = it.store;
-      if (it === lastPlace || !s.tagline || NOT_YET.test(s.tagline.en || '') || !placeIcon(s)) continue;
-      for (let n = isClinic(s) || s.adopt ? 4 : 1; n > 0; n--) pool.push(it);
-    }
-    const it = pool[Math.floor(Math.random() * pool.length)];
-    box.hidden = !it;
-    if (!it) return;
-    lastPlace = it;
-    const s = it.store, gu = mapView._guAt?.(it.door.x, it.door.z), what = localName(s.tagline);
-    $('taxi-shop-name').textContent = `[${placeIcon(s)} ${localName(s.name)}]`;
-    $('taxi-shop-where').textContent = gu ? t('taxi.shopWhere', { gu: localName(gu.name) }) : '';
-    $('taxi-shop-line').textContent = t('taxi.shopDo', { what: isClinic(s) ? t('taxi.clinicDo', { what }) : what });
-  }
   const panel = () => $('taxi-share-panel');
   const closePanel = () => { const p = panel(); if (p) { p.hidden = true; p.replaceChildren(); } };
   const send = (verb, to, trip, ...nums) => game.net?.sendEmote(taxiMsg(verb, to, trip, ...nums));
@@ -154,6 +126,7 @@ export function createTaxi(game) {
     };
     $('taxi-dest').textContent = '📍 ' + t('taxi.to', { label }) + ' · ' + (free ? st('free') : t('taxi.fare', { n: won(fare) })) + (paid !== fare ? ' (' + st('paid', { n: won(paid) }) + ')' : '') + (mates?.length ? ' · ' + st('together', { names: mates.join(', ') }) : '');
     $('taxi-ride').hidden = false;
+    ad.show();
     cabSync = cabCode(2); // (the people near stop drawing you)
     input.keys.clear();
     sayLine(TAXI_LINES[0]);
@@ -172,6 +145,7 @@ export function createTaxi(game) {
       taxiTimers.forEach(clearTimeout);
       taxiTimers = [];
       $('taxi-ride').hidden = true;
+      ad.hide();
       // On the street the taxi pulls in and you step out (game/taxi-car.js).
       const road = game.mode === 'street' && nearestCarRoad(game.map.roads, fx, fz);
       if (asGuest) { // (a shared ride: the host's taxi drops us both, we step out of it with them)
@@ -189,7 +163,6 @@ export function createTaxi(game) {
       missionEvent('taxi');
       onArrive?.();
     };
-    showShop();
     taxiTimers = [
       setTimeout(sayTip, 1300), // (no skip button: the ride is when the drop-off gets ready)
       setTimeout(() => sayLine(TAXI_LINES[2]), 4900),
@@ -234,6 +207,7 @@ export function createTaxi(game) {
   // On the street the taxi first drives up and takes you (game/taxi-car.js),
   // then go() starts the ride; elsewhere go() at once.
   function pickUp(go) {
+    ad.load();
     const road = game.mode === 'street' && nearestCarRoad(game.map.roads, game.me.root.position.x, game.me.root.position.z);
     if (!road) { go(); return; }
     if (game.riding) setRiding(false);
@@ -359,6 +333,7 @@ export function createTaxi(game) {
         const [fx, fz] = findFreeSpot(rx, rz);
         // We get in the host's taxi when it comes for them (watchCab); if
         // none comes (no road there), off at once.
+        ad.load();
         boardWith = { host: from, start: () => ride({ fx, fz, tx: g.x, tz: g.z, label: guestPlace(g.x, g.z, name), fare: g.fare, paid: pays, mates: [name] }) };
         boardWith.timer = setTimeout(() => boardNow(), 1500);
         const w = watched.get(from);

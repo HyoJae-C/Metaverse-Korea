@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { wallNear, screenSpot, SCREEN_LOW, SCREEN_ROOF } from '../src/core/wall-screen.js';
+import { unpackBuilding, QUARTER_DISTRICTS } from '../src/game/quarter-map.js';
 
 const read = (f) => JSON.parse(readFileSync(new URL('../public/regions/another-seoul/' + f, import.meta.url)));
 const region = read('region.json');
@@ -23,7 +24,8 @@ test('a screen stays inside its wall and under the roof', () => {
 
 test('every big screen in town hangs on a real wall (none in the air)', () => {
   const placed = [];
-  for (const sc of region.screens) {
+  for (const sc of region.screens.filter((s) => !s.quarter)) {
+    if (sc.wall) continue; // (put up on the 1/4 city's small buildings: tests/shop-ads.test.mjs)
     const wall = wallNear(buildings, sc.at[0], sc.at[1]);
     const name = sc.note || String(sc.at);
     assert.ok(wall.d < 1.5, `${name}: ${wall.d.toFixed(1)} m from the nearest wall`);
@@ -41,4 +43,11 @@ test('every big screen in town hangs on a real wall (none in the air)', () => {
     }
     placed.push({ wall, s, t });
   }
+});
+
+test('the furniture ads hang on real walls of the 1/4 map', () => {
+  const real = QUARTER_DISTRICTS.filter((id) => id !== 'bukchon').flatMap((id) => { const q = read(`quarter/${id}.json`); return q.buildings.map((b) => unpackBuilding(b, q, id)); });
+  const ads = region.screens.filter((s) => s.image?.startsWith('ads/furniture-'));
+  assert.equal(ads.length, 5);
+  for (const sc of ads) assert.ok(wallNear(real, ...sc.at).d < 6, `${sc.at}: no wall there, so the game leaves it out`);
 });

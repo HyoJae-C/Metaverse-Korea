@@ -74,7 +74,7 @@ export function createSeatFit({ under, knee = 0.2 }) {
   // Where the feet go for sitting on `seat` in `scene`: { x, y, z } (null:
   // the seat's own place). people: the characters' roots, not part of any seat.
   return function fit(scene, seat, people = []) {
-    if (seat.lie || seat.mat || seat.bumper != null || seat.duck != null) return null; // (not a seat you sit up on)
+    if (seat.lie || seat.mat || seat.recline || seat.bumper != null || seat.duck != null) return null; // (not a seat you sit up on)
     const base = seat.y || 0;
     skip = new Set(people);
     collect(scene);

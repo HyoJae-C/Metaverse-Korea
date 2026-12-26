@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { applyQuarter, isPlain, moveShops, unpackBuilding, QUARTER_DISTRICTS } from '../src/game/quarter-map.js';
+import { ddpMoves } from '../src/game/quarter-sites.js';
 import { santaPath, pathLength } from '../src/core/santa-hunt.js';
 
 const R = new URL('../public/regions/another-seoul/', import.meta.url);
@@ -73,7 +74,15 @@ test('Seongsu Square is its southern row, with real blocks and most of the shops
   const square = map.areas.find((a) => a.k === 'plaza' && a.p.length === 7).p, mid = (p) => [0, 1].map((k) => p.reduce((n, c) => n + c[k], 0) / p.length);
   const inside = ([x, z], p) => p.reduce((on, [ax, az], i) => { const [bx, bz] = p[(i || p.length) - 1]; return (az > z) !== (bz > z) && x < ((bx - ax) * (z - az)) / (bz - az) + ax ? !on : on; }, false);
   assert.ok(!map.buildings.some((b) => inside(mid(b.p), square)), 'nothing built on it');
-  for (const at of [[-4, 42], [-14, 36], [-29.6, 30.6], [-38.1, 26.5], [-20.3, 33.1]]) assert.ok(inside(at, square), 'the start, the boards and the signpost are on it');
+  const sq = ddpMoves({}, { exits: {}, stores: {}, zones: {}, stamps: {} }).zones([{ id: 'A-1' }])[0];
+  for (const at of [[-4, 42], [-29.6, 30.6], ...[sq.tree, sq.voteAt, ...sq.boardsAt.map(([, x, z]) => [x, z])]]) assert.ok(inside(at, square), 'the start, the signpost, the tree and the boards are on it');
+  // Off the lanes, and never "read the board" and "hang an ornament" from one spot.
+  const lane = ([x, z]) => map.roads.some((r) => r.p.some(([bx, bz], i) => { if (!i) return false; const [ax, az] = r.p[i - 1], dx = bx - ax, dz = bz - az, k = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(x - ax - dx * k, z - az - dz * k) < (r.w || 2) / 2; }));
+  for (const [, x, z, ry] of sq.boardsAt.concat([['vote', ...sq.voteAt]])) {
+    for (const s of [-0.5, 0, 0.5]) assert.ok(!lane([x + Math.cos(ry) * s, z - Math.sin(ry) * s]), `a board on a lane at ${x}, ${z}`);
+    assert.ok(Math.hypot(x - sq.tree[0], z - sq.tree[1]) > 5, 'a board too close to the tree');
+  }
+  assert.ok(!lane(sq.tree));
   assert.ok(map.buildings.filter((b) => { const [x, z] = mid(b.p); return x > -56 && x < 6 && z > -2 && z < 34 && !inside([x, z], square); }).length > 12);
   assert.ok(Object.values(q.stores).filter(([[x, z]]) => Math.hypot(x + 25, z - 33) < 40).length >= 25);
 });

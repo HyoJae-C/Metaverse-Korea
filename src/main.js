@@ -1069,7 +1069,8 @@ const wallScreens = [];
 const screenView = new THREE.Frustum(), screenViewM = new THREE.Matrix4(); // (which big screens are on camera)
 for (const sc of region.screens || []) {
   if (sc.until && Date.now() >= Date.parse(sc.until)) continue; // (a screen put up for a while)
-  const near = wallNear(map.buildings, sc.at[0], sc.at[1]);
+  if (sc.quarter && !QUARTER) continue; // (its wall is on the 1/4 map only)
+  const near = wallNear(map.buildings, sc.at[0], sc.at[1], sc.wall);
   if (!near || near.d > 6) continue; // its building is gone: no screen in the air
   const { x, z, w, h, y } = screenSpot(near, sc); // inside the wall's ends, under the roof
   const wall = { ...near, x, z };
@@ -5805,6 +5806,7 @@ function currentActivity() {
   if (seated && !seated.lie && held?.kind === 'book' && bookUi.open) return 'read'; // reading on any seat (a bench, a picnic mat, a café chair)
   if (seated?.mat) return seated.lie ? 'mat' : 'matsit'; // a picnic mat (Han River park, Seoul Forest): lying or sitting
   if (seated?.lie) return bodyPillow.hug(seated) || 'lie'; // a clinic bed, the operating table, a bed at home (with a body pillow on it: hugging it)
+  if (seated?.recline) return 'recline'; // a recliner at home: leant back, feet up
   if (seated?.bumper != null) return 'bumper'; // in a bumper car: sat back, hands on the wheel
   if (dancing || busking.performing) return 'dance'; // (busking: playing on the stage)
   if (gymUi.open) return gymUi.pose; // (the gym, a yoga mat, a reformer)
@@ -7477,6 +7479,7 @@ import('./game/today-people.js').then(({ createTodayPeople }) => createTodayPeop
   refresh: () => { renderDaily(); action = STALE; },
   onDone: () => { renderDaily(); action = STALE; dishUpgrade.mission(); storyLevelAt = 0; askStoryLevel(); }, // 🧂 1 seasoning for each person finished, 3 a day (the server counts, 140_mission_seasoning_each.sql)
 })).then((tp) => { todayPeople = tp; dailyGame.people = tp; npcs.hint = (o) => tp.streetClue(o); tp.quest.onChange(renderDaily); renderDaily(); }, (e) => console.warn('today-people', e));
+import('./game/shop-ads.js').then((m) => m.shopAds(wallScreens, { base: import.meta.env.BASE_URL || '/', lang: getLanguage, shops: storeData })).catch(() => {}); // what the shops sell, on the big screens
 if (Date.now() < Date.UTC(2026, 11, 31, 15)) import('./game/arctic-ads.js').then((m) => m.finlandAds(wallScreens.filter((w) => w.ad === 'finland'), billboard, { base: import.meta.env.BASE_URL || '/', lang: getLanguage })).catch(() => {}); // Fly to Finland, until the village closes
 // Find Santa (game/santa-hunt.js), Christmas 2026 until 27 December KST: downloaded only then.
 let santaHunt = null;
@@ -7597,7 +7600,7 @@ function hi5Action(o) {
 // them all, not only the one the button shows first.
 const storeAct = (it) => (warmInterior(), storeDescs.load(), { key: 'enter:' + it.store.id, label: '🚪 ' + t('shop.enter', { name: localName(it.store.name, getLanguage()) }), run: () => roomTips.enter(it) });
 const visitAct = (it) => ({ key: 'visit:' + it.store.id, label: '🏘️ ' + t('home.goVisit'), run: () => homeVisits().then((hv) => hv.openList(it), () => {}) });
-const boardAt = (p) => noticeBoards.find((q) => Math.hypot(p.x - q.x, p.z - q.z) < 1.8);
+const boardAt = (p) => { let best = null, d = 1.8; for (const q of noticeBoards) { const e = Math.hypot(p.x - q.x, p.z - q.z); if (e < d) { d = e; best = q; } } return best; }; // (the nearest: they stand close together)
 const boardAct = (b) => (b.board === 'news'
   ? { key: 'board:news', label: '📢 ' + t('news.title'), run: () => openNews() }
   : b.board === 'rank' ? { key: 'board:rank', label: '🏆 ' + t('rank.board'), run: () => weeklyTitles.openBoard() }
@@ -7703,6 +7706,7 @@ function moreActions(p, door) {
   if (interior.store?.adopt) out.push(...counterAdopts(p).filter((a) => !out.some((o) => o.key === a.key)));
   const seat = nearestSeat(p);
   if (seat) out.push(sitAct(seat));
+  if (seat?.also && !others.seatTaken?.(...peerSpot(seat.also.x, seat.also.z))) out.push(sitAct(seat.also)); // (a loft bed: up on it, too)
   if (seat?.mat && !seat.cushion) out.push(matSitAct(seat));
   const tb = decorGame.tableAct(p); if (tb) out.push(tb); // a table at home: set food out, or eat at a friend's
   out.push(...carolMusic.acts(p)); // a record player at home: put on a carol record (game/carol-music.js)
@@ -7745,7 +7749,7 @@ const sitAct = (seat) => (seat.cushion // a dharma hall's cushion: sit on the fl
   ? { key: 'lie-mat', label: '🧺 ' + L(MAT_TEXT.lie), run: () => sitDown(seat) }
   : { key: 'sit', label: (seat.edge ? '🌊 ' : '🪑 ') + t('shop.sit'), run: () => sitDown(seat) }); // 🌊 the edge of a stream
 // On a picnic mat you can also sit up, facing the foot of the mat.
-const matSitAct = (seat) => ({ key: 'sit-mat', label: '🧺 ' + L(MAT_TEXT.sit), run: () => sitDown({ ...seat, lie: false }) });
+const matSitAct = (seat) => ({ key: 'sit-mat', label: seat.bed ? '🪑 ' + t('shop.sit') : '🧺 ' + L(MAT_TEXT.sit), run: () => sitDown({ ...seat, lie: false }) });
 const lookAct = (pr) => ({ key: 'look:' + pr.product.id, label: '👀 ' + t('shop.look', { name: localName(pr.product.name, getLanguage()) }), run: () => shop.openProduct(pr.product) });
 function updateAction(p, tSec) {
   let next = null, door = null;

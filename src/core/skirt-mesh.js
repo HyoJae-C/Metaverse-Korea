@@ -125,6 +125,21 @@ const FRUITS = {
     g.fillStyle = '#3c9a48'; g.beginPath(); g.ellipse(9, -17, 8, 4, -0.4, 0, Math.PI * 2); g.fill();
   },
 };
+// A Nordic jumper, once round (0.8 m tall, the bottom at 0.5 m): a yoke of
+// snowflakes between bands under the neck, small flecks below.
+function drawNordic(g, n, base, acc) {
+  const cols = 96, c = n / cols, rowH = n / 56; // one stitch
+  const px = (i, j) => g.fillRect(((i % cols) + cols) % cols * c, j * rowH, c + 0.6, rowH + 0.6);
+  g.fillStyle = acc;
+  const FLAKE = ['....#....', '.#..#..#.', '..#.#.#..', '...###...', '####.####', '...###...', '..#.#.#..', '.#..#..#.', '....#....'];
+  const band = (j) => { for (let i = 0; i < cols; i++) px(i, j); };
+  const zig = (j, flip) => { for (let i = 0; i < cols; i++) { const k = i % 4, y = [0, 1, 2, 1][k]; px(i, j + (flip ? 2 - y : y)); } };
+  band(12); zig(14);
+  for (let f = 0; f < cols / 12; f++) FLAKE.forEach((r, j) => [...r].forEach((ch, i) => ch === '#' && px(f * 12 + i + 2, 19 + j)));
+  zig(30, true); band(34);
+  for (let j = 38; j < 52; j += 4) for (let i = (j / 4) % 2 ? 0 : 4; i < cols; i += 8) px(i, j);
+}
+
 function drawPattern(g, n, s) {
   const base = hex(s.color), acc = hex(s.accent ?? s.color);
   g.fillStyle = base;
@@ -339,6 +354,25 @@ function drawPattern(g, n, s) {
       }
       break;
     }
+    case 'buffalo': { // buffalo check: two big squares each way, darkest where the bands cross
+      g.globalAlpha = 0.5; g.fillStyle = acc;
+      g.fillRect(0, 0, n / 2, n); g.fillRect(0, 0, n, n / 2);
+      g.globalAlpha = 1;
+      break;
+    }
+    case 'quilt': { // diamond quilting: puffed cloth, sewn lines
+      const per = 2, w = n / per;
+      for (let i = -1; i <= per * 2; i++) for (let j = -1; j <= per * 2; j++) {
+        if ((i + j) % 2) continue;
+        const x = i * w / 2, y = j * w / 2, gr = g.createRadialGradient(x - w * 0.08, y - w * 0.12, 0, x, y, w * 0.5);
+        gr.addColorStop(0, 'rgba(255,255,255,0.22)'); gr.addColorStop(0.6, 'rgba(255,255,255,0)'); gr.addColorStop(1, 'rgba(0,0,0,0.3)');
+        g.fillStyle = gr; g.beginPath(); g.moveTo(x, y - w / 2); g.lineTo(x + w / 2, y); g.lineTo(x, y + w / 2); g.lineTo(x - w / 2, y); g.fill();
+      }
+      g.strokeStyle = 'rgba(0,0,0,0.3)'; g.lineWidth = n / 90;
+      for (let i = -per; i <= per * 2; i++) { g.beginPath(); const x = (i + 0.5) * w; g.moveTo(x, 0); g.lineTo(x + n, n); g.moveTo(x, n); g.lineTo(x + n, 0); g.stroke(); }
+      break;
+    }
+    case 'nordic': drawNordic(g, n, base, acc); break;
     case 'melon': // the red flesh: black seeds, teardrops pointing up
       g.fillStyle = acc;
       for (const [x, y] of [[0.15, 0.2], [0.55, 0.12], [0.85, 0.4], [0.35, 0.5], [0.7, 0.75], [0.12, 0.8], [0.45, 0.9]]) {
@@ -364,7 +398,7 @@ function drawPattern(g, n, s) {
 }
 
 // Patterns drawn once round the skirt, at twice the size, not tiled.
-const ONCE_ROUND = new Set(['apron', 'leather', 'cargo']);
+const ONCE_ROUND = new Set(['apron', 'leather', 'cargo', 'nordic']);
 const mats = new Map();
 export function skirtMaterial(id) {
   if (mats.has(id)) return mats.get(id);

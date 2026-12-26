@@ -24,3 +24,10 @@ seongsu-model-mart.webp       L-20   데일리마트
 seongsu-model-coffee.webp     L-06   메타 커피
 seongsu-model-mustang.webp    L-58   트레이서
 seongsu-model-monoroom.webp   L-75   모노룸
+
+Big screens in Jongno and Gangnam (region.json "screens"), made the same way:
+the game's own furniture, for the shop that sells it (small lettering: Jua, SIL Open Font License)
+furniture-recliner.webp     햇살 리빙
+furniture-egg-chair.webp    느긋한 오후
+furniture-loft-bed.webp     아침 침실
+furniture-pocha.webp        을지 레트로상회

@@ -15,6 +15,7 @@ import { PACK } from '../data/characters/index.js';
 import { PALETTES, dyeColor, PANTS_CUT, LOAFERS, BOOTS, accessory, shapeOf } from '../data/appearance.js';
 import { buildBlush, buildGlow, buildHair, buildLips, jawMove, isScalpHair, EYE_TRANSFORM, NOSE_TRANSFORM } from './hair-styles.js';
 import { buildOutfit } from './outfit-mesh.js';
+import { furMaterial } from './fur-trim.js';
 import { addSkirt, printMaterial } from './skirt-mesh.js';
 import { restBox } from './skin-bounds.js';
 import { makeEars } from './animal-wear.js';
@@ -656,6 +657,8 @@ function idleLegPose() {
 }
 // Sitting in a bumper car (core/bumper-rink.js): the character's root is the
 // car's middle, so slide back onto the cushion, against the seat back.
+// Leant back in a recliner (core/furniture-winter.js): the body tipped back, the knees out so the feet rest on the stool.
+const RECLINE = { lean: -0.32, legL: [0.12, 0, 0], legR: [0.12, 0, 0], kneeL: [-1.0, 0, 0], kneeR: [-1.0, 0, 0], head: [0.2, 0, 0] };
 const BUMPER_SIT = { y: -0.02, z: PACK.sit.z - 0.19 }; // (tuned to the car's low seat)
 function faceExtras(id, headMesh, headBone, look) {
   const A = PACK.atlas;
@@ -932,6 +935,8 @@ export async function attachModel(look, { root, body, headAcc, bodyAcc }) {
       if (mat) o.material = mat;
     });
   }
+  const furMesh = wearDef?.outfit?.furTrim && m.getObjectByName('Outfit_Fur');
+  if (furMesh) furMesh.material = furMaterial(wearDef.outfit.furTrim); // a parka's fur trim
   // A skirt over the everyday clothes (its own mesh and patterned material).
   const outfit = defOf(id).wear?.outfit;
   const skirtMesh = outfit && skirtId ? addSkirt(m, skirtId, outfit) : null;
@@ -1066,7 +1071,7 @@ export async function attachModel(look, { root, body, headAcc, bodyAcc }) {
     scale: PACK.scale,
     // Hold an activity pose while standing still: one of our anim names, or
     // 'dance'. null stops it.
-    setActivity(name) { activity = name && (name === 'dance' || name === 'kpop' || name === 'kpopb' || name === 'strum' || name === 'pullup' || name === 'curl' || name === 'snip' || name === 'mat' || name === 'matsit' || name === 'trip' || name === 'swim' || name === 'tube' || name === 'dive' || name === 'listen' || name === 'bumper' || HUGS[name] || FOLK_DANCES[name] || SNOW_MOVES[name] || STUDIO_MOVES[name] || PACK.anims[name]) ? name : null; },
+    setActivity(name) { activity = name && (name === 'dance' || name === 'kpop' || name === 'kpopb' || name === 'strum' || name === 'pullup' || name === 'curl' || name === 'snip' || name === 'mat' || name === 'matsit' || name === 'trip' || name === 'swim' || name === 'tube' || name === 'dive' || name === 'listen' || name === 'bumper' || name === 'recline' || HUGS[name] || FOLK_DANCES[name] || SNOW_MOVES[name] || STUDIO_MOVES[name] || PACK.anims[name]) ? name : null; },
     // Raise the left hand beside the head to hold an open umbrella.
     setUmbrella(on) { umbrellaUp = !!on; },
     // A scripted move laid over the clip: fn() → bone offsets, or null.
@@ -1209,7 +1214,7 @@ export async function attachModel(look, { root, body, headAcc, bodyAcc }) {
       if (dEm?.spin != null) m.rotation.y = Math.atan2(Math.sin(turn + dEm.spin), Math.cos(turn + dEm.spin)); // (wrapped, so the turn doesn't unwind after)
       tripT = activity === 'trip' && !sit && !riding ? Math.max(0, tripT) + dt : -1;
       const tumble = tripT >= 0 ? TRIP_FALL(tripT) : 0; // (pitched forward as you go down, then back upright, sitting)
-      m.rotation.x += ((key === 'lie' ? -Math.PI / 2 : swimming ? SWIM_POSE.tilt * swimPr : tumble || studio?.pitch || 0) - m.rotation.x) * Math.min(1, dt * (tumble ? 25 : 12));
+      m.rotation.x += ((key === 'lie' ? -Math.PI / 2 : swimming ? SWIM_POSE.tilt * swimPr : tumble || studio?.pitch || (key === 'sit' && activity === 'recline' ? RECLINE.lean : 0)) - m.rotation.x) * Math.min(1, dt * (tumble ? 25 : 12));
       let pull = 0;
       if (hanging) {
         pullT += dt;
@@ -1331,6 +1336,7 @@ export async function attachModel(look, { root, body, headAcc, bodyAcc }) {
         }
       }
       if (hugPillow) hugPillow.visible = !!hug;
+      if (key === 'sit' && activity === 'recline' && !riding) moves = globalThis.__recline || RECLINE; // (debug: tune live)
       if (extMoves) moves = extMoves() || moves; // basketball shots and other scripted moves
       if (moves) {
         for (const [name, bone] of Object.entries(dBones)) {

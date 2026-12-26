@@ -69,7 +69,8 @@ test('each furniture shop sells three pieces', async () => {
   // (Yozi 2026-11-22 picked five pieces: the dressing room sells its two.)
   // (The animal cafés sell one piece each beside their snacks: the dog house and the cat tower, core/furniture-pets.js.)
   // (Kkuljam Pajamas sells its four pajamas and the body pillow in two colours, Yozi 2026-12-10.)
-  const own = { 'danjang-dressroom': 2, 'cheonggye-parrot-shop': 2, 'kkuljam-pajamas': 6 }; // (the parrot shop: a perch and a cage)
+  const own = { 'danjang-dressroom': 2, 'cheonggye-parrot-shop': 2, 'kkuljam-pajamas': 6, 'neugeut-afternoon': 5, 'saebyeok-living': 5, 'eulji-sarangbang': 4, 'eulji-retro': 4, 'saebyeok-bedroom': 4 }; // (winter's seven new pieces went to shops there already were, Yozi 2026-12-26)
+  // (the parrot shop: a perch and a cage)
   for (const s of stores.filter((st) => !st.pets && st.products?.some((p) => p.furniture?.startsWith('f-')))) assert.equal(s.products.length, own[s.id] ?? 3, s.id);
   assert.deepEqual(stores.filter((st) => st.pets).flatMap((st) => st.products.filter((p) => p.furniture).map((p) => st.id + ':' + p.furniture)), ['nyang-cat-cafe:f-cat-tower', 'big-paws-dog-cafe:f-dog-house']);
 });
