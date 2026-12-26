@@ -327,6 +327,9 @@ function torso(out, o) {
     }
     sweep(out, roll, { power: 2 });
   }
+  if (o.throat && !o.scarf) { // a raised hood parted at the front (core/model-pack.js shapeHood): bare skin in the V
+    plate(out, [[-0.17, 1.24], [0.17, 1.24], [0.05, 1.09], [-0.05, 1.09]], { z: front(0.0), depth: 0.012, role: 'skin', w: [['chest', 1]], bend: (y) => (1.09 - y) * 0.35 });
+  }
   if (o.toggles) for (let i = 0; i < 4; i++) { // a duffle coat's toggles: a wooden peg on a rope loop each, in rows down the front
     const y = 1.0 - i * 0.12;
     const w = y > 0.7 ? chestW : [['spine', 1]];
@@ -372,8 +375,9 @@ function torso(out, o) {
     plate(out, sx > 0 ? pts : mirror(pts), { z: front(-0.004), depth: 0.014, role: o.points, w: [['chest', 1]], bend: hug(1.05) });
   }
   if (o.strings) for (const sx of [-1, 1]) { // a hoodie's drawstrings
-    box(out, [sx * 0.055, 1.07, front(0.006)], [0.016, 0.16, 0.014], o.strings, [['chest', 1]]);
-    box(out, [sx * 0.055, 0.985, front(0.01)], [0.026, 0.026, 0.02], o.strings, [['chest', 1]]);
+    const x = sx * (o.throat ? 0.085 : 0.055); // (out of the two edges of a raised hood)
+    box(out, [x, 1.07, front(0.006)], [0.016, 0.16, 0.014], o.strings, [['chest', 1]]);
+    box(out, [x, 0.985, front(0.01)], [0.026, 0.026, 0.02], o.strings, [['chest', 1]]);
   }
   // A onesie's tummy patch, a lighter oval on the front.
   if (o.belly) {

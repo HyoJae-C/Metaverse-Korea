@@ -136,13 +136,54 @@ function loadAnims() {
   animsReady.then((ok) => { if (!ok) animsReady = null; }); // (a later call tries again)
   return animsReady;
 }
+// The pack's raised hood, reshaped for every hooded garment (Yozi 2026-12-26):
+// the back is round, without the wizard's point that stuck out behind, and
+// the front is parted under the chin, two edges running down to a V (the
+// throat behind it: core/outfit-mesh.js o.throat). Head-mesh units (the head
+// is about ±1, the face toward +z).
+const HOOD_BACK = { c: [0, -0.02, 0], r: [0.9, 1.02, 0.88] };
+const HOOD_PART = { top: -0.6, bottom: -1, wide: 0.42, narrow: 0.1, side: 0.75 }; // (half widths, and where the pull ends)
+function shapeHood(gltf) {
+  const A = PACK.atlas, [hc, hr] = WEAR_CELLS.top, step = THREE.MathUtils.smoothstep;
+  gltf.scene.traverse((o) => {
+    if (!o.isMesh || !/head/i.test(o.name)) return;
+    const g = o.geometry, from = g.attributes.position, fromN = g.attributes.normal, uv = g.attributes.uv;
+    const pos = new THREE.Float32BufferAttribute(from.count * 3, 3), nor = new THREE.Float32BufferAttribute(from.count * 3, 3);
+    const p = new THREE.Vector3(), n = new THREE.Vector3(), q = new THREE.Vector3(), { c, r } = HOOD_BACK, H = HOOD_PART;
+    for (let i = 0; i < from.count; i++) {
+      p.fromBufferAttribute(from, i); n.fromBufferAttribute(fromN, i);
+      if (Math.floor(uv.getX(i) * A.cols) === hc && Math.floor(uv.getY(i) * A.rows) === hr) {
+        const k = step(-p.z, 0, 0.35) * step(p.y, -0.5, -0.2); // the back of the head, not the folds round the neck
+        if (k > 0) {
+          q.set((p.x - c[0]) / r[0], (p.y - c[1]) / r[1], (p.z - c[2]) / r[2]).normalize();
+          n.lerp(new THREE.Vector3(q.x / r[0], q.y / r[1], q.z / r[2]).normalize(), k).normalize();
+          p.lerp(q.set(c[0] + q.x * r[0], c[1] + q.y * r[1], c[2] + q.z * r[2]), k);
+        }
+        if (p.y < H.top + 0.1 && p.z > 0.2 && Math.abs(p.x) < H.side) {
+          // Each triangle is on one side of the middle, so its own side says which way it goes.
+          const t = i - (i % 3), sd = Math.sign(from.getX(t) + from.getX(t + 1) + from.getX(t + 2)) || 1;
+          const gap = THREE.MathUtils.lerp(H.narrow, H.wide, step(p.y, H.bottom, H.top)) * step(-p.y, -H.top - 0.1, -H.top) * step(p.z, 0.2, 0.4);
+          p.x = sd * (gap + Math.abs(p.x) * (1 - gap / H.side));
+        }
+      }
+      pos.setXYZ(i, p.x, p.y, p.z); nor.setXYZ(i, n.x, n.y, n.z);
+    }
+    g.setAttribute('position', pos); g.setAttribute('normal', nor);
+    g.computeBoundingBox(); g.computeBoundingSphere();
+  });
+}
 function load(id) {
   if (!cache.has(id)) {
     // A failed load resolves to null and is forgotten, so a later call
     // (core/character.js retries) downloads it again.
     const def = defOf(id);
     cache.set(id, loader.loadAsync(BASE + def.url)
-      .then((g) => { if (def.recolor) recolor(g, def.recolor); if (def.wear) applyWear(g, def.wear); if (def.wear?.outfit) buildOutfit(g, def.wear.outfit, wearUv); return g; })
+      .then((g) => { if (def.recolor) recolor(g, def.recolor); if (def.wear) applyWear(g, def.wear);
+        const up = def.ownHood && !id.endsWith(DOWN);
+        if (up) shapeHood(g);
+        if (def.wear?.outfit) buildOutfit(g, up ? { ...def.wear.outfit, throat: true } : def.wear.outfit, wearUv);
+        return g;
+      })
       .catch(() => { cache.delete(id); return null; }));
   }
   return cache.get(id);
