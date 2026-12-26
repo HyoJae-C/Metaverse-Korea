@@ -90,6 +90,7 @@ import { createTimedWear } from './game/timed-wear.js';
 import { BUKCHON, ViewBook, PartBook, EXPLORER_REWARD, inside as inPolygonXZ, nearestAt, ground as bukchonGround } from './data/bukchon.js';
 import { Enclosure, FarCull } from './core/enclosure.js';
 import { buildBukchonHill, LANE_UP } from './core/bukchon-models.js';
+import { createFrameRateSetting, savedRate } from './game/frame-rate-setting.js';
 import { allSteps, buildHanoks, hanokSteps } from './core/hanok.js';
 import { BukchonMarks } from './core/bukchon-marks.js';
 import { createCharacter, setStreetScene, personK } from './core/character.js';
@@ -873,12 +874,12 @@ sun.position.set(60, 120, 40);
 sun.castShadow = !lowSpec && !softwareGL;
 sun.shadow.mapSize.set(2048, 2048);
 Object.assign(sun.shadow.camera, { left: -60, right: 60, top: 60, bottom: -60, near: 1, far: 300 });
-// Resolution, shadows and a 60 fps cap, lowered when the frame rate drops or
+// Resolution, shadows and the frame rate, lowered when the frame rate drops or
 // with Battery saver in Settings (core/graphics-quality.js).
-const SAVER_KEY = 'mk.batterySaver';
-const gfx = createGraphicsQuality({ renderer, sun, capable: !lowSpec && !softwareGL, sharp: QUARTER && !softwareGL ? 1.75 : 1, phone: matchMedia('(pointer: coarse)').matches, saver: (() => { try { return localStorage.getItem(SAVER_KEY) === '1'; } catch { return false; } })(), store: { get: () => localStorage.getItem('mk.gfxLevel'), set: (v) => localStorage.setItem('mk.gfxLevel', v) } });
+const SAVER_KEY = 'mk.batterySaver', onPhone = matchMedia('(pointer: coarse)').matches;
+const gfx = createGraphicsQuality({ renderer, sun, capable: !lowSpec && !softwareGL, sharp: QUARTER && !softwareGL ? 1.75 : 1, phone: onPhone, rate: savedRate(onPhone), saver: (() => { try { return localStorage.getItem(SAVER_KEY) === '1'; } catch { return false; } })(), store: { get: () => localStorage.getItem('mk.gfxLevel'), set: (v) => localStorage.setItem('mk.gfxLevel', v) } });
 sun.shadow.bias = -0.0005;
-// Phones: 30 frames while standing still, 60 from the first touch or key.
+// Phones at 60: 30 frames while standing still, 60 from the first touch or key.
 for (const ev of ['pointerdown', 'pointermove', 'keydown', 'wheel']) addEventListener(ev, () => gfx.active(), { passive: true, capture: true });
 scene.add(sun, sun.target);
 
@@ -3948,6 +3949,7 @@ $('saver-btn').onclick = () => {
   $('saver-btn').setAttribute('aria-pressed', String(gfx.saver));
   try { localStorage.setItem(SAVER_KEY, gfx.saver ? '1' : '0'); } catch { /* ignore */ }
 };
+createFrameRateSetting({ row: $('fps-btn'), gfx, phone: onPhone, t, onLanguageChange });
 $('steady-btn').setAttribute('aria-pressed', String(steadyWalk));
 $('steady-btn').onclick = () => {
   steadyWalk = !steadyWalk;
@@ -8236,7 +8238,7 @@ splitInstances(scene);
 // still drawn every frame from most places (far-draw-audit, 2026-11-25).
 for (const o of scene.getObjectByName('world')?.children || []) if (o.isInstancedMesh && o.material.fog !== false) farCull.add(o);
 // The walls, roofs and roads too, with the size switch: real blocks are many (game/split-mesh.js).
-if (QUARTER) import('./game/later-cells.js').then(({ createLaterCells }) => { laterHanok = createLaterCells(hanokLater, (o) => { enclosureSkip.add(o); farCull.add(o); }); }).catch(() => {});
+if (QUARTER) import('./game/later-cells.js').then(({ createLaterCells, letGo }) => { laterHanok = createLaterCells(hanokLater, (o) => { enclosureSkip.add(o); farCull.add(o); }, undefined, undefined, (o) => { enclosureSkip.delete(o); farCull.remove(o); letGo(o); }); }).catch(() => {});
 if (QUARTER) import('./game/split-mesh.js').then(({ splitCity }) => splitCity(scene.getObjectByName('world'), farCull)).catch(() => {});
 const farPeople = new FarPeople();
 coverScene(scene);

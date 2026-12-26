@@ -10,6 +10,7 @@ import { FACADE_DOOR, FACADE_WIN, facadeOf, baysOf, storeysOf, STOREY } from './
 import { plainColumns } from './wall-columns.js';
 import { SIGN_SHAPES, signShape, signGeometry, signTexture } from './sign-shapes.js';
 import { hanokSignStyle, hanokSignTexture, addHanokSign } from './hanok-signs.js';
+import { hanokFrontParts } from './hanok-front.js';
 import { storeIcon } from './store-icons.js';
 import { bankFrontParts, addAtmPlate } from './bank-front.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -277,8 +278,7 @@ export class Storefronts {
         }
 
         // Shop front: glass panes either side of a door.
-        // Hanok shops: a dark wooden frame and paper-lattice panes instead of
-        // glass, and a lower door (the plaque goes above it).
+        // Hanok shops: a wooden frame with papered lattice (core/hanok-front.js).
         // Frame and door are baked into one mesh (a vertex colour each) and the
         // three panes into another: two draw calls a shop, not five.
         const solid = [], panes = [];
@@ -290,11 +290,10 @@ export class Storefronts {
           list.push(g);
         };
         if (bank) bankFrontParts(part, solid, panes, store.colors.sign);
-        else if (home || hanok) {
-          part(solid, 5.2, 2.6, 0.12, 0, 1.3, 0.06, hanok ? '#6b4630' : '#fffaf0', home ? [0.5, 1.05, 1] : null);
-          if (!home) for (const sx of [-1.75, 1.75]) part(panes, 1.5, 1.9, 0.05, sx, 1.35, 0.14);
-          const doorH = hanok ? 2.1 : 2.3;
-          part(solid, 1.4, doorH, 0.06, 0, doorH / 2, 0.15, store.colors.sign);
+        else if (hanok) hanokFrontParts((...box) => part(solid, ...box), store.colors.sign);
+        else if (home) {
+          part(solid, 5.2, 2.6, 0.12, 0, 1.3, 0.06, '#fffaf0', [0.5, 1.05, 1]);
+          part(solid, 1.4, 2.3, 0.06, 0, 1.15, 0.15, store.colors.sign);
           part(panes, 0.9, 1.4, 0.04, 0, 1.35, 0.2);
         } else shopFrontParts(part, solid, FACADE_DOOR[wallKind], store.colors, doorW, storeyH * DOOR_TOP);
         if (bank) {
@@ -305,7 +304,7 @@ export class Storefronts {
         front.name = 'front';
         group.add(front);
         if (panes.length) { // (a shop's door has its glass in the front mesh, in its wall's window colour)
-          const glass = new THREE.Mesh(mergeGeometries(panes), hanok ? PAPER_MAT : GLASS_MAT);
+          const glass = new THREE.Mesh(mergeGeometries(panes), GLASS_MAT);
           glass.name = 'glass';
           group.add(glass);
         }
@@ -443,7 +442,6 @@ function shopFrontParts(part, solid, k, colors, w, h) {
 
 const FRONT_MAT = new THREE.MeshLambertMaterial({ vertexColors: true });
 const GLASS_MAT = new THREE.MeshLambertMaterial({ color: 0xbfe0ee, transparent: true, opacity: 0.85 });
-const PAPER_MAT = new THREE.MeshLambertMaterial({ color: 0xf3e6c8 });
 const _c = new THREE.Color();
 function tint(geo, color) {
   _c.set(color);

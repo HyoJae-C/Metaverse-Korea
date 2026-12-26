@@ -422,6 +422,8 @@ export const FR = {
   'hud.music': 'Musique',
   'settings.title': 'Réglages',
   'settings.steady': 'Marche tranquille (jamais courir)',
+  'settings.fps': 'Images par seconde',
+  'settings.fpsMax': 'Sans limite',
   'settings.saver': 'Économie de batterie (plus frais, 30 i/s)',
   'settings.firstPerson': 'Vue à la première personne (V)',
   'settings.steer': 'Le joystick tourne la vue (mobile)',

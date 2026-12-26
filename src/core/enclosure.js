@@ -106,6 +106,12 @@ export class FarCull {
     this.boxes.push({ o, x0: bb.min.x, x1: bb.max.x, z0: bb.min.z, z1: bb.max.z });
     if (depth < 3) for (const k of o.children) this.add(k, depth + 1); // too big: its parts one by one
   }
+  // Taken away for good (a block of houses let go: game/later-cells.js).
+  remove(o) {
+    this.seen.delete(o);
+    this.items = this.items.filter((it) => it.o !== o);
+    this.boxes = this.boxes.filter((b) => b.o !== o);
+  }
   // Checks every 0.4 s of real time (not of game time: on a slow phone a
   // frame's dt is capped, so 0.4 s of game time could be many seconds), and
   // at once after a jump (a taxi, the map, the subway): until then the

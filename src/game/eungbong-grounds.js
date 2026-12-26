@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import { SEASON, leafColor, leafHash } from '../core/season.js';
 import { buildParkGrounds } from './park-grounds.js';
-import { heightOn, hillMeshes, painter, tufts } from './place-hills.js';
+import { heightOn, hillMeshes, offHills, painter, tufts } from './place-hills.js';
 
 const BLOOM = new THREE.Color('#f6cf2a'), green = new THREE.Color('#7da04e'), NEAR = 120; // m: past it no bush is drawn
 
@@ -39,8 +39,8 @@ function wall(out, { p, h }) {
 export function build({ scene, data, lowSpec = false }) {
   const group = new THREE.Group(), y = heightOn(data.hills);
   group.name = 'eungbong';
-  const park = buildParkGrounds({ scene: group, real: data, y, lowSpec });
-  group.add(...hillMeshes(data.hills, y, { cell: 2, rocks: data.rocks }));
+  const park = buildParkGrounds({ scene: group, real: { ...data, trees: offHills(data.trees, y) }, y, lowSpec });
+  group.add(...hillMeshes(data.hills, y, { cell: 3, rocks: data.rocks }));
 
   // Forsythias, about 0.5 m high (2 m really): yellow in spring, bare twigs in winter.
   const bushes = tufts(data.bushes.filter((_, i, l) => !lowSpec || leafHash(l[i - i % 2], 9) < 0.7), y, {

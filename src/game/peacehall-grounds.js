@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { buildParkGrounds } from './park-grounds.js';
-import { heightOn, hillMeshes, painter } from './place-hills.js';
+import { heightOn, hillMeshes, offHills, painter } from './place-hills.js';
 
 const STONE = '#cfc8b8', PALE = '#ded8ca', EDGE = '#b3ab9a', SLATE = '#5d6b73', GLASS = '#3d5a78', DOOR = '#5a4030', ROSE = ['#c9563c', '#d9a441', '#4f7fb5', '#5b8f6a'];
 
@@ -88,7 +88,7 @@ const DRAW = { peace, main: mainHall };
 export function build({ scene, data, lowSpec = false }) {
   const group = new THREE.Group(), y = heightOn(data.hills);
   group.name = 'peacehall';
-  const park = buildParkGrounds({ scene: group, real: data, y, lowSpec });
+  const park = buildParkGrounds({ scene: group, real: { ...data, trees: offHills(data.trees, y) }, y, lowSpec });
   group.add(...hillMeshes(data.hills, y, { cell: 4 }));
   const halls = data.landmarks.map((l) => mergeGeometries(DRAW[l.kind](l).list).rotateY(l.ry).translate(l.x, 0, l.z));
   const m = new THREE.Mesh(mergeGeometries(halls), new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
