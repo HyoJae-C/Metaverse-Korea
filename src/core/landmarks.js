@@ -6,7 +6,8 @@
 import * as THREE from 'three';
 import { matCache, addBox } from './three-kit.js';
 import { haneulStore, haneulTower } from './haneul.js';
-import { TRUNK_K } from './world-scale.js';
+import { TRUNK_K, QUARTER } from './world-scale.js';
+import { paintWood, woodMaterial } from './wood-colors.js';
 import { buildLakeshore } from './lakeshore.js';
 import { cableCarLandmark } from './cablecar.js';
 import { banpoBridge } from './banpo-bridge.js';
@@ -467,7 +468,9 @@ const OWN_BUILD = {
       }
     }
     geo.computeVertexNormals();
-    g.add(new THREE.Mesh(geo, mat('#86b56f')));
+    // (at the all-1/4 size the slope wears a wood's colours, but by its trails: core/wood-colors.js)
+    if (QUARTER) paintWood(geo, '#86b56f', (x, z) => (nearWtrail(x, z, 7, true) ? 0.7 : 0));
+    g.add(new THREE.Mesh(geo, QUARTER ? woodMaterial() : mat('#86b56f')));
     // (the trails are drawn near, with the city wall: game/namsan-wall.js)
     // (the city wall's trail is drawn with the wall, near: game/namsan-wall.js)
     // (no trees on the slopes: nobody walks there, and they cost a frame's

@@ -3,7 +3,7 @@ import { TRUCK_SPOTS, truckClear } from './bungeo-truck.js';
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { glowAtNight, dimAtNight } from './weather.js';
-import { PLAIN, BAY, STOREY, baysOf, storeysOf, FACADE_ROOFS, facadesFor, wallLayer, makeFacadeTextures, useFacades } from './facades.js';
+import { PLAIN, BAY, STOREY, baysOf, storeysOf, roofOf, facadesFor, wallLayer, makeFacadeTextures, useFacades } from './facades.js';
 import { QUARTER, TRUNK_K } from './world-scale.js';
 import { SEASON, BARE, MIX, leafColor, leafHash, ginkgoColor, barkColor } from './season.js';
 import { bareCrown } from './bare-tree.js';
@@ -538,10 +538,10 @@ export function makeBuildings(buildings, lowSpec = false, mats = {}) {
     if (b.wall) col.set(b.wall); // (a landmark building in its own stone, e.g. the War Memorial)
     // What its walls are made of (core/facades.js): brick, concrete, glass…
     // in that kind's colours, or the plain pastel wall.
-    const { kind, pick, tint: paint } = facades[bi];
+    const { kind, tint: paint } = facades[bi];
     if (kind !== PLAIN) {
       col.setHex(paint);
-      roofCol.setHex(FACADE_ROOFS[kind][(pick >> 3) % FACADE_ROOFS[kind].length]);
+      roofCol.setHex(roofOf(b, facades[bi]));
     }
     if (b.roof) roofCol.set(b.roof);
     // Whole storeys up a made wall, so no row of windows is cut by the roof.
