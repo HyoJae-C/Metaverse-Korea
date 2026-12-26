@@ -173,10 +173,14 @@ try {
         for (let k = 0; k < need; k++) window.__mk.mission(ev, target, info);
       }, [ev, task, need, plan.trip]);
     }
-    // (arrivals count on the game's own frames: give a slow machine 5 s)
+    // (arrivals count on the game's own frames, and a slow machine may draw
+    // hardly any in 5 s: not counted only after 20 frames and 5 s, or 90 s)
+    const f0 = await page.evaluate(() => window.__frames), t1 = Date.now();
     let n = false;
-    for (let t = 0; t < 20 && !n; t++) {
-      if (t) await sleep(250);
+    for (let drew = 0, waited = 0; !n && !(drew >= 20 && waited >= 5000) && waited < 90000;) {
+      if (waited) await sleep(250);
+      waited = Date.now() - t1 + 1;
+      drew = (await page.evaluate(() => window.__frames)) - f0;
       n = await page.evaluate((story) => { const q = window.__mk.people().quest, p = q.people.find((x) => x.story === story); return q.ready(p.i, window.__mk.held()?.kind || null); }, story);
     }
     await clock(false);
