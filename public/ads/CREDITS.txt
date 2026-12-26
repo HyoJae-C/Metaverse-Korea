@@ -26,7 +26,7 @@ seongsu-model-mustang.webp    L-58   트레이서
 seongsu-model-monoroom.webp   L-75   모노룸
 
 Big screens in Jongno and Gangnam (region.json "screens"), made the same way:
-the game's own furniture, for the shop that sells it
+the game's own furniture, for the shop that sells it (small lettering: Jua, SIL Open Font License)
 furniture-recliner.webp     햇살 리빙
 furniture-egg-chair.webp    느긋한 오후
 furniture-loft-bed.webp     아침 침실
