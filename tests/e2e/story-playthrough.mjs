@@ -50,7 +50,15 @@ try {
     const NIGHT_FROM = (22.5 + 135 + 22.5) * 60e3, CYCLE = 240 * 60e3, FROM = 7 * 3600e3; // (core/show-clock.js)
     const into = (((window.__real() - FROM) % CYCLE) + CYCLE) % CYCLE;
     const want = night ? NIGHT_FROM + 30 * 60e3 : 90 * 60e3;
-    window.__shift = (want - into + CYCLE) % CYCLE;
+    // Always on the Korean day the run began: a jump past midnight is a new
+    // day, when everyone stands somewhere new, and the bot was left waiting
+    // beside the old spot (탁만수, 2026-12-26 21:30 KST).
+    const day = (ms) => Math.floor((ms + 9 * 3600e3) / 86400e3);
+    window.__day ??= day(window.__real());
+    let to = window.__real() + want - into;
+    while (day(to) < window.__day) to += CYCLE;
+    while (day(to) > window.__day) to -= CYCLE;
+    window.__shift = to - window.__real();
   }, night);
   // Walk up to someone (by their shop's door, inside, for one who waits in
   // a shop) and press 💬: { ok, why }.
