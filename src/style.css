@@ -447,6 +447,8 @@ body.on-ride .nametag, body.on-ride .bubble { display: none !important; }
   background: var(--panel); box-shadow: var(--shadow); z-index: 4;
 }
 .action-menu[hidden] { display: none; }
+/* The emote wheel and the quick chat open where these are on a phone: out of the way, so every petal can be tapped (Yozi 2026-12-27). */
+#hud:has(.emote-wheel.open) :is(.action, .action-menu) { visibility: hidden; }
 .action-menu-head { margin: 2px 6px 2px; font-size: 13px; font-weight: 800; color: var(--ink-soft); }
 .action-choice {
   display: flex; align-items: center; gap: 10px; text-align: left;
