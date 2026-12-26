@@ -5248,7 +5248,7 @@ const karaokeUi = lazyPanel(() => import('./ui/karaoke-ui.js').then(({ KaraokeUI
   wallet,
   onStart: () => { karaokeMusic = music.on; if (music.on) { music.setOn(false); applyMusicBtn(); } },
   onEnd: () => { if (karaokeMusic && !music.on) { music.setOn(true); applyMusicBtn(); } karaokeMusic = false; },
-  onScore: (n) => { net.sendEmote(karaokeMsg(n)); missionEvent('sing'); },
+  onScore: (n) => { net.sendEmote(karaokeMsg(n)); missionEvent('sing', null, { score: n }); },
   onMedal: (medal, coins) => { if (coins) shop.toast(t('grill.medalToast', { coins })); me.play(medal ? 'cheer' : 'wave'); },
 })));
 let karaokeMusic = false;

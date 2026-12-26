@@ -328,9 +328,9 @@ export const payFor = (t1, t2) => Math.min(PEOPLE_PAY, PEOPLE_PAY_MIN + 5000 * (
 // How many times the task must happen (bring: once, when you come back).
 export const taskNeed = (task) => task?.n || 1;
 // A favour with a condition ({ if: { park, star, night, … } }) counts an
-// event only when what the game says about it fits: star is "at least",
+// event only when what the game says about it fits: star and score are "at least",
 // the rest must be the same (night: true = only at night).
-export const fits = (cond, info) => Object.entries(cond).every(([k, v]) => (k === 'star' ? (info?.star || 0) >= v : info?.[k] === v));
+export const fits = (cond, info) => Object.entries(cond).every(([k, v]) => (k === 'star' || k === 'score' ? (info?.[k] || 0) >= v : info?.[k] === v));
 
 // The player's own line of people, kept in this browser and the cloud
 // save (mk.people). Nobody is lost to the calendar:
@@ -415,7 +415,8 @@ export class TodayPeople {
     let n = 0;
     for (const a of AGAIN) {
       if (s.open.filter((e) => storyOf(e.id)?.again && e.st !== 2).length >= AGAIN_OPEN) break;
-      if (a.lv > lv || s.ag.includes(a.id) || s.open.some((e) => e.id === a.id || e.id === a.base)) continue;
+      if (a.lv > lv || s.ag.includes(a.id) || s.open.some((e) => e.id === a.id || e.id === a.base || storyOf(e.id)?.base === a.base)) continue; // (one of each person at a time)
+      if (a.after && !s.ag.includes(a.after)) continue; // (a chapter: the one before first)
       if (FIRST.findIndex((f) => f.id === a.base) >= s.f) continue; // (not met yet)
       this._letIn(a); n++;
     }

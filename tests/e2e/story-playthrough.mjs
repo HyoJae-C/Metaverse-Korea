@@ -169,7 +169,7 @@ try {
       await page.evaluate(([ev, task, need, trip]) => {
         const tp = window.__mk.people(), me = window.__mk.me();
         const target = task.t === 'visit' ? tp.nearestKind(task.c, me[0], me[1])?.store : task.id || trip || null;
-        const info = ev === 'catch' ? { park: task.if?.park || null, star: task.if?.star || 1, night: !!task.if?.night, wet: !!task.if?.wet } : ev === 'food' ? { fresh: true } : null;
+        const info = ev === 'catch' ? { park: task.if?.park || null, star: task.if?.star || 1, night: !!task.if?.night, wet: !!task.if?.wet } : ev === 'food' ? { fresh: true } : task.if ? { ...task.if } : null; // (a score favour: the score asked for)
         for (let k = 0; k < need; k++) window.__mk.mission(ev, target, info);
       }, [ev, task, need, plan.trip]);
     }

@@ -29,6 +29,10 @@ const go = (to, cond = null, key = null) => ({ t: 'did', e: 'at', n: 1, to, ...(
 // Buy n of a market's produce (the stall s sells it; it goes in your bag)
 // and hand them over (core/today-people.js 'give').
 const give = (g, n, s) => ({ t: 'give', g, n, s });
+// Do it well: one go of the game e scoring at least `score` (bowling pins,
+// karaoke points, basketball points, archery hits of five), shown at its
+// place ({ s: store } or { to: { mark } }).
+const best = (e, score, where, n = 1) => ({ t: 'did', e, n, if: { score }, ...where, key: 'did.' + e + '.score' });
 export const FIRST = [
   // 1. The first day in Seongsu
   step('n-coffee', '한소미', 'Han Somi', 31, 'f', 1, { at: 'A-2' }, { model: 'cardigan-brown' }, { t: 'bring', k: 'coffee' }),
@@ -217,6 +221,13 @@ export const FIRST = [
   step('n-kimjang', '맹복순', 'Maeng Boksun', 68, 'f', 74, { at: 'C-1', by: 'jangdok-banchan' }, { model: 'vest-padded', face: 'glasses-gold' }, give('cabbage', 3, 'saebit-fruit'), give('gochugaru', 1, 'gosohan-mill'), { t: 'cook', n: 2 }),
   step('n-broth', '탁만수', 'Tak Mansu', 61, 'm', 75, { at: 'A-7', by: 'ttukseom-hangang' }, { model: 'vest-fishing', head: 'cap-black' }, give('anchovy', 2, 'badabit-dried'), give('miyeok', 2, 'badabit-dried')),
   step('n-errand', '제갈순이', 'Jegal Suni', 57, 'f', 76, { at: 'C-1', by: 'dalmaji-tteok' }, { model: 'coat-camel' }, give('radish', 3, 'saebit-fruit'), give('cabbage', 2, 'saebit-fruit'), give('greenonion', 5, 'saebit-fruit'), go({ store: 'banpo-hangang' }, { night: true }, 'night')),
+  // 24. Skill (Lv 77~80; Yozi 2026-12-19: "좀 어려운 것도"): a score to
+  // reach, not only a game played. Each counts one go that scores enough.
+  step('n-strike', '장태풍', 'Jang Taepung', 38, 'm', 77, { at: 'D-1', by: 'strike-lane-bowling' }, { model: 'hoodie-black', head: 'cap-black' }, best('bowl', 120, { s: 'strike-lane-bowling' }), best('bowl', 150, { s: 'strike-lane-bowling' })),
+  step('n-highnote', '나선율', 'Na Seonyul', 26, 'f', 77, { at: 'A-1', by: 'star-noraebang' }, { model: 'jacket-black' }, best('sing', 90, { s: 'star-noraebang' })),
+  step('n-sharp', '반석진', 'Ban Seokjin', 22, 'm', 78, { at: 'F-1', near: 'basketball' }, { model: 'track-blue' }, best('hoop', 9, { to: { mark: 'basketball' } }), best('hoop', 13, { to: { mark: 'basketball' } })),
+  step('n-bowman', '임사월', 'Im Sawol', 66, 'm', 79, { at: 'B-1', near: 'archery' }, { model: 'coat-charcoal', face: 'glasses' }, best('archery', 3, { to: { mark: 'archery' } }), best('archery', 4, { to: { mark: 'archery' } })),
+  step('n-slugger', '강봉구', 'Kang Bonggu', 45, 'm', 80, { at: 'A-6', by: 'homerun-batting' }, { model: 'jacket-indigo', head: 'cap-black' }, { t: 'did', e: 'bat', n: 10, if: { hr: true }, s: 'homerun-batting', key: 'did.bat.hr' }),
 ];
 
 // Back with one more ask (「다시 만나면」): someone of the line above, once you
@@ -225,6 +236,13 @@ export const FIRST = [
 const again = (base, lv, task) => {
   const f = FIRST.find((x) => x.id === base);
   return { ...f, id: base + '-2', base, lv, again: true, at2: null, tasks: [task, task, task], tasks2: null, more: null };
+};
+// A chapter's person: one of the line above back for a part of the story
+// ('<base>-c<ch>'), after the chapter's person before them (after: an id).
+// They may ask one, two or more in a row, as in the line.
+const chapter = (ch, base, lv, after, a, b = null, ...more) => {
+  const f = FIRST.find((x) => x.id === base);
+  return { ...f, id: base + '-c' + ch, base, lv, again: true, ch, after, at2: null, tasks: [a, a, a], tasks2: b ? [[b, b, b], [b, b, b], [b, b, b]] : null, more: more.length ? more : null };
 };
 export const AGAIN = [
   again('n-angler', 45, caught(1, { star: 3 })),
@@ -242,5 +260,14 @@ export const AGAIN = [
   again('n-farmhead', 48, did('harvest', 30)),
   again('n-tutor', 46, did('word', 40)),
   again('n-teller', 52, did('invest', 3)),
+  // Chapter 1 「불꽃놀이 전날」 (the eve of the fireworks, Lv 60, Yeouido;
+  // Yozi 2026-12-17: "후반에도 스토리가 있으면", a chapter every ten levels):
+  // people met before, back one after another, each once the one before is
+  // done (after). The show itself is not asked for (it is rare: 23:10 every
+  // other day), only the night before it.
+  chapter(1, 'n-ramen', 60, null, go({ store: 'yeouido-hangang' }, { night: true }, 'night'), did('picnic')),
+  chapter(1, 'n-63', 60, 'n-ramen-c1', { t: 'visit', s: 'sky63-deck' }, { t: 'bring', k: 'coffee' }),
+  chapter(1, 'n-lawn', 60, 'n-63-c1', did('dal'), did('boattaxi', 2)),
+  chapter(1, 'n-finale', 60, 'n-lawn-c1', { t: 'talk', n: 10 }, { t: 'highfive', n: 3 }, go({ store: 'yeouido-hangang' }, { night: true }, 'night')),
 ];
 

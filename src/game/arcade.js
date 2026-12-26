@@ -260,7 +260,7 @@ export function createArcade(game) {
         ui = new BattingUI({
           root: $('batting-panel'), store: localStorage,
           onResult: (r) => {
-            if (r === 'homerun' || r === 'hit') { sfx.tock(1, r === 'homerun' ? 1200 : 900); did('bat'); }
+            if (r === 'homerun' || r === 'hit') { sfx.tock(1, r === 'homerun' ? 1200 : 900); did('bat', null, { hr: r === 'homerun' }); }
             if (r === 'homerun') game.me.play('cheer');
           },
         });
@@ -272,7 +272,7 @@ export function createArcade(game) {
           const lanes = await loadBowlLanes();
           ui = new BowlingUI({
             root: $('bowling-panel'), store: localStorage, view: bowlView,
-            onDone: () => did('bowl'), onHit: () => sfx.tock(1, 260), onRoll: (n, k) => { sfx.tock(0.8, 500 + n * 60); if (k === 'strike') game.me.play('cheer'); },
+            onDone: (score) => did('bowl', null, { score }), onHit: () => sfx.tock(1, 260), onRoll: (n, k) => { sfx.tock(0.8, 500 + n * 60); if (k === 'strike') game.me.play('cheer'); },
             // With the others in the room (core/activities.js, bowling messages).
             net: {
               myId, myName: () => game.nickname, nameOf: (id) => game.others.nameOf(id),

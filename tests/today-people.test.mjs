@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { OUTFITS, outfitsFor } from '../src/core/today-people.js';
 import { AGAIN } from '../src/core/first-steps.js';
-import { storyPay } from '../src/core/today-people.js';
+import { fits, storyPay } from '../src/core/today-people.js';
 import { AGES, CLAIMS_PER_DAY, EXPENSE_MAX, FAMOUS, FIRST, FIRST_OPEN, GIVEN, fixedPeople, PEOPLE_PAY, PEOPLE_PAY_MIN, PEOPLE_PER_DAY, STORIES, SURNAMES, TodayPeople, nameFor, payFor, peopleFor, taskNeed } from '../src/core/today-people.js';
 import { seededRandom } from '../src/core/geom.js';
 import { HAIR_STYLES, MODELS, PALETTES, sanitizeLook } from '../src/data/appearance.js';
@@ -249,10 +249,10 @@ test('the same person always: a fixed name, age and look for each story, no name
 });
 
 // Do what a story-line person asked (the game's events).
-const doAsk = (q, p, task) => {
+const doAsk = (q, p, task, info = null) => {
   if (task.t === 'bring') return task.k;
   if (task.t === 'with' && !task.n) { assert.ok(q.went(p.i)); return null; }
-  for (let k = 0; k < taskNeed(task); k++) q.record(task.t === 'did' ? task.e : task.t === 'with' ? task.w : task.t, task.c || null, task.s || null);
+  for (let k = 0; k < taskNeed(task); k++) q.record(task.t === 'did' ? (task.e === 'at' ? 'at:' + p.story : task.e) : task.t === 'with' ? task.w : task.t, task.c || null, task.s || null, info);
   return null;
 };
 const walkLine = (q, upTo) => {
@@ -373,8 +373,8 @@ test('Seoul Outing: some ask three or four in a row (each paid), some come back 
   // Every chain step and every return has its words.
   const packs = Object.fromEntries(await Promise.all(['en', 'ko', 'ja', 'zh'].map(async (l) => [l, (await import(`../src/i18n/people/${l}.js`)).default])));
   for (const a of AGAIN) {
-    assert.ok(FIRST.some((f) => f.id === a.base && f.lv < a.lv), a.id);
-    for (const l of ['en', 'ko', 'ja', 'zh']) for (const k of ['q', 'done']) assert.ok(packs[l][`people.${a.id}.${k}`], `${l} ${a.id} ${k}`);
+    assert.ok(FIRST.some((f) => f.id === a.base && (a.ch ? f.lv <= a.lv : f.lv < a.lv)), a.id); // (a chapter may come at the level of the one it brings back)
+    for (const l of ['en', 'ko', 'ja', 'zh']) for (const k of ['q', ...(a.tasks2 ? ['q2'] : []), ...(a.more || []).map((_, j) => 'q' + (j + 3)), 'done']) assert.ok(packs[l][`people.${a.id}.${k}`], `${l} ${a.id} ${k}`);
   }
   const counts = FIRST.filter((f) => f.lv > 20).map((f) => 1 + (f.tasks2 ? 1 : 0) + (f.more?.length || 0));
   for (const n of [1, 2, 3, 4]) assert.ok(counts.filter((c) => c === n).length >= 5, `people who ask ${n} (Yozi: mix them)`);
@@ -654,4 +654,37 @@ test('Seoul Outing: someone asking a chain favour the game took out ends as done
 test('farm: sowing several beds at once counts each bed for "plant five"', () => {
   const src = readFileSync(new URL('../src/game/farm.js', import.meta.url), 'utf8');
   assert.match(src, /for \(let k = 0; k < done; k\+\+\) did\('plant'\)/);
+});
+
+test('Seoul Outing Chapter 1: back one after another at Lv 60, each once the one before is done', () => {
+  const st = store(), w = wallet();
+  const ch = AGAIN.filter((a) => a.ch === 1), others = AGAIN.filter((a) => !a.ch).map((a) => a.id);
+  assert.deepEqual(ch.map((a) => a.id), ['n-ramen-c1', 'n-63-c1', 'n-lawn-c1', 'n-finale-c1']);
+  st.setItem('mk.people', JSON.stringify({ v: 2, seed: 't', day: null, round: 0, q: STORIES.map((x) => x.id), f: FIRST.length, open: [], due: [], on: 1, got: [], fv: 2, ag: others }));
+  const q = new TodayPeople(w, ZONES.concat(['A-5', 'A-6']), () => '2026-12-27', st, null);
+  let lv = 59;
+  q.level = () => lv;
+  q.sync();
+  assert.ok(!q.people.some((p) => p.story.endsWith('-c1')), 'not before Lv 60');
+  lv = 60;
+  q.sync();
+  for (const a of ch) {
+    assert.deepEqual(q.people.filter((p) => p.story.endsWith('-c1')).filter((p) => q.state(p.i).st !== 2).map((p) => p.story), [a.id], 'one at a time, in order');
+    const p = q.people.find((x) => x.story === a.id);
+    assert.equal(p.name, fixedPeople().get(a.base).name, 'the same person as before');
+    let task = q.answer(p.i, 0), held = doAsk(q, p, task, { night: true });
+    if (a.tasks2) { task = q.answer2(p.i, 0, held); held = doAsk(q, p, task, { night: true }); }
+    while (q.more(p.i)) { task = q.next(p.i, held).task; held = doAsk(q, p, task, { night: true }); }
+    assert.ok(q.finish(p.i, 0, held) > 0, a.id);
+    assert.equal(w.ops.at(-1).once.split(':').slice(0, 3).join(':'), 'people:first:' + a.id);
+  }
+});
+
+test('Seoul Outing Lv 77~80: a score favour counts only a go that scores enough', () => {
+  const strike = FIRST.find((f) => f.id === 'n-strike'), bat = FIRST.find((f) => f.id === 'n-slugger');
+  assert.ok(!fits(strike.tasks2[0][0].if, { score: 149 }));
+  assert.ok(fits(strike.tasks2[0][0].if, { score: 150 }) && fits(strike.tasks2[0][0].if, { score: 300 }));
+  assert.ok(!fits(strike.tasks[0].if, null), 'a game with no score (an old signal) does not count');
+  assert.ok(fits(bat.tasks[0].if, { hr: true }) && !fits(bat.tasks[0].if, { hr: false }));
+  for (const f of FIRST.filter((x) => x.lv >= 77)) assert.ok(f.lv <= 80);
 });
