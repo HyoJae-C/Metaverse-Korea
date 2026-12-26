@@ -38,7 +38,12 @@ function cross(a, b, c, d) {
 }
 
 // The deck's height s metres along a bridge.
+// (b.ys: a way of its own shape, [[s, height], ...]: Seonyugyo's arch, game/quarter-places-west.js)
 export function deckHeight(b, s) {
+  if (b.ys) {
+    const i = Math.max(1, b.ys.findIndex((q) => q[0] >= s)), [s0, h0] = b.ys[i - 1], [s1, h1] = b.ys[i];
+    return s >= b.ys.at(-1)[0] ? b.ys.at(-1)[1] : h0 + (h1 - h0) * Math.max(0, (s - s0) / (s1 - s0));
+  }
   if (s <= 0 || s >= b.len) return b.low;
   if (b.jamsu) {
     const d = Math.abs(s - b.mid) - JAMSU.flat;
