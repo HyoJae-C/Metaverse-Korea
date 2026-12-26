@@ -9,7 +9,7 @@ import { landmarkPlaces, landmarkMatches, pierPlaces } from '../game/landmark-se
 import { loadFavs, saveFavs, hasFav, toggleFav, addSpot, removeFav } from './map-favs.js';
 import { tripTimes, tripClock } from '../core/trip-times.js';
 import { isGameNight } from '../core/show-clock.js';
-import { PEOPLE_K } from '../core/world-scale.js';
+import { PEOPLE_K, QUARTER } from '../core/world-scale.js';
 
 export { CATEGORY_ICON, DISTRICT_NAME };
 
@@ -546,7 +546,7 @@ export class MapView {
     const seoulBtn = this.root.querySelector('.map-seoul');
     if (seoulBtn) {
       seoulBtn.classList.toggle('on', far);
-      seoulBtn.querySelector('span').textContent = t(far ? 'map.locate' : 'map.seoul'); // (where a tap, or M, goes)
+      if (QUARTER) seoulBtn.querySelector('span').textContent = t(far ? 'map.locate' : 'map.seoul'); // (where a tap, or M, goes)
     }
     // Only what is on screen (zoomed in, most of the city is not).
     const [vx0, vz0] = this.toWorld(0, 0), [vx1, vz1] = this.toWorld(this.canvas.width, this.canvas.height);
@@ -1446,6 +1446,7 @@ export class MapView {
     const seoulBtn = this.root.querySelector('.map-seoul');
     if (seoulBtn) {
       seoulBtn.hidden = !this.seoul;
+      if (!QUARTER) seoulBtn.querySelector('kbd')?.remove(); // (M goes out to all of Seoul with the size switch only)
       seoulBtn.onclick = () => this.toggleSeoul();
     }
     addEventListener('resize', () => { if (this.open) { this._resize(); this.draw(); } });
