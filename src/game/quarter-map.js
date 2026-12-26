@@ -10,7 +10,7 @@ import { quarterProps } from './quarter-props.js';
 import { shrinkLandmarks } from './quarter-landmarks.js';
 import { quarterWalls } from './quarter-walls.js';
 import { quarterLake } from './quarter-lake.js';
-import { withDdp, ddpMoves } from './quarter-ddp.js';
+import { SITES, withSite, ddpMoves } from './quarter-sites.js';
 
 // Districts done so far; the rest keep today's blocks at a quarter of the height.
 export const QUARTER_DISTRICTS = ['bukchon', 'seongsu', 'gyeongbokgung', 'itaewon', 'seodaemun', 'hongdae', 'yeonnam', 'mangwon', 'yeouido', 'euljiro', 'dongmyo', 'myeongdong', 'gangnam', 'samseong'];
@@ -92,11 +92,10 @@ export function withPalace(map, palace) {
   return out;
 }
 export const quarterFetch = (fetchJson) => async (file) => {
-  if (file === 'districts/euljiro.json') return withDdp(...await Promise.all([fetchJson(file), fetchJson('quarter/ddp.json')]));
-  const id = PALACES.find((p) => file === `districts/${p}.json`);
-  if (!id) return fetchJson(file);
-  const [map, palace] = await Promise.all([fetchJson(file), fetchJson(`quarter/palaces/${id}.json`)]);
-  return withPalace(map, palace);
+  const id = file.match(/^districts\/(\w+)\.json$/)?.[1], palace = PALACES.includes(id), site = SITES[id];
+  const [map, own, built] = await Promise.all([fetchJson(file), palace && fetchJson(`quarter/palaces/${id}.json`), site && fetchJson(`quarter/${site}.json`)]);
+  const out = own ? withPalace(map, own) : map;
+  return built ? withSite(out, built) : out;
 };
 
 // The big roads between districts, drawn wide for today's people, against

@@ -16,6 +16,11 @@
 //     "heron": true,                                  // a grey heron (core/heron.js)
 //     "lanterns": { … } }                             // the lantern festival (core/lanterns.js)
 //
+// A stream drawn smaller (`k`, ?scale=quarter: game/quarter-stream.js) keeps
+// every number above but `at` in its own metres, 1/k times the ground's: (u, v),
+// the model and what stands along it are laid out as ever, and only frameOf
+// and what returns ground points or heights know about k.
+//
 // The ground is flat and collision is 2D, so the stream has two layers.
 // On the street the whole channel is a wall (only bridge decks cross it);
 // down by the water the banks' walls are what you bump into. Each stair is a
@@ -43,9 +48,10 @@ const WALL = 0.3;
 const EPS = 1e-6;
 const frames = new WeakMap();
 export function frameOf(s) {
-  const key = s.at[0] + ',' + s.at[1];
+  const key = s.at[0] + ',' + s.at[1] + ',' + (s.k || 1);
   const hit = frames.get(s);
   if (hit?.key === key) return hit;
+  if (s.k && s.k !== 1) { const f = smallFrame(s, key); frames.set(s, f); return f; }
   const pts = (s.path || [[0, 0], [s.len, 0]]).map(([x, z]) => [s.at[0] + x, s.at[1] + z]);
   const segs = [];
   let s0 = 0;
@@ -97,6 +103,12 @@ export function frameOf(s) {
   };
   frames.set(s, f);
   return f;
+}
+// The same stream at 1/k, in its own metres: what the model is built in.
+const ownSize = (s) => ({ ...s, at: [s.at[0] / s.k, s.at[1] / s.k], k: 1 });
+function smallFrame(s, key) {
+  const k = s.k, own = frameOf(ownSize(s)), toWorld = (u, v) => own.toWorld(u, v).map((n) => n * k);
+  return { ...own, key, bent: true, toWorld, toStream: (x, z) => own.toStream(x / k, z / k), quads: (...a) => own.quads(...a).map((q) => q.map(([x, z]) => [x * k, z * k])) };
 }
 // (u, v) of a point for stream s (main.js: the lantern festival).
 export const streamUV = (s, x, z) => frameOf(s).toStream(x, z);
@@ -185,7 +197,7 @@ export const EDGE_SEAT = { every: 1.5, sink: 0.22 };
 export function edgeSeats(streams) {
   const out = [];
   for (const s of streams) {
-    const ww = (s.water || 8) / 2, D = s.depth || 4, F = frameOf(s);
+    const ww = (s.water || 8) / 2, k = s.k || 1, D = (s.depth || 4) * k, F = frameOf(s);
     const clear = (u) => u > 3 && u < s.len - 1
       && !(s.bridges || []).some((b) => Math.abs(u - b.u) < b.w / 2 + 0.8)
       && !(s.stones || []).some((st) => Math.abs(u - st.u) < 1.6);
@@ -193,7 +205,7 @@ export function edgeSeats(streams) {
       if (!clear(u)) continue;
       for (const sd of [-1, 1]) {
         const [x, z] = F.toWorld(u, sd * (ww + 0.18));
-        out.push({ x, z, y: -D - EDGE_SEAT.sink, ry: (sd > 0 ? Math.PI : 0) - F.angAt(u), stand: F.toWorld(u, sd * (ww + 1)), standY: -D, street: true, edge: true });
+        out.push({ x, z, y: -D - EDGE_SEAT.sink * k, ry: (sd > 0 ? Math.PI : 0) - F.angAt(u), stand: F.toWorld(u, sd * (ww + 1)), standY: -D, street: true, edge: true });
       }
     }
   }
@@ -205,7 +217,7 @@ export function edgeSeats(streams) {
 // decides whether a spot under a bridge is on the deck or below it.
 export function streamAt(streams, x, z, low) {
   for (let i = 0; i < streams.length; i++) {
-    const s = streams[i], hw = s.w / 2, D = s.depth || 4;
+    const s = streams[i], hw = s.w / 2, D = (s.depth || 4) * (s.k || 1);
     const F = frameOf(s), [u, v] = F.bent ? F.toStream(x, z) : [x - s.at[0], z - s.at[1]];
     for (const st of s.stairs || []) {
       const L = lane(s, st);
@@ -230,8 +242,9 @@ export function buildStreams(streams, scene) {
   const root = new THREE.Group();
   root.name = 'streams';
   const ticks = [];
-  for (const s of streams) {
-    const g = new THREE.Group();
+  for (const st of streams) {
+    const g = new THREE.Group(), s = st.k && st.k !== 1 ? ownSize(st) : st;
+    if (s !== st) g.scale.setScalar(st.k);
     const F = frameOf(s);
     if (!F.bent) g.position.set(s.at[0], 0, s.at[1]); // a bending one is built in (u, v) and bent onto the ground
     ticks.push(buildOne(g, s, F.bent ? F : null));

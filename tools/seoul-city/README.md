@@ -37,10 +37,18 @@ give or take one. Then list the district in `QUARTER_DISTRICTS`.
 
 `python3 tools/seoul-city/build_ddp.py <work dir> <south-korea .osm.pbf>` (a minute; run it
 before `build_quarter.py`) writes `public/regions/another-seoul/quarter/ddp.json`
-(`src/game/quarter-ddp.js`): DDP's real outline, the park's lawns and the city
+(`src/game/quarter-sites.js`): DDP's real outline, the park's lawns and the city
 wall's remains beside it, and where the hall's door, the meeting spot, the
 stamp and subway exit 1 go. The outline and places are on record; the wall's
 height, the way in and the roof strip are made up.
+
+## build_stream.py: Cheonggyecheon at 1/4
+
+`python3 tools/seoul-city/build_stream.py` (run it before `build_quarter.py`) writes
+`public/regions/another-seoul/quarter/stream.json` (`src/game/quarter-sites.js`): the channel
+5.5 m wide on today's centre line, its bridges, stairs, stones and lanterns where they were
+along it, and Cheonggyecheon-ro close beside it. Its numbers are in metres of `k`
+(`src/core/stream.js`). Deeper than a true quarter (1.7 m, not 1.1), so people clear the bridges.
 
 ## build_fill.py: the real buildings between the districts at 1/4
 

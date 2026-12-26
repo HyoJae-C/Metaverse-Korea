@@ -1,5 +1,5 @@
 """Dongdaemun Design Plaza at 1/4 for the all-1/4 size (?scale=quarter,
-src/game/quarter-ddp.js): its real curved outline on its real spot, the
+src/game/quarter-sites.js): its real curved outline on its real spot, the
 History & Culture Park's lawns and the city wall's remains east of it, and
 what belongs to it (the way in, the meeting spot, the stamp, subway exit 1)
 moved along. Today's DDP is the game's own shape, 4.7 times the real ground.
@@ -100,13 +100,5 @@ def main(work, pbf):
     assert [len(v) for v in out['drop'].values()] == [2, 1, 2, 1], out['drop']
     json.dump(out, open(ROOT + 'quarter/ddp.json', 'w'), ensure_ascii=False, separators=(',', ':'))
     print(f'body {body.area:.0f} m2 (today {Polygon(building["p"]).area:.0f}), {len(lawns)} lawns, exit 1 {body.distance(Point(EXIT["at"])):.1f} m off the wall')
-
-# Today's district map with the site as it will be: what quarter-ddp.js does.
-def with_ddp(m, d):
-    m = dict(m)
-    for k, gone in d['drop'].items():
-        at = lambda o: [o['x'], o['z']] if k == 'landmarks' and 'x' in o else o.get('p', [None])[0]
-        m[k] = [o for o in m[k] if at(o) not in gone] + d[k]
-    return m
 
 if __name__ == '__main__': main(*sys.argv[1:])

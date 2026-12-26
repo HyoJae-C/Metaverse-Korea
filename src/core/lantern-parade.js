@@ -74,18 +74,26 @@ export function along(r, s) {
 export function paradeRoutes(stream, off) {
   const F = frameOf(stream), D = stream.depth || 4;
   const W = (x, z, y = 0) => [x + off[0], y, z + off[1]];
-  const S = (u, v, y) => { const [x, z] = F.toWorld(u, v); return [x, y, z]; };
+  // (A stream drawn smaller, ?scale=quarter: u stays as far along the ground, the
+  // walkway and the stairs are its own, and the road is beside it: `road`, metres
+  // north of the middle, quarter/stream.json.)
+  const k = stream.k || 1, mid = (stream.w + (stream.water || 8)) / -4;
+  const S = (u, v, y) => { const [x, z] = F.toWorld(u / k, v); return [x, y * k, z]; };
   const walk = [];
-  for (let u = WALK.from; u > WALK.to; u -= 8) walk.push(S(u, WALK.v, -D)); // (following the stream's bends)
-  walk.push(S(WALK.to, WALK.v, -D));
-  for (const [u, v, y] of STAIRS) walk.push(S(u, v, y < 0 ? -D : 0));
+  for (let u = WALK.from; u > WALK.to; u -= 8) walk.push(S(u, k < 1 ? mid : WALK.v, -D)); // (following the stream's bends)
+  walk.push(S(k < 1 ? 124 - 10.5 * k : WALK.to, k < 1 ? mid : WALK.v, -D));
+  for (const [u, v, y] of STAIRS) walk.push(k < 1 ? S(124 + (u - 124) * k, -stream.w / 2 - 1.2, y < 0 ? -D : 0) : S(u, v, y < 0 ? -D : 0));
   const { point } = placeOf('jogyesa');
-  STREET.forEach(([x, z], i) => { const p = i === STREET.length - 1 ? point([x + off[0], z + off[1]]) : [x + off[0], z + off[1]]; walk.push([p[0], 0, p[1]]); }); // (the last: inside the gate)
+  // (the real streets: along the road by the stream, then up Ujeongguk-ro)
+  const byRoad = (u) => F.toWorld(u / k, -stream.road / k).map((n, i) => n - off[i]);
+  const street = k < 1 ? [byRoad(124 + 2 * k), byRoad(93), [132.8, 186], [134, 177], [136, 160], [136.6, 145], STREET.at(-2), STREET.at(-1)] : STREET;
+  const floatRoad = k < 1 ? [byRoad(222), byRoad(177), street[0], byRoad(94), [133.6, 186], [134.8, 177], [137.2, 160], [138.4, 145], [138, J.iljumun.z]] : FLOAT_ROAD;
+  street.forEach(([x, z], i) => { const p = i === street.length - 1 ? point([x + off[0], z + off[1]]) : [x + off[0], z + off[1]]; walk.push([p[0], 0, p[1]]); }); // (the last: inside the gate)
   const walkers = route(walk);
-  const floats = route(FLOAT_ROAD.map(([x, z]) => W(x, z)));
+  const floats = route(floatRoad.map(([x, z]) => W(x, z)));
   // Where the two ways meet (Cheonggyecheon-ro, at the top of the stairs):
   // a float keeps its place in the column by the distance past this corner.
-  const meet = (r) => r.pts.find((q) => Math.hypot(q.p[0] - off[0] - STREET[0][0], q.p[2] - off[1] - STREET[0][1]) < 0.01).L;
+  const meet = (r) => r.pts.find((q) => Math.hypot(q.p[0] - off[0] - street[0][0], q.p[2] - off[1] - street[0][1]) < 0.01).L;
   return { walkers, floats, meet: { w: meet(walkers), f: meet(floats) } };
 }
 
