@@ -106,14 +106,14 @@ def no_army(osm, ground):
     assert not any(m.intersects(ground) for m in army), 'a military place in the way'
 
 
-def way_there(ways):
-    """The real roads from the base map's end to the park's east gate, and on round to its west gate."""
+def way_there(ways, names=ROADS, start=START, ends=(EAST_GATE, WEST_GATE)):
+    """The real roads (of these names) from the base map's end to a place's gates (here the east one, then on round to the west one)."""
     import heapq
     from collections import defaultdict
     g = defaultdict(dict)
     for e in ways:
         t = e[2]
-        if t.get('name') not in ROADS or t.get('highway') not in ROAD_W or t.get('tunnel'): continue
+        if t.get('name') not in names or t.get('highway') not in ROAD_W or t.get('tunnel'): continue
         p = [tuple(round(v, 2) for v in G(q)) for q in e[3]]
         for a, b in zip(p, p[1:]): g[a][b] = g[b][a] = (math.dist(a, b), t['name'], t['highway'])
     def path(s, t):
@@ -127,7 +127,7 @@ def way_there(ways):
         while out[-1] != s: out.append(P[out[-1]])
         return out[::-1]
     out = []; seen = set()
-    for p in (path(START, EAST_GATE), path(START, WEST_GATE)):
+    for p in [path(start, q) for q in ends]:
         for a, b in zip(p, p[1:]):
             _, n, k = g[a][b]
             if (a, b) in seen: out.append(None); continue

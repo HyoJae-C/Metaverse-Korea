@@ -108,6 +108,15 @@ then `build_jamsil.py <work dir>` writes `quarter/places/jamsil.json`: the Olymp
 degrees; `gates`: the slices you walk in through, made up), the halls, courts and paths,
 and Asia Park. Modu Ballpark stays the songpa district's. Heights are estimates.
 
+## build_peacehall.py: Kyung Hee University and its Peace Hall
+
+`extract_place.py <south-korea.osm.pbf> <work dir>/peacehall-osm.json 127.024 37.571 127.068 37.606`,
+then `build_peacehall.py <work dir>` writes `quarter/places/peacehall.json`: the campus, its
+houses, courts, ponds and trees, the wooded slope of Cheonjangsan behind it, and the real roads
+from the base map's end of Wangsan-ro to the gate, with a bridge over Jeongneungcheon. The Peace
+Hall and the main hall stand on their real outlines; their looks and heights are made up
+(`src/game/peacehall-grounds.js`). The campus is flat; the real one climbs.
+
 ## build_fill.py: the real buildings between the districts at 1/4
 
 `python3 tools/seoul-city/build_fill.py <work dir>` (about 2 minutes; run it after

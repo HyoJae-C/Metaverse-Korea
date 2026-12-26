@@ -46,4 +46,13 @@ export const EAST = [
     },
     draw: () => import('./jamsil-grounds.js'),
   },
+  {
+    id: 'peacehall',
+    names: { campus: { ko: '경희대학교', en: 'Kyung Hee University' }, hill: { ko: '천장산', en: 'Cheonjangsan' }, pond: { ko: '선동호', en: 'Seondongho Pond' } },
+    apply(map, data) {
+      withHills(map, data, 'peacehall');
+      map.blockers.push(...data.landmarks.map((l) => ({ p: l.p, d: 'peacehall' })));
+    },
+    draw: () => import('./peacehall-grounds.js'),
+  },
 ];
