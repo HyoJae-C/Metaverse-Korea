@@ -15,6 +15,7 @@ import { PACK } from '../data/characters/index.js';
 import { PALETTES, dyeColor, PANTS_CUT, LOAFERS, BOOTS, accessory, shapeOf } from '../data/appearance.js';
 import { buildBlush, buildGlow, buildHair, buildLips, jawMove, isScalpHair, EYE_TRANSFORM, NOSE_TRANSFORM } from './hair-styles.js';
 import { buildOutfit } from './outfit-mesh.js';
+import { furMaterial } from './fur-trim.js';
 import { addSkirt, printMaterial } from './skirt-mesh.js';
 import { restBox } from './skin-bounds.js';
 import { makeEars } from './animal-wear.js';
@@ -934,6 +935,8 @@ export async function attachModel(look, { root, body, headAcc, bodyAcc }) {
       if (mat) o.material = mat;
     });
   }
+  const furMesh = wearDef?.outfit?.furTrim && m.getObjectByName('Outfit_Fur');
+  if (furMesh) furMesh.material = furMaterial(wearDef.outfit.furTrim); // a parka's fur trim
   // A skirt over the everyday clothes (its own mesh and patterned material).
   const outfit = defOf(id).wear?.outfit;
   const skirtMesh = outfit && skirtId ? addSkirt(m, skirtId, outfit) : null;

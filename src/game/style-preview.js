@@ -19,7 +19,7 @@ import { DEFAULT_LOOK } from '../data/appearance.js';
 // view is let go.
 // What stays in view for each kind of piece: the outfit's own meshes
 // (core/outfit-mesh.js names), or what hangs on the head or the body.
-const TOP = /^Outfit_(Body|Limbs|Print|Tail)/;
+const TOP = /^Outfit_(Body|Limbs|Print|Tail|Fur)/;
 const SHOW = {
   head: 'head', face: 'head', ear: 'head', neck: 'body', back: 'body', hand: 'body',
   shoes: /^Outfit_Shoes/, pants: /^Outfit_Legs/, skirt: /^Skirt$/, model: TOP,

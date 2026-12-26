@@ -469,6 +469,8 @@
     {"id":"nanji-gap","p":[[-3950,-559.1],[-3850.9,-521.3],[-3828.4,-507.3],[-3796.4,-483.4],[-3783.8,-485.6],[-3769.9,-480.9],[-3764.9,-474.8],[-3770.8,-465],[-3766,-464.2],[-3765.3,-461.1],[-3723.8,-430.1],[-3726.6,-424.5],[-3715.8,-419.2],[-3950,-419.2],[-3950,-459.2],[-3832,-459.2],[-3832,-482],[-3915,-482],[-3915,-527],[-3950,-527]],"note":"Han River in front of Nanji, which no map had (a strip right across the river, and the south bank's edge): the real river at 1/4 (OpenStreetMap), less the water already there and the roads (scripts/han-gap-nanji.mjs)."}
   ],
   "screens": [
+    { "at": [-2947, -261.7], "wall": 3, "w": 22, "h": 11, "y": 4, "ad": "fashion", "note": "Hongdae Walking Street, by its gate, over the E-1 square: the shops' new clothes (Yozi 2026-12-27). Placed on the 1/4 city's buildings." },
+    { "at": [-2942.2, -252.1], "wall": 3, "w": 10, "h": 13, "y": 5, "ad": "fashion", "note": "Hongdae Walking Street, the E-1 square's east side: the shops' new clothes (Yozi 2026-12-27)" },
     {"at": [-2953.7, -264.8], "w": 9, "h": 5, "roof": 1.2, "ad": "finland", "until": "2026-12-31T20:00:00+09:00", "note": "Hongdae Walking Street, on a roof at its south end, while Santa Claus Village is open (Yozi 2026-12-23)"},
     {"at": [-1451.9, 298.4], "w": 10, "h": 5.5, "roof": 3.4, "ad": "finland", "until": "2026-12-31T20:00:00+09:00", "note": "Itaewon's World Food Street, on a roof at its south end, while Santa Claus Village is open (Yozi 2026-12-23)"},
     {"at":[-583.2,1273.3],"w":16,"h":22,"y":6,"city":{"top":"WELCOME TO","local":"강남","name":"GANGNAM","hue":285},"note":"Gangnam Station's big screens, 1 of 6 [build-gangnam screen]"},
@@ -495,6 +497,7 @@
         -13.25
       ],
       "along": -19,
+      "ad": "fashion",
       "w": 7,
       "h": 14,
       "y": 14
@@ -505,6 +508,7 @@
         -13.25
       ],
       "along": 19,
+      "ad": "fashion",
       "w": 7,
       "h": 14,
       "y": 14
@@ -516,7 +520,8 @@
       ],
       "w": 46,
       "h": 11.5,
-      "y": 30
+      "y": 30,
+      "ad": "fashion"
     },
     {"at": [-1557.9, -714.2], "w": 18, "h": 24, "y": 6, "image": "ads/furniture-egg-chair.webp", "note": "Furniture ad (Yozi 2026-12-26). Facing Jong-ro from the south side, across from Jogyesa. It was at [-1620.9, -706.8], 43 m from any wall, so it hung off a corner in the air (Yozi 2026-11-16)."},
     {"at": [-1531.1, -633.1], "quarter": true, "w": 40, "h": 21.5, "y": 8, "image": "ads/furniture-pocha.webp", "note": "Furniture ad (Yozi 2026-12-26), by Jong-ro. This and the two below moved to walls with open ground in front: on the 1/4 map their old spots were hidden behind houses."},

@@ -186,6 +186,29 @@ const JEOGORI = { outfit: { hem: 0.86, sleeve: 0.84, cuff: 'accent', collar: 'ac
 const BAJI = { outfit: { hem: 0.6, sleeve: 0.84, cuff: 'accent', collar: 'accent2', goreum: 'accent', bulk: 0.014 }, colors: { accent2: IVORY } };
 const DURUMAGI = { outfit: { hem: 0.6, coat: 0.2, sleeve: 0.84, cuff: 'top', collar: 'accent2', goreum: 'accent', bulk: 0.02 }, colors: { accent2: IVORY } };
 
+// Winter tops for everyone (Yozi 2026-12-27), two colours each: a quilted
+// liner jacket (깔깔이) with snaps, a Nordic jumper with a snowflake yoke, a
+// checked overshirt (셔켓) and a two-tone hiking shell with a hood. The quilt,
+// the check and the snowflakes are prints (data/skirts.js, PAJAMA_PRINTS).
+const LINER = { hem: 0.56, sleeve: 0.84, cuff: 'accent', rib: 'accent', collar: 'accent', placket: 'accent', buttons: { role: 'accent2', n: 4, x: 0, top: 1.02, gap: 0.12, size: 0.026 }, slant: 'accent', bulk: 0.026 };
+const NORDIC = { hem: 0.56, sleeve: 0.84, cuff: 'accent', rib: 'accent', turtle: 'accent', wrapPrint: true, bulk: 0.018 };
+const SHACKET = { hem: 0.54, sleeve: 0.84, cuff: 'top', collar: 'accent', points: 'accent', flaps: 'accent', buttons: { role: 'accent2', n: 4, x: 0, top: 0.98, gap: 0.12, size: 0.03 }, bulk: 0.024 };
+const SHELL = { hem: 0.54, sleeve: 0.84, arms: 'accent', yoke: 'accent', cuff: 'accent2', collar: 'accent', zip: 'accent2', hood: 'accent', slant: 'accent2', chestZip: 'accent2', bulk: 0.022 };
+const WINTER_TOPS = {
+  'liner-olive': { outfit: { ...LINER, print: 'quilt-olive' }, colors: { top: 0x8a9358, accent: 0x5f673c, accent2: 0xe9dfc4 } },
+  'liner-black': { outfit: { ...LINER, print: 'quilt-black' }, colors: { top: 0x4a4a54, accent: 0x26262b, accent2: 0xe9dfc4 } },
+  'nordic-red': { outfit: { ...NORDIC, print: 'nordic-red' }, colors: { top: 0xc8322f, accent: 0xc8322f } },
+  'nordic-navy': { outfit: { ...NORDIC, print: 'nordic-navy' }, colors: { top: 0x3a4f8c, accent: 0x3a4f8c } },
+  'shacket-red': { outfit: { ...SHACKET, print: 'check-red' }, colors: { top: 0xd8392f, accent: 0x3a3338, accent2: 0xe9dfc4 } },
+  'shacket-camel': { outfit: { ...SHACKET, print: 'check-camel' }, colors: { top: 0xe0b67c, accent: 0x7a5640, accent2: 0xf3e6c8 } },
+  'shell-teal': { outfit: SHELL, colors: { top: 0xe9e6de, accent: 0x5fb3b8, accent2: 0x2b2b31 } },
+  'shell-orange': { outfit: SHELL, colors: { top: 0x5a5e68, accent: 0xf07a34, accent2: 0x2b2b31 } },
+};
+
+// A white short puffer with a raccoon fur trim on its hood (Yozi 2026-12-27):
+// the hood goes up and down (ownHood), the fur (core/fur-trim.js) with it.
+const RACCOON = { outfit: { hem: 0.5, sleeve: 0.84, cuff: 'top', quilt: true, collar: 'top', puffHem: 'accent', zipper: { tape: 'accent', metal: 'accent2', pull: 'accent2' }, slant: 'accent', furTrim: ['#b39a80', '#fff6e8', '#cbb092'], bulk: 0.045 }, colors: { top: 0xffffff, accent: 0xd9d4ca, accent2: 0xe3c98a, accent3: 0xe9e4da, stitch: 0xe6e2da }, rules: [['Head', '1,1', 'top']] };
+
 // Colour variants of a garment: { id: colours } -> model defs on one GLB.
 const variants = (glb, emoji, base, list, extra = {}) => Object.fromEntries(Object.entries(list).map(([id, colors]) => [id,
   { url: `models/kaykit2/${glb}.glb`, emoji, wear: wear({ ...base, colors: { ...base.colors, ...colors } }), ...extra }]));
@@ -262,6 +285,7 @@ export default {
     ...variants('rogue', '🧶', KNIT, {
       'knit-grey': { top: 0x9a9ca3, accent: 0x84868d }, 'knit-navy': { top: 0x51639a, accent: 0x44558a }, 'knit-cream': { top: 0xeee6d3, accent: 0xddd3bd },
     }),
+    ...Object.fromEntries(Object.entries(WINTER_TOPS).map(([id, def]) => [id, { url: 'models/kaykit2/rogue.glb', emoji: '🧥', wear: wear(def) }])),
     ...Object.fromEntries(Object.entries(TOPS).map(([id, def]) => [id, { url: 'models/kaykit2/rogue.glb', emoji: '👕', wear: wear(def) }])),
     ...Object.fromEntries(Object.entries(XMAS_CLOTHES).map(([id, def]) => [id, { url: 'models/kaykit2/rogue.glb', emoji: '🎅', wear: wear(def) }])),
     ...Object.fromEntries(Object.entries(PAJAMAS).map(([id, def]) => [id, { url: 'models/kaykit2/rogue.glb', emoji: def.emoji, wear: wear(def) }])),
@@ -269,6 +293,7 @@ export default {
       { url: 'models/kaykit2/rogue.glb', emoji: '👗', skirt: id, wear: wear({ ...def, colors }) }])),
     ...Object.fromEntries(Object.entries(ONESIES).map(([id, { ears, outfit, colors }]) => [id,
       { url: 'models/kaykit2/rogue_hooded.glb', emoji: '🧸', ears, hood: true, ownHood: true, wear: wear({ outfit, colors, rules: [['Head', '1,1', 'top']] }) }])),
+    'raccoon-white': { url: 'models/kaykit2/rogue_hooded.glb', emoji: '🧥', wear: wear(RACCOON), hood: true, ownHood: true },
     'windbreaker-yellow': { url: 'models/kaykit2/rogue_hooded.glb', emoji: '🧥', wear: wear(WINDBREAKER), hood: true, ownHood: true },
     // Hanbok: all on the basic model, so the face stays the same.
     ...variants('rogue', '🪭', JEOGORI, {
