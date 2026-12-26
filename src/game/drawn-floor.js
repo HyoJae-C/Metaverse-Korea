@@ -11,7 +11,7 @@
 const PLACES = new Set(['north-wall', 'naksan', 'bukhansan-park', 'hyeonchungwon-park', 'bukchon-hill', 'gimpo', 'han-bridges', 'dreamforest', 'eungbong', 'peacehall', 'oksu-park', 'nanji-park', 'park-grounds', 'jamsil', 'namsan-wall', 'namsan-summit', 'seonyudo', 'landmarks']);
 const CELL = 6; // m
 const NEAR = 60; // m from its box: learnt
-const UP = 0.5, DOWN = 0.6; // m: how far off the walked height a surface still is the floor
+const UP = 0.5, DOWN = 0.3; // m: how far off the walked height a surface still is the floor
 const SMALL = 0.5, SMALL_UP = 0.2; // m²: a smaller piece (a shrub's top, a bench) is a step only when it is low
 const ON_HILL = 0.5; // m: below this the street's own paving is there too, so feet only ever go up
 const MAX = 60000; // triangles: a mesh past this is a model, not a floor
@@ -70,8 +70,14 @@ export function createDrawnFloor(scene) {
 
   return {
     update(p) {
-      if (queue.length) { at = learn(queue[0], at); if (!at) queue.shift(); }
-      else if (++look % 60 === 1) find(p);
+      // (small ones share a frame)
+      for (let left = A_FRAME; queue.length && left > 0;) {
+        const g = queue[0].geometry;
+        left -= (g.index ? g.index.count : g.attributes.position.count) / 3 - at / 3;
+        at = learn(queue[0], at);
+        if (!at) queue.shift();
+      }
+      if (!queue.length && ++look % 30 === 1) find(p);
     },
     y(x, z, base) {
       const list = cells.get(key(Math.floor(x / CELL), Math.floor(z / CELL)));
@@ -85,7 +91,7 @@ export function createDrawnFloor(scene) {
         const y = list[t + 1] + u * (list[t + 4] - list[t + 1]) + w * (list[t + 7] - list[t + 1]);
         if (y > top && y <= base + list[t + 9]) top = y;
       }
-      return top > base || (base > ON_HILL && top > base - DOWN) ? top : base;
+      return top > base || (base > ON_HILL && !queue.length && top > base - DOWN) ? top : base;
     },
   };
 }
