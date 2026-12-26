@@ -4,6 +4,7 @@
 //
 //   The red running track round the big lawn.
 //   The Air Park's eight old planes on their pads (real spots; looks made up).
+//   Its two memorials, as plain stones on their real spots.
 //   Benches along the paths (made up).
 //   The rose garden's beds between its spokes, and the pond's reeds.
 //
@@ -13,7 +14,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { leafHash } from '../core/season.js';
 import { pointInPoly } from '../core/collision.js';
 import { build as buildPark } from './park-grounds.js';
-import { benches, loop, meshes, painted, sheet, shrunk } from './place-paint.js';
+import { benches, box, loop, meshes, painted, sheet, shrunk } from './place-paint.js';
 
 // An old plane l long, nose along +x, standing on its wheels.
 const PAINT = { heli: [0x5b6b45, 0x3d4a30], jet: [0x98a3ab, 0x6f7a83], prop: [0xb4b9b8, 0x6f7a80], cargo: [0x6f7a55, 0x4d5a40] };
@@ -63,6 +64,7 @@ export function build({ scene, data, groundY, lowSpec = false }) {
     flat.push(painted(sheet(q.pad, 0.07), 0xc9c6bd));
     up.push(plane(q.k, q.l).rotateY(-Math.atan2(q.u[1], q.u[0])).translate(q.x, 0.02, q.z));
   }
+  for (const [x, z] of data.stones) up.push(painted(box(1, 0.12, 1, x, 0, z), 0xc4c0b6), painted(box(0.7, 0.12, 0.7, x, 0.12, z), 0xb3afa5), painted(new THREE.CylinderGeometry(0.13, 0.2, 1.5, 4).rotateY(Math.PI / 4).translate(x, 0.99, z), 0xd6d3ca));
   const [rx, rz, rr, spokes] = data.roses; // low hedges between the garden's spokes, the last roses on them
   spokes.forEach((s, i) => {
     const a = s * Math.PI / 4, b = (spokes[(i + 1) % spokes.length] + (i + 1 === spokes.length ? 8 : 0)) * Math.PI / 4, arc = [];

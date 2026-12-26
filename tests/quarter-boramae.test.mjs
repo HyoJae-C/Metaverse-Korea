@@ -53,8 +53,10 @@ test('from the street into the park and round it', () => { // a flood over half 
   for (const q of data.planes) assert.ok(collision.blocked(q.x, q.z, RADIUS), q.n);
 });
 
-test('nothing guarded, and no memorial made up', () => {
+test('nothing guarded, and the memorials are plain stones, not sculptures', () => {
   assert.deepEqual(data.art, []);
+  assert.equal(data.stones.length, 2);
+  for (const q of data.stones) assert.ok(collision.blocked(...q, RADIUS));
   assert.ok(!/military|부대|사령부/.test(JSON.stringify(data)));
 });
 

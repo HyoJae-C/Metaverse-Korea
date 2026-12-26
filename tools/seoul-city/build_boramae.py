@@ -9,7 +9,7 @@ Writes public/regions/another-seoul/quarter/places/boramae.json. The park's
 ground, woods, water, paths, courts and buildings: build_park.py. Added here:
 the running track round the lawn, the reeds, the rose garden's spokes, the
 eight old planes of the Air Park (real spots; the way each looks is made up).
-Left out until there are photos: its memorials.
+Its two memorials stand on their real spots as plain stones (their look is made up).
 """
 import json, math, os, sys
 from shapely.geometry import LineString, Point, Polygon
@@ -26,7 +26,9 @@ PLANES = {'UH-1B': ['heli', 3.2], 'F-5B Fighter': ['jet', 3.6], 'F-86F Fighter':
 
 def main(work):
     osm = without_secrets(json.load(open(f'{work}/{ID}-osm.json')))
-    # no memorial made up; the skate park is one of the game's kinds
+    park0 = next(Polygon([G(q) for q in e[3]]) for e in osm if e[1] == build_park.SPEC[ID]['park'])
+    # (the memorials are drawn by the place, not as one of the parks' sculptures)
+    stones = [[r2(v) for v in G(e[3][0])] for e in osm if e[0] == 'n' and (e[2].get('tourism') == 'artwork' or e[2].get('historic') == 'memorial') and park0.contains(Point(G(e[3][0])))]
     osm = [e for e in osm if not (e[2].get('tourism') == 'artwork' or e[2].get('historic') == 'memorial')]
     os.makedirs(f'{work}/clean', exist_ok=True); json.dump(osm, open(f'{work}/clean/{ID}-osm.json', 'w'), ensure_ascii=False)
     by = {e[1]: e for e in osm if e[0] != 'n'}; poly = lambda i: Polygon([G(q) for q in by[i][3]]).buffer(0)
@@ -43,7 +45,7 @@ def main(work):
         a = list(pad.minimum_rotated_rectangle.exterior.coords); (ax, az), (bx, bz) = max(zip(a, a[1:]), key=lambda q: Point(q[0]).distance(Point(q[1]))); c = pad.centroid
         n = Point(ax, az).distance(Point(bx, bz)); ux, uz = (bx - ax) / n, (bz - az) / n
         planes.append({'n': e[2]['name'], 'k': k, 'l': l, 'x': r2(c.x), 'z': r2(c.y), 'u': [r2(ux), r2(uz)], 'pad': ring(pad)})
-    solid = [ring(LineString([(q['x'] - q['u'][0] * q['l'] * .42, q['z'] - q['u'][1] * q['l'] * .42), (q['x'] + q['u'][0] * q['l'] * .42, q['z'] + q['u'][1] * q['l'] * .42)]).buffer(q['l'] * .07 + .1, cap_style=2)) for q in planes]
+    solid = [ring(LineString([(q['x'] - q['u'][0] * q['l'] * .42, q['z'] - q['u'][1] * q['l'] * .42), (q['x'] + q['u'][0] * q['l'] * .42, q['z'] + q['u'][1] * q['l'] * .42)]).buffer(q['l'] * .07 + .1, cap_style=2)) for q in planes] + [ring(Point(q).buffer(.45, 2)) for q in stones]
 
     # the streets there: from where the game's Yeouidaebang-ro ends to the west gate, and round by Boramae-ro to the east one
     names = [('Yeouidaebang-ro', '여의대방로', 'primary', 8.4, street(osm, [(-2899, 969.6), (-2984, 1243)], ['여의대방로'])),
@@ -55,7 +57,7 @@ def main(work):
     walk = unary_union([beds.buffer(WALK), park, *[LineString(list(zip(l[::2], l[1::2]))).buffer(1) for v in out['paths'].values() for l in v]])
     out['houses'] = [h for h in out['houses'] if not beds.intersects(Polygon(h['p']))]
 
-    no = unary_union([track.buffer(1), roses.buffer(1), floor.buffer(1), poly(REEDS), beds.buffer(.4)] + [Polygon(q['pad']).buffer(1.2) for q in planes] + [Polygon(p) for p in solid])
+    no = unary_union([track.buffer(1), roses.buffer(1), floor.buffer(1), poly(REEDS), beds.buffer(.4)] + [Polygon(q['pad']).buffer(1.2) for q in planes] + [Polygon(p) for p in solid] + [Point(q).buffer(2) for q in stones])
     t = out['trees']; out['trees'] = [v for x, z in zip(t[::2], t[1::2]) if not no.contains(Point(x, z)) for v in (x, z)]
     out['fountains'].append([r1(floor.centroid.x), r1(floor.centroid.y), 2])
     c = roses.centroid; ends = [q for v in out['paths'].values() for l in v for q in (l[:2], l[-2:]) if 1 < math.dist(q, (c.x, c.y)) < 4]
@@ -64,9 +66,9 @@ def main(work):
     out['areas'].append({'k': 'water', 'p': ring(poly(POND).difference(unary_union([Polygon(h['p']) for h in out['houses']])), .2)})
     benches = rows(out, no, park)
     disc = lambda g: [r2(g.centroid.x), r2(g.centroid.y), r2((g.area / 3.1416) ** .5)]
-    out['approx'] = {'planes': 'How each old plane looks and which way it points; its spot, pad and length are real', 'trees': 'Which trees and benches stand where', 'heights': 'Heights with no floors on record; the hills are flat',
-                     'memorials': 'Two memorials are left out until there are photos', 'track': "The track's lanes and colour"}
-    out.update(id=ID, open=open_up(walk), roads=roads, solid=solid, planes=planes, benches=benches, track=ring(track, .15), lawn=ring(lawn, .15), reeds=ring(poly(REEDS)), roses=disc(roses) + [spokes], floor=disc(floor))
+    out['approx'] = {'planes': 'How each old plane looks and which way it points; its spot and pad are real, its length is as generally known for the type', 'trees': 'Which trees and benches stand where', 'heights': 'Heights with no floors on record; the hills are flat',
+                     'memorials': 'How the two memorials look: plain stones on their real spots', 'track': "The track's lanes and colour"}
+    out.update(id=ID, open=open_up(walk), roads=roads, solid=solid, planes=planes, stones=stones, benches=benches, track=ring(track, .15), lawn=ring(lawn, .15), reeds=ring(poly(REEDS)), roses=disc(roses) + [spokes], floor=disc(floor))
     x0, z0, x1, z1 = out['box']; s = json.dumps(out, separators=(',', ':'), ensure_ascii=False); open(f, 'w').write(s)
     print(f"spokes {spokes}; {len(s) / 1024:.0f} KB; streets {[(r['n']['en'], round(LineString(r['p']).length)) for r in roads]}; {len(planes)} planes, {len(benches)} benches, {len(out['trees']) // 2} trees, {len(out['open'])} rows opened; art {out['art']}, fountains {out['fountains']}")
 
