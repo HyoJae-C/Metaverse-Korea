@@ -470,8 +470,10 @@ try {
   await a.waitForSelector('#bg-panel [data-act="again"]', { timeout: 15000 });
   await b.waitForFunction(() => /💥/.test(document.querySelector('#bg-panel .bg-status')?.textContent || ''), null, { timeout: 15000 });
   // C, who is not in the game, sees the croc on their table with its teeth pressed.
+  // (C can be far behind on a busy CI machine: twice on 2026-12-26 this gave up after 15 s
+  // while C's state, read a moment later, had the toy and every press. By the clock, not C's frames.)
   step = 'C watches the croc game on the table';
-  await c.waitForFunction(() => { const w = __mk.boardWatch()[0]; return w && w.kind === 'croc' && w.toy && w.pressed >= 1; }, null, { timeout: 15000 });
+  await c.waitForFunction(() => { const w = __mk.boardWatch()[0]; return w && w.kind === 'croc' && w.toy && w.pressed >= 1; }, null, { timeout: 60000, polling: 250 });
   if (shotDir) { await c.evaluate(([x, z]) => { __mk.goto?.(x + 1.6, z + 1.6, Math.PI * 1.25); __mk.cam?.({ yaw: 0.8, pitch: 0.35, dist: 3.2 }); }, STAND); await c.waitForTimeout(700); await c.screenshot({ path: shotDir + '/watch-croc.png' }); }
   const pressed = await Promise.all([a, b].map((p) => p.evaluate(() => [...document.querySelectorAll('#bg-panel .bg-spot')].map((x) => x.textContent === '·' ? 1 : 0).join(''))));
   if (pressed[0] !== pressed[1]) throw new Error(`different boards: ${pressed[0]} vs ${pressed[1]}`);
