@@ -15,6 +15,7 @@ import json, math, sys, os, random
 import numpy as np, pyarrow.parquet as pq, shapely
 from shapely.geometry import LineString, Point, Polygon
 from shapely.ops import unary_union
+import secure
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../public/regions/another-seoul/')
 OLAT, OLON = 37.5446, 127.0557
@@ -165,10 +166,12 @@ def main(work, ids):
     t = pq.read_table(f'{work}/overture.parquet', columns=['id', 'height', 'num_floors', 'class', 'geometry'])
     geo = shapely.from_wkb(t.column('geometry').to_numpy(zero_copy_only=False))
     geo = shapely.transform(geo, lambda a: np.column_stack([(a[:, 0] - OLON) * M_LON / 4, -(a[:, 1] - OLAT) * M_LAT / 4]))
+    geo[shapely.STRtree(geo).query(secure.sites(work), predicate='intersects')] = shapely.Polygon()  # (secure.py)
     heights, floors, classes = (t.column(c).to_pylist() for c in ('height', 'num_floors', 'class'))
     for i, o in enumerate(t.column('id').to_pylist()): floors[i] = LOW.get(o, floors[i])
     tree = shapely.STRtree(geo)
     ways = [r for r in json.load(open(f'{work}/r.json')) if r[0] in ROAD and r[1] != 2 and len(r[2]) > 1]
+    shut = secure.sites(work); ways = [r for r in ways if not shut.contains(LineString(r[2]))]
     lines = [LineString(r[2]) for r in ways]
     wtree = shapely.STRtree(lines)
     maps = {d['id']: (half(load(d['map'])) if d['id'] in HALF else load(d['map']), d.get('offset', [0, 0])) for d in region['districts']}

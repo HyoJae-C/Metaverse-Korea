@@ -15,6 +15,7 @@ import json, math, sys, random
 import numpy as np, shapely
 from shapely.geometry import LineString, Point, Polygon, box
 from shapely.ops import unary_union
+import secure
 from build_quarter import ROOT, OLAT, OLON, M_LAT, M_LON, STOREY, load, parts
 
 HERE = ROOT.split('public/')[0]
@@ -103,7 +104,7 @@ def noeul(foot, ways, at):
 
 
 def main(work):
-    osm = json.load(open(f'{work}/nanji-osm.json')); rnd = random.Random(7)
+    shut = secure.sites(work); osm = [e for e in json.load(open(f'{work}/nanji-osm.json')) if e[1] in PARKS or not shut.intersects(LineString([G(q) for q in e[3]]) if len(e[3]) > 1 else Point(G(e[3][0])))]; rnd = random.Random(7)
     poly = lambda e: Polygon([G(q) for q in e[3]]).buffer(0)
     ways = {e[1]: e for e in osm if e[0] != 'n' and len(e[3]) > 1}
     park = {}

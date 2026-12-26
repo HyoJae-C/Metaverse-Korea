@@ -60,6 +60,14 @@ A new place goes in like it, listed in `src/game/quarter-places-west.js` or
 `-east.js` (x = -1300 is the line), its data in `quarter/places/<id>.json`: see
 `src/game/quarter-places.js`. `build_fill.py` then keeps off all their ground.
 
+## secure.py: military and security sites stay out
+
+`build_quarter.py`, `build_fill.py`, `build_park.py` and `build_nanji.py` drop every building and
+inner lane on them (`build_fill.py` also the buildings up in the woods that no source names), and
+plain wood covers the ground. The list is private: it lives in the project's shared folder, never
+here, and without it these scripts stop. Write no site's name or spot in code, commits or pull
+requests. A script of your own calls `secure.sites(work)` and leaves out what touches it.
+
 ## build_park.py: a park at 1/4
 
 `python3 tools/seoul-city/build_park.py <work dir> <id> [...]` reads `<work dir>/<id>-osm.json`
