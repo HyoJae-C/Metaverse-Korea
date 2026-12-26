@@ -424,6 +424,8 @@ export const VI = {
   'hud.music': 'Nhạc',
   'settings.title': 'Cài đặt',
   'settings.steady': 'Đi bộ đều (không chạy)',
+  'settings.fps': 'Khung hình mỗi giây',
+  'settings.fpsMax': 'Không giới hạn',
   'settings.saver': 'Tiết kiệm pin (mát hơn, 30 fps)',
   'settings.firstPerson': 'Góc nhìn thứ nhất (V)',
   'settings.steer': 'Cần điều khiển xoay góc nhìn (điện thoại)',

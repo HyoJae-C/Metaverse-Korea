@@ -13,7 +13,7 @@ import { inPoly } from '../core/skypark-ground.js';
 import { leafHash } from '../core/season.js';
 import { makeRibbons } from '../core/world.js';
 import { buildParkGrounds } from './park-grounds.js';
-import { heightOn, hillMeshes, painter, pairs } from './place-hills.js';
+import { heightOn, hillMeshes, offHills, painter, pairs } from './place-hills.js';
 
 const WHITE = 0xf1f2f0, STEEL = 0xc9ced2, WOOD = 0xa9825a, POST = 0x7a4a36, TILE = 0x4d5358;
 
@@ -55,7 +55,7 @@ export function build({ scene, data, groundY, lowSpec = false }) {
   group.name = 'dreamforest';
   const high = data.hills.find((h) => h.id === 'observatory'), hills = data.hills.filter((h) => h !== high);
   const y = heightOn(hills); // (the ground: without the stair and the deck in the air)
-  const park = buildParkGrounds({ scene: group, real: data, y, lowSpec });
+  const park = buildParkGrounds({ scene: group, real: { ...data, trees: offHills(data.trees, y) }, y, lowSpec });
 
   group.add(...hillMeshes(hills, y, { cell: lowSpec ? 4 : 3 }));
 

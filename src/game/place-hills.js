@@ -7,12 +7,17 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { inPoly, skyparkHeight } from '../core/skypark-ground.js';
 import { leafHash } from '../core/season.js';
 import { addSnowCover } from '../core/snow-cover.js';
+import { woodPatch } from '../core/wood-colors.js';
 import { hillGround, hillWays } from './hill-ground.js';
 
 export const pairs = (l) => { const p = []; for (let i = 0; i < l.length; i += 2) p.push([l[i], l[i + 1]]); return p; };
 
 // The ground's height on a place's hills (0 off them).
 export const heightOn = (hills) => (x, z) => { for (const h of hills) { const v = skyparkHeight(h, x - h.x, z - h.z); if (v) return v; } return 0; };
+
+// Trees ([x, z, x, z, ...]) but for those on the hills: a hill's wood is the
+// ground's colour (core/wood-colors.js), not trees strewn on it.
+export const offHills = (trees, y) => pairs(trees).filter(([x, z]) => y(x, z) < 0.6).flat();
 
 // One merged mesh of painted solids.
 export function painter() {
@@ -36,12 +41,16 @@ export function painter() {
   };
 }
 
+const GRASS = new THREE.Color('#7fae62');
 // The hills' ground and ways, as meshes. cell: the grid (m). rocks: outlines of bare rock.
 export function hillMeshes(hills, y, { cell = 3, rocks = [] } = {}) {
-  const two = (a, b) => [new THREE.Color(a), new THREE.Color(b)], lawn = two('#8dbd6c', '#84b465'), slope = two('#7fae62', '#6d9a55'), rock = two('#a89f92', '#988f83');
+  const two = (a, b) => [new THREE.Color(a), new THREE.Color(b)], lawn = two('#8dbd6c', '#84b465'), wood = new THREE.Color(), rock = two('#a89f92', '#988f83');
   return hills.flatMap((h) => {
     const W = ([x, z, ...r]) => [h.x + x, h.z + z, ...r], top = h.top.map(W);
-    const shade = (x, z) => (rocks.some((p) => inPoly(x, z, p)) ? rock : inPoly(x, z, top) ? lawn : slope)[leafHash(Math.round(x / 2), Math.round(z / 2)) > 0.5 ? 1 : 0];
+    const shade = (x, z) => {
+      const two = rocks.some((p) => inPoly(x, z, p)) ? rock : inPoly(x, z, top) ? lawn : null;
+      return two ? two[leafHash(Math.round(x / 2), Math.round(z / 2)) > 0.5 ? 1 : 0] : woodPatch(x, z, wood).multiplyScalar(0.85).lerp(GRASS, 0.45); // (no treetops' shade on it here)
+    };
     return [hillGround(h, y, cell, shade), ...hillWays({ trails: h.trails.map((t) => ({ ...t, w: t.w * 0.7, p: t.p.map(W) })), topH: h.topH })];
   });
 }

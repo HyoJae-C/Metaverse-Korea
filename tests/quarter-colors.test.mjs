@@ -6,14 +6,13 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 
 globalThis.location = { search: '?scale=quarter' };
-globalThis.sessionStorage = { m: {}, getItem(k) { return this.m[k] ?? null; }, setItem(k, v) { this.m[k] = String(v); }, removeItem(k) { delete this.m[k]; } };
 const { QUARTER, PEOPLE_Q } = await import('../src/core/world-scale.js');
 const { facadesFor, roofOf, PLAIN } = await import('../src/core/facades.js');
 const { paintWood } = await import('../src/core/wood-colors.js');
 
 const houses = (d) => Array.from({ length: 1600 }, (_, i) => { const x = (i % 40) * 4, z = Math.floor(i / 40) * 4; return { d, h: 2, h0: 8, p: [[x, z], [x + 3, z], [x + 3, z + 3], [x, z + 3]] }; });
 
-test('the switch is on for this file, with people at 40%', () => { assert.ok(QUARTER); assert.equal(PEOPLE_Q, 0.57); });
+test('the switch is on, with people at 25%', () => { assert.ok(QUARTER); assert.ok(Math.abs(PEOPLE_Q * 0.7 - 0.25) < 1e-9); });
 
 test('roofs are of many colours, no one colour over a quarter of them', () => {
   const list = houses('fill'), n = new Map();

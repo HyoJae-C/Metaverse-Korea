@@ -424,6 +424,8 @@ export const ZH = {
   'hud.music': '音乐',
   'settings.title': '设置',
   'settings.steady': '匀速步行（不跑步）',
+  'settings.fps': '每秒帧数',
+  'settings.fpsMax': '不限',
   'settings.saver': '省电模式（降低发热，30帧）',
   'settings.firstPerson': '第一人称视角 (V)',
   'settings.steer': '摇杆转动视角（手机）',

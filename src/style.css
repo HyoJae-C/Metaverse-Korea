@@ -57,7 +57,7 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; }
 #lang-overlay, .overlay.dim { background: rgba(74, 63, 53, 0.35); }
 .panel {
   width: min(440px, 100%);
-  max-height: calc(100vh - 32px);
+  max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px);
   overflow: auto;
   background: var(--panel);
   border-radius: 32px;
@@ -90,7 +90,7 @@ h2 { margin: 18px 0 10px; font-size: 16px; color: var(--ink-soft); }
 }
 .lang-current .lang-name { flex: 1; text-align: start; }
 .lang-current[aria-expanded='true'] .lang-caret { transform: rotate(180deg); }
-.lang-list, #lang-grid-2 { display: grid; grid-template-columns: 1fr; gap: 6px; margin-top: 8px; max-height: 46vh; overflow-y: auto; }
+.lang-list, #lang-grid-2 { display: grid; grid-template-columns: 1fr; gap: 6px; margin-top: 8px; max-height: 46vh; max-height: 46dvh; overflow-y: auto; }
 .lang-list[hidden] { display: none; }
 .lang-list button, #lang-grid-2 button { padding: 10px 14px; text-align: start; }
 /* Arabic: panels and messages read right-to-left; the game screen keeps its layout. */
@@ -285,7 +285,7 @@ html:not(.ui-hidden) .ui-shot, #hud:has(.sheet:not([hidden]), .overlay:not([hidd
 @keyframes shot-flash { from { opacity: 0.85; } to { opacity: 0; } }
 .shot-panel { display: grid; gap: 12px; z-index: 12; }
 #hud .shot-panel > .sheet-x:first-child { position: absolute; float: none; margin: 0; top: 8px; right: 8px; }
-.shot-img { display: block; justify-self: center; max-width: 100%; max-height: 56vh; border-radius: 14px; box-shadow: var(--shadow); }
+.shot-img { display: block; justify-self: center; max-width: 100%; max-height: 56vh; max-height: 56dvh; border-radius: 14px; box-shadow: var(--shadow); }
 .shot-actions { display: flex; gap: 10px; }
 .shot-actions > * { flex: 1; margin: 0; display: grid; place-items: center; text-decoration: none; }
 .help {
@@ -442,7 +442,7 @@ body.on-ride .nametag, body.on-ride .bubble { display: none !important; }
 .action-menu {
   position: absolute; left: 50%; transform: translateX(-50%);
   bottom: max(170px, calc(env(safe-area-inset-bottom) + 160px));
-  width: min(360px, calc(100vw - 32px)); max-height: 46vh; overflow-y: auto;
+  width: min(360px, calc(100vw - 32px)); max-height: 46vh; max-height: 46dvh; overflow-y: auto;
   display: grid; gap: 6px; padding: 10px; border-radius: 22px;
   background: var(--panel); box-shadow: var(--shadow); z-index: 4;
 }
@@ -489,6 +489,14 @@ body.on-ride .nametag, body.on-ride .bubble { display: none !important; }
   width: min(420px, calc(100vw - 24px));
   background: var(--panel); border-radius: 26px; padding: 18px; box-shadow: var(--shadow); z-index: 5;
 }
+/* Short screens (iPhone SE: about 375×550 under Safari's bars, Yozi 2026-12-26
+   "화면이 잘려서 안보인데"): no window runs off the top. A window's own height
+   and overflow rules still win (:where adds no weight); this only catches
+   the ones that set none. Heights above use dvh after vh: on iPhone vh is the
+   screen without Safari's bars, so 80vh windows were taller than what shows. */
+@media (max-height: 700px) {
+  :where(.sheet:not(.person-menu)) { max-height: calc(100dvh - max(16px, calc(env(safe-area-inset-bottom) + 12px)) - max(8px, env(safe-area-inset-top))); overflow-y: auto; }
+}
 .sheet-x { position: absolute; top: 10px; right: 10px; width: 32px; height: 32px; border-radius: 50%; background: #fff; }
 /* Every window closes with a back arrow, not a ✕ (Yozi 2026-12-09: "one back
    button for all the tabs"): the ✕ each window writes is hidden and the arrow
@@ -516,7 +524,7 @@ body.on-ride .nametag, body.on-ride .bubble { display: none !important; }
   .in-store .revert { top: calc(max(12px, env(safe-area-inset-top)) + 110px); }
   .guide { top: calc(max(12px, env(safe-area-inset-top)) + 152px); }
   .action { bottom: max(196px, calc(env(safe-area-inset-bottom) + 186px)); }
-  .action-menu { bottom: max(256px, calc(env(safe-area-inset-bottom) + 246px)); max-height: calc(100vh - 340px); }
+  .action-menu { bottom: max(256px, calc(env(safe-area-inset-bottom) + 246px)); max-height: calc(100vh - 340px); max-height: calc(100dvh - 340px); }
 }
 .toast {
   position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%);
@@ -536,7 +544,7 @@ body.on-ride .nametag, body.on-ride .bubble { display: none !important; }
 .cart-empty { color: var(--ink-soft); text-align: center; }
 .cart-total { display: flex; justify-content: space-between; margin: 14px 0; font-size: 17px; font-weight: 800; }
 .map-card {
-  width: min(980px, 100%); height: min(720px, calc(100vh - 32px));
+  width: min(980px, 100%); height: min(720px, calc(100vh - 32px)); height: min(720px, calc(100dvh - 32px));
   background: var(--panel); border-radius: 28px; box-shadow: var(--shadow);
   display: grid; grid-template-rows: auto 1fr; overflow: hidden;
 }
@@ -966,13 +974,13 @@ button.fr-row { all: unset; box-sizing: border-box; display: flex; align-items: 
 .finish-row > span { flex: 0 0 100%; font-size: 13px; color: var(--ink); }
 .finish-chip { flex: none; display: inline-flex; align-items: center; gap: 5px; }
 .finish-swatch { width: 16px; height: 16px; border-radius: 5px; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.15); }
-.visit-list { display: grid; gap: 8px; margin-top: 10px; max-height: 50vh; overflow-y: auto; }
+.visit-list { display: grid; gap: 8px; margin-top: 10px; max-height: 50vh; max-height: 50dvh; overflow-y: auto; }
 .visit-list button { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 14px; border-radius: 16px; background: #fff; font-weight: 800; text-align: left; }
 .visit-list small { font-weight: 700; color: var(--ink-soft); }
 /* A wrapping grid (not one long row): every piece in sight, scroll if many. */
 .decor-grid {
   display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 8px;
-  max-height: min(260px, 38vh); overflow-y: auto; padding-bottom: 4px;
+  max-height: min(260px, 38vh); max-height: min(260px, 38dvh); overflow-y: auto; padding-bottom: 4px;
 }
 .decor-item {
   min-height: 64px; border-radius: 16px; background: #fff;
@@ -1187,10 +1195,10 @@ button.fr-row { all: unset; box-sizing: border-box; display: flex; align-items: 
 
 /* Ordering practice (restaurants) */
 /* Subway route map, seen up close: as big as the screen allows. */
-.sheet.order-panel.route-panel { width: min(600px, calc(100vw - 24px)); max-height: calc(100vh - 32px); top: 16px; bottom: auto; gap: 6px; padding: 12px; }
-.route-scroll { overflow-y: auto; max-height: calc(100vh - 100px); overscroll-behavior: contain; border-radius: 12px; }
+.sheet.order-panel.route-panel { width: min(600px, calc(100vw - 24px)); max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); top: 16px; bottom: auto; gap: 6px; padding: 12px; }
+.route-scroll { overflow-y: auto; max-height: calc(100vh - 100px); max-height: calc(100dvh - 100px); overscroll-behavior: contain; border-radius: 12px; }
 .route-panel img { display: block; width: 100%; max-width: 460px; margin: 0 auto; }
-.order-panel { display: grid; gap: 10px; max-height: min(74vh, 620px); overflow-y: auto; background: #fffaf2; z-index: 6; }
+.order-panel { display: grid; gap: 10px; max-height: min(74vh, 620px); max-height: min(74dvh, 620px); overflow-y: auto; background: #fffaf2; z-index: 6; }
 /* Keep the main buttons in view while the panel scrolls. */
 .order-panel > .order-actions { position: sticky; bottom: -18px; margin: 0 -18px -18px; padding: 10px 18px 18px; background: #fffaf2; }
 .order-panel h3 { margin: 0; padding-right: 36px; font-size: 18px; }
@@ -1200,7 +1208,7 @@ button.fr-row { all: unset; box-sizing: border-box; display: flex; align-items: 
 .order-hint { margin: 0; padding: 8px 12px; border-radius: 12px; background: #fff1c9; color: #6b5214; font-size: 14px; }
 .order-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
 .order-actions .primary { width: auto; margin: 0; padding: 10px 18px; }
-@media (max-height: 700px) { .order-panel { max-height: 64vh; padding: 14px; } .order-panel > .order-actions { bottom: -14px; margin: 0 -14px -14px; padding: 8px 14px 14px; } }
+@media (max-height: 700px) { .order-panel { max-height: 64vh; max-height: 64dvh; padding: 14px; } .order-panel > .order-actions { bottom: -14px; margin: 0 -14px -14px; padding: 8px 14px 14px; } }
 
 /* The chat bar never covers an open panel: it hides while one is open. */
 #hud:has(.sheet:not([hidden])) .chat-bar { display: none; }
@@ -1308,7 +1316,7 @@ button.fr-row { all: unset; box-sizing: border-box; display: flex; align-items: 
 a.setting-row { text-decoration: none; color: inherit; }
 .ride-options { display: grid; gap: 10px; }
 .ride-options .primary { margin: 0; }
-.train-panel { display: flex; flex-direction: column; max-height: min(62vh, 520px); }
+.train-panel { display: flex; flex-direction: column; max-height: min(62vh, 520px); max-height: min(62dvh, 520px); }
 .train-panel #train-options { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 2px; gap: 8px; }
 .train-panel .chip { background: #fff; padding: 10px 14px; font-weight: 700; }
 @media (pointer: coarse) { .train-panel .chip { padding: 8px 12px; } }
@@ -1328,7 +1336,7 @@ a.setting-row { text-decoration: none; color: inherit; }
 .train-search { flex: 1 1 auto; min-width: 0; box-sizing: border-box; margin: 0; padding: 9px 14px; border: 1.5px solid rgba(0,0,0,0.15); border-radius: 999px; background: #fff; color: var(--ink); font: inherit; font-size: 16px; outline: none; }
 .train-search:focus { border-color: var(--accent); }
 .train-map-btn { flex: 0 0 auto; border: 1.5px solid var(--accent); border-radius: 999px; padding: 0 14px; background: #fff; color: var(--ink); font: inherit; font-size: 14px; font-weight: 800; cursor: pointer; white-space: nowrap; }
-.train-panel.on-map { max-height: min(80vh, 720px); }
+.train-panel.on-map { max-height: min(80vh, 720px); max-height: min(80dvh, 720px); }
 .train-map-btn.on { background: var(--accent); color: #fff; }
 .train-panel #train-options.map { display: block; }
 .train-map { display: block; width: 100%; height: auto; border-radius: 12px; cursor: pointer; touch-action: pan-y; }
@@ -1363,7 +1371,7 @@ a.setting-row { text-decoration: none; color: inherit; }
 /* The record café's listening bar (game/listening-bar.js): cover, title, play. */
 .listen-row .listen-cover { flex: none; width: 56px; height: 56px; border-radius: 10px; object-fit: cover; box-shadow: 0 2px 6px rgba(0,0,0,.25); }
 .listen-row .lp-text { flex: 1; min-width: 0; }
-.listen-lyrics { max-height: 38vh; overflow-y: auto; padding: 10px 14px; border-radius: 16px; background: #fff; }
+.listen-lyrics { max-height: 38vh; max-height: 38dvh; overflow-y: auto; padding: 10px 14px; border-radius: 16px; background: #fff; }
 .listen-lyrics h4 { margin: 0 0 6px; font-size: 14px; }
 .listen-lyrics p { display: grid; gap: 2px; margin: 0 0 10px; font-size: 14px; line-height: 1.5; }
 .listen-row .listen-go { flex: none; font-size: 13px; font-weight: 700; color: var(--accent); white-space: nowrap; }
@@ -1437,7 +1445,7 @@ a.setting-row { text-decoration: none; color: inherit; }
 @keyframes fish-card-shine { 60%, 100% { transform: translateX(100%); } }
 @media (prefers-reduced-motion: reduce) { .fish-card.rare, .fish-card.rare::after, .fish-card.rare::before, .fish-card.rare .fish-big, .fish-spark { animation: none; } }
 .fish-big { font-size: 56px; line-height: 1; }
-.fish-list { display: grid; gap: 6px; max-height: 40vh; overflow-y: auto; }
+.fish-list { display: grid; gap: 6px; max-height: 40vh; max-height: 40dvh; overflow-y: auto; }
 .fish-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13px; }
 .fish-row .fish-name { flex: 1; min-width: 120px; font-weight: 700; }
 .fish-row .chip { font-size: 12px; padding: 5px 9px; }
@@ -1448,7 +1456,7 @@ a.setting-row { text-decoration: none; color: inherit; }
 /* Hair salon and clinic */
 /* Beauty panel: a slim bar so your face stays visible above it. */
 body.beauty-mode #store-banner, body.beauty-mode #action-btn, body.beauty-mode #action-menu { display: none; }
-.sheet.order-panel.beauty-panel { padding: 10px 14px 12px; gap: 8px; max-height: 42vh; }
+.sheet.order-panel.beauty-panel { padding: 10px 14px 12px; gap: 8px; max-height: 42vh; max-height: 42dvh; }
 .beauty-head { display: flex; align-items: baseline; gap: 10px; padding-right: 36px; }
 .beauty-head strong { font-size: 15px; }
 .beauty-price { font-size: 12px; color: var(--ink-soft); font-weight: 700; }
@@ -1695,7 +1703,7 @@ body:has(#gym-panel:not([hidden])) :is(#notice-pin, #action-btn, #action-menu) {
 .err-box.gpu-hint { top: 130px; bottom: auto; font-size: 13px; word-break: keep-all; }
 
 /* Bag (ui/bag-ui.js) */
-.bag-panel { max-height: min(78vh, 640px); overflow-y: auto; }
+.bag-panel { max-height: min(78vh, 640px); max-height: min(78dvh, 640px); overflow-y: auto; }
 .bag-head { display: flex; align-items: baseline; gap: 10px; padding-right: 36px; }
 .bag-count { font-size: 13px; font-weight: 800; color: var(--ink-soft); }
 .bag-tabs { display: flex; gap: 6px; margin: 10px 0 0; }
@@ -1733,7 +1741,7 @@ body:has(#gym-panel:not([hidden])) :is(#notice-pin, #action-btn, #action-menu) {
 .bag-panel .items-title { display: block; margin-top: 12px; }
 
 /* Notice boards (ui/board-ui.js) */
-.board-panel { max-height: min(80vh, 680px); overflow-y: auto; display: grid; gap: 8px; }
+.board-panel { max-height: min(80vh, 680px); max-height: min(80dvh, 680px); overflow-y: auto; display: grid; gap: 8px; }
 .board-panel .wallet-title { padding-right: 36px; }
 .board-panel .fine { margin: 0; text-align: left; }
 .board-warn { color: #b0642a; }
@@ -1811,7 +1819,7 @@ body:has(#gym-panel:not([hidden])) :is(#notice-pin, #action-btn, #action-menu) {
 .pay-card.big { max-width: 300px; aspect-ratio: 1.75; margin: 8px auto 12px; }
 .ledger-btn { margin: 0 0 10px; }
 .ledger-today { margin: 6px 0 8px; font-weight: 700; font-size: 14px; }
-.ledger-list { max-height: min(46vh, 360px); overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+.ledger-list { max-height: min(46vh, 360px); max-height: min(46dvh, 360px); overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
 .ledger-row { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 12px; background: #fff8ec; }
 .ledger-what { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .ledger-what strong { font-size: 14px; overflow-wrap: anywhere; }
@@ -1957,7 +1965,7 @@ body:has(#gym-panel:not([hidden])) :is(#notice-pin, #action-btn, #action-menu) {
 .news-item.fresh { background: #fff3c4; box-shadow: 0 0 0 2px #ffd84a; animation: news-glow 2s ease-in-out 2; }
 @keyframes news-glow { 50% { box-shadow: 0 0 0 2px #ffd84a, 0 0 16px 4px rgba(255, 216, 74, .7); } }
 @media (prefers-reduced-motion: reduce) { .settings-chip.has-news { background-color: #ffe7b0; } .news-new.pulse, .settings-chip.has-news, .settings-chip.has-news .dot, .news-item.fresh, .settings-chip .dot.news-bang::before, .settings-chip .dot.news-bang::after { animation: none; } }
-.news-card { max-height: min(80vh, 640px); display: flex; flex-direction: column; }
+.news-card { max-height: min(80vh, 640px); max-height: min(80dvh, 640px); display: flex; flex-direction: column; }
 .news-list { overflow-y: auto; margin: 4px 0 12px; display: flex; flex-direction: column; gap: 10px; text-align: left; }
 .news-item { background: #fff8ec; border-radius: 14px; padding: 10px 12px; }
 .news-when { font-size: 12px; color: var(--ink-soft); font-weight: 700; }
@@ -2093,7 +2101,7 @@ html[lang='ar'] .install-steps { padding: 12px 34px 12px 14px; }
 @keyframes tarot-breathe { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
 
 /* Kimjang class (ui/kimchi-ui.js) */
-.kimchi-panel { max-height: min(80vh, 680px); }
+.kimchi-panel { max-height: min(80vh, 680px); max-height: min(80dvh, 680px); }
 .kimchi-fact { margin: 0; padding: 8px 12px; border-radius: 12px; background: #fde6df; color: #7a2e1f; font-size: 13px; font-weight: 700; }
  /* ticked (ui/cook-class-ui.js r_checks) */
 @keyframes kimchi-stir { 50% { transform: rotate(18deg) scale(1.06); } }
@@ -2108,9 +2116,9 @@ html[lang='ar'] .install-steps { padding: 12px 34px 12px 14px; }
 .gift-thing strong { flex: 1; min-width: 0; font-size: 15px; }
 .gift-thing b { color: var(--accent-dark); }
 .gift-icon { font-size: 24px; }
-.gift-people { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; max-height: 30vh; overflow-y: auto; }
+.gift-people { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; max-height: 30vh; max-height: 30dvh; overflow-y: auto; }
 .gift-person.chip, .gift-add.chip { background: #fff; padding: 8px 14px; }
-.gift-others { margin-top: 6px; max-height: 20vh; }
+.gift-others { margin-top: 6px; max-height: 20vh; max-height: 20dvh; }
 .gift-cards {
   position: absolute; left: 50%; transform: translateX(-50%); z-index: 8;
   top: calc(max(12px, env(safe-area-inset-top)) + 112px);
@@ -2137,7 +2145,7 @@ html[lang='ar'] .gift-cards, html[lang='ar'] .gift-panel { direction: rtl; }
 
 /* Part-time job panel (ui/job-ui.js): a Korean answer with a short meaning under it. */
 /* Museum: one painting's card */
-.museum-panel { max-height: 86vh; overflow-y: auto; }
+.museum-panel { max-height: 86vh; max-height: 86dvh; overflow-y: auto; }
 .item-btns { display: flex; flex-wrap: wrap; gap: 6px; }
 .pet-name-form { display: flex; gap: 6px; margin-top: 4px; }
 .pet-name-form input { flex: 1; min-width: 0; padding: 6px 10px; border-radius: 10px; border: 1px solid #ddd; font: inherit; font-size: 16px; }
@@ -2145,7 +2153,7 @@ html[lang='ar'] .gift-cards, html[lang='ar'] .gift-panel { direction: rtl; }
 /* Fish book (낚시 도감): a stamp book. Caught kinds are red-ink stamps,
    the rest dashed rings with a dark silhouette. */
 .fish-book { display: grid; gap: 8px; background: #f4efe4; border-radius: 16px; padding: 10px; }
-.fish-book .stamp-grid { max-height: 46vh; overflow-y: auto; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
+.fish-book .stamp-grid { max-height: 46vh; max-height: 46dvh; overflow-y: auto; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
 .fish-stamp { --ink: #c8323a; width: 86px; height: 86px; border-radius: 50%; display: grid; grid-template-rows: auto 1fr auto; justify-items: center; align-items: center; padding: 8px 4px 9px; box-sizing: border-box;
   border: 3px solid var(--ink); box-shadow: inset 0 0 0 2px #fffaf0, inset 0 0 0 4px var(--ink); color: var(--ink); transform: rotate(var(--tilt, -6deg)); background: radial-gradient(circle, rgba(200, 50, 58, 0.06), rgba(200, 50, 58, 0.14)); }
 .fish-stamp-top { font-size: 8px; font-weight: 900; letter-spacing: 1px; opacity: 1 !important; }
@@ -2160,14 +2168,14 @@ html[lang='ar'] .gift-cards, html[lang='ar'] .gift-panel { direction: rtl; }
    open fridge and the room stay in view (Yozi 2026-12-01: "too big, I can't see
    ahead"). On a wide screen it sits at the right edge; on a phone it is a low
    strip at the bottom that scrolls. */
-.sheet.order-panel.fridge-panel { left: auto; right: 12px; transform: none; width: min(270px, calc(100vw - 24px)); max-height: min(46vh, 340px); padding: 10px 12px; gap: 5px; border-radius: 18px; font-size: 13px; }
+.sheet.order-panel.fridge-panel { left: auto; right: 12px; transform: none; width: min(270px, calc(100vw - 24px)); max-height: min(46vh, 340px); max-height: min(46dvh, 340px); padding: 10px 12px; gap: 5px; border-radius: 18px; font-size: 13px; }
 .fridge-panel h3 { font-size: 15px; }
 .fridge-panel h4 { font-size: 12px; color: #8a7a6a; margin: 2px 0 0; }
 .fridge-panel .tank-row { gap: 6px; }
 .fridge-panel .tank-row .tank-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fridge-panel .chip { padding: 4px 9px; font-size: 12px; box-shadow: 0 1px 4px rgba(74, 58, 40, 0.18); }
 .fridge-panel > .sheet-x:first-child { width: 26px; height: 26px; margin: -4px -6px -26px 0; }
-@media (max-width: 700px) { .sheet.order-panel.fridge-panel { left: 12px; right: 12px; width: auto; max-height: 30vh; } }
+@media (max-width: 700px) { .sheet.order-panel.fridge-panel { left: 12px; right: 12px; width: auto; max-height: 30vh; max-height: 30dvh; } }
 .tank-row { display: flex; align-items: center; gap: 8px; }
 .tank-row .tank-name { flex: 1; min-width: 0; }
 .tank-row small { color: #8a7a6a; }
@@ -2351,7 +2359,7 @@ html[lang='ar'] .gift-cards, html[lang='ar'] .gift-panel { direction: rtl; }
 @media (prefers-reduced-motion: reduce) { .update-banner { animation: none; } }
 
 /* Folk games: yutnori, tuho, jegichagi, neolttwigi (ui/yut-ui.js and friends) */
-.folk-panel { max-height: min(86vh, 760px); }
+.folk-panel { max-height: min(86vh, 760px); max-height: min(86dvh, 760px); }
 @keyframes yut-pulse { from { opacity: 0.65; } to { opacity: 1; } }
 @keyframes yut-toss { from { transform: translateY(var(--h, -26px)) rotate(calc(var(--r) + 180deg)); opacity: 0.4; } }
 

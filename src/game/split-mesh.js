@@ -4,6 +4,7 @@
 // every frame before. The tiles share the mesh's own buffers and material:
 // only the order of its triangles is new.
 import * as THREE from 'three';
+import { slimGeometry } from '../core/slim-geometry.js';
 
 export function splitMesh(mesh, tile = 120) {
   const geo = mesh.geometry, pos = geo.attributes.position, index = geo.index;
@@ -44,6 +45,8 @@ export function splitMesh(mesh, tile = 120) {
 export function splitCity(world, farCull) {
   for (const o of [...(world?.children || [])]) {
     if (!o.isMesh || o.isInstancedMesh || !['walls', 'roofs', 'roads'].includes(o.name)) continue;
+    o.geometry.dispose(); // (drawn already as it was: that copy's memory is let go)
+    slimGeometry(o.geometry);
     const parts = splitMesh(o);
     if (parts.length > 1) for (const p of parts) farCull?.add(p);
   }
