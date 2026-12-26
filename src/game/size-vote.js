@@ -1,11 +1,9 @@
 // The vote on Seongsu Square (Yozi 2026-12-26): which is better, the city's
-// size until now or the new one? A board stands on the square while the vote
+// old size or the new one, which the game has now? A board stands on the square while the vote
 // is open (the server says so: core/size-vote.js); beside it the button opens
-// the panel: the same places in both sizes, a way to walk the new size, and
-// one vote for each account. After voting it shows the counts.
-//
-// Someone who went to walk the new size from here has a small button on the
-// screen to vote or go back, wherever they are.
+// the panel: photos of the same places in both sizes (there is no way back to
+// the old one, Yozi 2026-12-27) and one vote for each account. After voting it
+// shows the counts.
 //
 // game: { scene, hud, at: [x, z, ry], clear(x, z): nothing stands there and
 // it is off the roads, cloud, toast(msg), cull (core/far-cull.js), base }.
@@ -13,7 +11,7 @@ import * as THREE from 'three';
 import { localName } from '../core/i18n.js';
 import { makeNoticeBoard } from '../core/notice-board-model.js';
 import { PEOPLE_K, QUARTER } from '../core/world-scale.js';
-import { CHOICES, LocalSizeVote, SupabaseSizeVote, goTrial, markTried, onTrial } from '../core/size-vote.js';
+import { CHOICES, LocalSizeVote, SupabaseSizeVote, markTried } from '../core/size-vote.js';
 import { VOTE_TEXT } from '../ui/size-vote-text.js';
 import '../ui/size-vote.css';
 
@@ -51,7 +49,7 @@ export function createSizeVote(game) {
     return backend;
   };
 
-  let st = { open: false, mine: null, counts: null }, board = null, wait = 0, busy = false, pick = null, sheet = null, chip = null;
+  let st = { open: false, mine: null, counts: null }, board = null, wait = 0, busy = false, pick = null, sheet = null;
 
   function build() {
     board = makeNoticeBoard('🗳️ 크기 투표', '#7a5ad6'); // (signs in Korean, like the other boards)
@@ -136,10 +134,6 @@ export function createSizeVote(game) {
       go.disabled = busy;
       parts.push(go, el('small', 'fine mid', T('once')));
     }
-    // Walk the new size, or go back.
-    if (QUARTER) parts.push(button('chip', '↩️ ' + T('back'), () => goTrial(false)));
-    else if (st.open) parts.push(button('chip', '🚶 ' + T('try'), () => goTrial(true)));
-    if (QUARTER || st.open) parts.push(el('small', 'fine mid', T('reload')));
     sheet.replaceChildren(...parts);
   }
 
@@ -155,12 +149,6 @@ export function createSizeVote(game) {
     sheet.scrollTop = 0;
   }
 
-  // Came to the new size from the vote: a way back, always on the screen.
-  if (onTrial()) {
-    chip = button('chip size-vote-chip', '🗳️ ' + T('chip'), open);
-    game.hud.append(chip);
-  }
-
   const near = (p, r) => Math.hypot(p.x - read.x, p.z - read.z) < r;
   return {
     get open() { return !!sheet && !sheet.hidden; },
@@ -171,10 +159,10 @@ export function createSizeVote(game) {
     },
     // Each frame on the street (on: not in a room).
     update(dt, p, on) {
-      if ((wait -= dt) > 0 || !on || busy || !(chip || near(p, ASK_NEAR)) || !store()) return;
+      if ((wait -= dt) > 0 || !on || busy || !near(p, ASK_NEAR) || !store()) return;
       wait = REFRESH;
       refresh().catch(() => {});
     },
-    state: () => ({ ...st, at: [read.x, read.z, ry], shown: !!board, trial: !!chip }),
+    state: () => ({ ...st, at: [read.x, read.z, ry], shown: !!board }),
   };
 }

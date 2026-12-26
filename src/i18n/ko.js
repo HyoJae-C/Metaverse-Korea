@@ -424,6 +424,8 @@ export const KO = {
   'hud.music': '음악',
   'settings.title': '설정',
   'settings.steady': '일정한 걸음 (뛰지 않기)',
+  'settings.fps': '초당 프레임',
+  'settings.fpsMax': '제한 없음',
   'settings.saver': '배터리 절약 (덜 뜨겁게, 30프레임)',
   'settings.firstPerson': '1인칭 시점 (V)',
   'settings.steer': '조이스틱으로 시점 회전 (휴대폰)',

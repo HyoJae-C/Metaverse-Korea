@@ -1,6 +1,7 @@
 // The frame cap and the automatic quality steps (core/graphics-quality.js).
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { savedRate } from '../src/game/frame-rate-setting.js';
 import { FramePacer, AutoQuality, createGraphicsQuality, QUALITY, pixelCap } from '../src/core/graphics-quality.js';
 
 const drawn = (hz, fps, seconds = 10) => {
@@ -67,7 +68,7 @@ const fakeGfx = (opts = {}) => {
   let ratio = 1;
   const renderer = { getPixelRatio: () => ratio, setPixelRatio: (r) => { ratio = r; } };
   const sun = { castShadow: false, shadow: { mapSize: { x: 2048, set(a) { this.x = a; } }, map: null } };
-  return createGraphicsQuality({ renderer, sun, capable: false, dpr: () => 3, ...opts });
+  return createGraphicsQuality({ renderer, sun, capable: false, dpr: () => 3, rate: 60, ...opts }); // (a phone at 60, unless it says)
 };
 // Runs a 60 Hz screen from t0 for ms; each frame takes `cost` ms to draw.
 const run = (gfx, t0, ms, { cost = 0, onFrame } = {}) => {
@@ -169,4 +170,27 @@ test('a step down is remembered for a week, then forgotten', () => {
   assert.equal(make().state().level, lvl); // reloaded: starts where it was
   now = 8 * 86400000;
   assert.equal(make().state().level, 0);
+});
+
+// Yozi 2026-12-27: phones start at 30; 30, 60 or, on a computer, no limit is a choice.
+test('a phone at 30 draws 30 and stays sharp; 60 when chosen', () => {
+  const gfx = fakeGfx({ phone: true, rate: 30 }), busy = { onFrame: (t) => gfx.active(t) };
+  const n = run(gfx, 0, 40000, busy);
+  assert.ok(n > 28 && n < 31, `${n}`);
+  assert.equal(gfx.state().level, 0);
+  gfx.setRate(60);
+  assert.ok(run(gfx, 40000, 3000, busy) > 58);
+});
+
+test('a computer: 30, 60 or as many as its screen shows', () => {
+  const count = (rate) => { const gfx = fakeGfx({ rate }); let n = 0; for (let i = 0; i < 1440; i++) if (gfx.frame(i * (1000 / 144))) n++; return n / 10; };
+  assert.ok(Math.abs(count(30) - 30) < 1); assert.ok(Math.abs(count(60) - 60) < 2); assert.equal(count(Infinity), 144);
+});
+
+test('the rate to start at: phones 30, computers 60, or what was chosen', () => {
+  const at = (phone, kept = {}) => savedRate(phone, (k) => kept[k] ?? null);
+  assert.equal(at(true), 30); assert.equal(at(false), 60);
+  assert.equal(at(true, { 'mk.batterySaver': '0' }), 60, 'turned Battery saver off by hand: as it was');
+  assert.equal(at(true, { 'mk.frameRate': '30', 'mk.batterySaver': '0' }), 30);
+  assert.equal(at(false, { 'mk.frameRate': 'max' }), Infinity); assert.equal(at(true, { 'mk.frameRate': 'max' }), 30);
 });
