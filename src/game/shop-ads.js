@@ -28,12 +28,31 @@ export const SLIDE = 6, FADE = 0.5; // s
 export const slideAt = (t, n) => ({ i: Math.floor(t / SLIDE) % n, k: Math.min(1, (t % SLIDE) / FADE) });
 export const adLang = (lang) => (['ko', 'ja', 'zh'].includes(lang) ? lang : 'en');
 
+// Round letters for the item's name, the shop and the price (Yozi 2026-12-27: prettier
+// ones), one font a language and one for prices, cut down to the letters in use by
+// scripts/shop-ads/cut-fonts.py; a letter left out comes in the plain font. Downloaded
+// with the first ad drawn. (SIL OFL: public/ads/fonts/LICENSE.txt)
+const FONTS = {};
+const loadFont = (base, id) => {
+  if (FONTS[id] || typeof FontFace === 'undefined') return;
+  FONTS[id] = new FontFace('shopad-' + id, `url(${base}ads/fonts/${id}.woff2)`);
+  FONTS[id].load().then((f) => document.fonts.add(f)).catch(() => {});
+};
+const priceText = (it) => '₩' + it.price.toLocaleString('en-US');
+// Every letter each font has to have.
+export function adLetters(shops) {
+  const all = (texts) => [...new Set(texts.join(''))].filter((c) => c !== ' ').sort().join(''), slides = Object.values(CAMPAIGNS).flatMap((c) => c.slides);
+  const out = { price: all(slides.map((s) => priceText(ITEMS[s.item]))) };
+  for (const l of ['en', 'ko', 'ja', 'zh']) out[l] = all(slides.flatMap((s) => { const n = shops.find((x) => x.id === s.shop).name; return [ITEMS[s.item].name[l], n[l] || n.en]; }));
+  return out;
+}
+
 // shops: stores.json's stores; from: seconds on, so screens side by side show different items.
 export function createShopAd(campaign, { base = '/', lang = () => 'en', shops = [], from = 0 }) {
   const { sheet, slides } = campaign;
   let im = null;
   const names = Object.fromEntries(shops.map((s) => [s.id, s.name]));
-  const fit = (g, text, px, maxW, weight = 900) => { do g.font = `${weight} ${px}px ${FONT}`; while (g.measureText(text).width > maxW && (px -= 2) > 10); return px; };
+  const fit = (g, text, px, maxW, face = '') => { do g.font = `${face ? 400 : 900} ${px}px ${face && `"shopad-${face}", `}${FONT}`; while (g.measureText(text).width > maxW && (px -= 2) > 10); return px; };
   // One big line, its *words* in the accent colour, on a thick dark edge.
   const headline = (g, text, x, y, px, maxW, s) => {
     const bits = text.split('*'), all = bits.join('');
@@ -47,10 +66,11 @@ export function createShopAd(campaign, { base = '/', lang = () => 'en', shops = 
     if (!im) { im = new Image(); im.src = base + sheet; }
     const { width: W, height: H } = g.canvas, tall = H > W * 0.75, long = W > H * 3, u = (tall ? W : H) / 100;
     const { i, k } = slideAt(t + from, slides.length), s = slides[i], it = ITEMS[s.item], l = adLang(lang());
+    loadFont(base, l); loadFont(base, 'price');
     const ease = 1 - (1 - k) ** 3;
     g.fillStyle = s.bg; g.fillRect(0, 0, W, H);
     // A slanted band and a disc behind the model.
-    const mx = tall ? W / 2 : W * 0.77, my = tall ? Math.max(u * 57, H * 0.36) : H * 0.05, mh = tall ? H - my + u * 8 : H * 1.24;
+    const mx = tall ? W / 2 : W * 0.77, my = tall ? Math.max(u * 59, H * 0.36) : H * 0.05, mh = tall ? H - my + u * 8 : H * 1.24;
     g.fillStyle = s.edge;
     g.beginPath(); g.moveTo(mx - mh * 0.12, 0); g.lineTo(mx + mh * 0.5, 0); g.lineTo(mx + mh * 0.2, H); g.lineTo(mx - mh * 0.42, H); g.fill();
     g.fillStyle = 'rgba(255,255,255,.16)';
@@ -63,20 +83,23 @@ export function createShopAd(campaign, { base = '/', lang = () => 'en', shops = 
     g.textBaseline = 'middle'; g.textAlign = 'left';
     const x = tall ? W * 0.06 : W * 0.05, max = tall ? W * 0.86 : W * 0.54;
     const name = it.name[l] || it.name.en, shop = names[s.shop]?.[l] || names[s.shop]?.en || '';
-    const price = '₩' + it.price.toLocaleString('en-US');
     g.save(); g.translate(x - (1 - ease) * W * 0.3, 0);
     // The line in one row on a long screen, in two on the others.
-    const [y1, y2, nameY, big, small] = tall ? [16, 36, 51, 18, 9] : long ? [31, 0, 56, 32, 14] : [22, 45, 65, 22, 11];
+    const [y1, y2, nameY, big, small] = tall ? [16, 36, 53, 18, 9] : long ? [31, 0, 56, 32, 14] : [22, 45, 65, 22, 11];
     const [a, b] = s.head[l].split('*');
     g.save(); g.translate(0, u * y1); g.rotate(-0.05);
     if (long) headline(g, s.head[l], 0, 0, u * big, max, s); else { headline(g, a.trim(), 0, 0, u * big, max, s); headline(g, `*${b}*`, 0, u * (y2 - y1), u * big * 1.12, max, s); }
     g.restore();
     g.fillStyle = '#fff';
-    fit(g, name, u * small, max, 800); g.fillText(name, 0, u * nameY);
-    // Price and shop on a white label.
-    const label = `${price}  ·  ${shop}`, pad = u * small * 0.4, px = fit(g, label, u * small * 0.86, max - pad * 2, 900), lw = g.measureText(label).width + pad * 2, lh = px * 1.7, ly = tall ? H - u * 9 : u * (long ? 81 : 84);
-    g.fillStyle = '#fff'; g.beginPath(); g.roundRect(0, ly - lh / 2, lw, lh, lh * 0.3); g.fill();
-    g.fillStyle = '#1d1d22'; g.fillText(label, pad, ly + px * 0.04);
+    fit(g, name, u * small * 1.12, max, l); g.fillText(name, 0, u * nameY);
+    // The price, large and in the slide's own colour, and the shop on a white label.
+    const price = priceText(it), pad = u * small * 0.5, gap = u * small * 0.45;
+    let px = u * small, pw, sw;
+    do { fit(g, price, px, max, 'price'); pw = g.measureText(price).width; fit(g, shop, px * 0.8, max, l); sw = g.measureText(shop).width; } while (pw + sw + gap + pad * 2 > max && (px -= 2) > 10);
+    const lw = pw + sw + gap + pad * 2, lh = px * 1.55, ly = tall ? H - u * 9 : u * (long ? 81 : 84);
+    g.fillStyle = '#fff'; g.beginPath(); g.roundRect(0, ly - lh / 2, lw, lh, lh / 2); g.fill();
+    g.fillStyle = s.edge; fit(g, price, px, max, 'price'); g.fillText(price, pad, ly + px * 0.05);
+    g.fillStyle = '#2b2b33'; fit(g, shop, px * 0.8, max, l); g.fillText(shop, pad + pw + gap, ly + px * 0.05);
     g.restore();
   };
 }
