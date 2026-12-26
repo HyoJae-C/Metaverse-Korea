@@ -1,37 +1,22 @@
-// The vote on Seongsu Square: the city's size until now, or the new one (all
+// The vote on Seongsu Square: the city's old size, or the new one (all
 // at 1/4 of real, core/world-scale.js). One vote for each account, kept and
 // checked by the server (supabase/250_size_vote.sql); it can't be changed.
 // The counts come only once you have voted.
 //
 // This browser also remembers that it voted, so a guest who then signs in
 // with another account doesn't vote twice by accident.
-import { QUARTER } from './world-scale.js';
 
 export const POLL = 'size-2026-12';
 export const CHOICES = ['before', 'new']; // by index, as the server keeps them
 
 const DONE = 'mksizevote.done'; // my choice (not "mk.": stays out of the cloud save)
 const TRIED = 'mksizevote.tried'; // this browser has walked the new size
-const TRIAL = 'mk.sizeTrial'; // (sessionStorage) came to the new size from the vote
 const get = (s, k) => { try { return s?.getItem(k) ?? null; } catch { return null; } };
 const set = (s, k, v) => { try { if (v == null) s?.removeItem(k); else s?.setItem(k, v); } catch { /* storage blocked */ } };
 
 const doneHere = (storage) => { const v = get(storage, DONE); return v === '0' || v === '1' ? +v : null; };
 export const markTried = (storage = globalThis.localStorage) => set(storage, TRIED, '1');
 export const hasTried = (storage = globalThis.localStorage) => get(storage, TRIED) === '1';
-
-// Going to walk the new size, and back: the page loads again at that size.
-export const onTrial = (session = globalThis.sessionStorage, quarter = QUARTER) => quarter && get(session, TRIAL) === '1';
-export function trialUrl(href, on) {
-  const u = new URL(href);
-  u.searchParams.set('scale', on ? 'quarter' : 'now');
-  u.searchParams.set('people', on ? '25' : '40');
-  return u.href;
-}
-export function goTrial(on, loc = globalThis.location, session = globalThis.sessionStorage) {
-  set(session, TRIAL, on ? '1' : null);
-  loc.assign(trialUrl(loc.href, on));
-}
 
 // Every backend: state() and vote(choice) → { open, mine, counts } (counts
 // null until I have voted) or { error }: 'missing' | 'network' | 'closed' | …
