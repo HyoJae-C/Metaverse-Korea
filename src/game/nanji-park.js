@@ -19,6 +19,7 @@
 import * as THREE from 'three';
 import { addSnowCover } from '../core/snow-cover.js';
 import { SEASON } from '../core/season.js';
+import { PEOPLE_K, QUARTER } from '../core/world-scale.js';
 import { inPoly, skyparkBox, trailNear } from '../core/skypark-ground.js';
 import { heightGrid } from '../core/height-grid.js';
 
@@ -31,7 +32,7 @@ export const NANJI_PARK = {
   grassRoom: 1.3,
   pathClear: 0.9, // m kept clear beside a path or a way up
   turbine: { h: 8, blade: 3, rpm: 14 }, // m, m, turns a minute (small, like the park's own)
-  bowl: { r: 4.6, legs: 2.4, depth: 1.4 }, // m: the look-out's rim, its height off the ground, its depth
+  bowl: QUARTER ? { r: 2.3, legs: 1.2, depth: 0.7 } : { r: 4.6, legs: 2.4, depth: 1.4 }, // m: the look-out's rim, its height off the ground, its depth
   chairR: 2.1, // m from a fire pit to its chairs
   chairs: 6, // round each fire pit
 };
@@ -43,6 +44,9 @@ export const FIELD_COLORS = {
   winter: { muhly: ['#c8a98c', '#bf9f84'], under: '#c9b49c', grass: ['#bba27a', '#c4ad86'], stem: ['#8a7656', '#b09a74'], plume: '#e6dfd0', kochia: ['#8a5a3c', '#7d5236'], top: '#c9b48f' },
 };
 const fieldColors = () => FIELD_COLORS[SEASON] || FIELD_COLORS.autumn;
+
+// The fields go by the people, a little fuller, so they still cover the ground.
+const TALL = QUARTER ? 0.65 : 1;
 
 // A steady 0-1 number for a spot (the same tuft always gets the same look).
 const hash = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
@@ -239,21 +243,21 @@ export function buildNanjiPark({ scene, l, camp, y, lowSpec = false }) {
   {
     const geo = cloudGeo(0.7, 0.9);
     const mesh = new THREE.InstancedMesh(geo, swaying(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), 0.06), muhlySpots.length);
-    scatter(muhlySpots, mesh, flat, (x, z) => 0.85 + 0.4 * hash(x * 3, z * 3), C.muhly);
+    scatter(muhlySpots, mesh, flat, (x, z) => TALL * (0.85 + 0.4 * hash(x * 3, z * 3)), C.muhly);
     mesh.name = 'muhly';
     group.add(mesh);
   }
   {
     const geo = tuftGeo(7, 1.8, 0.4, C.stem[0], C.stem[1], C.plume);
     const mesh = new THREE.InstancedMesh(geo, swaying(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), 0.04), grassSpots.length);
-    scatter(grassSpots, mesh, flat, (x, z) => 0.8 + 0.45 * hash(x * 5, z * 5), C.grass.map((g) => new THREE.Color(g).lerp(new THREE.Color('#ffffff'), 0.75)));
+    scatter(grassSpots, mesh, flat, (x, z) => TALL * (0.8 + 0.45 * hash(x * 5, z * 5)), C.grass.map((g) => new THREE.Color(g).lerp(new THREE.Color('#ffffff'), 0.75)));
     mesh.name = 'silver-grass';
     group.add(mesh);
   }
   {
     const geo = new THREE.IcosahedronGeometry(0.42, 1).scale(1, 0.9, 1).translate(0, 0.34, 0);
     const mesh = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial({ color: 0xffffff }), kochia.length);
-    scatter(kochia, mesh, flat, (x, z) => 0.85 + 0.3 * hash(x, z), C.kochia);
+    scatter(kochia, mesh, flat, (x, z) => PEOPLE_K * (0.85 + 0.3 * hash(x, z)), C.kochia);
     mesh.name = 'kochia';
     group.add(mesh);
   }
@@ -301,33 +305,34 @@ export function buildNanjiPark({ scene, l, camp, y, lowSpec = false }) {
     const chairBack = new THREE.BoxGeometry(0.5, 0.5, 0.06).translate(0, 0.62, -0.22);
     const legGeo = new THREE.BoxGeometry(0.04, 0.38, 0.04).translate(0, 0.19, 0);
     const chairMat = new THREE.MeshLambertMaterial({ color: 0x3f5d4a }), legMat = new THREE.MeshLambertMaterial({ color: 0x2d2d2d });
-    const chair = (x, z, ry) => {
-      const g = new THREE.Group();
-      g.position.set(x, 0, z);
+    // What stands round a spot (a tent, a fire) goes by the people: made round 0, drawn PEOPLE_K times as big.
+    const round = (x, z) => { const g = new THREE.Group(); g.position.set(x, 0, z); g.scale.setScalar(PEOPLE_K); group.add(g); return g; };
+    const chair = (at, u, v, ry) => {
+      const g = new THREE.Group(), x = at.position.x + u * PEOPLE_K, z = at.position.z + v * PEOPLE_K;
+      g.position.set(u, 0, v);
       g.rotation.y = ry;
       g.add(new THREE.Mesh(chairSeat, chairMat), new THREE.Mesh(chairBack, chairMat));
       for (const [a, b] of [[-0.22, -0.2], [0.22, -0.2], [-0.22, 0.2], [0.22, 0.2]]) { const m = new THREE.Mesh(legGeo, legMat); m.position.set(a, 0, b); g.add(m); }
-      group.add(g);
+      at.add(g);
       // a seat: facing the way the chair faces (ry), stand up behind it
-      seats.push({ x, z, ry, stand: [x - Math.sin(ry) * 0.8, z - Math.cos(ry) * 0.8], street: true, camp: true });
+      seats.push({ x, z, ry, stand: [x - Math.sin(ry) * 0.8 * PEOPLE_K, z - Math.cos(ry) * 0.8 * PEOPLE_K], street: true, camp: true });
     };
     const tentMats = TENT.map((c) => new THREE.MeshLambertMaterial({ color: c, flatShading: true }));
     const doorMat = new THREE.MeshLambertMaterial({ color: 0x2b2b33, side: THREE.DoubleSide });
     for (const [px, pz, ry, k] of camp.pitches) {
-      const [x, z] = cw([px, pz]);
+      const at = round(...cw([px, pz]));
       const tent = new THREE.Mesh(tentGeo, tentMats[(Math.round(px * 7 + pz * 3) % TENT.length + TENT.length) % TENT.length]);
-      tent.position.set(x, 0, z);
       tent.rotation.y = ry;
       tent.castShadow = true;
-      group.add(tent);
+      at.add(tent);
       const door = new THREE.Mesh(doorGeo, doorMat);
-      door.position.set(x + Math.sin(ry) * 1.6, 0, z + Math.cos(ry) * 1.6);
+      door.position.set(Math.sin(ry) * 1.6, 0, Math.cos(ry) * 1.6);
       door.rotation.y = ry;
-      group.add(door);
+      at.add(door);
       if (k !== 2) { // two chairs in front of most tents, facing each other a little
-        const fx = x + Math.sin(ry) * 2.6, fz = z + Math.cos(ry) * 2.6, sx = Math.cos(ry) * 0.6, sz = -Math.sin(ry) * 0.6;
-        chair(fx + sx, fz + sz, ry + Math.PI - 0.5);
-        chair(fx - sx, fz - sz, ry + Math.PI + 0.5);
+        const fx = Math.sin(ry) * 2.6, fz = Math.cos(ry) * 2.6, sx = Math.cos(ry) * 0.6, sz = -Math.sin(ry) * 0.6;
+        chair(at, fx + sx, fz + sz, ry + Math.PI - 0.5);
+        chair(at, fx - sx, fz - sz, ry + Math.PI + 0.5);
       }
     }
     // Fire pits (불멍): a stone ring, logs, flames, and camp chairs round it.
@@ -337,21 +342,20 @@ export function buildNanjiPark({ scene, l, camp, y, lowSpec = false }) {
     const stoneMat = new THREE.MeshLambertMaterial({ color: 0x8a8580, flatShading: true }), logMat = new THREE.MeshLambertMaterial({ color: 0x6b4428 });
     const flameMats = [0xff7a1a, 0xffb52e, 0xff4d1a].map((c) => new THREE.MeshBasicMaterial({ color: c }));
     for (const f of camp.fires) {
-      const [x, z] = cw(f);
+      const at = round(...cw(f));
       const ring = new THREE.Mesh(stone, stoneMat);
-      ring.position.set(x, 0, z);
-      group.add(ring);
-      for (let k = 0; k < 3; k++) { const m = new THREE.Mesh(log, logMat); m.position.set(x, 0.02 * k, z); m.rotation.y = (k * Math.PI) / 3; group.add(m); }
+      at.add(ring);
+      for (let k = 0; k < 3; k++) { const m = new THREE.Mesh(log, logMat); m.position.set(0, 0.02 * k, 0); m.rotation.y = (k * Math.PI) / 3; at.add(m); }
       for (let k = 0; k < 3; k++) {
         const m = new THREE.Mesh(flame, flameMats[k]);
-        m.position.set(x + Math.cos(k * 2.1) * 0.12, 0.08, z + Math.sin(k * 2.1) * 0.12);
+        m.position.set(Math.cos(k * 2.1) * 0.12, 0.08, Math.sin(k * 2.1) * 0.12);
         m.scale.setScalar(1 - k * 0.22);
-        group.add(m);
+        at.add(m);
         flames.push({ m, k, base: 1 - k * 0.22 });
       }
       for (let k = 0; k < P.chairs; k++) {
-        const a = (k / P.chairs) * Math.PI * 2 + 0.3, cx = x + Math.cos(a) * P.chairR, cz = z + Math.sin(a) * P.chairR;
-        chair(cx, cz, Math.atan2(x - cx, z - cz)); // facing the fire
+        const a = (k / P.chairs) * Math.PI * 2 + 0.3, cx = Math.cos(a) * P.chairR, cz = Math.sin(a) * P.chairR;
+        chair(at, cx, cz, Math.atan2(-cx, -cz)); // facing the fire
       }
     }
   }

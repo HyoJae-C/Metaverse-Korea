@@ -555,7 +555,7 @@ const RAIL = [[-14.5, -2.5], [14.8, -2.4]];
 // (createCharacter and randomLook come from the park, so this file pulls in
 // nothing the game hasn't loaded already.)
 // (`mats` and `rail` move them where a park's own lawn and railing are.)
-export function createWatchers(scene, { createCharacter, randomLook, mats = MATS, rail = RAIL }) {
+export function createWatchers(scene, { createCharacter, randomLook, mats = MATS, rail = RAIL, k = 1 }) {
   const group = new THREE.Group();
   const people = [];
   for (const m of mats) {
@@ -566,6 +566,7 @@ export function createWatchers(scene, { createCharacter, randomLook, mats = MATS
       const ch = createCharacter(randomLook());
       ch.activity('matsit');
       ch.root.position.set(m.x + dx, 0.12, m.z + 0.2);
+      ch.root.scale.setScalar(1 / k); // (a park drawn small: a person is people-sized already)
       ch.root.rotation.y = Math.PI + dx * 0.15; // facing the river
       group.add(ch.root);
       people.push({ ch, sit: true });
@@ -574,6 +575,7 @@ export function createWatchers(scene, { createCharacter, randomLook, mats = MATS
   for (const [x, z] of rail) {
     const ch = createCharacter(randomLook());
     ch.root.position.set(x, 0, z);
+    ch.root.scale.setScalar(1 / k);
     ch.root.rotation.y = Math.PI;
     group.add(ch.root);
     people.push({ ch, sit: false });

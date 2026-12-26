@@ -429,7 +429,7 @@ export function buildHanPark(store, L) {
         sky = m.createDroneSky(showG, { count: 900 } /* 900 drones on every device (one draw call) */);
         show.photo = m.PHOTO_TIME;
         show.sky = sky;
-        watchers = m.createWatchers(showG, { createCharacter, randomLook, mats: D.mats, rail: D.rail });
+        watchers = m.createWatchers(showG, { createCharacter, randomLook, mats: D.mats, rail: D.rail, k: group.scale.x });
       }).catch(() => { skyLoading = false; }); // (offline: try again later)
     }
     if (sky) sky.update(s?.start, s?.t ?? 0, show.night);

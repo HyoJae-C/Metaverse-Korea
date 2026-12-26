@@ -7,6 +7,7 @@ import { hillGround } from '../core/hill-ground.js';
 import { ridgeGround } from '../core/ridge-ground.js';
 import { ground as bukchonGround } from '../data/bukchon.js';
 import { quarterProps } from './quarter-props.js';
+import { quarterParks, seeOverWater } from './quarter-parks.js';
 import { shrinkLandmarks } from './quarter-landmarks.js';
 import { quarterWalls } from './quarter-walls.js';
 import { quarterLake } from './quarter-lake.js';
@@ -115,5 +116,7 @@ export async function loadQuarter(map, region, fetchJson) {
   map.quarterDdp = ddpMoves(region, await fetchJson('quarter/ddp.json'));
   map.quarterShops = Object.assign(moved, map.quarterDdp.stores);
   map.quarterDoor = shrinkLandmarks(map);
+  quarterParks(map);
+  seeOverWater(map);
   return quarterProps(map);
 }
