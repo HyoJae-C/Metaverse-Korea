@@ -821,7 +821,8 @@ try {
 // ---------- Renderer & scene ----------
 const lowSpec = matchMedia('(pointer: coarse)').matches || navigator.hardwareConcurrency <= 4;
 const canvas = $('scene');
-const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: !lowSpec, powerPreference: 'high-performance' }); // alpha: the K-POP café screen is a see-through hole
+// (Smooth edges on phones too: their chips do it almost for free, and the 1/4 size's small people need it.)
+const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: !lowSpec || matchMedia('(pointer: coarse)').matches, powerPreference: 'high-performance' }); // alpha: the K-POP café screen is a see-through hole
 renderer.debug.checkShaderErrors = import.meta.env.DEV; // (checking waits for each new shader to finish compiling: ~2 s of stalls on a 600 m walk; errors show in development)
 // iPhone Safari ignores user-scalable=no: stop pinch and double-tap zoom
 // (fast taps on the fishing reel button zoomed the page in).
@@ -876,8 +877,9 @@ sun.shadow.mapSize.set(2048, 2048);
 Object.assign(sun.shadow.camera, { left: -60, right: 60, top: 60, bottom: -60, near: 1, far: 300 });
 // Resolution, shadows and the frame rate, lowered when the frame rate drops or
 // with Battery saver in Settings (core/graphics-quality.js).
+// (mk.gfxLevel2: what mk.gfxLevel remembered was wrong for phones held at 30, until 2026-12-27.)
 const SAVER_KEY = 'mk.batterySaver', onPhone = matchMedia('(pointer: coarse)').matches;
-const gfx = createGraphicsQuality({ renderer, sun, capable: !lowSpec && !softwareGL, sharp: QUARTER && !softwareGL ? 1.75 : 1, phone: onPhone, rate: savedRate(onPhone), saver: (() => { try { return localStorage.getItem(SAVER_KEY) === '1'; } catch { return false; } })(), store: { get: () => localStorage.getItem('mk.gfxLevel'), set: (v) => localStorage.setItem('mk.gfxLevel', v) } });
+const gfx = createGraphicsQuality({ renderer, sun, capable: !lowSpec && !softwareGL, sharp: QUARTER && !softwareGL ? 1.75 : 1, phone: onPhone, rate: savedRate(onPhone), saver: (() => { try { return localStorage.getItem(SAVER_KEY) === '1'; } catch { return false; } })(), store: { get: () => localStorage.getItem('mk.gfxLevel2'), set: (v) => localStorage.setItem('mk.gfxLevel2', v) } });
 sun.shadow.bias = -0.0005;
 // Phones at 60: 30 frames while standing still, 60 from the first touch or key.
 for (const ev of ['pointerdown', 'pointermove', 'keydown', 'wheel']) addEventListener(ev, () => gfx.active(), { passive: true, capture: true });

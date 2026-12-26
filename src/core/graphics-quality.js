@@ -37,6 +37,10 @@ export const QUALITY = [
   { ratio: 1.5, shadow: 1024 },
   { ratio: 1, shadow: 0 },
 ];
+// Phones (sharp below): the resolution at each level against the one they start
+// at. Never down to 1: at the 1/4 size a person was a staircase of three-pixel
+// blocks there (Yozi's iPhone, 2026-12-27).
+const PHONE_STEPS = [1, 0.86, 0.72];
 export const FPS = 60, SAVER_FPS = 30;
 export const IDLE_AFTER = 2000, SLOW_FPS = 45;
 export const MAX_PIXELS = 4.2e6, REMEMBER_MS = 7 * 86400000;
@@ -120,7 +124,7 @@ export class SlowPhone {
 // at resolution 1 with no shadows).
 // sharp: the resolution those start at instead (the 1/4 size's phones: people
 // are small there, and at 1 they were a staircase of pixels, Yozi 2026-12-26);
-// back to 1 at the first step down.
+// PHONE_STEPS of it at each step down.
 // phone: the 30-when-still and slow-phone rules. Call active(now) on any
 // touch, key or movement; setStill(false) keeps 60 (a show in the sky).
 // area: the canvas's size in CSS pixels. store: { get(), set(v) } keeps a
@@ -135,7 +139,7 @@ export function createGraphicsQuality({ renderer, sun, capable = true, sharp = 1
   })();
   const auto = new AutoQuality({ level: remembered });
   const slowPhone = new SlowPhone();
-  let last = null, applied = null, lastActive = -Infinity, stillOk = true, calm = false;
+  let last = null, lastActive = -Infinity, stillOk = true, calm = false;
   const seen = new Float64Array(16);
   const target = (now) => {
     if (saver || (phone && (slowPhone.slow || calm))) return SAVER_FPS;
@@ -145,7 +149,7 @@ export function createGraphicsQuality({ renderer, sun, capable = true, sharp = 1
   const level = () => (saver ? QUALITY.length - 1 : auto.level);
   const apply = () => {
     const q = QUALITY[level()];
-    const ratio = Math.min(dpr(), capable ? Math.min(q.ratio, pixelCap(area())) : level() === 0 ? sharp : 1);
+    const ratio = Math.min(dpr(), capable ? Math.min(q.ratio, pixelCap(area())) : saver ? 1 : Math.max(1, sharp * PHONE_STEPS[level()]));
     if (renderer.getPixelRatio() !== ratio) renderer.setPixelRatio(ratio);
     const shadows = capable && q.shadow > 0;
     if (shadows && sun.shadow.mapSize.x !== q.shadow) {
@@ -154,7 +158,6 @@ export function createGraphicsQuality({ renderer, sun, capable = true, sharp = 1
       sun.shadow.map = null;
     }
     sun.castShadow = shadows;
-    applied = level();
   };
   apply();
   return {
@@ -189,7 +192,7 @@ export function createGraphicsQuality({ renderer, sun, capable = true, sharp = 1
     setSaver(on) {
       saver = !!on;
       pacer.setFps(target(globalThis.performance?.now() ?? 0));
-      if (applied !== level()) apply();
+      apply();
     },
     // 30, 60 or Infinity (as many as the screen shows).
     setRate(fps) {
