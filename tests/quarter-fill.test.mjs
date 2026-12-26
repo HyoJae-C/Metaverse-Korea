@@ -12,7 +12,7 @@ const read = (f, base = F) => JSON.parse(readFileSync(new URL(f, base)));
 const index = read('index.json');
 
 test('every tile of the list is there, and none is heavy', () => {
-  assert.deepEqual(readdirSync(F).filter((f) => f !== 'index.json').sort(), index.tiles.map((t) => t.join('_') + '.json').sort());
+  assert.deepEqual(readdirSync(F).filter((f) => f !== 'index.json' && f !== index.map.file).sort(), index.tiles.map((t) => t.join('_') + '.json').sort());
   for (const t of index.tiles) assert.ok(readFileSync(new URL(t.join('_') + '.json', F)).length < 500e3, t.join('_')); // (500 KB is 150 KB on the wire)
 });
 

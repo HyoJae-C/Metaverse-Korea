@@ -83,6 +83,7 @@ export function createMinimap(game) {
     canvas.width = canvas.height = size;
   }
 
+  const redraw = () => { lastMe = null; };
   function draw(p) {
     if (!size) resize();
     if (areaCount !== (map.areas || []).length) { // (the base map's parks come after the start: game/base-green.js)
@@ -109,6 +110,7 @@ export function createMinimap(game) {
         if (i) g.lineTo(sx, sy); else g.moveTo(sx, sy);
       }
     };
+    map.drawFill?.(g, { k: s, ox: -p.x * s, oz: -p.z * s, dpr, box: [p.x - VIEW_M * 1.5, p.z - VIEW_M * 1.5, p.x + VIEW_M * 1.5, p.z + VIEW_M * 1.5], again: redraw, far: false }); // (the filled-in city: game/map-fill.js)
     g.fillStyle = CLOSED_FILL;
     g.beginPath(); // (one path, so no seams between the rectangles)
     for (const c of near('closed', closed)) c.p.forEach(([x, z], i) => g[i ? 'lineTo' : 'moveTo']((x - p.x) * s, (z - p.z) * s));

@@ -23,8 +23,8 @@ const LANE_Y = 0.036; // just under the districts' streets
 const LAWNS = [[COLORS.park, 0.014], [0x93bd7c, 0.016]]; // a park or lawn, a wood: colour and height, over closed land and under every street
 const SOLID_REACH = 60; // m past the view: a tile's walls are solid before you get there
 
-// A tile's buildings, lanes, lawns and trees by cell: "cx,cz" -> { x, z (its middle), list, lanes, lawns, trees }. One with
-// fewer than 0 storeys stands on closed land, so it needs no blocker.
+// A tile's buildings, lanes, lawns and trees by cell: "cx,cz" -> { x, z (its middle), list, lanes, lawns, trees }. (Storeys below 0: on land that was
+// closed when the tiles were made; all of Seoul is open now, game/quarter-city.js.)
 export function cellsOf(data, [tx, tz], index) {
   const cells = new Map(), k = index.tile / index.unit;
   const cellAt = (x, z) => {
@@ -36,7 +36,7 @@ export function cellsOf(data, [tx, tz], index) {
     let x = f[1], z = f[2];
     const at = () => [tx * index.tile + x * index.laneUnit, tz * index.tile + z * index.laneUnit], p = [at()];
     for (let i = 3; i < f.length; i += 2) { x += f[i]; z += f[i + 1]; p.push(at()); }
-    cellAt(...p[p.length >> 1]).lanes.push({ w: LANES[f[0]], p, base: true, squareEnds: true }); // (plain joints: the fewest triangles)
+    cellAt(...p[p.length >> 1]).lanes.push({ k: f[0] < 3 ? 'residential' : 'path', w: LANES[f[0]], p, base: true, squareEnds: true }); // (plain joints: the fewest triangles)
   }
   const { laneUnit: u, tile: T } = index;
   for (const f of data.g || []) { // (cut along the cells: any point well inside says which)
@@ -50,7 +50,6 @@ export function cellsOf(data, [tx, tz], index) {
   for (const f of data.b) {
     const b = unpackBuilding([Math.abs(f[0]), f[1] + tx * k, f[2] + tz * k, ...f.slice(3)], index, 'fill');
     b.h0 = Math.max(4, b.h0); // (so a one-storey house has a real wall too: core/facades.js)
-    if (f[0] > 0) b.solid = true;
     cellAt(...b.p[0]).list.push(b);
   }
   return cells;
@@ -74,8 +73,8 @@ export function treeKinds() {
 }
 
 // base: the folder's address. collision, groundY(x, z): the street's. mats:
-// { walls, roofs } to wear (the districts' own).
-export function createQuarterFill({ scene, base, collision, groundY, places = [], lowSpec = false, mats = null, fetchJson = (u) => fetch(u).then((r) => (r.ok ? r.json() : Promise.reject(new Error(u)))) }) {
+// { walls, roofs } to wear (the districts' own). onTile(outlines, lanes): new walls have come.
+export function createQuarterFill({ scene, base, collision, groundY, places = [], lowSpec = false, mats = null, onTile = null, fetchJson = (u) => fetch(u).then((r) => (r.ok ? r.json() : Promise.reject(new Error(u)))) }) {
   const VIEW = lowSpec ? 200 : 300, DROP = VIEW + 80, TREES = lowSpec ? 120 : 190; // m from you to a cell's middle
   const FAR = lowSpec ? 320 : 420, TALL = 5 * STOREY_M; // out to here only a cell's taller buildings (across the Han the far bank was a bare line); the fog has the rest
   const tiles = new Map(); // "tx_tz" -> its cells, or null while it comes
@@ -147,8 +146,6 @@ export function createQuarterFill({ scene, base, collision, groundY, places = []
     stats.cells--; stats.buildings -= c.list.length;
   }
   // A place made since the tiles were (build_fill.py keeps off the ones it knew).
-  // (a place opens land the tiles were made without: the houses on it and beside it get their walls)
-  const runs = places.flatMap(({ data }) => data.open), opened = ([x, z]) => runs.some(([x0, z0, x1, z1]) => x > x0 - 10 && x < x1 + 10 && z > z0 - 10 && z < z1 + 10);
   const taken = places.flatMap(({ data }) => data.ground.map((p) => [data.box, p]));
   const isTaken = ([x, z]) => taken.some(([b, p]) => x > b[0] && x < b[2] && z > b[1] && z < b[3] && pointInPoly(x, z, p));
   function clear(cells) {
@@ -164,8 +161,10 @@ export function createQuarterFill({ scene, base, collision, groundY, places = []
     fetchJson(`${base}${key}.json`).then((data) => {
       const cells = cellsOf(data, key.split('_').map(Number), index);
       clear(cells);
-      for (const c of cells.values()) collision?.add(c.list.filter((b) => b.solid || opened(b.p[0])));
+      for (const c of cells.values()) collision?.add(c.list);
       tiles.set(key, cells);
+      const all = [...cells.values()];
+      onTile?.(all.flatMap((c) => c.list.map((b) => b.p)), all.flatMap((c) => c.lanes));
     }).catch(() => setTimeout(() => tiles.delete(key), 15000)); // (asked again later)
   }
 
@@ -195,5 +194,7 @@ export function createQuarterFill({ scene, base, collision, groundY, places = []
     if (best) build(best);
     else if (faint) sketch(faint);
   }
-  return { update, stats, get ready() { return !!index; } };
+  // The lanes round a place, as map.roads has its streets: taxis stop on them, walking routes follow them.
+  const lanesNear = (x, z, r) => [...tiles.values()].flatMap((cells) => [...(cells?.values() || [])].filter((c) => Math.hypot(c.x - x, c.z - z) < r + CELL).flatMap((c) => c.lanes));
+  return { update, stats, lanesNear, get ready() { return !!index; } };
 }

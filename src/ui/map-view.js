@@ -77,6 +77,7 @@ export function districtCentres(map) {
 // Below this zoom (px per metre, before the screen's pixel ratio) the map
 // shows the Seoul overview instead of shops and zones.
 export const SEOUL_ZOOM = 0.12;
+const isQuiet = (gu) => gu.open && !gu.district; // open, with none of the game's districts in it (seoul.json)
 // How many "more over here" district badges the street map shows at once.
 export const BADGES_PHONE = 3, BADGES_WIDE = 6;
 
@@ -529,7 +530,7 @@ export class MapView {
   _draw() {
     if (!this.open) return;
     const g = this.canvas.getContext('2d');
-    g.fillStyle = '#f3ecdc';
+    g.fillStyle = this.map.drawFill ? '#d9d4ca' : '#f3ecdc'; // (the all-1/4 size: past Seoul's edge is closed, game/quarter-city.js)
     g.fillRect(0, 0, this.canvas.width, this.canvas.height);
     const poly = (p) => {
       g.beginPath();
@@ -550,6 +551,8 @@ export class MapView {
     // Only what is on screen (zoomed in, most of the city is not).
     const [vx0, vz0] = this.toWorld(0, 0), [vx1, vz1] = this.toWorld(this.canvas.width, this.canvas.height);
     const seen = (o, pad = 0) => { const b = bboxOf(o); return b[2] + pad >= vx0 && b[0] - pad <= vx1 && b[3] + pad >= vz0 && b[1] - pad <= vz1; };
+    // The filled-in city between the districts, at the all-1/4 size (game/map-fill.js).
+    this.map.drawFill?.(g, { k: this.view.scale, ox: this.canvas.width / 2 - this.view.cx * this.view.scale, oz: this.canvas.height / 2 - this.view.cz * this.view.scale, dpr, box: [vx0, vz0, vx1, vz1], again: this._again ||= () => this.draw() });
     // Land not built yet (map.closed): grey like a gu "coming soon". One
     // path, so there are no seams between its rectangles.
     g.fillStyle = '#d9d4ca';
@@ -827,7 +830,7 @@ export class MapView {
     g.lineJoin = 'round';
     for (const d of gu) {
       poly(d.p); g.closePath();
-      g.fillStyle = d.open ? (far ? '#ffe9b8' : '#f3ecdc') : '#d9d4ca';
+      g.fillStyle = d.open ? (far && !isQuiet(d) ? '#ffe9b8' : '#f3ecdc') : '#d9d4ca'; // (a gu to walk in, with no shops of its own: plain)
       g.fill();
       // A thin seam only: the gu borders are the purple lines (_drawBorders),
       // so a white edge no longer looks like a road.
@@ -883,12 +886,12 @@ export class MapView {
     const taken = [{ x: mx - 24 * dpr, y: my - 24 * dpr, w: 48 * dpr, h: 48 * dpr }]; // keep clear of your arrow and its ring
     // Open gu first, and the one you're in before the rest, so its name sits next to you.
     const here = this._guAt(me.x, me.z);
-    const rank = (d) => (d === here ? 2 : d.open ? 1 : 0);
+    const rank = (d) => (d === here ? 3 : !d.open ? 0 : isQuiet(d) ? 1 : 2);
     const gu = [...this.seoul.gu].sort((a, b) => rank(b) - rank(a));
     for (const d of gu) {
       const [sx, sy] = this.toScreen(d.label[0], d.label[1]);
-      const size = (d.open ? 14 : 11) * dpr;
-      g.font = `${d.open ? 900 : 700} ${size}px system-ui, sans-serif`;
+      const loud = d.open && !isQuiet(d), size = (loud ? 14 : 11) * dpr;
+      g.font = `${loud ? 900 : 700} ${size}px system-ui, sans-serif`;
       const text = localName(d.name, lang);
       const w = g.measureText(text).width + 6 * dpr, h = size + 4 * dpr;
       const box = { x: sx - w / 2, y: sy - h / 2, w, h };
@@ -907,7 +910,8 @@ export class MapView {
       g.fillStyle = d.open ? '#3b322a' : 'rgba(74,63,53,0.6)';
       g.fillText(text, tx, ty + 1);
     }
-    // Legend
+    // Legend (none when every gu is open: the ones with shops of the game are the yellow ones, with the bigger names)
+    if (this.seoul.gu.every((d) => d.open)) return;
     g.font = `700 ${12 * dpr}px system-ui, sans-serif`;
     const items = [['#ffe9b8', t('map.open')], ['#d9d4ca', t('map.soon')]];
     let x = 10 * dpr;
@@ -1408,7 +1412,7 @@ export class MapView {
       }
       if (hit.kind === 'gu') { // an open gu: zoom in on its district; the rest are coming soon
         const d = this.districts.find((q) => q.id === hit.item.district);
-        if (d) this._goDistrict(d); else this._soon(hit.item, lang);
+        if (d) this._goDistrict(d); else if (hit.item.open) { [this.view.cx, this.view.cz] = hit.item.label || this.toWorld(this.canvas.width / 2, this.canvas.height / 2); this.view.scale = this._homeScale(); this.draw(); } else this._soon(hit.item, lang);
         return;
       }
       if (hit.kind === 'station') { // an exit (or a station's exits drawn as one sign)

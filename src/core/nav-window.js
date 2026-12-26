@@ -10,7 +10,7 @@
 export function createNavWindow(make, bounds, { half = 700, slack = 200 } = {}) {
   let grid = null, cx = 0, cz = 0;
   const whole = bounds.maxX - bounds.minX <= half * 2 && bounds.maxZ - bounds.minZ <= half * 2;
-  return (x, z) => {
+  const nav = (x, z) => {
     if (whole) return (grid ||= make(bounds));
     if (!grid || Math.abs(x - cx) > slack || Math.abs(z - cz) > slack) {
       cx = x; cz = z;
@@ -18,6 +18,11 @@ export function createNavWindow(make, bounds, { half = 700, slack = 200 } = {}) 
     }
     return grid;
   };
+  // New walls and lanes came (the filled-in city's tiles, game/quarter-fill.js):
+  // into the grid there is; making it again takes a fifth of a second.
+  nav.add = (polys, lanes = []) => { if (!grid) return; grid.walls(polys); grid.roads(lanes); nav.walls++; };
+  nav.walls = 0; // times it was
+  return nav;
 }
 
 // Routes with a window grid. A place on the grid: the grid's route round the
@@ -30,11 +35,11 @@ export function createNavWindow(make, bounds, { half = 700, slack = 200 } = {}) 
 // nav: createNavWindow's function; roadGraph: core/route.js RoadGraph, of the
 // streets that join up (not the base map's roads, which share no junctions).
 export function createRoutePlanner(nav, roadGraph, { margin = 40 } = {}) {
-  let far = null; // the grid the last far route was planned on
+  let far = null, on = false, walls = 0; // the grid the last far route was planned on; if there is any route, and nav.walls then
   const within = (g, [x, z]) => g.inside(x - margin, z - margin) && g.inside(x + margin, z + margin);
   function plan(ax, az, bx, bz) {
     const grid = nav(ax, az);
-    far = null;
+    far = null; on = true; walls = nav.walls;
     if (grid.inside(bx, bz)) {
       const near = grid.route(ax, az, bx, bz);
       if (near) return near;
@@ -62,7 +67,7 @@ export function createRoutePlanner(nav, roadGraph, { margin = 40 } = {}) {
     }
     return streets;
   }
-  // A far route was planned on a window the walker has since left.
-  const stale = (x, z) => !!far && nav(x, z) !== far;
+  // The route was planned on a window the walker has since left, or before new walls came.
+  const stale = (x, z) => on && ((!!far && nav(x, z) !== far) || nav.walls !== walls);
   return { plan, stale };
 }

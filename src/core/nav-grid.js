@@ -25,13 +25,44 @@ export class NavGrid {
     this.h = Math.ceil((bounds.maxZ - this.z0) / cell) + 3;
     const N = this.w * this.h;
     this.cost = new Float32Array(N).fill(OPEN_COST); // 0 = blocked
-    const r2 = r * r;
+    this.r = r;
+    this.walls(polys);
+    const xs = [], gz1 = this.z0 + this.h * cell;
+    for (const p of decks) {
+      let minZ = Infinity, maxZ = -Infinity;
+      for (const [, z] of p) { minZ = Math.min(minZ, z); maxZ = Math.max(maxZ, z); }
+      if (maxZ < this.z0 || minZ > gz1) continue;
+      for (let j = Math.max(0, this._j(minZ)); j <= Math.min(this.h - 1, this._j(maxZ)); j++) {
+        const z = this.z0 + (j + 0.5) * cell;
+        xs.length = 0;
+        for (let a = 0, b = p.length - 1; a < p.length; b = a++) {
+          const [xi, zi] = p[a], [xj, zj] = p[b];
+          if (zi > z !== zj > z) xs.push(((xj - xi) * (z - zi)) / (zj - zi) + xi);
+        }
+        xs.sort((u, v) => u - v);
+        for (let k = 0; k + 1 < xs.length; k += 2) {
+          // (a person's width in from each edge, so the route keeps off the rail)
+          const i0 = Math.max(0, Math.ceil((xs[k] + r - this.x0) / cell - 0.5)), i1 = Math.min(this.w - 1, Math.ceil((xs[k + 1] - r - this.x0) / cell - 0.5) - 1);
+          for (let i = i0; i <= i1; i++) this.cost[j * this.w + i] = OPEN_COST;
+        }
+      }
+    }
+    this.roads(roads);
+    this.g = new Float32Array(N);
+    this.from = new Int32Array(N);
+    this.stamp = new Uint32Array(N);
+    this.closed = new Uint32Array(N);
+    this.run = 0;
+  }
+
+  // Rules out the cells in or near walls; more can come later (core/nav-window.js).
+  walls(polys) {
     // Each wall: fill the cells whose centre is inside it row by row (the
     // same even-odd rule as pointInPoly), then the cells within a person's
     // radius of each edge. Checking every cell of a wall's bounding box
     // against every edge took over a minute on phones for the long river
     // outlines (hundreds of corners, a kilometre across).
-    const xs = [];
+    const { cell, r } = this, r2 = r * r, xs = [];
     // (The grid may be a window on a much bigger map, core/nav-window.js:
     // walls and roads wholly outside it are skipped.)
     const gx1 = this.x0 + this.w * cell, gz1 = this.z0 + this.h * cell;
@@ -56,7 +87,7 @@ export class NavGrid {
         }
       }
       // Walk along each edge and rule out the cells near it.
-      const R = Math.ceil(r / cell) + 1;
+      const R = Math.floor(1 + r / cell); // (a centre within r of the edge is no more cells than this from one of its steps)
       for (let a = 0, b = p.length - 1; a < p.length; b = a++) {
         const A = p[b], B = p[a];
         if (Math.max(A[0], B[0]) < this.x0 - 2 || Math.min(A[0], B[0]) > gx1 + 2 || Math.max(A[1], B[1]) < this.z0 - 2 || Math.min(A[1], B[1]) > gz1 + 2) continue;
@@ -72,25 +103,11 @@ export class NavGrid {
         }
       }
     }
-    for (const p of decks) {
-      let minZ = Infinity, maxZ = -Infinity;
-      for (const [, z] of p) { minZ = Math.min(minZ, z); maxZ = Math.max(maxZ, z); }
-      if (maxZ < this.z0 || minZ > gz1) continue;
-      for (let j = Math.max(0, this._j(minZ)); j <= Math.min(this.h - 1, this._j(maxZ)); j++) {
-        const z = this.z0 + (j + 0.5) * cell;
-        xs.length = 0;
-        for (let a = 0, b = p.length - 1; a < p.length; b = a++) {
-          const [xi, zi] = p[a], [xj, zj] = p[b];
-          if (zi > z !== zj > z) xs.push(((xj - xi) * (z - zi)) / (zj - zi) + xi);
-        }
-        xs.sort((u, v) => u - v);
-        for (let k = 0; k + 1 < xs.length; k += 2) {
-          // (a person's width in from each edge, so the route keeps off the rail)
-          const i0 = Math.max(0, Math.ceil((xs[k] + r - this.x0) / cell - 0.5)), i1 = Math.min(this.w - 1, Math.ceil((xs[k + 1] - r - this.x0) / cell - 0.5) - 1);
-          for (let i = i0; i <= i1; i++) this.cost[j * this.w + i] = OPEN_COST;
-        }
-      }
-    }
+  }
+
+  // Cells on a street cost less.
+  roads(roads) {
+    const { cell } = this, gx1 = this.x0 + this.w * cell, gz1 = this.z0 + this.h * cell;
     for (const r of roads || []) {
       const half = Math.max(1.5, (r.w || 6) / 2);
       for (let k = 1; k < r.p.length; k++) {
@@ -109,11 +126,6 @@ export class NavGrid {
         }
       }
     }
-    this.g = new Float32Array(N);
-    this.from = new Int32Array(N);
-    this.stamp = new Uint32Array(N);
-    this.closed = new Uint32Array(N);
-    this.run = 0;
   }
 
   _i(x) { return Math.floor((x - this.x0) / this.cell); }

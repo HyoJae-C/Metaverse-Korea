@@ -80,3 +80,16 @@ test('a route whose points are dead in line with a start inside a wall\'s margin
   const g = new NavGrid([box(-1, 5, 1, 9)], [], { minX: -50, minZ: -50, maxX: 50, maxZ: 50 }, { cell: 1.5 });
   assert.doesNotThrow(() => g._simplify([[0, 0], [0, 3], [0, 6], [0, 12]]));
 });
+
+test('walls that come later go into the grid, and the route is planned again', () => {
+  const walls = [], city = { minX: -6400, minZ: -4400, maxX: 2800, maxZ: 3200 };
+  const nav = createNavWindow((b) => new NavGrid([...walls], [], b, { cell: 1.5 }), city);
+  const planner = createRoutePlanner(nav, new RoadGraph([]));
+  planner.plan(0, 0, 60, 0);
+  const wall = box(20, -50, 24, 50);
+  walls.push(wall);
+  nav.add([wall], [{ p: [[0, 60], [60, 60]], w: 3 }]);
+  assert.equal(planner.stale(1, 0), true);
+  assert.ok(!crosses(planner.plan(1, 0, 60, 0), wall));
+  assert.equal(planner.stale(2, 0), false);
+});

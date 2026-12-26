@@ -224,6 +224,7 @@ export function computeBounds(map) {
   };
   map.roads.forEach((r) => eat(r.p));
   map.buildings.forEach((b) => eat(b.p));
+  if (map.box) eat(map.box); // (the whole city's: game/quarter-city.js)
   if (!Number.isFinite(minX)) return { minX: -300, minZ: -300, maxX: 300, maxZ: 300 };
   return { minX, minZ, maxX, maxZ };
 }

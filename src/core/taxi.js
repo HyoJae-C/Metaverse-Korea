@@ -67,6 +67,8 @@ export function nearestCarRoad(roads = [], x, z) {
   }
   return best;
 }
+// The map's streets, with the lanes of the filled-in city round (x, z) (map.lanesNear: game/quarter-fill.js).
+export const roadsNear = (map, x, z) => (map.lanesNear ? map.roads.concat(map.lanesNear(x, z, PICKUP_MAX)) : map.roads);
 export const canCallTaxi = (roads, x, z) => (nearestCarRoad(roads, x, z)?.d ?? Infinity) <= PICKUP_MAX;
 // Why no taxi can come for you, as a text key, or null: taxis stop on the
 // street (not inside a shop), not up Bukhansan, and on a car road nearby.
