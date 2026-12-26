@@ -647,6 +647,7 @@ const zonesPromise = optionalJson('zones.json');
 const seoulPromise = optionalJson('seoul.json'); // the gu overview on the map (scripts/build-seoul.mjs)
 let seoulGu = null; // (its gu outlines once loaded: a quest's person says which gu they are in)
 seoulPromise.then((s) => { seoulGu = s?.gu || null; });
+if (QUARTER) Promise.all([seoulPromise, import('./game/quarter-credits.js')]).then(([s, q]) => q.quarterCredits(s)); // (whose data the streets are: map corner + Settings)
 
 // A new player may name the friend who invited them (optional): the server
 // pays that friend (supabase/025_referrals.sql). True once it was taken.
