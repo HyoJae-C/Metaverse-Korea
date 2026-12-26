@@ -11,7 +11,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { makeBuildings, makeFlatPolys, makeRibbons, pineCrown, COLORS } from '../core/world.js';
 import { bareCrown } from '../core/bare-tree.js';
 import { BARE, leafHash } from '../core/season.js';
-import { TRUNK_K } from '../core/world-scale.js';
+import { STOREY_M, TRUNK_K } from '../core/world-scale.js';
 import { unpackBuilding, lift } from './quarter-map.js';
 import { paintGround } from './quarter-ground.js';
 
@@ -56,7 +56,7 @@ export function cellsOf(data, [tx, tz], index) {
 
 // The two kinds of tree, trunk and crown in one mesh: an evergreen, and a round
 // one (bare in winter). About 2 m tall at instance size 1, as a real one of 8 m.
-function treeKinds() {
+export function treeKinds() {
   const paint = (g, hex) => {
     if (g.index) g = g.toNonIndexed();
     g.deleteAttribute('uv');
@@ -75,6 +75,7 @@ function treeKinds() {
 // { walls, roofs } to wear (the districts' own).
 export function createQuarterFill({ scene, base, collision, groundY, lowSpec = false, mats = null, fetchJson = (u) => fetch(u).then((r) => (r.ok ? r.json() : Promise.reject(new Error(u)))) }) {
   const VIEW = lowSpec ? 200 : 300, DROP = VIEW + 80, TREES = lowSpec ? 120 : 190; // m from you to a cell's middle
+  const FAR = lowSpec ? 320 : 420, TALL = 5 * STOREY_M; // out to here only a cell's taller buildings (across the Han the far bank was a bare line); the fog has the rest
   const tiles = new Map(); // "tx_tz" -> its cells, or null while it comes
   const city = scene.getObjectByName('world')?.children || [];
   mats ||= Object.fromEntries(['walls', 'roofs'].map((n) => [n, city.find((o) => o.name === n)?.material]));
@@ -124,6 +125,20 @@ export function createQuarterFill({ scene, base, collision, groundY, lowSpec = f
     for (const m of c.wood) { m.removeFromParent(); m.dispose(); } // (the geometry is shared)
     c.wood = null;
   }
+  // From afar: the tall ones alone.
+  function sketch(c) {
+    const tall = c.list.filter((b) => b.h >= TALL).map((b) => lift(b, groundY));
+    c.far = [];
+    if (!tall.length) return;
+    const { walls, roofs } = makeBuildings(tall, lowSpec, mats);
+    c.far = [walls, roofs].filter(Boolean);
+    for (const m of c.far) { m.name = 'fill-far'; m.matrixAutoUpdate = false; m.castShadow = m.receiveShadow = false; }
+    scene.add(...c.far);
+  }
+  function forget(c) {
+    for (const m of c.far) { m.removeFromParent(); m.geometry.dispose(); }
+    c.far = null;
+  }
   function drop(c) {
     for (const m of c.meshes) { m.removeFromParent(); m.geometry.dispose(); }
     c.meshes = null;
@@ -142,20 +157,23 @@ export function createQuarterFill({ scene, base, collision, groundY, lowSpec = f
   function update(p, now = performance.now()) {
     if (!index || now - last < 50) return;
     last = now;
-    const T = index.tile, R = VIEW + SOLID_REACH;
+    const T = index.tile, R = Math.max(VIEW + SOLID_REACH, FAR);
     for (let tx = Math.floor((p.x - R) / T); tx <= Math.floor((p.x + R) / T); tx++) for (let tz = Math.floor((p.z - R) / T); tz <= Math.floor((p.z + R) / T); tz++) {
       const key = tx + '_' + tz;
       if (have.has(key) && !tiles.has(key)) fetchTile(key);
     }
-    let best = null, near = VIEW;
+    let best = null, near = VIEW, faint = null, off = FAR;
     for (const cells of tiles.values()) for (const c of cells?.values() || []) {
       const d = Math.hypot(c.x - p.x, c.z - p.z);
       if (c.wood && d > TREES + 40) fell(c);
       else if (!c.wood && c.meshes && d < TREES && c.trees.length) { plant(c); return; }
+      if (c.far && (c.meshes || d > FAR + 60)) forget(c);
       if (c.meshes && d > DROP) drop(c);
       else if (!c.meshes && d < near) { near = d; best = c; }
+      else if (!c.meshes && !c.far && d < off) { off = d; faint = c; }
     }
     if (best) build(best);
+    else if (faint) sketch(faint);
   }
   return { update, stats, get ready() { return !!index; } };
 }

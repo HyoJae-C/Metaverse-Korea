@@ -7,6 +7,9 @@
 // game/nanji-park.js, loaded with import() when you come near.
 // Small on purpose: this is in the first download (it is how you walk).
 //
+// With ?scale=quarter there is a second hill, Noeul Park, and the real parks
+// round both (game/quarter-nanji.js, drawn by game/nanji-grounds.js).
+//
 //   const nanji = createNanjiWalk({ landmarks, collision, scene, seats });
 //   nanji.y(x, z)      ground height on the hill (0 off it)
 //   nanji.update(p, dt) every frame on the street
@@ -18,31 +21,39 @@ export const NANJI_NEAR = 480; // m: past the fog (it ends at 420 m), so it is t
 export function createNanjiWalk({ landmarks = [], collision = null, scene = null, seats = null, lowSpec = false }) {
   const l = landmarks.find((q) => q.type === 'skypark');
   const camp = landmarks.find((q) => q.type === 'nanjicamp');
+  const real = landmarks.find((q) => q.type === 'nanjiparks');
   if (!l) return { y: () => 0, update() {}, group: null, landmark: null };
-  const [bx0, bz0, bx1, bz1] = skyparkBox(l);
-  const x0 = l.x + bx0, z0 = l.z + bz0, x1 = l.x + bx1, z1 = l.z + bz1;
-  const y = (x, z) => (x < x0 || x > x1 || z < z0 || z > z1 ? 0 : skyparkHeight(l, x - l.x, z - l.z));
-  const W = ([x, z]) => [l.x + x, l.z + z];
+  const hills = [l, real?.hill].filter(Boolean).map((h) => { const [bx0, bz0, bx1, bz1] = skyparkBox(h); return { h, x0: h.x + bx0, z0: h.z + bz0, x1: h.x + bx1, z1: h.z + bz1 }; });
+  const y = (x, z) => { for (const { h, x0, z0, x1, z1 } of hills) if (x >= x0 && x <= x1 && z >= z0 && z <= z1) { const v = skyparkHeight(h, x - h.x, z - h.z); if (v) return v; } return 0; };
   // The top and the ways up: decks through the hill's blocker.
-  collision?.addDeck(l.top.map(W));
-  for (const t of l.trails) {
-    for (let i = 1; i < t.p.length; i++) {
-      const a = W(t.p[i - 1]), b = W(t.p[i]), len = Math.hypot(b[0] - a[0], b[1] - a[1]);
-      if (len < 0.01) continue;
-      const dx = (b[0] - a[0]) / len, dz = (b[1] - a[1]) / len, w = t.w / 2, nx = -dz * w, nz = dx * w, e = w; // (a little past both ends, so the bends join up)
-      collision?.addDeck([[a[0] - dx * e + nx, a[1] - dz * e + nz], [b[0] + dx * e + nx, b[1] + dz * e + nz], [b[0] + dx * e - nx, b[1] + dz * e - nz], [a[0] - dx * e - nx, a[1] - dz * e - nz]]);
+  for (const { h } of hills) {
+    const W = ([x, z]) => [h.x + x, h.z + z];
+    collision?.addDeck(h.top.map(W));
+    for (const t of h.trails) {
+      for (let i = 1; i < t.p.length; i++) {
+        const a = W(t.p[i - 1]), b = W(t.p[i]), len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        if (len < 0.01) continue;
+        const dx = (b[0] - a[0]) / len, dz = (b[1] - a[1]) / len, w = t.w / 2, nx = -dz * w, nz = dx * w, e = w; // (a little past both ends, so the bends join up)
+        collision?.addDeck([[a[0] - dx * e + nx, a[1] - dz * e + nz], [b[0] + dx * e + nx, b[1] + dz * e + nz], [b[0] + dx * e - nx, b[1] + dz * e - nz], [a[0] - dx * e - nx, a[1] - dz * e - nz]]);
+      }
     }
   }
+  if (real) collision?.add(real.huts.map((p) => ({ p }))); // (houses on a top: after its deck, or you'd walk through)
   // (the nearest the hill or the campground is to you)
   const near = (p) => {
-    const dHill = Math.hypot(Math.max(x0 - p.x, 0, p.x - x1), Math.max(z0 - p.z, 0, p.z - z1));
+    const off = ({ x0, z0, x1, z1 }) => Math.hypot(Math.max(x0 - p.x, 0, p.x - x1), Math.max(z0 - p.z, 0, p.z - z1)), dHill = off(hills[0]);
     return camp ? Math.min(dHill, Math.hypot(p.x - camp.x, p.z - camp.z) - 40) : dHill;
   };
-  let park = null, loading = false;
+  let park = null, loading = false, grounds = null, coming = false;
   return {
     y,
     landmark: l,
     update(p, dt) {
+      if (grounds) grounds.update(p, dt);
+      else if (real && !coming && scene && Math.hypot(Math.max(real.box[0] - p.x, 0, p.x - real.box[2]), Math.max(real.box[1] - p.z, 0, p.z - real.box[3])) < NANJI_NEAR) {
+        coming = true;
+        import('./nanji-grounds.js').then((m) => { grounds = m.buildNanjiGrounds({ scene, real, y, lowSpec }); }).catch((e) => { coming = false; console.warn('nanji parks', e); });
+      }
       if (park) { park.update(p, dt); return; }
       if (loading || !scene || near(p) > NANJI_NEAR) return;
       loading = true;

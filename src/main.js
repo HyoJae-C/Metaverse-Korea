@@ -48,7 +48,7 @@ import { DayPasses, DAY_PASS_TEXT } from './core/day-pass.js';
 import { RideTickets } from './core/ride-tickets.js';
 import { GymLog, TRAINER_NAME, TRAINER_LINES, nextTrainerLine } from './core/gym.js';
 import { INSTRUCTOR_NAME, INSTRUCTOR_LINES, nextInstructorLine, classPose, YOGA_FLOW } from './core/studio.js';
-import { saveLastSpot, loadLastSpot, usableSpot, saveLastPlace, loadLastPlace, onMap } from './core/respawn.js';
+import { saveLastSpot, loadLastSpot, usableSpot, spotForSize, saveLastPlace, loadLastPlace, onMap } from './core/respawn.js';
 import { updateFarTextures } from './core/far-textures.js';
 import { bookById } from './core/books.js';
 import { FoodDex, isFood, allFoods } from './core/food-dex.js';
@@ -1350,7 +1350,7 @@ const spotBoxes = districtBoxes(map);
 const spotMap = { boxes: spotBoxes, areas: map.areas, onRoad: (x, z) => onAnyRoad(map.roads, x, z, 0) };
 const spotBad = (x, z) => collision.blocked(x, z, 0.4) || !onMap(x, z, spotMap);
 if (onboard >= 2) {
-  const last = loadLastSpot();
+  const last = spotForSize(loadLastSpot(), map.roads);
   if (usableSpot(last, bounds, spotBad)) {
     me.root.position.set(last.x, 0, last.z);
     me.root.rotation.y = last.ry;
@@ -1988,7 +1988,9 @@ async function joinRoom(room, roomScene, area = null) {
     if (config.netProvider === 'supabase' && !testRoom) await claimChatId();
     if (token !== joinToken) return; // a newer join won
     const n = await createAreaNet(config.netProvider, handlers, { ...config.net, accessToken: () => cloud.accessToken(), claimChatId }, {
-      room, self: { id: myId, name: nickname, look: joinedLook },
+      // (The street at the all-1/4 size has a room of its own: someone whose
+      // page is still on the other size would walk through its buildings.)
+      room: area && QUARTER ? `${room}~q` : room, chatRoom: room, self: { id: myId, name: nickname, look: joinedLook },
       cellSize: area ? config.netCellSize : 0, x: area?.x, z: area?.z,
       // Debug test rooms play without an account (no cloud save), and the
       // private chat channel only carries chat from accounts: chat there on

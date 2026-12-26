@@ -7,6 +7,7 @@ import { hillGround } from '../core/hill-ground.js';
 import { ridgeGround } from '../core/ridge-ground.js';
 import { ground as bukchonGround } from '../data/bukchon.js';
 import { quarterProps } from './quarter-props.js';
+import { quarterNanji } from './quarter-nanji.js';
 import { quarterParks, seeOverWater } from './quarter-parks.js';
 import { shrinkLandmarks } from './quarter-landmarks.js';
 import { quarterWalls } from './quarter-walls.js';
@@ -117,6 +118,7 @@ export async function loadQuarter(map, region, fetchJson) {
   map.quarterShops = Object.assign(moved, map.quarterDdp.stores);
   map.quarterDoor = shrinkLandmarks(map);
   quarterParks(map);
+  quarterNanji(map, await fetchJson('quarter/nanji.json'));
   seeOverWater(map);
   return quarterProps(map);
 }

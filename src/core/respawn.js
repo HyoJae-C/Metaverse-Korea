@@ -3,17 +3,37 @@
 // A spot that's off the map, inside something, or very old is ignored and
 // you start at the usual place.
 import { inPoly } from './geom.js';
+import { QUARTER } from './world-scale.js';
 
 const KEY = 'mk.lastSpot';
 export const MAX_AGE_DAYS = 30;
 
 export function saveLastSpot(x, z, ry, storage = globalThis.localStorage, now = Date.now()) {
   if (![x, z, ry].every(Number.isFinite)) return;
-  try { storage?.setItem(KEY, JSON.stringify({ x: Math.round(x * 10) / 10, z: Math.round(z * 10) / 10, ry: Math.round(ry * 100) / 100, t: now })); } catch { /* storage blocked */ }
+  try { storage?.setItem(KEY, JSON.stringify({ x: Math.round(x * 10) / 10, z: Math.round(z * 10) / 10, ry: Math.round(ry * 100) / 100, t: now, ...(QUARTER && { q: 1 }) })); } catch { /* storage blocked */ }
 }
 
 export function loadLastSpot(storage = globalThis.localStorage) {
   try { return JSON.parse(storage?.getItem(KEY) || 'null'); } catch { return null; }
+}
+
+// A spot saved at the other size (?scale=quarter, core/world-scale.js; `q` on
+// the save): the streets run elsewhere there, so it could be a yard with no
+// way out. It moves to the middle of the nearest street.
+// roads: [{ p: [[x, z], …], bike? }]
+export function spotForSize(s, roads, quarter = QUARTER) {
+  if (!s || !Number.isFinite(s.x) || !Number.isFinite(s.z) || !!s.q === quarter) return s;
+  let best = null, near = Infinity;
+  for (const r of roads) {
+    if (r.bike) continue;
+    for (let i = 1; i < r.p.length; i++) {
+      const [ax, az] = r.p[i - 1], dx = r.p[i][0] - ax, dz = r.p[i][1] - az;
+      const k = Math.min(1, Math.max(0, ((s.x - ax) * dx + (s.z - az) * dz) / (dx * dx + dz * dz || 1)));
+      const x = ax + dx * k, z = az + dz * k, d = Math.hypot(s.x - x, s.z - z);
+      if (d < near) { near = d; best = { ...s, x, z }; }
+    }
+  }
+  return best ?? s;
 }
 
 // bounds: { minX, maxX, minZ, maxZ }; blocked(x, z): true inside a building,

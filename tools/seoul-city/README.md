@@ -50,6 +50,15 @@ height, the way in and the roof strip are made up.
 along it, and Cheonggyecheon-ro close beside it. Its numbers are in metres of `k`
 (`src/core/stream.js`). Deeper than a true quarter (1.7 m, not 1.1), so people clear the bridges.
 
+## build_nanji.py: the real parks at Nanji at 1/4
+
+`extract_nanji.py <south-korea.osm.pbf> <work dir>/nanji-osm.json`, then
+`build_nanji.py <work dir>` writes `quarter/nanji.json` (Noeul Park's hill, the
+Han River Park, the Peace Park, Nanjicheon Park, the Oil Tank Culture Park, the
+World Cup Stadium). Run it before `build_fill.py`, which keeps off its ground.
+A new place made the same way has its own build script, data file, map module
+(`src/game/quarter-nanji.js`) and drawing module (`src/game/nanji-grounds.js`).
+
 ## build_fill.py: the real buildings between the districts at 1/4
 
 `python3 tools/seoul-city/build_fill.py <work dir>` (about 2 minutes; run it after

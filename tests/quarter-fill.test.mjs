@@ -13,7 +13,7 @@ const index = read('index.json');
 
 test('every tile of the list is there, and none is heavy', () => {
   assert.deepEqual(readdirSync(F).filter((f) => f !== 'index.json').sort(), index.tiles.map((t) => t.join('_') + '.json').sort());
-  for (const t of index.tiles) assert.ok(readFileSync(new URL(t.join('_') + '.json', F)).length < 260e3, t.join('_'));
+  for (const t of index.tiles) assert.ok(readFileSync(new URL(t.join('_') + '.json', F)).length < 500e3, t.join('_')); // (500 KB is 150 KB on the wire)
 });
 
 test('no building stands on a shop door or a subway exit', () => {
@@ -45,7 +45,7 @@ test('only what is near is built, one cell at a time, and dropped behind you', a
   await walk({ x: -2300, z: -300 }, 1000);
   const n = fill.stats.cells;
   assert.ok(n > 3 && n <= Math.PI * (200 / CELL + 1) ** 2, `${n} cells`);
-  assert.ok(asked.length <= 6, `${asked.length} files`);
+  assert.ok(asked.length <= 10, `${asked.length} files`);
   const walls = scene.children.filter((o) => o.name === 'fill-walls').length;
   assert.ok(walls > 3 && walls <= n, `${walls} of ${n}`); // (a cell can be lanes alone)
   assert.ok(scene.children.some((o) => o.name === 'fill-trees'));
