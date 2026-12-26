@@ -75,7 +75,7 @@ draws it. Olympic Park and Children's Grand Park are made with it
 the terrain tiles named at the top of the script, then `build_dreamforest.py <work dir>`
 writes `quarter/places/dreamforest.json`: the park, three hills with their ways up
 (`hills`: game/nanji-walk.js `placehill`) and the real roads from the base map's
-last one (`roads`). The observatory is a small hill of its own in the air.
+last one (`roads`). Three things wait for pictures (named in the script).
 
 ## build_fill.py: the real buildings between the districts at 1/4
 
