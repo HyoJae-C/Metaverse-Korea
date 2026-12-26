@@ -7003,7 +7003,7 @@ const rainbowFountain = createRainbowFountain({
 // Delivery runs from the tteokbokki stall. (game/delivery.js)
 const deliveryGame = createDelivery({
   get interior() { return interior; }, get me() { return me; }, get mode() { return mode; }, $, leaveStore,
-  missionEvent, roadGraph, setGuide, career, refreshWallet, shop, storefronts,
+  missionEvent, roadGraph, setGuide, career, refreshWallet, shop, soundFiles, storefronts,
 });
 const { deliveryArrived, startDelivery, updateDelivery } = deliveryGame;
 // Beauty shops (core/beauty.js): sit in front of the big mirror (salon,
