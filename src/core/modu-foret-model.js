@@ -13,7 +13,7 @@
 // (core/landmarks.js); eight draw calls in all.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { FORET_H, FORET_WINGS, FORET_TOWERS, FORET_DOOR, FORET_WALK, FORET_EXIT_WALKS, FORET_SITE, FORET_OFFICE, FORET_HALL, FORET_GATES, FORET_CELL, foretHedges, foretBeds, inPoly, distToLine } from './modu-foret-shape.js';
+import { FORET_H, FORET_WINGS, FORET_TOWERS, FORET_DOOR, FORET_WALK, FORET_EXIT_WALKS, FORET_SITE, FORET_OFFICE, FORET_HALL, FORET_GATES, FORET_CELL, FORET_FLOOR, FORET_BED, foretHedges, foretBeds, inPoly, distToLine } from './modu-foret-shape.js';
 import { glowAtNight, dimAtNight } from './weather.js';
 
 const BAY = 1.05, FLOOR = 1; // a window bay and a floor, at 1/4 (real: about 4.2 m and 4 m)
@@ -121,16 +121,16 @@ function buildGrounds(g, o, mats, doorMs) {
   const at = (geo, x, y, z) => geo.translate(x - o.x, y, z - o.z);
   // Paving: the whole site, just over the park's grass.
   const shape = new THREE.Shape(FORET_SITE.map(([x, z]) => new THREE.Vector2(x - o.x, -(z - o.z))));
-  const paving = new THREE.ShapeGeometry(shape).rotateX(-Math.PI / 2).translate(0, 0.05, 0);
+  const paving = new THREE.ShapeGeometry(shape).rotateX(-Math.PI / 2).translate(0, FORET_FLOOR, 0);
   paving.deleteAttribute('uv');
   flat.push(tint(paving, '#d0cbc2'));
   // Lawn beds with a stone kerb, a shrub or a small tree on some.
   const beds = foretBeds();
   const doors = FORET_TOWERS.map((t) => [t.x, t.z]);
   for (const [x, z] of beds) {
-    const lawn = new THREE.BoxGeometry(FORET_CELL, 0.12, FORET_CELL);
+    const lawn = new THREE.BoxGeometry(FORET_CELL, FORET_BED, FORET_CELL);
     lawn.deleteAttribute('uv');
-    flat.push(tint(at(lawn, x, 0.06, z), '#8fc97a'));
+    flat.push(tint(at(lawn, x, FORET_BED / 2, z), '#8fc97a'));
   }
   const tree = (x, z, s, pine) => {
     const trunk = new THREE.CylinderGeometry(0.07 * s, 0.1 * s, 0.9 * s, 5);

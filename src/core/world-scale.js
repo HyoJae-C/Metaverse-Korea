@@ -16,6 +16,11 @@ export const QUARTER = typeof location !== 'undefined' && asked('scale') !== 'no
 // ?people=40. Modu Land's island and Cheonggyecheon have a file for each (BUILT).
 export const PEOPLE_Q = asked('people') === '40' ? 0.57 : 0.25 / 0.7;
 export const PEOPLE_K = QUARTER ? PEOPLE_Q : 1;
+// m: the streets, paths and squares are drawn up to 0.06 above the ground, one
+// over another. At a quarter that hid people's shoes everywhere, so feet stand
+// this much higher (Yozi 2026-12-27: "땅에파묻혀"). Nothing drawn flat on the
+// ground may be more than 0.08 high, or it needs its own height to stand at.
+export const FEET = QUARTER ? 0.04 : 0;
 // What was set by eye beside the people at 40% goes by this, so that it follows them at 25%.
 export const BY_40 = QUARTER ? PEOPLE_Q / 0.57 : 1;
 export const BUILT = PEOPLE_Q < 0.5 ? '-25' : ''; // quarter/lake<BUILT>.json, quarter/stream<BUILT>.json

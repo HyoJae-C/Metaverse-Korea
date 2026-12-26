@@ -34,8 +34,9 @@ export class RemotePlayers {
   // flying costumes, game/sky-flight.js).
   // boardGame() → the id of the board game I am playing, or null: people in
   // another game (or none) get a 🎲 bubble over their heads (game/board-games.js).
-  constructor(scene, labelLayer, { isOperator, titleOf, markOf, coasterSeat, tick, boardGame, groundAt, onTap } = {}) {
+  constructor(scene, labelLayer, { isOperator, titleOf, markOf, coasterSeat, tick, boardGame, groundAt, feet, onTap } = {}) {
     this.onTap = onTap || null; // (id, name): their name tag or body was tapped (the profile card)
+    this.feet = feet || (() => 0); // where feet stand on level ground (a height under 0.05 is not sent)
     this.groundAt = groundAt || null; // (x, z) → the ground's height on a steep hill (0: none)
     this.coasterSeat = coasterSeat || null;
     this.boardGame = boardGame || (() => null);
@@ -357,7 +358,7 @@ export class RemotePlayers {
         r.position.x += (p.target.x + (p.vx || 0) * ahead - r.position.x) * k;
         r.position.z += (p.target.z + (p.vz || 0) * ahead - r.position.z) * k;
         const hill = this.groundAt ? this.groundAt(p.target.x, p.target.z) : 0; // (a hill higher than the cap: Baegundae's steps and top are 159-192 m up, and friends there were drawn at 140 m, inside the rock. Yozi 2026-11-27: "my friend disappears")
-        r.position.y += ((Number.isFinite(p.target.y) ? Math.max(-6, Math.min(Math.max(p.target.fl || p.target.cr ? 260 : 140, hill + GROUND_SNAP), p.target.y)) : 0) - r.position.y) * k; // subway stairs, the Namsan cable car and summit, Seoul Dal
+        r.position.y += ((Number.isFinite(p.target.y) ? Math.max(-6, Math.min(Math.max(p.target.fl || p.target.cr ? 260 : 140, hill + GROUND_SNAP), p.target.y)) : this.feet()) - r.position.y) * k; // subway stairs, the Namsan cable car and summit, Seoul Dal
         // On a steep hill (Bukhansan): where they are drawn runs a little ahead of where they said they were, and their height
         // comes a few times a second, so going up they sank to the knees (Yozi 2026-11-27: "my friend's legs still look sunk").
         // If they are walking on the ground there, they stand on the ground where you see them.

@@ -93,6 +93,9 @@ export function distToLine([x, z], line, closed = false) {
 export const FORET_DOORS_AT = FORET_TOWERS.map((t) => foretAt(t, FORET_DOOR[0], FORET_DOOR[1] + 2));
 const DOOR_MATS = FORET_TOWERS.map((t) => [foretAt(t, FORET_DOOR[0], FORET_DOOR[1]), foretAt(t, FORET_DOOR[0], FORET_DOOR[1] + 3.5)]); // a mat's middle line, out from the wall
 export const FORET_CELL = 2;
+// How high the paving and the lawn beds are drawn, m: flat enough for the 1/4
+// people (at 0.12 a bed hid them to the knees: Yozi 2026-12-27).
+export const FORET_FLOOR = 0.04, FORET_BED = 0.055;
 export function foretBeds() {
   const walls = [...FORET_TOWERS.map((t) => FORET_OUTLINE.map(([x, z]) => foretAt(t, x, z))), FORET_OFFICE.p, FORET_HALL.p];
   const out = [];
