@@ -74,3 +74,20 @@ test('takes a whole far person off the camera layer: shadow, hat and all', () =>
   fp.update(1, scene, camera);
   for (const m of [body, blob, hat, held]) assert.equal(m.layers.isEnabled(0), true);
 });
+
+test('at the 1/4 size far shoes go before the person does', () => {
+  const scene = new THREE.Scene(), shoes = (x) => {
+    const [g, m] = person(x), s = new THREE.SkinnedMesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial());
+    g.userData.person = true; s.name = 'Outfit_Shoes_sneaker'; g.add(s); scene.add(g); scene.updateMatrixWorld(true);
+    return [g, m, s];
+  };
+  const [g, body, pair] = shoes(60), fp = new FarPeople({ far: 85, shoes: 45 }), camera = new THREE.PerspectiveCamera(), on = (m) => m.layers.isEnabled(0);
+  fp.update(1, scene, camera);
+  assert.deepEqual([on(body), on(pair)], [true, false]);
+  g.position.x = 20; scene.updateMatrixWorld(true);
+  fp.update(1, scene, camera);
+  assert.deepEqual([on(body), on(pair)], [true, true]);
+  g.position.x = 100; scene.updateMatrixWorld(true);
+  fp.update(1, scene, camera);
+  assert.deepEqual([on(body), on(pair)], [false, false]);
+});
