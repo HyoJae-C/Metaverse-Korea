@@ -1,5 +1,5 @@
 // The all-1/4 size (?scale=quarter, core/world-scale.js): Seokchon Lake on its
-// real shore, and Modu Land's island as small as the people on it (47%, Yozi
+// real shore, and Modu Land's island as small as the people on it (57%, Yozi
 // 2026-12-26), standing where the real one does. The lake had been drawn larger
 // to hold today's island. The new shore, walk, rails, trees and blockers are in
 // public/regions/<region>/quarter/lake.json (tools/seoul-city/build_lake.py).

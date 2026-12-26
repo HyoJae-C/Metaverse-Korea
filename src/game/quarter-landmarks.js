@@ -172,6 +172,11 @@ export function smallerGardens(map, k = PEOPLE_K) {
 export function walkIns(map, k = PEOPLE_K) {
   for (const l of map.landmarks) {
     if (l.type === 'openhouse') l.sc = [l.sc[0], l.sc[0]];
+    else if (l.type === 'greenhouse') { // (Seoul Forest's butterflies: its door is in the -z wall)
+      const z0 = l.z - l.d / 2, at = ([x, z]) => [l.x + (x - l.x) * k, z0 + (z - z0) * k];
+      map.blockers = map.blockers.map((b) => (b.p.every(([x, z]) => Math.abs(x - l.x) < l.w / 2 + 0.5 && z > z0 - 0.5 && z < z0 + l.d + 0.5) ? { ...b, p: b.p.map(at) } : b));
+      l.z = at([l.x, l.z])[1]; l.sc = [k, k];
+    }
     else if (l.type === 'farm') { [l.x, l.z] = farmToWorld(l, 0, FARM_HOUSE.hl * (1 - k)); l.sc = [k, k]; }
   }
   for (const b of map.buildings.filter((o) => o.visit)) {

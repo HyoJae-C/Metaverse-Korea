@@ -27,6 +27,7 @@
 // each lane's archer and score. The field's own two archers shoot from free
 // lanes so it never looks empty, and step back to the tent when needed.
 import * as THREE from 'three';
+import { PEOPLE_K } from '../core/world-scale.js';
 import { t } from '../core/i18n.js';
 import { won } from '../core/money.js';
 import { xpPlay } from '../core/xp-play.js';
@@ -208,6 +209,14 @@ function bowMesh() {
   g.add(stab);
   return g;
 }
+// In someone's hand, their size on the street.
+function handBow(ch) {
+  const bow = bowMesh();
+  bow.position.set(-0.3, 1.0, 0.35).multiplyScalar(PEOPLE_K);
+  bow.scale.setScalar(PEOPLE_K);
+  ch.root.add(bow);
+  return bow;
+}
 
 function buildField(root) {
   const box = (w, h, d, x, y, z, c, parent = root) => {
@@ -321,12 +330,13 @@ export function createRecurveField(game) {
   const S = game.spot;
   const root = new THREE.Group();
   root.name = 'archery-field';
-  root.position.set(S.x, 0, S.z);
+  root.position.set(S.x, 0.03 * (1 - PEOPLE_K), S.z); // (its ground stays as high over the lawn)
   root.rotation.y = S.ry || 0;
+  root.scale.setScalar(PEOPLE_K); // (laid out for today's person, as the people on it)
   game.scene.add(root);
   const field = buildField(root);
   const cos = Math.cos(S.ry || 0), sin = Math.sin(S.ry || 0);
-  const W = (x, z) => [S.x + x * cos + z * sin, S.z - x * sin + z * cos]; // field metres → world
+  const W = (x, z) => [S.x + (x * cos + z * sin) * PEOPLE_K, S.z + (z * cos - x * sin) * PEOPLE_K]; // field metres → world
   { // the targets, the net, the board and the tent's table: not walked through
     const blk = (x0, z0, x1, z1) => ({ p: [W(x0, z0), W(x1, z0), W(x1, z1), W(x0, z1)] });
     game.collision?.add?.([
@@ -838,9 +848,7 @@ export function createRecurveField(game) {
     const o = game.makeNpc(opp.name, NPC_LOOKS[LEVEL_LOOK[opp.level] ?? 0]);
     o.tag.style.display = 'none';
     game.scene.add(o.ch.root);
-    const bow = bowMesh();
-    bow.position.set(-0.3, 1.0, 0.35);
-    o.ch.root.add(bow);
+    handBow(o.ch);
     const [x, z] = W(laneX(opp.lane), SPOT_Z);
     o.ch.root.position.set(x, 0, z);
     o.ch.root.rotation.y = (S.ry || 0) + Math.PI;
@@ -868,7 +876,7 @@ export function createRecurveField(game) {
       if (a?.bow) a.bow.removeFromParent();
       a = { name: name || '?', lane: m.lane, mode: m.mode, arrows: [], at: clock, ch, bow: null };
       archers.set(id, a);
-      if (ch) { ch.setMoves?.(() => archerPose(0.4)); a.bow = bowMesh(); a.bow.position.set(-0.3, 1.0, 0.35); ch.root.add(a.bow); }
+      if (ch) { ch.setMoves?.(() => archerPose(0.4)); a.bow = handBow(ch); }
       boardRow(m.lane, { name: a.name, arrows: [], total: 0, pts: /^[nf]/.test(m.mode) ? [0, 0] : null });
       if (m.mode[0] === 'n') boardRow(partner(m.lane), { name: t('recurve.npc.' + m.mode.slice(1)), arrows: [], total: 0, pts: [0, 0] });
     } else if (m.k === 's' || m.k === 'm') {
@@ -910,9 +918,7 @@ export function createRecurveField(game) {
       const o = game.makeNpc('🎯 ' + t('recurve.npc.' + lv), NPC_LOOKS[i]);
       o.tag.style.display = 'none';
       game.scene.add(o.ch.root);
-      const bow = bowMesh();
-      bow.position.set(-0.3, 1.0, 0.35);
-      o.ch.root.add(bow);
+      const bow = handBow(o.ch);
       return { o, lane, lv, bow, next: clock + 3 + i * 6, draw: -1, away: false, rest: [TENT.x + 0.8 + i * 0.9, TENT.z - 0.2] };
     });
   }
@@ -1111,7 +1117,7 @@ export function createRecurveField(game) {
     // The 🎯 button at a lane's spot on the line.
     act(p) {
       if (ses || !near) return null;
-      let best = -1, bd = SHOOT_R;
+      let best = -1, bd = SHOOT_R * PEOPLE_K;
       for (let i = 0; i < LANES; i++) { const [x, z] = W(laneX(i), SPOT_Z); const dd = Math.hypot(p.x - x, p.z - z); if (dd < bd) { bd = dd; best = i; } }
       if (best < 0) return null;
       if (offer) return { key: 'recurve', label: '⚔️ ' + t('recurve.offerTitle'), run: showOffer };

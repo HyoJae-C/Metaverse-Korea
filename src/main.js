@@ -93,7 +93,7 @@ import { buildBukchonHill, LANE_UP } from './core/bukchon-models.js';
 import { buildHanoks } from './core/hanok.js';
 import { BukchonMarks } from './core/bukchon-marks.js';
 import { createCharacter, setStreetScene, personK } from './core/character.js';
-import { PEOPLE_K, PACE_K, QUARTER, quarterHeights } from './core/world-scale.js';
+import { CAM_K, PEOPLE_K, PACE_K, QUARTER, quarterHeights } from './core/world-scale.js';
 import { createLookEditor, saveLook, loadLook } from './core/look-editor.js';
 import { preloadModel, SIT_UNDER, SIT_KNEE } from './core/model-pack.js';
 import { OUTFIT_ITEM, randomLook, DEFAULT_LOOK } from './data/appearance.js';
@@ -1404,7 +1404,7 @@ let inSkate = false; // in the skate park (rides slow down there; see skateTick)
 const skater = new Skater();
 let skateY = 0; // ground (or air) height in the skate park
 let skateTk = null; // { code, at }: the last trick, sent to others for a moment
-const rideSpeed = () => (riding === CART ? CART_SPEED : isCar(riding) ? CAR : riding === 5 ? MOTO : riding === 1 ? (inSkate ? Math.min(PARK_SPEED, garage.speed()) : garage.speed()) : BIKE);
+const rideSpeed = () => (riding === CART ? CART_SPEED : isCar(riding) ? CAR : riding === 5 ? MOTO : riding === 1 ? (inSkate ? Math.min(PARK_SPEED * PEOPLE_K, garage.speed()) : garage.speed()) : BIKE);
 const STORE_WALK = 4.2, STORE_RUN = 7;
 // Steady walk (a setting, PC and phone): a pace between walking and running
 // that never turns into a run, however long you keep moving. No stamina used;
@@ -8442,7 +8442,7 @@ renderer.setAnimationLoop((now) => {
   // Keep the camera out of buildings: walk back from the player and stop
   // just before the first wall.
   // (people are smaller on the street with the 1/4 switch: the camera comes in by as much)
-  const ck = mode === 'street' ? personK(me.root) : 1, camDist = cam.dist * ck;
+  const ck = mode === 'street' ? personK(me.root) : 1, camDist = cam.dist * ck * (mode === 'street' ? CAM_K : 1);
   let horiz = Math.cos(cam.pitch) * camDist;
   const sy = Math.sin(cam.yaw), cy0 = Math.cos(cam.yaw);
   const wall = mode === 'street' && !sky.busy && !heli.busy && !boatTaxi.openView ? (d) => (byStream?.low ? streamCollision : collision).blocked(p.x + sy * d, p.z + cy0 * d, 0.3 * ck, true)
@@ -9084,7 +9084,7 @@ const SECTORS = { semi: [68400, 41250], ai: [135500, 52300], kpop: [58700, 17850
     friendsOnly: (on) => { friendsOnlyStreet = !!on; net.refilter?.(); }, // e2e: the street's friends-only rule in a test room
     giftFriends: (names) => chat.testFriends(names), // e2e: friends for gifts without making real friends on the server
     turntable: () => interior?.turntable && [interior.turntable.x, interior.turntable.z],
-    blocked: (x, z) => collision.blocked(x, z, PLAYER_R),
+    blocked: (x, z, r = PLAYER_R) => collision.blocked(x, z, r),
     stream: () => ({ y: +me.root.position.y.toFixed(2), low: !!byStream?.low, stair: !!byStream?.stair, street: currentStreet?.en || null }),
     route: (ax, az, bx, bz) => planRoute(ax, az, bx, bz),
     guideTo: (id) => guideToPlace({ store: id }),

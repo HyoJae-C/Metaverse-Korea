@@ -25,6 +25,7 @@
 // line are listed with their hits. Two archers from the range (NPCs) shoot
 // from lanes nobody is using, and step back to the pavilion when one is.
 import * as THREE from 'three';
+import { PEOPLE_K } from '../core/world-scale.js';
 import { t } from '../core/i18n.js';
 import { won } from '../core/money.js';
 import { xpPlay } from '../core/xp-play.js';
@@ -161,6 +162,14 @@ function bowMesh() {
   g.add(str);
   return g;
 }
+// In someone's hand, their size on the street.
+function handBow(ch) {
+  const bow = bowMesh();
+  bow.position.set(-0.28, 0.95, 0.35).multiplyScalar(PEOPLE_K);
+  bow.scale.setScalar(PEOPLE_K);
+  ch.root.add(bow);
+  return bow;
+}
 
 function buildRange(root) {
   const box = (w, h, d, x, y, z, c, parent = root) => {
@@ -255,13 +264,14 @@ export function createArcheryRange(game) {
   const S = game.spot;
   const root = new THREE.Group();
   root.name = 'archery-range';
-  root.position.set(S.x, 0, S.z);
+  root.position.set(S.x, 0.04 * (1 - PEOPLE_K), S.z); // (its ground stays as high over the lawn)
   root.rotation.y = S.ry || 0;
+  root.scale.setScalar(PEOPLE_K); // (laid out for today's person, as the people on it)
   game.scene.add(root);
   const range = buildRange(root);
   // Local (range) metres → world.
   const cos = Math.cos(S.ry || 0), sin = Math.sin(S.ry || 0);
-  const W = (x, z) => [S.x + x * cos + z * sin, S.z - x * sin + z * cos];
+  const W = (x, z) => [S.x + (x * cos + z * sin) * PEOPLE_K, S.z + (z * cos - x * sin) * PEOPLE_K];
   { // the pavilion's base and the bank: not walked through
     const blk = (x0, z0, x1, z1) => ({ p: [W(x0, z0), W(x1, z0), W(x1, z1), W(x0, z1)] });
     game.collision?.add?.([
@@ -539,7 +549,7 @@ export function createArcheryRange(game) {
       if (a?.bow) a.bow.removeFromParent();
       a = { name: name || '?', lane: m.lane, hits: [], at: clock, ch, bow: null };
       archers.set(id, a);
-      if (ch) { ch.setMoves?.(() => archerPose(1)); a.bow = bowMesh(); a.bow.position.set(-0.28, 0.95, 0.35); ch.root.add(a.bow); }
+      if (ch) { ch.setMoves?.(() => archerPose(1)); a.bow = handBow(ch); }
     } else if (m.k === 's') {
       if (!a) { a = { name: name || '?', lane: m.lane, hits: [], at: clock, ch, bow: null }; archers.set(id, a); }
       a.at = clock; a.lane = m.lane;
@@ -570,9 +580,7 @@ export function createArcheryRange(game) {
       const o = game.makeNpc('🏹 ' + t(i ? 'archery.npc.regular' : 'archery.npc.master'), NPC_LOOKS[i]);
       o.tag.style.display = 'none';
       game.scene.add(o.ch.root);
-      const bow = bowMesh();
-      bow.position.set(-0.28, 0.95, 0.35);
-      o.ch.root.add(bow);
+      const bow = handBow(o.ch);
       return { o, lane, bow, next: clock + 4 + i * 5, draw: -1, away: false, rest: [PAVILION.x - PAVILION.w / 2 - 0.9 - i * 0.8, PAVILION.z - 0.6] };
     });
   }
@@ -724,7 +732,7 @@ export function createArcheryRange(game) {
     // The 🏹 button at a lane's spot on the line.
     act(p) {
       if (round || !near) return null;
-      let best = -1, bd = SHOOT_R;
+      let best = -1, bd = SHOOT_R * PEOPLE_K;
       for (let i = 0; i < LANES; i++) { const [x, z] = W(laneX(i), 0.5); const dd = Math.hypot(p.x - x, p.z - z); if (dd < bd) { bd = dd; best = i; } }
       if (best < 0) return null;
       return { key: 'archery', label: '🏹 ' + t('archery.shoot'), run: () => openDesk(best) };

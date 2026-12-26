@@ -5,7 +5,7 @@ import { placeOf } from './districts.js';
 import { pointInPoly } from './collision.js';
 import { boxAway } from './geom.js';
 import { localName } from './i18n.js';
-import { FRONT_K as FK, PEOPLE_K as K, SIGN_UP } from './world-scale.js';
+import { DOOR_TOP, FRONT_K as FK, PEOPLE_K as K, SIGN_UP } from './world-scale.js';
 import { FACADE_DOOR, FACADE_WIN, facadeOf, baysOf, storeysOf, STOREY } from './facades.js';
 import { plainColumns } from './wall-columns.js';
 import { SIGN_SHAPES, signShape, signGeometry, signTexture } from './sign-shapes.js';
@@ -209,7 +209,7 @@ export class Storefronts {
             if (win) { doorW = Math.max(2.0, (win / 64) * bayF + 0.16); clearW = bayF * (2 - win / 64); }
           }
         }
-        const signBottom = storeyH * 0.82 + 0.04; // (the windows end at 0.78 of a storey and start again at 1.22)
+        const signBottom = storeyH * DOOR_TOP + 0.04; // (the windows end at 0.78 of a storey and start again at 1.22)
         const group = new THREE.Group();
         group.position.set(f.x, f.y, f.z);
         group.rotation.y = Math.atan2(f.nx, f.nz); // +z faces the street
@@ -296,7 +296,7 @@ export class Storefronts {
           const doorH = hanok ? 2.1 : 2.3;
           part(solid, 1.4, doorH, 0.06, 0, doorH / 2, 0.15, store.colors.sign);
           part(panes, 0.9, 1.4, 0.04, 0, 1.35, 0.2);
-        } else shopFrontParts(part, solid, FACADE_DOOR[wallKind], store.colors, doorW, storeyH * 0.82);
+        } else shopFrontParts(part, solid, FACADE_DOOR[wallKind], store.colors, doorW, storeyH * DOOR_TOP);
         if (bank) {
           part(solid, 1.4, 2.3, 0.06, 0, 1.15, 0.15, store.colors.sign);
           part(panes, 0.9, 1.4, 0.04, 0, 1.35, 0.2);
