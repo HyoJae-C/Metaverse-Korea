@@ -1,6 +1,7 @@
 // End-to-end check: the size vote on Seongsu Square (?sizevote=1: the board
 // is up and the vote stays in this browser). At the board: pick, vote once,
-// see the counts; and to the new size and back with the button.
+// see the counts; nothing there changes the size. At both sizes: the new one
+// is given in the address, which the site may leave out once it is the default.
 //   npm run build && npx vite preview --port 4173 &
 //   node tests/e2e/size-vote.mjs http://localhost:4173/ [screenshot dir]
 import { chromium } from 'playwright';
@@ -28,7 +29,6 @@ async function enter() {
   // The day's panel opens by itself, over the street.
   await page.waitForSelector('#daily-panel:not([hidden])', { timeout: 8000 }).then(() => page.click('#daily-panel .sheet-x'), () => {});
 }
-const card = () => page.evaluate(() => { const b = document.getElementById('info-hint'); return !b.hidden && b.textContent.includes('🗳️'); });
 // Two steps in front of the board, facing it.
 async function toBoard() {
   const [x, z, ry] = (await state()).at;
@@ -36,56 +36,29 @@ async function toBoard() {
   await page.waitForFunction(() => __mk.sizeVote().shown);
   await page.waitForFunction(() => /🗳️/.test(__mk.action() || ''));
 }
-await page.goto(url + '?debug&weather=clear&hour=13&sizevote=1&room=vote' + Math.random().toString(36).slice(2, 8));
-await enter();
-// Wherever you are, a card tells about the vote; closed, it stays away.
-await page.evaluate(() => __mk.goto(-1745, -831, 2.8));
-await page.waitForFunction(() => { const b = document.getElementById('info-hint'); return !b.hidden && b.textContent.includes('🗳️'); });
-assert(true, 'the card about the vote comes up far from the square');
-await page.waitForTimeout(500);
-await shot('0-card');
-await page.click('#info-hint .chip:nth-child(3)');
-assert(!await card(), 'closed');
-await toBoard();
-await page.waitForTimeout(1200);
-await shot('1-board');
-await page.evaluate(() => __mk.act());
-await page.waitForSelector('.size-vote:not([hidden])');
-assert(await page.locator('.size-vote-bar').count() === 0, 'no counts before voting');
-await page.click('.size-vote-card:nth-child(1)');
-await page.waitForTimeout(500);
-await shot('2-panel');
-
-// Walk the new size: the page loads again, with a button to vote or go back.
-await page.click('.size-vote .chip');
-await page.waitForURL(/scale=quarter&people=25/);
-await enter();
-assert((await state()).trial, 'at the new size, the way back is on the screen');
-await page.waitForTimeout(1500);
-await shot('3-new-size');
-await toBoard();
-assert(true, 'the board stands on the square at the new size too');
-await page.waitForTimeout(800);
-await shot('4-new-board');
-await page.click('.size-vote-chip');
-await page.waitForSelector('.size-vote:not([hidden])');
-await page.click('.size-vote-card:nth-child(2)');
-await page.click('.size-vote .primary');
-await page.waitForSelector('.size-vote-mine');
-const st = await state();
-assert(st.mine === 1 && st.counts.join() === '0,1', `voted for the new size (${JSON.stringify(st)})`);
-assert(await page.locator('.size-vote .primary').count() === 0, 'no second vote');
-await page.waitForTimeout(400);
-await shot('5-voted');
-
-// And back.
-await page.click('.size-vote .chip');
-await page.waitForURL(/scale=now/);
-await enter();
-await toBoard();
-await page.waitForTimeout(6000);
-assert(!await card(), 'the card does not come again');
-const back = await state();
-assert(!back.trial && back.mine === 1, `back at the size until now, still voted (${JSON.stringify(back)})`);
+for (const scale of ['scale=quarter&people=25', 'scale=now']) { // (the vote is made at the first, and is kept)
+  const first = scale !== 'scale=now';
+  await page.goto(`${url}?debug&weather=clear&hour=13&sizevote=1&room=vote${Math.random().toString(36).slice(2, 8)}&${scale}`);
+  await enter();
+  await toBoard();
+  await page.waitForTimeout(1200);
+  if (first) await shot('1-board');
+  await page.evaluate(() => __mk.act());
+  await page.waitForSelector('.size-vote:not([hidden])');
+  assert(await page.locator('.size-vote .chip, .size-vote-chip').count() === 0, 'no button changes the size');
+  if (first) {
+    assert(await page.locator('.size-vote-bar').count() === 0, 'no counts before voting');
+    await page.click('.size-vote-card:nth-child(2)');
+    await page.waitForTimeout(500);
+    await shot('2-panel');
+    await page.click('.size-vote .primary');
+  }
+  await page.waitForSelector('.size-vote-mine');
+  const st = await state();
+  assert(st.mine === 1 && st.counts.join() === '0,1', `${scale}: voted for the new size (${JSON.stringify(st)})`);
+  assert(await page.locator('.size-vote .primary').count() === 0, 'no second vote');
+  await page.waitForTimeout(400);
+  if (first) await shot('3-voted');
+}
 assert(errors.length === 0, `no page errors ${errors.slice(0, 3).join(' | ')}`);
 await browser.close();

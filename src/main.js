@@ -4128,7 +4128,7 @@ if (square?.zone.tree) setTimeout(() => import('./game/square-tree.js').then(({ 
 // The vote on Seongsu Square, the city's size until now or the new one (game/size-vote.js).
 let sizeVote = null;
 if (square?.zone.voteAt) setTimeout(() => import('./game/size-vote.js').then(({ createSizeVote }) => {
-  sizeVote = createSizeVote({ scene, hud: $('hud'), hint: $('info-hint'), fresh: onboard < 2, quiet: () => onboard >= 2 && !guide && !riding && $('daily-panel').hidden && $('welcome-panel').hidden && !mapView.open && !spaceBusy(), at: square.zone.voteAt, clear: (x, z) => !collision.blocked(x, z, 0.4) && !onAnyRoad(map.roads, x, z, 0.5), cloud, toast: (m) => shop.toast(m), cull: farCull, base: BASE });
+  sizeVote = createSizeVote({ scene, hud: $('hud'), at: square.zone.voteAt, clear: (x, z) => !collision.blocked(x, z, 0.4) && !onAnyRoad(map.roads, x, z, 0.5), cloud, toast: (m) => shop.toast(m), cull: farCull, base: BASE });
 }).catch(() => {}), 4700);
 const ginkgo = createGinkgo({
   scene, trees: ginkgoSpots, get bag() { return bag; }, get me() { return me; }, t, get sfx() { return sfx; },
