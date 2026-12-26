@@ -3,14 +3,14 @@
 // stone face's texture and a small gate (Hyehwamun, Gwanghuimun).
 import * as THREE from 'three';
 import { hipRoofGeometry } from '../core/landmarks.js';
-import { QUARTER } from '../core/world-scale.js';
+import { BY_40, QUARTER } from '../core/world-scale.js';
 import { paintedMat, metreUV, faceUV, beamMetres } from '../core/palace-paint.js';
 
 export const WALL_STONE = '#cdc5b3';
 // The parapet's blocks (여장), on the wall's top.
 // STONE_K: its stones and blocks with the all-1/4 size, against today's.
 export const STONE_K = QUARTER ? 0.6 : 1;
-export const MERLON = QUARTER ? { len: 0.9, gap: 0.24, h: 0.4, t: 0.33 } : { len: 1.5, gap: 0.4, h: 0.8, t: 0.55 };
+export const MERLON = QUARTER ? { len: 0.9, gap: 0.24, h: 0.4 * BY_40, t: 0.33 } : { len: 1.5, gap: 0.4, h: 0.8, t: 0.55 };
 
 // A stone-block face: rows of blocks in staggered courses (u along, v up).
 // Scale it 1/2.4 along and 1/1.2 up: blocks 0.6 m long, a course every 0.3 m.
@@ -79,7 +79,7 @@ export function smallGate({ k = 1, ...size }, name) {
 // climbs. Namsan first; the other stretches follow if it is liked.
 export const GRANITE = '#a9aaa6';
 // The parapet (여장): blocks set close, each with a cap stone (지붕돌).
-export const PARAPET = { len: 1.6, gap: 0.12, h: 0.45, t: 0.6, cap: 0.1, over: 0.06 };
+export const PARAPET = { len: 1.6, gap: 0.12, h: 0.45 * BY_40, t: 0.6, cap: 0.1, over: 0.06 };
 
 // Big dressed granite blocks, irregular lengths, grey with a little warmth.
 // Scale it 1/3.2 along and 1/1.6 up: courses 0.4 m high, blocks 0.5-1 m long.

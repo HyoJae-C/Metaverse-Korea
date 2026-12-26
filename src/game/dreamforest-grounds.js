@@ -7,6 +7,7 @@
 //
 // Outlines and places are OpenStreetMap's. Made up: the observatory's and the
 // pavilion's shape. Changnyeongwigung Jaesa waits for pictures: its yard is empty.
+import { BY_40 } from '../core/world-scale.js';
 import * as THREE from 'three';
 import { inPoly } from '../core/skypark-ground.js';
 import { leafHash } from '../core/season.js';
@@ -43,7 +44,7 @@ export function observatory(H, y) {
   solid.slab(rect(0.15, 0.15), top - 0.16, 0.14, 0xe4dfd3); solid.slab(rect(0.12, 0.12), top - 1.02, 0.1, WHITE); solid.slab(rect(0.15, 0.15), top - 2.02, 0.14, WHITE);
   for (const [s, q] of [[0.1, -v + 0.1], [D - 0.1, -v + 0.1], [D - 0.1, v - 0.1], [0.1, v - 0.1]]) { const [x, , z] = at(o, s, q, 0); solid.rod([x, y(x, z) - 0.3, z], [x, top, z], 0.1, WHITE); }
   // the deck's rail, open where the stair comes up
-  const rail = (p, q) => { const m = Math.max(1, Math.round(Math.hypot(q[0] - p[0], q[2] - p[2]) / 0.8)); solid.rod([p[0], top + 0.55, p[2]], [q[0], top + 0.55, q[2]], 0.03, STEEL); for (let i = 0; i <= m; i++) { const x = p[0] + (q[0] - p[0]) * i / m, z = p[2] + (q[2] - p[2]) * i / m; solid.rod([x, top, z], [x, top + 0.55, z], 0.025, STEEL); } };
+  const rail = (p, q) => { const m = Math.max(1, Math.round(Math.hypot(q[0] - p[0], q[2] - p[2]) / 0.8)); solid.rod([p[0], top + 0.55 * BY_40, p[2]], [q[0], top + 0.55 * BY_40, q[2]], 0.03, STEEL); for (let i = 0; i <= m; i++) { const x = p[0] + (q[0] - p[0]) * i / m, z = p[2] + (q[2] - p[2]) * i / m; solid.rod([x, top, z], [x, top + 0.55 * BY_40, z], 0.025, STEEL); } };
   const c = [at(o, 0, -w, 0), at(o, 0, -v, 0), at(o, D, -v, 0), at(o, D, v, 0), at(o, 0, v, 0), at(o, 0, w, 0)];
   for (let i = 1; i < c.length; i++) rail(c[i - 1], c[i]);
   return { solid, glass };
@@ -72,15 +73,15 @@ export function build({ scene, data, groundY, lowSpec = false }) {
     for (let i = 1; i < p.length; i++) {
       const [ax, az] = p[i - 1], [bx, bz] = p[i], len = Math.hypot(bx - ax, bz - az), nx = -(bz - az) / len * 0.52, nz = (bx - ax) / len * 0.52;
       if (len < 0.9) continue;
-      for (const s of [-1, 1]) { const A = [ax + nx * s, 0.42, az + nz * s], B = [bx + nx * s, 0.42, bz + nz * s]; solid.rod(A, B, 0.025, WOOD); for (const q of [A, B]) solid.rod([q[0], 0, q[2]], q, 0.03, WOOD); }
+      for (const s of [-1, 1]) { const A = [ax + nx * s, 0.42 * BY_40, az + nz * s], B = [bx + nx * s, 0.42 * BY_40, bz + nz * s]; solid.rod(A, B, 0.025, WOOD); for (const q of [A, B]) solid.rod([q[0], 0, q[2]], q, 0.03, WOOD); }
     }
   }
   { // The deer garden: a wooden fence and the deer in it.
     const p = data.spots.deer, xs = p.map((q) => q[0]), zs = p.map((q) => q[1]);
     p.forEach((a, i) => {
       const b = p[(i + 1) % p.length], len = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(len / 1.6));
-      for (const h of [0.25, 0.48]) solid.rod([a[0], h, a[1]], [b[0], h, b[1]], 0.03, WOOD);
-      for (let k = 0; k < n; k++) { const x = a[0] + (b[0] - a[0]) * k / n, z = a[1] + (b[1] - a[1]) * k / n; solid.rod([x, 0, z], [x, 0.55, z], 0.045, WOOD); }
+      for (const h of [0.25, 0.48]) solid.rod([a[0], h * BY_40, a[1]], [b[0], h * BY_40, b[1]], 0.03, WOOD);
+      for (let k = 0; k < n; k++) { const x = a[0] + (b[0] - a[0]) * k / n, z = a[1] + (b[1] - a[1]) * k / n; solid.rod([x, 0, z], [x, 0.55 * BY_40, z], 0.045, WOOD); }
     });
     const spots = [];
     for (let i = 0; spots.length < 7 && i < 200; i++) {

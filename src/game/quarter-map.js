@@ -2,7 +2,7 @@
 // a district's made-up blocks and streets give way to the real ones at 1/4
 // (public/regions/<region>/quarter/<district>.json, made by
 // tools/seoul-city/build_quarter.py). Loaded only with the switch on.
-import { FRONT_K, STOREY_NOW } from '../core/world-scale.js';
+import { BUILT, FRONT_K, STOREY_NOW } from '../core/world-scale.js';
 import { hillGround } from '../core/hill-ground.js';
 import { ridgeGround } from '../core/ridge-ground.js';
 import { ground as bukchonGround } from '../data/bukchon.js';
@@ -105,7 +105,7 @@ export function withPalace(map, palace) {
 }
 export const quarterFetch = (fetchJson) => async (file) => {
   const id = file.match(/^districts\/(\w+)\.json$/)?.[1], palace = PALACES.includes(id), site = SITES[id];
-  const [map, own, built] = await Promise.all([fetchJson(file), palace && fetchJson(`quarter/palaces/${id}.json`), site && fetchJson(`quarter/${site}.json`)]);
+  const [map, own, built] = await Promise.all([fetchJson(file), palace && fetchJson(`quarter/palaces/${id}.json`), site && fetchJson(`quarter/${site}${site === 'stream' ? BUILT : ''}.json`)]);
   const out = own ? withPalace(map, own) : map;
   return built ? withSite(out, built) : out;
 };
@@ -124,7 +124,7 @@ export async function loadQuarter(map, region, fetchJson) {
     applyQuarter(map, id, data, offset, hill ? hillGround(hill, offset) : ridge ? ridgeGround(ridge, offset) : null);
     Object.assign(moved, data.stores);
   }));
-  map.quarterLake = quarterLake(map, await fetchJson('quarter/lake.json'));
+  map.quarterLake = quarterLake(map, await fetchJson(`quarter/lake${BUILT}.json`));
   map.quarterDdp = ddpMoves(region, await fetchJson('quarter/ddp.json'));
   map.quarterShops = Object.assign(moved, map.quarterDdp.stores);
   map.quarterDoor = shrinkLandmarks(map);

@@ -19,7 +19,7 @@
 import * as THREE from 'three';
 import { hillGround, hillWays } from './hill-ground.js';
 import { SEASON } from '../core/season.js';
-import { PEOPLE_K, QUARTER } from '../core/world-scale.js';
+import { BY_40, PEOPLE_K, QUARTER } from '../core/world-scale.js';
 import { inPoly, trailNear } from '../core/skypark-ground.js';
 
 export const NANJI_PARK = {
@@ -44,7 +44,7 @@ export const FIELD_COLORS = {
 const fieldColors = () => FIELD_COLORS[SEASON] || FIELD_COLORS.autumn;
 
 // The fields go by the people, a little fuller, so they still cover the ground.
-const TALL = QUARTER ? 0.65 : 1;
+const TALL = QUARTER ? 0.65 * BY_40 : 1;
 
 // A steady 0-1 number for a spot (the same tuft always gets the same look).
 const hash = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };

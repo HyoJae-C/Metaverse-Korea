@@ -8,6 +8,7 @@
 //   Benches along the paths (made up).
 //
 // Loaded with import() when you come near; two draw calls of its own.
+import { BY_40 } from '../core/world-scale.js';
 import * as THREE from 'three';
 import { build as buildPark } from './park-grounds.js';
 import { benches, box, loop, meshes, painted, sheet, shrunk, slab } from './place-paint.js';
@@ -42,7 +43,7 @@ export function build({ scene, data, groundY, lowSpec = false }) {
     const [ax, az] = l[i - 1], [bx, bz] = l[i], n = Math.hypot(bx - ax, bz - az), x = (ax + bx) / 2, z = (az + bz) / 2, ry = -Math.atan2(bz - az, bx - ax);
     if (n < 0.05) continue;
     flat.push(painted(sheet([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([s, t]) => [x + (bx - ax) / 2 * s - (bz - az) / n * 0.65 * t, z + (bz - az) / 2 * s + (bx - ax) / n * 0.65 * t]), 0.085), 0xb08a5e));
-    for (const t of [-1, 1]) up.push(painted(box(n, 0.05, 0.05, x - (bz - az) / n * 0.7 * t, 0.34, z + (bx - ax) / n * 0.7 * t, ry), 0xdad7cf), ...[-0.45, -0.15, 0.15, 0.45].map((s) => painted(box(0.05, 0.36, 0.05, x + (bx - ax) * s - (bz - az) / n * 0.7 * t, 0, z + (bz - az) * s + (bx - ax) / n * 0.7 * t, ry), 0xdad7cf)));
+    for (const t of [-1, 1]) up.push(painted(box(n, 0.05, 0.05, x - (bz - az) / n * 0.7 * t, 0.34 * BY_40, z + (bx - ax) / n * 0.7 * t, ry), 0xdad7cf), ...[-0.45, -0.15, 0.15, 0.45].map((s) => painted(box(0.05, 0.36 * BY_40, 0.05, x + (bx - ax) * s - (bz - az) / n * 0.7 * t, 0, z + (bz - az) * s + (bx - ax) / n * 0.7 * t, ry), 0xdad7cf)));
   }
   flat.push(painted(sheet(data.inline, 0.032), 0x4a86b8), painted(sheet(shrunk(data.inline, 0.72), 0.034), 0x9ccb7a), ...loop(shrunk(data.inline, 0.97), 0.07, 0.05, 0xf3f3ee), ...loop(shrunk(data.inline, 0.86), 0.05, 0.05, 0xf3f3ee));
   flat.push(painted(sheet(data.golf, 0.03), 0x86bd68));
