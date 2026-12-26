@@ -188,6 +188,8 @@ export function buildWorld(map, scene, opts = {}) {
         return Math.hypot(x - tx, z - tz) < foot + 40 + r;
       });
     }
+    // (None under Banpo Bridge's ramp: at the real 1/4 they came up through its deck.)
+    if (QUARTER) for (const l of map.landmarks || []) if (l.type === 'banpobridge' && l.pts) clear.push((x, z, r) => l.pts.some((b, i) => i && edgeDist(x - l.x, z - l.z, [l.pts[i - 1], b]) < l.w / 2 + r));
     // (None along Gyeongnidan-gil, map "gy": the trees stand at y 0 and it is on a slope.)
     const trees = makeStreetTrees(map.roads.filter((r) => !r.gy && !r.hill && !r.base && !r.bridge), opts.collision, lowSpec ? 900 : 2500, map.areas, clear);
     if (trees) { group.add(...trees); obstacles = trees.obstacles; treeSpots = trees.spots; ginkgoSpots = trees.ginkgos; treeCrowns = trees.crowns; }

@@ -109,6 +109,14 @@ export function realPlanes(map) {
   l.plane = { ...l.plane, len: l.plane.len * l.k, span: l.plane.span * l.k, h: l.plane.h * l.k };
 }
 
+// Banpo Bridge, 60% as wide as today, as the big roads are
+// (game/quarter-map.js); its piers stand just outside Jamsu Bridge's road
+// under it, and its fountain's nozzles at its edges (core/rainbow-jets.js).
+export const BANPO_W = 13.4;
+function narrowBanpo(map) {
+  for (const l of map.landmarks) if (l.type === 'banpobridge' && l.wRamp) { l.w = BANPO_W; l.wRamp *= 0.6; }
+}
+
 // A whole place (core/shrunk-places.js): all of it that is its own, grounds
 // and walls too. The boards and benches on it move and shrink with the people
 // (game/quarter-props.js).
@@ -197,6 +205,7 @@ export function shrinkLandmarks(map, list = SHRUNK) {
   const glass = realGreenhouse(map);
   if (glass) doors.push(glass);
   realPlanes(map);
+  narrowBanpo(map);
   smallerGardens(map);
   walkIns(map);
   lowerOutsides(map);

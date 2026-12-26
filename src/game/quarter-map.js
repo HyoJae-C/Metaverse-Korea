@@ -110,9 +110,10 @@ export const quarterFetch = (fetchJson) => async (file) => {
 // The big roads between districts, drawn wide for today's people, against
 // that width (tools/seoul-city/build_fill.py ROAD_K: the buildings stand clear of it).
 const BASE_ROAD_K = 0.6;
+const SNUG = new Set(['gimpo', 'bukhansan', 'banpo-jamwon']); // (districts still on today's map: their streets too, not their walks)
 export async function loadQuarter(map, region, fetchJson) {
   const moved = {};
-  for (const r of map.roads) if (r.d === 'base') r.w *= BASE_ROAD_K;
+  for (const r of map.roads) if (r.d === 'base' || (SNUG.has(r.d) && r.k !== 'walk')) r.w *= BASE_ROAD_K;
   quarterWalls(map); // (first: the houses on Naksan stand on its ground)
   await Promise.all(QUARTER_DISTRICTS.map(async (id) => {
     const data = await fetchJson(`quarter/${id}.json`);

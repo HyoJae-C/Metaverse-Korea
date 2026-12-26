@@ -3,11 +3,12 @@
 // Bridge's upper deck, falling into the Han River, lit in changing colours,
 // with a ring of spray where each lands. Two InstancedMeshes (two draw
 // calls). Downloaded only near the bridge around show time.
+import { QUARTER } from './world-scale.js';
 import * as THREE from 'three';
 import { jetAt } from './rainbow-fountain.js';
 
 const DECK_Y = 8.4; // the deck's edge above the water (core/landmarks.js jamsu: top 9, 1.4 thick)
-const SIDE_X = 11.1; // half the deck's width, where the nozzles are
+const SIDE_X = QUARTER ? 6.75 : 11.1; // half the deck's width, where the nozzles are
 const REACH = 13; // how far a jet at full strength throws its water from the deck
 // The jets run along the bridge over the whole river: Jamsu Bridge's length
 // (the landmark's len, bank to bank) less the north bank's ~30 m and the
