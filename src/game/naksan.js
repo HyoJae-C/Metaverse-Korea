@@ -19,6 +19,7 @@ import { MIX, leafColor, leafHash } from '../core/season.js';
 const CELL = 5; // m: the ground grid
 const FINE = 4; // cells on the wall are cut into FINE x FINE (1.25 m), so none ramps up its face
 const SINK = 0.15; // the grid is drawn this much lower (you walk on the true height)
+const WALKERS = 24; // people out on the hill, at most
 const HIDE = 700; // m: past this from the hill, it is not drawn
 const NAMES = ['하늘', '도윤', '수아', '지호', '예린', '준서'];
 
@@ -260,7 +261,13 @@ export function createNaksan(game) {
 
   // People out walking the trail, both sides of the wall.
   const homes = [];
-  for (const rd of paths) for (const t of [0.2, 0.5, 0.8]) { const p = rd.p[Math.floor(t * (rd.p.length - 1))]; homes.push({ id: 'naksan', x: p[0], z: p[1] }); }
+  // (At the 1/4 size the hill has over a hundred short lanes: people on some.)
+  const each = Math.max(1, Math.ceil((paths.length * 3) / WALKERS));
+  for (const [i, rd] of paths.entries()) for (const [k, t] of [0.2, 0.5, 0.8].entries()) {
+    if ((i * 3 + k) % each) continue;
+    const p = rd.p[Math.floor(t * (rd.p.length - 1))];
+    homes.push({ id: 'naksan', x: p[0], z: p[1] });
+  }
   const npcs = new StreetNpcs(game.scene, game.labels, game.roadGraph, homes, 1, {
     keepIn: (x, z) => nearPath(x, z, 3),
     phrases: PHRASES.street,
@@ -274,7 +281,7 @@ export function createNaksan(game) {
     npcs,
     update(p, dt, camera, w, hh) {
       const show = Math.hypot(p.x - cx, p.z - cz) < half + HIDE;
-      if (group.visible !== show) group.visible = show;
+      if (group.visible !== show) { group.visible = show; npcs.setVisible(show); }
       if (show) npcs.update(dt, camera, w, hh);
     },
     nearest: (x, z) => npcs.nearest(x, z),
