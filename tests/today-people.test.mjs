@@ -688,3 +688,12 @@ test('Seoul Outing Lv 77~80: a score favour counts only a go that scores enough'
   assert.ok(fits(bat.tasks[0].if, { hr: true }) && !fits(bat.tasks[0].if, { hr: false }));
   for (const f of FIRST.filter((x) => x.lv >= 77)) assert.ok(f.lv <= 80);
 });
+
+test('a fireworks mat keeps its colour and receipt in the bag, and stacks apart from a bought one', async () => {
+  const { giftEntry, stackKey } = await import('../src/core/bag.js');
+  const e = giftEntry({ kind: 'gift', name: 'Fireworks mat', icon: '🎆', g: 'mat', c: 4, op: 'b068f123-40df-4b93-8aa2-e438becd4289' });
+  assert.equal(e.c, 4);
+  assert.equal(e.op, 'b068f123-40df-4b93-8aa2-e438becd4289');
+  assert.equal(giftEntry({ kind: 'gift', name: 'Mat', g: 'mat', c: 2 }).c, undefined, 'a bought mat has no colour of its own');
+  assert.notEqual(stackKey(e), stackKey(giftEntry({ kind: 'gift', name: 'Fireworks mat', icon: '🎆', g: 'mat', c: 5 })));
+});

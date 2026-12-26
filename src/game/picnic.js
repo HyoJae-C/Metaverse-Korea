@@ -134,7 +134,8 @@ export function createPicnic(game, street = null) {
 
   function spread() {
     const p = game.me.root.position;
-    const m = { ...matAhead(p), c: Math.floor(Math.random() * MAT_COLORS.length) };
+    const prize = [game.held, ...game.bag.list()].find((e) => isMat(e) && e.c >= MAT_COLORS.length); // (a fireworks mat: the Lv 50 reward, game/level-prize.js)
+    const m = { ...matAhead(p), c: prize ? prize.c : Math.floor(Math.random() * MAT_COLORS.length) };
     const why = canSpread(m, { lawns: room.lawns, colliders: room.colliders, mats: mats().map((o) => o.m), blocked: room.blocked });
     if (why !== 'ok') { game.shop.toast(L(MAT_TEXT[why])); return; }
     mine = m;

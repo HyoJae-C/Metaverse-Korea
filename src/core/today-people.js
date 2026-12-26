@@ -399,8 +399,10 @@ export class TodayPeople {
     // (the same for "when it rains or snows" while it is dry: Lv 41 has two in a row)
     const notNow = (c) => !!c && ((day && c.night) || (dry && c.wet));
     const waits = (e) => !(e.st !== 3 && notNow(entryTask(e)?.if));
+    // (and not someone already standing there as a chapter's person: 윤가람 waits until her chapter part is done)
+    const here = (f) => s.open.some((e) => e.st !== 2 && fixedPeople().get(e.id)?.name === fixedPeople().get(f.id)?.name);
     let n = 0;
-    while (open().filter(waits).length < FIRST_OPEN && open().length < FIRST_OPEN + FIRST_EXTRA && s.f < FIRST.length) { this._letIn(FIRST[s.f++]); n++; }
+    while (open().filter(waits).length < FIRST_OPEN && open().length < FIRST_OPEN + FIRST_EXTRA && s.f < FIRST.length && !here(FIRST[s.f])) { this._letIn(FIRST[s.f++]); n++; }
     return n;
   }
   // The clock moved on (the game asks now and then): someone new may come in.
@@ -415,7 +417,8 @@ export class TodayPeople {
     let n = 0;
     for (const a of AGAIN) {
       if (s.open.filter((e) => storyOf(e.id)?.again && e.st !== 2).length >= AGAIN_OPEN) break;
-      if (a.lv > lv || s.ag.includes(a.id) || s.open.some((e) => e.id === a.id || e.id === a.base || storyOf(e.id)?.base === a.base)) continue; // (one of each person at a time)
+      const who = fixedPeople().get(a.id)?.name;
+      if (a.lv > lv || s.ag.includes(a.id) || s.open.some((e) => e.id === a.id || e.id === a.base || fixedPeople().get(e.id)?.name === who)) continue; // (one of each person at a time: 윤가람 is three of the line)
       if (a.after && !s.ag.includes(a.after)) continue; // (a chapter: the one before first)
       if (FIRST.findIndex((f) => f.id === a.base) >= s.f) continue; // (not met yet)
       this._letIn(a); n++;
