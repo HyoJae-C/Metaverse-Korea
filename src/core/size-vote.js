@@ -12,6 +12,7 @@ export const CHOICES = ['before', 'new']; // by index, as the server keeps them
 
 const DONE = 'mksizevote.done'; // my choice (not "mk.": stays out of the cloud save)
 const TRIED = 'mksizevote.tried'; // this browser has walked the new size
+const ASKED = 'mk.sizeVoteAsked'; // answered the card about the vote (goes with the account's save)
 const TRIAL = 'mk.sizeTrial'; // (sessionStorage) came to the new size from the vote
 const get = (s, k) => { try { return s?.getItem(k) ?? null; } catch { return null; } };
 const set = (s, k, v) => { try { if (v == null) s?.removeItem(k); else s?.setItem(k, v); } catch { /* storage blocked */ } };
@@ -19,6 +20,9 @@ const set = (s, k, v) => { try { if (v == null) s?.removeItem(k); else s?.setIte
 const doneHere = (storage) => { const v = get(storage, DONE); return v === '0' || v === '1' ? +v : null; };
 export const markTried = (storage = globalThis.localStorage) => set(storage, TRIED, '1');
 export const hasTried = (storage = globalThis.localStorage) => get(storage, TRIED) === '1';
+
+export const markAsked = (storage = globalThis.localStorage) => set(storage, ASKED, '1');
+export const wasAsked = (storage = globalThis.localStorage) => get(storage, ASKED) === '1';
 
 // Going to walk the new size, and back: the page loads again at that size.
 export const onTrial = (session = globalThis.sessionStorage, quarter = QUARTER) => quarter && get(session, TRIAL) === '1';

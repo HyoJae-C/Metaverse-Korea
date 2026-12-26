@@ -2,7 +2,7 @@ import './css-stub.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
-import { CHOICES, LocalSizeVote, POLL, SupabaseSizeVote, onTrial, trialUrl } from '../src/core/size-vote.js';
+import { CHOICES, LocalSizeVote, POLL, SupabaseSizeVote, markAsked, onTrial, trialUrl, wasAsked } from '../src/core/size-vote.js';
 import { VOTE_TEXT } from '../src/ui/size-vote-text.js';
 
 const memory = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) }; };
@@ -63,6 +63,14 @@ test('to the new size and back, keeping the rest of the address', () => {
   s.setItem('mk.sizeTrial', '1');
   assert.equal(onTrial(s, true), true);
   assert.equal(onTrial(s, false), false);
+});
+
+test('the card is answered once for the account: its mark is in the save', () => {
+  const s = memory();
+  assert.equal(wasAsked(s), false);
+  markAsked(s);
+  assert.equal(wasAsked(s), true);
+  assert.equal(s.getItem('mk.sizeVoteAsked'), '1');
 });
 
 test('every text is in every language, and every photo is there', () => {

@@ -28,6 +28,7 @@ async function enter() {
   // The day's panel opens by itself, over the street.
   await page.waitForSelector('#daily-panel:not([hidden])', { timeout: 8000 }).then(() => page.click('#daily-panel .sheet-x'), () => {});
 }
+const card = () => page.evaluate(() => { const b = document.getElementById('info-hint'); return !b.hidden && b.textContent.includes('🗳️'); });
 // Two steps in front of the board, facing it.
 async function toBoard() {
   const [x, z, ry] = (await state()).at;
@@ -37,6 +38,14 @@ async function toBoard() {
 }
 await page.goto(url + '?debug&weather=clear&hour=13&sizevote=1&room=vote' + Math.random().toString(36).slice(2, 8));
 await enter();
+// Wherever you are, a card tells about the vote; closed, it stays away.
+await page.evaluate(() => __mk.goto(-1745, -831, 2.8));
+await page.waitForFunction(() => { const b = document.getElementById('info-hint'); return !b.hidden && b.textContent.includes('🗳️'); });
+assert(true, 'the card about the vote comes up far from the square');
+await page.waitForTimeout(500);
+await shot('0-card');
+await page.click('#info-hint .chip:nth-child(3)');
+assert(!await card(), 'closed');
 await toBoard();
 await page.waitForTimeout(1200);
 await shot('1-board');
@@ -74,6 +83,8 @@ await page.click('.size-vote .chip');
 await page.waitForURL(/scale=now/);
 await enter();
 await toBoard();
+await page.waitForTimeout(6000);
+assert(!await card(), 'the card does not come again');
 const back = await state();
 assert(!back.trial && back.mine === 1, `back at the size until now, still voted (${JSON.stringify(back)})`);
 assert(errors.length === 0, `no page errors ${errors.slice(0, 3).join(' | ')}`);

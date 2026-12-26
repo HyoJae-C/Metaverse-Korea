@@ -7,18 +7,26 @@
 // Someone who went to walk the new size from here has a small button on the
 // screen to vote or go back, wherever they are.
 //
-// game: { scene, hud, at: [x, z, ry], clear(x, z): nothing stands there and
+// Wherever you are, a card tells you about it once (Yozi 2026-12-26: "you'd
+// never know if you don't know the board is there"): walk the new size, vote,
+// or close. It uses the hint card's place (#info-hint), so it is never on top
+// of another hint, and waits its turn: new players finish their first steps
+// first. Answered or voted, it doesn't come again.
+//
+// game: { scene, hud, hint (#info-hint), fresh: just started playing,
+// quiet(): nothing else is going on, at: [x, z, ry], clear(x, z): nothing stands there and
 // it is off the roads, cloud, toast(msg), cull (core/far-cull.js), base }.
 import * as THREE from 'three';
 import { localName } from '../core/i18n.js';
 import { makeNoticeBoard } from '../core/notice-board-model.js';
 import { PEOPLE_K, QUARTER } from '../core/world-scale.js';
-import { CHOICES, LocalSizeVote, SupabaseSizeVote, goTrial, markTried, onTrial } from '../core/size-vote.js';
+import { CHOICES, LocalSizeVote, SupabaseSizeVote, goTrial, markAsked, markTried, onTrial, wasAsked } from '../core/size-vote.js';
 import { VOTE_TEXT } from '../ui/size-vote-text.js';
 import '../ui/size-vote.css';
 
 const ASK_NEAR = 120; // m: asks the server if the vote is open from this far
 const REFRESH = 120; // s between looks while near
+const CARD_AFTER = 4, CARD_AFTER_FRESH = 90; // s of quiet before the card (a new player: after the first steps)
 const VIEWS = 2; // photos of each size (scripts/vote-photos.mjs)
 
 const T = (key, vars = {}) => localName(VOTE_TEXT[key]).replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? '');
@@ -37,7 +45,8 @@ export function boardPlace([x, z, ry], clear, k = 1) {
 }
 
 export function createSizeVote(game) {
-  const preview = new URLSearchParams(globalThis.location?.search || '').get('sizevote') === '1';
+  const query = new URLSearchParams(globalThis.location?.search || ''), preview = query.get('sizevote') === '1';
+  let cardOff = QUARTER || (query.has('debug') && !preview), calm = 0, known = false; // (test runs don't depend on whether the vote is open today)
   const [x, z] = boardPlace(game.at, game.clear, PEOPLE_K), ry = game.at[2];
   const read = { x: x + Math.sin(ry) * 1.2 * PEOPLE_K, z: z + Math.cos(ry) * 1.2 * PEOPLE_K };
   const photo = (choice, i) => `${game.base}assets/vote/${CHOICES[choice]}-${i + 1}.webp`;
@@ -75,7 +84,9 @@ export function createSizeVote(game) {
     const r = await store().state();
     if (r.error) return;
     st = r;
+    known = true;
     if (st.open && !board) build();
+    if (QUARTER && st.open && !chip) addChip(); // (came by a link)
     if (!st.open && board) { // it has ended: the board goes
       game.scene.remove(board);
       board = null;
@@ -156,9 +167,28 @@ export function createSizeVote(game) {
   }
 
   // Came to the new size from the vote: a way back, always on the screen.
-  if (onTrial()) {
+  function addChip() {
     chip = button('chip size-vote-chip', '🗳️ ' + T('chip'), open);
     game.hud.append(chip);
+  }
+  if (onTrial()) addChip();
+
+  // The card. The info centre's hint (ℹ️) gives way to it, other hints don't;
+  // a new player reads that one first.
+  const hintFree = () => game.hint.hidden || (!game.fresh && !!game.hint.firstChild?.textContent.startsWith('ℹ️'));
+  function showCard() {
+    cardOff = true; // (once a visit, answered or not)
+    const answer = (run) => () => { markAsked(); game.hint.hidden = true; run?.(); };
+    const actions = el('div', 'order-actions');
+    actions.append(button('primary', '🚶 ' + T('try'), answer(() => goTrial(true))), button('chip', '🗳️ ' + T('vote'), answer(open)), button('chip', T('close'), answer()));
+    game.hint.replaceChildren(el('p', '', '🗳️ ' + T('ask')), actions, el('p', 'fine', T('where')));
+    game.hint.hidden = false;
+  }
+  function cardTurn(dt) {
+    if (cardOff || !known) return;
+    if (!st.open || st.mine != null || wasAsked()) { cardOff = true; return; }
+    calm = game.quiet() && hintFree() ? calm + dt : game.fresh ? calm : 0;
+    if (calm >= (game.fresh ? CARD_AFTER_FRESH : CARD_AFTER) && game.quiet() && hintFree()) showCard();
   }
 
   const near = (p, r) => Math.hypot(p.x - read.x, p.z - read.z) < r;
@@ -171,7 +201,8 @@ export function createSizeVote(game) {
     },
     // Each frame on the street (on: not in a room).
     update(dt, p, on) {
-      if ((wait -= dt) > 0 || !on || busy || !(chip || near(p, ASK_NEAR)) || !store()) return;
+      if (on) cardTurn(dt);
+      if ((wait -= dt) > 0 || !on || busy || !(chip || near(p, ASK_NEAR) || (!known && (QUARTER || !cardOff))) || !store()) return;
       wait = REFRESH;
       refresh().catch(() => {});
     },
