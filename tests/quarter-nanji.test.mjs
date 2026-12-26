@@ -10,6 +10,7 @@ import { CollisionMap } from '../src/core/collision.js';
 import { inPoly } from '../src/core/skypark-ground.js';
 import { openLand } from '../src/game/quarter-open.js';
 import { quarterNanji } from '../src/game/quarter-nanji.js';
+import { skyparkHeight } from '../src/core/skypark-ground.js';
 import { createNanjiWalk } from '../src/game/nanji-walk.js';
 import { buildParkGrounds, homePlate } from '../src/game/park-grounds.js';
 
@@ -81,4 +82,12 @@ test("another place's hill is climbed the same way", () => {
   const w = createNanjiWalk({ landmarks: [...map.landmarks, h], collision: { addDeck: (p) => decks.push(p), add: (l) => added.push(...l) } });
   assert.equal(w.y(5000, 5000), real.hill.topH);
   assert.ok(decks.some((p) => p.some(([x]) => x > 4000)) && added.some((b) => b.p === h.huts[0]));
+});
+
+test('stairs in the air (ease 0) leave the ground beside them alone', () => {
+  const l = { grid: { x0: -20, z0: -20, cell: 10, w: 5, h: 5, m: Array(25).fill(20) }, top: [], topH: 9, foot: [[-20, -20], [20, -20], [20, 20], [-20, 20]] };
+  const at = (ease, x) => skyparkHeight({ ...l, trails: [{ w: 2, p: [[0, -5, 9], [0, 5, 9]], ...ease }] }, x, 0);
+  assert.equal(at({ ease: 0 }, 0.5), 9);
+  assert.equal(at({ ease: 0 }, 1.5), 2);
+  assert.ok(at({}, 1.5) > 2);
 });
