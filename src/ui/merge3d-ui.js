@@ -89,6 +89,9 @@ export class Merge3dRound extends MergeRound {
     if (!this.gl) return;
     this.scene.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose?.(); } });
     disposeGoods(this.models);
+    // (give the picture's memory back now: a browser keeps only so many 3D
+    // pictures alive, and each round makes one)
+    this.gl.forceContextLoss();
     this.gl.dispose();
     this.gl = null;
   }
