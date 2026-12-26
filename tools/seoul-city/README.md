@@ -77,6 +77,13 @@ writes `quarter/places/dreamforest.json`: the park, three hills with their ways 
 (`hills`: game/nanji-walk.js `placehill`) and the real roads from the base map's
 last one (`roads`). Three things wait for pictures (named in the script).
 
+## build_eungbong.py: Eungbongsan
+
+`extract_place.py <south-korea.osm.pbf> <work dir>/eungbong-osm.json 127.018 37.540 127.042 37.560`,
+the terrain tiles named at the top of the script, then `build_eungbong.py <work dir>`
+writes `quarter/places/eungbong.json`: the hill, its ways up, bare rock, woods and
+forsythias (each bush's spot is made up). The pavilion and the climbing wall wait for pictures.
+
 ## build_fill.py: the real buildings between the districts at 1/4
 
 `python3 tools/seoul-city/build_fill.py <work dir>` (about 2 minutes; run it after

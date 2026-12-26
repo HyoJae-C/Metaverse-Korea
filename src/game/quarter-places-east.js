@@ -23,4 +23,10 @@ export const EAST = [
     },
     draw: () => import('./dreamforest-grounds.js'),
   },
+  {
+    id: 'eungbong',
+    names: { park: { ko: '응봉산', en: 'Eungbongsan' } },
+    apply: (map, data) => withHills(map, data, 'eungbong'),
+    draw: () => import('./eungbong-grounds.js'),
+  },
 ];

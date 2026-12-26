@@ -7,49 +7,21 @@
 // Outlines and places are OpenStreetMap's. The observatory, the pavilion on the
 // pond and Changnyeongwigung Jaesa wait for pictures: their places are empty.
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { inPoly, skyparkHeight } from '../core/skypark-ground.js';
+import { inPoly } from '../core/skypark-ground.js';
 import { leafHash } from '../core/season.js';
 import { makeRibbons } from '../core/world.js';
-import { hillGround, hillWays } from './hill-ground.js';
 import { buildParkGrounds } from './park-grounds.js';
+import { heightOn, hillMeshes, painter, pairs } from './place-hills.js';
 
-const pairs = (l) => { const p = []; for (let i = 0; i < l.length; i += 2) p.push([l[i], l[i + 1]]); return p; };
 const WOOD = 0xa9825a;
-
-// One merged mesh of painted solids.
-function painter() {
-  const list = [], up = new THREE.Vector3(0, 1, 0), dir = new THREE.Vector3(), q = new THREE.Quaternion();
-  const add = (geo, hex) => {
-    const g = geo.index ? geo.toNonIndexed() : geo, c = new THREE.Color(hex), n = g.attributes.position.count, a = new Float32Array(n * 3);
-    g.deleteAttribute('uv');
-    for (let i = 0; i < n; i++) c.toArray(a, i * 3);
-    g.setAttribute('color', new THREE.BufferAttribute(a, 3));
-    list.push(g);
-  };
-  return {
-    list, add,
-    rod: (a, b, r, hex) => { // a bar from a to b ([x, y, z])
-      dir.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]); const l = dir.length();
-      add(new THREE.CylinderGeometry(r, r, l, 5, 1).applyQuaternion(q.setFromUnitVectors(up, dir.divideScalar(l))).translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2), hex);
-    },
-    mesh(name, mat) { const m = new THREE.Mesh(mergeGeometries(list), mat); m.name = name; m.matrixAutoUpdate = false; m.receiveShadow = true; return m; },
-  };
-}
 
 export function build({ scene, data, groundY, lowSpec = false }) {
   const group = new THREE.Group();
   group.name = 'dreamforest';
-  const { hills } = data;
-  const y = (x, z) => { for (const h of hills) { const v = skyparkHeight(h, x - h.x, z - h.z); if (v) return v; } return 0; };
+  const y = heightOn(data.hills);
   const park = buildParkGrounds({ scene: group, real: data, y, lowSpec });
 
-  const lawn = [new THREE.Color('#8dbd6c'), new THREE.Color('#84b465')], slope = [new THREE.Color('#7fae62'), new THREE.Color('#6d9a55')];
-  for (const h of hills) {
-    const W = ([x, z, ...r]) => [h.x + x, h.z + z, ...r], top = h.top.map(W);
-    group.add(hillGround(h, y, lowSpec ? 4 : 3, (x, z) => (inPoly(x, z, top) ? lawn : slope)[leafHash(Math.round(x / 2), Math.round(z / 2)) > 0.5 ? 1 : 0]));
-    group.add(...hillWays({ trails: h.trails.map((t) => ({ ...t, w: t.w * 0.7, p: t.p.map(W) })), topH: h.topH }));
-  }
+  group.add(...hillMeshes(data.hills, y, { cell: lowSpec ? 4 : 3 }));
 
   const paint = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, flatShading: true });
   const solid = painter();
