@@ -92,6 +92,14 @@ the terrain tiles named at the top of the script, then `build_eungbong.py <work 
 writes `quarter/places/eungbong.json`: the hill, its ways up, bare rock, woods and
 forsythias (each bush's spot is made up). The pavilion and the climbing wall wait for pictures.
 
+## build_gwangnaru.py: Gwangnaru Hangang Park
+
+`extract_place.py <south-korea.osm.pbf> <work dir>/gwangnaru-osm.json 127.092 37.532 127.140 37.572`,
+then `build_gwangnaru.py <work dir>` writes `quarter/places/gwangnaru.json`: the south
+bank from Jamsil Railway Bridge to Amsa Ecological Park, four bridges (`bridges`: slices
+across each, with their height), Olympic-daero (`express`, `traffic`) and the river the
+base map stops short of. The bridges' heights are estimates.
+
 ## build_fill.py: the real buildings between the districts at 1/4
 
 `python3 tools/seoul-city/build_fill.py <work dir>` (about 2 minutes; run it after
