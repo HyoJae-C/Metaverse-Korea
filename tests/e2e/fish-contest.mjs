@@ -107,8 +107,13 @@ try {
   for (const page of [a, b]) await page.waitForFunction(() => __mk.near() === 1, null, { timeout: 30000 });
 
   step = 'A asks B and picks "stars added up"';
-  await a.waitForFunction(() => (__mk.choices() || [__mk.action()]).some((l) => /contest/i.test(l || '')), null, { timeout: 10000 });
-  await a.evaluate(() => { const i = (__mk.choices() || []).findIndex((l) => /contest/i.test(l)); __mk.pick(i); });
+  // Found and picked in one go: between two calls the list can change (B is still walking in, or changing cells), and the pick then hit nothing.
+  await a.waitForFunction(() => {
+    const all = __mk.choices(), i = (all || [__mk.action()]).findIndex((l) => /contest/i.test(l || ''));
+    if (i < 0) return false;
+    __mk.pick(i);
+    return true;
+  }, null, { timeout: 10000 });
   await a.waitForSelector('.fc-rules:not([hidden]) button.chip', { timeout: 5000 });
   if (shotDir) await a.screenshot({ path: shotDir + '/contest-rules.png' });
   await a.click('.fc-rules .fc-rule-list button:nth-child(2)');
