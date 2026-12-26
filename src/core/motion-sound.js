@@ -58,7 +58,8 @@ export class MotionSound {
     return (this.noise = b);
   }
 
-  // Each frame. state: { walking, running, riding (0–5), speed01, indoor }.
+  // Each frame. state: { walking, running, riding (0–5), speed01, indoor, legs }
+  // (legs: { walk, run }, how much quicker the steps come: world-scale.js LEGS).
   update(dt, st) {
     const c = this.sfx.on && this.sfx.ctx && this.sfx.ctx.state === 'running' ? this.sfx.ctx : null;
     // Footsteps.
@@ -66,7 +67,7 @@ export class MotionSound {
       this.stepT -= dt;
       if (this.stepT <= 0) {
         const kind = st.running ? 'run' : 'walk';
-        this.stepT = STEP_GAP[kind] * (0.94 + Math.random() * 0.12);
+        this.stepT = STEP_GAP[kind] / (st.legs?.[kind] || 1) * (0.94 + Math.random() * 0.12);
         const vol = STEP_VOL[kind] * (st.indoor ? 0.8 : 1);
         this._step(c, vol, st.indoor);
       }

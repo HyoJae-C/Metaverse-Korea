@@ -6,7 +6,8 @@
 // the model's bones.
 import { DANCE_MOVES, DANCE_EMOTE_S, DANCE_BPM, dancePoseAt } from './dance-moves.js';
 import * as THREE from 'three';
-import { streetSize } from './street-size.js';
+import { streetSize, personK } from './street-size.js';
+import { LEGS } from './world-scale.js';
 export { setStreetScene, personK } from './street-size.js';
 import { makeTandem, makeCar, makeLimo, makeMoto, makeHelmet, makeZooCart } from './bikes.js';
 import { attachModel } from './model-pack.js';
@@ -361,7 +362,7 @@ export function createCharacter(rawLook) {
     animate(dt, speed01, sit = false) {
       if (model) {
         if ((riding === 'board' || riding === 'kick') && bike) model.setBoardHeight?.(bike.userData.stand);
-        model.update(dt, speed01, sit, riding);
+        model.update(dt, speed01, sit, riding, personK(root) < 1 ? LEGS : null);
         if (skates && riding === 'skates' && model.feet[0]) {
           // Each skate follows its foot (in the body's frame, facing forward).
           rig.updateWorldMatrix(true, true);
@@ -419,7 +420,7 @@ export function createCharacter(rawLook) {
         body.position.y += (0.2 + Math.sin(performance.now() / 700) * 0.006 - body.position.y) * k;
       } else if (speed01 > 0.01) {
         // Long, bouncy strides: a slower step rate with a wider leg swing.
-        phase += dt * (7.5 + 5.5 * speed01);
+        phase += dt * (7.5 + 5.5 * speed01) * (personK(root) < 1 ? LEGS[speed01 > 0.55 ? 'run' : 'walk'] : 1);
         const sw = Math.sin(phase) * (0.65 + 0.4 * speed01);
         legL.rotation.x = sw;
         legR.rotation.x = -sw;

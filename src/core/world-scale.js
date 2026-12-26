@@ -24,9 +24,15 @@ export const FEET = QUARTER ? 0.04 : 0;
 // What was set by eye beside the people at 40% goes by this, so that it follows them at 25%.
 export const BY_40 = QUARTER ? PEOPLE_Q / 0.57 : 1;
 export const BUILT = PEOPLE_Q < 0.5 ? '-25' : ''; // quarter/lake<BUILT>.json, quarter/stream<BUILT>.json
-// How far the camera stands, against a body as many times smaller: a little
-// nearer than today, so you see yourself well and as much of the street.
-export const CAM_K = QUARTER ? 0.47 / 0.57 : 1;
+// How far the camera stands, against a body as many times smaller. From
+// nearer (0.82) the street flew past at the feet of so small a person (Yozi
+// 2026-12-27: many find it looks too fast); this is a quarter further back.
+export const CAM_K = QUARTER ? 1.03 : 1;
+// How much quicker the legs of the small people on the street go than the same
+// clip indoors: at the clip's own pace they slid along, a step every 2.7 m at a
+// walk. Not all the way to a foot that never slides: that is about ten times,
+// a blur.
+export const LEGS = QUARTER ? { walk: 1.35, run: 1.2 } : { walk: 1, run: 1 };
 // The taxi is a real car's size today, where a person is 0.7 of one: 40%
 // of real, as the people are. (Benches are PEOPLE_K: lower, and the feet of
 // someone sitting would go into the ground.)
