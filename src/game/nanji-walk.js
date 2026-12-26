@@ -8,7 +8,10 @@
 // Small on purpose: this is in the first download (it is how you walk).
 //
 // With ?scale=quarter there is a second hill, Noeul Park, and the real parks
-// round both (game/quarter-nanji.js, drawn by game/nanji-grounds.js).
+// round both (game/quarter-nanji.js, drawn by game/park-grounds.js). Any other
+// place with a hill to climb adds a landmark { type: 'placehill', x, z, topH,
+// top, foot, grid, trails, huts? } (as build_nanji.py noeul() makes it) and its
+// foot as a blocker; its drawing module draws it (game/hill-ground.js).
 //
 //   const nanji = createNanjiWalk({ landmarks, collision, scene, seats });
 //   nanji.y(x, z)      ground height on the hill (0 off it)
@@ -23,7 +26,8 @@ export function createNanjiWalk({ landmarks = [], collision = null, scene = null
   const camp = landmarks.find((q) => q.type === 'nanjicamp');
   const real = landmarks.find((q) => q.type === 'nanjiparks');
   if (!l) return { y: () => 0, update() {}, group: null, landmark: null };
-  const hills = [l, real?.hill].filter(Boolean).map((h) => { const [bx0, bz0, bx1, bz1] = skyparkBox(h); return { h, x0: h.x + bx0, z0: h.z + bz0, x1: h.x + bx1, z1: h.z + bz1 }; });
+  const more = landmarks.filter((q) => q.type === 'placehill'); // (the hills of game/quarter-places.js, kept like Noeul Park's)
+  const hills = [l, real?.hill, ...more].filter(Boolean).map((h) => { const [bx0, bz0, bx1, bz1] = skyparkBox(h); return { h, x0: h.x + bx0, z0: h.z + bz0, x1: h.x + bx1, z1: h.z + bz1 }; });
   const y = (x, z) => { for (const { h, x0, z0, x1, z1 } of hills) if (x >= x0 && x <= x1 && z >= z0 && z <= z1) { const v = skyparkHeight(h, x - h.x, z - h.z); if (v) return v; } return 0; };
   // The top and the ways up: decks through the hill's blocker.
   for (const { h } of hills) {
@@ -38,7 +42,7 @@ export function createNanjiWalk({ landmarks = [], collision = null, scene = null
       }
     }
   }
-  if (real) collision?.add(real.huts.map((p) => ({ p }))); // (houses on a top: after its deck, or you'd walk through)
+  for (const o of [real, ...more]) if (o?.huts) collision?.add(o.huts.map((p) => ({ p }))); // (houses on a top: after its deck, or you'd walk through)
   // (the nearest the hill or the campground is to you)
   const near = (p) => {
     const off = ({ x0, z0, x1, z1 }) => Math.hypot(Math.max(x0 - p.x, 0, p.x - x1), Math.max(z0 - p.z, 0, p.z - z1)), dHill = off(hills[0]);
@@ -52,7 +56,7 @@ export function createNanjiWalk({ landmarks = [], collision = null, scene = null
       if (grounds) grounds.update(p, dt);
       else if (real && !coming && scene && Math.hypot(Math.max(real.box[0] - p.x, 0, p.x - real.box[2]), Math.max(real.box[1] - p.z, 0, p.z - real.box[3])) < NANJI_NEAR) {
         coming = true;
-        import('./nanji-grounds.js').then((m) => { grounds = m.buildNanjiGrounds({ scene, real, y, lowSpec }); }).catch((e) => { coming = false; console.warn('nanji parks', e); });
+        import('./park-grounds.js').then((m) => { grounds = m.buildParkGrounds({ scene, real, y, lowSpec }); }).catch((e) => { coming = false; console.warn('nanji parks', e); });
       }
       if (park) { park.update(p, dt); return; }
       if (loading || !scene || near(p) > NANJI_NEAR) return;

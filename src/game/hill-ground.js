@@ -1,6 +1,6 @@
 // A hill you walk on by its level top and its ways up (core/skypark-ground.js):
 // its ground on a grid, and its paths, roads and stairs. Haneul Park
-// (game/nanji-park.js) and Noeul Park (game/nanji-grounds.js) wear it; loaded
+// (game/nanji-park.js) and Noeul Park (game/park-grounds.js) wear it; loaded
 // with them.
 import * as THREE from 'three';
 import { addSnowCover } from '../core/snow-cover.js';

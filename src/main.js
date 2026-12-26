@@ -1035,7 +1035,7 @@ function loadPalaceShow(p) {
 // A pungmul troupe of 19 on Olympic Park's Peace Plaza, between the Peace
 // Gate and the skate park (core/pungmul.js). No fence: you can walk in among them.
 const olympicAt = (region.districts || []).find((d) => d.id === 'olympic-park')?.offset;
-const pungmul = olympicAt ? new PungmulTroupe(scene, [olympicAt[0] + PLAZA_SPOT[0], olympicAt[1] + PLAZA_SPOT[1]], { lowSpec: lowSpec || !!softwareGL }) : null;
+const pungmul = olympicAt ? new PungmulTroupe(scene, map.quarterTroupe || [olympicAt[0] + PLAZA_SPOT[0], olympicAt[1] + PLAZA_SPOT[1]], { lowSpec: lowSpec || !!softwareGL, k: PEOPLE_K }) : null;
 // Stamp tour (data/stamps.js): a stamp stand at each place. A stand beside a
 // shop only appears once that shop is on the map.
 const tourStamps = availableStamps(map.quarterLake ? map.quarterDdp.stamps(map.quarterLake.stamps(STAMPS)) : STAMPS, (id) => !!storefronts.get(id));
@@ -4114,7 +4114,7 @@ if (QUARTER) setTimeout(() => import('./game/street-lamps.js').then(({ createStr
 let quarterFill = null, laterHanok = null, alleyRise = null;
 if (QUARTER) import('./game/alley-cam.js').then((m) => { alleyRise = m.alleyRise; }).catch(() => {});
 if (QUARTER) import('./game/quarter-fill.js').then(({ createQuarterFill }) => {
-  quarterFill = createQuarterFill({ scene, base: `${BASE}regions/${regionId}/quarter/fill/`, collision, lowSpec, places: map.quarterPlaces, groundY: (x, z) => bukchonY(x, z) || slopeY(x, z) || naksanY(x, z) || northY(x, z) || namsanWalk.y(x, z) || hillY(map.landmarks, x, z) || oksu.y(x, z) || 0 });
+  quarterFill = createQuarterFill({ scene, base: `${BASE}regions/${regionId}/quarter/fill/`, collision, lowSpec, places: map.quarterPlaces, groundY: (x, z) => bukchonY(x, z) || slopeY(x, z) || naksanY(x, z) || northY(x, z) || namsanWalk.y(x, z) || hillY(map.landmarks, x, z) || oksu.y(x, z) || nanji.y(x, z) || 0 });
 }).catch(() => {});
 // The flags of the world over Itaewon's World Food Street, all year (game/world-flags.js).
 let worldFlags = null;
