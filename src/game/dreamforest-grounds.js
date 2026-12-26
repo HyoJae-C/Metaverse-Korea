@@ -2,10 +2,11 @@
 // there (its land, water and houses are put into the map by
 // game/quarter-places-east.js; tools/seoul-city/build_dreamforest.py made the
 // numbers). Paths, playground, fountain and trees are game/park-grounds.js's;
-// here are its three hills, the bridges and boardwalks, the stream and the deer.
+// here are its three hills, the observatory with the stair up to its deck, the
+// pavilion and boardwalks on the pond, the stream and the deer.
 //
-// Outlines and places are OpenStreetMap's. The observatory, the pavilion on the
-// pond and Changnyeongwigung Jaesa wait for pictures: their places are empty.
+// Outlines and places are OpenStreetMap's. Made up: the observatory's and the
+// pavilion's shape. Changnyeongwigung Jaesa waits for pictures: its yard is empty.
 import * as THREE from 'three';
 import { inPoly } from '../core/skypark-ground.js';
 import { leafHash } from '../core/season.js';
@@ -13,18 +14,53 @@ import { makeRibbons } from '../core/world.js';
 import { buildParkGrounds } from './park-grounds.js';
 import { heightOn, hillMeshes, painter, pairs } from './place-hills.js';
 
-const WOOD = 0xa9825a;
+const WHITE = 0xf1f2f0, STEEL = 0xc9ced2, WOOD = 0xa9825a, POST = 0x7a4a36, TILE = 0x4d5358;
+
+// The observatory: its deck and the stair up to it, where its own `placehill`
+// has you walk (made-up shape; its height is the real one).
+export function observatory(H, y) {
+  const solid = painter(), glass = painter();
+  const stair = { w: H.trails[0].w, p: H.trails[0].p.map(([x, z, h]) => [H.x + x, h, H.z + z]) };
+  const a = stair.p[0], b = stair.p.at(-1), l = Math.hypot(b[0] - a[0], b[2] - a[2]), ux = (b[0] - a[0]) / l, uz = (b[2] - a[2]) / l, ry = -Math.atan2(uz, ux);
+  const at = (o, s, v, h) => [o[0] + ux * s - uz * v, h, o[2] + uz * s + ux * v], climb = (s) => a[1] + (b[1] - a[1]) * s / l;
+  // the stair: treads between two beams, a glass side with ribs, a leg every few metres
+  const n = Math.round((b[1] - a[1]) / 0.16), w = stair.w / 2 + 0.12;
+  for (let i = 0; i < n; i++) { const s = (i + 0.5) / n * l, [x, , z] = at(a, s, 0, 0); solid.box(l / n + 0.02, 0.05, w * 2, x, climb(s) - 0.05, z, ry, i % 8 ? 0xd8d4cb : 0xe9a23b); }
+  for (const v of [-w, w]) {
+    solid.rod(at(a, 0, v, a[1] - 0.08), at(a, l, v, b[1] - 0.08), 0.09, WHITE);
+    solid.rod(at(a, 0, v, a[1] + 0.62), at(a, l, v, b[1] + 0.62), 0.03, STEEL);
+    const g = new THREE.BufferGeometry(), A = at(a, 0, v, a[1]), B = at(a, l, v, b[1]), C = at(a, l, v, b[1] + 0.6), D = at(a, 0, v, a[1] + 0.6);
+    g.setAttribute('position', new THREE.Float32BufferAttribute([...A, ...B, ...C, ...A, ...C, ...D], 3)); g.computeVertexNormals();
+    glass.add(g, 0xbfe0ea);
+    for (let s = 0; s <= l + 0.01; s += l / 12) solid.rod(at(a, s, v, climb(s) - 0.05), at(a, s, v, climb(s) + 0.64), 0.025, STEEL);
+  }
+  for (let s = l * 0.3; s < l; s += l * 0.23) { const [x, , z] = at(a, s, 0, 0), g = y(x, z); for (const v of [-w, w]) solid.rod(at(a, s, v, g - 0.3), at(a, s, v, climb(s) - 0.1), 0.07, WHITE); }
+  // the tower: a glass shaft on its feet, two wider glass floors under the deck
+  const o = b, [q0, q1, q2] = H.top, D = Math.hypot(q1[0] - q0[0], q1[1] - q0[1]), top = H.topH, v = Math.hypot(q2[0] - q1[0], q2[1] - q1[1]) / 2, mid = at(o, D / 2, 0, 0), foot = Math.min(y(mid[0], mid[2]), y(...[0, 2].map((i) => at(o, D, v, 0)[i])));
+  const rect = (gs, gv) => [[-gs, -v - gv], [D + gs, -v - gv], [D + gs, v + gv], [-gs, v + gv]].map(([s, q]) => { const p = at(o, s, q, 0); return [p[0], p[2]]; });
+  glass.slab(rect(-0.9, -0.9), foot - 0.3, top - foot, 0x9fc6d6);
+  glass.slab(rect(0, 0), top - 1.9, 1.75, 0x9fc6d6);
+  solid.slab(rect(0.15, 0.15), top - 0.16, 0.14, 0xe4dfd3); solid.slab(rect(0.12, 0.12), top - 1.02, 0.1, WHITE); solid.slab(rect(0.15, 0.15), top - 2.02, 0.14, WHITE);
+  for (const [s, q] of [[0.1, -v + 0.1], [D - 0.1, -v + 0.1], [D - 0.1, v - 0.1], [0.1, v - 0.1]]) { const [x, , z] = at(o, s, q, 0); solid.rod([x, y(x, z) - 0.3, z], [x, top, z], 0.1, WHITE); }
+  // the deck's rail, open where the stair comes up
+  const rail = (p, q) => { const m = Math.max(1, Math.round(Math.hypot(q[0] - p[0], q[2] - p[2]) / 0.8)); solid.rod([p[0], top + 0.55, p[2]], [q[0], top + 0.55, q[2]], 0.03, STEEL); for (let i = 0; i <= m; i++) { const x = p[0] + (q[0] - p[0]) * i / m, z = p[2] + (q[2] - p[2]) * i / m; solid.rod([x, top, z], [x, top + 0.55, z], 0.025, STEEL); } };
+  const c = [at(o, 0, -w, 0), at(o, 0, -v, 0), at(o, D, -v, 0), at(o, D, v, 0), at(o, 0, v, 0), at(o, 0, w, 0)];
+  for (let i = 1; i < c.length; i++) rail(c[i - 1], c[i]);
+  return { solid, glass };
+}
 
 export function build({ scene, data, groundY, lowSpec = false }) {
   const group = new THREE.Group();
   group.name = 'dreamforest';
-  const y = heightOn(data.hills);
+  const high = data.hills.find((h) => h.id === 'observatory'), hills = data.hills.filter((h) => h !== high);
+  const y = heightOn(hills); // (the ground: without the stair and the deck in the air)
   const park = buildParkGrounds({ scene: group, real: data, y, lowSpec });
 
-  group.add(...hillMeshes(data.hills, y, { cell: lowSpec ? 4 : 3 }));
+  group.add(...hillMeshes(hills, y, { cell: lowSpec ? 4 : 3 }));
 
   const paint = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, flatShading: true });
-  const solid = painter();
+  const tower = observatory(high, y);
+  const { solid } = tower;
   const over = (m, n) => { Object.assign(m.material, { polygonOffset: true, polygonOffsetFactor: -n, polygonOffsetUnits: -n * 2 }); m.matrixAutoUpdate = false; group.add(m); };
   const stream = makeRibbons(data.streams.map((l) => ({ p: pairs(l), w: 0.7 })), 0x7fb9cf, 0.07);
   if (stream) { stream.name = 'dreamforest-stream'; over(stream, 4); }
@@ -53,8 +89,15 @@ export function build({ scene, data, groundY, lowSpec = false }) {
     }
     for (const [x, z] of spots) deer(solid, x, z, leafHash(x, z) * 6.28);
   }
+  { // The pavilion on the pond: four posts, a floor and a hipped roof (made up).
+    const { x, z } = data.pavilion, r = 1.15, ry = Math.PI / 4;
+    solid.box(r * 2, 0.16, r * 2, x, 0.04, z, ry, WOOD);
+    for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const px = x + (i + j) * r * 0.62, pz = z + (j - i) * r * 0.62; solid.rod([px, 0.1, pz], [px, 1.05, pz], 0.06, POST); }
+    solid.add(new THREE.CylinderGeometry(0.12, 1.95, 0.75, 4, 1).rotateY(Math.PI / 4 + ry).translate(x, 1.4, z), TILE);
+    solid.box(r * 1.9, 0.09, r * 1.9, x, 0.98, z, ry, POST);
+  }
   const built = solid.mesh('dreamforest-built', paint); built.castShadow = !lowSpec;
-  group.add(built);
+  group.add(built, tower.glass.mesh('dreamforest-glass', new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false })));
 
   scene.add(group);
   const [x0, z0, x1, z1] = data.box;

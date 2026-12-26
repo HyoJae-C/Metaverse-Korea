@@ -26,8 +26,11 @@ export const EAST = [
   },
   {
     id: 'eungbong',
-    names: { park: { ko: '응봉산', en: 'Eungbongsan' } },
-    apply: (map, data) => withHills(map, data, 'eungbong'),
+    names: { park: { ko: '응봉산', en: 'Eungbongsan' }, climb: { ko: '응봉암벽등반공원', en: 'Eungbong Climbing Park' } },
+    apply(map, data) {
+      withHills(map, data, 'eungbong');
+      map.blockers.push(...data.walls.map((w) => ({ p: w.p, d: 'eungbong' })));
+    },
     draw: () => import('./eungbong-grounds.js'),
   },
   {
@@ -45,5 +48,14 @@ export const EAST = [
       map.blockers.push(...[...data.stands, ...data.halls.map((h) => h.p)].map((p) => ({ p, d: 'jamsil' })));
     },
     draw: () => import('./jamsil-grounds.js'),
+  },
+  {
+    id: 'peacehall',
+    names: { campus: { ko: '경희대학교', en: 'Kyung Hee University' }, hill: { ko: '천장산', en: 'Cheonjangsan' }, pond: { ko: '선동호', en: 'Seondongho Pond' } },
+    apply(map, data) {
+      withHills(map, data, 'peacehall');
+      map.blockers.push(...data.landmarks.map((l) => ({ p: l.p, d: 'peacehall' })));
+    },
+    draw: () => import('./peacehall-grounds.js'),
   },
 ];

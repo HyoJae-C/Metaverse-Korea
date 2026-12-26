@@ -70,7 +70,8 @@ for (const c of ['disp', 'insta', 'pro']) {
   // (the next frame hides you; a busy CI machine can take longer than the wait above to draw it)
   assert(await page.waitForFunction(() => !__mk.meVisible(), null, { timeout: 10000 }).then(() => true, () => false), `${c}: seen through my own eyes`);
   if (c === 'disp') assert(!(await page.$('.cam-zoom')) && !(await page.$('.cam-looks')), 'the disposable has no zoom and no filters');
-  if (c === 'insta') { await page.mouse.move(480, 300); for (let i = 0; i < 4; i++) { await page.mouse.wheel(0, -300); await wait(150); } for (let i = 0; i < 12; i++) { await page.mouse.wheel(0, -300); await wait(40); } st = await state(); assert(st.zoom > 1.2 && st.zoom <= 2 && st.fov < 55, `the Insta zooms with the wheel, to 2x at most (${st.zoom})`); }
+  // (a toast that happens to be up there, such as Santa's, would take the wheel)
+  if (c === 'insta') { await page.addStyleTag({ content: '#toast{pointer-events:none!important}' }); await page.mouse.move(480, 300); for (let i = 0; i < 4; i++) { await page.mouse.wheel(0, -300); await wait(150); } for (let i = 0; i < 12; i++) { await page.mouse.wheel(0, -300); await wait(40); } st = await state(); assert(st.zoom > 1.2 && st.zoom <= 2 && st.fov < 55, `the Insta zooms with the wheel, to 2x at most (${st.zoom})`); }
   if (c === 'pro') {
     await page.fill('.cam-zoom input', '5');
     await page.locator('.cam-looks button').nth(5).click();
