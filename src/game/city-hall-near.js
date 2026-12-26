@@ -12,7 +12,8 @@ export function createCityHallNear(game) {
   const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cz = (Math.min(...zs) + Math.max(...zs)) / 2;
   // The name desk stands by the old hall's door (under its clock tower), just east of the steps.
   const old = (game.landmarks || []).find((q) => q.type === 'oldcityhall');
-  const desk = old ? [old.x + (old.tower ? old.tower[0] : 0) + 5.6, old.z + Math.max(...old.outline.map((q) => q[1])) + 0.35] : null;
+  const k = old?.shrunk || 1;
+  const desk = old ? [old.x + ((old.tower ? old.tower[0] : 0) + 5.6) * k, old.z + Math.max(...old.outline.map((q) => q[1])) * k + 0.35] : null;
   let plaza = null, loading = false;
   return {
     // Every frame on the street.

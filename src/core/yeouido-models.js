@@ -46,18 +46,18 @@ export function seogang(g, l) {
   }
   // A tied arch over the middle: two red ribs leaning in, with hangers down
   // to the deck and braces across the top.
-  const span = Math.min(110, len * 0.55), rise = 22, n = 14;
+  const span = l.span || Math.min(110, len * 0.55), rise = l.rise || 22, rib = l.rib || 0.9, n = 14;
   const at = (t) => [(t - 0.5) * span, Math.sin(Math.PI * t) * rise + lift];
   for (const s of [-1, 1]) {
     for (let i = 0; i < n; i++) {
       const [z0, y0] = at(i / n), [z1, y1] = at((i + 1) / n);
-      const seg = box(g, 0.9, 0.9, Math.hypot(z1 - z0, y1 - y0) + 0.3, s * (half + 0.6) * (1 - 0.18 * Math.sin((Math.PI * (i + 0.5)) / n)), (y0 + y1) / 2 + 1, (z0 + z1) / 2, '#d4553a');
+      const seg = box(g, rib, rib, Math.hypot(z1 - z0, y1 - y0) + 0.3, s * (half + 0.6) * (1 - 0.18 * Math.sin((Math.PI * (i + 0.5)) / n)), (y0 + y1) / 2 + 1, (z0 + z1) / 2, '#d4553a');
       seg.rotation.x = -Math.atan2(y1 - y0, z1 - z0);
       const [hz, hy] = at((i + 1) / n);
       if (i < n - 1) box(g, 0.1, hy - lift, 0.1, s * (half + 0.4), lift + (hy - lift) / 2 + 1, hz, '#e9e6df'); // hanger
     }
   }
-  for (const t of [0.3, 0.5, 0.7]) { const [z, y] = at(t); box(g, w * 0.95, 0.5, 0.5, 0, y + 1, z, '#d4553a'); }
+  for (const t of [0.3, 0.5, 0.7]) { const [z, y] = at(t); box(g, w * 0.95, rib * 0.55, rib * 0.55, 0, y + 1, z, '#d4553a'); }
 }
 
 // The 63 tower (63 SQUARE), from Yozi's photos (2026-12-02): a gold-glass

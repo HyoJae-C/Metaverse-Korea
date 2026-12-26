@@ -9,7 +9,9 @@
 // 12 m south of its real line and Cheonggyecheon (game width) needs the
 // room south of it, so the strip between them is only 18 m deep.
 
-export const BOSINGAK = {
+import { PEOPLE_K, QUARTER } from '../core/world-scale.js';
+
+const TODAY = {
   district: 'gyeongbokgung',
   real: { lat: 37.56979, lon: 126.98344 }, // the real pavilion's centre (OSM way 141957163)
   at: [149, 159], // the pavilion's centre (its front faces Cheonggyecheon, +z)
@@ -29,6 +31,18 @@ export const BOSINGAK = {
   people: [[127, 165, 'photo'], [134, 160, 'pose'], [162, 158, 'coffee'], [129, 155, 'look']],
   keeper: { who: 'official', at: [155, 159.8], ry: -Math.PI / 2 }, // on the upper floor, behind the striker, facing the bell ('official' in Joseon dress or 'monk')
 };
+
+// At the all-1/4 size (?scale=quarter, core/world-scale.js) it stands on its
+// real spot at its real size (OSM's outline: 31 m2 under the roof, 13 m high),
+// and what is round it comes in as far. The map's side of it is in
+// quarter/stream.json (tools/seoul-city/build_stream.py BOSINGAK: the same numbers).
+export const BOSINGAK_NOW = { at: [151.8, 170], k: 0.3, up: 0.26 };
+export function smallBosingak(b, { at, k } = BOSINGAK_NOW) {
+  const to = ([x, z]) => [at[0] + (x - b.at[0]) * k, at[1] + (z - b.at[1]) * k];
+  const box = ([x0, z0, x1, z1]) => [...to([x0, z0]), ...to([x1, z1])];
+  return { ...b, at, base: box(b.base), plaza: [145, 165, 157.5, 176], ring: { at: [at[0], at[1] + 3.6], r: b.ring.r * PEOPLE_K }, people: b.people.map(([x, z, what]) => [...to([x, z]), what]), keeper: { ...b.keeper, at: to(b.keeper.at) } };
+}
+export const BOSINGAK = QUARTER ? smallBosingak(TODAY) : TODAY;
 
 // The pavilion's size, in metres (core/bosingak-model.js draws it; the base is
 // BOSINGAK.base in the map: 16 × 12, plus the steps).

@@ -9,6 +9,7 @@ import { mergeDistricts } from '../src/core/districts.js';
 import { CollisionMap } from '../src/core/collision.js';
 import { frameOf, holesOf, lowBlockers, streetBlockers, streamAt, streamUV, edgeSeats } from '../src/core/stream.js';
 import { paradeRoutes, along } from '../src/core/lantern-parade.js';
+import { BOSINGAK, BOSINGAK_NOW, smallBosingak } from '../src/data/bosingak.js';
 
 const R = 0.35 * 0.47, root = new URL('../public/regions/another-seoul/', import.meta.url);
 const read = (f) => JSON.parse(readFileSync(new URL(f, root), 'utf8'));
@@ -66,4 +67,18 @@ test('the lantern parade keeps to the walkway, the stairs and the streets', () =
     if (z - off[1] < 142) break; // (Jong-ro on: the streets to the temple)
     assert.ok(!(y < -0.8 * k * s.depth / 2 ? low : street).blocked(x, z, R), `${n} at ${x.toFixed(1)}, ${y.toFixed(1)}, ${z.toFixed(1)}`);
   }
+});
+
+test('Bosingak stands on its real spot at its real size, and you can walk up to the bell', () => {
+  const b = smallBosingak({ ...BOSINGAK }), off = offsetOf('gyeongbokgung'), l = map.landmarks.filter((o) => o.type === 'bosingak'), at = ([x, z]) => [x + off[0], z + off[1]];
+  assert.equal(l.length, 1);
+  assert.deepEqual([l[0].x, l[0].z], at(b.at));
+  assert.deepEqual(l[0].sc, [BOSINGAK_NOW.k, BOSINGAK_NOW.up]);
+  assert.ok(Math.hypot(l[0].x + 1589.2, l[0].z + 701) < 0.5, 'the real spot (OSM)');
+  const way = [[l[0].x + l[0].go[0], l[0].z + l[0].go[1]], at(b.ring.at), ...b.people.map(at)];
+  for (const p of way) assert.ok(!street.blocked(...p, R), `${p}`);
+  assert.ok(street.blocked(...at(b.at), R));
+  const sq = map.areas.filter((a) => a.why?.startsWith('Bosingak'));
+  assert.equal(sq.length, 1);
+  assert.deepEqual([sq[0].p[0], sq[0].p[2]], [at(b.plaza.slice(0, 2)), at(b.plaza.slice(2))]);
 });

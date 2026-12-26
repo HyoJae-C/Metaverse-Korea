@@ -11,7 +11,8 @@ import * as THREE from 'three';
 import { matCache } from './three-kit.js';
 import { randomLook } from '../data/appearance.js';
 import { makeNpc } from './npcs.js';
-import { BOSINGAK, BOSINGAK_TEXT, BELL_HOUSE } from '../data/bosingak.js';
+import { BOSINGAK, BOSINGAK_NOW, BOSINGAK_TEXT, BELL_HOUSE } from '../data/bosingak.js';
+import { QUARTER } from './world-scale.js';
 import { L } from '../ui/pocha-ui.js';
 
 const NEAR = 70; // metres: the visitors are drawn closer than this
@@ -79,7 +80,7 @@ export class BosingakShow {
     o.ch.addProp('body', k.body());
     if (k.head) o.ch.addProp('head', k.head());
     const [kx, kz] = BOSINGAK.keeper.at;
-    o.ch.root.position.set(kx + this.ox, BELL_HOUSE.baseH + 0.2, kz + this.oz);
+    o.ch.root.position.set(kx + this.ox, (BELL_HOUSE.baseH + 0.2) * (QUARTER ? BOSINGAK_NOW.up : 1), kz + this.oz);
     o.ch.root.rotation.y = BOSINGAK.keeper.ry;
     this.scene.add(o.ch.root);
     return o;

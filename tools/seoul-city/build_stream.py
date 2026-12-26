@@ -18,6 +18,9 @@ WIDE, WATER, DEEP = 5.5, 1.9, 1.7  # m: the channel, its water (the real one is 
 ROAD = {'w': 2.6, 'off': 5.5}  # Cheonggyecheon-ro each side: its middle from the stream's (the real one: 4 to 5 m), clear of the stairs
 BRIDGE_WALK = 0.9            # m of balustrade each side of a bridge's walk, stream metres
 
+# Bosingak, the bell pavilion by the stream, on its real spot at its real size (src/data/bosingak.js: the same numbers)
+BOSINGAK = {'at': [151.8, 170], 'sc': [0.3, 0.26], 'go': [0, 3.6], 'plaza': [145, 165, 157.5, 176], 'sign': [156, 174.6]}
+
 def main():
     region = load('region.json'); ox, oz = next(d['offset'] for d in region['districts'] if d['id'] == 'gyeongbokgung')
     m = load('districts/gyeongbokgung.json'); s = m['streams'][0]
@@ -57,9 +60,16 @@ def main():
     at = lambda x, v: [round(x, 2), across(0, v)[1]]
     areas = [{'k': 'plaza', 'p': [at(west, -off), across(0, -off), across(0, off), at(west, off)], 'cg': 1},
              {'k': 'water', 'sunk': True, 'p': [pt(q) for q in Polygon([*side(-WATER / 2).coords, *list(side(WATER / 2).coords)[::-1]]).exterior.coords[:-1]], 'cg': 1}]
+    # Bosingak: its base, square and sign with it.
+    B = BOSINGAK; bell = next(l for l in m['landmarks'] if l['type'] == 'bosingak'); sign = next(l for l in m['landmarks'] if l['type'] == 'sign' and l['title']['en'].startswith('Bosingak'))
+    base = next(b for b in m['blockers'] if b.get('why', '').startswith('Bosingak')); square = next(a for a in m['areas'] if a.get('why', '').startswith('Bosingak'))
+    near = lambda p: [round(B['at'][0] + (p[0] - bell['x']) * B['sc'][0], 2), round(B['at'][1] + (p[1] - bell['z']) * B['sc'][0], 2)]
+    x0, z0, x1, z1 = B['plaza']; areas.append({**square, 'p': [[x0, z0], [x1, z0], [x1, z1], [x0, z1]]})
     out = {'why': 'Cheonggyecheon at 1/4; its stairs, rails, lanterns and depth by the people (47%)',
-           'drop': {'roads': [r['p'][0] for r in cg('roads')], 'buildings': [b['p'][0] for b in cg('buildings')], 'areas': [a['p'][0] for a in cg('areas')], 'streams': [s['at']]},
-           'roads': roads, 'buildings': [], 'areas': areas, 'streams': [big]}
+           'drop': {'roads': [r['p'][0] for r in cg('roads')], 'buildings': [b['p'][0] for b in cg('buildings')], 'areas': [a['p'][0] for a in [*cg('areas'), square]], 'blockers': [base['p'][0]], 'landmarks': [[l['x'], l['z']] for l in (bell, sign)], 'streams': [s['at']]},
+           'roads': roads, 'buildings': [], 'areas': areas, 'streams': [big], 'blockers': [{**base, 'p': [near(p) for p in base['p']]}],
+           'landmarks': [{**bell, 'x': B['at'][0], 'z': B['at'][1], 'sc': B['sc'], 'go': B['go']}, {**sign, 'x': B['sign'][0], 'z': B['sign'][1]}],
+           'pois': {bell['name']['en']: B['at']}}
     json.dump(out, open(ROOT + 'quarter/stream.json', 'w'), ensure_ascii=False, separators=(',', ':'))
     print(f"channel {WIDE} m, roads' middles {off} m out, {len(cg('buildings'))} made-up blocks out")
 
