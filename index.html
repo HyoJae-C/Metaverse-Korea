@@ -431,19 +431,9 @@
       · <a href="guide/" target="_blank" rel="noopener" data-i18n="credit.guide"></a>
     </div>
 
-    <!-- Taxi ride: a short scene from the back seat, then you are dropped off. -->
+    <!-- Taxi ride: a shop's ad over the screen (game/taxi-ad.js), then you are dropped off. -->
     <div class="taxi-ride" id="taxi-ride" hidden>
-      <div class="taxi-window">
-        <div class="taxi-street"></div>
-        <div class="taxi-mirror" aria-hidden="true"></div>
-        <div class="taxi-shop" id="taxi-shop" hidden>
-          <strong id="taxi-shop-name"></strong>
-          <small id="taxi-shop-where"></small>
-          <span id="taxi-shop-line"></span>
-        </div>
-        <div class="taxi-dash"></div>
-        <div class="taxi-seats"></div>
-      </div>
+      <canvas class="taxi-ad" id="taxi-ad" aria-hidden="true"></canvas>
       <div class="taxi-cabin">
         <div class="taxi-say" id="taxi-say">
           <strong id="taxi-ko"></strong>
