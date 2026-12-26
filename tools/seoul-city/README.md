@@ -69,6 +69,14 @@ draws it. Olympic Park and Children's Grand Park are made with it
 (`src/game/quarter-places-remade.js`). A place with a hill to climb adds a `placehill` landmark
 (`src/game/nanji-walk.js`).
 
+## build_dreamforest.py: Dream Forest and the roads to it
+
+`extract_place.py <south-korea.osm.pbf> <work dir>/dreamforest-osm.json 127.000 37.588 127.056 37.632`,
+the terrain tiles named at the top of the script, then `build_dreamforest.py <work dir>`
+writes `quarter/places/dreamforest.json`: the park, three hills with their ways up
+(`hills`: game/nanji-walk.js `placehill`) and the real roads from the base map's
+last one (`roads`). Three things wait for pictures (named in the script).
+
 ## build_fill.py: the real buildings between the districts at 1/4
 
 `python3 tools/seoul-city/build_fill.py <work dir>` (about 2 minutes; run it after
