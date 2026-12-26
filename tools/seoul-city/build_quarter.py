@@ -160,6 +160,9 @@ def with_site(m, site):
         m[k] = [o for o in m[k] if at(o) not in gone] + site[k]
     return m
 
+# Shops out in a park, no real wall near: they keep their own building, this much of today's size (made up ones go with the people).
+OWN_ROOM = {'seoul-forest-culture': .57, 'forest-gallery-1': .57, 'forest-gallery-2': .57, 'forest-gallery-3': .57, 'botanic-cactus-house': 1}
+
 def main(work, ids):
     region = load('region.json')
     stores = load('stores.json')['stores']
@@ -312,13 +315,18 @@ def main(work, ids):
                     taken.append((x, z)); far.append(D[i])
                     spots.append([round(x + nx * .3, 2), round(z + nz * .3, 2)]); break
             if spots: moved[s['id']] = spots
+        rooms = []  # [the building's first point, storeys, size, the shop's door]
+        for s in stores:
+            if s['id'] not in OWN_ROOM: continue
+            own = [b for b in m['buildings'] if plain(b) and Polygon([(x + ox, z + oz) for x, z in b['p']]).distance(Point(s['at'])) < 5]
+            if own: rooms.append([own[0]['p'][0], max(1, round(own[0]['h'] / 3)), OWN_ROOM[s['id']], s['at']])
         keep = [i for i, r in enumerate(m['roads']) if r['k'] == 'walk' and not land.contains(LineString([(x + ox, z + oz) for x, z in r['p']]).centroid)]
         own_roads = {k: v for k, v in {
             'keepStreets': [r['p'][0] for r in m['roads'] if r['k'] != 'walk' and plain(r) and not street(id, r)],
             'dropRoads': [r['p'][0] for r in old if not plain(r) and r not in streets]}.items() if v}
         os.makedirs(ROOT + 'quarter', exist_ok=True)
         f = f'{ROOT}quarter/{id}.json'
-        json.dump({'unit': UNIT, 'storey': STOREY, 'keepRoads': [m['roads'][i]['p'][0] for i in keep], **own_roads, 'roads': roads, 'buildings': out, 'stores': moved}, open(f, 'w'), ensure_ascii=False, separators=(',', ':'))
+        json.dump({'unit': UNIT, 'storey': STOREY, 'keepRoads': [m['roads'][i]['p'][0] for i in keep], **own_roads, 'roads': roads, 'buildings': out, **({'rooms': rooms} if rooms else {}), 'stores': moved}, open(f, 'w'), ensure_ascii=False, separators=(',', ':'))
         print(f"{id}: {len(made)} made blocks -> {len(out)} real buildings (height known {known}), {len(roads)} road pieces, {len(moved)} shops moved, median {np.median(far or [0]):.1f} m, max {max(far or [0]):.1f} m; {os.path.getsize(f) // 1024} KB")
 
 if __name__ == '__main__':
