@@ -18,9 +18,9 @@ export function createNavWindow(make, bounds, { half = 700, slack = 200 } = {}) 
     }
     return grid;
   };
-  // New walls and lanes came (the filled-in city's tiles, game/quarter-fill.js):
+  // New walls came (the filled-in city's tiles, game/quarter-fill.js):
   // into the grid there is; making it again takes a fifth of a second.
-  nav.add = (polys, lanes = []) => { if (!grid) return; grid.walls(polys); grid.roads(lanes); nav.walls++; };
+  nav.add = (polys) => { if (!grid) return; grid.walls(polys); nav.walls++; };
   nav.walls = 0; // times it was
   return nav;
 }

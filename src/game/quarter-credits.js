@@ -15,7 +15,7 @@ export const LABEL = {
 // map, fill: the joined map and the filled-in city's folder, drawn on both maps (game/map-fill.js).
 export function quarterCredits(seoul, map, fill, doc = document) {
   if (map) map.drawFill = createMapFill({ base: fill });
-  if (seoul) { seoul.credit = MAP_CREDIT; for (const d of seoul.gu) d.open = true; } // (every gu can be walked: game/quarter-city.js)
+  if (seoul) seoul.credit = MAP_CREDIT;
   const terms = doc.querySelector('#settings-panel a.setting-row[href="terms.html"]');
   if (!terms) return null;
   const row = terms.cloneNode(true), label = row.querySelector('.setting-label');
