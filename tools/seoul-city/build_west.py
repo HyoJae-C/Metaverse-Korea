@@ -18,16 +18,11 @@ ring = lambda p, t=.1: [[r2(x), r2(z)] for x, z in list(p.simplify(t).exterior.c
 SLOW = {'primary': 1, 'secondary': 1, 'tertiary': 1.1, 'residential': 1.6, 'unclassified': 1.6}
 
 
-def secret(t):
-    """Military and guarded places stay out of the game (Yozi 2026-12-26)."""
-    return 'military' in t or t.get('landuse') == 'military' or t.get('building') == 'military'
-
-
 def without_secrets(osm):
-    """What the map may know: no such place, and nothing that stands inside one."""
-    zone = [Polygon([G(q) for q in e[3]]).buffer(0) for e in osm if secret(e[2]) and len(e[3]) > 3 and e[3][0] == e[3][-1]]
-    zone = unary_union(zone) if zone else Polygon()
-    return [e for e in osm if not secret(e[2]) and not zone.contains(LineString([G(q) for q in e[3]]) if len(e[3]) > 1 else Point(G(e[3][0])))]
+    """What the map may know: nothing on military and security ground (tools/seoul-city/secure.py)."""
+    import secure
+    shut = secure.sites(); at = lambda e: LineString([G(q) for q in e[3]]) if len(e[3]) > 1 else Point(G(e[3][0]))
+    return [e for e in osm if not shut.intersects(at(e))]
 
 
 def street(osm, stops, names=None):
@@ -79,3 +74,37 @@ def open_up(reach):
             elif run: runs.append(run); run = None
         if run: runs.append(run)
     return runs
+
+
+def rows(out, stop, park):
+    """Trees along a park's paths and benches between them, facing it (all made up). Adds to out['trees']; gives the benches."""
+    lines = [LineString(list(zip(l[::2], l[1::2]))) for v in out['paths'].values() for l in v]
+    stop = unary_union([stop, *[l.buffer(.75) for l in lines]] + [Polygon(h['p']).buffer(.8) for h in out['houses']] + [Polygon(q['p']).buffer(.6) for q in out['pitches']] + [Polygon(a['p']).buffer(.6) for a in out['areas'] if a['k'] in ('water', 'plaza')])
+    inside = park.buffer(-1); shapely.prepare(stop); shapely.prepare(inside)
+    benches = []; stood = [Point(x, z) for x, z in zip(out['trees'][::2], out['trees'][1::2])]; i = 0
+    for l in lines:
+        for s in [2 + 5.5 * k for k in range(int((l.length - 2) // 5.5) + 1)]:
+            p, q = l.interpolate(s), l.interpolate(s + .2); d = p.distance(q) or 1; nx, nz = -(q.y - p.y) / d, (q.x - p.x) / d
+            for side in (1, -1):
+                i += 1; bench = i % 9 == 0; o = 1.05 if bench else 1.7; at = Point(p.x + nx * side * o, p.y + nz * side * o)
+                if not inside.contains(at) or stop.contains(at) or any(at.distance(t) < 2.6 for t in stood[-60:]): continue
+                if bench: benches.append([r2(at.x), r2(at.y), r2(math.atan2(-nx * side, -nz * side))])
+                else: stood.append(at); out['trees'] += [r1(at.x), r1(at.y)]
+    return benches
+
+
+def road(en, ko, k, w, line): return {'k': k, 'w': w, 'p': [[r2(x), r2(z)] for x, z in line.coords], 'n': {'ko': ko, 'en': en}}
+
+
+def paths_of(out): return [LineString(list(zip(l[::2], l[1::2]))) for v in out['paths'].values() for l in v]
+
+
+def decks_of(line, w):
+    """A low way over water, in stretches you can walk on (core/collision.js addDeck)."""
+    out = []; p = list(line.simplify(.2).coords)
+    for a, b in zip(p, p[1:]):
+        l = math.dist(a, b)
+        if l < .05: continue
+        dx, dz = (b[0] - a[0]) / l, (b[1] - a[1]) / l; e, h = .8, w / 2
+        out.append([[r2(x + s * dx * e - dz * t * h), r2(z + s * dz * e + dx * t * h)] for (x, z), s, t in ((a, -1, 1), (b, 1, 1), (b, 1, -1), (a, -1, -1))])
+    return out

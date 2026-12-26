@@ -16,7 +16,7 @@ from shapely.geometry import LineString, Point, Polygon
 from shapely.ops import unary_union
 import build_park
 from build_quarter import ROOT, parts
-from build_west import G, WALK, open_up, r1, r2, ring, street, without_secrets
+from build_west import G, WALK, open_up, r1, r2, ring, road, rows, street, without_secrets
 
 ID = 'boramae'
 POND, LAWN, TRACK, REEDS, ROSES, SKATE, FLOOR = 615438263, 286555228, 173925503, 615438264, 616202673, 1302212629, 282907453
@@ -50,7 +50,7 @@ def main(work):
              ('Yeouidaebang-ro 20-gil', '여의대방로20길', 'residential', 3.4, street(osm, [(-2984, 1243), (-3047, 1324), (-3024, 1400)], ['여의대방로20길'])),
              ('Sangdo-ro', '상도로', 'primary', 8.4, street(osm, [(-2984, 1243), (-2813, 1248)], ['상도로'])),
              ('Boramae-ro', '보라매로', 'secondary', 6, street(osm, [(-2813, 1248), (-2844, 1450)], ['보라매로']))]
-    roads = [{'k': k, 'w': w, 'p': [[r2(x), r2(z)] for x, z in l.coords], 'n': {'ko': ko, 'en': en}} for en, ko, k, w, l in names]
+    roads = [road(*n) for n in names]
     beds = unary_union([LineString(r['p']).buffer(r['w'] / 2) for r in roads]); park = unary_union([Polygon(p) for p in out['ground']])
     walk = unary_union([beds.buffer(WALK), park, *[LineString(list(zip(l[::2], l[1::2]))).buffer(1) for v in out['paths'].values() for l in v]])
     out['houses'] = [h for h in out['houses'] if not beds.intersects(Polygon(h['p']))]
@@ -62,18 +62,7 @@ def main(work):
     spokes = sorted({round(math.atan2(z - c.y, x - c.x) / math.pi * 4) % 8 for x, z in ends})
     # (the pond is in the game's base map, under the park's lawn: build_park.py leaves it out)
     out['areas'].append({'k': 'water', 'p': ring(poly(POND).difference(unary_union([Polygon(h['p']) for h in out['houses']])), .2)})
-    # a row of trees along the paths, and benches between them looking at the path (both made up)
-    lines = [LineString(list(zip(l[::2], l[1::2]))) for v in out['paths'].values() for l in v]; beds2 = unary_union([l.buffer(.75) for l in lines])
-    stop = unary_union([no, beds2] + [Polygon(h['p']).buffer(.8) for h in out['houses']] + [Polygon(q['p']).buffer(.6) for q in out['pitches']] + [Polygon(a['p']).buffer(.6) for a in out['areas'] if a['k'] in ('water', 'plaza')])
-    benches = []; stood = [Point(x, z) for x, z in zip(out['trees'][::2], out['trees'][1::2])]; i = 0
-    for l in lines:
-        for s in [2 + 5.5 * k for k in range(int((l.length - 2) // 5.5) + 1)]:
-            p, q = l.interpolate(s), l.interpolate(s + .2); d = p.distance(q) or 1; nx, nz = -(q.y - p.y) / d, (q.x - p.x) / d
-            for side in (1, -1):
-                i += 1; bench = i % 9 == 0; o = 1.05 if bench else 1.7; at = Point(p.x + nx * side * o, p.y + nz * side * o)
-                if not park.buffer(-1).contains(at) or stop.contains(at) or any(at.distance(t) < 2.6 for t in stood[-60:]): continue
-                if bench: benches.append([r2(at.x), r2(at.y), r2(math.atan2(-nx * side, -nz * side))])
-                else: stood.append(at); out['trees'] += [r1(at.x), r1(at.y)]
+    benches = rows(out, no, park)
     disc = lambda g: [r2(g.centroid.x), r2(g.centroid.y), r2((g.area / 3.1416) ** .5)]
     out['approx'] = {'planes': 'How each old plane looks and which way it points; its spot, pad and length are real', 'trees': 'Which trees and benches stand where', 'heights': 'Heights with no floors on record; the hills are flat',
                      'memorials': 'Two memorials are left out until there are photos', 'track': "The track's lanes and colour"}

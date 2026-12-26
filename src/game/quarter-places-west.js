@@ -21,6 +21,36 @@ export const WEST = [
     apply: openStreets,
     draw: () => import('./boramae-grounds.js'),
   },
+  {
+    // The Anyangcheon's riverside park from Mokdong down to Gocheok Bridge
+    // (tools/seoul-city/build_anyangcheon.py), crossed by its low footbridges.
+    id: 'anyangcheon',
+    names: { anyangcheon: { ko: '안양천 체육공원', en: 'Anyangcheon Sports Park', ja: '安養川体育公園', zh: '安养川体育公园' } },
+    apply(map, data) { openStreets(map, data); map.decks = [...(map.decks || []), ...data.decks]; },
+    draw: () => import('./anyangcheon-grounds.js'),
+  },
+  {
+    // Gocheok Sky Dome, the ballpark across the bridge (tools/seoul-city/build_gocheok.py).
+    id: 'gocheok',
+    names: { gocheok: { ko: '고척스카이돔', en: 'Gocheok Sky Dome', ja: '高尺スカイドーム', zh: '高尺天空巨蛋' } },
+    apply: openStreets,
+    draw: () => import('./gocheok-grounds.js'),
+  },
+  {
+    // Seoul National University's main gate (tools/seoul-city/build_snu.py), down Gwanak-ro.
+    id: 'snu',
+    names: { snu: { ko: '서울대학교 정문', en: 'Seoul National University Gate', ja: 'ソウル大学校 正門', zh: '首尔大学正门' } },
+    apply: openStreets,
+    draw: () => import('./snu-grounds.js'),
+  },
+  {
+    // Hyochang Park (tools/seoul-city/build_hyochang.py), without its graves and
+    // shrine until there are photos: nothing of a heritage site is guessed.
+    id: 'hyochang',
+    names: { hyochang: { ko: '효창공원', en: 'Hyochang Park', ja: '孝昌公園', zh: '孝昌公园' } },
+    apply: openStreets,
+    draw: () => import('./hyochang-grounds.js'),
+  },
 ];
 
 // The streets to a place, and what stands solid in it (tools/seoul-city/build_west.py).
