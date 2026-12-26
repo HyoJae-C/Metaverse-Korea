@@ -561,16 +561,19 @@ const BASE = (typeof import.meta !== 'undefined' && import.meta.env?.BASE_URL) |
 function procession(root, s, c) {
   const hw = s.w / 2, D = s.depth || 4, sd = c.side || -1;
   const len = c.to - c.from, h = 2.1;
-  // Plain paper colour until the painting has loaded (it waits a few seconds
-  // so it doesn't slow down the start of the game).
+  // Plain paper colour until the painting has loaded (460 KB: fetched when the
+  // wall first comes into view, not by everyone who starts in Seongsu).
   const mat = new THREE.MeshLambertMaterial({ color: '#efe3c8' });
-  if (typeof document !== 'undefined') {
-    setTimeout(() => new THREE.TextureLoader().load(BASE + BANCHADO.url, (tex) => {
+  let asked = false;
+  const paint = () => {
+    if (asked) return;
+    asked = true;
+    new THREE.TextureLoader().load(BASE + BANCHADO.url, (tex) => {
       tex.colorSpace = THREE.SRGBColorSpace;
       tex.anisotropy = 4;
       mat.map = tex; mat.color.set('#ffffff'); mat.needsUpdate = true;
-    }), 6000);
-  }
+    }, undefined, () => { asked = false; });
+  };
   const geos = [];
   banchadoPanels(len, h).forEach(([x, w], i) => {
     const [ry, rh] = BANCHADO.rows[i];
@@ -588,6 +591,7 @@ function procession(root, s, c) {
   const wall = new THREE.Mesh(mergeGeometries(geos), mat);
   for (const g of geos) g.dispose();
   wall.name = 'banchado';
+  wall.onBeforeRender = paint;
   wall.position.set(c.from, -D + 0.55 + h / 2, sd * (hw - 0.31));
   wall.userData.noShadow = true;
   root.add(wall);

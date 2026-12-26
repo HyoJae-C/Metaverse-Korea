@@ -106,3 +106,24 @@ test('a group loaded later and not drawn yet is culled where it stands, not at t
   c.update(0.05, { x: 0, z: 0 }, 10);
   assert.equal(pave.visible, false);
 });
+
+test('a landmark whose model comes in later is culled once it has', () => {
+  const g = new THREE.Group(); g.position.set(1000, 0, 0);
+  const c = new FarCull([g], () => 300);
+  c.update(0.05, { x: 0, z: 0 }, 0);
+  assert.equal(g.visible, true, 'nothing in it to measure');
+  g.add(thing(0, 0));
+  c.update(0.05, { x: 0, z: 0 }, 500);
+  assert.equal(g.visible, false);
+});
+
+test('a low bed of many flowers goes long before the fog, a plain low thing does not', () => {
+  const bed = new THREE.InstancedMesh(new THREE.BoxGeometry(0.2, 0.3, 0.2), new THREE.MeshBasicMaterial(), 800), m = new THREE.Matrix4();
+  for (let i = 0; i < 800; i++) bed.setMatrixAt(i, m.makeTranslation(200 + (i % 28) * 0.25, 0, Math.floor(i / 28) * 0.25));
+  const slab = new THREE.Mesh(new THREE.BoxGeometry(7, 0.3, 7), new THREE.MeshBasicMaterial()); slab.position.set(203, 0, 0); slab.updateMatrixWorld();
+  const c = new FarCull([bed, slab], () => 420);
+  c.update(0.05, { x: 0, z: 0 }, 0);
+  assert.deepEqual([bed.visible, slab.visible], [false, true]);
+  c.update(0.05, { x: 120, z: 0 }, 10);
+  assert.equal(bed.visible, true);
+});

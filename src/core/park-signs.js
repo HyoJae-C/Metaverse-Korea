@@ -8,7 +8,13 @@ import { localName } from './i18n.js';
 import { farFree } from './far-textures.js';
 import { bakeColors } from './merge-static.js';
 
-const boards = []; // { l, mat } of every sign built, redrawn on a language change
+// Every sign built: { l, mat, drawn }. Its words are written the first time it
+// comes into view: all of Seoul's at the start took a third of a second.
+const boards = [];
+let signLang = null;
+const blank = new THREE.DataTexture(new Uint8Array([0xf4, 0xea, 0xd2, 0xff]), 1, 1);
+blank.colorSpace = THREE.SRGBColorSpace;
+blank.needsUpdate = true;
 const W = 2.2, H = 1.5;
 
 function wrap(ctx, text, maxW) {
@@ -66,20 +72,24 @@ export function sign(g, l) {
   const roof = new THREE.Mesh(new THREE.BoxGeometry(W + 0.5, 0.08, 0.4), wood);
   roof.position.y = 0.8 + H + 0.2;
   g.add(roof);
-  const mat = new THREE.MeshBasicMaterial({ map: draw(l, null) });
+  const mat = new THREE.MeshBasicMaterial({ map: blank });
   const face = new THREE.Mesh(new THREE.PlaneGeometry(W, H), mat);
   face.position.set(0, 0.8 + H / 2, 0.045); // front towards local +z
   face.userData.noShadow = true;
   g.add(face);
-  boards.push({ l, mat });
+  const board = { l, mat, drawn: false };
+  boards.push(board);
+  face.onBeforeRender = () => { if (!board.drawn) { board.drawn = true; mat.map = draw(l, signLang); } };
   bakeColors(g); // the posts, back and roof: one mesh (the face keeps its own, for the language)
 }
 
 // lang: the player's language, or null for the Korean original.
 export function setParkSignsLang(lang) {
-  for (const b of boards) {
+  if (lang === signLang) return;
+  signLang = lang;
+  for (const b of boards) if (b.drawn) {
     b.mat.map.dispose();
-    b.mat.map = draw(b.l, lang);
-    b.mat.needsUpdate = true;
+    b.mat.map = blank;
+    b.drawn = false;
   }
 }

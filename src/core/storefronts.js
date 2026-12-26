@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { placeOf } from './districts.js';
 import { pointInPoly } from './collision.js';
-import { boxAway } from './geom.js';
+import { buildingsNear } from './buildings-near.js';
 import { localName } from './i18n.js';
 import { DOOR_TOP, FRONT_K as FK, PEOPLE_K as K, SIGN_UP } from './world-scale.js';
 import { FACADE_DOOR, FACADE_WIN, facadeOf, baysOf, storeysOf, STOREY } from './facades.js';
@@ -35,9 +35,9 @@ export function latLonToLocal(center, lat, lon) {
 const WALL_MIN = 5 * FK; // (a wall wide enough for a front)
 export function nearestFacade(buildings, x, z, isBlocked) {
   const cands = [];
-  for (const b of buildings) {
+  for (const b of buildingsNear(buildings, x, z, 40)) {
     // A raised building (a station deck over the street) has no shop floor.
-    if (b.m || boxAway(x, z, b.p) > 40) continue;
+    if (b.m) continue;
     const p = b.p;
     for (let i = 0; i < p.length; i++) {
       const [x1, z1] = p[i];
