@@ -523,8 +523,12 @@ const check = () => {
   out.trailLen = Math.round(trails.reduce((s, t) => s + lineLen(t.p), 0));
   return out;
 };
-console.log(JSON.stringify(check(), null, 1));
-if (!process.argv.includes('--check')) {
-  writeFileSync(path.join(R, 'districts', 'hyeonchungwon.json'), JSON.stringify(map) + '\n');
-  console.log('wrote districts/hyeonchungwon.json', Math.round(JSON.stringify(map).length / 1024), 'KB');
+// Only when run, not when a test imports it: that rewrote the map while other
+// tests were reading it ("Unexpected end of JSON input" in CI, 2026-12-27).
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  console.log(JSON.stringify(check(), null, 1));
+  if (!process.argv.includes('--check')) {
+    writeFileSync(path.join(R, 'districts', 'hyeonchungwon.json'), JSON.stringify(map) + '\n');
+    console.log('wrote districts/hyeonchungwon.json', Math.round(JSON.stringify(map).length / 1024), 'KB');
+  }
 }
