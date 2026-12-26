@@ -16,7 +16,8 @@ import { quarterLake } from './quarter-lake.js';
 import { SITES, withSite, ddpMoves } from './quarter-sites.js';
 
 // Districts done so far; the rest keep today's blocks at a quarter of the height.
-export const QUARTER_DISTRICTS = ['bukchon', 'seongsu', 'gyeongbokgung', 'itaewon', 'seodaemun', 'hongdae', 'yeonnam', 'mangwon', 'yeouido', 'euljiro', 'dongmyo', 'myeongdong', 'gangnam', 'samseong'];
+export const QUARTER_DISTRICTS = ['bukchon', 'seongsu', 'gyeongbokgung', 'itaewon', 'seodaemun', 'hongdae', 'yeonnam', 'mangwon', 'yeouido', 'euljiro', 'dongmyo', 'myeongdong', 'gangnam', 'samseong',
+  'songpa', 'seonjeongneung', 'jongmyo', 'seoul-station', 'olympic-park', 'grand-park', 'mokdong', 'oksu', 'magok'];
 
 // A made-up block or street: nothing on it but its shape. Anything more (a
 // landmark's own building, a palace hall, a hanok) is a
@@ -44,13 +45,18 @@ export function lift(b, groundY) {
 const street = (r, d, groundY) => ({ ...r, d, ...(groundY && r.p.some(([x, z]) => groundY(x, z) > 0.05) && { slope: 1 }) });
 
 // Puts a district's file into the joined map (core/districts.js), in place.
-// What is a place's own stays, and the park walks in keepRoads.
+// What is a place's own stays, and the park walks in keepRoads (keepStreets: a
+// street of its own with no mark on it; dropRoads: one with a mark that goes).
 export function applyQuarter(map, id, data, offset = [0, 0], groundY = null) {
   if (data.hanok) return applyVillage(map, id, data, offset);
   const at = ([x, z]) => Math.round((x + offset[0]) * 10) + ',' + Math.round((z + offset[1]) * 10);
-  const keep = new Set(data.keepRoads.map(at));
+  const keep = new Set(data.keepRoads.map(at)), stays = new Set(data.keepStreets?.map(at)), goes = new Set(data.dropRoads?.map(at));
+  const old = (r) => { // today's street, gone for the real one
+    const start = at([r.p[0][0] - offset[0], r.p[0][1] - offset[1]]);
+    return goes.has(start) || (isPlain(r) && !(r.k === 'walk' ? keep : stays).has(start));
+  };
   map.buildings = map.buildings.filter((b) => b.d !== id || !isPlain(b)).concat(data.buildings.map((f) => lift(unpackBuilding(f, data, id), groundY)));
-  map.roads = map.roads.filter((r) => r.d !== id || !isPlain(r) || (r.k === 'walk' && keep.has(at([r.p[0][0] - offset[0], r.p[0][1] - offset[1]])))).concat(data.roads.map((r) => street(r, id, groundY)));
+  map.roads = map.roads.filter((r) => r.d !== id || !old(r)).concat(data.roads.map((r) => street(r, id, groundY)));
 }
 
 // Bukchon: hanok on the real plots, each on its terrace up the hill. The homes

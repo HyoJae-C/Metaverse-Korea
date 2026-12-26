@@ -13,7 +13,7 @@ import json, math, os, random, sys, glob, base64
 import numpy as np, pyarrow.parquet as pq, shapely
 from shapely.geometry import LineString, Point, Polygon
 from shapely.ops import unary_union
-from build_quarter import ROOT, OLAT, OLON, M_LAT, M_LON, STOREY, FLOORS, load, parts, plain
+from build_quarter import ROOT, OLAT, OLON, M_LAT, M_LON, STOREY, FLOORS, load, parts, plain, real_lake, street, half, HALF
 
 QUARTER = [os.path.basename(f)[:-5] for f in glob.glob(ROOT + 'quarter/*.json')]
 TILE = 500
@@ -38,18 +38,6 @@ def shapes(m, ox, oz):
         x, z = (l.get('x') or 0), (l.get('z') or 0)
         if isinstance(l.get('x'), (int, float)): out.append(Point(x + ox, z + oz).buffer(max(l.get('clear') or 0, l.get('r') if isinstance(l.get('r'), (int, float)) else 0, 5)))
     return [g for g in out if not g.is_empty]
-
-def real_lake(m, ox, oz, lake):
-    """Songpa without today's enlarged Seokchon Lake, and the ground the real
-    one takes (build_lake.py; src/game/quarter-lake.js makes the same change)."""
-    mx, mz = lake['shore']['x'], lake['shore']['z']
-    here = lambda o: any(math.hypot(x + ox - mx, z + oz - mz) < 160 for x, z in o['p'])
-    m = {**m, 'areas': [a for a in m['areas'] if not here(a) or not (a['k'] == 'water' or (a['k'] == 'park' and not a.get('src')))],
-         'blockers': [b for b in m['blockers'] if not here(b)],
-         'landmarks': [l for l in m['landmarks'] if l['type'] != 'lakeshore' and not (l['type'] == 'blossoms' and here(l))],
-         'roads': [r for r in m['roads'] if (r.get('n') or {}).get('en') != 'Seokchon Lake walk']}
-    shore = Polygon([(x + mx, z + mz) for x, z in lake['shore']['lakes'][0]['shore']])
-    return m, [Polygon(p).buffer(1) for p in lake['parks']] + [shore.buffer(1)]
 
 def greens(work, near, ground, built, feet, roads):
     """The real parks, lawns and woods (OSM) and the trees on them, and trees
@@ -92,13 +80,15 @@ def main(work):
     keep = []; streets = [LineString(r['p']) for r in base['roads'] if len(r['p']) > 1]
     for d in region['districts']:
         m = load(d['map']); ox, oz = d.get('offset', [0, 0])
+        if d['id'] in HALF: m = half(m)
         if d['id'] == 'songpa': m, lake = real_lake(m, ox, oz, load('quarter/lake.json')); keep += lake
         streets += [LineString([(x + ox, z + oz) for x, z in r['p']]) for r in m.get('roads', []) if len(r['p']) > 1 and not r.get('bike')]; g = shapes(m, ox, oz)
         if d['id'] in QUARTER:
             made = [Polygon([(x + ox, z + oz) for x, z in b['p']]).buffer(0) for b in m['buildings'] if plain(b) or d['id'] == 'bukchon']
             grow = 7 if d['id'] == 'bukchon' else 12
-            zone = unary_union([b.buffer(grow) for b in made] + [LineString([(x + ox, z + oz) for x, z in r['p']]).buffer(12 if grow == 12 else 6) for r in m['roads'] if d['id'] == 'bukchon' or (r['k'] != 'walk' and plain(r))]).buffer(6).buffer(-6)
+            zone = unary_union([b.buffer(grow) for b in made] + [LineString([(x + ox, z + oz) for x, z in r['p']]).buffer(12 if grow == 12 else 6) for r in m['roads'] if d['id'] == 'bukchon' or street(d['id'], r)]).buffer(6).buffer(-6)
             keep += [Polygon(q.exterior) for q in parts(zone)] + [q.buffer(1) for q in g]
+        elif d['id'] in HALF: keep += [q.buffer(1) for q in g]  # (on its real outline: the wood comes up to it)
         else:  # (laid out by hand: its yards and lawns stay open)
             keep += [q for q in parts(unary_union([q.buffer(14) for q in g]).buffer(-6))]
         for l in m.get('landmarks', []):

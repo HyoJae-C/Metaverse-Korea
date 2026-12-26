@@ -31,6 +31,12 @@ PLAIN = {'p', 'h', 'f', 'it', 'gy', 'nk', 'y', 'y0', 'shop', 'main'}  # a made-u
 SLOPES = {'itaewon': 'gy', 'dongmyo': 'nk'}  # a sloped street's flag: its own module draws its roads (src/game/gyeongnidan.js, naksan.js)
 SITES = {'euljiro': 'ddp', 'gyeongbokgung': 'stream'}  # quarter/<file>.json: a place built for this size, in today's place (src/game/quarter-sites.js)
 plain = lambda x: not (set(x) - PLAIN - {'k', 'w', 'n'}) if 'k' in x else not (set(x) - PLAIN)
+# Streets that carry a note but are only streets, so they go too; and one that is a place's own though it has none.
+REDO = {'songpa': {'Jamsil-ro', 'Ogeum-ro'}, 'seonjeongneung': {'Seolleung-ro 100-gil', 'Bongeunsa-ro 68-gil'}}
+STAYS = {'songpa': {'Modu Land Bridge'}}
+def street(id, r):
+    en = (r.get('n') or {}).get('en')
+    return r['k'] != 'walk' and (en in REDO.get(id, ()) or (plain(r) and en not in STAYS.get(id, ())))
 SHOP_WALL, SHOP_GAP = 1.8, 2.3  # a shop's wall, and the room between two shops' doors
 
 VILLAGE = 'bukchon'
@@ -40,6 +46,24 @@ load = lambda f: json.load(open(ROOT + f))
 
 def parts(g):
     return [q for q in getattr(g, 'geoms', [g]) if q.geom_type in ('Polygon', 'LineString')]
+
+def real_lake(m, ox, oz, lake):
+    """Songpa without today's enlarged Seokchon Lake, and the ground the real
+    one takes (build_lake.py; src/game/quarter-lake.js makes the same change)."""
+    mx, mz = lake['shore']['x'], lake['shore']['z']
+    here = lambda o: any(math.hypot(x + ox - mx, z + oz - mz) < 160 for x, z in o['p'])
+    m = {**m, 'areas': [a for a in m['areas'] if not here(a) or not (a['k'] == 'water' or (a['k'] == 'park' and not a.get('src')))],
+         'blockers': [b for b in m['blockers'] if not here(b)],
+         'landmarks': [l for l in m['landmarks'] if l['type'] != 'lakeshore' and not (l['type'] == 'blossoms' and here(l))],
+         'roads': [r for r in m['roads'] if (r.get('n') or {}).get('en') != 'Seokchon Lake walk']}
+    shore = Polygon([(x + mx, z + mz) for x, z in lake['shore']['lakes'][0]['shore']])
+    return m, [Polygon(p).buffer(1) for p in lake['parks']] + [shore.buffer(1)]
+
+# Seoul Arts Center, 50% today, back at 1/4 round the crossing in front of it (src/core/shrunk-places.js).
+HALF = {'arts-center'}
+def half(m):
+    small = lambda o: {**o, **({'p': [[x / 2, z / 2] for x, z in o['p']]} if 'p' in o else {}), **({'w': o['w'] / 2} if 'w' in o else {})}
+    return {**m, **{k: [small(o) for o in m.get(k, [])] for k in ('areas', 'buildings', 'blockers', 'roads')}}
 
 def shop_bays(L):  # (core/hanok.js shopBays)
     n = 3 if L > 16 else 2
@@ -147,7 +171,7 @@ def main(work, ids):
     ways = [r for r in json.load(open(f'{work}/r.json')) if r[0] in ROAD and r[1] != 2 and len(r[2]) > 1]
     lines = [LineString(r[2]) for r in ways]
     wtree = shapely.STRtree(lines)
-    maps = {d['id']: (load(d['map']), d.get('offset', [0, 0])) for d in region['districts']}
+    maps = {d['id']: (half(load(d['map'])) if d['id'] in HALF else load(d['map']), d.get('offset', [0, 0])) for d in region['districts']}
     # (The sites build_ddp.py and build_stream.py made: run those first.)
     ddp = load('quarter/ddp.json'); freed = {}
     for id, file in SITES.items():
@@ -157,8 +181,11 @@ def main(work, ids):
     for st in region['subway']['stations']:
         for e in st['exits']: e.update(ddp['exits'].get(st['id'], {}).get(str(e['n']), {}))
     paved = [Polygon([(x + maps['euljiro'][1][0], z + maps['euljiro'][1][1]) for x, z in a['p']]) for a in ddp['areas'] if a['k'] == 'paving'][0]  # (no path is drawn over it)
+    lake = []
+    if 'songpa' in ids:
+        m, o = maps['songpa']; m, lake = real_lake(m, *o, load('quarter/lake.json')); maps['songpa'] = m, o
     # What stays everywhere: parks, plazas, water, walls, landmarks and their buildings.
-    keep_all = []; own = []; cut = []  # (cut: no street runs over these)
+    keep_all = [*lake]; own = []; cut = []  # (cut: no street runs over these)
     for id, (m, (ox, oz)) in maps.items():
         poly = lambda p: Polygon([(x + ox, z + oz) for x, z in p]).buffer(0)
         keep_all += [poly(a['p']) for a in m.get('areas', []) if a['k'] != 'paving']
@@ -167,7 +194,7 @@ def main(work, ids):
         for l in m.get('landmarks', []):
             if l.get('site'): keep_all.append(poly(l['site']))
             elif isinstance(l.get('x'), (int, float)): keep_all.append(Point(l['x'] + ox, l['z'] + oz).buffer(l.get('clear') or 3))
-        keep_all += [LineString([(x + ox, z + oz) for x, z in r['p']]).buffer(r['w'] / 2 + .3) for r in m.get('roads', []) if not plain(r)]
+        keep_all += [LineString([(x + ox, z + oz) for x, z in r['p']]).buffer(r['w'] / 2 + .3) for r in m.get('roads', []) if not plain(r) and not street(id, r)]
         r = m['meta'].get('ridge')
         if r:  # (Naksan: the city wall on the crest, and its gate)
             cut += [LineString([(p[0] + ox, p[1] + oz) for p in r['line']]).buffer(1.6), Point(r['gate']['x'] + ox, r['gate']['z'] + oz).buffer(6)]
@@ -189,7 +216,7 @@ def main(work, ids):
             json.dump(data, open(f'{ROOT}quarter/{id}.json', 'w'), ensure_ascii=False, separators=(',', ':'))
             print(f"{id}: {len(m['buildings'])} -> {len(data['hanok'])} hanok + {len(data['buildings'])} others, {len(data['roads'])} lanes, {len(data['stores'])} shops moved, median {np.median(far or [0]):.1f} m, max {max(far or [0]):.1f} m")
             continue
-        old = [r for r in m['roads'] if r['k'] != 'walk' and plain(r)]
+        old = [r for r in m['roads'] if street(id, r)]
         oldL = [LineString([(x + ox, z + oz) for x, z in r['p']]) for r in old]
         poly = lambda p: Polygon([(x + ox, z + oz) for x, z in p]).buffer(0)
         made = [poly(b['p']) for b in m['buildings'] if plain(b)]
@@ -283,9 +310,12 @@ def main(work, ids):
                     spots.append([round(x + nx * .3, 2), round(z + nz * .3, 2)]); break
             if spots: moved[s['id']] = spots
         keep = [i for i, r in enumerate(m['roads']) if r['k'] == 'walk' and not land.contains(LineString([(x + ox, z + oz) for x, z in r['p']]).centroid)]
+        own_roads = {k: v for k, v in {
+            'keepStreets': [r['p'][0] for r in m['roads'] if r['k'] != 'walk' and plain(r) and not street(id, r)],
+            'dropRoads': [r['p'][0] for r in old if not plain(r) and r not in streets]}.items() if v}
         os.makedirs(ROOT + 'quarter', exist_ok=True)
         f = f'{ROOT}quarter/{id}.json'
-        json.dump({'unit': UNIT, 'storey': STOREY, 'keepRoads': [m['roads'][i]['p'][0] for i in keep], 'roads': roads, 'buildings': out, 'stores': moved}, open(f, 'w'), ensure_ascii=False, separators=(',', ':'))
+        json.dump({'unit': UNIT, 'storey': STOREY, 'keepRoads': [m['roads'][i]['p'][0] for i in keep], **own_roads, 'roads': roads, 'buildings': out, 'stores': moved}, open(f, 'w'), ensure_ascii=False, separators=(',', ':'))
         print(f"{id}: {len(made)} made blocks -> {len(out)} real buildings (height known {known}), {len(roads)} road pieces, {len(moved)} shops moved, median {np.median(far or [0]):.1f} m, max {max(far or [0]):.1f} m; {os.path.getsize(f) // 1024} KB")
 
 if __name__ == '__main__':
