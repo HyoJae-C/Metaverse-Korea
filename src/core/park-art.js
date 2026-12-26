@@ -52,12 +52,20 @@ function loadModel(id) {
 }
 
 // An ice cream sculpture standing on its own pedestal (the model's 0.8 m
-// base), l.s times the model's 2.8 m.
+// base), l.s times the model's 2.8 m. Until it first comes into view only its
+// foot stands there: the four models are 350 KB nobody needs at the start.
 function icecream(g, l) {
   if (!ICECREAM[l.model]) return;
   g.scale.setScalar(l.s || 1);
-  g.userData.farR = 2 * (l.s || 1); // (empty until the model loads: the far cull still knows its size, core/enclosure.js)
-  loadModel(l.model).then((scene) => { if (scene) g.add(scene.clone()); });
+  g.userData.farMax = 160; // (23,000 triangles each: core/enclosure.js)
+  const foot = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.1, 0.7).translate(0, 0.05, 0), mat('#d9d2c5'));
+  let asked = false;
+  foot.onBeforeRender = () => {
+    if (asked) return;
+    asked = true;
+    loadModel(l.model).then((scene) => { if (scene) { g.add(scene.clone()); foot.visible = false; } });
+  };
+  g.add(foot);
 }
 
 // A park bench facing +z (the sitter looks the way the group turns).

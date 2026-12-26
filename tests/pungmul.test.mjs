@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { PUNGMUL_ROLES, TROUPE, TROUPE_N, ROUTINE, CYCLE, BLEND, RADIUS, PLAZA_SPOT, COIL_LEN, troupeSpot, routinePart, pathAt, yeonpungdae, activityOf, SPINNERS, SPIN_EVERY } from '../src/core/pungmul.js';
+import { PUNGMUL_ROLES, TROUPE, TROUPE_N, ROUTINE, CYCLE, BLEND, RADIUS, PLAZA_SPOT, COIL_LEN, troupeSpot, routinePart, pathAt, yeonpungdae, activityOf, SPINNERS, SPIN_EVERY, TURNS, bestTurns } from '../src/core/pungmul.js';
 import { sangmoSpin, SPIN, SPIN_MODE, PUNGMUL_MOVES, PUNGMUL_HANDS } from '../src/core/pungmul-props.js';
 import { FOLK_DANCES } from '../src/core/folk-dance.js';
 import { MODELS } from '../src/data/appearance.js';
@@ -117,4 +117,8 @@ test('the whole show fits the open middle of the Peace Plaza, clear of the gate,
   const court = map.landmarks.find((l) => l.type === 'basketball');
   assert.ok(court.x - PLAZA_SPOT[0] > RADIUS + 25);
   assert.ok(Math.hypot(...pathAt(-1000)) - RADIUS < 1e-9);
+});
+
+test('the written-down turns are still the best ones for the dance', () => {
+  bestTurns().forEach((v, i) => assert.ok(Math.abs(v - TURNS[i]) < 1e-6, `bestTurns() now finds ${v}: put it in core/pungmul.js`));
 });

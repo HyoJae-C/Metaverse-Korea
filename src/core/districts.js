@@ -92,19 +92,18 @@ export const DECK_HEIGHT = 4.5;
 export function liftStations(map) {
   const elevated = (map.rail || []).filter((r) => r.e);
   if (!elevated.length) return map;
+  const along = []; // [x, z, metres of track it stands for]
+  for (const r of elevated) for (let i = 1; i < r.p.length; i++) {
+    const [x1, z1] = r.p[i - 1], [x2, z2] = r.p[i];
+    const len = Math.hypot(x2 - x1, z2 - z1), n = Math.max(1, Math.ceil(len / 2));
+    for (let k = 0; k < n; k++) { const t = (k + 0.5) / n; along.push([x1 + (x2 - x1) * t, z1 + (z2 - z1) * t, len / n]); }
+  }
   for (const b of map.buildings || []) {
     if (b.m) continue;
     let inside = 0;
-    for (const r of elevated) {
-      for (let i = 1; i < r.p.length; i++) {
-        const [x1, z1] = r.p[i - 1], [x2, z2] = r.p[i];
-        const len = Math.hypot(x2 - x1, z2 - z1), n = Math.max(1, Math.ceil(len / 2));
-        for (let k = 0; k < n; k++) {
-          const t = (k + 0.5) / n;
-          if (inPoly(x1 + (x2 - x1) * t, z1 + (z2 - z1) * t, b.p)) inside += len / n;
-        }
-      }
-    }
+    let x0 = Infinity, x9 = -Infinity, z0 = Infinity, z9 = -Infinity;
+    for (const [x, z] of b.p) { x0 = Math.min(x0, x); x9 = Math.max(x9, x); z0 = Math.min(z0, z); z9 = Math.max(z9, z); }
+    for (const [x, z, m] of along) if (x >= x0 && x <= x9 && z >= z0 && z <= z9 && inPoly(x, z, b.p)) inside += m;
     if (inside >= 20) b.m = Math.min(DECK_HEIGHT, b.h - 1);
   }
   return map;
