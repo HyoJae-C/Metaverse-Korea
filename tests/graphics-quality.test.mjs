@@ -194,3 +194,16 @@ test('the rate to start at: phones 30, computers 60, or what was chosen', () => 
   assert.equal(at(true, { 'mk.frameRate': '30', 'mk.batterySaver': '0' }), 30);
   assert.equal(at(false, { 'mk.frameRate': 'max' }), Infinity); assert.equal(at(true, { 'mk.frameRate': 'max' }), 30);
 });
+
+test('a phone that steps down keeps the small people readable, never back to blocks', () => {
+  let ratio = 0;
+  const renderer = { getPixelRatio: () => ratio, setPixelRatio: (r) => { ratio = r; } };
+  const sun = { castShadow: true, shadow: { mapSize: { x: 2048, set(a) { this.x = a; } }, map: null } };
+  const gfx = createGraphicsQuality({ renderer, sun, dpr: () => 3, capable: false, sharp: 1.75, phone: true });
+  assert.equal(ratio, 1.75);
+  for (let t = 0; t < 60000; t += 60) gfx.frame(t); // 16 fps for a minute
+  assert.equal(gfx.state().level, 2);
+  assert.ok(ratio > 1.2 && ratio < 1.75, `${ratio}`);
+  gfx.setSaver(true);
+  assert.equal(ratio, 1, 'Battery saver is asked for: the lightest');
+});
