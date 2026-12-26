@@ -10,6 +10,7 @@ export function createHanBridges({ scene, bridges = [] }) {
   const group = new THREE.Group();
   group.name = 'han-bridges';
   for (const b of bridges) {
+    if (b.own) continue; // (drawn by its place: game/seonyudo-grounds.js)
     const g = new THREE.Group();
     banpoBridge(g, { pts: b.pts, w: b.w, top: b.top, ramp: b.ramp, pipes: false, y: (s) => deckHeight(b, s), deckColor: '#7f7c84', piers: !b.under, mid: b.track, arches: b.arches, archColor: b.archColor }); // (under: Jamsu, carried by Banpo Bridge's piers; mid, arches: Dongjak Bridge's subway and arches)
     group.add(g);
