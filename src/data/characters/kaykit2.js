@@ -205,6 +205,10 @@ const WINTER_TOPS = {
   'shell-orange': { outfit: SHELL, colors: { top: 0x5a5e68, accent: 0xf07a34, accent2: 0x2b2b31 } },
 };
 
+// A white short puffer with a raccoon fur trim on its hood (Yozi 2026-12-27):
+// the hood goes up and down (ownHood), the fur (core/fur-trim.js) with it.
+const RACCOON = { outfit: { hem: 0.5, sleeve: 0.84, cuff: 'top', quilt: true, collar: 'top', puffHem: 'accent', zipper: { tape: 'accent', metal: 'accent2', pull: 'accent2' }, slant: 'accent', furTrim: ['#b39a80', '#fff6e8', '#cbb092'], bulk: 0.045 }, colors: { top: 0xffffff, accent: 0xd9d4ca, accent2: 0xe3c98a, accent3: 0xe9e4da, stitch: 0xe6e2da }, rules: [['Head', '1,1', 'top']] };
+
 // Colour variants of a garment: { id: colours } -> model defs on one GLB.
 const variants = (glb, emoji, base, list, extra = {}) => Object.fromEntries(Object.entries(list).map(([id, colors]) => [id,
   { url: `models/kaykit2/${glb}.glb`, emoji, wear: wear({ ...base, colors: { ...base.colors, ...colors } }), ...extra }]));
@@ -289,6 +293,7 @@ export default {
       { url: 'models/kaykit2/rogue.glb', emoji: '👗', skirt: id, wear: wear({ ...def, colors }) }])),
     ...Object.fromEntries(Object.entries(ONESIES).map(([id, { ears, outfit, colors }]) => [id,
       { url: 'models/kaykit2/rogue_hooded.glb', emoji: '🧸', ears, hood: true, ownHood: true, wear: wear({ outfit, colors, rules: [['Head', '1,1', 'top']] }) }])),
+    'raccoon-white': { url: 'models/kaykit2/rogue_hooded.glb', emoji: '🧥', wear: wear(RACCOON), hood: true, ownHood: true },
     'windbreaker-yellow': { url: 'models/kaykit2/rogue_hooded.glb', emoji: '🧥', wear: wear(WINDBREAKER), hood: true, ownHood: true },
     // Hanbok: all on the basic model, so the face stays the same.
     ...variants('rogue', '🪭', JEOGORI, {

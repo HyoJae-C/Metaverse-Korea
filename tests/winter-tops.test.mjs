@@ -7,7 +7,7 @@ import pack from '../src/data/characters/kaykit2.js';
 
 const stores = JSON.parse(readFileSync(new URL('../public/regions/another-seoul/stores.json', import.meta.url))).stores;
 const SOLD = {
-  monoroom: ['liner-olive', 'liner-black'], 'gwajam-club': ['nordic-red', 'nordic-navy'],
+  monoroom: ['liner-olive', 'liner-black', 'raccoon-white'], 'gwajam-club': ['nordic-red', 'nordic-navy'],
   'denim-lab': ['shacket-red', 'shacket-camel'], 'haneul-dept': ['shell-teal', 'shell-orange'],
 };
 
@@ -23,4 +23,9 @@ test('the winter tops are sold for good, at the price in the bag, and can be tri
     const o = pack.models[id].wear.outfit;
     if (o.print) assert.ok(skirtById(o.print), `${id}: its print exists`);
   }
+});
+
+test('the raccoon puffer is one garment whose own hood goes up and down', () => {
+  const m = pack.models['raccoon-white'];
+  assert.ok(m.ownHood && m.hood && m.wear.outfit.furTrim);
 });

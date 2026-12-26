@@ -100,7 +100,8 @@
         {"id": "mono-outfit-sweat-pistachio", "model": "tee", "color": "#b5d68c", "price": 50000, "item": "outfit-sweat-pistachio", "name": {"en": "Pistachio sweatshirt", "ko": "피스타치오 맨투맨", "ja": "ピスタチオのスウェット", "zh": "开心果绿卫衣"}, "tryOn": {"model": "sweat-pistachio"}},
         {"id": "mono-outfit-cardigan-brown", "model": "tee", "color": "#7a5640", "price": 55000, "item": "outfit-cardigan-brown", "name": {"en": "Brown cardigan", "ko": "브라운 가디건", "ja": "ブラウンのカーディガン", "zh": "棕色开衫"}, "tryOn": {"model": "cardigan-brown"}},
         {"id": "mono-outfit-liner-olive", "model": "tee", "color": "#8a9358", "price": 99000, "item": "outfit-liner-olive", "name": {"en": "Olive quilted liner jacket", "ko": "올리브 누빔 깔깔이", "ja": "オリーブのキルティングジャケット", "zh": "橄榄色绗缝夹克"}, "tryOn": {"model": "liner-olive"}},
-        {"id": "mono-outfit-liner-black", "model": "tee", "color": "#4a4a54", "price": 99000, "item": "outfit-liner-black", "name": {"en": "Black quilted liner jacket", "ko": "블랙 누빔 깔깔이", "ja": "ブラックのキルティングジャケット", "zh": "黑色绗缝夹克"}, "tryOn": {"model": "liner-black"}}
+        {"id": "mono-outfit-liner-black", "model": "tee", "color": "#4a4a54", "price": 99000, "item": "outfit-liner-black", "name": {"en": "Black quilted liner jacket", "ko": "블랙 누빔 깔깔이", "ja": "ブラックのキルティングジャケット", "zh": "黑色绗缝夹克"}, "tryOn": {"model": "liner-black"}},
+        {"id": "mono-outfit-raccoon-white", "model": "tee", "color": "#f4f2ee", "price": 499000, "item": "outfit-raccoon-white", "name": {"en": "White fur-hood puffer", "ko": "흰색 라쿤 후드패딩", "ja": "ホワイトのファーフードダウン", "zh": "白色毛领连帽羽绒服"}, "tryOn": {"model": "raccoon-white"}}
       ]
     },
     {

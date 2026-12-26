@@ -116,6 +116,8 @@ export const WEARABLES = {
   'outfit-shacket-camel': item('🧥', 99, { model: 'shacket-camel' }, { model: 'basic' }, WEAR_DESC.clothes, { en: 'Camel checked overshirt', ko: '카멜 체크 셔켓', ja: 'キャメルチェックのシャツジャケット', zh: '驼色格纹衬衫外套' }, { outfit: 'shacket-camel' }),
   'outfit-shell-teal': item('🧥', 176, { model: 'shell-teal' }, { model: 'basic' }, WEAR_DESC.clothes, { en: 'Teal hiking shell jacket', ko: '청록 등산 바람막이', ja: 'ティールのマウンテンジャケット', zh: '青绿色登山冲锋衣' }, { outfit: 'shell-teal' }),
   'outfit-shell-orange': item('🧥', 176, { model: 'shell-orange' }, { model: 'basic' }, WEAR_DESC.clothes, { en: 'Orange hiking shell jacket', ko: '오렌지 등산 바람막이', ja: 'オレンジのマウンテンジャケット', zh: '橙色登山冲锋衣' }, { outfit: 'shell-orange' }),
+  // A puffer whose fur-trimmed hood goes up and down (price: Yozi 2026-12-27).
+  'outfit-raccoon-white': item('🧥', 499, { model: 'raccoon-white' }, { model: 'basic' }, WEAR_DESC.clothes, { en: 'White fur-hood puffer', ko: '흰색 라쿤 후드패딩', ja: 'ホワイトのファーフードダウン', zh: '白色毛领连帽羽绒服' }, { outfit: 'raccoon-white' }),
   // Trousers (a colour of look.pants).
   'pants-indigo': item('👖', 40, pants('indigo'), null, WEAR_DESC.swap, { en: 'Indigo jeans', ko: '인디고 청바지', ja: 'インディゴジーンズ', zh: '靛蓝牛仔裤' }),
   'pants-lightwash': item('👖', 40, pants('lightwash'), null, WEAR_DESC.swap, { en: 'Light-wash jeans', ko: '연청바지', ja: 'ライトウォッシュジーンズ', zh: '浅色牛仔裤' }),
