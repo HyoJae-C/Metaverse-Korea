@@ -1102,6 +1102,8 @@ export const TH = {
   "style.random": "สุ่มชุด",
   "style.undo": "ย้อนกลับ",
   "style.done": "เสร็จ",
+  "style.hoodDown": "ถอดฮู้ดลง",
+  "style.hoodUp": "สวมฮู้ด",
   "live.mic": "เปิดไมค์แล้วร้องเพลง",
   "live.stop": "ลงจากเวที",
   "live.mute": "ปิดเสียงไมค์",

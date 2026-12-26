@@ -350,6 +350,12 @@ export class BagUI {
         } else b.disabled = true;
         grid.append(b);
       }
+      const hood = closet.hood?.(); // a hoodie on: its hood up or down
+      if (hood) {
+        const b = el('button', 'style-hood', '🧥 ' + t(hood === 'up' ? 'style.hoodDown' : 'style.hoodUp'));
+        b.onclick = () => { closet.toggleHood(); this.render(); };
+        body.append(b);
+      }
       body.append(grid);
     }
     const bar = el('div', 'style-bar');

@@ -1101,6 +1101,8 @@ export const ES = {
   "style.random": "Al azar",
   "style.undo": "Deshacer",
   "style.done": "Listo",
+  "style.hoodDown": "Bajar la capucha",
+  "style.hoodUp": "Subir la capucha",
   "live.mic": "Encender el micro y cantar",
   "live.stop": "Bajar del escenario",
   "live.mute": "Silenciar micro",

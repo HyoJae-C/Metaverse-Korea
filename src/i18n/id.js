@@ -1102,6 +1102,8 @@ export const ID = {
   "style.random": "Acak",
   "style.undo": "Batal",
   "style.done": "Selesai",
+  "style.hoodDown": "Turunkan tudung",
+  "style.hoodUp": "Pakai tudung",
   "live.mic": "Nyalakan mikrofon dan bernyanyi",
   "live.stop": "Turun dari panggung",
   "live.mute": "Bisukan mikrofon",

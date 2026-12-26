@@ -112,11 +112,12 @@ html:is(:lang(ja), :lang(zh)) :is(#bag-panel, #style-panel) .bag-name { font-fam
 /* Worn: yellow, with a ✓ in the corner. */
 #style-panel .bag-slot.worn { background: #fff3c4; box-shadow: 0 0 0 3px var(--btn-lo), 0 0 0 5.5px var(--ink-line), 0 4px 0 var(--ink-line); }
 #style-panel .bag-slot.worn::after { content: '✓'; position: absolute; top: -7px; right: -6px; width: 20px; height: 20px; border: 2px solid var(--ink-line); border-radius: 50%; background: var(--btn-lo); color: #fff; font: 900 12px/16px sans-serif; text-align: center; }
+#style-panel .style-hood { display: block; margin: 4px auto 14px; padding: 8px 18px; } /* a hoodie on: its hood up or down */
 /* 🎲 Random · ↩ Undo · ✔ Done along the bottom. */
 #style-panel .style-bar { display: grid; grid-template-columns: 1fr 1fr 1.2fr; gap: 8px; margin: 8px 0 0; }
-#style-panel .style-act { padding: 10px 6px; border: 2.5px solid var(--ink-line); border-radius: 14px; background: #fff; color: var(--ink-line); font: 700 14px/1.2 var(--font-display, inherit); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: 0 3px 0 var(--ink-line); cursor: pointer; }
+#style-panel :is(.style-act, .style-hood) { padding: 10px 6px; border: 2.5px solid var(--ink-line); border-radius: 14px; background: #fff; color: var(--ink-line); font: 700 14px/1.2 var(--font-display, inherit); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: 0 3px 0 var(--ink-line); cursor: pointer; }
 #style-panel .style-act.main { background: var(--btn-lo); color: #fff; }
-#style-panel .style-act:active { transform: translateY(3px); box-shadow: 0 0 0 var(--ink-line); }
+#style-panel :is(.style-act, .style-hood):active { transform: translateY(3px); box-shadow: 0 0 0 var(--ink-line); }
 #style-panel .style-act[hidden] { display: none; }
 #style-panel .style-bar:has(.style-act[hidden]) { grid-template-columns: 1fr 1.2fr; }
 html:is(:lang(ja), :lang(zh)) #style-panel :is(.style-tab small, .style-act) { font-family: inherit; font-weight: 800; }
@@ -158,7 +159,7 @@ html:is(:lang(ja), :lang(zh)) #style-panel :is(.style-tab small, .style-act) { f
 #style-panel .style-act:nth-child(1) { background: var(--st-blue); color: #fff; }
 #style-panel .style-act:nth-child(2) { background: #fff5ea; }
 #style-panel .style-act.main { background: var(--st-green); color: #fff; }
-#style-panel .style-act { text-shadow: none; }
+#style-panel :is(.style-act, .style-hood) { text-shadow: none; }
 /* Its title band in green (Yozi picked it over blue and orange), not the bag's leather. */
 #style-panel .bag-head { background: radial-gradient(circle at 20% 30%, #ffffff2e 0 30%, transparent 31%), linear-gradient(#63d69a, #35b877); }
 #style-panel .bag-head::after { border-color: #ffffffb0; }

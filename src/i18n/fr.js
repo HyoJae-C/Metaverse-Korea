@@ -1102,6 +1102,8 @@ export const FR = {
   "style.random": "Au hasard",
   "style.undo": "Annuler",
   "style.done": "OK",
+  "style.hoodDown": "Baisser la capuche",
+  "style.hoodUp": "Mettre la capuche",
   "live.mic": "Allumer le micro et chanter",
   "live.stop": "Quitter la scène",
   "live.mute": "Couper le micro",
