@@ -87,7 +87,8 @@ def greens(work, near, ground, built, feet, roads):
 def main(work):
     region = load('region.json'); base = load('base.json'); green = load('base-green.json')
     c = region['closed']; closed = closed_grid(c).copy(); C = c['cell']
-    for x0, z0, x1, z1 in load('quarter/nanji.json')['open']: closed[round((z0 - c['z0']) / C):round((z1 - c['z0']) / C), round((x0 - c['x0']) / C):round((x1 - c['x0']) / C)] = 0
+    placed = [json.load(open(f)) for f in [ROOT + 'quarter/nanji.json', *sorted(glob.glob(ROOT + 'quarter/places/*.json'))]]  # the real places brought to life (src/game/quarter-places.js)
+    for x0, z0, x1, z1 in [r for m in placed for r in m['open']]: closed[round((z0 - c['z0']) / C):round((z1 - c['z0']) / C), round((x0 - c['x0']) / C):round((x1 - c['x0']) / C)] = 0
     keep = []; streets = [LineString(r['p']) for r in base['roads'] if len(r['p']) > 1]
     for d in region['districts']:
         m = load(d['map']); ox, oz = d.get('offset', [0, 0])
@@ -109,7 +110,7 @@ def main(work):
             keep.append(LineString([(x + q['at'][0] + ox, z + q['at'][1] + oz) for x, z in q.get('path') or [[0, 0], [q['len'], 0]]]).buffer(q['w'] / 2 + 3, cap_style=2))
     keep += [Polygon(w['p']).buffer(1) for w in region.get('water', [])] + [Polygon(a['p']).buffer(1) for a in base['areas'] + green['areas']]
     keep += [Polygon(a['p']).buffer(1) for a in base.get('decks', [])]
-    keep += [Polygon(p).buffer(1) for p in load('quarter/nanji.json')['ground']]  # (the real parks at Nanji: build_nanji.py)
+    keep += [Polygon(p).buffer(1) for m in placed for p in m['ground']]
     big = [r for r in base['roads'] + region.get('links', []) if len(r['p']) > 1]
     for id in QUARTER:  # (what the districts' own files have already)
         q = load(f'quarter/{id}.json'); u = q.get('unit')

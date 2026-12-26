@@ -1,11 +1,14 @@
-"""What build_nanji.py reads, out of OpenStreetMap (needs pyosmium).
+"""What a place's build script reads, out of OpenStreetMap (needs pyosmium; about
+2 minutes): everything with tags in a box of longitudes and latitudes.
 
-  python3 tools/seoul-city/extract_nanji.py <south-korea.osm.pbf> <work dir>/nanji-osm.json
+  python3 tools/seoul-city/extract_place.py <south-korea.osm.pbf> <work dir>/<id>-osm.json <west> <south> <east> <north>
+
+Nanji: 126.858 37.553 126.905 37.581
 """
 import json, sys
 import osmium
 
-W, S, E, N = 126.858, 37.553, 126.905, 37.581
+W, S, E, N = map(float, sys.argv[3:7])
 out = []
 near = lambda p: any(W < a < E and S < b < N for a, b in p)
 

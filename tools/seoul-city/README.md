@@ -52,19 +52,19 @@ along it, and Cheonggyecheon-ro close beside it. Its numbers are in metres of `k
 
 ## build_nanji.py: the real parks at Nanji at 1/4
 
-`extract_nanji.py <south-korea.osm.pbf> <work dir>/nanji-osm.json`, then
+`extract_place.py <south-korea.osm.pbf> <work dir>/nanji-osm.json 126.858 37.553 126.905 37.581`, then
 `build_nanji.py <work dir>` writes `quarter/nanji.json` (Noeul Park's hill, the
 Han River Park, the Peace Park, Nanjicheon Park, the Oil Tank Culture Park, the
 World Cup Stadium). Run it before `build_fill.py`, which keeps off its ground.
-A new place made the same way has its own build script, data file, map module
-(`src/game/quarter-nanji.js`) and drawing module (`src/game/nanji-grounds.js`).
+A new place goes in like it, listed in `src/game/quarter-places-west.js` or
+`-east.js` (x = -1300 is the line), its data in `quarter/places/<id>.json`: see
+`src/game/quarter-places.js`. `build_fill.py` then keeps off all their ground.
 
 ## build_fill.py: the real buildings between the districts at 1/4
 
 `python3 tools/seoul-city/build_fill.py <work dir>` (about 2 minutes; run it after
 `build_quarter.py`) writes `public/regions/another-seoul/quarter/fill/`: every
-building and lane within 200 m of a street you can walk on that no district
-has, in 500 m tiles that `src/game/quarter-fill.js` loads round the player.
+building and lane of Seoul that no district or place has, in 500 m tiles that `src/game/quarter-fill.js` loads round the player.
 Heights with no record are guessed the same way as above.
 
 It also writes the parks, lawns and woods there (OSM, cut along the 125 m cells)

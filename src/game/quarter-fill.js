@@ -9,10 +9,12 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { makeBuildings, makeFlatPolys, makeRibbons, pineCrown, COLORS } from '../core/world.js';
+import { pointInPoly } from '../core/collision.js';
 import { bareCrown } from '../core/bare-tree.js';
 import { BARE, leafHash } from '../core/season.js';
 import { STOREY_M, TRUNK_K } from '../core/world-scale.js';
 import { unpackBuilding, lift } from './quarter-map.js';
+import { createPlaces } from './quarter-places.js';
 import { paintGround } from './quarter-ground.js';
 
 export const CELL = 125;
@@ -73,7 +75,7 @@ export function treeKinds() {
 
 // base: the folder's address. collision, groundY(x, z): the street's. mats:
 // { walls, roofs } to wear (the districts' own).
-export function createQuarterFill({ scene, base, collision, groundY, lowSpec = false, mats = null, fetchJson = (u) => fetch(u).then((r) => (r.ok ? r.json() : Promise.reject(new Error(u)))) }) {
+export function createQuarterFill({ scene, base, collision, groundY, places = [], lowSpec = false, mats = null, fetchJson = (u) => fetch(u).then((r) => (r.ok ? r.json() : Promise.reject(new Error(u)))) }) {
   const VIEW = lowSpec ? 200 : 300, DROP = VIEW + 80, TREES = lowSpec ? 120 : 190; // m from you to a cell's middle
   const FAR = lowSpec ? 320 : 420, TALL = 5 * STOREY_M; // out to here only a cell's taller buildings (across the Han the far bank was a bare line); the fog has the rest
   const tiles = new Map(); // "tx_tz" -> its cells, or null while it comes
@@ -144,17 +146,33 @@ export function createQuarterFill({ scene, base, collision, groundY, lowSpec = f
     c.meshes = null;
     stats.cells--; stats.buildings -= c.list.length;
   }
+  // A place made since the tiles were (build_fill.py keeps off the ones it knew).
+  const taken = places.flatMap(({ data }) => data.ground.map((p) => [data.box, p]));
+  const isTaken = ([x, z]) => taken.some(([b, p]) => x > b[0] && x < b[2] && z > b[1] && z < b[3] && pointInPoly(x, z, p));
+  function clear(cells) {
+    if (!taken.length) return;
+    for (const c of cells.values()) {
+      c.list = c.list.filter((b) => !b.p.some(isTaken));
+      c.lanes = c.lanes.filter((r) => !r.p.some(isTaken));
+      c.trees = c.trees.filter((t) => !isTaken(t));
+    }
+  }
   function fetchTile(key) {
     tiles.set(key, null);
     fetchJson(`${base}${key}.json`).then((data) => {
       const cells = cellsOf(data, key.split('_').map(Number), index);
+      clear(cells);
       for (const c of cells.values()) collision?.add(c.list.filter((b) => b.solid));
       tiles.set(key, cells);
     }).catch(() => setTimeout(() => tiles.delete(key), 15000)); // (asked again later)
   }
 
+  const made = createPlaces({ scene, places, groundY, lowSpec }); // (the real places brought to life: game/quarter-places.js)
+  let then = 0;
   // Every frame: at most one cell is made or planted, the nearest first.
   function update(p, now = performance.now()) {
+    made.update(p, Math.min(0.1, (now - then) / 1000));
+    then = now;
     if (!index || now - last < 50) return;
     last = now;
     const T = index.tile, R = Math.max(VIEW + SOLID_REACH, FAR);

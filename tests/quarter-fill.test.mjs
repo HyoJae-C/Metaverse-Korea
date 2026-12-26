@@ -52,3 +52,17 @@ test('only what is near is built, one cell at a time, and dropped behind you', a
   await walk({ x: 40000, z: 0 }, 9000);
   assert.deepEqual([fill.stats.cells, fill.stats.buildings, scene.children.length], [0, 0, 0]);
 });
+
+test('nothing is filled in on a real place made since', async () => {
+  const count = async (places) => {
+    const solid = [], fill = createQuarterFill({ scene: new THREE.Scene(), base: '', places, mats: { walls: new THREE.MeshBasicMaterial(), roofs: new THREE.MeshBasicMaterial() }, collision: { add: (l) => solid.push(...l) }, groundY: () => 0, fetchJson: async (f) => read(f) });
+    await new Promise((ok) => setTimeout(ok, 5));
+    fill.update({ x: -2300, z: -300 }, 1000);
+    await new Promise((ok) => setTimeout(ok, 50));
+    return solid;
+  };
+  const box = [-2400, -400, -2200, -200], ground = [[[-2400, -400], [-2200, -400], [-2200, -200], [-2400, -200]]];
+  const on = (l) => l.filter((b) => b.p.some(([x, z]) => x > box[0] && x < box[2] && z > box[1] && z < box[3])).length;
+  assert.ok(on(await count([])) > 20);
+  assert.equal(on(await count([{ id: 'x', data: { box, ground }, draw: async () => ({ build: () => ({ update() {} }) }) }])), 0);
+});
