@@ -193,7 +193,11 @@ const BOMBER = { hem: 0.56, sleeve: 0.84, cuff: 'accent', rib: 'accent', collar:
 const NORDIC = { hem: 0.56, sleeve: 0.84, cuff: 'accent', rib: 'accent', turtle: 'accent', wrapPrint: true, bulk: 0.018 };
 const SHACKET = { hem: 0.54, sleeve: 0.84, cuff: 'top', collar: 'accent', points: 'accent', flaps: 'accent', buttons: { role: 'accent2', n: 4, x: 0, top: 0.98, gap: 0.12, size: 0.03 }, bulk: 0.024 };
 const SHELL = { hem: 0.54, sleeve: 0.84, arms: 'accent', yoke: 'accent', cuff: 'accent2', collar: 'accent', zip: 'accent2', hood: 'accent', slant: 'accent2', chestZip: 'accent2', bulk: 0.022 };
+const RACCOON = { hem: 0.5, sleeve: 0.84, cuff: 'accent', quilt: true, zip: 'accent', collar: 'top', slant: 'accent', furTrim: ['#b39a80', '#fff6e8', '#cbb092'], bulk: 0.045 };
+const RACCOON_COLORS = { top: 0xffffff, accent: 0xc9c4ba, stitch: 0xe6e2da };
 const DRAFTS = {
+  'raccoon-white': { outfit: { ...RACCOON, hood: 'top' }, colors: RACCOON_COLORS },
+  'raccoon-white-up': { up: true, outfit: { ...RACCOON }, colors: RACCOON_COLORS, rules: [['Head', '1,1', 'top']] },
   'sukajan-black': { outfit: { ...SUKAJAN, print: 'sukajan-black' }, colors: { top: 0x2b2b34, accent: 0x2b2b34, accent2: 0xf3e6c8, stitch: 0xd8b24a } },
   'sukajan-green': { outfit: { ...SUKAJAN, print: 'sukajan-green' }, colors: { top: 0x2f7a5c, accent: 0x2f7a5c, accent2: 0xf3e6c8, stitch: 0xd8b24a } },
   'liner-olive': { outfit: { ...LINER, print: 'quilt-olive' }, colors: { top: 0x8a9358, accent: 0x5f673c, accent2: 0xe9dfc4 } },
@@ -282,7 +286,7 @@ export default {
     ...variants('rogue', '🧶', KNIT, {
       'knit-grey': { top: 0x9a9ca3, accent: 0x84868d }, 'knit-navy': { top: 0x51639a, accent: 0x44558a }, 'knit-cream': { top: 0xeee6d3, accent: 0xddd3bd },
     }),
-    ...Object.fromEntries(Object.entries(DRAFTS).map(([id, def]) => [id, { url: 'models/kaykit2/rogue.glb', emoji: '🧥', wear: wear(def) }])),
+    ...Object.fromEntries(Object.entries(DRAFTS).map(([id, def]) => [id, { url: `models/kaykit2/rogue${def.up ? '_hooded' : ''}.glb`, emoji: '🧥', wear: wear(def), ...(def.up ? { hood: true } : {}) }])),
     ...Object.fromEntries(Object.entries(TOPS).map(([id, def]) => [id, { url: 'models/kaykit2/rogue.glb', emoji: '👕', wear: wear(def) }])),
     ...Object.fromEntries(Object.entries(XMAS_CLOTHES).map(([id, def]) => [id, { url: 'models/kaykit2/rogue.glb', emoji: '🎅', wear: wear(def) }])),
     ...Object.fromEntries(Object.entries(PAJAMAS).map(([id, def]) => [id, { url: 'models/kaykit2/rogue.glb', emoji: def.emoji, wear: wear(def) }])),

@@ -14,10 +14,9 @@ import * as THREE from 'three';
 // ring: { c: [x,y,z], u: [x,y,z], v: [x,y,z], ru, rv, role, w: [[bone, weight], ...] }
 // Each strip between two rings takes the first ring's role, so colours
 // change crisply (put two rings at the same spot to make a hem or cuff).
-const SEG = 18;
 // open: leave a gap this many radians each side of the front (+v), for a
 // collar that parts at an open zip (no caps then).
-function sweep(out, rings, { capStart = true, capEnd = true, power = 2.4, open = 0 } = {}) {
+function sweep(out, rings, { capStart = true, capEnd = true, power = 2.4, open = 0, seg: SEG = 18 } = {}) {
   const pt = (r, k) => {
     const a = (k / SEG) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a);
     // A superellipse: rounder than a box, boxier than an ellipse.
@@ -164,6 +163,46 @@ function striped(rings, st, axis, from, to) {
     }
   }
   return out;
+}
+
+// Long raccoon fur along a path (a parka hood's trim, a mesh of its own:
+// Outfit_Fur): fins of fine painted hair (core/fur-trim.js furMaterial, v 0
+// the root, 1 the tips) fanned out round a soft roll. Solid tufts looked
+// like studs or pebbles. at(t): the trim's middle for t 0..1 -> { p, out:
+// outward, side: across it }; turns: repeats of the hair along it.
+function furTrim(out, at, len, turns, w) {
+  const N = 40, V = (a) => new THREE.Vector3(...a);
+  const frame = (i) => { const a = at(i / N); return { p: V(a.p), o: V(a.out).normalize(), s: V(a.side).normalize() }; };
+  const frames = Array.from({ length: N + 1 }, (_, i) => frame(i));
+  const R = 0.055, quad = (A, B, C, D) => { for (const [x, y, z] of [[A, B, C], [A, C, D]]) out.tri([x[0], y[0], z[0]], [x[1], y[1], z[1]], [w, w, w], 'top', [x[2], y[2], z[2]]); };
+  // a: radians round the trim from straight out; r: how far from its middle.
+  const at2 = (i, a, r, v, f) => { const { p, o, s } = frames[i], d = o.clone().multiplyScalar(Math.cos(a)).addScaledVector(s, Math.sin(a)); return [p.clone().addScaledVector(d, r), d, [(i / N) * turns + f * 0.37, v]]; };
+  for (let i = 0; i < N; i++) for (let k = 0; k < 8; k++) { // the roll under the hair
+    const a = (k / 8) * Math.PI * 2, b = ((k + 1) / 8) * Math.PI * 2, v = (q) => 0.38 + 0.12 * Math.cos(q);
+    quad(at2(i, a, R, v(a), 0), at2(i + 1, a, R, v(a), 0), at2(i + 1, b, R, v(b), 0), at2(i, b, R, v(b), 0));
+  }
+  // Layers of hair combed from the roll's crest to both sides, each starting
+  // under the one above, so their flat shows from every side.
+  const LAYERS = [[1.5, 2.0, 2.4, 0.7], [0.95, 1.5, 1.95, 0.9], [0.45, 1.0, 1.45, 1], [-0.05, 0.5, 0.95, 1], [-0.4, 0.0, 0.35, 0.95]];
+  LAYERS.forEach(([a, b, c, k], f) => { for (const sd of f === LAYERS.length - 1 ? [1] : [1, -1]) {
+    const g = f + (sd > 0 ? 0 : 0.5), l = (i) => len * k * (1 + 0.14 * Math.sin((i % N) * (Math.PI * 2 / N) * 7 + g * 2.1));
+    for (let i = 0; i < N; i++) {
+      const mid = (n) => at2(n, sd * b, R + l(n) * 0.45, 0.6, g), tip = (n) => at2(n, sd * c, R + l(n), 1, g), root = (n) => at2(n, sd * a, R * 0.9, 0.2, g);
+      quad(root(i), root(i + 1), mid(i + 1), mid(i));
+      quad(mid(i), mid(i + 1), tip(i + 1), tip(i));
+    }
+  } });
+}
+function fur(out, o) {
+  const bulk = o.bulk || 0;
+  if (o.hood) furTrim(out, (t) => { // lying round the shoulders, with the hood on the back
+    const a = (t - 0.5) * 2 * 2.72, sn = Math.sin(a), cs = -Math.cos(a), b = (1 - cs) / 2; // a 0: the middle of the back
+    return { p: [sn * (0.31 + bulk * 0.4), 1.13 - b * 0.02, cs * (cs > 0 ? 0.25 : 0.36)], out: [sn, 0.1, cs], side: [-sn * 0.3, 1, -cs * 0.3] };
+  }, 0.085, 5, [['chest', 1]]);
+  else furTrim(out, (t) => { // the hood up (the hooded head's own): round the face
+    const a = t * Math.PI * 2, x = Math.sin(a), y = Math.cos(a);
+    return { p: [x * 0.355, 1.6 + y * 0.36, 0.43 + y * 0.05], out: [x, y, 0.8], side: [-x * 0.4, -y * 0.4, 1] };
+  }, 0.1, 7, [['head', 1]]);
 }
 
 // ---- the garments ---------------------------------------------------------
@@ -600,7 +639,7 @@ export function buildOutfit(gltf, o, cellUv) {
   const part = (draw, keep = () => true, uvAt = null) => {
     const pos = [], nor = [], uv = [], si = [], sw = [];
     draw({
-      tri(ps, ns, ws, role) {
+      tri(ps, ns, ws, role, own) { // own: the piece's own texture coordinates (fur)
         if (!keep(role)) return;
         const cell = uvAt ? null : cellUv(role);
         const uvs = uvAt ? ps.map(uvAt) : null;
@@ -611,7 +650,7 @@ export function buildOutfit(gltf, o, cellUv) {
         for (let k = 0; k < 3; k++) {
           pos.push(ps[k].x, ps[k].y, ps[k].z);
           nor.push(ns[k].x, ns[k].y, ns[k].z);
-          uv.push(...(cell || uvs[k]));
+          uv.push(...(own ? own[k] : cell || uvs[k]));
           const w = ws[k].slice(0, 4);
           for (let j = 0; j < 4; j++) { si.push(w[j] ? index.get(w[j][0]) ?? 0 : 0); sw.push(w[j] ? w[j][1] : 0); }
         }
@@ -641,6 +680,7 @@ export function buildOutfit(gltf, o, cellUv) {
     Outfit_Limbs: part(drawArms, plain),
   };
   if (o.tail || o.spikes) geos.Outfit_Tail = part((out) => tails(out, o));
+  if (o.furTrim) geos.Outfit_Fur = part((out) => fur(out, o));
   if (o.print) {
     // Round the body and round each arm, a whole number of repeats (no
     // seam), about as big as on the dress's skirt (core/skirt-mesh.js).
