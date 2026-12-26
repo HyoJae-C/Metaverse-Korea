@@ -29,7 +29,7 @@ def main(work):
     park0 = next(Polygon([G(q) for q in e[3]]) for e in osm if e[1] == build_park.SPEC[ID]['park'])
     # (the memorials are drawn by the place, not as one of the parks' sculptures)
     stones = [[r2(v) for v in G(e[3][0])] for e in osm if e[0] == 'n' and (e[2].get('tourism') == 'artwork' or e[2].get('historic') == 'memorial') and park0.contains(Point(G(e[3][0])))]
-    osm = [e for e in osm if not (e[2].get('tourism') == 'artwork' or e[2].get('historic') == 'memorial') and park0.contains(Point(G(e[3][0])))]
+    osm = [e for e in osm if not (e[2].get('tourism') == 'artwork' or e[2].get('historic') == 'memorial')]
     os.makedirs(f'{work}/clean', exist_ok=True); json.dump(osm, open(f'{work}/clean/{ID}-osm.json', 'w'), ensure_ascii=False)
     by = {e[1]: e for e in osm if e[0] != 'n'}; poly = lambda i: Polygon([G(q) for q in by[i][3]]).buffer(0)
     build_park.build(f'{work}/clean', ID)
