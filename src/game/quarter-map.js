@@ -55,7 +55,10 @@ export function applyQuarter(map, id, data, offset = [0, 0], groundY = null) {
     const start = at([r.p[0][0] - offset[0], r.p[0][1] - offset[1]]);
     return goes.has(start) || (isPlain(r) && !(r.k === 'walk' ? keep : stays).has(start));
   };
-  map.buildings = map.buildings.filter((b) => b.d !== id || !isPlain(b)).concat(data.buildings.map((f) => lift(unpackBuilding(f, data, id), groundY)));
+  // (rooms: a shop's own building away from the real ones, e.g. a gallery in Seoul Forest)
+  const rooms = (data.rooms || []).flatMap(([p, storeys, k, [x, z]]) => map.buildings.filter((b) => b.d === id && at([b.p[0][0] - offset[0], b.p[0][1] - offset[1]]) === at(p))
+    .map((b) => ({ ...b, h: storeys * data.storey, p: b.p.map(([px, pz]) => [x + (px - x) * k, z + (pz - z) * k]) })));
+  map.buildings = map.buildings.filter((b) => b.d !== id || !isPlain(b)).concat(rooms, data.buildings.map((f) => lift(unpackBuilding(f, data, id), groundY)));
   map.roads = map.roads.filter((r) => r.d !== id || !old(r)).concat(data.roads.map((r) => street(r, id, groundY)));
 }
 

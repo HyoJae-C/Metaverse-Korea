@@ -32,9 +32,9 @@ for (const id of QUARTER_DISTRICTS.filter((x) => x !== 'bukchon')) {
     const d = region.districts.find((x) => x.id === id);
     const m = load(d.map), q = load(`quarter/${id}.json`);
     const tag = (l) => l.map((x) => ({ ...x, d: id }));
-    const map = { buildings: [...tag(m.buildings), { p: [[0, 0]], h: 1, d: 'other' }], roads: [...tag(m.roads).map((r) => ({ ...r, p: r.p.map(([x, z]) => [x + d.offset[0], z + d.offset[1]]) })), { k: 'primary', w: 9, p: [[0, 0], [1, 1]], d: 'other' }] };
+    const map = { buildings: [...tag(m.buildings).map((b) => ({ ...b, p: b.p.map(([x, z]) => [x + d.offset[0], z + d.offset[1]]) })), { p: [[0, 0]], h: 1, d: 'other' }], roads: [...tag(m.roads).map((r) => ({ ...r, p: r.p.map(([x, z]) => [x + d.offset[0], z + d.offset[1]]) })), { k: 'primary', w: 9, p: [[0, 0], [1, 1]], d: 'other' }] };
     applyQuarter(map, id, q, d.offset);
-    assert.equal(map.buildings.length, m.buildings.filter((b) => !isPlain(b)).length + 1 + q.buildings.length);
+    assert.equal(map.buildings.length, m.buildings.filter((b) => !isPlain(b)).length + 1 + (q.rooms?.length || 0) + q.buildings.length);
     assert.ok(map.roads.some((r) => r.d === 'other'));
     assert.equal(map.roads.filter((r) => r.d === id && r.k === 'walk').length >= q.keepRoads.length, true);
     const own = map.roads.filter((r) => r.d === id && r.k !== 'walk' && !q.roads.some((s) => s.p === r.p)); // today's streets still there: its own places' only
@@ -51,3 +51,14 @@ for (const id of QUARTER_DISTRICTS.filter((x) => x !== 'bukchon')) {
     for (const s of stores) if (q.stores[s.id]) assert.ok(Math.hypot(s.at[0] - was.get(s.id)[0], s.at[1] - was.get(s.id)[1]) < 20, s.id);
   });
 }
+
+test('a gallery out in the park keeps its own building, smaller, its door on the wall', () => {
+  const q = load('quarter/seongsu.json'), m = load(region.districts.find((x) => x.id === 'seongsu').map);
+  const map = { buildings: m.buildings.map((b) => ({ ...b, d: 'seongsu' })), roads: m.roads.map((r) => ({ ...r, d: 'seongsu' })), landmarks: [], blockers: [] };
+  applyQuarter(map, 'seongsu', q);
+  assert.equal(q.rooms.length, 4);
+  for (const [, storeys, , [x, z]] of q.rooms) {
+    const near = map.buildings.filter((b) => b.p.some(([a, c]) => Math.hypot(a - x, c - z) < 8));
+    assert.ok(near.length && near.some((b) => Math.abs(b.h - storeys * q.storey) < 1e-9), `${x}, ${z}`);
+  }
+});
