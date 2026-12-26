@@ -36,7 +36,9 @@ export function plainColumns(walls, doors) {
   const cut = new Map();
   for (const d of doors) {
     for (let q = 0; q < pos.length / 12; q++) {
-      const a = q * 12, x1 = pos[a], z1 = pos[a + 2], dx = pos[a + 3] - x1, dz = pos[a + 5] - z1, len = Math.hypot(dx, dz);
+      const a = q * 12, x1 = pos[a], z1 = pos[a + 2], dx = pos[a + 3] - x1, dz = pos[a + 5] - z1;
+      if (Math.abs(d.x - x1) > Math.abs(dx) + 0.1 || Math.abs(d.z - z1) > Math.abs(dz) + 0.1) continue;
+      const len = Math.hypot(dx, dz);
       const n = Math.round(uv[q * 8 + 2]);
       if (!(FACADE_WIN[layerOf(layer[q * 4])] > 0) || n < 1 || len < 1) continue;
       const t = ((d.x - x1) * dx + (d.z - z1) * dz) / len;

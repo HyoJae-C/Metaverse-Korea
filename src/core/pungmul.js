@@ -183,10 +183,14 @@ export function troupeSpot(i, t) {
 }
 
 // Where the circle stands as the uncoiling ends (UNCOIL_AT), and how far the
-// pan's formation is turned (PAN_TURN): chosen once so the walks into and
-// out of the pan are as short as they can be.
-let UNCOIL_AT = 0, PAN_TURN = 0;
-{
+// pan's formation is turned (PAN_TURN): what bestTurns() finds, so the walks
+// into and out of the pan are as short as they can be. Written down here, as
+// finding them took a fifth of a second of every start (tests/pungmul.test.mjs
+// says when the dance changed and they must be found again).
+let UNCOIL_AT = 2, PAN_TURN = 4.2;
+export const TURNS = [UNCOIL_AT, PAN_TURN];
+export function bestTurns() {
+  const now = [UNCOIL_AT, PAN_TURN];
   const worst = (f) => { let w = 0; for (let i = 0; i < TROUPE_N; i++) w = Math.max(w, f(i)); return w; };
   const d = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]);
   const L = ROUTINE.map((p) => p.len);
@@ -200,7 +204,8 @@ let UNCOIL_AT = 0, PAN_TURN = 0;
       if (into + outOf < best) { best = into + outOf; pick = [u, a]; }
     }
   }
-  [UNCOIL_AT, PAN_TURN] = pick;
+  [UNCOIL_AT, PAN_TURN] = now;
+  return pick;
 }
 const turnTo = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
 

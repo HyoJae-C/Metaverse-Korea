@@ -21,7 +21,9 @@ export function gateSpot(roads, l, reach = 14) {
   for (const r of roads) {
     if (r.base) continue;
     for (let i = 0; i + 1 < r.p.length; i++) {
-      const [x1, z1] = r.p[i], [x2, z2] = r.p[i + 1], dx = x2 - x1, dz = z2 - z1, len = Math.hypot(dx, dz);
+      const [x1, z1] = r.p[i], [x2, z2] = r.p[i + 1], dx = x2 - x1, dz = z2 - z1;
+      if (Math.min(x1, x2) - l.x > reach || l.x - Math.max(x1, x2) > reach || Math.min(z1, z2) - l.z > reach || l.z - Math.max(z1, z2) > reach) continue;
+      const len = Math.hypot(dx, dz);
       if (len < 0.5) continue;
       const t = Math.max(0, Math.min(1, ((l.x - x1) * dx + (l.z - z1) * dz) / (len * len)));
       const x = x1 + dx * t, z = z1 + dz * t, d = Math.hypot(l.x - x, l.z - z);
