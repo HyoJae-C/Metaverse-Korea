@@ -311,6 +311,7 @@ export const DEFAULT_LOOK = {
   shirt: 'coral', pants: 'denim', hair: 'espresso', skin: 'fair',
   head: null, face: null, ear: null, neck: null, back: null, hand: null,
   hatColor: null, hatPatch: null, // set in the hat workshop
+  hoodDown: null, // true: a hoodie's own hood lies on the back (core/model-pack.js hoodOf)
   dye: null, hairStyle: null, // hair salon
   lip: null, // lip tint from Petal Lip
   blush: null, // blush from the lip shops
@@ -355,6 +356,7 @@ export function sanitizeLook(raw) {
   }
   if (typeof raw.hatColor === 'string' && Object.hasOwn(PALETTES.hat, raw.hatColor)) look.hatColor = raw.hatColor;
   if (typeof raw.hatPatch === 'string' && Object.hasOwn(PATCHES, raw.hatPatch)) look.hatPatch = raw.hatPatch;
+  if (raw.hoodDown === true) look.hoodDown = true;
   if (typeof raw.dye === 'string' && (Object.hasOwn(PALETTES.dye, raw.dye) || Object.hasOwn(GAME_DYES, raw.dye))) look.dye = raw.dye;
   if (typeof raw.hairStyle === 'string' && (HAIR_STYLES.includes(raw.hairStyle) || NPC_HAIR_STYLES.includes(raw.hairStyle))) look.hairStyle = raw.hairStyle;
   if (typeof raw.eyeShape === 'string' && EYE_SHAPE_IDS.includes(raw.eyeShape)) look.eyeShape = raw.eyeShape;

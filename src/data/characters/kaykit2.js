@@ -201,7 +201,9 @@ export default {
     // The rest are sold at the clothes shop (the old costume ids are kept so
     // bought items and saved looks still work).
     rogue: { url: 'models/kaykit2/rogue.glb', emoji: '🧥', wear: wear(JACKET) },
-    hooded: { url: 'models/kaykit2/rogue_hooded.glb', emoji: '🧢', wear: wear(HOODIE), hood: true },
+    // hood: no salon hair shows. ownHood: the clothes' own hood is up on the
+    // head; it lies down on the back under a hat (core/model-pack.js defOf).
+    hooded: { url: 'models/kaykit2/rogue_hooded.glb', emoji: '🧢', wear: wear(HOODIE), hood: true, ownHood: true },
     // The padded coats, the tank top and the shirt are all on the basic
     // model too: every other head is someone else's face (the knight's is
     // blond with a big nose, the mage's has long black hair and thick brows,
@@ -221,7 +223,7 @@ export default {
     }),
     ...variants('rogue_hooded', '🧢', HOODIE, {
       'hoodie-black': { top: 0x2b2b31, accent: 0x3a3a42 }, 'hoodie-wine': { top: 0x8a2f45, accent: 0x74263a }, 'hoodie-orange': { top: 0xff7a00, accent: 0xd96800 },
-    }, { hood: true }),
+    }, { hood: true, ownHood: true }),
     ...variants('rogue', '👔', SHIRT, {
       'shirt-white': { top: 0xf4f1ea, accent: 0xd9d4ca }, 'shirt-denim': { top: 0x8fb0d6 }, 'shirt-olive': { top: 0x7a8a55 },
     }),
@@ -266,8 +268,8 @@ export default {
     ...Object.fromEntries(Object.entries({ ...DRESSES, ...XMAS_DRESSES, ...GAME_DRESSES }).map(([id, { def, colors }]) => [id,
       { url: 'models/kaykit2/rogue.glb', emoji: '👗', skirt: id, wear: wear({ ...def, colors }) }])),
     ...Object.fromEntries(Object.entries(ONESIES).map(([id, { ears, outfit, colors }]) => [id,
-      { url: 'models/kaykit2/rogue_hooded.glb', emoji: '🧸', ears, hood: true, wear: wear({ outfit, colors, rules: [['Head', '1,1', 'top']] }) }])),
-    'windbreaker-yellow': { url: 'models/kaykit2/rogue_hooded.glb', emoji: '🧥', wear: wear(WINDBREAKER), hood: true },
+      { url: 'models/kaykit2/rogue_hooded.glb', emoji: '🧸', ears, hood: true, ownHood: true, wear: wear({ outfit, colors, rules: [['Head', '1,1', 'top']] }) }])),
+    'windbreaker-yellow': { url: 'models/kaykit2/rogue_hooded.glb', emoji: '🧥', wear: wear(WINDBREAKER), hood: true, ownHood: true },
     // Hanbok: all on the basic model, so the face stays the same.
     ...variants('rogue', '🪭', JEOGORI, {
       'hanbok-yellow': { top: 0xffd36e, accent: 0xc8323f },
