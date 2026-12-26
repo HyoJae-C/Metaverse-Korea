@@ -6,7 +6,7 @@ World Cup Stadium, from OpenStreetMap; Noeul's hill from scripts/data/nanji-dem.
   python3 tools/seoul-city/build_nanji.py <work dir>    (before build_fill.py)
 
 <work dir>/nanji-osm.json: [kind n|w|r, id, tags, [[lon, lat], ...]] of
-126.858-126.905 E, 37.553-37.581 N (tools/seoul-city/extract_nanji.py).
+126.858-126.905 E, 37.553-37.581 N (tools/seoul-city/extract_place.py).
 Writes public/regions/another-seoul/quarter/nanji.json, all in the game's metres.
 Made up: which trees stand where, where each tent stands beside its lane, the
 buildings' heights, and Noeul's level top (the real one rolls by a few metres).

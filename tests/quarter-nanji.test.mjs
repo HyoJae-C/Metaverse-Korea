@@ -8,7 +8,8 @@ import * as THREE from 'three';
 import { loadRegionMap } from '../src/core/districts.js';
 import { CollisionMap } from '../src/core/collision.js';
 import { inPoly } from '../src/core/skypark-ground.js';
-import { openLand, quarterNanji } from '../src/game/quarter-nanji.js';
+import { openLand } from '../src/game/quarter-open.js';
+import { quarterNanji } from '../src/game/quarter-nanji.js';
 import { createNanjiWalk } from '../src/game/nanji-walk.js';
 import { buildNanjiGrounds, homePlate } from '../src/game/nanji-grounds.js';
 
