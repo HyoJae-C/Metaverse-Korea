@@ -164,7 +164,7 @@ import { karaokeMsg, parseKaraoke } from './core/karaoke-game.js';
 import { createDuckBoats } from './game/duck-boats.js';
 import { createHanParks } from './game/han-parks.js';
 import { createNightCarts } from './game/night-carts.js';
-import { whyNoTaxi } from './core/taxi.js';
+import { whyNoTaxi, roadsNear } from './core/taxi.js';
 import { createBungeoTruck } from './game/bungeo-truck.js';
 import { createXmasMarket } from './game/xmas-market.js';
 import { CART, CART_SPEED } from './game/zoo-carts.js';
@@ -647,7 +647,7 @@ const zonesPromise = optionalJson('zones.json');
 const seoulPromise = optionalJson('seoul.json'); // the gu overview on the map (scripts/build-seoul.mjs)
 let seoulGu = null; // (its gu outlines once loaded: a quest's person says which gu they are in)
 seoulPromise.then((s) => { seoulGu = s?.gu || null; });
-if (QUARTER) Promise.all([seoulPromise, import('./game/quarter-credits.js')]).then(([s, q]) => q.quarterCredits(s)); // (whose data the streets are: map corner + Settings)
+if (QUARTER) Promise.all([seoulPromise, import('./game/quarter-credits.js'), mapPromise]).then(([s, q, m]) => q.quarterCredits(s, m, `${BASE}regions/${regionId}/quarter/fill/`)); // (whose data the streets are: map corner + Settings)
 
 // A new player may name the friend who invited them (optional): the server
 // pays that friend (supabase/025_referrals.sql). True once it was taken.
@@ -953,7 +953,7 @@ const roadGraph = new RoadGraph(map.roads.filter((r) => !r.base)); // (the base 
 // Walking routes around walls: a grid of the 1.4 km round the walker
 // (core/nav-window.js), built the first time a route is needed; to a farther
 // place the grid leads round the walls to the streets that go there. 1.5 m cells: 2 m cells closed Bukchon's alleys.
-const nav = createNavWindow((b) => new NavGrid(collision.polys.map((q) => q.p), map.roads, b, { r: PLAYER_R + 0.1, cell: 1.5, decks: map.decks || [] }), bounds);
+const nav = createNavWindow((b) => new NavGrid(collision.polys.map((q) => q.p), map.lanesNear ? map.roads.concat(map.lanesNear((b.minX + b.maxX) / 2, (b.minZ + b.maxZ) / 2, 700)) : map.roads, b, { r: PLAYER_R + 0.1, cell: 1.5, decks: map.decks || [] }), bounds);
 const routePlanner = createRoutePlanner(nav, roadGraph);
 function planRoute(ax, az, bx, bz) {
   const poly = routePlanner.plan(ax, az, bx, bz);
@@ -4114,7 +4114,8 @@ if (QUARTER) setTimeout(() => import('./game/street-lamps.js').then(({ createStr
 let quarterFill = null, laterHanok = null, alleyRise = null;
 if (QUARTER) import('./game/alley-cam.js').then((m) => { alleyRise = m.alleyRise; }).catch(() => {});
 if (QUARTER) import('./game/quarter-fill.js').then(({ createQuarterFill }) => {
-  quarterFill = createQuarterFill({ scene, base: `${BASE}regions/${regionId}/quarter/fill/`, collision, lowSpec, places: map.quarterPlaces, groundY: (x, z) => bukchonY(x, z) || slopeY(x, z) || naksanY(x, z) || northY(x, z) || namsanWalk.y(x, z) || hillY(map.landmarks, x, z) || oksu.y(x, z) || nanji.y(x, z) || 0 });
+  quarterFill = createQuarterFill({ scene, base: `${BASE}regions/${regionId}/quarter/fill/`, collision, lowSpec, places: map.quarterPlaces, onTile: nav.add, groundY: (x, z) => bukchonY(x, z) || slopeY(x, z) || naksanY(x, z) || northY(x, z) || namsanWalk.y(x, z) || hillY(map.landmarks, x, z) || oksu.y(x, z) || nanji.y(x, z) || 0 });
+  map.lanesNear = quarterFill.lanesNear;
 }).catch(() => {});
 // The flags of the world over Itaewon's World Food Street, all year (game/world-flags.js).
 let worldFlags = null;
@@ -4361,7 +4362,7 @@ import('./game/minimap.js').then(({ createMinimap }) => {
 // Taxi rides to a picked place on the map. (game/taxi.js, downloaded at the
 // first ride, or when a friend asks to share theirs.)
 // Why no taxi can come for you here (core/taxi.js), in words, or null.
-const taxiCantCome = () => { const p = myPlace(), k = whyNoTaxi({ outdoors: outdoors(), mountain: mode === 'street' && bukhan.on(p.x, p.z), roads: map.roads, x: p.x, z: p.z }); return k && t(k); };
+const taxiCantCome = () => { const p = myPlace(), k = whyNoTaxi({ outdoors: outdoors(), mountain: mode === 'street' && bukhan.on(p.x, p.z), roads: roadsNear(map, p.x, p.z), x: p.x, z: p.z }); return k && t(k); };
 const taxi = lazyPanel(() => import('./game/taxi.js').then(({ createTaxi }) => createTaxi({
   get map() { return map; }, get mode() { return mode; }, get me() { return me; },
   get interior() { return interior; }, get wallet() { return wallet; }, get riding() { return riding; }, $,
@@ -4730,7 +4731,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'Enter' && !e.repeat && !(e.target instanceof HTMLButtonElement) && !spaceBusy()
     && !document.querySelector('#hud .sheet:not([hidden])') && !$('chat-btn').hidden) { e.preventDefault(); $('chat-btn').click(); return; }
   if (e.code === 'KeyE' && !e.repeat) runAction(); // holding the key acts once
-  if (e.code === 'KeyM') $('map-btn').click();
+  if (e.code === 'KeyM' && !e.repeat) { if (!QUARTER || $('map-panel').hidden) $('map-btn').click(); else mapView.toggleSeoul(); } // (M again: all of Seoul, and back)
   // B for Bag: closes it if open; opens it only when no game or sheet is
   // taking keys and the bag button is on screen.
   if (e.code === 'KeyB' && !e.repeat) {
@@ -8978,6 +8979,7 @@ const SECTORS = { semi: [68400, 41250], ai: [135500, 52300], kpop: [58700, 17850
     frustumClass: () => THREE.Frustum,
     renderInfo: () => { let tris = 0; scene.traverseVisible((o) => { if (o.isMesh && o.geometry) { const g = o.geometry; const n = (g.index ? g.index.count : g.attributes.position.count) / 3; tris += n * (o.isInstancedMesh ? o.count : 1); } }); return { calls: renderer.info.render.calls, frameTris: renderer.info.render.triangles, sceneTris: Math.round(tris), geometries: renderer.info.memory.geometries }; },
     ride: (k) => startRide(k),
+    groundAt: (x, z) => streetY(x, z), seoulMap: () => map, // (how high the street is, and the joined map)
     place: (x, z) => me.root.position.set(x, 0, z),
     parkStaff: () => Object.keys(interior?.rideStaff || {}),
     parkRide: () => ({ ride: ride && ride.kind !== 'coaster' ? { kind: ride.kind, seat: ride.seat, phase: ride.phase, view: ride.view, roll: +(ride.pose?.roll || 0).toFixed(3) } : null, at: [+me.root.position.x.toFixed(2), +me.root.position.y.toFixed(2), +me.root.position.z.toFixed(2)], phase: Object.fromEntries(Object.keys(RIDE_CYCLE).map((k) => [k, ridePhase(k, Date.now() / 1000)])), wheelOpen: wheelDoorOpen(wheelBottom(Date.now() / 1000), Date.now() / 1000), locked: !!ride?.locked }),
