@@ -1,3 +1,5 @@
+import { PEOPLE_K, QUARTER } from './world-scale.js';
+
 // People (skinned characters) further than FAR_PEOPLE metres from the camera
 // are a few pixels tall but still cost a full skinned draw each: dozens of
 // street NPCs, palace guards, zoo keepers and other players across the map.
@@ -10,11 +12,16 @@
 // still has its old spot, and the local player was taken for far away and
 // stayed bodiless (only hats, glasses and lips showing) when the next step
 // was straight into a park or a room, where this doesn't run.
-export const FAR_PEOPLE = 150;
+// With the all-1/4 size (core/world-scale.js) people are smaller, so they are
+// that small sooner; and from NO_SHOES on their shoes, a quarter of a person's
+// triangles, are a pixel or two.
+export const FAR_PEOPLE = Math.round(150 * PEOPLE_K);
+export const NO_SHOES = QUARTER ? 45 : Infinity;
 
 export class FarPeople {
-  constructor({ far = FAR_PEOPLE, every = 0.25 } = {}) {
+  constructor({ far = FAR_PEOPLE, shoes = NO_SHOES, every = 0.25 } = {}) {
     this.far2 = far * far;
+    this.shoes2 = shoes * shoes;
     this.every = every;
     this.t = 0;
   }
@@ -32,7 +39,7 @@ export class FarPeople {
       if (o.userData.farHidden) { o.layers.enable(0); o.userData.farHidden = false; }
     });
     const cx = camera.position.x, cy = camera.position.y, cz = camera.position.z, far2 = this.far2;
-    const farFrom = (e) => { const dx = e[12] - cx, dy = e[13] - cy, dz = e[14] - cz; return dx * dx + dy * dy + dz * dz > far2; };
+    const farFrom = (e, d2 = far2) => { const dx = e[12] - cx, dy = e[13] - cy, dz = e[14] - cz; return dx * dx + dy * dy + dz * dz > d2; };
     const set = (o, far) => {
       if (far && !o.userData.farHidden && o.layers.isEnabled(0)) { o.layers.disable(0); o.userData.farHidden = true; }
       else if (!far && o.userData.farHidden) { o.layers.enable(0); o.userData.farHidden = false; }
@@ -43,8 +50,8 @@ export class FarPeople {
     // people 1.5 km away).
     const walk = (o) => {
       if (o.userData.person && o !== keep) {
-        const far = farFrom(o.matrixWorld.elements);
-        o.traverse((q) => { if ((q.isMesh || q.isSprite) && !kept.has(q)) set(q, far); });
+        const far = farFrom(o.matrixWorld.elements), bare = far || farFrom(o.matrixWorld.elements, this.shoes2);
+        o.traverse((q) => { if ((q.isMesh || q.isSprite) && !kept.has(q)) set(q, q.name.startsWith('Outfit_Shoes') ? bare : far); });
         return;
       }
       if (o.isSkinnedMesh && !kept.has(o)) set(o, farFrom(o.matrixWorld.elements));
