@@ -96,7 +96,7 @@ export class TitlesUI {
     this.root.hidden = true;
     this.root.setAttribute('role', 'dialog');
     (document.getElementById('board-panel')?.parentNode || document.body).append(this.root);
-    this.kind = 'job';
+    this.kind = 'level'; // the level ranking first (Yozi 2026-12-26)
     this.data = null;
     this.asking = 0;
   }
@@ -149,7 +149,7 @@ export class TitlesUI {
     head.append(el('div', 'rk-title', '🏆 ' + tt('board')),
       el('div', 'rk-reset', group === 'level' ? tt('levelKeeps') : '⏳ ' + tt('reset', { left: leftText((d?.until || weekEnd(Date.now())) - Date.now()) })));
     const seg = el('div', 'rk-seg');
-    for (const [id, label] of [['kings', 'segKings'], ['goals', 'segGoals'], ['level', 'segLevel']]) {
+    for (const [id, label] of [['level', 'segLevel'], ['kings', 'segKings'], ['goals', 'segGoals']]) {
       const b = el('button', group === id ? 'on' : '', tt(label));
       b.onclick = () => {
         if (group === id) return;
@@ -234,6 +234,7 @@ export class TitlesUI {
   how(...lines) {
     const det = el('details', 'rk-how');
     det.append(el('summary', '', 'ⓘ ' + tt('howOpen')), ...lines.map((l) => el('p', '', l)));
+    det.addEventListener('toggle', () => { if (det.open) det.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); });
     return det;
   }
 
