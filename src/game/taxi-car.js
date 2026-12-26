@@ -48,8 +48,7 @@ function label(lines, w, h, bg, fg) {
   tex.colorSpace = THREE.SRGBColorSpace;
   return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex, transparent: !bg }));
 }
-// The driver at the wheel, seen through the windows (navy cap, like the
-// back-seat scene's driver, scripts/taxi-cab/cab.js).
+// The driver at the wheel, seen through the windows (navy cap).
 const DRIVER_LOOK = { shirt: 'sky', pants: 'navy', hair: 'espresso', head: 'cap-black' };
 // At Christmas (Seoul days 1 to 30 December) a Santa hat instead of the cap.
 export function santaDriver(ms = Date.now()) {
