@@ -84,11 +84,11 @@ export function createHanParks(game) {
     if (l.type !== 'hanpark') continue;
     const store = game.store(l.store);
     if (!store) continue;
-    parks.push({ l, store, ox: l.x, oz: l.z, ry: l.ry || 0, c: Math.cos(l.ry || 0), s: Math.sin(l.ry || 0), built: null, loading: false, here: null });
+    parks.push({ l, store, ox: l.x, oz: l.z, ry: l.ry || 0, k: l.k || 1, c: Math.cos(l.ry || 0), s: Math.sin(l.ry || 0), built: null, loading: false, here: null });
   }
-  // The park's metres to the street's and back.
-  const toWorld = (o, x, z) => [o.ox + x * o.c + z * o.s, o.oz - x * o.s + z * o.c];
-  const toLocal = (o, x, z) => { const dx = x - o.ox, dz = z - o.oz; return [dx * o.c - dz * o.s, dx * o.s + dz * o.c]; };
+  // The park's metres to the street's and back (k: the size it is drawn at, game/quarter-parks.js).
+  const toWorld = (o, x, z) => [o.ox + (x * o.c + z * o.s) * o.k, o.oz + (z * o.c - x * o.s) * o.k];
+  const toLocal = (o, x, z) => { const dx = (x - o.ox) / o.k, dz = (z - o.oz) / o.k; return [dx * o.c - dz * o.s, dx * o.s + dz * o.c]; };
   const boundsOf = (o) => o.l.bounds || [-30, -45, 30, 20];
   const inBounds = (o, x, z) => {
     const [lx, lz] = toLocal(o, x, z), [x0, z0, x1, z1] = boundsOf(o);
@@ -97,31 +97,34 @@ export function createHanParks(game) {
   // How far (x, z) is from the park (0 inside it).
   const away = (o, x, z) => {
     const [lx, lz] = toLocal(o, x, z), [x0, z0, x1, z1] = boundsOf(o);
-    return Math.hypot(Math.max(x0 - lx, 0, lx - x1), Math.max(z0 - lz, 0, lz - z1));
+    return Math.hypot(Math.max(x0 - lx, 0, lx - x1), Math.max(z0 - lz, 0, lz - z1)) * o.k;
   };
   const near = (n, p, r) => Math.hypot(p.x - n.ch.root.position.x, p.z - n.ch.root.position.z) < r;
 
   function build(o, m) {
     const decks = (game.decks || []).map((d) => d.map(([x, z]) => toLocal(o, x, z)));
     const b = m.buildHanPark(o.store, clearBridges(o.l.layout || {}, decks));
-    b.group.position.set(o.ox, 0, o.oz);
+    const up = 0.045 * (1 - o.k); // (drawn small, its paving still lies over the footpaths)
+    b.group.position.set(o.ox, up, o.oz);
+    b.group.scale.setScalar(o.k);
     b.group.rotation.y = o.ry;
     // The lawn's grass picture over the street's plain green (its own shape, cut to the park).
     const greens = [];
     game.scene.traverse((g) => { if (g.isMesh && (g.name === 'grass' || g.name === 'park') && g.geometry?.attributes.position) greens.push(g); });
     const lawn = greens.length && m.buildLawn?.(greens, (x, z) => toLocal(o, x, z), boundsOf(o), '#' + greens[0].material.color.getHexString());
-    if (lawn) b.group.add(lawn);
+    if (lawn) { lawn.scale.y = 1 / o.k; lawn.position.y = -up / o.k; b.group.add(lawn); } // (its heights are the street's)
     // The footpaths across it (world.js draws them a few cm over the street).
     const [bx0, bz0, bx1, bz1] = boundsOf(o), paths = [];
     for (const r of game.roads || []) {
       if (r.bridge || (r.k !== 'walk' && !r.bike)) continue;
       const top = r.bike ? WALK_Y + 0.004 : WALK_Y;
       for (let i = 1; i < r.p.length; i++) {
-        const [ax, az] = toLocal(o, ...r.p[i - 1]), [cx, cz] = toLocal(o, ...r.p[i]), pad = r.w;
+        const [ax, az] = toLocal(o, ...r.p[i - 1]), [cx, cz] = toLocal(o, ...r.p[i]), pad = r.w / o.k;
         if (Math.max(ax, cx) < bx0 - pad || Math.min(ax, cx) > bx1 + pad || Math.max(az, cz) < bz0 - pad || Math.min(az, cz) > bz1 + pad) continue;
-        paths.push([ax, az, cx, cz, r.w / 2, top]);
+        paths.push([ax, az, cx, cz, r.w / 2 / o.k, top / o.k]);
       }
     }
+    const grounds = o.k === 1 ? b.grounds : b.grounds.map(([x0, z0, x1, z1, top]) => [x0, z0, x1, z1, top + up / o.k]);
     game.scene.add(b.group);
     const W = (p) => p.map(([x, z]) => toWorld(o, x, z));
     // (the pier first: the river under it stops counting, its own fence still does)
@@ -138,7 +141,7 @@ export function createHanParks(game) {
     const staff = (at, name, hideTag, look) => {
       const n = game.makeNpc(name, look);
       const [x, z] = toWorld(o, at.x, at.z);
-      n.ch.root.position.set(x, standY(b.grounds, at.x, at.z, paths), z);
+      n.ch.root.position.set(x, standY(grounds, at.x, at.z, paths) * o.k, z);
       n.ch.root.rotation.y = at.ry + o.ry;
       if (hideTag) n.tag.style.visibility = 'hidden';
       n.tag.style.display = 'none';
@@ -150,7 +153,7 @@ export function createHanParks(game) {
     const baitWho = b.baitSeller && game.baitSeller?.();
     const baitNpc = baitWho ? staff(b.baitSeller, baitWho.name, false, baitWho.look) : null;
     o.built = {
-      b, paths, clerkNpc, vendorNpcs, baitNpc, lang: undefined,
+      b, paths, grounds, clerkNpc, vendorNpcs, baitNpc, lang: undefined,
       // What the rest of the game sees while you're in it (main.js hanPark()).
       here: {
         store: o.store, hanRiver: true, street: true,
@@ -159,7 +162,7 @@ export function createHanParks(game) {
         ducks: b.ducks.length ? b.ducks : null, duckArea: b.duckArea, scene: b.group,
         river: { position: { y: 0.03 } }, // (the street's water, world.js)
         show: b.show, // (Ttukseom's drone show, or null)
-        frame: { ry: o.ry, toWorld: (x, z) => toWorld(o, x, z), toLocal: (x, z) => toLocal(o, x, z) },
+        frame: { ry: o.ry, k: o.k, toWorld: (x, z) => toWorld(o, x, z), toLocal: (x, z) => toLocal(o, x, z) },
       },
     };
   }
@@ -202,7 +205,7 @@ export function createHanParks(game) {
   // How high the ground is at (x, z) in the street's metres: the paving, the
   // pier, the embankment's edge of a park that's built, else 0.
   function groundY(x, z) {
-    for (const o of parks) if (o.built && inBounds(o, x, z)) { const [lx, lz] = toLocal(o, x, z); return standY(o.built.b.grounds, lx, lz, o.built.paths); }
+    for (const o of parks) if (o.built && inBounds(o, x, z)) { const [lx, lz] = toLocal(o, x, z); return standY(o.built.grounds, lx, lz, o.built.paths) * o.k; }
     return 0;
   }
   // The park I'm standing in (or out on its water), as main.js sees it, or null.

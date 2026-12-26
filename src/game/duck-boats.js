@@ -37,7 +37,7 @@ export function createDuckBoats(game) {
   // park's people are on the street's network, in the street's metres).
   const peerAt = (o) => {
     const r = o.ch.root, f = frame();
-    if (f) { const [x, z] = f.toLocal(r.position.x, r.position.z); return Math.abs(x) < 120 && z > -120 && z < 60 ? { x, z, ry: r.rotation.y - f.ry } : null; }
+    if (f) { const [x, z] = f.toLocal(r.position.x, r.position.z); const far = 120 / (f.k || 1); return Math.abs(x) < far && z > -far && z < far / 2 ? { x, z, ry: r.rotation.y - f.ry } : null; }
     return game.peerLocal ? game.peerLocal(r) : { x: r.position.x, z: r.position.z, ry: r.rotation.y };
   };
   function* peers() { for (const [id, o] of game.others.players) if (o.target?.db && peerAt(o)) yield [id, o]; }
