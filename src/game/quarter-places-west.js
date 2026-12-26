@@ -13,7 +13,21 @@ export const WEST = [
     apply: openSeonyudo,
     draw: () => import('./seonyudo-grounds.js'),
   },
+  {
+    // Boramae Park (tools/seoul-city/build_boramae.py), and the streets from
+    // Singil that take you there.
+    id: 'boramae',
+    names: { boramae: { ko: '보라매공원', en: 'Boramae Park', ja: 'ポラメ公園', zh: '波拉美公园' } },
+    apply: openStreets,
+    draw: () => import('./boramae-grounds.js'),
+  },
 ];
+
+// The streets to a place, and what stands solid in it (tools/seoul-city/build_west.py).
+export function openStreets(map, data) {
+  map.roads.push(...data.roads.map((r) => ({ ...r, base: true, d: 'base' })));
+  map.blockers.push(...(data.solid || []).map((p) => ({ p, low: true, d: data.id })));
+}
 
 // What Mangwon's map had there gives way: the two groves, the one block over
 // the whole river, and the bridge nobody could walk on.
