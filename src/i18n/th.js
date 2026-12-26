@@ -422,6 +422,8 @@ export const TH = {
   'hud.music': 'เพลง',
   'settings.title': 'การตั้งค่า',
   'settings.steady': 'เดินช้าๆ (ไม่วิ่ง)',
+  'settings.fps': 'เฟรมต่อวินาที',
+  'settings.fpsMax': 'ไม่จำกัด',
   'settings.saver': 'ประหยัดแบตเตอรี่ (เครื่องเย็นลง, 30 fps)',
   'settings.firstPerson': 'มุมมองบุคคลที่หนึ่ง (V)',
   'settings.steer': 'จอยสติ๊กหมุนมุมมอง (มือถือ)',

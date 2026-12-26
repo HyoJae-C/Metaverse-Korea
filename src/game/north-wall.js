@@ -19,7 +19,6 @@ const SINK = 0.15; // the grid is drawn this much lower (you walk on the true he
 const STEP = 2; // m: the wall follows the ground in pieces this long
 const HIDE = 700; // m: past this from the hills, they are not drawn
 const WOOD = 15; // m: one tree in each square this big
-const BESIDE = 12; // m: at the all-1/4 size only this near the wall do trees stand; past it the ground wears the wood's colours (core/wood-colors.js)
 const TILE = 120; // m: the woods are drawn in tiles this big
 
 // l: the northwall landmark (world x, z), y: (x, z) -> ground height.
@@ -139,16 +138,16 @@ export function buildNorthWall({ scene, l, y }) {
     return Math.abs(dx * c - dz * s) < gt.W / 2 + m && Math.abs(dx * s + dz * c) < gt.D / 2 + f;
   });
 
-  { // Woods over the hills: none on the wall or on the way through the gates.
+  if (!QUARTER) { // Woods over the hills: none on the wall or on the way through the gates.
     // Fewer, bigger trees than Namsan's (the hills are big), in tiles so the
-    // ones behind you are not drawn.
+    // ones behind you are not drawn. (At the all-1/4 size no trees: the ground
+    // wears the wood's colours, core/wood-colors.js; Yozi 2026-12-27.)
     let seed = 41;
     const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
     const tiles = new Map();
-    const every = QUARTER ? 7 : WOOD, K = QUARTER ? 0.45 : 1; // (by the wall: closer together, 1.5 to 3 m tall as real ones of 6 to 12)
-    for (let z = bz0; z < bz1; z += every) for (let x = bx0; x < bx1; x += every) {
-      const px = x + rnd() * every, pz = z + rnd() * every, h = y(px, pz), sc = (1 + rnd() * 0.6) * K;
-      if (h < 1.2 || (QUARTER && !nearWall(px, pz, BESIDE)) || nearWall(px, pz, T / 2 + 3) || inGate(px, pz, 4, 22)) continue;
+    for (let z = bz0; z < bz1; z += WOOD) for (let x = bx0; x < bx1; x += WOOD) {
+      const px = x + rnd() * WOOD, pz = z + rnd() * WOOD, h = y(px, pz), sc = 1 + rnd() * 0.6;
+      if (h < 1.2 || nearWall(px, pz, T / 2 + 3) || inGate(px, pz, 4, 22)) continue;
       const k = `${Math.floor((px - bx0) / TILE)},${Math.floor((pz - bz0) / TILE)}`;
       if (!tiles.has(k)) tiles.set(k, []);
       tiles.get(k).push([px, h, pz, sc]);
@@ -161,7 +160,7 @@ export function buildNorthWall({ scene, l, y }) {
     for (const spots of tiles.values()) {
       const crowns = new THREE.InstancedMesh(crown, mat, spots.length);
       spots.forEach(([x, h, z, sc], i) => {
-        crowns.setMatrixAt(i, m4.compose(p3.set(x, h - 0.5 * K, z), q, s3.set(sc, sc * (0.9 + (n % 5) * 0.08), sc)));
+        crowns.setMatrixAt(i, m4.compose(p3.set(x, h - 0.5, z), q, s3.set(sc, sc * (0.9 + (n % 5) * 0.08), sc)));
         crowns.setColorAt(i, leafColor(greens[n % greens.length], leafHash(n++), MIX.wood)); // (the season's colours, core/season.js)
       });
       crowns.computeBoundingSphere();

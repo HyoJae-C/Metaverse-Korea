@@ -54,7 +54,7 @@ export function createNaksan(game) {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     geo.computeVertexNormals();
-    if (QUARTER) paintWood(geo, 0xa8cf8c, (x, z) => { const d = Math.abs(ridgeNear(r, x - ox, z - oz).d); return d < 10 ? 0.85 : d < 18 ? 0.45 : 0; });
+    if (QUARTER) paintWood(geo, 0xa8cf8c, (x, z) => { const d = Math.abs(ridgeNear(r, x - ox, z - oz).d); return d < 3 ? 0.7 : 0; });
     const ground = new THREE.Mesh(geo, addSnowCover(QUARTER ? woodMaterial() : new THREE.MeshLambertMaterial({ color: 0xa8cf8c })));
     ground.name = 'ground-naksan';
     ground.receiveShadow = true;
@@ -220,7 +220,8 @@ export function createNaksan(game) {
     group.add(posts, heads);
   }
 
-  { // Woods on the hill, thickest along the wall; none on the paths, the
+  if (!QUARTER) { // Woods on the hill (at the all-1/4 size the ground wears the
+    // wood's colours instead), thickest along the wall; none on the paths, the
     // wall or in the houses.
     const houses = (game.buildings || []).filter((b) => b.nk);
     const inHouse = (x, z) => houses.some((b) => { const p = b.p; let c = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if ((p[i][1] > z) !== (p[j][1] > z) && x < ((p[j][0] - p[i][0]) * (z - p[i][1])) / (p[j][1] - p[i][1]) + p[i][0]) c = !c; return c; });
@@ -232,7 +233,6 @@ export function createNaksan(game) {
       const y = h(x, z);
       if (y < 1.2) continue;
       const d = Math.abs(ridgeNear(r, x - ox, z - oz).d);
-      if (QUARTER && d > 18) continue; // (past the park by the wall the wood is the ground's colour: core/wood-colors.js)
       if (d < 3 || d > 45 + rnd() * 20 || (d > 18 && rnd() < 0.55)) continue;
       if (Math.hypot(x - r.gate.x - ox, z - r.gate.z - oz) < 12) continue; // (Hyehwamun in view)
       if (nearPath(x, z, 2.6) || inHouse(x, z) || inHouse(x + 2, z) || inHouse(x - 2, z)) continue;

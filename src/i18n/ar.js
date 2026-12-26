@@ -424,6 +424,8 @@ export const AR = {
   'hud.music': 'الموسيقى',
   'settings.title': 'الإعدادات',
   'settings.steady': 'مشي ثابت (بدون ركض)',
+  'settings.fps': 'الإطارات في الثانية',
+  'settings.fpsMax': 'بلا حد',
   'settings.saver': 'موفّر البطارية (أبرد، 30 إطارًا)',
   'settings.firstPerson': 'منظور الشخص الأول (V)',
   'settings.steer': 'عصا التحكم تدير المشهد (الهاتف)',

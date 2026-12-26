@@ -23,7 +23,8 @@ import { addSnowCover } from '../core/snow-cover.js';
 import { MIX, leafColor, leafHash } from '../core/season.js';
 import { seasonAt } from '../core/weather-roll.js';
 import { inPoly, trailNear } from '../core/skypark-ground.js';
-import { PEOPLE_K as K } from '../core/world-scale.js'; // (what a person uses goes by the people)
+import { paintWood, woodMaterial } from '../core/wood-colors.js';
+import { PEOPLE_K as K, QUARTER } from '../core/world-scale.js'; // (what a person uses goes by the people)
 import { islandRing, dalmajiBox } from '../core/dalmaji-ground.js';
 import { heightGrid } from '../core/height-grid.js';
 
@@ -121,7 +122,8 @@ export function buildOksuPark({ scene, l, y, lowSpec = false }) {
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
     geo.computeVertexNormals();
-    const ground = new THREE.Mesh(geo, addSnowCover(new THREE.MeshLambertMaterial({ vertexColors: true })));
+    if (QUARTER) paintWood(geo, '#82995c', (x, z) => (nearTrail(x, z, 1.5) ? 0.7 : 0));
+    const ground = new THREE.Mesh(geo, addSnowCover(QUARTER ? woodMaterial() : new THREE.MeshLambertMaterial({ vertexColors: true })));
     ground.name = 'ground-dalmaji';
     ground.receiveShadow = true;
     group.add(ground);
@@ -290,7 +292,8 @@ export function buildOksuPark({ scene, l, y, lowSpec = false }) {
     }
   }
 
-  { // The wood: round trees in the season's colours, some pines; none on
+  if (QUARTER) group.userData.counts.trees = 0; // (the ground wears the wood's colours)
+  else { // The wood: round trees in the season's colours, some pines; none on
     // the ways, the islands or the gazebos.
     let seed = 7;
     const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);

@@ -12,6 +12,7 @@
 // a few hundred stays cheap. Collision still comes from the outline
 // (core/collision.js).
 import * as THREE from 'three';
+import { slimGeometry } from './slim-geometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { SEASON } from './season.js';
 
@@ -191,7 +192,7 @@ class Kit {
 }
 
 // One wing: L long (x), D deep (z), front at +z. o: look of the house.
-function wing(k, L, D, o, { doors = true, tall = 0 } = {}) {
+function wing(k, L, D, o, { doors = true, tall = 0, step = doors } = {}) {
   const B = o.base, W = o.wall + tall, top = B + W;
   k.box(o.baseC, L + 0.7, B, D + 0.7, 0, B / 2, 0);
   k.box(o.wallC, L, W - 0.06, D, 0, B + (W - 0.06) / 2, 0); // (stops under the beam's top: two tops at one height flicker)
@@ -220,7 +221,7 @@ function wing(k, L, D, o, { doors = true, tall = 0 } = {}) {
     k.quad(PAL.lattice, bw, 0.06, x, y, zf + 0.02);
     if ((i + o.seed) % 2 === 0) k.quad(PAL.paper, bw * 0.6, 0.6, x, B + 1.9, -D / 2 - 0.03, true);
   }
-  if (doors) k.box(o.baseC, L * 0.8, 0.22, 0.5, 0, 0.11, D / 2 + 0.6); // a stepping stone (댓돌)
+  if (step) k.box(o.baseC, L * 0.8, 0.22, 0.5, 0, 0.11, D / 2 + 0.6); // a stepping stone (댓돌)
   const e = o.eave;
   k.roofAt(top, L + 2 * e, D + 2.2 * e, o.roofH + tall * 0.4, { hip: o.hip, lift: o.lift, color: o.roofC, end: o.wallC, seg: Math.max(3, Math.round(L / 3)) });
 }
@@ -315,13 +316,15 @@ export function shopBays(L) {
 }
 
 // A shop: bays of different heights across the front, a wing behind, a yard.
+// (No steps along the front: the shop's own is before its door, at the street's
+// height, core/hanok-front.js; the house's hung across the door up on a terrace.)
 function shop(k, L, D, o, r) {
   const bays = shopBays(L), n = bays.length, front = Math.min(7.5, D * 0.42), z = D / 2 - front / 2 - 0.4;
   const big = Math.floor(r() * n);
   for (let i = 0; i < n; i++) {
     const bw = (L - 0.6) / n, x = bays[i];
     const look = { ...o, seed: o.seed + i, roofC: i === big ? o.roofC : tint(pick(r, PAL.roof), 1), stone: i !== big && o.stone };
-    k.at(x, 0, z, 0, () => wing(k, bw - 1.0, front, look, { tall: i === big ? 0.9 : r() * 0.3 }));
+    k.at(x, 0, z, 0, () => wing(k, bw - 1.0, front, look, { tall: i === big ? 0.9 : r() * 0.3, step: false }));
   }
   const back = Math.min(6, D * 0.32);
   k.at(0, 0, -D / 2 + back / 2 + 0.4, 0, () => wing(k, L * 0.7, back, { ...o, seed: o.seed + 5 }, { doors: true }));
@@ -391,7 +394,7 @@ export function* hanokSteps(buildings, { far = false } = {}) {
     if (!list.length) continue;
     const geo = mergeGeometries(list.map((g) => { for (const a of Object.keys(g.attributes)) if (!['position', 'normal', 'color'].includes(a)) g.deleteAttribute(a); return g; }));
     if (!geo) continue;
-    const mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side }));
+    const mesh = new THREE.Mesh(slimGeometry(geo), new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side }));
     mesh.name = name; // (walls cast shadows)
     group.add(mesh);
     yield;
@@ -399,7 +402,7 @@ export function* hanokSteps(buildings, { far = false } = {}) {
   for (const kind of ['stone', 'brick']) {
     const list = k[kind];
     if (!list.length) continue;
-    const mesh = new THREE.Mesh(mergeGeometries(list), new THREE.MeshLambertMaterial({ map: wallTexture(kind), color: wallTexture(kind) ? 0xffffff : kind === 'brick' ? 0x9a4a3a : 0x9a9284 }));
+    const mesh = new THREE.Mesh(slimGeometry(mergeGeometries(list)), new THREE.MeshLambertMaterial({ map: wallTexture(kind), color: wallTexture(kind) ? 0xffffff : kind === 'brick' ? 0x9a4a3a : 0x9a9284 }));
     mesh.name = 'walls';
     group.add(mesh);
   }

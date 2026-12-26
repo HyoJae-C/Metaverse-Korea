@@ -41,3 +41,14 @@ test('a block made in steps takes a few of them a frame, and comes whole', () =>
   for (let i = 0; i < 10; i++) later.update({ x: 0, z: 0 });
   assert.deepEqual([made, later.left], [['block'], 0]);
 });
+
+test('a block far behind you is let go, and made again when you are back', () => {
+  const made = [], gone = [], later = createLaterCells([{ x: 0, z: 0, make: () => 'a' }], (o) => made.push(o), undefined, undefined, (o) => gone.push(o));
+  const at = (x) => { for (let i = 0; i < 100; i++) later.update({ x, z: 0 }); };
+  at(0); at(500);
+  assert.deepEqual([made, gone], [['a'], []]);
+  at(700);
+  assert.deepEqual([gone, later.left], [['a'], 1]);
+  at(0);
+  assert.deepEqual([made, later.left], [['a', 'a'], 0]);
+});

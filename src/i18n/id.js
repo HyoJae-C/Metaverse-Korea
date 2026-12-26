@@ -424,6 +424,8 @@ export const ID = {
   'hud.music': 'Musik',
   'settings.title': 'Pengaturan',
   'settings.steady': 'Jalan stabil (tanpa lari)',
+  'settings.fps': 'Frame per detik',
+  'settings.fpsMax': 'Tanpa batas',
   'settings.saver': 'Hemat baterai (lebih dingin, 30 fps)',
   'settings.firstPerson': 'Tampilan orang pertama (V)',
   'settings.steer': 'Joystick memutar tampilan (ponsel)',

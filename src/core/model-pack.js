@@ -16,6 +16,7 @@ import { PALETTES, dyeColor, PANTS_CUT, LOAFERS, BOOTS, accessory, shapeOf } fro
 import { buildBlush, buildGlow, buildHair, buildLips, jawMove, isScalpHair, EYE_TRANSFORM, NOSE_TRANSFORM } from './hair-styles.js';
 import { buildOutfit } from './outfit-mesh.js';
 import { addSkirt, printMaterial } from './skirt-mesh.js';
+import { restBox } from './skin-bounds.js';
 import { makeEars } from './animal-wear.js';
 import { makeAntlers, makeHoodTopHat } from './xmas-wear.js';
 import { skirtById } from '../data/skirts.js';
@@ -943,8 +944,7 @@ export async function attachModel(look, { root, body, headAcc, bodyAcc }) {
   const headBone = m.getObjectByName(PACK.bones.head);
   const chestBone = m.getObjectByName(PACK.bones.chest);
   if (headMesh && headBone) {
-    headMesh.computeBoundingBox();
-    const box = headMesh.boundingBox.clone().applyMatrix4(headMesh.matrixWorld);
+    const box = restBox(headMesh).applyMatrix4(headMesh.matrixWorld);
     const size = box.getSize(new THREE.Vector3());
     box.getCenter(v);
     headAcc.removeFromParent();
@@ -978,8 +978,7 @@ export async function attachModel(look, { root, body, headAcc, bodyAcc }) {
     }
     if (chestBone && bodyMesh) {
       // Chibi torso: ~0.42 m wide, 0.36 m deep, scarf sits at ~0.6 m.
-      bodyMesh.computeBoundingBox();
-      const b = bodyMesh.boundingBox.clone().applyMatrix4(bodyMesh.matrixWorld);
+      const b = restBox(bodyMesh).applyMatrix4(bodyMesh.matrixWorld);
       const bs = b.getSize(new THREE.Vector3());
       bodyAcc.removeFromParent();
       const ky = b.max.y / CHIBI_SHOULDER;
