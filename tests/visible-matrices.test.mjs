@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { skipHiddenMatrices } from '../src/core/visible-matrices.js';
+import { setStreetScene, streetSize } from '../src/core/street-size.js';
 import { createScreenCovered } from '../src/game/screen-covered.js';
 
 const at = (o) => new THREE.Vector3().setFromMatrixPosition(o.matrixWorld).toArray();
@@ -73,4 +74,21 @@ test('a job puzzle round covers the screen: the street behind is not drawn', asy
   const seen = [];
   const covered = createScreenCovered({ doc: { querySelector: (s) => { seen.push(s); return s === COVERS ? {} : null; }, body: { classList: { toggle() {} } } } });
   assert.equal(covered(1), true);
+});
+
+test('a person: their size, what they wear hidden is passed by, and far away only where they stand', () => {
+  const scene = skipHiddenMatrices(new THREE.Scene()), hat = new THREE.Mesh(), hand = new THREE.Mesh();
+  const who = streetSize(new THREE.Group(), undefined, 0.5);
+  hat.position.y = hand.position.y = 1; hat.visible = false;
+  who.add(hat, hand); scene.add(who);
+  setStreetScene(scene);
+  scene.updateMatrixWorld();
+  assert.deepEqual([at(hand), at(hat)], [[0, 0.5, 0], [0, 0, 0]]);
+  who.userData.farAway = true; who.position.x = 9;
+  scene.updateMatrixWorld();
+  assert.deepEqual([at(who), at(hand)], [[9, 0, 0], [0, 0.5, 0]]);
+  who.userData.farAway = false; hat.visible = true;
+  scene.updateMatrixWorld();
+  assert.deepEqual([at(hand), at(hat)], [[9, 0.5, 0], [9, 0.5, 0]]);
+  setStreetScene(null);
 });
