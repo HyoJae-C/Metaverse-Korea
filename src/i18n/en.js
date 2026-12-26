@@ -1107,6 +1107,8 @@ export const EN = {
   "style.random": "Random",
   "style.undo": "Undo",
   "style.done": "Done",
+  "style.hoodDown": "Hood down",
+  "style.hoodUp": "Hood up",
   "live.mic": "Turn on the mic and sing",
   "live.stop": "Leave the stage",
   "live.mute": "Mute mic",

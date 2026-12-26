@@ -1108,6 +1108,8 @@ export const JA = {
   "style.random": "おまかせ",
   "style.undo": "元に戻す",
   "style.done": "完了",
+  "style.hoodDown": "フードを脱ぐ",
+  "style.hoodUp": "フードをかぶる",
   "live.mic": "マイクをオンにして歌う",
   "live.stop": "ステージを降りる",
   "live.mute": "マイクをミュート",

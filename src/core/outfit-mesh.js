@@ -312,10 +312,23 @@ function torso(out, o) {
     const pts = [[0.035, 0.66], [0.11, 0.7], [0.2, 0.98], [0.215, 1.1], [0.15, 1.18], [0.08, 1.16]];
     plate(out, sx > 0 ? pts : mirror(pts), { z: front(0.0), depth: 0.022, role: o.shawl, w: chestW, bend: hug(0.95) });
   }
-  if (o.hood) { // a hood lying down on the back (a duffle coat), its rim in o.hood
-    const back = (y) => -(0.215 + bulk) + 0.01;
-    const ring = (y, rx, rz, dz, role) => ({ c: [0, y, back(y) + dz], u: [1, 0, 0], v: [0, 0, 1], ru: rx, rv: rz, role, w: [['chest', 1]] });
-    sweep(out, [ring(0.9, 0.08, 0.02, 0.0, 'top'), ring(0.96, 0.15, 0.05, -0.02, 'top'), ring(1.08, 0.19, 0.07, -0.03, 'top'), ring(1.18, 0.2, 0.07, -0.02, o.hood), ring(1.22, 0.18, 0.05, 0.0, o.hood)], { power: 2.2 });
+  if (o.hood) { // a hood lying down on the back (a hoodie's, a duffle coat's), its rim in o.hood
+    const w = [['chest', 1]], back = -(0.215 + bulk);
+    // The cloth heaped behind the neck, hanging to a soft point.
+    const ring = (y, rx, rz, dz, role) => ({ c: [0, y, back + dz], u: [1, 0, 0], v: [0, 0, 1], ru: rx, rv: rz, role, w });
+    // (Its underside is the darker rim, so its edge shows against the same cloth.)
+    sweep(out, [ring(0.85, 0.05, 0.02, -0.01, o.hood), ring(0.885, 0.14, 0.06, -0.035, o.hood), ring(0.9, 0.165, 0.075, -0.045, 'top'), ring(0.98, 0.225, 0.105, -0.06, 'top'), ring(1.08, 0.26, 0.12, -0.055, 'top'), ring(1.17, 0.26, 0.11, -0.03, 'top'), ring(1.2, 0.25, 0.1, -0.015, o.hood), ring(1.24, 0.2, 0.075, 0.01, o.hood)], { power: 2.2 });
+    // Its opening, a thick roll round the neck from collarbone to collarbone.
+    const roll = [];
+    for (let i = 0; i <= 14; i++) {
+      const a = 0.35 + (i / 14) * (Math.PI * 2 - 0.7), k = (1 - Math.cos(a)) / 2; // k: 0 at the front, 1 at the back
+      const sx = Math.sin(a), cz = Math.cos(a), t = 0.03 + 0.02 * k;
+      roll.push({ c: [sx * (0.21 + bulk), 1.12 + 0.06 * k, 0.01 + cz * (0.175 + bulk)], u: [sx, 0, cz], v: [0, 1, 0], ru: t, rv: t * 1.15, role: 'top', w });
+    }
+    sweep(out, roll, { power: 2 });
+  }
+  if (o.throat && !o.scarf) { // a raised hood parted at the front (core/model-pack.js shapeHood): bare skin in the V
+    plate(out, [[-0.17, 1.24], [0.17, 1.24], [0.05, 1.09], [-0.05, 1.09]], { z: front(0.0), depth: 0.012, role: 'skin', w: [['chest', 1]], bend: (y) => (1.09 - y) * 0.35 });
   }
   if (o.toggles) for (let i = 0; i < 4; i++) { // a duffle coat's toggles: a wooden peg on a rope loop each, in rows down the front
     const y = 1.0 - i * 0.12;
@@ -362,8 +375,9 @@ function torso(out, o) {
     plate(out, sx > 0 ? pts : mirror(pts), { z: front(-0.004), depth: 0.014, role: o.points, w: [['chest', 1]], bend: hug(1.05) });
   }
   if (o.strings) for (const sx of [-1, 1]) { // a hoodie's drawstrings
-    box(out, [sx * 0.055, 1.07, front(0.006)], [0.016, 0.16, 0.014], o.strings, [['chest', 1]]);
-    box(out, [sx * 0.055, 0.985, front(0.01)], [0.026, 0.026, 0.02], o.strings, [['chest', 1]]);
+    const x = sx * (o.throat ? 0.085 : 0.055); // (out of the two edges of a raised hood)
+    box(out, [x, 1.07, front(0.006)], [0.016, 0.16, 0.014], o.strings, [['chest', 1]]);
+    box(out, [x, 0.985, front(0.01)], [0.026, 0.026, 0.02], o.strings, [['chest', 1]]);
   }
   // A onesie's tummy patch, a lighter oval on the front.
   if (o.belly) {

@@ -1097,6 +1097,8 @@ export const PT = {
   "style.random": "Aleatório",
   "style.undo": "Desfazer",
   "style.done": "Pronto",
+  "style.hoodDown": "Abaixar o capuz",
+  "style.hoodUp": "Colocar o capuz",
   "live.mic": "Ligar o microfone e cantar",
   "live.stop": "Sair do palco",
   "live.mute": "Silenciar microfone",

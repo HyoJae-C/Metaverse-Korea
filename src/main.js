@@ -96,7 +96,7 @@ import { BukchonMarks } from './core/bukchon-marks.js';
 import { createCharacter, setStreetScene, personK } from './core/character.js';
 import { CAM_K, PEOPLE_K, PACE_K, QUARTER, quarterHeights } from './core/world-scale.js';
 import { createLookEditor, saveLook, loadLook } from './core/look-editor.js';
-import { preloadModel, SIT_UNDER, SIT_KNEE } from './core/model-pack.js';
+import { preloadModel, hoodOf, coversCrown, SIT_UNDER, SIT_KNEE } from './core/model-pack.js';
 import { OUTFIT_ITEM, randomLook, DEFAULT_LOOK } from './data/appearance.js';
 import { Receipts, sellable, resaleCoins } from './core/resale.js';
 import { createUsedRack } from './game/used-rack.js';
@@ -506,7 +506,7 @@ const fetchMapFile = (file) => {
 const mapPromise = QUARTER ? import('./game/quarter-map.js').then((q) => loadRegionMap(region, q.quarterFetch(fetchMapFile)).then((m) => q.loadQuarter(m, region, fetchMapFile))) // (the real blocks at 1/4)
   : loadRegionMap(region, fetchMapFile);
 // And the player's character model, so it is ready when they walk in.
-preloadModel(loadLook().model);
+preloadModel(loadLook());
 
 // Step 1: language → (guests: Google or guest?) → character + nickname.
 // Name and character stay fixed for a while once chosen (core/identity.js).
@@ -2845,6 +2845,14 @@ const styleUi = new BagUI({
     toggle: (id) => { const it = ITEMS[id]; if (it.wear) outfitAction(id, true); else { myLook = { ...myLook, tee: myLook.tee === it.tee ? null : it.tee }; saveLook(myLook); setLook(myLook); } }, // (a tap in the grid: on, or off again)
     // 🪞 Style's bottom row: how you look now (↩ goes back to it), and a random outfit from what you own.
     snapshot: () => ({ ...myLook }),
+    // A hoodie's hood: 'up', 'down' or null (none). Putting it up takes off a hat that covers the head.
+    hood: () => hoodOf(myLook),
+    toggleHood: () => {
+      const up = hoodOf(myLook) === 'down';
+      myLook = { ...myLook, hoodDown: up ? null : true, ...(up && coversCrown(myLook.head) ? { head: null } : {}) };
+      saveLook(myLook);
+      setLook(myLook);
+    },
     restore: (look) => { myLook = { ...look }; saveLook(myLook); setLook(myLook); },
     random: () => {
       const by = {};
@@ -3146,6 +3154,7 @@ if (OUTFIT_ITEM(myLook.model) && !isHanbokModel(myLook.model) && !inventory.has(
 function outfitAction(itemId, quiet = false) { // quiet: from the wardrobe, where you see it on you
   const it = ITEMS[itemId];
   if (!it?.wear) return;
+  const hood = it.wear.model ? { hoodDown: null } : null; // (new clothes: their hood up)
   const on = isWorn(it, myLook);
   if (!inventory.has(itemId)) {
     const note = { name: it.name, at: interior?.store.name };
@@ -3155,14 +3164,14 @@ function outfitAction(itemId, quiet = false) { // quiet: from the wardrobe, wher
     timedWear.bought(itemId);
     refreshWallet();
     sfx.pop?.();
-    myLook = { ...myLook, ...it.wear };
+    myLook = { ...myLook, ...it.wear, ...hood };
     shop.toast(L(it.outfit ? OUTFIT_TEXT.bought : OUTFIT_TEXT.boughtThing));
   } else if (on) {
     if (!it.off) return; // trousers: swap them for another pair instead
     myLook = { ...myLook, ...it.off };
     if (!quiet) shop.toast(L(it.outfit ? OUTFIT_TEXT.off : OUTFIT_TEXT.offThing));
   } else {
-    myLook = { ...myLook, ...it.wear };
+    myLook = { ...myLook, ...it.wear, ...hood };
     if (!quiet) shop.toast(L(OUTFIT_TEXT.on));
   }
   saveLook(myLook);

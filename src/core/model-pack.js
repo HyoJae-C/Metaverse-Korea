@@ -94,6 +94,34 @@ export const SIT_KNEE = PACK.sitKnee ?? 0.2;
 const BASE = (typeof import.meta !== 'undefined' && import.meta.env?.BASE_URL) || '/';
 const loader = new GLTFLoader();
 const cache = new Map();
+// A hat over a hood or a swim cap: two crowns on one head poked through each
+// other. Under a hat that covers the crown (HAT_CROWNS) those clothes change
+// to a second build of themselves: the hood lies down on the back, on the
+// same face with its hair out; a swim cap comes off. A player can also put
+// the hood down by hand (look.hoodDown, 🪞 Style). Id: the model's + DOWN.
+const DOWN = '~down';
+const downDefs = new Map();
+function defOf(id) {
+  if (!id?.endsWith(DOWN)) return PACK.models[id];
+  if (!downDefs.has(id)) {
+    const def = PACK.models[id.slice(0, -DOWN.length)];
+    // (the hooded head's own colour rules go with the head)
+    const wear = def.ownHood ? { ...def.wear, rules: def.wear.rules.filter(([, , role]) => role !== 'top'), outfit: { ...def.wear.outfit, hood: 'accent3' } } : def.wear;
+    downDefs.set(id, { ...def, url: PACK.models[MODEL_IDS[0]].url, wear, hood: false, cap: false, ears: null });
+  }
+  return downDefs.get(id);
+}
+// The model a look is drawn with: its own, or that second build.
+export function modelIdOf(look) {
+  const id = PACK.models[look?.model] ? look.model : MODEL_IDS[0];
+  const def = PACK.models[id];
+  const hat = HAT_CROWNS[shapeOf(accessory('head', look?.head))];
+  return (def.ownHood && (hat || look.hoodDown)) || (def.cap && hat) ? id + DOWN : id;
+}
+// Clothes with a hood of their own: 'up' or 'down' as it is drawn now, else null.
+export const hoodOf = (look) => (PACK.models[look?.model]?.ownHood ? (modelIdOf(look).endsWith(DOWN) ? 'down' : 'up') : null);
+// Is this hat one that covers the crown (so no hood goes over it)?
+export const coversCrown = (head) => !!HAT_CROWNS[shapeOf(accessory('head', head))];
 // Clip files: the pack's animFiles (several files, one shared rig), or the
 // clips inside one model's own file (animsFrom). Eager files are awaited
 // before the model shows; the rest add their clips when they arrive.
@@ -109,13 +137,54 @@ function loadAnims() {
   animsReady.then((ok) => { if (!ok) animsReady = null; }); // (a later call tries again)
   return animsReady;
 }
+// The pack's raised hood, reshaped for every hooded garment (Yozi 2026-12-26):
+// the back is round, without the wizard's point that stuck out behind, and
+// the front is parted under the chin, two edges running down to a V (the
+// throat behind it: core/outfit-mesh.js o.throat). Head-mesh units (the head
+// is about ±1, the face toward +z).
+const HOOD_BACK = { c: [0, -0.02, 0], r: [0.9, 1.02, 0.88] };
+const HOOD_PART = { top: -0.6, bottom: -1, wide: 0.42, narrow: 0.1, side: 0.75 }; // (half widths, and where the pull ends)
+function shapeHood(gltf) {
+  const A = PACK.atlas, [hc, hr] = WEAR_CELLS.top, step = THREE.MathUtils.smoothstep;
+  gltf.scene.traverse((o) => {
+    if (!o.isMesh || !/head/i.test(o.name)) return;
+    const g = o.geometry, from = g.attributes.position, fromN = g.attributes.normal, uv = g.attributes.uv;
+    const pos = new THREE.Float32BufferAttribute(from.count * 3, 3), nor = new THREE.Float32BufferAttribute(from.count * 3, 3);
+    const p = new THREE.Vector3(), n = new THREE.Vector3(), q = new THREE.Vector3(), { c, r } = HOOD_BACK, H = HOOD_PART;
+    for (let i = 0; i < from.count; i++) {
+      p.fromBufferAttribute(from, i); n.fromBufferAttribute(fromN, i);
+      if (Math.floor(uv.getX(i) * A.cols) === hc && Math.floor(uv.getY(i) * A.rows) === hr) {
+        const k = step(-p.z, 0, 0.35) * step(p.y, -0.5, -0.2); // the back of the head, not the folds round the neck
+        if (k > 0) {
+          q.set((p.x - c[0]) / r[0], (p.y - c[1]) / r[1], (p.z - c[2]) / r[2]).normalize();
+          n.lerp(new THREE.Vector3(q.x / r[0], q.y / r[1], q.z / r[2]).normalize(), k).normalize();
+          p.lerp(q.set(c[0] + q.x * r[0], c[1] + q.y * r[1], c[2] + q.z * r[2]), k);
+        }
+        if (p.y < H.top + 0.1 && p.z > 0.2 && Math.abs(p.x) < H.side) {
+          // Each triangle is on one side of the middle, so its own side says which way it goes.
+          const t = i - (i % 3), sd = Math.sign(from.getX(t) + from.getX(t + 1) + from.getX(t + 2)) || 1;
+          const gap = THREE.MathUtils.lerp(H.narrow, H.wide, step(p.y, H.bottom, H.top)) * step(-p.y, -H.top - 0.1, -H.top) * step(p.z, 0.2, 0.4);
+          p.x = sd * (gap + Math.abs(p.x) * (1 - gap / H.side));
+        }
+      }
+      pos.setXYZ(i, p.x, p.y, p.z); nor.setXYZ(i, n.x, n.y, n.z);
+    }
+    g.setAttribute('position', pos); g.setAttribute('normal', nor);
+    g.computeBoundingBox(); g.computeBoundingSphere();
+  });
+}
 function load(id) {
   if (!cache.has(id)) {
     // A failed load resolves to null and is forgotten, so a later call
     // (core/character.js retries) downloads it again.
-    const def = PACK.models[id];
+    const def = defOf(id);
     cache.set(id, loader.loadAsync(BASE + def.url)
-      .then((g) => { if (def.recolor) recolor(g, def.recolor); if (def.wear) applyWear(g, def.wear); if (def.wear?.outfit) buildOutfit(g, def.wear.outfit, wearUv); return g; })
+      .then((g) => { if (def.recolor) recolor(g, def.recolor); if (def.wear) applyWear(g, def.wear);
+        const up = def.ownHood && !id.endsWith(DOWN);
+        if (up) shapeHood(g);
+        if (def.wear?.outfit) buildOutfit(g, up ? { ...def.wear.outfit, throat: true } : def.wear.outfit, wearUv);
+        return g;
+      })
       .catch(() => { cache.delete(id); return null; }));
   }
   return cache.get(id);
@@ -299,9 +368,9 @@ function dyedMaterial(id, src, look) {
   const A = PACK.atlas;
   const paint = [['hair', dyeColor(look.dye)], ['eyes', PALETTES.eyes[look.eyes]], ['skin', PALETTES.skin[look.tone]]]
     .filter(([cell, c]) => A?.[cell] && c != null);
-  const shirtRule = PACK.models[id]?.shirt;
+  const shirtRule = defOf(id)?.shirt;
   const shirt = shirtRule && PALETTES.shirt[look.shirt];
-  const wear = PACK.models[id]?.wear;
+  const wear = defOf(id)?.wear;
   if (wear) { // everyday clothes: the top, bottom, shoes and accent cells
     const c = wear.colors || {};
     const top = c.top ?? PALETTES.shirt[look.shirt] ?? PALETTES.shirt.coral;
@@ -315,7 +384,7 @@ function dyedMaterial(id, src, look) {
   }
   // Under a skirt the legs are bare: the trousers cells take the skin's.
   // (A dress has its own skirt: the model's "skirt".)
-  const bareLegs = !!(wear?.outfit && skirtById(look.skirt || PACK.models[id]?.skirt));
+  const bareLegs = !!(wear?.outfit && skirtById(look.skirt || defOf(id)?.skirt));
   if (!paint.length && shirt == null) return null;
   const key = [id, look.dye, look.eyes, look.tone, shirt || wear ? look.shirt : '', wear ? look.pants : '', wear ? look.shoes : '', bareLegs ? 'legs' : ''].join('|');
   if (dyed.has(key)) return dyed.get(key);
@@ -602,7 +671,7 @@ function faceExtras(id, headMesh, headBone, look) {
   extras.matrix.decompose(extras.position, extras.quaternion, extras.scale);
   const material = Array.isArray(headMesh.material) ? headMesh.material[0] : headMesh.material;
   let geo = headMesh.geometry;
-  const hair = look.hairStyle && !PACK.models[id]?.hood ? buildHair(look.hairStyle, material, A, facts.ey) : null;
+  const hair = look.hairStyle && !defOf(id)?.hood ? buildHair(look.hairStyle, material, A, facts.ey) : null;
   if (hair) geo = facts.bald;
   if (look.eyeShape || look.jaw || look.nose) geo = shapedHead(facts, geo, look.eyeShape, [hair ? 'bald' : '', look.eyeShape, look.jaw, look.nose].join('|'), look.jaw, look.nose);
   headMesh.geometry = geo;
@@ -622,24 +691,30 @@ function faceExtras(id, headMesh, headBone, look) {
 // hat's lower edge and outside the crown is pulled back inside, so the hair
 // still shows below the hat but not through it. In the head accessory
 // group's units (a chibi head, radius ~0.33): c the crown's centre, r its
-// radii, y0 the height above which hair is tucked.
+// radii, y0 the height above which hair is tucked, turn its tilt (as the
+// hat's own mesh is turned in addHat). flat: a wide, low hat, the crown its
+// own shape: hair is pressed down into it, so the fringe under it stays.
 const HAT_CROWNS = {
   cap: { c: [0, 0.05, -0.01], r: [0.33, 0.33, 0.33], y0: 0.11 },
   beanie: { c: [0, 0.04, -0.01], r: [0.34, 0.34, 0.34], y0: 0.08 },
   towel: { c: [0, 0.04, -0.01], r: [0.35, 0.35, 0.35], y0: 0.11 },
   bucket: { c: [0, 0.1, -0.02], r: [0.28, 0.28, 0.28], y0: 0.21 },
-  beret: { c: [0.04, 0.24, -0.02], r: [0.36, 0.14, 0.36], y0: 0.2 },
-  newsboy: { c: [0, 0.16, -0.02], r: [0.36, 0.26, 0.36], y0: 0.14 },
-  flatcap: { c: [0, 0.14, -0.03], r: [0.34, 0.24, 0.37], y0: 0.13 },
+  beret: { c: [0.04, 0.26, -0.02], r: [0.36, 0.115, 0.36], flat: true, turn: [0, 0, -0.18] },
+  newsboy: { c: [0, 0.24, -0.02], r: [0.38, 0.16, 0.38], flat: true, turn: [-0.08, 0, 0] },
+  flatcap: { c: [0, 0.2, -0.03], r: [0.357, 0.175, 0.385], flat: true, turn: [0.16, 0, 0] },
   santa: { c: [0, 0.11, -0.01], r: [0.32, 0.32, 0.32], y0: 0.12 }, // (core/xmas-wear.js: under the fur band and the crown)
+  elf: { c: [0, 0.11, -0.01], r: [0.32, 0.32, 0.32], y0: 0.12 }, // (a green Santa hat)
 };
 const TUCK = 0.94; // how far inside the crown the hair goes
 const TUCK_BAND = 0.14, TUCK_BULGE = 0.5; // below the edge: over what height, and how far out
+const FLAT_TUCK = 0.86, FLAT_BULGE = 0.25; // the same for a flat hat (its few facets cut in deeper)
 const _tm = new THREE.Matrix4(), _ti = new THREE.Matrix4(), _tp = new THREE.Vector3();
 // Pull the points of one geometry inside the crown; tm takes its points to
 // the hat's space, keep(i) picks which. A clone if any moved, else null.
 function squeezeIn(geo, tm, crown, keep) {
   const { c, r, y0 } = crown;
+  const q = crown.turn && new THREE.Quaternion().setFromEuler(new THREE.Euler(...crown.turn));
+  const back = q?.clone().invert();
   _ti.copy(tm).invert();
   const out = geo.clone();
   const pos = out.attributes.position;
@@ -650,13 +725,27 @@ function squeezeIn(geo, tm, crown, keep) {
     // Fully inside above the edge; just under it the hair may bulge out
     // more and more (pressed flat by the hat), with no step at the edge.
     const below = (y0 - _tp.y) / TUCK_BAND;
-    if (below >= 1) continue;
+    if (below >= 1 && !crown.flat) continue;
     const limit = TUCK + Math.max(0, below) * TUCK_BULGE;
-    const dx = (_tp.x - c[0]) / r[0], dy = (_tp.y - c[1]) / r[1], dz = (_tp.z - c[2]) / r[2];
-    const d = Math.hypot(dx, dy, dz);
+    _tp.set(_tp.x - c[0], _tp.y - c[1], _tp.z - c[2]); // from the crown's centre
+    if (back) _tp.applyQuaternion(back);
+    if (crown.flat) { // pressed down from above, and in from the sides at the hat's height
+      if (_tp.y <= -TUCK_BAND) continue;
+      const side = Math.hypot(_tp.x / r[0], _tp.z / r[2]), wide = FLAT_TUCK + Math.max(0, -_tp.y / TUCK_BAND) * FLAT_BULGE;
+      const s = Math.min(1, wide / (side || 1)), top = FLAT_TUCK * r[1] * Math.sqrt(Math.max(0, 1 - (side * s) ** 2));
+      if (s === 1 && _tp.y <= top) continue;
+      _tp.set(_tp.x * s, Math.min(_tp.y, Math.max(0, top)), _tp.z * s);
+      if (q) _tp.applyQuaternion(q);
+      _tp.set(_tp.x + c[0], _tp.y + c[1], _tp.z + c[2]).applyMatrix4(_ti);
+      pos.setXYZ(i, _tp.x, _tp.y, _tp.z);
+      moved = true;
+      continue;
+    }
+    const d = Math.hypot(_tp.x / r[0], _tp.y / r[1], _tp.z / r[2]);
     if (d <= limit) continue;
-    const k = limit / d;
-    _tp.set(c[0] + (_tp.x - c[0]) * k, c[1] + (_tp.y - c[1]) * k, c[2] + (_tp.z - c[2]) * k).applyMatrix4(_ti);
+    _tp.multiplyScalar(limit / d);
+    if (q) _tp.applyQuaternion(q);
+    _tp.set(_tp.x + c[0], _tp.y + c[1], _tp.z + c[2]).applyMatrix4(_ti);
     pos.setXYZ(i, _tp.x, _tp.y, _tp.z);
     moved = true;
   }
@@ -795,14 +884,14 @@ function strumPose(t) {
 // Start downloading a model and the eager clips before any character needs
 // them (main.js: the saved look's model, while the map loads), so the first
 // character shows at once.
-export function preloadModel(id) {
-  load(PACK.models[id] ? id : MODEL_IDS[0]);
+export function preloadModel(look) {
+  load(modelIdOf(look));
   loadAnims();
 }
 
 // Resolves to { update, play } once the model is on, or null on failure.
 export async function attachModel(look, { root, body, headAcc, bodyAcc }) {
-  const id = PACK.models[look.model] ? look.model : MODEL_IDS[0];
+  const id = modelIdOf(look);
   const [src, animsOk] = await Promise.all([load(id), loadAnims()]);
   if (!src || !animsOk) return null;
 
@@ -812,10 +901,10 @@ export async function attachModel(look, { root, body, headAcc, bodyAcc }) {
   const dyeMat = dyedMaterial(id, src, look);
   // The trouser cut and the shoe kind this look wears (core/outfit-mesh.js):
   // straight legs under a skirt; a suit's own shoes are leather.
-  const wearDef = PACK.models[id].wear;
+  const wearDef = defOf(id).wear;
   // A dress's own skirt (the model's "skirt") is worn like one; onesies
   // pick their own cut (outfit.cut).
-  const skirtId = look.skirt || PACK.models[id].skirt || null;
+  const skirtId = look.skirt || defOf(id).skirt || null;
   const shoeKind = BOOTS.has(look.shoes) ? 'boot' : LOAFERS.has(look.shoes) || (!look.shoes && wearDef?.outfit?.dress) ? 'loafer' : 'sneaker';
   // (in boots the trousers tuck in: slim, whatever their own cut)
   const cut = skirtId || wearDef?.outfit?.dress || shoeKind === 'boot' ? 'slacks' : wearDef?.outfit?.cut || (wearDef?.colors?.bottom != null ? 'slacks' : PANTS_CUT[look.pants] || 'jeans');
@@ -836,7 +925,7 @@ export async function attachModel(look, { root, body, headAcc, bodyAcc }) {
   });
   // A printed dress: its top in the skirt's print (core/outfit-mesh.js o.print);
   // the fruit pajamas name their prints, the trousers' too (o.printLegs).
-  const printId = typeof wearDef?.outfit?.print === 'string' ? wearDef.outfit.print : wearDef?.outfit?.print && PACK.models[id].skirt;
+  const printId = typeof wearDef?.outfit?.print === 'string' ? wearDef.outfit.print : wearDef?.outfit?.print && defOf(id).skirt;
   if (printId) {
     const pm = printMaterial(printId), lm = wearDef.outfit.printLegs && printMaterial(wearDef.outfit.printLegs);
     m.traverse((o) => {
@@ -846,7 +935,7 @@ export async function attachModel(look, { root, body, headAcc, bodyAcc }) {
     });
   }
   // A skirt over the everyday clothes (its own mesh and patterned material).
-  const outfit = PACK.models[id].wear?.outfit;
+  const outfit = defOf(id).wear?.outfit;
   const skirtMesh = outfit && skirtId ? addSkirt(m, skirtId, outfit) : null;
   // Under a skirt the walk and run clips take smaller steps (SKIRT_STRIDE).
   const skirtStride = skirtMesh ? SKIRT_STRIDE[skirtById(skirtId).length] ?? 1 : 1;
@@ -867,8 +956,8 @@ export async function attachModel(look, { root, body, headAcc, bodyAcc }) {
     headAcc.updateMatrixWorld(true);
     headBone.attach(headAcc);
     // Swimwear: a swim cap over the hair, in the suit's colour.
-    if (PACK.models[id].cap) {
-      const capMat = new THREE.MeshLambertMaterial({ color: PACK.models[id].wear?.colors?.top ?? 0x24407a });
+    if (defOf(id).cap) {
+      const capMat = new THREE.MeshLambertMaterial({ color: defOf(id).wear?.colors?.top ?? 0x24407a });
       const cap = new THREE.Mesh(new THREE.SphereGeometry(0.34, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.5), capMat);
       cap.name = 'swimcap';
       cap.position.set(0, 0.03, -0.02);
@@ -877,11 +966,11 @@ export async function attachModel(look, { root, body, headAcc, bodyAcc }) {
       headAcc.add(cap);
     }
     // An animal onesie's hood: the animal's ears (or a dinosaur's spikes)
-    // on top, in the onesie's colours (core/animal-wear.js). A hat goes
-    // over the hood instead.
-    const ears = PACK.models[id].ears;
+    // on top, in the onesie's colours (core/animal-wear.js). Under
+    // a hat the hood is down (defOf) or the headband takes their place.
+    const ears = defOf(id).ears;
     if (ears && !look.head) {
-      const c = PACK.models[id].wear?.colors || {};
+      const c = defOf(id).wear?.colors || {};
       const g = ears === 'antlers' // a Rudolph onesie (core/xmas-wear.js)
         ? makeAntlers({ color: 0x6b4428, ear: c.top, hood: true })
         : ears === 'tophat' ? makeHoodTopHat({ band: c.accent }) // a snowman onesie
@@ -908,7 +997,7 @@ export async function attachModel(look, { root, body, headAcc, bodyAcc }) {
     if (hair && look.head) tuckHair(hair, headAcc, look);
     if (hair && !look.head) styledHair = hair; // (tucked under a hat: stays put)
   }
-  if (headMesh && headBone && look.head && (!look.hairStyle || PACK.models[id]?.hood)) tuckOwnHair(id, headMesh, headBone, headAcc, look);
+  if (headMesh && headBone && look.head && (!look.hairStyle || defOf(id)?.hood)) tuckOwnHair(id, headMesh, headBone, headAcc, look);
   // Wind: every piece but the cap over the skull streams back and up a
   // little and flutters, the long ones (low and behind) the most.
   let windK = 0, windT = 0;
